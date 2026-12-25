@@ -1,6 +1,6 @@
 // A MONSTER MEASURED IN MOTION, every picture of every move (docs/audit/2026-12-24). THE GOLEM: at the foot. THE CHAMPION: do both feet stand, does
 // the sword keep clear of helm, cape and legs, is the helm nowhere wider than his shoulders, do the pieces of his end lie on the floor. Lengths: dots.
-//   node --import tsx tools/picked_measure.ts [champion | golem | firepot | minifm]
+//   node --import tsx tools/picked_measure.ts [champion | golem | firepot | minifm | orderly]
 import { CHAMPION_CLIPS, championMoment, figureAt, paintChampion } from '../src/art/champion_picked';
 import { GOLEM_CLIPS, golemAt, golemDown, golemMoment, paintGolem } from '../src/art/golem_picked';
 import { heldRag } from '../src/art/action_f4_fx';
@@ -8,6 +8,9 @@ import { placesOf } from '../src/art/hauled';
 import type { Part } from '../src/art/dead_bones';
 import { FIREPOT_CLIPS, firepotAt, firepotMoment } from '../src/art/firepot_picked';
 import { MINI_CLIPS, clearOfCowl, miniMoment, minifm } from '../src/art/minifm_picked';
+import { ORDERLY_CLIPS, malletAt, orderly, orderlyMoment } from '../src/art/orderly_picked';
+import { GURNEY_ORDERLY } from '../src/art/action_f11_orderly';
+import { OD_DIES } from '../src/art/orderlies_moves';
 import { POTS_DIES, slungPot } from '../src/art/act1_cultists';
 import { spawn } from 'node:child_process';
 import { SIDES } from '../src/art/dead_solid';
@@ -199,6 +202,36 @@ function mini(): void {
     line(!Object.keys(cut).length, `${name}: nothing of him goes through him${Object.entries(cut).map(([k, v]) => `; ${k} (pictures ${[...new Set(v)].join(', ')})`).join('')}`);
   }
 }
+/** THE ORDERLY: do his feet stand; do his mallet, its haft and his arms go through nothing of him; does the mallet lie at his end. */
+function orderlyIn(): void {
+  for (const [name, c] of Object.entries(ORDERLY_CLIPS)) {
+    if (name === 'doze' || name === 'wake' || name === 'fly') continue;
+    let low = 1e9, high = -1e9, slip = 0, under = 1e9, was: { L?: V3; R?: V3 } = {};
+    const cut: Record<string, string[]> = {}, speed = name === 'walk' ? (GURNEY_ORDERLY.pace * (32 / Math.sqrt(2 / 3))) / c.fps : 0, hit = (w: string, f: number): void => { (cut[w] ??= []).push(`${f}`); };
+    for (let f = 0; f < c.frames; f++) {
+      const t = c.at(f), o = orderly(c.of, t, 0), m = orderlyMoment(c.of, t), s = m.s, k = malletAt(c.of, t, m), down = c.of === 'dying' && t > OD_DIES.over;
+      let nearest = 1e9;
+      for (const n of ['L', 'R'] as const) {
+        const z = Math.min(...points(o, new RegExp(`^foot${n}$`)).map((p) => p[2])), heel = n === 'L' ? s.heelL : s.heelR;
+        nearest = Math.min(nearest, z); low = Math.min(low, z);
+        if (!down && heel[2] < 0.05 && was[n]) slip = Math.max(slip, len([heel[0] - was[n]![0] + speed, heel[1] - was[n]![1], 0]));
+        was[n] = heel[2] < 0.05 ? heel : undefined;
+      }
+      if (!down) high = Math.max(high, nearest);
+      under = Math.min(under, ...points(o, /^mallet$/).map((p) => p[2]));
+      for (const [part, what] of [[/^(coat|apron)$/, 'his coat'], [/^head$/, 'his head'], [/^(leg|foot)/, 'a leg'], [/^arm/, 'a sleeve']] as const) {
+        // (its knob laid against the cloth by under two dots is a touch)
+        if (pierced(o, part, add(k.butt, mul(k.p, 2)), k.neck)) hit(`the haft goes through ${what}`, f);
+        if (pierced(o, part, add(k.head, mul(k.a, -7)), add(k.head, mul(k.a, 7)))) hit(`the mallet's head goes through ${what}`, f);
+      }
+      if (!down) for (const [n, el, hand] of [['left', s.elbowL, s.handL], ['right', s.elbowR, s.handR]] as const) for (const [part, what] of [[/^(coat|apron)$/, 'his coat'], [/^head$/, 'his head'], [/^leg/, 'a leg']] as const) if (pierced(o, part, el, add(hand, mul(norm(sub(hand, el)), -1)))) hit(`his ${n} forearm goes through ${what}`, f);
+    }
+    line(low > -0.6 && (c.of === 'dying' || high < 0.9), `${name}: his feet are at the floor (lowest ${low.toFixed(2)}, highest of the lower one ${high.toFixed(2)})`);
+    if (c.of !== 'dying') line(slip < 0.45, `${name}: a foot that is down stays (it slips ${slip.toFixed(2)} dots a picture at most)`);
+    line(under > -1.6, `${name}: the mallet is not under the floor, but for the stone it breaks (its lowest ${under.toFixed(2)})`);
+    line(!Object.keys(cut).length, `${name}: nothing of him goes through him${Object.entries(cut).map(([k, v]) => `; ${k} (pictures ${[...new Set(v)].join(', ')})`).join('')}`);
+  }
+}
 /** Whether something of him stands before a skull's sockets, seen along `eye`. */
 function hidden(o: Figure, p: V3, f: V3, eye: V3, r: number): boolean {
   const a = add(add(p, mul(f, r * 1.05)), mul(eye, 0.6));
@@ -216,5 +249,6 @@ if (who === 'golem' && !one) await Promise.all(Object.keys(GOLEM_CLIPS).filter((
 else if (who === 'golem') golem(one);
 else if (who === 'firepot') firepotIn();
 else if (who === 'minifm') mini();
+else if (who === 'orderly') orderlyIn();
 else champion();
 console.log(`PICKED MEASURE: ${wrong} wrong`);

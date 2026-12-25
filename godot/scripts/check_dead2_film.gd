@@ -10,6 +10,8 @@ var h
 var home := Vector2.ZERO
 var dir := ""
 var _on := false
+## The stick's ring kept out of the picture.
+var no_ring := false
 
 
 func _mark(name: String) -> void:
@@ -21,7 +23,7 @@ func _go(d: Vector2) -> void:
 	var t = M._touch
 	if t != null and t.on:
 		t.stick["active"] = d != Vector2.ZERO
-		t.stick["ox"] = 88.0
+		t.stick["ox"] = -900.0 if no_ring else 88.0
 		t.stick["oy"] = 226.0
 		t.stick["dx"] = d.normalized().x * 40.0
 		t.stick["dy"] = d.normalized().y * 40.0

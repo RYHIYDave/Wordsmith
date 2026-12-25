@@ -7,7 +7,7 @@ import { Figure, add, cross, dot, len, lerp3, mul, noise, norm, sub } from './pi
 import type { Look, V3 } from './picked_solid';
 import { Px } from '../engine/px';
 
-export const enum M { Canvas, Oil, Linen, Gauze, Skin, Arm, Mark, Trouser, Boot, Cord, Iron, Hoop, Ash, Lignum, Dust, Air, Pink }
+export const enum M { Canvas, Oil, Linen, Gauze, Skin, Arm, Ruddy, Mark, Trouser, Boot, Cord, Iron, Hoop, Ash, Lignum, Dust, Air, Pink }
 const rgb = (s: string): [number, number, number] => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16)) as [number, number, number];
 /** Seven tones each, the dark first, going to the night's indigo. */
 export const CITY_RAMPS: Record<string, readonly string[]> = {
@@ -15,7 +15,7 @@ export const CITY_RAMPS: Record<string, readonly string[]> = {
   oil: ['#08080f', '#0f1018', '#191b26', '#262a38', '#3e475a', '#6c7e98', '#b0c6dc'],
   linen: ['#34304a', '#56526a', '#807c86', '#aaa59e', '#ccc6b6', '#e6e0ce', '#faf6e8'],
   gauze: ['#3c3852', '#605c72', '#8a8690', '#b0aca8', '#cec9be', '#e4dfd4', '#f6f2ea'],
-  skin: DRAINED, arm: DRAINED_TAN,
+  skin: DRAINED, arm: DRAINED_TAN, ruddy: ['#4c2c40', '#683c42', '#804b48', '#965a4e', '#ae6e58', '#c48062', '#dca680'],
   mark: [MARKS.deep, MARKS.pink, MARKS.brow, MARKS.bag, MARKS.hollow, MARKS.nose, '#4e4668'],
   trouser: ['#0c0c1a', '#161826', '#222434', '#323648', '#474c60', '#626a7e', '#8a92a4'],
   boot: ['#0b0916', '#181422', '#28212c', '#3c3134', '#584644', '#7a6460', '#a48a80'],
@@ -34,7 +34,7 @@ export const CITY_PALETTE: readonly (readonly number[])[] = [[0, 0, 0, 0], [255,
 export const CITY_LOOK: Look = {
   stuffs: [
     /* canvas */ { base: 0.27, gain: 0.56 }, /* oil */ { base: 0.13, gain: 0.42, shine: 0.5 }, /* linen */ { base: 0.34, gain: 0.58 }, /* gauze */ { base: 0.36, gain: 0.54 }, /* skin */ { base: 0.24, gain: 0.6 },
-    /* arm */ { base: 0.2, gain: 0.62 }, /* mark */ { base: 0.5, gain: 0 }, /* trouser */ { base: 0.18, gain: 0.44 }, /* boot */ { base: 0.18, gain: 0.44, shine: 0.16 }, /* cord */ { base: 0.2, gain: 0.4 },
+    /* arm */ { base: 0.2, gain: 0.62 }, /* ruddy */ { base: 0.24, gain: 0.62 }, /* mark */ { base: 0.5, gain: 0 }, /* trouser */ { base: 0.18, gain: 0.44 }, /* boot */ { base: 0.18, gain: 0.44, shine: 0.16 }, /* cord */ { base: 0.2, gain: 0.4 },
     /* iron */ { base: 0.24, gain: 0.48, shine: 0.3, edge: 0.12 }, /* hoop */ { base: 0.16, gain: 0.46, shine: 0.34, edge: 0.14 }, /* ash */ { base: 0.24, gain: 0.54 }, /* lignum */ { base: 0.2, gain: 0.56, shine: 0.12 },
     /* dust */ { base: 0.5, gain: 0 }, /* air */ { base: 0.5, gain: 0 }, /* pink */ { base: 0.5, gain: 0 },
   ],

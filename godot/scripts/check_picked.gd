@@ -93,6 +93,9 @@ func _film_of(C, kind: String, f: int) -> void:
 	if kind in ["firepot", "minifm"]:
 		await _cult_film(C, kind, f)
 		return
+	if kind == "orderly":
+		await _orderly_film(C, f)
+		return
 	Dead2.DEAD_ANEW = true
 	var F = load("res://scripts/check_dead2_film.gd").new()
 	F.C = C
@@ -269,6 +272,90 @@ func _cult_film(C, kind: String, f: int) -> void:
 	F._stop()
 	_switch(kind, false)
 	print("PICKED FILM DONE %s, floor %d, %.1f s, he fell at %.1f" % [kind, f, t, fell])
+
+
+## THE ORDERLY'S FILM, on his ward: he stands whole and near, trudges in, sends a gurney down its lane at a hero who steps out of it, comes on and brings the mallet down where
+## the hero stood; the hero goes in at him and he falls, his mallet from his hand. No buttons, no words of the game's.
+func _orderly_film(C, f: int) -> void:
+	_switch("orderly", true)
+	var F = load("res://scripts/check_dead2_film.gd").new()
+	F.C = C
+	F.M = _m
+	F.h = _h
+	F.dir = _dir
+	F.no_ring = true
+	_h.world = C._wide()
+	_h._place()
+	F.home = _h.world
+	_h.unhurt = false
+	_h.max_life = 4000.0
+	_h.life = 4000.0
+	F._fresh()
+	await F._for(9.0)
+	F._fresh()
+	_bare()
+	var a = F._one("orderly", _m._free_near(_h.world + Vector2(-3.7, 0.5)) - _h.world, 90.0, 601)
+	a.set_meta("row_out", true)
+	a.held_in = true
+	a._cd = 99.0
+	await F._for(2.6)
+	F._mark("floor%d" % f)
+	var iso := preload("res://scripts/iso.gd")
+	var t := 0.0
+	var fell := -1.0
+	var did := 0
+	var since := 0.0
+	while t < 12.0 and (fell < 0.0 or t < fell + 2.6):
+		await F._for(1.0 / 30.0)
+		t += 1.0 / 30.0
+		F._stop()
+		_h.auto_attack = false
+		if fell >= 0.0:
+			# (off up the ward, so that he lies seen)
+			if t < fell + 0.6:
+				F._go(Vector2(0.75, -0.65))
+			continue
+		if a.dead:
+			fell = t
+			continue
+		var acting: bool = a.h2.act != null
+		since = float(a.h2.act["t"]) if acting else 0.0
+		var to: Vector2 = a.world - _h.world
+		if did == 0 and t > 0.7:
+			# (the gurney first)
+			did = 1
+			a.held_in = false
+			a._cd = 0.0
+			a.h2.start_act(a, a.h2.acts(), 1, _h)
+			a._cd = 99.0
+		elif did == 1:
+			# (out of its lane as it is struck)
+			if acting and since > 0.8 and since < 1.3:
+				var side := Vector2(-to.y, to.x).normalized()
+				F._go(iso.to_screen(side.x, side.y).normalized())
+			elif not acting and t > 1.5:
+				did = 2
+		elif did == 2:
+			# (he comes on, and brings the mallet down; out from under it at the last moment)
+			if acting and int(a.h2.act["i"]) == 0:
+				if since > 0.5 and since < 0.95:
+					var off := -to.normalized() * 0.7 + Vector2(-to.y, to.x).normalized()
+					F._go(iso.to_screen(off.x, off.y).normalized())
+				elif since > 1.45:
+					did = 4
+			elif to.length() > 3.0:
+				F._go(iso.to_screen(to.x, to.y).normalized())
+		elif did == 4:
+			if to.length() > 1.4:
+				F._go(iso.to_screen(to.x, to.y).normalized())
+			else:
+				a.life = minf(a.life, 4.0)
+				_h._turn(to.normalized())
+				_h.auto_attack = true
+	F._mark("end")
+	F._stop()
+	_switch("orderly", false)
+	print("PICKED FILM DONE orderly, floor %d, %.1f s, he fell at %.1f" % [f, t, fell])
 
 
 ## THE GOLEM'S FILM: floor 4, he comes in out of the light with two of the dead, hauls one up and hurls it at a hero who sees the mark and runs: it bursts beside him;
