@@ -9,10 +9,11 @@ const SHOWN := {
 	"champion": [["idle", 0.0, Vector2(1, 0)], ["idle", 0.0, Vector2(0, -1)], ["idle", 0.0, Vector2(0, 1)], ["idle", 0.0, Vector2(-1, 0)], ["attack", 0.6, Vector2(1, 0)], ["attack", 0.8, Vector2(1, 0)], ["attack", 0.8, Vector2(0, 1)]],
 	"golem": [["idle", 0.0, Vector2(1, 0)], ["idle", 0.8, Vector2(0, -1)], ["walk", 0.2, Vector2(0, 1)], ["attack", 0.5, Vector2(1, 0)], ["attack", 0.6, Vector2(1, 0)]],
 	"firepot": [["idle", 0.3, Vector2(1, 0)], ["idle", 0.3, Vector2(0, -1)], ["walk", 0.25, Vector2(0, 1)], ["idle", 1.1, Vector2(-1, 0)], ["attack", 0.9, Vector2(1, 0)], ["attack", 1.0, Vector2(0, 1)]],
+	"orderly": [["idle", 0.0, Vector2(1, 0)], ["idle", 0.0, Vector2(0, -1)], ["walk", 0.25, Vector2(0, 1)], ["idle", 0.8, Vector2(-1, 0)], ["attack", 0.7, Vector2(1, 0)], ["attack", 0.867, Vector2(0, 1)]],
 	"minifm": [["idle", 0.3, Vector2(1, 0)], ["idle", 1.6, Vector2(0, -1)], ["walk", 0.25, Vector2(0, 1)], ["raise", 1.1, Vector2(1, 0)], ["attack", 0.6, Vector2(1, 0)], ["attack", 0.9, Vector2(0, 1)]],
 }
 ## The switch each kind's new pictures stand behind, where it is not the prison's dead's.
-const SWITCH := {"firepot": ["res://scripts/small_trolls.gd", "SMALL_TROLLS_ANEW"], "minifm": ["res://scripts/fleshmancer_anew.gd", "FLESH_ANEW"]}
+const SWITCH := {"orderly": ["res://scripts/city_two.gd", "CITY_TWO_ANEW"], "firepot": ["res://scripts/small_trolls.gd", "SMALL_TROLLS_ANEW"], "minifm": ["res://scripts/fleshmancer_anew.gd", "FLESH_ANEW"]}
 ## Where they stand about him, one of them much bigger than another.
 const AT_OF := {"golem": [Vector2(-2.6, 1.2), Vector2(-0.4, -3.2), Vector2(-0.6, 3.9), Vector2(3.6, 1.2), Vector2(3.9, -2.6)]}
 const AT := [Vector2(-3.4, 2.4), Vector2(-1.7, 0.7), Vector2(-4.6, 0.2), Vector2(-2.9, -1.5), Vector2(3.4, 3.0), Vector2(3.1, -1.1), Vector2(-0.4, 3.9)]
@@ -34,7 +35,7 @@ func _show_it(f: int, at: Vector2, _tag: String) -> void:
 	var C = load("res://scripts/check_dead2.gd").new()
 	C.M = _m
 	C.h = _h
-	for fl in ["floor1", "floor1v2", "floor3", "floor4v3", "floor6v3"]:
+	for fl in ["floor1", "floor1v2", "floor3", "floor4v3", "floor6v3", "floor14", "floor15"]:
 		C._d1.merge(JSON.parse_string(FileAccess.get_file_as_string("res://assets/%s/monsters.json" % fl))["defs"])
 	if _m._arg("hurl") != "":
 		var H = load("res://scripts/check_golem_hurl.gd").new()
