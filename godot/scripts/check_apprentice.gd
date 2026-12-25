@@ -162,7 +162,10 @@ func _shown() -> void:
 	h._place()
 	await _wait_t(0.3)
 	await _act("fire", 0, [0.7, 0.9, 1.0, 1.15, 1.35, 1.65, 2.1])
-	await _wait_t(0.5)
+	# (what his fire leaves on the floor, a quarter of a second at a time till the mark is gone)
+	for k in 9:
+		await _snap("ash_%d" % k)
+		await _wait_t(0.25)
 	await _act("raise", 1, [0.35, 0.66, 1.0, 1.12, 1.5])
 	await _wait_t(1.4)
 	await _snap("raised")
