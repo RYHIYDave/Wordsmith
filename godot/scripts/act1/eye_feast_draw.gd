@@ -1363,7 +1363,7 @@ static func _rolls(f, mid: Vector2) -> void:
 		was[n] = v
 	G["wave_was"] = was
 	var v0: float = f.wave_v(0) if f.wave_v(1) < FALLS_AT else maxf(f.wave_v(0), f.wave_v(1))
-	G["sheet"].tell(mid, v0, 1.0 - sm(15.0, 26.0, v0), 1.0 - sm(26.0, 42.0, v0), 2.0, G["t"], G.get("cuts", PackedVector4Array([Vector4.ONE, Vector4.ONE, Vector4.ONE, Vector4.ONE])), int(G.get("cut_n", 0)))
+	G["sheet"].tell(mid, v0, 1.0 - sm(20.0, 34.0, v0), 1.0 - sm(32.0, 48.0, v0), 2.0, G["t"], G.get("cuts", PackedVector4Array([Vector4.ONE, Vector4.ONE, Vector4.ONE, Vector4.ONE])), int(G.get("cut_n", 0)))
 
 
 # --- what flies, what splashes, what drips ---
@@ -1594,6 +1594,9 @@ static func _place(f, dt: float, inside: bool) -> void:
 		reach = 88.0
 		var up_: float = {"arm": 0.9, "bite": 9.0, "close": 9.0}.get(k, 0.35)
 		power = float(f.lit) if f.mode == "fight" and (k == "" or float(f.mv.get("t", 0.0)) < up_) else 0.0
+		if k == "close":
+			# (the stone breaks up: light comes out of its joints alone (`_falls`), not along the old crack in its flags)
+			power = 0.0
 		# (gone under, his light goes down with him; it comes again)
 		var since: float = float(G["t"]) - float(G.get("went", -9.0))
 		if since < 1.4:
@@ -1897,9 +1900,9 @@ static func _run(c: CanvasItem, f, s: Dictionary) -> void:
 		var up := Vector2(0, (13.0 + 12.0 * h(i, 7.0)) * (1.0 - gone))
 		c.draw_colored_polygon(PackedVector2Array([A, B, C, D]), Color(0.145, 0.129, 0.259, 0.72 * (1.0 - gone)))
 		if up.y > 3.0:
-			c.draw_colored_polygon(PackedVector2Array([A, B, B - up * 0.7, (A + B) * 0.5 - up, A - up * 0.6]), Color("#627678") if h(i, 8.0) > 0.4 else Color("#363c5a"))
+			c.draw_colored_polygon(PackedVector2Array([A, B, B - up * 0.7, (A + B) * 0.5 - up, A - up * 0.6]), Color("#2c4a58") if h(i, 8.0) > 0.4 else Color("#292a4e"))
 			if h(i, 9.0) > 0.45:
-				c.draw_colored_polygon(PackedVector2Array([A - up * 0.6, (A + B) * 0.5 - up, B - up * 0.7, (A + B) * 0.5 - up * 0.55]), Color("#dee0c4"))
+				c.draw_polyline(PackedVector2Array([A - up * 0.6, (A + B) * 0.5 - up, B - up * 0.7]), Color("#a5af6b"), 2.0)
 
 
 static func _air(c: CanvasItem) -> void:
@@ -2056,7 +2059,17 @@ static func _stomach(f, _dt: float) -> void:
 	for i in G["fed"]["kinds"].size():
 		var at: Vector2 = STANDS_[i]
 		var float_ := maxf(B.ground(at), lv - 7.0)
-		put("ate%d" % i, "wreck", {"wagon": 0, "ram": 1, "mast": 2}[G["fed"]["kinds"][i]], Vector3(at.x, float_ + 1.4 * sin(t * 1.3 + i * 2.0), at.y) * K, (at.y - 12.0) * K)
+		var kind_: int = {"wagon": 0, "ram": 1, "mast": 2}[G["fed"]["kinds"][i]]
+		if f.mode == "won" and float(G["end"]) > LANDS:
+			# (the honey lifts it, tips it over and carries it off to the side, away from him)
+			var e_: float = float(G["end"]) - LANDS
+			var off_: float = at.x - float(Inside.L.get("e", Vector3.ZERO).x)
+			var way_ := signf(off_) if absf(off_) > 60.0 else (1.0 if at.x < 60.0 else -1.0)
+			at += Vector2(way_ * 150.0, 34.0) * sm(0.05, 1.7, e_)
+			at.x = clampf(at.x, -290.0, 290.0)
+			float_ = maxf(float_, tide() - 5.0) + 5.0 * sin(clampf(e_ / 0.5, 0.0, 1.0) * PI)
+			kind_ += 3 if e_ > 0.16 else 0
+		put("ate%d" % i, "wreck", kind_, Vector3(at.x, float_ + 1.4 * sin(t * 1.3 + i * 2.0), at.y) * K, (at.y - 12.0) * K)
 	var L: Dictionary = Inside.L
 	put("gullet", "gullet", roundi(float(L.get("gape", 0.0)) * 4.0) if f.mode != "won" else 4, (Inside.GULLET as Vector3) * K, -470.0)
 	for m in f.belly.men:
@@ -2341,7 +2354,7 @@ static func _bursts(_f) -> void:
 		n.box = Rect2(-190, -20, 380, fall + 110.0)
 		# (at first before all that stands there; the bag, as it falls, lies on what has run out of it)
 		n.z_index = 1 if e < BURSTS + 0.24 else 0
-		for q in [["t", e], ["wide", (44.0 + 14.0 * sm(0.0, 0.6, x)) * (1.0 - 0.25 * sm(1.0, 1.8, e))], ["fall", fall], ["head", 1.1 * pow(x, 2.1) if x < 1.0 else 1.1], ["thin", sm(LANDS + 0.14, BURSTS + 0.6, e)], ["tail", 1.1 * sm(BURSTS + 0.26, BURSTS + 0.62, e)], ["gone", sm(2.2, 2.58, e)], ["open", sm(0.45, 1.25, x)], ["lies", 172.0 * sm(LANDS - 0.03, LANDS + 0.28, e)], ["hard", _strikes()], ["rim", 1.0 - sm(1.2, 1.6, e)], ["mid", Inside.middle(G["S"]) * 2.0 + Vector2(0, G["tip"]) - n.position]]:
+		for q in [["t", e], ["wide", (44.0 + 14.0 * sm(0.0, 0.6, x)) * (1.0 - 0.25 * sm(1.0, 1.8, e))], ["fall", fall], ["head", 1.1 * pow(x, 2.1) if x < 1.0 else 1.1], ["thin", sm(LANDS + 0.14, BURSTS + 0.6, e)], ["tail", 1.1 * sm(BURSTS + 0.26, BURSTS + 0.62, e)], ["gone", sm(2.2, 2.58, e)], ["open", sm(0.45, 1.25, x)], ["lies", (62.0 if _last_floor() > 3.0 else 0.0) * sm(LANDS - 0.03, LANDS + 0.20, e)], ["hard", _strikes()], ["rim", 1.0 - sm(1.2, 1.6, e)], ["mid", Inside.middle(G["S"]) * 2.0 + Vector2(0, G["tip"]) - n.position]]:
 			n.material.set_shader_parameter(q[0], q[1])
 		if e > LANDS and e < 1.2 and randf() < 0.5:
 			drops(at + Vector3(0, 14.0 - fall / (C30 * DOT), 30.0), 1, 70.0, 150.0, 1)
@@ -2469,7 +2482,11 @@ static func _melts(f, dt: float) -> void:
 	if e < 0.9:
 		put("him", "gape", fmod(G["t"] * 9.0, 8.0), at)
 	else:
-		put("him", "melt", int((e - 0.9) / 3.1 * 16.0), at)
+		# (he runs down till only his two halves lie there; then all of it goes under, slowly, his rows of teeth and the spears last)
+		var goes := pow(clampf((e - 2.2) / 1.95, 0.0, 1.0), 1.35)
+		put("him", "melt", mini(10, int((e - 0.9) / 1.75 * 11.0)), at - Vector3(0, 236.0 * goes, 0))
+		if goes > 0.02 and goes < 0.97 and int(e * 3.4) != int((e - dt) * 3.4):
+			ring(at + Vector3(randf_range(-20.0, 20.0), 0, 10.0), 190.0 - 120.0 * goes, 0.95 - 0.3 * goes)
 	_drip(at, e < 2.6, dt * 2.0)
 	if e < 3.9:
 		# HIS TONGUE IS DEAD: it hangs out over his lip and lies in a loose bend on the water and over the island's edge, flat, the empty eye at its end; as he melts it slides off
@@ -2483,8 +2500,10 @@ static func _melts(f, dt: float) -> void:
 		for i in 7:
 			var p: Vector3 = way[i]
 			p += Vector3(-70.0 * pow(i / 6.0, 1.5), 0.0, -250.0 * pow(i / 6.0, 1.3)) * slides
-			p.y -= 330.0 * sm(0.45, 1.0, slides) if i < 2 else 120.0 * sm(0.55, 1.0, slides - 0.06 * (6 - i))
+			p.y -= 330.0 * sm(0.45, 1.0, slides) if i < 2 else 120.0 * sm(0.55, 1.0, slides - 0.11 * (6 - i))
+			p.y -= 250.0 * pow(clampf((e - 2.2) / 1.95, 0.0, 1.0), 1.35)
 			way[i] = p
+		root = way[0]
 		_tongue(way[6], root, 0.0, 0.0, 0.0, 26.0, "tongue", false, way, 0.70, 1.0)
 		var eye_: Vector3 = way[6] + Vector3(4.0, 30.0, 12.0)
 		if eye_.y > SEA - 40.0:

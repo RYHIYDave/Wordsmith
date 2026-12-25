@@ -98,11 +98,11 @@ def waves(out):
         Q=wave(i); save(out,n,Q,(-972,-470,972,236 if i<WAVES else 330),-.02); Q.away()
 def roll(i):
     """what runs on over the stone and beside it: THE WATER'S OWN EDGE: a low dark glassy roll, lower and lower, a broken line of light one or two dots thick along its top"""
-    q=i/(ROLLS-1); nx,na=1100,90; x=np.linspace(-XW,XW,nx); e=bow(x-.8); L=lambda f,sd: fbm(np.stack([x*f+sd,0*x+i*.35,0*x],-1).astype(F),3); h=(1.12-.55*q)*(1-.35*e)*np.clip(.80+1.1*L(.40,2)+.35*L(1.3,5),.30,1.5); lag=3.1*e+1.0*L(.2,9)+.5*L(.7,7)+.16*L(2.4,17); u=np.linspace(0,1,na)
+    q=i/(ROLLS-1); nx,na=1100,90; x=np.linspace(-XW,XW,nx); e=bow(x-.8); L=lambda f,sd: fbm(np.stack([x*f+sd,0*x+i*.35,0*x],-1).astype(F),3); h=(1.40-.65*q)*(1-.35*e)*np.clip(.80+1.1*L(.40,2)+.35*L(1.3,5),.30,1.5); lag=3.1*e+1.0*L(.2,9)+.5*L(.7,7)+.16*L(2.4,17); u=np.linspace(0,1,na)
     # (its section: up steep from its front edge, over, and long down behind it)
     ys=np.interp(u,[0,.06,.16,.30,.42,.60,1],[0,-.10,-.02,.30,.75,1.7,4.2]); zs=np.interp(u,[0,.06,.16,.30,.42,.60,1],[0,.22,.66,1.0,.86,.40,0]); zs=ni.gaussian_filter1d(zs,3,mode='nearest'); X=np.stack([np.repeat(x[:,None],na,1),lag[:,None]+ys[None]*h[:,None]*1.1,zs[None]*h[:,None]],-1); xx=X[...,0]
     s=np.concatenate([np.zeros((nx,1)),np.cumsum(np.linalg.norm(np.diff(X[...,1:],axis=1),axis=2),1)],1); top=X[...,2].argmax(1); st_=s[np.arange(nx),top][:,None]; o=stroke(s*DOTS*.8+90*i+20*fbm(np.stack([xx*.3,0*xx,0*xx+i],-1).astype(F),2),xx*DOTS*.95+211*i)
-    tone=np.interp(u,[0,.08,.20,.28,.36,.6,1],[-.74,-.66,-.40,-.12,-.30,-.44,-.52])[None]+.34*o; th=.028+.014*(noise(np.stack([x*2.1,0*x+i,0*x],-1).astype(F))>.05)[:,None]; tone=np.where((np.abs(s-st_+.03)<th)&gaps(x,5.+i*.17,.55)[:,None],1.,tone); k,v,t,a=surf(X,'glass',False); a['tone']=tone.reshape(-1); keep=u[None]+.45*fbm(np.stack([xx*.55,0*xx,0*xx+i],-1).astype(F),3)+.10*o<.58; Q=Things(); Q.put([(k,v,t[keep.reshape(-1)[t].all(1)],a)]); return Q
+    tone=np.interp(u,[0,.08,.20,.28,.36,.6,1],[-.74,-.66,-.40,-.12,-.30,-.44,-.52])[None]+.34*o; th=.028+.014*(noise(np.stack([x*2.1,0*x+i,0*x],-1).astype(F))>.05)[:,None]; tone=np.where((np.abs(s-st_+.03)<th)&gaps(x,5.+i*.17,.55)[:,None],1.,tone); k,v,t,a=surf(X,'glass',False); a['tone']=tone.reshape(-1); keep=u[None]+.45*fbm(np.stack([xx*.55,0*xx,0*xx+i],-1).astype(F),3)+.10*o<.74; Q=Things(); Q.put([(k,v,t[keep.reshape(-1)[t].all(1)],a)]); return Q
 def rolls(out):
     for i in range(ROLLS):
         if not have(out,f'roll{i}'): Q=roll(i); save(out,f'roll{i}',Q,(-972,-250,972,130),-.02); Q.away()

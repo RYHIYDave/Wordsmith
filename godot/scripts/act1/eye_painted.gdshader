@@ -133,11 +133,15 @@ void fragment() {
 		float far = clamp(sqrt(d2) / 9.0 - 0.6, 0.0, 1.0);
 		float open = mix(L.z / 7.0, 0.8, far);
 		g = 65.86 * max(0.0, dot(N, w)) / d2 * open * eye.w;
+		// (in his stomach only what is turned to it has its gold: a cart lit all round is a cart of wire)
+		if (inside > 0.5) g *= 0.26 * smoothstep(0.25, 0.75, dot(N, w));
 		wet = g > 0.75 && dot(N, normalize(w + vec3(0.0, 0.0, 1.0))) > 0.9915 ? 1.0 : 0.0;
 	}
 	// (log2(1 + 9 g) / 6.3 at .16, .48 and .70, as the approved picture steps)
 	int zone = g > 2.25 ? 3 : g > 0.79 ? 2 : g > 0.112 ? 1 : 0, lift = zone;
 	if (row == white || row == white + 1) { zone = 0; lift = 0; wet = 0.0; }
+	// (in his stomach no green of the evening's edge: wet wood is wet wood, gold on the side it turns to him)
+	if (inside > 0.5 && zone == 1) zone = 0;
 	vec3 c = tone_of(ink + row, zone, min(8, tone + lift));
 	// (wet light: a few single dots of the stuff's own lightest tone, no patch of another colour)
 	if (wet > 0.45 && !lined && h(q + 3.0) > 0.72) c = tone_of(ink + row, zone, 8);
@@ -156,7 +160,7 @@ void fragment() {
 		}
 	}
 	float a = alpha;
-	c = mix(c, c * vec3(1.16, 0.74, 0.80), inside);
+	c = mix(c, c * (zone > 0 ? vec3(0.98, 0.84, 0.76) : vec3(0.92, 0.66, 0.74)), inside);
 	if (flip > 0.5) {
 		if (n == 255) discard;
 		c = mix(c, sunk_in.rgb, sunk_in.a);

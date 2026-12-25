@@ -53,15 +53,15 @@ float lit(vec3 p) {
 
 void fragment() {
 	vec2 q = floor(UV * SIZE);
-	// (the ring draws him in: what it passes leans toward his middle and the way it runs)
+	// THE CLENCH: ONE FOLD runs through wall and floor, its line that of the rings he is ribbed with: far out it bows round his middle, in the middle it is straight. What it
+	// passes is drawn a little toward it. At every dot there is one state of him, never two laid over each other
 	float x0 = (q.x + 0.5 - MID.x) * 0.5, ring = 0.0;
 	if (clench.y > 0.0) {
-		// (never ruled: it leans with his folds, and is torn a little)
-		x0 += 26.0 * sin(q.y * 0.011 + 0.7) + 11.0 * sin(q.y * 0.031) + 16.0 * (gn(vec2(q.y * 0.03, 5.0)) - 0.5);
-		float far = (x0 - clench.x) / 62.0;
+		float z_ = clamp((q.y + 0.5 - MID.y) / 350.0, -0.90, 0.90);
+		x0 = x0 / sqrt(1.0 - z_ * z_ * 0.72) + 7.0 * (gn(vec2(q.y * 0.045, 5.0)) - 0.5) * 2.0 + 4.0 * sin(q.y * 0.05);
+		float far = (x0 - clench.x) / 70.0;
 		ring = clench.y * exp(-far * far);
-		vec2 in_ = vec2(-clench.z * 38.0, (MID.y - q.y) * (q.y < MID.y ? 0.13 : 0.06)) * ring;
-		q = clamp(floor(q - in_), vec2(0.0), SIZE - 1.0);
+		q = clamp(floor(q - vec2(-clench.z * 30.0, 0.0) * ring), vec2(0.0), SIZE - 1.0);
 	}
 	int n = int(texelFetch(TEXTURE, ivec2(q), 0).r * 255.0 + 0.5);
 	if (n == 0) discard;
@@ -81,7 +81,7 @@ void fragment() {
 			c += vec3(0.30, 0.055, 0.085) * glow * (vein < 0.045 ? 1.0 : 0.32);
 		} else c *= vec3(0.76, 0.64, 0.80) + vec3(0.46, 0.28, 0.24) * glow;
 		c *= mix(0.8, 1.0, day);
-		float B = bile + 0.6 * sin(x * 0.06 + t * 1.6) * cos(z * 0.07 - t) + swell * 2.4 * sin(x * 0.03 - t * 5.0) + ring * 9.0;
+		float B = bile + 0.6 * sin(x * 0.06 + t * 1.6) * cos(z * 0.07 - t) + swell * 2.4 * sin(x * 0.03 - t * 5.0);
 		float L = lit(vec3(x, max(y, B), z));
 		if (y < B && D.y < 1.5) {
 			// THE BILE: thin, it runs in his folds; a pale edge where it eats, streaks along it
@@ -95,7 +95,13 @@ void fragment() {
 		c = mix(c, c * warm + mix(vec3(0.10, 0.062, 0.0), vec3(0.14, 0.02, 0.035), hot), L * lamp.w);
 		// (the wall it starts from goes dark and swells before it runs; the ring's own edge is lit)
 		if (clench.w > 0.0) { float near = clamp(1.0 - abs(x - clench.z * 372.0) / (90.0 + 130.0 * clench.w), 0.0, 1.0); c = mix(c, c * vec3(1.7, 0.62, 0.72) + vec3(0.10, 0.0, 0.02), floor(near * clench.w * 4.0 + 0.5) / 4.0); }
-		if (ring > 0.2) { float e = (x0 - clench.x) * clench.z; float d = e < 0.0 ? 1.0 + 0.55 * floor(ring * 4.0) / 4.0 : 1.0 - 0.36 * floor(ring * 4.0 + 0.5) / 4.0; c *= d; if (e < -4.0 && e > -13.0 && gn(q * 0.05) > 0.42) c = c * 1.35 + vec3(0.10, 0.03, 0.045); }
+		if (clench.y > 0.0) {
+			// (its crest lit, in steps torn by his skin's grain; before it he swells a little, behind it lies its hollow)
+			float d = (x0 - clench.x) * clench.z + 13.0 * (gn(q * 0.16) - 0.5) + 5.0 * (gn(q * 0.5) - 0.5);      // under 0: where it goes
+			float crest = 1.0 - smoothstep(6.0, 24.0, abs(d + 4.0)), swell_ = smoothstep(-78.0, -18.0, d) * (1.0 - smoothstep(-18.0, 4.0, d)), hollow = smoothstep(8.0, 26.0, d) * (1.0 - smoothstep(34.0, 104.0, d));
+			float k = 1.0 + 0.20 * floor(swell_ * 3.0 + 0.5) / 3.0 + 0.44 * floor(crest * 4.0 + 0.5) / 4.0 - 0.46 * floor(hollow * 4.0 + 0.5) / 4.0;
+			c = c * k + vec3(0.080, 0.030, 0.014) * floor(crest * 4.0 + 0.5) / 4.0;
+		}
 		if (spilt.z > 0.0) {
 			// THE AMBER: level, at the height it stands; what of him rises before it hides it, what lies under it is under it
 			vec2 p = vec2(x, 2.0 * (spilt.w * C30 - S));

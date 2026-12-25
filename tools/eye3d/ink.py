@@ -6,7 +6,7 @@ from scipy import ndimage as ni
 _s=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'paint.py')).read(); _e={}; exec("import numpy as np\n"+_s[_s.index('A=lambda'):_s.index("idr=z['id']")].replace("H,W=585,1266;",""),_e)
 RAMPS,GLOW,LIT,SEA=_e['RAMP'],_e['GLOW'],_e['LIT'],_e['SEA']; RAMPS[29]=np.array([[33,30,62],[42,42,76],[54,60,90],[72,86,104],[98,118,120],[136,154,142],[182,194,166],[222,224,196],[250,246,226]],float); 
 RAMPS[30]=np.array([[44,44,80],[60,66,100],[78,90,116],[100,116,130],[124,142,142],[150,166,156],[178,190,172],[208,214,192],[238,238,218]],float)          # foam in the dusk
-RAMPS[32]=np.array([[62,18,26],[98,28,24],[140,46,22],[180,72,22],[212,104,26],[236,140,40],[250,180,78],[255,216,134],[255,246,212]],float)            # what is in his eye: amber one sees into, thick as honey
+RAMPS[32]=np.array([[52,20,16],[76,34,15],[107,54,15],[139,80,17],[171,110,25],[203,143,43],[227,171,79],[249,218,144],[255,244,206]],float)            # what is in his eye: amber one sees into, thick as honey
 RAMPS[31]=np.array([[20,17,40],[30,27,62],[38,40,82],[36,58,86],[36,78,84],[50,104,88],[90,138,92],[146,174,104],[206,210,142]],float)            # water one sees into: violet, bottle green, the evening through its thin edge
 DPU=52.888; C30=.8660254; SUN=np.array([-.62,-.42,.70]); SUN/=np.linalg.norm(SUN); V_=np.array([0,.8660254,-.5])
 nine=lambda r: r if len(r)==9 else np.array([r[min(len(r)-1,int(j*len(r)/9))] for j in range(9)],float)
