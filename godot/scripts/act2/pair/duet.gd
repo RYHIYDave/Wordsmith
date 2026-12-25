@@ -1929,9 +1929,7 @@ func _net_signs() -> Array:
 	var out: Array = []
 	for s in [[-0.02 * long, c - PATCH_HALF], [c + PATCH_HALF, 1.02 * long]]:
 		if s[1] - s[0] > 0.15:
-			var p0: Vector2 = a + way * float(s[0]) - u * 0.2
-			var p1: Vector2 = a + way * float(s[1]) - u * 0.2
-			out.append([PackedVector2Array([p0, p0 + u * (far + 0.4), p1 + u * (far + 0.4), p1]), k, "net"])
+			out.append([_lane(a + way * (float(s[0]) + float(s[1])) / 2.0, u, -0.2, far + 0.2, (float(s[1]) - float(s[0])) / 2.0), k, "net"])
 	return out
 
 
@@ -2021,6 +2019,9 @@ class _Marks extends Node2D:
 
 	## (when both of them are stunned nothing of theirs is stepped: whoever has landed in the cut is put out of it all the same)
 	func _process(_dt: float) -> void:
+		# (both fallen: nobody steps the fight any more, and no mark of theirs stays on the ground)
+		if not duet.up(duet.sa) and not duet.up(duet.ql):
+			queue_redraw()
 		var h = duet.hero
 		if h != null and is_instance_valid(h) and h.alive and duet.seam.has("cut") and h._act != "lunge" and h.scene_pace <= 0.0:
 			h.world = duet._put_out(h.world, duet.seam_half() + 0.16, h._clear)

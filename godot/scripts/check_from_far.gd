@@ -170,6 +170,8 @@ func _watch() -> void:
 	var u: int = int(h.uses[0]) + int(h.uses[1])
 	_shots += maxi(0, u - _uses) if _uses >= 0 else 0
 	_uses = u
+	if them[0].h2 != null and them[0].h2.get("duet") != null:
+		preload("res://scripts/pair_signs_log.gd").step(them[0].h2.duet, h)
 	_frames += 1
 	var near := INF
 	for m in them:
@@ -321,7 +323,7 @@ func _lets(D) -> bool:
 		return false
 	var hem_on: bool = not D.hem.is_empty() and D.hem["state"] in ["sews", "slack"]
 	if hem_on and not "dragged in" in D.told:
-		return D.hem["holes"].size() < 2 or D.in_loop(h.world, -0.15) or (h.world - (D.hem["holes"][0] as Vector2)).dot(D.hem["u"]) > 1.0
+		return not D.hem["holes"].is_empty()
 	return not "shadow sewn down" in D.told and (D._to_pin != Vector2.INF or D.ql != null and is_instance_valid(D.ql) and D.ql.h2.doing() == "quill:pin")
 
 
@@ -364,6 +366,10 @@ func _away(lead) -> Vector2:
 	RUNS = false
 	var must := _falls_on(p)
 	if _lets(D):
+		if not D.hem.is_empty() and D.hem["state"] in ["sews", "slack"] and not D.hem["holes"].is_empty():
+			# (off the row she sews, on the side her thread lies: from there it drags him all the way to her)
+			var spot: Vector2 = (D.hem["holes"][0] as Vector2) + (D.hem["u"] as Vector2) * 1.7 + D.left(D.hem["u"]) * float(D.hem["side"]) * 1.4
+			return spot - p if p.distance_to(spot) > 0.3 else Vector2.INF
 		return Vector2.INF
 	# (near: he runs till there is room again, and only then turns and shoots)
 	if must or near < KEEP - 1.8:

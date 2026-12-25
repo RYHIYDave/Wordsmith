@@ -660,6 +660,10 @@ func _fight() -> void:
 		await _frame()
 		t += M.get_process_delta_time()
 		_clock(t)
+		for m in [boss, quill]:
+			if is_instance_valid(m) and not m.dead:
+				preload("res://scripts/pair_signs_log.gd").step(m.h2.get("duet"), h)
+				break
 		_listen(t)
 		var down: int = [boss, quill].filter(func(m): return not is_instance_valid(m) or m.dead).size()
 		if down > downs:
