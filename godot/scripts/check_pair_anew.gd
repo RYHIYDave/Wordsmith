@@ -7,6 +7,8 @@
 ##   `--what=fields` the clouds' shade elsewhere on this floor: five places of the way, a cloud's rim over the middle of the picture (fields_<n>.png)
 ##   `--what=signs`  the ground each move marks, against the ground it strikes: a picture at half its warning (sign_<move>.png), and the hero set down at random within a tile of the mark's rim, in
 ##     and out of it, `--tries=40` times a move, the move played: is he struck where it is marked, and only there (faster with --headless and `--pictures=0`)
+##   `--what=marks [--at=rip,net]`  each of their signs at a quarter, a half and its last moment; `_room`: the same moment without the two and the hero, `_none`: without the sign too, `_in.json`: the
+##                   places that will be struck (tools/sign_covers.py reads them)
 ##   `--what=fight`  a real fight, all three lives real, the hero played by `_play`: `--secs=70`. Prints PAIRFIGHT lines. For a film: `--frames=<dir>` keeps
 ##     every picture as the phone shows it, the sound from --write-movie. `--hold=1`: neither falls before each of their moves has been seen
 extends RefCounted
@@ -82,6 +84,8 @@ func run(main, hero, d: String) -> void:
 			await _cuts()
 		"signs":
 			await _signs()
+		"marks":
+			await _marks()
 		"fields":
 			await _fields()
 		"fight":
@@ -461,6 +465,102 @@ func _fields() -> void:
 ## [move, whose, how far before it the hero stands for the picture, armed with the other's tool]
 const SIGNED := [["scraper:snipl", "scraper", 2.6, false], ["scraper:snipr", "scraper", 2.6, false], ["scraper:rip", "scraper", 5.0, false], ["scraper:toss", "scraper", 5.0, false], ["scraper:jab", "scraper", 3.2, true], ["scraper:lance", "scraper", 6.0, true],
 	["quill:stab", "quill", 2.4, false], ["quill:pin", "quill", 2.0, false], ["quill:hem", "quill", 3.4, false], ["quill:swing", "quill", 2.4, true], ["quill:whirl", "quill", 2.2, true]]
+
+## [name, the act that is begun ("": both together), how far off the hero stands, armed with the other's tool, which signs, how far on]
+const MARKS := [["snip", "scraper:snipl", 2.6, false, [0.3, 0.55, 0.92]], ["jab", "scraper:jab", 3.4, true, [0.3, 0.55, 0.92]], ["rip", "scraper:rip", 4.6, false, [0.5, 0.75, 0.95]], ["toss", "scraper:toss", 5.0, false, [0.3, 0.55, 0.92]],
+	["lance", "scraper:lance", 5.5, true, [0.25, 0.5, 0.92]], ["stab", "quill:stab", 2.4, false, [0.25, 0.5, 0.92]], ["pin", "quill:pin", 2.0, false, [0.25, 0.5, 0.92]], ["hem", "quill:hem", 3.4, false, [0.25, 0.5, 0.92]],
+	["loop", "quill:hem", 3.4, false, [0.25, 0.5, 0.92]], ["swing", "quill:swing", 2.4, true, [0.25, 0.5, 0.92]], ["whirl", "quill:whirl", 2.2, true, [0.25, 0.5, 0.95]], ["net", "", 4.0, false, [0.25, 0.55, 0.92]], ["sheet", "", 4.0, false, [0.25, 0.5, 0.92]]]
+
+func _marks() -> void:
+	await _still()
+	var D = boss.h2.duet
+	var u: Vector2 = Pair.Facings.axis(boss.art, Vector2(0.7071, -0.7071))
+	for q in MARKS:
+		if M._arg("at") != "" and not q[0] in M._arg("at").split(","):
+			continue
+		var m = boss if not str(q[1]).begins_with("quill") else quill
+		var o = quill if m == boss else boss
+		D._over(9.0)
+		D.at = ""
+		D.hem = {}
+		D.seam = {}
+		D.pin = {}
+		D.thrown = {}
+		boss.h2.bare = false
+		m.h2.armed = q[3]
+		m.h2.act = null
+		o.h2.act = null
+		m.world = home - u * 2.0
+		o.world = home + (Vector2(-5.5, -5.5) if q[1] != "" else Vector2(-3.0, 3.0))
+		D._net = {"u": u, "a": m.world, "far": 5.0, "pace": 5.6, "gone": 0.0}
+		h.world = m.world + u * float(q[2]) + (D.left(u) * 1.3 if q[0] == "loop" else Vector2.ZERO)
+		h._place()
+		h.life = h.max_life
+		for k in 25:
+			_calm()
+			if q[1] != "":
+				D.at = ""
+			await M.get_tree().process_frame
+		m.world = home - u * 2.0
+		if q[1] != "":
+			if q[1] == "quill:hem":
+				D.hem = {"holes": [], "u": u, "side": 1.0, "t": 0.0, "state": "sews"}
+			m.h2.begin(m, q[1], h, u)
+			if q[0] == "rip":
+				D.at = "rip"
+			if q[0] == "lance":
+				m.h2._far = 5.0
+		elif not (D._begin_net() if q[0] == "net" else D._begin_sheet()):
+			print("MARKS WRONG: %s does not begin" % q[0])
+			continue
+		var i := 0
+		var w := 0.0
+		while i < q[4].size() and w < 9.0:
+			await M.get_tree().process_frame
+			w += M.get_process_delta_time()
+			h.life = h.max_life
+			h.barrier = h.max_barrier
+			_calm()
+			var on: Array = D.signs().filter(func(x): return x[3]["id"] == q[0])
+			if on.is_empty() or float(on[0][1]) < float(q[4][i]):
+				continue
+			M.get_tree().paused = true
+			var name := "%s_%02d" % [q[0], i]
+			await _snap(name)
+			for it in [boss, quill, h]:
+				RenderingServer.canvas_item_set_visible(it.get_canvas_item(), false)
+			await M.get_tree().process_frame
+			await _snap(name + "_room")
+			var T: Transform2D = M.get_viewport().get_canvas_transform()
+			var pts: Array = []
+			for x in on:
+				var box := Rect2(x[0][0], Vector2.ZERO)
+				for p in x[0]:
+					box = box.expand(p)
+				for y_ in range(int(box.size.y / 0.17) + 1):
+					for x_ in range(int(box.size.x / 0.17) + 1):
+						var p := box.position + Vector2(x_, y_) * 0.17
+						if Geometry2D.is_point_in_polygon(p, x[0]) and M.map.fits(p.x, p.y, 0.12):
+							var c: Vector2 = T * D.Iso.to_screen(p.x, p.y)
+							pts.append([roundi(c.x), roundi(c.y)])
+			D.floor_signs.bare(true)
+			D._marks.visible = false
+			await M.get_tree().process_frame
+			await _snap(name + "_none")
+			D.floor_signs.bare(false)
+			D._marks.visible = true
+			var f := FileAccess.open("%s/%s_in.json" % [dir, name], FileAccess.WRITE)
+			f.store_string(JSON.stringify(pts))
+			f.close()
+			for it in [boss, quill, h]:
+				RenderingServer.canvas_item_set_visible(it.get_canvas_item(), true)
+			M.get_tree().paused = false
+			print("MARKS %s at %.2f" % [name, on[0][1]])
+			i += 1
+		if i < q[4].size():
+			print("MARKS WRONG: %s: only %d of its pictures" % [q[0], i])
+	print("MARKS done")
+
 
 func _signs() -> void:
 	await _still()

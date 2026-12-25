@@ -476,33 +476,51 @@ func carpet_pulled(end: Vector2) -> void:
 # --- HIS END ---
 
 func end(with_bell: bool) -> void:
-	_end = {"bell": with_bell, "at": m.world, "face": m.face}
+	# (he turns as he staggers till his left, where the bell will stand, is beside him or behind him to the eye: he lies before it, seen whole)
+	var to := Vector2(1, 0)
+	for q in [Vector2(1, 1), Vector2(1, 0), Vector2(1, -1), Vector2(0, -1), Vector2(-1, -1)]:
+		if absf(q.angle_to(m.face)) < absf(to.angle_to(m.face)) - 0.01:
+			to = q
+	_end = {"bell": with_bell, "at": m.world, "from": m.face, "face": to.normalized()}
 	silence_falls()
 	_rug = {} if _rug.is_empty() else _rug
 	carpet_goes(0.5)
 
 
+## Where on the ground a thing of his end lies: tiles before him, tiles to his left.
+func _by(before: float, left: float) -> Vector2:
+	var f: Vector2 = _end["face"]
+	return (_end["at"] as Vector2) + f * before + f.orthogonal() * left
+
+
 func _step_end() -> void:
 	var s: float = m._dead_for
-	var at: Vector2 = _end["at"]
 	var f: Vector2 = _end["face"]
+	var turn: float = (_end["from"] as Vector2).angle_to(f)
+	m.face = f if s > 0.42 else (_end["from"] as Vector2).rotated(signf(turn) * minf(absf(turn), PI / 4.0 * floorf(s / 0.14)))
 	if s > 0.05 and not _end.has("a"):
 		_end["a"] = true
 		_say("cf_end_pours")
 	if s > 0.45 and not _end.has("b"):
 		_end["b"] = true
 		if _brass == null:
-			lay_brass(at + f.rotated(-1.0) * 1.5, f, F.bent)
-	if s > 1.55 and not _end.has("c"):
-		_end["c"] = true
-		if _end["bell"]:
-			_bell = thing("p.bellh" if F.hole else "p.bell", 0, at - f * 1.25, f)
-			_throw_stones(at - f * 1.25, 1.0, 8)
-	if s > 2.0 and not _end.has("d"):
+			# (out of his hand, over and down: its mouth to him, where his hand will come to lie)
+			var way := (f * 0.91 - f.orthogonal() * 0.41).normalized()
+			fling_brass(_by(0.6, -0.5), _by(1.95, -1.52) + way * 1.4, F.bent)
+			_brass_to["face"] = -way
+	# (the yoke is broken: the bell is off him, on one side of its lip, over and back, and stays askew)
+	if s > 1.55 and _end["bell"]:
+		var i := mini(6, int((s - 1.55) / 0.075))
+		if i != int(_end.get("tip", -1)):
+			_end["tip"] = i
+			_end["it"] = thing("p.tiph" if F.hole else "p.tip", i, _by(-0.3, 1.35), f, 0.0, _end.get("it"))
+			if i == 1 or i == 3:
+				_throw_stones(_by(-0.3, 1.35), 1.0, 8 if i == 1 else 3)
+	if s > (1.66 if _end["bell"] else 2.0) and not _end.has("d"):
 		_end["d"] = true
 		_say("cf_end_bell")
-		_rock = 1.6
-		clang(at - f * 1.25 if _end["bell"] else (F.bell if F.bell != null else at), 1.6, true)
+		_rock = 1.6 if not _end["bell"] else 0.0
+		clang(_by(-0.3, 1.35) if _end["bell"] else (F.bell if F.bell != null else _end["at"]), 1.6, true)
 		F.windows = 99
 	if s > 3.05 and not _end.has("e"):
 		_end["e"] = true
@@ -1001,6 +1019,24 @@ func _flags(key: String, on: PackedVector2Array) -> Array:
 	return out
 
 
+## For a check, while the game stands still: the square as it is without them, and back.
+var _kept := []
+func bare_of_signs(on: bool) -> void:
+	if on:
+		_kept = [_now, _beads, _curtain]
+		_now = []
+		_beads = []
+		_curtain = []
+	elif not _kept.is_empty():
+		_now = _kept[0]
+		_beads = _kept[1]
+		_curtain = _kept[2]
+	if _room != null:
+		_room.visible = not on
+	queue_redraw()
+	_air.queue_redraw()
+
+
 func _step_signs(dt: float) -> void:
 	_now = []
 	if mute or not is_instance_valid(m) or m.dead:
@@ -1021,8 +1057,8 @@ func _step_signs(dt: float) -> void:
 				for p in on:
 					c += p / on.size()
 				var r: float = F.STROKE["r"]
-				if _room != null and k > 0.12:
-					_room.stones(key, {"kind": Room.DISC, "at": c, "size": [r], "from": c, "run": [0.0, r * 2.4]}, 0.2 + 0.8 * k, {"sink": -4.0 - 7.0 * k * k, "hop": 1.5 + 7.0 * k, "tilt": 2.0 + 5.0 * k, "open": 0.03 + 0.045 * k, "beat": 16.0, "warm": 1.0, "dust": 8.0})
+				if _room != null and k > 0.03:
+					_room.stones(key, {"kind": Room.DISC, "at": c, "size": [r], "from": c, "run": [0.0, r * 2.4]}, 0.3 + 0.7 * k, {"sink": -4.0 - 7.0 * k * k, "hop": 2.5 + 7.0 * k, "tilt": 2.5 + 5.0 * k, "open": 0.05 + 0.04 * k, "beat": 16.0, "warm": 1.8 - 0.8 * k, "dust": 8.0})
 				if randf() < dt * (14.0 + 60.0 * k):
 					var w := Vector2.from_angle(randf() * TAU)
 					_beads.append([c + w * r * randf_range(0.5, 1.05), 3.0, randf_range(20.0, 60.0 + 60.0 * k), w * randf_range(1.0, 3.2), 0.0, heat(k) if randf() < k * 0.8 else Color(0.86, 0.92, 1.0)])
@@ -1035,8 +1071,8 @@ func _step_signs(dt: float) -> void:
 				var c := Vector2.ZERO
 				for p in on:
 					c += p / on.size()
-				for i in int(dt * (70.0 + 190.0 * k) + randf()):
-					_curtain.append([c + Vector2.from_angle(randf() * TAU) * (float(F.BELL["in"]) + 0.1 + 0.32 * randf() * randf()), randf_range(90.0, 150.0), 0.0, k, randf() < 0.25 + 0.7 * k])
+				for i in int(dt * (190.0 + 240.0 * k) + randf()):
+					_curtain.append([c + Vector2.from_angle(randf() * TAU) * (float(F.BELL["in"]) + 0.1 + 0.32 * randf() * randf()), randf_range(30.0, 150.0), 180.0, k, randf() < 0.3 + 0.65 * k])
 			"carpet":
 				if _room != null and F.move != "stride":
 					var f: Vector2 = F.K["f"]
@@ -1070,10 +1106,11 @@ func _draw_signs() -> void:
 				# (his breath draws the water off them: dry, dark, from him outward)
 				_dry_stones(key, on, minf(1.0, 0.15 + 1.1 * (F.t / float(F.SILENCE["breath"]))), m.world, float(F.SILENCE["long"]), 0.5)
 			"bell":
-				_dry_stones(key, on, 0.35 + 0.65 * k, F.K["to"], 0.01, 0.42)
+				_dry_stones(key, on, 0.5 + 0.5 * k, on[0].lerp(on[14], 0.5), 99.0, 0.5)
 			"club":
-				_dry_stones(key, on, k, m.world, float(F.STROKE["reach"]), 0.3)
+				_dry_stones(key, on, minf(1.0, 0.25 + 1.3 * k), m.world, float(F.STROKE["reach"]), 0.34)
 				_his_shade(k)
+				_shivers(key, on, k)
 			"carpet":
 				if F.move != "stride":
 					_joints_run(key, on, k)
@@ -1104,7 +1141,7 @@ func _his_shade(k: float) -> void:
 	var arc := deg_to_rad(float(F.STROKE["arc"]))
 	var swing := lerpf(-arc * 0.95, arc * 0.35, k * k * (3.0 - 2.0 * k))
 	var far: float = float(F.STROKE["reach"])
-	var col := Color(0.04, 0.03, 0.12, 0.2 + 0.36 * minf(1.0, k * 1.6))
+	var col := Color(0.04, 0.03, 0.12, 0.26 + 0.34 * minf(1.0, k * 1.6))
 	var grow := 0.55 + 0.45 * minf(1.0, k * 1.8)
 	# (hat, shoulders, belly; the arm; the bell)
 	var u := f.rotated(swing * 0.35)
@@ -1119,11 +1156,24 @@ func _his_shade(k: float) -> void:
 	for q in [[0.9, -0.13], [1.55, -0.12], [1.62, -0.26], [2.0, -0.34], [2.36, -0.62], [2.46, -0.5], [2.5, 0.0], [2.46, 0.5], [2.36, 0.62], [2.0, 0.34], [1.62, 0.26], [1.55, 0.12], [0.9, 0.13]]:
 		bell.append(px(m.world + (a * float(q[0]) * far / 2.5 + b * float(q[1])) * lerpf(0.75, 1.0, grow)))
 	_quad(self, bell, col)
-	# (the edge of it catches the glow of his trumpet)
-	var E := PackedVector2Array(bell.slice(3, 10))
-	for i in E.size() - 1:
-		if h(i, int(t * 9.0)) < 0.35 + 0.6 * k:
-			draw_line(E[i], E[i + 1].lerp(E[i], 0.25), Color(heat(k), 0.25 + 0.75 * k), 2.0)
+
+
+## The puddles on the stones shiver: short lights on the water, here and gone, and what they catch is the enemy's.
+func _shivers(key: String, on: PackedVector2Array, k: float) -> void:
+	var P := PackedVector2Array()
+	var C := PackedColorArray()
+	for r: Rect2 in _flags(key, on):
+		for i in 5:
+			var n := h(int(r.position.x * 19.0) + i * 7, int(r.position.y * 23.0) + i)
+			var beat := fposmod(t * (3.0 + 3.0 * k) + n * 9.0, 1.0)
+			if beat > 0.35 + 0.4 * k or n > 0.4 + 0.9 * k:
+				continue
+			var p := px(r.position + r.size * Vector2(h(i, int(n * 97.0)), h(i + 5, int(n * 89.0)))) + Vector2(0, roundf(sin(t * 40.0 + n * 20.0) * 1.2))
+			var w := 2.0 + 5.0 * h(i + 3, int(n * 71.0)) * (1.0 - beat)
+			P.append_array(PackedVector2Array([p - Vector2(w, 0), p + Vector2(w, 0)]))
+			C.append(Color(Color(0.8, 0.88, 1.0).lerp(heat(k), smoothstep(0.05, 0.4, k)), 0.9))
+	if P.size() > 1:
+		draw_multiline_colors(P, C, 2.0)
 
 
 ## THE CARPET'S LANE: the water in the joints begins to run, ahead of the roll, the whole length of it, glittering.
@@ -1137,7 +1187,7 @@ func _joints_run(key: String, on: PackedVector2Array, k: float) -> void:
 	for r: Rect2 in _flags(key, on):
 		var c := r.get_center()
 		var s: float = (c - m.world).dot(f)
-		var there := clampf(k * 3.2 - s / 11.0 * 1.4, 0.0, 1.0)
+		var there := clampf(k * 6.0 - s / 11.0 * 1.3, 0.0, 1.0)
 		if there <= 0.0:
 			continue
 		# (two of its sides: what runs, runs with the lane; across it, it only stands and winks)

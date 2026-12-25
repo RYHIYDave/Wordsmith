@@ -74,6 +74,7 @@ var _net := {}
 var _wrap := 0.0
 var _wrapped = null
 var _marks: Node2D
+var floor_signs: Node2D
 var _threads: Node2D
 var _frame := -1
 var _tidied := 1.0
@@ -643,6 +644,9 @@ func _hang() -> void:
 	_marks = _Marks.new()
 	_marks.duet = self
 	mgr.perils.add_child(_marks)
+	floor_signs = preload("res://scripts/act2/pair/floor_signs.gd").new()
+	floor_signs.duet = self
+	mgr.perils.add_child(floor_signs)
 	_threads = _Threads.new()
 	_threads.duet = self
 	mgr.stands.add_child(_threads)
@@ -1965,13 +1969,13 @@ func signs() -> Array:
 	var out: Array = []
 	var HR := A1.HERO_R
 	if at == "falls":
-		out.append([_round(_target, SHEET_R), clampf(t / SHEET_FLIES, 0.0, 1.0), "sheet"])
+		out.append([_round(_target, SHEET_R), clampf(t / SHEET_FLIES, 0.0, 1.0), "sheet", {"id": "sheet", "o": _target, "u": Vector2(1, 0).rotated(0.35), "r": SHEET_R}])
 	if at == "to_rip" and _net.has("a"):
 		# (he runs to where he begins it: the ground is scored already)
 		var u: Vector2 = _net["u"]
-		out.append([_way(_net["a"], u, 0.55, 3.95 + float(_net["far"]), 0.66 + HR), clampf(0.12 + 0.2 * t, 0.0, 0.42), "cut"])
+		out.append([_way(_net["a"], u, 0.55, 3.95 + float(_net["far"]), 0.66 + HR), clampf(0.12 + 0.2 * t, 0.0, 0.42), "cut", _by_way("rip", _net["a"], u, 0.55, 3.95 + float(_net["far"]), 0.66 + HR)])
 	if not thrown.is_empty() and thrown["state"] == "flies" and not thrown["struck"]:
-		out.append([_lane(thrown["at"], thrown["u"], -0.2, float(thrown["far"]) - float(thrown["gone"]) + TOSS_WIDE + HR, TOSS_WIDE + HR), 1.0, "cut"])
+		out.append([_lane(thrown["at"], thrown["u"], -0.2, float(thrown["far"]) - float(thrown["gone"]) + TOSS_WIDE + HR, TOSS_WIDE + HR), 1.0, "cut", {"id": "toss", "o": thrown["at"], "u": thrown["u"], "from": -0.2, "to": float(thrown["far"]) - float(thrown["gone"]) + TOSS_WIDE + HR, "half": TOSS_WIDE + HR, "flies": true}])
 	for m in [sa, ql]:
 		if not up(m) or m.h2.act == null:
 			continue
@@ -1984,39 +1988,50 @@ func signs() -> Array:
 			"scraper:snipl", "scraper:snipr":
 				if a < m.h2.HIT:
 					var s: float = m.h2.side()
-					out.append([_rod(o + u * m.h2.BLADE[0].x + l * m.h2.BLADE[0].y * s, o + u * m.h2.BLADE[1].x + l * m.h2.BLADE[1].y * s, m.h2.WIDE + HR), a / m.h2.HIT, "cut"])
+					out.append([_rod(o + u * m.h2.BLADE[0].x + l * m.h2.BLADE[0].y * s, o + u * m.h2.BLADE[1].x + l * m.h2.BLADE[1].y * s, m.h2.WIDE + HR), a / m.h2.HIT, "cut", {"id": "snip", "o": o, "u": u, "l": l * s, "a": o + u * m.h2.BLADE[0].x + l * m.h2.BLADE[0].y * s, "b": o + u * m.h2.BLADE[1].x + l * m.h2.BLADE[1].y * s, "r": m.h2.WIDE + HR}])
 			"scraper:jab":
 				if a < m.h2.JAB_HIT:
-					out.append([_rod(o + u * m.h2.JAB_BLADE[0].x + l * m.h2.JAB_BLADE[0].y, o + u * m.h2.JAB_BLADE[1].x + l * m.h2.JAB_BLADE[1].y, 0.3 + HR), a / m.h2.JAB_HIT, "sewn"])
+					out.append([_rod(o + u * m.h2.JAB_BLADE[0].x + l * m.h2.JAB_BLADE[0].y, o + u * m.h2.JAB_BLADE[1].x + l * m.h2.JAB_BLADE[1].y, 0.3 + HR), a / m.h2.JAB_HIT, "sewn", {"id": "jab", "o": o, "foot": o, "u": u, "tip": 4.5, "a": o + u * m.h2.JAB_BLADE[0].x + l * m.h2.JAB_BLADE[0].y, "b": o + u * m.h2.JAB_BLADE[1].x + l * m.h2.JAB_BLADE[1].y, "r": 0.3 + HR}])
 			"scraper:toss":
 				if a < m.h2.TOSS_GO and m.h2.toss_to.has("u"):
-					out.append([_lane(o, m.h2.toss_to["u"], TOSS_FROM - 0.4, float(m.h2.toss_to["far"]) + TOSS_WIDE + HR, TOSS_WIDE + HR), a / m.h2.TOSS_GO, "cut"])
+					out.append([_lane(o, m.h2.toss_to["u"], TOSS_FROM - 0.4, float(m.h2.toss_to["far"]) + TOSS_WIDE + HR, TOSS_WIDE + HR), a / m.h2.TOSS_GO, "cut", {"id": "toss", "o": o, "u": m.h2.toss_to["u"], "from": TOSS_FROM - 0.4, "to": float(m.h2.toss_to["far"]) + TOSS_WIDE + HR, "half": TOSS_WIDE + HR}])
 			"scraper:lance":
 				# (as he runs what lies behind him is free again)
-				out.append([_way(o, u, 0.0 if a < 0.7 else -0.4, 4.0 + float(m.h2._far) - float(m.h2._ran), 0.55 + HR), minf(1.0, a / 0.7), "sewn"])
+				out.append([_way(o, u, 0.0 if a < 0.7 else -0.4, 4.0 + float(m.h2._far) - float(m.h2._ran), 0.55 + HR), minf(1.0, a / 0.7), "sewn", _by_way("lance", o, u, 0.0 if a < 0.7 else -0.4, 4.0 + float(m.h2._far) - float(m.h2._ran), 0.55 + HR)])
 			"scraper:rip":
 				if _net.has("far"):
-					out.append([_way(o, u, 0.55, 3.95 + float(_net["far"]) - float(_net["gone"]), 0.66 + HR), minf(1.0, 0.42 + 0.58 * a / 0.5), "cut"])
+					out.append([_way(o, u, 0.55, 3.95 + float(_net["far"]) - float(_net["gone"]), 0.66 + HR), minf(1.0, 0.42 + 0.58 * a / 0.5), "cut", _by_way("rip", o, u, 0.55, 3.95 + float(_net["far"]) - float(_net["gone"]), 0.66 + HR)])
 			"quill:stab":
 				if a < 0.6:
-					out.append([_round(o + u * m.h2.STAB_AT, m.h2.STAB_R + HR * 0.5), a / 0.6, "sewn"])
+					out.append([_round(o + u * m.h2.STAB_AT, m.h2.STAB_R + HR * 0.5), a / 0.6, "sewn", {"id": "stab", "o": o + u * m.h2.STAB_AT, "foot": o, "u": u, "tip": 2.55, "r": m.h2.STAB_R + HR * 0.5}])
 			"quill:pin":
 				if a < 0.6:
 					# (the needle is for his shadow: it is caught if its middle lies in here)
-					out.append([_round(o + u * m.h2.STAB_AT, 0.85), a / 0.6, "sewn"])
+					out.append([_round(o + u * m.h2.STAB_AT, 0.85), a / 0.6, "sewn", {"id": "pin", "o": o + u * m.h2.STAB_AT, "foot": o, "u": u, "tip": 2.55, "r": 0.85}])
 			"quill:hem":
 				# (the holes to come, one after another along the row)
 				for i in m.h2.STITCHES:
 					var at_: float = 0.45 + m.h2.EACH * i + 0.14
 					if a < at_:
 						var go: float = m.h2.HEM_PACE * (at_ - maxf(a, 0.45))
-						out.append([_round(o + u * (m.h2.HEM_AHEAD + go), 0.42 + HR), clampf(1.0 - (at_ - a) / 1.1, 0.14, 1.0), "sewn"])
+						out.append([_round(o + u * (m.h2.HEM_AHEAD + go), 0.42 + HR), clampf(1.0 - (at_ - a) / 1.1, 0.14, 1.0), "sewn", {"id": "hem", "o": o, "u": u, "go": m.h2.HEM_AHEAD + go, "r": 0.42 + HR, "first": out.is_empty() or out[-1][3]["id"] != "hem", "from": m.h2.HEM_AHEAD + go - 0.42 - HR, "to": m.h2.HEM_AHEAD + m.h2.HEM_PACE * (0.59 + m.h2.EACH * (m.h2.STITCHES - 1) - maxf(a, 0.45)) + 0.42 + HR}])
 			"quill:swing":
 				if a < 0.5:
-					out.append([_fan(o, u, l, -1.45, 1.5, m.h2.SWING_FAR + HR), a / 0.5, "cut"])
+					out.append([_fan(o, u, l, -1.45, 1.5, m.h2.SWING_FAR + HR), a / 0.5, "cut", {"id": "swing", "o": o, "u": u, "r": m.h2.SWING_FAR + HR}])
 			"quill:whirl":
 				if a < 2.2:
-					out.append([_round(o, 2.5), minf(1.0, a / 0.5), "cut"])
+					out.append([_round(o, 2.5), minf(1.0, a / 0.5), "cut", {"id": "whirl", "o": o, "r": 2.5}])
+	if hem.has("holes") and hem["holes"].size() > 2 and hem["state"] == "slack":
+		# (whoever stands within her thread as she pulls it is dragged to her: the stones in it are gathered up)
+		var a: Vector2 = hem["holes"][0]
+		var b: Vector2 = hem["holes"][-1]
+		var w := (b - a).normalized()
+		var n: Vector2 = left(hem["u"]) * float(hem["side"])
+		var P := PackedVector2Array([a])
+		for i in 17:
+			P.append(a.lerp(b, i / 16.0) + n * LOOP * pow(maxf(0.0, sin(PI * i / 16.0)), 0.6))
+		P.append(b)
+		out.append([P, clampf(float(hem["t"]) / 0.7, 0.0, 1.0), "sewn", {"id": "loop", "o": a.lerp(b, 0.5), "u": n, "from": 0.15, "to": LOOP, "half": a.distance_to(b) * 0.42, "mid": a.lerp(b, 0.5) + n * LOOP * 0.5}])
 	if at in ["to_net", "net"] and _net.has("u") and int(_net["done"]) == 0:
 		out.append_array(_net_signs())
 	return out
@@ -2051,7 +2066,7 @@ func _net_signs() -> Array:
 	var out: Array = []
 	for s in [[-0.02 * long, c - PATCH_HALF], [c + PATCH_HALF, 1.02 * long]]:
 		if s[1] - s[0] > 0.15:
-			out.append([_way(a + way * (float(s[0]) + float(s[1])) / 2.0, u, -0.2, far + 0.2, (float(s[1]) - float(s[0])) / 2.0), k, "net"])
+			out.append([_way(a + way * (float(s[0]) + float(s[1])) / 2.0, u, -0.2, far + 0.2, (float(s[1]) - float(s[0])) / 2.0), k, "net", _by_way("net", a + way * (float(s[0]) + float(s[1])) / 2.0, u, -0.2, far + 0.2, (float(s[1]) - float(s[0])) / 2.0)])
 	return out
 
 
@@ -2087,6 +2102,15 @@ static func _lane(o: Vector2, u: Vector2, from: float, to: float, half: float) -
 
 ## (the same, and no farther than there is ground to stand on: no mark lies over a heap, the corn or a wall)
 func _way(o: Vector2, u: Vector2, from: float, to: float, half: float) -> PackedVector2Array:
+	return _lane(o, u, from, _so_far(o, u, from, to, half), half)
+
+
+## The same ground, told for the floor (floor_signs.gd).
+func _by_way(id: String, o: Vector2, u: Vector2, from: float, to: float, half: float) -> Dictionary:
+	return {"id": id, "o": o, "u": u, "from": from, "to": _so_far(o, u, from, to, half), "half": half}
+
+
+func _so_far(o: Vector2, u: Vector2, from: float, to: float, half: float) -> float:
 	var l := left(u)
 	var last := from + 0.6
 	var d := from
@@ -2098,7 +2122,7 @@ func _way(o: Vector2, u: Vector2, from: float, to: float, half: float) -> Packed
 		if d - last > 1.2:
 			break
 		d += 0.25
-	return _lane(o, u, from, minf(to, last + 0.3), half)
+	return minf(to, last + 0.3)
 
 
 static func _fan(o: Vector2, u: Vector2, l: Vector2, a0: float, a1: float, r: float) -> PackedVector2Array:
@@ -2171,8 +2195,6 @@ class _Marks extends Node2D:
 
 	func _draw() -> void:
 		_ground()
-		for q in duet.signs():
-			_sign(q[0], q[1], q[2])
 		for q in duet.bled:
 			var age: float = duet.clock - float(q[1])
 			if age < 7.0:
@@ -2183,9 +2205,6 @@ class _Marks extends Node2D:
 		_hem_lies()
 		_pinned()
 		_reaches()
-		var m = duet.sa
-		if duet.up(m) and m.h2.act != null and m.h2.doing().begins_with("scraper:snip"):
-			_shears(m)
 
 	const BLACK := Color("100d28")
 	const SHINE := Color("444064")
@@ -2332,19 +2351,6 @@ class _Marks extends Node2D:
 			for j in 25:
 				var k := j / 24.0
 				pts.append(_px(from.lerp(to, k) + out * pow(maxf(0.0, sin(PI * k)), 0.6) * (1.0 + 0.06 * sin(k * 17.0))))
-			if k0 > 0.2 and grow > 0.2:
-				# (in strips from the row of stitches out to the thread: whichever way it lies, there is no outline to fold over itself)
-				var shade := Color(0.07, 0.03, 0.18, (0.24 + 0.3 * clampf(float(H["t"]) / 0.6, 0.0, 1.0)) * grow)
-				var strip := pts.duplicate()
-				var tris := PackedInt32Array()
-				var cols := PackedColorArray()
-				cols.resize(50)
-				cols.fill(shade)
-				for j in 25:
-					strip.append(_px(from.lerp(to, j / 24.0)))
-				for j in 24:
-					tris.append_array([j, j + 1, j + 25, j + 1, j + 26, j + 25])
-				RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), tris, strip, cols)
 			# (pulled tight it is one straight line from the first hole to her bill: _Threads)
 			if H["state"] == "taut" and k0 <= 0.0:
 				return
@@ -2355,9 +2361,6 @@ class _Marks extends Node2D:
 			for j in 24:
 				_thread(pts[j], pts[j + 1], taut, 5.0)
 				draw_line(pts[j], pts[j + 1], rim, 3.0)
-			if not taut:
-				# (and along the row of stitches, the side one steps across to)
-				draw_line(_px(from), _px(to), rim, 2.0)
 
 	## HIS SHADOW, stitched to the ground round its edge, the thread's end on the ground.
 	func _pinned() -> void:
@@ -2395,132 +2398,19 @@ class _Marks extends Node2D:
 				draw_line(p + Vector2(5, -4), p + Vector2(-5, 4), BLACK, 3.0)
 				draw_line(p + Vector2(-5, -5), p + Vector2(5, 3), SHINE, 1.0)
 
-	## THE GROUND THAT WILL BE STRUCK (duet.gd `signs`): it goes dark, a little at first; its rim is pink from the start, faint, then clear, and in the last quarter it burns gold.
 	const GOLD := Color("ffd884")
 
-	func _sign(on: PackedVector2Array, k: float, hand: String) -> void:
-		var pts := PackedVector2Array()
-		for p in on:
-			pts.append(Iso2.to_screen(p.x, p.y))
-		var last := clampf((k - 0.75) / 0.25, 0.0, 1.0)
-		if Geometry2D.triangulate_polygon(pts).size() > 0:
-			draw_colored_polygon(pts, Color(0.07, 0.03, 0.18, 0.2 + 0.34 * smoothstep(0.0, 0.7, k)))
-		# (the rim walked round in even steps, that what stands on it does not crowd at its corners)
-		var walk := PackedVector2Array()
-		for i in pts.size():
-			var a := pts[i]
-			var b := pts[(i + 1) % pts.size()]
-			var n := maxi(1, int(a.distance_to(b) / 9.0))
-			for j in n:
-				walk.append(a.lerp(b, float(j) / n))
-		var n := walk.size()
-		if n < 3:
-			return
-		var mid := Vector2.ZERO
-		for p in walk:
-			mid += p / n
-		var show := 0.3 + 0.7 * smoothstep(0.05, 0.6, k)
-		var pink := Color(HOT, show)
-		# (torn in and out, as cloth is; hers a thread laid down, in long easy bends)
-		var P := PackedVector2Array()
-		for i in n:
-			var way := walk[(i + 1) % n] - walk[posmod(i - 1, n)]
-			var out := Vector2(-way.y, way.x).normalized()
-			if out.dot(walk[i] - mid) < 0.0:
-				out = -out
-			P.append(walk[i] + out * ((5.0 * _h(i, 31) - 1.5) if hand == "cut" else (1.6 * sin(i * 0.55 + 1.0) + 0.6)))
-		P.append(P[0])
-		var w := 2.0 + 2.0 * smoothstep(0.2, 0.75, k)
-		var under := P.duplicate()
-		for i in under.size():
-			under[i] += Vector2(0, 2)
-		draw_polyline(under, Color(0.05, 0.02, 0.12, 0.6 * show), w + 1.0)
-		draw_polyline(P, pink, w)
-		if hand == "cut":
-			# (threads of it stand out over the rim)
-			var L := PackedVector2Array()
-			for i in n:
-				if _h(i, 5) < 0.45:
-					continue
-				var way := walk[(i + 1) % n] - walk[posmod(i - 1, n)]
-				var out := Vector2(-way.y, way.x).normalized()
-				if out.dot(walk[i] - mid) < 0.0:
-					out = -out
-				var long := 4.0 + 9.0 * _h(i, 7)
-				L.append(P[i])
-				L.append(P[i] + out * long * (1.0 if i % 3 else -0.8) + way.normalized() * (6.0 * _h(i, 8) - 3.0))
-			if L.size() > 1:
-				draw_multiline(L, Color(pink, 0.75 * show), 2.0)
-		elif hand == "sewn":
-			# (stitches over it, hers: sewn on one after another as the time runs)
-			for i in range(0, n, 5):
-				if float(i) / n > k * 1.3:
-					break
-				var side := (walk[(i + 1) % n] - walk[posmod(i - 1, n)]).normalized()
-				var out := Vector2(-side.y, side.x)
-				draw_line(walk[i] - out * 5.0 - side * 3.0, walk[i] + out * 6.0 + side * 3.0, pink, 3.0)
-		if last > 0.0:
-			draw_polyline(P, Color(GOLD, last), maxf(2.0, w - 1.0))
-
-	## THE SHADOW OF WHAT IS COMING, in its own shape, in the ground that will be struck: her needle, his lance.
+	## THE SHADE OF HIS LANCE, in the folds that run before him.
 	func _reaches() -> void:
-		for m in [duet.sa, duet.ql]:
-			if not duet.up(m) or m.h2.act == null:
-				continue
-			var id: String = m.h2.doing()
-			var t: float = m.h2.act["t"]
-			var u: Vector2 = m.face
-			var l: Vector2 = duet.left(u)
-			match id:
-				"quill:stab", "quill:pin":
-					if t < 0.6:
-						var k := t / 0.6
-						_spike(m.world, u, l, lerpf(1.0, 1.7, k), lerpf(1.5, 2.55, k), 0.11, 0.25 + 0.4 * k)
-				"scraper:jab":
-					if t < m.h2.JAB_HIT:
-						var k: float = t / m.h2.JAB_HIT
-						_spike(m.world, u, l, 1.2, lerpf(2.4, 4.5, k), 0.13, 0.25 + 0.4 * k)
-				"scraper:lance":
-					if t < 0.7:
-						_spike(m.world, u, l, 1.4, lerpf(3.0, 4.0 + float(m.h2._far), t / 0.7), 0.2, 0.2 + 0.35 * t / 0.7)
-				"scraper:rip":
-					if t < 0.5 and duet._net.has("far"):
-						# (where the shears will go the ground is scored, and light comes up through the score)
-						var far: float = 3.9 + float(duet._net["far"])
-						var k := clampf(t / 0.4, 0.0, 1.0)
-						var was := _px(m.world + u * 2.0)
-						for i in range(1, 25):
-							var f := lerpf(2.0, far, i / 24.0)
-							if f > lerpf(2.0, far, k):
-								break
-							var p := _px(m.world + u * f + l * 0.14 * (_h(i, 51) * 2.0 - 1.0))
-							draw_line(was, p, Color(BLACK, 0.9), 5.0)
-							draw_line(was, p, HOT.lerp(GOLD, k), 2.0)
-							was = p
+		var m = duet.sa
+		if duet.up(m) and m.h2.act != null and m.h2.doing() == "scraper:lance" and float(m.h2.act["t"]) < 0.7:
+			var k: float = float(m.h2.act["t"]) / 0.7
+			_spike(m.world, m.face, duet.left(m.face), 1.4, lerpf(3.0, 4.0 + float(m.h2._far), k), 0.2, 0.2 + 0.35 * k)
 
 	func _spike(o: Vector2, u: Vector2, l: Vector2, from: float, to: float, half: float, a: float) -> void:
 		var pts := PackedVector2Array([_px(o + u * from + l * half * 0.6), _px(o + u * lerpf(from, to, 0.6) + l * half), _px(o + u * to), _px(o + u * lerpf(from, to, 0.6) - l * half), _px(o + u * from - l * half * 0.6)])
 		if Geometry2D.triangulate_polygon(pts).size() > 0:
 			draw_colored_polygon(pts, Color(0.08, 0.04, 0.2, a))
-
-	## The shears' own shadow runs out over the ground to where they will shut.
-	func _shears(m) -> void:
-		var t: float = m.h2.act["t"]
-		var S = m.h2
-		if t >= S.HIT:
-			return
-		var k := clampf(t / S.HIT, 0.0, 1.0)
-		var u: Vector2 = m.face
-		var l: Vector2 = duet.left(u) * float(m.h2.side())
-		var far := lerpf(1.9, 3.5, k * k)
-		var gap := 0.5 * (1.0 - 0.5 * k)
-		for s in [1.0, -1.0]:
-			var pts := PackedVector2Array()
-			for q in [Vector2(1.2, 0.36), Vector2(lerpf(1.2, far, 0.45), 0.30 + s * (gap + 0.16)), Vector2(far, 0.28 + s * gap * 0.55), Vector2(lerpf(1.2, far, 0.5), 0.30 + s * gap * 0.32)]:
-				var w: Vector2 = m.world + u * q.x + l * q.y
-				pts.append(Iso2.to_screen(w.x, w.y).round())
-			if Geometry2D.triangulate_polygon(pts).size() > 0:
-				draw_colored_polygon(pts, Color(0.08, 0.04, 0.2, 0.2 + 0.4 * k))
 
 
 ## The thread between her needle and what it is fast in, up in the air among them.

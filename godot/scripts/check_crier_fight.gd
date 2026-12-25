@@ -5,6 +5,8 @@
 ##                    `--frames=<dir>` every picture; `--sounds=<file>` what is heard; `--crierintro=1 --bossintros=1` from his entrance on
 ##   `--what=hard`    six heroes, two hands (tools/crier_hard.sh): `--cls=`, `--hand=`, `--fights=`
 ##   `--what=sides`   LEFT AND RIGHT: his toll's club and his bent wedge from eight facings, the picture's side against the rules'
+##   `--what=marks [--pose=bell,shout]`  each of his signs at a quarter, a half and its last moment; `_room`: the same moment without him and the hero, `_none`: without the sign too, `_in.json`: the
+##                   places that will be struck (tools/sign_covers.py reads them)
 ##   `--what=signs [--tries=30]`  the ground each move marks against the ground it strikes: the hero set down at random about the mark's edge, held there, the move played (--headless is quicker)
 ##   `--hand=film`   the clever answers of `good`, and the eyes of `middling`: he sees four blows in seven, late; with `--barefilm=1` (tools/clean_film.sh): his words off, the Crier's too
 extends "res://scripts/check_boss_profile.gd"
@@ -48,6 +50,9 @@ func run(main, hero, d: String) -> void:
 		"moves":
 			await _begin(M._arg("cls") if M._arg("cls") != "" else "warrior")
 			await _moves()
+		"marks":
+			await _begin(M._arg("cls") if M._arg("cls") != "" else "warrior")
+			await _marks()
 		"sides":
 			await _begin("warrior")
 			await _sides()
@@ -131,6 +136,82 @@ func _seasoned() -> void:
 		if not took:
 			break
 	h.talents_changed()
+
+
+## name: [his act, which sign, where the hero stands, how far on it is]
+const MARKS := {"club": ["toll", "club", Vector2(2.0, 0.4), [0.25, 0.5, 0.92]], "toll": ["toll", "toll", Vector2(4.4, 0.4), [0.25, 0.5, 0.95]], "breath": ["shout", "shout", Vector2(5.0, 0.6), [0.25, 0.5, 0.95]],
+	"stands": ["shout", "shout", Vector2(5.0, 0.6), [0.45, 0.7, 0.93]], "bell": ["heave", "bell", Vector2(4.4, 0.4), [0.25, 0.5, 0.9]], "carpet": ["lines", "carpet", Vector2(4.0, 0.2), [0.25, 0.5, 0.95]]}
+
+
+func _marks() -> void:
+	h.unhurt = true
+	var home: Vector2 = boss.world
+	var way := Vector2(1, -1).normalized() if M._arg("way") == "" else Vector2.from_angle(deg_to_rad(float(M._arg("way"))))
+	for id in MARKS:
+		if M._arg("pose") != "" and not id in M._arg("pose").split(","):
+			continue
+		var Q: Array = MARKS[id]
+		F.tolls.clear()
+		F.go(boss, "")
+		F.bell = null
+		F.shut = false
+		F.bent = 0
+		F.hole = false
+		F.rest = 99.0
+		boss.world = home
+		boss.life = boss.max_life
+		h.world = home + way * Q[2].x + way.orthogonal() * Q[2].y
+		h._place()
+		h._turn((home - h.world).normalized())
+		await M._wait(0.9)
+		boss.face = way
+		F.go(boss, Q[0])
+		var i := 0
+		var spins := 0
+		while i < Q[3].size() and spins < 400:
+			spins += 1
+			await M.get_tree().process_frame
+			F.rest = 99.0
+			for q in F.signs():
+				if q["key"] != Q[1] or float(q["k"]) < float(Q[3][i]) or id == "stands" and F.t < float(F.SILENCE["breath"]):
+					continue
+				M.get_tree().paused = true
+				var name := "%s_%02d" % [id, i]
+				await _snap(name)
+				for it in [boss, h]:
+					RenderingServer.canvas_item_set_visible(it.get_canvas_item(), false)
+				await M.get_tree().process_frame
+				await _snap(name + "_room")
+				await _covers(name, q["out"])
+				for it in [boss, h]:
+					RenderingServer.canvas_item_set_visible(it.get_canvas_item(), true)
+				M.get_tree().paused = false
+				print("CRF MARK %s at %.2f of it" % [name, q["k"]])
+				i += 1
+				break
+	print("CRF MARKS done")
+
+
+## The same moment without the sign, and which places on the picture lie where it will strike.
+func _covers(name: String, on: PackedVector2Array) -> void:
+	var T: Transform2D = M.get_viewport().get_canvas_transform()
+	var box := Rect2(on[0], Vector2.ZERO)
+	for p in on:
+		box = box.expand(p)
+	var pts: Array = []
+	for y in range(int(box.size.y / 0.17) + 1):
+		for x in range(int(box.size.x / 0.17) + 1):
+			var p := box.position + Vector2(x, y) * 0.17
+			if Geometry2D.is_point_in_polygon(p, on) and M.map.walkable(floori(p.x), floori(p.y)):
+				var q: Vector2 = T * Iso.to_screen(p.x, p.y)
+				pts.append([roundi(q.x), roundi(q.y)])
+	F.fx.bare_of_signs(true)
+	await M.get_tree().process_frame
+	await M.get_tree().process_frame
+	await _snap(name + "_none")
+	F.fx.bare_of_signs(false)
+	var f := FileAccess.open("%s/%s_in.json" % [dir, name], FileAccess.WRITE)
+	f.store_string(JSON.stringify(pts))
 
 
 func _snap(name: String) -> void:
