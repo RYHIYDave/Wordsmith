@@ -58,6 +58,8 @@ var _fly := {}
 var _hit := Vector3.ZERO
 var _hit_of = null
 var _end := -1.0
+var _over := false
+var _seen_through := false
 ## (his cloak lies on the floor, for so long; below 0: not yet)
 var _lies := -1.0
 var _db := {}
@@ -644,6 +646,20 @@ func _look(dt: float, away := false) -> void:
 		hero._cam.offset += (box.get_center() - hero.position).clamp(-half, half) * j
 
 
+## THE HERO IS NEVER LOST AMONG THE SIX: whichever of them stands between him and the player's eye is seen through, he himself no less than the others (it tells nobody anything).
+func _through(dt: float, hero) -> void:
+	var on: bool = r.doing() in ["which", "choose", "all"] and not m.dead and is_instance_valid(hero)
+	if not on and not _seen_through:
+		return
+	_seen_through = on
+	for d in [m] + r.doubles:
+		if not is_instance_valid(d) or d.dead:
+			continue
+		var by: Vector2 = d.position - hero.position if on else Vector2(999, 0)
+		var hides: bool = by.y > -2.0 and by.y < 112.0 and absf(by.x) < 46.0
+		d.modulate.a = move_toward(d.modulate.a, 0.4 if hides else 1.0, dt * 6.0) if on else 1.0
+
+
 func _sweep(dt: float) -> void:
 	var list := ""
 	var t := 0.0
@@ -685,6 +701,7 @@ func _sweep(dt: float) -> void:
 		_swept.pop_front()
 
 
+const SWEPT_ENDS := [0.62, 0.5, 0.78, 0.58, 0.9, 0.66, 0.8, 0.98, 0.7, 0.94, 0.82, 1.0]
 const SWEPT := [Color(1.0, 0.98, 0.91), Color(1.0, 0.80, 0.40), Color(0.92, 0.34, 0.14), Color(0.46, 0.07, 0.13)]
 
 func _draw_sheet() -> void:
@@ -707,15 +724,15 @@ func _draw_sheet() -> void:
 			var v0 := Vector2.from_angle(va.angle() + turn * k0) * lerpf(va.length(), vb.length(), k0)
 			var v1 := Vector2.from_angle(va.angle() + turn * k1) * lerpf(va.length(), vb.length(), k1)
 			var age: float = lerpf(a[2], b[2], k1) / 0.17
-			for j in 8:
-				var u := 0.28 + 0.09 * j
-				# (hottest and longest at its edge; it breaks up from its root and from its old end)
-				var old := age + (0.34 - 0.34 * j / 7.0)
-				if fposmod(sin(float((int(b[3]) * 4 + k) * 9 + j * 131)) * 4375.5, 1.0) < old * 1.15 - 0.42 or old >= 1.0:
+			for j in SWEPT_ENDS.size():
+				var u := 0.28 + 0.06 * j
+				# (hottest and longest at its edge; its old end is drawn out in streaks along the round, as of a dry brush: each strip of it ends at a place of its own)
+				var old := age + (0.34 - 0.34 * j / 11.0)
+				if old >= SWEPT_ENDS[j]:
 					continue
 				var c: Color = SWEPT[mini(3, int(old * 4.0))]
 				c.a = 0.94 - 0.5 * old
-				var p := PackedVector2Array([r0 + v0 * u, r0 + v0 * (u + 0.09), r1 + v1 * (u + 0.09), r1 + v1 * u])
+				var p := PackedVector2Array([r0 + v0 * u, r0 + v0 * (u + 0.06), r1 + v1 * (u + 0.06), r1 + v1 * u])
 				if absf(_area(p)) > 0.2:
 					_sheet.draw_primitive(p, PackedColorArray([c, c, c, c]), PackedVector2Array())
 	for q in _sparks:
@@ -848,6 +865,11 @@ func _process(dt: float) -> void:
 	if _end >= 0.0:
 		var was := _end
 		_end += dt
+		# (his cloak on the floor lies under whoever stands there, never over them)
+		var stands = m.mgr.hero
+		if is_instance_valid(stands) and (_over or _end > 2.4):
+			_over = _end > 2.4 and _end < 9.0 and stands.world.distance_to(m.world) < 3.0
+			stands.z_index = 1 if _over else 0
 		# (one window after another; then only the mask and the hero have any light)
 		for i in 7:
 			if was < 0.25 + 0.17 * i and _end >= 0.25 + 0.17 * i:
@@ -900,6 +922,7 @@ func _process(dt: float) -> void:
 	_step_guests(dt)
 	_show_mask(dt)
 	_look(dt)
+	_through(dt, hero)
 	_sweep(dt)
 	for q in _sparks:
 		q["t"] += dt

@@ -1,11 +1,20 @@
 #!/usr/bin/env python3
 """THE PRINCE'S LIGHT, SIX MOMENTS: before | after | the drawn page's picture, at a phone's own size and twice enlarged.
    python3 tools/prince_light_sheet.py <before dir> <after dir> <page 1> <page 2> <out dir> [<sides dir>]      (the pictures of `--only=princefight --what=light`, and of `--what=sides`)
-   -> six_moments_1x.jpg, six_moments_2x.jpg, signs.jpg (the two signs on the floor, half way through their warning), sides_4x.png (his sides 1, 2, 4, 6, four times)"""
+   -> six_moments_1x.jpg, six_moments_2x.jpg, signs.jpg (the two signs on the floor, as they begin, half way through their warning, and as they burn), sides_4x.png (his sides 1, 2, 4, 6, four times)
+   python3 tools/prince_light_sheet.py <after dir> <signs.jpg>      the signs alone"""
 import re, subprocess, sys
 from PIL import Image, ImageDraw, ImageFont
-B, A, P1, P2, OUT = sys.argv[1:6]
 F = lambda n: ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', n)
+def signs(A, to):
+    S = Image.new('RGB', (2 * 1278 + 12, 584 + 2 * 40 + 400), (236, 234, 240)); D = ImageDraw.Draw(S)
+    for i, (n, t, first, x0, y0) in enumerate((('sign_lane', 'THE THIRD STEP: where he will land', 'the window\'s own lane swings over the floor to the hero', 260, 80), ('sign_round', 'THE SIX: where all their blades meet', 'six lanes shoot in, one from each', 330, 90))):
+        x = 12 + i * 1278; D.text((x + 2, 10), t + '. Half way through its warning, as big as on the phone', (150, 24, 70), F(18)); S.paste(Image.open(f'{A}/{n}_all.png').convert('RGB'), (x, 40))
+        for k, (e, w) in enumerate((('a', 'first: ' + first), ('c', 'last: it burns'))):
+            D.text((x + 2 + k * 639, 634), w, (30, 24, 48), F(16)); S.paste(Image.open(f'{A}/{n}_{e}_all.png').convert('RGB').crop((x0, y0, x0 + 627, y0 + 400)), (x + k * 639, 662))
+    S.save(to, quality=93, subsampling=0)
+if len(sys.argv) == 3: signs(*sys.argv[1:]); sys.exit()
+B, A, P1, P2, OUT = sys.argv[1:6]
 page = {1: Image.open(P1).convert('RGB'), 2: Image.open(P2).convert('RGB')}
 # (moment, its words, which page, the picture on it, how many times enlarged it is drawn there, what stands in the middle of ours: between him and the hero)
 ROWS = [('lunge', 'ONE, TWO, THREE', 1, (8, 638, 1198, 1037), 1.0), ('dance', 'MAY I HAVE THIS DANCE?', 1, (606, 1149, 1196, 1549), 1.5), ('six', 'WHICH ONE IS HE?', 1, (606, 1661, 1196, 2060), 1.0),
@@ -32,10 +41,7 @@ for K in (1, 2):
         q = q.crop(((q.width - w) // 2, (q.height - h) // 2, (q.width - w) // 2 + w, (q.height - h) // 2 + h)); S.paste(q, (12 + 2 * (W * K + 12), y))
     S.save(f'{OUT}/six_moments_{K}x.jpg', quality=93, subsampling=0); print(S.size)
 
-S = Image.new('RGB', (2 * 1278 + 12, 584 + 48), (236, 234, 240)); D = ImageDraw.Draw(S)
-for i, (n, t) in enumerate((('sign_lane', 'THE THIRD STEP: where he will land. Half way through its warning'), ('sign_round', 'THE SIX: where all their points meet. Half way through its warning'))):
-    D.text((14 + i * 1278, 10), t, (150, 24, 70), F(18)); S.paste(Image.open(f'{A}/{n}_all.png').convert('RGB'), (12 + i * 1278, 40))
-S.save(f'{OUT}/signs.jpg', quality=93, subsampling=0)
+signs(A, OUT + '/signs.jpg')
 if len(sys.argv) > 6:
     S = Image.new('RGB', (4 * 1052 + 12, 1040 + 48), (236, 234, 240)); D = ImageDraw.Draw(S)
     for i, (k, t) in enumerate(((1, 'SIDE 1, BACK'), (2, 'SIDE 2, TOWARD US'), (4, 'SIDE 4, TO THE LEFT'), (6, 'SIDE 6, AWAY FROM US'))):

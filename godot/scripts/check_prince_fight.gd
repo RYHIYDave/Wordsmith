@@ -137,11 +137,13 @@ func _bare() -> void:
 	if M.get("_mini") != null:
 		M._mini.visible = false
 	h.bar_off = true
+	preload("res://scripts/boss_cine.gd").HERO_BAR_OFF = false
 	preload("res://scripts/hud.gd").filmed = true
 	if h.fx != null:
 		h.fx.floaters.clear()
 	if is_instance_valid(boss):
 		boss.carries = []
+		boss._bar = 0.0
 		boss.title = "The Prince"
 
 
@@ -319,6 +321,8 @@ const LIGHT := [
 	["end_1", 5, 0.0, Vector2(124.0, 34.0), Vector2(2.8, 0.6), "end", 1.0], ["end_2", 5, 0.0, Vector2(124.0, 34.0), Vector2(2.8, 0.6), "end", 2.2], ["end_3", 5, 0.0, Vector2(124.0, 34.0), Vector2(2.8, 0.6), "end", 4.6],
 	# (the signs on the floor, half way through their warning: the lunge's lane, the round where all six points meet)
 	["sign_lane", 1, 0.8, Vector2(127.0, 32.0), Vector2(-3.1, 3.0), "three", 1.30], ["sign_round", 2, 0.6, Vector2(124.0, 33.0), Vector2(2.6, 1.2), "all", 0.32],
+	# (the same two as they swing in or lie dull, and as they burn)
+	["sign_lane_a", 1, 0.8, Vector2(127.0, 32.0), Vector2(-3.1, 3.0), "three", 0.86], ["sign_lane_c", 1, 0.8, Vector2(127.0, 32.0), Vector2(-3.1, 3.0), "three", 1.52], ["sign_round_a", 2, 0.6, Vector2(124.0, 33.0), Vector2(2.6, 1.2), "all", 0.12], ["sign_round_c", 2, 0.6, Vector2(124.0, 33.0), Vector2(2.6, 1.2), "all", 0.56],
 ]
 
 
@@ -551,6 +555,8 @@ var _late := 0.0
 var _n := 0
 var _p_told := ""
 var _told_for := 0.0
+var _flees := Vector2.ZERO
+var _shoots := 0.0
 
 
 func _fight(cls: String, hand: String) -> Dictionary:
@@ -593,6 +599,8 @@ func _fight(cls: String, hand: String) -> Dictionary:
 	var idle := 0.0
 	var longest := 0.0
 	var trod: Vector2 = h.world
+	var off_sum := 0.0
+	var off_far := 0.0
 	while t < 200.0 and is_instance_valid(boss) and not boss.dead:
 		var dt: float = await _frame()
 		if M._arg("bare") == "1":
@@ -619,6 +627,8 @@ func _fight(cls: String, hand: String) -> Dictionary:
 			one = {"from": off_by, "ran": 0.0, "hit": false} if d != "" else {}
 			if d in ["come", "ask", "dance", "hold", "stuck", "fling", "which", "choose", "all", "give", "caught", "down", "clock"]:
 				great.append("%.0f %s" % [t, d])
+		off_sum += off_by * dt
+		off_far += dt if off_by >= 5.0 else 0.0
 		if not one.is_empty():
 			one["ran"] += h.world.distance_to(trod)
 		trod = h.world
@@ -674,6 +684,7 @@ func _fight(cls: String, hand: String) -> Dictionary:
 			moved += int(float(q["ran"]) > 1.0)
 		var c: float = each[k].size()
 		print("PF MOVE %s %s %s: %d times; struck %d; from %.1f to %.1f tiles off, nearer %d; the hero went %.1f tiles, moved %d" % [cls, hand, k, c, hits, a0 / c, a1 / c, near, ran / c, moved])
+	print("PF OFF %s %s: he stood %.1f tiles off in the mean, five and more for %.0f of 100 seconds" % [cls, hand, off_sum / maxf(1.0, t), 100.0 * off_far / maxf(1.0, t)])
 	print("PF GREAT %s %s: %s; longest with nothing %.1f s" % [cls, hand, ", ".join(great), longest])
 	print("PF FILM his end at picture %d" % Engine.get_frames_drawn())
 	var u := 0.0
@@ -681,8 +692,14 @@ func _fight(cls: String, hand: String) -> Dictionary:
 		u += await _frame()
 		if M._arg("film") == "1":
 			_quiet()
-		if M._arg("film") == "1" and boss.world.distance_to(h.world) > 0.5:
-			h._turn((boss.world - h.world).normalized())
+		if M._arg("film") == "1":
+			# (he steps back from him, and looks)
+			var clear: Vector2 = h.world - boss.world
+			h.auto_dir = Vector2.ZERO
+			if u < 1.6 and clear.length() < 3.0 and R != null and R.hall.inside(h.world + clear.normalized(), 0.8):
+				_go(clear if clear.length() > 0.3 else Vector2(1, 0.2))
+			elif clear.length() > 0.5:
+				h._turn(-clear.normalized())
 	print("PF FILM to picture %d" % Engine.get_frames_drawn())
 	if _log != null:
 		_log.write(M._arg("soundlog"))
@@ -743,9 +760,10 @@ func _play(dt: float) -> void:
 			return
 		var w: Vector2 = aim.world - p
 		h._turn(w.normalized())
-		if w.length() > 1.3:
+		# (who shoots goes a step toward him and shoots)
+		if w.length() > (1.9 if off_ else 1.3):
 			_go(w)
-		h.auto_attack = w.length() < 1.6
+		h.auto_attack = w.length() < (2.1 if off_ else 1.6)
 		return
 	if sees:
 		if d == "three" and R._aimed and float(R.act["t"]) < 1.62:
@@ -781,22 +799,33 @@ func _play(dt: float) -> void:
 			return
 	h._turn(to.normalized())
 	if _hand == "away":
-		# (away from him, round the hall and not into its corners; a roll where he is upon him; shots whenever he stands far enough)
-		var mid: Vector2 = R.hall.middle() if R.hall != null else p
-		var side := Vector2(to.y, -to.x).normalized()
-		if side.dot(mid - p) < 0.0:
-			side = -side
+		# (away from him, to where in the hall he comes to stand furthest off, not into its corners; a roll where he is upon him; shots whenever he stands far enough)
 		var d1 := to.length()
+		var best := -to.normalized()
+		var most := -INF
+		for k in 16:
+			var w := Vector2.from_angle(k * TAU / 16.0)
+			var e: Vector2 = p + w * 3.0
+			if R.hall == null or not R.hall.inside(e, 1.4) or not R.hall.inside(p + w * 1.2, 1.0):
+				continue
+			var worth: float = minf(e.distance_to(boss.world), 7.5) - 0.18 * e.distance_to(R.hall.middle()) + 0.6 * w.dot(_flees) + 0.5 * minf(0.0, (p + w).distance_to(boss.world) - 3.0)
+			if worth > most:
+				most = worth
+				best = w
 		if (d == "come" and int(R.made.get("dance", 0)) % 2 == 0) or (d == "dance" and int(R.made.get("dance", 0)) % 2 == 1):
 			h.auto_attack = d == "come" and d1 > 3.0
 			return
-		if d1 < 3.0 and h._lunge_cd <= 0.0 and d != "":
-			_roll(-to.normalized() + side * 0.8 + (mid - p) * 0.1)
-		elif d1 < 6.0:
-			_go(-to.normalized() * (1.0 if R.hall == null or R.hall.inside(p - to.normalized() * 1.6, 1.0) else 0.15) + side * 0.9)
-		elif d1 > 8.0:
+		if d1 < 4.2 and h._lunge_cd <= 0.0 and d != "":
+			_flees = best
+			_roll(best)
+		elif d1 < 6.6 and not (_shoots > 0.0 and d1 > 4.6):
+			_flees = best
+			_go(best)
+		elif d1 > 8.2:
 			_go(to)
-		h.auto_attack = d1 >= 5.0
+		# (he runs a second and shoots, runs and shoots again)
+		_shoots = _shoots - dt if _shoots > -0.7 else 0.8
+		h.auto_attack = d1 >= 6.6 or _shoots > 0.0 and d1 > 4.6
 		return
 	if _hand == "far":
 		# (he keeps six tiles off and shoots, and steps out of nothing)
