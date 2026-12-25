@@ -1,7 +1,7 @@
 // THE DROWNED EYE'S ARMS AND HIS TONGUE (floor 10, eye_feast_draw.gd): ONE WHOLE SKIN each, never in sections (tools/eye3d/limbs.py, laid out straight in
 // assets/eye_feast/limb.bin), bent here along 33 joints. Its stuff and its drawing lie in a picture, along by round (`hide`); the evening and the gold of his eye
 // are laid on dot by dot, in hard steps, as on his body (eye_painted.gdshader). VERTEX: how far along, how far down its under side; UV: how far across, and what it is
-// (0 skin, .5 a sucker's rim, 1 its cup); COLOR: its way out (down, across, along).
+// (0 skin, .5 a sucker's rim, 1 its cup); COLOR: its way out (down, across, along), and how far along a sucker's dot is from its middle.
 shader_type canvas_item;
 render_mode unshaded;
 uniform vec4 J[33];
@@ -69,7 +69,9 @@ vec4 joint(float u, out vec3 go) {
 }
 
 void vertex() {
-	float u = clamp(VERTEX.x, 0.0, 1.0) * 32.0;
+	// (a sucker is stiff: all of it hangs on the place where its middle sits, it never bends with him)
+	float off_ = UV.y > 0.25 ? (COLOR.a - 0.5) * 0.1 : 0.0;
+	float u = clamp(VERTEX.x - off_, 0.0, 1.0) * 32.0;
 	int i = min(31, int(u));
 	vec3 w;
 	vec4 c = joint(u, w);
@@ -79,7 +81,7 @@ void vertex() {
 	d = normalize(d - w * dot(d, w));
 	vec3 x = cross(w, d);
 	way = VERTEX.y * d * (1.0 - 0.58 * limp) + UV.x * x * (1.0 + 0.25 * limp);
-	vec3 p = c.xyz + c.w * way;
+	vec3 p = c.xyz + c.w * way + off_ * 14.3 * LEN * w;
 	// (what lies on the stone is pressed flat by it, never into it; beside its wall it is drawn in toward its own middle till it is out of the stone)
 	if (edges > 0.5 && p.y < 0.0 && on_stone(p.xz)) {
 		if (c.y > 0.0) p.y = 0.0;
@@ -115,8 +117,8 @@ void fragment() {
 		// (a sucker: its lit rim, a dark ring within it, its dish, a dark pit in the middle)
 		bool pit = what > 0.88, dish = what > 0.62;
 		row = dish ? 4 : 3;
-		off = (h(floor(vec2(along * 260.0, round_.y * 9.0))) - 0.5) * 0.24 + (pit ? -0.60 : dish ? 0.06 : 0.62);
-		ao = pit ? 0.35 : dish ? 0.80 : 0.95;
+		off = (h(floor(vec2(along * 260.0, round_.y * 9.0))) - 0.5) * 0.24 + (pit ? -0.20 : dish ? 0.02 : 0.40);
+		ao = pit ? 0.60 : dish ? 0.80 : 0.95;
 	} else {
 		vec3 T = texelFetch(hide, ivec2(int(along * 1023.5), int(fract(atan(round_.y, round_.x) / 6.2831853 + 0.5) * 255.99)), 0).rgb;
 		row = int(T.r * 255.0) / 16;
@@ -137,8 +139,8 @@ void fragment() {
 	float v = 0.10 + 0.62 * k * (0.45 + 0.55 * ao) + 0.13 * ao + 0.44 * off * (0.5 + 0.5 * min(1.0, k + g)) + 0.16 * inside * (0.6 + 0.4 * N.y);
 	int zone = g > 0.70 ? 3 : g > 0.48 ? 2 : g > 0.16 ? 1 : 0;
 	int tone = clamp(int(v * 9.0) + zone, 0, 8);
-	// (a sucker is a ring, whatever light is on it: its rim light all the way round, its dish dim, its pit dark)
-	if (what > 0.25) tone = what > 0.88 ? 0 : what > 0.62 ? clamp(tone, 1, 3) : clamp(tone, 6, 8);
+	// (a sucker is a ring, whatever light is on it: its rim light all the way round, its dish dim, a dimmer one in it; never a black hole, it would be an eye)
+	if (what > 0.25) tone = what > 0.88 ? clamp(tone, 2, 3) : what > 0.62 ? clamp(tone, 3, 4) : clamp(tone, 5, 7);
 	vec3 c = texelFetch(inks, ivec2(zone * 9 + tone, ink + row), 0).rgb;
 	// (wet light: a few single dots of the skin's own lightest tone; the tongue is dull)
 	bool few = h(floor(vec2(along * 700.0, atan(round_.y, round_.x) * 38.0))) > 0.80;
@@ -148,7 +150,7 @@ void fragment() {
 		// (dark, a dot or two wide, in lengths; one thin edge of light)
 		float lane = (atan(round_.y, round_.x) / 6.2831853 + 0.5) * 16.0 + 0.55 * sin(along * 23.0) + 0.30 * sin(along * 61.0 + 1.0), id = floor(lane), a = h(vec2(id, 5.0));
 		float d = fract(lane) - 0.3, y = fract(along * (9.0 + 5.0 * a) + clock * (2.2 + a) + h(vec2(id, 6.0)));
-		if (a < 0.62 && d > 0.0 && d < 0.17 && y < 0.55 && along < 0.15 + 1.1 * run) c = mix(c, d < 0.07 ? mix(vec3(0.376, 0.459, 0.478), vec3(0.980, 0.820, 0.480), smoothstep(0.16, 0.5, g)) : vec3(0.098, 0.133, 0.224), d < 0.07 ? 0.8 : 0.6);
+		if (a < 0.62 && what < 0.25 && d > 0.0 && d < 0.17 && y < 0.55 && along < 0.15 + 1.1 * run) c = mix(c, d < 0.07 ? mix(vec3(0.376, 0.459, 0.478), vec3(0.980, 0.820, 0.480), smoothstep(0.16, 0.5, g)) : vec3(0.098, 0.133, 0.224), d < 0.07 ? 0.8 : 0.6);
 	}
 	// (a line of ink where a sucker ends on his skin)
 	if (what > 0.25 && face < 0.16) c = c * 0.45 + vec3(0.055, 0.031, 0.110) * 0.55;

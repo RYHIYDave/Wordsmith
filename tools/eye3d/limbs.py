@@ -1,6 +1,6 @@
 # HIS ARM AND HIS TONGUE, laid out straight and WHOLE: one skin each, never in sections, for the game's shader that bends them (eye_feast_limb.gdshader).
 # A point: how far along, how far down and across in its own thickness, its way out (down, across, along), and what it is: 0 the skin (its stuff and tone
-# lie in a picture, along by round), .5 a sucker's rim, 1 its cup. python limbs.py <out dir>
+# lie in a picture, along by round), .5 a sucker's rim, 1 its cup; last where along a sucker's middle is: it never bends with him. python limbs.py <out dir>
 import numpy as np, sys
 from sdf import *
 CH=10; ROWS=[16,1,17,18,19,9,5,2]
@@ -21,27 +21,27 @@ def skin(kind,W=1024,H=256):
     sm=np.stack([np.concatenate([r[-24:],r,r[:24]])]); from scipy import ndimage as ni; b=sm[0]; k=(ni.gaussian_filter(b,(2.2,2.2*W/L/ (H/6.28)*.5))-ni.gaussian_filter(b,(9,9*W/L/(H/6.28)*.5)))[24:-24]; off=off+np.clip(k*9,-.45,.45); ao=np.clip(1+k*7,.45,1); return U,Q,R,r,sid,off,ao,L
 def mesh_of(kind,nu=150,nv=24):
     U,Q,R,r,sid,off,ao,L=skin(kind); H,W=U.shape; us=np.linspace(0,1,nu+1); qs=np.linspace(-np.pi,np.pi,nv,endpoint=False); iu=np.clip((us*W).astype(int),0,W-1); iq=np.clip(((qs+np.pi)/2/np.pi*H).astype(int),0,H-1); rr=r[np.ix_(iq,iu)].T; Ru=R[0,iu][:,None]; cap=np.sqrt(np.clip(1-np.clip((us-.985)/.015,0,1)**2,0,1))[:,None]; rr=rr*cap; dn,ac=rr*np.cos(qs),rr*np.sin(qs); X=np.stack([dn*Ru,ac*Ru,np.repeat(us[:,None]*L,nv,1)],-1); du=np.gradient(X,axis=0); dq=np.roll(X,-1,1)-np.roll(X,1,1); n=np.cross(dq,du); n/=np.maximum(np.linalg.norm(n,axis=2,keepdims=True),1e-9); n*=np.sign((n*np.stack([np.cos(qs)+0*rr,np.sin(qs)+0*rr,0*rr],-1)).sum(2,keepdims=True)+1e-9)
-    vert=np.concatenate([np.repeat(us[:,None],nv,1)[...,None],dn[...,None],ac[...,None],n,np.zeros((nu+1,nv,1))],-1); tri=[[] for _ in range(CH)]
+    vert=np.concatenate([np.repeat(us[:,None],nv,1)[...,None],dn[...,None],ac[...,None],n,np.zeros((nu+1,nv,1))],-1); tri=[[] for _ in range(CH)]; mids={}; reach={}
     for i in range(nu):
         c=min(CH-1,int((i+.5)/nu*CH))
         for j in range(nv): k=(j+1)%nv; tri[c].append((us[i],0,[vert[i,j],vert[i,k],vert[i+1,k],vert[i,j],vert[i+1,k],vert[i+1,j]]))
     if kind=='arm':
-        # (each a shallow cup: a lit rim, a dark ring inside it, a dish, a dark pit in its middle; no two of a size)
-        s=.55; prof=[(.0,-.06,1),(.20,-.03,1),(.27,.03,.75),(.56,.05,.75),(.68,-.10,1),(.80,.20,.5),(.96,.24,.5),(1.12,.05,.5),(1.18,-.30,.5)]; k0=0; rg=np.random.default_rng(3); m=12; g=np.linspace(0,2*np.pi,m,endpoint=False)
+        # (each a shallow cup: a lit rim, its dish, a darker one in it: rings, the two rows close, hardly two of a size)
+        s=.55; prof=[(.0,.02,1),(.22,.02,1),(.42,.03,1),(.46,.05,.75),(.62,.07,.75),(.78,.10,.75),(.82,.19,.5),(.95,.21,.5),(1.05,.06,.5),(1.10,-.30,.5)]; k0=0; rg=np.random.default_rng(3); m=16; g=np.linspace(0,2*np.pi,m,endpoint=False)
         while s<L*.965:
-            u=s/L; Rl=float(np.interp(u,np.linspace(0,1,8),np.array([44,41,37,32,26,19,11,4])/44.)); z=Rl*.40*rg.choice([.62,.80,.95,1.05,1.18],p=[.14,.20,.28,.24,.14])
+            u=s/L; Rl=float(np.interp(u,np.linspace(0,1,8),np.array([44,41,37,32,26,19,11,4])/44.)); z=Rl*.36*rg.choice([.90,.97,1.03,1.10])
             for sd in (-1,1):
-                z1=z; z=z1*rg.uniform(.74,1.08); a=sd*.50+rg.uniform(-.07,.07); nn=np.array([np.cos(a),np.sin(a),0]); e2=np.array([-np.sin(a),np.cos(a),0]); e1=np.array([0,0,1.]); c=nn*Rl*.90+e1*(s+(z*.95 if sd>0 else 0)); P=np.array([[c+(e1*np.cos(q)+e2*np.sin(q))*pr*z*(1+.05*np.cos(q*5+k0))+nn*hh*z for q in g] for pr,hh,_ in prof]); d1=np.roll(P,-1,1)-np.roll(P,1,1); d0=np.gradient(P,axis=0); N=np.cross(d0,d1); N/=np.maximum(np.linalg.norm(N,axis=2,keepdims=True),1e-9); N=np.where((N@nn)[...,None][6:7].mean()<0,-N,N)
-                ub=np.clip(P[...,2]/L,0,1); Rb=np.interp(ub,np.linspace(0,1,8),np.array([44,41,37,32,26,19,11,4])/44.); vv=np.concatenate([ub[...,None],(P[...,0]/Rb)[...,None],(P[...,1]/Rb)[...,None],N,np.array([q[2] for q in prof])[:,None,None]*np.ones((len(prof),m,1))],-1); ch=min(CH-1,int(u*CH))
+                z1=z; z=z1*rg.uniform(.92,1.04); a=sd*.47+rg.uniform(-.03,.03); nn=np.array([np.cos(a),np.sin(a),0]); e2=np.array([-np.sin(a),np.cos(a),0]); e1=np.array([0,0,1.]); c=nn*Rl*.90+e1*(s+(z*.95 if sd>0 else 0)); P=np.array([[c+(e1*np.cos(q)+e2*np.sin(q))*pr*z*(1+.025*np.cos(q*3+k0))+nn*hh*z for q in g] for pr,hh,_ in prof]); d1=np.roll(P,-1,1)-np.roll(P,1,1); d0=np.gradient(P,axis=0); N=np.cross(d0,d1); N/=np.maximum(np.linalg.norm(N,axis=2,keepdims=True),1e-9); N=np.where((N@nn)[...,None][7:8].mean()<0,-N,N)
+                ub=np.clip(P[...,2]/L,0,1); Rb=Rl; u0=(c@e1)/L; mids[k0]=u0; reach[k0]=1.7*z/L; vv=np.concatenate([ub[...,None],(P[...,0]/Rb)[...,None],(P[...,1]/Rb)[...,None],N,np.array([q[2] for q in prof])[:,None,None]*np.ones((len(prof),m,1))],-1); ch=min(CH-1,int(u*CH))
                 for i in range(len(prof)-1,0,-1):
                     for j in range(m): q=(j+1)%m; T=[vv[i,j],vv[i,q],vv[i-1,q],vv[i,j],vv[i-1,q],vv[i-1,j]]; tri[ch].append((u,1+k0,T))
                 k0+=1
                 z=z1
-            s+=z*2.22
+            s+=z*2.3
     runs=[]; out=[]; at=0
     for c in range(CH):
         for way in (1,-1):
-            q=sorted(tri[c],key=lambda t:(way*t[0],t[1])); f=np.array([v for t in q for v in t[2]],np.float32); runs.append([at,len(f)]); at+=f.nbytes; out.append(f)
+            q=sorted(tri[c],key=lambda t:(way*t[0]+(reach[t[1]-1] if t[1]>0 else 0),t[1])); f=np.array([[*v,mids[t[1]-1] if t[1]>0 else 0.] for t in q for v in t[2]],np.float32); runs.append([at,len(f)]); at+=f.nbytes; out.append(f)
     tex=np.stack([sid*16+8,np.clip(off*.5+.5,0,1)*255,ao*255],-1).round().astype(np.uint8); return np.vstack(out),runs,tex
 if __name__=='__main__':
     for k in ('arm','tongue'): f,r,t=mesh_of(k); np.savez_compressed(f'{sys.argv[1]}/limb_{k}.npz',f=f,runs=np.array(r),tex=t); print(k,len(f)//6,'triangles',t.shape)

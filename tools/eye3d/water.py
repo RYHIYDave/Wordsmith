@@ -75,10 +75,10 @@ def waves(out):
 STRIKES=3
 def strike(i):
     up=[.90,1.12,.80][i]; tear=[.55,.95,1.45][i]; Q=Things(); r=np.random.default_rng(90)
-    for j,(y0,sd,sc,lean) in enumerate(((1.0,3.,1.,.3),(.66,17.,.92,.7),(.32,31.,.74,1.1),(-.02,47.,.50,1.4))):
+    for j,(y0,sd,sc,lean) in enumerate(((.75,5.,1.,.9),(.35,23.,.70,1.4),(-.05,47.,.36,1.7))):
         x,u=np.meshgrid(np.linspace(-XW,XW,2100),np.linspace(0,1,120),indexing='ij'); f=lambda a,b,o: fbm(np.stack([x*a+sd,u*b+i*.35,0*x+o],-1).astype(F),3); line=lambda a,o: fbm(np.stack([x*a+sd,0*x,0*x+o],-1).astype(F),3)
-        H=5.0*sc*up*(1-.62*np.clip((np.abs(x)-7.5)/4.,0,1))*np.clip(.86+.95*line(.24,1.)+.22*line(.8,2.),.35,1.35); z=H*u**.92; y=3.1*bow(x-.8)+y0+.6*line(.3,4.)-lean*(.7+.8*i)*u**2.2+.55*f(.8,1.0,5.)*u; X=np.stack([x+.35*f(.7,.9,6.)*u*2,y,z],-1)
-        n=f(.75,1.25,7.)+.42*f(2.3,2.6,8.)+.10*f(7.,6.,9.); lim=-.36+.56*tear*u**1.5+.22*tear*u**4; d=n-lim; k,v,t,a=surf(X,'glass',False); a['tone']=(-.80+1.05*u**1.1+.85*fbm(np.stack([x*4.2+sd,u*1.1,0*x],-1).astype(F),3)+1.15*np.clip(1-d/.17,0,1)*np.clip(u*4,0,1)).reshape(-1); dt=d.reshape(-1)[t].min(1); ut=u.reshape(-1)[t].max(1); hn=noise(np.stack([x*4.5,u*6.,0*x+sd],-1).astype(F)).reshape(-1)[t].mean(1); edge=(dt<.030+.045*hn)&(ut>.18); ok=(dt>0)&(H.reshape(-1)[t].max(1)>.12)
+        H=5.0*sc*up*(1-.62*np.clip((np.abs(x)-7.5)/4.,0,1))*np.clip(.88+1.25*line(.15,1.)+.16*line(.55,2.),.40,1.45); z=H*u**.92; y=3.1*bow(x-.8)+y0+.6*line(.3,4.)-lean*(.7+.8*i)*u**2.2+.70*f(.35,.8,5.)*u; X=np.stack([x+.55*f(.30,.7,6.)*u*2,y,z],-1)
+        n=f(.34,.8,7.)+.40*f(1.1,1.7,8.)+.16*f(3.6,3.0,9.)+.05*f(9.,8.,10.); lim=-.40+.38*tear*u**2.+.30*tear*u**5; d=n-lim; k,v,t,a=surf(X,'glass',False); a['tone']=(-.84+1.05*u**1.2+1.0*fbm(np.stack([x*3.6+.5*np.sin(u*3+x),u*.6,0*x+sd],-1).astype(F),3)+1.05*np.clip(1-d/.10,0,1)*np.clip(u*4,0,1)).reshape(-1); dt=d.reshape(-1)[t].min(1); ut=u.reshape(-1)[t].max(1); hn=noise(np.stack([x*4.5,u*6.,0*x+sd],-1).astype(F)).reshape(-1)[t].mean(1); edge=(dt<.018+.035*hn)&(ut>.18); ok=(dt>0)&(H.reshape(-1)[t].max(1)>.12)
         for kd,m in (('glass',ok&~edge),('foam',ok&edge)):
             if m.any(): Q.put([(kd,v+0.,t[m],a if kd=='glass' else dict(pt=np.full(len(v),.5),up=np.full(len(v),.6)))])
     D=[]
@@ -91,10 +91,10 @@ def strikes(out):
     for i in range(STRIKES):
         if not have(out,f'strike{i}'): Q=strike(i); save(out,f'strike{i}',Q,(-972,-420,972,130),-.02); Q.away()
 def roll(i):
-    """what runs on over the stone and beside it: a churning front, lower and lower, water drawn thin behind it"""
+    """what runs on over the stone and beside it: a churning front, lower and lower, water drawn thin behind it; from the third on more dark water than foam"""
     q=i/(ROLLS-1); r=np.random.default_rng(70+i); nx=1150; x=np.linspace(-XW,XW,nx); e=bow(x-.8); L=lambda f,sd: fbm(np.stack([x*f+sd,0*x+i*3.1,0*x],-1).astype(F),3); H=(1.45-1.0*q)*(1-.35*e)*np.clip(.62+1.5*L(.33,2)+.5*L(1.1,5),.16,1.6); lag=3.1*e+1.1*L(.2,9)+.35*L(.9,7); Q=Things(); m=int(30000*(1-.35*q)); ix=r.integers(0,nx,m); an=r.uniform(-.15,np.pi+.1,m); rr=np.sqrt(r.random(m)); y=lag[ix]-np.cos(an)*rr*H[ix]*1.25; back=r.random(m)<.30; y=np.where(back,lag[ix]+.5+2.4*r.random(m)**1.5,y); z=np.where(back,.10*r.random(m)*H[ix],np.sin(an)*rr*H[ix]); hole=fbm(np.stack([x[ix]*.8,y*1.4,0*y+i],-1).astype(F),3); ok=~back|(hole>.02); P=np.stack([x[ix]+.1*r.normal(size=m),y,z],-1)[ok]; R=(np.where(r.random(m)>.85,.25,.12)*(.55+.45*H[ix])*np.where(back,.55,1))[ok]
     for x0 in np.arange(-XW,XW,6.2):
-        mm=(P[:,0]>x0-.5)&(P[:,0]<x0+6.7); lo=np.array([x0-.02,P[mm,1].min()-.5,-.25]); hi=np.array([x0+6.22,P[mm,1].max()+.5,P[mm,2].max()+.6]); v,t=blobs(P[mm],R[mm],.07,lo,hi,tear=1.3); p_,u=pointy(v,t); c=v[t].mean(1); hx=np.interp(c[:,0],x,H); lx=np.interp(c[:,0],x,lag); f=fbm((c*np.array([1.6,1.6,2.2])+i).astype(F),3); dark=(c[:,2]<hx*(.42+.9*f))&(c[:,1]<lx+.5); 
+        mm=(P[:,0]>x0-.5)&(P[:,0]<x0+6.7); lo=np.array([x0-.02,P[mm,1].min()-.5,-.25]); hi=np.array([x0+6.22,P[mm,1].max()+.5,P[mm,2].max()+.6]); v,t=blobs(P[mm],R[mm],.07,lo,hi,tear=1.3); p_,u=pointy(v,t); c=v[t].mean(1); hx=np.interp(c[:,0],x,H); lx=np.interp(c[:,0],x,lag); f=fbm((c*np.array([1.6,1.6,2.2])+i).astype(F),3); dark=(c[:,2]<hx*(.42+.9*f+(0 if i<2 else .26+.7*f)))&(c[:,1]<lx+.5); 
         for kd,q_ in (('glass',dark),('foam',~dark)):
             if q_.any(): us,iv=np.unique(t[q_],return_inverse=True); Q.put([(kd,v[us],iv.reshape(-1,3),dict(pt=p_[us],up=u[us],tone=-.75+1.0*v[us][:,2]/np.interp(v[us][:,0],x,H)+.7*fbm((v[us]*np.array([3.,1.,1.])).astype(F),2)))])
     return Q

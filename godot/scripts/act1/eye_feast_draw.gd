@@ -351,7 +351,7 @@ static func _meshes() -> void:
 				var k := i * 8
 				V[i] = Vector2(raw[k], raw[k + 1])
 				U[i] = Vector2(raw[k + 2], raw[k + 6])
-				C[i] = Color(raw[k + 3] * 0.5 + 0.5, raw[k + 4] * 0.5 + 0.5, raw[k + 5] * 0.5 + 0.5)
+				C[i] = Color(raw[k + 3] * 0.5 + 0.5, raw[k + 4] * 0.5 + 0.5, raw[k + 5] * 0.5 + 0.5, 0.5 + (raw[k] - raw[k + 7]) * 10.0 if raw[k + 7] > 0.0 else 0.5)
 			var A := []
 			A.resize(Mesh.ARRAY_MAX)
 			A[Mesh.ARRAY_VERTEX] = V
@@ -1178,7 +1178,7 @@ static func _the_arm(f, M: Dictionary, t: float) -> void:
 		# (fallen, it does not turn about itself on the way from the water to the stone: its under side stays under it)
 		U[i] = Vector3(way.x * w.y, -flat, way.y * w.y + 1.9 * clampf(w.y, 0.0, 1.0) * (1.0 - fallen_))
 		# (in its bow it turns its inner side to us: the row of its suckers from the water up; on the stone they lie under it. It turns slowly, over half its length)
-		U[i] = U[i].lerp(Vector3(way.x * 0.30, -0.10, 1.0), fallen_ * (1.0 - sm(0.20, 0.50, s)))
+		U[i] = U[i].lerp(Vector3(way.x * 0.24, 0.0, 1.0), fallen_ * (1.0 - sm(0.20, 0.50, s)))
 	lay(L, P, R, U)
 	G["arm"] = P
 	var age := t - float(Feast.ARM["hit"])
@@ -1316,6 +1316,9 @@ static func _rolls(f, mid: Vector2) -> void:
 			else:
 				var from := -1.0 if n == 0 else FALLS_AT
 				k = 9 + clampi(int((v - from) / (14.6 - from) * 5.0), 0, 4)
+				# (the lesser one is low and torn from the first)
+				if n == 0:
+					k = maxi(11, k)
 			# (over the stone it lies on the stone)
 			var y := 24.0 * sm(-1.2, 0.4, v)
 			# (while its mass is torn up there is no other front)

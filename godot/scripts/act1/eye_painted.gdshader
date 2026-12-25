@@ -69,20 +69,20 @@ int stream(sampler2D pic, vec2 q, out float s) {
 		float a = texelFetch(lay, ivec2(part.xy + up) / 2, 0).r * 255.0 + 0.5, a2 = texelFetch(lay, ivec2(part.xy + up + vec2(5.0, -4.0)) / 2, 0).r * 255.0 + 0.5;
 		float lean_ = (a < 1.0 ? 0.0 : floor(a / 16.0) / 11.0 * 2.0 - 1.0) + (a2 < 1.0 ? 0.0 : floor(a2 / 16.0) / 11.0 * 2.0 - 1.0);
 		if (i == 0) first = lean_; else if (i == 1) fold = abs(lean_ - first);
-		p = vec2(up.x - clamp(lean_ * 5.0, -6.6, 6.6) * down_ / 11.0, up.y);
+		p = vec2(up.x - clamp(lean_ * 4.0, -5.4, 5.4) * down_ / 11.0, up.y);
 		s += down_;
 	}
 	float wide = lip ? 9.0 : 14.0, x = (p.x + corner.x + 600.0) / wide, id = floor(x), a = h(vec2(id, lip ? 3.0 : 7.0));
 	if (a > (lip ? 0.80 : 0.62) * (0.25 + 0.75 * smoothstep(0.0, 0.5, run))) return 0;
 	if (s < (1.0 - smoothstep(0.0, 0.62, run)) * (190.0 + 330.0 * h(vec2(id, 14.0)))) return 0;
 	// (over a fold it falls free and is not seen; between, it comes in lengths, that run)
-	if (fold > 0.42 + 0.6 * h(vec2(id, 21.0))) return 0;
+	if (fold > 0.55 + 0.6 * h(vec2(id, 21.0))) return 0;
 	float y = s - t * (260.0 + 120.0 * a), one = 60.0 + 90.0 * h(vec2(id, 15.0)), f = fract(y / one + h(vec2(id, 16.0)));
 	if (f > 0.62 + 0.28 * run) return 0;
 	float w = h(vec2(id, 9.0)) > 0.70 ? 3.0 : h(vec2(id, 9.0)) > 0.12 ? 2.0 : 1.0;
 	float d = floor((fract(x) - 0.25 - 0.5 * h(vec2(id, 13.0))) * wide);
 	if (d < 0.0 || d >= w) return 0;
-	return d < 1.0 && (w > 1.0 || f > 0.30) && h(vec2(floor(s / 7.0), id)) > 0.22 ? 2 : 1;
+	return d < 1.0 && (w > 1.0 || f > 0.30) && h(vec2(floor(s / 19.0), id)) > 0.16 ? 2 : 1;
 }
 vec3 tone_of(int row, int light, int tone) { return texelFetch(inks, ivec2(light * 9 + tone, row), 0).rgb; }
 void vertex() { dot_ = UV; world = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }

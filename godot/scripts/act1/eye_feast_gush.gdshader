@@ -39,19 +39,19 @@ void fragment() {
 		float W = wide * 0.84 + press * 58.0 * sqrt(s), xx = q.x / W, thin = slow(vec2(xx * 4.0 + 9.0, s * 2.2 - t * 4.4));
 		if (abs(xx) < 0.98 && u > 0.0 && s < head * (0.80 + 0.35 * thin) && s > tail && s < 0.98 && thin > 0.30 + 0.20 * s + 0.10 * abs(xx)) {
 			float o = texture(strokes, (floor(vec2(q.y - t * 300.0, xx * 70.0 + 200.0)) + 0.5) / vec2(1024.0, 512.0)).r * 2.0 - 1.0;
-			c = vec4(mix(c.rgb, AMBER[clamp(int((0.40 + 0.30 * o + 0.25 * (thin - 0.5)) * 9.0), 0, 8)], c.a > 0.0 ? 0.72 : 1.0), max(c.a, 0.72));
+			c = vec4(mix(c.rgb, AMBER[clamp(int((0.40 + 0.30 * o + 0.25 * (thin - 0.5)) * 9.0), 0, 8)], c.a > 0.0 ? 0.88 : 1.0), max(c.a, 0.90 - 0.25 * smoothstep(0.35, 0.8, s)));
 		}
 		for (int i = 0; i < 18; i++) {
 			float a = float(i), z = h1(a), z2 = h1(a + 31.0), z3 = h1(a + 77.0), b = (a - 8.5) / 8.5 + 0.34 * (z2 - 0.5);
 			float len = min(head * (0.72 + 0.56 * z2), 0.95 + 0.17 * z3), top = tail * (0.7 + 0.5 * z);
 			if (s > len || s < top) continue;
 			// (each its own way down, over and under its neighbours; none beside its like)
-			float x = wide * 0.74 * b + press * (30.0 + 58.0 * z) * b * pow(s, 0.45 + 0.4 * z3) + (2.0 + 9.0 * s) * sin(s * (2.5 + 5.0 * z2) + a * 2.4 - t * (5.0 + 3.0 * z));
+			float x = wide * 0.74 * b + press * (34.0 + 66.0 * z) * b * pow(s, 0.45 + 0.4 * z3) + (2.0 + 9.0 * s) * sin(s * (2.5 + 5.0 * z2) + a * 2.4 - t * (5.0 + 3.0 * z));
 			// (it is drawn out and gathers: clots slide down it, between them it is a thread, and tears)
-			float run_ = slow(vec2(a * 3.7 + 2.0, s * 4.4 - t * (6.0 + 2.0 * z))), pinch = 0.16 + 1.75 * smoothstep(0.30, 0.72, run_);
-			float r = (6.0 + 8.0 * z3) * (0.72 + 0.45 * press) * mix(1.05, pinch, smoothstep(0.04, 0.42, s));
+			float run_ = slow(vec2(a * 3.7 + 2.0, s * 4.4 - t * (6.0 + 2.0 * z))), pinch = 0.24 + 1.45 * smoothstep(0.30, 0.74, run_);
+			float r = (4.6 + 6.0 * z3) * (0.72 + 0.45 * press) * mix(1.25, pinch, smoothstep(0.04, 0.50, s));
 			if (len < 0.95) r *= sqrt(clamp((len - s) / 0.07, 0.0, 1.0)) * (1.0 + 0.5 * smoothstep(0.16, 0.05, len - s));
-			else r *= 1.0 + 0.7 * smoothstep(0.10, 0.0, len - s);
+			else r *= 1.0 - 0.75 * smoothstep(0.10, 0.0, len - s);
 			if (u < 0.0) r *= sqrt(max(0.0, 1.0 + u / (0.03 + 0.07 * z)));
 			if (r < 1.2) continue;
 			float n = (q.x - x) / r;
@@ -62,9 +62,9 @@ void fragment() {
 			// (round and wet: deep where one looks into its middle, the light gathered along its side away from the lamp, a hard small light on it)
 			float o = texture(strokes, (floor(vec2(q.y * 0.7 - t * 330.0 + z * 700.0, asin(n) * r * 0.8 + q.y * 0.5 * (z2 - 0.5) + a * 37.0)) + 0.5) / vec2(1024.0, 512.0)).r * 2.0 - 1.0;
 			float slope_ = (slow(vec2(a * 3.7 + 2.0, (s + 0.02) * 4.4 - t * (6.0 + 2.0 * z))) - run_) * 7.0;
-			float k = 0.30 + 0.14 * (z3 - 0.5) - 0.26 * n + 0.18 * smoothstep(0.25, 0.85, n) - 0.55 * slope_ + 0.13 * o + (r < 4.0 ? 0.20 : 0.0) - (abs(n) > 0.88 && r > 4.0 ? 0.16 : 0.0);
-			if (r > 4.0 && abs(n + 0.42) < 0.15 && slope_ < 0.10 && run_ > 0.42) k = 0.90;
-			float see = r < 4.0 ? 0.66 : z2 > 0.62 ? 0.84 : 1.0;
+			float k = 0.43 + 0.16 * (z3 - 0.5) - 0.26 * n + 0.18 * smoothstep(0.25, 0.85, n) - 0.36 * slope_ + 0.15 * o + (r < 4.0 ? 0.20 : 0.0) - (abs(n) > 0.88 && r > 4.0 ? 0.16 : 0.0);
+			if (r > 4.0 && abs(n + 0.42 - 0.12 * slope_) < 0.15 * smoothstep(0.44, 0.62, run_) + 0.02 && run_ > 0.44) k = o > 0.05 ? 0.90 : o > -0.45 ? 0.74 : k;
+			float see = r < 4.0 ? 0.72 : z2 > 0.62 ? 0.90 - 0.10 * smoothstep(0.5, 0.8, s) : 1.0;
 			vec3 m = AMBER[clamp(int(k * 9.0), 0, 8)];
 			c = vec4(mix(c.rgb, m, c.a > 0.0 ? see : 1.0), max(c.a, see));
 		}
