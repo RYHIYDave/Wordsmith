@@ -28,8 +28,6 @@ const want = arg('lists')?.split(',') ?? LISTS, sides = [...ORDER], CACHE = '/tm
 function keep(list: string, i: number): [string, number] {
   if (list === 'walk' || list === 'attack') return ['idle', 0];
   if (list === 'reel') return ['idle', Math.min(6, i >> 1)];
-  // (HIS END'S CLOCK: the fight's own times stand until his end is built into it, 1.42 to the burst and 3.9 in all; his pictures are laid on them, 3.1 and 5.9)
-  if (list === 'death') { const g = i / 30, on = (L: readonly (readonly [number, number])[]): number => { let k = 0; while (k < L.length - 2 && g > L[k + 1][0]) k++; const [a, b] = [L[k], L[k + 1]]; return a[1] + (b[1] - a[1]) * Math.min(1, (g - a[0]) / (b[0] - a[0])); }; i = Math.round(on([[0, 0], [1.1, END.implode[0]], [1.35, END.implode[1]], [1.42, END.burst], [3.9, END.long]]) * 30); }
   const m = WN_MOVES[list], t = i / m.fps, two = i - (i % 2), sp = SPOKEN[list];
   if (sp !== undefined && t >= sp) return ['idle', Math.floor(t * 15) % 72];
   if (list === 'charge') return [list, i <= 30 || i > 70 ? two : i];

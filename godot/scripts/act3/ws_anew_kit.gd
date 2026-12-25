@@ -126,6 +126,18 @@ class Set:
 		if P.look != null and k > 0.05:
 			P.look.spot(o / 2.0, r * 0.42, minf(0.9, 0.7 * k))
 
+	## The whole hall darker by `k`, all that stands in it too.
+	func shade_all(o: Vector2, k: float) -> void:
+		B.tex()
+		var s := _next(2)
+		s.texture = B._white
+		s.material = null
+		s.region_enabled = false
+		s.scale = Vector2(60, 40)
+		s.position = o
+		s.offset = Vector2(-32.0, -32.0)
+		s.modulate = Color(0.012, 0.006, 0.03, k)
+
 	func soak(o: Vector2, r: float, col: Color, k: float) -> void:
 		patch("soak", o, Vector2(r, r * 0.5), Color(col, B.c01(k)))
 
@@ -265,33 +277,47 @@ class Geo:
 				if ((e0 + e1) * 0.5 - m - slid).normalized().dot(Vector2(-0.62, -0.78)) > 0.35:
 					line(e0, e1, 2.0, 1.0, Color(stone.lightened(0.38), a * k))
 
-	## A bolt from `a` to `b`, forking: another every other picture (`tick`).
+	## A bolt from `a` to `b`: a hard thin core, white, one dot or two wide; its colour a dot or two round it; broken at sharp angles; side branches that thin out to nothing, and some of theirs. Another every
+	## other picture (`tick`). `w`: how strong (3 a crawler, 15 the greatest): never how thick a pipe.
 	func bolt(a: Vector2, b: Vector2, w: float, tick: int, forks := 4, k := 1.0, cols := B.BOLT, jag := 0.17) -> void:
 		var L := a.distance_to(b)
 		if L < 2.0 or k <= 0.0:
 			return
-		var n := clampi(int(L / 14.0), 4, 48)
-		var side := (b - a).orthogonal().normalized()
-		var pts := PackedVector2Array()
-		for i in n + 1:
-			var u := float(i) / n
-			var e := sin(PI * u) if n > 4 else 1.0
-			pts.append(a.lerp(b, u) + side * ((B.hh(tick + i * 0.37, 3.0) - 0.5) * 1.3 + (B.hh(tick + floorf(i / 3.0), 9.0) - 0.5) * 1.6) * L * jag * minf(1.0, e * 1.6) * 0.5)
-		var ways := [[pts, 1.0]]
-		for f in forks:
-			var i: float = 1 + int(B.hh(tick + f, 21.0) * (n - 2))
-			var g: float = (b - a).angle() + (0.5 + 0.5 * B.hh(tick + f, 22.0)) * (1.0 if f % 2 == 0 else -1.0)
-			var q := PackedVector2Array([pts[i]])
-			var ln: float = minf(L, 340.0) * (0.05 + 0.07 * B.hh(tick + f, 23.0))
-			for j in 3:
-				q.append(q[-1] + Vector2.from_angle(g + (B.hh(tick + f * 5 + j, 24.0) - 0.5) * 1.3) * ln)
-			ways.append([q, 0.42])
-		for pass_ in [[w + 6.0, Color(cols[0], 0.75 * k)], [w + 3.0, Color(cols[1], 0.9 * k)], [w, Color(cols[3], k)], [w * 0.45, Color(cols[4], k)]]:
+		var strong := clampf(w / 12.0, 0.15, 1.0)
+		var ways := [[_broken(a, b, tick, L * jag * 0.75), 1.0, 0.75]]
+		var main: PackedVector2Array = ways[0][0]
+		var many := forks + (3 if L > 300.0 else 1)
+		for f in many:
+			var i := 1 + int(B.hh(tick + f, 21.0) * (main.size() - 2))
+			var g: float = (b - a).angle() + (0.35 + 0.6 * B.hh(tick + f, 22.0)) * (1.0 if f % 2 == 0 else -1.0)
+			var ln: float = minf(L, 420.0) * (0.12 + 0.24 * B.hh(tick + f, 23.0))
+			var q := _broken(main[i], main[i] + Vector2.from_angle(g) * ln, tick * 3 + f, ln * 0.2)
+			ways.append([q, 0.7, 0.0])
+			if f % 2 == 0 and q.size() > 3:
+				var j := q.size() / 2
+				ways.append([_broken(q[j], q[j] + Vector2.from_angle(g + (0.7 if f % 4 == 0 else -0.7)) * ln * 0.45, tick * 5 + f, ln * 0.1), 0.45, 0.0])
+		for pass_ in [[3.4 + 3.2 * strong, Color(cols[1], 0.42 * k)], [1.4 + 2.0 * strong, Color(cols[3], 0.95 * k)], [0.6 + 1.5 * strong, Color(1.0, 1.0, 0.97, k)]]:
 			for q in ways:
 				var P: PackedVector2Array = q[0]
-				for i in P.size() - 1:
-					var f0: float = float(q[1]) * (1.0 - (0.7 if float(q[1]) < 1.0 else 0.12) * i / P.size())
-					line(P[i], P[i + 1], maxf(1.0, float(pass_[0]) * f0), maxf(1.0, float(pass_[0]) * f0), pass_[1])
+				var n := P.size() - 1
+				for i in n:
+					var w0: float = float(pass_[0]) * float(q[1]) * lerpf(1.0, float(q[2]), float(i) / n)
+					var w1: float = float(pass_[0]) * float(q[1]) * lerpf(1.0, float(q[2]), float(i + 1) / n)
+					line(P[i], P[i + 1], maxf(0.7, w0), maxf(0.4, w1), pass_[1])
+
+	## A line broken in two, and each half again, till its pieces are short: sharp angles, no waves.
+	func _broken(a: Vector2, b: Vector2, seed: int, off: float) -> PackedVector2Array:
+		var P := PackedVector2Array([a, b])
+		for d in 6:
+			var q := PackedVector2Array([P[0]])
+			for i in P.size() - 1:
+				var e: Vector2 = P[i + 1] - P[i]
+				if e.length() > 9.0:
+					q.append(P[i] + e * (0.34 + 0.32 * B.hh(seed + i * 1.7, d + 31.0)) + e.orthogonal().normalized() * (B.hh(seed + i * 2.3, d + 41.0) - 0.5) * 2.0 * off)
+				q.append(P[i + 1])
+			P = q
+			off *= 0.52
+		return P
 
 	## Sparks thrown out of `o`, `u` through their life (0 to 1).
 	func sparks(o: Vector2, u: float, n: int, r: float, cols: Array, seed: float, up := 0.8, way := INF, spread := PI) -> void:

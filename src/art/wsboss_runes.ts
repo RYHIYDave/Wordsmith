@@ -39,8 +39,8 @@ export function strokeOrder(rows: readonly string[]): Cell[] {
 /** How many pictures it takes to write one, and how many it burns in. */
 export const WRITE_N = 12, BURN_N = 4;
 /** THE SYMBOL, `K` dots to its cell, `lit` of its cells written (all: Infinity); `flick`: which picture of its burning. Middle at the picture's middle. */
-export function paintRune(word: string, K: number, lit: number, flick: number, ramp: readonly RGB[] = WORD7[word as Word]): { px: Px; pen: [number, number] | null } {
-  const rows = rowsOf(word), n = rows.length, order = strokeOrder(rows), pad = 7, S = n * K + pad * 2, px = new Px(S, S), age = new Float32Array(S * S).fill(-1), D = new Float32Array(S * S).fill(99), half = K / 2;
+export function paintRune(word: string, K: number, lit: number, flick: number, ramp: readonly RGB[] = WORD7[word as Word], rows: readonly string[] = rowsOf(word)): { px: Px; pen: [number, number] | null } {
+  const n = rows.length, order = strokeOrder(rows), pad = 7, S = n * K + pad * 2, px = new Px(S, S), age = new Float32Array(S * S).fill(-1), D = new Float32Array(S * S).fill(99), half = K / 2;
   // (its shape: the Lexicon's own cells, square as they stand there; how deep in it each dot lies)
   const done = order.map((c, i) => ({ c, a: lit - i })).filter((q) => q.a > 0), on = new Map(done.map((q) => [`${q.c.x},${q.c.y}`, q.a]));
   const cellAt = (x: number, y: number): number | undefined => on.get(`${Math.floor((x - pad) / K)},${Math.floor((y - pad) / K)}`);

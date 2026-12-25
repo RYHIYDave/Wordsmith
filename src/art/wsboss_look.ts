@@ -15,7 +15,7 @@ export const flat = (b: Solid7, r: readonly RGB[], tone: number): number => b.st
 export const lampOf = (w: Word | 'fire'): readonly RGB[] => (w === 'fire' ? LAMP5 : [0, 1, 2, 3, 5].map((i) => WORD7[w][i]));
 export const HEAT7 = ramp7('#0c0610', '#2c0a14', '#6c1414', '#c43410', '#ff7a1c', '#ffc050', '#fff2c0');
 export const ROCK7 = ramp7('#0a0812', '#15111f', '#241e30', '#3a3244', '#564c60', '#7e7286', '#b8acb8');
-export const ICE7 = ramp7('#0c1630', '#182e54', '#2c527c', '#5484a8', '#8cb6ce', '#c6e0ea', '#f8feff');
+export const ICE7 = ramp7('#2e5488', '#4676ac', '#689cca', '#90bee0', '#b6daee', '#daf0f8', '#ffffff');
 export const ROT7 = ramp7('#07070d', '#0f0e18', '#1a1722', '#2a2430', '#413a40', '#665c54', '#a89c80');
 export const SAC7 = ramp7('#16300a', '#2e5a10', '#5a8e18', '#94c626', '#c6e63e', '#e8f88a', '#fcffd8');
 

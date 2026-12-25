@@ -113,7 +113,7 @@ static var _pools: ShaderMaterial = null
 static func _pool(m, s: Sprite2D, list: String, i: int) -> void:
 	var g = s.get_node_or_null("fire_pool")
 	var all := bones("stone_" + list)
-	if all.is_empty() or (list == "death" and i > 40):
+	if all.is_empty() or (list == "death" and i > 72):
 		if g != null:
 			g.visible = false
 		return
@@ -197,9 +197,9 @@ static func shade() -> ShaderMaterial:
 # --- HIS SHADE (“how about a large pink energy shade that looms above him and mimics his movements”; “I like the old shade better”) ---
 
 ## (how much greater than he: src/art/wsboss_anew.ts; when it rises in the boar's death, and when it is dragged back into him in his own)
-const SHADE_SIZE := 2.02
+const SHADE_SIZE := 2.35
 const RISE := 3.15
-const GONE := 1.2
+const DIES: Dictionary = preload("res://scripts/act3/ws_anew_rules.gd").DEATH
 ## (how long it takes to gather again when a meld has gone off in his hands)
 const GATHERS := 3.4
 const Shade := preload("res://scripts/act3/ws_anew_shade.gd")
@@ -220,8 +220,7 @@ static func _his_shade(m, s: Sprite2D, list: String, i: int, L: Array) -> void:
 			gone = 1.0 - 0.6 * smoothstep(RISE, RISE + 2.0, t)
 			a = 1.0 if t > RISE else 0.0
 		"death":
-			gone = smoothstep(0.15, GONE, t)
-			a = 1.0 if t < GONE else 0.0
+			a = 1.0 if t < float(DIES["shade"][1]) else 0.0
 		_:
 			a = 0.0
 	var foot := spun(Vector3(-52, -10, 4), m)
@@ -235,6 +234,15 @@ static func _his_shade(m, s: Sprite2D, list: String, i: int, L: Array) -> void:
 	art.keep_ms = KEEP_MS
 	var meld := list == "hailstorm" or list == "meldhigh"
 	var f: Dictionary = art.frame(m.face.x, m.face.y, "hailstorm" if meld else "foot", i / 2 if meld else (i / 3 if list == "foot" else floori(float(A.get("clock", 0.0)) * 5.0)) % art.count(0, "foot"), true)
+	if list == "death":
+		# (it stoops down over him, and is drawn in at his breast, thinner and smaller, till nothing of it is left)
+		var e := t - float(DIES["shade"][0])
+		if e > 0.0:
+			f = art.frame(m.face.x, m.face.y, "death", clampi(floori(e * 15.0), 0, 19), true)
+		var k := smoothstep(0.5, 1.1, e)
+		var to := foot.lerp(Vector2(-2, -44), k)
+		Shade.show(s, f["tex"], f["offset"] - foot, maxf(0.03, 1.0 - k), to, ink_of(SHADE), "own", 0.0, 1.0, back, L)
+		return
 	if meld and gone < 0.5:
 		_up_for(m, s.global_position.y + f["offset"].y)
 	Shade.show(s, f["tex"], f["offset"] - foot, 1.0, foot, ink_of(SHADE), "own", gone, a, back, L)

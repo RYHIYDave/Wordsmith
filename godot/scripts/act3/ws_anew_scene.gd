@@ -55,7 +55,7 @@ static func lamps(m, at: Vector2) -> Array:
 	var one := [at, Color(EMBER, 0.14)]
 	if ACT.has(id):
 		var k := smoothstep(0.15, 0.55, t) * (1.0 - smoothstep(1.9 if id != "power" else 2.9, 2.6 if id != "power" else 3.4, t))
-		one[1] = Color(EMBER.lerp(B.LIGHT[ACT[id]], k), 0.14 + 0.8 * k)
+		one[1] = Color(EMBER.lerp(B.LIGHT[ACT[id]], k), 0.14 + 0.42 * k)
 	elif id == "meld":
 		var P = preload("res://scripts/act3/ws_anew_paint.gd")
 		var M: Dictionary = P.AR.MELD

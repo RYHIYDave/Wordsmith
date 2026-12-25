@@ -41,6 +41,9 @@ void fragment() {
 	// (lit by the two words, in flat steps)
 	float lum = 0.1 + 1.1 * dot(c, vec3(0.34, 0.33, 0.33)), la = floor(clamp(1.25 - length(floor(at) - lampa) / 300.0, 0.0, 1.0) * 5.0) / 5.0, lb = floor(clamp(1.25 - length(floor(at) - lampb) / 240.0, 0.0, 1.0) * 5.0) / 5.0;
 	c += keya.rgb * keya.a * la * lum * 0.32 + keyb.rgb * keyb.a * lb * lum * 0.36;
+	// (fine lines of the floor run up through it: cut open, never level all the way across)
+	float row = p.y + floor(TIME * 24.0);
+	if (mod(row, 7.0) < 1.0 && h(vec2(floor(p.x / 9.0), floor(row / 7.0))) < 0.62) discard;
 	COLOR = vec4(c, all_ * own.a);
 }
 """
