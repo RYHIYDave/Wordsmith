@@ -43,6 +43,9 @@ const ERUPT := {"fans": [-36.0, 0.0, 36.0], "again": 0.7, "after": 0.95, "from":
 const STOMP_FAR := {"past": 0.5, "most": 7.6}
 ## Contagion spreads so much quicker (its steps shorter).
 const SICK := 0.78
+## THE STORM: seven strikes in seven places. When each begins to show and how long it shows (seconds from the slam), and where: "him" goes with the hero and falls where he stands, "way" where he is running to,
+## "wild" anywhere, "feet" right before the smith himself, the last and greatest. Two pairs overlap: he has to choose a way. No place is struck twice (`apart` tiles between any two). A beat after each the clap.
+const STORM := {"strikes": [[0.75, 0.95, "him"], [1.95, 0.9, "him"], [3.1, 0.95, "way"], [3.75, 0.95, "way"], [5.0, 0.9, "wild"], [5.4, 1.0, "wild"], [6.75, 1.2, "feet"]], "apart": 1.5, "clap": 0.24}
 ## (what comes of a meld lasts so much longer than today's: the next waits for it)
 const MORE := {"eruption": 1.5}
 
@@ -98,6 +101,49 @@ static func vents(at: Vector2, f: Vector2, w: int) -> Array:
 			out.append({"x": q.x, "y": q.y, "t": float(ERUPT["blow"]) + float(ERUPT["every"]) * j + float(ERUPT["after"]) * w, "k": fan * 10.0 + j})
 		fan += 1
 	return out.filter(func(v): return preload("res://scripts/act3/wsboss.gd").on_arena(v["x"], v["y"], 0.4))
+
+
+## The storm's strikes, not yet placed: each finds its place as it begins to show (`strike_at`).
+static func storm(m) -> Array:
+	var out := []
+	for s in STORM["strikes"]:
+		out.append({"x": m.world.x, "y": m.world.y, "t": float(s[0]), "r": float(s[1]), "k": out.size(), "aim": str(s[2])})
+	return out
+
+
+## Where strike `s` of `L` goes now. Till a quarter of a second before it falls it goes with him, or with where he runs; never onto a place that is struck already.
+static func strike_at(s: Dictionary, L: Array, m, hero) -> void:
+	var q := Vector2(s["x"], s["y"])
+	var new := not s.has("on")
+	s["on"] = 1
+	match str(s["aim"]):
+		"him":
+			q = hero.world
+		"way":
+			# (he stands: to one side of him, then to the other; he runs: before him)
+			var run: Vector2 = m.h2.a1.get("hv", Vector2.ZERO)
+			var side := Vector2.from_angle(float(int(s["k"]) % 2) * PI + 0.7) * 1.5
+			q = hero.world + ((run * 0.85).limit_length(2.6) if run.length() > 1.0 else side)
+		"wild":
+			if not new:
+				return
+			for i in 40:
+				q = Vector2(12, 12) + Vector2.from_angle(TAU * randf()) * sqrt(randf()) * 6.6
+				if q.distance_to(m.world) > 2.4 and L.all(func(o): return is_same(o, s) or not o.has("on") or q.distance_to(Vector2(o["x"], o["y"])) > 2.4):
+					break
+		"feet":
+			if not new:
+				return
+			var f: Vector2 = hero.world - m.world
+			q = m.world + (f.normalized() if f.length() > 0.1 else m.face) * 1.7
+	for i in 3:
+		for o in L:
+			var d := q - Vector2(o["x"], o["y"])
+			if o.has("on") and not is_same(o, s) and d.length() < float(STORM["apart"]):
+				q = Vector2(o["x"], o["y"]) + (d.normalized() if d.length() > 0.05 else Vector2.from_angle(2.4 * float(s["k"]))) * float(STORM["apart"])
+	q = Vector2(12, 12) + (q - Vector2(12, 12)).limit_length(7.3)
+	s["x"] = q.x
+	s["y"] = q.y
 
 
 ## Which way the rot is laid from `at`, about the way `f`, so that it runs under `q`: turned by as little as it takes, never more than 36 degrees.

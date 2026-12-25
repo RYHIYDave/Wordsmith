@@ -93,15 +93,7 @@ func _place_far(far: float) -> Vector2:
 	return best
 
 
-var _round := 0.0
 var _by_side := 0.0
-
-
-func _bolts(p: Dictionary) -> bool:
-	for s in p["lay"].get("spots", []):
-		if float(p["t"]) > float(s["t"]) - 0.5 and float(p["t"]) < float(s["t"]) + float(s.get("r", 0.6)) + 0.4:
-			return true
-	return false
 
 
 ## (`--swipehold=1`: out of the way with the plain roll, no trap left where he stood)
@@ -181,16 +173,9 @@ func _far_hands() -> void:
 			h._turn((_b.world - h.world).normalized())
 			h.auto_attack = true
 		return
-	# (THUNDER: every ring hangs over where he stands, and its clap rolls out from it: he keeps running round the floor, and the bolts fall behind him)
-	for p in M._monsters.perils.list:
-		if str(p.get("a1", "")) == "wsboss:thunder" and _bolts(p):
-			var on: Vector2 = h.world - MID
-			if _round == 0.0:
-				_round = 1.0 if h.world.y >= h.world.x else -1.0
-			h.auto_attack = false
-			_walk(MID + (on.normalized() if on.length() > 0.4 else Vector2(0.7, 0.7)).rotated(0.5 * _round) * 5.6 - h.world, 0.05)
-			return
-	_round = 0.0
+	# (THE STORM: out of each strike as its stones wake, and no nearer to the smith)
+	if _storm([5.4, 6.2, 7.0, 7.8], -1):
+		return
 	_by_side = 0.0
 	# (what the good player does to get out of a blow stands)
 	if not h.auto_attack and h.auto_dir != Vector2.ZERO and AF.marked(h.world, 0.35):

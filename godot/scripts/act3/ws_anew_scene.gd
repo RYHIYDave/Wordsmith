@@ -57,6 +57,10 @@ static func lamps(m, at: Vector2) -> Array:
 		id = m.h2._id().trim_prefix("wsboss:")
 		t = float(m.h2.act["t"])
 	var one := [at, Color(EMBER, 0.14)]
+	# (a bolt of his storm just come down: for that moment its light is on the side of him that looks at it, and on his shade)
+	var AF = load("res://scripts/act3/ws_anew_floor.gd")
+	if Engine.get_process_frames() - int(AF.lit[2]) < 2 and float(AF.lit[1]) > 0.0:
+		return [[((AF.lit[0] as Vector2) - load("res://scripts/act3/ws_anew_kit.gd").at(m.world)).limit_length(84.0), Color(0.95, 0.94, 1.0, 2.4 * float(AF.lit[1]))], null]
 	if ACT.has(id):
 		var k := smoothstep(0.15, 0.55, t) * (1.0 - smoothstep(1.9 if id != "power" else 2.9, 2.6 if id != "power" else 3.4, t))
 		one[1] = Color(EMBER.lerp(B.LIGHT[ACT[id]], k), 0.14 + 0.42 * k)

@@ -124,6 +124,14 @@ class Set:
 			# (one material to a kind: the hole is where the hero is, and only in what stands before the hero)
 			s.material.set_shader_parameter("hero", h + Vector2(0, -26))
 
+	## HEAVY GAS lying round `o`, `r` wide: `kind` 0 to 4, five clouds, none like another; `g` how far it has spread; `warm` 0 to 1 how the side towards `way` (canvas) glows of a cloud that has just gone up there.
+	func gas(kind: int, o: Vector2, r: float, g: float, warm := 0.0, way := Vector2.RIGHT, a := 1.0) -> void:
+		var before: bool = P.hero != null and is_instance_valid(P.hero) and o.y + r * 0.16 > (B.at(P.hero.world) as Vector2).y
+		var turn := floorf(fposmod(way.angle() / TAU, 1.0) * 8.0 + 0.5)
+		var s := patch("gas" + ("_f" if before else ""), o + Vector2(0, -0.62 * r), Vector2(1.75, 1.75) * r, Color((kind + 0.5) / 8.0, g, (fposmod(turn, 8.0) + 0.02 + 0.93 * clampf(warm, 0.0, 1.0)) / 8.0, a), 0, o.y + r * 0.16)
+		if s != null and before:
+			s.material.set_shader_parameter("hero", (B.at(P.hero.world) as Vector2) + Vector2(0, -26))
+
 	## A beam from `a` to `b` (canvas), "fire" or "frost".
 	func beam(kind: String, a: Vector2, b: Vector2, on: float) -> void:
 		var m := (a + b) * 0.5
@@ -425,6 +433,10 @@ class Geo:
 					var j := int(q.size() * (0.3 + 0.35 * z))
 					var l2 := ln * (0.25 + 0.3 * B.hh(seed + f, 77.0 + z))
 					ways.append([_broken(q[j], q[j] + Vector2.from_angle(g + (0.7 if (f + z) % 2 else -0.7)) * l2, seed * 5 + f + z, l2 * 0.2), 0.3, 0.1])
+		_glare(ways, w, k)
+
+	## (its pink, its yellow, its white)
+	func _glare(ways: Array, w: float, k: float) -> void:
 		for pass_ in [[8.0, Color(1.0, 0.33, 0.58, k)], [5.6, Color(1.0, 0.90, 0.36, 0.95 * k)], [3.6, Color(1.0, 1.0, 0.97, k)]]:
 			for q in ways:
 				var P_: PackedVector2Array = q[0]
@@ -433,6 +445,90 @@ class Geo:
 					# (each piece runs a little into the next: no gap at a corner)
 					var on := (P_[i + 1] - P_[i]).normalized() * float(pass_[0]) * w * float(q[1]) * 0.3
 					line(P_[i] - on, P_[i + 1] + on, maxf(0.8, float(pass_[0]) * w * float(q[1]) * lerpf(1.0, q[2], float(i) / n)), maxf(0.6, float(pass_[0]) * w * float(q[1]) * lerpf(1.0, q[2], float(i + 1) / n)), pass_[1])
+
+	## THE STORM'S SEVEN, no two alike, `kind` 0 to 6: straight down with all its branches; leaning in from far to one side; split in two half way down; crawling along the iron rail of the ring before it leaps;
+	## a broom of thin ones; two twisted round each other; the last and greatest, a trunk with a crown of roots over the floor. `edge` (angle -> canvas) where the rail runs.
+	func strike(kind: int, from: Vector2, to: Vector2, u: float, seed: int, edge: Callable) -> void:
+		var i0 := floori(u * 30.0)
+		if u < 0.0 or i0 >= FLICKER.size() or FLICKER[i0] <= 0.0:
+			return
+		var k: float = FLICKER[i0]
+		if i0 >= 4:
+			seed += 1
+		var hand := 1.0 if B.hh(seed, 5.0) > 0.5 else -1.0
+		var ways: Array = []
+		var w := 1.0
+		match kind:
+			0:
+				_branch(ways, from, to, seed, 1.9, 7, 1.0)
+			1:
+				_branch(ways, from + Vector2((250.0 if from.x < 0.0 else -250.0), -6.0), to, seed, 1.9, 5, 1.0)
+			2:
+				var mid := from.lerp(to, 0.44) + Vector2(-26.0 * hand, 0)
+				_branch(ways, from, mid, seed, 2.2, 3, 0.8)
+				_branch(ways, mid, to, seed + 3, 1.7, 3, 0.7)
+				_branch(ways, mid, to + Vector2(132.0 * hand, -34.0), seed + 7, 1.2, 3, 0.7)
+			3:
+				# (onto the rail, along it, and off it at him)
+				var g1: float = (to / Vector2(45.25, 22.63) - Vector2(0, 384.0 / 22.63)).angle()
+				var g0 := g1 + 1.35 * hand
+				# (it comes down on that side of it which is nearer the wall)
+				if sin(g0) > sin(g1 - 1.35 * hand):
+					hand = -hand
+					g0 = g1 + 1.35 * hand
+				var a: Vector2 = edge.call(g0)
+				_branch(ways, Vector2(clampf(a.x, -330.0, 330.0), from.y), a, seed, 1.7, 3, 0.8)
+				var rail := PackedVector2Array([a])
+				var n := 16
+				var far := minf(n, 6.0 + 14.0 * u * 30.0 / 3.0)
+				for z in range(1, int(far) + 1):
+					rail.append((edge.call(lerpf(g0, g1, float(z) / n)) as Vector2) + Vector2((B.hh(seed + z, 6.0) - 0.5) * 9.0, -9.0 * B.hh(seed + z, 7.0)))
+					if z % 3 == 0:
+						ways.append([_broken(rail[-1], rail[-1] + Vector2((B.hh(seed + z, 8.0) - 0.5) * 60.0, -22.0 - 34.0 * B.hh(seed + z, 9.0)), seed + z, 9.0), 0.5, 0.1])
+				ways.append([rail, 1.7, 1.0])
+				if far >= n:
+					_branch(ways, rail[-1], to, seed + 9, 1.9, 3, 0.5)
+			4:
+				for z in 5:
+					var e := Vector2((z - 2.0) * 30.0 + 16.0 * (B.hh(seed + z, 10.0) - 0.5), (B.hh(seed + z, 11.0) - 0.5) * 40.0)
+					_branch(ways, from + Vector2((z - 2.0) * 52.0, 4.0 * z), to + e * (0.0 if z == 2 else 1.0), seed + z * 5, 1.5 if z == 2 else 0.8, 2, 0.5)
+			5:
+				var A := PackedVector2Array()
+				var C := PackedVector2Array()
+				var over := (to - from).orthogonal().normalized()
+				for z in 21:
+					var v := z / 20.0
+					var bow := 24.0 * sin(v * PI * 3.0 + seed) * sin(PI * minf(1.0, v * 1.02))
+					var rag := Vector2(B.hh(seed + z, 12.0) - 0.5, B.hh(seed + z, 13.0) - 0.5) * (14.0 if z % 20 else 0.0)
+					A.append(from.lerp(to, v) + over * bow + rag)
+					C.append(from.lerp(to, v) - over * bow - rag)
+				ways.append([A, 1.6, 0.8])
+				ways.append([C, 1.2, 0.8])
+				for z in 4:
+					ways.append([_broken(A[3 + z * 4], A[3 + z * 4] + Vector2.from_angle(0.5 + z * 1.9) * 70.0, seed + z, 14.0), 0.5, 0.1])
+			_:
+				w = 1.55
+				_branch(ways, from, to, seed, 2.6, 9, 1.25)
+				_branch(ways, from + Vector2(60.0 * hand, 10.0), from.lerp(to, 0.55), seed + 31, 1.3, 2, 0.6)
+				for z in 9:
+					var g := TAU * (z + 0.6 * B.hh(seed + z, 14.0)) / 9.0
+					var e := Vector2(cos(g), sin(g) * 0.5) * (70.0 + 90.0 * B.hh(seed + z, 15.0))
+					ways.append([_broken(to, to + e, seed + z * 3, 12.0), 0.7, 0.1])
+		_glare(ways, w, k)
+
+	## One arm of a bolt and what branches off it: `thick`, `many` branches, `long` how long they are.
+	func _branch(ways: Array, a: Vector2, b: Vector2, seed: int, thick: float, many: int, long: float) -> void:
+		var L := a.distance_to(b)
+		var main := _broken(a, b, seed * 7 + 1, L * 0.12)
+		ways.append([main, thick, 0.85])
+		for f in many:
+			var i := 1 + int((0.06 + 0.8 * (f + B.hh(seed + f, 72.0)) / many) * (main.size() - 2))
+			var g := (b - a).angle() + (0.45 + 0.6 * B.hh(seed + f, 73.0)) * (1.0 if f % 2 else -1.0)
+			var ln := (50.0 + 120.0 * B.hh(seed + f, 74.0)) * long
+			var q := _broken(main[i], main[i] + Vector2.from_angle(g) * ln, seed * 3 + f, ln * 0.2)
+			ways.append([q, 0.26 * thick, 0.12])
+			if q.size() > 5:
+				ways.append([_broken(q[q.size() / 2], q[q.size() / 2] + Vector2.from_angle(g - 0.8) * ln * 0.45, seed * 5 + f, ln * 0.1), 0.15 * thick, 0.1])
 
 	## A line broken in two, and each half again, till its pieces are short: sharp angles, no waves.
 	func _broken(a: Vector2, b: Vector2, seed: int, off: float) -> PackedVector2Array:

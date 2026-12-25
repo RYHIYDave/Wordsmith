@@ -42,6 +42,7 @@ static func _anew(f: int) -> void:
 	rot = []
 	snow = []
 	stars = []
+	rings_of = 0.0
 	for k in lists:
 		lists[k] = []
 
@@ -119,6 +120,16 @@ static func snowed(f: Vector2, side: Vector2, edge: float, k: float, tail: float
 	if n != asked:
 		_anew(n)
 	snow = [Vector4(f.x, f.y, side.x, side.y), Vector3(edge, k, tail)]
+
+
+## A BOLT'S LIGHT on the whole hall this picture: where (canvas), how strongly.
+static var lit := [Vector2.ZERO, 0.0, -9]
+static func flash(at: Vector2, k: float) -> void:
+	lit = [at, k, Engine.get_process_frames()]
+
+
+## Of whose word the rings are that go through the floor just now (the clap's: lightning; else the blow's pink).
+static var rings_of := 0.0
 
 
 ## The flags jump as a ring `r` tiles out from `at` goes under them; `s` how strongly.

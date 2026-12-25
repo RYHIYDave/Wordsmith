@@ -468,10 +468,11 @@ static func _meld_ground(P, g, p: Dictionary, name: String, t: float, o: Vector2
 				if after < 1.4:
 					_old(g, K.shards(s, "c", K.at(sw), 62.0 if after < 0.0 else 84.0, float(s["k"])), K.BOLT, 1.0 if after < 0.5 else c01(1.5 - after), u if after < 0.0 else 1.0, c01((1.4 - after) / 0.6))
 				var TH: Dictionary = WS.A("THUNDER")
-				var cu := after - float(TH["clapAfter"])
+				var cu := after - float(AR.STORM["clap"])
 				if cu > 0.0 and cu < float(TH["clapLong"]):
 					var k := 1.0 - cu / float(TH["clapLong"])
 					AF.heave(P, sw, 0.3 + float(p.get("tc", TH["clap"])) * (1.0 - k * k), 0.4 + 0.6 * k)
+					AF.rings_of = 3.0
 		"avalanche":
 			# (the floor cracks along the way it will come; the strip that is spared stays whole)
 			var AV: Dictionary = WS.A("AVAL")
@@ -1215,7 +1216,12 @@ static func _meld_stand(P, S, p: Dictionary, name: String, t: float, o: Vector2,
 				if after < 0.0:
 					S.light(q, 60.0 + 60.0 * u / warn, "lightning", 0.8 * u / warn)
 				elif after < 0.8:
-					S.light(q, 360.0, "lightning", 1.2 * c01(1.0 - after / 0.6))
+					S.light(q, 360.0 if str(s.get("aim", "")) != "feet" else 520.0, "lightning", 1.2 * c01(1.0 - after / 0.6))
+					# (for a tenth of a second it lights the stairs, the galleries, the bellies of the clouds, and one side of everybody)
+					if after < 0.17:
+						var flash := 1.0 if after < 0.1 else 0.45
+						AF.flash(q + Vector2(0, -90), flash)
+						_rimmed(S, q, flash)
 					S.smoke(q, Vector2(50 + 90 * after, 20 + 20 * after), SMOKE, 0.9 * (1.0 - after / 0.8), q.y + 4.0)
 		"avalanche":
 			_avalanche(P, S, p, lay, t, f, C, R)
@@ -1310,7 +1316,19 @@ static func _meld_stand(P, S, p: Dictionary, name: String, t: float, o: Vector2,
 				if boom < 0.0 and r > 2.0:
 					S.soak(q, r, ROTTEN, 0.6)
 					S.dim(q, r * 1.1, 0.2)
-					S.lobes(0, q, whole, float(s["k"]), g_)
+					# (the side of it toward a cloud that has just gone up glows of that)
+					var warm := 0.0
+					var way := Vector2.RIGHT
+					for o2 in spots:
+						var since := t - float(o2.get("done", 99.0))
+						if since > 0.0 and since < 0.85:
+							var d := K.at(Vector2(o2["x"], o2["y"])) - q
+							var k2 := c01(1.0 - since / 0.85) * c01(1.6 - d.length() / 330.0)
+							if k2 > warm:
+								warm = k2
+								way = d
+					S.light(q, r * 1.25, "poison", 0.5 * g_)
+					S.gas(int(s["k"]) % 5, q, whole, g_, warm, way)
 				elif boom >= 0.0:
 					S.soak(q, whole * 1.05, Color("#1a1214"), 1.0 * c01((2.4 - boom) / 1.0))
 					if boom < 0.55:
@@ -1393,6 +1411,29 @@ static func _wild_way(L: Array, way: PackedVector2Array, from: float, i: int) ->
 
 static func void_(_x) -> void:
 	pass
+
+
+## THE HERO in a bolt's light: the side of him that looks at `q`, two dots of it.
+static func _rimmed(S, q: Vector2, k: float) -> void:
+	var hero = S.P.hero
+	if hero == null or not is_instance_valid(hero) or hero._sprite == null or hero._sprite.texture == null:
+		return
+	var h: Sprite2D = hero._sprite
+	var o := K.at(hero.world)
+	var s = S._next(0)
+	var on: Transform2D = (s.get_parent() as CanvasItem).get_global_transform().affine_inverse() * h.get_global_transform()
+	s.texture = h.texture
+	s.material = K.mat("rimlit")
+	s.region_enabled = h.region_enabled
+	s.region_rect = h.region_rect
+	s.flip_h = h.flip_h
+	s.scale = on.get_scale()
+	var d := (q - o).normalized()
+	# (behind him: its depth a dot above his)
+	var at := on.origin + Vector2(signf(d.x) * 3.0, -1.0 if d.y < 0.0 else 1.0)
+	s.position = Vector2(at.x, o.y - 1.0)
+	s.offset = h.offset + Vector2(0, (at.y - (o.y - 1.0)) / maxf(0.01, s.scale.y))
+	s.modulate = Color(0.96, 0.95, 1.0, k)
 
 
 ## Whether a stroke has just come down (0 to 1): [how strongly, where on the screen's width].
@@ -1851,9 +1892,27 @@ static func air(P, c: CanvasItem, p: Dictionary) -> void:
 			for s in p.get("lay", {}).get("spots", []):
 				var u := t - float(s["t"]) - float(s.get("r", 0.6))
 				var q := K.at(Vector2(s["x"], s["y"]))
-				g.sky(_belly(P, q), q, u, 40 + int(s["k"]) * 9)
-				g.chips(q, u / 0.8, 30, 200.0, 48.0, float(s["k"]))
-				g.sparks(q, u / 0.5, 40, 190.0, K.BOLT, float(s["k"]) + 2.0, 0.6)
+				var great := str(s.get("aim", "")) == "feet"
+				g.strike([0, 1, 3, 2, 4, 5, 6][int(s["k"]) % 7], _belly(P, q), q, u, 40 + int(s["k"]) * 9 + int(absf(q.x)), func(a: float) -> Vector2: return K.at(Vector2(12, 12) + Vector2.from_angle(a - PI / 4.0) * 8.75))
+				g.chips(q, u / 0.8, 54 if great else 30, 290.0 if great else 200.0, 80.0 if great else 48.0, float(s["k"]))
+				g.sparks(q, u / 0.5, 70 if great else 40, 280.0 if great else 190.0, K.BOLT, float(s["k"]) + 2.0, 0.6)
+				# (THE CLAP: the rain that stands on the stones jumps up in one wave from the place outward)
+				var TH: Dictionary = WS.A("THUNDER")
+				var cu := (u - float(AR.STORM["clap"])) / float(TH["clapLong"])
+				if cu > 0.0 and cu < 1.25:
+					var far := 0.3 + (float(p.get("tc", TH["clap"])) + 1.6) * (1.0 - pow(1.0 - minf(1.0, cu / 1.25), 2.0))
+					for i in 74:
+						var a := TAU * (i + 0.8 * _h(i, 91.0)) / 74.0
+						var back := 0.75 * _h(i, 92.0)
+						var w2 := Vector2(s["x"], s["y"]) + Vector2.from_angle(a) * maxf(0.2, far - back)
+						if w2.distance_to(Vector2(12, 12)) > 7.8:
+							continue
+						var b := K.at(w2)
+						var high := (12.0 + 30.0 * _h(i, 93.0)) * sin(PI * c01(1.0 - back / 0.75)) * c01(1.35 - cu)
+						g.line(b + Vector2(0, -high * 0.35), b + Vector2(cos(a) * 5.0, -high), 1.2, 2.6, Color(0.72, 0.84, 1.0, 0.95))
+						if i % 2 == 0:
+							g.line(b + Vector2(-5, -high * 0.2), b + Vector2(-9, -high * 0.72), 1.0, 2.0, Color(0.90, 0.96, 1.0, 0.9))
+							g.line(b + Vector2(5, -high * 0.2), b + Vector2(9, -high * 0.66), 1.0, 2.0, Color(0.60, 0.72, 0.98, 0.9))
 				if u < 0.0 and u > -float(s.get("r", 0.6)) and _h(_tick(P, 12.0), float(s["k"])) < 0.5:
 					g.bolt(_belly(P, q), _belly(P, q) + Vector2(-20, 70), 2.5, _tick(P, 12.0), 3, 0.7)
 		"avalanche":

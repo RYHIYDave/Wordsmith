@@ -57,6 +57,8 @@ uniform float poison = 0.0;
 uniform float poison_goes = 0.0;
 uniform float bolt = 9.0;
 uniform float bolt_k = 0.0;
+uniform vec2 lit_at = vec2(0.0);
+uniform float lit_k = 0.0;
 varying vec2 q;
 void vertex() { q = VERTEX; }
 float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -149,6 +151,12 @@ void fragment() {
 		k = floor(k * 5.0 + 0.4) / 5.0;
 		c = mix(c, ink(stuff, tone * 0.4 + 6.4 * high) * vec3(0.93, 0.96, 1.12) + vec3(0.10, 0.09, 0.2) * high, k);
 	}
+	// A BOLT ON THE FLOOR lights it for a tenth of a second, most where it is near
+	if (lit_k > 0.01) {
+		float k = lit_k * clamp(1.25 - length((s - lit_at) / vec2(760.0, 560.0)), 0.0, 1.0);
+		k = floor(k * 5.0 + 0.4) / 5.0;
+		c = mix(c, ink(stuff, tone * 0.5 + 6.0 * high) * vec3(0.95, 0.96, 1.12) + vec3(0.12, 0.11, 0.2) * high, k);
+	}
 	COLOR = vec4(c, 1.0);
 }
 """
@@ -160,6 +168,7 @@ uniform sampler2D stones : filter_nearest, repeat_disable;
 uniform float awake = 0.0;
 vec4 woken(float id) { return texelFetch(stones, ivec2(int(mod(id, 64.0) + 0.5), int(id / 64.0)), 0); }
 uniform int n_waves = 0;
+uniform float rings_of = 0.0;
 uniform vec4 waves[8];
 uniform int n_bowls = 0;
 uniform vec4 bowls[6];
@@ -226,7 +235,7 @@ vec4 lift(vec2 f, vec4 c) {
 // (the light in the joints: how much, and of which word)
 vec2 shine(vec2 f) {
 	float k = 0.0, of = 0.0;
-	for (int i = 0; i < n_waves; i++) { float d = length(f - waves[i].xy), g = waves[i].z - d; if (g > -0.3 && g < 1.8) { float v = waves[i].w * (1.0 - g / 1.8) * (awake > 0.5 ? 0.40 : 1.15); if (v > k) { k = v; of = 0.0; } } }
+	for (int i = 0; i < n_waves; i++) { float d = length(f - waves[i].xy), g = waves[i].z - d; if (g > -0.3 && g < 1.8) { float v = waves[i].w * (1.0 - g / 1.8) * (awake > 0.5 ? 0.40 : 1.15); if (v > k) { k = v; of = rings_of; } } }
 	for (int i = 0; i < n_bowls; i++) { float d = length(f - bowls[i].xy) / bowls[i].z; float v = bowls[i].w * (1.25 - d); if (d < 1.1 && v > k) { k = v; of = 0.0; } }
 	for (int i = 0; i < n_seams; i++) {
 		vec2 a = seams[i].xy, b = seams[i].zw - a;
@@ -454,6 +463,10 @@ void fragment() {
 		float k = since < 0.0 ? 0.0 : floor(exp(-since * 9.0) * bolt_k * 4.0 + 0.4) / 4.0;
 		c = mix(c, ink(stuff, tone + (top ? 0.8 : 2.4) * high + 0.3) * vec3(0.96, 0.98, 1.1), k);
 	}
+	if (lit_k > 0.01) {
+		float k = floor(lit_k * clamp(1.15 - length((s - lit_at - vec2(0.0, 90.0)) / vec2(620.0, 330.0)), 0.0, 1.0) * 5.0 + 0.4) / 5.0;
+		c = mix(c, ink(stuff, tone + 1.2 + (top ? 0.6 : 2.4) * high) * vec3(0.98, 0.98, 1.12), 0.8 * k);
+	}
 	if (flat_ > 0.5 && r < 8.02) c = written(vec3(0.0), f, s, here, 0.0);
 	COLOR = vec4(c, 1.0);
 }
@@ -679,6 +692,7 @@ func _moves() -> void:
 			L.append(Vector4.ZERO)
 		_floor_mat.set_shader_parameter(q[0], PackedVector4Array(L))
 	var up: bool = not old and F.wake()
+	_floor_mat.set_shader_parameter("rings_of", F.rings_of)
 	_floor_mat.set_shader_parameter("awake", 1.0 if up else 0.0)
 	if up:
 		_floor_mat.set_shader_parameter("stones", F.table())
@@ -735,6 +749,7 @@ func _process(dt: float) -> void:
 	rune = move_toward(rune, 0.44 if fights else 0.16, dt / 1.2)
 	var flame := _level("flame")
 	_fields()
+	var F = load("res://scripts/act3/ws_anew_floor.gd")
 	for m in [_wall_mat, _floor_mat]:
 		m.set_shader_parameter("t", fposmod(_t, 600.0))
 		m.set_shader_parameter("day", day)
@@ -746,6 +761,8 @@ func _process(dt: float) -> void:
 			m.set_shader_parameter(w + "_goes", g)
 		m.set_shader_parameter("bolt", float(said["lightning"][0]) if said.has("lightning") else 9.0)
 		m.set_shader_parameter("bolt_k", float(said["lightning"][1]) if said.has("lightning") else 0.0)
+		m.set_shader_parameter("lit_k", F.lit[1] if Engine.get_process_frames() - int(F.lit[2]) < 2 else 0.0)
+		m.set_shader_parameter("lit_at", F.lit[0])
 	for q in [["flame", "from"], ["frost", "from_ice"], ["poison", "from_sick"]]:
 		if said.has(q[0]):
 			_wall_mat.set_shader_parameter(q[1], said[q[0]][2])

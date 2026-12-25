@@ -10,6 +10,7 @@ const AR := preload("res://scripts/act3/ws_anew_rules.gd")
 const SfxLog := preload("res://scripts/sfx_log.gd")
 ## WHICH FILM (`--film=words|melds|fight`): his moves in the saddle in their order, `!`: the hero leads what it makes onto him; his melds, `!`: the hero strikes it out of his hands.
 const FILMS := {
+	"mends": [["charge:in"], ["thunder", "fumes"], 0.94],
 	"fight": [["charge:in", "power", "gore", "frost", "poison", "stomp", "flame", "lightning", "charge:left", "charge:over"], ["eruption", "hailstorm", "scald", "thunder", "avalanche", "contagion", "fumes", "frostbite"], 0.94],
 	"rest": [[], ["blight", "wildfire"], 0.53],
 	"words": [["power!", "flame!", "frost", "charge!", "lightning!", "poison", "charge!"], [], 0.96],
@@ -217,6 +218,8 @@ func _hands() -> void:
 		h.auto_attack = false
 		if M._arg("bare") != "" and _lead != "meld":
 			_b.h2.act["lost"] = -9.0
+	if _storm():
+		return
 	# (on foot the film is played about the middle of the floor: he stands beside what is to be seen, not before it, no further than three tiles off; only the snow's spared strip draws him out)
 	if M._arg("bare") != "" and not _b.h2.in_saddle():
 		if _middle():
@@ -251,6 +254,34 @@ func _from_ball() -> bool:
 
 
 var _turn := 0.0
+
+
+## THE STORM: he runs out of a strike as its stones wake, to the nearest place no sign lies over that is not far from the smith, and gets his blows in between; the second one has him.
+func _storm(rings := [1.9, 2.8, 3.8, 5.0], struck := 1) -> bool:
+	for p in M._monsters.perils.list:
+		if str(p.get("a1", "")) != "wsboss:thunder":
+			continue
+		var t := float(p["t"])
+		var near: Array = []
+		for s in p["lay"]["spots"]:
+			if s.has("on") and t < float(s["t"]) + float(s["r"]) + 0.05 and t > float(s["t"]) + 0.22 and int(s["k"]) != struck:
+				near.append(Vector2(s["x"], s["y"]))
+		if near.is_empty() or not near.any(func(q): return h.world.distance_to(q) < 2.1):
+			return false
+		var best: Vector2 = h.world
+		var least := INF
+		for i in 40:
+			var q: Vector2 = _b.world + Vector2.from_angle(TAU * i / 40.0) * float(rings[i % 4])
+			if q.distance_to(Vector2(12, 12)) > 6.9 or near.any(func(z): return z.distance_to(q) < 2.25):
+				continue
+			var c: float = q.distance_to(h.world) + (0.25 * q.distance_to(_b.world) if struck >= 0 else 0.0)
+			if c < least:
+				least = c
+				best = q
+		h.auto_attack = false
+		_walk(best - h.world, 0.1)
+		return true
+	return false
 
 
 func _middle() -> bool:

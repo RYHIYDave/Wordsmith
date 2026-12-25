@@ -411,7 +411,10 @@ static func _meld(P, p: Dictionary, dt: float, id: String) -> void:
 			for s in lay.get("spots", []):
 				var lock := float(s["t"])
 				var bolt := float(s["t"]) + float(s.get("r", 0.6))
-				if t >= lock and t < bolt - float(p.get("tl", 0.25)):
+				if s.has("aim"):
+					if t >= lock and (t < bolt - 0.25 or not s.has("on")) and p.get("src") != null and is_instance_valid(p["src"]):
+						AR.strike_at(s, lay["spots"], p["src"], hero)
+				elif t >= lock and t < bolt - float(p.get("tl", 0.25)):
 					var f := minf(1.0, dt * 1.5)
 					s["x"] = float(s["x"]) + (h.x - float(s["x"])) * f
 					s["y"] = float(s["y"]) + (h.y - float(s["y"])) * f
@@ -424,7 +427,7 @@ static func _meld(P, p: Dictionary, dt: float, id: String) -> void:
 						_snd(P, "wsn_bolt", "thunder", 0.9)
 					if h.distance_to(q) <= float(T2["thunder"]["reach"]):
 						_hurt(P, p, float(T2["thunder"]["dmg"]), q)
-				var u := t - bolt - float(TH["clapAfter"])
+				var u := t - bolt - (float(TH["clapAfter"]) if not AR.on() else float(AR.STORM["clap"]))
 				if u > 0.0 and u < float(TH["clapLong"]) and (int(s.get("done", 0)) & 1) == 0:
 					var k := 1.0 - u / float(TH["clapLong"])
 					var rr := 0.3 + float(p.get("tc", TH["clap"])) * (1.0 - k * k)

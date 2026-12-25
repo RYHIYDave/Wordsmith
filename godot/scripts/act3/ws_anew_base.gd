@@ -153,6 +153,39 @@ void fragment() { vec2 q = kind == 3 ? (UV - vec2(0.5, 0.80)) * vec2(3.4, 3.4) :
 	else { if (edge < 0.05 + 0.10 * torn + 0.22 * u * torn || n(at / vec2(24.0, 17.0) + vec2(s7, TIME * 0.9)) < u * u * 0.85) discard; vec3 c = L > 0.76 ? vec3(0.44, 0.40, 0.43) : L > 0.54 ? vec3(0.33, 0.29, 0.33) : L > 0.32 ? vec3(0.23, 0.20, 0.24) : vec3(0.14, 0.12, 0.16); if (u < 0.22 && L < 0.30) c = mix(vec3(0.62, 0.20, 0.10), c, u / 0.22); o = vec4(c, (edge < 0.16 ? 0.5 : 0.86) * (1.0 - 0.72 * u)); }
 	// (what is before the hero thins to a third there: one sees him through it)
 	float hd = length((at - hero) / (kind == 3 ? vec2(17.0, 36.0) : vec2(30.0, 44.0))) + 0.25 * (torn - 0.5); o.a *= COLOR.a * (hd < 1.0 ? (kind == 3 ? 0.58 : 0.34) : hd < 1.18 ? 0.55 : hd < 1.36 ? 0.78 : 1.0); COLOR = o; }""",
+	# FUMES: GAS IS HEAVY. A thick dark green pool that rolls slowly outward over the stones, folds of it one behind another; above, it thins and is torn into rags, the hall seen through them; a sick light
+	# burns low inside. No lumps and no rims. Red which of five, green how far it has spread, blue: from which eighth a burning neighbour lights it, and how strongly.
+	"gas": NOISE + """
+uniform vec2 hero = vec2(-9999.0);
+float fb(vec2 p) { return 0.55 * n(p) + 0.28 * n(p * 2.03 + 7.3) + 0.17 * n(p * 4.1 + 3.1); }
+// (it pours outward from the middle: the same smoke drawn out, and before it is drawn too thin another in its place)
+float pour(vec2 p, float s) { float ph = TIME * 0.11 + s * 0.37, a = fract(ph), b = fract(ph + 0.5); return mix(fb(p * (1.0 - 0.42 * a) + s + floor(ph) * 3.1), fb(p * (1.0 - 0.42 * b) + s + 17.0 + floor(ph + 0.5) * 5.3), abs(a - 0.5) * 2.0); }
+float hump(vec2 p, vec2 c, vec2 r) { return 1.0 - length((p - c) / r); }
+float both(float a, float b) { float k = clamp(0.5 + 0.5 * (a - b) / 0.34, 0.0, 1.0); return mix(b, a, k) + 0.085 * k * (1.0 - k) * 4.0; }
+void fragment() { vec2 p = (UV - vec2(0.5, 0.677)) * 3.5; int kind = int(COLOR.r * 8.0); float g = COLOR.g, e8 = COLOR.b * 8.0, ang = floor(e8) * 0.7853982, warm = fract(e8) / 0.95, s7 = float(kind) * 13.7; p /= (0.30 + 0.70 * g) * 1.16; float up = max(0.0, -p.y);
+	// (smoke folded into smoke)
+	vec2 q = vec2(p.x * 1.25, p.y * 1.65) + s7; vec2 r = vec2(fb(q + vec2(0.0, TIME * 0.10)), fb(q + vec2(5.2 - TIME * 0.07, 1.3))); float v = smoothstep(0.24, 0.76, fb(q + 1.9 * r + vec2(0.0, TIME * 0.13)));
+	// (what lies on the floor: broad, flat, its front in slow tongues; what stands over it: each of the five its own)
+	vec2 fl = vec2(p.x, p.y * 2.0); float roll = smoothstep(0.26, 0.74, pour(fl * 1.55, s7)); float pool = 1.0 - length(fl) / 1.12 + (roll - 0.5) * 0.46 + (r.x - 0.5) * 0.5;
+	vec2 w = p + (r - 0.5) * 0.62; float m = kind == 0 ? both(hump(w, vec2(-0.24, -0.34), vec2(0.92, 0.56)), hump(w, vec2(0.58, -0.20), vec2(0.62, 0.40)))
+		: kind == 1 ? both(hump(w, vec2(0.30 - 0.40 * up, -0.70), vec2(0.44, 0.96)), hump(w, vec2(0.06, -0.14), vec2(0.96, 0.42)))
+		: kind == 2 ? both(both(hump(w, vec2(-0.58, -0.42), vec2(0.46, 0.62)), hump(w, vec2(0.50, -0.62), vec2(0.42, 0.82))), hump(w, vec2(0.0, -0.10), vec2(1.02, 0.36)))
+		: kind == 3 ? both(hump(w, vec2(-0.46 + 0.60 * up, -0.52), vec2(0.62, 0.66)), hump(w, vec2(0.44, -0.10), vec2(0.86, 0.36)))
+		: both(both(hump(w, vec2(-0.70, -0.30), vec2(0.46, 0.52)), hump(w, vec2(0.02, -0.54), vec2(0.42, 0.72))), both(hump(w, vec2(0.72, -0.26), vec2(0.44, 0.46)), hump(w, vec2(0.0, 0.0), vec2(1.02, 0.38))));
+	float hi_ = smoothstep(0.12, 1.00, up); float body = m + (v - 0.5) * (0.30 + 0.80 * hi_) - 0.10 * hi_; float k = smoothstep(-0.55, -0.05, p.y); float d = max(body, pool); if (d < 0.015) discard;
+	float fold = mix(v, roll * 0.6 + v * 0.4, k), thick = clamp(d / 0.40, 0.0, 1.0);
+	// (a sick light low inside it, seen where the smoke is thin before it)
+	vec2 li = (p - vec2(0.04, -0.22)) / vec2(0.72, 0.42); float inner = exp(-dot(li, li)) * (0.80 + 0.20 * sin(TIME * 2.3 + s7)) * smoothstep(0.78, 0.22, v);
+	float t = 0.06 + 0.34 * fold + 0.18 * hi_ + 0.74 * inner; t = clamp(floor(t * 9.0 + 0.5) / 9.0, 0.0, 1.0);
+	vec3 col = t < 0.5 ? mix(vec3(0.09, 0.13, 0.08), vec3(0.34, 0.41, 0.15), t * 2.0) : mix(vec3(0.34, 0.41, 0.15), vec3(0.90, 0.90, 0.46), t * 2.0 - 1.0);
+	// (the side toward the one that has just gone up glows on its folds)
+	vec2 to = vec2(cos(ang), sin(ang)); float lit = warm * smoothstep(-0.55, 1.05, dot(p - vec2(0.0, -0.30), to) + (v - 0.5) * 0.9); lit = floor(lit * 6.0 + 0.5) / 6.0;
+	col = mix(col, mix(vec3(0.30, 0.09, 0.05), mix(vec3(0.93, 0.42, 0.10), vec3(1.0, 0.80, 0.38), smoothstep(0.45, 0.9, fold)), smoothstep(0.05, 0.6, fold)), lit * (0.35 + 0.65 * fold));
+	// (thick on the stones, thinner with every foot it rises, torn to rags)
+	float a = mix(0.97, 0.44, hi_) * smoothstep(0.0, 0.42 - 0.20 * k, d) * mix(1.0, 0.45 + 0.75 * v, max(hi_, 0.25)); a = clamp(floor(a * 7.0 + 0.6) / 7.0, 0.0, 0.96); if (a < 0.08) discard;
+	float hd = length((at - hero) / vec2(30.0, 44.0)) + 0.25 * (v - 0.5); COLOR = vec4(col, a * COLOR.a * (hd < 1.0 ? 0.36 : hd < 1.2 ? 0.6 : hd < 1.4 ? 0.8 : 1.0)); }""",
+	# THE LIGHT OF A BOLT ON ONE SIDE OF SOMEBODY: his own picture in one colour, a little to that side, behind him
+	"rimlit": "void fragment() { COLOR = vec4(COLOR.rgb, COLOR.a * step(0.3, texture(TEXTURE, UV).a)); }",
 	# HIS TWO BEAMS, dead straight from `p0` to `p1` (canvas), read dot by dot of the picture: fire a jet that widens, tongues licking up off it; cold a blast streaked along its length, mist off its lower edge
 	"beam": NOISE + """
 uniform vec2 p0 = vec2(0.0); uniform vec2 p1 = vec2(1.0); uniform float cold = 0.0; uniform float on = 1.0;

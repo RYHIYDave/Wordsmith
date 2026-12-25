@@ -282,6 +282,7 @@ func tick(m, dt: float, _dist: float, hero) -> bool:
 	a1["clock"] = float(a1.get("clock", 0.0)) + dt
 	if AR.on():
 		Scene.eye(m, hero, dt)
+		Snd.mixed(m, hero)
 		if AR.tick(self, m, dt, hero):
 			return true
 	if act == null:
@@ -895,7 +896,9 @@ func meld_begins(m, id: String, fx: float, fy: float, hero) -> void:
 			var TH: Dictionary = A("THUNDER")
 			var t := float(TH["first"])
 			var i := 0
-			for s in TH["strikes"]:
+			if AR.on():
+				lay["spots"] = AR.storm(m)
+			for s in (TH["strikes"] if not AR.on() else []):
 				lay["spots"].append({"x": hero.world.x, "y": hero.world.y, "t": t, "k": i, "r": float(s["warn"])})
 				t += float(s["warn"]) + float(TH["gap"])
 				i += 1

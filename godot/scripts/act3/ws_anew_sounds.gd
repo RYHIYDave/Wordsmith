@@ -85,6 +85,26 @@ static func let_go(sfx, name: String, secs: float) -> void:
 	tw.tween_callback(func() -> void: if q[0].stream == q[1]: q[0].stop())
 
 
+## WHILE HE IS FOUGHT: his own low calls and his shade's a little up; and the Ranger's bow, which was most of what one heard of a fight from far, 5 dB down (by the measure of the film).
+const HIS := {"wsn_call_power": ["", 2.5], "wsn_call_flame": ["", 2.5], "wsn_call_frost": ["", 2.5], "wsn_call_lightning": ["", 2.5], "wsn_call_poison": ["", 2.5], "wsn_call_meld": ["", 3.0], "wsn_shade": ["", 3.0],
+	"wsn_boar_rush": ["", 2.0]}
+const BOW := {"bowDraw": ["", -5.0], "shot": ["", -5.0], "arrowHit": ["", -5.0], "hit": ["", -5.0]}
+
+
+static func mixed(m, hero) -> void:
+	if m.has_meta("mixed") or m.mgr == null or m.mgr.sfx == null:
+		return
+	m.set_meta("mixed", true)
+	var sfx = m.mgr.sfx
+	var mine := HIS.duplicate(true)
+	if hero != null and str(hero.cls) == "ranger":
+		mine.merge(BOW.duplicate(true))
+	sfx.mix = mine
+	m.tree_exiting.connect(func() -> void:
+		if is_instance_valid(sfx) and is_same(sfx.mix, mine):
+			sfx.mix = {})
+
+
 ## His end, `secs` long from its ring on: all else is silent.
 static func hush(sfx, secs: float) -> void:
 	sfx.mix = QUIET
@@ -185,7 +205,9 @@ static func meld(P, id: String, p: Dictionary, t0: float, t: float) -> void:
 			var last := 0.0
 			for s in L:
 				last = maxf(last, float(s["t"]) + float(s.get("r", 0.6)))
-			if on.call(0.05) or last > 7.0 and on.call(last + 0.7):
+			# (and a beat after each bolt its clap rolls over the ring)
+			var claps: bool = L.any(func(s): return on.call(float(s["t"]) + float(s.get("r", 0.6)) + float(load("res://scripts/act3/ws_anew_rules.gd").STORM["clap"])))
+			if on.call(0.05) or claps or last > 7.0 and on.call(last + 0.7):
 				play(P.sfx, "wsn_thunder_rolls")
 		"avalanche":
 			# (its rumble ends as the front comes in; then the snow itself)
