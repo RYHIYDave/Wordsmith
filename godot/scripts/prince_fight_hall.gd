@@ -408,6 +408,17 @@ const WHIRL := [2, 25]
 static var _bodies := {}
 
 
+## (taken in as he is made, while the floor is laid, so that nothing waits for them in the fight; let go with him)
+static func ball_in() -> void:
+	for who in CAST:
+		_body(who[0])
+
+
+static func ball_out() -> void:
+	_bodies.clear()
+	_silks.clear()
+
+
 static func _body(key: String):
 	if not _bodies.has(key):
 		_bodies[key] = load("res://scripts/baked_figure.gd").new(Ball.DIR, key, Ball.info())
@@ -983,6 +994,8 @@ func _process(dt: float) -> void:
 	if _end >= 0.0:
 		var was := _end
 		_end += dt
+		if place != null and is_instance_valid(place) and "stopped" in place:
+			place.stopped = _end < 6.4
 		# (his cloak on the floor lies under whoever stands there, never over them)
 		var stands = m.mgr.hero
 		if is_instance_valid(stands) and (_over or _end > 2.4):

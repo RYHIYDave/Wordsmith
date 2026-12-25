@@ -137,6 +137,8 @@ func begun(m) -> void:
 	super(m)
 	m.max_life = roundf(m.max_life * LIFE)
 	m.life = m.max_life
+	Hall.ball_in()
+	m.tree_exiting.connect(Hall.ball_out)
 
 
 ## (struck, only the place the blade lands on is lit: prince_fight_show.gd)

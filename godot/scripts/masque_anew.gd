@@ -297,6 +297,8 @@ var _couples: Array = []
 var _ways: Array = []
 var _warps := {}
 var _swing := 0.0
+## (midnight: the great clock has stopped, till the hall has its light again: prince_fight_hall.gd)
+var stopped := false
 var _room_tint := Color(1, 1, 1)
 var _part := PackedByteArray()
 var _shade_of: Shader
@@ -423,7 +425,7 @@ func _process(dt: float) -> void:
 	_burn()
 	_darken(dt)
 	_dance(dt)
-	var still := _t - _struck < LEAP
+	var still := _t - _struck < LEAP or stopped
 	if not still:
 		_swing += dt
 	_show("swing0", clampi(roundi(2.0 + 2.45 * sin(_swing * PI)), 0, 4))
@@ -639,6 +641,7 @@ func _colour() -> void:
 			# (their lamps out: nothing in them is brighter than their own shade)
 			var shade := _as_baked[at + mini(t, 2)]
 			c = c.lerp(Color(shade.r * 0.36, shade.g * 0.33, shade.b * 0.42) if t > 2 else Color(c.r * 0.34, c.g * 0.32, c.b * 0.42), _fought)
+			c = c.lerp(Color(c.r * 0.45, c.g * 0.45, c.b * 0.45), _night * _fought)
 		if _night > 0.0 and (room == 6 or at == flame):
 			# (the clock's face a little more than the rest: one sees that it stands still)
 			var left := 0.34 if at != flame else 0.6
