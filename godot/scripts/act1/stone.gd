@@ -201,6 +201,11 @@ func _feast(dt: float) -> void:
 				want = 0.71 if float(q["v"]) < 5.0 else 0.79
 				pull = 0.24
 				fast = 5.0
+				if k == "jam" and float(f2.mv.get("t", 0.0)) > 0.4:
+					# (held fast he is there for a while, and his eye before one: a little nearer)
+					at.y = -221.0 if float(q["v"]) < 5.0 else -62.0
+					want = 0.74 if float(q["v"]) < 5.0 else 0.86
+					fast = 1.6
 			elif k == "close" or f2.mode == "swallow":
 				at = FeastShow.uv(f2.isle["u"], f2.isle["v"]) + Vector2(0, -92.0)
 				want = 0.86 + 0.5 * smoothstep(1.2, 2.2, f2.ph_t if f2.mode == "swallow" else 0.0)

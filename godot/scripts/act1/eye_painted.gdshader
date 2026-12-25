@@ -17,7 +17,6 @@ uniform float sway = 0.0;
 uniform float t = 0.0;
 uniform float hurt = 0.0;
 uniform float alpha = 1.0;
-uniform vec2 hole = vec2(0.0); // he comes up through the stone: only in it is he seen under the stone's face
 uniform float bare = 0.0;      // 1: no water, no stone before him
 uniform int paler = 0;         // so many tones lighter: what he holds in his jaws, for it stands before the dark of them
 uniform vec4 sunk_in = vec4(0.125, 0.112, 0.225, 0.54); // what it is mirrored in, and how much of that is seen
@@ -177,7 +176,6 @@ void fragment() {
 		if (over < 0.0) discard;
 		if (flip < 0.5) {
 			if (behind(p)) discard;
-			if (hole.x > 0.0 && p.y < 0.0 && length(p.xz - at.xz - vec2(0.0)) > 1.0 && length((p.xz - at.xz) / hole) > 1.0) discard;
 			// (the thin broken line of light where it touches him: his lowest dots, one or two)
 			if (over < 3.2 && n != 255) {
 				float o2 = high_at(q + vec2(0.0, 2.0));

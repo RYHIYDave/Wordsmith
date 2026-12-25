@@ -307,6 +307,9 @@ func step(dt: float, p: Vector2, dodging: bool) -> Array:
 
 
 func _swim(dt: float) -> void:
+	# (an arm of his is on its way, elsewhere: his eye stays where it is, and looks on)
+	if stirs != Vector2.INF:
+		return
 	# (round the stone, never under it but to bite)
 	var round_at := _round(light)
 	var want := _round(to)
@@ -631,7 +634,7 @@ func _bite(dt: float, p: Vector2, dodging: bool, ev: Array) -> void:
 		var w: Dictionary = wrecks[mv["jam"]]
 		wrecks.remove_at(mv["jam"])
 		var s: int = mv["site"]
-		mv = {"k": "jam", "t": t - T, "site": s, "w": w["k"], "was": w["at"], "id": w["id"]}
+		mv = {"k": "jam", "t": t - T, "site": s, "w": w["k"], "was": w["at"], "id": w["id"], "burst": mv.get("burst", false)}
 		ev.append({"t": "jams", "u": c.x, "v": c.y})
 		if not dodging and out_of(b, p.x, p.y) < -0.35:
 			_hurt(ev, "beam")

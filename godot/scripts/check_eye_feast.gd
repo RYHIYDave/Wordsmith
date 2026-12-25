@@ -459,7 +459,8 @@ func _film() -> void:
 			# (he stands before his eye, not behind it, where one sees him strike)
 			var e_: Vector2 = f.jam_eye()
 			tg["face"] = F.stone_to_world(S, e_.x, e_.y)
-			tg["at"] = F.stone_to_world(S, e_.x + (0.5 if at().x >= e_.x else -0.5), e_.y + 1.15)
+			# (on the side away from his jaws: his tongue comes from there)
+			tg["at"] = F.stone_to_world(S, e_.x + 0.75 * signf(e_.x - float(Feast.bite_at(f.mv["site"])["u"])), e_.y + 1.15)
 			tg["r"] = -1.45
 		var to: Vector2 = Vector2(tg["at"]) - h.world
 		var esc: Dictionary = _escape(b, dangers, t)
@@ -533,6 +534,8 @@ func _tells() -> void:
 			if fg.mv.get("k", "") == "arm":
 				line["root"] = [snappedf(fg.mv["root"].x, 0.01), snappedf(fg.mv["root"].y, 0.01)]
 		line["hill"] = [hill.x, hill.y, hill.z, G.get("hill_r", 1.0)]
+		# (what is out of the stone in this picture, tiles)
+		line["cuts"] = Array(G.get("cuts", PackedVector4Array())).slice(0, int(G.get("cut_n", 0))).map(func(c): return [snappedf(c.x, 0.001), snappedf(c.y, 0.001), snappedf(c.z, 0.001), snappedf(c.w, 0.001)])
 		var T: Transform2D = M.get_viewport().canvas_transform
 		var size: Vector2 = M.get_viewport().get_visible_rect().size
 		line["cam"] = [T.x.x, T.origin.x, T.origin.y, size.x, size.y]
@@ -542,6 +545,7 @@ func _tells() -> void:
 				var q := {"pos": [n.position.x, n.position.y], "at": [n.at.x, n.at.y], "src": [n.src.position.x, n.src.position.y, n.src.size.x, n.src.size.y]}
 				if n.own != null:
 					q["place"] = v3.call(n.own.get_shader_parameter("at"))
+					q["sway"] = snappedf(float(n.own.get_shader_parameter("sway")), 0.0001)
 				line["pics"][k] = q
 		for k in G["limbs"]:
 			var L = G["limbs"][k]

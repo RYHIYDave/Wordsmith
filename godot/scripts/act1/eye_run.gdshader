@@ -44,17 +44,24 @@ void fragment() {
 	} else {
 		// (the water itself: along its front a roll; then thinner and thinner)
 		float old = smoothstep(0.30, 1.05, t);
-		float lie = back + 0.34 * (fine - 0.5);
-		if (lie < 0.0) discard;
+		// (its foot is torn a little, no more: the ring itself comes ahead here and hangs back there; further in it lies as it will)
+		float lie = back + 0.34 * (fine - 0.5) * smoothstep(0.10, 0.60, back);
+		if (back < 0.045 * finer) discard;
 		vec3 T = texture(strokes, vec2(g.x * 37.6 - round_.x * far * 30.0, g.y * 18.8 - round_.y * far * 15.0) / vec2(1024.0, 512.0) * 1.15 + seed * 0.13).rgb;
 		float thin = lie / wide;
 		float m = 0.96 - thin * (0.62 + 0.5 * old) - 1.05 * old + 0.62 * (T.r - 0.5) + 0.34 * (n(g * vec2(1.7, 3.1) - seed) - 0.5);
 		if (m < 0.0) discard;
 		int k;
 		float roll = 0.30 * (1.0 - 0.6 * old);
-		if (lie < 0.055 + 0.05 * finer) k = finer > 0.24 ? 7 : 5;
-		else if (lie < roll) k = it.b > 0.12 ? (T.r > 0.62 ? 2 : 1) : (T.r > 0.45 ? 4 : 3);
-		else if (lie < roll + 0.16) k = T.r > 0.40 ? 5 : 4;
+		// (where it comes at us its foot is light, torn; where it goes from us the edge of its back)
+		float crest = 0.075 * wide, dashes = n(vec2(a * 9.0 + seed, 3.0 + floor(t * 7.0) * 0.21));
+		if (it.b > 0.12 ? back < 0.022 + 0.040 * dashes : (back > crest - 0.02 && back < crest + 0.05 + 0.10 * dashes)) k = dashes > 0.36 ? 7 : dashes > 0.20 ? 6 : 2;
+		else if (it.b > 0.12 && back > crest - 0.03 && back < crest + 0.05 && dashes > 0.36) k = 5;
+		else if (lie < roll) {
+			// (its face, dark, drawn down in strokes)
+			float down = n(vec2(a * 26.0 + seed, back * 7.0)) * 0.6 + T.r * 0.4;
+			k = it.b > 0.12 ? (down > 0.62 ? 3 : down > 0.46 ? 2 : down > 0.30 ? 1 : 0) : (T.r > 0.45 ? 4 : 3);
+		} else if (lie < roll + 0.16) k = it.b > 0.12 ? (T.r > 0.45 ? 4 : 3) : (T.r > 0.40 ? 5 : 4);
 		else k = 2 + int(floor(clamp(T.r * 1.15 - 0.06, 0.0, 0.99) * 3.0));
 		if (m < 0.05 && lie > roll) k = 6;
 		COLOR = vec4(DUSK[k], 1.0);

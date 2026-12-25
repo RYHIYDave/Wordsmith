@@ -12,7 +12,7 @@ def sheet(g,i,lay):
     k=(man['groups'][g]['file'],i,lay)
     if k not in _raw: at,n,w,h=man['groups'][g]['lays' if lay else 'sheets'][i][:4]; b=open(f"{ROOT}/{k[0]}",'rb').read()[at:at+n]; _raw[k]=np.frombuffer(brotli.decompress(b),np.uint8).reshape(h,w)
     return _raw[k]
-def pic(src,groups=('looms','gape','split','rise','shut','chew','spit')):
+def pic(src,groups=('looms','gape','split','rise','shut','chew','spit','maw')):
     """its dots: across, how high over his own foot, how far toward us (lengths), where in the picture"""
     k=tuple(int(v) for v in src)
     if k in _pics: return _pics[k]
@@ -27,8 +27,13 @@ def water(L,x,z):
     c=L['clock']; f=np.floor(x/3.); up=.8*np.sin(f*.33+c*2.3)+.5*np.sin(f*.81-c*1.7+z*.05); hx,hz,hh,hr=L['hill']; hh/=C30*DOT
     if abs(hh)>.1: d=((x-hx)/(212*max(.05,hr)))**2+((z-hz)/(176*max(.05,hr)))**2; up=up+np.where(d<1,hh*(1-d)**2,0)
     return up
-stone=lambda x,z: (np.abs(x)<319)&(np.abs(z)<206)
-def hidden(x,y,z): f=z-1.7320508*y; return (y<-.5)&(np.abs(x)<=320)&(z<=207)&(f>=-207)
+HOLES=[]       # (what he has bitten out of it, and the hole he stands in: tiles, as eye_painted.gdshader `out_of` has them)
+def whole(x,z):
+    m=np.ones(np.shape(x),bool); u,v=x/37.6470588+8.5,z/37.6470588+5.5
+    for b in HOLES: qx,qy=(u-b[0])/b[2],(v-b[1])/b[3]; f=(np.arctan2(qy,qx)/6.2831853+.5)*11; m&=np.hypot(qx,qy)-1-.13*(np.abs((f%1)*2-1)-.5)>=0
+    return m
+stone=lambda x,z: (np.abs(x)<319)&(np.abs(z)<206)&whole(x,z)
+def hidden(x,y,z): f=z-1.7320508*y; return (y<-.5)&(np.abs(x)<=320)&(z<=207)&(f>=-207)&whole(x,np.minimum(f,206))
 def pressed(P,C):
     """as the shader lays a limb on the stone: flat on its top; beside its wall drawn in toward its own middle (eye_feast_limb.gdshader)"""
     P=P.copy(); m=(P[:,1]<0)&stone(P[:,0],P[:,2]); up=m&(C[:,1]>0); P[up,1]=0; m&=~up
@@ -40,20 +45,23 @@ def limb(J,D):
         for q in range(4):
             k=q/4.; c=J[i]*(1-k)+J[i+1]*k; w=J[i+1,:3]-J[i,:3]; w/=max(np.linalg.norm(w),1e-6); d=D[i]*(1-k)+D[i+1]*k; d=d-w*(d@w); d/=max(np.linalg.norm(d),1e-6); x=np.cross(w,d); g=np.arange(16)/16*2*np.pi; P.append(c[:3]+(np.outer(np.cos(g),d)+np.outer(np.sin(g),x))*c[3]); C.append(np.repeat(c[None,:3],16,0))
     P,C=np.vstack(P),np.vstack(C); return pressed(P,C)
-A=float(sys.argv[2]) if len(sys.argv)>2 else 0; B=float(sys.argv[3]) if len(sys.argv)>3 else 99; W=dict(stone=0,sliced=0,limb=0); low=[]; gaps=[]; eyes=[]; fl=[]; tops=[]; sides=[]; tg=[]; over_=[]; posts=[]; eyed=[]; eyep=[]; n=0; POSTS=[(-353.9,20.7),(353.9,20.7),(0.,240.9)]
+A=float(sys.argv[2]) if len(sys.argv)>2 else 0; B=float(sys.argv[3]) if len(sys.argv)>3 else 99; W=dict(stone=0,sliced=0,limb=0,under=0); worst=[]; low=[]; gaps=[]; eyes=[]; fl=[]; tops=[]; sides=[]; tg=[]; over_=[]; posts=[]; hposts=[]; eyed=[]; eyep=[]; n=0; POSTS=[(-353.9,20.7),(353.9,20.7),(0.,240.9)]
 for s in open(sys.argv[1]):
     L=json.loads(s)
     if not A<=L['t']<=B: continue
-    n+=1; mx,my=L['mid']; z,ox,oy,VW,VH=L['cam']; sc=lambda x,y,zz: (mx+x*DOT,my+(zz*.5-y*C30)*DOT); him=None; allx=[];ally=[]
+    HOLES[:]=L.get('cuts',[]); n+=1; mx,my=L['mid']; z,ox,oy,VW,VH=L['cam']; sc=lambda x,y,zz: (mx+x*DOT,my+(zz*.5-y*C30)*DOT); him=None; allx=[];ally=[]
     for k in ('him','near'):
         q=L['pics'].get(k)
         if not q or 'place' not in q: continue
         p=pic(q['src'])
         if p is None: continue
-        at=q['place']; X=at[0]+p[0]; over=at[1]+p[1]; Z=at[2]+p[2]; o=over-water(L,X,Z); m=o>0
+        at=q['place']; up_=np.maximum(0,25.-p[4]); g_=np.clip(up_/260.,0,1); X=at[0]+p[0]+np.floor(q.get('sway',0)*up_*g_*g_*(3-2*g_)+.5)/DOT; over=at[1]+p[1]; Z=at[2]+p[2]; o=over-water(L,X,Z); m=o>0
         if not m.any(): continue
-        X,Y,Z,o=X[m],over[m]+SEA,Z[m],o[m]; W['stone']+=int(((Y<-1.5)&(Y>-58)&stone(X,Z)).sum()); h=hidden(X,Y,Z); W['sliced']+=int(h.sum()); low.append((int(h.sum()),L['t'],k)); him=(np.concatenate([him[0],X]),np.concatenate([him[1],Y]),np.concatenate([him[2],Z])) if him else (X,Y,Z)
+        X,Y,Z,o=X[m],over[m]+SEA,Z[m],o[m]; in_=(Y<-1.5)&(Y>-58)&stone(X,Z); un=in_&hidden(X,Y,Z) if L['k'] in ('jam','bite') or HOLES else in_&False; W['stone']+=int((in_&~un).sum()); W['under']+=int(un.sum()); worst.append((int(in_.sum()),L['t'],L['k'],k)); h=hidden(X,Y,Z)&(L['k'] not in ('jam','bite')); W['sliced']+=int(h.sum()); low.append((int(h.sum()),L['t'],k)); him=(np.concatenate([him[0],X]),np.concatenate([him[1],Y]),np.concatenate([him[2],Z])) if him else (X,Y,Z)
     if him:
+        for i,(px,pz) in enumerate(POSTS):
+            m9=him[1]<140
+            if m9.any(): hw=np.where(him[1][m9]<8,18.,11.); dx,dz=np.abs(him[0][m9]-px)-hw,np.abs(him[2][m9]-pz)-hw; hposts.append((float(np.where((dx<0)&(dz<0),np.maximum(dx,dz),np.hypot(np.maximum(dx,0),np.maximum(dz,0))).min()),L['t'],i))
         X,Y,Z=him; sy=(Z*.5-Y*C30)*DOT; m=np.abs(X)<320; edge=-207*.5*DOT
         if m.any(): gaps.append(((edge-sy[m].max())*z,L['t']))
         tops.append((oy+(my+sy.min())*z,L['t'],'him'))
@@ -82,7 +90,8 @@ for s in open(sys.argv[1]):
         if him: hx=him[0]*DOT; hy=(him[2]*.5-him[1]*C30)*DOT; hit=int(((hx>x0)&(hx<x1)&(hy>y0)&(hy<y1)).sum())
         fl.append((int(on),hit,L['t'],k))
 mn=lambda a: 'none seen' if not a else '%.1f at %.2f s'%min((q[0],q[1]) for q in a)
-print(f'{n} pictures'); print('1 dots in the stone: him %d, arms and tongue %d'%(W['stone'],W['limb'])); print('2 dots of him over the water that the stone would hide: %d'%W['sliced'], 'worst',max(low)[:2] if low else ''); print('3 open water between him and the stone, dots of the picture: him %s; an arm %s; his tongue %s'%(mn(gaps),mn(sides),mn(tg)))
+print(f'{n} pictures'); print('1 dots in the stone: him %d (and %d where he stands in a hole he made, under the paving beside it, seen by nobody; worst %s), arms and tongue %d'%(W['stone'],W['under'],max(worst) if worst else '',W['limb'])); print('2 dots of him over the water that the stone would hide: %d'%W['sliced'], 'worst',max(low)[:2] if low else ''); print('3 open water between him and the stone, dots of the picture: him %s; an arm %s; his tongue %s'%(mn(gaps),mn(sides),mn(tg)))
 print('4 the lowest of his eye over the water, lengths: %s'%mn(eyes)); print('5 what floats: %d times on the stone, %d times over him'%(sum(f[0] for f in fl),sum(f[1]>0 for f in fl)),sorted({(f[3],) for f in fl if f[0] or f[1]})); t=min(tops) if tops else None; print('6 the highest of him in the picture (0 its top): %s'%(t,)); print('7 his eye before his shut jaws: %d pictures %s'%(len(over_),['%.2f'%v for v in over_[:4]]))
 print('8 his arm and the obelisks, lengths: %s'%' | '.join('%s %s'%(w,mn([q for q in posts if q[2]==i])) for i,w in enumerate(['left','right','near'])))
+print('8 he himself and the obelisks, lengths: %s'%' | '.join('%s %s'%(w,mn([q for q in hposts if q[2]==i])) for i,w in enumerate(['left','right','near'])))
 print('9 his light and the arm: tiles from where it comes up %s; dots from the heart of it to the arm %s'%(mn(eyed),mn(eyep)))
