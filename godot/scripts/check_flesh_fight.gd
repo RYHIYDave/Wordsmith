@@ -533,12 +533,6 @@ func _fight(hands: String) -> Dictionary:
 	h.blow_log = []
 	var secs := float(M._arg("secs")) if M._arg("secs") != "" else 240.0
 	var from := int(M._arg("from")) if M._arg("from") != "" else 1
-	# (the music alone, off its own bus, of this very run)
-	var tape: AudioEffectRecord = null
-	if M._arg("clean") == "1" and AudioServer.get_bus_index("Music") >= 0:
-		tape = AudioEffectRecord.new()
-		AudioServer.add_bus_effect(AudioServer.get_bus_index("Music"), tape)
-		tape.set_recording_active(true)
 	_shot = 0 if M._arg("clean") == "1" else _shot
 	print("FLESHFIGHT FROM %d: his life %d, the hero's %d and %d" % [Engine.get_process_frames(), boss.life, h.life, h.max_barrier])
 	var t := 0.0
@@ -603,11 +597,6 @@ func _fight(hands: String) -> Dictionary:
 			await _frame()
 			u += M.get_process_delta_time()
 	print("FLESHFIGHT OVER %d" % Engine.get_process_frames())
-	if tape != null:
-		tape.set_recording_active(false)
-		var heard := tape.get_recording()
-		if heard != null:
-			heard.save_to_wav(M._arg("soundlog").replace(".json", "_music.wav"))
 	if _heard_all != null:
 		_heard_all.write(M._arg("soundlog"))
 		print("FLESHFIGHT SOUNDS %d written, %s asked for and not heard" % [_heard_all.log.size(), _heard_all.unheard])
@@ -759,6 +748,9 @@ func _goal() -> Array:
 	if ai.hand_ != null and is_instance_valid(ai.hand_) and ai.hand_.world.distance_to(h.world) < 1.6:
 		return [ai.hand_.world, near]
 	if ai.under:
+		# (a film: at the last the hero draws him to the middle of the hall, where his end is seen)
+		if _film() and ai.phase >= 3 and boss.life < boss.max_life * 0.2:
+			return [ai.hall + Vector2(1.9, 0.5), 0.5]
 		return [Vector2.INF, 0.0]
 	return [boss.world, near]
 

@@ -110,6 +110,15 @@ func _process(dt: float) -> void:
 	# --- the ribs, one after another
 	for r in HeartFx.FEET.size():
 		_rib(r, t - float(GIVES[r]), gone, hero)
+	# (his end is seen, wherever he dies: what stands before him, a foot's stones, a stump, a rib, is hardly there)
+	var me: Vector2 = fx.scr(Vector3(at.x, at.y, 34.0))
+	for r in HeartFx.FEET.size():
+		var foot: Vector2 = fx.root(r)
+		if foot.x + foot.y > at.x + at.y - 0.6 and absf(fx.scr(Vector3(foot.x, foot.y, 0.0)).x - me.x) < 86.0 and foot.distance_to(at) < 3.4:
+			for k in ["far%d", "near%d", "rib%d", "ribb%d"]:
+				var o = fx._all.get(k % r)
+				if o != null and is_instance_valid(o):
+					o.modulate.a = minf(o.modulate.a, lerpf(1.0, 0.22, clampf((t - 0.4) / 0.6, 0.0, 1.0)) * (1.0 - gone))
 	# --- the heart
 	_heart(gone, hero)
 	if gone > 0.0 and fx.net != null:
@@ -170,7 +179,9 @@ func _rib(r: int, u: float, gone: float, hero) -> void:
 			fx._all["rib%d" % r].modulate = col
 		return
 	if _once("crack%d" % r, 0.0):
-		ai.snd("rib_off")
+		# (heard: the first of them, and every other of the great ones; a crack each and a thud each of all ten is a rattle)
+		if r in [8, 0, 2, 4]:
+			ai.snd("rib_off")
 		fx.puff(foot, 0.5, 5)
 	var inward: Vector2 = fx.RIGHT * (-signf(HeartFx.FEET[r].x))
 	var near: Vector2 = -fx.UP
@@ -178,7 +189,8 @@ func _rib(r: int, u: float, gone: float, hero) -> void:
 	var f := clampf((u - SHUDDER) / FALLS, 0.0, 1.0)
 	var an := PI / 2.0 * (f * f * (0.55 + 0.45 * f)) + (0.05 * sin(u * 90.0) if u < SHUDDER else 0.0)
 	if f >= 1.0 and _once("down%d" % r, 0.0):
-		ai.snd("rib_lands" if r % 2 == 0 else "bite")
+		if r in [1, 3, 5]:
+			ai.snd("rib_lands")
 		if hero != null:
 			hero.kick(5.0)
 		fx.puff(foot + inward * 1.0 + near * _way[r] * 3.3, 1.0, 9)
