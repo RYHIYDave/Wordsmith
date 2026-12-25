@@ -70,6 +70,7 @@ var _cut: Sprite2D = null
 var _cracks: Array = []
 var _shut := 0.0
 var _hero_z: Array = []
+var _split: Node2D
 var _glints: Array = []
 var _shiver := 0.0
 var _panes: Array = []
@@ -104,6 +105,19 @@ func _ready() -> void:
 	_night.draw.connect(_draw_night)
 	_air.add_child(_night)
 	_night.z_as_relative = false
+	# (the crack in the bell's wall, over the hero too)
+	_split = Node2D.new()
+	_split.z_as_relative = false
+	_split.z_index = 7
+	_split.draw.connect(func() -> void:
+		if _shut > 0.0 and F.bell != null and F.spot != null:
+			var share := 0.0
+			for q in _cracks:
+				if absf((q[0] as Vector2).angle_to(F.spot)) <= 1.0:
+					share = maxf(share, float(q[1]))
+			if share > 0.0:
+				_crack(px(F.bell), share))
+	add_child(_split)
 	# (where his silence stands all colour is gone out of the picture: one reading of what is drawn, only while it stands)
 	_grey = Node2D.new()
 	_grey.z_as_relative = false
@@ -567,6 +581,7 @@ func _process(dt: float) -> void:
 	_wet.queue_redraw()
 	_air.queue_redraw()
 	_night.queue_redraw()
+	_split.queue_redraw()
 	cost[0] += Time.get_ticks_usec() - us
 	cost[1] += 1
 
@@ -1033,7 +1048,7 @@ func _crest(q: Dictionary) -> void:
 ## where he has walked it. It is laid in flat pieces, each of one tone by how it leans to the light. What rises in it is cloth: a crease, or the fold that runs along it when
 ## it is pulled: light on the side toward the light, dark behind, its shadow on the stones.
 ## (as his drawn page has it: one red in three tones, wine in the hollows, scarlet, a lighter red only on the crest of a fold; gold in the border and nowhere else)
-const CLOTH: Array[Color] = [Color("#3a0a1c"), Color("#4a0e20"), Color("#8e1a2a"), Color("#a01f2e"), Color("#a01f2e"), Color("#cc3a40"), Color("#cc3a40")]
+const CLOTH: Array[Color] = [Color("#3a0a1c"), Color("#4a0e20"), Color("#7e1626"), Color("#92192a"), Color("#92192a"), Color("#bc3038"), Color("#bc3038")]
 const BAND: Array[Color] = [Color("#4a2410"), Color("#6e3e14"), Color("#a4691c"), Color("#c88a28"), Color("#dca236"), Color("#ecbc50"), Color("#ecbc50")]
 ## (across it: from, to, which of the two)
 const ACROSS := [[-1.0, -0.94, 0], [-0.94, -0.84, 1], [-0.84, -0.4, 0], [-0.4, 0.0, 0], [0.0, 0.4, 0], [0.4, 0.84, 0], [0.84, 0.94, 1], [0.94, 1.0, 0]]
@@ -1525,35 +1540,39 @@ func _inside(_V: Rect2) -> void:
 		var an := PI * i / 16.0
 		rim.append(e + Vector2(cos(an) * R, sin(an) * R * 0.5))
 	_air.draw_polyline(rim, Color(GOLD[3], 0.9 * _shut), 3.0)
-	# (his blows on the one spot: one crack in the bell's wall, the light of the square through it, a piece longer with each)
-	var share := 0.0
-	for q in _cracks:
-		if F.spot != null and absf((q[0] as Vector2).angle_to(F.spot)) <= 1.0:
-			share = maxf(share, float(q[1]))
-	if share > 0.0:
-		_crack(e, share)
 
 
+## His blows on the one spot: one crack in the bell's wall, the light of the square through it, a piece longer with each.
 func _crack(e: Vector2, share: float) -> void:
 	var w := Iso.to_screen(F.spot.x, F.spot.y).normalized()
 	var s := 1.0 if w.x >= 0.0 else -1.0
-	# (up and down the wall from where he strikes, along its bow; at each step a jag)
-	var wall := func(y: float) -> float: return s * (20.5 + 9.5 * pow(clampf((60.0 - y) / 60.0, 0.0, 1.0), 1.6))
-	var from := 30.0 - 24.0 * share
-	var to := 32.0 + 27.0 * share
+	# (up and down the wall from where he strikes, along its bow; no two steps alike, a short branch here and there)
+	var wall := func(y: float) -> float: return s * (19.0 + 11.0 * pow(clampf((62.0 - y) / 62.0, 0.0, 1.0), 1.6))
+	var from := 27.0 - 21.0 * share
+	var to := 33.0 + 27.0 * share
 	var L := PackedVector2Array()
 	var R := PackedVector2Array()
-	var n := 9
+	var n := 7
+	var y := from
+	var steps := PackedFloat32Array([0.0])
+	for i in n:
+		steps.append(steps[i] + 0.5 + h(i, 90))
 	for i in n + 1:
-		var y := lerpf(from, to, float(i) / n)
-		var thick: float = (0.8 + 5.2 * share) * sin(PI * (0.08 + 0.84 * i / n)) * (0.6 + 0.8 * h(i, 91))
-		var x: float = wall.call(y) - s * (3.0 + 4.0 * h(i, 92)) + (2.6 if i % 2 else -2.6)
+		y = lerpf(from, to, steps[i] / steps[n])
+		var thick: float = (1.4 + 8.0 * share) * sin(PI * (0.06 + 0.88 * i / n)) * (0.45 + 0.9 * h(i, 91))
+		var x: float = wall.call(y) + (h(i, 92) - 0.5) * 9.0
 		L.append(e + Vector2(x - thick * 0.5, -y))
 		R.append(e + Vector2(x + thick * 0.5, -y))
+	var glow := Color(0.95, 0.6, 0.24, 0.5 * _shut)
+	var light := Color(1.0, 0.94, 0.78, _shut)
 	for i in n:
-		_quad(_air, [L[i] - Vector2(2, 0), R[i] + Vector2(2, 0), R[i + 1] + Vector2(2, 0), L[i + 1] - Vector2(2, 0)], Color(0.95, 0.62, 0.26, 0.55 * _shut))
+		_quad(_split, [L[i] - Vector2(2.5, 0), R[i] + Vector2(2.5, 0), R[i + 1] + Vector2(2.5, 0), L[i + 1] - Vector2(2.5, 0)], glow)
 	for i in n:
-		_quad(_air, [L[i], R[i], R[i + 1], L[i + 1]], Color(1.0, 0.93, 0.74, _shut))
+		_quad(_split, [L[i], R[i], R[i + 1], L[i + 1]], light)
+		if h(i, 93) < 0.3 + 0.4 * share and share > 0.3:
+			var way := Vector2((1.0 if i % 2 else -1.0) * (5.0 + 8.0 * share * h(i, 94)), -4.0 + 9.0 * h(i, 95))
+			var m0: Vector2 = (L[i] + R[i]) * 0.5
+			_quad(_split, [m0 + Vector2(0, -1.2), m0 + way, m0 + Vector2(0, 1.4)], light)
 	# (and what falls in through it, on the stones at his feet)
 	_quad(_air, [e + Vector2(s * 20.0, -3), e + Vector2(s * 22.0, 3), e + Vector2(s * (18.0 - 26.0 * share), 8), e + Vector2(s * (18.0 - 22.0 * share), 1)], Color(1.0, 0.85, 0.55, 0.3 * share * _shut))
 

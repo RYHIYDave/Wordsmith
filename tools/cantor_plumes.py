@@ -23,7 +23,7 @@ KINDS = [
     # (a broad low one, that bursts more than it rises)
     dict(high=44, size=24, root=29, lobes=[(-0.2, -0.05, 1.0, 0), (0.85, 0.5, 0.72, -5), (-1.05, -0.35, 0.6, 4), (1.45, -0.3, 0.5, 5), (1.15, 1.3, 0.3, -8), (0.45, -0.5, 0.6, 9)]),
 ]
-def bodies(blobs, seed, t, tall=80, dark=0.38, grain=1.0, side=0.36):
+def bodies(blobs, seed, t, tall=80, dark=0.38, grain=1.0, side=0.36, crown=0.36, under=0.3):
     """Laid over one another as bodies: how near each dot is to us, and its way; lit from the upper left. -> the picture, its map of what is there, how far each dot looks at us."""
     g1, g2 = lattice(seed), lattice(seed + 1)
     warp = 5.0 if grain == 1 else 7.0; wx = XX + warp * soft(XX / 11, YY / 11 + t * 3, g1) + 2.0 * grain * soft(XX / 4.6, YY / 4.6 + t * 5, g2); wy = YY + warp * soft(XX / 11 + 20, YY / 11 + t * 3, g2) + 2.0 * grain * soft(XX / 4.6 + 9, YY / 4.6, g1)
@@ -34,7 +34,7 @@ def bodies(blobs, seed, t, tall=80, dark=0.38, grain=1.0, side=0.36):
     # (its light from the upper left; dark at the foot and where one lobe lies under another; small relief on every lobe)
     deep = np.zeros((H, W)); pad = np.where(on, Z, -40)
     for ox, oy in ((-5, -6), (-9, -10)): deep = np.maximum(deep, np.clip((np.roll(np.roll(pad, -oy, 0), -ox, 1) - pad - 4) / 22, 0, 1))
-    lum = 0.5 - side * nx - 0.36 * ny + 0.2 * nz + grain * (0.16 * soft(wx / 4, wy / 9, g2) + 0.13 * soft(wx / 2.2, wy / 4.6, g1)) - 0.3 * deep; high = np.clip((Y - YY) / tall, 0, 1); lum += dark * high - 0.6 * dark
+    lum = 0.5 - side * nx - crown * ny + 0.2 * nz + grain * (0.16 * soft(wx / 4, wy / 9, g2) + 0.13 * soft(wx / 2.2, wy / 4.6, g1)) - under * deep; high = np.clip((Y - YY) / tall, 0, 1); lum += dark * high - 0.6 * dark
     k = np.clip(np.round(lum * 5.0 + 0.6), 0, 6).astype(int); a = np.zeros((H, W, 4), np.uint8); a[on, :3] = TONES[k][on]; a[on, 3] = 255
     return a, on, nz
 def plume(lean, v, i):
@@ -85,7 +85,7 @@ def crest(lean, v, i):
     for n, (x, y, s) in enumerate(((0.9, 0.0, 15), (0.0, 0.75, 9), (1.7, -0.4, 11), (-0.8, 0.1, 8), (2.35, -1.1, 6), (0.45, -0.9, 13), (2.9, -1.9, 4))):
         w = 0.22 * math.sin(a + n * 2.1); blobs.append((X + lean * 34 + (x if lean >= 0 else -x) * 21 * (0.45 + 0.55 * abs(lean)), Y - high + 12 - (y + w) * 19, s * (1 + 0.1 * math.sin(a + n)), 8 + 3 * (n % 3), 1.0))
     for n in range(4): blobs.append((X + (n - 1.5) * 21 - lean * 8, Y - 5, 17 + 4 * R.random(), 10, 0.62))
-    p, on, nz = bodies(blobs, seed + 40, 0, 130, 0.62); g1, g2 = lattice(seed + 2), lattice(seed + 3)
+    p, on, nz = bodies(blobs, seed + 40, 0, 130, 0.78, 1.25, 0.2, 0.12, 0.13); g1, g2 = lattice(seed + 2), lattice(seed + 3)
     foot = Y + 3 - 0.0016 * (XX - X) ** 2 + 1.6 * soft(XX / 5 + i * 1.3, XX * 0, g1)
     for wide, c in ((6.0, 0), (3.6, 1), (1.4, 2)): m = (np.abs(YY - foot) < wide) & (np.abs(XX - X + lean * 6) < 42 + 4 * soft(YY / 2, XX * 0, g2)) & (soft(XX / 6 + i * 1.3, YY / 3, g2) < 0.35 - 0.2 * c); p[m, :3] = RING[c]; p[m, 3] = 255
     for n in range(16):

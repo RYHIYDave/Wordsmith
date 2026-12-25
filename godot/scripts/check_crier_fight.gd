@@ -70,7 +70,11 @@ func _begin(cls: String, intro := false) -> void:
 	h.stats.erase("dodge")
 	M.loot.derive()
 	if Bare.ON:
-		Bare.plain(h)
+		# (the Warrior as he would be that far on: one plain word before his move, no look of its own)
+		if h.cls == "warrior":
+			Bare.plain(h, ["power"], true)
+		else:
+			Bare.plain(h)
 		Bare.wordless(M)
 	h.life = h.max_life
 	h.barrier = h.max_barrier
@@ -260,7 +264,8 @@ func _film() -> void:
 		if not order.is_empty() and F.move == "":
 			for g in ["shout", "heave"]:
 				F.since[g] = F.clock
-			if F.tolls_since >= 1 and F.rest <= 0.05:
+			# (first to the middle of the square, then his great moves)
+			if F.tolls_since >= 1 and F.rest <= 0.05 and (not Bare.ON or boss.world.distance_to(_mid()) < 3.0 or F.tolls_since > 2):
 				var g: String = order.pop_front()
 				F.tolls_since = 0
 				F.go(boss, g)
@@ -531,10 +536,12 @@ func _play(dt: float) -> void:
 		h.auto_whirl = h.auto_attack and not _filmed() and (not h.cls in ["necromancer", "assassin", "gladiator", "cleric", "spellslinger", "cannoneer"] or Engine.get_process_frames() % 120 < 24)
 		return
 	# (a film: the fight is led to the middle of the square, free paving on all sides of him: the hero draws him after)
-	if Bare.ON and F.move in ["", "toll"] and boss.world.distance_to(_mid()) > (1.7 if _leading else 2.8) and (F.move == "" or F.t > 0.95 or d > 3.0):
+	if Bare.ON and F.move in ["", "toll"] and boss.world.distance_to(_mid()) > (1.5 if _leading else 2.8):
 		_leading = true
 		var on: Vector2 = (_mid() - boss.world).normalized()
-		_go(_mid() + on * 1.6 - p)
+		# (three strides before him, no more: farther off he stands and tolls)
+		var there: Vector2 = boss.world + on * 2.9
+		_go(there - p if p.distance_to(there) > 0.3 else Vector2.ZERO)
 		h.auto_attack = d < 2.3
 		return
 	_leading = false
