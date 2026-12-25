@@ -22,3 +22,5 @@ The shade's outline against November's, the same bones, four sides (tools/wsboss
 Held in the film's run: he and his shade 32.5 MB at most (measured, `WSFIGHT the most of his pictures held`). With them, added up and not measured in one: his words' pictures 2.5 (one byte a dot now; 9.8 before), his fire 2.4, the heroes' materials 6.8. Together 44.2 of the 45 allowed.
 
 His end's clock is his pictures' own now: 5.9 s (3.9 before). It is told after he is dead and takes nothing from the hero. No other time, reach or harm was changed.
+
+A correction to the report in a4e841dd5: `tsc --noEmit` prints 39 errors, not 0 (the file was read before the check had ended). None of them is in his files or in the hall's, as in the rounds before.
