@@ -33,7 +33,7 @@ const vec3 BILE[7] = vec3[](vec3(0.047, 0.040, 0.078), vec3(0.094, 0.082, 0.118)
 /** The roll's height, so far in from its edge. */
 float rolls(float e) {
 	float w = 1.5 * lip, a = (e - w) / w;
-	return e <= 0.0 ? 0.0 : e < w ? lip * sqrt(max(0.0, 1.0 - a * a)) : lip * (1.0 - smoothstep(w, 5.0 * w, e));
+	return e <= 0.0 ? 0.0 : e < w ? lip * sqrt(max(0.0, 1.0 - a * a)) : lip * (1.0 - smoothstep(w, 3.0 * w, e));
 }
 float high(vec2 p) { return texture(land, ((p + vec2(380.0, 268.0)) / 4.0 + 0.5) / vec2(190.0, 134.0)).r * 63.75 - 20.0; }
 float lit(vec3 p) {
@@ -101,13 +101,20 @@ void fragment() {
 			vec2 p = vec2(x, 2.0 * (spilt.w * C30 - S));
 			float e = flood(p, spilt, t);
 			float up_ = 0.0;
-			if (lip > 0.4 && e > -90.0 && e < 9.0 * lip) {
-				// (what of the roll is seen here: the highest of it that stands before this place)
-				for (int i = 22; i > 0; i--) {
-					float j = lip * float(i) / 22.0;
-					vec2 p_ = vec2(x, 2.0 * ((spilt.w + j) * C30 - S));
-					float e_ = flood(p_, spilt, t);
-					if (rolls(e_) >= j) { p = p_; e = e_; up_ = j; break; }
+			if (lip > 0.4 && e > -2.4 * lip && e < 4.0 * lip) {
+				// (what of the roll is seen here: the highest of it that stands before this place; roughly first, then closer)
+				float step_ = lip / 7.0;
+				for (int i = 7; i > 0; i--) {
+					float j = step_ * float(i);
+					float e_ = flood(vec2(x, 2.0 * ((spilt.w + j) * C30 - S)), spilt, t);
+					if (rolls(e_) < j) continue;
+					for (int r = 0; r < 3; r++) {
+						step_ *= 0.5;
+						float j2 = j + step_, e2 = flood(vec2(x, 2.0 * ((spilt.w + j2) * C30 - S)), spilt, t);
+						if (rolls(e2) >= j2) { j = j2; e_ = e2; }
+					}
+					p = vec2(x, 2.0 * ((spilt.w + j) * C30 - S)); e = e_; up_ = j;
+					break;
 				}
 			}
 			if (e > 0.0 && !(p.y > 150.0 && y > spilt.w + up_ + 3.0)) {
@@ -122,7 +129,7 @@ void fragment() {
 					if (m > 0) a = mix(a, texelFetch(ink, ivec2(m, int(row)), 0).rgb * vec3(0.60, 0.40, 0.34) + a * 0.18, (o > 0.62 ? 0.12 : 0.58) * (1.0 - under / 190.0));
 				}
 				// (its rim is thin: one sees through it)
-				if (lip > 0.4 && e < 5.0 * lip) {
+				if (lip > 0.4 && e < 4.2 * lip) {
 					// (its lip: dark under it, thin and yellow where it touches his floor, a broad light along its back)
 					float w = 1.5 * lip, s = e / w, line = o - 1.5 * swells(p, vec3(spilt.xy, fall), t).y;
 					float along = slow(p * 0.045 + 40.0);
