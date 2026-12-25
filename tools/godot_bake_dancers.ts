@@ -11,7 +11,8 @@ import zlib from 'node:zlib';
 import { DANCE_ALL, YAWS, coloursOfDance, drawDance, listsOfDance } from '../src/art/dancers_small';
 import { BROKEN_CANVAS, BROKEN_COLOURS, RT, broken, splinters, stepsOut } from '../src/art/reflections_broken';
 import type { Break, Src } from '../src/art/reflections_broken';
-import { COIL_CANVAS, SHADE_COLOURS, ST2, coilsAt, paintCoils, paintIce } from '../src/art/shades_anew';
+import { HUSH_COLOURS, drawnCoils } from '../src/art/hush_picked_art';
+import { COIL_CANVAS, SHADE_COLOURS, ST2, paintIce } from '../src/art/shades_anew';
 import { rgb, word3 } from '../src/art/cult_light';
 import type { RGB } from '../src/art/cult_light';
 import { Px } from '../src/engine/px';
@@ -90,12 +91,12 @@ if (who === 'lists') {
   process.exit(0);
 }
 const refl = who.startsWith('refl');
-// (the Shape's arms round whoever it has: dancers_anew.gd coils)
-const coils = { lists: [{ name: 'far', fps: 30, frames: 24 }, { name: 'near', fps: 30, frames: 24 }], sides: 1, draw: (l: string, f: number) => { const q = f > 3 ? f - (f % 2) : f; return { q, make: (): Drawn => ({ px: paintCoils(coilsAt(q), l as 'far' | 'near'), C: COIL_CANVAS, eyes: [], dead: true }) }; } };
+// (the Hush's own fog round whoever it has: dancers_anew.gd coils; art/hush_picked.ts)
+const coils = { lists: [{ name: 'far', fps: 30, frames: 24 }, { name: 'near', fps: 30, frames: 24 }], sides: 1, draw: (l: string, f: number) => { const q = f > 3 ? f - (f % 2) : f; return { q, make: (): Drawn => drawnCoils(q, l as 'far' | 'near') as Drawn }; } };
 // (and the ice that closes over the hero's legs: dancers_anew.gd ice)
 const ice = { lists: [{ name: 'far', fps: 30, frames: 34 }, { name: 'near', fps: 30, frames: 34 }], sides: 1, draw: (l: string, f: number) => { const q = f < 4 ? f : f < 24 ? 4 : f; return { q, make: (): Drawn => ({ px: paintIce(q, l as 'far' | 'near'), C: COIL_CANVAS, eyes: [], dead: true }) }; } };
 const kept0 = refl ? reflections(Number(who.slice(4)), process.argv[3] ?? '') : who === 'coils' ? coils : who === 'ice' ? ice : null;
-const { ramps: RAMPS, swaps } = refl ? { ramps: RT as unknown as Record<string, readonly string[]>, swaps: BROKEN_COLOURS } : who === 'coils' || who === 'ice' ? { ramps: ST2 as unknown as Record<string, readonly string[]>, swaps: SHADE_COLOURS as readonly Record<string, string>[] } : coloursOfDance(who);
+const { ramps: RAMPS, swaps } = refl ? { ramps: RT as unknown as Record<string, readonly string[]>, swaps: BROKEN_COLOURS } : who === 'coils' ? HUSH_COLOURS : who === 'ice' ? { ramps: ST2 as unknown as Record<string, readonly string[]>, swaps: SHADE_COLOURS as readonly Record<string, string>[] } : coloursOfDance(who);
 const LISTS: L[] = kept0 ? kept0.lists : Object.entries(listsOfDance(who)).map(([name, c]) => ({ name, fps: c.fps, frames: c.frames }));
 const SIDES = kept0 ? kept0.sides : YAWS.length;
 const pick = kept0 ? kept0.draw : (l: string, f: number, s: number): { q: number; make: () => Drawn } => {
@@ -149,7 +150,7 @@ for (let v = 0; v < SIDES; v++) {
         i = same.get(key);
         if (i === undefined) {
           i = pics.length; same.set(key, i);
-          const lights = p.dead ? [] : p.eyes.map(([a, b]) => ({ x: R((a - r.x) / 2), y: R((b - r.y) / 2), ...(who === 'rime' ? { r: 1.4, color: '#ff4f8a', a: 0.14 } : { r: 1.7, color: '#ff4f8a', a: 0.3 }) }));
+          const lights = p.dead ? [] : p.eyes.map(([a, b]) => ({ x: R((a - r.x) / 2), y: R((b - r.y) / 2), ...(who === 'rime' || who === 'shape' ? { r: 1.4, color: '#ff4f8a', a: 0.14 } : { r: 1.7, color: '#ff4f8a', a: 0.3 }) }));
           pics.push({ d, ...r, ax: C.ax, ay: C.ay, lights, sheet: 0, sx: 0, sy: 0 });
           count[c.name] = (count[c.name] ?? 0) + 1;
         }

@@ -6,8 +6,6 @@
 extends RefCounted
 
 const HELD := [
-	# (painted again as they were picked: not come yet)
-	"hshape",
 	# (they keep what the owner picked in December, live today: bat4, brute4 (and the red troll, a brute by kind), devil4, leech4, inkling4, rubbling4, and the giant centipede)
 	"bat", "brute", "devil", "leech", "inkling", "rubbling", "crawler",
 ]
