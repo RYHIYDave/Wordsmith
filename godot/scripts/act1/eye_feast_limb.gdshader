@@ -139,6 +139,8 @@ void fragment() {
 	float v = 0.10 + 0.62 * k * (0.45 + 0.55 * ao) + 0.13 * ao + 0.44 * off * (0.5 + 0.5 * min(1.0, k + g)) + 0.16 * inside * (0.6 + 0.4 * N.y);
 	int zone = g > 0.70 ? 3 : g > 0.48 ? 2 : g > 0.16 ? 1 : 0;
 	int tone = clamp(int(v * 9.0) + zone, 0, 8);
+	// (his small eyes along it: their white and their gold are their own, the slit is ink)
+	if (row >= 8) { zone = 0; tone = clamp(int((0.42 + 0.62 * off) * 9.0), 0, 8); }
 	// (whatever light is on him, a sucker is round: light on its rim from the upper left, a dark line down its wall, its dish between)
 	if (what > 0.25) {
 		float up_ = dot(N, normalize(vec3(-0.62, 0.60, 0.50)));
@@ -155,6 +157,7 @@ void fragment() {
 		float d = fract(lane) - 0.3, y = fract(along * (9.0 + 5.0 * a) + clock * (2.2 + a) + h(vec2(id, 6.0)));
 		if (a < 0.62 && what < 0.25 && d > 0.0 && d < 0.17 && y < 0.55 && along < 0.15 + 1.1 * run) c = mix(c, d < 0.07 ? mix(vec3(0.376, 0.459, 0.478), vec3(0.980, 0.820, 0.480), smoothstep(0.16, 0.5, g)) : vec3(0.098, 0.133, 0.224), d < 0.07 ? 0.8 : 0.6);
 	}
+	if (row >= 8 && off < -0.9) c = vec3(0.039, 0.024, 0.078);
 	// (a line of ink where a sucker ends on his skin)
 	if (what > 0.25 && face < 0.16) c = c * 0.45 + vec3(0.055, 0.031, 0.110) * 0.55;
 	if (flip > 0.5) {

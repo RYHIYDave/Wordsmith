@@ -113,6 +113,13 @@ vec3 sheet(vec2 q0) {
 	vec2 s0 = q + vec2(t * 5.0, 0.0);
 	float ripple = 0.0, line = 0.0, pull = 0.0, far = 1e6;
 	vec3 T = texture(strokes, (floor(s0) + 0.5) / vec2(1024.0, 512.0)).rgb;
+	// (THE LEVEL'S OWN WATER, the owner's word of 25 December: "It needs to be whatever color the water is in the rest of the level". The evening in broad still
+	// lengths, a bright thread here and there: solid_place.gd `open_water`, the same net, the same thresholds)
+	float far_ = texture(net, (q0 + vec2(t * 3.0, 0.0)) / vec2(3300.0, 1100.0)).r;
+	vec2 vv = q0 + vec2(0.0, sin(q0.x * 0.011 + t * 0.3) * 9.0);
+	float len_ = 0.5 * (texture(net, vec2(vv.x / 1900.0 + t * 0.004, vv.y / 170.0 - t * 0.006)).r + texture(net, vec2(vv.x / 1300.0 - t * 0.003 + 0.37, vv.y / 113.0 + 0.2)).r);
+	float lie_ = far_ * 0.55 + len_ * 0.8;
+	int calm = len_ > 0.74 && far_ > 0.4 ? 5 : lie_ > 0.78 ? 4 : lie_ > 0.44 ? 3 : 2;
 	if (drinks.z > 0.0) {
 		// (HE DRINKS: every stroke turns to his mouth and runs in, faster the nearer; rings close on it one after another)
 		vec2 d = (q0 - drinks.xy) * vec2(1.0, 1.9);
@@ -161,11 +168,11 @@ vec3 sheet(vec2 q0) {
 		float here = smoothstep(0.20, 0.52, texture(net, vec2(a * 0.42 + float(i) * 0.37, c.z * 0.0011 + float(i) * 0.21)).r);
 		ring += c.w * here * (exp(-d * d / (wide * wide)) - 0.55 * exp(-(d + wide * 1.7) * (d + wide * 1.7) / (wide * wide)));
 	}
-	float o = T.r * 2.0 - 1.0 + ripple + slope + 1.15 * ring - 0.42 * hollow;
+	float moved = ripple + slope + 1.15 * ring - 0.42 * hollow;
+	float o = mix((T.r * 2.0 - 1.0) * 0.45 + (len_ - 0.55) * 1.7, T.r * 2.0 - 1.0, pull) + moved;
 	float tear = (T.b - 0.5) * 6.0;
-	int k = clamp(int((0.41 + 0.48 * o) * 9.0), 1, 8);
+	int k = clamp(pull > 0.05 ? int((0.41 + 0.48 * o) * 9.0) : calm + int(floor(moved * 3.4 + 0.5)), 1, 8);
 	vec3 c = DUSK[k];
-	if (sin(q0.y * 0.9 + 7.0 * sin(q0.x * 0.011 + q0.y * 0.05)) > 0.72) c *= 0.82;
 	// HIS GOLD on it: green at its rim, gold at its heart, torn by the strokes and the rings
 	float g = lamp.w < 0.01 ? 0.0 : log2(1.0 + 12.0 * shone(q0, -24.0 - sunk * 0.9)) / 4.6;
 	// (never so near that it is one flat pale sheet: the strokes stay)

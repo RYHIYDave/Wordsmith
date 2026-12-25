@@ -28,12 +28,15 @@ const SWEEP := [[0.3, -5.5, -1.6], [1.0, 4.6, -1.4], [1.15, 4.8, -1.2], [1.55, 3
 const OUT := [3.05, 3.2]
 const OPEN := [3.65, 4.15]
 const FAR := [4.2, 4.4]
-const JERK := [4.6, 4.68]
-const BACK := [4.8, 5.3]
-const SLIT := [5.35, 5.6]
+const JERK := [4.72, 4.80]
+const BACK := [4.86, 5.3]
+## (HIS VOICE, the owner's pick, "Voice 2": it begins so long before its first word, and its words fall at .30, 1.10 and 1.90 of it: "You" with the eye still off
+## to one side, "are" as it has jerked and comes back to him, "seen" on its pupil as it closes)
+const VOICE := 4.05
+const SLIT := [VOICE + 1.9, VOICE + 2.2]
 ## (his line; a take of up to SAY_LONG can be laid in: all that comes after it is counted from its end)
-const SAY := 5.35
-const SAY_LONG := 1.4
+const SAY := VOICE + 0.25
+const SAY_LONG := 2.75
 const LOOK_END := SAY + SAY_LONG
 const LIFT := SAY + SAY_LONG - 0.05
 const LIFTED := LIFT + 1.5
@@ -67,7 +70,7 @@ const ENTRANCE := {
 		{"t": LIGHT, "do": "own", "fn": "sound", "name": "eyf_glide", "db": -2.0, "pitch": 0.8},
 		{"t": OPEN[0], "do": "own", "fn": "sound", "name": "colossus_slime", "db": -9.0, "pitch": 0.7},
 		{"t": OPEN[1] - 0.07, "do": "own", "fn": "sound", "name": "eyf_under", "db": 0.0, "pitch": 1.0},
-		{"t": SAY - 0.93, "do": "own", "fn": "sound", "name": "eyf_seen", "db": 0.0, "pitch": 1.0},
+		{"t": VOICE, "do": "own", "fn": "sound", "name": "eyf_seen", "db": 0.0, "pitch": 1.0},
 		{"t": SAY, "do": "own", "fn": "his_line", "says": true},
 		{"t": LIFT - 0.12, "do": "own", "fn": "sound", "name": "eyf_rises", "db": 0.0, "pitch": 1.0},
 		{"t": LOOM, "do": "own", "fn": "sound", "name": "eyf_loom", "db": 0.0, "pitch": 1.0},
@@ -157,8 +160,7 @@ static func snaps(c, _b) -> void:
 
 
 ## Its slip stands in the water under his eye, before it is lifted.
-## (SPOKEN: eyf_seen, begun before it, so that its last word falls on the lids as they open; it stands in till his voice is picked: today's two takes are kept,
-## assets/voices/eye_0_*.ogg, monster.gd call_line plays them)
+## (SPOKEN: eyf_seen, the owner's pick of 25 December, "Voice 2")
 static func his_line(c, _b) -> void:
 	var sc = scene_of(c.m)
 	if sc == null:
@@ -432,14 +434,14 @@ void fragment() {
 		var at := Show.W(8.5, Show.FRONT_V)
 		# --- the hill ---
 		if t >= LOOM and t < LOOMED:
-			Show.put("him", "looms", int((t - LOOM) / (LOOMED - LOOM) * 20.0), at)
+			Show.put("him", "looms", (t - LOOM) / (LOOMED - LOOM) * float(Show.man["groups"]["looms"]["pics"].size()), at)
 		elif t >= LOOMED and t < SHUT:
-			Show.put("him", "gape", int((t - LOOMED) * 8.0) % 8, at)
+			Show.put("him", "gape", fposmod((t - LOOMED) * 8.0, 8.0), at)
 		elif t >= SHUT and t < DIVE:
 			# (they shut: the split, backwards, at once)
 			Show.put("him", "split", maxi(0, 7 - int((t - SHUT) / 0.2 * 8.0)), at)
 		elif t >= DIVE:
-			Show.put("him", "rise", 7 - int((t - DIVE) / Feast.DIVE * 8.0), at)
+			Show.put("him", "rise", maxf(0.0, 7.0 - (t - DIVE) / Feast.DIVE * 8.0), at)
 		Show._drip(at, t > LOOM + 0.5 and t < SHUT, dt)
 		_heave("hill", t >= LIFT, at, "up")
 		_heave("dive", t >= DIVE + 0.26, at + Vector3(-30.0, 0, 20.0), "down")
@@ -447,7 +449,7 @@ void fragment() {
 		var root := at + Vector3(0, -40.0, 4.0)
 		var hero := Show.W(Show.G["hero"].x, Show.G["hero"].y, 34.0)
 		var from := Show.W(EYE_AT.x, EYE_AT.y, 0.0)
-		var high := at + Vector3(sin(t * 1.7) * 20.0, 222.0 + sin(t * 2.3) * 7.0, 104.0)
+		var high := at + Vector3(-4.0 + sin(t * 1.7) * 9.0, 148.0 + sin(t * 2.3) * 6.0, 66.0)
 		if t < SHUT + 0.12:
 			# (out slowly, then higher and higher)
 			var k := pow(e(LIFT, LIFTED, t), 0.9)
@@ -463,7 +465,7 @@ void fragment() {
 			var grown := e(LIFT, LIFTED, t)
 			_neck(eye, root.lerp(from + Vector3(0, -70, -30), 1.0 - grown), grown, -260.0 if within else 26.0)
 			# (held level, so that all of it is seen: its look goes down over the stone to him)
-			Show._great(eye, eye + Vector3(clampf(hero.x - eye.x, -60.0, 60.0), 6.0, 100.0), how, "great", at.z - 90.0 if within else INF)
+			Show._great(eye, eye + Vector3(clampf(hero.x - eye.x, -60.0, 60.0), -26.0, 100.0), how, "great", at.z - 90.0 if within else INF)
 			if t > LIFT + 0.1 and t < HOME and Show.G["drips"].size() < 60 and randf() < (0.8 if t < LIFTED + 0.4 else 0.25):
 				var T: PackedVector3Array = Show.G["tongue"]
 				var i := randi_range(8, 32)
@@ -506,6 +508,8 @@ void fragment() {
 			_shake = maxf(_shake, 3.0 if big else 1.0)
 
 	## One of the two: out of the water beside the stone, up, and over: its end hangs above him, curled, and feels about.
+	const BOWS := [[Vector3(-376, -49, -134), Vector3(-383, -9, -142), Vector3(-391, 61, -150), Vector3(-402, 132, -156), Vector3(-409, 202, -161), Vector3(-397, 272, -164), Vector3(-362, 322, -166), Vector3(-316, 342, -164), Vector3(-268, 332, -161), Vector3(-236, 295, -156), Vector3(-228, 246, -150), Vector3(-242, 197, -142), Vector3(-266, 152, -134)],
+		[Vector3(384, -49, -134), Vector3(391, -9, -142), Vector3(405, 61, -150), Vector3(408, 132, -156), Vector3(402, 202, -161), Vector3(385, 269, -164), Vector3(353, 316, -166), Vector3(313, 340, -164), Vector3(267, 331, -161), Vector3(233, 295, -156), Vector3(220, 249, -150), Vector3(226, 200, -142), Vector3(249, 154, -134)]]
 	func _arm(n: int, _dt: float) -> void:
 		var s := -1.0 if n == 0 else 1.0
 		var late := 0.16 * n
@@ -513,15 +517,24 @@ void fragment() {
 		var down := e(HANG + 0.1 * n, SHUT + 0.35, t)
 		var k := up * (1.0 - down)
 		var sway := sin(t * 1.9 + n * 1.3)
-		var foot := 8.5 + s * 10.4
-		var drop := -470.0 * (1.0 - k)
-		var hook := e(0.55, 1.0, k)
-		var Q := [Show.W(foot, 1.2, -130.0 + drop * 0.4), Show.W(foot - s * 0.1, 1.1, 40.0 + drop), Show.W(foot + s * (0.9 + 0.1 * sway), 0.9, 190.0 + drop), Show.W(foot - s * 0.3, 1.0, 322.0 + drop + 6.0 * sway),
-			Show.W(foot - s * lerpf(1.2, 3.1, hook), 1.6, lerpf(420.0, 350.0, hook) + drop), Show.W(foot - s * lerpf(1.0, 4.7 + 0.2 * sway, hook), 2.2, lerpf(500.0, 262.0, hook) + drop + 9.0 * sway),
-			Show.W(foot - s * lerpf(0.6, 4.2 + 0.3 * sway, hook), 2.5, lerpf(560.0, 196.0, hook) + drop + 12.0 * sway)]
-		Show._strung("come%d" % n, Q, [47.0, 45.0, 40.0, 33.0, 25.0, 15.0, 4.0])
-		_splash("arm%d" % n, t >= ARMS + late + 0.12, Show.W(foot, 1.2), false)
-		_splash("armd%d" % n, down > 0.8, Show.W(foot, 1.2), false)
+		# (number 6's own two bows, as the owner knows them, lengths from the stone's middle: root to tip; they come up out of the water uncurled, tip first, and bend over)
+		var L: Array = BOWS[n]
+		var hook := e(0.45, 1.0, k)
+		var Q := []
+		for i in L.size():
+			var p: Vector3 = L[i]
+			var u := i / float(L.size() - 1)
+			# (how it stands before it has bent: straight up from its foot, a little out)
+			var up_ := Vector3(L[0].x + s * 34.0 * u, -49.5 + 640.0 * u, p.z)
+			p = up_.lerp(p, hook if u > 0.25 else maxf(hook, 0.55))
+			p.y -= 700.0 * (1.0 - e(0.0, 0.62, k)) * (0.35 + 0.65 * u)
+			p.x += s * (5.0 * sway + 6.0 * sin(t * 1.4 + u * 3.0 + n)) * u * u
+			p.y += 6.0 * sin(t * 1.7 + u * 4.0 + n * 1.3) * u
+			Q.append(p)
+		var foot := 8.5 + L[1].x / Show.UNIT
+		Show._strung("come%d" % n, Q, [50.0, 49.0, 48.0, 46.0, 44.0, 42.0, 39.0, 34.0, 29.0, 23.5, 17.5, 11.0, 4.0])
+		_splash("arm%d" % n, t >= ARMS + late + 0.12, Show.W(foot, 1.9), false)
+		_splash("armd%d" % n, down > 0.8, Show.W(foot, 1.9), false)
 		if k > 0.25 and Show.G["drips"].size() < 90:
 			var J: PackedVector4Array = Show.G["limbs"]["come%d" % n].J
 			for q in (3 if up < 1.0 else 1):
@@ -578,7 +591,7 @@ void fragment() {
 		# (up and back with the eye: to where his fight looks from when all of him is up)
 		a = e(LIFT, LOOMED - 0.3, t)
 		at = at.lerp(Vector2(0, -192), e(LIFT + 0.1, LIFTED - 0.1, t))
-		z = lerpf(z, 0.715, a)
+		z = lerpf(z, 0.7255, a)
 		a = e(DIVE, OVER, t)
 		at = at.lerp(Vector2(0, -44), a)
 		z = lerpf(z, 0.9, a)
