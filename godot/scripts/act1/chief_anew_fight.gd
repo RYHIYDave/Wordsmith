@@ -1263,11 +1263,15 @@ class Painted extends Node2D:
 				Marks.path(self, f.m.world, f.m.face, way[0], way[1], way[2])
 			var sw: Array = f.sign_of_swipe()
 			if not sw.is_empty():
+				Marks.bowed(self, f.m.world, f.m.face, -signf(sw[0]), float(SWIPE["r"]) + HERO_R, sw[1])
 				Marks.club_shade(self, f.m.world, f.m.face, sw[0], float(SWIPE["r"]), sw[1])
 			var c: Array = f.sign_of_tree()
 			if not c.is_empty():
 				_shade(c[0], c[1], c[2])
 			return
+		var go: Array = f.sign_of_way()
+		if not go.is_empty():
+			Marks._flushed(self, {"x": f.m.world.x, "y": f.m.world.y, "way": f.m.face}, 20.0, float(go[0]) * Marks.WC.TILE3 / Marks.WC.CK, 0.0, float(go[1]) * Marks.WC.TILE3 / Marks.WC.CK, f.s["t"], 6.0)
 		for q in f.bursts:
 			_burst(q)
 
@@ -1392,12 +1396,12 @@ class Painted extends Node2D:
 			Marks._poly(self, PackedVector2Array([_p(at + u * far * 0.36, up), _p(at + v * far * 0.36, up), _p(at + v * far * 0.86), _p(at + (u + v) * 0.5 * far), _p(at + u * far * 0.86)]), Marks.TURF[1 + i % 2])
 			Marks._poly(self, PackedVector2Array([_p(at + u * 0.2 - side), _p(at + bend - side * 1.5), _p(at + u * far * 1.25), _p(at + bend + side * 1.5), _p(at + u * 0.2 + side)]), Marks.DEEP)
 
-	## THE SHADOW OF A TREE COMING DOWN, in its own shape: its root ball, its trunk, its boughs to the tip; darker and smaller as it nears, its rim burning at the last.
+	## THE SHADOW OF A TREE COMING DOWN, in its own shape: its root ball, its trunk, its boughs to the tip; darker and smaller as it nears, twigs of it falling first.
 	## (its roots, its trunk, four skirts of boughs, its tip: along it, to its side, tiles; one side, and the other not quite like it)
 	const OUT := [[-2.3, 0.12], [-2.75, 0.3], [-2.35, 0.42], [-2.5, 0.78], [-1.95, 0.5], [-1.6, 0.14], [-1.05, 0.15], [-1.2, 1.05], [-0.45, 0.5], [-0.5, 0.92], [0.25, 0.4], [0.2, 0.74], [0.9, 0.28], [0.9, 0.54], [1.6, 0.16], [1.65, 0.3], [2.5, 0.0]]
 	const BACK := [[1.75, 0.26], [1.5, 0.18], [1.0, 0.5], [0.8, 0.3], [0.3, 0.8], [0.1, 0.42], [-0.4, 0.86], [-0.6, 0.52], [-1.1, 1.0], [-1.0, 0.16], [-1.6, 0.14], [-1.9, 0.6], [-2.4, 0.72], [-2.3, 0.36], [-2.8, 0.34]]
 	func _shade(at: Vector2, d: Vector2, k: float) -> void:
-		var col := Color(Marks.DEEP, 0.2 + 0.5 * k)
+		var col := Color(Marks.DEEP, 0.3 + 0.42 * k)
 		var o := Vector2(-d.y, d.x)
 		var z := 1.5 - 0.5 * k
 		var v := PackedVector2Array()
@@ -1406,10 +1410,18 @@ class Painted extends Node2D:
 		for q in BACK:
 			v.append(_p(at + d * q[0] * (0.8 + 0.2 * z) - o * q[1] * z))
 		Marks._poly(self, v, col)
-		# (its rim: the enemy's pink as it leaves his hands, gold as it comes down)
-		if k > 0.3 and k < 1.0:
-			v.append(v[0])
-			draw_polyline(v, Marks.PINK.lerp(Marks.GOLD, clampf((k - 0.86) / 0.08, 0.0, 1.0)) * Color(1, 1, 1, clampf((k - 0.3) * 4.0, 0.0, 1.0)), 2.0 + 1.5 * k)
+		# (what comes down before it: twigs and needles, each with its bit of a shade, the enemy's pink on them, gold at the last; the grass under it jumps)
+		var hot := Marks._hot(k)
+		for i in int(44.0 * k):
+			var x: float = lerpf(-2.2, 2.3, Marks.h(i, 70.0))
+			var y: float = (Marks.h(i, 71.0) - 0.5) * 1.9
+			var w: Vector2 = at + d * x + o * y
+			var fall := fposmod(Marks.h(i, 72.0) + Time.get_ticks_msec() * 0.0021, 1.0)
+			var c := _p(w, 90.0 * (1.0 - fall))
+			var a := fall * 9.0 + i
+			var u := Vector2(cos(a), sin(a) * 0.7) * (4.0 + 4.0 * Marks.h(i, 73.0))
+			draw_line(c - u, c + u, Marks.TURF[0], 3.0)
+			draw_line(c - u, c + u * 0.3, Marks.PRESSED[i % 3] if hot.a < 0.02 or i % 3 == 0 else hot, 2.0)
 
 	## A BLOW LOST IN HIS TURF: whole boughs' ends of it cut off, their leaves still together, gold, orange or red, turning over as they fall; a clod; dust.
 	func _sod(q: Dictionary, t: float, n: float) -> void:

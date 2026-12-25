@@ -1,7 +1,7 @@
 ## WHAT THE TROLL CHIEFTAIN PAINTED ANEW DOES TO THE GROUND (CHIEF_ANEW, chief_anew.gd; marks9.gd hands his marks here): the same marks, clocks and
 ## reaches as his rules strike (warchief.gd smash_ring, crack, rush_half, roar_ring), made of his own trade, EARTH:
-##   BEFORE A BLOW the ground feels it coming, and nothing but the ground says so: it darkens to bare soil, cracks from where he will strike out to the edge
-##   of what he will strike, and all along that edge the turf heaves up in one unbroken lip, torn, its crest pale, then the enemy's pink, gold at the last, higher as the blow comes nearer.
+##   BEFORE A BLOW the meadow feels it coming, and nothing is drawn round anything: where he will run or roll the grass lies down flat from his feet outward; where he will come
+##   down the turf heaves and tears, slab from slab; before his swipe the grass bows; birds go up, leaves whirl. The enemy's pink, gold at the last, is only in what is torn.
 ##   HIS MANTLE sheds clods and leaves at every blow and behind every step.
 ##   THE SMASH a pit with a torn lip; THE SLAM a cleft that runs, slabs rearing at both its sides as it passes; THE WAR CRY the dust laid in ridges and
 ##   blown out, needles torn off the pines; THE RUSH a furrow that swells and falls in.
@@ -89,7 +89,7 @@ static func _crack(c: CanvasItem, p: Dictionary, ps: Array, w: float, glow: floa
 
 
 ## A slab of turf at a place, `r` of his lengths, risen `up` px on the side toward `way` (an angle on the ground): its lit top, its torn side of earth.
-static func _slab(c: CanvasItem, p: Dictionary, f: float, l: float, r: float, up: float, way: float, seed_: float) -> void:
+static func _slab(c: CanvasItem, p: Dictionary, f: float, l: float, r: float, up: float, way: float, seed_: float, torn := Color(0, 0, 0, 0)) -> void:
 	if up < 0.7:
 		return
 	var top := PackedVector2Array()
@@ -119,6 +119,12 @@ static func _slab(c: CanvasItem, p: Dictionary, f: float, l: float, r: float, up
 			hi = i
 	_poly(c, PackedVector2Array([top[hi], top[(hi + 1) % n], mid]), TURF[2])
 	_poly(c, PackedVector2Array([top[(hi + 3) % n], top[(hi + 2) % n], mid]), TURF[0])
+	# (`torn`: the enemy's colour in its torn edge, there where it is highest off the ground)
+	# (a short splinter of it, broken: never a line along the whole of it)
+	if torn.a > 0.02:
+		var u := 0.25 + 0.4 * h(seed_, r, 21.0)
+		_poly(c, PackedVector2Array([top[0], top[0].lerp(top[1], u), top[0].lerp(mid, 0.3)]), torn)
+		c.draw_line(top[0], top[0].lerp(top[n - 1], 0.7 - u), torn, 2.0)
 
 
 ## Stones and clods thrown from a place, `t` seconds after: a dozen, each a flat-sided lump with a lit side, down and gone.
@@ -257,51 +263,147 @@ static func _shade(c: CanvasItem, p: Dictionary, f0: float, f1: float, l: float,
 	_poly(c, v, col)
 
 
-## A lane of ground about to be struck.
-static func _lane(c: CanvasItem, p: Dictionary, f0: float, f1: float, l: float, half: float, k: float, seed_: float) -> void:
-	var on := clampf(k * 2.6, 0.0, 1.0)
-	c.draw_colored_polygon(PackedVector2Array([_pt(p, f0, l - half), _pt(p, f1, l - half), _pt(p, f1, l + half), _pt(p, f0, l + half)]), Color(SOIL[0], 0.2 + 0.32 * k))
-	var n := int((f1 - f0) / 8.0)
-	# (one great crack down its middle, others out of it to its sides)
-	var ps: Array = []
-	for j in n + 1:
-		if float(j) / n > on:
-			break
-		ps.append(Vector2(lerpf(f0, f1, float(j) / n), l + (h(j, seed_) - 0.5) * minf(half, 22.0) * 0.8))
-	if ps.size() > 1:
-		_crack(c, p, ps, 5.0 + 4.0 * k, 0.0)
-		for j in range(1, ps.size() - 1, 2):
-			var s := 1.0 if j % 4 == 1 else -1.0
-			var q: Vector2 = ps[j]
-			var way := 8.0 + 14.0 * h(j, seed_, 2.0)
-			_crack(c, p, [q, Vector2(q.x + way * 0.5, lerpf(q.y, l + s * half, 0.42)), Vector2(q.x + way * 0.7, lerpf(q.y, l + s * half, 0.7)), Vector2(q.x + way * 1.3, l + s * half * 0.98)], 2.0 + 3.0 * k, 0.0)
-	for i in n:
-		var u := h(i, seed_, 12.0)
-		_slab(c, p, lerpf(f0, f1, u), l + half * (h(i, seed_, 13.0) - 0.5) * 1.6, 4.0 + 5.0 * h(i, seed_, 14.0), (2.0 + 13.0 * h(i, seed_, 15.0)) * clampf(k * 1.5 - 0.5 * h(i, seed_, 16.0), 0.0, 1.0) * (1.0 if u < on else 0.0), TAU * h(i, seed_, 17.0), i + seed_ + 60.0)
-	# (its lip, all the way round)
-	var edge: Array = []
-	var outs: Array = []
-	var m := maxi(2, int(half / 5.0))
-	for j in n:
-		edge.append(Vector2(lerpf(f0, f1, float(j) / n), l + half * (0.98 + 0.05 * h(j, 1.0, seed_))))
-		outs.append(Vector2(0, 1))
-	for j in m:
-		edge.append(Vector2(f1, l + half * (1.0 - 2.0 * j / m)))
-		outs.append(Vector2(1, 0))
-	for j in n:
-		edge.append(Vector2(lerpf(f1, f0, float(j) / n), l - half * (0.98 + 0.05 * h(j, -1.0, seed_))))
-		outs.append(Vector2(0, -1))
-	for j in m:
-		edge.append(Vector2(f0, l - half * (1.0 - 2.0 * j / m)))
-		outs.append(Vector2(-1, 0))
-	_lip(c, p, edge, outs, true, k, seed_)
+## THE ENEMY'S COLOUR as it goes into what is torn: none at first, pink from half the time on, gold at the very last (`k` 0 to 1).
+static func _hot(k: float) -> Color:
+	return Color(PINK.lerp(GOLD, clampf((k - 0.8) / 0.14, 0.0, 1.0)), clampf((k - 0.42) * 5.0, 0.0, 1.0))
 
 
-## THE WAY HE WILL COME, before he rolls and before he runs in his fury: the ground opens from his feet to where he will come to rest, as broad as he is. `long`, `half`: tiles;
+## THE GRASS LIES DOWN where he will come: from his feet outward, tuft after tuft, pressed flat the way he will go, its pale under side up, the dark ground seen between;
+## then the turf tears, here and there, and stands up on end. No line anywhere: its edge is the last tufts that lay down. `f0` to `f1` along, `half` to each side, his lengths.
+const PRESSED := [Color("#cbd894"), Color("#b4c478"), Color("#dde6b0")]
+static func _lies_down(c: CanvasItem, p: Dictionary, f0: float, f1: float, l: float, half: float, k: float, seed_: float) -> void:
+	var d := 10.5
+	var n := int(ceil((f1 - f0) / d))
+	var m := maxi(3, int(round(half * 2.0 / d)))
+	var hot := _hot(k)
+	var front := lerpf(f0, f1 + 30.0, minf(1.0, k * 1.5))
+	# (the ground under it, dark, in rags: one to a tuft)
+	for pass_ in 2:
+		for i in n + 1:
+			for j in m + 1:
+				var id := i * 31.0 + j * 7.0 + seed_
+				var f := f0 + (i + 0.7 * (h(id, 1.0) - 0.5)) * (f1 - f0) / n
+				var a := clampf((front - f) / 34.0, 0.0, 1.0)
+				if a <= 0.0:
+					continue
+				var side := l - half + (j + 0.7 * (h(id, 2.0) - 0.5)) * half * 2.0 / m
+				if pass_ == 0:
+					var r := d * (0.72 + 0.4 * h(id, 3.0)) * a
+					var v := PackedVector2Array()
+					for q in 6:
+						var b := TAU * (q + 0.6 * h(id, q, 4.0)) / 6.0
+						var z := r * (0.7 + 0.6 * h(q, id, 5.0))
+						v.append(_pt(p, f + cos(b) * z * 1.25, side + sin(b) * z))
+					_poly(c, v, Color(TURF[0] if h(id, 6.0) > 0.3 else SOIL[1], 0.78))
+					continue
+				# (two broad blades of it from one root: up, and over, and flat)
+				for z in 2:
+					var turn := (h(id, z, 7.0) - 0.5) * 0.9 + 0.22 * (side - l) / half
+					var long := d * (1.25 + 0.7 * h(id, z, 8.0))
+					var up := (1.0 - a) * 15.0
+					var root := Vector2(f - long * 0.45, side + (z - 0.5) * d * 0.55)
+					var tip := root + Vector2(cos(turn), sin(turn)) * long * (0.35 + 0.65 * a)
+					var o := Vector2(-sin(turn), cos(turn)) * d * 0.2
+					var half_way := (root + tip) * 0.5
+					var col: Color = PRESSED[int(h(id, z, 9.0) * 2.99)]
+					_poly(c, PackedVector2Array([_pt(p, root.x, root.y), _pt(p, half_way.x + o.x, half_way.y + o.y, up * 0.7), _pt(p, tip.x, tip.y, up), _pt(p, half_way.x - o.x, half_way.y - o.y, up * 0.7)]), col.lerp(TURF[1], 0.25 if z == 0 else 0.0))
+					# (the tips of a few of them burn)
+					if hot.a > 0.02 and h(id, z, 10.0) > 0.6:
+						_poly(c, PackedVector2Array([_pt(p, tip.x, tip.y, up), _pt(p, lerpf(half_way.x, tip.x, 0.35) + o.x, lerpf(half_way.y, tip.y, 0.35) + o.y, up), _pt(p, lerpf(half_way.x, tip.x, 0.35) - o.x, lerpf(half_way.y, tip.y, 0.35) - o.y, up)]), hot)
+	# (and it tears: more of it the nearer he is to coming)
+	for i in int((f1 - f0) * half / 260.0):
+		var f := lerpf(f0, f1, h(i, seed_, 12.0))
+		var rise := clampf(k * 1.7 - 0.5 - 0.5 * h(i, seed_, 16.0), 0.0, 1.0) * clampf((front - f) / 30.0, 0.0, 1.0)
+		_slab(c, p, f, l + half * (h(i, seed_, 13.0) - 0.5) * 1.8, 5.0 + 5.0 * h(i, seed_, 14.0), (6.0 + 15.0 * h(i, seed_, 15.0)) * rise * (1.0 + 0.12 * sin(k * 60.0 + i * 2.1)), PI + (h(i, seed_, 17.0) - 0.5) * 2.0, i + seed_ + 60.0, hot)
+
+
+## THE TURF HEAVES where he will come down on it: from under his fall outward, slab after slab, torn from its neighbour, tipping, working up and down; dark earth between; the
+## roots that hold it drawn tight across, and one after the other they part. The pink and the gold are in the slabs' torn edges and down in the cracks. `at`: where he lands along it.
+static func _heaves(c: CanvasItem, p: Dictionary, f0: float, f1: float, l: float, half: float, at: float, k: float, seed_: float) -> void:
+	var d := 15.0
+	var n := int(ceil((f1 - f0) / d))
+	var m := maxi(3, int(round(half * 2.0 / d)))
+	var hot := _hot(k)
+	var reach := (maxf(f1 - at, at - f0) + 24.0) * minf(1.0, k * 1.5)
+	var cells: Array = []
+	for i in n + 1:
+		for j in m + 1:
+			var id := i * 29.0 + j * 11.0 + seed_
+			var f := f0 + (i + 0.6 * (h(id, 1.0) - 0.5)) * (f1 - f0) / n
+			var a := clampf((reach - absf(f - at)) / 30.0, 0.0, 1.0)
+			if a > 0.0:
+				cells.append([f, l - half + (j + 0.6 * (h(id, 2.0) - 0.5)) * half * 2.0 / m, a, id])
+	for q in cells:
+		var v := PackedVector2Array()
+		for z in 7:
+			var b := TAU * (z + 0.6 * h(q[3], z, 4.0)) / 7.0
+			var r: float = d * (0.62 + 0.42 * h(z, q[3], 5.0)) * q[2]
+			v.append(_pt(p, q[0] + cos(b) * r, q[1] + sin(b) * r))
+		_poly(c, v, SOIL[0] if h(q[3], 6.0) > 0.45 else SOIL[1])
+	# (cracks out of the place he falls on, light down in them)
+	for i in 7:
+		var way := TAU * (i + 0.6 * h(i, seed_, 2.0)) / 7.0
+		var ps: Array = []
+		for j in 7:
+			var u := reach * 0.9 * j / 6.0
+			ps.append(Vector2(clampf(at + cos(way) * u, f0, f1), clampf(l + sin(way) * u * 0.6 + (h(i, j, seed_) - 0.5) * 12.0, l - half, l + half)))
+		_crack(c, p, ps, 3.0 + 3.0 * k, 0.0)
+		if hot.a > 0.02:
+			for j in 5:
+				if h(i, j, 33.0) > 0.4:
+					c.draw_line(_pt(p, ps[j].x, ps[j].y), _pt(p, ps[j + 1].x, ps[j + 1].y), hot, 1.0 + 1.5 * k)
+	cells.sort_custom(func(x, y): return _pt(p, x[0], x[1]).y < _pt(p, y[0], y[1]).y)
+	for q in cells:
+		var id: float = q[3]
+		if h(id, 7.0) < 0.14:
+			continue
+		var up: float = (4.0 + 15.0 * h(id, 8.0)) * float(q[2]) * (0.3 + 0.9 * k) * (1.0 + 0.22 * sin(k * 34.0 + id))
+		_slab(c, p, q[0], q[1], d * (0.4 + 0.16 * h(id, 9.0)), up, TAU * h(id, 10.0), id, hot if h(id, 11.0) > 0.3 else Color(0, 0, 0, 0))
+	# (roots drawn tight over it)
+	for i in 6:
+		if k < 0.25 + 0.05 * i or k > 0.62 + 0.06 * i:
+			continue
+		var a0 := Vector2(at + 26.0 * (h(i, seed_, 40.0) - 0.5), l + half * 0.5 * (h(i, seed_, 41.0) - 0.5))
+		var a1 := Vector2(lerpf(f0, f1, h(i, seed_, 42.0)), l + half * (0.95 if i % 2 == 0 else -0.95))
+		var u := _pt(p, a0.x, a0.y, 5.0)
+		var w := _pt(p, (a0.x + a1.x) * 0.5, (a0.y + a1.y) * 0.5, 9.0 + 2.0 * sin(k * 90.0 + i))
+		c.draw_line(u, w, SOIL[0], 4.0)
+		c.draw_line(w, _pt(p, a1.x, a1.y), SOIL[0], 3.0)
+		c.draw_line(u, w, SOIL[3], 2.0)
+		c.draw_line(w, _pt(p, a1.x, a1.y), SOIL[3], 1.0)
+
+
+## WHAT LIVED THERE GOES: small brown birds up out of the grass as it lies down, and leaves lifted off it, whirling. Over what stands. `t` the seconds since it began.
+static func _flushed(c: CanvasItem, p: Dictionary, f0: float, f1: float, l: float, half: float, t: float, seed_: float) -> void:
+	for i in 5:
+		var f := lerpf(f0, f1, 0.2 + 0.75 * (i + 0.5 * h(i, seed_, 50.0)) / 5.0)
+		var u := t - 0.3 * (f - f0) / maxf(1.0, f1 - f0) - 0.06
+		if u <= 0.0 or u > 1.1:
+			continue
+		var s := 1.0 if h(i, seed_, 51.0) > 0.5 else -1.0
+		var q := _pt(p, f, l + half * (h(i, seed_, 52.0) - 0.5) * 1.4) + Vector2(s * (30.0 * u + 95.0 * u * u), -26.0 * u - 150.0 * u * u)
+		var flap := sin(u * 42.0 + i * 2.0)
+		var al := clampf((1.1 - u) * 4.0, 0.0, 1.0)
+		_poly(c, PackedVector2Array([q + Vector2(-5.0 * s, 1), q + Vector2(0, -2), q + Vector2(6.0 * s, -1), q + Vector2(0, 3)]), Color(SOIL[0], al))
+		_poly(c, PackedVector2Array([q + Vector2(-2, 0), q + Vector2(2, 0), q + Vector2(-3.0 * s, -8.0 * flap - 1.0)]), Color(SOIL[1], al))
+		_poly(c, PackedVector2Array([q + Vector2(-1, 1), q + Vector2(3, 1), q + Vector2(-1.0 * s, -7.0 * flap + 1.0)]), Color(DUST[1], al))
+	for i in 16:
+		var f := lerpf(f0, f1, h(i, seed_, 53.0))
+		var u := t - 0.45 * (f - f0) / maxf(1.0, f1 - f0)
+		if u <= 0.0 or u > 0.9:
+			continue
+		var a := u * 7.0 + i
+		var q := _pt(p, f + cos(a) * 7.0, l + half * (h(i, seed_, 54.0) - 0.5) * 2.0 + sin(a) * 7.0, 58.0 * u * (0.5 + 0.8 * h(i, seed_, 55.0)))
+		var w := Vector2(cos(a * 1.4), sin(a * 1.1) * 0.7) * 5.0 * minf(1.0, (0.9 - u) * 4.0)
+		var o := w.orthogonal() * 0.46
+		_poly(c, PackedVector2Array([(q - w).round(), (q + o).round(), (q + w).round(), (q - o).round()]), LEAVES[int(h(i, seed_, 56.0) * 5.99)])
+
+
+## THE WAY HE WILL COME, before he rolls and before he runs in his fury: the grass lies down from his feet to where he will come to rest, as broad as he is. `long`, `half`: tiles;
 ## `k` how near it is, 0 to 1.
 static func path(c: CanvasItem, at: Vector2, way: Vector2, long: float, half: float, k: float) -> void:
 	if long > 0.8:
-		_lane(c, {"x": at.x, "y": at.y, "way": way}, 0.0, long * WC.TILE3 / WC.CK, 0.0, half * WC.TILE3 / WC.CK, k, 6.0)
+		_lies_down(c, {"x": at.x, "y": at.y, "way": way}, 0.0, long * WC.TILE3 / WC.CK, 0.0, half * WC.TILE3 / WC.CK, k, 6.0)
 
 
 ## THE SHADOW OF HIS TREE before the swipe: from his fist out to its roots, `deg` round from where he faces (his left above 0), as long as he reaches; `k` 0 to 1.
@@ -313,10 +415,29 @@ static func club_shade(c: CanvasItem, at: Vector2, face: Vector2, deg: float, lo
 	for q in [[0.2, 0.1], [0.7, 0.2], [0.8, 0.5], [0.88, 0.3], [1.0, 0.52], [0.97, 0.12], [1.05, -0.16], [0.94, -0.26], [0.98, -0.56], [0.82, -0.4], [0.7, -0.2], [0.2, -0.1]]:
 		v.append((Iso.to_screen(at.x + (u.x * q[0] * long + o.x * q[1]), at.y + (u.y * q[0] * long + o.y * q[1]))).round())
 	_poly(c, v, Color(DEEP, 0.4 + 0.35 * k))
-	# (its rim: the enemy's pink as it draws near, gold at the very last)
-	if k > 0.35:
-		v.append(v[0])
-		c.draw_polyline(v, Color(PINK.lerp(GOLD, clampf((k - 0.85) / 0.1, 0.0, 1.0)), clampf((k - 0.35) * 4.0, 0.0, 1.0)), 2.0 + 1.5 * k)
+
+
+## THE GRASS BOWS before the swipe, as far as his tree reaches: it leans the way it will be swept (`s`: 1 to his left, -1 to his right), from the side the tree comes from
+## across to the other, tuft by tuft, deeper and deeper; the tips burn at the last.
+static func bowed(c: CanvasItem, at: Vector2, face: Vector2, s: float, long: float, k: float) -> void:
+	var hot := _hot(k)
+	for i in 78:
+		var r := long * sqrt(0.05 + 0.95 * h(i, 60.0))
+		var x := h(i, 61.0)
+		var a := clampf((k * 1.7 - x) / 0.35, 0.0, 1.0)
+		if a <= 0.0:
+			continue
+		var u := face.rotated(-deg_to_rad(lerpf(-84.0, 84.0, x) * s))
+		var w := at + u * r
+		var over := u.rotated(-PI / 2.0 * s)
+		var root := Iso.to_screen(w.x, w.y).round()
+		var lean: Vector2 = Iso.to_screen(over.x, over.y).normalized() * (4.0 + 13.0 * a)
+		for z in 3:
+			var o := Vector2((z - 1) * 4.0, (z % 2) * 2.0)
+			var tip := root + o + lean * (0.8 + 0.4 * h(i, z, 62.0)) - Vector2(0, 13.0 * (1.0 - 0.6 * a))
+			_poly(c, PackedVector2Array([root + o + Vector2(-2, 0), root + o + Vector2(2, 0), tip]), TURF[0] if z == 0 else PRESSED[z - 1])
+			if hot.a > 0.02 and z == 1:
+				c.draw_line(tip, tip.lerp(root + o, 0.4), hot, 2.0)
 
 
 # --- what he has done to it ----------------------------------------------------------------------------------------------------------------------------------
@@ -374,14 +495,14 @@ static func floor_(P, p: Dictionary, mv: String) -> void:
 			var f1: float = f0 + float(K["long"])
 			var half := float(K["half"]) + 6.0
 			if t > 0.35 and since < 0.0:
-				_lane(P, p, f0, f1, cl, half, (t - 0.35) / (hit - 0.35), 3.0)
+				_heaves(P, p, f0, f1, cl, half, cf, (t - 0.35) / (hit - 0.35), 3.0)
 				_shade(P, p, 4.0, cf + 12.0, cl, 30.0, 22.0, clampf((t - 0.5) / (hit - 0.5), 0.0, 1.0))
 			elif since >= 0.0:
 				_cleft(P, p, f0, f1, cl, half, since, float(K["runs"]))
 		"rush":
 			var half := WC.rush_half(1.1) * WC.TILE3 / WC.CK
 			if t > 0.3 and t < 1.15:
-				_lane(P, p, 0.0, 173.0 + 1.1 * WC.TILE3 / WC.CK, 0.0, half, (t - 0.3) / 0.85, 4.0)
+				_lies_down(P, p, 0.0, 173.0 + 1.1 * WC.TILE3 / WC.CK, 0.0, half, (t - 0.3) / 0.85, 4.0)
 			elif t >= 1.15:
 				_furrow(P, p, t)
 		"warcry":
@@ -493,6 +614,13 @@ static func _ridges(c: CanvasItem, p: Dictionary, r: float, t: float) -> void:
 static func air(P, c: CanvasItem, p: Dictionary, mv: String) -> void:
 	var t: float = p["t"]
 	var since := t - float(p["hit"])
+	# (before the blow: what lived there goes)
+	if mv == "rush":
+		_flushed(c, p, 10.0, 200.0, 0.0, WC.rush_half(1.1) * WC.TILE3 / WC.CK, t - 0.3, 4.0)
+	elif mv == "slam":
+		var K0: Dictionary = WC.crack()
+		var a0: float = float(WC.LANDS["slam"][0]) - float(K0["back"])
+		_flushed(c, p, a0, a0 + float(K0["long"]), WC.LANDS["slam"][1], float(K0["half"]), t - 0.35, 3.0)
 	match mv:
 		"smash":
 			var L: Array = WC.LANDS["smash"]

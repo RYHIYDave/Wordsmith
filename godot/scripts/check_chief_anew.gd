@@ -85,7 +85,7 @@ func _bare() -> void:
 	for n in M.get_tree().root.find_children("*", "CanvasLayer", true, false):
 		n.visible = false
 	h.bar_off = true
-	M.fx.floaters.clear()
+	M.fx._text.visible = false
 	for n in M._monsters.stands.get_children():
 		if n is Chained.Word:
 			n.visible = false
@@ -154,13 +154,13 @@ func _page() -> void:
 	var at := func(ph: String, t: float) -> Callable: return func(F, _t): return F.s.get("ph", "") == ph and float(F.s.get("t", 0.0)) >= t
 	var act := func(t: float) -> Callable: return func(_F, T): return T >= t
 	var all := [
-		["swipe", 0, Vector2(2.6, 0.6), [["sign_swipe", act.call(0.21)], ["1_swipe", act.call(0.55)]]],
-		["hill", 3, Vector2(4.6, 0.5), [["sign_hill", at.call("in", 0.36)], ["2_hill", at.call("in", 0.66)], ["3_hill_rolls", func(F, _t): return F.s.get("ph", "") == "roll" and float(F.s.get("gone", 0.0)) > 2.6], ["4_dazed", at.call("dazed", 0.8)]]],
+		["swipe", 0, Vector2(2.6, 0.6), [["sign_swipe", act.call(0.21)], ["late_swipe", act.call(0.38)], ["1_swipe", act.call(0.55)]]],
+		["hill", 3, Vector2(4.6, 0.5), [["sign_hill", at.call("in", 0.36)], ["2_hill", at.call("in", 0.6)], ["late_hill", at.call("in", 0.64)], ["3_hill_rolls", func(F, _t): return F.s.get("ph", "") == "roll" and float(F.s.get("gone", 0.0)) > 2.6], ["4_dazed", at.call("dazed", 0.8)]]],
 		["uproot", 4, Vector2(4.0, 1.4), [["5_uproot", at.call("up", 1.62)], ["sign_uproot", at.call("up", 2.0)]]],
 		["meal", 5, Vector2(3.0, 1.0), [["6_meal", at.call("eats", 0.9)]]],
-		["slam", 1, Vector2(4.4, 0.2), [["sign_slam", act.call(0.68)], ["7_slam", act.call(0.76)]]],
-		["rush", 2, Vector2(5.4, 0.8), [["sign_rush", act.call(0.72)], ["8_rush", act.call(1.36)]]],
-		["fury", 6, Vector2(4.6, 0.6), [["sign_fury", at.call("up", 0.28)], ["fury_runs", at.call("run", 0.2)]]],
+		["slam", 1, Vector2(4.4, 0.2), [["sign_slam", act.call(0.68)], ["7_slam", act.call(0.76)], ["late_slam", act.call(0.97)]]],
+		["rush", 2, Vector2(5.4, 0.8), [["sign_rush", act.call(0.72)], ["late_rush", act.call(1.09)], ["8_rush", act.call(1.36)]]],
+		["fury", 6, Vector2(4.6, 0.6), [["sign_fury", at.call("up", 0.28)], ["late_fury", at.call("up", 0.46)], ["fury_runs", at.call("run", 0.2)]]],
 	]
 	for q in all:
 		if M._arg("pose") != "" and not (q[0] in M._arg("pose").split(",")):
@@ -181,6 +181,8 @@ func _page() -> void:
 		boss.world = home
 		boss.face = f
 		h._turn((boss.world - h.world).normalized())
+		await _snap("zero_" + q[0])
+		_where("zero_" + q[0])
 		boss.h2.start_act(boss, boss.h2.acts(), int(q[1]), h)
 		var i := 0
 		var t := 0.0
@@ -194,6 +196,7 @@ func _page() -> void:
 			if q[3][i][1].call(boss.h2.fight, float(boss.h2.act["t"])):
 				await _snap(q[3][i][0])
 				_where(q[3][i][0])
+				_struck(q[3][i][0])
 				i += 1
 		print("CHIEFPAGE %s: %d of %d pictures, drawn from %s" % [q[0], i, q[3].size(), boss.art.name])
 		await _calm(2.4)
@@ -242,6 +245,35 @@ func _ways(mid: Vector2) -> void:
 	for q in F.edge:
 		trees += 1 if F.fire != null and q["at"].distance_to(F.fire["at"]) < 9.5 else 0
 	print("CHIEFWAYS pines he can tear out: %d, near enough to his fire %d; the one he would take from here %s" % [F.edge.size(), trees, F._find_tree().get("tree", "none")])
+
+
+## The four corners, on the picture, of what the blow now coming will strike, by its own rule: how much of it his sign covers is counted there (tools/chief_page_sheet.py).
+func _struck(name: String) -> void:
+	var Marks = preload("res://scripts/act1/chief_anew_marks.gd")
+	var F = boss.h2.fight
+	var k: float = WC.TILE3 / WC.CK
+	var p := {}
+	var of := []
+	var way: Array = F.sign_of_way()
+	if not way.is_empty():
+		p = {"x": boss.world.x, "y": boss.world.y, "way": boss.face}
+		of = [1.0 * k, float(way[0]) * k, 0.0, float(way[1]) * k]
+	else:
+		p = boss.h2.act_peril()
+		if p.is_empty():
+			return
+		if name.ends_with("slam"):
+			var K: Dictionary = WC.crack()
+			var f0: float = float(WC.LANDS["slam"][0]) - float(K["back"])
+			of = [f0, f0 + float(K["long"]), WC.LANDS["slam"][1], float(K["half"])]
+		elif name.ends_with("rush"):
+			of = [1.0 * k, 173.0 + 1.1 * k, 0.0, WC.rush_half(1.1) * k]
+		else:
+			return
+	var c := []
+	for q in [[0, -1], [1, -1], [1, 1], [0, 1]]:
+		c.append(M._monsters.stands.get_global_transform_with_canvas() * Marks._pt(p, of[q[0]], of[2] + of[3] * q[1]))
+	print("CHIEFSTRUCK %s %s" % [name, c])
 
 
 ## Where he and the hero are on the picture just taken; and he alone, as he is drawn, on nothing (his own colours; `at`: its upper left corner on the picture).

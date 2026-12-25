@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """THE CHIEFTAIN'S PAGE BESIDE THE GAME: python3 tools/chief_page_sheet.py <before dir> <now dir> <out dir>
 Each dir: the pictures of `--only=chiefanew --what=page` and its print-out, log.txt. Made: <out>/<moment>.png, the page | the game before | the game now, each 792 by 400 of the phone's own dots;
-moments.png, all eight; moments_small_grey.png, that sheet four times smaller and grey; signs.png, every move at half its warning, the phone's whole picture; numbers.md, what differs, measured."""
+moments.png, all eight; moments_small_grey.png, that sheet four times smaller and grey; signs.jpg, every move at half its warning, the phone's whole picture; numbers.md, what differs, measured."""
 import os, re, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -36,12 +36,24 @@ sheet = Image.new('RGB', (rows[0].width, sum(r.height + 4 for r in rows)), (24, 
 for r in rows: sheet.paste(r, (0, y)); y += r.height + 4
 sheet.save(f'{out}/moments.png', optimize=True); sheet.convert('L').resize((sheet.width // 4, sheet.height // 4), Image.BOX).save(f'{out}/moments_small_grey.png')
 # --- the signs
-S = [('sign_swipe', 'The swipe: the tree back, its shadow on the side it comes from'), ('sign_slam', 'The slam: the ground opens, his shadow'), ('sign_rush', 'The rush'), ('sign_hill', 'The hill: the way he will roll'), ('sign_fury', 'The fury: the way he will run'), ('sign_uproot', "The uprooting: the tree's shadow")]
+S = [('sign_swipe', 'The swipe: his tree is back, its shade falls first; the grass bows as far as it reaches'), ('sign_slam', 'The slam: he is in the air; the turf heaves and tears where he will come down'), ('sign_rush', 'The rush: he gathers himself; the grass lies down before him'), ('sign_hill', 'The hill: he draws himself in; the grass lies down the way he will roll'), ('sign_fury', 'The fury: he roars; the grass lies down the way he will run'), ('sign_uproot', "The uprooting: the tree over his head; its shade falls over the place, twigs first")]
 S = [s for s in S if shot(now, s[0])]
+# (how much of what a blow strikes its sign covers, just before it: the dots of that place that are not as they were before he began; he, the hero and what stands there left out)
+def covered(d, n):
+    a, z = shot(d, 'late_' + n), shot(d, 'zero_' + n); L = open(d + '/log.txt', errors='ignore').read(); m = re.findall(r'CHIEFSTRUCK late_%s \[(.*)\]' % n, L)
+    if a is None or z is None or not m: return None
+    v = [tuple(map(float, q)) for q in re.findall(r'\(([-\d.]+), ([-\d.]+)\)', m[-1])]; A, Z = np.array(a).astype(int), np.array(z).astype(int); w0, w1 = W[d]['zero_' + n], W[d]['late_' + n]
+    dx, dy = int(round(w1['hero'][0] - w0['hero'][0])), int(round(w1['hero'][1] - w0['hero'][1]))
+    if w1['z'] != 1 or w0['z'] != 1: return None
+    p = Image.new('L', a.size); ImageDraw.Draw(p).polygon(v, fill=255); p = np.array(p) > 0; Z = np.roll(Z, (dy, dx), (0, 1)); ch = np.abs(A - Z).sum(2) > 18
+    out = np.zeros_like(p); hx, hy = w1['hero']; out[max(0, int(hy) - 80):int(hy) + 12, max(0, int(hx) - 40):int(hx) + 40] = True
+    for k, sh in (('late_' + n, (0, 0)), ('zero_' + n, (dx, dy))):
+        h = Image.open(f'{d}/{k}_him.png'); q = W[d][k]; x, y = int(q['pic'][0]) + sh[0], int(q['pic'][1]) + sh[1]; out[max(0, y):max(0, y + h.height), max(0, x):max(0, x + h.width)] = True
+    p &= ~out; return 100 * ch[p].mean() if p.any() else None
 if S:
     w, h = shot(now, S[0][0]).size; im = Image.new('RGB', (w * 2 + G, (h + L) * ((len(S) + 1) // 2)), (24, 20, 34)); d = ImageDraw.Draw(im)
     for i, (n, t) in enumerate(S): x, y = (i % 2) * (w + G), (i // 2) * (h + L); d.text((x + 6, y + 3), t, font=F(16), fill=(255, 214, 124)); im.paste(shot(now, n), (x, y + L)); shot(now, n).save(f'{out}/{n}.png', optimize=True)
-    im.save(f'{out}/signs.png', optimize=True)
+    im.save(f'{out}/signs.jpg', quality=93)
 # --- the numbers: he, cut out where he is on the picture; the floor round him (as far as 130 dots from him, not under him)
 lum = lambda a: a[..., 0] * .3 + a[..., 1] * .59 + a[..., 2] * .11
 def warm(p):
@@ -69,4 +81,5 @@ o = ['| moment | | he, middle lightness | floor round him | apart | his brightes
 for n, c, t, at in M:
     for w, v in (('page', of_page(c, at)), ('before', of_game(before, n)), ('now', of_game(now, n))):
         if v: o.append(f"| {t if w == 'page' else ''} | {w} | {v['he']:.0f} | {v['floor']:.0f} | {abs(v['he'] - v['floor']):.0f} | {v['bright']:.0f} | {', '.join('%.0f' % q for q in v['warm'])} | {v['tall']} | {v['mid']:.0f}, {v['tenth']:.0f}, {v['dark']:.0f}% |")
+o += ['', '| just before the blow | how much of what it strikes its sign covers |', '|---|---|'] + [f'| {t} | {c:.0f}% |' for t, c in ((t, covered(now, n)) for n, t in (('slam', 'the slam'), ('rush', 'the rush'), ('hill', 'the hill'), ('fury', 'the fury'))) if c is not None]
 open(f'{out}/numbers.md', 'w').write('\n'.join(o) + '\n'); print('\n'.join(o))
