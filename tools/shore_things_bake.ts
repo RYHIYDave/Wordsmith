@@ -61,7 +61,7 @@ if (args[0] === 'hand') {
 await Promise.all(Array.from({ length: HANDS }, (_, k) => new Promise<void>((ok, no) => { spawn(process.execPath, [process.argv[1], 'hand', String(k), which.join(',')], { stdio: 'inherit' }).on('exit', (c) => (c ? no(new Error(`hand ${k}`)) : ok())); })));
 bareShore(L);
 const P = Array.from({ length: HANDS }, (_, k) => JSON.parse(fs.readFileSync(`${TMP}/things_${k}.json`, 'utf8'))).flat().sort((a, b) => a.i - b.i) as { i: number; w: number; h: number; x: number; y: number; c: string }[];
-const W = args[0] === 'look' ? 1500 : 2048, order = P.map((_, i) => i).sort((a, b) => P[b].h - P[a].h), at: number[][] = [];
+const W = args[0] === 'look' ? 1500 : 3072, order = P.map((_, i) => i).sort((a, b) => P[b].h - P[a].h), at: number[][] = [];
 let X = 0, Y = 0, row = 0;
 for (const i of order) { const p = P[i]; if (X + p.w > W) { X = 0; Y += row + 1; row = 0; } at[i] = [X, Y]; X += p.w + 1; row = Math.max(row, p.h); }
 const H = Y + row, sheet = new Uint8Array(W * H);
