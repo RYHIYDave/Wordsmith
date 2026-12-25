@@ -434,8 +434,6 @@ func _open(m, dt: float) -> void:
 			to_ = 1.0 - 0.9 * high()
 		"snap", "tumble", "leap", "haul":
 			to_ = 1.0
-		"cry":
-			to_ = 0.5
 	# (down in the deep: it goes through it like a fin, the fog heaped before its breast and falling away behind)
 	if ph == "prowl" and high() > 0.05:
 		ground.hump(m.world + Vector2(0.55, 0.55) + m.face * 0.5, 1.6, 0.7, 24.0 * high(), Vector2(0.7071, -0.7071))
@@ -1049,8 +1047,8 @@ func _away(m, dt: float, hero) -> void:
 func _look_up(at_: Vector2, hero) -> void:
 	var p := Iso.to_screen(at_.x, at_.y)
 	var see: Vector2 = hero.get_viewport_rect().size
-	var box := Rect2(p - Vector2(215, 268), Vector2(430, 310)).merge(Rect2(hero.position - Vector2(70, 90), Vector2(140, 124)))
-	hero.look_zoom_want = clampf(minf(see.x / box.size.x, see.y / box.size.y), 0.68, 1.0)
+	var box := Rect2(p - Vector2(190, 238), Vector2(380, 280)).merge(Rect2(hero.position - Vector2(60, 80), Vector2(120, 98)))
+	hero.look_zoom_want = clampf(minf(see.x / box.size.x, see.y / box.size.y), 0.68, 1.28)
 	hero.look_pace = 3.0
 	hero.look_want = box.get_center() - hero.position + Vector2(0, 24)
 

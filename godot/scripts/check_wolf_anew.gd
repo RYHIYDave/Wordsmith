@@ -1223,6 +1223,12 @@ func _page() -> void:
 					h.auto_attack = false
 					G.lane(h.world, h.world + Vector2(-0.94, 0.34) * 3.4, 0.7)
 				await _till(func(): return false, 0.2, func(): boss.face = Vector2(0.7071, -0.7071))
+			"glade":
+				# (the whole glade as the phone shows it: its buttons and all)
+				await _again(Vector2(4.4, 1.2))
+				boss.world = G.home + Vector2(-3.4, -0.6)
+				h._turn(Vector2(-0.94, 0.34))
+				await _till(func(): return false, 1.6, func(): boss.face = Vector2(0.7071, -0.7071))
 			"wake", "sign_snap", "sign_leg":
 				await _again(mid)
 				W.now = "leg" if what == "sign_leg" else "snap"
@@ -1320,8 +1326,15 @@ func _page() -> void:
 				continue
 		RenderingServer.render_loop_enabled = true
 		_nothing_over()
+		if what == "glade":
+			load("res://scripts/hud.gd").filmed = false
+			for c in [M._hud, M._mini, M._touch]:
+				if c != null and is_instance_valid(c) and "visible" in c:
+					c.visible = true
+			await M.get_tree().process_frame
 		await RenderingServer.frame_post_draw
-		_nothing_over()
+		if what != "glade":
+			_nothing_over()
 		await _snap(what)
 		print("WOLFPAGE %s: %s %.2f; it %s, he %s; %d strips" % [what, W.ph, W.pt, (boss.world - G.home).snapped(Vector2(0.1, 0.1)), (h.world - G.home).snapped(Vector2(0.1, 0.1)), G._skirts.size()])
 	print("WOLFPAGE done")

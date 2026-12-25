@@ -70,13 +70,13 @@ const vec3 FOG[8] = { vec3(0.247, 0.247, 0.439), vec3(0.325, 0.333, 0.529), vec3
 float R(vec2 q) { return texture(grain, q / TILE).r; }
 float G(vec2 q) { return texture(grain, q / TILE).g; }
 vec2 world(vec2 q) { return vec2(q.x / 64.0 + q.y / 32.0, q.y / 32.0 - q.x / 64.0); }
-// (how much of it lies there: whole; torn along the wind into tongues; single wisps; nothing)
-float lies(vec2 q, float l) {
+// (how much of it lies there: whole; torn along the wind into tongues, its crests, `d`, hanging in the furthest; single wisps; nothing)
+float lies(vec2 q, float l, float d) {
 	if (l > 0.98) { return 1.0; }
 	if (l < 0.02) { return 0.0; }
 	vec2 g = q + vec2(clock * 8.0, 0.0);
 	float n = texture(drift, g * vec2(0.62, 0.8) / TILE).g * 0.65 + texture(drift, (g * vec2(1.4, 1.7) + vec2(310.0, 77.0)) / TILE).g * 0.35;
-	return clamp(l * 1.32 - 0.22 + (n - 0.5) * 2.4 * sqrt(4.0 * l * (1.0 - l)), 0.0, 1.0);
+	return clamp(l * 1.32 - 0.22 + ((n - 0.5) * 2.4 + (d - 0.42) * 1.7) * sqrt(4.0 * l * (1.0 - l)), 0.0, 1.0);
 }
 // (the drifts: how high they stand, and how broad light and shade lie on them. A second, lower lot goes by a little quicker in their hollows)
 vec2 drifts(vec2 q) {
@@ -123,7 +123,7 @@ float based(vec2 q, vec4 m) {
 	if (m.r < 0.02) { return 0.0; }
 	float d = drifts(q).x;
 	// (it goes down softly to its ends; how those are torn is painted on it, not built: `lies`)
-	return (deep * d + m.g * 128.0 * (0.62 + 0.5 * d)) * smoothstep(0.0, 0.8, m.r);
+	return (deep * (0.28 + 0.76 * d) + m.g * 128.0 * (0.62 + 0.5 * d)) * smoothstep(0.0, 0.8, m.r);
 }
 float H(vec2 q) {
 	return max(based(q, texture(cuts, (q - org) / span)), max(waved(q), walled(q)));
@@ -132,7 +132,7 @@ void fragment() {
 	vec2 p = floor(w) + 0.5;
 	float row = foot;
 	if (strip) { row += (texture(grain, vec2(p.x / 260.0, 0.37)).g - 0.5) * 12.0; }
-	float low_ = deep * 1.02;
+	float low_ = deep * 1.05;
 	float z = -1.0;
 	// (never so far that a crest is stepped over)
 	float gap = full > 0.5 ? 2.6 * max(1.0, deep / 34.0) : 6.0;
@@ -171,28 +171,37 @@ void fragment() {
 		}
 		q = p + vec2(0.0, z);
 		vec4 m = texture(cuts, (q - org) / span);
-		float lie = lies(q, m.r);
 		vec2 dr = drifts(q);
+		float lie = lies(q, m.r, dr.x);
 		float streak = texture(drift, (p * vec2(1.0, 1.15) + vec2(clock * 11.0, 0.0)) / TILE).g - 0.5;
 		// (from its crest down its face into the hollow before the next; the moon lies broad on the glade's middle)
 		float pool = smoothstep(1.0, 0.1, length((q - (org + span * vec2(0.47, 0.46))) / (span * vec2(0.42, 0.40))));
-		float t = 0.1 + 6.6 * dr.y + 1.9 * streak + 1.9 * (pool - 0.55);
+		float t = -0.5 + 6.7 * dr.y + 1.9 * streak + 2.0 * (pool - 0.55);
 		// (what is thrown up stands in more light)
 		t += 1.6 * smoothstep(0.04, 0.2, m.g);
 		// (its crest, two or three dots deep, torn)
 		float back_ = H(q - vec2(0.0, 3.0));
 		float crest = z - 2.0 - back_;
-		if (crest > -0.4 && streak > -0.12 - 0.12 * pool) { t = max(t, t * 0.35 + 4.5 + 2.0 * streak + 0.8 * pool); }
-		// (threads of it lying along the wind, pale)
-		else if (streak > 0.27) { t += 1.6; }
+		if (crest > -0.4 && streak > -0.07 - 0.10 * pool) { t = max(t, t * 0.35 + 4.5 + 2.0 * streak + 0.8 * pool); }
+		// (little torn shreds lying on it along the wind, each with a pale upper edge)
+		else if (full > 0.5) {
+			vec2 g = p * vec2(0.75, 0.62) + vec2(clock * 8.0, 0.0);
+			float s0 = texture(drift, g / TILE).g;
+			float s1 = texture(drift, (g - vec2(0.0, 1.25)) / TILE).g;
+			if (s0 > 0.62 && s1 <= 0.62) { t = max(t + 1.2, min(6.4, t + 2.6)); } else if (s0 > 0.62) { t += 0.55; }
+		}
 		// (its thin ends are pale, and seen through)
 		t = mix(max(t, 2.6), t, smoothstep(0.15, 0.6, lie));
-		float a_ = lie > 0.44 ? 1.0 : lie > 0.26 ? 0.66 : lie > 0.08 ? 0.36 : 0.0;
+		float a_ = lie > 0.62 ? 1.0 : lie > 0.38 ? 0.70 : lie > 0.12 ? 0.38 : 0.0;
 		// WHAT IS HEAPED: the wave, the wall. Lit by how high up it one looks; great lobes turn over on it
 		float ww = waved(q);
 		float wl = walled(q);
-		float big = clamp((max(ww, wl) - deep * 0.8) / 12.0, 0.0, 1.0);
-		if (big > 0.0) {
+		float big = clamp((max(ww, wl) - deep * 0.6) / 24.0, 0.0, 1.0);
+		// (its drifts in the heaped fog's colours: they are one stuff, and go over into each other)
+		// (before the great wave the glade lies dark: that is what is light)
+		float dim = roll.w * smoothstep(0.0, 2.0, roll.x) * (1.0 - smoothstep(14.0, 19.0, roll.x));
+		float v = 1.3 + 0.95 * t - 2.1 * dim;
+		if (max(ww, wl) > 3.0) {
 			vec2 a;
 			float u;
 			float behind;
@@ -215,16 +224,16 @@ void fragment() {
 			// (threads of it drawn up its face and over)
 			float thread = ww >= wl ? 0.52 * (G(vec2(a.y * 1.3, a.x * 1.05 + a.y * 0.25)) - 0.5) : G(vec2(a.x * 1.5, a.y * 1.6)) - 0.5;
 			float face = 0.9 + 6.6 * smoothstep(0.10, 0.92, u) + 1.6 * (1.0 - smoothstep(0.0, 0.16, u));
-			float v = mix(face, 5.2, behind) + 4.2 * gx * side + 4.6 * gy + 1.6 * (A - 0.6) + 5.0 * thread;
-			if (full > 0.5 && back_ < z - 5.0) { v += 1.3; }
-			v += 0.9 * (G(p * 1.3 - vec2(clock * 3.0, 0.0)) - 0.5) * 2.0;
-			v -= dusk * (3.3 - 0.5 * big);
-			c = vec4(RAMP[int(clamp(floor(v), 0.0, 9.0))], 1.0);
+			float up = mix(face, 5.2, behind) + 4.2 * gx * side + 4.6 * gy + 1.6 * (A - 0.6) + 5.0 * thread;
+			if (full > 0.5 && back_ < z - 5.0) { up += 1.3; }
+			up += 0.9 * (G(p * 1.3 - vec2(clock * 3.0, 0.0)) - 0.5) * 2.0;
+			v = mix(v, up, smoothstep(0.0, 1.0, big + 0.7 * streak));
 			a_ = 1.0;
 		}
-		if (big < 0.5) {
-			t -= dusk * 2.3;
-			c = vec4(FOG[int(clamp(floor(t), 0.0, 7.0))] * (1.0 - 0.34 * dusk), a_);
+		if (big > 0.0 || dusk > 0.02 || dim > 0.0) {
+			c = vec4(RAMP[int(clamp(floor(v - dusk * (3.3 - 0.5 * big)), 0.0, 9.0))], a_);
+		} else {
+			c = vec4(FOG[int(clamp(floor(t), 0.0, 7.0))], a_);
 		}
 		if (strip && a_ < 0.99) { discard; }
 		c.rgb = mix(c.rgb, c.rgb * vec3(0.86, 0.90, 0.96), dusk);
@@ -234,11 +243,13 @@ void fragment() {
 		vec2 g = p + vec2(clock * 26.0, 30.0 - clock * 2.0);
 		float l = texture(cuts, (p + vec2(0.0, 26.0) - org) / span).r;
 		float n = texture(drift, g * vec2(0.9, 1.25) / TILE).g + 0.5 * (texture(drift, (g * vec2(0.21, 0.35) + vec2(90.0, 11.0)) / TILE).g - 0.5);
-		if (l > 0.1 && n > 0.93) { vec4 rag = vec4(FOG[n > 0.99 ? 7 : 6] * (1.0 - 0.5 * dusk), 0.62); float o = rag.a + c.a * (1.0 - rag.a); c = vec4((rag.rgb * rag.a + c.rgb * c.a * (1.0 - rag.a)) / o, o); }
+		if (l > 0.1 && n > 0.93) { vec4 rag = vec4(mix(FOG[n > 0.99 ? 7 : 6], RAMP[4], dusk), 0.62); float o = rag.a + c.a * (1.0 - rag.a); c = vec4((rag.rgb * rag.a + c.rgb * c.a * (1.0 - rag.a)) / o, o); }
 	}
 	// ITS SIGN
 	if (heat > 0.0 && (z > 0.0 || !strip)) {
 		float mk = texture(cuts, (q - org) / span).b;
+		// (on the lip that stands before it, too, or its near side is not seen)
+		if (z > 0.0 && mk < 0.16) { mk = min(0.45, texture(cuts, (p + vec2(0.0, min(z, 3.0)) - org) / span).b); }
 		if (mk > 0.1) {
 			// (embers along its rim, torn, blown the way the blow will go; within it bare ground in the shadow of what comes)
 			float torn = G(p * 2.1 + vec2(clock * 34.0, -clock * 22.0)) - 0.5;
@@ -307,6 +318,8 @@ var _mats: Array = []
 var _planted: Array = []
 ## What blew it apart just now: [place on the small picture, how wide (its px), seconds since].
 var blown: Array = []
+## (the shadows of what stands in it, thrown on the ground: not seen while it lies)
+var _shades: Array = []
 var _slow := 0.0
 var _whole := PackedFloat32Array()
 
@@ -374,7 +387,7 @@ func _lay(m, L) -> void:
 	if _soft == null:
 		var g := Gradient.new()
 		# (a hole: bare in its middle, its rim the drifts' torn ends, half as wide as it is)
-		g.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
+		g.offsets = PackedFloat32Array([0.0, 0.38, 1.0])
 		g.colors = PackedColorArray([Color.WHITE, Color.WHITE, Color(1, 1, 1, 0)])
 		_soft = GradientTexture2D.new()
 		_soft.gradient = g
@@ -413,9 +426,8 @@ func _lay(m, L) -> void:
 	_view.add_child(_over)
 	_paint = _Cuts.new()
 	_paint.g = self
-	_paint.material = CanvasItemMaterial.new()
-	_paint.material.blend_mode = CanvasItemMaterial.BLEND_MODE_SUB
 	_view.add_child(_paint)
+	_view.move_child(_paint, _over.get_index())
 	if place != null and place.head.has("more") and (place.head["more"] as Dictionary).has("den"):
 		# (its own mist lies here now; its rock, its hollow and its stones are the den's: src/art/pinewood_things.ts)
 		var den: Dictionary = place.head["more"]["den"]
@@ -442,7 +454,7 @@ func _lies_at(w: Vector2, off: float) -> float:
 	if place == null or not place.has_method("region_at"):
 		return 1.0 - smoothstep(6.2, 9.9, off)
 	var way := (w - home).angle()
-	var k := clampf(1.0 - (off * (1.0 + 0.10 * sin(way * 5.0 + 1.0) + 0.06 * sin(way * 9.0)) - 8.0) / 8.5, 0.0, 1.0)
+	var k := clampf(1.0 - (off * (1.0 + 0.10 * sin(way * 5.0 + 1.0) + 0.06 * sin(way * 9.0)) - 10.5) / 7.5, 0.0, 1.0)
 	return pow(k, 1.3) * smoothstep(0.0, 0.35, place.region_at(w).b)
 
 
@@ -450,8 +462,8 @@ func _lies_at(w: Vector2, off: float) -> float:
 func _plant(im: Image) -> void:
 	var sheet: Image = place._sheet.get_image()
 	var feet: Array = []
-	for n in place._own:
-		if not is_instance_valid(n) or n.get_parent() != mgr.stands:
+	for n in mgr.stands.get_children():
+		if not (n is Sprite2D and n.has_meta("anew") and n.region_enabled):
 			continue
 		var y: float = n.position.y
 		var box := Rect2(n.position + n.offset, n.region_rect.size)
@@ -470,6 +482,10 @@ func _plant(im: Image) -> void:
 					hi = maxf(hi, box.position.x + i)
 		if hi >= lo:
 			feet.append([y, lo - 5.0, hi + 6.0, box.end.y - y])
+	for k in place._movers:
+		var m: Dictionary = place._movers[k]
+		if m["shadow"] != null and (m["at"] as Vector2).distance_to(home) < 15.0:
+			_shades.append(m["shadow"])
 	feet.sort_custom(func(a, b): return a[0] < b[0])
 	var rows_: Array = []
 	for f in feet:
@@ -743,23 +759,23 @@ class _Cuts extends Node2D:
 			return
 		if g.amount < 1.0:
 			draw_set_transform(Vector2.ZERO)
-			draw_rect(Rect2(0, 0, SIDE, SIDE), Color(1.0 - g.amount, 0, 0))
+			draw_rect(Rect2(0, 0, SIDE, SIDE), Color(0, 0, 0, 1.0 - g.amount))
 		for b in g.blown:
 			var u := float(b[2]) / BLOWN
 			var r := float(b[1]) * (1.0 + 0.9 * sqrt(u)) / 32.0
 			draw_set_transform(b[0], 0.0, Vector2(r, r))
-			draw_texture(g._soft, Vector2(-32, -32), Color(0.95 * (1.0 - u * u), 0, 0))
+			draw_texture(g._soft, Vector2(-32, -32), Color(0, 0, 0, 0.95 * (1.0 - u * u)))
 		for q in g.parted:
-			var r := float(q[1]) * 1.1 / 32.0
+			var r := float(q[1]) * 1.2 / 32.0
 			draw_set_transform(q[0], 0.0, Vector2(r, r))
-			draw_texture(g._soft, Vector2(-32, -32), Color(float(q[2]), 0, 0))
+			draw_texture(g._soft, Vector2(-32, -32), Color(0, 0, 0, float(q[2])))
 		for c in g.cuts:
 			var k: float = g._k(c)
 			if k <= 0.0:
 				continue
-			_lane(c[0], c[1], float(c[2]) * g._w(c) * 1.5, Color(k, 0, 0), g._soft)
+			_lane(c[0], c[1], float(c[2]) * g._w(c) * 1.62, Color(0, 0, 0, k), g._soft)
 		for q in g.marked:
-			_lane(q[0], q[1], float(q[2]) * 1.12, Color(smoothstep(0.0, 0.45, float(q[3])), 0, 0), g._edge)
+			_lane(q[0], q[1], float(q[2]) * 1.12, Color(0, 0, 0, smoothstep(0.0, 0.45, float(q[3]))), g._edge)
 
 	func _lane(a: Vector2, b: Vector2, w: float, col: Color, by: Texture2D) -> void:
 		var d: Vector2 = b - a
@@ -791,15 +807,18 @@ func _process(dt: float) -> void:
 			blown.remove_at(i)
 	for s in _planted:
 		s.visible = near and amount > 0.05
+	for s in _shades:
+		if is_instance_valid(s):
+			s.visibility_layer = 0 if near and amount > 0.4 else 1
 	if not near:
 		return
 	# (a phone that cannot keep up: the frames of the last two seconds)
 	_slow = maxf(0.0, _slow + (dt if dt > 0.030 and dt < 0.2 else -dt * 0.5))
 	if _slow > 2.0 and OS.has_feature("mobile"):
 		low = true
-	var top := 1.02 * DEEP * deep + (44.0 if not blown.is_empty() else 0.0)
+	var top := 1.05 * DEEP * deep + (44.0 if not blown.is_empty() else 0.0)
 	for q in raised:
-		top = maxf(top, 1.02 * DEEP * deep + float(q[3]) * 1.12)
+		top = maxf(top, 1.05 * DEEP * deep + float(q[3]) * 1.12)
 	if not ring.is_empty():
 		top = maxf(top, float(ring["high"]) * 1.1)
 	if not wave.is_empty():
@@ -904,6 +923,9 @@ func _leave() -> void:
 	if place != null:
 		if is_instance_valid(place):
 			place.set("mist", true)
+			for s in _shades:
+				if is_instance_valid(s):
+					s.visibility_layer = 1
 			if place.has_method("hushed"):
 				place.hushed(0.0)
 				place.beam_on = true

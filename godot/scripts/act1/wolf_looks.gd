@@ -130,7 +130,7 @@ void fragment() {
 	float y = (p.y + 140.0) / 230.0;
 	float n = texture(grain, (p * vec2(1.3, 0.62) + vec2(t * 16.0, -t * 3.0)) / vec2(1024.0, 512.0)).r;
 	float f = texture(grain, (p * vec2(2.2, 1.1) - vec2(t * 22.0, 0.0)) / vec2(1024.0, 512.0)).g - 0.5;
-	float e = k * 1.15 - x * x * 0.9 - y * y * 0.75 + (n - 0.55) * 0.75 + f * 0.5;
+	float e = k * 1.15 - x * x * 0.9 - y * y * 0.75 + (n - 0.55) * 0.75 + f * 0.5 - 1.5 * smoothstep(-90.0, 10.0, p.y);
 	if (e < 0.10) { discard; }
 	COLOR = e > 0.78 ? vec4(0.66, 0.71, 0.87, 0.72) : e > 0.42 ? vec4(0.50, 0.55, 0.74, 0.62) : vec4(0.36, 0.41, 0.60, 0.50);
 }"""

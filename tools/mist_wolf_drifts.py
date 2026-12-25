@@ -15,7 +15,7 @@ def ss(a, b, x): k = np.clip((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k
 y, x = np.mgrid[0:N, 0:N].astype(float); U, V = (x + .5) / N, (y + .5) / N
 def lot(rows, s, bend, lo, hi, long):
     """(rows of drifts; how far they wander, in drifts; how low the lowest is; how long)"""
-    f = V * rows + bend * (fbm(U, V, 3, 3, s, 2) - .5) * 2 + .20 * (noise(U, V, 13, rows, s + 5) - .5) * 2 + .07 * (noise(U, V, 40, rows * 2, s + 6) - .5) * 2; i = np.floor(f); k = f - i; i %= rows
+    f = V * rows + bend * (fbm(U, V, 3, 3, s, 2) - .5) * 2 + .20 * (noise(U, V, 13, rows, s + 5) - .5) * 2 + .06 * (noise(U, V, 26, rows * 2, s + 6) - .5) * 2 + .025 * (noise(U, V, 90, rows * 2, s + 7) - .5) * 2; i = np.floor(f); k = f - i; i %= rows
     big = lo + (hi - lo) * ss(.25, .75, noise(U + lat(i, 0 * i, s + 1), (i + .5) / rows, long, rows, s + 2))                    # (each swells and sinks along its length, by itself)
     up = ss(0, .16, k); down = 1 - ss(.02, .98, k)                                                           # (k: from the back of its crest toward us)
     return big * up * down, up * down * (.55 + .45 * big)
