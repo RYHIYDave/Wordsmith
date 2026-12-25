@@ -229,7 +229,7 @@ class Ending extends Node:
 			var top: float = ground.mid.y - 175.0
 			if ground.rock != Vector2.INF:
 				top = preload("res://scripts/iso.gd").to_screen(ground.rock.x, ground.rock.y).y - 6.0
-			view.position = Vector2(hero.position.x - 40.0, top)
+			view.position = Vector2(hero.position.x, top)
 			m.mgr.stands.add_child(view)
 		# (the eye goes up to it, and comes down again)
 		if t > 0.5 and t < 6.2 and hero.alive:
@@ -237,12 +237,15 @@ class Ending extends Node:
 			# (as far as the moon is whole in it, and he still in it at its foot; a little further off)
 			var high_: float = (view.position.y - 404.0 if view != null and is_instance_valid(view) else ground.mid.y - 480.0) + 292.0 / FAR
 			hero.look_zoom_want = FAR
+			# (it is miles off: as he goes it goes with him, and its ends are never seen)
+			if view != null and is_instance_valid(view):
+				view.position.x = roundf(hero.position.x)
 			hero.look_want = Vector2(0, clampf(high_ + 24.0 - hero.position.y, -258.0, -90.0))
 		if is_instance_valid(m) and m._sprite != null:
-			var thin := lerpf(0.94, 0.5, smoothstep(0.6, 3.0, t)) * (1.0 - smoothstep(3.7, GONE, t))
+			var thin := lerpf(lerpf(0.96, 0.84, smoothstep(0.4, 1.6, t)), 0.5, smoothstep(2.6, 3.7, t)) * (1.0 - smoothstep(4.0, GONE, t))
 			m._sprite.modulate.a = thin
 			# (paler and paler: it is only its fog now. Its own colours, not the night's blue)
-			var pale := smoothstep(0.5, 3.0, t)
+			var pale := 0.42 * smoothstep(0.4, 1.8, t) + 0.58 * smoothstep(2.6, 3.8, t)
 			var c: Color = m._sprite.modulate
 			m.modulate = Color(1.0 / maxf(0.3, c.r), 1.0 / maxf(0.3, c.g), 1.0 / maxf(0.3, c.b))
 			if m._sprite.material is ShaderMaterial:

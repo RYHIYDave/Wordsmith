@@ -28,10 +28,10 @@ static var WOLF_FIGHT := false
 const PROWL := {"pace": 1.5, "round": 1.0, "near": 3.4, "far": 4.8, "least": 1.2, "most": 2.3}
 const SINK := 0.4
 ## Under the fog: how fast, how long at least; how far before him it comes up (tiles); the hump before the snap, seconds.
-const UNDER := {"pace": 6.5, "least": 1.05, "off": 3.45, "hump": 0.24, "sign": 0.5}
+const UNDER := {"pace": 6.5, "least": 1.05, "off": 3.95, "hump": 0.24, "sign": 0.5}
 ## (its picture's: src/art/mist_wolf_anew_moves.ts SNAP, TUMBLE) When its jaws shut, when it is gone; between which it can be struck; how far before it, and
 ## how far to either side, they reach (tiles).
-const SNAP := {"shut": 0.24, "gone": 0.75, "from": 0.06, "to": 0.56, "far": 4.25, "back": -0.6, "wide": 0.68, "again": 0.45, "body": 1.5}
+const SNAP := {"shut": 0.24, "gone": 0.75, "from": 0.06, "to": 0.56, "far": 4.65, "back": -0.6, "wide": 0.68, "again": 0.45, "body": 1.8}
 const TUMBLE := {"kick": 0.45, "up": 1.25, "long": 2.15, "lies": 0.35, "bare": 1.5, "thrown": 0.8}
 ## Fog thinner than this is bare ground to it.
 const BARE := 0.42
@@ -415,7 +415,7 @@ func step(m, dt: float, hero) -> void:
 				hear(m, "wall", 1.0)
 				hero.kick(4.0)
 			ground.deep = minf(float(HIGH["deep"]), ground.deep + dt * 0.5)
-		var dark_ := 1.0 if ph == "ring" else 0.5 if ph == "cry" or not wave.is_empty() else 0.0
+		var dark_ := 1.0 if ph == "ring" else 0.5 if ph == "cry" or not wave.is_empty() else 0.72 * smoothstep(0.15, 0.8, gone_by / maxf(1.0, far_off)) if ph == "haul" else 0.0
 		ground.dusk = move_toward(ground.dusk, dark_, dt * (1.4 if dark_ > 0.0 else 2.2))
 		_eye(m, hero)
 		_own_colours(m)
@@ -477,6 +477,9 @@ func _stare(m, on_: bool) -> void:
 		for e in stare:
 			if is_instance_valid(e):
 				e.want = 0.0
+				# (seen whole, it has its own)
+				if crossing or ph == "snap":
+					e.queue_free()
 		stare.clear()
 		return
 	if stare.is_empty():
@@ -484,7 +487,7 @@ func _stare(m, on_: bool) -> void:
 			var e := Looks.Eye.new()
 			e.k = 1.9
 			e.quick = 0.12
-			e.right = i == 1
+			e.right = i == 0
 			m.mgr.stands.add_child(e)
 			stare.append(e)
 	# (side by side, as it looks at him)
@@ -495,7 +498,7 @@ func _stare(m, on_: bool) -> void:
 		var e = stare[i]
 		if is_instance_valid(e):
 			e.position = (s + f * 20.0 + apart * (1.0 if i == 0 else -1.0)).round() + Vector2(0, 14)
-			e.up = 38.0 + 30.0 * high()
+			e.up = 44.0 + 30.0 * high()
 
 
 ## ITS SIGN: from `a` to `b`, `wide` to either side, `k`: how near the blow is. (What is marked is what is struck: `_in_sign`.)
@@ -671,7 +674,7 @@ func _under(m, dt: float, hero) -> void:
 		hump_t -= dt
 		_wake(dt)
 		var k := 1.0 - hump_t / float(UNDER["hump"])
-		ground.hump(m.world - m.face * 0.15, 1.15, 0.85, 20.0 + 26.0 * k, m.face)
+		ground.hump(m.world - m.face * 0.15, 1.75, 1.25, 27.0 + 15.0 * k, m.face)
 		var j := _jaws(m.world, m.face)
 		_sign(j[0], j[1], j[2], 0.5 + 0.3 * k)
 		if hump_t <= 0.0:
@@ -701,7 +704,7 @@ func _under(m, dt: float, hero) -> void:
 	if trail.is_empty() or (trail[-1][0] as Vector2).distance_to(m.world) > 0.2:
 		trail.append([m.world, 0.0])
 	_wake(dt)
-	ground.hump(m.world + m.face * 0.15, 1.3, 0.75, 30.0 * (0.2 if crossing else 1.0), m.face)
+	ground.hump(m.world + m.face * 0.15, 1.75, 1.25, 27.0 * (0.0 if crossing else 1.0), m.face)
 	# (where it will come up, and what it will bite at: the fog begins to draw back there before it is there)
 	if hero.alive and pt > lasts - float(UNDER["sign"]):
 		var end := _along(path, 1.0, hero.world)
@@ -710,7 +713,7 @@ func _under(m, dt: float, hero) -> void:
 	if pt >= lasts:
 		var d: Vector2 = hero.world - m.world
 		# (he has gone, or has cut all round him away: it goes off, and walks again)
-		if not hero.alive or d.length() > 5.7 + float(HIGH["off"]) * high() or fog_at(m.world) < BARE * 0.7 or not ok(m, m.world):
+		if not hero.alive or d.length() > 6.0 + float(HIGH["off"]) * high() or fog_at(m.world) < BARE * 0.7 or not ok(m, m.world):
 			_up(m)
 			return
 		m.face = d.normalized()
@@ -736,10 +739,11 @@ func _wake(dt: float) -> void:
 		var w: Vector2 = (p - (trail[i - 1][0] as Vector2)).normalized()
 		var old: float = float(trail[i][1]) / 1.1
 		var s := w.orthogonal() * (0.42 + 0.8 * old)
-		var k := (1.0 - old) * minf(1.0, float(trail[i][1]) * 8.0 + 0.2)
-		ground.part(p, 0.42 + 0.4 * old, 1.0 * k)
-		ground.hump(p + s, 0.7, 0.4, 15.0 * k, w)
-		ground.hump(p - s, 0.7, 0.4, 15.0 * k, w)
+		# (open only once it has gone by: what it heaps before it stays whole)
+		var k := (1.0 - old) * smoothstep(0.9, 2.1, p.distance_to(trail[-1][0]))
+		ground.part(p, 0.55 + 0.4 * old, 0.95 * k)
+		ground.hump(p + s, 1.0, 0.7, 11.0 * k, w)
+		ground.hump(p - s, 1.0, 0.7, 11.0 * k, w)
 
 
 func _up(m) -> void:
@@ -774,7 +778,6 @@ func _snap(m, was: float, dt: float, hero) -> void:
 	var open := smoothstep(0.0, 0.1, pt) * (1.0 - smoothstep(0.55, 0.75, pt))
 	ground.part(m.world + m.face * 1.7, 1.9, open)
 	ground.part(m.world + m.face * 3.2, 1.7, open)
-	ground.hump(m.world - m.face * 0.9, 1.1, 0.8, 30.0 * k * (1.0 - k), m.face)
 	if pt < float(SNAP["shut"]):
 		var j := _jaws(m.world, m.face)
 		_sign(j[0], j[1], j[2], 0.8 + pt)
@@ -833,8 +836,8 @@ func _tumble(m, dt: float, _hero) -> void:
 	ground.part(m.world, 1.35, 0.5 * k)
 	if pt > 0.3 and pt < 0.75:
 		var q := (pt - 0.3) / 0.45
-		for i in 10:
-			ground.hump(m.world + Vector2.from_angle(i * TAU / 10.0 + 0.3) * (1.0 + 1.2 * q), 0.45, 0.4, 22.0 * (1.0 - q), Vector2.from_angle(i * TAU / 10.0 + 1.87))
+		for i in 18:
+			ground.hump(m.world + Vector2.from_angle(i * TAU / 18.0 + 0.3) * (1.2 + 1.3 * q), 0.65 + 0.5 * q, 0.5, (17.0 + 6.0 * sin(i * 2.3)) * (1.0 - q), Vector2.from_angle(i * TAU / 18.0 + 1.87))
 	# (does it lie on bare ground? then there is nothing to slip away into)
 	if not done and pt > 0.5:
 		done = true
@@ -993,9 +996,9 @@ func _leap(m, was: float, _dt: float, hero) -> void:
 				_blow(m, hero, LEAP["blow"], "lunge")
 				_count("ring", 1)
 	if pt > float(LEAP["down"]):
-		for i in 8:
-			var w := Vector2.from_angle(i * TAU / 8.0)
-			ground.hump(m.world + w * (0.8 + 2.0 * (pt - float(LEAP["down"]))), 0.5, 0.4, 24.0 * maxf(0.0, 1.0 - (pt - float(LEAP["down"])) / 0.4), w.orthogonal())
+		for i in 18:
+			var w := Vector2.from_angle(i * TAU / 18.0)
+			ground.hump(m.world + w * (0.9 + 2.6 * (pt - float(LEAP["down"]))), 0.6 + (pt - float(LEAP["down"])), 0.5, (20.0 + 6.0 * sin(i * 2.3)) * maxf(0.0, 1.0 - (pt - float(LEAP["down"])) / 0.4), w.orthogonal())
 	if pt > 0.12 and pt < 0.66 and _struck_now(m):
 		_over(m, hero)
 		return
@@ -1032,14 +1035,13 @@ func _away(m, dt: float, hero) -> void:
 	if trail.is_empty() or (trail[-1][0] as Vector2).distance_to(m.world) > 0.2:
 		trail.append([m.world, 0.0])
 	_wake(dt)
-	ground.hump(m.world, 1.25, 0.7, 22.0, m.face)
+	ground.hump(m.world, 1.75, 1.25, 25.0, m.face)
 	if pt > lasts * 0.4:
 		var up: float = Iso.to_screen(at_him.x, at_him.y).y - 240.0 - (hero.position.y - 24.0)
 		hero.look_pace = 2.4
 		hero.look_want = Vector2(0, clampf(up + 292.0, -235.0, 0.0))
 	if pt >= lasts:
-		var d := Iso.to_screen(hero.world.x - m.world.x, hero.world.y - m.world.y)
-		m.face = Vector2(1, 0) if d.x >= 0.0 else Vector2(0, 1)
+		m.face = _way_over(hero)
 		to("cry")
 
 
@@ -1070,13 +1072,26 @@ func _cry(m, was: float, _dt: float, hero) -> void:
 		_up(m)
 
 
+## Which way it sends its wave, down the picture to the right or to the left: the way that leaves him a lee within reach.
+func _way_over(hero) -> Vector2:
+	var best := Vector2(1, 0) if hero.world.x - ground.home.x >= hero.world.y - ground.home.y else Vector2(0, 1)
+	var least := INF
+	for way in [Vector2(1, 0), Vector2(0, 1)]:
+		for q in ground.stands_at:
+			var p: Vector2 = Vector2(q[0], q[1]) + way * 1.2
+			if p.distance_to(ground.home) < 8.0 and p.distance_to(hero.world) < least - 0.5:
+				least = p.distance_to(hero.world)
+				best = way
+	return best
+
+
 ## WHERE HE IS SAFE FROM IT: behind each stone and trunk of the glade the fog draws back, a calm strip of bare ground, before the wave is there.
 func _lees(way: Vector2, k: float) -> void:
 	if k <= 0.0:
 		return
 	for q in ground.stands_at:
 		var p := Vector2(q[0], q[1])
-		if p.distance_to(ground.home) > 8.0:
+		if p.distance_to(ground.home) > 8.6:
 			continue
 		for i in 4:
 			ground.part(p + way * (0.5 + i * 0.55), 1.05 - 0.12 * i, k)

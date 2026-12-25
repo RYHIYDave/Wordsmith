@@ -100,6 +100,8 @@ float walled(vec2 q) {
 float based(vec2 q, vec4 m) {
 	if (m.r < 0.02) { return m.g * 128.0 * 0.6; }
 	float b = max(R(q * 0.9 + vec2(clock * 5.0, clock * 0.7)), 0.62 * R(q * 0.8 + vec2(300.0 - clock * 4.0, 170.0 + clock * 0.5)));
+	// (whole fog: two readings; only where it thins out more)
+	if (m.r > 0.98) { return deep * clamp(0.04 + 1.16 * b, 0.0, 1.3) + m.g * 128.0 * (0.72 + 0.4 * b); }
 	float f = G(q - vec2(clock * 3.0, 0.0)) - 0.5;
 	float lie = lies(q, m.r, f);
 	return deep * clamp(0.04 + 1.16 * b + 0.12 * f, 0.0, 1.3) * sqrt(lie) * step(0.02, lie) + m.g * 128.0 * (0.72 + 0.4 * b) * smoothstep(0.02, 0.4, lie);
@@ -113,9 +115,12 @@ void fragment() {
 	if (foot > -1e8) { row += (texture(grain, vec2(p.x / 260.0, 0.37)).g - 0.5) * 18.0; }
 	float low_ = deep * 1.32;
 	float z = -1.0;
-	float gap = full > 0.5 ? 5.5 : 9.0;
+	float gap = full > 0.5 ? 7.0 : 11.0;
 	float at = top;
 	float step_ = 0.0;
+	// (how far over the fog the step before was, how far under it this one is: where between them it is met)
+	float over = 0.0;
+	float under = 0.0;
 	for (int i = 0; i < 40; i++) {
 		if (at <= 0.6 - gap) { break; }
 		float zc = max(at, 0.6);
@@ -124,25 +129,30 @@ void fragment() {
 		vec4 m = texture(cuts, (q - org) / span);
 		float h = max(waved(q), walled(q));
 		if (h < zc && m.g * 143.0 + (m.r > 0.02 ? low_ : 0.0) > zc) { h = max(h, based(q, m)); }
-		if (h > zc) { z = zc; break; }
+		if (h > zc) { z = zc; under = h - zc; break; }
+		over = max(zc - h, 0.01);
 		step_ = at > low_ + gap ? gap * 1.7 : gap;
 		at -= step_;
 	}
 	vec4 c = vec4(0.0);
 	vec2 q = p;
 	if (z > 0.0) {
-		// (just where it is met)
+		// (just where it is met: between the two, by how far each was off, and once more)
 		float lo = z;
 		float hi = z + step_;
-		for (int i = 0; i < (full > 0.5 ? 4 : 2); i++) {
-			float m = (lo + hi) * 0.5;
-			if (H(p + vec2(0.0, m)) > m) { lo = m; } else { hi = m; }
+		if (step_ > 0.0) {
+			float m = mix(lo, hi, under / (under + over));
+			float d = H(p + vec2(0.0, m)) - m;
+			if (full > 0.5) {
+				if (d > 0.0) { m = mix(m, hi, d / (d + over)); } else { m = mix(lo, m, under / (under - d + 0.001)); }
+				d = 0.0;
+			}
+			z = clamp(m + min(d, 0.0), lo, hi);
 		}
-		z = lo;
 		q = p + vec2(0.0, z);
-		float hx = (H(q + vec2(5.0, 0.0)) - H(q - vec2(5.0, 0.0))) / 10.0;
+		float hx = (H(q + vec2(5.0, 0.0)) - (full > 0.5 ? H(q - vec2(5.0, 0.0)) : z)) / (full > 0.5 ? 10.0 : 5.0);
 		float back_ = H(q - vec2(0.0, 3.0));
-		float hy = (H(q + vec2(0.0, 2.5)) - back_) / 11.0;
+		float hy = (z - back_) / 6.0;
 		// (deep, its sides are higher, not steeper: they do not go black)
 		float soft_ = 1.0 / max(1.0, deep / 24.0);
 		vec3 n = normalize(vec3(-hx * soft_, -hy * soft_, 1.0));
@@ -325,8 +335,9 @@ func _lay(m, L) -> void:
 	if _heap == null:
 		_heap = _soft.duplicate()
 		var g2 := Gradient.new()
-		g2.offsets = PackedFloat32Array([0.0, 0.3, 0.65, 1.0])
-		g2.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0.82), Color(1, 1, 1, 0.3), Color(1, 1, 1, 0)])
+		# (round on top, not a spire)
+		g2.offsets = PackedFloat32Array([0.0, 0.25, 0.5, 0.75, 1.0])
+		g2.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0.94), Color(1, 1, 1, 0.68), Color(1, 1, 1, 0.24), Color(1, 1, 1, 0)])
 		_heap.gradient = g2
 	_view = SubViewport.new()
 	_view.size = Vector2i(SIDE, SIDE)
@@ -767,15 +778,17 @@ func _leave() -> void:
 ## The strip of it before one who stands at `p`, `wide` world px to either side.
 func _skirt(who, p: Vector2, wide: float, top: float) -> void:
 	var s := Iso.to_screen(p.x, p.y).round()
+	# (as far below its foot as its paws reach; no further, or it lies over the pines before the glade)
+	var under_ := 14.0 + maxf(0.0, wide - 80.0) * 0.45
 	var g = _skirts.get(who)
 	if g == null:
-		var q := _poly(Rect2(-wide, -top - 8.0, wide * 2.0, top + 22.0))
+		var q := _poly(Rect2(-wide, -top - 8.0, wide * 2.0, top + 8.0 + under_))
 		mgr.stands.add_child(q)
 		g = [q, 0, top]
 		_skirts[who] = g
 	g[1] = Engine.get_process_frames()
 	if absf(float(g[2]) - top) > 1.0:
 		g[2] = top
-		g[0].polygon = PackedVector2Array([Vector2(-wide, -top - 8.0), Vector2(wide, -top - 8.0), Vector2(wide, 14), Vector2(-wide, 14)])
+		g[0].polygon = PackedVector2Array([Vector2(-wide, -top - 8.0), Vector2(wide, -top - 8.0), Vector2(wide, under_), Vector2(-wide, under_)])
 	g[0].position = s + Vector2(0, 0.6)
 	_give(g[0].material, s.y, top)

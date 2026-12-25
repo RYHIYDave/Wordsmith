@@ -7,6 +7,7 @@
 ##     --seed= --end=9`; `--music=1`: the same run again, only its music heard)
 ##   `--what=page`   the moments of its drawn page (docs/audit/2026-12-23/wolf-fight/) staged one by one, bare: `--pose=walk,lane,wake,snap,tumble,ring,found,howl,
 ##     wave,lee,leg,deep,trench,end` (left out: all), and its signs at half their warning (`sign_snap,sign_leap,sign_wave,sign_leg`)
+##   `--what=arrive` its arrival, bare, a picture at each of the seconds SEEN says
 ##   `--what=fight`  a real fight, both their lives real, the hero played by `_play`: `--secs=70`. Prints WOLFFIGHT lines. For a film:
 ##     `--frames=<dir>` keeps every picture as the phone shows it from the frame WOLFFIGHT WALKS IN says, the sound from --write-movie
 extends RefCounted
@@ -73,6 +74,8 @@ func run(main, hero, d: String) -> void:
 			await _held_still()
 		"page":
 			await _page()
+		"arrive":
+			await _arrives()
 		_:
 			await _poses()
 
@@ -1220,10 +1223,10 @@ func _page() -> void:
 			"wake", "sign_snap", "sign_leg":
 				await _again(mid)
 				W.now = "leg" if what == "sign_leg" else "snap"
-				boss.world = h.world + Vector2(-3.9, 2.6)
+				boss.world = h.world + Vector2(-4.0, 4.6)
 				W.to("under", 1.5)
 				W.hump_t = 0.0
-				W.path = [4.7, PI * 0.75 + 0.3, 4.7, PI * 0.75, off]
+				W.path = [6.2, PI * 0.75 + 0.35, 6.2, PI * 0.75, off]
 				await _till(func(): return W.pt > (1.12 if what == "wake" else 1.46) or W.ph != "under")
 			"snap", "tumble", "leg":
 				await _again(mid)
@@ -1234,9 +1237,6 @@ func _page() -> void:
 					await _till(func(): return W.pt > 0.2)
 				elif what == "leg":
 					await _till(func(): return W.ph == "haul" and W.pt > 1.0)
-					for i in 12:
-						var w := Vector2.from_angle(i * TAU / 12.0)
-						print("WOLFPAGE   way %s: %s" % [Iso.to_screen(w.x, w.y).snapped(Vector2(1, 1)), [6.0, 7.5, 9.0, 10.5].map(func(L): return snappedf(M.prison_anew.region_at(G.home + w * L).r, 0.01))])
 				else:
 					await _till(func(): return W.pt > 0.12)
 					h.auto_attack = true
@@ -1260,11 +1260,13 @@ func _page() -> void:
 			"howl", "wave", "sign_wave", "lee":
 				var at := Vector2(1.6, 0.4)
 				if what == "lee":
-					var q: Array = G.stands_at[0]
+					var least := INF
 					for x in G.stands_at:
-						if Vector2(x[0], x[1]).distance_to(G.home) < Vector2(q[0], q[1]).distance_to(G.home):
-							q = x
-					at = Vector2(q[0], q[1]) - G.home + Vector2(1.2, 0.0)
+						for way in [Vector2(1, 0), Vector2(0, 1)]:
+							var p: Vector2 = Vector2(x[0], x[1]) - G.home + way * 1.2
+							if p.length() < least:
+								least = p.length()
+								at = p
 				await _again(at)
 				W._to_rock(boss, h)
 				await _till(func(): return W.ph == "cry" and W.pt > (0.95 if what == "howl" else 0.99))
@@ -1294,6 +1296,10 @@ func _page() -> void:
 				W.to("tumble", 1.6)
 				W.life_at = -1.0
 				await _till(func(): return W.pt > 0.5)
+				# (no drops over its end: held back for the pictures)
+				boss.summoned = true
+				boss.carries = []
+				boss.xp = 0.0
 				boss.hurt(1e9)
 				print("WOLFPAGE dead: %s" % boss.dead)
 				var i := 0
@@ -1315,4 +1321,37 @@ func _page() -> void:
 		_nothing_over()
 		await _snap(what)
 		print("WOLFPAGE %s: %s %.2f; it %s, he %s; %d strips" % [what, W.ph, W.pt, (boss.world - G.home).snapped(Vector2(0.1, 0.1)), (h.world - G.home).snapped(Vector2(0.1, 0.1)), G._skirts.size()])
+	print("WOLFPAGE done")
+
+
+const SEEN := [0.5, 1.0, 1.85, 2.0, 2.2, 2.7, 3.5]
+
+
+func _arrives() -> void:
+	await _as("warrior")
+	h.unhurt = true
+	_alone()
+	_taught()
+	h.world = M._free_near(boss.world + Vector2(7.6, 2.4))
+	h._place()
+	await _till(func(): return false, 1.6)
+	var i := 0
+	var w := 0.0
+	while w < 16.0 and i < SEEN.size() and is_instance_valid(boss):
+		var s = Arrival.of(boss)
+		var on_: bool = boss.cine != null and s != null
+		h.unhurt = true
+		if h.scene_on:
+			h.auto_dir = Vector2.ZERO
+		elif boss.cine == null:
+			_go(boss.world - h.world)
+		RenderingServer.render_loop_enabled = on_ and s.t >= float(SEEN[i]) - 0.07
+		await M.get_tree().process_frame
+		_nothing_over()
+		w += M.get_process_delta_time()
+		if on_ and s.t >= float(SEEN[i]):
+			await _snap("arrive%d" % i)
+			print("WOLFPAGE arrive%d: %.2f" % [i, s.t])
+			i += 1
+	RenderingServer.render_loop_enabled = true
 	print("WOLFPAGE done")
