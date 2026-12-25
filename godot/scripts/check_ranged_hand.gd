@@ -64,7 +64,7 @@ const WARNS := {
 	"moth": {"stab": [0.0, 0.55], "gstab": [0.0, 0.55], "over": [0.2, 1.2], "legs": [0.0, 0.3], "pass": [0.0, 0.8], "cling": [0.1, 1.0], "coil": [0.1, 0.5], "tongue": [0.0, 0.4], "swarm": [0.5, 1.5], "rush": [0.0, 0.6], "eyes": [0.3, 1.4], "shake": [0.2, 1.0], "burstout": [0.0, 0.4]},
 }
 ## The threat-readers the fights' own checks have: [the check, how many seconds ahead it is asked].
-const EYES := {"stoker": ["check_stoker_anew", 0.45], "stag": ["check_stag_anew", 0.6], "queen": ["check_queen_anew", 0.7], "gking": ["check_gking_anew", 0.6],
+const EYES := {"stoker": ["check_stoker_anew", 0.6], "stag": ["check_stag_anew", 0.6], "queen": ["check_queen_anew", 0.7], "gking": ["check_gking_anew", 0.6],
 	"ratking": ["check_ratking_fight", 0.8], "moth": ["check_moth_fight", 0.75], "headsman": ["check_headsman_fight", 0.0], "unfinished": ["check_unfinished_fight", 0.0]}
 
 
@@ -144,7 +144,7 @@ func _start(b) -> void:
 		P.kind = kind
 		P._boss = b
 	B = {"boss": kind, "cls": str(h.cls), "hand": how, "moves": [], "whole": h.max_life + h.max_barrier, "life": b.max_life, "blows": [], "falls": 0, "fell_at": [], "worst": 0.0, "worst_by": "",
-		"d": {"n": 0, "sum": 0.0, "near": 0, "band": 0, "far": 0}, "pic": {"boss_out": 0.0, "boss_cut": 0.0, "hero_out": 0.0, "longest": 0.0, "at": 0.0}, "vain": {"longest": 0.0, "at": 0.0, "all": 0.0, "stands": 0.0},
+		"d": {"n": 0, "sum": 0.0, "near": 0, "band": 0, "far": 0}, "pic": {"boss_out": 0.0, "boss_cut": 0.0, "hero_out": 0.0, "longest": 0.0, "at": 0.0, "unseen": 0.0, "unseen_longest": 0.0, "unseen_at": 0.0, "unseen_doing": {}}, "vain": {"longest": 0.0, "at": 0.0, "all": 0.0, "stands": 0.0},
 		"shots": {"n": 0, "hit": 0, "spent": 0, "stopped": 0, "seen": 0, "at": []}, "blind": 0.0, "heat": {}, "awake": {}, "clear": 0.0, "gone": 0.0}
 	_now = {}
 	_walks = 0.0
@@ -156,9 +156,21 @@ func _start(b) -> void:
 	_goal = Vector2.INF
 	_hot_t = -1.0
 	_stand_i = -1
+	_blinds = 0.0
+	if h.blow_log != null:
+		h.blow_log.clear()
 	_seen_n = 0
+	_left = 1.0
 	_b_was = b.world
 	print("RANGEDHAND %s begins: %s against %s, his hall %s, he at %s, the hero %.1f off, his life %d" % [how, h.cls, kind, _room, b.world, h.world.distance_to(b.world), b.max_life])
+
+
+var _left := 1.0
+
+
+func _exit_tree() -> void:
+	if on:
+		_over("time")
 
 
 func _over(why: String) -> void:
@@ -167,7 +179,7 @@ func _over(why: String) -> void:
 	B["t"] = snappedf(t, 0.1)
 	B["won"] = why == "won"
 	B["why"] = why
-	B["left"] = snappedf(boss.life / boss.max_life, 0.01) if is_instance_valid(boss) and why != "won" else 0.0
+	B["left"] = snappedf(_left, 0.01) if why != "won" else 0.0
 	for k in ["pic", "vain", "d"]:
 		for q in B[k]:
 			if B[k][q] is float:
@@ -180,8 +192,9 @@ func _over(why: String) -> void:
 func _process(dt: float) -> void:
 	if M == null:
 		return
+	# (gone without having fallen: the check's own time was over)
 	if on and (not is_instance_valid(boss) or boss.dead):
-		_over("won")
+		_over("won" if is_instance_valid(boss) or _left < 0.03 else "time")
 		return
 	if on and not h.alive:
 		_over("fell")
@@ -193,8 +206,9 @@ func _process(dt: float) -> void:
 		if b.h2 != null and b.h2.has_method("in_wall") and b.h2.in_wall():
 			return
 		_start(b)
-	if h != M.hero or _find() == null and not is_same(_find(), boss):
-		_over("left")
+	_left = boss.life / boss.max_life
+	if h != M.hero:
+		_over("time")
 		return
 	_moves_seen()
 	if P != null:
@@ -209,6 +223,9 @@ func _process(dt: float) -> void:
 	h.auto_lunge = Vector2.INF
 	if how in ["still", "stand"]:
 		h.life = h.max_life
+		if how == "still" and M._arg("share") == "" and boss.life < boss.max_life * 0.1 and t < 75.0:
+			# (long enough to see all he does)
+			boss.life = boss.max_life * 0.1
 		if M._arg("share") != "":
 			boss.life = maxf(boss.life, boss.max_life * float(M._arg("share")))
 	if how == "stand":
@@ -402,11 +419,35 @@ func _soonest(p: Vector2) -> float:
 	return s
 
 
+## (his `dangers` are handed out once: the check's own hand has had them; asked again as if it had not)
+func _chained_dangers() -> Array:
+	var a = R.act
+	if a == null or a.get("_rt", false):
+		return []
+	var told = a.get("told", false)
+	var n = a.get("n")
+	a["told"] = false
+	if a.has("_rn"):
+		a["n"] = a["_rn"]
+	else:
+		a.erase("n")
+	var got: Array = R.dangers(boss)
+	a["_rt"] = a.get("told", false)
+	if a.has("n"):
+		a["_rn"] = a["n"]
+	a["told"] = told
+	if n != null:
+		a["n"] = n
+	else:
+		a.erase("n")
+	return got
+
+
 ## Out of what is coming: whether he is busy with it.
 func _dodges(dt: float) -> bool:
 	var p: Vector2 = h.world
 	if kind == "chained":
-		for d in R.dangers(boss):
+		for d in _chained_dangers():
 			d["born"] = t
 			d["strike"] = t + float(d["len"])
 			d["until"] = t + float(d["until_in"])
@@ -447,7 +488,8 @@ func _dodges(dt: float) -> bool:
 		return false
 	if _hot_t < 0.0:
 		_hot_t = 0.0
-		_react = randf_range(0.25, 0.55)
+		# (a middling hand: about six tenths of a second, as the one up close; now and then late)
+		_react = randf_range(0.4, 0.7) if randf() < 0.75 else randf_range(0.8, 1.1)
 	_hot_t += dt
 	if _hot_t < _react:
 		return false
@@ -562,11 +604,11 @@ func _far_hand(dt: float) -> void:
 		_go(to if straight else M._monsters.flow_dir(p, _field if _field != null else M._monsters.flow_to(_goal)))
 	# (HE RUNS OR HE SHOOTS, not both: a shot roots him. Too near, he runs till he has his distance again; but one who is busy with a move that does not
 	# reach him, or lies there, he shoots at)
-	if d < w.x - 0.8 or not _way_clear(p, b):
+	if d < w.x - 0.8 or d > w.y + 0.7 or not _way_clear(p, b):
 		_runs = true
-	elif d > w.x + 0.5 or _goal == Vector2.INF:
+	elif d > w.x + 0.5 and d < w.y or _goal == Vector2.INF:
 		_runs = false
-	var busy: bool = _raw()[1] != "" and d > 4.2 and not _hot(p)
+	var busy: bool = _raw()[1] != "" and d > 4.2 and d < w.y + 0.7 and not _hot(p)
 	if not _runs or busy or _helpers().any(func(m): return m.world.distance_to(p) < 1.7):
 		_shoots()
 		if h.auto_attack and not _runs:
@@ -751,6 +793,10 @@ func _moves_seen() -> void:
 		_now["moved"] = true
 	if how == "still":
 		_picture(r)
+	# (`--peek=1.0`: and a small picture of the whole screen every so many seconds, to look the run over)
+	if M._arg("peek") != "" and int(t / float(M._arg("peek"))) != _peeks:
+		_peeks = int(t / float(M._arg("peek")))
+		_peek(_peeks)
 
 
 func _close(at: float) -> void:
@@ -781,6 +827,14 @@ func _moved(what := "") -> void:
 		_now["moved"] = true
 	elif not B["moves"].is_empty():
 		B["moves"].back()["moved"] = true
+
+
+var _peeks := -1
+func _peek(n: int) -> void:
+	await RenderingServer.frame_post_draw
+	var im: Image = M.get_viewport().get_texture().get_image()
+	im.resize(im.get_width() / 2, im.get_height() / 2, Image.INTERPOLATE_LANCZOS)
+	im.save_jpg("%s/peek_%s_%s_%03d.jpg" % [dir, kind, h.cls, n], 0.85)
 
 
 ## (a picture of each move that strikes a place on the floor, at half its warning)
@@ -910,12 +964,42 @@ func after(dt: float) -> void:
 		B["clear"] += dt
 	_picture_holds(dt)
 	_shots_fly()
+	# (is he drawn at all?)
+	if M._arg("tell") != "" and boss.get("_sprite") != null and not kind in ["ratking", "moth"] and (boss._sprite.texture == null or not boss.visible or not boss._sprite.is_visible_in_tree()):
+		print("RANGEDTELL UNSEEN %.2f %s: texture %s, he %s, sprite %s, at %s" % [t, _raw()[1], boss._sprite.texture != null, boss.visible, boss._sprite.is_visible_in_tree(), boss.position])
 	var tile := "%d,%d" % [floori(p.x), floori(p.y)]
 	B["heat"][tile] = snappedf(float(B["heat"].get(tile, 0.0)) + dt, 0.01)
 
 
 ## Are both of them in the picture, whole?
 const WIDE := {"warden": 0.42, "headsman": 0.4, "stoker": 0.5, "chained": 0.45, "amalgam": 0.6, "unfinished": 0.45, "queen": 0.55, "stag": 0.6, "ratking": 0.75, "princess": 0.35, "gking": 0.4, "moth": 0.7}
+
+
+const Sight := preload("res://scripts/sight.gd")
+var _blinds := 0.0
+
+
+func _drawn() -> bool:
+	if R != null and R.has_method("seen_by"):
+		return R.seen_by(boss)
+	# (a floor without the dark over what is not seen yet shows all: main.gd)
+	if M.look == null or not M.looked or not M.look._fogged:
+		return true
+	var to: Vector2 = boss.world - h.world
+	var d := to.length()
+	if d > Sight.RADIUS:
+		return false
+	var end := Vector2i(floori(boss.world.x), floori(boss.world.y))
+	var s := 0.0
+	while s <= d:
+		var q: Vector2 = h.world + to / maxf(d, 0.01) * s
+		var x := Vector2i(floori(q.x), floori(q.y))
+		if x == end:
+			return true
+		if not M.map.sight_at(x.x, x.y):
+			return false
+		s += Sight.STEP
+	return true
 
 
 func _picture_holds(dt: float) -> void:
@@ -940,6 +1024,18 @@ func _picture_holds(dt: float) -> void:
 			Pic["boss_out"] += dt
 		elif not glass.encloses(body):
 			Pic["boss_cut"] += dt
+	# (NOT DRAWN AT ALL: the game shows a monster only while the hero sees the tile it stands on, sight.gd RADIUS tiles off at the most; many checks see all, so it
+	# is reckoned here)
+	if not _drawn():
+		Pic["unseen"] += dt
+		_blinds += dt
+		var doing: String = _raw()[1] if _raw()[1] != "" else "walks"
+		Pic["unseen_doing"][doing] = snappedf(float(Pic["unseen_doing"].get(doing, 0.0)) + dt, 0.01)
+		if _blinds > float(Pic["unseen_longest"]):
+			Pic["unseen_longest"] = _blinds
+			Pic["unseen_at"] = t
+	else:
+		_blinds = 0.0
 	_outs = _outs + dt if gone else 0.0
 	if _outs > float(Pic["longest"]):
 		Pic["longest"] = _outs

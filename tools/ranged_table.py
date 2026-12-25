@@ -41,6 +41,9 @@ for b in ORDER:
     print(f"  nothing asked of the hero: longest {q[0]:.1f} s (from {q[1]:.0f}, {q[2]}); each {[round(x[0],1) for x in sorted(quiet, reverse=True)]}")
     P = [r['pic'] for r in R]
     print(f"  out of the picture: boss {100*sum(p['boss_out'] for p in P)/T:.1f}% (longest {max(p['longest'] for p in P):.1f} s), cut by its edge {100*sum(p['boss_cut'] for p in P)/T:.1f}%, hero {100*sum(p['hero_out'] for p in P)/T:.1f}%")
+    U = collections.Counter()
+    for q in P: U.update(q.get('unseen_doing', {}))
+    print(f"  not drawn though he is there: {100*sum(p.get('unseen',0) for p in P)/T:.1f}% (longest {max(p.get('unseen_longest',0) for p in P):.1f} s; at " + ', '.join(f'{k} {v:.0f} s' for k, v in U.most_common(5)) + ')')
     S = [r['shots'] for r in R]; ns = sum(s['n'] for s in S)
     at = collections.Counter((round(a[0]), round(a[1])) for s in S for a in s['at'])
     print(f"  shots {ns}: struck {pc(sum(s['hit'] for s in S),ns)}%, spent {pc(sum(s['spent'] for s in S),ns)}%, stopped {pc(sum(s['stopped'] for s in S),ns)}%, of them on the way to him in plain sight {sum(s['seen'] for s in S)}: {at.most_common(6)}")
