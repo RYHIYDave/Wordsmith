@@ -265,7 +265,7 @@ func _film() -> void:
 			for g in ["shout", "heave"]:
 				F.since[g] = F.clock
 			# (first to the middle of the square, then his great moves)
-			if F.tolls_since >= 1 and F.rest <= 0.05 and (not Bare.ON or boss.world.distance_to(_mid()) < 3.0 or F.tolls_since > 2):
+			if F.tolls_since >= 1 and F.rest <= 0.05 and (not Bare.ON or boss.world.distance_to(_mid()) < 3.0 or F.tolls_since > int(M._arg("waits") if M._arg("waits") != "" else "1")):
 				var g: String = order.pop_front()
 				F.tolls_since = 0
 				F.go(boss, g)
@@ -542,13 +542,14 @@ func _play(dt: float) -> void:
 		# (three strides before him, no more: farther off he stands and tolls)
 		var there: Vector2 = boss.world + on * 2.9
 		_go(there - p if p.distance_to(there) > 0.3 else Vector2.ZERO)
-		h.auto_attack = d < 2.3
+		h.auto_attack = d < 2.3 and fmod(F.clock, 4.0) > float(M._arg("breath") if M._arg("breath") != "" else "0")
 		return
 	_leading = false
 	# (near: beside him, in a film never between him and the camera)
 	if clever and _filmed() and F.move in ["", "ears", "tossed", "onback", "beat", "still"]:
 		var a := Vector2(1, -1).normalized()
-		_round(a if to.dot(a) < 0.0 else -a, 1.5, true)
+		# (no greedy hand: now and then he only looks, `--breath=0.8` of each four seconds)
+		_round(a if to.dot(a) < 0.0 else -a, 1.5, fmod(F.clock, 4.0) > float(M._arg("breath") if M._arg("breath") != "" else "0"))
 		return
 	if d > 1.75:
 		_go(to)
