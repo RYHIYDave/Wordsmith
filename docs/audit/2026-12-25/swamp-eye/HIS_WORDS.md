@@ -73,3 +73,6 @@ In this chat:
   Read as: HIS YES TO SEQUENCE 7, the big pink laser out of his eye that follows the hero, as filmed. Next: sequence 8, both arms rake the platform into his mouth, shown alone.
 - By 18:30, beside it, of the five films in one question: "Why didn't you?"
   Read as: why they were not shown one at a time. Answered: each was sent as it was done but with no question, and the five were then put in one, which was wrong.
+- By 18:30, to the film of sequence 8 (9_he_rakes_the_platform.mp4 at dbf58698), shown alone: "The wagon looks really bad in the rake"
+  Read as: NO YES YET TO SEQUENCE 8. What is wrong is the wagon in it: how it looks as the arms take it and in his mouth. Nothing said against the arms or the rest. To be mended, then sequence 8 is
+  shown again, alone, before sequence 9.

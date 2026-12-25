@@ -822,7 +822,7 @@ static func _wants(f) -> Array:
 	if k == "bite" or k == "jam":
 		return ["wreck", "bits", "maw", "piece"]
 	if k == "rake":
-		return ["wreck", "bits", "rakel" if f.side < 0 else "raker"]
+		return ["wreck", "bits", "rakel" if f.side < 0 else "raker"] + (["roll", "held"] if not f.wrecks.is_empty() or f.mv.get("jam", false) else [])
 	if f.ph == 2:
 		out.erase("chew")
 	return out
@@ -1240,6 +1240,9 @@ static func _light(dt: float) -> void:
 			n.own.set_shader_parameter("rose", rose_)
 			# (what he holds is wood: in his gold it would be wire)
 			n.own.set_shader_parameter("eye", on_him if not (lies_ and str(k).begins_with("wreck") or str(k).begins_with("ate") and G["f"].mode == "belly" and G["f"].belly.eye in ["strike", "stuck", "up"] and G["f"].belly.timber) else Vector4.ZERO)
+			if G["f"].mode == "fight" and G["f"].mv.get("k", "") == "rake" and str(k).begins_with("wreck"):
+				# (close by his eye a wagon in all his gold would be a wagon of wire)
+				n.own.set_shader_parameter("eye", Vector4.ZERO)
 			n.own.set_shader_parameter("t", G["t"])
 			n.own.set_shader_parameter("hill", hill_)
 			n.own.set_shader_parameter("run", runs if k in ["him", "near"] else 0.0)
@@ -1249,7 +1252,7 @@ static func _light(dt: float) -> void:
 			n.own.set_shader_parameter("bitten", int(G.get("cut_n", 0)))
 			n.own.set_shader_parameter("isle", G.get("cut_isle", Vector4.ZERO))
 			n.own.set_shader_parameter("bare", 1.0 if G.get("inside", false) else 0.0)
-			n.own.set_shader_parameter("paler", int(G.get("paler", 0)) if lies_ and str(k).begins_with("wreck") else 0)
+			n.own.set_shader_parameter("paler", int(G.get("paler", 0)) if lies_ and str(k).begins_with("wreck") else (1 if G["f"].mv.get("k", "") == "rake" and (str(k).begins_with("wreck") or str(k) == "held" and G["f"].side < 0) else 0))
 			n.own.set_shader_parameter("inside", 1.0 if G.get("inside", false) else 0.0)
 	for k in G["limbs"]:
 		var q: Limb = G["limbs"][k]
@@ -2281,7 +2284,8 @@ static func _rakes(f, M: Dictionary, t: float, dt: float) -> void:
 		aside = 2.4 * sin(t * 71.0)
 		into = 20.0 * sm(shuts - 0.45, shuts - 0.05, t)
 	elif t < shuts:
-		k = 9 if t < shuts - 0.034 else 10
+		# (what comes flying holds them open: they never go to)
+		k = (9 if t < shuts - 0.034 else 10) if not f.wrecks.any(func(w): return w.get("dragged", false)) else 8
 		into = 24.0
 	elif t < over:
 		# (what came with it holds his jaws open)
@@ -2294,6 +2298,10 @@ static func _rakes(f, M: Dictionary, t: float, dt: float) -> void:
 		into = 12.0
 	elif t < gone:
 		var x := t - over
+		if jam and not M.has("snapped"):
+			# (it breaks: his jaws go to through it)
+			M["snapped"] = true
+			_splinters(at + Vector3(e_ * 38.0, 126.0, 52.0), 1.5)
 		k = 11 if x < 0.10 else ((12 if int(x / 0.10) % 2 == 0 else 13) if x < 0.62 else 0)
 		aside = 8.0 * sin(t * 96.0) * exp(-x * 11.0) + 2.0 * sin(t * 2.9)
 		into = 24.0 * (1.0 - sm(0.3, 0.9, x))
@@ -2316,9 +2324,15 @@ static func _rakes(f, M: Dictionary, t: float, dt: float) -> void:
 	# --- his eye in his mouth: it looks over what comes; before his jaws shut it is gone ---
 	var hero := W(G["hero"].x, G["hero"].y, 34.0)
 	if jam and t >= shuts and t < over:
-		var w := {"wagon": 0, "ram": 1, "mast": 2}
-		G["paler"] = 2
-		put("wreck_held", "wreck", 3 + int(w[M["w"]]), o + Vector3(e_ * 52.0, 208.0 + 3.0 * sin(t * 19.0), 44.0), o.z + 60.0)
+		# (IT STANDS ACROSS HIS MOUTH, broken in the middle, each end on the teeth of one of his halves: rendered with him, tools/eye6/jam6.py; so what of him lies before it hides it)
+		put("held", "held", (0 if f.side < 0 else 9) + (k - 14) * 3 + int(KINDS_[M["w"]]), o, o.z + 96.0)
+		var c_ := o + Vector3(e_ * 38.0, 126.0, 52.0)
+		if not M.has("crunch"):
+			M["crunch"] = true
+			G["tip_v"] = float(G["tip_v"]) - 120.0
+			_splinters(c_, 1.0)
+		elif randf() < (0.10 if k == 14 else 0.55):
+			_wood(c_ + Vector3(randf_range(-50, 50), randf_range(-30, 30), 20.0), Vector3(randf_range(-90, 90), randf_range(20, 160), randf_range(20, 160)), 1.4 + 2.6 * randf())
 		var way := 1.0 - (1.0 - sm(0.05, 0.40, t - shuts)) - sm(over - 0.30, over - 0.05, t)
 		var e := (o + Vector3(e_ * 60.0, 90.0, 60.0)).lerp(W(2.3 if f.side < 0 else 14.7, 4.9, 46.0) + Vector3(9.0 * sin(t * 9.0) * exp(-3.0 * fposmod(t, 0.9)), 0.0, 0.0), way)
 		if f.struck > 0.02:
@@ -2329,6 +2343,8 @@ static func _rakes(f, M: Dictionary, t: float, dt: float) -> void:
 		var end := e + Vector3(0.0, -8.0, -14.0)
 		_tongue_along([o + Vector3(e_ * 10.0, -40.0, 10.0), o + Vector3(e_ * 26.0, 30.0, 34.0), o + Vector3(e_ * 56.0, 90.0, 70.0), up_, up_.lerp(end, 0.26) + Vector3(0, 14, 0), up_.lerp(end, 0.52) + Vector3(0, 10, 0), up_.lerp(end, 0.78), end], 26.0)
 		_great(e, hero + Vector3((hero.x - e.x) * 0.6, 0.0, 40.0), "hurt" if f.struck > 0.3 else "", "great", e.z + 8.0, 1.0, maxf(24.0, (e.y * C30 + 13.0) * DOT) if way > 0.9 else INF)
+		# (it opens again as it comes down on the stone: no flash of it before)
+		G["lamp"].w *= sm(0.12, 0.42, t - shuts)
 	elif t > rise - 0.12 and t < shuts - 0.10:
 		var up_ := sm(rise - 0.12, rise + 0.34, t)
 		var home := sm(shuts - 0.42, shuts - 0.12, t)
@@ -2862,8 +2878,58 @@ static func _the_arm(f, M: Dictionary, t: float) -> void:
 
 # --- what he spat ---
 
+const KINDS_ := {"wagon": 0, "ram": 1, "mast": 2}
+## Boards, splinters, dust of wood, out to all sides.
+static func _splinters(at: Vector3, hard: float) -> void:
+	for i in int(70 * hard):
+		var a := randf() * TAU
+		_wood(at + Vector3(cos(a) * 40.0, randf_range(-26, 26), 14.0), Vector3(cos(a) * randf_range(60, 430), randf_range(-40, 420), randf_range(-60, 260)) * (0.7 + 0.3 * hard), 1.6 + 6.0 * pow(randf(), 2.2))
+	for i in int(9 * hard):
+		var a := randf() * TAU
+		_plank(at + Vector3(cos(a) * 30.0, randf_range(-10, 30), 16.0), Vector3(cos(a) * randf_range(90, 360), randf_range(120, 430), randf_range(-40, 220)))
+
+
+## THE ARM ROLLS IT BEFORE ITSELF (`roll`, tools/eye6/jam6.py): over and over about its own length, as fast as it goes along, boards off it at every turn; and with the last of its swing
+## throws it up off the edge into his open mouth, in time for his jaws. What it does not bring so far lies there as it fell.
+const ROLLS := 12
+const FLUNG := 0.36
+static func _rolled(f, w: Dictionary, k: int, at: Vector3) -> void:
+	var M: Dictionary = f.mv
+	var dt: float = G["dt"]
+	var was: float = w.get("wasx", at.x)
+	w["wasx"] = at.x
+	if not w.has("roll"):
+		w["roll"] = 0.0
+		G["tip_v"] = float(G["tip_v"]) + 60.0
+		_splinters(at + Vector3(0, 34.0, 10.0), 0.6)
+	var s := -1.0 if f.side < 0 else 1.0
+	var going: bool = w.get("dragged", false) and M.get("k", "") == "rake" and not M.has("done")
+	w["roll"] = float(w["roll"]) + (at.x - was) / 40.0
+	var p := at + Vector3(0, 9.0 * absf(sin(float(w["roll"]) * 2.0)) if going else 0.0, 0)
+	var deep := INF
+	if going:
+		var x := absf(at.x - was)
+		if x > 1.0:
+			for i in 2:
+				_wood(at + Vector3(randf_range(-40, 40), 8.0, randf_range(-20, 40)), Vector3(s * randf_range(60, 420), randf_range(60, 300), randf_range(-120, 200)), 1.4 + 4.2 * pow(randf(), 2.2))
+			if randf() < 0.07:
+				_plank(at + Vector3(0, 30.0, 10.0), Vector3(s * randf_range(120, 420), randf_range(160, 380), randf_range(-60, 200)))
+		var shuts: float = M["shuts"]
+		var q := clampf((float(M["t"]) - shuts + FLUNG) / FLUNG, 0.0, 1.0)
+		if q > 0.0:
+			var o := rake_at(f.side)
+			w["flew"] = float(w.get("flew", 0.0)) + dt * 15.0 * s
+			p = at.lerp(o + Vector3(-s * 38.0, 74.0, 52.0), q) + Vector3(0, 4.0 * 78.0 * q * (1.0 - q), 0)
+			deep = lerpf(at.z, o.z + 100.0, sm(0.0, 0.5, q))
+	var n := posmod(int(floorf((float(w["roll"]) + float(w.get("flew", 0.0))) / TAU * ROLLS)), ROLLS)
+	put("wreck%d" % w["id"], "roll", k * ROLLS + n, p, deep)
+
+
 static func _wrecks(f) -> void:
 	for w in f.wrecks:
+		if w.has("roll") or w.get("dragged", false):
+			_rolled(f, w, KINDS_[w["k"]], W(w["at"].x, w["at"].y))
+			continue
 		var k: int = {"wagon": 0, "ram": 1, "mast": 2}[w["k"]]
 		var at := W(w["at"].x, w["at"].y)
 		var t: float = float(w["t"]) / float(Feast.SPIT["fly"])

@@ -30,3 +30,11 @@ anywhere on the stone; the far arm clears its far half, the near one its near ha
 - `tools/eye6/rake_force.py`: the weapon is the bend of the rake (joint 26 of 33), the chest the arm's middle; from the game's own tells. H as for his arm: 302.9 dots.
 - The game's answer (`eye_feast_boss.gd`): each arm kicks 13 (`by2["rakeSlams"]`), the second holds 0.1 s; his jaws kick 18. Who is raked is dragged 4.2 tiles (84 game px).
 - He stands clear of the stone and of the obelisk at every picture: `tools/eye6/rakefit.py`; water and stone: `tools/eye6/meets.py`.
+
+## Mended after the owner saw it
+
+25 December 2026, to the film: "The wagon looks really bad in the rake". What was wrong: it slid along upright, a cut-out; it went from the stone's edge into his mouth from one picture to the next; there it
+hung flat and grey, no tooth on it. Now: the arm knocks it over and rolls it before itself, over and over (`roll`, 12 pictures of a turn; boards and splinters off it); with the last 0.36 s of its swing it throws
+it up off the edge into his open mouth, and his jaws no longer go to before it is there; it stands across his mouth, broken in the middle, each end on the teeth of one of his halves (`held`, tools/eye6/jam6.py:
+rendered with him, so his teeth lie before it and its shade on him), shakes as he strains, and flies to pieces as his jaws go to through it. His eye's light no longer flashes over all the water as he shuts on it.
+The same for the ram and the mast, behind either end. The arms, their times, reach and harm are as they were, and so is the card.

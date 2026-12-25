@@ -1,6 +1,6 @@
 # WHAT BELONGS TO HIM, on its sheets (belongs.py, belly.py, men.py made it): python pack2.py <raw dir> <godot/assets/eye_feast> [group ...]
 from pack import *
-ROW=[28,29,20,2,26,27,5,4,7,21,22,23,16,17,18,19,1,12,13,6,9,10,11,14,15,24,30,31,32]; SHY=int(round(SEAPX)); NAMES=dict(hulk=[f'hulk{i}{k}' for i in range(4) for k in (0,1)],wreck=[f'wreck{i:02d}' for i in range(21)],rim=[f'rim{b}{n}' for b in range(5) for n in (0,1)])
+ROW=[28,29,20,2,26,27,5,4,7,21,22,23,16,17,18,19,1,12,13,6,9,10,11,14,15,24,30,31,32]; SHY=int(round(SEAPX)); NAMES=dict(hulk=[f'hulk{i}{k}' for i in range(4) for k in (0,1)],wreck=[f'wreck{i:02d}' for i in range(21)],rim=[f'rim{b}{n}' for b in range(5) for n in (0,1)],roll=[f'roll{w}{f:02d}' for w in range(3) for f in range(12)])
 def load(raw,n,low=None): z=dict(np.load(f'{raw}/{n}.npz')); return cut(z,float(z['low']) if low is None else low)
 def own(man,out,raw,g,names,fps=0):
     """painted, their light left to the game"""
@@ -54,7 +54,7 @@ def water(man,out,raw,g,names,fps,split=False):
         for i in range(5):
             a=P[12+i][0][...,3]>0; ys=np.nonzero(a.any(1))[0].min(); xs=np.nonzero(a.any(0))[0].min(); low=np.where(a.any(0),a.shape[0]-np.argmax(a[::-1],0)-ys,0); n=min(1944,len(low)-xs); F_[i,:n]=low[xs:xs+n]; m=F_[i]>0; F_[i]=np.interp(np.arange(1944),np.nonzero(m)[0],F_[i][m])
         man['groups'][g]['foot']=base64.b64encode(F_.tobytes()).decode()
-DO={'hulk':lambda m,o,r: own(m,o,r,'hulk',NAMES['hulk']),'wreck':lambda m,o,r: own(m,o,r,'wreck',NAMES['wreck'],12),'rim':lambda m,o,r: own(m,o,r,'rim',NAMES['rim']),'bits':lambda m,o,r: flat(m,o,r,'bits',[f'bits{i}' for i in range(6)],edge=False),'fly':lambda m,o,r: flat(m,o,r,'fly',[f'fly{i:02d}' for i in range(24)],edge=False),'drift':lambda m,o,r: flat(m,o,r,'drift',[f'drift{i:02d}' for i in range(14)],edge=False),'piece':lambda m,o,r: flat(m,o,r,'piece',[f'piece{i}' for i in range(5)],edge=False),
+DO={'hulk':lambda m,o,r: own(m,o,r,'hulk',NAMES['hulk']),'wreck':lambda m,o,r: own(m,o,r,'wreck',NAMES['wreck'],12),'rim':lambda m,o,r: own(m,o,r,'rim',NAMES['rim']),'roll':lambda m,o,r: own(m,o,r,'roll',NAMES['roll']),'bits':lambda m,o,r: flat(m,o,r,'bits',[f'bits{i}' for i in range(6)],edge=False),'fly':lambda m,o,r: flat(m,o,r,'fly',[f'fly{i:02d}' for i in range(24)],edge=False),'drift':lambda m,o,r: flat(m,o,r,'drift',[f'drift{i:02d}' for i in range(14)],edge=False),'piece':lambda m,o,r: flat(m,o,r,'piece',[f'piece{i}' for i in range(5)],edge=False),
     'surge':lambda m,o,r: water(m,o,r,'surge',[f'wave{k}' for k in range(12)]+[f'roll{k}' for k in range(5)],15),'bed':lambda m,o,r: flat(m,o,r,'bed',['bed'],0,.75,edge=False),'room':room,'gullet':lambda m,o,r: flat(m,o,r,'gullet',[f'gullet{i}' for i in range(5)],shift=0),'peel':lambda m,o,r: flat(m,o,r,'peel',[f'peel{i:02d}' for i in range(15)],0,.5,shift=0),'drowned':lambda m,o,r: flat(m,o,r,'drowned',[f'man{i:03d}' for i in range(250)],shift=0,lit=.09)}
 if __name__=='__main__':
     raw,out=sys.argv[1:3]; f=f'{out}/feast.json'; man=json.load(open(f)); man['depth']=[D0,D1]

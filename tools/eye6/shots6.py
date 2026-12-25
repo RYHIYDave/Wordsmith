@@ -63,3 +63,9 @@ MELT=[]
 for _i,(_o,_m,_l) in enumerate([(60,.03,.06),(62,.08,.055),(64,.14,.05),(66,.20,.04),(68,.27,.03),(70,.34,.02),(72,.42,.01),(74,.50,.0)]):
     _n=f'm{2*_i:02d}'; pose(_n,(_o,_o-4),_l,0.,0.); SHOTS[_n]['pose']['melt']=_m; SHOTS[_n]['melts']=1; MELT.append(_n)
 GROUPS['melt']=(8,[(n,0,0) for n in MELT])
+# WHAT THE RAKE BROUGHT, BETWEEN HIS TEETH (jam6.py): only what of the wreck is seen, and its shade on him; behind either end, for each of 14 15 16, a wagon, a ram, a mast
+HELD=[]
+for _s in ('rl','rr'):
+    for _k in (14,15,16):
+        for _w in ('wagon','ram','mast'): _n=f'h{_s}{_k}{_w}'; SHOTS[_n]=dict(pose=SHOTS[f'{_s}{_k}']['pose'],held=f'{_s}{_k}'); HELD.append(_n)
+GROUPS['held']=(0,[(n,0,0) for n in HELD])
