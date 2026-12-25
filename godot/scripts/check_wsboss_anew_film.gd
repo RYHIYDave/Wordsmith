@@ -588,7 +588,7 @@ func _direct() -> void:
 		_had = int(A.get("turnedN", 0)) + int(A.get("brokeN", 0))
 	_was_id = id
 	# (a blow close by waits for him to be there; his other moves do not)
-	if id in ["gore", "stomp"] and h.world.distance_to(_b.world) > 2.6:
+	if _staged and id in ["gore", "stomp"] and h.world.distance_to(_b.world) > 2.6:
 		A["wait"] = 0.1
 		return
 	_next += 1

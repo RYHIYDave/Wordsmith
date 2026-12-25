@@ -23,7 +23,10 @@ void fragment() {
 	if (cut_off(world)) {
 		discard;
 	}
-	vec4 c = texelFetch(ink, ivec2(int(texture(TEXTURE, UV).r * 255.0 + 0.5), 0), 0) * tint;
+	vec4 c = texelFetch(ink, ivec2(int(texture(TEXTURE, UV).r * 255.0 + 0.5), 0), 0);
+	// (struck, he flashes where the blow lands, a third of him at most: not all his wool at every arrow)
+	float landed = 1.0 - smoothstep(0.7, 1.0, length((world - struck_at) / vec2(27.0, 30.0)));
+	c *= vec4(min(tint.rgb, vec3(1.0)) + max(tint.rgb - 1.0, vec3(0.0)) * landed, tint.a);
 	if (c.a > 0.3) {
 		vec2 px = TEXTURE_PIXEL_SIZE;
 		float lum = dot(c.rgb, vec3(0.3, 0.5, 0.2));
@@ -40,8 +43,7 @@ void fragment() {
 			if (e) c.rgb = mix(c.rgb, k.rgb * 0.95 + 0.05, min(0.8, l * 1.2));
 		}
 	}
-	// (struck, he flashes where the blow lands, a third of him at most: not all his wool at every arrow)
-	COLOR = vec4(mix(c.rgb, struck.rgb, struck.a * (1.0 - smoothstep(0.7, 1.0, length((world - struck_at) / vec2(27.0, 30.0))))), c.a);
+	COLOR = vec4(mix(c.rgb, struck.rgb, struck.a * landed), c.a);
 }
 """
 const ACT := {"power": "power", "flame": "fire", "frost": "frost", "lightning": "lightning", "poison": "poison"}

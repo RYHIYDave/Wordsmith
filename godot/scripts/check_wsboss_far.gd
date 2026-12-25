@@ -6,7 +6,7 @@ extends "res://scripts/check_wsboss_anew_film.gd"
 
 const AF := preload("res://scripts/act3/ws_anew_floor.gd")
 const FAR := {
-	"far": [["charge", "power", "frost", "flame", "lightning", "charge:left"], ["eruption", "blight", "scald", "wildfire", "thunder", "avalanche", "frostbite"], 0.94],
+	"far": [["charge", "charge:in", "power", "frost", "stomp", "flame", "lightning", "charge:left"], ["eruption", "blight", "scald", "wildfire", "thunder", "fumes", "avalanche", "frostbite"], 0.94],
 }
 const MID := Vector2(12, 12)
 var _went := {}
@@ -23,8 +23,10 @@ var _goal_t := 0.0
 
 
 func fight(main, hero, d: String) -> void:
-	KEEP = float(main._arg("kite")) if main._arg("kite") != "" else 6.8
+	KEEP = float(main._arg("kite")) if main._arg("kite") != "" else 7.2
 	_staged = false
+	# (he rolls as often as a player's thumb would)
+	EVADE_EVERY = 2.0
 	for k in FAR:
 		FILMS_MORE[k] = FAR[k]
 	await super(main, hero, d)
@@ -69,15 +71,19 @@ func _direct() -> void:
 func _place_far(far: float) -> Vector2:
 	var best: Vector2 = h.world
 	var least := INF
+	# (as his boar dies he is thrown clear of it: off from where he comes down, not from the boar)
+	var him: Vector2 = _b.world
+	if _b.h2._id() == "wsboss:fall":
+		him = WX.fall_landing(_b.world.x, _b.world.y, float(_b.h2.a1.get("fx", 1.0)), float(_b.h2.a1.get("fy", 0.0)))
 	for i in 48:
 		for r in [far - 0.8, far, far + 0.7]:
-			var q: Vector2 = _b.world + Vector2.from_angle(TAU * i / 48.0) * r
+			var q: Vector2 = him + Vector2.from_angle(TAU * i / 48.0) * r
 			if q.distance_to(MID) > 7.1:
 				continue
-			var on := Iso.to_screen(q.x - _b.world.x, q.y - _b.world.y)
+			var on := Iso.to_screen(q.x - him.x, q.y - him.y)
 			var cost: float = q.distance_to(h.world) * 0.55 + absf(r - far) * 0.5 + maxf(0.0, absf(on.y) - 34.0) * 0.07 + (0.0 if on.y > -10.0 else 0.8)
 			# (not through him)
-			var by := Geometry2D.get_closest_point_to_segment(_b.world, h.world, q).distance_to(_b.world)
+			var by := Geometry2D.get_closest_point_to_segment(him, h.world, q).distance_to(him)
 			cost += maxf(0.0, 3.4 - by) * 1.6
 			if AF.marked(q, 0.5):
 				cost += 6.0
@@ -125,7 +131,11 @@ func _far_hands() -> void:
 	var off: Vector2 = h.world - _b.world
 	if id == "wsboss:fall":
 		h.auto_attack = false
-		_walk(_place_far(5.6) - h.world, 0.5)
+		if _goal_at == Vector2.INF or _goal_t <= 0.0:
+			_goal_at = _place_far(6.4)
+			_goal_t = 0.5
+		_goal_t -= M.get_process_delta_time()
+		_walk(_goal_at - h.world, 0.3)
 		return
 	if int(_b.h2.a1.get("dying", 0)) != 0:
 		h.auto_attack = false
@@ -165,7 +175,7 @@ func _far_hands() -> void:
 		return
 	_goal_t -= M.get_process_delta_time()
 	var d := off.length()
-	if _goal_at == Vector2.INF and (d < 5.2 or d > KEEP + 1.4 or absf(Iso.to_screen(off.x, off.y).y) > 62.0) and _goal_t <= 0.0:
+	if _goal_at == Vector2.INF and (d < 6.0 or d > KEEP + 1.4 or absf(Iso.to_screen(off.x, off.y).y) > 62.0) and _goal_t <= 0.0:
 		_goal_at = _place_far(KEEP)
 		_goal_t = 0.9
 	if _goal_at != Vector2.INF:
@@ -179,6 +189,7 @@ func _far_hands() -> void:
 			_goal_at = Vector2.INF
 	h.auto_dir = Vector2.ZERO
 	h._turn(-off.normalized())
+	# (not a step or a shot longer in a place his sign lies over)
 	h.auto_attack = true
 
 

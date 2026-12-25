@@ -2567,7 +2567,7 @@ func _ws_turning(boss, act, id: String, t: float, rate: float, dangers: Array, w
 			d["until"] = t + (hit + 0.05) / rate
 		"wsboss:stomp":
 			var S: Dictionary = WSB.A("STOMP")
-			var R := float(TU["stomp"]["reach"])
+			var R: float = boss.h2.stomp_reach(boss)
 			var band := float(TU["stomp"]["band"])
 			var hit := float(S["hit"])
 			var foot := func() -> Vector2: return o + (face.call() as Vector2) * float(TU["stomp"]["foot"])

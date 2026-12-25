@@ -16,7 +16,7 @@ import type { Skeleton, V3 } from './skeleton';
 import { SIGNS } from './wsboss_signs';
 
 /** Its body (four tones and its seam), its light (hair, beard, hands: five, and the hottest). */
-export const BODY7 = ramp7('#12030c', '#22051a', '#420a2c', '#6a103e', '#9a1a54', '#d63474', '#ff6a9c'), LIGHT7 = ramp7('#6a1238', '#a21f56', '#dc3f7c', '#ff6a9c', '#ff9cbc', '#ffcada', '#fff2ee');
+export const BODY7 = ramp7('#1c0614', '#340a26', '#5e123c', '#86194f', '#a82260', '#d63474', '#ff6a9c'), LIGHT7 = ramp7('#6a1238', '#a21f56', '#dc3f7c', '#ff6a9c', '#ff9cbc', '#ffcada', '#fff2ee');
 const HOTTEST: RGB = [255, 250, 232] as unknown as RGB, GOLD: RGB = [255, 206, 120] as unknown as RGB;
 const NAMES = Object.keys(SHADE_INKS), WHICH = new Map<string, [number, number]>();
 NAMES.forEach((n, m) => (SHADE_INKS as unknown as Record<string, readonly string[]>)[n].forEach((c, i) => { if (!WHICH.has(c.toLowerCase())) WHICH.set(c.toLowerCase(), [m, i]); }));
