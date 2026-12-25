@@ -34,6 +34,13 @@ func forget() -> void:
 
 
 func holding(dt: float) -> void:
+	# (her rockets are painted as she charges, one way a frame: none is left to be painted while they fly)
+	for small in ([false, true] if h.has("bigcluster") else [false]):
+		var had := _painted.size()
+		for way in WAYS:
+			rocket_pic(Vector2.from_angle(TAU * way / WAYS), small)
+			if _painted.size() > had:
+				break
 	marks = marks.filter(func(m): return hittable(m))
 	var end := end_of(h.world, h.face, by("reach"))
 	var best = null
