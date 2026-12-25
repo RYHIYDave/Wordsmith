@@ -1,7 +1,7 @@
 #!/bin/bash
 # THE FOUR STILLS FOR THE START SCREEN, made from nothing: tools/title_anew/make.sh [samples 1..5] [which, e.g. "1 4"]
 # Each is built solid (pic<n>.cpp), then painted over by hand (over<n>.py); each in two forms: as wide as a phone, and "tall" for a tablet (the name in two rows).
-# Out: godot/assets/title_anew/<name>.png and <name>_tall.png, 704 x 512 dots. Needs g++ with OpenMP, python3 with numpy and Pillow. Nothing by chance: the same again each time.
+# Out: godot/assets/title_anew/<name>.png and <name>_tall.png, 768 x 512 dots. Needs g++ with OpenMP, python3 with numpy and Pillow. Nothing by chance: the same again each time.
 set -e
 D="$(cd "$(dirname "$0")" && pwd)"; O="$D/../../godot/assets/title_anew"; N="${1:-4}"; W="${2:-1 2 3 4}"; T="${TITLE_TMP:-$(mktemp -d)}"; mkdir -p "$O" "$T"
 name() { case $1 in 1) echo 1_wheel;; 2) echo 2_behind_you;; 3) echo 3_the_name;; 4) echo 4_the_mountain;; esac; }

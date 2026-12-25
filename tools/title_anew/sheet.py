@@ -4,6 +4,7 @@ import sys, os
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from raw import take
+from draw import PX, PY
 SHOTS, MK, REF, OUT = sys.argv[1:5]; BG = (28, 26, 44); PANEL = (54, 50, 78); INK = (236, 232, 244); DIM = (150, 146, 178); os.makedirs(OUT, exist_ok=True)
 HERE = os.path.dirname(os.path.abspath(__file__)); GAME = os.path.join(HERE, '../../godot/assets/title_anew/')
 def font(n):
@@ -16,7 +17,7 @@ def cut(n, who, k, box=None):
     """A figure by itself out of a picture, k times enlarged."""
     im = np.asarray(Image.open(GAME + NAMES[n][0] + '.png').convert('RGB')); w = np.load(f'{MK}/who{n}.npy'); m = np.isin(w, who)
     if n == 1 and who == [2]: r = take(f'{MK}/1a.raw'); m = (r['who'] == 2) & (w == 9)
-    if box: q = np.zeros_like(m); q[132 + box[1]:132 + box[3], 35 + box[0]:35 + box[2]] = True; m &= q
+    if box: q = np.zeros_like(m); q[PY + box[1]:PY + box[3], PX + box[0]:PX + box[2]] = True; m &= q
     ys, xs = np.nonzero(m); y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1; o = np.zeros((y1 - y0, x1 - x0, 4), np.uint8); o[..., :3] = im[y0:y1, x0:x1]; o[..., 3] = m[y0:y1, x0:x1] * 255; o = Image.fromarray(o); return o.resize((o.width * k, o.height * k), 0)
 def ref(f, box, k=1.0):
     im = Image.open(f'{REF}/{f}').convert('RGBA'); im = im.crop(box) if box else im; return im.resize((round(im.width * k), round(im.height * k)), 0 if k >= 1 else Image.LANCZOS)

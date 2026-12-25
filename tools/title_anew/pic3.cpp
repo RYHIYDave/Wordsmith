@@ -59,8 +59,8 @@ int main(int c, char **v) {
   // --- HE ---
   S.who = 1; { V w{X(96, 1.0f), 0, 1.0f}; wordsmith(S, at(w, 1.0f) * turn(0, 128, 0), 30); } S.who = 0;
   // --- THE SMITHY: its floor, its back wall, a beam far up with wheels the chains run over; an anvil before us ---
-  P("dark", {0, -.2f, -2}, {12, .3f, 7}, [](V p) { return p.y; }, [](V p, Surf &s) { F r = std::floor(p.z / .55f), x = p.x / .85f + h1((int)r, 3); if (fr(x) < .04f || fr(p.z / .55f) < .08f) s.v -= 1.4f; s.v += (h2((int)std::floor(x), (int)r, 4) - .5f) * 1.2f; });
-  P("dark", {0, 5, -6.4f}, {14, 8, .5f}, [](V p) { return p.z + 6.2f; }, [](V p, Surf &s) { F r = std::floor(p.y / .42f), x = p.x / .95f + (int(r) & 1) * .5f; if (fr(p.y / .42f) < .07f || fr(x) < .035f) s.v -= 1.3f; s.v += (h2((int)std::floor(x), (int)r, 14) - .5f) * 1.2f - .4f; });
+  P("dark", {0, -.2f, -2}, {18, .3f, 7}, [](V p) { return p.y; }, [](V p, Surf &s) { F r = std::floor(p.z / .55f), x = p.x / .85f + h1((int)r, 3); if (fr(x) < .04f || fr(p.z / .55f) < .08f) s.v -= 1.4f; s.v += (h2((int)std::floor(x), (int)r, 4) - .5f) * 1.2f; });
+  P("dark", {0, 5, -6.4f}, {22, 8, .5f}, [](V p) { return p.z + 6.2f; }, [](V p, Surf &s) { F r = std::floor(p.y / .42f), x = p.x / .95f + (int(r) & 1) * .5f; if (fr(p.y / .42f) < .07f || fr(x) < .035f) s.v -= 1.3f; s.v += (h2((int)std::floor(x), (int)r, 14) - .5f) * 1.2f - .4f; });
   (void)iw;
   // --- HIS TOOLS: on a rail by the trough hammers and tongs, one pair of these leaned on it ---
   { F rx0 = X(596, -5.9f), y0 = Y(74, -5.9f); P("wood", {rx0 + .9f, y0, -6.0f}, {1.5f, .12f, .12f}, [=](V p) { return cbox(p, {rx0 + .9f, y0, -6.0f}, {1.4f, .07f, .06f}, .02f); });

@@ -2,7 +2,7 @@
 import sys, random
 from draw import *
 FAR, NEAR, OUT = sys.argv[1:4]; TALL = len(sys.argv) > 4 and sys.argv[4] == 'tall'
-r = take(FAR); H, W = r['z'].shape; ox, oy = 35, 132; y, x = np.mgrid[0:H, 0:W].astype(np.float32); px, py = x - ox, y - oy
+r = take(FAR); H, W = r['z'].shape; ox, oy = PX, PY; y, x = np.mgrid[0:H, 0:W].astype(np.float32); px, py = x - ox, y - oy
 im = np.zeros((H, W, 3), np.float32); C = lambda h: np.array(rgb(h), np.float32)
 MX, MY, MR = 432, 62, 37
 # --- THE SKY: night in five flat depths round the moon, their edges like torn paper, a little darker each ---

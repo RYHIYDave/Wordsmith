@@ -1,9 +1,10 @@
 ## THE START SCREEN PAINTED ANEW: four stills to choose from, each finished (tools/title_anew/; `--titleanew=1` to `4`, off):
 ##   1 THE WHEEL, 2 RIGHT BEHIND YOU, 3 THE NAME ITSELF, 4 THE WHOLE MOUNTAIN.
 ## The game's name is in the picture, so none is written over it (title.gd, pages_anew.gd title_front).
-##   Each is 704 x 512 dots; a phone held sideways (1266 x 585) sees 633 x 292 of them, from PHONE on. A dot is so many of the
-## screen's as makes the picture cover it, whole ones only. A screen that shows less of its breadth keeps the name in view; one
-## not much wider than it is high (a tablet) has a form of its own, the name in two rows, and what matters most in its middle.
+##   Each is 768 x 512 dots; a phone held sideways (1266 x 585) sees 633 x 292 of them, from PHONE on. It covers the screen: a dot is
+## so many of the screen's, whole ones; where the next whole number would show too little of the picture (many tablets), a half step,
+## its dots then kept crisp by a shader of its own. The name is always in view. A screen not much wider than it is high (a tablet) has
+## a form of its own, the name in two rows. Checked over many real screens: check_title_anew.gd.
 extends Node2D
 
 ## Which picture: 0 none of them, the ring on the hill as before.
@@ -11,16 +12,29 @@ static var PIC := 0
 
 const DIR := "res://assets/title_anew/"
 const FILES := ["", "1_wheel", "2_behind_you", "3_the_name", "4_the_mountain"]
-const SIZE := Vector2i(704, 512)
+const SIZE := Vector2i(768, 512)
 ## Where the phone's own part begins, and how large it is.
-const PHONE := Rect2i(35, 132, 633, 292)
-## So many rows high, a view takes the tablet's form.
-const TALL_FROM := 330
-## (the phone's dots: the name's left end; the middle of a tablet's view)
-const NAME_LEFT := [0, 17, 20, 59, 42]
+const PHONE := Rect2i(67, 132, 633, 292)
+## Less wide than this for its height, a view takes the tablet's form.
+const TALL_UNDER := 1.75
+## The least of the picture a whole step may show before a half step is taken.
+const LEAST := Vector2(500, 236)
+## (the phone's dots: where the name begins and ends, as a phone and as a tablet has it; the middle of a tablet's view)
+const NAME := [[0, 0], [8, 239], [15, 321], [59, 586], [35, 276]]
+const NAME_TALL := [[0, 0], [90, 256], [120, 307], [94, 552], [90, 264]]
 const TALL_MID := [0, 345, 370, 317, 318]
-## (of the rows a view has more than the phone: how many of them lie above)
+const ROOM := 5.0
+## (of the rows a view has more than the phone: how many of them lie above; the most that are cut off above where it has less)
 const ABOVE := 0.65
+const CUT_ABOVE := 20.0
+
+const HALF_STEPS := "shader_type canvas_item;
+// (a dot that is not a whole number of the screen's: its edges only are mixed, by how much of the screen's dot each covers)
+void fragment() {
+	vec2 p = UV / TEXTURE_PIXEL_SIZE;
+	vec2 seam = floor(p + 0.5);
+	COLOR = texture(TEXTURE, (seam + clamp((p - seam) / fwidth(p), -0.5, 0.5)) * TEXTURE_PIXEL_SIZE);
+}"
 
 var n := 1
 var tall := false
@@ -34,24 +48,28 @@ static func on() -> bool:
 
 func _init() -> void:
 	n = clampi(PIC, 1, 4)
-	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
 
-## Laid into a view so large: (how many of the screen's dots one of its own is; the part of the picture seen).
+## Laid into a view so large: `s` how many of the screen's dots one of its own is, `tall` which form, `part` what of the picture is seen (dots).
 static func lay(which: int, view: Vector2) -> Dictionary:
-	var k := maxi(1, maxi(ceili(view.x / SIZE.x - 0.001), ceili(view.y / SIZE.y - 0.001)))
-	var w := ceili(view.x / k)
-	var h := ceili(view.y / k)
-	var tall_ := h >= TALL_FROM
-	var x := 0.0
-	if tall_:
-		x = float(TALL_MID[which]) - w / 2.0
-	else:
-		x = PHONE.size.x / 2.0 - w / 2.0
-		if w < PHONE.size.x:
-			x = minf(x, float(NAME_LEFT[which]) - 7.0)
-	var y := -float(h - PHONE.size.y) * ABOVE
-	return {"k": k, "tall": tall_, "part": Rect2i(clampi(PHONE.position.x + roundi(x), 0, SIZE.x - w), clampi(PHONE.position.y + roundi(y), 0, SIZE.y - h), w, h)}
+	var s := 1.0
+	while view.x / s > SIZE.x + 0.01 or view.y / s > SIZE.y + 0.01:
+		s += 0.5
+	if s != floorf(s) and view.x / ceilf(s) >= LEAST.x and view.y / ceilf(s) >= LEAST.y:
+		s = ceilf(s)
+	var w := view.x / s
+	var h := view.y / s
+	var is_tall := view.x / view.y < TALL_UNDER
+	var name_at: Array = (NAME_TALL if is_tall else NAME)[which]
+	var x := (float(TALL_MID[which]) if is_tall else PHONE.size.x / 2.0) - w / 2.0
+	# (the name in view: from `lo` to `hi` the view may begin; as much cut off on either side where there is no room for all of it)
+	var lo := float(name_at[1]) + ROOM - w
+	var hi := float(name_at[0]) - ROOM
+	x = clampf(x, lo, hi) if lo <= hi else (lo + hi) / 2.0
+	var more := h - PHONE.size.y
+	var y := -more * ABOVE if more > 0.0 else minf(-more * ABOVE, CUT_ABOVE)
+	var at := Vector2(clampf(PHONE.position.x + x, 0.0, SIZE.x - w), clampf(PHONE.position.y + y, 0.0, SIZE.y - h))
+	return {"s": s, "tall": is_tall, "part": Rect2(at.round() if s == floorf(s) else (at * s).round() / s, Vector2(w, h))}
 
 
 ## Put where the screen wants it (title.gd, each frame).
@@ -63,8 +81,18 @@ func place(view: Vector2) -> void:
 	if _tex == null or tall != bool(L["tall"]):
 		tall = bool(L["tall"])
 		_tex = load(DIR + FILES[n] + ("_tall" if tall else "") + ".png")
-	position = -Vector2((L["part"] as Rect2i).position) * float(L["k"])
-	scale = Vector2.ONE * float(L["k"])
+	var s := float(L["s"])
+	position = -((L["part"] as Rect2).position * s).round()
+	scale = Vector2(s, s)
+	if s == floorf(s):
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		material = null
+	else:
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		var m := ShaderMaterial.new()
+		m.shader = Shader.new()
+		m.shader.code = HALF_STEPS
+		material = m
 	queue_redraw()
 
 
