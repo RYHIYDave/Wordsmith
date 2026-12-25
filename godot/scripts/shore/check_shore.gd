@@ -94,6 +94,8 @@ func _walks(p0: Vector2, zoom: float, name: String) -> void:
 			B._tether(boss)
 			_eye(p0 + (Vector2(-0.6, -1.6) if zoom < 1.0 else Vector2(1.2, -1.2)), zoom, 30.0))
 		await _snap("%s_%d" % [name, i])
+		if i == 2:
+			print("SHORE %s: pictures in memory %.1f MB, %d things drawn a frame" % [name, Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)])
 		if M._arg("who") == "1" and i == 1:
 			for q in M.get_tree().root.find_children("*", "Sprite2D", true, false):
 				if q.is_visible_in_tree() and q.texture != null and (q.global_position - boss.global_position).length() < 120.0:
