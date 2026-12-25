@@ -6,6 +6,7 @@
 ##   `--what=ails`   burning, poisoned, chilled, tinted by a word, cut off by a block: none lays a box over him
 ##   `--what=rules`  his numbers, his blow's reach and moment, his irons', as counted in the running game: TKANEW lines
 ##   `--what=hands`  how deadly he is: `--hand=fair` steps out of what he sees, half of it late; `--hand=never` never does. Six heroes, twice each
+##   `--what=page`   BACK TO THE PAGE: eight moments of his fight, bare (`--signs=1`: every move at half its warning; `--which=<name>`: only that one)
 ##   `--what=fight`  a real fight, the hero played: `--secs=60`. Prints TKFIGHT lines. The film's: `--frames=<dir>` keeps every
 ##     picture as the phone shows it, by its number, the sound from --write-movie (30 a second, from picture 0)
 extends RefCounted
@@ -51,6 +52,8 @@ func run(main, hero, d: String) -> void:
 			await _ails()
 		"plates":
 			await _plates()
+		"page":
+			await _page()
 		"piece":
 			await _piece()
 		"rules":
@@ -201,6 +204,86 @@ func _frame() -> void:
 	if M._arg("frames") != "":
 		await RenderingServer.frame_post_draw
 		M.get_viewport().get_texture().get_image().save_jpg("%s/f_%05d.jpg" % [M._arg("frames"), Engine.get_process_frames()], 0.95)
+
+
+## [its name, his act (-1: he stands, -2: he walks, -3: he falls), the seconds into it, where the hero stands from him (tiles), which clip of the plain blow]
+const PAGE := [
+	["1_he_waits", -1, 0.0, Vector2(2.6, -2.2), 0], ["2_he_walks", -2, 0.5, Vector2(2.9, -2.5), 0], ["3_the_key", 0, 0.75, Vector2(1.05, -0.95), 0], ["4_the_irons", 1, 1.12, Vector2(3.0, -2.6), 0],
+	["5_hauled_in", 1, 1.62, Vector2(3.0, -2.6), 0], ["6_the_key_comes_down", 1, 2.47, Vector2(3.0, -2.6), 0], ["7_the_lock", 2, 1.95, Vector2(2.3, -2.0), 0], ["8_his_end", -3, 2.9, Vector2(1.9, -1.7), 0]]
+const SIGNS := [
+	["sign_key_right", 0, 0.375, Vector2(1.05, -0.95), 0], ["sign_key_left", 0, 0.375, Vector2(1.05, -0.95), 1], ["sign_there_and_back", 4, 0.4, Vector2(1.05, -0.95), 0], ["sign_irons", 1, 0.52, Vector2(3.0, -2.6), 0],
+	["sign_key_down", 1, 2.16, Vector2(3.0, -2.6), 0], ["sign_lock", 2, 1.31, Vector2(2.3, -2.0), 0], ["sign_padlock", 5, 0.55, Vector2(2.3, -2.0), 0]]
+
+
+## Nothing of the game's own writing on the picture: no bars, no numbers, no buttons, no map, no names, no lines.
+func _bare() -> void:
+	M._hud.visible = false
+	for n in [M._touch, M._mini]:
+		if n != null:
+			n.visible = false
+	h.bar_off = true
+	M.fx.floaters.clear()
+	M.loot.msgs.clear()
+	for m in M._monsters.list:
+		if is_instance_valid(m) and m.get("_over") != null and is_instance_valid(m._over):
+			m._over.visible = false
+
+
+func _page() -> void:
+	_alone()
+	tk.words = []
+	tk.carries = []
+	tk.set_meta("own_ring", true)
+	await _runs()
+	var home: Vector2 = Vector2(CR.rooms["turnkey"].position) + Vector2(CR.rooms["turnkey"].size) * 0.5 + Vector2(-0.6, 0.4)
+	for P in SIGNS if M._arg("signs") == "1" else PAGE:
+		if M._arg("which") != "" and not str(P[0]).contains(M._arg("which")):
+			continue
+		var rel: Vector2 = P[3]
+		_calm()
+		tk.world = home - rel * 0.5
+		for i in 40:
+			tk.h2.cds = [99.0, 99.0, 99.0, 99.0, 99.0, 99.0]
+			tk.h2._off = Vector2.INF
+			tk.world = home - rel * 0.5
+			_put(rel)
+			_bare()
+			await _frame()
+		if P[1] == -2:
+			var t := 0.0
+			tk.world -= rel.normalized() * 1.2
+			while t < P[2]:
+				tk.h2._off = home - rel * 0.5
+				h.world = home + rel * 0.5
+				_bare()
+				await _frame()
+				t += M.get_process_delta_time()
+		elif P[1] == -3:
+			tk.damage(tk.life + 1.0)
+			var t := 0.0
+			while t < P[2]:
+				h.auto_dir = Vector2.ZERO
+				_bare()
+				await _frame()
+				t += M.get_process_delta_time()
+		elif P[1] >= 0:
+			tk.h2._side = P[4]
+			tk.h2._start(tk, tk.h2.acts, P[1], h)
+			while tk.h2.act != null and float(tk.h2.act["t"]) < P[2] - 1e-4:
+				_bare()
+				await _frame()
+		_bare()
+		await _snap(P[0])
+		print("TKPAGE %s: he at %s, the hero at %s, his lantern %s, the picture's middle %s" % [P[0], tk.world, h.world, New.lamp_of(tk), M.get_viewport().get_canvas_transform().affine_inverse() * (M.get_viewport().get_visible_rect().size * 0.5)])
+		if P[1] >= 0:
+			while tk.h2.act != null:
+				await _frame()
+			if tk.h2.lock != null:
+				tk.h2.lock.open()
+		if P[1] >= 0:
+			for i in 40:
+				tk.h2.cds = [99.0, 99.0, 99.0, 99.0, 99.0, 99.0]
+				await _frame()
 
 
 func _look() -> void:

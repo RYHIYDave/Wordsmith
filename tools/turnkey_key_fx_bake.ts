@@ -14,7 +14,7 @@ import type { V3 } from '../src/art/skeleton';
 import { encodePng } from './png.mjs';
 const D = Math.PI / 180, TURNS = 12, BARS = 4;
 const STONE = ramp7('#0c1226', '#141e38', '#1e2d4a', '#2b4060', '#40597a', '#66829a', '#a0b8c2');
-const IRON = ramp7('#06060f', '#0c0c1a', '#181a2c', '#282e44', '#465268', '#8296a8', '#d8ecf0');
+const IRON = ramp7('#16162e', '#1f2140', '#2b3150', '#3d4866', '#586a84', '#889eb2', '#dceef2');
 const HOT = ramp7('#5a0c38', '#a0184c', '#e83c5c', '#ff6a50', '#ffa050', '#ffdc84', '#fff8dc');
 const C = { w: 200, h: 112, ax: 100, ay: 56 }, B = { w: 20, h: 86, ax: 10, ay: 76 };
 const P = (r: number, g: number, z: number): V3 => [Math.cos(g * D) * r * TILE3, Math.sin(g * D) * r * TILE3, z];

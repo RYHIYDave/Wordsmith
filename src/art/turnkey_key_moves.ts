@@ -370,8 +370,8 @@ function fallen(m: TkMove, t: number): Pick<TkFrame, 'fall' | 'mantle' | 'head' 
   const base = [...coatTop(g0.s, N), ...h0.coat[0].map((_, i) => h0.coat.map((c) => c[i]))], n = base.length, lie: V3 = [g0.s.pelvis[0] * 0.5 + foot[0] * 0.5, g0.s.pelvis[1] * 0.6 + foot[1] * 0.4, 0];
   const drop = (p: V3, to: V3, late: number, bounce = 0): V3 => { const u = clamp((s - late) / 0.4), v = s - late - 0.4, q = v > 0 && v < 0.16 ? bounce * Math.sin((v / 0.16) * Math.PI) : 0; return [p[0] + (to[0] - p[0]) * sm(u), p[1] + (to[1] - p[1]) * sm(u), p[2] + (to[2] - p[2]) * u * u + q]; };
   const rows = base.map((r, i) => r.map((p, j) => {
-    const q = i / (n - 1), a = (j / N) * Math.PI * 2 + g0.pose.yaw * D, R = (4 + 19 * q ** 0.75) * (0.7 + 0.6 * hash(j, i >> 1, 8)) * (j % 2 ? 0.82 : 1.1);
-    return drop(p, [lie[0] + Math.cos(a) * R * 1.15, lie[1] + Math.sin(a) * R, 1 + (1 - q) * 8 * (0.5 + hash(j, i, 9)) + (j % 2 ? 0 : 2.2 * (1 - q * 0.6))], 0.05 * q + 0.02 * hash(j, 1, 3), 1.5 * (1 - q));
+    const q = i / (n - 1), a = (j / N) * Math.PI * 2 + g0.pose.yaw * D, R = (3.5 + 14.5 * q ** 0.8) * (0.86 + 0.3 * hash(j >> 1, i >> 2, 8)) * (j % 2 ? 0.92 : 1.05);
+    return drop(p, [lie[0] + Math.cos(a) * R * 1.15, lie[1] + Math.sin(a) * R, 0.8 + 13 * (1 - q) ** 1.3 * (0.7 + 0.5 * hash(j >> 1, i, 9)) + (j % 2 ? 0 : 3.4 * (1 - q * 0.55))], 0.05 * q + 0.02 * hash(j, 1, 3), 1.5 * (1 - q));
   }));
   const sleeves = (['L', 'R'] as const).map((S, z) => { const sd = S === 'L' ? g0.s.shoulderL : g0.s.shoulderR, el = S === 'L' ? g0.s.elbowL : g0.s.elbowR, hd = S === 'L' ? g0.s.handL : g0.s.handR, a = (z ? -50 : 120) * D; return [sd, lerp3(sd, el, 0.6), el, lerp3(el, hd, 0.8)].map((p, i) => drop(p, [lie[0] + Math.cos(a + i * 0.25) * (6 + i * 7), lie[1] + Math.sin(a + i * 0.25) * (6 + i * 7), 6 - i * 1.1], 0.04 + 0.05 * i)); });
   // (the mantle is caught on the key's shaft, under the ring, and slides off it one by one)
@@ -402,9 +402,11 @@ function lampOf(m: TkMove): { at: V3; c: V3 }[] {
   let q = add(hook(-lead * 60), [0, 0, -HANG]), v: V3 = [0, 0, 0], next = 0;
   for (let n = 0; out.length < m.n && n < 1e5; n++) {
     const t = -lead + n * dt, k = Math.floor(t * 60 + 1e-9), a = lerp3(hook(k), hook(k + 1), t * 60 - k), was = q;
-    v = [v[0] * (1 - 3.5 * dt), v[1] * (1 - 3.5 * dt), v[2] * (1 - 3.5 * dt) - 700 * dt];
+    v = [v[0] * (1 - 6 * dt), v[1] * (1 - 6 * dt), v[2] * (1 - 6 * dt) - 1700 * dt];
     q = add(q, mul(v, dt)); q = add(a, mul(norm(sub(q, a), [0, 0, -1]), HANG));
     if (q[2] < 8.8) q = add(a, mul(norm([q[0] - a[0] + 0.01, q[1] - a[1], 0]), Math.sqrt(Math.max(0, HANG * HANG - (a[2] - 8.8) ** 2)))).map((c, i) => (i === 2 ? 8.8 : c)) as unknown as V3;
+    // (a heavy thing: it swings out, never up over the ring)
+    { const e = norm(sub(q, a), [0, 0, -1]); if (e[2] > 0.1) q = add(a, mul(norm([e[0], e[1], 0.1], [0, 0, -1]), HANG)); }
     v = mul(sub(q, was), 1 / dt); const l = len(v); if (l > 420) v = mul(v, 420 / l);
     if (t >= next / m.fps - 1e-9 && t >= -1e-9) { out.push({ at: a, c: q }); next++; }
   }

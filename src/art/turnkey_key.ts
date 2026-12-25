@@ -30,7 +30,7 @@ const KEYS = ramp7('#12102c', '#232446', '#3a4268', '#5a6a8c', '#849ab0', '#bcd0
 const BRASS7 = ramp7('#2a1230', '#54263c', '#8a4c38', '#c08434', '#e8b448', '#fce084', '#fffbd6');
 const RUST7 = ramp7('#200e2a', '#40203a', '#6a323e', '#944c40', '#bc744c', '#e0a46e', '#ffe2ac');
 /** Black iron: nearly none of the light, and then all of it on an edge. */
-const IRON = ramp7('#06060f', '#0c0c1a', '#161828', '#242a3e', '#3d485e', '#74889c', '#d8ecf0');
+const IRON = ramp7('#16162e', '#1f2140', '#2b3150', '#3b4664', '#546680', '#8299ae', '#dceef2');
 const TIP = ramp7('#1a1e34', '#2e3850', '#50627a', '#7e96a8', '#b0c8d0', '#dcf0f0', '#ffffff');
 /** What his great key and his irons are of; the long keys of his mantle; the tips of those that catch the light. (tools/turnkey_key_things_bake.ts: the same, off him) */
 export const GREAT: Parameters<Solid7['stuff']>[0] = { ramp: IRON, gain: 1.6, lift: 0.03, edge: true, whole: 3, bold: 1.5, gloss: 0.955, shine: 1, steps: [0, 1, 2, 3, 4, 5, 5], takes: 0.9 };
