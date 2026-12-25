@@ -327,7 +327,15 @@ def beds(p, floor, skip=None):
             a = p.R.choice([-1, 1]); g = q[k + 1]; L = math.hypot(g[0] - x, g[1] - y) or 1; r = w['r'][0]; ox, oy = -(g[1] - y) / L * a * (r + 15), (g[0] - x) / L * a * (r + 15) * 0.6; i, j = p.flagat(HX + x + ox, HY + y + oy); p.hollow(i, j, 0.62); p.put(HY + y + oy - 30, p.lift(i, j, 3 + 4 * p.R.random(), (-8 * np.sign(ox) * p.R.random(), -7 * np.sign(oy)), size=p.R.choice([(1, 1), (2, 1), (1, 2)])))
 FT = (0.72, 0.62, 0.8)
 def base(p, floor='floor_rest', glow=0.5, tone=None, skip=None, high=13):
-    p.shade(floor, HX, HY, 'op'); p.onfloor(p.lay(floor, HX, HY, tone or FT)); m = np.asarray(p.lay(floor, HX, HY))[..., 3] > 0; p.shad &= ~m; heaved(p, high); beds(p, floor, skip); p.pit(HX, HY + 6, PRX, PRY, glow=glow)
+    p.shade(floor, HX, HY, 'op')
+    # (where a branch goes down: the crack it has made, black, a stride wide)
+    IN = [] if floor == 'floor_first' else [(HX + e['at'][0], HY + e['at'][1], e['r']) for n, w in enumerate(WAYS) if n != skip for e in w['ends'] if not e['cut']]
+    for x, y, r in IN:
+        p.crack(x, y, 6, 46, 5, int(x), 0.42); X, Y = p.P(x, y); R = random.Random(int(x * 7)); p.hole([(X + math.cos(k / 9 * math.tau) * r * R.uniform(1.35, 2.3), Y + 1 + math.sin(k / 9 * math.tau) * r * R.uniform(0.7, 1.15)) for k in range(9)], 0.16)
+    p.onfloor(p.lay(floor, HX, HY, tone or FT))
+    for x, y, r in IN:
+        for cy, t in p.heave(x, y + 1, r * 3.0, r * 1.5, lambda d, a, q: None if d < 0.62 or d > 1.15 or q() < 0.45 or math.sin(a) < -0.2 else (3 + 3 * q(), 5 * math.cos(a), 4 * math.sin(a)), 0.0, 0.7): p.put(cy - 20, t)
+    m = np.asarray(p.lay(floor, HX, HY))[..., 3] > 0; p.shad &= ~m; heaved(p, high); beds(p, floor, skip); p.pit(HX, HY + 6, PRX, PRY, glow=glow)
 def rise1():
     p = hall3(dusk=0.35); p.light(HX, HY, 200, 1.9, ROSE); p.light(HX, HY, 96, 1.6, GOLD); p.him('gives_30_toward', HX - 205, HY - 6); skull(p, HX - 205, HY - 6, 0.8, 0.8)
     # (pushed up from under it: the highest in the middle, each flag sliding off the top of it, no two alike, some stood on edge; the light of the beat in every crack)
@@ -396,7 +404,9 @@ def down():
 def last1():
     p = hall3(dusk=1.0); base(p, 'floor_still', 0.05); p.light(HX, HY, 230, 0.4, (210, 120, 150)); heart(p, 'heart_still', 0, (0.82, 0.78, 0.86)); rim(p); x, y = HX - 190, HY + 60; p.him('end_14_frontL', x, y); skull(p, x, y, 0.95, 0.9); p.hero(CL, HX - 60, HY + 100); return p.done()
 def last2():
-    p = hall3(dusk=1.0); base(p, 'floor_grey', 0.0, (0.5, 0.44, 0.58), high=7); p.light(HX, HY, 210, 0.55, (170, 150, 200)); p.shade('heart_sack', HX, HY + 6, 'op'); p.put(HY + 1, p.lay('heart_sack', HX, HY + 14)); rim(p, 0.9); x, y = HX - 190, HY + 60; p.him('end_52_frontL', x, y); skull(p, x, y, 1.0, 0.9); p.hero(GL, HX - 60, HY + 110); return p.done()
+    p = hall3(dusk=1.0); base(p, 'floor_grey', 0.0, (0.5, 0.44, 0.58), high=7); p.light(HX, HY, 210, 0.55, (170, 150, 200)); p.shade('heart_sack', HX, HY + 12, 'op'); rim(p, 0.9); q = np.asarray(p.lay('heart_sack', HX, HY + 14)).astype(np.float32)
+    # (nothing lights it but his staff, from the left: the farther side goes into the dark of the hall)
+    k = 1.1 - np.hypot(p.xx + p.x0 - (HX - 190), (p.yy + p.y0 - (HY + 30)) * 1.5) / 360; k = (np.floor(k * 5 + 0.5 * (((p.xx + p.yy) % 2) - 0.5) + 0.5) / 5).clip(0.4, 1)[..., None]; q[..., :3] *= k * np.array([0.98, 0.84, 0.94]) + (1 - k) * np.array([-0.06, -0.08, 0.16]); q = Image.fromarray(np.clip(q, 0, 255).astype(np.uint8)); p.solid.append(q); p.put(HY + 100, q); x, y = HX - 190, HY + 60; p.him('end_52_frontL', x, y); skull(p, x, y, 1.0, 0.9); p.hero(GL, HX - 60, HY + 110); return p.done()
 for n, z, f in [('heart1', (HX - 68, HY - 26, 230), rise1), ('heart2', (HX + 40, HY - 50, 270), rise2), ('heart3', (HX + 30, HY - 50, 310), rise3), ('rest', (HX + 30, HY - 50, 310), rest), ('beat', (HX + 40, HY - 40, 330), beat), ('out', (HX - 90, HY - 30, 320), out), ('rear', (HX - 215, HY - 46, 330), rear), ('down', (HX - 70, HY - 10, 330), down), ('last1', (HX - 70, HY - 20, 310), last1), ('last2', (HX - 70, HY + 10, 250), last2)]: scene(n, z)(f)
 # --- WHICH HAND: the two, on his floor, one beside the other (for us)
 def hands():

@@ -19,18 +19,20 @@ export const T3 = 39.19;
 export const GREAT = 74, STANDS = 66;
 export const ru = (r: number, u: number, z = 0): V3 => [-u * T3, r * T3, z];
 /** `q`: its way; `r0`, `r1`: how thick at the heart's end and at the wall's; `deep`: it is under the paving up to this place of `q` (from the hole to where it comes up). */
-export interface Way { q: readonly (readonly [number, number])[]; r0: number; r1: number; st: 'art' | 'vein'; deep?: readonly (readonly [number, number])[]; forks?: readonly (readonly [number, number, number, number])[] }
+export interface Way { q: readonly (readonly [number, number])[]; r0: number; r1: number; st: 'art' | 'vein'; deep?: readonly (readonly [number, number])[]; 
+  /** Its branches: where along it, on which side, how long (tiles), how thick; `cut`: which of them are cut short and open (the others go down a crack between the flags). */
+  forks?: readonly (readonly [number, number, number, number])[]; cut?: readonly boolean[] }
 export const WAYS: readonly Way[] = [
   // the greatest, to the table where he chalks a body out: the one that tears loose
-  { q: [[-1.7, -0.75], [-4.1, -2.15], [-7.6, -1.7], [-11.0, 0.9], [-15.4, 3.0]], r0: 21, r1: 12, st: 'art', forks: [[0.5, 1, 2.6, 7], [0.7, -1, 2.0, 5.5]] },
+  { q: [[-1.7, -0.75], [-4.1, -2.15], [-7.6, -1.7], [-11.0, 0.9], [-15.4, 3.0]], r0: 21, r1: 12, st: 'art', forks: [[0.5, 1, 2.3, 8.5], [0.7, -1, 1.0, 7]], cut: [false, true] },
   // under the floor from the hole; up again to the right, to the one at the right wall
-  { deep: [[1.5, 0.75], [3.2, 1.25], [5.0, 1.8]], q: [[5.0, 1.8], [7.9, 2.0], [10.9, 4.2], [14.8, 6.9]], r0: 17, r1: 11, st: 'art', forks: [[0.4, -1, 2.4, 6.5]] },
+  { deep: [[1.5, 0.75], [3.2, 1.25], [5.0, 1.8]], q: [[5.0, 1.8], [7.9, 2.0], [10.9, 4.2], [14.8, 6.9]], r0: 17, r1: 11, st: 'art', forks: [[0.4, -1, 2.0, 8]], cut: [false] },
   // away from the eye, thin, to the pair at the right
-  { q: [[0.75, 1.75], [2.2, 4.2], [1.7, 7.4], [4.4, 10.4], [6.6, 13.8]], r0: 11, r1: 7, st: 'vein', forks: [[0.4, -1, 2.0, 4.5]] },
+  { q: [[0.75, 1.75], [2.2, 4.2], [1.7, 7.4], [4.4, 10.4], [6.6, 13.8]], r0: 11, r1: 7, st: 'vein', forks: [[0.4, -1, 1.0, 5.5]], cut: [true] },
   // toward the eye, to the low wall
-  { q: [[1.25, -1.45], [3.0, -3.9], [2.7, -7.2], [-0.4, -10.4], [-3.6, -13.6]], r0: 16, r1: 11, st: 'vein', forks: [[0.42, 1, 2.6, 6]] },
+  { q: [[1.25, -1.45], [3.0, -3.9], [2.7, -7.2], [-0.4, -10.4], [-3.6, -13.6]], r0: 16, r1: 11, st: 'vein', forks: [[0.42, 1, 2.0, 7.5]], cut: [false] },
   // under the floor from the hole; up again far to the upper left, to the first of his giants
-  { deep: [[-0.95, 1.7], [-1.9, 3.4], [-2.7, 5.3]], q: [[-2.7, 5.3], [-4.3, 7.2], [-3.3, 9.6], [-5.2, 12.8]], r0: 13, r1: 8, st: 'art', forks: [[0.4, -1, 2.0, 5]] },
+  { deep: [[-0.95, 1.7], [-1.9, 3.4], [-2.7, 5.3]], q: [[-2.7, 5.3], [-4.3, 7.2], [-3.3, 9.6], [-5.2, 12.8]], r0: 13, r1: 8, st: 'art', forks: [[0.4, -1, 1.0, 6.5]], cut: [true] },
 ];
 /** A way as places three lengths apart. */
 export const wayOf = (w: Way, deep = false): V3[] => { const Q = (deep ? w.deep ?? [] : w.q).map(([r, u]) => ru(r, u)); if (Q.length < 2) return []; const L = Q.reduce((s, p, i) => s + (i ? Math.hypot(...sub(p, Q[i - 1])) : 0), 0); return through(Q, Math.round(L / 3)); };
@@ -97,17 +99,16 @@ const EYE: V3 = [0.866, 0, 0.5];
 export function gushes(b: Solid7, m: OpenStuffs, then?: (P: V3, n: V3, st: number, t: number) => RGB | null): void {
   b.lamp = (P, n, st, t) => (st === m.gush ? ((e) => FIRE7[e > 0.97 ? 6 : e > 0.86 ? 5 : e > 0.6 ? 4 : e > 0.3 ? 3 : 2])(dot(n, EYE)) : then?.(P, n, st, t) ?? null);
 }
-/** A heavy drop at `p` going `v`: its head round, a short tail drawn out behind it. */
+/** A HEAVY DROP at `p` going `v`: round and full where it goes, a little drawn out behind, blunt there too: never a point, or it is a flame. */
 export function drop(b: Solid7, m: OpenStuffs, nm: string, p: V3, v: V3, r: number, tail = 1): void {
-  const d = norm(v), x = sq([0.3, 0.2, 1], d), y = cross(d, x);
-  const N = r > 4 ? 14 : 8, Q = r > 4 ? [[1, 0.1], [0.94, 0.38], [0.8, 0.62], [0.56, 0.85], [0.24, 0.98], [-0.12, 0.98], [-0.5, 0.82], [-0.9 * tail, 0.58], [-1.35 * tail, 0.34], [-1.85 * tail, 0.12]] : [[1, 0.15], [0.7, 0.72], [0.15, 1], [-0.5, 0.78], [-1.1 * tail, 0.4], [-1.7 * tail, 0.12]];
-  b.loft(nm, m.gush, Q.map(([u, w]) => Array.from({ length: N }, (_, k) => { const g = (k / N) * Math.PI * 2, q = r * w * (1 + 0.1 * Math.sin(g * 2 + r) * (u < 0 ? 1.4 : 0.6)); return at3(at3(at3(p, d, u * r), x, Math.cos(g) * q), y, Math.sin(g) * q); })), { cap: [true, true] });
+  const d = norm(v), x = sq([0.3, 0.2, 1], d), y = cross(d, x), N = r > 4 ? 14 : 9, Q = [[0.98, 0.16], [0.9, 0.46], [0.7, 0.74], [0.4, 0.94], [0.05, 1], [-0.32, 0.93], [-0.68 * tail, 0.76], [-0.98 * tail, 0.55], [-1.2 * tail, 0.34], [-1.28 * tail, 0.12]];
+  b.loft(nm, m.gush, Q.map(([u, w]) => Array.from({ length: N }, (_, k) => { const g = (k / N) * Math.PI * 2, q = r * w * (1 + 0.05 * Math.sin(g * 2 + r)); return at3(at3(at3(p, d, u * r), x, Math.cos(g) * q), y, Math.sin(g) * q); })), { cap: [true, true] });
 }
 /** A CUT VESSEL, as the ones on the heart's own top are: a dark hole, its wall thick, its rim pale and torn, higher here and lower there, never round; `rags`: strips of the wall that hang from it.
  * `glow`: what it pumps, seen deep in it, low on one side. */
 export function tornEnd(b: Solid7, m: OpenStuffs, nm: string, last: readonly V3[], way: V3, sd: number, o: { fall?: V3; rags?: readonly (readonly [number, number, number])[]; glow?: boolean; st?: number; tear?: number } = {}): V3 {
   const N = last.length, c = mul(last.reduce((s, p) => add(s, p), [0, 0, 0] as V3), 1 / N), wide = Math.hypot(...sub(last[0], c)), fall = o.fall ?? [0, 0, -1], st = o.st ?? m.art, T = o.tear ?? 1;
-  const tear = last.map((_, k) => { const g = (k / N) * 6.2832; return wide * T * (0.22 + 0.2 * Math.sin(g + sd) + 0.16 * Math.sin(g * 3 + sd * 2) + 0.42 * hash(k, sd, 47) ** 2); }), q = (k: number, r: number, u: number): V3 => at3(at3(c, sub(last[k], c), r), way, u), K = last.map((_, k) => k);
+  const tear = last.map((_, k) => { const g = (k / N) * 6.2832; return wide * T * (0.26 + 0.2 * Math.sin(g + sd) + 0.09 * Math.sin(g * 2 + sd * 2) + 0.05 * (hash(k, sd, 47) - 0.5)); }), q = (k: number, r: number, u: number): V3 => at3(at3(c, sub(last[k], c), r), way, u), K = last.map((_, k) => k);
   b.loft(`${nm}w`, st, [last, K.map((k) => q(k, 1.16, tear[k] * 0.8)), K.map((k) => q(k, 1.2, tear[k]))], { dk: (_i, k) => (k % 4 ? 0 : -0.08) });
   b.loft(`${nm}l`, m.lip, [K.map((k) => q(k, 1.2, tear[k])), K.map((k) => q(k, 1.06, tear[k] + 0.07 * wide)), K.map((k) => q(k, 0.88, tear[k] - 0.02 * wide))], { dk: (i) => (i ? -0.12 : 0.04) });
   b.loft(`${nm}g`, m.gut, [K.map((k) => q(k, 0.88, tear[k] - 0.02 * wide)), K.map((k) => q(k, 0.78, -0.5 * wide))], { dk: () => -0.25 }); b.loft(`${nm}h`, m.black, [K.map((k) => q(k, 0.78, -0.5 * wide)), K.map((k) => q(k, 0.5, -1.5 * wide))], { cap: [false, true] });
@@ -119,18 +120,31 @@ export function tornEnd(b: Solid7, m: OpenStuffs, nm: string, last: readonly V3[
   }
   return c;
 }
-/** IT SPURTS IN BEATS: heavy drops out of an open end at `c`, thrown `V` lengths a second, falling: one clot of them for each beat, the older the farther out and the wider apart. */
-export function spurt(b: Solid7, m: OpenStuffs, c: V3, V: V3, beats: readonly number[], big: number, seed: number, floor = 1): V3[] {
-  const G = -270, x = sq([0, 0, 1], norm(V)), y = cross(norm(V), x), sp = Math.hypot(...V), on: V3[] = [];
-  beats.forEach((t0, q) => {
-    const n = 7 + (q % 2) * 2;
-    for (let k = 0; k < n; k++) {
-      const h = (j: number): number => hash(k, q * 7 + j, seed), t = t0 + (k ? 0.2 * (h(1) - 0.6) * (0.5 + t0) : 0), a = h(2) * 6.28, w = k ? sp * (0.05 + 0.09 * h(3)) : 0, v0 = at3(at3(mul(V, k ? 0.9 + 0.2 * h(4) : 1), x, Math.cos(a) * w), y, Math.sin(a) * w), p = at3(at3(c, v0, t), [0, 0, 1], 0.5 * G * t * t), r = big * (k === 0 ? 1 : k < 3 ? 0.62 - 0.1 * k : 0.2 + 0.22 * h(5));
-      if (p[2] < floor + r) { on.push([p[0], p[1], 0]); continue; }
-      drop(b, m, `dr${q}_${k}`, p, at3(v0, [0, 0, 1], G * t), r, 0.6 + 0.7 * h(6));
-    }
+/** WHAT IT PUMPS LEAVES IT AS ONE THICK SURGE: out of the open end at `c`, as wide as that (`wide`), thrown `V` lengths a second; it bulges with each beat, bends over by its own weight, and
+ * only at `whole` seconds breaks: first into two or three great lumps that still hang together, then into heavy drops, the farther the wider apart. Gives back where drops have reached the floor. */
+export function surge(b: Solid7, m: OpenStuffs, c: V3, V: V3, wide: number, whole: number, seed: number, floor = 1): V3[] {
+  const G = -270, at_ = (t: number): V3 => at3(at3(c, V, t), [0, 0, 1], 0.5 * G * t * t), vel = (t: number): V3 => at3(V, [0, 0, 1], G * t), on: V3[] = [], n = 26;
+  const h = (k: number, j: number): number => hash(k, j, seed), rows: V3[][] = [];
+  for (let i = 0; i <= n; i++) {
+    const u = i / n, t = whole * u, d = norm(vel(t)), x = sq([1, 0, 0.2], d), y = cross(d, x), w = wide * (1 + 0.17 * Math.sin(u * 15 + 0.6) * (0.25 + u)) * (1 - 0.3 * u) * (u > 0.9 ? 1 - 0.75 * ((u - 0.9) / 0.1) ** 2 : 1);
+    rows.push(Array.from({ length: 16 }, (_, k) => { const g = (k / 16) * Math.PI * 2, q = w * (1 + 0.07 * Math.sin(g * 3 + u * 9) * u); return at3(at3(at_(t), x, Math.cos(g) * q), y, Math.sin(g) * q); }));
+  }
+  b.loft('drsurge', m.gush, rows, { cap: [true, true] });
+  // (the lumps, then the drops: each falls its own way, heavy ones first)
+  const L: [number, number, number][] = (whole > 0.5 ? [[0.07, 0.68, 0], [0.16, 0.56, 0.03], [0.27, 0.62, 0.04], [0.4, 0.44, 0.07], [0.53, 0.54, 0.05], [0.68, 0.4, 0.09], [0.82, 0.46, 0.06], [0.96, 0.36, 0.1]] : [[0.05, 0.62, 0], [0.11, 0.5, 0.05], [0.19, 0.56, 0.05], [0.28, 0.4, 0.09], [0.38, 0.46, 0.07]]).map(([t, r, o]) => [whole + t, r, o]);
+  L.forEach(([t, r, off], k) => {
+    const a = h(k, 2) * 6.28, d = norm(V), x = sq([0, 0, 1], d), y = cross(d, x), sp = Math.hypot(...V), v0 = at3(at3(V, x, Math.cos(a) * sp * off), y, Math.sin(a) * sp * off), p = at3(at3(c, v0, t), [0, 0, 1], 0.5 * G * t * t), R = wide * r;
+    if (p[2] < floor + R) { on.push([p[0], p[1], 0]); return; }
+    drop(b, m, `dr${k}`, p, at3(v0, [0, 0, 1], G * t), R, 0.85 + 0.3 * h(k, 6));
+    // (a small one or two that it has lost)
+    for (let q = 0; q < 2; q++) { const s = h(k, 11 + q); if (s < 0.45) continue; const p2 = at3(at3(at3(p, x, (h(k, 12 + q) - 0.5) * wide * 3.4), y, (h(k, 14 + q) - 0.5) * wide * 3.4), [0, 0, 1], -wide * (0.4 + s)); if (p2[2] > floor + 2) drop(b, m, `dr${k}_${q}`, p2, vel(t), wide * (0.1 + 0.09 * s), 0.8); }
   });
   return on;
+}
+/** The way of a branch: off at a slant from place `i0` of its vessel, `L` tiles long. */
+export function forkWay(P: readonly V3[], i0: number, S: number, L: number, r: number): V3[] {
+  const t = norm(sub(P[i0 + 1], P[i0 - 1])), s: V3 = [-t[1] * S, t[0] * S, 0];
+  return through([at3(P[i0], s, r * 0.3), at3(P[i0], t, 0.3 * L * T3, s, r + 0.22 * L * T3), at3(P[i0], t, 0.6 * L * T3, s, r + 0.5 * L * T3), at3(P[i0], t, 0.82 * L * T3, s, r + 0.86 * L * T3)], Math.max(8, Math.round((L * T3 * 1.2) / 3)));
 }
 /** THE FLOOR'S LAYER: the vessels as they lie. `beat`: how far out it has run, in tiles from the hole's edge (null: they lie still); `skip`: one is not there; `flat`: how far they are spent;
  * `reach`: how far out they have grown, in tiles. What lies under the paving shows its back only, for the gaps between the heaved slabs. */
@@ -148,27 +162,68 @@ export function openFloor(b: Solid7, m: OpenStuffs, beat: number | null, o: { sk
     vessel(b, m, `vs${k}`, { P: Q, R, flat: fl, st: w.st, seed: k * 7 + 3, hot, lift: 0.32, wet: 1 - 0.8 * fl });
     // (its branches: off at a slant, thinner, down between two flags)
     for (const [q, [u, S, L, r]] of (w.forks ?? []).entries()) {
-      const i0 = Math.round(u * n0); if (i0 >= n - 2) continue; const t = norm(sub(P[i0 + 1], P[i0 - 1])), s: V3 = [-t[1] * S, t[0] * S, 0], N = Math.round((L * T3) / 3), Z = through([at3(P[i0], s, R(i0) * 0.3), at3(P[i0], t, 0.45 * T3, s, R(i0) + 4), at3(P[i0], t, 0.62 * L * T3, s, 0.62 * L * T3), at3(P[i0], t, 0.8 * L * T3, s, 1.05 * L * T3)], N);
-      vessel(b, m, `fk${k}${q}`, { P: Z.map((p, i) => at3(p, [0, 0, 1], -2.6 * r * clamp((i / N - 0.72) / 0.28) - 0.3 * r * fl)), R: (i) => mixn(r * 1.25, r * 0.7, i / N), st: w.st, flat: fl, seed: k * 5 + q + 40, small: true, lift: 0.3, wet: 1 - 0.8 * fl, hot: () => 0.55 * hot(i0) });
+      const i0 = Math.round(u * n0); if (i0 >= n - 2) continue; const Z = forkWay(P, i0, S, L, R(i0));
+      // (`cut`: a short stump, open like the ones on the heart; if not, it goes down a crack between the flags, as thick as it is: its last piece bends straight down. A branch that thins out is a twig)
+      const cutS = !!w.cut?.[q], M = Z.length - 1, thick = (i: number): number => mixn(r * 1.2, r * 0.95, i / M), knee = 1.35 * r, back = (i: number): number => Math.hypot(...sub(Z[M], Z[Math.max(0, Math.min(M, i))]));
+      const G = cutS ? Z : Z.map((p, i) => { const e = clamp(1 - back(i) / knee); return at3(at3(p, [0, 0, 1], -3.1 * r * e ** 1.6), norm(sub(Z[M], Z[M - 2])), -0.55 * knee * e ** 2); });
+      const rr = vessel(b, m, `fk${k}${q}`, { P: G.map((p) => at3(p, [0, 0, 1], -0.3 * r * fl)), R: thick, st: w.st, flat: fl, seed: k * 5 + q + 40, small: true, lift: 0.3, wet: 1 - 0.8 * fl, hot: () => 0.55 * hot(i0) });
+      if (cutS) tornEnd(b, m, `fe${k}${q}`, rr[M], norm(sub(G[M], G[M - 2])), 5 + k + q, { tear: 0.5, st: w.st === 'art' ? m.art : m.vein });
     }
   });
 }
-/** ONE OF THEM TORN LOOSE: it still comes out of the hole and lies over the floor for a stretch; from `foot` on it is thrown up by its own pressure: thick there, whipping in an S, its end
- * ripped open toward the eye, spurting in beats. `lies`: down again, along the floor to `to`. The heart's light and its own fire lie on it. */
+/** ONE OF THEM TORN LOOSE: it still comes out of the hole and lies over the floor for a stretch; from `foot` on its own pressure has thrown it up, as a burst pipe is thrown: thickest at its
+ * foot, thinner and thinner in an S, its end FLUNG UP AND OPEN, and out of that, as wide as it, one thick surge. `lies`: down again, along the floor to `to`. The heart's light and the light of
+ * what it pumps lie on it. */
 export function reared(b: Solid7, m: OpenStuffs, foot: V3, to: V3, lies: boolean, high: number, r0 = 24): { end: V3; way: V3; wet: V3[] } {
   const d = norm([to[0] - foot[0], to[1] - foot[1], 0]), far = Math.hypot(to[0] - foot[0], to[1] - foot[1]), s: V3 = [-d[1], d[0], 0], h = high / 200, U = (x: number, y: number, z: number): V3 => add(foot, [x * h, y * h, z * h]);
   const Q = lies ? [at3(foot, [0, 0, 1], -22), at3(at3(foot, d, far * 0.09), [0, 0, 1], 9), at3(at3(foot, d, far * 0.3, s, 11), [0, 0, 1], 3), at3(at3(foot, d, far * 0.56, s, -9), [0, 0, 1], 2), at3(at3(foot, d, far * 0.8, s, 7), [0, 0, 1], 2), at3(foot, d, far)]
-    : [ru(-1.7, -0.75, -16), ru(-2.7, -1.45, 5), ru(-3.9, -2.05, 7), ru(-5.0, -2.25, 9), U(0, -14, 26), U(-2, -27, 58), U(0, -14, 92), U(2, 20, 121), U(6, 37, 152), U(14, 33, 183), U(34, 12, 209)];
+    : [ru(-1.7, -0.75, -16), ru(-2.7, -1.45, 5), ru(-3.9, -2.05, 7), ru(-5.0, -2.25, 11), U(0, -13, 26), U(-2, -29, 58), U(-2, -25, 90), U(0, -5, 116), U(3, 14, 140), U(6, 22, 166), U(9, 20, 191), U(13, 11, 214)];
   const L = Q.reduce((q, p, i) => q + (i ? Math.hypot(...sub(p, Q[i - 1])) : 0), 0) * 1.03, n = Math.round(L / 3), P = through(Q, n), f = lies ? 0 : Math.max(0, P.findIndex((p) => p[2] > 30)) / n;
-  const R = (i: number): number => { const u = (i / n - f) / (1 - f); return r0 * (u < 0 ? 1.04 + 0.1 * Math.exp(u * 9) : u < 0.2 ? 1.14 - 1.6 * u : mixn(0.82, 0.54, (u - 0.2) / 0.62)) * (u > 0.78 ? 1 + 2.5 * (u - 0.78) : 1) * (1 + 0.07 * Math.sin(i * 0.17) + 0.05 * Math.sin(i * 0.31 + 1)); };
+  const R = (i: number): number => { const u = (i / n - f) / (1 - f); return r0 * (u < 0 ? 1.06 + 0.24 * Math.exp(u * 7) : mixn(lies ? 1.12 : 1.3, 0.72, u ** 0.8)) * (u > 0.93 ? 1 + 1.6 * (u - 0.93) : 1) * (1 + 0.05 * Math.sin(i * 0.17) + 0.03 * Math.sin(i * 0.31 + 1)); };
   const rings = vessel(b, m, 'rear', { P, R, st: 'art', seed: 4, up: lies ? undefined : [0, 0, 1], lift: lies ? 0.4 : 0 }), way = norm(sub(P[n], P[n - 3]));
-  const c = tornEnd(b, m, 'rend', rings[n], way, 9, { fall: lies ? norm(at3(d, [0, 0, -1], 0.6)) : [0, 0, -1], glow: true, rags: lies ? [[40, 1.3, 0.24]] : [[95, 2.6, 0.26], [170, 1.7, 0.2], [310, 1.1, 0.22]] });
-  // (the stumps of two lesser vessels that left it, cut short, open like it)
-  for (const [q, [u, g, L, r]] of (lies ? [] : [[0.42, -0.9, 0.8, 7], [0.63, 0.7, 0.65, 5.5]] as const).entries()) {
-    const i = Math.round(n * u), t = norm(sub(P[i + 1], P[i - 1])), x = sq(EYE, t), y = cross(t, x), ot = norm(at3(at3(mul(x, Math.cos(g)), y, Math.sin(g)), t, 0.55)), Z = [0.55, 0.85, 1.1, 1 + L].map((v) => at3(P[i], ot, R(i) * v));
-    const rr = vessel(b, m, `sb${q}`, { P: Z, R: (j) => r * [1.5, 1.15, 1, 1.02][j], st: 'art', seed: 60 + q, small: true, up: [0.4, 0.2, 1], wet: 0 }); tornEnd(b, m, `se${q}`, rr[3], ot, 21 + q, { tear: 0.7 });
+  const c = tornEnd(b, m, 'rend', rings[n], way, lies ? 9 : 2, { fall: lies ? norm(at3(d, [0, 0, -1], 0.6)) : [0, 0, -1], glow: true, tear: 0.8 }), mouth = R(n);
+  // (the stump of a lesser vessel that left it, cut short, open like it)
+  if (!lies) {
+    const i = Math.round(n * 0.6), t = norm(sub(P[i + 1], P[i - 1])), x = sq(EYE, t), y = cross(t, x), g = 0.85, r = 6, ot = norm(at3(at3(mul(x, Math.cos(g)), y, Math.sin(g)), t, 0.55)), Z = [0.55, 0.85, 1.1, 1.65].map((v) => at3(P[i], ot, R(i) * v));
+    const rr = vessel(b, m, 'sb', { P: Z, R: (j) => r * [1.5, 1.15, 1, 1.02][j], st: 'art', seed: 61, small: true, up: [0.4, 0.2, 1], wet: 0 }); tornEnd(b, m, 'se', rr[3], ot, 22, { tear: 0.6 });
   }
-  const V = lies ? at3(mul(d, 70), [0, 0, 1], 66) : at3(mul(way, 168), [0, 0, 1], 10), wet = spurt(b, m, at3(c, way, r0 * 0.5), V, lies ? [0.05, 0.2, 0.36, 0.5] : [0.09, 0.2, 0.5, 0.8, 1.08, 1.34], r0 * (lies ? 0.32 : 0.44), 5);
+  const V = lies ? at3(mul(d, 76), [0, 0, 1], 52) : at3(at3(mul(way, 150), [0, 0, 1], 0), [0, 1, 0], -34, [1, 0, 0], 16), wet = surge(b, m, at3(c, way, -0.25 * mouth), V, mouth * (lies ? 0.62 : 0.9), lies ? 0.3 : 0.92, 5);
   litByFire(b, [{ at: at3(c, way, r0 * 1.2), r: 40, k: 0.85 }, { at: [30, 0, GREAT * 0.9], r: 230, k: 1.1, skip: /^(rear|rend|dr|gush)/ }]); gushes(b, m, b.lamp ?? undefined);
   return { end: P[n], way, wet };
+}
+/** THE HEART WHEN IT HAS STOPPED: A BAG THAT HAS BEEN EMPTIED. Its top has fallen in, a shallow sag; from the edge of that long soft folds hang down to the floor and lie out on it in round
+ * lobes. The great vessels that stood on it have gone limp and lie across it as they fell, their openings toward us. Dead flesh: ash and mauve, the last blood dark in the creases; nothing beige,
+ * nothing that runs out in points (that was the stump of a tree). `H`: how high its edge stands. */
+export function emptied(b: Solid7, H = 52, wide = 90): void {
+  const soft = (r: ReturnType<typeof ramp7>, gain = 1.6, lift = 0): number => b.stuff({ ramp: r, gain, lift, whole: 9, soft: 0.2, takes: 0.25 });
+  const skin = soft(ramp7('#1c0a22', '#3a1130', '#5c2440', '#7a4358', '#94667a', '#ab8594', '#c4a6ae')), pale = soft(ramp7('#22102a', '#441a38', '#6a344c', '#8e5666', '#ae7c84', '#c69c9e', '#dcbcb8'), 1.45, 0.02), blue = soft(ramp7('#120c24', '#221a3e', '#382c58', '#52446e', '#6e6086', '#8c7f9e', '#aca2b6'), 1.45, 0.02);
+  const dark = b.stuff({ ramp: ramp7('#07040d', '#0b0714', '#110918', '#180c20', '#20102a', '#2a1634', '#341c3e'), takes: 0 }), vein = b.stuff({ ramp: ramp7('#150a24', '#241438', '#38244e', '#503862', '#6a5076', '#846a8c', '#9e86a2'), gain: 1.2, takes: 0 });
+  const N = 162, M = 46, sm = (x: number): number => { const v = clamp(x); return v * v * (3 - 2 * v); }, ph = (g: number): number => g * 9 + 1.5 * Math.sin(g + 0.7) + 1.1 * Math.sin(g * 2 + 2.1);
+  // (a fold: a broad round lobe, then a narrow crease)
+  const fold = (g: number, v: number): number => 2 * Math.abs(Math.cos((ph(g) + 0.7 * Math.sin(v * 3.4 + g)) / 2)) ** 0.75 - 1;
+  // (`v`: 0 the bottom of its fallen top, 0.42 its edge, 1 the hem on the floor; `g`: 0 toward the eye, a quarter turn to the picture's right)
+  const at = (v: number, g: number, off = 0): V3 => {
+    const eh = H * (0.76 - 0.2 * Math.cos(g - 0.4) + 0.09 * Math.sin(g * 2 + 0.9) + 0.05 * Math.sin(g * 3 + 1)), er = wide * (0.56 + 0.05 * Math.sin(g * 2 + 1)), hem = wide * (1.0 + 0.07 * Math.sin(g * 2 + 0.4) + 0.04 * Math.sin(g * 3 + 1.8)), f = fold(g, v);
+    let r: number, z: number;
+    if (v < 0.42) { const u = v / 0.42, q = clamp((u - 0.35) / 0.65), x = Math.cos(g) * u, y = Math.sin(g) * u; r = er * (0.03 + 0.97 * u) * (1 + 0.03 * f * q ** 2); z = mixn(H * 0.36, eh, sm(q)) + 1.6 * f * q ** 2 + 3 * (1 - q) * Math.sin(x * 5 + y * 3.4 + 1) * Math.cos(y * 4.6 - x * 2) * Math.min(1, u * 3); }
+    else {
+      const u = (v - 0.42) / 0.58, over = Math.sin((Math.min(1, u / 0.26) * Math.PI) / 2), out = clamp((u - 0.22) / 0.78) ** 1.8;
+      r = mixn(er, hem, 0.15 * over + 0.85 * out) * (1 + (0.03 + 0.075 * u ** 0.7) * f); z = eh * (1 - sm(u / 0.92)) * (1 - 0.05 * over) + (u > 0.62 ? 5 * (0.45 + 0.55 * f) * Math.sin(Math.PI * clamp((u - 0.62) / 0.38)) ** 0.8 : 0);
+    }
+    return [-4 + Math.cos(g) * (r + off) * 0.94, Math.sin(g) * (r + off) * 1.1, Math.max(0, z + off * 0.6)];
+  };
+  b.loft('sackskin', skin, Array.from({ length: M + 1 }, (_, i) => Array.from({ length: N }, (_q, j) => at(i / M, (j / N) * Math.PI * 2))), { cap: [true, false], dk: (i, j) => { const v = i / M, u = v / 0.42, f = fold(((j + 0.5) / N) * Math.PI * 2, v); return (u < 1 ? -0.09 * (1 - u ** 2) : 0) - (u > 0.8 ? 0.13 * clamp(-f - 0.15) : 0); } });
+  // (its own small vessels run down it, dry)
+  for (const [q, [g0, v0, v1]] of ([[0.42, 0.46, 0.9], [5.75, 0.44, 0.86], [1.0, 0.44, 0.8]] as const).entries()) for (let i = 0; i < 16; i++) { const v = (k: number): number => mixn(v0, v1, k / 16), g = (k: number): number => g0 + 0.1 * Math.sin(k * 0.5 + q) + 0.012 * k, w = 0.015 * (1 - i / 22); b.quad(`sackv${q}`, vein, at(v(i), g(i) - w, 0.7), at(v(i), g(i) + w, 0.7), at(v(i + 1), g(i + 1) + w, 0.7), at(v(i + 1), g(i + 1) - w, 0.7)); }
+  // --- THE GREAT VESSELS, limp: `Q`: over what they lie; each may end in an opening that has fallen half together
+  const tube = (nm: string, m: number, Q: readonly V3[], r0: number, r1: number, flat: number, open = true): void => {
+    const K = 26, P = through(Q, K), C = 20, rows = P.map((p, i) => { const t = norm(sub(P[Math.min(K, i + 1)], P[Math.max(0, i - 1)])), n = sq([0.35, 0, 1], t), y = cross(t, n), r = mixn(r0, r1, i / K) * (1 + 0.06 * Math.sin(i * 0.8)); return Array.from({ length: C }, (_, k) => { const g = (k / C) * Math.PI * 2, dent = 1 - 0.45 * Math.exp(-((Math.min(g, Math.PI * 2 - g) / 0.6) ** 2)) * (1 - flat); return at3(at3(p, n, (Math.cos(g) * dent + 0.75) * r * flat), y, Math.sin(g) * r * (1 + 0.35 * (1 - flat))); }); });
+    b.loft(nm, m, rows, { cap: [true, !open] }); if (!open) return;
+    const last = rows[K], c = mul(last.reduce((q, p) => add(q, p), [0, 0, 0] as V3), 1 / C), way = norm(sub(P[K], P[K - 2])), ringAt = (k: number, u: number): V3[] => last.map((p) => at3(at3(c, sub(p, c), k), way, u));
+    b.loft(`${nm}l`, pale, [ringAt(1.0, 0), ringAt(1.14, r1 * 0.2), ringAt(1.1, r1 * 0.34), ringAt(0.82, r1 * 0.24)]); b.loft(`${nm}d`, dark, [ringAt(0.82, r1 * 0.24), ringAt(0.68, -r1 * 0.4)], { cap: [false, true] });
+  };
+  const on = (g: number, v: number, up = 0): V3 => at3(at(v, g), [0, 0, 1], up);
+  // (two, and no more: the great bow, fallen forward over the edge at the right, and the violet one at the left; both run down with the folds and end on the floor)
+  tube('sackt1', pale, [on(3.3, 0.2, -5), on(2.5, 0.3, 1), on(1.8, 0.41, 2), on(1.3, 0.56, 1), on(0.98, 0.78, 0), on(0.84, 0.97, 1), at3(on(0.8, 1), [0.75, 0.45, 0], 10)], 11.5, 10, 0.5);
+  tube('sackt2', blue, [on(3.7, 0.24, -4), on(4.3, 0.37, 1), on(4.7, 0.47, 1), on(5.02, 0.66, 0), on(5.2, 0.9, 1), at3(on(5.24, 1), [0.7, -0.5, 0], 9)], 9, 8, 0.5);
 }
