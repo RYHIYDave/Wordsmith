@@ -104,6 +104,13 @@ function pane(W: number, H: number, slope: number, fn: (u: number, v: number) =>
 }
 const anchor = (px: Px): [number, number] => [px.w >> 1, Math.round(px.h - 2 - 0.25 * px.w)];
 const BLACK: RGB = [8, 8, 24], EDGE: RGB = [206, 218, 248];
+/** What is behind a mirror's glass: its board, dull slate-blue planks (tools/gqueen_things.py board). */
+function board(u: number, v: number): RGB {
+  const x = u + 200, n = Math.floor(x / 15), f = x - n * 15, base = [0, 1, 0, 2, 1][n % 5], g = hash(Math.floor(f), Math.floor(v / 23 + 5 * hash(n, Math.floor(f), 3)), n);
+  if (f < 1) return [26, 30, 54];
+  const T: RGB[] = [[44, 52, 79], [52, 61, 90], [38, 45, 71]], c = T[base];
+  return g > 0.8 ? [36, 42, 68] : g < 0.14 ? [58, 68, 98] : c;
+}
 /** Broken, its slabs still in it: each has slid a little and leans its own way, so that what is in it does not meet its neighbour's. */
 function broken(W: number, H: number, n: number, seed: number, slope: number, see: (u: number, v: number) => RGB, dim = 1, lost = 0): Px {
   const S = slabs(W, H, n, seed);
@@ -111,7 +118,7 @@ function broken(W: number, H: number, n: number, seed: number, slope: number, se
     for (const s of S) {
       const r = (k: number): number => hash(s.i, k, seed), a = (r(1) - 0.5) * 0.16, x = u - s.c[0] - (r(2) - 0.5) * 4, y = v - s.c[1] - (r(3) - 0.6) * 5, X = s.c[0] + x * Math.cos(a) - y * Math.sin(a), Y = s.c[1] + x * Math.sin(a) + y * Math.cos(a), [d, e] = inside(s.p, X, Y);
       if (d < 0.9) continue;
-      if (r(4) < lost) return BLACK;
+      if (r(4) < lost) return board(u, v);
       const lit = -e[0] * 0.6 + e[1] * 0.8;
       if (d < 2 && lit > 0.35) return EDGE.map((q) => q * (0.55 + 0.45 * dim)) as RGB;
       if (d < 2.4 && lit < -0.3) return [20, 24, 58];
@@ -162,9 +169,7 @@ function burst(t: number): Px {
 const blank = new Px(1, 1); blank.d[3] = 1;
 const NONE = put(blank, 0, 0), HX = 32, HY = 16, { ax, ay } = QA_CANVAS;
 const lay = (p: Px): number => put(p, ...anchor(p));
-const out: Record<string, number[]> = { clear: [lay(pane(GW, GH, -0.5, (u, v) => hall(u, v)))], cracked: [lay(broken(GW, GH, 9, 7213, -0.5, hall, 0.95, 0.25))], hall: [], under: [], over: [], edge: [], burst: [] };
-// (those along the wall look the other way over the floor)
-for (let k = 0; k < 4; k++) out.hall.push(lay(broken(62, 106, 5, 90 + k * 7, 0.5, (u, v) => hall(-u, v, 62), 0.95, 0.3)));
+const out: Record<string, number[]> = { clear: [lay(pane(GW, GH, -0.5, (u, v) => hall(u, v)))], cracked: [lay(broken(GW, GH, 9, 7213, -0.5, hall, 0.95, 0.25))], under: [], over: [], edge: [], burst: [] };
 const times: number[] = [], hems: number[][] = [];
 for (let t = E.COMES; t < E.CRACK + 0.5; ) { times.push(t); t += t < E.HAND + 0.2 || t > E.TURN - 0.05 ? 1 / E.FPS : 0.15; }
 for (const t of times) {

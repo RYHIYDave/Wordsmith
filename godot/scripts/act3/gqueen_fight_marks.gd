@@ -428,6 +428,7 @@ static func _pawn(P, p: Dictionary, dt: float) -> bool:
 						side = k
 			if side != 0:
 				_tell("leans")
+				_fx().take(P.sfx, "gqueen_square")
 				src.h2.a1["piece_at"] = P._clock
 				p["st"] = "lean"
 				p["s"] = 0.0
@@ -627,9 +628,11 @@ static func _ring(P, p: Dictionary, dt: float) -> bool:
 	var on: bool = is_instance_valid(src) and not src.dead and src.h2._id() == "gqueen:inring" and not p.get("over", false)
 	if on and t >= float(RING["long"]) - float(RING["aim"]) and not p.has("aim"):
 		p["aim"] = P.hero.world
+		_fx().take(P.sfx, "gqueen_shards", 3)
 	if not on and float(p["left"]) < 0.0:
 		# (found or not: all that are left burst)
 		p["left"] = 0.0
+		_fx().goes_dark(P, P.sfx, true)
 		for i in spots.size():
 			if not p["panes"][i].gone:
 				_breaks(P, p, i, i == int(p["true"]))
@@ -722,6 +725,7 @@ static func floor_blow(P, p: Dictionary, at: Vector2, rad: float) -> void:
 					p["src"].h2.found_out(p["src"], P.hero)
 					return
 				_breaks(P, p, i)
+				_fx().goes_dark(P, P.sfx)
 				# (not hers: its glass flies at him)
 				P.list.append({"kind": "a1", "a1": "gqueen:f_splinters", "x": P.hero.world.x, "y": P.hero.world.y, "fx": 1.0, "fy": 0.0, "from": q, "t": 0.0, "hit": 0.0, "dur": float(RING["flies"]) + 0.05,
 					"dmg": p["src"]._roll() * float(RING["wrong"]), "done": 0, "a": 0.0, "b": 0.0, "c": 0.0, "d": 0.0, "src": p["src"], "of": p["src"], "roll_k": 1.0, "fear_move": "wrong glass", "by": p.get("by", {})})
@@ -765,6 +769,8 @@ static func stand_hall(P, p: Dictionary, F: Dictionary) -> void:
 	if broke >= 12:
 		if not p.has("great"):
 			p["great"] = P._clock + 1.9
+		if not great.gone and float(P._clock) > float(p["great"]):
+			_fx().goes_dark(P, P.sfx)
 		great.gone = float(P._clock) > float(p["great"])
 	great.show_it(1.0, 2 if broke >= 12 else 0)
 	if not great.gone:
@@ -872,6 +878,10 @@ static func _sun(P, p: Dictionary, dt: float) -> bool:
 			_sign(P, p, i, "sun").gather(from, B - from, float(SUN["half"]) + 0.08, k, (k - 0.7) / 0.3)
 		elif (p.get("signs", []) as Array).size() > i and is_instance_valid(p["signs"][i]):
 			p["signs"][i].go()
+	# (it ends in a held breath 1.13 s on, and the light comes right on it)
+	if on and t >= float(SUN["throws"]) - 1.13 and not p.has("dusted"):
+		p["dusted"] = true
+		_fx().take(P.sfx, "gqueen_dust")
 	for i in legs:
 		if on and _run_of(p, i) > 0.0 and int(p["lit"]) <= i:
 			p["lit"] = i + 1
@@ -1175,7 +1185,7 @@ static func _crack(P, at: Vector2, t: float) -> void:
 		# (three ferns out of each: one inward, one along either edge)
 		for f in 3:
 			var turn: float = [0.0, 0.62, -0.62][f] + (GP.hash(c, f, seed_ + 3) - 0.5) * 0.3
-			var far: float = ([0.42, 0.52, 0.50][f] as float) * (0.75 + 0.4 * GP.hash(f, c, seed_ + 5)) * grown
+			var far: float = ([0.44, 0.40, 0.38][f] as float) * (0.75 + 0.4 * GP.hash(f, c, seed_ + 5)) * grown
 			var d := way.rotated(turn)
 			var was := corner
 			var n := 4
@@ -1184,7 +1194,7 @@ static func _crack(P, at: Vector2, t: float) -> void:
 				var tone: Color = ICE[4 if i < 3 else 3]
 				P.draw_line(Iso.to_screen(was.x, was.y).round(), Iso.to_screen(q.x, q.y).round(), Color(tone, a), 2.0 if i == 1 else 1.0)
 				# (its barbs, shorter toward the tip)
-				if i < n:
+				if i < n and (f == 0 or i == 2):
 					for side in [1.0, -1.0]:
 						var b: Vector2 = q + d.rotated(side * 0.85) * far * 0.30 * (1.0 - float(i) / (n + 0.6)) * (0.6 + 0.8 * GP.hash(i, f, seed_ + int(side) + 9))
 						P.draw_line(Iso.to_screen(q.x, q.y).round(), Iso.to_screen(b.x, b.y).round(), Color(ICE[3], a * 0.9), 1.0)

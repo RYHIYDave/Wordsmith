@@ -138,6 +138,30 @@ static func hear(sfx, name: String, k := 1.0) -> void:
 		sfx.play(SOUNDS[name][0], linear_to_db(float(SOUNDS[name][1]) * k))
 
 
+## THE SOUNDS OF HER SIGNS, her windows and her sweep (docs/audit/2026-12-25/sounds/gqueen2/HOW.md), each at the level it carries: `n` which take (the shards: 1 the comb's, 2 the
+## lash's, 3 her glass's way to him), 0: one after the other. On the heels of itself every second one is 3 dB down.
+const TAKES := {"gqueen_shards": 3, "gqueen_square": 2, "gqueen_dust": 1, "gqueen_dark": 3, "gqueen_sweep": 2}
+static var _took := {}
+static func take(sfx, name: String, n := 0) -> void:
+	var L: Dictionary = _took.get(name, {"i": 0, "at": -9.0, "down": false})
+	L["down"] = not L["down"] if sfx._clock - float(L["at"]) < 0.9 and sfx._clock >= float(L["at"]) else false
+	L["at"] = sfx._clock
+	if n == 0:
+		L["i"] = int(L["i"]) % int(TAKES[name]) + 1
+		n = L["i"]
+	_took[name] = L
+	var file := "%s_%d" % [name, n]
+	told.append([file, file])
+	sfx.play_file(file, -3.0 if L["down"] else 0.0)
+
+
+## A glass or a window goes out for good; many at once: two of them, a breath apart, no more.
+static func goes_dark(node: Node, sfx, many := false) -> void:
+	take(sfx, "gqueen_dark")
+	if many:
+		node.get_tree().create_timer(0.04).timeout.connect(func() -> void: take(sfx, "gqueen_dark"))
+
+
 ## (a mark of hers that strikes: whose it is, and by which of her moves)
 func hers(m, move: String, d: Dictionary) -> Dictionary:
 	return d.merged({"of": m, "roll_k": float(m.dmg_max) / float(m.last_roll) if float(m.last_roll) > 0.0 else 1.0, "fear_move": move})
@@ -439,6 +463,7 @@ func start(m, a: Dictionary, hero) -> void:
 			a1["plain"] = int(a1.get("plain", 0)) + 1
 			a1["next"] = "lash"
 			a1["from"] = m.world
+			take(m.mgr.sfx, "gqueen_shards", 1)
 			peril(m, "gqueen:f_rake", m.world, {"dur": 1e9, "dmg": 0.0, "act": act})
 		"gqueen:lash":
 			a1["plain"] = int(a1.get("plain", 0)) + 1
@@ -450,6 +475,7 @@ func start(m, a: Dictionary, hero) -> void:
 			a1["him"] = m.face
 			m.face = side_way(m.face.rotated(deg_to_rad(-float(LS["from"]))))
 			a1["gap"] = clampf(hero.world.distance_to(m.world) - float(LS["to"]), 0.0, float(LS["most"]))
+			take(m.mgr.sfx, "gqueen_shards", 2)
 			peril(m, "gqueen:f_lash", m.world, {"dur": 2.4, "dmg": 0.0, "act": act, "fx": m.face.x, "fy": m.face.y, "long": train.left * Train.LINK if train != null else 2.5})
 		"gqueen:line":
 			a1["line"] = []
@@ -511,9 +537,9 @@ func start(m, a: Dictionary, hero) -> void:
 			a1["from"] = m.world
 			a1["spot"] = _marks().sun_spot(m, hero)
 			m.face = ((a1["spot"] as Vector2) - m.world).normalized() if m.world.distance_to(a1["spot"]) > 0.2 else m.face
-			heard(m, "gqueen_flight", 0.5)
+			take(m.mgr.sfx, "gqueen_sweep")
 		"gqueen:near":
-			heard(m, "gqueen_flight", 0.4)
+			take(m.mgr.sfx, "gqueen_sweep")
 		"gqueen:sail":
 			# (down the hall; and turned to the eye with it, so that the whole sail is seen)
 			var F := hall_frame(m.mgr.main)

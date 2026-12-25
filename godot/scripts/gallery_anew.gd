@@ -393,6 +393,9 @@ func _draw_beams() -> void:
 
 ## The patch of light `who` (a mirror's number; 1000 to 1002 the hall's) goes out.
 func _out(who: int) -> void:
+	var F := load("res://scripts/act3/gqueen_fight.gd")
+	if who >= 1000 and F.GQUEEN_FIGHT and monsters != null:
+		F.goes_dark(self, monsters.sfx)
 	for q in _panes:
 		if q["who"] == who:
 			q["on"] = true

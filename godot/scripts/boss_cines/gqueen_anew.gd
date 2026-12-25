@@ -4,7 +4,7 @@
 ##   HE ALONE in her great glass: his own image, on the hall's own floor. SHE COMES UP BEHIND IT out of the dark, and her hand comes down on its shoulder:
 ##   one short line. He looks round: nobody. She turns from him to us, goes round him to the inside of the glass, and THROUGH it.
 ##   The glass goes out with her in slabs. High over him; and HER TRAIN comes last, wells up in the frame and fills it behind her.
-##   SHE COMES DOWN: her glass and every glass after it down the row, white, then black. The train pours over the sill and lies down where her fight has it.
+##   SHE COMES DOWN: her glass and every glass after it down the row, white, then broken. The train pours over the sill and lies down where her fight has it.
 ## THE TRAIN is her fight's cloth (act3/gqueen_train.gd) from its first picture to its last: one in the glass, cut to it; one on the hall's floor, whose
 ## stations her fight's own takes over (`_give_back`). The glasses close again in the fight's first second: they are whole when she fights.
 ## SHE SAYS NOTHING FOR NOW: from T.SAY on a second and a half stand still, her hand on his shoulder, for one short line (`LINE`), when the owner has given it; its voice, a take up
@@ -598,7 +598,8 @@ class Scene extends Node:
 			if k < 0.0:
 				continue
 			var w: Vector2 = preload("res://scripts/act3/gqueen_fight_marks.gd").hall_place(F, i)
-			stand("hall%d" % i, int(pics["hall"][n % 4]), w, w.x + w.y + 0.01)
+			# (as her fight breaks them: no two alike, the board behind)
+			thing("hall%d" % i, "gone%d_p" % (i % 5), w, w.x + w.y + 0.01)
 			var s := thing("flash%d" % i, "mask_p", w, w.x + w.y + 0.02)
 			s.modulate = Color(0.95, 0.97, 1.0, 1.0 - _e(0.07, 0.3, k))
 
