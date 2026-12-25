@@ -1,18 +1,66 @@
+THE CLOAK'S TONES, the game's beside the drawn page's   (tools/prince_fight_tones.py; hundredths of his cloak)
+                                   wine-black       wine   deep-red    scarlet     orange       gold
+stands, walks, the game                    9%        22%        44%        25%         1%         0%
+   the page                               36%        34%        22%         8%         0%         0%
+one, two, three, the game                  4%        16%        55%        22%         3%         1%
+   the page                               10%        20%        32%        30%         6%         2%
+the six, the game                          9%        22%        44%        24%         1%         0%
+   the page                               12%        21%        47%        19%         1%         1%
+the bow, the hand, the mask, the game         9%        23%        46%        20%         2%         0%
+   the page                               14%        28%        34%        24%         0%         0%
+THE DANCE, the game                        1%         6%        10%        23%        58%         2%
+   the page                                8%         7%        16%        27%        42%         0%
+the whirl of the six, the game             0%         3%        17%        41%        37%         2%
+   the page                               14%        14%        26%        23%        22%         0%
+the turn, large, the game                  0%         2%        10%        28%        58%         2%
+   the page                                6%         7%        13%        27%        48%         0%
+
+THE PRINCE, BOTH RUNS SIDE BY SIDE   (check_prince_fight.gd, the runes a boss carries by chance put away as far as they go: a few small blows are theirs)
+
+                        THE WARRIOR UP CLOSE        THE RANGER / THE MAGE FROM FAR         WHO NEVER DODGES, FROM FAR
+fights                  4 (the film among them)     5 (a second take of the film with them) 2
+length, with words      59, 59, 68 s                67, 70, 65 s; the Mage 108 s           104 (before the last change), 65 s
+in the film, no words   64 s                        60 s
+falls                   0                           0                                      0
+worst blow              14 of 100                   15 of 100                              20 of 100
+he stands off, in mean  1.5 tiles                   4.0 to 4.9 tiles                       4.5 tiles
+
+EACH MOVE: how often / it struck / the distance before and after / it brought him nearer / it made the hero run
+                        THE WARRIOR UP CLOSE        FROM FAR                               NEVER DODGES, FROM FAR      from far it ...
+one, two, three         40 / 35 / 2.6 > 1.9         57 /  7 / 5.5 > 4.2 / 34 / 54          23 / 13 / 5.7 > 3.3         reaches him (1 in 8), comes nearer, makes him run
+the leap aside          47 /  1 / 1.1 > 2.8         56 /  0 / 4.9 > 5.3 / 16 / 51          28 /  0 / 5.4 > 5.7         makes him run
+the bow (he is open)    31 /  2 / 1.9 > 0.8         45 /  0 / 4.3 > 5.6 /  2 / 35          22 /  0 / 3.3 > 5.6         nothing: it is the hero's turn
+he whirls over to him    0                           8 /  0 / 5.6 > 1.7 /  8 /  3           5 /  0 / 5.6 > 1.8         comes to him
+may I have this dance    6 /  0 / 1.2 > 1.2          9 /  0 / 2.0 > 1.7 /  1 /  0           5 /  0 / 2.2 > 2.1         holds him, or he has to roll
+the dance itself         6 /  3 / 1.2 > 1.4          9 /  0 / 1.8 > 1.5 /  0 /  9           5 /  3 / 2.2 > 1.4         has him in his arms
+which one is he          8 /  0 / 1.3 > 1.0          9 /  0 / 5.0 > 3.5 /  5 /  7           3 /  0 / 5.7 > 4.5         stands round him, wherever he is
+all six thrust           0                           4 /  0 / 2.0 > 6.5 /  0 /  4           3 /  0 / 3.1 > 4.3         makes him run (the mended hand rolls out)
+the clock               10 strokes, 4 cuts          14 strokes, 2 cuts                     6 strokes, 0 cuts           holds his fire: who shoots on is cut
+wear mine                4 /  0 / 1.3 > 0.8          5 /  0 / 6.1 > 6.6 /  0 /  3           2 /  0 / 5.7 > 5.8         the ball runs after him
+
+MENDED FOR WHO STAYS AWAY: the dance (he whirls over the floor to him, his cloak catching fire); the three (longer steps, and every other time aimed ahead of the way he runs: before that it
+struck 2 in 49); the leap aside (slantwise to within a lunge of him). He walks nearly as fast as a hero runs (4.5 against 4.6 tiles a second): nobody keeps six tiles for long.
+
+THE SIGNS AGAINST THE BLOWS   (tools/prince_signs.py)
+the third step's lane, three lunges: 95, 96, 95 of 100 of what is struck is covered; beside it 4, 5, 5 of 100 as much
+the six lanes, twice: 98, 98 of 100; beside it 5, 6
+
+HOW HE STANDS OUT, before >> now   (tools/prince_light.py)
 moment | he stands out over % of his outline (his lightness, the ground's) | the hero | the picture: middle, brightest tenth over, darker than 40 %
-stands  |  39 ( 54,  49) |  56 ( 98,  59) |  48   72  18   >>    49 ( 71,  46) |  56 ( 98,  57) |  25   61  82
-walks   |  41 ( 65,  56) |  55 (101,  56) |  47   70  19   >>    55 ( 77,  53) |  57 (100,  56) |  27   56  81
-cut     |  66 (141,  53) |  52 (101,  69) |  47   73  16   >>    66 (124,  56) |  55 (103,  68) |  27   64  77
-turn    |  65 (108,  58) |  56 (100,  61) |  47   72  17   >>    71 (108,  57) |  56 (105,  66) |  27   63  77
-lunge   |  55 ( 76,  60) |  53 (110, 101) |  48   72  18   >>    77 ( 96,  74) |  58 (112, 134) |  27   63  78
-bow     |  75 (105,  49) |  62 ( 98,  52) |  47   67  27   >>    76 ( 95,  52) |  66 ( 98,  41) |  27   55  82
-dance   |  56 (114,  64) |  69 (104,  68) |  47   76  18   >>    63 (113,  85) |  60 (107,  87) |  34   81  67
-six     |  70 ( 74,  45) |  63 (105,  58) |  47   75  29   >>    72 (110,  48) |  67 (111,  58) |  26   70  78
-dart    |  70 (126,  44) |  62 ( 95,  50) |  48   66  26   >>    66 (122,  39) |  65 ( 97,  42) |  26   53  83
-clock   |  61 ( 72,  42) |  51 ( 87,  57) |  44   63  29   >>    63 (107,  54) |  54 ( 88,  64) |  33   58  56
-mask    |  65 (118,  42) |  56 ( 99,  61) |  46   71  30   >>    68 (108,  31) |  66 ( 98,  39) |  26   43  87
-last    |  73 (124,  57) |  44 ( 98,  68) |  47   66  31   >>    79 (122,  66) |  60 (100,  53) |  25   45  87
-end_1   |  45 ( 51,  63) |  52 (100,  54) |  43   64  43   >>    69 ( 77,  31) |  65 ( 99,  44) |  17   25  98
-end_2   |  14 ( 38,  66) |  55 (101,  53) |  43   64  43   >>    83 ( 66,  15) |  65 (102,  47) |   8   14  95
-end_3   |  11 ( 61,  61) |  53 ( 99,  51) |  43   65  43   >>    73 ( 71,  13) |  52 (100,  44) |   8   13  97
-shots_before: he stands out in 10 of 12, the hero in 11
-shots_a8: he stands out in 11 of 12, the hero in 12
+stands  |  39 ( 54,  49) |  56 ( 98,  59) |  48   72  18   >>    36 ( 57,  49) |  57 ( 98,  56) |  25   56  83
+walks   |  41 ( 65,  56) |  55 (101,  56) |  47   70  19   >>    55 ( 66,  52) |  57 (100,  55) |  27   55  82
+cut     |  66 (141,  53) |  52 (101,  69) |  47   73  16   >>    66 ( 89,  55) |  56 (101,  66) |  27   64  77
+turn    |  65 (108,  58) |  56 (100,  61) |  47   72  17   >>    54 ( 74,  49) |  62 (101,  49) |  27   61  79
+lunge   |  55 ( 76,  60) |  53 (110, 101) |  48   72  18   >>    74 ( 74,  50) |  41 (110,  99) |  27   57  81
+bow     |  75 (105,  49) |  62 ( 98,  52) |  47   67  27   >>    71 ( 79,  44) |  63 ( 98,  40) |  27   60  82
+dance   |  56 (114,  64) |  69 (104,  68) |  47   76  18   >>    60 (100, 100) |  59 (109,  99) |  36   81  64
+six     |  70 ( 74,  45) |  63 (105,  58) |  47   75  29   >>    64 ( 83,  57) |  56 (111,  75) |  26   63  79
+dart    |  70 (126,  44) |  62 ( 95,  50) |  48   66  26   >>    67 ( 81,  31) |  75 ( 97,  44) |  26   50  85
+clock   |  61 ( 72,  42) |  51 ( 87,  57) |  44   63  29   >>    57 ( 83,  54) |  64 ( 89,  55) |  33   58  56
+mask    |  65 (118,  42) |  56 ( 99,  61) |  46   71  30   >>    63 ( 81,  29) |  71 (102,  44) |  26   41  89
+last    |  73 (124,  57) |  44 ( 98,  68) |  47   66  31   >>    72 ( 83,  50) |  63 (104,  51) |  25   40  90
+end_1   |  45 ( 51,  63) |  52 (100,  54) |  43   64  43   >>    80 ( 76,  21) |  68 (106,  47) |  18   24  98
+end_2   |  14 ( 38,  66) |  55 (101,  53) |  43   64  43   >>    67 ( 64,  14) |  68 (103,  48) |  10   22  94
+end_3   |  11 ( 61,  61) |  53 ( 99,  51) |  43   65  43   >>    66 ( 64,  14) |  64 (104,  45) |  10   14  96
+before: he stands out in 10 of 12, the hero in 11
+now: he stands out in 11 of 12, the hero in 11
