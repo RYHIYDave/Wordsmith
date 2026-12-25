@@ -34,6 +34,7 @@ static func begin(path: String, who, his):
 
 
 static func redraw(perils) -> void:
+	Works.none = mute
 	var all: Array = [perils]
 	while not all.is_empty():
 		var n = all.pop_back()
@@ -42,6 +43,8 @@ static func redraw(perils) -> void:
 		all.append_array(n.get_children())
 	if now != null and is_instance_valid(now):
 		now.visible = not mute
+	for n in perils.get_tree().get_nodes_in_group("boss_signs"):
+		n.visible = not mute
 
 
 static func on() -> bool:
@@ -53,7 +56,7 @@ static func own(a: int, b := 0) -> float:
 	return fposmod(sin(a * 12.9898 + b * 78.233 + 1.7) * 43758.5453, 1.0)
 
 
-static func ease(a: float, b: float, v: float) -> float:
+static func eased(a: float, b: float, v: float) -> float:
 	var u := clampf((v - a) / (b - a), 0.0, 1.0)
 	return u * u * (3.0 - 2.0 * u)
 
@@ -81,9 +84,11 @@ class Works extends Node2D:
 	var copy := BackBufferCopy.new()
 	var top := Node2D.new()
 	var box := Rect2()
+	## (as `mute`)
+	static var none := false
 
 	func _init(shader: String) -> void:
-		copy.copy_mode = BackBufferCopy.COPY_MODE_RECT
+		copy.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
 		add_child(copy)
 		var q := ShaderMaterial.new()
 		q.shader = load(shader)
@@ -94,13 +99,12 @@ class Works extends Node2D:
 
 	## Shown over `r` (the floor's own dots) with these numbers; none: not there.
 	func show_on(r: Rect2, with: Dictionary) -> void:
-		visible = r.size.x > 1.0 and not mute
+		visible = r.size.x > 1.0 and not none
 		if not visible:
 			return
 		r = Rect2(r.position.floor(), r.size.ceil())
 		if r != box:
 			box = r
-			copy.rect = r.grow(16.0)
 			top.queue_redraw()
 		for k in with:
 			top.material.set_shader_parameter(k, with[k])

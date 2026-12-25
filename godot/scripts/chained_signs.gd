@@ -41,7 +41,7 @@ func _slam() -> void:
 	var hit: float = brain.SLAM["hit"]
 	var k := clampf((t - 0.08) / (hit - 0.08), 0.0, 1.0)
 	# (seen at once, slow to come, and all there a little before the blow)
-	k = clampf(0.30 + 0.80 * k, 0.0, 1.0) * ease(0.0, 0.12, k)
+	k = clampf(0.30 + 0.80 * k, 0.0, 1.0) * eased(0.0, 0.12, k)
 	var o: Vector2 = m.world
 	var c: Vector2 = brain.act["at"]
 	if t < 0.04:
@@ -108,12 +108,12 @@ func _way() -> Dictionary:
 			r = float(_gone.get("far", r))
 		_gone["far"] = r
 		# (at the hero well before the stone sets out; all round as it comes to him)
-		return {"a0": a0, "went": TAU * 1.02 * ease(0.0, 1.0, (t - 0.06) / (hv + 0.12)), "s": s, "near": 1.25, "far": r, "k": clampf(t / hv, 0.0, 1.0), "gone": ease(hv + 0.5, hv + 1.4, t), "o": m.world}
+		return {"a0": a0, "went": TAU * 1.02 * eased(0.0, 1.0, (t - 0.06) / (hv + 0.12)), "s": s, "near": 1.25, "far": r, "k": clampf(t / hv, 0.0, 1.0), "gone": eased(hv + 0.5, hv + 1.4, t), "o": m.world}
 	var w: float = brain.SWEEP["wind"]
 	var a1: float = to.angle() - s * TAU * float(brain.SWEEP["lead"]) if t < w else float(brain.act["a"])
 	if t < w:
 		_gone["o"] = m.world
-	return {"a0": a1, "went": TAU * 1.02 * clampf((t - 0.12) / 1.32, 0.0, 1.0), "s": s, "near": 0.95, "far": 15.0, "k": clampf(t / (w + 0.5), 0.0, 1.0), "gone": ease(w + 1.2, w + 1.9, t), "o": _gone.get("o", m.world)}
+	return {"a0": a1, "went": TAU * 1.02 * clampf((t - 0.12) / 1.32, 0.0, 1.0), "s": s, "near": 0.95, "far": 15.0, "k": clampf(t / (w + 0.5), 0.0, 1.0), "gone": eased(w + 1.2, w + 1.9, t), "o": _gone.get("o", m.world)}
 
 
 func _round() -> void:
@@ -147,7 +147,7 @@ func irons(fx) -> void:
 	if _id() == "sweep":
 		far = minf(fx.wall_from(o, way), 13.0)
 	# (let out link by link)
-	var long := far * ease(0.0, 1.0, (t - 0.04) / 0.34)
+	var long := far * eased(0.0, 1.0, (t - 0.04) / 0.34)
 	var n := clampi(roundi(long * 2.6), 4, 34)
 	var pts: Array = []
 	for i in n + 1:

@@ -34,6 +34,8 @@ void fragment() {
 	vec3 col = texture(scr, SCREEN_UV - vec2(0.0, low) * per).rgb;
 	vec2 on = to_w(p - vec2(0.0, low));
 	col *= 1.0 + (s.z - 0.5) * 0.34 * step(0.5, low);
+	// (its edge toward the light, where it has tipped)
+	if (low > 1.5 && riser < 0.5 && from_joint(on) < 0.055 && slab(to_w(p - vec2(0.0, low + 3.0))).xy != s.xy) { col = mix(col, vec3(0.95, 0.78, 0.62), 0.42); }
 	// THE SHADE
 	vec2 g = floor(at / 2.0) * 2.0 + 1.0, r = to_w(g) - c;
 	r = vec2(r.x * cos(turn) + r.y * sin(turn), r.y * cos(turn) - r.x * sin(turn));
@@ -53,15 +55,17 @@ void fragment() {
 		shade = max(shade, clamp(0.5 - dd / (soft * 0.6), 0.0, 1.0));
 	}
 	float dark = shade > 0.96 ? 1.0 : step(grain(at), shade);
-	float deep = dark * mix(0.45, 0.86, k);
+	float deep = dark * mix(0.55, 0.80, k);
 	col = mix(col, col * vec3(0.20, 0.17, 0.32), deep);
 	// (the joints that open)
 	float heat = clamp((k - 0.3) / 0.7, 0.0, 1.0);
 	float lit = heat * clamp(1.25 - distance(on, c) / (side * 1.1), 0.0, 1.0) * (0.72 + 0.28 * sin(clock * 17.0 + s.z * 30.0));
 	if (riser > 0.5) {
-		col = mix(vec3(0.035, 0.02, 0.055), hot(lit * 0.95 + 0.08 * h1(g)), step(0.12, lit));
+		// (it does not burn in every one: where the most weight will come)
+		float in_ = lit - 0.34 * h1(s.xy + 2.0) - 0.10 * h1(floor(g / 6.0));
+		col = in_ > 0.16 ? hot(in_ * 1.12) : vec3(0.035, 0.02, 0.055);
 	} else if (from_joint(on) < 0.028 && low > 0.0) {
-		col = mix(col * 0.45, hot(lit * 0.8), step(0.2, lit) * 0.85);
+		col *= 0.40;
 	}
 	COLOR = vec4(col, 1.0);
 	if (low < 0.5 && dark < 0.5 && riser < 0.5) { discard; }

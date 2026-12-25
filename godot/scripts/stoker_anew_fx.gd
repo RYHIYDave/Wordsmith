@@ -11,6 +11,7 @@ const Iso := preload("res://scripts/iso.gd")
 const ST := preload("res://scripts/stoker.gd")
 const Anew := preload("res://scripts/anew.gd")
 const SHEET := "res://assets/monsters/stoker_anew_fx.png"
+const Signs := preload("res://scripts/boss_signs.gd")
 
 static var _tex: Texture2D = null
 static var _at := {}
@@ -348,11 +349,24 @@ static func _shade(n: CanvasItem, R, p: Dictionary, t: float, o: Vector2, gone: 
 	var lip: float = far + float(B[2])
 	var wide := lerpf(1.55, 1.0, u)
 	var half := 0.4 * wide
+	if Signs.FAR_SIGNS:
+		_shade_hot(n, o, f, side, heel, lip, u, t, gone)
 	for q in ([[1.3, Color(0.74, 0.12, 0.2, (0.22 + 0.6 * u) * gone)], [1.0, Color(0.02, 0.01, 0.05, (0.55 + 0.4 * u) * gone)]] as Array):
 		var k: float = q[0]
 		var g: float = (k - 1.0) * 0.3
 		# (the blade, its shoulders sloped to the shaft; the nearer half of the shaft)
 		_floor_poly(n, o, f, side, [[heel - 1.05 - g, -0.07 * k], [heel - 0.12, -0.07 * k], [heel - 0.02 - g, -half * 0.86 - g], [lip + g, -half - g], [lip + g, half + g], [heel - 0.02 - g, half * 0.86 + g], [heel - 0.12, 0.07 * k], [heel - 1.05 - g, 0.07 * k]], q[1])
+
+
+## (seen from far, boss_signs.gd, off: the stones about it are hot already: his own ember, as before his run, breaks out along the shade's edge, torn, brightest at the lip)
+static func _shade_hot(n: CanvasItem, o: Vector2, f: Vector2, side: Vector2, heel: float, lip: float, u: float, t: float, gone: float) -> void:
+	if Signs.mute:
+		return
+	var i := 0
+	for q in [[lip + 0.10, -0.42], [lip + 0.16, 0.0], [lip + 0.10, 0.42], [heel + 0.45, -0.60], [heel + 0.45, 0.60], [heel - 0.05, -0.50], [heel - 0.05, 0.50], [heel - 0.55, -0.22], [heel - 0.55, 0.24], [heel - 1.0, 0.0]]:
+		i += 1
+		var w: Vector2 = o + f * (float(q[0]) + 0.10 * (_own(i, 71) - 0.5)) + side * (float(q[1]) + 0.10 * (_own(i, 72) - 0.5))
+		_heat(n, w, clampf(0.42 + 0.75 * u, 0.0, 1.0), t, i * 3 + 1, gone * clampf(u * 6.0, 0.0, 1.0))
 
 
 static func _floor_poly(n: CanvasItem, o: Vector2, f: Vector2, side: Vector2, at: Array, col: Color) -> void:
@@ -427,6 +441,9 @@ static func _lane(n: CanvasItem, p: Dictionary, t: float, o: Vector2, gone: floa
 
 ## THE BLOWOUT's way: hot where it will come first, all the while he swells; then before its edge as it goes round to his right.
 static func _jet_way(n: CanvasItem, p: Dictionary, t: float, o: Vector2, gone: float) -> void:
+	if Signs.FAR_SIGNS:
+		_jet_round(n, p, t, o, gone)
+		return
 	var on: bool = p.get("on", false)
 	var now: float = p.get("now", 0.0)
 	var f: Vector2 = p["f"]
@@ -454,6 +471,45 @@ static func _jet_way(n: CanvasItem, p: Dictionary, t: float, o: Vector2, gone: f
 	if not on:
 		for row in 3:
 			_heat(n, at + f * ([1.9, 3.1, 4.3][row] as float), clampf((t - 0.3 - 0.08 * row) / 0.9, 0.0, 1.0), t, 50 + row, gone)
+
+
+## (seen from far, boss_signs.gd, off: it goes ALL ROUND him, and so the floor goes hot all round him, from under his feet outward as he swells, in the bright ember of his run; it
+## stays so till the fire has been there.)
+static func _jet_round(n: CanvasItem, p: Dictionary, t: float, o: Vector2, gone: float) -> void:
+	if Signs.mute:
+		return
+	var on: bool = p.get("on", false)
+	var now: float = p.get("now", 0.0)
+	var f: Vector2 = p["f"]
+	var at: Vector2 = p.get("o", o)
+	var m = p["src"]
+	if not is_instance_valid(m):
+		return
+	if not p.has("spots"):
+		# (how far the fire reaches that way; the stones that will be hot, none where the next one would be looked for)
+		var R = load("res://scripts/stoker_anew_rules.gd")
+		var all: Array = []
+		for row in 6:
+			var r := 0.95 + 0.80 * row
+			var many := 5 + 5 * row
+			for k in many:
+				var own := row * 40 + k
+				var deg := 360.0 * (k + 0.5 * (row % 2) + 0.55 * (_own(own, 61) - 0.5)) / many
+				var far: float = r + 0.42 * (_own(own, 62) - 0.5)
+				if far < R.reach(m, at, f.rotated(deg_to_rad(deg))) + 0.1:
+					all.append([deg, far, own])
+		p["spots"] = all
+	for q in p["spots"]:
+		var w: Vector2 = at + f.rotated(deg_to_rad(q[0])) * float(q[1])
+		var ahead := fposmod(float(q[0]), 360.0) - now
+		if not on:
+			var u := clampf((t - 0.10 - 0.085 * float(q[1])) / 0.75, 0.0, 1.0)
+			if u > 0.0:
+				_heat(n, w, clampf(0.25 + 0.8 * u, 0.0, 1.0), t, q[2], gone * minf(1.0, u * 4.0))
+		elif ahead > 0.0:
+			_heat(n, w, 1.0, t, q[2], gone)
+		elif float(q[1]) < float(p.get("reach", 5.0)):
+			_scorch(n, w, clampf(1.0 + ahead / 220.0, 0.0, 1.0) * gone, q[2], 0.6)
 
 
 ## (perils.gd _draw) The fires, standing on the floor under the figures.

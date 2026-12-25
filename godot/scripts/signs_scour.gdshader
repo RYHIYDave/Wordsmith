@@ -24,21 +24,30 @@ void fragment() {
 	if (back < 0.0 || r < near || r > far + 0.5 * (b.z - 0.5)) { discard; }
 	vec3 col = texture(scr, SCREEN_UV).rgb;
 	float fresh = exp(-back * 1.6), joint = from_joint(w);
-	// (the scores: they drift outward as the chain is paid out, jump at a slab's edge, and end)
-	float q = r - 0.21 * ph + 0.07 * (b.z - 0.5) + 0.05 * sin(ph * 5.0 + r * 2.0);
-	float lane = floor(q * 5.5), f = fract(q * 5.5), run = ph * r + 7.0 * h1(vec2(lane, 1.0)), long = 1.1 + 2.6 * h1(vec2(lane, 2.0));
-	float seg = floor(run / long), u = fract(run / long), here = h1(vec2(lane, seg + 3.0));
-	float wide = (0.16 + 0.42 * h1(vec2(lane, seg + 5.0))) * smoothstep(0.0, 0.18, u) * smoothstep(1.0, 0.75, u);
-	bool cut = here < 0.62 && f < wide && joint > 0.02;
-	bool lip = here < 0.62 && f >= wide && f < wide + 0.22 && wide > 0.1 && joint > 0.02;
+	// (slab by slab: the links catch on some and jump others; on each a handful of scores, straight across it, the way the chain went there)
+	vec2 m = b.xy - c, f = normalize(vec2(-m.y, m.x) * s + normalize(m) * (0.16 + 0.35 * (h1(b.xy + 3.0) - 0.5))), l = w - b.xy;
+	float run = dot(l, f), over_ = l.x * f.y - l.y * f.x, hard = h1(b.xy * 1.7 + 11.0);
+	// (two at the most on a slab, broad, torn at their sides, deep where the link bit first)
+	float cut = -1.0, lip = -1.0, own = 0.0, u = 0.0;
+	for (int i = 0; i < 2; i++) {
+		float I = float(i), h = h1(b.xy + 31.0 * I), h2 = h1(b.xy * 2.3 + 17.0 * I);
+		if (h2 > (i == 0 ? 0.52 : 0.20)) { continue; }
+		float mid = (h - 0.5) * 0.42 + (I - 0.5) * 0.12, long = 0.42 + 0.42 * h1(b.xy + 5.0 * I), uu = (run + (h2 - 0.4) * 0.35) / long;
+		if (abs(uu) > 1.0) { continue; }
+		float wide = (0.050 + 0.055 * h1(b.xy * 3.1 + I)) * (1.0 - uu * uu) * (0.75 + 0.6 * h1(vec2(floor(run * 13.0), b.z * 50.0 + I))), e = over_ - mid - 0.03 * sin(uu * 3.0 + h * 9.0);
+		if (abs(e) < wide) { cut = 1.0 - abs(e) / wide; own = h + I; u = uu; } else if (e > 0.0 && e < wide + 0.040 && lip < 0.0) { lip = 1.0; }
+	}
 	float lum = dot(col, vec3(0.3, 0.55, 0.15));
-	// (the slab gone over is dusted, some more than others)
-	col = mix(col, vec3(0.80, 0.64, 0.52) * (0.35 + 0.9 * lum) + 0.05, (0.16 + 0.22 * b.z) * (0.4 + 0.6 * fresh) * step(0.02, joint));
-	if (cut) { col = mix(col * 0.42, vec3(0.10, 0.05, 0.09), 0.35); }
-	if (lip) { col = mix(col, vec3(0.93, 0.80, 0.66), 0.62); }
-	float ember = h1(vec2(lane * 3.0, floor(run * 7.0)));
-	if (cut && ember < 0.18 + 0.55 * fresh * k) {
-		col = hot(clamp(0.18 + fresh * 0.75 * (0.5 + 0.5 * k) + 0.2 * sin(clock * 23.0 + ember * 60.0), 0.0, 1.0));
+	// (a slab it has gone over is rubbed pale, some much, some hardly; its edges are chipped)
+	float rub = joint < 0.022 ? 0.0 : (hard > 0.72 ? 0.52 : hard > 0.42 ? 0.32 : hard > 0.18 ? 0.16 : 0.0) * (0.62 + 0.38 * fresh);
+	col = mix(col, vec3(0.90, 0.72, 0.57) * (0.34 + 1.0 * lum) + 0.05, rub);
+	if (joint < 0.075 && joint > 0.0 && h1(floor(w * 9.0) + 2.0) < 0.34 * hard) { col = mix(col, vec3(0.98, 0.85, 0.70), 0.5); }
+	if (joint > 0.018 && lip > 0.0) { col = mix(col, vec3(1.0, 0.88, 0.73), 0.70); }
+	if (joint > 0.018 && cut > 0.0) {
+		col = mix(col * 0.50, vec3(0.16, 0.08, 0.12), 0.25);
+		// (still burning, from its middle out, where the chain has only just been)
+		float burn = fresh * (0.55 + 0.45 * k) * (1.15 - 0.45 * abs(u)) + 0.10 * sin(clock * 19.0 + own * 40.0);
+		if (cut > 1.05 - burn && fract(own * 7.3) < 0.75) { col = hot(clamp(burn * 0.80 + 0.35 * (cut - 0.5), 0.0, 1.0)); }
 	}
 	if (gone > grain(at)) { discard; }
 	COLOR = vec4(col, 1.0);

@@ -61,6 +61,8 @@ const I_UNRIDE := 11
 var me = null
 var flock: Array = []
 var fx = null
+## (what of her blows is seen from far off, before they fall: act3/princess_signs.gd)
+var signs = null
 ## (how far round the ring is; the hero's way, a second's mean of it, tiles a second)
 var angle := 0.0
 var hero_v := Vector2.ZERO
@@ -147,6 +149,7 @@ func _call(m) -> void:
 		fx.flock = flock
 		m.mgr.perils.get_parent().add_child(fx)
 		m.mgr.perils.get_parent().move_child(fx, m.mgr.perils.get_index() + 1)
+		signs = preload("res://scripts/boss_signs.gd").begin("res://scripts/act3/princess_signs.gd", m, self)
 	var D: Dictionary = {"kind": "pswan", "name": "Wild Swan", "life": 1000, "dmgMin": 1, "dmgMax": 1, "speed": 4.0, "radius": 0.42, "range": 1.0, "windup": 0.5, "cooldown": 1.0,
 		"xp": 0, "ranged": false, "projSpeed": 0, "keepMax": 0, "element": "phys", "aoe": 0, "minDepth": 99, "weight": 0, "size": "small"}
 	m.mgr._defs["pswan"] = D

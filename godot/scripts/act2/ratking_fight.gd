@@ -54,6 +54,9 @@ var heap = null
 var size := 0
 var water = null
 var snd = null
+## (his blows as they are seen from far off, before they fall: act2/ratking_signs.gd; where the flung ones come down)
+var signs = null
+var lands: Array = []
 var _pours := false
 var _pair := -1
 ## (for the checks: these two gates and no others)
@@ -162,6 +165,7 @@ func _first(m) -> void:
 	snd = Sounds.new()
 	snd.sfx = m.mgr.sfx
 	heap.add_child(snd)
+	signs = preload("res://scripts/boss_signs.gd").begin("res://scripts/act2/ratking_signs.gd", m, self)
 	var H = heap
 	m.tree_exiting.connect(func() -> void:
 		if is_instance_valid(H) and not H.has_meta("outlives"):
@@ -757,6 +761,8 @@ func _fling(m, hero, i: int, n: int) -> void:
 	var way := reach.normalized()
 	var s := {"p": to, "hit": false}
 	snd.hear("fling")
+	lands = lands.filter(func(q): return clock - float(q["t"]) < 1.2)
+	lands.append({"to": to, "way": way, "t": clock, "fly": fly, "i": i})
 	var me = self
 	heap.send(r, func(rat, rt: float, d: float) -> Dictionary:
 		if rt < fly:
@@ -874,6 +880,9 @@ func _tower(m, dt: float, hero) -> void:
 		m.face = to.normalized() if to.length() > 0.05 else m.face
 		_faces(m.face.angle(), dt, 6.0)
 	heap.shade = clampf((t - 0.45) / 0.8, 0.0, 1.0) if t < fall1 else 0.0
+	if preload("res://scripts/boss_signs.gd").FAR_SIGNS and t < fall1:
+		# (seen from far: it falls as soon as he begins to climb)
+		heap.shade = clampf(t / 0.75, 0.05, 1.0)
 	if t < fall0:
 		heap.P["lean"] = 0.16 * smooth((t - up) / float(TOWER["leans"]))
 	else:
