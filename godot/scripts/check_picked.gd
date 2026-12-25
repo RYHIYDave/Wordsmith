@@ -97,6 +97,9 @@ func _film_of(C, kind: String, f: int) -> void:
 	if kind == "orderly":
 		await _orderly_film(C, f)
 		return
+	if kind == "bookwarden":
+		await _warden_film(C, f)
+		return
 	Dead2.DEAD_ANEW = true
 	var F = load("res://scripts/check_dead2_film.gd").new()
 	F.C = C
@@ -357,6 +360,93 @@ func _orderly_film(C, f: int) -> void:
 	F._stop()
 	_switch("orderly", false)
 	print("PICKED FILM DONE orderly, floor %d, %.1f s, he fell at %.1f" % [f, t, fell])
+
+
+## THE BOOKWARDEN'S FILM, on the widest open floor of his hall: he stands whole and near; the marble head goes round over him and comes down where the hero stood; he drags the broken
+## marble up and flings it, the hero runs across the stream; then he is struck down, the chain parts, the head rolls away. The screen bare.
+func _warden_film(C, f: int) -> void:
+	_switch("bookwarden", true)
+	var F = load("res://scripts/check_dead2_film.gd").new()
+	F.C = C
+	F.M = _m
+	F.h = _h
+	F.dir = _dir
+	F.no_ring = true
+	# (a little on, clear of what stands about there)
+	_h.world = _m._free_near(C._wide() + Vector2(1.7, -1.5))
+	_h._place()
+	F.home = _h.world
+	_h.unhurt = false
+	_h.max_life = 4000.0
+	_h.life = 4000.0
+	F._fresh()
+	await F._for(9.0)
+	F._fresh()
+	_bare()
+	var a = F._one("bookwarden", _m._free_near(_h.world + Vector2(-2.3, 0.3)) - _h.world, 200.0, 611)
+	a.set_meta("row_out", true)
+	a.held_in = true
+	a._cd = 99.0
+	await F._for(2.6)
+	F._mark("floor%d" % f)
+	var iso := preload("res://scripts/iso.gd")
+	var t := 0.0
+	var fell := -1.0
+	var did := 0
+	while t < 13.0 and (fell < 0.0 or t < fell + 2.7):
+		await F._for(1.0 / 30.0)
+		t += 1.0 / 30.0
+		F._stop()
+		# (nothing dropped over what is shown)
+		for d in _m.loot._drops:
+			if is_instance_valid(d["node"]):
+				d["node"].queue_free()
+		_m.loot._drops.clear()
+		if fell >= 0.0:
+			# (off to one side, so that he lies seen)
+			if t < fell + 0.6:
+				F._go(Vector2(0.75, -0.65))
+			continue
+		if a.dead:
+			fell = t
+			continue
+		var acting: bool = a.h2.act != null
+		var which: int = int(a.h2.act["i"]) if acting else -1
+		var since: float = float(a.h2.act["t"]) if acting else 0.0
+		var to: Vector2 = a.world - _h.world
+		var side := Vector2(-to.y, to.x).normalized()
+		if did < 2:
+			a.life = a.max_life
+		if did == 0 and t > 1.0:
+			did = 1
+			a.held_in = false
+			a.h2.start_act(a, a.h2.acts(), 0, _h)
+		elif did == 1:
+			if which == 0 and since > 0.45 and since < 1.15:
+				var off := -to.normalized() * 0.9 + side * 0.5
+				F._go(iso.to_screen(off.x, off.y).normalized())
+			elif which == 0 and since > 1.75:
+				# (his weapon hauled back: the marble next)
+				did = 2
+				a.h2._end(a, a.h2.acts()[0], _h)
+				a.h2.start_act(a, a.h2.acts(), 1, _h)
+		elif did == 2:
+			if which == 1 and since > 0.95 and since < 2.1:
+				F._go(iso.to_screen(side.x, side.y).normalized())
+			elif which != 1 or since > 2.25:
+				did = 3
+		elif did == 3:
+			a._cd = 9.0
+			if to.length() > 1.4:
+				F._go(iso.to_screen(to.x, to.y).normalized())
+			else:
+				a.life = minf(a.life, 4.0)
+				_h._turn(to.normalized())
+				_h.auto_attack = true
+	F._mark("end")
+	F._stop()
+	_switch("bookwarden", false)
+	print("PICKED FILM DONE bookwarden, floor %d, %.1f s, he fell at %.1f" % [f, t, fell])
 
 
 ## THE GOLEM'S FILM: floor 4, he comes in out of the light with two of the dead, hauls one up and hurls it at a hero who sees the mark and runs: it bursts beside him;
