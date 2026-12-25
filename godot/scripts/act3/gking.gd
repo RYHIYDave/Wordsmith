@@ -281,10 +281,19 @@ func forced(m) -> int:
 	# (his last phase: the Hush climbs off him)
 	if int(m.form) == 0 and m.life <= m.max_life * CLIMB_AT:
 		return CLIMB_I
+	# (ONE WHO STANDS OFF THREE SECONDS is charged, whatever else he would do: from_far.gd, off)
+	if FromFar.ON and _off > 3.0 and m._cd <= 0.0 and m.mgr.hero.alive and m.sees_hero(m.mgr.hero) and _off_by <= float(CHARGE["most"]) + 1.0:
+		_off = 0.0
+		return 0
 	return -1
 
 
+const FromFar := preload("res://scripts/from_far.gd")
+var _off := 0.0
+var _off_by := 0.0
 func tick(m, dt: float, _dist: float, hero) -> bool:
+	_off_by = hero.world.distance_to(m.world)
+	_off = _off + dt if _off_by > 4.0 and hero.alive else 0.0
 	if Signs.ON and not m.dead:
 		_signs(m, hero)
 	# (the Hush at his side: where it stands, and its moves)

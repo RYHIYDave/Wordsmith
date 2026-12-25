@@ -6,7 +6,7 @@
 # A log a boss, hero and part: <dir>/<hand>_<boss>_<hero>_<part>.log, with a line RANGED {...} a fight.
 OUT=$(realpath -m "$1"); HAND=$2; shift 2; cd "$(dirname "$0")/.."; mkdir -p "$OUT"
 BOSSES=${*:-warden headsman stoker chained amalgam unfinished queen stag ratking princess king moth}
-export WS_OPEN=1 OUT HAND N=${N:-6} EACH=${EACH:-3} MORE SECS
+export WS_OPEN=1 OUT HAND FILM N=${N:-6} EACH=${EACH:-3} MORE SECS
 one() {
   k=$1; c=$2; s=$3; n=$4   # (boss, hero, the first fight's number, how many in this run of the game)
   L="$OUT/${HAND}_${k}_${c}_$s.log"; [ -n "$SKIP" ] && grep -q '^RANGED {' "$L" 2>/dev/null && return
@@ -14,6 +14,8 @@ one() {
   export XDG_DATA_HOME="$OUT/data/${HAND}_${k}_${c}_$s"; mkdir -p "$XDG_DATA_HOME"
   if [ "$HAND" = still ]; then H="timeout ${SECS:-1500} xvfb-run -a godot --path godot --rendering-driver opengl3 --fixed-fps 30 -- $F"
   else H="timeout ${SECS:-1500} godot --headless --path godot --fixed-fps 30 -- $F"; fi
+  # (FILM=1: on a screen of its own, every picture kept: <dir>/f_<boss>_<hero>/, and its sound beside: <boss>_<hero>.avi)
+  [ -n "$FILM" ] && { mkdir -p "$OUT/f_${k}_$c"; rm -f "$OUT/f_${k}_$c"/*; H="timeout ${SECS:-1500} xvfb-run -a godot --path godot --rendering-driver opengl3 --fixed-fps 30 --write-movie $OUT/${k}_$c.avi -- $F --film=$OUT/f_${k}_$c"; }
   seq=$(seq $s $((s + n - 1)))
   case $k in
     warden) WS_WF_CLS=$c WS_WF_SEEDS="$(echo $seq)" WS_WF_PLAYERS=good $H --only=wardenfight;;

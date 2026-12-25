@@ -1664,6 +1664,9 @@ func _ready() -> void:
 	if _arg("wardenredraw") != "":
 		preload("res://scripts/act1/warden2.gd").WARDEN_REDRAW = _arg("wardenredraw") == "1"
 	# (WHERE A BOSS WILL STRIKE, SAID BY THE ROOM ITSELF, off: `--roomsigns=1`: room_signs.gd)
+	# (AN ANSWER TO ONE WHO KEEPS AWAY, off: `--fromfar=1`: from_far.gd)
+	if _arg("fromfar") != "":
+		preload("res://scripts/from_far.gd").ON = _arg("fromfar") == "1"
 	if _arg("roomsigns") != "":
 		preload("res://scripts/room_signs.gd").ON = _arg("roomsigns") == "1"
 	# (THE WARDEN WEARS THE PRISON, his new body and his new fight, off: `--wardenanew=1`: act1/warden_anew.gd)

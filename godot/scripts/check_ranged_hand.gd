@@ -162,10 +162,56 @@ func _start(b) -> void:
 	_seen_n = 0
 	_left = 1.0
 	_b_was = b.world
+	if M._arg("film") != "":
+		_film_begins()
 	print("RANGEDHAND %s begins: %s against %s, his hall %s, he at %s, the hero %.1f off, his life %d" % [how, h.cls, kind, _room, b.world, h.world.distance_to(b.world), b.max_life])
 
 
 var _left := 1.0
+
+
+# --- the film of it: `--film=<dir>`: nothing on the glass, every picture kept there, from the moment his fight begins; the hero strikes with his plain weapon; `--react=0.2`: so
+# quick a hand (seconds after a sign shows) ---
+
+func _film_begins() -> void:
+	for k in h.loadout.front.size():
+		h.loadout.front[k] = []
+	M.loot.derive()
+	var last := Last.new()
+	last.do = _strip
+	last.process_priority = 100000
+	M.add_child(last)
+	if not RenderingServer.frame_post_draw.is_connected(_keep):
+		RenderingServer.frame_post_draw.connect(_keep)
+	print("RANGEDFILM from %d" % Engine.get_process_frames())
+
+
+func _keep() -> void:
+	if on and M != null and is_inside_tree():
+		M.get_viewport().get_texture().get_image().save_jpg("%s/f_%05d.jpg" % [M._arg("film"), Engine.get_process_frames()], 0.93)
+
+
+class Last extends Node:
+	var do: Callable
+
+	func _process(_dt: float) -> void:
+		if do.is_valid():
+			do.call()
+
+
+func _strip() -> void:
+	for n in M.get_tree().root.find_children("*", "CanvasLayer", true, false):
+		n.visible = false
+	h.bar_off = true
+	h.fx._text.visible = false
+	if is_instance_valid(boss):
+		boss._over.visible = false
+		boss._bar = 0.0
+	for m in M._monsters.list:
+		if is_instance_valid(m) and m.get("_over") != null:
+			m._over.visible = false
+	if M._touch != null:
+		M._touch.lock = null
 
 
 func _exit_tree() -> void:
@@ -347,7 +393,21 @@ func _red(p: Vector2) -> bool:
 	return g != null and is_instance_valid(g) and g.phase in ["red", "down"] and g.is_red(p)
 
 
+## (`--eyes=signs`: one who gets out from under what the room says will be struck, room_signs.gd)
+func _signed(p: Vector2) -> bool:
+	if M._arg("eyes") != "signs" or not M._perils.has_meta("room_signs") or not is_instance_valid(M._perils.get_meta("room_signs")):
+		return false
+	var S = M._perils.get_meta("room_signs")
+	for key in S._zones:
+		var z: Dictionary = S._zones[key]
+		if z["what"] == "stones" and float(z["left"]) > 0.95 and key != "blade" and S.off(z["shape"], p) < 0.45:
+			return true
+	return false
+
+
 func _hot(p: Vector2) -> bool:
+	if _signed(p):
+		return true
 	if kind == "warden" and _red(p):
 		return true
 	if P != null:
@@ -460,6 +520,9 @@ func _chained_dangers() -> Array:
 
 ## Out of what is coming: whether he is busy with it.
 func _dodges(dt: float) -> bool:
+	# (`--dodge=0`: one who keeps off and never gets out of the way)
+	if M._arg("dodge") == "0":
+		return false
 	var p: Vector2 = h.world
 	if kind == "chained":
 		for d in _chained_dangers():
@@ -505,6 +568,8 @@ func _dodges(dt: float) -> bool:
 		_hot_t = 0.0
 		# (a middling hand: about six tenths of a second, as the one up close; now and then late)
 		_react = randf_range(0.4, 0.7) if randf() < 0.75 else randf_range(0.8, 1.1)
+		if M._arg("react") != "":
+			_react = float(M._arg("react"))
 	_hot_t += dt
 	if _hot_t < _react:
 		return false
@@ -975,7 +1040,9 @@ func after(dt: float) -> void:
 	_b_was = boss.world
 	var V: Dictionary = B["vain"]
 	var raw: String = _raw()[1]
-	if (raw == "" or raw in WALKS.get(kind, [])) and d > 3.0:
+	# (nor while the hero hangs on the Warden's chain, or runs from his gate: something is asked of them then)
+	var asked: bool = kind == "warden" and (R._bound() or R.gate != null and is_instance_valid(R.gate) and R.gate.phase in ["falls", "red"])
+	if (raw == "" or raw in WALKS.get(kind, [])) and d > 3.0 and not asked:
 		_walks += dt
 		if step < dt * 0.3:
 			_stands += dt

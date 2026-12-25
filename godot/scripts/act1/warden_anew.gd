@@ -237,6 +237,13 @@ func step(m, dt: float, hero) -> void:
 			if way > may and (d > SLAM["near"] or wait > 0.0):
 				_walk(m, dt, g.flow_door(m.world))
 				return
+	if FromFar.ON:
+		# (HE NEVER WALKS AFTER ONE FOR LONG: past two seconds of it, whatever is to hand)
+		_after = _after + dt if d > FAR_OFF and sees and not _bound() else 0.0
+		if _after > 2.0 and wait <= 0.0 and d <= IRONS["far"] and g.phase in ["none", "rise"]:
+			_after = 0.0
+			_begin(m, "fling" if cd_chain <= 0.0 and d <= FLING["far"] else "irons")
+			return
 	if not _bound() and sees and wait <= 0.0:
 		if cd_chain <= 0.0 and d >= FLING["near"] and d <= FLING["far"] and (_far > FAR_FOR or (share <= 0.55 and chained_n == 0)):
 			_begin(m, "fling")
@@ -306,7 +313,10 @@ func seen() -> Vector2:
 	return Vector2.from_angle(roundf(look.angle() / (PI / 4.0)) * PI / 4.0)
 
 
+const FromFar := preload("res://scripts/from_far.gd")
+var _after := 0.0
 func _begin(m, id: String) -> void:
+	_after = 0.0
 	act = {"id": id, "t": 0.0, "i": ACTS.map(func(a): return a["id"]).find(id)}
 	m.state = "act"
 	_tell(id)

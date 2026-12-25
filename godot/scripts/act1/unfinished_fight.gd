@@ -528,6 +528,7 @@ func _go(m, way: Vector2, sp: float, dt: float, round_ := 0.0) -> void:
 
 
 ## Which great move he means to make next ("" none).
+const FromFar := preload("res://scripts/from_far.gd")
 func _great(m, hero, dist: float) -> String:
 	var off := far_t > 0.55
 	if backs < next_in and not off and not hidden_t > 0.9:
@@ -539,11 +540,15 @@ func _great(m, hero, dist: float) -> String:
 		var every: float = {"hurl": HURL_, "both": BOTH_, "shove": SHOVE_, "wedge": WEDGE_, "stomp": STOMP_, "skim": SKIM_, "take": TAKE_}[q]["every"]
 		if q != "skim" and q != "hurl":
 			every = maxf(every, AGAIN)
+		# (ONE WHO KEEPS OFF gets another block sooner, though three lie: the oldest falls to dust as he rips it out)
+		var again: bool = FromFar.ON and q == "hurl" and off and far_t > 1.6 and dist < 11.0
+		if again:
+			every = 5.0
 		if _clock - float(last[q]) < every:
 			continue
 		var can := false
 		match q:
-			"hurl": can = dist > 1.0 and dist < 11.0 and blocks < 3
+			"hurl": can = dist > 1.0 and dist < 11.0 and (blocks < 3 or again)
 			"both": can = blocks > 0 and dist < 12.0
 			"shove": can = _shovable(m, hero) != null
 			"wedge": can = dist < 7.6
@@ -577,6 +582,8 @@ func _start_great(m, id: String, hero) -> bool:
 			var d: Vector2 = (b["at"] - m.world).normalized()
 			_do(m, "goto", hero, {"then": "take", "block": b, "to": _by(b["at"], d)})
 		_:
+			if FromFar.ON and id == "hurl" and fx.lying().size() >= 3:
+				fx.crumble(fx.lying()[0])
 			_do(m, id, hero)
 	last[id] = _clock
 	backs = 0
