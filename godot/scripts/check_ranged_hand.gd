@@ -36,7 +36,7 @@ const NAMES := {
 	"headsman": {"strokeD": "stroke", "dashL": "dart", "dashR": "dart", "run": "leap", "spring": "leap", "cast": "axe", "chase": "axe", "claw": "axe", "reach": "axe", "caught": "", "miss": "", "home": "", "stuck": "", "kick": "heads",
 		"sit": "hone", "under": "", "bit": "", "goto": ""},
 	"unfinished": {"back": "backhand", "goto": "", "crash": "", "breakP": "", "breakH": "", "breakD": "", "set": "shove", "hurl": "block", "both": "two hands", "take": "shelter"},
-	"chained": {"caught": "", "yank": "", "bound": "", "sat": "", "towed": "tow", "round": "round the post", "cage": "", "tear": ""},
+	"chained": {"caught": "", "yank": "", "bound": "", "sat": "", "towed": "tow", "round": "round the post", "cage": "cage breaks", "tear": "tears loose"},
 	"warden": {"pinned": "", "fling": "chain", "irons": "bars", "beats": "prisoners"},
 	"ratking": {"": "", "away": "", "tumbled": "", "washed": ""},
 	"moth": {"hover": "", "prowl": "", "stab": "foreleg", "gstab": "foreleg", "away": "", "round": "", "stuck": "", "dazed": "", "dazzled": "", "tolamp": "", "drink": "", "drop": "", "spin": "", "burst": "", "last": "", "reel": "tongue", "coil": "tongue",
@@ -46,6 +46,8 @@ const NAMES := {
 	"queen": {"home": ""}, "stag": {"stare": ""}, "gking": {"climb": ""},
 	"princess": {"gone": "", "rise": "hush", "hush": "hush"},
 }
+## What he is at while he only goes after the hero.
+const WALKS := {"moth": ["hover", "prowl", "round", "tolamp"], "ratking": ["away"], "headsman": ["goto"], "unfinished": ["goto"]}
 ## Moves that strike a place on the floor: [the act, seconds from the sign's first to the blow], for the pictures at half their warning.
 const WARNS := {
 	"warden": {"slam": [0.1, 0.75], "side": [0.1, 0.72], "fling": [0.1, 0.8], "irons": [0.1, 0.8]},
@@ -213,14 +215,54 @@ func _process(dt: float) -> void:
 		_stand(dt)
 		return
 	_far_hand(dt)
+	_unstick(dt)
+	if M._arg("tell") != "" and Engine.get_process_frames() % 15 == 0:
+		print("RANGEDTELL %.1f he %.1f off at %s, does %s; the hero at %s goes %s to %s, act %s, shoots %s, held %.1f, hot %s, life %d%%" % [t, h.world.distance_to(boss.world), boss.world, _raw()[1], h.world, h.auto_dir, _goal, h._act, h.auto_attack, h.held, _hot(h.world), roundi(100.0 * h.life / h.max_life)])
 
 
 func _go(way: Vector2) -> void:
 	h.auto_dir = Iso.to_screen(way.x, way.y).normalized() if way.length() > 0.01 else Vector2.ZERO
 
 
+## (where the hero himself may stand: his own rule, not a monster's)
 func _clear(q: Vector2, r := 0.3) -> bool:
-	return M._monsters.clear(q.x, q.y, r)
+	return M.map.fits(q.x, q.y, r)
+
+
+## (caught on a corner: aside for a moment, and another goal)
+var _p_was := Vector2.INF
+var _caught := 0.0
+var _aside := Vector2.ZERO
+var _aside_t := 0.0
+
+
+func _unstick(dt: float) -> void:
+	var p: Vector2 = h.world
+	if _aside_t > 0.0:
+		_aside_t -= dt
+		_go(_aside)
+	elif h.auto_dir != Vector2.ZERO and not h.auto_attack and h._act == "" and h.held <= 0.0 and h.walk_pace() > 1.0 and _p_was != Vector2.INF and p.distance_to(_p_was) < dt * 0.9:
+		_caught += dt
+		if _caught > 0.25:
+			_caught = 0.0
+			_goal = Vector2.INF
+			for k in 24:
+				var u := Vector2.from_angle(randf() * TAU)
+				if _clear(p + u * 0.5) and _clear(p + u) and _clear(p + u * 1.5) and not _hot(p + u * 1.5):
+					_aside = u
+					_aside_t = 0.4
+					B["caught"] = int(B.get("caught", 0)) + 1
+					if M._arg("tell") != "":
+						var rows := ""
+						for y in range(-3, 4):
+							for x in range(-3, 4):
+								rows += "#" if not _clear(Vector2(floorf(p.x) + x + 0.5, floorf(p.y) + y + 0.5)) else ("o" if x == 0 and y == 0 else ".")
+							rows += " "
+						print("RANGEDTELL CAUGHT %.1f at %s: %s aside %s" % [t, p, rows, u])
+					break
+	else:
+		_caught = 0.0
+	_p_was = p
 
 
 ## (he fights him in his hall: he does not go off out of it)
@@ -268,15 +310,87 @@ func _read(_dt: float) -> void:
 	dangers = dangers.filter(func(x): return t < float(x["until"]))
 
 
+func _red(p: Vector2) -> bool:
+	var g = R.gate
+	return g != null and is_instance_valid(g) and g.phase in ["red", "down"] and g.is_red(p)
+
+
 func _hot(p: Vector2) -> bool:
+	if kind == "warden" and _red(p):
+		return true
 	if P != null:
 		return dangers.any(func(x): return t >= float(x["born"]) and P._inside(boss, x, p))
 	if kind == "chained":
 		return dangers.any(func(x): return bool(x["fn"].call(p)) if x["shape"] == "fn" else p.distance_to(x["c"]) <= float(x["r"]))
+	if kind == "ratking" and (R.heap == null or not is_instance_valid(R.heap)):
+		return false
 	if kind in ["ratking", "moth"]:
 		return R.danger(boss, p, float(EYES[kind][1]))
+	if kind == "headsman":
+		return _hot_headsman(p)
+	if kind == "unfinished":
+		return _hot_unfinished(p)
 	if E != null and E.has_method("_hot"):
 		return E._hot(p, float(EYES[kind][1]))
+	return false
+
+
+## (these two have no reader that is asked about a place: from their own numbers)
+const HF := preload("res://scripts/headsman_fight.gd")
+const UF := preload("res://scripts/act1/unfinished_fight.gd")
+
+
+func _hot_headsman(p: Vector2) -> bool:
+	if not R.fx.axe.is_empty() and str(R.fx.axe["how"]) == "round" and (R.fx.axe["at"] as Vector2).distance_to(p) < 2.2:
+		return true
+	if R.act == null:
+		return false
+	var at: float = R.act["t"]
+	var rel: Vector2 = HF.from_figure(boss.world, boss.face, 1, p)
+	match str(R.act["id"]):
+		"stroke", "strokeD":
+			var s: Dictionary = HF.STROKE_D if R.act["id"] == "strokeD" else HF.STROKE
+			return at < float(s["done"]) and rel.length() < float(s["reach"]) + 0.3 and absf(atan2(rel.y, rel.x)) < 1.9
+		"run", "leap":
+			if not R.act.has("spot") or R.act["id"] == "leap" and at > float(HF.LEAP["slam"]):
+				return false
+			var u: Vector2 = (R.act["spot"][1] as Vector2) * float(HF.LEAP["half"])
+			return Geometry2D.get_closest_point_to_segment(p, R.act["spot"][0] - u, R.act["spot"][0] + u).distance_to(p) < float(HF.LEAP["reach"]) + 0.4
+		"neck":
+			return at < float(HF.NECK["to"]) and rel.length() < float(HF.NECK["far"])
+	return false
+
+
+func _hot_unfinished(p: Vector2) -> bool:
+	for q in R.fx.rocks:
+		var at: Vector2 = q["at"] + q["way"] * float(q["d"])
+		if float(q["wait"]) < 0.5 and (p - at).dot(q["way"]) > -0.4 and (p - at).dot(q["way"]) < 3.0 and absf((p - at).cross(q["way"])) < 0.7:
+			return true
+	for q in R.fx.blocks:
+		if q["fly"] != null and (q["fly"]["to"] as Vector2).distance_to(p) < 1.7:
+			return true
+	if R.act == null:
+		return false
+	var t0: float = R.act["t"]
+	var r: Vector2 = HF.from_figure(boss.world, boss.face, 1, p)
+	match str(R.act["id"]):
+		"back":
+			return t0 < float(UF.BACK_["t1"]) and r.length() < float(UF.BACK_["far"]) + 0.4 and absf(atan2(r.y, r.x)) < 1.7
+		"both", "stomp":
+			var S: Dictionary = UF.BOTH_ if R.act["id"] == "both" else UF.STOMP_
+			var at2: Vector2 = R._p(boss, S["at"][0], S["at"][1])
+			return t0 < float(S["hit"]) and p.distance_to(at2) < float(S["r"]) + 0.3
+		"shove":
+			var off: Vector2 = p - R.act["block"]["at"]
+			return off.dot(boss.face) > -0.6 and absf(off.cross(boss.face)) < 1.6
+		"wedge":
+			return t0 > float(UF.WEDGE_["dig"]) and t0 < float(UF.WEDGE_["down"]) and r.x > 2.6 and r.x < 8.4 and absf(r.y) < 2.7
+		"skim":
+			return t0 > 0.6 and r.x > 0.0 and r.x < 12.0 and absf(r.y) < 1.5
+		"hand":
+			return t0 < float(UF.HAND_["hits"][2]) and r.x > 0.0 and r.x < 6.6 and absf(r.y) < 1.3
+		"take":
+			return t0 > 0.8 and t0 < float(UF.TAKE_["down"]) and p.distance_to(R._p(boss, UF.TAKE_["at"][0], UF.TAKE_["at"][1])) < 1.8
 	return false
 
 
@@ -298,16 +412,15 @@ func _dodges(dt: float) -> bool:
 			d["until"] = t + float(d["until_in"])
 			dangers.append(d)
 		dangers = dangers.filter(func(x): return t < float(x["until"]))
-	if kind == "warden":
+	# (the Warden's red half: out of it by its door)
+	if kind == "warden" and _red(p):
 		var wo: Vector2 = R.way_out(h, 0.4)
-		if wo != Vector2.ZERO:
+		if wo.length() > 0.01:
 			_moved("gate")
 			_go(wo)
-			if wo.length() < 0.01:
-				_shoots()
 			return true
-	# (the two whose own hand knows what to do about each move)
-	if kind in ["headsman", "unfinished"]:
+	# (what is not walked out of: the flat stroke one goes under, the rocks one stands behind a block from, the stone that skips: their own hands know)
+	if kind == "headsman" and R.act != null and R.act["id"] == "neck" or kind == "unfinished" and (not R.fx.rocks.is_empty() or R.act != null and R.act["id"] in ["both", "skim"]):
 		E._dodge_in -= dt
 		var a: String = str(R.act["id"]) if R.act != null else ""
 		if a != E._seen:
@@ -315,7 +428,7 @@ func _dodges(dt: float) -> bool:
 			E._seen_t = 0.0
 			_react = randf_range(0.2, 0.4)
 		E._seen_t += dt
-		if (E._seen_t > _react or kind == "unfinished") and E._good(R, a, p, boss.world - p):
+		if (E._seen_t > _react or a == "") and E._good(R, a, p, boss.world - p):
 			_moved()
 			return true
 		return false
@@ -377,6 +490,7 @@ func _dodges(dt: float) -> bool:
 
 var _goal := Vector2.INF
 var _goal_t := 0.0
+var _runs := false
 var _field = null
 var _reach := 0.0
 
@@ -446,9 +560,17 @@ func _far_hand(dt: float) -> void:
 				straight = false
 				break
 		_go(to if straight else M._monsters.flow_dir(p, _field if _field != null else M._monsters.flow_to(_goal)))
-	# (he on his heels: he only runs)
-	if _goal == Vector2.INF or d > 4.4 or not _helpers().is_empty():
+	# (HE RUNS OR HE SHOOTS, not both: a shot roots him. Too near, he runs till he has his distance again; but one who is busy with a move that does not
+	# reach him, or lies there, he shoots at)
+	if d < w.x - 0.8 or not _way_clear(p, b):
+		_runs = true
+	elif d > w.x + 0.5 or _goal == Vector2.INF:
+		_runs = false
+	var busy: bool = _raw()[1] != "" and d > 4.2 and not _hot(p)
+	if not _runs or busy or _helpers().any(func(m): return m.world.distance_to(p) < 1.7):
 		_shoots()
+		if h.auto_attack and not _runs:
+			h.auto_dir = Vector2.ZERO
 
 
 ## Where to: six to eight tiles off with the way clear, not into a corner, not past him.
@@ -468,7 +590,7 @@ func _choose(p: Vector2, b: Vector2, w: Vector2) -> void:
 			if walk < 0 or walk > 160:
 				continue
 			var d := q.distance_to(b)
-			var c: float = maxf(0.0, w.x - d) * 2.2 + maxf(0.0, d - w.y) * 1.2 + absf(d - mid) * 0.3 + walk * 0.022
+			var c: float = maxf(0.0, w.x - d) * 2.2 + maxf(0.0, d - w.y) * 1.2 + absf(d - mid) * 0.7 + walk * 0.022
 			if c > best:
 				continue
 			if not _way_clear(q, b):
@@ -624,6 +746,9 @@ func _moves_seen() -> void:
 		_now = {"id": name, "raw": r[1], "t": snappedf(t, 0.1), "d": snappedf(h.world.distance_to(boss.world), 0.1), "hit": 0, "took": 0.0, "moved": false, "b": boss.world, "h": h.world}
 	elif not _now.is_empty():
 		_now["raw"] = r[1]
+	# (it asks something of him: it would strike where he is, or where he was as it began)
+	if not _now.is_empty() and not _now["moved"] and not (kind == "chained" and how == "watch") and (_hot(h.world) or _hot(_now["h"])):
+		_now["moved"] = true
 	if how == "still":
 		_picture(r)
 
@@ -764,7 +889,8 @@ func after(dt: float) -> void:
 	var step: float = boss.world.distance_to(_b_was)
 	_b_was = boss.world
 	var V: Dictionary = B["vain"]
-	if _now.is_empty() and d > 3.0:
+	var raw: String = _raw()[1]
+	if (raw == "" or raw in WALKS.get(kind, [])) and d > 3.0:
 		_walks += dt
 		if step < dt * 0.3:
 			_stands += dt

@@ -846,7 +846,8 @@ static func _basic_id(boss) -> String:
 ## A move of his begun: what it will strike, as a player reads it from his start.
 func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
 	# (one that tells his dangers himself: `told`)
-	if boss.h2 != null and "told" in boss.h2:
+	# (not the Warden wearing the prison: his `told` is a list of what he did, for the count; read as the others', he was never dodged at all)
+	if boss.h2 != null and "told" in boss.h2 and not boss.h2.has_method("danger"):
 		return
 	var A := _acts(boss)
 	var i := int(act.get("i", -1))
