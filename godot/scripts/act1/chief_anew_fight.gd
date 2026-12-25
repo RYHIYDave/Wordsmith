@@ -771,6 +771,8 @@ func _find_tree() -> Dictionary:
 			if _hidden(st) > 1:
 				continue
 			c += 3.0 * _hidden(st)
+			# (nor one so far up the picture that he would be out of it, over the hero's head)
+			c += maxf(0.0, Iso.to_screen(m.mgr.hero.world.x, m.mgr.hero.world.y).y - Iso.to_screen(st.x, st.y).y - 110.0) / 30.0
 			all.append([c, {"tree": q["at"], "node": q["node"], "of": q, "stand": st, "f": f}])
 	all.sort_custom(func(a, b): return a[0] < b[0])
 	# (all his ways from here in one: the first of them he can come to in some eleven tiles)
@@ -1110,7 +1112,8 @@ func _lies(at: Vector2, f: Vector2, hero) -> void:
 
 func _seat() -> Vector2:
 	var at: Vector2 = fire["at"]
-	for o in [Vector2(-1.15, -1.15), Vector2(-1.5, -0.8), Vector2(-0.8, -1.5), Vector2(-1.6, -1.6), Vector2(-1.8, 0.2), Vector2(0.2, -1.8), Vector2(1.6, -0.6), Vector2(-0.6, 1.6)]:
+	# (as on the page: he sits beside it, it burns at his right hand, and one sees both)
+	for o in [Vector2(1.7, -1.9), Vector2(1.9, -1.5), Vector2(-1.15, -1.15), Vector2(-1.5, -0.8), Vector2(-0.8, -1.5), Vector2(-1.6, -1.6), Vector2(-1.8, 0.2), Vector2(0.2, -1.8), Vector2(1.6, -0.6), Vector2(-0.6, 1.6)]:
 		if m.mgr.clear(at.x + o.x, at.y + o.y, 0.42):
 			return at + o
 	return m.world

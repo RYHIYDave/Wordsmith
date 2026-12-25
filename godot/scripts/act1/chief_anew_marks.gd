@@ -312,7 +312,11 @@ static func club_shade(c: CanvasItem, at: Vector2, face: Vector2, deg: float, lo
 	# (one outline: the bole, thicker outward; the roots, torn, no two alike)
 	for q in [[0.2, 0.1], [0.7, 0.2], [0.8, 0.5], [0.88, 0.3], [1.0, 0.52], [0.97, 0.12], [1.05, -0.16], [0.94, -0.26], [0.98, -0.56], [0.82, -0.4], [0.7, -0.2], [0.2, -0.1]]:
 		v.append((Iso.to_screen(at.x + (u.x * q[0] * long + o.x * q[1]), at.y + (u.y * q[0] * long + o.y * q[1]))).round())
-	_poly(c, v, Color(DEEP, 0.25 + 0.45 * k))
+	_poly(c, v, Color(DEEP, 0.4 + 0.35 * k))
+	# (its rim: the enemy's pink as it draws near, gold at the very last)
+	if k > 0.35:
+		v.append(v[0])
+		c.draw_polyline(v, Color(PINK.lerp(GOLD, clampf((k - 0.85) / 0.1, 0.0, 1.0)), clampf((k - 0.35) * 4.0, 0.0, 1.0)), 2.0 + 1.5 * k)
 
 
 # --- what he has done to it ----------------------------------------------------------------------------------------------------------------------------------

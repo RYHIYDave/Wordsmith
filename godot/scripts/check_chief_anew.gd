@@ -37,7 +37,7 @@ func run(main, hero, d: String) -> void:
 	dir = d
 	DirAccess.make_dir_recursive_absolute(dir)
 	seed(int(M._arg("seed")) if M._arg("seed") != "" else 7)
-	RenderingServer.frame_pre_draw.connect(func() -> void: if boss != null and is_instance_valid(boss): _bare())
+	RenderingServer.frame_pre_draw.connect(_bare)
 	var what: String = M._arg("what") if M._arg("what") != "" else "poses"
 	var cls: String = M._arg("cls") if M._arg("cls") != "" else "warrior"
 	M.way_depth = maxi(M.way_depth, 9)
@@ -73,16 +73,18 @@ func run(main, hero, d: String) -> void:
 		"cost": await _cost()
 		"end": await _end()
 		_: await _poses()
+	RenderingServer.frame_pre_draw.disconnect(_bare)
 
 
 ## THE PICTURE BARE (`--barefilm=1`): no buttons, no map, no name, no life bar; the fight as it stands there and nothing over it. Said again every frame: the game puts them back.
 func _bare() -> void:
-	if M._arg("barefilm") != "1":
+	if M._arg("barefilm") != "1" or not is_instance_valid(h):
 		return
 	M._hud.visible = false
 	for n in M.get_tree().root.find_children("*", "CanvasLayer", true, false):
 		n.visible = false
 	h.bar_off = true
+	M.fx.floaters.clear()
 	if is_instance_valid(boss):
 		boss.set_meta("own_ring", true)
 		if boss._over != null:

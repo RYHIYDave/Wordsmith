@@ -22,7 +22,7 @@ export const mx = Math.max, mn = Math.min, ab = Math.abs, hy = Math.hypot;
 export const fr = (v: number): number => v - Math.floor(v);
 const smooth = (a: number, b: number, v: number): number => { const t = mn(1, mx(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 
-export const GRASS = 0, SERE = 1, DEAD = 2, EARTH = 3, PINE = 4, PINEY = 5, PINED = 6, BARK = 7, BARKD = 8, WOOD = 9, STONE = 10, MOSS = 11, FERN = 12, RUN = 13, RUND = 14, BONE = 15, HIDE = 16, VIOLET = 17, IRON = 18, FIRE = 19, BRASS = 20, PALE = 21, LITTER = 22, BERRY = 23, HEART = 24;
+export const GRASS = 0, SERE = 1, DEAD = 2, EARTH = 3, PINE = 4, PINEY = 5, PINED = 6, BARK = 7, BARKD = 8, WOOD = 9, STONE = 10, MOSS = 11, FERN = 12, RUN = 13, RUND = 14, BONE = 15, HIDE = 16, VIOLET = 17, IRON = 18, FIRE = 19, BRASS = 20, PALE = 21, LITTER = 22, BERRY = 23, HEART = 24, HEARTHLIGHT = 25;
 /** Nine tones a stuff: blue and green in the shade, gold in the sun. */
 const RAMPS: RGB[][] = [
   /* grass   */ [[18, 32, 48], [24, 46, 60], [32, 62, 70], [44, 80, 74], [62, 98, 72], [86, 118, 70], [112, 138, 72], [142, 160, 80], [190, 194, 112]],
@@ -50,9 +50,10 @@ const RAMPS: RGB[][] = [
   /* litter: fallen needles */ [[28, 26, 44], [40, 34, 54], [56, 44, 58], [76, 58, 60], [98, 72, 60], [122, 90, 62], [148, 112, 70], [176, 138, 86], [208, 174, 120]],
   /* berry   */ [[20, 20, 46], [28, 28, 62], [38, 38, 80], [50, 52, 98], [66, 70, 116], [86, 92, 136], [112, 120, 156], [148, 156, 182], [196, 202, 212]],
   /* a hollow trunk's inside */ [[14, 12, 28], [18, 15, 36], [24, 19, 44], [32, 24, 50], [42, 30, 54], [56, 40, 56], [76, 54, 60], [100, 74, 68], [132, 104, 88]],
+  /* the camp's grass in the light of its fire, brightest by it */ [[60, 48, 44], [84, 66, 50], [108, 90, 58], [128, 118, 68], [146, 136, 78], [164, 152, 88], [196, 164, 98], [224, 184, 114], [246, 212, 144]],
 ];
 /** What the roof of needles makes of a tone: the lit ones fall back to a blue-green shade (needles and fire stay as they are: they are over it). */
-const STEADY = [PINE, PINEY, PINED, BARKD, FIRE, RUND];
+const STEADY = [PINE, PINEY, PINED, BARKD, FIRE, RUND, HEARTHLIGHT];
 const COOL = (c: RGB): RGB => [c[0] * 0.8, c[1] * 0.96, mn(255, c[2] * 1.06 + 6)];
 const mixed = (a: RGB, b: RGB, k: number): RGB => [0, 1, 2].map((q) => Math.round(mx(0, mn(255, a[q] + (b[q] - a[q]) * k)))) as RGB;
 const roofed = (m: number, t: number): RGB => {
@@ -285,9 +286,11 @@ function floorSkin(px: number, py: number, i: number, j: number): void {
   const big = n1 + (noise(px * 0.95, py * 0.95, 34) - 0.5) * 0.18;
   S.v = -0.75 + (big > 0.66 ? 0.85 : big > 0.44 ? 0 : -0.85);
   if (camp) {
-    // (THE CAMP'S MEADOW: quiet. Broad light, two tones that lie near each other; round his fire the ground is trodden to bare warm earth, in rags; a few flecks of a flower)
+    // (THE CAMP'S MEADOW: quiet. Broad light, two tones that lie near each other; a little bare earth, in rags; a few flecks of a flower)
     const d = hy(px - HEARTH[0], py - HEARTH[1]) + (noise(px * 0.9, py * 0.9, 41) - 0.5) * 1.1 + (noise(px * 3.1, py * 3.1, 44) - 0.5) * 0.35, rag = noise(px * 1.1 + 7, py * 0.8, 42) + (noise(px * 3.4, py * 3.4, 45) - 0.5) * 0.12;
-    if (d < 0.95 || rag > 0.9) { S.m = EARTH; S.v = d < 0.95 ? 0.1 : -0.3; return; }
+    // (its light on the grass, in three hard steps, torn)
+    if (d < 2.9) { S.m = HEARTHLIGHT; S.v = d < 1.35 ? -0.45 : d < 2.1 ? -1.45 : -2.45; return; }
+    if (rag > 0.9) { S.m = EARTH; S.v = -0.3; return; }
     // (lightest in the middle; toward the wood it falls off by a tone, in broad rags)
     S.v = -0.45 + (big > 0.6 ? 0.7 : 0) - (hy(px - HEARTH[0], py - HEARTH[1]) + (n2 - 0.5) * 3 > 6.4 ? 0.9 : 0);
     if (h2(Math.floor((px - py) * 16), Math.floor((px + py) * 16), 43) > 0.9965) { S.m = PALE; S.v = -0.6; return; }

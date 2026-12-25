@@ -254,6 +254,10 @@ static func look_up(h, dt: float) -> float:
 		# (as he only stands over the hero, near: his antlers and his name under the screen's edge, slowly)
 		if h.world.distance_to(_him.world) < 5.0:
 			need = clampf(low + 262.0, 0.0, 120.0)
+		# (at the wood's edge with a tree over his head: he and it)
+		if _him._list == "uproot":
+			need = maxf(need, clampf(low + 340.0, 0.0, 200.0))
+			pace = 300.0
 		if TALL.has(_him._list) and _him.h2 != null and _him.h2.act != null:
 			var t: float = _him.h2.act["t"]
 			var T: Array = TALL[_him._list]
