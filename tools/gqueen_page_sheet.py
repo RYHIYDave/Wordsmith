@@ -1,7 +1,7 @@
 # THE QUEEN OF GLASS, PAGE | BEFORE | NOW:  python3 tools/gqueen_page_sheet.py <before dir> <now dir> <out dir>
 # The dirs: what `--only=gqueenfight --what=stills` made (m1..m8.png, s_*.png and its log, run.log). Each moment at the phone's own dots: the page's panels are drawn twice or once
-# as large (`k`), so they are brought back to one; the game's are cut round the place between her and him at the same size. Then all of them on one sheet, that sheet
-# four times smaller and grey, her signs, and the numbers.
+# as large (`k`), so they are brought back to one; the game's are cut round the place between her and him at the same size. Then all of them on one sheet in the page's
+# own size; whole screens four times smaller and grey (before, now); her signs; and the numbers.
 import json, os, re, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -19,20 +19,29 @@ def at(d):
 AB, AN = at(B), at(N)
 L = lambda im: np.asarray(im.convert('L')).astype(np.float32)
 def cut(d, A, n, w, h, off):
-    im = Image.open(f'{d}/{n}.png').convert('RGB'); a = A[n]; cx, cy = (a[0] + a[2]) / 2 + off[0], (a[1] + a[3]) / 2 + off[1]
+    im = Image.open(f'{d}/{n}.png').convert('RGB').crop((0, 0, 1266, 584)); a = A[n]; cx, cy = (a[0] + a[2]) / 2 + off[0], (a[1] + a[3]) / 2 + off[1]
     x, y = int(max(0, min(im.width - w, cx - w / 2))), int(max(0, min(im.height - h, cy - h / 2))); return im.crop((x, y, x + w, y + h))
-rows = []; num = []
-for n, words, pg, box, k, off in M:
-    a = P[pg].crop(box); a = a.resize((a.width // k, a.height // k), 0); w, h = a.size; w2, h2 = max(w, 420), max(h, 300)
-    b, c = cut(B, AB, n, w2, h2, off), cut(N, AN, n, w2, h2, off)
-    H = max(h, h2); o = Image.new('RGB', (w + w2 * 2 + 40, H + 44), (236, 235, 240)); d = ImageDraw.Draw(o); x = 10
-    for im, t in ((a, 'THE PAGE'), (b, 'THE GAME BEFORE'), (c, 'THE GAME NOW')): d.text((x, 8), t, (160, 30, 80), FN(14)); o.paste(im, (x, 32)); x += im.width + 10
-    d.text((10 + w + 160, 8), words, (30, 28, 44), FN(14)); o.save(f'{OUT}/{n}_{re.sub("[^a-z]+", "_", words.lower()).strip("_")}.png'); rows.append((o, words))
-    f = lambda q: (float(np.median(L(q))), float(np.percentile(L(q), 90)), float((L(q) < 40).mean() * 100)); num.append((words, f(a), f(Image.open(f'{B}/{n}.png')), f(Image.open(f'{N}/{n}.png'))))
-W = max(r[0].width for r in rows); o = Image.new('RGB', (W * 2 + 10, sum(max(rows[i][0].height, rows[i + 1][0].height) for i in range(0, 8, 2))), (236, 235, 240)); y = 0
-for i in range(0, 8, 2):
-    o.paste(rows[i][0], (0, y)); o.paste(rows[i + 1][0], (W + 10, y)); y += max(rows[i][0].height, rows[i + 1][0].height)
-o.save(f'{OUT}/sheet.png')
+num = []; CW, CH = 786, 386; sheet = Image.new('RGB', (CW * 3 + 40, (CH + 40) * 8 + 10), (236, 235, 240)); D = ImageDraw.Draw(sheet)
+def title(d, x, y, t, words, n): d.text((x, y), t, (160, 30, 80), FN(n)); d.text((x + d.textlength(t + '   ', FN(n)), y), words, (30, 28, 44), FN(n, False))
+for r, (n, words, pg, box, k, off) in enumerate(M):
+    # (at the phone's own dots, a file of its own)
+    a = P[pg].crop(box); a1 = a.resize((a.width // k, a.height // k), 0); w, h = max(a1.width, 420), max(a1.height, 300)
+    b, c = cut(B, AB, n, w, h, off), cut(N, AN, n, w, h, off); o = Image.new('RGB', (a1.width + w * 2 + 40, h + 42), (236, 235, 240)); d = ImageDraw.Draw(o); x = 10
+    for im, t in ((a1, 'THE PAGE'), (b, 'THE GAME BEFORE'), (c, 'THE GAME NOW')): title(d, x, 8, t, '', 14); o.paste(im, (x, 32)); x += im.width + 10
+    o.save(f'{OUT}/{n}_{re.sub("[^a-z]+", "_", words.lower()).strip("_")}.png')
+    # (and on the sheet as large as the page draws it: all three in the same dots)
+    y = 10 + r * (CH + 40); w, h = CW // k, CH // k; f2 = lambda im: im.resize((im.width * k, im.height * k), 0); x = 10
+    for im, t in ((a.crop((0, 0, min(a.width, CW), CH)), 'THE PAGE'), (f2(cut(B, AB, n, w, h, off)), 'THE GAME BEFORE'), (f2(cut(N, AN, n, w, h, off)), 'THE GAME NOW')):
+        title(D, x, y + 4, t, words if x == 10 else '', 17); sheet.paste(im, (x + (CW - im.width) // 2, y + 28)); x += CW + 10
+    f = lambda q: (float(np.median(L(q))), float(np.percentile(L(q), 90)), float((L(q) < 40).mean() * 100)); num.append((words, f(a1), f(Image.open(f'{B}/{n}.png').crop((0, 0, 1266, 584))), f(Image.open(f'{N}/{n}.png').crop((0, 0, 1266, 584)))))
+sheet.save(f'{OUT}/sheet.png')
+# her signs at half their warning: whole screens of the phone, and all six on a sheet
+G = [('s_comb', 'The comb: all of the fan before her'), ('s_lash', 'The train\'s lash: half round behind her'), ('s_line', 'Her line: the frozen squares and their rime'), ('s_pawn', 'A piece leans: where it will come down'), ('s_ring', 'Not found: the way she will come out of her glass'), ('s_sun', 'The sun: the four ways it will run')]
+o = Image.new('RGB', (3 * 643 + 10, 2 * 445 + 10), (236, 235, 240)); d = ImageDraw.Draw(o)
+for i, (n, words) in enumerate(G):
+    im = Image.open(f'{N}/{n}.png').convert('RGB').crop((0, 0, 1266, 584)); im.save(f'{OUT}/sign_{n[2:]}.png'); x, y = 10 + (i % 3) * 643, 8 + (i // 3) * 445; d.text((x, y), words, (30, 28, 44), FN(15)); o.paste(cut(N, AN, n, 633, 412, (0, -60)), (x, y + 24))
+o.save(f'{OUT}/signs.png')
+for n in ('m1', 'm4', 'm6', 'm7'): Image.open(f'{N}/{n}.png').convert('RGB').crop((0, 0, 1266, 584)).save(f'{OUT}/whole_{n}.png')
 # small and grey: whole screens, four times smaller
 sw, sh = 1266 // 4, 584 // 4; g = Image.new('L', (sw * 4 + 50, (sh + 10) * 4 + 10), 235)
 for i, (n, *_r) in enumerate(M):

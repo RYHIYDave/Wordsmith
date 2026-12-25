@@ -138,7 +138,7 @@ void fragment() {
 	} else if (kind == 5) {
 		// (fine rime, thicker as she comes)
 		c = vec4(0.72, 0.80, 0.98, 0.16 + 0.14 * full);
-		if (h(floor(q / vec2(2.0, 1.0)) * 0.37) < 0.015 + 0.04 * full + 0.05 * burn) c = vec4(0.93, 0.96, 1.0, 0.9);
+		if (h(floor(q / vec2(2.0, 1.0)) * 0.37) < 0.008 + 0.02 * full + 0.03 * burn) c = vec4(0.93, 0.96, 1.0, 0.9);
 	} else {
 		c = vec4(0.72, 0.80, 0.98, 0.24);
 		if (has) {

@@ -320,7 +320,8 @@ func _stills() -> void:
 				h.world = boss.world + right * 1.9
 				await _at_act(0, {0.37: "s_comb", 0.62: "m2"})
 			"m3":
-				h.world = boss.world + right * 1.9
+				# (he has stepped back out of it: her blow is to be seen)
+				h.world = boss.world + right * 4.9
 				await _at_act(0, {0.78: "m3", 1.12: "m3b"})
 			"m4":
 				h.world = Vector2(FT.square(boss.world)) + Vector2(0.5, 0.5) + Vector2(4, -4)

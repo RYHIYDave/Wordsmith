@@ -302,32 +302,40 @@ func _go_out(dt: float) -> void:
 
 ## HER HALL WHILE SHE FIGHTS IN IT (her new fight only: act3/gqueen_fight.gd): as on its drawn page a step quieter than the gallery, and quieter again with each window
 ## that goes out: only what lies in no light goes darker, so that the windows' light on the floor, her glasses and she stand out from it. Her end is seen in it; then it
-## is as it was.
+## is as it was. And as her train goes up to throw the sun she takes the light out of the hall: also the windows' light on the floor sinks, till she has thrown it.
 const QUIET := [0.86, 0.78, 0.70]
 var _quiet := 1.0
+var _lit_k := 1.0
 var _day: Image
 var _over := 0.0
 func _quieter(dt: float) -> void:
 	if not load("res://scripts/act3/gqueen_fight.gd").GQUEEN_FIGHT or monsters == null or not (_tones is ImageTexture):
 		return
 	var want := 1.0
+	var lit := 1.0
 	for m in monsters.list:
 		if is_instance_valid(m) and m.boss and m.kind == "gqueen" and m.world.distance_squared_to(hero.world) < 400.0:
 			if m.dead:
 				_over += dt
 			if not m.dead and m.state != "sleep" or m.dead and _over < 9.0:
 				want = QUIET[2 if m.dead else QN.phase_of(m)]
-	if absf(_quiet - want) < 0.001:
+				if m.dead:
+					lit = 0.8
+				elif m.h2 != null and m.h2.has_method("_id") and m.h2._id() == "gqueen:sail":
+					want = 0.72
+					lit = 0.68
+	if absf(_quiet - want) < 0.001 and absf(_lit_k - lit) < 0.001:
 		return
-	_quiet = move_toward(_quiet, want, dt * 0.25)
+	_quiet = move_toward(_quiet, want, dt * (0.25 if lit == 1.0 and _lit_k == 1.0 else 0.6))
+	_lit_k = move_toward(_lit_k, lit, dt * 0.7)
 	if _day == null:
 		_day = (_tones as ImageTexture).get_image()
 	var i: Image = _day.duplicate()
 	for x in range(1, i.get_width()):
 		# (of each stuff's nine tones the first five are those out of the light)
-		if (x - 1) % 9 < 5:
-			var c: Color = i.get_pixel(x, 0)
-			i.set_pixel(x, 0, Color(c.r * _quiet, c.g * _quiet, c.b * lerpf(1.0, _quiet, 0.85)))
+		var k := _quiet if (x - 1) % 9 < 5 else _lit_k
+		var c: Color = i.get_pixel(x, 0)
+		i.set_pixel(x, 0, Color(c.r * k, c.g * k, c.b * lerpf(1.0, k, 0.85)))
 	(_tones as ImageTexture).update(i)
 
 

@@ -760,8 +760,13 @@ static func _sun(P, p: Dictionary, dt: float) -> bool:
 			var due: float = float(SUN["throws"]) + i * float(SUN["leg"])
 			var k := (t - float(SUN["from"])) / (due - float(SUN["from"]))
 			_sign(P, p, i, "sun").lay(from, B - from, float(SUN["half"]), k, (k - 0.75) / 0.25)
-		elif (p.get("signs", []) as Array).size() > i and is_instance_valid(p["signs"][i]):
-			p["signs"][i].go()
+			if i == 3:
+				# (where it comes down it burns wider)
+				_sign(P, p, 4, "sun").lay(B, Vector2(0.01, 0), 0.8, k, (k - 0.75) / 0.25)
+		else:
+			for j in ([i, 4] if i == 3 else [i]):
+				if (p.get("signs", []) as Array).size() > j and is_instance_valid(p["signs"][j]):
+					p["signs"][j].go()
 	for i in legs:
 		if on and _run_of(p, i) > 0.0 and int(p["lit"]) <= i:
 			p["lit"] = i + 1
@@ -1026,22 +1031,19 @@ static func draw(P, p: Dictionary) -> void:
 				_sun_floor(P, p)
 
 
-## A square cracked where a piece came down on it.
+## Where a piece came down: its square jumps in its joints, their edges white for a moment, and dust is pressed out from under it. No cracks: they lay there like spiders.
 static func _crack(P, at: Vector2, t: float) -> void:
-	var a := clampf((3.0 - t) / 0.8, 0.0, 1.0)
-	if a <= 0.0:
+	if t > 0.7:
 		return
-	var c := Iso.to_screen(at.x, at.y)
-	for i in 8:
-		var h := GP.hash(i, floori(at.x), 71)
-		var w := i * TAU / 8.0 + (h - 0.5) * 0.6
-		var m := c + Vector2(cos(w) * 11.0, sin(w) * 5.5)
-		var e := c + Vector2(cos(w + (h - 0.5) * 0.7) * (17.0 + 12.0 * h), sin(w + (h - 0.5) * 0.7) * (8.0 + 6.0 * h))
-		P.draw_line(c + (m - c) * 0.4, m, Color(ICE[0], a), 3.0)
-		P.draw_line(m, e, Color(ICE[0], a), 2.0)
-		P.draw_line(m + Vector2(0, 1), e + Vector2(0, 1), Color(ICE[3], 0.7 * a), 1.0)
+	var s := Vector2(floorf(at.x), floorf(at.y))
+	var up := 3.0 * maxf(0.0, 1.0 - t / 0.14)
+	var a := clampf((0.7 - t) / 0.5, 0.0, 1.0)
+	var S := [s, s + Vector2(1, 0), s + Vector2(1, 1), s + Vector2(0, 1), s].map(func(q): return Iso.to_screen(q.x, q.y) - Vector2(0, up))
+	for i in 4:
+		P.draw_line(S[i] + Vector2(0, 1 + up), S[i + 1] + Vector2(0, 1 + up), Color(ICE[0], 0.8 * a), 2.0)
+		P.draw_line(S[i], S[i + 1], Color(ICE[4 if i in [1, 2] else 3], a), 1.0)
 	if t < 0.3:
-		# (dust pressed out from under it)
+		var c := Iso.to_screen(at.x, at.y)
 		for i in 12:
 			var w := i * TAU / 12.0
 			var d := 14.0 + 46.0 * sqrt(t / 0.3)

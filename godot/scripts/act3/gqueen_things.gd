@@ -69,6 +69,8 @@ class Pane extends Node2D:
 	var pane: Sprite2D
 	var crack: Sprite2D
 	var water: Node2D
+	var lies: Node2D
+	var _glow := 0.0
 	var _rings := -1.0
 	var gone := false
 	var hero = null
@@ -80,6 +82,10 @@ class Pane extends Node2D:
 		w = at
 		P.stands.add_child(self)
 		position = Iso2.to_screen(w.x, w.y)
+		# (the light a whole glass gives back lies on the floor before it: under it, and under all who stand there)
+		lies = Node2D.new()
+		lies.draw.connect(_lies)
+		add_child(lies)
 		frame = T.sprite(self, "frame_" + tag)
 		mask = T.sprite(self, "mask_" + tag)
 		mask.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
@@ -112,6 +118,10 @@ class Pane extends Node2D:
 			over = absf(d.x) < 44.0 and d.y < -2.0 and d.y > -104.0
 		_thin = move_toward(_thin, 0.45 if over else 1.0, 0.08)
 		modulate = Color(b, b, b * 1.02, _thin)
+		var g := 0.0 if gone or cr > 1 else clampf(k, 0.0, 1.0) * (0.55 + 0.45 * minf(lit, 1.0))
+		if absf(g - _glow) > 0.02:
+			_glow = g
+			lies.queue_redraw()
 		position = Iso2.to_screen(w.x, w.y) + Vector2(roundf(randf_range(-shake, shake)), 0)
 
 	## Her in it: `truly`, she herself, dark and solid, alone; else her likeness, of ice, and him before her in it.
@@ -194,6 +204,20 @@ class Pane extends Node2D:
 		var q: Vector2 = p - out * 2.0 * d.dot(out)
 		var s := Iso2.to_screen(q.x - w.x, q.y - w.y)
 		return s if absf(s.x) < 76.0 and absf(s.y) < 150.0 else Vector2.INF
+
+
+	## (as broad as it is, slanting off from its foot; two steps of it, the paving seen through)
+	func _lies() -> void:
+		if _glow <= 0.02:
+			return
+		var half := 31.0 if tag in ["p", "n"] else 49.0
+		var up := 0.5 if tag == "p" else (-0.5 if tag in ["n", "g"] else 0.0)
+		var out := Vector2(-34, 17) if tag == "p" else (Vector2(34, 17) if tag in ["n", "g"] else Vector2(0, 26))
+		for q in [[1.35, 1.0, 0.13], [0.82, 0.66, 0.15]]:
+			var a := Vector2(-half, -half * up) * float(q[1])
+			var b := -a
+			var o: Vector2 = out * float(q[0])
+			lies.draw_colored_polygon(PackedVector2Array([a, b, b + o * 0.86, a + o]), Color(0.72, 0.80, 1.0, float(q[2]) * _glow))
 
 
 	## Rings run over it as over water, `t` seconds after she put her hand in; none before.
