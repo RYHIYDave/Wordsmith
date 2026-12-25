@@ -18,6 +18,8 @@ const Iso := preload("res://scripts/iso.gd")
 ## The glade's fog, while there is one: hero.gd _break_props and fx.gd event hand it every blow.
 static var live = null
 static var low := false
+## Driven snow, not fog: his lake (snow/wolf_snow.gd).
+var icy := false
 
 ## So much floor under the small picture, world px (the floor's depth is seen at half its length).
 const SPAN := Vector2(1664, 832)
@@ -331,6 +333,10 @@ static func of(m):
 		return live
 	if m.mgr == null or m.mgr.hero == null or m.mgr.hero.monsters == null or m.mgr.stands == null:
 		return null
+	# (on his frozen lake it is driven snow: snow/wolf_snow.gd)
+	if m.mgr.main != null and m.mgr.main.lake != null:
+		live = m.mgr.main.lake.snow_of(m)
+		return live
 	var L = m.mgr.main.look if m.mgr.main != null else null
 	if L == null or L.flat_layer == null:
 		return null
@@ -385,6 +391,30 @@ func _lay(m, L) -> void:
 		lies.resize(GRID / 2, GRID / 2, Image.INTERPOLATE_BILINEAR)
 		lies.resize(SIDE, SIDE, Image.INTERPOLATE_CUBIC)
 		im = lies
+	_pictures(im)
+	if place != null and place.head.has("more") and (place.head["more"] as Dictionary).has("den"):
+		# (its own mist lies here now; its rock, its hollow and its stones are the den's: src/art/pinewood_things.ts)
+		var den: Dictionary = place.head["more"]["den"]
+		place.set("mist", false)
+		rock = Vector2(den["rock"][0], den["rock"][1])
+		hole = Vector2(den["hole"][0], den["hole"][1])
+		stands_at = den["stands"]
+	else:
+		_old_out()
+	if mgr.main.has_method("_arg") and mgr.main._arg("wolflow") == "1":
+		low = true
+	look.flat_layer.add_child(self)
+	for i in 2:
+		_mats.append(_mat(i == 1))
+	_sheet = _poly(Rect2(mid - SPAN / 2.0 - Vector2(0, 140), SPAN + Vector2(0, 140)), _mats[0])
+	_sheet.z_index = 0
+	look.flat_layer.add_child(_sheet)
+	if place != null:
+		_plant(im)
+
+
+## The small picture of it (where it lies: `im`), and all that is painted into that each frame.
+func _pictures(im: Image) -> void:
 	if _soft == null:
 		var g := Gradient.new()
 		# (a hole: bare in its middle, its rim the drifts' torn ends, half as wide as it is)
@@ -429,25 +459,6 @@ func _lay(m, L) -> void:
 	_paint.g = self
 	_view.add_child(_paint)
 	_view.move_child(_paint, _over.get_index())
-	if place != null and place.head.has("more") and (place.head["more"] as Dictionary).has("den"):
-		# (its own mist lies here now; its rock, its hollow and its stones are the den's: src/art/pinewood_things.ts)
-		var den: Dictionary = place.head["more"]["den"]
-		place.set("mist", false)
-		rock = Vector2(den["rock"][0], den["rock"][1])
-		hole = Vector2(den["hole"][0], den["hole"][1])
-		stands_at = den["stands"]
-	else:
-		_old_out()
-	if mgr.main.has_method("_arg") and mgr.main._arg("wolflow") == "1":
-		low = true
-	look.flat_layer.add_child(self)
-	for i in 2:
-		_mats.append(_mat(i == 1))
-	_sheet = _poly(Rect2(mid - SPAN / 2.0 - Vector2(0, 140), SPAN + Vector2(0, 140)), _mats[0])
-	_sheet.z_index = 0
-	look.flat_layer.add_child(_sheet)
-	if place != null:
-		_plant(im)
 
 
 ## How much of it lies at `w`, `off` tiles from the middle: whole over the glade, then less and less between the trunks, as far as the glade's night reaches.
@@ -742,6 +753,13 @@ class _Cuts extends Node2D:
 	var up := false
 
 	func _draw() -> void:
+		if up and g.icy:
+			# (on the ice what he cuts is open down to it: how far, green)
+			for c in g.cuts:
+				_lane(c[0], c[1], float(c[2]) * g._w(c) * 1.35, Color(0, g._k(c), 0), g._edge)
+			for q in g.marked:
+				_lane(q[0], q[1], q[2], Color(0, 0, 1), g._edge)
+			return
 		if up:
 			for q in g.raised:
 				var a: float = (q[4] as Vector2).angle()

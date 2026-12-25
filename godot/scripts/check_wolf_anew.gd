@@ -38,7 +38,10 @@ func run(main, hero, d: String) -> void:
 	seed(int(M._arg("seed")) if M._arg("seed") != "" else 7)
 	var what: String = M._arg("what") if M._arg("what") != "" else "poses"
 	_season()
-	M.go_to("floor9", "down")
+	if load("res://scripts/snow/wolf_lake.gd").WOLF_ICE:
+		M.go_to("wolf_lake", "down")
+	else:
+		M.go_to("floor9", "down")
 	await M._wait(1.5)
 	h = M.hero
 	for m in M._monsters.list:
