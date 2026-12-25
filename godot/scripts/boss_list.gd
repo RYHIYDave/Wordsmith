@@ -1,5 +1,5 @@
 ## THE BOSS DOOR'S LIST (boss_door.gd): over the practice room, the game held behind it. "BOSS DOOR", what a fight here is, then a
-## row for each part of the way down (title.gd FLOOR_ROWS), each boss a button: his name, his floor under it (floor 9's side bosses
+## few rows, the finished first (boss_door.gd ROWS), each boss a button: his name, his floor under it (floor 9's side bosses
 ## SIDE BOSS, floor 13's pair one button); THE FINALE last, the Warped Wordsmith, the one pink button. A boss whose fight here is by
 ## his tuned version, still waiting for a yes (boss_door.gd waiting_tuned), says TUNED under his name. A press on one begins his
 ## fight (main.gd door_fight); BACK, Escape, or a press outside the buttons' panel, closes it. Buttons a thumb can press: 26 game
@@ -166,7 +166,7 @@ func layout() -> Dictionary:
 		var list: Array = r[1]
 		var f0 := int(list[0][1])
 		var f1 := int(list[list.size() - 1][1])
-		heads.append(["%s  %d-%d" % [r[0], f0, f1], y])
+		heads.append([("%s  %d-%d" % [r[0], f0, f1]).strip_edges(), y])
 		y += head_h
 		var n := list.size()
 		var bx := floorf((x0 + x1) / 2.0 - (n * bw + (n - 1) * gap) / 2.0)

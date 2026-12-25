@@ -1,6 +1,7 @@
 ## THE GUNSLINGER'S LOOK. With his own bake (six_fx.gd): his shot from the light of the wand that fired, its flash and its smoke, what it does where it
-## strikes, a shred of light on the floor under it; the ring of sparks as he is loaded; the Dance's long streaks and the light turning round him on the floor.
-## Without it a stand-in: bolts, and six small lights in the band of his hat.
+## strikes; the ring of sparks as he is loaded; the whirl's flashes, its lines and what hangs of them;
+## and over his head, in the dungeon always, THE CYLINDER of a revolver, a loaded chamber alight for every shot he has left.
+## Without it a stand-in: bolts.
 extends "res://scripts/heroes/six_look.gd"
 
 const Pieces := preload("res://scripts/heroes/six_fx.gd")
@@ -9,17 +10,155 @@ var art = null
 ## what is seen for a moment: {n: name, of: how many pictures, t, fps, o: screen, el, floor}
 var brief: Array = []
 var _seen := {}
-var _dance := 0.0
 var _hand := 0
-## (THE DANCE'S STAR, as his page shows it: the shots of one beat of four are seen to leave together, at those whom the rule takes next; how many of them are drawn already, and at whom)
-var _star: Array = []
+
+# --- the cylinder ---
+## (how far it leans back, degrees; how far its chambers lie from its middle: spellslinger_fx.ts CYL)
+const LEANS := 12.0
+const RING := 8.6
+## over his foot, as he stands; and beside him where there is no room over him
+const OVER := Vector2(0, -92)
+const BESIDE := Vector2(46, -58)
+var cyl: Node2D
+## the wheel's place (screen pixels of the world), how far it has turned (in chambers), how fast it goes on its own (chambers a second)
+var _c_at := Vector2.INF
+var _c_turn := 0.0
+var _c_want := 0.0
+## (where its turn stood as it began to spin)
+var _c_from := 0.0
+var _c_jolt := 0.0
+var _c_side := 0.0
+## how many chambers are alight, how many of a Fan's are still to go and when the next does
+var lit := 6
+var _fan := 0
+var _fan_t := 0.0
+var _was_loading := false
+var _was_whirling := false
+
+
+var dirt: Node2D
+
+
+class _Cylinder extends Node2D:
+	var look
+
+	func _draw() -> void:
+		if is_instance_valid(look) and look.kit != null and is_instance_valid(look.kit.h):
+			look.draw_cylinder(self)
+
+
+## THE DUST HIS BOOTS THROW UP: low curls of the floor's own colour, in the turn off the boot that sweeps, and off both as they slam down. [{at: tiles, way: the way it rolls on the floor, t, k: how big, n}]
+var _dusts: Array = []
+var _dust_next := 0.0
+var _dust_n := 0
+const DUST_LIVES := 0.34
+## (a tile in his sculptor's lengths; where his sweeping boot is in the turn, and both as he stops: before him, to his left)
+const TILE_LONG := 39.19
+const SWEEPS := Vector2(2.0, -22.0)
+const SLAMS := [Vector2(11.0, 10.0), Vector2(-9.0, -14.0)]
+
+
+class _Dust extends Node2D:
+	var look
+
+	func _draw() -> void:
+		if is_instance_valid(look):
+			look.draw_dust(self)
+
+
+func _boot(p: Vector2, facing: float) -> Vector2:
+	return kit.h.world + (Vector2.from_angle(facing) * p.x + Vector2.from_angle(facing - PI / 2.0) * p.y) / TILE_LONG
+
+
+func _dust_at(p: Vector2, way: Vector2, k: float, late := 0.0) -> void:
+	_dust_n += 1
+	_dusts.append({"at": p, "way": way, "t": -late, "k": k, "n": _dust_n})
+
+
+func _dust_goes(dt: float) -> void:
+	for q in _dusts:
+		q["t"] = float(q["t"]) + dt
+	var had := not _dusts.is_empty()
+	_dusts = _dusts.filter(func(q): return float(q["t"]) < DUST_LIVES)
+	if kit.holding() and kit.h.big.t > kit._secs("big_in") * 0.6:
+		_dust_next -= dt
+		while _dust_next <= 0.0:
+			_dust_next += 0.042
+			var f: float = kit.whirling
+			_dust_at(_boot(SWEEPS, f), (Vector2.from_angle(f) + Vector2.from_angle(f + PI / 2.0) * 0.7).normalized(), 0.75 + 0.45 * fposmod(_dust_n * 0.618, 1.0))
+	_dust_of_roll()
+	dirt.visible = not _dusts.is_empty()
+	if had or dirt.visible:
+		dirt.queue_redraw()
+
+
+## The roll: dust where his shoulder meets the floor, and again where his boots come down (seconds into it; the way it rolls on is his own). One who is gone and there again throws none.
+const ROLL_DUST := [0.09, 0.23]
+var _rolled := 9.0
+
+
+func _dust_of_roll() -> void:
+	var roll = kit.h.roll
+	if roll == null or not roll.active() or str(roll.mv.get("kind", "")) == "rollblink":
+		_rolled = 9.0
+		return
+	var t: float = float(roll.mv["t"]) * 0.3 / maxf(0.01, float(roll.mv.get("dur", 0.3)))
+	if t < _rolled:
+		_rolled = 0.0
+	var way: Vector2 = Vector2(roll.mv.get("dir", Vector2.from_angle(kit.SIDE_WAY[kit.h._side] * TAU / 8.0)))
+	for i in 2:
+		if _rolled < ROLL_DUST[i] and t >= ROLL_DUST[i]:
+			for j in 5:
+				# (the shoulder's rolls after him; the boots' goes out to both sides from under them)
+				var a := way.angle() + ((j - 2) * 0.62 if i == 0 else (PI * 0.42 + (j / 2) * 0.5) * (1 if j % 2 else -1))
+				_dust_at(kit.h.world + Vector2.from_angle(a) * (0.1 if i == 0 else 0.34), Vector2.from_angle(a), 0.8 + 0.35 * fposmod(j * 0.618, 1.0))
+	_rolled = t
+
+
+## One curl of it: three rounds, each smaller than the one before it, rolling the way they were thrown, the first up and over in front; their tops in the light, their feet in shade; they shrink
+## away from behind, torn.
+func draw_dust(c: CanvasItem) -> void:
+	for q in _dusts:
+		var u := float(q["t"]) / DUST_LIVES
+		if u < 0.0:
+			continue
+		var way: Vector2 = q["way"]
+		var far := 1.0 - (1.0 - u) * (1.0 - u)
+		var o := at((q["at"] as Vector2) + way * 0.34 * far)
+		var d := scr(way)
+		var k := float(q["k"])
+		for n: int in [2, 1, 0]:
+			var r := (3.6 - 0.9 * n) * k * (0.95 + 0.3 * minf(1.0, u * 4.0)) * (1.0 - maxf(0.0, u - 0.3 + 0.13 * n) * 1.35)
+			if r < 0.8:
+				continue
+			var m := (o - d * n * 3.4 * k * (0.5 + 0.8 * far) - Vector2(0, r * 0.7 + (3.0 - n) * 1.6 * sin(PI * minf(1.0, u * 1.1)))).round()
+			for y in range(-ceili(r), ceili(r) + 1):
+				if absf(y) > r:
+					continue
+				var half := roundf(sqrt(r * r - y * y))
+				if half < 1.0 or (u > 0.45 and fposmod(y * 0.618 + int(q["n"]) * 0.37 + n * 0.29, 1.0) < (u - 0.45) * 1.3):
+					continue
+				var tone := 0.95 if y < -r * 0.25 else 0.72 if y < r * 0.45 else 0.2
+				c.draw_rect(Rect2(m.x - half, m.y + y, half * 2.0, 1.0), Color(tone, 0, 0, 1))
+				if tone == 0.72:
+					c.draw_rect(Rect2(m.x + half - 1.0, m.y + y, 1.0, 1.0), Color(0.3, 0, 0, 1))
 
 
 func _ready() -> void:
 	super()
+	dirt = _Dust.new()
+	dirt.look = self
+	dirt.visible = false
+	dirt.material = ShaderMaterial.new()
+	(dirt.material as ShaderMaterial).shader = preload("res://scripts/heroes/floor_dust.gdshader")
+	add_child(dirt)
 	art = Pieces.of("spellslinger")
 	if art != null:
 		art.sheet()
+	cyl = _Cylinder.new()
+	cyl.look = self
+	cyl.z_index = 41
+	add_child(cyl)
 
 
 func mine() -> bool:
@@ -39,13 +178,18 @@ func told(e: Dictionary, fx) -> void:
 		var o := at(Vector2(e.get("x", 0.0), e.get("y", 0.0)))
 		match str(e["t"]):
 			"ssNova":
-				_put("sparks", 9, o, _el(0), 24.0, {"k": float(e["r"]) / 2.2, "floor": true})
+				_put("sparks", 9, o, _el(0), 30.0, {"k": 0.5 * float(e["r"]) / 2.5, "floor": true})
 			"ssHit":
-				_put("strike_%d" % Pieces.angle(scr(Vector2(e["dx"], e["dy"])), 30), 5, o - Vector2(0, HIGH + float(e["pop"]) * 2.0), str(e["el"]), 24.0)
-			"ssDown":
-				fx.spray(e["x"], e["y"], 5, PackedColorArray([IRON[2], IRON[1], CYAN[2]]), 1.6, 30.0, 4.0)
-			"ssReload":
-				_put("smoke_0", 8, o + _tip(), "", 14.0)
+				_put("strike_%d" % Pieces.angle(scr(Vector2(e["dx"], e["dy"])), 30), 5, o - Vector2(0, HIGH + float(e["pop"]) * 2.0), str(e["el"]), 30.0, {"k": 0.5})
+			"ssFan":
+				_fan = lit
+				_fan_t = 0.0
+			"ssStop":
+				# (both boots slam down apart: out from under each, all round)
+				var f: float = kit.SIDE_WAY[kit.h._side] * TAU / 8.0
+				for b: Vector2 in SLAMS:
+					for i in 7:
+						_dust_at(_boot(b, f), Vector2.from_angle(i * TAU / 7.0 + b.x), 0.8 + 0.4 * fposmod(i * 0.618, 1.0), 0.07)
 		return
 	match str(e["t"]):
 		"ssNova":
@@ -77,9 +221,11 @@ func _process(dt: float) -> void:
 	for b in brief:
 		b["t"] = float(b["t"]) + dt
 	brief = brief.filter(func(b): return float(b["t"]) * float(b["fps"]) < int(b["of"]))
-	_dance = minf(1.0, _dance + dt * 4.0) if kit != null and kit.holding() else maxf(0.0, _dance - dt * 6.0)
+	_turns(dt)
+	cyl.queue_redraw()
 	if not mine():
 		return
+	_dust_goes(dt)
 	# (a shot seen for the first time: it leaves the wand's light)
 	for p in kit.shots:
 		if p.has("seen"):
@@ -92,39 +238,50 @@ func _process(dt: float) -> void:
 			tip = o - Vector2(0, HIGH)
 		p["off"] = tip - o
 		if int(p["skill"]) == 2:
-			# (the streak's own painting holds the wand's light, the whole line and what is left of it)
-			var u2 := u
-			var cut := Rect2()
-			var foe = kit.near_to(kit.h.world + Vector2(p["vx"], p["vy"]).normalized() * 2.5, 4.0, [], false)
-			if foe != null:
-				u2 = (at(foe.world, HIGH + foe.pop * 2.0) - tip).normalized()
-				cut = Rect2(Vector2.ZERO, Vector2.ZERO).expand(at(foe.world, HIGH + foe.pop * 2.0) - tip).grow(12.0)
-			var paged: bool = kit.h.fx != null and is_instance_valid(kit.h.fx) and kit.h.fx.kit.clean()
-			if paged and foe != null and _star.has(foe.get_instance_id()):
-				_star.erase(foe.get_instance_id())
-				continue
-			_put("streak_%d" % Pieces.angle(u2, 15), 3, tip, str(p["element"]), 11.0 if paged else 15.0, {"cut": cut})
-			_star = []
-			if paged and kit.holding() and not kit.h.has("ssring"):
-				_beat(tip, str(p["element"]), foe)
-		else:
-			_put("flash_%d" % Pieces.angle(u, 15), 3, tip, str(p["element"]), 20.0)
-			if int(p["skill"]) == 0:
-				_put("smoke_1", 8, tip, "", 16.0)
+			_whirl_shot(p)
+		elif int(p["skill"]) != 0:
+			# (a tap's own flash and its smoke are painted in his pictures)
+			_flash(tip, u, str(p["element"]))
 
 
-func _beat(tip: Vector2, el: String, first) -> void:
-	var had: Array = kit._aimed.duplicate()
-	if first != null and not had.has(first):
-		had.append(first)
-	for i in 3:
-		var m = kit.near_to(kit.h.world, float(kit.N["reach"]), had)
-		if m == null:
-			return
-		had.append(m)
-		_star.append(m.get_instance_id())
-		var to: Vector2 = at(m.world, HIGH + m.pop * 2.0) - tip
-		_put("streak_%d" % Pieces.angle(to.normalized(), 15), 3, tip, el, 11.0, {"cut": Rect2(Vector2.ZERO, Vector2.ZERO).expand(to).grow(12.0)})
+func _flash(tip: Vector2, u: Vector2, el: String) -> void:
+	_turn = 1 - _turn
+	_put("flash%d_%d" % [_turn, Pieces.angle(u, 15)], 3, tip, el, 24.0, {"k": 0.5})
+
+
+var _turn := 0
+## (from which second of the whirl on its flashes stay hanging where they went off: its third turn)
+const HANGS := 0.8
+
+
+## A SHOT OF THE WHIRL: it goes off at the light of the wand that points there now, a flash and a line as quick as sight to whom it meets; and from the third turn on what is left of the flash
+## hangs in the air where it was, breaking up, so that he stands in a wheel of light broken into shots.
+func _whirl_shot(p: Dictionary) -> void:
+	var foot := foot_now()
+	var way := Vector2(p["vx"], p["vy"]).normalized()
+	var q: Vector2 = kit.tip2() if int(p.get("arm", 0)) == 1 else kit.tip()
+	var tip := foot + (q if q != Vector2.INF else scr(way) * 60.0 - Vector2(0, HIGH))
+	var foe = _struck_by(way)
+	var to := at(foe.world) - Vector2(0, HIGH) if foe != null else tip + scr(way) * 130.0 + Vector2(0, 11)
+	var u := (to - tip).normalized()
+	var el := str(p["element"])
+	_flash(tip, scr(way), el)
+	_put("dash", 3, tip, el, 24.0, {"far": foe == null, "to": to if to.distance_to(tip) > 12.0 else tip + u * 12.0})
+	if kit.h.big.t - kit._secs("big_in") > HANGS:
+		_put("spent_%d" % Pieces.angle(scr(way), 15), 5, tip, el, 13.0, {"k": 0.5, "t": -0.11})
+
+
+## Whom a shot of the whirl that goes `way` meets first, or null.
+func _struck_by(way: Vector2):
+	var best = null
+	var bd := INF
+	for m in kit.foes():
+		var to: Vector2 = m.world - kit.h.world
+		var d := to.dot(way)
+		if d > 0.0 and d < bd and d < 7.5 and absf(to.cross(way)) < m.r + 0.35:
+			bd = d
+			best = m
+	return best
 
 
 func floor_things() -> void:
@@ -133,36 +290,41 @@ func floor_things() -> void:
 	for b in brief:
 		if b["floor"]:
 			_one(self, b)
-	for p in kit.shots:
-		if int(p["skill"]) == 2 or not p.has("off"):
-			continue
-		# (its shred of light on the floor, going out behind it)
-		var u := Vector2(p["vx"], p["vy"]).normalized()
-		var n := "path_%d_" % Pieces.angle(scr(u), 30)
-		for i in 5:
-			var back := (i + 0.4) * 0.55
-			if back < float(p["flown"]):
-				art.put(self, n + str(i), at(Vector2(p["x"], p["y"]) - u * back), str(p["element"]), 0.9)
-	# (the Dance: the light goes round him on the floor with him, faster than he)
-	if _dance > 0.0:
-		var here: Vector2 = kit.h.world
-		for arm in 2:
-			for i in 9:
-				var a: float = -_t * TAU * 1.0 + arm * PI + i * 0.23
-				var r: float = lerpf(0.9, 1.95, i / 8.0) * _dance
-				var way := Vector2(sin(a), -cos(a))
-				art.put(self, "path_%d_%d" % [Pieces.angle(scr(way), 30), mini(5, i / 2)], at(here + Vector2(cos(a), sin(a)) * r), _el(2), _dance)
+
+
+## (how many dots of the picture a length of his is along the way `u`: the floor is seen half as deep as it is wide)
+static func long_of(u: Vector2) -> float:
+	return 1.1547 / sqrt(u.x * u.x + 4.0 * u.y * u.y)
 
 
 func _one(c: CanvasItem, b: Dictionary) -> void:
-	art.put(c, "%s_%d" % [b["n"], int(float(b["t"]) * float(b["fps"]))], b["o"], b["el"], 1.0, float(b["k"]), b.get("cut", Rect2()))
+	var i := int(float(b["t"]) * float(b["fps"]))
+	if not b.has("to"):
+		art.put(c, "%s_%d" % [b["n"], i], b["o"], b["el"], 1.0, float(b["k"]))
+		return
+	# (a line of the whirl: piece after piece from the wand to whom it strikes, whole, torn, shreds; what is nearest the wand goes first)
+	var a: Vector2 = b["o"]
+	var d: Vector2 = (b["to"] as Vector2) - a
+	var u := d.normalized()
+	var n := "dash_%d_" % (posmod(roundi(rad_to_deg(atan2(-u.y, u.x)) / 7.5), 48) * 75)
+	var step := 11.4 * long_of(u)
+	var many := maxi(1, roundi(d.length() / step))
+	for k in range(i, many):
+		if i > 0 and (k * 7 + int(a.x)) % 4 == 0:
+			continue
+		if i == 0: # (whole and thick only at its head; torn where it left the wand, and torn again at the end when it met nobody)
+			var on := float(k) / many
+			var torn: bool = on < 0.4 or (b.get("far", false) and on > 0.75)
+			art.put(c, n + ("1" if torn else "0"), a + d * on, b["el"], 1.0, 0.5)
+			continue
+		art.put(c, n + str(mini(2, i + (1 if i > 0 and k * 2 < many else 0))), a + d * (float(k) / many), b["el"], 1.0, 0.5)
 
 
 func air_things(c: CanvasItem) -> void:
 	if not mine():
 		return
 	for b in brief:
-		if not b["floor"]:
+		if not b["floor"] and float(b["t"]) >= 0.0:
 			_one(c, b)
 
 
@@ -174,10 +336,99 @@ func shot(c: CanvasItem, p: Dictionary) -> void:
 		return
 	var u := scr(Vector2(p["vx"], p["vy"]))
 	var o := at(Vector2(p["x"], p["y"])) + (p["off"] as Vector2).lerp(Vector2(0, -HIGH), clampf(float(p["age"]) / 0.12, 0.0, 1.0))
-	art.put(c, "shot_%d_%d" % [Pieces.angle(u, 15), int(float(p["age"]) * 20.0) % 3], o, str(p["element"]))
+	art.put(c, "shot_%d_%d" % [Pieces.angle(u, 15), int(float(p["age"]) * 30.0) % 3], o, str(p["element"]), 1.0, 0.5)
 
 
-func worn_on(c: CanvasItem, f: Vector2) -> void:
-	for i in of:
-		var a := lerpf(PI * 0.94, PI * 0.06, i / float(maxi(1, of - 1)))
-		piece(c, f + Vector2(cos(a) * 19.0, -70.0 + sin(a) * 6.0), [[-3, 0], [0, -4], [3, 0], [0, 4]], CYAN[0] if i < n else Color(IRON[1], 0.9))
+# --- THE CYLINDER OVER HIS HEAD ---
+
+## Each moment: his light round him; the wheel after him with a little lag; a shot, the chamber at the top goes out and it turns on by one with a jerk; the reload, it spins and
+## one chamber after the other is alight again; the whirl, it spins with him.
+func _turns(dt: float) -> void:
+	if kit == null or not is_instance_valid(kit.h):
+		return
+	var most: int = kit.most()
+	var loading: bool = kit.reload_t > 0.0
+	var whirls: bool = kit.holding()
+	_c_jolt = maxf(0.0, _c_jolt - dt * 9.0)
+	if whirls:
+		_fan = 0
+		_c_want += dt * 2.5 * most
+		_c_turn = _c_want
+		lit = most
+	elif _fan > 0:
+		_fan_t -= dt
+		if _fan_t <= 0.0:
+			_fan_t += float(kit.N["beat"])
+			_fan -= 1
+			_out()
+	elif loading:
+		# (it spins, slower as it fills, and one chamber after the other is alight again)
+		if not _was_loading:
+			lit = 0
+			_c_from = roundf(_c_want)
+			_c_turn = _c_from
+		var left: float = kit.reload_t
+		var whole: float = maxf(0.1, kit.reload_secs())
+		_c_turn += dt * most * lerpf(1.6, 3.2, left / whole)
+		_c_want = _c_turn
+		var n := clampi(ceili((1.0 - left / whole) * (most + 0.6)) - 1, 0, most)
+		if n > lit:
+			lit = n
+			_c_jolt = 0.6
+	else:
+		if _was_loading or _was_whirling or (kit.loaded >= most and lit < most):
+			# (full: on to where a chamber stands at the top, and still, with a jerk)
+			lit = most
+			_c_jolt = 1.0
+			_c_want = ceilf(_c_turn)
+		while lit > kit.loaded:
+			_out()
+		lit = int(kit.loaded)
+	_was_loading = loading and _fan == 0 and not whirls
+	_was_whirling = whirls
+	if not whirls:
+		_c_turn = move_toward(_c_turn, _c_want, dt * maxf(14.0, absf(_c_want - _c_turn) * 13.0))
+	# (where it hangs)
+	var foot := at(kit.h.world, kit.h._lift)
+	_c_side = move_toward(_c_side, 1.0 if _no_room(foot) else 0.0, dt * 5.0)
+	var over := OVER.lerp(Vector2(BESIDE.x * _c_hand(foot), BESIDE.y), smoothstep(0.0, 1.0, _c_side))
+	var to := foot + over
+	_c_at = to if _c_at == Vector2.INF or _c_at.distance_to(to) > 160.0 else _c_at.lerp(to, 1.0 - exp(-dt * 16.0))
+
+
+func foot_now() -> Vector2:
+	return at(kit.h.world, kit.h._lift)
+
+
+func _out() -> void:
+	lit = maxi(0, lit - 1)
+	_c_want += 1.0
+	_c_jolt = 1.0
+
+
+## Whether the wheel over him would stand under the screen's upper edge, or under what stands there (a boss's bar, a name).
+func _no_room(foot: Vector2) -> bool:
+	var y: float = (get_viewport().get_canvas_transform() * (foot + OVER - Vector2(0, 20))).y
+	return y < get_viewport_rect().size.y * (0.17 if _c_side < 0.5 else 0.2)
+
+
+func _c_hand(foot: Vector2) -> float:
+	return -1.0 if (get_viewport().get_canvas_transform() * foot).x > get_viewport_rect().size.x * 0.7 else 1.0
+
+
+func draw_cylinder(c: CanvasItem) -> void:
+	if not mine() or not kit.h.alive or kit.h.in_town or not kit.h.visible or _c_at == Vector2.INF:
+		return
+	var most: int = kit.most()
+	# (ten pictures from one chamber to the next, and the lights go by the same tenths)
+	var tenths := roundi(_c_turn * 10.0)
+	var o := (_c_at + Vector2(0, 2.0 * _c_jolt)).round()
+	art.put(c, "cyl_%d_0_%d" % [most, posmod(tenths, 10)], o, "", 1.0, 0.5)
+	# (the chamber at the top is the next to go; the others follow against the clock. As it spins they go round with it from where it began)
+	var off := tenths / 10.0 - (_c_from if _was_loading else ceilf(_c_want))
+	for i in lit:
+		art.put(c, "lit7_0" if most > 6 else "lit_0", o + hole(TAU * (off - i) / most), _el(0), 1.0, 0.5)
+
+
+static func hole(a: float) -> Vector2:
+	return Vector2(roundf(sin(a) * RING), roundf(-cos(a) * RING * cos(deg_to_rad(LEANS))))

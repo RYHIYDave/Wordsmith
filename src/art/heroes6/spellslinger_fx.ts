@@ -117,3 +117,95 @@ export function smoke(i: number, seed = 0): FxPicture {
   }
   return f;
 }
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------------
+// THE WHIRL'S LIGHT AND THE CYLINDER OVER HIS HEAD: in his own fine dots, not the shots' coarse ones.
+
+/** How far the bowls of his wands go round him in the whirl, and how high over his foot (his own dots). */
+export const WHEEL = { r: 49, up: 49.5 } as const;
+/**
+ * THE LIGHT HIS TWO WANDS TEAR INTO THE AIR as he spins: the sheet each has swept with its fore part, brightest and broadest at the bowl, thinner and more torn the older
+ * it is, open between the two and of two lengths: no hoop. `deg`: where on the picture's floor his right wand points (0 to the right, 90 up; he turns the way that grows).
+ * `half`: what lies behind him, or before him. Told from the point over his foot the bowls go round.
+ */
+export function wheel(deg: number, half: 'back' | 'front'): FxPicture {
+  const f = blank(112, 62, 56, 31);
+  for (let y = 0; y < f.px.h; y++) for (let x = 0; x < f.px.w; x++) {
+    const X = x + 0.5 - f.ax, Y = (f.ay - y - 0.5) * 2, r = Math.hypot(X, Y), a = Math.atan2(Y, X) / D;
+    if ((Y >= 0) !== (half === 'back')) continue;
+    for (const [arm, long] of [[0, 158], [1, 118]] as const) {
+      const lag = (((deg + arm * 180 - a) % 360) + 360) % 360;
+      if (lag > long) continue;
+      const u = lag / long, wide = 13 * (1 - u) ** 1.15 + 1.6, out = WHEEL.r + 2.4 - u * 2.2, inn = out - wide, v = (out - r) / wide;
+      if (r > out || r < inn) continue;
+      // (torn along the way it went: threads that end one after another, a hole here and there)
+      const thread = Math.floor(r / 1.6), end = 0.5 + 0.55 * hash(thread, arm, 91), rag = hash(thread, Math.floor((lag + hash(thread, 3, 93) * 19) / 19), 95 + arm);
+      if (u > end || (u > 0.1 && rag < 0.1 + u * 0.55)) continue;
+      const t = u < 0.05 ? (v > 0.15 && v < 0.8 ? 5 : 4) : u < 0.16 ? (v > 0.2 && v < 0.75 ? 5 : 4) : u < 0.4 ? (v < 0.55 ? 4 : 3) : u < 0.66 ? (v < 0.5 ? 3 : 2) : u < 0.85 ? 2 : 1;
+      const [cr, cg, cb] = rgba(FXC[t]);
+      f.px.d.set([cr, cg, cb, 255], (y * f.px.w + x) * 4);
+      break;
+    }
+  }
+  return f;
+}
+
+/** THE DRUM'S STEEL, his own three tones (his hat's dark, the silver of his buckle), a dark for the holes, his friend's edge round it all. */
+const STEEL = { hole: '#0a080e', shade: '#24243a', mid: '#46465e', lit: '#969ab2', pale: '#e6e8f0', ink: '#0e0c24', edge: '#22d0e06e' } as const;
+/** THE CYLINDER, the drum of a revolver, 28 dots across: its radius, how far its chambers lie from its middle, how long it is; how far it leans at each of its five steps of tipping open. */
+export const CYL = { R: 14, ring: 8.6, long: 15, tips: [12, 24, 35, 46, 54] } as const;
+/** A chamber's radius in a drum of `n`: as large as they fit. */
+const bore = (n: number): number => (n > 6 ? 3.2 : 3.5);
+/** Where chamber `a` degrees round from the top (the way a clock goes) is on the wheel leaning `tip` degrees: dots from its middle. */
+export const chamber = (a: number, tip: number): [number, number] => [Math.round(Math.sin(a * D) * CYL.ring), Math.round(-Math.cos(a * D) * CYL.ring * Math.cos(tip * D))];
+/** THE CYLINDER of `n` chambers, all spent, seen from behind and turned `turn` degrees the way a clock goes: its outline notched once between every two chambers, the notch running on down
+ * its side; the lit side pale; a black hole for every chamber; a pin in its middle. */
+export function cylinder(n: number, turn: number, tip: number): FxPicture {
+  const f = blank(36, 44, 18, 18), c = Math.cos(tip * D), s = Math.sin(tip * D), step = 360 / n, W = f.px.w;
+  const put = (x: number, y: number, col: string): void => { const [r, g, b] = rgba(col); f.px.d.set([r, g, b, 255], (y * W + x) * 4); };
+  // (a notch is a round bite out of the edge: how deep `a` degrees round)
+  const rim = (a: number): number => { const m = ((((a - turn) % step) + step) % step) / step, off = Math.abs(m - 0.5) * step * D * CYL.R; return CYL.R - (off < 2.7 ? Math.sqrt(2.7 * 2.7 - off * off) : 0); };
+  for (let d = CYL.long; d >= 0; d -= 0.25) for (let y = 0; y < f.px.h; y++) for (let x = 0; x < W; x++) {
+    const u = x + 0.5 - f.ax, v = (f.ay - y - 0.5 + d * s) / c, r = Math.hypot(u, v), a = Math.atan2(u, v) / D, R = rim(a);
+    if (r > R) continue;
+    const bite = R < CYL.R - 0.6;
+    if (d > 0) put(x, y, bite ? STEEL.ink : u < -5 ? STEEL.lit : u < 5 ? STEEL.mid : STEEL.shade);
+    else {
+      const lit = (-Math.sin(a * D) + Math.cos(a * D)) * 0.71;
+      put(x, y, r > R - 1.3 ? (lit > 0.1 ? STEEL.pale : lit > -0.45 ? STEEL.lit : STEEL.mid) : lit * r > -3 ? STEEL.lit : STEEL.mid);
+      if (r < 1.9) put(x, y, r < 1 ? STEEL.pale : STEEL.shade);
+    }
+  }
+  for (let k = 0; k < n; k++) {
+    const [cx, cy] = chamber(k * step + turn, tip);
+    for (let y = -5; y <= 5; y++) for (let x = -5; x <= 5; x++) if (Math.hypot(x, y / c) < bore(n)) put(f.ax + cx + x, f.ay + cy + y, STEEL.hole);
+  }
+  line(f, STEEL.ink);
+  line(f, STEEL.edge);
+  return f;
+}
+/** A CHAMBER THAT IS LOADED, laid over the hole: the whole of it glows, in his wands' own three tones of light. `n`: of how many. */
+export function loaded(tip: number, n = 6): FxPicture {
+  const f = blank(13, 13, 6, 6), c = Math.cos(tip * D);
+  for (let y = -6; y <= 6; y++) for (let x = -6; x <= 6; x++) {
+    const q = Math.hypot(x, y / c);
+    if (q >= bore(n)) continue;
+    const [r, g, b] = rgba(x + y < -1.5 && q < bore(n) - 0.9 ? '#b8fff8' : x + y > 3.2 ? '#0c6a80' : '#22d0e0');
+    f.px.d.set([r, g, b, 255], ((y + 6) * 13 + x + 6) * 4);
+  }
+  return f;
+}
+/** A light on its way into its chamber: a drop with a torn tail, flying down; three pictures. */
+export function load(i: number): FxPicture {
+  const f = blank(11, 26, 5, 20);
+  splinter(f, 0, 0, 90 + (i - 1) * 9, 15 + i * 2, 4.4, FXC[2]);
+  splinter(f, 0, 1, 90 - (i - 1) * 8, 10, 4.4, FXC[3]);
+  poly(f, [[-3, 0], [0, -3], [3, 0], [0, 3]], FXC[4]);
+  poly(f, [[-1.6, 0], [0, -1.6], [1.6, 0], [0, 1.6]], FXC[5]);
+  return f;
+}
+/** One line round what is painted. */
+function line(f: FxPicture, col: string): void {
+  const { w, h, d } = f.px, on = Array.from({ length: w * h }, (_, k) => d[k * 4 + 3] > 0), [r, g, b, a] = rgba(col);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (!on[y * w + x] && ((x && on[y * w + x - 1]) || (x + 1 < w && on[y * w + x + 1]) || (y && on[(y - 1) * w + x]) || (y + 1 < h && on[(y + 1) * w + x]))) d.set([r, g, b, a], (y * w + x) * 4);
+}

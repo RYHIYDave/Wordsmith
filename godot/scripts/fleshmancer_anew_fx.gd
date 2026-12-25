@@ -223,8 +223,16 @@ func _stream(p: Dictionary, t: float, at: Vector2) -> void:
 		return
 	var w := _way(p, a)
 	var d := Vector2(cos(w), sin(w))
+	# (the mini fleshmancer's begins between his two claws wherever they are just then: his body follows the stream round, a little behind it)
+	var up := 0.0
+	var D := _of(p)
+	if D.has("claws"):
+		var c: Array = D["claws"][clampi(floori((t - FM.MINI_HIT) * 30.0 + 0.01), 0, D["claws"].size() - 1)]
+		var cw := _way(p, float(c[0]))
+		at += Vector2(cos(cw), sin(cw)) * float(c[1]) - d * float(D["root"][0])
+		up = float(c[2]) - float(D["root"][1])
 	# (toward the eye it is before him, away from it behind)
-	_put(p, "stream", "stream", posmod(roundi(w / TAU * WAYS), WAYS) * 4 + posmod(floori(t * 24.0), 4), at, 0.0, (d.x + d.y) * (0.9 if p.has("apprentice") else 1.6))
+	_put(p, "stream", "stream", posmod(roundi(w / TAU * WAYS), WAYS) * 4 + posmod(floori(t * 24.0), 4), at, up, (d.x + d.y) * (0.9 if p.has("apprentice") else 1.6))
 
 
 ## His dead come up behind him and at his sides, further off than those his own pictures have on him, so that he is seen to the last.

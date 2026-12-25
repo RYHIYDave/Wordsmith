@@ -323,6 +323,9 @@ func draw_air(c: CanvasItem) -> void:
 		var m = k["m"]
 		if k["stun"] <= 0.0 or not is_instance_valid(m) or m.dead or not m.visible:
 			continue
+		# (held dazed by the Gunslinger's whirl: a whole pack at once, and his shots say it already: heroes/spellslinger.gd _jerk)
+		if m.has_meta(&"whirled"):
+			continue
 		var by := shift_of(m)
 		var at: Vector2 = m.world
 		var sx: float = floorf(fx.gx(at.x, at.y) + 0.5) + by.x

@@ -14,9 +14,10 @@ import { hole } from '../src/art/dead_moves';
 import { ALL, LOOKS, drawn } from '../src/art/dead_all';
 import type { Any } from '../src/art/dead_all';
 import { CHAMPION_CLIPS, championFrame } from '../src/art/champion_picked';
+import { GOLEM_CLIPS, golemFrame } from '../src/art/golem_picked';
 import { encodePng } from './png.mjs';
 
-const CLIPS: typeof ALL = { ...ALL, champion: CHAMPION_CLIPS };
+const CLIPS: typeof ALL = { ...ALL, champion: CHAMPION_CLIPS, golem: GOLEM_CLIPS };
 const dir = path.resolve('godot/assets/dead');
 fs.mkdirSync(dir, { recursive: true });
 const CRC = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
@@ -32,8 +33,8 @@ function grey(w: number, h: number, d: Uint8Array): Buffer {
   const H = Buffer.alloc(13); H.writeUInt32BE(w, 0); H.writeUInt32BE(h, 4); H[8] = 8;
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', H), chunk('IDAT', zlib.deflateSync(raw, { level: 9 })), chunk('IEND', Buffer.alloc(0))]);
 }
-/** (the champion as he was picked, painted properly: src/art/champion_picked.ts, his moves October's own) */
-const picture = (who: Any, n: number, m: string, i: number, v: number): Picture => (who === 'champion' ? championFrame(m, i, v) : paint(drawn(who, n, m, i, v), v));
+/** (the champion and the golem as he picked them, painted properly: src/art/champion_picked.ts, golem_picked.ts, their moves October's own) */
+const picture = (who: Any, n: number, m: string, i: number, v: number): Picture => (who === 'champion' ? championFrame(m, i, v) : who === 'golem' ? golemFrame(m, i, v) : paint(drawn(who, n, m, i, v), v));
 const crop = (p: Picture): Picture => {
   let x0 = p.w, y0 = p.h, x1 = -1, y1 = -1;
   for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) if (p.d[y * p.w + x]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
@@ -101,7 +102,7 @@ async function bake(K: { who: Any; n: number }): Promise<number> {
     // (the points of light in his sockets, over the place's dark: as today's skeleton has them)
     const lights = (p.eyes ?? []).map(([ex, ey, r]) => ({ x: Math.round((ex - p.x) * 2) / 4, y: Math.round((ey - p.y) * 2) / 4, r, color: '#ff4f8a', a: r > 3 ? 0.3 : r > 2 ? 0.67 : 0.42 }));
     // (a fire in him: today's golem's own light, as wide, on the floor before him too)
-    for (const [ex, ey, r, a] of p.hearths ?? []) lights.push({ x: Math.round((ex - p.x) * 2) / 4, y: Math.round((ey - p.y) * 2) / 4, r: r / 2, color: '#ff8a4a', a: Math.round(a * 20) / 20 });
+    for (const [ex, ey, r, a, c] of (p.hearths ?? []) as unknown as [number, number, number, number, string?][]) lights.push({ x: Math.round((ex - p.x) * 2) / 4, y: Math.round((ey - p.y) * 2) / 4, r: r / 2, color: (c as string) ?? '#ff8a4a', a: Math.round(a * 20) / 20 });
     const pk = JSON.stringify([p.x, p.y, lights]);
     if (!partOf.has(pk)) { partOf.set(pk, parts.length); parts.push({ ax: -p.x / 2, ay: -p.y / 2, density: 2, ...(lights.length ? { lights } : {}) }); }
     frames[n] = [sheets.length, x, y, p.w, p.h, partOf.get(pk)!];

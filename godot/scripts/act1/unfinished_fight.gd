@@ -49,12 +49,15 @@ const NEAR := {"r": 3.0, "p": 3.0, "h": 3.1, "d": 3.9}
 const WAIT := {"r": 0.42, "p": 0.36, "h": 0.28, "d": 0.18}
 const TURN := {"r": 3.0, "p": 3.2, "h": 4.2, "d": 6.0}
 const AGAIN := 14.0
-## HIS SOUNDS, EACH A NAMED MOMENT (`snd`): [a file of the game's, or "" while there is none, decibels]. His own are still to be made: the names stay.
+## HIS SOUNDS, EACH A NAMED MOMENT (`snd`): his own, `unfinished_<name>`, as soon as the game has it; till then [a file of the game's, or "" while there is none, decibels].
+## What is one blow is one sound: the SILENT ones are not heard, nor told. And what comes often comes no more than every so many seconds (GAPS).
+const SILENT := ["plough", "stuck", "caught", "struck", "take", "set"]
+const GAPS := {"breaks": 2.0, "rock": 0.5, "pain": 6.0}
 const SOUNDS := {"wake": ["", 0.0], "crack": ["", 0.0], "burst": ["explode", -4.0], "land": ["slam", -2.0], "roar": ["unfinished_roar", 0.0], "step": ["", 0.0],
 	"back_up": ["", 0.0], "back": ["slam", -9.0], "plough": ["", 0.0], "rip": ["slam", -10.0], "throw": ["swing", -3.0], "block": ["slam", -4.0], "hands_up": ["", 0.0], "hands": ["explode", -3.0], "rocks": ["", 0.0],
-	"rock_breaks": ["slam", -14.0], "set": ["", 0.0], "shove": ["", 0.0], "crash": ["explode", -2.0], "dazed": ["", 0.0], "breaks": ["shatter", -8.0], "dig": ["slam", -12.0], "heave": ["", 0.0], "slab": ["slam", -1.0], "caught": ["", 0.0],
+	"rock": ["slam", -14.0], "set": ["", 0.0], "shove": ["", 0.0], "crash": ["explode", -2.0], "dazed": ["", 0.0], "breaks": ["shatter", -8.0], "dig": ["slam", -12.0], "heave": ["", 0.0], "slab": ["slam", -1.0], "caught": ["", 0.0],
 	"knee": ["", 0.0], "stomp": ["explode", -3.0], "hop": ["slam", -8.0], "skim_up": ["", 0.0], "skim": ["swing", -4.0], "touch": ["slam", -10.0], "hand": ["slam", -10.0], "stuck": ["", 0.0], "free": ["", 0.0], "take": ["", 0.0], "lift": ["", 0.0],
-	"set_down": ["slam", -2.0], "struck": ["", 0.0], "pain": ["unfinished_hurt", -4.0], "turns": ["", 0.0], "goes": ["", 0.0], "eyes_out": ["", 0.0], "end": ["unfinished_death", -2.0]}
+	"set_down": ["slam", -2.0], "struck": ["", 0.0], "pain": ["unfinished_hurt", -4.0], "turns": ["", 0.0], "climb": ["", 0.0], "goes": ["", 0.0], "eyes_out": ["", 0.0], "end": ["unfinished_death", -2.0]}
 
 static var _lists = null
 static var _when = null
@@ -71,6 +74,9 @@ var walked := 0.0
 var walking := false
 var great := ""
 var heard: Array = []      # [picture, name, the file that stands in for it, or ""] of every moment of his (for the checks: sounds.json)
+var _last_snd := {}
+var _now: float:
+	get: return fx.clock if fx != null else Time.get_ticks_msec() / 1000.0
 var used := {}
 var landed := {}
 var _v := Vector2.ZERO     # how the hero runs
@@ -112,6 +118,16 @@ func _l(name: String) -> String:
 
 
 func snd(m, name: String, more := 0.0) -> void:
+	if name in SILENT:
+		return
+	if GAPS.has(name):
+		if _now - float(_last_snd.get(name, -1e9)) < float(GAPS[name]):
+			return
+		_last_snd[name] = _now
+	if m.mgr != null and m.mgr.sfx != null and not m.mgr.sfx._takes_of("unfinished_" + name).is_empty():
+		heard.append([Engine.get_process_frames(), name, "unfinished_" + name])
+		m.mgr.sfx.play("unfinished_" + name, more)
+		return
 	heard.append([Engine.get_process_frames(), name, "" if SOUNDS.get(name, [""])[0] == "" else SOUNDS[name][0]])
 	var s: Array = SOUNDS.get(name, ["", 0.0])
 	if s[0] != "" and m.mgr != null and m.mgr.sfx != null:
@@ -170,12 +186,8 @@ func hold(m) -> void:
 
 # --- his stone in the sun, and in his hall's shade ---
 
-## In the shade he was lost: grey violet on a grey violet floor. So his colours are kept twice, for the sun as painted, and for the shade: what looks up has
-## a clear cold light from the sky, two steps over the floor there, his far side is one deep dark, and the lines of what holds him together burn stronger.
-const SKY := Color("#cfe0f4")
-const SKY_2 := Color("#a3b9dc")
-const SIDE := Color("#5f74a4")
-const FAR := Color("#1c1d42")
+## His colours are kept three times (tools/unfinished_fight_bake.ts, the ink's three rows): as the wall he sleeps in; in the sun, honey and rose with a far side in the
+## quarry's blue shade and the floor's warmth on it; and in the shade, a clear cold light from the sky on what looks up. Every course and fold is drawn in all three.
 const LOOK := """
 uniform sampler2D ink : filter_nearest, repeat_disable;
 uniform sampler2D ink2 : filter_nearest, repeat_disable;
@@ -191,7 +203,7 @@ void fragment() {
 		// (one slant of sun through the broken wall, over his face)
 		vec2 d = floor(world - face.xy);
 		if (abs(d.x * 0.86 + d.y * 0.5) > face.z || abs(d.y) > face.z * 1.5) {
-			c.rgb *= mix(vec3(1.0), vec3(0.5, 0.54, 0.74), face.w);
+			c.rgb *= mix(vec3(1.0), vec3(0.72, 0.71, 0.76), face.w);
 		} else {
 			c.rgb = mix(c.rgb, texelFetch(ink, q, 0).rgb * vec3(1.16, 1.08, 0.94), face.w);
 		}
@@ -208,24 +220,9 @@ var _sunny := -1.0
 var _lit_now := false
 
 
-static func in_shade(c: Color) -> Color:
-	# (how much of the red gold is in it)
-	var hot := clampf((c.r - c.g - 0.06) / 0.2, 0.0, 1.0) if c.r - c.b > 0.1 else 0.0
-	var l := c.r * 0.3 + c.g * 0.55 + c.b * 0.15
-	var cold: Color = SKY if l > 0.7 else SKY_2 if l > 0.56 else SIDE if l > 0.42 else SIDE.lerp(FAR, 0.6) if l > 0.33 else FAR
-	var fire := Color(minf(1.0, c.r * 1.5), c.g * 1.02, c.b * 0.62) if l < 0.52 else Color(1.0, minf(1.0, c.g * 1.12), c.b)
-	var o := cold.lerp(fire, hot)
-	# (what the hall's own shade takes of it, given beforehand: quarry_anew.gd in_shade)
-	return Color(minf(1.0, o.r / 0.8), minf(1.0, o.g / 0.86), minf(1.0, o.b / 1.02), c.a)
-
-
-## (in the sun: a warm light on what looks up, one middling side, the far side deep)
-static func in_sun(c: Color) -> Color:
-	var hot := clampf((c.r - c.g - 0.06) / 0.2, 0.0, 1.0) if c.r - c.b > 0.1 else 0.0
-	var l := c.r * 0.3 + c.g * 0.55 + c.b * 0.15
-	var warm: Color = Color("#fff3d8") if l > 0.7 else Color("#dcc7a8") if l > 0.56 else Color("#957f80") if l > 0.42 else Color("#5a4a62") if l > 0.33 else Color("#2a2145")
-	var o := warm.lerp(c, hot)
-	return Color(minf(1.0, o.r / 1.1), minf(1.0, o.g / 1.06), minf(1.0, o.b / 0.97), c.a)
+## (what the hall's own light takes of a colour, given beforehand: quarry_anew.gd in_shade, in_light)
+static func _before(c: Color, k: Vector3) -> Color:
+	return Color(minf(1.0, c.r / k.x), minf(1.0, c.g / k.y), minf(1.0, c.b / k.z), c.a)
 
 
 static func look() -> ShaderMaterial:
@@ -234,16 +231,20 @@ static func look() -> ShaderMaterial:
 		if img.is_compressed():
 			img.decompress()
 		img.convert(Image.FORMAT_RGBA8)
-		var two: Image = img.duplicate()
-		var sunny: Image = img.duplicate()
-		for x in img.get_width():
-			two.set_pixel(x, 0, in_shade(img.get_pixel(x, 0)))
-			sunny.set_pixel(x, 0, in_sun(img.get_pixel(x, 0)))
-		_as_wall = ImageTexture.create_from_image(img)
-		_in_sun = ImageTexture.create_from_image(sunny)
-		_look = preload("res://scripts/anew.gd").ink(ImageTexture.create_from_image(img), LOOK)
-		_look.set_shader_parameter("ink2", ImageTexture.create_from_image(two))
+		var row := func(y: int, k: Vector3) -> ImageTexture:
+			var o := Image.create(img.get_width(), 1, false, Image.FORMAT_RGBA8)
+			for x in img.get_width():
+				o.set_pixel(x, 0, _before(img.get_pixel(x, y), k))
+			return ImageTexture.create_from_image(o)
+		_as_wall = row.call(0, Vector3.ONE)
+		_in_sun = row.call(1, Vector3(1.1, 1.06, 0.97))
+		_look = preload("res://scripts/anew.gd").ink(_as_wall, LOOK)
+		_look.set_shader_parameter("ink2", row.call(2, Vector3(0.8, 0.86, 1.02)))
 	return _look
+
+
+func home() -> bool:
+	return fx != null and fx.ending.get("how", "") in ["in", "turned"]
 
 
 ## (monster.gd _show) The look-up put on what shows him, by how much of the sun is on him now.
@@ -253,12 +254,19 @@ func dress(m, sprite: CanvasItem) -> void:
 	# (asleep in the wall he is the wall: its own colours, no light of his. He has his own from the moment he is out)
 	if in_wall() and (act == null or act["t"] < 2.42):
 		k = 1.0
+	# (home in his hole he is in its shade, wherever he was struck last)
+	if home():
+		k = 0.0
 	# (one light or the other, never half of both: that is mud)
 	_lit_now = k > (0.4 if _lit_now else 0.6)
 	k = 1.0 if _lit_now else 0.0
 	_sunny = k if _sunny < 0.0 else move_toward(_sunny, k, m.get_process_delta_time() * 3.0)
 	_look.set_shader_parameter("sun", _sunny)
-	_look.set_shader_parameter("ink", _as_wall if in_wall() else _in_sun)
+	# (once he is beaten his hall no longer lights him, solid_place.gd: its light goes with his own colours, from here)
+	if fx != null and not fx.ending.is_empty():
+		var hall := Color(0.8, 0.86, 1.02).lerp(Color(1.14, 1.08, 0.96), _sunny)
+		sprite.modulate = Color(hall.r, hall.g, hall.b, sprite.modulate.a)
+	_look.set_shader_parameter("ink", _as_wall if in_wall() and not home() else _in_sun)
 	var still := Vector4.ZERO
 	if fx != null and fx.ending.get("how", "") == "turned":
 		var at: Vector2 = m.position + FACE
@@ -428,7 +436,7 @@ func step(m, dt: float, hero) -> void:
 	if act == null:
 		walking = false
 	# (a mark reached: whatever he does, he rears up, and rock breaks off him)
-	if _breaking == "" and body != "d" and m.life <= m.max_life * float(MARKS[body]) and not (act != null and act["id"] == "crash" and act["t"] < 1.2):
+	if _breaking == "" and body != "d" and m.life <= m.max_life * float(MARKS[body]) and not (act != null and (act["id"] in ["set", "shove"] or act["id"] == "crash" and act["t"] < 1.2)):
 		_break(m, hero)
 	if act != null:
 		var t0: float = act["t"]
@@ -562,7 +570,7 @@ func _start_great(m, id: String, hero) -> bool:
 			var b = _shovable(m, hero)
 			if b == null:
 				return false
-			var way: Vector2 = (hero.world - b["at"]).normalized()
+			var way := _way_for(m, hero, b)
 			_do(m, "goto", hero, {"then": "shove", "block": b, "way": way, "to": _behind(b["at"], way)})
 		"take":
 			var b = fx.block_near(hero.world, 3.4)
@@ -685,10 +693,9 @@ func _on_hurl(m, dt: float, t0: float, t: float, hero) -> void:
 	if t < float(H["lock"]):
 		_turn(m, hero.world + _v * 0.35 - m.world, dt, 1.3)
 	if crossed(t0, t, 0.36):
-		snd(m, "dig")
+		snd(m, "rip")
 		fx.burst(_p(m, H["pit"][0], -H["pit"][1]), 5, 0.6)
 	if crossed(t0, t, H["rip"]):
-		snd(m, "rip")
 		hero.kick(4.0)
 		fx.pit(_p(m, H["pit"][0], -H["pit"][1]))
 	if crossed(t0, t, H["off"]):
@@ -752,22 +759,30 @@ func _shovable(m, hero):
 	var least := 3.6
 	for b in fx.lying():
 		var d: float = b["at"].distance_to(hero.world)
-		if d > least or d < 0.5:
-			continue
-		var way: Vector2 = (hero.world - b["at"]).normalized()
-		var st := _behind(b["at"], way)
-		if st.distance_to(m.world) < 8.5 and _free_way(m, st) and _walkable(m, b["at"] + way * 1.6):
+		if d <= least and d > 0.5 and _way_for(m, hero, b) != Vector2.ZERO:
 			least = d
 			best = b
 	return best
 
 
-## Whether he can go straight from where he is to `to`: no block, no rock in the way.
+## Which way he pushes `b` at the hero: straight at him, or as little aslant as leaves him floor to stand on; none: there is no such way.
+func _way_for(m, hero, b: Dictionary) -> Vector2:
+	var straight: Vector2 = (hero.world - b["at"]).normalized()
+	for turn in [0.0, 0.2, -0.2, 0.4, -0.4, 0.62, -0.62]:
+		var way := straight.rotated(turn)
+		var st := _behind(b["at"], way)
+		if st.distance_to(m.world) < 8.5 and _walkable(m, b["at"] + way * 1.6) and _free_way(m, st):
+			return way
+	return Vector2.ZERO
+
+
+## Whether he can go straight from where he is to `to`: no rock in the way.
 func _free_way(m, to: Vector2) -> bool:
 	var d: Vector2 = to - m.world
 	for i in range(1, ceili(d.length() / 0.4) + 1):
 		var p: Vector2 = m.world + d * minf(1.0, i * 0.4 / maxf(0.01, d.length()))
-		if not m.mgr.clear(p.x, p.y, 0.36):
+		# (his own blocks are no hindrance: he treads them down as he comes)
+		if not m.mgr.clear(p.x, p.y, 0.36) and fx.block_near(p, 1.4) == null:
 			return false
 	return true
 
@@ -787,9 +802,10 @@ func _on_goto(m, dt: float, _t0: float, t: float, hero) -> void:
 		_stand(m)
 		return
 	if act["then"] == "shove" and hero.world.distance_to(b["at"]) < 4.0 and t < 0.9:
-		var w: Vector2 = (hero.world - b["at"]).normalized()
-		act["way"] = w
-		act["to"] = _behind(b["at"], w)
+		var w := _way_for(m, hero, b)
+		if w != Vector2.ZERO:
+			act["way"] = w
+			act["to"] = _behind(b["at"], w)
 	var d: Vector2 = act["to"] - m.world
 	if d.length() < 0.35 or t > 2.4:
 		if d.length() > 1.3:
@@ -813,8 +829,16 @@ func _on_goto(m, dt: float, _t0: float, t: float, hero) -> void:
 	_go(m, d.normalized(), maxf(3.6, float(PACE[body]) * 1.5), dt)
 	# (something has come in his way: he lets it be)
 	act["held"] = float(act.get("held", 0.0)) + dt if m.world.distance_to(from) < dt else 0.0
-	if act["held"] > 0.2:
-		_stand(m)
+	if act["held"] > 0.12:
+		var o = null
+		for x in fx.lying():
+			if not is_same(x, b) and x["at"].distance_to(m.world) < 2.2 and (o == null or x["at"].distance_to(m.world) < o["at"].distance_to(m.world)):
+				o = x
+		if o != null:
+			fx.crumble(o)
+			act["held"] = 0.0
+		elif act["held"] > 0.3:
+			_stand(m)
 
 
 func _on_set(m, dt: float, _t0: float, t: float, hero) -> void:

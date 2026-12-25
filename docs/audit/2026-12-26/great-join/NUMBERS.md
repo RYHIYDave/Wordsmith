@@ -59,3 +59,6 @@ The Gladiator, one fight each: Warden 83, Headsman 56, Turnkey 54, Chained One 5
 Rat King 97, Wordsmith 86. Fleshmancer 83, Crier 85, Eye 76, Prince 68, Princess 69, Moth 156 (long: one fight only). Two swords do 97 to 99 in 100 of what sword and shield do, against a boss 115.
 THE CENSOR takes him 112 to 248 s (six fights; he fell once in one of them), and the Assassin 56 and 131: not his strength. Beside him he takes a tenth of the Censor's life in five seconds; the test's careful hand stands off from the ink for
 up to half a minute at a time. Less life would make him nothing for a player who stays at him: left as it is, to be felt on the phone.
+
+## The Unfinished as he is now (48b1472cd), the middling hand, seconds
+Warrior 47, Mage 77, Warlock 49, Ranger 62, Tinkerer 60, Brawler 58, Gunslinger 70, Cleric 36: one fight each, all won.

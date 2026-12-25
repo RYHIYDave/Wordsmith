@@ -5,7 +5,7 @@ import { AMBER, BLUE, BONE, BRASS, BRONZE, CORD, D, DARKHIDE, INK, IRON, LEATHER
 import { layGun } from './heroes6/cannoneer';
 import { shieldOn, stuffsOfThings, sword as gladius } from './heroes6/gladiator';
 import { scytheOf, stuffs as scytheStuffs } from './heroes6/necromancer';
-import { WANDS, wand as boneWand } from './heroes6/spellslinger';
+import { WANDS, wand as boneWand } from './heroes6/bone_wands';
 
 const flip = (p: readonly P2[], g: number): P2[] => p.map(([u, v]) => [u, v * g] as P2);
 

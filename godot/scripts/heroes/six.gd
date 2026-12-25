@@ -17,7 +17,7 @@ static var OPEN := false
 
 const IDS := ["necromancer", "assassin", "cannoneer", "gladiator", "cleric", "spellslinger"]
 ## (whose seat is SHUT: he is on no card and in no list till his right figure is in (24 Dec 2026: the Gunslinger, from art/gunslinger-cylinder); `--sixshut=0`: nobody's)
-static var SHUT := ["spellslinger"]
+static var SHUT := []
 
 
 ## Those of them who can be picked.
