@@ -79,6 +79,18 @@ static func open_way(who, from: Vector2, f: Vector2, most: float) -> float:
 	return r
 
 
+## The floor about him, a tile a dot, for the shaders (signs_slabs.gdshaderinc): taken as a sign begins, for a column may have fallen since the last.
+func floor_map(to: ShaderMaterial) -> void:
+	var o := Vector2i((m.world as Vector2).floor()) - Vector2i(32, 32)
+	var im := Image.create(64, 64, false, Image.FORMAT_L8)
+	for y in 64:
+		for x in 64:
+			if m.mgr.map.open_at(o.x + x, o.y + y):
+				im.set_pixel(x, y, Color.WHITE)
+	to.set_shader_parameter("open_floor", ImageTexture.create_from_image(im))
+	to.set_shader_parameter("first", Vector2(o))
+
+
 ## A piece of the floor at work: what is drawn on it reads the floor under it as it lies there (its shader's `scr`), taken fresh each picture and only that piece.
 class Works extends Node2D:
 	var copy := BackBufferCopy.new()
@@ -99,9 +111,12 @@ class Works extends Node2D:
 
 	## Shown over `r` (the floor's own dots) with these numbers; none: not there.
 	func show_on(r: Rect2, with: Dictionary) -> void:
+		var was := visible
 		visible = r.size.x > 1.0 and not none
 		if not visible:
 			return
+		if not was and get_parent().has_method("floor_map"):
+			get_parent().floor_map(top.material)
 		r = Rect2(r.position.floor(), r.size.ceil())
 		if r != box:
 			box = r

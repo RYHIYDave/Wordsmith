@@ -41,6 +41,8 @@ func _ready() -> void:
 func goes(dt: float) -> void:
 	_shades = []
 	get_child(0).visible = not _lanes.is_empty()
+	if not _lanes.is_empty() and not _lawn.visible:
+		floor_map(_lawn.material)
 	_lawn.visible = not _lanes.is_empty()
 	_lawn.queue_redraw()
 	_over.queue_redraw()
@@ -62,7 +64,7 @@ func goes(dt: float) -> void:
 			var b: Vector2 = s.h2.o["to"]
 			var gone: float = float(PSwan.SPEAR["speed"]) * maxf(0.0, s.h2.t - 0.08)
 			# (it lies from the bird to the end of its way; the wave runs far ahead of it)
-			_press("spear%d" % s.h2.slot, a, b, float(PSwan.SPEAR["half"]) + 0.1, gone - 0.3, 3.0 + 60.0 * s.h2.t, clampf(0.30 + s.h2.t * 1.7, 0.0, 1.0))
+			_press("spear%d" % s.h2.slot, a, b, float(PSwan.SPEAR["half"]) + 0.2, gone - 0.3, 3.0 + 60.0 * s.h2.t, clampf(0.30 + s.h2.t * 1.7, 0.0, 1.0))
 			_feathers(a.lerp(b, 0.15), b, 3)
 		elif s.h2.doing == "rear" and brain.plan == "burst":
 			var t: float = brain.plan_t
@@ -168,7 +170,7 @@ func _spear_comes() -> void:
 	var to: Vector2 = (hero.world - m.world).normalized().rotated(-0.25)
 	var from: Vector2 = m.world + to * float(brain.R)
 	var b: Vector2 = hero.world + (hero.world - from).normalized() * float(PSwan.SPEAR["over"])
-	_press("will", from, b, float(PSwan.SPEAR["half"]) + 0.1, 0.2, from.distance_to(b) * eased(0.0, 0.15, t), 0.3 * t / float(brain.SPEAR_GO))
+	_press("will", from, b, float(PSwan.SPEAR["half"]) + 0.2, 0.2, from.distance_to(b) * eased(0.0, 0.15, t), 0.3 * t / float(brain.SPEAR_GO))
 	_feathers(from, b, 2)
 
 
@@ -199,7 +201,7 @@ func _horse() -> void:
 		u += 0.74
 		i += 1
 	# (where it comes down: stamped all over, the grass pressed out from under it)
-	var k := eased(0.08, 0.55, t)
+	var k := eased(0.04, 0.42, t)
 	if k <= 0.0:
 		return
 	for j in 13:
@@ -243,7 +245,7 @@ func _wedge() -> void:
 		if k > 0:
 			_shades.append([p, Pieces.way_of(w), k, clampf(0.62 + 0.3 * (1.0 - lead / 11.5), 0.0, 1.0)])
 			# (what it passed over lies down)
-			_press("wedge%d" % k, p - w * 15.0, p - w * 0.4, 0.62, 0.0, 15.0, clampf(0.35 + since * 0.3, 0.0, 0.85), 0.10)
+			_press("wedge%d" % k, p - w * 15.0, p - w * 0.4, 0.72, 0.0, 15.0, clampf(0.35 + since * 0.3, 0.0, 0.85), 0.10)
 
 
 # --- how it is drawn ---

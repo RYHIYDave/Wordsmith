@@ -366,7 +366,7 @@ static func _shade_hot(n: CanvasItem, o: Vector2, f: Vector2, side: Vector2, hee
 	for ring in [[0.36, Color(0.80, 0.16, 0.10)], [0.19, Color(0.98, 0.46, 0.12)], [0.04, Color(1.0, 0.84, 0.42)]]:
 		var g: float = float(ring[0]) * (0.55 + 0.75 * u)
 		var pts: Array = []
-		var out := [[heel - 1.05, -0.16], [heel - 0.55, -0.24], [heel - 0.16, -0.26], [heel - 0.04, -0.42], [heel + 0.2, -0.46], [heel + 0.45, -0.46], [lip - 0.2, -0.46], [lip, -0.46], [lip, -0.16], [lip, 0.16], [lip, 0.46], [lip - 0.2, 0.46], [heel + 0.45, 0.46], [heel + 0.2, 0.46], [heel - 0.04, 0.42], [heel - 0.16, 0.26], [heel - 0.55, 0.24], [heel - 1.05, 0.16]]
+		var out := [[heel - 1.10, -0.30], [heel - 0.55, -0.36], [heel - 0.16, -0.36], [heel - 0.04, -0.50], [heel + 0.2, -0.52], [heel + 0.45, -0.52], [lip - 0.2, -0.52], [lip, -0.52], [lip, -0.16], [lip, 0.16], [lip, 0.52], [lip - 0.2, 0.52], [heel + 0.45, 0.52], [heel + 0.2, 0.52], [heel - 0.04, 0.50], [heel - 0.16, 0.36], [heel - 0.55, 0.36], [heel - 1.10, 0.30]]
 		var c := Vector2((heel + lip) / 2.0 - 0.3, 0.0)
 		for j in out.size() * 2:
 			var a := Vector2(out[j / 2][0], out[j / 2][1])

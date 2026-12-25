@@ -10,6 +10,7 @@ varying flat vec2 size;
 varying flat vec4 say;
 void vertex() { at = VERTEX; size = COLOR.ba * vec2(24.0, 2.0); say = vec4(COLOR.rg, 0.0, 0.0); }
 void fragment() {
+	if (!on_floor(to_w(floor(at) + 0.5))) { discard; }
 	vec2 q = UV;
 	float own = floor(size.x * 7.0);
 	// (a gust still runs along it)

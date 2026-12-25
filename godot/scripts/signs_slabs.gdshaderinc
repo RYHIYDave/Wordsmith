@@ -1,4 +1,8 @@
 // THE FLOOR ITSELF, SLAB BY SLAB, for boss_signs.gd: the paving as the halls lay it, half a tile by one, every other row half a slab over.
+// (where there is floor, a tile a dot, from `first` on: boss_signs.gd floor_map; nothing of a sign lies anywhere else)
+uniform sampler2D open_floor : filter_nearest, repeat_disable, hint_default_white;
+uniform vec2 first = vec2(-1e6);
+bool on_floor(vec2 w) { return first.x < -1e5 || texelFetch(open_floor, ivec2(clamp(floor(w - first), vec2(0.0), vec2(63.0))), 0).r > 0.5; }
 float h1(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233)) + 1.7) * 43758.5453); }
 vec2 to_w(vec2 p) { return vec2(p.x / 32.0 + p.y / 16.0, p.y / 16.0 - p.x / 32.0) * 0.5; }
 // (a slab: its middle, and a number of its own)

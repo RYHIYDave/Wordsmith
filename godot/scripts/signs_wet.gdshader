@@ -30,6 +30,7 @@ vec2 ringed(vec2 w) {
 }
 void fragment() {
 	vec2 p = floor(at / 2.0) * 2.0 + 1.0, w = to_w(p), d = w - c;
+	if (!on_floor(w)) { discard; }
 	vec3 col = texture(scr, SCREEN_UV).rgb, was = col;
 	vec2 g = ringed(w);
 	float r = length(d), an = atan(d.y, d.x), lum = dot(col, vec3(0.3, 0.55, 0.15));

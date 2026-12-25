@@ -23,6 +23,7 @@ float sunk(vec3 s) {
 void fragment() {
 	vec2 per = vec2(dFdx(SCREEN_UV.x) / dFdx(at.x), dFdy(SCREEN_UV.y) / dFdy(at.y));
 	vec2 p = floor(at) + 0.5, w = to_w(p);
+	if (!on_floor(w)) { discard; }
 	// (the slabs, sunk: a nearer one before a farther one)
 	vec3 s = slab(w);
 	float d0 = sunk(s), low = d0, riser = 0.0;

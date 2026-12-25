@@ -107,7 +107,7 @@ void fragment() {
 	float s = floor(clamp(v, 0.0, 1.0) * 6.0) / 6.0;
 	// (it is in the fog, behind; on the tower's own stones only a little of it falls)
 	vec2 e = (at - tower.xy) / vec2(tower.z, tower.z * 0.5);
-	if (dot(e, e) < 1.0 || (abs(e.x) < 1.0 && e.y > 0.0)) { s *= 0.22; }
+	if (dot(e, e) < 1.0 || (abs(e.x) < 1.0 && e.y > 0.0)) { s *= 0.40; }
 	COLOR = vec4(mix(vec3(0.34, 0.36, 0.60), vec3(0.74, 0.76, 0.90), s) * s * k, 1.0);
 }
 """
@@ -136,7 +136,7 @@ func _moonlit(dt: float) -> void:
 	_moon_at = _moon_at.lerp(at(of.pos) - Vector2(0, 150.0 + of.up), 1.0 - exp(-dt * 2.4))
 	_moon.polygon = PackedVector2Array([_moon_at + Vector2(-640, -430), _moon_at + Vector2(640, -430), _moon_at + Vector2(640, 430), _moon_at + Vector2(-640, 430)])
 	_moon.material.set_shader_parameter("c", _moon_at)
-	_moon.material.set_shader_parameter("k", _moon_k * 0.62)
+	_moon.material.set_shader_parameter("k", _moon_k * 1.0)
 	_moon.material.set_shader_parameter("clock", clock)
 	var T := at(of.top)
 	_moon.material.set_shader_parameter("tower", Vector3(T.x, T.y, (of.top_r + 0.9) * 45.26))

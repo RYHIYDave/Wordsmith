@@ -18,6 +18,7 @@ float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
 void vertex() { at = VERTEX; }
 void fragment() {
 	vec2 p = floor(at / 2.0) * 2.0 + 1.0, w = to_w(p), d = w - c;
+	if (!on_floor(w)) { discard; }
 	vec3 b = slab(w);
 	float r = length(d), ph = mod(s * (atan(d.y, d.x) - a0), TAU);
 	// (the chain is not straight as it is dragged: the farther out, the later)

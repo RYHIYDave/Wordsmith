@@ -784,9 +784,9 @@ static func _falling(P, at: Vector2, aim: float, t: float, hit: float) -> void:
 
 const Signs := preload("res://scripts/boss_signs.gd")
 ## (from above, as broad as a vulture is: the wings deep, the fingers of their ends apart, the tail a fan; and between which of its points the light comes through)
-const BROAD := [[0.92, 0.0], [0.83, 0.05], [0.62, 0.055], [0.44, 0.09], [0.36, 0.18], [0.45, 0.32], [0.53, 0.48], [0.47, 0.68], [0.55, 0.88], [0.36, 0.78], [0.38, 1.01], [0.21, 0.82], [0.17, 1.06], [0.06, 0.83], [-0.02, 1.02], [-0.08, 0.80], [-0.19, 0.93],
-	[-0.16, 0.68], [-0.27, 0.66], [-0.21, 0.50], [-0.33, 0.42], [-0.25, 0.28], [-0.36, 0.19], [-0.33, 0.11], [-0.70, 0.27], [-0.72, 0.17], [-0.82, 0.13], [-0.78, 0.05], [-0.86, 0.0]]
-const SLITS := [8, 10, 12, 14, 16]
+const BROAD := [[1.0, 0.0], [0.93, 0.06], [0.80, 0.055], [0.66, 0.045], [0.45, 0.085], [0.36, 0.20], [0.43, 0.36], [0.47, 0.52], [0.43, 0.68], [0.50, 0.90], [0.31, 0.75], [0.33, 1.04], [0.15, 0.77], [0.09, 1.07], [0.0, 0.74], [-0.13, 0.96], [-0.15, 0.62],
+	[-0.29, 0.50], [-0.33, 0.32], [-0.28, 0.15], [-0.60, 0.24], [-0.68, 0.14], [-0.63, 0.06], [-0.74, 0.0]]
+const SLITS := [9, 11, 13, 15]
 
 
 ## THE SAME, FOR ONE WHO STANDS FAR OFF (boss_signs.gd, off): her own shade with her wings spread, at the last as wide as what she strikes: small and soft while she is high, then large and
@@ -800,13 +800,16 @@ static func _falling_wide(P, at: Vector2, aim: float, t: float, hit: float) -> v
 	var beat := 0.07 * sin(t * 4.2) * (1.0 - k)
 	# THE DUST, going round: it fills all she will break, thin in the middle, a wall of it at the rim
 	var blow_ := Signs.eased(0.05, 0.75, k)
-	for i in 190:
+	for i in 250:
 		var h := GP.hash(i, 1, 341)
 		var h2 := GP.hash(i, 2, 341)
 		var r := R * (0.22 + 0.80 * sqrt(h)) * lerpf(0.75, 1.0, k)
 		if h2 > 0.25 + 0.9 * blow_:
 			continue
-		var a := GP.hash(i, 3, 341) * TAU + t * (1.7 + 2.6 * k) * (1.15 - 0.3 * h) + 0.6 * k * k
+		# (in gusts, not in a round: three or four tongues of it, one far out, the next hardly, bare rock between)
+		var gust := int(GP.hash(i, 3, 341) * 5.0)
+		var a := (gust + pow(GP.hash(i, 7, 341), 1.7) * 0.86) * TAU / 5.0 + 0.7 * GP.hash(gust, 8, 341) + t * (1.7 + 2.6 * k)
+		r *= 0.84 + 0.30 * GP.hash(gust, 9, 341) + 0.10 * sin(a * 3.0 + t * 4.0)
 		var long := (0.03 + 0.13 * pow(GP.hash(i, 4, 341), 2.0)) * (0.7 + 0.8 * k)
 		var wide := (1.5 + 7.0 * pow(GP.hash(i, 5, 341), 3.0)) * (0.6 + 0.6 * blow_)
 		var up := (2.0 + 13.0 * GP.hash(i, 6, 341) * near) * absf(sin(t * 5.0 + i))
@@ -840,8 +843,8 @@ static func _falling_wide(P, at: Vector2, aim: float, t: float, hit: float) -> v
 			for i in SLITS:
 				var A: Array = BROAD[i]
 				var tip := Vector2(float(A[0]), float(A[1]) * side) * half
-				var in_ := tip * Vector2(0.90, 0.72)
-				var w := tip.normalized().orthogonal() * 0.045 * half * near
+				var in_ := tip * Vector2(0.80, 0.62)
+				var w := tip.normalized().orthogonal() * 0.026 * half * near
 				_poly4(P, at, aim, tip, in_ - w * 0.6, in_ + w * 0.6, Signs.hot(near * 0.95 - 0.12 + 0.12 * sin(t * 30.0 + i)))
 	# (what lies there, hopping, more and more)
 	for i in int(30.0 * near):
