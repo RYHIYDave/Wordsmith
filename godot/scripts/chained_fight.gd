@@ -96,6 +96,8 @@ var dark := 0.0
 var stone := 4
 var fell := -1.0
 var fx = null
+## (what of his blows is seen from far off, before they fall: chained_signs.gd)
+var signs = null
 ## The way the hero WALKED: [where, when], broken by a swipe.
 var trail: Array = []
 var _hero_was := Vector2.INF
@@ -159,6 +161,7 @@ func lay(m) -> void:
 			baskets.append({"at": at, "lit": true})
 	fx = load("res://scripts/chained_fight_fx.gd").new()
 	fx.begin(m, self)
+	signs = preload("res://scripts/boss_signs.gd").begin("res://scripts/chained_signs.gd", m, self)
 
 
 ## (a column's tile holds a body and a shot, as a wall does; broken, it is floor again)
