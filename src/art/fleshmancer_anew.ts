@@ -78,6 +78,8 @@ export interface Extra {
   slv?: number;
   /** The right hand has let go of the staff, which stands or lies at `staff` (its foot, its way). */
   staff?: { foot: V3; way: V3; roll?: number } | null;
+  /** (planted, but his right hand is closed round it all the same: his last act's end, art/fleshmancer_end.ts) */
+  gripR?: boolean;
 }
 /** The robe as it hangs this moment (moves.ts): the middle of each of its rings below the hips, how each is turned, how far each flares. */
 export interface Hang { c: V3[]; turn: number[]; flare: number[]; flap: number[] }
@@ -603,7 +605,7 @@ export function paintFa(fr: FaFrame, view: PaintView, o: FaMore = {}): { px: Px;
     ], { back: lining, cap: [true, false], dk: (_i, j) => (j % 4 === 1 ? -0.05 : 0.02) });
     b.loft(`cuff${S}`, trim, [rr(at3(c1, fd, -1.2), fall, fs, 8.9 * H1 + 0.9, 5.9, 3.6 * H1), rr(at3(c1, fd, 0.3), fall, fs, 9.1 * H1 + 0.9, 5.9, 3.7 * H1)], { dk: () => -0.06 });
     // (two bones of the forearm)
-    const shaft = left ? x.onStaff !== null : !x.staff;
+    const shaft = left ? x.onStaff !== null : !x.staff || !!x.gripR;
     const far = shaft ? at3(wrist, fd, -2.4) : wrist;
     boneOf(b, `fore${S}a`, hand, lerp3(el, far, 0.2), at3(far, fs, 0.9), 1.05, 1.3);
     boneOf(b, `fore${S}b`, hand, at3(lerp3(el, far, 0.2), fs, -1.8), at3(far, fs, -1.1), 0.9, 1.3);

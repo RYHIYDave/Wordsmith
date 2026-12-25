@@ -71,6 +71,8 @@ export const shiver = (t: number, a: number, k: number): number => a * (Math.sin
 export interface Body { build: Build; grip: number; links: number; link: number; wide: readonly number[] }
 export interface FaMove {
   who?: Body;
+  /** Where he rams his staff in, if not where his death of today does (his last act's end). */
+  plant?: { foot: V3; way: V3 };
   /** Which picture is shown for picture `i` (one held for two where he is slow). */
   hold?: (i: number) => number;
   long: number;
@@ -218,7 +220,7 @@ const raise: FaMove = {
 
 // --- HIS DEAD, AND WHERE THEY TAKE HOLD ----------------------------------------------------------------------------------------------------
 /** Where one of them comes up (degrees round, how far out), what it takes hold of, when it bursts up, when it has hold. */
-interface Grab { a: number; r: number; of: 'hem' | 'armL' | 'armR' | 'hood' | 'mantleL' | 'mantleR' | 'robe' | 'air'; at: number; got: number; go?: number; big?: number; h?: number }
+export interface Grab { a: number; r: number; of: 'hem' | 'armL' | 'armR' | 'hood' | 'mantleL' | 'mantleR' | 'robe' | 'air'; at: number; got: number; go?: number; big?: number; h?: number }
 function heldBy(g: Grab, i: number, t: number, s: Skeleton, hang0: V3, downTo: number): DeadArm | null {
   if (t < g.at) return null;
   const o: V3 = [Math.cos(g.a * D), Math.sin(g.a * D), 0];
@@ -244,7 +246,7 @@ function heldBy(g: Grab, i: number, t: number, s: Skeleton, hang0: V3, downTo: n
   const mid = lerp3(root, hand, 0.52), side = norm(cross(sub(hand, root), [0, 0, 1]), [1, 0, 0]);
   return { root, bend: add(add(mid, mul(o, 5)), mul(side, (i % 2 ? 1 : -1) * 3.5)), hand, about, shut: 0.75 * got, big: g.big };
 }
-const dead = (list: readonly Grab[], sinkFrom = 99) => (t: number, s: Skeleton): DeadArm[] => {
+export const dead = (list: readonly Grab[], sinkFrom = 99) => (t: number, s: Skeleton): DeadArm[] => {
   const hem: V3 = [s.pelvis[0], s.pelvis[1], Math.max(2, s.pelvis[2] - 32)];
   return list.map((g, i) => heldBy(g, i, t, s, hem, t > sinkFrom ? (t - sinkFrom) * 160 : 0)).filter((d): d is DeadArm => !!d);
 };
@@ -355,8 +357,8 @@ export function stoodAt(m: FaMove, t0: number): Stood {
   const way0 = heading((q.wAz as number), (q.wEl as number));
   let foot = add(s.handR, mul(way0, -GR)), way = way0, hr = s.handR, hl = s.handL;
   if (p.rw > 0) {
-    foot = lerp3(foot, PLANT.foot, p.rw);
-    way = norm(lerp3(way0, PLANT.way, p.rw));
+    foot = lerp3(foot, (m.plant ?? PLANT).foot, p.rw);
+    way = norm(lerp3(way0, (m.plant ?? PLANT).way, p.rw));
     hr = lerp3(lerp3(hr, add(foot, mul(way, p.rg)), p.rw), s.handR, p.rl);
     staff = { foot, way };
   }
