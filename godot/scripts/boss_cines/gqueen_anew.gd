@@ -589,12 +589,12 @@ class Scene extends Node:
 	# --- the row ---
 
 	func _row(t: float) -> void:
-		for n in range(1, 7):
-			var i := (n - 1) * 2
+		for n in range(1, 6):
+			var i := n - 1
 			var k := t - T.CRACK - RUN * n
 			if k < 0.0:
 				continue
-			var w: Vector2 = QN.pier_glass(F, i)[0]
+			var w: Vector2 = preload("res://scripts/act3/gqueen_fight_marks.gd").hall_place(F, i)
 			stand("hall%d" % i, int(pics["hall"][n % 4]), w, w.x + w.y + 0.01)
 			var s := thing("flash%d" % i, "mask_p", w, w.x + w.y + 0.02)
 			s.modulate = Color(0.95, 0.97, 1.0, 1.0 - _e(0.07, 0.3, k))

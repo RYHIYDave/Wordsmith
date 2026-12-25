@@ -12,7 +12,7 @@
 ##   gqueen:f_sun      three glasses, the dust that shines along the light's way, and the light, leg by leg.
 ##   gqueen:f_end      her last glass, that cracks as she does.
 ## WHERE EACH WILL STRIKE is told by one sign, the floor gone to mirror: act3/gqueen_signs.gd.
-## Every standing glass (also the twelve of her hall, `stand_hall`): act3/gqueen_things.gd.
+## Every standing glass (also those of her hall, `stand_hall`): act3/gqueen_things.gd.
 extends RefCounted
 
 const Iso := preload("res://scripts/iso.gd")
@@ -630,33 +630,37 @@ static func floor_blow(P, p: Dictionary, at: Vector2, rad: float) -> void:
 					return
 
 
-## The twelve glasses of her hall and her great one at its end, each at its place; as many of them broken as have been.
+## THE GLASSES OF HER HALL, blue and whole as the fight begins: five along its long back wall, each before one of its arches, one on the wall beside her great glass, and that one.
+## Flat against the walls: the floor is free for the two of them. Each that breaks in her moves is one of these, and is not put back. [along the hall, across it, tiles; which of
+## them breaks as the how manieth]
+const HALL := [[-9.9, 9.15, 2], [-5.5, 9.15, 0], [-1.1, 9.15, 4], [3.3, 9.15, 1], [7.7, 9.15, 3], [-10.65, -6.1, 5]]
+static func hall_place(F: Dictionary, i: int) -> Vector2:
+	return Vector2(F["x"], F["y"]) + (F["u"] as Vector2) * float(HALL[i][0]) + (F["v"] as Vector2) * float(HALL[i][1])
+
+
 static func stand_hall(P, p: Dictionary, F: Dictionary) -> void:
 	if (p.get("panes", []) as Array).is_empty():
-		var QN: GDScript = _fx().get_base_script()
 		var A: Array = []
-		for i in 12:
-			var g: Array = QN.pier_glass(F, i)
-			A.append(Things.Pane.new().set_up(P, g[0], "p" if F["along_x"] else "n"))
-			# (none on the eye's side of the hall: they would stand with their backs before the fight)
-			A[-1].set_meta("near", int(QN.HALL_MIRRORS[i][2]) < 0)
+		for i in HALL.size():
+			A.append(Things.Pane.new().set_up(P, hall_place(F, i), "p" if F["along_x"] == (i < 5) else "n"))
 		A.append(Things.Pane.new().set_up(P, F["mirror"], "g"))
 		p["panes"] = A
 	var broke := int(p.get("broke", 0))
-	for i in 13:
+	for i in HALL.size():
 		var g = p["panes"][i]
-		var n := (i * 5 + 2) % 12
-		if i < 12 and n < broke and not g.gone:
+		if int(HALL[i][2]) * 2 < broke and not g.gone:
 			g.gone = true
-		if i == 12 and broke >= 12:
-			g.gone = float(P._clock) > float(p.get("great", P._clock + 1.9))
-			if not p.has("great"):
-				p["great"] = P._clock + 1.9
-			g.show_it(1.0, 2)
-			continue
-		g.show_it(0.0 if g.get_meta("near", false) else 1.0, 0)
-		if i < 12 and not g.gone and not g.get_meta("near", false):
-			g.mirrors(p.get("src"), P.hero, F["v"])
+		g.show_it(1.0, 0)
+		if not g.gone:
+			g.mirrors(p.get("src"), P.hero, F["v"] if i < 5 else F["u"])
+	var great = p["panes"][HALL.size()]
+	if broke >= 12:
+		if not p.has("great"):
+			p["great"] = P._clock + 1.9
+		great.gone = float(P._clock) > float(p["great"])
+	great.show_it(1.0, 2 if broke >= 12 else 0)
+	if not great.gone:
+		great.mirrors(p.get("src"), P.hero, F["u"])
 
 
 # --- THE SUN THROWN ---
@@ -779,7 +783,7 @@ static func _sun_light(P, p: Dictionary, on: bool, legs: int) -> void:
 		n = SunFloor.new()
 		n.material = ShaderMaterial.new()
 		n.material.shader = Shader.new()
-		n.material.shader.code = _fx().Train._glow_shader().code.replace("vec3(0.24, 0.29, 0.40)", "vec3(0.44, 0.36, 0.20)")
+		n.material.shader.code = _fx().Train._glow_shader().code.replace("vec3(0.24, 0.26, 0.32)", "vec3(0.62, 0.50, 0.28)")
 		n.material.set_shader_parameter("gives", 1.5)
 		P.add_child(n)
 		P.move_child(n, 0)

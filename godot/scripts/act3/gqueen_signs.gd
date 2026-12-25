@@ -2,7 +2,7 @@
 ## strike turns, piece by piece, into the stuff of her train; all of it is seen from the first moment, faint; it fills from where the blow comes from; it blazes in
 ## the last quarter. Its edge is the enemy's pink, and burns to gold at the very last. There is no red field under her: this is her sign (the owner, 25 Dec 2026).
 ## What it covers is the strike's own reach, by the strike's own numbers: who stands outside it is safe.
-##   comb    a fan before her, and the tongue of floor its teeth will plough beyond it
+##   comb    a fan before her, and in it the five lines its teeth will plough
 ##   lash    half a ring behind her, as far as her train is long; it fills the way the train will come
 ##   way     a way along the floor: her line on the board, and out of her glass at him
 ##   spot    where one of her pieces will come down
@@ -90,13 +90,17 @@ void fragment() {
 	float on = dot(v, f), side = v.x * f.y - v.y * f.x;
 	// d: how far inside its edge, tiles; o: how soon it fills there, 0 first
 	float d = -1.0, o = 0.0;
+	bool tooth = false;
 	if (kind == 0) {
-		// (act3/gqueen_fight.gd RK: within 2.6 and 0.7 of a turn's way, close by nearly all round her; and the furrows' tongue)
-		float a = abs(atan(side, on));
-		d = min(R - far, (half_ - a) * far);
-		d = max(d, min(1.2 - far, (half_ * 2.7 - a) * max(far, 0.35)));
-		d = max(d, min(0.7 - abs(side), min(on - 0.8, 3.3 - on)));
-		o = clamp(on / 3.3, 0.0, 1.0);
+		// (act3/gqueen_fight.gd RK: within 2.6 and 0.7 of a turn's way before her, and close by, within 1.2, nearly all round her: one fan, its sides straight from the one to
+		// the other, cut off behind her; the five lines are its teeth, and run on as far as they will plough)
+		float a = abs(atan(side, on)), s = abs(side);
+		d = min(R - far, (1.2 + (R * sin(half_) - 1.2) * clamp(on / (R * cos(half_)), 0.0, 1.0) - s) * 0.97);
+		if (on < 0.0) d = min(1.2 - far, on + 0.38);
+		o = clamp(on / R, 0.0, 1.0);
+		float v5 = side / 0.55 * 2.0, to = 3.3 * (0.74 + 0.26 * cos(v5 * 0.8)) * clamp(k * 1.25, 0.0, 1.0);
+		tooth = abs(side) < 0.70 && abs(v5 - floor(v5 + 0.5)) * 0.275 < 0.042 && on > 0.45 && on < to;
+		if (tooth) d = max(d, 0.2);
 	} else if (kind == 1) {
 		// (`way`: the way her back is turned; from her one side round behind her to the other)
 		float a = atan(side, on);
@@ -146,6 +150,7 @@ void fragment() {
 		vec3 hot = burn > 0.55 ? vec3(1.0, 0.91, 0.63) : vec3(1.0, 0.31, 0.54);
 		c = vec4(hot, 0.72 + 0.28 * k);
 	}
+	if (tooth) c = vec4(burn > 0.55 ? vec3(0.30, 0.03, 0.42) : vec3(0.50, 0.12, 0.62), 0.95);
 	if (gone > 0.0 && h(vec2(id, 7.0)) < gone * 1.1) discard;
 	COLOR = c;
 }

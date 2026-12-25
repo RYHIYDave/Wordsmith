@@ -174,8 +174,10 @@ func _draw_glow() -> void:
 	for k in 7:
 		var i := mini(k * 2, left)
 		var on := clampf(0.42 + 0.8 * _lit[i], 0.0, 1.0)
-		st.append(Vector4(P[i].x, P[i].y, (L[i] + R[i]) * 0.5, on))
-		var s := Iso.to_screen(P[i].x, P[i].y)
+		# (up like a sail it stands on one spot)
+		var at := P[i].lerp(P[0] + W[0] * 0.5, sail)
+		st.append(Vector4(at.x, at.y, (L[i] + R[i]) * 0.5, on))
+		var s := Iso.to_screen(at.x, at.y)
 		from = from.min(s)
 		to = to.max(s)
 	_glow.material.set_shader_parameter("st", st)
@@ -208,7 +210,7 @@ void fragment() {
 	k += 0.14 * (sn(q / vec2(13.0, 6.0)) - 0.5) + 0.08 * (sn(q / vec2(5.0, 2.0) + 7.0) - 0.5);
 	float n = floor(clamp(k, 0.0, 0.999) * 4.0);
 	if (n < 1.0) discard;
-	COLOR = vec4(vec3(0.24, 0.29, 0.40) * n * 0.36, 1.0);
+	COLOR = vec4(vec3(0.24, 0.26, 0.32) * n * 0.25, 1.0);
 }
 """
 	return s
@@ -495,7 +497,7 @@ void fragment() {
 	bool on = sun > 0.5 && turn < 0.52;
 	bool glint = sun > 0.5 && turn < 0.12;
 	// (as a sail: a band of it climbs from its foot and stands blazing across its middle)
-	float up = uv.y / 113.0;
+	float up = 1.0 + past / 113.0;
 	if (blaze > 0.05 && abs(up - mix(0.1, 0.56, blaze)) < 0.13 + 0.10 * id) on = true;
 	vec3 col;
 	if (d2 - d1 < 0.12) col = glint ? M4 : T0;
