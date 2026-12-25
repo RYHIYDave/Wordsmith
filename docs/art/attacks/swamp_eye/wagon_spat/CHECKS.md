@@ -3,8 +3,8 @@
 **The card** (`CARD.txt`, the whole output, unedited): two spits out of one film of the game. Class `NEW`, kind `shot`, an enemy's: its first attack sets the bar; what is judged is
 its timing and its honesty. PASS, 6 of 6 each for the body alone.
 
-NOT CHECKED BY A SECOND PAIR OF EYES: this chat works alone at the owner's word, so whoever drew it also ran the card. The second look of the standard's section 7 is owed, by the
-main chat, before it goes live.
+THE SECOND LOOK (the standard's section 7): done by the main chat, which did not draw it; its message of 25 December 2026, about 16:26: PASS, gone through "picture by picture beside the cards:
+fully wound, the body goes with the blow, it lands on the picture it strikes, it stays stuck, nobody could miss what is coming". (Whoever drew it had run the card before.)
 
 ## 2.1 to 2.5, the plan
 

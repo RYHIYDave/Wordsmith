@@ -12,8 +12,8 @@ each; the body alone PASS, 14 of 14; at the line 0.
 | the blur behind it | 1.22 | 1.35 | 0.75 |
 | the burst where it lands | 2.05 | 1.91 | 1.55 |
 
-NOT CHECKED BY A SECOND PAIR OF EYES: this chat works alone at the owner's word, so whoever drew it also ran the card. The second look of the standard's section 7 is owed, by the main chat,
-before it goes live.
+THE SECOND LOOK (the standard's section 7): done by the main chat, which did not draw it; its message of 25 December 2026, about 16:26: PASS, gone through "picture by picture beside the cards:
+fully wound, the body goes with the blow, it lands on the picture it strikes, it stays stuck, nobody could miss what is coming". (Whoever drew it had run the card before.)
 
 ## 2.1 to 2.5, the plan
 
