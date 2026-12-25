@@ -6,7 +6,8 @@
 ##     THE BITE: his light goes in under the stone, the paving hops; he comes up through it, and that piece is gone. Then the water he throws runs out over
 ##     what is left. HE SPITS what he does not like: a wagon, a ram, a mast; it lies where it fell. THE EYE on its tongue looks, strikes, and sticks.
 ##     THE JAWS JAM: a wreck lies where he bites: five seconds, his mouth open, the eye bare.
-##   HE DRINKS THE SWAMP, once; it comes back as a wave; on a wreck one is over it.
+##   (He no longer drinks the swamp dry, the owner, 25 December 2026: "It’s a very cool visual, but honesty unnecessary". What is left of it below, `_drink`, is never
+##   begun. In its place, as his second half begins, comes sequence 7: "A big laser that follows you.  Keep running to stay safe", pink, out of his eye.)
 ##   ACT TWO, till 30: besides, his arm sweeps on after it has fallen; and BOTH ARMS RAKE all that lies on the stone into his open mouth: a wreck jams it.
 ##     (Where the cult's obelisks stand they burn now, and he is warded but in his own mouth; an arm of his that falls across one breaks it.)
 ##   ACT THREE: all of the stone but an island goes down; he closes over it. HIS STOMACH (eye_belly.gd): what one stands on is what he ate. There the eye bursts.
@@ -19,8 +20,8 @@ const D := "res://assets/eye_feast/"
 
 static var EYE_FIGHT := false
 
-## (his shares of life: he drinks at the first, closes over the hero at the second)
-const DRINKS := 0.62
+## (his shares of life: his second half begins at the first, he closes over the hero at the second)
+const HALF := 0.62
 const CLOSES := 0.3
 const MOST_BITES := 3
 const HERO_R := 0.3
@@ -823,6 +824,15 @@ func _rake(dt: float, p: Vector2, dodging: bool, ev: Array) -> void:
 
 
 # --- he drinks the swamp; it comes back ---
+
+## HIS SECOND HALF: what he is at he goes on with.
+func second_half(ev: Array) -> void:
+	ph = 2
+	ph_t = 0.0
+	at_deck = 0
+	next_ = "" if next_ != "arm" else next_
+	ev.append({"t": "phase", "ph": 2})
+
 
 func turn_over(what: String, p: Vector2, ev: Array) -> void:
 	# (what he was doing he leaves as it stands, but never a bite half done)

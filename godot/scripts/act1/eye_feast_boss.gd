@@ -141,13 +141,13 @@ func head_now() -> float:
 	return 46.0
 
 
-## (life_floor) His acts end each at their mark: he drinks, he closes over the hero; within, he can be felled.
+## (life_floor) His acts end each at their mark: his second half begins, he closes over the hero; within, he can be felled.
 func life_floor(m) -> float:
 	var f = a1.get("fight")
 	if f == null or a1.has("man") or f.mode in ["belly", "won"]:
 		return 0.0
 	if f.ph == 1 and f.mode == "fight":
-		return m.max_life * (Feast.DRINKS - 0.01)
+		return m.max_life * (Feast.HALF - 0.01)
 	return m.max_life * (Feast.CLOSES - 0.01)
 
 
@@ -207,8 +207,8 @@ func tick(m, dt: float, _dist: float, hero) -> bool:
 	a1["life0"] = m.life
 	var ev: Array = f.step(dt, p, hero._invuln > 0.0)
 	if hero.alive and f.mode == "fight" and f.mv.get("k", "") not in ["drink", "close", "bite"]:
-		if f.ph == 1 and m.life <= m.max_life * Feast.DRINKS + 1.0 and f.ph_t > 4.0:
-			f.turn_over("drink", p, ev)
+		if f.ph == 1 and m.life <= m.max_life * Feast.HALF + 1.0 and f.ph_t > 4.0:
+			f.second_half(ev)
 		elif f.ph == 2 and m.life <= m.max_life * Feast.CLOSES + 1.0 and f.ph_t > 4.0:
 			f.turn_over("close", p, ev)
 			# (what still burns goes out with the stone it stood on)

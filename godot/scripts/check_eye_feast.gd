@@ -429,16 +429,16 @@ func _film() -> void:
 		had_arm = is_arm
 		if quick != 1.0 and f.mode == "belly" and b.life < life_was:
 			b.life = maxf(1.0, b.life - (life_was - b.life) * (quick - 1.0))
-		# (his acts end where the plan says so: "drink", "close"; till then his life stands over their marks)
+		# (his acts end where the plan says so: "half", "close"; till then his life stands over their marks)
 		if not spots.is_empty() and f.mode == "fight":
 			var next: String = Feast.plan.front() if not Feast.plan.is_empty() else ""
-			if f.mv.is_empty() or f.mv["k"] in ["drink", "close"]:
+			if f.mv.is_empty() or f.mv["k"] == "close":
 				_rest = spots[spots.size() - Feast.plan.size()] if not Feast.plan.is_empty() else Vector2(8.5, 6.4)
-			if next in ["drink", "close"] and f.mv.is_empty() and f.ph_t > 4.0:
+			if next in ["half", "close"] and f.mv.is_empty() and f.ph_t > 4.0:
 				Feast.plan.pop_front()
-				b.life = b.max_life * (Feast.DRINKS if next == "drink" else Feast.CLOSES)
-			elif Feast.plan.has("drink") and f.ph == 1:
-				b.life = maxf(b.life, b.max_life * (Feast.DRINKS + 0.04))
+				b.life = b.max_life * (Feast.HALF if next == "half" else Feast.CLOSES)
+			elif Feast.plan.has("half") and f.ph == 1:
+				b.life = maxf(b.life, b.max_life * (Feast.HALF + 0.04))
 			elif Feast.plan.has("close") and f.ph == 2:
 				b.life = maxf(b.life, b.max_life * (Feast.CLOSES + 0.04))
 		life_was = b.life
@@ -450,11 +450,6 @@ func _film() -> void:
 			was = now
 		_eye_dangers(b, t, dangers, warned)
 		dangers = dangers.filter(func(x): return t < float(x["until"]))
-		# (he drinks: against the pull, all of the way)
-		if f.mode == "fight" and f.mv.get("k", "") == "drink" and float(f.mv["t"]) > 0.8 and float(f.mv["t"]) < float(Feast.DRINK["sink"]):
-			h.auto_attack = false
-			_go(F.stone_to_world(S, clampf(at().x, 9.0, 12.0), 10.2) - h.world if at().y < 9.6 or Feast.draws(float(f.mv["t"])) > 0.1 else Vector2.ZERO)
-			continue
 		var tg: Dictionary = _target(b)
 		var to: Vector2 = Vector2(tg["at"]) - h.world
 		var esc: Dictionary = _escape(b, dangers, t)

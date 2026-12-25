@@ -28,3 +28,13 @@ In this chat:
 - By 12:09, to the film of sequence 2 (3_an_arm_slams.mp4 at 6137139c), asked "Is this how the swamp eye's arm slams?": "It’s very good but it’s coming out of the eye.  The tentacles don’t come out of the eye, you know what I mean?  They can pop up randomly anywhere.  Easy quick fix, don’t need video, just move on after"
   Read as: HIS YES TO SEQUENCE 2 with one thing to mend, no second film: his eye under the water and his arms are apart. An arm comes up anywhere in the water round the stone, at random,
   another place each time, never out of the eye's glow; the eye stays where it is and looks on. Holds for every arm in every sequence. Then on to sequence 3 without asking again.
+- 12:24, after he had asked for the list of the sequences and read it: "What is applicable to the fight when the swamp is drained?  Cause if it doesn't do anything then let's just skip that.  It's a very cool visual, but honesty unnecessary"
+  Answered from the rules: drained, nothing happens and he cannot be struck; the pull before it and the two waves after it do something. Asked "Should I skip number 7, he drinks the swamp dry?": his pick "Skip all of it (Recommended)"
+  Read as: SEQUENCE 7 IS OUT: no drinking, no dry bed, no pull, no waves. At that mark of his life (62 in a hundred) his second half simply begins; what he is at he goes on with.
+- 12:26: "I'd like some pink eye lasers tho"
+  His note on number 6, "No eye lasers.", had been taken as "he wants none" (the brief's section 5, and this chat's list); it may as well have meant that they were missing. Either way his newest word
+  leads: HE HAS PINK EYE LASERS. The rule "no beam out of his eye, anywhere" is void.
+- By 12:28, asked "How should the swamp eye's pink eye lasers work? They'd take the place of the drained swamp, at the start of his second half.", in his own words: "A big laser that follows you.  Keep running to stay safe"
+  and then: "Last a few seconds"
+  Read as: THE NEW SEQUENCE 7: one big pink laser out of his eye, on the stone; it follows the hero for a few seconds, a little slower than he runs: who keeps running is safe, who stands still is burnt.
+  First as his second half begins. Built when its turn comes, after sequence 6.
