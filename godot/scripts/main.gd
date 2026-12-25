@@ -2036,7 +2036,7 @@ func _ready() -> void:
 	if first == "":
 		first = "floor2" if _arg("only") in ["floor2", "cellrow", "climber", "climbers", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "chieftain", "chieftainfilm", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "saveeach_live", "brawlersave_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "lasthall", "allplaces", "picked", "wsintro", "fanfare", "packs", "finalmusic", "memfloors", "bigpics", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "firstmeld", "burntut", "musterquest", "obelisks", "summontargets", "audiooptions", "hitbuzz", "highcityfromtown", "citytown", "citystair", "citymore"] else "town"
 	# (THE SAVED GAME: the Lexicon and the stash, and the run in progress, read back; he comes back in his town: game.ts restore)
-	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only").begins_with("daily") or _arg("only") in ["save_write", "save_read", "onefloor_read", "fall_live", "title_live", "saveeach_live", "brawlersave_live", "stairsrule", "death610", "bossretry_live", "onelife_live", "onerun", "onerunfilm", "runsaves", "runfilm", "playjoin", "playfilm", "testpage"]
+	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only").begins_with("daily") or _arg("only") in ["save_write", "save_read", "onefloor_read", "fall_live", "title_live", "saveeach_live", "brawlersave_live", "stairsrule", "death610", "bossretry_live", "onelife_live", "onerun", "portalsave", "onerunfilm", "runsaves", "runfilm", "playjoin", "playfilm", "testpage"]
 	var fresh := new_hero.duplicate()
 	new_hero = {}
 	var carried := carry_on
@@ -2203,7 +2203,7 @@ func _ready() -> void:
 	elif carried != "" and not _restored.is_empty():
 		# (A SAVE EACH: another hero carried on from his card: in his town as CONTINUE leaves him, the start screen not raised again)
 		_resume()
-	elif saving and _arg("cls") == "" and (_arg("only").begins_with("daily") or _arg("only") in ["", "title_live", "saveeach_live", "brawlersave_live", "onerun", "onerunfilm", "runsaves", "runfilm", "playjoin", "playfilm", "testpage"] + (["onelife_live"] if preload("res://scripts/check_one_life.gd").stage > 0 else [])) and wake_note == "" and not woke:
+	elif saving and _arg("cls") == "" and (_arg("only").begins_with("daily") or _arg("only") in ["", "title_live", "saveeach_live", "brawlersave_live", "onerun", "portalsave", "onerunfilm", "runsaves", "runfilm", "playjoin", "playfilm", "testpage"] + (["onelife_live"] if preload("res://scripts/check_one_life.gd").stage > 0 else [])) and wake_note == "" and not woke:
 		# (THE HANNAR MANOR GAMES SPLASH first, as the game begins for him: splash.gd; not in the checks' runs)
 		if OneLife.to_cards:
 			# (ONE LIFE: from a lost hero straight to the hero cards, for the next)
@@ -6787,8 +6787,8 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	# (THE PORTAL RUN: how hard each place is as a low level, check_portal_fair.gd; the deal, the saves, the whole way, check_portal_run.gd)
-	if _arg("only") in ["portalfair", "portalrun"]:
-		await load("res://scripts/check_portal_%s.gd" % _arg("only").trim_prefix("portal")).new().run(self, hero, dir)
+	if _arg("only") in ["portalfair", "portalrun", "portalsave"]:
+		await load("res://scripts/check_portal_%s.gd" % ("fair" if _arg("only") == "portalfair" else "run")).new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "runtime":

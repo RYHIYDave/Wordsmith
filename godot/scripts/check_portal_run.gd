@@ -5,6 +5,8 @@
 ##           past it, in town and halfway; the switch off again: where the old way has him
 ##   quiet   no quests: every place come into (`--deck=`: these), what is said there, that nothing of a quest is; its boss down: what he leaves in place
 ##           of the quest, once; a stronghold and the bells won: no roll, no clapper; an old save with things in his hand: paid, nobody in town asks
+##   leave, back   (`--only=portalsave`, the app closed between them, the save kept in XDG_DATA_HOME: tools/portal_save_check.sh) a floor left halfway
+##           by the way before (`--floor=3 --down=stoker`: that one fallen), opened with the portal on: he is on it or in his town, and can go on
 ##   chain   one hero through levels 1 to 27 by the game's own ways: out of his town, the place laid as strong as its number, home
 extends RefCounted
 
@@ -419,7 +421,7 @@ func _quiet() -> void:
 	M.loot.taught = true
 	h.walked = 1000.0
 	var lv := int(M._arg("lv")) if M._arg("lv") != "" else 2
-	for card in all:
+	for card in all.filter(func(c): return c != "hold"):
 		for time in 2:
 			M.portal = {"level": lv, "card": card, "deck": ["ward", "gate"], "last": card}
 			M.way_depth = lv
@@ -460,7 +462,7 @@ func _quiet() -> void:
 			if want.is_empty():
 				break
 	# (a stronghold, the bells)
-	if M._arg("deck") == "":
+	if M._arg("deck") in ["", "hold"]:
 		M.portal = {"level": lv, "card": "quarry", "deck": [], "last": "quarry"}
 		M._build(M.home_place(), "start")
 		M._arrived()
@@ -488,3 +490,63 @@ func _quiet() -> void:
 	var run: Dictionary = _file(Save.run_of(M))
 	_put(run)
 	_line(M.loot.bag.size() == 4 and not run.has("oneFloorQuests"), "written and read again: paid once (%d pieces); his old quests still to be brought over if they are asked for again (%s)" % [M.loot.bag.size(), not run.has("oneFloorQuests")])
+
+
+func _leave() -> void:
+	var C = load("res://scripts/check_one_run.gd").new()
+	C.M = M
+	C.h = h
+	var f := int(M._arg("floor"))
+	if M._touch != null:
+		M._touch.on = false
+	M._title_picked("warrior", "normal", "town")
+	await C._go(1.0)
+	_put({"cls": "warrior", "level": 6, "way": f, "cleared": f - 1, "depth": f, "oneLife": true, "ring": true, "asked": true, "word": true, "oneFloorQuests": true})
+	M.loot.taught = true
+	h.walked = 1000.0
+	var there: bool = await C._down(f)
+	h.unhurt = true
+	for k in M._arg("down").split(",", false):
+		for m in M._monsters.list.duplicate():
+			if is_instance_valid(m) and str(m.kind) == k and not m.dead:
+				h.world = M._free_near(m.world + Vector2(1.5, 0.5))
+				h._place()
+				m.waits = false
+				m.wake_up()
+				await C._go(1.0)
+				m._die()
+				await C._go(6.0)
+	await C._close()
+	var k: Dictionary = C._run_kept().get("keep", {})
+	var dead: Array = (k.get("foes", []) as Array).filter(func(q): return int(q[1]) == 0).map(func(q): return str(q[0]).get_slice("|", 0))
+	_line(there and k.get("place") == "floor%d" % f and not k.has("level") and Array(M._arg("down").split(",", false)).all(func(q): return dead.has(q)), "left halfway on floor %d, %s fallen, the app closed: kept (%s)" % [f, M._arg("down") if M._arg("down") != "" else "nobody", k.get("place")])
+
+
+func _back() -> void:
+	var C = load("res://scripts/check_one_run.gd").new()
+	C.M = M
+	C.h = h
+	if M._touch != null:
+		M._touch.on = false
+	var f := int(M._arg("floor"))
+	M._resume()
+	await C._go(0.6)
+	h.unhurt = true
+	var where: String = M.place
+	var b = C._boss()
+	var who: String = str(b.kind) if b != null else "nobody"
+	var foes: int = M._monsters.list.size() if M._monsters != null else 0
+	var way: bool = M.home_way != null and M.home_way.open()
+	var ok := false
+	var then := ""
+	if M.is_home(where):
+		var there: bool = await C._down(f)
+		b = C._boss()
+		ok = there and b != null and PR.level(M) == f
+		then = "level %d, and out again: on floor %d, its boss %s" % [PR.level(M), f, b.kind if b != null else "NONE"]
+	else:
+		var down: bool = way or await C._beat_boss()
+		var home: bool = await C._walk_home()
+		ok = down and home and PR.level(M) == f + 1
+		then = "its boss %s, %s; home (%s), level %d next" % [who, "down" if down else "NOT DOWN", home, PR.level(M)]
+	_line(ok and _of_quests().is_empty(), "a floor %d left halfway by the way before, opened with the portal on: in %s, %d foes; %s; of quests: %s" % [f, where, foes, then, _of_quests()])

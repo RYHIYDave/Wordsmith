@@ -184,6 +184,9 @@ static func begin(main, run: Dictionary) -> Dictionary:
 		if main.PortalRun.counts(main):
 			if main.PortalRun.floor_of(main) != f or int(k.get("level", f)) != main.PortalRun.level(main):
 				return {}
+			# (from before the portal, and the one who is this level's boss now had fallen there as one on the way: begun anew, from his town)
+			if not k.has("level") and main.PortalRun.SIDE.has(str(main.PortalRun.here(main)["boss"])) and not (k["foes"] as Array).any(func(q): return str(q[0]).begins_with(str(main.PortalRun.here(main)["boss"]) + "|") and int(q[1]) == 1):
+				return {}
 		elif int(k.get("level", f)) != f:
 			return {}
 	if k.get("endless", false):

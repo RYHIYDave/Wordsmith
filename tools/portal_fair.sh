@@ -3,12 +3,15 @@
 #   way   from the first step till the boss is awake (check_portal_fair.gd)
 #   boss  his fight to its end, by his own check: the finished new fights (anew.gd DONE), today's for the rest (OLD=1: today's for all of them)
 # LEVELS ("2 3 4"), CLS ("warrior mage ranger"), HANDS ("middling careless"), JOBS at once (4), TURN (another throw of the dice). A log each; then tools/portal_fair.py <dir>.
+# KEEP=1: what has been measured is left as it is (one stopped halfway goes on).
 # GAME: another copy of godot/ to run (a frozen one, so that work can go on beside it: tools/freeze.sh <dir>).
 OUT=$(realpath -m "$1"); PH=$2; shift 2; cd "$(dirname "$0")/.."; mkdir -p "$OUT"
 N=${*:-prison yard pit furnace ossuary quarry ledge canyon pinewood gate sewers millrace ward garden masque gallery keep}
-export GAME=${GAME:-$PWD/godot} OUT PH OLD TURN=${TURN:-0} MORE
+export GAME=${GAME:-$PWD/godot} OUT PH OLD TURN=${TURN:-0} MORE KEEP
 one() {
   f=$1; n=$2; c=$3; hand=$4; L="$OUT/${PH}_${f}_n${n}_${c}_${hand}_${TURN}.log"
+  # (KEEP=1: a log that has its end is not run again)
+  [ -n "$KEEP" ] && grep -qE '^(PORTALFAIR|RKDEADLY|AMDEADLY|PFDEADLY) [{]|^[HU]FIGHT [a-z]+ [a-z]+: [0-9]+ s|^CHAINEDFIGHT DONE|^STOKERFIGHT .*(FELL|DEAD|time); |^WARDENFIGHT .*(won|NOT WON) in' "$L" 2>/dev/null && return
   export XDG_DATA_HOME="$OUT/data_${PH}_${f}_${n}_${c}_${hand}"
   F="--shots=$OUT --phone=1266x585 --touch=1 $([ -n "$OLD" ] || echo --newfights=done) $MORE"
   G="timeout ${SECS:-900} godot --headless --path $GAME --fixed-fps 30 --"
