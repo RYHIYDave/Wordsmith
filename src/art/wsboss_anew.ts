@@ -88,13 +88,13 @@ export interface Built { b: Solid7; hot: number; heart: V3; stone: V3 }
 export function staff(b: Solid7, wood: number, iron0: number, rim: number, hot: number, H: { butt: V3; up: V3; head: V3 }, across: V3, t = 0, rune = true): void {
   const u = H.up, x = sq(across, u), y = cross(u, x), L = TONGS - 13.3, P = (h: number, a = 0, c = 0): V3 => at3(at3(H.butt, u, h), x, a, y, c);
   const n = 13, wob = (k: number): [number, number] => [0.7 * Math.sin(k * 9.4) * (1 - k * 0.5), 0.6 * Math.cos(k * 7.1) * (1 - k * 0.5)];
-  b.loft('staff', wood, Array.from({ length: n + 1 }, (_, i) => { const k = i / n, [p, q] = wob(k), r = 2.0 + 0.5 * k + (i % 4 === 2 ? 0.35 : 0); return ring(P(L * k, p, q), mul(x, r), mul(y, r), 7, (_d, j) => (j % 3 === 0 ? 1.12 : 0.94), i * 26); }), { cap: [true, true] });
+  b.loft('staff', wood, Array.from({ length: n + 1 }, (_, i) => { const k = i / n, [p, q] = wob(k), r = 1.7 + 0.45 * k + (i % 4 === 2 ? 0.3 : 0); return ring(P(L * k, p, q), mul(x, r), mul(y, r), 7, (_d, j) => (j % 3 === 0 ? 1.12 : 0.94), i * 26); }), { cap: [true, true] });
   // (its foot in iron; two bands; a wrapping of leather's own dark where his fist goes is his hand's)
   b.loft('stafffoot', iron0, along([{ p: P(-1.5), x: 0.6, y: 0.6 }, { p: P(1.2), x: 2.5, y: 2.5 }, { p: P(7), x: 2.75, y: 2.75 }], x, 8), { cap: [true, true] });
   for (const h of [L * 0.36, L * 0.985]) b.loft(`staffband${h > 40 ? 1 : 0}`, rim, along([{ p: P(h - 1.3), x: 2.9, y: 2.9 }, { p: P(h + 1.3), x: 3.0, y: 3.0 }], x, 8), { cap: [true, true] });
   // (the runes down it: four a side, each two or three strokes; they burn by turns, the light running up)
   const G: readonly (readonly (readonly [number, number, number, number])[])[] = [[[-1.5, -2.4, 1.5, 0.6]], [[0, -2.6, 0, 2.6]], [[-1.5, 1.6, 1.5, -1.0], [-1.2, -2.6, -0.4, -2.0]], [[0, -2.6, 0, 0.6], [0, 0.6, 1.5, 2.4]], [[-1.5, -0.6, 1.5, 2.2]]];
-  for (let s = 0; s < 4; s++) { const a = (s * 90 + 45) * D, o = add(mul(x, Math.cos(a)), mul(y, Math.sin(a))), w = cross(u, o); for (let i = 0; i < 7; i++) { const h = L * (0.12 + 0.128 * i), [p, q] = wob(h / L), c = add(P(h, p, q), mul(o, 2.55 + 0.5 * h / L)), lit = 0.18 * Math.sin(t * TAU / 1.2 - i * 0.9); for (const [x0, z0, x1, z1] of G[(i * 2 + s) % 5]) { const e0 = at3(at3(c, w, x0 * 0.95), u, z0), e1 = at3(at3(c, w, x1 * 0.95), u, z1), sd = mul(norm(cross(sub(e1, e0), o)), 0.6); b.quad(`staffrune${i}`, hot, add(e0, sd), add(e1, sd), sub(e1, sd), sub(e0, sd), lit - 0.12); } } }
+  for (let s = 0; s < 4; s++) { const a = (s * 90 + 45) * D, o = add(mul(x, Math.cos(a)), mul(y, Math.sin(a))), w = cross(u, o); for (let i = 0; i < 7; i++) { const h = L * (0.12 + 0.128 * i), [p, q] = wob(h / L), c = add(P(h, p, q), mul(o, 2.25 + 0.45 * h / L)), lit = 0.18 * Math.sin(t * TAU / 1.2 - i * 0.9); for (const [x0, z0, x1, z1] of G[(i * 2 + s) % 5]) { const e0 = at3(at3(c, w, x0 * 0.95), u, z0), e1 = at3(at3(c, w, x1 * 0.95), u, z1), sd = mul(norm(cross(sub(e1, e0), o)), 0.6); b.quad(`staffrune${i}`, hot, add(e0, sd), add(e1, sd), sub(e1, sd), sub(e0, sd), lit - 0.12); } } }
   // (the ring, its claws: it stands round its own fire and does not drown in it)
   const iron = b.stuff({ ...b.stuffs[iron0], takes: 0.22 });
   const R = 10.6, c = H.head, C = (d: number, r: number, o = 0): V3 => at3(at3(c, x, Math.cos(d * D) * r), u, Math.sin(d * D) * r, y, o);
@@ -230,15 +230,15 @@ export function build(fr: WnFrame, told: Told = {}): Built {
     for (const q of [1, -1]) b.tri('nose', skin, at3(c, ff, hx * 0.98, fu, hz * 0.26), at3(at3(c, ff, hx * 0.94, fu, -hz * 0.4), fl, q * hy * 0.24), at3(c, ff, hx * 1.42, fu, -hz * 0.3), q > 0 ? 0.12 : -0.1);
     // (his eyes: sunk deep, burning pink)
     const eyeS = b.stuff({ ramp: HOT7, gain: 0, lift: 0.1 + 0.16 * Math.min(1.2, burn), takes: 0, glows: true, bold: 2.4 });
-    if (look > 0.3) for (const q of [1, -1]) { const p = P(q * 31, 0.07, 0.5), n = norm(sub(p, at3(c, fu, 0.07 * hz))), a = norm(cross(fu, n)); b.block('eyes', eyeS, p, mul(a, 1.3), mul(fu, 0.95), mul(n, 0.5), 0); if (burn > 0.75) b.tri('eyes', eyeS, at3(p, fu, 0.9), at3(p, fu, -0.6), at3(at3(p, a, q * 4.2 * Math.min(1.3, burn)), fu, 2.4), -0.25); }
+    if (look > 0.3) for (const q of [1, -1]) { const p = P(q * 31, 0.07, 0.5), n = norm(sub(p, at3(c, fu, 0.07 * hz))), a = norm(cross(fu, n)); b.block('eyes', eyeS, p, mul(a, told.shade ? 1.5 : 1.3), mul(fu, told.shade ? 1.0 : 0.95), mul(n, 0.5), 0); if (burn > 0.75) b.tri('eyes', eyeS, at3(p, fu, 0.9), at3(p, fu, -0.6), at3(at3(p, a, q * 4.2 * Math.min(1.3, burn)), fu, 2.4), -0.25); }
     // (heavy white brows drawn down over them)
     for (const q of [1, -1]) b.loft(`brow${q}`, hair, along([{ p: P(q * 7, 0.2, 1.1), x: 0.9, y: 1.0 }, { p: P(q * 30, 0.31, 1.3), x: 1.05, y: 1.1 }, { p: P(q * 58, 0.4, 0.9), x: 0.4, y: 0.4 }], fu, 5), { cap: [true, true], dk: () => -0.02 });
     // --- his hair: white, thin over the crown, long and lank down his back and before his shoulders
     const HR = (z: number, from: number, kk: number, bk: number): V3[] => Array.from({ length: 13 }, (_, j) => { const a = (from + ((360 - 2 * from) * j) / 12) * D; return at3(at3(c, fu, z * hz), ff, Math.cos(a) * hx * kk - bk, fl, Math.sin(a) * hy * kk * 1.06); });
-    b.loft('hair', hair, [HR(1.16, 0, 0.45, 0.2), HR(0.98, 22, 0.98, 0.2), HR(0.5, 66, 1.24, 0.5), HR(0.0, 76, 1.42, 0.9), HR(-0.7, 88, 1.5, 1.4), HR(-1.3, 100, 1.45, 1.8)], { open: true, cap: [true, false], dk: (_i, j) => (j % 3 === 1 ? -0.14 : j % 3 === 2 ? -0.04 : 0.03) });
+    b.loft('hair', hair, [HR(1.16, 0, 0.45, 0.2), HR(0.98, 22, 0.98, 0.2), HR(0.5, 66, 1.3, 0.6), HR(0.0, 76, 1.46, 1.1), HR(-0.7, 88, 1.56, 1.9), HR(-1.4, 98, 1.6, 3.0), HR(-2.1, 108, 1.55, 4.6), HR(-2.9, 122, 1.3, 5.4)], { open: true, cap: [true, false], dk: (_i, j) => (j % 3 === 1 ? -0.17 : j % 3 === 2 ? -0.05 : 0.02) + (_i < 2 ? 0 : -0.03) });
     hung.locks.forEach((l, i) => { const n = l.length - 1, rows = l.map((p, r) => { const u = r / n, tn = norm(sub(l[Math.min(n, r + 1)], l[Math.max(0, r - 1)]), [0, 0, -1]), o = sq(sub(p, lerp3(s.neck, s.waist, 0.4)), tn), ac = cross(tn, o), w = 2.0 * (1 - 0.75 * u ** 1.8); return [at3(p, ac, -w), at3(p, o, 0.9), at3(p, ac, w)]; }); b.loft(`lock${i}`, hair, rows, { open: true, dk: (_r, j) => (i % 2 ? -0.12 : 0.03) + (j ? -0.06 : 0.02) }); });
     // --- the iron band of his order on his brow, its stone cracked through and burning
-    b.loft('band', iron, [[0.64, 1.27], [0.38, 1.33]].map(([z, kk]) => Array.from({ length: 16 }, (_, j) => { const a = (j * 22.5) * D; return at3(at3(c, fu, (z + (j === 0 ? 0.0 : 0)) * hz), ff, Math.cos(a) * hx * kk * 1.04 + (Math.cos(a) < 0 ? 0.8 * Math.cos(a) : 0), fl, Math.sin(a) * hy * kk * (Math.cos(a) < 0.5 ? 1.22 : 1.1)); })), { cap: [false, false], dk: (_i, j) => (j % 5 === 2 ? 0.06 : 0) });
+    b.loft('band', iron, [[0.64, 1.27], [0.38, 1.33]].map(([z, kk]) => Array.from({ length: 11 }, (_, j) => { const a = (-105 + j * 21) * D; return at3(at3(c, fu, (z + (j === 0 ? 0.0 : 0)) * hz), ff, Math.cos(a) * hx * kk * 1.04 + (Math.cos(a) < 0 ? 0.8 * Math.cos(a) : 0), fl, Math.sin(a) * hy * kk * (Math.cos(a) < 0.5 ? 1.22 : 1.1)); })), { open: true, dk: (_i, j) => (j % 4 === 2 ? 0.06 : 0) });
     { const p = P(0, 0.54, 2.2); b.block('gem', slate, p, mul(fl, 1.7), mul(fu, 1.9), mul(ff, 0.8)); for (const [y0, z0, y1, z1] of [[-0.9, 1.9, 0.5, 0.2], [0.5, 0.2, -0.3, -1.9]] as const) { const a0 = at3(at3(p, fl, y0), fu, z0, ff, 1.0), a1 = at3(at3(p, fl, y1), fu, z1, ff, 1.0), sd = mul(norm(cross(sub(a1, a0), ff)), 0.6); b.quad('gemcrack', hot, add(a0, sd), add(a1, sd), sub(a1, sd), sub(a0, sd), 0.15); } }
     // --- HIS BEARD, TO HIS BELT: off the jaw in long lank locks, drawn together to a point
     const ch = hung.plait, on = (u: number): V3 => { const x = clamp(u) * (ch.length - 1), i = Math.min(ch.length - 2, Math.floor(x)); return lerp3(ch[i], ch[i + 1], x - i); };
@@ -260,7 +260,7 @@ export function build(fr: WnFrame, told: Told = {}): Built {
   }
   // ================= HIS STAFF; ITS LIGHT ON HIM ===================================================================================================================
   const face0 = M.yaw * D, across: V3 = [Math.sin(face0 + 0.15) * -1, Math.cos(face0 + 0.15), 0];
-  if (!told.noTongs) { const gt = M.great ?? held; staff(b, wood, iron, rim, hot, gt, across, t); for (const q of b.tris) if (b.partNames()[q.g] === 'rune') q.m = great7; if (!told.shade) b.bulb = { at: gt.head, r: 23 + 7 * Math.min(1.4, burn), k: 0.5 + 0.2 * Math.min(1.4, burn), ramp: PINK5, skip: /^(staff|ring|rune|stafff)/ }; }
+  if (!told.noTongs) { const gt = M.great ?? held; staff(b, wood, iron, rim, hot, gt, across, t); for (const q of b.tris) if (b.partNames()[q.g] === 'rune') q.m = great7; if (!told.shade) b.bulb = { at: gt.head, r: 23 + 7 * Math.min(1.4, burn), k: 0.34 + 0.2 * Math.min(1.4, burn), ramp: PINK5, skip: /^(staff|ring|rune|stafff)/ }; }
   const heart = lerp3(s.ribs, s.neck, 0.35);
   if (M.boar && !told.noBoar && !told.shade) beastAir(b, fr, hot);
   told.more?.(b, s, hot, iron, leather);
@@ -304,7 +304,7 @@ const HOT_RIM = '#ffd2e4';
 /** So much greater than he: three men high. */
 export const SHADE_SIZE = 2.9;
 /** HIS SHADE'S PINK (“a large pink energy shade that looms above him and mimics his movements”; “I like the old shade better”): his coat, his skin, his hair, the wood and iron of his staff. */
-export const SHADE7 = ramp7('#2c0626', '#4e0c36', '#7c1648', '#ae2660', '#dc3e7c', '#ff6a9e', '#ffa8c6'), SKIN7 = ramp7('#6a1040', '#982058', '#c83672', '#f45890', '#ff8ab0', '#ffbcd0', '#fff0f4'), WISP7 = ramp7('#8a1e54', '#b83470', '#e4568e', '#ff82ac', '#ffaec8', '#ffd8e4', '#ffffff'), SMOKE7 = SHADE7;
+export const SHADE7 = ramp7('#22041e', '#3c082c', '#5c0f3a', '#82184a', '#b02a60', '#e2487e', '#ff7eaa'), SKIN7 = ramp7('#3c082c', '#6c1242', '#a4245c', '#dc4480', '#ff78a6', '#ffb0ca', '#ffe6ee'), WISP7 = ramp7('#8a1e54', '#b83470', '#e4568e', '#ff82ac', '#ffaec8', '#ffd8e4', '#ffffff'), SMOKE7 = SHADE7;
 const LIGHT7 = ramp7('#ff6a9e', '#ff8cb0', '#ffb2c8', '#ffd6dc', '#fff0e8', '#ffffff', '#ffffff');
 export interface Painted { px: Px; ax: number; ay: number }
 const fit = (pts: Iterable<V3>, view: PaintView, pad = 5): { w: number; h: number; ax: number; ay: number } => {
@@ -380,15 +380,27 @@ export function paintShadeN(fr: WnFrame, t: number, view: PaintView, grow = 1, l
   b.glows.length = 0; b.bulb = null;
   const can = fit(b.tris.flatMap((q) => q.p as readonly V3[]), view), st = stage(view, can.ax, can.ay, can), dr = paint7(b, st, [], can.w, can.h, null, null, HOT7), out = dr.px;
   edge(out, HOT_RIM);
-  if (banded) bands(out, t, can.ay);
+  if (banded) { const c = st.at(add(add(mul(sub(lerp3(s.ribs, s.neck, 0.3), O), k), O), off)); bands(out, t, can.ay, c[0], c[1]); }
   return { px: out, ax: can.ax, ay: can.ay };
 }
-/** THE BANDS OF LIGHT THAT RISE THROUGH IT: thin dark gaps between them, closer and wider toward the floor, and now and then a bright one. */
-export function bands(out: Px, t: number, ay: number): void {
-  for (let y = 0; y < out.h; y++) {
-    const up = ay - y, q = (((up - t * 34) % 11) + 11) % 11, n = Math.floor((up - t * 34) / 11), low = clamp(1 - up / 95), gap = q < 1 + Math.floor(3.4 * low), bright = !gap && hash(n, 1, 96) < 0.16;
-    if (!gap && !bright) continue;
-    for (let x = 0; x < out.w; x++) { const i = (y * out.w + x) * 4; if (!out.d[i + 3]) continue; if (gap) { if (low > 0.45 && hash(x >> 2, n, 97) < low) { out.d[i + 3] = 0; continue; } for (let c = 0; c < 3; c++) out.d[i + c] = Math.round(out.d[i + c] * 0.62 + [30, 4, 26][c] * 0.38); } else for (let c = 0; c < 3; c++) out.d[i + c] = Math.min(255, Math.round(out.d[i + c] + (255 - out.d[i + c]) * 0.22)); }
+/** WHAT MAKES IT LIGHT AND NO BODY: thin gaps rising through it, closer and wider toward the floor, where it frays; its middle brighter than its edges, in torn steps; and light licking up off
+ * its head, its shoulders and its arms. */
+export function bands(out: Px, t: number, ay: number, cx = out.w / 2, cy = ay - 150): void {
+  const src = out.d.slice(), W = out.w, H = out.h, f = Math.floor(t * 10);
+  for (let y = 0; y < H; y++) {
+    const up = ay - y, n = Math.floor((up - t * 34) / 9), q = (((up - t * 34) % 9) + 9) % 9, low = clamp(1 - up / 100), gap = q < 1 + Math.floor(3 * low);
+    for (let x = 0; x < W; x++) {
+      const i = (y * W + x) * 4;
+      if (!src[i + 3]) {
+        // (a tongue of it: from an edge below, up as far as this column's flame reaches)
+        const g = (x + 0.5 * y) * 0.16, a0 = Math.floor(g), e = g - a0, w = e * e * (3 - 2 * e), reach = 26 * Math.max(0, hash(a0, f, 98) * (1 - w) + hash(a0 + 1, f, 98) * w - 0.56) * (1 - low) + 2.5 * hash(x, f, 95) - 1; if (reach < 1.5) continue;
+        for (let k = 1; k <= reach; k++) { const j = i + k * W * 4; if (y + k >= H) break; if (src[j + 3]) { const c = k < 2 ? [255, 176, 204] : k < 4 ? [244, 86, 144] : [174, 38, 96]; out.d[i] = c[0]; out.d[i + 1] = c[1]; out.d[i + 2] = c[2]; out.d[i + 3] = k < 4 ? 255 : 190; break; } }
+        continue;
+      }
+      if (gap) { if (low > 0.4 && hash(x >> 2, n, 97) < low * 1.1) { out.d[i + 3] = 0; continue; } for (let c = 0; c < 3; c++) out.d[i + c] = Math.round(src[i + c] * 0.6 + [30, 4, 26][c] * 0.4); continue; }
+      const r = Math.hypot((x - cx) / 62, (y - cy) / 92) + 0.3 * (hash(x >> 3, n, 99) - 0.5), k = r < 0.45 ? 0.3 : r < 0.8 ? 0.15 : 0;
+      if (k) for (let c = 0; c < 3; c++) out.d[i + c] = Math.min(255, Math.round(src[i + c] + ([255, 120, 168][c] - src[i + c]) * k * (src[i] < 235 ? 1 : 0)));
+    }
   }
 }
 void len;
