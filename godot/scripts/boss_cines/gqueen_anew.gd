@@ -174,11 +174,6 @@ class Cloth extends Train:
 		_cloth.queue_redraw()
 		queue_redraw()
 
-	## (in the glass: no shade of it, none of its light about the hall)
-	func _shade() -> void:
-		if map != null:
-			super()
-
 	## (hung up, it hangs by where each station is told, not by her fight's sail)
 	func _up(i: int) -> Array:
 		return [P[i], Z[i], L[i]]
@@ -511,7 +506,7 @@ class Scene extends Node:
 			var st: Node = m.mgr.perils.stands
 			outer = Cloth.new()
 			outer.map = m.mgr.map
-			outer.lit = true
+			outer.lit_by(m.mgr.main.look.anew if m.mgr.main.look != null else null)
 			st.get_parent().add_child(outer)
 			st.get_parent().move_child(outer, st.get_index())
 			rest = Cloth.new()

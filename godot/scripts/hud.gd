@@ -600,6 +600,11 @@ func _draw() -> void:
 		if not card.is_empty():
 			_boss_card(W, H)
 		return
+	# (a film with nothing on the glass: bare_film.gd)
+	if preload("res://scripts/bare_film.gd").ON:
+		if not card.is_empty():
+			_boss_card(W, H)
+		return
 	# (THE MENUS PAINTED ANEW, slate.gd ON: the same things in the new look: hud_anew.gd)
 	if Slate.ON:
 		if _anew == null:
@@ -2168,6 +2173,8 @@ func card_scale(name: String, W: float) -> int:
 func _boss_card(W: float, H: float) -> void:
 	var n: String = card["name"]
 	var name := n.to_upper() if n.to_lower().begins_with("the ") else "THE " + n.to_upper()
+	if preload("res://scripts/bare_film.gd").ON:
+		name = preload("res://scripts/bare_film.gd").card(n)
 	var scale := card_scale(name, W)
 	var w := _width(name) * scale
 	var h := 9.0 * scale

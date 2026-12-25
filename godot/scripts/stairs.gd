@@ -48,6 +48,8 @@ var _down := false
 
 ## (THE EXITS' NAMES, ways.gd EXIT_LABELS) Its name once it has broken open: STAIRS over its middle (ways.ts stairMiddle).
 func exit_labels() -> Array:
+	if preload("res://scripts/bare_film.gd").ON:
+		return []
 	if opened < 0 or t < STAIR_OPENING or OneFloor.here(main):
 		return []
 	var st: Dictionary = map.stairs[opened]

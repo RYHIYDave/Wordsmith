@@ -35,6 +35,26 @@ static func sprite(parent: Node, name := "") -> Sprite2D:
 	return s
 
 
+## HER, SEEN IN A GLASS, or made of it: her own pictures through another list of colours, her light and dark kept, all of it ice (the page's: tools/gqueen_fight_drawn.py
+## glassy).
+const ICE := [Color("#16225c"), Color("#3a58a8"), Color("#7ca0e2"), Color("#c4dcfc"), Color("#fafdff")]
+static var _glassy: Texture2D
+static func glassy() -> ShaderMaterial:
+	var G := preload("res://scripts/gqueen_anew.gd")
+	if _glassy == null:
+		var im: Image = (load("res://assets/monsters/%s_ink.png" % G.DRAWN) as Texture2D).get_image()
+		im.decompress()
+		im.convert(Image.FORMAT_RGBA8)
+		for x in im.get_width():
+			var c := im.get_pixel(x, 0)
+			var l := clampf((c.r + c.g + c.b) / 3.0 * 1.25 + 0.12, 0.0, 0.999) * 4.0
+			var i := floori(l)
+			var q: Color = ICE[i].lerp(ICE[mini(i + 1, 4)], floorf((l - i) * 2.0) / 2.0)
+			im.set_pixel(x, 0, Color(q, c.a))
+		_glassy = ImageTexture.create_from_image(im)
+	return G.All.ink(_glassy)
+
+
 ## A STANDING GLASS: `tag` which way it stands. Its silver, what is seen in it, the light lying over it, and its cracks; or, `gone`, what teeth are left.
 class Pane extends Node2D:
 	const T := preload("res://scripts/act3/gqueen_things.gd")
@@ -48,6 +68,8 @@ class Pane extends Node2D:
 	var him: Sprite2D
 	var pane: Sprite2D
 	var crack: Sprite2D
+	var water: Node2D
+	var _rings := -1.0
 	var gone := false
 	var hero = null
 	var _thin := 1.0
@@ -92,29 +114,112 @@ class Pane extends Node2D:
 		modulate = Color(b, b, b * 1.02, _thin)
 		position = Iso2.to_screen(w.x, w.y) + Vector2(roundf(randf_range(-shake, shake)), 0)
 
-	## Her in it: `truly`, she herself, dark and solid; else her likeness, pale and seen through, and him beside her.
+	## Her in it: `truly`, she herself, dark and solid, alone; else her likeness, of ice, and him before her in it.
 	func seen(queen, hero, clock: float, truly: bool, i: int) -> void:
-		her.visible = true
 		# (looking out of it at him, never turned away)
 		var to: Vector2 = (hero.world - w).normalized()
 		var f := Vector2.from_angle(clampf(wrapf(to.angle() - PI / 4.0, -PI, PI), -PI / 4.0, PI / 4.0) + PI / 4.0)
-		var fr: Dictionary = queen.art.frame(f.x, f.y, "idle", floori(clock * 10.0 + i * 5) % 28)
-		if her.material == null:
-			her.material = Glass.ink(Glass.DRAWN)
+		_her(queen, f, "idle", floori(clock * 10.0 + i * 5) % 28, not truly, 0.84)
+		if truly:
+			her.scale.x = absf(her.scale.x)
+		her.position = Vector2(0 if truly else 9, -4)
+		him.visible = not truly and hero._sprite != null and hero._sprite.texture != null
+		if him.visible:
+			_him(hero, 0.92)
+			him.position = Vector2(-15, -5)
+
+
+	func _her(queen, f: Vector2, list: String, i: int, ice: bool, k: float) -> void:
+		var fr: Dictionary = queen.art.frame(f.x, f.y, list, i)
+		if her.material == null or bool(her.get_meta("ice", not ice)) != ice:
+			her.material = T.glassy() if ice else Glass.ink(Glass.DRAWN)
+			her.set_meta("ice", ice)
+		her.visible = true
 		her.texture = fr["tex"]
 		her.offset = fr["offset"]
 		var s: float = fr["scale"]
-		her.scale = Vector2(s if truly else -s, s) * 0.84
-		her.position = Vector2(0 if truly else 9, 0)
-		her.modulate = Color(1.0, 1.0, 1.04) if truly else Color(0.9, 1.15, 1.7, 0.42)
-		him.visible = not truly and hero._sprite != null and hero._sprite.texture != null
-		if him.visible:
-			var S: Sprite2D = hero._sprite
-			# (a packed picture is places in a list: ink.gd)
-			preload("res://scripts/ink.gd").wear(him, S.texture)
-			him.region_enabled = S.region_enabled
-			him.region_rect = S.region_rect
-			him.offset = S.offset
-			him.scale = S.scale * Vector2(-1, 1)
-			him.position = Vector2(-15, -2)
-			him.modulate = Color(1.0, 1.08, 1.2)
+		her.scale = Vector2(-s, s) * k
+
+
+	func _him(hero, k: float) -> void:
+		var S: Sprite2D = hero._sprite
+		# (a packed picture is places in a list: ink.gd)
+		preload("res://scripts/ink.gd").wear(him, S.texture)
+		him.region_enabled = S.region_enabled
+		him.region_rect = S.region_rect
+		him.centered = S.centered
+		him.offset = S.offset
+		him.scale = S.scale * Vector2(-1, 1) * k
+		him.modulate = Color(0.86, 0.92, 1.12)
+
+
+	## HER LAST GLASS: she kneels before it, `way` to it, and it gives her back, kneeling, cracked where she is cracked.
+	func kneels(queen, way: Vector2) -> void:
+		var across: bool = way.x * way.y < 0.0
+		# (beside her it is seen broad and gives back her other side; before her, her face)
+		var f := way if across else Vector2(-way.y, -way.x)
+		_her(queen, f, "die", int(queen._anim_t * queen.art.fps("die")) if queen._list == "die" else 0, true, 1.0)
+		if across:
+			her.position = Vector2(12.0 * signf(way.x), -5)
+		else:
+			her.position = Vector2(0, -30)
+		him.visible = false
+
+
+	## A GLASS OF HER HALL gives back whoever goes by it, as far behind it as she is before it; `out` the way across the hall.
+	func mirrors(queen, hero, out: Vector2) -> void:
+		her.visible = false
+		him.visible = false
+		if queen != null and is_instance_valid(queen) and queen is Node and not queen.dead and queen._sprite != null and queen._sprite.visible and queen.h2 != null and queen.h2._id() != "gqueen:inring":
+			var q := _behind(queen.world, out)
+			if q != Vector2.INF:
+				# (the picture of one who faces (x, y), turned over, faces (y, x))
+				var f: Vector2 = queen.face - out * 2.0 * queen.face.dot(out)
+				var list: String = queen._list if queen._list in ["idle", "walk"] else "idle"
+				_her(queen, Vector2(f.y, f.x), list, floori(queen._anim_t * queen.art.fps(list)) % maxi(1, queen.art.count(0, list)), true, 1.0)
+				her.position = q
+		if hero != null and hero._sprite != null and hero._sprite.texture != null and hero._sprite.visible:
+			var q := _behind(hero.world, out)
+			if q != Vector2.INF:
+				_him(hero, 1.0)
+				him.position = q
+
+
+	## Where what stands at `p` is seen in it, dots from its foot; INF: not in it.
+	func _behind(p: Vector2, out: Vector2) -> Vector2:
+		var d := p - w
+		var far := absf(d.dot(out))
+		if far > 4.5 or far < 0.15:
+			return Vector2.INF
+		var q: Vector2 = p - out * 2.0 * d.dot(out)
+		var s := Iso2.to_screen(q.x - w.x, q.y - w.y)
+		return s if absf(s.x) < 76.0 and absf(s.y) < 150.0 else Vector2.INF
+
+
+	## Rings run over it as over water, `t` seconds after she put her hand in; none before.
+	func rings(t: float) -> void:
+		if water == null:
+			water = Node2D.new()
+			mask.add_child(water)
+			water.draw.connect(_water)
+		_rings = t
+		water.queue_redraw()
+
+
+	func _water() -> void:
+		if _rings < 0.0 or _rings > 1.1:
+			return
+		var up := 0.5 if tag == "p" else (-0.5 if tag in ["n", "g"] else 0.0)
+		for k in 4:
+			var u := (_rings - k * 0.13) / 0.62
+			if u <= 0.0 or u >= 1.0:
+				continue
+			var r := 6.0 + 58.0 * sqrt(u)
+			var was := Vector2.INF
+			for j in 33:
+				var a := j * TAU / 32.0
+				var x := cos(a) * r * 0.62
+				var q := Vector2(x, x * up - 58.0 + sin(a) * r)
+				if was != Vector2.INF and (j * 7 + k * 3) % 11 != 0:
+					water.draw_line(was, q, Color(T.ICE[4 if k < 2 else 3], 1.0 - u * u), 2.0 if u < 0.35 else 1.0)
+				was = q

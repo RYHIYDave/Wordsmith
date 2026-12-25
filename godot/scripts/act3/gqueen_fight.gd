@@ -79,8 +79,17 @@ var train = null
 
 static func hems() -> Dictionary:
 	if _hems.is_empty():
-		_hems = JSON.parse_string(preload("res://scripts/ink.gd").words(DATA))["hems"]
+		var all: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words(DATA))
+		_hems = all["hems"]
+		_teeth = all.get("teeth", {})
 	return _hems
+
+
+## The way her comb's teeth go as it comes down (src/art/gqueen_fight.ts teethOf).
+static var _teeth := {}
+static func teeth() -> Dictionary:
+	hems()
+	return _teeth
 
 
 func acts() -> Array:
@@ -207,9 +216,6 @@ func shown(m) -> Dictionary:
 		var st: Node = m.mgr.perils.stands
 		st.get_parent().add_child(train)
 		st.get_parent().move_child(train, st.get_index())
-		train.over = Node2D.new()
-		train.over.draw.connect(train.draw_over)
-		m.mgr.perils._air.add_child(train.over)
 	var list: String = m._list
 	var H: Array = hems().get(list, hems()["idle"])
 	var i := int(m._anim_t * m.art.fps(list))
@@ -229,12 +235,8 @@ func shown(m) -> Dictionary:
 		train.whip = func(i: int) -> Vector2: return Vector2.from_angle(w + deg_to_rad(tail_at(maxf(0.0, t - float(LS["lag"]) * i))))
 	else:
 		train.whip = Callable()
-	# (whether a window's light falls on her or on her train: the place says where it lies)
-	var place = m.mgr.main.look.anew if m.mgr.main.look != null else null
-	if place != null and is_instance_valid(place) and place.has_method("_light_at"):
-		train.lit = float(place._light_at(m.world)) > 0.3 or [3, 7, 11].any(func(i): return i <= train.left and i < train.P.size() and place.at_floor(train.P[i]).r > 0.5)
-	else:
-		train.lit = true
+	# (where a window's light lies on the hall's floor: the place says it, and what has gone dark is dark)
+	train.lit_by(m.mgr.main.look.anew if m.mgr.main.look != null else null)
 	var sfx = m.mgr.sfx
 	var its: Dictionary = _under if sfx._clock < _under_till else MIX
 	if not is_same(sfx.mix, its):

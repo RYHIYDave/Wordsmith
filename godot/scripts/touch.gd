@@ -993,7 +993,7 @@ func _spot_at(p: Vector2) -> Dictionary:
 func _draw() -> void:
 	var h = _hero()
 	# (the gold ring is drawn for a game controller's aim too: main.ts renderer.lockId)
-	if not (on or main.pad_live or _mouse_auto(h)) or h == null or not _playing():
+	if not (on or main.pad_live or _mouse_auto(h)) or h == null or not _playing() or preload("res://scripts/bare_film.gd").ON:
 		return
 	var cam := get_viewport().get_camera_2d()
 	var tl: Vector2 = cam.get_screen_center_position() - get_viewport_rect().size / 2.0 if cam != null else Vector2.ZERO
@@ -1011,7 +1011,7 @@ func _draw() -> void:
 ## the dungeon's darkness (look.gd, z 50), `c`.
 func _draw_screen(c: CanvasItem) -> void:
 	var h = _hero()
-	if not on or h == null or not _playing():
+	if not on or h == null or not _playing() or preload("res://scripts/bare_film.gd").ON:
 		return
 	# (a boss's entrance holds him: none of it on the picture; the thumb read as ever: boss_cine.gd HERO_BAR_OFF)
 	if h.scene_on and load("res://scripts/boss_cine.gd").HERO_BAR_OFF:

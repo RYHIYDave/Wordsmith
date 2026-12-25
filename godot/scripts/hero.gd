@@ -243,6 +243,8 @@ var look_pace := 0.0
 ## (and how far off the picture stands for it, 1 as ever)
 var look_zoom := 1.0
 var look_zoom_want := 1.0
+## (how quickly it comes near and goes back, 0: as ever; said once, it holds till it is back)
+var look_zoom_pace := 0.0
 var world := Vector2.ZERO
 var home := Vector2.ZERO
 ## (render.ts: his picture's side is read from fx, fy as he is drawn, so it follows his facing however it is set: on coming into
@@ -1890,7 +1892,7 @@ func _strike(i: int, from: Vector2, way: Vector2, frac: float, n := 0, echo := f
 				smashed(o, way)
 	_landed_on(i)
 	if front.has("power"):
-		sfx.play("power", -6.0)
+		sfx.play("power", -80.0 if preload("res://scripts/bare_film.gd").ON else -6.0)
 	else:
 		sfx.play("hit", -4.0)
 	if front.has("heavy"):
@@ -1918,7 +1920,7 @@ func _blast(i: int, at: Vector2, rad: float, frac: float, style: String, leaves:
 	var front: Array = loadout.wfronts(i)
 	_tell(_vast_edge(r, rad, {"t": "burst", "x": at.x, "y": at.y, "r": rad, "el": r["element"], "style": style, "words": front, "n": n, "echo": echo}))
 	if front.has("power"):
-		sfx.play("power", -4.0)
+		sfx.play("power", -80.0 if preload("res://scripts/bare_film.gd").ON else -4.0)
 	# (Heavy lands out to the blast's edge; a whirlwind's turns are too many for that, its stuns show it)
 	if front.has("heavy") and style != "whirl":
 		_tell({"t": "heavy", "x": at.x, "y": at.y, "r": rad, "big": true})
@@ -2023,9 +2025,11 @@ func _process(dt: float) -> void:
 		look_pace = 0.0 if look_want == Vector2.ZERO else look_pace
 	look_want = Vector2.ZERO
 	if look_zoom != 1.0 or look_zoom_want != 1.0:
-		look_zoom = lerpf(look_zoom, look_zoom_want, 1.0 - exp(-dt * 2.5))
+		look_zoom = lerpf(look_zoom, look_zoom_want, 1.0 - exp(-dt * (look_zoom_pace if look_zoom_pace > 0.0 else 2.5)))
 		if absf(look_zoom - look_zoom_want) < 0.004:
 			look_zoom = look_zoom_want
+			if look_zoom == 1.0:
+				look_zoom_pace = 0.0
 		if not scene_on:
 			_cam.zoom = Vector2.ONE * look_zoom
 		look_zoom_want = 1.0
@@ -4414,7 +4418,7 @@ func _draw() -> void:
 	if max_barrier > 0.0 and barrier > max_life:
 		_barrier_glow(barrier / maxf(1.0, max_life))
 	# (put away in every boss's entrance: boss_cine.gd HERO_BAR_OFF)
-	if bar_off:
+	if bar_off or preload("res://scripts/bare_film.gd").ON:
 		return
 	var fighting: bool = monsters != null and monsters.nearest(world, 9.0) != null
 	if not fighting and life >= max_life - 0.01 and (max_barrier <= 0.0 or barrier >= max_barrier - 0.01):

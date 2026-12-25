@@ -5,6 +5,8 @@
 ##   `--what=moves`  each of her moves once, staged (`--pose=` some of them).
 ##   `--what=whole`  the fight itself to her end, played by a hand that is no machine (`--seed=`, `--life=` the share of her life she has in it: his film hero is slower than most): its sounds in
 ##                   <shots>/sounds.json, and MOVES lines: what she was at, from when, and how long she stood after it.
+##   `--what=stills` eight moments of the drawn page staged in her hall, <dir>/m1..m8.png, and each sign at half its warning, <dir>/s_*.png; the same places, the same
+##                   seeds every time, so that two states of her can be laid side by side (tools/gqueen_page_sheet.py). `--pose=` some of them. With `--barefilm=1`.
 extends "res://scripts/check_gqueen_anew.gd"
 
 const FT := preload("res://scripts/act3/gqueen_fight.gd")
@@ -16,7 +18,7 @@ var _long := 0.0
 
 
 func run(main, hero, d: String) -> void:
-	if main._arg("what") in ["", "train", "moves", "whole"]:
+	if main._arg("what") in ["", "train", "moves", "whole", "stills"]:
 		M = main
 		h = hero
 		dir = d
@@ -44,6 +46,8 @@ func run(main, hero, d: String) -> void:
 			await _moves()
 		elif M._arg("what") == "whole":
 			await _whole()
+		elif M._arg("what") == "stills":
+			await _stills()
 		else:
 			await _train()
 		return
@@ -283,6 +287,166 @@ func _beside(way: Vector2, far: float) -> void:
 		t += M.get_process_delta_time()
 	h.auto_dir = Vector2.ZERO
 	await _for(0.3)
+
+
+# --- EIGHT MOMENTS OF THE PAGE, AND HER SIGNS ---
+
+## (from the middle of the hall: where she stands, where he does)
+const HER_AT := Vector2(-1.6, 1.4)
+
+func _stills() -> void:
+	for o in M._monsters.list.duplicate():
+		if is_instance_valid(o) and not o.boss:
+			M._monsters.take_off(o)
+	await _still()
+	h.unhurt = true
+	h.auto_attack = false
+	var only: PackedStringArray = M._arg("pose").split(",") if M._arg("pose") != "" else PackedStringArray()
+	var F := QN.hall_frame(M)
+	var mid := Vector2(F["x"], F["y"])
+	print("GQSTILLS hall middle %s, her glasses %s" % [mid, F["mirror"]])
+	var right := Vector2(1, -1).normalized()
+	for q in ["m1", "m2", "m3", "m4", "m5", "m6", "m7", "lash", "aim", "fly", "into", "falls", "tug", "m8"]:
+		if not only.is_empty() and not (q in only):
+			continue
+		seed(7)
+		await _clear(mid, right)
+		match q:
+			"m1":
+				# (she comes over the floor into the window's light, her train drawn after her: he stands before her)
+				await _led(mid + Vector2(0.3, -0.4))
+				await _keep(q)
+			"m2":
+				h.world = boss.world + right * 1.9
+				await _at_act(0, {0.37: "s_comb", 0.62: "m2"})
+			"m3":
+				h.world = boss.world + right * 1.9
+				await _at_act(0, {0.78: "m3", 1.12: "m3b"})
+			"m4":
+				h.world = Vector2(FT.square(boss.world)) + Vector2(0.5, 0.5) + Vector2(4, -4)
+				await _at_act(1, {0.54: "s_line", 0.84: "m4"})
+			"fly":
+				h.world = Vector2(FT.square(boss.world)) + Vector2(0.5, 0.5) + Vector2(4, -4)
+				await _at_act(1, {}, 0.0, {0.1: "m4b"})
+			"m5":
+				await _at_act(5, {}, 0.0, {0.75: "m5", 1.35: "s_pawn"})
+			"m6":
+				await _at_act(6, {}, 0.0, {3.2: "m6"})
+			"aim":
+				await _at_act(6, {}, 0.0, {7.13: "s_ring"})
+			"m7":
+				await _at_act(9, {1.1: "s_sun", 1.72: "m7a", 2.75: "m7"})
+			"lash":
+				h.world = boss.world + right * 1.9
+				await _at_act(11, {0.28: "s_lash", 0.7: "m9"})
+			"into":
+				await _at_act(6, {0.74: "m10"})
+			"falls":
+				boss.h2.train.burst_out(boss.world, -FT.side_way(boss.face))
+				await _at_act(8, {0.5: "m11"})
+			"tug":
+				await _at_act(4, {0.4: "m12"})
+			"m8":
+				boss.world = mid + Vector2(0.4, 0.2)
+				h.world = boss.world + right * 3.0
+				await _for(1.6)
+				boss.hurt(1e9)
+				var t := 0.0
+				var S := {0.9: "m8a", 2.9: "m8", 5.6: "m8b"}
+				while t < 6.0:
+					await _bare_frame()
+					t += M.get_process_delta_time()
+					for k in S.keys():
+						if t >= k:
+							await _keep(S[k])
+							S.erase(k)
+	print("GQSTILLS done")
+
+
+func _bare_frame() -> void:
+	h.touch_aim = {}
+	h.auto_dir = Vector2.ZERO
+	if not boss.dead:
+		_calm()
+	h._turn((boss.world - h.world).normalized())
+	if M._speech != null:
+		M._speech.set_process(false)
+		M._speech.visible = false
+	await _frame()
+
+
+func _keep(name: String) -> void:
+	await RenderingServer.frame_post_draw
+	var im: Image = M.get_viewport().get_texture().get_image()
+	im.save_png("%s/%s.png" % [dir, name])
+	var X: Transform2D = M.get_viewport().get_canvas_transform()
+	print("GQSTILL %s her %s him %s" % [name, X * Iso.to_screen(boss.world.x, boss.world.y), X * Iso.to_screen(h.world.x, h.world.y)])
+
+
+## (all that lies about gone, she whole and still, her train behind her, he before her)
+func _clear(mid: Vector2, right: Vector2) -> void:
+	if boss.h2.act != null:
+		boss.h2.act = null
+	for k in ["fly", "land", "tug"]:
+		boss.h2.a1[k] = 0
+	for k in ["glass_at", "to"]:
+		boss.h2.a1.erase(k)
+	for p in M._monsters.perils.list:
+		if str(p.get("a1", "")).begins_with("gqueen:f_"):
+			FK.gone(M._monsters.perils, p)
+	M._monsters.perils.list = M._monsters.perils.list.filter(func(p): return not str(p.get("a1", "")).begins_with("gqueen:f_"))
+	boss.state = "chase" if boss.state == "act" else boss.state
+	boss.world = mid + HER_AT + Vector2(-1.0, 1.0)
+	h.world = boss.world + right * 3.4
+	h._place()
+	boss.face = Vector2(1, -1).normalized()
+	if boss.h2.train != null:
+		boss.h2.train.left = boss.h2.train.LINKS
+		boss.h2.train.through = []
+		boss.h2.train._laid = false
+	var t := 0.0
+	# (she glides a step or two after him, so that her train lies behind her)
+	while t < 1.5:
+		var d: Vector2 = mid + HER_AT - boss.world
+		if d.length() > 0.05:
+			boss.world += d.normalized() * minf(d.length(), 1.5 * M.get_process_delta_time())
+		h.world = boss.world + right * 3.4
+		boss.face = (h.world - boss.world).normalized()
+		await _bare_frame()
+		t += M.get_process_delta_time()
+
+
+func _led(to: Vector2) -> void:
+	var t := 0.0
+	while t < 1.4:
+		var d: Vector2 = to - boss.world
+		if d.length() > 0.05:
+			boss.world += d.normalized() * minf(d.length(), 2.0 * M.get_process_delta_time())
+			boss.face = d.normalized()
+		h.world = boss.world + Vector2(1, -1).normalized() * 2.0 + Vector2(0.7, 0.7)
+		await _bare_frame()
+		t += M.get_process_delta_time()
+
+
+## Her move `i` begun; `at`: pictures by its own clock; `since`: by the seconds since it began, over all that comes of it.
+func _at_act(i: int, at: Dictionary, _none := 0.0, since := {}) -> void:
+	boss.face = (h.world - boss.world).normalized()
+	boss.h2.start_act(boss, boss.h2.acts(), i, h)
+	var its = boss.h2.act
+	var t := 0.0
+	while t < 9.0 and not (at.is_empty() and since.is_empty()):
+		await _bare_frame()
+		t += M.get_process_delta_time()
+		for k in at.keys():
+			if boss.h2.act == null or not is_same(boss.h2.act, its):
+				at.erase(k)
+			elif float(its["t"]) >= k:
+				await _keep(at[k])
+				at.erase(k)
+		for k in since.keys():
+			if t >= k:
+				await _keep(since[k])
+				since.erase(k)
 
 
 # --- THE FIGHT ITSELF, TO HER END ---

@@ -2,7 +2,7 @@
 // jagged through all of her from one point on her breast, across her face, her bodice and her skirt; and she comes apart along them, in pieces as
 // broad as a shoulder: each slides off along its line, turns over once with the light on it, and breaks on the floor. Her crown falls last, turns
 // over, and stands stuck in the stone on its points. Its clock is the game's too (godot/scripts/act3/gqueen_fight_marks.gd END).
-import { coldEdge, drawQa } from './gqueen_anew';
+import { drawQa } from './gqueen_anew';
 import type { QaDrawn } from './gqueen_anew';
 import { DIE, QA_MOVES, frameOf } from './gqueen_anew_moves';
 import { edge, hash } from './kit';
@@ -11,7 +11,8 @@ import { Px } from '../engine/px';
 import type { PaintView } from './skin';
 
 export const END = { crack: 1.3, ran: 3.0, parts: 3.42, crown: 4.2, long: 6.6, fps: 20 } as const;
-const LOOK = { cells: 8, bright: 0.74, train: false, mirrorComb: true, closed: true } as const;
+// (as she fights: gqueen_fight.ts QF_LOOK)
+const LOOK = { cells: 8, bright: 0.74, train: false } as const;
 const clamp = (v: number): number => Math.max(0, Math.min(1, v)), TAU = Math.PI * 2;
 /** Her four lines: the way each runs (0 to the right, up is less), how far out it splits, how wide its two arms go. */
 const LINES = [[-1.6, 90, 0.3], [-0.12, 20, 0.4], [1.32, 25, 0.42], [2.86, 21, 0.38]] as const;
@@ -36,7 +37,6 @@ function broken(view: PaintView): Broken {
   const have = KEPT.get(view);
   if (have) return have;
   const m = QA_MOVES.die, f = frameOf(m, Math.round(DIE.parts * m.fps)), d = drawQa(f, view, { ...LOOK, crown: false, noComb: true }), comb = drawQa(f, view, { ...LOOK, onlyComb: true }).px, crown = drawQa(f, view, { ...LOOK, noComb: true, onlyCrown: true }).px;
-  coldEdge(d.px);
   const { w: W, h: H } = d.px, label = new Uint8Array(W * H).fill(255), mid = Array.from({ length: 10 }, () => [0, 0, 0] as [number, number, number]), o: [number, number] = [Math.round(d.head[0] + 1), Math.round(d.head[1] + 21)];
   // (her crown's band is of her crown)
   for (let k = 0; k < W * H; k++) if (d.px.d[k * 4 + 3] > 100) { const x = k % W, y = (k / W) | 0; if (crown.d[k * 4 + 3] > 250 && y < d.head[1] - 5) continue; const p = piece(x - o[0], y - o[1]); label[k] = p; mid[p][0] += x; mid[p][1] += y; mid[p][2]++; }
@@ -75,7 +75,7 @@ function carry(px: Px, src: Px, is: (k: number) => boolean, box: number, at: rea
 }
 export function paintEnd(i: number, view: PaintView): { px: Px; ax: number; ay: number } {
   const t = i / END.fps, m = QA_MOVES.die;
-  if (t < END.crack) { const d = drawQa(frameOf(m, Math.min(i, Math.round(DIE.parts * m.fps))), view, LOOK); coldEdge(d.px); edge(d.px, ENEMY_RIM); return { px: d.px, ax: d.ax, ay: d.ay }; }
+  if (t < END.crack) { const d = drawQa(frameOf(m, Math.min(i, Math.round(DIE.parts * m.fps))), view, LOOK); edge(d.px, ENEMY_RIM); return { px: d.px, ax: d.ax, ay: d.ay }; }
   const b = broken(view), W = b.whole.w, H = b.whole.h, px = new Px(W, H), foot = b.d.ay, wide = (k: number): boolean => b.label[k] !== 255;
   for (let k = 0; k < W * H * 4; k += 4) if (b.comb.d[k + 3] > 100) for (let n = 0; n < 4; n++) px.d[k + n] = b.comb.d[k + n];
   // (what has come down of her, lying where it broke)

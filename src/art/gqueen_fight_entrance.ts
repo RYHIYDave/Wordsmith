@@ -1,5 +1,5 @@
 // THE QUEEN OF GLASS COMES IN AS SHE FIGHTS (floor 18, with her new fight): the scene of art/glass_queen_entrance.ts, SHE IS BEHIND YOU, BUT ONLY IN THE
-// GLASS, with her fight's own body in it from its first picture to its last (art/gqueen_fight.ts QF_LOOK: closed and dark, a pale crown), WITHOUT her
+// GLASS, with her fight's own body in it from its first picture to its last (art/gqueen_fight.ts QF_LOOK: the drawn page's), WITHOUT her
 // train: that is a cloth of its own, laid by the game (godot/scripts/act3/gqueen_train.gd), and where it hangs on her goes out with each picture (`hem`).
 // Baked by tools/bake_gqueen_fight_entrance.ts; played by godot/scripts/boss_cines/gqueen_anew.gd.
 //   THE GLASS stands across the figure's own x = 0, facing +x, its foot's middle at 0, 0 (lengths, 39.19 to a tile): what is in it is at x < 0.
@@ -7,7 +7,7 @@
 import { Px } from '../engine/px';
 import { edge } from './kit';
 import { ENEMY_RIM } from './mkit';
-import { QA_BODY, QA_CANVAS, SCALE, coldEdge, drawQa } from './gqueen_anew';
+import { QA_BODY, QA_CANVAS, SCALE, drawQa } from './gqueen_anew';
 import { REST, boned, clothOf, stand } from './gqueen_anew_moves';
 import type { Pose, QaMove, Stood } from './gqueen_anew_moves';
 import { QF_LOOK, hemOf } from './gqueen_fight';
@@ -104,7 +104,6 @@ export interface Frame { under: Px; over: Px; out: Px; /** where her train hangs
 export function framePainted(t: number): Frame {
   const { w: W, h: H, ax, ay } = QA_CANVAS, i = Math.max(0, Math.min(MOVE.n - 1, Math.round((t - COMES) * FPS)));
   const g = stoodHere(t), fr = { s: g.s, x: g.x, cloth: clothOf(MOVE)[i], t }, d = drawQa(fr, 'front', { ...QF_LOOK, noComb: t < CRACK - 0.24 });
-  coldEdge(d.px);
   const [r0, r1, r2] = d.st.back, line: [number, number][] = [], out: Record<Layer, Px> = { under: new Px(W, H), over: new Px(W, H), out: new Px(W, H) };
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const k = y * W + x, j = k * 4;
