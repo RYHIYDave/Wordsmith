@@ -52,6 +52,8 @@ func run(main, hero, d: String) -> void:
 		return
 	if M._touch != null:
 		M._touch.set_process(false)
+	if what != "fight":
+		M.get_tree().process_frame.connect(_awake)
 	match what:
 		"look":
 			await _look()
@@ -618,6 +620,12 @@ func _poses() -> void:
 
 const OF := [["stroke", 0], ["cross", 1], ["hush", 3], ["out", 5], ["flood", 8]]
 
+## (his gate would have him wait for the hero to walk in)
+func _awake() -> void:
+	if is_instance_valid(boss):
+		boss.waits = false
+
+
 func _signs() -> void:
 	M.get_tree().process_frame.connect(_bare)
 	h.unhurt = true
@@ -652,6 +660,15 @@ func _signs() -> void:
 				await _wait_calm(1.2)
 			await _wait_calm(0.9)
 			boss.face = (h.world - boss.world).normalized()
+			# (its pictures in hand first: this check runs faster than the clock they are loaded by)
+			var list: String = boss.h2.acts()[int(q[1])]["clip"]
+			var t0 := Time.get_ticks_msec()
+			while (not boss.art.ready(list) or (int(q[1]) in [1, 5] and not boss.art.ready("attack"))) and Time.get_ticks_msec() - t0 < 6000:
+				boss.art.want(list)
+				if int(q[1]) in [1, 5]:
+					boss.art.want("attack")
+				_calm()
+				await M.get_tree().process_frame
 			_calm()
 			_begin(int(q[1]))
 			var shot := 0
@@ -677,6 +694,8 @@ func _signs() -> void:
 					continue
 				if shot < 3 and k >= AT[shot] and k < 1.0:
 					await _snap("%s_%s_%d" % ["dark" if dark else "light", q[0], roundi(AT[shot] * 100)])
+					if M._arg("talk") == "1":
+						print("CENSSIGN his picture: %s, list %s at %.2f, side %s, in hand %s, tex %s, seen %s %s" % [boss.state, boss._list, boss._anim_t, boss.art.side_of(boss.face.x, boss.face.y), boss.art.ready(boss._list), boss._sprite.texture, boss._sprite.visible, boss._sprite.modulate])
 					if shot == 1:
 						_measured(q[0])
 					shot += 1
@@ -737,6 +756,8 @@ func _room() -> void:
 	var begun := 0
 	var wet := 0
 	var seen := {}
+	h.world = Vector2(33, 35)
+	h._place()
 	while t < 60.0:
 		await M.get_tree().process_frame
 		t += M.get_process_delta_time()

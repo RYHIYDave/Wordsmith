@@ -738,11 +738,13 @@ func _lights(m, dt: float, hero) -> void:
 	light.step(dt, m.world, not hid)
 	if not m.mgr.perils.list.any(func(p): return p.get("a1") == "cens:hall" and p.get("src") == m):
 		peril(m, "cens:hall", m.world, {"dur": 1e18, "done": 1})
-	elif Anew.IN_LIGHT:
-		# (drawn after his strokes: the pool he stands in, its edge in the light, lies on them)
+	if Anew.IN_LIGHT:
+		# (the pool he stands in, a mark of its own, drawn after his strokes: its edge in the light lies on them)
 		var all: Array = m.mgr.perils.list
-		var i: int = all.find_custom(func(p): return p.get("a1") == "cens:hall" and p.get("src") == m)
-		if i >= 0 and i < all.size() - 1 and all.slice(i + 1).any(func(p): return p.get("a1") == "cens:stroke"):
+		var i: int = all.find_custom(func(p): return p.get("a1") == "cens:hem" and p.get("src") == m)
+		if i < 0:
+			peril(m, "cens:hem", m.world, {"dur": 1e18, "done": 1})
+		elif i < all.size() - 1 and all.slice(i + 1).any(func(p): return p.get("a1") == "cens:stroke"):
 			all.append(all.pop_at(i))
 	if phase < 3 or not hero.alive or _blind_cd > 0.0 or (act != null and int(act["i"]) in [I_BLIND, I_LIGHT, I_FLOOD]) or not light.lit(m.world):
 		return

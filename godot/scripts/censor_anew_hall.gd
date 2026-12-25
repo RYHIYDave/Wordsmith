@@ -92,6 +92,8 @@ float c_lit(vec2 f) {
 	return o;
 }
 float c_lee(vec2 f) {
+	// (torn, as his ink is: no ruler's line)
+	f += 0.42 * vec2(c_n(f * 2.1) - 0.5, c_n(f * 2.1 + 9.0) - 0.5) + 0.2 * vec2(c_n(f * 6.0 + 4.0) - 0.5, c_n(f * 6.0) - 0.5);
 	vec2 d = f - cwarn.xy;
 	float r = length(d);
 	for (int i = 0; i < 4; i++) if (clee[i].z > 0.0 && r > clee[i].y && r < clee[i].y + 3.6 && abs(sin((atan(d.y, d.x) - clee[i].x) * 0.5)) < clee[i].z * 0.5) return 1.0;

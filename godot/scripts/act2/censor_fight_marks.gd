@@ -108,6 +108,8 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 		"cens:hall":
 			# (IN THE LIGHT the day's shafts stand in the hall as he is gone)
 			return _here(p) and (not p["src"].dead or (Anew.IN_LIGHT and p["src"].h2 != null and float(p["src"].h2.light.over) < 9.5))
+		"cens:hem":
+			return _here(p) and not p["src"].dead
 		"cens:hush":
 			return _hush_step(P, p, t)
 		"cens:flood":
@@ -253,10 +255,12 @@ static func draw(P, p: Dictionary) -> void:
 				var big := 1.35 if float(H["glow"]) > 0.0 else 1.0
 				_glow_at(P, New._at(p["src"].world), 190.0 * big, Word.colour(H["w"]), 0.26, 0.5)
 				_glow_at(P, New._at(p["src"].world), 96.0 * big, Word.colour(H["w"]), 0.3, 0.5)
-			if Anew.IN_LIGHT:
-				_hem_pool(P, p["src"])
-			else:
+			if not Anew.IN_LIGHT:
 				_skirt(P, p["src"])
+			return
+		"cens:hem":
+			if _here(p) and not p["src"].dead:
+				_hem_pool(P, p["src"])
 			return
 		"cens:drawn":
 			if Anew.IN_LIGHT:
@@ -393,12 +397,13 @@ static func _wells_up(P, p: Dictionary, o: Vector2, f: Vector2, long: float, hal
 	var line := lerpf(2.0, 3.6, New._e(0.1, 0.8, k))
 	var blots: Array = []
 	for b in _blots(p, k):
-		blots.append([New._at(o + f * float(b[0]) + side * float(b[1])).round(), b[2]])
+		blots.append([New._at(o + f * float(b[0]) + side * float(b[1])).round(), b[2], b[3]])
 	for pass_no in 2:
 		for b in blots:
 			# (a round on the floor, as we see it: twice as wide as high)
 			var r: float = float(b[1]) * 45.25
-			var more := line if pass_no == 0 else 0.0
+			# (its rim is ink's, here thick, there thin: no drawn frame)
+			var more := line * (0.55 + 0.85 * float(b[2])) if pass_no == 0 else 0.0
 			P.draw_set_transform(b[0], 0.0, Vector2(1.0, (r * 0.5 + more) / (r + more)))
 			P.draw_circle(Vector2.ZERO, r + more, rim if pass_no == 0 else New.DEEP)
 	P.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -416,15 +421,19 @@ static func _blots(p: Dictionary, k: float) -> Array:
 	var a0 := -0.5
 	var a1: float = float(p["a"]) + 0.2
 	var wide: float = float(p["w"]) + A1.HERO_R * 0.5
-	var n := ceili((a1 - a0) / 0.36)
+	var n := ceili((a1 - a0) / 0.42)
 	var out: Array = []
 	for i in n:
-		for j in 3:
-			var g := New._e(0.3 * _h(i * 3 + j, s), 0.3 * _h(i * 3 + j, s) + 0.45, k)
+		for j in 4:
+			var h := _h(i * 4 + j, s)
+			var g := New._e(0.3 * h, 0.3 * h + 0.5, k)
 			if g <= 0.0:
 				continue
-			var full := (0.33 + 0.1 * _h(i * 3 + j, s + 1)) * wide / 0.77
-			out.append([clampf(a0 + (a1 - a0) * (i + 0.25 + 0.5 * _h(i * 3 + j, s + 3)) / n, a0 + full * 0.8, a1 - full * 0.8), (j - 1) * (wide - full * 0.96), full * (0.25 + 0.75 * g)])
+			# (the outer rows' blots are of all sizes and stand in and out: a torn edge; two rows between them fill it)
+			var outer: bool = j == 0 or j == 3
+			var full := (0.24 + 0.26 * _h(i * 4 + j, s + 1) if outer else 0.4) * wide / 0.77
+			var v := (wide - full * (0.92 + 0.12 * _h(i * 4 + j, s + 7))) * (-1.0 if j == 0 else 1.0) if outer else (j - 1.5) * 0.5 * wide
+			out.append([clampf(a0 + (a1 - a0) * (i + 0.15 + 0.7 * _h(i * 4 + j, s + 3)) / n, a0 + full * (0.7 + 0.4 * _h(i + j, s + 9)), a1 - full * (0.8 + 0.3 * _h(i + j, s + 11))), v, full * (0.22 + 0.78 * g), _h(i * 4 + j, s + 13)])
 	return out
 
 
