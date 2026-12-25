@@ -516,10 +516,14 @@ function braid(b: Solid7, m: RStuffs, h: RBones, H: Head, p: RPose): void {
 export const CROWN5 = [0, 1, 2, 3, 4].map((i) => IVORY.map(([r, g, c]) => [r > 128 ? r - 1 - i : r + 1 + i, g, c] as const));
 export const CROWN5_LIT = [2, 2, 3, 3, 4, 4, 5].map((t) => LIGHT[t]);
 /** Where they stand round her head (0 before her, 180 behind), in the order in which they are lit; how long each is; how far it leans out. */
-export const ROUND = [[180, 9.8, 0.14], [-130, 9.8, 0.3], [130, 9.8, 0.3], [-80, 9.4, 0.46], [80, 9.4, 0.46]] as const;
+export const ROUND = [[180, 9.8, 0.14], [-146, 9.6, 0.34], [146, 9.6, 0.34], [-86, 9.8, 0.52], [86, 9.8, 0.52]] as const;
 // --- HER CROWN: a band of tarnished silver from ear to ear round the back of her head, and in it five long bones as thick as fingers: a high collar of them
-function crown(b: Solid7, m: RStuffs, H: Head, dead: number, t: number, marked = false): void {
-  const { at, fu, ff, fl } = H, RX = 6.3, RY = 6.1, OX = -0.3, Z = 4.0;
+/** A small flame, three pictures of it: a dim, b light, c its heart; its foot is the middle of the last row. */
+const FLAME = [['..a..', '..b..', '.bb..', '.bcb.', 'bcccb', '.bcb.'], ['.a...', '.ab..', '.bb..', 'bccb.', 'bcccb', '.bcb.'], ['...a.', '..b..', '..bb.', '.bcb.', 'bcccb', '.bcb.']] as const;
+/** The flame on each bone in tones of its own (`marked`): the game's list of colours lets so many burn, and the others are not seen. */
+export const FLAME5: RGB[][] = [0, 1, 2, 3, 4].map((i) => [2, 3, 5].map((t) => [LIGHT[t][0] + 1 + i, LIGHT[t][1], LIGHT[t][2]] as const));
+function crown(b: Solid7, m: RStuffs, H: Head, dead: number, marked = false): V3[] {
+  const { at, fu, ff, fl } = H, RX = 6.3, RY = 6.1, OX = -0.3, Z = 4.0, tips: V3[] = [];
   const ringAt = (z: number, o: number): V3[] => Array.from({ length: 15 }, (_, j) => { const d = 60 + (240 * j) / 14; return at(OX + (RX + o) * cos(d), (RY + o) * sin(d), z); });
   b.loft('band', m.silver, [ringAt(Z - 1.1, 0.1), ringAt(Z - 1.0, 0.9), ringAt(Z + 0.9, 1.0), ringAt(Z + 1.0, 0.1)], { open: true });
   ROUND.forEach(([d, L, lean], i) => {
@@ -530,13 +534,9 @@ function crown(b: Solid7, m: RStuffs, H: Head, dead: number, t: number, marked =
     b.loft(`cup${i}`, m.silver, along([{ p: P(-0.06), x: 1.2, y: 1.4 }, { p: P(0.1), x: 1.5, y: 1.8 }, { p: P(0.16), x: 1.2, y: 1.4 }], o, 6), { cap: [true, true] });
     b.loft(`bone${i}`, own, along(([[0.1, 1.15], [0.3, 0.98], [0.6, 0.92], [0.82, 1.1], [0.93, 1.2]] as const).map(([k, x]) => ({ p: P(k), x, y: x })), o, 6), { cap: [true, true] });
     for (const g of [-1, 1]) b.ball(`bone${i}`, own, sum(P(0.96), mul(s, g * 1.15), mul(dir, g * 0.25)), mul(o, 1.25), mul(s, 1.25), mul(dir, 1.5), 3, 6, g * 0.03);
-    if (lit || marked) {
-      const from = b.tris.length, c = P(1.02), w = Math.sin((t * 2 + i * 0.37) * Math.PI * 2);
-      for (const [x, z0, z1, r, tone] of [[0, 0.2, 6.2, 1.6, 3], [0.1, 0.2, 3.8, 0.9, 5]] as const) { const f1 = b.tris.length; b.loft(`flame${i}`, m.light, along([0, 0.3, 0.65, 1].map((k) => ({ p: add(c, [w * k * 0.7 + x, 0, z0 + (z1 - z0) * k]), x: r * [0.8, 1, 0.6, 0.1][Math.round(k * 3)], y: r * [0.8, 1, 0.6, 0.1][Math.round(k * 3)] })), [1, 0, 0], 5), { cap: [true, true] }); toned(b, f1, m.light, tone); }
-      void from;
-      if (!marked) b.glows.push({ a: P(0.7), b: add(c, [0, 0, 4]), r: 3, k: 0.5 });
-    }
+    tips.push(P(1.0)); if (lit) b.glows.push({ a: P(0.7), b: add(P(1), [0, 0, 5]), r: 3, k: 0.5 });
   });
+  return tips;
 }
 
 // --- THE SCYTHE. The haft is crooked where no hand goes; every place on it is told from its foot, 0 to 1.
@@ -554,7 +554,7 @@ export const ravenBladeLine = (top: V3, way: V3, blade: V3, grow = 0, n = 8, loo
 /** Where her blade's edge is, root to point, at a pose. */
 export const ravenEdge = (p: RPose): V3[] => { const h = ravenBones(p); return ravenBladeLine(h.top, h.way, h.blade, p.grow); };
 
-export function layScythe(b: Solid7, m: RStuffs, h: { butt: V3; top: V3; way: V3; blade: V3 }, grow: number, edge: number, t: number, o: { look?: ScytheLook; as?: Grown; rag?: V3 } = {}): void {
+export function layScythe(b: Solid7, m: RStuffs, h: { butt: V3; top: V3; way: V3; blade: V3 }, grow: number, edge: number, t: number, o: { look?: ScytheLook; as?: Grown; rag?: V3; see?: V3 } = {}): void {
   const { butt, top, way, blade } = h, n = norm(cross(way, blade)), g = o.as ?? ravenGrowth(grow, o.look);
   const on = (k: number): V3 => { let i = 0; while (i < CROOK.length - 2 && k > CROOK[i + 1][0]) i++; const A = CROOK[i], B = CROOK[i + 1], u = clamp((k - A[0]) / (B[0] - A[0])); return sum(butt, mul(way, HAFT * k), mul(blade, mix(A[1], B[1], u)), mul(n, mix(A[2], B[2], u))); };
   const tube = (name: string, stuff: number, ks: readonly number[], r: number, dk = 0): void => b.loft(name, stuff, along(ks.map((k) => ({ p: on(k), x: r, y: r })), blade, 6), { cap: [true, true], dk: () => dk });
@@ -568,16 +568,16 @@ export function layScythe(b: Solid7, m: RStuffs, h: { butt: V3; top: V3; way: V3
   { const a = on(0.6), w = o.rag ?? [0, 0, 0], d1 = norm(sum(mul(blade, -0.7), mul(n, 0.35), [0, 0, -0.7], mul(w, 0.12))), d2 = norm(sum(mul(blade, -0.25), [0, 0, -1], mul(w, 0.2))), q = add(a, mul(d1, 4.2)), z = add(q, mul(d2, 5)), s = norm(cross(d1, [0.3, 0.5, 0.8])); b.quad('ragend', m.garnet, add(a, mul(s, 0.9)), add(q, mul(s, 1.5)), sub(q, mul(s, 1.3)), sub(a, mul(s, 0.9)), 0.06, m.wine); b.quad('ragend', m.garnet, add(q, mul(s, 1.5)), add(z, mul(s, 1.2)), sub(z, mul(s, 0.2)), sub(q, mul(s, 1.3)), -0.04, m.wine); }
   tube('wire1', m.silver, [0.9, 0.955], 1.55);
   // THE BLADE: a back, a hollow, a bevel; hammered, so that no two hands' breadths of it lie quite alike; three nicks; the ground edge
-  const N = o.as ? 24 : grow > 0.05 || o.look === 'moon' ? 14 : 10, th = 1.15 + 0.3 * grow, P = Array.from({ length: N + 1 }, (_, i) => { const q = bladePlace(top, way, blade, g, i / N); return o.as ? { ...q, c: add(q.c, mul(n, (5 * i) / N)) } : q; }), hot = edge > 0.5, from = b.tris.length;
+  const N = o.as ? 32 : grow > 0.05 ? 12 + Math.round(5 * grow) : o.look === 'moon' ? 14 : 10, th = 1.15 + 0.3 * grow, P = Array.from({ length: N + 1 }, (_, i) => { const q = bladePlace(top, way, blade, g, i / N); return o.as ? { ...q, c: add(q.c, mul(n, (5 * i) / N)) } : q; }), hot = edge > 0.5, from = b.tris.length;
   type Q = (typeof P)[number];
-  const cut = (i: number): number => (i === Math.round(N * 0.3) || i === Math.round(N * 0.6) ? 0.2 : 0), back = (q: Q): V3 => add(q.c, mul(q.o, q.w * 0.5)), rim = (q: Q, s: number): V3 => sum(q.c, mul(q.o, q.w * 0.36), mul(q.n, s * th)), mid = (q: Q, s: number): V3 => sum(q.c, mul(q.o, q.w * 0.02), mul(q.n, s * th * 0.7)), low = (q: Q, i: number): V3 => sum(q.c, mul(q.o, -q.w * (0.3 - cut(i)))), lip = (q: Q, i: number): V3 => sum(q.c, mul(q.o, -q.w * (0.5 - cut(i)) - 0.5));
+  const cut = (i: number): number => (i === Math.round(N * 0.3) || i === Math.round(N * 0.6) ? Math.min(0.2, 1.7 / P[i].w) : 0), back = (q: Q): V3 => add(q.c, mul(q.o, q.w * 0.5)), rim = (q: Q, s: number): V3 => sum(q.c, mul(q.o, q.w * 0.36), mul(q.n, s * th)), mid = (q: Q, s: number): V3 => sum(q.c, mul(q.o, q.w * 0.02), mul(q.n, s * th * 0.7)), low = (q: Q, i: number): V3 => sum(q.c, mul(q.o, -q.w * (0.3 - cut(i)))), lip = (q: Q, i: number): V3 => sum(q.c, mul(q.o, -q.w * (0.5 - cut(i)) - 0.5));
   for (let i = 0; i < N; i++) {
     const A = P[i], B = P[i + 1], k = (rnd(i, 4) - 0.5) * 0.16;
     for (const s of [-1, 1]) { b.quad('blade', m.steel, back(A), back(B), rim(B, s), rim(A, s), 0.16); b.quad('blade', m.steel, rim(A, s), rim(B, s), mid(B, s), mid(A, s), -0.12 + k); b.quad('blade', m.steel, mid(A, s), mid(B, s), low(B, i + 1), low(A, i), 0.02 - k); }
     b.quad('edge', hot ? m.light : m.ground, low(A, i), low(B, i + 1), lip(B, i + 1), lip(A, i));
   }
   if (hot) toned(b, from, m.light, 4);
-  if (grow > 0.05) climbed(b, (t) => { const q = bladePlace(top, way, blade, g, t); return o.as ? { ...q, c: add(q.c, mul(n, 5 * t)) } : q; }, grow, !!o.as);
+  if (grow > 0.05) climbed(b, (t) => { const q = bladePlace(top, way, blade, g, t); return o.as ? { ...q, c: add(q.c, mul(n, 5 * t)) } : q; }, grow, !!o.as, o.see ?? [0.6, -0.6, 0.5]);
   // THE RAVEN'S SKULL under which it sits: a round brain pan on the haft's head, a deep eye, the long beak over the blade's back, hooked at its end
   const bk = norm(add(blade, mul(way, -0.06))), bu = sq(way, bk), c = sum(top, mul(way, 1.0), mul(blade, -0.4)), row = (x: number, y: number, u: number, l: number, w: number): V3[] => [[0, u], [0.8, u * 0.6], [1, 0], [0.75, -l * 0.7], [0, -l], [-0.75, -l * 0.7], [-1, 0], [-0.8, u * 0.6]].map(([a, h1]) => sum(c, mul(bk, x * 1.1), mul(bu, (y + h1) * 1.12), mul(n, a * w * 1.12)));
   b.loft('skull', m.bone, [row(-4.4, -0.2, 1.0, 1.2, 1.0), row(-3.2, 0, 2.4, 2.2, 2.3), row(-1.0, 0.3, 3.0, 2.6, 2.8), row(1.4, 0.2, 2.5, 2.4, 2.4), row(3.0, 0, 1.7, 1.8, 1.7)], { cap: [true, true] });
@@ -598,28 +598,38 @@ function soul(b: Solid7, m: RStuffs, c: V3, t: number, big: number, lean: V3, si
   b.glows.push({ a: c, b: add(c, [0, 0, H * 0.6]), r: 4.6 * big, k: 0.5 });
 }
 
+/** The way to whoever looks at the picture, in her own space. */
+export const seenFrom = (side: WuSide): V3 => { const g = -45 - SPIN[side]; return norm([cos(g), sin(g), 0.6]); };
 /** HER, at a pose, laid as pieces. */
-export function layRaven(p: RPose, side: WuSide, a: RAround = {}, st: Stage = turnedStage(stage('front', 0, 0, { w: 8, h: 8 }), SPIN[side])): { b: Solid7; bones: RBones } {
+export function layRaven(p: RPose, side: WuSide, a: RAround = {}, st: Stage = turnedStage(stage('front', 0, 0, { w: 8, h: 8 }), SPIN[side])): { b: Solid7; bones: RBones; tips: V3[] } {
   const b = new Solid7(), m = ravenStuffs(b), h = ravenBones(p), t = a.t ?? 0;
+  let tips: V3[] = [];
   if (a.only !== 'scythe') {
     const over1 = ((p.tumble % 360) + 360) % 360, turned = over1 > 3 && over1 < 357, H = headOf(h, st, turned || p.shut > 0.7);
-    legs(b, m, h); dress(b, m, h, p); bodice(b, m, h); if (!turned) keepsakes(b, m, h, st, [p.sx, p.sy, 0]); arms(b, m, h, p); mantle(b, m, h, p, litOf(st)); head(b, m, h, H, st); braid(b, m, h, H, p); crown(b, m, H, a.dead ?? 0, t, a.marked);
+    legs(b, m, h); dress(b, m, h, p); bodice(b, m, h); if (!turned) keepsakes(b, m, h, st, [p.sx, p.sy, 0]); arms(b, m, h, p); mantle(b, m, h, p, litOf(st)); head(b, m, h, H, st); braid(b, m, h, H, p); tips = crown(b, m, H, a.dead ?? 0, a.marked);
     if (p.on < 0.15 && !p.thrown && !a.bare && p.gone < 0.4) { const fd = norm(sub(h.haL, h.elL)), fwd = norm(add(fd, [0, 0, -fd[2] * 0.7])), up = sq([0, 0, 1], fwd, h.chest[0]); soul(b, m, at3(h.haL, fwd, 2.6, up, 1.6), t, a.flame ?? 1, [p.sx * 0.05, p.sy * 0.05, 0], side); }
   }
-  if (a.only !== 'her' && !p.thrown && p.gone < 0.9) layScythe(b, m, h, p.grow, p.edge, t, { look: a.scythe, rag: [p.sx, p.sy, 0] });
+  if (a.only !== 'her' && !p.thrown && p.gone < 0.9) layScythe(b, m, h, p.grow, p.edge, t, { look: a.scythe, rag: [p.sx, p.sy, 0], see: seenFrom(side) });
   if (p.tumble) {
     // (once round the line of her own body, as she shoots along the floor)
     const A = h.hips[2], T = p.tumble, c = add(h.waist, mul(A, 2)), way = (n: V3): V3 => sum(mul(n, cos(T)), mul(cross(A, n), sin(T)), mul(A, dot(A, n) * (1 - cos(T)))), turn = (v: V3): V3 => { const q = add(c, way(sub(v, c))); return [q[0], q[1], Math.max(0.3, q[2])]; };
     for (const x of b.tris) { (x as { p: unknown }).p = x.p.map(turn); x.n = way(x.n); }
-    b.dots.forEach((d) => { d.p = turn(d.p); });
+    b.dots.forEach((d) => { d.p = turn(d.p); }); tips = tips.map(turn);
   }
-  return { b, bones: h };
+  return { b, bones: h, tips };
 }
 export interface RPainted { px: Px; drawn: Drawn7; bones: RBones; at: (p: V3) => readonly [number, number] }
 /** HER, PAINTED from one of her eight true sides. `still`: the pose her light is taken from, if she has hardly left it. */
 export function paintRaven(p: RPose, side: WuSide, a: RAround = {}, c: Canvas = RCANVAS, rim: string | null = WU_RIM, still?: { p: RPose; a: RAround }): RPainted {
-  const st: Stage = turnedStage(stage('front', c.ax, c.ay, c), SPIN[side]), { b, bones } = layRaven(p, side, a, st), s = still ? layRaven(still.p, side, still.a, st).b : null;
-  const drawn = paint7(b, st, [], c.w, c.h, rim, s);
+  const st: Stage = turnedStage(stage('front', c.ax, c.ay, c), SPIN[side]), { b, bones, tips } = layRaven(p, side, a, st), s = still ? layRaven(still.p, side, still.a, st).b : null;
+  const drawn = paint7(b, st, [], c.w, c.h, rim, s), px = drawn.px;
+  // (the flames on her crown, laid only where nothing is: a bone that does not burn leaves nothing there)
+  const clock = a.t ?? 0;
+  tips.forEach((tip, i) => {
+    if (!a.marked && i >= (a.dead ?? 0)) return;
+    const [tx, ty] = st.at(tip), F = FLAME[(Math.floor(clock * 12) + i * 2) % 3], ink = a.marked ? FLAME5[i] : [LIGHT[2], LIGHT[3], LIGHT[5]];
+    F.forEach((row, r) => { for (let k = 0; k < 5; k++) { const v = 'abc'.indexOf(row[k]), X = Math.round(tx) - 2 + k, Y = Math.round(ty) - 8 + r, q = (Y * c.w + X) * 4; if (v < 0 || X < 0 || Y < 0 || X >= c.w || Y >= c.h || px.d[q + 3]) continue; const [R, G, B] = ink[v]; px.d[q] = R; px.d[q + 1] = G; px.d[q + 2] = B; px.d[q + 3] = 255; } });
+  });
   return { px: drawn.px, drawn, bones, at: (v) => st.at(v) as readonly [number, number] };
 }
 export type { RGB };

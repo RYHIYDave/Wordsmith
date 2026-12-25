@@ -22,6 +22,9 @@ const ROOM := 260
 ## (where they are read from: a check lays its own elsewhere)
 static var DIR := "res://assets/heroes"
 static var _here := {}
+## THE NECROMANCER PAINTED LIKE THE REST, OFF (`--raven=1` for a run, main.gd): she, her court of five, her champion and her wheel are taken from the files called
+## necromancer_raven* (tools/heroes6_raven_bake.ts) where they are there. Pictures only: no rule, reach, time or number of hers is touched.
+static var RAVEN := false
 
 ## name -> {"n", "fps", "hit", "loop", "tip"}; only what is there
 var lists := {}
@@ -40,8 +43,13 @@ static func is_here(c: String) -> bool:
 	return bool(_here[DIR + c])
 
 
+## Whose files are read for hero `c`.
+static func drawn(c: String) -> String:
+	return "necromancer_raven" if RAVEN and c == "necromancer" and is_here("necromancer_raven") else c
+
+
 static func of(c: String, at_place: String):
-	return new(DIR, c + "_anew", at_place)
+	return new(DIR, drawn(c) + "_anew", at_place)
 
 
 static func number(n: String) -> int:

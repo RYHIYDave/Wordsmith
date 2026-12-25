@@ -10,7 +10,7 @@ import { WU_RIM, turnedStage } from '../warrior_up';
 import type { WuSide } from '../warrior_up';
 import { SPIN, rnd } from './necromancer';
 import type { Canvas, Frame } from './necromancer';
-import { HAFT, layScythe, ravenGrowth, ravenStuffs, toned } from './raven_queen';
+import { HAFT, layScythe, ravenGrowth, ravenStuffs, seenFrom, toned } from './raven_queen';
 import { COURT, courtStuffs } from './raven_court';
 import type { CStuffs, Courtier } from './raven_court';
 
@@ -36,8 +36,8 @@ export function headOn(b: Solid7, m: CStuffs, name: string, c: V3, f: Frame, r: 
   else { b.loft(`${name}h`, m.hair, [row(0.3, 1.02, 1.04, -0.14), row(0.8, 0.94, 0.94, -0.16), row(1.16, 0.5, 0.5, -0.2)], { cap: [false, true] }); b.ball(`${name}k`, m.hair, at(-0.6, 0, 1.2), mul(F, r * 0.6), mul(L, r * 0.62), mul(U, r * 0.54), 3, 7, 0.04); }
 }
 /** WHAT HAS CLIMBED THE BLADE. `place`: a place along it (its middle, the way it runs, its back's way, its side, how broad it is); `grow` 0 to 3; `wheel`: it is thrown. */
-export function climbed(b: Solid7, place: (t: number) => { c: V3; d: V3; o: V3; n: V3; w: number }, grow: number, wheel: boolean): void {
-  const m = courtStuffs(b), many = Math.round((5 + grow * 8) * (wheel ? 1.5 : 1)), reach = wheel ? 1.02 : 0.3 + 0.7 * Math.min(1, grow);
+export function climbed(b: Solid7, place: (t: number) => { c: V3; d: V3; o: V3; n: V3; w: number }, grow: number, wheel: boolean, see: V3): void {
+  const m = courtStuffs(b), many = Math.round((5 + grow * 6) * (wheel ? 1.5 : 1)), reach = wheel ? 1.02 : 0.3 + 0.7 * Math.min(1, grow);
   const long = (name: string, a: V3, c: V3, r: number, ref: V3): void => { b.loft(name, m.bone, along(([[0.05, 1.3], [0.24, 0.95], [0.72, 0.9], [0.95, 1.3]] as const).map(([t, x]) => ({ p: lerp3(a, c, t), x: r * x, y: r * x })), ref, 6), { cap: [true, true] }); for (const t of [0.02, 0.98]) b.ball(`${name}k`, m.joint, lerp3(a, c, t), [r * 1.55, 0, 0], [0, r * 1.55, 0], [0, 0, r * 1.5], 3, 6); };
   for (let i = 0; i < many; i++) {
     const t = ((i + 0.5) / many) * reach * 0.94, q = place(t), s = i % 2 ? 1 : -1, r1 = rnd(i, 3), r2 = rnd(i, 7), c = sum(q.c, mul(q.o, q.w * (0.46 + 0.12 * r1)), mul(q.n, s * (1.5 + r2)));
@@ -48,9 +48,12 @@ export function climbed(b: Solid7, place: (t: number) => { c: V3; d: V3; o: V3; 
     // (a rag here and there, blown back from the way it goes)
     if (i % 5 === 1) { const a = add(c, mul(dir, l * 0.4)), w = mul(q.o, 1.0), e = norm(sum(mul(q.d, -0.7), mul(q.o, 0.9))), stuff = i % 2 ? m.garnet : m.raven2, L = 7 + 2.4 * grow; b.quad(`rg${i}`, stuff, sub(a, mul(q.d, 2.2)), add(a, mul(q.d, 2.2)), sum(a, mul(e, L * 0.55), mul(q.d, 2.6), w), sum(a, mul(e, L * 0.55), mul(q.d, -1.6), w), 0.05, m.wine); b.tri(`rg${i}`, stuff, sum(a, mul(e, L * 0.55), mul(q.d, 2.6), w), sum(a, mul(e, L), mul(q.d, 1.4)), sum(a, mul(e, L * 0.55), mul(q.d, 0.4), w), -0.05, m.wine); b.tri(`rg${i}`, stuff, sum(a, mul(e, L * 0.55), mul(q.d, 0.4), w), sum(a, mul(e, L * 0.84), mul(q.d, -1.6)), sum(a, mul(e, L * 0.55), mul(q.d, -1.6), w), 0.02, m.wine); }
   }
-  // (the heads along its back, no two alike beside each other)
-  const heads = Math.round(grow * 1.7);
-  for (let i = 0; i < heads; i++) { const t = wheel ? 0.12 + (i * 0.84) / heads : 0.14 + (i * 0.62) / Math.max(1, heads), q = place(t), s = i % 2 ? 1 : -1, U = norm(sum(q.o, mul(q.d, 0.2 * s))), F = sq(sum(mul(q.n, s), mul(q.d, 0.35)), U), L = cross(U, F); headOn(b, m, `hd${i}`, sum(q.c, mul(q.o, q.w * 0.5 + 3.4 + 0.5 * grow), mul(q.n, s * 1.2)), [F, L, U], 4.0 + 0.5 * grow, COURT[(i * 2) % 5]); }
+  // (the heads along its back, no two alike beside each other: they look at whoever looks at them, and stand proud of the bones)
+  const heads = Math.round(grow * (wheel ? 2.0 : 1.7)), r = 4.6 + 0.5 * grow;
+  for (let i = 0; i < heads; i++) {
+    const t = wheel ? 0.07 + (i * 0.86) / heads : 0.13 + (i * 0.62) / Math.max(1, heads), q = place(t), U = norm(sum(mul(q.o, 1), mul(q.d, i % 2 ? 0.25 : -0.2))), F = sq(sum(see, mul(q.d, i % 2 ? 0.3 : -0.25)), U), L = cross(U, F);
+    headOn(b, m, `hd${i}`, sum(q.c, mul(q.o, q.w * 0.5 + r * 1.1), mul(see, 3.2)), [F, L, U], r, COURT[(i * 2) % 5]);
+  }
 }
 
 export const RWHEEL: Canvas = { w: 340, h: 300, ax: 170, ay: 220 };
@@ -63,7 +66,7 @@ export const RCURL = [0.3, 0.6, 0.85, 1] as const;
 export function paintRavenWheel(turn: number, side: WuSide, step = 3, curl = 1, c: Canvas = RWHEEL, rim: string | null = WU_RIM): Px {
   const b = new Solid7(), m = ravenStuffs(b), g = ravenGrowth(step), round = mix(g.round, 285, curl), R = mix(g.long / (g.round * D), 38, curl), hub: V3 = [0, 0, HAFT - R + 14], yaw = (YAW[side] ?? 0) * curl, way: V3 = [sin(turn) * cos(yaw), sin(turn) * sin(yaw), cos(turn)], blade: V3 = [cos(turn) * cos(yaw), cos(turn) * sin(yaw), -sin(turn)];
   const top = add(hub, mul(way, R * cos(16) + 2)), butt = add(top, mul(way, -HAFT));
-  layScythe(b, m, { butt, top, way, blade }, step, 1, 0, { as: { long: R * round * D, wide: g.wide, round } });
+  layScythe(b, m, { butt, top, way, blade }, step, 1, 0, { as: { long: R * round * D, wide: g.wide, round }, see: seenFrom(side) });
   return paint7(b, turnedStage(stage('front', c.ax, c.ay, c), SPIN[side]), [], c.w, c.h, rim).px;
 }
 /** ONE BONE that flies (to the blade, out of a burst): 0 a long one, 1 a rib, 2 a splinter; turned over. */

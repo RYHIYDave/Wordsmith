@@ -5,15 +5,47 @@
 extends "res://scripts/heroes/six_look.gd"
 
 
-func _dead_set():
+func _dead_set(d := {}):
+	if _raven():
+		var who: String = COURT[posmod(int(d.get("slot", 1)), COURT.size())]
+		var S = Sets.get_set("necromancer_raven_%s%s" % [who, "_small" if kit.h.has("ncmore") else ""])
+		return S if S != null else Sets.get_set("necromancer_raven_" + who)
 	return Sets.get_set("necromancer_anew_small" if kit.h.has("ncmore") else "necromancer_anew_dead")
+
+
+# --- (PAINTED LIKE THE REST, six_art.gd RAVEN, off) HER COURT: five who were somebody. Who stands where is told by his place round her (necromancer.gd by_her: 0 at her left side,
+# 1 to 3 behind her, 4 at her right), so that two alike never stand beside each other. ---
+const COURT := ["digger", "guard", "lady", "cook", "jester"]
+
+
+func _raven() -> bool:
+	return Sets.RAVEN and Sets.drawn("necromancer") != "necromancer"
+
+
+func _giant_set():
+	return Sets.get_set("necromancer_raven_champion" if _raven() else "necromancer_anew_giant")
+
+
+func _wheel_set():
+	return Sets.get_set("necromancer_raven_wheel" if _raven() else "necromancer_anew_wheel")
+
+
+## (who stood where a moment ago: what is told of one who is gone says only where he was)
+var _stood := {}
+func _who_was(p: Vector2) -> Dictionary:
+	var best := {}
+	for k in _stood:
+		if best.is_empty() or (_stood[k]["p"] as Vector2).distance_to(p) < (best["p"] as Vector2).distance_to(p):
+			best = _stood[k]
+	return best
 
 
 ## As her blow is wound up, so are theirs: each goes for whom it will strike.
 var _wound := false
 func stands_now(dt: float) -> void:
 	var D = _dead_set()
-	var G = Sets.get_set("necromancer_anew_giant")
+	var G = _giant_set()
+	var court := _raven()
 	var wind: bool = not kit.windup.is_empty() and int(kit.windup["skill"]) == 0
 	if wind and not _wound:
 		for d in kit.dead:
@@ -37,6 +69,9 @@ func stands_now(dt: float) -> void:
 			d["way"] = went
 		var side := side_of(d.get("way", kit.h.face))
 		var giant: bool = kit.h.has("ncgiant") and int(d["n"]) >= 2 and G != null
+		if court:
+			D = _dead_set(d)
+			_stood[int(d["id"])] = {"p": p, "slot": d["slot"]}
 		var S = G if giant else D
 		if S == null:
 			continue
@@ -58,7 +93,9 @@ func stands_now(dt: float) -> void:
 		if f.is_empty():
 			f = S.pic(pre + ("run" if float(d["still"]) < 0.08 else "stand"), _t + float(d["id"]) * 0.21, side)
 		stand("dead%d" % d["id"], f, p)
-	var W = Sets.get_set("necromancer_anew_wheel")
+	if _stood.size() > 24:
+		_stood.erase(_stood.keys()[0])
+	var W = _wheel_set()
 	for i in kit.wheels.size():
 		var w: Dictionary = kit.wheels[i]
 		if W == null:
@@ -77,13 +114,14 @@ func stands_now(dt: float) -> void:
 func told(e: Dictionary, fx) -> void:
 	if kit.own() and _dead_set() != null:
 		var p := Vector2(e.get("x", 0.0), e.get("y", 0.0))
+		var whose := _dead_set(_who_was(p) if _raven() else {})
 		match str(e["t"]):
 			"ncGone", "ncClimb":
-				play(_dead_set(), "dead_crumble", p, 0, {"stands": true})
+				play(whose, "dead_crumble", p, 0, {"stands": true})
 				if e["t"] == "ncClimb":
-					play(Sets.get_set("necromancer_anew_wheel"), ["bone_long", "bone_rib", "bone_splinter"].pick_random(), kit.h.world, 0, {"up": 60.0})
+					play(_wheel_set(), ["bone_long", "bone_rib", "bone_splinter"].pick_random(), kit.h.world, 0, {"up": 60.0})
 			"ncBurst":
-				play(_dead_set(), "dead_burst", p, side_of(kit.h.face), {"stands": true})
+				play(whose, "dead_burst", p, side_of(kit.h.face), {"stands": true})
 				fx.spray(p.x, p.y, 10, PackedColorArray([BONE[0], BONE[1], BONE[2]]), 3.0, 80.0, 8.0)
 			"ncSwap":
 				fx.spray(e["x"], e["y"], 8, cols(), 1.4, 50.0, 4.0)

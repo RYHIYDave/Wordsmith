@@ -1530,6 +1530,9 @@ func _ready() -> void:
 	if _arg("heroes6") != "":
 		SixHeroes.HEROES6 = _arg("heroes6") == "1"
 	SixHeroes.OPEN = _arg("heroes6open") == "1"
+	# (THE NECROMANCER PAINTED LIKE THE REST, off: `--raven=1` for a run: heroes/six_art.gd RAVEN)
+	if _arg("raven") != "":
+		preload("res://scripts/heroes/six_art.gd").RAVEN = _arg("raven") == "1"
 	if _arg("sixshut") == "0":
 		SixHeroes.SHUT = []
 	SixHeroes.install()
