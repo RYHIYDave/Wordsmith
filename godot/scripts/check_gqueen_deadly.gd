@@ -24,6 +24,8 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 	for b in r["blows"]:
 		var k := str(b["mv"]).trim_prefix("gqueen:")
 		hits[k] = int(hits.get(k, 0)) + (1 if int(b["idx"]) <= 1 else 0)
+	print("GQPIECES " + JSON.stringify(FK.told))
+	FK.told = {}
 	print("GQHITS " + JSON.stringify({"cls": cls, "hand": player, "far": M._arg("far"), "used": used, "hits": hits}))
 	return r
 

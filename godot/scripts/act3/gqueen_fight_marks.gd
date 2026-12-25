@@ -30,7 +30,7 @@ const MELT := 0.7
 const BITE := {"every": 0.7, "half": 0.7}
 const Things := preload("res://scripts/act3/gqueen_things.gd")
 const Sign := preload("res://scripts/act3/gqueen_signs.gd")
-const PAWN := {"life": 3, "hop": 0.34, "high": 30.0, "idle": 0.35, "lean": 0.55, "fall": 0.17, "half": 0.62, "steps": 7, "most": 17.0, "gap": 0.45}
+const PAWN := {"life": 3, "hop": 0.34, "high": 30.0, "idle": 0.35, "lean": 0.45, "fall": 0.17, "half": 0.62, "steps": 7, "most": 17.0, "gap": 0.45}
 const SECOND := {"rise": 0.55, "hit": 1.29, "long": 1.85, "reach": 2.3}
 ## (the owner of her ring: “It’s good.  But let’s spread it into a big circle maybe 1/2 the arena in diameter and give each mirror a HP bar”: nine tiles across, as he then saw it)
 const RING := {"r": 4.5, "n": 6, "rise": 0.4, "long": 6.4, "shake": 1.3, "aim": 0.55, "life": 2, "hit": 0.8, "wrong": 0.5, "flies": 0.3}
@@ -367,6 +367,12 @@ static func _mid(s: Vector2i) -> Vector2:
 	return Vector2(s) + Vector2(0.5, 0.5)
 
 
+## (for the checks: what became of her pieces)
+static var told := {}
+static func _tell(what: String) -> void:
+	told[what] = int(told.get(what, 0)) + 1
+
+
 static func _pawn(P, p: Dictionary, dt: float) -> bool:
 	var hero = P.hero
 	var src = p["src"]
@@ -381,10 +387,12 @@ static func _pawn(P, p: Dictionary, dt: float) -> bool:
 	var shake := 0.0
 	var live: bool = src != null and is_instance_valid(src) and not src.dead and not p.get("over", false)
 	if not live or float(p["t"]) > float(PAWN["most"]):
+		_tell("over" if p.get("over", false) else ("old" if live else "she died"))
 		_burst(P, p, at)
 		return false
 	# (she goes through it: her own doing)
 	if src.h2._id() == "gqueen:fly" and src.world.distance_to(at) < 0.8:
+		_tell("she flew through")
 		_burst(P, p, at)
 		return false
 	match st:
@@ -396,10 +404,13 @@ static func _pawn(P, p: Dictionary, dt: float) -> bool:
 		"stand":
 			var side := 0
 			if u > 0.2 and hero.alive:
+				# (at where he will be: it leans when he is on that square, or about to be)
+				var to: Vector2 = hero.world + (src.h2.a1.get("hv", Vector2.ZERO) as Vector2) * 0.32
 				for k in [-1, 1]:
-					if hero.world.distance_to(_mid(s + f + Vector2i(-f.y, f.x) * k)) < 0.72:
+					if to.distance_to(_mid(s + f + Vector2i(-f.y, f.x) * k)) < 0.62:
 						side = k
 			if side != 0:
+				_tell("leans")
 				p["st"] = "lean"
 				p["s"] = 0.0
 				p["side"] = side
@@ -450,6 +461,7 @@ static func _pawn(P, p: Dictionary, dt: float) -> bool:
 			if u >= float(PAWN["fall"]):
 				var on := _mid(s + f + Vector2i(-f.y, f.x) * int(p["side"]))
 				if hero.alive and absf(hero.world.x - on.x) <= float(PAWN["half"]) and absf(hero.world.y - on.y) <= float(PAWN["half"]) and A1.open_to(hero):
+					_tell("strikes")
 					P._hurt(p, p["dmg"], on)
 				hero.kick(2.5)
 				_burst(P, p, at.lerp(on, 0.75))
@@ -1019,6 +1031,9 @@ static func _end(P, p: Dictionary) -> void:
 	if (p.get("panes", []) as Array).is_empty():
 		_last_glass(P, p, src, at)
 	var g = p["panes"][0]
+	# (whole again, if she was half seen through for him who stood behind her: gqueen_fight.gd _let_him_be_seen)
+	if is_instance_valid(src) and src is Node and t < 1.0 and src.get("_sprite") != null:
+		src._sprite.modulate.a = move_toward(src._sprite.modulate.a, 1.0, 6.0 * P.get_process_delta_time())
 	# (she turns to it as she sinks)
 	if is_instance_valid(src) and src is Node and t < 1.0:
 		var was: float = p["from"]
