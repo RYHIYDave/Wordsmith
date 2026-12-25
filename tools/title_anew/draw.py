@@ -50,3 +50,15 @@ def tidy(im, where, n=2):
     for _ in range(n):
         k = im.astype(np.int64); key = (k[..., 0] << 16) + (k[..., 1] << 8) + k[..., 2]; nb = np.stack([np.roll(key, (a, b), (0, 1)) for a in (-1, 0, 1) for b in (-1, 0, 1) if a or b]); same = (nb == key).sum(0); bad = where & (same < 2); ys, xs = np.nonzero(bad)
         for y, x in zip(ys, xs): v, c = np.unique(nb[:, y, x], return_counts=True); q = int(v[c.argmax()]); im[y, x] = (q >> 16, q >> 8 & 255, q & 255)
+def plume(P, foot, high, w0, w1, drift, tones, seed=1, ks=(.20, .38, .56), behind=None, light=(-1, .7), thin=.0):
+    """STEAM off water: one torn column that widens and leans as it goes up, its folds with an edge to them, lit from one side (`light`: from where), thinner and thinner."""
+    H, W = P.im.shape[:2]; y, x = np.mgrid[0:H, 0:W].astype(np.float32); px, py = x - P.ox, y - P.oy; x0, y0 = foot; t = (y0 - py) / high; tc = np.clip(t, 0, 1)
+    A = noise(W + 40, H + 40, 26, seed) - .5; B = noise(W + 40, H + 40, 11, seed + 1) - .5
+    def at(N, a, b): return N[np.clip(b + 20, 0, H + 39).astype(int), np.clip(a + 20, 0, W + 39).astype(int)]
+    cx = x0 + drift * tc ** 1.25 + 7 * np.sin(tc * 6.5 + seed) * tc; w = w0 + (w1 - w0) * tc ** .75; sx, sy = x + 26 * at(A, x, y) + 9 * at(B, x, y), y * .72 + 30 * at(A, y % W, x % H)
+    n1, n2, n3 = noise(W + 40, H + 40, 21, seed + 2), noise(W + 40, H + 40, 10, seed + 3), noise(W + 40, H + 40, 5, seed + 4)
+    b = np.abs(2 * at(n1, sx, sy) - 1) * .58 + np.abs(2 * at(n2, sx, sy) - 1) * .29 + np.abs(2 * at(n3, sx, sy) - 1) * .13
+    v = 1 - np.abs((px - cx) / w) ** 1.7 + (b - .36) * 2.3 - .26 - (.30 + thin) * tc; v[(t < -.02) | (t > 1.15)] = -1; L = np.roll(v, (int(np.sign(light[1])) * 2, int(np.sign(light[0])) * 2), (0, 1)) - v
+    m = np.ones((H, W), bool) if behind is None else P.r['z'] > behind; T = np.array([rgb(q) for q in tones], np.float32)
+    for i, (lo, k) in enumerate(zip((.0, .30, .62), ks)):
+        q = m & (v > lo); tn = np.clip(1.2 + i * .8 + np.sign(L) * -1 * (np.abs(L) > .07) + (L < -.22) * 1.0, 0, len(tones) - 1).round().astype(int); a = k if i == 0 else (k - ks[i - 1]) / (1 - ks[i - 1]); a = np.where(tc > .78, a * .6, a)[..., None]; P.im[q] = (P.im * (1 - a) + T[tn] * a)[q]

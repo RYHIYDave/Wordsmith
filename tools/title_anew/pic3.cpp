@@ -5,7 +5,7 @@
 #include "smith.h"
 #include "eye.h"
 int main(int c, char **v) {
-  Args A = args(c, v); Scene S; inks(S); lights(S); letterInks(S); smithInks(S); eyeInks(S);
+  Args A = args(c, v); Scene S; const bool tall = A.what == "tall"; /* (for a picture not much wider than it is high: the name in two rows) */ inks(S); lights(S); letterInks(S); smithInks(S); eyeInks(S);
   S.stuff("brick", ramp({"#120c20", "#20142c", "#321e36", "#482a3c", "#623a42", "#7e4e4a", "#9c6a58", "#c0927a", "#e8c8a8"})); S.M[S.m("brick")].tint = .7f;
   S.stuff("dark", ramp({"#0b0a1c", "#131029", "#1c1836", "#282244", "#383054", "#4c4268", "#665c80", "#8a80a0", "#b8b0c4"}));
   S.stuff("coal", ramp({"#0c0818", "#180e20", "#2a1626", "#42202c", "#5e3030", "#7c4638", "#a06a4c", "#c89a70", "#f0d0a0"}));
@@ -17,8 +17,8 @@ int main(int c, char **v) {
   int ho = S.m("hot"), iw = S.m("wood");
   // --- THE LETTERS --- (z -1; the O greater than the rest, so that somebody can look through it)
   const F z0 = -1.0f, k = sc * D / (D - z0); const F hh = 75 / k, foot = Y(131, z0); const F wide = .82f; F widths[9]; F sum = 0; const F gap = 3.6f / k; int i = 0; for (auto &L : letters()) { widths[i] = L.c == 'O' ? 94 / k : L.c == 'I' ? L.w * hh : L.w * hh * wide; sum += widths[i++]; } sum += gap * 8;
-  F x = X(322, z0) - sum / 2; i = 0; V oAt; F oH = 0; for (auto &L : letters()) {
-    bool O = L.c == 'O'; F h = O ? 100 / k : hh, y0 = O ? foot - 14 / k : foot + (h1(i, 5) - .5f) * 5 / k, tilt = i == 5 ? -4.f : (h1(i, 6) - .5f) * 1.6f; F sx = widths[i] / (L.w * h);
+  F x = tall ? X(96, z0) : X(322, z0) - sum / 2; i = 0; V oAt; F oH = 0; for (auto &L : letters()) {
+    if (tall && i == 4) x = X(296, z0); const F ft = tall ? Y(i < 4 ? 43 : 139, z0) : foot; bool O = L.c == 'O'; F h = O ? 100 / k : hh, y0 = O ? ft - 14 / k : ft + (h1(i, 5) - .5f) * 5 / k, tilt = i == 5 ? -4.f : (h1(i, 6) - .5f) * 1.6f; F sx = widths[i] / (L.w * h);
     T t = at({x + widths[i] / 2, y0 + h / 2, z0}) * turn(0, 0, tilt); t.s = 1; T l; l.a = {sx, 0, 0}; (void)l;
     // (narrowed: the letter's own x is drawn together; its thickness stays)
     { Scene tmp; (void)tmp; } F heat = i == 7 ? .66f : i == 8 ? .84f : 0; const Letter *lp = &L; (void)lp;
@@ -30,13 +30,14 @@ int main(int c, char **v) {
       for (F f : {-1.f, 1.f}) { if (L.c == 'I' && f > 0) continue; F a = L.c == 'I' ? 0 : f * widths[i] * (O ? .30f : L.c == 'T' ? .27f : .36f), y = h * (O ? .40f : .47f); V b = t.out({a, y, 0}); if (!one) chain(P, "iron", b, {b.x + f * .06f, Y(-170, z0), z0 - .05f}, (O ? 7.8f : 6.6f) / k, 0, .32f); else if (L.c != 'I') chain(P, "iron", b, kn, 5.4f / k, 0, .32f); }
       if (one) chain(P, "iron", kn, {kn.x + .05f * (h1(i, 9) - .5f), Y(-170, z0), z0 - .05f}, 6.8f / k, 0, .32f); }
     x += widths[i] + gap; i++; }
+  fprintf(stderr, "O %.0f %.0f\n", 316.5f + oAt.x * k, 150 + (2.0f - oAt.y) * k);
   // --- WHAT LOOKS THROUGH THE O ---
   { S.who = 2; F r = 1.02f; V e = oAt + V{.03f, .02f, -1.30f}; wetEye(S, at(e) * turn(4, -6, -4), r * 1.06f, -.20f, -.11f, 1.06f, .10f);
     // (the tongue it sits on, knotted flesh; his jaws to both sides, their spikes)
-    int iv = S.m("ivory"); vector<V> tw{e + V{.15f, -.20f, -1.05f}, e + V{.55f, -1.25f, -.95f}, e + V{1.15f, -2.30f, -.70f}, e + V{1.55f, -3.4f, -.5f}}; vector<F> tr{1.10f, 1.05f, .98f, .95f};
-    P("lid", e + V{.7f, -1.7f, -.8f}, {2.4f, 2.9f, 1.7f}, [tw, tr](V p) { F d = 9; for (int i = 0; i < 3; i++) d = i ? smin(d, cap(p, tw[i], tw[i + 1], tr[i], tr[i + 1]), .3f) : cap(p, tw[0], tw[1], tr[0], tr[1]); F t; along(p, tw[0], tw[3], t); F k = t * 21 + 2.6f * n3(p * 1.7f, 3) + p.x * .8f; return (d - .075f * std::sin(k) - .07f * (n3(p * 3.6f, 5) - .5f)) * .55f; }, [tw](V p, Surf &s) { F t; along(p, tw[0], tw[3], t); F k = t * 21 + 2.6f * n3(p * 1.7f, 3) + p.x * .8f; F q = std::sin(k); if (q < -.72f) s.v -= 1.9f; else if (q > .8f) s.v += .6f; if (n3(p * 7, 8) > .73f) s.v -= 1.1f; s.v -= .5f; }, .6f);
-    struct Jw { V a, b, c; F r; }; for (auto &j : {Jw{e + V{2.1f, -3.0f, -2.0f}, e + V{3.6f, -1.2f, -2.3f}, e + V{5.0f, .8f, -2.6f}, .95f}, Jw{e + V{-1.7f, -3.0f, -2.0f}, e + V{-2.7f, -1.1f, -2.3f}, e + V{-3.3f, .9f, -2.6f}, .85f}}) { F sd = j.c.x > j.a.x ? 1.f : -1.f;
-      P("hide", mix(j.a, j.c, .5f), {3.0f, 3.6f, 1.9f}, [j](V p) { F d = smin(cap(p, j.a, j.b, j.r, j.r * 1.05f), cap(p, j.b, j.c, j.r * 1.05f, j.r * .7f), .5f); return (d - .10f * (n3(p * 2.1f, 4) - .5f) * 2 - .05f * std::sin(p.y * 6 + 2 * n3(p * 1.3f, 6))) * .6f; }, [](V p, Surf &s) { F n = fb3(p * 1.9f, 2, 9); s.v += -.6f; if (n < .42f) s.v -= 1.1f; else if (n > .62f) { s.m = -4; } if (n3(p * 4, 2) > .74f) s.v -= 1.2f; }, .6f);
+    int iv = S.m("ivory"); vector<V> tw{e + V{.15f, -.20f, -1.05f}, e + V{.55f, -1.25f, -.95f}, e + V{1.15f, -2.30f, -.70f}, e + V{1.55f, tall ? -6.2f : -3.4f, -.5f}}; vector<F> tr{1.10f, 1.05f, .98f, .95f};
+    P("lid", e + V{.7f, tall ? -3.2f : -1.7f, -.8f}, {2.4f, tall ? 4.4f : 2.9f, 1.7f}, [tw, tr](V p) { F d = 9; for (int i = 0; i < 3; i++) d = i ? smin(d, cap(p, tw[i], tw[i + 1], tr[i], tr[i + 1]), .3f) : cap(p, tw[0], tw[1], tr[0], tr[1]); F t; along(p, tw[0], tw[3], t); F k = t * 21 + 2.6f * n3(p * 1.7f, 3) + p.x * .8f; return (d - .075f * std::sin(k) - .07f * (n3(p * 3.6f, 5) - .5f)) * .55f; }, [tw](V p, Surf &s) { F t; along(p, tw[0], tw[3], t); F k = t * 21 + 2.6f * n3(p * 1.7f, 3) + p.x * .8f; F q = std::sin(k); if (q < -.72f) s.v -= 1.9f; else if (q > .8f) s.v += .6f; if (n3(p * 7, 8) > .73f) s.v -= 1.1f; s.v -= .5f; }, .6f);
+    struct Jw { V a, b, c; F r; }; for (auto &j : {Jw{e + V{2.1f, tall ? -6.0f : -3.0f, -2.0f}, e + V{3.6f, -1.2f, -2.3f}, e + V{5.0f, .8f, -2.6f}, .95f}, Jw{e + V{-1.7f, tall ? -6.0f : -3.0f, -2.0f}, e + V{-2.7f, -1.1f, -2.3f}, e + V{-3.3f, .9f, -2.6f}, .85f}}) { F sd = j.c.x > j.a.x ? 1.f : -1.f;
+      P("hide", mix(j.a, j.c, .5f), {3.0f, tall ? 5.4f : 3.6f, 1.9f}, [j](V p) { F d = smin(cap(p, j.a, j.b, j.r, j.r * 1.05f), cap(p, j.b, j.c, j.r * 1.05f, j.r * .7f), .5f); return (d - .10f * (n3(p * 2.1f, 4) - .5f) * 2 - .05f * std::sin(p.y * 6 + 2 * n3(p * 1.3f, 6))) * .6f; }, [](V p, Surf &s) { F n = fb3(p * 1.9f, 2, 9); s.v += -.6f; if (n < .42f) s.v -= 1.1f; else if (n > .62f) { s.m = -4; } if (n3(p * 4, 2) > .74f) s.v -= 1.2f; }, .6f);
       for (int i = 0; i < 6; i++) { F u = .10f + .16f * i; V m = u < .5f ? mix(j.a, j.b, u * 2) : mix(j.b, j.c, u * 2 - 1), o = nrm({-sd * (.62f - .3f * u), .80f, .55f}); F l = .75f + .75f * h1(i, 63 + (sd > 0)); V b = m + nrm({-sd * .75f, .35f, .55f}) * (j.r * .86f); P.limb("ivory", {b, b + o * (l * .5f) + V{-sd * .03f, 0, 0}, b + o * l + V{sd * .10f * l, .05f, 0}}, {.19f, .125f, .012f}, .05f, [iv](V p, Surf &s) { (void)iv; if (fr(p.y * 3.1f + n3(p * 8, 3) * .6f) < .10f) s.v -= 1.3f; }); } } S.who = 0; }
   // --- THE FORGE: a hearth of brick, an iron lip, the bed of coals heaped on it ---
   const F xl = X(20, .2f), xr = X(452, .2f), top = .86f;
@@ -68,7 +69,7 @@ int main(int c, char **v) {
   // --- LIGHT --- (the coals, as a row of fires; the two hot letters; the runes; a little night from above)
   for (F f : {.10f, .32f, .54f, .76f, .95f}) { S.L.push_back({{mix(xl, xr, f), 1.32f, -.35f}, 4.0f, 1.25f, 1, true, false, .12f}); S.L.push_back({{mix(xl, xr, f), 1.32f, -1.9f}, 1.6f, 1.2f, 1, false}); }
   for (F a : ash) S.L.push_back({{a, .20f, .10f}, 3.4f, .55f, 1, false, false, .2f});
-  S.L.push_back({{X(545, z0), Y(96, z0), z0 + .5f}, 4.2f, 1.0f, 1, true}); S.L.push_back({{X(545, z0), Y(150, z0), z0 + .2f}, 2.4f, 1.0f, 1, true});
+  { const F hx = tall ? 490.f : 545.f, hy = tall ? 104.f : 96.f; S.L.push_back({{X(hx, z0), Y(hy, z0), z0 + .5f}, 4.2f, 1.0f, 1, true}); }  S.L.push_back({{X(545, z0), Y(150, z0), z0 + .2f}, 2.4f, 1.0f, 1, true});
   { V w{X(96, 1.0f), 0, 1.0f}; Lamp a{w + V{1.15f, 1.75f, .10f}, 5.0f, .8f, 1, true}; a.gate = [](V p) { return p.z > .42f && p.y > .10f ? 1.f : 0.f; }; S.L.push_back(a); Lamp b{w + V{-1.6f, 2.2f, 1.2f}, 3.0f, 1.2f, 4, true}; b.gate = a.gate; S.L.push_back(b); } // (the coals' light on him, and the night's)
   { Lamp h{oAt + V{-.1f, -.1f, .9f}, 2.4f, 1.3f, 1, false}; h.gate = [](V p) { return p.z < -1.6f && p.z > -4.f ? 1.f : 0.f; }; S.L.push_back(h); } // (what of the coals' light gets in to the eye)
   S.L.push_back({oAt + V{0, 0, .35f}, .8f, .7f, 2, false});
