@@ -480,6 +480,7 @@ func _fight(hands: String) -> Dictionary:
 	if M._arg("clean") == "1":
 		# (a film with nothing written over it: no buttons, flask, title bar, quest line, map, no bar over the hero, no numbers)
 		h.bar_off = true
+		# (nothing written over it)
 		RenderingServer.frame_pre_draw.connect(func() -> void:
 			if is_instance_valid(M):
 				for n in M.get_children():
@@ -532,6 +533,13 @@ func _fight(hands: String) -> Dictionary:
 	h.blow_log = []
 	var secs := float(M._arg("secs")) if M._arg("secs") != "" else 240.0
 	var from := int(M._arg("from")) if M._arg("from") != "" else 1
+	# (the music alone, off its own bus, of this very run)
+	var tape: AudioEffectRecord = null
+	if M._arg("clean") == "1" and AudioServer.get_bus_index("Music") >= 0:
+		tape = AudioEffectRecord.new()
+		AudioServer.add_bus_effect(AudioServer.get_bus_index("Music"), tape)
+		tape.set_recording_active(true)
+	_shot = 0 if M._arg("clean") == "1" else _shot
 	print("FLESHFIGHT FROM %d: his life %d, the hero's %d and %d" % [Engine.get_process_frames(), boss.life, h.life, h.max_barrier])
 	var t := 0.0
 	var flasks := 0
@@ -595,6 +603,11 @@ func _fight(hands: String) -> Dictionary:
 			await _frame()
 			u += M.get_process_delta_time()
 	print("FLESHFIGHT OVER %d" % Engine.get_process_frames())
+	if tape != null:
+		tape.set_recording_active(false)
+		var heard := tape.get_recording()
+		if heard != null:
+			heard.save_to_wav(M._arg("soundlog").replace(".json", "_music.wav"))
 	if _heard_all != null:
 		_heard_all.write(M._arg("soundlog"))
 		print("FLESHFIGHT SOUNDS %d written, %s asked for and not heard" % [_heard_all.log.size(), _heard_all.unheard])
@@ -634,6 +647,9 @@ func _film() -> bool:
 
 
 func _frame() -> void:
+	# (nothing written in a clean film: his lines are heard, not read)
+	if M._arg("clean") == "1" and is_instance_valid(boss):
+		boss._said_t = 0.0
 	await M.get_tree().process_frame
 	if _film():
 		M.loot.points = 0
@@ -647,7 +663,8 @@ func _frame() -> void:
 	if M._arg("frames") != "":
 		await RenderingServer.frame_post_draw
 		M.get_viewport().get_texture().get_image().save_jpg("%s/f_%05d.jpg" % [M._arg("frames"), _shot], 0.95)
-		_shot += 1
+	# (counted from his waking on: the sounds' times)
+	_shot += 1
 
 
 var _up := Vector2.INF

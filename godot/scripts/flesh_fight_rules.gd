@@ -1446,7 +1446,7 @@ func _hall(m, dt: float, hero) -> void:
 	var hs: Sprite2D = fx.set_up("heart", film, fr, Vector2(heart_at.x, heart_at.y), heart_at.z, 0.1)
 	# (the brightest thing there is on the clench; between two beats still brighter than bone and cloth)
 	var lit := 1.2 + 0.4 * jump
-	hs.self_modulate = Color(2.1, 1.95, 1.95) if heart_in > 0.0 else Color(lit, lit * 0.96, lit * 0.96)
+	hs.self_modulate = Color(2.1, 1.95, 1.95) if heart_in > 0.0 else Color(lit, 1.0 + (lit - 1.0) * 0.5, 1.0 + (lit - 1.0) * 0.12)
 	var who: Array = [hero.world] if under else [hero.world, m.world]
 	hs.modulate.a = fx.thin(Vector2(heart_at.x, heart_at.y), heart_at.z + HeartFx.MID, 44.0, who)
 	fx.dark_to = 0.86 + 0.14 * clench

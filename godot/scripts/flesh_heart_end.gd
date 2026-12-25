@@ -24,6 +24,7 @@ var to := Vector2.ZERO
 var E: Dictionary
 var _done := {}
 var _way: Array = []
+var _yaw: Array = []
 var _staff: Sprite2D = null
 
 
@@ -44,10 +45,26 @@ func begin(rules, who) -> void:
 		if ai._open(p, 0.4) and d > far:
 			far = d
 			to = p
+	# (each rib falls the way that leaves him, his staff and the heart's place freest: toward the eye or from it, turned a little or more)
 	for i in HeartFx.FEET.size():
-		# (away from him, whichever side of it he is on)
-		var up: float = (at - fx.root(i)).dot(fx.UP)
-		_way.append(-1.0 if up < 0.0 else 1.0)
+		var foot: Vector2 = fx.root(i)
+		var inward: Vector2 = fx.RIGHT * (-signf(HeartFx.FEET[i].x))
+		var best := -1.0
+		_way.append(1.0)
+		_yaw.append(YAW[i])
+		for s in [1.0, -1.0]:
+			for y in [YAW[i], -YAW[i], YAW[i] + 0.55, YAW[i] - 0.55, 0.95, -0.95]:
+				var free := 9.0
+				for q in fx._stands(i):
+					var o := Vector2(q.x, s * q.z).rotated(y)
+					var w: Vector2 = foot + (inward * o.x - fx.UP * o.y) / fx.T3
+					free = minf(free, minf(w.distance_to(at), w.distance_to(at + Vector2(0.0, 0.5))))
+					free = minf(free, w.distance_to(to) + 0.5)
+				free = minf(free, 1.7) - 0.15 * absf(y - YAW[i])
+				if free > best:
+					best = free
+					_way[i] = s
+					_yaw[i] = y
 	m.modulate.a = 0.0
 
 
@@ -186,7 +203,7 @@ func _rib(r: int, u: float, gone: float, hero) -> void:
 				var a := (Vector2(x, y) - Vector2(mid.x, mid.y)).rotated(turn) + Vector2(mid.x, mid.y) + Vector2(9.0, 7.0 * s) * clampf(since / 0.2, 0.0, 1.0)
 				x = a.x
 				y = a.y
-			var o := Vector2(x, y).rotated(YAW[r] * f)
+			var o := Vector2(x, y).rotated(_yaw[r] * f)
 			var w: Vector2 = foot + (inward * o.x + near * o.y) / fx.T3
 			C.append(Vector3(w.x, w.y, maxf(q.z, 7.0 * f) + hop))
 		var line: Array = fx.curve(C, HeartFx.N)
