@@ -15,7 +15,7 @@ const START = poseAt(WF_CLIPS.idle, 0);
 const ROUNDS: Record<string, number> = { idle: 2, walk: 1, attack: 2, die: 1.5, reel: 1 };
 function moment(which: string, f: number): Ghost {
   const c = WF_CLIPS[which], t = f / c.fps, P = poseAt(c, t), before = poseAt(c, Math.max(0, t - 0.1)), dying = which === 'die';
-  const g: Ghost = { P, churn: (ROUNDS[which] * f) / c.frames, drag: P.ahead - before.ahead + (which === 'walk' ? 3 * TILE * 0.05 : 0), torn: c.torn?.(t) ?? 0, whole: c.solidHead?.(t) ?? 0, dying };
+  const g: Ghost = { P, churn: (ROUNDS[which] * f) / c.frames, drag: P.ahead - before.ahead + (which === 'walk' ? 3 * TILE * 0.05 : 0), torn: c.torn?.(t) ?? 0, whole: c.solidHead?.(t) ?? 0, dying, run: which === 'walk' ? 1 : which === 'attack' && t > 0.56 && t < 1 ? 0.9 : 0.5 };
   for (const [a, b] of c.strikes ?? []) if (t > a + 1e-6 && t < b + 0.04) {
     const from = Math.min(t, b);
     g.trail = { k: t > b + 1e-6 ? 0.6 : 1, at: (k) => { const u = from - (from - a) * k; return { P: poseAt(c, u), back: c.carry!(t) - c.carry!(u) }; } };
@@ -55,11 +55,11 @@ export const WOLF_GHOSTS: Record<string, { frames: number; fps: number; of: (f: 
   idle: { frames: 36, fps: 15, of: (f) => moment('idle', f), hold: () => 2 },
   walk: { frames: 12, fps: 16, of: (f) => moment('walk', f) },
   attack: { frames: 46, fps: 30, of: (f) => moment('attack', f), hold: (f) => (f < 16 ? 2 : 1) },
-  die: { frames: 43, fps: 30, of: (f) => moment('die', f) },
+  die: { frames: 43, fps: 30, of: (f) => moment('die', f), hold: (f) => (f < 6 ? 1 : 2) },
   reel: { frames: 15, fps: 30, of: (f) => moment('reel', f) },
   sleep: { frames: 8, fps: 4, of: sleep },
   wake: { frames: 21, fps: 30, of: (f) => ({ P: wakes(f), churn: f / 20 }) },
-  down: { frames: 33, fps: 30, of: (f) => ({ P: downs(f), churn: f / 16, torn: tornDown(f) }) },
+  down: { frames: 33, fps: 30, of: (f) => ({ P: downs(f), churn: f / 16, torn: tornDown(f) }), hold: () => 2 },
 };
 export const WOLF_PICKED: Record<string, Clip> = Object.fromEntries(Object.entries(WOLF_GHOSTS).map(([l, c]) => [l, {
   frames: c.frames, fps: c.fps, hold: c.hold, draw: () => new Body(),
@@ -67,4 +67,4 @@ export const WOLF_PICKED: Record<string, Clip> = Object.fromEntries(Object.entri
 }]));
 /** THREE OF THEM, for nothing: as it is; a darker, smokier one; one paler and warmer. */
 const turned = (k: number, to: readonly [number, number, number]): Entry[] => LIST.pal.map((c, i) => (i < 3 || ['flame', 'bone'].includes(LIST.names[Math.floor((i - 3) / 7)]) ? c : [...[0, 1, 2].map((q) => Math.round(Math.min(255, c[q] * to[q] * k))), c[3]]) as unknown as Entry);
-export const WOLF_PICKED_LOOKS: Entry[][] = [turned(1, [1, 1, 1]), turned(0.88, [1, 0.97, 1.03]), turned(1.04, [1.03, 1, 0.96])];
+export const WOLF_PICKED_LOOKS: Entry[][] = [turned(1, [1, 1, 1]), turned(0.87, [1, 0.98, 1.02]), turned(0.98, [1.03, 1, 0.95])];
