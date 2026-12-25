@@ -44,7 +44,7 @@ int main(int c, char **v) {
   // --- A PAN OF FIRE on three legs, left; its fellow to the right ---
   V fi1{X(256, -2.3f), .92f, -2.3f}, fi2{X(600, -1.9f), 1.02f, -1.9f}; int fs = 104; for (V f : {fi1, fi2}) { P("iron", f, {.4f, .3f, .4f}, [f](V p) { V q = p - f; return mx(ell(q, {0, .10f, 0}, {.30f, .22f, .30f}), mx(q.y - .06f, -ell(q, {0, .14f, 0}, {.27f, .20f, .27f}))); }); for (int i = 0; i < 3; i++) { F a = i * 2.09f + .5f; P.limb("iron", {f + V{std::cos(a) * .20f, .0f, std::sin(a) * .20f}, {f.x + std::cos(a) * .32f, 0, f.z + std::sin(a) * .32f}}, {.028f, .022f}); } P("ember", f + V{0, .06f, 0}, {.3f, .1f, .3f}, [f](V p) { return ell(p, f + V{0, .02f, 0}, {.24f, .07f, .24f}) - .03f * n3(p * 12, 3); }, [](V p, Surf &s) { s.glow = 3 + 4.6f * n3(p * 11, 5); }); Put Q(S, at(f + V{0, .06f, .1f})); flame(Q, "ember", .20f, .56f, fs); fs += 7; }
   // --- THE NAME, on its rod, two chains up to the wall's head ---
-  { S.who = 3; NameSay q; q.gap = .075f; q.wide = .030f; F h = 28.5f / 62.5f; if (tall) signTwo(S, at({X(95, .4f), Y(-14, .4f), .4f}), h * 1.22f, 4.6f, q); else signboard(S, at({X(17, .4f), Y(72, .4f), .4f}), h, 4.6f, q); S.who = 0; }
+  { S.who = 3; NameSay q; q.gap = .075f; q.wide = .030f; F h = 28.5f / 62.5f; if (tall) signTwo(S, at({X(95, .4f), Y(-14, .4f), .4f}), h * 1.22f, 4.6f, q); else signboard(S, at({X(12, .4f), Y(71, .4f), .4f}), h, 4.6f, q); S.who = 0; }
   // --- LIGHT: the place's, out of the wheel; the fires; the night over the open roof ---
   V n = wt.dir({0, 0, 1}); auto fwd = [](V p) { return mix(.05f, 1.f, ss(-3.0f, -1.9f, p.z)); };
   auto lp = [&](V o, F pw, F r) { Lamp l{wc + o, pw, r, 3, true, false, .1f}; l.gate = fwd; S.L.push_back(l); };
@@ -52,5 +52,6 @@ int main(int c, char **v) {
   S.L.push_back({fi1 + V{0, .45f, .12f}, 4.6f, .9f, 1, true, false, .1f}); S.L.push_back({fi2 + V{0, .45f, .12f}, 4.6f, .9f, 1, true, false, .1f});
   { const F ny = tall ? -62.f : 0.f, nx = tall ? 40.f : 0.f; Lamp a{{X(170 + nx * .3f, 1.6f), Y(128 + ny, 1.6f), 1.7f}, 5.2f, 1.5f, 1, false}; a.gate = [](V p) { return p.z > .15f && p.y > 1.9f ? 1.f : 0.f; }; S.L.push_back(a); Lamp b{{X(262 + nx * .3f, 1.0f), Y(52 + ny, 1.0f), 1.3f}, 4.0f, 1.3f, 3, false}; b.gate = a.gate; S.L.push_back(b); Lamp d{{X(120, 1.2f), Y(196, 1.2f), 1.1f}, 1.5f, 1.4f, 4, false}; d.gate = [](V p) { return p.z > -1.4f && p.x < -1.6f && p.y < .8f && p.y > .03f ? 1.f : 0.f; }; S.L.push_back(d); }
   { Lamp m{{-5.5f, 9, 6.5f}, .62f, 9, 4, true, true}; m.gate = [](V p) { return p.z < -2.8f ? .22f : .85f; }; S.L.push_back(m); }
+  { const F hx = X(362, 0); Lamp h{{hx - 1.5f, 2.5f, 3.0f}, 5.4f, 1.9f, 0, true}; h.gate = [hx](V p) { return ab(p.x - hx) < 1.0f && p.z > -.75f && p.y > .04f ? 1.f : 0.f; }; S.L.push_back(h); } // (a little light on him from our side: one has to know him)
   tellStuffs(S); Render r(S, A.ns, A.x0, A.y0, A.w, A.h); r.run(); keep(A.out, r, r.paint());
 }

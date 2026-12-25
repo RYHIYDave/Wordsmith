@@ -1,7 +1,7 @@
 """THE NAME ITSELF: what is drawn by hand over it. over3.py <pic3.raw> <out.png>"""
 import sys, random
 from draw import *
-P = Page(sys.argv[1])
+P = Page(sys.argv[1]); P.oy -= 8  # (all of it eight dots up, as pic3.cpp has it)
 TALL = len(sys.argv) > 3 and sys.argv[3] == 'tall'; OX, OY = (35, -88) if TALL else (0, 0)  # (how far the O and what looks through it have moved)
 # the beast behind the letters: only so much of it as the coals let one guess; all of it round the eye
 H, W = P.im.shape[:2]; y, x = np.mgrid[0:H, 0:W].astype(np.float32); d = np.hypot(x - P.ox - 172 - OX, y - P.oy - 96 - OY); w = (P.r['who'] == 2)

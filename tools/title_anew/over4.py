@@ -33,6 +33,9 @@ for lo, k in ((30, .10), (40, .26), (50, .40), (58, .52)):
     s = a & (z > lo) & ~glow; col[s] = r['rgba'][..., :3][s] * (1 - k) + C('2a4680') * k
 im[a] = col[a]
 P = Page(FAR); P.im = im; random.seed(4)
+# (the slit in what glows under the swamp)
+for j, w_ in enumerate((1, 1, 2, 3, 3, 3, 3, 3, 3, 2, 2, 1, 1)):
+    for i in range(w_ + 2): P.dot(537 - (w_ + 2) // 2 + i, 211 + j, '8a5a18' if i in (0, w_ + 1) else '1c1024')
 # --- THE MOON's way over the water; the prison's smoke ---
 wat = r['part'] == r['part'][oy + 219, ox + 575]
 for i in range(150):
@@ -79,10 +82,12 @@ if NEAR != '-':
     for i in range(34):
         t = random.random() ** .8; x_ = 234 + (random.random() - .5) * 16 * (.4 + t * 2.4) + 16 * t * t; y_ = 180 - 92 * t; c = ['fff0a8', 'ffc84c', 'fb7a1c', 'd84416', '8e2c26'][min(4, int(t * 5))]; P.dot(x_, y_, c)
         if t < .4 and i % 2: P.dot(x_, y_ + 1, 'fb7a1c')
-# --- ROUND THE MOON: she is a good deal further off than she looks ---
-MO = {'d': rgb('1c1638'), 'm': rgb('3c3460'), 'f': rgb('8078a0'), 'b': rgb('120e28'), 'a': rgb('6a2850')}
-MOTH = ['..mmm.........................mmm..', '.mddddm......a.......a......mddddm.', 'mdddfdddm.....aa...aa.....mdddfdddm', 'mddffddddm.....a...a.....mddddffddm', '.dddddfdddmm....bbb....mmdddfddddd.', '.mddddddfdddm..bbfbb..mdddfddddddm.', '..mdddddddfddmmbbbbbmmddfdddddddm..', '...mddffddddfdmbfbfbmdfddddffddm...', '....mddddddddddmbbbmddddddddddm....', '.....mmdddddddmbbfbbmdddddddmm.....', '.......mmdddddmbbbbbmdddddmm.......', '......mddddfdddmbfbmdddfddddm......', '......mdddddddddbbbdddddddddm......', '.......mddffddd.bfb.dddffddm.......', '........mddddd..bbb..dddddm........', '.........mmm....bfb....mmm.........', '.................b.................']
-for j, row in enumerate(MOTH):
+# --- ROUND THE MOON: she is a good deal further off than she looks. Grey and furred, pale flecks in bands, feathers for feelers ---
+MO = {'d': rgb('2a2446'), 'm': rgb('5a5280'), 'f': rgb('6e6692'), 'p': rgb('d2c8d6'), 'h': rgb('3a335c'), 'b': rgb('1e1836'), 'w': rgb('9a8ea8'), 'W': rgb('ece2dc'), 'a': rgb('c88aa6'), 'A': rgb('f0c4d0')}
+HALF = ['.....A...........', '....aa.....mmmm..', '...Aa....mmdddpm.', '..aa...mmddffdddm', '.Aa..mmdddfppfddm', 'wa.mmdddddfpfddpm', 'WwmdddfdddffdddmM', 'Wwwddfpfddddddfm.', 'WWwdddfddfddfdpm.', 'WwwbdddddfpfdddmM', 'wwbbddfddddfdpm..', 'bwbddfpfdddddmm..', 'wbbdddfdddpmm....', 'bbbddddddmm......', 'wbdhhhhddm.......', 'bbdhfhhhhpm......', 'wbdhhfpfhhdm.....', 'bbdhhhfhhhpm.....', 'wb.dhhhhhhm......', 'bb..dhfhpm.......', 'wb...mmmm........', 'b................', 'b................']
+MCX, MCY = MX + 27, MY - 15
+for j, row in enumerate(HALF):
     for i, ch in enumerate(row):
-        if ch != '.': P.dot(MX - 9 + i, round(MY - 11 + j - (i - 17) * .24), MO[ch])
+        for sd in ((1,) if i == 0 else (1, -1)):
+            if ch in MO: X = i * sd; lift = 1.0 if sd > 0 else .82; P.dot(MCX + round(X * lift), MCY + round((j - 10) * .92 - X * .20), MO[ch])
 P.out().save(OUT)

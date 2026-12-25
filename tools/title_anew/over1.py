@@ -70,6 +70,6 @@ P.stamp(436, 211, ['.##...##...##...##.', '.##...##...##...##.', '..#....#...#..
 P.stamp(482, 211, ['#########.', '#..o....##', '#########.', '.##...##..', '#..#.#..#.', '.##...##..'], CK, .72); P.stamp(502, 209, ['..#..', '#####', '.###.', '##.##'], CK, .72); P.stamp(424, 211, ['..#..', '#####', '.###.', '##.##'], CK, .66)
 if __name__ == '__main__':
     # (the wheel's light on his edge: helm, shoulder, arm, where they stand against it)
-    w = P.r['who'] == 1; lit = np.roll(hole, (1, 0), (0, 1)) | np.roll(hole, (0, -1), (0, 1)); e = w & lit & (py < 176) & (py > 108); P.im[e] = P.im[e] * .35 + np.array(rgb('fdf6c8'), np.float32) * .65
+    w = P.r['who'] == 1; lit = np.roll(hole, (1, 0), (0, 1)) | np.roll(hole, (0, -1), (0, 1)); e = w & lit & (py < 176) & (py > 108) & (px < 384); P.im[e] = P.im[e] * .35 + np.array(rgb('fdf6c8'), np.float32) * .65
     e2 = w & ~e & (np.roll(e, (1, 0), (0, 1)) | np.roll(e, (0, -1), (0, 1))) & (py < 176); P.im[e2] = P.im[e2] * .62 + np.array(rgb('d8d49a'), np.float32) * .38
-    P.rim(1, '28dcf0', .45); tidy(P.im, (py > 226) & (P.r['who'] == 0)); P.out().save(sys.argv[2])
+    P.rim(1, '28dcf0', .45, ~((px > 382) & (px < 421) & (py > 134) & (py < 152))); tidy(P.im, (py > 226) & (P.r['who'] == 0)); P.out().save(sys.argv[2])

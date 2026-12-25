@@ -9,10 +9,10 @@ build() { g++ -std=c++20 -O2 -march=native -ffast-math -fopenmp -I"$D" "$D/pic$1
 for n in $W; do build $n & [ -f "$D/pic${n}a.cpp" ] && build ${n}a & done; wait
 for n in $W; do
   o="$O/$(name $n)"; "$T/pic$n" $N "$T/$n" full 2>/dev/null; "$T/pic$n" $N "$T/${n}t" full tall 2>/dev/null; far=(); [ -f "$D/pic${n}a.cpp" ] && "$T/pic${n}a" $N "$T/${n}a" full
-  case $n in
-    1) python3 "$D/over1.py" "$T/1.raw" "$o.png" "$T/1a.raw"; python3 "$D/over1.py" "$T/1t.raw" "${o}_tall.png" "$T/1a.raw";;
-    4) python3 "$D/over4.py" "$T/4a.raw" "$T/4.raw" "$o.png"; python3 "$D/over4.py" "$T/4a.raw" "$T/4t.raw" "${o}_tall.png" tall;;
-    *) python3 "$D/over$n.py" "$T/$n.raw" "$o.png"; python3 "$D/over$n.py" "$T/${n}t.raw" "${o}_tall.png" tall;;
+  case $n in # (the phone's form also leaves who is where, for sheet.py)
+    1) TITLE_WHO="$T/who1.npy" python3 "$D/over1.py" "$T/1.raw" "$o.png" "$T/1a.raw"; python3 "$D/over1.py" "$T/1t.raw" "${o}_tall.png" "$T/1a.raw";;
+    4) TITLE_WHO="$T/who4.npy" python3 "$D/over4.py" "$T/4a.raw" "$T/4.raw" "$o.png"; python3 "$D/over4.py" "$T/4a.raw" "$T/4t.raw" "${o}_tall.png" tall;;
+    *) TITLE_WHO="$T/who$n.npy" python3 "$D/over$n.py" "$T/$n.raw" "$o.png"; python3 "$D/over$n.py" "$T/${n}t.raw" "${o}_tall.png" tall;;
   esac
   echo "made $(name $n)"
 done

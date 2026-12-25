@@ -12,7 +12,7 @@ int main(int c, char **v) {
   S.stuff("ivory", ramp({"#1e1a34", "#3a3048", "#5c4e5c", "#84746e", "#ac9c86", "#ccbea0", "#e4dabc", "#f6f0d8", "#fffef4"})); { Stuff &q = S.M[S.m("ivory")]; q.facet = .10f; q.step = 1.15f; q.tint = .5f; }
   S.stuff("moss", ramp({"#0c1424", "#10222c", "#183434", "#224a3c", "#346444", "#4e804e", "#74a060", "#a4c484", "#dcecbc"})); { Stuff &q = S.M[S.m("moss")]; q.facet = .13f; q.step = 1.1f; q.tint = .5f; }
   S.stuff("water", ramp({"#0c1430", "#122044", "#1a3058", "#264670", "#386488", "#5488a0", "#80b0bc", "#b8d8da", "#f0fafa"}), 1.2f);
-  S.W = FULLW; S.H = FULLH; const F D = 9, sc = 42; S.dotAt = 1 / sc; S.aoR = .6f; S.cam.o = {0, 2.0f, D}; S.cam.f = sc * D; S.cam.cx = PX + 316.5f; S.cam.cy = PY + 150;
+  S.W = FULLW; S.H = FULLH; const F D = 9, sc = 42; S.dotAt = 1 / sc; S.aoR = .6f; S.cam.o = {0, 2.0f, D}; S.cam.f = sc * D; S.cam.cx = PX + 316.5f; S.cam.cy = PY + 150 - 8; /* (all of it eight dots up: the foot is the buttons') */
   S.amb0 = .12f; S.amb = {.10f, .10f, .08f}; Put P(S); auto X = [&](F px, F z) { return (px - 316.5f) / (sc * D / (D - z)); }; auto Y = [&](F py, F z) { return 2.0f - (py - 150) / (sc * D / (D - z)); };
   int ho = S.m("hot"), iw = S.m("wood");
   // --- THE LETTERS --- (z -1; the O greater than the rest, so that somebody can look through it)

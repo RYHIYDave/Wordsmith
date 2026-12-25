@@ -1,4 +1,5 @@
 """What is drawn by hand over the solid things: dots out of letters, lines, the friend's and the enemy's edge."""
+import os
 import numpy as np
 from raw import take, big
 from PIL import Image
@@ -31,7 +32,9 @@ class Page:
         m = n & ~w & (z > near + .02); 
         if over is not None: m &= over
         s.im[m] = s.im[m] * (1 - k) + np.array(rgb(c), np.float32) * k
-    def out(s): return Image.fromarray(np.clip(s.im + .5, 0, 255).astype(np.uint8))
+    def out(s):
+        if os.environ.get('TITLE_WHO'): np.save(os.environ['TITLE_WHO'], s.r['who'])  # (whose dot each is: for the pages that show the figures by themselves)
+        return Image.fromarray(np.clip(s.im + .5, 0, 255).astype(np.uint8))
 def phone(im): return im.crop((35, 132, 35 + 633, 132 + 292))
 def noise(w, h, s, seed):
     """Smooth noise 0 to 1, s dots a lump."""
