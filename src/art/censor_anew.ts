@@ -27,7 +27,7 @@ export const mixn = (a: number, b: number, k: number): number => a + (b - a) * k
 export const sm = (k: number): number => { const v = clamp(k); return v * v * (3 - 2 * v); };
 
 /** His canvas, and the point on it that stands on the floor. */
-export const CA_CANVAS = { w: 520, h: 420, ax: 260, ay: 285 };
+export const CA_CANVAS = { w: 680, h: 540, ax: 340, ay: 380 };
 
 // --- WHAT HE IS MADE OF: seven tones each, darkest first ----------------------------------------------------------------------------------
 /** Cloth soaked with ink: blue black, never black; where it has the sun, white. */

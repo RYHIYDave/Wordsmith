@@ -8,7 +8,7 @@ import { inLight } from '../src/art/censor_anew_lights';
 import { encodePng } from './png.mjs';
 const [out, k0, ...rows] = process.argv.slice(2);
 const K = Number(k0), BG = (process.env.BG ?? '92,98,112').split(',').map(Number), FLAT = !!process.env.FLAT;
-const [x0, x1, y0, y1] = (process.env.CROP ?? '180,340,90,310').split(',').map(Number);
+const [x0, x1, y0, y1] = (process.env.CROP ?? '260,420,185,405').split(',').map(Number);
 const M = await import('../src/art/censor_anew_moves').catch(() => null) as { frameOf: (m: unknown, i: number) => never; CA_MOVES: Record<string, unknown> } | null;
 const cells = rows.map((r) => r.split(',').map((c) => {
   const [mv, i, side] = c.split(':'), t0 = performance.now();

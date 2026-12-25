@@ -11,6 +11,9 @@ const LISTS := "res://assets/monsters/censor_anew_lists.json"
 const Hall := "res://scripts/censor_anew_hall.gd"
 
 static var CENSOR_ANEW := false
+## IN THE LIGHT, off (`--censorlight=1`; it goes on with his new fight, anew.gd new_fights): once he has struck out the light his hall is wet slate and not black, his ink
+## shines, the faces about his head are bone white, a face's look lights whom it falls on, the flood stands up, he dries and flakes: censor_anew_hall.gd, act2/censor_fight_marks.gd.
+static var IN_LIGHT := false
 ## (his fight is told of every blow of the hero's, where it fell and how wide: hero.gd; empty while there is none)
 static var struck_at := Callable()
 

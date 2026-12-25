@@ -20,6 +20,7 @@ const Anew := preload("res://scripts/censor_anew.gd")
 const Word := preload("res://scripts/act2/censor_word.gd")
 const Light := preload("res://scripts/act2/censor_light.gd")
 const Glow := preload("res://scripts/figure_glow.gd")
+const Flood := preload("res://scripts/act2/censor_flood.gd")
 const HUD := preload("res://assets/hud/hud.png")
 ## (tools/censor_fire_take.py: five flames of twelve pictures each, in fire's colours; below them the same in greys)
 const FLAMES := preload("res://assets/fx/censor_anew_flames.png")
@@ -158,6 +159,9 @@ static func _flood_step(P, p: Dictionary, t: float) -> bool:
 	var k := clampf((float(p["dur"]) - t) / FLOOD_DRAINS, 0.0, 1.0)
 	p["src"].h2.light.flood = {"at": c, "r": R, "k": k}
 	if t >= float(p["dur"]):
+		if p["src"].has_meta("flood_wall"):
+			p["src"].get_meta("flood_wall").queue_free()
+			p["src"].remove_meta("flood_wall")
 		p["src"].h2.light.flood = {}
 		return false
 	if d < R and k > 0.6 and not dry:
@@ -232,18 +236,24 @@ static func draw(P, p: Dictionary) -> void:
 			var L = p["src"].h2.light
 			if L.dark > 0.0 and P.hero.alive:
 				# (the brightest thing in the hall is he)
-				_glow_at(P, New._at(P.hero.world), 210.0, Color("#2c9cb4"), 0.34 * L.dark, 0.5)
-				_glow_at(P, New._at(P.hero.world), 96.0, Color("#7fe6f0"), 0.2 * L.dark, 0.5)
+				_glow_at(P, New._at(P.hero.world), 210.0 if not Anew.IN_LIGHT else 130.0, Color("#2c9cb4"), (0.34 if not Anew.IN_LIGHT else 0.2) * L.dark, 0.5)
+				_glow_at(P, New._at(P.hero.world), 96.0, Color("#7fe6f0"), (0.2 if not Anew.IN_LIGHT else 0.12) * L.dark, 0.5)
 			var H = p["src"].h2.held
 			if H != null and float(H["in"]) <= 0.0:
 				# (the word in his brush lights the floor about him)
 				var big := 1.35 if float(H["glow"]) > 0.0 else 1.0
 				_glow_at(P, New._at(p["src"].world), 190.0 * big, Word.colour(H["w"]), 0.26, 0.5)
 				_glow_at(P, New._at(p["src"].world), 96.0 * big, Word.colour(H["w"]), 0.3, 0.5)
-			_skirt(P, p["src"])
+			if Anew.IN_LIGHT:
+				_hem_pool(P, p["src"])
+			else:
+				_skirt(P, p["src"])
 			return
 		"cens:drawn":
-			_drawn(P, p)
+			if Anew.IN_LIGHT:
+				_run_home(P, p)
+			else:
+				_drawn(P, p)
 			return
 		"cens:burst":
 			_pool(P, p)
@@ -420,6 +430,96 @@ static func _skirt(P, m) -> void:
 			P.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
+## HIS HEM ON THE STONES, IN THE LIGHT: no legs of ink about him but one wet pool he stands in, that comes after him: round-lobed, longest where he came from, thrown
+## wide as he strikes; the light on its upper lips, broken.
+static func _hem_pool(P, m) -> void:
+	var h2 = m.h2
+	if h2.hid or h2.hem.is_empty():
+		return
+	var n: int = h2.hem.size()
+	var z: float = h2.high * 2.0
+	var lag := Vector2.ZERO
+	for q in h2.hem:
+		lag += ((q as Vector2) - m.world) / n
+	var pts := PackedVector2Array()
+	var ways: Array = []
+	for i in n * 4:
+		var u := i / 4.0
+		var k := int(u)
+		var e := u - k
+		# (between two lobes it draws in, softly)
+		var a: Vector2 = (h2.hem[k] as Vector2) - m.world
+		var b: Vector2 = (h2.hem[(k + 1) % n] as Vector2) - m.world
+		var way := a.lerp(b, e).normalized()
+		var big := lerpf(a.length(), b.length(), e)
+		var lobe := 0.5 + 0.5 * cos(TAU * e)
+		var r := (0.74 + 0.2 * big + 0.14 * lobe * (0.4 + _h(k, 78))) * (1.0 + 0.3 * h2.flung) + maxf(0.0, way.dot(lag)) * (0.8 + 0.7 * lobe)
+		ways.append([way, r])
+		pts.append(New._at(m.world + way * r, z))
+	P.draw_colored_polygon(pts, New.DEEP)
+	for i in pts.size():
+		var w: Vector2 = ways[i][0]
+		# (its far side only, where the light lies)
+		if w.x + w.y > 0.25 or _h(i / 3, 79) < 0.42:
+			continue
+		var c0 := New._at(m.world + w * (float(ways[i][1]) - 0.1), z)
+		var j := (i + 1) % pts.size()
+		var c1 := New._at(m.world + (ways[j][0] as Vector2) * (float(ways[j][1]) - 0.1), z)
+		P.draw_line(c0.round(), c1.round(), New.LIT if _h(i / 3, 80) > 0.45 else Color("#40587a"), 2.0)
+	# (as he strikes it is thrown up off his hem, torn)
+	if h2.flung > 0.05:
+		for i in n:
+			if _h(i, 77) < 0.45:
+				continue
+			var f: Vector2 = ((h2.hem[i] as Vector2) - m.world).normalized()
+			New._thrown(P, m.world + f * 1.0 + f.orthogonal() * 0.3, m.world + f * 1.0 - f.orthogonal() * 0.3, f, 1.0 - 0.75 * h2.flung, 46.0 * _h(i, 81), i * 3 + 5)
+
+
+## ALL THE INK OF THE HALL TO HIM, IN THE LIGHT: strokes of his own great brush that come loose from the stones and run home, ALL BENT THE SAME WAY ROUND, no two as long
+## or as broad, some broken; fat toward him, out in bristles where they come from.
+const HOME := [[0.0, 9.6, 0.62, 0.0], [0.5, 6.2, 0.42, 0.55], [0.95, 8.4, 0.7, 0.0], [1.62, 9.9, 0.5, 0.42], [2.2, 5.4, 0.46, 0.0], [2.62, 9.2, 0.66, 0.6], [3.35, 7.6, 0.5, 0.0], [3.86, 10.4, 0.72, 0.36], [4.55, 6.0, 0.4, 0.0], [5.0, 9.4, 0.6, 0.52], [5.72, 8.0, 0.48, 0.0]]
+static func _run_home(P, p: Dictionary) -> void:
+	var u := clampf(float(p["t"]) / float(p["dur"]), 0.0, 1.0)
+	var m := Vector2(p["x"], p["y"])
+	for i in HOME.size():
+		var H: Array = HOME[i]
+		# (`s`: 0 far out, 1 under his hem. Its head sets off, its tail comes after)
+		var head := New._e(0.02 + 0.12 * _h(i, 1), 0.5 + 0.12 * _h(i, 2), u)
+		var tail := New._e(0.5 + 0.1 * _h(i, 4), 1.0, u)
+		if head <= tail + 0.02:
+			continue
+		var row := i % 4
+		var was := []
+		for j in 25:
+			var s := lerpf(tail, head, j / 24.0)
+			var r := lerpf(float(H[1]), 0.35, pow(s, 0.9))
+			var a: float = float(H[0]) + 1.95 * pow(s, 1.25) + 0.07 * sin(s * 11.0 + i)
+			var q := m + Vector2.from_angle(a) * r
+			var w: float = float(H[2]) * (0.4 + 0.6 * sin(PI * clampf(0.12 + 0.8 * s, 0.0, 1.0))) * (0.9 + 0.16 * sin(s * 17.0 + i * 2.0))
+			var broken: bool = float(H[3]) > 0.0 and absf(s - float(H[3])) < 0.035
+			if not HALL.has_point(q) or broken:
+				was = []
+				continue
+			# (the stroke's picture begins where the brush was set down, that is at him; it ends in hairs where it is torn)
+			var at := clampf(1.0 - 0.94 * (s - tail) / maxf(0.05, 1.0 - tail) - 0.03, 0.02, 0.985)
+			var out := Vector2.from_angle(a)
+			var c := [New._at(q + out * w * New.ROOM), New._at(q - out * w * New.ROOM), at, out]
+			if not was.is_empty():
+				New._piece(P, was[0], c[0], c[1], was[1], was[2], c[2], New.WET + row, Color.WHITE)
+				# (the light on the lip that is turned from us)
+				var up: bool = out.x + out.y < 0.0
+				if up:
+					New._piece(P, was[0], c[0], c[1], was[1], was[2], c[2], New.LIGHT + row, Color.WHITE)
+				else:
+					New._piece(P, was[1], c[1], c[0], was[0], was[2], c[2], New.LIGHT + row, Color.WHITE)
+			was = c
+	# (and he stands in the more of it)
+	var pool := PackedVector2Array()
+	for i in 30:
+		pool.append(New._at(m + Vector2.from_angle(TAU * i / 30.0) * (0.7 + 1.0 * New._e(0.2, 1.0, u)) * (0.9 + 0.16 * sin(i * 1.26 + u * 5.0) + 0.08 * _h(i, 12))))
+	P.draw_colored_polygon(pool, New.DEEP)
+
+
 ## One of the new fire's flames (`n`), its foot at `q`, so tall; in its own colours, or in `col`.
 static func _flame(c: CanvasItem, n: int, t: float, q: Vector2, size: float, col = null, a := 1.0) -> void:
 	var f := posmod(floori(t * 16.0) + n * 5, 12)
@@ -551,6 +651,9 @@ static func air(P, c: CanvasItem, p: Dictionary) -> void:
 		"cens:hush":
 			_crest(P, c, p, minf(float(p["a"]), HUSH_RUNS * t), 24.0, 1.0 - clampf((HUSH_RUNS * t - float(p["a"])) / 3.0, 0.0, 1.0), true)
 		"cens:flood":
+			if Anew.IN_LIGHT:
+				_stand_up(P, p, t)
+				return
 			_crest(P, c, p, minf(float(p["a"]), 0.6 + FLOOD_RUNS * t), 78.0, 1.0 - clampf((0.6 + FLOOD_RUNS * t - float(p["a"])) / 3.0, 0.0, 1.0), false)
 		"cens:end":
 			_end_air(P, c, p, t)
@@ -706,6 +809,20 @@ static func _in_hall(m: Vector2, f: Vector2, r: float) -> float:
 		elif f[ax] < -0.001:
 			r = minf(r, (HALL.position[ax] - m[ax]) / f[ax])
 	return maxf(0.0, r)
+
+
+## The flood's wall, among what stands; gone with its mark.
+static func _stand_up(P, p: Dictionary, t: float) -> void:
+	if not _here(p):
+		return
+	var m := Vector2(p["x"], p["y"])
+	var w = p["src"].get_meta("flood_wall") if p["src"].has_meta("flood_wall") else null
+	if w == null or not is_instance_valid(w):
+		w = Flood.new(p["src"].get_parent())
+		p["src"].set_meta("flood_wall", w)
+		p["src"].add_child(w)
+	var R := 0.6 + FLOOD_RUNS * t
+	w.tell(m, R, t, 1.0 - clampf((R - float(p["a"]) - 2.0) / 2.0, 0.0, 1.0), func(f: Vector2) -> float: return _in_hall(m, f, 40.0))
 
 
 ## THE FRONT OF A WAVE, `R` out: one stroke of the brush all the way round; and out of it torn tongues, in clumps, no two alike, thrown forward. `thin`: the
@@ -900,12 +1017,37 @@ static func _beam(P, c: CanvasItem, L, b: Dictionary, _t: float) -> void:
 	var hot := Color(1.0, 0.9, 0.62, 0.42 * k)
 	var a := New._at(o + f * long + side * far)
 	var d := New._at(o + f * long - side * far)
+	if Anew.IN_LIGHT:
+		_blades(c, from, a, d, k, _t)
+		return
 	_quad(c, [from - Vector2(0, 7), from + Vector2(0, 7), a if a.y > d.y else d, d if a.y > d.y else a], [hot, hot, Color(hot, 0.0), Color(hot, 0.0)])
 	# (in today's hall, that has no light of its own to change, the strip itself)
 	if P.hero.monsters.main.get("prison_anew") == null:
 		var n0 := float(Light.BEAM["near"]) * k
 		var pale := Color(1.0, 0.92, 0.7, 0.3 * k)
 		_quad(c, [New._at(o + f * 0.3 + side * n0), New._at(o + f * 0.3 - side * n0), d, a], [pale, pale, pale, pale])
+
+
+## A LOOK IN THE AIR, IN THE LIGHT: from two eyes a blade of light that is made of blades, with dark between; strong at the eyes, thin where it lands. `a`, `d`: the two corners
+## of the strip it lies on, far off.
+const BLADES := [[0.0, 0.17, 0.3], [0.17, 0.24, 0.12], [0.24, 0.52, 0.36], [0.52, 0.6, 0.14], [0.6, 0.83, 0.28], [0.88, 1.0, 0.2]]
+static func _blades(c: CanvasItem, from: Vector2, a: Vector2, d: Vector2, k: float, t: float) -> void:
+	for i in BLADES.size():
+		var B: Array = BLADES[i]
+		var s := 0.03 * sin(t * 0.7 + i * 2.0)
+		var u0 := clampf(float(B[0]) + s, 0.0, 1.0)
+		var u1 := clampf(float(B[1]) + s, 0.0, 1.0)
+		var e0 := from + Vector2(0, lerpf(-6.0, 6.0, u0))
+		var e1 := from + Vector2(0, lerpf(-6.0, 6.0, u1))
+		if a.y > d.y:
+			e0 = from + Vector2(0, lerpf(6.0, -6.0, u0))
+			e1 = from + Vector2(0, lerpf(6.0, -6.0, u1))
+		var f0 := a.lerp(d, u0)
+		var f1 := a.lerp(d, u1)
+		# (in three lengths, each fainter: no soft fall-off)
+		for q in [[0.0, 0.22, 1.5], [0.22, 0.55, 1.0], [0.55, 1.0, 0.5]]:
+			var col := Color(1.0, 0.92, 0.68, float(B[2]) * float(q[2]) * k)
+			_quad(c, [e0.lerp(f0, q[0]), e1.lerp(f1, q[0]), e1.lerp(f1, q[1]), e0.lerp(f0, q[1])], [col, col, col, col])
 
 
 ## THE STROKE THROUGH A SHAFT: across it up there, from him over the rows; it hangs, and runs down.

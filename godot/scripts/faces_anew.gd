@@ -108,7 +108,13 @@ func _mat(code: String) -> ShaderMaterial:
 	}
 	float a = 1.0;""")
 	elif code == CAST:
-		c = c.replace("varying vec2 at;", LIGHT + "varying vec2 at;")
+		# (HIS HALL'S FLOOR WET, `whet`: whoever stands on it stands upside down in it, broken by the stones: censor_anew_hall.gd)
+		c = c.replace("	vec4 c = texture(TEXTURE, UV);", """	float whet_ = water > 0.5 ? whet : 0.0;
+	float row_ = floor(at.y / 2.0);
+	vec4 c = texture(TEXTURE, UV + vec2(whet_ > 0.0 ? floor(1.6 * sin(row_ * 0.9 + TIME * 1.7) + 0.5) * TEXTURE_PIXEL_SIZE.x : 0.0, 0.0));""")
+		c = c.replace("	if (water > 0.5) COLOR", """	if (whet_ > 0.0 && p.x > 20.0 && p.x < 46.0 && p.y > 19.0 && p.y < 44.0) wet = max(wet, whet_ * step(0.3, fract(sin(dot(vec2(floor(at.x / 13.0 + row_ * 0.37), row_), vec2(12.9898, 78.233))) * 43758.5453)));
+	if (water > 0.5) COLOR""")
+		c = c.replace("varying vec2 at;", LIGHT + "uniform float whet = 0.0;\nvarying vec2 at;")
 		c = c.replace("	float wet =", "	if (sunny(p)) lit = 1.0;\n	float wet =")
 	var m := super(c)
 	if code != DEEP:
@@ -204,9 +210,18 @@ func _process(dt: float) -> void:
 	_way.queue_redraw()
 
 
+## (what his fight adds, censor_anew_hall.gd: how wet his hall's floor is, 0 to 1; whether one of the faces' looks lies at a place)
+var whet := 0.0
+var looked := Callable()
+
+
 ## How the floor is lit at a place, the hall's going day with it.
 func at_floor(w: Vector2) -> Color:
 	var c := super(w)
+	if whet > 0.0 and w.x > 20.0 and w.x < 46.0 and w.y > 19.0 and w.y < 44.0:
+		c.b = 1.0
+	if looked.is_valid() and looked.call(w):
+		c.r = 1.0
 	if _sun_now.w > 0.0 and _sun_img != null:
 		var zz := (w.x - _sun_now.x) / 1.25
 		var x := int(((w.y + 0.52 * zz - _sun_now.y) / float(_sun["w"]) + 0.5) * _sun_img.get_width())

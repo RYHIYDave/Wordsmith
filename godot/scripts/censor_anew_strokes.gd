@@ -3,6 +3,7 @@
 ## the thrust drag them after him; as he dies they let go and fall. A child of his picture; its other half, behind him, a child of it in turn.
 extends Node2D
 
+const Anew := preload("res://scripts/censor_anew.gd")
 const COLS := [Color("#05060e"), Color("#101828"), Color("#40587a"), Color("#e8f0f8"), Color("#5c2148")]
 const N := 5
 var m
@@ -82,7 +83,7 @@ func _process(dt: float) -> void:
 		if _fell > 1.4:
 			queue_free()
 			return
-	visible = m.visible and (m.cine == null or not m.has_meta("censor_scene"))
+	visible = not Anew.IN_LIGHT and m.visible and (m.cine == null or not m.has_meta("censor_scene"))
 	_back.visible = visible
 	if visible:
 		queue_redraw()

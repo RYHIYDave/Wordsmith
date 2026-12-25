@@ -69,6 +69,8 @@ static func flags(arg: Callable) -> void:
 		_script("princess_anew").PRINCESS_FIGHT = arg.call("princessfight") == "1"
 	for w in WITH:
 		_flag(arg, w[0], w[1], w[2])
+	# (the Censor in the light: with his new fight, or by his own flag)
+	_flag(arg, "censorlight", "censor_anew", "IN_LIGHT", true)
 	# (the quarry golem done right, by his own flag alone: it waits for a yes of its own)
 	_flag(arg, "golemright", "act1/mountain_two", "GOLEM_RIGHT", true)
 	# (the Cantor's fight done over, off till his yes to it: never by BOSSES_ANEW)
@@ -161,6 +163,8 @@ static func new_fights(names: Array, to := true, arg := Callable()) -> void:
 		for w in F["on"]:
 			if not arg.is_valid() or arg.call(w[0]) == "":
 				_script(w[1]).set(w[2], to)
+		if str(n) == "censor" and (not arg.is_valid() or arg.call("censorlight") == ""):
+			_script("censor_anew").IN_LIGHT = to
 		if str(n) == "gqueen" and _script("act3/gqueen_fight").GQUEEN_FIGHT == to:
 			# (in it she is drawn in pictures of their own)
 			_script("gqueen_anew").DRAWN = "gqueen_fight" if to else "gqueen_anew"
