@@ -621,6 +621,7 @@ func _bare() -> void:
 	var gone: Array = [M._hud, M.get("_mini")]
 	if not is_instance_valid(boss) or boss.dead:
 		gone.append(M._speech)
+		M._speech._late = ""
 	for q in gone:
 		if q != null and is_instance_valid(q) and q.visible:
 			q.visible = false

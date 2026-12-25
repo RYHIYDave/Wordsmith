@@ -506,6 +506,11 @@ func _five(m) -> void:
 		lie.pop_front()
 
 
+## How long his end plays: till the last of the words is home (censor_fight_marks.gd _end_light; boss_end.gd). Nobody speaks over it.
+func quiet() -> float:
+	return 7.5 if Anew.IN_LIGHT else 5.4
+
+
 func died(m) -> void:
 	for p in m.mgr.perils.list:
 		if not str(p.get("a1", "")).begins_with("cens:") or p.get("src") != m or p["a1"] == "cens:sign":

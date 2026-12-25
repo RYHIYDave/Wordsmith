@@ -1258,8 +1258,8 @@ static func _wind(P, p: Dictionary, m: Vector2) -> float:
 ## twice his height far; there they come down and lie. `lying`: those that do, else those in the air.
 const OFF := [[Color("#17161c"), Color("#07070b")], [Color("#5c6676"), Color("#2a303c")], [Color("#eadfc8"), Color("#a29a8c")], [Color("#24232b"), Color("#0b0b10")], [Color("#7d8896"), Color("#3a4250")]]
 static func _flakes(c: CanvasItem, m: Vector2, t: float, lying: bool, to: float) -> void:
-	for i in 210:
-		var high := 146.0 * (0.03 + 0.97 * (i + _h(i, 61)) / 210.0)
+	for i in 106:
+		var high := 146.0 * (0.03 + 0.97 * (i + _h(i, 61)) / 106.0)
 		var u := t - FLAKES[0] - (FLAKES[1] - FLAKES[0]) * (1.0 - high / 146.0) - 0.12 * _h(i, 62)
 		var fall := 0.95 + 0.6 * _h(i, 63)
 		if u < 0.0 or (u >= fall) != lying:
@@ -1274,7 +1274,7 @@ static func _flakes(c: CanvasItem, m: Vector2, t: float, lying: bool, to: float)
 		var at := (m + Vector2(x * to, y)).round()
 		var k := int(_h(i, 69) * 10.0)
 		var col: Array = OFF[[0, 0, 0, 1, 1, 2, 2, 2, 3, 4][k]]
-		var big := 3.0 + floorf(3.99 * _h(i, 67))
+		var big := 3.0 + floorf(2.99 * _h(i, 67))
 		var spin := i * 1.7 + u * (9.0 + 5.0 * _h(i, 70))
 		var flat := maxf(0.34, absf(cos(spin))) if not lying else 0.6
 		var side: Color = col[0] if lying or cos(spin) > 0.0 else col[1]
