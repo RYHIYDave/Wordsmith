@@ -104,17 +104,25 @@ func _snap(name: String) -> void:
 		for q in [[boss, "him"], [h, "hero"]]:
 			if not is_instance_valid(q[0]):
 				continue
-			var was: Color = q[0]._sprite.self_modulate
-			q[0]._sprite.self_modulate.a = 0.0
+			q[0]._sprite.visibility_layer = 0
 			await RenderingServer.frame_post_draw
 			await RenderingServer.frame_post_draw
 			M.get_viewport().get_texture().get_image().save_png("%s/%s_%s.png" % [dir, name, q[1]])
-			q[0]._sprite.self_modulate = was
+			q[0]._sprite.visibility_layer = 1
+		# (the operation: the bed's own shape too: tools/physician_three_shapes.py)
+		if name.begins_with("op"):
+			var bed: Node2D = boss.h2.hall.beds[3]["n"]
+			bed.visibility_layer = 0
+			await RenderingServer.frame_post_draw
+			await RenderingServer.frame_post_draw
+			M.get_viewport().get_texture().get_image().save_png("%s/%s_bed.png" % [dir, name])
+			bed.visibility_layer = 1
 
 
 ## How much of what the rule strikes is under the boards his sign has got hold of, this moment.
 func _share(name: String) -> void:
 	var r = boss.h2
+	print("SIGN %s: %d draw calls in the picture, %.1f ms of the game's own work" % [name, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), 1000.0 * Performance.get_monitor(Performance.TIME_PROCESS)])
 	for S in r.hall._boards.now:
 		var at: Vector2 = boss.world
 		var f: Vector2 = boss.face
@@ -381,6 +389,11 @@ func _page() -> void:
 		M._touch.set_process(false)
 	_fresh()
 	await _still(2.4, R * 2.5)
+	# (`--dark=1`: the same in the ward's dark, under his lamp)
+	if M._arg("dark") == "1":
+		boss.h2.half = true
+		hall.darken()
+		await _still(1.9, R * 2.5)
 	if asked.call("look"):
 		await _snap("look")
 		boss.face = R

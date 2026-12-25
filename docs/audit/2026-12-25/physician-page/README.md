@@ -1,4 +1,24 @@
-# THE PHYSICIAN (floor 14): BACK TO THE PAGE, STILLS
+# THE PHYSICIAN (floor 14): BACK TO THE PAGE
+
+`he_fights_close.mp4` the Warrior beside him, `he_fights_far.mp4` the Ranger who keeps away: whole fights, one run each, from his arrival to his end, nothing on the glass
+(tools/physician_clean_film.sh close|far). Beside each its `*_sounds.json` and `*_fight_music.m4a`. `signs.jpg` his signs, begun, at their last, and that moment without him and the hero.
+`page_and_game.jpg` his drawn page and the game, moment by moment. `three_shapes.jpg` the operation, and the same as flat shapes.
+
+## The signs (ph_boards.gd): nothing is drawn on the floor any more, the floor itself moves
+
+It is cut into its own boards, a quarter or half a tile broad, each drawn again out of the hall's own picture of it, in the hall's own light, bent up or pressed down. Which boards are at it says what
+is struck; no line round it. Measured: how much of what the rule strikes lies under boards that are at it, at the sign's last moment.
+
+| blow | what happens in the room | covers | longest before the blow |
+|---|---|---|---|
+| the rap | the boards bend up from his foot outwards, each tap makes them jump, nails leap, sand runs into the cracks, his green light between them, their edges pink, gold at the last | 99 % | 1.0 s |
+| the red arm | the shade of the arm and its fist lies on the boards and grows darker; they sag up to a hand's breadth, the joints burn red, then gold | 99 % | 0.75 s |
+| on all fours | the green runs ahead of him along the joints to where he will end, faster and faster; each board hops as it comes by; dust and scraps of bandage lift; it goes out behind him | 99 % | 0.62 s, then 0.52 s (was 0.42 and 0.34) |
+| the bed | two grooves ploughed ahead of its wheels, light down in them, slivers torn up along both; its own shade over the first tiles; the boards between them rattle | 93 % | 0.8 s |
+| the leeches | drops out of the jar burst on the boards where each will come down, pink in them, gold at the last; its own small shade grows | not measured (a leech lands on a point) | 0.6 to 0.85 s |
+| the operation, tied to the bed | the boards round the bed bend up in the lamp's gold | not measured (he who is struck lies in the bed) | 0.9 s |
+
+# THE STILLS
 
 His page: `docs/audit/2026-12-23/physician-fight/fight_drawn.png` (71106c3e9). `NN_<moment>.jpg`: the page, the game before (c2b706119), the game now, each at the phone's own size.
 `sheet.jpg` all of them; `grey.jpg` small and grey; `signs.jpg` every move at half its warning. All out of the running game, staged as the page stands: `--only=physicianfight --newfights=physician

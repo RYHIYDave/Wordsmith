@@ -220,6 +220,7 @@ func _one(S: Dictionary) -> void:
 	var rim := RIM.lerp(GOLD, last)
 	var glow: float = clampf(0.25 + 0.9 * k, 0.0, 1.0) * over
 	var front: Callable = S.get("front", Callable())
+	var thick: float = S.get("thick", 1.0)
 	var up: Dictionary = {}
 	for b in B:
 		for i in int(b[5]):
@@ -255,8 +256,8 @@ func _one(S: Dictionary) -> void:
 		if S.has("shade"):
 			bright *= 1.0 - 0.7 * over * float((S["shade"] as Callable).call(Vector2((float(b[2]) + float(b[3])) / 2.0, (y0 + y1) / 2.0)))
 		# (and what burns beneath lies on them)
-		var wash: float = float(S.get("wash", 0.12)) * g
-		_board(j, n, b[5], b[2], b[3], ha, hb, Color(bright * (1.0 + wash * (hot.r * 1.6 - 0.5)), bright * (1.0 + wash * (hot.g * 1.6 - 0.5)), bright * (1.0 + wash * (hot.b * 1.6 - 0.5))), clampf(m * 1.6, 0.0, 1.0))
+		var on := Color.WHITE.lerp(Color(hot.r * 1.5, hot.g * 1.5, hot.b * 1.5), float(S.get("wash", 0.12)) * g)
+		_board(j, n, b[5], b[2], b[3], ha, hb, Color(bright * on.r, bright * on.g, bright * on.b), clampf(m * 1.6, 0.0, 1.0))
 		var q0 := to(Vector2(b[2], y1)) - Vector2(0, ha)
 		var q1 := to(Vector2(b[3], y1)) - Vector2(0, hb)
 		if down:
@@ -285,8 +286,8 @@ func _one(S: Dictionary) -> void:
 				var r1 := q1 + Vector2(0, th)
 				_stroke(r0.lerp(r1, 0.1 * h(j, n, 13)), r0.lerp(r1, 1.0 - 0.25 * h(j, n, 14)), 1.0 + 1.8 * k, Color(rim, g))
 			else:
-				_stroke(q0.lerp(q1, 0.2 * h(j, n, 13)), q0.lerp(q1, 1.0 - 0.35 * h(j, n, 14)), 1.4 + 2.0 * g, Color(rim, g))
-				_stroke(q0.lerp(q1, 0.3 * h(j, n, 13)), q0.lerp(q1, 0.85 - 0.35 * h(j, n, 14)), 0.6 + 1.2 * g, Color(hot, g))
+				_stroke(q0.lerp(q1, 0.2 * h(j, n, 13)), q0.lerp(q1, 1.0 - 0.35 * h(j, n, 14)), (1.4 + 2.0 * g) * thick, Color(rim, g))
+				_stroke(q0.lerp(q1, 0.3 * h(j, n, 13)), q0.lerp(q1, 0.85 - 0.35 * h(j, n, 14)), (0.6 + 1.2 * g) * thick, Color(hot, g))
 			# (splinters at the end that has come away)
 			if maxf(ha, hb) > 4.0 and h(j, n, 15) > 0.35:
 				var tip := q1 if hb > ha else q0

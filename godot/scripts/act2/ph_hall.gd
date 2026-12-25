@@ -1455,7 +1455,7 @@ func _signs_now() -> Array:
 					var fwd := v.dot(f)
 					var d := Vector2(fwd - mid, v.dot(side)).length() / 1.06
 					return clampf((1.2 - d) / 0.62, 0.0, 1.0) * clampf((t - 0.03 - 0.07 * fwd) / 0.16, 0.0, 1.0)
-				out.append({"id": "rap", "box": Rect2(at + f * mid, Vector2.ZERO).grow(1.35), "env": env, "lift": 4.0 + 17.0 * k * k + 6.0 * jump, "k": k, "wash": 0.08, "sheets": 0.8, "deep": J[0], "hot": J[1], "nails": true, "sand": true})
+				out.append({"id": "rap", "box": Rect2(at + f * mid, Vector2.ZERO).grow(1.35), "env": env, "lift": 4.0 + 17.0 * k * k + 6.0 * jump, "k": k, "wash": 0.14 + 0.1 * dark, "sheets": 0.8, "deep": J[0], "hot": J[1], "nails": true, "sand": true})
 		"physician:club":
 			# (THE RED ARM: its great shade falls on them and grows darker; under it they give, and the joints burn)
 			var hit2: float = rules.CLUB["hit"]
@@ -1512,7 +1512,7 @@ func _dart_sign(out: Array, J: Array) -> void:
 		if by < 0.0:
 			return 0.0
 		return clampf((half + 0.17 - absf(v.dot(side))) / 0.26, 0.0, 1.0) * (0.42 + 0.58 * exp(-by * 9.0))
-	out.append({"id": "dart", "box": Rect2(at, Vector2.ZERO).expand(at + way * far).grow(half + 0.2), "env": env, "front": front, "lift": 9.0, "k": q, "wash": 0.2, "deep": J[0], "hot": J[1], "scraps": true, "sand": true, "sheets": 0.75})
+	out.append({"id": "dart", "box": Rect2(at, Vector2.ZERO).expand(at + way * far).grow(half + 0.2), "env": env, "front": front, "lift": 10.0, "k": q, "wash": 0.34 + 0.22 * dark, "thick": 1.35, "deep": J[0], "hot": J[1], "scraps": true, "sand": true, "sheets": 0.75})
 
 
 ## THE BED: its two wheels draw their tracks ahead of it, two grooves of light in the wood, splinters standing up along them; its own shade leans into the lane, and
