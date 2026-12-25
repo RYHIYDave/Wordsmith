@@ -5,7 +5,7 @@ extends Node
 
 const Iso := preload("res://scripts/iso.gd")
 const INK := "res://assets/fx/censor_flood.png"
-const N := 56
+const N := 72
 ## (the dots of a tile along the floor; the painted wall is a dot for a dot)
 const LONG := 35.8
 const PW := 1024.0
@@ -41,6 +41,10 @@ static func _swell(a: float) -> float:
 	return 1.0 + 0.2 * sin(a * 3.0 + 1.0) + 0.14 * sin(a * 7.0 + 4.0) + 0.08 * sin(a * 11.0)
 
 
+static func _runs(a: float, t: float) -> float:
+	return 0.22 * sin(a * 9.0 + t * 2.0) + 0.16 * sin(a * 14.0 - t * 3.0 + 1.3) + 0.1 * sin(a * 23.0 + 2.0)
+
+
 ## The wall `R` tiles round `m`, `t` seconds old, `k` of it left; `room`: how far the hall goes on the way (Callable, a unit way in tiles).
 func tell(m: Vector2, R: float, t: float, k: float, room: Callable) -> void:
 	var pic := int(t * 9.0) % 4
@@ -59,8 +63,11 @@ func tell(m: Vector2, R: float, t: float, k: float, room: Callable) -> void:
 		if not q.visible:
 			continue
 		var r := minf(R, far)
-		var foot0 := Iso.to_screen(m.x + f0.x * r, m.y + f0.y * r)
-		var foot1 := Iso.to_screen(m.x + f1.x * r, m.y + f1.y * r)
+		# (its foot runs out over the stones in tongues, here further, there less)
+		var r0 := r + _runs(a0, t) * minf(1.0, r * 0.4) * (1.0 if past < 0.0 else 0.0)
+		var r1 := r + _runs(a1, t) * minf(1.0, r * 0.4) * (1.0 if past < 0.0 else 0.0)
+		var foot0 := Iso.to_screen(m.x + f0.x * r0, m.y + f0.y * r0)
+		var foot1 := Iso.to_screen(m.x + f1.x * r1, m.y + f1.y * r1)
 		var o := ((foot0 + foot1) / 2.0).round()
 		# (it leans the way it goes)
 		var l0 := Iso.to_screen(f0.x, f0.y) * 0.34 * minf(1.0, high)

@@ -21,7 +21,7 @@ const put = (r: number, x: number, y: number, c: readonly number[], a: number): 
 for (let r = 0; r < 4; r++) {
   const own = new Uint8Array(W * H);
   // (each its own hand: how fat it begins, where it is thinnest, which way it leans, how soon it parts into hairs)
-  const fat = [1.2, 1.12, 1.24, 1.16][r], thin = [0.8, 0.88, 0.76, 0.84][r], waist = [0.55, 0.42, 0.62, 0.5][r], part = [0.76, 0.82, 0.72, 0.79][r] - (WETTER ? 0.16 : 0), lean = [0.1, -0.12, 0.06, -0.08][r], side = r % 2 ? 1 : -1;
+  const fat = [1.2, 1.12, 1.24, 1.16][r], thin = [0.8, 0.88, 0.76, 0.84][r], waist = [0.55, 0.42, 0.62, 0.5][r], part = [0.76, 0.82, 0.72, 0.79][r] - (WETTER ? 0.06 : 0), lean = [0.1, -0.12, 0.06, -0.08][r], side = r % 2 ? 1 : -1;
   for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) {
     const u = x / W, mid = lean * Math.sin(u * Math.PI) + 0.07 * Math.sin(u * 7 + r * 2);
     const v = (y + 0.5 - H / 2) / half - mid, a = Math.abs(v);
@@ -58,9 +58,9 @@ for (let r = 0; r < 4; r++) {
     if (WETTER) {
       // (its hairs, each its own line: where it is wet it holds the light, long and broken; none on the blot's middle, none where it has run dry)
       const v = (y + 0.5 - H / 2) / half, u = x / W, hair = Math.floor((v + 2) * 9), f = ((v + 2) * 9) % 1, on = wave(x / 64 + hair * 7.3, hair + r * 31 + 90), near = Math.exp(-(((v + 0.62) / 0.3) ** 2)), low = Math.exp(-(((v - 0.28) / 0.22) ** 2));
-      const need = 0.86 - 0.34 * near - 0.12 * low + 0.3 * Math.max(0, u - 0.7);
+      const need = 1.02 - 0.44 * near - 0.17 * low + 0.3 * Math.max(0, u - 0.6);
       if (on > need && f > 0.2 && f < 0.75 && up > 1) put(4 + r, x, y, INKY[on > need + 0.16 && near > 0.5 ? 6 : on > need + 0.07 ? 5 : 4], 255);
-      else if (hash(hair, r, 77) > 0.45 && f > 0.4 && f < 0.7 && on > 0.4) put(4 + r, x, y, INKY[3], 255);
+      else if (hash(hair, r, 77) > 0.7 && f > 0.4 && f < 0.7 && on > 0.55) put(4 + r, x, y, INKY[3], 255);
       if (up >= 1 && up < 3 && v < 0.2 && u < part - 0.02 && wave(x / 52, r + 60) > 0.4) put(4 + r, x, y, INKY[5], 255);
       continue;
     }

@@ -453,10 +453,13 @@ static func _hem_pool(P, m) -> void:
 		var way := a.lerp(b, e).normalized()
 		var big := lerpf(a.length(), b.length(), e)
 		var lobe := 0.5 + 0.5 * cos(TAU * e)
-		var r := (0.74 + 0.2 * big + 0.14 * lobe * (0.4 + _h(k, 78))) * (1.0 + 0.3 * h2.flung) + maxf(0.0, way.dot(lag)) * (0.8 + 0.7 * lobe)
+		var r: float = (0.74 + 0.2 * big + 0.14 * lobe * (0.4 + _h(k, 78))) * (1.0 + 0.3 * h2.flung) + maxf(0.0, way.dot(lag)) * (0.8 + 0.7 * lobe)
 		ways.append([way, r])
 		pts.append(New._at(m.world + way * r, z))
-	P.draw_colored_polygon(pts, New.DEEP)
+	# (a fan from his foot: it may draw in as far as it likes)
+	var foot := New._at(m.world, z)
+	for i in pts.size():
+		New._tri(P, foot, pts[i], pts[(i + 1) % pts.size()], New.DEEP)
 	for i in pts.size():
 		var w: Vector2 = ways[i][0]
 		# (its far side only, where the light lies)
@@ -477,15 +480,15 @@ static func _hem_pool(P, m) -> void:
 
 ## ALL THE INK OF THE HALL TO HIM, IN THE LIGHT: strokes of his own great brush that come loose from the stones and run home, ALL BENT THE SAME WAY ROUND, no two as long
 ## or as broad, some broken; fat toward him, out in bristles where they come from.
-const HOME := [[0.0, 9.6, 0.62, 0.0], [0.5, 6.2, 0.42, 0.55], [0.95, 8.4, 0.7, 0.0], [1.62, 9.9, 0.5, 0.42], [2.2, 5.4, 0.46, 0.0], [2.62, 9.2, 0.66, 0.6], [3.35, 7.6, 0.5, 0.0], [3.86, 10.4, 0.72, 0.36], [4.55, 6.0, 0.4, 0.0], [5.0, 9.4, 0.6, 0.52], [5.72, 8.0, 0.48, 0.0]]
+const HOME := [[0.0, 10.2, 0.78, 0.0], [0.6, 6.6, 0.56, 0.0], [1.0, 9.0, 0.86, 0.62], [1.75, 10.6, 0.66, 0.0], [2.3, 5.8, 0.6, 0.0], [2.75, 9.8, 0.84, 0.5], [3.5, 8.2, 0.66, 0.0], [4.0, 11.0, 0.9, 0.0], [4.7, 6.4, 0.54, 0.0], [5.15, 10.0, 0.78, 0.44], [5.8, 7.6, 0.62, 0.0]]
 static func _run_home(P, p: Dictionary) -> void:
 	var u := clampf(float(p["t"]) / float(p["dur"]), 0.0, 1.0)
 	var m := Vector2(p["x"], p["y"])
 	for i in HOME.size():
 		var H: Array = HOME[i]
 		# (`s`: 0 far out, 1 under his hem. Its head sets off, its tail comes after)
-		var head := New._e(0.02 + 0.12 * _h(i, 1), 0.5 + 0.12 * _h(i, 2), u)
-		var tail := New._e(0.5 + 0.1 * _h(i, 4), 1.0, u)
+		var head := New._e(0.0, 0.34 + 0.12 * _h(i, 2), u)
+		var tail := New._e(0.6 + 0.1 * _h(i, 4), 1.0, u)
 		if head <= tail + 0.02:
 			continue
 		var row := i % 4

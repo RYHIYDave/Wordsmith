@@ -19,7 +19,7 @@ const Iso := preload("res://scripts/iso.gd")
 const INK := "res://assets/monsters/censor_anew_ink.png"
 const NIGHT := Color(0.5, 0.55, 0.78)
 ## IN THE LIGHT (censor_anew.gd IN_LIGHT): the dark of his hall is WET SLATE: what the day's shade is multiplied by there; and one who stands in it.
-const SLATE := Color(0.82, 0.97, 1.24)
+const SLATE := Color(0.86, 0.95, 1.1)
 const STANDS_IN := Color(0.9, 0.95, 1.12)
 const LIGHTS := "res://assets/monsters/censor_anew_lights.png"
 var m
@@ -137,14 +137,17 @@ vec3 c_shine(vec3 c, vec2 f, vec2 w, int t, int over, float lit_) {
 	bool joint = over < t, ink_ = cflood.w > 0.4 && distance(f, cflood.xy) < cflood.z;
 	float wetter = c_n(f * 0.62 + 7.0);
 	if (!ink_ && joint && c_n(f * 2.3) > 0.34) c = mix(c, vec3(0.42, 0.53, 0.7), k * (wetter > 0.5 ? 0.85 : 0.45));
-	vec2 row = vec2(floor(w.x / 7.0 + 0.5 * floor(w.y / 2.0)), floor(w.y / 2.0));
-	float dash = c_h(row), wob = 0.05 * sin(w.y * 0.45 + TIME * 1.3);
+	// (the further from the middle of his round floor, the less light is left, ring by ring of the paving)
+	float far_ = distance(f, vec2(33.0, 32.0)) + 0.5 * c_n(f * 0.8);
+	if (!ink_) c *= 1.0 + k * (far_ < 4.6 ? 0.14 : (far_ < 8.4 ? 0.04 : (far_ < 11.6 ? -0.1 : -0.22)));
+	// (long lying ripples of it, that hang together, not dots)
+	float dash = 1.0 - c_n(vec2(w.x / 15.0 + 3.0 * sin(floor(w.y / 2.0) * 0.21), floor(w.y / 2.0) * 0.55 - TIME * 0.9)), wob = 0.05 * sin(w.y * 0.45 + TIME * 1.3);
 	for (int i = 1; i <= 4; i++) {
 		float s = float(i) * 0.42;
 		vec2 g = f - vec2(s + wob, s - wob);
 		float day = c_in(g) && sunny(g) ? 1.0 : 0.0, look = day > 0.5 ? 0.0 : c_lit(g);
-		if (day + look > 0.5 && dash < 0.62 - 0.11 * float(i) + (ink_ ? 0.12 : 0.0)) {
-			c = mix(c, day > 0.5 ? vec3(0.62, 0.7, 0.76) : vec3(0.86, 0.76, 0.52), k * (0.62 - 0.1 * float(i)));
+		if (day + look > 0.5 && dash < 0.6 - 0.09 * float(i) + (ink_ ? 0.07 : 0.0)) {
+			c = mix(c, day > 0.5 ? vec3(0.62, 0.7, 0.76) : vec3(0.86, 0.76, 0.52), k * (0.58 - 0.09 * float(i)));
 			break;
 		}
 	}
@@ -152,7 +155,7 @@ vec3 c_shine(vec3 c, vec2 f, vec2 w, int t, int over, float lit_) {
 	for (int i = 0; i < 3; i++) if (cwide[i].z > 0.0) {
 		vec2 d = f - cbeam[i].xy;
 		float down = (d.x + d.y) * 0.5, off = abs(d.x - d.y) * 0.5;
-		if (down > 0.5 && down < 2.6 && off < 0.34 - 0.07 * down && dash > 0.35) c = mix(c, vec3(1.0, 0.86, 0.55), k * cwide[i].z * (0.75 - 0.22 * down));
+		if (down > 0.5 && down < 2.6 && off < 0.34 - 0.07 * down && dash < 0.55) c = mix(c, vec3(1.0, 0.86, 0.55), k * cwide[i].z * (0.75 - 0.22 * down));
 	}
 	return c;
 }

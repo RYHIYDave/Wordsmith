@@ -54,11 +54,11 @@ func run(main, _hero, d: String) -> void:
 		match q:
 			"stroke":
 				# (act one, as it is and stays: the day on the floor)
-				_set(Vector2(31.5, 33.2), Vector2(34.2, 33.6))
+				_put(Vector2(31.5, 33.2), Vector2(34.2, 33.6))
 				await _act(0, [0.86], "stroke")
 			"shafts":
 				boss.h2.phase = 2
-				_set(Vector2.INF, Vector2(24.6, 31.2))
+				_put(Vector2.INF, Vector2(24.6, 31.2))
 				_begin(4)
 				await _until(func(): return boss.h2.act != null and int(boss.h2.act["ph"]) == 1 and int(boss.h2.act["n"]) == 1 and float(boss.h2.act["s"]) > 0.82, 12.0)
 				await _take("shafts")
@@ -69,60 +69,60 @@ func run(main, _hero, d: String) -> void:
 				_night()
 				# (gliding: seen from before, and from behind)
 				var f := Vector2(0.9, 0.35) if q == "dark" else Vector2(-0.8, -0.45)
-				_set(Vector2(32.6, 31.4), Vector2(34.9, 33.2) if q == "dark" else Vector2(34.6, 31.0))
+				_put(Vector2(32.6, 31.4), Vector2(34.9, 33.2) if q == "dark" else Vector2(34.6, 31.0))
 				await _lay(1)
 				await _glide(f, 1.1)
 				await _take(q)
 			"sides":
 				_night()
-				_set(Vector2(32.6, 31.4), Vector2(35.4, 33.4))
+				_put(Vector2(32.6, 31.4), Vector2(35.4, 33.4))
 				for i in 8:
 					await _glide(Vector2.from_angle(i * PI / 4.0), 0.5)
 					await _snap("side%d" % i)
 			"self":
 				_night()
-				_set(Vector2(32.6, 31.6), Vector2(35.4, 32.8))
+				_put(Vector2(32.6, 31.6), Vector2(35.4, 32.8))
 				await _act(5, [0.74], "self")
 			"blow":
 				_night()
-				_set(Vector2(32.0, 31.0), Vector2(34.6, 31.9))
+				_put(Vector2(32.0, 31.0), Vector2(34.6, 31.9))
 				await _lay(2)
 				await _act(0, [0.76, 0.84, 1.3], "blow")
 			"eyes":
 				_faces()
 				# (a face looks at him, he covers his mask)
 				L.wake(6, Vector2(31.5, 33.4))
-				_set(Vector2(30.6, 33.4), Vector2(33.0, 34.9))
+				_put(Vector2(30.6, 33.4), Vector2(33.0, 34.9))
 				await _lay(1)
 				await M._wait(0.8)
 				await _act(6, [0.55, 1.5], "eyes")
 			"paint":
 				_faces()
 				L.wake(5, Vector2(34, 34))
-				_set(Light.GROUPS[5][0] + Vector2(-1.35, 0.75), Light.GROUPS[5][0] + Vector2(-3.5, 1.7))
+				_put(Light.GROUPS[5][0] + Vector2(-1.35, 0.75), Light.GROUPS[5][0] + Vector2(-3.5, 1.7))
 				await M._wait(0.9)
 				await _clip("paint", Vector2(1.0, -0.5), 0.5)
 				await _take("paint")
 			"drawn":
 				_faces()
-				_set(Vector2(32.4, 31.2), Vector2(36.4, 34.2))
+				_put(Vector2(32.4, 31.2), Vector2(36.4, 34.2))
 				await _lay(3)
 				await _act(8, [1.05, 1.6], "drawn")
 			"flood":
 				_faces()
 				L.wake(3, Vector2(30, 33))
-				_set(Vector2(32.0, 31.0), Vector2(37.6, 36.4))
+				_put(Vector2(32.0, 31.0), Vector2(37.6, 36.4))
 				await _act(8, [2.36, 2.62, 2.9], "flood")
 			"lies":
 				_faces()
 				L.wake(1, Vector2(33.2, 34.0))
-				_set(Vector2(29.8, 31.6), Vector2(34.6, 32.4))
+				_put(Vector2(29.8, 31.6), Vector2(34.6, 32.4))
 				await _act(8, [2.3], "", false)
 				await M._wait(2.2)
 				await _take("lies")
 			"end":
 				_faces()
-				_set(Vector2(32.0, 31.0), Vector2(35.6, 33.2))
+				_put(Vector2(32.0, 31.0), Vector2(35.6, 33.2))
 				await M._wait(1.4)
 				boss.life = 1.0
 				_hold = false
@@ -167,7 +167,7 @@ func _clear() -> void:
 			p["dur"] = -9.0
 
 
-func _set(his: Vector2, hers: Vector2) -> void:
+func _put(his: Vector2, hers: Vector2) -> void:
 	_his = his
 	_hers = hers
 	if his != Vector2.INF:
@@ -254,10 +254,14 @@ func _pose() -> void:
 # --- the picture alone ---
 
 func _bare() -> void:
+	if not is_instance_valid(boss):
+		return
 	for q in [M._hud, M.get("_mini"), M._speech]:
 		if q != null and is_instance_valid(q) and q.visible:
 			q.visible = false
-	h.set_meta("no_bar", true)
+	h.bar_off = true
+	boss.carries = []
+	boss.words = []
 	var fx_ = M.get("fx")
 	if fx_ != null and is_instance_valid(fx_):
 		fx_.floaters.clear()
