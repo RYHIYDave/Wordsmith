@@ -1,6 +1,6 @@
 ## (And any other of the eight painted again, `--boss=<kind> --bossesanew=1`: anew.gd ROWS.)
-## HOW DEADLY THE GIANT RAT KING IS: `--only=ratkingdeadly --boss=ratking --ratkinggiant=1 --shots=<ABS dir>` (tools/ratking_deadly.sh runs
-## all six heroes). The fight of check_boss_profile.gd by the two hands of docs/audit/2026-12-23/one-life/how_deadly.md (its measure/make_players.py):
+## HOW DEADLY A BOSS IS: `--only=ratkingdeadly --boss=ratking --shots=<ABS dir>` (his new fight has a check of its own, check_ratking_fight.gd;
+## others are measured by this one: tools/pair_deadly.sh). The fight of check_boss_profile.gd by the two hands of docs/audit/2026-12-23/one-life/how_deadly.md (its measure/make_players.py):
 ## "middling" dodges each marked move 0.6 s after its mark shows; "never dodges" is its careless player. Both with Flame on the first move and Power on
 ## the second, three flasks, each fight begun whole; WS_RK_FIGHTS fights each (2), seeded. A line a fight, and what was seen of him: how
 ## long he stood open after a pair, a roll and his burst; the least warning of each move.
