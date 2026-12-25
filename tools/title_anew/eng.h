@@ -294,6 +294,16 @@ struct Render {
       F a = 0; int k = 0; for (int j = 1; j < 6; j++) if (d.w[j] > a) { a = d.w[j]; k = j; }
       F jt = (n2(x * 0.45f, y * 0.45f, 71) - 0.5f) * 0.10f; row[y * W + x] = k && a + jt > 0.62f ? k * 2 : k && a + jt > 0.36f ? k * 2 - 1 : 0;
     }
+    // (where one kind of light gives way to another the border is made whole: each dot goes with the most of those round it)
+    for (int pass = 0; pass < 2; pass++) {
+      vector<int> r2 = row;
+#pragma omp parallel for
+      for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) {
+        const Dot &d = D[y * W + x]; if (d.part < 0 || d.glow >= 0) continue; int cnt[12] = {0}; for (int b = -2; b <= 2; b++) for (int a = -2; a <= 2; a++) { int i = x + a, j = y + b; if (i < 0 || j < 0 || i >= W || j >= H) continue; int e = j * W + i; if (D[e].part == d.part && D[e].glow < 0) cnt[row[e]]++; }
+        int me = row[y * W + x], b = me; for (int k = 0; k < 12; k++) if (cnt[k] > cnt[b]) b = k; if (cnt[b] > cnt[me] + 3) r2[y * W + x] = b;
+      }
+      row = r2;
+    }
     // (a scrap of a tone smaller than `whole` dots goes to what is round it)
     if (whole > 1) for (int pass = 0; pass < 2; pass++) {
       vector<int> seen(W * H, 0); vector<int> st, grp;

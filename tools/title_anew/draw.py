@@ -45,3 +45,8 @@ def steam(P, lobes, tones, seed=1, behind=None, k=(.30, .46, .60), light=(-1, -1
     m = np.ones((H, W), bool) if behind is None else P.r['z'] > behind
     for lo, a in zip((.10, .30, .55), k):
         sel = (F > lo) & m; tn = np.clip(((Lt + (n - .5) * .5) * 1.6 + 1.4), 0, len(tones) - 1).round().astype(int); c = np.array([rgb(t) for t in tones], np.float32)[tn]; a2 = a if lo == .10 else (a - k[0]) / (1 - k[0]) if lo == .30 else (a - k[1]) / (1 - k[1]); P.im[sel] = P.im[sel] * (1 - a2) + c[sel] * a2
+def tidy(im, where, n=2):
+    """A dot that has not two of its own colour round it takes the colour most of its neighbours have."""
+    for _ in range(n):
+        k = im.astype(np.int64); key = (k[..., 0] << 16) + (k[..., 1] << 8) + k[..., 2]; nb = np.stack([np.roll(key, (a, b), (0, 1)) for a in (-1, 0, 1) for b in (-1, 0, 1) if a or b]); same = (nb == key).sum(0); bad = where & (same < 2); ys, xs = np.nonzero(bad)
+        for y, x in zip(ys, xs): v, c = np.unique(nb[:, y, x], return_counts=True); q = int(v[c.argmax()]); im[y, x] = (q >> 16, q >> 8 & 255, q & 255)
