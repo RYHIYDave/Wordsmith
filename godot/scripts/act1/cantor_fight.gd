@@ -50,7 +50,7 @@ const BEHIND := 2.0
 const BROAD := 2.4
 ## (what it costs him, of all his life: his own voice in his face; and swollen by the whole gorge, lured from far)
 const OWN_FACE := 0.02
-const SWOLLEN := 0.06
+const SWOLLEN := 0.1
 const STONES := 6
 const LEADS := {"out": 0.34, "aim": 0.78, "rolls": 1.04, "speed": 11.5, "half": 1.9, "long": 16.0}
 const ALL := {"from": 0.25, "to": 1.95, "pull": 2.9, "speed": 9.5, "r": 13.0, "gap": 0.34, "hops": 1.05}

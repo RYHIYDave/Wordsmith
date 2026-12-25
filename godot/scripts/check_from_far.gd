@@ -4,6 +4,7 @@
 ##        how much nearer it brought the boss; how long he was walked after in vain, stood about, was out of the picture; falls, flasks, the worst blow. One line FROMFAR {json} a fight, and a table.
 ##        `--near=1`: the same with one who fights up close, for the two side by side (then `--cls=warrior`)
 ##   `--what=film`  one fight from the entrance to two seconds after the end (tools/clean_film.sh <boss>-far)
+##   `--pulls=1`    (the Crier) so many of his carpets are pulled from under him; without it every other one, by chance
 ##   `--signs=1`    besides: a picture of every move that strikes a place, at half its warning (<shots>/sign_<move>.png, the first of each)
 ## THE HERO WHO KEEPS AWAY (`_away`): six to eight tiles from whoever is nearest; he stands and shoots while there is room, goes when they come, round the hall and not into its corners; what is
 ## marked he leaves as check_boss_profile.gd's good player does (he sees it `--react` seconds after it shows), at a walk or with his roll.
@@ -91,6 +92,7 @@ func _fresh() -> void:
 	_table_of = {}
 	_born_now = []
 	_dares = {}
+	_pulled = {}
 	_vain = {}
 	_vains = []
 	_idle = {}
@@ -112,6 +114,8 @@ func _fresh() -> void:
 
 
 func _say(cls: String, n: int, r: Dictionary) -> void:
+	if kind == "crier" and is_instance_valid(_boss) and _boss.h2 != null and _boss.h2.get("diary") != null:
+		print("FROMFAR   meanwhile, his diary: %s" % [_boss.h2.diary])
 	_dists.sort()
 	var worst := 0.0
 	var all: Array = r.get("blows", []) + (r["mate"]["blows"] if r.has("mate") and r["mate"].has("blows") else [])
@@ -333,6 +337,15 @@ func _lets(D) -> bool:
 	return not "shadow sewn down" in D.told and (D._to_pin != Vector2.INF or D.ql != null and is_instance_valid(D.ql) and D.ql.h2.doing() == "quill:pin")
 
 
+## (every other time the carpet lies he thinks of its end; a film: `--pulls=1`, the first time)
+var _pulled := {}
+func _pulls(who) -> bool:
+	var n: int = who.h2.laid
+	if not _pulled.has(n):
+		_pulled[n] = n <= int(M._arg("pulls")) if M._arg("pulls") != "" else randf() < 0.5
+	return _pulled[n]
+
+
 ## (every second time he shouts he stands his ground before the trumpet, and shoots into its mouth; and has only then to go)
 var _dares := {}
 func _dare(boss) -> bool:
@@ -391,7 +404,7 @@ func _away(lead) -> Vector2:
 			return w
 	RUNS = false
 	# (the Crier's carpet lies: to its end, beside it, and pulled from under him)
-	if kind == "crier" and who.h2 != null and who.h2.get("move") in ["kick", "stride"] and who.h2.K.has("end") and not who.h2.K.has("fold") and not who.h2.K.has("trod"):
+	if kind == "crier" and who.h2 != null and who.h2.get("move") in ["kick", "stride"] and who.h2.K.has("end") and not who.h2.K.has("fold") and not who.h2.K.has("trod") and _pulls(who):
 		var end: Vector2 = who.h2.K["end"]
 		var n: Vector2 = (end - (who.h2.K["from"] as Vector2)).normalized().orthogonal() * 1.7
 		var at := INF
@@ -544,7 +557,7 @@ func _film(f: int) -> void:
 		M.loot.points = 0
 		h.walked = 9999.0
 		if Bare.ON:
-			Bare.plain(h, Array(M._arg("words").split(",")) if M._arg("words") != "" else ["power"], [], ["power"])
+			Bare.plain(h, Array(M._arg("words").split(",")) if M._arg("words") != "" else ["power"], [], [] if M._arg("behind") == "none" else ["power"])
 			Bare.wordless(M)
 		_lives()
 	walk_in = _walks_in

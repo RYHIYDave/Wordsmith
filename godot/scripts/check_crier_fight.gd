@@ -5,6 +5,7 @@
 ##                    `--frames=<dir>` every picture; `--sounds=<file>` what is heard; `--crierintro=1 --bossintros=1` from his entrance on
 ##   `--what=hard`    six heroes, two hands (tools/crier_hard.sh): `--cls=`, `--hand=`, `--fights=`
 ##   `--what=sides`   LEFT AND RIGHT: his toll's club and his bent wedge from eight facings, the picture's side against the rules'
+##   `--what=signs [--tries=30]`  the ground each move marks against the ground it strikes: the hero set down at random about the mark's edge, held there, the move played (--headless is quicker)
 ##   `--hand=film`   the clever answers of `good`, and the eyes of `middling`: he sees four blows in seven, late; with `--barefilm=1` (tools/clean_film.sh): his words off, the Crier's too
 extends "res://scripts/check_boss_profile.gd"
 
@@ -50,6 +51,9 @@ func run(main, hero, d: String) -> void:
 		"sides":
 			await _begin("warrior")
 			await _sides()
+		"signs":
+			await _begin("warrior")
+			await _signs()
 		_:
 			await _begin(M._arg("cls") if M._arg("cls") != "" else "warrior", M._arg("crierintro") == "1")
 			await _film()
@@ -654,6 +658,80 @@ func _one(cls: String, q: String, n: int) -> void:
 	if M._arg("why") != "":
 		print("CRDIARY %s" % [F.diary])
 	print("CRHARD " + JSON.stringify({"cls": cls, "hand": q, "n": n, "won": not is_instance_valid(boss) or boss.dead, "fell": fell, "t": roundi(t), "left": roundi(100.0 * boss.life / boss.max_life) if is_instance_valid(boss) else 0, "flasks": flasks, "worst": snappedf(worst, 0.001), "by": by, "told": F.told, "windows": F.windows, "hole": F.hole}))
+
+
+# --- the marks ---
+
+func _signs() -> void:
+	var home: Vector2 = _mid()
+	var R := RandomNumberGenerator.new()
+	R.seed = 4
+	h.practice = true
+	# (its name; his move; when the mark is fixed; when it strikes, a little before and after; how far off the hero is set)
+	for q in [["club", "toll", 0.46, 0.8, 2.6], ["toll", "toll", 0.84, 1.5, 6.0], ["toll on", "toll", 1.54, 2.2, 7.0], ["shout", "shout", 0.5, 3.12, 7.0], ["bell", "heave", 1.02, 1.45, 5.0], ["carpet", "kick", 0.1, 3.0, 5.0]]:
+		var n := {"in_hit": 0, "in_missed": 0, "out_hit": 0, "out_missed": 0}
+		for i in int(M._arg("tries")) if M._arg("tries") != "" else 30:
+			F.tolls.clear()
+			F.go(boss, "")
+			F.bell = null
+			F._let_out()
+			F.fx.bell_up()
+			F.bent = 0
+			F._tossed_at = F.clock
+			F.rest = 99.0
+			h.stats["dodge"] = 0.0
+			h.stats["block_chance"] = 0.0
+			h.life = h.max_life
+			h.barrier = h.max_barrier
+			boss.life = boss.max_life
+			boss.world = home
+			boss.state = "chase"
+			var aim: Vector2 = home + Vector2.from_angle(R.randf() * TAU) * R.randf_range(1.4 if q[0] != "toll on" else 5.4, float(q[4]))
+			h.world = aim
+			h._place()
+			boss.face = (aim - home).normalized()
+			await M.get_tree().process_frame
+			F.rest = 99.0
+			F.go(boss, q[1])
+			var from := Vector2.INF
+			var inside := false
+			var struck := false
+			var w := 0.0
+			while w < float(q[3]) + 0.12:
+				if q[0] == "toll on" and w >= 0.84 and w < 0.9 and aim.distance_to(home) < 7.1:
+					# (out of the first one's way)
+					aim = home + (aim - home).rotated(0.5).normalized() * 7.2
+				if w >= float(q[2]) and from == Vector2.INF:
+					# (about the mark's own edge)
+					var O := PackedVector2Array()
+					for s in F.signs():
+						if s["key"] == q[0]:
+							O = s["out"]
+					if O.is_empty():
+						break
+					var k := R.randi() % O.size()
+					from = O[k].lerp(O[(k + 1) % O.size()], R.randf()) + Vector2.from_angle(R.randf() * TAU) * R.randf_range(0.03, 0.6)
+				h.world = aim if from == Vector2.INF else from
+				h._invuln = 0.0
+				h._knock_t = 0.0
+				h.life = h.max_life
+				F.rest = 99.0
+				if from != Vector2.INF:
+					for s in F.signs():
+						if s["key"] == q[0] and (float(s["hurts"]) < 0.1 if q[0] != "shout" else F.t > F._silence_ends()):
+							inside = inside or Geometry2D.is_point_in_polygon(from, s["out"])
+				h.blow_log = []
+				await M.get_tree().process_frame
+				w += M.get_process_delta_time()
+				if from != Vector2.INF and w > float(q[3]) - 0.12 - (2.5 if q[0] == "carpet" else 0.0) and (q[0] != "bell" or F.shut) and not h.blow_log.is_empty():
+					struck = true
+			if from == Vector2.INF:
+				continue
+			n[("in_" if inside else "out_") + ("hit" if struck else "missed")] += 1
+			if inside != struck:
+				print("SIGNS   %s: %s though %s it, he %s from him, his face %s" % [q[0], "struck" if struck else "not struck", "in" if inside else "out of", (from - boss.world).snapped(Vector2(0.01, 0.01)), boss.face])
+		print("SIGNS crier %-7s stood in the mark: struck %d, not %d; stood out of it: struck %d, not %d" % [q[0], n["in_hit"], n["in_missed"], n["out_hit"], n["out_missed"]])
+	print("SIGNS done")
 
 
 # --- left and right ---

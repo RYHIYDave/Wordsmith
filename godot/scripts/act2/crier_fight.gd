@@ -35,9 +35,9 @@ const BEND := [0.0, 28.0, 56.0, 180.0]
 const EARS := 2.5
 ## THE DENT: near before him, from the moment his trumpet is up (an arrow from afar only rings on it).
 const DENT := {"from": 0.42, "near": 2.7, "blows": 1}
-## (AGAINST ONE WHO KEEPS OFF, farther than `far` tiles: the toll that has come up runs on once more, to where he stands then; and his shot bends the trumpet too, but only into its very mouth, in
+## (AGAINST ONE WHO KEEPS OFF, farther than `far` tiles: the toll that has come up runs on once more, to where he is running then (he has to turn); and his shot bends the trumpet too, but only into its very mouth, in
 ## the last of the breath, `late`, from within so many degrees of where it points: he has stood in the way of the silence for it)
-const OFF := {"far": 4.5, "runs": 6.0, "late": 0.62, "mouth": 16.0}
+const OFF := {"far": 4.5, "runs": 6.0, "ahead": 0.45, "late": 0.62, "mouth": 16.0}
 const STILL := 3.0
 const BELL := {"shade": 0.55, "gone": 1.0, "falls": 0.45, "half": 1.5, "in": 1.3, "rings": 2.6, "stays": 0.34, "blows": 5, "holed": 3, "spot": 55.0, "gape": 1.5, "far": 9.0, "hole": 1.5}
 const CARPET := {"lines": 0.9, "steps": 4.6, "fold": 15.0, "kick": 0.5, "off": 0.95, "long": 11.0, "half": 1.15, "roll": 12.0, "pace": [4.6, 7.0], "reach": 1.05, "end": 2.0, "tail": 1.4, "down": 3.0, "lies": 2.0}
@@ -214,6 +214,8 @@ func go(m, next: String, more := {}) -> void:
 	t = 0.0
 	t0 = 0.0
 	K = more
+	if next in ["still", "ears", "slip", "tossed", "gape"]:
+		diary.append([snappedf(clock, 0.01), next])
 	if next in ["toll", "shout", "heave", "kick"]:
 		var id: String = {"kick": "carpet", "heave": "bell"}.get(next, next)
 		_hit_now = {"id": id, "hit": false}
@@ -373,6 +375,7 @@ func weighs(m, dmg: float, skill: int, over_time: bool) -> float:
 		if K["knocks"] < int(DENT["blows"]):
 			return dmg
 		K["dented"] = true
+		diary.append([snappedf(clock, 0.01), "dent"])
 		bent = mini(3, bent + 1)
 		# (the breath breaks off with it)
 		var air = K.get("air")
@@ -436,7 +439,7 @@ func _tolls(m, dt: float, hero) -> void:
 			strike(m, hero, "toll", q["to"], 0.3)
 			hero.kick(3.0)
 		elif q["on"] and not shut and hero.alive and hero.world.distance_to(m.world) > float(OFF["far"]) and move in ["", "toll"]:
-			tolls.append({"from": q["to"], "to": q["to"] + (hero.world - (q["to"] as Vector2)).limit_length(float(OFF["runs"])), "t": 0.0, "boots": false, "on": false, "second": true})
+			tolls.append({"from": q["to"], "to": q["to"] + (hero.world + _vel * float(OFF["ahead"]) - (q["to"] as Vector2)).limit_length(float(OFF["runs"])), "t": 0.0, "boots": false, "on": false, "second": true})
 		if q["boots"] and m.world.distance_to(q["to"]) <= float(STROKE["boots"]) + 0.2 and move in ["", "toll"] and clock - _tossed_at > float(STROKE["again"]):
 			_tossed_at = clock
 			go(m, "tossed")
@@ -897,11 +900,11 @@ func signs() -> Array:
 				var f: Vector2 = K["f"]
 				var long: float = minf(float(CARPET["long"]), open_run(m, m.world, f) - 0.4) if not K.has("end") else (K["end"] as Vector2).distance_to(m.world)
 				var k: float = 0.4 * t / float(CARPET["lines"]) if move == "lines" else (0.4 + 0.6 * t / float(CARPET["kick"]) if t < float(CARPET["kick"]) else 1.0)
-				out.append({"key": "carpet", "out": _strip(m.world, f, 0.3, long + 0.4, float(CARPET["reach"]) + 0.2), "k": minf(k, 1.0), "hurts": maxf(0.0, float(CARPET["kick"]) - t) if move == "kick" else 1.0})
+				out.append({"key": "carpet", "out": _strip(m.world, f, long + 1.1, float(CARPET["reach"]) + 0.2), "k": minf(k, 1.0), "hurts": maxf(0.0, float(CARPET["kick"]) - t) if move == "kick" else 1.0})
 		"stride":
 			if K.has("end") and not K.has("fold") and not K.has("trod"):
 				var f: Vector2 = m.face
-				out.append({"key": "carpet", "out": _strip(m.world, f, -0.4, maxf(0.4, ((K["end"] as Vector2) - m.world).dot(f) + 0.8), float(CARPET["reach"]) + 0.2), "k": 1.0, "hurts": 0.2})
+				out.append({"key": "carpet", "out": _strip(m.world, f, maxf(0.6, ((K["end"] as Vector2) - m.world).dot(f) + 0.85), float(CARPET["reach"]) + 0.2), "k": 1.0, "hurts": 0.2})
 	for q in tolls:
 		var second: bool = q.get("second", false)
 		out.append({"key": "toll on" if second else "toll", "out": _round(q["to"], float(STROKE["r"])), "k": 0.1 + 0.9 * float(q["t"]) / L if second else (H - 0.1 + float(q["t"])) / (H + L - 0.1), "hurts": L - float(q["t"])})
@@ -915,9 +918,13 @@ static func _round(c: Vector2, r: float) -> PackedVector2Array:
 	return P
 
 
-static func _strip(o: Vector2, f: Vector2, from: float, to: float, half: float) -> PackedVector2Array:
+## (from round about him, along his way, to so far before him)
+static func _strip(o: Vector2, f: Vector2, to: float, half: float) -> PackedVector2Array:
 	var n := f.orthogonal() * half
-	return PackedVector2Array([o + f * from + n, o + f * to + n, o + f * to - n, o + f * from - n])
+	var P := PackedVector2Array([o + f * to - n, o + f * to + n])
+	for i in 13:
+		P.append(o + n.rotated(-PI * i / 12.0) if n.rotated(-PI / 2.0).dot(f) < 0.0 else o + n.rotated(PI * i / 12.0))
+	return P
 
 
 var _rays := {}
