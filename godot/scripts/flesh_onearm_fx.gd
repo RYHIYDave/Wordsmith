@@ -2,7 +2,8 @@
 ## nothing: flesh_onearm_rules.gd says what lands where, this draws it.
 ##   THE FLOOR THAT BREAKS IS THIS FLOOR: its flags (half a tile each) are cut out of the hall's own ground along its joints, each with its thickness, lifted, tipped, thrown; what lay under is dark.
 ##   HIS SHADE is painted with him, as it truly falls. HIS LIGHT lies on the paving flag by flag, each stone with its own step; it is what is there made lighter, no paint.
-##   THE SIGN of a blow: its shade races ahead over the very stones it will strike, they lift, and light comes up in their joints: pink, and gold at the last.
+##   THE SIGN of a blow is something that happens to this floor: the shade of the arm races ahead the way the arm will go, and where it runs the flags leap out of their bed, one after the
+##     other, lie loose and tremble, and light comes up in their joints: pink, and gold at the last. No line round it, no shape: its edge is single stones. Then the blow itself goes through them.
 extends "res://scripts/flesh_heart_fx.gd"
 
 const DUST := "res://assets/fx/flesharm"
@@ -14,20 +15,26 @@ var place = null
 var low0: Node2D
 var bed: Node2D
 var low: Node2D
+## (those the card moves: _loosen)
+var loose: Node2D
 var shade_: Sprite2D
 ## (the shade of a blow to come, that races ahead of it)
 var ahead: Sprite2D
 var copy_: BackBufferCopy
 var light_: Node2D
+## (over the lit floor, under everybody)
+var over_: Node2D
 ## (his fire and what else gives light: [where on the screen, how far, how strong, colour])
 var lamps: Array = []
 ## (how much lighter the whole of the hall is while he is fought)
-var day := 0.0
+var day := 0.42
 var events: Array = []
-## (the stones a blow will strike: [corner i, j, how far along its way 0 to 1, how near its rim 0 to 1]; how far its shade has raced, how hot they are, 0 to 1)
+## (the stones a blow will strike: [corner i, j, how far along its way 0 to 1, how much of it it feels 0 to 1, when it is struck, how many flags it is]; how far its shade has raced, how hot they are, 0 to 1; and
+## how long the blow is under way, seconds)
 var sign_: Array = []
 var sign_run := 0.0
 var sign_hot := 0.0
+var sign_t := 0.0
 var _n := 0
 
 ## The hall's own dots, by the place's own colours, lighter or darker (a quarter of it is as it is: a stone in the light is more than itself).
@@ -35,12 +42,134 @@ const FLAG := """
 shader_type canvas_item;
 render_mode unshaded;
 uniform sampler2D tones : filter_nearest;
+// (what shines in the joints, on the sides of a flag that has come loose: the less it covers, the more of it)
+uniform vec3 hot = vec3(1.0, 0.31, 0.54);
 varying vec4 tint;
 void vertex() { tint = COLOR; }
 void fragment() {
 	int n = int(texture(TEXTURE, UV).r * 255.0 + 0.5);
 	if (n == 0) discard;
-	COLOR = vec4(min(texelFetch(tones, ivec2(n, 0), 0).rgb * tint.rgb * 4.0, vec3(1.0)), tint.a);
+	COLOR = vec4(mix(hot, min(texelFetch(tones, ivec2(n, 0), 0).rgb * tint.rgb * 4.0, vec3(1.0)), tint.a), 1.0);
+}
+"""
+## FLAGS THAT HAVE COME LOOSE, moved by the picture's card and not by the game: each is laid once, with what it must know of itself, and the card lifts and tips it (`_loosen`). Three kinds: the
+## stones of a sign (`how` 0), stones pressed or broken out by something heavy (1).
+const LOOSE := """
+shader_type canvas_item;
+render_mode unshaded;
+uniform sampler2D tones : filter_nearest;
+uniform vec3 hot = vec3(1.0, 0.31, 0.54);
+uniform int how = 0;
+uniform float now = 0.0;
+// (a sign: how far its shade has run, how hot, how long the blow is under way)
+uniform float run_ = 0.0;
+uniform float heat = 0.0;
+uniform float blow = 0.0;
+// (the others: how long they last, how dark it is under them)
+uniform float dur = 1.0;
+uniform float dark_ = 0.5;
+varying vec3 tint;
+varying float glow;
+varying float all_;
+varying float shape;
+float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+void vertex() {
+	vec2 off = UV;
+	vec2 m = VERTEX - off;
+	int code = int(COLOR.r * 64.0 + 0.5);
+	float wide = code > 31 ? 24.0 : 16.0;
+	int role = code % 32;
+	// (which flag it is, by where it lies)
+	vec2 cell = floor(vec2(m.x / 32.0 + m.y / 16.0, m.y / 16.0 - m.x / 32.0) + 0.01);
+	float own = h(cell * vec2(0.73, 0.29) + 0.31);
+	float two = h(cell * vec2(0.19, 0.51) + 4.7);
+	float up = 0.0, big = 1.0, th = 6.0, tone = 1.0, dark = 1.0, shine = 0.0, side = 0.0;
+	vec2 tilt = vec2(0.0);
+	bool on = true;
+	if (how == 0) {
+		float much = COLOR.g, ran = run_ - COLOR.b, gone = blow - COLOR.a * 2.0;
+		on = ran > 0.0;
+		if (gone > 0.0) {
+			// (struck: up, over, and down)
+			float u = gone / (0.26 + 0.12 * own);
+			on = on && u < 1.35;
+			up = (9.0 + 15.0 * two) * much * (u < 1.0 ? 4.0 * u * (1.0 - u) : 0.175 * sin((u - 1.0) * PI / 0.35));
+			tilt = vec2(two - 0.5, own - 0.5) * 34.0 * much * sin(PI * min(u, 1.0));
+			dark = 0.34;
+			big = mix(0.94, 1.0, u / 1.35);
+			th = 5.0;
+		} else {
+			// (the wave: up as the shade's edge reaches it, and back; later what stands shakes harder and harder. First a third of them stand up and the others hardly stir; toward the end it is most)
+			float r = clamp(ran / 0.06, 0.0, 1.0);
+			float hop = sin(PI * clamp(ran / 0.2, 0.0, 1.0)) * much;
+			float gold = clamp((heat - 0.7) / 0.3, 0.0, 1.0);
+			float stands = smoothstep(0.56 - 0.4 * heat, 0.88 - 0.34 * heat, own) * much * r;
+			float k = stands * (0.4 + 0.6 * heat);
+			float a = two * TAU;
+			tilt = vec2(cos(a), sin(a)) * (7.5 * k + 7.0 * hop * (0.4 + own)) + vec2(two - 0.5, own - 0.5) * 2.4 * r * much;
+			tilt += vec2(sin(now * 49.0 + two * 30.0), cos(now * 53.0 + own * 30.0)) * 2.2 * heat * heat * (0.25 + stands);
+			up = max(0.0, 11.0 * hop * (0.3 + 0.7 * own) + 7.0 * k + (0.7 + 1.6 * heat) * heat * abs(sin(now * 41.0 + own * 40.0)) * much);
+			// (it wells up here and there)
+			float well = 0.4 + 0.6 * h(floor(cell / 3.0) + 0.37);
+			shine = clamp((0.35 + 0.8 * heat + 0.5 * gold) * well + 0.5 * hop, 0.0, 1.0) * clamp(stands * 1.8 + hop + 0.3 * gold, 0.0, 1.0) * r;
+			dark = 0.3;
+			tone = mix(1.0, 0.94, r * much);
+			big = 1.0 - 0.09 * r * much;
+			th = 3.0;
+			side = 0.72 * shine;
+		}
+	} else {
+		float u = now - 0.05 * own;
+		float k = clamp(u / 0.05, 0.0, 1.0) * (1.0 + 1.3 * max(0.0, 1.0 - u / 0.2)) * smoothstep(0.0, 0.3, dur - now);
+		on = k > 0.02;
+		up = COLOR.g * 64.0 * k;
+		tilt = (COLOR.ba - 0.5) * 64.0 * k;
+		dark = mix(1.0, role == 11 ? COLOR.g : dark_, min(1.0, k));
+		shine = min(1.0, k);
+	}
+	vec2 s = VERTEX, from = VERTEX;
+	bool top = abs(off.x) < 9.0 && off.y < 0.0;
+	tint = vec3(tone);
+	glow = 0.0;
+	all_ = 1.0;
+	shape = 0.0;
+	if (role == 0 || role == 11) {
+		tint = vec3(dark, dark * 0.92, dark * 1.05);
+	} else if (role == 1) {
+		shape = 1.0;
+		all_ = shine;
+		on = on && shine > 0.02;
+	} else if (role == 12) {
+		shape = 2.0;
+		all_ = 0.5 * shine;
+	} else {
+		s = m + off * big - vec2(0.0, up + tilt.x * off.x / wide + tilt.y * off.y / (wide * 0.5));
+		float bright = clamp(1.04 + 0.014 * (tilt.y - tilt.x), 0.75, 1.5);
+		if (role == 2 || role == 3) {
+			tint *= vec3(0.62, 0.6, 0.7);
+			glow = side;
+		} else if (role == 4 || role == 5) {
+			tint *= vec3(0.36, 0.35, 0.44);
+			glow = side * 0.8;
+		} else {
+			tint *= role == 6 ? bright : 1.75 * bright;
+		}
+		if (role == 3 || role == 5) { s.y += th; from.y -= 3.0; }
+		if (role == 8) { s.y += 1.4; from += top ? vec2(0.0, 2.0) : vec2(1.0, 1.0); }
+		if (role == 10) { s.y += 1.4; from += top ? vec2(0.0, 2.0) : vec2(-1.0, 1.0); }
+		s = floor(s + 0.5);
+	}
+	VERTEX = on ? s : m;
+	UV = clamp(from - floor(m / 512.0) * 512.0, vec2(0.5), vec2(511.5)) * TEXTURE_PIXEL_SIZE;
+}
+void fragment() {
+	if (shape > 0.5) {
+		COLOR = vec4(shape > 1.5 ? vec3(0.0) : hot, all_);
+	} else {
+		int n = int(texture(TEXTURE, UV).r * 255.0 + 0.5);
+		if (n == 0) discard;
+		COLOR = vec4(mix(min(texelFetch(tones, ivec2(n, 0), 0).rgb * tint, vec3(1.0)), hot, glow), 1.0);
+	}
 }
 """
 const SHADE := """
@@ -106,6 +235,8 @@ func _init(p) -> void:
 			n.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 			n.material = _mat(FLAG)
 		add_child(n)
+	loose = Node2D.new()
+	add_child(loose)
 	shade_ = Sprite2D.new()
 	ahead = Sprite2D.new()
 	for s in [ahead, shade_]:
@@ -123,6 +254,9 @@ func _init(p) -> void:
 		var c: Vector2 = (get_viewport().get_canvas_transform().affine_inverse() * (get_viewport_rect().size * 0.5)).round()
 		light_.draw_rect(Rect2(c - Vector2(760, 420), Vector2(1520, 840)), Color.WHITE))
 	add_child(light_)
+	over_ = Node2D.new()
+	over_.draw.connect(_draw_sparks)
+	add_child(over_)
 
 
 static func _mat(code: String) -> ShaderMaterial:
@@ -143,9 +277,13 @@ func end(dt: float) -> void:
 		e["t"] += dt
 		if e["t"] >= 0.0:
 			call("_show_" + str(e["k"]), e)
+	for e in events:
+		if e["t"] >= e["dur"] and e.has("n") and is_instance_valid(e["n"]):
+			e["n"].queue_free()
 	events = events.filter(func(e): return e["t"] < e["dur"])
 	_lay_low()
 	bed.queue_redraw()
+	over_.queue_redraw()
 	super(dt)
 
 
@@ -180,6 +318,8 @@ func lamp(at: Vector2, r: float, k: float, col: Color) -> void:
 
 ## HIS OWN FIRE, from the skull on his staff: ember near it, rose and violet farther out.
 func skull_light(at: Vector2, k: float, r := 1.0) -> void:
+	# (and where he stands the whole floor is lighter, in no colour of its own)
+	lamp(at, 560.0 * r, 0.62, Color8(235, 222, 255))
 	lamp(at, 290.0 * r, 0.8 * k, Color8(186, 88, 156))
 	lamp(at, 185.0 * r, 0.95 * k, Color8(244, 92, 104))
 	lamp(at, 104.0 * r, k, Color8(255, 128, 74))
@@ -246,7 +386,7 @@ func _quad(P: Array, S: Array, tint: Color) -> void:
 
 ## ONE FLAG (or `size` of them) lifted by `up` dots and tipped (`tilt`: how much its right end, its near end is higher), its thickness under it. `lit`: the light on it, where it is not under
 ## the floor's own (what flies, what stands before him).
-func lift(c: Vector2i, size: Vector2i, up: float, tilt := Vector2.ZERO, shift := Vector2.ZERO, tone := 1.0, lit := Color.BLACK, off := Vector2.ZERO, th := 6.0, big := 1.0) -> void:
+func lift(c: Vector2i, size: Vector2i, up: float, tilt := Vector2.ZERO, shift := Vector2.ZERO, tone := 1.0, lit := Color.BLACK, off := Vector2.ZERO, th := 6.0, big := 1.0, glow := 0.0) -> void:
 	var S: Array = [corner(c.x, c.y), corner(c.x + size.x, c.y), corner(c.x + size.x, c.y + size.y), corner(c.x, c.y + size.y)]
 	var mid: Vector2 = (S[0] + S[2]) / 2.0
 	var wide: float = (S[1].x - S[3].x) / 2.0
@@ -257,8 +397,8 @@ func lift(c: Vector2i, size: Vector2i, up: float, tilt := Vector2.ZERO, shift :=
 	var g := Color((1.0 + lit.r) * tone, (1.0 + lit.g) * tone, (1.0 + lit.b) * tone)
 	var d := Vector2(0, th)
 	# (its two near sides, the face, and a thin line of light along its far edges)
-	_quad([P[3], P[2], P[2] + d, P[3] + d], [S[3], S[2], S[2] - Vector2(0, 3), S[3] + Vector2(0, -3)], Color(g.r * 0.62, g.g * 0.6, g.b * 0.7))
-	_quad([P[2], P[1], P[1] + d, P[2] + d], [S[2], S[1], S[1] - Vector2(0, 3), S[2] - Vector2(0, 3)], Color(g.r * 0.36, g.g * 0.35, g.b * 0.44))
+	_quad([P[3], P[2], P[2] + d, P[3] + d], [S[3], S[2], S[2] - Vector2(0, 3), S[3] + Vector2(0, -3)], Color(g.r * 0.62, g.g * 0.6, g.b * 0.7, 1.0 - glow))
+	_quad([P[2], P[1], P[1] + d, P[2] + d], [S[2], S[1], S[1] - Vector2(0, 3), S[2] - Vector2(0, 3)], Color(g.r * 0.36, g.g * 0.35, g.b * 0.44, 1.0 - glow * 0.8))
 	var bright := clampf(1.04 + 0.014 * (tilt.y - tilt.x), 0.75, 1.5)
 	_quad(P, S, Color(g.r * bright, g.g * bright, g.b * bright))
 	var e := 1.75 * bright
@@ -279,6 +419,68 @@ func _lay(ci: RID) -> void:
 	_heap.clear()
 
 
+## THE FLAGS `L` ([corner, how many flags, a, b, c]: what the card is told of each) LAID ONCE, for the card to move: under all of them what is dark, then what glows, then they themselves from the
+## far wall to the near. `holes`: flags gone into the ground ([corner, how dark, 0 to 1 where it is broken]). The node it hangs on is given back; who asked for it tells it the time and frees it.
+func _loosen(L: Array, how: int, holes: Array = []) -> Node2D:
+	var n := Node2D.new()
+	n.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	n.material = _mat(LOOSE)
+	n.material.set_shader_parameter("how", how)
+	n.material.set_shader_parameter("tones", place._tones if place != null else null)
+	loose.add_child(n)
+	if place == null:
+		return n
+	L.sort_custom(func(a, b): return a[0].x + a[0].y < b[0].x + b[0].y)
+	var H := {}
+	for part in 3:
+		for q in (holes if part == 0 else []):
+			var S := _corners(q[0], Vector2i.ONE)
+			_four(H, S, [S[0], S[1], S[2], S[3]], 11, 11, Color(0.0, q[1], 0.5, 0.5), false)
+			# (broken across, one half deeper than the other)
+			var A := corner(q[0].x + float(q[2]) * 0.6 + 0.2, q[0].y)
+			var B := corner(q[0].x + 0.8 - float(q[2]) * 0.6, q[0].y + 1)
+			_four(H, S, [A, A + Vector2(2, 0), B + Vector2(2, 0), B], 12, 12, Color(0.0, 1.0, 0.5, 0.5), false)
+		for q in L:
+			var S := _corners(q[0], q[1])
+			var two: bool = q[1] != Vector2i.ONE
+			var c := Color(0.0, q[2], q[3], q[4])
+			if part == 0:
+				_four(H, S, S, 0, 0, c, two)
+			elif part == 1:
+				if how == 0:
+					_four(H, S, S, 1, 1, c, two)
+			else:
+				_four(H, S, [S[3], S[2], S[2], S[3]], 2, 3, c, two)
+				_four(H, S, [S[2], S[1], S[1], S[2]], 4, 5, c, two)
+				_four(H, S, S, 6, 6, c, two)
+				_four(H, S, [S[3], S[0], S[0], S[3]], 7, 8, c, two)
+				_four(H, S, [S[0], S[1], S[1], S[0]], 9, 10, c, two)
+	for h in H.values():
+		if h["tex"] != null:
+			RenderingServer.canvas_item_add_triangle_array(n.get_canvas_item(), h["i"], h["p"], h["c"], h["u"], PackedInt32Array(), PackedFloat32Array(), h["tex"].get_rid())
+	return n
+
+
+static func _corners(c: Vector2i, z: Vector2i) -> Array:
+	return [corner(c.x, c.y), corner(c.x + z.x, c.y), corner(c.x + z.x, c.y + z.y), corner(c.x, c.y + z.y)]
+
+
+## (four corners of it: the first two by the one name, the other two by the other)
+func _four(H: Dictionary, S: Array, P: Array, a: int, b: int, c: Color, two: bool) -> void:
+	var mid: Vector2 = (S[0] + S[2]) / 2.0
+	var k := Vector2i((mid / 512.0).floor())
+	if not H.has(k):
+		var g = place._blocks.get(k)
+		H[k] = {"tex": g["node"].texture if g != null and g["node"] != null and is_instance_valid(g["node"]) else null, "p": PackedVector2Array(), "c": PackedColorArray(), "u": PackedVector2Array(), "i": PackedInt32Array()}
+	var h: Dictionary = H[k]
+	var n: int = h["p"].size()
+	for q in 4:
+		h["p"].append(P[q])
+		h["u"].append((P[q] as Vector2) - mid)
+		h["c"].append(Color(((a if q < 2 else b) + (32 if two else 0)) / 64.0, c.g, c.b, c.a))
+	h["i"].append_array([n, n + 1, n + 2, n, n + 2, n + 3])
+
+
 var _lows: Array = []
 
 ## What lies on the floor, under everybody: first what is dark, then what glows in there, then what stands up out of it, from the far wall to the near.
@@ -292,9 +494,12 @@ func _lay_low() -> void:
 			hollow(q[1], q[2], q[3])
 	_lay(low0.get_canvas_item())
 	var up := _lows.filter(func(q): return q[0] == 2)
-	up.sort_custom(func(a, b): return a[1].x + a[1].y < b[1].x + b[1].y)
+	up.sort_custom(func(a, b): return a[1].x + a[1].y + (a[5] as Vector2).y / 8.0 < b[1].x + b[1].y + (b[5] as Vector2).y / 8.0)
 	for q in up:
-		lift(q[1], q[2], q[3], q[4], q[5], q[6], Color.BLACK, Vector2.ZERO, 6.0, q[7] if q.size() > 7 else 1.0)
+		if q.size() > 7:
+			lift(q[1], q[2], q[3], q[4], q[5], q[6], Color.BLACK, Vector2.ZERO, q[8], q[7], q[9])
+		else:
+			lift(q[1], q[2], q[3], q[4], q[5], q[6])
 	_lay(low.get_canvas_item())
 	_glow_in = _lows.filter(func(q): return q[0] == 3)
 	_lines_in = _lows.filter(func(q): return q[0] == 1)
@@ -309,7 +514,8 @@ func _draw_bed() -> void:
 		bed.draw_polyline(q[1], q[2], q[3])
 	for q in _glow_in:
 		var c: Vector2i = q[1]
-		bed.draw_colored_polygon(PackedVector2Array([corner(c.x, c.y), corner(c.x + 1, c.y), corner(c.x + 1, c.y + 1), corner(c.x, c.y + 1)]), q[2])
+		var z: Vector2i = q[3]
+		bed.draw_colored_polygon(PackedVector2Array([corner(c.x, c.y), corner(c.x + z.x, c.y), corner(c.x + z.x, c.y + z.y), corner(c.x, c.y + z.y)]), q[2])
 
 
 ## Flags standing or flying among the figures: `L`: [cell, size, up, tilt, shift, tone]; `at`: where on the floor, how much `deeper` they are laid.
@@ -331,34 +537,51 @@ func among(key, at: Vector2, deeper: float, L: Array) -> void:
 const PINK := Color8(255, 79, 138)
 const GOLD := Color8(255, 196, 104)
 
-## THE STONES THE BLOW WILL STRIKE come loose as its shade runs over them: each lifts by itself, tips, draws in from its neighbours, and light comes up out of the joints between them: rose,
-## and gold at the last. At the rim of it they stand highest, their outer edges up. Never a line drawn round it.
+## THE STONES THE BLOW WILL STRIKE come loose where the arm's shade has run: a wave goes through the paving, each flag leaps in it by itself and falls back crooked: some lie still, some stand up
+## on one edge and tremble, and out from under those comes the light: rose, and gold at the last; where a flag lies flat there is none. Toward its edge they feel less and less of it. Then the
+## arm goes through them: each is flung up as it passes, and lies in its bed again. (LOOSE has how each moves.)
+var _sign: Node2D = null
+
+func sign_on(L: Array) -> void:
+	sign_off()
+	sign_ = L
+	sign_run = 0.0
+	sign_hot = 0.0
+	sign_t = 0.0
+	if not L.is_empty():
+		_sign = _loosen(L.map(func(q): return [Vector2i(q[0], q[1]), q[5], q[3], q[2], float(q[4]) / 2.0]), 0)
+		_sign_low()
+
+
+func sign_off() -> void:
+	sign_ = []
+	sign_hot = 0.0
+	if _sign != null and is_instance_valid(_sign):
+		_sign.queue_free()
+	_sign = null
+
+
 func _sign_low() -> void:
-	var hot := clampf((sign_hot - 0.72) / 0.28, 0.0, 1.0)
-	var c := PINK.lerp(GOLD, hot * 0.9)
-	var S := {}
+	if _sign == null or not is_instance_valid(_sign):
+		return
+	var c := PINK.lerp(GOLD, clampf((sign_hot - 0.7) / 0.3, 0.0, 1.0) * 0.9)
+	var m: ShaderMaterial = _sign.material
+	m.set_shader_parameter("hot", Vector3(c.r, c.g, c.b))
+	m.set_shader_parameter("now", fposmod(t, 60.0))
+	m.set_shader_parameter("run_", sign_run)
+	m.set_shader_parameter("heat", sign_hot)
+	m.set_shader_parameter("blow", sign_t)
+	# (sparks of it rise out of the joints)
+	if sign_hot < 0.25 or sign_hot >= 1.0:
+		return
 	for q in sign_:
-		S[Vector2i(q[0], q[1])] = true
-	for q in sign_:
-		var run: float = clampf((sign_run - float(q[2])) / 0.1, 0.0, 1.0)
-		if run <= 0.0:
-			continue
-		var cell := Vector2i(q[0], q[1])
-		var own := h1(q[0] * 7.3, q[1] * 2.9)
 		var two := h1(q[0] * 1.9 + 4.0, q[1] * 5.1)
-		var out := Vector2.ZERO
-		for e in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-			if not S.has(cell + e):
-				out += Vector2(e.x - e.y, e.x + e.y)
-		# (it starts as the shade reaches it, falls back half way, then shakes harder and harder)
-		var hop := sin(PI * clampf((sign_run - float(q[2])) / 0.26, 0.0, 1.0))
-		var k := run * (0.35 + 0.65 * sign_hot)
-		var up: float = 3.0 * hop * (0.4 + 0.6 * own) + k * (0.6 + 3.0 * own + (2.0 if out != Vector2.ZERO else 0.0)) + (0.6 + 1.4 * sign_hot) * sign_hot * sin(t * 52.0 + own * 40.0)
-		var tilt := Vector2(two - 0.5, own - 0.5) * 5.0 * k + out.normalized() * 3.4 * k
-		var a := clampf(run * (0.3 + 0.55 * sign_hot + 0.3 * hot + 0.35 * hop) * (0.55 + 0.45 * two + (0.25 if out != Vector2.ZERO else 0.0)), 0.0, 1.0)
-		_lows.append([0, cell, Vector2i.ONE, 0.3])
-		_lows.append([3, cell, Color(c.r * a, c.g * a, c.b * a, clampf(a * 1.4, 0.0, 1.0))])
-		_lows.append([2, cell, Vector2i.ONE, maxf(0.0, up), tilt, Vector2.ZERO, lerpf(1.0, 0.66, run), 1.0 - k * (0.1 + 0.13 * own)])
+		if two < 0.72 or sign_run < float(q[2]) + 0.1 or sign_t > float(q[4]):
+			continue
+		var own := h1(q[0] * 7.3, q[1] * 2.9)
+		var v := fposmod(t * (1.1 + own) + own * 9.0, 1.0)
+		var at := corner(q[0] + own, q[1] + two) - Vector2(3.0 * sin(v * 7.0 + own * 20.0), 4.0 + 30.0 * v * (0.5 + 0.5 * own))
+		_sparks.append([at.round(), 2.0 if v < 0.45 else 1.0, c.lerp(Color.WHITE, 0.45 * (1.0 - v)), clampf(sign_hot * 1.4 * float(q[3]) * (1.0 - v), 0.0, 1.0)])
 
 
 # --- WHAT IS THROWN UP ----------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -477,17 +700,20 @@ func _heave(at: Vector2, r: float, dur: float, d0: float, d1: float, skip: float
 				for b in s.y:
 					used[cell + Vector2i(a, b)] = true
 			var h: Array = how.call(d, atan2(o.y, o.x))
-			L.append([cell, s, h[0], h[1], randf() * 0.05])
-	events.append({"k": "flags", "L": L, "t": 0.0, "dur": dur, "dark": dark_})
+			L.append([cell, s, h[0], h[1]])
+	_flags(L, [], dur, dark_)
+
+
+## (flags that stand up [corner, how many, how high, how tipped], and lie again `dur` seconds after)
+func _flags(L: Array, holes: Array, dur: float, dark_: float) -> void:
+	var n := _loosen(L.map(func(q): return [q[0], q[1], clampf(float(q[2]) / 64.0, 0.0, 1.0), clampf(q[3].x / 64.0 + 0.5, 0.0, 1.0), clampf(q[3].y / 64.0 + 0.5, 0.0, 1.0)]), 1, holes)
+	n.material.set_shader_parameter("dur", dur)
+	n.material.set_shader_parameter("dark_", dark_)
+	events.append({"k": "flags", "n": n, "t": 0.0, "dur": dur})
 
 
 func _show_flags(e: Dictionary) -> void:
-	for q in e["L"]:
-		var u: float = e["t"] - float(q[4])
-		var k := clampf(u / 0.05, 0.0, 1.0) * (1.0 + 1.3 * maxf(0.0, 1.0 - u / 0.2)) * smoothstep(0.0, 0.3, e["dur"] - e["t"])
-		if k > 0.02:
-			_lows.append([0, q[0], q[1], lerpf(1.0, e["dark"], minf(1.0, k))])
-			_lows.append([2, q[0], q[1], float(q[2]) * k, (q[3] as Vector2) * k, Vector2.ZERO, 1.0])
+	e["n"].material.set_shader_parameter("now", e["t"])
 
 
 ## WHERE SOMETHING VERY HEAVY CAME DOWN: the flags in the middle gone into the ground, broken; round them the next ones tipped, their outer edge up; cracks out into the floor. `r`: dots.
@@ -508,20 +734,9 @@ func crater(at: Vector2, r: float, dur: float, deep := 8.0) -> void:
 				var T: float = deep * (1.5 - d) * (0.8 + 0.8 * randf())
 				if sin(a) > 0.35:
 					T = minf(T, 5.5)
-				L.append([Vector2i(i, j), Vector2i.ONE, T + 1.0, Vector2(T * cos(a) + 3.0 * (randf() - 0.5), T * sin(a) + 3.0 * (randf() - 0.5)), 0.03 * d])
-	events.append({"k": "flags", "L": L, "t": 0.0, "dur": dur, "dark": 0.42})
-	events.append({"k": "gone", "L": H, "t": 0.0, "dur": dur})
+				L.append([Vector2i(i, j), Vector2i.ONE, T + 1.0, Vector2(T * cos(a) + 3.0 * (randf() - 0.5), T * sin(a) + 3.0 * (randf() - 0.5))])
+	_flags(L, H, dur, 0.42)
 	cracks(at, r * 1.05, r * 2.0, 8, dur)
-
-
-func _show_gone(e: Dictionary) -> void:
-	var k := smoothstep(0.0, 0.35, e["dur"] - e["t"])
-	for q in e["L"]:
-		_lows.append([0, q[0], Vector2i.ONE, lerpf(1.0, q[1], k)])
-		# (broken across, one half deeper than the other)
-		var A := corner(q[0].x + float(q[2]) * 0.6 + 0.2, q[0].y)
-		var B := corner(q[0].x + 0.8 - float(q[2]) * 0.6, q[0].y + 1)
-		_lows.append([1, PackedVector2Array([A, B]), Color(0, 0, 0, 0.5 * k), 2.0])
 
 
 ## CRACKS that run out: jagged, each of its own length, forked once, thinner outward; a lit lower lip.
@@ -559,6 +774,7 @@ func _show_cracks(e: Dictionary) -> void:
 
 
 var _lines: Array = []
+var _sparks: Array = []
 
 func _draw() -> void:
 	super()
@@ -567,14 +783,23 @@ func _draw() -> void:
 	_lines.clear()
 
 
-## FLAGS IN THE AIR, each thrown out of the floor by itself, turning over; down again, they lie a moment where they fell.
-func fly(at: Vector2, n: int, r: float, high: float, deeper := 0.0) -> void:
+func _draw_sparks() -> void:
+	for q in _sparks:
+		over_.draw_rect(Rect2(q[0], Vector2(q[1], q[1])), Color(q[2].r, q[2].g, q[2].b, q[3]))
+	_sparks.clear()
+
+
+## FLAGS IN THE AIR, each thrown out of the floor by itself, turning over; down again, they lie a moment where they fell, on the floor, under whoever is there. `way`, `arc`: only that way (radians
+## on the picture, to either side), so that none comes down on him.
+func fly(at: Vector2, n: int, r: float, high: float, deeper := 0.0, way := 0.0, arc := PI) -> void:
 	var L: Array = []
 	var m := flag_at(at)
 	for q in n:
-		var a := (q + 0.8 * randf()) * TAU / n
-		var o := Vector2(cos(a), sin(a)) * randf_range(0.9, 1.9)
-		L.append({"c": m + Vector2i(o.round()), "s": [Vector2i.ONE, Vector2i.ONE, Vector2i(2, 1), Vector2i(1, 2)][randi() % 4], "to": Vector2(cos(a), sin(a) * 0.5) * r * randf_range(0.6, 1.2), "h": high * randf_range(0.55, 1.1), "v": Vector2(randf_range(-1, 1), randf_range(-1, 1)).normalized() * randf_range(8.0, 13.0), "d": randf_range(0.42, 0.62)})
+		var a := way + ((q + 0.8 * randf()) / n * 2.0 - 1.0) * arc
+		var d := Vector2(cos(a), sin(a) * 0.5)
+		# (the flag it is: from the hole's edge, that way)
+		var g := Vector2(d.x / 32.0 + d.y / 16.0, d.y / 16.0 - d.x / 32.0).normalized() * randf_range(1.1, 2.1)
+		L.append({"c": m + Vector2i(g.round()), "s": [Vector2i.ONE, Vector2i.ONE, Vector2i(2, 1), Vector2i(1, 2)][randi() % 4], "to": d * r * randf_range(0.6, 1.2), "h": high * randf_range(0.55, 1.1), "v": Vector2(randf_range(-1, 1), randf_range(-1, 1)).normalized() * randf_range(8.0, 13.0), "d": randf_range(0.42, 0.62)})
 	events.append({"k": "fly", "at": at, "L": L, "t": 0.0, "dur": 1.5, "deeper": deeper, "id": randi()})
 
 
@@ -588,8 +813,8 @@ func _show_fly(e: Dictionary) -> void:
 			air.append([q["c"], q["s"], q["h"] * 4.0 * u * (1.0 - u), (q["v"] as Vector2) * sin(u * 9.0), to, 1.0])
 		else:
 			var k := smoothstep(0.0, 0.35, e["dur"] - e["t"])
-			air.append([q["c"], q["s"], 1.5 * k + maxf(0.0, 5.0 * sin((u - 1.0) * 9.0)) * maxf(0.0, 1.0 - (u - 1.0) * 3.0), (q["v"] as Vector2) * 0.3 * k, to, lerpf(0.55, 1.0, k)])
-	if e["t"] < e["dur"] - 0.02:
+			_lows.append([2, q["c"], q["s"], 1.5 * k + maxf(0.0, 5.0 * sin((u - 1.0) * 9.0)) * maxf(0.0, 1.0 - (u - 1.0) * 3.0), (q["v"] as Vector2) * 0.3 * k, to, 1.0, lerpf(0.4, 1.0, k), 5.0 * k, 0.0])
+	if not air.is_empty():
 		air.sort_custom(func(a, b): return a[0].x + a[0].y + (a[4] as Vector2).y / 8.0 < b[0].x + b[0].y + (b[4] as Vector2).y / 8.0)
 		among("fly%d" % e["id"], e["at"], e["deeper"], air)
 

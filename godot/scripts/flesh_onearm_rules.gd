@@ -13,6 +13,8 @@ static var K: Dictionary = {}
 ## (how near he comes; from where his throw is thrown; how seldom)
 const NEAR := 2.9
 const THROW_EVERY := 3
+## (how far the shade of a throw runs out from him, tiles)
+const THROW_FAR := 5.6
 const HARM := {"swing": "arm", "throw": "arm"}
 
 ## What he is at: which move, how far in it (seconds), where its floor begins, the way of that floor (one of eight), which picture.
@@ -25,6 +27,7 @@ var arm: Sprite2D = null
 var blows := 0
 ## (a film's: what he is told to do next, in place of choosing: "" as he likes, "wait", "swing", "throw", "walk")
 var bid := ""
+var bid_way := Vector2.ZERO
 var _raked := []
 var _path: Array = []
 
@@ -134,6 +137,8 @@ func _shows(m) -> void:
 			# (a wall holds him: his floor stays with him)
 			org += m.world - to
 	m.face = w8
+	if m._list != gait:
+		m._set_list(gait, true)
 	m._anim_t = (pic + 0.5) / float(m.art.fps(gait))
 
 
@@ -209,12 +214,17 @@ func _treads(m, t0: float) -> void:
 			_rakes(m, at_ > 0.05 and at_ < 0.36)
 
 
+## (what flies up round the great hand is laid behind it: nothing hides the hand)
+func _behind(m, p: Vector2) -> float:
+	return minf(0.0, (m.world.x + m.world.y - p.x - p.y) / 2.0) - 0.2
+
+
 func _hand_lands(m, k: float) -> void:
 	var h := hand_at()
 	var p := Vector2(h.x, h.y)
 	fx.press(p, 50.0, 0.9)
-	fx.burst(p, 66.0, 28.0, k, -1.4)
-	fx.bits(p, 8, 44.0, 20.0, -0.4)
+	fx.burst(p, 74.0, 32.0, k, _behind(m, p))
+	fx.bits(p, 8, 44.0, 20.0, _behind(m, p))
 	hero_.kick(1.6)
 	snd("step")
 
@@ -262,6 +272,8 @@ func _stands(m, hero) -> void:
 		return
 	var to: Vector2 = hero.world + hv * 0.25 - m.world
 	var d := to.length()
+	if bid == "turn" and bid_way != Vector2.ZERO:
+		to = bid_way
 	var turn: int = clampi(roundi(w8.angle_to(to) / (PI / 4.0)), -1, 1)
 	if m._cd <= 0.0 and (bid in ["", "swing", "throw"]) and m.sees_hero(hero):
 		var s := seen(hero.world + hv * 0.35)
@@ -301,9 +313,7 @@ func _do(m, id: String, more := {}) -> void:
 		blows += 1
 	play(m, id, 0.0, w8)
 	_path = _struck_by(id)
-	fx.sign_ = _sign_of(_path)
-	fx.sign_run = 0.0
-	fx.sign_hot = 0.0
+	fx.sign_on(_sign_of(_path))
 	snd("arm_up")
 
 
@@ -330,7 +340,8 @@ static func _under(p: Vector2, q: Array, thr: bool) -> float:
 	return minf(p.distance_to(c) - 0.42, p.distance_to(q[3]) - (1.12 if thr else 0.72))
 
 
-## The very stones it will strike, no more: [i, j, how far along its way, rim]; the way is the arm's own (the swing), or outward from him (the throw).
+## THE VERY STONES IT WILL STRIKE: [i, j, how far along its way, how much of it it feels, when it is struck]; the way is the arm's own (the swing), or outward from him (the throw). No line is
+## drawn round them: toward the edge one is left out here and there, and one farther out comes loose as well.
 func _sign_of(P: Array) -> Array:
 	var out: Array = []
 	if P.is_empty():
@@ -342,21 +353,56 @@ func _sign_of(P: Array) -> Array:
 		Q.append(P[i])
 		if i + 1 < P.size():
 			for k in [0.25, 0.5, 0.75]:
-				Q.append([0.0, P[i][1].lerp(P[i + 1][1], k), _round(P[i][1], P[i][2], P[i + 1][2], k), _round(P[i][1], P[i][3], P[i + 1][3], k)])
+				Q.append([lerpf(P[i][0], P[i + 1][0], k), P[i][1].lerp(P[i + 1][1], k), _round(P[i][1], P[i][2], P[i + 1][2], k), _round(P[i][1], P[i][3], P[i + 1][3], k)])
 	var box := Rect2(P[0][1], Vector2.ZERO)
 	for q in Q:
 		box = box.expand(q[2]).expand(q[1])
-	box = box.grow(1.2)
+	box = box.grow(1.9)
+	var sd := float(m_.mgr.used.get(act["id"], 0)) * 1.7
 	for i in range(floori(box.position.x * 2.0), ceili(box.end.x * 2.0) + 1):
 		for j in range(floori(box.position.y * 2.0), ceili(box.end.y * 2.0) + 1):
 			var p := Vector2(i + 0.5, j + 0.5) / 2.0
-			if not _stands_there(p):
-				continue
+			var near := INF
+			var at := 0
 			for k in Q.size():
-				if _under(p, Q[k], thr) < 0.0:
-					out.append([i, j, (float(k) / maxf(1.0, Q.size() - 1)) * 0.85 if not thr else clampf(p.distance_to(P[0][1]) / 5.4, 0.0, 0.85), 0.0])
+				var u := _under(p, Q[k], thr)
+				if u < near - 0.001:
+					near = u
+					at = k
+				if u < 0.0:
 					break
-	return out
+			if near > 0.75:
+				continue
+			var luck := ArmFx.h1(i * 3.7 + sd, j * 9.1 - sd)
+			if luck > (0.97 if near < -0.3 else (0.86 if near < 0.0 else (0.34 if near < 0.35 else 0.12))) or not _stands_there(p):
+				continue
+			var much := clampf(0.55 - near * 1.1, 0.5, 1.0) if near < 0.0 else lerpf(0.5, 0.22, near / 0.75)
+			if thr:
+				# (as the hand comes down the shock runs outward through them)
+				var o: float = p.distance_to(P[0][3])
+				out.append([i, j, clampf(p.distance_to(P[0][1]) / THROW_FAR, 0.0, 1.0) * 0.85, much, float(Q[at][0]) + 0.035 * o, Vector2i.ONE])
+			else:
+				out.append([i, j, float(at) / maxf(1.0, Q.size() - 1) * 0.85, much, float(Q[at][0]), Vector2i.ONE])
+	# (here and there two of them hold together: no even pattern)
+	var by := {}
+	for q in out:
+		by[Vector2i(q[0], q[1])] = q
+	for q in out:
+		var c := Vector2i(q[0], q[1])
+		var luck := ArmFx.h1(c.x * 5.3 - sd, c.y * 2.7 + sd)
+		if not by.has(c) or luck > 0.36:
+			continue
+		var on := Vector2i(1, 0) if luck < 0.18 else Vector2i(0, 1)
+		if by.has(c + on) and by[c + on][5] == Vector2i.ONE:
+			q[5] = Vector2i.ONE + on
+			by.erase(c + on)
+			by.erase(c)
+			q.append(c + on)
+	var gone := {}
+	for q in out:
+		if q.size() > 6:
+			gone[q[6]] = true
+	return out.filter(func(q): return not gone.has(Vector2i(q[0], q[1])))
 
 
 ## From `a` to `b` round `c`, not straight across.
@@ -380,13 +426,13 @@ func _run(m, dt: float, hero) -> void:
 	var swing: bool = A["id"] == "swing"
 	var goes: float = K["SWING"]["goes"] if swing else 0.64
 	var hit: float = K["SWING"]["hit"] if swing else K["THROW"]["hit"]
-	# --- the sign: the shade races ahead, the stones lift, the joints burn
-	if t1 < hit + 0.02:
-		fx.sign_run = 1.2 * smoothstep(0.16, 0.62 * hit, t1)
-		fx.sign_hot = clampf((t1 - 0.16) / (hit - 0.18), 0.0, 1.0)
-	else:
-		fx.sign_hot = 0.0
-		fx.sign_ = []
+	# --- the sign: the shade races ahead, the stones leap and lie loose, the joints burn; the arm goes through them
+	if not fx.sign_.is_empty():
+		fx.sign_t = t1
+		fx.sign_run = 1.25 * smoothstep(0.1, 0.66 * hit, t1)
+		fx.sign_hot = clampf((t1 - 0.14) / (hit - 0.16), 0.0, 1.0)
+		if t1 > hit + 0.7:
+			fx.sign_off()
 	_rakes(m, t1 > 0.12 and t1 < 0.53)
 	for T in [0.2, 0.33, 0.46]:
 		if at.call(T):
@@ -448,9 +494,9 @@ func _swings(m, A: Dictionary, t0: float, t1: float, hero, at: Callable) -> void
 		var c: Vector2 = Iso.to_screen(p.x, p.y) - Iso.to_screen(m.world.x, m.world.y)
 		snd("arm_blow")
 		hero.kick(4.0)
-		fx.press(p, 56.0, 1.0, 1.3)
-		fx.burst(p, 96.0, 42.0, 0.9, 0.6, atan2(c.y * 2.0, c.x) + 0.7, 1.5)
-		fx.bits(p, 14, 70.0, 30.0, 0.5)
+		fx.press(p, 60.0, 1.0, 1.5)
+		fx.burst(p, 118.0, 50.0, 1.0, _behind(m, p), atan2(c.y * 2.0, c.x) + 0.7, 1.5)
+		fx.bits(p, 14, 76.0, 32.0, _behind(m, p))
 		fx.cracks(p, 26.0, 74.0, 5, 1.4)
 	if at.call(K["SWING"]["caught"]):
 		fx.burst(m.world, 40.0, 16.0, 0.5, -0.8)
@@ -468,10 +514,12 @@ func _throws(m, A: Dictionary, _t0: float, t1: float, hero, at: Callable) -> voi
 		hero.kick(7.0)
 		var lies: float = float(K["THROW"]["lies"]) - hit
 		fx.crater(p, 62.0, lies + 0.9)
-		fx.burst(p, 152.0, 66.0, 1.0, -1.6, -1.2, 1.75)
-		fx.burst(p, 124.0, 54.0, 0.85, 1.9, 0.9, 1.1)
-		fx.bits(p, 22, 100.0, 54.0, 0.6)
-		fx.fly(p, 9, 96.0, 44.0, 1.2)
+		fx.burst(p, 160.0, 70.0, 1.0, _behind(m, p) - 0.3, -1.2, 1.75)
+		fx.burst(p, 132.0, 58.0, 0.85, _behind(m, p), 0.9, 1.1)
+		fx.bits(p, 22, 104.0, 56.0, _behind(m, p))
+		# (away from him, he comes down behind it)
+		var o := Iso.to_screen(w8.x, w8.y)
+		fx.fly(p, 9, 100.0, 44.0, _behind(m, p), atan2(o.y * 2.0, o.x), 1.9)
 		if _under(hero.world, P, true) < 0.12:
 			A["hit"] = true
 			strike(m, hero, "arm", -1.0, (hero.world - p).normalized() * 1.6 if hero.world.distance_to(p) > 0.1 else w8 * 1.6)
@@ -530,9 +578,12 @@ func _draw_things(m, hero) -> void:
 	var p := on_floor(float(q[0]), float(q[1]))
 	var heat := clampf(float(q[3]), 0.0, 2.2)
 	fx.skull_light(Iso.to_screen(p.x, p.y), (0.62 + 0.26 * heat) * (1.0 + 0.04 * sin(_clock * 11.0) + 0.03 * sin(_clock * 23.0)))
-	if fx.sign_hot > 0.0:
-		_sign_lights()
-		fx._sign_low()
+	if not fx.sign_.is_empty():
+		if act == null or not act["id"] in ["swing", "throw"]:
+			fx.sign_off()
+		else:
+			_sign_lights()
+			fx._sign_low()
 	_shade_ahead(m, S, n)
 	# --- the great arm, apart from him: who stands between them is before the one and behind the other
 	if arm == null or not is_instance_valid(arm):
@@ -597,28 +648,25 @@ func _ghosts(m, M: Dictionary, deep: float) -> void:
 		s.material.set_shader_parameter("a", 0.65 - 0.18 * k)
 
 
-## THE SHADE OF THE BLOW TO COME RUNS AHEAD OF IT over the floor: the swing's, round and round again, the way the arm will go; the throw's, out from his feet to where it will lie.
+## THE SHADE OF THE BLOW TO COME RUNS AHEAD OF IT over the floor, at the head of the wave: the swing's round him, the way the arm will go, the throw's out from his feet; and there it lies, darker
+## and darker, where the arm will lie.
 func _shade_ahead(m, S: Dictionary, n: int) -> void:
 	var k: float = fx.sign_hot
-	if k <= 0.0 or act == null:
+	var swing: bool = act != null and act["id"] == "swing"
+	var hit: float = K["SWING"]["hit"] if swing else K["THROW"]["hit"]
+	if k <= 0.0 or act == null or float(act["t"]) >= hit:
 		fx.ahead.visible = false
 		return
 	var M := OneArm.move(gait)
 	var t: float = act["t"]
 	var j := pic
-	var strong := 0.0
+	var strong := lerpf(0.55, 1.0, k) * clampf((t - 0.1) / 0.08, 0.0, 1.0) * clampf((hit - t) / 0.05, 0.0, 1.0)
 	var ran := 9999.0
-	if act["id"] == "swing":
-		# (twice round before it comes, the second time darker)
-		var u: float = (t - 0.2) / 0.6
-		var v := fposmod(u * 2.0, 1.0)
-		if u >= 0.0 and u < 1.0:
-			j = _picture(M, lerpf(K["SWING"]["goes"], 1.02, pow(v, 1.25)))
-			strong = lerpf(0.42, 0.85, u) * clampf(v * 7.0, 0.0, 1.0) * clampf((1.0 - v) * 5.0, 0.0, 1.0)
+	if swing:
+		j = _picture(M, lerpf(K["SWING"]["goes"], 1.03, clampf(fx.sign_run / 0.85, 0.0, 1.0)))
 	else:
-		j = _picture(M, K["THROW"]["hit"])
-		strong = lerpf(0.35, 0.95, k) * clampf((float(K["THROW"]["hit"]) - t) / 0.05, 0.0, 1.0)
-		ran = lerpf(10.0, 330.0, smoothstep(0.2, 0.62, t))
+		j = _picture(M, hit)
+		ran = maxf(6.0, fx.sign_run / 0.85 * THROW_FAR * Iso.to_screen(w8.x, w8.y).length())
 	var r: Array = M["root"][j]
 	var at := on_floor(float(r[0]), float(r[1]))
 	var from_ := Iso.to_screen(org.x, org.y)
@@ -628,18 +676,19 @@ func _shade_ahead(m, S: Dictionary, n: int) -> void:
 	fx.shade_of(m.art._sheet(n), S["at"][j], Iso.to_screen(at.x, at.y), strong, fx.ahead)
 
 
-## (the light that comes up in the joints lies on the stones round them)
+## (the light that comes up in the joints lies on the stones round them: as long as its way is, so long is it lit)
 func _sign_lights() -> void:
-	if fx.sign_.is_empty():
-		return
-	var c := Vector2.ZERO
-	var n := 0
+	var c := [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
+	var n := [0, 0, 0]
 	for q in fx.sign_:
-		if fx.sign_run > float(q[2]):
-			c += ArmFx.corner(q[0] + 0.5, q[1] + 0.5)
-			n += 1
-	if n > 0:
-		fx.lamp(c / n, 150.0 + 60.0 * fx.sign_hot, 0.55 * fx.sign_hot, ArmFx.PINK.lerp(ArmFx.GOLD, clampf((fx.sign_hot - 0.75) * 3.0, 0.0, 1.0)))
+		if fx.sign_run > float(q[2]) and fx.sign_t < float(q[4]):
+			var i := clampi(int(float(q[2]) / 0.85 * 3.0), 0, 2)
+			c[i] += ArmFx.corner(q[0] + 0.5, q[1] + 0.5)
+			n[i] += 1
+	var h: float = fx.sign_hot
+	for i in 3:
+		if n[i] > 5:
+			fx.lamp(c[i] / n[i], 120.0 + 50.0 * h, 0.2 + 0.75 * h * h + 0.1 * sin(_clock * 37.0 + i * 2.0) * h, ArmFx.PINK.lerp(ArmFx.GOLD, clampf((h - 0.72) * 3.2, 0.0, 0.9)))
 
 
 func died(m) -> void:
