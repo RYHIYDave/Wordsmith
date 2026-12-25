@@ -373,8 +373,6 @@ static func pics() -> Dictionary:
 ## side he is seen from; his fall once he is low; on foot his stand, his blow, his rest, and his shade's.
 static func hold(m) -> void:
 	m.art.keep_ms = KEEP_MS
-	if m.cine == null and not m.waits:
-		preload("res://scripts/act3/ws_anew_sounds.gd").softer(m.mgr.sfx)
 	var here: int = m.art.side_of(m.face.x, m.face.y, true)[0]
 	var foot: bool = m.h2 != null and not m.h2.in_saddle()
 	var beside: Array = [here]

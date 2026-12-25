@@ -649,7 +649,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				if Snd.ends(act, "wsn_falls_in", float(DE["implode"][1]), t1, (t1 - t0) / maxf(_dt, 0.0001)):
 					Snd.play(m.mgr.sfx, "wsn_falls_in")
 				if at.call(float(DE["burst"])):
-					Snd.softer(m.mgr.sfx, true, float(DE["long"]) - float(DE["burst"]) + 0.2)
+					Snd.hush(m.mgr.sfx, float(DE["long"]) - float(DE["burst"]) + 0.2)
 					Snd.play(m.mgr.sfx, "wsn_end_ring")
 				if at.call(float(DE["burst"]) + 0.5):
 					Snd.play(m.mgr.sfx, "wsn_runes_out")

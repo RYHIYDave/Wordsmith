@@ -377,12 +377,15 @@ class Geo:
 		var main := PackedVector2Array([from])
 		var over := (to - from).orthogonal().normalized()
 		var off := 0.0
-		for i in range(1, 12):
-			var v := (i + (B.hh(seed + i, 81.0) - 0.5) * 0.95) / 12.0
+		# (a longer one has more of them, not longer pieces)
+		var pieces := clampi(int(L / 27.0), 12, 28)
+		var wide := minf(L, 330.0)
+		for i in range(1, pieces):
+			var v := (i + (B.hh(seed + i, 81.0) - 0.5) * 0.95) / pieces
 			# (it wanders, now a long way, now hardly: a kink, not a saw)
 			var step := (0.012 + 0.050 * pow(B.hh(seed + i, 82.0), 1.6)) * (1.0 if B.hh(seed + i, 83.0) > 0.5 + 9.0 * off else -1.0)
 			off = clampf(off + step, -0.055, 0.055)
-			var q := from.lerp(to, v) + over * L * off * minf(1.0, (1.0 - v) * 4.0)
+			var q := from.lerp(to, v) + over * wide * off * minf(1.0, (1.0 - v) * 4.0)
 			# (and a small tooth on the longer pieces)
 			if main[-1].distance_to(q) > 24.0:
 				main.append(main[-1].lerp(q, 0.35 + 0.3 * B.hh(seed + i, 84.0)) + over * (B.hh(seed + i, 85.0) - 0.5) * 9.0)

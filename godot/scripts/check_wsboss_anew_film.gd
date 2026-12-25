@@ -543,7 +543,7 @@ func _direct() -> void:
 			# (the sickness has run over the whole floor: the film does not wait for the last of its mist)
 			if M._arg("bare") != "" and _melds > 0 and str(MELDS[_melds - 1]) == "contagion":
 				for p in M._monsters.perils.list:
-					if str(p.get("a1", "")) == "wsboss:contagion" and float(p["t"]) > 5.0:
+					if str(p.get("a1", "")) == "wsboss:contagion" and float(p["t"]) > 4.0:
 						A["meldUntil"] = minf(float(A.get("meldUntil", 0.0)), float(A.get("clock", 0.0)))
 			A["floorUntil"] = minf(float(A.get("floorUntil", 0.0)), float(A.get("meldUntil", 0.0)) + (3.0 if M._arg("film") == "rest" else (0.5 if M._arg("bare") != "" else 1.0)))
 			A["want"] = (WX.D()["meldIds"] as Array).find(str(MELDS[_melds]).trim_suffix("!")) + 1

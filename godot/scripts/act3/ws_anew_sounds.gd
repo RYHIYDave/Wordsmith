@@ -46,8 +46,6 @@ const AFTER := {"hailstorm": 0.6, "blight": 0.5, "fumes": 0.2, "frostbite": 0.2,
 static var _last := {}
 const TURNS := {"wsn_hammer": 2, "wsn_stone_lands": 3, "wsn_meld_down": 2, "wsn_eruption": 2, "wsn_bolt": 2, "wsn_arc": 3}
 static var _turn := {}
-## The hero's own, softer in this fight: his landing 6 dB, his steps 5, his sword, his dodge and what strikes him 3.
-const SOFT := {"slam": ["", -6.0], "step_": ["", -5.0], "swing": ["", -3.0], "hit": ["", -3.0], "dodge": ["", -3.0], "lunge": ["", -3.0], "hurt": ["", -3.0], "ph_crit": ["", -4.0]}
 ## From the ring of his end on, nothing but his own three.
 const QUIET := {"*": ["wsn_", -80.0]}
 
@@ -87,17 +85,13 @@ static func let_go(sfx, name: String, secs: float) -> void:
 	tw.tween_callback(func() -> void: if q[0].stream == q[1]: q[0].stop())
 
 
-## The hero softer while he is near (wsboss_anew.gd hold): asked for afresh all the time, gone by itself a second after.
-static func softer(sfx, quiet := false, secs := 1.0) -> void:
-	if quiet:
-		sfx.mix = QUIET
-	elif is_same(sfx.mix, QUIET) and sfx._clock < sfx.mix_till:
-		return
-	elif sfx.mix.is_empty() or sfx._clock >= sfx.mix_till:
-		sfx.mix = SOFT
-	elif not is_same(sfx.mix, SOFT):
-		return
+## His end, `secs` long from its ring on: all else is silent.
+static func hush(sfx, secs: float) -> void:
+	sfx.mix = QUIET
 	sfx.mix_till = sfx._clock + secs
+	sfx.get_tree().create_timer(secs).timeout.connect(func() -> void:
+		if is_instance_valid(sfx) and is_same(sfx.mix, QUIET):
+			sfx.mix = {})
 
 
 ## The bolts in turn, the last of a storm the greatest.

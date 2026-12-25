@@ -14,7 +14,7 @@ const MIX := {
 	"prince": {"step_": ["", -3.0], "swing": ["", -2.0], "hit": ["", -2.0], "slam": ["", -4.0], "crit": ["ph_crit", -2.0]},
 	"censor": {"step_": ["", -4.0], "swing": ["", -1.0], "hit": ["", -1.0], "crit": ["ph_crit", -2.0]},
 	"mistwolf": {"whirl": ["", -4.0, false, 6000], "swing": ["", -3.0], "crit": ["", -3.0], "hit": ["", -1.0], "gold": ["", -10.0]},
-	"wsboss": {"step_": ["", -4.0], "swing": ["", -2.0], "hit": ["", -2.0], "crit": ["ph_crit", -3.0], "dodge": ["", -2.0], "lunge": ["", -2.0], "hurt": ["", -2.0], "potion": ["", -2.0]},
+	"wsboss": {"step_": ["", -5.0], "swing": ["", -3.0], "hit": ["", -3.0], "crit": ["ph_crit", -4.0], "dodge": ["", -3.0], "lunge": ["", -3.0], "hurt": ["", -3.0], "slam": ["", -6.0], "potion": ["", -2.0]},
 	"scraper": {"step_": ["", -4.0], "swing": ["", -2.0], "hit": ["", -2.0], "crit": ["ph_crit", -3.0]},
 }
 const AFTER := 6.0
