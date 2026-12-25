@@ -54,7 +54,8 @@ func coming(where: String) -> void:
 
 ## (game.ts quarterBossDown) The boss of an endless level fallen: his shard, if it is his floor's and the account lacks it.
 func boss_down(m) -> void:
-	if not main.in_endless or not m.boss or main.map == null:
+	# (THE PORTAL RUN: the four big bosses give theirs from the first time on: portal_run.gd)
+	if not (main.in_endless or main.PortalRun.counts(main)) or not m.boss or main.map == null:
 		return
 	var k := -1
 	var floors: Array = P["key"]["floors"]

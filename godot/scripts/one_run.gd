@@ -52,6 +52,7 @@ static func on() -> bool:
 
 const PW := preload("res://scripts/phone_words.gd")
 const QOF := preload("res://scripts/quests_one_floor.gd")
+const PortalRun := preload("res://scripts/portal_run.gd")
 
 
 # --- the floors past the last built ---
@@ -122,6 +123,9 @@ static func mid_floor(main, cls: String) -> String:
 static func past(main, n: int) -> bool:
 	if int(main.endless) > 0:
 		return true
+	# (THE PORTAL RUN: by where he has been, not by its number)
+	if PortalRun.counts(main):
+		return PortalRun.past(main, n)
 	return (int(main.map.depth) if main.map != null and not main.is_home(main.place) else maxi(int(main.way_depth), int(main.loot.cleared) + 1)) > n
 
 

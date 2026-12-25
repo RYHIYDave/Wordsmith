@@ -1099,7 +1099,7 @@ func _step_gate(dt: float) -> void:
 	var here := floori(hero.world.y) * int(main.map.w) + floori(hero.world.x)
 	if hero.alive and gate_open > 0.85 and _gate.get("tiles", []).has(here) and main.has_floor(6):
 		# (ONE FLOOR IS ONE RUN: every way down leads to the deepest floor reached)
-		main.go_to("floor%d" % (maxi(6, main.way_down()) if main.OneFloor.on() else 6), "down")
+		main.go_to("floor%d" % (main.way_from(6) if main.OneFloor.on() else 6), "down")
 
 
 ## (THE TOWN PAINTED ANEW) Its bar, a wagon's pole, breaks as it is unbarred: at 0.7 s it goes, at 1.7 s its halves strike the wall: heard and felt as today's.
@@ -1283,7 +1283,7 @@ func _camp_onward() -> void:
 		_told_onward = true
 		if main.has_floor(11):
 			loot.city_carts = true
-			main.go_to("floor%d" % (maxi(11, main.way_down()) if main.OneFloor.on() else 11), "down")
+			main.go_to("floor%d" % (main.way_from(11) if main.OneFloor.on() else 11), "down")
 		else:
 			loot.say("The way on into the city. (Floor 11 is not in the Godot version yet.)", Color(0.55, 0.6, 0.8))
 	elif d > 2.5:

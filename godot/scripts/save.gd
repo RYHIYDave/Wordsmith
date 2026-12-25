@@ -201,7 +201,7 @@ static func run_of(main) -> Dictionary:
 	if main.OneRun.on() and int(main.endless) > 0:
 		run["steps"] = main.steps.duplicate()
 		# (at the bottom of the shaft, its boss not yet beaten: brought back into its landing: main.gd _ready)
-		if main.place == "final" and main.final_open:
+		if main.place == "final" and (main.final_open or main.at_last_hall()):
 			run["atBottom"] = true
 	if main.risen_on != "":
 		run["risenOn"] = main.risen_on
@@ -210,6 +210,8 @@ static func run_of(main) -> Dictionary:
 	# (THE RIFT: its one line told: written only once it has been: rift_play.gd)
 	if loot.rift_told:
 		run["riftTold"] = true
+	# (THE PORTAL RUN, portal_run.gd: his level, its place and his deck: written only with its switch on)
+	main.PortalRun.save(main, run)
 	return run
 
 
@@ -626,6 +628,7 @@ static func restore_run(main, s: Dictionary) -> void:
 			var g: Array = h.loadout.slots(clampi(int(p[0]), 0, 2), p[1])
 			if int(p[0]) >= 0 and int(p[0]) <= 2 and int(p[2]) >= 0 and int(p[2]) < g.size() and g[int(p[2])] == null:
 				h.loadout.fresh[str(key)] = true
+	main.PortalRun.restore(main, s)
 	preload("res://scripts/quests_one_floor.gd").restore(main, s)
 	# (back in his town, his life and his flasks full: game.ts restore)
 	h.life = h.max_life

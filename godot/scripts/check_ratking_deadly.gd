@@ -15,7 +15,8 @@ var _since := -1.0
 func _trial(cls: String, f: int) -> void:
 	await super._trial(cls, f)
 	h.loadout.front[0] = ["fire"]
-	h.loadout.front[1] = ["power"]
+	# (WS_LEVEL, portal_run.gd: at a level under 6 he has the one word)
+	h.loadout.front[1] = ["power"] if M.PortalRun.as_level <= 0 or M.PortalRun.as_level >= 6 else []
 	M.loot.derive()
 
 

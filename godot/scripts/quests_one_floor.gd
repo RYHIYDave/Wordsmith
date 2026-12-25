@@ -185,7 +185,8 @@ static func restore(main, s: Dictionary) -> void:
 
 
 static func from_old(main, q6, q11, q16) -> void:
-	var next := int(main.way_down())
+	# (THE PORTAL RUN: the floors behind him by his level's number: portal_run.gd)
+	var next: int = main.PortalRun.level(main) if main.PortalRun.counts(main) else int(main.way_down())
 	var over := false
 	var note := func(what: String, got: String) -> void: main.slot_note.append(t("closedPrize", {"w": what, "v": got}))
 	# (the muster roll: a stronghold broken is the whole of it now: his to hand in)

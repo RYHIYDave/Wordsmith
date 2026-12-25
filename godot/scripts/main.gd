@@ -238,6 +238,9 @@ const ENDLESS_CARD_MORE := 1.5
 ## asked of again: {place, depth, by, of}, {} none)
 const OneLife := preload("res://scripts/one_life.gd")
 const OneRun := preload("res://scripts/one_run.gd")
+## (THE PORTAL RUN, behind its switch PORTAL_RUN, off: which place a level is, how strong: portal_run.gd; `portal` the hero's own of it)
+const PortalRun := preload("res://scripts/portal_run.gd")
+var portal := {}
 ## (THE HORDE, the floor's crowds, behind its switch HORDES, off: horde.gd)
 const Horde := preload("res://scripts/horde.gd")
 ## (ONE RUN, one_run.gd: [a level past the last floor, the step of difficulty it was for him]: each level after it a step more)
@@ -449,6 +452,7 @@ func _visit_seed_for(where: String) -> int:
 
 
 func grow_packs(data: Dictionary, level: int, rng: RandomNumberGenerator = null) -> int:
+	# (THE PORTAL RUN: a floor laid as strong as another's number: its packs as big as that level's; fewer already, portal_run.gd suit)
 	var twin: bool = FoeWords.foe_words_of(dungeon_words).has("twin")
 	var g0 := pack_growth(int(map.depth))
 	var g1 := pack_growth(level)
@@ -515,6 +519,10 @@ static func endless_name(level: int) -> String:
 ## (endless.ts endlessFloorFor) Which floor an endless level is: one of 1 to the last built, at random (the same for the same hero
 ## and level), never `prev`.
 func endless_floor_for(level: int, prev: int) -> int:
+	# (THE PORTAL RUN: dealt, not thrown for)
+	if PortalRun.on() and not portal.is_empty():
+		PortalRun.home(self, last_built() + level - 1)
+		return PortalRun.floor_of(self)
 	var from: Array = []
 	for d in range(1, last_built() + 1):
 		if d != prev:
@@ -616,6 +624,9 @@ func next_endless() -> void:
 ## the Rim's gate burned into it (game.ts enterDungeon: used up, for good; known in the Lexicon).
 func go_endless() -> void:
 	in_endless = true
+	if at_last_hall():
+		go_final()
+		return
 	_burn_plan()
 	go_warp("floor%d" % endless_floor)
 
@@ -626,6 +637,9 @@ func enter_endless() -> void:
 	if endless <= 0:
 		return
 	in_endless = true
+	if at_last_hall():
+		go_final()
+		return
 	_burn_plan()
 	go_to("floor%d" % endless_floor, "down" if endless_floor > 1 else "start")
 
@@ -668,7 +682,8 @@ var final_open := false
 
 ## (game.ts tabletDue) At the Shaft's Rim, the four held and the landing not yet open for him: the wordsmith can set them.
 func tablet_due() -> bool:
-	return place == "rim" and (quarters & 15) == 15 and not final_open
+	# (THE PORTAL RUN: the portal leads there: portal_run.gd)
+	return place == "rim" and (quarters & 15) == 15 and not final_open and not PortalRun.on()
 
 
 ## (game.ts setTablet) THE FOUR SET IN THE BENCH: they burn (the art's moment), and as its flare goes up the shaft the landing opens.
@@ -781,10 +796,14 @@ func burned_weight() -> float:
 ## its level's depth gives an elite (two) and a guardian (three), drawn from all there are.
 func endless_strength(depth: int) -> Dictionary:
 	var P := float(endless_power())
-	var D := float(maxi(1, depth))
-	var T := endless_tough()
 	# (DELVE DEEPER: life and damage as at the first endless level, times its depth's `tough`; experience by its finds' depth)
-	var S := float(last_built() + 1) if delve_on() else P
+	return strength_at(depth, float(last_built() + 1) if delve_on() else P, endless_tough(), P)
+
+
+## What a floor laid at `depth` is made to be as strong as depth `S` is, times `T`, its experience depth `P`'s (upward on an endless
+## level; either way on a level of the portal's: portal_run.gd strength).
+func strength_at(depth: int, S: float, T: float, P: float) -> Dictionary:
+	var D := float(maxi(1, depth))
 	var L: Dictionary = Words.data().get("depthScale", {"life": 0.35, "dmg": 0.22})
 	var life := func(d: float) -> float: return 1.0 + float(L["life"]) * (d - 1.0)
 	var dmg := func(d: float) -> float: return 1.0 + float(L["dmg"]) * (d - 1.0)
@@ -1375,6 +1394,8 @@ func _ready() -> void:
 	if DiagPage.on():
 		add_child(DiagPage.Sampler.new())
 	# (THE BOSS FOUGHT AGAIN, BOSS_RETRY: `--bossretry=1` for its check and film, `=0` off)
+	# (THE PORTAL RUN: `--portalrun=1` turns it on, and RUN with it: portal_run.gd)
+	PortalRun.begin(self)
 	# (ONE RUN, ONE LIFE: `--run=1` turns on both: one_run.gd)
 	preload("res://scripts/one_run.gd").begin(self)
 	# (HORDES: the way to the boss is a crowd: RUN turns it on, one_run.gd; `--hordes=1` alone on, `=0` alone off: horde.gd)
@@ -2067,7 +2088,7 @@ func _ready() -> void:
 			if not kept_floor.is_empty():
 				first = str(kept_floor["place"])
 				arrive = "start"
-			elif OneRun.on() and file["run"].get("atBottom", false) == true and final_open and endless > 0:
+			elif OneRun.on() and file["run"].get("atBottom", false) == true and (final_open or (PortalRun.on() and PortalRun.last_hall(self))) and endless > 0:
 				# (ONE RUN: closed at the bottom of the shaft, he comes back into its landing, its boss waiting as at first)
 				first = "final"
 				arrive = "start"
@@ -2398,6 +2419,9 @@ func _title_picked(c: String, m: String, first: String, floor := 0, room := fals
 ## floor in his pouch; the floors before it cleared, the way open to it.
 func trial_run(c: String, d: int) -> Dictionary:
 	var T: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/loot/trials.json"))["trials"]
+	# (WS_LEVEL, a check's: whichever floor he is made for, the hero of that level, the floor as strong as it: portal_run.gd as_level)
+	if PortalRun.as_level > 0 and d >= 1 and d <= 20:
+		d = PortalRun.as_level
 	var h: Dictionary = T.get(c, T.get(made_as(c), T["warrior"])).get(str(d), {})
 	return {"cls": c, "mode": "normal", "level": h.get("level", 1), "xp": 0, "points": 0, "attrs": h.get("attrs", {}), "gear": h.get("gear", {}),
 		"bag": [], "words": h.get("words", {}), "gold": 0, "depth": d, "cleared": d - 1, "way": d, "ring": true}
@@ -2852,7 +2876,7 @@ func _build(where: String, arrive: String) -> void:
 	var one: bool = OneFloor.on() and where.begins_with("floor")
 	# (ONE RUN: home, the run over, he may rise again on the next)
 	if OneFloor.on() and (not one or (place != "" and is_home(place) and kept_floor.is_empty())) \
-			and not (OneRun.on() and risen_on == "final" and final_open):
+			and not (OneRun.on() and risen_on == "final" and (final_open or (PortalRun.on() and endless > 0 and PortalRun.last_hall(self)))):
 		# (ONE RUN: at the bottom of the shaft once too, for as long as its landing is open to him)
 		risen_on = ""
 	if one:
@@ -2877,6 +2901,8 @@ func _build(where: String, arrive: String) -> void:
 	# (the floor he is leaving: in town the game's depth is still that floor's, and the wordsmith's shelf is drawn from its words)
 	if map != null and int(map.depth) >= 1:
 		last_floor = int(map.depth)
+		if PortalRun.on() and place.begins_with("floor") and not in_endless and trial == 0 and daily == null:
+			last_floor = PortalRun.played
 	map = FloorMap.new(dir + "/layout.json")
 	# (ROOM TO FIGHT, floors painted anew: what stood in the way of a boss's fight stands by the wall: room_to_fight.gd)
 	preload("res://scripts/room_to_fight.gd").lay(map, where, files_of(where))
@@ -3127,6 +3153,10 @@ func _build(where: String, arrive: String) -> void:
 		# (ENDLESS MODE: an endless level's monsters as strong as its level: endless_strength)
 		# (the arena's boss was made for Endless 1, at its depth: monsters.json `power`)
 		monsters.strength = endless_strength(last_built() + 1 if where == "final" else map.depth) if in_endless else {}
+		# (THE PORTAL RUN: a level as strong as its number, whichever floor it is laid as: portal_run.gd)
+		var as_n: int = PortalRun.other_level(self, map.depth) if where.begins_with("floor") else 0
+		if as_n > 0:
+			monsters.strength = PortalRun.strength(self, map.depth, as_n)
 		# (FOE_WORDS: the words burned in at the gate, every monster's, a melded word its two words and itself: foe_melds.ts)
 		if not dungeon_words.is_empty():
 			if monsters.strength.is_empty():
@@ -3142,10 +3172,12 @@ func _build(where: String, arrive: String) -> void:
 		if SHUFFLE_EACH_VISIT and where.begins_with("floor"):
 			visit_seed = _visit_early if _visit_early >= 0 else _visit_seed_for(where)
 			visit_place = where
+			if as_n > 0:
+				PortalRun.suit(self, mdata, map.depth, as_n, visit_seed)
 			# (NEW KINDS AND NEW WORDS EACH VISIT: the words found at this level, as grow_packs reckons it: an endless level's, the floor's)
 			var roll := {}
 			if visit_roll:
-				roll = {"pool": loot.words_found_at(endless_power() if in_endless else int(map.depth)), "depth": int(map.depth), "kinds": true, "bosses": BOSS_WORDS_EACH_VISIT, "royals": QuestsOneFloor.on() and not in_endless}
+				roll = {"pool": loot.words_found_at(endless_power() if in_endless else (as_n if as_n > 0 else int(map.depth))), "depth": int(map.depth), "kinds": true, "bosses": BOSS_WORDS_EACH_VISIT, "royals": QuestsOneFloor.on() and not in_endless}
 			visit_lay = ShuffleVisit.lay(mdata, map, visit_seed, roll)
 			visit_mdata = mdata
 		# (A FLOOR BROUGHT BACK IS THE SAME FLOOR: on a floor's visit with its number, the dice of what is laid after the deal by the
@@ -3157,7 +3189,7 @@ func _build(where: String, arrive: String) -> void:
 			vrng = RandomNumberGenerator.new()
 			vrng.seed = hash("laid after %d %s" % [visit_seed, where])
 		if where != "final":
-			grow_packs(mdata, endless_power() if in_endless else int(map.depth), vrng)
+			grow_packs(mdata, endless_power() if in_endless else (as_n if as_n > 0 else int(map.depth)), vrng)
 		# (ENDLESS ANY LEVEL: the royals' packs on an endless level of any floor, by the level's luck: royal_packs)
 		if in_endless and where != "final":
 			royal_packs(mdata)
@@ -3399,7 +3431,9 @@ func _build(where: String, arrive: String) -> void:
 	# (ONE FLOOR IS ONE RUN: none at a floor's start: once in, he is in it)
 	if one:
 		if not in_endless:
-			floor_reached(map.depth)
+			floor_reached(PortalRun.level(self) if PortalRun.counts(self) else int(map.depth))
+		if PortalRun.counts(self):
+			PortalRun.played = PortalRun.level(self)
 		if looked:
 			look.no_waypoint()
 	elif looked and look.data.has("waypoint"):
@@ -4073,10 +4107,24 @@ func go_warp(where: String) -> void:
 	_arrived()
 
 
+## (ONE FLOOR IS ONE RUN) Where a gate or a stair of one of his towns leads that opens on a set's own floors, `least` the first of them:
+## never above it; the portal's levels lie anywhere.
+func way_from(least: int) -> int:
+	return way_down() if PortalRun.counts(self) else maxi(least, way_down())
+
+
+## (THE PORTAL RUN) Whether his level is the last hall's (every twenty-fifth: portal_run.gd LAST_HALL).
+func at_last_hall() -> bool:
+	return PortalRun.on() and in_endless and endless > 0 and not portal.is_empty() and PortalRun.last_hall(self)
+
+
 ## ONE FLOOR IS ONE RUN (one_floor.gd). The floor his town leads down to: the one after the last he has beaten (the last built, past
 ## it). (Floor 5 beaten, 6 from then on, the Meldstone handed in or not; floor 19 beaten, 20 only once the songbird is mended: the
 ## Quiet Tower's door opens to its song alone, act3/quest1620.gd.)
 func way_down() -> int:
+	# (THE PORTAL RUN: the place his next level is)
+	if PortalRun.counts(self):
+		return mini(PortalRun.floor_of(self), last_built())
 	var n := maxi(way_depth, int(loot.cleared) + 1)
 	if n >= 20 and way_depth < 20 and quest1620 != null and quest1620.tower_locks() and not OneRun.lost(self, "bird"):
 		n = 19
@@ -4090,7 +4138,7 @@ func way_down() -> int:
 func floor_won() -> void:
 	if in_endless:
 		return
-	var n := int(map.depth)
+	var n: int = PortalRun.level(self) if PortalRun.counts(self) else int(map.depth)
 	# (floor 5's counts once he is home, the morning come with it: go_home, save.gd `morning`)
 	if n != 5:
 		loot.cleared = maxi(int(loot.cleared), n)
@@ -4118,12 +4166,15 @@ func go_home() -> void:
 		daily.home()
 		return
 	var good := Color("#8af078")
-	var n := int(map.depth)
+	var n: int = PortalRun.level(self) if PortalRun.counts(self) and not in_endless else int(map.depth)
 	if in_endless:
 		var was := endless
 		best_endless = maxi(best_endless, was)
 		delve_note(was)
 		loot.cleared += 1
+		# (THE PORTAL RUN: the last hall won, the tablet that opened it is used up: its four guards have it again)
+		if at_last_hall():
+			quarters = 0
 		endless = was + 1
 		endless_floor = endless_floor_for(endless, n)
 		loot.say("%s cleared" % endless_name(was), good)
@@ -4148,6 +4199,9 @@ func go_home() -> void:
 		loot.say(quest1620._t("towerShut"), quest1620.MSG_QUEST)
 	if not has_floor(n + 1):
 		opens = open_endless(n)
+	elif PortalRun.counts(self):
+		# (the next level dealt as he comes home; past the last floor built open_endless has it dealt)
+		PortalRun.home(self, n)
 	# (the waypoint lying in the cage, or on the causeway: he comes in as that way out brings him, with its own film: town_cage_ride.gd,
 	# city_gate.gd)
 	if OneFloor.ONE_FLOOR == 1 and (n == 5 or n == 10):
@@ -6711,6 +6765,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE PHONE DECIDES HOW MANY: --only=crowdpace --hordes=1, check_crowd_pace.gd)
 	if _arg("only") == "crowdpace":
 		await load("res://scripts/check_crowd_pace.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE PORTAL RUN: how hard each place is as a low level, check_portal_fair.gd; the deal, the saves, the whole way, check_portal_run.gd)
+	if _arg("only") in ["portalfair", "portalrun"]:
+		await load("res://scripts/check_portal_%s.gd" % _arg("only").trim_prefix("portal")).new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "runtime":

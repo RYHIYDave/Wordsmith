@@ -1313,7 +1313,9 @@ func power() -> int:
 	if main != null and int(main.endless) > 0 and (main.in_endless or main.is_home(main.place)):
 		return main.endless_power()
 	if map != null and int(map.depth) >= 1:
-		return clampi(int(map.depth), 1, 20)
+		# (THE PORTAL RUN: the level's number, whichever floor it is laid as: portal_run.gd)
+		var as_n: int = main.PortalRun.other_level(main, int(map.depth)) if main != null else 0
+		return as_n if as_n > 0 else clampi(int(map.depth), 1, 20)
 	return _town_power()
 
 
