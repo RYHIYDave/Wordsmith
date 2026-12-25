@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""THE FILM OF THE WARPED WORDSMITH AS PICKED, CUT OUT OF ONE RUN:  python3 tools/wsboss_picked_cut.py <run dir of tools/wsboss_picked_film.sh> <out dir> <MB>
+"""THE FILM OF THE WARPED WORDSMITH AS PICKED, CUT OUT OF ONE RUN:  python3 tools/wsboss_picked_cut.py <run dir of tools/wsboss_picked_film.sh> <out dir> <MB> [seconds left off its head] [and its end]
 From the first close picture of his entrance to a moment after his staff has fallen (what drops, and the hero's line, come after it). Writes he_fights.mp4, sounds.json, fight_music.m4a; prints the table."""
 import collections, json, re, subprocess, sys
 run, out, mb = sys.argv[1], sys.argv[2], float(sys.argv[3])
 log = open(run + '/log.txt', errors='replace').read()
 first = int(re.search(r'WSFIGHT FROM (\d+)', log).group(1)) / 30.0
 began = json.load(open(run + '/sounds.raw.json'))
-a = min(e['at'] for e in began['log'] if e['name'] == 'anvil') - 0.05
+a = min(e['at'] for e in began['log'] if e['name'] == 'anvil') - 0.05 + (float(sys.argv[4]) if len(sys.argv) > 4 else 0)
 die = float(re.search(r'WSFIGHT ([\d.]+) death', log).group(1))
 # (to the last picture before he is gone and what he drops lies there)
-n = (int(re.search(r'WSFIGHT GONE AT (\d+)', log).group(1)) - 1) / 30.0 - first - a
+n = (int(re.search(r'WSFIGHT GONE AT (\d+)', log).group(1)) - 1) / 30.0 - first - a - (float(sys.argv[5]) if len(sys.argv) > 5 else 0)
 moves = [(float(t), m) for t, m in re.findall(r'WSFIGHT ([\d.]+) ([a-z]+(?: [a-z]+)?), his life', log)]
 name = {'charge': 'the boar\'s charge', 'gore': 'the boar\'s tusks', 'stomp': 'the boar\'s stomp', 'fall': 'the boar\'s death', 'winded': 'he reels', 'spent': 'he is spent', 'death': 'his end'}
 S = []

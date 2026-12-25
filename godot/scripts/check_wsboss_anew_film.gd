@@ -426,7 +426,7 @@ func _direct() -> void:
 		if int(A.get("fallDue", 0)) == 0:
 			_b.life = _b.max_life * (0.5 if done else least) if done or _b.life < _b.max_life * least else minf(_b.life, _b.max_life * (least + 0.06))
 	else:
-		var over: bool = _melds >= MELDS.size() and act == null and float(A.get("clock", 0.0)) > float(A.get("meldUntil", 0.0)) + 0.1
+		var over: bool = _melds >= MELDS.size() and act == null and float(A.get("clock", 0.0)) > float(A.get("meldUntil", 0.0)) + (2.5 if M._arg("film") == "rest" else 0.1)
 		var least := 0.5 - 0.42 * _melds / maxi(1, MELDS.size())
 		_b.life = maxf(1.0 if over and _b.h2._id() != "wsboss:death" else _b.life, _b.max_life * least if not over else 1.0) if not int(A.get("dying", 0)) else _b.life
 		if not over:
@@ -453,8 +453,11 @@ func _direct() -> void:
 		if foot and act == null:
 			# (spent once, after the second meld: it is seen; no more of it, a film has no time to wait)
 			A["spentNext"] = 1 if M._arg("bare") != "" and _melds == 2 and not _tired else 0
-			A["floorUntil"] = minf(float(A.get("floorUntil", 0.0)), float(A.get("meldUntil", 0.0)) + (0.5 if M._arg("bare") != "" else 1.0))
+			A["floorUntil"] = minf(float(A.get("floorUntil", 0.0)), float(A.get("meldUntil", 0.0)) + (3.0 if M._arg("film") == "rest" else (0.5 if M._arg("bare") != "" else 1.0)))
 			A["want"] = (WX.D()["meldIds"] as Array).find(str(MELDS[_melds]).trim_suffix("!")) + 1
+		if M._arg("film") == "rest" and foot and act == null and _melds == 1 and float(A.get("clock", 0.0)) < float(A.get("meldUntil", 0.0)) + 1.5:
+			A["wait"] = 0.4
+			return
 		A["wait"] = minf(float(A.get("wait", 0.0)), 0.3)
 		return
 	if int(A.get("runs", 0)) > 0 or int(A.get("fallDue", 0)) != 0:
