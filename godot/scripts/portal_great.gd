@@ -3,14 +3,15 @@
 ##   5  THE FLESHMANCER: a hand much too large for the wheel comes out, feels round the rim, taps the burning stone twice with one finger, goes back in.
 ##   10 THE SWAMP EYE: the opening is his eye. Mud and weed close over it, and part; a slit that narrows and follows the hero as he walks. He is taken in through it.
 ##   15 THE CENSOR: from inside, one stroke of a great wet brush across the light, a second, and it is out; a drop runs down over the stones to the floor; his strokes run off; dark gold.
-##   20 THE MOTH: out of grey fog her face; as she opens her wings she drinks the fires beside the wheel, and it is her eyes that burn.
+##   20 THE MOTH: she sits folded right behind the opening, and what looks at him are the two great marks on her wings; they open, slowly, behind them is nothing but fog, and she drinks the
+##      fires beside the wheel.
 ##   25 THE WARPED WORDSMITH, who has no stone: the wheel goes the wrong way round, stone after stone turns pink, it does not stop; the sword jumps off its nail; a burning finger writes his rune.
 ## `s`: seconds since the CLUNK (25: since the sword jumped). All in the wheel's own plane: a dot down for every two across.
 extends RefCounted
 
 const Iso := preload("res://scripts/iso.gd")
 ## (how long each looks out, from the light's opening until it takes the hero)
-const STAYS := {5: 4.7, 10: 5.6, 15: 4.0, 20: 4.0, 25: 3.7}
+const STAYS := {5: 4.7, 10: 5.6, 15: 4.0, 20: 4.7, 25: 3.7}
 const HEAD := """
 shader_type canvas_item;
 render_mode unshaded;
@@ -122,25 +123,25 @@ const vec3 INK[7] = vec3[](vec3(0.020, 0.024, 0.055), vec3(0.035, 0.047, 0.094),
 uniform sampler2D moth : filter_nearest;
 uniform ivec4 cell;
 uniform ivec2 cell_off;
-uniform float fog = 0.0;        // how much of the light it has filled
-uniform float shows = 0.0;      // how much of her is out of it
-uniform float lamp = 0.0;       // how bright her eyes burn
+uniform float lamp = 0.0;       // how bright the marks on her wings burn
 const vec3 GREY[7] = vec3[](vec3(0.141, 0.125, 0.204), vec3(0.243, 0.224, 0.314), vec3(0.361, 0.341, 0.427), vec3(0.486, 0.471, 0.549), vec3(0.612, 0.600, 0.659), vec3(0.737, 0.725, 0.761), vec3(0.863, 0.851, 0.863));
 const vec3 DULL[8] = vec3[](vec3(0.02, 0.016, 0.03), vec3(0.039, 0.031, 0.055), vec3(0.094, 0.071, 0.102), vec3(0.173, 0.133, 0.157), vec3(0.290, 0.227, 0.204), vec3(0.455, 0.369, 0.282), vec3(0.627, 0.533, 0.384), vec3(0.910, 0.886, 0.839));
 const vec3 BURNS[8] = vec3[](vec3(0.05, 0.02, 0.05), vec3(0.157, 0.063, 0.078), vec3(0.376, 0.157, 0.094), vec3(0.659, 0.329, 0.118), vec3(0.894, 0.557, 0.188), vec3(1.0, 0.784, 0.376), vec3(1.0, 0.933, 0.706), vec3(1.0, 1.0, 0.957));
 float drift(vec2 v) { return 0.5 * soft(v * vec2(0.026, 0.05) + vec2(clock * 0.16, clock * 0.05)) + 0.32 * soft(v * vec2(0.06, 0.12) + vec2(clock * 0.3, 7.0)) + 0.18 * soft(v * vec2(0.13, 0.25) + vec2(clock * 0.45, 19.0)); }
 """, """
-		vec2 v = vec2(q);
-		float a = drift(v), b = drift(v * 1.3 + vec2(40.0, 90.0));
-		if (fog > 0.0 && a < fog * 1.3 - 0.15 * length(v / vec2(55.0, 67.0))) c = GREY[clamp(int(a * 8.4 - 1.2 - lamp * 1.6), 0, 6)];
-		int k = cut(moth, cell, cell_off, q);
-		float out_ = shows * 1.35 - b;
-		if (k > 0 && out_ > 0.0) {
-			vec3 her = k >= 240 ? mix(DULL[k - 240], BURNS[k - 240], floor(lamp * 5.0 + 0.5) / 5.0) : hue_of(k);
-			// (through the fog her eyes are seen first)
-			c = out_ > 0.12 || k >= 240 && out_ > 0.04 ? her : mix(her, GREY[clamp(int(b * 7.0), 0, 6)], out_ > 0.06 ? 0.45 : 0.75);
-			if (k < 240) c *= 1.0 - 0.22 * floor(lamp * 4.0 + 0.5) / 4.0;
-		} else if (k >= 240 && shows > 0.05) c = mix(c, BURNS[k - 240], 0.12 + 0.25 * shows);
+		// (behind the opening is her fog and nothing else; before it her wings, folded: they are there as the light tears)
+		if (e > 0.02) {
+			vec2 v = vec2(q);
+			float a = drift(v);
+			c = GREY[clamp(int(a * 8.4 - 1.2 - lamp * 1.2), 0, 6)];
+			int k = cut(moth, cell, cell_off, q);
+			if (k >= 240) c = mix(DULL[k - 240], BURNS[k - 240], floor(lamp * 5.0 + 0.5) / 5.0);
+			else if (k > 0) c = hue_of(k) * (1.0 - 0.26 * floor(lamp * 4.0 + 0.5) / 4.0);
+			else {
+				// (their own shade lies on the fog behind them)
+				if (cut(moth, cell, cell_off + ivec2(-5, 5), q) > 0 || cut(moth, cell, cell_off + ivec2(5, 5), q) > 0) c = GREY[clamp(int(a * 8.4 - 3.4 - lamp * 1.2), 0, 6)];
+			}
+		}
 """],
 	25: ["""
 uniform sampler2D rune : filter_nearest;
@@ -397,16 +398,15 @@ func _censor(s: float) -> void:
 
 
 func _moth(s: float) -> void:
-	var wings := _e(2.1, 3.2, s)
-	mat.set_shader_parameter("fog", _e(0.45, 1.25, s))
-	mat.set_shader_parameter("shows", 0.22 * _e(1.0, 1.4, s) + 0.78 * _e(1.45, 2.35, s))
-	mat.set_shader_parameter("lamp", _e(2.3, 3.3, s))
-	# (she comes nearer, and hangs there, never quite still)
-	_cell("cell", "cell_off", int(roundf(wings * 7.0)) if wings < 1.0 else 7 - int(absf(sin(P._clock * 5.0)) * 1.4), Vector2(1.6 * sin(P._clock * 1.7), 3.0 * (1.0 - _e(1.3, 2.4, s)) + 1.5 * sin(P._clock * 2.3)))
-	P.drinks = lerpf(0.0, 0.94, _e(2.2, 3.1, s))
-	P.ducked = s > 2.75
-	P.level = lerpf(P.level, 0.42, _e(1.0, 3.0, s))
-	_once("wings", 2.15, s, func(): P.game("moth_wing", -4.0, 0.85))
+	# (she sits there, folded; stirs once; and then, slowly, the wings open, and nobody is behind them)
+	var wings := 1.4 * (_e(1.55, 1.8, s) - _e(1.85, 2.15, s)) + 11.0 * _e(2.2, 4.5, s)
+	mat.set_shader_parameter("lamp", 0.35 * _e(1.5, 1.8, s) + 0.65 * _e(2.5, 3.6, s))
+	_cell("cell", "cell_off", clampi(roundi(wings), 0, 11), Vector2(0, 0.8 * sin(P._clock * 2.1)))
+	P.drinks = lerpf(0.0, 0.94, _e(2.4, 3.4, s))
+	P.ducked = s > 2.8
+	P.level = lerpf(P.level, 0.36, _e(0.9, 3.4, s))
+	_once("stirs", 1.55, s, func(): P.game("moth_eyes", -8.0, 1.0))
+	_once("wings", 2.35, s, func(): P.game("moth_wing", -5.0, 0.7))
 
 
 func _smith(s: float) -> void:
