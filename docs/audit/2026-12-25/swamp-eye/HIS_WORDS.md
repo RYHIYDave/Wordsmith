@@ -57,3 +57,7 @@ In this chat:
   Read as: HIS YES TO SEQUENCE 5, he bites a piece out of the floor and the hole stays, as filmed: nine knocks from below that make its own paving leap, up through it in four pictures, wide open round
   the piece, shut in one, ground twice, down through the hole; the water he throws runs out over what is left; the hole stays, broken along the paving. AND HIS YES TO THE PLATFORM as it is now, no
   box from the first second: it is from now on the platform of every sequence. Next: sequence 6, the eye strikes on its tongue.
+- By 16:24, to the film of sequence 6 (7_the_eye_strikes.mp4 at bb06d765), asked "Is this how the swamp eye strikes with its eye?": his pick "Yes, that's it (Recommended)"
+  Read as: HIS YES TO SEQUENCE 6, his eye strikes on its tongue, as filmed: it looks for the hero; his jaws draw together and rear back, the eye high over his crown; up and over to the side it strikes
+  at and down into the paving to its lids; stuck, he pulls three times, one strikes the eye; it comes out, stones with it, his jaws shut over it; what it struck lies in pieces. Next: sequence 7,
+  the big pink laser out of his eye that follows the hero ("A big laser that follows you.  Keep running to stay safe"; "Last a few seconds").
