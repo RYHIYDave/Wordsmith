@@ -746,7 +746,7 @@ static func bosses_lay(p) -> Dictionary:
 	var who: Array = Door.heroes()
 	var out := {"panel": gp(Rect2(0, 0, p.size.x, p.size.y)), "heads": [], "buttons": [], "heroes": []}
 	# (who fights: two rows of them where one will not hold their names)
-	var names: Array = who.map(func(c): return str(preload("res://scripts/inventory.gd").CLASS_NAME.get(c, c)).to_upper())
+	var names: Array = who.map(func(c): return Door.hero_name(str(c)))
 	var per := who.size() if who.size() <= 6 else ceili(who.size() / 2.0)
 	var y := 78.0
 	var hh := 40.0 if who.size() > 6 else 50.0

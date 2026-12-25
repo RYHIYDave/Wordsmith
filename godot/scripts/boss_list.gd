@@ -144,7 +144,7 @@ func layout() -> Dictionary:
 	var hw := floorf((x1 - x0 - 12.0 - (who.size() - 1) * 2.0) / who.size())
 	var hero_buttons: Array = []
 	for i in who.size():
-		hero_buttons.append({"cls": who[i], "name": str(preload("res://scripts/inventory.gd").CLASS_NAME.get(who[i], who[i])).to_upper(), "r": Rect2(x0 + 6.0 + i * (hw + 2.0), y, hw, 20.0)})
+		hero_buttons.append({"cls": who[i], "name": Door.hero_name(str(who[i])), "r": Rect2(x0 + 6.0 + i * (hw + 2.0), y, hw, 20.0)})
 	y += 23.0
 	var per := 0
 	for r in Door.ROWS:

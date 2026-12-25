@@ -100,6 +100,11 @@ static func entry(kind: String) -> Array:
 	return []
 
 
+## What the list calls a hero: as the choice of heroes does (inventory.gd CLASS_NAME has the Brawler's older name).
+static func hero_name(c: String) -> String:
+	return "BRAWLER" if c == "brawler" else str(preload("res://scripts/inventory.gd").CLASS_NAME.get(c, c)).to_upper()
+
+
 ## The heroes he may be fought with: every one this start of the game has (the Demon in the Warlock's place where he is in it; the six new ones).
 static func heroes() -> Array:
 	var out := ["warrior", "ranger", "mage", "brawler", "tinkerer", "demon" if preload("res://scripts/heroes/demon.gd").on() else "warlock"]
