@@ -134,7 +134,8 @@ func _hers(m, hero) -> bool:
 			_own = 6.0
 			return true
 		_own = 0.6
-	if _stab <= 0.0 and near:
+	# (on her way to where she can reach his shadow she does not fall into her everyday stab: it was lost so nearly every time)
+	if _stab <= 0.0 and near and duet._to_pin == Vector2.INF:
 		_stab = 2.4
 		begin(m, "quill:stab", hero, hero.world - m.world)
 		return true

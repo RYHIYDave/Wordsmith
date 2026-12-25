@@ -643,6 +643,8 @@ func _play_new(_t: float) -> void:
 		foe = q
 	else:
 		foe = b if b != null else q
+	if foe == q and b != null and _spares(D):
+		foe = b
 	if foe == null:
 		return
 	if Bare.ON and D.at == "" and _steps_out(D, b, q, dt):
@@ -679,12 +681,21 @@ func _never_idle() -> void:
 	var D = boss.h2.duet if is_instance_valid(boss) else quill.h2.duet
 	if D.alone or D.at == "under":
 		return
-	for m in [quill, boss]:
+	for m in ([boss] if _spares(D) else [quill, boss]):
 		if is_instance_valid(m) and not m.dead and h.world.distance_to(m.world) < 2.5 + (0.4 if m == boss else 0.0):
 			if h.auto_dir == Vector2.ZERO:
 				h._turn((m.world - h.world).normalized())
 			_strike(boss if is_instance_valid(boss) and not boss.dead else null, quill if is_instance_valid(quill) and not quill.dead else null)
 			return
+
+
+## (a film) She is worn down, and has not yet sewn his shadow or darned the ground: he goes for the other one till she has.
+func _spares(D) -> bool:
+	return Bare.ON and is_instance_valid(quill) and not quill.dead and quill.life < quill.max_life * float(_arg_or("spare", 0.3)) and not ("shadow sewn down" in D.told and "she darns it" in D.told)
+
+
+func _arg_or(k: String, v: float) -> float:
+	return float(M._arg(k)) if M._arg(k) != "" else v
 
 
 ## At him: his hold where it has two of them to go through, or is ready; else his tap.
@@ -695,7 +706,10 @@ func _strike(b, q) -> void:
 	for m in [b, q]:
 		if m != null and h.world.distance_to(m.world) < 2.9:
 			near += 1
-	if Bare.ON and _spin <= 0.0 and near > 0 and float(h.readiness()["whirl"]) >= 1.0:
+	if Bare.ON and near == 2 and q != null and is_instance_valid(boss) and _spares(boss.h2.duet):
+		# (his hold goes all round: not while she is to stand yet)
+		_spin = 0.0
+	elif Bare.ON and _spin <= 0.0 and near > 0 and float(h.readiness()["whirl"]) >= 1.0:
 		_spin = 1.5
 	if _spin > 0.0:
 		h.auto_whirl = true
