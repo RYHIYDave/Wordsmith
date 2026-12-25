@@ -116,6 +116,33 @@ func run(M, hero, dir: String) -> void:
 			await _m._wait(0.3)
 		print("PORTAL LOOT %d of %d picked up: %s; left %d" % [got.size(), n, got, P._spoils.size()])
 		print("PORTAL LOOT sounds: %s" % [P.told.map(func(q): return q[1])])
+	if part == "cost":
+		# (no picture: what its own work costs a frame, milliseconds of the script alone: at rest, with each who looks out, thrown home)
+		var many := func(n: int) -> float:
+			var a := Time.get_ticks_usec()
+			for i in n:
+				P._process(1.0 / 60.0)
+			return (Time.get_ticks_usec() - a) / 1000.0 / n
+		P.rest()
+		print("PORTAL COST at rest %.2f ms" % many.call(300))
+		for f in [9, 5, 10, 15, 20, 25]:
+			P.rest()
+			P.begin({"level": f, "floor": f, "name": "", "big": f % 5 == 0, "boss": ""})
+			var a := Time.get_ticks_usec()
+			P._process(1.0 / 60.0)
+			var worst := 0.0
+			var sum := 0.0
+			var n := 0
+			while P.state in ["turning", "open"]:
+				a = Time.get_ticks_usec()
+				P._process(1.0 / 60.0)
+				var ms := (Time.get_ticks_usec() - a) / 1000.0
+				worst = maxf(worst, ms)
+				sum += ms
+				n += 1
+			print("PORTAL COST level %d: %.2f ms, at most %.2f" % [f, sum / n, worst])
+		P.come_out()
+		print("PORTAL COST thrown home %.2f ms" % many.call(250))
 	if part == "greats":
 		# (WHO LOOKS OUT, one after another, `--floors=5,25`: a picture every `--each` (5) frames: great<floor>_<frame>.png; he walks to the left and to the right before the eye)
 		await _greats(P, before)
