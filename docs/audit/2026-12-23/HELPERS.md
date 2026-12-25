@@ -685,3 +685,9 @@ THE TEST: take boss and hero out of the still. Does one see a shape somebody dre
 
 What right looks like (the Turnkey, art/turnkey-page db88f1224, docs/audit/2026-12-25/turnkey-page/signs.jpg): his own lantern draws in on the stones he will strike, and the shade of his key with its teeth creeps over them; the shades of his chains run over the stones ahead of the chains; the bars rattle in their holes before they shoot. Each sign is made of what HE has in his hands, falls on what the ROOM is made of, and would be there if nobody were playing.
 What still goes wrong most: a tidy parallelogram (fray it: half-lying blades, a stone further out, a stone left out); the same little thing in rows (turf with grass heads in rows is a cabbage patch); a pattern of even lines (fog as even waves is water).
+
+THE TOOL FOR STONES: godot/scripts/room_signs.gd (branch art/ranged-runs, feaf53079, switch --roomsigns=1; pictures docs/audit/2026-12-25/ranged-runs/signs-in-the-room/). It takes the floor as it stands on the screen and lets that floor's own stones sink, tilt, hop and split, light in the joints, wind, grit, the thing's own shade. Use it before you make one of your own, so that all bosses speak one language.
+
+## 45. WHERE THE BOSSES LIVE NOW (25 December)
+
+One level has one boss, no miniboss beside him and no quest. The Stoker is the boss of the black iron prison; the Chained One gets a shore of wrecked ships; the Troll Chieftain the trolls' old city in the jungle; the Mist Wolf a frozen lake; the Turnkey rests. The way into every level is the portal, a wheel of rune stones in the town (branch art/portal, 27e7df130, docs/audit/2026-12-25/portal/): it has the owner's yes, and it is the measure for every THING that is painted from now on, as the Stoker is for the bosses: somebody really built it, out of real pieces, each with its own wear, and there is a joke in it.
