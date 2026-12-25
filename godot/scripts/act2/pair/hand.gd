@@ -112,6 +112,29 @@ func _goes(m, dt: float) -> bool:
 	return true
 
 
+## The other has just fallen (duet.gd GRIEF): it turns to where it lies, rears up over it and cries, holds so, trembling, and comes down.
+func mourns(m, dt: float) -> void:
+	var to: Vector2 = duet._lies - m.world
+	if to.length() > 0.2:
+		m.face = to.normalized()
+	m.state = "chase"
+	if mode != "stand":
+		_to("stand")
+	gt += dt
+	var u: float = duet.clock - duet._left_at
+	if not m.art.has("reel") or u < 0.3:
+		_show(m)
+		return
+	var long: float = m.art.length("reel")
+	var k := 0.45 * minf(1.0, (u - 0.3) / 0.35)
+	if u > 0.65:
+		k = 0.45 + 0.05 * sin(u * 26.0)
+	if u > duet.GRIEF - 0.4:
+		k = lerpf(0.45, 0.98, clampf((u - duet.GRIEF + 0.4) / 0.4, 0.0, 1.0))
+	m._set_list("reel")
+	m._anim_t = k * long
+
+
 func died(m) -> void:
 	if duet != null:
 		duet.fell(m)

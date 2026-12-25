@@ -83,6 +83,9 @@ func tick(m, dt: float, _dist: float, hero) -> bool:
 	_own -= dt
 	if act != null:
 		return false
+	if duet.grieves(m):
+		mourns(m, dt)
+		return true
 	if _goes(m, dt):
 		return true
 	# (back in the middle, till he comes out of his corner)

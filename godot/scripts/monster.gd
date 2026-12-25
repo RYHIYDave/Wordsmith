@@ -3676,7 +3676,7 @@ func _crest() -> bool:
 ##   THE RUNE OF THE WORD IT CARRIES, over an elite's or a boss's head: each word's stone on a dark square, a line of its
 ##     colour under it, bobbing; what you see is what its death will leave on the floor.
 func _draw_over(c: CanvasItem) -> void:
-	if not _shows_over():
+	if not _shows_over() or preload("res://scripts/bare_film.gd").ON:
 		return
 	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
 	var lift := _lift / 2.0

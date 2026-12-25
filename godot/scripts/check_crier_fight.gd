@@ -5,8 +5,10 @@
 ##                    `--frames=<dir>` every picture; `--sounds=<file>` what is heard; `--crierintro=1 --bossintros=1` from his entrance on
 ##   `--what=hard`    six heroes, two hands (tools/crier_hard.sh): `--cls=`, `--hand=`, `--fights=`
 ##   `--what=sides`   LEFT AND RIGHT: his toll's club and his bent wedge from eight facings, the picture's side against the rules'
+##   `--hand=film`   the clever answers of `good`, and the eyes of `middling`: he sees four blows in seven, late; with `--barefilm=1` (tools/clean_film.sh): his words off, the Crier's too
 extends "res://scripts/check_boss_profile.gd"
 
+const Bare := preload("res://scripts/bare_film.gd")
 const BakedOf := preload("res://scripts/baked_figure.gd")
 const Talents := preload("res://scripts/talents.gd")
 const MOVES := {
@@ -67,6 +69,9 @@ func _begin(cls: String, intro := false) -> void:
 	_seasoned()
 	h.stats.erase("dodge")
 	M.loot.derive()
+	if Bare.ON:
+		Bare.plain(h)
+		Bare.wordless(M)
 	h.life = h.max_life
 	h.barrier = h.max_barrier
 	F = boss.h2
@@ -203,14 +208,17 @@ func _film() -> void:
 		AudioServer.set_bus_send(AudioServer.get_bus_index("Music"), "MusicTap")
 		AudioServer.add_bus_effect(tap, rec)
 		rec.set_recording_active(true)
+		print("FILMMUSIC from %d at %.2f" % [Engine.get_frames_drawn(), AudioServer.get_bus_volume_db(0)])
 		print("CRMUSIC from %d, its bus at %.2f dB, the master's %.2f" % [Engine.get_process_frames(), 0.0, AudioServer.get_bus_volume_db(0)])
 	print("CRF WALKS IN %d" % Engine.get_process_frames())
+	Bare.mark("begin")
 	var w := 0.0
 	while w < 30.0 and (boss.waits or boss.cine != null):
 		if boss.cine == null or boss.cine.waiting:
 			_go(boss.world - h.world)
 		await _frame()
 		w += M.get_process_delta_time()
+		_hear(0.0)
 		if M._arg("walkshots") != "" and int(w * 2.0) != int((w - M.get_process_delta_time()) * 2.0):
 			await _snap("walk_%02d" % int(w * 2.0))
 		if M._arg("why") != "" and int(w) != int(w - M.get_process_delta_time()):
@@ -233,6 +241,7 @@ func _film() -> void:
 	var tex := 0.0
 	var held := 0.0
 	var draws := 0.0
+	Bare.mark("fight")
 	print("CRF FROM %d: his life %d, the hero's %d, his words %s" % [Engine.get_process_frames(), boss.life, full, boss.words])
 	while t < secs and is_instance_valid(boss) and not boss.dead and h.alive:
 		await _frame()
@@ -289,6 +298,7 @@ func _film() -> void:
 	if M._arg("calls") != "":
 		for k in _parts:
 			print("CRCALLS OF %s: %.0f on average, %d at most (%d pictures)" % [k, float(_parts[k][0]) / _parts[k][2], _parts[k][1], _parts[k][2]])
+	Bare.mark("falls")
 	print("CRF END %d: %.1f s, %s; the hero's life %d%%; worst blow %.1f%%; flasks %d; told %s" % [Engine.get_process_frames(), t, "HE IS DEAD" if boss.dead else ("THE HERO FELL" if not h.alive else "his life %d%%" % roundi(100.0 * boss.life / boss.max_life)), roundi(100.0 * (h.life + h.barrier) / full), 100.0 * worst, flasks, F.told])
 	var C: Array = F.Fx.cost
 	print("CRF COST: what lies and flies %.2f ms a frame; pictures %.1f MB at most, his own %.1f, %d waited for (%.0f ms at most); %d draw calls at most; diary %s" % [C[0] / 1000.0 / maxf(1.0, C[1]), tex / 1e6, held, BakedOf.at_once, BakedOf.at_once_ms, draws, F.diary])
@@ -305,6 +315,7 @@ func _film() -> void:
 			else:
 				_go(Vector2.ZERO)
 				h._turn((boss.world - h.world).normalized())
+	Bare.mark("end")
 	if rec != null:
 		rec.set_recording_active(false)
 		rec.get_recording().save_to_wav(M._arg("musicto"))
@@ -384,11 +395,11 @@ func _hear(t: float) -> void:
 			continue
 		var his: Array = p.get_meta("his", [-9, ""])
 		var mine: bool = int(his[0]) >= Engine.get_process_frames() - 1
-		_sounds.append({"t": snappedf(t, 0.01), "frame": Engine.get_process_frames(), "name": his[1] if mine else p.stream.resource_path.get_file().get_basename().rstrip("0123456789").trim_suffix("_"), "file": p.stream.resource_path.get_file(), "pitch": snappedf(p.pitch_scale, 0.01), "db": snappedf(p.volume_db, 0.1), "who": "the Crier" if mine else "the hero and the rest"})
+		_sounds.append({"t": snappedf(t, 0.01), "frame": Engine.get_frames_drawn(), "name": his[1] if mine else p.stream.resource_path.get_file().get_basename().rstrip("0123456789").trim_suffix("_"), "file": p.stream.resource_path.get_file(), "pitch": snappedf(p.pitch_scale, 0.01), "db": snappedf(p.volume_db, 0.1), "who": "the Crier" if mine else "the hero and the rest"})
 
 
 func _filmed() -> bool:
-	return M._arg("frames") != "" or M._arg("asfilm") != ""
+	return M._arg("frames") != "" or M._arg("asfilm") != "" or Bare.ON
 
 
 func _go(way: Vector2) -> void:
@@ -417,7 +428,8 @@ func _play(dt: float) -> void:
 		_saw = randf() < 0.57
 		_late = 0.0
 	_late += dt
-	var sees := hand == "good" or (hand in ["middling", "far"] and _saw and _late > 0.3)
+	var clever := hand in ["good", "film"]
+	var sees := hand == "good" or (hand in ["middling", "far", "film"] and _saw and _late > 0.3)
 	var to: Vector2 = boss.world - p
 	var d := to.length()
 	# (in the bell: one spot, and again)
@@ -431,7 +443,7 @@ func _play(dt: float) -> void:
 		h.auto_attack = d < reach + 0.8
 		return
 	# (the clever answers)
-	if hand == "good":
+	if clever:
 		if F.move == "shout" and F.t < 0.05 and _late < 0.1:
 			_shouts += 0 if _in_shout else 1
 			_in_shout = true
@@ -511,7 +523,7 @@ func _play(dt: float) -> void:
 		h.auto_whirl = h.auto_attack and not _filmed() and (not h.cls in ["necromancer", "assassin", "gladiator", "cleric", "spellslinger", "cannoneer"] or Engine.get_process_frames() % 120 < 24)
 		return
 	# (near: beside him, in a film never between him and the camera)
-	if hand == "good" and _filmed() and F.move in ["", "ears", "tossed", "onback", "beat", "still"]:
+	if clever and _filmed() and F.move in ["", "ears", "tossed", "onback", "beat", "still"]:
 		var a := Vector2(1, -1).normalized()
 		_round(a if to.dot(a) < 0.0 else -a, 1.5, true)
 		return

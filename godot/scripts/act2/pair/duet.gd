@@ -76,6 +76,7 @@ var _litter: Array = []
 ## One of them left: `alone`; since when; where the other lies, whose tool it takes up.
 var alone := false
 var _left_at := -1.0
+var _cried := false
 var _lies := Vector2.ZERO
 var _wind_by := ""
 var _wind_till := -1.0
@@ -1364,14 +1365,27 @@ func fell(m) -> void:
 	_left_at = clock
 	_lies = m.world
 	_over(PLAIN)
+	# (the fall is looked at, the first one's and the last one's: the picture goes to it and near)
+	EndLook.on(m, hero, 1.35, GRIEF - 0.3 if up(o) else 4.2, 40.0, 0.8)
+
+
+## So long the one that is left rears up and cries over the other, and does nothing else: the fall is seen whole before the fight goes on, and who is left says so itself.
+const GRIEF := 2.4
+const EndLook := preload("res://scripts/end_look.gd")
+
+func grieves(m) -> bool:
+	return alone and up(m) and not m.h2.armed and clock - _left_at < GRIEF
 
 
 ## THE ONE THAT IS LEFT: a moment it stands; then to where the other lies, and up with what it held.
 func _alone_step() -> void:
 	var o = sa if up(sa) else (ql if up(ql) else null)
-	if o == null or o.h2.armed or clock - _left_at < 0.7 or not ready(o):
+	if o != null and not _cried and clock - _left_at > 0.35:
+		_cried = true
+		_cry("scraper_roar" if o.kind == "scraper" else "quill_roar", -3.0)
+	if o == null or o.h2.armed or clock - _left_at < GRIEF or not ready(o):
 		return
-	if o.world.distance_to(_lies) > 1.5 and clock - _left_at < 3.2:
+	if o.world.distance_to(_lies) > 1.5 and clock - _left_at < GRIEF + 2.5:
 		if not o.h2.going():
 			var to: Vector2 = _lies + (o.world - _lies).normalized() * 1.2
 			o.h2.go(o, to, RUN)
@@ -1379,7 +1393,6 @@ func _alone_step() -> void:
 	o.h2.take_up(o)
 	_sound("pair_stuck")
 	told.append("%s takes up the other's tool" % o.kind)
-	_cry("scraper_roar" if o.kind == "scraper" else "quill_roar", -5.0)
 
 
 func done() -> void:

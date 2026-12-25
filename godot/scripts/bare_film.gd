@@ -1,0 +1,52 @@
+## A FILM WITH NOTHING ON THE GLASS (`--barefilm=1`; the game itself never sets it): of all that is written and drawn over the play only a boss's own name and life at the top
+## stay, and his name's card in his entrance. Away are the globe, the flask, the buttons, the attacks, the map, the place's and the floor's names, the quests, what has just
+## happened, the thumb's marks and the gold ring, the numbers and words that rise off a blow, the bars and badges over heads, the hero's own bar and what he says; and nothing falls
+## to be picked up. A boss of the film carries no words (`wordless`): his name is his plain name.
+extends RefCounted
+
+static var ON := false
+
+
+## Every boss there without the words he carries, told once a picture by the film (a floor is laid anew when one goes in).
+static func wordless(main) -> void:
+	for b in main._monsters.list:
+		if is_instance_valid(b) and b.boss and not (b.words.is_empty() and b.carries.is_empty()):
+			b.words = []
+			b.carries = []
+			b.title = str(b.def.get("name", b.title))
+
+
+## What of the glass stays: the bosses' names and lives (hud.gd _draw).
+static func bars(hud, W: float) -> void:
+	var boss = hud._boss()
+	if boss == null or boss.dead or boss.state == "sleep" or boss.waits:
+		return
+	if boss.h2 != null and boss.h2.has_method("hittable") and not boss.h2.hittable(boss):
+		return
+	var two = hud._partner(boss)
+	var shown: Array = [boss] if two == null or two.state == "sleep" else ([boss, two] if boss.kind == "scraper" else [two, boss])
+	var bw := 150.0 if shown.size() == 1 else 120.0
+	for i in shown.size():
+		var x := roundf(W / 2.0 - (shown.size() * (bw + 14.0) - 14.0) / 2.0 + i * (bw + 14.0))
+		var m = shown[i]
+		hud._text(m.title, x + floorf(bw / 2.0), 4.0, hud.P["fr4"], {"align": "center", "shadow": hud.P["ink"]})
+		hud._rect(x - 1, 14.0, bw + 2, 6, hud.T["ink"])
+		hud._rect(x, 15.0, bw, 4, hud.T["lifeLo"])
+		hud._rect(x, 15.0, roundf(bw * maxf(0.0, m.life) / m.max_life), 4, hud.T["life"])
+
+
+## The film's hero: a plain weapon, no word in it or on what he does (nothing burns, nothing freezes over the boss); every talent point spent, no lesson and no level waiting.
+static func plain(h) -> void:
+	for i in 3:
+		for side in ["front", "behind"]:
+			for j in h.loadout.slots(i, side).size():
+				h.loadout.take(i, side, j)
+	h.talents_changed()
+	h.arm()
+
+
+static var _from := 0
+
+## For the cutting (tools/clean_film.sh): `what` and which picture of Godot's own film it is.
+static func mark(what: String) -> void:
+	print("FILM %d %s" % [Engine.get_frames_drawn(), what])

@@ -779,6 +779,8 @@ func mote(x: float, y: float, colors: PackedColorArray) -> void:
 
 ## A number, or a word, that rises (fx.ts float).
 func float_text(x: float, y: float, text: String, color: Color, big := false, z := 26.0) -> void:
+	if preload("res://scripts/bare_film.gd").ON:
+		return
 	# (what rises from the hero begins above the bar of life over their head, not on it)
 	var h := hero_at()
 	if absf(x - h.x) < 0.3 and absf(y - h.y) < 0.3:

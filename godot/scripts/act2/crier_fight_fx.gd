@@ -8,7 +8,7 @@ extends Node2D
 const Iso := preload("res://scripts/iso.gd")
 const A1 := preload("res://scripts/act1/act1.gd")
 const Kit := preload("res://scripts/heroes/kit.gd")
-const STONE: Array[Color] = [Color("#221e2c"), Color("#3e384a"), Color("#60586c"), Color("#8c8496"), Color("#c8c2ce")]
+const STONE: Array[Color] = [Color("#1d1f33"), Color("#3a405a"), Color("#59617e"), Color("#767f9b"), Color("#b4bccf")]
 const GOLD: Array[Color] = [Color("#3c1a1e"), Color("#784220"), Color("#c8842c"), Color("#ffce5c"), Color("#fff6c4")]
 const HUSH: Array[Color] = [Color("#383250"), Color("#605a76"), Color("#928ea6"), Color("#ceccda")]
 const RAIN: Array[Color] = [Color(0.42, 0.48, 0.62, 0.62), Color(0.55, 0.61, 0.76, 0.5)]
@@ -746,25 +746,142 @@ func _stone(c: CanvasItem, at: Vector2, w: float, tilt: float, e: float, k: int)
 	c.draw_line(q[0], q[1], STONE[4], 1.0)
 
 
-func _hole(at: Vector2, r: float, k: int, a: float) -> void:
-	var pts := []
-	var ins := []
-	for i in 12:
-		var an := TAU * i / 12.0
-		var q := r * (0.72 + 0.36 * h(i, k))
-		var o := px(at)
-		pts.append(o + Vector2(cos(an) * q * 45.0, sin(an) * q * 22.5))
-		ins.append(o + Vector2(cos(an) * q * 27.0, 2.0 + sin(an) * q * 12.0))
-	_quad(self, pts, Color(0.04, 0.03, 0.06, a))
-	_quad(self, ins, Color(GOLD[1], a * 0.9))
+## THE PAVING HE BREAKS: its own flags, along its own joints (the square's laying, src/art/ward_anew.ts `laid`, told over here): a row is `ROW` tiles deep, two flags to every `LONG`.
+const ROW := 0.42
+const LONG := 1.1
+## (what lies under the flags and what they are, dark to light: the deep; the earth; a flag's side in the shade and in the light; its face; its broken edge)
+const PAVE: Array[Color] = [Color("#0c0c1a"), Color("#1d1c30"), Color("#2c3048"), Color("#454c68"), Color("#5a6380"), Color("#a9b2c8")]
+
+
+static func _h2(i: int, j: int, s: int) -> float:
+	var n: int = (i * 374761393 + j * 668265263 + s * 1442695041) & 0xffffffff
+	n = ((n ^ (n >> 13)) * 1274126177) & 0xffffffff
+	n = ((n ^ (n >> 15)) * 1911520717) & 0xffffffff
+	return float(n ^ (n >> 16)) / 4294967296.0
+
+
+## The flag under a point: [which, its row].
+static func _flag(p: Vector2) -> Vector2i:
+	var row := floori(p.y / ROW)
+	var s := p.x / LONG + (0.37 if row & 1 else 0.0) + 7.0
+	var k := floori(s)
+	return Vector2i(k * 2 + (1 if s - k > 0.62 + 0.2 * _h2(k, row, 36) else 0), row)
+
+
+## Where it lies, tiles.
+static func _lies(c: Vector2i) -> Rect2:
+	var k := floori(c.x / 2.0)
+	var cut := 0.62 + 0.2 * _h2(k, c.y, 36)
+	var x0 := (k + (cut if c.x & 1 else 0.0) - 7.0 - (0.37 if c.y & 1 else 0.0)) * LONG
+	return Rect2(x0, c.y * ROW, ((1.0 - cut) if c.x & 1 else cut) * LONG, ROW)
+
+
+## A HOLE IN THE PAVING, `r` tiles about `at`: whole flags are out of it. Under the brink of those that stay one sees how thick they are and the earth they lay in, and only far in it is
+## dark; every broken edge has its light. Some at the brink stand tipped. `shut`, 0 to 1: the flags drop back into their places, the outermost first; at 1 it lies whole again.
+func _hole(at: Vector2, r: float, k: int, shut: float) -> void:
+	var out := {}
+	var falls := {}
+	var first := _flag(at)
+	var n := ceili(r / ROW) + 1
+	for j in range(-n, n + 1):
+		for i in range(-n * 2, n * 2 + 1):
+			var c := Vector2i(first.x + i, first.y + j)
+			var d: float = _lies(c).get_center().distance_to(at) / r
+			if c != first and d > 0.72 + 0.34 * h(c.x * 7 + c.y, k):
+				continue
+			var goes := 0.05 + 0.75 * (1.0 - minf(1.0, d)) + 0.12 * h(c.x + c.y * 5, k)
+			if shut >= goes + 0.08:
+				continue
+			if shut > goes:
+				falls[c] = (shut - goes) / 0.08
+			out[c] = true
+	# (the ground under them)
+	for c in out:
+		var R := _lies(c)
+		_put(PackedVector2Array([px(R.position), px(Vector2(R.end.x, R.position.y)), px(R.end), px(Vector2(R.position.x, R.end.y))]), PAVE[0])
+	# (the sides of the hole, under the brinks at its back: the flags' own thickness, then the earth, as far down as the hole is open there)
+	for c in out:
+		var R := _lies(c)
+		for side in 2:
+			var a: Vector2 = R.position
+			var b: Vector2 = Vector2(R.end.x, R.position.y) if side == 0 else Vector2(R.position.x, R.end.y)
+			var steps := maxi(2, ceili(a.distance_to(b) / 0.14))
+			for q in steps:
+				var u0 := a.lerp(b, float(q) / steps)
+				var u1 := a.lerp(b, float(q + 1) / steps)
+				var mid := (u0 + u1) / 2.0
+				if out.has(_flag(mid + (Vector2(0, -0.03) if side == 0 else Vector2(-0.03, 0)))):
+					continue
+				var deep := 0.0
+				var most := 13.0 + 8.0 * h(q + c.x * 3, c.y + side)
+				while deep < most and out.has(_flag(mid + Vector2.ONE * (0.02 + (deep + 2.0) / 32.0))):
+					deep += 2.0
+				var p0 := px(u0)
+				var p1 := px(u1)
+				var thick := minf(deep, 6.0)
+				_put(PackedVector2Array([p0, p1, p1 + Vector2(0, thick), p0 + Vector2(0, thick)]), PAVE[3 if side == 0 else 2])
+				if deep > thick:
+					_put(PackedVector2Array([p0 + Vector2(0, thick), p1 + Vector2(0, thick), p1 + Vector2(0, deep), p0 + Vector2(0, deep)]), PAVE[1])
+				_put_line(p0, p1, PAVE[5] if side == 0 else PAVE[4], 2.0)
+	# (what broke lies down there; and the near brinks, lit where they are broken)
+	for c in out:
+		var R := _lies(c)
+		if R.size.x > 0.5 and h(c.x, c.y + k) > 0.45 and not falls.has(c):
+			var o := px(R.get_center()) + Vector2(0, 5)
+			var w := 7.0 + 5.0 * h(c.x, k)
+			_put(PackedVector2Array([o + Vector2(-w, -2), o + Vector2(-2, -5), o + Vector2(w, 1), o + Vector2(3, 5)]), PAVE[2])
+			_put_line(o + Vector2(-w, -2), o + Vector2(-2, -5), PAVE[3], 2.0)
+		for side in 2:
+			var a: Vector2 = Vector2(R.position.x, R.end.y) if side == 0 else Vector2(R.end.x, R.position.y)
+			var steps := maxi(2, ceili(a.distance_to(R.end) / 0.14))
+			for q in steps:
+				var u0 := a.lerp(R.end, float(q) / steps)
+				var u1 := a.lerp(R.end, float(q + 1) / steps)
+				if not out.has(_flag((u0 + u1) / 2.0 + (Vector2(0, 0.03) if side == 0 else Vector2(0.03, 0)))):
+					_put_line(px(u0), px(u1), PAVE[5] if h(q + c.x, c.y) > 0.3 else PAVE[4], 2.0)
+	# (flags at the brink that were heaved up, not out)
+	var brink := {}
+	for c in out:
+		var R := _lies(c)
+		for p in [Vector2(R.get_center().x, R.position.y - 0.1), Vector2(R.get_center().x, R.end.y + 0.1), Vector2(R.position.x - 0.1, R.get_center().y), Vector2(R.end.x + 0.1, R.get_center().y)]:
+			var e := _flag(p)
+			if not out.has(e) and h(e.x * 3 + e.y, k + 1) > 0.42:
+				brink[e] = p
+	for c in brink:
+		var R := _lies(c)
+		var up := (5.0 + 8.0 * h(c.x, c.y + k)) * clampf((1.0 - shut) * 3.0, 0.0, 1.0)
+		var z := []
+		for p in [R.position, Vector2(R.end.x, R.position.y), R.end, Vector2(R.position.x, R.end.y)]:
+			# (highest at the hole)
+			z.append(up * clampf(1.0 - (p as Vector2).distance_to(brink[c]) / 0.62, 0.0, 1.0))
+		_slab(R, z, 4 if h(c.x, c.y) > 0.5 else 3)
+	for c in falls:
+		var up: float = 22.0 * (1.0 - float(falls[c]) * float(falls[c]))
+		_slab(_lies(c), [up, up * 0.7, up * 0.8, up * 1.1], 4)
+	_give(self)
+
+
+## One flag of it, each corner so high over its place, on its own shade.
+func _slab(R: Rect2, z: Array, tone: int) -> void:
+	var g := [R.position, Vector2(R.end.x, R.position.y), R.end, Vector2(R.position.x, R.end.y)]
+	var q := PackedVector2Array()
+	var foot := PackedVector2Array()
+	for i in 4:
+		q.append(px(g[i], z[i]))
+		foot.append(px(g[i]))
+	_put(foot, PAVE[1])
+	_put(PackedVector2Array([q[3], q[2], foot[2], foot[3]]), PAVE[3])
+	_put(PackedVector2Array([q[2], q[1], foot[1], foot[2]]), PAVE[2])
+	_put(q, PAVE[tone])
+	_put_line(q[0], q[1], PAVE[5], 2.0)
+	_put_line(q[0], q[3], PAVE[5], 2.0)
 
 
 func _draw() -> void:
 	if not is_instance_valid(m):
 		return
 	for q in _dents:
-		var a := clampf(1.6 - q["t"], 0.0, 1.0)
-		_hole(q["at"], float(q["r"]) * minf(1.0, 0.5 + q["t"] * 8.0), q["k"], a)
+		_hole(q["at"], q["r"], q["k"], clampf((q["t"] - 0.9) / 0.7, 0.0, 1.0))
 	# (and before it runs: the slabs on its way hum under the rain as he lifts his bell, more and more)
 	if F.move == "toll" and F.t < float(F.STROKE["hit"]) and F.t > 0.1:
 		var L := _toll_way()
@@ -785,7 +902,7 @@ func _draw() -> void:
 			if age < 0.0 or age > 0.42:
 				continue
 			var at: Vector2 = q["from"] + L * u + L.normalized().orthogonal() * (h(i, 3) - 0.5) * 0.5
-			_hole(at, 0.34 + 0.12 * u, i, 1.0)
+			_hole(at, 0.34 + 0.12 * u, i, 0.0)
 			_stone(self, px(at, (26.0 + 34.0 * u) * sin(age / 0.42 * PI)), 21.0 + 11.0 * h(i, 5), (h(i, 7) - 0.5) * 22.0, 7.0, 2 + i % 2)
 		# (and where it will come up the stones already tremble)
 		if s > 0.1:
@@ -816,7 +933,7 @@ func _draw() -> void:
 
 ## The gold ring of whoever is aimed at, under him, as broad as he stands.
 func _aimed() -> void:
-	if m.dead or m.mgr.main == null or m.mgr.main.get("_touch") == null or m.mgr.main._touch.get("lock") != m or m.mgr.main._touch.get("mode") == "tap":
+	if m.dead or preload("res://scripts/bare_film.gd").ON or m.mgr.main == null or m.mgr.main.get("_touch") == null or m.mgr.main._touch.get("lock") != m or m.mgr.main._touch.get("mode") == "tap":
 		return
 	var o := px(m.world)
 	for s in [0.0, PI]:

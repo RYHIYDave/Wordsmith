@@ -600,6 +600,12 @@ func _draw() -> void:
 		if not card.is_empty():
 			_boss_card(W, H)
 		return
+	# (a film with nothing on the glass but a boss's name and life: bare_film.gd)
+	if preload("res://scripts/bare_film.gd").ON:
+		preload("res://scripts/bare_film.gd").bars(self, W)
+		if not card.is_empty():
+			_boss_card(W, H)
+		return
 	# (THE MENUS PAINTED ANEW, slate.gd ON: the same things in the new look: hud_anew.gd)
 	if Slate.ON:
 		if _anew == null:

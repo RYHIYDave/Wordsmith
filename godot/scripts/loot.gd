@@ -984,7 +984,9 @@ func on_kill(m) -> void:
 		_orb(at)
 		return
 	if other != null:
-		say("%s falls. %s fights on alone." % [m.title, other.title], Color("#ff8a3a"))
+		# (in their new fight the other one's cry and stance say it: act2/pair/)
+		if not preload("res://scripts/anew.gd").new_fight(m):
+			say("%s falls. %s fights on alone." % [m.title, other.title], Color("#ff8a3a"))
 		_gold(at, randi_range(12, 22) * p)
 		_item(at, 4)
 		_orb(at)
@@ -1741,6 +1743,8 @@ func word_color(w: String) -> Color:
 func _drop(kind: String, at: Vector2, pic: String, extra: Dictionary) -> void:
 	# (THE DAILY FLOOR: nothing drops but the fight's life orbs)
 	if main != null and main.daily != null and kind != "orb":
+		return
+	if preload("res://scripts/bare_film.gd").ON:
 		return
 	var n := Node2D.new()
 	var s := Sprite2D.new()

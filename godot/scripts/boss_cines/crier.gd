@@ -713,6 +713,31 @@ class Scene extends Node:
 		for e in _loose:
 			_draw_loose(e, _back, false)
 
+	## (HIS NEW FIGHT: dust as it runs over wet paving: a low torn sheet, its head where the puff's middle was, its tail along the way it came, thinning till only rags of it are left; in the
+	## paving's own tones, the darker ones, a little light along its crest. `size` 0 to 3, `fresh` 1 to 0 as it goes)
+	const PAVING := ["#2f3650", "#3b435f", "#4a5270", "#69728f"]
+	var _low: bool = load("res://scripts/boss_cines/crier.gd").fights()
+
+	func _sheet(on: Node2D, p: Vector2, f: Vector2, l: Vector2, d: float, side: float, size: float, id: int, fresh: float) -> void:
+		var way: Vector2 = (f * maxf(d, 0.4) + l * side).normalized()
+		var run := Iso.to_screen(way.x, way.y).normalized()
+		var long := (34.0 + 26.0 * size) * (0.75 + 0.5 * _h(id, 90))
+		# (highest near the brass, lower and rarer the further it has run)
+		var high := (5.0 + 3.6 * size) * (0.7 + 0.5 * _h(id, 91)) * clampf(1.25 - d / 16.0, 0.35, 1.0) * (0.35 + 0.65 * fresh)
+		var torn := 0.12 + 0.3 * clampf(d / 13.0, 0.0, 1.0) + 0.55 * (1.0 - fresh)
+		var n := int(long / 4.0)
+		var off := on.position
+		for i in n:
+			var u := float(i) / n
+			if _h(id * 7 + i / 2, 92) < torn * (1.35 - 0.6 * u):
+				continue
+			var up := high * (pow(u / 0.86, 0.8) if u < 0.86 else (1.0 - u) / 0.14) * (0.45 + 0.75 * _h(id * 5 + i, 93))
+			var q := ((p - run * long * (1.0 - u) + Vector2(0, 5.0 * (_h(id * 3 + i / 3, 94) - 0.5)) - off) / 2.0).floor() * 2.0
+			up = maxf(2.0, floorf(up / 2.0) * 2.0)
+			on.draw_rect(Rect2(q - Vector2(0, up), Vector2(4.0, up)), Color(PAVING[(id + i / 5) % 3]))
+			if up > 4.0 and _h(id + i, 95) > 0.3:
+				on.draw_rect(Rect2(q - Vector2(0, up), Vector2(4.0, 2.0)), Color(PAVING[3 if u > 0.4 else 2]))
+
 	## (`near`: those before the hero, else those behind)
 	func _billows(on: Node2D, near: bool) -> void:
 		if t < T.SHOUT or t > T.SHOUT_END + 0.9 or not is_instance_valid(m) or m.cine == null:
@@ -771,6 +796,9 @@ class Scene extends Node:
 			var w: Vector2 = mouth + f * d + l * side
 			var p := Iso.to_screen(w.x, w.y)
 			if (p.y > h.position.y) != near:
+				continue
+			if _low:
+				_sheet(on, p, f, l, d, side, float(e[3]), int(e[4]), float(e[5]))
 				continue
 			var pc := pic("puff", int(e[3]) * 2 + int(e[4]) % 2)
 			Ink.among(on, pc["tex"], &"crier_scene")

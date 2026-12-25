@@ -498,6 +498,8 @@ func died(m) -> void:
 	var F = fx(m)
 	F.ends()
 	peril(m, "cantor:end", m.world, {"dur": 3.2})
+	# (his last note tears him apart: seen from near, whole, and two seconds after it)
+	preload("res://scripts/end_look.gd").on(m, m.mgr.hero, 1.45, 5.6, 78.0)
 	if own("end"):
 		heard(m, "end", 1.0, HELD - BREAKS)
 	m.get_tree().create_timer(BREAKS).timeout.connect(func() -> void: if is_instance_valid(m): preload("res://scripts/boss_voices.gd").cry(m, "death"))
