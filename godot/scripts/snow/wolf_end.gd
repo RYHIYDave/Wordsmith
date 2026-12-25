@@ -7,12 +7,12 @@ extends Node
 const Iso := preload("res://scripts/iso.gd")
 const Looks := preload("res://scripts/act1/wolf_looks.gd")
 
-const FALLS := 0.5
-const SWEPT := [1.15, 2.7]
-const GONE := 5.0
-const TURNS := 5.95
-const TROTS := 6.45
-const OVER := 9.9
+const FALLS := 0.95
+const SWEPT := [1.6, 3.15]
+const GONE := 5.4
+const TURNS := 6.35
+const TROTS := 6.85
+const OVER := 10.3
 const PACE := 1.9
 ## Where he may stand then: before the fall's light in the ice, nothing between him and us (dots from the lake's middle).
 const STANDS := [Vector2(52, -84), Vector2(-86, -80), Vector2(176, -84)]
@@ -114,13 +114,13 @@ class Hang extends Node2D:
 
 	func _init() -> void:
 		z_index = 3
-		for i in 420:
+		for i in 640:
 			q.append([Vector2(randf_range(-900, 900), randf_range(-420, 460)), 30.0 + 460.0 * pow(randf(), 1.3), randi_range(0, 2), randf() * 0.10, [2, 2, 3, 3, 4, 6][randi() % 6], randf() * TAU])
 
 	func _process(dt: float) -> void:
 		t += dt
 		queue_redraw()
-		if t > 2.6:
+		if t > 3.1:
 			queue_free()
 
 	func _draw() -> void:
@@ -212,10 +212,10 @@ func _process(dt: float) -> void:
 	ground.fresh()
 	ground.squall_to = 0.0
 	ground.still = true
-	ground.amount = 1.0 - smoothstep(0.2, 0.9, t)
+	ground.amount = 1.0 - smoothstep(0.5, 1.3, t)
 	ground.deep = move_toward(ground.deep, 1.0, dt)
 	ground.dusk = move_toward(ground.dusk, 0.0, dt * 2.0)
-	lake.stars = smoothstep(1.0, 2.6, t)
+	lake.stars = smoothstep(1.5, 3.1, t)
 	if was < FALLS and t >= FALLS:
 		m.mgr.sfx.play("wolfn_hush", 0.0)
 		for i in lake.firs.size():
@@ -230,7 +230,7 @@ func _process(dt: float) -> void:
 		_mat.set_shader_parameter("clock", t)
 	if _it != null and is_instance_valid(_it):
 		_in_the_ice(dt)
-	if is_instance_valid(m) and t < 1.5:
+	if is_instance_valid(m) and t < 1.6:
 		_with_the_snow(was)
 	if is_instance_valid(m) and m._sprite != null and t < GONE + 0.2:
 		_thins(was)
@@ -241,7 +241,7 @@ func _process(dt: float) -> void:
 
 ## He falls with the snow; and there he stands.
 func _with_the_snow(was: float) -> void:
-	if was < 0.62 and t >= 0.62:
+	if was < 1.07 and t >= 1.07:
 		for q in STANDS:
 			var w: Vector2 = Vector2(q.x / 32.0 + q.y / 16.0, q.y / 16.0 - q.x / 32.0) * 0.5 + lake.middle
 			if w.distance_to(hero.world) > 2.7 or q == STANDS[-1]:
@@ -254,10 +254,10 @@ func _with_the_snow(was: float) -> void:
 
 ## Up there: thinner and thinner, paler and paler; the last of him is one eye.
 func _thins(was: float) -> void:
-	var thin := lerpf(lerpf(0.98, 0.88, smoothstep(0.4, 1.6, t)), 0.5, smoothstep(2.6, 3.7, t)) * (1.0 - smoothstep(4.0, GONE, t))
-	thin *= 1.0 - smoothstep(0.30, 0.55, t) + smoothstep(0.70, 1.15, t)
+	var thin := lerpf(lerpf(1.0, 0.88, smoothstep(0.8, 2.0, t)), 0.5, smoothstep(3.0, 4.1, t)) * (1.0 - smoothstep(4.4, GONE, t))
+	thin *= 1.0 - smoothstep(0.66, 0.98, t) + smoothstep(1.15, 1.6, t)
 	m._sprite.modulate.a = thin
-	var pale := 0.42 * smoothstep(0.4, 1.8, t) + 0.58 * smoothstep(2.6, 3.8, t)
+	var pale := 0.42 * smoothstep(0.9, 2.2, t) + 0.58 * smoothstep(3.0, 4.2, t)
 	var c: Color = m._sprite.modulate
 	m.modulate = Color(1.0 / maxf(0.3, c.r), 1.0 / maxf(0.3, c.g), 1.0 / maxf(0.3, c.b))
 	if m._sprite.material is ShaderMaterial:

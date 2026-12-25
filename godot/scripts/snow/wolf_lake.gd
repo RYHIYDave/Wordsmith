@@ -50,6 +50,11 @@ void fragment() {
 """
 
 var main = null
+## (what an arrival asks of a floor's looks, look.gd: its layers; no dark is laid here, so nothing to light)
+var flat_layer: Node2D:
+	get:
+		return flats
+var _glow_nodes: Array = []
 var hero = null
 var flats: Node2D
 var stands: Node2D
@@ -115,6 +120,10 @@ func lay(floor_layer: Node2D, _map) -> void:
 		stands.add_child(s)
 		if q[0] in LOADED:
 			firs.append([s, float(c[5]), float(c[2])])
+
+
+func spot(_at: Vector2, _r: float, _a: float) -> void:
+	pass
 
 
 ## Where the hall's picture begins on the screen.

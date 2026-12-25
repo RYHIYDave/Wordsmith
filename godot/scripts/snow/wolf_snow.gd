@@ -189,6 +189,10 @@ var _wave_n: Array = []
 var _cover: Array = []
 ## How far the moon looks down into the ring, 0 to 1.
 var well := 0.0
+## THE BANK he comes under and rises out of (boss_cines/mistwolf.gd, set each frame while it plays): where (screen), how high its front and its back stand, 0 to 1.
+var bank := {}
+var _bank_n: Array = []
+var _plumes: Array = []
 var still := false
 ## HIS PRINTS: [world, which way (screen), left or right, seconds since, on snow, near (how quick he was)]; and what sprays from them: [screen, its way, height, its rise, seconds]
 var prints: Array = []
@@ -319,6 +323,7 @@ func _process(dt: float) -> void:
 	_squall(dt)
 	_ring_walls()
 	_wave_walls()
+	_bank()
 	for i in range(prints.size() - 1, -1, -1):
 		prints[i][3] += dt
 		if float(prints[i][3]) > 2.6:
@@ -364,6 +369,59 @@ func _squall(dt: float) -> void:
 		n.material.set_shader_parameter("clock", t)
 		n.material.set_shader_parameter("dusk", dusk * 0.6)
 		n.material.set_shader_parameter("up", 0.55 + 0.45 * in_)
+
+
+## A bank of driven snow right round one who is in it: two sheets before him, one behind; it runs with him, and sinks together. As he comes up out of it, it is
+## thrown up round him in plumes, each its own way outward (`burst`: seconds since): high behind him, low before him.
+func _bank() -> void:
+	if bank.is_empty():
+		for n in _bank_n + _plumes:
+			n.visible = false
+		return
+	if _bank_n.is_empty():
+		for q in [[150.0, 300.0, 31.0, 0.2], [170.0, 420.0, 33.4, 0.8], [150.0, 240.0, 35.9, -0.2]]:
+			_bank_n.append(_new_wall(q[0], q[1], q[2], q[3]))
+		for i in 11:
+			_plumes.append(_new_wall(150.0, 60.0, 41.0 + i * 2.3, 0.9))
+			_plumes[-1].material.set_shader_parameter("curl", 1.0)
+	var s: float = bank["burst"]
+	for i in 11:
+		var n: Polygon2D = _plumes[i]
+		var mine := 0.5 + 0.5 * sin(i * 5.3 + 1.0)
+		var gone := (s - 0.03 * mine) / (0.62 + 0.35 * mine)
+		n.visible = gone > 0.0 and gone < 1.0
+		if not n.visible:
+			continue
+		var a := i * TAU / 11.0 + 0.2 * mine
+		var out_ := 1.0 - pow(1.0 - gone, 2.4)
+		var foot: Vector2 = (bank["at"] as Vector2) + Vector2(cos(a) * (70.0 + 105.0 * out_), sin(a) * (24.0 + 46.0 * out_) + 4.0)
+		var tall: float = (1.0 - sin(a) * 0.55) * (0.55 + 0.6 * mine) * sin(PI * pow(gone, 0.62))
+		var half := 34.0 + 34.0 * mine + 30.0 * out_
+		var line: Array = []
+		for j in 7:
+			var u := j / 3.0 - 1.0
+			line.append([(foot + Vector2(u * half, -u * cos(a) * 18.0 * signf(sin(a) + 0.01))).round(), u * half + 300.0 * i, smoothstep(0.0, 0.75, 1.0 - absf(u)) * (1.0 - smoothstep(0.7, 1.0, gone))])
+		_sheet_on(n, line, 260.0, foot.round(), cos(a) * (60.0 + 90.0 * out_))
+		n.material.set_shader_parameter("clock", t)
+		n.material.set_shader_parameter("dusk", dusk * 0.4)
+		n.material.set_shader_parameter("up", maxf(0.02, tall))
+	for k in 3:
+		var n: Polygon2D = _bank_n[k]
+		var tall: float = bank["front" if k < 2 else "back"]
+		n.visible = tall > 0.02
+		if not n.visible:
+			continue
+		var foot: Vector2 = (bank["at"] as Vector2) + Vector2(0, [16.0, 30.0, -34.0][k])
+		var wide: float = [215.0, 170.0, 235.0][k]
+		var line: Array = []
+		for i in 13:
+			var u := i / 6.0 - 1.0
+			line.append([(foot + Vector2(u * wide, float([-52.0, -40.0, 26.0][k]) * u * u)).round(), u * wide + 700.0 * k, smoothstep(0.0, 0.62, 1.0 - absf(u))])
+		_sheet_on(n, line, 260.0, foot.round())
+		n.material.set_shader_parameter("clock", t)
+		n.material.set_shader_parameter("dusk", dusk * 0.4)
+		n.material.set_shader_parameter("up", tall * [1.0, 0.55, 1.15][k])
+	bank = {}
 
 
 ## Round the hero: half of it stands behind him, half, low, before him.
