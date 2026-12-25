@@ -633,6 +633,9 @@ func _play_new(_t: float) -> void:
 		return
 	var to: Vector2 = foe.world - p
 	h._turn(to.normalized())
+	if Bare.ON and foe == b:
+		_beside(D, b)
+		return
 	# THE SNIP: in on the side it comes from
 	if foe == b and b.h2.act != null and b.h2.doing().begins_with("scraper:snip"):
 		var l: Vector2 = D.left(b.face) * float(b.h2.side())
@@ -684,6 +687,34 @@ func _strike(b, q) -> void:
 		h.auto_attack = true
 
 
+## (a film) HIS PLACE AGAINST THE SCRAPER: beside its claws, a stride off its body, never in it: on the side the shears come from while it snips, else on the nearer one; and there he strikes.
+func _beside(D, b) -> void:
+	var p: Vector2 = h.world
+	var f: Vector2 = b.face
+	var l: Vector2 = D.left(f)
+	var c := Geometry2D.get_closest_point_to_segment(p, b.world - f * 2.3, b.world + f * 1.2)
+	var s := 1.0 if (p - b.world).dot(l) >= 0.0 else -1.0
+	if b.h2.act != null and b.h2.doing().begins_with("scraper:snip"):
+		s = float(b.h2.side())
+	elif absf((p - b.world).dot(l)) < 1.0:
+		# (either would do: the one toward the middle)
+		s = 1.0 if (D._mid - b.world).dot(l) >= 0.0 else -1.0
+	var spot: Vector2 = b.world + f * 0.9 + l * s * 2.0
+	var off := p - c
+	h._turn((b.world + f * 0.5 - p).normalized())
+	if off.length() < 1.45:
+		# (out of it first, and along it toward his place)
+		_go((off.normalized() if off.length() > 0.1 else l * s) * 1.2 + (spot - p).limit_length(1.0) * 0.6)
+	elif p.distance_to(spot) > 0.45:
+		var way := (spot - p).normalized()
+		# (round its head and not through it)
+		if Geometry2D.segment_intersects_segment(p, spot, b.world - f * 2.3, b.world + f * 1.2) != null:
+			way = ((b.world + f * 2.9) - p).normalized()
+		_go(way)
+	if off.length() < 2.7:
+		_strike(b, null)
+
+
 ## A GOOD PLAYER'S RHYTHM, for a film: two or three blows, then out from between them to open floor, so that one of them comes after him and the other is left behind; then in again.
 var _in_for := 0.0
 var _out_for := 0.0
@@ -703,8 +734,15 @@ func _steps_out(D, b, q, dt: float) -> bool:
 		return true
 	if p.distance_to(b.world) < 3.2 or p.distance_to(q.world) < 2.4:
 		_in_for += dt
+	# (the fight has gone off to one side: back to the middle of their ground, and they come after him)
+	if p.distance_to(D._mid) > 4.4 and _in_for > 0.8:
+		var on: Vector2 = D._mid + (D._mid - p).normalized() * 1.0
+		_in_for = 0.0
+		_out_to = on
+		_out_for = 1.8
+		return true
 	# (sooner when both are on him)
-	if _in_for < (2.4 if maxf(p.distance_to(b.world), p.distance_to(q.world)) < 2.6 else 4.5):
+	if _in_for < (1.8 if maxf(p.distance_to(b.world), p.distance_to(q.world)) < 2.8 else 3.6):
 		return false
 	var best := -INF
 	for i in 16:
@@ -717,7 +755,7 @@ func _steps_out(D, b, q, dt: float) -> bool:
 		var at: Vector2 = p + w * far
 		var clear := minf(at.distance_to(b.world), at.distance_to(q.world)) + 0.5 * minf(p.distance_to(b.world) + w.dot(p - b.world), p.distance_to(q.world) + w.dot(p - q.world))
 		# (in the open, and across the picture rather than up or down it)
-		var c := clear - 0.35 * at.distance_to(D._mid) + 0.5 * absf(w.x - w.y)
+		var c := clear - 0.8 * at.distance_to(D._mid) + 0.5 * absf(w.x - w.y)
 		if c > best:
 			best = c
 			_out_to = at

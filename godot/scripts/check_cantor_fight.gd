@@ -102,7 +102,10 @@ func _film_it() -> void:
 			box["said"] = now
 			if now == "dead":
 				Bare.mark("falls")
-			print("CANTORFILM %d %s" % [Engine.get_frames_drawn(), now]))
+			print("CANTORFILM %d %s" % [Engine.get_frames_drawn(), now])
+			if now == "cantor:bellow":
+				var to_: Vector2 = (h.world - b.world).normalized()
+				print("CANTORFILM the wall behind the hero: %.1f from his mouth; they are %.1f apart; the hero wants %s, is at %s" % [Fx.of(b).wall_from(b.world + to_ * 0.7, to_, 9.5), h.world.distance_to(b.world), _wall_at, h.world]))
 	if Bare.ON:
 		clock = func() -> float: return Engine.get_frames_drawn() / 30.0
 		Bare.mark("music")
@@ -160,7 +163,7 @@ var _wall_at := Vector2.INF
 
 func _to_the_wall(b) -> Vector2:
 	var R = b.h2
-	if R == null or R.act != null or not R.singers.is_empty() or int(R.tally.get("own_face", [0, 0])[0]) > 0 or float(R.cds[Rules.SHOUT]) > 3.0:
+	if R == null or R.act != null or not R.singers.is_empty() or int(R.tally.get("own_face", [0, 0])[0]) > 0 or float(R.cds[Rules.SHOUT]) > 5.0:
 		_wall_at = Vector2.INF if R != null and R.act == null else _wall_at
 		return Vector2.ZERO
 	var F = Fx.of(b)

@@ -1366,11 +1366,11 @@ func fell(m) -> void:
 	_lies = m.world
 	_over(PLAIN)
 	# (the fall is looked at, the first one's and the last one's: the picture goes to it and near)
-	EndLook.on(m, hero, 1.35, GRIEF - 0.3 if up(o) else 4.2, 40.0, 0.8)
+	EndLook.on(m, hero, 1.5, GRIEF - 0.2 if up(o) else 4.2, 40.0, 0.8)
 
 
 ## So long the one that is left rears up and cries over the other, and does nothing else: the fall is seen whole before the fight goes on, and who is left says so itself.
-const GRIEF := 2.4
+const GRIEF := 2.9
 const EndLook := preload("res://scripts/end_look.gd")
 
 func grieves(m) -> bool:
@@ -1380,7 +1380,7 @@ func grieves(m) -> bool:
 ## THE ONE THAT IS LEFT: a moment it stands; then to where the other lies, and up with what it held.
 func _alone_step() -> void:
 	var o = sa if up(sa) else (ql if up(ql) else null)
-	if o != null and not _cried and clock - _left_at > 0.35:
+	if o != null and not _cried and clock - _left_at > 0.8:
 		_cried = true
 		_cry("scraper_roar" if o.kind == "scraper" else "quill_roar", -3.0)
 	if o == null or o.h2.armed or clock - _left_at < GRIEF or not ready(o):

@@ -1364,7 +1364,7 @@ func _cast(e: Dictionary) -> void:
 	var white: Color = L.P["white"]
 	for b in e.get("behind", []):
 		# (left out: the words that are not a Warrior's of floors 1 to 10)
-		if not str(b) in CAST_WORDS and not L.HUE.has(str(b)):
+		if preload("res://scripts/bare_film.gd").ON or not str(b) in CAST_WORDS and not L.HUE.has(str(b)):
 			continue
 		var hue: Color = L.HUE[str(b)]
 		# (Might, Swiftness and Echoes have their own sign round the hero; the others get a pulse)
@@ -1805,7 +1805,7 @@ func _buff(e: Dictionary) -> void:
 	might_stacks = stacks
 	might_t = 5.0
 	# (one that only keeps the might up is not shown again: the embers round the hero already say how much there is)
-	if not grew:
+	if not grew or preload("res://scripts/bare_film.gd").ON:
 		return
 	var P: Dictionary = L.P
 	ring(x, y, 1.3 + stacks * 0.12, 0.26, PackedColorArray([P["bl4"], P["fr4"], P["fr5"], P["white"]]), false, {"heavy": true, "closing": true})
@@ -1966,7 +1966,7 @@ func update(dt: float, real: float) -> void:
 		might_t -= dt
 		if might_t <= 0.0:
 			might_stacks = 0
-		elif might_stacks >= 5 and randf() < 0.35 * dt * 60.0:
+		elif might_stacks >= 5 and not preload("res://scripts/bare_film.gd").ON and randf() < 0.35 * dt * 60.0:
 			var h := hero_at()
 			flames(h.x, h.y, 0.22, 1, 1.1)
 	# the particles: each falls, and bounces off the floor losing most of its way

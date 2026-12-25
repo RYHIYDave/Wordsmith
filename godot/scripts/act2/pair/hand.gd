@@ -20,7 +20,14 @@ func with_tool() -> Dictionary:
 	return {}
 
 
+## (how far into its cry it is, seconds: `mourns`; less than 0: not crying)
+var _cry_at := -1.0
+
 func _show(m) -> void:
+	if _cry_at >= 0.0 and duet != null and duet.grieves(m):
+		m._set_list(CRIES[m.kind][0])
+		m._anim_t = _cry_at
+		return
 	if armed and m.state != "act":
 		m._set_list(with_tool()["walk" if mode == "walk" else "idle"])
 		m._anim_t = gt
@@ -112,27 +119,45 @@ func _goes(m, dt: float) -> bool:
 	return true
 
 
-## The other has just fallen (duet.gd GRIEF): it turns to where it lies, rears up over it and cries, holds so, trembling, and comes down.
+## The other has just fallen (duet.gd GRIEF): it draws back from where it lies, that nothing hides it, its eyes on it; rears up and cries, holds so, trembling, and comes down.
+const BACK_FOR := 0.75
+## (as it cries: his claws thrown up, as to cut a line; her wings, as to rise: [the list, how far into it it is held])
+const CRIES := {"scraper": ["cut", 0.4], "quill": ["takeoff", 0.43]}
+
 func mourns(m, dt: float) -> void:
 	var to: Vector2 = duet._lies - m.world
 	if to.length() > 0.2:
 		m.face = to.normalized()
 	m.state = "chase"
-	if mode != "stand":
-		_to("stand")
 	gt += dt
 	var u: float = duet.clock - duet._left_at
-	if not m.art.has("reel") or u < 0.3:
+	var how: Array = CRIES[m.kind]
+	m.art.want(how[0], m.art.side_of(m.face.x, m.face.y)[0])
+	var clear := 3.6 if m.kind == "scraper" else 2.8
+	if u < BACK_FOR and to.length() < clear:
+		var was: Vector2 = m.world
+		slide(m, -m.face * 4.4 * dt)
+		if m.world.distance_to(was) < 1.5 * dt:
+			# (something behind it: aside)
+			slide(m, m.face.orthogonal() * 4.4 * dt)
+		if mode != "walk":
+			_to("walk")
 		_show(m)
 		return
-	var long: float = m.art.length("reel")
-	var k := 0.45 * minf(1.0, (u - 0.3) / 0.35)
-	if u > 0.65:
-		k = 0.45 + 0.05 * sin(u * 26.0)
+	if mode != "stand":
+		_to("stand")
+	if not m.art.has(how[0]) or u < 0.6:
+		_show(m)
+		return
+	var long: float = m.art.length(how[0])
+	var top: float = how[1]
+	# (up in a third of a second, held trembling, and down again the way it went up)
+	var k := top * clampf((u - BACK_FOR) / 0.35, 0.0, 1.0)
+	if u > BACK_FOR + 0.35:
+		k = top + 0.03 * sin(u * 24.0)
 	if u > duet.GRIEF - 0.4:
-		k = lerpf(0.45, 0.98, clampf((u - duet.GRIEF + 0.4) / 0.4, 0.0, 1.0))
-	m._set_list("reel")
-	m._anim_t = k * long
+		k = top * clampf((duet.GRIEF - u) / 0.4, 0.0, 1.0)
+	_cry_at = k * long
 
 
 func died(m) -> void:
