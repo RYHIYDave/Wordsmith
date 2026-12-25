@@ -24,32 +24,37 @@ export function paintMarks(n: number): Px {
   EIGHT.slice(0, n).forEach(([x, y, d]) => cut(p, MARK.ax + x, MARK.ay + y, d, 7.5, 2.4, 4));
   return p;
 }
-export const PAID = { w: 224, h: 176, ax: 112, ay: 88, frames: 8 };
-/** One slash: a bowed blade of light from tail to point, thickest at a third of its way. `eaten`: so much of it is gone from the tail on; `rent`: torn once. */
-function slash(p: Px, x: number, y: number, deg: number, long: number, wide: number, bow: number, hi: number, eaten: number, rent: number): void {
-  const a = (Math.abs(deg) * Math.PI) / 180, way = deg < 0 ? -1 : 1, c = Math.cos(a), s = Math.sin(a) * way;
-  for (const pass of [0, 1]) for (let Y = 0; Y < p.h; Y++) for (let X = 0; X < p.w; X++) {
-    const dx = X + 0.5 - x, dy = Y + 0.5 - y, u = (dx * c + dy * s) / long + 0.5;
-    if (u < eaten || u > 1 || (rent && Math.abs(u - rent) < 0.035)) continue;
-    const v = -dx * s + dy * c - bow * (4 * u * (1 - u) - 0.75), w = (wide / 2) * (u < 0.34 ? (u / 0.34) ** 0.7 : ((1 - u) / 0.66) ** 1.1) * (eaten ? Math.min(1, (u - eaten) * 7) : 1);
-    if (!pass) { if (v > -w - 1.1 && v < w + 1.5 && !p.has(X, Y)) p.set(X, Y, DARK); continue; }
-    if (Math.abs(v) <= Math.max(0.5, w)) p.set(X, Y, TONES[Math.max(0, Math.min(5, hi - (v > w * 0.35 ? 2 : v > -w * 0.3 ? 0 : 1)))]);
-  }
-}
+export const PAID = { w: 240, h: 176, ax: 120, ay: 88, frames: 7 };
 /**
- * ALL OF THEM PAID, picture `i` of eight (thirty a second): the eight marks open as eight long slashes right through him and a tile out on both sides, from his
- * throat to his knees, no two of one length or one lean. Two layers, for he stands between them: `behind` him six, before him two thin
- * ones (they leave him, and the one behind him, to be seen).      [through him: across, down; its lean; how long; how broad; its bow; when it opens]
+ * ALL OF THEM PAID, picture `i` of seven (thirty a second: a quarter of a second and it is over). The eight marks open as eight cuts of light right through him, thin at both ends, brightest where they
+ * leave the body: the longest as long as on his page, the others half and a third of it. ALL OF IT LIES BEHIND THE TWO OF THEM: one sees him, his hand on that shoulder, and the light bursting
+ * out past them. Then each is torn, from the body outward, into pieces that go one after another.
+ * [through him: across, down; its lean; how long; how broad; its bow; when it opens]
  */
-const BEHIND = [[-6, -31, -13, 188, 8, 7, 0], [14, -16, 19, 214, 8, -8, 0.5], [-9, 9, -27, 170, 8, 6, 0.9], [4, 24, 7, 146, 6, -5, 1.3], [14, -12, -47, 162, 7, -6, 1.1], [16, 8, 58, 128, 6, 5, 0.7]] as const;
-const BEFORE = [[6, 14, -66, 140, 5, 5, 0.3], [17, 4, 76, 122, 5, -4, 0.8]] as const;
-export function paintPaid(i: number, front: boolean): Px {
-  const p = new Px(PAID.w, PAID.h);
-  (front ? BEFORE : BEHIND).forEach(([x, y, d, far, wide, bow, late], k) => {
-    const t = i - late, h = hash(k, front ? 5 : 3, 17);
-    if (t < 0 || t > 6.3) return;
-    const first = t < 0.7, w = t < 2.4 ? wide : Math.max(1, wide - (t - 2.4) * 1.9), hi = t < 2.6 ? 5 : t < 4 ? 4 : 3;
-    slash(p, PAID.ax + x, PAID.ay + y, d, first ? far * 0.6 : far, w, bow, hi, t < 2.6 ? 0 : Math.min(0.9, (t - 2.6) * (0.16 + 0.08 * h)), t < 3.4 ? 0 : 0.6 + 0.25 * h);
+const EIGHT_CUTS = [[4, -8, -17, 214, 11, 7, 0], [-4, -6, 24, 112, 9, -5, 0], [6, 4, -52, 118, 9, 5, 0.4], [-2, 2, 71, 104, 8, -4, 0.4], [2, 10, -78, 78, 8, 3, 0.8], [-6, 8, -36, 72, 7, -3, 0.8], [5, 2, 48, 76, 7, 3, 0.4], [0, 12, 6, 80, 7, 3, 0.8]] as const;
+export function paintPaid(i: number): Px {
+  const p = new Px(PAID.w, PAID.h), body: { x: number; y: number; t: number }[] = [];
+  EIGHT_CUTS.forEach(([x, y, d, far, wide, bow, late], k) => {
+    const t = i - late;
+    if (t < 0) return;
+    const long = t < 0.7 ? far * 0.62 : far, thin = t < 2.4 ? 1 : Math.max(0.3, 1 - (t - 2.4) * 0.2), torn = Math.max(0, t - 1.9) / 4.1;
+    const a = (d * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
+    for (let Y = 0; Y < p.h; Y++) for (let X = 0; X < p.w; X++) {
+      const dx = X + 0.5 - PAID.ax - x, dy = Y + 0.5 - PAID.ay - y, u = (dx * c + dy * s) / (long / 2), v0 = -dx * s + dy * c;
+      if (Math.abs(u) > 1) continue;
+      const v = v0 - bow * (0.5 - u * u), w = (wide / 2) * thin * (1 - Math.abs(u)) ** 0.85;
+      if (Math.abs(v) > Math.max(0.55, w)) continue;
+      // (torn across at a slant into pieces of eleven to seventeen dots, nearest the body first, each a little shorter than its place)
+      const cut = (u * long) / 2 + v * 0.9, len = 11 + 6 * hash(k, 9, 3), n = Math.floor(cut / len), in_ = cut / len - n;
+      if (torn > 0 && (hash(n + 40, k, 21) * 0.55 + Math.abs(u) * 0.75 < torn * 1.25 || in_ < (torn - 0.3) * 0.8)) continue;
+      const near = 1 - Math.abs(u), hi = near > 0.42 ? 5 : near > 0.2 ? 4 : 3;
+      body.push({ x: X, y: Y, t: Math.max(1, hi - (v > w * 0.3 ? 2 : v < -w * 0.45 ? 1 : 0) - (torn > 0.6 ? 1 : 0)) });
+    }
   });
+  // (a thin dark line under them, so that they stand on a pale floor; where two cross, the brighter one)
+  for (const q of body) for (const [ax, ay] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) p.set(q.x + ax, q.y + ay, DARK);
+  const top = new Map<number, number>();
+  for (const q of body) { const k = q.y * p.w + q.x; if ((top.get(k) ?? -1) < q.t) top.set(k, q.t); }
+  for (const [k, t] of top) p.set(k % p.w, Math.floor(k / p.w), TONES[t]);
   return p;
 }

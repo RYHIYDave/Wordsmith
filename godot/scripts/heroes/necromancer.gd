@@ -103,7 +103,7 @@ func _goes_on(dt: float) -> void:
 			if h.has("ncshards"):
 				h._blast(1, at, 1.6, 0.4 / float(_def(1)["dmg"]), "blast", false, -6.0)
 			continue
-		var slot: Vector2 = h.world + Vector2.from_angle(float(d["slot"]) / most() * TAU) * 1.2
+		var slot: Vector2 = h.world + by_her(int(d["slot"]), most())
 		var far := at.distance_to(h.world)
 		if far > 10.0:
 			at = slot
@@ -150,6 +150,12 @@ func _tap(_blow: int, from: Vector2, way: Vector2, _to: Vector2, frac: float, n:
 		if _reaps % 4 == 0:
 			var at := from - way * 0.9
 			raise_at(at if h._clear(at.x, at.y) else from)
+
+
+## Where one of them stands by her: round her sides and her back as the picture shows her, never before her (the picture is looked at from the floor's lower corner, 45 degrees), so that she
+## is always free.
+static func by_her(slot: int, of: int) -> Vector2:
+	return Vector2.from_angle(deg_to_rad(45.0 + 88.0 + 184.0 * slot / maxf(1.0, of - 1.0))) * (1.5 if slot % 2 == 0 else 1.25)
 
 
 ## (whom this Reap has struck)

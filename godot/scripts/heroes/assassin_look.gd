@@ -2,21 +2,16 @@
 extends "res://scripts/heroes/six_look.gd"
 
 ## PAINTED (assassin_anew-things.png): his daggers in flight and stuck in somebody (thirty-two ways round the floor), the cuts of the marks on their breast,
-## the eight slashes as they are paid, half of them behind both, half before. The torn strokes of his stabs, the knives he juggles and his belt are in his
+## the eight cuts as they are paid, all of them behind both. The torn strokes of his stabs, the knives he juggles and his belt are in his
 ## own pictures.
 var _paid: Array = []
-## (when each picture of the eight slashes is shown, seconds: they open at once and stand whole for a moment; the last two of the eight, thin splinters, are left
-## out: seen by themselves they were sticks)
-const PAID_AT := [0.0, 0.033, 0.067, 0.16, 0.25, 0.3]
-const PAID_FOR := 0.34
+## (seven pictures, thirty a second: they open at once, and in a quarter of a second they are torn and gone. All of it lies behind the two of them: seen are he, his hand on that shoulder, and
+## the light bursting out past them)
+const PAID_FOR := 7.0 / 30.0
 
 
 func _paid_pic(t: float) -> int:
-	var i := 0
-	for q in PAID_AT.size():
-		if t >= float(PAID_AT[q]):
-			i = q
-	return i
+	return clampi(floori(t * 30.0 + 0.01), 0, 6)
 
 
 func mine() -> bool:
@@ -112,18 +107,16 @@ func _painted(c: CanvasItem) -> void:
 			continue
 		var f: Array = T["marks"]["at"][clampi(int(e["n"]), 1, 8) - 1]
 		thing(c, f, at(e["m"].world, 30.0), [f[4], f[5]], Color(1, 1, 1, clampf(float(e["t"]) * 2.0, 0.0, 1.0)))
-	for q in _paid:
-		var f: Array = T["paid_before"]["at"][_paid_pic(q["t"])]
-		thing(c, f, at(q["at"], 34.0), [f[4], f[5]])
 
 
 func told(e: Dictionary, fx) -> void:
 	if mine():
 		# (one star of slashes at a time: two at once hid him and everybody round him)
-		if str(e["t"]) == "asPaid" and fx.kit.clean():
-			fx.kit.pile("page_own").cuts(Vector2(e["x"], e["y"]), kit.h.world)
-		elif str(e["t"]) == "asPaid" and _paid.is_empty():
+		if str(e["t"]) == "asPaid" and _paid.is_empty():
 			_paid.append({"at": Vector2(e["x"], e["y"]), "t": 0.0})
+			if fx.kit.clean():
+				fx.kit.pile("page_own").glow_on(Vector2(e["x"], e["y"]), 0.9, 0.25)
+				return
 			fx.spray(e["x"], e["y"], 4 + 2 * int(e["n"]), cols(), 2.6, 60.0, 14.0)
 		return
 	match str(e["t"]):

@@ -1,0 +1,19 @@
+#!/bin/bash
+# One new hero in the running game, 18 to 24 seconds, the picture bare, with its sound (film_hero.gd): tools/hero_film.sh <cannoneer|assassin|necromancer|tinkerer> <out dir> [more game flags]
+#   writes <out dir>/<hero>.mp4, sounds.json (every sound: t, name, file, pitch, db, who) and fight_music.m4a (the music alone).   KEEP=<dir>: the raw film and the log stay there
+WHO=$1; OUT=$(realpath -m "$2"); shift 2; HERE=$(cd "$(dirname "$0")/.." && pwd); RUN=${KEEP:-$(mktemp -d)}; mkdir -p "$OUT" "$RUN"; RUN=$(realpath "$RUN")
+case $WHO in
+  cannoneer) STAGE="--floor=floor11 --kinds=devil,cultist";;
+  assassin) STAGE="--floor=floor6 --laying=floor6v3_n2 --kinds=cultist,devil";;
+  necromancer) STAGE="--floor=floor13 --kinds=cultist,devil";;
+  tinkerer) STAGE="--floor=floor8 --laying=floor8v3_n1 --kinds=devil,cultist";;
+esac
+NEW="--heroes6=1 --heroes6open=1 --swipeholdall=1 --warrioranew=1 --warriormoves=1 --paintedmoves=1 --rangeranew=1 --mageanew=1 --brawleranew=1 --tinkereranew=1 --tinkturrets=1 --demonhero=1 --swipetrue=1 --fireanew=1 --cardstrue=1 --talentstrue=1 --heroedge=1 --crowdblows=1 --heroglowbehind=1 --placesanew=all --newfights=done --deadanew=1 --cultanew=1 --mountainsmall=1 --mountaintwo=1 --dancersanew=1 --citysmall=1 --citytwo=1 --palacesmall=1 --palaceguards=1 --smalltrolls=1 --itemsanew=1 --bossintros=0"
+cd "$HERE/godot"
+# (several of these may run beside one another: the first to come lays the file, the last takes it away)
+[ -e override.cfg ] || printf '[display]\nwindow/size/viewport_width=1266\nwindow/size/viewport_height=584\n' > override.cfg
+timeout 900 xvfb-run -a godot --path . --rendering-driver opengl3 --resolution 1266x585 --fixed-fps 30 --write-movie "$RUN/f.avi" -- \
+  --only=herofilm --cls=$WHO $NEW $STAGE "$@" --shots="$RUN" --phone=1266x585 --touch=1 > "$RUN/log.txt" 2>&1
+pgrep -f "only=herofilm" > /dev/null || rm -f override.cfg
+grep -E "^FILM |SCRIPT ERROR|^SPOT|^LIVES|^NOTE|Parse Error" "$RUN/log.txt" | cut -c1-300 | sort | uniq -c | sort -k3,3n | head -40
+python3 "$HERE/tools/hero_film_cut.py" "$RUN" "$OUT" "$WHO"
