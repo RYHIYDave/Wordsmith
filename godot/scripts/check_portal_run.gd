@@ -481,7 +481,7 @@ func _quiet() -> void:
 		_line(_of_quests().is_empty() and dust > 0, "a stronghold won: its runedust (%d), no roll; the bells won: no clapper; %s" % [dust, _of_quests()])
 	# (an old save, everything in his hand)
 	_put({"cls": "mage", "level": 12, "way": 12, "cleared": 11, "depth": 11, "oneLife": true, "ring": true, "asked": true, "furnace": "out", "rollPages": 1, "roll": "asked", "feather": "got", "pieces": 7,
-		"jar": "got", "clapper": "got", "bird": "asked", "birdParts": 4, "captainJar": "got"})
+		"jar": "got", "clapper": "got", "bird": "asked", "birdParts": 4, "captainJar": "got", "words": {}, "bag": []})
 	var notes: Array = M.slot_note.duplicate()
 	var owed: Array = ["furnace", "roll", "feather", "hunt", "jar", "clapper", "bird", "captain"].filter(func(q): return not Gifts.given(M, q))
 	var words: int = M.loot.words.values().reduce(func(a, b): return a + int(b), 0)
@@ -581,6 +581,14 @@ func _way() -> void:
 			M._monsters.take_off(m)
 	if M._monsters.horde != null:
 		M._monsters.horde.crowds = []
+	if not PR.Furnace.fire.is_empty():
+		h.world = M._free_near(PR.Furnace.fire["at"] + PR.Furnace.fire["way"] * (7.0 if PR.Furnace.turned else 11.0))
+		h._place()
+		await M._wait(1.2)
+		await M._snap("%s/way_%s_fire.png" % [M._arg("shots"), card])
+		var mc = M._place.get_node_or_null("MovedChest")
+		if mc != null:
+			print("PORTALRUN    a chest moved to %s" % Vector2(mc.p["x"], mc.p["y"]))
 	var n0 := 0
 	for k in range(0, road.size(), 4):
 		h.world = Vector2(road[k] % M.map.w + 0.5, road[k] / M.map.w + 0.5)
@@ -592,8 +600,3 @@ func _way() -> void:
 			await M._wait(0.7)
 			n0 += 1
 			await M._snap("%s/way_%s_%02d.png" % [M._arg("shots"), card, n0])
-	if not PR.Furnace.fire.is_empty():
-		h.world = M._free_near(PR.Furnace.fire["at"] + PR.Furnace.fire["way"] * 7.0)
-		h._place()
-		await M._wait(1.0)
-		await M._snap("%s/way_%s_fire.png" % [M._arg("shots"), card])

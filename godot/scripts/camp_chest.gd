@@ -70,6 +70,7 @@ func _pictures(like: Dictionary) -> void:
 		for i in 2:
 			for s in m["steps"][i]:
 				[_shut, _open][i].append(_copy(s, by, lift, L.stands))
+		L.anew._prop_shadow({"steps": [_shut], "at": b, "shadow": null})
 	else:
 		# (shut: the picture the look's own state of it hides; open: the one that takes its place)
 		var frames: Array = L.data.get("variants", {}).get(key, {}).get("frames", [])

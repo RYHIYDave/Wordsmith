@@ -14,7 +14,7 @@ extends RefCounted
 const Iso := preload("res://scripts/iso.gd")
 ## (how far from the fire he comes out, tiles)
 const OUT := 9.0
-const CHEST_OUT := 5.0
+const CHEST_OUT := 8.0
 
 ## Whether the floor he is on is turned round; the gateway that burns: {at, way (from it into the room before it)}.
 static var turned := false
@@ -108,14 +108,33 @@ static func furnish(main) -> void:
 			if p["kind"] == "gone":
 				_hide(main.look, p)
 		return
-	# (the nearest treasure room's chest)
+	# (the nearest treasure room's chest; of its two the one whose picture is whole: what stood before one in its old place is cut out of it)
 	var to: Vector2 = main.loot.floor_near(fire["at"] + fire["way"] * CHEST_OUT) if main.loot.map == map else fire["at"] + fire["way"] * CHEST_OUT
 	var best = null
 	for p in map.props:
 		if p["kind"] == "chest" and (best == null or Vector2(p["x"], p["y"]).distance_to(to) < Vector2(best["x"], best["y"]).distance_to(to)):
 			best = p
-	if best != null:
-		preload("res://scripts/camp_chest.gd").move(main, best, to)
+	if best == null:
+		return
+	for p in map.props:
+		if p["kind"] == "chest" and Vector2(p["x"], p["y"]).distance_to(Vector2(best["x"], best["y"])) < 4.0 and _dots(main.look, p) > _dots(main.look, best):
+			best = p
+	preload("res://scripts/camp_chest.gd").move(main, best, to)
+
+
+## How many dots a chest's picture has.
+static func _dots(look, p: Dictionary) -> int:
+	var m = look.anew._movers.get("prop%d" % int(p["i"])) if look.anew != null else null
+	if m == null or m["steps"].is_empty() or m["steps"][0].is_empty():
+		return 0
+	var s: Sprite2D = m["steps"][0][0]
+	var i: Image = s.texture.get_image().get_region(Rect2i(s.region_rect))
+	var n := 0
+	for y in i.get_height():
+		for x in i.get_width():
+			if i.get_pixel(x, y).r > 0.0:
+				n += 1
+	return n
 
 
 static func _hide(look, p: Dictionary) -> void:
