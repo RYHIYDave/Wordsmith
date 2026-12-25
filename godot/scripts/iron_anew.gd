@@ -74,6 +74,7 @@ vec3 tone_at(int n, vec2 w, float foot) {
 }
 """
 var _dies := Vector3.ZERO
+var _chill_tex: ImageTexture
 
 
 ## The prison without its fire: what it lit is as the stone beside it, the baskets' light thin and pale on it, its coals dark.
@@ -167,6 +168,11 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	var G: Array = head["more"]["grates"]
 	for i in G.size():
 		_grates.append([Rect2(G[i][0], G[i][1], G[i][2] - G[i][0], G[i][3] - G[i][1]), int(W[i][0]) == 1, float(W[i][1]), float(W[i][2]), float(W[i][3]), float(W[i][4])])
+	if Furnace.chill != null:
+		Furnace.grates(_grates)
+		_chill_tex = ImageTexture.create_from_image(Furnace.chill)
+		for m in _mats:
+			m.set_shader_parameter("chill", _chill_tex)
 	for r in head["more"]["rivers"]:
 		_rivers.append(Rect2(r[0], r[1], r[2] - r[0], r[3] - r[1]))
 	for l in head["lamps"]:
@@ -532,6 +538,9 @@ func _go_out(dt: float) -> void:
 		_src = PackedVector3Array([Vector3(0, 0, ALL), Vector3(0, 0, ALL), Vector3(0, 0, ALL)])
 		dead = 1.0
 		_went = ALL
+		Furnace.show_hall()
+		_chill_tex = ImageTexture.create_from_image(Furnace.chill) if Furnace.chill != null else null
+		_dying(ALL)
 	if _went >= ALL:
 		return
 	if _went < 0.0:
@@ -546,8 +555,7 @@ func _go_out(dt: float) -> void:
 		crank_at = crank
 		if Furnace.chill != null:
 			Furnace.show_hall()
-			for m in _mats:
-				m.set_shader_parameter("chill", ImageTexture.create_from_image(Furnace.chill))
+			_chill_tex = ImageTexture.create_from_image(Furnace.chill)
 	var was := _went
 	_went = t
 	var o := Vector2(_src[0].x, _src[0].y)
@@ -556,10 +564,7 @@ func _go_out(dt: float) -> void:
 	_src[1].z = maxf(0.0, (t - ROOM_AT) * 20.0)
 	_src[0].z = run
 	_src[2].z = run
-	if Furnace.chill != null:
-		_dies = Vector3(crank_at.x, crank_at.y, minf(60.0, _src[1].z))
-		for m in _mats:
-			m.set_shader_parameter("dies", _dies)
+	_dying(_src[1].z)
 	dead = clampf((run - whole + 0.8) / 4.0, 0.0, 1.0)
 	if _showing:
 		# (from further back, so that the whole of it is seen: its burning walls, him in his chains, the gate)
@@ -583,6 +588,17 @@ func _go_out(dt: float) -> void:
 		_src = PackedVector3Array([Vector3(0, 0, ALL), Vector3(0, 0, ALL), Vector3(0, 0, ALL)])
 		dead = 1.0
 		_went = ALL
+		_dying(ALL)
+
+
+## (THE PORTAL RUN) The whole floor's fire dies with him, `r` tiles out from his furnace so far.
+func _dying(r: float) -> void:
+	if Furnace.chill == null:
+		return
+	_dies = Vector3(crank_at.x, crank_at.y, r)
+	for m in _mats:
+		m.set_shader_parameter("dies", _dies)
+		m.set_shader_parameter("chill", _chill_tex)
 
 
 func _let_go() -> void:

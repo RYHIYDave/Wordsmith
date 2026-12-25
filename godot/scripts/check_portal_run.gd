@@ -320,6 +320,10 @@ func _look() -> void:
 					M._monsters.take_off(m)
 	if boss != null:
 		spots["boss"] = boss.world + Vector2(3.5, 3.5)
+	if M._arg("spot") != "":
+		for k in spots.keys():
+			if k != M._arg("spot"):
+				spots.erase(k)
 	for k in spots:
 		M.sight.see_all()
 		h.world = M._free_near(spots[k])
@@ -336,10 +340,10 @@ func _look() -> void:
 		C.M = M
 		C.h = h
 		await C._beat_boss()
-		for k in [0.5, 1.5, 2.0]:
+		for k in [0.4, 0.8, 1.2, 1.6]:
 			await M._wait(k)
 			await M._snap("%s/look_%s_fallen_%.1f.png" % [M._arg("shots"), card, k])
-		h.world = M._free_near(spots["hall_gate"])
+		h.world = M._free_near(PR.Furnace.fire["at"] + PR.Furnace.fire["way"] * 7.0)
 		h._place()
 		M.sight.see_all()
 		await M._wait(1.0)

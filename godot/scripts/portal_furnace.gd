@@ -5,7 +5,7 @@
 ##     comes out and settles (iron_anew.gd), and he goes the whole of the prison to where it comes from. The packs of that room are not there; the
 ##     lever's gate on the way stands open, for its lever is on the far side, and the lever is gone.
 ##   HOT, COLD, HOT (`chill`): the room he comes out in lies in the fire's light; the rooms between in the prison's own cold blue, their grates dark;
-##     the last two before his hall glow again from under the floor, and a little of it out into the room before them. The floor's own colours, picked
+##     the last two before his hall glow again from under the floor; in the room before those only its grates do (`grates`). The floor's own colours, picked
 ##     for each tile by iron_anew.gd; nothing is painted for it. As he falls all of it goes cold, from the furnace outward.
 ##   AS IT IS: in the laying whose wing leaves the way late his hall lies last. The fire is at the end of a side arm then, and one of the floor's own
 ##     chests stands before it, from the nearest treasure room, so that nobody has gone there for nothing.
@@ -23,6 +23,9 @@ static var fire := {}
 static var chill: Image = null
 const HIDDEN := 128
 const SPILL := 10.0
+## (the room before the last two: its grates' fire lights so far round them, tiles)
+const ROUND := 4.0
+static var third := {}
 
 
 ## (portal_run.gd on_map) The map just read.
@@ -161,6 +164,7 @@ static func _cool(map, far: PackedInt32Array, before: Vector2) -> void:
 				rooms.append(r)
 	if rooms.size() < 5:
 		return
+	third = rooms[-3]
 	var first: Dictionary = rooms[0]
 	var last: Dictionary = rooms[-2]
 	var into := 0
@@ -220,6 +224,25 @@ static func _cool(map, far: PackedInt32Array, before: Vector2) -> void:
 					next.append(o)
 		known = next
 	chill = Image.create_from_data(w, far.size() / w, false, Image.FORMAT_R8, cold)
+
+
+## (iron_anew.gd lay) The grates of the floor, as it is painted ([Rect2 ...] each): those of the third room before his hall burn.
+static func grates(all: Array) -> void:
+	if chill == null:
+		return
+	var w := chill.get_width()
+	var h := chill.get_height()
+	for g in all:
+		var r: Rect2 = g[0]
+		var m := r.get_center()
+		if third.is_empty() or m.x < float(third["x"]) or m.y < float(third["y"]) or m.x >= float(third["x"]) + float(third["w"]) or m.y >= float(third["y"]) + float(third["h"]):
+			continue
+		for y in range(maxi(0, int(r.position.y - ROUND) - 1), mini(h, int(r.end.y + ROUND) + 2)):
+			for x in range(maxi(0, int(r.position.x - ROUND) - 1), mini(w, int(r.end.x + ROUND) + 2)):
+				var p := Vector2(x + 0.5, y + 0.5)
+				var d := p.distance_to(p.clamp(r.position, r.end))
+				if d < ROUND * (0.6 + 0.4 * (hash((y * w + x) * 7919) & 255) / 255.0) and chill.get_pixel(x, y).r > 0.6:
+					chill.set_pixel(x, y, Color(0, 0, 0))
 
 
 ## Whether no fire lights the floor at `p`.
