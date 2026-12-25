@@ -32,6 +32,7 @@ film('leans', LEANS * 8, (i) => pic(T.planted(O, 0.095 * (1 + Math.floor(i / 8))
 for (const s of [4, 3, 2, 1]) film(`flail${s}`, AZ * EL.length, (i) => { const a = ((i % AZ) / AZ) * Math.PI * 2, e = (EL[Math.floor(i / AZ)] * Math.PI) / 180; return pic(T.anchor(M, [Math.cos(a) * Math.cos(e), Math.sin(a) * Math.cos(e), Math.sin(e)], s), 3); });
 for (const s of [4, 3, 2, 1]) film(`lies${s}`, AZ, (i) => pic(T.lying(O, (i / AZ) * Math.PI * 2, s)));
 film('flame', T.FLAMES, (i) => T.flame(i, 0)); film('flameL', 3, (i) => T.flame(i * 3, -1)); film('flameR', 3, (i) => T.flame(i * 3, 1));
+film('splash', T.SPLASHES, T.splash);
 film('flail0', AZ, (i) => { const a = (i / AZ) * Math.PI * 2; return pic(T.anchor(M, [Math.cos(a), Math.sin(a), 0.12], 0), 3); });
 for (const k of [0, 1, 2, 3]) film(`stake${k}`, 3, (i) => pic(T.stake(O, k, i)));
 film('basket', 2, (i) => pic(T.basket(O, i)));

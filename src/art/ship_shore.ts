@@ -28,7 +28,7 @@ export const SAND = 0, WET = 1, TIMBER = 2, PLANK = 3, IRON = 4, ROPE = 5, WEED 
 type Two = { shade: RGB[]; lit?: RGB[] };
 const TWO: Two[] = [
   /* sand   */ { shade: [[34, 31, 56], [44, 40, 68], [56, 51, 81], [69, 63, 94], [83, 76, 107], [98, 91, 120], [116, 109, 135], [138, 131, 152], [164, 158, 172]],
-    lit: [[46, 41, 68], [58, 52, 80], [72, 65, 93], [86, 79, 105], [100, 93, 117], [115, 108, 128], [131, 124, 139], [155, 148, 152], [198, 189, 172]] },
+    lit: [[46, 41, 68], [58, 52, 80], [72, 65, 93], [72, 67, 91], [85, 80, 102], [98, 93, 112], [113, 109, 123], [141, 137, 144], [197, 190, 173]] },
   /* wet    */ { shade: [[28, 27, 52], [37, 36, 64], [48, 47, 78], [60, 59, 92], [74, 73, 106], [90, 90, 121], [108, 111, 136], [132, 138, 152], [166, 170, 170]],
     lit: [[42, 40, 66], [54, 51, 79], [68, 64, 92], [83, 79, 106], [100, 96, 122], [119, 117, 138], [141, 145, 152], [172, 178, 164], [219, 210, 172]] },
   /* timber */ { shade: [[14, 13, 28], [20, 18, 37], [28, 25, 47], [37, 33, 57], [48, 43, 68], [61, 55, 80], [78, 71, 95], [102, 94, 114], [134, 125, 139]],
@@ -130,7 +130,7 @@ function floorSkin(px: number, py: number): void {
       S.m = WET; S.lit = t; S.v = (t - 6) * 0.75; S.mirror = 0.8;
       return;
     }
-    S.v = -0.75 + (arc ? (f < 0.09 ? 1.5 : -0.9) : 0);
+    S.v = -0.98 + (arc ? (f < 0.09 ? 1.5 : -0.9) : 0);
     return;
   }
   // (its lip: sand pushed up, higher here than there, open in places, lit on the side toward the light; crumbs of it outside)
@@ -151,7 +151,7 @@ function floorSkin(px: number, py: number): void {
   }
   // damp sand: three flat tones in long fields, the way the tide left them
   const f = noise(px * 0.55 + 20, py * 0.19, 431) * 0.7 + noise(px * 1.6, py * 0.7, 432) * 0.3;
-  let v = f < 0.37 ? -0.7 : f > 0.63 ? 0.6 : -0.05;
+  let v = f < 0.38 ? -0.98 : f > 0.62 ? 0.62 : -0.05;
   // RIBS toward the sea: short crests that wander and fork, in fields that come and go
   const field = noise(px * 0.3 + 5, py * 0.24, 433) - 0.1 - mx(0, e - 3.5) * 0.09;
   if (e > 0.35 && field > 0.24) {

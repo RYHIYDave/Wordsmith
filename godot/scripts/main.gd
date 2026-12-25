@@ -6265,6 +6265,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_chained_fight.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	if _arg("only") == "chainedshore":
+		await preload("res://scripts/shore/check_shore.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "chainedanew":
 		await preload("res://scripts/check_chained_anew.gd").new().run(self, hero, dir)
 		get_tree().quit()

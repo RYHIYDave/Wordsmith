@@ -20,6 +20,7 @@ uniform float dusk = 0.0;
 uniform float flash = 0.0;
 uniform float clock = 0.0;
 uniform vec4 fires[4];
+uniform vec4 rings[2];
 float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float vn(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }
 vec2 tile(vec2 w) { return vec2(w.x / 32.0 + w.y / 16.0, w.y / 16.0 - w.x / 32.0) * 0.5; }
@@ -27,7 +28,7 @@ float shore(float y) { float q = clamp(y, 0.0, 89.0) * 8.0; int i = int(q); retu
 const float WAVE = 8.6;
 // How far up the sand (tiles) the last water is, and which wave it is of: it comes fast, stands, and draws back slowly; nowhere as far as beside it.
 vec2 reach(float y) {
-	float at = clock / WAVE + 0.16 * vn(vec2(y * 0.16, 3.0)) , n = floor(at), u = at - n;
+	float c = clock / WAVE + 0.16 * vn(vec2(y * 0.16, 3.0)), n = floor(c), u = c - n;
 	float far = 0.35 + 1.0 * vn(vec2(y * 0.42 + n * 7.3, n * 3.1)) + 0.28 * vn(vec2(y * 1.7 + n * 2.0, n));
 	float k = u < 0.24 ? -1.9 + 1.9 * pow(u / 0.24, 1.3) : u < 0.42 ? far * sin((u - 0.24) / 0.18 * 1.5708) : far * (1.0 - 1.15 * smoothstep(0.42, 0.97, u));
 	return vec2(k, u);
@@ -99,6 +100,7 @@ vec3 ink(float t) {
 void fragment() {
 	vec2 w = floor(at / 2.0) * 2.0 + 1.0, p = tile(w);
 	float d = shore(p.y) - p.x; // (how far out)
+	if (d < -0.03) discard;
 	float y = p.y;
 	// ROLLERS: each a long back that comes in slowly, bowed, of its own length; its back toward the light is pale, its face toward the shore dark
 	float bend = 1.5 * vn(vec2(y * 0.11, 1.0)) + 0.5 * vn(vec2(y * 0.33, 5.0)), q = (d + bend + clock * 0.34) / 2.7, n = floor(q), f = q - n;
@@ -124,6 +126,12 @@ void fragment() {
 		if (k > -0.02 && k < 0.36) t = k < 0.08 + 0.05 * tiny ? (tiny > 0.33 ? 7.6 : 4.6) : k < 0.2 ? 5.0 : 1.6 + 6.0 * (k - 0.2);
 		else if (k <= -0.02 && k > -0.4) t -= 1.0;
 	}
+	// RINGS where something went under: three or four thin lines of the water's own dashes, wider and fainter
+	for (int i = 0; i < 2; i++) if (rings[i].w > 0.0) {
+		vec2 g = p - rings[i].xy;
+		float R = length(g), age = rings[i].z, k = (R - age * 1.5) / 0.42, m = fract(k), at_ = atan(g.y, g.x);
+		if (R < age * 1.5 + 0.2 && R > age * 0.55 && k > -4.0) t += (m < 0.2 && vn(vec2(at_ * 3.5 + floor(k) * 5.0, age * 0.6)) > 0.42 ? 3.0 : m > 0.55 && m < 0.8 ? -0.9 : 0.0) * rings[i].w;
+	}
 	vec3 o = ink(t);
 	o += flash * vec3(0.12, 0.13, 0.17) * (0.5 + small);
 	COLOR = vec4(o, 1.0);
@@ -134,6 +142,9 @@ void fragment() {
 var dusk := 0.0
 ## (each fire basket: where, 1 it burns, how far its light goes)
 var fires := [Vector4(0, 0, 0, 1), Vector4(0, 0, 0, 1), Vector4(0, 0, 0, 1), Vector4(0, 0, 0, 1)]
+## (where something went under: x, y, how long ago, how strong)
+var rings := [Vector4.ZERO, Vector4.ZERO]
+var sea_mat: ShaderMaterial
 ## (whether lightning may come by itself: a check that measures a picture says no)
 var storms := true
 var flash := 0.0
@@ -168,7 +179,7 @@ func _mat(code: String) -> ShaderMaterial:
 	if code == CAST:
 		# (a shade lies on wet sand as on dry, and is gone with the light; what is mirrored is broken by the sand's own unevenness)
 		var m := super(code.replace("lit * (1.0 - wet * (1.0 - every)) * 0.92", "lit * (0.86 - 0.8 * dusk)").replace("uniform float every = 0.0;", "uniform float every = 0.0;\nuniform float dusk = 0.0;")
-				.replace("step(0.5, c.a) * 0.62 * wet", "step(0.5, c.a) * 0.5 * wet").replace("vec4 c = texture(TEXTURE, UV);", "vec4 c = texture(TEXTURE, UV + (water > 0.5 ? vec2(round(1.3 * sin(floor(at.y / 2.0) * 1.9) + sin(floor(at.y / 2.0) * 0.7)) * TEXTURE_PIXEL_SIZE.x, 0.0) : vec2(0.0)));"))
+				.replace("step(0.5, c.a) * 0.62 * wet", "step(0.5, c.a) * 0.5 * wet").replace("vec4 c = texture(TEXTURE, UV);", "vec4 c = texture(TEXTURE, UV + (water > 0.5 ? vec2(round(1.2 * sin(floor(at.y / 3.0) * 1.1)) * TEXTURE_PIXEL_SIZE.x, 0.0) : vec2(0.0)));"))
 		m.set_shader_parameter("wet_by", Vector3(0.56, 0.54, 0.62))
 		m.set_shader_parameter("wet_and", Vector3(0.07, 0.07, 0.11))
 		_casts.append(m)
@@ -203,7 +214,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	for i in more["edge"].size():
 		line.set_pixel(i, 0, Color(float(more["edge"][i]), 0, 0))
 	# (the far picture's place is the sea's)
-	var sea_mat := ShaderMaterial.new()
+	sea_mat = ShaderMaterial.new()
 	sea_mat.shader = Shader.new()
 	sea_mat.shader.code = SEA_HERE.replace("//COMMON", COMMON)
 	_mine.append(sea_mat)
@@ -254,6 +265,7 @@ func _tell() -> void:
 		m.set_shader_parameter("flash", flash)
 		m.set_shader_parameter("clock", fposmod(_t, 8600.0))
 		m.set_shader_parameter("fires", fires)
+		m.set_shader_parameter("rings", rings)
 	for m in _casts:
 		m.set_shader_parameter("dusk", dusk)
 

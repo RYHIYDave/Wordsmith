@@ -12,6 +12,8 @@ extends "res://scripts/chained_fight_fx.gd"
 
 const Shore := preload("res://scripts/shore/ship_shore.gd")
 const LEAN := 0.095
+## (which stump or frame stands at each of his four places: the lowest nearest to us, that it hides nothing)
+const KIND := [0, 3, 1, 2]
 ## (src/art/shore_things.ts ANCHOR: from its middle to the bow of its ring, tiles; how deep its foot stands)
 const TO_RING := 2.3
 const RING_UP := 3.62
@@ -129,8 +131,8 @@ func _stands(dt: float) -> void:
 		var since: float = h._clock - float(c["since"])
 		var shake := 1.6 * sin(_t * 70.0) * exp(-since * 9.0) if since < 0.6 else 0.0
 		var at: Vector2 = c["at"] + Vector2(shake, -shake) * 0.02
-		_put("col%d" % i, "stake%d" % (i % 4), 2 - int(c["hp"]), at)
-		_shade("col%d" % i, "stake%d" % (i % 4), 2 - int(c["hp"]), at)
+		_put("col%d" % i, "stake%d" % KIND[i % 4], 2 - int(c["hp"]), at)
+		_shade("col%d" % i, "stake%d" % KIND[i % 4], 2 - int(c["hp"]), at)
 		if int(c["hp"]) < int(c.get("was", 2)):
 			_splinter(c["at"], int(c["hp"]) == 0)
 		c["was"] = c["hp"]
@@ -156,8 +158,11 @@ func _stands(dt: float) -> void:
 		var b: Dictionary = _bits[i]
 		# (what the chains and the anchor throw is sand; what a mast throws is wood, told by `w`, its size)
 		var film := "bit%d" % (int(b["w"]) if b.has("w") else 4 + int(b["k"]) % 2)
-		_put("bit%d" % i, film, posmod(int(minf(float(b["t"]), 0.7) * 16.0) + i, 8), b["at"], maxf(2.0, b["z"]), 0.0, clampf((2.4 - float(b["t"])) / 0.4, 0.0, 1.0))
-	_bits = _bits.filter(func(b): return float(b["t"]) < 2.4)
+		if not b.has("w") and float(b["t"]) > 1.3:
+			film = "bit5"
+		_put("bit%d" % i, film, posmod(int(minf(float(b["t"]), 0.7) * 16.0) + i, 8), b["at"], maxf(2.0, b["z"]))
+	# (sand is sand again in a second and a half; wood lies a little longer)
+	_bits = _bits.filter(func(b): return float(b["t"]) < (3.2 if b.has("w") else 1.7))
 
 
 ## Pieces of a mast, of four sizes, thrown the way the blow went.
@@ -192,13 +197,13 @@ func _anchor(_dt: float) -> void:
 		# (three jerks: at each it comes over toward him, and half of it back)
 		var t: float = h.act["t"]
 		var way: Vector2 = (m.world - h.post).normalized() if m.world.distance_to(h.post) > 0.1 else m.face
-		for q in [0.5, 0.9, 1.4]:
+		for q: float in [0.5, 0.9, 1.4]:
 			if t > q:
 				l += way * (0.06 + 0.12 * exp(-(t - q) * 8.0))
 			if t > q and t - q < 0.05 and _jerk < _t - 0.2:
 				_jerk = _t
 				m.mgr.hero.kick(3.0)
-				for i in 8:
+				for i: int in 8:
 					var a := i * 0.8 + q
 					_bits.append({"at": h.post + Vector2.from_angle(a) * 0.7, "v": Vector2.from_angle(a) * 1.5, "z": 4.0, "u": 90.0 + 25.0 * i, "k": i, "t": 0.0})
 	var n := clampi(roundi(l.length() / LEAN), 0, int(_T["leans"]))
@@ -318,6 +323,7 @@ func _draw_night() -> void:
 
 ## What gives light: the sparks of the sweep, the torn link on his wrist; the sky in the hero's prints, once it is dusk.
 func _draw_glow() -> void:
+	_bubble()
 	_glints = _glints.filter(func(q): return _t - float(q[1]) < 0.22)
 	for b in h.baskets:
 		if b["lit"]:
@@ -539,8 +545,244 @@ func _laden(neck: Vector3, dt: float) -> void:
 var _crown := Vector2.INF
 
 
-## (what holds him at the last is in his pictures; the anchor lies where it lay)
-func _end_chain(_dt: float) -> void:
-	if not _lay.is_empty():
-		_put("stone", _lay[0], _lay[1], Vector2(_stone.x, _stone.y), _lay[2])
-		_shade("stone", _lay[0], _lay[1], Vector2(_stone.x, _stone.y), _lay[2])
+# --- HIS END --------------------------------------------------------------------------------------------------------------------------------------------------
+
+## He does not look at the hero any more. He goes to where the sand ends, and with his everyday swing he throws the thing that held him into the deep. The chain runs out after
+## it, link by link, faster and faster. He looks at it. He turns round, and reaches; and it takes him. Rings; one last bubble. (`_way_out`: where he stands, where it goes in.)
+const GOES := 4.6
+var _act_of := "turn"
+var _since := 0.0
+var _way_out: Array = []
+var _sea_over: Array = []
+var _sunk: Sprite2D
+var _run := 0.0
+var _pull := 0.0
+var _anchor_z := 0.0
+var _gt := 0.0
+
+
+func _next(what: String) -> void:
+	_act_of = what
+	_since = 0.0
+
+
+func _shore_at(y: float) -> float:
+	var line: Array = place.head["more"]["edge"]
+	return float(line[clampi(roundi(y * 8.0), 0, line.size() - 1)])
+
+
+func _end(dt: float) -> void:
+	_dying += dt
+	_since += dt
+	if _way_out.is_empty():
+		var y: float = clampf(m.world.y - 0.35 * (m.world.x - 28.0), 37.5, 46.5)
+		_way_out = [Vector2(_shore_at(y) + 1.15, y), Vector2(_shore_at(y + 0.3) - 2.5, y + 0.3)]
+	var to_sea: Vector2 = (_way_out[1] - _way_out[0]).normalized()
+	match _act_of:
+		"turn":
+			var a0 := _from.angle()
+			m.face = Vector2.from_angle(a0 + wrapf((_way_out[0] - m.world).angle() - a0, -PI, PI) * clampf((_since - 0.15) / 0.4, 0.0, 1.0))
+			if _since > 0.6:
+				_next("goes")
+		"goes":
+			var d: Vector2 = _way_out[0] - m.world
+			var go := minf(d.length(), GOES * dt)
+			m.world += d.normalized() * go
+			m.face = d.normalized() if d.length() > 0.2 else to_sea
+			_gt += dt * GOES / 1.32
+			m._set_list("walk")
+			m._anim_t = fmod(_gt, 2.0)
+			if d.length() < 0.06 or _since > 6.0:
+				m.face = to_sea
+				_next("heave")
+		"heave":
+			var t := 0.12 + _since
+			m.face = to_sea
+			m._set_list("slam")
+			m._anim_t = minf(t, 2.39)
+			if h.act == null and t < 0.98:
+				h.act = {"id": "slam", "t": t, "at": _way_out[1], "clip": "slam", "i": h.index("slam"), "a": 0.0, "s": 1.0}
+			if h.act != null:
+				h.act["t"] = t
+			if t >= 0.98 and _anchor_z == 0.0:
+				_anchor_z = 40.0
+				h.act = null
+				_goes_in(0, _way_out[1], 7.0)
+			if t > 1.95:
+				_next("looks")
+		"looks":
+			# (first at the chain; then round, up, at whoever is there)
+			var round_ := clampf((_since - 0.55) / 0.35, 0.0, 1.0)
+			m.face = Vector2.from_angle(to_sea.angle() + PI * 0.93 * round_)
+			m._set_list("idle")
+			if _run >= 1.0:
+				_next("taken")
+		"taken":
+			# (his own pictures: the arm out, every chain at his back; and away with him)
+			var t := 2.75 + _since
+			m._set_list("die")
+			m._anim_t = t
+			if _since > 0.5:
+				_pull = minf(15.0, _pull + 30.0 * dt)
+				m.world += to_sea * _pull * dt
+			m._anim_t = minf(t, 3.72)
+			var out: float = _shore_at(m.world.y) - m.world.x
+			if out > 0.1 and _sunk == null:
+				_goes_in(1, m.world + to_sea * 1.1, 5.0)
+				_sunk = Sprite2D.new()
+				perils.stands.add_child(_sunk)
+			if out > 5.2:
+				_next("gone")
+		"gone":
+			m.modulate.a = 0.0
+			if _since > 1.5 and _since - dt <= 1.5:
+				place.rings[1] = Vector4(_last().x, _last().y, 0.0, 0.6)
+	if _act_of != "gone":
+		m._place()
+	_under(dt)
+
+
+## Something heavy goes under there: the crown of water, the rings.
+var _splashes: Array = []
+func _goes_in(i: int, at: Vector2, kick: float) -> void:
+	_splashes.append([at, _t])
+	place.rings[i] = Vector4(at.x, at.y, 0.0, 1.0)
+	m.mgr.hero.kick(kick)
+
+
+func _last() -> Vector2:
+	return _way_out[1] + (_way_out[1] - _way_out[0]).normalized() * 0.6
+
+
+## What is under water is not seen: the sea itself, laid again before what sinks, from the water's own line down.
+func _over(i: int, at: Vector2) -> void:
+	while _sea_over.size() <= i:
+		var p := Polygon2D.new()
+		p.polygon = PackedVector2Array([Vector2(-240, 0), Vector2(240, 0), Vector2(240, 330), Vector2(-240, 330)])
+		p.material = place.sea_mat
+		perils.stands.add_child(p)
+		_sea_over.append(p)
+	_sea_over[i].visible = true
+	_sea_over[i].position = Iso.to_screen(at.x, at.y).round() + Vector2(0, 1)
+
+
+func _under(dt: float) -> void:
+	for i in 2:
+		if place.rings[i].w > 0.0:
+			place.rings[i].z += dt
+			place.rings[i].w = maxf(0.0, place.rings[i].w - dt * 0.28)
+	for q in _splashes:
+		var i := int((_t - float(q[1])) * 19.0)
+		if i < 11:
+			_put("splash%d" % _splashes.find(q), "splash", i, q[0], 0.0, 0.6)
+	if _anchor_z != 0.0 and _anchor_z > -260.0:
+		_anchor_z -= 330.0 * dt
+		_over(0, _way_out[1])
+	if _sunk != null:
+		var s: Sprite2D = m._sprite
+		var out: float = _shore_at(m.world.y) - m.world.x
+		var deep := 34.0 * maxf(0.0, out - 0.1)
+		_sunk.texture = s.texture
+		_sunk.material = s.material
+		_sunk.centered = s.centered
+		_sunk.region_enabled = s.region_enabled
+		_sunk.region_rect = s.region_rect
+		_sunk.offset = s.offset
+		_sunk.scale = s.global_transform.get_scale() if s.global_transform.get_scale().x > 0.0 else Vector2.ONE
+		_sunk.modulate = s.modulate
+		_sunk.position = m.position + s.position + Vector2(0, roundf(deep))
+		_sunk.visible = _act_of != "gone"
+		m.modulate.a = 0.0
+		# (his feet's place on the water, not the picture's as it goes down)
+		_over(1, m.world)
+		_sea_over[1].position.y = m.position.y + 1.0
+
+
+func _exit_tree() -> void:
+	for q in _sea_over + [_sunk]:
+		if q != null and is_instance_valid(q):
+			q.queue_free()
+
+
+## His chain at the last: behind him while he goes; out over the sand's edge while it runs; at his back in his pictures as it takes him.
+func _end_chain(dt: float) -> void:
+	var neck: Array = h.held_at(m, 0)
+	var a := Vector3(neck[0].x, neck[0].y, float(neck[1]) * 2.0)
+	if _act_of in ["turn", "goes"] or (_act_of == "heave" and _anchor_z == 0.0):
+		_laden(a, dt)
+		return
+	var into: Vector2 = _way_out[1]
+	if _anchor_z > -255.0 and _anchor_z != 0.0:
+		var az := posmod(roundi((_way_out[0] - into).angle() / TAU * 16.0), 16)
+		_put("stone", "flail%d" % maxi(1, h.stone) if h.stone > 0 else "flail0", az + (48 if h.stone > 0 else 0), into, _anchor_z, -0.2)
+	if _act_of in ["taken", "gone"]:
+		return
+	# (it runs: slowly at first, then all of it at once; what lies in coils beside him goes round by round)
+	_run = minf(1.0, _run + dt * (0.22 + 1.5 * _run))
+	_slid += dt * (1.2 + 16.0 * _run)
+	var side := (into - _way_out[0]).normalized().orthogonal()
+	var heap: Vector2 = _way_out[0] + side * 1.15 + Vector2(0.35, 0.0)
+	var left := 1.0 - _run
+	var rim := Vector2(_shore_at(heap.y) + 0.1, heap.y).lerp(into, 0.12)
+	var pts: Array = [[Vector2(a.x, a.y), a.z]]
+	if left > 0.12:
+		pts.append([(Vector2(a.x, a.y)).lerp(heap, 0.62), a.z * 0.24])
+		var turns := 2.6 * left
+		var n := maxi(4, roundi(turns * 13.0))
+		for i in n + 1:
+			var u := float(i) / n
+			var g := u * turns * TAU + 1.0
+			pts.append([heap + Vector2.from_angle(g) * lerpf(0.72, 0.4, u) * (0.6 + 0.4 * left), 4.0 + 4.0 * u])
+	else:
+		pts.append([(Vector2(a.x, a.y)).lerp(rim, 0.6), lerpf(a.z * 0.55, 10.0, left / 0.12)])
+	pts.append([rim, 5.0])
+	pts.append([into.lerp(rim, 0.25), -6.0])
+	_running(pts)
+
+
+## A chain that runs along its way: its links go by.
+var _slid := 0.0
+func _running(pts: Array) -> void:
+	var cum := [0.0]
+	for i in range(1, pts.size()):
+		var d: Vector2 = pts[i][0] - pts[i - 1][0]
+		cum.append(cum[-1] + sqrt(d.length_squared() + pow((float(pts[i][1]) - float(pts[i - 1][1])) / UP, 2.0)))
+	var off := fposmod(_slid, GREAT * 2.0)
+	var k := 0
+	var s := off - GREAT * 2.0
+	while s < cum[-1] and k < 90:
+		var e: Array = []
+		for q: float in [s + GREAT * 0.08, s + GREAT * 0.92]:
+			var c := clampf(q, 0.0, cum[-1])
+			var j := 1
+			while j < pts.size() - 1 and cum[j] < c:
+				j += 1
+			var u := clampf((c - cum[j - 1]) / maxf(1e-6, cum[j] - cum[j - 1]), 0.0, 1.0)
+			e.append([(pts[j - 1][0] as Vector2).lerp(pts[j][0], u), lerpf(pts[j - 1][1], pts[j][1], u)])
+		if s > -GREAT * 0.5:
+			var on := Iso.to_screen(e[1][0].x, e[1][0].y) - Iso.to_screen(e[0][0].x, e[0][0].y) + Vector2(0, -(float(e[1][1]) - float(e[0][1])))
+			var w := posmod(roundi(on.angle() / PI * 24.0), 24) + 24 * ((k * 7 + k / 3) % 5)
+			_put("g%d" % k, "great" + ("a" if k % 2 == 0 else "b"), w, (e[0][0] as Vector2).lerp(e[1][0], 0.5), (float(e[0][1]) + float(e[1][1])) * 0.5, 0.02)
+		s += GREAT
+		k += 1
+
+
+## The last of him: one bubble, large, that comes up, stands and breaks.
+func _bubble() -> void:
+	if _act_of != "gone" or _since < 1.0 or _since > 2.35:
+		return
+	var o := Iso.to_screen(_last().x, _last().y).round()
+	var u := clampf((_since - 1.0) / 0.35, 0.0, 1.0)
+	if _since < 2.05:
+		var r := roundf(8.0 * u)
+		for x in range(-int(r), int(r) + 1):
+			var y := roundf(sqrt(maxf(0.0, r * r - x * x)))
+			_glow.draw_rect(Rect2(o + Vector2(x, -y), Vector2(1, maxf(1.0, y))), Color(0.16, 0.24, 0.24))
+			_glow.draw_rect(Rect2(o + Vector2(x, -y - 1.0), Vector2(1, 2)), Color(0.55, 0.62, 0.55))
+		if u >= 1.0:
+			_glow.draw_rect(Rect2(o + Vector2(-5, -6), Vector2(3, 2)), Color(0.9, 0.9, 0.75))
+	else:
+		var k := (_since - 2.05) / 0.3
+		for i in 6:
+			var a := -PI * (0.12 + 0.76 * i / 5.0)
+			_glow.draw_rect(Rect2((o + Vector2(cos(a) * (8.0 + 12.0 * k), sin(a) * (8.0 + 12.0 * k) + 16.0 * k * k)).round(), Vector2(2, 2)), Color(0.8, 0.82, 0.7, 1.0 - k))

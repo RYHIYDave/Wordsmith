@@ -29,29 +29,29 @@ export function anchor(at: V, u0: V, size: number, cut = false, broad?: V): Put[
   let w = broad ?? cross(u, EYE);
   w = hy(...w) < 0.2 ? [0.7071, -0.7071, 0] : norm(w);
   if (w[0] - w[1] < 0) w = [-w[0], -w[1], -w[2]];
-  if (!broad) { const q = cross(u, w), t = 0.4; w = norm([0, 1, 2].map((i) => w[i] * cos(t) + q[i] * sin(t)) as V); } // (a little out of the broad: so its stock is seen beside it)
+  if (!broad) { const q = cross(u, w), t = 0.5; w = norm([0, 1, 2].map((i) => w[i] * cos(t) + q[i] * sin(t)) as V); } // (a little out of the broad: so its stock is seen beside it)
   const n = cross(u, w), to = (x: number, y: number, z: number): V => { const p: V = [x - at[0], y - at[1], z - at[2]]; return [dot(p, u) + ANCHOR.mid, dot(p, w), dot(p, n)]; };
   const box = round(at, 2.95), down: V = [-u[2], -w[2], -n[2]], over = (z: number): number => (cut ? -z - 0.02 : -9), id = { box, stand: true, d: at[0] + at[1] };
   const R = ANCHOR.arm, arm = (a: number, b: number): [number, number] => [hy(b, a - R) - R, Math.atan2(ab(b), R - a)];
   const iron = (a: number, b: number, d: number): number => {
     let q = 9;
     if (size > 0) {
-      const r = 0.2 - 0.02 * a, top = size === 1 ? 0.55 + 0.5 * h2(Math.floor(b * 14), Math.floor(d * 14), 701) : -0.1;
+      const r = 0.27 - 0.03 * a, top = size === 1 ? 0.55 + 0.5 * h2(Math.floor(b * 14), Math.floor(d * 14), 701) : -0.1;
       q = mx(ab(b) - r, ab(d) - r, (ab(b) + ab(d)) * 0.7071 - r * 1.08, top - a, a - 3.72);
-      q = mn(q, mx(hy(b, a - 3.66) - 0.2, ab(d) - 0.13)); // (its eye)
+      q = mn(q, mx(hy(b, a - 3.66) - 0.24, ab(d) - 0.16)); // (its eye)
     }
     if (size > 1) {
-      const [rho, th] = arm(a, b), off = size === 2 && b < 0, end = off ? 0.42 + 0.12 * h2(Math.floor(d * 13), Math.floor(rho * 13), 702) : 1.16, thick = 0.21 - 0.075 * th;
+      const [rho, th] = arm(a, b), off = size === 2 && b < 0, end = off ? 0.42 + 0.12 * h2(Math.floor(d * 13), Math.floor(rho * 13), 702) : 1.16, thick = 0.27 - 0.09 * th;
       if (a < R + 0.4) {
         q = mn(q, mx(ab(rho) - thick, ab(d) - thick * 0.92, (th - end) * R));
         // (the palm: a shield of iron on the inner side of the arm, broad where it begins, a point where it ends)
-        if (!off) { const t = (th - 0.56) / 0.56; q = mn(q, mx(ab(rho + 0.15) - 0.05, ab(d) - 0.56 * (t < 0.18 ? 0.55 + t * 2.5 : mx(0.02, 1 - ((t - 0.18) / 0.86) ** 1.7)), -t * 0.9, (th - 1.13) * R)); }
+        if (!off) { const t = (th - 0.56) / 0.56; q = mn(q, mx(ab(rho + 0.2) - 0.06, ab(d) - 0.64 * (t < 0.18 ? 0.55 + t * 2.5 : mx(0.02, 1 - ((t - 0.18) / 0.86) ** 1.7)), -t * 0.9, (th - 1.13) * R)); }
       }
-      q = mn(q, mx(ab(a + 0.02) - 0.24, ab(b) - 0.3 + a * 0.2, ab(d) - 0.24)); // (the crown)
+      q = mn(q, mx(ab(a + 0.02) - 0.3, ab(b) - 0.38 + a * 0.2, ab(d) - 0.29)); // (the crown)
     }
     // (its ring, through the eye)
     const rr = hy(a - (size ? ANCHOR.ring : ANCHOR.mid) - 0.12, b) - 0.34;
-    return mn(q, hy(rr, d) - 0.078);
+    return mn(q, hy(rr, d) - 0.09);
   };
   const things: Put[] = [{ f: (x, y, z) => { const [a, b, d] = to(x, y, z); return mx(iron(a, b, d) * 0.85, over(z)); }, m: IRON, ...id, paint: (x, y, z) => {
     const [a, b, d] = to(x, y, z), long = noise(a * 0.9 + 9, (b + d) * 7, 711), g = noise(a * 5, (b - d) * 5, 712);
@@ -62,7 +62,7 @@ export function anchor(at: V, u0: V, size: number, cut = false, broad?: V): Put[
   } }];
   if (size > 1) {
     // THE STOCK: two oak timbers laid together and hooped, through the shank's head; one end of it broken short
-    things.push({ f: (x, y, z) => { const [a, b, d] = to(x, y, z), l = d < 0 ? 1.32 : 0.62 + 0.3 * h2(Math.floor(a * 17), Math.floor(b * 17), 721), r = 0.2 - 0.055 * ab(d); return mx(mx(ab(a - ANCHOR.stock) - r, ab(b) - r, (ab(a - ANCHOR.stock) + ab(b)) * 0.7071 - r * 1.1, ab(d) - l) * 0.85, over(z)); }, m: PLANK, ...id, paint: (x, y, z) => {
+    things.push({ f: (x, y, z) => { const [a, b, d] = to(x, y, z), l = d < 0 ? 1.5 : 0.85 + 0.3 * h2(Math.floor(a * 17), Math.floor(b * 17), 721), r = 0.23 - 0.06 * ab(d); return mx(mx(ab(a - ANCHOR.stock) - r, ab(b) - r, (ab(a - ANCHOR.stock) + ab(b)) * 0.7071 - r * 1.1, ab(d) - l) * 0.85, over(z)); }, m: PLANK, ...id, paint: (x, y, z) => {
       const [a, b, d] = to(x, y, z);
       if (ab(ab(d) - 0.36) < 0.055 || ab(ab(d) - 0.92) < 0.05) { S.m = IRON; S.v = 0.6; } else S.v = grain(d, a + b, 3) + (ab(b) < 0.02 ? -1.6 : 0) + (d > 0.55 ? 1.3 : 0);
     } });
@@ -78,7 +78,7 @@ export function anchor(at: V, u0: V, size: number, cut = false, broad?: V): Put[
     };
     things.push({ f: (x, y, z) => { const [a, b, d] = to(x, y, z); return mx(lump(a, b, d) * 0.6, over(z)); }, m: SAND, ...id, paint: (x, y, z) => {
       const [a, b, d] = to(x, y, z), g = noise(a * 4, b * 4 + d * 3, 733), c = h2(Math.floor((a + d) * 12), Math.floor((b - d) * 12), 734);
-      S.v = (g > 0.62 ? 0.4 : g < 0.36 ? -1.3 : -0.5) - 0.5; if (c > 0.985) { S.m = SHELL; S.v = 0.6; } else if (noise(a * 2.2 + 7, b * 2.2, 735) > 0.72) { S.m = WET; S.v = -0.2; }
+      S.v = (g > 0.62 ? 0.4 : g < 0.36 ? -1 : -0.3) + 0.75; if (c > 0.985) { S.m = SHELL; S.v = 0.6; } else if (noise(a * 2.2 + 7, b * 2.2, 735) > 0.72) { S.m = WET; S.v = -0.2; }
     } });
   }
   if (size > 2) {
@@ -93,7 +93,7 @@ export function anchor(at: V, u0: V, size: number, cut = false, broad?: V): Put[
 export function planted(at: V, lean: number, az: number): Put[] {
   const t = 0.07 + 0, u = norm([sin(lean) * cos(az) + t * 0.7071, sin(lean) * sin(az) - t * 0.7071, cos(lean)]), sunk = 0.52 - 0.35 * lean, m: V = [0, 1, 2].map((i) => at[i] + u[i] * (ANCHOR.mid - sunk)) as V;
   const heave = 0.16 + lean * 0.75, hx = at[0] - cos(az) * 0.4 * mn(1, lean * 5), hy1 = at[1] - sin(az) * 0.4 * mn(1, lean * 5);
-  return [...anchor(m, u, 3, true, norm([0.82, -0.57, 0])), { f: (x, y, z) => {
+  return [...anchor(m, u, 3, true, norm([0.98, -0.2, 0])), { f: (x, y, z) => {
     const X = x - hx, Y = y - hy1, a = Math.atan2(Y, X), r = hy(X, Y) / (1.12 + 0.16 * sin(a * 3 + 1) + 0.09 * sin(a * 7));
     return (z - heave * mx(0, 1 - r * r) * (1 + 0.4 * (noise(x * 4, y * 4, 751) - 0.5)) + 0.03 * mx(0, r - 0.92) * 9) * 0.62;
   }, m: SAND, box: [at[0] - 1.8, at[1] - 1.8, -0.03, at[0] + 1.8, at[1] + 1.8, 0.6], stand: true, d: at[0] + at[1] + 0.02, paint: (x, y) => {
@@ -117,7 +117,7 @@ export function stake(at: V, kind: number, state: number): Put[] {
   const pale = (s: number): void => { S.m = PLANK; S.v = 1.5 + s; };
   if (kind < 2) {
     // A MAST: staves round a heart, hooped with iron, wound with rope; its head torn to long splinters; it leans
-    const high = kind ? 2.95 : 3.35, lx = kind ? 0.1 : -0.07, ly = kind ? 0.05 : 0.1, r0 = kind ? 0.36 : 0.42, bend = state === 1 ? 0.34 : 0;
+    const high = kind ? 2.35 : 3.35, lx = kind ? 0.1 : -0.07, ly = kind ? 0.05 : 0.1, r0 = kind ? 0.36 : 0.42, bend = state === 1 ? 0.34 : 0;
     const local = (x: number, y: number, z: number): V => { const b = bend * mx(0, z - 1.35); return [x - X0 - lx * z - b, y - Y0 - ly * z + b * 0.4, z]; };
     const top = (a: number): number => { const n = Math.floor(((a + Math.PI) / 6.2832) * 11), k = h2(n, kind, 761); return state === 2 ? 0.32 + 0.75 * k * k + (n % 4 === 1 ? 0.35 : 0) : high - 0.75 + 1.05 * k; };
     out.push({ f: (x, y, z) => { const [a, b] = local(x, y, z), q = hy(a, b), an = Math.atan2(b, a), n = Math.floor(((an + Math.PI) / 6.2832) * 11), f = ((an + Math.PI) / 6.2832) * 11 - n, r = r0 - 0.035 * z, tp = top(an) - ab(f - 0.45) * 0.55, gap = state === 1 ? mx(0, 0.3 - ab(z - 1.35 - 0.3 * sin(an * 2))) * (n % 3 === 0 ? 0.5 : 0.12) : 0; return mx(q - r + (f < 0.08 ? 0.02 : 0) + gap, z - tp, z > tp - 0.7 && f < 0.12 ? 0.02 : -9, -z - 0.05) * 0.7; }, m: TIMBER, ...id, paint: (x, y, z) => {
@@ -126,7 +126,7 @@ export function stake(at: V, kind: number, state: number): Put[] {
       if (z > tp - 0.55 - 0.3 * h2(n, 5, 763) || (state === 1 && ab(z - 1.35 - 0.3 * sin(an * 2)) < 0.24 + 0.2 * h2(n, 6, 763)) || hy(a, b) < (r0 - 0.035 * z) * 0.72) pale((f < 0.2 ? -1.6 : 0) + (state === 2 ? 0.3 : 0));
       if (z < 0.42 + 0.3 * noise(an * 2, 3, 764)) { S.m = WEED; S.v = (noise(an * 6, z * 5, 765) - 0.5) * 1.6 - 0.5; }
     } });
-    out.push({ f: (x, y, z) => { const [a, b] = local(x, y, z), q = hy(a, b) - r0 + 0.035 * z; let d = 9; for (const k of kind ? [0.62, 2.0] : [0.7, 1.75, 2.45]) if (state < 2 || k < 0.75) d = mn(d, mx(ab(q - 0.02) - 0.045, ab(z - k) - 0.065)); return d * 0.8; }, m: IRON, ...id, paint: () => { S.v = 0.5; } });
+    out.push({ f: (x, y, z) => { const [a, b] = local(x, y, z), q = hy(a, b) - r0 + 0.035 * z; let d = 9; for (const k of kind ? [0.62, 1.62] : [0.7, 1.75, 2.45]) if (state < 2 || k < 0.75) d = mn(d, mx(ab(q - 0.02) - 0.045, ab(z - k) - 0.065)); return d * 0.8; }, m: IRON, ...id, paint: () => { S.v = 0.5; } });
     if (state < 2) out.push({ f: (x, y, z) => { const [a, b] = local(x, y, z), an = Math.atan2(b, a) / 6.2832, q = hy(a, b) - r0 + 0.035 * z - 0.02, p = 0.105, zz = (((z / p + an) % 1) + 1) % 1; return mx(hy(q, (zz - 0.5) * p) - 0.05, ab(z - 1.2) - 0.24) * 0.7; }, m: ROPE, ...id });
     // (a cleat and an end of rope on the first)
     if (!kind && state < 2) out.push({ f: (x, y, z) => mn(capsule(x - X0, y - Y0, z, [0.05, 0.52, 1.8], [-0.02, 0.56, 1.0], 0.04, 0.04), mx(ab(x - X0 - 0.02) - 0.2, ab(y - Y0 - 0.55) - 0.07, ab(z - 1.86) - 0.06)), m: ROPE, ...id });
@@ -167,7 +167,7 @@ export function basket(at: V, kind: number): Put[] {
 /** A piece of wood that flies, `k` of four sizes, `i` of eight ways it lies; and a lump of wet sand (`k` 4, 5). */
 export function bit(at: V, k: number, i: number): Put[] {
   const a = (i / 8) * 6.2832;
-  if (k > 3) return [{ f: (x, y, z) => { const c = frame(at[0], at[1], at[2], a, a, 0), [s, u, h] = c(x, y, z), r = k === 4 ? 0.17 : 0.11; return (hy(s, u * 1.25, h * 1.1) - r * (0.75 + 0.6 * noise(s * 7 + 5, u * 7 + h * 6 + 5, 795))) * 0.6; }, m: SAND, box: round(at, 0.35), stand: true, d: at[0] + at[1], paint: () => { S.v = -0.9; } }];
+  if (k > 3) return [{ f: (x, y, z) => { const c = frame(at[0], at[1], at[2], a, a, 0), [s, u, h] = c(x, y, z), r = k === 4 ? 0.17 : 0.11; return (hy(s, u * 1.25, h * 1.1) - r * (0.75 + 0.6 * noise(s * 7 + 5, u * 7 + h * 6 + 5, 795))) * 0.6; }, m: SAND, box: round(at, 0.35), stand: true, d: at[0] + at[1], paint: () => { S.v = 0.9; } }];
   const l = [0.78, 0.5, 0.32, 0.19][k], r = [0.1, 0.085, 0.07, 0.055][k], c = frame(at[0], at[1], at[2], a * 0.5, a * 1.5, 0.9 * sin(a));
   return [{ f: (x, y, z) => { const [s, u, h] = c(x, y, z); return mx(ab(s) - l * (0.7 + 0.45 * h2(Math.floor(u * 25 + 9), Math.floor(h * 25 + 9), 796 + k)), ab(u) - r, ab(h) - r * 0.6) * 0.8; }, m: PLANK, box: round(at, l * 1.25 + 0.1), stand: true, d: at[0] + at[1], paint: (x, y, z) => { const [s, u] = c(x, y, z); S.v = grain(s * 2, u * 2, k) + (ab(s) > l * 0.55 ? 1.5 : 0.2); if (ab(s) < l * 0.3 && k < 2) { S.m = TIMBER; S.v = 0.4; } } }];
 }
@@ -181,7 +181,7 @@ export function sandPic(r: number, h: (x: number, y: number) => number, water = 
     // (the eye's line down onto the heights)
     let x = 0, y = 0, z = 0;
     let met = false;
-    for (z = 0.32; z > -0.8; z -= 0.012) { const s = (j - ay + 0.5 + z * A.ZPX) / 16, d = (i - ax + 0.5) / 32; x = (s + d) / 2; y = (s - d) / 2; const v = h(x, y); if (!Number.isNaN(v) && z <= mx(v, water)) { met = true; break; } }
+    for (z = 0.32; z > -0.8; z -= 0.012) { const s = (j - ay + 0.5 + z * A.ZPX) / 16, d = (i - ax + 0.5) / 32; x = (s + d) / 2; y = (s - d) / 2; const v = h(x, y); if (!Number.isNaN(v)) { if (z <= mx(v, water)) { met = true; break; } } else if (z <= 0) break; } // (past the mark's edge the level sand is met first)
     if (!met) continue;
     const here = h(x, y);
     if (here < water) { const lit = noise(x * 6 + 3, y * 3, 801) > 0.62 ? 1.6 : 0; c[j * w + i] = pool + Math.round(mx(0, mn(8, sky + lit - (here > water - 0.02 ? 1.2 : 0)))); continue; }
@@ -234,6 +234,30 @@ export function flame(i: number, lay: number): ReturnType<typeof sandPic> {
     if (f < 0.02) continue;
     const hot = f * 1.5 + (1 - along) * 0.32 - 0.14;
     c[y * W + x] = row + (hot > 1.42 ? 8 : hot > 1.12 ? 7 : hot > 0.82 ? 6 : hot > 0.52 ? 5 : hot > 0.26 ? 4 : 3);
+  }
+  return { w: W, h: H, ax, ay, c };
+}
+
+/** THROWN WATER where something heavy goes under: a thick torn crown that stands up, tears into lumps and falls outward; `i` of SPLASHES. */
+export const SPLASHES = 11;
+export function splash(i: number): ReturnType<typeof sandPic> {
+  const W = 201, H = 171, ax = 100, ay = 132, c = new Uint8Array(W * H), lit = A.rowOf(WET, 2), dim = A.rowOf(WET, 0), p = i / (SPLASHES - 1), up = p < 0.3 ? sin((p / 0.3) * 1.5708) : 1 - ((p - 0.3) / 0.7) ** 1.8, rx = 20 + 34 * Math.sqrt(p), N = 30;
+  const put = (x: number, y: number, n: number): void => { const X = Math.round(x) + ax, Y = Math.round(y) + ay; if (X >= 0 && Y >= 0 && X < W && Y < H) c[Y * W + X] = n; };
+  const order = Array.from({ length: N }, (_, n) => n).sort((a, b) => sin((a / N) * 6.2832) - sin((b / N) * 6.2832));
+  for (const n of order) {
+    const a = (n / N) * 6.2832, k = h2(n, 1, 851), high = 104 * up * (0.42 + 0.58 * k * k + (n % 7 === 2 ? 0.25 : 0)), bx = cos(a) * rx, by = sin(a) * rx * 0.5, out = cos(a) * (10 + 26 * p), wide = (8.5 - 3 * p) * (0.75 + 0.5 * h2(n, 2, 851)), hole = mx(0, (p - 0.28) / 0.72);
+    for (let y = 0; y < high; y += 1) {
+      const t = y / high, w = wide * (1 - t * t * 0.75), x0 = bx + out * t * t, bend = 2.4 * sin(t * 5 + n);
+      for (let x = -w; x <= w; x += 1) {
+        const tear = noise((x + n * 17) * 0.22, y * 0.075 + p * 2, 852) * 0.6 + noise((x + n * 9) * 0.5, y * 0.2, 853) * 0.4;
+        if (tear < hole * (1.05 - 0.45 * t) || (t > 0.8 && tear < 0.35)) continue;
+        const face = -x / w - cos(a) * 0.5 + (noise((x + n * 5) * 0.3, y * 0.05, 854) - 0.5) * 1.5, tone = sin(a) < -0.2 ? 3.4 + face : 4.6 + face * 1.9 + t * 1.3;
+        put(x0 + x + bend, by - y, (tone < 3.6 ? dim + 3 : lit) + mx(0, mn(8, Math.round(tone < 3.6 ? tone : tone))));
+      }
+    }
+    // (lumps of it, flung out)
+    const q = mx(0, p - 0.12), d = 26 + 74 * h2(n, 3, 851), lx = bx + cos(a) * d * q * 1.35, ly = by + sin(a) * d * q * 0.6 - (150 * q - 215 * q * q) * (0.55 + 0.6 * k), r = (2.6 - 1.4 * p) * (0.7 + 0.7 * k);
+    if (p > 0.12 && ly < by + 6) for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (x * x + y * y * 0.6 <= r * r) put(lx + x, ly + y, lit + (x < 0 ? 7 : 5));
   }
   return { w: W, h: H, ax, ay, c };
 }
