@@ -17,6 +17,7 @@ import type { Canvas, Work } from './wordsmith_entrance';
 import type { Clip } from './wordsmith_scene';
 import { HOT7, IRON7, at3, build, sq } from './wsboss_anew';
 import { boarHead, boarOf, boned, clamp, frameOf, rider, seatAt } from './wsboss_anew_moves';
+import { WOOL7 } from './wsboss_anew_boar';
 import type { BoarN, Moment7, Pose, WnMove } from './wsboss_anew_moves';
 
 /** How much longer his reach is than the old one's. */
@@ -98,8 +99,11 @@ export interface Lit { px: Px; glow: Px; near: Px; at: (p: V3) => readonly [numb
 export function paintWorkN(name: string, c: Clip, t: number, can: Canvas, L: V3): Lit {
   const w = c.pose(t), W = workN(w), view = c.view(t), v = view === 0 ? 'front' : (`turn${view}` as never), K = c.K, m = moveOf(name, c), eye = eyeOfView(view), fr0 = frameOf(m, clamp(Math.round(t * 60), 0, m.n - 1)), fr = { ...fr0, t, M: W.M };
   const { b } = build(fr, { more: (s7, _s, hot, iron) => props(s7, W, iron, hot, eye) }), grow = (s7: Solid7): void => { if (K !== 1) { for (const q of s7.tris) (q as { p: unknown }).p = q.p.map((p) => mul(p, K)); for (const s of s7.stuffs) if (s.whole) s.whole *= K * K * 0.6; for (const g of s7.glows) { g.a = mul(g.a, K); g.b = mul(g.b, K); g.r *= K; } } };
+  // (THE SAME PALE WOOLLY BOAR AS IN THE FIGHT, seen from before: the day falls on what looks at us too, its front locks lit, not a dark beast)
+  for (const s of b.stuffs) if (s.ramp === WOOL7) s.lift = (s.lift ?? 0) + 0.13;
+  const day = norm(add(mul([-0.6, 0.42, 0.68], 0.62), mul(norm(eye), 0.55)));
   grow(b);
-  const st = stage(v, can.ax, can.ay, can), dr = paint7(b, st, [], can.w, can.h, null, null, HOT7), px = dr.px, z = dr.z.map((q) => (q === -Infinity ? NaN : q)) as Float32Array;
+  const st = stage(v, can.ax, can.ay, can), dr = paint7(b, st, [], can.w, can.h, null, null, HOT7, day), px = dr.px, z = dr.z.map((q) => (q === -Infinity ? NaN : q)) as Float32Array;
   const glow = glowFrom(st, px, dr.piece, z, K, can, L, c.reach * 1.15);
   edge(px, ENEMY_RIM);
   const n7 = new Solid(), iron = n7.stuff({ ramp: IRON7, gain: 1.6, lift: -0.02, gloss: 0.93, edge: true });

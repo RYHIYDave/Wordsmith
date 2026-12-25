@@ -36,7 +36,7 @@ export function heap(W: number, H: number, ax: number, ay: number, L: readonly L
 }
 /** A PUFF rolling over itself: `v` which, `u` 0 to 1 through its roll (it closes on itself). */
 export function puff(v: number, u: number, ramp: readonly RGB[] = STEAM7): Px {
-  const R = [30, 25, 34, 28][v], n = 9, L: Lobe[] = [{ x: 0, y: -R * 0.75, z: -6, r: R * 0.74 }];
+  const R = [30, 25, 34, 28, 50, 42][v], n = v > 3 ? 13 : 9, L: Lobe[] = [{ x: 0, y: -R * 0.75, z: -6, r: R * 0.74 }];
   for (let i = 0; i < n; i++) { const a = (i / n + (u / n) * (v % 2 ? 1 : -1)) * TAU, e = 0.75 + 0.35 * hash(i, v, 111); L.push({ x: Math.cos(a) * R * 0.82 * e, y: -R * 0.78 + Math.sin(a) * R * 0.5 * e, z: 6 * Math.sin(a) + 5 * hash(i, v, 112), r: R * (0.34 + 0.2 * hash(i, v, 113) + 0.04 * Math.sin(u * TAU + i)) }); }
   return heap(Math.ceil(R * 3.1), Math.ceil(R * 2.3), R * 1.55, R * 2.05, L, { ramp, seed: v + 1, stir: 4, rag: 1.6, base: 2.5, gain: 4.2, low: (_x, y) => 2.2 * Math.max(0, 1 + y / (R * 0.75)) });
 }

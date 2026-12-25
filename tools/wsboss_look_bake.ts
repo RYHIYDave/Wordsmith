@@ -1,6 +1,8 @@
 // WHAT HIS WORDS MAKE, BAKED (src/art/wsboss_look.ts):  npx tsx tools/wsboss_look_bake.ts     godot/assets/act3/ws_look.png and .json: {name: [[x, y, w, h, ax, ay], ...]}, a picture each,
 // two dots to a game pixel, its anchor its floor point (or its middle, for what flies); moved, grown and thrown live (godot/scripts/act3/ws_anew_paint.gd), never in his own pictures.
 import { writeFileSync } from 'node:fs';
+import { ASH, paintWn } from '../src/art/wsboss_anew';
+import { WN_MOVES, frameOf } from '../src/art/wsboss_anew_moves';
 import { FIRE1, HOT7, LAMP5, WORD7 } from '../src/art/wsboss_anew';
 import { HEAT7, ICE7, ROCK7, ROT7, SAC7, core, crystal, great, lampOf, slab, stone, trap, tree } from '../src/art/wsboss_look';
 import { Solid7, along, paint7 } from '../src/art/anew_solid';
@@ -16,6 +18,7 @@ import { MELD_GLYPH } from '../src/render/melds3';
 import { SIGN_NAMES } from '../src/art/wsboss_signs';
 import { encodePng } from './png.mjs';
 import { encodeGrey } from './png_grey';
+const ASH_AT = 98 / 30;
 const TAU = Math.PI * 2, T: Record<string, ((b: Solid7) => void)[]> = {}, view = EIGHT_VIEW.side;
 const seq = (n: number, f: (b: Solid7, i: number, u: number) => void): ((b: Solid7) => void)[] => Array.from({ length: n }, (_, i) => (b: Solid7) => f(b, i, i / n));
 // (Power's hammer, upright: its haft straight up, the top of its head first: hung in the air, falling, down, each glowing more)
@@ -50,9 +53,11 @@ for (const [id, a, b] of [['eruption', 'power', 'flame'], ['hailstorm', 'frost',
 [[0, 0], [0.35, 0], [0.7, 0], [1, 0], [1, 0.5], [1, 1]].forEach(([q, f], i) => { const p = paintStone(27, q, f, i % 2); flat('pstone', i, p, p.w / 2, p.h / 2); }); { const p = paintStone(27, 0, 0, 0, 1); flat('pstone', 6, p, p.w / 2, p.h / 2); }
 for (let i = 0; i < 8; i++) { const p = paintCloud(56, (i + 0.7) / 8, 1); flat('pcloud', i, p, p.w / 2, p.h - 22); }
 // (what his words heap up: puffs of steam, the head of an avalanche, drifts, a storm's towers)
-for (let q = 0; q < 4; q++) for (let i = 0; i < 4; i++) { const p = puff(q, i / 4); flat('puff' + q, i, p, p.w / 2, p.h * 0.89); }
+for (let q = 0; q < 6; q++) for (let i = 0; i < 4; i++) { const p = puff(q, i / 4); flat('puff' + q, i, p, p.w / 2, p.h * 0.89); }
 for (let q = 0; q < 2; q++) for (let i = 0; i < 6; i++) { const p = crest(q, i / 6); flat('crest' + q, i, p, p.w / 2, p.h - 12); }
 for (let i = 0; i < 3; i++) { const p = bank(i), t = tower(i); flat('bank', i, p, p.w / 2, p.h - 9); flat('tower', i, t, t.w / 2, t.h - 14); }
+// (the dead boar as ash, from each of his eight sides, its tusks by themselves: the wind takes it)
+['front', 'back', 'toward', 'frontL', 'sideL', 'backL', 'away', 'side'].forEach((side, i) => { for (const part of [1, 2]) { ASH.part = part; const m = WN_MOVES.fall, p = paintWn(frameOf(m, Math.round(ASH_AT * m.fps)), EIGHT_VIEW[side as 'front']); flat(part === 1 ? 'ash' : 'ashtusk', i, p.px, p.ax, p.ay); } ASH.part = 0; });
 // (Lightning's great ball, at rest and swelling)
 for (let q = 0; q < 2; q++) for (let i = 0; i < 6; i++) { const p = paintBall(30, i, q * 0.8); flat('ball' + q, i, p, p.w / 2, p.h / 2); }
 // (his end: the bolts that climb him, behind and before)

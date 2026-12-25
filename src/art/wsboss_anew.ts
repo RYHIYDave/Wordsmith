@@ -403,6 +403,8 @@ const HEART = (): V3 => (HEART0 ??= [-4, 0, 48]);
  * itself as ash. */
 const FIRE_RUNS = [1.0, 2.05] as const;
 const ASHES = [[44, 40, 52], [68, 63, 74], [94, 88, 97], [122, 116, 122], [150, 144, 147], [178, 172, 172], [206, 200, 197]] as const;
+/** (for the words' own pictures, tools/wsboss_look_bake.ts: only the boar's ash, `part` 1 all but its tusks, 2 its tusks alone) */
+export const ASH = { part: 0 };
 function ashen(out: Px, d: { piece: Int32Array; names: readonly string[]; stuff: Int32Array; tone: ArrayLike<number> }, B: BoarN, t: number, st: Stage, head: V3, butt: V3): void {
   const W = out.w, H = out.h, cr = B.P.crumble ?? 0, ash = B.P.ash ?? 0, is = d.names.map((n) => n.startsWith('boar')), burns = d.names.map((n) => /sign|vein|eye|flare/.test(n)), mine = (k: number): number => (d.stuff[k] < 0 || d.piece[k] < 0 ? 0 : is[d.piece[k]] ? 1 : 2);
   // (from its hooves to its back, on the picture; and its floor)
@@ -421,18 +423,9 @@ function ashen(out: Px, d: { piece: Int32Array; names: readonly string[]; stuff:
     const l = (out.d[k * 4] * 0.35 + out.d[k * 4 + 1] * 0.45 + out.d[k * 4 + 2] * 0.2) / 255, c = burns[d.piece[k]] ? ASHES[0] : ASHES[Math.max(0, Math.min(6, Math.round(0.7 + l * 6.2 - (hash(x >> 1, y >> 1, 9014) < 0.14 ? 1 : 0))))];
     out.d[k * 4] = c[0]; out.d[k * 4 + 1] = c[1]; out.d[k * 4 + 2] = c[2];
   }
-  if (cr > 0) {
-    // (it falls in: what is highest sinks deepest, breaking up as it goes, till a low heap of ash lies there and blows away)
-    const was = out.d.slice(), him = (k: number): boolean => mine(k) === 2 || (mine(k) === 0 && was[k * 4 + 3] > 0), sink = 1 - 0.82 * sm(cr * 1.1);
-    for (let k = 0; k < W * H; k++) if (mine(k) === 1) out.d[k * 4 + 3] = 0;
-    for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++) {
-      const k = y * W + x; if (mine(k) !== 1 || !was[k * 4 + 3]) continue;
-      const h = low - y, Y = Math.round(low - h * sink * (0.96 + 0.045 * Math.sin(x * 0.09) + 0.03 * hash(x >> 2, 4, 9015)) + 1.6 * cr * (hash(x >> 1, y >> 1, 9015) - 0.5)), X = Math.round(x + (x - ax) * 0.16 * cr), j = Y * W + X;
-      if (cr > 0.62 && hash(x >> 1, y >> 1, 9011) < (cr - 0.62) * 2.4) continue;
-      if (X < 2 || X >= W - 2 || Y < 2 || Y >= H - 2 || him(j)) continue;
-      for (const g of [j, j + 1]) if (g === j || !out.d[g * 4 + 3]) for (let c = 0; c < 4; c++) out.d[g * 4 + c] = was[k * 4 + c];
-    }
-  }
+  if (ASH.part) { for (let k = 0; k < W * H; k++) if (mine(k) !== 1 || /tusk/.test(d.names[d.piece[k]]) !== (ASH.part === 2)) out.d[k * 4 + 3] = 0; return; }
+  // (THE WIND TAKES IT, over the rim, the curve of its tusks last: a picture of its own by then, ws_anew_paint.gd "scorch"; here it is no more)
+  if (cr > 0) for (let k = 0; k < W * H; k++) if (mine(k) === 1) out.d[k * 4 + 3] = 0;
   // --- the fire: three torn threads from the sign on its plate, along the floor, up him to the ring
   const u = (t - FIRE_RUNS[0]) / (FIRE_RUNS[1] - FIRE_RUNS[0]);
   if (u <= 0 || u >= 1) return;

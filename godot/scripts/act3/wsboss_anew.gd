@@ -79,9 +79,47 @@ static func shows(m, list: String, i: int) -> void:
 	_pool(m, s, list, i)
 	_ring_fire(s, list, L)
 	_his_shade(m, s, list, i, L)
+	_line_clear(m, list, i)
 
 
 ## HIS SHADOW, thrown by the light (from the upper left): the very picture shown, laid down on the floor.
+## HIS LINE STANDS CLEAR of the ring of his staff, and of his shade's: moved aside by no more than it must be (monster.gd say_off).
+static func _line_clear(m, list: String, i: int) -> void:
+	if m.cine != null or m.h2 == null or m._said_t <= 0.0:
+		m.set_meta("line_x", 0.0)
+		if m.cine == null:
+			m.say_off.x = 0.0
+		return
+	var all := bones("stone_" + list)
+	var half: float = m.PF.width(m._said) * 0.5 + 5.0
+	var y: float = -float(m._said_lift) + 4.0
+	var rings: Array = []
+	if not all.is_empty():
+		var q: Array = all[mini(i, all.size() - 1)]
+		rings.append(spun(Vector3(q[0], q[1], q[2]), m) * 0.5)
+	if not m.h2.in_saddle():
+		var P = load("res://scripts/act3/ws_anew_paint.gd")
+		var t: float = float(m.h2.act["t"]) if m.h2.act != null and m.h2._id() == "wsboss:meld" else 0.0
+		var h: Vector2 = (P.shade_hand(m, t, true) - P.K.at(m.world)) * 0.5
+		rings.append(Vector2(h.x, minf(h.y - 50.0, -118.0)))
+	var was: float = m.get_meta("line_x", 0.0)
+	var best := was
+	var least := INF
+	for k in range(-24, 25):
+		var x := k * 6.0
+		var bad := 0.0
+		for r in rings:
+			if absf(r.y - y) < 24.0 and absf(r.x - x) < half + 15.0:
+				bad += 1000.0
+		var cost := bad + absf(x) + 0.6 * absf(x - was)
+		if cost < least:
+			least = cost
+			best = x
+	m.set_meta("line_x", best)
+	# (said afresh, it stands there at once; after that it goes there)
+	m.say_off.x = best if m._said_secs - m._said_t < 0.08 else roundf(lerpf(m.say_off.x, best, 0.2))
+
+
 static func _shadow(s: Sprite2D) -> void:
 	var sh = s.get_node_or_null("shade")
 	if sh == null:

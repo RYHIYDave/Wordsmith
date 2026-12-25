@@ -96,36 +96,30 @@ void fragment() {
 	if (hot > 0.0) c = mix(c, ink(EMBER, tone * 0.6 + hot * 3.1), min(0.88, hot * 1.15));
 	// THE POISON runs down between the stones, in some places over them
 	if (poison > 0.0) {
-		// (few and of every width: where the wall lets it through it wells out under a gallery, runs, forks, thins, stops; the joints fill round it)
+		// (THE JOINTS SWEAT it: under a gallery it wells out in a broad torn sheet that slides down the stones, thin above, a thick lip at its hem; two to four of them a gallery)
 		float gone = step(poison_goes, 0.08 + 0.9 * n2(vec2(along * 1.9, z * 1.3)));
 		float wet = 0.0;
-		for (int i = 0; i < 2; i++) {
-			float w = i == 0 ? 2.3 : 1.3;
-			float col = floor(along / w);
-			float a = h(vec2(col, 3.0 + float(i)));
-			float from_z = 1.5 - 3.2 * floor(a * 9.0) - 0.3;
-			float long = (i == 0 ? 11.0 : 6.0) * (0.4 + h(vec2(col, 5.0)));
-			float down = from_z - z;
-			float head = min(long, max(0.0, poison * 1.5 - 0.35 * h(vec2(col, 8.0)) - 0.012 * abs(along - from_sick)) * long);
-			if (down > 0.0 && down < head) {
-				// (it runs smoothly, thins to a neck, and hangs in a round drop)
-				float sway = (n2(vec2(col * 7.0, z * 0.7)) - 0.5) * 0.5;
-				float mid = (0.3 + 0.4 * h(vec2(col, 6.0))) * w + sway;
-				float left = head - down;
-				float round_ = (i == 0 ? 0.24 : 0.16) * (0.8 + 0.4 * h(vec2(col, 9.0)));
-				float thick = (i == 0 ? 0.15 : 0.08) * (1.0 - 0.72 * down / long) * (0.8 + 0.4 * n2(vec2(col, z * 1.4)));
-				float side = mod(along, w) - mid;
-				float fork = side - (h(vec2(col, 7.0)) > 0.5 ? 1.0 : -1.0) * max(0.0, down - long * 0.35) * 0.22;
-				float drop_ = length(vec2(side, left - round_)) / round_;
-				if (drop_ < 1.0) wet = max(wet, length(vec2(side + round_ * 0.35, left - round_ * 1.3)) < round_ * 0.45 ? 3.0 : side < 0.0 ? 2.0 : 1.0);
-				else if (left > round_ && (abs(side) < thick || (down > long * 0.35 && down < long * 0.8 && abs(fork) < thick * 0.6))) wet = max(wet, side < -thick * 0.2 ? 2.0 : 1.0);
-				else if (abs(side) < thick + 0.9) wet = max(wet, 0.5);
+		float down = (storey + 1.0) * ring - 0.34 - z;
+		float at_ = along / 8.6 + 0.5 * mod(storey, 2.0), col = floor(at_), a = h(vec2(col, storey + 40.0));
+		if (down > 0.0 && a < 0.78) {
+			float wide = 1.0 + 1.5 * h(vec2(col, storey + 50.0)), side = (at_ - col - 0.5) * 8.6 - 2.0 * (h(vec2(col, storey + 60.0)) - 0.5);
+			float long = 1.2 + 1.5 * h(vec2(col, storey + 70.0));
+			float here = max(0.0, poison * 1.35 - 0.3 * a - 0.012 * abs(along - from_sick)) * long * (0.62 + 0.38 * n2(vec2(along * 1.5, storey)) + 0.22 * n2(vec2(along * 4.3, storey + 3.0)));
+			float rag = wide * (1.0 - 0.3 * down / long) + 0.5 * (n2(vec2(z * 2.2, col + storey)) - 0.5) + 0.2 * (n2(vec2(z * 7.0, col)) - 0.5);
+			float left = min(here - down, (rag - abs(side)) * 1.3);
+			// (a hole torn in it here and there)
+			float hole = n2(vec2(along * 1.7 + col, z * 1.1)) - 0.25 - 0.10 * down / long;
+			if (left > 0.0 && hole > 0.0) {
+				float hem = here - down;
+				float fold = n2(vec2(along * 3.6 + 0.8 * n2(vec2(z * 2.0, col)), z * 0.35 + col));
+				wet = hem < 0.10 ? 0.7 : hem < 0.24 ? (side < 0.0 ? 3.1 : 2.4) : hem < 0.36 ? 1.9 : fold > 0.66 ? 2.0 : fold > 0.36 ? 1.0 : 0.7;
+				if (left < 0.07 || hole < 0.03) wet = 0.7;
 			}
 		}
 		if (gone > 0.0) {
 			bool near = wet > 0.0 || n2(vec2(along * 0.45, z * 0.5)) < poison * 1.05 - 0.012 * abs(along - from_sick);
-			if (wet >= 1.0 || (stuff == JOINT && near)) {
-				float g = wet >= 1.0 ? wet + tone * 0.16 : 0.5 + tone * 0.3;
+			if (wet > 0.6 || (stuff == JOINT && near)) {
+				float g = wet > 0.6 ? wet + tone * 0.13 : 0.5 + tone * 0.3;
 				c = g > 3.0 ? vec3(0.70, 0.90, 0.36) : g > 2.1 ? vec3(0.44, 0.68, 0.26) : g > 1.2 ? vec3(0.24, 0.47, 0.21) : vec3(0.14, 0.32, 0.20);
 			}
 		}
