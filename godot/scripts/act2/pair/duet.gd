@@ -1852,7 +1852,7 @@ func signs() -> Array:
 	if at == "to_rip" and _net.has("a"):
 		# (he runs to where he begins it: the ground is scored already)
 		var u: Vector2 = _net["u"]
-		out.append([_lane(_net["a"], u, 0.55, 3.95 + float(_net["far"]), 0.66 + HR), clampf(0.12 + 0.2 * t, 0.0, 0.42), "cut"])
+		out.append([_way(_net["a"], u, 0.55, 3.95 + float(_net["far"]), 0.66 + HR), clampf(0.12 + 0.2 * t, 0.0, 0.42), "cut"])
 	for m in [sa, ql]:
 		if not up(m) or m.h2.act == null:
 			continue
@@ -1871,10 +1871,10 @@ func signs() -> Array:
 					out.append([_rod(o + u * m.h2.JAB_BLADE[0].x + l * m.h2.JAB_BLADE[0].y, o + u * m.h2.JAB_BLADE[1].x + l * m.h2.JAB_BLADE[1].y, 0.3 + HR), a / m.h2.JAB_HIT, "sewn"])
 			"scraper:lance":
 				# (as he runs what lies behind him is free again)
-				out.append([_lane(o, u, 0.0 if a < 0.7 else -0.4, 4.0 + float(m.h2._far) - float(m.h2._ran), 0.55 + HR), minf(1.0, a / 0.7), "sewn"])
+				out.append([_way(o, u, 0.0 if a < 0.7 else -0.4, 4.0 + float(m.h2._far) - float(m.h2._ran), 0.55 + HR), minf(1.0, a / 0.7), "sewn"])
 			"scraper:rip":
 				if _net.has("far"):
-					out.append([_lane(o, u, 0.55, 3.95 + float(_net["far"]) - float(_net["gone"]), 0.66 + HR), minf(1.0, 0.42 + 0.58 * a / 0.5), "cut"])
+					out.append([_way(o, u, 0.55, 3.95 + float(_net["far"]) - float(_net["gone"]), 0.66 + HR), minf(1.0, 0.42 + 0.58 * a / 0.5), "cut"])
 			"quill:stab":
 				if a < 0.6:
 					out.append([_round(o + u * m.h2.STAB_AT, m.h2.STAB_R + HR * 0.5), a / 0.6, "sewn"])
@@ -1929,7 +1929,7 @@ func _net_signs() -> Array:
 	var out: Array = []
 	for s in [[-0.02 * long, c - PATCH_HALF], [c + PATCH_HALF, 1.02 * long]]:
 		if s[1] - s[0] > 0.15:
-			out.append([_lane(a + way * (float(s[0]) + float(s[1])) / 2.0, u, -0.2, far + 0.2, (float(s[1]) - float(s[0])) / 2.0), k, "net"])
+			out.append([_way(a + way * (float(s[0]) + float(s[1])) / 2.0, u, -0.2, far + 0.2, (float(s[1]) - float(s[0])) / 2.0), k, "net"])
 	return out
 
 
@@ -1961,6 +1961,22 @@ static func _lane(o: Vector2, u: Vector2, from: float, to: float, half: float) -
 			var an: float = PI / 2.0 + float(c[2]) - PI / 2.0 * (1.0 - i / 5.0)
 			P.append(o + u * (float(c[0]) + cos(an) * r) + l * (float(c[1]) + sin(an) * r))
 	return P
+
+
+## (the same, and no farther than there is ground to stand on: no mark lies over a heap, the corn or a wall)
+func _way(o: Vector2, u: Vector2, from: float, to: float, half: float) -> PackedVector2Array:
+	var l := left(u)
+	var last := from + 0.6
+	var d := from
+	while d <= to:
+		for s in [0.0, 0.7, -0.7]:
+			var p: Vector2 = o + u * d + l * half * float(s)
+			if mgr.map.fits(p.x, p.y, 0.12):
+				last = maxf(last, d)
+		if d - last > 1.2:
+			break
+		d += 0.25
+	return _lane(o, u, from, minf(to, last + 0.3), half)
 
 
 static func _fan(o: Vector2, u: Vector2, l: Vector2, a0: float, a1: float, r: float) -> PackedVector2Array:
