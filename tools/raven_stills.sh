@@ -4,8 +4,8 @@
 W=$1; P=$2; OUT=$(realpath -m "$3"); shift 3; HERE=$(cd "$(dirname "$0")/.." && pwd); mkdir -p "$OUT"
 case $W in
   prison) ST="--floor=floor2 --laying=floor2v3 --spot=${SPOT:-23.4,72.5} --kinds=${KINDS:-skeleton,archer}";;
-  corn) ST="--floor=floor13 --spot=${SPOT:-32,108.5} --guests=floor2v3 --kinds=${KINDS:-skeleton,archer}";;
-  gallery) ST="--floor=floor18 --spot=${SPOT:-112.6,38.9} --guests=floor2v3 --kinds=${KINDS:-skeleton,archer}";;
+  corn) ST="--floor=floor13 --spot=${SPOT:-48.5,94.5} --guests=floor2v3 --kinds=${KINDS:-skeleton,archer}";;
+  gallery) ST="--floor=floor18 --spot=${SPOT:-136.5,46.5} --guests=floor2v3 --kinds=${KINDS:-skeleton,archer}";;
 esac
 NEW="--heroes6=1 --heroes6open=1 --raven=${RAVEN:-1} --swipeholdall=1 --warrioranew=1 --warriormoves=1 --paintedmoves=1 --rangeranew=1 --mageanew=1 --brawleranew=1 --tinkereranew=1 --tinkturrets=1 --demonhero=1 --swipetrue=1 --fireanew=1 --cardstrue=1 --talentstrue=1 --heroedge=1 --crowdblows=1 --heroglowbehind=1 --placesanew=all --newfights=done --deadanew=1 --cultanew=1 --mountainsmall=1 --mountaintwo=1 --dancersanew=1 --citysmall=1 --citytwo=1 --palacesmall=1 --palaceguards=1 --smalltrolls=1 --itemsanew=1 --bossintros=0"
 cd "$HERE/godot"

@@ -358,9 +358,9 @@ function open(b: Solid7, m: RStuffs, N: string, s: number, hand: V3, fd: V3, cf:
 // opens them: each wing is lifted from the shoulder out and back, its feathers spread like a fan; `wx`, `wy`, `wz` is how far they are left behind.
 const LAYERS = [
   // (over the shoulders: from her neck out and down; `n` of them a side, from `from` to `to` degrees round from behind; `split`: how far the wings part there)
-  { n: 4, r0: [2.6, 3.8], z0: -1.4, r1: [5.8, 11.6], z1: -1.6, r2: [9.0, 14.4], z2: 11.4, from: 14, to: 134, w: 8.8, far: 1.0, split: 0, short: 0 },
-  { n: 4, r0: [6.4, 10.0], z0: 3.6, r1: [8.4, 12.6], z1: 12.4, r2: [10.0, 12.6], z2: 24.0, from: 14, to: 120, w: 8.4, far: 5.0, split: 12, short: 5 },
-  { n: 4, r0: [7.4, 10.0], z0: 14.0, r1: [9.6, 11.4], z1: 24.4, r2: [12.2, 11.0], z2: 36.2, from: 18, to: 106, w: 7.4, far: 12.0, split: 30, short: 11 },
+  { n: 4, r0: [2.6, 3.8], z0: -1.4, r1: [7.2, 13.4], z1: -3.2, r2: [12.0, 17.2], z2: 10.0, from: 14, to: 134, w: 8.8, far: 1.0, split: 0, short: 0 },
+  { n: 4, r0: [6.8, 10.2], z0: 3.2, r1: [7.8, 11.6], z1: 12.0, r2: [7.8, 9.8], z2: 23.6, from: 14, to: 120, w: 8.4, far: 5.0, split: 12, short: 5 },
+  { n: 4, r0: [6.0, 8.6], z0: 14.0, r1: [8.4, 9.0], z1: 24.0, r2: [17.4, 14.6], z2: 34.4, from: 18, to: 106, w: 7.4, far: 12.0, split: 38, short: 15 },
 ] as const;
 /** The light, in her own space, seen from a side (art/anew_solid.ts LIT). */
 export function litOf(st: Stage): V3 { const [x0, y0] = st.at([0, 0, 0]), rx = norm([st.at([1, 0, 0])[0] - x0, st.at([0, 1, 0])[0] - x0, 0]), tw = norm([st.at([1, 0, 0])[1] - y0, st.at([0, 1, 0])[1] - y0, 0]); return norm(sum(mul(rx, -0.6), mul(tw, 0.42), [0, 0, 0.68])); }
