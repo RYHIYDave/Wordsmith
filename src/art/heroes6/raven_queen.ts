@@ -22,9 +22,9 @@ import type { Canvas, Frame, Pose, ScytheLook } from './necromancer';
 
 // --- HER STUFFS: seven tones each, the darkest first; they turn in their colour as they darken
 /** A raven is not black: violet in the dark, blue where the day falls on it, a glint of green on what turns to the light. */
-export const RAVEN = ramp7('#0b0820', '#15103a', '#20225c', '#2b3a84', '#3c5aa8', '#5c86c8', '#9cc0e4');
-export const RAVEN_V = ramp7('#0d0720', '#1b0f3c', '#2c1c60', '#402e84', '#56469e', '#7468bc', '#9c98d8');
-export const RAVEN_D = ramp7('#090718', '#110d2e', '#191a48', '#232c68', '#30458a', '#4a6cac', '#84a8d4');
+export const RAVEN = ramp7('#0c0926', '#191646', '#25296a', '#30428e', '#4262b0', '#628ccc', '#9cc0e4');
+export const RAVEN_V = ramp7('#0e0824', '#23134a', '#36216e', '#4a358e', '#6150ac', '#7e72c4', '#a4a0dc');
+export const RAVEN_D = ramp7('#0a081e', '#15123c', '#1f2256', '#2a3676', '#385094', '#5276b4', '#84a8d4');
 /** The green that a raven's feather has where it turns. */
 export const GREEN = ramp7('#0a1420', '#10242e', '#183a40', '#22544e', '#2f7460', '#4c9a78', '#8acca0');
 /** Heavy velvet: dark wine in the folds, warm red where the lamp catches it. */
@@ -32,9 +32,11 @@ export const GARNET = ramp7('#1a0518', '#340a24', '#540e2e', '#7a1636', '#9e2238
 /** Old ivory, brown in the joints. */
 export const IVORY = ramp7('#2a182a', '#583c44', '#8c6a5a', '#bf9f7a', '#e0c898', '#f4e8c4', '#fffbe8');
 export const PALE = ramp7('#43304e', '#745878', '#a88ea0', '#d2bcc0', '#ecdcd8', '#faf2ea', '#ffffff');
-export const LEATHER = ramp7('#0a0816', '#151126', '#241e3a', '#383050', '#524a6c', '#7d7896', '#b6b4c8');
+export const LEATHER = ramp7('#0a0816', '#141024', '#221c36', '#342c4a', '#4a4262', '#76708e', '#b6b4c8');
 export const STEEL = ramp7('#0f0f24', '#1b1f3a', '#2c3450', '#434f6c', '#647492', '#9db0c6', '#eef6fa');
 export const SILVER = ramp7('#18162a', '#32304a', '#565666', '#80847e', '#aab09c', '#d6dabe', '#fbfbe8');
+/** Old gold: a ring, a key. */
+export const GOLD = ramp7('#22101e', '#46262a', '#7a4a2e', '#a87236', '#cc9c50', '#eccb82', '#fff2c4');
 export const ASH = ramp7('#140b1a', '#281826', '#432c34', '#644640', '#8a6852', '#b4946c', '#dcc498');
 export const HAIR = ramp7('#070615', '#0e0b22', '#181534', '#24224c', '#363a6a', '#56649a', '#9cb4d8');
 export const LIGHT = ramp7('#0a4a66', '#0f7f9c', '#1ca6c4', '#3cdce8', '#8af4f4', '#d8fffa', '#ffffff');
@@ -57,8 +59,8 @@ export interface RPose extends Pose {
  * soul over her open left hand. */
 export const RREST: RPose = {
   ...REST, px: 0, py: 0, pz: -0.8, yaw: 0, twist: 0, pitch: -1, bend: -2, hp: -2,
-  gx: 17.6, gy: -7.0, gz: 39, az: 0, el: 90, roll: 90, hr: 37, hl: 22, on: 0, lx: 10, ly: 8, lz: 39,
-  lfx: 5.5, lfy: 4.6, lfz: 0, lfp: 0, lfo: 16, rfx: -3.5, rfy: -4.4, rfz: 0, rfp: 0, rfo: 18,
+  gx: 17.0, gy: -7.0, gz: 37, az: 0, el: 90, roll: 90, hr: 35, hl: 21, on: 0, lx: 8.6, ly: 10.6, lz: 34,
+  lfx: 3.8, lfy: 4.8, lfz: 0, lfp: 0, lfo: 18, rfx: -4.2, rfy: -4.4, rfz: 0, rfp: 0, rfo: 18,
   wing: 0, wx: 0, wy: 0, wz: 0, bx: 0, by: 0, edge: 0,
 };
 export interface RAround {
@@ -87,7 +89,7 @@ const at3 = (c: V3, x: V3, a: number, y?: V3, b = 0, z?: V3, e = 0): V3 => { con
 const sq = (v: V3, w: V3, f: V3 = [1, 0, 0]): V3 => norm(sub(v, mul(w, dot(v, w))), f);
 const over = (p: V3, least = 0): V3 => (p[2] < least ? [p[0], p[1], least] : p);
 
-export const HAFT = 76, HIP = 30.8, UPPER = 11.6, FORE = 11.4, THIGH = 14.3, SHANK = 14.0, ANKLE = 2.8;
+export const HAFT = 74, HIP = 28.6, UPPER = 11.9, FORE = 11.7, THIGH = 13.2, SHANK = 13.0, ANKLE = 2.7;
 
 /** Her bones at a pose. */
 export interface RBones {
@@ -99,9 +101,9 @@ export interface RBones {
 export function ravenBones(p: RPose): RBones {
   const pelvis: V3 = [p.px, p.py, HIP + p.pz];
   const hips = framed(p.yaw, p.pitch, p.side), chest = framed(p.yaw + p.twist, p.pitch + p.bend, p.side), belly = framed(p.yaw + p.twist * 0.5, p.pitch + p.bend * 0.5, p.side);
-  const waist = add(pelvis, mul(hips[2], 5.0)), ribs = add(waist, mul(belly[2], 6.1)), neck = add(ribs, mul(chest[2], 6.3));
-  const face = framed(p.hy, p.hp + (p.pitch + p.bend) * 0.2, p.side * 0.3);
-  const head = sum(neck, mul(chest[2], 3.0), mul(face[2], 6.1), mul(face[0], 0.9));
+  const waist = add(pelvis, mul(hips[2], 4.7)), ribs = add(waist, mul(belly[2], 5.7)), neck = add(ribs, mul(chest[2], 5.9));
+  const face = framed(p.hy, mix(p.hp + (p.pitch + p.bend) * 0.2, (p.pitch + p.bend) * 0.62, smooth(p.shut)), p.side * 0.3);
+  const head = sum(neck, mul(chest[2], 2.6), mul(face[2], 5.6), mul(face[0], 0.9));
   const sh = (l: number): V3 => at3(neck, chest[1], 7.2 * l, chest[2], -2.0);
   const shL = sh(1), shR = sh(-1);
   const way: V3 = [cos(p.el) * cos(p.az), cos(p.el) * sin(p.az), sin(p.el)];
@@ -122,11 +124,14 @@ export function ravenBones(p: RPose): RBones {
     // (the foot: its heel stands at x, y; toes down it stands on its ball, and the ankle comes up)
     const f: V3 = [cos(o) * cos(pitch), sin(o) * cos(pitch), sin(pitch)], s: V3 = [-sin(o), cos(o), 0], u = cross(f, s);
     let an: V3 = sum([x, y, z], mul(f, 1.6), mul(u, ANKLE));
+    // (gathered for the roll: both legs straight out behind her along the line of her body, toes pointed)
+    if (p.shut > 0) an = lerp3(an, at3(hip, hips[2], -(THIGH + SHANK - 0.8), hips[1], -1.6 * l), smooth(p.shut));
     const d = sub(an, hip), n = len(d), r = Math.min(n, THIGH + SHANK - 0.05);
     lame = Math.max(lame, n - r);
     const w = norm(d); an = add(hip, mul(w, r));
     const pole = sq(sum(mul(hips[0], 1), mul(hips[1], 0.18 * l)), w, hips[0]), a = (THIGH * THIGH - SHANK * SHANK + r * r) / (2 * r);
-    return { hip, kn: sum(hip, mul(w, a), mul(pole, Math.sqrt(Math.max(0, THIGH * THIGH - a * a)))), an, ft: [f, s, u] };
+    const ft: Frame = p.shut > 0.5 ? [norm(add(mul(hips[2], -1), mul(hips[0], 0.2))), hips[1], hips[0]] : [f, s, u];
+    return { hip, kn: sum(hip, mul(w, a), mul(pole, Math.sqrt(Math.max(0, THIGH * THIGH - a * a)))), an, ft };
   };
   const L = leg(1, p.lfx, p.lfy, p.lfz, p.lfp, p.lfo), R = leg(-1, p.rfx, p.rfy, p.rfz, p.rfp, p.rfo);
   return { hips, chest, face, pelvis, waist, ribs, neck, head, shL, shR, elL: elbow(shL, haL, 1), elR: elbow(shR, haR, -1), haL, haR, hipL: L.hip, hipR: R.hip, knL: L.kn, knR: R.kn, anL: L.an, anR: R.an, ftL: L.ft, ftR: R.ft, way, blade, butt, top, short, lame };
@@ -138,22 +143,25 @@ export function ravenStuffs(b: Solid7): RStuffs {
   const glint = b.stuff({ ramp: GREEN, takes: 0 }), sheen = vane(glint);
   return {
     raven: b.stuff({ ramp: RAVEN, gain: 1.4, lift: 0.04, steps: [1, 1, 2, 3, 3, 4, 4], whole: 3, seam: 0.45, takes: 0.45, paint: sheen }),
-    violet: b.stuff({ ramp: RAVEN_V, gain: 1.4, lift: 0.04, steps: [1, 1, 2, 3, 3, 4, 4], whole: 3, seam: 0.45, takes: 0.45, paint: sheen }),
+    violet: b.stuff({ ramp: RAVEN_V, gain: 1.4, lift: 0.09, steps: [1, 1, 2, 3, 3, 4, 4], whole: 3, seam: 0.45, takes: 0.45, paint: sheen }),
     night: b.stuff({ ramp: RAVEN_D, gain: 1.4, lift: 0.04, steps: [1, 1, 2, 3, 3, 4, 4], whole: 3, seam: 0.45, takes: 0.45, paint: sheen }),
     lining: b.stuff({ ramp: RAVEN_D, gain: 0.9, lift: -0.12, steps: [0, 1, 1, 2, 2, 3, 3], whole: 4, takes: 0.4 }),
     garnet: b.stuff({ ramp: GARNET, gain: 1.45, lift: 0.0, steps: cloth, whole: 3, seam: 0.8, takes: 0.5 }),
     wine: b.stuff({ ramp: GARNET, gain: 0.8, lift: -0.16, steps: [0, 1, 1, 2, 2, 3, 3], whole: 4, takes: 0.35 }),
     bone: b.stuff({ ramp: IVORY, gain: 1.3, lift: 0.06, steps: [1, 2, 3, 4, 5, 5, 6], whole: 2, seam: 0.9, takes: 0.25, bold: 1.3 }),
-    rib: b.stuff({ ramp: IVORY, gain: 1.1, lift: 0.14, steps: [2, 2, 3, 4, 5, 5, 5], least: 2, takes: 0.35, bold: 1.5 }),
+    rib: b.stuff({ ramp: IVORY, gain: 1.0, lift: 0.2, steps: [3, 3, 3, 4, 5, 5, 5], least: 3, takes: 0.3, bold: 1.1 }),
     skin: b.stuff({ ramp: PALE, gain: 1.1, lift: 0.12, least: 2, steps: [2, 2, 2, 3, 4, 5, 5], whole: 2, seam: 0.9, takes: 0.35, bold: 1.3 }),
     face: b.stuff({ ramp: PALE, gain: 0.95, lift: 0.2, least: 2, steps: [2, 2, 3, 3, 4, 5, 5], whole: 4, takes: 0 }),
-    leather: b.stuff({ ramp: LEATHER, gain: 1.4, lift: 0.02, steps: cloth, whole: 3, seam: 0.6, takes: 0.4 }),
+    leather: b.stuff({ ramp: LEATHER, gain: 1.4, lift: 0.0, steps: [1, 1, 2, 2, 3, 4, 4], whole: 3, seam: 0.6, takes: 0.4 }),
+    lace: b.stuff({ ramp: LEATHER, gain: 0.8, lift: 0.3, least: 4, takes: 0, bold: 1.4 }),
     hose: b.stuff({ ramp: LEATHER, gain: 1.0, lift: -0.12, steps: [0, 1, 1, 2, 2, 3, 3], whole: 4, seam: 0.6, takes: 0.3 }),
     steel: b.stuff({ ramp: STEEL, gain: 1.4, lift: 0.0, steps: [1, 1, 2, 3, 4, 4, 5], whole: 3, takes: 0, bold: 1.3 }),
     ground: b.stuff({ ramp: STEEL, gain: 0.7, lift: 0.4, least: 4, takes: 0, bold: 1.8 }),
     silver: b.stuff({ ramp: SILVER, gain: 1.4, lift: 0.06, steps: cloth, whole: 2, seam: 0.7, takes: 0.2, bold: 1.4 }),
+    gold: b.stuff({ ramp: GOLD, gain: 1.3, lift: 0.1, steps: cloth, takes: 0.1, bold: 1.6 }),
     ash: b.stuff({ ramp: ASH, gain: 1.35, lift: 0.08, steps: [1, 2, 2, 3, 4, 5, 5], takes: 0.2, bold: 1.7 }),
     hair: b.stuff({ ramp: HAIR, gain: 1.4, lift: -0.02, steps: cloth, whole: 3, takes: 0.15 }),
+    plait: b.stuff({ ramp: HAIR, gain: 1.5, lift: 0.1, steps: [1, 2, 3, 3, 4, 5, 5], whole: 2, seam: 0.4, takes: 0.15 }),
     white: b.stuff({ ramp: PALE, gain: 0.8, lift: 0.1, least: 3, takes: 0, bold: 1.6 }),
     light: b.stuff({ ramp: LIGHT, takes: 0, glows: true, bold: 1.8, paint: (u, _v, t) => Math.round(u) - t }),
     ink: b.stuff({ ramp: INKS, takes: 0, bold: 1.4, paint: (u, _v, t) => Math.round(u) - t }),
@@ -202,6 +210,8 @@ function legs(b: Solid7, m: RStuffs, h: RBones): void {
     // (the foot: a heel, an arch, a narrow toe that turns up a little)
     const sole = sum(an, mul(u, -ANKLE), mul(f, -1.6)), row = (x: number, r: number, lo: number, hi: number): V3[] => [[-1, 0], [-0.9, 0.62], [0, 1], [0.9, 0.62], [1, 0]].map(([k, z]) => over(at3(at3(sole, f, x), s, k * r, u, mix(lo, hi, z)), 0.04));
     b.loft(`boot${N}`, m.leather, [row(-0.6, 1.9, 0, 4.4), row(1.6, 2.3, 0.4, 5.4), row(4.2, 2.5, 0.7, 4.6), row(6.8, 2.6, 0, 3.0), row(9.0, 1.7, 0.1, 2.2), row(10.2, 0.6, 0.6, 1.3)], { cap: [true, true] });
+    // (laced up the shin)
+    for (const k of [0.2, 0.36, 0.52, 0.68]) { const c = add(lerp3(kn, an, k), mul(sq(f, d2), mix(3.05, 2.35, k))), x = norm(cross(d2, f)); b.quad(`lace${N}`, m.lace, add(c, mul(x, 1.3)), add(c, mul(x, -1.3)), sum(c, mul(x, -1.3), mul(d2, 0.9)), sum(c, mul(x, 1.3), mul(d2, 0.9)), 0.1); }
     // (two buckles of bone, on the outer side: over the instep and at the calf)
     for (const [p0, r] of [[lerp3(kn, an, 0.9), 2.4], [lerp3(kn, an, 0.36), 3.1]] as const) { const o = norm(add(mul(s, l * 0.75), mul(f, 0.8))), a = cross(d2, o); b.block(`buckle${N}${r}`, m.bone, add(p0, mul(o, r)), mul(a, 1.5), mul(d2, 0.9), mul(o, 0.5), 0.1); }
   }
@@ -209,11 +219,11 @@ function legs(b: Solid7, m: RStuffs, h: RBones): void {
 
 /** How long the velvet is, belt to hem, by where round her (0 before her, 180 behind): its corners fall away from the open front, her boots show at either side
  * behind, and between them the train goes down to the floor and on. */
-const BELT = 35.4;
-const HEM = [[0, 23], [24, 24.5], [58, 29.5], [96, 29.5], [128, 26], [147, 25], [156, 39], [168, 47], [180, 49]] as const;
+const BELT = 32.8;
+const HEM = [[0, 21], [24, 22.5], [58, 27.2], [96, 27.2], [126, 24], [142, 23.4], [150, 36], [164, 44], [180, 46]] as const;
 const hemAt = (a: number): number => { let i = 0; while (i < HEM.length - 2 && a > HEM[i + 1][0]) i++; return mix(HEM[i][1], HEM[i + 1][1], clamp((a - HEM[i][0]) / (HEM[i + 1][0] - HEM[i][0]))); };
 /** The slit before her begins so far under the belt: above the knee. */
-const SLIT = 15.5;
+const SLIT = 14;
 
 // --- THE DRESS: heavy garnet velvet hung from the belt in eleven deep folds, each a lit edge and a dark valley; stretched over what her legs do under it
 function dress(b: Solid7, m: RStuffs, h: RBones, p: RPose): void {
@@ -234,18 +244,28 @@ function dress(b: Solid7, m: RStuffs, h: RBones, p: RPose): void {
     for (const { q, r } of lines) { const v = sub(q, c), x = dot(v, X), y = dot(v, Y) * s; if (Math.abs(v[2]) > 3.6 || x < wide(l)[0] * 0.55) continue; const R = Math.hypot(x, y); a = Math.max(a, Math.atan2(y, x) / D + Math.asin(clamp((r + 1.1) / R, 0, 1)) / D); }
     return Math.min(a, 78);
   };
-  const cols: V3[][] = [], many = FOLDS * 3 + 1;
+  // (where a leg is at a height; how far out the velvet lies over them that way: over each, and stretched from one to the other)
+  const at = (hip: V3, kn: V3, an: V3, z: number): V3 | null => { const [A, B] = z > kn[2] ? [hip, kn] : [kn, an]; if (z < an[2] - 1.5 || z > hip[2] + 2) return null; return lerp3(A, B, clamp((A[2] - z) / Math.max(0.5, A[2] - B[2]))); };
+  const past = (c: V3, o: V3, legsAt: readonly V3[], R: number): number => {
+    if (!legsAt.length) return 0;
+    const [A, B] = [legsAt[0], legsAt[legsAt.length - 1]], bx = B[0] - A[0], by = B[1] - A[1], bb = bx * bx + by * by;
+    for (let t = 34; t > 0; t -= 0.7) { const x = c[0] + o[0] * t - A[0], y = c[1] + o[1] * t - A[1], k = bb > 0.01 ? clamp((x * bx + y * by) / bb) : 0, sag = R - 1.6 * Math.sin(k * Math.PI) * clamp(Math.sqrt(bb) / 24); if (Math.hypot(x - bx * k, y - by * k) < sag) return t; }
+    return 0;
+  };
+  const shut = smooth(p.shut), cols: V3[][] = [], many = FOLDS * 3 + 1;
   for (let j = 0; j < many; j++) {
     const fold = Math.floor(j / 3), [u, f] = U[j % 3], t = Math.min(1, (fold + u) / FOLDS), a0 = 32 + t * 296, s = a0 < 180 ? 1 : -1, off = Math.abs(a0 > 180 ? 360 - a0 : a0), R = rnd(fold, 5), train = off > 152;
     const long = hemAt(off) + (j % 3 === 1 ? 1.4 : j % 3 === 0 ? -1.6 : 0) + (R - 0.5) * 3.2 + (train ? 5 * (rnd(j, 2) - 0.6) : 0), col: V3[] = [];
     for (const k of LV) {
       const l = long * k, c = down(Math.min(l, BELT + 2)), [rx, ry] = wide(Math.min(l, 38)), edge = open(l, s, c), g = (s > 0 ? mix(edge, 180, clamp(t * 2)) : 360 - mix(edge, 180, clamp((1 - t) * 2))) + turn * k * k, o = add(mul(X, cos(g)), mul(Y, sin(g)));
       let r = 1 / Math.hypot(cos(g) / rx, sin(g) / ry);
-      for (const { q, r: R1 } of lines) { const v = sub(q, c); if (Math.abs(v[2]) > 5) continue; const x = dot(v, X); if (x > rx * 0.55 && l > SLIT && off < 74) continue; r = Math.max(r, v[0] * o[0] + v[1] * o[1] + R1 + 1.2); }
-      const deep = mix(0.25, 1.55, clamp(l / 26));
+      const under = ([[h.hipL, h.knL, h.anL], [h.hipR, h.knR, h.anR]] as const).map(([a, k1, n]) => at(a, k1, n, c[2])).filter((q): q is V3 => !!q && !(dot(sub(q, c), X) > rx * 0.55 && l > SLIT && off < 74));
+      r = Math.max(r, past(c, o, under, 4.6));
+      const deep = mix(0.3, 1.7, clamp(l / 24));
       r = (r + deep * f) * mix(1, p.flare, clamp(l / BELT) ** 1.5);
       let P = add([c[0], c[1], c[2] + (p.flare - 1) * 7 * k * k], mul(o, r));
       if (P[2] < 0.7 + 0.5 * (f > 0 ? 1 : 0)) { const e = 0.7 - P[2]; P = sum([P[0], P[1], 0.7 + (f > 0 ? 0.9 : 0.1)], mul(back, Math.max(0, e))); }
+      if (shut) P = lerp3(P, sum(waist, mul(hu, -l * 0.98), mul(add(mul(hf, cos(g)), mul(hl, sin(g))), (l < 14 ? mix(4.4, 5.6, l / 14) : mix(5.6, 2.4, clamp((l - 14) / 22))) + 0.7 * f)), shut);
       col.push(P);
     }
     cols.push(col);
@@ -257,29 +277,47 @@ function dress(b: Solid7, m: RStuffs, h: RBones, p: RPose): void {
   }
 }
 
-/** Where a place on her trunk is: `z` up from the waist (0) to the root of her neck (12.4), `deg` round (0 before her, 90 to her left), `o` off it. */
+/** Where a place on her trunk is: `z` up from the waist (0) to the root of her neck (11.6), `deg` round (0 before her, 90 to her left), `o` off it. */
 function trunk(h: RBones): (z: number, deg: number, o?: number) => V3 {
-  const T = [[-2, 4.4, 5.2, 0], [0, 3.5, 4.4, 0], [3, 3.8, 4.7, 0.2], [6.1, 4.5, 5.4, 0.7], [8.9, 4.1, 5.9, 0.5], [11.0, 3.0, 5.8, 0], [12.4, 1.9, 2.4, 0]] as const, { waist, ribs, hips, chest } = h;
+  const T = [[-2, 4.4, 5.2, 0], [0, 3.5, 4.4, 0], [2.8, 3.8, 4.7, 0.2], [5.7, 4.5, 5.4, 0.7], [8.3, 4.1, 5.9, 0.5], [10.3, 3.0, 5.8, 0], [11.6, 1.9, 2.4, 0]] as const, { waist, ribs, hips, chest } = h;
   return (z, deg, o = 0) => {
     let i = 0; while (i < T.length - 2 && z > T[i + 1][0]) i++;
     const k = clamp((z - T[i][0]) / (T[i + 1][0] - T[i][0])), x = mix(T[i][1], T[i + 1][1], k), y = mix(T[i][2], T[i + 1][2], k), f = mix(T[i][3], T[i + 1][3], k), t = smooth(z / 8), F = norm(lerp3(hips[0], chest[0], t)), L = norm(lerp3(hips[1], chest[1], t));
-    const c = z < 0 ? at3(waist, hips[2], z) : z < 6.1 ? lerp3(waist, ribs, z / 6.1) : at3(ribs, chest[2], z - 6.1);
+    const c = z < 0 ? at3(waist, hips[2], z) : z < 5.7 ? lerp3(waist, ribs, z / 5.7) : at3(ribs, chest[2], z - 5.7);
     return sum(c, mul(F, f + (x + o) * cos(deg)), mul(L, (y + o) * sin(deg)));
   };
 }
 // --- THE BODICE of garnet velvet, and closed over it like a corset four pairs of ribs of old bone from one breastbone; the belt, and what hangs from it
 function bodice(b: Solid7, m: RStuffs, h: RBones): void {
   const on = trunk(h), cu = h.chest[2];
-  b.loft('bodice', m.garnet, [-2, 0, 3, 6.1, 8.9, 11.0, 12.4].map((z) => Array.from({ length: 14 }, (_, j) => on(z, (j * 360) / 14))), { cap: [true, true] });
+  b.loft('bodice', m.garnet, [-2, 0, 2.8, 5.7, 8.3, 10.3, 11.6].map((z) => Array.from({ length: 14 }, (_, j) => on(z, (j * 360) / 14))), { cap: [true, true] });
+  // (the velvet between them lies in their shade)
+  b.loft('under', m.wine, [1.4, 5.7, 10.1].map((z) => Array.from({ length: 11 }, (_, j) => on(z, -100 + j * 20, 0.35))), { open: true });
   for (let i = 0; i < 4; i++) for (const s of [-1, 1]) {
-    const z0 = 10.2 - i * 2.65, far = [88, 100, 100, 84][i], P = [0.06, 0.3, 0.55, 0.8, 1], at = (k: number, e: number): V3 => on(z0 - 1.9 * k ** 1.5 + e * mix(0.92, 0.4, k ** 2), s * far * k, 1.0);
-    for (let k = 0; k < P.length - 1; k++) b.quad(`rib${i}${s}`, m.rib, at(P[k], 1), at(P[k + 1], 1), at(P[k + 1], -1), at(P[k], -1), 0.02 - 0.03 * i);
+    const z0 = 9.4 - i * 2.05, far = [74, 96, 102, 86][i], P = [0.05, 0.3, 0.55, 0.8, 1], at = (k: number, e: number): V3 => on(z0 - 1.5 * k ** 2 + e * 0.52, s * far * k, 1.1);
+    for (let k = 0; k < P.length - 1; k++) b.quad(`rib${i}${s}`, m.rib, at(P[k], 1), at(P[k + 1], 1), at(P[k + 1], -1), at(P[k], -1), 0.03);
   }
-  b.quad('sternum', m.rib, on(11.2, -11, 1.3), on(11.2, 11, 1.3), on(1.2, 9, 1.3), on(1.2, -9, 1.3), 0.04);
+  b.quad('sternum', m.rib, on(10.0, -9, 1.4), on(10.0, 9, 1.4), on(2.2, 7, 1.4), on(2.2, -7, 1.4), 0.05);
   // (a neck, long and pale, in the shade of her chin)
   b.loft('neck', m.skin, along([{ p: at3(h.neck, cu, -1.4), x: 2.1, y: 2.3 }, { p: at3(h.head, h.face[2], -3.6, h.face[0], -1.0), x: 1.9, y: 2.0 }], h.chest[0], 8), { cap: [true, true], dk: () => -0.16 });
   b.loft('belt', m.leather, [[-2.4, 0.5], [-2.2, 1.2], [0.2, 1.1], [0.5, 0.4]].map(([z, o]) => Array.from({ length: 14 }, (_, j) => on(z, (j * 360) / 14, o))), { dk: () => 0.06 });
-  b.block('clasp', m.bone, on(-1, 0, 1.4), mul(h.hips[1], 1.9), mul(h.hips[2], 1.7), mul(h.hips[0], 0.6), 0.08);
+  b.block('clasp', m.silver, on(-1, 0, 1.2), mul(h.hips[1], 1.5), mul(h.hips[2], 1.2), mul(h.hips[0], 0.6), 0.08);
+}
+
+/** WHAT IS TOO SMALL FOR A SOLID is drawn by hand: `rows` of dots laid upright on the picture, their middle top at `p`, in front of it by `near`. `of`: each letter's stuff
+ * and tone. */
+export function stamp(b: Solid7, st: Stage, name: string, p: V3, rows: readonly string[], of: Record<string, readonly [number, number]>, near = 1): void {
+  const [x, y] = st.at(p), X = Math.floor(x) - (rows[0].length >> 1), Y = Math.floor(y), z = st.near(p) + near;
+  rows.forEach((row, j) => { for (let i = 0; i < row.length; i++) { const q = of[row[i]]; if (q) b.skins.push({ x: X + i, y: Y + j, z, n: st.eye, p, name, m: q[0], tone: q[1] }); } });
+}
+// --- AT HER HIP on a chain from the clasp round to her left: what belonged to somebody: a signet ring, a key, a child's rattle
+function keepsakes(b: Solid7, m: RStuffs, h: RBones, st: Stage, swing: V3): void {
+  const on = trunk(h), G = { a: [m.gold, 5], g: [m.gold, 4], d: [m.gold, 2], R: [m.garnet, 5], r: [m.garnet, 3], b: [m.bone, 5], c: [m.bone, 3], s: [m.silver, 5], t: [m.silver, 2], K: [m.ink, 0] } as const;
+  const C = [[4, 0.6], [24, 2.6], [46, 3.4], [68, 2.8], [92, 0.4]] as const, q = (d: number, l: number): V3 => sum(on(-1.6, d, 2.2 + 0.5 * l), [0, 0, -l], mul(swing, l * 0.05));
+  for (let i = 0; i < C.length - 1; i++) for (const k of [0, 0.34, 0.67]) stamp(b, st, `chain${i}${k}`, q(mix(C[i][0], C[i + 1][0], k), mix(C[i][1], C[i + 1][1], k)), [k === 0.34 ? 't' : 's'], G, 1.4);
+  stamp(b, st, 'ring', q(24, 3.4), ['.ag.', 'a.Kg', 'g.Kd', '.Rr.', '.rr.'], G, 1.6);
+  stamp(b, st, 'key', q(46, 4.2), ['.ag.', 'a..g', '.gd.', '.a..', '.ag.', '.g..', '.ad.'], G, 1.6);
+  stamp(b, st, 'rattle', q(68, 3.6), ['.c..', '.b..', '.bc.', 'bbbc', 'RRRr', 'bbcc', '.cc.'], G, 1.6);
 }
 
 // --- HER ARMS: garnet to the elbow, a torn cuff that falls open there, close black below it, a ring of bone at the wrist; long pale hands
@@ -288,7 +326,7 @@ function arms(b: Solid7, m: RStuffs, h: RBones, p: RPose): void {
   for (const s of [1, -1]) {
     const N = s > 0 ? 'L' : 'R', sh = s > 0 ? h.shL : h.shR, el = s > 0 ? h.elL : h.elR, hand = s > 0 ? h.haL : h.haR, holds = (s < 0 || p.on > 0.8) && !p.thrown;
     const ud = norm(sub(el, sh)), fd = norm(sub(hand, el)), wrist = add(hand, mul(fd, holds ? -2.6 : -1.0));
-    b.loft(`sleeve${N}`, m.garnet, along([{ p: add(sh, mul(ud, -1.2)), x: 2.5, y: 2.6 }, { p: lerp3(sh, el, 0.3), x: 2.9, y: 2.9 }, { p: lerp3(sh, el, 0.8), x: 2.6, y: 2.6 }, { p: add(el, mul(ud, 0.8)), x: 2.3, y: 2.3 }], cu, 7), { cap: [true, true] });
+    b.loft(`sleeve${N}`, m.garnet, along([{ p: add(sh, mul(ud, 0.4)), x: 1.6, y: 1.6 }, { p: lerp3(sh, el, 0.4), x: 2.7, y: 2.7 }, { p: lerp3(sh, el, 0.8), x: 2.6, y: 2.6 }, { p: add(el, mul(ud, 0.8)), x: 2.3, y: 2.3 }], cu, 7), { cap: [true, true] });
     b.loft(`fore${N}`, m.hose, along([{ p: el, x: 2.2, y: 2.2 }, { p: lerp3(el, wrist, 0.4), x: 2.1, y: 2.1 }, { p: wrist, x: 1.6, y: 1.6 }], cu, 7), { cap: [true, true], dk: () => 0.16 });
     // (the cuff hangs from the elbow, torn, whichever way the arm goes)
     { const c = lerp3(el, wrist, 0.1), x = sq(cu, fd), y = cross(fd, x), n = 12, up = Array.from({ length: n }, (_, j) => at3(add(c, mul(fd, -1.6)), x, 2.5 * cos(j * 30), y, 2.5 * sin(j * 30))), lo = Array.from({ length: n }, (_, j) => { const under = Math.max(0, -x[2] * cos(j * 30) - y[2] * sin(j * 30)); return sum(at3(add(c, mul(fd, 1.6 + 0.8 * rnd(j, 3))), x, 3.5 * cos(j * 30), y, 3.5 * sin(j * 30)), [0, 0, -under * (3.2 + 2.2 * rnd(j, 8))]); }); b.loft(`cuff${N}`, m.garnet, [up, lo], { back: m.wine, dk: (_, j) => (j % 2 ? -0.08 : 0.05) }); }
@@ -318,21 +356,21 @@ function open(b: Solid7, m: RStuffs, N: string, s: number, hand: V3, fd: V3, cf:
 // opens them: each wing is lifted from the shoulder out and back, its feathers spread like a fan; `wx`, `wy`, `wz` is how far they are left behind.
 const LAYERS = [
   // (over the shoulders: from her neck out and down; `n` of them a side, from `from` to `to` degrees round from behind; `split`: how far the wings part there)
-  { n: 4, r0: [2.6, 3.8], z0: -1.4, r1: [5.6, 10.6], z1: -0.8, r2: [8.8, 13.2], z2: 12.6, from: 14, to: 134, w: 8.6, far: 1.0, split: 0, short: 0 },
-  { n: 4, r0: [6.4, 10.0], z0: 4.0, r1: [8.4, 12.0], z1: 13.0, r2: [10.0, 12.0], z2: 25.6, from: 14, to: 120, w: 8.4, far: 5.0, split: 4, short: 4 },
-  { n: 4, r0: [7.4, 10.0], z0: 15.0, r1: [9.6, 11.2], z1: 26.0, r2: [12.2, 10.6], z2: 38.8, from: 16, to: 106, w: 7.8, far: 12.0, split: 8, short: 12 },
+  { n: 4, r0: [2.6, 3.8], z0: -1.4, r1: [5.8, 11.6], z1: -1.6, r2: [9.0, 14.4], z2: 11.4, from: 14, to: 134, w: 8.8, far: 1.0, split: 0, short: 0 },
+  { n: 4, r0: [6.4, 10.0], z0: 3.6, r1: [8.4, 12.6], z1: 12.4, r2: [10.0, 12.6], z2: 24.0, from: 14, to: 120, w: 8.4, far: 5.0, split: 12, short: 5 },
+  { n: 4, r0: [7.4, 10.0], z0: 14.0, r1: [9.6, 11.4], z1: 24.4, r2: [12.2, 11.0], z2: 36.2, from: 18, to: 106, w: 7.4, far: 12.0, split: 30, short: 11 },
 ] as const;
 /** The light, in her own space, seen from a side (art/anew_solid.ts LIT). */
 export function litOf(st: Stage): V3 { const [x0, y0] = st.at([0, 0, 0]), rx = norm([st.at([1, 0, 0])[0] - x0, st.at([0, 1, 0])[0] - x0, 0]), tw = norm([st.at([1, 0, 0])[1] - y0, st.at([0, 1, 0])[1] - y0, 0]); return norm(sum(mul(rx, -0.6), mul(tw, 0.42), [0, 0, 0.68])); }
 function mantle(b: Solid7, m: RStuffs, h: RBones, p: RPose, lit: V3): void {
-  const [cf, cl, cu] = h.chest, N = h.neck, dn = norm(lerp3(mul(cu, -1), [0, 0, -1], 0.55)), e = smooth(p.wing), drift: V3 = [p.wx, p.wy, p.wz], stuffs = [m.violet, m.raven, m.night];
+  const [cf, cl, cu] = h.chest, N = h.neck, shut = smooth(p.shut), dn = norm(lerp3(mul(cu, -1), [0, 0, -1], 0.55 * (1 - shut))), e = smooth(p.wing) * (1 - shut), drift: V3 = [p.wx, p.wy, p.wz], stuffs = [m.violet, m.raven, m.night];
   for (const s of [1, -1]) {
     const sh = at3(N, cl, s * 6.4, cu, -1.0), W = norm(sum(mul(cl, s * 0.86), mul(cf, -0.62), mul(cu, 0.3))), Wp = sq(W, dn);
     LAYERS.forEach((L, k) => {
       for (let j = 0; j < L.n; j++) {
         // (row upon row, each feather under the gap between two of the row above)
-        const a = j / (L.n - 1), r = rnd(j + 7 * k, s + 2), phi = mix(L.from, L.to, a), at = ([ex, ey]: readonly [number, number], z: number, g = phi): V3 => sum(N, mul(cf, -ex * cos(g)), mul(cl, s * ey * sin(g)), mul(dn, z));
-        const out = norm(sum(mul(cf, -cos(phi) / L.r2[0]), mul(cl, (s * sin(phi)) / L.r2[1]))), lift = mul(out, (L.n - 1 - j) * 0.5), long = (r - 0.5) * 1.8 - L.short * a ** 1.5;
+        const a = j / (L.n - 1), r = rnd(j + 7 * k, s + 2), phi = mix(L.from, mix(L.to, 172, shut), a), at = ([ex, ey]: readonly [number, number], z: number, g = phi): V3 => { const x = mix(ex, [7.4, 7.2, 4.6][k], shut), y = mix(ey, [8.4, 7.6, 4.8][k], shut); return sum(N, mul(cf, -x * cos(g)), mul(cl, s * y * sin(g)), mul(dn, z)); };
+        const out = norm(sum(mul(cf, -cos(phi) / L.r2[0]), mul(cl, (s * sin(phi)) / L.r2[1]))), lift = mul(out, (L.n - 1 - j) * 0.5), long = (r - 0.5) * 1.8 - L.short * a ** 1.5 * (1 - shut);
         const P = add(at(L.r0, L.z0), lift), C = add(at(L.r1, L.z1 + long * 0.4, phi + L.split * (1 - a) * 0.4), lift), T = add(at(L.r2, L.z2 + long, phi + L.split * (1 - a)), lift);
         // (open: along the wing's arm, from down beside her to straight out)
         const psi = mix(6, 104, a), dO = add(mul(dn, cos(psi)), mul(Wp, sin(psi))), rO = sum(sh, mul(W, 13.5 * a), mul(dO, L.far)), nO = norm(mul(cross(Wp, dn), s)), far = (len(sub(C, P)) + len(sub(T, C))) * (1 + 0.16 * (k === 2 ? 1 : 0.3)), dr = [0.1, 0.5, 1][k];
@@ -341,7 +379,7 @@ function mantle(b: Solid7, m: RStuffs, h: RBones, p: RPose, lit: V3): void {
       }
     });
     // (the collar: short feathers that stand up and out round the back of her neck)
-    for (let j = 0; j < 4; j++) { const phi = 22 + j * 34, o = norm(sum(mul(cf, -cos(phi)), mul(cl, s * sin(phi)))), P = sum(N, mul(o, 2.4), mul(cu, -0.6)), T = sum(P, mul(o, 5.4 - 0.3 * j), mul(cu, 4.6 - 0.7 * j)); plume(b, `c${s}${j}`, m.night, P, sum(P, mul(o, 2.0), mul(cu, 2.9)), T, sum(mul(cu, 0.8), mul(o, -0.6)), 4.8, lit, { dk: j % 2 ? 0.04 : -0.06, back: m.lining, round: true }); }
+    for (let j = 0; j < 5; j++) { const phi = 18 + j * 27, o = norm(sum(mul(cf, -cos(phi)), mul(cl, s * sin(phi)))), P = sum(N, mul(o, 3.2), mul(cu, -0.8)), T = sum(P, mul(o, 7.6 - 0.2 * j), mul(cu, 5.6 - 0.9 * j)); plume(b, `c${s}${j}`, m.raven, P, sum(P, mul(o, 3.4), mul(cu, 3.4 - 0.4 * j)), T, sum(mul(cu, 0.8), mul(o, -0.6)), 4.4, lit, { dk: j % 2 ? 0.05 : -0.04, back: m.night }); }
   }
 }
 
@@ -349,65 +387,57 @@ function mantle(b: Solid7, m: RStuffs, h: RBones, p: RPose, lit: V3): void {
  * HER HEAD, DRAWN BY HAND, dot by dot, once for each of her eight sides, in the light that falls from the picture's upper left: black hair drawn back from a point over
  * the brow, one white lock from over her left eye down beside that cheek into the braid; a narrow black mask cut like a wing, the left brow raised over it; the eyes; a
  * sharp nose, dark lips, a small chin. K k h H the hair from its darkest on, W w the white lock, M the mask, E e her eyes, A to D her skin from the light into the
- * shade, F the shade under the jaw, L l her lips. Row 9 is the eyes', column 8 the middle of her head.
+ * shade, F the shade under the jaw, L l her lips. Row 7 is the eyes', column 8 the middle of her head.
  */
 const HEADS: Record<WuSide, readonly string[]> = {
   front: [
-    '.....KKKKKK.....', '...KKhhhhkkKK...', '..KhHHhhkKkkkK..', '.KhHHhhkkkKkWkK.', '.KhHhhkkKKKKKWK.', 'KhHhhkkKBAAKKwK.',
-    'KhhhkkKBAABKKBK.', 'KhhkkKBAAABBBBK.', 'KhhkkMMMABMMMMMK', 'KhkkkMMeEMMMEeMK', 'KhkkKMMMMAMMMMK.', 'KkkkKBBMMAAMCK..',
-    'KkkkKCBBAAAAAK..', '.KkkkKCBAAADK...', '.KkkkKCBBBCDK...', '.KkkkKDCBLLLK...', '..KkkkKDCAlK....', '...KKKKKCBBK....',
-    '.......KKKK.....',
+    '.....KKKKKK.....', '...KKhhhhkkKK...', '..KhHHhhkKkkkK..', '.KhHHhhkkkKWkkK.', 'KhHhhkkKKKKKWkK.', 'KhhhkkKBAAKKwKK.',
+    'KhhkkKBAABBBBBK.', 'KhkkMMMMABMMMMMK', 'KhkkMMeEMMMEeMK.', 'KhkkKMMMMAMMMMK.', 'KkkkKBBMMAAMCK..', '.KkkKCBBAAAAAK..',
+    '.KkkkKCBAAADK...', '.KkkkKCBBBCDK...', '..KkkKDCBLLLK...', '..KkkkKDCAlK....', '...KKKKKCBBK....', '.......KKKK.....',
   ],
   back: [
-    '.....KKKKKK.....', '...KKhhhhhkKK...', '..KhHHHhhkkkkK..', '.KhHHHhhkhkkkkK.', '.KhHHhhkhhkkkkK.', 'KhHHhhkhhkkkkkkK',
-    'KhHhhkhhkkkkkkKK', 'KhhhkhhkkkkkkKBK', 'KhhkhhkkkkkkKKMK', 'KhkhhkkkkkkKCKMK', 'KhkhkkkkkkkKCBKK', 'KkhhkkkkkkkKCBCK',
-    'KkhkkkkkkkkKDCCK', '.KkkkkkkkkkKDDK.', '.KkkkkkkkkkKKK..', '.KkkkkkkkkkK....', '..KkkkkkkkK.....', '...KKKKKKK......',
-    '................',
+    '.....KKKKKK.....', '...KKhhhhhkKK...', '..KhHHHhhkkkkK..', '.KhHHhhkhkkkkkK.', 'KhHHhhkhhkkkkkkK', 'KhHhhkhhkkkkkkKK',
+    'KhhhkhhkkkkkkKBK', 'KhhkhhkkkkkkKKMK', 'KhkhhkkkkkkKCKMK', 'KhkhkkkkkkkKCBKK', 'KkhhkkkkkkkKCBCK', '.KhkkkkkkkkKDCCK',
+    '.KkkkkkkkkkKDDK.', '.KkkkkkkkkkKKK..', '..KkkkkkkkkK....', '..KkkkkkkkK.....', '...KKKKKKK......', '................',
   ],
   toward: [
-    '.....KKKKKK.....', '...KKhhhkkkKK...', '..KhHHhkKkkkkK..', '.KhHHhkKkWwkkkK.', '.KhHhkKKKKWWkkK.', 'KhHhkKBAKKKKWkkK',
-    'KhhkKBAAKKBKwkkK', 'KhhKMBAABBBKWkkK', 'KhkMMMABBMMMMwkK', 'KhkMeEMMMMEeMWkK', 'KhkKMMMMMMMMKwkK', 'KkkKBBMMMBCDKWkK',
-    'KkkKBAAMBCCDKwkK', '.KkKCBAABCDKkWK.', '.KkkKBADBCDKkwK.', '.KkkKCLLLDKKkWK.', '..KkkKCllDK.KwK.', '..KKKKKBCK..KK..',
-    '......KKK.......',
+    '.....KKKKKK.....', '...KKhhhkkkKK...', '..KhHHhkKwWkkK..', '.KhHhkKKKKWWkkK.', 'KhHhkKBAKKKKWkkK', 'KhhkKBAAKKBKwkkK',
+    'KhkMMBAABBBMMkkK', 'KhkMeEMMMMEeMwkK', 'KhkKMMMMMMMMKWkK', 'KkkKBBMMMBCDKwkK', '.KkKBAAMBCCDKWK.', '.KkKCBAABCDKkwK.',
+    '.KkkKBADBCDKkWK.', '.KkkKCLLLDKKkwK.', '..KkkKCllDK.KWK.', '..KKKKKBCK..KK..', '......KKK.......',
   ],
   frontL: [
-    '.....KKKKKK.....', '...KKhhhhkkKK...', '..KhHhhhKkkkkK..', '.KhHhhhKwWkkkkK.', '.KhKKKKKKKWwkkK.', '.KKKAABKKBKWkkkK',
-    '.KKBAABBBBKwkkkK', '.KBBBABBBCKWkkkK', 'KMMMMMABBMMMwkkK', 'KMeEMMMMEeMMWkkK', '.KMMMMAMMMMKwkkK', '..KCMAAMMBCKWkkK',
-    '..KAAAAABBCKwkkK', '...KDAAABCDKWkK.', '...KDBBBCDKkwkK.', '...KLLLBCDKkWkK.', '....KlABDKkkwK..', '....KBBCKKKKK...',
-    '.....KKKK.......',
+    '.....KKKKKK.....', '...KKhhhhkkKK...', '..KhHhhhKkkkkK..', '.KhHhhKwWkkkkkK.', '.KhKKKKKKWwkkkkK', '.KKKAABKKKWkkkkK',
+    '.KBBBABBBCKwkkkK', 'KMMMMMABMMMMWkkK', '.KeEMMMMEeMMwkkK', '.KMMMMAMMMMKWkkK', '..KCMAAMMBCKwkkK', '..KAAAAABBCKWkK.',
+    '...KDAAABCDKwkK.', '...KDBBBCDKkWkK.', '...KLLLBCDKkwK..', '....KlABDKkkWK..', '....KBBCKKKKK...', '.....KKKK.......',
   ],
   sideL: [
-    '.....KKKKKK.....', '...KKhhhhhkKK...', '..KhHHhhhhhkkK..', '.KhhkwWhhhhhkkK.', '.KKKKKkWwhhhhkK.', '.KKABKkkWWhhhkkK',
-    '.KAABBKkkwWhhhkK', '.KAABBCKkkWwhhkK', 'KMMMMMMKkkwWhhkK', 'KMEeMMMKkkkWhkkK', '.KMMMMMKkkkwhkkK', 'KAAMMBBCKkkWkkkK',
-    'KAABBBBCKkkwkkkK', '.KCBBBCDKkkWkkK.', '..KBBBCDKkkwkkK.', '.KLLBCDFKkWkkkK.', '.KlBCDFKKkwkkK..', '..KCDFKKkWkkK...',
-    '...KKK.KKKKK....',
+    '.....KKKKKK.....', '...KKhhhhhkKK...', '..KhHHhhhhhkkK..', '.KhkwWhhhhhhkkK.', '.KKKKKwWhhhhhkkK', '.KAABBKkwWhhhkkK',
+    '.KAABBCKkkWwhhkK', 'KMMMMMMKkkwWhhkK', 'KMEeMMMKkkkWhkkK', '.KMMMMMKkkkwhkkK', 'KAAMMBBCKkkWkkkK', 'KAABBBBCKkkwkkK.',
+    '.KCBBBCDKkkWkkK.', '..KBBBCDKkkwkkK.', '.KLLBCDFKkWkkK..', '.KlBCDFKKkwkkK..', '..KCDFKKkWkKK...', '...KKK.KKKK.....',
   ],
   backL: [
-    '.....KKKKKK.....', '...KKhhhhhkKK...', '..KkkhHHhhhkkK..', '.KkkkkhHhhhhkkK.', '.KkkwWkkhhhhhkK.', 'KKkkkwWkkhhhhkkK',
-    'KBKkkkWwkkhhhkkK', 'KMKkkkwWkkkhhhkK', 'KMKKkkkWkkkkhhkK', 'KMKBKkkwkkkkkhkK', 'KKBCKkkWkkkkkkkK', 'KBBCKkkwkkkkkkkK',
-    'KCCDKkkWkkkkkkkK', '.KDDKkwWkkkkkkK.', '..KKKkWkkkkkkkK.', '....KkwkkkkkkkK.', '....KWWkkkkkkK..', '....KKKKKKKKK...',
-    '................',
+    '.....KKKKKK.....', '...KKhhhhhkKK...', '..KkkhHHhhhkkK..', '.KkkkkhHhhhhkkK.', 'KkkkwWkkhhhhhkkK', 'KKkkkwWkkhhhhkkK',
+    'KBKkkkWwkkhhhkkK', 'KMKKkkkWkkkhhhkK', 'KMKCKkkwkkkkhhkK', 'KKBCKkkWkkkkkhkK', 'KBBCKkkwkkkkkkkK', 'KCCDKkkWkkkkkkK.',
+    '.KDDKkwWkkkkkkK.', '..KKKkWkkkkkkkK.', '....KkwkkkkkkK..', '....KWWkkkkkkK..', '....KKKKKKKKK...', '................',
   ],
   away: [
-    '.....KKKKKK.....', '...KKhhhhkkKK...', '..KhHHhhhkkkkK..', '.KhHHhhhkhkkkkK.', '.KhHhhhkhhkkkkK.', 'KhHhhhkhhkkkkkkK',
-    'KhHhhkhhkkkkkkkK', 'KhhhkhhkkkkhkkkK', 'KhhkhhkkkkhkkkkK', 'KhkhhkkkkhkkkkkK', 'KkhhkkkkhkkkkkkK', 'KkhhkkkhkkkkkkkK',
-    'KkhhkkhkkkkkkkK.', 'KWkhkhkkkkkkkkK.', 'KwkkhhkkkkkkkK..', 'KWkkhkkkkkkkkK..', 'KwKkkkkkkkkKK...', '.KKKKKKKKKK.....',
-    '................',
+    '.....KKKKKK.....', '...KKhhhhkkKK...', '..KhHHhhhkkkkK..', '.KhHhhhkhkkkkkK.', 'KhHhhhkhhkkkkkkK', 'KhHhhkhhkkkkkkkK',
+    'KhhhkhhkkkkhkkkK', 'KhhkhhkkkkhkkkkK', 'KhkhhkkkkhkkkkkK', 'KkhhkkkkhkkkkkkK', 'KkhhkkkhkkkkkkkK', '.KhhkkhkkkkkkkK.',
+    'KWkhkhkkkkkkkkK.', 'KwkkhhkkkkkkkK..', 'KWkkhkkkkkkkkK..', 'KwKkkkkkkkkKK...', '.KKKKKKKKKK.....', '................',
   ],
   side: [
-    '.....KKKKKK.....', '...KKhhhhhkKK...', '..KhHHHhhkkkkK..', '.KhHHHhhkkkkkkK.', '.KhHhhhkkkkKKKK.', 'KhHhhhkkkkKBAKK.',
-    'KhhhhkkkkKBBAAK.', 'KhhhkkkkKCBBAAK.', 'KhhkkkkkKMMMMMMK', 'KhkkkkkkKMMMeEMK', 'KhkkkkkkKMMMMMK.', 'KkkkkkkKCBBMMAAK',
-    'KkkkkkkKCBBBBAAK', '.KkkkkkKDCBBBCK.', '.KkkkkkKDCBBBK..', '.KkkkkkKFDCBLLK.', '..KkkkkKKFDCBlK.', '...KKkkkKKFDCK..',
-    '.....KKKK.KKK...',
+    '.....KKKKKK.....', '...KKhhhhhkKK...', '..KhHHHhhkkkkK..', '.KhHHhhkkkkkkkK.', 'KhHhhhkkkkKKKKK.', 'KhhhhkkkkKBBAAK.',
+    'KhhhkkkkKCBBAAK.', 'KhhkkkkkKMMMMMMK', 'KhkkkkkkKMMMeEMK', 'KhkkkkkkKMMMMMK.', 'KkkkkkkKCBBMMAAK', '.KkkkkkKCBBBBAAK',
+    '.KkkkkkKDCBBBCK.', '.KkkkkkKDCBBBK..', '..KkkkkKFDCBLLK.', '..KkkkkKKFDCBlK.', '...KKkkKKKFDCK..', '.....KKKK.KKK...',
   ],
 };
 const DOTS: Record<string, readonly [string, number]> = { K: ['hair', 0], k: ['hair', 1], h: ['hair', 2], H: ['hair', 4], W: ['white', 5], w: ['white', 3], M: ['ink', 0], E: ['light', 4], e: ['light', 3], A: ['face', 5], B: ['face', 4], C: ['face', 3], D: ['face', 2], F: ['face', 1], L: ['ink', 3], l: ['ink', 4] };
 // --- HER HEAD. It is one of eight, dot for dot (the least turn would make another face of a handful of dots): while she is upright, the head she stands with.
 interface Head { c: V3; ff: V3; fl: V3; fu: V3; at: (x: number, y: number, z: number) => V3; look: number; /** Which of the eight it is; none: bowed or thrown so far that it is laid as a solid. */ of: WuSide | null }
-function headOf(h: RBones, st: Stage): Head {
+function headOf(h: RBones, st: Stage, solid = false): Head {
   const [f0, l0, u0] = h.face;
   let ff = f0, fl = l0, fu = u0, c = h.head, of: WuSide | null = null;
-  if (u0[2] > 0.3) {
+  if (u0[2] > 0.3 && !solid) {
     const yaw = Math.atan2(f0[1], f0[0]) / D, tilt = Math.asin(clamp(f0[2], -1, 1)) / D, az = Math.abs(((yaw + 540) % 360) - 180) < 32 ? 0 : Math.round(yaw / 45) * 45, el = Math.abs(tilt) < 24 ? 2 : Math.round(tilt / 20) * 20;
     ff = [cos(el) * cos(az), cos(el) * sin(az), sin(el)]; fl = [-sin(az), cos(az), 0]; fu = norm(cross(ff, fl));
     // (it lies the same way on the dots, whatever the rest of her does)
@@ -423,9 +453,9 @@ function head(b: Solid7, m: RStuffs, h: RBones, H: Head, st: Stage): void {
   const { at, c } = H, eye = st.eye;
   if (H.of) {
     const [x, y] = st.at(c), X = Math.floor(x), Y = Math.floor(y), z = st.near(c);
-    HEADS[H.of].forEach((row, j) => { for (let i = 0; i < row.length; i++) { const q = DOTS[row[i]]; if (!q) continue; const dx = (i - 7.5) / 8, dy = (j - 9) / 9.6; b.skins.push({ x: X + i - 8, y: Y + j - 9, z: z + 6.0 * Math.sqrt(Math.max(0, 1 - dx * dx - dy * dy)), n: eye, p: c, name: 'head', m: m[q[0]], tone: q[1] }); } });
+    HEADS[H.of].forEach((row, j) => { for (let i = 0; i < row.length; i++) { const q = DOTS[row[i]]; if (!q) continue; const dx = (i - 7.5) / 8, dy = (j - 8) / 8.8; b.skins.push({ x: X + i - 8, y: Y + j - 8, z: z + 6.0 * Math.sqrt(Math.max(0, 1 - dx * dx - dy * dy)), n: eye, p: c, name: 'head', m: m[q[0]], tone: q[1] }); } });
     // (the light sees a head there)
-    const R = (d: number, [z0, r]: readonly [number, number]): V3 => at(r * cos(d), r * sin(d), z0), rows = [[7.6, 2], [5, 5], [0, 5.8], [-4, 4.6], [-7, 1.6]] as const;
+    const R = (d: number, [z0, r]: readonly [number, number]): V3 => at(r * cos(d), r * sin(d), z0), rows = [[7.0, 2], [4.6, 5], [0, 5.8], [-4, 4.6], [-7, 1.6]] as const;
     for (let i = 0; i < rows.length - 1; i++) for (let j = 0; j < 8; j++) { const A = R(j * 45, rows[i]), B = R(j * 45, rows[i + 1]), C1 = R(j * 45 + 45, rows[i + 1]), E1 = R(j * 45 + 45, rows[i]); b.ghosts.push([A, B, C1], [A, C1, E1]); }
     return;
   }
@@ -465,13 +495,16 @@ function head(b: Solid7, m: RStuffs, h: RBones, H: Head, st: Stage): void {
 }
 /** ONE THICK BRAID, from behind her left ear over the shoulder and down before her to the belt; the white strand goes through it; it swings. */
 function braid(b: Solid7, m: RStuffs, h: RBones, H: Head, p: RPose): void {
-  const on = trunk(h), [cf, cl, cu] = h.chest, P: V3[] = [H.at(0.6, 4.6, -5.6), sum(h.neck, mul(cl, 5.0), mul(cf, 2.2), mul(cu, 1.0)), sum(h.neck, mul(cl, 5.8), mul(cf, 5.0), mul(cu, -1.8)), on(8.2, 44, 3.0), on(3.6, 42, 3.4), on(-1.6, 42, 4.0)];
+  const on = trunk(h), [cf, cl, cu] = h.chest, P: V3[] = [H.at(0.6, 4.6, -5.2), sum(h.neck, mul(cl, 5.0), mul(cf, 2.2), mul(cu, 1.0)), sum(h.neck, mul(cl, 5.8), mul(cf, 5.0), mul(cu, -1.8)), on(7.8, 45, 2.6), on(3.2, 45, 2.9), on(-3.2, 47, 4.2)];
   const at = (t: number): V3 => { const x = clamp(t) * (P.length - 1), i = Math.min(P.length - 2, Math.floor(x)), k = x - i, a = P[Math.max(0, i - 1)], q = P[i], r = P[i + 1], z = P[Math.min(P.length - 1, i + 2)], g = [0, 1, 2].map((c) => 0.5 * (2 * q[c] + (r[c] - a[c]) * k + (2 * a[c] - 5 * q[c] + 4 * r[c] - z[c]) * k * k + (3 * q[c] - a[c] - 3 * r[c] + z[c]) * k ** 3)) as unknown as V3, w = Math.max(0, t - 0.3) / 0.7; return add(g, [p.bx * w * w, p.by * w * w, 0]); };
-  const n = 11;
+  // (eight plaits, laid over one another by turns from the left and from the right)
+  const n = 8;
   for (let i = 0; i < n; i++) {
-    const t = (i + 0.5) / n, q = at(t), d = norm(sub(at(Math.min(1, t + 0.04)), at(Math.max(0, t - 0.04)))), f = sq(cf, d, cl), s = cross(d, f), g = i % 2 ? 1 : -1, r = mix(2.3, 1.7, t), w = norm(add(d, mul(s, g * 0.75)));
-    b.ball(`plait${i}`, i % 4 === 1 ? m.white : m.hair, sum(q, mul(s, g * 0.7), mul(f, 0.2 * g)), mul(cross(w, f), r * 0.78), mul(f, r * 0.8), mul(w, r * 1.12), 3, 6, i % 2 ? 0.05 : -0.03);
+    const t = (i + 0.5) / n, q = at(t), d = norm(sub(at(Math.min(1, t + 0.05)), at(Math.max(0, t - 0.05)))), f = sq(cf, d, cl), s = cross(d, f), g = i % 2 ? 1 : -1, r = mix(2.5, 1.9, t), w = norm(add(d, mul(s, g * 0.9)));
+    b.ball(`plait${i}`, m.plait, sum(q, mul(s, g * 0.8), mul(f, 0.35 * g)), mul(cross(w, f), r * 0.72), mul(f, r * 0.8), mul(w, r * 1.15), 3, 6, i % 2 ? 0.05 : -0.02);
   }
+  // (the white strand goes from side to side through them)
+  for (let i = 0; i < 2 * n; i++) { const w = (k: number): V3 => { const t = clamp(k / (2 * n)), q = at(t), d = norm(sub(at(Math.min(1, t + 0.05)), at(Math.max(0, t - 0.05)))), f = sq(cf, d, cl), s = cross(d, f); return sum(q, mul(f, mix(2.6, 2.0, t)), mul(s, 1.5 * Math.sin(k * 1.5708 + 0.6))); }, A = w(i), B = w(i + 1), a = norm(cross(sub(B, A), cf), cl); if (i % 4 === 3) continue; b.quad('strand', m.white, add(A, mul(a, 0.6)), add(B, mul(a, 0.6)), sub(B, mul(a, 0.6)), sub(A, mul(a, 0.6))); }
   const z = at(1), d = norm(sub(z, at(0.93)));
   b.ball('tie', m.silver, z, mul(sq(cf, d, cl), 1.5), mul(cross(d, sq(cf, d, cl)), 1.5), mul(d, 0.9), 3, 6);
   b.loft('tuft', m.hair, along([{ p: add(z, mul(d, 0.8)), x: 1.2, y: 1.2 }, { p: add(z, mul(d, 2.4)), x: 1.7, y: 1.5 }, { p: add(z, mul(d, 5.4)), x: 0.3, y: 0.3 }], cf, 5), { cap: [true, true] });
@@ -481,10 +514,10 @@ function braid(b: Solid7, m: RStuffs, h: RBones, H: Head, p: RPose): void {
 export const CROWN5 = [0, 1, 2, 3, 4].map((i) => IVORY.map(([r, g, c]) => [r > 128 ? r - 1 - i : r + 1 + i, g, c] as const));
 export const CROWN5_LIT = [2, 2, 3, 3, 4, 4, 5].map((t) => LIGHT[t]);
 /** Where they stand round her head (0 before her, 180 behind), in the order in which they are lit; how long each is; how far it leans out. */
-export const ROUND = [[180, 12.6, 0.22], [-130, 12.0, 0.32], [130, 12.0, 0.32], [-80, 10.6, 0.42], [80, 10.6, 0.42]] as const;
+export const ROUND = [[180, 9.8, 0.14], [-130, 9.8, 0.3], [130, 9.8, 0.3], [-80, 9.4, 0.46], [80, 9.4, 0.46]] as const;
 // --- HER CROWN: a band of tarnished silver from ear to ear round the back of her head, and in it five long bones as thick as fingers: a high collar of them
 function crown(b: Solid7, m: RStuffs, H: Head, dead: number, t: number, marked = false): void {
-  const { at, fu, ff, fl } = H, RX = 6.3, RY = 6.1, OX = -0.3, Z = 4.6;
+  const { at, fu, ff, fl } = H, RX = 6.3, RY = 6.1, OX = -0.3, Z = 4.0;
   const ringAt = (z: number, o: number): V3[] => Array.from({ length: 15 }, (_, j) => { const d = 60 + (240 * j) / 14; return at(OX + (RX + o) * cos(d), (RY + o) * sin(d), z); });
   b.loft('band', m.silver, [ringAt(Z - 1.1, 0.1), ringAt(Z - 1.0, 0.9), ringAt(Z + 0.9, 1.0), ringAt(Z + 1.0, 0.1)], { open: true });
   ROUND.forEach(([d, L, lean], i) => {
@@ -543,12 +576,12 @@ function scythe(b: Solid7, m: RStuffs, h: { butt: V3; top: V3; way: V3; blade: V
   }
   if (hot) toned(b, from, m.light, 4);
   // THE RAVEN'S SKULL under which it sits: a round brain pan on the haft's head, a deep eye, the long beak over the blade's back, hooked at its end
-  const bk = norm(add(blade, mul(way, -0.06))), bu = sq(way, bk), c = sum(top, mul(way, 1.0), mul(blade, -0.4)), row = (x: number, y: number, u: number, l: number, w: number): V3[] => [[0, u], [0.8, u * 0.6], [1, 0], [0.75, -l * 0.7], [0, -l], [-0.75, -l * 0.7], [-1, 0], [-0.8, u * 0.6]].map(([a, h1]) => sum(c, mul(bk, x), mul(bu, y + h1), mul(n, a * w)));
+  const bk = norm(add(blade, mul(way, -0.06))), bu = sq(way, bk), c = sum(top, mul(way, 1.0), mul(blade, -0.4)), row = (x: number, y: number, u: number, l: number, w: number): V3[] => [[0, u], [0.8, u * 0.6], [1, 0], [0.75, -l * 0.7], [0, -l], [-0.75, -l * 0.7], [-1, 0], [-0.8, u * 0.6]].map(([a, h1]) => sum(c, mul(bk, x * 1.1), mul(bu, (y + h1) * 1.12), mul(n, a * w * 1.12)));
   b.loft('skull', m.bone, [row(-4.4, -0.2, 1.0, 1.2, 1.0), row(-3.2, 0, 2.4, 2.2, 2.3), row(-1.0, 0.3, 3.0, 2.6, 2.8), row(1.4, 0.2, 2.5, 2.4, 2.4), row(3.0, 0, 1.7, 1.8, 1.7)], { cap: [true, true] });
   b.loft('beak', m.bone, [row(2.8, 0.1, 1.5, 1.0, 1.5), row(5.6, 0.4, 1.4, 1.0, 1.2), row(8.6, 0.1, 1.2, 0.9, 0.9), row(11.0, -0.8, 0.8, 0.9, 0.6), row(12.4, -2.2, 0.2, 0.5, 0.3)], { cap: [true, true], dk: () => -0.05 });
   b.loft('jaw', m.bone, [row(1.6, -2.2, 0.5, 0.9, 1.4), row(5.4, -1.5, 0.4, 0.7, 1.0), row(9.4, -1.2, 0.2, 0.4, 0.5)], { cap: [true, true], dk: () => -0.2 });
   const f1 = b.tris.length;
-  for (const s of [-1, 1]) { b.block('socket', m.ink, sum(c, mul(bk, 0.9), mul(bu, 0.6), mul(n, s * 2.3)), mul(bk, 1.35), mul(bu, 1.25), mul(n, 0.75)); b.block('slit', m.ink, sum(c, mul(bk, 5.0), mul(bu, 0.7), mul(n, s * 1.1)), mul(bk, 0.9), mul(bu, 0.4), mul(n, 0.35)); }
+  for (const s of [-1, 1]) { b.block('socket', m.ink, sum(c, mul(bk, 1.0), mul(bu, 0.7), mul(n, s * 2.3)), mul(bk, 1.4), mul(bu, 1.3), mul(n, 0.7)); b.block('slit', m.ink, sum(c, mul(bk, 5.0), mul(bu, 0.7), mul(n, s * 0.9)), mul(bk, 0.9), mul(bu, 0.4), mul(n, 0.34)); }
   toned(b, f1, m.ink, 0);
   void t;
 }
@@ -566,11 +599,17 @@ function soul(b: Solid7, m: RStuffs, c: V3, t: number, big: number, lean: V3, si
 export function layRaven(p: RPose, side: WuSide, a: RAround = {}, st: Stage = turnedStage(stage('front', 0, 0, { w: 8, h: 8 }), SPIN[side])): { b: Solid7; bones: RBones } {
   const b = new Solid7(), m = ravenStuffs(b), h = ravenBones(p), t = a.t ?? 0;
   if (a.only !== 'scythe') {
-    const H = headOf(h, st);
-    legs(b, m, h); dress(b, m, h, p); bodice(b, m, h); arms(b, m, h, p); mantle(b, m, h, p, litOf(st)); head(b, m, h, H, st); braid(b, m, h, H, p); crown(b, m, H, a.dead ?? 0, t, a.marked);
+    const over1 = ((p.tumble % 360) + 360) % 360, turned = over1 > 3 && over1 < 357, H = headOf(h, st, turned || p.shut > 0.7);
+    legs(b, m, h); dress(b, m, h, p); bodice(b, m, h); if (!turned) keepsakes(b, m, h, st, [p.sx, p.sy, 0]); arms(b, m, h, p); mantle(b, m, h, p, litOf(st)); head(b, m, h, H, st); braid(b, m, h, H, p); crown(b, m, H, a.dead ?? 0, t, a.marked);
     if (p.on < 0.15 && !p.thrown && !a.bare && p.gone < 0.4) { const fd = norm(sub(h.haL, h.elL)), fwd = norm(add(fd, [0, 0, -fd[2] * 0.7])), up = sq([0, 0, 1], fwd, h.chest[0]); soul(b, m, at3(h.haL, fwd, 2.6, up, 1.6), t, a.flame ?? 1, [p.sx * 0.05, p.sy * 0.05, 0], side); }
   }
   if (a.only !== 'her' && !p.thrown && p.gone < 0.9) scythe(b, m, h, p.grow, p.edge, t, { look: a.scythe, rag: [p.sx, p.sy, 0] });
+  if (p.tumble) {
+    // (once round the line of her own body, as she shoots along the floor)
+    const A = h.hips[2], T = p.tumble, c = add(h.waist, mul(A, 2)), way = (n: V3): V3 => sum(mul(n, cos(T)), mul(cross(A, n), sin(T)), mul(A, dot(A, n) * (1 - cos(T)))), turn = (v: V3): V3 => { const q = add(c, way(sub(v, c))); return [q[0], q[1], Math.max(0.3, q[2])]; };
+    for (const x of b.tris) { (x as { p: unknown }).p = x.p.map(turn); x.n = way(x.n); }
+    b.dots.forEach((d) => { d.p = turn(d.p); });
+  }
   return { b, bones: h };
 }
 export interface RPainted { px: Px; drawn: Drawn7; bones: RBones; at: (p: V3) => readonly [number, number] }
