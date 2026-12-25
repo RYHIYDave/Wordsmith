@@ -95,7 +95,7 @@ void fragment() {
 		c = mix(c, c * warm + mix(vec3(0.10, 0.062, 0.0), vec3(0.14, 0.02, 0.035), hot), L * lamp.w);
 		// (the wall it starts from goes dark and swells before it runs; the ring's own edge is lit)
 		if (clench.w > 0.0) { float near = clamp(1.0 - abs(x - clench.z * 372.0) / (90.0 + 130.0 * clench.w), 0.0, 1.0); c = mix(c, c * vec3(1.7, 0.62, 0.72) + vec3(0.10, 0.0, 0.02), floor(near * clench.w * 4.0 + 0.5) / 4.0); }
-		if (ring > 0.2) { float e = (x0 - clench.x) * clench.z; float d = e < 0.0 ? 1.0 + 0.55 * floor(ring * 4.0) / 4.0 : 1.0 - 0.62 * floor(ring * 4.0 + 0.5) / 4.0; c *= d; if (e < -4.0 && e > -13.0 && gn(q * 0.05) > 0.42) c = c * 1.35 + vec3(0.10, 0.03, 0.045); }
+		if (ring > 0.2) { float e = (x0 - clench.x) * clench.z; float d = e < 0.0 ? 1.0 + 0.55 * floor(ring * 4.0) / 4.0 : 1.0 - 0.36 * floor(ring * 4.0 + 0.5) / 4.0; c *= d; if (e < -4.0 && e > -13.0 && gn(q * 0.05) > 0.42) c = c * 1.35 + vec3(0.10, 0.03, 0.045); }
 		if (spilt.z > 0.0) {
 			// THE AMBER: level, at the height it stands; what of him rises before it hides it, what lies under it is under it
 			vec2 p = vec2(x, 2.0 * (spilt.w * C30 - S));
@@ -103,8 +103,8 @@ void fragment() {
 			float up_ = 0.0;
 			if (lip > 0.4 && e > -90.0 && e < 9.0 * lip) {
 				// (what of the roll is seen here: the highest of it that stands before this place)
-				for (int i = 12; i > 0; i--) {
-					float j = lip * float(i) / 12.0;
+				for (int i = 22; i > 0; i--) {
+					float j = lip * float(i) / 22.0;
 					vec2 p_ = vec2(x, 2.0 * ((spilt.w + j) * C30 - S));
 					float e_ = flood(p_, spilt, t);
 					if (rolls(e_) >= j) { p = p_; e = e_; up_ = j; break; }

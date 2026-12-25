@@ -1,5 +1,5 @@
 ## (checks) THE DROWNED EYE, HE EATS THE FLOOR (act1/eye_feast.gd): `--only=eyefeast --eyefight=1`.
-##   `--what=film --secs=30 --script=arm,bite,...`   his fight played by a hand, for a film (`--write-movie`); sounds.json beside it
+##   `--what=film --secs=30 --plan=arm@8.5@7,...`   his fight played by a hand, for a film (`--write-movie`); sounds.json beside it; `--intro=1` his entrance first, `--bare=1` no writing
 ##   `--what=stills --at=bite:1.3,arm:0.9 --stand=4,4`   that move at that second, a picture each
 ##   `--what=deadly --secs=170 --heroes=warrior,mage --hands=middling,never`  how long, how often struck, by what (printed)
 ##   `--what=rules`   the stone taken and put back, and what may stand where
@@ -221,7 +221,7 @@ func _eye_dangers(boss, t: float, dangers: Array, warned: Array) -> Array:
 			if d < Feast.BITE["run"]:
 				put.call("surge%.1f" % (f.time - s["t"]), "surge", (d - 2.6) / Feast.BITE["fast"] - float(s["t"]), func(p): return st.call(p).distance_to(s["at"]) < Feast.BITE["run"])
 	var M2: Dictionary = f.mv
-	if M2.is_empty():
+	if not M2.has("k"):
 		return begun
 	var tt: float = M2["t"]
 	var key := "%s@%.1f" % [M2["k"], f.time - tt]
@@ -343,6 +343,16 @@ func _film() -> void:
 	b.title = "The Drowned Eye"
 	# (his ground met already: his name and his line are his entrance's)
 	M.stone.met = true
+	# (`--intro=1`: his entrance played before it, in the same run)
+	var intro: bool = M._arg("intro") == "1"
+	load("res://scripts/boss_cine.gd").BOSS_INTROS = intro
+	# (`--bare=1`: the picture alone: no buttons, flask, map, badges, names, no word; his weapon without words on it: no fire, no POWER)
+	if M._arg("bare") == "1":
+		for i in 3:
+			h.loadout.front[i] = []
+			h.loadout.behind[i] = []
+		M.loot.derive()
+		M.get_tree().process_frame.connect(_bare)
 	# (no drops, no level, no page of a new word over his end: held back for the film)
 	b.xp = 0.0
 	b.summoned = true
@@ -352,6 +362,8 @@ func _film() -> void:
 	h._place()
 	var tree: SceneTree = M.get_tree()
 	var t := 0.0
+	if intro:
+		_record()
 	while not M.stone.on_stone() and t < 9.0:
 		_go(G.at(G.len + 1.0) - h.world)
 		await tree.process_frame
@@ -375,21 +387,13 @@ func _film() -> void:
 	for i in 20:
 		await tree.process_frame
 	print("FILM FROM %d" % Engine.get_frames_drawn())
-	# (its pictures as the phone has them, each by its number; its sound is the recording's)
-	if M._arg("frames") != "":
-		DirAccess.make_dir_recursive_absolute(M._arg("frames"))
-		var jobs: Array = []
-		RenderingServer.frame_post_draw.connect(func() -> void:
-			var im: Image = M.get_viewport().get_texture().get_image()
-			var n := Engine.get_frames_drawn()
-			jobs.append(WorkerThreadPool.add_task(func(): im.save_jpg("%s/%05d.jpg" % [M._arg("frames"), n], 0.93)))
-			# (a job not waited for keeps its picture)
-			while not jobs.is_empty() and (jobs.size() > 8 or WorkerThreadPool.is_task_completed(jobs[0])):
-				WorkerThreadPool.wait_for_task_completion(jobs.pop_front()))
-	var heard = null
-	if M._arg("soundlog") != "":
-		heard = load("res://scripts/sfx_log.gd").put_on(M, func(): return Engine.get_frames_drawn())
-		heard.boss = b
+	if not intro:
+		_record()
+	if intro and b.cine != null:
+		print("FILM ENTRANCE %d" % Engine.get_frames_drawn())
+	while is_instance_valid(b) and b.cine != null:
+		await tree.process_frame
+	print("FILM ENTERED %d" % Engine.get_frames_drawn())
 	var f = null
 	t = 0.0
 	while (f == null or f.mode == "idle") and t < 6.0:
@@ -410,7 +414,7 @@ func _film() -> void:
 		await tree.process_frame
 		var dt: float = M.get_process_delta_time()
 		t += dt
-		if quick > 1.0 and f.mode == "belly" and b.life < life_was:
+		if quick != 1.0 and f.mode == "belly" and b.life < life_was:
 			b.life = maxf(1.0, b.life - (life_was - b.life) * (quick - 1.0))
 		# (his acts end where the plan says so: "drink", "close"; till then his life stands over their marks)
 		if not spots.is_empty() and f.mode == "fight":
@@ -465,9 +469,40 @@ func _film() -> void:
 			t += M.get_process_delta_time()
 			# (no word of the quest's over his end)
 			M.loot.msgs.clear()
-	if heard != null:
-		heard.write(M._arg("soundlog"))
+	if _heard != null:
+		_heard.write(M._arg("soundlog"))
 	print("FILM TO %d; most held %.1f MB; %s" % [Engine.get_frames_drawn(), most / 1048576.0, str(M._monsters.used)])
+
+
+var _heard = null
+func _record() -> void:
+	# (its pictures as the phone has them, each by its number; its sound is the recording's)
+	if M._arg("frames") != "":
+		DirAccess.make_dir_recursive_absolute(M._arg("frames"))
+		var jobs: Array = []
+		RenderingServer.frame_post_draw.connect(func() -> void:
+			var im: Image = M.get_viewport().get_texture().get_image()
+			var n := Engine.get_frames_drawn()
+			jobs.append(WorkerThreadPool.add_task(func(): im.save_jpg("%s/%05d.jpg" % [M._arg("frames"), n], 0.93)))
+			# (a job not waited for keeps its picture)
+			while not jobs.is_empty() and (jobs.size() > 8 or WorkerThreadPool.is_task_completed(jobs[0])):
+				WorkerThreadPool.wait_for_task_completion(jobs.pop_front()))
+	if M._arg("soundlog") != "":
+		_heard = load("res://scripts/sfx_log.gd").put_on(M, func(): return Engine.get_frames_drawn())
+		_heard.boss = b
+
+
+func _bare() -> void:
+	for q in [M._hud, M.get("_mini"), M._speech]:
+		if q != null and is_instance_valid(q) and q.visible:
+			q.visible = false
+	if is_instance_valid(b):
+		b._said_t = 0.0
+	var T = M._touch
+	if T != null and is_instance_valid(T):
+		for q in [T] + T.get_children():
+			if q is CanvasItem:
+				q.modulate.a = 0.0
 
 
 ## (as a player that far on: no talent point waiting, no button for one over the picture)

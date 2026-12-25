@@ -163,7 +163,7 @@ void fragment() {
 	} else if (n == 255) { c = vec3(1.0, 0.31, 0.541); a *= 0.47; }
 	else {
 		if (bare < 0.5 && over < 7.0) c *= 0.72;
-		c = mix(c, vec3(1.0, 0.72, 0.5), hurt * step(0.5, float(tone >= 3)) * 0.5);
+		c = mix(c, vec3(1.0, 0.72, 0.5), hurt * step(0.5, float(tone >= 4)) * 0.24);
 	}
 	COLOR = vec4(c, a);
 	}

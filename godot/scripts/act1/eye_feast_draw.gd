@@ -863,7 +863,7 @@ static func _light(dt: float) -> void:
 			n.own.set_shader_parameter("eye", L)
 			n.own.set_shader_parameter("t", G["t"])
 			n.own.set_shader_parameter("run", runs if k in ["him", "near"] else 0.0)
-			n.own.set_shader_parameter("hurt", G["f"].struck if k in ["him", "near"] else 0.0)
+			n.own.set_shader_parameter("hurt", G["f"].struck if k in ["him", "near"] and float(G["end"]) < 0.0 else 0.0)
 			n.own.set_shader_parameter("bites", cuts)
 			n.own.set_shader_parameter("bitten", int(G.get("cut_n", 0)))
 			n.own.set_shader_parameter("isle", G.get("cut_isle", Vector4.ZERO))
@@ -2191,7 +2191,7 @@ const TEARS := 0.36
 ## (what slides out of it lands)
 const LANDS := 0.74
 const BURSTS := 0.80
-const OUT := 2.5
+const OUT := 3.4
 static func ending(dt: float, hero) -> void:
 	var f = G["f"]
 	if f == null:
@@ -2211,18 +2211,22 @@ static func ending(dt: float, hero) -> void:
 	if e < TEARS:
 		G["fly"] = []
 	# (his blow's sparks and dust, the numbers, the marks on the floor: none of them in his end, till he is gone)
-	_clear(e < 7.8)
+	_clear(e < 8.7)
 	if was < TEARS and e >= TEARS and not Inside.now.is_empty():
 		hero.kick(9.0)
 	if not Inside.now.is_empty():
 		# (it takes the hero off their feet)
 		hero.ride_lift = maxf(0.0, 2.0 * sin(e * 7.0)) * sm(1.0, 1.4, e)
 		# (and carries the hero off, clear of what hangs there, so that they are seen in it)
-		var gone_ := 8.0 * sm(TEARS + 0.05, LANDS - 0.1, e) * (1.0 - sm(OUT - 0.7, OUT, e)) * dt
+		var gone_ := (2.6 + 9.0 * (1.0 - sm(LANDS, LANDS + 0.35, e))) * sm(TEARS, TEARS + 0.12, e) * (1.0 - sm(OUT - 0.7, OUT, e)) * dt
 		if gone_ > 0.0:
 			var now_: Vector2 = F.world_to_stone(G["S"], hero.world.x, hero.world.y)
 			if not G.has("carried"):
-				G["carried"] = -1.0 if now_.x > 5.0 else 1.0
+				# (away from where it comes down, but not where a wall is near)
+				var from_: float = 8.5 + float(Inside.L.get("e", Vector3.ZERO).x) / B.TILE
+				G["carried"] = 1.0 if now_.x > from_ else -1.0
+				if not B.inside(now_ + Vector2(3.2 * float(G["carried"]), 0.0), 0.5):
+					G["carried"] = -float(G["carried"])
 			var to := now_ + Vector2(float(G["carried"]), 0.42) * gone_
 			if B.inside(to, 0.5):
 				hero.world = F.stone_to_world(G["S"], to.x, to.y)
@@ -2291,7 +2295,7 @@ static func near() -> float:
 	if G.is_empty() or Inside.now.is_empty() or float(G["end"]) < 0.0:
 		return 0.0
 	# (and back again as it gushes, so that all of his floor is seen)
-	return sm(0.0, 0.22, float(G["end"])) * (1.0 - 0.85 * sm(BURSTS - 0.04, BURSTS + 0.4, float(G["end"])))
+	return sm(0.0, 0.22, float(G["end"])) * (1.0 - 0.85 * sm(BURSTS - 0.04, BURSTS + 0.8, float(G["end"])))
 
 
 static func near_at() -> Vector2:
@@ -2301,7 +2305,7 @@ static func near_at() -> Vector2:
 
 ## How high what was in his eye stands in him now, his own measure.
 static func tide() -> float:
-	return 15.0 * sm(0.9, 1.9, float(G["end"]))
+	return 15.0 * sm(1.6, 2.7, float(G["end"]))
 
 
 static func _bursts(_f) -> void:
@@ -2317,7 +2321,7 @@ static func _bursts(_f) -> void:
 	_tongue(at + Vector3(0, 6.0 - 40.0 * sm(BURSTS - 0.12, BURSTS + 0.1, e), -30), root, 0.5 - 0.3 * sm(BURSTS, BURSTS + 0.5, e), 0.0, 1.0, -300.0)
 	put("great", "peel", mini(11, k), at, 2000.0)
 	# WHAT WAS IN IT: one thick lobe slides out of the wound, sags, tears, lands; from there it runs out over all his floor (`_lip`)
-	if e >= TEARS and e < 1.9:
+	if e >= TEARS and e < 2.6:
 		var n: Flat = _flat("gush", "eye_feast_gush")
 		var fall: float = (at.y - _last_floor() * K) * C30 * DOT + 30.0
 		var x := clampf((e - TEARS) / (LANDS - TEARS), 0.0, 2.0)
@@ -2326,7 +2330,7 @@ static func _bursts(_f) -> void:
 		n.box = Rect2(-190, -20, 380, fall + 110.0)
 		# (at first before all that stands there; the bag, as it falls, lies on what has run out of it)
 		n.z_index = 1 if e < BURSTS + 0.24 else 0
-		for q in [["t", e], ["wide", (44.0 + 14.0 * sm(0.0, 0.6, x)) * (1.0 - 0.25 * sm(1.0, 1.8, e))], ["fall", fall], ["head", 1.1 * pow(x, 2.1) if x < 1.0 else 1.1], ["thin", sm(LANDS + 0.14, BURSTS + 0.6, e)], ["tail", 1.1 * sm(BURSTS + 0.26, BURSTS + 0.62, e)], ["gone", sm(1.5, 1.88, e)], ["open", sm(0.45, 1.25, x)], ["lies", 172.0 * sm(LANDS - 0.03, LANDS + 0.28, e)], ["hard", _strikes()], ["rim", 1.0 - sm(0.92, 1.15, e)], ["mid", Inside.middle(G["S"]) * 2.0 + Vector2(0, G["tip"]) - n.position]]:
+		for q in [["t", e], ["wide", (44.0 + 14.0 * sm(0.0, 0.6, x)) * (1.0 - 0.25 * sm(1.0, 1.8, e))], ["fall", fall], ["head", 1.1 * pow(x, 2.1) if x < 1.0 else 1.1], ["thin", sm(LANDS + 0.14, BURSTS + 0.6, e)], ["tail", 1.1 * sm(BURSTS + 0.26, BURSTS + 0.62, e)], ["gone", sm(2.2, 2.58, e)], ["open", sm(0.45, 1.25, x)], ["lies", 172.0 * sm(LANDS - 0.03, LANDS + 0.28, e)], ["hard", _strikes()], ["rim", 1.0 - sm(1.2, 1.6, e)], ["mid", Inside.middle(G["S"]) * 2.0 + Vector2(0, G["tip"]) - n.position]]:
 			n.material.set_shader_parameter(q[0], q[1])
 		if e > LANDS and e < 1.2 and randf() < 0.5:
 			drops(at + Vector3(0, 14.0 - fall / (C30 * DOT), 30.0), 1, 70.0, 150.0, 1)
@@ -2427,18 +2431,18 @@ static func _shins(K: float) -> void:
 
 ## How hard the gush still strikes what it made.
 static func _strikes() -> float:
-	return 0.15 + 1.1 * sm(LANDS - 0.05, LANDS + 0.1, float(G["end"])) * (1.0 - sm(1.1, 2.0, float(G["end"])))
+	return 0.15 + 1.1 * sm(LANDS - 0.05, LANDS + 0.1, float(G["end"])) * (1.0 - sm(1.4, 2.7, float(G["end"])))
 
 
 ## How far it has run over his floor, 0 to 1: fast where it lands, slower and slower.
 static func _runs() -> float:
-	return 1.0 - pow(1.0 - clampf((float(G["end"]) - LANDS) / 1.25, 0.0, 1.0), 1.7)
+	return 1.0 - pow(1.0 - clampf((float(G["end"]) - LANDS) / 1.75, 0.0, 1.0), 1.35)
 
 
 ## How high its front stands: knee-high to the hero; at his walls it lies down.
 static func _lip() -> float:
 	var e: float = G["end"]
-	return 17.0 * sm(LANDS, LANDS + 0.10, e) * (1.0 - sm(LANDS + 0.45, LANDS + 1.15, e))
+	return 17.0 * sm(LANDS, LANDS + 0.10, e) * (1.0 - sm(LANDS + 1.1, LANDS + 1.9, e))
 
 
 static func _spilt() -> Vector4:
