@@ -392,6 +392,11 @@ static func hold(m) -> void:
 	var act = m.h2.act if m.h2 != null else null
 	# (what is not wanted any more is let go of four times a second, not once: he and his shade with his words' pictures hold at most 45 MB)
 	m.art._trimmed = mini(m.art._trimmed, Time.get_ticks_msec() - 750)
+	# (turning, he passes sides he does not stay on: only what he stands on for a fifth of a second is fetched whole)
+	if int(m.get_meta("on_side", -1)) != here:
+		m.set_meta("on_side", here)
+		m.set_meta("on_since", Time.get_ticks_msec())
+	var stays: bool = Time.get_ticks_msec() - int(m.get_meta("on_since", 0)) > 200
 	for v in (beside if act == null else [here]):
 		m.art.want("idle", v)
 	if id == "wsboss:charge" or id == "wsboss:wheel":
@@ -402,9 +407,9 @@ static func hold(m) -> void:
 			# (the other side only once what he held before is gone)
 			if act != null and float(act["t"]) > 0.7:
 				m.art.want(l, back)
-	elif act == null or float(act["t"]) > float(m.h2.acts()[act["i"]]["long"]) - 0.9:
+	elif stays and (act == null or float(act["t"]) > float(m.h2.acts()[act["i"]]["long"]) - 0.9):
 		for l in ["charge", "gore", "stomp", "power", "flame", "frost", "lightning", "poison"]:
 			m.art.want(l, here)
-	if m.life < m.max_life * 0.6:
+	if m.life < m.max_life * 0.6 and stays:
 		m.art.want("fall", here)
 		m.art.want("foot", here)

@@ -10,7 +10,7 @@ const AR := preload("res://scripts/act3/ws_anew_rules.gd")
 const SfxLog := preload("res://scripts/sfx_log.gd")
 ## WHICH FILM (`--film=words|melds|fight`): his moves in the saddle in their order, `!`: the hero leads what it makes onto him; his melds, `!`: the hero strikes it out of his hands.
 const FILMS := {
-	"fight": [["power", "gore", "frost", "stomp", "flame", "lightning", "poison", "charge"], ["eruption", "hailstorm", "scald", "thunder", "avalanche", "contagion", "fumes", "frostbite"], 0.94],
+	"fight": [["power", "gore", "poison", "stomp", "flame", "frost", "lightning", "charge"], ["eruption", "hailstorm", "scald", "thunder", "avalanche", "contagion", "fumes", "frostbite"], 0.94],
 	"rest": [[], ["blight", "wildfire"], 0.53],
 	"words": [["power!", "flame!", "frost", "charge!", "lightning!", "poison", "charge!"], [], 0.96],
 	"melds": [[], ["eruption", "contagion", "scald!", "avalanche", "wildfire"], 0.53],
@@ -39,6 +39,7 @@ var _waited := 0.0
 var _t := 0.0
 var _from := 0
 var _held := Vector2.ZERO
+var _late := 0.0
 
 
 func _trial(cls: String, f: int) -> void:
@@ -149,6 +150,14 @@ func _hands() -> void:
 		return
 	if _leads():
 		return
+	# (`--bare=1`: his charges go through the middle of the floor: the hero stands between him and it till the boar's mind is made up, and only then steps out of its way)
+	if M._arg("bare") != "" and _b.h2.in_saddle():
+		var act = _b.h2.act
+		var soon: bool = act == null and (_lure or _next < SADDLE.size() and str(SADDLE[_next]) == "charge" or int(_b.h2.a1.get("fallDue", 0)) != 0)
+		if soon or act != null and _b.h2._id() == "wsboss:charge" and float(act["t"]) < float(AR.LOCK["charge"]) + 0.03:
+			h.auto_attack = false
+			_walk(_b.world + (Vector2(12, 12) - _b.world).normalized() * 3.0 - h.world, 0.2)
+			return
 	# (his last charge: he waits for it with the middle of the floor behind him)
 	if _lure:
 		if h.auto_attack or h.auto_dir == Vector2.ZERO:
@@ -451,6 +460,10 @@ func _direct() -> void:
 	if _lead == "lightning":
 		return
 	if int(A.get("windNext", 0)) != 0 or _next >= SADDLE.size() or float(A["wait"]) > 0.12:
+		return
+	if M._arg("bare") != "" and str(SADDLE[_next]) == "charge" and h.world.distance_to(_b.world + (Vector2(12, 12) - _b.world).normalized() * 3.0) > 0.8 and _late < 2.0:
+		_late += M.get_process_delta_time()
+		A["wait"] = 0.1
 		return
 	var id: String = str(SADDLE[_next]).trim_suffix("!")
 	var led: bool = str(SADDLE[_next]).ends_with("!")
