@@ -1,0 +1,195 @@
+## THE FLESHMANCER'S END in his last act, as his drawn page has it, each thing after the other: the beat that does not come, and a second of nothing; the
+## ribs crack at their roots and fall, one after another, and break the floor; the vessels go grey from the outside in; the heart drops, and lies; and his own
+## dead come for him: he holds on to his staff and is drawn down past it, one hand the last of him. Its fire burns a little longer, and goes out.
+## Its moments are its painter's (src/art/fleshmancer_end.ts END). Begun by flesh_fight_rules.gd died; it draws with flesh_heart_fx.gd what is left.
+extends Node
+
+const Iso := preload("res://scripts/iso.gd")
+const HeartFx := preload("res://scripts/flesh_heart_fx.gd")
+## (when each rib gives, and how long it falls)
+const GIVES := [1.2, 1.46, 1.98, 1.72, 2.4, 2.2]
+const FALLS := 0.46
+const SHUDDER := 0.14
+
+var ai
+var fx
+var m
+var at := Vector2.ZERO
+var t := 0.0
+var high := 0.0
+var from := Vector2.ZERO
+var to := Vector2.ZERO
+var E: Dictionary
+var _done := {}
+var _way: Array = []
+var _staff: Sprite2D = null
+
+
+func begin(rules, who) -> void:
+	ai = rules
+	fx = rules.fx
+	m = who
+	at = m.world
+	E = HeartFx._heart["end"]
+	high = ai.heart_at.z
+	from = Vector2(ai.heart_at.x, ai.heart_at.y)
+	to = from
+	# (it falls clear of him and of his staff: to the side it hangs on)
+	if from.distance_to(at) < 2.3:
+		var sd: float = 1.0 if (from - at).dot(fx.RIGHT) >= 0.0 else -1.0
+		for q in [fx.RIGHT * 2.2 * sd, fx.RIGHT * -2.2 * sd, fx.UP * 2.0]:
+			if ai._open(at + q, 0.4):
+				to = at + q
+				break
+	for i in HeartFx.FEET.size():
+		# (away from him, whichever side of it he is on)
+		var up: float = (at - fx.root(i)).dot(fx.UP)
+		_way.append(-1.0 if up < 0.0 else 1.0)
+	m.modulate.a = 0.0
+
+
+func _once(what: String, when: float) -> bool:
+	if t < when or _done.has(what):
+		return false
+	_done[what] = true
+	return true
+
+
+func _process(dt: float) -> void:
+	t += dt
+	if not is_instance_valid(fx):
+		queue_free()
+		return
+	var there := is_instance_valid(m)
+	if there:
+		m.modulate.a = 0.0
+		ai.soften(m.mgr.sfx, ai.STEAD)
+	var hero = ai.hero_ if is_instance_valid(ai.hero_) else null
+	fx.begin(dt)
+	fx.lights.clear()
+	fx.beat = -1.0
+	fx.lump = Vector2(-1, 0)
+	fx.grown = 1.0
+	var gone: float = ai.smooth((t - 7.6) / 1.0)
+	# --- the light: it stands full, and waits; then there is only his skull's
+	var live: float = 1.0 - ai.smooth((t - float(E["still"]) + 0.1) / 0.45)
+	fx.glows = 0.62 * live
+	fx.heart_scr = fx.scr(Vector3(from.x, from.y, high + HeartFx.MID))
+	fx.light_at = from
+	fx.alive = lerpf(1.25, -0.25, clampf((t - 1.2) / 1.7, 0.0, 1.0))
+	fx.foots = clampf(1.0 - (t - 1.2) / 1.4, 0.0, 1.0)
+	fx.dark_to = 1.0 if t < 6.2 else 0.0
+	var i := mini(int(t * float(E["fps"])), E["step"].size() - 1)
+	var fire := clampf((float(E["out"]) - t) / 0.4, 0.0, 1.0)
+	if fire > 0.0 and t > 0.8:
+		var k: float = ai.smooth((t - 0.8) / 0.7)
+		fx.lights.append({"at": at, "r": 260.0, "col": Color("ff5a78"), "k": (1.15 + 0.12 * sin(t * 9.0) + 0.08 * sin(t * 23.0)) * k * fire})
+	# --- him
+	var k0 := int(E["step"][i])
+	_staff = fx.set_up("end", "end", k0, at, 0.0, 0.05)
+	# --- the ribs, one after another
+	for r in HeartFx.FEET.size():
+		_rib(r, t - float(GIVES[r]), gone, hero)
+	# --- the heart
+	_heart(gone, hero)
+	if gone > 0.0 and fx.net != null:
+		fx.net.modulate.a = 1.0 - gone
+	var spots: Array = [[at, 44.0, 230.0, 0.55 + 0.45 * fire]]
+	if hero != null:
+		spots.append([hero.world, 30.0, 150.0, 1.0])
+	fx.shut_out(spots)
+	fx.end(dt)
+	if t > 8.7:
+		# (his staff stands, as long as the hall does)
+		var s: Sprite2D = _staff.duplicate()
+		_staff.get_parent().add_child(s)
+		if there:
+			m.tree_exiting.connect(func() -> void:
+				if is_instance_valid(s):
+					s.queue_free())
+		fx.over()
+		queue_free()
+
+
+func _heart(gone: float, hero) -> void:
+	var drop: float = float(E["heart"])
+	var u := maxf(0.0, t - drop)
+	var z := high - 340.0 * u * u
+	var p := from
+	if z > 0.0:
+		p = from.lerp(to, clampf(u / 0.42, 0.0, 1.0))
+		fx.set_up("heart", "still", 0 if t < float(E["still"]) - 0.05 else 1, p, z, 0.1)
+	else:
+		if _once("lands", 0.0):
+			ai.snd("bite")
+			if hero != null:
+				hero.kick(6.0)
+			fx.puff(to, 1.1, 11)
+		var s: float = t - drop - sqrt(high / 340.0)
+		fx.set_up("heart", "lies", 0 if s < 0.09 else (1 if s < 0.2 else 2), to, 0.0 if s > 0.2 or s < 0.09 else 3.0, 0.1, Color(1, 1, 1, 1.0 - gone))
+	# (what it hung by tears, one after another, and whips up to the bone it grew from)
+	for n in HeartFx.HANGS.size():
+		var q: Array = HeartFx.HANGS[n]
+		var r := int(q[0])
+		if t > float(GIVES[r]) + SHUDDER and t < drop - 0.4 + n * 0.1:
+			continue
+		if t < drop - 0.42 + n * 0.1 and t < float(GIVES[r]) + SHUDDER:
+			fx.sinew("hang%d" % r, _tip(r), Vector3(from.x, from.y, high + float(q[2])) + HeartFx.aside(float(q[1])), float(q[3]), 0.0, clampf(t - 1.2, 0.0, 1.0) * 0.7)
+
+
+func _tip(r: int) -> Vector3:
+	var q: Vector3 = fx._stands(r)[6]
+	var w: Vector2 = fx.root(r) + fx.RIGHT * (-signf(HeartFx.FEET[r].x)) * q.x / fx.T3 - fx.UP * q.y
+	return Vector3(w.x, w.y, q.z)
+
+
+func _rib(r: int, u: float, gone: float, hero) -> void:
+	var foot: Vector2 = fx.root(r)
+	var col := Color(1, 1, 1, 1.0 - gone)
+	if gone < 1.0:
+		fx.stones(r, 1.0)
+		for k in ["far%d" % r, "near%d" % r]:
+			fx._all[k].modulate = col
+	if u < 0.0:
+		fx.rib(r, 1.0)
+		return
+	if _once("crack%d" % r, 0.0):
+		ai.snd("rib_off")
+		fx.puff(foot, 0.5, 5)
+	var inward: Vector2 = fx.RIGHT * (-signf(HeartFx.FEET[r].x))
+	var near: Vector2 = -fx.UP
+	var s: float = -_way[r]
+	var f := clampf((u - SHUDDER) / FALLS, 0.0, 1.0)
+	var an := PI / 2.0 * (f * f * (0.55 + 0.45 * f)) + (0.05 * sin(u * 90.0) if u < SHUDDER else 0.0)
+	if f >= 1.0 and _once("down%d" % r, 0.0):
+		ai.snd("rib_lands" if r % 2 == 0 else "bite")
+		if hero != null:
+			hero.kick(5.0)
+		fx.puff(foot + inward * 1.0 - near * _way[r] * 3.3, 1.0, 9)
+		fx.puff(foot - near * _way[r] * 1.6, 0.7, 6)
+	var since := u - SHUDDER - FALLS
+	var P: Array = []
+	for q in fx._stands(r):
+		var w: float = q.y * fx.T3
+		var z: float = maxf(q.z, -8.0)
+		P.append(Vector3(q.x, w * cos(an) + s * z * sin(an), z * cos(an) - s * w * sin(an)))
+	var grey := 0.55 * clampf((t - 1.2) / 1.4, 0.0, 1.0)
+	# (it strikes, and is in two: the piece with the point leaps and turns, and lies)
+	for half in ([0] if since < 0.0 else [1, 2]):
+		var C: Array = []
+		var turn := 0.0 if half < 2 else 0.2 * s * (1.0 if r % 2 == 0 else -1.0) * ai.smooth(since / 0.22)
+		var hop := 0.0 if half == 0 else (absf(sin(clampf(since / 0.3, 0.0, 1.0) * PI)) * (15.0 if half == 2 else 5.0))
+		var mid: Vector3 = P[4]
+		for q in P:
+			var x: float = q.x
+			var y: float = q.y
+			if half == 2:
+				var a := (Vector2(x, y) - Vector2(mid.x, mid.y)).rotated(turn) + Vector2(mid.x, mid.y) + Vector2(9.0, 7.0 * s) * clampf(since / 0.2, 0.0, 1.0)
+				x = a.x
+				y = a.y
+			var w: Vector2 = foot + inward * x / fx.T3 + near * y / fx.T3
+			C.append(Vector3(w.x, w.y, maxf(q.z, 7.0 * f) + hop))
+		var line: Array = fx.curve(C, HeartFx.N)
+		var key := "rib%d" % r if half < 2 else "ribb%d" % r
+		fx._lay_rib(key, r, foot, line, grey, 0.0 if half < 2 else 0.5, 0.485 if half == 1 else 1.0, false)
+		fx._all[key].modulate = col

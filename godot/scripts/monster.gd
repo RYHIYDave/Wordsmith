@@ -3033,7 +3033,7 @@ func _die() -> void:
 				hush = h2.death_secs() + 0.7
 			elif art != null and art.name in [FleshAnew.DRAWN, FleshFight.DRAWN]:
 				# (till the pit has closed)
-				hush = FleshAnew.QUIET
+				hush = h2.hush() if h2 != null and h2.has_method("hush") else FleshAnew.QUIET
 			if hush > 0.0:
 				var talk = mgr.main._speech
 				get_tree().create_timer(hush).timeout.connect(func() -> void:

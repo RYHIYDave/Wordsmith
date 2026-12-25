@@ -12,6 +12,8 @@ const Iso := preload("res://scripts/iso.gd")
 const FF := preload("res://scripts/flesh_fight.gd")
 const Things := preload("res://scripts/flesh_fight_things.gd")
 const Fx := preload("res://scripts/flesh_fight_fx.gd")
+## (his last act, drawn anew: the chest, the heart, the vessels)
+const HeartFx := preload("res://scripts/flesh_heart_fx.gd")
 const Workshop := preload("res://scripts/flesh_workshop.gd")
 
 const BODIES := 6
@@ -368,7 +370,7 @@ func _candles(m) -> void:
 ## THE SIX BODIES, as far apart as his hall allows, none where he stands nor against a wall.
 func _lay(m) -> void:
 	phase = 1
-	fx = Fx.new(m.mgr.perils)
+	fx = HeartFx.new(m.mgr.perils)
 	hall = m.world
 	for r in m.mgr.map.rooms:
 		if r["kind"] == "boss":
@@ -1210,7 +1212,7 @@ func _crush(m) -> void:
 
 # --- THE SECOND CHANGE: HE GIVES THE HALL HIS HEART -----------------------------------------------------------------------------------------------------
 
-const HEART_UP := 74.0
+const HEART_UP := 56.0
 func _gives(m, A: Dictionary, t0: float, t1: float, hero) -> void:
 	if t0 <= 0.0001:
 		if hand_ != null:
@@ -1334,7 +1336,7 @@ func _comes_up(m, hero) -> void:
 ## THE HALL BITES: the rib nearest the hero bends over him.
 func _bite(hero) -> void:
 	var i := 0
-	for k in Fx.ROOTS.size():
+	for k in HeartFx.FEET.size():
 		if fx.root(k).distance_to(hero.world) < fx.root(i).distance_to(hero.world):
 			i = k
 	var to: Vector2 = hero.world
@@ -1414,17 +1416,49 @@ func _hall(m, dt: float, hero) -> void:
 		var h: Vector2 = hall.lerp(_heart_down(), low) if not bite.is_empty() else hall
 		heart_at = Vector3(h.x, h.y, lerpf(HEART_UP, 4.0, low) + 3.0 * sin(_clock * 1.7) * (1.0 - low))
 	heart_in = maxf(0.0, heart_in - dt)
-	var slow := fposmod(_clock * 0.8, 1.0)
-	var fr := int(slow * 16.0) if beats.is_empty() else int(clampf(0.12 - beats["t"] * 0.35, 0.0, 0.9) * 16.0) % 16
-	var hs: Sprite2D = fx.put("heart", "heart", fr, Vector2(heart_at.x, heart_at.y), heart_at.z - 40.0 + 40.0, 0.1)
-	hs.self_modulate = Color(2.2, 2.0, 2.0) if heart_in > 0.0 else Color(1, 1, 1)
-	fx.lights.append({"at": Vector2(heart_at.x, heart_at.y), "r": 330.0 * (1.0 - 0.45 * clench), "col": Color("ff4a6a"), "k": 1.5 * (1.0 - 0.8 * clench)})
-	fx.dark_to = 0.62 + 0.2 * clench
-	# --- the ribs, and what the heart hangs by
-	for i in Fx.ROOTS.size():
-		var tip: Vector3 = fx.rib(i, ribs_up, bite["to"] if i == bitten else Vector2.INF, bite["down"] if i == bitten else 0.0)
-		if ribs_up > 0.9 and i != bitten:
-			fx.cord("hang%d" % i, tip, Vector3(heart_at.x, heart_at.y, heart_at.z + 74.0), -1.0, 2.3, -1.0, 5.0)
+	# --- THE HEART: a quiet beat; when he bids it, it swells, holds full, and clenches on the very moment the floor is struck
+	var film := "idle"
+	var fr := int(fposmod(_clock * 0.8, 1.0) * 16.0)
+	var hot := 0.42 + 0.5 * Workshop._bump(fposmod(_clock * 0.8, 1.0), 0.12)
+	var jump := Workshop._bump(fposmod(_clock * 0.8, 1.0), 0.12) * 0.6
+	if not beats.is_empty():
+		var t: float = beats["t"]
+		film = "hard"
+		var to := 0.0 if t < 0.0 else 2.0 - t
+		if t >= 0.0 and t < 0.75:
+			fr = 7 if t < 0.05 else (8 if t < 0.2 else (9 if t < 0.34 else (10 if t < 0.5 else 11)))
+			hot = 1.5 - 1.1 * smooth(t / 0.7)
+			jump = 1.0 - smooth(t / 0.45)
+		elif t < 0.0:
+			fr = 4 if t < -0.24 else (5 if t < -0.16 else 6)
+			hot = 0.5 - 0.2 * smooth((t + 0.35) / 0.3)
+			jump = 0.0
+		else:
+			fr = clampi(int((1.0 - to / 1.25) * 5.0), 0, 4) if beats["n"] < 2 else 0
+			hot = 0.4 + 0.12 * (1.0 - to / 1.25)
+			jump = 0.0
+	fx.glows = hot
+	fx.light_at = Vector2(heart_at.x, heart_at.y)
+	fx.foots = ribs_up
+	fx.heart_scr = Fx.scr(Vector3(heart_at.x, heart_at.y, heart_at.z + HeartFx.MID))
+	var hs: Sprite2D = fx.set_up("heart", film, fr, Vector2(heart_at.x, heart_at.y), heart_at.z, 0.1)
+	hs.self_modulate = Color(1.9, 1.75, 1.75) if heart_in > 0.0 else Color(1, 1, 1)
+	fx.dark_to = 0.86 + 0.14 * clench
+	# --- the ribs; and what it hangs by: from the nearest tips down into its three great vessels, two and two crossed by a third from the neck
+	var tips: Array = []
+	for i in HeartFx.FEET.size():
+		tips.append(fx.rib(i, ribs_up, bite["to"] if i == bitten else Vector2.INF, bite["down"] if i == bitten else 0.0))
+	if ribs_up > 0.9:
+		for q in HeartFx.HANGS:
+			var i := int(q[0])
+			var top := Vector3(heart_at.x, heart_at.y, heart_at.z + float(q[2]) + 5.0 * jump) + HeartFx.aside(float(q[1]))
+			if i == bitten and low > 0.02:
+				# (the bitten one holds it: it was dragged down by this)
+				var c: Vector3 = tips[i]
+				c.z = maxf(c.z, 4.0)
+				fx.sinew("hang%d" % i, c, top, float(q[3]), jump)
+			elif bitten < 0 or low < 0.02 or i != bitten:
+				fx.sinew("hang%d" % i, tips[i], top, float(q[3]) * (1.0 - 0.3 * low), jump)
 	fx.shut_out(spots)
 
 
@@ -1541,63 +1575,24 @@ func died(m) -> void:
 	m.get_tree().create_timer(0.35).timeout.connect(func() -> void:
 		if is_instance_valid(m):
 			preload("res://scripts/boss_voices.gd").cry(m, "death"))
-	if m.mgr.loot != null:
-		m.mgr.loot.meldstone_rises(m.world)
+	var spot: Vector2 = m.world
+	var loot = m.mgr.loot
+	m.get_tree().create_timer(END_SECS).timeout.connect(func() -> void:
+		if loot != null and is_instance_valid(loot):
+			loot.meldstone_rises(spot))
 	if fx == null:
 		return
-	# (what stands of his hall goes on by itself till it is down)
-	var end = End.new()
-	end.ai = self
-	end.fx = fx
-	end.high = heart_at.z
-	end.from = Vector2(heart_at.x, heart_at.y)
-	end.to = end.from
-	# (it falls clear of him: to the side of him it hangs on, as he is seen, and a little behind; never over him, nor behind his staff)
-	if end.from.distance_to(m.world) < 3.4:
-		var o: Vector2 = end.from - m.world
-		var sd: float = 1.0 if o.x - o.y >= 0.0 else -1.0
-		for q in [Vector2(1.9 * sd - 0.5, -1.9 * sd - 0.5), Vector2(-1.9 * sd - 0.5, 1.9 * sd - 0.5)]:
-			if _open(m.world + q, 0.4):
-				end.to = m.world + q
-				break
+	# (what stands of his hall goes on by itself till it is down, and he with it: flesh_heart_end.gd)
+	var end = preload("res://scripts/flesh_heart_end.gd").new()
+	end.begin(self, m)
 	m.mgr.perils.add_child(end)
 
 
-class End extends Node:
-	var ai
-	var fx
-	var t := 0.0
-	var high := 0.0
-	var from := Vector2.ZERO
-	var to := Vector2.ZERO
-	func _process(dt: float) -> void:
-		t += dt
-		if not is_instance_valid(fx):
-			queue_free()
-			return
-		if is_instance_valid(ai.m_):
-			ai.soften(ai.m_.mgr.sfx, STEAD)
-		fx.begin(dt)
-		fx.lights.clear()
-		fx.beat = -1.0
-		fx.lump = Vector2(-1, 0)
-		if ai.phase >= 3:
-			var k: float = ai.ribs_up * (1.0 - ai.smooth((t - 1.6) / 1.6))
-			if k > 0.02:
-				for i in fx.ROOTS.size():
-					fx.rib(i, k)
-			var lies: Vector2 = from.lerp(to, clampf(t / 1.1, 0.0, 1.0))
-			var z: float = maxf(0.0, high - 330.0 * maxf(0.0, t - 0.7) * maxf(0.0, t - 0.7))
-			if t < 4.6:
-				fx.put("heart", "heartout", 0, lies, z, 0.1, Color(1, 1, 1, clampf((4.6 - t) / 0.6, 0.0, 1.0)))
-			fx.grown = 1.0 - ai.smooth((t - 1.8) / 1.8)
-			fx.dark_to = 0.7 if t < 3.2 else 0.0
-			var spots: Array = [[ai.hero_.world, 30.0, 140.0, 1.0]] if is_instance_valid(ai.hero_) else []
-			if is_instance_valid(ai.m_):
-				spots.append([ai.m_.world, 40.0, 210.0, 1.0])
-				fx.lights.append({"at": ai.m_.world, "r": 160.0, "col": Color("ff6a5a"), "k": 1.2 * clampf((3.0 - t) / 0.8, 0.0, 1.0)})
-			fx.shut_out(spots)
-		fx.end(dt)
-		if t > 5.4:
-			fx.over()
-			queue_free()
+## How long his end is: what he leaves, and the hero's word on it, wait till then (loot.gd boss_drops, monster.gd).
+const END_SECS := 7.0
+func end_secs() -> float:
+	return END_SECS
+
+
+func hush() -> float:
+	return END_SECS + 1.6
