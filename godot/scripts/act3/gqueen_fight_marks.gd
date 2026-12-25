@@ -340,6 +340,8 @@ class Spikes extends Node2D:
 				var at := Iso.to_screen(s.x + q.x, s.y + q.y).round()
 				var high := (4.0 + 9.0 * GP.hash(s.y, i * 5 + j, 14)) * (k - 0.6) / 0.4
 				var lean := (GP.hash(j, i, 15) - 0.5) * 5.0
+				if high < 1.5:
+					continue
 				draw_colored_polygon(PackedVector2Array([at + Vector2(-2, 0), at + Vector2(lean, -high), at + Vector2(2, 0)]), ICE[3 if j % 2 else 2])
 				draw_line(at + Vector2(-2, 0), at + Vector2(lean, -high), ICE[4] if burn < 0.2 or j % 3 == 0 else (Color("#ff6b9e") if burn < 0.62 else GOLD[3]), 1.0)
 

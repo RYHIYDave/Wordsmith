@@ -7,6 +7,8 @@
 ##                   <shots>/sounds.json, and MOVES lines: what she was at, from when, and how long she stood after it.
 ##   `--what=stills` eight moments of the drawn page staged in her hall, <dir>/m1..m8.png, and each sign at half its warning, <dir>/s_*.png; the same places, the same
 ##                   seeds every time, so that two states of her can be laid side by side (tools/gqueen_page_sheet.py). `--pose=` some of them. With `--barefilm=1`.
+##   `--what=film`   the whole of it, bare, from his step into her hall to two seconds after her end: her entrance, the fight, her end (tools/gqueen_film.sh). `--cls=warrior`, he up
+##                   close, played by `_play`; `--cls=ranger --rangedhand=far`, he from six to eight tiles off (check_gqueen_ranged.gd). GQWHOLE and MOVES lines at its end.
 extends "res://scripts/check_gqueen_anew.gd"
 
 const FT := preload("res://scripts/act3/gqueen_fight.gd")
@@ -18,7 +20,7 @@ var _long := 0.0
 
 
 func run(main, hero, d: String) -> void:
-	if main._arg("what") in ["", "train", "moves", "whole", "stills"]:
+	if main._arg("what") in ["", "train", "moves", "whole", "stills", "film"]:
 		M = main
 		h = hero
 		dir = d
@@ -48,6 +50,8 @@ func run(main, hero, d: String) -> void:
 			await _whole()
 		elif M._arg("what") == "stills":
 			await _stills()
+		elif M._arg("what") == "film":
+			await _film()
 		else:
 			await _train()
 		return
@@ -589,6 +593,111 @@ func _whole() -> void:
 	var f := FileAccess.open(dir + "/sounds.json", FileAccess.WRITE)
 	f.store_string(JSON.stringify(_heard, " "))
 	f.close()
+
+
+const Bare := preload("res://scripts/bare_film.gd")
+
+func _season() -> void:
+	var c: String = M._arg("cls") if M._arg("cls") != "" else "warrior"
+	M.set_class(c, true)
+	Save.restore_run(M, M.trial_run(c, 18))
+	M.loot.derive()
+
+
+## THE WHOLE OF IT IN ONE RUN.
+func _film() -> void:
+	var far: bool = M._arg("rangedhand") != ""
+	for o in M._monsters.list.duplicate():
+		if is_instance_valid(o) and not o.boss:
+			M._monsters.take_off(o)
+	Bare.plain(h, ["power"], ["fleet", "quickdraw"] if h.cls == "ranger" else [])
+	Bare.wordless(M)
+	M.loot.derive()
+	_taught()
+	h.life = h.max_life
+	h.barrier = h.max_barrier
+	M.loot.potions = M.loot.POTIONS
+	h.unhurt = true
+	if M.quest1620 != null:
+		M.quest1620.bird = "mended"
+		M.quest1620.bird_parts = 7
+	if far:
+		var ranged = load("res://scripts/check_gqueen_ranged.gd").new()
+		ranged.begin(M, h, M._arg("rangedhand"), dir)
+		M.add_child(ranged)
+	# (he walks in at her door on his own feet, and her entrance plays)
+	var way: Dictionary = load("res://scripts/boss_cines/gqueen_anew.gd").door(boss)
+	h.world = (way["to"] as Vector2) + ((way["from"] as Vector2) - (way["to"] as Vector2)).normalized() * 8.5 if M._arg("skipway") != "0" else way["from"]
+	h.world = M._spot_near(h.world, 0.0, h.world) if not M._monsters.clear(h.world.x, h.world.y, 0.3, false) else h.world
+	h._place()
+	await M._wait(0.8)
+	Bare.hears(M, boss)
+	Bare.mark("begin")
+	var w := 0.0
+	while w < 30.0 and (boss.cine == null or boss.cine.waiting):
+		_go(way["to"] - h.world)
+		await _frame()
+		w += M.get_process_delta_time()
+	h.auto_dir = Vector2.ZERO
+	while w < 45.0 and (boss.cine != null or boss.waits):
+		await _frame()
+		w += M.get_process_delta_time()
+	Bare.mark("fight")
+	print("GQFILM ENTRANCE done after %.1f s, she at %s, he at %s" % [w, boss.world, h.world])
+	h.unhurt = false
+	if M._arg("life") != "":
+		boss.max_life *= float(M._arg("life"))
+		boss.life = boss.max_life
+	var log_: Array = []
+	var last = null
+	var stood := 0.0
+	var flasks := 0
+	var after := 0.0
+	var most := float(M._arg("secs")) if M._arg("secs") != "" else 130.0
+	var falls := false
+	while _now < most and after < 9.6:
+		await _frame()
+		var dt: float = M.get_process_delta_time()
+		_now += dt
+		h.touch_aim = {}
+		if boss.dead:
+			if not falls:
+				falls = true
+				Bare.mark("falls")
+			after += dt
+			h.auto_attack = false
+			h.auto_whirl = false
+			var back: Vector2 = h.world - boss.world
+			_go(Vector2(0.9, -0.55) if back.length() < 2.9 and after < 1.3 else Vector2.ZERO)
+			if h.auto_dir == Vector2.ZERO:
+				h._turn((boss.world - h.world).normalized())
+			M.loot.msgs.clear()
+			for d in M.loot._drops:
+				if d.get("node") != null and is_instance_valid(d["node"]):
+					d["node"].queue_free()
+			M.loot._drops.clear()
+			if M._speech != null:
+				M._speech.set_process(false)
+				M._speech.visible = false
+			continue
+		var a = boss.h2.act
+		if a != null and not is_same(a, last):
+			log_.append([boss.h2._id().trim_prefix("gqueen:"), snappedf(_now, 0.01), snappedf(stood, 0.01)])
+			stood = 0.0
+		elif a == null:
+			stood += dt
+		last = a
+		if h.life < h.max_life * 0.4 and M.loot.potions > 0 and h.alive:
+			M.loot.drink()
+			flasks += 1
+		if not h.alive:
+			break
+		if not far:
+			_play()
+	Bare.mark("end")
+	Bare.heard(dir)
+	print("GQWHOLE %.1f s; dead %s, %d%% of her life left; the hero %d of %d; flasks %d" % [_now, boss.dead, roundi(100.0 * maxf(0.0, boss.life) / boss.max_life), h.life, h.max_life, flasks])
+	print("MOVES " + JSON.stringify(log_))
 
 
 ## (what was played since the last frame)

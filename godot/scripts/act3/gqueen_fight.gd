@@ -19,6 +19,8 @@
 ##     along the whole way first, then the light runs it leg by leg, a triangle as large as the hall. A glass he strikes swings round, and she has it herself.
 ##   Glasses broken stay broken in her hall (`broken_glass`). Nobody says a word: LINE_AS_SHE_COMES is the one empty place for one.
 ## After a great move at least one comb before the next, unless he keeps away; the same great move never twice within 14 seconds.
+##   ONE WHO KEEPS AWAY (`near`): she does not walk after him; every few seconds she sweeps over the floor to him, her train behind her, and the comb or the lash
+##     comes straight out of it.
 ## Her numbers here are her own; boss_fear.gd's entry gives her life (`life`), and what it says of today's moves does not touch these.
 extends "res://scripts/act3/gqueen.gd"
 
@@ -30,7 +32,7 @@ static var GQUEEN_FIGHT := false
 static var _hems := {}
 
 const RK := {"long": 1.2, "go": 0.67, "hit": 0.74, "reach": 2.6, "half": 0.7, "lunge": 1.15, "over": 0.16, "at": 1.0, "more": 3.4}
-const LN := {"long": 0.95, "go": 0.86, "turn": 0.22, "each": 0.055, "past": 2, "most": 9, "least": 3, "half": 0.9, "speed": 26.0, "ahead": 0.45}
+const LN := {"long": 0.95, "go": 0.86, "turn": 0.22, "each": 0.055, "past": 2, "most": 9, "least": 3, "speed": 26.0, "ahead": 0.6, "glide": 0.5}
 const TG := {"long": 2.7, "back": 0.7, "soft": 1.75, "more": 0.5, "tear": 4}
 const PT := {"long": 1.15, "at": 0.5, "off": [-1, 1, 3], "ahead": 2}
 const IN := {"long": 0.95, "go": 0.4, "step": 1.0}
@@ -50,6 +52,7 @@ const FACTS := [
 	{"id": "gqueen:burnt", "clip": "burnt", "long": 2.4, "hit": 0.1, "dmg": 0.0, "cooldown": 0.0, "first": 0.0, "after": 0.1, "near": 0.0, "far": 999.0, "forced": true},
 	{"id": "gqueen:lash", "clip": "lash", "long": 1.3, "hit": 0.74, "dmg": 0.42, "cooldown": 0.0, "first": 0.0, "after": 0.34, "near": 0.0, "far": 3.5},
 	{"id": "gqueen:place", "clip": "walk", "long": 1.6, "hit": 9.0, "dmg": 0.0, "cooldown": 26.0, "first": 15.0, "after": 0.0, "near": 0.0, "far": 13.0},
+	{"id": "gqueen:near", "clip": "walk", "long": 0.95, "hit": 9.0, "dmg": 0.0, "cooldown": 2.6, "first": 3.0, "after": 0.0, "near": 3.7, "far": 10.0},
 ]
 ## (her life in this fight, on top of boss_fear.gd's: long enough for all she does)
 const LIFE := 5.2
@@ -60,6 +63,7 @@ const RING_I := 7
 const FALLS_I := 8
 const SAIL_I := 9
 const BURNT_I := 10
+const LASH_I := 11
 const PLACE_I := 12
 const GREAT := ["gqueen:line", "gqueen:point", "gqueen:into", "gqueen:place"]
 ## (how fast she sweeps to her place for it, tiles a second)
@@ -335,14 +339,15 @@ func can(m, a: Dictionary, _dist: float, _los: bool) -> bool:
 		# (the comb and the lash take turns; and a great move that is ready goes before the lash)
 		if id == "gqueen:lash":
 			return str(a1.get("next", "rake")) == "lash" and not _great_now(m, _dist, _los)
+		if id == "gqueen:near":
+			return not _great_now(m, _dist, _los)
 		return id != "gqueen:rake" or str(a1.get("next", "rake")) == "rake"
 	# (between two great moves a plain one, unless he keeps away)
 	if int(a1.get("plain", 1)) < 1 and _dist < 3.6 or float(a1.get("since", 9.0)) < 1.0:
 		return false
 	match id:
 		"gqueen:line":
-			var got := line_to(m.world, m.mgr.hero.world)
-			return not got.is_empty() and _lay_line(m, got[0], got[1]).size() > 2
+			return not _best_line(m, m.mgr.hero.world, 0.6).is_empty()
 		"gqueen:point":
 			return FM.rows(m, m.mgr.hero.world).size() >= 2 and not FM.any(m, "gqueen:f_pawn")
 		"gqueen:into", "gqueen:place":
@@ -367,10 +372,34 @@ static func tail_at(t: float) -> float:
 	return 180.0 + float(LS["a"]) - 2.0 * float(LS["a"]) * pow(u, 1.35)
 
 
+## The best line she has to `p`, from her own square or from one beside it (off her lines, a knight's leap away, she glides a step first): {"from": the
+## square, "way": .., "far": squares to him, "off": how far beside it he is}, or {} if none passes within `within` of him.
+func _best_line(m, p: Vector2, within: float) -> Dictionary:
+	var own := square(m.world)
+	var best := {}
+	var least := within
+	for i in range(-1, 2):
+		for j in range(-1, 2):
+			var s := own + Vector2i(i, j)
+			var c := Vector2(s) + Vector2(0.5, 0.5)
+			if (i != 0 or j != 0) and (not m.mgr.clear(c.x, c.y, 0.42, false) or not m.mgr.clear((c.x + m.world.x) / 2.0, (c.y + m.world.y) / 2.0, 0.42, false)):
+				continue
+			var got := line_to(c, p)
+			if got.is_empty():
+				continue
+			var u := Vector2(got[0]).normalized()
+			var off: float = absf((p - c).x * u.y - (p - c).y * u.x)
+			# (rather from where she stands: a step only if it is worth it)
+			var cost: float = off + 0.1 * m.world.distance_to(c)
+			if cost < least and off < within and _lay_line(m, got[0], got[1], s).size() > 2:
+				least = cost
+				best = {"from": s, "way": got[0], "far": got[1], "off": off}
+	return best
+
+
 ## Her line laid: the squares from her own on, two past him, as far as she can go.
-func _lay_line(m, w: Vector2i, far: float) -> Array:
+func _lay_line(m, w: Vector2i, far: float, q := square(m.world)) -> Array:
 	var out: Array = []
-	var q := square(m.world)
 	var n := clampi(ceili(far) + int(LN["past"]), int(LN["least"]), int(LN["most"]))
 	for i in range(0, n + 1):
 		var s := q + w * i
@@ -483,6 +512,8 @@ func start(m, a: Dictionary, hero) -> void:
 			a1["spot"] = _marks().sun_spot(m, hero)
 			m.face = ((a1["spot"] as Vector2) - m.world).normalized() if m.world.distance_to(a1["spot"]) > 0.2 else m.face
 			heard(m, "gqueen_flight", 0.5)
+		"gqueen:near":
+			heard(m, "gqueen_flight", 0.4)
 		"gqueen:sail":
 			# (down the hall; and turned to the eye with it, so that the whole sail is seen)
 			var F := hall_frame(m.mgr.main)
@@ -524,10 +555,17 @@ func found_out(m, hero) -> void:
 
 func _aim(m, hero) -> void:
 	var v: Vector2 = a1.get("hv", Vector2.ZERO)
-	var got := line_to(m.world, hero.world + v * float(LN["ahead"]))
-	if not got.is_empty() and _lay_line(m, got[0], got[1]).size() < 3:
-		# (a wall before her that way)
-		got = []
+	a1.erase("begins")
+	var best := _best_line(m, hero.world + v * float(LN["ahead"]), 0.62)
+	if best.is_empty():
+		best = _best_line(m, hero.world, 0.62)
+	if not best.is_empty():
+		a1["way"] = Vector2(best["way"]).normalized()
+		a1["line"] = _lay_line(m, best["way"], best["far"], best["from"])
+		a1["begins"] = [m.world, Vector2(best["from"]) + Vector2(0.5, 0.5)]
+		m.face = a1["way"]
+		return
+	var got := []
 	if got.is_empty():
 		# (he has stepped off them all: she goes by him)
 		got = line_to(m.world, hero.world, true)
@@ -559,6 +597,9 @@ func end(m, a: Dictionary, hero) -> void:
 			start_act(m, FACTS, RING_I, hero)
 		"gqueen:place":
 			start_act(m, FACTS, SAIL_I, hero)
+		"gqueen:near":
+			if hero.world.distance_to(m.world) < 3.3 and hero.alive:
+				start_act(m, FACTS, LASH_I if str(a1.get("next", "rake")) == "lash" else 0, hero)
 		"gqueen:inring":
 			_onto_floor(m, hero)
 			if int(a1.get("found", 0)) == 1:
@@ -638,6 +679,9 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				if (a1["line"] as Array).size() > 1:
 					peril(m, "gqueen:f_line", m.world, {"dur": 1e9, "dmg": 0.0, "act": act, "line": a1["line"], "left": -1.0})
 					heard(m, "gqueen_freeze")
+			if a1.has("begins") and t1 > float(LN["turn"]):
+				# (onto the square her line begins on, while the squares before her freeze)
+				m.world = (a1["begins"][0] as Vector2).lerp(a1["begins"][1], smooth((t1 - float(LN["turn"])) / float(LN["glide"])))
 			if crossed(t0, t1, LN["go"]):
 				a1["tug_face"] = m.face
 				if _jerked(m, hero):
@@ -667,6 +711,13 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			else:
 				m.world += go.normalized() * most
 				m.face = go.normalized()
+		"gqueen:near":
+			var off: Vector2 = hero.world + (a1.get("hv", Vector2.ZERO) as Vector2) * 0.2 - m.world
+			if off.length() <= 2.1:
+				act["t"] = float(a["long"])
+			else:
+				m.face = off.normalized()
+				slide(m, m.face * minf(off.length() - 2.0, 7.0 * smooth(minf(1.0, t1 / 0.2 + 0.15)) * (t1 - t0)))
 		"gqueen:into":
 			_carry(m, 1.2 * (smooth((t1 - 0.3) / 0.6) - smooth((t0 - 0.3) / 0.6)))
 		"gqueen:falls":
