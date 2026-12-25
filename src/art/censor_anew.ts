@@ -34,6 +34,11 @@ export const CA_CANVAS = { w: 520, h: 420, ax: 260, ay: 285 };
 const WET = ramp7('#080a16', '#0e1424', '#172136', '#243450', '#4a6284', '#9db4cc', '#f4f8fa');
 /** Its inside, and the hood that hangs: the same, less of the sun in it. */
 const LINING = ramp7('#070812', '#0b0e1c', '#111728', '#1a2338', '#28364e', '#40526c', '#7088a0');
+/** THE SHINE THAT RUNS ALONG A FOLD IN THE SHADE: by day no more than the cloth's own tones, but a colour by itself each (one step of blue off them), so that his list of
+ *  colours by night (tools/censor_anew_night.ts) can make them white without a picture painted twice. */
+export const SHEEN = ramp7('#080a17', '#0e1425', '#172137', '#243451', '#4a6285', '#9db4cd', '#f4f8fb');
+/** The backs of the faces, bossed through the collar: by day the lining's tones, again each a colour by itself; by night old bone. */
+export const BONES = ramp7('#070813', '#0b0e1d', '#111729', '#1a2339', '#28364f', '#40526d', '#7088a1');
 /** Ink itself: on the floor, on the brush, in the air. */
 export const INKY = ramp7('#05060e', '#090c18', '#101828', '#1b2940', '#40587a', '#a4bcd4', '#ffffff');
 /** Raw linen. */
@@ -199,7 +204,7 @@ export function solidOf(fr: CaFrame, yaw = 0): Solid7 {
   b.fire = WARM;
   const slump = clamp(Q.slump ?? 0), rise = Math.max(0, Q.hip[2]) * (1 - slump), flare = Q.flare;
   // --- the stuffs. WET CLOTH: the plane that has the sun throws it back in one long hard line down it; the rest of it is nearly dark; no two lines alike
-  const lines = (cols: number, seed: number, thick = 1) => (u: number, v: number, tone: number): number => {
+  const lines = (cols: number, seed: number, thick = 1, cloth = true) => (u: number, v: number, tone: number): number | [number, number] => {
     const n = Math.floor(v * cols + 1e-6), q = (v * cols) % 1;
     const h = hash(n, seed, 41);
     let on = false;
@@ -209,8 +214,10 @@ export function solidOf(fr: CaFrame, yaw = 0): Solid7 {
       const mid = 0.46 + 0.16 * Math.sin(u * 5 + n);
       if (u > from && u < from + long && Math.abs(q - mid) < w) on = true;
     }
+    if (cloth && on && tone < 3) return [sheen, tone > 0 ? 3 : 0];
     return tone < 3 ? (on && tone > 0 ? 3 - tone : 0) : on ? (tone >= 5 ? 6 : 5) - tone : Math.min(0, 3 - tone);
   };
+  const sheen = b.stuff({ ramp: SHEEN, gain: 1.75, lift: -0.06, whole: 3 });
   const robe = b.stuff({ ramp: WET, gain: 1.75, lift: -0.06, whole: 3, paint: lines(COLS / 2, 3) });
   const sleeve = b.stuff({ ramp: WET, gain: 1.7, lift: -0.05, whole: 3, paint: lines(10, 9, 0.9) });
   const cowl = b.stuff({ ramp: WET, gain: 1.7, lift: -0.05, whole: 3, paint: lines(9, 15, 0.8) });
@@ -387,7 +394,7 @@ export function solidOf(fr: CaFrame, yaw = 0): Solid7 {
     // (a shallow bowl behind his head, clear of it: from the side a finger of dark air stands between it and the mask)
     const pt = (a: number, d: number, off = 0): V3 => { const sa = Math.sin(a * D), ca = Math.cos(a * D); return add(o, R([-3.5 + 0.13 * d * sa * sa + 0.1 * d + off, d * sa * 0.98, d * ca])); };
     const down = (p: V3, k: number): V3 => lerp3(p, [p[0] * 0.8 - 14 - 6 * k, p[1] * 1.25, 1.2 + 0.6 * k], kf);
-    const plate = b.stuff({ ramp: LACQ, gain: 1.35, lift: -0.09, gloss: 0.985, shine: 1, whole: 6, bold: 1.2 }), backs = b.stuff({ ramp: LINING, gain: 1.6, lift: 0.0, whole: 4, seam: 0.4 });
+    const plate = b.stuff({ ramp: LACQ, gain: 1.35, lift: -0.09, gloss: 0.985, shine: 1, whole: 6, bold: 1.2 }), backs = b.stuff({ ramp: BONES, gain: 1.6, lift: 0.0, whole: 4, seam: 0.4 });
     const M = 22, end = Math.max(108, spread + 18), row = (d: number, off: number): V3[] => Array.from({ length: M + 1 }, (_, j) => down(pt(-end + (2 * end * j) / M, d * (1 - 0.16 * Math.max(0, Math.abs((2 * j) / M - 1) - 0.7) / 0.3), off), off < 0 ? 0 : 1));
     b.loft('collar', plate, [row(reach - 10.5, 1.1), row(reach + 8.5, 1.1)], { open: true, back: plate });
     b.loft('collarrim', plate, [row(reach + 8.5, 1.1), row(reach + 9.6, 0), row(reach + 8.5, -1.3)], { open: true, back: plate, dk: () => 0.02 });
@@ -509,7 +516,7 @@ export function solidOf(fr: CaFrame, yaw = 0): Solid7 {
       const wd = big * RR[i] * (1 + splay * (0.25 + (fan > 0 ? 0.7 : 1.25) * v)), th = big * RR[i] * (1 - 0.3 * splay * v);
       return ring(p, mul(X, wd * k), mul(Y, th * k), N, (_d, j) => (j % 2 ? 0.86 - 0.1 * v : 1.05)).map((q): V3 => (near > 0 ? q : [q[0], q[1], Math.max(0.7 + 0.2 * i, q[2])]));
     });
-    const hair = b.stuff({ ramp: INKY, gain: 1.75, lift: -0.05, whole: 2, bold: 1.1, paint: lines(N / 2, 21, 0.8) });
+    const hair = b.stuff({ ramp: INKY, gain: 1.75, lift: -0.05, whole: 2, bold: 1.1, paint: lines(N / 2, 21, 0.8, false) });
     b.loft('hair', hair, rows, { cap: [true, true], dk: (_i, j) => (j % 2 ? -0.06 : 0.05) });
     // (locks of it by themselves, each its own length)
     for (let j = 0; j < 9 && splay > 0.3; j++) {
