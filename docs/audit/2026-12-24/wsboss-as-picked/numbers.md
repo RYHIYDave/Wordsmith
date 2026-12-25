@@ -50,3 +50,15 @@ Below November's: a cloud of the fumes is lower (84 dots, his 110 to 125), as or
 Held at the most: he and his shade 27.9 MB in the last run. Before a mend made today the same run held 27.7 one time and 39.4 the next, by how fast his sides came in and went out as he wheels between two charges; now a side he only sweeps past is no longer fetched whole. One run since the mend, so it is likely and not proven. With his words' pictures 2.8, his fire 2.4 and the heroes' materials 6.3: 39.4 of the 50 allowed, added up.
 
 `tsc --noEmit`: 39 errors, as before, none in his files or the hall's. No script or shader error in the last run. Not run: any unit test (none names him). Not measured: a phone.
+
+# He fights (3): numbers
+
+he_fights_3.mp4: 119.7 s, 11.1 MB, one run, uncut, out of the code as it lies here. sounds.json and fight_music.m4a belong to it (before: to he_fights_2.mp4). pick_size_3_the_seven.jpg: the seven last points, November's above; six out of runs of the film, the hero in the fumes out of a still.
+
+Held at the most: he and his shade 33.0 MB in this run; with his words' pictures 2.8, his fire 2.4 and the heroes' materials 6.3 it is 44.5 of the 50 allowed, added up. The section above ("likely and not proven") was wrong: a later run held 40.2 for a moment, as his boar's last run began, when every move of his was fetched though only that run and its fall can follow. Now only those two are held then. Three runs through that moment since: 27.8, 29.8, 29.8.
+
+Sounds: all 45 of 25 December are in the game under his switch. The hero's own lie lower by the table for this fight (fight_mix.gd). Said of the sounds from their list, not by ear. Not in the list of 25 December and still another's or silent: the first tap of his hammer before the film begins (anvil), the word torn loose (rune_drive).
+
+The burst of each beam lies on the curb, 0.42 of a tile beyond the paving; its harm ends where it did.
+
+`tsc --noEmit`: 39 errors, as before. His switch off: the old fight's hammer and sick floor ran without an error and look as they did, judged by eye; not compared dot by dot.
