@@ -527,7 +527,7 @@ func _rooms_dark(on: bool) -> void:
 func _darken(dt: float) -> void:
 	var was := _dark.duplicate()
 	for i in 7:
-		_dark[i] = move_toward(_dark[i], 1.0 if _dark_to.has(i) else 0.0, dt / 0.6)
+		_dark[i] = move_toward(_dark[i], 1.0 if _dark_to.has(i) else 0.0, dt / (0.6 if _fought <= 0.0 else 0.33))
 	if _fought != _fought_to:
 		_fought = move_toward(_fought, _fought_to, dt / 0.8)
 		_rooms_dark(_fought > 0.5)

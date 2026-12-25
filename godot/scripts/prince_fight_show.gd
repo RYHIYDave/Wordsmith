@@ -64,7 +64,7 @@ void fragment() {
 			// (his drawn page, counted: half of it deep red, a quarter wine, orange hardly but at the hem; in the dance four tenths orange: tools/prince_fight_tones.py says this sum too)
 			float t = 0.62 + float(tone) * 0.58 + far * 0.35 + hot * (0.10 + 0.34 * float(tone)) + (live > 0.73 - 0.09 * hot + cold ? 0.6 : 0.0);
 			// (lying there it is wine: three dark tones, a fold's lit flank and its dark one; a tone more where the hero's light falls on it)
-			t = mix(t, 0.35 + float(tone) * 0.42 + lamp.z * (1.0 - smoothstep(60.0, 150.0, length((world - lamp.xy) * vec2(1.0, 2.0)))), cold);
+			t = mix(t, 0.02 + float(tone) * 0.42 + lamp.z * (1.0 - smoothstep(60.0, 150.0, length((world - lamp.xy) * vec2(1.0, 2.0)))), cold);
 			if (torn) {
 				t = 7.0 + 1.2 * rnd(floor(g / 2.0) + floor(TIME * 6.0)) - 4.4 * cold;
 			} else {

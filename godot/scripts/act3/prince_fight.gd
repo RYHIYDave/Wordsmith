@@ -76,6 +76,7 @@ var _seen_life := 1.0
 var _hits := {}
 var _from := Vector2.ZERO
 var _spot := Vector2.ZERO
+var _swish: AudioStreamPlayer = null
 var _aimed := false
 ## (how the hero runs, tiles a second)
 var _runs := Vector2.ZERO
@@ -107,10 +108,17 @@ var _was := Vector2.ZERO
 
 
 ## Each of his sounds is as loud as it was made (docs/audit/2026-12-24/sounds/prince); one still borrowed (prince_fight_hall.gd SOUNDS), as loud as asked.
+static var _turns := {}
 static func sound(m, name: String, vol: float) -> void:
 	var takes: Array = m.mgr.sfx._takes_of(name)
 	var his: bool = not takes.is_empty() and str(takes[0].resource_path).get_file().begins_with("prince_")
+	# (of two takes one after the other, never the same twice running: the game's own rule for that begins with three, sfx.gd `_pick`)
+	if takes.size() == 2:
+		_turns[name] = 1 - int(_turns.get(name, 1))
+		m.mgr.sfx._takes[name] = [takes[_turns[name]]]
 	m.mgr.sfx.play(name, 0.0 if his else linear_to_db(vol))
+	if takes.size() == 2:
+		m.mgr.sfx._takes[name] = takes
 
 
 func gait() -> Dictionary:
@@ -464,6 +472,8 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 		"dart":
 			var a0: float = DART["air"][0]
 			var a9: float = DART["air"][1]
+			if crossed(t0, t1, a0):
+				sound(m, "prince_aside", 0.5)
 			var d: float = float(DART["carry"]) * (clampf((t1 - a0) / (a9 - a0), 0.0, 1.0) - clampf((t0 - a0) / (a9 - a0), 0.0, 1.0))
 			if d > 0.0:
 				carry(m, Vector2(a1.get("way", Vector2.ZERO)) * d)
@@ -512,8 +522,17 @@ func _three(m, t0: float, t1: float, hero) -> void:
 				hall.beat(2, m.world + m.face * 0.9)
 	if crossed(t0, t1, float(T3["two"]) - 0.2):
 		sound(m, "prince_turn", 0.65)
+		_swish = m.mgr.sfx.last_player
 	if crossed(t0, t1, float(T3["two"])):
 		_arc(m, hero, float(REACH["turn"]), 2.2, "turn")
+	# (the lane's own sound: its tick, 0.46 s after its beginning, falls on the moment the lane lies still, however quick his step is)
+	if hall != null and crossed(t0, t1, maxf(float(T3["two"]) + 0.02, float(T3["land"]) - BLAZE * rate) - 0.46 * rate):
+		sound(m, "prince_lane", 0.7)
+	# (and what is left of his second cut gives way to that tick: it is the warning)
+	if hall != null and _swish != null and crossed(t0, t1, maxf(float(T3["two"]) + 0.02, float(T3["land"]) - BLAZE * rate) - 0.12 * rate):
+		if is_instance_valid(_swish) and _swish.playing and _swish.stream != null and str(_swish.stream.resource_path).get_file().begins_with("prince_turn"):
+			_swish.volume_db -= 3.0
+		_swish = null
 	# (whoever keeps off and runs: every other time he strikes not at where they are but at where they are running to; the lane shows it)
 	var goal: Vector2 = hero.world
 	if a1.get("leads", false) and goal.distance_to(m.world) > 3.4 and _runs.length() > 2.0:
@@ -876,6 +895,7 @@ func _all(m, t0: float, t1: float, hero) -> void:
 		_round = _round.lerp(hero.world, 1.0) if hero.world.distance_to(_round) < 2.2 else _round
 		if hall != null:
 			hall.ring(_round, 2.0, 0.65, _turned)
+			sound(m, "prince_six", 0.8)
 	# (their points follow him for a quarter of a second; then the light lies where they will meet, and he must be out of it)
 	elif t1 < 0.24:
 		_round = _round.lerp(hero.world, 0.4)

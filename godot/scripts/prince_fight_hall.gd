@@ -298,6 +298,9 @@ func put_out() -> void:
 	var left := [6, 0, 4, 2, 5, 3, 1].filter(func(i): return not out.has(i))
 	if left.size() > 1 or _end >= 0.0 and not left.is_empty():
 		out.append(left[0])
+		# (the dark lands a third of a second after: `_darken` in masque_anew.gd is as quick; of many that go at once at midnight, two are heard)
+		if _end < 0.0 or left.size() <= 2:
+			r.sound(m, "prince_dark", 0.7)
 	_tell_place(out)
 
 
@@ -739,7 +742,7 @@ func _look(dt: float, away := false) -> void:
 		off = ((Iso.to_screen(m.world.x, m.world.y) - hero.position + Vector2(0, -30)) * 0.72).clamp(Vector2(-430, -190), Vector2(430, 170))
 		# (and as he lies there the eye goes back till the clock is in it, standing still)
 		if _end > 1.9:
-			off = _all_of(hero).get_center() - hero.position
+			off = _all_of(hero).get_center() - hero.position + Vector2(0, 24)
 	_lean = _lean.lerp(off, 1.0 - exp(-dt * (3.5 if not m.dead else 2.2))) if not away else Vector2.ZERO
 	if not away and _lean.length() > 0.5:
 		hero._cam.offset += _lean.round()
@@ -764,7 +767,7 @@ func _look(dt: float, away := false) -> void:
 func _all_of(hero) -> Rect2:
 	var clock: Vector2 = Iso.to_screen(CLOCK_AT.x, CLOCK_AT.y)
 	var him: Vector2 = Iso.to_screen(m.world.x, m.world.y)
-	return Rect2(hero.position, Vector2.ZERO).expand(hero.position - Vector2(0, 80)).expand(him).expand(him - Vector2(0, 120)).expand(clock).expand(clock - Vector2(0, 176)).grow(26.0)
+	return Rect2(hero.position, Vector2.ZERO).expand(hero.position - Vector2(0, 80)).expand(him).expand(him - Vector2(0, 120)).expand(clock).expand(clock - Vector2(0, 176)).grow(26.0) if not m.dead else Rect2(him, Vector2.ZERO).expand(him + Vector2(-140, 74)).expand(him + Vector2(140, -110)).expand(hero.position + Vector2(0, 30)).expand(hero.position - Vector2(0, 80)).expand(clock).expand(clock - Vector2(30, 168)).grow(14.0)
 
 
 ## THE HERO IS NEVER LOST AMONG THE SIX: whichever of them stands between him and the player's eye is seen through, he himself no less than the others (it tells nobody anything).
