@@ -162,15 +162,6 @@ func _start(b) -> void:
 	_seen_n = 0
 	_left = 1.0
 	_b_was = b.world
-	if how == "still":
-		# (some checks still what only paints, where nothing is looked at: here it is)
-		if M.look != null:
-			M.look.process_mode = Node.PROCESS_MODE_INHERIT
-			M.look.visible = true
-		for q in M.find_children("*", "Control", true, false):
-			if q.get_script() != null and str(q.get_script().resource_path).ends_with("hud.gd"):
-				q.process_mode = Node.PROCESS_MODE_INHERIT
-				q.visible = true
 	print("RANGEDHAND %s begins: %s against %s, his hall %s, he at %s, the hero %.1f off, his life %d" % [how, h.cls, kind, _room, b.world, h.world.distance_to(b.world), b.max_life])
 
 
@@ -230,6 +221,8 @@ func _process(dt: float) -> void:
 	h.auto_attack = false
 	h.auto_whirl = false
 	h.auto_lunge = Vector2.INF
+	if how == "still" and Engine.get_process_frames() % 30 == 0:
+		_painted()
 	if how in ["still", "stand"]:
 		h.life = h.max_life
 		if how == "still" and M._arg("share") == "" and boss.life < boss.max_life * 0.1 and t < 75.0:
@@ -239,11 +232,24 @@ func _process(dt: float) -> void:
 			boss.life = maxf(boss.life, boss.max_life * float(M._arg("share")))
 	if how == "stand":
 		_stand(dt)
+		if M._arg("tell") != "" and Engine.get_process_frames() % 60 == 0:
+			print("RANGEDTELL %.0f stands %.1f off; he %s, mode %s, does %s, waits %s, cd %.1f, sees him %s, at %s, unhurt %s" % [t, h.world.distance_to(boss.world), boss.state, R.get("mode"), _raw()[1], boss.waits, boss._cd, boss.sees_hero(h), boss.world, h.unhurt])
 		return
 	_far_hand(dt)
 	_unstick(dt)
 	if M._arg("tell") != "" and Engine.get_process_frames() % 15 == 0:
 		print("RANGEDTELL %.1f he %.1f off at %s, does %s; the hero at %s goes %s to %s, act %s, shoots %s, held %.1f, hot %s, life %d%%" % [t, h.world.distance_to(boss.world), boss.world, _raw()[1], h.world, h.auto_dir, _goal, h._act, h.auto_attack, h.held, _hot(h.world), roundi(100.0 * h.life / h.max_life)])
+
+
+## (some checks still what only paints, where nothing is looked at: for the pictures it is put on again)
+func _painted() -> void:
+	if M.look != null and not M.look.visible:
+		M.look.process_mode = Node.PROCESS_MODE_INHERIT
+		M.look.visible = true
+	for q in M.find_children("*", "Control", true, false):
+		if q.process_mode == Node.PROCESS_MODE_DISABLED and q.get_script() != null and str(q.get_script().resource_path).ends_with("hud.gd"):
+			q.process_mode = Node.PROCESS_MODE_INHERIT
+			q.visible = true
 
 
 func _go(way: Vector2) -> void:
@@ -678,6 +684,9 @@ var _spot_seen := {}
 func _stand(dt: float) -> void:
 	if _stand_i < 0:
 		_spots = _choose_spots(int(M._arg("spots")) if M._arg("spots") != "" else 10)
+		# (`--at=34.5:212.5,18.5:226.5`: these and no others)
+		if M._arg("at") != "":
+			_spots = Array(M._arg("at").split(",")).map(func(q): return Vector2(float(q.get_slice(":", 0)), float(q.get_slice(":", 1))))
 		_stand_i = 0
 		_stand_t = 0.0
 		_set_down()
@@ -692,12 +701,14 @@ func _stand(dt: float) -> void:
 		h._place()
 	if _hot(h.world):
 		_spot_seen["hot"] = float(_spot_seen.get("hot", 0.0)) + dt
+	if int(_stand_t / 5.0) != int((_stand_t - dt) / 5.0):
+		_spot_seen["way"] = str(_spot_seen.get("way", "")) + "%.0f " % h.world.distance_to(boss.world)
 	_band()
 	_shoots()
 	if _stand_t >= secs:
 		_spot_seen["d"] = snappedf(h.world.distance_to(boss.world), 0.1)
 		print("RANGEDSPOT " + JSON.stringify({"boss": kind, "at": [snappedf(h.world.x, 0.1), snappedf(h.world.y, 0.1)], "share": snappedf(boss.life / boss.max_life, 0.01), "hits": _spot_seen.get("hits", 0), "by": _spot_seen.get("by", {}),
-			"first": snappedf(float(_spot_seen.get("first", -1.0)), 0.1), "hot": snappedf(float(_spot_seen.get("hot", 0.0)), 0.1), "thrown": _spot_seen.get("thrown", 0), "his": _spot_seen["d"], "sees": M._monsters.sees(boss.world, h.world), "clear": _way_clear(h.world, boss.world)}))
+			"first": snappedf(float(_spot_seen.get("first", -1.0)), 0.1), "hot": snappedf(float(_spot_seen.get("hot", 0.0)), 0.1), "thrown": _spot_seen.get("thrown", 0), "his": _spot_seen["d"], "way": _spot_seen.get("way", ""), "sees": M._monsters.sees(boss.world, h.world), "clear": _way_clear(h.world, boss.world)}))
 		_stand_i += 1
 		_stand_t = 0.0
 		if _stand_i >= _spots.size():
