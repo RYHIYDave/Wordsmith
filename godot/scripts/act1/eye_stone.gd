@@ -89,6 +89,23 @@ static func out_of(h: Vector4, p: Vector2) -> float:
 	return q.length() - 1.0 - 0.13 * (absf((f - floorf(f)) * 2.0 - 1.0) - 0.5)
 
 
+## The middle of the sett that lies at a place; the nearest corner where four of them meet.
+static func middle(p: Vector2) -> Vector2:
+	if there == null:
+		return p
+	var d := (p - Vector2(8.5, 5.5)) * sqrt(0.5)
+	return _at[clampi(floori((d.y - d.x) * laid.z + laid.y), 0, MANY - 1) * MANY + clampi(floori((d.x + d.y) * laid.z + laid.x), 0, MANY - 1)]
+
+
+static func corner(p: Vector2) -> Vector2:
+	if there == null:
+		return p
+	var d := (p - Vector2(8.5, 5.5)) * sqrt(0.5)
+	var i := clampi(roundi((d.x + d.y) * laid.z + laid.x), 1, MANY - 1)
+	var j := clampi(roundi((d.y - d.x) * laid.z + laid.y), 1, MANY - 1)
+	return (_at[j * MANY + i] + _at[(j - 1) * MANY + i - 1]) * 0.5
+
+
 ## The setts themselves, for who draws one of them: [its middle, whether it is there] by its number; how many: MANY by MANY.
 static func one(i: int, j: int) -> Array:
 	return [_at[j * MANY + i], there.get_pixel(i, j).r > 0.5]

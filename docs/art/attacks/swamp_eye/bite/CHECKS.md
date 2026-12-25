@@ -33,4 +33,6 @@ and its jaws go to. The target: the piece of the floor on which the hero stands,
 - The game's answer (`eye_feast_boss.gd`): as his teeth meet held 0.1 s (`hold_for`), kicked 18 (`by2["bites"]`); where a wreck stops him held 0.1 s, kicked 10 (`by2["clamps"]`), as the
   floor bursts under it 15 (`by2["jams"]`); who stood there is thrown to whole stone in 0.42 s, 70 high (`eye_feast.gd` `_throw`).
 - He fits the hole he makes: `tools/eye6/mawfit.py` (dots of him in the stone by picture and by how far he is lifted, at each of the places he bites).
+- His stone is no box any more, and what he bites out of it goes by whole setts (`godot/scripts/act1/eye_stone.gd`): `force_1.json` and `force_2.json` are the first two bites of the film
+  made on it (`docs/audit/2026-12-25/swamp-eye/6_he_bites_the_floor.mp4`); how he comes up, shuts and goes down is as it was on the old one.
 - Water and stone: `tools/eye6/meets.py` on every picture of the film he is shown; its numbers stand in the commit that carries the film.

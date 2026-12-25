@@ -31,9 +31,6 @@ the beats the tool found: the wind-up begins at frame 0; TOP is frame 32 (the fr
 FORCE CARD: the swamp eye bites a piece out of the floor: NEW: PASS (9 of 9); the body alone: PASS; at the line: 0; exceptions: 0
 This is the arithmetic only. The eye lines of ATTACK_STANDARD.md section 5 belong to a checker who did not draw it.
 
-FORCE CARDS: 1 of 1 pass
-
-
 THE FORCE CARD: the swamp eye bites a piece out of the floor
 class NEW (bite); its measure: none yet: the owner's pick among its three strengths sets the bar of its kind (ATTACK_STANDARD.md 2.3); the figure's height 302.9; the struck one 62; read in the view: as the game shows it
 the points: from the game: tools/eye6/bite_force.py on a film's tells; made: new
@@ -65,9 +62,6 @@ the beats the tool found: the wind-up begins at frame 0; TOP is frame 32 (the fr
   PASS                yes  yes      the struck one flashes [standard]
 FORCE CARD: the swamp eye bites a piece out of the floor: NEW: PASS (9 of 9); the body alone: PASS; at the line: 0; exceptions: 0
 This is the arithmetic only. The eye lines of ATTACK_STANDARD.md section 5 belong to a checker who did not draw it.
-
-FORCE CARDS: 1 of 1 pass
-
 
 THE FORCE CARD: his jaws break what held them open
 class NEW (bite); its measure: none yet: the owner's pick among its three strengths sets the bar of its kind (ATTACK_STANDARD.md 2.3); the figure's height 302.9; the struck one 62; read in the view: as the game shows it
@@ -101,9 +95,6 @@ the beats the tool found: the wind-up begins at frame 0; TOP is frame 29 (the fr
 FORCE CARD: his jaws break what held them open: NEW: PASS (9 of 9); the body alone: PASS; at the line: 0; exceptions: 0
 This is the arithmetic only. The eye lines of ATTACK_STANDARD.md section 5 belong to a checker who did not draw it.
 
-FORCE CARDS: 1 of 1 pass
-
-
 THE FORCE CARD: his jaws break what held them open
 class NEW (bite); its measure: none yet: the owner's pick among its three strengths sets the bar of its kind (ATTACK_STANDARD.md 2.3); the figure's height 302.9; the struck one 62; read in the view: as the game shows it
 the points: from the game: tools/eye6/bite_force.py on a film's tells; made: new
@@ -136,5 +127,4 @@ the beats the tool found: the wind-up begins at frame 0; TOP is frame 28 (the fr
 FORCE CARD: his jaws break what held them open: NEW: PASS (9 of 9); the body alone: PASS; at the line: 0; exceptions: 0
 This is the arithmetic only. The eye lines of ATTACK_STANDARD.md section 5 belong to a checker who did not draw it.
 
-FORCE CARDS: 1 of 1 pass
-
+FORCE CARDS: 4 of 4 pass

@@ -3194,10 +3194,10 @@ static func _cracks(c: CanvasItem, f, M: Dictionary, age: float, gone: float) ->
 		var e := 1.0 if i % 2 == 0 else -1.0
 		var p: Vector2 = (M["root"] as Vector2) + way * float(Feast.ARM["long"]) * s - a * (Feast.bend(M, s) + e * girth(0.16 + 0.84 * s) / UNIT * 0.7)
 		p = Vector2(roundf((p.x + p.y) / 0.88), roundf((p.y - p.x) / 0.88)) * 0.44
-		p = Vector2(p.x - p.y, p.x + p.y)
+		p = Stone.corner(Vector2(p.x - p.y, p.x + p.y))
 		# (the two ways its joints run: it keeps to the one that leads away, and steps aside now and then)
-		var j0 := Vector2(0.44, 0.44)
-		var j1 := Vector2(-0.44, 0.44)
+		var j0 := Vector2(1.0, 1.0) * (0.4384 if Stone.there != null else 0.44)
+		var j1 := Vector2(-j0.x, j0.y)
 		var out_ := -a * e
 		if j0.dot(out_) < 0.0:
 			j0 = -j0
@@ -3240,12 +3240,14 @@ static func _shocks(c: CanvasItem, f) -> void:
 			for i in range(-6, 7):
 				var a := roundi((l.x + l.y) / 0.88) + i
 				var b := roundi((l.y - l.x) / 0.88) + j
-				var id := Vector2i(a, b)
+				# (the sett that lies there)
+				var m_ := Stone.middle(Vector2((a - b) * A, (a + b) * A))
+				var id := Vector2i((m_ * 100.0).round())
 				if done.has(id):
 					continue
 				done[id] = true
-				var u := (a - b) * A
-				var v := (a + b) * A
+				var u := m_.x
+				var v := m_.y
 				if u < 0.3 or u > 16.7 or v < 0.3 or v > 10.7:
 					continue
 				var d := INF
@@ -3261,9 +3263,9 @@ static func _shocks(c: CanvasItem, f) -> void:
 
 ## One sett in the air, its hole under it.
 static func _hop(c: CanvasItem, p: Vector2, up: float, s: float) -> void:
-	var x := Vector2(18.4, 0.0)
-	var y := Vector2(0.0, 9.2)
-	c.draw_colored_polygon(PackedVector2Array([p - x, p - y, p + x, p + y]), Color(0.055, 0.047, 0.118, 0.92))
+	var x := Vector2(19.84 if Stone.there != null else 18.4, 0.0)
+	var y := Vector2(0.0, x.x * 0.5)
+	c.draw_colored_polygon(PackedVector2Array([p - x, p - y, p + x, p + y]), Color(0.055, 0.047, 0.118, 0.96))
 	var o := (p - Vector2(0, up)).round()
 	var lean := Vector2(0, (s - 0.5) * minf(9.0, up * 0.6))
 	var top := PackedVector2Array([o - x * 0.94 - lean, o - y * 0.92, o + x * 0.94 + lean, o + y * 0.92])
@@ -3291,18 +3293,18 @@ static func _sinks(c: CanvasItem, f, M: Dictionary, age: float, gone: float) -> 
 		var p: Vector2 = (M["root"] as Vector2) + way * float(A["long"]) * s - a * (Feast.bend(M, s) + e * lerpf(1.55, 1.0, s))
 		# (on the paving's own joints)
 		p = Vector2(roundf((p.x + p.y) / 0.88), roundf((p.y - p.x) / 0.88)) * 0.44
-		p = Vector2(p.x - p.y, p.x + p.y)
+		p = Stone.corner(Vector2(p.x - p.y, p.x + p.y))
 		if p.x < 1.1 or p.x > 15.9 or p.y < 1.1 or p.y > 9.9 or not f.holds_stone(p, 0.8):
 			continue
 		var o := uv(p.x, p.y)
-		var x := Vector2(37.0, 0.0)
-		var y := Vector2(0.0, 18.4)
+		var x := Vector2(39.7 if Stone.there != null else 37.0, 0.0)
+		var y := Vector2(0.0, x.x * 0.5)
 		# (its joints open first: thin, along the joints, one side lit)
 		for q in 2:
 			var from := o + (x if q == 0 else -x) + Vector2(0, 1)
 			var to := from
 			for z in 1 + int(h(i, 9.0 + q) * 2.0):
-				var step := Vector2(18.4 * (1.0 if q == 0 else -1.0), 9.2 * (1.0 if (z + i + q) % 2 == 0 else -1.0))
+				var step := Vector2(x.x * 0.5 * (1.0 if q == 0 else -1.0), y.y * 0.5 * (1.0 if (z + i + q) % 2 == 0 else -1.0))
 				to = from + step * k
 				c.draw_line(from, to, Color("#17142a"), 2.0)
 				c.draw_line(from + Vector2(0, 1.6), to + Vector2(0, 1.6), Color("#7c7a90"), 1.0)
@@ -3329,11 +3331,22 @@ const KNOCKS := [[0.02, 0.16], [0.16, 0.20], [0.30, 0.26], [0.42, 0.32], [0.53, 
 static func _knocked(c: CanvasItem, f, b: Dictionary, t: float) -> void:
 	const A := 0.44
 	var ajar := sm(0.50, 0.90, t)
-	for j in range(-13, 14):
-		for i in range(-13, 14):
+	# (the stone's own setts, where it is painted: eye_stone.gd)
+	var own := Stone.there != null
+	var many := Stone.MANY if own else 27
+	for n in 2 * many - 1:
+		for k in range(maxi(0, n - many + 1), mini(n, many - 1) + 1):
 			# (from the back to the front, so that each covers the hole of the one behind it)
-			var u := float(b["u"]) + (i - j) * A
-			var v := float(b["v"]) + (i + j) * A
+			var i := k if own else k - 13
+			var j := n - k if own else n - k - 13
+			var at := Vector2(float(b["u"]) + (i - j) * A, float(b["v"]) + (i + j) * A)
+			if own:
+				var q: Array = Stone.one(i, j)
+				if not q[1]:
+					continue
+				at = q[0]
+			var u := at.x
+			var v := at.y
 			if u < 0.3 or u > 16.7 or v < 0.3 or v > 10.7:
 				continue
 			var o := Feast.out_of(b, u, v)
