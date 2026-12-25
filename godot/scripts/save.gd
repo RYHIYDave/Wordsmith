@@ -630,6 +630,9 @@ static func restore_run(main, s: Dictionary) -> void:
 				h.loadout.fresh[str(key)] = true
 	main.PortalRun.restore(main, s)
 	preload("res://scripts/quests_one_floor.gd").restore(main, s)
+	# (THE PORTAL RUN, no quests: what of one is in his hand, paid: portal_gifts.gd)
+	if main.PortalRun.on() and main.PortalRun.quiet(main):
+		preload("res://scripts/portal_gifts.gd").paid(main)
 	# (back in his town, his life and his flasks full: game.ts restore)
 	h.life = h.max_life
 	loot.potions = loot.POTIONS

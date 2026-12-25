@@ -3476,9 +3476,6 @@ func _build(where: String, arrive: String) -> void:
 	# (none in the practice room: game.ts, FLOOR_NAMES `!this.practice`)
 	if not is_home(where) and _hud != null and not practice:
 		_hud.floor_card_for(where)
-		# (THE PORTAL RUN: a level's own name, where its floor's is another's)
-		if where.begins_with("floor") and PortalRun.active(self) and str(PortalRun.here(self)["name"]) != "" and not _hud.floor_card.is_empty():
-			_hud.floor_card["name"] = str(map.title["name"])
 		# (ENDLESS MODE: the floor's own name, the level under it, and the warning: his pick, a death here is the hero's end)
 		if in_endless and not _hud.floor_card.is_empty():
 			if where == "final":
@@ -3495,6 +3492,9 @@ func _build(where: String, arrive: String) -> void:
 	loot.enter_place(map, stands, monsters, where == "floor1")
 	if daily != null:
 		daily.dice("what else is laid")
+	# (THE PORTAL RUN: the level's number, its name, and its boss's, the one thing said on arrival: portal_run.gd arrive)
+	if where.begins_with("floor") and _hud != null and not _hud.floor_card.is_empty() and PortalRun.active(self):
+		PortalRun.arrive(self, _hud.floor_card)
 	# (XP_BY_LEVEL_SHOWN: the floor's hero level on its card, the endless level's too, by the depth loot counts it at: loot.gd)
 	if _hud != null and not _hud.floor_card.is_empty() and Loot.xp_by_level_shown():
 		_hud.floor_card["hero"] = str(Loot.XP_BY_LEVEL_SHOWN["line"]) % Loot.level_target(loot.power())

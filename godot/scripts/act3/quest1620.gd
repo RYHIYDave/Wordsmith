@@ -216,7 +216,7 @@ func _jar_variant(cj: Dictionary) -> String:
 
 ## What the armourer has for this hero of the songbird: his ask (the Princess fallen), or the three parts brought; "".
 func bird_due() -> String:
-	if not on():
+	if not on() or main.PortalRun.quiet(main):
 		return ""
 	if bird_whole():
 		return "birdGive"
@@ -229,7 +229,7 @@ func bird_due() -> String:
 
 ## What the stranger has for this hero: his ask for a whole court (a royal's card held), or the four brought; "".
 func court_due() -> String:
-	if not on() or court == "given":
+	if not on() or court == "given" or main.PortalRun.quiet(main):
 		return ""
 	var cards: Dictionary = main.loot.cards
 	var all := true

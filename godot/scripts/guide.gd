@@ -148,6 +148,9 @@ func _bits(v: int) -> int:
 
 func quest_log() -> Array:
 	var loot = main.loot
+	# (THE PORTAL RUN: no quests, no log: portal_run.gd QUESTS)
+	if main.PortalRun.quiet(main):
+		return []
 	if loot == null or main.get("in_endless") == true or int(main.get("trial")) > 0 or main.get("practice") == true:
 		return []
 	if QOF.on():
@@ -735,6 +738,8 @@ func _word_near(from: Vector2) -> String:
 func _givers_now() -> Array:
 	var loot = main.loot
 	var out: Array = []
+	if main.PortalRun.quiet(main):
+		return out
 	# (THE FIRST MELD is not counted here: this list makes the "Speak to" line at the top, and the tutorial's own banner is the top's
 	# line in town, nothing on a floor (docs/story/first_meld_tutorial.md section 3); his rune over him is quest610.gd givers')
 	if loot.quest != "" or (not loot.ring_lit and not loot.quest_given):
@@ -762,6 +767,8 @@ func _givers_now() -> Array:
 ## Whom the hero brings something back for, or has done something for (game.ts turnInFor), or "".
 func _back_now() -> String:
 	var loot = main.loot
+	if main.PortalRun.quiet(main):
+		return ""
 	if loot.quest != "":
 		return "wordsmith"
 	if loot.ring_lit and loot.furnace == "out":

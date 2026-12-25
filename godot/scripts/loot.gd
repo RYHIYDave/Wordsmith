@@ -996,6 +996,9 @@ func on_kill(m) -> void:
 			_item(at, 4 if i == 0 else (2 if deep else 1))
 		_boss_unique(m, at)
 		_orb(at)
+		# (THE PORTAL RUN: what the level's quest gave: portal_gifts.gd)
+		if main != null and main.PortalRun.quiet(main):
+			preload("res://scripts/portal_gifts.gd").gift(main, m, at)
 		# (FLESH_DUST: the Fleshmancer's runedust where he fell, held under the floor while his pit closes; the minifm none)
 		if FLESH_DUST and str(m.kind) == "fleshmancer" and main != null and main.quest610 != null:
 			main.quest610.drop_dust(at, int(Words.data()["melds"]["tune"]["fleshmancerDust"]), DUST_WAIT if m.h2 == null or not m.h2.has_method("end_secs") else m.h2.end_secs() + 0.4)
@@ -2863,7 +2866,8 @@ func furnace_burns() -> bool:
 ## What the armourer has for this hero (game.ts armourerDue): "furnace", his quest (the ring lit, the furnace burning, not
 ## yet asked); "reward" (the furnace out); or "".
 func armourer_due() -> String:
-	if not ring_lit:
+	# (THE PORTAL RUN, no quests: portal_run.gd QUESTS; the word he gave is the Stoker's to leave)
+	if not ring_lit or main != null and main.PortalRun.quiet(main):
 		return ""
 	if furnace == "out":
 		return "reward"
@@ -2977,6 +2981,8 @@ const TAKEN := {"leap": 0.22, "slam": 0.5, "burst": 0.3, "gone": 0.8, "top_z": 4
 ## Has the wordsmith his ask for the Meldstone (game.ts meldAskDue): the armourer has rewarded him, it is not asked, not his,
 ## and the gate down the mountain is still barred.
 func meld_ask_due() -> bool:
+	if main != null and main.PortalRun.quiet(main):
+		return false
 	return furnace == "done" and not meld_ask and meld == "" and (main == null or (int(main.way_depth) < 6 and not main.OneRun.lost(main, "meld")))
 
 

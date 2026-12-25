@@ -158,7 +158,7 @@ func _lay_seals() -> void:
 
 ## What the mystic has for this hero of these: her ask for a bottled voice (floor 11 cleared), or the jar taken from him; "".
 func jar_due() -> String:
-	if not on():
+	if not on() or main.PortalRun.quiet(main):
 		return ""
 	if jar == "got":
 		return "jarGive"
@@ -173,7 +173,7 @@ func jar_due() -> String:
 
 ## What the armourer has for this hero of these: his ask for a clapper (floor 10 cleared), or the clapper taken from him; "".
 func clapper_due() -> String:
-	if not on():
+	if not on() or main.PortalRun.quiet(main):
 		return ""
 	if clapper == "got":
 		return "clapperGive"
@@ -417,7 +417,7 @@ func killed(m) -> void:
 
 ## The Bells won on one of floors 11 to 15, the explosion at `at`: the first time, the clapper falls with it (asked for or not).
 func bells_won(at: Vector2) -> void:
-	if not on() or clapper == "got" or clapper == "given":
+	if not on() or clapper == "got" or clapper == "given" or main.PortalRun.quiet(main):
 		return
 	for t in _things:
 		if t["what"] == "clapper":

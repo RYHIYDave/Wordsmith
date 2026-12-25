@@ -768,7 +768,7 @@ func _floor_card() -> void:
 	var y := roundf(H.size.y * 0.2) + roundf((1.0 - (1.0 - pow(1.0 - clampf(t / 0.5, 0.0, 1.0), 2.0))) * 8.0)
 	S.text(ci, Vector2(mid, y), name, Color("#ece8ff", a), n, "c", true)
 	y += 7.0 * n + 14.0
-	for q in [[str(fc["level"]).to_upper(), S.DIM], [str(fc.get("hero", "")).to_upper(), S.DIM], [str(fc.get("warn", "")).to_upper(), S.BAD]]:
+	for q in [[str(fc["level"]).to_upper(), S.DIM], [str(fc.get("hero", "")).to_upper(), S.DIM], [str(fc.get("warn", "")).to_upper(), S.BAD], [str(fc.get("aim", "")).to_upper(), S.BAD]]:
 		if q[0] == "":
 			continue
 		var w := S.width(q[0]) + 28.0

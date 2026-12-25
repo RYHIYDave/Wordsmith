@@ -170,7 +170,9 @@ static func picture(name: String) -> Sprite2D:
 static func save(main, run: Dictionary) -> void:
 	if not on():
 		return
-	run["oneFloorQuests"] = true
+	# (THE PORTAL RUN, no quests: one from before them is brought over when they are asked for again)
+	if main.portal.get("old_quests", false) != true:
+		run["oneFloorQuests"] = true
 	run["wardHunt"] = main.quest610.hunt_state
 	run["citySeals"] = main.quest1115.seals
 
@@ -183,7 +185,7 @@ static func restore(main, s: Dictionary) -> void:
 	var q16 = main.quest1620
 	q6.hunt_state = str(s.get("wardHunt", "")) if s.get("wardHunt", "") in ["asked", "given"] else ""
 	q11.seals = "asked" if s.get("citySeals", "") == "asked" else ""
-	if on() and s.get("oneFloorQuests") != true:
+	if on() and s.get("oneFloorQuests") != true and not main.PortalRun.quiet(main):
 		from_old(main, q6, q11, q16)
 
 

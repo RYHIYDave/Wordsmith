@@ -3,6 +3,8 @@
 ##           before all cards have been seen, no new shuffle beginning with the last one, none marked late before LATE_FROM
 ##   saves   a run written and read back at levels 1 to 45, dealt nothing anew; a run saved before the portal, from floors 1, 7, 12, 20 and
 ##           past it, in town and halfway; the switch off again: where the old way has him
+##   quiet   no quests: every place come into (`--deck=`: these), what is said there, that nothing of a quest is; its boss down: what he leaves in place
+##           of the quest, once; a stronghold and the bells won: no roll, no clapper; an old save with things in his hand: paid, nobody in town asks
 ##   chain   one hero through levels 1 to 27 by the game's own ways: out of his town, the place laid as strong as its number, home
 extends RefCounted
 
@@ -142,7 +144,7 @@ func _saves() -> void:
 	# (switched off again: level 9 at place 17, halfway)
 	M.endless = 0
 	_put({"cls": "ranger", "level": 9, "way": 9, "cleared": 8, "depth": 8})
-	M.portal = {"level": 9, "card": "masque", "deck": ["pit", "ossuary"], "last": "masque"}
+	M.portal = {"level": 9, "card": "masque", "deck": ["furnace", "ossuary"], "last": "masque"}
 	var file := _file(Save.run_of(M))
 	file["keep"] = {"place": "floor17", "x": 1.0, "y": 1.0, "foes": [], "level": 9}
 	var K := preload("res://scripts/floor_keep.gd")
@@ -362,3 +364,110 @@ func _trip() -> void:
 		_line(down and up and home and gear == 0 and PR.level(M) == lv + 1 and int(M.loot.cleared) == lv, "level %d, %s: its %d boss down (%s), the way home %.1f tiles from where he stood (%s), no gear (%d), home (%s, %s), next level %d, %s; cleared %d" % [
 			lv, card, had, down, way.distance_to(at), up, gear, home, M.place, PR.level(M), M.portal["card"], M.loot.cleared])
 		lv = PR.level(M)
+
+
+const Gifts := preload("res://scripts/portal_gifts.gd")
+const QOF := preload("res://scripts/quests_one_floor.gd")
+
+
+## What of a quest is on the floor now, or on the screen.
+func _of_quests() -> Array:
+	var out: Array = []
+	for t in M.quest610._things:
+		if t["what"] != "dust":
+			out.append("lying: %s" % t["what"])
+	for t in M.quest1115._things + M.quest1620._things:
+		out.append("lying: %s" % t["what"])
+	for q in [["the Crier's jar", M.quest1115._jar], ["the captain's jar", M.quest1620._jar], ["the bird", M.quest1620._bird_at], ["the captain", M.quest1620.captain]]:
+		if q[1] != null:
+			out.append(q[0])
+	if not M.guide.quest_log().is_empty():
+		out.append("log: %s" % str(M.guide.quest_log()))
+	if M.furnace != null and M.furnace.floor_step() != "":
+		out.append("furnace: " + M.furnace.floor_step())
+	if not M.quest610.hunt.is_empty() or M.quest610.hunt_holds():
+		out.append("the hunt")
+	for w in M.quest610.givers():
+		if w != "wordsmith":
+			out.append("mark over the " + w)
+	return out
+
+
+func _quiet() -> void:
+	var C = load("res://scripts/check_one_run.gd").new()
+	C.M = M
+	C.h = h
+	var all: Array = Array(M._arg("deck").split(",")) if M._arg("deck") != "" else PR.CARDS.keys() + ["lair", "fen", "archive", "tower"]
+	_put({"cls": "ranger", "level": 6, "way": 1, "cleared": 0, "depth": 1, "oneLife": true, "ring": true, "asked": true, "oneFloorQuests": true})
+	M.loot.taught = true
+	h.walked = 1000.0
+	var lv := int(M._arg("lv")) if M._arg("lv") != "" else 2
+	for card in all:
+		for time in 2:
+			M.portal = {"level": lv, "card": card, "deck": ["ward", "gate"], "last": card}
+			M.way_depth = lv
+			M.loot.cleared = lv - 1
+			M._build(M.home_place(), "start")
+			M._arrived()
+			await M._wait(0.3)
+			M.loot.msgs = []
+			M.go_warp("floor%d" % PR.floor_of(M))
+			var said := {}
+			var tops := {}
+			var name := ""
+			var odd := {}
+			h.unhurt = true
+			for i in 150:
+				await M.get_tree().process_frame
+				if M._hud.floor_card.has("name"):
+					name = "%s / %s / %s" % [M._hud.floor_card["name"], M._hud.floor_card["level"], M._hud.floor_card.get("aim", "-")]
+				for m in M.loot.msgs:
+					said[str(m["text"])] = true
+				var b: Dictionary = M.guide.banner()
+				if not b.is_empty():
+					tops[str(b["text"])] = str(b["caption"])
+				for o in _of_quests():
+					odd[o] = true
+			Gifts.last = []
+			var down: bool = await C._beat_boss()
+			if card == "millrace" and down:
+				down = await C._beat_boss()
+			await M._wait(0.4)
+			for o in _of_quests():
+				odd[o] = true
+			var want: Array = Gifts.GIFTS.get(PR.card(card)["boss"], []) if time == 0 else []
+			var got: Array = Gifts.last.map(func(g): return g[0])
+			var what: Array = Gifts.last.map(func(g): return g[1] if g[1] is String else "%s (%s, for level %d, %d mods)" % [g[1]["name"], g[1]["slot"], g[1]["req"], g[1]["affixes"]])
+			_line(down and got == want and odd.is_empty() and not tops.values().has("QUEST"), "%s at level %d, time %d: %s; said: %s; at the top: %s; down %s, left for %s: %s%s" % [card, lv, time + 1, name, said.keys(), tops.keys(), down, got, what,
+				"" if odd.is_empty() else "; OF A QUEST: %s" % str(odd.keys())])
+			if want.is_empty():
+				break
+	# (a stronghold, the bells)
+	if M._arg("deck") == "":
+		M.portal = {"level": lv, "card": "quarry", "deck": [], "last": "quarry"}
+		M._build(M.home_place(), "start")
+		M._arrived()
+		await M._wait(0.3)
+		M.go_warp("floor6")
+		await M._wait(1.0)
+		M.quest610.roll = ""
+		M.quest610.holds.st[0]["words"] = ["fire"]
+		M.quest610.holds._won(0)
+		M.quest1115.clapper = ""
+		M.quest1115.bells_won(h.world)
+		await M._wait(0.2)
+		var dust: int = M.quest610._things.filter(func(t): return t["what"] == "dust").size()
+		_line(_of_quests().is_empty() and dust > 0, "a stronghold won: its runedust (%d), no roll; the bells won: no clapper; %s" % [dust, _of_quests()])
+	# (an old save, everything in his hand)
+	_put({"cls": "mage", "level": 12, "way": 12, "cleared": 11, "depth": 11, "oneLife": true, "ring": true, "asked": true, "furnace": "out", "rollPages": 1, "roll": "asked", "feather": "got", "pieces": 7,
+		"jar": "got", "clapper": "got", "bird": "asked", "birdParts": 4, "captainJar": "got"})
+	var notes: Array = M.slot_note.duplicate()
+	var owed: Array = ["furnace", "roll", "feather", "hunt", "jar", "clapper", "bird", "captain"].filter(func(q): return not Gifts.given(M, q))
+	var words: int = M.loot.words.values().reduce(func(a, b): return a + int(b), 0)
+	M._build("camp", "start")
+	M._arrived()
+	await M._wait(0.5)
+	_line(owed.is_empty() and words == 4 and M.loot.bag.size() == 4 and _of_quests().is_empty(), "an old save with all of them in his hand: paid (still owed %s), %d words, %d pieces: %s; in town %s" % [owed, words, M.loot.bag.size(), notes, _of_quests()])
+	var run: Dictionary = _file(Save.run_of(M))
+	_put(run)
+	_line(M.loot.bag.size() == 4 and not run.has("oneFloorQuests"), "written and read again: paid once (%d pieces); his old quests still to be brought over if they are asked for again (%s)" % [M.loot.bag.size(), not run.has("oneFloorQuests")])

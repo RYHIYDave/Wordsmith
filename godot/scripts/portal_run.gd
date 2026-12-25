@@ -15,7 +15,11 @@
 ##     floor's: its own boss is not there, and the fire bars the way to that hall for good (furnace.gd). Past 20 as well.
 ##   AS STRONG AS ITS NUMBER, not as the floor it is laid as: `power`, `strength`, `suit`, and who asks loot.gd power(). Past 20 it is RUN's own:
 ##     10% harder a level, 3% past the twentieth step (main.gd endless_tough).
-##   QUESTS: the one-floor quests go on as they are, told on arrival (quests_one_floor.gd); false, there are none. Nobody asks in town.
+##   NO QUESTS (QUESTS; `--portalquests=1` has the one-floor quests back, told on arrival: quests_one_floor.gd): no line, no log, no mark, no thing
+##     of theirs on a floor, and nobody in town who asks or takes. A stronghold gives its runedust, the bells and the royals' cards what they gave.
+##     The two stones stay, for the wordsmith's words and his melding: the Master Rune-stone (level 1), the Meldstone (level 5).
+##     WHAT THEY GAVE, A LEVEL'S BOSS LEAVES: portal_gifts.gd.
+##   ON ARRIVAL one thing is said, once: the boss's name, under the level's (`arrive`).
 ##   main.portal: {level: the one he goes to next, or is on; card: which; deck: the cards still to come, the next first; last: the ordinary card
 ##     he had last}. {} with the switch off: nothing of it is then asked, made or saved.
 ##   A SAVE from before it (`restore`): the level his floor was, and a deck of the places he has not been to. A floor left halfway he goes on on.
@@ -26,13 +30,12 @@ extends RefCounted
 
 static var PORTAL_RUN := false
 ## (the one-floor quests: the muster roll, the feather, the Crier's jar, the city seals, the songbird, the knight-captain)
-static var QUESTS := true
+static var QUESTS := false
 
 ## THE DECK. `laying`: "", any of the floor's (new_floor.gd). `boss`: his kind. `name`: "", the floor's own. `late`: not before LATE_FROM.
 const CARDS := {
 	"prison": {"floor": 1, "laying": "", "boss": "warden", "name": ""},
 	"yard": {"floor": 2, "laying": "", "boss": "headsman", "name": ""},
-	"pit": {"floor": 3, "laying": "", "boss": "chained", "name": ""},
 	"furnace": {"floor": 3, "laying": "", "boss": "stoker", "name": "The Great Furnace"},
 	"ossuary": {"floor": 4, "laying": "", "boss": "amalgam", "name": ""},
 	"quarry": {"floor": 6, "laying": "", "boss": "unfinished", "name": ""},
@@ -107,6 +110,11 @@ static func _his(main) -> bool:
 ## Whether a floor's own quest is not told, laid or won here: the one switch, QUESTS.
 static func mute(main) -> bool:
 	return not QUESTS and active(main)
+
+
+## The same in town too: nobody asks, nobody takes, no log.
+static func quiet(main) -> bool:
+	return not QUESTS and (on() or active(main))
 
 
 static func card(id: String) -> Dictionary:
@@ -538,6 +546,26 @@ static func _named(m: Dictionary, ws: Array) -> String:
 
 # --- the save ---
 
+# --- said on arrival ---
+
+## (main.gd _build, the floor's name card up) The level's number, its name, and its boss's.
+static func arrive(main, fc: Dictionary) -> void:
+	if int(main.endless) <= 0:
+		fc["level"] = "Level %d" % (as_level if as_level > 0 else level(main))
+	if main.map != null and main.map.title.has("name") and str(here(main)["name"]) != "":
+		fc["name"] = str(main.map.title["name"])
+	var who: Array = []
+	for m in main._monsters.list if main._monsters != null else []:
+		if is_instance_valid(m) and m.boss and not m.dead:
+			# (his own name, without the words he carries)
+			var its := str(main._monsters._defs.get(str(m.kind), {}).get("name", m.title))
+			who.append(its if its.to_lower().begins_with("the ") else "The " + its)
+	if not who.is_empty():
+		fc["aim"] = " and ".join(PackedStringArray(who))
+
+
+# --- kept ---
+
 static func save(main, run: Dictionary) -> void:
 	if on() and not main.portal.is_empty():
 		run["portal"] = main.portal.duplicate(true)
@@ -580,6 +608,8 @@ static func restore(main, s: Dictionary) -> void:
 		main.portal = q
 	if past20:
 		main.endless_floor = floor_of(main)
+	if not QUESTS and s.get("oneFloorQuests") != true:
+		main.portal["old_quests"] = true
 
 
 ## The card of floor `f` with its own boss.

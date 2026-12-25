@@ -2305,8 +2305,9 @@ func _floor_card(W: float, H: float) -> void:
 			hx += (3.0 if ch == " " else PF.width(ch, "small")) + gap
 		below += 12.0
 	# (ENDLESS MODE: the warning under it, in the enemy's pink, in the letters of the screen's lines, to be read at a glance)
-	if floor_card.has("warn"):
-		var warn: String = str(floor_card["warn"]).to_upper()
+	# (THE PORTAL RUN: the boss's name in its place: portal_run.gd arrive)
+	if floor_card.has("warn") or floor_card.has("aim"):
+		var warn: String = str(floor_card.get("warn", floor_card.get("aim", ""))).to_upper()
 		var wy := below
 		_text(warn, cx + 1, wy + 1, Color(Color("#0d0716"), a), {"align": "center"})
 		_text(warn, cx, wy, Color(Color("#ff4f8a"), a), {"align": "center"})

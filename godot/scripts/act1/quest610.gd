@@ -238,7 +238,8 @@ func enter(where: String) -> void:
 ## (THE MUSTER ROLL, MUSTER_QUEST: what he brings first, the feather then the roll, then her ask for the roll, then the feather's:
 ## the roll asked first, the Quarry's stronghold being nearer than the Queen; game.ts handInNear, the web game the other way round)
 func mystic_due() -> String:
-	if not on():
+	# (THE PORTAL RUN, no quests: portal_run.gd QUESTS)
+	if not on() or main.PortalRun.quiet(main):
 		return ""
 	if feather == "got":
 		return "featherGive"
@@ -266,11 +267,11 @@ func mystic_due() -> String:
 func roll_due() -> String:
 	if not MUSTER_QUEST or main == null or int(main.get("trial")) > 0 or main.get("practice") == true:
 		return ""
+	if main.PortalRun.quiet(main):
+		return ""
 	if roll != "given" and roll_pages >= pages_need():
 		return "rollGive"
 	if QOF.on() and (QOF.floor_now(main) < 6 or QOF.floor_now(main) > 10):
-		return ""
-	if main.PortalRun.on() and not main.PortalRun.QUESTS:
 		return ""
 	if (roll == "" or roll == "found") and int(main.way_depth) >= 6 and not main.OneRun.lost(main, "roll"):
 		return "rollAsk"
@@ -411,6 +412,8 @@ func turn_in_for() -> String:
 	var loot = main.loot
 	if loot.quest != "" or loot.meld == "stone":
 		return "wordsmith"
+	if main.PortalRun.quiet(main):
+		return ""
 	if loot.ring_lit and loot.furnace == "out":
 		return "armourer"
 	if on() and (feather == "got" or hunt_whole()):
@@ -671,7 +674,7 @@ func _process(dt: float) -> void:
 
 ## Whether the roll's steps are played here: the switch on, the quest line on, a story place, not a test hero or the practice room.
 func roll_on() -> bool:
-	return MUSTER_QUEST and on() and main != null and main.story_here() and int(main.get("trial")) <= 0 and main.get("practice") != true
+	return MUSTER_QUEST and on() and main != null and not main.PortalRun.quiet(main) and main.story_here() and int(main.get("trial")) <= 0 and main.get("practice") != true
 
 
 func altar_fixes() -> bool:
