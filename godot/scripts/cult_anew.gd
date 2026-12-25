@@ -9,7 +9,8 @@
 ## THE FLAME (`keyflame`): the fires of his crown and his hem are laid on by the game, tongue by tongue, where his picture says they stand
 ## (_Fires); from half his life they burn low, and he is lit by them less; as he dies the crown goes out first.
 ## THE KNIFE (`keyblade`): what he throws is the great key on its chain, and he jerks it back (_KeyFlight, in place of kb_knife's picture).
-## NEW PICTURES the old have not: struck (`reel`), held by a great blow (`knee`), a second death (`burnt`, his own flame takes him).
+## NEW PICTURES the old have not: struck (`reel`), held by a great blow (`knee`), a second death (`burnt`, his own flame takes him:
+## he sinks, crumbles, and flat torn ash is left of him: ash_remains.gd).
 ##
 ## THEIR SHEETS are a byte a dot, the colours beside them (dunefolk/ink.gd); held while one of them is near him, let go of after. The old
 ## figures' own sheets are never taken in while the switch is on (baked_figure.gd `stand_in`).
@@ -31,6 +32,9 @@ const KEEP := 12.0
 const STRUCK_GOING := 0.3
 ## How many of a hundred die by their own flame.
 const BURNT := {"cultist": 45, "dagger": 25, "priest": 45}
+## How far into `burnt` he is on his knees and begins to crumble (a share of its pictures; the heap painted after that is not shown).
+const CRUMBLES_AT := 0.6
+const Ash := preload("res://scripts/ash_remains.gd")
 ## (the frame of `knee` he is held at while the blow holds him, and how long rising takes)
 const KNEE_HELD := 12
 const KNEE_RISE := 0.5
@@ -137,6 +141,10 @@ static func frame_of(m, list: String) -> Dictionary:
 	var s := shown(m, list, art)
 	var f: Dictionary = art.frame(m.face.x, m.face.y, s[0], s[1])
 	var colours: String = art.name
+	if m.dead and s[0] == "burnt":
+		var into: float = m._anim_t - art.length("burnt") * CRUMBLES_AT
+		if into >= 0.0:
+			return _ashes(m, art, f, into)
 	if m.dead:
 		var lain: float = m._anim_t - art.length(s[0])
 		colours += "-d2" if lain > LAIN[1] else ("-d1" if lain > LAIN[0] else "")
@@ -164,6 +172,26 @@ static func picture(art, id: int, face: Vector2, list: String, t: float) -> Dict
 	var c: int = a.count(0, list)
 	var i := int(t * a.fps(list) + 1e-4)
 	return {"f": a.frame(face.x, face.y, list, i % c if list == "idle" or list == "walk" else mini(i, c - 1)), "mat": Ink.ink(DIR, name)}
+
+
+## He burnt: he crumbles where he kneels, and his ash is laid under him; {} once nothing of himself is left.
+static func _ashes(m, art, _f: Dictionary, into: float) -> Dictionary:
+	var pal: Texture2D = Ink.ink(DIR, art.name).get_shader_parameter("pal")
+	var kneels: Dictionary = art.frame(m.face.x, m.face.y, "burnt", int(art.count(0, "burnt") * CRUMBLES_AT))
+	if not m.has_meta("cult_ash"):
+		m.set_meta("cult_ash", true)
+		var n := Ash.new()
+		n.position = m._sprite.position
+		n.modulate = m._sprite.modulate
+		m.add_child(n)
+		m.move_child(n, m._sprite.get_index())
+		n.lay(m.art.name, art.frame(m.face.x, m.face.y, "die", 9999), pal, absf(m._sprite.scale.x) / maxf(0.01, float(kneels["scale"])), int(m.id))
+		m._sprite.material = Ash.stuff(kneels, pal, 0, int(m.id))
+		m._sprite.material.set_meta("figure", art.name + "-ash")
+	if into > Ash.CRUMBLES:
+		return {}
+	m._sprite.material.set_shader_parameter("k", into / Ash.CRUMBLES)
+	return kneels
 
 
 ## What the bake says of the picture `m` shows besides its frame (its fires, his hand).
