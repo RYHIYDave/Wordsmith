@@ -16,7 +16,7 @@ import { SPIN, SIDES as TURNED } from '../src/art/heroes6/necromancer';
 import type { WuSide } from '../src/art/warrior_up';
 import { turnedStage } from '../src/art/warrior_up';
 import { stage } from '../src/art/skin';
-import { CROWN5, CROWN5_LIT, FLAME5 } from '../src/art/heroes6/raven_queen';
+import { CROWN5, CROWN5_LIT, FLAME5, overOf } from '../src/art/heroes6/raven_queen';
 import { RAVEN_MOVES as MOVES, STRIDES, paintRavenMove as paintMove, ravenEdgeAt, ravenPose as poseOf } from '../src/art/heroes6/raven_queen_moves';
 import { CCANVAS, CHAMP_CANVAS, CHAMP_MOVES, COURT, COURT_MOVES, champPose, courtPose, paintChampion, paintCourt } from '../src/art/heroes6/raven_court';
 import type { Courtier } from '../src/art/heroes6/raven_court';
@@ -199,7 +199,7 @@ function join(whats: string, group: string, from: string): string {
   const lists: Record<string, object> = {};
   for (const l of sides[0].lists) lists[l.name] = { at: names.indexOf(l.name), n: l.n, fps: 30, ...(l.hit !== undefined ? { hit: Math.round((l.hit / 30) * 1000) / 1000, hit_picture: l.hit } : {}), ...(l.loop !== undefined ? { loop: Math.round((l.loop / 30) * 1000) / 1000 } : {}), ...(l.next !== undefined ? { next: Math.round((l.next / 30) * 1000) / 1000 } : {}), ...(l.stride !== undefined ? { stride: Math.round(l.stride * 10000) / 10000 } : {}), ...(tips[l.name].tip[0]?.length ? tips[l.name] : {}) };
   // THE CROWN: for none to five of her dead, the list of colours with so many of its bones alight (the middle one first, then outward); the flames of the others are not seen
-  const lit = (k: number): string[] => { const o = [...slots], at5 = ([r, g, b]: readonly [number, number, number]): number | undefined => n.get((r << 16) | (g << 8) | b); for (let i = 0; i < 5; i++) { if (i < k) CROWN5[i].forEach((c, t) => { const v = at5(c); if (v !== undefined) o[v] = hex((CROWN5_LIT[t][0] << 16) | (CROWN5_LIT[t][1] << 8) | CROWN5_LIT[t][2]); }); else FLAME5[i].forEach((c) => { const v = at5(c); if (v !== undefined) o[v] = '#00000000'; }); } return o; };
+  const lit = (k: number): string[] => { const o = [...slots], at5 = ([r, g, b]: readonly [number, number, number]): number | undefined => n.get((r << 16) | (g << 8) | b); for (let i = 0; i < 5; i++) { if (i < k) CROWN5[i].forEach((c, t) => { const v = at5(c); if (v !== undefined) o[v] = hex((CROWN5_LIT[t][0] << 16) | (CROWN5_LIT[t][1] << 8) | CROWN5_LIT[t][2]); }); else FLAME5[i].forEach((c) => { const v = at5(c); if (v !== undefined) o[v] = '#00000000'; }); } for (const [c, v] of n) { const q = overOf([c >> 16, (c >> 8) & 255, c & 255]); if (q) { const w = q.i < k ? q.lit : q.under; o[v] = hex((w[0] << 16) | (w[1] << 8) | w[2]); } } return o; };
   const halo = whats === 'plain' ? { inks_by_dead: [0, 1, 2, 3, 4, 5].map(lit) } : {};
   if (whats === 'plain') sweeps(lists as Record<string, object>);
   const json = JSON.stringify({ group, sheets: [], frames: [], parts, keys: [{ cls: 'necromancer', place: 'dungeon', vet: false, lens, at: [] }], packs, lists, names: Object.fromEntries(names.map((m, i) => [m, i])), inks: whats === 'plain' ? lit(0) : slots, ...halo });

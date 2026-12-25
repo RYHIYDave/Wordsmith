@@ -516,12 +516,19 @@ function braid(b: Solid7, m: RStuffs, h: RBones, H: Head, p: RPose): void {
 export const CROWN5 = [0, 1, 2, 3, 4].map((i) => IVORY.map(([r, g, c]) => [r > 128 ? r - 1 - i : r + 1 + i, g, c] as const));
 export const CROWN5_LIT = [2, 2, 3, 3, 4, 4, 5].map((t) => LIGHT[t]);
 /** Where they stand round her head (0 before her, 180 behind), in the order in which they are lit; how long each is; how far it leans out. */
-export const ROUND = [[180, 9.8, 0.14], [-146, 9.6, 0.34], [146, 9.6, 0.34], [-86, 9.8, 0.52], [86, 9.8, 0.52]] as const;
+export const ROUND = [[180, 9.6, 0.78], [-116, 9.8, 0.4], [116, 9.8, 0.4], [-67, 10, 0.42], [67, 10, 0.42]] as const;
 // --- HER CROWN: a band of tarnished silver from ear to ear round the back of her head, and in it five long bones as thick as fingers: a high collar of them
 /** A small flame, three pictures of it: a dim, b light, c its heart; its foot is the middle of the last row. */
-const FLAME = [['..a..', '..b..', '.bb..', '.bcb.', 'bcccb', '.bcb.'], ['.a...', '.ab..', '.bb..', 'bccb.', 'bcccb', '.bcb.'], ['...a.', '..b..', '..bb.', '.bcb.', 'bcccb', '.bcb.']] as const;
+const FLAME = [['..a..', '..a..', '..b..', '.bb..', '.bcb.', 'bccb.', 'bcccb', '.bcb.'], ['.....', '.a...', '.ab..', '.bb..', 'bcb..', 'bccb.', 'bcccb', '.bcb.'], ['...a.', '...a.', '..b..', '..bb.', '.bcb.', '.bccb', 'bcccb', '.bcb.']] as const;
 /** The flame on each bone in tones of its own (`marked`): the game's list of colours lets so many burn, and the others are not seen. */
 export const FLAME5: RGB[][] = [0, 1, 2, 3, 4].map((i) => [2, 3, 5].map((t) => [LIGHT[t][0] + 1 + i, LIGHT[t][1], LIGHT[t][2]] as const));
+/** Where a flame stands before her own hair, a bone or her edge, its dot has a colour nobody else has, that tells which flame it is, how light it is there and what lies under it:
+ * the game's list of colours shows the one or the other. (Few tones under them, a sheet has 255 colours: a rare one is taken for its neighbour.) */
+const UNDER: readonly RGB[] = [HAIR[0], HAIR[1], HAIR[2], HAIR[3], IVORY[2], IVORY[4], [28, 128, 146]];
+const same = (c: RGB, d: ArrayLike<number>, q: number): boolean => c[0] === d[q] && c[1] === d[q + 1] && c[2] === d[q + 2];
+const underOf = (d: ArrayLike<number>, q: number): number => { const h = HAIR.findIndex((c) => same(c, d, q)), v = IVORY.findIndex((c) => same(c, d, q)); return h >= 0 ? Math.min(3, h) : v >= 0 ? (v < 3 ? 4 : 5) : -1; };
+const overInk = (i: number, bright: boolean, u: number): RGB => [2 + i * 2 + (bright ? 1 : 0), 255 - u, 3];
+export function overOf(c: RGB): { i: number; lit: RGB; under: RGB } | null { const u = 255 - c[1], q = c[0] - 2; return c[2] === 3 && u >= 0 && u < UNDER.length && q >= 0 && q < 10 ? { i: q >> 1, lit: LIGHT[q & 1 ? 5 : 3], under: UNDER[u] } : null; }
 function crown(b: Solid7, m: RStuffs, H: Head, dead: number, marked = false): V3[] {
   const { at, fu, ff, fl } = H, RX = 6.3, RY = 6.1, OX = -0.3, Z = 4.0, tips: V3[] = [];
   const ringAt = (z: number, o: number): V3[] => Array.from({ length: 15 }, (_, j) => { const d = 60 + (240 * j) / 14; return at(OX + (RX + o) * cos(d), (RY + o) * sin(d), z); });
@@ -532,7 +539,9 @@ function crown(b: Solid7, m: RStuffs, H: Head, dead: number, marked = false): V3
     // (it bows a little outward as it rises; two knuckles at its head)
     const P = (k: number): V3 => sum(root, mul(dir, L * k), mul(o, 1.4 * k * k - 0.5 * Math.sin(k * Math.PI)));
     b.loft(`cup${i}`, m.silver, along([{ p: P(-0.06), x: 1.2, y: 1.4 }, { p: P(0.1), x: 1.5, y: 1.8 }, { p: P(0.16), x: 1.2, y: 1.4 }], o, 6), { cap: [true, true] });
-    b.loft(`bone${i}`, own, along(([[0.1, 1.15], [0.3, 0.98], [0.6, 0.92], [0.82, 1.1], [0.93, 1.2]] as const).map(([k, x]) => ({ p: P(k), x, y: x })), o, 6), { cap: [true, true] });
+    // (the bone is a bone; what is lit of it is its head and a hand's breadth under it)
+    b.loft(`bone${i}`, m.bone, along(([[0.1, 1.2], [0.3, 1.02], [0.6, 0.96]] as const).map(([k, x]) => ({ p: P(k), x, y: x })), o, 6), { cap: [true, true] });
+    b.loft(`bone${i}`, own, along(([[0.6, 0.96], [0.82, 1.12], [0.93, 1.22]] as const).map(([k, x]) => ({ p: P(k), x, y: x })), o, 6), { cap: [true, true] });
     for (const g of [-1, 1]) b.ball(`bone${i}`, own, sum(P(0.96), mul(s, g * 1.15), mul(dir, g * 0.25)), mul(o, 1.25), mul(s, 1.25), mul(dir, 1.5), 3, 6, g * 0.03);
     tips.push(P(1.0)); if (lit) b.glows.push({ a: P(0.7), b: add(P(1), [0, 0, 5]), r: 3, k: 0.5 });
   });
@@ -623,12 +632,22 @@ export interface RPainted { px: Px; drawn: Drawn7; bones: RBones; at: (p: V3) =>
 export function paintRaven(p: RPose, side: WuSide, a: RAround = {}, c: Canvas = RCANVAS, rim: string | null = WU_RIM, still?: { p: RPose; a: RAround }): RPainted {
   const st: Stage = turnedStage(stage('front', c.ax, c.ay, c), SPIN[side]), { b, bones, tips } = layRaven(p, side, a, st), s = still ? layRaven(still.p, side, still.a, st).b : null;
   const drawn = paint7(b, st, [], c.w, c.h, rim, s), px = drawn.px;
-  // (the flames on her crown, laid only where nothing is: a bone that does not burn leaves nothing there)
+  // (the flames on her crown: a bone that does not burn leaves nothing there)
   const clock = a.t ?? 0;
   tips.forEach((tip, i) => {
     if (!a.marked && i >= (a.dead ?? 0)) return;
-    const [tx, ty] = st.at(tip), F = FLAME[(Math.floor(clock * 12) + i * 2) % 3], ink = a.marked ? FLAME5[i] : [LIGHT[2], LIGHT[3], LIGHT[5]];
-    F.forEach((row, r) => { for (let k = 0; k < 5; k++) { const v = 'abc'.indexOf(row[k]), X = Math.round(tx) - 2 + k, Y = Math.round(ty) - 8 + r, q = (Y * c.w + X) * 4; if (v < 0 || X < 0 || Y < 0 || X >= c.w || Y >= c.h || px.d[q + 3]) continue; const [R, G, B] = ink[v]; px.d[q] = R; px.d[q + 1] = G; px.d[q + 2] = B; px.d[q + 3] = 255; } });
+    const [tx, ty] = st.at(tip), near = st.near(tip), F = FLAME[(Math.floor(clock * 12) + i * 2) % 3], ink = a.marked ? FLAME5[i] : [LIGHT[2], LIGHT[3], LIGHT[5]];
+    F.forEach((row, r) => { for (let k = 0; k < 5; k++) {
+      const v = 'abc'.indexOf(row[k]), X = Math.round(tx) - 2 + k, Y = Math.round(ty) - 8 + r, j = Y * c.w + X, q = j * 4;
+      if (v < 0 || X < 0 || Y < 0 || X >= c.w || Y >= c.h) continue;
+      let C = ink[v];
+      if (px.d[q + 3]) {
+        const edge = px.d[q + 3] < 255, u = edge ? UNDER.length - 1 : underOf(px.d, q);
+        if (u < 0 || (!edge && drawn.z[j] > near)) continue;
+        C = a.marked ? overInk(i, v === 2, u) : LIGHT[v === 2 ? 5 : 3];
+      }
+      px.d[q] = C[0]; px.d[q + 1] = C[1]; px.d[q + 2] = C[2]; px.d[q + 3] = 255;
+    } });
   });
   return { px: drawn.px, drawn, bones, at: (v) => st.at(v) as readonly [number, number] };
 }

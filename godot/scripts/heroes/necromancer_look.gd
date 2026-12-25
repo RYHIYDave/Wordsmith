@@ -114,7 +114,7 @@ func stands_now(dt: float) -> void:
 func told(e: Dictionary, fx) -> void:
 	if kit.own() and _dead_set() != null:
 		var p := Vector2(e.get("x", 0.0), e.get("y", 0.0))
-		var whose := _dead_set(_who_was(p) if _raven() else {})
+		var whose = _dead_set(_who_was(p) if _raven() else {})
 		match str(e["t"]):
 			"ncGone", "ncClimb":
 				play(whose, "dead_crumble", p, 0, {"stands": true})
