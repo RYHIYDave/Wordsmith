@@ -30,7 +30,7 @@ def cut(d, n):
 L, G = 26, 6; rows = []
 for n, c, t, _ in M:
     im = Image.new('RGB', (CW * 3 + G * 2, L + CH), (24, 20, 34)); d = ImageDraw.Draw(im)
-    for k, (h, p) in enumerate((('THE PAGE', cell(c)), ('THE GAME BEFORE', cut(before, n)), ('THE GAME NOW', cut(now, n)))): im.paste(p, (k * (CW + G), L)); d.text((k * (CW + G) + 6, 3), f'{t}   {h}' if k == 0 else h, font=F(16), fill=(255, 214, 124))
+    for k, (h, p) in enumerate((('THE PAGE', cell(c)), ('THE GAME BEFORE' + ('' if os.path.exists(f'{before}/{n}_him.png') else '   (he could no longer do it; out of the film of 24 December)'), cut(before, n)), ('THE GAME NOW', cut(now, n)))): im.paste(p, (k * (CW + G), L)); d.text((k * (CW + G) + 6, 3), f'{t}   {h}' if k == 0 else h, font=F(16), fill=(255, 214, 124))
     im.save(f'{out}/{n}.png', optimize=True); rows.append(im)
 sheet = Image.new('RGB', (rows[0].width, sum(r.height + 4 for r in rows)), (24, 20, 34)); y = 0
 for r in rows: sheet.paste(r, (0, y)); y += r.height + 4
@@ -53,7 +53,7 @@ def look(a, mask):
     return {'he': np.median(g[mask]), 'floor': np.median(g[f]), 'bright': np.percentile(g[mask], 90), 'warm': warm(p), 'tall': ys.max() - ys.min() + 1, 'mid': np.median(g), 'tenth': np.percentile(g, 90), 'dark': 100 * (g < 40).mean()}
 def of_game(d, n):
     i = shot(d, n); q = W[d].get(n)
-    if i is None or q is None: return None
+    if i is None or q is None or not os.path.exists(f'{d}/{n}_him.png'): return None
     a = np.array(i); h = Image.open(f'{d}/{n}_him.png').convert('RGBA'); h = h.resize((int(h.width * q['z']), int(h.height * q['z'])), 0); al = np.array(h)[..., 3] > 128; mask = np.zeros(a.shape[:2], bool); x0, y0 = int(round(q['pic'][0])), int(round(q['pic'][1]))
     for y in range(al.shape[0]):
         Y = y + y0
