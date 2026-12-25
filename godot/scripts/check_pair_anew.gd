@@ -550,6 +550,8 @@ func _signs() -> void:
 				var key := ("in_" if inside else "out_") + ("hit" if struck else "missed")
 				n[key] += 1
 				if inside != struck:
+					var from := (spot - (home - u * 2.0))
+					print("SIGNS   %s: %s though %s it, %.2f before where it began, %.2f to its left" % [q[0], "struck" if struck else "not struck", "in" if inside else "out of", from.dot(u), from.dot(D.left(u))])
 					var off := INF
 					for x in marked:
 						for j in x[0].size():

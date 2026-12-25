@@ -12,7 +12,7 @@ extends "res://scripts/check_boss_profile.gd"
 const Bare := preload("res://scripts/bare_film.gd")
 
 ## (how far to either side of the middle of their ground he goes)
-const HALF := 8.6
+var HALF := 7.4
 var far := true
 var _acts_on := {}
 var _table_of := {}
@@ -35,6 +35,7 @@ var _go_until := 0.0
 var _fled := 0
 var _leapt := -9.0
 var _pace: Array = []
+var _slipped := {}
 var _shots := 0
 var _uses := -1
 var _harm := 0.0
@@ -100,6 +101,7 @@ func _fresh() -> void:
 	_hero_was = Vector2.INF
 	_clock = 0.0
 	_leapt = -9.0
+	_slipped = {}
 	_pace = []
 	_fled = 0
 	_shots = 0
@@ -128,7 +130,7 @@ func _say(cls: String, n: int, r: Dictionary) -> void:
 	var by := {}
 	for b in all:
 		by[b["mv"]] = int(by.get(b["mv"], 0)) + 1
-	print("FROMFAR   struck by %s" % by)
+	print("FROMFAR   struck by %s; reached him and slipped off him by his own luck %s" % [by, _slipped])
 	if is_instance_valid(_boss) and _boss.h2 != null and _boss.h2.get("duet") != null or is_instance_valid(_partner) and _partner.h2 != null and _partner.h2.get("duet") != null:
 		var D = _boss.h2.duet if is_instance_valid(_boss) else _partner.h2.duet
 		var told := {}
@@ -153,6 +155,12 @@ func _watch() -> void:
 	var them := _them()
 	if them.is_empty() or h.scene_on:
 		return
+	# (what reached him and slipped off him by his own luck: his dodge, his block)
+	for lb in (h.blow_log if h.blow_log != null else []):
+		var by = lb.get("by")
+		if (lb.get("dodged", false) or lb.get("blocked", false)) and by != null and is_instance_valid(by) and by.get("h2") != null:
+			var k := _id_of(by, _act(by)) if _act(by) != null else "?"
+			_slipped[k] = int(_slipped.get(k, 0)) + 1
 	var now := 0.0
 	for m in them:
 		now += m.life
@@ -194,6 +202,12 @@ func _step_of(m, dt: float) -> void:
 	if a != null and o == null:
 		o = {"act": a, "name": _id_of(m, a), "d0": h.world.distance_to(m.world), "at": h.world, "came": false, "life": h.life + h.barrier, "from": _clock}
 		_acts_on[id] = o
+	if M._arg("trace") == "snip" and a != null and m.h2.get("duet") != null and float(a["t"]) >= 0.43 and not o.has("shut") and (str(o["name"]).contains("snip") or str(o["name"]).contains("stab") and float(a["t"]) >= 0.6):
+		o["shut"] = true
+		var f: Vector2 = m.face
+		var d0: Vector2 = o["at"] - m.world
+		var d1: Vector2 = h.world - m.world
+		print("SNIP %s: he was %.1f ahead %.1f aside as it began, is %.1f ahead %.1f aside as it falls; keeps off %s; he does '%s'" % [o["name"], d0.dot(f), d0.cross(f), d1.dot(f), d1.cross(f), m.h2.duet.keeps_off(), h._act])
 	var went: float = (m.world - (_was.get(id, m.world) as Vector2)).length() / maxf(dt, 0.001)
 	_was[id] = m.world
 	var d: float = h.world.distance_to(m.world)
@@ -301,6 +315,23 @@ func _hall() -> Vector2:
 	return h.world
 
 
+## (a film: once each he does not see it in time, that one sees what they do to him: the hem drawn tight with him in its loop, his shadow sewn to the ground)
+func _lets(D) -> bool:
+	if not Bare.ON or D == null or D.alone:
+		return false
+	var hem_on: bool = not D.hem.is_empty() and D.hem["state"] in ["sews", "slack"]
+	if hem_on and not "dragged in" in D.told:
+		return D.hem["holes"].size() < 2 or D.in_loop(h.world, -0.15) or (h.world - (D.hem["holes"][0] as Vector2)).dot(D.hem["u"]) > 1.0
+	return not "shadow sewn down" in D.told and (D._to_pin != Vector2.INF or D.ql != null and is_instance_valid(D.ql) and D.ql.h2.doing() == "quill:pin")
+
+
+func _escape(boss, dangers: Array, t: float) -> Dictionary:
+	for m in _them():
+		if m.h2 != null and _lets(m.h2.get("duet")):
+			return {}
+	return super(boss, dangers, t)
+
+
 ## What else is coming that is no act of theirs: the sheet that falls.
 func _falls_on(p: Vector2) -> bool:
 	for m in _them():
@@ -332,6 +363,8 @@ func _away(lead) -> Vector2:
 	var sees: bool = lead.mgr.sees(p, who.world)
 	RUNS = false
 	var must := _falls_on(p)
+	if _lets(D):
+		return Vector2.INF
 	# (near: he runs till there is room again, and only then turns and shoots)
 	if must or near < KEEP - 1.8:
 		_go_until = maxf(_go_until, _clock + 2.2)
@@ -396,9 +429,9 @@ func _where_to(p: Vector2, them: Array, who, lead) -> Vector2:
 			var good := 1.6 * minf(end, KEEP + 0.4) + 2.2 * minf(least, 3.6) - 0.12 * long
 			good += 0.8 * way.normalized().dot(_way_now)
 			good += 1.2 if lead.mgr.sees(q, who.world) else 0.0
-			# (seen from the side, he and it, rather than one above the other; and off the near rim)
+			# (seen from the side, he and it, rather than one above the other; off the near rim, and on the open middle)
 			var off: Vector2 = q - who.world
-			good += 0.7 * absf(off.x - off.y) / maxf(1.0, off.length()) - 0.12 * maxf(0.0, (q - mid).x + (q - mid).y - 5.0)
+			good += 0.7 * absf(off.x - off.y) / maxf(1.0, off.length()) - 0.3 * maxf(0.0, (q - mid).x + (q - mid).y - 3.0) - 0.5 * maxf(0.0, q.distance_to(mid) - (HALF - 0.9))
 			if _falls_on(q):
 				good -= 8.0
 			if good > most:
@@ -411,6 +444,7 @@ func _where_to(p: Vector2, them: Array, who, lead) -> Vector2:
 # --- THE FILM ---
 
 func _film(f: int) -> void:
+	HALF = float(M._arg("half")) if M._arg("half") != "" else 6.4
 	lay = M._arg("lay")
 	var cls: String = M._arg("cls") if M._arg("cls") != "" else "ranger"
 	before_fight = func():

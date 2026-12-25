@@ -1871,7 +1871,7 @@ func signs() -> Array:
 					out.append([_rod(o + u * m.h2.JAB_BLADE[0].x + l * m.h2.JAB_BLADE[0].y, o + u * m.h2.JAB_BLADE[1].x + l * m.h2.JAB_BLADE[1].y, 0.3 + HR), a / m.h2.JAB_HIT, "sewn"])
 			"scraper:lance":
 				# (as he runs what lies behind him is free again)
-				out.append([_lane(o, u, -0.6, 4.0 + float(m.h2._far) - float(m.h2._ran), 0.55 + HR), minf(1.0, a / 0.7), "sewn"])
+				out.append([_lane(o, u, 0.0 if a < 0.7 else -0.4, 4.0 + float(m.h2._far) - float(m.h2._ran), 0.55 + HR), minf(1.0, a / 0.7), "sewn"])
 			"scraper:rip":
 				if _net.has("far"):
 					out.append([_lane(o, u, 0.55, 3.95 + float(_net["far"]) - float(_net["gone"]), 0.66 + HR), minf(1.0, 0.42 + 0.58 * a / 0.5), "cut"])

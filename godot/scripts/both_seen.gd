@@ -3,7 +3,7 @@
 ## Asked for each frame by a fight's own rules: BothSeen.step(hero, [who], ...). A hero who fights up close never sets it off.
 extends RefCounted
 
-const LEAST := 0.8
+const LEAST := 0.9
 ## (it sets in with the nearest of them so many tiles off, and lets go when he is so near again)
 const FROM := 4.4
 const TILL := 3.6
