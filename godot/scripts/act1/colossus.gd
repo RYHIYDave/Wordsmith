@@ -586,6 +586,11 @@ func hurt_voice(m, dmg: float, crit: bool) -> void:
 		m.mgr.voice("colossus_eye_hurt", 2.5 if not Anew.EYE_ANEW else 7.0, linear_to_db(0.9 if not Anew.EYE_ANEW else 0.6))
 
 
+## How long his end is to be left alone (boss_end.gd): till the last of him is under the water.
+func hush() -> float:
+	return float(F.DEATH["gone"]) / 30.0
+
+
 ## (died) A tentacle killed: the fight told. He killed: the fight won, his death's own sound whole from the killing blow, and his death
 ## played on his fight's mark from now.
 func died(m) -> void:
