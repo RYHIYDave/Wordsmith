@@ -50,12 +50,15 @@ void fragment() {
 	else if (turns) {
 		float f = who < 20 ? fire[who] : 0.0, q = float(s) * level;
 		int h = hue;
+		// (2 and more: this one burns the enemy's pink, whatever the light is)
+		bool pink = f >= 2.0;
+		if (pink) f -= 2.0;
 		if (n >= 253) {
-			int own = n == 253 ? 1 : 0, t = int(clamp(2.5 + f * 6.0, 0.0, 8.0));
+			int own = n == 253 || pink ? 1 : 0, t = int(clamp(2.5 + f * 6.0, 0.0, 8.0));
 			COLOR = vec4(f > 0.08 ? texelFetch(lights, ivec2(t, own), 0).rgb : texelFetch(tones, ivec2(rs + (n == 253 ? 3 : 0), 0), 0).rgb, 1.0);
 		} else {
 			// (the stone whose sign burns is lit by it, but never so that the sign is lost)
-			if (f > 0.3 && f * 3.4 > q) { h = hue == 1 ? 1 : 0; q = f * 3.4; }
+			if (f > 0.3 && f * 3.4 > q) { h = hue == 1 || pink ? 1 : 0; q = f * 3.4; }
 			COLOR = vec4(under(n, q, h), 1.0);
 		}
 	} else if (who > 0 && who < 31) {
@@ -78,13 +81,19 @@ uniform ivec2 from = ivec2(0);   // (this picture's corner in the mouth)
 uniform int cols = 10;
 uniform int frame = 0;
 uniform int row = 0;
-uniform int many = 4;            // (how many places it has pictures of; the shapes of the fifths after them)
+uniform int many = 4;            // (how many places it has pictures of)
 uniform float open = 0.0;
 uniform int shows = -1;
 uniform float spin = 0.0;
 uniform float spun = 0.0;
 uniform float flash = 0.0;
 uniform vec2 slid = vec2(0.0);
+// WHAT DRIFTS IN IT, the far ones first, and the hand: `lies` its corner in the mouth, its corner on its sheet; `large` how large, how bright the rags of light may be before they hide it, whose sheet
+uniform sampler2D drift : filter_nearest;
+uniform sampler2D hand : filter_nearest;
+uniform sampler2D own : filter_nearest;
+uniform vec4 lies[5];
+uniform vec4 large[5];
 vec3 ink(int n) { return texelFetch(inks, ivec2(clamp(n, 0, 15), row), 0).rgb; }
 void fragment() {
 	ivec2 p = ivec2(floor(UV / TEXTURE_PIXEL_SIZE));
@@ -94,6 +103,13 @@ void fragment() {
 		int n = int(texelFetch(well, ivec2(frame % cols, frame / cols) * mouth + p, 0).r * 255.0 + 0.5) - 1;
 		vec2 m = texelFetch(map, p, 0).rg;
 		vec3 c = ink(n);
+		for (int i = 0; i < 5; i++) {
+			ivec2 q = p - ivec2(lies[i].xy), z = ivec2(large[i].xy);
+			if (z.x == 0 || q.x < 0 || q.y < 0 || q.x >= z.x || q.y >= z.y || n >= int(large[i].z)) continue;
+			q += ivec2(lies[i].zw);
+			int k = int((i == 4 ? texelFetch(hand, q, 0).r : texelFetch(drift, q, 0).r) * 255.0 + 0.5);
+			if (k > 0) c = texelFetch(own, ivec2(k - 1, i == 4 ? 1 : 0), 0).rgb;
+		}
 		if (spin > 0.01) {
 			// (THE PLACES FLY PAST: each comes up out of the depth and rushes out over the rim in a torn ring, the next one on its heels; its picture dragged round with it)
 			for (int e = 0; e < 2; e++) {
@@ -111,8 +127,7 @@ void fragment() {
 		if (shows >= 0 && open > 0.0) {
 			vec4 s = texelFetch(places, clamp(p + ivec2(slid), ivec2(0), mouth - 1) + ivec2(shows * mouth.x, 0), 0);
 			float e = open * 1.02 - m.r;
-			if (shows >= many) { if (e > 0.0 && s.a > 0.5) c = s.rgb; }
-			else if (e > 0.045) c = s.rgb;
+			if (e > 0.045) c = s.rgb;
 			else if (e > 0.0) c = ink(e > 0.02 ? 7 : 8);
 			else if (e > -0.03) c = ink(6);
 		}
@@ -159,6 +174,11 @@ var _tongue: Array = []
 var _mouth: Array = []
 var _turns: Array = []
 var _tongues: Array = []
+## The sword off its nail (src/art/portal_anew.ts SWINGS): how far round it hangs, degrees (INF: on its nail); and how far it has hopped.
+const SWINGS := [-78, -52, -26, 26, 52, 78]
+var _swings: Array = []
+var swing := INF
+var hop := Vector2.ZERO
 var _sheet: ImageTexture
 var _live: Node2D
 var _under: Node2D
@@ -312,24 +332,25 @@ func _lay_mouth() -> void:
 	_deep.set_shader_parameter("mouth", Vector2i(W, H))
 	_deep.set_shader_parameter("cols", int(_shared["cols"]))
 	_deep.set_shader_parameter("from", Vector2i(int(p["x"]) - int(mid.x) + W / 2, int(p["y"]) - int(mid.y) + H / 2))
-	for k in ["well", "bare", "map"]:
+	for k in ["well", "map", "drift", "hand"]:
 		_wells[k] = ImageTexture.create_from_image(_image(_shared, _shared["by"][k]))
 	_deep.set_shader_parameter("well", _wells["well"])
-	_deep.set_shader_parameter("map", _wells["map"])
+	for k in ["map", "drift", "hand"]:
+		_deep.set_shader_parameter(k, _wells[k])
+	_deep.set_shader_parameter("own", _rows([_shared["drift"]["pal"], _shared["hand"]["pal"]], 256))
 	_deep.set_shader_parameter("inks", _rows(_shared["inks"], 16))
-	# (the places side by side, and after them the great ones' shapes)
-	var keys: Array = _shared["places"].map(func(f): return "place%d" % int(f)) + _shared["pics"].map(func(q): return str(q["key"])).filter(func(q): return q.begins_with("big"))
+	# (the places side by side)
+	var keys: Array = _shared["places"].map(func(f): return "place%d" % int(f))
 	var all := Image.create(W * keys.size(), H, false, Image.FORMAT_RGBA8)
 	for i in keys.size():
 		all.blit_rect(_image(_shared, _shared["by"][keys[i]]), Rect2i(0, 0, W, H), Vector2i(i * W, 0))
-	_shared["keys"] = keys
 	_deep.set_shader_parameter("places", ImageTexture.create_from_image(all))
 	_deep.set_shader_parameter("many", _shared["places"].size())
 
 
 func _lay_wheel() -> void:
 	# (all its pictures on one sheet)
-	var L: Array = _head["pics"].filter(func(p): return str(p["key"]).begins_with("turn") or str(p["key"]).begins_with("tongue"))
+	var L: Array = _head["pics"].filter(func(p): return str(p["key"]).begins_with("turn") or str(p["key"]).begins_with("tongue") or str(p["key"]).begins_with("swing"))
 	var x := 0
 	var y := 0
 	var high := 0
@@ -348,11 +369,13 @@ func _lay_wheel() -> void:
 	for p in L:
 		all.blit_rect(_image(_head, p), Rect2i(0, 0, int(p["w"]), int(p["h"])), Vector2i(int(p["sx"]), int(p["sy"])))
 	_sheet = ImageTexture.create_from_image(all)
-	var by := func(a, b): return int(str(a["key"]).lstrip("turnoge")) < int(str(b["key"]).lstrip("turnoge"))
+	var by := func(a, b): return int(str(a["key"]).lstrip("turnogeswi")) < int(str(b["key"]).lstrip("turnogeswi"))
 	_turns = L.filter(func(p): return str(p["key"]).begins_with("turn"))
 	_turns.sort_custom(by)
 	_tongues = L.filter(func(p): return str(p["key"]).begins_with("tongue"))
 	_tongues.sort_custom(by)
+	_swings = L.filter(func(p): return str(p["key"]).begins_with("swing"))
+	_swings.sort_custom(by)
 	_wheel = _slices(_sheet, _lit_wheel, 0.03)
 	_tongue = _slices(_sheet, _lit_wheel, 0.04)
 
@@ -390,8 +413,8 @@ func _show_slices(L: Array, r: Rect2, corner: Vector2) -> void:
 		s.offset = Vector2(a, corner.y) - s.position
 
 
-func _shown(L: Array, p: Dictionary) -> void:
-	_show_slices(L, Rect2(p["sx"], p["sy"], p["w"], p["h"]), Vector2(p["x"], p["y"]))
+func _shown(L: Array, p: Dictionary, by := Vector2.ZERO) -> void:
+	_show_slices(L, Rect2(p["sx"], p["sy"], p["w"], p["h"]), Vector2(p["x"], p["y"]) + by.round())
 
 
 ## Its middle on the screen; what it holds in the picture memory, for the checks.
@@ -434,10 +457,18 @@ func begin(p: Dictionary) -> void:
 		_to += 1.0
 	_was = _claps(_from)
 	_rolls = false
+	warped = int(p.get("level", 0)) == 25
+	if warped:
+		_to = _from - 21.0
+	_end_great()
 	_say("pt_go")
 
 
 func come_out() -> void:
+	_end_great()
+	warped = false
+	swing = INF
+	hop = Vector2.ZERO
 	state = "throwing"
 	t = 0.0
 	_thrown = 0.0
@@ -453,7 +484,104 @@ static func _claps(p: float) -> int:
 
 ## The light stands open so many seconds after the wheel began.
 func opens() -> float:
-	return T["clunk"] + T["tear"] + (T["dread"] if big else 0.0)
+	return (WARPS["jumps"] if warped else T["clunk"]) + T["tear"] + (T["dread"] if big else 0.0)
+
+
+## And stands open so long before it takes him.
+func stays() -> float:
+	return Great.STAYS[great.no] if great != null else T["stay"]
+
+
+## WHO LOOKS OUT of a fifth (portal_great.gd), while he does.
+const Great := preload("res://scripts/portal_great.gd")
+var great = null
+func _end_great() -> void:
+	if great != null:
+		great.end()
+	great = null
+	ducked = false
+
+
+## A sound of the game's own, at its own height.
+func game(n: String, db: float, pitch := 1.0) -> void:
+	told.append([_clock, n])
+	if not _heard.has(n):
+		var file := "res://assets/sound/%s_1.mp3" % n
+		_heard[n] = load(file) if ResourceLoader.exists(file) else null
+	if _heard[n] == null:
+		return
+	var a: AudioStreamPlayer = _ears[2 + _next]
+	_next = (_next + 1) % (PLAYERS - 2)
+	a.stream = _heard[n]
+	a.volume_db = db
+	a.pitch_scale = pitch
+	a.play()
+
+
+## A finger on the burning stone: dust out of its joints, and it flares.
+func tapped() -> void:
+	for i in 7:
+		var q := _rim(_r(-0.14, 0.14), _r(1.7, 2.1))
+		_bit(q[0], q[1], Vector2(_r(-34, 24), _r(-4, 16)), _r(0, 60), _r(0.3, 0.6), STONE[randi() % 3] if i % 2 else SPARK[randi() % 3], Vector2(2, 2), "stone")
+
+
+## THE WRONG WAY ROUND (level 25, portal_great.gd): it gathers way backward, stone after stone turns pink under the sword, and it does not stop there: at `jumps` the sword flies off its nail
+## and swings; the wheel creeps on, backward, till he is gone.
+const WARPS := {"away": 0.5, "all": 2.15, "jumps": 2.3, "creep": 0.9}
+var warped := false
+func _warped(s: float) -> void:
+	var a: float = WARPS["away"]
+	var b: float = WARPS["jumps"]
+	var fast := 20.4 / (WARPS["all"] - a * 0.5)
+	var slow: float = WARPS["creep"]
+	if s < a:
+		pos = _from - fast * s * s / (2.0 * a)
+	elif s < b:
+		pos = _from - fast * (s - a * 0.5)
+	else:
+		# (it loses its haste in most of a second, never all of it)
+		var w := s - b
+		pos = _from - fast * (b - a * 0.5) - slow * w - (fast - slow) * 0.24 * (1.0 - exp(-w / 0.24))
+	push = -_push_back() if s < b else 0.0
+	spin = clampf(s / 0.5, 0.0, 1.0) * (1.0 - clampf((s - b + 0.25) / 0.3, 0.0, 1.0))
+	spun = 40.0 + (pos - _from) * 0.24
+	# (the sword: off its nail with a hop, then it hangs from its thong and swings)
+	swing = INF
+	hop = Vector2.ZERO
+	if s >= b:
+		var w := s - b
+		swing = 92.0 * exp(-w * 0.42) * sin(w * 5.2)
+		hop = Vector2(0, -9.0 * sin(clampf(w / 0.22, 0.0, 1.0) * PI))
+	for k in STONES:
+		# (it has gone by once: pink from there on, brightest as it goes by)
+		var gone := (_from - pos) - fposmod(float(k) - float(top_at(_from)), float(STONES))
+		fire[k] = 0.0 if gone < 0.0 else 2.0 + clampf(1.0 - 0.10 * gone, 0.5, 1.0) + (0.14 * sin(_clock * 7.0 + k * 1.9) if s > b else 0.0)
+	open = 0.0
+	flash = 0.0
+	shows = -1
+	hue = 1 if s > 1.35 else 0
+	big = true
+	_deep.set_shader_parameter("row", hue)
+	level = 0.95 + 0.35 * spin
+	if s >= b:
+		open = clampf((s - opens() + T["tear"]) / T["tear"], 0.0, 1.0)
+		flash = clampf(0.42 * (1.0 - (s - b) / 0.15), 0.0, 1.0)
+		level = 1.5 - 0.35 * clampf((s - opens()) / 0.6, 0.0, 1.0)
+		if great == null and Great.has(25):
+			great = Great.new(self, 25)
+		gives = "embers"
+	_order_now()
+
+
+## The peg that comes at the blade from the other side.
+func _push_back() -> float:
+	var u := fposmod(-pos, 1.0)
+	return 0.35 if u > 0.25 and u < LETS_GO else -0.6 if u >= LETS_GO and u < 0.8 else 0.0
+
+
+## Dark gold: the last row of its lights (floor 15, when his strokes have run off).
+func dusk() -> int:
+	return _shared["lights"].size() - 1
 
 
 ## From `a` to `b` between two moments, with the speeds it has at both.
@@ -499,6 +627,9 @@ func pos_at(s: float) -> float:
 
 ## The whole of it as it is `s` seconds after it began (the clock goes by it; a check may ask for any moment).
 func at_time(s: float) -> void:
+	if warped:
+		_warped(s)
+		return
 	pos = pos_at(s)
 	_push()
 	var a: float = clampf((s - 0.1) / 0.3, 0.0, 1.0) * (1.0 - clampf((s - T["last"][0]) / 0.4, 0.0, 1.0))
@@ -551,10 +682,10 @@ func _look_of(p: Dictionary) -> void:
 	if big:
 		hue = 1
 		_deep.set_shader_parameter("row", 1)
-		shows = maxi(0, _shared["keys"].find("big%d" % f))
-		if not _shared["keys"].has("big%d" % f):
-			shows = _shared["keys"].find("big20")
-		gives = {10: "tears"}.get(f, WINDS[f])
+		shows = -1
+		if great == null and Great.has(f):
+			great = Great.new(self, f)
+		gives = {10: "tears", 15: "blots", 20: "scales"}.get(f, WINDS[f])
 	else:
 		var i: int = _shared["places"].map(func(q): return int(q)).find(f)
 		shows = maxi(0, i)
@@ -565,6 +696,11 @@ func _look_of(p: Dictionary) -> void:
 ## At rest: it turns by itself, slowly, the light in it breathing.
 func rest() -> void:
 	state = "still"
+	if great != null or warped:
+		_end_great()
+		warped = false
+		swing = INF
+		hop = Vector2.ZERO
 	spin = 0.0
 	open = 0.0
 	flash = 0.0
@@ -592,19 +728,29 @@ func _order_now() -> void:
 	for i in W.size():
 		if absf(W[i] - push) < absf(W[best] - push):
 			best = i
-	_shown(_tongue, _tongues[mini(best, _tongues.size() - 1)])
-	for m in [_lit_ground, _lit_wheel]:
-		m.set_shader_parameter("level", level)
-		m.set_shader_parameter("hue", hue)
-	_lit_wheel.set_shader_parameter("fire", fire)
+	if absf(swing) < 180.0 and absf(swing) > 13.0 and not _swings.is_empty():
+		var near := 0
+		for i in SWINGS.size():
+			if absf(SWINGS[i] - swing) < absf(SWINGS[near] - swing):
+				near = i
+		_shown(_tongue, _swings[near], hop)
+	else:
+		_shown(_tongue, _tongues[mini(best, _tongues.size() - 1)], hop)
+	_tell_lights()
 	_lit_ground.set_shader_parameter("beat", fposmod(_clock * 0.55, 1.4) if state != "turning" else fposmod(_clock * 1.8, 1.1))
-	_deep.set_shader_parameter("frame", posmod(int(_went), int(_shared["bare"])) if big and state != "still" and shows >= 0 else posmod(int(_went), int(_shared["round"])))
-	_deep.set_shader_parameter("well", _wells["bare"] if big and state != "still" and shows >= 0 else _wells["well"])
+	_deep.set_shader_parameter("frame", posmod(int(_went), int(_shared["round"])))
 	_deep.set_shader_parameter("open", open)
 	_deep.set_shader_parameter("shows", shows)
 	_deep.set_shader_parameter("spin", spin)
 	_deep.set_shader_parameter("spun", spun)
 	_deep.set_shader_parameter("flash", flash)
+
+
+func _tell_lights() -> void:
+	for m in [_lit_ground, _lit_wheel]:
+		m.set_shader_parameter("level", level)
+		m.set_shader_parameter("hue", hue)
+	_lit_wheel.set_shader_parameter("fire", fire)
 
 
 ## How the wheel's light lies on one who stands before it (town_anew.gd `more_light`).
@@ -625,7 +771,7 @@ func _process(dt: float) -> void:
 	_clock += dt
 	t += dt
 	# (what drifts in it goes slowly round; only while it turns does it race)
-	_went = fposmod(_went + dt * (lerpf(8.0, 43.0, spin) if state != "open" or not big else 14.0), 72.0 * 100.0)
+	_went = fposmod(_went + dt * (lerpf(8.0, 43.0, spin) if state != "open" or not big else 14.0) * (-1.0 if warped else 1.0), 72.0 * 100.0)
 	_hum()
 	# (THE CAMERA comes nearer by a third while it is at work, slowly, and up, so that he and all of the wheel are in it; and goes back as slowly)
 	if nearer and state != "still" and _thrown < 2.8:
@@ -633,7 +779,7 @@ func _process(dt: float) -> void:
 		hero.look_pace = 2.5
 		hero.look_want = middle() + Vector2(-26, 82) - Iso.to_screen(hero.world.x, hero.world.y)
 	drinks = move_toward(drinks, 0.52 if state in ["turning", "open", "taking"] else 0.0, dt / 0.5)
-	ducked = big and shows >= 0 and state != "still"
+	_drifts(dt)
 	match state:
 		"still":
 			rest()
@@ -649,18 +795,19 @@ func _process(dt: float) -> void:
 		"open":
 			at_time(opens() + t)
 			_wind(dt, 1.0)
-			if t >= T["stay"] and not holds:
+			if t >= stays() and not holds:
 				state = "taking"
 				t = 0.0
 				_snap(-1, 0.0)
 				hero.visible = false
 				_say("pt_in")
 		"taking":
-			at_time(opens() + T["stay"] + t)
+			at_time(opens() + stays() + t)
 			_wind(dt, 0.5)
 			_taking = clampf(t / float(T["in"]), 0.0, 1.0)
 			if t >= T["in"]:
 				state = "gone"
+				_end_great()
 				_taking = -1.0
 				gone_in.emit(pick)
 		"throwing":
@@ -668,6 +815,10 @@ func _process(dt: float) -> void:
 			if _thrown > 4.6:
 				state = "still"
 				_thrown = -1.0
+	if great != null and state in ["turning", "open", "taking"]:
+		# (since the CLUNK, his own way of it over the wheel's)
+		great.step((t if state == "turning" else opens() + t + (stays() if state == "taking" else 0.0)) - (WARPS["jumps"] if warped else T["clunk"]), dt)
+		_tell_lights()
 	_fly(dt)
 	_throw_shadow()
 	_live.queue_redraw()
@@ -723,6 +874,8 @@ func _say(n: String) -> void:
 	if i > 1:
 		_next = (_next + 1) % (PLAYERS - 2)
 	_ears[i].stream = _heard[n]
+	_ears[i].volume_db = 0.0
+	_ears[i].pitch_scale = 1.0
 	_ears[i].play()
 
 
@@ -785,6 +938,8 @@ const WIND := {
 	"threads": {"c": [Color("#c02c44"), Color("#e85860"), Color("#8c1c3c"), Color("#f0c8a8")], "g": 10.0, "n": 1.0},
 	"tears": {"c": [Color("#f0c860"), Color("#fff0b0"), Color("#c08c34"), Color("#a86850")], "g": 40.0, "n": 0.8},
 	"pages": {"c": [Color("#f4f0e4"), Color("#dcd6cc"), Color("#c4bcb8"), Color("#ffffff")], "g": 16.0, "n": 0.4, "lives": 1.4},
+	"embers": {"c": [Color("#fff0b0"), Color("#ff8c7a"), Color("#ff4f8a"), Color("#cc246e")], "g": -20.0, "n": 0.9, "long": 0.04, "fast": 0.7},
+	"blots": {"c": [Color("#101828"), Color("#1b2940"), Color("#05060e"), Color("#40587a")], "s": Vector2(3, 3), "g": 70.0, "n": 0.4, "fast": 0.6},
 	"scales": {"c": [Color("#c4c2c8"), Color("#a6a5b2"), Color("#dcd8d0"), Color("#8e8d9c")], "g": 2.0, "n": 0.24, "lives": 1.5},
 }
 ## Which of them each floor has.
@@ -813,7 +968,8 @@ func _slaps() -> void:
 		if t >= 0.15 and not _rolls:
 			_rolls = true
 			_say("pt_roll")
-		if t >= T["clunk"] and t - get_process_delta_time() < T["clunk"]:
+		var clunk: float = WARPS["jumps"] if warped else T["clunk"]
+		if t >= clunk and t - get_process_delta_time() < clunk:
 			_clunk()
 		# (its sound tears as the light does: its blow lies 0.4 s after it begins, where the hole stands open)
 		if t >= opens() - 0.4 and t - get_process_delta_time() < opens() - 0.4:
@@ -821,8 +977,8 @@ func _slaps() -> void:
 	if now == _was:
 		return
 	# (one take after another, never one twice; while they fly past only every second one; the last stone's clap is the CLUNK itself)
-	if state == "turning" and t < T["tip"]:
-		var runs := (pos_at(t) - pos_at(t - 0.02)) / 0.02   # (stones a second)
+	if state == "turning" and t < (WARPS["jumps"] if warped else T["tip"]):
+		var runs := 12.0 if warped else (pos_at(t) - pos_at(t - 0.02)) / 0.02   # (stones a second)
 		if runs <= 11.0 or floori(now / 2.0) != floori(_was / 2.0):
 			_clacks += 1
 			_say("pt_clack_%d" % (_clacks % 5 + 1))
@@ -845,6 +1001,89 @@ func _clunk() -> void:
 		var a := _r(-PI, PI)
 		var q := _rim(a, _r(1.5, 2.3))
 		_bit(q[0], q[1], Vector2(_r(-40, 20) + sin(a) * 30.0, _r(-10, 30)), _r(-10, 60) + cos(a) * 30.0, _r(0.4, 0.9), STONE[randi() % 3], Vector2(2, 2) if randf() < 0.7 else Vector2(3, 3), "stone")
+
+
+## WHAT DRIFTS IN IT AT REST (src/art/portal_drift.ts): at most four, never two of a kind: two near, that come in behind the stones on one side and go out behind them on the other; two far, half
+## as large, that come up out of the blue and are swallowed again by the rags of light. And seldom, once in a minute or so, somebody's gloved hand. When it turns, all of it is flung out.
+const ROUNDS := 3.0         # (seconds one takes to turn over)
+const HAND_FPS := 10.0
+var _things: Array = []
+var _hand_in := 22.0
+var _hand_at := -1.0
+var _out := 0.0
+func _thing(far: bool, age := 0.0) -> void:
+	var kinds: int = _shared["drift"]["kinds"].size()
+	var k := randi() % kinds
+	while _things.any(func(q): return q["k"] == k):
+		k = (k + 1) % kinds
+	var a := _r(-PI, PI)
+	# (near: across it, past its middle on one side; far: a slow turn about the deep)
+	_things.append({"k": k, "far": far, "a": a, "b": a + PI + _r(0.4, 0.9) * (1.0 if randf() < 0.5 else -1.0), "r": _r(0.42, 0.72), "lives": _r(13.0, 17.0) if far else _r(10.0, 13.0), "age": age, "turn": _r(0.0, 1.0), "way": 1.0 if randf() < 0.5 else -1.0, "wait": 0.0 if age > 0.0 else _r(0.3, 3.0)})
+
+
+func _drifts(dt: float) -> void:
+	var lies: Array = []
+	var large: Array = []
+	for i in 5:
+		lies.append(Vector4.ZERO)
+		large.append(Vector4.ZERO)
+	_out = _out + dt * 2.2 if spin > 0.02 else 0.0
+	if state == "still" and _things.is_empty():
+		for i in 4:
+			_thing(i < 2, _r(2.0, 7.0))
+	var D: Dictionary = _shared["drift"]
+	var mid := Vector2(_shared["mouth"][0], _shared["mouth"][1]) * 0.5
+	for i in _things.size():
+		var q: Dictionary = _things[i]
+		if q["wait"] > 0.0:
+			q["wait"] -= dt
+			continue
+		q["age"] += dt
+		q["turn"] = fposmod(float(q["turn"]) + dt / ROUNDS * float(q["way"]) * (1.0 + 2.0 * spin), 1.0)
+		var u := clampf(float(q["age"]) / float(q["lives"]), 0.0, 1.0)
+		var p: Vector2
+		var veil := 99.0
+		if q["far"]:
+			var a: float = float(q["a"]) + float(q["way"]) * u * 2.6
+			p = Vector2(sin(a), -cos(a)) * (float(q["r"]) * (0.35 + 0.75 * u))
+			veil = roundf(lerpf(-1.0, 5.0, smoothstep(0.0, 0.22, u) * (1.0 - smoothstep(0.8, 1.0, u))))
+		else:
+			var a := Vector2(sin(q["a"]), -cos(q["a"])) * 1.42
+			var b := Vector2(sin(q["b"]), -cos(q["b"])) * 1.42
+			p = a.lerp(b, u) * (1.0 - 0.25 * sin(u * PI)) + (b - a).orthogonal() * 0.10 * sin(u * PI) * float(q["way"])
+		p *= 1.0 + 3.0 * _out * _out
+		var n := int(float(q["turn"]) * int(D["turns"])) % int(D["turns"])
+		var box: float = D["box"][1 if q["far"] else 0]
+		var c: Array = D["cells"][(D["kinds"].size() * int(D["turns"]) if q["far"] else 0) + int(q["k"]) * int(D["turns"]) + n]
+		var at_ := (mid + Vector2(p.x * 54.0, p.y * 66.0 + p.x * 27.0) - Vector2(box, box) * 0.5).round() + Vector2(c[4], c[5])
+		lies[i] = Vector4(at_.x, at_.y, c[0], c[1])
+		large[i] = Vector4(c[2], c[3], veil, 0.0)
+	for i in range(_things.size() - 1, -1, -1):
+		if _things[i]["age"] >= _things[i]["lives"]:
+			var far: bool = _things[i]["far"]
+			_things.remove_at(i)
+			if state == "still":
+				_thing(far)
+				_things.insert(i, _things.pop_back())
+	if _out > 1.2 or state == "open":
+		_things.clear()
+	# (the hand)
+	if state == "still" and _hand_at < 0.0:
+		_hand_in -= dt
+		if _hand_in <= 0.0:
+			_hand_at = 0.0
+			_hand_in = _r(48.0, 75.0)
+	if _hand_at >= 0.0:
+		_hand_at += dt * HAND_FPS
+		var F: Array = _shared["hand"]["cells"]
+		if _hand_at >= F.size() or _out > 0.6 or state == "open":
+			_hand_at = -1.0
+		else:
+			var c: Array = F[int(_hand_at)]
+			lies[4] = Vector4(mid.x + c[4], mid.y + c[5], c[0], c[1])
+			large[4] = Vector4(c[2], c[3], 99.0, 0.0)
+	_deep.set_shader_parameter("lies", lies)
+	_deep.set_shader_parameter("large", large)
 
 
 var _due := 0.0

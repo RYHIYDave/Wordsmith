@@ -5,7 +5,7 @@
 import * as P from '../src/art/portal_anew';
 import { noise } from '../src/art/solid/shapes';
 import { PNG } from './portal_png';
-import { HAND, KINDS, TURNS, drift, hand } from '../src/art/portal_drift';
+import { COLD, HAND, KINDS, TURNS, drift, hand } from '../src/art/portal_drift';
 import { sheet } from './portal_greats';
 import { paintWithoutCanvas } from '../tests/helpers';
 
@@ -45,7 +45,7 @@ export const PLACES: { floor: number; mid: number; hard: number; rich: number; u
   { floor: 10, mid: 80, hard: 1.3, rich: 1.2, up: 1.12, light: [[18, 20, 40], [32, 38, 46], [52, 62, 50], [82, 92, 52], [122, 122, 56], [166, 150, 62], [210, 184, 80], [242, 218, 124], [255, 246, 196]] },
 ];
 /** Dark gold: the light of floor 15 when his strokes have run off it. */
-const DUSK: RGB[] = [[16, 10, 14], [34, 20, 20], [60, 36, 24], [92, 58, 28], [130, 86, 34], [170, 118, 46], [206, 154, 68], [236, 194, 110], [255, 236, 180]];
+const DUSK: RGB[] = [[14, 8, 14], [28, 16, 20], [48, 28, 22], [76, 46, 24], [108, 70, 28], [142, 96, 36], [176, 124, 48], [208, 156, 70], [240, 200, 116]];
 const CYAN = P.CYAN_LIGHT, FIFTH = P.FIFTH_INK.slice(0, 9);
 
 paintWithoutCanvas();
@@ -75,8 +75,8 @@ export async function bake(pack: (file: string, more: object, pics: any[]) => vo
     pics.push({ key: `place${p.floor}`, x: -HX, y: -HY, w: W, h: H, b });
   }
   // WHAT DRIFTS IN IT (src/art/portal_drift.ts): each kind turned over in TURNS pictures, near ones (as large as his chest) and far ones (half as large, half gone in the blue); and the hand
-  const cells = (box: number, k: number, far: boolean): any[] => KINDS.flatMap((_, i) => Array.from({ length: TURNS }, (_q, n) => { const p = drift(i, n, box, k); return { w: box, h: box, ox: 0, oy: 0, at: (x: number, y: number) => { const o = (y * box + x) * 4, c = [p.d[o], p.d[o + 1], p.d[o + 2], p.d[o + 3]]; return far && c[3] ? [...[0, 1, 2].map((j) => Math.round(c[j] * 0.5 + [16, 52, 110][j] * 0.5)), 255] : c; } }; }));
-  const S = sheet([...cells(38, 1.0, false), ...cells(20, 0.5, true)], 255, undefined, 1024), T = sheet(Array.from({ length: HAND }, (_, n) => { const p = hand(n, W, H); return { w: W, h: H, ox: -HX, oy: -HY, at: (x: number, y: number) => { const o = (y * W + x) * 4; return [p.d[o], p.d[o + 1], p.d[o + 2], p.d[o + 3]]; } }; }), 255, undefined, 1024);
+  const cells = (box: number, k: number, far: boolean): any[] => KINDS.flatMap((_, i) => Array.from({ length: TURNS }, (_q, n) => { const p = drift(i, n, box, k); return { w: box, h: box, ox: 0, oy: 0, at: (x: number, y: number) => { const o = (y * box + x) * 4, c = [p.d[o], p.d[o + 1], p.d[o + 2], p.d[o + 3]]; if (!far || !c[3]) return c; const l = Math.min(5.99, ((c[0] * 0.3 + c[1] * 0.55 + c[2] * 0.15) / 255) * 6.6), a = Math.floor(l), u = l - a; return [...[0, 1, 2].map((j) => Math.round(c[j] * 0.26 + 0.74 * (COLD[a][j] * (1 - u) + COLD[a + 1][j] * u))), 255]; } }; }));
+  const S = sheet([...cells(38, 1.0, false), ...cells(24, 0.62, true)], 255, undefined, 1024), T = sheet(Array.from({ length: HAND }, (_, n) => { const p = hand(n, W, H); return { w: W, h: H, ox: -HX, oy: -HY, at: (x: number, y: number) => { const o = (y * W + x) * 4; return [p.d[o], p.d[o + 1], p.d[o + 2], p.d[o + 3]]; } }; }), 255, undefined, 1024);
   pics.push({ key: 'drift', x: 0, y: 0, w: S.w, h: S.h, b: S.b }, { key: 'hand', x: 0, y: 0, w: T.w, h: T.h, b: T.b });
-  pack('shared', { round: ROUND, cols, mouth: [W, H], inks: [P.DEEP_INK, [...P.FIFTH_INK, ...P.DEEP_INK.slice(9)], [...DUSK, ...P.DEEP_INK.slice(9)]], lights: [CYAN, FIFTH, ...PLACES.map((p) => p.light), DUSK], places: PLACES.map((p) => p.floor), drift: { kinds: KINDS.map((k) => k.name), turns: TURNS, box: [38, 20], pal: S.pal, cells: S.cells }, hand: { pal: T.pal, cells: T.cells } }, pics);
+  pack('shared', { round: ROUND, cols, mouth: [W, H], inks: [P.DEEP_INK, [...P.FIFTH_INK, ...P.DEEP_INK.slice(9)], [...DUSK, ...P.DEEP_INK.slice(9)]], lights: [CYAN, FIFTH, ...PLACES.map((p) => p.light), DUSK], places: PLACES.map((p) => p.floor), drift: { kinds: KINDS.map((k) => k.name), turns: TURNS, box: [38, 24], pal: S.pal, cells: S.cells }, hand: { pal: T.pal, cells: T.cells } }, pics);
 }
