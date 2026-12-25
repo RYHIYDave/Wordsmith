@@ -25,6 +25,7 @@ var _wall_mat: ShaderMaterial
 var _floor_mat: ShaderMaterial
 var _hangs: Array = []
 var _behind: Node2D
+var _stirs: Node2D
 var _wall_at := Vector2.ZERO
 var _wall_size := Vector2.ZERO
 var _r := 24.0
@@ -155,7 +156,9 @@ void fragment() {
 ## front side and the hole it leaves; the light runs in the joints. `cell` is src/art/last_hall.ts floorSkin's own count of rings and stones.
 const MOVES := """
 const float OFFS[7] = float[7](15.5251, 3.5462, 11.3961, 12.5413, 13.8229, 12.7913, 15.1145);
-uniform int n_signs = 0;
+uniform sampler2D stones : filter_nearest, repeat_disable;
+uniform float awake = 0.0;
+vec4 woken(float id) { return texelFetch(stones, ivec2(int(mod(id, 64.0) + 0.5), int(id / 64.0)), 0); }
 uniform int n_waves = 0;
 uniform vec4 waves[8];
 uniform int n_bowls = 0;
@@ -204,6 +207,18 @@ vec4 lift(vec2 f, vec4 c) {
 			if (min(abs(l1), l1 > 0.0 ? abs(l2) : 9.0) < 0.028) crack = 1.0;
 		}
 	}
+	if (awake > 0.5) {
+		vec4 m = woken(c.w);
+		int how = int(m.w * 16.0 + 0.5);
+		if (m.x > 0.01 && how != 8) {
+			// (each by itself, uneven: a hand's breadth out of its bed and trembling; under the hammer it sags instead)
+			float a = m.x * m.x * (3.0 - 2.0 * m.x), burn = smoothstep(0.70, 0.82, m.y), h1 = h(vec2(c.w, 71.0)), h2_ = h(vec2(c.w, 73.0));
+			float shake = sin(t * (34.0 + 22.0 * h0) + h1 * 40.0) * (0.5 + 1.3 * m.y);
+			float much = how == 1 || how == 9 ? 1.0 : how == 2 ? -0.75 : 0.34;
+			z += a * (much * (2.5 + 7.5 * h0 * h0 + 2.0 * burn) + (how == 5 ? 0.0 : shake * (much > 0.9 ? 1.0 : 0.5)));
+			tip += a * abs(much) * 19.0 * (vec2(h1, h2_) - 0.5) * (0.7 + 0.5 * m.y);
+		}
+	}
 	// (never so steep that it would stand on edge)
 	tip *= min(1.0, 19.0 / max(length(tip), 0.01));
 	return vec4(z + dot(f - c.xy, tip), tip, crack);
@@ -211,7 +226,7 @@ vec4 lift(vec2 f, vec4 c) {
 // (the light in the joints: how much, and of which word)
 vec2 shine(vec2 f) {
 	float k = 0.0, of = 0.0;
-	for (int i = 0; i < n_waves; i++) { float d = length(f - waves[i].xy), g = waves[i].z - d; if (g > -0.3 && g < 1.8) { float v = waves[i].w * (1.0 - g / 1.8) * (n_signs > 0 ? 0.40 : 1.15); if (v > k) { k = v; of = 0.0; } } }
+	for (int i = 0; i < n_waves; i++) { float d = length(f - waves[i].xy), g = waves[i].z - d; if (g > -0.3 && g < 1.8) { float v = waves[i].w * (1.0 - g / 1.8) * (awake > 0.5 ? 0.40 : 1.15); if (v > k) { k = v; of = 0.0; } } }
 	for (int i = 0; i < n_bowls; i++) { float d = length(f - bowls[i].xy) / bowls[i].z; float v = bowls[i].w * (1.25 - d); if (d < 1.1 && v > k) { k = v; of = 0.0; } }
 	for (int i = 0; i < n_seams; i++) {
 		vec2 a = seams[i].xy, b = seams[i].zw - a;
@@ -226,69 +241,96 @@ vec3 glow_of(float of, float k) {
 	vec3 c = of < 0.5 ? vec3(1.0, 0.76, 0.34) : of < 1.5 ? vec3(1.0, 0.86, 0.46) : of < 2.5 ? vec3(0.92, 0.98, 1.0) : of < 3.5 ? vec3(1.0, 0.94, 0.42) : vec3(0.94, 0.98, 0.62);
 	return k < 0.45 ? a : k < 0.8 ? b : c;
 }
-// HIS SIGNS: where a blow will fall. The paving there darkens stone by stone, its joints burn in his word's colour, a stroke of his pink runs round it, all of the place and nothing more; the nearer the blow
-// the stronger, and in the last quarter it burns, gold round its rim.
-const int SIGNS = 64;
-uniform vec4 signs[SIGNS];
-uniform vec4 signs2[SIGNS];
+// HIS SIGNS, as his warnings are to be (HELPERS 44): nothing drawn round a place. WHOLE STONES wake where a blow will fall, one after another from him outward: `stones`, a dot a stone (its number:
+// `cell`'s fourth): how awake it is, how near the blow, whose word, and what that word does to it (ws_anew_floor.gd HOW). The edge is the stones' own; pink in the joints, gold in the last quarter.
 uniform float flat_ = 0.0;
-uniform sampler2D rot : filter_nearest, repeat_disable;
-uniform vec4 rot_at = vec4(0.0);
-uniform vec4 rot_box = vec4(0.0, 0.0, 1.0, 1.0);
-uniform vec2 rot_k = vec2(0.0);
+uniform int n_shades = 0;
+uniform vec4 shades[12];
 uniform vec4 snow = vec4(1.0, 0.0, 0.0, 1.0);
 uniform vec3 snow_k = vec3(0.0);
-float sign_d(int i, vec2 f) {
-	vec4 s = signs[i], z = signs2[i];
-	vec2 e = f - s.xy;
-	float l = length(e);
-	if (z.w < 0.5) { vec2 b = s.zw - s.xy; return length(e - b * clamp(dot(e, b) / max(dot(b, b), 0.0001), 0.0, 1.0)) - z.x; }
-	if (z.w < 1.5) { vec2 b = s.zw - s.xy; float L = max(length(b), 0.001); b /= L; float a = dot(e, b); return max(abs(e.x * b.y - e.y * b.x) - z.x, max(-a, a - L)); }
-	if (z.w < 2.5) { float w = length(s.zw); vec2 b = s.zw / w; float a = abs(atan(b.x * e.y - b.y * e.x, dot(e, b))) - w; return max(l - z.x, min(l - 1.2, l * sin(clamp(a, -1.5, 1.5)))); }
-	if (z.w < 3.5) return max(l - z.x, s.z - l);
-	return 9.0;
-}
-// (how far it is to the rot's edge, tiles; what of it has not come yet is outside)
-float rot_way(vec2 f) { vec2 e = f - rot_at.xy; vec2 g = vec2(dot(e, rot_at.zw), e.x * rot_at.w - e.y * rot_at.z); vec2 u = (g - rot_box.xy) / rot_box.zw; return u.x < 0.0 || u.y < 0.0 || u.x > 1.0 || u.y > 1.0 ? 1.0 : texture(rot, u).r; }
-float rot_d(vec2 f) {
-	if (rot_way(f) > rot_k.x * 0.99) return 9.0;
-	for (int i = 0; i < 8; i++) { float a = float(i) * 0.7853982; if (rot_way(f + vec2(cos(a), sin(a)) * 0.11) > rot_k.x * 0.99) return -0.05; }
-	return -0.5;
-}
 vec3 written(vec3 c, vec2 f, vec2 s, vec4 here, float gap) {
-	float d = 9.0, k = 0.0, of = 0.0, gold = 0.0;
-	for (int i = 0; i < n_signs; i++) {
-		if (signs2[i].w > 3.5) { float e = length(f - signs[i].xy) - signs2[i].x; if (e < 0.0 && e > -0.13) gold = max(gold, signs2[i].y); continue; }
-		float e = sign_d(i, f);
-		if (e < 0.0 && signs2[i].y > k) { k = signs2[i].y; of = signs2[i].z; }
-		d = min(d, e);
-	}
-	bool rots = false;
-	if (rot_k.y > 0.0) { float e = rot_d(f); if (e < 0.0 && rot_k.y > k) { k = rot_k.y; of = 4.0; rots = true; } d = min(d, e); }
-	if (flat_ > 0.5) { bool on = d < 0.0; if (snow_k.y > 0.0 && dot(f, snow.zw) < snow_k.x) on = true; return on ? vec3(1.0, 0.0, 1.0) : vec3(0.0); }
+	vec4 m = awake > 0.5 ? woken(here.w) : vec4(0.0);
+	int how = int(m.w * 16.0 + 0.5);
+	if (flat_ > 0.5) { bool on = m.x > 0.3 && how != 8; if (snow_k.y > 0.0 && dot(f, snow.zw) < snow_k.x) on = true; return on ? vec3(1.0, 0.0, 1.0) : vec3(0.0); }
 	if (snow_k.y > 0.0 && dot(f, snow.xy) > snow_k.z) {
 		float e = dot(f, snow.zw) - snow_k.x;
 		if (e < 0.0) c = mix(c, vec3(1.0, 0.31, 0.54), 0.44 * snow_k.y * (0.80 + 0.20 * sin(t * 12.0)));
 		else if (e < 0.10) c = mix(c, vec3(1.0, 0.69, 0.44), 0.95 * snow_k.y);
 	}
-	if (d < 0.0) {
-		float burn = smoothstep(0.74, 0.80, k), clear_ = smoothstep(0.18, 0.5, k);
-		// (stone by stone)
-		float own_ = h(vec2(here.w, 57.0)), took = smoothstep(own_ * 0.5, own_ * 0.5 + 0.12, k + 0.06);
-		float l = dot(c, vec3(0.3, 0.55, 0.15));
-		vec3 deep = glow_of(of, 0.0);
-		vec3 on = l > 0.30 ? c * 0.56 + deep * 0.10 : c * 1.35 + deep * 0.22;
-		if (rots) { took = 1.0; on = mix(c * 0.52, vec3(0.86, 0.20, 0.42), 0.36 + 0.10 * sin(t * 9.0)); }
-		c = mix(c, on, (0.35 + 0.65 * clear_) * took);
-		// (it burns up from below: patches of light that run together)
-		float g = n2(s / vec2(17.0, 8.0) + vec2(t * 1.1, -t * 0.7)) * 0.6 + n2(s / vec2(6.0, 3.0) + vec2(-t * 1.9, t)) * 0.4;
-		c = mix(c, mix(glow_of(of, 0.5), vec3(1.0, 0.42, 0.56), 0.45), burn * (0.42 + 0.34 * floor(g * 3.0 + 0.4) / 3.0));
-		if (gap > 0.5) c = glow_of(of, 0.10 + 0.55 * clear_ + 0.4 * burn);
-		// (the stroke round it: broken while it is faint, whole when it is clear)
-		float wide = 0.07 + 0.06 * clear_ + 0.03 * burn;
-		if (d > -wide && (clear_ > 0.6 || n2(s / vec2(9.0, 5.0)) < 0.42 + 0.7 * clear_)) c = burn > 0.5 ? (d > -wide * 0.55 ? vec3(1.0, 0.94, 0.66) : vec3(1.0, 0.72, 0.30)) : mix(c, vec3(1.0, 0.31, 0.54), 0.62 + 0.38 * clear_);
-	} else if (d < 0.05 && d > 0.0) c *= 0.55;
-	if (gold > 0.0) c = mix(c, vec3(1.0, 0.86, 0.46), 0.6 + 0.4 * gold);
+	float a = m.x, k = m.y, of = floor(m.z * 16.0 + 0.5), own = h(vec2(here.w, 57.0)), z = max(here.z, 0.0);
+	float burn = smoothstep(0.73, 0.80, k);
+	vec3 hot = mix(vec3(1.0, 0.31, 0.54), vec3(1.0, 0.76, 0.30), burn), white = mix(vec3(1.0, 0.66, 0.78), vec3(1.0, 0.96, 0.74), burn);
+	float g = n2(s / vec2(9.0, 5.0) + own * 17.0) * 0.6 + n2(s / vec2(3.0, 2.0)) * 0.4;
+	float run = n2(s / vec2(13.0, 7.0) + vec2(t * 1.4, -t * 0.8)) * 0.6 + n2(s / vec2(5.0, 3.0) + vec2(-t * 2.1, t)) * 0.4;
+	if (a > 0.01) {
+		if (how == 8) { c = c * (1.0 + 0.16 * a) + vec3(0.07, 0.045, 0.01) * a; if (gap > 0.5) c = mix(c, vec3(1.0, 0.76, 0.34), 0.55 * a); }
+		else if (how == 5) {
+			// (rime creeps out of the joints over the stone; its torn hem is his pink)
+			float v = n2(f * 1.5 + 3.0) * 0.50 + n2(f * 5.0) * 0.24 + 0.16 * g + 0.55 * z + 0.10 * own, far = a * (0.34 + 0.60 * k), edge = n2(f * 2.3 + own * 4.0);
+			c = mix(c, c * 0.62 + vec3(0.02, 0.06, 0.13), 0.85 * a);
+			if (v < far - 0.03) c = floor((0.42 + 0.44 * g + 0.55 * clamp(far - v, 0.0, 0.6)) * 5.0 + 0.3) / 5.0 * vec3(0.76, 0.92, 1.0) + vec3(0.02, 0.03, 0.05);
+			else if (v < far + 0.012) c = mix(c, hot, a * (0.35 + 0.45 * k));
+			if (z < 0.022 + 0.05 * a * smoothstep(0.35, 0.7, edge)) c = mix(c, edge > 0.46 ? vec3(0.93, 0.99, 1.0) : vec3(0.40, 0.60, 0.84), a);
+			c = mix(c, hot, burn * 0.34 * step(0.60, run));
+		}
+		else if (how == 3) {
+			// (the stone reddens from its middle, like iron in a fire)
+			float in_ = z * 2.2 + 0.35 * (g - 0.5) - (1.0 - a * (0.25 + 0.9 * k));
+			c = mix(c, c * 0.62, a);
+			if (in_ > 0.0) c = mix(c, in_ < 0.14 ? vec3(0.46, 0.07, 0.10) : in_ < 0.34 ? vec3(0.78, 0.17, 0.12) : vec3(1.0, 0.45, 0.16), 0.86);
+			c = mix(c, vec3(1.0, 0.80, 0.36), burn * 0.6 * step(0.5, run));
+			if (z < 0.045 + 0.035 * a) c = mix(c, hot, a);
+		}
+		else if (how == 6) {
+			// (the light jumps from joint to joint, oftener and thicker)
+			float tick = floor(t * 16.0);
+			float on = step(h(vec2(here.w, tick)), 0.30 + 0.62 * k);
+			c = mix(c, c * 0.60 + vec3(0.05, 0.03, 0.15), 0.85 * a);
+			if (z < 0.05 + a * (0.02 + 0.07 * k) * (0.4 + on)) c = mix(c, on > 0.5 ? mix(vec3(0.93, 0.90, 1.0), white, 0.35 + 0.65 * burn) : mix(vec3(0.52, 0.40, 0.92), hot, 0.45), a);
+			else if (on > 0.5) c = mix(c, vec3(0.62, 0.54, 0.98), a * (0.12 + 0.20 * k));
+			c = mix(c, hot, burn * 0.34 * step(0.5, run));
+		}
+		else if (how == 7 || how == 9) {
+			// (it wells out of the joints: a wet edge that creeps, threads of it over the stone)
+			float vein = abs(n2(f * 3.1 + own * 3.0) - 0.5) * 2.0;
+			float far = a * (0.03 + 0.24 * k) * (0.3 + 1.4 * g);
+			c = mix(c, how == 9 ? c * 0.58 + vec3(0.16, 0.02, 0.09) : c * 0.66 + vec3(0.03, 0.06, 0.0), 0.8 * a);
+			far *= 0.45 + 1.1 * smoothstep(0.3, 0.7, n2(f * 1.3 + 9.0));
+			bool wet = z < far || vein < a * (0.02 + 0.16 * k) * smoothstep(0.42, 0.62, k);
+			bool hem = z < far + 0.035 || vein < a * (0.06 + 0.16 * k) * smoothstep(0.42, 0.62, k);
+			if (wet) c = z < far * 0.5 || g > 0.6 ? vec3(0.66, 0.86, 0.22) : vec3(0.34, 0.54, 0.12);
+			else if (hem) c = mix(c, hot, a * (0.5 + 0.5 * k));
+			if (gap > 0.5) c = mix(c, mix(vec3(0.86, 0.98, 0.44), white, burn), a);
+			c = mix(c, hot, burn * 0.34 * step(0.52, run));
+		}
+		else if (how == 4) {
+			// (embers in the joints; the stone chars beside them)
+			float near = 1.0 - smoothstep(0.0, 0.10 + 0.22 * k, z + 0.10 * (g - 0.5));
+			c = mix(c, c * 0.60 + vec3(0.06, 0.01, 0.01), 0.8 * a);
+			// (and in the cracks of the stone itself)
+			float vein = abs(n2(f * 2.7 + own * 9.0) - 0.5);
+			near = max(near, 1.0 - smoothstep(0.02, 0.05 + 0.09 * k, vein));
+			c = mix(c, vec3(0.92, 0.27, 0.07), floor(near * a * (0.35 + 0.65 * run) * 4.0 + 0.3) / 4.0);
+			if (z < 0.03 + a * 0.06 * smoothstep(0.25, 0.65, n2(f * 1.9 + own * 3.0))) c = mix(c, run > 0.55 - 0.25 * k ? mix(vec3(1.0, 0.62, 0.20), white, burn) : hot, a);
+			c = mix(c, mix(vec3(1.0, 0.42, 0.12), hot, burn), burn * 0.42 * step(0.48, run));
+		}
+		else {
+			// (the ground shakes: the stone stands up out of its bed, the heat of the blow in the gap under it)
+			// (no joint as bright as the next, and none along its whole length)
+			float fit = smoothstep(0.34, 0.60, n2(f * 1.7 + vec2(own * 5.0, t * 0.5)) * 0.72 + 0.28 * g + 0.12 * k);
+			if (how == 2) fit = max(fit, 0.55);
+			c = mix(c, c * (how == 2 ? 0.52 : 0.72) + vec3(0.34, 0.02, 0.14) * (0.12 + 1.1 * own * own), 0.85 * a);
+			c = mix(c, hot * 0.66, a * fit * 0.75 * (1.0 - smoothstep(0.03, 0.10 + 0.20 * k * own, z)));
+			if (z < 0.04 + a * (0.012 + 0.045 * k * fit)) c = mix(c, fit > 0.75 ? (z < 0.055 ? white : hot) : hot * (0.30 + 0.62 * fit), a);
+			c = mix(c, hot, burn * (0.20 + 0.34 * own) * step(0.46, run));
+		}
+	}
+	// THE SHADE of what is coming down, darker the nearer it is; its edge torn
+	for (int i = 0; i < n_shades; i++) {
+		vec2 e = f - shades[i].xy;
+		float half_ = abs(shades[i].z), d = (shades[i].z < 0.0 ? max(abs(e.x) * 0.84, abs(e.y) * 1.16) : length(e)) - half_ + (n2(f * 7.0) - 0.5) * 0.20;
+		if (d < -0.12) c *= 1.0 - 0.62 * shades[i].w; else if (d < 0.0) c *= 1.0 - 0.34 * shades[i].w;
+	}
 	return c;
 }
 """
@@ -305,7 +347,7 @@ void fragment() {
 	// WHAT OF THE FLOOR IS SEEN HERE as his blow goes through it: from the front, the first slab that stands so high
 	float side = 0.0, moved = 0.0;
 	vec4 here = vec4(0.0), up = vec4(0.0);
-	bool signs_ = n_signs > 0 || rot_k.y > 0.0 || snow_k.y > 0.0;
+	bool signs_ = awake > 0.5 || snow_k.y > 0.0 || n_shades > 0;
 	bool asked = n_waves + n_bowls + n_seams + n_tiles > 0 || signs_;
 	if (asked) {
 		vec2 f0 = vec2(s.x / 32.0 + (s.y - 384.0) / 16.0, (s.y - 384.0) / 16.0 - s.x / 32.0) * 0.5;
@@ -314,6 +356,9 @@ void fragment() {
 			for (int i = 0; i < n_waves; i++) { float d = length(f0 - waves[i].xy) - waves[i].z; if (d < 1.9 && d > -2.4) near = true; }
 			for (int i = 0; i < n_bowls; i++) if (length(f0 - bowls[i].xy) < bowls[i].z + 1.3) near = true;
 			here = cell(f0);
+			// (a stone awake here, or just below on the picture, stands up before what is behind it)
+			if (awake > 0.5) for (int i = 0; i < 3 && !near; i++) { float d = 7.0 * float(i); vec4 m = woken(cell(f0 + vec2(d, d) / 32.0).w); if (m.x > 0.01 && int(m.w * 16.0 + 0.5) != 8) near = true; }
+			if (flat_ > 0.5) near = false;
 		}
 		if (near) {
 			for (int i = 17; i > -13; i--) {
@@ -511,6 +556,12 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 		_hangs.append([m, float(q[2]), _rand(_hangs.size(), 3) * TAU, 0.75 + 0.5 * _rand(_hangs.size(), 4), r.size.y])
 	put.call(_behind)
 	put.call(_quad(tex["floor"], Vector2(M["floor"][0], M["floor"][1]), Vector2(M["floor"][2], M["floor"][3]), _floor_mat))
+	_stirs = Node2D.new()
+	_stirs.draw.connect(func() -> void:
+		var F = load("res://scripts/act3/ws_anew_floor.gd")
+		if Engine.get_process_frames() - F.asked < 9 and not F.awake.is_empty():
+			F.stir(_stirs, _t))
+	put.call(_stirs)
 	_flat = Node2D.new()
 	floor_layer.add_child(_flat)
 	_air = Node2D.new()
@@ -617,19 +668,17 @@ func _moves() -> void:
 		return
 	_asked = F.asked
 	var old: bool = Engine.get_process_frames() - F.asked >= 9
-	for q in [["waves", 8], ["bowls", 6], ["seams", 16], ["seams2", 16], ["tiles", 32], ["signs", 64], ["signs2", 64]]:
+	for q in [["waves", 8], ["bowls", 6], ["seams", 16], ["seams2", 16], ["tiles", 32], ["shades", 12]]:
 		var L: Array = [] if old else F.lists[q[0]].slice(0, q[1])
-		if not q[0] in ["seams2", "signs2"]:
+		if q[0] != "seams2":
 			_floor_mat.set_shader_parameter("n_" + q[0], L.size())
 		while L.size() < int(q[1]):
 			L.append(Vector4.ZERO)
 		_floor_mat.set_shader_parameter(q[0], PackedVector4Array(L))
-	var R: Array = [] if old else F.rot
-	_floor_mat.set_shader_parameter("rot_k", R[3] if not R.is_empty() else Vector2.ZERO)
-	if not R.is_empty():
-		_floor_mat.set_shader_parameter("rot", R[0])
-		_floor_mat.set_shader_parameter("rot_at", R[1])
-		_floor_mat.set_shader_parameter("rot_box", R[2])
+	var up: bool = not old and F.wake()
+	_floor_mat.set_shader_parameter("awake", 1.0 if up else 0.0)
+	if up:
+		_floor_mat.set_shader_parameter("stones", F.table())
 	var W: Array = [] if old else F.snow
 	_floor_mat.set_shader_parameter("snow_k", W[1] if not W.is_empty() else Vector3.ZERO)
 	if not W.is_empty():
@@ -707,6 +756,7 @@ func _process(dt: float) -> void:
 		q[0].set_shader_parameter("hot", flame)
 		q[0].set_shader_parameter("ice", _level("frost"))
 	_behind.queue_redraw()
+	_stirs.queue_redraw()
 	_air.queue_redraw()
 
 

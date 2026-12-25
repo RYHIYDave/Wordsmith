@@ -188,7 +188,8 @@ static func ground(P, p: Dictionary) -> void:
 				var k := c01(1.0 + t / 0.45)
 				# (one thrown at him is put down where he will be only as its sign shows)
 				if int(p.get("aim", 0)) != 1:
-					AF.round_(w, float(p.get("mr", WS.TU("flame")["reach"])), 1.0 + t / _lead(p), "fire")
+					AF.round_(w, float(p.get("mr", WS.TU("flame")["reach"])), 1.0 + t / _lead(p), "fire", "heat")
+					AF.shade(w, 0.25 + 0.65 * c01(1.0 + t / _lead(p)), 0.35 + 0.6 * c01(1.0 + t / _lead(p)))
 				_old(g, K.shards(p, "w", o, 34.0, w.x + w.y * 2.0), K.FIRE, 0.9, k * k, k)
 			else:
 				var f := c01((float(p["dur"]) - t) / 1.2)
@@ -238,7 +239,7 @@ static func ground(P, p: Dictionary) -> void:
 			if t > 0.0:
 				var sp := float(p["a"])
 				if sp == 0.0:
-					AF.round_(w, AR.SNAP, 0.17 * c01(t / float(WS.A("SPORE")["sprout"])) * c01((float(p["dur"]) - 1.0 - t) / 0.3), "poison")
+					AF.round_(w, AR.SNAP, 0.42 * c01(t / float(WS.A("SPORE")["sprout"])) * c01((float(p["dur"]) - 1.0 - t) / 0.3), "poison")
 				elif t - sp < float(WS.TU("spore")["swell"]) + float(WS.TU("spore")["long"]):
 					AF.round_(w, float(WS.TU("spore")["cloud"]["r"]), minf(1.0, 0.5 + 0.5 * (t - sp) / float(WS.TU("spore")["swell"])) if t - sp < float(WS.TU("spore")["swell"]) else 0.6, "poison")
 		"slamring":
@@ -305,7 +306,10 @@ static func _moves_ground(P, g, p: Dictionary) -> void:
 			var was := float(WS.A("POWER")["cast"])
 			for s in WS.D()["slams"]:
 				if t > was and t <= float(s):
-					AF.round_(hm, WS.sz(m, "power", "reach", float(WS.TU("power")["reach"])), 0.12 + 0.88 * (t - was) / (float(s) - was), "power")
+					var near := (t - was) / (float(s) - was)
+					AF.round_(hm, WS.sz(m, "power", "reach", float(WS.TU("power")["reach"])), 0.12 + 0.88 * near, "power")
+					# (its own great shade, square as its head, blacker and blacker; the stones sag under it)
+					AF.shade(hm, 0.85 + 0.55 * near, 0.38 + 0.56 * near, true)
 				was = float(s) + 0.2
 			for s in ([] if AF.own() else WS.D()["slams"]):
 				var u := (t - (float(s) - 0.42)) / 0.42
@@ -429,6 +433,8 @@ static func _meld_ground(P, g, p: Dictionary, name: String, t: float, o: Vector2
 					var v := 1.0 + (t - float(s["t"])) / 0.55
 					if v > 0.0 and v < 1.0:
 						AF.round_(Vector2(s["x"], s["y"]), float(WS.TU2("hail")["reach"]), 0.25 + 0.75 * v, "frost")
+						AF.shade(Vector2(s["x"], s["y"]), 0.12 + 0.34 * v, 0.4 + 0.5 * v)
+						AF.star(Vector2(s["x"], s["y"]), v, float(s.get("k", 0.0)))
 					continue
 				var u := (t - float(s["t"]) + float(WS.A("HAIL")["boltWarn"])) / float(WS.A("HAIL")["boltWarn"])
 				if u > 0.0 and u < 2.4:
@@ -955,7 +961,8 @@ static func _moves_stand(P, S, p: Dictionary) -> void:
 			var born := c01((t - float(PW["cast"]) - 0.12) / 0.14)
 			var low := 1.0 - up / 150.0
 			if born > 0.0:
-				S.dim(q, (40.0 + 26.0 * low) * born, (0.3 + 0.35 * low) * (1.0 - gone))
+				if not AF.own():
+					S.dim(q, (40.0 + 26.0 * low) * born, (0.3 + 0.35 * low) * (1.0 - gone))
 				S.light(q, 110.0, "fire", (0.3 + 0.5 * low) * (1.0 - gone))
 				S.thing("ham", 1 if up < 60.0 or pic == 3 else 0, q + Vector2(1.6 * sin(t * 61.0) if up > 120.0 else 0.0, -up + (6.0 if up < 1.0 else 0.0)), q.y + 9.0, 1.0 - gone, 1.0, (0.35 + 0.65 * born) * HAMMER_BIG)
 			if t < 3.0:
@@ -977,6 +984,9 @@ static func _moves_stand(P, S, p: Dictionary) -> void:
 				S.light(o, 170.0, "poison", 0.75 * c01((t - 0.2) / 0.3) * c01((1.4 - t) / 0.4))
 		"meld":
 			_meld_made(P, S, m, t, o)
+			var hangs := float(AR.MELD["its"][1]) - 0.3
+			if m.h2.meld_of() == "frostbite" and t > hangs:
+				_wreath(S, o, float(WS.TU2("frostbite")["eye"]), 0.15 + 0.85 * c01((t - hangs) / 0.7), ck)
 		"death":
 			_he_ends(P, S, m, t, o)
 
@@ -1518,16 +1528,8 @@ static func _steam(P, S, o: Vector2, w: Vector2, f: Vector2, t: float, a: float)
 		S.smoke(o + Vector2(50.0 + 80.0 * u + 12.0 * k, -50.0 - 10.0 * k - 40.0 * u), Vector2(34 + 40 * u, 16 + 14 * u), STEAM, a * 0.8 * (1.0 - u), o.y + 30.0)
 
 
-## FROSTBITE: a gale out of him over the whole floor to its curb; round him the calm, a broken wall of whirling snow about it, clear paving within.
-static func _gale(P, S, o: Vector2, w: Vector2, mid: Vector2, R: float, E: float, on: float, ck: float) -> void:
-	if not AF.own():
-		S.soak(mid, R * 47.0, RIME, 0.4 * on)
-	var s = S.patch("driven", mid, Vector2(R * 46.0, R * 23.0), Color(1, 1, 1, on))
-	if s != null:
-		s.material.set_shader_parameter("him", w - Vector2(12, 12))
-		s.material.set_shader_parameter("eye", E + 0.05)
-	S.light(o, E * 44.0, "fire", 0.5 * on)
-	# (THE WREATH, as November's: a closed bank of whirling snow round the calm, just outside it, higher behind him than before; within it the paving is bare and dark)
+## (THE WREATH, as November's: a closed bank of whirling snow round the calm, just outside it, higher behind him than before; within it the paving is bare and dark; there from the moment his words hang, low, and rising)
+static func _wreath(S, o: Vector2, E: float, on: float, ck: float) -> void:
 	for i in 30:
 		var g := TAU * (i + 0.35 * _h(i, 22.0)) / 30.0 + ck * 0.8
 		var r := E * 45.25 * (1.12 + 0.07 * _h(i, 23.0))
@@ -1537,6 +1539,17 @@ static func _gale(P, S, o: Vector2, w: Vector2, mid: Vector2, R: float, E: float
 		var before := sin(g) > 0.15
 		var z := 0.50 + 0.26 * _h(i, 24.0) if not before else 0.30 + 0.14 * _h(i, 24.0)
 		S.thing("puff%d" % (i % 4), floori(ck * 6.0 + i) % 4, q + Vector2(0, 5), q.y, on, 1.0, z, 0, Color(0.93, 0.98, 1.0) if i % 3 else Color(0.80, 0.90, 1.0))
+
+## FROSTBITE: a gale out of him over the whole floor to its curb; round him the calm, a broken wall of whirling snow about it, clear paving within.
+static func _gale(P, S, o: Vector2, w: Vector2, mid: Vector2, R: float, E: float, on: float, ck: float) -> void:
+	if not AF.own():
+		S.soak(mid, R * 47.0, RIME, 0.4 * on)
+	var s = S.patch("driven", mid, Vector2(R * 46.0, R * 23.0), Color(1, 1, 1, on))
+	if s != null:
+		s.material.set_shader_parameter("him", w - Vector2(12, 12))
+		s.material.set_shader_parameter("eye", E + 0.05)
+	S.light(o, E * 44.0, "fire", 0.5 * on)
+	_wreath(S, o, E, on, ck)
 	# (against the curb drifts of unequal height, here and there, the curb seen between)
 	for i in 26:
 		var tall := _h(i, 61.0)

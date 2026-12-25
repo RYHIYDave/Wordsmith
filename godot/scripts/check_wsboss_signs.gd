@@ -101,7 +101,7 @@ func _measure(q: Array, _clear) -> void:
 				hit[w] = _struck(str(q[0]), w)
 	await _snap(q[0] + "_blow")
 	var mat: ShaderMaterial = AF.hall._floor_mat
-	var off: Array = [boss, h, P]
+	var off: Array = [boss, h, P, AF.hall._stirs]
 	if P.stands != null:
 		for c in P.stands.get_children():
 			if c is CanvasItem and c != h and c != boss:
