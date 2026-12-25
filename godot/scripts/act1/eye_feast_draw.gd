@@ -1158,15 +1158,28 @@ static func _by(at: Array, of: Array, x: float) -> float:
 static func arm_foot(M: Dictionary) -> Array:
 	var way := Vector2.from_angle(float(M["way"]) + float(M.get("swept", 0.0)))
 	var r := Vector2((float(M["root"].x) - 8.5) * UNIT, (float(M["root"].y) - 5.5) * UNIT)
-	var more := 0.0
-	var foot := r
-	while more < 150.0 and absf(foot.x) < 398.0 and foot.y > -334.0:
-		more += 3.0
-		foot = r - way * more
-	var edge := 0.0
-	while edge < 420.0 and (absf(foot.x + way.x * edge) > 320.0 or absf(foot.y + way.y * edge) > 207.0):
-		edge += 3.0
-	return [foot, more, edge]
+	# (found to a hair: it goes sideways through the water while it rears and as it drags, and must not go in steps)
+	var free := func(x: float) -> bool: return absf(r.x - way.x * x) >= 398.0 or r.y - way.y * x <= -334.0
+	var more := _first(free, 150.0)
+	var foot := r - way * more
+	return [foot, more, _first(func(x: float) -> bool: return absf(foot.x + way.x * x) <= 320.0 and absf(foot.y + way.y * x) <= 207.0, 420.0)]
+
+
+## How far along something is first so, between 0 and `most`.
+static func _first(so: Callable, most: float) -> float:
+	var x := 0.0
+	while x < most and not so.call(x):
+		x += 14.0
+	if x <= 0.0 or x >= most:
+		return clampf(x, 0.0, most)
+	var a := x - 14.0
+	for i in 6:
+		var m := (a + x) * 0.5
+		if so.call(m):
+			x = m
+		else:
+			a = m
+	return x
 
 
 ## HOW IT LIES, seen from its side: [along, height]: up out of the water, over the rim clear of it, down, and flat to its end.
@@ -1228,7 +1241,7 @@ static func arm_joints(M: Dictionary, t: float) -> PackedVector3Array:
 	P.resize(N)
 	var turn := _coils(M)
 	# (held a moment longer; then down in four pictures: tools/eye6/arm_force.py measures it against the strongest boss blow in the game)
-	var k := pow(clampf(fall * 1.34, 0.0, 1.0), 3.0)
+	var k := pow(clampf(fall * 1.34, 0.0, 1.0), 4.0)
 	# (o: over the ground from its foot; p: how far along the way it falls, how high)
 	var p := Vector2(flat[0].x * k, flat[0].y)
 	var o := way * p.x
@@ -1241,7 +1254,7 @@ static func arm_joints(M: Dictionary, t: float) -> PackedVector3Array:
 			var d := flat[i] - flat[i - 1]
 			var lie := rad_to_deg(atan2(d.y, d.x))
 			# (over it goes: slow out of its coil, then all at once, its foot first, its end last)
-			k = pow(clampf(fall * 1.34 - (s - 0.5 / 32.0) * 0.34, 0.0, 1.0), 3.0)
+			k = pow(clampf(fall * 1.34 - (s - 0.5 / 32.0) * 0.34, 0.0, 1.0), 4.0)
 			ang = lerpf(ang, lie, k)
 			if age > 0.0:
 				# (it bounces once along its length, then only twitches)
@@ -1262,34 +1275,26 @@ static func arm_joints(M: Dictionary, t: float) -> PackedVector3Array:
 			off += (0.13 * sin(age * 3.1 - s * 11.0) * smoothstep(0.1, 0.4, s) + 0.42 * sin(age * 4.3 + 1.0) * pow(maxf(0.0, s - 0.74) / 0.26, 1.6)) * (1.0 - pull)
 		P[i] = Vector3(foot.x + o.x + side.x * off * UNIT, y, foot.y + o.y + side.y * off * UNIT)
 	if age > 0.12 and pull < 0.6:
-		var hold := _holds(M)
 		var g := sm(0.12, 0.6, age) * (1.0 - sm(0.0, 0.35, pull))
-		if hold != Vector2.INF:
-			var ob := W(hold.x, hold.y)
-			var q0: Vector3 = P[17]
-			var a0 := atan2(q0.z - ob.z, q0.x - ob.x)
-			for i in range(18, N):
-				# (round the obelisk's foot, once and half again, rising)
-				var e := (i - 17) / 15.0
-				var c := a0 + pow(maxf(0.0, e - 0.3) / 0.7, 1.15) * 7.6 * float(M.get("s", 1.0))
-				var rad := lerpf(Vector2(q0.x - ob.x, q0.z - ob.z).length(), lerpf(40.0, 18.0, e), minf(1.0, e / 0.46))
-				P[i] = P[i].lerp(Vector3(ob.x + cos(c) * rad, P[i].y + 34.0 * pow(maxf(0.0, e - 0.35) / 0.65, 1.2), ob.z + sin(c) * rad), g)
-		else:
-			for i in range(26, N):
-				var e := (i - 26) / 6.0
-				# (off the stone it hangs over the edge and holds it; on it, the last of it stands up and looks for him)
-				var u: float = P[i].x / UNIT + 8.5
-				var v: float = P[i].z / UNIT + 5.5
-				if u < 0.0 or u > 17.0 or v < 0.0 or v > 11.0:
-					P[i].y = lerpf(P[i].y, -20.0 * e, g)
-				else:
-					P[i].y += (34.0 * e * e + 8.0 * sin(age * 7.0) * e) * g
+		for i in range(26, N):
+			var e := (i - 26) / 6.0
+			# (off the stone it hangs over the edge and holds it; on it, the last of it stands up and looks for him. Over the far edge too: hung down there the stone would cut it off)
+			var u: float = P[i].x / UNIT + 8.5
+			var v: float = P[i].z / UNIT + 5.5
+			if v > 0.0 and (u < 0.0 or u > 17.0 or v > 11.0):
+				P[i].y = lerpf(P[i].y, -20.0 * e, g)
+			else:
+				P[i].y += (34.0 * e * e + 8.0 * sin(age * 7.0) * e) * g
+	for q_ in F.EYE3["pillars"]:
+		_round_post(P, W(q_.x, q_.y))
 	# (wherever it was turned aside it goes round in a bow: nowhere a corner)
 	if age > 0.0:
 		for n in 7:
 			var Q := P.duplicate()
 			for i in range(10, 27):
 				P[i] = Q[i] * 0.4 + (Q[i - 1] + Q[i + 1]) * 0.3
+		for q_ in F.EYE3["pillars"]:
+			_round_post(P, W(q_.x, q_.y))
 	# IT COMES ALONG ITS OWN BOW, tip first; and is drawn back into the water along the way it lies, slow at first, then all at once
 	var in_ := 0.0
 	if t < up * 0.74:
@@ -1322,10 +1327,10 @@ static func _beside(M: Dictionary) -> Vector2:
 	var r: Vector2 = M["root"]
 	var t: float = M["t"]
 	var k := sm(0.02, 0.44, t) * (1.0 - sm(float(M["end"]) + 0.05, float(M["end"]) + float(Feast.ARM["pull"]), t))
-	var o := Vector2(0.9 * signf(r.x - 8.5), -3.3 if r.y > 2.4 else 3.4)
+	var o := Vector2(1.5 * signf(r.x - 8.5), -6.2 if r.y > 2.4 else 3.6)
 	if r.y < 0.0 and r.x > -0.4 and r.x < 17.4:
 		o = Vector2(3.5 * (1.0 if r.x < 8.5 else -1.0), -1.1)
-	return r + o * k
+	return (M.get("eye", r) as Vector2) + o * k
 
 
 ## Where it stands in the water.
@@ -1334,14 +1339,31 @@ static func _foot_of(M: Dictionary) -> Vector3:
 	return Vector3(o.x, 0.0, o.y)
 
 
-## The obelisk's foot his arm's end can get round, or INF.
-static func _holds(M: Dictionary) -> Vector2:
-	if M.get("sweeps", false):
-		return Vector2.INF
-	for q in F.EYE3["pillars"]:
-		if Feast.grips(M, q):
-			return q
-	return Vector2.INF
+## WHERE AN OBELISK STANDS IN ITS WAY it lies round the foot of it, pressed to it, never through it.
+static func _round_post(P: PackedVector3Array, post: Vector3) -> void:
+	var c := -1
+	var best := 130.0
+	for i in range(7, N):
+		var d := Vector2(P[i].x - post.x, P[i].z - post.z).length() - girth(i / 32.0)
+		if P[i].y < 150.0 and d < best:
+			best = d
+			c = i
+	if c < 0 or best > 24.0:
+		return
+	var a: Vector3 = P[maxi(0, c - 1)]
+	var b: Vector3 = P[mini(N - 1, c + 1)]
+	var go := Vector2(b.x - a.x, b.z - a.z).normalized()
+	var n := go.orthogonal()
+	if n.dot(Vector2(P[c].x - post.x, P[c].z - post.z)) < 0.0:
+		n = -n
+	for i in range(maxi(6, c - 6), mini(N, c + 7)):
+		var d := Vector2(P[i].x - post.x, P[i].z - post.z)
+		var room := (girth(i / 32.0) + 24.0) * 1.12
+		var along := d.dot(go)
+		if absf(along) < room:
+			var need := sqrt(room * room - along * along) - d.dot(n)
+			if need > 0.0:
+				P[i] += Vector3(n.x, 0.0, n.y) * need
 
 
 static func _the_arm(f, M: Dictionary, t: float) -> void:
@@ -1393,6 +1415,11 @@ static func _the_arm(f, M: Dictionary, t: float) -> void:
 					var back_: float = randf()
 					G["drops"].append({"p": was_[i].lerp(P[i], back_) + Vector3(randf_range(-0.8, 0.8), randf_range(0.0, 1.0), randf_range(-0.8, 0.8)) * R[i], "v": v * randf_range(0.05, 0.17) + Vector3(randf_range(-60, 60), randf_range(10, 120), randf_range(-60, 60)), "r": 1.0 + 2.4 * pow(randf(), 2.2), "t": 0.0, "c": 0})
 	M["was"] = P
+	if t > float(Feast.ARM["up"]) - 0.05 and age < 0.2:
+		var past_: Array = M.get("past", [])
+		if past_.is_empty() or float(past_[-1][0]) < t - 0.004:
+			past_.append([t, P])
+		M["past"] = past_.slice(-8)
 	G["arm"] = P
 	# (water runs off it, thick at first; drawn off, it takes with it what it lay on)
 	if G["drips"].size() < 26 and randf() < (0.95 if age < 0.5 else 0.3):
@@ -1405,6 +1432,17 @@ static func _the_arm(f, M: Dictionary, t: float) -> void:
 			var i := randi_range(9, 32)
 			if absf(P[i].x) < 312.0 and absf(P[i].z) < 200.0 and P[i].y > -4.0 and P[i].y < R[i] * 1.3:
 				_crumb(Vector3(P[i].x, 5.0, P[i].z + R[i] * 0.9), Vector3(-way.x * randf_range(60.0, 380.0), randf_range(30.0, 150.0), -way.y * randf_range(60.0, 380.0)), 1.5 + 3.5 * pow(randf(), 2.5))
+	# (DRAGGED ACROSS THE STONE it shoves before it what it broke)
+	var swept_ := float(M.get("swept", 0.0))
+	var turns := (swept_ - float(M.get("swept_was", swept_))) / dt_
+	M["swept_was"] = swept_
+	if absf(turns) > 0.12:
+		var to_ := -way.orthogonal() * signf(turns)
+		for n_ in 6:
+			var i := randi_range(9, 30)
+			var at_ := Vector2(P[i].x, P[i].z) + to_ * R[i]
+			if absf(at_.x) < 312.0 and absf(at_.y) < 200.0:
+				_crumb(Vector3(at_.x, 4.0, at_.y), Vector3(to_.x * randf_range(80.0, 380.0) + randf_range(-60, 60), randf_range(50.0, 230.0), to_.y * randf_range(80.0, 380.0) + randf_range(-60, 60)), 1.5 + 5.0 * pow(randf(), 2.4))
 	if gone >= 0.0 and not M.has("wet"):
 		# (what it leaves on the stone: the wet of it, the slabs it broke)
 		M["wet"] = true
@@ -1922,6 +1960,7 @@ static func _low(c: CanvasItem) -> void:
 				_under_it(c, G["limbs"].get("arm"), 0.50)
 			_cracks(c, f, M, t - float(Feast.ARM["hit"]), 0.0)
 			_sinks(c, f, M, t - float(Feast.ARM["hit"]), 0.0)
+			_swept(c, M, t)
 		"bite", "jam":
 			if M["k"] == "bite" and M.has("jam") and t < float(Feast.BITE["warn"]) + 0.12:
 				var from: float = float(Feast.BITE["warn"]) + float(Feast.BITE["hit"]) - float(Feast.BITE["set"])
@@ -1996,6 +2035,77 @@ static func _strip(c: CanvasItem, J: PackedVector4Array, a: float) -> void:
 			continue
 		var n := d.normalized().orthogonal() * Vector2(1.0, 0.62)
 		c.draw_colored_polygon(PackedVector2Array([on(p) - n * J[i].w * 1.05, on(q) - n * J[i + 1].w * 1.05, on(q) + n * J[i + 1].w * 1.3, on(p) + n * J[i].w * 1.3]), Color(SHADE, a))
+
+
+## IT COMES OVER FASTER THAN THE EYE FOLLOWS: its own hide is drawn out behind it, whole at the arm, torn into tongues where it was; streaks of its dark and its flesh in it. Paint,
+## not light: nothing of it shines, nothing shows through it, and it is gone the moment it lands.
+const BLUR := 0.060
+static func _swept(c: CanvasItem, M: Dictionary, t: float) -> void:
+	var past: Array = M.get("past", [])
+	if past.size() < 3 or t < float(Feast.ARM["up"]) + 0.05 or t >= float(Feast.ARM["hit"]):
+		return
+	# (where every edge of a stroke was, picture by picture; between two pictures its way is rounded)
+	const TONGUES := 24
+	const ALL := 3 * TONGUES
+	var by := PackedFloat32Array([0.0])
+	for k in ALL:
+		by.append(by[k] + 0.25 + h(k * 2.7, 3.1))
+	var row := []
+	for q in past:
+		var P: PackedVector3Array = q[1]
+		var R_ := PackedVector2Array()
+		for k in ALL + 1:
+			var i := lerpf(9.0, 31.95, by[k] / by[ALL])
+			R_.append(on(P[int(i)].lerp(P[int(i) + 1], fmod(i, 1.0))))
+		row.append(R_)
+	var place := func(n: int, at_: float) -> Vector2:
+		var j := past.size() - 2
+		while j > 0 and float(past[j][0]) > at_:
+			j -= 1
+		var x := clampf((at_ - float(past[j][0])) / maxf(0.001, float(past[j + 1][0]) - float(past[j][0])), 0.0, 1.0)
+		return (row[j][n] as Vector2).cubic_interpolate(row[j + 1][n], row[maxi(0, j - 1)][n], row[mini(past.size() - 1, j + 2)][n], x)
+	var at := PackedVector2Array()
+	var of := PackedColorArray()
+	var ix := PackedInt32Array()
+	var stroke := func(n0: int, n1: int, u0: float, u1: float, col: Color, both: bool) -> void:
+		var from := at.size()
+		var long := 0.0
+		var far_: float = (place.call(n0, t) as Vector2).distance_to(place.call(n0, t - BLUR * u1))
+		# (what of it lies already leaves nothing in the air: only what is still coming down)
+		if far_ < 80.0 or (place.call(n0, t) as Vector2).distance_to(place.call(n0, t - 0.016)) < 30.0:
+			return
+		var whole := lerpf(0.72, 0.34, clampf((far_ - 70.0) / 150.0, 0.0, 1.0))
+		for z in 10:
+			var x := z / 9.0
+			var u := lerpf(u0, u1, x)
+			var l: Vector2 = place.call(n0, t - BLUR * u)
+			var r: Vector2 = place.call(n1, t - BLUR * u)
+			var thin := 0.5 * pow(clampf((x - whole) / (1.0 - whole), 0.0, 1.0), 1.5)
+			if both:
+				thin = maxf(thin, 0.5 * pow(clampf((0.4 - x) / 0.4, 0.0, 1.0), 1.5))
+			if z > 0:
+				long += l.lerp(r, 0.5).distance_to(at[at.size() - 2].lerp(at[at.size() - 1], 0.5))
+			at.append(l.lerp(r, thin))
+			at.append(r.lerp(l, thin))
+			of.append(col)
+			of.append(col)
+		if long < 30.0:
+			at.resize(from)
+			of.resize(from)
+			return
+		for m in range(from, at.size() - 2, 2):
+			ix.append_array([m, m + 1, m + 2, m + 1, m + 3, m + 2])
+	for k in TONGUES:
+		var a := h(k * 3.7, 1.3)
+		var b := h(k * 1.9, 7.7)
+		stroke.call(k * 3, k * 3 + 3, 0.0, 0.42 + 0.58 * a, Color("#54475f") if b < 0.55 else (Color("#3f3249") if b < 0.85 else Color("#6b4350")), false)
+	for k in ALL:
+		var a := h(k * 4.1, 6.3)
+		if a < 0.42:
+			var b := h(k * 2.3, 8.8)
+			stroke.call(k, k + 1, 0.02 + 0.3 * b, 0.40 + 0.55 * h(k * 6.1, 1.7), Color("#261c32") if b < 0.62 else (Color("#75687f") if b < 0.84 else Color("#8a5a5e")), true)
+	if ix.size() > 0:
+		RenderingServer.canvas_item_add_triangle_array(c.get_canvas_item(), ix, at, of)
 
 
 ## The shade of the arm where it will lie, from the water across the whole stone; nearer, blacker.
@@ -2151,10 +2261,10 @@ static func _shocks(c: CanvasItem, f) -> void:
 					d = minf(d, Vector2(u, v).distance_to(Geometry2D.get_closest_point_to_segment(Vector2(u, v), L[z - 1], L[z])))
 				if d < 0.75 or d > 3.1 or not f.holds_stone(Vector2(u, v), 0.3):
 					continue
-				var x := (t - (d - 0.75) / 9.5 - 0.04 * h(a, b)) / 0.26
+				var x := (t + 0.035 - (d - 0.75) / 9.5 - 0.04 * h(a, b)) / 0.26
 				if x <= 0.0 or x >= 1.0 or h(a * 1.7, b * 2.3) > 1.15 - 0.22 * d:
 					continue
-				_hop(c, uv(u, v), 4.0 * x * (1.0 - x) * lerpf(17.0, 4.0, (d - 0.75) / 2.35) * (0.7 + 0.6 * h(b, a)), h(a, b * 3.0))
+				_hop(c, uv(u, v), 4.0 * x * (1.0 - x) * lerpf(30.0, 4.0, sqrt((d - 0.75) / 2.35)) * (0.6 + 0.8 * h(b, a)), h(a, b * 3.0))
 
 
 ## One sett in the air, its hole under it.
@@ -2335,6 +2445,11 @@ static func _air(c: CanvasItem) -> void:
 		var r_: float = q["r"]
 		var C_: Array = [Color("#c9d6c0"), Color("#5e8a7c"), Color("#22384e")] if q["c"] == 0 else [Color("#d9a34d"), Color("#76401a"), Color("#2f1312")]
 		var n_ := 1.0 if r_ < 1.6 else (2.0 if r_ < 2.4 else 3.0)
+		if q.has("v") and (q["v"] as Vector3).length() > 260.0:
+			# (one that flies fast is drawn out behind it)
+			var tail_ := on(q["p"] - (q["v"] as Vector3) * 0.024)
+			c.draw_line(tail_.lerp(p_, 0.4), p_, C_[1], n_ + 1.0)
+			c.draw_line(tail_, p_, C_[2], 1.0)
 		if n_ < 2.0:
 			c.draw_rect(Rect2(p_, Vector2(1.0, 2.0)), C_[0])
 			c.draw_rect(Rect2(p_ + Vector2(1.0, 1.0), Vector2(1.0, 1.0)), C_[1])
@@ -2382,6 +2497,9 @@ static func told(_m, _S: Vector2, f, e: Dictionary) -> void:
 			drops(foot_ + Vector3(0, 10, 0), 16, 40.0, 300.0)
 		"armHit":
 			G["tip_v"] = float(G["tip_v"]) + 190.0
+			var had := {}
+			for k in ["drops", "fly", "crumbs"]:
+				had[k] = G.get(k, []).size()
 			var way_ := Vector2.from_angle(float(M["way"]))
 			var side_ := way_.orthogonal()
 			var line := PackedVector2Array()
@@ -2412,19 +2530,23 @@ static func told(_m, _S: Vector2, f, e: Dictionary) -> void:
 			var to_ := from_ + Vector3(way_.x, 0, way_.y) * float(arm_foot(M)[2])
 			splash(from_, false)
 			# (and out from under all of it, low and wide)
-			for i in 44:
+			for i in 96:
 				var k_ := randf_range(0.16, 1.0)
 				var p_: Vector2 = (M["root"] as Vector2) + way_ * float(Feast.ARM["long"]) * k_ - side_ * Feast.bend(M, k_)
 				var s_ := -1.0 if i % 3 == 0 else 1.0
 				if side_.y * s_ < 0.0:
 					s_ = -s_ if randf() < 0.6 else s_
 				if G["drops"].size() < 200 and p_.x > 0.0 and p_.x < 17.0 and p_.y > 0.0 and p_.y < 11.0:
-					G["drops"].append({"p": W(p_.x, p_.y, 5.0) + Vector3(side_.x, 0, side_.y) * s_ * girth(k_), "v": Vector3(side_.x * s_ * randf_range(120.0, 420.0), randf_range(40.0, 210.0), side_.y * s_ * randf_range(120.0, 420.0)), "r": 1.0 + 2.6 * pow(randf(), 2.4), "t": 0.0, "c": 0})
+					G["drops"].append({"p": W(p_.x, p_.y, 5.0) + Vector3(side_.x, 0, side_.y) * s_ * girth(k_), "v": Vector3(side_.x * s_ * randf_range(140.0, 560.0), randf_range(40.0, 230.0), side_.y * s_ * randf_range(140.0, 560.0)), "r": 1.0 + 2.6 * pow(randf(), 2.0), "t": 0.0, "c": 0})
 			for i in 34:
 				var at_ := from_.lerp(to_, randf_range(0.1, 0.95))
 				var s_ := -1.0 if i % 2 == 0 else 1.0
-				if G["drops"].size() < 110:
+				if G["drops"].size() < 240:
 					G["drops"].append({"p": at_ + Vector3(side_.x, 0, side_.y) * s_ * 46.0 + Vector3(0, SEA, 0), "v": Vector3(side_.x * s_ * randf_range(30.0, 150.0), randf_range(150.0, 430.0), side_.y * s_ * randf_range(30.0, 150.0)), "r": 1.0 + 2.8 * pow(randf(), 2.0), "t": 0.0, "c": 0})
+			# (the game holds its breath on this picture: all of it is already under way in it)
+			for k in had:
+				for q in (G.get(k, []) as Array).slice(int(had[k])):
+					q["p"] += (q["v"] as Vector3) * 0.05
 		"bites":
 			G["tip_v"] = float(G["tip_v"]) - 230.0
 			splash(W(e["u"], e["v"]))

@@ -92,6 +92,14 @@ void vertex() {
 	d = normalize(d - w * dot(d, w));
 	vec3 x = cross(w, d);
 	way = VERTEX.y * d * (1.0 - 0.58 * limp) + UV.x * x * (1.0 + 0.25 * limp);
+	if (UV.y > 0.25) {
+		// (where he bends sharply over his under side there is no room for it: it is pressed shut, and they never lie over each other)
+		vec3 w0, w1, c0 = joint(max(0.0, u - 0.9), w0).xyz, c1 = joint(min(32.0, u + 0.9), w1).xyz;
+		float room = 1.0 - dot(normalize(w1) - normalize(w0), d) / max(1.0, distance(c0, c1)) * c.w * 0.94;
+		room = u < 9.5 ? smoothstep(0.50, 0.82, room) : smoothstep(0.16, 0.50, room);
+		way = mix(0.86 * d, way, room);
+		off_ *= room;
+	}
 	vec3 p = c.xyz + c.w * way + off_ * 14.3 * LEN * w;
 	// (what lies on the stone is pressed flat by it, never into it; beside its wall it is drawn in toward its own middle till it is out of the stone)
 	if (edges > 0.5 && p.y < 0.0 && on_stone(p.xz)) {
@@ -123,8 +131,8 @@ void fragment() {
 	float over = at.y - sea - (inside < 0.5 && flip < 0.5 ? stands_at(at.xz) : 0.0), steep = length(vec2(dFdx(over), dFdy(over)));
 	if (flip > 0.5 && (down > 250.0 || h(vec2(floor(down / 3.0), floor(clock * 2.0 + floor(down / 3.0) * 0.31))) > 1.16 - down / 250.0)) discard;
 	if (inside < 0.5 && over < 0.0) discard;
-	// (what lies over the stone is not seen in the water: the stone's own likeness is there)
-	if (flip > 0.5 && on_stone(at.xz)) discard;
+	// (of what lies over the stone the water shows only what is seen over the rim: the stone itself is in the way of the rest)
+	if (flip > 0.5 && at.y < 0.577 * (206.0 - at.z) && on_stone(at.xz)) discard;
 	if (outline > 0.0) {
 		if (edges > 0.5 && behind(at)) discard;
 		COLOR = vec4(0.560, 0.200, 0.360, 1.0);

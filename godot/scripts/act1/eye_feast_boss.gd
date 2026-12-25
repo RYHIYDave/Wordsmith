@@ -194,6 +194,7 @@ func tick(m, dt: float, _dist: float, hero) -> bool:
 	if P != null:
 		for q in P.pillars:
 			pillars.append({"burning": bool(q["lit"])})
+			f.burns[pillars.size() - 1] = bool(q["lit"])
 			burns += 1 if q["lit"] else 0
 	f.shielded = f.ph == 2 and burns > 0
 	_ward_sounds2(m, f, burns)

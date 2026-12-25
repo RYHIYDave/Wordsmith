@@ -177,11 +177,11 @@ func _feast(dt: float) -> void:
 				# (ALL OF THE ARM IS IN THE PICTURE as it stands drawn back; before the far side, higher and a little further off)
 				var r2: Vector2 = f2.mv["root"]
 				if r2.y < 0.0 and r2.x > -0.4 and r2.x < 17.4:
-					at = Vector2((r2.x - 8.5) * 18.0, -206.0)
-					want = 0.80
+					at = Vector2((r2.x - 8.5) * 18.0, -222.0)
+					want = 0.76
 					pull = 0.12
 				else:
-					at = Vector2(66.0 * signf(r2.x - 8.5), -96.0)
+					at = Vector2(90.0 * signf(r2.x - 8.5), -96.0)
 					want = 0.85
 					pull = 0.20
 				fast = 6.5

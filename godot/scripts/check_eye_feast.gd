@@ -414,6 +414,10 @@ func _film() -> void:
 	# (`--ways=0.47,0.75`: from where he comes for each of his moves, a share of the way round the stone; his light swims there first)
 	var ways: Array = Array(M._arg("ways").split(",", false)).map(func(q): return float(q))
 	var moved := true
+	# (`--drags=3`: which arms of the film, counted from 1, drag on across the stone after they have fallen, as they do from his second act on)
+	var drags: PackedStringArray = M._arg("drags").split(",", false)
+	var arms := 0
+	var had_arm := false
 	if not ways.is_empty():
 		f.light = Feast._from_round(float(ways[0]) - 0.17)
 	while is_instance_valid(b) and not b.dead and t < secs:
@@ -429,6 +433,12 @@ func _film() -> void:
 			elif not f.mv.is_empty() and not moved:
 				moved = true
 				ways.pop_front()
+		var is_arm: bool = f.mode == "fight" and f.mv.get("k", "") == "arm"
+		if is_arm and not had_arm:
+			arms += 1
+			f.mv["sweeps"] = str(arms) in drags
+			f.mv["end"] = float(Feast.ARM["hit"]) + float(Feast.ARM["lie"]) + (float(Feast.ARM["sweep"]) if f.mv["sweeps"] else 0.0)
+		had_arm = is_arm
 		if quick != 1.0 and f.mode == "belly" and b.life < life_was:
 			b.life = maxf(1.0, b.life - (life_was - b.life) * (quick - 1.0))
 		# (his acts end where the plan says so: "drink", "close"; till then his life stands over their marks)

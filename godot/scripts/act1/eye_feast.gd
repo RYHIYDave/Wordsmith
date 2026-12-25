@@ -395,9 +395,11 @@ func start(k: String, p: Vector2, ev: Array) -> void:
 			var R := _from_round(_round(light))
 			mv["root"] = _root(R)
 			mv["s"] = 1.0 if randf() < 0.5 else -1.0
-			mv["way"] = ((p - (mv["root"] as Vector2))).angle()
 			mv["end"] = float(ARM["hit"]) + float(ARM["lie"]) + (float(ARM["sweep"]) if ph > 1 and randf() < 0.55 else 0.0)
 			mv["sweeps"] = float(mv["end"]) > float(ARM["hit"]) + float(ARM["lie"]) + 0.1
+			for i in 10:
+				mv["way"] = (p - (mv["root"] as Vector2)).angle()
+				_past_post(9.0)
 			ev.append({"t": "armUp2"})
 		"bite":
 			mv["site"] = _site(p)
@@ -467,6 +469,7 @@ func _carry(dt: float) -> void:
 func _arm(dt: float, p: Vector2, dodging: bool, ev: Array) -> void:
 	var t: float = mv["t"]
 	light = light.lerp((mv["root"] as Vector2), minf(1.0, dt * 8.0))
+	mv["eye"] = light
 	if t < ARM["up"]:
 		# (it follows him while it rears, ahead of the way he runs; then its line holds)
 		var ahead := p + hero_v.limit_length(5.0) * 0.26
@@ -474,6 +477,7 @@ func _arm(dt: float, p: Vector2, dodging: bool, ev: Array) -> void:
 		# (so that its bend goes over him, not the line of it)
 		var want := way_.angle() - atan2(bend(mv, clampf(way_.length() / float(ARM["long"]), 0.0, 1.0)), maxf(1.0, way_.length()))
 		mv["way"] = lerp_angle(float(mv["way"]), want, minf(1.0, dt * 12.0))
+		_past_post(5.0 * dt)
 	if t >= ARM["hit"] and not mv.get("landed", false):
 		mv["landed"] = true
 		ev.append({"t": "armHit", "u": p.x})
@@ -487,9 +491,10 @@ func _arm(dt: float, p: Vector2, dodging: bool, ev: Array) -> void:
 			var a := Vector2.from_angle(float(mv["way"])).orthogonal()
 			mv["turn"] = -signf(a.dot(p - (mv["root"] as Vector2)) + 0.001)
 			mv["swept_hit"] = false
+			mv["stop"] = _till_post(float(mv["turn"]))
 			ev.append({"t": "armSweeps"})
 		var k := clampf((t - float(ARM["hit"]) - 0.55) / float(ARM["sweep"]), 0.0, 1.0)
-		mv["swept"] = float(mv["turn"]) * float(ARM["turn"]) * smoothstep(0.0, 1.0, k)
+		mv["swept"] = float(mv["turn"]) * minf(float(ARM["turn"]) * smoothstep(0.0, 1.0, k), float(mv["stop"]))
 		if k < 1.0 and k > 0.06 and not mv["swept_hit"] and not dodging and _under(p):
 			mv["swept_hit"] = true
 			_hurt(ev, "sweep", Vector2.from_angle(float(mv["way"])).orthogonal() * -float(mv["turn"]) * 1.8, 0.3)
@@ -497,6 +502,40 @@ func _arm(dt: float, p: Vector2, dodging: bool, ev: Array) -> void:
 			_breaks(ev)
 	if t >= float(mv["end"]) + float(ARM["pull"]):
 		_done()
+
+
+## AN OBELISK STANDS BEFORE EACH END OF THE STONE: an arm from there comes up beside it, so that it falls past it and never through it, nor drags through it
+## (the owner, 25 December: "I want you to really be careful of the water and the platform clipping with the body and tentacles"). One that burns he may fall across: it breaks.
+var burns := [false, false, false]
+func _past_post(most: float) -> void:
+	var r: Vector2 = mv["root"]
+	var i := 0 if r.x < 8.5 else 1
+	var post: Vector2 = F.EYE3["pillars"][i]
+	var way := Vector2.from_angle(float(mv["way"]))
+	var d := (post.x - r.x) / way.x if absf(way.x) > 0.15 else -1.0
+	if burns[i] or d <= 0.0 or d > 6.0:
+		return
+	var y := r.y + way.y * d - way.orthogonal().y * bend(mv, d / float(ARM["long"]))
+	if not mv.has("by"):
+		mv["by"] = 1.0 if y >= post.y else -1.0
+	var need: float = (2.8 if mv["sweeps"] else 1.9) - float(mv["by"]) * (y - post.y)
+	if need > 0.0:
+		mv["root"] = Vector2(r.x, clampf(r.y + float(mv["by"]) * minf(need, most), -2.2, 12.2))
+
+
+## (and dragged across the stone it stops at one that stands in its way)
+func _till_post(turn: float) -> float:
+	var most: float = ARM["turn"]
+	for i in 3:
+		var to_: Vector2 = F.EYE3["pillars"][i] - (mv["root"] as Vector2)
+		var d := to_.length()
+		var k := d / float(ARM["long"])
+		if burns[i] or k > 1.03:
+			continue
+		var off := wrapf(to_.angle() - float(mv["way"]) - atan2(bend(mv, minf(k, 1.0)), d), -PI, PI) * turn
+		if off > 0.0:
+			most = minf(most, maxf(0.0, off - asin(minf(1.0, (0.55 + lerpf(1.25, 0.25, minf(k, 1.0))) / d))))
+	return most
 
 
 func _under(p: Vector2, wide := -1.0) -> bool:
