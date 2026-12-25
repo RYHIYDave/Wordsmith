@@ -3,7 +3,7 @@
 Shapes built in code, every dot asked only WHAT lies there and how the light meets it, then painted dot by dot out of a table of inks. Nothing smooth ever
 reaches the picture: no render is shown, only `paint.py`'s dots.
 
-    pip install bpy numpy scipy scikit-image pillow      (bpy 5.3.1, Python 3.13, about 1.1 GB; a machine of our own only, never in the repository)
+    pip install bpy numpy scipy scikit-image pillow zstandard brotli      (bpy 5.3.1, Python 3.13, about 1.1 GB; a machine of our own only, never in the repository)
     python geo.py .055     28 s   head.pkl: the split head, folds, some 65 teeth each with its own bulge of gum, the small eyes (SMALL)
     python geo2.py .055     7 s   rest.pkl: the tongue, its lids, the eye (f looks, up, C middle), four arms with suckers, slime, feelers
     python passes.py       60 s   passes.npz, 585 x 1266: one ray a dot (Cycles, one sample, no bounce)
@@ -26,6 +26,7 @@ The approved head is bent into his poses, not built again. `raw` is a directory 
     python bake.py <raw> <part> <of> [shot ...]     his body's 97 pictures (shots.py has them, rig.py bends him, mats.py his stuffs); about 4 s and more each
     python belongs.py <raw> [group ...]             the great wrecks, what he spits, the rim of a bite, the bed, what floats in the swamp (`drift`)
     python belly.py / men.py / eyes.py <raw> ...    his stomach and gullet; the 250 pictures of the drowned; the 42 looks of his eye
+    python water.py <raw> crown|wave|roll           thrown water: four crowns in ten moments each, bodies that tear into lumps and drops; his great wave in nine moments, the churning front after it
     python limbs.py <raw>                           arm and tongue, each ONE skin (act1/eye_feast_limb.gdshader bends it along 33 joints)
     python sea.py <assets/eye_feast>                the water's strokes (sea.bin)
     python packall.py <raw> <assets/eye_feast> [group ...]   ink.py paints, pack.py and pack2.py lay on sheets and write feast.json
@@ -34,9 +35,11 @@ The approved head is bent into his poses, not built again. `raw` is a directory 
 
 - PAINTED groups: a sheet of ink numbers, and `lays` at half the size (which way a dot looks, how far off, how open to his eye). NO GOLD IS IN THEM:
   act1/eye_painted.gdshader lays it on in hard steps from where his eye is in that frame. `over` is what lies nearer than his tongue (lips, teeth).
-- PLAIN groups: 255 colours of their own and a byte a dot, as before (eye, splash, spray, bed, room, gullet, jelly, drowned, peel, bits, fly, piece).
+- PLAIN groups: 255 colours of their own and a byte a dot, as before (eye, splash, spray, bed, room, gullet, drowned, peel, bits, fly, piece).
 - rise, shut, split, gape and looms are one file, front.bin. `tools/bake_eye_feast.ts` made the refused pictures and does nothing without WS_OLD_EYE=1.
 - The checks want `--shots=<dir>`; without it they never begin, and print nothing.
-- spray.py draws all water thrown up, tongue by tongue, half of it behind him and half before (`over`). The water that runs off him is no picture: eye_painted.gdshader `stream`.
-- The wave is no picture either: act1/fen_wave.gdshader (`crest`: its form, before and after it strikes the stone).
+- Thrown water is in halves: one behind who stands in it, one before (`over`). The water that runs off him is no picture: eye_painted.gdshader `stream`.
+- The wave is modelled (water.py; group `surge`: 0 to 8 the great one, 9 to 13 the front that runs over the stone); only the film of water on the paving is a shader
+  (act1/fen_sheet.gdshader). The amber out of his eye (`peel`, his one wound) rises in act1/eye_feast_room.gdshader.
+- `br: 1` in the manifest: that file is packed with Brotli, no longer Zstandard (sea.bin and limb.bin too). Together they must stay under 12 MB: tests/eye_feast.test.ts.
 - limb.bin holds each point once, then the triangles in their order (pack.py `limbs`; eye_feast_draw.gd `_meshes`).

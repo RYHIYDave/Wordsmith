@@ -315,7 +315,7 @@ static func _meshes() -> void:
 		return
 	var M: Dictionary = man["limbs"]
 	var f := FileAccess.open(DIR + "limb.bin", FileAccess.READ)
-	var all := f.get_buffer(f.get_length()).decompress(int(M["bytes"]), FileAccess.COMPRESSION_ZSTD)
+	var all := f.get_buffer(f.get_length()).decompress(int(M["bytes"]), FileAccess.COMPRESSION_BROTLI)
 	for kind in ["arm", "tongue"]:
 		_mesh[kind] = []
 		var T: Array = M[kind]["tex"]
@@ -714,7 +714,7 @@ static func _body(f, dt: float) -> void:
 
 
 ## The tongue from his mouth to where the eye is, S-bent; `root` where it comes out of his throat.
-static func _tongue(e: Vector3, root: Vector3, slack: float, t: float, arch := 1.0, over := 26.0, name := "tongue", torn := false, way: Array = [], thick := 1.0) -> void:
+static func _tongue(e: Vector3, root: Vector3, slack: float, t: float, arch := 1.0, over := 26.0, name := "tongue", torn := false, way: Array = [], thick := 1.0, limp := 0.0) -> void:
 	var L := limb(name, "tongue")
 	var d := e - root
 	var side := signf(d.x) if absf(d.x) > 20.0 else 1.0
@@ -743,7 +743,10 @@ static func _tongue(e: Vector3, root: Vector3, slack: float, t: float, arch := 1
 		if torn:
 			# (headless: it runs out in a torn end)
 			R[i] *= 1.0 - 0.72 * pow(maxf(0.0, i / 32.0 - 0.80) / 0.20, 1.6) + 0.10 * sin(i * 2.3) * sm(0.8, 0.95, i / 32.0)
-		U[i] = Vector3(0, -0.4, 1)
+		U[i] = Vector3(0, -0.4, 1) if limp <= 0.0 else Vector3(0, -1, 0.05)
+	L.mat.set_shader_parameter("limp", limp)
+	if L.flip != null:
+		L.flip.set_shader_parameter("limp", limp)
 	lay(L, P, R, U, over)
 	G["tongue"] = P
 
@@ -926,10 +929,10 @@ static func _jammed(f, M: Dictionary, t: float, dt: float) -> void:
 		var s := signf(d.x) if absf(d.x) > 30.0 else 1.0
 		var way: Array
 		if M["site"] < 3:
-			way = [at + Vector3(0, 30.0, -20.0), at + Vector3(0, 142.0, 54.0), at + Vector3(d.x * 0.2 - 26.0 * s, 112.0, 118.0), at + Vector3(d.x * 0.45 - 60.0 * s, 22.0, lerpf(150.0, d.z, 0.45)), at + Vector3(d.x * 0.8 - 40.0 * s, 17.0, lerpf(150.0, d.z, 0.85)), e]
+			way = [at + Vector3(0, 30.0, -20.0), at + Vector3(d.x * 0.08, 150.0, 40.0), at + Vector3(d.x * 0.34, 136.0, lerpf(60.0, d.z, 0.34)), at + Vector3(d.x * 0.62, 42.0, lerpf(60.0, d.z, 0.70)), at + Vector3(d.x * 0.82, 16.0, lerpf(60.0, d.z, 0.90)), e]
 		else:
-			# (from the near corners it goes round the side of him)
-			way = [at + Vector3(0, 30.0, -20.0), at + Vector3(26.0 * s, 146.0, 50.0), at + Vector3(112.0 * s, 118.0, 92.0), at + Vector3(204.0 * s, 32.0, 74.0), at + Vector3(270.0 * s, 16.0, lerpf(60.0, d.z, 0.55)), e]
+			# (from the near corners it goes over the half of him that is toward the stone)
+			way = [at + Vector3(0, 30.0, -20.0), at + Vector3(d.x * 0.10, 176.0, 8.0), at + Vector3(d.x * 0.36, 208.0, d.z * 0.16), at + Vector3(d.x * 0.66, 112.0, d.z * 0.52), at + Vector3(d.x * 0.86, 20.0, d.z * 0.88), e]
 		if t < a + 0.35:
 			# (it is flung out)
 			var out := sm(0.0, 1.0, (t - a) / 0.35)
@@ -1298,7 +1301,12 @@ static func _splashes(dt: float) -> void:
 		var big: bool = s["g"] == "splash"
 		# (ten moments in seven tenths of a second; of the great ones there are three, and each also the other way round)
 		var k := int(float(s["t"]) / 0.07)
-		if k < 10 and float(s["t"]) >= 0.0:
+		# (on the stone it begins as a wall and ends as drops: its foot would lie there as a drawn ring)
+		var last := 10
+		if big and s["at"].y > 0.0:
+			k += 1
+			last = 8
+		if k < last and float(s["t"]) >= 0.0:
 			var which := k + (10 * (int(s["id"]) / 2 % 3) if big else 0)
 			var way: bool = int(s["id"]) % 2 == 0
 			# (half of it goes up behind him, half before him)
@@ -1781,7 +1789,7 @@ static func told(_m, _S: Vector2, f, e: Dictionary) -> void:
 		"spits":
 			burst(W(M["u"], FRONT_V + 1.0, 120.0), 18, 300.0, [2, 1, 3], 0.7)
 		"rises2":
-			splash(W(M["u"], FRONT_V + 1.6) if M.has("u") else W(-SIDE_U if f.side < 0 else 17.0 + SIDE_U, 5.4))
+			splash(W(M["u"], FRONT_V + 1.6) if M.has("u") else W(-SIDE_U if f.side < 0 else 17.0 + SIDE_U, 5.4), true, 0.13)
 		"eyeStrikes":
 			G["tip_v"] = float(G["tip_v"]) + 110.0
 			burst(W(e["u"], e["v"], 8.0), 14, 260.0, [0, 0, 1])
@@ -2011,8 +2019,8 @@ static func ending(dt: float, hero) -> void:
 		hero._invuln = maxf(hero._invuln, 0.3)
 	# (nothing stands before it: what flew is gone, and what the hero says of it is seen after)
 	var said = G["boss"].mgr.main.get("_speech") if is_instance_valid(G["boss"]) else null
-	if said != null and not load("res://scripts/hud.gd").filmed:
-		said.visible = e > OUT
+	if said != null:
+		said.modulate.a = float(e > OUT + 0.6)
 	if e < TEARS:
 		G["fly"] = []
 	_clear(e < BURSTS and not Inside.now.is_empty())
@@ -2124,7 +2132,7 @@ static func _melts(f, dt: float) -> void:
 			p += Vector3(-70.0 * pow(i / 6.0, 1.5), 0.0, -250.0 * pow(i / 6.0, 1.3)) * slides
 			p.y -= 330.0 * sm(0.45, 1.0, slides) if i < 2 else 120.0 * sm(0.55, 1.0, slides - 0.06 * (6 - i))
 			way[i] = p
-		_tongue(way[6], root, 0.0, 0.0, 0.0, 26.0, "tongue", false, way, 0.80)
+		_tongue(way[6], root, 0.0, 0.0, 0.0, 26.0, "tongue", false, way, 0.70, 1.0)
 		var eye_: Vector3 = way[6] + Vector3(34.0, 16.0, 10.0)
 		if eye_.y > SEA - 40.0:
 			put("great", "peel", 11, eye_, eye_.z + 60.0)

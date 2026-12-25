@@ -94,7 +94,9 @@ void fragment() {
 			vec2 d = vec2(x, z) - spilt.xy; float a = atan(d.y, d.x);
 			float r = spilt.z * (0.86 + 0.20 * gn(vec2(a * 1.6 + 9.0, 3.0)) + 0.06 * gn(vec2(a * 5.0, 7.0))) - length(d);
 			float A = spilt.w - 6.0 + 9.0 * smoothstep(0.0, 26.0, r) + 1.2 * sin(x * 0.045 + t * 1.1) * cos(z * 0.06 - t * 0.7);
-			float dep = min(A - y, r * 0.35);
+			// (it fills his folds and lies level over them, within his walls alone; up a wall it comes no higher than it stands)
+			float bowl = 1.0 - length(vec2(x, z + 6.0) / vec2(366.0, 262.0));
+			float dep = min(min(r * 0.35, bowl * 150.0), y > 26.0 || D.y > 1.5 ? A - y : 99.0);
 			if (dep > 0.0) {
 				float s = gn(vec2(x * 0.022 + t * 0.10, z * 0.075)) + 0.30 * gn(vec2(x * 0.07 - t * 0.16, z * 0.20 + 7.0));
 				int k = dep < 0.9 ? 1 : dep < 3.0 ? 5 : dep < 4.2 ? 6 : dep < 6.5 ? 4 : s > 0.92 ? 5 : s > 0.74 ? 4 : s > 0.50 ? 3 : 2;

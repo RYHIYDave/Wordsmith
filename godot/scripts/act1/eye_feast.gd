@@ -210,7 +210,11 @@ func body_struck() -> Dictionary:
 ## (jammed, the eye hangs out of his mouth to the side one can stand on)
 func jam_eye() -> Vector2:
 	var b := bite_at(mv["site"])
-	return Vector2(float(b["u"]), float(b["v"])).lerp(Vector2(8.5, 6.4), 0.62 if int(mv["site"]) < 3 else 0.95)
+	var at := Vector2(float(b["u"]), float(b["v"]))
+	if int(mv["site"]) >= 3:
+		return at.lerp(Vector2(8.5, 6.2), 1.12)
+	# (straight before him one would see the eye and no tongue: it lies a little to the side)
+	return at.lerp(Vector2(8.5, 6.4), 0.68) if absf(at.x - 8.5) > 1.5 else at.lerp(Vector2(11.4, 6.6), 0.92)
 
 
 ## Whether what is struck now is past his ward (his own mouth held open).

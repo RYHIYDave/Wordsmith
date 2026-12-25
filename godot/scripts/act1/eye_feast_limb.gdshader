@@ -18,6 +18,7 @@ uniform float wet = 0.0;
 uniform float flip = 0.0;
 uniform float clock = 0.0;
 uniform float run = 0.0;       // how much water still runs off it, 1 to 0
+uniform float limp = 0.0;      // dead: no life holds it round, it lies flat
 uniform float inside = 0.0;    // 1: in his stomach, where no evening is
 const float K = 1.202;
 const float C30 = 0.8660254;
@@ -77,7 +78,7 @@ void vertex() {
 	vec3 d = mix(D[i], D[i + 1], u - float(i));
 	d = normalize(d - w * dot(d, w));
 	vec3 x = cross(w, d);
-	way = VERTEX.y * d + UV.x * x;
+	way = VERTEX.y * d * (1.0 - 0.58 * limp) + UV.x * x * (1.0 + 0.25 * limp);
 	vec3 p = c.xyz + c.w * way;
 	// (what lies on the stone is pressed flat by it, never into it; beside its wall it is drawn in toward its own middle till it is out of the stone)
 	if (edges > 0.5 && p.y < 0.0 && on_stone(p.xz)) {

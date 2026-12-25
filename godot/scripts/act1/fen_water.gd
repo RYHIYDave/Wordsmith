@@ -188,7 +188,7 @@ vec3 sheet(vec2 q0) {
 static var _strokes: ImageTexture = null
 static func strokes() -> ImageTexture:
 	if _strokes == null:
-		_strokes = ImageTexture.create_from_image(Image.create_from_data(1024, 512, false, Image.FORMAT_RGB8, FileAccess.get_file_as_bytes("res://assets/eye_feast/sea.bin").decompress(1024 * 512 * 3, FileAccess.COMPRESSION_ZSTD)))
+		_strokes = ImageTexture.create_from_image(Image.create_from_data(1024, 512, false, Image.FORMAT_RGB8, FileAccess.get_file_as_bytes("res://assets/eye_feast/sea.bin").decompress(1024 * 512 * 3, FileAccess.COMPRESSION_BROTLI)))
 	return _strokes
 
 
