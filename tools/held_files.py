@@ -11,7 +11,7 @@ SHEETS = {
     "champion": ["dead/dead_champion_0"], "golem": ["dead/dead_golem_0", "dead/dead_golem_1"], "minifm": ["monsters/minifm_anew"], "firepot": ["small_trolls/troll_firepot"],
     "rubbling": ["small/small_rubbling"], "crawler": ["mountain2/two_crawler"], "wolf": ["small/small_wolf"], "spawn": ["mountain2/two_spawn"],
     "drowned": ["mountain2/two_drowned", "mountain2/two_m_drowned"], "hound": ["city_two/city2_hound"], "orderly": ["city_two/city2_orderly"], "bookwarden": ["city_two/city2_keeper"],
-    "xbow": ["palace_guards/guard_bowman"], "rshade": ["dancers_small/dance_rime"], "hshape": ["dancers_small/dance_shape"], "qgolem": ["mountain2/two_golem", "mountain2/two_m_golem"],
+    "xbow": ["palace_guards/guard_bowman"], "rshade": ["dancers_small/dance_rime"], "hshape": ["dancers_small/dance_shape"], "bat": ["dead/dead_bat_0"], "brute": ["small_trolls/troll_brute"], "devil": ["small/small_devil"], "leech": ["small/small_leech"], "inkling": ["city_small/city_inkling"], "qgolem": ["mountain2/two_golem", "mountain2/two_m_golem"],
 }
 FROM, TO = "assets/held_from", "assets/held_to"
 

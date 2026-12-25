@@ -30,7 +30,7 @@ export const CHAMPION_LOOK: Look = {
     /* pink  */ { base: 0.5, gain: 0 },
     /* air   */ { base: 0.5, gain: 0 },
     /* flame */ { base: 0.5, gain: 0 },
-    /* old   */ { base: 0.31, gain: 0.62 },
+    /* old   */ { base: 0.35, gain: 0.6 },
     /* ember */ { base: 0.3, gain: 0.3 },
   ],
   ink: FIRST - 2, rim: FIRST - 1, voids: [P.Void], ember: P.Ember, unlit: [P.Void, P.Pink, P.Air, P.Flame],
@@ -524,7 +524,8 @@ export function championMoment(which: string, t: number): Moment {
 }
 
 /** HE CRUMBLES (his pick: “To his knees on his sword”): how each piece of him goes: when, where to, how far it turns as it falls, how high it hops, what it comes to lie on. */
-const FALLS: Record<string, { at: number; to: readonly [number, number]; turn: number; hop: number; on?: number; roll?: number }> = {
+export interface Falling { at: number; to: readonly [number, number]; turn: number; hop: number; on?: number; roll?: number }
+const FALLS: Record<string, Falling> = {
   helm: { at: 0, to: [15, -9], turn: 60, hop: 2.4, roll: 250 }, jaw: { at: 0.05, to: [8, 3], turn: 50, hop: 1.4 }, neck: { at: 0.13, to: [3, -4], turn: 70, hop: 0.4 },
   plateL: { at: 0.06, to: [-3, 7], turn: 40, hop: 1.6 }, plateR: { at: 0.06, to: [-2, -8], turn: -30, hop: 1.6 },
   armR: { at: 0.09, to: [2, -6], turn: -50, hop: 1.2 }, foreR: { at: 0.11, to: [-2, -8], turn: 40, hop: 1 }, armL: { at: 0.09, to: [1, 6], turn: 45, hop: 1.2, on: 0.8 }, foreL: { at: 0.12, to: [-2, 9], turn: -35, hop: 1, on: 0.8 },
@@ -532,12 +533,12 @@ const FALLS: Record<string, { at: number; to: readonly [number, number]; turn: n
   legL: { at: 0.17, to: [2, 3], turn: 20, hop: 0 }, legR: { at: 0.17, to: [2, -3], turn: -20, hop: 0 }, shinL: { at: 0.2, to: [0, 1], turn: 12, hop: 0 }, shinR: { at: 0.2, to: [0, -1], turn: -12, hop: 0 },
 };
 const about = (v: V3, ax: V3, a: number): V3 => { const c = Math.cos(a), n = Math.sin(a), d = dot(v, ax); return add(add(mul(v, c), mul(cross(ax, v), n)), mul(ax, d * (1 - c))); };
-function crumble(o: Figure, t: number, at: V3): void {
+export function crumble(o: Figure, t: number, at: V3, falls: (part: string) => Falling | undefined = (n) => FALLS[n], dust = 12): void {
   const parts = new Map<string, number[]>();
   o.tris.forEach((r, i) => { const n = o.pieces[r.s].part; (parts.get(n) ?? parts.set(n, []).get(n)!).push(i); });
   for (const [name, list] of parts) {
-    if (name === 'cape') {
-      // (his cape sinks where he knelt, in folds over what lies under it)
+    if (name === 'cape' || name === 'chain') {
+      // (his cape, or a chain, limp as it is, sinks where he knelt, in folds over what lies under it)
       const k = step(0.05, 0.5, t);
       for (const i of list) {
         const r = o.tris[i], lay = (p: V3): V3 => { const low: V3 = [at[0] + (p[0] - at[0]) * 1.25 - 2.5, at[1] + (p[1] - at[1]) * 1.2, 0.25 + 3.6 * Math.max(0, noise(p[0] * 0.33 + 9, p[1] * 0.33 + p[2] * 0.12, 3) - 0.3) + Math.max(0, p[2] - 4) * 0.05]; return lerp3(p, low, k); };
@@ -547,7 +548,7 @@ function crumble(o: Figure, t: number, at: V3): void {
       }
       continue;
     }
-    const F = FALLS[name];
+    const F = falls(name);
     if (!F) continue;
     const late = t - F.at, k = clamp(late / 0.42);
     if (k <= 0) continue;
@@ -570,13 +571,13 @@ function crumble(o: Figure, t: number, at: V3): void {
   // the dust it makes, low and soon gone
   o.part = 'air';
   const k = clamp((t - 0.2) / 0.4);
-  if (k > 0 && k < 1) for (let i = 0; i < 12; i++) {
+  if (k > 0 && k < 1) for (let i = 0; i < dust; i++) {
     if (hash(i, 5, 61) < k) continue;
-    const a = (i / 12) * TAU + hash(i, 1, 61), far = 6 + 9 * Math.sqrt(k) * (0.6 + 0.6 * hash(i, 2, 61)), r = (0.9 + hash(i, 4, 61)) * (1 - 0.6 * k), d = o.piece(P.Air, 'dust', { air: true, paint: (_, v) => ({ tone: v > 0.2 ? 3 : 1 }) });
+    const a = (i / dust) * TAU + hash(i, 1, 61), far = 6 + 9 * Math.sqrt(k) * (0.6 + 0.6 * hash(i, 2, 61)), r = (0.9 + hash(i, 4, 61)) * (1 - 0.6 * k), d = o.piece(P.Air, 'dust', { air: true, paint: (_, v) => ({ tone: v > 0.2 ? 3 : 1 }) });
     o.lump(d, [at[0] + Math.cos(a) * far, at[1] + Math.sin(a) * far, 0.6 + 2 * hash(i, 3, 61) * Math.sin(k * Math.PI)], [[1, 0, 0], [0, 1, 0], [0, 0, 1]], [r * 1.5, r * 1.2, r * 0.8], { nu: 7, nv: 4 });
   }
 }
-interface PClip { frames: number; fps: number; hit?: number; hold?: (f: number) => number; of: string; at: (f: number) => number }
+export interface PClip { frames: number; fps: number; hit?: number; hold?: (f: number) => number; of: string; at: (f: number) => number }
 const secs = (fps: number) => (f: number): number => f / fps;
 /** As the game asks for them (its lists' names, act1/dead2.gd). */
 export const CHAMPION_CLIPS: Record<string, PClip> = {

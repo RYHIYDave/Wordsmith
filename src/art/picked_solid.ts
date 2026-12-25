@@ -58,6 +58,8 @@ export class Figure {
   fires: { p: V3; r: number; k: number }[] = [];
   /** Their light on the place round him: where, how wide, how strong, what colour. */
   hearths: { p: V3; r: number; a: number; c?: string }[] = [];
+  /** The skulls of him, and the way each looks (for the measure: tools/picked_measure.ts). */
+  skulls: { part: string; p: V3; f: V3; r: number }[] = [];
   part = '';
   piece(m: number, group: string, more: Partial<Piece> = {}): number {
     this.pieces.push({ part: this.part, group, m, dk: 0, bold: 1, ...more });
@@ -205,7 +207,7 @@ export function paintPicked(o: Figure, v: number, K: Look, how: { rim?: boolean;
       if (touch?.tone !== undefined) k = (touch.tone + 0.5) / 7;
       let e = seen.find((r) => r.s === t.s);
       if (!e) seen.push((e = { s: t.s, c: 0, z: -1e9, f: 0, mk: new Map() }));
-      for (const q2 of fires) { const d2 = sub(q2.p, P), far = len(d2); if (far < q2.r) e.f += g.bold * q2.k * (0.12 + 0.88 * Math.max(0, dot(N, d2) / Math.max(0.1, far))) * (1 - far / q2.r) ** 1.2; }
+      for (const q2 of fires) { const d2 = sub(q2.p, P), far = len(d2); if (far < q2.r) e.f += g.bold * q2.k * (0.04 + 0.96 * Math.max(0, dot(N, d2) / Math.max(0.1, far))) * (1 - far / q2.r) ** 1.2; }
       e.c += g.bold; e.z = Math.max(e.z, B.z[q]);
       const r = e.mk.get(m);
       if (r) { r[0]++; r[1] += k; if (touch?.tone !== undefined) r[2]++; } else e.mk.set(m, [1, k, touch?.tone !== undefined ? 1 : 0]);
@@ -242,9 +244,10 @@ export function paintPicked(o: Figure, v: number, K: Look, how: { rim?: boolean;
   if (K.ember !== undefined) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const q = y * w + x;
     if (own[q] < 0 || o.pieces[own[q]].glow || (K.unlit ?? []).includes(mat[q])) continue;
-    const by = nbs(x, y).some((e) => e >= 0 && own[e] >= 0 && o.pieces[own[e]].glow && deep[e] < deep[q]);
+    // (lit from behind: its upper edge burns, the rest of it stands dark against the fire)
+    const over = y > 0 ? q - w : -1, by = over >= 0 && own[over] >= 0 && o.pieces[own[over]].glow && deep[over] < deep[q];
     if (warm[q] > 0.2) { t7[q] = Math.floor(clamp(Math.max(warm[q], tone[q] * 0.5 + warm[q] * 0.55), 0, 0.999) * 7); mat[q] = K.ember; }
-    if (by) { mat[q] = K.ember; t7[q] = Math.max(t7[q], 3); }
+    if (by) { mat[q] = K.ember; t7[q] = Math.max(t7[q], 4); }
   }
   const d = new Uint8Array(w * h);
   for (let q = 0; q < w * h; q++) if (own[q] >= 0) d[q] = K.index(mat[q], t7[q]);

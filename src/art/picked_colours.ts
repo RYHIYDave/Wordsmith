@@ -14,7 +14,7 @@ export const PICKED_RAMPS = [
   /* pink  */ ramp('#7a1058', '#c0206a', '#ff4f8a', '#ff4f8a', '#ff86aa', '#ffc4d2', '#fff4ea'),
   /* air   */ ramp('#3a3560', '#565078', '#787090', '#9c92a6', '#c2b6ba', '#e2d8cc', '#fff8ea'),
   /* flame */ ramp('#7a1058', '#c0206a', '#ff4f8a', '#ff7a6c', '#ffb070', '#ffd98a', '#fff0a0'),
-  /* old   */ ramp('#251a44', '#40325e', '#665274', '#91808c', '#bba692', '#dfcea8', '#faf0d2'),
+  /* old   */ ramp('#251a44', '#40325e', '#665274', '#91808c', '#b5a08e', '#d4c2a0', '#f0e3c4'),
   /* ember */ ramp('#2c0f42', '#641a50', '#a43058', '#e0585c', '#ff966a', '#ffcc8e', '#fff2cc'),
 ];
 /** The seam: October's own deep indigo. */

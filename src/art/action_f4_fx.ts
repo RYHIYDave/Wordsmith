@@ -110,7 +110,7 @@ function swingKeys(): Key3[] {
 export const HURL_HIT = f(43);
 export const HURL_STRIKE = [f(41), f(43)] as const;
 export const HURL_SMEARED = (t: number): boolean => t > HURL_STRIKE[0] + 1e-6 && t <= HURL_STRIKE[1] + FR + 1e-6;
-const HURL_GRIP = 0.44;
+export const HURL_GRIP = 0.44;
 const HURL_LONG = 2.5;
 const HURL_NAME = 'The Golem hauls up a skeleton and hurls it';
 const REACH: P = { px: 2, pz: -9, yaw: -24, pitch: 26, bend: 20, twist: -18, faceUp: -4, faceTurn: -10, rhIn: 2, rhx: 17, rhy: -27, rhz: 6.5, re: 20, draw: 0.6 };
@@ -533,7 +533,7 @@ export const HURLED_CANVAS: Canvas = { w: 112, h: 112, ax: 56, ay: 56 };
  * It in flight, `turn` (0 to 1) of the way round its tumble, seen along `eye`: CARTWHEELING, its front to the eye (so that it is seen
  * whole, a whole skeleton, and not edge on), its arms flung wide and its legs splayed, flailing.
  */
-function flyingRag(turn: number, eye: V3): Rag {
+export function flyingRag(turn: number, eye: V3): Rag {
   const th = turn * TAU;
   const cf = norm(add(eye, [0, 0, -0.25]), eye);
   const up0 = norm(sub([0, 0, 1], mul(cf, cf[2])), [0, 0, 1]);
