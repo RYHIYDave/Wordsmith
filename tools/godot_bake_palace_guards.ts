@@ -35,7 +35,13 @@ const CORES = Math.max(1, Math.min(4, os.cpus().length));
 const part = Number(process.argv.find((a) => a.startsWith('--part='))?.slice(7) ?? -1);
 const tmp = path.join(os.tmpdir(), `guards_${who}_${part < 0 ? process.pid : process.argv.find((a) => a.startsWith('--of='))?.slice(5)}`);
 interface Raw { w: number; h: number; d: Uint8Array | Uint8ClampedArray; eyes: readonly (readonly [number, number])[]; fires: readonly (readonly [number, number])[]; dead: boolean; r: { x: number; y: number; w: number; h: number } }
-const wanted = (c: L1, f: number): number => (c.sharp?.some(([a, b]) => f >= a && f <= b) || (!c.loop && f === c.frames - 1) ? f : f - (f % c.step));
+const wanted = (c: L1, f: number): number => {
+  if (c.sharp?.some(([a, b]) => f >= a && f <= b) || (!c.loop && f === c.frames - 1)) return f;
+  // (a picture held is never one from before the quick ones it comes after: as tools/godot_bake_city.ts has it)
+  let q = f - (f % c.step);
+  for (const [, b] of c.sharp ?? []) if (f > b && q < b) q = b;
+  return q;
+};
 const jobs: [string, number, number][] = [];
 if (!things) for (let v = 0; v < sides; v++) for (const [list, c] of LISTS) for (const q of new Set(Array.from({ length: c.frames }, (_, f) => wanted(c, f)))) jobs.push([list, q, v]);
 const fileOf = (l: string, q: number, v: number): string => path.join(tmp, `${l}_${q}_${v}`);

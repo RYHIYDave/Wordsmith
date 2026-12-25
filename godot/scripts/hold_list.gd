@@ -7,9 +7,9 @@ extends RefCounted
 
 const HELD := [
 	# (faces: art/hushed-faces)
-	"hushed", "fieldhand", "patient", "watch", "groom", "gardener", "lady",
+	
 	# (a lost mark each: the same branch)
-	"keyflame", "chanter",
+	
 	# (painted again as they were picked)
 	"rubbling", "crawler", "wolf", "hound", "orderly", "bookwarden", "xbow", "rshade", "hshape",
 	# (24 Dec 2026: the owner picked new drawings of these in December, live today, bat4, brute4, devil4, leech4, inkling4: this week's are other creatures. The fog wolf,

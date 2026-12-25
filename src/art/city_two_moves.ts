@@ -12,6 +12,7 @@ import { HALB, HAND_AT, HOOK, LASH_N, MALL, TREST, TWO_BUILD, settle } from './c
 import type { Path, Two, TwoPose } from './city_two';
 import { HOUND_FEET, HOUND_REST, HOUND_SIZE } from './city_hound';
 import type { HoundPose } from './city_hound';
+import { breathing } from './hushed_head';
 
 type P = TwoPose;
 type K = Key<P>;
@@ -475,7 +476,8 @@ export function twoPose(w: Two, list: string, f: number): P {
   const key = `${w}:${list}`;
   let c = cloths.get(key);
   if (!c) { c = cloth(F(w), twoLists(w)[list] as unknown as CityClip<CityPose>) as unknown as (f: number) => P; cloths.set(key, c); }
-  return c(f);
+  const p = c(f);
+  return w === 'watchman' || w === 'sergeant' ? { ...p, ...breathing(list, f, twoLists(w)[list], p) } : p;
 }
 
 /** THE PATH OF HIS WEAPON just now, for the sheet it sweeps: only in his blows, and only while it is quick. */

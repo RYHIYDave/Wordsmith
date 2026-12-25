@@ -6,18 +6,19 @@ import { houndLists, twoLists, twoPath, twoPose } from './city_two_moves';
 import type { CityClip } from './city_moves';
 import { YAWS } from './city_small';
 import type { Drawn } from './city_small';
+import { AT_REST } from './hushed_head';
 export { YAWS };
 export const TWO_ALL = ['hound', ...TWOS] as const;
 export interface TwoDrawnOne extends Drawn { lamp: readonly [number, number] | null }
 const draw = (who: Two, side: number, q: TwoPose, trail: Path = []): TwoDrawnOne => {
   // (what goes out of his mouth goes the way he looks, on the picture)
   const left = side === 2 || side === 3;
-  const d = paintTwo(who, YAWS[side], { ...q, way: left ? [-q.way[0], q.way[1]] : q.way }, TWO_CANVAS, trail);
+  const d = paintTwo(who, YAWS[side], { ...q, way: (who === 'watchman' || who === 'sergeant') && q.way[0] > 0.5 ? [left ? -q.way[0] : q.way[0], side === 1 || side === 3 ? -0.6 : 0.12] : left ? [-q.way[0], q.way[1]] : q.way }, TWO_CANVAS, trail);
   return { px: d.px, C: TWO_CANVAS, eyes: d.eyes, dead: q.dead > 0.5, lamp: d.lamp };
 };
 export const restTwo = (who: string, side: number): TwoDrawnOne => {
   if (who === 'hound') { const r = paintHound(YAWS[side], HOUND_REST); return { px: r.px, C: HOUND_CANVAS, eyes: r.eyes, dead: false, lamp: null }; }
-  return draw(who as Two, side, TREST[who as Two]);
+  return draw(who as Two, side, { ...TREST[who as Two], ...(who === 'watchman' || who === 'sergeant' ? AT_REST : {}) });
 };
 export const listsOfTwo = (who: string): Record<string, CityClip<unknown>> => (who === 'hound' ? houndLists() : twoLists(who as Two)) as Record<string, CityClip<unknown>>;
 export const drawTwo = (who: string, list: string, f: number, side: number): TwoDrawnOne => {

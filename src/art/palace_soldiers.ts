@@ -6,7 +6,7 @@
 // October): what each holds, how high he stands, how he strikes and how he falls. NEW: FIVE BLACK SHAPES that nobody could take for one another,
 // and none of them an army there ever was:
 //   the Guard      a cape of swan's feathers, broad as a roof over long legs; on his closed helm a swan's neck
-//   the Footman    a line: the tray high over his head, a smooth dark head under it, the tails of his coat standing off like a beetle's wing cases
+//   the Footman    a line: the tray high over his head, a powdered wig under it, the tails of his coat standing off like a beetle's wing cases
 //   the Queen's    a looking glass for a face, legs like stilts, splinters for shoulders, a long glass blade out to either side
 //   the Crossbowman  a wall with teeth, and over it a flat iron hat and a bow as wide as a door
 //   the Knight     shoulders like the eaves of a house, a low crowned helm sunk between them, a sword like a plank
@@ -21,6 +21,7 @@ import { DOZES } from './city_moves';
 import { REST, enlist, hushOut } from './city_folk';
 import type { CityPose, Folk } from './city_folk';
 import { PT } from './palace_folk';
+import { MARKS, breathOut, drawFace, headSolid } from './hushed_head';
 import { Px } from '../engine/px';
 
 export const SOLDIERS = ['partisan', 'sworder', 'drawn', 'bare', 'footman', 'mirror', 'bowman', 'knight', 'knightless'] as const;
@@ -56,6 +57,8 @@ export const GT = {
   black: PT.black,
   /** (THE MASK of the Prince's people, and his gloves: porcelain of a pale grey violet, never white, its shade never dark) */
   porcelain: ['#8a83a4', '#968fae', '#a39cb8', '#b0aac2', '#bdb8cb', '#cac6d4', '#d8d5de'],
+  /** (the Footman's powdered wig) */
+  wig: ['#4c4668', '#706a88', '#9a95a9', '#bfbac4', '#dad6d8', '#edeae6', '#f8f6f1'],
   /** (his hair: violet black) */
   night: ['#0e0a1e', '#17112c', '#221a3c', '#30264e', '#433764', '#5c4e80', '#7e70a0'],
   /** (the bow that ties it) */
@@ -603,35 +606,34 @@ export function paintSoldier(who: Soldier, yaw: number, Q0: SolPose, C: Canvas =
   const Co = (m: number, piece: string, a: V3, b: V3, ra: number, rb: number, bl = 1): void => g.cone(m, piece, h(...a), h(...b), ra * Z, rb * Z, bl, undefined, HD);
   const X3 = (f: number, l: number, u: number): V3 => HD.to(h(f, l, u));
   const dark = st('black');
+  /** (a point of the head as the city's painters count it: art/city_folk.ts) */
+  const city = (c: V3): V3 => [c[0] - 0.8, c[1], c[2] - 47.4];
   let eyesAt: readonly V3[] = [];
-  g.cone(guard || knight ? steel : mir ? steel : st(foot ? 'porcelain' : 'bound', { least: 0.3 }), 'neck', J.chest.to([0, 0, S]), HD.to(h(0, 0, 3)), 2.3 * (knight ? 2 : 1), 2.1 * (knight ? 2 : 1), 0.6);
+  g.cone(guard || knight ? steel : mir ? steel : foot ? face : st('bound', { least: 0.3 }), 'neck', J.chest.to([0, 0, S]), HD.to(h(0, 0, 3)), 2.3 * (knight ? 2 : 1), 2.1 * (knight ? 2 : 1), 0.6);
   if (foot || bow) {
     if (foot) {
-      // THE MASK: an oval of smooth porcelain laid on the face, his dark hair to be seen all round it: a mask on a man. No mouth to it; two narrow
-      // slits; one thin line of gold down its left side. (No red cloth on him at all: a spot of red under a pale face is read as a mouth.)
-      const mk = st('porcelain', { least: 0.5, hollow: 0.05, shine: 0.2 });
-      El(st('night', { least: 0.12 }), 'skull', [-0.6, 0, 6.2], [4.4, 4.3, 5.0], 0.6);
-      El(mk, 'mask', [2.2, 0, 5.4], [3.2, 3.5, 5.2], 0.6); Co(mk, 'mask', [4.9, 0, 6.6], [5.4, 0, 4.2], 0.7, 0.8, 0.9);
-      g.rod(st('gold', { least: 0.55 }), 'goldline', [X3(4.6, 2.0, 9.0), X3(5.1, 2.3, 6.8), X3(5.0, 2.1, 4.2), X3(4.3, 1.5, 1.6)], [0.42, 0.46, 0.46, 0.36], 0.1);
+      // HIS FACE, drained and bare (October's; art/hushed_head.ts)
+      headSolid((m, n, c, r, bl, cv) => El(m, n, city(c), r, bl, cv), (m, n, a, c, ra, rb, bl) => Co(m, n, city(a), city(c), ra, rb, bl), st('face', { least: 0.62, hollow: 0.1, at: () => ({ d: -1.25 }) }), { jaw: Q.jaw, broad: 0.94 });
     } else {
       // (his face bound in linen from the chin to the eyes, turn on turn)
       const bd = st('bound', { least: 0.45, hollow: 0.08, at: (p) => { const k = (p[2] * 0.62 + (p[0] + p[1]) * 0.12) % 1.5; return { d: (k < 0 ? k + 1.5 : k) < 0.36 ? -1 : 0 }; } });
       El(bd, 'bound', [0, 0, 6.8], [4.5, 4.1, 4.7], 1); El(bd, 'bound', [1.5, 0, 3.6], [3.6, 3.4, 3.4], 1.4); g.ell(bd, 'boundn', [0.4, 0, S + 2.8], [4.4, 4.2, 1.8], 0.4, undefined, J.chest);
     }
-    eyesAt = foot ? [X3(5.0, 1.6, 6.6), X3(5.0, -1.6, 6.6)] : [X3(4.4, 1.85, 7.2), X3(4.4, -1.85, 7.2)];
+    eyesAt = foot ? [X3(3.15, 1.85, 5.6), X3(3.15, -1.85, 5.6)] : [X3(4.4, 1.85, 7.2), X3(4.4, -1.85, 7.2)];
   }
   if (foot) {
-    // HIS HAIR: violet black, smooth, flat on the crown (nothing of it stands up, from any side), drawn back and tied at the neck with a broad
-    // grey bow, its tail down his back
-    const w = st('night', { hollow: 0.2, shine: 0.35, least: 0.14 }), bw = st('bowgrey', { least: 0.35 });
-    El(w, 'hair', [-1.2, 0, 7.8], [4.8, 4.6, 3.6], 0.8); El(w, 'hair', [-1.6, 0, 5.4], [4.4, 4.7, 4.2], 0.8);
-    for (const s of [1, -1]) Co(w, 'hair', [1.6, s * 3.9, 8.0], [0.6, s * 4.3, 2.6], 1.2, 1.1, 0.5);
-    // (the bow lies on the collar, on the chest's bones and not the head's, its loops hanging: tied to the head, its pale tips stood up over the crown as he bowed)
-    const k = J.chest.to([-4.2, 0, S + 0.6]);
-    g.ellOn(bw, 'bow', k, [1.8, 0, 0], [0, 1.9, 0], [0, 0, 1.7], 0.3);
-    for (const s of [1, -1]) { g.tri(bw, 'bow' + s, k, add(k, [-1.2, s * 5.6, -0.6]), add(k, [-1.2, s * 4.6, -4.8]), 0.8, 0.2); }
+    // THE POWDERED WIG (his pick of October): white, low and round on the crown (nothing of it stands up, from any side), rolled TWICE over each
+    // ear, drawn back into a queue that a black bow ties at the nape
+    // (it is told by its form and not by the light alone: turned from the light too, each roll has a lit back and a dark belly)
+    const curl = (n: V3): { d: number } => ({ d: n[2] > 0.45 ? 0.5 : n[2] < -0.1 ? -2.2 : -0.5 });
+    const w = st('wig', { hollow: 0.26, least: 0.62, at: (_p, n) => curl(n) }), w2 = st('wig', { hollow: 0.3, least: 0.52, at: (p) => ({ d: ((p[2] * 0.42) % 1 + 1) % 1 < 0.3 ? -1.9 : -0.6 }) }), bw = st('coat', { least: 0.26, at: () => ({ d: -0.6 }) });
+    El(w, 'wig', [-1.5, 0, 8.8], [4.7, 4.5, 3.3], 0.8); El(w2, 'nape', [-2.8, 0, 4.9], [3.5, 3.9, 3.9], 0.8); Co(w, 'crest', [1.9, -2.6, 10.3], [1.9, 2.6, 10.3], 1.5, 1.5, 0.4);
+    for (const s of [1, -1]) for (const [i, u] of [[0, 7.0], [1, 4.4]] as const) { Co(w, 'roll' + s + i, [0.5 - i * 0.3, s * 4.7, u], [-3.4, s * 4.7, u], 1.35, 1.35, 0); }
+    const k = J.chest.to([-4.2, 0, S + 1.6]);
+    g.ellOn(bw, 'bow', add(k, [-1.4, 0, 0]), [1.7, 0, 0], [0, 1.6, 0], [0, 0, 1.6], 0);
+    for (const s of [1, -1]) g.tri(bw, 'bow' + s, add(k, [-1.6, 0, 0]), add(k, [-2.4, s * 4.8, 1.8]), add(k, [-2.4, s * 4.4, -2.8]), 0.9, 0.2);
     const t1 = add(k, [-1.2 + Q.trail[0] * 0.3, Q.trail[1] * 0.3, -5]), t2 = add(k, [-1.6 + Q.trail[0] * 0.8, Q.trail[1] * 0.8, -11]);
-    g.rod(w, 'tail', [X3(-4.6, 0, 3.4), k, [t1[0], t1[1], Math.max(1.4, t1[2])], [t2[0], t2[1], Math.max(1, t2[2])]], [1.8, 1.6, 1.5, 0.5], 0.5);
+    g.rod(w, 'tail', [X3(-4.6, 0, 3.4), k, [t1[0], t1[1], Math.max(1.4, t1[2])], [t2[0], t2[1], Math.max(1, t2[2])]], [2.3, 2.2, 2.1, 0.8], 0.4);
   }
   if (bow) {
     El(st('leather'), 'coif', [-1.4, 0, 7.4], [4.4, 4.5, 4.4], 0.4);
@@ -747,21 +749,23 @@ export function paintSoldier(who: Soldier, yaw: number, Q0: SolPose, C: Canvas =
   const lone = Q.dead > 0.5;
   if (see > 0.06 && eyesAt.length) {
     const right = lit.at(g.W(X3(5, 0, 6)))[0] >= lit.at(g.W(X3(0, 0, 6)))[0];
-    for (const p0 of eyesAt) {
+    if (foot || (guard && Q.hatOff >= 1)) eyes.push(...drawFace(lit, (f, l, u) => g.W(X3(...city([f, l, u]))), { right, jaw: Q.jaw, eyes: Q.eyes, dead: lone }));
+    else for (const p0 of eyesAt) {
       const p = g.W(p0), q = lit.at(p);
-      if (foot || bow) {
-        // (slits, no whites: in each the pink of the Hush while he lives)
-        lay(lit, p, Q.eyes < 0.3 || lone ? ['kkk'] : foot ? (right ? ['kkpk'] : ['kpkk']) : ['kkk', 'kpk'], { k: lone ? '#6a6088' : '#2a2048', p: Q.eyes > 1.4 ? '#ff7aa4' : '#e8306c' }, 3);
-      } else if (Q.hatOff >= 1) {
-        if (Q.eyes < 0.3) lay(lit, p, ['...', 'kkk'], { k: '#3a2348' }, 2.2);
-        else lay(lit, p, right ? ['kkk', 'kwp', 'kww'] : ['kkk', 'pwk', 'wwk'], { k: lone ? '#4a3050' : '#1c1030', w: lone ? '#cbb8b4' : '#f6eee6', p: lone ? '#5a4460' : '#e8306c' }, 2.6);
-      } else if (!lone && Q.eyes > 0.3 && Q.burst <= 0) lay(lit, p, knight ? ['ppp.', 'phhp', '.pp.'] : mir ? ['pp', 'hp', 'pp'] : ['pph', '.pp'], { p: '#d83c78', h: Q.eyes > 1.4 ? '#ffd0dc' : '#ff80a4' }, knight ? 4 : 3.2);
+      // (slits, no whites: in each the pink of the Hush while he lives)
+      if (bow) lay(lit, p, Q.eyes < 0.3 || lone ? ['kkk'] : ['kkk', 'kpk'], { k: lone ? '#6a6088' : '#2a2048', p: Q.eyes > 1.4 ? '#ff7aa4' : '#e8306c' }, 3);
+      else if (!lone && Q.eyes > 0.3 && Q.burst <= 0) lay(lit, p, knight ? ['ppp.', 'phhp', '.pp.'] : mir ? ['pp', 'hp', 'pp'] : ['pp'], { p: guard ? MARKS.pink : '#d83c78', h: Q.eyes > 1.4 ? '#ffd0dc' : '#ff80a4' }, knight ? 4 : 3.2);
       if (Q.eyes > 0.3 && !lone && lit.px.d[(Math.round(q[1]) * C.w + Math.round(q[0])) * 4 + 3]) eyes.push([q[0], q[1]]);
     }
   }
   for (const f of flames) if (Q.burn > 0.2) { const q = lit.at(g.W(f)); fires.push([q[0], q[1] - 3]); }
-  // (not off the Footman: a pale wisp standing on his head drew a white point there)
-  if (Q.hush > 0.05 && !foot) { const m = lit.at(g.W(X3(5, 0, 3))); const sd = lit.at(g.W(X3(5, 0, 6)))[0] >= lit.at(g.W(X3(0, 0, 6)))[0] ? 1 : -1; hushOut(lit, m[0] + sd * 2, m[1], m[2] + (see > 0 ? 6 : -4), Q.hush, Q.way, Q.flick, seed); }
+  if (Q.hush > 0.05) {
+    const sd = lit.at(g.W(X3(5, 0, 6)))[0] >= lit.at(g.W(X3(0, 0, 6)))[0] ? 1 : -1, z = see > 0 ? 6 : -4;
+    // (THE BREATH: out of the Footman's open mouth; out of the Guard's closed helm, through the slit and under the visor's edge)
+    if (foot) { const m = lit.at(g.W(X3(3.8, 0, 2.0))); breathOut(lit, m[0] + sd, m[1], m[2] + z, Q.hush, sd, Q.flick, seed, Q.way[0] * sd > 0.5 ? Q.way : null); }
+    else if (guard) { const m = lit.at(g.W(X3(6.6, 0, 6.0))); breathOut(lit, m[0] + sd, m[1], m[2] + z, Q.hush, sd, Q.flick, seed, Q.way[0] * sd > 0.5 ? Q.way : null); }
+    else { const m = lit.at(g.W(X3(5, 0, 3))); hushOut(lit, m[0] + sd * 2, m[1], m[2] + z, Q.hush, Q.way, Q.flick, seed); }
+  }
   let px = lit.px;
   if (mir && Q.crack > 0) cracks(px, Q.crack);
   if (mir && (Q.gate > 0 || Q.into > 0)) px = through(px, C, g, K.size, Q);

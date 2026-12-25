@@ -5,6 +5,7 @@ import { INK_CANVAS, INK_REST, RAT_CANVAS, RAT_REST, paintInkling, paintRat } fr
 import { folkLists, folkPose, inkClips, ratClips } from './city_moves';
 import type { CityClip } from './city_moves';
 import type { Canvas } from './desert_kit';
+import { AT_REST } from './hushed_head';
 import type { Px } from '../engine/px';
 /** Their four sides, as the game numbers them (baked_figure.gd side_of): front, back, front to the left, back to the left. */
 export const YAWS = [45, 135, -45, 225] as const;
@@ -12,7 +13,7 @@ export interface Drawn { px: Px; C: Canvas; eyes: readonly (readonly [number, nu
 export const restDraw = (who: string, side: number): Drawn => {
   if (who === 'rat') { const r = paintRat(YAWS[side], RAT_REST); return { px: r.px, C: RAT_CANVAS, eyes: r.eyes, dead: false }; }
   if (who === 'inkling') { const r = paintInkling(YAWS[side], INK_REST); return { px: r.px, C: INK_CANVAS, eyes: r.eyes, dead: false }; }
-  const d = paintFolk(who as Folk, YAWS[side], REST[who as Folk]);
+  const d = paintFolk(who as Folk, YAWS[side], { ...REST[who as Folk], ...(who === 'scribe' ? {} : AT_REST) });
   return { px: d.px, C: FOLK_CANVAS, eyes: d.eyes, dead: false };
 };
 export const listsOf = (who: string): Record<string, CityClip<unknown>> => (who === 'rat' ? ratClips() : who === 'inkling' ? inkClips() : folkLists(who as Folk)) as Record<string, CityClip<unknown>>;

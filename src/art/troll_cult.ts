@@ -20,6 +20,11 @@ export const KIN: readonly Kin[] = ['firepot', 'chanter'];
 export const KT: Record<string, readonly string[]> = {
   violet: ['#120e2a', '#221a42', '#362a5a', '#514278', '#735f98', '#a08cba', '#d2c4dc'],
   dusk: ['#141228', '#24223e', '#383858', '#555676', '#7a7c98', '#a8aabc', '#d8d8da'],
+  /** (the cult's own robe and stole: art/cult_anew.ts VIOLET, STOLE; and two more of its violets) */
+  cult: ['#0c0826', '#190f3e', '#2b185e', '#452686', '#673caa', '#9463cc', '#cda6ee'],
+  cultp: ['#0e0724', '#1e0e3c', '#361654', '#532476', '#773a98', '#a464ba', '#dba8de'],
+  cultd: ['#0b0828', '#171042', '#271c64', '#3d2f8c', '#5c4bb0', '#8874d0', '#c4b4f0'],
+  pink: ['#2a0830', '#540c46', '#8c1456', '#cc2466', '#f04a7c', '#ff859c', '#ffcabc'],
   plum: ['#180e28', '#2c1a3a', '#442a4c', '#633f62', '#87597c', '#b0849e', '#dcbcc6'],
   deep: ['#06040f', '#0a0618', '#120a26', '#1e1038', '#34184c', '#5a2850', '#8a4050'],
   stole: ['#2a0a2c', '#4c1440', '#7a204e', '#a8385c', '#cc6072', '#e69a92', '#f8d2c0'],
@@ -34,7 +39,7 @@ export const KT: Record<string, readonly string[]> = {
 };
 export const KIN_COLOURS: Record<Kin, readonly Record<string, string>[]> = {
   firepot: [{ violet: 'violet' }, { violet: 'dusk' }, { violet: 'plum' }],
-  chanter: [{ violet: 'violet' }, { violet: 'dusk' }, { violet: 'plum' }],
+  chanter: [{ cult: 'cult' }, { cult: 'cultd' }, { cult: 'cultp' }],
 };
 export const KIN_CANVAS: Canvas = { w: 260, h: 240, ax: 130, ay: 160 };
 
@@ -69,7 +74,7 @@ export function paintKin(who: Kin, turn: number, Q: KinPose): KinDrawn {
   const J = jointsOf(MAN, P), seed = pots ? 5 : 9, yoke = J.chest;
   const s0 = (tones: string, o: Partial<Stuff> = {}): number => of({ tones: KT[tones], hollow: 0.2, ...o });
   const grain = (p: V3): { d: number } | null => (hash(Math.floor(p[0] * 0.9), Math.floor(p[2] * 0.9 + p[1]), 8) < 0.13 ? { d: -1 } : null);
-  const robe = s0('violet'), inside = s0('deep', { hollow: 0.1 }), stole = s0('stole', { least: 0.36 }), skin = s0('skin', { hollow: 0.16 }), rope = s0('rope'), bone = s0('bone', { shine: 0.2, least: 0.46, at: grain }), wood = s0('wood', { shine: 0.1 });
+  const robe = s0(pots ? 'violet' : 'cult'), inside = s0('deep', { hollow: 0.1 }), stole = s0(pots ? 'stole' : 'pink', { least: 0.5 }), skin = s0('skin', { hollow: 0.16 }), rope = s0('rope'), bone = s0('bone', { shine: 0.2, least: 0.46, at: grain }), wood = s0('wood', { shine: 0.1 });
   const leather = s0('leather', { at: (p) => (p[2] < 13 + 5 * hash(Math.floor(p[1] / 2.5), 1, 4) ? { d: -1.3 } : null) }), clay = s0('clay', { hollow: 0.12 }), soot = s0('iron', { hollow: 0.1 }), iron = s0('iron', { shine: 0.3 }), ember = of({ tones: FLAME, own: true });
   void iron;
   const hx = J.hips.way([1, 0, 0]), hy = J.hips.way([0, 1, 0]), feet = lerp3(J.leg.R.ankle, J.leg.L.ankle, 0.5);
@@ -101,7 +106,7 @@ export function paintKin(who: Kin, turn: number, Q: KinPose): KinDrawn {
   } else {
     // THE STOLE, one broad band down before him; and a mantle of torn strips, long and short, all round his shoulders
     const a = yoke.to([5, 0, 42]), c = J.waist.to([7, 0, 34]), e = J.hips.to([7.4, 0, 27]), kn = lerp3(J.leg.R.knee, J.leg.L.knee, 0.5);
-    g.strip(stole, 'stole', [a, c, e, add(kn, [5.4 + Math.abs(J.leg.R.knee[0] - J.leg.L.knee[0]) * 0.5, 0, 0]), [Math.max(feet[0], kn[0]) + 7.6 + Q.trail[0] * 0.2, kn[1], Math.max(2, kn[2] - 9)]], [4, 4.4, 4.6, 5.2, 5.6], J.hips.way([0, 1, 0]), 0.5, 2.6);
+    g.strip(stole, 'stole', [a, c, e, add(kn, [5.4 + Math.abs(J.leg.R.knee[0] - J.leg.L.knee[0]) * 0.5, 0, 0]), [Math.max(feet[0], kn[0]) + 7.6 + Q.trail[0] * 0.2, kn[1], Math.max(2, kn[2] - 9)]], [4.6, 5.2, 5.6, 6.4, 7], J.hips.way([0, 1, 0]), 0.5, 2.6);
   }
   {
     const n = pots ? 8 : 11, c0 = yoke.to([-0.6, 0, 44]), L = pots ? 7 : 16;
