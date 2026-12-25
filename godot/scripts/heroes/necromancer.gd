@@ -183,11 +183,15 @@ func catches(_by: Vector2, _raw: float) -> bool:
 
 
 func _dead_strike(frac: float) -> void:
+	# (they stand round her sides and back: first whoever her own scythe reaches, then whoever is near to them)
+	var off: Array = foes().filter(func(m): return m.world.distance_to(h.world) - m.r > float(_def(0)["range"]))
 	for d in dead.duplicate():
 		if d["st"] != "follow":
 			continue
 		var at := Vector2(d["x"], d["y"])
-		var m = near_to(at, float(N["reach"]))
+		var m = near_to(at, float(N["reach"]) + 1.0, off)
+		if m == null:
+			m = near_to(at, float(N["reach"]))
 		if m == null:
 			continue
 		var to: Vector2 = m.world - (m.world - at).normalized() * (float(m.r) + 0.4)

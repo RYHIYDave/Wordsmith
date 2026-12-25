@@ -28,6 +28,7 @@ else:
         band = []
         for kind in ('page', 'film'):
             ps = [page.crop([int(v) for v in (x * page.width, y * page.height, (x + w) * page.width, (y + h) * page.height)]) for x, y, w, h in r['page']] if kind == 'page' else [at(film, q[0], d).crop((q[1], q[2], q[1] + q[3], q[2] + q[4])) for q in r['film']]
+            if not ps: continue
             h = min(330 if len(ps) > 2 else 480, int((W - 12 * (len(ps) - 1)) / sum(p.width / p.height for p in ps))); band.append((h, [p.resize((round(p.width * h / p.height), h), 1 if kind == 'page' else 0) for p in ps]))
         parts.append((r['title'], band)); H += 34 + sum(h + 8 for h, _ in band)
     im = Image.new('RGB', (W, H + 10), (236, 234, 240)); g = ImageDraw.Draw(im); y = 6
