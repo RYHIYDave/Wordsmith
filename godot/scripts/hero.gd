@@ -4414,7 +4414,7 @@ func _draw() -> void:
 	if max_barrier > 0.0 and barrier > max_life:
 		_barrier_glow(barrier / maxf(1.0, max_life))
 	# (put away in every boss's entrance: boss_cine.gd HERO_BAR_OFF)
-	if bar_off:
+	if bar_off or has_meta("no_bar"):
 		return
 	var fighting: bool = monsters != null and monsters.nearest(world, 9.0) != null
 	if not fighting and life >= max_life - 0.01 and (max_barrier <= 0.0 or barrier >= max_barrier - 0.01):

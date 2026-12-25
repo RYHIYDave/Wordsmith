@@ -206,7 +206,7 @@ void fragment() {
 		int n_ = int(texture(TEXTURE, UV).r * 255.0 + 0.5);
 		vec4 o = texelFetch(ink, ivec2(n_, 0), 0);
 		vec2 w_ = world - foot, g_ = floor(w_ / vec2(5.0, 4.0) + vec2(0.35 * sin(w_.y * 0.7), 0.0));
-		float r_ = fract(sin(dot(g_, vec2(12.9898, 78.233))) * 43758.5453), big_ = fract(sin(dot(floor(w_ / vec2(17.0, 13.0)), vec2(39.3, 11.1))) * 4375.85);
+		float r_ = fract(sin(dot(g_, vec2(12.9898, 78.233))) * 43758.5453), big_ = fract(sin(dot(floor((w_ + vec2(9.0, 7.0) * vec2(r_ - 0.5, fract(r_ * 7.0) - 0.5) + vec2(4.0 * sin(w_.y * 0.3), 0.0)) / vec2(17.0, 13.0)), vec2(39.3, 11.1))) * 4375.85);
 		float left_ = clamp(-w_.y / 146.0, 0.0, 1.0) + 0.1 * (r_ - 0.5) + 0.13 * (big_ - 0.5) + 0.07 * w_.x / 40.0 + 0.012 * max(0.0, abs(w_.x) - 22.0) * step(-34.0, w_.y);
 		float edge_ = 1.12 - gone * 1.3 - left_;
 		if (edge_ < 0.0) discard;

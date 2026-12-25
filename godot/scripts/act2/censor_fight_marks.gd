@@ -1227,7 +1227,7 @@ static func _end_behind(P, p: Dictionary) -> void:
 			var l := (58.0 + 46.0 * _h(i, 96)) * hot * (0.95 + 0.05 * sin(t * 11.0 + i * 2.0))
 			var s := f.orthogonal() * (9.0 + 8.0 * _h(i, 97)) * hot
 			New._tri(P, h + s, h - s, h + f * l, Color(1, 0.97, 0.86, 0.6 * hot))
-	_flakes(P, m, t, true)
+	_flakes(P, m, t, true, _wind(P, p, m))
 
 
 static func _end_look(c: CanvasItem, from: Vector2, to: Vector2, k: float, run: float, g: int) -> void:
@@ -1247,10 +1247,17 @@ static func _end_look(c: CanvasItem, from: Vector2, to: Vector2, k: float, run: 
 			_quad(c, [from.lerp(to, s0) + w * u0 * b0, from.lerp(to, s0) + w * u1 * b0, from.lerp(to, s1) + w * u1 * b1, from.lerp(to, s1) + w * u0 * b1], [col, col, col, col])
 
 
+## The side they blow to: away from the hero, so that he does not stand in them. Kept.
+static func _wind(P, p: Dictionary, m: Vector2) -> float:
+	if not p.has("wind"):
+		p["wind"] = -1.0 if P.to_local(P.hero.global_position).x > m.x else 1.0
+	return p["wind"]
+
+
 ## HE COMES OFF LIKE OLD PAINT: flakes of him, black, slate and bone, a few dots each, from the fan down as he is eaten (censor_anew_hall.gd EDGE), all in one stream to one side,
 ## twice his height far; there they come down and lie. `lying`: those that do, else those in the air.
 const OFF := [[Color("#17161c"), Color("#07070b")], [Color("#5c6676"), Color("#2a303c")], [Color("#eadfc8"), Color("#a29a8c")], [Color("#24232b"), Color("#0b0b10")], [Color("#7d8896"), Color("#3a4250")]]
-static func _flakes(c: CanvasItem, m: Vector2, t: float, lying: bool) -> void:
+static func _flakes(c: CanvasItem, m: Vector2, t: float, lying: bool, to: float) -> void:
 	for i in 210:
 		var high := 146.0 * (0.03 + 0.97 * (i + _h(i, 61)) / 210.0)
 		var u := t - FLAKES[0] - (FLAKES[1] - FLAKES[0]) * (1.0 - high / 146.0) - 0.12 * _h(i, 62)
@@ -1264,7 +1271,7 @@ static func _flakes(c: CanvasItem, m: Vector2, t: float, lying: bool) -> void:
 		var x := x0 * (1.0 - v) + far * pow(v, 1.25)
 		var low := 40.0 * (_h(i, 66) - 0.42) * (0.4 + 0.6 * far / 284.0)
 		var y := -high * (1.0 - pow(v, 1.9)) + low * v - 13.0 * sin(x * 0.028 - t * 3.0) * sin(PI * v)
-		var at := (m + Vector2(x, y)).round()
+		var at := (m + Vector2(x * to, y)).round()
 		var k := int(_h(i, 69) * 10.0)
 		var col: Array = OFF[[0, 0, 0, 1, 1, 2, 2, 2, 3, 4][k]]
 		var big := 3.0 + floorf(3.99 * _h(i, 67))
@@ -1293,7 +1300,7 @@ static func _end_light(P, c: CanvasItem, p: Dictionary, t: float) -> void:
 			var k := New._e(0.05 + 0.09 * g, 0.3 + 0.09 * g, t) * out
 			if k > 0.0:
 				_eyes(c, g, k, t)
-	_flakes(c, m, t, false)
+	_flakes(c, m, t, false, _wind(P, p, m))
 	for i in FREED.size():
 		var u := (t - WORDS_FROM - WORDS_EACH * i) / WORDS_FLY
 		if u <= 0.0 or u >= 1.25:
