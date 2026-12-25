@@ -505,7 +505,7 @@ static func _run_home(P, p: Dictionary) -> void:
 			var r := lerpf(float(H[1]), 0.35, pow(s, 0.9))
 			var a: float = float(H[0]) + 1.95 * pow(s, 1.25) + 0.07 * sin(s * 11.0 + i)
 			var q := m + Vector2.from_angle(a) * r
-			var w: float = float(H[2]) * (0.4 + 0.6 * sin(PI * clampf(0.12 + 0.8 * s, 0.0, 1.0))) * (0.9 + 0.16 * sin(s * 17.0 + i * 2.0))
+			var w: float = float(H[2]) * (0.22 + 0.78 * sin(PI * clampf(0.16 + 0.8 * s, 0.0, 1.0))) * (0.9 + 0.16 * sin(s * 17.0 + i * 2.0))
 			var broken: bool = float(H[3]) > 0.0 and absf(s - float(H[3])) < 0.035
 			if not HALL.has_point(q) or broken:
 				was = []
@@ -526,7 +526,7 @@ static func _run_home(P, p: Dictionary) -> void:
 	# (and he stands in the more of it)
 	var pool := PackedVector2Array()
 	for i in 30:
-		pool.append(New._at(m + Vector2.from_angle(TAU * i / 30.0) * (0.7 + 1.0 * New._e(0.2, 1.0, u)) * (0.9 + 0.16 * sin(i * 1.26 + u * 5.0) + 0.08 * _h(i, 12))))
+		pool.append(New._at(m + Vector2.from_angle(TAU * i / 30.0) * (0.62 + 0.42 * New._e(0.3, 1.0, u)) * (0.9 + 0.16 * sin(i * 1.26 + u * 5.0) + 0.08 * _h(i, 12))))
 	P.draw_colored_polygon(pool, New.DEEP)
 
 
@@ -992,6 +992,13 @@ static func _hall_air(P, c: CanvasItem, p: Dictionary) -> void:
 				continue
 			var q := _shaft(i, S, 0.0, SHAFT_Z)
 			var a := Color(1.0, 0.98, 0.9, 0.2 * L.shown)
+			if Anew.IN_LIGHT:
+				# (a shaft is panes of light with thin dark between, its edges hard)
+				for w in [[0.0, 0.3, 0.3], [0.3, 0.36, 0.14], [0.36, 0.78, 0.36], [0.82, 1.0, 0.24]]:
+					var hi := Color(a, float(w[2]) * L.shown)
+					var lo := Color(a, float(w[2]) * 0.5 * L.shown)
+					_quad(c, [q[0].lerp(q[1], w[0]), q[0].lerp(q[1], w[1]), q[3].lerp(q[2], w[1]), q[3].lerp(q[2], w[0])], [lo, lo, hi, hi])
+				continue
 			_quad(c, q, [Color(a, a.a * 0.5), Color(a, a.a * 0.5), Color(a, a.a), Color(a, a.a)])
 	for b in L.beams:
 		_beam(P, c, L, b, t)
@@ -1075,6 +1082,17 @@ static func _shaft_cut(c: CanvasItem, p: Dictionary, t: float) -> void:
 	var run := New._e(0.0, 0.12, t)
 	var a := m + Vector2(-34, 13 + 14.0 * gone)
 	var b := m + Vector2(158, -16 + 14.0 * gone)
+	if Anew.IN_LIGHT:
+		# (as on his page: right across what is left of the day)
+		b = m + Vector2(286, 26 + 14.0 * gone)
+		_brushed(c, a, b, 27.0 * (1.0 - 0.4 * gone), run, 0.0, Color(1, 1, 1, 1.0 - gone), int(p["a"]) % 4)
+		for i in 16:
+			var u := _h(i, 51 + int(p["a"]))
+			var o := a.lerp(b, 0.04 + 0.7 * u)
+			var l := 8.0 + 74.0 * _h(i, 52) * New._e(0.1, 1.2, t)
+			if t > 0.12:
+				c.draw_rect(Rect2((o + Vector2(0, 14)).round(), Vector2(2.0 + 2.0 * float(i % 3 == 0), l)), Color(New.DEEP, 1.0 - gone))
+		return
 	_brushed(c, a, b, 21.0 * (1.0 - 0.4 * gone), run, 0.0, Color(1, 1, 1, 1.0 - gone), int(p["a"]) % 4)
 	for i in 11:
 		var u := _h(i, 51 + int(p["a"]))

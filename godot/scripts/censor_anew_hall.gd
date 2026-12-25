@@ -37,6 +37,7 @@ var _flaked: ShaderMaterial
 var _panes_were := {}
 var _day_back := false
 var _gal := 0.0
+var _show := 0.0
 var _lit: ShaderMaterial
 var _told := false
 
@@ -51,6 +52,7 @@ uniform vec3 clee[4];
 uniform vec4 cflood = vec4(0.0);
 uniform float cwet = 0.0;
 uniform float cday = 0.0;
+uniform float cshow = 0.0;
 float c_h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float c_n(vec2 p) {
 	vec2 i = floor(p), f = fract(p);
@@ -99,8 +101,10 @@ vec3 c_look(vec3 c, vec2 f, float day, float beam, float floor_) {
 		float sink = floor_ > 0.5 ? (c_in(f) ? 0.0 : 0.66) : 0.5 * (1.0 - near_);
 		// (in the dark, wet: the rows of faces one step under the floor, no more)
 		if (cwet > 0.0) sink = mix(sink, floor_ > 0.5 ? (c_in(f) ? 0.0 : 0.4) : 0.34 * (1.0 - near_), cwet * cdark);
+		// (while the shafts stand in the air, he striking at them, the rows of faces are out of the shade again, pale: one sees what he runs over; each shaft that goes takes of it)
+		if (cshow > 0.0 && (floor_ < 0.5 || !c_in(f))) sink *= 1.0 - 0.9 * cshow;
 		vec3 cold = vec3(dot(c, vec3(0.3, 0.55, 0.15))) * vec3(0.86, 0.95, 1.2);
-		c = mix(c, min(mix(c, cold, 0.45) * (1.0 - sink), vec3(0.34, 0.37, 0.48)), cgal * step(0.01, sink));
+		c = mix(c, min(mix(c, cold, 0.45) * (1.0 - sink), mix(vec3(0.34, 0.37, 0.48), vec3(0.66, 0.68, 0.74), cshow)), cgal * step(0.01, sink));
 	}
 	if (cwet <= 0.0 && floor_ > 0.5 && cflood.w > 0.0 && beam < 0.5 && day < 0.5) {
 		vec2 d = f - cflood.xy;
@@ -343,6 +347,7 @@ func _tell(L) -> void:
 		M.set_shader_parameter("cflood", fl)
 		if Anew.IN_LIGHT:
 			M.set_shader_parameter("cwet", 1.0)
+			M.set_shader_parameter("cshow", _show)
 			M.set_shader_parameter("cday", smoothstep(1.7, 2.8, float(L.over)))
 			M.set_shader_parameter("cnight", Vector3(SLATE.r, SLATE.g, SLATE.b))
 
@@ -438,6 +443,10 @@ func _process(dt: float) -> void:
 		# (the pool of ink he stands in is his ring: shadows.gd draws none)
 		if not m.has_meta("own_ring"):
 			m.set_meta("own_ring", true)
+	if not m.dead:
+		_show = move_toward(_show, float(L.shown) * (0.25 + 0.75 * L.shafts.reduce(func(a, b): return a + float(b), 0.0) / Light.SHAFTS), dt / 0.5)
+	else:
+		_show = 0.0
 	_tell(L)
 	if m.dead:
 		_day(P, L, dt)

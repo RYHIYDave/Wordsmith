@@ -5,7 +5,7 @@ from PIL import Image, ImageDraw, ImageFont
 B, A, P1, P2, O = sys.argv[1:6]
 p1, p2 = Image.open(P1).convert('RGB'), Image.open(P2).convert('RGB')
 def one(k, x0, y0, x1, y1): return p1.crop(tuple(round(v * 2400 / 1792) for v in (x0, y0, x1, y1))) if k == 1 else p2.crop(tuple(round(v * 2400 / 2078) for v in (x0, y0, x1, y1)))
-M = [('1_light_struck_out', 'HE STRIKES OUT THE LIGHT', [('shafts2', one(1, 603, 1416, 1191, 1678), (480, 150))]),
+M = [('1_light_struck_out', 'HE STRIKES OUT THE LIGHT', [('shafts', one(1, 603, 1416, 1191, 1678), (480, 150))]),
      ('2_stroke_in_the_dark', 'THE STROKE OUT OF THE DARK', [('blow2', one(1, 1199, 1742, 1786, 2004), (640, 250)), ('back', one(2, 1390, 98, 2071, 403), (560, 230))]),
      ('3_a_face_looks', 'A FACE LOOKS AT HIM', [('eyes2', one(2, 699, 98, 1381, 403), (580, 220))]),
      ('4_all_ink_to_him', 'ALL THE INK TO HIM', [('drawn', one(2, 8, 477, 690, 782), (590, 200))]),

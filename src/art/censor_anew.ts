@@ -434,7 +434,16 @@ export function solidOf(fr: CaFrame, yaw = 0): Solid7 {
       face(b, `dead${i}`, me, backs, c, ff, fl, fu, HW, HH, 0.9, 6, 6, 0.0);
       b.loft(`edge${i}`, me2(), [ring(c, mul(fl, HW), mul(fu, HH), 16), ring(at3(c, ff, -1.2), mul(fl, HW), mul(fu, HH), 16)], {});
       // (and behind, its back bossed through the plate)
-      if (kf < 0.2) { const k = at3(pt(a, reach, -1.5), ff, 0); b.loft(`back${i}`, backs, [ring(k, mul(fl, HW * 0.9), mul(fu, HH * 0.92), 14), ring(at3(k, ff, -1.7), mul(fl, HW * 0.55), mul(fu, HH * 0.6), 14)], { cap: [false, true] }); }
+      if (kf < 0.2) {
+        // (the hollow side of a mask: its rim, the two holes of its eyes, the cord it is tied by; no row of round knobs)
+        const k = at3(pt(a, reach, -1.5), ff, 0), hollow = b.stuff({ ...b.stuffs[backs], paint: (u, v, tone) => {
+          const Y = v * 2 - 1, V = 1 - 2 * u, eye = ((Math.abs(Y) - 0.4) / 0.24) ** 2 + ((V - 0.14) / 0.13) ** 2;
+          if (eye < 1) return [hole, 1];
+          if (Math.abs(V - 0.52 - 0.08 * Y) < 0.055) return [hole, 1];
+          return Math.abs(Y) < 0.13 && V < 0.06 && V > -0.34 ? -1 : Math.abs(V + 0.55) < 0.05 && Math.abs(Y) < 0.3 ? -2 : tone > 1 && Y > 0.62 ? -1 : 0;
+        } });
+        face(b, `back${i}`, hollow, backs, k, mul(ff, -1), mul(fl, -1), fu, HW * 0.92, HH * 0.94, 1.5, 6, 6, 0.0);
+      }
     }
     function me2(): number { return mark2 < 0 ? (mark2 = b.stuff({ ramp: DEAD, gain: 1.2, lift: -0.08, takes: 0 })) : mark2; }
   }
