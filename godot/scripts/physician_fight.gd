@@ -53,7 +53,7 @@ static func ink(juice: String) -> String:
 
 
 ## HIS COLOURS LOOKED UP, AND THE TWO LIGHTS ON HIM: what is in his glass; and the lamp: a warm edge on his hat, his beak and his shoulders, on the side it
-## hangs (`way`, from him to it), `lamp` strong; under `foot` less `high` (screen up from his floor point) none. No line is drawn round him.
+## hangs (`way`, from him to it), `lamp` strong; `foot` his floor point, `high` how tall he is in this move (screen up). No line is drawn round him.
 const LIT := """
 uniform sampler2D ink : filter_nearest, repeat_disable;
 uniform vec2 way = vec2(0.7, -0.7);
@@ -84,11 +84,16 @@ void fragment() {
 		f = min(0.9, floor(f * 5.0) / 5.0 * glass_k) * step(0.2, r);
 		c.rgb = c.rgb * (1.0 - 0.6 * f) + f * glass_hot * (0.12 + 0.8 * max(c.r, max(c.g, c.b)));
 	}
-	// (the lamp over him: only what is turned up to it)
-	if (lamp > 0.0 && c.a > 0.5 && world.y < foot - high) {
+	// THE LAMP OVER HIM falls on what is turned up to it: how much of him stands between a dot and the lamp says how much is left of it, in four hard steps; it makes
+	// his own colours brighter (the lining mint, the coat violet, the beak bone), and only the very edge is the lamp's own gold
+	if (lamp > 0.0 && c.a > 0.5) {
 		vec2 d = way * TEXTURE_PIXEL_SIZE;
-		float k = none(TEXTURE, UV + d * 1.2) ? 0.7 : (none(TEXTURE, UV + d * 2.4) ? 0.45 : 0.0);
-		c.rgb = mix(c.rgb, vec3(1.0, 0.8, 0.5) * (0.35 + 0.65 * max(c.r, max(c.g, c.b))), k * lamp);
+		float open = 0.0;
+		for (int i = 0; i < 4; i++) open += none(TEXTURE, UV + d * (1.2 + 4.0 * float(i))) ? 0.25 : 0.0;
+		float high_up = clamp((foot - world.y) / high, 0.0, 1.0);
+		float k = floor(min(1.0, open * 0.75 + high_up * 0.35) * 4.0 + 0.5) / 4.0 * lamp;
+		c.rgb = min(c.rgb * (vec3(1.0) + k * vec3(0.95, 0.8, 0.5)), vec3(1.0));
+		if (none(TEXTURE, UV + d * 1.2) && world.y < foot - high * 0.4) c.rgb = mix(c.rgb, vec3(1.0, 0.8, 0.5) * (0.35 + 0.65 * max(c.r, max(c.g, c.b))), 0.55 * lamp);
 	}
 	// (the hall's light on him counts by half, and never burns him out: he keeps his own colours)
 	vec3 T = min(tint.rgb, vec3(1.45));

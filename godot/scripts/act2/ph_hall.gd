@@ -898,7 +898,7 @@ func _camera(dt: float) -> void:
 	var cam: Camera2D = _hero._cam
 	if cam == null or m.get("cine") != null:
 		return
-	var on: bool = _hero.alive and _hero.world.distance_to(m.world) < 14.0 and _end < 6.6
+	var on: bool = _hero.alive and _hero.world.distance_to(m.world) < 14.0 and _end < 9.2
 	var want: float = (NEAR_ANEW if theatre else NEAR) if on else 1.0
 	var d: Vector2 = m.position - _hero.position
 	if theatre and on:
@@ -944,7 +944,7 @@ func _lamp_on_him() -> void:
 	M.set_shader_parameter("way", way)
 	M.set_shader_parameter("lamp", (lamp.glow * dark * near if house != null else lamp.glow) if lamp.visible else 0.0)
 	M.set_shader_parameter("foot", m._sprite.global_position.y)
-	M.set_shader_parameter("high", 26.0 if m._list in ["ratrun", "ratidle", "op"] else 58.0)
+	M.set_shader_parameter("high", 40.0 if m._list in ["ratrun", "ratidle"] else (78.0 if m._list in ["op", "push"] else 116.0))
 	# (and what is in his glass, from where it is in this picture of him)
 	var J: Array = LIGHT[_glow if _glow_a > 0.05 else ""]
 	M.set_shader_parameter("glass", Vector3(_glass_at.x, _glass_at.y, 128.0 if _glow_a > 0.05 else 84.0))
@@ -1003,9 +1003,9 @@ func _lights(dt: float) -> void:
 	if _on <= 0.0:
 		house.fight_light({})
 		return
-	var amb := Color(0.92, 0.91, 0.94).lerp(Color(0.5, 0.51, 0.7), dark)
+	var amb := Color(0.92, 0.91, 0.94).lerp(Color(0.58, 0.59, 0.79), dark)
 	var juice: float = _glow_a if _glow != "" and not m.dead else 0.0
-	amb = amb * lerpf(1.0, lerpf(0.68, 0.86, dark), maxf(_lens_k, juice))
+	amb = amb * lerpf(1.0, lerpf(0.75, 0.88, dark), maxf(_lens_k, juice))
 	amb = amb.lerp(Color(1.3, 1.17, 1.06), _day)
 	var foot: Vector2 = lamp.foot() if dark > 0.0 or lamp.down else to(home)
 	var strong: float = lerpf(0.3 * (1.0 - 0.8 * maxf(_lens_k, juice)), 0.98 * lamp.glow, dark)

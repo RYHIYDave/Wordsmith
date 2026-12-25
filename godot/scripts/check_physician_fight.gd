@@ -81,6 +81,8 @@ func _snap(name: String) -> void:
 	M.get_viewport().get_texture().get_image().save_png("%s/%s.png" % [dir, name])
 	# (`--masks=1`: the same moment without him, and without the hero: tools/physician_stand_out.py asks how each stands out from what is round him)
 	if M._arg("masks") == "1":
+		var T: Transform2D = M.get_viewport().get_canvas_transform()
+		print("PAGE %s him %s hero %s zoom %.2f" % [name, T * boss.position if is_instance_valid(boss) else Vector2.ZERO, T * h.position, T.get_scale().x])
 		for q in [[boss, "him"], [h, "hero"]]:
 			if not is_instance_valid(q[0]):
 				continue
@@ -379,7 +381,8 @@ func _page() -> void:
 	if asked.call("blue"):
 		_fresh()
 		_dosed("blue")
-		await _still(0.9, -R * 1.45)
+		boss.face = -R
+		await _still(0.9, -R * 1.6)
 		var t2 := 0.0
 		while t2 < 0.62:
 			boss.h2.dose_t = 0.5
