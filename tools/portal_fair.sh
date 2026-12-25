@@ -14,9 +14,9 @@ one() {
   G="timeout ${SECS:-900} godot --headless --path godot --fixed-fps 30 --"
   if [ "$PH" = way ]; then $G --only=portalfair --portalrun=1 --fair=$n:$f --cls=$c --hand=$hand --till=boss --turn=$TURN $F > "$L" 2>&1
   else
-    export WS_LEVEL=$n WS_PROFILE_CLS=$c WS_RK_FIGHTS=1 WS_AM_FIGHTS=1 WS_RK_HAND=$hand WS_AM_HANDS=$hand
-    P=$([ $hand = middling ] && echo good || echo careless)
-    old() { $G --only=ratkingdeadly --boss=$1 --hands=$hand $F; }
+    P=$([ $hand = middling ] && echo good || echo careless); Q=$([ $hand = middling ] && echo middling || echo never)
+    export WS_LEVEL=$n WS_PROFILE_CLS=$c WS_RK_FIGHTS=1 WS_AM_FIGHTS=1 WS_RK_HAND=$Q WS_AM_HANDS=$Q
+    old() { $G --only=ratkingdeadly --boss=$1 --hands=$Q $F; }
     case "$f$OLD" in
       1) WS_WF_CLS=$c WS_WF_SEEDS=1 WS_WF_PLAYERS=$P $G --only=wardenfight $F;;
       2) $G --only=headsmanfight --what=fights --heroes=$c --players=$P --n=1 $F;;

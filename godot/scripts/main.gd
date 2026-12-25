@@ -2901,7 +2901,8 @@ func _build(where: String, arrive: String) -> void:
 	# (the floor he is leaving: in town the game's depth is still that floor's, and the wordsmith's shelf is drawn from its words)
 	if map != null and int(map.depth) >= 1:
 		last_floor = int(map.depth)
-		if PortalRun.on() and place.begins_with("floor") and not in_endless and trial == 0 and daily == null:
+		# (THE PORTAL RUN: the level it was, whichever floor it was laid as: what the town sells after it goes by that)
+		if PortalRun.counts(self):
 			last_floor = PortalRun.played
 	map = FloorMap.new(dir + "/layout.json")
 	# (ROOM TO FIGHT, floors painted anew: what stood in the way of a boss's fight stands by the wall: room_to_fight.gd)
