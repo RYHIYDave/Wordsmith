@@ -362,11 +362,21 @@ static func _shade(n: CanvasItem, R, p: Dictionary, t: float, o: Vector2, gone: 
 static func _shade_hot(n: CanvasItem, o: Vector2, f: Vector2, side: Vector2, heel: float, lip: float, u: float, t: float, gone: float) -> void:
 	if Signs.mute:
 		return
-	var i := 0
-	for q in [[lip + 0.10, -0.42], [lip + 0.16, 0.0], [lip + 0.10, 0.42], [heel + 0.45, -0.60], [heel + 0.45, 0.60], [heel - 0.05, -0.50], [heel - 0.05, 0.50], [heel - 0.55, -0.22], [heel - 0.55, 0.24], [heel - 1.0, 0.0]]:
-		i += 1
-		var w: Vector2 = o + f * (float(q[0]) + 0.10 * (_own(i, 71) - 0.5)) + side * (float(q[1]) + 0.10 * (_own(i, 72) - 0.5))
-		_heat(n, w, clampf(0.42 + 0.75 * u, 0.0, 1.0), t, i * 3 + 1, gone * clampf(u * 6.0, 0.0, 1.0))
+	# (its shape twice, torn, ember and gold, wider than the shade; it licks, and at the last it stands out far)
+	for ring in [[0.36, Color(0.80, 0.16, 0.10)], [0.19, Color(0.98, 0.46, 0.12)], [0.04, Color(1.0, 0.84, 0.42)]]:
+		var g: float = float(ring[0]) * (0.55 + 0.75 * u)
+		var pts: Array = []
+		var out := [[heel - 1.05, -0.16], [heel - 0.55, -0.24], [heel - 0.16, -0.26], [heel - 0.04, -0.42], [heel + 0.2, -0.46], [heel + 0.45, -0.46], [lip - 0.2, -0.46], [lip, -0.46], [lip, -0.16], [lip, 0.16], [lip, 0.46], [lip - 0.2, 0.46], [heel + 0.45, 0.46], [heel + 0.2, 0.46], [heel - 0.04, 0.42], [heel - 0.16, 0.26], [heel - 0.55, 0.24], [heel - 1.05, 0.16]]
+		var c := Vector2((heel + lip) / 2.0 - 0.3, 0.0)
+		for j in out.size() * 2:
+			var a := Vector2(out[j / 2][0], out[j / 2][1])
+			var b := Vector2(out[(j / 2 + 1) % out.size()][0], out[(j / 2 + 1) % out.size()][1])
+			var p := a if j % 2 == 0 else a.lerp(b, 0.5)
+			var n_ := Vector2(signf(p.x - c.x) if absf(p.y) < 0.3 and absf(p.x - c.x) > 0.9 else 0.0, signf(p.y)).normalized()
+			var lick := 0.35 + 1.05 * _own(j, 77) * (0.75 + 0.25 * sin(t * 23.0 + j * 2.1))
+			pts.append([p.x + n_.x * g * lick, p.y + n_.y * g * (lick if j % 2 else 0.45)])
+		if Geometry2D.triangulate_polygon(PackedVector2Array(pts.map(func(e): return Vector2(e[0], e[1])))).size() > 0:
+			_floor_poly(n, o, f, side, pts, Color(ring[1], gone * clampf(u * 5.0, 0.0, 1.0)))
 
 
 static func _floor_poly(n: CanvasItem, o: Vector2, f: Vector2, side: Vector2, at: Array, col: Color) -> void:
@@ -489,9 +499,9 @@ static func _jet_round(n: CanvasItem, p: Dictionary, t: float, o: Vector2, gone:
 		# (how far the fire reaches that way; the stones that will be hot, none where the next one would be looked for)
 		var R = load("res://scripts/stoker_anew_rules.gd")
 		var all: Array = []
-		for row in 6:
-			var r := 0.95 + 0.80 * row
-			var many := 5 + 5 * row
+		for row in 5:
+			var r := 1.05 + 0.98 * row
+			var many := [5, 9, 13, 17, 21][row] as int
 			for k in many:
 				var own := row * 40 + k
 				var deg := 360.0 * (k + 0.5 * (row % 2) + 0.55 * (_own(own, 61) - 0.5)) / many
@@ -505,7 +515,7 @@ static func _jet_round(n: CanvasItem, p: Dictionary, t: float, o: Vector2, gone:
 		if not on:
 			var u := clampf((t - 0.10 - 0.085 * float(q[1])) / 0.75, 0.0, 1.0)
 			if u > 0.0:
-				_heat(n, w, clampf(0.25 + 0.8 * u, 0.0, 1.0), t, q[2], gone * minf(1.0, u * 4.0))
+				_heat(n, w, clampf(0.42 + 0.62 * u, 0.0, 1.0), t, q[2], gone * minf(1.0, u * 4.0))
 		elif ahead > 0.0:
 			_heat(n, w, 1.0, t, q[2], gone)
 		elif float(q[1]) < float(p.get("reach", 5.0)):

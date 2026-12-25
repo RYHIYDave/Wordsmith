@@ -41,9 +41,9 @@ void fragment() {
 		if (back > 0.0 && r > near && r < edge) {
 			float fresh = way > 0.0 ? exp(-back * 0.7) : 0.5 + 0.5 * k;
 			// STONE BY STONE: this one stands under water, that one is only dark with it, one here and there is dry; the water lies in patches over many, and the joints are full.
-			float lies = 0.62 * vn(w * 0.85 + 5.0) + 0.38 * g.y - 0.34 * smoothstep(edge - 1.6, edge, r);
+			float lies = 0.62 * vn(w * 0.85 + 5.0) + 0.38 * g.y - (way > 0.0 ? 0.30 : 0.16) * smoothstep(edge - 1.2, edge, r) + (way > 0.0 ? 0.08 : 0.0);
 			// (drawing in, the outer stones are left dry first, and it stands deeper about him)
-			if (way < 0.0) { lies += 0.30 * smoothstep(far, near, r) - 0.10 + 0.16 * k * (1.0 - r / far); }
+			if (way < 0.0) { lies += 0.26 * smoothstep(far, near, r) + 0.02 + 0.10 * k * (1.0 - r / far) + 0.42 * (vn(vec2(an * 2.4, 2.0)) - 0.5); }
 			float dry = 0.24;
 			done = lies > dry || g.x < 0.036;
 			// (it quivers: hardly, then hard)

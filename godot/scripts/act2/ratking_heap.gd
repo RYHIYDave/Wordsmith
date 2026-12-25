@@ -921,7 +921,8 @@ func _draw_under() -> void:
 		var c := Iso.to_screen(at.x, at.y)
 		if heaped > 0.0:
 			under.draw_texture_rect(_dark, Rect2(c - Vector2(148, 78) * g * k, Vector2(296, 156) * g * k), false, Color(1, 1, 1, heaped))
-	if shade > 0.0:
+	# (seen from far it is laid by act2/ratking_signs.gd)
+	if shade > 0.0 and not preload("res://scripts/boss_signs.gd").FAR_SIGNS:
 		_draw_shade()
 	if _aimed():
 		_draw_ring()
@@ -1032,29 +1033,8 @@ func _draw_shade() -> void:
 		b.append(Iso.to_screen(o.x - n.x * ww, o.y - n.y * ww))
 	b.reverse()
 	a.append_array(b)
-	if Signs.on():
-		_climbing_shade(d, n, H)
-		return
 	under.draw_colored_polygon(a, Color(0.03, 0.02, 0.07, 0.3 + 0.34 * shade))
 
-
-## (seen from far: rat upon rat upon rat, as he is, their paws and tails at its edge, and the little king with his crown at its end: act2/ratking_signs.gd)
-const Signs := preload("res://scripts/boss_signs.gd")
-func _climbing_shade(d: Vector2, n: Vector2, high: float) -> void:
-	var R = load("res://scripts/act2/ratking_signs.gd")
-	var w := [1.15, 1.05, 0.95][size] as float
-	var way: int = R.way_of(d)
-	var rows := ceili((high + 0.7) / 0.4)
-	for i in rows:
-		var q := float(i) / rows
-		for j in 3:
-			var o := at + d * (0.4 * i + 0.25 * h(i, j + 70)) + n * ((j - 1) * (w - 0.3) * lerpf(1.0, 0.7, q) + 0.25 * (h(i, j + 80) - 0.5))
-			R.lay(under, "rat", posmod(way + [0, 1, -1, 0][int(h(i, j + 90) * 3.99)], 16) * 4 + int(clock * 9.0 + i + j) % 4, Iso.to_screen(o.x, o.y), Color(1, 1, 1, 0.3 + 0.36 * shade))
-	var e := at + d * (high + 0.5)
-	for s in [-1.0, 0.0, 1.0]:
-		var a: Vector2 = e + n * 0.26 * float(s)
-		var b: Vector2 = a + d * 0.62 + n * 0.1 * float(s)
-		under.draw_colored_polygon(PackedVector2Array([Iso.to_screen(a.x - n.x * 0.13, a.y - n.y * 0.13), Iso.to_screen(b.x, b.y), Iso.to_screen(a.x + n.x * 0.13, a.y + n.y * 0.13)]), Color(0.03, 0.02, 0.07, 0.4 + 0.4 * shade))
 
 
 ## HIS END, five seconds of it. They tear apart in every direction, the tails draw tight, the knot stretches and TEARS; they tumble over, get up, and each runs off its own

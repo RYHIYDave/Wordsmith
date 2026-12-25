@@ -880,9 +880,6 @@ func _tower(m, dt: float, hero) -> void:
 		m.face = to.normalized() if to.length() > 0.05 else m.face
 		_faces(m.face.angle(), dt, 6.0)
 	heap.shade = clampf((t - 0.45) / 0.8, 0.0, 1.0) if t < fall1 else 0.0
-	if preload("res://scripts/boss_signs.gd").FAR_SIGNS and t < fall1:
-		# (seen from far: it falls as soon as he begins to climb)
-		heap.shade = clampf(t / 0.75, 0.05, 1.0)
 	if t < fall0:
 		heap.P["lean"] = 0.16 * smooth((t - up) / float(TOWER["leans"]))
 	else:

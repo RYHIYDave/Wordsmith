@@ -114,7 +114,13 @@ func life_floor(m) -> float:
 	return 0.0 if home_for_good() else last_of(m)
 
 
+## (her drop as it is seen from far off: act1/queen_signs.gd)
+var signs = null
+
+
 func tick(m, dt: float, dist: float, hero) -> bool:
+	if signs == null and Anew2.QUEEN_ANEW:
+		signs = preload("res://scripts/boss_signs.gd").begin("res://scripts/act1/queen_signs.gd", m, self)
 	if not a1.has("flock"):
 		_keep_flock(m)
 	if Anew2.QUEEN_ANEW:

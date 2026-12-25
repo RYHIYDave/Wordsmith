@@ -737,7 +737,7 @@ static func _falling(P, at: Vector2, aim: float, t: float, hit: float) -> void:
 	if t < SHADE_AT or t >= hit:
 		return
 	if Signs.FAR_SIGNS:
-		_falling_wide(P, at, aim, t, hit)
+		# (act1/queen_signs.gd lays it)
 		return
 	var k := clampf((t - SHADE_AT) / (hit - STILL - SHADE_AT), 0.0, 1.0)
 	var shut := clampf((t - hit + STILL) / 0.16, 0.0, 1.0)
@@ -784,39 +784,40 @@ static func _falling(P, at: Vector2, aim: float, t: float, hit: float) -> void:
 
 const Signs := preload("res://scripts/boss_signs.gd")
 ## (from above, as broad as a vulture is: the wings deep, the fingers of their ends apart, the tail a fan; and between which of its points the light comes through)
-const BROAD := [[0.60, 0.0], [0.53, 0.05], [0.40, 0.075], [0.38, 0.17], [0.50, 0.33], [0.55, 0.52], [0.47, 0.72], [0.52, 0.86], [0.33, 0.80], [0.33, 0.97], [0.17, 0.83], [0.13, 1.02], [0.0, 0.83], [-0.07, 0.99], [-0.16, 0.79], [-0.26, 0.89],
-	[-0.29, 0.68], [-0.40, 0.70], [-0.38, 0.52], [-0.50, 0.46], [-0.43, 0.32], [-0.52, 0.22], [-0.46, 0.13], [-0.76, 0.30], [-0.75, 0.19], [-0.86, 0.15], [-0.81, 0.06], [-0.89, 0.0]]
+const BROAD := [[0.92, 0.0], [0.83, 0.05], [0.62, 0.055], [0.44, 0.09], [0.36, 0.18], [0.45, 0.32], [0.53, 0.48], [0.47, 0.68], [0.55, 0.88], [0.36, 0.78], [0.38, 1.01], [0.21, 0.82], [0.17, 1.06], [0.06, 0.83], [-0.02, 1.02], [-0.08, 0.80], [-0.19, 0.93],
+	[-0.16, 0.68], [-0.27, 0.66], [-0.21, 0.50], [-0.33, 0.42], [-0.25, 0.28], [-0.36, 0.19], [-0.33, 0.11], [-0.70, 0.27], [-0.72, 0.17], [-0.82, 0.13], [-0.78, 0.05], [-0.86, 0.0]]
 const SLITS := [8, 10, 12, 14, 16]
 
 
 ## THE SAME, FOR ONE WHO STANDS FAR OFF (boss_signs.gd, off): her own shade with her wings spread, at the last as wide as what she strikes: small and soft while she is high, then large and
 ## sharp. The wind of her coming goes round under it: dust off the rock, torn, faster and faster, thickest at its rim; and through the fingers of her wings her fire is seen.
 static func _falling_wide(P, at: Vector2, aim: float, t: float, hit: float) -> void:
-	if Signs.mute:
-		return
 	var k := clampf((t - SHADE_AT) / (hit - STILL * 0.5 - SHADE_AT), 0.0, 1.0)
 	var near := clampf((t - hit + 0.9) / 0.85, 0.0, 1.0)
-	var half := lerpf(0.75, R * 1.04, k * (0.45 + 0.55 * k))
+	var half := lerpf(0.85, R * 1.05, k * (1.35 - 0.35 * k))
 	var soft := lerpf(0.30, 0.0, minf(1.0, k * 1.25))
 	var dark := lerpf(0.42, 0.86, k)
 	var beat := 0.07 * sin(t * 4.2) * (1.0 - k)
 	# THE DUST, going round: it fills all she will break, thin in the middle, a wall of it at the rim
 	var blow_ := Signs.eased(0.05, 0.75, k)
-	for i in 120:
+	for i in 190:
 		var h := GP.hash(i, 1, 341)
 		var h2 := GP.hash(i, 2, 341)
-		var r := R * (0.30 + 0.74 * sqrt(h)) * lerpf(0.55, 1.0, k)
+		var r := R * (0.22 + 0.80 * sqrt(h)) * lerpf(0.75, 1.0, k)
 		if h2 > 0.25 + 0.9 * blow_:
 			continue
 		var a := GP.hash(i, 3, 341) * TAU + t * (1.7 + 2.6 * k) * (1.15 - 0.3 * h) + 0.6 * k * k
-		var long := (0.10 + 0.17 * GP.hash(i, 4, 341)) * (0.7 + 0.8 * k)
-		var wide := (1.5 + 4.0 * GP.hash(i, 5, 341)) * (0.6 + 0.6 * blow_)
+		var long := (0.03 + 0.13 * pow(GP.hash(i, 4, 341), 2.0)) * (0.7 + 0.8 * k)
+		var wide := (1.5 + 7.0 * pow(GP.hash(i, 5, 341), 3.0)) * (0.6 + 0.6 * blow_)
 		var up := (2.0 + 13.0 * GP.hash(i, 6, 341) * near) * absf(sin(t * 5.0 + i))
 		var o: Array = []
 		for q in 4:
 			o.append(_floor(at, Vector2.from_angle(a - long * q) * r * (1.0 - 0.035 * q)) - Vector2(0, up * (1.0 - 0.2 * q)))
-		var pts := PackedVector2Array([o[0], o[1] - Vector2(0, wide * 0.6), o[2] - Vector2(0, wide * 0.5), o[3], o[2] + Vector2(0, wide * 0.4), o[1] + Vector2(0, wide * 0.6)])
-		P.draw_colored_polygon(pts, Color([ROCK[3], PALE[1], PALE[2], ROCK[2]][i % 4], (0.5 + 0.45 * blow_)))
+		# (torn: thick before, a rag behind)
+		var way: Vector2 = (o[0] - o[3]).normalized().orthogonal() * wide * 0.5
+		var c := Color([ROCK[3], PALE[1], PALE[2], ROCK[2]][i % 4], 0.5 + 0.45 * blow_)
+		for tri in [[o[0], o[1] + way, o[1] - way], [o[1] + way, o[1] - way, o[2] + way * 0.4], [o[1] - way * 0.6, o[2] + way * 0.3, o[3]]]:
+			P.draw_primitive(PackedVector2Array(tri), PackedColorArray([c, c, c]), PackedVector2Array())
 	# HER SHADE
 	var rings := 5 if soft > 0.02 else 1
 	for q in rings:
@@ -839,7 +840,7 @@ static func _falling_wide(P, at: Vector2, aim: float, t: float, hit: float) -> v
 			for i in SLITS:
 				var A: Array = BROAD[i]
 				var tip := Vector2(float(A[0]), float(A[1]) * side) * half
-				var in_ := tip * Vector2(0.92, 0.66)
+				var in_ := tip * Vector2(0.90, 0.72)
 				var w := tip.normalized().orthogonal() * 0.045 * half * near
 				_poly4(P, at, aim, tip, in_ - w * 0.6, in_ + w * 0.6, Signs.hot(near * 0.95 - 0.12 + 0.12 * sin(t * 30.0 + i)))
 	# (what lies there, hopping, more and more)

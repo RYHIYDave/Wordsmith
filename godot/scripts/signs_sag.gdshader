@@ -42,7 +42,7 @@ void fragment() {
 	float half_ = side * mix(0.4, 1.0, k * (2.0 - k));
 	bool wide = abs(r.x) > abs(r.y);
 	float along = wide ? r.y : r.x, e = wide ? sign(r.x) : 2.0 * sign(r.y);
-	float bite = (h1(vec2(floor(along * 3.1 + 7.0), e)) * 0.30 + h1(vec2(floor(along * 8.0), e + 9.0)) * 0.13) * (0.5 + 0.5 * k);
+	float bite = (h1(vec2(floor(along * 3.1 + 7.0), e)) * 0.17 + h1(vec2(floor(along * 8.0), e + 9.0)) * 0.10);
 	// (a corner knocked off it, another way each)
 	float corner = max(0.0, abs(r.x) + abs(r.y) - half_ * (1.66 + 0.2 * h1(vec2(sign(r.x), sign(r.y)))));
 	float dist = max(abs(r.x), abs(r.y)) + bite + corner - half_;

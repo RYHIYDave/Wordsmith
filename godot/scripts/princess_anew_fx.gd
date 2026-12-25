@@ -360,7 +360,7 @@ static func draw(M, P, p: Dictionary) -> void:
 					var wide: float = src.h2.size_of(src, "lash", "wide", -1.0)
 					p["bed"] = lash_bed(src.world, src.face, src.h2.size_of(src, "lash", "reach", float(PR.LASH["reach"])), float(PR.LASH["to"]) if wide < 0.0 else wide)
 				draw_bed(P, p["bed"], clampf((T - 0.2) / (float(PR.LASH["hit"]) - 0.2), 0.0, 1.0), T - float(PR.LASH["hit"]) if T >= float(PR.LASH["hit"]) else -1.0)
-			elif id == "princess:leap":
+			elif id == "princess:leap" and not preload("res://scripts/boss_signs.gd").FAR_SIGNS:
 				var R := PR.RIDE
 				var from: float = float(R["spring"]) if int(src.h2.act.get("a", 0)) == 1 else 0.0
 				if T >= from:

@@ -51,20 +51,20 @@ func _slam() -> void:
 	var long := o.distance_to(c)
 	var out := lerpf(0.45, 1.0, k)
 	var P := func(a: float, b: float) -> Vector2: return o + f * a * out + n * b
-	var caps: Array = [[P.call(0.1, -0.3), P.call(1.1, -0.24), 0.17, 0.2], [P.call(0.1, 0.3), P.call(1.1, 0.24), 0.17, 0.2], [P.call(1.0, 0.0), P.call(1.75, 0.0), 0.4, 0.52], [P.call(1.8, -0.72), P.call(1.8, 0.72), 0.24, 0.24],
-		[P.call(2.3, 0.0), P.call(2.42, 0.0), 0.24, 0.2], [P.call(1.8, -0.8), P.call(3.1, -0.3), 0.21, 0.17], [P.call(1.8, 0.8), P.call(3.1, 0.3), 0.21, 0.17]]
+	var caps: Array = [[P.call(0.0, -0.5), P.call(1.1, -0.36), 0.28, 0.34], [P.call(0.0, 0.5), P.call(1.1, 0.36), 0.28, 0.34], [P.call(1.0, 0.0), P.call(1.8, 0.0), 0.44, 0.62], [P.call(1.85, -0.8), P.call(1.85, 0.8), 0.3, 0.3],
+		[P.call(2.3, 0.0), P.call(2.42, 0.0), 0.24, 0.2], [P.call(1.85, -0.92), P.call(3.7, -0.62), 0.27, 0.27], [P.call(1.85, 0.92), P.call(3.7, 0.62), 0.27, 0.27]]
 	var links := 7
 	for i in links:
-		var a := lerpf(3.05, maxf(3.3, long - 0.6), float(i) / links)
-		var b := lerpf(3.05, maxf(3.3, long - 0.6), (i + 0.8) / links)
-		caps.append([P.call(a, 0.0), P.call(b, 0.0), 0.17 if i % 2 == 0 else 0.09, 0.17 if i % 2 == 0 else 0.09])
+		var a := lerpf(2.7, maxf(3.3, long - 0.6), float(i) / links)
+		var b := lerpf(2.7, maxf(3.3, long - 0.6), (i + 0.8) / links)
+		caps.append([P.call(a, 0.0), P.call(b, 0.0), 0.33 if i % 2 == 0 else 0.17, 0.33 if i % 2 == 0 else 0.17])
 	var cap := PackedVector4Array()
 	var thick := PackedVector2Array()
 	for q in caps:
 		cap.append(Vector4(q[0].x, q[0].y, q[1].x, q[1].y))
 		thick.append(Vector2(q[2], q[3]))
 	var box := round_box(c, 3.4).merge(round_box(o, 1.4))
-	_sag.show_on(box, {"c": c, "k": k, "side": 2.05, "turn": 0.35 + 0.5 * (1.0 - k), "clock": clock, "caps": cap.size(), "cap": cap, "thick": thick})
+	_sag.show_on(box, {"c": c, "k": k, "side": 2.2, "turn": 0.35 + 0.5 * (1.0 - k), "clock": clock, "caps": cap.size(), "cap": cap, "thick": thick})
 	# (grit hops out of the joints)
 	if k > 0.35 and _since > 0.03:
 		_since = 0.0
@@ -108,12 +108,12 @@ func _way() -> Dictionary:
 			r = float(_gone.get("far", r))
 		_gone["far"] = r
 		# (at the hero well before the stone sets out; all round as it comes to him)
-		return {"a0": a0, "went": TAU * 1.02 * eased(0.0, 1.0, (t - 0.06) / (hv + 0.12)), "s": s, "near": 1.25, "far": r, "k": clampf(t / hv, 0.0, 1.0), "gone": eased(hv + 0.5, hv + 1.4, t), "o": m.world}
+		return {"a0": a0, "went": TAU * 1.02 * eased(0.0, 1.0, (t - 0.05) / (hv - 0.02)), "s": s, "near": 1.25, "far": r, "k": clampf(t / hv, 0.0, 1.0), "gone": eased(hv + 0.5, hv + 1.4, t), "o": m.world}
 	var w: float = brain.SWEEP["wind"]
 	var a1: float = to.angle() - s * TAU * float(brain.SWEEP["lead"]) if t < w else float(brain.act["a"])
 	if t < w:
 		_gone["o"] = m.world
-	return {"a0": a1, "went": TAU * 1.02 * clampf((t - 0.12) / 1.32, 0.0, 1.0), "s": s, "near": 0.95, "far": 15.0, "k": clampf(t / (w + 0.5), 0.0, 1.0), "gone": eased(w + 1.2, w + 1.9, t), "o": _gone.get("o", m.world)}
+	return {"a0": a1, "went": TAU * 1.02 * clampf((t - 0.10) / 1.20, 0.0, 1.0), "s": s, "near": 0.95, "far": 15.0, "k": clampf(t / (w + 0.5), 0.0, 1.0), "gone": eased(w + 1.2, w + 1.9, t), "o": _gone.get("o", m.world)}
 
 
 func _round() -> void:

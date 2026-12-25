@@ -95,6 +95,7 @@ render_mode blend_add, unshaded;
 uniform vec2 c = vec2(0.0);
 uniform float k = 0.0;
 uniform float clock = 0.0;
+uniform vec3 tower = vec3(0.0, 0.0, 1.0);
 varying vec2 at;
 void vertex() { at = VERTEX; }
 float h1(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233)) + 1.7) * 43758.5453); }
@@ -104,6 +105,9 @@ void fragment() {
 	float bank = vn(p / vec2(120.0, 46.0) + vec2(clock * 0.10, 0.0)) * 0.62 + vn(p / vec2(44.0, 17.0) - vec2(clock * 0.17, 3.0)) * 0.30;
 	float v = 1.12 - length(d) + (bank - 0.46) * 0.75;
 	float s = floor(clamp(v, 0.0, 1.0) * 6.0) / 6.0;
+	// (it is in the fog, behind; on the tower's own stones only a little of it falls)
+	vec2 e = (at - tower.xy) / vec2(tower.z, tower.z * 0.5);
+	if (dot(e, e) < 1.0 || (abs(e.x) < 1.0 && e.y > 0.0)) { s *= 0.22; }
 	COLOR = vec4(mix(vec3(0.34, 0.36, 0.60), vec3(0.74, 0.76, 0.90), s) * s * k, 1.0);
 }
 """
@@ -134,6 +138,8 @@ func _moonlit(dt: float) -> void:
 	_moon.material.set_shader_parameter("c", _moon_at)
 	_moon.material.set_shader_parameter("k", _moon_k * 0.62)
 	_moon.material.set_shader_parameter("clock", clock)
+	var T := at(of.top)
+	_moon.material.set_shader_parameter("tower", Vector3(T.x, T.y, (of.top_r + 0.9) * 45.26))
 
 
 var _moon_at := Vector2.ZERO

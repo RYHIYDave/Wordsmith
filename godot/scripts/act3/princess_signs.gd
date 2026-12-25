@@ -18,14 +18,35 @@ var _blown: Array = []
 var _prints: Array = []
 var _shades: Array = []
 var _last := 0.0
+## What lies flat now: id -> [from (tiles), which way, how long, how wide each side, how near the blow, when last pressed]
+var _lanes := {}
+var _lawn: Node2D
+var _over: Node2D
 
 
 func _ready() -> void:
 	Pieces.sheet()
+	add_child(BackBufferCopy.new())
+	get_child(0).copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
+	_lawn = Node2D.new()
+	_lawn.material = ShaderMaterial.new()
+	_lawn.material.shader = load("res://scripts/signs_lawn.gdshader")
+	_lawn.draw.connect(_draw_lawn)
+	add_child(_lawn)
+	_over = Node2D.new()
+	_over.draw.connect(_draw_over)
+	add_child(_over)
 
 
 func goes(dt: float) -> void:
 	_shades = []
+	get_child(0).visible = not _lanes.is_empty()
+	_lawn.visible = not _lanes.is_empty()
+	_lawn.queue_redraw()
+	_over.queue_redraw()
+	for id in _lanes.keys():
+		if clock - float(_lanes[id][5]) > RISES:
+			_lanes.erase(id)
 	if m.dead or not brain.has_method("_id"):
 		_grass = {}
 		_prints = []
@@ -41,16 +62,16 @@ func goes(dt: float) -> void:
 			var b: Vector2 = s.h2.o["to"]
 			var gone: float = float(PSwan.SPEAR["speed"]) * maxf(0.0, s.h2.t - 0.08)
 			# (it lies from the bird to the end of its way; the wave runs far ahead of it)
-			_press(a, b, float(PSwan.SPEAR["half"]) + 0.1, gone - 0.3, 3.0 + 60.0 * s.h2.t, clampf(0.45 + s.h2.t * 1.6, 0.0, 1.0))
+			_press("spear%d" % s.h2.slot, a, b, float(PSwan.SPEAR["half"]) + 0.1, gone - 0.3, 3.0 + 60.0 * s.h2.t, clampf(0.30 + s.h2.t * 1.7, 0.0, 1.0))
 			_feathers(a.lerp(b, 0.15), b, 3)
 		elif s.h2.doing == "rear" and brain.plan == "burst":
 			var t: float = brain.plan_t
 			var w: Vector2 = s.h2.o.get("at", (s.world - m.world).normalized())
-			_press(s.world, s.world + w * float(PSwan.RUSH["far"]), float(PSwan.RUSH["half"]) + 0.1, 0.0, 5.6 * eased(0.08, 0.5, t), clampf(t / float(brain.BURST["out"]), 0.0, 1.0))
+			_press("burst%d" % s.h2.slot, s.world, s.world + w * float(PSwan.RUSH["far"]), float(PSwan.RUSH["half"]) + 0.1, 0.0, 5.6 * eased(0.08, 0.5, t), clampf(t / float(brain.BURST["out"]), 0.0, 1.0))
 			if s.h2.slot % 3 == int(clock * 12.0) % 3:
 				_feathers(s.world, s.world + w * 4.6, 1)
 		elif s.h2.doing == "rush":
-			_press(s.world, s.world + (s.h2.o["way"] as Vector2) * maxf(0.3, 4.6 - 8.5 * s.h2.t), float(PSwan.RUSH["half"]) + 0.1, 0.0, 9.0, 1.0)
+			_press("burst%d" % s.h2.slot, s.world, s.world + (s.h2.o["way"] as Vector2) * maxf(0.3, 4.6 - 8.5 * s.h2.t), float(PSwan.RUSH["half"]) + 0.1, 0.0, 9.0, 1.0)
 	if brain.plan == "arrow" and not brain._arrow.is_empty():
 		_wedge()
 	for q in _blown:
@@ -65,30 +86,25 @@ func goes(dt: float) -> void:
 
 # --- the grass ---
 
-## It lies flat from `a` to `b`, `half` tiles either side, from `from` tiles on as far as `to`; `k` how near the blow is.
-func _press(a: Vector2, b: Vector2, half: float, from: float, to: float, k: float) -> void:
+## It lies flat from `a` to `b`, `half` tiles either side, from `from` tiles on as far as `to`; `k` how near the blow is. A tall handful stands at its sides here and there, gone over too.
+func _press(id: String, a: Vector2, b: Vector2, half: float, from: float, to: float, k: float, tall := 0.34) -> void:
 	var f := b - a
 	var long := f.length()
-	if long < 0.1:
-		return
-	f /= long
-	var n := Vector2(-f.y, f.x)
-	var w := Pieces.way_of(f)
 	to = minf(to, long)
 	from = maxf(0.0, from)
-	var r := half + CELL
-	var lo := a.min(b) - Vector2(r, r)
-	var hi := a.max(b) + Vector2(r, r)
-	for y in range(floori(lo.y / CELL), ceili(hi.y / CELL)):
-		for x in range(floori(lo.x / CELL), ceili(hi.x / CELL)):
-			var one := x * 71 + y * 13
-			var p := Vector2(x + 0.5 + 0.7 * (own(one, 1) - 0.5), y + 0.5 + 0.7 * (own(one, 2) - 0.5)) * CELL
-			var d := p - a
-			var along := d.dot(f)
-			# (torn at its sides: a handful further out here and there, one left standing)
-			if along < from - 0.1 or along > to + 0.5 * own(one, 3) or absf(d.dot(n)) > half * (0.94 + 0.34 * own(one, 4)):
-				continue
-			_lay(Vector2i(x, y), p, posmod(w + (1 if own(one, 5) > 0.72 else (-1 if own(one, 5) < 0.28 else 0)), 16), clampf(k - 0.12 * along / long, 0.0, 1.0), one)
+	if long < 0.1 or to - from < 0.2:
+		return
+	f /= long
+	_lanes[id] = [a + f * from, f, to - from, half, clampf(k, 0.0, 1.0), clock]
+	var n := Vector2(-f.y, f.x)
+	var w := Pieces.way_of(f)
+	for i in range(ceili(from / 0.3) + 3, ceili(to / 0.3)):
+		for s in [-1.0, 1.0]:
+			var p: Vector2 = a + f * 0.3 * i + n * float(s) * half
+			var c := Vector2i((p / CELL).floor())
+			var one := c.x * 71 + c.y * 13
+			if own(one, 3) < tall:
+				_lay(c, p + n * s * 0.18 * (own(one, 2) - 0.6), posmod(w + (1 if s > 0.0 else -1), 16), clampf(k, 0.0, 1.0), one)
 
 
 func _lay(c: Vector2i, p: Vector2, w: int, k: float, one: int) -> void:
@@ -99,6 +115,35 @@ func _lay(c: Vector2i, p: Vector2, w: int, k: float, one: int) -> void:
 		q[4] = maxf(k, float(q[4]))
 	elif m.mgr.map.open_at(floori(p.x), floori(p.y)):
 		_grass[c] = [p, w, clock, clock, k, one]
+
+
+## Each way as one piece of the lawn, a little wider and longer than it lies, cut where the lawn ends.
+func _draw_lawn() -> void:
+	if mute:
+		return
+	_lawn.material.set_shader_parameter("clock", clock)
+	for id in _lanes:
+		var L: Array = _lanes[id]
+		var f: Vector2 = L[1]
+		var n := Vector2(-f.y, f.x)
+		# (from where the lawn begins, that way, to where it ends)
+		var o: Vector2 = L[0]
+		var skip := 0.0
+		while skip < float(L[2]) and not m.mgr.map.open_at(floori(o.x + f.x * skip), floori(o.y + f.y * skip)):
+			skip += 0.25
+		o += f * skip
+		var long := minf(float(L[2]) - skip, open_way(m, o, f, 23.0))
+		if long < 0.4:
+			continue
+		var half: float = L[3]
+		var still := 1.0 - clampf((clock - float(L[5])) / RISES, 0.0, 1.0)
+		var pts := PackedVector2Array()
+		var uvs := PackedVector2Array()
+		var w := half * 1.25
+		for q in [[0.0, -w], [long, -w], [long, w], [0.0, w]]:
+			pts.append(at(o + f * float(q[0]) + n * float(q[1])))
+			uvs.append(Vector2(q[0], q[1]))
+		_lawn.draw_colored_polygon(pts, Color(L[4], still, clampf(long / 24.0, 0.0, 1.0), clampf(half / 2.0, 0.0, 1.0)), uvs)
 
 
 func _feathers(a: Vector2, b: Vector2, n: int) -> void:
@@ -123,7 +168,7 @@ func _spear_comes() -> void:
 	var to: Vector2 = (hero.world - m.world).normalized().rotated(-0.25)
 	var from: Vector2 = m.world + to * float(brain.R)
 	var b: Vector2 = hero.world + (hero.world - from).normalized() * float(PSwan.SPEAR["over"])
-	_press(from, b, float(PSwan.SPEAR["half"]) + 0.1, 0.2, from.distance_to(b) * eased(0.0, 0.17, t), 0.5 * t / float(brain.SPEAR_GO))
+	_press("will", from, b, float(PSwan.SPEAR["half"]) + 0.1, 0.2, from.distance_to(b) * eased(0.0, 0.15, t), 0.3 * t / float(brain.SPEAR_GO))
 	_feathers(from, b, 2)
 
 
@@ -150,26 +195,20 @@ func _horse() -> void:
 	var u := 0.7
 	while u < head - r * 0.7:
 		var s := 1.0 if i % 2 == 0 else -1.0
-		_print(from + f * (u + 0.18 * s) + n * 0.32 * s, f)
-		u += 0.62
+		_print(from + f * u + n * 0.34 * s, f)
+		u += 0.74
 		i += 1
 	# (where it comes down: stamped all over, the grass pressed out from under it)
 	var k := eased(0.08, 0.55, t)
 	if k <= 0.0:
 		return
-	var cells := ceili(r / CELL) + 1
-	var o := Vector2i((c / CELL).floor())
-	for y in range(o.y - cells, o.y + cells + 1):
-		for x in range(o.x - cells, o.x + cells + 1):
-			var one := x * 71 + y * 13
-			var p := Vector2(x + 0.5 + 0.7 * (own(one, 1) - 0.5), y + 0.5 + 0.7 * (own(one, 2) - 0.5)) * CELL
-			var d := p - c
-			if d.length() < (r + 0.2) * k * (0.92 + 0.2 * own(one, 4)):
-				_lay(Vector2i(x, y), p, Pieces.way_of(d + f * 0.12), clampf(t / hit, 0.0, 1.0), one)
-	for j in 11:
-		if k > float(j) / 12.0:
-			var d := Vector2.from_angle(j * 2.4) * r * sqrt((j + 0.5) / 11.0) * 0.92
-			_print(c + d, f.rotated(0.5 * (own(j, 6) - 0.5)), j + 100)
+	for j in 13:
+		var d := Vector2.from_angle(j * TAU / 13.0 + 0.3 * (own(j, 5) - 0.5))
+		_press("horse%d" % j, c + d * 0.1, c + d * (r + 0.25), 0.40, 0.0, (r + 0.25) * k * (0.86 + 0.2 * own(j, 4)), clampf(t / hit, 0.0, 1.0), 0.12)
+	# (its two forehooves, great ones, and nothing else)
+	for s in [-1.0, 1.0]:
+		if k > 0.3:
+			_print(c + f * 0.22 * float(s) + n * 0.62 * float(s), f, 100 + int(s))
 
 
 func _print(p: Vector2, f: Vector2, id := -1) -> void:
@@ -193,7 +232,7 @@ func _wedge() -> void:
 	var side := w.orthogonal()
 	var up: Array = brain.birds().filter(func(s): return s.h2.doing in ["away", "off", "vee", "vee_top"])
 	# (over him half a second before they are)
-	var lead := 9.5 * (1.0 - eased(0.2, 1.7, flown)) + 0.3
+	var lead := 11.5 * (1.0 - eased(0.15, 1.35, flown)) + 0.3
 	var on := float(brain.ARROW["speed"]) * flown + lead
 	if flown > 1.9:
 		return
@@ -202,20 +241,14 @@ func _wedge() -> void:
 		var off := 0.0 if k == 0 else (1.68 + 1.12 * (n - 1)) * (1.0 if k % 2 == 0 else -1.0)
 		var p: Vector2 = A["at"] + w * (on - 0.9 * n) + side * off
 		if k > 0:
-			_shades.append([p, Pieces.way_of(w), k, clampf(0.45 + 0.45 * (1.0 - lead / 9.5), 0.0, 1.0)])
+			_shades.append([p, Pieces.way_of(w), k, clampf(0.62 + 0.3 * (1.0 - lead / 11.5), 0.0, 1.0)])
 			# (what it passed over lies down)
-			for j in 9:
-				var q := p - w * (0.3 + 0.62 * j)
-				var c := Vector2i((q / (CELL * 1.5)).floor())
-				var one := c.x * 71 + c.y * 13
-				for e in 2:
-					var g := q + side * ((e - 0.5) * 0.62 + 0.24 * (own(one, e) - 0.5))
-					_lay(Vector2i((g / CELL).floor()), g, Pieces.way_of(w), clampf(0.5 + since * 0.3, 0.0, 0.8), one + e)
+			_press("wedge%d" % k, p - w * 15.0, p - w * 0.4, 0.62, 0.0, 15.0, clampf(0.35 + since * 0.3, 0.0, 0.85), 0.10)
 
 
 # --- how it is drawn ---
 
-func _draw() -> void:
+func _draw_over() -> void:
 	if mute:
 		return
 	# (after her lamps are out the lawn is the moon's)
@@ -231,24 +264,24 @@ func _draw() -> void:
 		var film := "up" if over < 0.05 or rise > RISES * 0.5 else "tuft"
 		# (it shivers as it lies there)
 		var p := at(q[0]) + Vector2(sin(clock * 31.0 + one) * 0.8, 0.0)
-		Pieces.lay(self, film, int(q[1]) * 5 + one % 5, p, tint)
+		Pieces.lay(_over, film, int(q[1]) * 5 + one % 5, p, tint)
 		var k: float = q[4]
 		if k > 0.35 and own(one, 7) < 0.25 + 0.5 * k:
 			# (the enemy's light, deep in it)
 			var e := (p + Vector2(own(one, 8) * 26.0 - 13.0, own(one, 9) * 10.0 - 4.0)).snapped(Vector2(2, 2))
 			var h := hot(k * 1.05 - 0.22 * own(one, 10))
-			draw_rect(Rect2(e, Vector2(4, 2)), h)
+			_over.draw_rect(Rect2(e, Vector2(4, 2)), h)
 			if one % 3 == 0:
-				draw_rect(Rect2(e + Vector2(2, -2), Vector2(2, 2)), h.lightened(0.25))
+				_over.draw_rect(Rect2(e + Vector2(2, -2), Vector2(2, 2)), h.lightened(0.25))
 	for q in _shades:
-		Pieces.lay(self, "swan", int(q[1]) * 3 + int(clock * 7.0 + int(q[2])) % 3, at(q[0]), Color(1, 1, 1, q[3]))
+		Pieces.lay(_over, "swan", int(q[1]) * 3 + int(clock * 7.0 + int(q[2])) % 3, at(q[0]), Color(2.5, 6.0, 3.3, q[3]))
 	for q in _prints:
 		var age: float = clock - float(q["seen"])
 		if age < 0.9:
-			Pieces.lay(self, "hoof", int(q["w"]) * 2 + (1 if age > 0.35 else 0), at(q["at"]), Color(1, 1, 1, 1.0 - eased(0.5, 0.9, age)), 1.25 if int(q["id"]) >= 0 else 1.0)
+			Pieces.lay(_over, "hoof", int(q["w"]) * 2 + (1 if age > 0.35 else 0), at(q["at"]), Color(1, 1, 1, 1.0 - eased(0.5, 0.9, age)), 2.0 if int(q["id"]) >= 0 else 1.0)
 	for q in _blown:
 		var f: int = posmod(int(q["w"]) + int(sin(float(q["t"]) * 14.0 + float(q["z"])) * 2.0), 16)
-		Pieces.lay(self, "feather", f * 3 + int(q["k"]), at(q["at"]) - Vector2(0, q["z"]), tint)
+		Pieces.lay(_over, "feather", f * 3 + int(q["k"]), at(q["at"]) - Vector2(0, q["z"]), tint)
 
 
 # --- for the check ---

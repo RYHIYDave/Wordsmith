@@ -13,9 +13,9 @@ const CO := preload("res://scripts/chained.gd")
 ## [the move, the seconds of its clock its warning is there, how far off the hero is, the way he stands from the boss]
 const MOVES := {
 	"chained": [["slam", 0.12, 0.98, 7.0, Vector2(1, 0.1)], ["towed", 0.05, 0.8, 7.0, Vector2(1, 0.25)], ["sweep", 0.05, 1.4, 7.0, Vector2(1, -0.35)]],
-	"ratking": [["shake", 0.7, 1.5, 7.0, Vector2(1, -0.2)], ["roll", 0.0, 1.0, 7.0, Vector2(0.55, 1)], ["string", 0.0, 0.8, 6.2, Vector2(1, -0.3)], ["star", 2.0, 3.12, 6.4, Vector2(1, -0.6)], ["tower", 0.0, 1.95, 6.2, Vector2(1, 0.25)]],
-	"princess": [["spear", 0.0, 0.62, 6.6, Vector2(1, 0.3)], ["burst", 0.0, 1.0, 6.4, Vector2(1, 0.2)], ["leap", 0.0, 0.86, 7.0, Vector2(1, 0.3)], ["arrow", 3.27, 4.2, 7.0, Vector2(1, 0.35)]],
-	"queen": [["drop", 0.95, 3.2, 7.0, Vector2(1, 0.3)]],
+	"ratking": [["shake", 0.75, 1.42, 7.0, Vector2(1, -0.2)], ["roll", 0.0, 1.0, 7.0, Vector2(0.55, 1)], ["string", 0.0, 0.8, 6.2, Vector2(1, -0.3)], ["star", 2.0, 3.12, 6.4, Vector2(1, -0.6)], ["tower", 0.0, 1.95, 6.2, Vector2(1, 0.25)]],
+	"princess": [["spear", 0.0, 0.62, 6.6, Vector2(1, 0.3)], ["burst", 0.0, 1.0, 6.4, Vector2(1, 0.2)], ["leap", 0.0, 0.86, 7.0, Vector2(1, 0.3)], ["arrow", 3.27, 4.6, 7.0, Vector2(1, 0.35)]],
+	"queen": [["drop", 0.95, 3.2, 7.0, Vector2(1, -0.55)]],
 	"stoker": [["slam", 0.0, 0.7, 2.6, Vector2(1, 0.3)], ["blowout", 0.0, 1.3, 6.0, Vector2(1, 0.3)], ["engine", 0.0, 0.8, 6.0, Vector2(1, 0.3)]],
 	"moth": [["swarm", 0.3, 1.5, 7.0, Vector2(1, 0.3)], ["eyes", 0.3, 1.4, 7.0, Vector2(1, 0.3)], ["stab", 0.0, 0.55, 6.0, Vector2(1, 0.3)]],
 }
@@ -71,9 +71,16 @@ func run(main, hero, d: String) -> void:
 	B.world = _home
 	h.world = _home + Vector2(5, 1)
 	h._place()
+	if kind == "ratking":
+		# (none of the quests' pieces that lie about)
+		preload("res://scripts/quest_guard.gd").QUEST_PIECE_GUARD = false
+		for q in [M.quest1115, M.quest1620]:
+			q._jar = null
+			if q._jar_name != null and is_instance_valid(q._jar_name):
+				q._jar_name.hide()
 	if B.state == "sleep":
 		B.wake_up()
-	await _calm(5.0 if M._arg("quick") == "" else 2.0)
+	await _calm(2.0)
 	for c in M.get_tree().root.find_children("*", "CanvasLayer", true, false):
 		c.visible = false
 	var ats: Array = Array(M._arg("at").split(",", false)).map(func(q): return float(q)) if M._arg("at") != "" else [0.5]
@@ -132,9 +139,9 @@ func _one(q: Array, ats: Array) -> void:
 	_ready_for(id)
 	var at_him: Vector2 = _home + way * float(q[3])
 	var t := 0.0
-	while t < 2.2:
+	while t < 1.3:
 		_hush()
-		if kind != "moth" and kind != "princess":
+		if kind != "moth":
 			B.world = _home
 		B.face = way
 		h.world = M._free_near(at_him)
@@ -165,7 +172,7 @@ func _one(q: Array, ats: Array) -> void:
 			await _picture(id, ats[i], c)
 			i += 1
 	_stop()
-	await _calm(1.0)
+	await _calm(0.5)
 
 
 ## (the life and the shape he has where this move is his)
@@ -191,6 +198,7 @@ func _ready_for(id: String) -> void:
 				R.stage = 3 if id in ["swarm", "eyes"] else 2
 				B.life = B.max_life * (0.3 if R.stage == 3 else 0.6)
 				R._last_life = B.life
+				R.hour = R.HOUR[R.stage]
 
 
 func _start(id: String) -> void:
@@ -315,6 +323,14 @@ func _picture(id: String, at: float, c: float) -> void:
 	var no: Image = await _shot()
 	Signs.mute = false
 	Signs.redraw(M._monsters.perils)
+	# (which of the floor is to be seen at all: a sheet of one colour laid on it, under all that stands)
+	var sheet := Polygon2D.new()
+	sheet.polygon = PackedVector2Array([Vector2(-1500, -1500), Vector2(1500, -1500), Vector2(1500, 1500), Vector2(-1500, 1500)])
+	sheet.position = Iso.to_screen(h.world.x, h.world.y)
+	sheet.color = Color(0, 1, 0)
+	M._monsters.perils.add_child(sheet)
+	var bare: Image = await _shot()
+	sheet.free()
 	# (what of the struck floor the sign is on)
 	var all := 0
 	var on := 0
@@ -332,14 +348,17 @@ func _picture(id: String, at: float, c: float) -> void:
 			if s.x < 8 or s.y < 8 or s.x > b.get_width() - 9 or s.y > b.get_height() - 9:
 				continue
 			var hits := _struck(id, p)
+			var g: Color = bare.get_pixel(int(s.x), int(s.y))
+			if g.g < g.r + 0.12 or g.g < g.b + 0.12 or g.is_equal_approx(b.get_pixel(int(s.x), int(s.y))):
+				continue
 			var n := 0
-			for j in range(-3, 4):
+			for j in range(-3, 4, 2):
 				for i in range(-6, 7, 2):
 					var u: Color = b.get_pixel(int(s.x) + i, int(s.y) + j)
 					var v: Color = no.get_pixel(int(s.x) + i, int(s.y) + j)
 					if absf(u.r - v.r) + absf(u.g - v.g) + absf(u.b - v.b) > 0.09:
 						n += 1
-			var seen := n >= 12
+			var seen := n >= 7
 			all += int(hits)
 			on += int(hits and seen)
 			out += int(not hits)
