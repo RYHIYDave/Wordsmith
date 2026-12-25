@@ -89,7 +89,7 @@ const fight: number[] = [];
 let limbsAll: number[][] = [];
 for (const f of figs) {
   const NAME = NAMES[f];
-  for (const q of readdirSync(dir)) if (new RegExp(`^${NAME}-\\d+\\.png`).test(q)) rmSync(path.join(dir, q));
+  for (const q of readdirSync(dir)) if (new RegExp(`^${NAME}-\\d+\\.png$`).test(q)) rmSync(path.join(dir, q));
   const QUIET = ['idle', 'walk', 'reel'];
   const limbs: number[][] = [], frames: number[][] = [], parts: unknown[] = [], at: number[] = [], sheets: string[] = [], groups: Record<string, number[]> = {}, partOf = new Map<string, number>();
   for (const g of got.filter((q) => q.f === f)) {

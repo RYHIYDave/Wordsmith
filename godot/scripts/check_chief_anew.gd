@@ -2,6 +2,7 @@
 ##   `--what=poses`  each of his moves begun and pictured at the seconds POSES says, the hero before him; then his death (`--pose=<name>`: only it)
 ##   `--what=page`   the moments of his drawn page (docs/audit/2026-12-23/chieftain-anew/his_fight_drawn.png), each pictured as the running game comes to it, and every move's
 ##     sign at half its warning (`sign_*`); with each picture where he and the hero are on it, and he alone, cut out (`*_him.png`): tools/chief_page_sheet.py. `--pose=hill,meal`
+##   `--barefilm=1`  with any of them: no buttons, no map, no names and no life bars in the picture
 ##   `--what=look`   him and the hero side by side, standing (with `--chiefanew=0` for today's)
 ##   `--what=ails`   burning, poisoned, chilled, tinted by a word: each pictured, and laid only where there is something of him
 ##   `--what=fight`  a real fight, both lives real, the hero played: `--secs=70`, `--life=0.6` his life as it begins; with `--chiefarrives=1` his entrance
@@ -36,6 +37,7 @@ func run(main, hero, d: String) -> void:
 	dir = d
 	DirAccess.make_dir_recursive_absolute(dir)
 	seed(int(M._arg("seed")) if M._arg("seed") != "" else 7)
+	RenderingServer.frame_pre_draw.connect(func() -> void: if boss != null and is_instance_valid(boss): _bare())
 	var what: String = M._arg("what") if M._arg("what") != "" else "poses"
 	var cls: String = M._arg("cls") if M._arg("cls") != "" else "warrior"
 	M.way_depth = maxi(M.way_depth, 9)
@@ -71,6 +73,20 @@ func run(main, hero, d: String) -> void:
 		"cost": await _cost()
 		"end": await _end()
 		_: await _poses()
+
+
+## THE PICTURE BARE (`--barefilm=1`): no buttons, no map, no name, no life bar; the fight as it stands there and nothing over it. Said again every frame: the game puts them back.
+func _bare() -> void:
+	if M._arg("barefilm") != "1":
+		return
+	M._hud.visible = false
+	for n in M.get_tree().root.find_children("*", "CanvasLayer", true, false):
+		n.visible = false
+	h.bar_off = true
+	if is_instance_valid(boss):
+		boss.set_meta("own_ring", true)
+		if boss._over != null:
+			boss._over.visible = false
 
 
 func _snap(name: String) -> void:
@@ -122,9 +138,13 @@ func _look() -> void:
 ## [the picture's name, the act, where the hero stands (tiles before him, to his side), when: (the fight's own state, his act's seconds) -> bool, does he come to it for sure]
 func _page() -> void:
 	await _still()
-	var mid: Vector2 = boss.h2.fight.fire["at"] if boss.h2.fight != null and boss.h2.fight.fire != null else boss.world
-	var home: Vector2 = M._spot_near(mid + Vector2(1.4, 1.4), 0.6, boss.world)
-	print("CHIEFPAGE laying %s, his fire %s, he %s" % [load("res://scripts/new_floor.gd").pick, mid, boss.world])
+	# (as on the page: he right of the middle of his meadow, turned down and to the left of the picture, the hero on that side)
+	var A = M._monsters.perils.look.anew if M._monsters.perils != null and M._monsters.perils.look != null else null
+	var c: Array = A.head["more"]["camp"] if A != null and A.has_method("camp_pieces") else [boss.world.x, boss.world.y]
+	var mid := Vector2(c[0], c[1])
+	var home: Vector2 = M._spot_near(mid + Vector2(1.2, -1.2), 0.4, boss.world)
+	_ways(mid)
+	print("CHIEFPAGE laying %s, his meadow %s, his fire %s, he %s" % [load("res://scripts/new_floor.gd").pick, mid, boss.h2.fight.fire["at"] if boss.h2.fight != null and boss.h2.fight.fire != null else "-", home])
 	var at := func(ph: String, t: float) -> Callable: return func(F, _t): return F.s.get("ph", "") == ph and float(F.s.get("t", 0.0)) >= t
 	var act := func(t: float) -> Callable: return func(_F, T): return T >= t
 	var all := [
@@ -144,7 +164,10 @@ func _page() -> void:
 		boss.world = home
 		boss.life = boss.max_life
 		boss.h2.a1["rage"] = 0.0
-		var f := _open(float(q[2].x) + 2.0, int(M._arg("way")) if M._arg("way") != "" else 0)
+		var f := Vector2(0, 1) if M._arg("way") == "" else Vector2(Stoker.FRAMES[int(M._arg("way"))]["f"])
+		# (the hill: toward the river's bank or the wood, whichever does not give and is nearest; he rolls any way at all)
+		if q[0] == "hill" and _stops != Vector2.ZERO:
+			f = _stops
 		h.world = M._spot_near(home + f * q[2].x + f.orthogonal() * q[2].y, 0.4, home)
 		h._place()
 		h.life = h.max_life
@@ -178,6 +201,41 @@ func _page() -> void:
 		await _snap("camp")
 		_where("camp")
 	print("CHIEFPAGE done")
+
+
+var _stops := Vector2.ZERO
+
+
+## Where the hill ends that he rolls from the middle of his meadow (`mid`), each of 32 ways: at what does not give (he sits dazed: the player's answer to it), or short of it, on open ground.
+func _ways(mid: Vector2) -> void:
+	var F = boss.h2.fight
+	var was := [boss.world, boss.face]
+	var hit := 0
+	var best := INF
+	for i in 32:
+		var f := Vector2.from_angle(TAU * i / 32.0)
+		boss.face = f
+		var d := 0.0
+		while d < 10.0:
+			boss.world = mid + f * d
+			if F._hard(boss.world + f * 1.05) or F._hard(boss.world + f * 0.5):
+				hit += 1
+				# (one across the picture, to the left)
+				var c: float = d - 6.0 * (f.y - f.x)
+				if c < best:
+					best = c
+					_stops = f
+				break
+			if F._leaves():
+				break
+			d += 0.12
+	boss.world = was[0]
+	boss.face = was[1]
+	print("CHIEFWAYS he rolls from the middle of his meadow: of 32 ways %d end at what does not give, %d short of it" % [hit, 32 - hit])
+	var trees := 0
+	for q in F.edge:
+		trees += 1 if F.fire != null and q["at"].distance_to(F.fire["at"]) < 9.5 else 0
+	print("CHIEFWAYS pines he can tear out: %d, near enough to his fire %d; the one he would take from here %s" % [F.edge.size(), trees, F._find_tree().get("tree", "none")])
 
 
 ## Where he and the hero are on the picture just taken; and he alone, as he is drawn, on nothing (his own colours; `at`: its upper left corner on the picture).
