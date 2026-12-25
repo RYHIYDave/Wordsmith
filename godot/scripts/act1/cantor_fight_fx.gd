@@ -550,6 +550,12 @@ func _sign(key: String, shape: int, at: Vector2, r: float, a: Vector4, hot: floa
 	if mute:
 		return
 	_ask("sign_" + key, SIGN, at, r + 0.3, u)
+	# (where a blow lands on a ridge the ridge jumps too: over it, not under it; what the ridges keep still, the stones that sing and the chord, stays under them)
+	if shape <= 2 and _quads.has("plate"):
+		var n: Node = _quads["sign_" + key]
+		var top: int = _quads["plate"].get_index()
+		if n.get_index() < top:
+			move_child(n, top)
 
 
 ## (what is marked just now, for a check; and whether `p` lies in it, as the shader reckons it)

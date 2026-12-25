@@ -3665,18 +3665,26 @@
 },
 {
 "t": 48.87,
-"name": "crit",
-"file": "crit_2.mp3",
-"db": -7.0,
+"name": "cult_hurt",
+"file": "cult_hurt_2.mp3",
+"db": -10.4,
 "pitch": 1.001,
 "who": "the hero and the rest"
 },
 {
 "t": 48.87,
-"name": "hit",
-"file": "hit_2.mp3",
-"db": -10.4,
+"name": "crit",
+"file": "crit_2.mp3",
+"db": -7.0,
 "pitch": 1.011,
+"who": "the hero and the rest"
+},
+{
+"t": 48.87,
+"name": "hit",
+"file": "hit_1.mp3",
+"db": -10.4,
+"pitch": 0.966,
 "who": "the hero and the rest"
 },
 {
@@ -3684,23 +3692,23 @@
 "name": "arrowLand",
 "file": "arrowLand_2.mp3",
 "db": -10.5,
-"pitch": 0.974,
+"pitch": 0.986,
 "who": "the hero and the rest"
 },
 {
 "t": 49.07,
 "name": "bowDraw",
-"file": "bowDraw_1.mp3",
+"file": "bowDraw_2.mp3",
 "db": -6.0,
-"pitch": 1.014,
+"pitch": 0.984,
 "who": "the hero and the rest"
 },
 {
 "t": 49.2,
 "name": "arrowLand",
-"file": "arrowLand_1.mp3",
+"file": "arrowLand_2.mp3",
 "db": -10.5,
-"pitch": 0.981,
+"pitch": 1.037,
 "who": "the hero and the rest"
 },
 {
@@ -3708,7 +3716,7 @@
 "name": "hit",
 "file": "hit_2.mp3",
 "db": -9.9,
-"pitch": 1.013,
+"pitch": 1.014,
 "who": "the hero and the rest"
 },
 {
@@ -3716,7 +3724,7 @@
 "name": "shot",
 "file": "shot_2.mp3",
 "db": -1.9,
-"pitch": 1.014,
+"pitch": 0.969,
 "who": "the hero and the rest"
 },
 {
@@ -3724,7 +3732,7 @@
 "name": "arrowLand",
 "file": "arrowLand_1.mp3",
 "db": -10.5,
-"pitch": 0.984,
+"pitch": 0.997,
 "who": "the hero and the rest"
 },
 {
@@ -3732,22 +3740,14 @@
 "name": "arrowHit",
 "file": "arrowHit_1.mp3",
 "db": -6.0,
-"pitch": 1.013,
+"pitch": 1.022,
 "who": "the hero and the rest"
 },
 {
 "t": 49.5,
 "name": "monster_die",
-"file": "monster_die_1.mp3",
+"file": "monster_die_2.mp3",
 "db": -5.1,
-"pitch": 1.012,
-"who": "the hero and the rest"
-},
-{
-"t": 49.5,
-"name": "crit",
-"file": "crit_2.mp3",
-"db": -10.0,
 "pitch": 1.039,
 "who": "the hero and the rest"
 },
@@ -3755,7 +3755,7 @@
 "t": 49.5,
 "name": "hit",
 "file": "hit_2.mp3",
-"db": -13.4,
+"db": -10.4,
 "pitch": 0.986,
 "who": "the hero and the rest"
 },
