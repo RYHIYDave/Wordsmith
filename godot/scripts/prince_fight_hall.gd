@@ -48,6 +48,7 @@ var _path := PackedVector2Array()
 var _near := 0.0
 ## (and how far it has gone back for the clock's stroke, so that the clock, the hero and he are in one picture)
 var _far := 0.0
+var _lean := Vector2.ZERO
 var _sheet: Node2D
 var _swept: Array = []
 var _was := Vector2.ZERO
@@ -615,6 +616,16 @@ func _look(dt: float, away := false) -> void:
 	var hero = m.mgr.hero if is_instance_valid(m) else null
 	if hero == null or not is_instance_valid(hero) or hero._cam == null:
 		return
+	# (both of them in the picture: where he would be out of it the eye goes his way, as far as the hero stays well in)
+	var off := Vector2.ZERO
+	if not away and not m.dead and hero.alive and m.cine == null and r.doing() != "hold":
+		var d: Vector2 = Iso.to_screen(m.world.x, m.world.y) - hero.position + Vector2(0, 24)
+		off.x = minf(0.0, d.x - 110.0 + 633.0) + maxf(0.0, d.x + 110.0 - 633.0)
+		off.y = minf(0.0, d.y - 150.0 + 292.0) + maxf(0.0, d.y + 46.0 - 292.0)
+		off = off.clamp(Vector2(-430, -150), Vector2(430, 170))
+	_lean = _lean.lerp(off, 1.0 - exp(-dt * 3.5)) if not away else Vector2.ZERO
+	if not away and _lean.length() > 0.5:
+		hero._cam.offset += _lean.round()
 	var was := _near + _far
 	_near = move_toward(_near, 1.0 if r.doing() == "hold" and not m.dead and hero.alive and m.cine == null else 0.0, dt * 3.4) if not away else 0.0
 	_far = move_toward(_far, 1.0 if r.clock > 0 and not m.dead and hero.alive and m.cine == null else 0.0, dt * 1.5) if not away else 0.0
@@ -774,6 +785,9 @@ func _light_floor(dt: float) -> void:
 	if place == null or not is_instance_valid(place) or not place.has_method("told"):
 		return
 	_pane.visible = false
+	# (his entrance has the floor: boss_cines/prince.gd)
+	if m.has_meta("prince_scene"):
+		return
 	var flare := PackedFloat32Array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
 	for b in _beats:
 		var k: float = smoothstep(0.0, 1.0, float(b[3]) / float(b[4])) if b[3] < b[4] else clampf(1.0 - (float(b[3]) - float(b[4])) / float(b[5]), 0.0, 1.0)
@@ -879,7 +893,8 @@ func _process(dt: float) -> void:
 	var dark := clampf(out.size() / 7.0, 0.0, 1.0)
 	_mat.set_shader_parameter("lamp", dark)
 	if place != null and is_instance_valid(place) and place.has_method("fought"):
-		place.fought(1.0 if m.cine == null and not m.waits and _end < 9.0 else 0.0)
+		if not m.has_meta("prince_scene"):
+			place.fought(1.0 if m.cine == null and not m.waits and _end < 9.0 else 0.0)
 	_mat.set_shader_parameter("hero", Vector3(hero.world.x, hero.world.y, 0.45 + 0.55 * maxf(dark, gloom)))
 	_hand.queue_redraw()
 	_step_guests(dt)

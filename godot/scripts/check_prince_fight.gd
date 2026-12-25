@@ -660,7 +660,9 @@ func _play(dt: float) -> void:
 	var R = boss.h2
 	var p: Vector2 = h.world
 	var to: Vector2 = boss.world - p
-	var good := _hand == "middling"
+	# ("away": he keeps six to eight tiles off, shoots, and steps out of what comes, as well as the middling hand does)
+	var good := _hand in ["middling", "away"]
+	var off_ := _hand in ["far", "away"]
 	var d: String = R.doing()
 	var key: String = d + str(R.clock) + str(R._aimed)
 	if key != _p_told:
@@ -708,12 +710,17 @@ func _play(dt: float) -> void:
 				if absf(off) < 0.5 and float(R.act["t"]) > 1.3 and h._lunge_cd <= 0.0:
 					_roll(Vector2(f.y, -f.x) * (1.0 if off >= 0.0 else -1.0))
 				return
+		if d == "come" and off_:
+			_go(-to)
+			return
 		if d == "three" and not R._aimed and to.length() < 2.4:
 			_go(-to)
 			return
 		if d == "dance" and to.length() < 3.2:
 			# (half the time he takes the hand)
 			if R.made.get("dance", 0) % 2 == 0:
+				if off_ and h._lunge_cd <= 0.0:
+					_roll(-to)
 				_go(-to)
 			return
 		if d == "all" and float(R.act["t"]) < 0.26:
@@ -722,10 +729,25 @@ func _play(dt: float) -> void:
 			_roll(Vector2.from_angle(R._turned + PI / 6.0))
 			return
 		if R.clock == 1:
-			if to.length() > 3.2:
+			if to.length() > 3.2 and not off_:
 				_go(to)
 			return
 	h._turn(to.normalized())
+	if _hand == "away":
+		# (away from him, round the hall and not into its corners; a roll where he is upon him; shots whenever he stands far enough)
+		var mid: Vector2 = R.hall.middle() if R.hall != null else p
+		var side := Vector2(to.y, -to.x).normalized()
+		if side.dot(mid - p) < 0.0:
+			side = -side
+		var d1 := to.length()
+		if d1 < 3.0 and h._lunge_cd <= 0.0 and d != "":
+			_roll(-to.normalized() + side * 0.8 + (mid - p) * 0.1)
+		elif d1 < 6.0:
+			_go(-to.normalized() * (1.0 if R.hall == null or R.hall.inside(p - to.normalized() * 1.6, 1.0) else 0.15) + side * 0.9)
+		elif d1 > 8.0:
+			_go(to)
+		h.auto_attack = d1 >= 5.0
+		return
 	if _hand == "far":
 		# (he keeps six tiles off and shoots, and steps out of nothing)
 		var out_: Vector2 = -to.normalized() + (R.hall.middle() - p) * 0.12 if R.hall != null else -to.normalized()
