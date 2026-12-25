@@ -256,7 +256,7 @@ export function thing(kind: string, X: number, Y: number): void {
   else if (kind === 'piece') {
     // (two of them plants; the others what people who camp here have set down)
     if (X === 17.35) { HIDDEN.length || HIDDEN.push([X, Y]); stock(X, Y); } else if (Y === 19.45) boots(X - 0.02, Y - 0.34); else if (X === 8.7) potted(X, Y, 1); else if (X === 21.55) firewood(X, Y);
-    else if (Y === 13) washtub(X, Y); else if (Y === 16) bucket(X, Y); else potted(X, Y, 0);
+    else if (Y === 13) washtub(X, Y); else if (Y === 16) bucket(X, Y); else if (Y === 10) potted(X, Y, 0); else staved(X, Y, 0.82);
   }
 }
 /** What hangs flat on a wall's face (x = p), from u0 to u1 along y: a quilt of patches, or harness on its pegs. */

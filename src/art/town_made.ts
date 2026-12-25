@@ -70,17 +70,17 @@ export function counter(X: number, Y: number, half: number, H: number): void {
     if (z < 0.03) return -2.4;
     const u = side(a, b, z), h = z - hem(u), t = 1 - z / H, w = u * 15 + 1.6 * Math.sin(u * 4.1 + 1) + (h2(Math.floor(u * 2.4), 3, 530) - 0.5) * 1.2 * t, c = Math.sin(w), g = Math.cos(w);
     // (a crescent worked in gold in every other fold)
-    if (h > 0.07 && h < 0.1) return of(EMBER, c > -0.2 ? -0.4 : -1.4);
-    if (h < 0.045) return of(EMBER, mod(u * 13, 1) < 0.3 ? -2.8 : -0.9 + c * 0.5);
+    if (h > 0.07 && h < 0.1) return of(WOOD, c > -0.2 ? 2.2 : 0.8);
+    if (h < 0.045) return of(WOOD, mod(u * 13, 1) < 0.3 ? -1.4 : 1.3 + c * 0.5);
     const q = mod(u + 0.21, 0.42) - 0.21, m = Math.hypot(q, z - 0.36);
-    if (b > 0.2 && m < 0.05 && Math.hypot(q - 0.022, z - 0.375) > 0.042) return of(EMBER, 0);
+    if (b > 0.2 && m < 0.05 && Math.hypot(q - 0.022, z - 0.375) > 0.042) return of(WOOD, 2);
     if (b > 0.2 && ab(a - 0.78 * k) < 0.095 && ab(z - 0.27) < 0.085) return ab(ab(a - 0.78 * k) - 0.08) < 0.012 || ab(ab(z - 0.27) - 0.07) < 0.011 ? of(CANVAS, mod((a + z) * 20, 1) < 0.5 ? 0.8 : -2) : of(TEAL, 0.2 + c * 0.4);
     return (c > 0.62 ? 0.75 : c < -0.5 ? -1.25 : g > 0 ? 0.1 : -0.45) * (0.55 + 0.6 * t);
   } });
   // (the runner: undyed, two stripes; its end cut to a point, a tassel on it)
   const R = -0.24 * k, over = (a: number, b: number, z: number): number => mn(mx(ab(a - R) - 0.2, ab(b) - 0.35, ab(z - H - 0.008) - 0.012), mx(ab(a - R) - 0.2, ab(b - 0.372 - fold(a, z) * 0.6) - 0.014, z - H - 0.018, H - 0.3 + ab(a - R) * 0.55 - z));
-  put((a, b, z) => over(a, b, z) * 0.85, CANVAS, half + 0.12, H + 0.03, { ry: 0.45, z0: 0.3, d: 0.02, v: (a, b, z) => { const e = 0.2 - ab(a - R), low = z - (H - 0.3 + ab(a - R) * 0.55); return e < 0.022 || (b > 0.35 && low < 0.028) ? of(EMBER, -0.5) : ab(e - 0.055) < 0.014 || (b > 0.35 && ab(low - 0.07) < 0.012) ? of(TEAL, 0.2) : (b > 0.35 ? -0.5 : -0.9) + (Math.sin(a * 34) > 0.5 ? 0.5 : 0); } });
-  put((a, b, z) => mx(ab(a - R) - 0.018 - mx(0, H - 0.32 - z) * 0.2, ab(b - 0.39) - 0.018, z - H + 0.29, H - 0.42 - z), EMBER, half + 0.12, H, { ry: 0.45, z0: 0.3, d: 0.03, v: (_a, _b, z) => (ab(z - H + 0.33) < 0.012 ? 0.8 : -0.6) });
+  put((a, b, z) => over(a, b, z) * 0.85, CANVAS, half + 0.12, H + 0.03, { ry: 0.45, z0: 0.3, d: 0.02, v: (a, b, z) => { const e = 0.2 - ab(a - R), low = z - (H - 0.3 + ab(a - R) * 0.55); return e < 0.022 || (b > 0.35 && low < 0.028) ? of(WOOD, 1.6) : ab(e - 0.055) < 0.014 || (b > 0.35 && ab(low - 0.07) < 0.012) ? of(TEAL, 0.2) : (b > 0.35 ? -0.5 : -0.9) + (Math.sin(a * 34) > 0.5 ? 0.5 : 0); } });
+  put((a, b, z) => mx(ab(a - R) - 0.018 - mx(0, H - 0.32 - z) * 0.2, ab(b - 0.39) - 0.018, z - H + 0.29, H - 0.42 - z), WOOD, half + 0.12, H, { ry: 0.45, z0: 0.3, d: 0.03, v: (_a, _b, z) => (ab(z - H + 0.33) < 0.012 ? 2.4 : 1.2) });
 }
 
 // --- what the smith sells ---

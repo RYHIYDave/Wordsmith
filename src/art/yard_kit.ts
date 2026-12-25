@@ -169,6 +169,24 @@ function lie(x: number, y: number): number {
   return v;
 }
 
+// --- masonry ---
+const RISE = [0.86, 1.13, 0.94, 1.17, 0.9], BOND = { v: 0, up: 0, n: 0 };
+/** DRESSED STONE as masons lay it, for whatever is built of it out here: courses of five heights by turns, every joint a T, now and then a pair of thin ones or a place mended with small stone;
+ *  the light on each one's upper edge. `ch`: a course's middling height, `long`: a stone's. Gives how much lighter or darker (`v`), how far under its course's head (`up`), which course (`n`). */
+export function masonry(u: number, z: number, ch: number, long: number): typeof BOND {
+  const T = ch * 5, k = Math.floor(z / T); let q = z - k * T, r = 0;
+  while (r < 4 && q >= RISE[r] * ch) q -= RISE[r++] * ch;
+  const h = RISE[r] * ch, n = k * 5 + r, at = (b: number): number => (b + 0.5 * (n & 1) + (h2(b, n, 171) - 0.5) * 0.55) * long;
+  let b = Math.floor(u / long - 0.5 * (n & 1)); if (at(b) > u) b--; else if (at(b + 1) <= u) b++;
+  let u0 = at(b), u1 = at(b + 1), z0 = 0, z1 = h, id = b * 911 + n * 17;
+  const s = h2(id, 3, 172), mend = noise(((u0 + u1) / 2) * 0.35, (z - q) * 0.42, 173) > 0.78;
+  if (mend || s > 0.92) { const m = h * (0.46 + 0.12 * h2(id, 4, 172)); if (q < m) z1 = m; else (z0 = m), (id += 7001); if (mend) { const c = (u0 + u1) / 2 + (h2(id, 5, 172) - 0.5) * 0.12; if (u < c) u1 = c; else (u0 = c), (id += 3001); } }
+  const a = u - u0, e = u1 - u, lo = q - z0, up = z1 - q, t = h2(id, 6, 172), j = 0.02 * (ch / 0.3) + 0.05 * mx(0, noise(u * 5, z * 5, 174) - 0.7) * 2, near = mn(a, e, lo, up, (mn(a, e) + mn(lo, up) - 0.03 - 0.06 * h2(id, 7, 172) ** 2) * 0.7);
+  BOND.n = n; BOND.up = h - q;
+  BOND.v = near < j ? -1.05 : (t < 0.1 ? -0.8 : t < 0.2 ? -0.4 : t > 0.93 ? 0.7 : t > 0.83 ? 0.35 : (t - 0.5) * 0.4) - (mend ? 0.25 : 0) + (up < j + 0.034 ? 0.45 : lo < j + 0.025 ? -0.3 : a < j + 0.03 ? 0.25 : h2(id, 8, 172) > 0.8 && Math.hypot((a - (u1 - u0) * 0.55) * 0.8, (lo - (z1 - z0) * 0.5) * 1.3) < 0.05 + 0.03 * noise(u * 12, z * 12, 175) ? -0.7 : 0);
+  return BOND;
+}
+
 // --- what stands on it ---
 type More = { ry?: number; z0?: number; v?: F3; clear?: boolean; ghost?: boolean; safe?: boolean };
 /** A thing round (X, Y) on the ground there (or on `z`): a to the lower right, b to the lower left, c up from its foot. */
@@ -279,8 +297,27 @@ export function fir(X: number, Y: number, k = 1): void {
   const s = Math.round(X * 7 + Y * 3), f: F3 = (a, b, z0) => { const z = z0 / k, t = z - 0.3, i = Math.floor(t / 0.42), u = t - i * 0.42, an = Math.atan2(b, a), r = mx(0, 0.82 - t * 0.3) - u * 0.62 + 0.06 * Math.sin(an * 5 + i * 2 + s); return mn(mx(Math.hypot(a, b) / k - 0.09, z - 0.5), mx(Math.hypot(a, b) / k - r, 0.3 - z, z - 2.75) * 0.6) * k; };
   at(X, Y)(f, (a, b, z) => { const t = z / k - 0.3, u = t - Math.floor(t / 0.42) * 0.42; return z < 0.3 * k ? WOOD : u > 0.13 && noise(a * 2.4 + s, b * 2.4 + z, 93) > 0.34 ? SNOW : FIR; }, 0.95 * k, 2.8 * k, { v: () => (S.m === SNOW ? -0.5 : 0) });
 }
-export function barrel(X: number, Y: number, z?: number): void { at(X, Y, z)((a, b, c) => mx(oct(a, b, 0.27 - (c - 0.36) ** 2 * 0.36), c - 0.74) * 0.9, (_a, _b, c) => (c > 0.7 ? SNOW : ab(ab(c - 0.36) - 0.2) < 0.04 ? IRON : WOOD), 0.32, 0.8); }
-export function crate(X: number, Y: number, r = 0.3, z?: number): void { at(X, Y, z)((a, b, c) => mx(ab(a) - r, ab(b) - r, c - r * 1.7), (_a, _b, c) => (c > r * 1.7 - 0.04 ? SNOW : WOOD), r + 0.05, r * 1.8, { v: (a, b, c) => (S.m === WOOD && (ab(ab(a) - r * 0.8) < 0.04 || ab(ab(b) - r * 0.8) < 0.04 || ab(c - r * 0.85) < 0.04) ? 0.8 : -0.2) }); }
+/** A barrel of thirteen staves, flat each, in four hoops; `bare`: no snow on its head. */
+export function barrel(X: number, Y: number, z?: number, bare = false): void {
+  const s = Math.round(X * 13 + Y * 29), N = 13, P2 = Math.PI * 2, HOOPS = [0.075, 0.235, 0.485, 0.645], wide = (t: number): number => 0.262 - (t - 0.36) ** 2 * 0.4, which = (a: number, b: number): number => ((Math.atan2(b, a) / P2 + 1 + h2(s, 1, 130)) % 1) * N;
+  at(X, Y, z)((a, b, c) => { const q = Math.hypot(a, b), f = which(a, b) % 1, e = mx(q * Math.cos(((f - 0.5) * P2) / N) - wide(c), c - 0.72, -mx(q - 0.215, 0.66 - c), -c); return mn(e, mx(q - wide(c) - 0.016, wide(c) - 0.03 - q, mn(...HOOPS.map((h) => ab(c - h))) - 0.026), bare ? 9 : mx(q - 0.215, ab(c - 0.72 + q * 0.12) - 0.05)) * 0.9; }, (a, b, c) => (!bare && c > 0.66 && Math.hypot(a, b) < 0.222 ? SNOW : Math.hypot(a, b) > wide(c) - 0.006 && mn(...HOOPS.map((h) => ab(c - h))) < 0.028 ? IRON : WOOD), 0.32, 0.8, { v: (a, b, c) => {
+    if (S.m === SNOW) return 0.1; if (S.m === IRON) return 0.6;
+    const w = which(a, b), f = w % 1, i = Math.floor(w); if (c > 0.63 && Math.hypot(a, b) < 0.22) return -1; if (c > 0.7) return 1;
+    return mn(f, 1 - f) < 0.07 ? -1.5 : (h2(i, s, 131) - 0.5) * 1.1 + (noise(c * 2.2, i * 3 + f * 2, 132) > 0.64 ? -0.6 : 0.1) + (c < 0.05 ? -0.8 : 0);
+  } });
+}
+/** A crate of boards between four posts, nailed, no two of its boards alike; `bare`: no snow on its lid. */
+export function crate(X: number, Y: number, r = 0.3, z?: number, bare = false): void {
+  const s = Math.round(X * 23 + Y * 41), H = r * 1.7, n = r > 0.29 ? 4 : 3;
+  at(X, Y, z)((a, b, c) => { const q = mx(ab(a), ab(b)), k = mn(n - 1, mx(0, Math.floor((c / H) * n))), f = c - ((k + 0.5) * H) / n; return mn(mx(q - r + 0.016 + 0.012 * h2(k, b > a ? s : s + 1, 133), ab(f) - H / n / 2 + 0.01), mx(q - r + 0.07, c - H + 0.02), mx(ab(ab(a) - r + 0.035) - 0.035, ab(ab(b) - r + 0.035) - 0.035, c - H), mx(q - r - 0.015, ab(c - H) - 0.025), bare ? 9 : mx(q - r - 0.01 + 0.03 * noise(a * 7 + 3, b * 7, 134), ab(c - H - 0.05) - 0.045)) * 0.88; }, (_a, _b, c) => (!bare && c > H + 0.02 ? SNOW : WOOD), r + 0.06, H + 0.12, { v: (a, b, c) => {
+    if (S.m === SNOW) return 0.1;
+    const u = b > a ? a : b, k = Math.floor((c / H) * n), f = c - ((k + 0.5) * H) / n;
+    if (c > H - 0.02) { const l = Math.floor((b + r) / (r * 0.52)); return ab((((b + r) / (r * 0.52)) % 1) - 0.5) > 0.45 ? -1.4 : 0.3 + (h2(l, s, 135) - 0.5) * 0.9; }
+    if (mx(ab(a), ab(b)) < r - 0.04) return -2.4;
+    if (r - ab(u) < 0.07) return 0.7 + (ab(f) < 0.016 && r - ab(u) < 0.045 && r - ab(u) > 0.02 ? -2 : 0);
+    return (h2(k, b > a ? s : s + 1, 136) - 0.5) * 1.1 - 0.2 + (noise(u * 2, c * 30 + k * 7, 137) > 0.66 ? -0.6 : 0) + (f > H / n / 2 - 0.035 ? 0.5 : 0);
+  } });
+}
 /** The rock under an outer wall, going down in ledges: from (x0, y0) along 'x' or 'y' for `long`, out on the side x+ or y+; `top`: where it begins. */
 export function crags(x0: number, y0: number, way: 'x' | 'y', long: number, top: number): void {
   for (let i = 0; i < long * 1.5; i++) {
@@ -334,10 +371,10 @@ const SKIN: Skin = {
   stone: (px, py, pz, _u, nx, ny, nz) => {
     if (S.m !== STONE) return;
     if (nz > 0.6) { S.v = 0.1; return; }
-    const u = ab(nx) > ab(ny) ? py : px, ch = 0.3, r = Math.floor(pz / ch), len = 0.62 + 0.34 * h2(r, 3, 11), q = u / len + h2(r, 5, 12), b = Math.floor(q), fu = (q - b) * len, fv = pz - r * ch;
-    S.v = (h2(b, r, 13) - 0.5) * 0.7 + (mn(fu, len - fu, fv, ch - fv) < 0.026 ? -0.9 : ch - fv < 0.056 ? 0.4 : 0);
+    const u = ab(nx) > ab(ny) ? py : px, q = masonry(u, pz, 0.3, 0.78);
+    S.v = q.v * 0.9;
     // (snow that has caught on a course here and there)
-    if (fv > ch - 0.06 && noise(u * 1.6, r * 3.1, 97) > 0.74) (S.m = SNOW), (S.v = 0.3);
+    if (q.up < 0.06 && noise(u * 1.6, q.n * 3.1, 97) > 0.74) (S.m = SNOW), (S.v = 0.3);
   },
   other: (m, x, y, z, nz) => {
     if (m === WOOD) S.v = (noise((x - y) * 11 + noise(z * 2, x, 27) * 2, z * 2.4 + (x + y) * 2, 23) - 0.5) * 1.0;
