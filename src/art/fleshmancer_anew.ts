@@ -371,6 +371,8 @@ export interface FaMore {
   canvas?: { w: number; h: number; ax: number; ay: number }; k?: number; noLeft?: boolean; gone?: readonly number[]; noStaff?: boolean;
   /** Himself again: darker and wider, a chin and a sewn mouth in the hood, the skull's fire at his edges only. */
   again?: boolean;
+  /** (stills only) His own fire falls into the hood: the same gaunt face, lit from the staff's side, both embers burning, so that it is seen at the phone's size. */
+  face?: boolean;
   add?: (b: Solid7, m: Record<'wool' | 'hide' | 'hood' | 'lining' | 'bone' | 'hand' | 'trim' | 'black' | 'fire' | 'old' | 'stone', number>, s: Skeleton) => void;
 }
 /** HIM, one moment, from one side. */
@@ -514,13 +516,24 @@ export function paintFa(fr: FaFrame, view: PaintView, o: FaMore = {}): { px: Px;
         if ((Math.abs(z + 3.5) < 0.42 && Math.abs(y) < 2.5) || ([-1.9, -0.5, 0.9, 2.1].some((q, i) => Math.abs(y - q) < 0.36 && z < -2.5 + 0.3 * (i % 2) && z > -4.7 - 0.4 * (i % 3)))) return [black, 0] as const;
         return [skin, (z > -0.2 ? 1 : z > -1.7 ? 2 : 4) - (y > 1.7 ? 1 : 0) - (y < -2.4 ? 1 : 0)] as const;
       } });
+      // (`face`: lit from the staff's side: a lit cheekbone and jaw, a nose with its shadow, hollows under the cheekbones, the far side in shade)
+      const FACE = ramp7('#1a0f28', '#40263e', '#7a4a4c', '#b87c5e', '#e2ae80', '#f8d8a4', '#fff2cc');
+      const lit_ = b.stuff({ ramp: FACE, takes: 0, paint: (y, z) => {
+        if ((Math.abs(z + 3.7) < 0.5 && Math.abs(y) < 2.3) || [-1.5, 0.1, 1.6].some((q, i) => Math.abs(y - q) < 0.42 && z < -2.7 + 0.3 * (i % 2) && z > -4.9 - 0.3 * (i % 2))) return [black, 0] as const;
+        const far = y > 1.5 ? 2 : y > 0.6 ? 1 : 0;
+        if (z > 0.2) return [lit_, Math.abs(y) < 0.7 ? 3 : 1] as const;
+        if (Math.abs(y - 0.95) < 0.45 && z > -2.2) return [lit_, 1] as const;
+        if (z > -2.2) return [lit_, Math.max(1, (Math.abs(y) < 0.6 ? 6 : 5) - far)] as const;
+        if (z > -4.9 && Math.abs(y) > 1.9) return [lit_, y < 0 ? 3 : 1] as const;
+        return [lit_, Math.max(1, 5 - far)] as const;
+      } });
       const ROW = [[1.2, 3.7, 5.4], [-0.8, 3.7, 6.4], [-2.4, 3.2, 7.0], [-4.4, 2.8, 7.2], [-6.4, 2.5, 7.4], [-8.8, 1.5, 7.0]] as const, COL = [-3.4, -2.2, 0, 2.2, 3.4];
       const at_ = (i: number, j: number): V3 => at3(c, ff, ROW[i][2] - [2.6, 0.5, 0, 0.5, 2.6][j], fl, (COL[j] / 3.4) * ROW[i][1], fu, ROW[i][0]);
-      for (let i = 0; i + 1 < ROW.length; i++) for (let j = 0; j < 4; j++) b.quad('chin', skin, at_(i, j), at_(i, j + 1), at_(i + 1, j + 1), at_(i + 1, j), 0, -1, [COL[j], ROW[i][0], COL[j + 1], ROW[i + 1][0]]);
+      for (let i = 0; i + 1 < ROW.length; i++) for (let j = 0; j < 4; j++) b.quad('chin', o.face ? lit_ : skin, at_(i, j), at_(i, j + 1), at_(i + 1, j + 1), at_(i + 1, j), 0, -1, [COL[j], ROW[i][0], COL[j + 1], ROW[i + 1][0]]);
       // (two embers far back, one lower and smaller, rose; seen only now and then, and when he strikes)
-      const seen_ = x.eyes > 1.25 ? 1 : x.eyes > 0.3 && Math.sin(t * 2.62 + 0.4) > 0.72 ? 0.6 : 0;
+      const seen_ = o.face || x.eyes > 1.25 ? 1 : x.eyes > 0.3 && Math.sin(t * 2.62 + 0.4) > 0.72 ? 0.6 : 0;
       if (seen_ * lamp > 0.1) for (const S of [1, -1]) {
-        const e = at3(c, ff, 3.9, fl, S * 2.5 + 0.25, fu, S > 0 ? 2.7 : 1.9), g = (S > 0 ? 0.95 : 0.7) * (0.8 + 0.3 * seen_), hot = seen_ > 0.8 && S > 0 ? 3 : 2;
+        const e = at3(c, ff, 3.9, fl, S * 2.5 + 0.25, fu, S > 0 ? 2.7 : 1.9), g = (o.face ? 1.05 : S > 0 ? 0.95 : 0.7) * (0.8 + 0.3 * seen_), hot = o.face ? 4 : seen_ > 0.8 && S > 0 ? 3 : 2;
         b.quad(`eye${S}`, fire, at3(e, fl, -g), at3(e, fu, -g * 0.7), at3(e, fl, g), at3(e, fu, g * 0.7), 0, -1, [hot, 0, hot, 0]);
       }
     } else if (x.eyes * lamp > 0.1) for (const S of [1, -1]) {

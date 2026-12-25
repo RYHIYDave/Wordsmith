@@ -4,10 +4,12 @@
 // how far they are from his shoulder: so nothing slides, floats or sinks.
 import { clamp } from './fleshmancer_anew';
 import type { FaFrame, FaMore } from './fleshmancer_anew';
-import { boneOf, skullSolid } from './fleshmancer_anew';
+import { boneOf, skullSolid, staffOfAnew } from './fleshmancer_anew';
 import { REST, frameOf } from './fleshmancer_anew_moves';
 import type { FaMove, Pose } from './fleshmancer_anew_moves';
-import { cuffOf, greatHand, greatRib, limb, waxStuff, wrap } from './fleshmancer_fight';
+import { cuffOf, greatRib, limb, waxStuff, wrap } from './fleshmancer_fight';
+import { handNow } from './fleshmancer_hand';
+import { litByFire } from './fleshmancer_lit';
 import { BIG } from './fleshmancer_fight_moves';
 import { along } from './anew_solid';
 import type { Solid7 } from './anew_solid';
@@ -17,8 +19,8 @@ import type { Skeleton, V3 } from './skeleton';
 
 type Mats = Record<string, number>;
 const at3 = (p: V3, ...a: (V3 | number)[]): V3 => { let q = p; for (let i = 0; i < a.length; i += 2) q = add(q, mul(a[i] as V3, a[i + 1] as number)); return q; };
-/** The great hand: its wrist on the floor's own ground, its way, how its back looks, shut, where the elbow goes. */
-export interface Great { w: V3; d: V3; n: V3; c: number; p: V3 }
+/** The great hand: its wrist on the floor's own ground, its way, how its back looks, shut, where the elbow goes; `on`: it stands on the floor, on its spread fingers or on its knuckles. */
+export interface Great { w: V3; d: V3; n: V3; c: number; p: V3; on?: 'open' | 'fist'; spread?: number }
 /** A foot: its heel's place, where its toes look (degrees to his left), how far the heel is up (degrees, 90 on the toes' tips), the knee's way. */
 export interface Foot { at: V3; to?: number; heel?: number; knee?: V3 }
 export interface Moment {
@@ -27,18 +29,25 @@ export interface Moment {
   staff: { foot: V3; way: V3; high: number; left?: boolean; up?: boolean } | null;
   /** What the cloth does: where its hem has gone from hanging, how short it is drawn up, how wide. */
   blown?: V3; short?: number; wide?: number;
+  /** How far his staff's fire carries on him, how strong. */
+  fire?: { r?: number; k?: number };
   /** The second body: carried by the right one of his two great arms, the left one gone. */
   second?: boolean;
 }
-const SHIN = 20, THIGH = 20;
+/** What throws no shadow from the staff's fire: what holds it, and the thin bones round his hood. */
+const HOLDS = /^(skull|staff|crook|neckbone|ferrule|spur|rib|spine|handR|fringe)/;
+const SHIN = 18.5, THIGH = 18.5;
 /** HIS OWN LEGS: grey skin on bone, wound in strips of robe from the ankle up, bare long toes: what one sees under the torn hem. */
-function legs(b: Solid7, m: Mats, s: Skeleton, F: readonly [Foot, Foot]): void {
+function legs(b: Solid7, m: Mats, s: Skeleton, F: readonly [Foot, Foot], air: V3): void {
   const [hf, hl, hu] = s.hips;
   F.forEach((f, k) => {
     const S = k ? -1 : 1, a = ((f.to ?? S * 18) * Math.PI) / 180, up = ((f.heel ?? 0) * Math.PI) / 180, fw: V3 = [Math.cos(a), Math.sin(a), 0], sd: V3 = [-Math.sin(a), Math.cos(a), 0];
     const toes: V3 = norm([fw[0] * Math.cos(up), fw[1] * Math.cos(up), -Math.sin(up)]), top = cross(toes, sd), ankle = at3(f.at, top, 5, toes, 1.5);
     const hip = at3(s.pelvis, hl, S * 4.6, hu, -1.5), r = reach(hip, ankle, THIGH, SHIN, f.knee ?? norm(at3(fw, sd, S * 0.25))), kn = r.mid, an = r.end, heel = add(f.at, sub(an, ankle));
-    boneOf(b, `th${k}`, m.hide, hip, kn, 3.6, 2.8);
+    // (the robe goes with the leg: tight over the thigh, and from the knee it hangs, or flies, in folds, its hem torn)
+    { const dn = norm(at3([0, 0, -1], air, 1.6)), out = norm(sub(at3(kn, dn, -dot(sub(kn, hip), dn)), hip), fw), C: V3[] = [hip, lerp3(hip, kn, 0.45), at3(kn, out, 0.6), at3(kn, dn, 5.5, out, 0.8), at3(kn, dn, 11.5, out, 0.4)], W = [4.4, 4.6, 4.2, 5.0, 5.9];
+      const rows = C.map((c, i) => { const t = i < 2 ? norm(sub(kn, hip)) : i === 2 ? norm(add(norm(sub(kn, hip)), dn)) : dn, x = norm(sub(out, mul(t, dot(out, t))), fw), y = cross(t, x); return Array.from({ length: 12 }, (_, j) => { const g = (j / 12) * Math.PI * 2, r = W[i] * (1 + (i > 2 ? 0.16 : 0.06) * [1, 0.2, -1, -0.2][j % 4]); return at3(c, x, Math.cos(g) * r, y, Math.sin(g) * r, dn, i === 4 ? [3.4, 0.6, 1.8, -0.8][j % 4] * (0.5 + hash(j, k, 8)) : 0); }); });
+      b.loft(`th${k}`, m.wool, rows, { back: m.lining, cap: [true, false], dk: (i, j) => (j % 4 === 1 || j % 4 === 2 ? -0.09 : 0.04) - (i > 2 ? 0.02 : 0) }); }
     const P = [0, 0.2, 0.45, 0.7, 1].map((u) => lerp3(kn, an, u)), W = [3.0, 3.5, 3.1, 2.3, 2.0], back = mul(fw, -1);
     b.loft(`sh${k}`, m.old, along(P.map((p, i) => ({ p: at3(p, back, i === 1 || i === 2 ? 0.8 : 0), x: W[i], y: W[i] * 0.92 })), fw, 8), { cap: [true, true], dk: (_i, j) => (j % 4 === 2 ? -0.12 : 0.02) });
     // (the strips: each a little askew, one end hanging)
@@ -57,7 +66,7 @@ function one(b: Solid7, m: Mats, s: Skeleton, q: Great): V3 {
   const r = reach(root, q.w, UP1, FORE1, q.p), e = r.mid, w = r.end;
   const L = limb(b, 'great', wax, [P([-5, -4, -6]), root, add(lerp3(root, e, 0.5), [0, 1, 1.5]), e, add(lerp3(e, w, 0.45), [0, 0, 0.5]), w], [R * 0.8, R * 1.1, R, R * 0.84, R * 1.05, R * 0.66], [0, 0, 1], 2, 14);
   wrap(b, 'gw1', m.trim, L, 6, R * 1.12, [0, 0, 1], 1.5); cuffOf(b, L, 13, R * 0.8, [0, 0, 1]);
-  greatHand(b, 'ghand', { wax, bone: m.bone }, { w, d: q.d, n: q.n, curl: q.c, big: 24, side: 1, spread: 1.15 });
+  handNow(b, 'ghand', { w, d: q.d, n: q.n, big: 26, side: 1, how: q.on ?? q.c, spread: q.spread ?? 1.1 });
   return w;
 }
 const UP2 = 42, FORE2 = 77;
@@ -73,7 +82,7 @@ function two(b: Solid7, m: Mats, s: Skeleton, q: Great): V3 {
   for (const j of [4, 6]) for (const h of [1, -1]) { const p = L[j], t = norm(sub(L[j + 1], L[j - 1])), o = norm(sub([-0.3, 0, 1], mul(t, dot([-0.3, 0, 1], t))), [0, 0, 1]), y = cross(t, o); greatRib(b, `hoop${j}${h}`, m.old, [at3(p, o, 14, y, h * 1.5), at3(p, o, 10, y, h * 11), at3(p, o, 0, y, h * 14), at3(p, o, -9, y, h * 10)], 1.7, t, 7, 0.5); }
   boneOf(b, 'ulna', m.bone, at3(e, norm(sub(e, lerp3(root, w, 0.5))), 9), at3(L[13], norm(sub(e, lerp3(root, w, 0.5))), 13), 2.6, 1.7);
   skullSolid(b, 'sk', { bone: m.old, black: m.black, fire: m.fire }, at(-7, S * 25, 12), cf, cl, cu, 0.5, 0.02, 0.95);
-  greatHand(b, 'twoh', { wax, bone: m.bone }, { w, d: q.d, n: q.n, big: 24, curl: q.c, thumb: 0.1, spread: 1.25, side: S });
+  handNow(b, 'twoh', { w, d: q.d, n: q.n, big: 27, side: S, how: q.on ?? q.c, thumb: 0.1, spread: q.spread ?? 1.2, skins: [1, 0, 3] });
   return w;
 }
 export function moment(q: Moment): { fr: FaFrame; o: FaMore; wrist: () => V3 } {
@@ -87,48 +96,54 @@ export function moment(q: Moment): { fr: FaFrame; o: FaMore; wrist: () => V3 } {
   const n = fr.hang.c.length, L = 5.2 * (1 - (q.short ?? 0.12)), bl = q.blown ?? [0, 0, 0], dn = norm(add(mul(s.hips[2], -0.45), [0, 0, -0.55])); let c = s.pelvis;
   fr.hang = { ...fr.hang, c: fr.hang.c.map((_, i) => { const k = (i + 1) / n; c = add(c, mul(norm(add(dn, mul(bl, k ** 1.2))), L)); return [c[0], c[1], Math.max(c[2], 5)] as V3; }), flare: fr.hang.flare.map((w, i) => w * (1 + (q.wide ?? 0.12) * ((i + 1) / n))), turn: fr.hang.turn.map(() => (P.yaw ?? 0) * 0.8) };
   let wr: V3 = [0, 0, 0];
-  return { fr, o: { k: BIG, again: true, noLeft: !q.second, gone: q.second ? [] : [], add: (b, m, sk) => { legs(b, m as Mats, sk, q.feet); wr = (q.second ? two : one)(b, m as Mats, sk, q.arm); } }, wrist: () => wr };
+  return { fr, o: { k: BIG, again: true, face: true, noLeft: !q.second, gone: q.second ? [] : [], add: (b, m, sk) => { legs(b, m as Mats, sk, q.feet, q.blown ?? [0, 0, 0]); wr = (q.second ? two : one)(b, m as Mats, sk, q.arm); const f = staffOfAnew(sk, fr.x); litByFire(b, [{ at: at3(f.skull, f.way, 7), r: q.fire?.r ?? 62, k: q.fire?.k ?? 1.1, skip: HOLDS }]); } }, wrist: () => wr };
 }
 // --- HOW A GREAT HAND LIES ------------------------------------------------------------------------------------------------------------------------------
-/** On its knuckles: the wrist straight over them. */
-const FIST = (x: number, y: number, z = 27, lean: V3 = [0, 0, 0]): Pick<Great, 'w' | 'd' | 'n' | 'c'> => ({ w: [x, y, z], d: norm(add([0.62, 0.04, -0.8], lean)), n: norm([0.8, 0.1, 0.62]), c: 0.6 });
-const UPR: V3 = [0.02, -0.06, 1];
+/** Stood on its spread fingers, its wrist over (x, y): the picked way, for act one as for act two (a child names it at once; the fist of tools/flesh_hands_look.ts he does not). `lean`: where
+ * its way goes from straight ahead; `up`: how high the wrist. */
+const OPEN = (x: number, y: number, up = 17, lean: V3 = [0, 0, 0]): Pick<Great, 'w' | 'd' | 'n' | 'c' | 'on'> => ({ w: [x, y, up], d: norm(add([0.95, 0.16, -0.24], lean)), n: [0.25, 0, 1], c: 0, on: 'open' });
 export const MOMENTS: Readonly<Record<string, Moment>> = {
-  // --- ACT ONE: HE STANDS. The knuckles on the floor beside him, that shoulder pulled down; he hangs away from it to the other side, on two wide feet; the staff his third leg.
-  stand: { pose: { py: -9, pz: -6, roll: -10, side: 16, twist: 6, bend: 12, pitch: 4, faceTurn: 8, faceUp: 2, heat: 0.95 }, arm: { ...FIST(15, 32), p: [-0.7, 1, 0.3] }, feet: [{ at: [-3, 6, 0], to: 28 }, { at: [1, -24, 0], to: -30 }], staff: { foot: [16, -36, 0], way: [-0.1, 0.14, 1], high: 42 } },
-  // --- HE WALKS. 1 the knuckles go down ahead of him, all of him leaning on them
-  walk1: { pose: { px: 0, py: -3, pz: -7, pitch: 24, bend: 20, roll: 4, side: 8, twist: -26, faceUp: 14, heat: 1 }, arm: { ...FIST(50, 38, 26, [0.1, 0.05, 0]), p: [-0.3, 1, 0.5] }, feet: [{ at: [-22, 8, 6], heel: 48 }, { at: [2, -14, 0] }], staff: { foot: [-14, -30, 3], way: [0.42, 0.1, 1], high: 44 , up: true }, blown: [-0.35, 0, 0] },
-  // 2 he swings himself past them: both feet off the floor, all his weight on the arm
-  walk2: { pose: { px: 36, py: 2, pz: 9, pitch: -6, bend: 10, roll: 10, side: 6, twist: 4, faceUp: 4, heat: 1.1 }, arm: { ...FIST(50, 38), p: [-0.6, 1, 0.5] }, feet: [{ at: [50, 2, 14], heel: -14, knee: [1, 0.2, 0.6] }, { at: [44, -14, 12], heel: -10, knee: [1, -0.2, 0.6] }], staff: { foot: [20, -38, 12], way: [0.5, 0.12, 1], high: 42 , up: true }, blown: [-0.8, 0, 0.1] },
-  // 3 down on both feet, wide, the knees taking it; the arm is behind him now
-  walk3: { pose: { px: 70, py: -4, pz: -12, pitch: 18, bend: 22, roll: -2, side: 8, twist: 26, faceUp: 14, heat: 1.1 }, arm: { ...FIST(46, 40, 27, [-0.3, 0.1, 0]), p: [-0.6, 0.8, 0.8] }, feet: [{ at: [72, 9, 0], to: 24 }, { at: [80, -20, 0], to: -26 }], staff: { foot: [98, -30, 0], way: [-0.2, 0.1, 1], high: 40 }, blown: [-0.25, 0, 0], short: 0.2 },
+  // --- ACT ONE: HE STANDS. The hand on the floor beside him, that shoulder pulled down; he hangs away from it to the other side, on two wide feet; the staff his third leg.
+  stand: { pose: { py: -10, pz: -5, roll: -11, side: 16, twist: 6, bend: 11, pitch: 3, faceTurn: 10, faceUp: 4, heat: 1.05 }, arm: { ...OPEN(20, 34, 17, [0, 0.08, 0]), p: [-0.7, 1, 0.5] }, feet: [{ at: [-2, 5, 0], to: 28 }, { at: [2, -25, 0], to: -30 }], staff: { foot: [16, -37, 0], way: [-0.1, 0.15, 1], high: 42 } },
+  // --- HE WALKS. 1 the great hand goes down ahead of him, all of him leaning on it
+  walk1: { pose: { px: 0, py: -3, pz: -6, pitch: 25, bend: 20, roll: 4, side: 8, twist: -28, faceUp: 16, heat: 1.1 }, arm: { ...OPEN(42, 36), p: [-0.3, 1, 0.6] }, feet: [{ at: [-24, 8, 5], heel: 50 }, { at: [2, -14, 0] }], staff: { foot: [-14, -30, 3], way: [0.42, 0.1, 1], high: 44, up: true }, blown: [-0.35, 0, 0] },
+  // 2 he swings himself past it: both feet off the floor, all his weight on the arm
+  walk2: { pose: { px: 36, py: 0, pz: 11, pitch: -8, bend: 8, roll: 12, side: 6, twist: 4, faceUp: 4, heat: 1.2 }, arm: { ...OPEN(42, 36), p: [-0.6, 1, 0.5] }, feet: [{ at: [52, 1, 17], heel: -16, knee: [1, 0.2, 0.6] }, { at: [45, -15, 13], heel: -10, knee: [1, -0.2, 0.6] }], staff: { foot: [20, -38, 14], way: [0.5, 0.12, 1], high: 42, up: true }, blown: [-0.8, 0, 0.1] },
+  // 3 down on both feet, wide, the knees taking it; the arm is behind him now, its heel lifted off the floor
+  walk3: { pose: { px: 72, py: -5, pz: -12, pitch: 16, bend: 20, roll: -4, side: 10, twist: 30, faceUp: 16, faceTurn: -14, heat: 1.2 }, arm: { ...OPEN(44, 38, 21, [-0.1, 0.12, -0.25]), p: [-0.5, 0.9, 0.9] }, feet: [{ at: [74, 9, 0], to: 24 }, { at: [82, -21, 0], to: -26 }], staff: { foot: [99, -32, 0], way: [-0.2, 0.12, 1], high: 40 }, blown: [-0.25, 0, 0], short: 0.2 },
   // 4 hip and shoulder wrenched round: the arm comes off the floor, dragged after him, he is nearly pulled over by it
-  walk4: { pose: { px: 76, py: -14, pz: -10, pitch: 14, bend: 16, roll: -26, side: -10, twist: -20, faceUp: 6, faceTurn: 14, heat: 1.3, jaw: 0.5 }, arm: { w: [62, 48, 33], d: [0.2, 0.75, -0.6], n: [0.2, 0.5, 0.8], c: 0.6, p: [-0.6, 0.2, 1] }, feet: [{ at: [64, 3, 5], heel: 40, to: 20 }, { at: [82, -26, 0], to: -20 }], staff: { foot: [98, -44, 0], way: [-0.12, 0.3, 1], high: 38 }, blown: [-0.2, 0.3, 0], short: 0.15 },
+  walk4: { pose: { px: 76, py: -15, pz: -9, pitch: 12, bend: 12, roll: -27, side: -12, twist: -18, faceUp: 6, faceTurn: 16, heat: 1.4, jaw: 0.5 }, arm: { w: [62, 47, 36], d: [0.35, 0.7, -0.62], n: [0.3, 0.5, 0.8], c: 0.34, p: [-0.6, 0.2, 1] }, feet: [{ at: [64, 3, 5], heel: 42, to: 20 }, { at: [83, -27, 0], to: -20 }], staff: { foot: [99, -46, 0], way: [-0.12, 0.3, 1], high: 38 }, blown: [-0.2, 0.3, 0], short: 0.15 },
   // 5 it swings forward round him, and he hangs back from it on the staff and one foot
-  walk5: { pose: { px: 74, py: -10, pz: -5, pitch: -12, bend: -6, roll: -10, side: -4, twist: -34, faceUp: 0, faceTurn: 6, heat: 1.2 }, arm: { w: [106, 48, 42], d: [0.85, 0.25, -0.35], n: [-0.1, 0.5, 0.9], c: 0.55, p: [0, 1, -0.3] }, feet: [{ at: [92, 6, 8], heel: -20, to: 8, knee: [1, 0, 0.8] }, { at: [72, -20, 0], to: -20 }], staff: { foot: [62, -44, 0], way: [0.16, 0.3, 1], high: 40 }, blown: [0.3, 0.1, 0] },
-  // --- HIS EVERYDAY BLOW. 1 turned right away from you, low, the hand on the floor behind him: he is about to throw himself round
-  blow1: { pose: { px: -6, py: -6, pz: -15, yaw: 44, pitch: 14, bend: 26, roll: -4, side: 4, twist: 44, faceTurn: -58, faceUp: 6, heat: 1.2 }, arm: { w: [-46, 28, 11], d: [-0.9, 0.2, -0.25], n: [-0.3, 0.2, 0.9], c: 0.5, p: [0, 0.8, 0.8] }, feet: [{ at: [-22, 6, 0], to: 70 }, { at: [14, -16, 0], to: 6 }], staff: { foot: [26, -30, 0], way: [-0.35, 0.12, 1], high: 34 }, short: 0.2 },
-  // 2 round: it leaves the floor and climbs behind him; he is bent back under it like a bow, up on his toes
-  blow2: { pose: { px: 0, py: -4, pz: 2, yaw: 12, pitch: -20, bend: -26, roll: -8, side: -8, twist: 30, faceTurn: -10, faceUp: 10, heat: 1.8, jaw: 0.8, eyes: 2 }, arm: { w: [-46, 22, 88], d: [-0.7, 0, 0.75], n: [-0.8, 0.2, -0.6], c: 0.2, p: [-0.4, 1, -0.3] }, feet: [{ at: [-14, 8, 7], heel: 55 }, { at: [12, -12, 4], heel: 30, to: -4 }], staff: { foot: [24, -32, 4], way: [-0.3, 0.2, 1], high: 40 , up: true }, blown: [0.25, 0, 0] },
+  walk5: { pose: { px: 74, py: -11, pz: -4, pitch: -13, bend: -8, roll: -11, side: -6, twist: -34, faceUp: 2, faceTurn: 8, heat: 1.3 }, arm: { w: [108, 47, 40], d: [0.9, 0.2, -0.3], n: [0.1, 0.35, 0.95], c: 0.22, p: [0, 1, -0.2], spread: 1.25 }, feet: [{ at: [94, 6, 9], heel: -22, to: 8, knee: [1, 0, 0.8] }, { at: [72, -21, 0], to: -20 }], staff: { foot: [62, -46, 0], way: [0.16, 0.32, 1], high: 40 }, blown: [0.3, 0.1, 0] },
+  // --- TWO BLOWS OUT OF ONE WIND-UP: turned right away from you, low, the hand on the floor behind him: he is about to throw himself round
+  wind: { pose: { px: -6, py: -8, pz: -14, yaw: 40, pitch: 16, bend: 24, roll: -8, side: 4, twist: 42, faceTurn: -58, faceUp: 8, heat: 1.4, eyes: 2 }, arm: { ...OPEN(-42, 30, 17), d: norm([-0.92, 0.3, -0.24]), n: [-0.25, 0, 1], p: [0, 0.8, 0.9] }, feet: [{ at: [-22, 6, 0], to: 70 }, { at: [16, -18, 0], to: 4 }], staff: { foot: [29, -32, 0], way: [-0.35, 0.12, 1], high: 34 }, short: 0.2 },
+  // --- THE SWING, the everyday one. 2 level, low, the hand a foot over the stones: he lies back against it with all he has, his heels dug in
+  swing2: { pose: { px: -10, py: -8, pz: -12, yaw: 2, pitch: -16, bend: -10, roll: -14, side: -8, twist: -14, faceTurn: -52, faceUp: 6, heat: 1.8, jaw: 0.8, eyes: 2, rhx: -12, rhy: -18, rhz: 2 }, arm: { w: [60, 6, 16], d: [0.88, 0.44, -0.04], n: [0.12, 0.36, 0.92], c: 0.06, p: [0, 0.5, 1], spread: 1.4 }, feet: [{ at: [20, 8, 0], heel: -20, to: 12 }, { at: [-20, -22, 0], to: -34 }], staff: { foot: [-6, -34, 14], way: [-0.85, -0.12, 0.42], high: 36, up: true }, blown: [0.1, 0.6, 0.05], wide: 0.25 },
+  // 3 past you and on round: it has him now. He is dragged after it, one leg flung out in a long stride
+  swing3: { pose: { px: 24, py: -14, pz: -6, yaw: -42, pitch: 26, bend: 6, roll: 4, side: 2, twist: -8, faceTurn: -66, faceUp: 14, heat: 1.7, jaw: 1, eyes: 2, rhx: -14, rhy: -14, rhz: 8 }, arm: { w: [94, -54, 17], d: [0.9, -0.42, -0.06], n: [0.2, 0.25, 0.95], c: 0.08, p: [0.2, 0.6, 1], spread: 1.35 }, feet: [{ at: [-4, 12, 7], heel: 74, to: -38, knee: [0.6, -0.4, -0.8] }, { at: [34, -34, 0], to: -44 }], staff: { foot: [26, -50, 8], way: [-0.8, -0.1, 0.55], high: 38, up: true }, blown: [-0.7, 0.55, 0.1], wide: 0.2 },
+  // 4 the staff and one bent knee have caught him; he hangs there, panting, the great hand lying where it ran out
+  swing4: { pose: { px: 40, py: -34, pz: -13, yaw: -66, pitch: 2, bend: 16, roll: 12, side: 10, twist: 4, faceTurn: -84, faceUp: 4, heat: 0.8, jaw: 0.4 }, arm: { w: [100, -74, 15], d: [0.85, -0.5, -0.2], n: [0, 0, 1], c: 0, on: 'open', p: [0.2, 0.5, 0.7], spread: 1.1 }, feet: [{ at: [35, -14, 5], heel: 72, to: -62, knee: [0.3, -0.4, -1] }, { at: [46, -56, 0], to: -72 }], staff: { foot: [12, -58, 0], way: [0.16, 0.26, 1], high: 48 }, blown: [0, 0.1, 0], short: 0.05 },
+  // --- THE THROW, the big one. 2 round: it leaves the floor and climbs behind him; he is bent back under it like a bow, up on his toes
+  throw2: { pose: { px: 0, py: -4, pz: 2, yaw: 12, pitch: -20, bend: -26, roll: -8, side: -8, twist: 30, faceTurn: -10, faceUp: 10, heat: 1.8, jaw: 0.8, eyes: 2 }, arm: { w: [-46, 22, 88], d: [-0.7, 0, 0.75], n: [-0.8, 0.2, -0.6], c: 0.16, p: [-0.4, 1, -0.3] }, feet: [{ at: [-14, 8, 7], heel: 55 }, { at: [12, -12, 4], heel: 30, to: -4 }], staff: { foot: [24, -32, 4], way: [-0.3, 0.2, 1], high: 40, up: true }, blown: [0.25, 0, 0] },
   // 3 over the top: it takes him off his feet
-  blow3: { pose: { px: 14, py: 0, pz: 30, yaw: -6, pitch: 34, bend: 8, roll: 0, side: -4, twist: -16, faceUp: 14, heat: 2, jaw: 1, eyes: 2 }, arm: { w: [70, 10, 112], d: [0.85, 0, 0.35], n: [-0.4, 0, 0.9], c: 0.04, p: [-0.3, 1, 0.3] }, feet: [{ at: [-26, 9, 38], heel: 74, knee: [0.6, 0.3, -1] }, { at: [-14, -9, 26], heel: 66, knee: [0.8, -0.2, -0.6] }], staff: { foot: [2, -44, 30], way: [-0.62, -0.14, 0.72], high: 40 , up: true }, blown: [-0.9, 0, 0.35], short: 0.05 },
+  throw3: { pose: { px: 14, py: 0, pz: 30, yaw: -6, pitch: 34, bend: 8, roll: 0, side: -4, twist: -16, faceUp: 14, heat: 2, jaw: 1, eyes: 2 }, arm: { w: [70, 10, 112], d: [0.85, 0, 0.35], n: [-0.4, 0, 0.9], c: 0.04, p: [-0.3, 1, 0.3] }, feet: [{ at: [-26, 9, 38], heel: 74, knee: [0.6, 0.3, -1] }, { at: [-14, -9, 26], heel: 66, knee: [0.8, -0.2, -0.6] }], staff: { foot: [2, -44, 30], way: [-0.62, -0.14, 0.72], high: 40, up: true }, blown: [-0.9, 0, 0.35], short: 0.05 },
   // 4 flat, and it has flung him after it: he lies stretched out behind his own hand
-  blow4: { pose: { px: 34, py: 0, pz: -22, yaw: -4, pitch: 66, bend: 10, roll: 0, side: 0, twist: -14, faceUp: 34, heat: 1.6, jaw: 0.8, eyes: 2 }, arm: { w: [112, 12, 8], d: [0.98, 0.02, -0.06], n: [0.05, 0, 1], c: 0.02, p: [0, 0.8, 1] }, feet: [{ at: [-9, 12, 9], heel: 76, to: 14, knee: [0.4, 0.3, -1] }, { at: [-2, -11, 8], heel: 74, to: -14, knee: [0.4, -0.3, -1] }], staff: { foot: [30, -34, 4], way: [0.86, -0.34, 0.1], high: 36 }, blown: [-0.9, 0, 0], short: 0.05 },
+  throw4: { pose: { px: 34, py: 0, pz: -22, yaw: -4, pitch: 66, bend: 10, roll: 0, side: 0, twist: -14, faceUp: 34, heat: 1.6, jaw: 0.8, eyes: 2 }, arm: { ...OPEN(110, 12, 12), d: [0.98, 0.02, -0.12], n: [0.05, 0, 1], p: [0, 0.8, 1], spread: 1.25 }, feet: [{ at: [-9, 12, 9], heel: 76, to: 14, knee: [0.4, 0.3, -1] }, { at: [-2, -11, 8], heel: 74, to: -14, knee: [0.4, -0.3, -1] }], staff: { foot: [30, -34, 4], way: [0.86, -0.34, 0.1], high: 36 }, blown: [-0.9, 0, 0], short: 0.05 },
   // --- ACT TWO, ONE HAND LEFT: IT IS HIS CRUTCH. 1 he crouches on it, the elbow bent, his feet and the staff just holding the side where nothing is
-  crutch1: { second: true, pose: { px: 0, py: 4, pz: -2, pitch: 20, bend: 16, roll: 10, side: 4, twist: 8, faceUp: 8, heat: 1.5, jaw: 0.5, eyes: 2 }, arm: { w: [44, -24, 15], d: [0.9, -0.2, -0.2], n: [0.2, 0, 1], c: 0.14, p: [-0.8, -0.8, 0.9] }, feet: [{ at: [-10, 14, 2], heel: 26 }, { at: [2, -6, 1], heel: 20 }], staff: { foot: [14, 34, 0], way: [-0.12, -0.16, 1], high: 44, left: true } },
+  crutch1: { second: true, pose: { px: 0, py: 4, pz: -2, pitch: 20, bend: 16, roll: 10, side: 4, twist: 8, faceUp: 8, heat: 1.5, jaw: 0.5, eyes: 2 }, arm: { w: [44, -24, 17], d: [0.9, -0.2, -0.24], n: [0.2, 0, 1], c: 0.1, on: 'open', p: [-0.8, -0.8, 0.9] }, feet: [{ at: [-10, 14, 2], heel: 26 }, { at: [2, -6, 1], heel: 20 }], staff: { foot: [14, 34, 0], way: [-0.12, -0.16, 1], high: 44, left: true } },
   // 2 it straightens, and up he goes, his feet leaving the floor
-  crutch2: { second: true, pose: { px: 24, py: -2, pz: 32, pitch: 24, bend: 4, roll: -4, side: 2, twist: 0, faceUp: 6, heat: 1.8, jaw: 0.7, eyes: 2 }, arm: { w: [50, -22, 15], d: [0.9, -0.2, -0.2], n: [0.2, 0, 1], c: 0.1, p: [-0.7, -0.7, 0.6] }, feet: [{ at: [-10, 8, 34], heel: 70, knee: [0.9, 0.2, -0.4] }, { at: [2, -6, 28], heel: 60, knee: [1, 0, -0.2] }], staff: { foot: [4, 34, 20], way: [0.36, -0.1, 1], high: 42, left: true , up: true }, blown: [-0.5, 0, 0.1] },
+  crutch2: { second: true, pose: { px: 24, py: -2, pz: 32, pitch: 24, bend: 4, roll: -4, side: 2, twist: 0, faceUp: 6, heat: 1.8, jaw: 0.7, eyes: 2 }, arm: { w: [48, -22, 18], d: [0.9, -0.2, -0.26], n: [0.2, 0, 1], c: 0.1, on: 'open', p: [-0.7, -0.7, 0.6] }, feet: [{ at: [-10, 8, 34], heel: 70, knee: [0.9, 0.2, -0.4] }, { at: [2, -6, 28], heel: 60, knee: [1, 0, -0.2] }], staff: { foot: [4, 34, 20], way: [0.36, -0.1, 1], high: 42, left: true , up: true }, blown: [-0.5, 0, 0.1] },
   // 3 he swings through past it, legs first
-  crutch3: { second: true, pose: { px: 78, py: 0, pz: 20, pitch: -16, bend: 8, roll: -8, side: 4, twist: -10, faceUp: 2, heat: 1.8, jaw: 0.6, eyes: 2 }, arm: { w: [50, -26, 15], d: [0.9, -0.3, -0.25], n: [0.1, 0, 1], c: 0.2, p: [-0.4, -1, 0.7] }, feet: [{ at: [108, 9, 18], heel: -26, knee: [0.7, 0.2, 1] }, { at: [104, -8, 14], heel: -22, knee: [0.7, -0.1, 1] }], staff: { foot: [90, 36, 16], way: [-0.24, -0.12, 1], high: 42, left: true , up: true }, blown: [-0.6, 0, 0.15] },
+  crutch3: { second: true, pose: { px: 78, py: 0, pz: 20, pitch: -16, bend: 8, roll: -8, side: 4, twist: -10, faceUp: 2, heat: 1.8, jaw: 0.6, eyes: 2 }, arm: { w: [50, -26, 18], d: [0.9, -0.3, -0.28], n: [0.1, 0, 1], c: 0.1, on: 'open', p: [-0.4, -1, 0.7] }, feet: [{ at: [108, 9, 18], heel: -26, knee: [0.7, 0.2, 1] }, { at: [104, -8, 14], heel: -22, knee: [0.7, -0.1, 1] }], staff: { foot: [90, 36, 16], way: [-0.24, -0.12, 1], high: 42, left: true , up: true }, blown: [-0.6, 0, 0.15] },
   // 4 down on his feet and the staff, wobbling, the great arm still behind him
-  crutch4: { second: true, pose: { px: 104, py: 8, pz: -10, pitch: 18, bend: 18, roll: 16, side: 8, twist: -18, faceUp: 10, faceTurn: -8, heat: 1.4, jaw: 0.4, eyes: 2 }, arm: { w: [62, -52, 17], d: [0.5, -0.7, -0.4], n: [0.2, -0.2, 1], c: 0.4, p: [-0.2, -0.6, 1] }, feet: [{ at: [104, 22, 0], to: 28 }, { at: [112, -8, 0], to: -14 }], staff: { foot: [122, 40, 0], way: [-0.2, -0.22, 1], high: 40, left: true }, blown: [0.3, 0, 0], short: 0.18 },
+  crutch4: { second: true, pose: { px: 104, py: 8, pz: -10, pitch: 18, bend: 18, roll: 16, side: 8, twist: -18, faceUp: 10, faceTurn: -8, heat: 1.4, jaw: 0.4, eyes: 2 }, arm: { w: [62, -52, 21], d: [0.62, -0.62, -0.42], n: [0.2, -0.2, 1], c: 0.2, on: 'open', p: [-0.2, -0.6, 1] }, feet: [{ at: [104, 22, 0], to: 28 }, { at: [112, -8, 0], to: -14 }], staff: { foot: [122, 40, 0], way: [-0.2, -0.22, 1], high: 40, left: true }, blown: [0.3, 0, 0], short: 0.18 },
   // --- ITS BLOW IS A LEAP OFF IT. 1 right down on it, the elbow high behind him
-  leap1: { second: true, pose: { px: 4, py: 2, pz: -15, pitch: 30, bend: 24, roll: 6, side: 2, twist: 12, faceUp: 18, heat: 1.8, jaw: 0.5, eyes: 2 }, arm: { w: [36, -24, 14], d: [0.9, -0.2, -0.15], n: [0.2, 0, 1], c: 0.1, p: [-1, -0.7, 1] }, feet: [{ at: [-16, 14, 3], heel: 36 }, { at: [-6, -8, 2], heel: 30 }], staff: { foot: [14, 32, 0], way: [-0.1, -0.12, 1], high: 32, left: true }, short: 0.25 },
+  leap1: { second: true, pose: { px: 4, py: 2, pz: -15, pitch: 30, bend: 24, roll: 6, side: 2, twist: 12, faceUp: 18, heat: 1.8, jaw: 0.5, eyes: 2 }, arm: { w: [36, -24, 16], d: [0.9, -0.2, -0.2], n: [0.2, 0, 1], c: 0.1, on: 'open', p: [-1, -0.7, 1] }, feet: [{ at: [-16, 14, 3], heel: 36 }, { at: [-6, -8, 2], heel: 30 }], staff: { foot: [14, 32, 0], way: [-0.1, -0.12, 1], high: 32, left: true }, short: 0.25 },
   // 2 it throws him up: the arm straight under him, the hand just leaving the floor
   leap2: { second: true, pose: { px: 26, py: -8, pz: 72, pitch: 8, bend: -12, roll: -2, side: 0, twist: -8, faceUp: -4, heat: 2, jaw: 1, eyes: 2 }, arm: { w: [20, -24, 23], d: [0.35, -0.05, -1], n: [1, 0, 0.3], c: 0.12, p: [-1, -0.4, 0.1] }, feet: [{ at: [-4, 6, 72], heel: 78, knee: [1, 0.2, -0.3] }, { at: [2, -12, 64], heel: 76, knee: [1, -0.1, -0.1] }], staff: { foot: [30, 32, 62], way: [-0.5, 0.22, 0.8], high: 40, left: true , up: true }, blown: [-0.15, 0, -0.5], short: 0 },
   // 3 over: the whole man in the air behind the hand
   leap3: { second: true, pose: { px: 46, py: 0, pz: 92, pitch: 62, bend: 6, roll: 0, side: 0, twist: 12, faceUp: 30, heat: 2.2, jaw: 1, eyes: 2 }, arm: { w: [158, -16, 172], d: [0.9, 0, 0.12], n: [-0.1, 0, 1], c: 0.03, p: [-0.3, -0.6, 1] }, feet: [{ at: [-4, 12, 122], heel: 100, knee: [0.4, 0.3, -1] }, { at: [2, -8, 108], heel: 92, knee: [0.6, -0.2, -1] }], staff: { foot: [30, 38, 74], way: [-0.82, 0.3, 0.42], high: 40, left: true, up: true }, blown: [-0.7, 0, 0.75], short: 0 },
   // 4 flat down, and he after it
-  leap4: { second: true, pose: { px: 74, py: 0, pz: -18, pitch: 62, bend: 12, roll: 0, side: 0, twist: 14, faceUp: 32, heat: 2.2, jaw: 1, eyes: 2 }, arm: { w: [186, -12, 12], d: [0.98, 0, -0.1], n: [0.1, 0, 1], c: 0, p: [-0.1, -0.5, 1] }, feet: [{ at: [30, 12, 12], heel: 78, to: 14, knee: [0.4, 0.3, -1] }, { at: [38, -10, 9], heel: 74, to: -14, knee: [0.4, -0.3, -1] }], staff: { foot: [72, 36, 5], way: [0.86, 0.36, 0.12], high: 36, left: true }, blown: [-0.9, 0, 0.1], short: 0.05 },
+  leap4: { second: true, pose: { px: 74, py: 0, pz: -18, pitch: 62, bend: 12, roll: 0, side: 0, twist: 14, faceUp: 32, heat: 2.2, jaw: 1, eyes: 2 }, arm: { w: [184, -12, 13], d: [0.98, 0, -0.12], n: [0.1, 0, 1], c: 0, on: 'open', spread: 1.3, p: [-0.1, -0.5, 1] }, feet: [{ at: [30, 12, 12], heel: 78, to: 14, knee: [0.4, 0.3, -1] }, { at: [38, -10, 9], heel: 74, to: -14, knee: [0.4, -0.3, -1] }], staff: { foot: [72, 36, 5], way: [0.86, 0.36, 0.12], high: 36, left: true }, blown: [-0.9, 0, 0.1], short: 0.05 },
 };
-void clamp; void len; void UPR;
+void clamp; void len;
