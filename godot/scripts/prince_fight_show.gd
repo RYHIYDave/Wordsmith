@@ -33,6 +33,7 @@ bool open_at(sampler2D tex, vec2 uv) {
 	return i >= 7 && i < 91 && (i / 7 - 1) % 6 + 1 <= rents;
 }
 float rnd(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+float soft(vec2 q) { vec2 i = floor(q); vec2 f = fract(q); f = f * f * (3.0 - 2.0 * f); return mix(mix(rnd(i), rnd(i + vec2(1.0, 0.0)), f.x), mix(rnd(i + vec2(0.0, 1.0)), rnd(i + 1.0), f.x), f.y); }
 void fragment() {
 	if (cut_off(world)) {
 		discard;
@@ -54,11 +55,11 @@ void fragment() {
 			}
 			vec2 g = floor((world - yoke) / 2.0);
 			float far = clamp((length((world - yoke) * vec2(1.0, 1.06)) - 10.0) / 96.0, 0.0, 1.0);
-			// (the embers: small patches that brighten and crawl down the folds, more of them the hotter it is)
-			float beat = TIME * 5.0;
-			float live = mix(rnd(floor(g / vec2(3.0, 2.0)) + floor(beat)), rnd(floor(g / vec2(3.0, 2.0)) + floor(beat) + 1.0), fract(beat));
+			// (the embers: long patches that brighten and creep down the folds, more of them the hotter it is)
+			float ray = atan(g.x, g.y + 0.5);
+			float live = soft(vec2(ray * 17.0, length(g) / 8.0 - floor(TIME * 10.0) * 0.13)) * 0.7 + 0.3 * soft(vec2(ray * 41.0, length(g) / 3.0 - floor(TIME * 10.0) * 0.21));
 			float hot = max(heat, 0.0);
-			float t = 1.2 + float(tone) * 0.76 + far * 0.95 + heat * 1.4 + (live > 0.80 - 0.25 * hot + cold && tone > 1 ? 0.9 : 0.0) - 1.05 * cold;
+			float t = 1.6 + float(tone) * 0.62 + far * 0.62 + heat * 0.72 + (live > 0.68 - 0.12 * hot + cold ? 0.9 : 0.0) + cold * ((float(tone) - 3.4) * 0.42 - 1.75);
 			if (torn) {
 				t = 8.0 + 1.2 * rnd(floor(g / 2.0) + floor(TIME * 6.0)) - 5.0 * cold;
 			} else {
@@ -81,7 +82,7 @@ void fragment() {
 		c.rgb = rim ? vec3(0.44, 0.52, 0.86) : c.rgb * 0.68;
 	}
 	float l = dot(c.rgb, vec3(0.3, 0.59, 0.11));
-	c.rgb = mix(c.rgb, vec3(l * 0.98, l * 0.98, l * 1.08), grey) * (1.0 - 0.28 * dim);
+	c.rgb = mix(c.rgb, vec3(l * 0.98, l * 0.98, l * 1.08), grey) * (1.0 - 0.12 * dim);
 	if (hit.z > 0.0 && i > 0) {
 		float d = length((floor(world) - hit.xy) * vec2(1.0, 1.15));
 		c.rgb = mix(c.rgb, vec3(1.0, 0.96, 0.86), step(d + 9.0 * rnd(floor(world / 2.0)), 24.0 * hit.z) * 0.85);
@@ -148,7 +149,7 @@ uniform sampler2D sheet : filter_nearest, repeat_disable;
 uniform vec4 box;
 uniform float strong = 0.0;
 varying vec2 p;
-const vec3 FIRE[5] = vec3[5](vec3(0.72, 0.13, 0.10), vec3(0.93, 0.34, 0.12), vec3(1.0, 0.58, 0.18), vec3(1.0, 0.80, 0.36), vec3(1.0, 0.95, 0.72));
+const vec3 FIRE[4] = vec3[4](vec3(0.72, 0.13, 0.10), vec3(0.93, 0.34, 0.12), vec3(1.0, 0.58, 0.18), vec3(1.0, 0.82, 0.38));
 void vertex() { p = VERTEX; }
 float h(vec2 q) { return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }
 float vn(vec2 q) { vec2 i = floor(q); vec2 f = fract(q); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + 1.0), f.x), f.y); }
@@ -167,12 +168,20 @@ void fragment() {
 		vec2 root = vec2(q.x + sin(up * 0.13 + beat * 0.9 + q.x * 0.05) * up * 0.14, q.y + up);
 		if (!cloth(root)) continue;
 		float n = vn(vec2(root.x / 8.0, beat * 0.37 + root.y / 90.0));
-		float high = 46.0 * strong * pow(n, 2.1) * (0.7 + 0.5 * vn(vec2(root.x / 31.0, beat * 0.21)));
+		float high = 58.0 * strong * pow(n, 2.1) * (0.7 + 0.5 * vn(vec2(root.x / 31.0, beat * 0.21)));
 		if (up < high) best = max(best, 1.0 - up / high);
 	}
-	// (inside the cloth it burns in patches only)
-	if (best <= 0.0 || cloth(q) && vn(q / vec2(9.0, 13.0) + vec2(0.0, beat * 0.45)) < 0.56) discard;
-	COLOR = vec4(FIRE[clamp(int(best * 4.4 + 0.6 * h(floor(q / 4.0) + beat)), 0, 4)], 1.0);
+	// (over the cloth itself a few tongues climb, red to gold, and the cloth is seen between them; it is past its edge that they stand up)
+	float tone;
+	if (cloth(q)) {
+		float f = vn(vec2((q.x + 3.0 * sin(q.y * 0.11 + beat * 0.8)) / 6.5, q.y / 19.0 + beat * 0.55)) * (0.75 + 0.25 * vn(vec2(q.x / 27.0, beat * 0.3)));
+		if (f < 0.60 || strong < 0.3) discard;
+		tone = 0.6 + (f - 0.60) * 9.0;
+	} else {
+		if (best <= 0.0) discard;
+		tone = best * 3.7;
+	}
+	COLOR = vec4(FIRE[clamp(int(tone), 0, 3)], 1.0);
 }
 """
 static var _flames: Shader
@@ -201,7 +210,7 @@ static func burns(m, sprite: Sprite2D) -> void:
 	if not f.visible:
 		return
 	var box: Rect2 = sprite.texture.region
-	f.polygon = PackedVector2Array([Vector2(-14, -46), Vector2(box.size.x + 14, -46), Vector2(box.size.x + 14, box.size.y), Vector2(-14, box.size.y)])
+	f.polygon = PackedVector2Array([Vector2(-14, -58), Vector2(box.size.x + 14, -58), Vector2(box.size.x + 14, box.size.y), Vector2(-14, box.size.y)])
 	f.position = sprite.position + sprite.offset * sprite.scale
 	f.scale = sprite.scale
 	f.material.set_shader_parameter("sheet", sprite.texture.atlas)
@@ -219,7 +228,7 @@ static func tell(mat: ShaderMaterial, m) -> void:
 	mat.set_shader_parameter("bare", r.bare)
 	var h = r.hall
 	if h != null and is_instance_valid(h):
-		mat.set_shader_parameter("grey", h.grey * (0.85 if r.get("clock") == null or r.doing() != "caught" else 0.35))
+		mat.set_shader_parameter("grey", h.grey * (0.85 if r.get("clock") == null or r.doing() != "caught" else (0.74 if r.clock_t < 0.62 else 0.3)))
 		mat.set_shader_parameter("dim", h.gloom if m.dead else 0.0)
 		mat.set_shader_parameter("cold", h.cold() if m.dead else 0.0)
 		mat.set_shader_parameter("hit", h.hit_on(m))

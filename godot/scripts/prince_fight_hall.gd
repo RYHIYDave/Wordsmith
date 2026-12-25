@@ -176,7 +176,7 @@ void fragment() {
 				s.queue_free()
 		_near = 0.0
 		_far = 0.0
-		_look(0.0)
+		_look(0.0, true)
 		if place != null and is_instance_valid(place) and place.has_method("fought"):
 			place.fought(0.0)
 		_tell_place([]))
@@ -321,24 +321,24 @@ func _draw_hand() -> void:
 	var dark := Color(0.93, 0.27, 0.13, 0.95) if hot else Color(0.02, 0.01, 0.05, 0.82 if _sweeps >= 0.0 else 0.66)
 	var rim := Color(1.0, 0.78, 0.42) if hot else Color(0.86, 0.26, 0.16, 0.95)
 	# (a clock's own hand, the length of the hall: a broad shaft from the clock's foot, a ring, a great pointed head)
-	var parts := [[P.call(0.0, -0.36), P.call(0.56, -0.2), P.call(0.56, 0.2), P.call(0.0, 0.36)], [P.call(0.80, -1.05), P.call(1.0, 0.0), P.call(0.80, 1.05), P.call(0.83, 0.0)]]
-	var outer := PackedVector2Array()
-	var inner := PackedVector2Array()
+	var outer: Array = []
+	var inner: Array = []
 	for i in 33:
 		var q := TAU * i / 32.0
-		outer.append(P.call(0.68 + cos(q) * 1.75 / L, sin(q) * 1.45))
-		inner.append(P.call(0.68 + cos(q) * 1.12 / L, sin(q) * 0.86))
+		outer.append(P.call(0.60 + cos(q) * 1.75 / L, sin(q) * 1.5))
+		inner.append(P.call(0.60 + cos(q) * 1.10 / L, sin(q) * 0.88))
 	for i in 32:
 		_quad([outer[i], outer[i + 1], inner[i + 1], inner[i]], dark)
-	_quad([P.call(0.68 - 1.70 / L, -0.22), P.call(0.68 - 1.05 / L, -0.22), P.call(0.68 - 1.05 / L, 0.22), P.call(0.68 - 1.70 / L, 0.22)], dark)
-	_quad([P.call(0.68 + 1.05 / L, -0.22), P.call(0.84, -0.22), P.call(0.84, 0.22), P.call(0.68 + 1.05 / L, 0.22)], dark)
-	for q in parts:
-		_quad(q, dark)
+	var near := 0.60 - 1.72 / L
+	var over := 0.60 + 1.72 / L
+	_quad([P.call(0.0, -0.36), P.call(near, -0.22), P.call(near, 0.22), P.call(0.0, 0.36)], dark)
+	_quad([P.call(over, -0.22), P.call(0.83, -0.2), P.call(0.83, 0.2), P.call(over, 0.22)], dark)
+	_quad([P.call(0.81, -1.1), P.call(1.0, 0.0), P.call(0.83, 0.0)], dark)
+	_quad([P.call(0.83, 0.0), P.call(1.0, 0.0), P.call(0.81, 1.1)], dark)
+	# (its edge, all round it, none across it)
 	var w := 3.0 if hot else 2.0
-	for q in parts + [Array(outer), Array(inner)]:
-		var line := PackedVector2Array(q)
-		line.append(q[0])
-		_hand.draw_polyline(line, rim, w)
+	for line in [outer, inner, [P.call(near, -0.22), P.call(0.0, -0.36), P.call(0.0, 0.36), P.call(near, 0.22)], [P.call(over, -0.22), P.call(0.826, -0.2), P.call(0.81, -1.1), P.call(1.0, 0.0), P.call(0.81, 1.1), P.call(0.826, 0.2), P.call(over, 0.22)]]:
+		_hand.draw_polyline(PackedVector2Array(line), rim, w)
 
 
 func _quad(q: Array, c: Color) -> void:
@@ -577,14 +577,14 @@ var _sparks: Array = []
 
 
 ## THE CAMERA in the dance: a third closer, on the place between the two.
-func _look(dt: float) -> void:
+func _look(dt: float, away := false) -> void:
 	var hero = m.mgr.hero if is_instance_valid(m) else null
 	if hero == null or not is_instance_valid(hero) or hero._cam == null:
 		return
 	var was := _near + _far
-	_near = move_toward(_near, 1.0 if r.doing() == "hold" and not m.dead and hero.alive and m.cine == null else 0.0, dt * 3.4) if dt > 0.0 else 0.0
-	_far = move_toward(_far, 1.0 if r.clock > 0 and not m.dead and hero.alive and m.cine == null else 0.0, dt * 1.5) if dt > 0.0 else 0.0
-	if _near + _far <= 0.0 and was <= 0.0 and dt > 0.0:
+	_near = move_toward(_near, 1.0 if r.doing() == "hold" and not m.dead and hero.alive and m.cine == null else 0.0, dt * 3.4) if not away else 0.0
+	_far = move_toward(_far, 1.0 if r.clock > 0 and not m.dead and hero.alive and m.cine == null else 0.0, dt * 1.5) if not away else 0.0
+	if _near + _far <= 0.0 and was <= 0.0 and not away:
 		return
 	var k := _near * _near * (3.0 - 2.0 * _near)
 	var j := _far * _far * (3.0 - 2.0 * _far)
@@ -593,7 +593,7 @@ func _look(dt: float) -> void:
 	var box := Rect2(hero.position, Vector2.ZERO).expand(hero.position - Vector2(0, 80)).expand(him).expand(him - Vector2(0, 120)).expand(clock).expand(clock - Vector2(0, 176)).grow(26.0)
 	var z := clampf(minf(1266.0 / box.size.x, 584.0 / box.size.y), 0.78, 1.0)
 	hero._cam.zoom = Vector2.ONE * (1.0 + k / 3.0) * lerpf(1.0, z, j)
-	if dt > 0.0:
+	if not away:
 		hero._cam.offset += (Iso.to_screen(r._mid.x, r._mid.y) + Vector2(0, -22) - hero.position) * k
 		var half := Vector2(633.0, 292.0) / z - Vector2(70.0, 90.0)
 		hero._cam.offset += (box.get_center() - hero.position).clamp(-half, half) * j

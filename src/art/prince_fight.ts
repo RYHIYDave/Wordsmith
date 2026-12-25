@@ -54,7 +54,9 @@ function stuffs(b: Solid7): { burn: number; lining: number; glow: number } {
 }
 /** Which rent a place on it belongs to, 1 to 6 (0: none), and whether it is that rent's smouldering edge. */
 const FINE = 2, NR = 13 * FINE, NC = 36 * FINE;
-function rentAt(i0: number, j0: number): [number, boolean] {
+function rentAt(i0: number, j0: number, lie = 0): [number, boolean] {
+  // (down on the floor the cloth has fallen together: none of them gapes)
+  if (lie > 0.1) return [0, false];
   // (as told on a net of 13 by 36, whatever the cloth's own is)
   const i = i0 / FINE, j = j0 / FINE, NR = 13;
   for (let k = 0; k < RENTS; k++) {
@@ -70,8 +72,8 @@ export function cloak(b: Solid7, s: Skeleton, c: Cloak, view: View): void {
   const yaw = Math.atan2(f0[1], f0[0]) / D, up = upOf(view), side = turned((ab(turned(yaw)) < 60 ? 0 : yaw) + 180 - up) > 2 ? 1 : -1, seen = turned(up + side * 78 - (yaw + 180)), aside = c.aside > 0.2 && c.aside < 1 ? Math.max(c.aside, SHOWN[view] ?? 0) : c.aside, to = seen * aside, lag = c.lag * (c.aside > 0 ? side * -1 : 1);
   const cols: V3[][] = [];
   // (lying: it fell to one side of him, in folds of uneven width; its hem runs out far here and is drawn in there: no wheel, no flower)
-  const heap = (u: number): number => 1 + lie * (0.30 * Math.sin(u * 5.1 + 0.6) + 0.17 * Math.sin(u * 13.7 + 2.1) + 0.09 * Math.sin(u * 31 + 0.4));
-  const bent = (u: number): number => u + lie * (0.035 * Math.sin(u * 9.0 + 1.0) + 0.018 * Math.sin(u * 23 + 0.5));
+  const heap = (u: number): number => 1 + lie * (0.15 * Math.sin(u * 5.1 + 2.9) + 0.13 * Math.sin(u * 14.3 + 2.1) + 0.08 * Math.sin(u * 33 + 0.4));
+  const bent = (u: number): number => u + lie * Math.sin(Math.PI * u) * (0.035 * Math.sin(u * 9.0 + 1.0) + 0.018 * Math.sin(u * 23 + 0.5));
   for (let j = 0; j <= NC; j++) {
     const u = j / NC, a = (180 - c.wide + 2 * c.wide * bent(u) + to) * D, fold = Math.cos(u * Math.PI * 13 + lie * 2.4 * Math.sin(u * 7.3)), step = (c.long * heap(u) * (0.8 + 0.2 * Math.sin(Math.PI * u))) / NR;
     let p = at3(at3(neck, cu, -3.4 - 2.4 * Math.abs(Math.cos(a))), cf, Math.cos(a) * 8.6 - 0.5, cl, Math.sin(a) * 13.2);
@@ -88,7 +90,7 @@ export function cloak(b: Solid7, s: Skeleton, c: Cloak, view: View): void {
     cols.push(col);
   }
   for (let j = 0; j < NC; j++) for (let i = 0; i < NR; i++) {
-    const u = ((j / FINE) % 5.54) / 5.54, dk = (u < 0.5 ? 0.06 : -0.07) + (i === 0 ? -0.05 : 0), rim = j < FINE || j >= NC - FINE, [r, e] = rentAt(i, j), name = r ? `${e ? 'edge' : 'rent'}${r}` : 'cloak';
+    const u = ((j / FINE) % 5.54) / 5.54, dk = (u < 0.5 ? 0.06 : -0.07) + (i === 0 ? -0.05 : 0), rim = j < FINE || j >= NC - FINE, [r, e] = rentAt(i, j, lie), name = r ? `${e ? 'edge' : 'rent'}${r}` : 'cloak';
     b.quad(name, st.lining, cols[j][i], cols[j + 1][i], cols[j + 1][i + 1], cols[j][i + 1], rim ? dk - 0.12 : dk, st.burn, [j / NC, i / NR, (j + 1) / NC, (i + 1) / NR]);
   }
   void st.glow;
@@ -170,7 +172,7 @@ export const PF_MOVES: Record<string, PfMove> = {
   cut: move('pf_cut', 12, 1.7, [[0, TIP], [0.1, HURT], [0.3, { ...HURT, px: -26, pz: -13 }], [0.55, KNEEL], [0.8, { ...KNEEL, bend: 30 }], [1.05, { ...KNEEL, bend: 24, faceTurn: 16 }], [1.2, { ...KNEEL, bend: 28, faceTurn: -14 }], [1.7, {}]], [[0, { open: 0.8, wind: [-14, 0, 8], wide: 62 }], [0.1, { ...FLY, open: 0.8, lag: 20 }], [0.4, { open: 0.3, wind: [10, 0, 0] }], [0.7, { open: 0.08, wind: [-10, 0, 0], long: 90 }], [1.7, {}]]),
   give: move('pf_give', 15, 1.2, [[0, {}], [0.24, TOFACE], [0.36, TOFACE], [0.56, GIVE], [0.8, { ...GIVE, bend: 0, pz: -2 }], [0.94, WOUND], [1.02, FLING], [1.2, { ...FLING, twist: -46 }]], [[0, {}], [0.6, { wind: [-24, 0, 0] }], [0.94, { open: 0.3, lag: -30, wind: [-20, 0, 0] }], [1.04, { open: 0.5, lag: 50, wind: [-20, 0, 3], wide: 90 }], [1.2, { open: 0.36, lag: 30, wind: [-20, 0, 0] }]], { mask: [0.34, 1.0] }),
   // (his end: his own (art/prince_anew_moves.ts), and the cloak comes down with the coat)
-  die: { ...die0, name: 'pf_die', fps: 10, n: 37, cloak: cloakKeys([[0, {}], [0.1, { open: 0.5, wind: [14, 0, 4], wide: 90 }], [0.4, { open: 0.1, wind: [-16, 0, 0] }], [1.3, { open: 0.08, wind: [-10, 0, 0], long: 88 }], [1.6, { open: 0.16, wind: [-10, 0, 0], long: 84 }], [2.1, { open: 0.5, lag: -50, wide: 130, long: 78 }], [2.55, { open: 0.3, wide: 150, long: 78, lie: 0.3 }], [3.1, { open: 0.5, wide: 158, long: 76, lie: 1, wind: [-8, 0, 0] }], [3.7, { open: 0.5, wide: 158, long: 76, lie: 1, wind: [-8, 0, 0] }]]) },
+  die: { ...die0, name: 'pf_die', fps: 10, n: 37, cloak: cloakKeys([[0, {}], [0.1, { open: 0.5, wind: [14, 0, 4], wide: 90 }], [0.4, { open: 0.1, wind: [-16, 0, 0] }], [1.3, { open: 0.08, wind: [-10, 0, 0], long: 88 }], [1.6, { open: 0.16, wind: [-10, 0, 0], long: 84 }], [2.1, { open: 0.5, lag: -50, wide: 130, long: 78 }], [2.55, { open: 0.3, wide: 150, long: 78, lie: 0.3 }], [3.1, { open: 0.5, wide: 182, long: 73, lie: 1, wind: [-10, 4, 0] }], [3.7, { open: 0.5, wide: 182, long: 73, lie: 1, wind: [-10, 4, 0] }]]) },
 };
 export const PF_LISTS = Object.keys(PF_MOVES);
 void L0; void R0; void feetOf; void plant; void clamp;
@@ -192,7 +194,8 @@ export function paintPf(mv: string, i: number, view: View): PaintedPf {
   for (const g of b.glows) { g.a = mul(g.a, PF_K); g.b = mul(g.b, PF_K); g.r *= PF_K; }
   let x0 = 0, x1 = 0, y0 = 0, y1 = 0;
   for (const q of b.tris) for (const p of q.p) { const [X, Y] = st0.at(p); x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); }
-  const fog = (mv === 'three' && t > OFF) ? [] : fr.fog.map((p) => ({ ...p, p: mul(p.p, PF_K), q: mul(p.q, PF_K), r: p.r * PF_K }));
+  // (as he dies the grey goes up in one tall column of its own: godot/scripts/prince_fog.gd)
+  const fog = (mv === 'three' && t > OFF) || (mv === 'die' && t > 1.35) ? [] : fr.fog.map((p) => ({ ...p, p: mul(p.p, PF_K), q: mul(p.q, PF_K), r: p.r * PF_K }));
   for (const p of fog) { const [X, Y] = st0.at(p.p); x0 = Math.min(x0, X - p.r); x1 = Math.max(x1, X + p.r); y0 = Math.min(y0, Y - p.r); y1 = Math.max(y1, Y + p.r); }
   const on = (v: number): number => v + ((2 - (v % 4) + 4) % 4), ax = on(Math.ceil(-x0) + 6), ay = on(Math.ceil(-y0) + 6), W = ax + Math.ceil(x1) + 6, H = ay + Math.ceil(y1) + 6, st = stage(EIGHT_VIEW[view], ax, ay, { w: W, h: H });
   const dr = paint7(b, st, [], W, H, null), kind = new Uint8Array(W * H), was = dr.px.d.slice();

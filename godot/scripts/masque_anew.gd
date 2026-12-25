@@ -77,10 +77,10 @@ float pane_at(float u, float v, float slab) {
 	float j = clamp(floor(s / 0.72 + 0.5), -1.0, 1.0);
 	float end = j == 0.0 ? 13.6 : 11.4;
 	float half_ = 0.30 * sqrt(clamp((end - v) / 2.6, 0.0, 1.0));
-	float fall = v < 3.4 ? 4.7 : v < 6.4 ? 4.0 : v < 9.6 ? 3.4 : 2.7;
+	float fall = v < 3.0 ? 4.0 : v < 5.4 ? 3.3 : v < 9.0 ? 2.7 : 2.0;
 	if (abs(s) > 1.05 || v > end) return 0.0;
 	float q = 1.9 * log2(max(v, 0.4) / 1.24);
-	if (v < 1.24 || abs(s - 0.72 * j) > half_ || abs(q - floor(q + 0.5)) < 0.045) return v > end - 1.6 ? 0.0 : fall > 4.0 ? 1.6 : 1.0;
+	if (v < 1.24 || abs(s - 0.72 * j) > half_ || abs(q - floor(q + 0.5)) < 0.045) return v > end - 1.6 ? 0.0 : fall > 3.0 ? 1.0 : 0.6;
 	return fall + slab;
 }
 vec3 black_room(int t, vec2 f, vec2 w) {
@@ -91,7 +91,6 @@ vec3 black_room(int t, vec2 f, vec2 w) {
 	float s = h1(g + 0.5);
 	float dull = joint ? 1.0 : t <= 2 || (t > 3 && s < 0.16) ? 0.7 : 0.0;
 	float slab = s > 0.86 ? 0.5 : s < 0.2 ? -0.5 : 0.0;
-	float grain = h1(floor(w / 2.0)) - 0.5;
 	// THE WINDOWS
 	float red = 0.0;
 	float up = 0.0;
@@ -104,8 +103,8 @@ vec3 black_room(int t, vec2 f, vec2 w) {
 		if (a > red) { red = a; up = flare[i]; }
 	}
 	// (the fires' own glow by the foot of the wall, as it was made)
-	if (t > 3) { float o = any_dark ? dark_at(f) : 0.0; if (h1(g + 3.0) >= o) red = max(red, t == 4 ? 1.0 : t == 5 ? 2.0 : 2.6); }
-	if (red > 0.0) red += 1.7 * up;
+	if (t > 3) { float o = any_dark ? dark_at(f) : 0.0; if (h1(g + 3.0) >= o) red = max(red, t == 4 ? 0.6 : t == 5 ? 1.2 : 1.8); }
+	if (red > 0.0) red += 2.4 * up;
 	// HIS CLOAK: a light close over the floor; it goes from slab to slab, and his own body stands in its way
 	float warm = 0.0;
 	if (coat.z > 0.0) {
@@ -117,7 +116,7 @@ vec3 black_room(int t, vec2 f, vec2 w) {
 		float a = dot(off, way);
 		float b = dot(off, vec2(-way.y, way.x));
 		// (further the way the cloak flies than behind his back)
-		float d = length(vec2(a > 0.0 ? a * 0.82 : a * 1.1, b)) / coat.w + 0.15 * (s - 0.5) + 0.015 * grain;
+		float d = length(vec2(a > 0.0 ? a * 0.82 : a * 1.1, b)) / coat.w + 0.15 * (s - 0.5);
 		float lit = coat.z * (d < 0.30 ? 4.0 : d < 0.52 ? 3.2 : d < 0.76 ? 2.2 : d < 1.0 ? 1.2 : 0.0);
 		vec2 r = f - feet.xy;
 		float back = -dot(r, way);
@@ -126,7 +125,7 @@ vec3 black_room(int t, vec2 f, vec2 w) {
 	}
 	vec3 c;
 	if (red > 0.0) {
-		float v = red + (warm > 1.0 ? 0.35 * warm : 0.0) - dull * 0.9 + 0.12 * grain;
+		float v = red + (warm > 1.0 ? 0.35 * warm : 0.0) - dull * 0.9;
 		c = PANE[clamp(int(floor(v + 0.5)), 0, 6)];
 	} else if (warm > 0.55) {
 		c = COAL[clamp(int(floor(warm - dull * 0.8 + slab * 0.6 + 0.5)), 0, 5)];
@@ -134,10 +133,10 @@ vec3 black_room(int t, vec2 f, vec2 w) {
 		c = DEEP[joint ? 0 : t <= 2 ? 1 : 2];
 	}
 	// THE HERO'S OWN, cool and small
-	float h = length(mix(mid, f, 0.5) - feet.zw) + 0.2 * (s - 0.5);
+	float h = length(mix(mid, f, 0.2) - feet.zw) + 0.3 * (s - 0.5);
 	h /= 1.0 + 0.55 * night;
-	float cool = h < 0.95 ? 1.0 : h < 1.65 ? 0.5 : 0.0;
-	if (red <= 0.0) c = mix(c, vec3(0.17, 0.27, 0.52) * (joint ? 0.72 : 1.0), cool * (0.55 + 0.25 * night) * (warm > 1.5 ? 0.35 : 1.0));
+	float cool = h < 0.75 ? 1.0 : h < 1.2 ? 0.66 : h < 1.65 ? 0.33 : 0.0;
+	if (red <= 0.0) c = mix(c, vec3(0.13, 0.20, 0.40) * (joint ? 0.60 : t <= 2 ? 0.8 : 1.0), cool * (0.62 + 0.28 * night) * (warm > 1.5 ? 0.35 : 1.0));
 	// (all colour out of it: grey, but for the windows and what is of them)
 	if (drained > 0.0) {
 		float l2 = dot(c, vec3(0.3, 0.59, 0.11));
@@ -189,6 +188,15 @@ int leap(int n, vec2 f) {
 	return v > 0.70 - 0.34 * sunk ? n - 1 : n;
 }
 """
+## (a window of the black room whose wall stands among the figures: the clock's wall's second; dark for good with the others)
+const STAND_DARK := """
+uniform float dark_w[7];
+int gone(int n, vec2 w) {
+	if (dark_w[1] <= 0.0 || abs(w.x - 2384.0) > 60.0 || w.y > 2470.0 || w.y < 2300.0) return n;
+	int t = (n - 1) % 9;
+	return n < 218 && t > 2 && fract(sin(dot(floor(w / 4.0), vec2(12.9898, 78.233))) * 43758.5453) < dark_w[1] ? n - t + (t > 5 ? 2 : 1) : n;
+}
+"""
 ## The couple's shadow on a wall: cut to the great pointed shape of light that falls there.
 const SHADE := """
 shader_type canvas_item;
@@ -220,6 +228,7 @@ void fragment() {
 """
 
 var _fires: Array = []
+var _stands: Array = []     # what what stands is drawn with
 var _casts: Array = []      # what lays a figure's shadow and its likeness on the floor
 var _whole: Image           # the colours as they were baked
 var _as_baked := PackedColorArray()
@@ -250,19 +259,21 @@ func _mat(code: String) -> ShaderMaterial:
 		c = c.replace("	COLOR = n == 0", "	vec2 w = floor(at) + 0.5;\n	int made = n;\n	n = leap(n, vec2(w.x / 32.0 + w.y / 16.0, w.y / 16.0 - w.x / 32.0) * 0.5);\n	COLOR = n == 0").replace(", 0), 0).rgb, 1.0);", ", 0), 0).rgb, 1.0);\n	{ vec2 f = vec2(w.x / 32.0 + w.y / 16.0, w.y / 16.0 - w.x / 32.0) * 0.5; if (fought > 0.0 && room6 > 0 && made >= room6 && made < room6 + 9 && f.x > 114.05 && f.y > 24.05 && f.x < 135.0 && f.y < 42.0) COLOR.rgb = mix(COLOR.rgb, black_room(made - room6, f, w), step(h1(floor(w / 2.0) + 11.0), fought)); }")
 	elif code == STANDS:
 		# (the rim of the window he is seen through breaks up in the picture's own dots)
-		c = c.replace("	COLOR = vec4(texelFetch(tones", "	if (a < 0.999) { ivec2 g = ivec2(mod(floor(at), 4.0)); int b = ((g.x ^ g.y) & 1) * 8 + (g.y & 1) * 4 + (((g.x ^ g.y) >> 1) & 1) * 2 + ((g.y >> 1) & 1); a = (1.0 - a) / 0.83 > (float(b) + 0.5) / 16.0 ? 0.17 : 1.0; }\n	COLOR = vec4(texelFetch(tones")
+		c = c.replace("	COLOR = vec4(texelFetch(tones", "	if (a < 0.999) { ivec2 g = ivec2(mod(floor(at), 4.0)); int b = ((g.x ^ g.y) & 1) * 8 + (g.y & 1) * 4 + (((g.x ^ g.y) >> 1) & 1) * 2 + ((g.y >> 1) & 1); a = (1.0 - a) / 0.83 > (float(b) + 0.5) / 16.0 ? 0.17 : 1.0; }\n	COLOR = vec4(texelFetch(tones").replace("void vertex()", STAND_DARK + "void vertex()").replace("	if (n == 0) discard;", "	if (n == 0) discard;\n	n = gone(n, floor(at) + 0.5);")
 	elif code == CAST:
 		c = c.replace("0.62 * wet)", "0.34 * wet)").replace("(1.0 - wet * (1.0 - every))", "1.0")
 		# (THE PRINCE'S FIGHT, `polish`: his floor gives back who stands on it clearer, slab by slab: each slab a dot or two to the side, nothing in the joints, and less the
 		# further down it lies. COLOR.b: 0 for him, whose cloak is a light)
-		c = c.replace("varying vec2 at;", "varying vec2 at;\nuniform float polish = 0.0;\nvarying flat float foot;\nvarying flat float his;\nfloat hh(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }")
+		c = c.replace("varying vec2 at;", "varying vec2 at;\nuniform float polish = 0.0;\nuniform float drained = 0.0;\nvarying flat float foot;\nvarying flat float his;\nfloat hh(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }")
 		c = c.replace("strong = COLOR.g; }", "strong = COLOR.g; foot = MODEL_MATRIX[3].y; his = 1.0 - COLOR.b; }")
 		c = c.replace("	vec4 c = texture(TEXTURE, UV);", "	vec2 at0 = floor(at) + 0.5;\n	vec2 f0 = vec2(at0.x / 32.0 + at0.y / 16.0, at0.y / 16.0 - at0.x / 32.0);\n	float broken = water > 0.5 ? polish : 0.0;\n	vec4 c = texture(TEXTURE, UV + vec2(TEXTURE_PIXEL_SIZE.x * floor(4.0 * hh(floor(f0)) - 1.5) * broken, 0.0));")
 		c = c.replace("0.34 * wet);", "mix(0.34, (his > 0.5 ? 0.74 : 0.52) * (at.y - foot < 34.0 ? 1.0 : at.y - foot < 74.0 ? 0.72 : at.y - foot < 118.0 ? 0.44 : 0.2) * (fract(f0.x) < 0.07 || fract(f0.y) < 0.07 ? 0.25 : 1.0), broken) * wet);")
-		c = c.replace("c.rgb * wet_by + wet_and", "mix(c.rgb * wet_by + wet_and, c.rgb * (his > 0.5 ? vec3(0.86, 0.74, 0.80) : vec3(0.62, 0.60, 0.78)) + vec3(0.02, 0.01, 0.04), broken)")
+		c = c.replace("c.rgb * wet_by + wet_and", "mix(c.rgb * wet_by + wet_and, c.rgb * (his > 0.5 ? vec3(0.86, 0.74, 0.80) : vec3(0.62, 0.60, 0.78)) + vec3(0.02, 0.01, 0.04), broken)").replace("	else COLOR = vec4(shade", "	if (water > 0.5) COLOR.rgb = mix(COLOR.rgb, vec3(dot(COLOR.rgb, vec3(0.3, 0.59, 0.11))) * vec3(0.98, 0.98, 1.08), drained * 0.85);\n	else COLOR = vec4(shade")
 	var m := super(c)
 	if code == CAST:
 		_casts.append(m)
+	elif code == STANDS:
+		_stands.append(m)
 	if code == NUMBERS:
 		_fires.append(m)
 		if not head.is_empty():
@@ -414,13 +425,24 @@ func fought(k: float) -> void:
 
 ## What its floor is lit by while he fights, each frame (prince_fight_hall.gd): the shader's own names, `black_room`.
 var _night := 0.0
+var _coat := Vector4.ZERO
+## (who comes near his cloak is lit by it, in two steps; he himself is not: he has it in his own colours)
+func more_light(m) -> Color:
+	if _fought <= 0.0 or m.get("boss") == true:
+		return Color(0, 0, 0, 0)
+	var d: float = m.world.distance_to(Vector2(_coat.x, _coat.y)) / maxf(0.1, _coat.w)
+	return Color(0.26, 0.05, -0.10, 0.0) * (_fought * minf(1.2, _coat.z) * (1.0 if d < 0.55 else 0.5 if d < 0.95 else 0.0))
+
+
 func told(what: Dictionary) -> void:
 	_night = float(what.get("night", 0.0))
+	_coat = what.get("coat", Vector4.ZERO)
 	for m in _fires:
 		for k in what:
 			m.set_shader_parameter(k, what[k])
 	for m in _casts:
 		m.set_shader_parameter("polish", _fought)
+		m.set_shader_parameter("drained", float(what.get("drained", 0.0)))
 
 
 var _dark_to: Array = []
@@ -440,6 +462,8 @@ func _darken(dt: float) -> void:
 		for m in _fires:
 			m.set_shader_parameter("dark_w", _dark)
 			m.set_shader_parameter("any_dark", _dark != PackedFloat32Array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]))
+		for m in _stands:
+			m.set_shader_parameter("dark_w", _dark)
 
 
 # --- the fires, and the clock ---
@@ -533,10 +557,13 @@ func _colour() -> void:
 		if _grey[t] > 0.0:
 			var g := c.get_luminance() * 0.96 + 0.03
 			# (the panes of his hall and the clock's face stay red in the grey: it is the clock that has stopped the rest)
-			if _fought > 0.0 and t > 4 and (room == 6 or at == flame):
+			if _fought > 0.0 and (room == 6 and t > 5 or at == flame and t > 3):
 				c = c.lerp(Color(minf(1.0, 0.42 + g * 0.45), 0.06 + g * 0.24, 0.07 + g * 0.18), _grey[t])
 			else:
 				c = c.lerp(Color(g * 0.98, g * 0.98, g * 1.08), _grey[t])
+		# (the other rooms of the palace, seen over its walls, lie in the dark while he fights)
+		if _fought > 0.0 and room != 6 and at != flame:
+			c = c.lerp(Color(c.r * 0.34, c.g * 0.32, c.b * 0.42), _fought)
 		if _night > 0.0 and (room == 6 or at == flame):
 			c = c.lerp(Color(c.r * 0.34, c.g * 0.34, c.b * 0.40), _night)
 		_now_img.set_pixel(n, 0, c)

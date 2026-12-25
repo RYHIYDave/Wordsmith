@@ -10,12 +10,20 @@ def box(a, r):
     """the sum of `a` over (2r+1) squared round each dot"""
     p = np.pad(a, ((r + 1, r), (r + 1, r))).cumsum(0).cumsum(1); n = 2 * r + 1
     return p[n:, n:] - p[:-n, n:] - p[n:, :-n] + p[:-n, :-n]
+def still(a, b):
+    """`b` laid on `a` where a kick of the camera has moved it"""
+    c = lambda x, y: (np.abs(a[60:-60:3, 60:-60:3] - np.roll(b, (y, x), (0, 1))[60:-60:3, 60:-60:3]).max(2) > 6).mean()
+    if c(0, 0) < 0.08: return b
+    x, y = min(((x, y) for x in range(-10, 11) for y in range(-10, 11)), key=lambda q: c(*q)); return np.roll(b, (y, x), (0, 1))
 def out(d, n, who):
-    g, a = grey(f'{d}/{n}_all.png'); _, b = grey(f'{d}/{n}_{who}.png')
+    g, a = grey(f'{d}/{n}_all.png'); _, b = grey(f'{d}/{n}_{who}.png'); b = still(a, b)
     m = np.abs(a - b).max(2) > 6
     m = box(m.astype(np.float32), 1) >= 5                       # (a dot alone is none; small holes, where he has the ground's own colour, are his)
     if m.sum() < 60: return None
-    other = '_hero' if who == 'his' else '_his'; _, c = grey(f'{d}/{n}{other}.png'); o = np.abs(a - c).max(2) > 6
+    # (only he: not the picture's border where a kick has moved it, nor a mote of dust somewhere)
+    m[:14] = m[-14:] = False; m[:, :14] = m[:, -14:] = False
+    cy, cx = np.unravel_index(np.argmax(box(m.astype(np.float32), 30)), m.shape); Y, X = np.ogrid[:m.shape[0], :m.shape[1]]; m &= (abs(Y - cy) < 150) & (abs(X - cx) < 190)
+    other = '_hero' if who == 'his' else '_his'; _, c = grey(f'{d}/{n}{other}.png'); c = still(a, c); o = np.abs(a - c).max(2) > 6
     edge = m & (box(m.astype(np.float32), 1) < 9)
     free = ~m & ~o
     w = lambda k, r: box(g * k, r) / np.maximum(1, box(k.astype(np.float32), r))

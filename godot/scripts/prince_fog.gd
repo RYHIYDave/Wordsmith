@@ -3,7 +3,7 @@
 extends Node2D
 
 const LONG := 4.6
-const WIDE := 270.0
+const WIDE := 330.0
 const HIGH := 400.0
 static var _shader: Shader
 var t := 0.0
@@ -36,7 +36,7 @@ void fragment() {
 	float head = 372.0 * (1.0 - exp(-2.1 * t));
 	float tail = max(0.0, t - 1.2) * 150.0;
 	float x = q.x - (13.0 * sin(up * 0.017 - t * 1.4) + 6.0 * sin(up * 0.041 - t * 2.3)) * clamp(up / 120.0, 0.0, 1.0);
-	float wide = 9.0 + 74.0 * pow(clamp(up / 330.0, 0.0, 1.0), 0.78);
+	float wide = 10.0 + 92.0 * pow(clamp(up / 300.0, 0.0, 1.0), 0.66);
 	float n = heap(q);
 	float in_ = 1.0 - pow(abs(x) / wide, 2.0);
 	// (its head tears into rags; its tail thins; all of it goes at last)

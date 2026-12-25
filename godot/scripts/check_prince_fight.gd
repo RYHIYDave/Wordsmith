@@ -132,6 +132,9 @@ func _bare() -> void:
 	if M.get("_mini") != null:
 		M._mini.visible = false
 	h.bar_off = true
+	preload("res://scripts/hud.gd").filmed = true
+	if h.fx != null:
+		h.fx.floaters.clear()
 	if is_instance_valid(boss):
 		boss.carries = []
 		boss.title = "The Prince"
@@ -286,6 +289,14 @@ func _ails() -> void:
 			boss.set(k, 4.0 if k == q else 0.0)
 		await _calm(0.5)
 		await _snap("ails_%s" % q)
+		# (his burning, twelve pictures a tenth of a second apart, close: do the flames move?)
+		if q == "burn_t":
+			for k in 12:
+				boss.burn_t = 4.0
+				await _calm(0.1)
+				await RenderingServer.frame_post_draw
+				var p: Vector2 = M.get_viewport().get_canvas_transform() * Iso.to_screen(boss.world.x, boss.world.y)
+				M.get_viewport().get_texture().get_image().get_region(Rect2i(int(p.x) - 130, int(p.y) - 175, 260, 230)).save_png("%s/burn_%02d.png" % [dir, k])
 	print("PF AILS DONE")
 
 
@@ -296,11 +307,13 @@ func _ails() -> void:
 const LIGHT := [
 	["stands", 0, 1.0, Vector2(126.0, 34.5), Vector2(2.4, 1.6), "", 0.6], ["walks", 1, 0.8, Vector2(120.5, 31.0), Vector2(5.6, 3.4), "", 0.7],
 	["cut", 0, 0.95, Vector2(123.0, 33.0), Vector2(2.6, 0.6), "three", 0.42], ["turn", 1, 0.85, Vector2(125.0, 32.0), Vector2(-2.6, 1.2), "three", 0.9],
-	["lunge", 1, 0.75, Vector2(121.0, 32.5), Vector2(4.6, -0.6), "three", 1.62], ["bow", 2, 0.65, Vector2(125.5, 35.0), Vector2(-2.6, -0.4), "bow", 0.5],
+	["lunge", 1, 0.75, Vector2(121.0, 32.5), Vector2(4.6, -0.6), "three", 1.59], ["bow", 2, 0.65, Vector2(125.5, 35.0), Vector2(-2.6, -0.4), "bow", 0.5],
 	["dance", 1, 0.7, Vector2(124.0, 33.0), Vector2(1.6, -0.6), "ask", 1.9], ["six", 2, 0.6, Vector2(124.0, 33.0), Vector2(2.6, 1.2), "whirl", 0.7],
 	["dart", 3, 0.5, Vector2(126.0, 36.0), Vector2(-3.4, -0.6), "dart", 0.4], ["clock", 3, 0.45, Vector2(121.0, 34.0), Vector2(3.0, 1.0), "clock", 0.5],
-	["mask", 4, 0.3, Vector2(122.0, 33.0), Vector2(3.0, 1.0), "give", 0.9], ["last", 5, 0.1, Vector2(124.0, 34.0), Vector2(2.7, 1.4), "three", 0.9],
+	["mask", 4, 0.3, Vector2(122.0, 33.0), Vector2(3.0, 1.0), "give", 0.9], ["last", 5, 0.1, Vector2(125.0, 34.0), Vector2(-2.9, 1.0), "three", 0.9],
 	["end_1", 5, 0.0, Vector2(124.0, 34.0), Vector2(2.8, 0.6), "end", 1.0], ["end_2", 5, 0.0, Vector2(124.0, 34.0), Vector2(2.8, 0.6), "end", 2.2], ["end_3", 5, 0.0, Vector2(124.0, 34.0), Vector2(2.8, 0.6), "end", 4.6],
+	# (the signs on the floor, half way through their warning: the lunge's lane, the round where all six points meet)
+	["sign_lane", 1, 0.8, Vector2(121.0, 32.5), Vector2(4.4, 1.0), "three", 1.33], ["sign_round", 2, 0.6, Vector2(124.0, 33.0), Vector2(2.6, 1.2), "all", 0.32],
 ]
 
 
@@ -351,6 +364,12 @@ func _light() -> void:
 			"whirl":
 				R.start_act(boss, PF.ACTS, PF.A["whirl"], h)
 				clock = func() -> float: return float(R.act["t"]) if R.doing() == "choose" else -1.0
+			"all":
+				R.start_act(boss, PF.ACTS, PF.A["whirl"], h)
+				clock = func() -> float:
+					if R.doing() == "choose" and float(R.act["t"]) > 0.7 and R._told == "":
+						R.doubles[0].hurt(5.0)
+					return float(R.act["t"]) if R.doing() == "all" else -1.0
 			"clock":
 				R.great_end = -99.0
 				R.clock_at = R.t

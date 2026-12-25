@@ -2,10 +2,10 @@
 import { writeFileSync } from 'node:fs';
 import { paintPf } from '../src/art/prince_fight';
 import { encodePng } from './png.mjs';
-const [out, k0, ...rows] = process.argv.slice(2), K = Number(k0), S = ['side', 'front', 'toward', 'frontL', 'sideL', 'backL', 'away', 'back'], RE = Number(process.env.RENTS ?? 0), HOT = Number(process.env.HOT ?? 0.12), BG = [31, 20, 61];
+const [out, k0, ...rows] = process.argv.slice(2), K = Number(k0), S = ['side', 'front', 'toward', 'frontL', 'sideL', 'backL', 'away', 'back'], RE = Number(process.env.RENTS ?? 0), HOT = Number(process.env.HOT ?? 0.12), COLD = Number(process.env.COLD ?? 0), BG = [31, 20, 61];
 /** His cloak as the game colours it (godot/scripts/prince_fight_show.gd OWN), without its embers. */
 const COAL = ['2a0a1c', '4e0c1e', '7c1220', 'ac1a1e', 'd8321e', 'f45c26', 'ff8436', 'ffac4a', 'ffd27e', 'fff0bf'].map((h) => [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)));
-const coal = (tone: number, dx: number, dy: number, torn: boolean): number[] => { const far = Math.max(0, Math.min(1, (Math.hypot(dx, (dy + 86) * 1.06) - 10) / 96)); return COAL[Math.max(0, Math.min(9, Math.floor((torn ? 8.4 : Math.min(8.6, 1.2 + tone * 0.76 + far * 0.95 + HOT * 1.4)) + 0.5)))]; };
+const coal = (tone: number, dx: number, dy: number, torn: boolean): number[] => { const far = Math.max(0, Math.min(1, (Math.hypot(dx, (dy + 86) * 1.06) - 10) / 96)); return COAL[Math.max(0, Math.min(9, Math.floor((torn ? 8.4 : Math.min(8.6, 1.6 + tone * 0.62 + far * 0.62 + HOT * 0.72 + COLD * ((tone - 3.4) * 0.42 - 1.75))) + 0.5)))]; };
 const pics = rows.map((r) => r.split(',').flatMap((c) => { const [l, i, s] = c.split(':'); return (s === '*' ? S : [s]).map((v) => paintPf(l, Number(i), v as 'side')); }));
 const rh = pics.map((r) => [Math.max(...r.map((p) => p.ay)), Math.max(...r.map((p) => p.px.h - p.ay))]), W = Math.max(...pics.map((r) => r.reduce((q, p) => q + p.px.w + 4, 0))), H = rh.reduce((q, h) => q + h[0] + h[1] + 4, 0), d = Buffer.alloc(W * H * 4 * K * K);
 for (let i = 0; i < W * H * K * K; i++) d.set([...BG, 255], i * 4);
