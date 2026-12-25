@@ -44,7 +44,7 @@ const CARDS := {
 	"millrace": {"floor": 13, "laying": "", "boss": "scraper", "name": "", "late": true},
 	"ward": {"floor": 14, "laying": "", "boss": "physician", "name": ""},
 	"garden": {"floor": 16, "laying": "", "boss": "princess", "name": ""},
-	"masque": {"floor": 17, "laying": "", "boss": "prince", "name": ""},
+	"masque": {"floor": 17, "laying": "", "boss": "prince", "name": "", "late": true},
 	"gallery": {"floor": 18, "laying": "", "boss": "gqueen", "name": ""},
 	"keep": {"floor": 19, "laying": "", "boss": "gking", "name": ""},
 }
@@ -408,9 +408,9 @@ static func strength(main, f: int, n: int) -> Dictionary:
 const EASE_TO := 4
 const EASED := 8
 const EASE := {
-	"stoker": [1.0, 1.0, 0.65, 0.55], "unfinished": [1.0, 1.0, 0.7, 0.42], "queen": [1.0, 1.0, 0.6, 0.4], "cantor": [1.0, 1.0, 1.0, 0.38], "stag": [1.0, 1.0, 0.55, 0.33],
-	"crier": [1.0, 1.0, 0.85, 0.36], "ratking": [1.0, 1.0, 0.8, 0.26], "scraper": [1.0, 1.0, 1.0, 0.3], "physician": [1.0, 1.0, 0.9, 0.48], "princess": [1.0, 1.0, 0.36, 0.6],
-	"prince": [1.0, 1.0, 0.9, 0.27], "gqueen": [1.0, 0.8, 0.75, 0.36], "gking": [1.0, 0.62, 0.3, 0.46],
+	"stoker": [1.0, 1.0, 0.65, 0.5], "unfinished": [1.0, 1.0, 0.65, 0.3], "queen": [1.0, 1.0, 0.6, 0.34], "cantor": [1.0, 1.0, 1.0, 0.35], "stag": [1.0, 1.0, 0.52, 0.31],
+	"crier": [1.0, 1.0, 0.85, 0.27], "ratking": [1.0, 1.0, 0.8, 0.2], "scraper": [1.0, 1.0, 0.9, 0.22], "physician": [1.0, 1.0, 0.9, 0.48], "princess": [1.0, 1.0, 0.36, 0.6],
+	"prince": [1.0, 1.0, 0.9, 0.22], "gqueen": [1.0, 0.75, 0.75, 0.28], "gking": [1.0, 0.55, 0.3, 0.38],
 }
 
 
