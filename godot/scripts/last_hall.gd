@@ -292,6 +292,8 @@ vec3 written(vec3 c, vec2 f, vec2 s, vec4 here, float gap) {
 		}
 		else if (how == 7 || how == 9) {
 			// (it wells out of the joints: a wet edge that creeps, threads of it over the stone)
+			float loud = smoothstep(0.44, 0.64, k);
+			if (how == 7) a *= 0.42 + 0.58 * loud;
 			float vein = abs(n2(f * 3.1 + own * 3.0) - 0.5) * 2.0;
 			float far = a * (0.03 + 0.24 * k) * (0.3 + 1.4 * g);
 			c = mix(c, how == 9 ? c * 0.58 + vec3(0.16, 0.02, 0.09) : c * 0.66 + vec3(0.03, 0.06, 0.0), 0.8 * a);
@@ -299,7 +301,6 @@ vec3 written(vec3 c, vec2 f, vec2 s, vec4 here, float gap) {
 			bool wet = z < far || vein < a * (0.02 + 0.16 * k) * smoothstep(0.42, 0.62, k);
 			bool hem = z < far + 0.035 || vein < a * (0.06 + 0.16 * k) * smoothstep(0.42, 0.62, k);
 			// (quiet while nothing falls yet: a thorn that lies and waits)
-			float loud = smoothstep(0.34, 0.62, k);
 			if (wet) c = mix(c, z < far * 0.5 || g > 0.6 ? vec3(0.66, 0.86, 0.22) : vec3(0.34, 0.54, 0.12), 0.45 + 0.55 * loud);
 			else if (hem) c = mix(c, hot, a * (0.15 + 0.35 * loud + 0.5 * k * loud));
 			if (gap > 0.5) c = mix(c, mix(vec3(0.86, 0.98, 0.44), white, burn), a * (0.22 + 0.78 * loud));
