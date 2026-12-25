@@ -67,6 +67,10 @@ const SOUNDS := {
 const LETS_GO := 1.06
 static var _things := {}
 static var _sheet: Texture2D = null
+## (the trolls' city, jungle/troll_city.gd: its trees in place of the pines; what is not in these is in the common ones)
+static var _jungle_things := {}
+static var _jungle_sheet: Texture2D = null
+static var in_jungle := false
 
 var m
 var W
@@ -119,6 +123,8 @@ static func say(on, name: String) -> void:
 
 
 static func thing(name: String) -> Sprite2D:
+	if in_jungle and (name.begins_with("fly") or name.begins_with("lie")) and not name.begins_with("fly_"):
+		return tree_of(name)
 	if _things.is_empty():
 		_things = JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/monsters/chief_anew_things.json"))
 		_sheet = load("res://assets/monsters/chief_anew_things.png")
@@ -131,8 +137,22 @@ static func thing(name: String) -> Sprite2D:
 	return n
 
 
+## A tree of the trolls' city by itself (chief_jungle_things.json: `tree0`, `fly0`, `lie0`).
+static func tree_of(name: String) -> Sprite2D:
+	if _jungle_things.is_empty():
+		_jungle_things = JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/monsters/chief_jungle_things.json"))
+		_jungle_sheet = load("res://assets/monsters/chief_jungle_things.png")
+	var n := Sprite2D.new()
+	n.texture = _jungle_sheet
+	n.region_enabled = true
+	n.centered = false
+	n.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	turn_to(n, name)
+	return n
+
+
 static func turn_to(n: Sprite2D, name: String) -> void:
-	var q: Array = _things[name]
+	var q: Array = _jungle_things[name] if n.texture == _jungle_sheet and _jungle_sheet != null else _things[name]
 	n.region_rect = Rect2(q[0], q[1], q[2], q[3])
 	n.offset = -Vector2(q[4], q[5])
 
@@ -154,7 +174,8 @@ func _init(boss, rules) -> void:
 	var look = m.mgr.perils.look if m.mgr.perils != null else null
 	if look == null or look.stands == null:
 		return
-	Marks.of_place(look.get("anew") != null and look.anew.has_method("camp_pieces"))
+	in_jungle = look.get("anew") != null and look.anew.has_method("jungle")
+	Marks.of_place(look.get("anew") != null and look.anew.has_method("camp_pieces"), in_jungle)
 	ground = Painted.new()
 	ground.f = self
 	ground.low = true
@@ -914,10 +935,10 @@ func _uproot(dt: float, hero) -> void:
 			m.world = s["stand"]
 			m.face = s["f"]
 			_part("up")
-			m.art.want("uproot", m.art.side_of(m.face.x, m.face.y)[0])
+			m.art.want("uproot2" if in_jungle else "uproot", m.art.side_of(m.face.x, m.face.y)[0])
 		return
 	var t0 := t - dt
-	m._set_list("uproot")
+	m._set_list("uproot2" if in_jungle else "uproot")
 	m._anim_t = t
 	var left := Vector2(m.face.y, -m.face.x)
 	if t0 < float(UP["plant"]) and t >= float(UP["plant"]):
@@ -1435,15 +1456,18 @@ class Painted extends Node2D:
 	## (its roots, its trunk, four skirts of boughs, its tip: along it, to its side, tiles; one side, and the other not quite like it)
 	const OUT := [[-2.3, 0.12], [-2.75, 0.3], [-2.35, 0.42], [-2.5, 0.78], [-1.95, 0.5], [-1.6, 0.14], [-1.05, 0.15], [-1.2, 1.05], [-0.45, 0.5], [-0.5, 0.92], [0.25, 0.4], [0.2, 0.74], [0.9, 0.28], [0.9, 0.54], [1.6, 0.16], [1.65, 0.3], [2.5, 0.0]]
 	const BACK := [[1.75, 0.26], [1.5, 0.18], [1.0, 0.5], [0.8, 0.3], [0.3, 0.8], [0.1, 0.42], [-0.4, 0.86], [-0.6, 0.52], [-1.1, 1.0], [-1.0, 0.16], [-1.6, 0.14], [-1.9, 0.6], [-2.4, 0.72], [-2.3, 0.36], [-2.8, 0.34]]
+	## (a tree of the trolls' city: roots, a bare trunk, a broad torn roof of leaves)
+	const OUT_J := [[-2.3, 0.12], [-2.75, 0.3], [-2.35, 0.42], [-2.5, 0.78], [-1.95, 0.5], [-1.6, 0.16], [0.0, 0.14], [0.1, 0.62], [-0.18, 1.0], [0.24, 1.12], [0.34, 1.5], [0.78, 1.36], [1.06, 1.62], [1.34, 1.24], [1.78, 1.26], [1.8, 0.8], [2.2, 0.62], [2.12, 0.24], [2.36, 0.0]]
+	const BACK_J := [[2.1, 0.3], [2.22, 0.7], [1.74, 0.92], [1.66, 1.36], [1.2, 1.22], [0.92, 1.54], [0.6, 1.2], [0.2, 1.36], [0.22, 0.86], [-0.14, 0.72], [0.08, 0.16], [-1.6, 0.16], [-1.9, 0.6], [-2.4, 0.72], [-2.3, 0.36], [-2.8, 0.24], [-2.35, 0.08]]
 	func _shade(at: Vector2, d: Vector2, k: float) -> void:
 		var col := Color(Marks.DEEP, 0.5 + 0.34 * k)
 		var o := Vector2(-d.y, d.x)
 		# (small while he holds it up; as it comes it grows, faster and faster, to all of it)
 		var z := lerpf(0.78, 1.08, k * k)
 		var v := PackedVector2Array()
-		for q in OUT:
+		for q in OUT_J if f.in_jungle else OUT:
 			v.append(_p(at + d * q[0] * z + o * q[1] * z))
-		for q in BACK:
+		for q in BACK_J if f.in_jungle else BACK:
 			v.append(_p(at + d * q[0] * z - o * q[1] * z))
 		Marks._poly(self, v, col)
 		# (what comes down before it: twigs and needles, each with its bit of a shade, the enemy's pink on them, gold at the last; the grass under it jumps)

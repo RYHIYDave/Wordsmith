@@ -2,6 +2,7 @@
 ##   `--what=poses`  each of his moves begun and pictured at the seconds POSES says, the hero before him; then his death (`--pose=<name>`: only it)
 ##   `--what=page`   the moments of his drawn page (docs/audit/2026-12-23/chieftain-anew/his_fight_drawn.png), each pictured as the running game comes to it, and every move's
 ##     sign at half its warning (`sign_*`); with each picture where he and the hero are on it, and he alone, cut out (`*_him.png`): tools/chief_page_sheet.py. `--pose=hill,meal`
+##   `--what=city`   (with `--chiefjungle=1`) the trolls' city as he first comes into it: he lies there, a hill at the foot of the great head; the hero in the clearing
 ##   `--barefilm=1`  with any of them: no buttons, no map, no names and no life bars in the picture
 ##   `--what=look`   him and the hero side by side, standing (with `--chiefanew=0` for today's)
 ##   `--what=ails`   burning, poisoned, chilled, tinted by a word: each pictured, and laid only where there is something of him
@@ -68,6 +69,7 @@ func run(main, hero, d: String) -> void:
 	match what:
 		"look": await _look()
 		"page": await _page()
+		"city": await _city()
 		"plates": await _plates()
 		"ails": await _ails()
 		"fight": await _fight()
@@ -141,6 +143,22 @@ func _look() -> void:
 		await _snap("look%d" % k)
 
 
+## THE TROLLS' CITY before anything has happened in it: the hero comes up its street and stands in the clearing, he lies there still.
+func _city() -> void:
+	h.unhurt = true
+	var A = M._monsters.perils.look.anew
+	var fire: Array = A.head["more"]["fire"]
+	print("CHIEFCITY he %s at %s, waits %s; the hero comes in at %s; %s" % [boss.state, boss.world, boss.waits, h.world, A.held()])
+	await _snap("0_street")
+	for q in [["1_city", Vector2(-1.9, 2.3)], ["2_near", Vector2(-3.1, -1.2)], ["3_right", Vector2(4.0, -1.0)]]:
+		h.world = Vector2(fire[0], fire[1]) + q[1]
+		h.face = Vector2(-0.4, -0.92)
+		h._place()
+		await M._wait(2.6)
+		await _snap(q[0])
+		print("CHIEFCITY %s he %s, zoom %s" % [q[0], boss.state, h.look_zoom_want])
+
+
 ## [the picture's name, the act, where the hero stands (tiles before him, to his side), when: (the fight's own state, his act's seconds) -> bool, does he come to it for sure]
 func _page() -> void:
 	await _still()
@@ -156,7 +174,7 @@ func _page() -> void:
 	var all := [
 		["swipe", 0, Vector2(2.6, 0.6), [["sign_swipe", act.call(0.21)], ["late_swipe", act.call(0.38)], ["1_swipe", act.call(0.55)]]],
 		["hill", 3, Vector2(4.6, 0.5), [["sign_hill", at.call("in", 0.36)], ["2_hill", at.call("in", 0.6)], ["late_hill", at.call("in", 0.64)], ["3_hill_rolls", func(F, _t): return F.s.get("ph", "") == "roll" and float(F.s.get("gone", 0.0)) > 2.6], ["4_dazed", at.call("dazed", 0.8)]]],
-		["uproot", 4, Vector2(4.0, 1.4), [["5_uproot", at.call("up", 1.62)], ["sign_uproot", at.call("up", 2.0)]]],
+		["uproot", 4, Vector2(4.0, 1.4), [["5_uproot", at.call("up", 1.62)], ["5_over", at.call("up", 1.84)], ["sign_uproot", at.call("up", 2.0)]]],
 		["meal", 5, Vector2(3.0, 1.0), [["6_meal", at.call("eats", 0.9)]]],
 		["slam", 1, Vector2(4.4, 0.2), [["sign_slam", act.call(0.68)], ["7_slam", act.call(0.76)], ["late_slam", act.call(0.97)]]],
 		["rush", 2, Vector2(5.4, 0.8), [["sign_rush", act.call(0.72)], ["late_rush", act.call(1.09)], ["8_rush", act.call(1.36)]]],

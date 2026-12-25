@@ -37,25 +37,25 @@ const face = (Q: HeadLook) => {
   const rock = (u: number, f: number, z: number): number => {
     const a = ab(u);
     // (skull, face and jaw: three great stones worn into one)
-    let e = melt(block(u, f, z, 0, -0.25, 3.35, 1.72, 1.45, 1.5, 0.85), block(u, f, z, 0, 0.3, 2.0, 1.62, 1.22, 1.25, 0.42), 0.5);
+    let e = melt(block(u, f, z, 0, -0.3, 3.1, 1.74, 1.4, 1.35, 0.9), block(u, f, z, 0, 0.3, 2.0, 1.64, 1.2, 1.25, 0.42), 0.5);
     e = melt(e, block(u, f, z, 0, 0.6, 0.62, 1.82, 1.3, 0.72, 0.36), 0.34);
     // (cheekbones; the brow, drawn down over the nose; the nose, its wings broad)
     e = melt(e, egg(a, f, z, 1.18, 1.18, 1.86, 0.5, 0.52, 0.34), 0.26);
-    const by = 2.98 - 0.34 * mx(0, 1 - a / 1.25) + 0.1 * mx(0, a - 1.2), bf = 1.62 - 0.18 * a * a * 0.62;
-    e = melt(e, block(a, f, z, 0.86, bf - 0.18, by, 0.98, 0.5, 0.27, 0.2), 0.16);
+    const by = 3.3 - 0.46 * mx(0, 1 - a / 1.35) + 0.12 * mx(0, a - 1.2), bf = 1.62 - 0.1 * a * a;
+    e = melt(e, block(a, f, z, 0.86, bf - 0.18, by, 1.02, 0.56, 0.3, 0.17), 0.12);
     e = melt(e, block(u, f, z, 0, 1.52, 2.36, 0.3, 0.42, 0.5, 0.2), 0.2);
-    e = melt(e, egg(u, f, z, 0, 1.72, 1.86, 0.5, 0.5, 0.36), 0.18);
-    e = melt(e, egg(a, f, z, 0.46, 1.56, 1.78, 0.34, 0.4, 0.27), 0.12);
+    e = melt(e, egg(u, f, z, 0, 1.86, 1.9, 0.56, 0.52, 0.4), 0.16);
+    e = melt(e, egg(a, f, z, 0.6, 1.62, 1.8, 0.4, 0.44, 0.31), 0.1);
     // (hollows: eyes, nostrils, the mouth drawn down at its corners, a furrow from the nose to it, two over the brow)
-    e = cutOut(e, egg(a, f, z, 0.8, 1.72, 2.42, 0.46, 0.62, 0.27), 0.1);
-    e = cutOut(e, egg(a, f, z, 0.36, 2.12, 1.7, 0.15, 0.3, 0.115), 0.04);
-    const mz = 1.24 - 0.13 * a * a;
-    e = cutOut(e, mx(ab(z - mz) - 0.085, a - 1.42, 0.9 - f), 0.07);
+    e = cutOut(e, egg(a, f, z, 0.92, 1.8, 2.56, 0.56, 0.7, 0.36), 0.08);
+    e = cutOut(e, egg(a, f, z, 0.4, 2.2, 1.7, 0.18, 0.34, 0.125), 0.04);
+    const mz = 1.27 - 0.14 * a * a;
+    e = cutOut(e, mx(ab(z - mz) - 0.12, a - 1.46, 0.9 - f), 0.06);
     e = cutOut(e, mx(hy((a - 0.86 - (1.7 - z) * 0.34) / 0.07, 0) * 0.07 - 0.05, ab(z - 1.58) - 0.24, 1.1 - f), 0.08);
     e = cutOut(e, mx(ab(z - 3.62 + 0.2 * a) - 0.045, a - 1.0, 0.6 - f), 0.08);
     // (its eyes: two worn balls, their lids half down)
-    e = mn(e, mx(egg(a, f, z, 0.8, 1.2, 2.4, 0.4, 0.34, 0.3), -9));
-    e = mn(e, mx(egg(a, f, z, 0.8, 1.22, 2.42, 0.45, 0.38, 0.33), 2.5 - Q.lids - z));
+    e = mn(e, egg(a, f, z, 0.92, 1.3, 2.44, 0.44, 0.4, 0.3));
+    e = mn(e, mx(egg(a, f, z, 0.92, 1.33, 2.46, 0.5, 0.45, 0.35), 2.52 - Q.lids - z));
     // (lower lip; teeth like blocks)
     e = melt(e, block(u, f, z, 0, 1.74, 0.94 - 0.1 * a * a, 1.25, 0.28, 0.13, 0.12), 0.12);
     // (ears: long, out to the side and up; one of them broken off short)
@@ -68,9 +68,6 @@ const face = (Q: HeadLook) => {
       e = melt(e, q, 0.16);
     }
     if (Q.horns) for (const s of [-1, 1]) e = melt(e, capsule(u * s, f, z, [0.85, -0.1, 4.4], s < 0 ? [1.5, -0.2, 5.35] : [1.2, -0.15, 4.95], 0.3, s < 0 ? 0.17 : 0.24), 0.2);
-    // (a chip out of the brow, one out of the jaw)
-    e = cutOut(e, egg(u, f, z, -1.5, 1.62, 3.2, 0.3, 0.3, 0.24), 0.05);
-    e = cutOut(e, egg(u, f, z, 0.62, 1.96, 0.3, 0.42, 0.3, 0.3), 0.05);
     return e;
   };
   const tusk = (u: number, f: number, z: number): number => {
@@ -107,13 +104,14 @@ export function head(X: number, Y: number, yaw: number, k: number, sink: number,
       if (tusk(u, f, h) < rock(u, f, h)) return TUSK;
       // (moss where rain lies: on the crown, on the brow, on the lip and the nose; more of it low down)
       const n = noise(u * 2.1 + 5, f * 2.1 + h * 1.7, s) * 0.62 + noise(u * 6, h * 6 + f * 3, s + 1) * 0.38, top = rock(u, f, h + 0.07) > rock(u, f, h) + 0.045 ? 0.3 : 0;
-      return n + top + mx(0, 0.5 - h) * 0.25 > 0.78 ? MOSS : STONE;
+      const slot = ab(h - 1.27 + 0.14 * u * u) < 0.2 && ab(u) < 1.5;
+      return !slot && n + top - (h < 2.4 && h > 0.6 ? 0.2 : 0) - (h > 2.6 && h < 3.6 && f > 1.0 ? 0.13 : 0) + mx(0, 0.4 - h) * 0.3 > 0.86 ? MOSS : STONE;
     },
     v: (x, y, z) => {
       const [u, f, h] = own(x, y, z), n = noise(u * 1.3, h * 1.5 + f, s + 2), g = noise(u * 5.5, h * 5.5 + f * 4, s + 3);
       // (three courses of blocks, their joints worn; streaks the rain has left under the brow; the eyes' hollows dark)
       const row = Math.floor(h / 1.28), jn = mn(ab(fr(h / 1.28) - 0.5) * -2 + 1, 1) < 0.028 || ab(fr(u / 1.5 + row * 0.37) - 0.5) > 0.489 ? -1.1 : 0;
-      const eye = hy((ab(u) - 0.8) / 0.52, (h - 2.42) / 0.28) < 1 && f > 0.8 ? -1.5 : 0, rain = f > 0.9 && h < 2.6 && noise(u * 9, 3, s + 4) > 0.72 ? -0.5 : 0;
+      const ball = hy((ab(u) - 0.92) / 0.5, (h - 2.46) / 0.36), eye = ball < 1 && f > 1.3 && f < 1.8 ? (h > 2.5 - Q.lids ? 0.9 : hy((ab(u) - 0.88) / 0.13, (h - 2.36) / 0.13) < 1 ? -2.2 : 1.2) : hy((ab(u) - 0.92) / 0.66, (h - 2.56) / 0.42) < 1 && f > 0.8 ? -1.0 : ab(h - 1.27 + 0.14 * u * u) < 0.13 && ab(u) < 1.5 && f > 0.6 && f < 1.75 ? -2 : (hy(u / 0.85, (h - 1.95) / 0.5) < 1 && f > 1.7) || (f > 1.6 && h > 2.75 && h < 3.5) ? 0.7 : 0, rain = f > 0.9 && h < 2.6 && noise(u * 9, 3, s + 4) > 0.72 ? -0.5 : 0;
       return (n - 0.5) * 1.3 + (g > 0.7 ? 0.45 : g < 0.26 ? -0.55 : 0) + jn + eye + rain + (tusk(u, f, h) < rock(u, f, h) ? 0.5 : 0);
     },
   });
@@ -132,9 +130,9 @@ export function head(X: number, Y: number, yaw: number, k: number, sink: number,
     };
     const L: [number, number, number, number, number, number][] = [
       // (angle at the crown, at its end; where it ends; how thick there and there)
-      [-0.55, -1.02, 0, 0.2, 0.1, 1], [-0.8, -1.28, 0, 0.17, 0.09, 2], [-1.05, -1.5, 0, 0.23, 0.12, 3], [-1.4, -1.8, 0, 0.2, 0.1, 4], [-1.9, -2.1, 0, 0.18, 0.1, 5], [-0.42, -0.8, 1.9, 0.12, 0.04, 6],
-      [0.5, 0.92, 0, 0.21, 0.11, 7], [0.78, 1.22, 0, 0.18, 0.08, 8], [1.0, 1.46, 0, 0.24, 0.13, 9], [1.36, 1.75, 0, 0.19, 0.1, 10], [1.85, 2.1, 0, 0.18, 0.1, 11],
-      [-0.2, -0.36, 3.25, 0.11, 0.05, 12], [0.08, 0.03, 3.0, 0.1, 0.04, 13], [0.3, 0.44, 2.95, 0.13, 0.05, 14], [-0.62, -0.62, 2.9, 0.12, 0.05, 15], [0.36, 0.62, 0.5, 0.15, 0.06, 16],
+      [-0.75, -1.08, 0, 0.18, 0.1, 1], [-0.8, -1.28, 0, 0.17, 0.09, 2], [-1.05, -1.5, 0, 0.23, 0.12, 3], [-1.4, -1.8, 0, 0.2, 0.1, 4], [-1.9, -2.1, 0, 0.18, 0.1, 5], [-0.95, -1.12, 1.7, 0.12, 0.05, 6],
+      [0.72, 1.04, 0, 0.2, 0.11, 7], [0.78, 1.22, 0, 0.18, 0.08, 8], [1.0, 1.46, 0, 0.24, 0.13, 9], [1.36, 1.75, 0, 0.19, 0.1, 10], [1.85, 2.1, 0, 0.18, 0.1, 11],
+      [-0.3, -0.5, 3.5, 0.1, 0.05, 12], [0.12, 0.05, 3.55, 0.09, 0.04, 13], [0.36, 0.6, 0.5, 0.14, 0.07, 16],
     ];
     for (const [a, b, h, r, q, w] of L) run(a, b, 5.3, h, r * hair, q * hair, w);
     // (thin ones that hang free from the brow and sway before nobody)
@@ -146,7 +144,7 @@ export function head(X: number, Y: number, yaw: number, k: number, sink: number,
     for (const g of seg) for (let i = mx(0, Math.floor((mn(g.a[2], g.b[2]) - 0.4 + 0.5) / B)); i <= mn(16, Math.floor((mx(g.a[2], g.b[2]) + 0.4 + 0.5) / B)); i++) bins[i].push(g);
     const roots = (u: number, f: number, h: number): number => { let e = 0.34; for (const g of bins[mx(0, mn(16, Math.floor((h + 0.5) / B)))]) { const d = capsule(u, f, h, g.a, g.b, g.ra, g.rb); if (d < e) e = d; } return e; };
     puts.push({ f: (x, y, z) => { const [u, f, h] = own(x, y, z); return roots(u, f, h) * k * 0.86; }, box: round(X, Y, 3.6 * k, 5.6 * k), stand: false, d: X + Y + 0.02,
-      m: (x, y, z) => { const [u, f, h] = own(x, y, z); return noise(u * 3 + h, h * 2.2, s + 7) > 0.66 ? MOSS : BARK; }, v: (x, y, z) => { const [u, f, h] = own(x, y, z); return (fr(u * 7 + f * 5 + h * 0.8) < 0.24 ? -0.9 : 0.35) + (h2(Math.floor(h * 6), Math.floor(u * 5), s) - 0.5) * 0.5; } });
+      m: (x, y, z) => { const [u, f, h] = own(x, y, z); return noise(u * 3 + h, h * 2.2, s + 7) > 0.66 ? MOSS : BARK; }, v: (x, y, z) => { const [u, f, h] = own(x, y, z); const an = at2(f + 0.3, u); return (noise(an * 13, h * 1.3, s + 8) - 0.5) * 2.0 + (noise(an * 30, h * 2.2, s + 9) > 0.72 ? -0.7 : 0.15); } });
   }
   return { puts, hard: [X, Y, 2.05 * k] };
 }
@@ -181,16 +179,16 @@ export function rubble(X: number, Y: number, k: number, s: number, stand = false
 }
 /** A GATEWAY FOR TROLLS: two piers of rough blocks, a lintel no man could lift, cracked through; what was the wall beside it, broken down in steps no two alike. `t` which way its wall runs. */
 export function gateway(X: number, Y: number, t: number, s: number, wall: [number, number] = [2.6, 2.2], h = 2.9): Put {
-  const V = turned(X, Y, t), H = 0.58;
-  const top = (u: number): number => { const a = ab(u); if (a < 1.5) return h + 0.72; const side = u < 0 ? 0 : 1, l = wall[side], c = Math.floor((a - 1.5) / 0.62); return a > 1.5 + l ? -1 : mx(0.4, h * (0.92 - 0.62 * ((a - 1.5) / l)) + (h2(c, side, s) - 0.5) * 0.9); };
-  const cell = (u: number, z: number): [number, number, number] => { const j = Math.floor(z / H), k = u / 0.98 + (j & 1) * 0.5 + 0.13 * h2(j, s, 2), i = Math.floor(k); return [i, j, mn(mn(fr(k), 1 - fr(k)) * 0.98, mn(fr(z / H), 1 - fr(z / H)) * H)]; };
+  const V = turned(X, Y, t), H = 0.86;
+  const top = (u: number): number => { const a = ab(u); if (a < 1.5) return h + 0.72; const side = u < 0 ? 0 : 1, l = wall[side], c = Math.floor((a - 1.5) / 0.62); return a > 1.5 + l ? -1 : mx(0.5, h * (0.95 - 0.6 * ((a - 1.5) / l)) + (h2(c, side, s) - 0.5) * 0.7 - 0.12 * ab(fr((a - 1.5) / 0.62) - 0.5)); };
+  const cell = (u: number, z: number): [number, number, number] => { const j = Math.floor(z / H), k = u / 1.3 + (j & 1) * 0.47 + 0.3 * h2(j, s, 2) + 0.05 * z, i = Math.floor(k), q = z / H + 0.06 * Math.sin(u * 1.7 + j) ; return [i, j, mn(mn(fr(k), 1 - fr(k)) * 1.3, mn(fr(q), 1 - fr(q)) * H) - 0.02 * noise(u * 7, z * 7, s)]; };
   return {
     f: V((u, w, z) => {
-      const [i, j, g] = cell(u, z), out = 0.42 + 0.09 * h2(i, j, s + 3) - 0.07 * mx(0, 1 - g / 0.06);
-      const lint = block(u, w, z - 0.05 * u, 0, 0, h + 0.36, 1.72, 0.62, 0.36, 0.08), hole = mx(ab(u) - 0.86 + 0.05 * z, z - h);
+      const [i, j, g] = cell(u, z), out = 0.42 + 0.16 * h2(i, j, s + 3) - 0.13 * mx(0, 1 - g / 0.13);
+      const lint = block(u, w, z - 0.07 * u, 0, 0, h + 0.4, 1.8 + 0.1 * noise(z * 4, w * 3, s), 0.6 + 0.05 * noise(u * 3, z * 3, s), 0.42, 0.16), hole = mx(ab(u) - 0.86 + 0.05 * z, z - h);
       return mn(mx(ab(w) - out, z - top(u) - 0.08 * noise(u * 5, 2, s), ab(u) - 1.5 - wall[u < 0 ? 0 : 1], -hole), mx(lint, -(ab(u - 0.3 + 0.16 * Math.sin(z * 9)) - 0.03))) * 0.82;
     }),
-    m: V((u, w, z) => (ab(u) < 0.9 && z < h && ab(w) < 0.36 ? STONE : noise(u * 1.7 + 4, z * 1.7 + w * 2, s) + (z > top(u) - 0.16 ? 0.35 : 0) + mx(0, 0.5 - z) * 0.3 > 0.72 ? MOSS : STONE)),
+    m: V((u, w, z) => (ab(u) < 0.9 && z < h && ab(w) < 0.36 ? STONE : noise(u * 1.7 + 4, z * 1.7 + w * 2, s) * 0.7 + noise(u * 5, z * 5 + w * 5, s + 1) * 0.3 + (z > top(u) - 0.16 || z > h + 0.72 ? 0.2 : 0) + mx(0, 0.5 - z) * 0.3 > 0.72 ? MOSS : STONE)),
     v: V((u, w, z) => { const [i, j, g] = cell(u, z); return z > h && ab(u) < 1.72 ? worn(u, w, z, s) + 0.35 : worn(u, w, z, s) + (h2(i, j, s + 5) - 0.5) * 0.9 + (g < 0.03 ? -1.4 : 0); }), stand: false, d: X + Y, box: round(X, Y, mx(...wall) + 2.0, h + 1.1),
   };
 }
@@ -213,22 +211,22 @@ export function splinters(X: number, Y: number, t: number, s: number): Put[] {
 }
 /** A HUT: a floor on short legs, walls of split bamboo with a dark door toward us, and a great shaggy roof of palm leaves, layer over layer, that comes down almost to the ground. */
 export function hut(X: number, Y: number, t: number, s: number, k = 1): Put[] {
-  const V0 = turned(X, Y, t), V = (f: F3): F3 => V0((u, w, z) => f(u / k, w / k, z / k)), rx = 1.05, ry = 0.82, eave = 0.86, H = 2.05;
+  const V0 = turned(X, Y, t), V = (f: F3): F3 => V0((u, w, z) => f(u / k, w / k, z / k)), rx = 0.98, ry = 0.76, L0 = 0.34, WH = 1.42, H = 2.62;
   const roofAt = (u: number, w: number, z: number): { e: number; l: number; a: number; g: number } => {
     // (four falls of leaves from a short ridge; the leaves' own ends hang ragged)
-    const a = mx(0, ab(u) - 0.42), g = mx(a, ab(w)) , side = a > ab(w) ? 1 : 0, l = (H - z) / 0.74, along1 = side ? w : u;
+    const a = mx(0, ab(u) - 0.5), g = mx(a, ab(w)), side = a > ab(w) ? 1 : 0, l = (H - z) / 0.74, along1 = side ? w : u;
     const layer = fr(l * 3.1), rag = 0.05 * ab(fr(along1 * 5.5 + Math.floor(l * 3.1) * 0.5 + h2(Math.floor(l * 3.1), side, s)) - 0.5) * 2;
-    return { e: (g - l * 0.72 + 0.075 * layer + rag) * 0.68, l, a: along1, g };
+    return { e: (g - l * 0.6 + 0.085 * layer + rag) * 0.66, l, a: along1, g };
   };
-  const roof = (u: number, w: number, z: number): number => { const r = roofAt(u, w, z), hem = 0.72 - 0.13 * ab(fr(r.a * 3.4 + 0.2) - 0.5) * 2 - 0.1 * noise(r.a * 4, 1, s); return mx(r.e, hem - z, z - H - 0.12); };
-  const wall = (u: number, w: number, z: number): number => mx(mx(ab(u) - rx, ab(w) - ry), z - 1.3, 0.16 - z) - 0.02 * Math.cos(u * 34) - 0.02 * Math.cos(w * 34);
-  const door = (u: number, w: number, z: number): number => mx(ab(u + 0.12) - 0.34, 0.3 - w, z - 0.98, 0.18 - z);
-  const legs = (u: number, w: number, z: number): number => mn(mx(hy(ab(u) - rx, ab(w) - ry) - 0.07, z - 1.4), mx(ab(u) - rx - 0.22, ab(w) - ry - 0.22, ab(z - 0.17) - 0.05));
+  const roof = (u: number, w: number, z: number): number => { const r = roofAt(u, w, z), hem = 1.2 - 0.16 * ab(fr(r.a * 3.4 + 0.2) - 0.5) * 2 - 0.1 * noise(r.a * 4, 1, s); return mx(r.e, hem - z, z - H - 0.12); };
+  const wall = (u: number, w: number, z: number): number => mx(mx(ab(u) - rx, ab(w) - ry), z - WH - mx(0, 0.62 - ab(u)) * 0.1, L0 - z) - 0.02 * Math.cos(u * 34) - 0.02 * Math.cos(w * 34);
+  const door = (u: number, w: number, z: number): number => mx(ab(u - 0.1) - 0.32, 0.3 - w, z - 1.3, L0 + 0.03 - z);
+  const legs = (u: number, w: number, z: number): number => mn(mx(hy(ab(u) - rx, ab(w) - ry) - 0.08, z - 1.3), mx(ab(u) - rx - 0.24, ab(w) - ry - 0.24, ab(z - L0 + 0.02) - 0.05), capsule(ab(u - 0.1), w, z, [0.13, ry + 0.24, L0], [0.13, ry + 0.62, 0], 0.035, 0.035), mx(ab(u - 0.1) - 0.13, ab(z - 0.18) - 0.025, ab(w - ry - 0.43) - 0.03));
   const tie = (u: number, w: number, z: number): number => mn(capsule(u, w, z, [-0.62, 0, H + 0.06], [0.62, 0, H + 0.06], 0.1, 0.1), capsule(u, w, z, [-0.55, 0.05, H], [-0.85, 0.12, H + 0.42], 0.04, 0.03), capsule(u, w, z, [-0.55, -0.05, H], [-0.8, -0.2, H + 0.36], 0.04, 0.03), capsule(u, w, z, [0.55, 0.05, H], [0.85, 0.16, H + 0.42], 0.04, 0.03), capsule(u, w, z, [0.55, -0.05, H], [0.86, -0.18, H + 0.34], 0.04, 0.03));
-  const box = round(X, Y, 1.95 * k, 2.55 * k), d = X + Y;
+  const box = round(X, Y, 1.95 * k, 3.15 * k), d = X + Y;
   return [
-    { f: V0((u, w, z) => mn(mx(wall(u / k, w / k, z / k), -door(u / k, w / k, z / k)), legs(u / k, w / k, z / k)) * 0.85 * k), m: V((u, w, z) => (door(u, w, z) < 0.05 && w < ry - 0.04 ? HEART : BAMBOO)), v: V((u, w, z) => (z < 0.24 ? -0.6 : fr((ab(w) > ry - 0.06 ? u : w) * 5.4) < 0.16 ? -1.3 : joints(z, Math.floor((ab(w) > ry - 0.06 ? u : w) * 5.4)))), stand: false, d, box },
-    { f: V0((u, w, z) => mn(roof(u / k, w / k, z / k), tie(u / k, w / k, z / k)) * k), m: V((u, w, z) => (tie(u, w, z) < 0.03 ? BAMBOO : PALM)), v: V((u, w, z) => { const r = roofAt(u, w, z), i = Math.floor(r.l * 3.1), q = fr(r.a * 5.5 + i * 0.5 + h2(i, r.g === ab(w) ? 0 : 1, s)); return (fr(r.l * 3.1) < 0.24 ? -1.5 : 0.35) + (q < 0.16 ? -0.8 : q > 0.8 ? 0.5 : 0) + (h2(Math.floor(r.a * 5.5 + i * 0.5), i, s) - 0.5) * 1.1; }), stand: false, d: d + 0.02, box },
+    { f: V0((u, w, z) => mn(mx(wall(u / k, w / k, z / k), -door(u / k, w / k, z / k)), legs(u / k, w / k, z / k)) * 0.85 * k), m: V((u, w, z) => (door(u, w, z) < 0.05 && w < ry - 0.04 ? HEART : BAMBOO)), v: V((u, w, z) => (z < L0 + 0.06 ? 0.1 : fr((ab(w) > ry - 0.06 ? u : w) * 5.4) < 0.16 ? -1.3 : joints(z, Math.floor((ab(w) > ry - 0.06 ? u : w) * 5.4)))), stand: false, d, box },
+    { f: V0((u, w, z) => mn(roof(u / k, w / k, z / k), tie(u / k, w / k, z / k)) * k), m: V((u, w, z) => (tie(u, w, z) < 0.03 ? BAMBOO : PALM)), v: V((u, w, z) => { const r = roofAt(u, w, z), i = Math.floor(r.l * 3.1), q = fr(r.a * 5.5 + i * 0.5 + h2(i, r.g === ab(w) ? 0 : 1, s)); return (fr(r.l * 3.1) < 0.2 ? -1.6 : fr(r.l * 3.1) > 0.7 ? 0.6 : 0.1) + (q < 0.16 ? -0.8 : q > 0.8 ? 0.5 : 0) + (h2(Math.floor(r.a * 5.5 + i * 0.5), i, s) - 0.5) * 1.1; }), stand: false, d: d + 0.02, box },
   ];
 }
 /** A HIDE STRETCHED TO DRY in a frame of poles: a great spotted one, its legs pulled to the corners. */
@@ -260,32 +258,3 @@ export function hearth(X: number, Y: number): Put[] {
   ];
 }
 
-// ---------------------------------------------------------------------------------------------------------------------------------------- the trees he tears out
-/** A YOUNG JUNGLE TREE, `h` high: a smooth pale trunk with a bend in it on fins of root, and over it a flat, broad roof of leaves in three or four heaps; a creeper hangs from it. */
-export function youngTree(X: number, Y: number, h: number, s: number): Put[] {
-  const l = (h2(s, 1) - 0.5) * 0.7, at = (z: number): [number, number] => { const t = z / h; return [X + F * l * Math.sin(t * 2.6) * 0.5, Y - F * l * Math.sin(t * 2.6) * 0.5]; }, d = X + Y;
-  const [tx, ty] = at(h * 0.84), H = [[0, 0, h * 0.93, 0.92, 0.46], [-0.72, 0.72, h * 0.8, 0.72, 0.36], [0.74, -0.74, h * 0.83, 0.74, 0.38], [0.36, 0.42, h * 0.75, 0.62, 0.3]].map(([a, b, z, r, t], i) => [tx + a * (0.85 + 0.3 * h2(i, s, 2)), ty + b * (0.85 + 0.3 * h2(i, s, 3)), z, r, t]);
-  const limb = (x: number, y: number, z: number): number => {
-    const [a, b] = at(mn(z, h * 0.86)), q = hy(x - a, y - b), an = at2(x - a, y - b);
-    let e = mx(q - 0.15 + 0.05 * (z / h) - mx(0, 0.55 - z) * 0.55 * Math.pow(ab(Math.cos(an * 2.5 + s)), 3) - mx(0, 0.2 - z) * 0.25, z - h * 0.88);
-    for (const c of H) e = mn(e, capsule(x, y, z, [tx, ty, h * 0.6], [c[0], c[1], c[2]], 0.075, 0.04));
-    return e;
-  };
-  // (a creeper that hangs from one heap to the trunk's foot)
-  const c0 = H[1], vine = (x: number, y: number, z: number): number => mn(capsule(x, y, z, [c0[0], c0[1], c0[2]], [c0[0] * 0.9 + X * 0.1, c0[1] * 0.9 + Y * 0.1, h * 0.34], 0.03, 0.025), capsule(x, y, z, [c0[0] * 0.9 + X * 0.1, c0[1] * 0.9 + Y * 0.1, h * 0.34], [X - 0.12, Y + 0.12, 0.3], 0.025, 0.025));
-  // (leaves: each heap is of broad ones laid over each other, points down and out)
-  const leafy = (x: number, y: number, z: number): [number, number, number] => {
-    let e = 9, k = 0, w = 0;
-    for (let i = 0; i < 4; i++) {
-      const c = H[i], a = x - c[0], b = y - c[1], q = hy(a, b) / c[3], u = (z - c[2]) / c[4], an = at2(a, b), r = hy(q, u), ring = Math.floor((1.2 - u) * 3.2 + q * 1.4), n = 7 + ring, g = fr((an / 6.2832) * n + ring * 0.5 + h2(ring, i, s)), tip = ab(g - 0.5) * 2;
-      const o = (r - 1 + 0.17 * tip + 0.1 * fr((1.2 - u) * 3.2 + q * 1.4)) * mn(c[3], c[4]) * 0.72 + (u < -0.35 ? (-0.35 - u) * 0.3 : 0);
-      if (o < e) (e = o), (k = tip), (w = i * 7 + ring);
-    }
-    return [e, k, w];
-  };
-  const box = [X - 1.9, Y - 1.9, 0, X + 1.9, Y + 1.9, h * 1.12];
-  return [
-    { f: (x, y, z) => mn(limb(x, y, z), vine(x, y, z)) * 0.8, m: (x, y, z) => (vine(x, y, z) < limb(x, y, z) ? LEAF : z < 0.4 && noise(x * 5, y * 5, s) > 0.6 ? MOSS : BARK), v: (x, y, z) => (fr(z * 2.4 + 0.3 * noise(x * 6, y * 6, s)) < 0.1 ? -0.7 : 0.9) + (noise(x * 4, z * 3, s + 1) > 0.68 ? -0.8 : 0), stand: true, d, box },
-    { f: (x, y, z) => (z < h * 0.5 ? h * 0.5 - z + 0.05 : leafy(x, y, z)[0]), m: LEAF, v: (x, y, z) => { const [, tip, w] = leafy(x, y, z); return (tip > 0.8 ? -1.3 : tip < 0.14 ? 0.9 : 0.1) + (h2(w, s, 5) - 0.5) * 1.3 + (z - h * 0.84) * 0.9; }, stand: true, d: d + 0.01, box },
-  ];
-}

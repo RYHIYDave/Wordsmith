@@ -25,8 +25,17 @@ static var PLANK := [Color("#70503e"), Color("#5c4036"), Color("#86644a"), Color
 const LEAVES := [Color("#e3b254"), Color("#f9d67c"), Color("#e17b40"), Color("#cd5849"), Color("#c0864a"), Color("#a72c36")]
 
 
-static func of_place(anew: bool) -> void:
-	if anew == (DEEP == Color("#1a1030")):
+## (`jungle`: the trolls' city, troll_city.ts: red earth, a warmer green, bamboo)
+static func of_place(anew: bool, jungle := false) -> void:
+	MEADOW = _all(["#74883c", "#94a64c", "#b4c062"] if jungle else ["#7c8e4e", "#94a45c", "#a4b468"])
+	PRESSED = _all(["#d2d89a", "#bcc878", "#e6ecb8"] if jungle else ["#cbd894", "#b4c478", "#dde6b0"])
+	if jungle:
+		DEEP = Color("#1a1028")
+		SOIL = _all(["#331a22", "#5c3230", "#945a40", "#c89468"])
+		TURF = _all(["#33482e", "#6a803a", "#b0be5e"])
+		DUST = _all(["#94744e", "#b8946a", "#d8b88c", "#ecd8b0"])
+		STONE = _all(["#3c404a", "#8a8e7c", "#cecab0"])
+		PLANK = _all(["#968c48", "#5a5438", "#c0b468", "#403c34"])
 		return
 	DEEP = Color("#1a1030" if anew else "#170f22")
 	SOIL = _all(["#33232f", "#54393a", "#80604a", "#ac8a60"] if anew else ["#2a1c2a", "#46302e", "#6a4a38", "#927050"])
@@ -270,7 +279,7 @@ static func _hot(k: float) -> Color:
 
 ## THE GRASS LIES DOWN where he will come: from his feet outward, tuft after tuft, pressed flat the way he will go, its pale under side up, the dark ground seen between;
 ## then the turf tears, here and there, and stands up on end. No line anywhere: its edge is the last tufts that lay down. `f0` to `f1` along, `half` to each side, his lengths.
-const PRESSED := [Color("#cbd894"), Color("#b4c478"), Color("#dde6b0")]
+static var PRESSED := [Color("#cbd894"), Color("#b4c478"), Color("#dde6b0")]
 static func _lies_down(c: CanvasItem, p: Dictionary, f0: float, f1: float, l: float, half: float, k: float, seed_: float) -> void:
 	var d := 10.5
 	var n := int(ceil((f1 - f0) / d))
@@ -480,7 +489,7 @@ static func _plates(f0: float, f1: float, half: float, seed_: float) -> Array:
 
 
 ## One of them: the meadow's own turf on top, lit by how it lies, blades over its edge; its torn side of earth under it, on the sides turned to the eye. `a` how far it has come up.
-const MEADOW := [Color("#7c8e4e"), Color("#94a45c"), Color("#a4b468")]
+static var MEADOW := [Color("#7c8e4e"), Color("#94a45c"), Color("#a4b468")]
 static func _plate(c: CanvasItem, p: Dictionary, l: float, q: Dictionary, a: float, k: float, hot: Color) -> void:
 	var up: float = float(q["up"]) * a * (0.45 + 0.65 * k) * (1.0 + 0.1 * sin(k * 40.0 + float(q["id"])))
 	var way := Vector2(cos(q["way"]), sin(q["way"]))

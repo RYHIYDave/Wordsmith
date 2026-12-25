@@ -310,5 +310,5 @@ PLACES.trollcity = {
   out: 'godot/assets/troll_city', layings: ['trollcity'], mist: 0, widest: 2048,
   lay: () => CITY9.layCity(cityLayout(), cityJungle()), dot: CITY9.dot,
   // (no sky is ever seen, and no cloud)
-  sky: { pictures: [['far', 8, 8, () => 1], ['clouds', 8, 8, () => 0]], tones: () => ({ night: [[0, 0, 0], [10, 20, 40]], day: [[0, 0, 0], [10, 20, 40]] }), more: { moon: [0, -4000], skies: 0 } },
+  sky: { pictures: [['far', 8, 8, () => 1], ['clouds', 8, 8, () => 0], ['smoke', 320, 320, CITY9.smoke]], tones: () => ({ night: [[0, 0, 0], [10, 20, 40]], day: [[0, 0, 0], [10, 20, 40]] }), more: { moon: [0, -4000], skies: 0 } },
 };

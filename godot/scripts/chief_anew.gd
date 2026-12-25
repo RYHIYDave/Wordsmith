@@ -16,7 +16,7 @@ const LISTS := "res://assets/monsters/chief_anew_lists.json"
 const INK := "res://assets/monsters/chief_anew_ink.png"
 ## The top of him as he stands, game pixels from the floor (his antlers' tips): over it go his bar and the signs of his words. Higher in some moves.
 const TOP := 104.0
-const HIGH := {"slam": 80.0, "rush": 4.0, "hill": -14.0, "roll": -14.0, "dazed": -20.0, "uproot": 60.0, "meal": -22.0, "fury": 30.0}
+const HIGH := {"slam": 80.0, "rush": 4.0, "hill": -14.0, "roll": -14.0, "dazed": -20.0, "uproot": 60.0, "uproot2": 60.0, "meal": -22.0, "fury": 30.0}
 ## How long his sheets are held after they were last shown or asked for (baked_figure.gd keep_ms).
 const KEEP_MS := 450
 ## NO LIGHT LIES ON HIM BUT HIS OWN COLOURS. A place's lights are added over all that stands in them, and his camp's fire made him pink: near him they are laid
@@ -256,7 +256,7 @@ static func look_up(h, dt: float) -> float:
 		# (how far his feet are over the picture's upper edge, as it stands with the hero in its middle)
 		var low: float = (h.global_position.y - 24.0 - half.y) - _him.global_position.y
 		var tall := 262.0
-		if _him._list == "uproot":
+		if _him._list in ["uproot", "uproot2"]:
 			tall = 340.0
 			pace = 300.0
 		if TALL.has(_him._list) and _him.h2 != null and _him.h2.act != null:
@@ -271,5 +271,12 @@ static func look_up(h, dt: float) -> float:
 		var beside: float = maxf(absf(_him.global_position.x - h.global_position.x) + 150.0 - half.x, 0.0)
 		if over > 0.0 or beside > 0.0:
 			h.look_zoom_want = maxf(BACK, minf(half.y / (half.y + over), half.x / (half.x + beside)))
+	elif _him != null and is_instance_valid(_him) and not _him.dead and _him.state == "sleep" and h.world.distance_to(_him.world) < 13.0 and _him.mgr.perils.look != null and _him.mgr.perils.look.anew != null and _him.mgr.perils.look.anew.has_method("great_head"):
+		# (THE TROLLS' CITY, the first sight of it: he lies there as a hill, and over him the head of stone, whole)
+		var half: Vector2 = h.get_viewport_rect().size / 2.0
+		var low: float = (h.global_position.y - 24.0 - half.y) - _him.mgr.perils.look.anew.great_head().y + 10.0
+		need = clampf(low, 0.0, LIFT)
+		if low > LIFT:
+			h.look_zoom_want = maxf(BACK, half.y / (half.y + low - LIFT))
 	_up = move_toward(_up, need, dt * pace)
 	return _up

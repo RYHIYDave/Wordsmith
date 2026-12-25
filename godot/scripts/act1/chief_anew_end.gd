@@ -47,6 +47,7 @@ const HILL_FROM := 2.2
 var which := "own"
 static var _at := {}
 static var _sheet: Texture2D = null
+static var _of := ""
 
 
 ## (null: for check_chief_anew.gd, which asks only where he would go)
@@ -215,10 +216,12 @@ func _falls(p: Vector2) -> int:
 
 
 static func _pic(name: String) -> Sprite2D:
-	if _at.is_empty():
-		_at = JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/monsters/chief_anew_fall.json"))
-	if _sheet == null:
-		_sheet = load("res://assets/monsters/chief_anew_fall.png")
+	# (in the trolls' city a tree of the jungle gives, not a pine)
+	var of := "chief_jungle_fall" if Fight.in_jungle else "chief_anew_fall"
+	if _of != of:
+		_of = of
+		_at = JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/monsters/%s.json" % of))
+		_sheet = load("res://assets/monsters/%s.png" % of)
 	var n := Sprite2D.new()
 	n.texture = _sheet
 	n.region_enabled = true

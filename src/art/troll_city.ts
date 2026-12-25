@@ -19,7 +19,7 @@ const R9 = (q: string): RGB[] => q.split(' ').map((h) => [0, 2, 4].map((k) => pa
 const nine = (q: string): RGB[] => { const c = R9(q); return Array.from({ length: 9 }, (_, i) => { const t = (i * 6) / 8, a = Math.floor(t), b = mn(6, a + 1); return [0, 1, 2].map((k) => Math.round(c[a][k] + (c[b][k] - c[a][k]) * (t - a))) as RGB; }); };
 const RAMPS: RGB[][] = [];
 RAMPS[GRASS] = R9('18262c 26382e 3a5034 566c3a 72883e 8c9e46 a4b252 bcc668 dcdc92');
-RAMPS[EARTH] = R9('2c1c28 40262e 583230 744232 90583c a87048 be8a5a d4a676 ecca9e');
+RAMPS[EARTH] = R9('2a1e28 3c2a2c 52382e 6a4a34 80603c 947646 a88c54 c0a870 dccc98');
 RAMPS[PAVE] = R9('2a2c38 3c404a 545a5e 70766e 8a8e7c a2a48a b8b89a cecab0 e6e0ca');
 RAMPS[STONE] = R9('1e2036 2c3048 42485c 5c646e 767e7e 90968c a8aa98 c0beaa dcd6c4');
 RAMPS[MOSS] = R9('12222a 1a322e 284832 3c6034 547a36 70943a 90ae42 b4c654 dade7e');
@@ -39,6 +39,8 @@ RAMPS[EMBER] = R9('3c302c 544232 6c5a3a 847444 a08a4c bca058 d4b466 e8c87e fae0a
 /** How many rows of colours the jungle has for itself, after these. */
 export const JUNGLE_ROWS = 9, OWN_ROWS = RAMPS.length;
 export const ownColours = (): RGB[] => RAMPS.flat();
+/** (those of them the jungle's picture uses too: the shrubs') */
+export const leafColours = (): RGB[] => ownColours().slice(STRAW * 9, STRAW * 9 + 27);
 
 /** The hall's name as the corner of the screen has it. */
 export const NAME = 'The Trolls\u2019 Seat';
@@ -50,8 +52,10 @@ const FIRST = { x: MID + 0.4, y: MID + 17.5 };
 
 // ---------------------------------------------------------------------------------------------------------------------------------------- what stands where
 type Hard = [number, number, number];
-type Stood = { still: Put[]; hard: Hard[]; camps: { n: string; at: number[]; up: Put[]; down: Put[] }[]; pulls: { at: number[]; up: Put[] }[]; fire: number[] };
+type Stood = { still: Put[]; hard: Hard[]; camps: { n: string; at: number[]; up: Put[]; down: Put[] }[]; pulls: number[][]; fire: number[] };
 let stood: Stood | null = null;
+/** (what one may stand behind is a piece of its own) */
+const stands = (L: Put[]): Put[] => L.map((p) => ({ ...p, stand: true }));
 /** Where he lies when nobody is there, at the foot of the great head. */
 export const LIES = at(104, -146);
 function standing(): Stood {
@@ -59,27 +63,27 @@ function standing(): Stood {
   const still: Put[] = [], hard: Hard[] = [], camps: Stood['camps'] = [], pulls: Stood['pulls'] = [];
   const P = (sx: number, sy: number, f: (x: number, y: number) => void): void => { const [x, y] = at(sx, sy); f(x, y); };
   const hold = (x: number, y: number, r: number): void => { hard.push([x, y, r]); };
-  // THE GREAT HEAD, and the two that have sunk
-  P(-34, -262, (x, y) => { const h = T.head(x, y, -0.16, 1, 0.1, 0.03, -0.02, 11, 1); still.push(...h.puts); hold(x, y, 2.0); });
-  P(-398, -84, (x, y) => { const h = T.head(x, y, 0.5, 0.42, 1.2, -0.34, 0.1, 23, 0.9, { broken: -1, crack: -1, horns: false, lids: -0.2 }); still.push(...h.puts); hold(x, y, 0.85); });
-  P(432, 56, (x, y) => { const h = T.head(x, y, -0.62, 0.4, 1.65, 0.42, -0.16, 31, 0.9, { broken: 1, crack: 1, horns: false, ears: 0, lids: -0.24 }); still.push(...h.puts); hold(x, y, 0.8); });
+  // THE GREAT HEAD, and the two that have sunk: one by the street, one across from it
+  P(-34, -262, (x, y) => { const h = T.head(x, y, -0.16, 1.04, 0.1, 0.03, 0.24, 11, 1); still.push(...h.puts); hold(x, y, 2.0); });
+  P(-408, 134, (x, y) => { const h = T.head(x, y, 0.55, 0.46, 1.1, -0.3, 0.3, 23, 0.8, { broken: -1, crack: -1, horns: false, lids: -0.12 }); still.push(...stands(h.puts)); hold(x, y, 0.9); });
+  P(448, 78, (x, y) => { const h = T.head(x, y, -0.6, 0.45, 1.45, 0.36, 0.26, 31, 0.8, { broken: 1, crack: 1, horns: false, ears: 0, lids: -0.2 }); still.push(...stands(h.puts)); hold(x, y, 0.85); });
   // what else is left of the city: a gateway behind on the left, a wall on the right, columns, drums, blocks
-  P(-318, -218, (x, y) => still.push(T.gateway(x, y, -Math.PI / 4 + 0.2, 41, [1.6, 3.0], 2.7)));
-  P(392, -196, (x, y) => still.push(T.gateway(x, y, -Math.PI / 4 - 0.24, 57, [2.4, 1.2], 2.3)));
-  for (const [sx, sy, r, h, s] of [[-152, -196, 0.42, 2.5, 3], [92, -232, 0.42, 1.55, 4], [292, -176, 0.44, 3.1, 5], [-262, -146, 0.44, 1.2, 6], [-446, 34, 0.42, 1.9, 7], [452, -58, 0.42, 2.3, 8], [-300, 172, 0.4, 0.46, 9], [286, 178, 0.4, 0.4, 10], [-118, 262, 0.42, 0.66, 12], [-196, 214, 0.4, 0.5, 13]] as const) P(sx, sy, (x, y) => { still.push(T.column(x, y, r, h, s, false)); hold(x, y, r * 0.9); });
-  for (const [sx, sy, t, n, s] of [[-392, 116, 0.5, 3, 21], [356, 128, 2.4, 2, 22], [36, -214, 0.9, 1, 23]] as const) P(sx, sy, (x, y) => { still.push(T.drums(x, y, t, 0.38, n, s, false)); for (let i = 0; i < n; i++) hold(x + Math.cos(t) * (i - (n - 1) / 2) * 0.74, y + Math.sin(t) * (i - (n - 1) / 2) * 0.74, 0.36); });
-  for (const [sx, sy, k, s] of [[-108, -204, 1, 31], [30, -196, 0.7, 32], [-420, -20, 1, 33], [470, 96, 1, 34], [-330, -120, 0.8, 35], [350, -140, 0.9, 36], [120, 236, 0.9, 37], [-520, 210, 1.1, 38]] as const) P(sx, sy, (x, y) => still.push(T.rubble(x, y, k, s)));
-  // HIS CAMP: huts, a hide, bones; the fire
-  P(-452, -62, (x, y) => { still.push(...T.hut(x, y, -Math.PI / 4 + 0.35 + Math.PI / 4, 51, 1.0)); hold(x, y, 1.3); });
-  P(372, -122, (x, y) => { still.push(...T.hut(x, y, -0.3, 52, 1.06)); hold(x, y, 1.4); });
-  P(-330, -92, (x, y) => still.push(...T.boneHeap(x, y, 61)));
-  P(300, -128, (x, y) => still.push(...T.hideRack(x, y, -Math.PI / 4 + 0.16, 62)));
-  for (const [sx, sy, s] of [[-118, 46, 71], [188, -60, 72], [250, 96, 73], [-60, -122, 74]] as const) P(sx, sy, (x, y) => still.push(T.bones(x, y, s)));
+  P(-418, -196, (x, y) => still.push(T.gateway(x, y, -Math.PI / 4 + 0.16, 41, [1.5, 2.4], 2.7)));
+  P(396, -186, (x, y) => still.push(T.gateway(x, y, -Math.PI / 4 - 0.2, 57, [2.2, 1.6], 2.5)));
+  for (const [sx, sy, r, h, s] of [[-158, -210, 0.44, 2.7, 3], [96, -236, 0.42, 1.7, 4], [324, -150, 0.46, 3.2, 5], [-222, -186, 0.44, 1.1, 6], [470, -40, 0.42, 1.5, 8], [-262, 192, 0.4, 0.5, 9], [276, 184, 0.4, 0.42, 10], [-58, 236, 0.42, 0.62, 12], [-150, 226, 0.4, 0.44, 13]] as const) P(sx, sy, (x, y) => { still.push(T.column(x, y, r, h, s, sy > 0)); hold(x, y, r * 0.9); });
+  for (const [sx, sy, t, n, s] of [[372, 132, 2.4, 3, 22], [44, -218, 0.9, 1, 23], [-316, 152, 0.3, 2, 21]] as const) P(sx, sy, (x, y) => { still.push(T.drums(x, y, t, 0.38, n, s, sy > 0)); for (let i = 0; i < n; i++) hold(x + Math.cos(t) * (i - (n - 1) / 2) * 0.74, y + Math.sin(t) * (i - (n - 1) / 2) * 0.74, 0.36); });
+  for (const [sx, sy, k, s] of [[-112, -206, 1, 31], [46, -200, 0.7, 32], [470, 118, 1, 34], [372, -146, 0.9, 36], [150, 232, 0.9, 37], [-520, 236, 1.1, 38], [-300, -168, 0.9, 39]] as const) P(sx, sy, (x, y) => still.push(T.rubble(x, y, k, s)));
+  // HIS CAMP, on the side of the street: two huts, a hide, bones; the fire in the middle
+  P(-424, -66, (x, y) => { still.push(...T.hut(x, y, 0.12, 51, 1.0)); hold(x, y, 1.45); });
+  P(-494, 38, (x, y) => { still.push(...T.hut(x, y, -0.22, 52, 0.94)); hold(x, y, 1.4); });
+  P(-344, -104, (x, y) => still.push(...T.hideRack(x, y, -Math.PI / 4 + 0.2, 62)));
+  P(-384, 56, (x, y) => still.push(...T.boneHeap(x, y, 61)));
+  for (const [sx, sy, s] of [[-128, 40, 71], [196, -52, 72], [262, 104, 73], [-70, -118, 74]] as const) P(sx, sy, (x, y) => still.push(T.bones(x, y, s)));
   still.push(...T.hearth(MID, MID));
   // what goes down under him
-  for (const [i, [sx, sy, t]] of ([[-292, 66, 0.9], [-214, 146, 1.45], [318, 24, 2.2], [214, 156, 0.2], [-300, -40, 0.4], [252, -106, -0.7]] as const).entries()) P(sx, sy, (x, y) => camps.push({ n: 'barricade', at: [x, y], up: T.barricade(x, y, t, 80 + i), down: T.splinters(x, y, t, 80 + i) }));
-  // what he tears out
-  for (const [i, [sx, sy, h]] of ([[-226, -178, 3.8], [226, -178, 3.9], [-392, 22, 3.5], [398, -44, 3.6]] as const).entries()) P(sx, sy, (x, y) => { pulls.push({ at: [x, y], up: T.youngTree(x, y, h, 90 + i) }); hold(x, y, 0.42); });
+  for (const [i, [sx, sy, t]] of ([[-300, 74, 0.9], [-208, 146, 1.45], [344, 96, 2.2], [214, 158, 0.2], [-300, -34, 0.5], [322, -88, 2.6]] as const).entries()) P(sx, sy, (x, y) => camps.push({ n: 'barricade', at: [x, y], up: T.barricade(x, y, t, 80 + i), down: T.splinters(x, y, t, 80 + i) }));
+  // what he tears out (chief_jungle_tree.ts; Godot stands them there: the same trees as lie in his hands)
+  for (const [sx, sy] of [[-270, -140], [258, -146], [384, 0]]) P(sx, sy, (x, y) => { pulls.push([x, y]); hold(x, y, 0.42); });
   return (stood = { still, hard, camps, pulls, fire: [MID, MID] });
 }
 
@@ -98,7 +102,7 @@ export function cityMap(): { w: number; h: number; tiles: number[]; walk: number
 
 // ---------------------------------------------------------------------------------------------------------------------------------------- the ground
 /** Where he goes about: from the street to the fire, from there to the head's foot, to and fro along his things. */
-const WAYS: number[][][] = [[[0.4, 21], [0.3, 12], [-0.3, 6.5], [0.6, 1.4]], [[-0.6, -0.9], [-2.4, -3.4], [-4.2, -6.0]], [[1.2, -0.6], [3.6, -4.4], [5.4, -6.6]], [[-4.0, 5.6], [-1.6, 3.6], [0.4, 1.6]]];
+const WAYS: number[][][] = [[[0.4, 21], [0.3, 12], [-0.2, 7.0], [0.9, 3.4]], [[2.3, -2.2], [0.4, -4.6], [-1.6, -6.8]], [[3.2, -3.4], [5.2, -4.8]], [[-5.2, 4.2], [-3.4, 4.6]]];
 const off = (x: number, y: number): number => { let d = 9; for (const L of WAYS) for (let i = 1; i < L.length; i++) { const [ax, ay] = L[i - 1], ux = L[i][0] - ax, uy = L[i][1] - ay, t = mn(1, mx(0, ((x - ax) * ux + (y - ay) * uy) / (ux * ux + uy * uy))); d = mn(d, hy(x - ax - ux * t, y - ay - uy * t)); } return d; };
 /** How near a place is to a shrub, or to where he lies: their leaves lie there. */
 const underLeaf = (sx: number, sy: number): number => { let b = 0; for (const [x, y] of SHRUBS) b = mx(b, 1 - hy(sx - x, (sy - y - 26) * 1.7) / 150); return mx(b, 1.05 - hy(sx - 104, (sy + 130) * 1.8) / 170); };
@@ -114,21 +118,23 @@ function floorSkin(px: number, py: number): void {
   // THE OLD PAVING: up to the head and down the street it lies closer; else a few stones here and there, sunk, moss round each
   const road = mx(0, 1 - ab(y > 5 ? x - 0.35 * Math.sin(y * 0.45) : (x - y) * 0.7 - 0.5) / 1.7) * (y > 5 || x + y < -7 ? 1 : 0.35), old = noise(px * 0.3 + 9, py * 0.3 + 2, 61) + 0.34 * road + (n2 - 0.5) * 0.16;
   if (old > 0.69 && o > -0.4) {
-    const row = Math.floor(py / 0.56), u = px / 0.74 + (row & 1) * 0.5 + 0.2 * h2(row, 3, 62), k = Math.floor(u), a = (fr(u) - 0.5) * 0.74, b = (fr(py / 0.56) - 0.5) * 0.56, have = h2(k, row, 63);
-    if (have > 0.4 - (old - 0.69) * 1.6) {
-      const rim = mx(ab(a) - 0.32 + 0.05 * h2(k, row, 64), ab(b) - 0.235 + 0.04 * h2(k, row, 65)) + (noise(px * 5, py * 5, 66) - 0.5) * 0.11;
-      if (rim < -0.02) { S.m = PAVE; S.v = -0.75 + (h2(k, row, 67) - 0.5) * 0.9 + (noise(px * 2.6, py * 2.6, 68) > 0.7 ? -0.5 : 0) + (ab(a * (h2(k, row, 69) - 0.5) * 3 + b) < 0.012 && h2(k, row, 70) > 0.7 ? -1.2 : 0); return; }
-      if (rim < 0.055) { S.m = MOSS; S.v = -0.6 + (b < 0 ? -0.8 : 0.4); return; }
+    const gx = px / 0.66, gy = py / 0.66, ci = Math.floor(gx), cj = Math.floor(gy); let d1 = 9, d2 = 9, k = 0, row = 0;
+    for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const e = hy(ci + a + 0.18 + 0.64 * h2(ci + a, cj + b, 64) - gx, cj + b + 0.18 + 0.64 * h2(ci + a, cj + b, 65) - gy); if (e < d1) (d2 = d1), (d1 = e), (k = ci + a), (row = cj + b); else if (e < d2) d2 = e; }
+    if (h2(k, row, 63) > 0.46 - (old - 0.69) * 1.5) {
+      // (each lies a little deeper on one side: there the moss has come over it)
+      const in1 = (d2 - d1) * 0.33 + (noise(px * 5, py * 5, 66) - 0.5) * 0.09 - 0.05 * h2(k, row, 69);
+      if (in1 > 0.052) { S.m = PAVE; S.v = -0.95 + (h2(k, row, 67) - 0.5) * 0.9 + (in1 < 0.085 ? 0.35 : 0) + (noise(px * 2.6, py * 2.6, 68) > 0.72 ? -0.5 : 0); return; }
+      if (in1 > 0) { S.m = MOSS; S.v = -1.0; return; }
     }
   }
   // the red earth where he walks, broad and frayed, gone here and there
-  const way = off(x, y) + rag * 0.9;
-  if (way < (y > 7 ? 0.95 : 0.5) && noise(px * 0.33, py * 0.33, 32) > (y > 7 ? 0.2 : 0.36)) { S.m = EARTH; S.v = -0.65 + (n2 - 0.5) * 0.7 + (way > 0.36 && y < 7 ? -0.4 : 0) + (h2(Math.floor(px * 5), Math.floor(py * 5), 33) > 0.95 ? 0.7 : 0); return; }
+  const way = off(x, y) + rag * 1.5 + (noise(px * 4.2, py * 4.2, 34) - 0.5) * 0.3;
+  if (way < (y > 7 ? 0.95 : 0.55) && noise(px * 0.45, py * 0.45, 32) > (y > 7 ? 0.2 : 0.34)) { S.m = EARTH; S.v = -1.6 + (n3 - 0.5) * 1.2; const rim = (y > 7 ? 0.95 : 0.55) - way; if (rim > 0.2 || h2(Math.floor(sx / 4), Math.floor(sy / 2.5), 47) < 0.25 + rim * 3.4) return; S.m = GRASS; }
   // MOSS AND GRASS: broad soft shapes that lie near one another; at the edge deeper, in rags
   const big = n1 + (n3 - 0.5) * 0.2, edge = o + rag;
   if (edge < 0.55) { S.m = MOSS; S.v = -1.2 + (big > 0.55 ? 0.5 : 0) - (edge < 0 ? 0.9 : 0); return; }
-  S.v = -0.8 + (big > 0.6 ? 0.75 : 0) - (edge < 1.5 ? 0.6 : 0);
-  if (noise(px * 0.5 + 4, py * 0.5, 45) + (n3 - 0.5) * 0.2 > 0.76) { S.m = MOSS; S.v = -0.55; }
+  S.v = -1.5 + (big > 0.58 ? 0.85 : 0) - (edge < 1.5 ? 0.6 : 0);
+  if (noise(px * 0.5 + 4, py * 0.5, 45) + (n3 - 0.5) * 0.2 > 0.76) { S.m = MOSS; S.v = -1.3; }
   // (a tuft: four blades that lean from one root)
   const X = sx + 4000, Y = sy + 4000, cx = Math.floor(X / 18), cy = Math.floor(Y / 12), q = h2(cx, cy, 35);
   if (q > (edge < 1.8 ? 0.86 : 0.972)) { const u = X - cx * 18 - 5 - 7 * h2(cx, cy, 36), v = Y - cy * 12 - 9; for (let b = 0; b < 4; b++) { const e = u - (b - 1.5) * 2 - (b - 1.5) * -v * 0.34, tall = 5 + 3 * h2(cx + b, cy, 37); if (v <= 0 && v > -tall && ab(e) < 1) { S.v += b < 2 ? 0.95 : -0.5; return; } } }
@@ -180,6 +186,11 @@ export function dot(X: number, Y: number, ground: boolean): A.Dot {
   if (jungle!.near[k] > key || (floor && open((sx / 32 + sy / 16) / 2, (sy / 16 - sx / 32) / 2) < -0.6)) { o.c = c; o.stand = false; o.id = 0; o.d = 0; }
   return o;
 }
+/** What the fire's smoke is torn by: a picture that closes on itself. */
+export function smoke(x: number, y: number): number {
+  let v = 0; for (const [n, k] of [[40, 0.5], [20, 0.3], [10, 0.2]]) { const w = 320 / n, a = x / n, b = y / n, i = Math.floor(a), j = Math.floor(b), e = a - i, f = b - j, u = e * e * (3 - 2 * e), q = f * f * (3 - 2 * f), h = (p: number, r: number): number => h2(p % w, r % w, n); v += k * ((h(i, j) * (1 - u) + h(i + 1, j) * u) * (1 - q) + (h(i, j + 1) * (1 - u) + h(i + 1, j + 1) * u) * q); }
+  return Math.round(mn(1, mx(0, (v - 0.2) * 1.6)) * 255);
+}
 let boxes: number[][] = [];
 const built = (sx: number, sy: number): boolean => boxes.some((b) => sx > b[0] && sx < b[2] && sy > b[1] && sy < b[3]);
 
@@ -196,7 +207,6 @@ export function layCity(layout: Layout, J: Jungle): Laid {
   A.seal();
   const movers: Mover[] = [], M = (kind: string, i: number, p: number[], steps: (Put[] | null)[]): void => { movers.push({ kind, i, x: p[0], y: p[1], steps } as Mover); };
   Q.camps.forEach((c, i) => M('camp', i, c.at, [c.up, c.down]));
-  Q.pulls.forEach((c, i) => M('pull', i, c.at, [c.up]));
-  return { movers, more: { fire: Q.fire, camps: Q.camps.map((c) => [c.n, ...c.at]), pulls: Q.pulls.map((c) => c.at), camp: [MID, MID, 9, 10, 14], sun: SUN, lies: LIES, street: STREET.end, pick: [GRASS, MOSS, EARTH].map((m) => A.rowOf(m)) } } as unknown as Laid;
+  return { movers, more: { fire: Q.fire, camps: Q.camps.map((c) => [c.n, ...c.at]), pulls: Q.pulls, camp: [MID, MID, 9, 10, 14], sun: SUN, lies: LIES, street: STREET.end, pick: [GRASS, MOSS, EARTH].map((m) => A.rowOf(m)) } } as unknown as Laid;
 }
 void [BAMBOO, BARK, BONE, HIDE, LEAF, PALM, STONE, TUSK];

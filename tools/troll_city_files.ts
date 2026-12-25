@@ -14,7 +14,7 @@ const TMP = process.env.WS_TMP ?? 'node_modules/.cache/solid';
 export function cityJungle(): Jungle {
   const sum = createHash('sha1');
   for (const f of ['troll_city_jungle.ts', 'jungle_camp.ts', 'jungle_kit.ts']) sum.update(fs.readFileSync(`src/art/${f}`));
-  sum.update(JSON.stringify(C.ownColours()) + C.JUNGLE_ROWS);
+  sum.update(JSON.stringify(C.leafColours()) + C.OWN_ROWS + C.JUNGLE_ROWS);
   const at = `${process.env.WS_JUNGLE ?? TMP}/troll_city_${sum.digest('hex').slice(0, 12)}.jungle`, n = J.PW * J.PH;
   if (fs.existsSync(at)) {
     const b = inflateSync(fs.readFileSync(at)), k = b.readUInt32LE(0);

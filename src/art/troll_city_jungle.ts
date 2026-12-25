@@ -58,7 +58,10 @@ export function shrub(seed: number, wide: number, high: number): { d: Uint8Clamp
   return { d: s.px.d as Uint8ClampedArray, w: s.px.w, h: s.px.h, ax: s.ax, ay: s.ay };
 }
 /** Where they stand: at the clearing's edge, some lower, some broader; he lies down among them. */
-export const SHRUBS: [number, number, number, number, number][] = [[178, -204, 1, 1.0, 0.95], [-178, -212, 2, 0.9, 1.05], [-470, 4, 3, 1.05, 0.9], [478, -42, 4, 0.95, 1.0], [404, 176, 5, 0.8, 0.42]];
+export const SHRUBS: [number, number, number, number, number][] = [[178, -206, 1, 1.0, 0.95], [-196, -178, 2, 0.8, 0.85], [-520, 128, 3, 1.0, 0.8], [506, -92, 4, 0.95, 0.95], [366, 186, 5, 0.8, 0.42]];
+/** WHERE NOTHING GROWS UP before what is built: [middle, how far to each side, up and down]. */
+const CLEAR: [number, number, number, number][] = [[-34, -226, 124, 42], [-424, -40, 90, 46], [-494, 66, 84, 44], [-400, 150, 60, 30], [448, 92, 60, 30], [-418, -176, 74, 26], [396, -166, 78, 26], [-158, -196, 30, 22], [324, -138, 34, 22], [-270, -130, 34, 20], [258, -136, 34, 20], [404, 14, 34, 20], [104, -150, 100, 40]];
+const clearOf = (x: number, y: number): boolean => CLEAR.some(([a, b, p, q]) => hy((x - a) / p, (y - b) / q) < 1);
 
 export interface Painted { rgb: Uint8ClampedArray; near: Float32Array }
 export function paintJungle(only?: { giants?: boolean }): Painted {
@@ -82,6 +85,15 @@ export function paintJungle(only?: { giants?: boolean }): Painted {
     C.lay(S, { d: t.d, ax: t.C.ax, ay: t.C.ay, x: X(x), y: Y(y), fog, sink: 2 }, HAZE);
   }
   if (only?.giants) return { rgb: S.rgb, near: S.z };
+  // --- what grows on the near trunks, high up: ferns in the forks of their bark, creepers wound down from them
+  for (const [n, [x, y, r, fog]] of all.entries()) {
+    if (fog > 0.4) continue;
+    for (let q = 0; q < (fog ? 3 : 6); q++) {
+      const h = 130 + 420 * hash(n, q, 81), u = (hash(n, q, 82) - 0.5) * 1.7 * r, k = 15 + 15 * hash(n, q, 83) + r * 0.08;
+      for (let e = 0; e < 3; e++) C.bush(S, X(x + u + (e - 1) * k * 0.6), Y(y) + r * 0.4 - (e & 1) * 4, k, (fog ? 1.7 : 2.3) + (u < 0 ? 0.9 : 0) + 0.7 * hash(n, q, 84), n * 31 + q * 7 + e, h + r * 0.4);
+      if (q & 1) C.liana(S, Array.from({ length: 10 }, (_, j): [number, number] => [X(x + u) + Math.sin(j * 0.8 + n) * 6 + j * (hash(n, q, 85) - 0.5) * 5, Y(y) - h + j * (12 + 10 * hash(n, q, 86))]), 1.4 + 1.2 * hash(n, q, 87), 2.4 + hash(n, q, 88), 1.5 * Y(y) + 0.5 * h + 6, 300 + n * 9 + q, 0.4);
+    }
+  }
   // --- creepers from trunk to trunk, and straight down out of the roof
   const hang: [number, number, number, number, number, number, number][] = [[-548, -470, -322, -430, 80, 3.4, 2.4], [-322, -420, -40, -470, 60, 2.6, 2.8], [330, -440, 20, -480, 70, 2.8, 2.6], [560, -430, 330, -400, 84, 3.4, 2.6], [-760, -330, -548, -360, 90, 3.8, 2.2], [775, -300, 560, -350, 90, 3.8, 2.2], [-1010, -240, -760, -220, 80, 4, 2], [1030, -220, 775, -210, 80, 4, 2], [-640, -520, -430, -540, 70, 2.4, 1.8], [420, -540, 655, -520, 70, 2.4, 1.8]];
   hang.forEach(([a, b, c, d, drop, r, tone], i) => C.liana(S, C.sag([X(a), Y(b)], [X(c), Y(d)], drop, 22), r, tone, 1.5 * Y(-170), 41 + i, 0.42));
@@ -100,7 +112,7 @@ export function paintJungle(only?: { giants?: boolean }): Painted {
   for (let y = -400; y < 640; y += 12) for (let x = -1280; x < 1290; x += 25) {
     i++;
     const sx = x + (hash(i, 1, 71) - 0.5) * 22, sy = y + (hash(i, 2, 71) - 0.5) * 12, o = openAt(sx, sy);
-    if (o > -0.12 || o < -30 || hash(i, 3, 71) < 0.26 || trunk(sx, sy, i)) continue;
+    if (o > -0.12 || o < -30 || hash(i, 3, 71) < 0.26 || trunk(sx, sy, i) || clearOf(sx, sy)) continue;
     // (before the clearing nothing may stand up into it: as high as it is far from its edge)
     let gap = 99;
     for (let q = 4; q < 90; q += 5) if (openAt(sx, sy - q) > 0) { gap = q; break; }
