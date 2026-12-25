@@ -51,10 +51,16 @@ func run(M, hero, dir: String) -> void:
 	var part: String = M._arg("part")
 	if part == "" or part == "stills":
 		await _shot("hall_rest")
-		# (and without him: his own shape, for flat.png)
-		_h.visible = false
-		await _shot("hall_nobody")
-		_h.visible = true
+		# (his own shape, for flat.png: he stands still, once all dark and once all bright: what differs is he, without his shadow)
+		_h.process_mode = Node.PROCESS_MODE_DISABLED
+		_m.get_tree().paused = true
+		_h.modulate = Color(0, 0, 0)
+		await _shot("he_dark")
+		_h.modulate = Color(30, 30, 30)
+		await _shot("he_bright")
+		_h.modulate = Color.WHITE
+		_m.get_tree().paused = false
+		_h.process_mode = Node.PROCESS_MODE_INHERIT
 		await _put(Vector2(12.9, 11.8), Vector2(0.7071, 0.7071), 0.8)
 		await _shot("hall_come_in")
 		await _put(before, Vector2(0, -1), 0.6)

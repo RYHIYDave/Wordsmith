@@ -50,7 +50,7 @@ def fifth():
     p.paste(b, (24, y)); word(p, 24, y + b.height + 8, 'One of the black stones. All others go out; the Moth looks back.'); d = big(a.crop((570, 6, 570 + (a.width - b.width - 24) // 2, 6 + b.height // 2)), 2); p.paste(d, (48 + b.width, y)); save(p, 'the_fifth.jpg')
 def inout():
     I = sorted(glob.glob(f'{S}/in_*.png')); n = len(I); inn = [I[max(0, int(n * f))] for f in (0.3, 0.55, 0.78)]; out = [f'{S}/out_%03d.png' % k for k in (5, 12, 40)]
-    c = [big(Image.open(f).convert('RGB').crop((500, 20, 860, 400)), 2) for f in inn + out]; w, h = c[0].size; p = page(w * 3 + 96, (h + 50) * 2 + 80, 'IN, AND OUT AGAIN'); T = ['The light has him.', 'Drawn out long.', 'Gone.', 'It spits him out.', 'He is down.', 'His loot after him, and the wheel smokes.']
+    c = [big(Image.open(f).convert('RGB').crop((500, 20, 860, 400)), 2) for f in inn + out]; w, h = c[0].size; p = page(w * 3 + 96, (h + 50) * 2 + 80, 'IN, AND OUT AGAIN'); T = ['The light has him.', 'Drawn out long.', 'Almost gone.', 'It spits him out.', 'He is down.', 'His loot after him, and the wheel smokes.']
     for i, q in enumerate(c): x, y = 24 + (i % 3) * (w + 24), 74 + (i // 3) * (h + 50); p.paste(q, (x, y)); word(p, x, y + h + 8, T[i])
     save(p, 'in_and_out.jpg')
 def towns():
@@ -59,9 +59,9 @@ def towns():
     for i, (q, (_, t)) in enumerate(zip(c, L)): x, y = 24 + (i % 2) * (w + 24), 74 + (i // 2) * (h + 44); p.paste(q, (x, y)); word(p, x, y + h + 8, t)
     save(p, 'camp_and_rim.jpg')
 def flat():
-    # (the portal's own shape: WS_FLAT=1 npx tsx tools/portal_look.ts hall, laid beside the shots; his: what is gone when he is away)
-    a, b = np.array(pic('hall_rest')).astype(int), np.array(pic('hall_nobody')).astype(int); f = np.array(Image.open(f'{S}/hall_flat.png').convert('RGB')); h, w = f.shape[:2]
-    o = np.zeros(a.shape, np.uint8); o[...] = (206, 204, 214); x, y = MX + 4 - 260, MY + 95 - 270; d = np.abs(a - b).sum(-1) > 40; near = np.zeros(d.shape, bool); near[232:330, 596:672] = True
+    # (the portal's own shape: WS_FLAT=1 npx tsx tools/portal_look.ts hall, laid beside the shots; his: he_dark and he_bright)
+    a, b = np.array(pic('he_dark')).astype(int), np.array(pic('he_bright')).astype(int); f = np.array(Image.open(f'{S}/hall_flat.png').convert('RGB')); h, w = f.shape[:2]
+    o = np.zeros(a.shape, np.uint8); o[...] = (206, 204, 214); x, y = MX + 4 - 260, MY + 95 - 270; d = np.abs(a - b).sum(-1) > 90
     for yy in range(h):
         for xx in range(w):
             Y, X = y + yy, x + xx
@@ -69,5 +69,15 @@ def flat():
                 q = f[yy, xx]
                 if q[1] == 255: o[Y, X] = (250, 250, 252)
                 elif q[0] == 0: o[Y, X] = (28, 24, 48)
-    o[d & near] = (28, 24, 48); Image.fromarray(o).save(f'{O}/flat.png'); print('flat.png')
+    # (what is left of its hind parts behind the armourer's fire pan: splinters, not its shape)
+    seen = np.zeros(o.shape[:2], bool); dark = o[..., 0] == 28
+    for Y, X in zip(*np.nonzero(dark)):
+        if seen[Y, X]: continue
+        bit, seen[Y, X] = [(Y, X)], True
+        for q in bit:
+            for r in ((q[0] + 1, q[1]), (q[0] - 1, q[1]), (q[0], q[1] + 1), (q[0], q[1] - 1)):
+                if 0 <= r[0] < o.shape[0] and 0 <= r[1] < o.shape[1] and dark[r] and not seen[r]: seen[r] = True; bit.append(r)
+        if len(bit) < 400:
+            for q in bit: o[q] = (206, 204, 214)
+    o[d] = (28, 24, 48); Image.fromarray(o).save(f'{O}/flat.png'); print('flat.png')
 for f in (sys.argv[3].split(',') if len(sys.argv) > 3 else ['hall', 'wheel', 'chooses', 'places', 'fifth', 'inout', 'towns', 'flat']): globals()[f]()
