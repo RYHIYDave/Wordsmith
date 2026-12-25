@@ -10,6 +10,7 @@ var ears
 var f0 := 0
 var _black: ColorRect
 var _stops := {}
+var _goals := {}
 var _lean := Vector2(0.0, 30.0)
 var _hurt := false
 ## Who else may strike him now (nobody, but for the one blow he takes).
@@ -41,6 +42,17 @@ func _still() -> void:
 			_stops.erase(m)
 			continue
 		m.speed = 0.0 if m.world.distance_to(h.world) <= float(_stops[m][0]) else float(_stops[m][1])
+		if _goals.has(m):
+			# (to a place of his own, not to the hero)
+			m.speed = 0.0
+			var to: Vector2 = (_goals[m] as Vector2) - m.world
+			if to.length() > 0.05:
+				m.world += to.normalized() * minf(to.length(), float(_stops[m][1]) * dt)
+				m.speed = 0.001
+		# (whoever is where he wants to be stands and looks at him: he does not walk on the spot)
+		if m != _striker:
+			m.def["ranged"] = m.speed <= 0.0
+			m.def["keepMax"] = 99.0
 		m._cd = 1e9 if m != _striker else m._cd
 	if _keeps.is_valid():
 		_keeps.call()
@@ -89,6 +101,12 @@ func run(main, hero, d: String) -> void:
 	M._hud.lesson_t = -1.0
 	M.loot.words = {}
 	print("LIVES HERE ", M._monsters.file_plain.keys() if M._monsters.file_plain is Dictionary else M._monsters._defs.keys())
+	# (whoever the film asks for may come, not only who lives here)
+	M._monsters.file_plain = null
+	if M._arg("guests") != "":
+		# (`--guests=floor2v3`: the kinds another floor's file knows, too: on the Cannoneer's page the dead come at him in the wet square)
+		var g: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/%s/monsters.json" % M._arg("guests")))
+		M._monsters._defs.merge(g["defs"])
 	_kinds = Array(M._arg("kinds").split(","))
 	_all_off()
 	way = CORNER.rotated(deg_to_rad(float(M._arg("way") if M._arg("way") != "" else "-52")))
@@ -147,9 +165,16 @@ func run(main, hero, d: String) -> void:
 	zoom = 2.0
 	lean_ = Vector2(0.0, 20.0)
 	# (one round: the way he runs is the screen's; from toward us right round to it again)
-	await _play(2.1, func(t: float) -> void: h.auto_dir = Vector2.DOWN.rotated(-TAU * minf(1.0, t / 2.0)))
+	var first := {"on": false}
+	await _play(2.1, func(t: float) -> void:
+		h.auto_dir = Vector2.DOWN.rotated(-TAU * minf(1.0, t / 2.0))
+		# (the first of them come running in from the picture's edge as he comes round)
+		if t > 0.9 and not first["on"]:
+			first["on"] = true
+			call("_first_" + who))
 	h.auto_dir = Vector2.ZERO
 	await call("_" + who)
+	print("NOTE foes %d" % _n)
 	_told("ends")
 	print("FILM TO %d" % Engine.get_process_frames())
 	_black.visible = true
@@ -157,21 +182,54 @@ func run(main, hero, d: String) -> void:
 	M.get_tree().process_frame.disconnect(_still)
 
 
-## One blow taken, as the game shows one who is thrown: `far` tiles off he stands, comes and strikes. His own picture of it is played out.
-func _one_blow() -> void:
-	_told("struck")
-	var by_ = _nearest()
-	h._turn((by_.world - h.world).normalized() if by_ != null else US)
-	var n: Dictionary = h.art.lists.get("struck_f", {})
-	var long: float = float(n["n"]) / float(n["fps"]) if not n.is_empty() else 0.45
+## Whoever still stands goes: one who should have fallen and did not, never seen (it is told on the log).
+func _living_off() -> void:
+	var on := _living()
+	if not on.is_empty():
+		print("NOTE %d still stood" % on.size())
+	for m in on:
+		M._monsters.list.erase(m)
+		foes_.erase(m)
+		m.queue_free()
+
+
+## ONE BLOW TAKEN: one of `kind` runs up from `from` (tiles, degrees) and really strikes him; it throws him back a step, and his own picture of it is played out. He stands there to be answered.
+func _one_blow(kind := "", from := [3.8, -30.0]) -> void:
+	var kinds := _kinds
+	if kind != "":
+		_kinds = [kind]
+	_send([[from[0], from[1], 1.05]], 4.2, 1e6)
+	_kinds = kinds
+	if foes_.is_empty():
+		return
+	var m = foes_[-1]
+	_striker = m
 	h.unhurt = false
 	h._invuln = 0.0
-	h.hurt_by(h.max_life * 0.12, "phys", [], {"knock": 0.6}, by_)
+	_hurt = false
+	var t := 0.0
+	while not _hurt and t < 2.6:
+		await _play(0.001)
+		t += M.get_process_delta_time()
+		# (he strikes as soon as he is there)
+		if is_instance_valid(m) and str(m.state) == "chase":
+			m._cd = 0.0 if m.world.distance_to(h.world) < 1.5 else 1.0
+		if is_instance_valid(m):
+			h._turn((m.world - h.world).normalized())
 	h.unhurt = true
+	_striker = null
+	print("NOTE struck %s after %.2f s by %s" % [_hurt, t, m.kind])
+	_told("struck")
+	# (he stands there, to be answered)
+	_stops[m] = [99.0, 0.0]
+	var way_: Vector2 = (h.world - m.world).normalized()
+	h.knock(way_, 1.0)
+	var n: Dictionary = h.art.lists.get("struck_f", {})
+	var long: float = float(n["n"]) / float(n["fps"]) if not n.is_empty() else 0.45
 	# (the Tinkerer's own is among her painted moves: painted_moves.gd shows it by itself)
-	await _play(long, func(t: float) -> void:
+	await _play(long, func(u: float) -> void:
 		if not n.is_empty():
-			h.fling_pic = [46, clampf(t / long, 0.0, 0.999)])
+			h.fling_pic = [46, clampf(u / long, 0.0, 0.999)])
 	h.fling_pic = []
 	_no_habit()
 
@@ -188,59 +246,108 @@ func _great(secs: float, at: Callable) -> void:
 
 
 # =====================================================================================================================
-## THE CANNONEER: three shots; the keg set down among those who come on, and he rolls away from it; struck; the keg goes up; another keg, and THE BIG ONE that takes it along.
+## THE CANNONEER: three shots, one of them falls to each; the keg set down before the next four, and he rolls away from it and leaves it to them; one who comes up strikes him, and gets a shot for
+## it; another keg, and THE BIG ONE, that takes it along.
+func _first_cannoneer() -> void:
+	_send([[9.6, -4.0, 3.6], [10.4, -20.0, 4.6], [11.0, 16.0, 4.8]], 4.6, 1e6)
+
+
 func _cannoneer() -> void:
-	lean_ = Vector2(80.0, 0.0)
-	_send([[5.0, 0.0, 3.6], [6.2, -24.0, 4.2], [6.6, 24.0, 4.4], [8.0, -10.0, 5.2], [8.4, 13.0, 5.4]], 2.4, 1e6)
+	lean_ = Vector2(90.0, 0.0)
 	h._turn(way)
 	await _play(0.45)
 	_told("taps")
 	var n := {"taps": 0, "was": ""}
-	await _play(2.75, func(_t: float) -> void:
+	await _play(2.9, func(_t: float) -> void:
 		var on := str(h.kit._shown[0])
 		if on != n["was"] and on.begins_with("tap"):
 			n["taps"] += 1
-			if n["taps"] > 1:
-				for m in _by_far().slice(0, 1):
-					m.life = 1.0
+			# (each ball fells the one it goes at)
+			var one = _nearest()
+			if one != null:
+				one.life = 1.0
 		n["was"] = on
 		h.auto_attack = n["taps"] < 3)
 	h.auto_attack = false
 	_no_habit()
 	_told("hold")
-	for m in _living():
-		m.life = 1.0
-		_stops[m] = [1.7, 2.0]
-	_to_near()
-	await _play(0.95, func(t: float) -> void: h.auto_whirl = t < 0.03)
+	h._turn(way)
+	_send([[10.4, -12.0, 0.0], [10.6, 11.0, 0.0], [11.6, -3.0, 0.0], [12.0, 6.0, 0.0]], 4.4)
+	await _play(0.95, func(t: float) -> void:
+		h.touch_aim = {0: h.world + way * 1.2, 1: h.world + way * 1.2}
+		h.auto_whirl = t < 0.03)
 	h.auto_whirl = false
+	# (they come up round it: each to a place of his own beside the keg)
+	if not h.kit.kegs.is_empty():
+		var keg := Vector2(h.kit.kegs[-1]["x"], h.kit.kegs[-1]["y"])
+		var i := 0
+		for m in _living():
+			_goals[m] = keg + way.rotated([-1.9, 0.75, -0.95, -0.1][i % 4]) * [1.15, 1.3, 1.05, 1.15][i % 4]
+			i += 1
 	_told("roll")
 	h.auto_roll = h.world - way.rotated(-0.2) * 2.6
-	await _play(0.7)
-	await _one_blow()
+	await _play(0.72)
 	h._turn(way)
-	await _play(1.5)
-	_off()
-	_clear_waits()
+	await _play(1.75)
+	_goals = {}
+	_living_off()
+	await _play(0.2)
+	await _one_blow("skeleton", [4.6, 48.0])
+	var one = _nearest()
+	if one != null:
+		one.life = 1.0
+		h._turn((one.world - h.world).normalized())
+	_send([[12.6, -8.0, 4.3], [12.8, 7.0, 4.4], [13.6, 0.0, 5.4], [14.2, -12.0, 6.0]], 4.4)
+	await _play(1.0, func(t: float) -> void: h.auto_attack = t > 0.05 and t < 0.2)
+	h.auto_attack = false
 	_told("the big one")
+	_clear_waits()
+	_no_habit()
 	zoom = 1.6
-	lean_ = Vector2(190.0, -10.0)
+	lean_ = Vector2(190.0, -16.0)
 	h._turn(way)
-	_send([[7.4, 0.0, 5.2], [8.0, 16.0, 5.6], [8.0, -16.0, 5.6], [9.4, 7.0, 6.6], [9.4, -8.0, 6.7], [10.4, 20.0, 7.4], [10.4, -20.0, 7.4]], 1.0)
-	await _play(0.4)
-	await _great(2.5, _middle)
+	# (they spread out as they come: each to a place of his own in the ring)
+	var spots := [[4.4, -15.0], [4.5, 15.0], [5.6, 1.0], [6.0, -22.0], [6.2, 21.0], [7.0, -8.0], [7.2, 9.0]]
+	var each := func() -> void:
+		for m in _living():
+			if not _goals.has(m) and not spots.is_empty():
+				var q: Array = spots.pop_front()
+				_goals[m] = h.world + way.rotated(deg_to_rad(q[1])) * float(q[0])
+	each.call()
+	await _play(0.45)
+	# (one more keg, slapped down before him; the ball has it as it comes down)
+	h.touch_aim = {}
+	await _play(0.42, func(t: float) -> void:
+		# (aimed at the first of them: it skids over the floor toward them, as far as he can send it)
+		var one_ = _nearest()
+		if one_ != null:
+			h.touch_aim = {0: one_.world, 1: one_.world}
+		h.auto_whirl = t < 0.03)
+	h.auto_whirl = false
+	# (three more come up while he rams)
+	var late := {"on": false}
+	await _great(2.45, func() -> Vector2:
+		if h.big.t > 0.75 and not late["on"]:
+			late["on"] = true
+			_send([[12.8, 8.0, 6.0], [13.4, -4.0, 7.0], [14.0, 5.0, 7.0]], 4.8)
+			each.call()
+		return h.world + way * 5.6)
+	lean_ = Vector2(300.0, -30.0)
 	_told("let go")
-	await _play(1.7)
+	await _play(2.0)
 	zoom = 2.0
 	lean_ = Vector2(60.0, 10.0)
-	await _play(1.5)
+	await _play(1.6)
 
 
 # =====================================================================================================================
 ## THE ASSASSIN: three stabs into one, and again, so that he carries six cuts; THE LAST ONE; the cat's roll; struck; JUGGLING, nine knives let go into seven, they stick, he snaps his fingers.
+func _first_assassin() -> void:
+	_send([[9.6, 0.0, 1.2], [10.6, -18.0, 3.4], [10.8, 16.0, 3.6], [12.0, -5.0, 5.0], [12.4, 7.0, 5.4]], 5.2, 1e6)
+
+
 func _assassin() -> void:
 	lean_ = Vector2(60.0, 0.0)
-	_send([[3.4, 0.0, 1.25], [5.4, -30.0, 3.2], [5.6, 28.0, 3.4], [7.2, -8.0, 4.8], [7.6, 12.0, 5.2]], 2.6, 1e6)
 	h._turn(way)
 	await _play(0.75)
 	_told("taps")
@@ -264,11 +371,7 @@ func _assassin() -> void:
 	_told("roll")
 	h.auto_roll = h.world - way.rotated(0.35) * 2.4
 	await _play(0.75)
-	var by_ = _nearest()
-	if by_ != null:
-		_stops[by_] = [1.3, 3.2]
-	await _play(0.9)
-	await _one_blow()
+	await _one_blow("dagger")
 	await _play(0.35)
 	_off()
 	_clear_waits()
@@ -276,7 +379,7 @@ func _assassin() -> void:
 	zoom = 1.8
 	lean_ = Vector2(150.0, -26.0)
 	h._turn(way)
-	_send([[6.4, -17.0, 4.3], [6.6, 0.0, 4.6], [6.4, 17.0, 4.3], [8.0, -9.0, 5.7], [8.0, 9.0, 5.7], [9.0, -20.0, 6.4], [9.0, 20.0, 6.4]], 1.1, 0.6)
+	_send([[11.4, -15.0, 4.3], [11.6, 0.0, 4.6], [11.4, 15.0, 4.3], [13.0, -8.0, 5.7], [13.0, 8.0, 5.7], [14.0, -18.0, 6.4], [14.0, 18.0, 6.4]], 4.6, 0.6)
 	await _play(0.35)
 	await _great(2.55, func() -> Vector2: return h.world + way * 5.0)
 	_told("let go")
@@ -289,9 +392,12 @@ func _assassin() -> void:
 # =====================================================================================================================
 ## THE NECROMANCER: three reaps into those who come two and two: whoever falls gets up as hers; her hand flung forward, they run and burst; the roll; struck; and THE HARVEST, her five round
 ## her, bone after bone up the blade, the scythe thrown through seven and back into her hand.
+func _first_necromancer() -> void:
+	_send([[9.6, -4.0, 1.7], [10.0, 7.0, 1.8], [12.0, -7.0, 1.8], [12.4, 6.0, 1.8], [14.2, 0.0, 1.8]], 5.4, 0.4)
+
+
 func _necromancer() -> void:
 	lean_ = Vector2(60.0, 0.0)
-	_send([[3.6, -10.0, 1.7], [4.0, 14.0, 1.8], [6.0, -14.0, 1.8], [6.4, 12.0, 1.8], [8.2, 0.0, 1.8]], 3.0, 0.4)
 	h._turn(way)
 	await _play(0.55)
 	_told("taps")
@@ -310,7 +416,7 @@ func _necromancer() -> void:
 	for m in _living():
 		m.life = 1.0
 	_told("hold")
-	_send([[6.4, 0.0, 5.0], [6.8, 11.0, 5.4], [6.8, -11.0, 5.4]], 2.0, 0.4)
+	_send([[10.4, 0.0, 5.0], [10.8, 9.0, 5.4], [10.8, -9.0, 5.4]], 5.4, 0.4)
 	h._turn(way)
 	await _play(0.7)
 	await _play(1.7, func(t: float) -> void:
@@ -321,9 +427,7 @@ func _necromancer() -> void:
 	h.auto_roll = h.world - way.rotated(0.3) * 2.4
 	await _play(0.75)
 	_off()
-	_send([[2.6, 0.0, 1.3]], 2.6, 1e6)
-	await _play(0.6)
-	await _one_blow()
+	await _one_blow("dagger")
 	_off()
 	_clear_waits()
 	_told("the harvest")
@@ -332,7 +436,7 @@ func _necromancer() -> void:
 	h._turn(way)
 	for k in 5:
 		h.kit.raise_at(h.world + h.kit.by_her(k, 5))
-	_send([[7.0, 0.0, 4.8], [7.6, 6.0, 5.6], [7.8, -6.0, 5.8], [8.8, 2.0, 6.7], [9.2, -5.0, 7.2], [9.6, 5.0, 7.7], [10.2, 0.0, 8.4]], 0.9, 0.4)
+	_send([[13.4, 0.0, 4.8], [13.8, 5.0, 5.6], [14.0, -5.0, 5.8], [14.8, 2.0, 6.7], [15.2, -4.0, 7.2], [15.8, 4.0, 7.7], [16.4, 0.0, 8.4]], 4.6, 0.4)
 	await _play(1.0)
 	await _great(2.55, func() -> Vector2: return h.world + way * 6.0)
 	_told("let go")
@@ -344,11 +448,14 @@ func _necromancer() -> void:
 
 # =====================================================================================================================
 ## THE TINKERER: two turrets thrown, they unfold and shoot; two fingers in her mouth, and the Roller goes in; the roll; struck; SALVO, the rack climbing out of her pack, a rocket for every mark.
+func _first_tinkerer() -> void:
+	_send([[10.6, 0.0, 5.4], [11.2, -14.0, 5.8], [11.2, 14.0, 5.8], [12.2, -6.0, 6.8], [12.4, 7.0, 7.0]], 4.4, 1e6)
+
+
 func _tinkerer() -> void:
 	lean_ = Vector2(90.0, 0.0)
 	_told("taps")
 	h._turn(way)
-	_send([[7.6, 0.0, 5.4], [8.2, -18.0, 5.8], [8.2, 18.0, 5.8], [9.2, -8.0, 6.8], [9.4, 9.0, 7.0]], 1.8, 1e6)
 	await _play(0.3)
 	await _play(3.6, func(t: float) -> void:
 		var to: Vector2 = h.world + way.rotated(deg_to_rad(-34.0 if t < 0.8 else 34.0 if t < 1.7 else 0.0)) * (2.6 if t < 1.7 else 4.6)
@@ -366,16 +473,14 @@ func _tinkerer() -> void:
 	h.auto_roll = h.world - way.rotated(0.35) * 2.4
 	await _play(0.75)
 	_off()
-	_send([[2.6, 0.0, 1.3]], 2.6, 1e6)
-	await _play(0.6)
-	await _one_blow()
+	await _one_blow("dagger")
 	_off()
 	_clear_waits()
 	_told("salvo")
 	zoom = 1.6
 	lean_ = Vector2(180.0, -20.0)
 	h._turn(way)
-	_send([[6.6, -22.0, 5.0], [7.2, -5.0, 5.6], [6.8, 14.0, 5.2], [8.6, 6.0, 7.0], [8.4, -14.0, 6.8]], 1.0, 0.6)
+	_send([[12.6, -18.0, 5.0], [13.2, -4.0, 5.6], [12.8, 13.0, 5.2], [14.6, 5.0, 7.0], [14.4, -11.0, 6.8]], 4.6, 0.6)
 	await _play(0.4)
 	var at := {"i": 0}
 	await _great(2.6, func() -> Vector2:

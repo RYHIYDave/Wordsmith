@@ -171,7 +171,9 @@ func _boom(g: Dictionary, k := 1.0) -> void:
 	_say({"t": "cnBoom", "x": at.x, "y": at.y, "r": rad})
 	if g.get("set_off", false) and h.has("cnchain"):
 		k *= 1.4
+	h.burst_from = [at, rad, 1.5]
 	h._blast(1, at, rad, float(g["frac"]) * k, "blast", true, -4.0)
+	h.burst_from = []
 	for o in kegs:
 		if Vector2(o["x"], o["y"]).distance_to(at) <= rad:
 			o["t"] = minf(float(o["t"]), 0.12)
@@ -216,7 +218,9 @@ func _lands(b: Dictionary) -> void:
 	snd("cn_big_blow", "trapBoom", 0.0, "explode", linear_to_db(1.0))
 	h.kick(3.0 + step)
 	_say({"t": "cnBig", "x": at.x, "y": at.y, "r": rad, "n": step})
+	h.burst_from = [at, rad, 2.1]
 	last_big["hits"] = int(last_big.get("hits", 0)) + h._blast(2, at, rad, float(b["frac"]) * float(N["dmg"][step - 1]), "blast", true, -2.0)
+	h.burst_from = []
 	for g in kegs:
 		if Vector2(g["x"], g["y"]).distance_to(at) <= rad + 0.3:
 			g["t"] = minf(float(g["t"]), 0.1)

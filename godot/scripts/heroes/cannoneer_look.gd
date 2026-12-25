@@ -11,6 +11,17 @@ func things():
 	return Sets.get_set("cannoneer_anew-things") if kit.own() else null
 
 
+## THE LIGHT HIS POWDER THROWS OVER THE FLOOR, as on his page: warm, torn, gone as the fire goes. `r`: tiles.
+func _lights(p: Vector2, r: float, dur: float) -> void:
+	var fx = kit.h.fx
+	if fx.Kit.ON:
+		var P = fx.kit.pile("fire")
+		var had: int = P.glows.size()
+		P.glow_on(p, r, dur)
+		if P.glows.size() > had:
+			P.glows[-1]["fierce"] = true
+
+
 func _blast(n_: String, p: Vector2, big := 1.0) -> void:
 	play(things(), n_ + "_floor", p, 0, {"floor": true, "big": big, "up": ground(p)})
 	play(things(), n_, p, 0, {"big": big, "up": ground(p)})
@@ -114,12 +125,16 @@ func told(e: Dictionary, fx) -> void:
 				if fx.Kit.ON:
 					fx.kit.pile("stone").slabs(kit.set_down() if kit.set_down() != Vector2.INF else p, 4, Vector2.ZERO, 80.0, 3.5)
 			"cnBall":
+				_lights(p, 1.2, 0.32)
 				_blast("burst", p)
 			"cnBoom":
+				_lights(p, float(e["r"]) * 0.95, 0.45)
 				_blast("burst_keg", p, float(e["r"]) / 1.6)
 			"cnBig":
+				_lights(p, float(e["r"]) * 0.75, 0.7)
 				_blast("burst_big_%d" % int(e["n"]), p, float(e["r"]) / [2.0, 3.0, 4.0][int(e["n"]) - 1])
 			"cnShot":
+				_lights(p + Vector2(e["dx"], e["dy"]) * 1.6, 1.0, 0.16)
 				var side: int = kit.h._side
 				var way = kit.h.art.lists.get(kit._shown[0], {}).get("way")
 				var under: bool = way is Array and int(way[side][clampi(kit._shown[1], 0, way[side].size() - 1)][2]) == 0
@@ -184,6 +199,9 @@ func _ball(c: CanvasItem, o: Vector2, r: float) -> void:
 
 func shot(c: CanvasItem, p: Dictionary) -> void:
 	if things() != null:
+		# (still in the fire at the mouth: a dark dot in the middle of it was an eye)
+		if int(p["skill"]) == 0 and float(p["age"]) < 0.09:
+			return
 		if not p.has("off"):
 			var m: Vector2 = kit.tip()
 			p["off"] = (at(kit.h.world) + m - at(Vector2(p["x"], p["y"]))) if m != Vector2.INF and int(p["skill"]) == 0 else Vector2(0, -34)

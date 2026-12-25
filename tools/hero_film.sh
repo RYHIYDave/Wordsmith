@@ -3,7 +3,7 @@
 #   writes <out dir>/<hero>.mp4, sounds.json (every sound: t, name, file, pitch, db, who) and fight_music.m4a (the music alone).   KEEP=<dir>: the raw film and the log stay there
 WHO=$1; OUT=$(realpath -m "$2"); shift 2; HERE=$(cd "$(dirname "$0")/.." && pwd); RUN=${KEEP:-$(mktemp -d)}; mkdir -p "$OUT" "$RUN"; RUN=$(realpath "$RUN")
 case $WHO in
-  cannoneer) STAGE="--floor=floor11 --kinds=devil,cultist";;
+  cannoneer) STAGE="--floor=floor11 --spot=91.5,61.5 --guests=floor2v3 --kinds=${KINDS:-skeleton,archer,skeleton,cultist}";;
   assassin) STAGE="--floor=floor6 --laying=floor6v3_n2 --kinds=cultist,devil";;
   necromancer) STAGE="--floor=floor13 --kinds=cultist,devil";;
   tinkerer) STAGE="--floor=floor8 --laying=floor8v3_n1 --kinds=devil,cultist";;

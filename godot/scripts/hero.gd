@@ -522,6 +522,8 @@ var _riding := false
 ## floor (shadows.gd). And the picture he is drawn with through it: [list, how far through it, 0 to 1]; empty, his own.
 var fling_lift := 0.0
 var fling_pic: Array = []
+## (what is bursting this moment: [its middle, how wide, how far it throws them], tiles; [] nothing: hit_monster)
+var burst_from: Array = []
 ## (THE MIST WOLF'S FIGHT THOUGHT ANEW, off: it has him by the leg: act1/wolf_fight.gd. `way`: from his feet to his head on the floor; `t` since when;
 ## `off`: how far before him, tiles, his feet are; `up`: off the floor. Empty: nobody has.)
 var dragged := {}
@@ -1363,6 +1365,11 @@ func hit_monster(m, i: int, frac: float, quiet: bool, sure := false) -> void:
 		# (nor whoever he stands on: heroes/gladiator.gd, over their heads)
 		if (str(cls) == "ranger" and i == 1) or (i == 2 and kit != null and kit.has_method("treads") and kit.treads()):
 			m.flung_by(goes, 0.25, 5.0)
+		# (WHAT BURSTS THROWS THEM OUT OF ITS OWN MIDDLE, to all sides: heroes/cannoneer.gd, a keg and the Big One; the nearer, the higher)
+		if burst_from.size() == 3:
+			var out: Vector2 = m.world - (burst_from[0] as Vector2)
+			var close := clampf(1.0 - out.length() / float(burst_from[1]), 0.0, 1.0)
+			m.flung_by(out.normalized() if out.length() > 0.15 else Vector2.from_angle(m.id * 2.4), float(burst_from[2]) * (0.75 + 0.5 * close), 46.0 + 52.0 * close)
 		m.flung_by(goes, 1.9 if i == 2 else 0.9, 62.0 if i == 2 else 24.0)
 	# (THE NEW SOUND BATCH, sfx.gd NEW_SOUNDS: a critical hit heard as one, its own recorded sound over the blow's)
 	if crit and not quiet and sfx != null:

@@ -1454,7 +1454,8 @@ func _hit(e: Dictionary) -> void:
 		kit.act(made, x, y, 0.8, wild.monster_at(x, y))
 	elif not on_hero and kit.clean():
 		# (a plain blow, the new paint on: the pages' own splinters: page_light.gd)
-		if not e.get("dot", false) and float(e.get("amount", 0)) > 0.0:
+		# (nor in the fire of a keg or of the Big One, whose own splinters fly: cyan tufts in it were grass: hero.gd burst_from)
+		if not e.get("dot", false) and float(e.get("amount", 0)) > 0.0 and hero().burst_from.is_empty():
 			kit.pile("page_own").struck(x, y, wild.monster_at(x, y))
 	elif _has(w, "fire"):
 		flames(x, y, 0.25, 3)

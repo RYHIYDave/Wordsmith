@@ -3199,6 +3199,10 @@ func _fly_on(dt: float) -> void:
 	_flung["t"] = t
 	var k := clampf(t / float(_flung["dur"]), 0.0, 1.0)
 	_flung_off = (_flung["on"] as Vector2) * (1.0 - (1.0 - k) * (1.0 - k)) - Vector2(0.0, float(_flung["high"]) * 4.0 * k * (1.0 - k))
+	# (down: it lies where it has come down, so that who stands before it is drawn before it)
+	if k >= 1.0:
+		world += Iso.to_world(_flung["on"])
+		_flung_off = Vector2.ZERO
 	_place()
 	_sprite.rotation = float(_flung["turn"]) * sin(PI * k)
 
