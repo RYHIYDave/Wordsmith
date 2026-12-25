@@ -59,7 +59,7 @@ func goes(_dt: float) -> void:
 	var L := _lies()
 	_one.visible = not L.is_empty() and not mute
 	if not L.is_empty():
-		_one.self_modulate = Color(1, 1, 1, lerpf(0.50, 0.80, float(L["k"])))
+		_one.self_modulate = Color(1, 1, 1, lerpf(0.42, 0.62, float(L["k"])))
 		_crowd.queue_redraw()
 	var t: float = brain.t
 	var o: Vector2 = m.world

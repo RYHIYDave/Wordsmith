@@ -17,11 +17,11 @@ const LIFE := {
 	"king": {"ranger": 1.9, "mage": 2.2},
 	"amalgam": {"ranger": 0.88, "mage": 1.0},
 	"chained": {"ranger": 0.94, "mage": 1.2},
-	"queen": {"ranger": 0.69, "mage": 0.84},
-	"stoker": {"ranger": 0.79, "mage": 1.25},
-	"ratking": {"ranger": 1.27, "mage": 1.4},
-	"princess": {"ranger": 0.69, "mage": 1.2},
-	"moth": {"ranger": 0.72, "mage": 1.03},
+	"queen": {"ranger": 0.69, "mage": 0.84, "spellslinger": 0.9},
+	"stoker": {"ranger": 0.79, "mage": 1.25, "spellslinger": 1.0},
+	"ratking": {"ranger": 1.27, "mage": 1.4, "spellslinger": 1.42},
+	"princess": {"ranger": 0.69, "mage": 1.2, "spellslinger": 0.95},
+	"moth": {"ranger": 0.72, "mage": 1.03, "spellslinger": 0.9},
 }
 
 

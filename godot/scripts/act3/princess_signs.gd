@@ -86,6 +86,41 @@ func goes(dt: float) -> void:
 	_prints = _prints.filter(func(q): return clock - float(q["t"]) < 1.1)
 
 
+var _garden := {}
+## Her own lawn and paths: what lies beyond the balustrade is another garden, and no wind of hers goes there.
+func _in_garden(x: float, y: float) -> bool:
+	if _garden.is_empty():
+		# (her ground, and from its edge as far as one can walk in four steps: to the hedge and the balustrade, and not through them)
+		var map = m.mgr.map
+		var mask: PackedByteArray = brain.ground(m)["mask"]
+		var edge: Array[Vector2i] = []
+		for i in mask.size():
+			if mask[i] == 1:
+				var p := Vector2i(i % map.w, i / map.w)
+				_garden[p] = true
+				edge.append(p)
+		for step in 4:
+			var next: Array[Vector2i] = []
+			for p in edge:
+				for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+					if not _garden.has(p + d) and map.open_at(p.x + d.x, p.y + d.y):
+						_garden[p + d] = true
+						next.append(p + d)
+			edge = next
+	return _garden.has(Vector2i(floori(x), floori(y)))
+
+
+func floor_map(to: ShaderMaterial) -> void:
+	super(to)
+	var o := Vector2i((m.world as Vector2).floor()) - Vector2i(32, 32)
+	var im := Image.create(64, 64, false, Image.FORMAT_L8)
+	for y in 64:
+		for x in 64:
+			if _in_garden(o.x + x + 0.5, o.y + y + 0.5):
+				im.set_pixel(x, y, Color.WHITE)
+	to.set_shader_parameter("open_floor", ImageTexture.create_from_image(im))
+
+
 # --- the grass ---
 
 ## It lies flat from `a` to `b`, `half` tiles either side, from `from` tiles on as far as `to`; `k` how near the blow is. A tall handful stands at its sides here and there, gone over too.
@@ -115,7 +150,7 @@ func _lay(c: Vector2i, p: Vector2, w: int, k: float, one: int) -> void:
 		q[1] = w
 		q[3] = clock
 		q[4] = maxf(k, float(q[4]))
-	elif m.mgr.map.open_at(floori(p.x), floori(p.y)):
+	elif _in_garden(p.x, p.y):
 		_grass[c] = [p, w, clock, clock, k, one]
 
 
@@ -131,7 +166,7 @@ func _draw_lawn() -> void:
 		# (from where the lawn begins, that way, to where it ends)
 		var o: Vector2 = L[0]
 		var skip := 0.0
-		while skip < float(L[2]) and not m.mgr.map.open_at(floori(o.x + f.x * skip), floori(o.y + f.y * skip)):
+		while skip < float(L[2]) and not _in_garden(o.x + f.x * skip, o.y + f.y * skip):
 			skip += 0.25
 		o += f * skip
 		var long := minf(float(L[2]) - skip, open_way(m, o, f, 23.0))
@@ -195,7 +230,7 @@ func _horse() -> void:
 	var head := from.distance_to(c) * eased(0.0, 0.42, t)
 	var i := 0
 	var u := 0.7
-	while u < head - r * 0.7:
+	while u < head - r * 1.35:
 		var s := 1.0 if i % 2 == 0 else -1.0
 		_print(from + f * u + n * 0.34 * s, f)
 		u += 0.74
@@ -219,7 +254,7 @@ func _print(p: Vector2, f: Vector2, id := -1) -> void:
 			q["seen"] = clock
 			q["at"] = p
 			return
-	if m.mgr.map.open_at(floori(p.x), floori(p.y)):
+	if _in_garden(p.x, p.y):
 		_prints.append({"at": p, "w": Pieces.way_of(f), "t": clock, "seen": clock, "id": id})
 
 
