@@ -1,0 +1,54 @@
+// WHAT IS IN HIS EYE COMES OUT, under pressure (floor 10, his end; eye_feast_draw.gd `_bursts`): at the wound as wide as the wound, it fans out as it falls; at both
+// sides thin sheets the light comes through, torn, pale gold; dark amber only where it is thick; on the stone it breaks and runs off.
+shader_type canvas_item;
+render_mode unshaded;
+#include "res://scripts/act1/eye_amber.gdshaderinc"
+uniform float t;
+uniform float wide;     // the wound, half its width, dots
+uniform float fall;     // how far down to where it lands
+uniform float press;    // how hard it comes, 1 to 0
+uniform float head;     // how far its first has fallen, its last: shares of the way
+uniform float tail;
+varying vec2 at;
+void vertex() { at = VERTEX; }
+void fragment() {
+	vec2 q = floor(at) + 0.5;
+	float s = q.y / fall, k = -1.0, a = 1.0;
+	// (over the wound's lip it stands out a little: it is pressed)
+	float arch = 9.0 * press * (1.0 - pow(min(1.0, abs(q.x) / wide), 2.0));
+	if (s < 1.3 && q.y > -arch && s < head && s > tail) {
+		float u = clamp(s, 0.0, 1.2), lean = q.x < 0.0 ? 1.0 : 0.72;
+		// (it shoots out to both sides and falls: its sides are thrown water's)
+		float w = wide + (112.0 * press * sqrt(max(0.0, u)) + 30.0 * (slow(vec2(u * 2.6 - t * 4.0, q.x < 0.0 ? 2.0 : 9.0)) - 0.5) * u) * lean;
+		float x = q.x / w;
+		if (abs(x) < 1.0) {
+			// (it runs in rays out of the wound, faster the further down; where it is thin it tears into strings)
+			float ray = slow(vec2(x * 6.5 + 20.0, u * 0.9 - t * 3.0)), fine = slow(vec2(x * 15.0 + 3.0, u * 1.6 - t * 4.6));
+			float T = pow(1.0 - x * x, 1.3) * mix(1.05, 0.60, min(1.0, u)) + 0.80 * (ray - 0.5) + 0.62 * (fine - 0.5) * (0.4 + u);
+			if (s > head * (0.70 + 0.6 * ray)) T = 0.0;
+			// (each ray has its own length: it does not end in one line)
+			if (T < 0.13 + 0.20 * u || u > 0.93 + 0.55 * (ray - 0.4) + 0.12 * (1.0 - x * x)) k = -1.0;
+			else {
+				k = T < 0.32 ? 7.6 : T < 0.44 ? 6.5 : T < 0.60 ? 5.3 : T < 0.80 ? 4.3 : T < 0.98 ? 3.3 : 2.4;
+				if (abs(ray - 0.52) < 0.020 && T > 0.36) k += 2.2;
+				a = T < 0.32 ? 0.70 : 1.0;
+			}
+		}
+	}
+	// (where it strikes: a low sheet that leaps out in lobes, their edges light, thrown up at its rim; then it only runs)
+	float land = smoothstep(0.96, 1.0, head) * (1.0 - smoothstep(0.55, 1.0, tail));
+	if (land > 0.0) {
+		vec2 d = vec2(q.x, (q.y - fall) * 2.3);
+		float r = length(d);
+		vec2 g = d / max(1.0, r);
+		float R = (wide + 78.0 * press + 22.0) * (0.66 + 0.46 * slow(g * 1.7 + 30.0) + 0.24 * slow(g * 4.0 + 11.0 + t * 0.6)) * land;
+		float up = 26.0 * gn(g * 6.0 + floor(t * 9.0) * 0.7) * press * land;
+		if (r < R) {
+			// (thin where it runs out: the light through it; thick under the fall)
+			float e = (R - r) / R + 0.18 * (slow(vec2(g.x * 4.0 + g.y * 2.0, r * 0.03 - t * 2.4)) - 0.5);
+			if (k < 0.0) { k = e < 0.05 ? 7.4 : e < 0.13 ? 6.2 : e < 0.26 ? 5.3 : e < 0.46 ? 4.3 : 3.3; a = e < 0.05 ? 0.8 : 1.0; }
+		} else if (r < R + up && gn(vec2(q.x * 0.16, q.y * 0.13 + t * 7.0)) > 0.60) { k = 6.6; a = 1.0; }
+	}
+	if (k < 0.0) discard;
+	COLOR = vec4(AMBER[clamp(int(k), 0, 8)], a);
+}

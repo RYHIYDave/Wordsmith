@@ -48,26 +48,38 @@ bool behind(vec3 p) {
 	for (int i = 0; i < min(bitten, 4); i++) if (out_of(bites[i], q) < 0.0) return false;
 	return !(isle.z > 0.0 && out_of(isle, q) > 0.0);
 }
-/** The streams on him at a dot `o` of his picture's own space: how hard it runs there, and its ink in `c`. */
-float stream(vec2 q, vec2 o, inout vec3 c) {
-	for (int k = 0; k < 2; k++) {
-		float wide = k == 0 ? 11.0 : 24.0;
-		float x = o.x + 2.0 * sin(o.y * 0.017 + float(k) * 2.0 + floor(o.x / 90.0));
-		float id = floor(x / wide), a = h(vec2(id, 7.0 + float(k)));
-		if (a > 0.44 * run + 0.05 || h(vec2(floor(o.x / 70.0), 4.0)) > 0.35 + 0.5 * run) continue;
-		float at_ = fract(x / wide) * wide - 2.0 - (wide - 8.0) * h(vec2(id, 9.0));
-		// (it falls faster than he rises, in lengths with gaps between them that grow as it thins)
-		float y = o.y - t * (430.0 + 190.0 * a) + 300.0 * h(vec2(id, 11.0)), len = 120.0 + 120.0 * h(vec2(id, 12.0));
-		float f = fract(y / len), on = 0.30 + 0.62 * run;
-		if (f > on) continue;
-		float w = (k == 0 ? 1.2 : 2.6) * (0.5 + 0.7 * run) * (1.0 - 0.75 * pow(1.0 - f / on, 5.0)) * (0.8 + 0.4 * sin(y * 0.21));
-		if (at_ < 0.0 || at_ > w + 1.0) continue;
-		if (o.y < -430.0 + 330.0 * h(vec2(id, 13.0)) && h(vec2(id, 14.0)) < 0.7) continue;
-		bool head = f > on - 4.0 / len;
-		c = head ? vec3(0.871, 0.878, 0.769) : at_ < 1.0 ? vec3(0.533, 0.604, 0.557) : at_ > w ? vec3(0.180, 0.196, 0.310) : vec3(0.333, 0.400, 0.439);
-		return 1.0;
+/** WATER RUNS OFF HIM as off a ship's deck: from a dot of his hide it is asked back up the way it came, over his folds as they lie (`lay`: which way a dot looks),
+	to where it left the top of him, his gums or his teeth: that is which stream it is. 0: none here; else its ink. `s` how far it has come. */
+int stream(sampler2D pic, vec2 q, out float s) {
+	vec2 p = q;
+	s = 0.0;
+	bool lip = false;
+	for (int i = 0; i < 24; i++) {
+		// (from ledge to ledge, the same for all of a stream's dots)
+		float down_ = i == 0 ? mod(q.y, 11.0) + 0.5 : 11.0;
+		vec2 up = p - vec2(0.0, down_);
+		if (up.y < 0.0 || up.x < 1.0 || up.x >= part.z - 1.0) break;
+		int n = int(texelFetch(pic, ivec2(part.xy + up), 0).r * 255.0 + 0.5);
+		if (n == 0 || n == 255) break;
+		int r = n <= 2 * many ? ((n - 1) % many) / 9 : 0;
+		// (his gum, his mouth, his teeth: from there it comes over the lip)
+		if (r >= 2 && r <= 7) { lip = s > 0.0; if (s <= 0.0) return 0; break; }
+		float a = texelFetch(lay, ivec2(part.xy + up) / 2, 0).r * 255.0 + 0.5;
+		p = vec2(up.x - clamp((floor(a / 16.0) / 11.0 * 2.0 - 1.0) * 9.0, -7.0, 7.0) * down_ / 11.0, up.y);
+		s += down_;
 	}
-	return 0.0;
+	float wide = lip ? 30.0 : 46.0, x = (p.x + corner.x + 600.0) / wide, id = floor(x), a = h(vec2(id, lip ? 3.0 : 7.0)), way = s;
+	if (a > (lip ? 0.62 : 0.80) * (0.35 + 0.65 * smoothstep(0.0, 0.5, run))) return 0;
+	float w = (3.0 + 12.0 * h(vec2(id, 9.0)) * h(vec2(id, 10.0)) + 3.0 * step(0.75, h(vec2(id, 12.0)))) * (0.35 + 0.75 * run);
+	// (it swells and thins as it runs, and dries from above)
+	float y = way * 0.028 - t * (6.5 + 2.0 * a);
+	w *= 0.80 + 0.34 * sin(y + id * 2.0) + 0.16 * sin(y * 2.7);
+	if (way < (1.0 - smoothstep(0.0, 0.62, run)) * (190.0 + 330.0 * h(vec2(id, 14.0)))) return 0;
+	float d = (fract(x) - 0.30 - 0.40 * h(vec2(id, 13.0))) * wide + w * 0.5;
+	if (d < 0.0 || d > w) return 0;
+	if (d < 1.0 + 0.10 * w) return 4;
+	float in_ = sin(way * 0.050 - t * 15.0 + d * 0.5 + id);
+	return d > w - 1.2 ? 1 : in_ > 0.72 ? 3 : 2;
 }
 vec3 tone_of(int row, int light, int tone) { return texelFetch(inks, ivec2(light * 9 + tone, row), 0).rgb; }
 void vertex() { dot_ = UV; world = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
@@ -129,14 +141,15 @@ void fragment() {
 	if (lined) c = c * 0.28 + vec3(0.055, 0.031, 0.110) * 0.72;
 	if (n == 253) c = vec3(0.039, 0.024, 0.078);
 	if (n == 254) c = g > 0.79 ? vec3(1.0, 0.94, 0.78) : vec3(0.667, 0.667, 0.745);
-	// WATER RUNS OFF HIM, DOWN: narrow streams, each from a ledge of its own (hide, gum, a tooth), torn as they fall; dark hide between them; white where they break
-	if (run > 0.0 && flip < 0.5 && n != 255 && bare < 0.5) {
-		vec3 S = vec3(0.0);
-		float s = stream(q, vec2(corner.x, corner.y) + q, S);
-		if (s > 0.0) c = mix(S, S * vec3(1.35, 1.12, 0.72) + vec3(0.10, 0.06, 0.0), smoothstep(0.15, 1.4, g));
-		// (and at the water, foam, torn, where they strike it)
-		float hf = 3.0 + 9.0 * run * h(vec2(floor(p.x / 6.0), floor(t * 7.0)));
-		if (over < hf && h(vec2(floor(q.x / 3.0), floor(q.y / 2.0) + floor(t * 11.0))) > 0.50) c = over < hf * 0.5 ? vec3(0.871, 0.878, 0.769) : vec3(0.533, 0.604, 0.557);
+	// (green, seen through, one edge of it light; the gold of his eye in it)
+	if (run > 0.0 && flip < 0.5 && n <= 2 * many && bare < 0.5 && (row < 2 || row > 8) && row != white && row != white + 1) {
+		float s;
+		int k = stream(TEXTURE, q, s);
+		if (k > 0) {
+			vec3 S = k == 4 ? vec3(0.667, 0.773, 0.667) : k == 3 ? vec3(0.353, 0.541, 0.463) : k == 2 ? vec3(0.196, 0.373, 0.373) : vec3(0.094, 0.161, 0.251);
+			S = mix(S, S * vec3(1.42, 1.18, 0.66) + vec3(0.12, 0.08, 0.0), smoothstep(0.15, 1.4, g));
+			c = mix(c, S, k == 4 ? 0.92 : k == 1 ? 0.72 : 0.66);
+		}
 	}
 	float a = alpha;
 	c = mix(c, c * vec3(1.16, 0.74, 0.80), inside);

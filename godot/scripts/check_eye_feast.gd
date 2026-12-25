@@ -72,6 +72,13 @@ func at() -> Vector2:
 
 
 func _shot(name: String) -> void:
+	# (`--bare=1`: no buttons, no map, no words: the picture alone)
+	if M._arg("bare") == "1":
+		for q in [M._hud, M.get("_mini"), M._speech]:
+			if q != null and is_instance_valid(q):
+				if q is CanvasItem or q is CanvasLayer:
+					q.visible = false
+		await M.get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	M.get_viewport().get_texture().get_image().save_png("%s/%s.png" % [dir, name])
 

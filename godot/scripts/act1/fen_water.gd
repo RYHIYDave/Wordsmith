@@ -34,6 +34,8 @@ uniform float solid = 0.0;                       // 1: nothing is bitten out of 
 uniform int cut = 0;                             // what is bitten out of it (eye_feast_draw.gd: tiles of the stone)
 uniform vec4 cuts[4];
 uniform float sunk = 0.0;                        // how far the water has gone down along the wall, in dots
+uniform vec4 hill = vec4(0.0);                   // the water lifted over him: where, how high (dots; under 0: a hollow), how much of his light is in it
+uniform vec2 hill_r = vec2(1.0);                 // how far it goes across and toward us
 uniform vec4 drinks = vec4(0.0);                 // his mouth, how hard he draws (0 to 1), how far it has run
 const vec3 DUSK[9] = vec3[](vec3(0.094, 0.082, 0.184), vec3(0.114, 0.102, 0.216), vec3(0.145, 0.129, 0.259), vec3(0.180, 0.165, 0.306), vec3(0.227, 0.208, 0.361), vec3(0.282, 0.263, 0.420), vec3(0.353, 0.329, 0.494), vec3(0.447, 0.420, 0.580), vec3(0.541, 0.518, 0.651));
 const vec3 WEED[9] = vec3[](vec3(0.071, 0.110, 0.165), vec3(0.094, 0.165, 0.204), vec3(0.125, 0.235, 0.235), vec3(0.173, 0.314, 0.259), vec3(0.243, 0.400, 0.275), vec3(0.345, 0.494, 0.298), vec3(0.486, 0.596, 0.337), vec3(0.651, 0.706, 0.424), vec3(0.839, 0.839, 0.604));
@@ -83,10 +85,26 @@ bool stands(vec2 s) {
 	for (int i = 0; i < min(cut, 4); i++) if (length((p - cuts[i].xy) / cuts[i].zw) < 1.06) return false;
 	return true;
 }
+/** How high the water stands at a place, dots: he lifts it from under, broad and low; it has no edge. */
+float swell(vec2 p) {
+	vec2 e = (p - hill.xy) / hill_r;
+	float d = dot(e, e);
+	return d >= 1.0 ? 0.0 : hill.z * (1.0 - d) * (1.0 - d);
+}
 /** THE WATER, all of it. */
 vec3 sheet(vec2 q0) {
 	// (under his whole stone nobody sees it)
 	if (solid > 0.5 && abs(q0.x - stone.x) < stone.z - 6.0 && abs(q0.y - stone.y) < stone.w - 6.0) return DUSK[1];
+	float slope = 0.0, within = 0.0;
+	if (abs(hill.z) > 0.5 && abs(q0.x - hill.x) < hill_r.x && abs(q0.y - hill.y) < hill_r.y * 2.0) {
+		// (which place of it is seen here: the hill hides what lies behind it)
+		float b = q0.y;
+		for (int i = 0; i < 7; i++) b = q0.y + swell(vec2(q0.x, b));
+		q0.y = floor(b + 0.5);
+		vec2 g_ = vec2(swell(q0 + vec2(5.0, 0.0)) - swell(q0 - vec2(5.0, 0.0)), swell(q0 + vec2(0.0, 5.0)) - swell(q0 - vec2(0.0, 5.0))) / 10.0;
+		slope = 1.5 * g_.x + 0.62 * g_.y;
+		within = clamp(swell(q0) / 58.0, 0.0, 1.0);
+	}
 	vec2 q = q0;
 	q.x += floor(2.4 * sin(q0.y * 1.75 + t * 0.9) + 1.7 * sin(q0.y * 0.61 + 1.0 - t * 0.6) + 0.5);
 	vec2 s0 = q + vec2(t * 5.0, 0.0);
@@ -109,14 +127,16 @@ vec3 sheet(vec2 q0) {
 		vec2 e = (q0 - c.xy) * vec2(1.0, c.w > 1.5 ? c.w : 1.9);
 		if (abs(e.x) > c.z + 260.0 || abs(e.y) > c.z + 260.0) continue;
 		float d = length(e) - c.z;
-		if (abs(d) < 12.0) {
+		if (abs(d) < 12.0 && c.w < 1.5) {
 			float a = atan(e.y, e.x);
 			d += 2.0 * sin(a * 5.0 + float(i));
 			if (d > -3.0 && d < 1.5 && hh(vec2(floor(a * 14.0 + 50.0), float(i))) > 0.12) line = 1.0;
 		}
-		if (d > 0.0) ripple += 0.42 * min(c.w, 1.0) * sin(d * 0.165 - t * 2.6) * exp(-d * 0.0125);
+		// (round him himself no even rings: a swell that comes and goes, broken)
+		float torn = c.w < 1.5 ? 1.0 : 0.75 * smoothstep(0.35, 0.8, texture(net, vec2(atan(e.y, e.x) * 0.9 + float(i), d * 0.004 - t * 0.05)).r);
+		if (d > 0.0) ripple += 0.42 * min(c.w, 1.0) * torn * sin(d * 0.165 - t * 2.6 + (c.w < 1.5 ? 0.0 : 2.0 * sin(e.x * 0.02))) * exp(-d * 0.0125);
 	}
-	float o = T.r * 2.0 - 1.0 + ripple;
+	float o = T.r * 2.0 - 1.0 + ripple + slope;
 	float tear = (T.b - 0.5) * 6.0;
 	int k = clamp(int((0.41 + 0.48 * o) * 9.0), 1, 8);
 	vec3 c = DUSK[k];
@@ -129,6 +149,8 @@ vec3 sheet(vec2 q0) {
 	e.x += floor(sin(q0.y * 0.16 + t * 2.1) * 2.2);
 	float r = length(e / vec2(196.0, 104.0));
 	if (glow.w > 0.03 && drinks.z < 0.3) g = max(g, glow.w * (0.98 - 0.82 * r));
+	// (his light comes through the lifted water from under it, most where it is thinnest over him)
+	g = max(g, hill.w * smoothstep(0.12, 1.0, within) * 0.78);
 	float gg = g + 0.22 * o + 0.085 * tear;
 	int band = gg > 0.72 ? 2 : gg > 0.52 ? 1 : gg > 0.31 ? 0 : -1;
 	if (band >= 0 && g > 0.05) {

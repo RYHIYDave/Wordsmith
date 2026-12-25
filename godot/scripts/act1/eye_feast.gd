@@ -34,6 +34,9 @@ const RAKE := {"rise": 0.5, "reach": 0.75, "sweep": 1.55, "lag": 0.42, "shut": 0
 static var DRINK := {"split": 0.9, "sink": 2.3, "lie": 5.2, "back": 6.3, "cross": 1.6, "gap": 0.9, "first": 5.85, "second": 6.25, "long": 9.3, "pull": 1.5}
 const CLOSE := {"shake": 1.35, "fall": 0.7, "rise": 0.55, "shut": 1.55, "black": 0.35}
 const DIVE := 0.42
+## Before he comes up out of the water it swells over him for so long. It is taken from his rest: the fight keeps its measure (`start`: his move's clock begins before 0).
+const HILL := 0.36
+const SWELLS := ["spit", "eye", "rake", "drink"]
 const SWIM := 15.0
 ## How hard each strikes, times his own blow; and what is left of it for one it has struck a moment ago (eye_feast_boss.gd).
 const HURTS := {"arm": 1.0, "sweep": 0.85, "bite": 2.1, "surge": 0.6, "wreck": 1.3, "eye": 1.35, "rake": 0.9, "jaws": 1.9, "wave": 1.5, "wavelow": 0.8, "clench": 0.7, "beam": 1.5, "gulp": 0.9}
@@ -281,8 +284,12 @@ func step(dt: float, p: Vector2, dodging: bool) -> Array:
 		_swim(dt)
 		rest -= dt
 		lit = move_toward(lit, 1.0, dt * 2.2)
-		if rest <= 0.0:
-			_choose(p, ev)
+		if next_ == "" and rest <= HILL:
+			next_ = _choose(p)
+		if next_ != "" and (rest <= 0.0 or next_ in SWELLS):
+			var k_ := next_
+			next_ = ""
+			start(k_, p, ev)
 	else:
 		mv["t"] = float(mv["t"]) + dt
 		call("_" + str(mv["k"]), dt, p, dodging, ev)
@@ -318,7 +325,8 @@ func _great(k: String) -> bool:
 	return time - float(last_great.get(k, -99.0)) >= GREAT
 
 
-func _choose(p: Vector2, ev: Array) -> void:
+var next_ := ""
+func _choose(p: Vector2) -> String:
 	var k := ""
 	if not plan.is_empty():
 		k = plan.pop_front()
@@ -341,7 +349,7 @@ func _choose(p: Vector2, ev: Array) -> void:
 		waits = 0
 	if k != "arm":
 		last_great[k] = time
-	start(k, p, ev)
+	return k
 
 
 ## Whether one stands on that place.
@@ -375,7 +383,7 @@ func _site(p: Vector2) -> int:
 
 
 func start(k: String, p: Vector2, ev: Array) -> void:
-	mv = {"k": k, "t": 0.0}
+	mv = {"k": k, "t": -HILL if k in SWELLS else 0.0}
 	match k:
 		"arm":
 			# (out of the water on the side his light is; across the hero, and on)
@@ -741,6 +749,7 @@ func _rake(dt: float, p: Vector2, dodging: bool, ev: Array) -> void:
 func turn_over(what: String, p: Vector2, ev: Array) -> void:
 	# (what he was doing he leaves as it stands, but never a bite half done)
 	mv = {}
+	next_ = ""
 	start(what, p, ev)
 	if what == "close":
 		ev.append({"t": "breaksUp"})

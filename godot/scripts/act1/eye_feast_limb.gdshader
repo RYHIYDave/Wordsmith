@@ -143,10 +143,13 @@ void fragment() {
 	if (few && what < 0.25 && wet > 0.5 && (shine > 0.42 || (inside < 0.5 && zone < 2 && k > 0.25 && dot(N, SUNCAM) > 0.9915))) c = texelFetch(inks, ivec2(zone * 9 + 8, ink + row), 0).rgb;
 	// WATER RUNS OFF IT as it comes up: along it, down from its end, in narrow torn threads
 	if (run > 0.0 && flip < 0.5 && inside < 0.5) {
-		float lane = (atan(round_.y, round_.x) / 6.2831853 + 0.5) * 15.0 + 0.55 * sin(along * 31.0) + 0.25 * sin(along * 83.0 + 1.0), id = floor(lane), a = h(vec2(id, 5.0));
-		float y = along * 520.0 + clock * (430.0 + 200.0 * a) + 300.0 * h(vec2(id, 6.0)), one = floor(y / 74.0), f = fract(y / 74.0), w = (0.10 + 0.16 * h(vec2(one, id))) * (1.0 - 0.7 * f);
-		if (h(vec2(id, one + 3.0)) < 0.62 * run && abs(fract(lane) - 0.4) < w && f < 0.30 + 0.45 * h(vec2(one, id + 8.0))) c = fract(lane) < 0.4 ? vec3(0.533, 0.604, 0.557) : vec3(0.267, 0.322, 0.396);
-		if (over < 4.0 + 8.0 * run * h(vec2(floor(at.x / 6.0), floor(clock * 7.0))) && h(vec2(floor(at.x / 3.0), floor(over / 2.0) + floor(clock * 11.0))) > 0.5) c = vec3(0.706, 0.741, 0.663);
+		// (a few, broad and narrow, green, seen through, one light edge)
+		float lane = (atan(round_.y, round_.x) / 6.2831853 + 0.5) * 6.0 + 0.40 * sin(along * 19.0) + 0.20 * sin(along * 47.0 + 1.0), id = floor(lane), a = h(vec2(id, 5.0));
+		float y = along * 46.0 + clock * (9.0 + 3.0 * a), w = (0.10 + 0.30 * h(vec2(id, 6.0))) * (0.3 + 0.7 * run) * (0.8 + 0.35 * sin(y + id)), d = fract(lane) - 0.25;
+		if (a < 0.72 && d > 0.0 && d < w && along < 0.15 + 1.1 * run) {
+			vec3 S = d < 0.045 ? vec3(0.667, 0.773, 0.667) : d > w - 0.04 ? vec3(0.094, 0.161, 0.251) : sin(y * 1.7) > 0.7 ? vec3(0.353, 0.541, 0.463) : vec3(0.196, 0.373, 0.373);
+			c = mix(c, S, 0.7);
+		}
 	}
 	// (a line of ink where a sucker ends on his skin)
 	if (what > 0.25 && face < 0.16) c = c * 0.45 + vec3(0.055, 0.031, 0.110) * 0.55;

@@ -63,44 +63,30 @@ def gullets(out):
         Q=Things().put(P); save(out,f'gullet{i}',Q,None); Q.away()
 PEELS=12
 def ends(out):
-    """HIS EYE TEARS: one wound. 0 to 2 the slit gapes and tears on down through the white; 3 to 6 what is in it comes out in one heavy fall; 7 to 9 the ball sinks in like
-    an emptied sack, the lids come down over it; 10 and 11 what is left, dead"""
-    from water import blobs
+    """HIS EYE TEARS: one wound. 0 to 2 the slit gapes and tears on down through the white; 3 to 6 what is in it runs out (act1/eye_feast_gush.gdshader pours it); from 5 on
+    it is a bag with nothing in it: it falls to a third of its height, its lids slack and open on black, a rag of the white hanging out over what it lies on; 11 what is left"""
     LM={}
     for i in range(PEELS):
         if have(out,f'peel{i:02d}'): continue
-        gape=[.12,.17,.22,.34,.48,.58,.60,.54,.42,.30,.22,.18][i]; down=[.10,.45,1.,1.,1.,1.,1.,1.,1.,1.,1.,1.][i]; sag=[0,0,.04,.10,.20,.34,.50,.66,.80,.92,1.,1.][i]; pour=[0,0,0,.30,.66,1.,1.,.80,.50,.20,0,0][i]; L=[1.22,1.25,1.25,1.22,1.16,1.08,.98,.84,.66,.50,.38,.30][i]
+        gape=[.12,.17,.22,.34,.48,.58,.60,.54,.42,.30,.22,.18][i]; down=[.10,.45,1.,1.,1.,1.,1.,1.,1.,1.,1.,1.][i]; sag=[0,0,.04,.10,.20,.34,.50,.66,.80,.92,1.,1.][i]; bag=[0,0,0,0,.06,.20,.42,.64,.82,.94,1.,1.][i]; L=[1.22,1.25,1.25,1.22,1.20,1.16,1.12,1.08,1.04,1.02,1.0,1.0][i]
         if L not in LM: v0,t0,e0=EY.lids(L); LM[L]=(v0,t0,e0,pointy(v0,t0)[0])
         v0,t0,e0,pt0=LM[L]; M=EY.facing(0,.2); Q=Things(); sk=meat(); em=eyem(); R3=np.array([1.62,1.0,1.02]); r=np.random.default_rng(6)
+        def fall(P):          # (nothing holds it up: it lies down on itself, sways in the middle, creases, and hangs over what it lies on at one side)
+            P=P.copy(); x,y,z=P[...,0].copy(),P[...,1].copy(),P[...,2].copy(); w=fbm(np.stack([x*1.5,z*1.5,0*x+2],-1).astype(F),3); cr=ridge(np.stack([x*1.9+.8*w,z*.9,0*x],-1).astype(F),2); up=np.clip(y+.3,0,1.6)
+            low=np.clip(-y/.5,0,1)*np.clip((z-.1)/.5,0,1); P[...,1]=y*(1-.74*bag)-.62*bag-bag*np.clip(up,0,1)*(.42*np.exp(-((x-.35)/.62)**2)-.26*w)+.20*bag*(cr-.45)*np.clip(up,.3,1)-bag*.75*np.clip(x-.70,0,2)**1.2+.16*bag*np.clip(-x-.6,0,1)-.42*bag*low*(1-.25*np.abs(x)); P[...,2]=z*(1+.10*bag)+bag*.34*np.clip(-y,0,1.2)*np.clip(z+.4,0,1.5); P[...,0]=x*(1+.10*bag)+.10*bag*w; return P
         def sack(P):          # (the ball without what held it round)
             P=P.copy(); x,y,z=P[...,0],P[...,1],P[...,2]; w=fbm((np.stack([x*1.7,y*2.6,0*x],-1)).astype(F),3); P[...,2]=z*(1-.62*sag)+.30*sag*w*2; P[...,1]=y*(1-.34*sag)-.42*sag*(1-.3*x*x)+.10*sag*w; P[...,0]=x*(1+.05*sag); return P
-        for sd in (-1,1):          # (its skin, two halves of one: the wound runs down between them, crooked)
+        for sd in (-1,1) if bag<.6 else ():          # (its skin, two halves of one: the wound runs down between them, crooked)
             U,V=np.meshgrid(np.linspace(0,1,90)**1.4,np.linspace(-.995,.995,150),indexing='ij'); ang=U*np.pi*.62; S0=np.stack([sd*np.sin(ang)*np.sqrt(1-V**2),V,np.cos(ang)*np.sqrt(1-V**2)],-1); rest=S0*R3; y=rest[...,1]; top=np.clip((.62-y)/.16,0,1); low=np.clip((y+.10+ .95*down)/.22,0,1); wide=gape*np.sqrt(np.clip(top,0,1))*np.clip(low,0,1)**.7*(1+.32*np.sin(y*7.+1.)*down)*(1+.35*down*np.exp(-((y+.45)/.35)**2)); crook=.10*down*np.sin(y*5.2+.6)
-            P=rest.copy(); f=np.exp(-np.abs(rest[...,0])/.62); P[...,0]+=sd*wide*f+crook*f; P[...,2]+=.10*wide*np.exp(-np.abs(rest[...,0])/.12); P[...,2]=np.where(np.abs(P[...,0])<1.6,P[...,2],P[...,2]); k=np.arange(90*150).reshape(90,150); T_=np.array([q for a in range(89) for b_ in range(149) for q in ((k[a,b_],k[a+1,b_+1],k[a+1,b_]),(k[a,b_],k[a,b_+1],k[a+1,b_+1]))]); P=sack(P); Q.o.append(rested(add_mesh('half',P.reshape(-1,3)@M.T,T_,em,dict(slit=np.full(90*150,.10*(1-down)))),rest.reshape(-1,3)))
+            P=rest.copy(); f=np.exp(-np.abs(rest[...,0])/.62); P[...,0]+=sd*wide*f+crook*f; P[...,2]+=.10*wide*np.exp(-np.abs(rest[...,0])/.12); P[...,2]=np.where(np.abs(P[...,0])<1.6,P[...,2],P[...,2]); k=np.arange(90*150).reshape(90,150); T_=np.array([q for a in range(89) for b_ in range(149) for q in ((k[a,b_],k[a+1,b_+1],k[a+1,b_]),(k[a,b_],k[a,b_+1],k[a+1,b_+1]))]); P=fall(sack(P)); Q.o.append(rested(add_mesh('half',P.reshape(-1,3)@M.T,T_,em,dict(slit=np.full(90*150,.10*(1-down)))),rest.reshape(-1,3)))
             lip=np.array([P[1,j]+(0,0,.012) for j in range(6,146,3) if wide[0,j]>.05]); 
             if len(lip)>4: Q.put([('raw',)+wood(lip@M.T,[.03,.05,.055,.05,.03],1.,3,7,split=0.)[1:]])
-        A,B_=np.meshgrid(np.linspace(0,2*np.pi,90),np.linspace(0,np.pi*.60,50),indexing='ij'); S1=np.stack([np.sin(B_)*np.cos(A),np.sin(B_)*np.sin(A),np.cos(B_)],-1); lum=fbm((S1*2.2+3).astype(F),4); In=sack(S1*R3*(.70+.10*lum)[...,None]); Q.put([surf(In@M.T,'dark')])
-        if pour>0:                             # (one heavy fall: out over the lower lid, thick, drawn thinner as it falls, a heap where it lands)
-            P=[];R=[]; ends_=[]
-            for q_,(x0,sz,far) in enumerate(((.02,1.,1.),(-.42,.40,.80),(.44,.30,.55),(.24,.20,1.10),(-.20,.16,1.02))):
-                if q_ and pour<.5: continue
-                m=int(4600*sz**.7); g=r.random(m); m0=np.array([x0*.5,-.10-.30*sag,.92-.45*sag]); m1=np.array([x0,-.76-.10*sag+.10*abs(x0),1.22]); a0=m0@M.T; a1=m1@M.T; reach=3.0*min(1,pour*1.35)*far; end=a1+np.array([.22*x0+.10*np.sin(i*.9+q_),-.34-.1*q_,-reach]); t=g*3; f=np.clip(t-1,0,2)/2; c=np.where((t<1)[:,None],a0+(a1-a0)*np.clip(t,0,1)[:,None]+np.array([0,0,.12])*np.sin(np.clip(t,0,1)*np.pi)[:,None],a1+(end-a1)*np.stack([f**.6,f**.5,f**1.25],-1)); c[:,0]+=.09*np.sin(f*5+i*.7+q_)*f
-                thick=np.interp(t,[0,.7,1.25,1.6,2.1,2.55,3],[.30,.36,.34,.21,.13,.10,.24 if reach<2.9 else .12])*(.55+.55*pour)*sz**.6*(1+.22*np.sin(t*4.1-i*1.3+q_)); d=r.normal(size=(m,3)); d/=np.linalg.norm(d,axis=1,keepdims=True); P.append(c+d*(thick*r.random(m)**.4)[:,None]*np.array([1.7,.7,1.])); R.append(np.full(m,.085 if sz>.5 else .06)); ends_.append((end,sz,reach))
-            if pour>.6:                        # (where it lands it heaps, folds over itself and creeps out, no two sides alike)
-                eh=ends_[0][0]; k_=np.clip((i-3)/4,0,1); m=3400; an=r.uniform(0,2*np.pi,m); lob=1+.42*np.sin(an*2+.7)+.26*np.sin(an*3+2.)+.16*np.sin(an*7+i*.2); hp=np.sqrt(r.random(m)); rad_=(.70+1.25*k_)*lob*hp; P.append(np.stack([eh[0]+np.cos(an)*rad_*1.25,eh[1]+np.sin(an)*rad_*.85,eh[2]-.02+(.13-.05*k_)*(1-hp**2)*r.random(m)],-1)); R.append(np.full(m,.11))
-            P=np.vstack(P); R=np.concatenate(R)
-            v,t_=blobs(np.vstack([P,P+.03*r.normal(size=P.shape),P+.03*r.normal(size=P.shape)]),np.r_[R,R,R]*1.25,.05,P.min(0)-.4,P.max(0)+.4); p_,u=pointy(v,t_); Q.put([('amber',v,t_,dict(pt=p_,up=u))])
-        s=rested(add_mesh('lids',(v0*(1,1-.16*sag,1-.22*sag)-(0,.10*sag,.0))@M.T,t0,sk,dict(lid=np.ones(len(v0)),edge=e0,pt=pt0)),v0+(0,1.2,8.7)); Q.o.append(s); sv,st_=EY.stub(); q=rested(add_mesh('stub',sv,st_,sk,dict(lid=np.zeros(len(sv)),edge=np.zeros(len(sv)),pt=np.full(len(sv),.5))),sv+(3,0,0)); Q.o.append(q); (av,at_),(bv,bt)=EY.hung(lambda p:M@p,7); Q.put([('raw',av,at_,dict(pt=np.full(len(av),.5)))]); save(out,f'peel{i:02d}',Q,(M[:,2]*2.6+(0,0,-.35))*np.array([1,1,1.]) if i<8 else None); Q.away()
-def jellies(out):
-    for i in range(11):
-        if have(out,f'jelly{i:02d}'): continue
-        k=(i+.6)/11; r=np.random.default_rng(12); P=[]
-        for j in range(46):
-            a=j/46*2*np.pi+r.normal()*.12; vo,vz=r.uniform(3.,8.5),r.uniform(3.4,9.5); kd=('slime','slime','white','gold','raw')[int(r.integers(5))]; f=lambda t: np.array([np.cos(a)*vo*t,np.sin(a)*vo*t*.8,.9+vz*t-10.5*t*t]); C=np.array([f(max(0,k-e*.028)) for e in range(8)]); C=C[C[:,2]>-.2]; l=r.uniform(.10,.40)*(1.2-.7*k)
-            if len(C)>1 and np.linalg.norm(C[0]-C[-1])>.02: P.append((kd,)+wood(C,[l,l*.9,l*.5,.02],.45,j,9,split=0.)[1:])
-            for d in range(2): c=f(k*r.uniform(.8,1.15))+r.normal(size=3)*.3*k; b=block(r.uniform(.05,.17),int(r.integers(99))); P.append((kd,b[1]*(1,1,1.4)+c,b[2],{})) if c[2]>-.2 else None
-        P=[(q[0],q[1],q[2],dict(pt=np.full(len(q[1]),.5))) for q in P]; Q=Things().put(P); save(out,f'jelly{i:02d}',Q,(0,-2.5,2.),None,-.2); Q.away()
-W=dict(room=room,gullet=gullets,ends=ends,jelly=jellies)
+        A,B_=np.meshgrid(np.linspace(0,2*np.pi,90),np.linspace(0,np.pi*.60,50),indexing='ij'); S1=np.stack([np.sin(B_)*np.cos(A),np.sin(B_)*np.sin(A),np.cos(B_)],-1); lum=fbm((S1*2.2+3).astype(F),4); In=fall(sack(S1*R3*((.70+.10*lum)*(1 if bag<.6 else 1.12))[...,None])); Q.put([surf(In@M.T,'dark')])
+        if bag>.3: gx,gy=np.meshgrid(np.linspace(-1.75,1.75,80),np.linspace(-1.,1.,60),indexing='ij'); gz=.86*np.sqrt(np.clip(1-(gx/2.05)**2-(gy/1.15)**2,0,1)); Q.put([surf(fall(np.stack([gx,gy,gz],-1)*(1,.86,1))@M.T,'dark')])          # (within it there is nothing: black)
+        if bag>.3:             # (a rag of the white, out over the lower lid and down)
+            t_,x_=np.meshgrid(np.linspace(0,1,90),np.linspace(-1,1,60),indexing='ij'); wd=(.62-.30*t_+.09*np.sin(t_*7+1)+.05*np.sin(t_*19)); y0=-.70*bag-.05; ln=(.35+1.25*bag); X0=-.62+x_*wd-.30*t_+.10*np.sin(t_*5); yy=y0+.10*np.sin(np.clip(t_*4,0,1)*np.pi)-ln*np.clip(t_-.25,0,1)-.10*np.abs(x_); zz=.62+.85*np.clip(t_/.30,0,1)**.8+.10*np.sin(x_*5+t_*3)+.05*np.sin(x_*11+t_*8)-.25*np.clip(t_-.4,0,1); R_=np.stack([X0,yy,zz],-1); kk=np.arange(90*60).reshape(90,60); tt=np.array([q for a_ in range(89) for b_ in range(59) for q in ((kk[a_,b_],kk[a_+1,b_],kk[a_+1,b_+1]),(kk[a_,b_],kk[a_+1,b_+1],kk[a_,b_+1]))]); tear=fbm(np.stack([x_*3.,t_*3.,0*x_+4],-1).astype(F),3).reshape(-1); keep=((t_.reshape(-1)[tt].max(1)<.74+.55*tear[tt].mean(1)+.22*(1-np.abs(x_.reshape(-1)[tt].mean(1))))); Q.put([('white',R_.reshape(-1,3)@M.T,tt[keep],dict(pt=np.full(90*60,.5)))])
+        s=rested(add_mesh('lids',fall(v0*(1,1-.05*sag,1-.10*sag))@M.T,t0,sk,dict(lid=np.ones(len(v0)),edge=e0,pt=pt0)),v0+(0,1.2,8.7)); Q.o.append(s); sv,st_=EY.stub(); sv=sv-np.array([0,0,.0])+np.clip(-sv[:,2:3]/1.75,0,1)*0+(np.array([.25,-1.05,-.3])*bag)*(1-np.clip(-sv[:,2:3]/1.75,0,1)); q=rested(add_mesh('stub',sv,st_,sk,dict(lid=np.zeros(len(sv)),edge=np.zeros(len(sv)),pt=np.full(len(sv),.5))),sv+(3,0,0)); Q.o.append(q); (av,at_),(bv,bt)=EY.hung(lambda p:M@fall(np.asarray(p,float).reshape(1,3))[0],7); Q.put([('raw',av,at_,dict(pt=np.full(len(av),.5)))]) if bag<.5 else None; save(out,f'peel{i:02d}',Q,(M[:,2]*2.6+(0,0,-.35))*np.array([1,1,1.]) if i<8 else None); Q.away()
+W=dict(room=room,gullet=gullets,ends=ends)
 if __name__=='__main__':
     for g in sys.argv[2:] or W: W[g](sys.argv[1])
     say('ALL DONE')
