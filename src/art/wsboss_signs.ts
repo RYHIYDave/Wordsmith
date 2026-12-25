@@ -3,7 +3,7 @@
 // with a bar across it, never a cross in a ring: those are badges of the far right in real life.
 export type Stroke = readonly [number, number, number, number];
 export const SIGNS: Record<string, readonly Stroke[]> = {
-  word: [[-0.3, -1, -0.3, 1], [-0.3, 0.98, 0.55, 0.45], [-0.3, 0.36, 0.55, -0.17]],
+  word: [[-0.3, -1, -0.3, 1], [-0.3, 1, 0.58, 0.22], [-0.3, 0.32, 0.58, -0.46]],
   gate: [[-0.5, -1, -0.5, 1], [-0.5, 1, 0.5, 0.4], [0.5, 0.4, 0.5, -1]],
   torch: [[0.45, 1, -0.4, 0], [-0.4, 0, 0.45, -1]],
   water: [[-0.25, -1, -0.25, 1], [-0.25, 1, 0.5, 0.35]],

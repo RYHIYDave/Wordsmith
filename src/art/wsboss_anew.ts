@@ -23,7 +23,7 @@ import type { PaintView, Stage } from './skin';
 import { add, cross, dot, len, lerp3, mul, norm, sub } from './skeleton';
 import type { Skeleton, V3 } from './skeleton';
 import { APRON, END, TAU, TONGS, WN_BODY, boarHead, boarPt, clamp, crushAt, momentAt, overAt, wordIn } from './wsboss_anew_moves';
-import type { WnFrame, Word } from './wsboss_anew_moves';
+import type { BoarN, WnFrame, Word } from './wsboss_anew_moves';
 import { boarSolid } from './wsboss_anew_boar';
 import { SIGNS, SIGN_NAMES } from './wsboss_signs';
 
@@ -287,12 +287,13 @@ function beastAir(b: Solid7, fr: WnFrame, hot: number): void {
   if ((B.P.limp ?? 0) > 0) return;
   const H = boarHead(B);
   let puff = -1;
-  for (const s0 of SNORTS[m.name] ?? []) for (const q of [1, -1]) for (let i = 0; i < 3; i++) {
-    const u = (t - s0 - i * 0.05) / (0.62 + 0.12 * i);
+  // (torn streaks blown down and out of each nostril: they start close, spread, thin out, break, and are gone in under half a second)
+  for (const s0 of SNORTS[m.name] ?? []) for (const q of [1, -1]) for (let i = 0; i < 5; i++) {
+    const u = (t - s0 - hash(i, q + 2, 95) * 0.07) / (0.3 + 0.1 * hash(i, q + 3, 96));
     if (u <= 0 || u >= 1) continue;
-    if (puff < 0) puff = b.stuff({ ramp: ramp7('#4a4a78', '#666a94', '#888cae', '#aaaec6', '#c8cad8', '#d8d8e2', '#ece8ea'), gain: 0.9, lift: 0.1, takes: 0.3, glows: true, soft: 0.7 });
-    const d = 6 + 30 * (1 - (1 - u) ** 2), way = norm(add(mul(H.f, 1), add(mul(H.l, q * 0.35), [0, 0, 0.25 * u + 0.12 * (i - 1)]))), p = add(H.at(23.4, q * (1.6 + u * 2.4), -6.8), add(mul(way, d * (1 - i * 0.2)), [0, 0, -4 * u + 9 * u * u])), z = (1.5 + 3.4 * Math.sin(Math.PI * Math.min(1, u * 0.85 + 0.1))) * (1 - 0.8 * u ** 3) * (1 - i * 0.2), x = sq([0, 0, 1], way), y = cross(way, x), n = 6;
-    b.loft('puff', puff, Array.from({ length: n + 1 }, (_, j) => { const v = j / n, r = z * Math.sin(Math.PI * (0.06 + 0.88 * v)) ** 0.8 * (0.88 + 0.26 * hash(j, i + (q > 0 ? 4 : 0), 95)); return ring(add(p, add(mul(way, (v - 0.6) * z * 2.9), mul(x, z * 0.22 * Math.sin(v * 5 + i * 2)))), mul(x, r), mul(y, r), 8, undefined, i * 20 + j * 13); }), { cap: [true, true] });
+    if (puff < 0) puff = b.stuff({ ramp: ramp7('#a4a6bc', '#b2b4c8', '#c2c4d4', '#d2d4de', '#e0e0e6', '#ecebee', '#f8f6f4'), gain: 0.4, lift: 0.3, takes: 0, glows: true });
+    const k = 1 - (1 - u) ** 2.2, fan = (i - 2) / 2, way = norm(add(H.f, add(mul(H.l, q * (0.3 + 0.12 * i)), [0, 0, 0.2 * fan - 0.12]))), root = H.at(23.4, q * 1.6, -6.8), far = (15 + 20 * hash(i, q + 4, 97)) * k, long = (5 + 15 * Math.sin(Math.PI * Math.min(1, u * 1.1))) * (0.7 + 0.5 * hash(i, 5, 98)), y = cross(way, sq([0, 0, 1], way)), x = cross(way, y), bits = u > 0.45 ? 4 : 3;
+    for (let j = 0; j < bits; j++) { const v = (j + 0.5) / bits, w = (0.62 - 0.16 * j) * (1 - 0.6 * u), L = long / bits * (0.62 - 0.3 * u), at0 = far - long * v, bow = 1.8 * Math.sin(at0 * 0.2 + i * 1.7) * u; if (at0 < 0 || w < 0.1) continue; b.block('puff', puff, add(root, add(mul(way, at0), add(mul(y, bow), [0, 0, 2.4 * u * u]))), mul(way, L), mul(x, w), mul(y, w), 0.15); }
   }
   if (m.name !== 'charge' && m.name !== 'wheel' && m.name !== 'stomp' && m.name !== 'gore') return;
   for (let i = 0; i < 4; i++) for (let back = 0; back < 4; back++) {
@@ -330,7 +331,7 @@ export function paintWn(fr: WnFrame, view: PaintView, told: Told = {}, rim: stri
     const dr = paint7(bl.b, st, [], W, H, null, null, HOT7);
     out = dr.px; z = dr.z;
     if (rim) { edge(out, rim); airy(out, dr); }
-    if (boar && ((boar.P.ash ?? 0) > 0 || (boar.P.limp ?? 0) > 0)) ashen(out, dr, boar.P.crumble ?? 0, ay, st);
+    if (boar && ((boar.P.ash ?? 0) > 0 || (boar.P.limp ?? 0) > 0)) ashen(out, dr, boar, t, st, M.held.head, M.held.butt);
   } else out = new Px(W, H);
   const F = new Map<string, readonly number[]>();
   for (const [p, c, size] of grains) {
@@ -347,7 +348,7 @@ function airy(out: Px, d: { piece: Int32Array; names: readonly string[]; stuff: 
   for (let k = W * 2 + 2; k < W * (out.h - 2) - 2; k++) {
     if (!out.d[k * 4 + 3]) continue;
     const q = at(k);
-    if (q === 2) out.d[k * 4 + 3] = 168;
+    if (q === 2) out.d[k * 4 + 3] = 190;
     if (q >= 0) continue;
     let air = false, body = false;
     for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const w = at(k + j * W + i); if (w > 0) air = true; else if (w === 0) body = true; }
@@ -356,17 +357,50 @@ function airy(out: Px, d: { piece: Int32Array; names: readonly string[]; stuff: 
 }
 let HEART0: V3 | null = null;
 const HEART = (): V3 => (HEART0 ??= [-4, 0, 48]);
-/** THE DEAD BOAR: no pink edge on it any more; and as his ring meets its ash it goes in flakes, from its back down. */
-function ashen(out: Px, d: { piece: Int32Array; names: readonly string[]; stuff: Int32Array }, cr: number, ay: number, st: Stage): void {
-  void st;
-  const W = out.w, H = out.h, is = d.names.map((n) => n.startsWith('boar')), mine = (k: number): number => (d.stuff[k] < 0 || d.piece[k] < 0 ? 0 : is[d.piece[k]] ? 1 : 2);
+/** THE DEAD BOAR: no pink edge on it any more. First the fire of its signs runs out of it over the floor to him, up his staff and into the ring; then it goes grey from the legs up, and falls in on
+ * itself as ash. */
+const FIRE_RUNS = [1.0, 2.05] as const;
+const ASHES = [[44, 40, 52], [68, 63, 74], [94, 88, 97], [122, 116, 122], [150, 144, 147], [178, 172, 172], [206, 200, 197]] as const;
+function ashen(out: Px, d: { piece: Int32Array; names: readonly string[]; stuff: Int32Array; tone: ArrayLike<number> }, B: BoarN, t: number, st: Stage, head: V3, butt: V3): void {
+  const W = out.w, H = out.h, cr = B.P.crumble ?? 0, ash = B.P.ash ?? 0, is = d.names.map((n) => n.startsWith('boar')), burns = d.names.map((n) => /sign|vein|eye|flare/.test(n)), mine = (k: number): number => (d.stuff[k] < 0 || d.piece[k] < 0 ? 0 : is[d.piece[k]] ? 1 : 2);
+  // (from its hooves to its back, on the picture; and its floor)
+  const [ax, ay] = st.at(boarPt(B, [0, 0, 6])), [bx, by] = st.at(boarPt(B, [0, 0, 36])), L2 = Math.max(260, (bx - ax) ** 2 + (by - ay) ** 2);
+  let low = 0;
   for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++) {
     const k = y * W + x;
     if (!out.d[k * 4 + 3]) continue;
     const q = mine(k);
     if (q === 2) continue;
-    if (q === 0) { let b = 0, o = 0; for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const w = mine(k + j * W + i); if (w === 1) b++; else if (w === 2) o++; } if (!b || o) continue; if (d.stuff[k] < 0 && (out.d[k * 4] > 90 || cr > 0)) out.d[k * 4 + 3] = 0; continue; }
-    if (cr > 0 && 0.55 * hash(x >> 2, y >> 1, 9011) + 0.45 * clamp(1 - (ay - y) / 110) < cr * 1.3 - 0.05) out.d[k * 4 + 3] = 0;
+    if (q === 0) { let b = 0, o = 0; for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const w = mine(k + j * W + i); if (w === 1) b++; else if (w === 2) o++; } if (!b || o) continue; if (d.stuff[k] < 0 && (out.d[k * 4] > 90 || cr > 0 || ash > 0)) out.d[k * 4 + 3] = 0; continue; }
+    low = Math.max(low, y);
+    const up = clamp(((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / L2), grey = ash * 1.45 - 0.16 - up - 0.16 * (hash(x >> 1, y >> 1, 9012) - 0.5);
+    if (grey <= 0) continue;
+    if (grey < 0.05 && ash < 0.98) { const c = HOT7[hash(x, y >> 1, 9013) < 0.4 ? 4 : 2]; out.d[k * 4] = c[0]; out.d[k * 4 + 1] = c[1]; out.d[k * 4 + 2] = c[2]; continue; }
+    const l = (out.d[k * 4] * 0.35 + out.d[k * 4 + 1] * 0.45 + out.d[k * 4 + 2] * 0.2) / 255, c = burns[d.piece[k]] ? ASHES[0] : ASHES[Math.max(0, Math.min(6, Math.round(0.7 + l * 6.2 - (hash(x >> 1, y >> 1, 9014) < 0.14 ? 1 : 0))))];
+    out.d[k * 4] = c[0]; out.d[k * 4 + 1] = c[1]; out.d[k * 4 + 2] = c[2];
+  }
+  if (cr > 0) {
+    // (it falls in: what is highest sinks deepest, breaking up as it goes, till a low heap of ash lies there and blows away)
+    const was = out.d.slice(), him = (k: number): boolean => mine(k) === 2 || (mine(k) === 0 && was[k * 4 + 3] > 0), sink = 1 - 0.82 * sm(cr * 1.1);
+    for (let k = 0; k < W * H; k++) if (mine(k) === 1) out.d[k * 4 + 3] = 0;
+    for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++) {
+      const k = y * W + x; if (mine(k) !== 1 || !was[k * 4 + 3]) continue;
+      const h = low - y, Y = Math.round(low - h * sink * (0.96 + 0.045 * Math.sin(x * 0.09) + 0.03 * hash(x >> 2, 4, 9015)) + 1.6 * cr * (hash(x >> 1, y >> 1, 9015) - 0.5)), X = Math.round(x + (x - ax) * 0.16 * cr), j = Y * W + X;
+      if (cr > 0.62 && hash(x >> 1, y >> 1, 9011) < (cr - 0.62) * 2.4) continue;
+      if (X < 2 || X >= W - 2 || Y < 2 || Y >= H - 2 || him(j)) continue;
+      for (const g of [j, j + 1]) if (g === j || !out.d[g * 4 + 3]) for (let c = 0; c < 4; c++) out.d[g * 4 + c] = was[k * 4 + c];
+    }
+  }
+  // --- the fire: three torn threads from the sign on its plate, along the floor, up him to the ring
+  const u = (t - FIRE_RUNS[0]) / (FIRE_RUNS[1] - FIRE_RUNS[0]);
+  if (u <= 0 || u >= 1) return;
+  // (down off its shoulder, in a long bend over the floor to the staff's foot, and up it to the ring)
+  const S0 = st.at(boarPt(B, [9, 0, 34])), S3 = st.at([butt[0], butt[1], 0]), S4 = st.at(head), S1: [number, number] = [S0[0] + (S3[0] - S0[0]) * 0.25, Math.max(S0[1], S3[1]) + 7], S2: [number, number] = [S0[0] + (S3[0] - S0[0]) * 0.75, Math.max(S0[1], S3[1]) + 5];
+  const at = (v: number): [number, number] => { if (v > 0.68) { const e = clamp((v - 0.68) / 0.32); return [S3[0] + (S4[0] - S3[0]) * e, S3[1] + (S4[1] - S3[1]) * e]; } const e = v / 0.68, a = (1 - e) ** 3, b = 3 * e * (1 - e) ** 2, c = 3 * e * e * (1 - e), f = e ** 3; return [a * S0[0] + b * S1[0] + c * S2[0] + f * S3[0], a * S0[1] + b * S1[1] + c * S2[1] + f * S3[1]]; };
+  const put = (x: number, y: number, c: number, a = 255): void => { x = Math.round(x); y = Math.round(y); if (x < 1 || y < 1 || x >= W - 1 || y >= H - 1) return; const k = (y * W + x) * 4; out.d[k] = HOT7[c][0]; out.d[k + 1] = HOT7[c][1]; out.d[k + 2] = HOT7[c][2]; out.d[k + 3] = a; };
+  for (let n = 0; n < 3; n++) {
+    const h0 = u * 1.5 - n * 0.09, t0 = h0 - 0.55;
+    for (let i = 0; i <= 260; i++) { const v = i / 260; if (v > h0 || v < t0) continue; const e = (v - t0) / 0.55, [x, y] = at(v), w = (Math.sin(v * 21 + n * 2.1 + t * 9) * 5 + (n - 1) * 5) * Math.sin(Math.PI * Math.min(1, v / 0.68)), r = e * 1.7; if (e < 0.45 && hash(i >> 3, n + Math.floor(t * 15), 9016) < 0.5 - e) continue; for (let o = -2; o <= 2; o++) { const q = Math.abs(o); if (q > r + 0.4) continue; put(x + w * 0.35, y + w * 0.5 + o, q < 0.6 ? (e > 0.5 ? 6 : 4) : q < 1.6 ? (e > 0.6 ? 5 : 3) : 2); } if (hash(i, n, 9017) < 0.05) put(x + w * 0.35 + 3 * (hash(i, 1, 9018) - 0.5), y + w * 0.5 - 3 - 6 * hash(i, 2, 9018), 4); }
   }
 }
 /** HIS SHADE, NOVEMBER'S (“I take it back, I like the old shade better”; art/endless_boss.ts paintShade): his own long thin figure made great, a staff in its fist, AND OF LIGHT: the body dark wine and

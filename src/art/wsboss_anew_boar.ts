@@ -61,7 +61,7 @@ function coat(): Strand[] {
   return (COAT = out);
 }
 export function boarSolid(b: Solid7, B: BoarN, m: BoarStuffs, t: number, pulse: number, eyes?: readonly [number, number], blow = 1): void {
-  const P = B.P, ash = Math.round((P.ash ?? 0) * 6) / 6, gr = (r: readonly (readonly [number, number, number])[]): readonly (readonly [number, number, number])[] => mixr(r, ASH7, ash), ph = P.sway * Math.PI * 2, limp = P.limp ?? 0;
+  const P = B.P, ash = 0, gr = (r: readonly (readonly [number, number, number])[]): readonly (readonly [number, number, number])[] => r, ph = P.sway * Math.PI * 2, limp = P.limp ?? 0;
   const up = boarDir(B, [0, 0, 1]), sideV = boarDir(B, [0, 1, 0]), fw = boarDir(B, [1, 0, 0]), drift: V3 = m.drift ?? [0, 0, 0], S = BS;
   const W = (x: number, d: number, o = 0): V3 => skinAt(B, x, d, o), floor = (p: V3, h = 1.2): V3 => [p[0], p[1], Math.max(h, p[2])];
   // --- its stuffs
@@ -130,7 +130,7 @@ export function boarSolid(b: Solid7, B: BoarN, m: BoarStuffs, t: number, pulse: 
     }
     for (const [lay, m1, w, o] of [['c', dark, 2.2, 2.9], ['', hotAt(RUNES_OUT.armour), 1.35, 3.15], ['v', core, 0.62, 3.4]] as const) { if (lay === 'v' && !runeOn(P, RUNES_OUT.armour)) continue; for (const [x0, y0, x1, y1] of SIGNS[sign]) for (let i = 0; i < 5; i++) { const u0 = i / 5 - (i ? 0.03 : lay === 'c' ? 0.12 : lay ? -0.1 : 0.03), u1 = (i + 1) / 5 + (i < 4 ? 0.03 : lay === 'c' ? 0.12 : lay ? -0.1 : 0.03), X = (u: number): number => mid[0] + (x0 + (x1 - x0) * u) * z * k * 0.9, Y = (u: number): number => mid[1] + (y0 + (y1 - y0) * u) * z, p = at(X(u0), Y(u0), o), q = at(X(u1), Y(u1), o), n = norm(sub(p, at(X(u0), Y(u0), 0))), s0 = mul(norm(cross(sub(q, p), n)), w); b.quad(`${name}sign${lay}`, m1, add(p, s0), add(q, s0), sub(q, s0), sub(p, s0)); } }
   };
-  for (const q of [1, -1]) { const d0 = norm([0.42, q * 0.8, 0.42]), e1 = norm(cross([0, 0, 1], d0)), e2 = cross(d0, e1); plate(`boarplate${q}`, shell([9, 0, 27], [10.5, 10.2, 11.2], d0, e1, e2), 1.0, 1.02, [1.02, 0.36, -0.3, -1.02], 'word', 1, 0.62, [0.06, 0.02]); }
+  for (const q of [1, -1]) { const d0 = norm([0.42, q * 0.8, 0.42]), e1 = norm(cross([0, 0, 1], d0)), e2 = cross(d0, e1); plate(`boarplate${q}`, shell([9, 0, 27], [10.5, 10.2, 11.2], d0, e1, e2), 1.0, 1.02, [1.02, 0.36, -0.3, -1.02], 'word', 1, 0.55, [0.06, 0.02]); }
   { const d0 = norm([-0.55, 0, 0.83]), e1: V3 = [0, -1, 0], e2 = norm(cross(d0, e1)); plate('boarrump', shell([-15, 0, 24], [8.2, 8.4, 8.4], d0, e1, e2[0] > 0 ? e2 : mul(e2, -1)), 1.0, 0.95, [0.8, 0.1, -0.95], 'gate', 1, 0.42, [0, -0.28]); }
   // --- the saddle: old leather on the hump, a violet cloth in rags under it, iron before and behind, a girth
   { const g = Array.from({ length: 11 }, (_, i) => Array.from({ length: 5 }, (_z, j) => { const y = -9.0 + i * 1.8, x = 6.4 - j * 2.7; return boarPt(B, [x, y, (topAt(x, y) ?? 27.5) + 1.7 - (Math.abs(i - 5) > 4 ? 0.8 * (j % 2) : 0)]); })); b.loft('boarblanket', leather, g, { open: true, back: leather, dk: (i, j) => (j === 0 || j === 3 ? -0.08 : 0.02) + (i % 2 ? -0.03 : 0) }); }
