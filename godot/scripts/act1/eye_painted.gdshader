@@ -64,20 +64,22 @@ int stream(sampler2D pic, vec2 q, out float s) {
 		int r = n <= 2 * many ? ((n - 1) % many) / 9 : 0;
 		// (his gum, his mouth, his teeth: from there it comes over the lip)
 		if (r >= 2 && r <= 7) { lip = s > 0.0; if (s <= 0.0) return 0; break; }
-		float a = texelFetch(lay, ivec2(part.xy + up) / 2, 0).r * 255.0 + 0.5;
-		p = vec2(up.x - clamp((floor(a / 16.0) / 11.0 * 2.0 - 1.0) * 9.0, -7.0, 7.0) * down_ / 11.0, up.y);
+		// (his folds as they lie in the large: two places of them)
+		float a = texelFetch(lay, ivec2(part.xy + up) / 2, 0).r * 255.0 + 0.5, a2 = texelFetch(lay, ivec2(part.xy + up + vec2(5.0, -4.0)) / 2, 0).r * 255.0 + 0.5;
+		float lean_ = (a < 1.0 ? 0.0 : floor(a / 16.0) / 11.0 * 2.0 - 1.0) + (a2 < 1.0 ? 0.0 : floor(a2 / 16.0) / 11.0 * 2.0 - 1.0);
+		p = vec2(up.x - clamp(lean_ * 3.4, -4.6, 4.6) * down_ / 11.0, up.y);
 		s += down_;
 	}
 	float wide = lip ? 30.0 : 46.0, x = (p.x + corner.x + 600.0) / wide, id = floor(x), a = h(vec2(id, lip ? 3.0 : 7.0)), way = s;
-	if (a > (lip ? 0.62 : 0.80) * (0.35 + 0.65 * smoothstep(0.0, 0.5, run))) return 0;
-	float w = (3.0 + 12.0 * h(vec2(id, 9.0)) * h(vec2(id, 10.0)) + 3.0 * step(0.75, h(vec2(id, 12.0)))) * (0.35 + 0.75 * run);
+	if (a > (lip ? 0.78 : 0.92) * (0.35 + 0.65 * smoothstep(0.0, 0.5, run))) return 0;
+	float w = (3.5 + 12.0 * pow(h(vec2(id, 9.0)), 1.6)) * (0.40 + 0.80 * run);
 	// (it swells and thins as it runs, and dries from above)
 	float y = way * 0.028 - t * (6.5 + 2.0 * a);
 	w *= 0.80 + 0.34 * sin(y + id * 2.0) + 0.16 * sin(y * 2.7);
 	if (way < (1.0 - smoothstep(0.0, 0.62, run)) * (190.0 + 330.0 * h(vec2(id, 14.0)))) return 0;
 	float d = (fract(x) - 0.30 - 0.40 * h(vec2(id, 13.0))) * wide + w * 0.5;
 	if (d < 0.0 || d > w) return 0;
-	if (d < 1.0 + 0.10 * w) return 4;
+	if (d < 1.2 + 0.13 * w) return 4;
 	float in_ = sin(way * 0.050 - t * 15.0 + d * 0.5 + id);
 	return d > w - 1.2 ? 1 : in_ > 0.72 ? 3 : 2;
 }
@@ -142,13 +144,13 @@ void fragment() {
 	if (n == 253) c = vec3(0.039, 0.024, 0.078);
 	if (n == 254) c = g > 0.79 ? vec3(1.0, 0.94, 0.78) : vec3(0.667, 0.667, 0.745);
 	// (green, seen through, one edge of it light; the gold of his eye in it)
-	if (run > 0.0 && flip < 0.5 && n <= 2 * many && bare < 0.5 && (row < 2 || row > 8) && row != white && row != white + 1) {
+	if (run > 0.0 && flip < 0.5 && n <= 2 * many && bare < 0.5 && row < 2) {
 		float s;
 		int k = stream(TEXTURE, q, s);
 		if (k > 0) {
-			vec3 S = k == 4 ? vec3(0.667, 0.773, 0.667) : k == 3 ? vec3(0.353, 0.541, 0.463) : k == 2 ? vec3(0.196, 0.373, 0.373) : vec3(0.094, 0.161, 0.251);
+			vec3 S = k == 4 ? vec3(0.667, 0.773, 0.667) : k == 3 ? vec3(0.475, 0.655, 0.545) : k == 2 ? vec3(0.220, 0.451, 0.427) : vec3(0.086, 0.180, 0.263);
 			S = mix(S, S * vec3(1.42, 1.18, 0.66) + vec3(0.12, 0.08, 0.0), smoothstep(0.15, 1.4, g));
-			c = mix(c, S, k == 4 ? 0.92 : k == 1 ? 0.72 : 0.66);
+			c = mix(c, S, k == 4 ? 0.95 : k == 1 ? 0.78 : 0.78);
 		}
 	}
 	float a = alpha;

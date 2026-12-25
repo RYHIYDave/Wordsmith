@@ -545,11 +545,13 @@ static func lay(L: Limb, P: PackedVector3Array, R: PackedFloat32Array, U: Packed
 				where = i / 32.0
 	L.mat.set_shader_parameter("hurt_at", where)
 	var n := L.runs.size()
+	# (lying, an arm shows no end of a run: they lap one way from the water to its tip)
+	var lies: bool = G["f"].mv.get("k", "") == "arm" and absf(P[20].y - P[8].y) < 40.0
 	for c in n:
 		var a := int(c * 32.0 / n)
 		var b := mini(32, int((c + 1) * 32.0 / n) + 1)
 		var way := (P[b] - P[a]).normalized()
-		var toward := way.dot(Vector3(0, 0.5, C30))
+		var toward := way.dot(Vector3(0, 0.5, C30)) if not lies else (P[32] - P[4]).normalized().dot(Vector3(0, 0.5, C30))
 		var r: Run = L.runs[c]
 		r.visible = true
 		var z := (P[a].z + P[b].z) * 0.5 + R[a] * 0.35 + over
@@ -1058,7 +1060,8 @@ static func arm_joints(M: Dictionary, t: float) -> PackedVector3Array:
 	var pull := sm(end, end + float(A["pull"]), t)
 	var P := PackedVector3Array()
 	P.resize(N)
-	var p := root + Vector3(0, -430.0 * (1.0 - come) - 210.0 * pull, 0)
+	# (fallen, it bends in one bow well over the water, not in it: more of it is out)
+	var p := root + Vector3(0, -430.0 * (1.0 - come) - 210.0 * pull + 72.0 * sm(up, hit, t), 0)
 	for i in N:
 		P[i] = p
 		var s := i / 32.0
@@ -1066,7 +1069,7 @@ static func arm_joints(M: Dictionary, t: float) -> PackedVector3Array:
 		var draw := sm(up * 0.55, up + 0.04, t)
 		var rear := lerpf(88.0, 112.0 + 26.0 * draw, sm(0.1, 0.62, s)) - 118.0 * sm(0.72 - 0.05 * draw, 1.02, s) * (1.0 - 0.45 * draw) + 7.0 * sin(t * 6.0 - s * 5.0) * s
 		# (lying: out of the water, over the edge, flat along the stone, the end of it a little up)
-		var flat := 86.0 * (1.0 - sm(0.0, 0.25, s)) - 40.0 * sm(0.14, 0.25, s) * (1.0 - sm(0.27, 0.42, s)) + 10.0 * sm(0.9, 1.0, s)
+		var flat := 88.0 - 88.0 * clampf((s - 0.05) / 0.21, 0.0, 1.0) - 38.0 * sm(0.20, 0.29, s) * (1.0 - sm(0.30, 0.43, s)) + 10.0 * sm(0.9, 1.0, s)
 		var fall := clampf((t - up) / (hit - up), 0.0, 1.0)
 		var k := sm(0.0, 1.0, clampf(fall * 1.75 - s * 0.75, 0.0, 1.0))
 		var age := t - hit
@@ -1081,7 +1084,7 @@ static func arm_joints(M: Dictionary, t: float) -> PackedVector3Array:
 		if k > 0.6 and s > 0.16 and pull < 0.7:
 			p.y = maxf(p.y, f)
 			if age >= 0.0:
-				p.y = lerpf(p.y, f + maxf(0.0, 9.0 * exp(-age * 5.0) * sin(age * 30.0 - s * 8.0)), 0.7)
+				p.y = lerpf(p.y, f + maxf(0.0, 9.0 * exp(-age * 5.0) * sin(age * 30.0 - s * 8.0)), 0.7 * sm(0.30, 0.46, s))
 	# HE NEVER LIES STRAIGHT (eye_feast.gd `bend`): it winds as it comes down, and goes on winding a little; its end feels about, and takes hold
 	var a := Vector2(way.y, -way.x) * -1.0
 	var down := sm(up, hit, t)
@@ -1116,6 +1119,12 @@ static func arm_joints(M: Dictionary, t: float) -> PackedVector3Array:
 					P[i].y = lerpf(P[i].y, -20.0 * e, g)
 				else:
 					P[i].y += (26.0 * e * e + 7.0 * sin(late * 7.0) * e) * g
+	# (wherever it was turned aside it goes round in a bow: nowhere a corner)
+	if late > 0.0:
+		for n in 7:
+			var Q := P.duplicate()
+			for i in range(10, 27):
+				P[i] = Q[i] * 0.4 + (Q[i - 1] + Q[i + 1]) * 0.3
 	return P
 
 
@@ -1318,20 +1327,23 @@ static func burst(at: Vector3, n: int, fast: float, kinds: Array, up := 1.0) -> 
 ## the side he leans to; the swell carries them outward; they thin to streaks and are gone. And what is flung off, in drops.
 const FROTH_LONG := 1.25
 static func froth(at: Vector3, rx: float, rz: float, lean := 0.0, many := 11, late := 0.0, from := 0.0) -> void:
-	var a := randf() * 0.4
-	for i in many:
-		# (steps of very different width: here two run together, there is a hole)
-		a += TAU / many * randf_range(0.45, 1.6)
-		var c := cos(a)
-		var s := sin(a)
-		var thick := c * lean
-		if randf() < 0.36 - 0.36 * thick or (s < -0.2 and randf() < 0.45):
+	# (where there is any: a few heaps of it, each two or three patches that run together; between them the bare water)
+	var heaps := maxi(2, many / 3)
+	for n in heaps:
+		var a := (n + randf_range(0.12, 0.88)) / heaps * TAU
+		# (more of them before him and on the side he leans to)
+		if sin(a) < 0.0 and randf() < 0.55 or randf() < -0.45 * cos(a) * signf(lean) * absf(lean):
 			continue
-		var shape := 3 if absf(c) > 0.88 else (2 if absf(c) > 0.55 else (0 if randf() < 0.45 + 0.5 * thick else 1))
-		if rx < 90.0 or (thick < -0.4 and randf() < 0.6):
-			shape = 4 if randf() < 0.6 or shape < 2 else shape
-		var k := randf_range(0.97, 1.10)
-		G["froth"].append({"at": at + Vector3(c * rx * k, 0.0, s * rz * k), "v": Vector3(c, 0.0, s) * randf_range(26.0, 74.0), "s": shape, "t": -late - randf() * 0.10, "from": from, "long": FROTH_LONG * randf_range(0.7, 1.15), "id": randi() % 100000, "way": (c < 0.0) if shape in [2, 3] else randf() < 0.5})
+		var thick := 1.0 + 0.9 * cos(a) * lean + randf_range(-0.35, 0.35)
+		for i in clampi(roundi(thick * 2.0), 1, 4):
+			var a2 := a + randf_range(-0.30, 0.30) * (1.0 if rx > 90.0 else 1.6)
+			var c := cos(a2)
+			var s := sin(a2)
+			var k := randf_range(0.94, 1.16) + 0.05 * i
+			var shape := 3 if absf(c) > 0.88 else (2 if absf(c) > 0.55 else (0 if thick > 1.1 and i == 0 else 1))
+			if rx < 90.0 or (i > 0 and randf() < 0.4):
+				shape = [1, 4, 3][randi() % 3]
+			G["froth"].append({"at": at + Vector3(c * rx * k, 0.0, s * rz * k), "v": Vector3(c, 0.0, s) * randf_range(18.0, 84.0), "s": shape, "t": -late - randf() * 0.12, "from": maxf(from, randf_range(0.10, 0.42)), "long": FROTH_LONG * randf_range(0.7, 1.15), "id": randi() % 100000, "way": (c < 0.0) if shape in [2, 3] else randf() < 0.5})
 static func drops(at: Vector3, n: int, wide: float, fast: float, tint := 0) -> void:
 	for i in n:
 		if G["drops"].size() > 110:
@@ -1362,6 +1374,9 @@ static func _splashes(dt: float) -> void:
 			continue
 		q["at"] += q["v"] * dt
 		q["v"] *= exp(-dt * 1.9)
+		# (it lies against the stone, not on it)
+		if q["at"].y < 1.0 and absf(q["at"].x) < 330.0 and q["at"].z < -100.0:
+			q["at"].z = minf(q["at"].z, -240.0)
 		var k: float = float(q["from"]) + (1.0 - float(q["from"])) * float(q["t"]) / float(q["long"])
 		if k < 1.0:
 			# (the last of it goes as it thins; on the hill of water it lies on the hill)
@@ -2140,9 +2155,6 @@ static func end(_m, _S: Vector2, _f, _was: String, _hero) -> void:
 	if G.is_empty():
 		return
 	G["end"] = 0.0 if _was == "belly" else OUT
-	# (dead, no ring marks him any more: shadows.gd)
-	if is_instance_valid(G["boss"]):
-		G["boss"].set_meta("own_ring", true)
 	if _f.isle.is_empty():
 		_f.isle = {"u": 8.5, "v": 6.0, "ru": 3.3, "rv": 2.7, "k": 1.0}
 
@@ -2171,8 +2183,8 @@ static func ending(dt: float, hero) -> void:
 		said.modulate.a = float(e > OUT + 0.6)
 	if e < TEARS:
 		G["fly"] = []
-	# (his blow's sparks and dust, the numbers: none of them over his end within)
-	_clear(e < OUT and not Inside.now.is_empty())
+	# (his blow's sparks and dust, the numbers, the marks on the floor: none of them in his end, till he is gone)
+	_clear(e < 7.8)
 	if was < TEARS and e >= TEARS and not Inside.now.is_empty():
 		hero.kick(9.0)
 	if not Inside.now.is_empty():
@@ -2229,14 +2241,23 @@ static func _clear(away: bool) -> void:
 		return
 	G["cleared"] = away
 	var fx = G["boss"].mgr.main.get("fx") if G["boss"].mgr.main != null else null
-	for n in ([fx._over, fx._air, fx._text] if fx != null else []):
+	# (nobody aims at him any more: no ring where he was struck)
+	var hand = G["boss"].mgr.main.get("_touch") if G["boss"].mgr.main != null else null
+	if away and hand != null and is_instance_valid(hand) and is_same(hand.get("lock"), G["boss"]):
+		hand.lock = null
+	if hand != null and is_instance_valid(hand):
+		hand.modulate.a = 0.0 if away else 1.0
+	# (the swamp's midges and dust neither)
+	var air_ = G["place"].get("_air") if is_instance_valid(G["place"]) else null
+	for n in [fx, air_]:
 		if n != null and is_instance_valid(n):
 			n.modulate.a = 0.0 if away else 1.0
 
 
+
 ## Where his eye ends: lifted a little from where it lay, clear of the floor; and how near the picture goes to it (act1/stone.gd), 0 to 1.
 static func _last_at() -> Vector3:
-	return (Inside.L.get("e", Vector3(0, 60, 0)) as Vector3) * (UNIT / B.TILE) + Vector3(0, 58.0 * sm(0.0, 0.12, float(G["end"])), 0)
+	return (Inside.L.get("e", Vector3(0, 60, 0)) as Vector3) * (UNIT / B.TILE) + Vector3(0, 58.0 * sm(0.0, 0.12, float(G["end"])) + 44.0 * sm(0.10, TEARS + 0.06, float(G["end"])), 0)
 
 
 static func near() -> float:
@@ -2261,9 +2282,10 @@ static func _bursts(_f) -> void:
 	var root := (Inside.GULLET + Vector3(0, 0, -16)) * K
 	var at := _last_at()
 	# (ONE WOUND: the slit tears on down through the white; then one heavy fall out of it; the ball sinks in, the lids come down over it; it hangs there, empty)
-	var k := int(e / TEARS * 3.0) if e < TEARS else (3 + int((e - TEARS) / (BURSTS - TEARS) * 4.0) if e < BURSTS else 7 + int((e - BURSTS) / 0.16))
-	var low := 34.0 * sm(BURSTS, BURSTS + 0.6, e)
-	at.y = maxf(at.y - low, tide() * K + 20.0)
+	var k := int(e / TEARS * 3.0) if e < TEARS else (3 + int((e - TEARS) / (BURSTS - TEARS) * 3.0) if e < BURSTS else 6 + int((e - BURSTS) / 0.11))
+	# (it is torn back and up as it bursts; empty, it falls onto the slab)
+	var low := 96.0 * pow(clampf((e - BURSTS - 0.05) / 0.5, 0.0, 1.0), 1.8)
+	at.y = maxf(at.y - low, tide() * K + 6.0)
 	_tongue(at + Vector3(0, 6, -30), root, 0.5 - 0.3 * sm(BURSTS, BURSTS + 0.5, e), 0.0, 1.0, -300.0)
 	put("great", "peel", mini(11, k), at, 2000.0)
 	# WHAT WAS IN IT, pressed out of the wound: over the slab, and off it on every side
@@ -2382,6 +2404,6 @@ static func _melts(f, dt: float) -> void:
 			p.y -= 330.0 * sm(0.45, 1.0, slides) if i < 2 else 120.0 * sm(0.55, 1.0, slides - 0.06 * (6 - i))
 			way[i] = p
 		_tongue(way[6], root, 0.0, 0.0, 0.0, 26.0, "tongue", false, way, 0.70, 1.0)
-		var eye_: Vector3 = way[6] + Vector3(34.0, 16.0, 10.0)
+		var eye_: Vector3 = way[6] + Vector3(16.0, 24.0, 12.0)
 		if eye_.y > SEA - 40.0:
 			put("great", "peel", 11, eye_, eye_.z + 60.0)

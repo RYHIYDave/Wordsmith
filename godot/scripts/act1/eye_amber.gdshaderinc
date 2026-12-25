@@ -1,7 +1,7 @@
 // WHAT WAS IN HIS EYE, wherever it is seen (eye_feast_room.gdshader the flood, eye_feast_shin.gdshader what stands in it, eye_feast_gush.gdshader the gush): deep and
 // smooth, thick as honey; long slow lights on it. `p` a place on it, across and toward us; `e` how far in from its edge, in the same lengths.
 uniform sampler2D grain : filter_linear, repeat_enable;
-const vec3 AMBER[9] = vec3[](vec3(0.196, 0.055, 0.098), vec3(0.282, 0.082, 0.098), vec3(0.376, 0.118, 0.090), vec3(0.471, 0.161, 0.082), vec3(0.573, 0.216, 0.078), vec3(0.690, 0.298, 0.082), vec3(0.824, 0.420, 0.110), vec3(0.961, 0.655, 0.255), vec3(1.0, 0.890, 0.612));
+const vec3 AMBER[9] = vec3[](vec3(0.231, 0.071, 0.094), vec3(0.337, 0.110, 0.082), vec3(0.455, 0.165, 0.071), vec3(0.573, 0.243, 0.067), vec3(0.694, 0.337, 0.075), vec3(0.808, 0.451, 0.106), vec3(0.902, 0.580, 0.176), vec3(0.980, 0.745, 0.333), vec3(1.0, 0.910, 0.647));
 float gn(vec2 p) { return texture(grain, (floor(p) + smoothstep(0.0, 1.0, fract(p)) + 0.5) / 64.0).r; }
 float slow(vec2 p) { return 0.62 * gn(p) + 0.38 * gn(p * 2.03 + 11.0); }
 vec3 amber(vec2 p, float e, float t) {

@@ -16,22 +16,23 @@ void fragment() {
 	float s = q.y / fall, k = -1.0, a = 1.0;
 	// (over the wound's lip it stands out a little: it is pressed)
 	float arch = 9.0 * press * (1.0 - pow(min(1.0, abs(q.x) / wide), 2.0));
-	if (s < 1.3 && q.y > -arch && s < head && s > tail) {
+	if (s < 1.3 && q.y > -arch && s < head * 1.4 && s > tail) {
 		float u = clamp(s, 0.0, 1.2), lean = q.x < 0.0 ? 1.0 : 0.72;
 		// (it shoots out to both sides and falls: its sides are thrown water's)
-		float w = wide + (112.0 * press * sqrt(max(0.0, u)) + 30.0 * (slow(vec2(u * 2.6 - t * 4.0, q.x < 0.0 ? 2.0 : 9.0)) - 0.5) * u) * lean;
+		float w = wide + (104.0 * press * sqrt(max(0.0, u)) + 30.0 * (slow(vec2(u * 2.6 - t * 4.0, q.x < 0.0 ? 2.0 : 9.0)) - 0.5) * u) * lean;
 		float x = q.x / w;
 		if (abs(x) < 1.0) {
-			// (it runs in rays out of the wound, faster the further down; where it is thin it tears into strings)
-			float ray = slow(vec2(x * 6.5 + 20.0, u * 0.9 - t * 3.0)), fine = slow(vec2(x * 15.0 + 3.0, u * 1.6 - t * 4.6));
-			float T = pow(1.0 - x * x, 1.3) * mix(1.05, 0.60, min(1.0, u)) + 0.80 * (ray - 0.5) + 0.62 * (fine - 0.5) * (0.4 + u);
-			if (s > head * (0.70 + 0.6 * ray)) T = 0.0;
-			// (each ray has its own length: it does not end in one line)
-			if (T < 0.13 + 0.20 * u || u > 0.93 + 0.55 * (ray - 0.4) + 0.12 * (1.0 - x * x)) k = -1.0;
+			// (it does not fall as one: clots and sheets of it, drawn out into strings, each at its own speed; between them one sees through)
+			float bend_ = 0.16 * sin(u * 5.0 - t * 9.0 + x * 3.0);
+			float ray = slow(vec2((x + bend_) * 2.6 + 20.0, u * 2.4 - t * 5.0)), fine = slow(vec2((x + bend_) * 6.5 + 3.0, u * 2.3 - t * 6.5));
+			float core = exp(-pow((x + 0.12 + 0.10 * sin(t * 7.0)) / 0.42, 2.0));
+			float T = (0.30 + 0.75 * core) * mix(1.12, 0.74, min(1.0, u)) + 1.35 * (ray - 0.5) * (0.35 + u) + 0.80 * (fine - 0.5) * (0.25 + u) - 0.42 * pow(abs(x), 4.0);
+			if (s > head * (0.62 + 0.75 * ray)) T = 0.0;
+			if (T < 0.17 + 0.12 * u || u > 0.95 + 0.5 * (ray - 0.4)) k = -1.0;
 			else {
-				k = T < 0.32 ? 7.6 : T < 0.44 ? 6.5 : T < 0.60 ? 5.3 : T < 0.80 ? 4.3 : T < 0.98 ? 3.3 : 2.4;
-				if (abs(ray - 0.52) < 0.020 && T > 0.36) k += 2.2;
-				a = T < 0.32 ? 0.70 : 1.0;
+				k = T < 0.27 ? 8.0 : T < 0.37 ? 7.0 : T < 0.49 ? 6.0 : T < 0.64 ? 5.0 : T < 0.84 ? 4.0 : T < 1.05 ? 3.0 : 2.2;
+				if (abs(ray - 0.50) < 0.030 && T > 0.42 && fine > 0.42) k += 2.2;
+				a = T < 0.27 ? 0.62 : T < 0.37 ? 0.82 : 1.0;
 			}
 		}
 	}

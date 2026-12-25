@@ -103,7 +103,9 @@ vec3 sheet(vec2 q0) {
 		q0.y = floor(b + 0.5);
 		vec2 g_ = vec2(swell(q0 + vec2(5.0, 0.0)) - swell(q0 - vec2(5.0, 0.0)), swell(q0 + vec2(0.0, 5.0)) - swell(q0 - vec2(0.0, 5.0))) / 10.0;
 		slope = 1.5 * g_.x + 0.62 * g_.y;
-		within = clamp(swell(q0) / 58.0, 0.0, 1.0);
+		vec2 e_ = (q0 - hill.xy) / hill_r;
+		within = max(0.0, 1.0 - dot(e_, e_));
+		within *= within;
 	}
 	vec2 q = q0;
 	q.x += floor(2.4 * sin(q0.y * 1.75 + t * 0.9) + 1.7 * sin(q0.y * 0.61 + 1.0 - t * 0.6) + 0.5);
