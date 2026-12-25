@@ -1042,6 +1042,7 @@ func _roll_out(gap: float) -> bool:
 			h.auto_attack = false
 			h.auto_dir = Vector2.ZERO
 			h.auto_roll = p + best * 2.6
+			print("CENSFIGHT   he rolls")
 			_rolled = gap
 			return true
 	return false
@@ -1383,6 +1384,9 @@ func _play() -> void:
 	# (for the film: he leads him back to the middle of the hall)
 	if M._arg("barefilm") == "1" and boss.world.distance_to(MID) > 2.2:
 		way = (MID - boss.world).normalized()
+		# (but never from behind him, up the picture: there the hero is hidden, and his face turned away)
+		if way.x + way.y < 0.1:
+			way = (Vector2(1, -1) if way.x - way.y >= 0.0 else Vector2(-1, 1)).normalized()
 	var spot: Vector2 = boss.world + way * 1.35
 	# (he does not let himself be led into a corner: he falls back to the middle of the hall, and is followed there)
 	for r0 in M.map.rooms:

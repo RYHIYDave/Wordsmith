@@ -211,7 +211,9 @@ static func _stroke(P, p: Dictionary, n: int, o: Vector2, u: Vector2, long: floa
 	_straight(P, o, u, long, half, 0.0, s1, WET + row, Color.WHITE, z)
 	if s1 < 1.0:
 		return
-	_pools(P, p, n, o, u, long, half)
+	# (IN THE LIGHT no round pool where two cross: it lay there as a black ball)
+	if not Anew.IN_LIGHT:
+		_pools(P, p, n, o, u, long, half)
 	for q in _bare(P, p, n, o, u, long, half):
 		_straight(P, o, u, long, half, q[0], q[1], LIGHT + row, Color.WHITE)
 

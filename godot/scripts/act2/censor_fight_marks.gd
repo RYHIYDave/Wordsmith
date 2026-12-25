@@ -200,6 +200,15 @@ static func _stroke_step(P, p: Dictionary, t: float) -> bool:
 		var side := Vector2(f.y, -f.x) * float(p["w"])
 		for i in SEG * BAND:
 			p["day"].append(dry_at(P, p, o + f * long * (i % SEG + 0.5) / SEG + side * (1.0 - 2.0 * (i / SEG + 0.5) / BAND)))
+		if Anew.IN_LIGHT:
+			# (where half of its breadth has dried, all of it has: a rim left wet beside the light lay there as a black wire across the hall)
+			for i in SEG:
+				var n := 0
+				for b in BAND:
+					n += int(p["day"][i + SEG * b])
+				if n * 2 >= BAND:
+					for b in BAND:
+						p["day"][i + SEG * b] = true
 		if r.x > -0.5 and r.x < long + 0.2 and absf(r.y) < float(p["w"]) + A1.HERO_R * 0.5 and A1.open_to(hero):
 			# (one stroke split in two strikes once)
 			if p.has("twin") and p["twin"].get("struck", false):
@@ -560,6 +569,9 @@ static func _hem_pool(P, m) -> void:
 	var lag := Vector2.ZERO
 	for q in h2.hem:
 		lag += ((q as Vector2) - m.world) / n
+	# (hurrying, it is drawn out behind him as one long tongue, not as many: they were a black star)
+	var fast := smoothstep(0.35, 1.0, lag.length())
+	lag = lag.limit_length(1.3)
 	var pts := PackedVector2Array()
 	var ways: Array = []
 	for i in n * 4:
@@ -569,10 +581,10 @@ static func _hem_pool(P, m) -> void:
 		# (between two lobes it draws in, softly)
 		var a: Vector2 = (h2.hem[k] as Vector2) - m.world
 		var b: Vector2 = (h2.hem[(k + 1) % n] as Vector2) - m.world
-		var way := a.lerp(b, e).normalized()
-		var big := lerpf(a.length(), b.length(), e)
+		var way := a.lerp(b, e).normalized().lerp(Vector2.from_angle(TAU * u / n), fast).normalized()
+		var big := lerpf(lerpf(a.length(), b.length(), e), 1.2, fast)
 		var lobe := 0.5 + 0.5 * cos(TAU * e)
-		var r: float = (0.74 + 0.2 * big + 0.14 * lobe * (0.4 + _h(k, 78))) * (1.0 + 0.3 * h2.flung) + maxf(0.0, way.dot(lag)) * (0.8 + 0.7 * lobe)
+		var r: float = (0.74 + 0.2 * big + 0.14 * lobe * (0.4 + _h(k, 78))) * (1.0 + 0.3 * h2.flung) + maxf(0.0, way.dot(lag)) * lerpf(0.8 + 0.7 * lobe, 1.25 * pow(maxf(0.0, way.dot(lag.normalized())), 2.0) + 0.12 * lobe, fast)
 		ways.append([way, r])
 		pts.append(New._at(m.world + way * r, z))
 	# (a fan from his foot: it may draw in as far as it likes)

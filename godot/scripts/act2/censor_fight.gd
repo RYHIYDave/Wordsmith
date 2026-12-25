@@ -895,7 +895,9 @@ func _going_out(m, a: Dictionary, dt: float, hero) -> void:
 			_pace = float(OUT["pace"]) * (1.9 if s < 0.45 else 1.0)
 			_glide(m, dt, hero.world - m.world, m.world.distance_to(hero.world), hero)
 			_pic(m, "walk", gt)
-			if s >= float(act["for"]) and m.world.distance_to(hero.world) < 4.2 and m.sees_hero(hero):
+			# (WHO KEEPS HIS DISTANCE is reached too: he does not go after him in vain, but strikes from where he is, as far as he is)
+			var off: float = m.world.distance_to(hero.world)
+			if s >= float(act["for"]) and (off < 4.2 or (Anew.IN_LIGHT and s >= float(act["for"]) + 0.7 and off < 9.0)) and m.sees_hero(hero):
 				act["ph"] = 2
 				act["s"] = 0.0
 				# (no two alike: sometimes hardly time to roll)
@@ -906,7 +908,7 @@ func _going_out(m, a: Dictionary, dt: float, hero) -> void:
 				var two: Array = []
 				for turn in [-OUT["split"], OUT["split"]]:
 					var f: Vector2 = m.face.rotated(deg_to_rad(float(turn)))
-					two.append(bar(m, m.world + f * float(STROKE["from"]), f, float(STROKE["long"]), float(act["warn"]), float(a["dmg"])))
+					two.append(bar(m, m.world + f * float(STROKE["from"]), f, float(STROKE["long"]) if off < 4.2 else off + 1.2, float(act["warn"]), float(a["dmg"])))
 				two[0]["twin"] = two[1]
 				two[1]["twin"] = two[0]
 			elif s > 5.0:

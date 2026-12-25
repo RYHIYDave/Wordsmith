@@ -631,6 +631,11 @@ func _process(dt: float) -> void:
 	_self(L)
 	if Anew.IN_LIGHT:
 		_eye(L, dt)
+		# (on his wet slate the hero's blows leave no cracks with legs: beside his ink they were spiders. Off again as the floor is left: fx.gd)
+		var F = m.mgr.main.get("fx") if m.mgr.main != null else null
+		if F != null and is_instance_valid(F) and not F.clean_floor:
+			F.clean_floor = true
+			F.stones = PackedColorArray([Color("#39455f"), Color("#53617f"), Color("#7486a4")])
 	var P = _place()
 	if P == null:
 		return
