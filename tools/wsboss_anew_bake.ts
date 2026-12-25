@@ -8,8 +8,7 @@ import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { paintShadeN, paintWn } from '../src/art/wsboss_anew';
-import { MELD_N, SHADE_MELD, SHADE_STANDS, SPOKEN, WN_MOVES, frameOf, wordIn } from '../src/art/wsboss_anew_moves';
-import { DEATH } from '../src/art/endless_boss';
+import { END, MELD_N, SHADE_ENDS, SHADE_MELD, SHADE_STANDS, SPOKEN, WN_MOVES, frameOf, wordIn } from '../src/art/wsboss_anew_moves';
 import { EIGHT_VIEW } from '../src/art/facings_turn';
 import { stage } from '../src/art/skin';
 import { encodePng } from './png.mjs';
@@ -21,7 +20,7 @@ const FPS: Record<string, number> = { walk: 1, attack: 30, reel: 30 };
 const LEN: Record<string, number> = { walk: 1, attack: 2, reel: 13 };
 /** His shade's lists, their pictures a second, and how many. */
 // (how it stands, whatever else he does; and the meld: godot/scripts/act3/ws_anew_shade.gd)
-const SH: Record<string, { fps: number; n: number }> = { foot: { fps: 5, n: 24 }, hailstorm: { fps: 15, n: 50 } };
+const SH: Record<string, { fps: number; n: number }> = { foot: { fps: 5, n: 24 }, hailstorm: { fps: 15, n: 50 }, death: { fps: 15, n: 20 } };
 const arg = (k: string): string | undefined => process.argv.find((a) => a.startsWith(`${k}=`))?.slice(k.length + 1);
 const want = arg('lists')?.split(',') ?? LISTS, sides = [...ORDER], CACHE = '/tmp/wn-cache';
 /** Which picture stands for picture `i` of `list`: [the list it lies in, its place there]. */
@@ -39,12 +38,15 @@ function keep(list: string, i: number): [string, number] {
   if (list === 'fall') return [list, i <= 30 || (i > 72 && i < 104) ? i : two];
   if (list === 'meldhigh') return t < 0.6 || t > MELD_N.meet - 0.01 ? keep('hailstorm', i) : [list, two];
   if (list === 'hailstorm') return [list, t > MELD_N.hold[0] && t < MELD_N.hold[1] - 0.12 ? two : i > 74 ? two : i];
-  if (list === 'death') return [list, i <= 43 ? i : two];
+  if (list === 'death') {
+    // (he shakes at fifteen pictures a second; crushed, every one; then his staff alone: its fire going down, standing, falling)
+    const n = (u: number): number => Math.round(u * 30), end = n(END.burst + 1.2), a = n(END.staff[0]), z = n(END.staff[1] + 0.32);
+    return [list, i < n(END.implode[0]) ? two : i <= n(END.implode[1]) + 1 ? i : i < end ? i - (i % 6) : i < a ? end - (end % 6) : i < z ? two : z - (z % 2)];
+  }
   return [list, i];
 }
 const own = (list: string): number[] => { const n = LEN[list] ?? WN_MOVES[list].n; return [...new Set(Array.from({ length: n }, (_, i) => keep(list, i)).filter(([l]) => l === list).map(([, i]) => i))]; };
-/** Once he is gone only his runes are left: they are the same from every side. */
-const RUNES = (list: string, i: number): boolean => list === 'death' && i / 30 > DEATH.implode[1];
+const RUNES = (_list: string, _i: number): boolean => false;
 interface Meta { fig: string; list: string; i: number; w: number; h: number; ax: number; ay: number; at: number; lights: unknown[] }
 const WORDC: Record<string, string> = { power: '#f43c44', flame: '#ff7c10', frost: '#aed6f6', lightning: '#ffe232', poison: '#8ec422' };
 if (arg('worker')) {
@@ -67,11 +69,11 @@ if (arg('worker')) {
     for (const i of own(list)) {
       if (RUNES(list, i) && side !== 'front') continue;
       const f = frameOf(m, i), p = paintWn(f, view), st = stage(view, p.ax, p.ay, { w: 8, h: 8 }), [x, y] = st.at(f.M.held.head), k = wordIn(m, f.t);
-      put('him', list, i, p, RUNES(list, i) ? [] : [{ x, y, r: 9, color: k > 0.3 && m.word ? WORDC[m.word] : '#ffa834', a: 0.22 }]);
+      put('him', list, i, p, RUNES(list, i) ? [] : [{ x, y, r: 9, color: k > 0.3 && m.word ? WORDC[m.word] : '#ff5a8e', a: 0.2 }]);
     }
     const s = SH[list];
     if (s) for (let i = 0; i < s.n; i++) {
-      const t = i / s.fps; put('shade', list, i, paintShadeN(frameOf(list === 'foot' ? SHADE_STANDS : SHADE_MELD, list === 'foot' ? i : Math.round(t * SHADE_MELD.fps)), t, view), []);
+      const t = i / s.fps; put('shade', list, i, paintShadeN(frameOf(list === 'foot' ? SHADE_STANDS : list === 'death' ? SHADE_ENDS : SHADE_MELD, list === 'hailstorm' ? Math.round(t * SHADE_MELD.fps) : i), t, view), []);
     }
   }
   writeFileSync(`${out}.bin`, Buffer.concat(bufs)); writeFileSync(`${out}.json`, JSON.stringify(metas));

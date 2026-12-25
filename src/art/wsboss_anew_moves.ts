@@ -253,7 +253,7 @@ export const SHADE_MELD: WnMove = { name: 'shademeld', fps: 30, n: 100, long: ME
   return bentOver(mixP(p, rest, sm((t - 2.95) / 0.3)));
 } };
 /** ITS END: it stoops down over him and is drawn in at his breast (0 to 1). */
-export const SHADE_ENDS: WnMove = { name: 'shadeends', fps: 15, n: 20, long: 1.3, foot: true, moment: (t) => { const k = sm(t / 0.8); return bentOver(mixP(SH_REST(0), { pitch: 34, bend: 40, hunch: 20, faceUp: -20, lx: 22, ly: 4, lz: -16, le: 0, rx: 20, ry: -4, rz: -12, tilt: 30, low: 46, pz: -14 }, k)); } };
+export const SHADE_ENDS: WnMove = { name: 'shadeends', fps: 15, n: 20, long: 1.3, foot: true, moment: (t) => { const k = sm(t / 0.8); return bentOver(mixP(SH_REST(0), { pitch: 34, bend: 40, hunch: 20, faceUp: -20, lx: 22, ly: 4, lz: -16, le: 0, rx: 6, ry: -16, rz: -12, tilt: -14, out: 26, low: 46, pz: -14 }, k)); } };
 function spentPose(t: number): Pose {
   const e = sm(t / 0.35) * (1 - sm((t - (SPENT.long - 0.45)) / 0.45)), br = Math.sin(t * TAU * 1.6), p = mixP(footAt(t), SAGGED, e);
   return { ...p, hunch: p.hunch + 5 * br * e, bend: p.bend + 2.5 * br * e, pz: p.pz + 1.2 * br * e, faceUp: p.faceUp - 3 * br * e };

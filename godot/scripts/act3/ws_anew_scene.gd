@@ -1,10 +1,10 @@
-## HE CARRIES HIS OWN LIGHT, AND THE EYE GOES NEARER (behind WSBOSS_ANEW, wsboss_anew.gd): the coal in his tongs, or the word he has just spoken, lights his face, his beard, his
+## HE CARRIES HIS OWN LIGHT, AND THE EYE GOES NEARER (behind WSBOSS_ANEW, wsboss_anew.gd): the ring of his staff, or the word he has just spoken, lights his face, his beard, his
 ## shoulders, the boar's tusks and bristles in that word's colour, with a cold rim from the other side; at a meld the two words light him and his shade from below. The light the hero came
 ## down in sinks to a glow as he comes in. The camera stands a quarter closer and looks a third of the way toward him.
 extends RefCounted
 
 const B := preload("res://scripts/act3/ws_anew_base.gd")
-const EMBER := Color(1.0, 0.56, 0.22)
+const EMBER := Color(1.0, 0.36, 0.6)
 const COLD := Color(0.42, 0.52, 0.86)
 const NEAR := 1.25
 ## (on foot a little further off and higher: his shade is three men high, and its face stays in the picture, under his name)
@@ -16,7 +16,7 @@ uniform vec2 lamp = vec2(0.0);
 uniform vec4 key = vec4(1.0, 0.56, 0.22, 0.0);
 uniform vec2 lamp2 = vec2(0.0);
 uniform vec4 key2 = vec4(0.0);
-uniform vec4 cold = vec4(0.44, 0.55, 0.95, 0.66);
+uniform vec4 cold = vec4(0.44, 0.55, 0.95, 0.0);
 uniform float far = 165.0;
 void fragment() {
 	if (cut_off(world)) {
@@ -52,10 +52,10 @@ static func lamps(m, at: Vector2) -> Array:
 	if m.h2 != null and m.h2.act != null:
 		id = m.h2._id().trim_prefix("wsboss:")
 		t = float(m.h2.act["t"])
-	var one := [at, Color(EMBER, 0.95)]
+	var one := [at, Color(EMBER, 0.4)]
 	if ACT.has(id):
 		var k := smoothstep(0.15, 0.55, t) * (1.0 - smoothstep(1.9 if id != "power" else 2.9, 2.6 if id != "power" else 3.4, t))
-		one[1] = Color(EMBER.lerp(B.LIGHT[ACT[id]], k), 0.95 + 0.55 * k)
+		one[1] = Color(EMBER.lerp(B.LIGHT[ACT[id]], k), 0.4 + 0.9 * k)
 	elif id == "meld":
 		var P = preload("res://scripts/act3/ws_anew_paint.gd")
 		var M: Dictionary = P.AR.MELD

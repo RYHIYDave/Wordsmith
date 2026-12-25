@@ -89,7 +89,7 @@ static func _shadow(s: Sprite2D) -> void:
 	sh.transform = Transform2D(Vector2(1.0, 0.0), Vector2(-0.5, 0.26), Vector2.ZERO)
 
 
-## THE FIRE'S LIGHT ON THE FLOOR under his stone: five torn steps from gold to deep red, laid on the flags; less of it the higher the stone is held.
+## HIS STAFF'S LIGHT ON THE FLOOR: five torn steps of violet, laid on the flags; less of it the higher the stone is held.
 const POOL := """
 shader_type canvas_item;
 render_mode blend_add;
@@ -102,7 +102,7 @@ void fragment() {
 	float d = length(q) + 0.16 * (h(at / vec2(5.0, 2.0)) - 0.5) + 0.1 * (h(at / vec2(13.0, 5.0)) - 0.5) + 0.02 * sin(TIME * 9.0);
 	float e = floor((1.0 - d) * 5.6 * (0.75 + 0.25 * strong));
 	if (e < 1.0) discard;
-	vec3 c = e < 2.0 ? vec3(0.17, 0.02, 0.03) : e < 3.0 ? vec3(0.32, 0.06, 0.03) : e < 4.0 ? vec3(0.5, 0.16, 0.04) : e < 5.0 ? vec3(0.66, 0.31, 0.08) : vec3(0.8, 0.5, 0.18);
+	vec3 c = e < 2.0 ? vec3(0.07, 0.02, 0.12) : e < 3.0 ? vec3(0.14, 0.04, 0.2) : e < 4.0 ? vec3(0.22, 0.07, 0.27) : e < 5.0 ? vec3(0.32, 0.12, 0.33) : vec3(0.44, 0.19, 0.38);
 	COLOR = vec4(c * strong, 1.0);
 }
 """

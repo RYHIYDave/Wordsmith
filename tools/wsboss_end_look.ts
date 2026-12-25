@@ -15,7 +15,7 @@ const pics = T.map((t) => {
   const d = new Float32Array(W * H * 3), hx = CX - 4, hy = CY - 42;
   const all = SM((t - 1.2) / 1.3), dark = t < END.burst ? 1 - 0.55 * all - 0.42 * SM((t - END.dark[0]) / 0.15) : 0.62 + 0.38 * SM((t - 4.6) / 0.9), glow = t < 2.7 ? 0.35 + 0.65 * all : t < END.burst ? 0.06 : Math.max(0, 1.5 - (t - END.burst) * 1.15);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const i = (y * W + x) * 3, fx = x - CX, fy = (y - CY) * 2, r = Math.hypot(fx, fy) + 26 * (noise(x * 0.05, y * 0.09, 5) - 0.5), wall = t >= END.burst ? SM((H * 0.55 - y) / 160) : 0, q = Math.max(0, glow * (1.05 - r / (t >= END.burst ? 330 : 170 - 90 * SM((t - 1.6) / 1)))), step = Math.ceil(Math.max(q, wall * glow * 0.75) * 5) / 5, L = (BG[i] + BG[i + 1] + BG[i + 2]) / 765;
+    const i = (y * W + x) * 3, fx = x - CX, fy = (y - CY) * 2, r = Math.hypot(fx, fy) + 26 * (noise(x * 0.05, y * 0.09, 5) - 0.5), wall = t >= END.burst && y < CY && ((x - CX) / (W * 1.05)) ** 2 + ((y - CY + 32) / (H * 0.525)) ** 2 > 1 ? 1 : 0, q = Math.max(0, glow * (1.05 - r / (t >= END.burst ? 330 : 170 - 90 * SM((t - 1.6) / 1)))), step = Math.ceil(Math.max(q, wall * glow * 0.75) * 5) / 5, L = (BG[i] + BG[i + 1] + BG[i + 2]) / 765;
     const c = step > 0.75 ? [255, 176, 150] : step > 0.5 ? [255, 112, 134] : [214, 52, 120];
     for (let n = 0; n < 3; n++) d[i + n] = BG[i + n] * dark * (1 - 0.35 * Math.min(1, step)) + c[n] * L * step * 1.15;
   }
