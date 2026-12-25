@@ -5516,6 +5516,11 @@ const ANEW_CHECKS := {"chiefanew": "check_chief_anew", "eyeanew": "check_eye_ane
 ## marksman (his line of aim, his great arrow), the Warden (his bolts, the Lockdown's shadows and its bars, the dead he
 ## calls). Each picture at twice the size; then the game quits, saying which moves were made.
 func _shoot(hero: Hero, dir: String) -> void:
+	# (A HERO WHO FIGHTS FROM FAR, laid over whichever boss's check is run: check_ranged_hand.gd, tools/ranged_runs.sh)
+	if _arg("rangedhand") != "":
+		var ranged = load("res://scripts/check_ranged_hand.gd").new()
+		ranged.begin(self, hero, _arg("rangedhand"), dir)
+		add_child(ranged)
 	DirAccess.make_dir_recursive_absolute(dir)
 	hero.unhurt = true
 	if _arg("only") == "words":
