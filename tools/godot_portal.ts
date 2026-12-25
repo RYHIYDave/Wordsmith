@@ -2,7 +2,7 @@
 //   where the portal stands, the wheel at each step of its turn, the tongue; godot/assets/portal/shared.solid: the light in it, the places seen in it, the colours of its light.
 //   Every picture two bytes a dot. 1: its number in the town's own colours (254 a cut in a stone, dark; 253 one in a black stone). 2: how strongly the wheel's light falls on it (0 to 7),
 //   and times 8, on the wheel: whose stone it is (31 none), on the ground: how far along the line of light it lies (1 to 31; 0 not of it).
-//   npx tsx tools/godot_portal.ts hall | shared [places' pictures dir]          (WS_EVERY=8 before it: only every eighth step of the turn, for a look)
+//   npx tsx tools/godot_portal.ts hall | camp | rim | shared          (WS_EVERY=8 before it: only every eighth step of the turn, for a look)
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import zlib from 'node:zlib';
@@ -88,7 +88,7 @@ if (args[1] === 'hand') {
   process.exit(0);
 }
 if (town === 'shared') {
-  await import('./portal_shared').then((m) => m.bake(pack, args[1]));
+  await import('./portal_shared').then((m) => m.bake(pack));
 } else {
   const self = process.argv[1].endsWith('.ts') ? ['--import', 'tsx', process.argv[1]] : [process.argv[1]];
   await Promise.all(Array.from({ length: HANDS }, (_, k) => new Promise<void>((ok, no) => { spawn(process.execPath, [...self, town, 'hand', String(k)], { stdio: 'inherit' }).on('exit', (c) => (c ? no(new Error(`${town} ${k}`)) : ok())); })));

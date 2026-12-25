@@ -554,12 +554,12 @@ func _look_of(p: Dictionary) -> void:
 		shows = maxi(0, _shared["keys"].find("big%d" % f))
 		if not _shared["keys"].has("big%d" % f):
 			shows = _shared["keys"].find("big20")
-		gives = "scales"
+		gives = {10: "tears"}.get(f, WINDS[f])
 	else:
 		var i: int = _shared["places"].map(func(q): return int(q)).find(f)
 		shows = maxi(0, i)
 		hue = 2 + shows
-		gives = {9: "needles", 10: "drops", 16: "petals", 3: "sparks"}.get(int(_shared["places"][shows]), "needles")
+		gives = WINDS[int(_shared["places"][shows])]
 
 
 ## At rest: it turns by itself, slowly, the light in it breathing.
@@ -762,14 +762,33 @@ func _throw_shadow() -> void:
 
 const STONE := [Color("#5e6096"), Color("#8288b6"), Color("#aeb4d0")]
 const SPARK := [Color("#fffbe0"), Color("#ffc062"), Color("#e07030")]
-## What the wind of a place brings over the floor: [colours, how large, how fast it falls, how much it is blown about]
+## WHAT THE WIND OF A PLACE BRINGS OVER THE FLOOR: `c` its colours, `g` how fast it falls (below 0: it rises), `n` how much of it (1: 120 a second), `s` how large where it has no shape of
+## its own (SHAPES), `long` how long a stroke it is drawn as (seconds of its way), `fast` how fast it comes, `lives` how long it stays.
 const WIND := {
-	"needles": {"c": [Color("#62b088"), Color("#9cd0a0"), Color("#dcecd0"), Color("#a8dcf0")], "s": Vector2(5, 3), "g": 26.0},
-	"drops": {"c": [Color("#c8a848"), Color("#f0d878"), Color("#6a7a40"), Color("#fff0b8")], "s": Vector2(3, 3), "g": -6.0},
-	"petals": {"c": [Color("#d8405c"), Color("#f07880"), Color("#f6d8d4"), Color("#fff6ee")], "s": Vector2(5, 3), "g": 20.0},
-	"sparks": {"c": [Color("#fff2c0"), Color("#ffc060"), Color("#f07830"), Color("#b84028")], "s": Vector2(3, 1), "g": -14.0},
-	"scales": {"c": [Color("#c4c2c8"), Color("#a6a5b2"), Color("#dcd8d0"), Color("#8e8d9c")], "s": Vector2(4, 3), "g": 2.0},
+	"needles": {"c": [Color("#62b088"), Color("#9cd0a0"), Color("#dcecd0"), Color("#a8dcf0")], "g": 26.0},
+	"drops": {"c": [Color("#c8a848"), Color("#f0d878"), Color("#6a7a40"), Color("#fff0b8")], "g": -6.0},
+	"petals": {"c": [Color("#d8405c"), Color("#f07880"), Color("#f6d8d4"), Color("#fff6ee")], "g": 20.0},
+	"sparks": {"c": [Color("#fff2c0"), Color("#ffc060"), Color("#f07830"), Color("#b84028")], "g": -14.0, "n": 1.5, "long": 0.045},
+	"dust": {"c": [Color("#e8f0fc"), Color("#b0c8ec"), Color("#8098c8"), Color("#d0d8b0")], "s": Vector2(2, 2), "g": 6.0, "n": 0.9, "fast": 0.55},
+	"feathers": {"c": [Color("#3c4870"), Color("#54648c"), Color("#2c3454"), Color("#6c80a4")], "g": 12.0, "n": 0.5},
+	"flames": {"c": [Color("#fff4c8"), Color("#ffd880"), Color("#e8a848"), Color("#a8904c")], "s": Vector2(2, 3), "g": -26.0, "n": 0.6, "fast": 0.6},
+	"grit": {"c": [Color("#e8d4a8"), Color("#c8b088"), Color("#a08c78"), Color("#fff0d0")], "s": Vector2(3, 2), "g": 60.0, "n": 1.1},
+	"snow": {"c": [Color("#ffffff"), Color("#dce8fc"), Color("#b8cce8"), Color("#f0f4ff")], "s": Vector2(3, 3), "g": 22.0, "n": 1.3},
+	"sand": {"c": [Color("#ffd8a0"), Color("#f0a468"), Color("#d0744c"), Color("#a85048")], "g": 16.0, "n": 1.7, "long": 0.07, "fast": 1.5},
+	"rain": {"c": [Color("#c8d4f0"), Color("#98acd8"), Color("#7084b8"), Color("#ffdc98")], "g": 170.0, "n": 1.4, "long": 0.05, "fast": 1.2},
+	"water": {"c": [Color("#58b888"), Color("#a0e0b0"), Color("#2c7c68"), Color("#f0dc90")], "g": 46.0, "n": 0.9},
+	"inks": {"c": [Color("#e8b83c"), Color("#4474cc"), Color("#c83c48"), Color("#f4ecd8")], "g": 24.0, "n": 0.9},
+	"gauze": {"c": [Color("#f4ecdc"), Color("#dcd0d0"), Color("#b8b0c0"), Color("#c8d8b8")], "g": 14.0, "n": 0.6},
+	"scraps": {"c": [Color("#58c880"), Color("#e8c050"), Color("#8c58b8"), Color("#e8f4d8")], "g": 18.0, "n": 0.9},
+	"glass": {"c": [Color("#c8d8fc"), Color("#98a8e4"), Color("#e8e0fc"), Color("#7078c0")], "g": 34.0, "n": 0.9},
+	"gold": {"c": [Color("#fff0b0"), Color("#f4c050"), Color("#d08c2c"), Color("#5868c8")], "s": Vector2(2, 2), "g": 8.0, "n": 1.2, "fast": 0.7},
+	"threads": {"c": [Color("#c02c44"), Color("#e85860"), Color("#8c1c3c"), Color("#f0c8a8")], "g": 10.0, "n": 0.6},
+	"tears": {"c": [Color("#f0c860"), Color("#fff0b0"), Color("#c08c34"), Color("#a86850")], "g": 40.0, "n": 0.8},
+	"pages": {"c": [Color("#f4f0e4"), Color("#dcd6cc"), Color("#c4bcb8"), Color("#ffffff")], "g": 16.0, "n": 0.4, "lives": 1.4},
+	"scales": {"c": [Color("#c4c2c8"), Color("#a6a5b2"), Color("#dcd8d0"), Color("#8e8d9c")], "g": 2.0, "n": 0.24, "lives": 1.5},
 }
+## Which of them each floor has.
+const WINDS := {1: "dust", 2: "feathers", 3: "sparks", 4: "flames", 5: "threads", 6: "grit", 7: "snow", 8: "sand", 9: "needles", 10: "drops", 11: "rain", 12: "water", 13: "inks", 14: "gauze", 15: "pages", 16: "petals", 17: "scraps", 18: "glass", 19: "gold", 20: "scales"}
 
 
 func _r(a: float, b: float) -> float:
@@ -832,14 +851,14 @@ var _due := 0.0
 ## The place's own wind, out of the light and over the floor.
 func _wind(dt: float, k: float) -> void:
 	var W: Dictionary = WIND[gives if gives != "" else "needles"]
-	_due += dt * 120.0 * k * float({"sparks": 1.5, "scales": 0.24}.get(gives, 1.0))
+	_due += dt * 120.0 * k * float(W.get("n", 1.0))
 	while _due > 1.0:
 		_due -= 1.0
 		var a := _r(-PI, PI)
 		var r := sqrt(randf()) * 1.35
-		var fast := _r(90, 210)
+		var fast := _r(90, 210) * float(W.get("fast", 1.0))
 		var v := Vector2(-2.0, 1.0).normalized() * fast + Vector2(_r(-40, 40), _r(-12, 26))
-		_bit(Iso.to_screen(at.x + sin(a) * r, at.y + 0.2), (at.z + cos(a) * r) * 39.2, v, _r(-20, 26), _r(0.9, 1.9) * (1.5 if gives == "scales" else 1.0), W["c"][randi() % 4], W["s"], gives)
+		_bit(Iso.to_screen(at.x + sin(a) * r, at.y + 0.2), (at.z + cos(a) * r) * 39.2, v, _r(-20, 26), _r(0.9, 1.9) * float(W.get("lives", 1.0)), W["c"][randi() % 4], W.get("s", Vector2(2, 2)), gives)
 
 
 ## At rest it breathes: now and then a rag of its light comes off the rim and goes out over the floor.
@@ -896,16 +915,20 @@ func _draw_live() -> void:
 			if u > 0.86:
 				_live.draw_rect(Rect2(q, Vector2(2, 1)), c)
 			else:
-				_shape(L[turn], q, {"l": c.lightened(0.28), "L": c, "m": c.darkened(0.34), "k": Color("#2a0a28"), "w": Color.WHITE, "b": Color("#4a3a50")})
+				_shape(L[turn], q, {"l": c.lightened(0.28), "L": c, "m": c.darkened(0.34), "k": Color("#14121c") if sort == "pages" else Color("#2a0a28"), "w": Color.WHITE, "b": Color("#4a3a50")})
 		elif sort == "mote":
 			if u < 0.75 or int(_clock * 20.0) % 2 == 0:
 				_live.draw_rect(Rect2(q, z if u < 0.5 else Vector2.ONE), c)
-		elif sort == "spark" or sort == "sparks":
+		elif sort == "spark" or float(WIND.get(sort, {}).get("long", 0.0)) > 0.0:
 			if u < 0.85:
 				# (a stroke the way it flies, white at its head)
-				var back: Vector2 = (b["v"] - Vector2(0, b["vz"])) * (0.02 if sort == "spark" else 0.045)
+				var back: Vector2 = (b["v"] - Vector2(0, b["vz"])) * (0.02 if sort == "spark" else float(WIND[sort]["long"]))
 				_live.draw_line(q - back.round(), q, c.darkened(0.2), 1.0)
-				_live.draw_rect(Rect2(q, Vector2(2, 2)), c)
+				_live.draw_rect(Rect2(q, Vector2(2, 2) if sort in ["spark", "sparks"] else Vector2(2, 1)), c)
+		elif WIND.has(sort):
+			# (a speck of its own: it glints as it turns, and grows less)
+			var less := 1.0 if u > 0.7 else 0.0
+			_live.draw_rect(Rect2(q, (z - Vector2(less, less)).clamp(Vector2.ONE, z)), c.lightened(0.5) if int(_clock * 9.0 + float(b["k"]) * 17.0) % 7 == 0 else c)
 		elif sort == "loot":
 			_shape(LOOT[b["what"]], q, LOOT_INK)
 		else:
@@ -931,6 +954,15 @@ const SHAPES := {
 	"petals": [[".lL.", "lLLm", "lLmm", ".mm."], ["lLL.", ".mmm"], ["lLm."], [".mm.", "mmlm", ".lL."]],
 	"scales": [["lLl.k.lLl", "LLmLkLmLL", ".LLLkLLL.", ".mLL.LLm."], [".lL.k.Ll.", ".LmLkLmL.", "..LLkLL..", "..m...m.."], ["...l.l...", "...LkL...", "...mkm...", "....k...."], [".lL.k.Ll.", ".LmLkLmL.", "..LLkLL..", "..m...m.."]],
 	"drops": [[".l.", "lLl", ".l."], [".L.", "LwL", ".L."], [".l.", "lLl", ".l."], [".m."]],
+	"water": [[".l.", "lLL", "LLm", ".m."], [".L.", "lwL", "LLm", ".m."], ["lL.", "LLm", ".m."]],
+	"tears": [[".l.", "lLL", "LLm", ".m."], [".L.", "lwL", "LLm", ".m."], ["lL.", "LLm", ".m."]],
+	"feathers": [["....lL", "..lLm.", ".lLmm.", "bLm...", "b....."], ["..lL..", ".LLLm.", "bmmm.."], ["b.....", ".mm...", ".mlLm.", "...lLL"], [".lL...", "bLLLm.", "..mmm."]],
+	"inks": [["lLL", "LLm", ".m."], ["lLLL", ".mm."], [".mm", "mLl", "mm."], ["LL", "mm"]],
+	"gauze": [["ll.....", ".lLL...", "...LLm.", ".....mm"], ["..lLL..", "lL...Lm", "......m"], [".....lL", "..lLLm.", "lLm...."], ["l.....m", "LL..LLm", "..LL..."]],
+	"scraps": [["lL.", "LLm", ".mm"], ["lLm"], [".mm", "mlL", "lL."], ["Lm", "Lm"]],
+	"glass": [["..l", ".lL", "lLm", "Lm."], ["l", "w", "L", "m"], ["lL..", ".Lwm", "..mm"], ["w", "m"]],
+	"threads": [["ll....", "..L...", ".L..mm", "..LLm."], [".lLL..", "l...L.", "....mm"], ["...lL.", ".LL..m", "l....."], ["l..LL.", ".LL..m"]],
+	"pages": [["lllllL.", "lkkkkL.", ".lllllL", ".lkkllL", ".lkkkkL", "..LLLLm"], [".lllLL.", "lkkllLm", ".LLLmm."], ["LLLmmm", ".mmmm."], ["..lllL.", ".lkkkLm", "llkkLm.", "LLLLm.."]],
 }
 ## (the near ones, one in three)
 const NEAR := {

@@ -2,10 +2,11 @@
 ##   (no --part)   the hall: from where one comes in, before the wheel at rest, and at the lock with the wood in it
 ##   --part=spin   the turn, a picture every other frame: spin_<frame>.png, and its moments told (`PORTAL AT <frame> <seconds> <stones gone by>`)
 ##   --part=places the four places in the light, and the fifth: place_<floor>.png, fifth.png
+##   --part=all    every place in the light, and the four who look out of a fifth: all_<floor>.png
 ##   --part=inout  he goes in, he is thrown out: in_<frame>.png, out_<frame>.png
 ##   --part=sounds no picture: he comes from afar, an ordinary choice, in, out, a fifth; what sounded and when: `PORTAL SOUND <seconds> <name>`, moments: `PORTAL MOMENT` (tools/portal_ears.py measures the run's own wav)
 ##   --part=film   the film (check_portal_film.gd, tools/portal_film.sh)
-##   --part=floors --floor=9 --at=x,y --placesanew=all   a floor as the light in it shows it: nobody about, not even him: <floor>.png (tools/portal_shared.ts cuts it out)
+##   --part=floors --spots=9:59.5,116.5|3 --placesanew=all   (`boss`: where its boss stands) floors as the light in it shows them: nobody about, not even him: <floor>.png (tools/portal_shared.ts cuts them out)
 ##   --part=stills all of these in one run     --town=camp, --town=rim   the wheel in the other two towns, at rest and open
 extends RefCounted
 
@@ -29,7 +30,7 @@ func run(M, hero, dir: String) -> void:
 	M.loot.quest_given = true
 	M.loot.ring_lit = true
 	if M._arg("part") == "floors":
-		await _floor(int(M._arg("floor")))
+		await _floors(M._arg("spots"))
 		return
 	var where: String = {"camp": "camp", "rim": "rim"}.get(M._arg("town"), "town")
 	await M.go_to(where, "gate" if where == "town" else "start")
@@ -73,6 +74,11 @@ func run(M, hero, dir: String) -> void:
 		for p in PICKS:
 			await _open_now(P, p)
 			await _shot("fifth" if p["big"] else "place_%d" % p["floor"])
+	if part == "all":
+		# (every place there is, and the great ones: all_<floor>.png)
+		for f in range(1, 21):
+			await _open_now(P, {"level": f, "floor": f, "name": "", "big": f % 5 == 0, "boss": ""})
+			await _shot("all_%d" % f)
 	if part == "spin" or part == "stills":
 		await _put(before, Vector2(0, -1), 0.4)
 		P.rest()
@@ -145,30 +151,38 @@ func part_moves() -> bool:
 	return _m._arg("part") == "film"
 
 
-## A floor, bare.
-func _floor(f: int) -> void:
+## Floors, bare. `--spots=1:90.3,74.8;88,70|2:23,72`: of each floor the spots asked for; a floor with none (`--spots=1|2`) from where it shows best.
+func _floors(list: String) -> void:
 	var All := load("res://scripts/check_all_places.gd")
-	var look: Array = All.LOOK[f]
 	NewFloor.on = true
 	_h.unhurt = true
-	_m.visit_keep = {"place": "floor%d" % f, "seed": 4242, "layout": look[0]}
-	await _m.go_to("floor%d" % f, "down")
-	await _m._wait(1.0)
-	if _m.sight != null:
-		_m.sight.see_all()
-	var at: Vector2 = look[1]
-	if _m._arg("at") != "":
-		at = Vector2(float(_m._arg("at").get_slice(",", 0)), float(_m._arg("at").get_slice(",", 1)))
-	_h.world = at
-	_h._place()
-	_m._monsters.process_mode = Node.PROCESS_MODE_DISABLED
-	for m in _m._monsters.list.duplicate():
-		if is_instance_valid(m):
-			m.queue_free()
-	_m._monsters.list.clear()
-	await _m._wait(1.5)
-	_h.visible = false
-	await _bare_shot("%d" % f)
+	for q in list.split("|"):
+		var f := int(q.get_slice(":", 0))
+		var look: Array = All.LOOK[f]
+		_m.visit_keep = {"place": "floor%d" % f, "seed": 4242, "layout": look[0]}
+		await _m.go_to("floor%d" % f, "down")
+		await _m._wait(0.8)
+		if _m.sight != null:
+			_m.sight.see_all()
+		_m._monsters.process_mode = Node.PROCESS_MODE_DISABLED
+		var his: Vector2 = look[1]
+		for m in _m._monsters.list.duplicate():
+			if is_instance_valid(m):
+				if m.boss:
+					his = m.world
+				m.queue_free()
+		_m._monsters.list.clear()
+		var spots: Array = [look[1]]
+		if q.contains(":"):
+			spots = Array(q.get_slice(":", 1).split(";")).map(func(a): return his if a == "boss" else Vector2(float(a.get_slice(",", 0)), float(a.get_slice(",", 1))))
+		_h.visible = false
+		for i in spots.size():
+			_h.world = spots[i]
+			_h._place()
+			await _m._wait(1.2)
+			_h.visible = false
+			await _bare_shot("%d_%d" % [f, i] if spots.size() > 1 else "%d" % f)
+			print("PORTAL FLOOR %d at %s: its picture's middle is %s" % [f, spots[i], _m.get_viewport().get_camera_2d().get_screen_center_position()])
 	print("PORTAL DONE")
 
 

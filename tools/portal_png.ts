@@ -15,6 +15,6 @@ export const PNG = {
         o[y * row + x] = v + (how === 1 ? a : how === 2 ? b : how === 3 ? (a + b) >> 1 : how === 4 ? (pa <= pb && pa <= pc ? a : pb <= pc ? b : c) : 0);
       }
     }
-    return { w, h, at: (x, y) => { const q = (Math.max(0, Math.min(h - 1, y)) * w + Math.max(0, Math.min(w - 1, x))) * n; return n === 1 ? [...table.subarray(o[q] * 3, o[q] * 3 + 3)] : [o[q], o[q + 1], o[q + 2]]; } };
+    return { w, h, at: (x, y) => { const q = (Math.max(0, Math.min(h - 1, y)) * w + Math.max(0, Math.min(w - 1, x))) * n; return n === 1 ? [...table.subarray(o[q] * 3, o[q] * 3 + 3)] : [o[q], o[q + 1], o[q + 2], n === 4 ? o[q + 3] : 255]; } };
   },
 };
