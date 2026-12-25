@@ -807,7 +807,10 @@ func _room() -> void:
 		h.life = h.max_life
 		_go(Vector2(33, 32) + Vector2.from_angle(t * 0.8) * 3.5 - h.world)
 		var L: Array = M._monsters.perils.list.filter(func(p): return p.get("a1") == "cens:stroke" and not p.has("soak") and float(p["t"]) >= 0.0)
-		most = maxi(most, L.filter(func(p): return F._to_stroke(p, boss.world) < 4.0).size())
+		var about: Array = L.filter(func(p): return F._to_stroke(p, boss.world) < 4.0)
+		if about.size() > 3:
+			print("CENSROOM four at %.2f s: %s, step %s, %.2f s; they lie since %s, %s tiles off" % [t, str(F.acts()[F.act["i"]]["id"]) if F.act != null else "no move", F.act.get("ph") if F.act != null else "", float(F.act.get("s", F.act["t"])) if F.act != null else 0.0, about.map(func(p): return snappedf(p["t"], 0.01)), about.map(func(p): return snappedf(F._to_stroke(p, boss.world), 0.01))])
+		most = maxi(most, about.size())
 		for p in L:
 			if seen.has(p["no"]) or float(p["t"]) > 0.1:
 				continue

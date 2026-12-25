@@ -201,6 +201,17 @@ static func _stroke_step(P, p: Dictionary, t: float) -> bool:
 		for i in SEG * BAND:
 			p["day"].append(dry_at(P, p, o + f * long * (i % SEG + 0.5) / SEG + side * (1.0 - 2.0 * (i / SEG + 0.5) / BAND)))
 		if Anew.IN_LIGHT:
+			# (the light on his floor is torn into many small strokes: dried by each of them a stroke of ink was left in crumbs. It dries where most of what lies about a spot is light)
+			var was: Array = p["day"].duplicate()
+			for i in SEG:
+				for b in BAND:
+					var lit := 0
+					var all := 0
+					for di in range(maxi(0, i - 3), mini(SEG, i + 4)):
+						for db in range(maxi(0, b - 2), mini(BAND, b + 3)):
+							all += 1
+							lit += int(was[di + SEG * db])
+					p["day"][i + SEG * b] = lit * 100 >= all * 42
 			# (where half of its breadth has dried, all of it has: a rim left wet beside the light lay there as a black wire across the hall)
 			for i in SEG:
 				var n := 0
@@ -209,6 +220,15 @@ static func _stroke_step(P, p: Dictionary, t: float) -> bool:
 				if n * 2 >= BAND:
 					for b in BAND:
 						p["day"][i + SEG * b] = true
+			# (and no crumb of it is left between two dry places)
+			var from := 0
+			for i in SEG + 1:
+				if i == SEG or range(BAND).all(func(b): return p["day"][i + SEG * b]):
+					if i - from < 6:
+						for q in range(from, i):
+							for b in BAND:
+								p["day"][q + SEG * b] = true
+					from = i + 1
 		if r.x > -0.5 and r.x < long + 0.2 and absf(r.y) < float(p["w"]) + A1.HERO_R * 0.5 and A1.open_to(hero):
 			# (one stroke split in two strikes once)
 			if p.has("twin") and p["twin"].get("struck", false):
@@ -338,18 +358,28 @@ static func _dried(P, p: Dictionary, o: Vector2, f: Vector2, long: float, half: 
 			while j < SEG and day[j + SEG * b] == day[i + SEG * b]:
 				j += 1
 			var lit: bool = day[i + SEG * b]
-			var u0 := float(i) / SEG
-			var u1 := float(j) / SEG
-			var a := o + f * long * u0
-			var c := o + f * long * u1
-			# (cells are numbered from his left across: -side to side)
-			var s0 := side * (1.0 - 2.0 * v0)
-			var s1 := side * (1.0 - 2.0 * v1)
-			if lit and k > 0.0:
-				# (dry it is a grey crust, no more a danger: nothing black, no light on it)
-				_cell(P, a + s0, c + s0, c + s1, a + s1, u0, u1, 1.0 - v0 if flip else v0, 1.0 - v1 if flip else v1, New.WET + row, Color(12.5, 9.2, 4.7, 0.62 * k * New._e(0.0, 0.6, fade)))
-			for w in ([New.WET + row] if lit else [New.WET + row, New.LIGHT + row]):
-				_cell(P, a + s0, c + s0, c + s1, a + s1, u0, u1, 1.0 - v0 if flip else v0, 1.0 - v1 if flip else v1, w, Color(1, 1, 1, (1.0 - k if lit else 1.0) * New._e(0.35, 1.0, fade)))
+			# (where wet and dry meet, the ink ends hair by hair, as a brush leaves it, not along a ruler)
+			var hairs := 4 if Anew.IN_LIGHT and (i > 0 or j < SEG) else 1
+			for hair in hairs:
+				var u0 := float(i) / SEG
+				var u1 := float(j) / SEG
+				if hairs > 1:
+					u0 += _hair(p, b, hair, i) if i > 0 else 0.0
+					u1 += _hair(p, b, hair, j) if j < SEG else 0.0
+					if u1 <= u0:
+						continue
+				var a := o + f * long * u0
+				var c := o + f * long * u1
+				var w0 := lerpf(v0, v1, float(hair) / hairs)
+				var w1 := lerpf(v0, v1, float(hair + 1) / hairs)
+				# (cells are numbered from his left across: -side to side)
+				var s0 := side * (1.0 - 2.0 * w0)
+				var s1 := side * (1.0 - 2.0 * w1)
+				if lit and k > 0.0:
+					# (dry it is a grey crust, no more a danger: nothing black, no light on it)
+					_cell(P, a + s0, c + s0, c + s1, a + s1, u0, u1, 1.0 - w0 if flip else w0, 1.0 - w1 if flip else w1, New.WET + row, Color(12.5, 9.2, 4.7, 0.62 * k * New._e(0.0, 0.6, fade)))
+				for w in ([New.WET + row] if lit else [New.WET + row, New.LIGHT + row]):
+					_cell(P, a + s0, c + s0, c + s1, a + s1, u0, u1, 1.0 - w0 if flip else w0, 1.0 - w1 if flip else w1, w, Color(1, 1, 1, (1.0 - k if lit else 1.0) * New._e(0.35, 1.0, fade)))
 			i = j
 	# (cracked all over)
 	for n in int(long * 5.0):
@@ -370,6 +400,12 @@ static func _dried(P, p: Dictionary, o: Vector2, f: Vector2, long: float, half: 
 			var life := fposmod(t * 1.3 + _h(n, 7), 1.0)
 			var q := New._at(o + f * long * (c0 % SEG + 0.5) / SEG + side / New.ROOM * (1.0 - 2.0 * (c0 / SEG + 0.5) / BAND), 4.0 + 30.0 * life)
 			P.draw_line(q, q + Vector2(3.0 * sin(life * 7.0 + n), -9.0), Color(0.93, 0.93, 0.9, 0.4 * (1.0 - life) * (1.4 - t)), 2.0)
+
+
+## How far this hair of the brush reaches over the place where wet and dry meet, in shares of the stroke's length.
+static func _hair(p: Dictionary, b: int, hair: int, at: int) -> float:
+	var q := _h(b * 4 + hair, int(p["no"]) % 71 + at)
+	return (q * q * 3.4 - 1.1) / SEG
 
 
 static func _cell(P, a: Vector2, b: Vector2, c: Vector2, d: Vector2, u0: float, u1: float, v0: float, v1: float, row: int, col: Color) -> void:

@@ -319,7 +319,8 @@ func bar(m, o: Vector2, f: Vector2, long: float, warn: float, mult: float, over 
 # --- he and his ink are two (IN_LIGHT) ---
 
 ## No more than so many strokes within so many tiles of him; as one more is told there, the oldest runs home to him.
-const NEAR := {"most": 3, "tiles": 4.0}
+# (a little more than the four tiles that are promised: he walks on between one look and the next)
+const NEAR := {"most": 3, "tiles": 4.3}
 
 static func _to_stroke(p: Dictionary, w: Vector2) -> float:
 	var o := Vector2(p["x"], p["y"])
@@ -915,7 +916,13 @@ func _going_out(m, a: Dictionary, dt: float, hero) -> void:
 		1:
 			m._bar = 0.0
 			_pace = float(OUT["pace"]) * (1.9 if s < 0.45 else 1.0)
-			_glide(m, dt, hero.world - m.world, m.world.distance_to(hero.world), hero)
+			# (AGAINST ONE WHO KEEPS OFF, and that is told when he goes out, he does not come close at all: he goes round him, and strikes from two sides)
+			if not act.has("far"):
+				act["far"] = Anew.IN_LIGHT and m.world.distance_to(hero.world) >= float(SIDES["keeps"])
+			var toward: Vector2 = hero.world - m.world
+			if act["far"] and toward.length() < 5.0:
+				toward = toward.rotated(1.2 * side)
+			_glide(m, dt, toward, m.world.distance_to(hero.world), hero)
 			_pic(m, "walk", gt)
 			# (WHO KEEPS HIS DISTANCE is reached too: he does not go after him in vain, but strikes from where he is, as far as he is)
 			var off: float = m.world.distance_to(hero.world)
@@ -927,8 +934,8 @@ func _going_out(m, a: Dictionary, dt: float, hero) -> void:
 				var at := _ahead(m)
 				m.face = ((at if at != Vector2.INF and at.distance_to(m.world) > 0.6 else hero.world) - m.world).normalized()
 				# (out of the dark the stroke comes split in two, one to either hand of him: a step to the side is not enough)
-				# (AGAINST ONE WHO KEEPS OFF they come from two sides, one after the other: this one, and once it is down, he on the hero's other side, the second)
-				if off >= 4.2:
+				# (against one who keeps off they come from two sides, one after the other: this one, and once it is down, he on the hero's other side, the second)
+				if off >= 4.2 or (act["far"] and off >= 2.4):
 					act["one"] = bar(m, m.world + m.face * float(STROKE["from"]), m.face, off + 1.2, float(act["warn"]), float(a["dmg"]))
 					return
 				var two: Array = []
@@ -964,7 +971,10 @@ func _going_out(m, a: Dictionary, dt: float, hero) -> void:
 		3:
 			_pic(m, "walk", gt)
 			gt += dt * 2.0
-			if _dash(m, act["to"], SIDES["fast"], dt) or s > 1.0:
+			var there: bool = _dash(m, act["to"], SIDES["fast"], dt)
+			# (so fast that he comes among other strokes from one moment to the next)
+			_three(m)
+			if there or s > 1.0:
 				act["ph"] = 2
 				act["s"] = 0.0
 				act["warn"] = SIDES["warn"]
@@ -978,7 +988,7 @@ func _going_out(m, a: Dictionary, dt: float, hero) -> void:
 
 
 ## The place he comes back at: round the hero from where he struck first, a good way off, on open floor and in his sight; rather on the side that he runs to.
-const SIDES := {"stays": 0.24, "fast": 17.0, "warn": 0.6, "off": 4.4}
+const SIDES := {"stays": 0.24, "fast": 17.0, "warn": 0.6, "off": 4.4, "keeps": 4.2}
 func _other_side(m, hero) -> Vector2:
 	var from: Vector2 = (m.world - hero.world).normalized()
 	var v := Vector2(float(a1.get("vx", 0.0)), float(a1.get("vy", 0.0)))
