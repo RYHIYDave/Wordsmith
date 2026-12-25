@@ -2031,7 +2031,7 @@ func signs() -> Array:
 		for i in 17:
 			P.append(a.lerp(b, i / 16.0) + n * LOOP * pow(maxf(0.0, sin(PI * i / 16.0)), 0.6))
 		P.append(b)
-		out.append([P, clampf(float(hem["t"]) / 0.7, 0.0, 1.0), "sewn", {"id": "loop", "o": a.lerp(b, 0.5), "u": n, "from": 0.15, "to": LOOP, "half": a.distance_to(b) * 0.42, "mid": a.lerp(b, 0.5) + n * LOOP * 0.5}])
+		out.append([P, clampf(float(hem["t"]) / 0.7, 0.0, 1.0), "sewn", {"id": "loop", "a": a, "b": b, "o": a.lerp(b, 0.5), "u": n, "from": 0.15, "to": LOOP, "half": a.distance_to(b) * 0.42, "mid": a.lerp(b, 0.5) + n * LOOP * 0.5}])
 	if at in ["to_net", "net"] and _net.has("u") and int(_net["done"]) == 0:
 		out.append_array(_net_signs())
 	return out

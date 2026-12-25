@@ -476,9 +476,9 @@ func carpet_pulled(end: Vector2) -> void:
 # --- HIS END ---
 
 func end(with_bell: bool) -> void:
-	# (he turns as he staggers till his left, where the bell will stand, is beside him or behind him to the eye: he lies before it, seen whole)
+	# (he turns as he staggers till we see his face, and his left, where the bell will stand, is beside him or behind him to the eye: he lies before it, seen whole)
 	var to := Vector2(1, 0)
-	for q in [Vector2(1, 1), Vector2(1, 0), Vector2(1, -1), Vector2(0, -1), Vector2(-1, -1)]:
+	for q in [Vector2(1, 1), Vector2(1, 0), Vector2(1, -1)]:
 		if absf(q.angle_to(m.face)) < absf(to.angle_to(m.face)) - 0.01:
 			to = q
 	_end = {"bell": with_bell, "at": m.world, "from": m.face, "face": to.normalized()}
@@ -497,7 +497,7 @@ func _step_end() -> void:
 	var s: float = m._dead_for
 	var f: Vector2 = _end["face"]
 	var turn: float = (_end["from"] as Vector2).angle_to(f)
-	m.face = f if s > 0.42 else (_end["from"] as Vector2).rotated(signf(turn) * minf(absf(turn), PI / 4.0 * floorf(s / 0.14)))
+	m.face = f if s > 0.42 else (_end["from"] as Vector2).rotated(signf(turn) * minf(absf(turn), PI / 4.0 * floorf(s / 0.105)))
 	if s > 0.05 and not _end.has("a"):
 		_end["a"] = true
 		_say("cf_end_pours")
@@ -513,7 +513,9 @@ func _step_end() -> void:
 		var i := mini(6, int((s - 1.55) / 0.075))
 		if i != int(_end.get("tip", -1)):
 			_end["tip"] = i
-			_end["it"] = thing("p.tiph" if F.hole else "p.tip", i, _by(-0.3, 1.35), f, 0.0, _end.get("it"))
+			# (it leans away from him and across the picture, that one sees it lean)
+			var l := f.orthogonal()
+			_end["it"] = thing("p.tiph" if F.hole else "p.tip", i, _by(-0.3, 1.35), Vector2(-1, -1).normalized() if l.x - l.y > -0.01 else Vector2(1, 1).normalized(), 0.0, _end.get("it"))
 			if i == 1 or i == 3:
 				_throw_stones(_by(-0.3, 1.35), 1.0, 8 if i == 1 else 3)
 	if s > (1.66 if _end["bell"] else 2.0) and not _end.has("d"):
@@ -1074,7 +1076,7 @@ func _step_signs(dt: float) -> void:
 				for i in int(dt * (190.0 + 240.0 * k) + randf()):
 					_curtain.append([c + Vector2.from_angle(randf() * TAU) * (float(F.BELL["in"]) + 0.1 + 0.32 * randf() * randf()), randf_range(30.0, 150.0), 180.0, k, randf() < 0.3 + 0.65 * k])
 			"carpet":
-				if _room != null and F.move != "stride":
+				if _room != null and F.move != "stride" and not F.K.has("end"):
 					var f: Vector2 = F.K["f"]
 					var long: float = (on[0] - m.world).dot(f)
 					_room.stones(key, {"kind": Room.BOX, "at": m.world, "way": f, "size": [0.2, long, float(F.CARPET["reach"]) + 0.2], "from": m.world, "run": [0.0, long]}, k, {"sink": 0.5, "hop": 2.0 * k, "tilt": 1.5 * k, "open": 0.035 + 0.02 * k, "beat": 12.0, "warm": 1.0, "dust": 6.0})
@@ -1104,7 +1106,7 @@ func _draw_signs() -> void:
 		match key:
 			"shout":
 				# (his breath draws the water off them: dry, dark, from him outward)
-				_dry_stones(key, on, minf(1.0, 0.15 + 1.1 * (F.t / float(F.SILENCE["breath"]))), m.world, float(F.SILENCE["long"]), 0.5)
+				_dry_stones(key, on, minf(1.0, 0.4 + 1.0 * (F.t / float(F.SILENCE["breath"]))), m.world, float(F.SILENCE["long"]), 0.5)
 			"bell":
 				_dry_stones(key, on, 0.5 + 0.5 * k, on[0].lerp(on[14], 0.5), 99.0, 0.5)
 			"club":
@@ -1178,16 +1180,25 @@ func _shivers(key: String, on: PackedVector2Array, k: float) -> void:
 
 ## THE CARPET'S LANE: the water in the joints begins to run, ahead of the roll, the whole length of it, glittering.
 func _joints_run(key: String, on: PackedVector2Array, k: float) -> void:
+	# (drawn a moment after he has let it go)
+	if not F.K.has("f"):
+		return
 	var f: Vector2 = F.K["f"]
 	var x := absf(f.x) > 0.5
 	var P := PackedVector2Array()
 	var C := PackedColorArray()
 	var W := PackedVector2Array()
 	var WC := PackedColorArray()
+	# (behind the roll once it runs there is carpet)
+	var gone := -9.0
+	if F.K.has("end") and F.move == "kick":
+		gone = ((F.K["from"] as Vector2) - m.world).dot(f) + 1.4 + (F.t - float(F.CARPET["kick"])) * float(F.CARPET["roll"])
 	for r: Rect2 in _flags(key, on):
 		var c := r.get_center()
 		var s: float = (c - m.world).dot(f)
-		var there := clampf(k * 6.0 - s / 11.0 * 1.3, 0.0, 1.0)
+		if s < gone:
+			continue
+		var there := clampf(k * 9.0 - s / 11.0 * 1.6, 0.0, 1.0)
 		if there <= 0.0:
 			continue
 		# (two of its sides: what runs, runs with the lane; across it, it only stands and winks)
@@ -1201,7 +1212,7 @@ func _joints_run(key: String, on: PackedVector2Array, k: float) -> void:
 				p0 = e[1]
 				p1 = e[0]
 			var n := h(int(c.x * 13.0) + (1 if e[2] else 0), int(c.y * 17.0))
-			WC.append(Color(0.72, 0.84, 1.0, 0.34 * there))
+			WC.append(Color(Color(0.72, 0.84, 1.0).lerp(heat(k), 0.35 * k), (0.42 + 0.25 * n) * there))
 			W.append(px(p0))
 			W.append(px(p1))
 			if e[2]:
@@ -1217,7 +1228,7 @@ func _joints_run(key: String, on: PackedVector2Array, k: float) -> void:
 				P.append(px(p0.lerp(p1, 0.75)))
 				C.append(Color(heat(k), 0.8 * there))
 	if W.size() > 1:
-		draw_multiline_colors(W, WC, 1.5)
+		draw_multiline_colors(W, WC, 2.0)
 	if P.size() > 1:
 		draw_multiline_colors(P, C, 2.5)
 

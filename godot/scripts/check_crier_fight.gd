@@ -140,7 +140,7 @@ func _seasoned() -> void:
 
 ## name: [his act, which sign, where the hero stands, how far on it is]
 const MARKS := {"club": ["toll", "club", Vector2(2.0, 0.4), [0.25, 0.5, 0.92]], "toll": ["toll", "toll", Vector2(4.4, 0.4), [0.25, 0.5, 0.95]], "breath": ["shout", "shout", Vector2(5.0, 0.6), [0.25, 0.5, 0.95]],
-	"stands": ["shout", "shout", Vector2(5.0, 0.6), [0.45, 0.7, 0.93]], "bell": ["heave", "bell", Vector2(4.4, 0.4), [0.25, 0.5, 0.9]], "carpet": ["lines", "carpet", Vector2(4.0, 0.2), [0.25, 0.5, 0.95]]}
+	"stands": ["shout", "shout", Vector2(5.0, 0.6), [0.45, 0.7, 0.93]], "carpet": ["lines", "carpet", Vector2(4.0, 0.2), [0.46, 0.7, 0.95]], "bell": ["heave", "bell", Vector2(4.4, 0.4), [0.25, 0.5, 0.9]]}
 
 
 func _marks() -> void:

@@ -51,6 +51,7 @@ func _process(dt: float) -> void:
 	_now = [] if mute else duet.signs()
 	if not _now.is_empty() and _room == null:
 		_room = Room.of(duet.mgr.perils, "setts")
+		_over_the_shades.call_deferred()
 	var rips := false
 	for i in _now.size():
 		var q: Array = _now[i]
@@ -59,6 +60,21 @@ func _process(dt: float) -> void:
 	if not rips:
 		_open = 0.0
 	queue_redraw()
+
+
+## Over the long shades of those who fight (the sun is low here: a shade of theirs would put out the light in a joint), under whoever stands.
+func _over_the_shades() -> void:
+	var place: Node = duet.mgr.perils.get_parent()
+	var on: Node = duet.mgr.stands
+	while on != null and on.get_parent() != place:
+		on = on.get_parent()
+	if on == null or _room == null:
+		return
+	for n in [_room, self]:
+		if n.get_parent() != place:
+			n.get_parent().remove_child(n)
+			place.add_child(n)
+		place.move_child(n, on.get_index() - (1 if n.get_index() < on.get_index() else 0))
 
 
 func _throw(at: Vector2, k: float) -> void:
@@ -93,9 +109,9 @@ func _stones(q: Array, i: int, dt: float) -> void:
 			var a: Vector2 = D.get("a", o)
 			var b: Vector2 = D.get("b", o)
 			var r: float = D["r"]
-			var how := {"sink": 3.0 + 6.0 * k, "hop": 2.0 + 3.0 * k, "tilt": 6.0 + 6.0 * k, "open": 0.026 + 0.014 * k, "beat": 15.0, "warm": 1.7 - 0.6 * k, "dust": 14.0}
+			var how := {"sink": 3.0 + 6.0 * k, "hop": 2.0 + 3.0 * k, "tilt": 6.0 + 6.0 * k, "open": 0.025 + 0.004 * k, "beat": 15.0, "warm": 1.7 - 0.8 * k, "dust": 14.0}
 			if a.distance_to(b) < 0.1:
-				_room.stones(D["id"], {"kind": Room.DISC, "at": o, "size": [r + 0.14], "from": o, "run": [0.0, r * 2.2]}, 0.35 + 0.65 * k, how)
+				_room.stones(D["id"], {"kind": Room.DISC, "at": o, "size": [r + 0.26], "from": o, "run": [0.0, r * 2.2]}, 0.35 + 0.65 * k, how)
 			else:
 				var w := (b - a).normalized()
 				_room.stones(D["id"], {"kind": Room.BOX, "at": a, "way": w, "size": [-r * 0.85, a.distance_to(b) + r * 0.85, r], "from": a.lerp(b, 0.5), "run": [0.0, a.distance_to(b) * 1.6]}, 0.35 + 0.65 * k, how)
@@ -109,7 +125,7 @@ func _stones(q: Array, i: int, dt: float) -> void:
 				var b: float = D["to"]
 				_room.stones("hem", {"kind": Room.BOX, "at": o, "way": u, "size": [D["from"], b, D["r"]], "from": o, "run": [0.0, b]}, 0.4 + 0.6 * k, {"sink": -3.0 - 3.0 * k, "hop": 2.0, "tilt": 7.0, "open": 0.013, "beat": 8.0, "warm": 1.0, "dust": 12.0})
 		"loop":
-			_room.stones("loop", {"kind": Room.BOX, "at": o, "way": u, "size": [-0.1, float(D["to"]) + 0.12, float(D["half"]) * 1.2], "from": D["mid"], "run": [0.0, 3.0]}, 0.35 + 0.65 * k, {"sink": -2.0 - 5.0 * k, "hop": 2.0 + 3.0 * k, "tilt": 8.0, "open": 0.014, "beat": 11.0, "warm": 1.4, "dust": 26.0})
+			_room.stones("loop", {"kind": Room.BOX, "at": o, "way": u, "size": [-0.1, float(D["to"]) + 0.12, float(D["half"]) * 1.15], "from": D["mid"], "run": [0.0, 3.0]}, 0.35 + 0.65 * k, {"sink": -2.0 - 5.0 * k, "hop": 2.0 + 3.0 * k, "tilt": 8.0, "open": 0.014, "beat": 11.0, "warm": 1.4, "dust": 26.0})
 		"swing":
 			# (it runs over the fan from the side her swing comes from)
 			var far: float = D["r"]
@@ -135,6 +151,8 @@ func _draw() -> void:
 				_gap(D, k)
 			"hem":
 				_loops(D, k)
+			"loop":
+				_slack(D, k)
 			"net":
 				_mesh(D, k, i)
 			"sheet":
@@ -247,6 +265,23 @@ func _loops(D: Dictionary, _k: float) -> void:
 	draw_multiline(low, Color(DARK, 0.45), 4.0)
 	draw_multiline(B, BLACK, 4.0)
 	draw_multiline_colors(lit, C, 2.0)
+
+
+## THE LOOP she is about to pull tight: her thread lies over the stones it gathers (the same as duet.gd lays it down).
+func _slack(D: Dictionary, k: float) -> void:
+	var a: Vector2 = D["a"]
+	var b: Vector2 = D["b"]
+	var out: Vector2 = (D["u"] as Vector2) * float(D["to"]) * clampf(k * 0.7 / 0.25, 0.0, 1.0)
+	var P := PackedVector2Array()
+	for j in 25:
+		var x := j / 24.0
+		P.append(px(a.lerp(b, x) + out * pow(maxf(0.0, sin(PI * x)), 0.6) * (1.0 + 0.06 * sin(x * 17.0)), 2.0 + 2.0 * sin(_t * 17.0 + j)))
+	var low := P.duplicate()
+	for j in low.size():
+		low[j] += Vector2(1, 4)
+	draw_polyline(low, Color(DARK, 0.5), 5.0)
+	draw_polyline(P, BLACK, 5.0)
+	draw_polyline(P, Color(heat(k), 0.4 + 0.6 * smoothstep(0.0, 0.5, k)), 3.0)
 
 
 ## THE NET'S SHADE: its mesh, wide and faint while it hangs high, small and dark as it comes; torn at its rim. Its knots catch the light.
