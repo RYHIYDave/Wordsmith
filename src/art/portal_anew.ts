@@ -24,28 +24,29 @@ export const OAK = 17;
 // --- the signs ---
 type Stroke = [number, number, number, number] | { c: [number, number]; r: number; from: number; to: number; k?: number };
 const D = Math.PI / 180;
-/** Lines from a to b, or bows (their middle, how far, from and to in degrees, 0 to the right, 90 up; `k`: how high for its width). x to the right, y outward, both -1 to 1. */
+/** (each looked at alone and turned: no upright with raised arms, no arrow, no zigzag with a bar, no cross in a ring, no lozenge on legs, no two bolts, nothing that turns about a point with bent arms)
+ *  Lines from a to b, or bows (their middle, how far, from and to in degrees, 0 to the right, 90 up; `k`: how high for its width). x to the right, y outward, both -1 to 1. */
 export const SIGNS: Record<number, Stroke[]> = {
   1: [{ c: [0, 0.5], r: 0.36, from: 0, to: 360 }, [0, 0.12, 0, -0.86], [0, -0.72, 0.46, -0.72]], // a key: the prison
   2: [[-0.42, -0.86, 0.12, 0.86], { c: [-0.06, 0.42], r: 0.66, from: -46, to: 62 }], // an axe: the headsman's yard
   3: [{ c: [0.5, -0.06], r: 0.95, from: 118, to: 236 }, { c: [-0.36, -0.2], r: 0.8, from: -58, to: 34 }, [0.06, -0.18, 0.06, -0.62]], // a flame: the foundry
   4: [{ c: [0, 0.1], r: 0.56, from: 0, to: 180, k: 1.35 }, [-0.56, 0.1, -0.56, -0.8], [0.56, 0.1, 0.56, -0.8]], // an arch: the chapel
   5: [[-0.72, 0.8, 0.5, -0.8], { c: [0.36, 0.3], r: 0.44, from: -120, to: 130 }], // a needle and its thread: the Fleshmancer
-  6: [[-0.5, -0.8, 0.3, 0.62], { c: [-0.32, -0.36], r: 1.14, from: 20, to: 98 }], // a pick: the quarry
-  7: [{ c: [-0.42, -0.02], r: 0.46, from: 8, to: 150 }, { c: [0.46, -0.02], r: 0.46, from: 30, to: 172 }, { c: [0, 0.78], r: 0.13, from: 0, to: 360 }], // a bird under the sun: the ledge
+  6: [[-0.86, 0.66, -0.5, 0.66], [-0.5, 0.66, -0.5, 0.02], [-0.5, 0.02, -0.22, 0.02], [-0.22, 0.02, -0.22, -0.62], [-0.22, -0.62, 0.22, -0.62], [0.22, -0.62, 0.22, 0.02], [0.22, 0.02, 0.5, 0.02], [0.5, 0.02, 0.5, 0.66], [0.5, 0.66, 0.86, 0.66]], // a pit cut down in steps: the quarry
+  7: [[-0.8, -0.24, 0.12, -0.24], [0.12, -0.24, 0.24, -0.88], { c: [0.36, 0.42], r: 0.34, from: 0, to: 360 }], // the sun beyond an edge: the ledge
   8: [{ c: [-0.72, 0], r: 0.42, from: -58, to: 58 }, { c: [-0.72, 0], r: 0.88, from: -54, to: 54 }, { c: [-0.72, 0], r: 1.36, from: -42, to: 42 }], // a voice and its echo: the canyon
   9: [{ c: [-0.66, 0], r: 1.04, from: -52, to: 52 }, { c: [0.66, 0], r: 1.04, from: 128, to: 232 }, [0, -0.95, 0, 0.3]], // a leaf: the wood
   10: [{ c: [0, -0.62], r: 1.04, from: 38, to: 142 }, { c: [0, 0.62], r: 1.04, from: 218, to: 322 }, { c: [0, 0], r: 0.2, from: 0, to: 360 }], // an eye: the Drowned Eye
   11: [{ c: [0, 0.12], r: 0.46, from: 0, to: 180, k: 1.5 }, [-0.46, 0.12, -0.7, -0.5], [0.46, 0.12, 0.7, -0.5], [-0.7, -0.5, 0.7, -0.5], { c: [0, -0.78], r: 0.1, from: 0, to: 360 }], // a bell: the crier
-  12: [{ c: [0, -0.06], r: 0.46, from: 150, to: 390 }, [-0.4, 0.17, 0, 0.88], [0.4, 0.17, 0, 0.88], [-0.6, -0.86, 0.6, -0.86]], // a drop: the cistern
+  12: [{ c: [0, -0.24], r: 0.5, from: 148, to: 392 }, [-0.43, 0.03, 0, 0.9], [0.43, 0.03, 0, 0.9], { c: [0, -0.24], r: 0.16, from: 200, to: 300 }], // a drop: the cistern
   13: [{ c: [-0.4, 0.3], r: 0.42, from: 10, to: 170, k: 0.8 }, { c: [0.42, 0.38], r: 0.42, from: 190, to: 350, k: 0.8 }, { c: [-0.4, -0.5], r: 0.42, from: 10, to: 170, k: 0.8 }, { c: [0.42, -0.42], r: 0.42, from: 190, to: 350, k: 0.8 }], // two waves: the mill's race
-  14: [{ c: [0, 0.62], r: 0.6, from: 180, to: 360, k: 1.2 }, [0, -0.1, 0, -0.78], [-0.46, -0.8, 0.46, -0.8]], // a cup: the physician
-  15: [[-0.56, 0.72, 0.56, 0.72], [-0.56, 0.2, 0.56, 0.2], [-0.56, -0.32, 0.1, -0.32], [-0.7, -0.9, 0.74, 0.96]], // lines of writing, struck out: the Censor
+  14: [[-0.72, 0.16, 0.72, 0.16], { c: [0, 0.16], r: 0.66, from: 180, to: 360, k: 1.3 }, [0.16, 0.16, 0.62, 0.9]], // a bowl and what is ground in it: the physician
+  15: [[-0.62, 0.82, 0.62, 0.82], [0.62, 0.82, 0.62, -0.82], [0.62, -0.82, -0.62, -0.82], [-0.62, -0.82, -0.62, 0.82], [-0.24, 0.82, -0.24, -0.82], [0.12, 0.34, 0.36, 0.34]], // a book, shut: the Censor
   16: [{ c: [0.06, 0.52], r: 0.32, from: -20, to: 190 }, { c: [-0.02, -0.34], r: 0.62, from: 120, to: 372, k: 0.74 }, [-0.26, 0.48, -0.36, 0.08]], // a swan: the gardens
   17: [{ c: [0.06, 0], r: 0.8, from: 70, to: 290 }, { c: [0.44, 0], r: 0.74, from: 108, to: 252 }], // a moon: the masque
   18: [[0, 0.88, 0.58, 0], [0.58, 0, 0, -0.88], [0, -0.88, -0.58, 0], [-0.58, 0, 0, 0.88], [-0.14, 0.34, -0.3, 0.06]], // a pane of glass: the gallery
   19: [[-0.62, -0.6, 0.62, -0.6], [-0.62, -0.6, -0.7, 0.52], [-0.7, 0.52, -0.3, -0.02], [-0.3, -0.02, 0, 0.72], [0, 0.72, 0.3, -0.02], [0.3, -0.02, 0.7, 0.52], [0.7, 0.52, 0.62, -0.6]], // a crown: the throne
-  20: [[0, 0.1, -0.8, 0.7], [-0.8, 0.7, -0.62, -0.6], [-0.62, -0.6, 0, -0.1], [0, -0.1, 0.62, -0.6], [0.62, -0.6, 0.8, 0.7], [0.8, 0.7, 0, 0.1]], // a moth: the Moth
+  20: [{ c: [-0.44, 0.06], r: 0.38, from: 0, to: 360, k: 1.25 }, { c: [0.44, 0.06], r: 0.38, from: 0, to: 360, k: 1.25 }, { c: [-0.4, 0.5], r: 0.4, from: 0, to: 74, k: 1.1 }, { c: [0.4, 0.5], r: 0.4, from: 106, to: 180, k: 1.1 }, [0, 0.3, 0, -0.82]], // a moth: the Moth
 };
 /** How far a place on a stone's face is from the nearest stroke of a sign. */
 export function signAt(place: number, x: number, y: number): number {

@@ -14,7 +14,7 @@ def page(w, h, title):
 def word(p, x, y, t, f=None, c=INK): ImageDraw.Draw(p).text((x, y), t, fill=c, font=f or B(18))
 def save(p, n): p.save(f'{O}/{n}', quality=93) if n.endswith('jpg') else p.save(f'{O}/{n}'); print(n, p.size)
 # where the wheel is on the screen when he stands before it (check_portal.gd `before`): its middle
-MX, MY = 633 + 89, 292 - 117
+MX, MY = 633 + 60, 292 - 125
 def cut(i, x0=-110, y0=-150, x1=110, y1=110): return i.crop((MX + x0, MY + y0, MX + x1, MY + y1))
 
 def hall():
@@ -41,16 +41,16 @@ def chooses():
     for i, (q, (t, s)) in enumerate(zip(c, M)): x = 24 + (i % 4) * (w * 2 + 16); y = 112 + h + (i // 4) * (h * 2 + 38); p.paste(big(q, 2), (x, y)); word(p, x, y + h * 2 + 6, '%.1f s   %s' % (t, s))
     save(p, 'it_chooses.jpg')
 def places():
-    L = [(9, 'THE HOLLOW WOOD'), (10, 'THE SUNKEN FEN'), (16, 'THE SWAN GARDENS'), (3, 'THE FOUNDRY')]; c = [big(pic('place_%d' % n).crop((420, 20, 900, 460)), 2) for n, _ in L]; w, h = c[0].size
+    L = [(9, 'THE HOLLOW WOOD'), (10, 'THE SUNKEN FEN'), (16, 'THE SWAN GARDENS'), (3, 'THE FOUNDRY')]; c = [big(pic('place_%d' % n).crop((420, 10, 900, 450)), 2) for n, _ in L]; w, h = c[0].size
     p = page(w * 2 + 72, (h + 44) * 2 + 80, 'FOUR PLACES IN THE LIGHT')
     for i, (q, (_, t)) in enumerate(zip(c, L)): x, y = 24 + (i % 2) * (w + 24), 74 + (i // 2) * (h + 44); p.paste(q, (x, y)); word(p, x, y + h + 8, t)
     save(p, 'four_places.jpg')
 def fifth():
     a = pic('fifth'); b = big(cut(a, -120, -150, 120, 130), 3); p = page(a.width + 48, a.height + b.height + 150, 'EVERY FIFTH LEVEL'); p.paste(a, (24, 74)); y = 74 + a.height + 24
-    p.paste(b, (24, y)); word(p, 24, y + b.height + 8, 'One of the black stones. All others go out; the Moth looks back.'); d = big(a.crop((560, 150, 560 + (a.width - b.width - 24) // 2, 150 + b.height // 2)), 2); p.paste(d, (48 + b.width, y)); save(p, 'the_fifth.jpg')
+    p.paste(b, (24, y)); word(p, 24, y + b.height + 8, 'One of the black stones. All others go out; the Moth looks back.'); d = big(a.crop((570, 6, 570 + (a.width - b.width - 24) // 2, 6 + b.height // 2)), 2); p.paste(d, (48 + b.width, y)); save(p, 'the_fifth.jpg')
 def inout():
     I = sorted(glob.glob(f'{S}/in_*.png')); n = len(I); inn = [I[max(0, int(n * f))] for f in (0.3, 0.55, 0.78)]; out = [f'{S}/out_%03d.png' % k for k in (5, 12, 40)]
-    c = [big(Image.open(f).convert('RGB').crop((500, 20, 860, 400)), 2) for f in inn + out]; w, h = c[0].size; p = page(w * 3 + 96, (h + 50) * 2 + 80, 'IN, AND OUT AGAIN'); T = ['The light has him.', 'Drawn out long.', 'Gone.', 'It spits him out.', 'On his feet.', 'His loot after him, and the wheel smokes.']
+    c = [big(Image.open(f).convert('RGB').crop((500, 20, 860, 400)), 2) for f in inn + out]; w, h = c[0].size; p = page(w * 3 + 96, (h + 50) * 2 + 80, 'IN, AND OUT AGAIN'); T = ['The light has him.', 'Drawn out long.', 'Gone.', 'It spits him out.', 'He is down.', 'His loot after him, and the wheel smokes.']
     for i, q in enumerate(c): x, y = 24 + (i % 3) * (w + 24), 74 + (i // 3) * (h + 50); p.paste(q, (x, y)); word(p, x, y + h + 8, T[i])
     save(p, 'in_and_out.jpg')
 def towns():
@@ -61,7 +61,7 @@ def towns():
 def flat():
     # (the portal's own shape: WS_FLAT=1 npx tsx tools/portal_look.ts hall, laid beside the shots; his: what is gone when he is away)
     a, b = np.array(pic('hall_rest')).astype(int), np.array(pic('hall_nobody')).astype(int); f = np.array(Image.open(f'{S}/hall_flat.png').convert('RGB')); h, w = f.shape[:2]
-    o = np.zeros(a.shape, np.uint8); o[...] = (206, 204, 214); x, y = MX - 260, MY + 95 - 270; d = np.abs(a - b).sum(-1) > 40; near = np.zeros(d.shape, bool); near[210:310, 600:666] = True
+    o = np.zeros(a.shape, np.uint8); o[...] = (206, 204, 214); x, y = MX + 4 - 260, MY + 95 - 270; d = np.abs(a - b).sum(-1) > 40; near = np.zeros(d.shape, bool); near[232:330, 596:672] = True
     for yy in range(h):
         for xx in range(w):
             Y, X = y + yy, x + xx

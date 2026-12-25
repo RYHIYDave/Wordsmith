@@ -36,7 +36,7 @@ func run(M, hero, dir: String) -> void:
 		print("PORTAL: none here")
 		return
 	print("PORTAL holds %.1f MB in the picture memory" % P.held())
-	var before := Vector2(P.at.x - 0.1, P.at.y + 2.9)
+	var before := Vector2(P.at.x + 0.7, P.at.y + 2.7)
 	await _put(before, Vector2(0, -1), 1.2)
 	if where != "town":
 		await _shot("%s_rest" % where)

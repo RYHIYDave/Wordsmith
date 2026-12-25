@@ -894,7 +894,7 @@ func _draw_taken() -> void:
 
 # --- THROWN HOME ---
 
-const LANDS := Vector2(-0.1, 2.9)   # (how far before the wheel he comes down)
+const LANDS := Vector2(0.7, 2.7)   # (how far before the wheel he comes down)
 var _puffs: Array = []
 func _throw_foot(u: float) -> Vector2:
 	var a := Iso.to_screen(at.x, at.y + 0.3) - Vector2(0, 50)

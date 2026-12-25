@@ -45,7 +45,8 @@ let bare: (x: number, y: number) => boolean = () => false;
 export const setBare = (f: typeof bare): void => { bare = f; };
 function floorSkin(x: number, y: number): void {
   boards(x, y);
-  if (bare(x, y) && !(S.m === IRON && Math.hypot(x - C, y - C) < DECK - 0.34)) { S.m = STONE; S.glow = bare(x, y + 0.13) && bare(x + 0.1, y) ? 0 : 1; return; } // (the depth under it) S.v += leanFloor(x - 4, y - 11.5) * 0.8;
+  if (bare(x, y) && !(S.m === IRON && Math.hypot(x - C, y - C) < DECK - 0.34)) { S.m = STONE; S.glow = bare(x, y + 0.13) && bare(x + 0.1, y) ? 0 : 1; return; } // (the depth under it)
+  S.v += leanFloor(x - 4, y - 11.5) * 0.8;
   const dx = x - RING.x, dy = y - RING.y, q = Math.hypot(dx, dy);
   if (q < 2.8) { // (the wordsmith's ring: a round of stone let into the boards)
     const n = Math.floor(q / 0.66), t = ((Math.atan2(dy, dx) / PI2) * mx(1, n * 7) + 20) % mx(1, n * 7), e = mn(ab(q - RING.r0), ab(q - RING.r1)), joint = mn(ab(q - Math.round(q / 0.66) * 0.66), n ? (mn(t % 1, 1 - (t % 1)) * q * PI2) / (n * 7) : 9) < 0.028;
