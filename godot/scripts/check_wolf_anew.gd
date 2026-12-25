@@ -1229,6 +1229,23 @@ func _page() -> void:
 				boss.world = G.home + Vector2(-3.4, -0.6)
 				h._turn(Vector2(-0.94, 0.34))
 				await _till(func(): return false, 1.6, func(): boss.face = Vector2(0.7071, -0.7071))
+			"blown":
+				# (a great blow of his, moment by moment; and the fog going by)
+				await _again(Vector2(2.2, -0.6))
+				_before_him(4.6, Vector2(-0.94, 0.34))
+				G.struck(1, h.world + Vector2(-0.94, 0.34) * 1.2, 1.5)
+				var u := 0.0
+				var i := 0
+				for T in [0.1, 0.2, 0.35, 0.55, 1.5, 3.6, 4.6]:
+					while u < T:
+						await M.get_tree().process_frame
+						_nothing_over()
+						u += M.get_process_delta_time()
+					RenderingServer.render_loop_enabled = true
+					await RenderingServer.frame_post_draw
+					await _snap("blown%d" % i)
+					i += 1
+				continue
 			"wake", "sign_snap", "sign_leg":
 				await _again(mid)
 				W.now = "leg" if what == "sign_leg" else "snap"

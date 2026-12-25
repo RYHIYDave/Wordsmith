@@ -76,7 +76,7 @@ float lies(vec2 q, float l, float d) {
 	if (l < 0.02) { return 0.0; }
 	vec2 g = q + vec2(clock * 8.0, 0.0);
 	float n = texture(drift, g * vec2(0.62, 0.8) / TILE).g * 0.65 + texture(drift, (g * vec2(1.4, 1.7) + vec2(310.0, 77.0)) / TILE).g * 0.35;
-	return clamp(l * 1.32 - 0.22 + ((n - 0.5) * 2.4 + (d - 0.42) * 1.7) * sqrt(4.0 * l * (1.0 - l)), 0.0, 1.0);
+	return clamp(l * 1.32 - 0.22 + ((n - 0.5) * 2.4 + (d - 0.42) * 1.7) * smoothstep(0.0, 0.3, l) * smoothstep(0.0, 0.3, 1.0 - l), 0.0, 1.0);
 }
 // (the drifts: how high they stand, and how broad light and shade lie on them. A second, lower lot goes by a little quicker in their hollows)
 vec2 drifts(vec2 q) {
@@ -748,11 +748,11 @@ class _Cuts extends Node2D:
 				draw_texture(g._heap, Vector2(-32, -32), Color(0, float(q[3]) / UP, 0))
 			for b in g.blown:
 				var u := float(b[2]) / BLOWN
-				var out := float(b[1]) * (0.85 + 0.75 * sqrt(u)) + 6.0
+				var out := float(b[1]) * (1.1 + 1.0 * sqrt(u)) + 6.0
 				for i in 14:
 					var a := i * TAU / 14.0 + float(b[1])
-					draw_set_transform((b[0] as Vector2) + Vector2.from_angle(a) * out * (1.0 + 0.12 * sin(i * 2.7)), a, Vector2(out * 0.24, out * 0.36) / 32.0)
-					draw_texture(g._heap, Vector2(-32, -32), Color(0, (34.0 + 10.0 * sin(i * 1.9)) * (1.0 - u) * minf(1.0, u * 8.0) / UP, 0))
+					draw_set_transform((b[0] as Vector2) + Vector2.from_angle(a) * out * (1.0 + 0.12 * sin(i * 2.7)), a, Vector2(out * 0.30, out * 0.46) / 32.0)
+					draw_texture(g._heap, Vector2(-32, -32), Color(0, (17.0 + 6.0 * sin(i * 1.9)) * (1.0 - u) * minf(1.0, u * 8.0) / UP, 0))
 			draw_set_transform(Vector2.ZERO)
 			for q in g.marked:
 				_lane(q[0], q[1], q[2], Color(0, 0, 1), g._edge)
@@ -762,7 +762,7 @@ class _Cuts extends Node2D:
 			draw_rect(Rect2(0, 0, SIDE, SIDE), Color(0, 0, 0, 1.0 - g.amount))
 		for b in g.blown:
 			var u := float(b[2]) / BLOWN
-			var r := float(b[1]) * (1.0 + 0.9 * sqrt(u)) / 32.0
+			var r := float(b[1]) * (1.5 + 1.3 * sqrt(u)) / 32.0
 			draw_set_transform(b[0], 0.0, Vector2(r, r))
 			draw_texture(g._soft, Vector2(-32, -32), Color(0, 0, 0, 0.95 * (1.0 - u * u)))
 		for q in g.parted:
@@ -816,7 +816,7 @@ func _process(dt: float) -> void:
 	_slow = maxf(0.0, _slow + (dt if dt > 0.030 and dt < 0.2 else -dt * 0.5))
 	if _slow > 2.0 and OS.has_feature("mobile"):
 		low = true
-	var top := 1.05 * DEEP * deep + (44.0 if not blown.is_empty() else 0.0)
+	var top := 1.05 * DEEP * deep + (30.0 if not blown.is_empty() else 0.0)
 	for q in raised:
 		top = maxf(top, 1.05 * DEEP * deep + float(q[3]) * 1.12)
 	if not ring.is_empty():
