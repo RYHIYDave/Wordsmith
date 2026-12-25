@@ -50,21 +50,24 @@ const ARMS := TEARS + 0.22
 const HANG := LIDS + 1.95
 const HOME := HANG + 0.4
 const SHUT := HOME + 0.3
-const DIVE := SHUT + 0.55
-const OVER := DIVE + 0.5
+const DIVE := SHUT + 0.72
+## (he goes under in this long; the water closes over him and comes to rest)
+const SINKS := 0.62
+const OVER := DIVE + 1.15
 
 ## WHERE HE STANDS IN THE WATER (the owner, 25 December: "really be careful of the water and the platform clipping with the body and tentacles"). His near edge at the
 ## water, lengths before his middle, by how far he is open (tools/eye6/feet.py): it stays where it is while he opens, so that open water is seen between him and the stone
 ## in every picture. Shut he is deeper in the water and further off; as he tears open he comes up and forward
 const OPENS := [5.0, 11.0, 15.0, 20.0, 26.0, 33.0, 41.0, 49.0, 56.0, 62.0, 67.0]
-const NEARS := [170.0, 163.0, 154.0, 136.0, 113.0, 100.0, 96.0, 88.0, 85.0, 67.0, 56.0]
+const NEARS := [170.0, 163.0, 154.0, 144.0, 142.0, 111.0, 101.0, 88.0, 85.0, 69.0, 58.0]
 const EDGE := -292.0
 const AFAR := -376.0
 const DEEPER := 36.0
 ## (how far open he is in each picture of `looms` from the 55th on, and of `split`: tools/eye6/shots6.py)
 const TORN_AT := 54
 const TORN := [6.0, 8.0, 11.0, 15.0, 20.0, 26.0, 33.0, 41.0, 49.0, 56.0, 62.0, 66.0, 67.0, 65.0, 62.0, 60.0, 58.0, 58.0]
-const SPLITS := [8.0, 11.0, 20.0, 33.0, 49.0, 66.0, 66.0, 62.0]
+## (his jaws shut again through the tear's own pictures, backwards: slow to start, then at once; this long)
+const SHUTS := 0.40
 
 const MARK := Vector2(8.5, 4.6)
 const ROUND := [2.35, 4.4]
@@ -94,9 +97,9 @@ const ENTRANCE := {
 		{"t": ARMS, "do": "own", "fn": "sound", "name": "eyf_armup", "db": -2.0, "pitch": 0.9},
 		{"t": LIDS - 0.30, "do": "own", "fn": "sound", "name": "eyf_rises", "db": 0.0, "pitch": 1.0},
 		{"t": LIDS + 0.1, "do": "own", "fn": "his_name"},
-		{"t": SHUT, "do": "own", "fn": "sound", "name": "eyf_shut", "db": -3.0, "pitch": 1.0},
-		{"t": SHUT + 0.16, "do": "own", "fn": "snaps"},
-		{"t": DIVE + 0.1, "do": "own", "fn": "sound", "name": "eyf_fallback", "db": -3.0, "pitch": 1.0},
+		{"t": SHUT - 0.30, "do": "own", "fn": "sound", "name": "eyf_shut", "db": -3.0, "pitch": 1.0},
+		{"t": SHUT + SHUTS - 0.04, "do": "own", "fn": "snaps"},
+		{"t": DIVE + SINKS * 0.80, "do": "own", "fn": "sound", "name": "eyf_fallback", "db": -3.0, "pitch": 1.0},
 	],
 }
 
@@ -237,7 +240,9 @@ float h1(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453)
 void fragment() {
 	vec2 p = floor(at / 2.0) * 2.0;
 	vec3 u = texture(under, SCREEN_UV).rgb;
-	float a = gloom * (1.0 - spares * 0.92 * (1.0 - floor(smoothstep(40.0, 215.0, length((p - light) * vec2(1.0, 1.75))) * 9.0 + 0.5) / 9.0));
+	// (never on the stone: no light of his is seen on it or through it while he is under the water)
+	float sea_ = abs(p.x) < stone.x + 1.0 && p.y > -2.0 && p.y < stone.y + 62.0 ? 0.0 : 1.0;
+	float a = gloom * (1.0 - spares * 0.92 * sea_ * (1.0 - floor(smoothstep(40.0, 215.0, length((p - light) * vec2(1.0, 1.75))) * 9.0 + 0.5) / 9.0));
 	vec3 c = vec3(0.02, 0.018, 0.05);
 	if (strong > 0.0 && abs(p.x) < stone.x && p.y > 2.0 && p.y < stone.y) {
 		vec2 q = p - light;
@@ -413,11 +418,10 @@ void fragment() {
 		var o := opened()
 		var P = Show.G.get("place")
 		if P != null and is_instance_valid(P):
-			var up := e(LIDS, LIDS + 0.25, t)
-			var home := e(DIVE, OVER, t)
+			var home := e(OVER - 0.12, OVER, t)
 			var sinks := e(SINK[0], SINK[1], t)
 			var L: Dictionary = P.feast_light
-			L["power"] = maxf(light_on() * lerpf(0.60, 0.80, o) * (1.0 + 0.10 * sin(t * 3.1)), 0.70 * up * (1.0 - e(SHUT, DIVE, t)) + 0.5 * home)
+			L["power"] = maxf(light_on() * lerpf(0.60, 0.80, o) * (1.0 + 0.10 * sin(t * 3.1)), 0.5 * home)
 			L["reach"] = 330.0
 			L["wide"] = 86.0
 			L["open"] = o if t < COMES else 0.0
@@ -435,22 +439,22 @@ void fragment() {
 
 	## (act1/eye_feast_draw.gd: which of his pictures it wants held)
 	func wants() -> Array:
-		return ["looms", "gape", "split", "rise"] if t < SHUT + 0.4 else ["split", "rise", "chew", "spit", "gape"]
+		return ["looms", "gape", "split", "rise"] if t < DIVE + 0.2 else ["split", "rise", "chew", "spit", "gape"]
 
 	## ALL OF HIM NOW, in his fight's own pictures (act1/eye_feast_draw.gd _body).
 	func draw_him(dt: float) -> void:
 		if t < COMES:
 			return
 		# --- all of him: shut; then torn open ---
-		var how_open := 5.0
+		var how_open := 8.0
 		var pic_ := int((t - COMES) * 30.0)
 		if t < LOOMED:
-			how_open = TORN[clampi(pic_ - TORN_AT, 0, TORN.size() - 1)] if pic_ >= TORN_AT else 5.0
+			how_open = TORN[clampi(pic_ - TORN_AT, 0, TORN.size() - 1)] if pic_ >= TORN_AT else 8.0
 		elif t < SHUT:
 			how_open = 58.0
 		elif t < DIVE:
-			pic_ = maxi(0, 7 - int((t - SHUT) / 0.2 * 8.0))
-			how_open = SPLITS[pic_]
+			pic_ = TORN_AT + int(roundf(lerpf(14.0, 1.0, pow(clampf((t - SHUT) / SHUTS, 0.0, 1.0), 1.7))))
+			how_open = TORN[pic_ - TORN_AT]
 		var at := stands(how_open)
 		if t < LOOMED:
 			var shiver := 0.0 if t < TEARS - 0.32 or t > TEARS else 3.0 * sin(t * 71.0)
@@ -458,21 +462,27 @@ void fragment() {
 		elif t < SHUT:
 			Show.put("him", "gape", fposmod((t - LOOMED) * 8.0, 8.0), at)
 		elif t < DIVE:
-			# (they shut: the split, backwards, at once)
-			Show.put("him", "split", pic_, at)
+			Show.put("him", "looms", pic_, at)
 		else:
-			Show.put("him", "rise", maxf(0.0, 7.0 - (t - DIVE) / Feast.DIVE * 8.0), at)
+			# (down as he came up, faster and faster)
+			Show.put("him", "looms", lerpf(40.0, 4.0, pow(clampf((t - DIVE) / SINKS, 0.0, 1.0), 1.5)), at)
 		_drips(at, how_open, dt)
 		_stirs(at, how_open, dt)
 		_heave("hill", t >= COMES, at, "up")
 		if Show.G["heave"].get("how", "") == "up":
 			# (his light has gone down: the water that lifts over him is dark)
 			Show.G["heave"]["dark"] = true
-		_heave("dive", t >= DIVE + 0.30, Vector3(at.x, 0, at.z), "down")
+		# (he goes under: the water falls in over his crown, is thrown up once, and runs off)
+		_heave("dive", t >= DIVE + SINKS * 0.84, Vector3(at.x, 0, at.z), "down")
+		if t >= DIVE + SINKS * 0.88 and not _wet.has("gone"):
+			_wet["gone"] = true
+			for i in 5:
+				Show.ring(Vector3(at.x, 0, at.z), [70.0, 64.0, 84.0, 60.0, 74.0][i], 1.15 - 0.14 * i, [0.0, 0.09, 0.20, 0.34, 0.52][i])
+			Show.drops(Vector3(at.x, 14.0, at.z), 20, 70.0, 250.0)
 		# --- his tongue, and the eye on it: only now ---
 		var hero := Show.W(Show.G["hero"].x, Show.G["hero"].y, 34.0)
 		var high := at + Vector3(-4.0 + sin(t * 1.7) * 9.0, 148.0 + sin(t * 2.3) * 6.0, 66.0)
-		if t >= TONGUE[0] and t < SHUT + 0.12:
+		if t >= TONGUE[0] and t < SHUT + SHUTS:
 			# (it lay coiled between the halves: as they tear apart it is there, shut; up and over in one heave, a little past its height and back)
 			var k := e(TONGUE[0], TONGUE[1], t)
 			var past := sin(clampf((t - TONGUE[1] + 0.12) / 0.5, 0.0, 1.0) * PI)
@@ -489,6 +499,8 @@ void fragment() {
 			_neck(eye, k, 26.0)
 			# (held level, so that all of it is seen: its look goes down over the stone to him)
 			Show._great(eye, eye + Vector3(clampf(hero.x - eye.x, -60.0, 60.0), -26.0, 100.0), how, "great", at.z + 80.0 if within else INF)
+			if t > HOME + 0.2:
+				Show.G["lamp"].w = 0.75 * Show.EYE_LIT * (1.0 - e(HOME + 0.2, SHUT + 0.1, t))
 			if k > 0.3 and t < HOME and Show.G["drips"].size() < 60 and randf() < (0.8 if t < LIDS + 0.4 else 0.25):
 				var T: PackedVector3Array = Show.G["tongue"]
 				var i := randi_range(8, 32)
@@ -660,6 +672,7 @@ void fragment() {
 			for i in range(1, 32):
 				U[i] = (U[i - 1] + U[i] * 2.0 + U[i + 1]).normalized()
 		J_.mat.set_shader_parameter("D", U)
+		J_.rim.set_shader_parameter("D", U)
 		if J_.flip != null:
 			J_.flip.set_shader_parameter("D", U)
 		_splash("arm%d" % n, t >= ARMS + late + 0.05, foot, false)
@@ -723,11 +736,12 @@ void fragment() {
 		at = at.lerp(Vector2(0, -112), a)
 		z = lerpf(z, 1.62, a)
 		a = e(SINK[0] + 0.3, COMES + 1.15, t)
-		at = at.lerp(Vector2(0, -228), a)
+		at = at.lerp(Vector2(0, -236), a)
 		z = lerpf(z, 0.7255, a)
 		# (torn open he is lower, and nearer)
-		at = at.lerp(Vector2(0, -194), e(TEARS, TEARS + 0.9, t))
-		a = e(DIVE, OVER, t)
+		at = at.lerp(Vector2(0, -194), e(TEARS + 0.25, TEARS + 1.1, t))
+		at = at.lerp(Vector2(0, -236), e(SHUT - 0.45, SHUT + 0.05, t))
+		a = e(DIVE + 0.1, OVER, t)
 		at = at.lerp(Vector2(0, -44), a)
 		z = lerpf(z, 0.9, a)
 		return [base + at, z * k]

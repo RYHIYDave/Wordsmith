@@ -231,10 +231,13 @@ vec3 sheet(vec2 q0) {
 		float R = 43.0 * (0.55 + 0.45 * eye.y);
 		vec2 p = vec2(v.x - eye.w * 15.0, v.y * 1.55);
 		float q1 = length(p) / R + 0.20 * og + 0.10 * (T.b - 0.5) * 2.0, a = atan(p.y, p.x);
+		// (dark lengths of the water drift over it: it is never seen bare)
+		int over_ = clamp(int(1.5 - 5.2 * og), 0, 3);
 		if (q1 < 1.45) {
 			// (from its white heart outward in steps, fibres in it seen as through dirty glass)
 			int l = q1 < 0.30 ? 8 : q1 < 0.52 ? 7 : q1 < 0.74 ? 6 : q1 < 0.95 ? 5 : q1 < 1.18 ? 4 : 3;
-			if (q1 > 0.40 && q1 < 1.0 && sin(a * 19.0 + 3.0 * sin(a * 5.0)) > 0.55) l -= 1;
+			if (q1 > 0.44 && q1 < 0.95 && sin(a * 19.0 + 3.0 * sin(a * 5.0)) > 0.72) l -= 1;
+			l = max(1, l - over_);
 			c = mix(c, LAMP[l], (q1 < 0.95 ? 0.92 : q1 < 1.18 ? 0.62 : 0.34) * smoothstep(0.0, 0.5, eye.y) * min(1.0, glow.w * 2.2));
 			float half_ = R * eye.z * (1.0 - pow(min(1.0, abs(p.y) / (R * 0.98)), 1.7));
 			if (eye.z > 0.008 && abs(p.x) < max(half_, abs(p.y) < R * 0.9 ? 1.1 : 0.0)) c = mix(c, vec3(0.055, 0.035, 0.095), 0.93);

@@ -33,8 +33,10 @@ varying float along;
 varying vec2 round_;
 varying float what;
 varying float down;
+varying vec2 seen;             // where it is in the picture
 
 uniform float edges = 0.0;
+uniform float outline = 0.0;   // THE ENEMY'S EDGE: his skin once more, so many dots wider, all of it pink, drawn before him: what is seen of it past him is the edge
 uniform int bitten = 0;
 uniform vec4 bites[4];
 uniform vec4 isle = vec4(0.0);
@@ -105,6 +107,11 @@ void vertex() {
 	if (flip > 0.5) p.y = 2.0 * sea - p.y;
 	VERTEX = mid + vec2(p.x, p.z * 0.5 - p.y * C30) * K - MODEL_MATRIX[3].xy;
 	down = (sea - p.y) * C30 * K;
+	if (outline > 0.0) {
+		vec2 o = vec2(nor.x, nor.z * 0.5 - nor.y * C30);
+		VERTEX += o / max(0.3, length(o)) * outline;
+	}
+	seen = VERTEX;
 	if (flip > 0.5) VERTEX.x += 2.4 * sin(VERTEX.y * 0.44 + clock * 1.3) * (0.6 + down * 0.012);
 }
 
@@ -116,9 +123,16 @@ void fragment() {
 	float over = at.y - sea - (inside < 0.5 && flip < 0.5 ? stands_at(at.xz) : 0.0), steep = length(vec2(dFdx(over), dFdy(over)));
 	if (flip > 0.5 && (down > 250.0 || h(vec2(floor(down / 3.0), floor(clock * 2.0 + floor(down / 3.0) * 0.31))) > 1.16 - down / 250.0)) discard;
 	if (inside < 0.5 && over < 0.0) discard;
+	if (outline > 0.0) {
+		if (edges > 0.5 && behind(at)) discard;
+		COLOR = vec4(0.560, 0.200, 0.360, 1.0);
+	} else {
 	vec3 N = normalize(nor);
 	float face = dot(N, CAM);
-	if (what > 0.25 ? dot(normalize(way), CAM) < 0.06 || face < -0.35 : face < 0.0) discard;
+	// (which way a piece of his skin is turned is told by the piece itself, not by the light on it: so his outline is his skin's own, and no saw)
+	float turn = (round_.x * dFdx(round_.y) - round_.y * dFdx(round_.x)) * dFdy(along) - (round_.x * dFdy(round_.y) - round_.y * dFdy(round_.x)) * dFdx(along);
+	turn *= (dFdx(seen.x) * dFdy(seen.y) - dFdy(seen.x) * dFdx(seen.y)) * (flip > 0.5 ? -1.0 : 1.0);
+	if (what > 0.25 ? dot(normalize(way), CAM) < 0.06 || face < -0.35 : turn > 0.0 && face < 0.35) discard;
 	if (edges > 0.5 && flip < 0.5 && behind(at)) discard;
 	int row = 0;
 	float off = 0.0, ao = 1.0;
@@ -177,10 +191,8 @@ void fragment() {
 		// (wet to a hand's breadth over the water, in three steps; and the thin broken line of light where it touches him)
 		if (inside < 0.5 && over < 15.0) c *= over < 4.0 ? 0.56 : over < 9.0 ? 0.70 : 0.86;
 		if (inside < 0.5 && over < clamp(1.7 * steep, 0.6, 2.4) && h(vec2(floor(at.x / 6.0 + 0.4 * sin(clock * 1.1 + at.x * 0.1)), floor(clock * 1.7))) > 0.20) c = mix(c, g > 0.25 ? vec3(1.0, 0.870, 0.580) : vec3(0.560, 0.545, 0.700), 0.80);
-		// (the enemy's edge, one dot)
-		vec2 e = vec2(dFdx(face), dFdy(face));
-		if (what < 0.25 && face / max(0.0001, length(e)) < 1.1) c = c * 0.5 + vec3(1.0, 0.31, 0.541) * 0.5;
 		c = mix(c, vec3(1.0, 0.72, 0.5), hurt * step(2.5, float(tone)) * 0.75 * step(abs(along - hurt_at), 0.085));
 	}
 	COLOR = vec4(c, 1.0);
+	}
 }

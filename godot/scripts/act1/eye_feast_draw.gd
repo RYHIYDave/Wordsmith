@@ -298,9 +298,12 @@ class Limb extends RefCounted:
 	## (itself upside down in the water)
 	var flips: Array = []
 	var flip: ShaderMaterial
+	## (the enemy's edge round it: itself once more, a dot wider, under all of it)
+	var rims: Array = []
+	var rim: ShaderMaterial
 
 	func set_on(v: bool) -> void:
-		for r in runs + flips:
+		for r in runs + flips + rims:
 			if is_instance_valid(r):
 				r.visible = v
 
@@ -321,6 +324,15 @@ static func _limb(kind: String, stands: Node2D, S: Vector2) -> Limb:
 		r.set_meta("mon", true)
 		stands.add_child(r)
 		L.runs.append(r)
+	L.rim = L.mat.duplicate()
+	L.rim.set_shader_parameter("outline", 1.25)
+	for q in L.runs:
+		var r := Run.new()
+		r.meshes = q.meshes
+		r.material = L.rim
+		r.set_meta("mon", true)
+		stands.add_child(r)
+		L.rims.append(r)
 	# (his tongue too: its foot stands in the water between his halves)
 	if FenWater.ON and G["place"] != null and is_instance_valid(G["place"]) and G["place"].mirrors != null:
 		L.flip = L.mat.duplicate()
@@ -421,7 +433,7 @@ static func close() -> void:
 				G["pics"][k].get_meta("twin").queue_free()
 			G["pics"][k].queue_free()
 	for k in G["limbs"]:
-		for r in G["limbs"][k].runs + G["limbs"][k].flips:
+		for r in G["limbs"][k].runs + G["limbs"][k].flips + G["limbs"][k].rims:
 			if is_instance_valid(r):
 				r.queue_free()
 	if G["place"] != null and is_instance_valid(G["place"]):
@@ -583,6 +595,19 @@ static func lay(L: Limb, P: PackedVector3Array, R: PackedFloat32Array, U: Packed
 		if r.way != w:
 			r.way = w
 			r.queue_redraw()
+	# (its edge under all of it, as far back as the furthest piece of it stands)
+	var back := INF
+	for c in n:
+		back = minf(back, L.runs[c].position.y)
+	for k in ["J", "D", "mid", "edges", "bites", "bitten", "isle"]:
+		L.rim.set_shader_parameter(k, L.mat.get_shader_parameter(k))
+	for c in n:
+		var r: Run = L.rims[c]
+		r.visible = true
+		r.position = Vector2(L.runs[c].position.x, back - 1.0)
+		if r.way != L.runs[c].way:
+			r.way = L.runs[c].way
+			r.queue_redraw()
 	if L.flip != null:
 		for k in ["J", "D", "mid"]:
 			L.flip.set_shader_parameter(k, L.mat.get_shader_parameter(k))
@@ -591,6 +616,8 @@ static func lay(L: Limb, P: PackedVector3Array, R: PackedFloat32Array, U: Packed
 			var r: Run = L.flips[c]
 			if not is_instance_valid(r):
 				continue
+			# (where the stone is: left at the world's corner, it was never in the picture, and none of it was drawn)
+			r.position = G["mid"].round()
 			# (what is mirrored under the stone, or so deep that nothing is seen of it, is not drawn)
 			var i0 := int(c * 32.0 / n)
 			var i1 := mini(32, int((c + 1) * 32.0 / n) + 1)
@@ -800,6 +827,7 @@ static func _tongue(e: Vector3, root: Vector3, slack: float, t: float, arch := 1
 			R[i] *= 1.0 - 0.72 * pow(maxf(0.0, i / 32.0 - 0.80) / 0.20, 1.6) + 0.10 * sin(i * 2.3) * sm(0.8, 0.95, i / 32.0)
 		U[i] = Vector3(0, -0.4, 1) if limp <= 0.0 else Vector3(0, -1, 0.05)
 	L.mat.set_shader_parameter("limp", limp)
+	L.rim.set_shader_parameter("limp", limp)
 	if L.flip != null:
 		L.flip.set_shader_parameter("limp", limp)
 	lay(L, P, R, U, over)
@@ -861,7 +889,8 @@ static func _light(dt: float) -> void:
 			var c_ := W(G["f"].isle["u"], G["f"].isle["v"])
 			L = Vector4(c_.x, 74.0, c_.z - 26.0, L.w)
 		elif him != null and him.visible and him.own != null and not G.get("inside", false):
-			w = float(THROAT.get(G.get("him_g", ""), 0.0))
+			# (in his entrance his light is his eye's alone: none before it is seen, none when his jaws have shut over it)
+			w = float(THROAT.get(G.get("him_g", ""), 0.0)) if G["f"].mode != "comes" else 0.0
 			if w > 0.0:
 				var at: Vector3 = him.own.get_shader_parameter("at")
 				L = Vector4(at.x, maxf(at.y, -40.0) + 210.0, at.z + 20.0, L.w)
@@ -892,6 +921,8 @@ static func _light(dt: float) -> void:
 		q.mat.set_shader_parameter("hill", hill_)
 		q.mat.set_shader_parameter("run", runs if k == "arm" else 0.0)
 		q.mat.set_shader_parameter("inside", 1.0 if G.get("inside", false) else 0.0)
+		for k_ in ["clock", "hill", "inside"]:
+			q.rim.set_shader_parameter(k_, q.mat.get_shader_parameter(k_))
 		if q.flip != null:
 			q.flip.set_shader_parameter("eye", L)
 	var P = G["place"]
