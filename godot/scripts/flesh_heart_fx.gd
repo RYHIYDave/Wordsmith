@@ -42,7 +42,8 @@ var lines: Array = []
 var glows := 0.5
 var heart_scr := Vector2.ZERO
 var alive := 2.0
-var hop := 0.0
+## (how bright the bones and vessels in the floor are of themselves: his end lets them go dark)
+var dim := 1.0
 
 
 func _init(p) -> void:
@@ -411,9 +412,12 @@ uniform float alive = 2.0;
 uniform float lump = -1.0;
 uniform float chain[8];
 uniform float hk = 0.0;
+uniform vec4 lamp = vec4(0.0);
+uniform float dim = 1.0;
 varying vec4 tint;
+varying vec2 px;
 float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
-void vertex() { tint = COLOR; }
+void vertex() { tint = COLOR; px = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
 void fragment() {
 	vec4 t = texture(TEXTURE, UV);
 	if (t.a < 0.01) { discard; }
@@ -437,6 +441,10 @@ void fragment() {
 	// (the heart's light on it: nearer, brighter, a little rose)
 	float o = hk / (1.0 + k * k * 4.5);
 	c.rgb = mix(c.rgb * (0.72 + 0.42 * o), vec3(1.0, 0.45, 0.5) * l * 1.5, clamp(0.34 * o, 0.0, 0.45) * (1.0 - d));
+	// (his own fire on it, where he is; and the ruins go dark round him)
+	float q = clamp(1.0 - length((px - lamp.xy) / vec2(lamp.z, lamp.z * 0.55)), 0.0, 1.0) * lamp.w;
+	q = floor(q * 7.0 + 0.6 * z) / 7.0;
+	c.rgb = c.rgb * dim + (vec3(1.0, 0.34, 0.42) * (l * 0.95 + 0.05)) * q;
 	COLOR = c * tint;
 }
 """
@@ -493,6 +501,14 @@ func end(dt: float) -> void:
 	_chest_ink.set_shader_parameter("beat", beat)
 	_chest_ink.set_shader_parameter("alive", alive)
 	_chest_ink.set_shader_parameter("hk", glows)
+	_chest_ink.set_shader_parameter("dim", dim)
+	# (the nearest lamp of his: he himself comes first in the list, or none)
+	var L := Vector4.ZERO
+	for q in lights:
+		if q["col"].b > 0.12 and q["col"].r > 0.9 and q["col"].g < 0.5:
+			var p := Iso.to_screen(q["at"].x, q["at"].y)
+			L = Vector4(p.x, p.y, float(q["r"]) * 0.8, minf(1.0, float(q["k"]) * 0.62))
+	_chest_ink.set_shader_parameter("lamp", L)
 	_chest_ink.set_shader_parameter("lump", lump.y if lump.x >= 0.0 else -1.0)
 	if lump.x >= 0.0:
 		# (his lump comes along the trunk and the branch it is on)

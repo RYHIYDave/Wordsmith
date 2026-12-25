@@ -97,6 +97,7 @@ func _process(dt: float) -> void:
 	fx.heart_scr = fx.scr(Vector3(from.x, from.y, high + HeartFx.MID))
 	fx.light_at = from
 	fx.alive = lerpf(1.25, -0.25, clampf((t - 1.2) / 1.7, 0.0, 1.0))
+	fx.dim = lerpf(1.0, 0.5, ai.smooth((t - 1.6) / 1.2) * (1.0 - ai.smooth((t - 6.2) / 0.8)))
 	fx.foots = clampf(1.0 - (t - 1.2) / 1.4, 0.0, 1.0)
 	fx.dark_to = 1.0 if t < 6.2 else 0.0
 	var i := mini(int(t * float(E["fps"])), E["step"].size() - 1)
@@ -123,7 +124,7 @@ func _process(dt: float) -> void:
 	_heart(gone, hero)
 	if gone > 0.0 and fx.net != null:
 		fx.net.modulate.a = 1.0 - gone
-	var spots: Array = [[at, 44.0, 230.0, 0.55 + 0.45 * fire]]
+	var spots: Array = [[at, 44.0, 190.0, 0.55 + 0.45 * fire]]
 	if hero != null:
 		spots.append([hero.world, 30.0, 150.0, 1.0])
 	fx.shut_out(spots)
@@ -201,7 +202,9 @@ func _rib(r: int, u: float, gone: float, hero) -> void:
 		var w: float = q.y * fx.T3
 		var z: float = maxf(q.z, -8.0)
 		P.append(Vector3(q.x, w * cos(an) + s * z * sin(an), z * cos(an) - s * w * sin(an)))
-	var grey := 0.55 * clampf((t - 1.2) / 1.4, 0.0, 1.0)
+	var grey := 0.8 * clampf((t - 1.2) / 1.4, 0.0, 1.0)
+	var down := lerpf(1.0, 0.66, ai.smooth((u - 0.3) / 1.0) * (1.0 - ai.smooth((t - 6.2) / 0.8)))
+	col = Color(down, down, down * 1.04, col.a)
 	# (it strikes, and is in two: the piece with the point leaps and turns, and lies)
 	for half in ([0] if since < 0.0 else [1, 2]):
 		var C: Array = []
