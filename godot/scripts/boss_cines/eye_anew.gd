@@ -501,7 +501,7 @@ void fragment() {
 				eye = high.lerp(Vector3(at.x, 98.0, at.z), e(HOME, SHUT, t))
 				how = "half" if t < HOME + 0.2 else "shut"
 			Show.G["eye"] = eye
-			_neck(eye, k, 26.0)
+			Show._neck(eye, k, 26.0, t)
 			# (held level, so that all of it is seen: its look goes down over the stone to him)
 			Show._great(eye, eye + Vector3(clampf(hero.x - eye.x, -60.0, 60.0), -26.0, 100.0), how, "great", at.z + 80.0 if within else INF)
 			if t > HOME + 0.2:
@@ -555,31 +555,6 @@ void fragment() {
 			for s_ in [-1.0, 1.0]:
 				Show.ring(Vector3(at.x + s_ * 172.0, 0.0, at.z - 66.0), 146.0, 0.62)
 			Show.ring(Vector3(at.x + 14.0, 0.0, at.z + 4.0), 46.0, 0.55)
-
-	## Its tongue: out of the water under it, up in one slow S; never a heap of it.
-	func _neck(eye: Vector3, grown: float, over: float) -> void:
-		var L = Show.limb("tongue", "tongue")
-		# (thick where it leaves his throat, to the left in one bow, up behind the eye: the approved picture's line; low, all of it is squeezed together)
-		var W0 := [Vector3(18, -78, 2), Vector3(13, -33, 7), Vector3(1, 3, 13), Vector3(-21, 32, 19), Vector3(-46, 61, 23), Vector3(-53, 92, 27), Vector3(-34, 121, 32), Vector3(-4, 148, 50)]
-		var base_ := Vector3(eye.x + 4.0, 0.0, eye.z - 66.0)
-		var tall := clampf((eye.y + 78.0) / 226.0, 0.05, 1.3)
-		var Q := []
-		for i in W0.size():
-			var w0: Vector3 = W0[i]
-			var u := i / 7.0
-			Q.append(Vector3(base_.x + w0.x * lerpf(0.4, 1.0, grown) + (7.0 * sin(t * 1.9 + u * 3.0)) * sin(u * PI), -78.0 + (w0.y + 78.0) * tall, base_.z + w0.z))
-		Q[7] = eye + Vector3(0, 0, -14.0)
-		var P := PackedVector3Array()
-		var R := PackedFloat32Array()
-		var U := PackedVector3Array()
-		for i in 33:
-			var g := i / 32.0 * 7.0
-			var k := mini(6, int(g))
-			P.append((Q[k] as Vector3).cubic_interpolate(Q[k + 1], Q[maxi(0, k - 1)], Q[mini(7, k + 2)], g - k))
-			R.append(lerpf(40.0, 22.0, pow(i / 32.0, 0.8)))
-			U.append(Vector3(0, -0.4, 1))
-		Show.lay(L, P, R, U, over)
-		Show.G["tongue"] = P
 
 	## (the water swells over what comes, and closes over what goes: eye_feast_draw.gd `heave`)
 	func _heave(k: String, now: bool, at: Vector3, how: String) -> void:

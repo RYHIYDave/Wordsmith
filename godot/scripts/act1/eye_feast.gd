@@ -711,6 +711,9 @@ func _spit(dt: float, p: Vector2, _dodging: bool, ev: Array) -> void:
 	if t > float(SPIT["rise"]) and not mv.get("chews", false):
 		mv["chews"] = true
 		ev.append({"t": "chews"})
+	if t >= out - 0.26 and not mv.get("throws", false):
+		mv["throws"] = true
+		ev.append({"t": "throws"})
 	if t >= out and not mv.get("flew", false):
 		mv["flew"] = true
 		spat += 1

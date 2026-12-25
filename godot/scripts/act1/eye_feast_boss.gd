@@ -327,20 +327,20 @@ func _handle(m, S: Vector2, ev: Array) -> void:
 			m.mgr.used["eye_" + t] = m.mgr.used.get("eye_" + t, 0) + 1
 		Show.told(m, S, f, e)
 		_heard(m, e)
-		var by2 := {"armHit": 11.0, "bites": 18.0, "falls": 12.0, "wreck": 9.0, "jams": 15.0, "cracks": 5.0, "eyeStrikes": 11.0, "sinks": 14.0, "biteWarn": 4.0, "drinks": 5.0, "waveRolls": 12.0,
+		var by2 := {"armHit": 11.0, "bites": 18.0, "falls": 12.0, "wreck": 12.0, "spits": 5.0, "jams": 15.0, "cracks": 5.0, "eyeStrikes": 11.0, "sinks": 14.0, "biteWarn": 4.0, "drinks": 5.0, "waveRolls": 12.0,
 			"gulp": 14.0, "eyeHit": 9.0, "clenches": 9.0, "rakes": 6.0, "breaksUp": 7.0, "swallow": 6.0}
 		if by2.has(t):
 			hero.kick(by2[t])
-		# (the blow of his arm: the game holds its breath for a tenth of a second)
-		if t == "armHit" and m.mgr.fx != null and is_instance_valid(m.mgr.fx):
+		# (his arm, and what he spat, come down: the game holds its breath for a tenth of a second)
+		if t in ["armHit", "wreck"] and m.mgr.fx != null and is_instance_valid(m.mgr.fx):
 			m.mgr.fx.hold_for(0.1)
 
 
 ## HIS SOUNDS (docs/audit/2026-12-24/sounds/eye/HOW.md on the branch they came from): what is told -> [the sound, dB, seconds after it is told]. They carry
 ## their own level. Loops, and what must begin before it is told: `_goes`.
 const SAYS := {"armUp2": [["eyf_armup", 0.0, 0.0]], "armHit": [["eyf_armfall", 0.0, 0.0]], "armSweeps": [["eyf_drag", 0.0, 0.0]], "biteWarn": [["eyf_knock", 0.0, 0.0]], "teeth": [["eyf_bite", 0.0, 0.0]],
-	"falls": [["eyf_fallback", 0.0, 0.0]], "jams": [["eyf_bite", -4.2, 0.0], ["eyf_jam", 0.0, 0.12]], "cracks": [["eyf_snap", 0.0, 0.23]], "chews": [["eyf_chew", 0.0, 0.0]], "spits": [["eyf_spit", 0.0, 0.0]],
-	"wreck": [["eyf_wreck", 0.0, 0.0]], "eyeStrikes": [["eyf_strike", 0.0, 0.0]], "rakes": [["eyf_rake", 0.0, 0.0]], "drinks": [["eyf_drink", 0.0, 0.0]], "waveComes": [["eyf_wavelow", 0.0, 0.0]],
+	"falls": [["eyf_fallback", 0.0, 0.0]], "jams": [["eyf_bite", -4.2, 0.0], ["eyf_jam", 0.0, 0.12]], "cracks": [["eyf_snap", 0.0, 0.23]], "chews": [["eyf_chew", 0.0, 0.0]], "throws": [["eyf_spit", 0.0, 0.0]],
+	"wreck": [["eyf_wreck", 0.0, 0.0], ["eyf_timber", -5.0, 0.10]], "eyeStrikes": [["eyf_strike", 0.0, 0.0]], "rakes": [["eyf_rake", 0.0, 0.0]], "drinks": [["eyf_drink", 0.0, 0.0]], "waveComes": [["eyf_wavelow", 0.0, 0.0]],
 	"waveComes2": [["eyf_wave", 0.0, 0.0]], "breaksUp": [["eyf_knock", 0.0, 0.0]], "sinks": [["eyf_breakup", 0.0, 0.0]], "swallow": [["eyf_loom", 0.0, 0.0], ["eyf_swallow", 0.0, 1.12]],
 	"beats": [["eyf_stomach", 0.0, 0.0]], "clenches": [["eyf_clench", 0.0, 0.0]], "eyeWarn": [["eyf_aim", 0.0, 0.42]], "eyeHit": [["eyf_strike", 0.0, 0.0]]}
 ## The hero's own noise and the hall's air stand back while he fights.

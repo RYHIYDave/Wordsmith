@@ -169,7 +169,7 @@ func _feast(dt: float) -> void:
 			var k: String = f2.mv.get("k", "")
 			if k in ["spit", "eye"]:
 				# (all of him under his bar, his lid clear of it, and the hero over the buttons)
-				at = Vector2((float(f2.mv["u"]) - 8.5) * 22.0, -234.0)
+				at = Vector2((float(f2.mv["u"]) - 8.5) * 22.0, -242.0)
 				want = 0.70
 				pull = 0.12
 				fast = 5.0

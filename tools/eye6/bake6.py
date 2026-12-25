@@ -6,8 +6,9 @@ def wide(i,b):
     """for each point of a half: how much of it is gum when he is shut; how much moss is left there"""
     from rig6 import LEN,tall,prof,bend,lip_u,lip_w,WW,sm; from sdf import cKDTree,fbm; s=1/LEN; hh=tall[i]; v_=np.linspace(-150,hh*.97,400); LP=np.stack([lip_u(1)-bend(v_,hh),v_,WW*prof(v_,hh)*lip_w(1)],1)*s; dl,_=cKDTree(LP).query(b['v'].astype(float),workers=4); n=fbm(b['rest'].astype(np.float32)*1.5+70,3); x=b['v'][:,1]/s/hh
     return np.clip(1-(dl-.50-.34*n)/.10,0,1),sm(.34,.78,x+.30*fbm(b['rest'].astype(np.float32)*.8+40,2))
-def throat(a,box,P):
+def throat(a,box,P,wide=0):
     """what is seen between his teeth while he is shut: a curtain of dark throat close behind them, never the water in him or behind him"""
+    if wide: return a          # (open, but not yet torn: under the arch of his jaws one sees the water that stands in his mouth)
     if P.hill<.80: return a
     from rig6 import prof,WW,TALL; from scipy import ndimage as ni; al=a['al']; H,W=al.shape; yy,xx=np.mgrid[:H,:W]; X=(box[0]+xx+.5)/DPU; U=-(box[1]+yy+.5)/DPU; h=TALL(1,P.hill); y=np.full((H,W),-2.4)
     for _ in range(12): D=(y-.5*U)/.8660254; Z=.8660254*U-.5*D; y=.5*y+.5*(-(WW*prof(np.clip(Z*44-24,-30,h*.97),h,P.hill)*.84-12)/44)
@@ -43,5 +44,5 @@ if __name__=='__main__':
     for i,n in enumerate(names):
         f=f'{out}/{n}.npz'
         if i%of!=part or os.path.exists(f): continue
-        t=time.time(); S=shots6.SHOTS[n]; P=P6(**S['pose']); H.pose(P); low=S.get('low',-.25); box=bounds(H.all,low); a=throat(shoot(box,P.eye),box,P); np.savez_compressed(f+'.tmp.npz',eye=np.array(P.eye if P.eye else (np.nan,)*3,float),box=np.array(box),low=low,**a); os.replace(f+'.tmp.npz',f); say(n,box,round(time.time()-t,1))
+        t=time.time(); S=shots6.SHOTS[n]; P=P6(**S['pose']); H.pose(P); low=S.get('low',-.25); box=bounds(H.all,low); a=throat(shoot(box,P.eye),box,P,S.get('dark',0)); np.savez_compressed(f+'.tmp.npz',eye=np.array(P.eye if P.eye else (np.nan,)*3,float),box=np.array(box),low=low,**a); os.replace(f+'.tmp.npz',f); say(n,box,round(time.time()-t,1))
     say('ALL DONE')

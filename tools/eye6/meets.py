@@ -12,7 +12,7 @@ def sheet(g,i,lay):
     k=(man['groups'][g]['file'],i,lay)
     if k not in _raw: at,n,w,h=man['groups'][g]['lays' if lay else 'sheets'][i][:4]; b=open(f"{ROOT}/{k[0]}",'rb').read()[at:at+n]; _raw[k]=np.frombuffer(brotli.decompress(b),np.uint8).reshape(h,w)
     return _raw[k]
-def pic(src,groups=('looms','gape','split','rise','shut','chew')):
+def pic(src,groups=('looms','gape','split','rise','shut','chew','spit')):
     """its dots: across, how high over his own foot, how far toward us (lengths), where in the picture"""
     k=tuple(int(v) for v in src)
     if k in _pics: return _pics[k]

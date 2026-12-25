@@ -21,8 +21,9 @@ CHEW=[pose('c1l',(5,5),.05,-.045,1.),pose('c2l',(15,8),.03,-.055,1.),pose('c3l',
 GROUPS['chew']=(15,[(n,0,0) for n in CHEW])
 # HE SPITS: drawn back, what he swallowed comes up in him; straining, his jaws give; thrown forward and flat open; and back to how he stands open
 BACK=[pose(f'g{i}',6+.5*i,l,0.,1.) for i,l in enumerate((-.02,-.10,-.18,-.25,-.30))]+[pose('g5',13,-.32,0.,.92),pose('g6',20,-.33,0.,.74),pose('g7',28,-.32,0.,.50)]
-THROW=[pose('t0',42,-.17,0.,.20),pose('t1',58,.03,0.,.06),pose('t2',73,.21,0.,0.),pose('t3',83,.35,0.,0.),pose('t4',87,.42,0.,0.)]
-AFTER=[pose('u0',82,.37,0.,0.),pose('u1',74,.27,0.,0.),pose('u2',67,.17,0.,0.),pose('u3',61,.10,0.,0.)]
+THROW=[pose('t0',40,-.17,0.,.24),pose('t1',52,.06,0.,.06),pose('t2',62,.27,0.,0.),pose('t3',68,.44,0.,0.),pose('t4',70,.53,0.,0.)]
+AFTER=[pose('u0',68,.44,0.,0.),pose('u1',65,.31,0.,0.),pose('u2',62,.19,0.,0.),pose('u3',60,.11,0.,0.)]
+for n in ('c2l','c3l','c4l','c2r','c3r','c4r','g5','g6','g7','t0'): SHOTS[n]['dark']=1          # (no curtain between his teeth: bake6.py `throat`)
 GROUPS['spit']=(30,[(n,0,0) for n in BACK+THROW+AFTER])
 GROUPS['split']=(15,[(F(o),0,0) for o in (8,11,20,33,49,66,66,62)])
 GROUPS['gape']=(8,[(F([58,60,58,56][i%4]),5*s8(i,8,1),.010*s8(i,8,2)) for i in range(8)])

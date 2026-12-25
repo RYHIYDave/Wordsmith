@@ -38,3 +38,7 @@ In this chat:
   and then: "Last a few seconds"
   Read as: THE NEW SEQUENCE 7: one big pink laser out of his eye, on the stone; it follows the hero for a few seconds, a little slower than he runs: who keeps running is safe, who stands still is burnt.
   First as his second half begins. Built when its turn comes, after sequence 6.
+- By 12:48, while sequence 3 was being made: "Does him throwing the cart have any effect on the fight?"
+  Answered from the rules: it hurts and knocks back where it lands, and skids on; it stays and is in the way; and where he bites on it his jaws jam for five seconds, his eye bare (also when both arms rake
+  it into his mouth). His answer: "👍"
+  Read as: the cart stays as it is. Not yet a yes to how the sequence looks: he has not seen it.
