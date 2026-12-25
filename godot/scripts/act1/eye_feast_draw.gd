@@ -1356,7 +1356,7 @@ static func _lashes(f, M: Dictionary, t: float, dt: float) -> void:
 			_ripples(at, open_, 1.0 if t < a + 0.1 or t >= goes and t < hit + 0.3 or pull > 0.5 else 0.62)
 	# --- the eye, and the tongue it is on ---
 	var from_ := a + 0.14
-	if t < from_ or t >= home and open_ <= 12.0:
+	if t < from_ or t >= home and open_ <= 16.0:
 		return
 	var foot := Vector3(x_of(M) + 10.0, 0.0, -382.0)
 	var hero := W(G["hero"].x, G["hero"].y, 34.0)
@@ -1406,8 +1406,8 @@ static func _lashes(f, M: Dictionary, t: float, dt: float) -> void:
 		# DRAWN HOME
 		var q := minf(1.0, (t - free) / (home - free))
 		var w := sm(-0.12, 1.0, q)
-		# (his jaws shut over it as he goes under)
-		var in_ := foot + Vector3(0.0, 98.0 + (lift if t >= home else 0.0), 6.0)
+		# (there his jaws shut over it; never so low that what hangs from it is in the water)
+		var in_ := foot + Vector3(0.0, 98.0, 6.0)
 		var over := spot.lerp(in_, 0.55) + Vector3(0.0, 200.0, 0.0)
 		e = spot.lerp(over, w).lerp(over.lerp(in_, w), w)
 		how = "hurt" if q < 0.22 else ("half" if q < 0.6 else "shut")
