@@ -29,6 +29,8 @@
 // right pillar broken; q4 the near pillar put out and his shield broken; q5 the slam, just clear; q6 the slam, lying, struck; q7 the
 // gaze from his new place; q8 his eye struck.
 
+import { EYE_ANEW } from './eye_anew';
+import { blinkAt } from './eye_moves';
 import { STONE, TONGUE_RISEN, weaveTongue } from './eye_colossus';
 import type { ColossusAnim, ColossusPose } from './eye_colossus';
 import { QUAY, STONE_BOX, UNIT } from './eye_arms';
@@ -169,7 +171,11 @@ export function slamAnim(f: number, t: number, at: readonly number[], hits: read
     path = mixPath(stand, rear, w).map((q, i) => {
       const u = (i / 12) ** 2;
       const shiv = sm(10, 18, f) * 2.2 * u;
-      return [q[0] + shiv * (h1(f, 901 + i) * 2 - 1), q[1] - 10 * u * sm(12, SLAM.wind, f), q[2] + 6 * u * sm(12, SLAM.wind, f) + shiv * (h1(f, 931 + i) * 2 - 1), q[3]];
+      // (painted again: reared further, up and back, before it is thrown down)
+      const more = EYE_ANEW.on ? u * (0.7 * w + 0.3 * sm(12, SLAM.wind, f)) : 0;
+      // (and in an S, a neck drawn back to strike, never a straight stalk)
+      const bend = EYE_ANEW.on ? 40 * Math.sin((i / 12) * Math.PI * 1.75) * Math.min(1, i / 3) * w : 0;
+      return [q[0] + bend + shiv * (h1(f, 901 + i) * 2 - 1), q[1] - 10 * u * sm(12, SLAM.wind, f) - 24 * more, q[2] + 62 * more + 6 * u * sm(12, SLAM.wind, f) + shiv * (h1(f, 931 + i) * 2 - 1), q[3]];
     });
   } else if (f < SLAM.hit) {
     // (whipped over: most of the way down, flung forward and high, out before his jaws)
@@ -203,9 +209,14 @@ export function slamAnim(f: number, t: number, at: readonly number[], hits: read
     });
   }
   const eye = tipEye(path);
-  let lids = slamLids(f);
+  // (painted again: wound up, wide open and on the hero till the last: the eye is what is thrown)
+  const glares = EYE_ANEW.on && f < SLAM.wind;
+  // (and thrown down: squeezed as it hits, then open again on the hero as it lies there, where his blows reach it)
+  const lies = EYE_ANEW.on && f >= SLAM.hit && f < SLAM.up;
+  let lids = glares ? 1 : lies ? 0.2 + 0.7 * sm(SLAM.hit + 2, SLAM.hit + 9, f) : slamLids(f);
+  if (EYE_ANEW.on && f >= SLAM.up) lids = Math.max(lids, 0.9);
   for (const hf of hits) if (f >= hf && f < hf + 6) lids = 0.02;
-  const gaze = f >= SLAM.hit && f < SLAM.up ? norm([0.1, 0.85, -0.5]) : lookAt(eye, f < SLAM.hit ? at : null);
+  const gaze = lies ? norm([0.05, 0.95, -0.12]) : f >= SLAM.hit && f < SLAM.up ? norm([0.1, 0.85, -0.5]) : glares ? norm([(at[0] - eye[0]) * 0.0012, 0.95, 0.12]) : lookAt(eye, f < SLAM.hit ? at : null);
   return { ...S, tongue: path, eye, gaze, lids, swell: f >= SLAM.hit && f < SLAM.hit + 3 ? 0.9 : 1 };
 }
 
@@ -510,7 +521,7 @@ export function p3StandTongue(c: number): EyeLayer {
   const S = standAnim(t);
   const path = p3Tongue(t);
   const eye = tipEye(path);
-  return tongueLayer(`T.p.${pad(c)}`, { ...S, tongue: path, eye, gaze: lookAt(eye, null), lids: 1 });
+  return tongueLayer(`T.p.${pad(c)}`, { ...S, tongue: path, eye, gaze: lookAt(eye, null), lids: 1, ...(EYE_ANEW.on ? { haw: blinkAt(t) } : {}) });
 }
 /** His drool in phase 3: the spittle strung across his maw torn away by his tongue thrust out through it as he hauls himself up (long
  *  ago, never knitting again while it droops there); the rest of his drool and his drips as ever. */

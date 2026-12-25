@@ -1,0 +1,120 @@
+## THE LIGHT IN THE CENSOR'S HALL, as his own fight has it (act2/censor_fight.gd; CENSOR_ANEW, off): what there is of the day, whose eyes are open, where the
+## grey has gone and how far the flood. The fight changes it; the marks ask it where ink dries (`lit`); censor_anew_hall.gd shows it.
+##   THE DAY falls in FIVE SHAFTS side by side; he strikes them out one by one (`shafts`, 1 whole, 0 gone).
+##   TEN GROUPS OF BUSTS stand on the floor. Struck in the third act, one opens its eyes: A BEAM along the floor, that turns slowly after him.
+extends RefCounted
+
+## Where each group stands (tiles), and those of its faces that were struck out: [x, y, height].
+const GROUPS := [
+	[Vector2(25.5, 20.5), [[25.27, 20.71, 1.14], [25.73, 20.29, 1.32]]],
+	[Vector2(40.5, 20.5), [[40.25, 20.77, 1.1], [40.28, 20.28, 1.56]]],
+	[Vector2(22.5, 24.0), [[22.27, 23.71, 1.14], [22.25, 24.77, 1.1], [22.28, 24.28, 1.56]]],
+	[Vector2(43.7, 24.0), [[43.27, 23.71, 1.14], [43.25, 24.77, 1.1], [43.28, 24.28, 1.56]]],
+	[Vector2(22.2, 29.0), [[21.73, 28.29, 1.32], [22.25, 29.77, 1.1], [22.28, 29.28, 1.56]]],
+	[Vector2(43.9, 29.0), [[43.25, 28.77, 1.1], [43.28, 28.28, 1.56], [44.27, 29.71, 1.14]]],
+	[Vector2(22.5, 34.0), [[22.25, 33.77, 1.1], [22.28, 33.28, 1.56], [22.25, 34.77, 1.1]]],
+	[Vector2(43.9, 34.0), [[43.25, 33.77, 1.1], [43.28, 33.28, 1.56], [44.25, 34.77, 1.1]]],
+	[Vector2(22.2, 39.0), [[22.27, 38.71, 1.14], [22.25, 39.77, 1.1], [22.28, 39.28, 1.56]]],
+	[Vector2(43.9, 39.0), [[43.25, 38.77, 1.1], [43.28, 38.28, 1.56], [44.25, 39.77, 1.1]]],
+]
+const SHAFTS := 5
+## The day's way over the floor for each unit it falls (solid_place.gd FALL); one shaft's breadth, tiles.
+const FALL := Vector2(1.25, -0.52)
+const BROAD := 1.8
+const MOST := 3
+const BEAM := {"long": 17.0, "near": 0.4, "far": 1.15, "wakes": 0.4, "opens": 0.3, "shuts": 0.25, "turns": 16.0}
+
+var shafts: Array = [1.0, 1.0, 1.0, 1.0, 1.0]
+## (how plainly the shafts are seen in the air: while he strikes at them)
+var shown := 0.0
+var dark := 0.0
+var night := false
+## Whose eyes are open: {g: which group, dir: the way it looks, t: since it was struck, shut: since it was painted over, or -1}.
+var beams: Array = []
+var grey := {}
+var flood := {}
+## (he is dead, so long: every face looks at him, there where he stands)
+var over := -1.0
+var over_at := Vector2.ZERO
+
+
+## How far beam `b` has opened, 0 to 1.
+static func opened(b: Dictionary) -> float:
+	var k := clampf((float(b["t"]) - float(BEAM["wakes"])) / float(BEAM["opens"]), 0.0, 1.0)
+	if float(b["shut"]) >= 0.0:
+		k = minf(k, 1.0 - clampf(float(b["shut"]) / float(BEAM["shuts"]), 0.0, 1.0))
+	return k
+
+
+## Whether a face's eyes light the floor at `w`.
+func lit(w: Vector2, more := 0.0) -> bool:
+	for b in beams:
+		var k := opened(b)
+		if k <= 0.3:
+			continue
+		var d: Vector2 = w - GROUPS[int(b["g"])][0]
+		var u: float = d.dot(b["dir"])
+		if u > 0.2 and u < float(BEAM["long"]) and absf(d.cross(b["dir"])) < lerpf(float(BEAM["near"]), float(BEAM["far"]), u / float(BEAM["long"])) * k + more:
+			return true
+	return false
+
+
+func open_at(g: int):
+	for b in beams:
+		if int(b["g"]) == g and float(b["shut"]) < 0.0:
+			return b
+	return null
+
+
+## The group a blow at `at`, so wide, reaches; -1: none.
+static func near(at: Vector2, rad: float) -> int:
+	var best := -1
+	var bd := rad + 0.95
+	for i in GROUPS.size():
+		var d: float = at.distance_to(GROUPS[i][0])
+		if d < bd:
+			bd = d
+			best = i
+	return best
+
+
+func wake(g: int, toward: Vector2) -> void:
+	if open_at(g) != null:
+		return
+	beams = beams.filter(func(b): return int(b["g"]) != g)
+	var open := beams.filter(func(b): return float(b["shut"]) < 0.0)
+	if open.size() >= MOST:
+		open[0]["shut"] = 0.0
+	beams.append({"g": g, "dir": (toward - GROUPS[g][0]).normalized(), "t": 0.0, "shut": -1.0})
+
+
+func step(dt: float, at: Vector2, follow: bool) -> void:
+	dark = move_toward(dark, 1.0 if night and over < 0.0 else 0.0, dt / 1.2)
+	for b in beams:
+		b["t"] += dt
+		if float(b["shut"]) >= 0.0:
+			b["shut"] += dt
+		elif follow:
+			var to: Vector2 = at - GROUPS[int(b["g"])][0]
+			var most := deg_to_rad(float(BEAM["turns"])) * dt
+			b["dir"] = (b["dir"] as Vector2).rotated(clampf((b["dir"] as Vector2).angle_to(to), -most, most)).normalized()
+	beams = beams.filter(func(b): return float(b["shut"]) < float(BEAM["shuts"]))
+
+
+## THE LEE OF A BUST: whether one stands close before `h`, between him and `from`.
+static func lee(from: Vector2, h: Vector2) -> bool:
+	for g in GROUPS:
+		var c: Vector2 = g[0]
+		var far: float = from.distance_to(c)
+		if far < 0.5 or h.distance_to(c) > 3.8:
+			continue
+		var f := (c - from) / far
+		var d := h - from
+		if d.dot(f) > far - 0.2 and absf(d.cross(f)) < 1.05 * d.dot(f) / far:
+			return true
+	return false
+
+
+## Where shaft `i` comes down over the floor at `x`: its middle there. `sun`: where the day is now (faces_anew.gd _sun_now: p, y).
+static func shaft_y(i: int, x: float, sun: Vector2) -> float:
+	return sun.y + FALL.y * (x - sun.x) / FALL.x + (i - (SHAFTS - 1) / 2.0) * BROAD

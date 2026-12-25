@@ -62,7 +62,7 @@ func _process(dt: float) -> void:
 		if OneFloor.ONE_FLOOR == 2 and OneFloor.here(main):
 			return
 		var boss = _boss()
-		if boss != null and boss.dead:
+		if boss != null and boss.dead and not (boss.h2 != null and boss.h2.has_method("stairs_may") and not boss.h2.stairs_may()):
 			_open(boss)
 		return
 	if t < STAIR_OPENING:
@@ -147,6 +147,11 @@ func _open(boss, where := -1) -> void:
 			m.world = _aside(st, m.world)
 	if look != null:
 		look.stair_opened(opened)
+		if look.anew != null and boss.h2 != null and boss.h2.has_method("stairs_may"):
+			# (one sound, for the whole of it)
+			look.anew.stair_sound = ""
+			if monsters.sfx != null:
+				monsters.sfx.play("warden_stairs", -12.0)
 		_film = {}
 		var all: Array = look.data.get("stairs", [])
 		if opened < all.size():

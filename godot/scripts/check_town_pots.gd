@@ -39,6 +39,9 @@ func _tile(p: Array) -> Vector2i:
 
 ## The look's picture of a pot standing at this floor point, if it has one.
 func _drawn(p: Array) -> bool:
+	# (THE TOWN PAINTED ANEW, `--townanew=1`: it is a piece of the place)
+	if M.town.anew != null:
+		return M.town.anew.stands_on(Vector2(float(p[1]), float(p[2])))
 	# (the look's places are in game pixels, two picture pixels each)
 	var at: Vector2 = Iso.to_screen(float(p[1]), float(p[2])) / 2.0
 	for it in M.look.data["items"]:
@@ -174,6 +177,10 @@ func run(main, hero, dir: String) -> void:
 				# (anything else that would stand or lie on the tile: a shadow, a light of its own)
 				elif str(it["layer"]) in ["stand", "flat"] and str(it.get("what", "")) != "the stairs down" and it.get("d") != null and absf(float(it["x"]) - (at.x)) <= 12.0 and absf(float(it["y"]) - (at.y + 16.0)) <= 7.0:
 					over += 1
+			# (the town painted anew: its floor is one picture, whole; what stands is asked of the place)
+			if M.town.anew != null:
+				floor_n = 1
+				over = 1 if _drawn(p) else 0
 			_line(not _laid(p) and not _drawn(p) and open and floor_n >= 1 and over == 0 and M.map.tile(t.x, t.y) == M.map.FLOOR,
 				"pot %d (%s at %s,%s) gone: laid %s, drawn %s, its tile %s open %s, %d floor picture(s) under it, %d thing(s) standing on it" % [i + 1, p[0], p[1], p[2], _laid(p), _drawn(p), t, open, floor_n, over])
 		else:
@@ -182,6 +189,8 @@ func run(main, hero, dir: String) -> void:
 	for it in M.look.data["items"]:
 		if str(it.get("what", "")) in NAMES:
 			drawn += 1
+	if M.town.anew != null:
+		drawn = POTS.filter(_drawn).size()
 	var laid := 0
 	for q in M.town.data["props"]:
 		if str(q["kind"]) == "piece":

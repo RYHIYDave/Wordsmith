@@ -645,3 +645,18 @@ high-pass; brought to about the other families' mean loudness (-17 dB the big im
   of the first burn); `talent_take` (inventory.gd, for `equip`); the Cantor's choir (boss_shapes.gd) `choir_rise` (for `boss_roar`
   + `echo`), `choir_copy` and `choir_silent` (for `echo`); the Quarry Golem's `golem_hammer` (for `slam`) and `golem_boulder`
   (act1/qgolem.gd); `chain_snap` (chained.gd); the patients' `patient_rise` and `patient_scream` (act2/patient.gd).
+- THE HOLLOW STAG DRAWN ANEW, his own (stag_anew.gd piece; heard only with his switch on; how they are laid: docs/audit/2026-12-23/stag-sounds/HOW.md of the
+  sound track he has the owner's yes with): `stag_breath`, `stag_crash`, `stag_creak_a`, `stag_creak_b`, `stag_down`, `stag_fall`, `stag_gallop`, `stag_gore`, `stag_ring`,
+  `stag_roots`, `stag_scrape`, `stag_snort`, `stag_sweep`, `stag_tear`, `stag_thud`, one take each, each at its own level (0 dB); `stag_bite`, two takes: `atkBite` with
+  what lies above 2,600 Hz taken down, for the wolves he calls.
+- THE CHAINED ONE'S NEW FIGHT (chained_fight.gd OWN, behind CHAINED_FIGHT, off): `chained_swing`, `_wind`, `_sweep`, `_round`, `_taut`, `_breath`, `_fall`,
+  `_cage`, `_post`, `_stone`, `_whirl`, made for him; `chained_cry`, `_bellow`, `_last`, `_dark`, `_lit`, `_chip`, his and the floor's older ones made darker.
+- THE CRIER'S OWN, for his new fight (act2/crier_fight.gd `SOUNDS`, behind CRIER_FIGHT): `cf_*`. Each carries its level: played at 0 dB. `cf_crit` and
+  `cf_end_voice` are the game's own `crit` and `crier_death`, darker (low-pass 5000 and 3200 Hz).
+- THE PHYSICIAN'S NEW FIGHT, his own (act2/ph_hall.gd SOUND; heard only with his switch on): `ph_tap`, `ph_rap` (three takes), `ph_dart_a/_b`, `ph_peck_a/_b`,
+  `ph_redarm_a/_b` (in turn), `ph_fills`, `ph_pushed`, `ph_lens`, `ph_bedwheels`, `ph_bedruns`, `ph_operation`, `ph_fallsin`, each at its own level (0 dB). Of the
+  game's own, darker (tools/physician_low_sounds.sh says from what): `ph_found`, `ph_strap`, `ph_hiss`, `ph_crit`, `ph_wrong`, `ph_wake`, `ph_dark`, `ph_scream`,
+  `ph_gone`, `ph_jar`, `ph_latch`, `ph_fed`, `ph_tread`, `ph_held`, `ph_sheet`, `ph_out`.
+- THE CANTOR'S OWN, only while his fight done over is on (act1/cantor_fight.gd OWN, CANTOR_FIGHT, off), at 0 dB, each one take: `cantor_bell`,
+  `cantor_echo`, `cantor_song`, `cantor_bursts`, `cantor_breath`, `cantor_shout`, `cantor_shout_back`, `cantor_fall`, `cantor_singer` (played at four
+  pitches), `cantor_chord_1` to `_4` (one to each singer still up, together), `cantor_end` (for `boss_roar`).

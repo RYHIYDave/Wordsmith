@@ -197,10 +197,19 @@ func _into_fight(secs: float) -> bool:
 		if b == null:
 			return false
 		var from: Vector2 = _ring(b.world, 14.0)
+		# (one whose entrance says the way he is come at by, as check_boss_intro.gd comes: the Queen of the High City waits in her glass, at the
+		# head of her hall, and 14 tiles from it is deep in the hall's far end; the hero comes in by the door)
+		var Cine := preload("res://scripts/boss_cine.gd")
+		var asks: Dictionary = Cine.spec_of(str(b.kind)) if Cine.takes(b) else {}
+		var to: Vector2 = b.world
+		if asks.has("way"):
+			var by: Dictionary = load("res://scripts/boss_cines/%s.gd" % str(b.kind)).call(str(asks["way"]), b)
+			from = by["from"]
+			to = by["to"]
 		if from != Vector2.INF:
 			h.world = from
 		await M._wait(0.3)
-		await _walk_to(b.world, func(): return not M.retry.is_empty())
+		await _walk_to(to, func(): return not M.retry.is_empty())
 	var t := 0.0
 	while t < secs:
 		await M.get_tree().process_frame
@@ -331,12 +340,19 @@ func _case(kind: String) -> void:
 		var off: float = float(UF.UF_2["tear"]["step"]) if o.kind == "unfinished" and UF.UF2 and UF.UNF_NO_REPLAY else 0.0
 		var ok: bool = not o.dead and absf(o.life - o.max_life) < 0.01 and recs.has(o.kind) and absf(o.world.distance_to(recs[o.kind]) - off) < 0.01 and as_first
 		whole = whole and ok
+		# (one painted again, his switch on: his new figure on him from the first, no picture of the old: anew.gd)
+		var New = preload("res://scripts/anew.gd")
+		if New.on(str(o.kind)):
+			_line(New.whose(o.art.name) == str(o.kind) or (str(o.kind) == "ratking" and o.art.has_method("pic")), "%s: come back in his new figure (%s, its pictures in the list's colours %s)" % [o.kind, o.art.name, o._sprite.texture == null or New.listed(o._sprite)])
 		rows.append("%s %.0f/%.0f %.2f off %s" % [o.kind, o.life, o.max_life, o.world.distance_to(recs.get(o.kind, o.world)), o.state])
 	_line(whole, "%s: every boss of the floor made again as laid (%d of %d): %s" % [kind, bosses.size(), recs.size(), "; ".join(PackedStringArray(rows))])
 	var left := 0
 	for m in M._monsters.list:
 		if is_instance_valid(m) and not m.is_queued_for_deletion() and not m.boss and not before.has(int(m.id)):
 			left += 1
+	# (the Princess's own eleven, made again with her and round her as she waits, are not called up: act3/princess_fight.gd)
+	if left == 11 and M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.is_queued_for_deletion() and m.kind == "pswan").size() == 11:
+		left = 0
 	var gate_up: bool = int(d["want"]) == 1 if not d.is_empty() else not M._doors._met
 	if M.tower != null and M.tower.on():
 		gate_up = gate_up and not M.tower.shut

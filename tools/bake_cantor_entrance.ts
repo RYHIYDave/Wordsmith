@@ -16,13 +16,21 @@ import { sideCanvas, sideStage } from '../src/art/mob_turned';
 import { turnedStage } from '../src/art/warrior_up';
 import type { WuSide } from '../src/art/warrior_up';
 import { stage } from '../src/art/skin';
+import { ANEW_CANVAS, anewStage } from '../src/art/cantor_anew';
+import { fightPic } from '../src/art/cantor_fight';
+import { anewAt } from '../src/art/cantor_anew_moves';
+import { FIGHT, paintScene, sceneEcho } from '../src/art/cantor_anew_scene';
 import { encodePng } from './png.mjs';
 
 (Px.prototype as unknown as { toCanvas: (this: Px) => unknown }).toCanvas = function (this: Px): unknown {
   return this;
 };
 const DIR = 'godot/assets/monsters';
-const NAME = 'cantor_entrance';
+/** (`--anew`: the same scene, the same times, with him as he is painted again: src/art/cantor_anew_scene.ts; its times are not written again) */
+/** (`--fight`: and with the great bell of his new fight on his staff: cantor_fight_entrance) */
+FIGHT.on = process.argv.includes('--fight');
+const ANEW = process.argv.includes('--anew') || FIGHT.on;
+const NAME = FIGHT.on ? 'cantor_fight_entrance' : ANEW ? 'cantor_entrance_anew' : 'cantor_entrance';
 const SHEET = 2048;
 type Pic = { px: Px; part: Record<string, unknown> };
 const picOf = (px: Px, ax: number, ay: number, lights: unknown[] = [], aura: unknown = null): Pic => {
@@ -46,6 +54,7 @@ const { CS } = S;
 const can = sideCanvas(CANTOR, 'toward');
 /** Him, `deg` round from his front (toward the eye: -45). */
 const him = (move: string, t: number, deg = -45): number => {
+  if (ANEW) { const p = paintScene(move, t, deg); return add(picOf(p.px, ANEW_CANVAS.ax, ANEW_CANVAS.ay, p.lights)); }
   const p = paintMobOn(S.CANTOR_ENTRANCE, move, t, turnedStage(stage('front', can.ax, can.ay, can), deg));
   return add(picOf(p.px, can.ax, can.ay, p.lights, CANTOR.aura));
 };
@@ -54,18 +63,19 @@ const last = (side: WuSide, deg: number): number[] => {
   const n = Math.round(CS.last * 30);
   return run(n + 1, (i) => {
     if (i < n) return him('last', i / 30, -45 + (deg + 45) * smooth((i / 30 - 0.04) / 0.3));
+    if (ANEW) { if (FIGHT.on) { const f = fightPic('idle', 0, side); return add(picOf(f.px, f.ax, f.ay, anewAt('stand', 0, anewStage(side)).lights)); } const q = anewAt('stand', 0, anewStage(side)); return add(picOf(q.px, ANEW_CANVAS.ax, ANEW_CANVAS.ay, q.lights)); }
     const c = sideCanvas(CANTOR, side);
     const p = paintMobOn(CANTOR, 'stand', 0, sideStage(CANTOR, side));
     return add(picOf(p.px, c.ax, c.ay, p.lights, CANTOR.aura));
   });
 };
 const lists: [string, number, number[]][] = [
-  ['idle', 10, run(Math.round(CS.idle * 10), (i) => him('idle', i / 10))],
+  FIGHT.on ? ['idle', 6, run(Math.round(CS.idle * 6), (i) => him('idle', i / 6))] : ['idle', 10, run(Math.round(CS.idle * 10), (i) => him('idle', i / 10))],
   ['walk', 30, run(Math.round(CS.round * 30), (i) => him('march', i / 30))],
   ['stop', 30, run(Math.round(CS.stop * 30) + 1, (i) => him('stop', i / 30))],
   ['strike', 30, run(Math.round(CS.strike * 30) + 1, (i) => him('strike', i / 30))],
   ['lift', 30, run(Math.round(CS.lift * 30) + 1, (i) => him('lift', i / 30))],
-  ['hold', 15, run(Math.round(CS.hold * 15), (i) => him('hold', i / 15))],
+  FIGHT.on ? ['hold', 10, run(Math.round(CS.hold * 10), (i) => him('hold', i / 10))] : ['hold', 15, run(Math.round(CS.hold * 15), (i) => him('hold', i / 15))],
   ['last_front', 30, last('front', 0)], ['last_toward', 30, last('toward', -45)], ['last_frontL', 30, last('frontL', -90)],
 ];
 // --- the echoes: at fifteen a second, as his fight's copies are ---
@@ -78,7 +88,7 @@ const coming = (on: number, t: number, a: number, b: number): Emerge => ({ stone
 const sides: [string, WuSide, number][] = [['L', 'front', 1], ['R', 'frontL', 2]];
 for (const [k, side, seed] of sides) {
   const echo = (move: string, t: number, e: Emerge = { stone: 0 }): number => {
-    const p = S.paintEcho(move, t, side, e, seed);
+    const p = ANEW ? sceneEcho(move, t, side, e, seed) : S.paintEcho(move, t, side, e, seed);
     return add(picOf(p.px, p.ax, p.ay));
   };
   const nLate = Math.round((CS.round + CS.stop) * E);
@@ -144,5 +154,5 @@ const T: [string, number, string][] = [
   ['LIFT', CS.lift, 'the staff thrust up'], ['LAST', CS.last, 'its foot brought down on the rock, and into his stand'], ['LAST_AT', CS.lastAt, 'its stroke'], ['DUST', CS.dust, 'an echo gone to dust'],
   ['PACE', CS.pace, 'tiles a second'], ['STOP_ON', S.STOP_ON, 'how far a stop still carries him, tiles'], ['STOP_POW', S.STOP_POW, 'and how it slows'], ['LATE_FROM', S.LATE_FROM, "from the wall's face, tiles: where the first two begin"], ['RISE_FROM', S.RISE.from, "and the choir's"], ['RISE_TO', S.RISE.to, 'and where they end'], ['RISE_IN', 0.7, 'in so many seconds'],
 ];
-writeFileSync('godot/scripts/cantor_entrance_times.gd', `## WRITTEN BY tools/bake_cantor_entrance.ts, never by hand: the times of the Cantor's entrance as drawn, seconds (src/art/cantor_scene.ts).\nextends RefCounted\n\n${T.map(([n, v, w]) => `## ${w}\nconst ${n} := ${Number(v.toFixed(4))}${Number.isInteger(Number(v.toFixed(4))) ? '.0' : ''}`).join('\n')}\n`);
+if (!ANEW) writeFileSync('godot/scripts/cantor_entrance_times.gd', `## WRITTEN BY tools/bake_cantor_entrance.ts, never by hand: the times of the Cantor's entrance as drawn, seconds (src/art/cantor_scene.ts).\nextends RefCounted\n\n${T.map(([n, v, w]) => `## ${w}\nconst ${n} := ${Number(v.toFixed(4))}${Number.isInteger(Number(v.toFixed(4))) ? '.0' : ''}`).join('\n')}\n`);
 console.log(`${NAME}: ${pics.length} pictures on ${names.length} sheets, ${(raw / 1e6).toFixed(1)} MB raw`);

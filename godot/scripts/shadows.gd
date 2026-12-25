@@ -44,6 +44,10 @@ const BLOT := Rect2(0, 0, 64, 64)
 const WHITE := Rect2(80, 16, 2, 2)
 
 
+## (for a film alone: no ring of dots under one named)
+static var NO_RING := false
+
+
 static func sheet() -> Texture2D:
 	if _sheet == null:
 		var img := Image.create(128, 64, false, Image.FORMAT_RGBA8)
@@ -87,12 +91,21 @@ func _draw() -> void:
 			if m.h2 != null and m.h2.has_method("shadowless") and m.h2.shadowless(m):
 				continue
 			# (BOSS INTROS: an entrance that says so (`no_ring`, boss_cine.gd) is played with no ring under him, his wait before it too)
-			var bare: bool = m.cine != null and is_instance_valid(m.cine) and bool(m.cine.spec.get("no_ring", false))
-			if (m.named() or m.boss) and not bare:
+			var asks: Dictionary = m.cine.spec if m.cine != null and is_instance_valid(m.cine) else {}
+			var bare: bool = bool(asks.get("no_ring", false)) or m.has_meta("ws_scene") or m.has_meta("own_ring") \
+					or (not asks.is_empty() and m.kind == "headsman" and preload("res://scripts/headsman_anew.gd").HEADSMAN_ANEW)
+			if (m.named() or m.boss) and not bare and not NO_RING:
 				Looks.ready_up()
 				var col: Color = Looks.WORD.get(str(m.words[0]), FR4) if not m.words.is_empty() else FR4
 				_ring_dots(tex, p, m.r * (1.5 + 0.12 * sin(_t * 5.0)), col)
-			_shadow(tex, p, m.r * 0.75, SHADOW)
+			# (`no_shadow`, the same: a scene that lays its own under what it shows)
+			if bare and bool(asks.get("no_shadow", false)):
+				continue
+			# (THE PRINCESS'S FIGHT on her floor anew: the place throws hers and her swans' by its own light: garden_anew.gd)
+			if m.h2 != null and m.h2.has_method("lit_by_place") and m.h2.lit_by_place():
+				continue
+			# (a boss's entrance whose pictures carry him over the floor says where he is in them: `drawn_on`, a point of the floor)
+			_shadow(tex, _floor_at(m.get_meta("drawn_on")) if m.has_meta("drawn_on") else p, m.r * 0.75, SHADOW)
 	# (coming up in the town's cage, still under the hall's floor, he throws no shadow on it: hero.gd ride_lift)
 	if hero != null and is_instance_valid(hero) and hero.is_visible_in_tree() and hero.ride_lift > -0.5:
 		var up := hero_up()

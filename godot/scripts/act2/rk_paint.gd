@@ -433,6 +433,10 @@ static func _ln(c: CanvasItem, a: Vector2, b: Vector2, col: Color, w: float, al:
 ## drawSluice: each lane's marks (its edges dashed in his pink, chevrons down it, beating faster as the burst comes); its gate in the
 ## wall, grinding up, water spurting under it; the flood down the lane: black water, its flow streaked, its front a churning wall of
 ## foam, rats tumbling in it.
+## (THE FLOOR PAINTED ANEW has water of its own for his sluices, undercity_anew.gd: only their warning is painted here then)
+static var water_elsewhere := false
+
+
 static func sluice(c: CanvasItem, p: Dictionary) -> void:
 	var C := RK.cistern_of_peril(p)
 	var lanes := RK.lanes_for(C["across"])
@@ -463,6 +467,8 @@ static func sluice(c: CanvasItem, p: Dictionary) -> void:
 				_ln(c, pt.call(u - 0.5, y0 + 0.4), pt.call(u, L["y"]), PINKS[1], 2.0, 0.7 * beat)
 				_ln(c, pt.call(u - 0.5, y1 - 0.4), pt.call(u, L["y"]), PINKS[1], 2.0, 0.7 * beat)
 				u += 2.0
+		if water_elsewhere:
+			continue
 		var up := RK.gate_up(m, i)
 		var gx := -half
 		_poly(c, [pt.call(gx, y0), pt.call(gx, y1), pt.call(gx + 0.25, y1), pt.call(gx + 0.25, y0)], Color("#1a1418"), 0.9)

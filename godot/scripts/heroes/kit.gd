@@ -22,6 +22,7 @@ const Melds := preload("res://scripts/melds.gd")
 const Talents := preload("res://scripts/talents.gd")
 ## (SWIPE+HOLD AND THE PLAIN ROLL: swipe_hold.gd, its switch; roll.gd)
 const SwipeHold := preload("res://scripts/swipe_hold.gd")
+const Aimed := preload("res://scripts/aimed.gd")
 
 var h  # hero.gd
 var cls := ""
@@ -56,7 +57,7 @@ var _anim_t := 0.0
 func _init(hero, c := "") -> void:
 	h = hero
 	cls = c if c != "" else str(hero.cls)
-	var all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/clips.json"))
+	var all: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/heroes/clips.json"))
 	clips = all
 	C = all[cls]
 	T = {"tune": all["tune"]}
@@ -69,7 +70,7 @@ func _init(hero, c := "") -> void:
 ## (game.ts refresh: a roll holds two charges while the moves wait their turns, cooldowns the limit; anything else one)
 func limit_changed() -> void:
 	for i in 3:
-		max_charges[i] = 2 if str(_def(i)["kind"]) == "roll" and not h.by_mana() else 1
+		max_charges[i] = 2 if str(_def(i)["kind"]) == "roll" and not h.by_mana() and not (i == 2 and SwipeHold.on and Aimed.has_move(h)) else 1
 		charges[i] = max_charges[i]
 	if has_method("talents_changed"):
 		call("talents_changed")
@@ -149,7 +150,7 @@ func _act(dt: float, way: Vector2, hooked: bool) -> bool:
 	# (SWIPE+HOLD, swipe_hold.gd, on: Space is told apart by how long it is held, hero.gd; never the move as it goes down)
 	if Input.is_action_just_pressed("lunge") and not SwipeHold.on:
 		dodge = h._pointer(way, float(_def(2)["range"]))
-	if dodge != Vector2.INF and not hooked and h.move_open(2):
+	if dodge != Vector2.INF and not hooked and h.answers(2):
 		_use_evasive(dodge, way)
 		if not move.is_empty():
 			return true
@@ -174,7 +175,7 @@ func _act(dt: float, way: Vector2, hooked: bool) -> bool:
 			var q := queued
 			queued = {}
 			_use_skill(1, Vector2(q["tx"], q["ty"]))
-	var fire: bool = Input.is_action_pressed("attack") or h.auto_attack
+	var fire: bool = (Input.is_action_pressed("attack") or h.auto_attack) and h.shut_i != 0
 	h.auto_attack = false
 	if fire:
 		# (not in another attack's wind-up, nor on top of a slow attack only just landed: its follow-through seen out, all but the
@@ -284,7 +285,7 @@ func _use_basic(at: Vector2) -> void:
 
 func _use_skill(i: int, at: Vector2) -> void:
 	# (THE FIRST LEVELS: not before its level)
-	if not h.move_open(i):
+	if not h.answers(i):
 		return
 	# (one that is being held is already being made: the button held down does not ask for another)
 	if not channel.is_empty() or charges[i] < 1:
@@ -659,9 +660,20 @@ func _reach_point(to: Vector2, reach: float, origin := Vector2.INF) -> Vector2:
 # =====================================================================================================================
 # WHAT HE SENDS FLYING (game.ts updateProjectiles, projectileHit, endProjectile): an arrow, a wave of force
 
+## (THE CRIER'S SILENCE, act2/crier_fight_fx.gd: what of his is in the air there hangs, and falls as it ends; none otherwise)
+static var hang := Callable()
 func _step_shots(dt: float) -> void:
 	for i in range(shots.size() - 1, -1, -1):
 		var p: Dictionary = shots[i]
+		if hang.is_valid():
+			var hs: int = hang.call(Vector2(p["x"], p["y"]), p.has("hung"))
+			if hs == 1:
+				p["hung"] = true
+				continue
+			if hs == 2:
+				h._tell({"t": "spark", "x": p["x"], "y": p["y"], "el": p["element"], "n": 4})
+				shots.remove_at(i)
+				continue
 		p["age"] = float(p["age"]) + dt
 		var v := Vector2(p["vx"], p["vy"])
 		var sp := v.length() if v.length() > 0.0 else 1.0
@@ -679,7 +691,7 @@ func _step_shots(dt: float) -> void:
 				if h.props != null and is_instance_valid(h.props):
 					h.props.shot_stopped(n, h.RADIUS)
 				# (THE RANGER'S TREE REMADE: Ricochet, his arrow bounces off the wall once, and flies on)
-				if p.get("look", "") == "arrow" and not p.get("bounced", false) and h.has("piercing"):
+				if (p.get("look", "") == "arrow" and h.has("piercing") or p.get("bounce", false)) and not p.get("bounced", false):
 					p["bounced"] = true
 					var bx: bool = not h.shot_clear(n.x, float(p["y"]))
 					var by: bool = not h.shot_clear(float(p["x"]), n.y)
@@ -709,7 +721,7 @@ func _step_shots(dt: float) -> void:
 			h._break_props(int(p["skill"]), n, float(p["r"]))
 			if h.monsters != null:
 				for m in h.monsters.list:
-					if not is_instance_valid(m) or m.dead or (p["hit"] as Array).has(m) or m.state == "rise":
+					if not is_instance_valid(m) or m.dead or (p["hit"] as Array).has(m) or m.state == "rise" or m.passed:
 						continue
 					if m.world.distance_to(n) > float(p["r"]) + m.r:
 						continue
@@ -718,6 +730,12 @@ func _step_shots(dt: float) -> void:
 					if not bool(p["pierce"]):
 						dead = true
 						break
+					# (THE RANGER'S POWER DRAW, heroes/ranger_draw.gd: an arrow that goes through only so many)
+					if p.has("hits_left"):
+						p["hits_left"] = int(p["hits_left"]) - 1
+						if int(p["hits_left"]) <= 0:
+							dead = true
+							break
 			if not dead and r["zone"] != null:
 				p["trail"] = float(p["trail"]) + stp
 				if float(p["trail"]) >= 0.8:
@@ -760,7 +778,7 @@ func _shot_hit(p: Dictionary, m) -> void:
 	if p.get("look", "") == "ball":
 		_ball_burst(p, m)
 	# (THE RANGER'S SNIPE: drawn, it knocks back what it hits, the harder the fuller the draw)
-	if arrow and not m.dead and float(p.get("snipe", 0.0)) > 0.05:
+	if arrow and not m.dead and float(p.get("snipe", 0.0)) > 0.05 and bool(p.get("knock", true)):
 		m.throw_from(m.world - Vector2(p["vx"], p["vy"]), float(T["swap"]["snipe"]["push"]) * float(p["snipe"]))
 	# (Long Shot, the arrow knocks back what it hits; Split Shot, one that kills splits into three, flying on)
 	if arrow and not m.dead and h.has("longshot"):

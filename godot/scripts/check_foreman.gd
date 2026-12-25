@@ -470,7 +470,7 @@ func _fight(player: String, cap: float, film: bool, cls := "warrior") -> Diction
 		for x in dangers:
 			if t >= float(x["born"]) + REACT and _inside(x, nxt):
 				held_off = true
-		var reach := (1.5 if cls in ["warrior", "brawler"] else 4.5) + float(fm.r)
+		var reach := (1.5 if cls in ["warrior", "brawler", "necromancer", "assassin", "gladiator", "cleric"] else 4.5) + float(fm.r)
 		if dl > reach and not held_off:
 			var wd := to.normalized()
 			h.auto_dir = Iso.to_screen(wd.x, wd.y).normalized()

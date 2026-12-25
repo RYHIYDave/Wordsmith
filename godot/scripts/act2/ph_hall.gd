@@ -1,0 +1,1426 @@
+## WHAT STANDS AND LIES IN THE PHYSICIAN'S HALL IN HIS NEW FIGHT (act2/ph_fight.gd; physician_fight.gd PHYSICIAN_FIGHT, off): four beds on wheels, three of
+## them with somebody strapped in; the light of his lens and the bones in it; what is in his glass, on the boards; the boards themselves, cracked and
+## broken; the leeches; the lamp on its chain and the dark round it; and his end. All of it its own (pictures: assets/fx/physician_fight_things, painted
+## by src/art/physician_fight.ts), asking the hall for nothing but where one may stand: it stands in today's hall and in the new one alike.
+## FOR THE NEW HALL (art/floor14-anew, house_anew.gd `_draw_bulb`): its glass bulb over the table becomes this lamp (Lamp below); there are no bulbs in this
+## world. While this fight is on, its `_bulb_node` is to be hidden and `Lamp` hung in its place from the start (`Hall.lamp`), lit; at his end it goes out.
+extends Node2D
+
+const Iso := preload("res://scripts/iso.gd")
+const BF := preload("res://scripts/baked_figure.gd")
+const Fight := preload("res://scripts/physician_fight.gd")
+const THINGS := "res://assets/fx/physician_fight_things"
+const BED_TOP := 22.0
+const CitySmall := preload("res://scripts/city_small.gd")
+const SLEEPER := ["bed_lies", "bed_cut", "bed_flat"]
+
+const LAMPLIT: Array[Color] = [Color("#602c1c"), Color("#b4702c"), Color("#ffd682"), Color("#fff8d6")]
+const JUICE := {"": [Color("#4c8a50"), Color("#c4e486")], "red": [Color("#b01a22"), Color("#ff7c4a")], "green": [Color("#1c9a2c"), Color("#a4fa50")], "blue": [Color("#3426b4"), Color("#8a80ff")]}
+const LIFE: Array[Color] = [Color("#10304c"), Color("#1ea0b4"), Color("#4cdce0"), Color("#f0ffff")]
+const WOOD: Array[Color] = [Color("#0a050e"), Color("#341c26"), Color("#583032"), Color("#865242"), Color("#be8660")]
+const BONE := Color("#f6fae8")
+const EDGE := Color("#0e0a1e")
+const EMBER: Array[Color] = [Color("#be2412"), Color("#f0541a"), Color("#ff9c36"), Color("#ffeeb0")]
+
+## HIS SOUNDS, each by a name of its own; what is borrowed for it, how loud (dB), how high. What the game has not got is in the list handed in with
+## the film (docs/audit/2026-12-23/physician-fight/sounds.json).
+const SOUND := {
+	"tap": ["ph_tap", 0.0, 1.0], "rap": ["ph_rap", 0.0, 1.0], "club": ["ph_redarm", 0.0, 1.0], "fill": ["ph_fills", 0.0, 1.0], "push": ["ph_pushed", 0.0, 1.0], "wrong": ["ph_wrong", -11.0, 0.8],
+	"lens": ["ph_lens", 0.0, 1.0], "found": ["ph_found", -11.0, 0.8], "dart": ["ph_dart", 0.0, 1.0], "nip": ["ph_peck", 0.0, 1.0], "jar": ["ph_jar", -11.0, 0.8], "fling": ["swing", -5.0, 0.7],
+	"wheels": ["ph_bedwheels", 0.0, 1.0], "run": ["ph_bedruns", 0.0, 1.0], "caught": ["stagger_hit", -5.0, 0.8], "bump": ["slam", -8.0, 0.8], "cut": ["ph_operation", 0.0, 1.0], "off": ["roll_tumble", -4.0, 1.0],
+	"latch": ["ph_latch", -12.0, 1.0], "tread": ["ph_tread", -14.0, 1.3], "fed": ["ph_fed", -14.0, 0.7], "strap": ["ph_strap", -9.0, 0.9], "wake": ["ph_wake", -8.0, 1.0],
+	"dark": ["ph_dark", -10.0, 0.8], "hiss": ["ph_hiss", -9.0, 0.8], "held": ["ph_held", -13.0, 0.7], "bedded": ["ph_fallsin", 0.0, 1.0], "sheet": ["ph_sheet", -13.0, 0.6], "out": ["ph_out", -11.0, 0.6]}
+## (two takes, always in turn)
+const TURNS := ["ph_dart", "ph_peck", "ph_redarm"]
+## WHAT ELSE IS HEARD, WHILE HE FIGHTS: [the sound in its place, how much softer]; a name that ends in "_" is all that begin so (sfx.gd `other`).
+const OTHERS := {"swing": ["swing", -2.0], "hit": ["hit", -2.0], "step_": ["", -4.0], "crit": ["ph_crit", -3.0], "patient_scream": ["ph_scream", -4.0], "hushed_death": ["ph_gone", -4.0]}
+static var _turn := {}
+
+static var _tex: Texture2D = null
+static var _at := {}
+
+var m = null
+var rules = null
+var home := Vector2.ZERO
+var beds: Array = []
+var needle_at := Vector2.INF
+var carried := false
+var dark := 0.0
+var lamp = null
+var _dark_to := 0.0
+var _floor: Node2D
+var _air: Node2D
+var _dark_node: ColorRect
+var _needle: Node2D
+var _hero = null
+var _copy: Sprite2D
+var _cover: Sprite2D
+var _carry_seen := 0.0
+var _holes: Array = []
+var _cracks: Array = []
+var _splinters: Array = []
+var _feathers: Array = []
+var _leeches: Array = []
+var _runners: Array = []
+var _puddles: Array = []
+var _beam := {}
+var _beam_a := 0.0
+var _lens := false
+var _alive_bed := -1
+var _wake := -1.0
+var _bones := 0.0
+var _glow := ""
+var _glow_a := 0.0
+var _glow_at := Vector2.ZERO
+var _hand_t := -1.0
+var _dealt := 0
+var _sfx = null
+var theatre := false
+var _high := 186.0
+var _bed_edge: ShaderMaterial
+var _tracks: Array = []
+var _puffs: Array = []
+var _puffed := 0.0
+var _zoom := 1.0
+var _lean := Vector2.ZERO
+var _trail: Array = []
+var _end := -1.0
+var _end_bed := {}
+var _mourners: Array = []
+var _t := 0.0
+
+
+static func snd(of, name: String) -> void:
+	var q: Array = SOUND[name]
+	var log = of.mgr.sfx.get("log")
+	var n: int = log.size() if log != null else 0
+	var heard: String = q[0]
+	if heard in TURNS:
+		_turn[heard] = 1 - int(_turn.get(heard, 1))
+		heard += "_a" if _turn[heard] == 0 else "_b"
+	of.mgr.sfx.play(heard, q[1])
+	# (a check's own list of sounds, sfx_log.gd: which of his it was)
+	if log != null and log.size() > n:
+		log[-1]["mine"] = name
+	var p = of.mgr.sfx.get("last_player")
+	if p != null and is_instance_valid(p):
+		p.pitch_scale = float(p.pitch_scale) * float(q[2])
+
+
+static func pic(k: String) -> Array:
+	if _tex == null:
+		_tex = load(THINGS + ".png")
+		_at = JSON.parse_string(FileAccess.get_file_as_string(THINGS + ".json"))
+	return _at.get(k, [])
+
+
+static func side_of(f: Vector2) -> int:
+	return BF.eight_side(f.x, f.y)
+
+
+## A thing's picture `name` from the side it faces, on `s`, its floor point at `s`'s own place.
+static func put(s: Sprite2D, name: String, f: Vector2) -> void:
+	var q := pic("%s:%d" % [name, side_of(f)])
+	if q.is_empty():
+		s.visible = false
+		return
+	s.visible = true
+	s.texture = _tex
+	s.region_enabled = true
+	s.region_rect = Rect2(q[0], q[1], q[2], q[3])
+	s.centered = false
+	s.offset = Vector2(-float(q[4]), -float(q[5]))
+
+
+static func to(p: Vector2) -> Vector2:
+	return Iso.to_screen(p.x, p.y)
+
+
+func begin(of, by, at: Vector2) -> void:
+	m = of
+	rules = by
+	home = at
+	_hero = m.mgr.hero
+	_sfx = m.mgr.sfx
+	_sfx.mix = OTHERS
+	# (his theatre, floor 14 painted anew: the fight's middle is the open floor before the benches, his table at its edge)
+	theatre = m.mgr.main != null and m.mgr.main.look != null and m.mgr.main.look.anew != null
+	if theatre:
+		_high = 226.0
+		home = Vector2(46.0, 171.6)
+	name = "PhysicianHall"
+	m.mgr.stands.get_parent().add_child(self)
+	_floor = _Paint.new()
+	_floor.draws = _draw_floor
+	m.mgr.perils.add_child(_floor)
+	_air = _Paint.new()
+	_air.draws = _draw_air
+	_air.z_index = 41
+	add_child(_air)
+	_dark_node = _make_dark()
+	add_child(_dark_node)
+	lamp = Lamp.new()
+	lamp.up = _high
+	lamp.z_index = 47
+	add_child(lamp)
+	lamp.position = to(home + Vector2(0.4, 0.4))
+	_copy = Sprite2D.new()
+	_cover = Sprite2D.new()
+	_place_beds()
+
+
+class _Paint extends Node2D:
+	var draws: Callable
+
+	func _process(_dt: float) -> void:
+		queue_redraw()
+
+	func _draw() -> void:
+		if draws.is_valid():
+			draws.call(self)
+
+
+## THREE WITH SOMEBODY IN THEM AND ONE WITHOUT, on open ground round the middle of the hall, all the same way as in a ward.
+func _place_beds() -> void:
+	var way := Vector2(1, -1).normalized()
+	var spots: Array = []
+	# (his theatre, floor 14 painted anew: a second row before the beds along the wall; the one on wheels across from it)
+	if theatre:
+		way = Vector2(1, 0)
+		spots = [Vector2(40.2, 175.0), Vector2(40.2, 178.3), Vector2(40.2, 181.6), Vector2(53.2, 179.5)]
+	for r in [] if not spots.is_empty() else [5.0, 5.6, 4.4, 6.4]:
+		for k in 16:
+			var p: Vector2 = home + Vector2.from_angle(k * TAU / 16.0 + 0.3) * r
+			var ok := true
+			for q in [Vector2.ZERO, way * 0.9, -way * 0.9, Vector2(0.4, 0.4), Vector2(-0.4, -0.4)]:
+				if not m.mgr.map.fits(p.x + q.x, p.y + q.y, 0.25):
+					ok = false
+			if ok and spots.all(func(o): return o.distance_to(p) > 4.2):
+				spots.append(p)
+	for i in 4:
+		var at: Vector2 = spots[i] if i < spots.size() else home + Vector2.from_angle(i * TAU / 4.0) * 2.5
+		var n := Node2D.new()
+		var s := Sprite2D.new()
+		n.add_child(s)
+		n.scale = Vector2.ONE * (1.0 if theatre and i < 3 else Fight.BIG)
+		m.mgr.stands.add_child(n)
+		beds.append({"n": n, "s": s, "at": at, "f": way if i % 2 == 0 or way.y == 0.0 else -way, "who": i < 3, "pic": "bed_lies" if i < 3 else "bed_flat", "stuck": false})
+		_bed_shown(beds[i])
+	_bed_edge = ShaderMaterial.new()
+	_bed_edge.shader = Shader.new()
+	_bed_edge.shader.code = EDGED
+	beds[3]["s"].material = _bed_edge
+
+
+## The one on wheels has the cold edge he has, so that it is seen wherever he runs with it.
+const EDGED := """shader_type canvas_item;
+void fragment() {
+	vec4 c = texture(TEXTURE, UV);
+	vec2 d = TEXTURE_PIXEL_SIZE;
+	bool out_ = texture(TEXTURE, UV + vec2(-1.2, -0.6) * d).a < 0.5 || texture(TEXTURE, UV + vec2(0.0, -1.3) * d).a < 0.5;
+	c.rgb = out_ ? mix(c.rgb, vec3(0.62, 0.84, 0.98), 0.8) : c.rgb;
+	COLOR = c * COLOR;
+}"""
+
+
+func _bed_shown(b: Dictionary) -> void:
+	b["n"].position = to(b["at"])
+	put(b["s"], b["pic"], b["f"])
+
+
+func free_bed() -> Dictionary:
+	return beds[3]
+
+
+func push_bed(at: Vector2, f: Vector2) -> void:
+	var b: Dictionary = beds[3]
+	if Vector2(b["at"]).distance_to(at) > 0.02 and rules.act != null and str(rules.act.get("ph", "")) in ["fetch", "back", "run", "carry"]:
+		if _tracks.is_empty() or Vector2(_tracks[-1]["p"]).distance_to(at) > 0.28:
+			_tracks.append({"p": at - f * 0.8, "f": f, "t": _t})
+			if _tracks.size() > 60:
+				_tracks.pop_front()
+	b["at"] = at
+	b["f"] = f
+	b["pic"] = "bed_none" if carried else "bed_flat"
+	_bed_shown(b)
+	# (it leaps on its springs, and the dust goes up behind its wheels)
+	var ph: String = str(rules.act.get("ph", "")) if rules.act != null else ""
+	b["n"].rotation = 0.0
+	if ph in ["fetch", "back", "aim", "run", "carry"]:
+		var hard: float = 0.35 if ph == "aim" else 1.0
+		b["s"].position.y = -absf(sin(_t * 31.0)) * 6.0 * hard
+		b["n"].rotation = sin(_t * 27.0) * 0.045 * hard
+		if ph != "aim" and _t - _puffed > 0.045:
+			_puffed = _t
+			var side := Vector2(f.y, -f.x)
+			for k in [-0.36, 0.36]:
+				_puffs.append({"p": at - f * 0.9 + side * k + Vector2(randf_range(-0.1, 0.1), randf_range(-0.1, 0.1)), "v": -f * randf_range(0.5, 1.6), "t": 0.0, "r": randf_range(9.0, 17.0), "s": randi() % 99})
+	else:
+		b["s"].position.y = 0.0
+	if carried:
+		_carry_seen = _t
+
+
+func rest_bed() -> void:
+	if carried:
+		carry(_hero, false)
+
+
+## The hero laid in the bed (his own picture, whatever he wears, his head on the pillow, the sheet and the straps over him), or up out of it.
+func carry(hero, on: bool) -> void:
+	carried = on
+	_carry_seen = _t
+	hero.visible = not on
+	if on:
+		hero.held = maxf(hero.held, 3.0)
+		var n: Node2D = beds[3]["n"]
+		for s in [_copy, _cover]:
+			if s.get_parent() == null:
+				n.add_child(s)
+		_copy.visible = true
+		_cover.visible = true
+	else:
+		_copy.visible = false
+		_cover.visible = false
+		hero.held = 0.0
+		var at: Vector2 = beds[3]["at"]
+		for k in 9:
+			var p: Vector2 = at + (Vector2.ZERO if k == 0 else Vector2.from_angle(k * TAU / 8.0) * 0.7)
+			if hero._clear(p.x, p.y):
+				hero.world = p
+				break
+		hero._place()
+
+
+func let_go() -> void:
+	if carried:
+		carry(_hero, false)
+	_beam = {}
+	_lens = false
+	if needle_at != Vector2.INF:
+		take_needle()
+
+
+## Where he wheels the hero to: before his table, in the lamp's light.
+func lamp_at() -> Vector2:
+	var p := Iso.to_world(lamp.position) if _table_found else home
+	for q in [Vector2(1.7, 1.7), Vector2(1.4, 1.4), Vector2(1.9, 0.6), Vector2(0.6, 1.9), Vector2.ZERO]:
+		if m.mgr.map.fits(p.x + q.x, p.y + q.y, 0.3):
+			return p + q
+	return home
+
+
+var _table_found := false
+
+## (today's hall: its own table and lamp made ready by his entrance's script; the lamp is this one from the first, still and lit, and swings from half
+## his life on. In a hall without them it hangs over the place he was set down at)
+func _lamp_hung() -> void:
+	var Cine = load("res://scripts/boss_cines/physician.gd")
+	var look = m.mgr.main.look if m.mgr.main != null else null
+	if not _table_found and look != null and is_instance_valid(look) and look.anew != null and not look.has_meta("physician_bed"):
+		_table_found = true
+		if _end < 0.0:
+			lamp.position = Cine.TABLE * 2.0 + Vector2(0, 2)
+	if not _table_found and look != null and is_instance_valid(look) and look.has_meta("physician_bed") and is_instance_valid(look.get_meta("physician_bed")):
+		var b = look.get_meta("physician_bed")
+		if b._table != null:
+			_table_found = true
+			b.taken = true
+			if _end < 0.0:
+				lamp.position = Cine.TABLE * 2.0 + Vector2(0, 2)
+	var scene: bool = is_instance_valid(m) and Cine.scene_of(m) != null
+	lamp.visible = not scene
+
+
+func darken() -> void:
+	_dark_to = 1.0
+	lamp.lit = true
+	lamp.swings = true
+	snd(m, "dark")
+
+
+# --- the boards ---
+
+func crack(at: Vector2, f: Vector2) -> void:
+	_cracks.append({"p": at, "f": f, "t": _t, "s": randi() % 1000, "j": rules.dose if rules.dose != "blue" else ""})
+	if _cracks.size() > 6:
+		_cracks.pop_front()
+	_throw_wood(at, 9, 1.0)
+
+
+func hole(at: Vector2) -> void:
+	_holes.append({"p": at, "t": _t, "s": randi() % 1000})
+	if _holes.size() > 7:
+		_holes.pop_front()
+	_throw_wood(at, 15, 1.35)
+
+
+func stuck(at: Vector2) -> void:
+	for i in 34:
+		_feathers.append({"p": to(at) + Vector2(randf_range(-26, 26), -BED_TOP), "v": Vector2(randf_range(-95, 95), randf_range(-190, -40)), "t": 0.0, "a": randf() * TAU, "l": randf_range(4, 8)})
+
+
+## Where a blow of the hero's lands on him.
+var _hits: Array = []
+
+func struck() -> void:
+	var d: Vector2 = to(_hero.world) - to(m.world)
+	var at := Vector2(clampf(d.x, -13.0, 13.0), -34.0 + clampf(d.y * 0.3, -9.0, 9.0) + randf_range(-9, 9))
+	if rules.dose == "green":
+		at.y += 18.0
+	_hits.append({"p": at, "t": _t, "a": d.angle(), "s": randi() % 99})
+	if _hits.size() > 5:
+		_hits.pop_front()
+
+
+func _throw_wood(at: Vector2, n: int, k: float) -> void:
+	for i in n:
+		var a := randf_range(PI, TAU)
+		_splinters.append({"p": to(at) + Vector2(cos(a) * 18, sin(a) * 6), "v": Vector2(cos(a) * randf_range(40, 190), -randf_range(130, 300)) * k, "g": to(at).y + randf_range(-10, 16), "t": 0.0, "a": randf() * TAU, "w": randf_range(-9, 9), "l": randf_range(9, 20) * k})
+
+
+# --- his lens ---
+
+func lens_on() -> void:
+	_lens = true
+	var who: Array = range(3).filter(func(i): return beds[i]["who"])
+	_alive_bed = who.pick_random() if not who.is_empty() and _wake < 0.0 else _alive_bed
+
+
+func beam(at: Vector2, a: float, lit: bool) -> void:
+	_beam = {"at": at, "a": a, "far": maxf(1.2, load("res://scripts/act2/physician.gd").beam_run(m.mgr.map, at, a)), "t": _t}
+	if lit:
+		_bones = minf(1.0, _bones + 0.2)
+
+
+func lens_off(wake: float) -> void:
+	_lens = false
+	if _alive_bed >= 0 and beds[_alive_bed]["who"] and _wake < 0.0:
+		_wake = wake
+
+
+## The hero's blow at the bed of the one who lives: his straps are cut, and he runs for it.
+var _uses := -1
+
+func _cut_loose() -> void:
+	var u := 0
+	for q in _hero.uses:
+		u += int(q)
+	var struck := _uses >= 0 and u > _uses
+	_uses = u
+	if not struck or _alive_bed < 0 or (_wake < 0.0 and not _lens):
+		return
+	var b: Dictionary = beds[_alive_bed]
+	var d: Vector2 = Vector2(b["at"]) - _hero.world
+	if d.length() < 1.7 or (d.length() < 7.0 and d.normalized().dot(_hero.face) > 0.94):
+		free_one(_alive_bed)
+
+
+func free_one(i: int) -> void:
+	var b: Dictionary = beds[i]
+	b["who"] = false
+	b["pic"] = "bed_cut"
+	_bed_shown(b)
+	_wake = -1.0
+	_alive_bed = -1
+	rules._freed += 1
+	rules._count("freed")
+	snd(m, "strap")
+	_runners.append(_patient(Vector2(b["at"]) + Vector2(0.5, 0.5), "run"))
+
+
+func _woken() -> void:
+	var b: Dictionary = beds[_alive_bed]
+	b["who"] = false
+	b["pic"] = "bed_flat"
+	_bed_shown(b)
+	_wake = -1.0
+	_alive_bed = -1
+	snd(m, "wake")
+	var p: Vector2 = Vector2(b["at"]) + Vector2(0.6, 0.6)
+	if not m.mgr.map.fits(p.x, p.y, 0.3):
+		p = b["at"]
+	var o = m.mgr.call_up("patient", p, m.pack_id, Vector2(1, 1).normalized())
+	if o != null and o.h2 != null:
+		o.h2.a1["called"] = m.id
+		rules._count("woken")
+
+
+## One of his patients as they are when nothing of his is on them: his own picture, no rules: he only walks.
+func _patient(at: Vector2, doing: String, goal := Vector2.INF) -> Dictionary:
+	# (painted anew, as those who wake are: city_small.gd)
+	var key: String = ["city_patient", "city_patientw"][_dealt % 2]
+	var old: bool = preload("res://scripts/hold_list.gd").held("patient")
+	if old:
+		key = "patient"
+		if not m.mgr._figures.has(key):
+			m.mgr._figures[key] = m.art.get_script().new(m.mgr._figures_dir, key, m.mgr._info)
+	elif not m.mgr._figures.has(key):
+		var fig = m.art.get_script().new(CitySmall.DIR, key, CitySmall.info(), false, true)
+		fig.name = "patient"
+		fig.set_meta("city", key)
+		m.mgr._figures[key] = fig
+	var art = m.mgr._figures[key]
+	var s := Sprite2D.new()
+	s.centered = false
+	if not old:
+		CitySmall.ink(s, "%s-c%d" % [key, (_dealt / 2) % 2])
+	_dealt += 1
+	var n := Node2D.new()
+	n.add_child(s)
+	m.mgr.stands.add_child(n)
+	return {"n": n, "s": s, "at": at, "f": Vector2(1, 1).normalized(), "do": doing, "t": 0.0, "goal": goal, "art": art}
+
+
+func _show_patient(q: Dictionary, dt: float) -> void:
+	q["t"] = float(q["t"]) + dt
+	var list := "idle"
+	var fps := 10.0
+	if q["do"] == "run":
+		# (away from the Physician, for the nearest dark)
+		var away: Vector2 = Vector2(q["at"]) - m.world
+		var way: Vector2 = q.get("way", Vector2.ZERO)
+		if way == Vector2.ZERO:
+			var best := -1.0
+			for k in 16:
+				var w := Vector2.from_angle(k * TAU / 16.0)
+				var d := 0.0
+				while d < 9.0 and m.mgr.map.fits(q["at"].x + w.x * (d + 0.4), q["at"].y + w.y * (d + 0.4), 0.25):
+					d += 0.4
+				var good := d + 2.0 * w.dot(away.normalized())
+				if good > best:
+					best = good
+					way = w
+			q["way"] = way
+		q["at"] = Vector2(q["at"]) + way * 4.2 * dt
+		q["f"] = way
+		list = "walk"
+		fps = 15.0
+		q["n"].modulate.a = clampf((2.6 - float(q["t"])) / 0.6, 0.0, 1.0)
+	elif q["goal"] != Vector2.INF:
+		var to_: Vector2 = Vector2(q["goal"]) - Vector2(q["at"])
+		if to_.length() > 0.08:
+			q["at"] = Vector2(q["at"]) + to_.normalized() * minf(to_.length(), float(q.get("pace", 3.2)) * dt)
+			q["f"] = to_.normalized()
+			list = "walk"
+			fps = 13.0
+		elif q.has("look"):
+			q["f"] = (Vector2(q["look"]) - Vector2(q["at"])).normalized()
+	var art = q["art"]
+	if art == null:
+		return
+	if art.deferred or art.near or art.lazy:
+		art.fetch()
+		if not art.whole():
+			return
+	var n: int = maxi(1, art.count(0, list))
+	var f: Dictionary = art.frame(q["f"].x, q["f"].y, list, int(float(q["t"]) * fps) % n)
+	preload("res://scripts/ink.gd").wear(q["s"], f["tex"])
+	q["s"].offset = f["offset"]
+	q["s"].flip_h = f["flip"]
+	q["s"].scale = Vector2.ONE * float(f["scale"])
+	q["n"].position = to(q["at"])
+
+
+# --- what is in the glass ---
+
+func glowing(juice: String, k: float) -> void:
+	_glow = juice
+	_glow_a = maxf(_glow_a, k)
+
+
+func struck_hand() -> void:
+	_hand_t = 0.0
+	_glow = "blue"
+
+
+func leave_needle(at: Vector2) -> void:
+	needle_at = at
+	_needle = Node2D.new()
+	var s := Sprite2D.new()
+	_needle.add_child(s)
+	m.mgr.stands.add_child(_needle)
+	put(s, "needle", Vector2(1, -1))
+	_needle.position = to(at)
+
+
+func take_needle() -> void:
+	needle_at = Vector2.INF
+	if _needle != null and is_instance_valid(_needle):
+		_needle.queue_free()
+	_needle = null
+
+
+# --- the leeches ---
+
+func throw_leeches(n: int, hero) -> void:
+	for i in n:
+		var a := i * TAU / n + randf() * 0.7
+		var land: Vector2 = hero.world + Vector2.from_angle(a) * randf_range(1.1, 2.3)
+		if not m.mgr.map.fits(land.x, land.y, 0.2):
+			land = hero.world
+		var nd := Node2D.new()
+		var s := Sprite2D.new()
+		nd.add_child(s)
+		m.mgr.stands.add_child(nd)
+		_leeches.append({"n": nd, "s": s, "at": m.world + m.face * 0.7, "from": m.world + m.face * 0.7, "land": land, "t": -0.55 - 0.05 * i, "do": "fly", "f": m.face, "got": 0.0, "i": i})
+
+
+func _step_leech(q: Dictionary, dt: float) -> bool:
+	q["t"] = float(q["t"]) + dt
+	var up := 0.0
+	var pic_ := "leech"
+	var h = _hero
+	match str(q["do"]):
+		"fly":
+			var u := clampf(1.0 + float(q["t"]) / 0.55, 0.0, 1.0)
+			q["at"] = Vector2(q["from"]).lerp(q["land"], u)
+			up = 62.0 * (1.0 - u) + 70.0 * u * (1.0 - u)
+			q["s"].rotation = float(q["t"]) * 13.0
+			if float(q["t"]) >= 0.0:
+				q["do"] = "crawl"
+				q["s"].rotation = 0.0
+		"crawl":
+			var d: Vector2 = h.world - Vector2(q["at"])
+			if d.length() > 0.05:
+				q["f"] = d.normalized()
+			q["at"] = Vector2(q["at"]) + Vector2(q["f"]) * 2.7 * (0.5 + 0.8 * absf(sin(float(q["t"]) * 7.0))) * dt
+			if d.length() < 0.42 and h.alive and h._invuln <= 0.0 and not carried:
+				q["do"] = "drink"
+				q["t"] = 0.0
+				snd(m, "latch")
+				rules._count("leeches", true)
+			elif float(q["t"]) > 6.5 or not h.alive:
+				return false
+		"drink":
+			q["at"] = h.world + Vector2(0.02, 0.02)
+			up = 22.0 + 7.0 * (int(q["i"]) % 3)
+			var whole: float = h.max_life + h.max_barrier
+			var by: float = float(rules.LEECH["share"]) * whole / 1.1 * dt
+			if not h.untouched() and h.life > whole * 0.05:
+				h.life -= by
+				q["got"] = float(q["got"]) + by
+			# (rolled off before it is full)
+			if h._invuln > 0.0 or float(q["t"]) >= 1.1 or not h.alive:
+				q["do"] = "home" if float(q["got"]) > whole * 0.012 else "crawl"
+				q["at"] = Vector2(q["at"]) + ((Vector2(q["at"]) - m.world).normalized().rotated(randf_range(-0.9, 0.9)) if Vector2(q["at"]).distance_to(m.world) > 0.1 else Vector2(1, 0)) * 1.5
+				q["t"] = 0.0
+		"home":
+			pic_ = "full"
+			var d2: Vector2 = m.world - Vector2(q["at"])
+			if d2.length() > 0.05:
+				q["f"] = d2.normalized()
+			q["at"] = Vector2(q["at"]) + Vector2(q["f"]) * 1.25 * (0.4 + 0.9 * absf(sin(float(q["t"]) * 4.5))) * dt
+			# (a boot comes down on it: its own way back to him)
+			if float(q["t"]) > 0.35 and h.alive and not carried and h.world.distance_to(q["at"]) < 0.55:
+				h.life = minf(h.max_life, h.life + float(q["got"]))
+				_puddles.append({"p": q["at"], "t": _t, "s": randi() % 99, "to": h})
+				snd(m, "tread")
+				rules._count("trodden")
+				return false
+			if m.dead:
+				return false
+			if d2.length() < 0.6:
+				rules.fed(m)
+				rules._count("fed")
+				snd(m, "fed")
+				return false
+	put(q["s"], "%s%d" % [pic_, int(float(q["t"]) * (7.0 if pic_ == "leech" else 4.0)) & 1], q["f"])
+	q["s"].position.y = -up
+	q["n"].position = to(q["at"]) + (Vector2(0, 1) if q["do"] == "drink" else Vector2.ZERO)
+	return true
+
+
+# --- his end ---
+
+func last(_of, freed: int) -> void:
+	_end = 0.0
+	_beam = {}
+	_glow_a = 0.0
+	for q in _leeches:
+		q["n"].queue_free()
+	_leeches = []
+	_dark_to = 1.0
+	lamp.lit = true
+	# (his own bed, behind him, where the needle he hauls back points)
+	var back: Vector2 = -m.face
+	_end_bed = beds[3]
+	var at: Vector2 = m.world + back * 1.15
+	if not m.mgr.map.fits(at.x, at.y, 0.2):
+		at = m.world
+	# (an empty one that stands there already is the one; any other so near is out of the way)
+	for b in beds:
+		if not b["who"] and Vector2(b["at"]).distance_to(at) < Vector2(_end_bed["at"]).distance_to(at) and Vector2(b["at"]).distance_to(at) < 2.4:
+			_end_bed = b
+	for b in beds:
+		if not is_same(b, _end_bed) and Vector2(b["at"]).distance_to(at) < 2.2:
+			b["n"].create_tween().tween_property(b["n"], "modulate:a", 0.0, 0.4)
+	_end_bed["goal"] = at
+	_end_bed["f"] = back
+	# (at least three stand there, whoever was cut loose)
+	var n := maxi(3, mini(5, freed + 1))
+	for i in n:
+		var side := Vector2(back.y, -back.x)
+		var goal: Vector2 = m.world + back * [1.25, 1.5, 2.1, 0.5, 2.6][i] + Vector2(-1, -1).normalized() * [0.55, 0.95, 0.35, 0.95, 0.8][i]
+		var q := _patient(goal + back * 3.2 + side * (0.3 * i) + Vector2(-1, -1).normalized() * 1.0, "come", goal)
+		q["pace"] = 5.4
+		q["look"] = m.world
+		q["n"].modulate.a = 0.0
+		_mourners.append(q)
+
+
+func _step_end(dt: float) -> void:
+	var was := _end
+	_end += dt
+	# (the lamp comes along its rail to where he is, wherever that is: his end is seen)
+	lamp.position = lamp.position.lerp(to(Vector2(_end_bed["goal"]) + m.face * 0.5), clampf(dt * 3.2, 0.0, 1.0))
+	lamp.swings = false
+	for q in _mourners:
+		q["n"].modulate.a = minf(1.0, q["n"].modulate.a + dt * 3.0)
+	if was < 0.85 and _end >= 0.85:
+		snd(m, "held")
+	# (they bring it up behind him while he pulls)
+	if _end < 2.4:
+		var g: Vector2 = _end_bed["goal"]
+		_end_bed["at"] = Vector2(_end_bed["at"]).lerp(g, clampf(dt * 5.0, 0.0, 1.0)) if _end > 0.9 else _end_bed["at"]
+		_bed_shown(_end_bed)
+	if was < 2.55 and _end >= 2.55:
+		_end_bed["at"] = _end_bed["goal"]
+		_end_bed["pic"] = "bed_beak"
+		_bed_shown(_end_bed)
+		snd(m, "bedded")
+		preload("res://scripts/boss_voices.gd").cry(m, "death")
+		if is_instance_valid(_hero):
+			_hero.kick(3.0)
+		for i in _mourners.size():
+			var a: float = [-2.3, 2.6, -0.7, 0.9, 3.4][i]
+			_mourners[i]["goal"] = Vector2(_end_bed["at"]) + Vector2.from_angle(a) * 1.35
+			_mourners[i]["pace"] = 1.5
+			_mourners[i]["look"] = _end_bed["at"]
+	if was < 3.9 and _end >= 3.9:
+		_end_bed["pic"] = "bed_hat"
+		_bed_shown(_end_bed)
+		snd(m, "sheet")
+	if was < 4.5 and _end >= 4.5:
+		lamp.lit = false
+		_dark_to = 0.0
+		snd(m, "out")
+	if _end > 6.0:
+		for q in _mourners:
+			q["n"].modulate.a = maxf(0.0, q["n"].modulate.a - dt * 3.4)
+
+
+# --- every frame ---
+
+func follow(_of) -> void:
+	pass
+
+
+func _process(dt: float) -> void:
+	if m == null or not is_instance_valid(m) or _hero == null or not is_instance_valid(_hero):
+		_all_gone()
+		return
+	_t += dt
+	# (his entrance draws him at his own size over himself: a tenth taller only once it lets go of him)
+	m.look = 1.0 if m.get("cine") != null else Fight.BIG
+	_lamp_hung()
+	dark = move_toward(dark, _dark_to, dt / (0.9 if _dark_to > dark else 0.6))
+	_dark_seen()
+	if not _beam.is_empty() and _t - float(_beam["t"]) > 0.05:
+		_beam_a = move_toward(_beam_a, 0.0, dt * 6.0)
+		if _beam_a <= 0.0:
+			_beam = {}
+	elif not _beam.is_empty():
+		_beam_a = move_toward(_beam_a, 1.0, dt * 7.0)
+	var marked: bool = rules._double > 0.0 and not m.dead
+	_bones = move_toward(_bones, 0.0, dt * 3.0) if not (marked and not _beam.is_empty()) else _bones
+	# (what is in him glows on, less and less towards its end)
+	var d: String = rules.dose
+	if d != "" and not m.dead:
+		_glow = d
+		_glow_a = move_toward(_glow_a, 0.75, dt * 3.0)
+	elif rules.act == null or int(rules.act["i"]) != 2:
+		_glow_a = move_toward(_glow_a, 0.0, dt * 3.0)
+	if _hand_t >= 0.0:
+		_hand_t += dt
+		if _hand_t > 0.5:
+			_hand_t = -1.0
+	if not m.dead:
+		_cut_loose()
+		if _wake > 0.0:
+			_wake -= dt
+			if _wake <= 0.0:
+				_woken()
+	_leeches = _leeches.filter(func(q):
+		if _step_leech(q, dt):
+			return true
+		q["n"].queue_free()
+		return false)
+	for q in _runners:
+		_show_patient(q, dt)
+	_runners = _runners.filter(func(q):
+		if float(q["t"]) < 2.6:
+			return true
+		q["n"].queue_free()
+		return false)
+	for q in _mourners:
+		_show_patient(q, dt)
+	if _end >= 0.0:
+		_step_end(dt)
+	# (a hole in the boards holds nobody: it slows)
+	for q in _holes:
+		if _hero.world.distance_to(q["p"]) < 0.62:
+			_hero.chill(0.2, 0.4)
+	for q in _puffs:
+		q["t"] = float(q["t"]) + dt
+		q["p"] = Vector2(q["p"]) + Vector2(q["v"]) * dt
+	_puffs = _puffs.filter(func(q): return float(q["t"]) < 0.7)
+	_camera(dt)
+	_lamp_on_him()
+	for list in [_splinters, _feathers]:
+		for q in list:
+			q["t"] = float(q["t"]) + dt
+	_splinters = _splinters.filter(func(q): return float(q["t"]) < 0.9)
+	_feathers = _feathers.filter(func(q): return float(q["t"]) < 2.4)
+	_tracks = _tracks.filter(func(q): return _t - float(q["t"]) < 2.2)
+	_puddles = _puddles.filter(func(q): return _t - float(q["t"]) < 3.0)
+	_carry_shown()
+
+
+## THE PICTURE A QUARTER NEARER while he fights: eased in as he wakes, out again once he is gone.
+const NEAR := 1.25
+## In his theatre a little less near, and looking up a little: the benches and the jars are behind him, not the near walls' heads.
+const NEAR_ANEW := 1.14
+const UP_ANEW := 74.0
+
+func _camera(dt: float) -> void:
+	var cam: Camera2D = _hero._cam
+	if cam == null or m.get("cine") != null:
+		return
+	var on: bool = _hero.alive and _hero.world.distance_to(m.world) < 14.0 and _end < 5.6
+	var want: float = (NEAR_ANEW if theatre else NEAR) if on else 1.0
+	if _zoom == want and want == 1.0:
+		return
+	_zoom += (want - _zoom) * (1.0 - exp(-dt * 2.2))
+	if absf(want - _zoom) < 0.002:
+		_zoom = want
+	cam.zoom = Vector2(_zoom, _zoom)
+	# (and it leans to him when he is off from the hero, so that he is never out at its edge)
+	var d: Vector2 = m.position - _hero.position
+	var to_ := Vector2.ZERO
+	if on and d.length() > 130.0 and _end < 0.0:
+		to_ = (d * 0.6 * clampf((d.length() - 130.0) / 130.0, 0.0, 1.0)).clamp(Vector2(-230, -105), Vector2(230, 70))
+	if theatre and on:
+		to_.y -= UP_ANEW
+	_lean += (to_ - _lean) * (1.0 - exp(-dt * 3.4))
+	cam.offset += _lean.round()
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(_sfx) and is_same(_sfx.mix, OTHERS):
+		_sfx.mix = {}
+	if _zoom != 1.0 and is_instance_valid(_hero) and _hero._cam != null:
+		_hero._cam.zoom = Vector2.ONE
+
+
+func _lamp_on_him() -> void:
+	var M = m._sprite.material
+	if M == null or m.art.name != Fight.DRAWN:
+		return
+	var d: Vector2 = lamp.foot() - m.position
+	var way := Vector2(clampf(d.x / 60.0, -1.0, 1.0), -0.8).normalized()
+	M.set_shader_parameter("way", way)
+	M.set_shader_parameter("lamp", lamp.glow if lamp.visible else 0.0)
+	M.set_shader_parameter("foot", m._sprite.global_position.y)
+	M.set_shader_parameter("high", 26.0 if m._list in ["ratrun", "ratidle", "op"] else 58.0)
+
+
+func _carry_shown() -> void:
+	if not carried:
+		return
+	# (his rules let go of him without a word: he is up)
+	if _t - _carry_seen > 0.3 or m.dead or not _hero.alive:
+		carry(_hero, false)
+		return
+	_hero.held = maxf(_hero.held, 0.2)
+	_hero.world = beds[3]["at"]
+	_hero._place()
+	_hero.visible = false
+	var f: Vector2 = beds[3]["f"]
+	var along := to(f)
+	_copy.texture = _hero._sprite.texture
+	_copy.material = _hero._sprite.material
+	_copy.centered = true
+	_copy.rotation = along.angle() + PI / 2.0
+	_copy.scale = Vector2.ONE * 0.94
+	_copy.position = along.normalized() * 9.0 + Vector2(0, -BED_TOP - 5.0)
+	_copy.flip_h = along.x < 0.0
+	put(_cover, "bed_cover", f)
+
+
+func _all_gone() -> void:
+	if carried and _hero != null and is_instance_valid(_hero):
+		_hero.visible = true
+		_hero.held = 0.0
+	for b in beds:
+		if is_instance_valid(b["n"]):
+			b["n"].queue_free()
+	for list in [_leeches, _runners, _mourners]:
+		for q in list:
+			if is_instance_valid(q["n"]):
+				q["n"].queue_free()
+	if _needle != null and is_instance_valid(_needle):
+		_needle.queue_free()
+	if _floor != null and is_instance_valid(_floor):
+		_floor.queue_free()
+	queue_free()
+
+
+# --- the dark, and the lamp in it ---
+
+## The ward's dark over all but the lamp's pool, the hero, the Physician and what is in his glass: one rectangle over the screen, multiplied.
+const DARK := """shader_type canvas_item;
+render_mode unshaded, blend_mul;
+uniform float a = 0.0; uniform float cool = 0.0;
+uniform vec2 lamp; uniform float lit = 1.0; uniform vec2 hero; uniform vec2 him; uniform vec4 glass : source_color = vec4(0.0); uniform vec2 glass_at;
+varying vec2 w;
+void vertex() { w = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
+float pool(vec2 c, vec2 r) { return clamp(1.25 - length((w - c) / r), 0.0, 1.0); }
+void fragment() {
+	vec2 g = floor(w / 4.0);
+	float n = fract(sin(dot(g, vec2(12.9898, 78.233))) * 43758.5453) * 0.12;
+	float l = pool(lamp, vec2(330.0, 178.0)) * lit * 1.1;
+	float p = max(pool(hero - vec2(0.0, 30.0), vec2(120.0, 96.0)), pool(him - vec2(0.0, 48.0), vec2(200.0, 160.0)));
+	float k = clamp(floor((max(l, p) + n) * 6.0) / 6.0, 0.0, 1.0);
+	vec3 c = mix(vec3(0.22, 0.24, 0.42), mix(vec3(1.0), vec3(1.12, 1.02, 0.86), step(p, l) * lit), k);
+	c += glass.rgb * glass.a * pool(glass_at, vec2(190.0, 110.0)) * 0.5;
+	// (the boards under the lamp a little cooler than he is, so that he stands out from them)
+	float off = clamp(l - p * 1.6, 0.0, 1.0);
+	c = mix(vec3(1.0), c, a) * mix(vec3(1.0), vec3(0.74, 0.86, 0.98), cool * floor(off * 5.0 + 0.5) / 5.0);
+	COLOR = vec4(c, 1.0);
+}"""
+
+
+func _make_dark() -> ColorRect:
+	var r := ColorRect.new()
+	r.size = Vector2(3200, 2000)
+	r.z_index = 45
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var s := Shader.new()
+	s.code = DARK
+	r.material = ShaderMaterial.new()
+	r.material.shader = s
+	r.visible = false
+	return r
+
+
+func _dark_seen() -> void:
+	lamp.dark = dark
+	var box: Rect2 = lamp.shade()
+	lamp.behind = false
+	for q in [[m, 128.0 if m.h2 != null and rules.dose != "green" else 60.0], [_hero, 78.0]]:
+		if is_instance_valid(q[0]) and box.intersects(Rect2(q[0].position - Vector2(26, q[1]), Vector2(52, q[1]))):
+			lamp.behind = true
+	if theatre:
+		for i in 3:
+			beds[i]["s"].modulate = Color(0.86, 0.83, 0.97).lerp(Color(0.56, 0.55, 0.8), dark)
+		# (in the dark of his entrance they are only guessed at)
+		if m.get("cine") != null:
+			for i in 4:
+				beds[i]["s"].modulate = Color(0.2, 0.2, 0.32)
+		elif beds[3]["s"].modulate.r < 0.5:
+			beds[3]["s"].modulate = Color.WHITE
+	# (the house painted anew goes dark by itself, and all its glass burns on: house_anew.gd)
+	var house = m.mgr.main.look.anew if m.mgr.main != null and m.mgr.main.look != null else null
+	if house != null and house.has_method("ward_dark"):
+		_dark_node.visible = false
+		house.ward_dark(dark * (0.55 + 0.45 * lamp.glow), lamp.foot(), 360.0 if lamp.glow > 0.3 else 1.0)
+		return
+	_dark_node.visible = lamp.visible
+	if not _dark_node.visible:
+		return
+	_dark_node.position = _hero.position - _dark_node.size / 2.0
+	var s: ShaderMaterial = _dark_node.material
+	s.set_shader_parameter("a", dark)
+	s.set_shader_parameter("cool", lamp.glow)
+	s.set_shader_parameter("lamp", lamp.foot())
+	s.set_shader_parameter("lit", lamp.glow)
+	s.set_shader_parameter("hero", _hero.position)
+	s.set_shader_parameter("him", m.position if _end < 2.5 else to(_end_bed["at"]))
+	var g: Color = JUICE[_glow][1]
+	s.set_shader_parameter("glass", Color(g, _glow_a))
+	s.set_shader_parameter("glass_at", m.position)
+
+
+## THE OIL LAMP OF HIS ENTRANCE on its chain: a dented tin shade with a brass rim, its light straight down out of its mouth; it swings, slowly.
+class Lamp extends Node2D:
+	## (how high its mouth hangs over its place on the floor)
+	var up := 186.0
+	## (it thins as soon as somebody is behind it: nothing hides a blow)
+	var behind := false
+	var _thin := 1.0
+	const TIN: Array[Color] = [Color("#16282c"), Color("#24423e"), Color("#3e6450"), Color("#6e9468"), Color("#b0c88c")]
+	const RIM: Array[Color] = [Color("#784a2c"), Color("#b07634"), Color("#e2aa50"), Color("#fad682")]
+	var lit := true
+	var glow := 0.0
+	var dark := 0.0
+	var _t := 0.0
+	var _sw := 0.0
+	var swings := false
+	var _amp := 0.0
+
+	func _process(dt: float) -> void:
+		_t += dt
+		_thin = move_toward(_thin, 0.3 if behind else 1.0, dt / 0.2)
+		self_modulate.a = _thin
+		glow = move_toward(glow, 1.0 if lit else 0.0, dt * (1.6 if lit else 7.0))
+		_amp = move_toward(_amp, 0.34 if swings else 0.012, dt * 0.3)
+		_sw = _amp * sin(_t * 1.45) if lit else lerpf(_sw, -0.12, minf(1.0, dt * 1.5))
+		queue_redraw()
+
+	## (the box of its shade, on the screen of the place)
+	func shade() -> Rect2:
+		return Rect2(position + Vector2(sin(_sw) * 190.0 - 54.0, -up - 40.0), Vector2(108, 78))
+
+	## (where its light falls on the floor: it goes further than the lamp does)
+	func foot() -> Vector2:
+		return position + Vector2(sin(_sw) * 330.0, sin(_sw * 0.5) * 26.0)
+
+	func _draw() -> void:
+		var top := Vector2(0, -up - 260.0)
+		var at := Vector2(sin(_sw) * 190.0, -up + 26.0 * (1.0 - cos(_sw * 2.0)))
+		var c := cos(-_sw * 0.8)
+		var s := sin(-_sw * 0.8)
+		var P := func(u: float, v: float) -> Vector2: return at + Vector2(u * c - v * s, u * s + v * c)
+		# (its light in the air: blades, dark between them)
+		if glow > 0.02 and dark > 0.02:
+			var f := foot() - position
+			for i in 9:
+				var u0 := -1.0 + i * 2.0 / 9.0
+				var u1 := u0 + 2.0 / 9.0 * (0.62 + 0.3 * sin(i * 2.4))
+				var a := (0.03 + 0.03 * absf(sin(i * 1.7))) * dark
+				draw_colored_polygon(PackedVector2Array([P.call(u0 * 36.0, 22.0), P.call(u1 * 36.0, 22.0), f + Vector2(u1 * 205.0, 40.0 * (1.0 - u1 * u1)), f + Vector2(u0 * 205.0, 40.0 * (1.0 - u0 * u0))]), Color(1.0, 0.8, 0.46, a * glow))
+		var l: Vector2 = P.call(0.0, -34.0)
+		var n := int(l.distance_to(top) / 7.0)
+		for i in n + 1:
+			var z := top.lerp(l, float(i) / n)
+			draw_rect(Rect2(z - (Vector2(3, 4) if i % 2 else Vector2(4, 3)), Vector2(6, 8) if i % 2 else Vector2(8, 6)), Color("#0a0818"))
+			draw_rect(Rect2(z - (Vector2(1, 3) if i % 2 else Vector2(3, 2)), Vector2(2, 6) if i % 2 else Vector2(6, 4)), Color("#96929f") if i % 2 else Color("#6c687c"))
+		var poly := func(pts: Array, col: Color) -> void:
+			var q := PackedVector2Array()
+			for z in pts:
+				q.append(P.call(z[0], z[1]))
+			draw_colored_polygon(q, col)
+		poly.call([[-11, -36], [11, -36], [13, -24], [51, 17], [52, 26], [-52, 26], [-51, 17], [-13, -24]], Color("#0a0818"))
+		for q in [[-10, -6, -49, -34, 2], [-6, -1, -34, -12, 4], [-1, 4, -12, 14, 3], [4, 8, 14, 36, 1], [8, 10, 36, 49, 0]]:
+			poly.call([[q[0], -24], [q[1], -24], [q[3], 18], [q[2], 18]], TIN[q[4]])
+		poly.call([[16, -8], [24, -4], [22, 6], [13, 2]], TIN[0])
+		for q in [[-49, -12, 3], [-12, 14, 2], [14, 49, 1]]:
+			poly.call([[q[0], 17], [q[1], 17], [q[1], 22], [q[0], 22]], RIM[q[2]])
+		poly.call([[-9, -35], [9, -35], [11, -24], [-11, -24]], RIM[1])
+		var e: Array = []
+		for i in 20:
+			e.append([cos(i * TAU / 20.0) * 45.0, 22.0 + sin(i * TAU / 20.0) * 9.0])
+		poly.call(e, Color("#100c1c").lerp(Color("#d67830"), glow))
+		if glow > 0.3:
+			poly.call(e.map(func(q): return [q[0] * 0.8, 22.0 + (q[1] - 22.0) * 0.8]), Color("#ffc868"))
+			var fl := 2.0 * sin(_t * 17.0)
+			poly.call([[-14, 23], [-6, 19], [1, 20], [9, 18], [14, 23], [7, 33 + fl], [0, 36 - fl], [-8, 32]], Color("#ffe296"))
+			poly.call([[-6, 23], [0, 21], [6, 23], [2, 31], [-2, 30]], Color("#fffce4"))
+		else:
+			poly.call([[-6, 22], [6, 22], [5, 32], [-5, 32]], Color("#4a5460"))
+
+
+# --- drawn on the floor ---
+
+static func _h(i: int, j: int, k: int) -> float:
+	return fposmod(sin(i * 12.9898 + j * 78.233 + k * 37.719) * 43758.5453, 1.0)
+
+
+## A flat piece: right whichever way round it lies, and nothing where it has no width.
+static func _pg(c: CanvasItem, p: PackedVector2Array, col: Color) -> void:
+	var k := PackedColorArray([col, col, col])
+	if p.size() <= 4:
+		c.draw_primitive(PackedVector2Array([p[0], p[1], p[2]]), k, PackedVector2Array())
+		if p.size() == 4:
+			c.draw_primitive(PackedVector2Array([p[0], p[2], p[3]]), k, PackedVector2Array())
+		return
+	var t := Geometry2D.triangulate_polygon(p)
+	for i in range(0, t.size(), 3):
+		c.draw_primitive(PackedVector2Array([p[t[i]], p[t[i + 1]], p[t[i + 2]]]), k, PackedVector2Array())
+
+
+func _draw_floor(c: CanvasItem) -> void:
+	if m == null or not is_instance_valid(m) or _hero == null or not is_instance_valid(_hero):
+		return
+	# (the wheels' two lines in the dust)
+	for k in [-1, 1]:
+		var line0 := PackedVector2Array()
+		var dark0 := PackedColorArray()
+		for i in _tracks.size() + 1:
+			var q = _tracks[i] if i < _tracks.size() else null
+			# (unbroken as long as it rolled; a new line where it was set down anew)
+			if q == null or (i > 0 and Vector2(_tracks[i - 1]["p"]).distance_to(q["p"]) > 1.2):
+				if line0.size() > 1:
+					c.draw_polyline_colors(line0, dark0, 4.0)
+				line0 = PackedVector2Array()
+				dark0 = PackedColorArray()
+			if q != null:
+				var f: Vector2 = q["f"]
+				line0.append(to(Vector2(q["p"]) + Vector2(f.y, -f.x) * 0.3 * k))
+				dark0.append(Color(WOOD[1], 0.5 * clampf((2.2 - (_t - float(q["t"]))) / 1.4, 0.0, 1.0)))
+	# (the lane he will run, told by the bed's own shaking: the boards before its wheels light up from under, near to far)
+	if rules != null and rules.act != null and str(rules.act.get("ph", "")) == "aim" and not m.dead:
+		var f2: Vector2 = m.face
+		var k2: float = clampf(float(rules.act["pt"]) / 0.6, 0.0, 1.0)
+		for side in [-1, 1]:
+			var line := PackedVector2Array()
+			for i in int(24 * k2) + 1:
+				line.append(to(Vector2(beds[3]["at"]) + f2 * (0.85 + i * 0.4) + Vector2(f2.y, -f2.x) * 0.34 * side))
+			if line.size() > 1:
+				# (one groove to each wheel, straight and unbroken)
+				for z in [[6.0, Color(LAMPLIT[0], 0.7)], [3.0, LAMPLIT[1]], [1.4, LAMPLIT[2]]]:
+					c.draw_polyline(line, z[1], z[0])
+	for q in _cracks:
+		_pricked(c, q)
+	for q in _holes:
+		_broken(c, q["p"], q["s"])
+	for q in _puddles:
+		_smear(c, q)
+	_glass_light(c)
+	_draw_beam(c)
+
+
+## The way the boards of his hall run.
+const GRAIN := Vector2(1, 0)
+
+## A splinter standing up out of the floor at `at` (screen), `up` tall, leaning `lean`.
+func _spike(c: CanvasItem, at: Vector2, wide: float, up: float, lean: float, a: float) -> void:
+	var tip := at + Vector2(lean, -up)
+	_pg(c, PackedVector2Array([at - Vector2(wide + 2.0, 0), at + Vector2(wide + 2.0, 0), tip - Vector2(0, 3)]), Color(WOOD[0], a))
+	_pg(c, PackedVector2Array([at - Vector2(wide, 0), at + Vector2(wide, 0), tip]), Color(WOOD[3], a))
+	_pg(c, PackedVector2Array([at - Vector2(wide, 0), at, tip]), Color(WOOD[4], a))
+
+
+## WHERE HIS NEEDLE WENT THROUGH: one round hole, two or three splinters standing along the grain, drops of what is in the glass; gone after 4 s.
+func _pricked(c: CanvasItem, q: Dictionary) -> void:
+	var a := clampf((4.0 - (_t - float(q["t"]))) / 1.0, 0.0, 1.0)
+	if a <= 0.0:
+		return
+	var s: int = q["s"]
+	var o := to(q["p"])
+	var g := to(GRAIN).normalized()
+	for z in [[13.0, Color(WOOD[3], a)], [10.0, Color(WOOD[0], a)]]:
+		var e := PackedVector2Array()
+		for i in 14:
+			e.append(o + Vector2(cos(i * TAU / 14.0) * float(z[0]), sin(i * TAU / 14.0) * float(z[0]) * 0.52))
+		_pg(c, e, z[1])
+	for i in 2 + s % 2:
+		var side := -1.0 if i % 2 == 0 else 1.0
+		_spike(c, o + g * side * (11.0 + 4.0 * _h(i, s, 2)) + Vector2(0, 3.0 * (i - 1)), 3.5, 11.0 + 8.0 * _h(i, s, 3), side * 5.0, a)
+	for i in 6:
+		var w := Vector2.from_angle(TAU * _h(i, s, 4)) * (20.0 + 20.0 * _h(i, s, 5))
+		var r := 1.5 + 2.0 * _h(i, s, 6)
+		var p := o + Vector2(w.x, w.y * 0.5)
+		c.draw_rect(Rect2(p - Vector2(r, r * 0.6), Vector2(r * 2.0, r * 1.2)), Color(JUICE[q.get("j", "")][1], a))
+
+
+## BOARDS BROKEN IN by the red arm: three of them, each short of another length, black under them, their ends standing up. They stay.
+func _broken(c: CanvasItem, at: Vector2, s: int) -> void:
+	var over := Vector2(-GRAIN.y, GRAIN.x)
+	var ends: Array = []
+	for j in 3:
+		var m0: Vector2 = at + over * (j - 1) * 0.27 + GRAIN * (_h(j, s, 1) - 0.5) * 0.3
+		var L := 0.34 + 0.24 * _h(j, s, 2)
+		var p: Array = [m0 - GRAIN * L - over * 0.14, m0 + GRAIN * L - over * 0.14, m0 + GRAIN * (L + 0.1 * (_h(j, s, 3) - 0.5)) + over * 0.14, m0 - GRAIN * (L + 0.1 * (_h(j, s, 4) - 0.5)) + over * 0.14]
+		_pg(c, PackedVector2Array(p.map(func(z): return to(z))), WOOD[0])
+		# (the thickness of the board behind it, where the light catches it)
+		if j == 0:
+			c.draw_line(to(p[0]) + Vector2(0, 2), to(p[1]) + Vector2(0, 2), WOOD[2], 4.0)
+		for k in [-1.0, 1.0]:
+			ends.append([to(m0 + GRAIN * L * k), k])
+	ends.sort_custom(func(x, y): return x[0].y < y[0].y)
+	# (one end stands up, sometimes two; the rest broke off clean)
+	for i in ends.size():
+		if i == s % 3 or (i == 5 and s % 2 == 0):
+			_spike(c, ends[i][0], 4.0, 7.0 + 5.0 * _h(i, s, 5), -5.0 * float(ends[i][1]), 1.0)
+
+
+## A LEECH TRODDEN FLAT: a dark smear, wet; gone after 3 s.
+func _smear(c: CanvasItem, q: Dictionary) -> void:
+	var a := clampf((3.0 - (_t - float(q["t"]))) / 1.0, 0.0, 1.0)
+	if a <= 0.0:
+		return
+	var o := to(q["p"])
+	var s: int = q["s"]
+	var w := Vector2.from_angle(-0.5 + _h(1, s, 1))
+	for z in [[1.0, Color("#0d0a18")], [0.74, Color("#1e1830")]]:
+		var e := PackedVector2Array()
+		for i in 14:
+			var u := Vector2(cos(i * TAU / 14.0) * 23.0, sin(i * TAU / 14.0) * 7.5) * float(z[0]) * (0.94 + 0.12 * _h(i, s, 6))
+			e.append(o + Vector2(u.x * w.x - u.y * w.y, (u.x * w.y + u.y * w.x) * 0.8))
+		_pg(c, e, Color(z[1], 0.9 * a))
+	c.draw_line(o + Vector2(-9, -2), o + Vector2(3, -3), Color(LIFE[2], 0.75 * a), 2.0)
+	c.draw_line(o + Vector2(8, 0), o + Vector2(12, 0), Color(LIFE[3], 0.6 * a), 2.0)
+
+
+## WHAT IS IN HIS GLASS on the boards: between the bars of its cage, along the boards, dying away; no rim.
+func _glass_light(c: CanvasItem) -> void:
+	if _glow_a <= 0.02 or _glow == "" or m.dead:
+		return
+	var at: Vector2 = m.position
+	var K := Fight.keys_of(m._list, side_of(m.face), clampi(int(m._anim_t * m.art.fps(m._list)), 0, maxi(0, m.art.count(0, m._list) - 1))) if m.art.name == Fight.DRAWN else []
+	if not K.is_empty():
+		at += Vector2(K[0].x, 0)
+	var col: Color = JUICE[_glow][0]
+	var pale: Color = JUICE[_glow][1]
+	var beat := 0.9 + 0.1 * sin(_t * 9.0)
+	# (one uneven patch, brighter towards him; no spokes and no rim)
+	for z in [[1.0, col, 0.1], [0.8, col, 0.1], [0.6, col, 0.13], [0.38, pale, 0.14]]:
+		var e := PackedVector2Array()
+		for i in 26:
+			var w := i * TAU / 26.0
+			var far := 128.0 * float(z[0]) * beat * (0.92 + 0.1 * sin(w * 3.0 + 1.0) + 0.07 * sin(w * 7.0) + 0.05 * _h(i, 9, 3))
+			e.append(at + Vector2(cos(w) * far, sin(w) * far * 0.5))
+		_pg(c, e, Color(z[1], float(z[2]) * _glow_a))
+
+
+func _draw_beam(c: CanvasItem) -> void:
+	if _beam.is_empty() or _beam_a <= 0.0:
+		return
+	var L: Vector2 = _beam["at"]
+	var a: float = _beam["a"]
+	var far: float = minf(float(_beam["far"]), 13.0)
+	var hf: float = rules.LENS["half"]
+	# (out of the glass itself, held before his beak, down on to the boards)
+	var eye := to(L) + Vector2(0, -50)
+	var K := Fight.keys_of("lens", side_of(m.face), clampi(int(m._anim_t * 12.0), 0, 21))
+	if m._list == "lens" and not K.is_empty() and K[2] != Vector2.ZERO:
+		eye = m.position + K[2]
+	# (one pale cone, its middle a tone paler, each with a hard edge)
+	var Old = load("res://scripts/act2/physician.gd")
+	for z in [[1.0, 0.27], [0.56, 0.3]]:
+		var cone := PackedVector2Array([eye])
+		for i in 13:
+			# (each of its rays as far as the wall lets it)
+			var w := a + (-1.0 + i / 6.0) * hf * float(z[0])
+			cone.append(to(L + Vector2.from_angle(w) * clampf(Old.beam_run(m.mgr.map, L, w), 1.2, far + 1.5)))
+		_pg(c, cone, Color(0.99, 0.95, 0.8, float(z[1]) * _beam_a))
+
+
+# --- drawn over everybody ---
+
+func _draw_air(c: CanvasItem) -> void:
+	if m == null or not is_instance_valid(m) or _hero == null or not is_instance_valid(_hero):
+		return
+	_sweep(c)
+	for q in _puffs:
+		var tq: float = float(q["t"]) / 0.7
+		var rp: float = float(q["r"]) * (0.6 + 1.1 * tq)
+		var op := to(q["p"]) + Vector2(0, -6.0 - 22.0 * tq)
+		for z in [[1.0, Color("#6e5a4a")], [0.66, Color("#a88f70")]]:
+			var ep := PackedVector2Array()
+			for i in 9:
+				ep.append(op + Vector2(cos(i * TAU / 9.0), sin(i * TAU / 9.0) * 0.7) * rp * float(z[0]) * (0.75 + 0.4 * _h(i, q["s"], 2)))
+			_pg(c, ep, Color(z[1], 0.62 * (1.0 - tq)))
+	for q in _hits:
+		var th := _t - float(q["t"])
+		if th > 0.16 or m.dead:
+			continue
+		var o: Vector2 = m.position + Vector2(q["p"])
+		for i in 7:
+			var w0 := Vector2.from_angle(float(q["a"]) + (i - 3) * 0.42 + 0.3 * _h(i, q["s"], 1))
+			var r0 := 4.0 + 90.0 * th * (0.5 + _h(i, q["s"], 2))
+			_pg(c, PackedVector2Array([o + w0 * r0, o + w0.orthogonal() * 2.0 + w0 * (r0 + 3.0), o + w0 * (r0 + 11.0 * (1.0 - th * 5.0)), o - w0.orthogonal() * 2.0 + w0 * (r0 + 3.0)]), Color("#fff4d0") if i % 2 else Color("#bce8b8"))
+	for q in _splinters:
+		var t: float = q["t"]
+		var p: Vector2 = Vector2(q["p"]) + Vector2(q["v"]) * t + Vector2(0, 430.0 * t * t)
+		if p.y > float(q["g"]) and t > 0.2:
+			p.y = q["g"]
+		var w := Vector2.from_angle(float(q["a"]) + float(q["w"]) * minf(t, 0.6)) * float(q["l"]) / 2.0
+		var n := w.orthogonal().normalized() * 2.5
+		var a := clampf((0.9 - t) / 0.25, 0.0, 1.0)
+		_pg(c, PackedVector2Array([p - w - n * 1.3, p + w * 0.7 - n, p + w * 1.2, p + w * 0.6 + n, p - w + n * 1.3]), Color(WOOD[2], a))
+		c.draw_line(p - w - n, p + w * 0.7 - n, Color(WOOD[4], a), 1.0)
+	for q in _feathers:
+		var t2: float = q["t"]
+		var p4: Vector2 = Vector2(q["p"]) + Vector2(q["v"]) * (1.0 - exp(-3.0 * t2)) / 3.0 * 2.2 + Vector2(9.0 * sin(t2 * 4.0 + float(q["a"])), 34.0 * t2)
+		var w3 := Vector2.from_angle(float(q["a"]) + 1.3 * sin(t2 * 3.0)) * float(q["l"])
+		var n2 := w3.orthogonal() * 0.32
+		var a4 := clampf((2.4 - t2) / 0.6, 0.0, 1.0)
+		_pg(c, PackedVector2Array([p4 - w3, p4 + n2, p4 + w3, p4 - n2]), Color(0.93, 0.91, 0.84, a4))
+	# (the light in the glass itself)
+	if not _beam.is_empty() and _beam_a > 0.05 and m._list == "lens":
+		var K0 := Fight.keys_of("lens", side_of(m.face), clampi(int(m._anim_t * 12.0), 0, 21))
+		if not K0.is_empty() and K0[2] != Vector2.ZERO:
+			var e0: Vector2 = m.position + K0[2]
+			c.draw_circle(e0, 8.0, Color(1.0, 0.95, 0.76, 0.75 * _beam_a))
+	# (in the light of the lens)
+	if not _beam.is_empty() and _beam_a > 0.2:
+		for i in 3:
+			var b: Dictionary = beds[i]
+			if b["who"] and _in_beam(b["at"]):
+				_bones_in(c, b, i == _alive_bed)
+	elif _wake > 0.0 and _alive_bed >= 0:
+		_coal(c, _ribs_of(beds[_alive_bed]), 0.55 + 0.3 * sin(_t * 6.0))
+	if _bones > 0.05 and _hero.alive and not carried:
+		_bones_hero(c)
+	# (his hand, while the glass fills: a glint on it says where to strike)
+	if rules.act != null and int(rules.act["i"]) == 2 and rules.juice != "blue" and not m.dead:
+		var at: float = rules.act["t"]
+		if at > float(rules.NEEDLE["from"]) and at < float(rules.NEEDLE["to"]):
+			var K := Fight.keys_of("needle", side_of(m.face), clampi(int(at * 12.0), 0, 25))
+			if not K.is_empty():
+				var p5: Vector2 = m.position + K[1]
+				var r2 := 7.0 + 3.0 * sin(_t * 20.0)
+				for w4 in [Vector2(1, 0), Vector2(0, 1)]:
+					_pg(c, PackedVector2Array([p5 - w4 * r2, p5 + w4.orthogonal() * 2.0, p5 + w4 * r2, p5 - w4.orthogonal() * 2.0]), Color("#fff8e0"))
+	if _hand_t >= 0.0:
+		for i in 14:
+			var w5 := i * TAU / 14.0 + _h(i, 3, 3)
+			var p6: Vector2 = m.position + Vector2(20.0 * signf(m.face.x - m.face.y), -44) + Vector2.from_angle(w5) * (20.0 + 90.0 * _hand_t * (0.5 + _h(i, 1, 2))) + Vector2(0, 160.0 * _hand_t * _hand_t)
+			c.draw_rect(Rect2(p6, Vector2(4, 4)), Color(JUICE["blue"][1], 1.0 - 2.0 * _hand_t))
+
+
+func _in_beam(p: Vector2) -> bool:
+	var d: Vector2 = p - Vector2(_beam["at"])
+	return d.length() < float(_beam["far"]) + 0.8 and absf(wrapf(atan2(d.y, d.x) - float(_beam["a"]), -PI, PI)) < float(rules.LENS["half"]) + 0.6 / maxf(1.0, d.length())
+
+
+func _bone(c: CanvasItem, a: Vector2, b: Vector2, w: float, col := BONE) -> void:
+	c.draw_line(a, b, Color(EDGE, col.a), w + 3.0)
+	c.draw_line(a, b, col, w)
+	for p in [a, b]:
+		c.draw_circle(p, w * 0.75, col)
+
+
+func _skull(c: CanvasItem, p: Vector2, r: float, way: float, col := BONE) -> void:
+	c.draw_circle(p, r + 1.5, Color(EDGE, col.a))
+	c.draw_circle(p, r, col)
+	c.draw_rect(Rect2(p + Vector2(-r * 0.5 + way * r * 0.25, r * 0.3), Vector2(r, r * 0.9)), col)
+	for e in [-0.15, 0.6]:
+		c.draw_circle(p + Vector2(way * r * float(e), r * 0.05), r * 0.27, Color(EDGE, col.a))
+
+
+func _cage(c: CanvasItem, a: Vector2, b: Vector2, w: float, col := BONE) -> void:
+	var u := (b - a).normalized()
+	var n := u.orthogonal()
+	for z in [[3.0, Color(EDGE, col.a)], [0.0, col]]:
+		c.draw_line(a, b, z[1], 2.0 + float(z[0]))
+		for i in 5:
+			var p := a.lerp(b, 0.12 + 0.17 * i)
+			var r := w * (0.72 + 0.5 * sin(0.4 + i * 0.5))
+			for s in [-1.0, 1.0]:
+				c.draw_polyline(PackedVector2Array([p, p + n * s * r * 0.7 - u * 2.0, p + n * s * r + u * 3.0]), z[1], 2.0 + float(z[0]))
+
+
+func _on_bed(b: Dictionary, along: float, up: float, across := 0.0) -> Vector2:
+	var f: Vector2 = b["f"]
+	return to(Vector2(b["at"])) + to(f) .normalized() * along * (0.62 + 0.38 * absf(to(f).normalized().x)) + Vector2(0, -BED_TOP - up) + to(Vector2(f.y, -f.x)).normalized() * across
+
+
+func _ribs_of(b: Dictionary) -> Vector2:
+	return _on_bed(b, 7.0, 6.0)
+
+
+func _bones_in(c: CanvasItem, b: Dictionary, alive: bool) -> void:
+	var col := Color("#ffce8c") if alive else Color("#f0ecd2")
+	col.a = _beam_a
+	var way := signf(to(b["f"]).x) if absf(to(b["f"]).x) > 0.1 else 1.0
+	_bone(c, _on_bed(b, -8, 5), _on_bed(b, -19, 7), 2.6, col)
+	_bone(c, _on_bed(b, -19, 7), _on_bed(b, -31, 5), 2.6, col)
+	_cage(c, _on_bed(b, 18, 6), _on_bed(b, -8, 5), 8.0, Color("#ff9642", _beam_a) if alive else col)
+	_skull(c, _on_bed(b, 27, 9), 6.5, -way, col)
+	if alive:
+		_coal(c, _ribs_of(b), _beam_a)
+
+
+## A COAL BETWEEN HIS RIBS, that beats: no outline; it lights the sheet from inside.
+func _coal(c: CanvasItem, p: Vector2, a: float) -> void:
+	var beat := 0.86 + 0.2 * pow(absf(sin(_t * 3.4)), 3.0)
+	for q in [[30.0, 0.1], [22.0, 0.14], [15.0, 0.2]]:
+		var pts := PackedVector2Array()
+		for i in 12:
+			pts.append(p + Vector2.from_angle(i * TAU / 12.0) * float(q[0]) * beat * (0.8 + 0.35 * _h(i, int(q[0]), int(_t * 7.0))) * Vector2(1.25, 0.8))
+		_pg(c, pts, Color(EMBER[1], float(q[1]) * a))
+	for k in 4:
+		var pts2 := PackedVector2Array()
+		var r := [9.0, 7.4, 5.4, 3.2][k] as float
+		for i in 9:
+			pts2.append(p + Vector2.from_angle(i * TAU / 9.0) * r * beat * (0.78 + 0.35 * _h(i, k, 8)))
+		_pg(c, pts2, Color(EMBER[k], a))
+	for u in [-5.0, 0.5, 6.0]:
+		c.draw_polyline(PackedVector2Array([p + Vector2(u + 2, -9), p + Vector2(u, -3), p + Vector2(u, 3), p + Vector2(u + 2, 9)]), Color(0.36, 0.05, 0.07, a), 1.6)
+
+
+## THE HERO IN THE LIGHT OF THE LENS: every bone of him, whoever he is.
+func _bones_hero(c: CanvasItem) -> void:
+	var o: Vector2 = _hero.position + Vector2(0, -float(_hero._lift))
+	var way := signf(_hero.face.x - _hero.face.y) if absf(_hero.face.x - _hero.face.y) > 0.05 else 1.0
+	var col := Color(0.89, 1.0, 0.98, _bones)
+	var w := sin(_t * 11.0) * (5.0 if _hv() > 0.5 else 0.0)
+	_pg(c, PackedVector2Array([o + Vector2(-13, -44), o + Vector2(13, -44), o + Vector2(15, -20), o + Vector2(10, 0), o + Vector2(-10, 0), o + Vector2(-15, -20)]), Color(0.03, 0.1, 0.2, 0.62 * _bones))
+	for s in [-1.0, 1.0]:
+		var hip := o + Vector2(4.0 * s, -25)
+		var knee := o + Vector2(8.0 * s + w * s + 2.0 * way, -13)
+		_bone(c, hip, knee, 3.0, col)
+		_bone(c, knee, o + Vector2(9.0 * s + w * s * 1.6, -1), 3.0, col)
+		var sh := o + Vector2(9.0 * s, -43)
+		var el := o + Vector2(14.0 * s - w * s * 0.4, -33)
+		_bone(c, sh, el, 2.6, col)
+		_bone(c, el, o + Vector2(8.0 * s + 6.0 * way, -26), 2.6, col)
+	_bone(c, o + Vector2(-5, -25), o + Vector2(5, -25), 3.6, col)
+	_cage(c, o + Vector2(0, -46), o + Vector2(0, -27), 9.0, col)
+	_skull(c, o + Vector2(2.0 * way, -55), 7.5, way, col)
+
+
+func _hv() -> float:
+	return rules._hv.length()
+
+
+## THE SHEET THE GLASS ITSELF SWEEPS as it comes down (and the fist): from where it was to where it is, picture by picture.
+func _sweep(c: CanvasItem) -> void:
+	var list: String = m._list
+	if m.dead or rules.act == null or not (list == "rap" or list == "clubhit") or m.art.name != Fight.DRAWN:
+		_trail = []
+		return
+	var i := int(m._anim_t * 20.0)
+	var hit := 20 if list == "rap" else 15
+	if i < hit - 4 or i > hit + 4:
+		_trail = []
+		return
+	var s := side_of(m.face)
+	var pts: Array = []
+	for k in range(hit - 3, mini(i, hit) + 1):
+		var K := Fight.keys_of(list, s, k)
+		if K.is_empty() or (list == "clubhit"):
+			continue
+		pts.append([K[0], K[1]])
+	if pts.size() < 2:
+		return
+	var fade := clampf(1.0 - (float(m._anim_t) - hit / 20.0) / 0.2, 0.0, 1.0)
+	var o: Vector2 = m.position
+	var piv := Vector2(0, -52)
+	var last_n := (pts.size() - 1) * 7
+	for z in [[0.0, 1.0, 0.34], [0.35, 1.0, 0.42], [0.7, 1.0, 0.6]]:
+		var a := PackedVector2Array()
+		var b := PackedVector2Array()
+		for n in last_n + 1:
+			var g := n / 7.0
+			var q0: Array = pts[mini(int(g), pts.size() - 2)]
+			var q1: Array = pts[mini(int(g) + 1, pts.size() - 1)]
+			var u := g - minf(int(g), pts.size() - 2)
+			var tip := _round(piv, q0[1], q1[1], u)
+			var mid := _round(piv, q0[0], q1[0], u)
+			var thin := pow(float(n) / last_n, 0.8)
+			a.append(o + tip)
+			b.append(o + tip.lerp(mid, (1.0 - float(z[0])) * thin * (0.85 + 0.3 * _h(n, 4, 2))))
+		for n in last_n:
+			_pg(c, PackedVector2Array([a[n], a[n + 1], b[n + 1] + Vector2(0.1, 0.1), b[n]]), Color(JUICE[""][1] if float(z[0]) > 0.5 else JUICE[""][0], float(z[2]) * fade * (0.3 + 0.7 * n / last_n)))
+
+
+## (from `a` to `b` round `o`, as an arm goes)
+static func _round(o: Vector2, a: Vector2, b: Vector2, u: float) -> Vector2:
+	var p := a - o
+	var q := b - o
+	return o + Vector2.from_angle(p.angle() + wrapf(q.angle() - p.angle(), -PI, PI) * u) * lerpf(p.length(), q.length(), u)

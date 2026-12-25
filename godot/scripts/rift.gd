@@ -241,7 +241,8 @@ void vertex() {
 	float down = max(mine, closing * 0.35 * inner);
 	// (thrown from under his feet: out fast, a little past, and stopped)
 	float o = clamp(flung * 1.35 - 0.35 * r1, 0.0, 1.0);
-	float went = o <= 0.0 ? 0.0 : 1.0 + 2.2 * pow(o - 1.0, 3.0) + 1.2 * pow(o - 1.0, 2.0);
+	// (no pow: of a number below 0 GLSL leaves it to the graphics card)
+	float went = o <= 0.0 ? 0.0 : 1.0 + (o - 1.0) * (o - 1.0) * (2.2 * (o - 1.0) + 1.2);
 	float near = clamp((dir.x + dir.y) * 0.85, 0.0, 1.0);
 	float high = mix(0.16, 1.55, r1 * (0.35 + 0.65 * inner)) + 0.05 * sin(TIME * (0.8 + r2) + r1 * 40.0) + shake * 0.06 * sin(TIME * 40.0 + r1 * 90.0);
 	high *= mix(1.0, 0.24, near);

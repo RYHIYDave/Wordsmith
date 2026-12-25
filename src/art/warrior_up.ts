@@ -180,6 +180,9 @@ export interface WuAround {
   sword?: SwordSkin;
   /** HIS TOWN FEET (SABATONS): broad steel shoes with rounded toes in place of the pointed ones. Absent, his shoes as ever. */
   sabatons?: boolean;
+  /** (THE WARRIOR MOVES ANEW, art/warrior_moves_anew.ts; only art/warrior_anew.ts reads them) His sword standing where it was driven in, whatever his hands do; and how his skirt hangs after him: off by so much, turned round him by so many degrees, flung out by so much. */
+  stuck?: { grip: V3; point: V3 };
+  sway?: { off: V3; turn: number; out: number };
 }
 
 /**

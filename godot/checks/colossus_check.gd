@@ -124,7 +124,7 @@ static func run(M, h, dir: String) -> void:
 	await M._wait(0.2)
 	await _pic(M, tag + "05_tentacles_up.png")
 	var arms := _arms(M)
-	var each := roundf(b.max_life * 0.5)
+	var each := roundf(b.max_life * float(f.LIFE_NOW[1] if f.SWALLOWS else f.LIFE[1]))
 	_line("phase1_tentacles", arms.size() == 2 and arms.all(func(t): return t.max_life == each) and b.h2.hittable(b) and absf(b.life - b.max_life) < 1.0,
 		"his two tentacles burst up (%d, each %.0f of his %.0f), his bar up (%.0f of %.0f)" % [arms.size(), arms[0].max_life if arms.size() > 0 else 0.0, b.max_life, b.life, b.max_life])
 	# --- phase 1: a slam ---
@@ -158,7 +158,7 @@ static func run(M, h, dir: String) -> void:
 	await M._wait(0.3)
 	await _pic(M, tag + "13_phase2.png")
 	arms = _arms(M).filter(func(t): return not t.dead)
-	each = roundf(b.max_life / 3.0)
+	each = roundf(b.max_life * float(f.LIFE_NOW[2] if f.SWALLOWS else f.LIFE[2]))
 	_line("entrance", f.ph == 2 and f.mode == "fight" and arms.size() == 3 and arms.all(func(t): return t.max_life == each) and absf(b.life - b.max_life) < 1.0,
 		"his entrance (9 s), his three tentacles bursting up (%d, each %.0f); phase 2, his bar full again" % [arms.size(), arms[0].max_life if arms.size() > 0 else 0.0])
 	# --- phase 2: each of its moves as it first comes ---
@@ -260,6 +260,22 @@ static func run(M, h, dir: String) -> void:
 		if str(k).begins_with("colossus_hurt_"):
 			hurts[str(k).substr(14)] = M._monsters.used[k]
 	await _until(M, func(): return f.eye == null and b.h2.reachable(b), 4.0)
+	if f.SWALLOWS:
+		# (his new body, act1/eye_belly.gd: no blow fells him before he has swallowed the hero and thrown him up again)
+		b.hurt(1e9)
+		await _until(M, func(): return f.mode == "belly", 8.0)
+		_line("swallowed", not b.dead and f.mode == "belly" and M.map.fits(M.hero.world.x, M.hero.world.y, 0.3), "a blow that would fell him: he lives (%.0f of %.0f) and swallows the hero (%s)" % [b.life, b.max_life, f.mode])
+		var men := {"most": 0}
+		var stuck := func() -> bool:
+			men["most"] = maxi(men["most"], f.belly.alive() if f.belly != null else 0)
+			return f.mode == "belly" and f.belly.eye == "stuck" and b.h2.reachable(b)
+		await _until(M, stuck, 20.0)
+		await _pic(M, tag + "46_belly.png")
+		b.hurt(1e9)
+		await _until(M, func(): return f.mode == "fight" and f.last, 8.0)
+		_line("thrown_up", not b.dead and f.last and men["most"] >= 2,
+			"in his belly: %d drowned soldiers up; his eye struck where it stuck: he throws the hero up (his bar %.2f), the last stretch" % [men["most"], b.life / b.max_life])
+		await _until(M, func(): return f.eye == null and b.h2.reachable(b), 6.0)
 	b.hurt(1e9)
 	await M._wait(0.05)
 	var fp := {}

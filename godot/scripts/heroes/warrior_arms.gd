@@ -264,7 +264,7 @@ func _step_axes(dt: float) -> void:
 			h._break_props(int(p["skill"]), n, float(p["r"]))
 			if h.monsters != null:
 				for m in h.monsters.list:
-					if not is_instance_valid(m) or m.dead or (p["hit"] as Array).has(m) or m.state == "rise":
+					if not is_instance_valid(m) or m.dead or (p["hit"] as Array).has(m) or m.state == "rise" or m.passed:
 						continue
 					if m.world.distance_to(n) > float(p["r"]) + m.r:
 						continue
@@ -436,7 +436,7 @@ func _land(met: Array = []) -> void:
 
 ## (game.ts warriorKill) HEADLONG: a kill, and Leaping Chop is ready again at once.
 func on_kill(_m) -> void:
-	if h.has("headlong") and h.loadout.id(2) == "chop":
+	if h.has("headlong") and h.loadout.id(2) == "chop" and not Aimed.ON:
 		cd[2] = 0.0
 		charges[2] = max_charges[2]
 

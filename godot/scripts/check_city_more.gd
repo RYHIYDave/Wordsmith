@@ -93,17 +93,17 @@ func run(main, hero, d: String) -> void:
 	_line(M.CITY_MOMENTS_MORE, "the switch CITY_MOMENTS_MORE is on, at his yes to the film (10 Dec 2026)")
 	# --- OFF
 	await _into_camp(13, 12, false, {"city_water": "due", "city_oven": "", "city_shutters": "", "city_carts": false})
-	_line(M.place == "camp" and M.town.city_more == null and _look_carts() == 1 and M.loot.city_water == "on" and M.loot.city_carts,
+	_line(M.place == "camp" and M.town.city_more == null and (_look_carts() == 1 or (_anew() != null and _anew()._cart_now[0].distance_to(Vector2(39.0, 25.58)) < 0.01)) and M.loot.city_water == "on" and M.loot.city_carts,
 		"OFF: the camp as it was (%s): nothing of city_more.gd, the look's own carts up the street (%d); floor 12's boss beaten with it off: the spout's flag kept as seen (%s), the carts hauled open for a hero past floor 11 (%s)" % [M.look.place, _look_carts(), M.loot.city_water, M.loot.city_carts])
 	# --- ON, BEFORE FLOOR 11
 	await _into_camp(11, 9, true, {"city_water": "", "city_oven": "", "city_shutters": "", "city_carts": false})
 	var c = M.town.city_more
 	var shut_tiles := _tiles_shut(c.J["carts"], "tilesFrom")
-	_line(c != null and c.carts == "shut" and shut_tiles and _look_carts() == 0 and c._carts.size() == 2 and c._carts[0].visible and c._carts[1].visible,
+	_line(c != null and c.carts == "shut" and shut_tiles and _look_carts() == 0 and c._carts.size() == 2 and (_step("cart0") < 3 and _step("cart1") < 3 and _anew()._cart_now[0].distance_to(_v(c.J["carts"][0]["from"])) < 0.01 if _anew() != null else c._carts[0].visible and c._carts[1].visible),
 		"ON, floor 10 beaten: the two carts lashed across the street's mouth (%s), their tiles shut (%s), the look's own carts not drawn (%d)" % [c.carts if c != null else "none", shut_tiles, _look_carts()])
-	_line(c._dais != null and c._wake == 0.0 and (c._motes == null or not c._motes.visible) and (c._way_glow == null or not c._way_glow.visible) and c._dais.modulate.r < 0.6,
+	_line(c._wake == 0.0 and _step("onward0") == 1 and not _anew()._onward.visible if _anew() != null else c._dais != null and c._wake == 0.0 and (c._motes == null or not c._motes.visible) and (c._way_glow == null or not c._way_glow.visible) and c._dais.modulate.r < 0.6,
 		"the way on asleep: its dais dimmed (%.2f), its motes and its light gone (found: dais %s, motes %s, light %s)" % [c._dais.modulate.r if c._dais != null else -1.0, c._dais != null, c._motes != null, c._way_glow != null])
-	_line(c.water == "dry" and c.oven == "cold" and c.shutters == "shut" and c._windows.size() == 9 and c._windows.all(func(w): return int(w["f"]) == 0) and c._spout.visible and c._oven.visible and c._board.visible and c.queue.is_empty() and c.film == "",
+	_line(c.water == "dry" and c.oven == "cold" and c.shutters == "shut" and c._windows.size() == 9 and c._windows.all(func(w): return int(w["f"]) == 0) and (_step("water0") == 99 and _step("heat0") == 99 and _step("loaf0") == 99 and range(9).all(func(i): return _anew().grounds.piece("window%d" % i) == 0) if _anew() != null else c._spout.visible and c._oven.visible and c._board.visible) and c.queue.is_empty() and c.film == "",
 		"the spout dry, the oven cold, the board bare, the %d windows shuttered; nothing due, no film" % c._windows.size())
 	_lanes_line("before")
 	# (walked toward the way on, on the stick: the carts hauled open as he comes near)
@@ -125,7 +125,7 @@ func run(main, hero, d: String) -> void:
 		"walked toward the way on: %.1f tiles from it the carts' film played, his hands off him throughout (%s), he did not move (%.3f), the eye drawn in (%.0f units), his hands back" % [at0.distance_to(Vector2(33.5, 23.0)), hands, h.world.distance_to(at0), lean])
 	var to_shut := _tiles_shut(c.J["carts"], "tilesTo")
 	var from_open := not _tiles_shut_any(c.J["carts"], "tilesFrom")
-	_line(c._cart_at[0].distance_to(_v(c.J["carts"][0]["to"])) < 0.01 and c._cart_at[1].distance_to(_v(c.J["carts"][1]["to"])) < 0.01 and to_shut and from_open and c._wake == 1.0 and c._dais.modulate.r > 0.99 and (c._way_glow == null or c._way_glow.visible),
+	_line(c._cart_at[0].distance_to(_v(c.J["carts"][0]["to"])) < 0.01 and c._cart_at[1].distance_to(_v(c.J["carts"][1]["to"])) < 0.01 and to_shut and from_open and c._wake == 1.0 and (_step("onward0") == 0 and _anew()._onward.visible if _anew() != null else c._dais.modulate.r > 0.99 and (c._way_glow == null or c._way_glow.visible)),
 		"the ropes cut, the carts rolled aside against the street's house fronts, the street's mouth open (%s), where they stand shut (%s); the way on lit" % [from_open, to_shut])
 	_line(_said(CityMore.LINES["carts"]) == 1 and M.loot.city_carts and s.get("cityCarts") == true and c.played.has("carts bleed_cut 0.35") and c.played.has("carts f4_cart 1.25"),
 		"the line said once (\"%s\"); the sounds (the cuts, the carts); saved: cityCarts %s" % [CityMore.LINES["carts"], s.get("cityCarts")])
@@ -265,6 +265,16 @@ func _tiles_shut_any(carts: Array, key: String) -> bool:
 			if not M.map.walkable(int(t[0]), int(t[1])):
 				return true
 	return false
+
+
+## (THE CAMP PAINTED ANEW, camp_anew.gd, `--townanew=1`: it shows what the look's own pictures and layers show in today's; null in today's)
+func _anew():
+	return M.prison_anew
+
+
+## (the new camp: which step of a mover it shows, 99 none)
+func _step(key: String) -> int:
+	return int(_anew()._movers[key]["shown"])
 
 
 ## How many of the look's pictures are its own carts hauled aside up the street (at (38.6, 25.4)).

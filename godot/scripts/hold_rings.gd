@@ -306,7 +306,7 @@ func step(dt: float) -> void:
 			fn.call()
 	_fly(dt)
 	_looks(dt)
-	var down: bool = (Input.is_action_pressed("whirl") or h.auto_whirl) and h.scene_pace <= 0.0
+	var down: bool = (Input.is_action_pressed("whirl") or h.auto_whirl) and h.scene_pace <= 0.0 and h.shut_i != 1
 	if not down:
 		h.ring_lock = false
 	elif not _was_down and armed() and h.alive:

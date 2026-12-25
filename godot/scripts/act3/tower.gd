@@ -20,6 +20,10 @@ var shut := false
 var _fell := -1.0
 var _clock := 0.0
 var _going := false
+## (THE MOTH'S ENTRANCE, boss_cines/moth.gd, its switch on: the trapdoor shut without a sound as it begins; what the last chapter names, said once
+## her fight is on: -1 none waiting, else this node's clock then)
+var _say_at := -1.0
+const Cine := preload("res://scripts/boss_cine.gd")
 
 
 func on() -> bool:
@@ -31,6 +35,7 @@ func enter(where: String) -> void:
 	shut = false
 	_fell = -1.0
 	_going = false
+	_say_at = -1.0
 	if main.is_home(where) or main.map == null or main.map.land == null or main.map.land.get("tower") == null:
 		return
 	plan = main.map.land["tower"]
@@ -68,12 +73,19 @@ func _process(dt: float) -> void:
 		main.boss_fight_begun(h.world)
 		if main.look != null:
 			main.look.show_variant("trap", 1.0)
+		if boss.cine != null and is_instance_valid(boss.cine):
+			_say_at = _clock + float(main._doors.intro_t) + 1.5
+			return
 		main.sfx.play("slam", linear_to_db(0.7))
 		# (THE STORY'S LINES: what the last chapter names; once)
 		preload("res://scripts/story_lines.gd").say_once(main.loot, "mothTop", Color("#7af8f0"))
 		h.kick(3.0)
 		main.fx.event({"t": "spark", "x": trap.x, "y": trap.y, "el": "phys", "n": 8})
 		return
+	if _say_at >= 0.0 and _clock >= _say_at:
+		_say_at = -1.0
+		if alive and h.alive:
+			preload("res://scripts/story_lines.gd").say_once(main.loot, "mothTop", Color("#7af8f0"))
 	# (not till its death has played out)
 	if shut and not alive:
 		if _fell < 0.0:
@@ -112,6 +124,9 @@ func _through(up: bool) -> void:
 		var t0 := Time.get_ticks_msec()
 		while not (moth.art.ready("idle") and moth.art.ready("walk") and moth.art.ready("reel")) and Time.get_ticks_msec() - t0 < LOAD_WAIT_MS:
 			await get_tree().process_frame
+	# (THE MOTH'S ENTRANCE: its pictures taken in, and the grey set round the top, while the screen is dark)
+	if moth != null and is_instance_valid(moth) and not moth.dead and Cine.takes(moth):
+		load("res://scripts/boss_cines/moth.gd").stand(moth, main)
 	var h = main.hero
 	var at: Dictionary = plan["top"]["arrive"] if up else plan["stair"]["back"]
 	h.world = Vector2(at["x"], at["y"])

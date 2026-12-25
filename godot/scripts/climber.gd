@@ -77,7 +77,7 @@ static var _times := {}
 
 static func times() -> Dictionary:
 	if _times.is_empty():
-		var d = JSON.parse_string(FileAccess.get_file_as_string("res://assets/monsters/climber8.json"))
+		var d = JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/monsters/climber8.json"))
 		_times = d.get("climber", {}) if d is Dictionary else {}
 		for k in ["hit", "warn", "leave", "leap", "land", "land_long", "rise", "pace", "skitter", "die"]:
 			if not _times.has(k):
@@ -92,6 +92,126 @@ func gait() -> Dictionary:
 
 func acts() -> Array:
 	return ACTS
+
+
+# --- THE CASTLE MADE ANEW (yard_anew.gd, floor 2 under the open sky; `ov` {} on today's look, and then nothing here is so) ---
+## Its walls bear battlements and its houses roofs, so it comes over them as they are: WAITING, it hangs behind the wall between two
+## battlements, its hands and the top of its head over the edge; it climbs over there, crosses, and perches on the battlements of the
+## yard's own side. Behind a house it hangs behind the ridge, comes over it on all fours, and slides down the roof, slates breaking
+## off under it. When it does what, and where it comes down, is as before.
+const DOTS := 39.2
+const PEEK := 41.0
+## (hanging there: a little less aside, so that the eye sees it between two battlements and not behind one; and sorted so much further
+## back, half a tile and more each way, that every stone before it is drawn over it)
+const BETWEEN := -0.44
+const BACK := 0.7
+const RIDGE_T := 0.95
+var ov := {}
+var _asked := false
+
+
+## How its own stretch of wall is there: `P` its height each quarter of a tile back from its face, `off` how far aside it comes over,
+## `far` how far back its last edge (or its ridge) is and `z` how high, `h` the height of the battlements it perches on.
+func _way(m) -> Dictionary:
+	if _asked or not a1.has("bx") or m.mgr == null:
+		return ov
+	var main = m.mgr.main
+	var A = main.get("prison_anew") if main != null else null
+	if A == null or not A.has_method("way_over") or A.head.is_empty():
+		return ov
+	_asked = true
+	var P: Array = A.way_over(Vector2i(floori(float(a1["bx"])), floori(float(a1["by"]))), int(a1["ox"]))
+	if P.size() < 3:
+		return ov
+	var off: float = P[0]
+	P = P.slice(1)
+	var top: float = P.max()
+	var far := P.size() - 1
+	while far > 0 and float(P[far]) < top - 0.06:
+		far -= 1
+	var h: float = float(P[1])
+	ov = {"P": P, "off": off, "far": 0.25 * (far + 1), "z": top, "h": h + (0.5 if h > 2.4 else 0.3), "roof": top > h + 0.6}
+	a1["top"] = float(ov["h"]) * DOTS
+	return ov
+
+
+## `s` tiles back from the wall's face, `off` aside of its place.
+## How high the wall's own edge is where it is now along it: its battlements, or the tower that stands on it there (it bounds up onto
+## that, over it, and down again).
+func _edge_high(m) -> float:
+	var A = m.mgr.main.prison_anew
+	var best := 0.0
+	var al := float(a1["al"])
+	for k in 5:
+		var at := _base(al + (k - 2) * 0.25)
+		var e: Array = A.way_over(Vector2i(floori(at.x), floori(at.y)), int(a1["ox"]), "edge ")
+		var u := at.x if float(a1["oy"]) > 0.5 else at.y
+		var h: float = maxf(float(ov["h"]), float(e[0 if fposmod(u, 1.0) < 0.5 else 1])) if e.size() == 2 else float(ov["h"])
+		best += h / 5.0
+	return best
+
+
+func _over_at(s: float, off: float) -> Vector2:
+	return _base(float(a1["al"])) + _out() * (0.5 - s) + _along_way() * off
+
+
+func _hang() -> Vector2:
+	return _over_at(float(ov["far"]) + 0.3, float(ov["off"]) + BETWEEN) - Vector2(BACK, BACK)
+
+
+func _high(s: float) -> float:
+	var P: Array = ov["P"]
+	var q := clampf(s / 0.25 - 0.5, 0.0, P.size() - 1.0)
+	return lerpf(P[floori(q)], P[mini(floori(q) + 1, P.size() - 1)], q - floorf(q))
+
+
+## The climb's own clock `t` made into where it is, how high (picture pixels), and which of its pictures: over the wall, or the roof.
+func _come_over(m, t: float) -> void:
+	var climb: float = CLIMBS / float(times()["rise"])
+	var whole := climb + OVER + TO_EDGE
+	var far: float = ov["far"]
+	var off: float = ov["off"]
+	var up: float = RIDGE_T if ov["roof"] else climb
+	m.face = _out()
+	if t < up:
+		# (behind its last edge, drawn behind its stones: hand over hand up over it)
+		m.z_index = 0
+		_play("climb")
+		m.world = _hang()
+		a1["lift"] = float(ov["z"]) * DOTS - PEEK * (1.0 - smoothstep(0.0, 1.0, t / up)) - 2.0 - BACK * 32.0
+		return
+	m.z_index = 1
+	var s := 0.14
+	if not ov["roof"]:
+		var u := clamp01((t - up) / OVER)
+		var v := clamp01((t - up - OVER) / TO_EDGE)
+		_play("skitter" if v < 1.0 else "perch")
+		s = lerpf(lerpf(far + 0.3, far - 0.45, u), 0.14, v)
+		a1["lift"] = lerpf(float(ov["z"]) + 0.42 * sin(PI * u), _edge_high(m), smoothstep(0.35, 0.8, v)) * DOTS
+		m.world = _over_at(s, (off + BETWEEN * (1.0 - u)) * (1.0 - smoothstep(0.0, 1.0, v)))
+		return
+	# (over the ridge on all fours, down the slates faster and faster, a spring up onto the battlements)
+	var w := clamp01((t - up) / (whole - up))
+	var edge := 1.5
+	if w < 0.3:
+		_play("skitter")
+		s = lerpf(far + 0.3, far - 2.2, w / 0.3)
+		a1["lift"] = _high(s) * DOTS + 6.0 * sin(PI * minf(1.0, w / 0.12))
+	elif w < 0.84:
+		_play("perch")
+		var g := (w - 0.3) / 0.54
+		s = lerpf(far - 2.2, edge, g * (0.45 + 0.55 * g))
+		a1["lift"] = _high(s) * DOTS
+		if _high(s) - _high(s - 0.3) > 0.08 and float(a1.get("slate", -1.0)) + 0.05 <= t:
+			a1["slate"] = t
+			var at := Iso.to_screen(m.world.x, m.world.y) - Vector2(0, float(a1["lift"]))
+			m.mgr.main.prison_anew.slates(at, _out())
+	else:
+		_play("skitter")
+		var g := (w - 0.84) / 0.16
+		s = lerpf(edge, 0.14, g)
+		a1["lift"] = lerpf(_high(edge), _edge_high(m), g) * DOTS + 16.0 * sin(PI * g)
+	m.world = _over_at(s, (off + BETWEEN * (1.0 - minf(1.0, w / 0.3))) * (1.0 - smoothstep(0.3, 0.95, w)))
 
 
 # --- where it is on its wall (all from what climbers.gd laid it with: a1) ---
@@ -190,14 +310,16 @@ func shadowless(m) -> bool:
 func seen_by(m) -> bool:
 	var hid := int(a1.get("hid", 0))
 	if hid == WAIT and not m.dead:
-		return false
+		if _way(m).is_empty():
+			return false
+		m.world = _hang()
 	var main = m.mgr.main if m.mgr != null else null
 	var s = main.get("sight") if main != null else null
 	if s == null:
 		return true
 	if s.all:
 		return true
-	var p: Vector2 = _base(float(a1.get("al", 0.0))) if (hid == CLIMB or hid == TOP or hid == LEAP) and a1.has("bx") else m.world
+	var p: Vector2 = _base(float(a1.get("al", 0.0))) if (hid == CLIMB or hid == TOP or hid == LEAP or hid == WAIT) and a1.has("bx") else m.world
 	var tx := floori(p.x)
 	var ty := floori(p.y)
 	var map = m.mgr.map
@@ -215,6 +337,15 @@ func lift(_m) -> float:
 func _lift_px() -> float:
 	var top := float(a1.get("top", 148.0))
 	match int(a1.get("hid", 0)):
+		WAIT when not ov.is_empty():
+			# (it hangs there, and shifts its hold now and then)
+			var u := fmod(Engine.get_process_frames() / 60.0 * 0.4 + float(a1.get("n", 0)) * 0.37, 1.0)
+			return float(ov["z"]) * DOTS - PEEK - 2.0 - BACK * 32.0 + 3.0 * sin(PI * clamp01(u * 4.0))
+		CLIMB when not ov.is_empty():
+			return float(a1.get("lift", top))
+		TOP when not ov.is_empty() and a1["ph"] == "skitter":
+			# (from battlement to battlement)
+			return top + 5.0 * absf(sin(PI * (float(a1["al"]) + 0.5)))
 		CLIMB:
 			var rise := float(times()["rise"])
 			var climb := CLIMBS / rise
@@ -232,7 +363,15 @@ func _lift_px() -> float:
 ## down from where it stands that edge is on the screen, picture pixels).
 func shown(m) -> Dictionary:
 	var hid := int(a1.get("hid", 0))
-	if hid == WAIT or (m.dead and a1.get("gone", false)):
+	if m.dead and a1.get("gone", false):
+		return {"hide": true}
+	if not ov.is_empty():
+		# (hanging: what is well below the wall's head not drawn at all, or its feet would show on the wall's other face)
+		if hid == WAIT or (hid == CLIMB and float(a1["t"]) < (RIDGE_T if ov["roof"] else CLIMBS / float(times()["rise"]))):
+			var e := _over_at(float(ov["far"]), float(ov["off"]))
+			return {"cut": Iso.to_screen(e.x, e.y).y - float(ov["z"]) * DOTS + 12.0 - Iso.to_screen(m.world.x, m.world.y).y}
+		return {}
+	if hid == WAIT:
 		return {"hide": true}
 	if hid == CLIMB and float(a1["t"]) < CLIMBS / float(times()["rise"]):
 		var al := float(a1["al"])
@@ -290,7 +429,11 @@ func tick(m, dt: float, _dist: float, hero) -> bool:
 				m.world = _foot(float(a1["al"]))
 				m.face = _out()
 				m.z_index = 1
+				if not _way(m).is_empty():
+					_come_over(m, 0.0)
 				sound(m, "swing", 0.25)
+		CLIMB when not ov.is_empty() and t < CLIMBS / float(T["rise"]) + OVER + TO_EDGE:
+			_come_over(m, t)
 		CLIMB:
 			var al := float(a1["al"])
 			var climb: float = CLIMBS / float(T["rise"])
@@ -357,6 +500,8 @@ func tick(m, dt: float, _dist: float, hero) -> bool:
 ## its mark laid, and its leap.
 func _on_top(m, dt: float, hero) -> void:
 	m.z_index = 1
+	if not ov.is_empty():
+		a1["top"] = _edge_high(m) * DOTS
 	var T := times()
 	var al := float(a1["al"])
 	match str(a1["ph"]):

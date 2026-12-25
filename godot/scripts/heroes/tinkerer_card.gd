@@ -5,7 +5,7 @@
 extends RefCounted
 
 const Ink := preload("res://scripts/ink.gd")
-
+const Anew := preload("res://scripts/heroes/tinkerer_anew.gd")
 const TK := preload("res://scripts/heroes/tinkerer_turrets.gd")
 const RL := preload("res://scripts/heroes/tinkerer_rigs_look.gd")
 
@@ -30,15 +30,37 @@ var out := -1.0
 var _was := -1
 
 
+var _new := false
+
+
 func _init() -> void:
-	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/tinkerer_fx.json"))
-	var tex: Texture2D = load(Ink.path("res://assets/heroes/tinkerer_fx-0.png"))
+	if load("res://scripts/heroes/tinkerer_roller.gd").now():
+		_new = true
+		_of_roller()
+		return
+	RL.irons()
+	var d: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words(Anew.file("tinkerer_fx.json")))
+	var tex: Texture2D = load(Ink.path(Anew.file("tinkerer_fx-0.png")))
 	var img: Image = Ink.image(tex) if Ink.listed(tex) else tex.get_image()
 	if img.is_compressed():
 		img.decompress()
 	for s in [["tumble", 8], ["open", 15], ["shot", 11], ["stand", 1]]:
 		for k in int(s[1]):
 			var p: Array = d["pics"]["con:bombs:front:%s:%d" % [s[0], k]]
+			_pics["%s:%d" % [s[0], k]] = [ImageTexture.create_from_image(img.get_region(Rect2i(int(p[0]), int(p[1]), int(p[2]), int(p[3])))), float(p[4]), float(p[5])]
+
+
+## (HER NEW TURRETS, heroes/tinkerer_roller_look.gd: the bombs' one, by the same names)
+func _of_roller() -> void:
+	RL.irons()
+	var d: Dictionary = load("res://scripts/heroes/tinkerer_roller_look.gd").pics_of("tinkerer_roller_turrets")
+	var tex: Texture2D = load(Ink.path("res://assets/heroes_anew/tinkerer_roller_turrets-0.png"))
+	var img: Image = Ink.image(tex) if Ink.listed(tex) else tex.get_image()
+	if img.is_compressed():
+		img.decompress()
+	for s in [["tumble", 8, 8], ["open", 15, 8], ["shot", 11, 12], ["stand", 1, 1]]:
+		for k in int(s[1]):
+			var p: Array = d["pics"]["bombs:%s:%s:%d" % ["side" if s[0] == "tumble" else "front", s[0], floori(k * float(s[2]) / float(s[1]))]]
 			_pics["%s:%d" % [s[0], k]] = [ImageTexture.create_from_image(img.get_region(Rect2i(int(p[0]), int(p[1]), int(p[2]), int(p[3])))), float(p[4]), float(p[5])]
 
 
@@ -81,6 +103,10 @@ func draw(n: Node2D, lf: Array) -> void:
 		var ph := _t * 15.0
 		var foot := AT + Vector2(2, 0)
 		var hop := absf(sin(ph)) * 3.0
+		if _new:
+			_pic(n, "stand:0", foot + Vector2(0, -hop * 2.0))
+			n.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			return
 		RL.legs(n, foot, foot + Vector2(0, -16.0 - hop), ph, Vector2(1, 0), 0.55)
 		_pic(n, "stand:0", foot + Vector2(0, -7.0 - hop), 0.0, false)
 	elif int(lf[0]) == 0:

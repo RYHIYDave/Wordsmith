@@ -14,6 +14,7 @@ import { Sculpt } from '../dev/sculpt';
 import { ghostOf, marched, seven } from './anew_marched';
 import { Solid7, paint7, ramp7, ring, steady } from './anew_solid';
 import type { Drawn7, RGB } from './anew_solid';
+import { gone, heldPose } from './anew_still';
 import { onBack } from './carried';
 import { WARRIOR_TAILS } from './hero_warrior';
 import { BLADE, GLINT, hash } from './kit';
@@ -69,36 +70,10 @@ export function paintWarriorAnew(s: Skeleton, q: Posed, side: WuSide, B: Build, 
   return { px: drawn.px, lights: f.lights, tails: f.tails, drawn: { ...drawn, st: f.raw }, sc: f.sc, s, spin: f.spin, ax: f.ax, ay: CANVAS3.ay, blade: f.blade };
 }
 
-/** How far he has gone from one pose to another: the joint that has gone furthest, and how he is turned, as if ten dots out (picture dots). */
-export function gone(now: Skeleton, was: Skeleton): number {
-  let far = 0;
-  for (const j of ['pelvis', 'neck', 'head', 'shoulderL', 'shoulderR', 'elbowL', 'elbowR', 'handL', 'handR', 'kneeL', 'kneeR', 'ankleL', 'ankleR', 'toeL', 'toeR'] as const) far = Math.max(far, len(sub(now[j], was[j])));
-  for (const [a, c] of [[now.chest, was.chest], [now.hips, was.hips], [now.face, was.face]]) for (let k = 0; k < 3; k++) far = Math.max(far, 10 * len(sub(a[k], c[k])));
-  return far;
-}
-/**
- * THE POSE HIS LIGHT IS TAKEN FROM at picture `i` of a list (`at`: his pose at each; `round`: how many a loop has, 0 for a move played once); none where
- * it is that picture's own. A loop he stands in (never further than sixteen dots from its first picture) has ONE light, its first picture's, so that no plate
- * changes its tone as he breathes. In any other move it is the last pose he has gone further from than four dots, so that he turns in the light as he moves
- * and holds it as he holds still.
- */
+export { gone };
+/** The pose his light is taken from (art/anew_still.ts), or each picture's own (`WARRIOR_ANEW.still` off). */
 export function stillPose<T extends { s: Skeleton }>(list: Map<object, T[]>, move: object, i: number, round: number, at: (i: number) => T): T | undefined {
-  if (!WARRIOR_ANEW.still) return undefined;
-  let known = list.get(move);
-  if (!known) {
-    list.set(move, (known = [at(0)]));
-    if (round) {
-      const all = Array.from({ length: round }, (_, k) => (k ? at(k) : (known as T[])[0]));
-      const stands = all.every((p) => gone(p.s, all[0].s) < 16);
-      for (let k = 1; k < round; k++) known.push(stands || gone(all[k].s, known[k - 1].s) < 4 ? known[k - 1] : all[k]);
-    }
-  }
-  if (round) i %= round;
-  while (known.length <= i) {
-    const was = known[known.length - 1], now = at(known.length);
-    known.push(gone(now.s, was.s) > 4 ? now : was);
-  }
-  return i > 0 && known[i] === known[i - 1] ? known[i] : undefined;
+  return WARRIOR_ANEW.still ? heldPose(list, move, i, round, at) : undefined;
 }
 
 /** The pictures painted last, by move, side and time: a list is painted in its order, and each picture looks at those beside it. */
@@ -210,7 +185,8 @@ function assemble(s: Skeleton, q: Posed, side: WuSide, B: Build, around: WuAroun
   const lagFrom = around.past ?? around.prev ?? null;
   const lag: V3 = lagFrom ? mul(sub(s.pelvis, lagFrom.pelvis), -0.55) : [0, 0, 0];
   const lagFlat: V3 = [lag[0], lag[1], Math.max(-1.5, Math.min(1.5, lag[2]))], lagLen = len(lagFlat);
-  const lagC: V3 = lagLen > 7 ? mul(lagFlat, 7 / lagLen) : lagFlat;
+  const sway = around.sway;
+  const lagC: V3 = sway ? [0, 0, 0] : lagLen > 7 ? mul(lagFlat, 7 / lagLen) : lagFlat;
   const wind = around.wind ?? 0, hipMid = mid(s.hipL, s.hipR);
   b.loft('hauberk', mail, [ring(waist.c, mul(wx, wu - 0.6), mul(wy, wv - 0.6), 8), ring(add(hipMid, mul(hu, -0.6)), mul(hf, B.pelvisDeep + 1.8), mul(hl, B.pelvisHalf + 2.4), 8), ring(add(hipMid, mul(hu, -4.2)), mul(hf, B.pelvisDeep + 2.2), mul(hl, B.pelvisHalf + 2.9), 8)], { dk: () => -0.1 });
   const hem = Math.max(3.5, hipMid[2] - B.thigh * 0.64), tilt = clamp((1 - Math.max(0, hu[2]) - 0.12) / 0.3);
@@ -231,6 +207,14 @@ function assemble(s: Skeleton, q: Posed, side: WuSide, B: Build, around: WuAroun
       const sa = Math.sin(a), m = Math.abs(sa) < 0.3;
       const knee = m ? mid(s.kneeL, s.kneeR) : sa > 0 ? s.kneeL : s.kneeR, hip = m ? hipMid : sa > 0 ? s.hipL : s.hipR;
       low = lerp3(low, add(lerp3(hip, knee, 0.85), mul(outH, lK + 1.8)), tilt);
+    }
+    if (sway) {
+      // (HE MOVES ANEW: the skirt comes after him, turned back round him by his turning, flung out by it, lifted as he drops)
+      const v = sub(low, hipMid), c = Math.cos(sway.turn * D), n2 = Math.sin(sway.turn * D);
+      low = add(hipMid, add([v[0] * c - v[1] * n2, v[0] * n2 + v[1] * c, v[2]], add(sway.off, mul(outFlat, sway.out))));
+      // (never longer than it is)
+      const d2 = sub(low, top), was = hipMid[2] - hem + 5;
+      if (len(d2) > was) low = add(top, mul(d2, was / len(d2)));
     }
     low = floor(low, 2.2);
     const dn = norm(sub(low, top)), face = sq(outFlat, dn), acr = norm(cross(dn, face));
@@ -258,7 +242,7 @@ function assemble(s: Skeleton, q: Posed, side: WuSide, B: Build, around: WuAroun
 
   // --- THE ARMS ---------------------------------------------------------------------------------------------------------------
   const [aS, aE, aW] = B.armR;
-  const carried = away ? onBack(B, s, 'sword') : { grip: s.handR, point: s.point };
+  const carried = around.stuck ?? (away ? onBack(B, s, 'sword') : { grip: s.handR, point: s.point });
   for (const S of ['L', 'R'] as const) {
     const left = S === 'L';
     const sh = left ? s.shoulderL : s.shoulderR, el = left ? s.elbowL : s.elbowR, hand = left ? s.handL : s.handR;

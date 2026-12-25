@@ -315,7 +315,8 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 	if a["id"] != "wolf:lunge":
 		return
 	if crossed(t0, t1, 0.25):
-		sound(m, "gust", 0.3)
+		if not Stags0.his_wolf(m):
+			sound(m, "gust", 0.3)
 	var from := Vector2(act["x"], act["y"])
 	if t1 > float(STRIKE[0]):
 		# (the game carries it through where he stands, and on)
@@ -329,4 +330,5 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 	var aside: float = -d.x * m.face.y + d.y * m.face.x
 	if open_to(hero) and along <= float(a1.get("run", CARRIED)) + 0.2 and leap_strikes(along, aside):
 		blow(m, hero, a["dmg"])
-	sound(m, "swing", 0.5)
+	if not Stags0.his_wolf(m):
+		sound(m, "swing", 0.5)

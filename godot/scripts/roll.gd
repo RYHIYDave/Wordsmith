@@ -38,6 +38,9 @@ const TURNED := {
 	"rollshoulder": {"reach": 0.85, "far": 1.2, "dmg": 0.4},
 }
 ## (the after-images: one every GHOST_EVERY s, each fading over GHOST_LIFE)
+## (A HERO'S OWN ROLL, his pictures' list called `roll` (baked_hero.gd named): it lasts the roll and UP seconds more, in which he comes up out of it; he may walk
+## or strike out of those)
+const UP := 0.12
 const GHOST_EVERY := 0.045
 const GHOST_LIFE := 0.22
 const PUFF_LIFE := 0.3
@@ -62,6 +65,10 @@ var rings: Array = []
 var puffs: Array = []
 var bombs: Array = []
 var _ghost_in := 0.0
+var _up_t := -1.0
+## (what a talent does on a roll only every so often, when last: big_talents.gd every)
+var used := {}
+const BigTalents := preload("res://scripts/big_talents.gd")
 var fx: Node2D
 
 
@@ -74,8 +81,16 @@ func active() -> bool:
 	return not mv.is_empty()
 
 
+## (THE SIX NEW HEROES, in their own pictures: no hoop under them; the roll's button by the big move's shows the same wait: hud.gd _roll_mark)
+func no_rings() -> bool:
+	return h.kit != null and h.kit.has_method("quiet") and h.kit.own()
+
+
 ## The talent that turns his roll, or "" for the plain one (only a stone of his own class's tree: talents.gd ROLL_TWIGS).
 func turned() -> String:
+	# (THE SIX NEW HEROES: their own stone, heroes/six_kit.gd roll_kind)
+	if h.kit != null and h.kit.has_method("roll_kind"):
+		return h.kit.roll_kind()
 	for id in TURNED:
 		if h.has(id):
 			return id
@@ -86,6 +101,7 @@ func turned() -> String:
 func stop() -> void:
 	mv = {}
 	want = {}
+	_up_t = -1.0
 	cd = 0.0
 	ghosts = []
 	rings = []
@@ -94,6 +110,25 @@ func stop() -> void:
 	_ghost_in = 0.0
 	if fx != null:
 		fx.queue_redraw()
+
+
+## Whether he is seen in it: rolling, or coming up out of it.
+func showing() -> bool:
+	return active() or _up_t >= 0.0
+
+
+## The file of his painted roll (painted_moves.gd); null none.
+func painted():
+	return h.painted.with("roll") if h.Painted.ON else null
+
+
+## His own roll's list, by its name; -1 none.
+func own_list() -> int:
+	var p = painted()
+	if p != null:
+		return p.named("roll")
+	var n: int = h.art.named("roll")
+	return n if n >= 0 or not h.arts.has("dungeon") else h.arts["dungeon"].named("roll")
 
 
 ## Ready (0 to 1), for the HUD.
@@ -106,6 +141,12 @@ func readiness() -> float:
 func step(dt: float, way: Vector2, hooked: bool) -> bool:
 	cd = maxf(0.0, cd - dt * h.cd_pace())
 	_age(dt)
+	if _up_t >= 0.0:
+		_up_t += dt
+		if _up_t >= UP and h.Painted.ON:
+			h.painted.rolled()
+		if _up_t >= UP or way != Vector2.ZERO or h._act != "" or (h.kit != null and not h.kit.attack.is_empty()):
+			_up_t = -1.0
 	if h.auto_roll != Vector2.INF:
 		want = {"at": h.auto_roll, "t": WANT_FOR}
 		h.auto_roll = Vector2.INF
@@ -159,7 +200,7 @@ func _begin(at: Vector2, way: Vector2) -> void:
 	var far: float = float(T.get("range", ROLL["range"]))
 	var from: Vector2 = h.world
 	var to := _end_of(from, dir, far)
-	cd = float(ROLL["cooldown"])
+	cd = float(ROLL["cooldown"]) * BigTalents.roll_wait(h)
 	full = cd
 	rolls += 1
 	last_kind = kind
@@ -167,6 +208,7 @@ func _begin(at: Vector2, way: Vector2) -> void:
 	last_to = to
 	mv = {"kind": kind, "from": from, "to": to, "t": 0.0, "dur": float(T.get("secs", ROLL["secs"])), "safe": float(T.get("safe", ROLL["safe"])),
 		"dir": dir, "hit": [], "struck": false}
+	BigTalents.rolled(self, from, dir)
 	_ghost_in = 0.0
 	h._tell({"t": "roll", "x": from.x, "y": from.y, "dx": dir.x, "dy": dir.y, "kind": kind})
 	match kind:
@@ -188,6 +230,9 @@ func _begin(at: Vector2, way: Vector2) -> void:
 		_:
 			# (the dodge's whoosh till the new sound batch, sfx.gd NEW_SOUNDS: a body tumbling over the floor)
 			h.sfx.play_new("roll_tumble", -2.0, "dodge", -4.0)
+	if h.kit != null and h.kit.has_method("roll_begins"):
+		h.kit.roll_begins(mv)
+		last_to = mv["to"]
 	_safe()
 	_dust(from)
 
@@ -224,6 +269,7 @@ func _advance(dt: float) -> void:
 	if _ghost_in <= 0.0 and kind != "rollblink":
 		_ghost_in = GHOST_EVERY
 		_keep_ghost()
+	BigTalents.rolling(self)
 	match kind:
 		"rollthrust":
 			_thrust()
@@ -231,6 +277,8 @@ func _advance(dt: float) -> void:
 			_through(func(m) -> void: _curse(m))
 		"rollshoulder":
 			_through(func(m) -> void: _shoulder(m))
+	if h.kit != null and h.kit.has_method("roll_goes"):
+		h.kit.roll_goes(mv, dt)
 	if k >= 1.0 or mv.is_empty():
 		_land()
 
@@ -239,9 +287,16 @@ func _land() -> void:
 	if mv.is_empty():
 		return
 	var kind: String = mv["kind"]
+	var done := mv
+	BigTalents.came_up(self, mv["from"], h.world)
 	mv = {}
+	if own_list() >= 0 and kind in ["", "rolltumble", "rollshadow", "rollbomb", "rollshoulder"]:
+		_up_t = 0.0
 	if h.kit != null:
 		h.kit._anim_t = 0.0
+		if h.kit.has_method("roll_ends"):
+			h.kit.rolled()
+			h.kit.roll_ends(done)
 	_dust(h.world)
 	if kind == "rolltumble":
 		_tumble_shot()
@@ -371,6 +426,8 @@ func _keep_ghost() -> void:
 	if s == null or s.texture == null:
 		return
 	ghosts.append({"world": h.world, "lift": h._lift, "tex": s.texture, "off": s.offset, "scale": s.scale, "age": 0.0})
+	if not h.layer.is_empty():
+		ghosts.append(ghosts[-1].merged({"tex": h.layer["tex"], "off": h.layer["offset"]}, true))
 
 
 func _dust(at: Vector2) -> void:
@@ -379,10 +436,12 @@ func _dust(at: Vector2) -> void:
 
 ## [list, frame, squash x, squash y, alpha] he is seen in while he rolls (hero.gd _show), or [] for his own.
 func look(side: int) -> Array:
-	if mv.is_empty():
+	var own := own_list()
+	if mv.is_empty() and (_up_t < 0.0 or own < 0):
 		return []
-	var k := clampf(float(mv["t"]) / float(mv["dur"]), 0.0, 1.0)
-	var kind: String = mv["kind"]
+	var on: float = float(mv.get("dur", ROLL["secs"]))
+	var k := clampf(float(mv["t"]) / on, 0.0, 1.0) if not mv.is_empty() else 1.0
+	var kind: String = mv.get("kind", "")
 	if kind == "rollblink":
 		# (gone and there: she comes in out of nothing)
 		return [0, 0, 1.0, 1.0, clampf(k * 1.4, 0.15, 1.0)]
@@ -390,6 +449,13 @@ func look(side: int) -> Array:
 		var n: int = h.art.count(side, 14)
 		if n > 0:
 			return [14, mini(n - 1, int(k * minf(n - 1, 16))), 1.0, 1.0, 1.0]
+	var p = painted()
+	if p != null:
+		var np: int = p.count(h._side, own)
+		return [own, mini(np - 1, int((k * on + maxf(0.0, _up_t)) / (on + UP) * np)), 1.0, 1.0, 1.0, true]
+	if own >= 0:
+		var no: int = h._town_moves(side, own).count(side, own)
+		return [own, mini(no - 1, int((k * on + maxf(0.0, _up_t)) / (on + UP) * no)), 1.0, 1.0, 1.0]
 	# (the Ranger in his own roll's pictures; anyone else his run played fast, low to the floor)
 	if h.cls == "ranger" and h.art.count(side, 40) > 0:
 		var nr: int = h.art.count(side, 40)
@@ -424,7 +490,7 @@ class _Fx extends Node2D:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		# (ITS WAIT: a thin cyan ring under his feet filling round as the roll comes back, gone once it is ready; nothing on the HUD)
 		var ready: float = r.readiness()
-		if ready < 1.0 and r.mv.is_empty() and h.alive:
+		if not r.no_rings() and ready < 1.0 and r.mv.is_empty() and h.alive:
 			draw_set_transform(Vector2(0, -float(h._lift)), 0.0, Vector2(1.0, 0.5))
 			draw_arc(Vector2.ZERO, 22.0, 0.0, TAU, 48, Color(0.04, 0.04, 0.1, 0.45), 4.0)
 			draw_arc(Vector2.ZERO, 22.0, -PI / 2.0, -PI / 2.0 + TAU * ready, 48, Color(CYAN.r, CYAN.g, CYAN.b, 0.8), 2.0)
