@@ -1,11 +1,11 @@
 WAS (d0251b171): 385 of 385 pictures broke it.
 NOW:
 shield:rest         2 pictures, 0 break it; blade at most 8 aside, 33 to 33 up, wrist 18
-shield:stand       61 pictures, 0 break it; blade at most 8 aside, 32 to 33 up, wrist 18
+shield:stand       61 pictures, 0 break it; blade at most 8 aside, 33 to 33 up, wrist 18
 shield:cheer        8 pictures, 0 break it; blade at most 8 aside, 33 to 33 up, wrist 18
 shield:beat         8 pictures, 0 break it; blade at most 8 aside, 33 to 33 up, wrist 18
-shield:run         17 pictures, 0 break it; blade at most 8 aside, 27 to 34 up, wrist 19
-shield:run_bare    17 pictures, 0 break it; blade at most 8 aside, 27 to 34 up, wrist 19
+shield:run         17 pictures, 0 break it; blade at most 8 aside, 31 to 31 up, wrist 21
+shield:run_bare    17 pictures, 0 break it; blade at most 8 aside, 31 to 31 up, wrist 21
 shield:tap1         8 pictures, 0 break it; blade at most 14 aside, 22 to 33 up, wrist 19
 shield:tap2         8 pictures, 0 break it; blade at most 8 aside, 22 to 33 up, wrist 19
 shield:tap3         8 pictures, 0 break it; blade at most 16 aside, 31 to 33 up, wrist 18
@@ -21,9 +21,9 @@ shield:big_end      8 pictures, 0 break it; blade at most 8 aside, 33 to 33 up, 
 shield:struck_f    10 pictures, 0 break it; blade at most 8 aside, 33 to 33 up, wrist 18
 shield:struck_b    10 pictures, 0 break it; blade at most 8 aside, 29 to 33 up, wrist 18
 two:rest            2 pictures, 0 break it; blade at most 8 aside, 30 to 30 up, wrist 18
-two:stand          49 pictures, 0 break it; blade at most 8 aside, 29 to 32 up, wrist 18
+two:stand          49 pictures, 0 break it; blade at most 8 aside, 30 to 30 up, wrist 24
 two:stand2          8 pictures, 0 break it; blade at most 8 aside, 29 to 32 up, wrist 18
-two:run            17 pictures, 0 break it; blade at most 8 aside, 26 to 32 up, wrist 19
+two:run            17 pictures, 0 break it; blade at most 8 aside, 29 to 29 up, wrist 22
 two:tap1            8 pictures, 1 break it; blade at most 101 aside, 26 to 48 up, wrist 31
     3  R: fist -9.0 before, 10.4 over the hip, fist 16.9 off his middle, blade 101 aside, 48 up, wrist 29, thumb 0.6  L: fist 4.4 before, 11.3 over the hip, elbow -0.0 before the fist, blade 52 aside, 44 up, wrist 31, thumb 0.3  
 two:tap2            8 pictures, 1 break it; blade at most 78 aside, 5 to 32 up, wrist 51
@@ -46,9 +46,9 @@ front   385 pictures: a scrap of blade at face, shoulder or crest in 2 before th
 back    385 pictures: a scrap of blade at face, shoulder or crest in 149 before the tidying, 0 after; the sword is seen from the fist on in 385
 toward  385 pictures: a scrap of blade at face, shoulder or crest in 4 before the tidying, 0 after; the sword is seen from the fist on in 382
 frontL  385 pictures: a scrap of blade at face, shoulder or crest in 2 before the tidying, 0 after; the sword is seen from the fist on in 363
-sideL   385 pictures: a scrap of blade at face, shoulder or crest in 276 before the tidying, 0 after; the sword is seen from the fist on in 239
+sideL   385 pictures: a scrap of blade at face, shoulder or crest in 265 before the tidying, 0 after; the sword is seen from the fist on in 239
 backL   385 pictures: a scrap of blade at face, shoulder or crest in 359 before the tidying, 0 after; the sword is seen from the fist on in 381
-away    385 pictures: a scrap of blade at face, shoulder or crest in 293 before the tidying, 0 after; the sword is seen from the fist on in 384
+away    385 pictures: a scrap of blade at face, shoulder or crest in 289 before the tidying, 0 after; the sword is seen from the fist on in 384
 side    385 pictures: a scrap of blade at face, shoulder or crest in 3 before the tidying, 0 after; the sword is seen from the fist on in 385
 
 FORCE CARD, THE BODY ALONE: the Gladiator: over their heads: from one shoulder to the next, both cut down as his foot lands, and on: NEW: PASS (9 of 9); at the line: 0; exceptions: 0
@@ -61,3 +61,7 @@ FORCE CARD, THE BODY ALONE: the Gladiator: the Finish, his turn under them: HEAV
 FORCE CARD, THE BODY ALONE: the Gladiator: the stab from behind the shield: NEW: PASS (9 of 9); at the line: 0; exceptions: 0
 FORCE CARD, THE BODY ALONE: the Gladiator: the shield's edge across the face: NEW: PASS (9 of 9); at the line: 0; exceptions: 0
 FORCE CARD, THE BODY ALONE: the Gladiator: the sword round his whole body: QUICK: PASS (16 of 16); at the line: 0; exceptions: 0
+
+READ FROM THE FILES THE GAME LOADS (heroes6_gladiator_bake.ts scraps):
+gladiator_anew: SCRAPS IN THE FILES: 1344 pictures in the guard, 1 scraps of blade at his face, a shoulder or the crest: backL:stand_bare:0 1
+gladiator_two_anew: SCRAPS IN THE FILES: 856 pictures in the guard, 0 scraps of blade at his face, a shoulder or the crest
