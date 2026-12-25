@@ -50,7 +50,7 @@ if (arg('worker')) {
 }
 
 const t0 = performance.now(), figs = [0], dir = 'godot/assets/monsters';
-// (a list of a side at a time, kept in node_modules/.cache: `lists=end,lain` paints only those again, the rest as it was last)
+// (a list of a side at a time, kept in node_modules/.cache: `lists=end,lain` paints only those again, the rest as it was last; `paint`: only painted, no sheet written)
 const tmp = 'node_modules/.cache/chief_anew', again = arg('lists')?.split(',');
 mkdirSync(tmp, { recursive: true });
 const file = (f: number, s: number, l: string): string => path.join(tmp, `${f}-${s}-${l}`);
@@ -66,6 +66,7 @@ await Promise.all(Array.from({ length: 4 }, async () => {
 }));
 // --- their list of colours (one for the three: it is kept as it stands when only some are baked, and only added to)
 console.log(`painted, ${Math.round((performance.now() - t0) / 1000)} s`);
+if (process.argv.includes('paint')) process.exit(0);
 const got = figs.flatMap((f) => ORDER.map((_, s) => {
   const m: Meta[] = [], bs: Buffer[] = []; let at = 0;
   for (const l of LISTS[f]) if (seen(f, l, s)) { const b = readFileSync(`${file(f, s, l)}.bin`); for (const q of JSON.parse(readFileSync(`${file(f, s, l)}.json`, 'utf8')) as Meta[]) m.push({ ...q, li: LISTS[f].indexOf(l), at: q.at + at }); bs.push(b); at += b.length; }

@@ -1,8 +1,8 @@
 ## WHAT THE TROLL CHIEFTAIN PAINTED ANEW DOES TO THE GROUND (CHIEF_ANEW, chief_anew.gd; marks9.gd hands his marks here): the same marks, clocks and
 ## reaches as his rules strike (warchief.gd smash_ring, crack, rush_half, roar_ring), made of his own trade, EARTH:
 ##   BEFORE A BLOW the ground feels it coming, and nothing but the ground says so: it darkens to bare soil, cracks from where he will strike out to the edge
-##   of what he will strike, and all along that edge the turf heaves up in one unbroken lip, torn and pale on its crest, higher as the blow comes nearer.
-##   HIS MANTLE sheds clods and dry grass at every blow and behind every step.
+##   of what he will strike, and all along that edge the turf heaves up in one unbroken lip, torn, its crest pale, then the enemy's pink, gold at the last, higher as the blow comes nearer.
+##   HIS MANTLE sheds clods and leaves at every blow and behind every step.
 ##   THE SMASH a pit with a torn lip; THE SLAM a cleft that runs, slabs rearing at both its sides as it passes; THE WAR CRY the dust laid in ridges and
 ##   blown out, needles torn off the pines; THE RUSH a furrow that swells and falls in.
 ## All of it flat pieces with edges; gone again within a second.
@@ -13,26 +13,27 @@ const WC := preload("res://scripts/act1/warchief.gd")
 
 const PINK := Color("#ff4f8a")
 const HOT := Color("#ffb070")
-## (the ground's own colours: the old wood's; `of_place` puts in their stead those of the wood painted anew, pinewood_anew.ts, as its evening lies on his camp)
+const GOLD := Color("#ffe08a")
+## (the ground's own colours: the old wood's; `of_place` puts in their stead those of the wood painted anew, pinewood_anew.ts MEADOW and TRODDEN: his camp's light green, dust paler than it)
 static var DEEP := Color("#170f22")
 static var SOIL := [Color("#2a1c2a"), Color("#46302e"), Color("#6a4a38"), Color("#927050")]
 static var TURF := [Color("#26352e"), Color("#3c5036"), Color("#5c7040")]
 static var DUST := [Color("#5a4640"), Color("#806650"), Color("#a88c6a"), Color("#cdb48c")]
 static var STONE := [Color("#33344a"), Color("#62667a"), Color("#a2a6a6")]
 static var PLANK := [Color("#70503e"), Color("#5c4036"), Color("#86644a"), Color("#4a3230")]
-## (his own mantle's: umber and rust, and a little of the strong orange of his shoulders)
-const STRAW := [Color("#5c4a5a"), Color("#82685a"), Color("#a88e70"), Color("#cab48e"), Color("#924e44"), Color("#e8782c")]
+## (his own mantle's leaves: gold, orange, red, as on the page of his fight)
+const LEAVES := [Color("#e3b254"), Color("#f9d67c"), Color("#e17b40"), Color("#cd5849"), Color("#c0864a"), Color("#a72c36")]
 
 
 static func of_place(anew: bool) -> void:
 	if anew == (DEEP == Color("#1a1030")):
 		return
 	DEEP = Color("#1a1030" if anew else "#170f22")
-	SOIL = _all(["#2b1438", "#48254c", "#7c4636", "#b0713e"] if anew else ["#2a1c2a", "#46302e", "#6a4a38", "#927050"])
-	TURF = _all(["#2d3050", "#5f6732", "#a69539"] if anew else ["#26352e", "#3c5036", "#5c7040"])
-	DUST = _all(["#5a3a50", "#8a5e4c", "#b08a60", "#d0b080"] if anew else ["#5a4640", "#806650", "#a88c6a", "#cdb48c"])
-	STONE = _all(["#34244e", "#866d50", "#c79f64"] if anew else ["#33344a", "#62667a", "#a2a6a6"])
-	PLANK = _all(["#88482a", "#592742", "#ad6132", "#34163a"] if anew else ["#70503e", "#5c4036", "#86644a", "#4a3230"])
+	SOIL = _all(["#33232f", "#54393a", "#80604a", "#ac8a60"] if anew else ["#2a1c2a", "#46302e", "#6a4a38", "#927050"])
+	TURF = _all(["#3c5238", "#677a43", "#a4b468"] if anew else ["#26352e", "#3c5036", "#5c7040"])
+	DUST = _all(["#8c7a5c", "#b29e76", "#d0be94", "#e8dcb8"] if anew else ["#5a4640", "#806650", "#a88c6a", "#cdb48c"])
+	STONE = _all(["#465068", "#7e8894", "#b8bfbc"] if anew else ["#33344a", "#62667a", "#a2a6a6"])
+	PLANK = _all(["#6e5142", "#5a4038", "#8a6a50", "#46302e"] if anew else ["#70503e", "#5c4036", "#86644a", "#4a3230"])
 
 
 static func _all(q: Array) -> Array:
@@ -44,8 +45,14 @@ static func h(a: float, b: float, s := 1.0) -> float:
 	return v - floorf(v)
 
 
+## (`way`: a mark that lies any way at all, not one of his four: the way it lies)
 static func _pt(p: Dictionary, f: float, l: float, up := 0.0) -> Vector2:
-	var w: Vector2 = WC.spot(p, WC.CK, f, l)
+	var w: Vector2
+	if p.has("way"):
+		var d: Vector2 = p["way"]
+		w = Vector2(p["x"], p["y"]) + (d * f + Vector2(d.y, -d.x) * l) * WC.CK / WC.TILE3
+	else:
+		w = WC.spot(p, WC.CK, f, l)
 	return (Iso.to_screen(w.x, w.y) - Vector2(0.0, up)).round()
 
 
@@ -183,8 +190,10 @@ static func _lip(c: CanvasItem, p: Dictionary, ps: Array, outs: Array, closed: b
 			_poly(c, PackedVector2Array([outer[i], outer[j], crest[j], crest[i]]), TURF[0])
 			_poly(c, PackedVector2Array([crest[i], crest[j], inner[j], inner[i]]), SOIL[2 if tone > 0.4 else 1])
 		# (its crest: dry grass and pale soil where it tore, no two pieces alike; a slab stood on end here and there)
-		c.draw_line(crest[i], crest[j], DEEP, 4.0)
-		c.draw_line(crest[i] - Vector2(0, 1), crest[j] - Vector2(0, 1), [DUST[2], STRAW[1], DUST[1], STRAW[2], DUST[3]][int(h(i, seed_, 18.0) * 4.99)], 1.0 + 2.0 * h(i, seed_, 19.0) + k)
+		c.draw_line(crest[i], crest[j], DEEP, 4.0 + 2.0 * k)
+		# (his sign: pale torn earth at first; from half its time on the rim burns, the enemy's pink; gold at the very last)
+		var rim: Color = ([DUST[2], DUST[1], DUST[3]][int(h(i, seed_, 18.0) * 2.99)] as Color).lerp(PINK, clampf((k - 0.3) / 0.2, 0.0, 1.0)).lerp(GOLD, clampf((k - 0.84) / 0.1, 0.0, 1.0))
+		c.draw_line(crest[i] - Vector2(0, 1), crest[j] - Vector2(0, 1), rim, 1.0 + 1.4 * h(i, seed_, 19.0) + 1.6 * k)
 		if h(i, seed_, 20.0) > 0.45:
 			var q: Vector2 = (ps[i] + ps[j]) / 2.0
 			var o: Vector2 = outs[i]
@@ -286,6 +295,24 @@ static func _lane(c: CanvasItem, p: Dictionary, f0: float, f1: float, l: float, 
 		edge.append(Vector2(f0, l - half * (1.0 - 2.0 * j / m)))
 		outs.append(Vector2(-1, 0))
 	_lip(c, p, edge, outs, true, k, seed_)
+
+
+## THE WAY HE WILL COME, before he rolls and before he runs in his fury: the ground opens from his feet to where he will come to rest, as broad as he is. `long`, `half`: tiles;
+## `k` how near it is, 0 to 1.
+static func path(c: CanvasItem, at: Vector2, way: Vector2, long: float, half: float, k: float) -> void:
+	if long > 0.8:
+		_lane(c, {"x": at.x, "y": at.y, "way": way}, 0.0, long * WC.TILE3 / WC.CK, 0.0, half * WC.TILE3 / WC.CK, k, 6.0)
+
+
+## THE SHADOW OF HIS TREE before the swipe and under it: from his fist out to its roots, `deg` round from where he faces (his left above 0), as long as he reaches; `k` 0 to 1.
+static func club_shade(c: CanvasItem, at: Vector2, face: Vector2, deg: float, long: float, k: float) -> void:
+	var u := face.rotated(-deg_to_rad(deg))
+	var o := u.orthogonal()
+	var v := PackedVector2Array()
+	# (one outline: the bole, thicker outward; the roots, torn, no two alike)
+	for q in [[0.2, 0.1], [0.7, 0.2], [0.8, 0.5], [0.88, 0.3], [1.0, 0.52], [0.97, 0.12], [1.05, -0.16], [0.94, -0.26], [0.98, -0.56], [0.82, -0.4], [0.7, -0.2], [0.2, -0.1]]:
+		v.append((Iso.to_screen(at.x + (u.x * q[0] * long + o.x * q[1]), at.y + (u.y * q[0] * long + o.y * q[1]))).round())
+	_poly(c, v, Color(DEEP, 0.25 + 0.45 * k))
 
 
 # --- what he has done to it ----------------------------------------------------------------------------------------------------------------------------------
@@ -509,7 +536,7 @@ static func air(P, c: CanvasItem, p: Dictionary, mv: String) -> void:
 			_dust(c, p, 184.0, 0.0, t - 1.88, 8, 44.0, 22.0, 91.0)
 
 
-## WHAT FALLS BEHIND A STEP of his: a clod or two and a wisp of dry grass, and the dust of the foot.
+## WHAT FALLS BEHIND A STEP of his: a clod or two and a few leaves, and the dust of the foot.
 static func step(c: CanvasItem, p: Dictionary) -> void:
 	var t: float = p["t"]
 	var n: float = p["b"]
@@ -517,7 +544,7 @@ static func step(c: CanvasItem, p: Dictionary) -> void:
 	_shed(c, p, -14.0, 0.0, 100.0, t, 6, 22.0, 130.0 + n)
 
 
-## OFF HIS MANTLE: clods, and dry grass that turns as it comes down slower; from about (`f`, `l`), `up` px over the floor, as far as `far`.
+## OFF HIS MANTLE: clods, and leaves that turn as it comes down slower; from about (`f`, `l`), `up` px over the floor, as far as `far`.
 static func _shed(c: CanvasItem, p: Dictionary, f: float, l: float, up: float, t: float, n: int, far: float, seed_: float) -> void:
 	if t <= 0.0 or t >= 1.15:
 		return
@@ -543,8 +570,8 @@ static func _shed(c: CanvasItem, p: Dictionary, f: float, l: float, up: float, t
 		else:
 			q.x += sin(t * 9.0 + i) * 7.0 * k
 			var w := Vector2(cos(tn), sin(tn) * 0.7) * (5.0 + 5.0 * h(i, seed_, 7.0))
-			var o := w.orthogonal().normalized() * 2.0
-			_poly(c, PackedVector2Array([(q - w).round(), (q + o).round(), (q + w).round(), (q - o).round()]), STRAW[int(h(i, seed_, 9.0) * 5.99)])
+			var o := w.orthogonal() * 0.46
+			_poly(c, PackedVector2Array([(q - w).round(), (q + o).round(), (q + w).round(), (q - o).round()]), LEAVES[int(h(i, seed_, 9.0) * 5.99)])
 
 
 static func _dust(c: CanvasItem, p: Dictionary, f: float, l: float, t: float, n: int, far: float, r: float, seed_: float) -> void:
@@ -586,7 +613,7 @@ static func rage(P, c: CanvasItem, m, left: float) -> void:
 		var q := s + Vector2(cos(a) * (46.0 + 90.0 * k), -70.0 - 90.0 * h(i, 29.0) - 46.0 * k + 90.0 * k * k + sin(a) * 26.0)
 		var w := Vector2(cos(t * 9.0 + i), sin(t * 7.0 + i * 2.0) * 0.7) * (4.0 + 5.0 * h(i, 30.0)) * minf(1.0, (1.0 - k) * 3.0)
 		var o := w.orthogonal() * 0.42
-		_poly(c, PackedVector2Array([(q - w).round(), (q + o).round(), (q + w).round(), (q - o).round()]), STRAW[int(h(i, 31.0) * 5.99)])
+		_poly(c, PackedVector2Array([(q - w).round(), (q + o).round(), (q + w).round(), (q - o).round()]), LEAVES[int(h(i, 31.0) * 5.99)])
 	var f: Vector2 = Iso.to_screen(m.face.x, m.face.y).normalized()
 	for i in 5:
 		var k := fposmod(t * 1.4 + i * 0.2, 1.0)

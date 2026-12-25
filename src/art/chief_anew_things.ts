@@ -37,13 +37,13 @@ export function hillSolid(roll: number, squash = 0): Solid7 {
   return b;
 }
 
-/** A TREE of the wood's edge (pinewood_anew.ts pine: skirts of boughs one over another, each cut in points that hang lower at their tips), in that wood's evening
- *  colours: its root ball about `base`, its crown along `d`; `L` long; `shed` how much of its needles is gone. In whatever solid it is put. */
+/** A TREE of the wood's edge (pinewood_anew.ts pine: skirts of boughs one over another, each cut in points that hang lower at their tips), in the
+ *  colours that wood has round his camp (pinewood_anew.ts DARKPINE): its root ball about `base`, its crown along `d`; `L` long; `shed` how much of its needles is gone. In whatever solid it is put. */
 export function pineInto(b: Solid7, M: Mats, base: V3, d0: V3, L = 118, shed = 0, snapped = false): void {
   const d = norm(d0), x = norm(cross(d, Math.abs(d[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0])), y = cross(d, x), P = (a: number, r: number, k: number): V3 => at3(at3(at3(base, d, k), x, Math.cos(a) * r), y, Math.sin(a) * r);
-  const bough = b.stuff({ ramp: ramp7('#1a1638', '#1f2042', '#263150', '#495f31', '#6d7933', '#979238', '#c4aa42'), gain: 1.5, lift: -0.02 });
-  const bark = b.stuff({ ramp: ramp7('#271032', '#34163a', '#4a2242', '#6e3638', '#88482a', '#ad6132', '#d07c3c'), gain: 1.5, lift: 0.02, paint: (u, v) => (hash(Math.floor(v * 9), Math.floor(u * 14), 16) < 0.3 ? -1 : 0) });
-  const soil = b.stuff({ ramp: ramp7('#1e0c30', '#2b1438', '#3c1e46', '#5d3050', '#74403e', '#885232', '#a76837'), gain: 1.5, paint: (u, v) => (hash(Math.floor(u * 9), Math.floor(v * 30), 81) > 0.76 ? 1 : 0) });
+  const bough = b.stuff({ ramp: ramp7('#0f2230', '#152f38', '#1d4240', '#2b5e42', '#407a46', '#649650', '#9ab464'), gain: 1.5, lift: -0.02 });
+  const bark = b.stuff({ ramp: ramp7('#1c1428', '#302234', '#4a3038', '#6a4440', '#86583e', '#a87a56', '#d0a67c'), gain: 1.5, lift: 0.02, paint: (u, v) => (hash(Math.floor(v * 9), Math.floor(u * 14), 16) < 0.3 ? -1 : 0) });
+  const soil = b.stuff({ ramp: ramp7('#1e1426', '#33232f', '#4a3236', '#664a40', '#80604a', '#9c7c56', '#c2a274'), gain: 1.5, paint: (u, v) => (hash(Math.floor(u * 9), Math.floor(v * 30), 81) > 0.76 ? 1 : 0) });
   b.loft('ptrunk', bark, along([row(at3(base, d, -4), 6.8), row(at3(base, d, 6), 5), row(at3(base, d, L * 0.5), 3.2), row(at3(base, d, L * 0.96), 0.5)], x, 7), { cap: [true, true] });
   if (snapped) {
     // (broken off over the ground: its flesh in long splinters)
@@ -76,7 +76,7 @@ const big = (b: Solid7): Solid7 => { for (const t of b.tris as unknown as { p: V
 /** A pine broken off a little over the ground, `d` the way its crown is (his end); and the stump it leaves. */
 export function snappedPine(base: V3, d: V3, shed = 0): Solid7 { const b = new Solid7(); pineInto(b, mats(b), base, d, 118, shed, true); return big(b); }
 export function pineStump(): Solid7 {
-  const b = new Solid7(), bark = b.stuff({ ramp: ramp7('#271032', '#34163a', '#4a2242', '#6e3638', '#88482a', '#ad6132', '#d07c3c'), gain: 1.5, lift: 0.02 }), flesh = b.stuff({ ramp: ramp7('#5a2a3a', '#8a4a3c', '#b87848', '#dca860', '#f2cc84', '#fce4ac', '#fff6d8'), gain: 1.4, lift: 0.08 });
+  const b = new Solid7(), bark = b.stuff({ ramp: ramp7('#1c1428', '#302234', '#4a3038', '#6a4440', '#86583e', '#a87a56', '#d0a67c'), gain: 1.5, lift: 0.02 }), flesh = b.stuff({ ramp: ramp7('#5a2a3a', '#8a4a3c', '#b87848', '#dca860', '#f2cc84', '#fce4ac', '#fff6d8'), gain: 1.4, lift: 0.08 });
   b.loft('stump', bark, along([row([0, 0, 0], 8.5), row([0, 0, 3], 6.4), row([0, 0, 13], 5.4)], [1, 0, 0], 8), { cap: [true, true] });
   for (let i = 0; i < 5; i++) { const a = i * 1.26 + 0.4; b.loft(`toe${i}`, bark, along([row([Math.cos(a) * 4, Math.sin(a) * 4, 3], 2.6), row([Math.cos(a) * 12, Math.sin(a) * 12, 0.4], 0.8)], [0, 0, 1], 5), { cap: [true, true] }); }
   for (let i = 0; i < 9; i++) { const a = i * 0.7, r = i % 3 ? 4 : 1.5; b.loft(`sp${i}`, flesh, along([row([Math.cos(a) * r, Math.sin(a) * r, 11], 2), row([Math.cos(a) * r * 1.1, Math.sin(a) * r * 1.1, 15 + 11 * hash(i, 1, 198)], 0.25)], [1, 0, 0], 4), { cap: [true, true] }); }

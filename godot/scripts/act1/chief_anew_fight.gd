@@ -965,6 +965,42 @@ func coming() -> Array:
 	return []
 
 
+## The same for the eye: from when he has the tree over his head and aims (`k` from 0), so that one sees where it will come down for a whole second before it does.
+func sign_of_tree() -> Array:
+	if not rolling.is_empty():
+		return [rolling["at"] + rolling["side"] * 0.6, rolling["f"], 1.0]
+	if not flying.is_empty():
+		return [flying["to"], flying["f"], 0.6 + 0.4 * minf(1.0, float(flying["t"]) / float(UP["flies"]))]
+	if m != null and is_instance_valid(m) and m.state == "act" and s.get("ph", "") == "up" and float(s["t"]) > 1.5 and float(s["t"]) < float(UP["thrown"]) and s.has("at"):
+		return [s["at"], (s["at"] - m.world).normalized(), 0.6 * (float(s["t"]) - 1.5) / (float(UP["thrown"]) - 1.5)]
+	return []
+
+
+## The way he is about to roll or run, for the eye: [how far (tiles), how broad to each side, how near it is, 0 to 1]; [] none. As far as it is open; not over what does not give.
+func sign_of_way() -> Array:
+	var ph: String = s.get("ph", "")
+	if m == null or not is_instance_valid(m) or m.state != "act" or not ph in ["in", "up"] or s.has("tree"):
+		return []
+	var long: float = float(HILL["in"]) if ph == "in" else float(FURY["up"])
+	var far := 0.0
+	while far < float(HILL["far"]) and not _hard(m.world + m.face * (far + 0.5)):
+		far += 0.25
+	return [far, (float(HILL["body"]) if ph == "in" else 1.0) + HERO_R, clampf(float(s["t"]) / long, 0.0, 1.0)]
+
+
+## His swipe, for the eye: [how far round his tree is, degrees, how near the blow, 0 to 1]; [] none.
+func sign_of_swipe() -> Array:
+	if m == null or not is_instance_valid(m) or m.state != "act" or W.act == null or str(W.acts()[int(W.act["i"])]["id"]) != "warchief:swipe":
+		return []
+	var t: float = W.act["t"]
+	var way := 1.0 if other else -1.0
+	if t < float(SWIPE["from"]):
+		return [-84.0 * way, t / float(SWIPE["from"])]
+	if t < float(SWIPE["to"]):
+		return [lerpf(-84.0, 84.0, (t - float(SWIPE["from"])) / (float(SWIPE["to"]) - float(SWIPE["from"]))) * way, 1.0]
+	return []
+
+
 func _throw(from: Vector2, to: Vector2, _hero) -> void:
 	var f: Vector2 = (to - from).normalized()
 	flying = {"from": from, "to": to, "f": f, "t": 0.0, "node": thing("fly0"), "stops": null}
@@ -1201,13 +1237,18 @@ func over_() -> void:
 
 ## What he has done to his camp, painted: `low` on its floor (the furrow, the holes, what went down, the shadow of a tree coming), else over what stands.
 class Painted extends Node2D:
-	const SHEAF := [Color("#a88e70"), Color("#cab48e"), Color("#82685a"), Color("#b4683e"), Color("#ecdfb8")]
 	var f
 	var low := false
 
 	func _process(_dt: float) -> void:
-		if low and f != null and (not f.coming().is_empty() or has_meta("shade") or f.s.get("ph", "") == "up"):
-			queue_redraw()
+		if low and f != null:
+			var on: bool = not f.sign_of_tree().is_empty() or not f.sign_of_way().is_empty() or not f.sign_of_swipe().is_empty() or f.s.get("ph", "") == "up"
+			if on or has_meta("shade"):
+				queue_redraw()
+			if on:
+				set_meta("shade", true)
+			else:
+				remove_meta("shade")
 
 	func _draw() -> void:
 		if low:
@@ -1215,11 +1256,14 @@ class Painted extends Node2D:
 				_scar(f.scars[i], float(i))
 			if f.s.get("ph", "") == "up" and f.s.has("tree") and float(f.s["t"]) > 0.55 and float(f.s["t"]) < 1.32:
 				_gives(f.s["tree"].lerp(f.m.world, 0.6), (float(f.s["t"]) - 0.55) / 0.75)
-			var c: Array = f.coming()
-			if c.is_empty():
-				remove_meta("shade")
-			else:
-				set_meta("shade", true)
+			var way: Array = f.sign_of_way()
+			if not way.is_empty():
+				Marks.path(self, f.m.world, f.m.face, way[0], way[1], way[2])
+			var sw: Array = f.sign_of_swipe()
+			if not sw.is_empty():
+				Marks.club_shade(self, f.m.world, f.m.face, sw[0], float(SWIPE["r"]), sw[1])
+			var c: Array = f.sign_of_tree()
+			if not c.is_empty():
 				_shade(c[0], c[1], c[2])
 			return
 		for q in f.bursts:
@@ -1346,7 +1390,7 @@ class Painted extends Node2D:
 			Marks._poly(self, PackedVector2Array([_p(at + u * far * 0.36, up), _p(at + v * far * 0.36, up), _p(at + v * far * 0.86), _p(at + (u + v) * 0.5 * far), _p(at + u * far * 0.86)]), Marks.TURF[1 + i % 2])
 			Marks._poly(self, PackedVector2Array([_p(at + u * 0.2 - side), _p(at + bend - side * 1.5), _p(at + u * far * 1.25), _p(at + bend + side * 1.5), _p(at + u * 0.2 + side)]), Marks.DEEP)
 
-	## THE SHADOW OF A TREE COMING DOWN, in its own shape: its root ball, its trunk, its boughs to the tip; darker and smaller as it nears.
+	## THE SHADOW OF A TREE COMING DOWN, in its own shape: its root ball, its trunk, its boughs to the tip; darker and smaller as it nears, its rim burning at the last.
 	func _shade(at: Vector2, d: Vector2, k: float) -> void:
 		var col := Color(Marks.DEEP, 0.2 + 0.5 * k)
 		var o := Vector2(-d.y, d.x)
@@ -1357,8 +1401,12 @@ class Painted extends Node2D:
 		for q in [[1.1, 0.54], [1.0, 0.42], [0.2, 0.78], [0.1, 0.62], [-0.7, 0.95], [-0.9, 0.18], [-1.6, 0.16], [-1.9, 0.5], [-2.5, 0.6], [-2.4, 0.15]]:
 			v.append(_p(at + d * q[0] * (0.8 + 0.2 * z) - o * q[1] * z))
 		Marks._poly(self, v, col)
+		# (its rim: the enemy's pink as it leaves his hands, gold as it comes down)
+		if k > 0.3 and k < 1.0:
+			v.append(v[0])
+			draw_polyline(v, Marks.PINK.lerp(Marks.GOLD, clampf((k - 0.86) / 0.08, 0.0, 1.0)) * Color(1, 1, 1, clampf((k - 0.3) * 4.0, 0.0, 1.0)), 2.0 + 1.5 * k)
 
-	## A BLOW LOST IN HIS TURF: a whole sheaf of it cut off, long blades still held together at the foot by their bit of earth, turning over as it falls; a clod; dust.
+	## A BLOW LOST IN HIS TURF: whole boughs' ends of it cut off, their leaves still together, gold, orange or red, turning over as they fall; a clod; dust.
 	func _sod(q: Dictionary, t: float, n: float) -> void:
 		var way: Vector2 = q.get("way", Vector2.RIGHT)
 		var from: Vector2 = _p(q["at"], 70.0)
@@ -1375,15 +1423,16 @@ class Painted extends Node2D:
 				continue
 			var turn: float = v.angle() + t * (6.0 if i % 2 == 0 else -8.0)
 			var big: float = [1.0, 0.76, 0.6][i]
+			# (a clump of one colour: nine broad leaves out of one stalk, dark under them first, so that it stands off the ground and off him)
+			var of: Array = [[0, 1, 4], [2, 3, 0], [3, 5, 2]][int(Marks.h(i, n, 11.0) * 2.99)]
 			for z in 2:
 				for k in 9:
-					var a: float = turn + (k - 4) * (0.1 + 0.05 * Marks.h(k, n, 8.0 + i))
-					var l: float = (40.0 + 16.0 * Marks.h(k, n, 4.0 + i)) * big
+					var a: float = turn + (k - 4) * 0.34 + 0.2 * (Marks.h(k, n, 8.0 + i) - 0.5)
+					var l: float = (21.0 + 9.0 * Marks.h(k, n, 4.0 + i) + (6.0 if k % 2 == 0 else 0.0)) * big
 					var u := Vector2(cos(a), sin(a))
-					var o := u.orthogonal() * (3.8 if z == 1 else 5.6) * big
-					# (dark under it first, so that it stands off the ground and off him)
-					Marks._poly(self, PackedVector2Array([c - o, c + u * l * 0.55 - o * 0.9, c + u * (l if z == 1 else l + 3.0), c + u * l * 0.55 + o * 0.9, c + o]), Marks.DEEP if z == 0 else SHEAF[k % 5])
-			_lump(c - Vector2(cos(turn), sin(turn)) * 4.0, 11.0 * big, Marks.SOIL, n + i)
+					var o := u.orthogonal() * (4.8 if z == 1 else 6.6) * big
+					Marks._poly(self, PackedVector2Array([c, c + u * l * 0.5 - o, c + u * (l if z == 1 else l + 2.5), c + u * l * 0.5 + o]), Marks.DEEP if z == 0 else Marks.LEAVES[of[k % 3]])
+			_lump(c - Vector2(cos(turn), sin(turn)) * 3.0, 6.0 * big, Marks.SOIL, n + i)
 		if t < 0.3:
 			for i in 6:
 				var a := TAU * Marks.h(i, n, 9.0)

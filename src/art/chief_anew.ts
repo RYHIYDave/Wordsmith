@@ -239,7 +239,7 @@ export function mats(b: Solid7): Mats {
   S('belly', { ramp: BELLY, gain: 1.35, lift: 0.0, gloss: 0.985, shine: 1, whole: 9, least: 1, paint: creased(6, 3) });
   S('grass', { ramp: STRAW, gain: 1.3, lift: -0.09, whole: 5, glows: true });
   S('flame', { ramp: FLAME, gain: 1.3, lift: -0.04, whole: 5, glows: true });
-  S('crimson', { ramp: CRIMSON, gain: 1.35, lift: 0.0, whole: 5, glows: true });
+  S('crimson', { ramp: CRIMSON, gain: 1.35, lift: -0.05, whole: 5, glows: true });
   S('sod', { ramp: STRAW, gain: 1.15, lift: -0.2, whole: 6 });
   S('earth', { ramp: EARTH, gain: 1.5, lift: 0.0, paint: (u, v) => (hash(Math.floor(u * 9), Math.floor(v * 40), 81) > 0.78 ? 1 : hash(Math.floor(u * 7), Math.floor(v * 30), 82) < 0.2 ? -1 : 0) });
   S('root', { ramp: EARTH, gain: 1.4, lift: 0.1, bold: 1.4 });
@@ -405,7 +405,7 @@ const CLUMPS: Clump[] = ((): Clump[] => {
   const N = 34, o: Clump[] = [];
   for (let i = 0; i < N; i++) {
     const z = 1 - (2 * (i + 0.5)) / N, a = i * 137.508 * D + 0.7 * (hash(i, 1, 210) - 0.5), z1 = clamp(z + 0.1 * (hash(i, 2, 210) - 0.5), -0.99, 0.99), s = Math.sqrt(1 - z1 * z1), d: V3 = [Math.cos(a) * s, Math.sin(a) * s, z1];
-    const by = { grass: 0, flame: 0.42, crimson: 0.74 };
+    const by = { grass: 0, flame: 0.72, crimson: 1.12 };
     for (const q of o) { const g = Math.acos(clamp(dot(q.d, d), -1, 1)); if (g < 0.95) by[q.leaf] += 1.3 - g; }
     const leaf = (Object.keys(by) as Clump['leaf'][]).reduce((m, k) => (by[k] < by[m] ? k : m));
     o.push({ d, leaf, deg: Math.atan2(d[1], d[0]) / D, k: (Math.acos(z1) - 0.1) / 1.75 });
