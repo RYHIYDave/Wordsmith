@@ -164,7 +164,7 @@ static func _burst(P, p: Dictionary, at: Vector2, struck: bool) -> void:
 		var kind: int = BONES[i]
 		var heavy: bool = kind in [0, 2, 3]
 		# (every third a long bone that flies on; a ragged ring of them, another each time)
-		var on: bool = i in [4, 6, 8, 11, 15]
+		var on: bool = i in [4, 11, 6, 15, 8].slice(0, int(ON["n"]))
 		var a := (float(i * 7 % n) + 0.7 * _h(i, 1, s)) / n * TAU + s
 		var far: float = (float(ON["far"]) * (0.88 + 0.12 * _h(i, 2, s)) if on else R * (0.4 + 0.18 * _h(i, 2, s) if heavy else 0.45 + 0.5 * _h(i, 2, s))) * grow
 		var way := Vector2(cos(a), sin(a))

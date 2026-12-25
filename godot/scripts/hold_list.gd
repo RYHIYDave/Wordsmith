@@ -11,7 +11,7 @@ const HELD := [
 	# (a lost mark each: the same branch)
 	"keyflame", "chanter",
 	# (painted again as they were picked)
-	"minifm", "firepot", "rubbling", "crawler", "wolf", "drowned", "hound", "orderly", "bookwarden", "xbow", "rshade", "hshape",
+	"rubbling", "crawler", "wolf", "drowned", "hound", "orderly", "bookwarden", "xbow", "rshade", "hshape",
 	# (24 Dec 2026: the owner picked new drawings of these in December, live today, bat4, brute4, devil4, leech4, inkling4: this week's are other creatures. The fog wolf,
 	# the crawler and the rubbling above: the same. The red troll, a brute by kind, is held with him)
 	"bat", "brute", "devil", "leech", "inkling",

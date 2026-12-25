@@ -8,8 +8,11 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'n
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { paintFa, staffOfAnew } from '../src/art/fleshmancer_anew';
-import { paintApprentice } from '../src/art/fleshmancer_apprentice';
-import { AP_LISTS, AP_MOVES } from '../src/art/fleshmancer_apprentice_moves';
+import { AP_LISTS } from '../src/art/fleshmancer_apprentice_moves';
+import { MINI_CLIPS, miniFrame } from '../src/art/minifm_picked';
+import { onCanvas } from '../src/art/cult_picked';
+import { SIDES } from '../src/art/dead_solid';
+import type { FaMove } from '../src/art/fleshmancer_anew_moves';
 import { FA_LISTS, FA_MOVES, frameOf } from '../src/art/fleshmancer_anew_moves';
 import { EIGHT_VIEW } from '../src/art/facings_turn';
 import { TILE3 } from '../src/art/new_mobs3';
@@ -18,8 +21,13 @@ import { encodeGrey } from './png_grey';
 
 const ORDER = ['front', 'back', 'toward', 'frontL', 'sideL', 'backL', 'away', 'side'] as const;
 const arg = (k: string): string | undefined => process.argv.find((a) => a.startsWith(`${k}=`))?.slice(k.length + 1);
-// (`who=apprentice`: his apprentice, art/fleshmancer_apprentice.ts, into minifm_anew.json)
-const AP = arg('who') === 'apprentice', LISTS: readonly string[] = AP ? AP_LISTS : FA_LISTS, MOVES = AP ? AP_MOVES : FA_MOVES;
+// (`who=apprentice`: the mini fleshmancer as he was picked, art/minifm_picked.ts, into minifm_anew.json)
+const AP = arg('who') === 'apprentice', LISTS: readonly string[] = AP ? AP_LISTS : FA_LISTS, MOVES: Readonly<Record<string, Pick<FaMove, 'n' | 'fps' | 'hold'>>> = AP ? MINI_CLIPS : FA_MOVES;
+/** Him, as his master's painter gives a picture: on a canvas, what he gives off laid from his own fires. */
+function mini(list: string, i: number, side: string) {
+  const v = SIDES.findIndex((s) => s.name === side), p = miniFrame(list, i, v), ax = 120, ay = 170;
+  return { px: onCanvas(p, 240, 210, ax, ay), ax, ay, marks: { skull: [0, 0], hand: [0, 0] }, heat: 0, palm: 0, fires: (p.hearths ?? []).map(([x, y, r, a, c]) => [x + ax, y + ay, r, a, c]) as unknown as [number, number, number, number, string][] };
+}
 const lists = arg('lists')?.split(',') ?? [...LISTS];
 const sides = arg('sides')?.split(',') ?? [...ORDER];
 
@@ -34,7 +42,7 @@ if (arg('worker')) {
     for (let i = 0; i < m.n; i++) {
       const was = m.hold && m.hold(i) !== i ? metas.find((q) => q.list === list && q.i === m.hold!(i)) : undefined;
       if (was) { metas.push({ ...was, i }); continue; }
-      const p = (AP ? paintApprentice : paintFa)(frameOf(m, i), EIGHT_VIEW[side as 'front']);
+      const p = AP ? mini(list, i, side) : { ...paintFa(frameOf(FA_MOVES[list], i), EIGHT_VIEW[side as 'front']), fires: [] };
       const { w: W, h: H, d } = p.px;
       let x0 = W, x1 = -1, y0 = H, y1 = -1;
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
@@ -50,6 +58,7 @@ if (arg('worker')) {
         L.push({ x: r2(sx - x0), y: r2(sy - y0 - 8), r: Math.round((4 + 3 * p.heat) * 10) / 10, color: '#ffc070', a: 0.1 });
       }
       if (p.palm > 0.2) L.push({ x: r2(hx - x0), y: r2(hy - y0), r: Math.round((4 + 2.4 * p.palm) * 10) / 10, color: '#ff6a8a', a: Math.round(0.13 * Math.min(2, p.palm + 0.4) * 100) / 100 });
+      for (const [fx, fy, r, a, c] of p.fires) L.push({ x: r2(fx - x0), y: r2(fy - y0), r: Math.round(r * 5) / 10, color: c, a: Math.round(a * 20) / 20 });
       metas.push({ list, i, w, h, ax: p.ax - x0, ay: p.ay - y0, at, lights: L });
       bufs.push(b);
       at += b.length;
