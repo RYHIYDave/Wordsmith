@@ -35,11 +35,13 @@ void fragment() {
 	if (t.x < reg.x || t.y < reg.y || t.x >= reg.x + reg.z || t.y >= reg.y + reg.w) discard;
 	float i = texture(TEXTURE, t * TEXTURE_PIXEL_SIZE).r;
 	if (i < 0.002) discard;
-	vec3 c = texelFetch(ink, ivec2(int(i * 255.0 + 0.5), 0), 0).rgb;
+	// (its body is light, not stuff: the hall is seen through it as far as its own list of colours says; its edges, hands, beard and eyes stand whole)
+	vec4 own = texelFetch(ink, ivec2(int(i * 255.0 + 0.5), 0), 0);
+	vec3 c = own.rgb;
 	// (lit by the two words, in flat steps)
 	float lum = 0.1 + 1.1 * dot(c, vec3(0.34, 0.33, 0.33)), la = floor(clamp(1.25 - length(floor(at) - lampa) / 300.0, 0.0, 1.0) * 5.0) / 5.0, lb = floor(clamp(1.25 - length(floor(at) - lampb) / 240.0, 0.0, 1.0) * 5.0) / 5.0;
 	c += keya.rgb * keya.a * la * lum * 0.32 + keyb.rgb * keyb.a * lb * lum * 0.36;
-	COLOR = vec4(c, all_);
+	COLOR = vec4(c, all_ * own.a);
 }
 """
 const PAD := 96.0

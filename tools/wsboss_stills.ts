@@ -8,8 +8,7 @@ import { HOT7, paintShadeN, paintWn, staff } from '../src/art/wsboss_anew';
 import { SHADE_MELD, SHADE_STANDS, WN_MOVES, frameOf } from '../src/art/wsboss_anew_moves';
 import { EIGHT_VIEW } from '../src/art/facings_turn';
 import { stage } from '../src/art/skin';
-import { GLYPH } from '../src/art/icons';
-import { RUNE_WORDS, paintBall, paintCloud, paintRune, paintStone, strokeOrder } from '../src/art/wsboss_runes';
+import { RUNE_WORDS, paintBall, paintCloud, paintRune, paintStone, rowsOf, strokeOrder } from '../src/art/wsboss_runes';
 import { encodePng } from './png.mjs';
 const [dir, which] = process.argv.slice(2), SIDES = ['front', 'toward', 'frontL', 'sideL', 'backL', 'away', 'back', 'side'] as const, V = (s: string): never => EIGHT_VIEW[s as 'front'] as never;
 interface P { px: Px; ax: number; ay: number }
@@ -34,7 +33,7 @@ if (which === 'staff') {
 }
 if (which === 'words') {
   const at: Record<string, number[]> = { power: [8, 15, 21], flame: [7, 13, 18], frost: [6, 11, 16], lightning: [6, 12, 17], poison: [6, 12, 17] }, W: Record<string, [number, number]> = { power: [0.12, 0.7], flame: [0.12, 0.62], frost: [0.12, 0.54], lightning: [0.12, 0.6], poison: [0.12, 0.58] };
-  RUNE_WORDS.forEach((w) => { const n = strokeOrder(GLYPH[(w === 'flame' ? 'fire' : w) as 'fire']).length; const ps = at[w].map((i, k): P => { const f = frameOf(WN_MOVES[w], i), p = paintWn(f, V('front')), o = new Px(230, 250), u = Math.max(0, Math.min(1, (i / 30 - W[w][0]) / (W[w][1] - W[w][0]))), r = paintRune(w, 5, k === 2 ? Infinity : Math.max(0.8, u * n), k); over(o, p.px, 105 - p.ax, 205 - p.ay); const st = stage(V('front'), 105, 205, { w: 8, h: 8 }), h = st.at(f.M.s.handL), cx = h[0] + 30, cy = h[1] - 20;
+  RUNE_WORDS.forEach((w) => { const n = strokeOrder(rowsOf(w)).length; const ps = at[w].map((i, k): P => { const f = frameOf(WN_MOVES[w], i), p = paintWn(f, V('front')), o = new Px(230, 250), u = Math.max(0, Math.min(1, (i / 30 - W[w][0]) / (W[w][1] - W[w][0]))), r = paintRune(w, 5, k === 2 ? Infinity : Math.max(0.8, u * n), k); over(o, p.px, 105 - p.ax, 205 - p.ay); const st = stage(V('front'), 105, 205, { w: 8, h: 8 }), h = st.at(f.M.s.handL), cx = h[0] + 30, cy = h[1] - 20;
     if (r.pen) { const qx = cx - r.px.w / 2 + r.pen[0], qy = cy - r.px.h / 2 + r.pen[1], L = Math.hypot(qx - h[0], qy - h[1]); for (let j = 0; j < L; j++) { if (j % 5 === 4) continue; const x = Math.round(h[0] + 3 + ((qx - h[0] - 3) * j) / L), y = Math.round(h[1] + ((qy - h[1]) * j) / L + Math.sin(j * 0.9) * 0.8), q = (y * o.w + x) * 4, c = HOT7[j % 3 ? 3 : 6]; o.d[q] = c[0]; o.d[q + 1] = c[1]; o.d[q + 2] = c[2]; o.d[q + 3] = 255; } }
     over(o, r.px, cx - r.px.w / 2, cy - r.px.h / 2); return { px: o, ax: 105, ay: 205 }; }); save(`word_${w}`, strip(ps, -80, 105, -170, 25)); const big = paintRune(w, 5, Infinity, 1).px; save(`rune_${w}`, big); });
 }
@@ -49,3 +48,7 @@ if (which === 'shade') {
   const with1 = (i: number, s: string, mv: string, j: number): P => { const f = frameOf(mv === 'foot' ? SHADE_STANDS : SHADE_MELD, j), p = paintShadeN(f, f.t, V(s), 1, 0, true), m = mine(mv, i, s), o = new Px(520, 460); over(o, p.px, 260 - p.ax, 380 - p.ay); over(o, m.px, 260 - m.ax, 380 - m.ay); return { px: o, ax: 260, ay: 380 }; };
   save('shade_new', strip([with1(10, 'front', 'foot', 4), with1(10, 'frontL', 'foot', 4), with1(10, 'back', 'foot', 4)], -170, 130, -320, 40)); save('shade_meld', strip([with1(16, 'frontL', 'hailstorm', 24), with1(40, 'front', 'hailstorm', 40), with1(68, 'front', 'hailstorm', 76)], -190, 160, -330, 50));
 }
+// (the second round: the boar with him at November's four sides; both heads; the shade beside November's)
+const NEW4 = ['front', 'frontL', 'back', 'backL'];
+if (which === 'boar2') { save('b2_old', strip(OLD4.map((v) => old('stand', 0.5, v)), -110, 110, -190, 44)); save('b2_new', strip(NEW4.map((s) => mine('idle', 14, s)), -110, 110, -190, 44)); }
+if (which === 'heads2') { save('h2_old', strip(['front', 'frontL'].map((v) => old('foot', 0.6, v)), -32, 32, -100, -40)); save('h2_new', strip(['front', 'frontL'].map((s) => mine('foot', 10, s)), -32, 32, -100, -40)); save('n2_old', strip(['front', 'frontL'].map((v) => old('stand', 0.5, v)), -84, 84, -76, 28)); save('n2_new', strip([mine('idle', 14, 'front'), mine('idle', 14, 'frontL')], -84, 84, -76, 28)); }

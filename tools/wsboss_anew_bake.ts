@@ -7,7 +7,7 @@
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { paintShadeN, paintWn } from '../src/art/wsboss_anew';
+import { GLARE, HOT7, paintShadeN, paintWn } from '../src/art/wsboss_anew';
 import { END, MELD_N, SHADE_ENDS, SHADE_MELD, SHADE_STANDS, SPOKEN, WN_MOVES, frameOf, wordIn } from '../src/art/wsboss_anew_moves';
 import { EIGHT_VIEW } from '../src/art/facings_turn';
 import { stage } from '../src/art/skin';
@@ -27,6 +27,8 @@ const want = arg('lists')?.split(',') ?? LISTS, sides = [...ORDER], CACHE = '/tm
 function keep(list: string, i: number): [string, number] {
   if (list === 'walk' || list === 'attack') return ['idle', 0];
   if (list === 'reel') return ['idle', Math.min(6, i >> 1)];
+  // (HIS END'S CLOCK: the fight's own times stand until his end is built into it, 1.42 to the burst and 3.9 in all; his pictures are laid on them, 3.1 and 5.9)
+  if (list === 'death') { const g = i / 30, on = (L: readonly (readonly [number, number])[]): number => { let k = 0; while (k < L.length - 2 && g > L[k + 1][0]) k++; const [a, b] = [L[k], L[k + 1]]; return a[1] + (b[1] - a[1]) * Math.min(1, (g - a[0]) / (b[0] - a[0])); }; i = Math.round(on([[0, 0], [1.1, END.implode[0]], [1.35, END.implode[1]], [1.42, END.burst], [3.9, END.long]]) * 30); }
   const m = WN_MOVES[list], t = i / m.fps, two = i - (i % 2), sp = SPOKEN[list];
   if (sp !== undefined && t >= sp) return ['idle', Math.floor(t * 15) % 72];
   if (list === 'charge') return [list, i <= 30 || i > 70 ? two : i];
@@ -106,8 +108,9 @@ for (const [fig, NAME, lists] of [['him', 'wsboss_anew', LISTS], ['shade', 'wsbo
   for (const g of got) for (const m of g.m) if (m.fig === fig) for (let k = m.at / 4, e = k + m.w * m.h; k < e; k++) if (!clear(g.v[k])) count.set(g.v[k], (count.get(g.v[k]) ?? 0) + 1);
   const cols = [...count].sort((a, b) => b[1] - a[1]).map(([c]) => c);
   // (his commonest colours, and of the rest those furthest from any that is in)
-  const INK = cols.slice(0, 200), near = new Map<number, number>();
-  for (const c of cols.slice(200)) { if (INK.length >= 255) break; if (Math.min(...INK.map((q) => dist(c, q))) > 420) INK.push(c); }
+  // (his fire and his signs first: few dots, and they must not be dulled to a neighbour)
+  const first = [...HOT7, ...(fig === 'shade' ? [...GLARE, [255, 246, 220] as const] : [])].flatMap((c) => cols.filter((q) => (q & 255) === c[0] && ((q >> 8) & 255) === c[1] && ((q >> 16) & 255) === c[2]).slice(0, 1)), INK = [...new Set([...first, ...cols])].slice(0, 200), near = new Map<number, number>();
+  for (const c of cols) { if (INK.includes(c)) continue; if (INK.length >= 255) break; if (Math.min(...INK.map((q) => dist(c, q))) > 420) INK.push(c); }
   INK.forEach((c, i) => near.set(c, i + 1));
   for (const c of cols) if (!near.has(c)) near.set(c, INK.reduce((p, q, i) => (dist(c, q) < dist(c, INK[p]) ? i : p), 0) + 1);
   for (const f of readdirSync(dir)) if (new RegExp(`^${NAME}-\\d+\\.png$`).test(f)) rmSync(path.join(dir, f));

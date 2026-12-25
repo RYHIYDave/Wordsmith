@@ -9,6 +9,9 @@ import { hash } from '../src/art/kit';
 import { stage } from '../src/art/skin';
 import { mul, norm } from '../src/art/skeleton';
 import type { V3 } from '../src/art/skeleton';
+import { BURST_X, BURST_Y, LEFT, SIGN_HEATS, SIGN_SIZES, paintBurst } from '../src/art/wsboss_end';
+import { burningSign } from '../src/art/wsboss_runes';
+import { SIGN_NAMES } from '../src/art/wsboss_signs';
 import { encodePng } from './png.mjs';
 const TAU = Math.PI * 2, T: Record<string, ((b: Solid7) => void)[]> = {}, view = EIGHT_VIEW.side;
 const seq = (n: number, f: (b: Solid7, i: number, u: number) => void): ((b: Solid7) => void)[] => Array.from({ length: n }, (_, i) => (b: Solid7) => f(b, i, i / n));
@@ -39,7 +42,11 @@ for (const [name, L] of Object.entries(T)) L.forEach((f, i) => {
   const w = r - l + 1, h = m - t + 1, o = Buffer.alloc(w * h * 4); for (let y = 0; y < h; y++) Buffer.from(d.buffer, d.byteOffset + ((t + y) * W + l) * 4, w * 4).copy(o, y * w * 4);
   pics.push({ name, i, w, h, ax: ax - l, ay: ay - t, d: o });
 });
-const SW = 1024, out: Record<string, number[][]> = {}, at: [Pic, number, number][] = []; let x = 0, y = 0, row = 0;
+// (his end: the burst in eight pictures; his own signs, six by three sizes by four heats, going out; and where the sixty hang)
+const flat = (name: string, i: number, p: { w: number; h: number; d: ArrayLike<number> }, ax: number, ay: number): void => { let l = p.w, r = 0, t = p.h, m = 0; for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) if (p.d[(y * p.w + x) * 4 + 3]) { l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); m = Math.max(m, y); } const w = r - l + 1, h = m - t + 1, o = Buffer.alloc(w * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < w * 4; x++) o[y * w * 4 + x] = p.d[((t + y) * p.w + l) * 4 + x]; pics.push({ name, i, w, h, ax: ax - l, ay: ay - t, d: o }); };
+for (let i = 0; i < 8; i++) flat('burst', i, paintBurst((i + 0.6) / 8), BURST_X, BURST_Y);
+SIGN_NAMES.forEach((n, k) => SIGN_SIZES.forEach((z, s) => SIGN_HEATS.forEach((q, i) => { const p = burningSign(n, z, q, i); flat(`sign${k}_${s}`, i, p, p.w / 2, p.h / 2); })));
+const SW = 1024, out: Record<string, number[][]> = { left: LEFT.map((q) => q.map((v) => Math.round(v * 1000) / 1000)) }, at: [Pic, number, number][] = []; let x = 0, y = 0, row = 0;
 for (const p of [...pics].sort((a, b) => b.h - a.h)) { if (x + p.w > SW) { x = 0; y += row + 1; row = 0; } at.push([p, x, y]); (out[p.name] ??= [])[p.i] = [x, y, p.w, p.h, p.ax, p.ay]; x += p.w + 1; row = Math.max(row, p.h); }
 const SH = y + row, s = Buffer.alloc(SW * SH * 4); for (const [p, X, Y] of at) for (let j = 0; j < p.h; j++) p.d.copy(s, ((Y + j) * SW + X) * 4, j * p.w * 4, (j + 1) * p.w * 4);
 const png = encodePng(SW, SH, s); writeFileSync('godot/assets/act3/ws_look.png', png); writeFileSync('godot/assets/act3/ws_look.json', `${JSON.stringify(out)}\n`);

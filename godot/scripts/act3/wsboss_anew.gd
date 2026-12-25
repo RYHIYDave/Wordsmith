@@ -54,7 +54,7 @@ static func shows(m, list: String, i: int) -> void:
 	if not mine:
 		if has:
 			s.material = null
-		for n in ["his_shade", "shade", "fire_pool"]:
+		for n in ["his_shade", "shade", "fire_pool", "ring_fire"]:
 			var c = s.get_node_or_null(n)
 			if c != null:
 				c.visible = false
@@ -70,6 +70,7 @@ static func shows(m, list: String, i: int) -> void:
 	Scene.shaft(m, 0.07)
 	_shadow(s)
 	_pool(m, s, list, i)
+	_ring_fire(s, list, L)
 	_his_shade(m, s, list, i, L)
 
 
@@ -138,6 +139,49 @@ static func _pool(m, s: Sprite2D, list: String, i: int) -> void:
 	g.scale = Vector2.ONE * clampf(0.86 - 0.0016 * float(q[2]), 0.56, 0.84)
 
 
+## THE RUNE IN HIS RING BURNS: its own light laid over the picture (the list of colours cannot be brighter than a dot): a small hot middle, then two torn steps on the ring, his fist, his beard.
+const RING := """
+shader_type canvas_item;
+render_mode blend_add;
+uniform vec3 hue = vec3(1.0, 0.36, 0.6);
+varying vec2 at;
+void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
+float h(vec2 p) { return fract(sin(dot(floor(p), vec2(12.9898, 78.233))) * 43758.5453); }
+void fragment() {
+	float d = length((UV - 0.5) * 2.0) + 0.1 * (h(at / vec2(3.0, 4.0) + floor(TIME * 10.0)) - 0.5) + 0.03 * sin(TIME * 11.0);
+	if (d > 1.0) discard;
+	COLOR = vec4(d < 0.16 ? vec3(0.2, 0.15, 0.03) : d < 0.38 ? mix(hue, vec3(1.0, 0.62, 0.2), 0.4) * 0.16 : d < 0.68 ? hue * 0.12 : hue * 0.05, 1.0);
+}
+"""
+static var _rings: ShaderMaterial = null
+
+
+static func _ring_fire(s: Sprite2D, list: String, L: Array) -> void:
+	var g = s.get_node_or_null("ring_fire")
+	if list == "death":
+		if g != null:
+			g.visible = false
+		return
+	if g == null:
+		if _rings == null:
+			_rings = ShaderMaterial.new()
+			_rings.shader = Shader.new()
+			_rings.shader.code = RING
+		g = Polygon2D.new()
+		g.name = "ring_fire"
+		g.polygon = PackedVector2Array([Vector2(-56, -56), Vector2(56, -56), Vector2(56, 56), Vector2(-56, 56)])
+		g.uv = PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)])
+		var im := Image.create(1, 1, false, Image.FORMAT_L8)
+		im.fill(Color.WHITE)
+		g.texture = ImageTexture.create_from_image(im)
+		g.material = _rings
+		s.add_child(g)
+	g.visible = true
+	g.position = L[0][0]
+	var c: Color = L[0][1]
+	_rings.set_shader_parameter("hue", Vector3(c.r, c.g, c.b))
+
+
 static var _shade: ShaderMaterial = null
 
 
@@ -153,7 +197,7 @@ static func shade() -> ShaderMaterial:
 # --- HIS SHADE (“how about a large pink energy shade that looms above him and mimics his movements”; “I like the old shade better”) ---
 
 ## (how much greater than he: src/art/wsboss_anew.ts; when it rises in the boar's death, and when it is dragged back into him in his own)
-const SHADE_SIZE := 2.9
+const SHADE_SIZE := 2.02
 const RISE := 3.15
 const GONE := 1.2
 ## (how long it takes to gather again when a meld has gone off in his hands)

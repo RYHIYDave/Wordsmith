@@ -134,12 +134,18 @@ func _stand(foot: bool, off: Vector2) -> void:
 
 
 func _look() -> void:
+	# (`--far=1.7` the hero so much further off, so that he hides nothing of the boar; then without the buttons too)
+	var far := 1.0 if M._arg("far") == "" else float(M._arg("far"))
+	if far > 1.0:
+		for c in M.get_children():
+			if c is CanvasLayer:
+				c.visible = false
 	for foot in [false, true]:
 		var k := 0
 		for off in [Vector2(2.4, 0.6), Vector2(0.4, 2.4), Vector2(1.7, 1.7), Vector2(-2.6, 0.3), Vector2(-1.8, -1.8), Vector2(0.3, -2.6)]:
-			_stand(foot, off)
+			_stand(foot, off * far)
 			await _calm(0.9)
-			_stand(foot, off)
+			_stand(foot, off * far)
 			await _calm(0.2)
 			await _snap("look_%s%d" % ["foot" if foot else "saddle", k])
 			k += 1

@@ -470,8 +470,6 @@ static func standing(P, p: Dictionary) -> void:
 			_thorn(P, S, p, t, o, w)
 		"fallring", "deathring", "slamring":
 			S.light(o, 330.0, "pink" if name == "deathring" else "fire", 0.9 * c01(1.0 - t / dur))
-			if name == "deathring":
-				S.patch("gale_pink", o, Vector2(300, 150) * (0.4 + 0.8 * t / dur), Color(0.0, 0, 0, 1.0 - t / dur))
 		"scorch":
 			var b := K.at(Vector2(p["b"], p["c"]))
 			S.soak(o, 84.0, Color("#77727e"), 0.8 * c01((dur - t) / 4.0))
@@ -642,10 +640,26 @@ static func _moves_stand(P, S, p: Dictionary) -> void:
 			# (all his words burn in him at once; then he falls in on himself, and the hall with him)
 			var u := c01((t - 0.25) / 1.1)
 			S.light(o, 160.0 + 200.0 * u, "pink", (0.4 + 0.8 * u) * c01((1.6 - t) / 0.2))
-			var r := 330.0 * (1.0 - 0.55 * u)
-			if t > 0.4 and t < 1.42:
-				S.patch("gale_pink", o + Vector2(0, -10), Vector2(r, r * 0.5), Color(0.0, 0, 0, u))
-				S.patch("gale_pink", o + Vector2(0, -10), Vector2(r, r * 0.5), Color(1.0, 0, 0, u), 2)
+			# (then it bursts: long torn tongues of light and the hall's own paving thrown up, tools/wsboss_look_bake.ts `burst`; and sixty of his own signs hang there and go out one by one)
+			var v := t - float(WS.A("DEATH")["burst"])
+			if v >= 0.0:
+				_he_is_gone(S, o, v)
+
+
+static func _he_is_gone(S, o: Vector2, v: float) -> void:
+	var b := o + Vector2(-4, -42)
+	S.light(o, 420.0, "pink", 1.3 * c01(1.0 - v / 1.3))
+	if v < 0.5:
+		S.light(o, 200.0, "fire", 1.2 * (1.0 - v / 0.5))
+		S.thing("burst", int(v * 16.0), b, o.y + 60.0)
+	for q in K.pic_list("left"):
+		var left := float(q[2]) - v
+		if left <= 0.0:
+			continue
+		var sp := 1.0 - pow(1.0 - c01(v / 0.8), 3.0)
+		var at := b + Vector2(cos(q[0]) * q[1] * sp, 38.0 + sin(q[0]) * q[1] * 0.5 * sp - q[3] * sp + 5.0 * v - 2.5 * sin(v * 2.0 + q[0]))
+		var heat := 3 if left < 0.12 else (2 if left < 0.3 else (1 if left < 0.55 else 0))
+		S.thing("sign%d_%d" % [int(q[4]), int(q[5])], heat, at, o.y + 62.0)
 
 
 ## THE MELD BEING MADE: the word on his tongs, the word in his shade's hand, brought together, and driven down.

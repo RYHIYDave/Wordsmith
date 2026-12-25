@@ -72,14 +72,12 @@ export function paintBurst(u: number): Px {
   return p;
 }
 
-/** THE SIGNS HE COMES APART INTO: sixty, in three sizes, thrown out by the burst, sinking a little, each going out in its turn. `u` seconds since the burst: where each is from his breast, and how it burns. */
-export const SIGNS_N = 60;
+/** THE SIGNS HE COMES APART INTO: sixty, in three sizes, thrown out by the burst, sinking a little, each going out in its turn: [way, how far, when it is out, how high, which sign, how great]. The game
+ * reads the same list (tools/wsboss_look_bake.ts `left`; ws_anew_paint.gd _he_is_gone). */
+export const SIGN_SIZES = [7, 11, 17] as const, SIGN_HEATS = [1, 0.7, 0.4, 0.15] as const;
+export const LEFT: readonly (readonly [number, number, number, number, number, number])[] = Array.from({ length: 60 }, (_, i) => [i * 2.39996 + 0.5 * hash(i, 2, 61), Math.sqrt((i + 0.6) / 60) * 196, 0.85 + (1.55 * ((i * 37) % 60)) / 60, 8 + 74 * hash(i, 4, 61) ** 1.3, i % 3 === 0 ? 0 : i % SIGN_NAMES.length, i % 6 === 0 ? 2 : i % 6 < 3 ? 1 : 0]);
+/** `u` seconds since the burst: where each is from his breast, and how it burns. */
 export function leftSigns(u: number): { px: Px; x: number; y: number }[] {
-  const out: { px: Px; x: number; y: number }[] = [], sp = 1 - (1 - c01(u / 0.8)) ** 3;
-  for (let i = 0; i < SIGNS_N; i++) {
-    const off = 0.85 + (1.55 * ((i * 37) % SIGNS_N)) / SIGNS_N, left = off - u; if (left <= 0) continue;
-    const a = i * 2.39996 + 0.5 * hash(i, 2, 61), r = Math.sqrt((i + 0.6) / SIGNS_N) * 196 * sp, z = (8 + 74 * hash(i, 4, 61) ** 1.3) * sp - 5 * u + 2.5 * Math.sin(u * 2 + i), size = i % 6 === 0 ? 17 : i % 6 < 3 ? 11 : 7, heat = left < 0.12 ? 0.15 : left < 0.3 ? 0.4 : left < 0.55 ? 0.7 : 1;
-    out.push({ px: burningSign(SIGN_NAMES[i % 3 === 0 ? 0 : i % SIGN_NAMES.length], size, heat, Math.floor(u * 10) + i), x: Math.cos(a) * r, y: 38 + Math.sin(a) * r * 0.5 - z });
-  }
-  return out;
+  const sp = 1 - (1 - c01(u / 0.8)) ** 3;
+  return LEFT.filter((q) => q[2] > u).map(([a, r, off, z, n, size], i) => { const left = off - u; return { px: burningSign(SIGN_NAMES[n], SIGN_SIZES[size], SIGN_HEATS[left < 0.12 ? 3 : left < 0.3 ? 2 : left < 0.55 ? 1 : 0], Math.floor(u * 10) + i), x: Math.cos(a) * r * sp, y: 38 + Math.sin(a) * r * 0.5 * sp - z * sp + 5 * u - 2.5 * Math.sin(u * 2 + a) }; });
 }

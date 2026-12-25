@@ -102,6 +102,11 @@ static func pic(name: String, i := 0) -> Array:
 	return L[clampi(i, 0, L.size() - 1)]
 
 
+static func pic_list(name: String) -> Array:
+	tex()
+	return _pics[name]
+
+
 static func at(q: Vector2) -> Vector2:
 	return Iso.to_screen(q.x, q.y)
 
