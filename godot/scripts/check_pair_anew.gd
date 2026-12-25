@@ -497,7 +497,7 @@ func _fight() -> void:
 	var secs := float(M._arg("secs")) if M._arg("secs") != "" else 70.0
 	if M._arg("life") != "":
 		for m in [boss, quill]:
-			m.life = m.max_life * float(M._arg("life"))
+			m.life = m.max_life * (float(M._arg("life")) if m == quill else _arg_or("hislife", float(M._arg("life"))))
 	M._monsters.used = {}
 	Bare.mark("fight")
 	print("PAIRFIGHT FROM %d: their lives %d and %d, the hero's %d and %d" % [Engine.get_process_frames(), boss.life, quill.life, h.life, h.max_barrier])
@@ -710,7 +710,7 @@ func _play_new(_t: float) -> void:
 			return
 		elif D.hem["state"] == "sews":
 			# (a film: he stays beside the row she sews, and strikes at whoever is near)
-			var in_: Vector2 = first + u * clampf((h.world - first).dot(u), 2.2, 3.8) + D.left(u) * float(D.hem["side"]) * 1.0
+			var in_: Vector2 = first + u * clampf((h.world - first).dot(u), 2.2, 3.8) + D.left(u) * float(D.hem["side"]) * 1.35
 			if h.world.distance_to(in_) > 0.35:
 				_go(in_ - h.world)
 			else:
@@ -718,6 +718,7 @@ func _play_new(_t: float) -> void:
 			_stepping = true
 			return
 		elif D.hem["state"] == "slack":
+			_stepping = true
 			var mid: Vector2 = (first + D.hem["holes"].back()) / 2.0 + D.left(u) * float(D.hem["side"]) * 0.8
 			if h.world.distance_to(mid) > 0.4:
 				_go(mid - h.world)

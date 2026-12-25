@@ -514,6 +514,9 @@ func _draw_apart() -> void:
 
 ## She does not stand between us and him: her place is over there, on his far side.
 func _tidy(dt: float) -> void:
+	# (she holds his shadow, or sews: she stands where she is)
+	if not pin.is_empty() or _to_pin != Vector2.INF or _to_hem != Vector2.INF:
+		return
 	_tidied -= dt
 	if _tidied > 0.0 or at != "" or not ready(ql) or ql.h2.going():
 		return
@@ -635,7 +638,7 @@ func _begin_net() -> bool:
 				if far < from + 0.8:
 					continue
 				# (the shorter way for both; and rather toward us than away)
-				var cost: float = maxf(sa.world.distance_to(s), ql.world.distance_to(q) * 0.7) - 0.25 * far - 2.2 * (u.x + u.y) + absf(by) * 0.6 + (NET_FROM - from) * 1.4 + 5.0 * _hangs_behind((s + q) / 2.0)
+				var cost: float = maxf(sa.world.distance_to(s), ql.world.distance_to(q) * 0.7) - 0.25 * far - 3.4 * (u.x + u.y) + absf(by) * 0.6 + (NET_FROM - from) * 1.4 + 8.0 * maxf(_hangs_behind((s + q) / 2.0), maxf(_hangs_behind(q), _hangs_behind(s)))
 				if cost < least:
 					least = cost
 					best = {"u": u, "s": s, "q": q, "far": far}
@@ -912,25 +915,36 @@ func _at_the_hem(m) -> void:
 	var s: float = signf(to.dot(left(u)))
 	hem = {"holes": [], "u": u, "side": s if s != 0.0 else 1.0, "t": 0.0, "state": "sews"}
 	m.h2.begin(m, "quill:hem", hero, u)
-	# (he goes out of the way of it, that her row is seen; and comes back for the hero as she pulls)
-	if up(sa) and ready(sa):
-		var a: Vector2 = m.world + u * 1.5
-		var b: Vector2 = m.world + u * 7.6
-		var best := Vector2.INF
-		var least := INF
-		for i in 16:
-			for d in [3.0, 4.0]:
-				var p: Vector2 = hero.world + Vector2.from_angle(i * TAU / 16.0) * d
-				if Geometry2D.get_closest_point_to_segment(p, a, b).distance_to(p) < 2.5 or not mgr.clear(p.x, p.y, 0.42):
-					continue
-				# (behind it as we see it, not before it)
-				var cost: float = p.distance_to(sa.world) + 3.0 * maxf(0.0, (p.x + p.y) - (a.x + a.y))
-				if cost < least:
-					least = cost
-					best = p
-		if best != Vector2.INF:
-			sa.h2.go(sa, best, RUN)
-		sa._cd = maxf(sa._cd, 2.4)
+	_clears_the_row()
+
+
+## (he goes out of the way of it, that her row is seen; and comes back for the hero as she pulls)
+func _clears_the_row() -> void:
+	if not up(sa) or hem.is_empty() or hem["state"] != "sews":
+		return
+	sa._cd = maxf(sa._cd, 0.5)
+	if not ready(sa) or sa.h2.going() or not up(ql) or ql.h2.act == null:
+		return
+	var u: Vector2 = hem["u"]
+	var from: Vector2 = hem["holes"][0] if not hem["holes"].is_empty() else ql.world + u * 1.5
+	var a := from - u * 1.0
+	var b := from + u * 6.4
+	if Geometry2D.get_closest_point_to_segment(sa.world, a, b).distance_to(sa.world) > 2.3:
+		return
+	var best := Vector2.INF
+	var least := INF
+	for i in 16:
+		for d in [2.6, 3.4, 4.4]:
+			var p: Vector2 = sa.world + Vector2.from_angle(i * TAU / 16.0) * d
+			if Geometry2D.get_closest_point_to_segment(p, a, b).distance_to(p) < 2.6 or p.distance_to(hero.world) < 2.4 or not mgr.clear(p.x, p.y, 0.42):
+				continue
+			# (behind it as we see it, not before it)
+			var cost: float = d + 2.0 * maxf(0.0, (p.x + p.y) - (from.x + from.y))
+			if cost < least:
+				least = cost
+				best = p
+	if best != Vector2.INF:
+		sa.h2.go(sa, best, RUN + 1.0)
 
 
 func stitch(p: Vector2) -> void:
@@ -1004,6 +1018,7 @@ func _step_hem(dt: float) -> void:
 	if hem.is_empty():
 		return
 	hem["t"] = float(hem["t"]) + dt
+	_clears_the_row()
 	if hem["state"] in ["sews", "slack"] and not (up(ql) and ql.h2.act != null and ql.h2.doing() in ["quill:hem", "quill:haul"]):
 		hem["state"] = "gone"
 		hem["t"] = 0.0
@@ -1036,6 +1051,11 @@ func in_shade(p: Vector2) -> bool:
 
 func begin_pin(m) -> bool:
 	var spot: Vector2 = hero.world + SHADOW
+	# (only where the whole of it lies on open ground, and nothing that stands before it hides it from us)
+	for k in [1.0, 2.0, 3.0]:
+		var e: Vector2 = hero.world + SHADOW * k
+		if not mgr.clear(e.x, e.y, 0.3) or not mgr.clear(e.x + 0.9, e.y + 0.9, 0.3):
+			return false
 	var best := Vector2.INF
 	var least := INF
 	for i in 16:
