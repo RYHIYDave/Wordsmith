@@ -341,6 +341,7 @@ bool gone(vec2 p0) {
 	for (int i = 0; i < min(bitten, 4); i++) if (out_of(bites[i], p) < 0.0) return true;
 	return isle.z > 0.0 && out_of(isle, p) > 0.0;
 }
+//PAVED
 void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
 void fragment() {
 	int n = int(texture(TEXTURE, UV).r * 255.0 + 0.5);
@@ -463,6 +464,84 @@ void fragment() {
 	float wet = (g % 128) >= 64 ? 1.0 : 0.0;
 	if (water > 0.5) COLOR = vec4(c.rgb * wet_by + wet_and, step(0.5, c.a) * 0.62 * wet);
 	else COLOR = vec4(shade, step(0.5, c.a) * lit * (1.0 - wet * (1.0 - every)) * 0.92 * strong * (DIM));
+}
+"""
+
+
+## (THE FEN'S WATER ANEW: the ground gives its own free, so that all of it is the one sheet under it, with the mirrors on it. Black under a bitten edge; and where what stands goes into
+## the water, the thin broken line of light there)
+const FREE := """
+		bool his = false;
+		if (laid.w > 0.5) {
+			// (WHAT HE BIT OUT OF IT, by whole setts: where one is gone there is the wall of the next still standing up the picture, and under that the water)
+			vec2 s = floor(at) - mid;
+			if (abs(s.x) < 386.0 && abs(s.y - 10.0) < 137.0) {
+				vec3 k = cell(s);
+				his = k.r < 0.5 && k.b > 0.5;
+				for (int i = 1; i < 18 && k.r < 0.5 && !his; i++) {
+					vec3 o = cell(s - vec2(0.0, float(i)));
+					if (o.g > 0.5) { his = o.r < 0.5; break; }
+				}
+				if (his) {
+					a = 0.0;
+					ivec2 was = sett_at(s / TILE);
+					for (int i = 1; i < 20; i++) {
+						vec2 o = s - vec2(0.0, float(i));
+						ivec2 m = sett_at(o / TILE);
+						if (cell(o).r > 0.5) {
+							if (i < 18) { a = 1.0; c = gilt(broken(i, m, was.x > m.x, o.x), q, w); }
+							else if (hh(vec2(floor((s.x + 0.4 * s.y) / 7.0), floor(t * 1.4))) > (i == 18 ? 0.18 : 0.6)) { a = 1.0; c = i == 18 ? vec3(0.400, 0.380, 0.525) : vec3(0.300, 0.282, 0.430); }
+							break;
+						}
+						was = m;
+					}
+				}
+			}
+		}
+		if (his) {
+		} else if (bitten > 0 && gone(floor(at))) {
+			a = 0.0;
+			if (abs(at.x - mid.x) < 384.0 && !gone(floor(at) - vec2(0.0, 25.0))) {
+				c = vec3(0.10, 0.10, 0.125);
+				a = 1.0;
+				if (!gone(floor(at) - vec2(0.0, 3.0))) c = vec3(0.36, 0.35, 0.36);
+				else if (gone(floor(at) - vec2(0.0, 19.0))) c *= 0.55;
+			}
+		} else if (n >= rows.x + 9 && n < rows.x + 18) {
+			float r = floor(floor(at.y) / 4.0);
+			a = hh(vec2(r, floor(t * 2.0 + r * 0.31))) > 0.30 && !drunk ? 1.0 : 0.0;
+			c = vec3(0.030, 0.045, 0.052) * (1.0 + 0.42 * float(n - rows.x - 9));
+		} else if (laid.w > 0.5 && (n == rows.z + 1 || n == rows.z + 2)) {
+			vec2 e = floor(at);
+			a = hh(vec2(floor((e.x + 0.4 * e.y) / 7.0), floor(t * 1.4))) > (n == rows.z + 1 ? 0.18 : 0.55) ? 1.0 : 0.0;
+			c = n == rows.z + 1 ? vec3(0.400, 0.380, 0.525) : vec3(0.300, 0.282, 0.430);
+		} else if (n >= rows.x && n < rows.x + 27) a = 0.0;
+		else c = gilt(c, q, w);
+		COLOR = vec4(c, a);"""
+## (his stone is no box, act1/eye_stone.gd: what is there at a place, dots from its middle; and THE WALL OF A SETT THAT STANDS WHERE ANOTHER WAS BITTEN AWAY, as the painted ones are:
+## its left side in the evening's light, layered, its right one dark; `e` dots under its edge)
+const WORN := """
+const vec2 TILE = vec2(45.2548, 22.6274);
+vec3 cell(vec2 s) {
+	vec2 p = s / TILE;
+	vec3 k = texelFetch(setts, sett_at(p), 0).rgb;
+	return abs(p.x) > 8.5 || abs(p.y) > 5.5 ? vec3(0.0, 0.0, k.b) : k;
+}
+vec3 broken(int e, ivec2 m, bool right, float x) {
+	float id = hh(vec2(m) * 1.7 + (right ? 31.0 : 7.0)), low = float(e) + floor(2.0 * hh(vec2(floor(x / 5.0), float(m.x)))), bl = hh(vec2(float(m.x + m.y * 3) + (low > 9.0 ? 40.0 : 0.0), floor(x / 13.0)));
+	bool dots = hh(vec2(floor(x / 2.0), float(e))) > 0.45;
+	if (right) {
+		if (e == 1) return vec3(0.200, 0.196, 0.314);
+		if ((e == 4 || e == 9) && dots) return vec3(0.200, 0.196, 0.314);
+		if (low < 10.0) return bl > 0.55 ? vec3(0.145, 0.137, 0.247) : vec3(0.098, 0.090, 0.180);
+		return bl > 0.45 ? vec3(0.102, 0.149, 0.216) : vec3(0.078, 0.102, 0.173);
+	}
+	if (e < 3) return e == 1 && id > 0.35 ? vec3(0.545, 0.537, 0.600) : vec3(0.443, 0.439, 0.525);
+	if ((e == 5 || e == 10) && dots) return vec3(0.200, 0.196, 0.314);
+	if ((e == 6 || e == 11) && dots) return vec3(0.443, 0.439, 0.525);
+	if (low < 9.0) return bl > 0.72 ? vec3(0.443, 0.439, 0.525) : bl > 0.36 ? vec3(0.373, 0.373, 0.490) : vec3(0.318, 0.318, 0.459);
+	if (low < 15.0) return bl > 0.60 ? vec3(0.318, 0.318, 0.459) : bl > 0.28 ? vec3(0.267, 0.263, 0.380) : vec3(0.200, 0.196, 0.314);
+	return bl > 0.5 ? vec3(0.129, 0.208, 0.255) : vec3(0.102, 0.149, 0.216);
 }
 """
 
@@ -642,7 +721,7 @@ func _mat(code: String) -> ShaderMaterial:
 			m.shader.code = m.shader.code.replace("floor(at / 2.0) * 2.0", "floor(at)").replace("float n = threads(q);\n	COLOR = vec4(open_water(q, n, lit(q, n)), 1.0);", "COLOR = vec4(sheet(q), 1.0);")
 		if FenWater.ON and code == NUMBERS:
 			# (the ground gives its water free: all of it is the one sheet under it, with the mirrors on it; black under a bitten edge)
-			m.shader.code = m.shader.code.replace("float w = threads(q);", "float w = 0.36;").replace("		COLOR = vec4(c, a);", "		if (bitten > 0 && gone(floor(at))) { a = 0.0; if (abs(at.x - mid.x) < 384.0 && !gone(floor(at) - vec2(0.0, 25.0))) { c = vec3(0.10, 0.10, 0.125); a = 1.0; if (!gone(floor(at) - vec2(0.0, 3.0))) c = vec3(0.36, 0.35, 0.36); else if (gone(floor(at) - vec2(0.0, 19.0))) c *= 0.55; } }\n		else if (n >= rows.x + 9 && n < rows.x + 18) { float r = floor(floor(at.y) / 4.0); a = hh(vec2(r, floor(t * 2.0 + r * 0.31))) > 0.30 && !drunk ? 1.0 : 0.0; c = vec3(0.030, 0.045, 0.052) * (1.0 + 0.42 * float(n - rows.x - 9)); }\n		else if (n >= rows.x && n < rows.x + 27) a = 0.0;\n		else c = gilt(c, q, w);\n		COLOR = vec4(c, a);")
+			m.shader.code = m.shader.code.replace("float w = threads(q);", "float w = 0.36;").replace("		COLOR = vec4(c, a);", FREE).replace("//PAVED", WORN)
 		m.set_shader_parameter("tones", _tones)
 		m.set_shader_parameter("net", sea["net"])
 		m.set_shader_parameter("bed", sea["bed"])

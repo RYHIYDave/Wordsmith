@@ -31,6 +31,8 @@ uniform float run = 0.0;       // how much water still runs off him, 1 to 0
 uniform int bitten = 0;
 uniform vec4 bites[4];
 uniform vec4 isle = vec4(0.0);
+uniform int mine = -1;         // the edge of a hole: which of `bites` it is the edge of; in another one there is none of it
+#include "res://scripts/act1/eye_stone.gdshaderinc"
 varying vec2 dot_;
 varying vec2 world;
 const float C30 = 0.8660254;
@@ -46,7 +48,10 @@ float out_of(vec4 b, vec2 p) {
 bool behind(vec3 p) {
 	float z = p.z - 1.7320508 * p.y;
 	if (p.y >= -0.5 || abs(p.x) > 320.0 || p.z > 207.0 || z < -207.0) return false;
-	vec2 q = vec2(p.x, min(z, 206.0)) / 37.6470588 + vec2(8.5, 5.5);
+	vec2 q = vec2(p.x, min(z, 206.0)) / 37.6470588;
+	// (its edge is broken: is there no paving over the dot, there may be the wall of what lies nearer)
+	if (!sett(q)) { q.y = (p.z - 0.866 * p.y) / 37.6470588; if (!sett(q)) { q.y = p.z / 37.6470588; if (!sett(q)) return false; } }
+	q += vec2(8.5, 5.5);
 	for (int i = 0; i < min(bitten, 4); i++) if (out_of(bites[i], q) < 0.0) return false;
 	return !(isle.z > 0.0 && out_of(isle, q) > 0.0);
 }
@@ -168,6 +173,7 @@ void fragment() {
 	float X = (corner.x + q.x + 0.5) / DOT, U = -(corner.y + q.y + 0.5 - 24.98) / DOT, D = (depth.x + (L.y - 1.0) / 160.0 * depth.y) * LEN;
 	vec3 p = at + vec3(X, C30 * U - 0.5 * D + SEA, -(0.5 * U + C30 * D));
 	float over = p.y - SEA, edge = 0.0;
+	if (mine >= 0) for (int i = 0; i < min(bitten, 4); i++) if (i != mine && out_of(bites[i], p.xz / 37.6470588 + vec2(8.5, 5.5)) < 0.0) discard;
 	if (bare < 0.5) {
 		// HE IS CUT OFF WHERE THE WATER IS, in this very picture: at its level, at its laps, on its hill, in its hollow
 		float wl = flip < 0.5 ? stands_at(p.xz) : 0.0;

@@ -39,6 +39,7 @@ uniform vec4 rings[12];                          // RINGS OF LIGHT that run out 
 uniform vec4 hill = vec4(0.0);                   // the water lifted over him: where, how high (dots; under 0: a hollow), how much of his light is in it
 uniform vec2 hill_r = vec2(1.0);                 // how far it goes across and toward us
 uniform vec4 drinks = vec4(0.0);                 // his mouth, how hard he draws (0 to 1), how far it has run
+#include "res://scripts/act1/eye_stone.gdshaderinc"
 const vec3 DUSK[9] = vec3[](vec3(0.094, 0.082, 0.184), vec3(0.114, 0.102, 0.216), vec3(0.145, 0.129, 0.259), vec3(0.180, 0.165, 0.306), vec3(0.227, 0.208, 0.361), vec3(0.282, 0.263, 0.420), vec3(0.353, 0.329, 0.494), vec3(0.447, 0.420, 0.580), vec3(0.541, 0.518, 0.651));
 const vec3 WEED[9] = vec3[](vec3(0.071, 0.110, 0.165), vec3(0.094, 0.165, 0.204), vec3(0.125, 0.235, 0.235), vec3(0.173, 0.314, 0.259), vec3(0.243, 0.400, 0.275), vec3(0.345, 0.494, 0.298), vec3(0.486, 0.596, 0.337), vec3(0.651, 0.706, 0.424), vec3(0.839, 0.839, 0.604));
 const vec3 GOLD[27] = vec3[](vec3(0.078, 0.133, 0.227), vec3(0.086, 0.161, 0.247), vec3(0.098, 0.196, 0.271), vec3(0.114, 0.227, 0.290), vec3(0.141, 0.267, 0.306), vec3(0.188, 0.314, 0.322), vec3(0.267, 0.369, 0.337), vec3(0.384, 0.439, 0.361), vec3(0.533, 0.533, 0.408), vec3(0.098, 0.180, 0.251), vec3(0.129, 0.224, 0.267), vec3(0.180, 0.275, 0.278), vec3(0.259, 0.329, 0.286), vec3(0.369, 0.388, 0.290), vec3(0.502, 0.463, 0.298), vec3(0.659, 0.557, 0.322), vec3(0.808, 0.675, 0.384), vec3(0.925, 0.808, 0.541), vec3(0.227, 0.220, 0.227), vec3(0.329, 0.282, 0.227), vec3(0.455, 0.353, 0.224), vec3(0.596, 0.443, 0.227), vec3(0.737, 0.545, 0.243), vec3(0.863, 0.655, 0.282), vec3(0.953, 0.765, 0.361), vec3(0.992, 0.863, 0.510), vec3(1.000, 0.945, 0.737));
@@ -90,6 +91,15 @@ bool stands(vec2 s) {
 	for (int i = 0; i < min(cut, 4); i++) if (length((p - cuts[i].xy) / cuts[i].zw) < 1.06) return false;
 	return true;
 }
+/** Whether his stone's paving, or its landing, lies at a place (dots from its middle). */
+bool top(vec2 s) {
+	vec2 p = s / vec2(45.2548, 22.6274);
+	if (abs(p.x) < 1.1 && p.y > 5.0) return p.y < 9.1;
+	if (abs(p.x) > 8.5 || abs(p.y) > 5.5 || !sett(p)) return false;
+	p += vec2(8.5, 5.5);
+	for (int i = 0; i < min(cut, 4); i++) if (length((p - cuts[i].xy) / cuts[i].zw) < 1.06) return false;
+	return true;
+}
 /** How high the water stands at a place, dots: he lifts it from under, broad and low; it has no edge. */
 float swell(vec2 p) {
 	vec2 e = (p - hill.xy) / hill_r;
@@ -99,7 +109,7 @@ float swell(vec2 p) {
 /** THE WATER, all of it. */
 vec3 sheet(vec2 q0) {
 	// (under his whole stone nobody sees it)
-	if (solid > 0.5 && abs(q0.x - stone.x) < stone.z - 6.0 && abs(q0.y - stone.y) < stone.w - 6.0) return DUSK[1];
+	if (solid > 0.5 && abs(q0.x - stone.x) < stone.z - 6.0 && abs(q0.y - stone.y) < stone.w - 6.0 && sett((q0 - stone.xy) / vec2(45.2548, 22.6274))) return DUSK[1];
 	float slope = 0.0, within = 0.0;
 	if (abs(hill.z) > 0.5 && abs(q0.x - hill.x) < hill_r.x && abs(q0.y - hill.y) < hill_r.y * 2.0) {
 		// (which place of it is seen here: the hill hides what lies behind it)
@@ -217,13 +227,26 @@ vec3 sheet(vec2 q0) {
 			return c;
 		}
 		float shift = floor(2.4 * sin(down * 0.44 + t * 1.3) * (0.7 + down * 0.03) + 0.5);
-		if (down >= 0.0 && down < 58.0 && stands(vec2(s.x, stone.w)) && abs(s.x + shift) < stone.z - 2.0 && hh(vec2(floor(down / 2.0), floor(t * 1.7 + floor(down / 2.0) * 0.37))) > down / 70.0) {
+		if (laid.w > 0.5) {
+			// (worn as it is: under each piece of its wall that is left stands that piece, torn into the water's own short lengths)
+			if (abs(s.x) < stone.z + 4.0 && s.y > 17.0 - stone.w && s.y < stone.w + 142.0) {
+				float r = floor(q0.y / 2.0), sway_ = floor(2.2 * sin(q0.y * 0.40 + t * 1.3) + 1.3 * sin(q0.y * 0.17 - t * 0.9) + 0.5), long_ = 13.0 + 26.0 * hh(vec2(r, 9.0));
+				float id = hh(vec2(floor((q0.x + 60.0 * hh(vec2(r, 4.0))) / long_), r + floor(t * 1.5 + 7.0 * hh(vec2(r, 2.0))) * 17.0));
+				for (int i = 0; i < 12; i++) {
+					float e = 18.0 + 3.2 * float(i);
+					if (!top(vec2(s.x + sway_, s.y - e))) continue;
+					float d_ = (e - 18.0) / 38.0;
+					if (id > d_ * 0.95) c = mix(c, WALL[id > 0.80 ? 2 : id > 0.42 ? 1 : 0], 0.60 - 0.22 * d_);
+					break;
+				}
+			}
+		} else if (down >= 0.0 && down < 58.0 && stands(vec2(s.x, stone.w)) && abs(s.x + shift) < stone.z - 2.0 && hh(vec2(floor(down / 2.0), floor(t * 1.7 + floor(down / 2.0) * 0.37))) > down / 70.0) {
 			vec3 w = WALL[down < 26.0 ? (hh(vec2(floor((s.x + shift) / 34.0), 5.0)) > 0.5 ? 2 : 1) : 4];
 			c = c * 0.45 + w * 0.55;
 		}
 		vec2 b = abs(vec2(s.x, s.y - (wall + sunk) * 0.5)) - vec2(stone.z, stone.w + (wall + sunk) * 0.5);
 		float d = length(max(b, 0.0) * vec2(1.0, 1.6));
-		if (d > 0.0 && d < 1.8 && stands(s) && hh(vec2(floor((q0.x + q0.y * 2.0) / 22.0), floor(t * 1.4))) > 0.16) line = 1.0;
+		if (laid.w < 0.5 && d > 0.0 && d < 1.8 && stands(s) && hh(vec2(floor((q0.x + q0.y * 2.0) / 22.0), floor(t * 1.4))) > 0.16) line = 1.0;
 	}
 	if (line > 0.0) c = c * 0.35 + (g > 0.4 ? vec3(1.0, 0.91, 0.667) : vec3(0.44, 0.416, 0.573)) * 0.65;
 	if (far < 116.0 && drinks.z > 0.0) c = far < 96.0 + 14.0 * T.r ? DUSK[0] * 0.55 : c;

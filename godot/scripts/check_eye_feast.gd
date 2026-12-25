@@ -421,6 +421,7 @@ func _film() -> void:
 	var drags: PackedStringArray = M._arg("drags").split(",", false)
 	var arms := 0
 	var had_arm := false
+	var was_idle := true
 	while is_instance_valid(b) and not b.dead and t < secs:
 		await tree.process_frame
 		var dt: float = M.get_process_delta_time()
@@ -431,6 +432,11 @@ func _film() -> void:
 			f.mv["sweeps"] = str(arms) in drags
 			f.mv["end"] = float(Feast.ARM["hit"]) + float(Feast.ARM["lie"]) + (float(Feast.ARM["sweep"]) if f.mv["sweeps"] else 0.0)
 		had_arm = is_arm
+		# (`--rests=1.6`: so long between two of his moves, that the film's hero gets to where he is told)
+		var idle: bool = f.mode == "fight" and f.mv.is_empty()
+		if idle and not was_idle and M._arg("rests") != "":
+			f.rest = float(M._arg("rests"))
+		was_idle = idle
 		if quick != 1.0 and f.mode == "belly" and b.life < life_was:
 			b.life = maxf(1.0, b.life - (life_was - b.life) * (quick - 1.0))
 		# (his acts end where the plan says so: "half", "close"; till then his life stands over their marks)
@@ -536,6 +542,8 @@ func _tells() -> void:
 		line["hill"] = [hill.x, hill.y, hill.z, G.get("hill_r", 1.0)]
 		# (what is out of the stone in this picture, tiles)
 		line["cuts"] = Array(G.get("cuts", PackedVector4Array())).slice(0, int(G.get("cut_n", 0))).map(func(c): return [snappedf(c.x, 0.001), snappedf(c.y, 0.001), snappedf(c.z, 0.001), snappedf(c.w, 0.001)])
+		if Feast.Stone.there != null:
+			line["laid"] = [Feast.Stone.laid.x, Feast.Stone.laid.y]
 		var T: Transform2D = M.get_viewport().canvas_transform
 		var size: Vector2 = M.get_viewport().get_visible_rect().size
 		line["cam"] = [T.x.x, T.origin.x, T.origin.y, size.x, size.y]

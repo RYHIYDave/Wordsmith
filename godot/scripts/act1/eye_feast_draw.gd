@@ -15,6 +15,7 @@ const Giant := preload("res://scripts/act1/eye_giant.gd")
 const B := preload("res://scripts/act1/eye_belly.gd")
 const FenWater := preload("res://scripts/act1/fen_water.gd")
 const FenWave := preload("res://scripts/act1/fen_wave.gd")
+const Stone := preload("res://scripts/act1/eye_stone.gd")
 const DIR := "res://assets/eye_feast/"
 const UNIT := 640.0 / 17.0
 const DOT := 1.202
@@ -145,6 +146,7 @@ class Pic extends Node2D:
 				own = ShaderMaterial.new()
 				own.shader = load(PAINTED)
 				own.set_shader_parameter("inks", Anew.inks)
+				Stone.tell(own)
 			material = own
 			own.set_shader_parameter("lay", p[2]["lays"][int(m[0])])
 			own.set_shader_parameter("ink", int(p[2]["man"]["ink"]))
@@ -217,6 +219,7 @@ static func twin(n: Pic, line: float, row: float, deep: float, t: float, on_: No
 		if m.own == null or m.material != m.own:
 			m.own = ShaderMaterial.new()
 			m.own.shader = load(PAINTED)
+			Stone.tell(m.own)
 			m.material = m.own
 			m.queue_redraw()
 		for k in ["inks", "lay", "ink", "many", "white", "part", "corner", "at", "sway", "eye"]:
@@ -331,6 +334,7 @@ static func _limb(kind: String, stands: Node2D, S: Vector2) -> Limb:
 	L.mat.set_shader_parameter("ink", int(man["limbs"]["ink"]))
 	L.mat.set_shader_parameter("mid", S)
 	L.mat.set_shader_parameter("wet", 1.0 if kind == "arm" else 0.0)
+	Stone.tell(L.mat)
 	for i in _mesh[kind].size() / 2:
 		var r := Run.new()
 		r.meshes = [_mesh[kind][i * 2], _mesh[kind][i * 2 + 1]]
@@ -410,6 +414,18 @@ static func open(m, S: Vector2, f) -> void:
 	m.mgr.perils.add_child(low)
 	low.position = mid
 	G["low"] = low
+	# (the shades on the stone fall on its paving alone; the blur of what comes down lies over them)
+	for q in [["shades", _shades], ["blur", _blur]]:
+		var n := Sheet.new()
+		n.paint = q[1]
+		n.show_behind_parent = true
+		if q[0] == "shades":
+			n.material = ShaderMaterial.new()
+			n.material.shader = preload("res://scripts/act1/eye_on_stone.gdshader")
+			Stone.tell(n.material)
+		m.mgr.perils.add_child(n)
+		n.position = mid
+		G[q[0]] = n
 	var air := Sheet.new()
 	air.paint = _air
 	air.z_index = 3
@@ -432,6 +448,7 @@ static func open(m, S: Vector2, f) -> void:
 	runs.material = ShaderMaterial.new()
 	runs.material.shader = preload("res://scripts/act1/eye_run.gdshader")
 	runs.material.set_shader_parameter("strokes", FenWater.strokes())
+	Stone.tell(runs.material)
 	m.mgr.perils.add_child(runs)
 	runs.position = mid
 	G["runs_"] = runs
@@ -455,7 +472,7 @@ static func close() -> void:
 		return
 	_clear(false)
 	preload("res://scripts/shadows.gd").own_shades = false
-	for k in ["low", "air", "spill", "runs_", "bed", "bl", "ba", "black", "sheet"]:
+	for k in ["low", "shades", "blur", "air", "spill", "runs_", "bed", "bl", "ba", "black", "sheet"]:
 		if G.get(k) != null and is_instance_valid(G[k]):
 			G[k].queue_free()
 	for k in G["pics"]:
@@ -469,7 +486,8 @@ static func close() -> void:
 				r.queue_free()
 	if G["place"] != null and is_instance_valid(G["place"]):
 		G["place"].feast_light = {}
-		G["place"].holes([], Vector4.ZERO, Vector2.ZERO)
+		G["place"].holes([], Vector4.ZERO, G["mid"])
+		Stone.bitten([])
 		G["place"].drunk(0.0)
 	var gone_: Array = []
 	for g in held.keys():
@@ -540,6 +558,11 @@ static func limb(name: String, kind: String) -> Limb:
 	return L
 
 
+## Whether there is paving under a place (lengths from the stone's middle).
+static func paved(f, p: Vector3) -> bool:
+	return absf(p.x) < 320.0 and absf(p.z) < 207.0 and f.holds_stone(Vector2(p.x / UNIT + 8.5, p.z / UNIT + 5.5), 0.0)
+
+
 ## NOTHING THROUGH AN EDGE. A limb's joints put right by the stone, wherever it still is: over it they lie on it, beside it they keep off its wall by their own
 ## thickness, and between the two it bends over the rim.
 static func over_rim(f, P: PackedVector3Array, R: PackedFloat32Array) -> void:
@@ -568,8 +591,8 @@ static func over_rim(f, P: PackedVector3Array, R: PackedFloat32Array) -> void:
 				P[i].z += push * signf(p.z)
 	# (where it leaves the stone: its first joint outside is over the rim still, so that it goes round the corner and not through it)
 	for i in N - 1:
-		var a := absf(P[i].x) < 320.0 and absf(P[i].z) < 207.0
-		var b := absf(P[i + 1].x) < 320.0 and absf(P[i + 1].z) < 207.0
+		var a := absf(P[i].x) < 320.0 and absf(P[i].z) < 207.0 and Stone.sett(Vector2(P[i].x / UNIT + 8.5, P[i].z / UNIT + 5.5))
+		var b := absf(P[i + 1].x) < 320.0 and absf(P[i + 1].z) < 207.0 and Stone.sett(Vector2(P[i + 1].x / UNIT + 8.5, P[i + 1].z / UNIT + 5.5))
 		if a == b:
 			continue
 		var o := i + 1 if a else i
@@ -580,7 +603,7 @@ static func over_rim(f, P: PackedVector3Array, R: PackedFloat32Array) -> void:
 	for i in N - 1:
 		for q in 3:
 			var c := P[i].lerp(P[i + 1], q / 3.0)
-			if c.y <= 0.0 and absf(c.x) < 320.0 and absf(c.z) < 207.0 and f.holds_stone(Vector2(c.x / UNIT + 8.5, c.z / UNIT + 5.5), 0.0):
+			if c.y <= 0.0 and paved(f, c):
 				P[i].y = maxf(P[i].y, R[i] * 0.62)
 				P[i + 1].y = maxf(P[i + 1].y, R[i + 1] * 0.62)
 
@@ -657,7 +680,7 @@ static func lay(L: Limb, P: PackedVector3Array, R: PackedFloat32Array, U: Packed
 			var i1 := mini(32, int((c + 1) * 32.0 / n) + 1)
 			var a: Vector4 = L.J[i0]
 			var b: Vector4 = L.J[i1]
-			var under: bool = maxf(absf(a.x), absf(b.x)) < 300.0 and maxf(absf(a.z), absf(b.z)) < 200.0 and int(G.get("cut_n", 0)) == 0
+			var under: bool = maxf(absf(a.x), absf(b.x)) < 300.0 and maxf(absf(a.z), absf(b.z)) < 200.0 and G.get("out", []).is_empty()
 			r.visible = not G.get("inside", false) and not under and minf(a.y - a.w, b.y - b.w) < 230.0 and maxf(a.y + a.w, b.y + b.w) > SEA
 			if r.way != L.runs[c].way:
 				r.way = L.runs[c].way
@@ -702,7 +725,9 @@ static func _step(f, dt: float) -> void:
 	_light(dt)
 	if FenWater.ON:
 		_waters(f, inside)
-	G["low"].visible = not inside
+	for k in ["low", "shades", "blur"]:
+		G[k].visible = not inside
+		G[k].queue_redraw()
 	G["runs_"].visible = not inside and not G.get("runs", []).is_empty()
 	G["runs_"].queue_redraw()
 	G["bl"].visible = inside
@@ -714,7 +739,6 @@ static func _step(f, dt: float) -> void:
 	G["black"].visible = dark > 0.0
 	G["black"].set_meta("k", dark)
 	G["black"].queue_redraw()
-	G["low"].queue_redraw()
 	G["air"].queue_redraw()
 	G["spill"].queue_redraw()
 
@@ -1305,10 +1329,10 @@ static func _floor_bursts(at: Vector3, site: int, strong := 1.0) -> void:
 	G["shock"] = {"t": 0.0, "line": line}
 	for i in int(8 * strong):
 		# (whole slabs of it, thrown out to all sides, the most toward us)
-		var a := (i + randf() * 0.8) / 8.0 * TAU
+		var a := (i + randf() * 1.6) / 8.0 * TAU
 		var o := Vector3(cos(a) * float(b["ru"]) * UNIT, 0.0, sin(a) * float(b["rv"]) * UNIT)
 		if G["fly"].size() < 90:
-			G["fly"].append({"p": at + o * 0.72 + Vector3(0, 14, 0), "v": Vector3(o.x * randf_range(1.6, 3.6), randf_range(300.0, 620.0), o.z * randf_range(1.2, 3.2)), "k": 0, "slab": i % 5, "z": randf_range(0.20, 0.40), "spin": randf_range(3.0, 8.0) * (1.0 if o.x > 0.0 else -1.0), "t": 0.0, "s": randf(), "b": 0})
+			G["fly"].append({"p": at + o * randf_range(0.30, 0.86) + Vector3(0, randf_range(8.0, 74.0), 0), "v": Vector3(o.x * randf_range(1.0, 4.0), randf_range(240.0, 680.0), o.z * randf_range(1.0, 3.6)), "k": 0, "slab": i % 5, "z": randf_range(0.20, 0.40), "spin": randf_range(3.0, 8.0) * (1.0 if o.x > 0.0 else -1.0), "t": 0.0, "s": randf(), "b": 0})
 	for i in int(24 * strong):
 		_block(at + Vector3(randf_range(-1, 1) * float(b["ru"]), 0.2, randf_range(-1, 1) * float(b["rv"])) * UNIT * 0.72, Vector3(randf_range(-330, 330), randf_range(220.0, 700.0), randf_range(-220, 330)))
 	for i in int(70 * strong):
@@ -1571,7 +1595,7 @@ static func _eye_out(f, M: Dictionary, at: Vector3, t: float, a: float, over: fl
 	_tongue(e, way[0], 0.0, 0.0, 0.0, 0.0, "tongue", false, way, 0.78)
 	var lids := "half" if fposmod(float(G["t"]), 1.7) < 0.10 or out < 0.5 else ""
 	# (what hangs from its lids ends on the stone it lies on, or on the water)
-	var floor_ := 0.0 if absf(e.x) < 320.0 and absf(e.z) < 207.0 and f.holds_stone(Vector2(e.x / UNIT + 8.5, e.z / UNIT + 5.5), 0.0) else SEA
+	var floor_ := 0.0 if paved(f, e) else SEA
 	_great(e, hero + Vector3((hero.x - e.x) * 0.6, 0, 40.0), "hurt" if f.struck > 0.3 else lids, "great", e.z + 8.0, 1.0, maxf(24.0, ((e.y - floor_) * C30 + 13.0) * DOT))
 	# (it is wider than the gap between his teeth: it is squeezed through, and swells as it comes free)
 	if out < 1.0 and G["pics"].has("great"):
@@ -2339,7 +2363,7 @@ static func _flying(dt: float, f) -> void:
 		if q["b"] < 2:
 			q["v"].y -= 900.0 * dt
 			q["p"] += q["v"] * dt
-			if q["p"].y < 1.0 and q["v"].y < 0.0 and absf(q["p"].x) < 320.0 and absf(q["p"].z) < 207.0:
+			if q["p"].y < 1.0 and q["p"].y > -20.0 and q["v"].y < 0.0 and paved(f, q["p"]):
 				q["b"] += 1
 				q["p"].y = 1.0
 				q["v"] = Vector3(q["v"].x * 0.3, -q["v"].y * 0.25, q["v"].z * 0.3)
@@ -2441,7 +2465,12 @@ static func _place(f, dt: float, inside: bool) -> void:
 	if not f.isle.is_empty() and float(f.isle["k"]) > 0.0:
 		var g := lerpf(3.4, 1.0, float(f.isle["k"])) * (1.0 + 3.0 * float(f.isle.get("up", 0.0)))
 		isle = Vector4(f.isle["u"], f.isle["v"], float(f.isle["ru"]) * g, float(f.isle["rv"]) * g)
-	P.holes(H, isle, G["mid"] + Vector2(0, G["tip"]))
+	G["out"] = H.duplicate()
+	if Stone.there != null:
+		# (his stone as it is painted: what he bites out of it is gone by whole setts, and every shader knows them)
+		Stone.bitten(H)
+		H = []
+	P.holes(H, isle, G["mid"] + (Vector2(0, G["tip"]) if Stone.there == null else Vector2.ZERO))
 	var four := PackedVector4Array(H)
 	G["cut_n"] = four.size()
 	four.resize(4)
@@ -2559,17 +2588,46 @@ static func _low(c: CanvasItem) -> void:
 	var t: float = M.get("t", 0.0)
 	match M.get("k", ""):
 		"arm":
+			_cracks(c, f, M, t - float(Feast.ARM["hit"]), 0.0)
+			_sinks(c, f, M, t - float(Feast.ARM["hit"]), 0.0)
+		"bite":
+			if t < float(Feast.BITE["warn"]) and not M.get("burst", false):
+				_knocked(c, f, Feast.bite_at(M["site"]), t)
+		"close":
+			_falls(c, f, t)
+	for w in f.wrecks:
+		if float(w["t"]) >= float(Feast.SPIT["fly"]):
+			_wet_by(c, f, w)
+			_pic_on(c, "bits", int(w["id"]) % 3, uv(w["at"].x, w["at"].y))
+
+
+static func _blur(c: CanvasItem) -> void:
+	if G.is_empty():
+		return
+	c.position = G["mid"] + Vector2(0, G["tip"])
+	if G["f"].mv.get("k", "") == "arm":
+		_swept(c, G["f"].mv, float(G["f"].mv["t"]))
+
+
+## THE SHADES ON THE STONE (eye_on_stone.gdshader): on its paving and nowhere else.
+static func _shades(c: CanvasItem) -> void:
+	if G.is_empty():
+		return
+	var f = G["f"]
+	c.position = G["mid"] + Vector2(0, G["tip"])
+	c.material.set_shader_parameter("bites", G.get("cuts", PackedVector4Array([Vector4.ONE, Vector4.ONE, Vector4.ONE, Vector4.ONE])))
+	c.material.set_shader_parameter("bitten", int(G.get("cut_n", 0)))
+	c.material.set_shader_parameter("isle", G.get("cut_isle", Vector4.ZERO))
+	var M: Dictionary = f.mv
+	var t: float = M.get("t", 0.0)
+	match M.get("k", ""):
+		"arm":
 			if t < float(Feast.ARM["hit"]):
 				_arm_shade(c, M, t)
 			else:
 				_under_it(c, G["limbs"].get("arm"), 0.50)
-			_cracks(c, f, M, t - float(Feast.ARM["hit"]), 0.0)
-			_sinks(c, f, M, t - float(Feast.ARM["hit"]), 0.0)
-			_swept(c, M, t)
-		"bite", "jam":
-			if M["k"] == "bite" and t < float(Feast.BITE["warn"]) and not M.get("burst", false):
-				_knocked(c, f, Feast.bite_at(M["site"]), t)
-			if M["k"] == "jam" and t > float(Feast.JAM["come"]) and t < float(Feast.JAM["come"]) + float(Feast.JAM["stay"]):
+		"jam":
+			if t > float(Feast.JAM["come"]) and t < float(Feast.JAM["come"]) + float(Feast.JAM["stay"]):
 				# (under what of him lies on the stone)
 				_under_it(c, G["limbs"].get("tongue"), 0.50)
 				var e_: Vector3 = G["eye"]
@@ -2584,15 +2642,10 @@ static func _low(c: CanvasItem) -> void:
 				var L = G["limbs"].get("rake%d" % i)
 				if L != null and L.used == G["frame"]:
 					_strip(c, L.J, 0.42)
-		"close":
-			_falls(c, f, t)
 	for w in f.wrecks:
 		var k := clampf(float(w["t"]) / float(Feast.SPIT["fly"]), 0.0, 1.0)
 		var wide: Vector2 = {"wagon": Vector2(82, 34), "ram": Vector2(118, 20), "mast": Vector2(150, 18)}[w["k"]]
 		_blot(c, uv(w["at"].x, w["at"].y) + Vector2(8, 3), wide * (0.35 + 0.65 * k), 0.2 + 0.36 * k)
-		if k >= 1.0:
-			_wet_by(c, f, w)
-			_pic_on(c, "bits", int(w["id"]) % 3, uv(w["at"].x, w["at"].y))
 
 
 ## WATER THROWN (eye_gush.gdshader): sheets of it, laid out along its way. `out`: after what he spits, in one arc from his throat to the stone; `up`: thrown up where his lips strike the water.
@@ -2650,7 +2703,7 @@ static func _gushes(c: CanvasItem) -> void:
 						old = clampf((t - e_) / float(Feast.SPIT["fly"]), 0.0, 1.25)
 						p = _arc(g, e_, side * [1.0, 0.74][lay_], [-0.6, 0.7][lay_])
 						# (it lies on the stone where there is stone; past its edges it goes down)
-						p.y = maxf(p.y, 0.0 if p.z > -207.0 and p.z < 207.0 and absf(p.x) < 320.0 else SEA)
+						p.y = maxf(p.y, 0.0 if paved(G["f"], p) else SEA)
 					else:
 						var high := 1.0 - e
 						old = clampf(t / 0.52, 0.0, 1.0)
@@ -2695,7 +2748,7 @@ static func _rims(c: CanvasItem, f) -> void:
 	var shown: Array = f.bites.duplicate() if f.isle.is_empty() or float(f.isle["k"]) < 0.4 else []
 	if _opens(f).y >= 1.0:
 		shown.append(int(_opens(f).x))
-	for i in shown:
+	for i in shown if Stone.there == null else []:
 		for q in 2:
 			var name := "rim%d%d" % [i, q]
 			var p := pic("rim", i * 2 + q)
@@ -2709,9 +2762,209 @@ static func _rims(c: CanvasItem, f) -> void:
 			var b: Dictionary = Feast.bite_at(i)
 			have[name].put(p, uv(b["u"], b["v"]), uv(b["u"], b["v"]).y, 1.0, W(b["u"], b["v"]))
 			have[name].own.set_shader_parameter("bare", 1.0)
+			# (where another hole has run into this one there is no edge any more)
+			have[name].own.set_shader_parameter("bites", G.get("cuts", PackedVector4Array([Vector4.ONE, Vector4.ONE, Vector4.ONE, Vector4.ONE])))
+			have[name].own.set_shader_parameter("bitten", int(G.get("cut_n", 0)))
+			have[name].own.set_shader_parameter("mine", f.bites.find(i) if f.bites.has(i) else f.bites.size())
 			have[name].own.set_shader_parameter("eye", G.get("lamp", Vector4.ZERO) if f.mv.get("k", "") != "jam" else Vector4.ZERO)
+	# (and what the bite did to the paving round it: drawn once, and again when he has bitten somewhere else)
+	for i in shown:
+		var name := "torn%d" % i
+		if not have.has(name):
+			var n := Sheet.new()
+			n.show_behind_parent = true
+			n.paint = _torn.bind(f, i) if Stone.there == null else _loosened.bind(f, i)
+			c.add_child(n)
+			have[name] = n
+		var of_: int = shown.size() * 10 + f.bites.size()
+		if have[name].get_meta("of", -1) != of_:
+			have[name].set_meta("of", of_)
+			have[name].queue_redraw()
 	for k in have:
-		have[k].visible = shown.any(func(i): return k.begins_with("rim%d" % i))
+		have[k].visible = shown.any(func(i): return k.begins_with("rim%d" % i) or k == "torn%d" % i)
+
+
+## THE PAVING ROUND A PIECE HE BIT OUT, as it is painted, sett for sett (eye_stone.gd): loosened, tipped in toward the hole, one here and there fallen in; its joints torn open away
+## from it.
+static func _loosened(c: CanvasItem, f, site: int) -> void:
+	var b: Dictionary = Feast.bite_at(site)
+	var o := Vector2(float(b["u"]), float(b["v"]))
+	var w := minf(float(b["ru"]), float(b["rv"]))
+	var seed_ := site * 13.0
+	const X := Vector2(19.84, 0.0)
+	const Y := Vector2(0.0, 9.92)
+	# (what lies round the hole: [sett, its middle, how far from the hole])
+	var L: Array = []
+	var edge: Array = []
+	for j in range(1, Stone.MANY - 1):
+		for i in range(1, Stone.MANY - 1):
+			var q: Array = Stone.one(i, j)
+			if not q[1] or q[0].x < 0.0 or q[0].x > 17.0 or q[0].y < 0.0 or q[0].y > 11.0:
+				continue
+			var d := Feast.out_of(b, q[0].x, q[0].y) * w
+			if d > 1.7:
+				continue
+			L.append([Vector2i(i, j), q[0], d])
+			if d < 0.75:
+				edge.append([Vector2i(i, j), q[0], d])
+	# THE JOINTS: from the hole outward, along the setts, stepping aside now and then
+	var on_ := func(i: int, j: int) -> bool: return i > 0 and j > 0 and i < Stone.MANY and j < Stone.MANY and Stone.one(i, j)[1]
+	for n in mini(15, edge.size()):
+		var e: Array = edge[int(h(n, seed_ + 1.0) * edge.size())]
+		var at: Vector2i = e[0]
+		var away: Vector2 = (e[1] - o).normalized()
+		# (along the world's lines: one goes down to the right of the picture, one down to the left)
+		var ways := [Vector2i(1, 0), Vector2i(0, 1)]
+		if absf(away.x + away.y) < absf(away.y - away.x):
+			ways = [Vector2i(0, 1), Vector2i(1, 0)]
+		var many := 2 + int(h(n, seed_ + 2.0) * 5.0)
+		for z in many:
+			var way: Vector2i = ways[0] if h(n * 3.0 + z, seed_ + 4.0) < 0.64 else ways[1]
+			if Vector2(way.x - way.y, way.x + way.y).dot(away) < 0.0:
+				way = -way
+			var to: Vector2i = at + way
+			# (the two setts it runs between)
+			var lo := Vector2i(mini(at.x, to.x), mini(at.y, to.y))
+			var beside := lo - (Vector2i(0, 1) if way.y == 0 else Vector2i(1, 0))
+			if on_.call(lo.x, lo.y) and on_.call(beside.x, beside.y):
+				var u0 := _corner(at)
+				var u1 := _corner(to)
+				var wide := maxf(1.0, 4.6 - 3.8 * z / many)
+				c.draw_line(u0, u1, Color(0.055, 0.043, 0.110, 0.96), wide)
+				c.draw_line(u0 + Vector2(0, wide * 0.5 + 0.5), u1 + Vector2(0, wide * 0.5 + 0.5), Color(0.47, 0.46, 0.58, 0.75), 1.0)
+			at = to
+	# THE SETTS, from the back to the front
+	L.sort_custom(func(x, y): return x[1].y < y[1].y)
+	for q in L:
+		var i: int = q[0].x
+		var j: int = q[0].y
+		var near := clampf(1.0 - (float(q[2]) - 0.1) / 1.45, 0.0, 1.0)
+		var s := h(i * 3.1 + seed_, j * 1.7)
+		if s > 0.66 * near * near + 0.10 * near:
+			continue
+		var at := uv(q[1].x, q[1].y).round()
+		c.draw_colored_polygon(PackedVector2Array([at - X, at - Y, at + X, at + Y]), Color(0.063, 0.055, 0.129))
+		var inside := true
+		for k in [[-1, 0], [1, 0], [0, -1], [0, 1]]:
+			inside = inside and on_.call(i + k[0], j + k[1])
+		if s < 0.16 * near and inside:
+			# (it fell in: one looks at the far sides of where it lay)
+			c.draw_colored_polygon(PackedVector2Array([at - X, at - Y, at + Vector2(0, -3.7), at + Vector2(-13.4, 3.0)]), Color("#19172e"))
+			c.draw_colored_polygon(PackedVector2Array([at + X, at - Y, at + Vector2(0, -3.7), at + Vector2(13.4, 3.0)]), Color("#444361"))
+			c.draw_line(at + Vector2(1, -8), at + Vector2(18, 0), Color("#717086"), 1.0)
+			continue
+		# (tipped toward the hole: that side of it sunk, the other standing up)
+		var to_ := ((o - (q[1] as Vector2)) * Vector2(1.0, 0.5)).normalized()
+		var tip := lerpf(1.5, 7.0, near) * (0.5 + 0.9 * h(s * 91.0, 2.0))
+		var P := PackedVector2Array()
+		for e in [-X * 0.94, -Y * 0.92, X * 0.94, Y * 0.92]:
+			var d := (e as Vector2) * Vector2(1.0, 2.0) / 19.84
+			P.append((at + (e as Vector2) + to_ * 1.6 * near + Vector2(0, tip * d.dot((to_ * Vector2(1.0, 2.0)).normalized() * 1.2) - 1.0)).round())
+		var th := Vector2(0, 5)
+		c.draw_colored_polygon(PackedVector2Array([P[0], P[3], P[3] + th, P[0] + th]), Color("#444361"))
+		c.draw_colored_polygon(PackedVector2Array([P[3], P[2], P[2] + th, P[3] + th]), Color("#25233f"))
+		var a := h(s * 57.0, 9.0)
+		c.draw_colored_polygon(P, Color("#515175") if a < 0.45 else Color("#5f5f7d") if a < 0.8 else Color("#444361"))
+		c.draw_line(P[0], P[1], Color("#8b8999"), 1.0)
+	# (and crumbs of it lie about)
+	for i in 26:
+		var a := h(i, seed_ + 7.0) * TAU
+		var p := o + Vector2(cos(a) * float(b["ru"]), sin(a) * float(b["rv"])) * (1.10 + 0.55 * h(i, seed_ + 8.0))
+		if p.x < 0.3 or p.x > 16.7 or p.y < 0.3 or p.y > 10.7 or not f.holds_stone(p, 0.2) or not Stone.sett(p):
+			continue
+		var at := uv(p.x, p.y).round()
+		var big := 2.0 + floorf(4.0 * h(i, seed_ + 9.0))
+		c.draw_colored_polygon(PackedVector2Array([at + Vector2(-big, 1), at + Vector2(-big * 0.3, -big * 0.6), at + Vector2(big, 0), at + Vector2(big * 0.4, big * 0.7 + 1)]), Color(0.11, 0.10, 0.20))
+		c.draw_colored_polygon(PackedVector2Array([at + Vector2(-big, 0), at + Vector2(-big * 0.3, -big * 0.6 - 1), at + Vector2(big, -1), at + Vector2(big * 0.4, big * 0.6 - 1)]), Color("#5f5f7d") if h(i, seed_ + 5.0) > 0.4 else Color("#717086"))
+
+
+## (the far corner of a sett, where the picture has it)
+static func _corner(at: Vector2i) -> Vector2:
+	var p: Vector2 = (Stone.one(at.x, at.y)[0] + Stone.one(at.x - 1, at.y - 1)[0]) * 0.5
+	return uv(p.x, p.y).round()
+
+
+## (the same where the stone is the old box, its edges the pictures of `rim`)
+static func _torn(c: CanvasItem, f, site: int) -> void:
+	const A := 0.44
+	var b: Dictionary = Feast.bite_at(site)
+	var o := Vector2(float(b["u"]), float(b["v"]))
+	var seed_ := site * 13.0
+	# (what is left of the stone, the hole he opens in this moment counted)
+	var opens := _opens(f)
+	var there := func(p: Vector2, r: float) -> bool: return f.holds_stone(p, r) and (opens.x < 0.0 or int(opens.x) == site or Feast.out_of(Feast.bite_at(int(opens.x)), p.x, p.y) > 0.02)
+	# (the joints: they run away from the hole, and step aside now and then)
+	for i in 17:
+		var a := (i + 0.7 * h(i, seed_ + 1.0)) / 17.0 * TAU
+		var away := Vector2(cos(a), sin(a))
+		var p := o + away * Vector2(float(b["ru"]), float(b["rv"])) * 1.03
+		p = Vector2(roundf((p.x + p.y) / 0.88), roundf((p.y - p.x) / 0.88)) * A
+		p = Vector2(p.x - p.y, p.x + p.y)
+		var j0 := Vector2(A, A) * (1.0 if Vector2(A, A).dot(away) > 0.0 else -1.0)
+		var j1 := Vector2(-A, A) * (1.0 if Vector2(-A, A).dot(away) > 0.0 else -1.0)
+		if absf(j1.dot(away)) > absf(j0.dot(away)):
+			var j2 := j0
+			j0 = j1
+			j1 = j2
+		var n := 2 + int(h(i, seed_ + 2.0) * 5.0)
+		for z in n:
+			var q := p + (j0 if h(i * 3.0 + z, seed_ + 4.0) < 0.62 else j1)
+			if p.x < 0.2 or p.x > 16.8 or p.y < 0.2 or p.y > 10.8 or q.x < 0.2 or q.x > 16.8 or q.y < 0.2 or q.y > 10.8 or not there.call(q, 0.1) or not there.call(p, 0.0):
+				p = q
+				continue
+			var u0 := uv(p.x, p.y).round()
+			var u1 := uv(q.x, q.y).round()
+			var wide := maxf(1.0, 5.0 - 4.0 * z / n)
+			c.draw_line(u0, u1, Color(0.055, 0.043, 0.110, 0.95), wide)
+			c.draw_line(u0 + Vector2(0, wide * 0.5 + 0.5), u1 + Vector2(0, wide * 0.5 + 0.5), Color(0.53, 0.52, 0.64, 0.70), 1.0)
+			p = q
+	# (the setts: from the back to the front)
+	var L: Array = []
+	for j in range(-13, 14):
+		for i in range(-13, 14):
+			var g := Vector2(roundf((o.x + o.y) / 0.88) + i, roundf((o.y - o.x) / 0.88) + j) * A
+			var p := Vector2(g.x - g.y, g.x + g.y)
+			var off := Feast.out_of(b, p.x, p.y)
+			var s := h(i * 3.1 + seed_, j * 1.7)
+			if off < 0.03 or off > 0.30 or s > 1.05 - 2.9 * off or p.x < 0.35 or p.x > 16.65 or p.y < 0.35 or p.y > 10.65 or not there.call(p, 0.30):
+				continue
+			L.append([p, off, s])
+	L.sort_custom(func(x, y): return x[0].y < y[0].y)
+	for q in L:
+		var p: Vector2 = q[0]
+		var s: float = q[2]
+		var near: float = clampf(1.0 - float(q[1]) / 0.30, 0.0, 1.0)
+		var at := uv(p.x, p.y).round()
+		var x := Vector2(18.4, 0.0)
+		var y := Vector2(0.0, 9.2)
+		c.draw_colored_polygon(PackedVector2Array([at - x, at - y, at + x, at + y]), Color(0.055, 0.047, 0.118, 0.94))
+		if s < 0.13 * near:
+			continue
+		# (tipped toward the hole: that side of it sunk, the other standing up)
+		var to_ := ((o - p) * Vector2(1.0, 0.5)).normalized()
+		var tip := lerpf(1.5, 7.0, near) * (0.5 + 0.9 * h(s * 91.0, 2.0))
+		var P := PackedVector2Array()
+		for e in [-x * 0.93, -y * 0.90, x * 0.93, y * 0.90]:
+			var d := (e as Vector2) * Vector2(1.0, 2.0) / 18.4
+			P.append((at + (e as Vector2) + to_ * 1.6 * near + Vector2(0, tip * d.dot(to_ * Vector2(1.0, 2.0).normalized() * 1.2) - 1.0)).round())
+		var th := Vector2(0, 5)
+		var tone := 0.70 + 0.30 * h(s * 57.0, 9.0)
+		c.draw_colored_polygon(PackedVector2Array([P[0], P[3], P[3] + th, P[0] + th]), Color("#33325a"))
+		c.draw_colored_polygon(PackedVector2Array([P[3], P[2], P[2] + th, P[3] + th]), Color("#25233f"))
+		c.draw_colored_polygon(P, SETT * Color(tone, tone, tone, 1.0))
+		c.draw_line(P[0], P[1], Color("#8d8b97"), 1.0)
+	# (and crumbs of it lie about)
+	for i in 26:
+		var a := h(i, seed_ + 7.0) * TAU
+		var r := 1.10 + 0.55 * h(i, seed_ + 8.0)
+		var p := o + Vector2(cos(a) * float(b["ru"]), sin(a) * float(b["rv"])) * r
+		if p.x < 0.3 or p.x > 16.7 or p.y < 0.3 or p.y > 10.7 or not there.call(p, 0.2):
+			continue
+		var at := uv(p.x, p.y).round()
+		var big := 2.0 + floorf(4.0 * h(i, seed_ + 9.0))
+		var tone := 0.8 + 0.4 * h(i, seed_ + 5.0)
+		c.draw_colored_polygon(PackedVector2Array([at + Vector2(-big, 1), at + Vector2(-big * 0.3, -big * 0.6), at + Vector2(big, 0), at + Vector2(big * 0.4, big * 0.7 + 1)]), Color(0.11, 0.10, 0.20))
+		c.draw_colored_polygon(PackedVector2Array([at + Vector2(-big, 0), at + Vector2(-big * 0.3, -big * 0.6 - 1), at + Vector2(big, -1), at + Vector2(big * 0.4, big * 0.6 - 1)]), SETT * Color(tone, tone, tone, 1.0))
 
 
 ## A shade with a torn edge.

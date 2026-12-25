@@ -41,6 +41,7 @@ uniform int bitten = 0;
 uniform vec4 bites[4];
 uniform vec4 isle = vec4(0.0);
 uniform vec4 hill = vec4(0.0); // the water lifted (or hollowed) over him, as fen_water.gd draws it: where, how high (lengths), how far it goes (1: 212 by 176)
+#include "res://scripts/act1/eye_stone.gdshaderinc"
 float out_of(vec4 b, vec2 p) {
 	vec2 q = (p - b.xy) / b.zw;
 	float f = (atan(q.y, q.x) / 6.2831853 + 0.5) * 11.0;
@@ -49,7 +50,10 @@ float out_of(vec4 b, vec2 p) {
 bool behind(vec3 p) {
 	float z = p.z - 1.7320508 * p.y;
 	if (p.y >= -0.5 || abs(p.x) > 320.0 || p.z > 207.0 || z < -207.0) return false;
-	vec2 q = vec2(p.x, min(z, 206.0)) / 37.6470588 + vec2(8.5, 5.5);
+	vec2 q = vec2(p.x, min(z, 206.0)) / 37.6470588;
+	// (its edge is broken: is there no paving over the dot, there may be the wall of what lies nearer)
+	if (!sett(q)) { q.y = (p.z - 0.866 * p.y) / 37.6470588; if (!sett(q)) { q.y = p.z / 37.6470588; if (!sett(q)) return false; } }
+	q += vec2(8.5, 5.5);
 	for (int i = 0; i < min(bitten, 4); i++) if (out_of(bites[i], q) < 0.0) return false;
 	return !(isle.z > 0.0 && out_of(isle, q) > 0.0);
 }
@@ -64,7 +68,9 @@ float stands_at(vec2 p) {
 /** Whether the stone is under a place. */
 bool on_stone(vec2 p) {
 	if (abs(p.x) > 319.0 || abs(p.y) > 206.0) return false;
-	vec2 q = p / 37.6470588 + vec2(8.5, 5.5);
+	vec2 q = p / 37.6470588;
+	if (!sett(q)) return false;
+	q += vec2(8.5, 5.5);
 	for (int i = 0; i < min(bitten, 4); i++) if (out_of(bites[i], q) < 0.0) return false;
 	return !(isle.z > 0.0 && out_of(isle, q) > 0.0);
 }

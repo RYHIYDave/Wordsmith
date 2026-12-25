@@ -31,3 +31,23 @@ test('no bite beside an obelisk, and no three cut the stone in two', () => {
   for (const [u, v] of [[-0.9, 6.05], [17.9, 6.05], [8.5, 11.9]]) for (const b of BITES) assert.ok(outOf(b, u, v) > 0.1, `${u} ${v}`);
   for (const b of BITES) for (let u = 0.5; u <= 16.5; u += 0.25) assert.ok(outOf(b, u, 6) * Math.min(b.ru, b.rv) > 0.3, `${b.u} at ${u}`);
 });
+test('his stone is no box, and whatever three pieces he bites out of it, what is left is one piece', () => {
+  // (the owner, 25 December: "Can the platform not be a perfect square to start with?"; godot/scripts/act1/eye_stone.gd `past` goes by the same)
+  const w = man.worn as { far: number[]; near: number[]; left: number[]; right: number[]; kept: number[][] };
+  assert.deepEqual([w.far.length, w.near.length, w.left.length, w.right.length], [35, 35, 23, 23]);
+  const along = (a: number[], s: number): number => { const q = Math.max(0, Math.min(a.length - 1.001, s * 2)), i = Math.floor(q); return a[i] + (a[i + 1] - a[i]) * (q - i); };
+  const past = (u: number, v: number): number => Math.max(-9, ...[[along(w.far, u), v], [along(w.near, u), 11 - v], [along(w.left, v), u], [along(w.right, v), 17 - u]].filter(([k]) => k > -0.3).map(([k, e]) => k - e));
+  // (where he comes over from the landing, and where the way on begins, its edge is whole; each piece he bites is stone for the most part)
+  for (let u = 7.2; u <= 11.4; u += 0.1) assert.ok(past(u, 10.9) < -1, `${u}`);
+  for (const b of BITES) assert.ok(past(b.u, b.v) < -0.25, `${b.u} ${b.v}`);
+  // (so far from a hole and from the broken edge a body 0.3 round is stopped: eye_feast.gd `holds_stone`, eye_stone.gd `stands`)
+  const st = 0.25, W = 68, H = 44, on: boolean[] = [];
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const u = (i + 0.5) * st, v = (j + 0.5) * st; on.push(u > 0.3 && u < 16.7 && v > 0.3 && v < 10.7 && past(u, v) < -0.27); }
+  assert.ok(on.filter(Boolean).length * st * st > 140);
+  for (let a = 0; a < 5; a++) for (let b = a + 1; b < 5; b++) for (let c = b + 1; c < 5; c++) {
+    const m = on.map((q, k) => q && [a, b, c].every((i) => outOf(BITES[i], ((k % W) + 0.5) * st, (Math.floor(k / W) + 0.5) * st) * Math.min(BITES[i].ru, BITES[i].rv) >= 0.37)), all = m.filter(Boolean).length;
+    const q = [m.indexOf(true)]; m[q[0]] = false; let n = 0;
+    while (q.length) { const k = q.pop()!; n++; for (const d of [k % W > 0 ? k - 1 : -1, k % W < W - 1 ? k + 1 : -1, k - W, k + W]) if (d >= 0 && d < m.length && m[d]) { m[d] = false; q.push(d); } }
+    assert.equal(n, all, `${a}${b}${c}`); assert.ok(n * st * st > 80, `${a}${b}${c}: ${n * st * st}`);
+  }
+});

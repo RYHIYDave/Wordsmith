@@ -16,6 +16,7 @@ extends RefCounted
 
 const F := preload("res://scripts/act1/colossus_fight.gd")
 const Belly := preload("res://scripts/act1/eye_belly.gd")
+const Stone := preload("res://scripts/act1/eye_stone.gd")
 const D := "res://assets/eye_feast/"
 
 static var EYE_FIGHT := false
@@ -150,13 +151,15 @@ func holds(p: Vector2, r: float) -> bool:
 
 
 func holds_stone(p: Vector2, r: float) -> bool:
+	if not Stone.stands(p, r):
+		return false
 	if mv.get("k", "") == "jam":
 		var j := bite_at(mv["site"])
 		if out_of(j, p.x, p.y) * minf(float(j["ru"]), float(j["rv"])) < r * 0.5:
 			return false
 	for i in bites:
 		var b := bite_at(i)
-		if out_of(b, p.x, p.y) * minf(float(b["ru"]), float(b["rv"])) < r * 0.5:
+		if out_of(b, p.x, p.y) * minf(float(b["ru"]), float(b["rv"])) < r * 0.5 + (0.22 if r > 0.0 and Stone.there != null else 0.0):
 			return false
 	if not isle.is_empty() and float(isle["k"]) >= 1.0 and -out_of(isle, p.x, p.y) * minf(float(isle["ru"]), float(isle["rv"])) < r * 0.5:
 		return false

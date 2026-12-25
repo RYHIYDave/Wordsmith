@@ -13,6 +13,7 @@ uniform float wide = 2.0;      // from there to its end
 uniform int bitten = 0;
 uniform vec4 bites[4];
 uniform vec4 isle = vec4(0.0);
+#include "res://scripts/act1/eye_stone.gdshaderinc"
 varying vec4 it;
 void vertex() { it = COLOR; }
 float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -28,7 +29,7 @@ float out_of(vec4 b, vec2 p) {
 }
 void fragment() {
 	vec2 g = it.rg * vec2(17.0, 11.0);
-	if (g.x < 0.04 || g.y < 0.04 || g.x > 16.96 || g.y > 10.96) discard;
+	if (g.x < 0.04 || g.y < 0.04 || g.x > 16.96 || g.y > 10.96 || !sett(g - vec2(8.5, 5.5))) discard;
 	for (int i = 0; i < min(bitten, 4); i++) if (out_of(bites[i], g) < 0.02) discard;
 	if (isle.z > 0.0 && out_of(isle, g) > 0.0) discard;
 	float e = UV.x, a = UV.y * 6.2831853, back = e * wide, r = far - back;

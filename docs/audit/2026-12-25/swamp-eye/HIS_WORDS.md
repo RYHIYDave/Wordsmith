@@ -49,3 +49,7 @@ In this chat:
   Read as: HIS YES TO SEQUENCE 4, his jaws jam on a wreck and one strikes the eye, with one mend left to this chat: the tongue through the mouth. It was so: at the near corners it lay up to 17 lengths deep
   in his jaw. Mended: at each of his five places it has a way of its own over his lip and down the outside of him, measured nowhere nearer to his jaws than five lengths; the eye is squeezed out between
   his teeth and swells as it comes free. No second film asked for. Next: sequence 5, he bites a piece out of the floor and the hole stays.
+- By 14:36, while sequence 5 was being made: "Can the platform not be a perfect square to start with?"
+  Read as: the stone he is fought on is no clean box, from the first second of the fight, before he has bitten anything out of it. Made in the level's own painting (src/art/fen_anew.ts), not laid over it:
+  corners gone, clefts in its edges along its own paving, a few setts left standing alone, others fallen into the water; about a seventh of it. Where the stone is gone one cannot stand. He sees it in the
+  film of sequence 5.

@@ -28,12 +28,23 @@ def water(L,x,z):
     if abs(hh)>.1: d=((x-hx)/(212*max(.05,hr)))**2+((z-hz)/(176*max(.05,hr)))**2; up=up+np.where(d<1,hh*(1-d)**2,0)
     return up
 HOLES=[]       # (what he has bitten out of it, and the hole he stands in: tiles, as eye_painted.gdshader `out_of` has them)
+LAID=[]        # (where among its setts the stone's middle lies: godot/scripts/act1/eye_stone.gd `laid`; none told: it is a box)
+def sett(u,v):
+    """whether the sett at a place is there (eye_stone.gd `lay`, the same rule)"""
+    if not LAID: return np.ones(np.shape(u),bool)
+    w=man['worn']; du,dv=(np.asarray(u)-8.5)*.70710678,(np.asarray(v)-5.5)*.70710678; i,j=np.floor((du+dv)/.62+LAID[0]),np.floor((dv-du)/.62+LAID[1]); x,y=(i+.5-LAID[0])*.62,(j+.5-LAID[1])*.62; U,V=8.5+(x-y)*.70710678,5.5+(x+y)*.70710678
+    al=lambda a,s: np.interp(np.clip(s*2,0,len(a)-1.001),range(len(a)),a); on=np.maximum.reduce([al(w['far'],U)-V,V-11+al(w['near'],U),al(w['left'],V)-U,U-17+al(w['right'],V)])<0
+    for a,b,r in w['kept']: on|=np.hypot(U-a,V-b)<r
+    return on
 def whole(x,z):
-    m=np.ones(np.shape(x),bool); u,v=x/37.6470588+8.5,z/37.6470588+5.5
+    u,v=x/37.6470588+8.5,z/37.6470588+5.5; m=sett(u,v)
     for b in HOLES: qx,qy=(u-b[0])/b[2],(v-b[1])/b[3]; f=(np.arctan2(qy,qx)/6.2831853+.5)*11; m&=np.hypot(qx,qy)-1-.13*(np.abs((f%1)*2-1)-.5)>=0
     return m
 stone=lambda x,z: (np.abs(x)<319)&(np.abs(z)<206)&whole(x,z)
-def hidden(x,y,z): f=z-1.7320508*y; return (y<-.5)&(np.abs(x)<=320)&(z<=207)&(f>=-207)&whole(x,np.minimum(f,206))
+def hidden(x,y,z):
+    f=z-1.7320508*y; q=np.minimum(f,206); g=lambda zz: sett(x/37.6470588+8.5,zz/37.6470588+5.5)
+    if LAID: q=np.where(g(q),q,np.where(g(z-.866*y),z-.866*y,z))
+    return (y<-.5)&(np.abs(x)<=320)&(z<=207)&(f>=-207)&whole(x,q)
 def pressed(P,C):
     """as the shader lays a limb on the stone: flat on its top; beside its wall drawn in toward its own middle (eye_feast_limb.gdshader)"""
     P=P.copy(); m=(P[:,1]<0)&stone(P[:,0],P[:,2]); up=m&(C[:,1]>0); P[up,1]=0; m&=~up
@@ -49,7 +60,7 @@ A=float(sys.argv[2]) if len(sys.argv)>2 else 0; B=float(sys.argv[3]) if len(sys.
 for s in open(sys.argv[1]):
     L=json.loads(s)
     if not A<=L['t']<=B: continue
-    HOLES[:]=L.get('cuts',[]); n+=1; mx,my=L['mid']; z,ox,oy,VW,VH=L['cam']; sc=lambda x,y,zz: (mx+x*DOT,my+(zz*.5-y*C30)*DOT); him=None; allx=[];ally=[]
+    HOLES[:]=L.get('cuts',[]); LAID[:]=L.get('laid',[]); n+=1; mx,my=L['mid']; z,ox,oy,VW,VH=L['cam']; sc=lambda x,y,zz: (mx+x*DOT,my+(zz*.5-y*C30)*DOT); him=None; allx=[];ally=[]
     for k in ('him','near'):
         q=L['pics'].get(k)
         if not q or 'place' not in q: continue
