@@ -14,7 +14,7 @@ loud, peak = float(re.findall(r'I:\s+(-?[\d.]+) LUFS', said)[-1]), float(re.find
 gain = -17.0 - loud
 sh('-ss', f'{at:.4f}', '-t', f'{sec:.4f}', '-i', run + '/f.avi', '-vf', 'crop=1266:584:0:0', '-af', f'volume={gain:.2f}dB,alimiter=limit=0.84:level=false', '-c:v', 'libx264', '-preset', 'slow', '-crf', '20', '-maxrate', '3400k', '-bufsize', '6800k',
    '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', f'{out}/{hero}.mp4')
-OWN = {'cannoneer': 'cn_', 'assassin': 'as_', 'necromancer': 'nc_', 'tinkerer': ('tk_', 'golem', 'turret', 'roller')}[hero]
+OWN = {'cannoneer': 'cn_', 'assassin': 'as_', 'necromancer': 'nc_', 'gladiator': 'gl_', 'cleric': 'cl_', 'spellslinger': 'ss_', 'tinkerer': ('tk_', 'golem', 'turret', 'roller')}[hero]
 heard = json.load(open(run + '/heard.json'))
 rows = [{'t': round((q['at'] - a) / 30, 2), 'name': q['name'], 'file': q['file'], 'pitch': round(q.get('pitch', 1.0), 3), 'db': round(q['db'], 1),
          'who': 'the hero' if q['name'].startswith(OWN) else "the hero's voice" if q['name'].startswith(hero) else 'the game'} for q in heard['log'] if a <= q['at'] < b]

@@ -473,6 +473,37 @@ var scene_after := 0.0
 var _knock := Vector2.ZERO
 var _knock_t := 0.0
 var _invuln := 0.0
+## THE PICTURE GLIDES AFTER HIM where he is one moment here and the next there (the Assassin): how far it is behind him, screen pixels, and its speed.
+var glide := Vector2.ZERO
+var _glide_v := Vector2.ZERO
+const GLIDE := 0.16
+
+
+## He goes from `a` to `b` in this very moment: the picture stays where it is, and comes after him.
+func glide_from(a: Vector2, b: Vector2) -> void:
+	var by := Iso.to_screen(a.x, a.y) - Iso.to_screen(b.x, b.y)
+	if map != null and not map.height.is_empty():
+		by.y += map.lift_at(b.x, b.y) - map.lift_at(a.x, a.y)
+	glide += by
+	# (this frame's offset has been worked out already)
+	_cam.offset += by
+
+
+func _glide_on(dt: float) -> void:
+	if glide == Vector2.ZERO:
+		return
+	# (a spring that never swings over: it starts softly and it stops softly)
+	var w := 2.0 / GLIDE
+	var x := w * dt
+	var e := 1.0 / (1.0 + x + 0.48 * x * x + 0.235 * x * x * x)
+	var tmp := (_glide_v + glide * w) * dt
+	_glide_v = (_glide_v - tmp * w) * e
+	glide = (glide + tmp) * e
+	if glide.length() < 0.5 and _glide_v.length() < 4.0:
+		glide = Vector2.ZERO
+		_glide_v = Vector2.ZERO
+
+
 var _sprite: Sprite2D
 ## WHAT IS DRAWN WITH HIS PICTURE (render.ts, the hero drawn): the pool of light behind him (px.ts drawAura: his frame's `aura`,
 ## added); his scarf, feather or braids (engine/tails.ts: tails.gd), those that hang behind him and those in front.
@@ -2032,6 +2063,7 @@ func _process(dt: float) -> void:
 	if look_want != Vector2.ZERO or look_up == Vector2.ZERO:
 		look_pace = 0.0 if look_want == Vector2.ZERO else look_pace
 	look_want = Vector2.ZERO
+	_glide_on(dt)
 	if look_zoom != 1.0 or look_zoom_want != 1.0:
 		look_zoom = lerpf(look_zoom, look_zoom_want, 1.0 - exp(-dt * 2.5))
 		if absf(look_zoom - look_zoom_want) < 0.004:
@@ -2039,7 +2071,7 @@ func _process(dt: float) -> void:
 		if not scene_on:
 			_cam.zoom = Vector2.ONE * look_zoom
 		look_zoom_want = 1.0
-	_cam.offset = Vector2(0, -24 - look_rise - (_lift - ride_lift - fling_lift)) + lean + look_up.round() + (Vector2(randf_range(-3, 3), randf_range(-3, 3)) if _shake > 0.0 else Vector2.ZERO)
+	_cam.offset = Vector2(0, -24 - look_rise - (_lift - ride_lift - fling_lift)) + lean + look_up.round() + glide.round() + (Vector2(randf_range(-3, 3), randf_range(-3, 3)) if _shake > 0.0 else Vector2.ZERO)
 	# (the Troll Chieftain's jump: the picture goes up with him: chief_anew.gd, 0 with his switch off)
 	_cam.offset.y -= ChiefAnew.look_up(self, dt)
 	if _kick > 0.3:

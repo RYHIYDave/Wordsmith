@@ -59,6 +59,10 @@ func run(main, hero, d: String) -> void:
 	if part == "crowd":
 		await load("res://scripts/check_six_crowd.gd").new().run(main, hero, d)
 		return
+	# (the same crowd, filmed: film_six_crowd.gd)
+	if part == "crowdfilm":
+		await load("res://scripts/film_six_crowd.gd").new().run(main, hero, d)
+		return
 	if has_method("_" + part):
 		await call("_" + part)
 	print("HEROES6 %s %s DONE: %d lines, %d WRONG %s" % [part, h.cls, n, bad.size(), str(bad) if not bad.is_empty() else ""])
@@ -450,6 +454,128 @@ func _rules_assassin() -> void:
 	a = _foe(Vector2(1.5, 0))
 	await _roll(home + Vector2(3, 0))
 	_line(K.marks_on(a) == 1 and h.world.x > a.world.x, "THE ROLL TURNED: through it, a mark on it")
+
+
+## THE ASSASSIN IN A CROWD (`--part=chain --cls=assassin --hordes=1`): the marks that leap, and THE LAST ONE that goes on (heroes/assassin.gd _leap, _chain).
+func _rabble_at(off: Vector2):
+	var H = M._monsters.horde
+	var p: Vector2 = home + off
+	if not M._monsters.clear(p.x, p.y, 0.25):
+		return null
+	var m = H.one(H.FOLK[H.depth], p, {})
+	m._cd = 1e9
+	m.speed = 0.0
+	return m
+
+
+## So many of the rabble between `lo` and `hi` tiles of him, evenly strewn.
+func _crowd_of(many: int, lo: float, hi: float) -> Array:
+	var out: Array = []
+	var k := 0
+	while out.size() < many and k < 400:
+		k += 1
+		var m = _rabble_at(Vector2.from_angle(k * 2.39996) * lerpf(lo, hi, sqrt(fmod(k * 0.61803, 1.0))))
+		if m != null:
+			out.append(m)
+	return out
+
+
+func _chain() -> void:
+	await _at("assassin")
+	if M._monsters.horde == null:
+		_line(false, "no horde here: --hordes=1")
+		return
+	M._monsters.horde.crowds.clear()
+	await _fresh()
+	var a = _rabble_at(Vector2(1.5, 0))
+	var b = _foe(Vector2(3.2, 0.8))
+	await _tap(a.world, 0.3)
+	_line((not is_instance_valid(a) or a.dead) and K.marks_on(b) == 1, "it dies of the stab: its mark is on the next (%d)" % K.marks_on(b))
+	a = _rabble_at(Vector2(1.5, 0))
+	K.mark(a, 3)
+	await _tap(a.world, 0.3)
+	_line(K.marks_on(b) == 5, "three on it and the stab's own: four leap to the one with one (%d)" % K.marks_on(b))
+	await _fresh()
+	a = _rabble_at(Vector2(1.5, 0))
+	K.mark(a, 2)
+	await _tap(a.world, 0.3)
+	var hung: int = K.loose.size()
+	b = _foe(Vector2(3.5, 0))
+	await _go(0.2)
+	_line(hung == 1 and K.marks_on(b) == 3 and K.loose.is_empty(), "nobody near: they hang there, and go to the first who comes (%d)" % K.marks_on(b))
+	for all in [[], ["aslong", "asthrough", "asten", "asburst", "asvanish", "asagain", "asbehind", "asspread", "asvenom", "asfirst"]]:
+		await _fresh()
+		h.talents = all
+		h.talents_changed()
+		var them := _crowd_of(26, 1.3, 5.6)
+		await _go(0.2)
+		var first = them[0]
+		for m in them:
+			if m.world.distance_to(h.world) < first.world.distance_to(h.world):
+				first = m
+		K.mark(first, 10)
+		var want: int = K.marks_on(first)
+		var at0: Vector2 = h.world
+		var aim := Vector2(1, 0)
+		await _press(1, at0 + aim * 3.0)
+		h.auto_whirl = false
+		var far := 0.0
+		var stood := 0
+		var hurtable := false
+		var secs := 0.0
+		var began := false
+		while secs < 2.0 and (not began or not K.move.is_empty()):
+			await M.get_tree().process_frame
+			secs += M.get_process_delta_time()
+			began = began or not K.move.is_empty()
+			if began and not K.move.is_empty():
+				far = maxf(far, K.move["next"].world.distance_to(at0))
+				hurtable = hurtable or h._invuln <= 0.0
+				stood = them.filter(func(m): return is_instance_valid(m) and m.dead).size()
+		var steps: int = K.chains[-1][0]
+		var near_him: int = them.filter(func(m): return is_instance_valid(m) and not m.dead and not K.is_cut(m) and m.world.distance_to(h.world) < 2.0).size()
+		var near_mid: int = them.filter(func(m): return is_instance_valid(m) and not m.dead and m.world.distance_to(at0) < 2.0).size()
+		_line(steps == want and stood == 0 and far <= 5.4 and not hurtable, "%s: %d marks, %d steps in %.2f s, nobody fell before the last, the furthest %.1f tiles from where he began, never to be hurt" % ["with ten of his talents" if not all.is_empty() else "THE CHAIN", want, steps, secs, far])
+		_line(near_him <= near_mid, "he is out of it: %d within 2 tiles of him, %d where he began" % [near_him, near_mid])
+		var order: Array = K.cut_ones.map(func(q): return q["m"])
+		var fell: Array = []
+		var t := 0.0
+		while t < 1.2:
+			await M.get_tree().process_frame
+			t += M.get_process_delta_time()
+			for m in order:
+				if not fell.has(m) and (not is_instance_valid(m) or m.dead):
+					fell.append(m)
+		_line(fell == order and fell.size() == want, "they fall in the order he went through them: %d of %d" % [fell.size(), want])
+		if not all.is_empty():
+			# (nothing of his winds the count up by itself)
+			_line(K.marks.values().reduce(func(s, e): return s + int(e["n"]), 0) == 0 and K.move.is_empty(), "and it is over: no mark is left by the chain itself")
+	await _fresh()
+	h.talents = []
+	h.talents_changed()
+	var big = _foe(Vector2(2.0, 0), float(h.hit_span(1)[0]) * 2.6)
+	var rest := _crowd_of(8, 2.8, 4.6)
+	K.mark(big, 8)
+	await _hold(big.world, 1.9)
+	_line((not is_instance_valid(big) or big.dead) and K.chains[-1][0] == 6, "a big one takes what it needs (3 of 8) and he goes on: %d steps, %d of the others down" % [K.chains[-1][0], rest.filter(func(m): return not is_instance_valid(m) or m.dead).size()])
+	await _fresh()
+	b = _foe(Vector2(2.0, 0))
+	b.boss = true
+	_crowd_of(8, 2.8, 4.6)
+	K.mark(b, 8)
+	var chains0: int = K.chains.size()
+	# (no gate of his here, and no entrance: he does not wait behind it)
+	await _go(0.02, func() -> void: b.waits = false)
+	b.waits = false
+	K._hold(h.world, Vector2(1, 0), b.world, 1.0, 0, true)
+	await _go(0.6, func() -> void: b.waits = false)
+	_line(_near(_share(b, 1), 4.8) and K.chains.size() == chains0, "a boss: all eight into him, %.0f%%" % (_hit(b) / _one(1) * 100))
+	await _fresh()
+	b = _rabble_at(Vector2(2.0, 0))
+	K.mark(b, 8)
+	await _hold(b.world, 0.4)
+	var left: int = K.loose.reduce(func(s, q): return s + int(q["n"]), 0)
+	_line(K.chains[-1][0] == 1 and K.move.is_empty(), "only one there: one step, and he stands (%d of the marks hang there)" % left)
 
 
 func _rules_cannoneer() -> void:

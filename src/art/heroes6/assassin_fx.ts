@@ -58,3 +58,34 @@ export function paintPaid(i: number): Px {
   for (const [k, t] of top) p.set(k % p.w, Math.floor(k / p.w), TONES[t]);
   return p;
 }
+
+export const SLIT = { w: 132, h: 132, ax: 66, ay: 66, frames: 5, ways: 12 };
+/**
+ * ONE THIN CUT, as he goes through somebody on his way to the next: picture `i` of five (thirty a second), lying `way`/12 of a half round from straight across (turning down to the right).
+ * There at once, a hair's breadth at both ends; then it is torn from the end he came from, and gone. A little bowed, as a blade goes. Never as broad as a finger: eight of them one after
+ * another must be eight, and not a tangle.
+ */
+export function paintSlit(way: number, i: number): Px {
+  const p = new Px(SLIT.w, SLIT.h), a = (way / SLIT.ways) * Math.PI, c = Math.cos(a), s = Math.sin(a), body: { x: number; y: number; t: number }[] = [];
+  const half = [34, 54, 54, 52, 48][i], wide = [5.2, 4.6, 3.2, 2.2, 1.4][i], torn = [0, 0, 0.22, 0.55, 0.82][i];
+  for (let Y = 0; Y < p.h; Y++) for (let X = 0; X < p.w; X++) {
+    const dx = X + 0.5 - SLIT.ax, dy = Y + 0.5 - SLIT.ay, u = (dx * c + dy * s) / half, v = -dx * s + dy * c - 2.2 * (0.4 - u * u);
+    if (Math.abs(u) > 1) continue;
+    const w = (wide / 2) * (1 - Math.abs(u) ** 1.5);
+    if (Math.abs(v) > Math.max(0.5, w)) continue;
+    // (torn at a slant into short pieces, those behind him first)
+    const cut = u * half + v * 1.1, n = Math.floor(cut / 7), in_ = cut / 7 - n;
+    if (torn > 0 && (hash(n + 60, way, 5) * 0.6 + (1 - (u + 1) / 2) * 0.6 < torn || in_ < torn * 0.5)) continue;
+    body.push({ x: X, y: Y, t: Math.abs(v) < w * 0.45 && i < 3 ? 5 : i < 3 ? 4 : 3 });
+  }
+  if (i < 3) for (const q of body) for (const [ax, ay] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) p.set(q.x + ax, q.y + ay, DARK);
+  for (const q of body) p.set(q.x, q.y, TONES[q.t]);
+  return p;
+}
+export const SCAR = { w: 40, h: 40, ax: 20, ay: 20 };
+/** WHAT IS LEFT OF IT on whoever stands there struck and does not know it yet: a line of light as long as he is broad. */
+export function paintScar(way: number): Px {
+  const p = new Px(SCAR.w, SCAR.h);
+  cut(p, SCAR.ax, SCAR.ay, (way / SLIT.ways) * 180, 25, 2.6, 5);
+  return p;
+}

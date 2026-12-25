@@ -22,7 +22,59 @@ func _stab(set_: String, u: Vector2) -> Array:
 	return kit.h.art.more["things"][set_]["at"][kit.look_name][posmod(roundi(u.angle() / TAU * 32.0), 32)]
 
 
+## FROM ONE TO THE NEXT: the thin cuts {at, w: which way it lies, t}, and the shades of him where he has just been {f, at, t}.
+var _slits: Array = []
+var _shades: Array = []
+const SHADE_FOR := 0.1
+## (what stays of his colours on a shade: the bone of the mask, and the edge of him)
+const BONE_OF := ["2a2440", "4c4660", "756f84", "a39ca4", "cfc8bf", "ece6d6"]
+var _shade_mat: ShaderMaterial = null
+
+
+func _dark() -> ShaderMaterial:
+	if _shade_mat == null:
+		var c: PackedByteArray = kit.h.art._cols.duplicate()
+		for i in range(4, c.size(), 4):
+			var was := "%02x%02x%02x" % [c[i], c[i + 1], c[i + 2]]
+			if was in BONE_OF or c[i + 3] < 255:
+				continue
+			# (a green one keeps a breath of its green)
+			var jade: bool = c[i + 1] > c[i] + 40 and c[i + 1] > c[i + 2] - 8
+			for q in 3:
+				c[i + q] = [[9, 24, 38], [16, 84, 84]][int(jade)][q]
+			c[i + 3] = 205
+		_shade_mat = Ink.over(null, Ink.Loader.list_of("assassin_anew shade", c))
+	return _shade_mat
+
+
+## The middle of somebody's breast over the floor: small ones are cut low.
+func breast(m) -> float:
+	var fx = kit.h.fx
+	return clampf(0.62 * float(fx._monster_top(m)) if fx != null and fx.has_method("_monster_top") else 32.0, 12.0, 40.0)
+
+
+## Which of the twelve ways a cut lies that goes the way `d` over the floor: a half round of the screen, from straight across.
+static func lies(d: Vector2) -> int:
+	return posmod(roundi((Iso.to_screen(d.x, d.y) - Iso.to_screen(0, 0)).angle() / PI * 12.0), 12)
+
+
+func _step(e: Dictionary) -> void:
+	_slits.append({"at": Vector2(e["x"], e["y"]), "w": lies(Vector2(e["dx"], e["dy"])), "t": 0.0, "z": breast(e["m"])})
+	var art = kit.h.art
+	# (where he was: as he stood there a moment ago; the first of all standing)
+	var n: String = "stand" if int(e["i"]) == 0 else str(e["pic"])
+	if art.lists.has(n):
+		var i: int = 0 if n == "stand" else int(art.lists[n]["n"]) - 1
+		_shades.append({"f": art.frame(kit.h._side, preload("res://scripts/heroes/six_art.gd").number(n), i), "at": Vector2(e["fx"], e["fy"]), "t": 0.0, "k": "shade%d" % int(e["i"])})
+
+
 func _process(dt: float) -> void:
+	for q in _slits:
+		q["t"] = float(q["t"]) + dt
+	_slits = _slits.filter(func(q): return float(q["t"]) < 5.0 / 30.0)
+	for q in _shades:
+		q["t"] = float(q["t"]) + dt
+	_shades = _shades.filter(func(q): return float(q["t"]) < SHADE_FOR + 0.034)
 	super(dt)
 	for q in _paid:
 		q["t"] = float(q["t"]) + dt
@@ -33,6 +85,10 @@ func _process(dt: float) -> void:
 func stands_now(_dt_: float) -> void:
 	if not mine():
 		return
+	for q in _shades:
+		stand(q["k"], q["f"], q["at"], 0.0, Color(1, 1, 1, 0.95 if float(q["t"]) < SHADE_FOR * 0.7 else 0.5))
+		if _stands.has(q["k"]):
+			_stands[q["k"]].material = _dark()
 	for i in kit.knives.size():
 		var q: Dictionary = kit.knives[i]
 		if q["st"] != "in" or q["m"] != null:
@@ -110,16 +166,43 @@ func _painted(c: CanvasItem) -> void:
 				if q["st"] == "home" or room > 9.0 * i + 24.0:
 					thing(c, f, o + back * 9.0 * i, [f[4], f[5]], Color(1, 1, 1, [0.5, 0.3, 0.15][i - 1]), 1.0)
 		thing(c, f, o, [f[4], f[5]], Color.WHITE, 1.0)
+	# (what he has gone through and does not know it yet)
+	if T.has("scar"):
+		for q in kit.cut_ones:
+			if is_instance_valid(q["m"]):
+				var f: Array = T["scar"]["at"][lies(q["way"])]
+				thing(c, f, at(q["m"].world, breast(q["m"])), [f[4], f[5]], Color.WHITE, 1.0)
+		for q in _slits:
+			var f: Array = T["slit"]["at"][int(q["w"])][clampi(floori(float(q["t"]) * 30.0 + 0.01), 0, 4)]
+			thing(c, f, at(q["at"], q["z"]), [f[4], f[5]], Color.WHITE, 1.0)
+	# (MARKS ON THEIR WAY from the fallen to the next: over their heads in a bow, two pictures of themselves behind them)
+	for q in kit.leaps:
+		var f: Array = T["marks"]["at"][clampi(int(q["n"]), 1, 8) - 1]
+		for i in [2, 1, 0]:
+			var k := clampf(float(q["t"]) / kit.LEAP_FOR - i * 0.16, 0.0, 1.0)
+			if i > 0 and k <= 0.0:
+				continue
+			var e := k * k * (3.0 - 2.0 * k)
+			thing(c, f, at((q["from"] as Vector2).lerp(q["m"].world, e), 32.0 + 30.0 * sin(PI * e)), [f[4], f[5]], Color(1, 1, 1, [1.0, 0.5, 0.22][i]), 1.0)
+	for q in kit.loose:
+		var f: Array = T["marks"]["at"][clampi(int(q["n"]), 1, 8) - 1]
+		thing(c, f, at(q["at"], 32.0 + 3.0 * sin(_t * 4.0)), [f[4], f[5]], Color(1, 1, 1, clampf(float(q["t"]) * 2.0, 0.0, 0.8)), 1.0)
 	for id in kit.marks:
 		var e: Dictionary = kit.marks[id]
 		if not is_instance_valid(e["m"]) or e["m"].dead:
 			continue
-		var f: Array = T["marks"]["at"][clampi(int(e["n"]), 1, 8) - 1]
+		var on: int = kit.seen_on(e["m"])
+		if on <= 0:
+			continue
+		var f: Array = T["marks"]["at"][clampi(on, 1, 8) - 1]
 		thing(c, f, at(e["m"].world, 32.0), [f[4], f[5]], Color(1, 1, 1, clampf(float(e["t"]) * 2.0, 0.0, 1.0)), 1.0)
 
 
 func told(e: Dictionary, fx) -> void:
 	if mine():
+		if str(e["t"]) == "asStep":
+			_step(e)
+			return
 		# (one star of slashes at a time: two at once hid him and everybody round him)
 		if str(e["t"]) == "asPaid" and _paid.is_empty():
 			_paid.append({"at": Vector2(e["x"], e["y"]), "t": 0.0})

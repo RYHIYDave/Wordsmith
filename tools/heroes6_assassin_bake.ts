@@ -11,7 +11,7 @@ import { crc32, deflateSync, inflateSync } from 'node:zlib';
 import type { RGB } from '../src/art/anew_solid';
 import { ARMS, AS_CANVAS, AS_SPIN, LONE, PAIR, armOf, armed, paintAssassin, paintDagger, paintPair } from '../src/art/heroes6/assassin';
 import type { AsSide } from '../src/art/heroes6/assassin';
-import { MARK, PAID, paintMarks, paintPaid } from '../src/art/heroes6/assassin_fx';
+import { MARK, PAID, SCAR, SLIT, paintMarks, paintPaid, paintScar, paintSlit } from '../src/art/heroes6/assassin_fx';
 import { MOVES, frameOf, posed } from '../src/art/heroes6/assassin_moves';
 import type { AsMove } from '../src/art/heroes6/assassin_moves';
 import { heading } from '../src/art/skeleton';
@@ -183,6 +183,8 @@ if (what === 'paint') {
   things.dagger = { what: 'in flight: picture i flies i/32 of a round over the floor, from its x toward its y', at: round((w) => paintDagger(w), 0) };
   things.stuck = { what: 'in somebody: the same way, half of the blade gone into him', at: round((w) => paintDagger(w, 0.45), -0.14) };
   things.marks = { what: 'one to eight cuts on somebody; its middle on his breast', at: Array.from({ length: 8 }, (_, i) => put(paintMarks(i + 1), MARK.ax, MARK.ay)) };
+  things.slit = { what: 'one thin cut, a hair at both ends: [way i/12 of a half round from straight across, turning down to the right][picture]; its middle on the middle of the struck', fps: 30, at: Array.from({ length: SLIT.ways }, (_, w) => Array.from({ length: SLIT.frames }, (_2, i) => put(paintSlit(w, i), SLIT.ax, SLIT.ay))) };
+  things.scar = { what: 'what stays of it on whoever stands there struck', at: Array.from({ length: SLIT.ways }, (_, w) => put(paintScar(w), SCAR.ax, SCAR.ay)) };
   const tp = png(T.w, ty + tr, 6, new Uint8Array(T.d.buffer, 0, T.w * (ty + tr) * 4));
   writeFileSync(`${DIR}${G}-things.png`, tp); disk += tp.length;
   const key = { cls: 'assassin', vet: false };

@@ -157,6 +157,10 @@ func step(dt: float, hero) -> void:
 	if dead:
 		_fall(dt)
 		return
+	if cut_still > 0.0:
+		cut_still = maxf(0.0, cut_still - dt)
+		vel = Vector2.ZERO
+		return
 	if state == "sleep":
 		_picture()
 		if horde.beat == beat and seen and world.distance_squared_to(hero.world) < 10.5:
