@@ -58,7 +58,7 @@ void fragment() {
 	float x0 = (q.x + 0.5 - MID.x) * 0.5, ring = 0.0;
 	if (clench.y > 0.0) {
 		float z_ = clamp((q.y + 0.5 - MID.y) / 350.0, -0.90, 0.90);
-		x0 = x0 / sqrt(1.0 - z_ * z_ * 0.72) + 7.0 * (gn(vec2(q.y * 0.045, 5.0)) - 0.5) * 2.0 + 4.0 * sin(q.y * 0.05);
+		x0 = x0 / sqrt(1.0 - z_ * z_ * 0.72) + 34.0 * (gn(vec2(q.y * 0.030, 5.0)) - 0.5) + 6.0 * sin(q.y * 0.043) - 34.0 * z_ * z_ * clench.z;
 		float far = (x0 - clench.x) / 70.0;
 		ring = clench.y * exp(-far * far);
 		q = clamp(floor(q - vec2(-clench.z * 30.0, 0.0) * ring), vec2(0.0), SIZE - 1.0);

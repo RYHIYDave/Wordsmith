@@ -74,6 +74,7 @@ func at() -> Vector2:
 func _shot(name: String) -> void:
 	# (`--bare=1`: no buttons, no map, no words: the picture alone)
 	if M._arg("bare") == "1":
+		_bare()
 		for q in [M._hud, M.get("_mini"), M._speech]:
 			if q != null and is_instance_valid(q):
 				if q is CanvasItem or q is CanvasLayer:
@@ -498,6 +499,11 @@ func _bare() -> void:
 			q.visible = false
 	if is_instance_valid(b):
 		b._said_t = 0.0
+	# (no life over anybody, no numbers)
+	h.set_meta("no_bar", true)
+	var fx_ = M.get("fx")
+	if fx_ != null and is_instance_valid(fx_):
+		fx_.floaters.clear()
 	var T = M._touch
 	if T != null and is_instance_valid(T):
 		for q in [T] + T.get_children():

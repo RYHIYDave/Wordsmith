@@ -4421,6 +4421,9 @@ func _draw() -> void:
 		if kit != null and kit.has_method("draw_over"):
 			kit.draw_over(self, -104.0 - _lift, 0.0)
 		return
+	# (a film without writing: check_eye_feast.gd `--bare=1`)
+	if has_meta("no_bar"):
+		return
 	var w := 44.0
 	var top := -104.0 - _lift
 	var edge := Color(0.04, 0.04, 0.1, 0.85)
