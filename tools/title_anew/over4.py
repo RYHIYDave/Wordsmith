@@ -32,7 +32,57 @@ a = r['rgba'][..., 3] > 0; z = r['z']; col = r['rgba'][..., :3].astype(np.float3
 for lo, k in ((30, .10), (40, .26), (50, .40), (58, .52)):
     s = a & (z > lo) & ~glow; col[s] = r['rgba'][..., :3][s] * (1 - k) + C('2a4680') * k
 im[a] = col[a]
-P = Page(FAR); P.im = im
+P = Page(FAR); P.im = im; random.seed(4)
+# --- THE MOON's way over the water; the prison's smoke ---
+wat = r['part'] == r['part'][oy + 219, ox + 575]
+for i in range(150):
+    Y = random.randrange(oy + 190, oy + 262); w = 5 + (Y - oy - 190) * .30; X = int(ox + MX + random.gauss(0, 1) * w); n = random.choice([2, 3, 4, 6])
+    if 0 <= X < W - 6 and wat[Y, X:X + n].all(): im[Y, X:X + n] = C('bcd6e2') if random.random() < .45 else C('7fa6c0')
+steam(P, [(404, 153, 5, 1), (408, 146, 7, 1), (415, 139, 8, 1), (424, 133, 9, .95), (435, 129, 9, .85), (447, 127, 8, .7)], ['1c2248', '2c3560', '45507c', '66709a', '8a92b4'], seed=6, light=(-.3, -1), k=(.34, .52, .66))
 if NEAR != '-':
     n = take(NEAR); m = n['rgba'][..., 3] > 0; P.im[m] = n['rgba'][..., :3][m]; P.r = n
+WHO, Z = P.r['who'], P.r['z']
+def put(x, y, rows, pal, who, z=8.0):
+    """Dots by hand that belong to somebody: his edge goes round them too."""
+    for j, row in enumerate(rows):
+        for i, ch in enumerate(row):
+            if ch not in '. ': P.dot(x + i, y + j, pal[ch]); X, Y = P.at(x + i, y + j); WHO[Y, X] = who; Z[Y, X] = z
+if NEAR != '-':
+    # --- THE GLADIATOR's crest: feathers out of the ridge from brow to nape, each with its shadow; then his helm ---
+    CR = [C(h) for h in ('21092c', '430e36', '771732', 'ac222f', 'd2362f', 'ed5f42', 'ff8a62', 'ffb898')]; cx, cy = 192.5, 157.0; N = 15
+    for Y in range(126, 178):
+        for X in range(160, 222):
+            dx, dy = X + .5 - cx, cy - Y - .5; q_ = np.hypot(dx, dy); th = np.degrees(np.arctan2(dy, dx)) % 360
+            if th < 30 or th > 228 or q_ < 8: continue
+            t = (th - 30) / 198; R = np.interp(t, [0, .12, .30, .55, .80, 1], [13.5, 18.5, 23.5, 25, 23, 17]); f = (t * N) % 1; i_ = int(t * N); R -= 4.6 * abs(2 * f - 1) ** 1.4 + (i_ % 3 == 1) * 1.3
+            if q_ > R: continue
+            u = (q_ - 8) / (R - 8); v = 2.0 + 2.0 * u + 1.5 * np.cos(np.radians(th - 18)) + (f - .5) * 1.0 + (i_ % 2) * .5
+            if f < .20 + .10 * (1 - u): v = .4 + 1.0 * u
+            if u > .80 and f > .3: v += .7
+            P.dot(X, Y, CR[int(np.clip(round(v), 0, 7))]); a_, b_ = P.at(X, Y); WHO[b_, a_] = 2; Z[b_, a_] = 8.2
+    G = dict(zip('ABCDEFGWc', map(rgb, ['21092c', '40203a', '5d3339', '8e5835', 'c08b46', 'e7bf6f', 'fcefc0', 'ffffff', '8af4f4'])))
+    put(183, 148, ['.......CDDEEEE......', '.....BCDDEEEEFFF....', '....BCCDDEEEEFFFF...', '...BBCCDDDEEEFFFFG..', '...BCCDDDEEEEFFFFFG.', '..BBCCDDDEEEEFFFFFG.', '..BBCCDDEEEEEFFFFFFG', '..BBCDDEEFFFFFFGGGGGG', '..BBCCDDDDDDEEEEEFFFG', '..BBBCCAAAAAAAAAAAAD.', '...BBCDAAAAAAAWcAAA..', '...BBCDDDEEAAAAAFF...', '...BBCCDDEEEFAAFFG...', '....BCCDDEEEFAAFFG...', '....BBCCDDEEFFAFF....', '.....BCCDDEEEFAFF....', '......BCCDDEEEFF.....', '.......BBCCDDEE......', '.........BBCCD.......'], G, 2, 7.9)
+    # --- THE CANNONEER's face: on his back, the bandana down over his eyes, his mouth open, the beard in the air ---
+    B = {**dict(zip('abcdef', map(rgb, ['ffdfb0', 'f8c892', 'e29a66', 'c26c4c', '93404a', '5a2440']))), **dict(zip('123456', map(rgb, ['2a1428', '402028', '60342c', '865034', 'b07848', 'cc9860']))), **dict(zip('utsrq', map(rgb, ['ff8e60', 'ff7048', 'd83a30', '9c2434', '64143a']))), 'k': rgb('12081c')}
+    put(55, 183, ['..........aa............', '.........aabb...........', '.........abbc...........', '.....uuu.bbcd.55...56...', '...uuttttabcd4555k65554.', '..uutttttsbcde45kkk5554.', '.uttttttssrcde445kk55443', '.utttttsssrcdde44k554433', 'uttttttsssrrdde3445544332', 'uttttssssrrrddeee34444332', 'ttttssssrrqcdeeee33444322', '.ttsssrrrrqddeeef3333322.', '.tssssrrrqqdeeeeff333322.', '..sssrrrqq.deeeeff33222..', '..ssrrrqq..deeeeeff222...', '...srrqq...deeeeeff......', '....rqq.....eeeeeff......', '.....q......eeeeefff.....'], B, 1, 8.9)
+    # --- THE BRAWLER's face: brows up, eyes wide, his mouth wide open in the white of the beard ---
+    F = {**dict(zip('abcdefg', map(rgb, ['ffe6bc', 'f7c48c', 'e0935f', 'c67048', 'a85440', '843a3a', '582238']))), **dict(zip('12345', map(rgb, ['5c5874', '8a8498', 'aeacb0', 'd8d5cc', 'fafaf4']))), **dict(zip('rstu', map(rgb, ['7e1c2e', 'c6332a', 'e6563a', 'f8784e']))), 'k': rgb('1e1024'), 'w': rgb('fffaf0'), 'm': rgb('9c2434')}
+    put(278, 143, ['.....2344432...', '...23444344322.', '..2344444333221', '..2344433322211', '.uuuttttsssssrr', '.uuutttttssssrr', '.uutttttsssssrr', '..4434bc4344efg', '..bcbbbcbbcdefg', '..wkcbbcwkwdefg', '.awwcbccwwcdeef', 'aabbcbccdccdff.', 'aaabccdccdddff.', '.bc343333cddeg.', '..3kkkkkk3dee..', '..bkkmmkkcdef..', '..bdkkkk3cdeg..', '...c3443cdef...', '....3443def....', '....2333e......', '.....223.......'], F, 4, 8.8)
+    # --- the washing: four of them, one line of socks on the scythe, by the warmth ---
+    K = dict(zip('rRwWbBpgGoOkh', map(rgb, ['c8323a', '7e1f38', 'f0e6d8', 'a89cae', '6c84c0', '39477e', 'e0c088', '4e9c74', '27564e', 'e8963e', '9a5630', '1c1430', '141a44'])))
+    put(329, 95, ['..k...', 'rrrrr.', 'wwwwW.', 'rrrrR.', 'wwwwW.', 'rrrrR.', '.wwwwW', '.rrrrR', '.wwwwwW.', '..rrrrrR', '...wwwwW'], K, 0, 8.7); put(321, 96, ['..k...', 'bbbbB.', 'bbbbB.', 'bbbbB.', 'bbppB.', '.bppbB', '.bbbbB', '.bbbbbB.', '.bhhbbbB', '...bbbbB'], K, 0, 8.7)
+    put(313, 99, ['.k....', 'gggG..', 'wwwW..', 'gggG..', 'gggG..', '.gggG.', '.gggG.', '.ggggGG', '..ggggG', '....ggG'], K, 0, 8.7); put(306, 105, ['.k...', 'oooO.', 'oooO.', 'oooO.', '.oooO', '.oooO', '.ooooO.', '..ooooO', '....ooO'], K, 0, 8.7)
+    for x_, y_, c in ((367, 123, 'd6ccc0'), (367, 124, 'f2ecdc'), (367, 125, 'f2ecdc'), (368, 126, 'd6ccc0'), (367, 126, 'b4a8a0'), (366, 124, '948688'), (366, 125, 'b4a8a0'), (367, 127, 'b4a8a0'), (366, 128, '948688'), (366, 126, '6a5a66')): P.dot(x_, y_, c)
+    for w_ in (1, 2, 4, 5): P.rim(w_, '28dcf0', .46)
+    # --- sparks: off the whetstone, off the fire ---
+    for x_, y_, c in ((214, 181, 'fffbe0'), (216, 184, 'ffe88c'), (213, 185, 'ffc84c'), (218, 187, 'fb7a1c'), (215, 189, 'fb7a1c'), (219, 183, 'ffe88c'), (221, 189, 'd84416'), (212, 188, 'ffa22c')): P.dot(x_, y_, c)
+    for i in range(34):
+        t = random.random() ** .8; x_ = 234 + (random.random() - .5) * 16 * (.4 + t * 2.4) + 16 * t * t; y_ = 180 - 92 * t; c = ['fff0a8', 'ffc84c', 'fb7a1c', 'd84416', '8e2c26'][min(4, int(t * 5))]; P.dot(x_, y_, c)
+        if t < .4 and i % 2: P.dot(x_, y_ + 1, 'fb7a1c')
+# --- ROUND THE MOON: she is a good deal further off than she looks ---
+MO = {'d': rgb('1c1638'), 'm': rgb('3c3460'), 'f': rgb('8078a0'), 'b': rgb('120e28'), 'a': rgb('6a2850')}
+MOTH = ['..mmm.........................mmm..', '.mddddm......a.......a......mddddm.', 'mdddfdddm.....aa...aa.....mdddfdddm', 'mddffddddm.....a...a.....mddddffddm', '.dddddfdddmm....bbb....mmdddfddddd.', '.mddddddfdddm..bbfbb..mdddfddddddm.', '..mdddddddfddmmbbbbbmmddfdddddddm..', '...mddffddddfdmbfbfbmdfddddffddm...', '....mddddddddddmbbbmddddddddddm....', '.....mmdddddddmbbfbbmdddddddmm.....', '.......mmdddddmbbbbbmdddddmm.......', '......mddddfdddmbfbmdddfddddm......', '......mdddddddddbbbdddddddddm......', '.......mddffddd.bfb.dddffddm.......', '........mddddd..bbb..dddddm........', '.........mmm....bfb....mmm.........', '.................b.................']
+for j, row in enumerate(MOTH):
+    for i, ch in enumerate(row):
+        if ch != '.': P.dot(MX - 9 + i, round(MY - 11 + j - (i - 17) * .24), MO[ch])
 P.out().save(OUT)
