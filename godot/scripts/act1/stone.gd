@@ -181,6 +181,14 @@ func _feast(dt: float) -> void:
 					var near_ := smoothstep(hit_ + 0.10, hit_ + 0.30, t_) * (1.0 - smoothstep(hit_ + float(Feast.EYE["stuck"]) - 0.1, hit_ + float(Feast.EYE["stuck"]) + 0.2, t_))
 					at.y += -52.0 * high_ + 22.0 * near_
 					want += -0.05 * high_ + 0.055 * near_
+			elif k == "laser":
+				# (all of him, all of the stone he hunts the hero over; nearer while his eye lies there)
+				var t_: float = f2.mv.get("t", 0.0)
+				var lies_ := smoothstep(float(f2.mv["ends"]) + 0.2, float(f2.mv["ends"]) + 0.7, t_) * (1.0 - smoothstep(float(f2.mv["home"]) - 0.1, float(f2.mv["home"]) + 0.2, t_))
+				at = Vector2((float(f2.mv["u"]) - 8.5) * 16.0, -214.0 + 30.0 * lies_)
+				want = 0.68 + 0.06 * lies_
+				pull = 0.10
+				fast = 5.0
 			elif k == "arm":
 				# (ALL OF THE ARM IS IN THE PICTURE as it stands drawn back; before the far side, higher and a little further off)
 				var r2: Vector2 = f2.mv["root"]

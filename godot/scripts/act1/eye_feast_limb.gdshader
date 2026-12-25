@@ -42,6 +42,7 @@ uniform vec4 bites[4];
 uniform vec4 isle = vec4(0.0);
 uniform vec4 hill = vec4(0.0); // the water lifted (or hollowed) over him, as fen_water.gd draws it: where, how high (lengths), how far it goes (1: 212 by 176)
 #include "res://scripts/act1/eye_stone.gdshaderinc"
+#include "res://scripts/act1/eye_rose.gdshaderinc"
 float out_of(vec4 b, vec2 p) {
 	vec2 q = (p - b.xy) / b.zw;
 	float f = (atan(q.y, q.x) / 6.2831853 + 0.5) * 11.0;
@@ -192,6 +193,7 @@ void fragment() {
 	// (wet light: a few single dots of the skin's own lightest tone; the tongue is dull)
 	bool few = h(floor(vec2(along * 700.0, atan(round_.y, round_.x) * 38.0))) > 0.955;
 	if (few && what < 0.25 && wet > 0.5 && (shine > 0.42 || (inside < 0.5 && zone < 2 && k > 0.25 && dot(N, SUNCAM) > 0.9915))) c = texelFetch(inks, ivec2(zone * 9 + 8, ink + row), 0).rgb;
+	if (rose > 0.01 && zone > 0) c = rosy(c, rose * (zone == 1 ? 0.45 : zone == 2 ? 0.65 : 0.80));
 	// WATER RUNS OFF IT as it comes up: along it, down from its end, in narrow torn threads
 	if (run > 0.0 && flip < 0.5 && inside < 0.5) {
 		// (dark, a dot or two wide, in lengths; one thin edge of light)
@@ -207,7 +209,7 @@ void fragment() {
 	} else {
 		// (wet to a hand's breadth over the water, in three steps; and the thin broken line of light where it touches him)
 		if (inside < 0.5 && over < 15.0) c *= over < 4.0 ? 0.56 : over < 9.0 ? 0.70 : 0.86;
-		if (inside < 0.5 && over < clamp(1.7 * steep, 0.6, 2.4) && h(vec2(floor(at.x / 6.0 + 0.4 * sin(clock * 1.1 + at.x * 0.1)), floor(clock * 1.7))) > 0.20) c = mix(c, g > 0.25 ? vec3(1.0, 0.870, 0.580) : vec3(0.560, 0.545, 0.700), 0.80);
+		if (inside < 0.5 && over < clamp(1.7 * steep, 0.6, 2.4) && h(vec2(floor(at.x / 6.0 + 0.4 * sin(clock * 1.1 + at.x * 0.1)), floor(clock * 1.7))) > 0.20) c = mix(c, g > 0.25 ? rosy(vec3(1.0, 0.870, 0.580), rose) : vec3(0.560, 0.545, 0.700), 0.80);
 		// (struck: it flashes round the blow, torn at its edge, most of it where that landed)
 		float off_ = abs(along - hurt_at) / 0.10;
 		if (off_ < 1.0 && h(floor(vec2(along * 190.0, atan(round_.y, round_.x) * 9.0)) + 5.0) > off_ * off_) c = mix(c, vec3(1.0, 0.72, 0.5), hurt * step(2.5, float(tone)) * 0.72 * (1.0 - 0.5 * off_));

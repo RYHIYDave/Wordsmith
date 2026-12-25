@@ -7,7 +7,7 @@
 ##     what is left. HE SPITS what he does not like: a wagon, a ram, a mast; it lies where it fell. THE EYE on its tongue looks, strikes, and sticks.
 ##     THE JAWS JAM: a wreck lies where he bites: five seconds, his mouth open, the eye bare.
 ##   (He no longer drinks the swamp dry, the owner, 25 December 2026: "It’s a very cool visual, but honesty unnecessary". What is left of it below, `_drink`, is never
-##   begun. In its place, as his second half begins, comes sequence 7: "A big laser that follows you.  Keep running to stay safe", pink, out of his eye.)
+##   begun. In its place, as his second half begins, comes HIS PINK LASER: it follows the hero for a few seconds; who keeps running is safe.)
 ##   ACT TWO, till 30: besides, his arm sweeps on after it has fallen; and BOTH ARMS RAKE all that lies on the stone into his open mouth: a wreck jams it.
 ##     (Where the cult's obelisks stand they burn now, and he is warded but in his own mouth; an arm of his that falls across one breaks it.)
 ##   ACT THREE: all of the stone but an island goes down; he closes over it. HIS STOMACH (eye_belly.gd): what one stands on is what he ate. There the eye bursts.
@@ -32,20 +32,24 @@ const BITE := {"set": 0.7, "pull": 4.4, "warn": 0.9, "hit": 0.2, "gone": 0.24, "
 const JAM := {"come": 0.25, "stay": 5.0, "cracks": 0.95, "long": 0.35}
 const SPIT := {"rise": 0.5, "chew": 0.85, "split": 0.45, "throw": 0.42, "fly": 0.64, "skid": 0.5, "r": 1.75, "end": 0.5}
 const EYE := {"rise": 0.5, "split": 0.45, "climb": 0.45, "sway": 0.85, "aim": 0.38, "strike": 0.13, "r": 1.35, "stuck": 1.7, "back": 0.4}
+## HIS PINK LASER (the owner, 25 December 2026: "I'd like some pink eye lasers tho"; "A big laser that follows you.  Keep running to stay safe"; "Last a few seconds"). He comes up and looks as
+## before his eye strikes; `load`: his light turns pink and is drawn into his eye, a thin line shows where it will begin (it holds still for the last `set`); `burn`: it follows the hero over the
+## stone, slower than he runs (from `slow` to `fast` tiles a second; he 4.6), and burns who is within `r`; then the eye falls on the stone, spent, and lies there: one strikes it.
+const LASER := {"rise": 0.5, "split": 0.45, "climb": 0.45, "load": 1.2, "set": 0.4, "burn": 3.6, "slow": 2.6, "fast": 3.9, "r": 0.8, "tick": 0.36, "fall": 0.44, "lies": 1.5, "back": 0.4}
 const RAKE := {"rise": 0.5, "reach": 0.75, "sweep": 1.55, "lag": 0.42, "shut": 0.36, "rest": 1.1, "deep": 2.7, "drag": 4.2}
 static var DRINK := {"split": 0.9, "sink": 2.3, "lie": 5.2, "back": 6.3, "cross": 1.6, "gap": 0.9, "first": 5.85, "second": 6.25, "long": 9.3, "pull": 1.5}
 const CLOSE := {"shake": 1.35, "fall": 0.7, "rise": 0.55, "shut": 1.55, "black": 0.35}
 const DIVE := 0.42
 ## Before he comes up out of the water it swells over him for so long. It is taken from his rest: the fight keeps its measure (`start`: his move's clock begins before 0).
 const HILL := 0.36
-const SWELLS := ["spit", "eye", "rake", "drink"]
+const SWELLS := ["spit", "eye", "laser", "rake", "drink"]
 const SWIM := 15.0
 ## How hard each strikes, times his own blow; and what is left of it for one it has struck a moment ago (eye_feast_boss.gd).
-const HURTS := {"arm": 1.0, "sweep": 0.85, "bite": 2.1, "surge": 0.6, "wreck": 1.3, "eye": 1.35, "rake": 0.9, "jaws": 1.9, "wave": 1.5, "wavelow": 0.8, "clench": 0.7, "beam": 1.5, "gulp": 0.9}
+const HURTS := {"arm": 1.0, "sweep": 0.85, "bite": 2.1, "surge": 0.6, "wreck": 1.3, "eye": 1.35, "rake": 0.9, "jaws": 1.9, "wave": 1.5, "wavelow": 0.8, "clench": 0.7, "beam": 1.5, "laser": 0.5, "gulp": 0.9}
 const LEAST_LIFE := {"front": -3.27, "side": 3.05, "sv": 5.4}
 ## What he does, one after another, in each act; at its end from `again` on. (A move that cannot be made now is passed over.)
 const DECK := {1: ["arm", "arm", "spit", "arm", "bite", "arm", "eye", "arm", "spit", "arm", "bite", "arm", "eye", "arm"],
-	2: ["arm", "rake", "arm", "spit", "arm", "bite", "eye", "arm", "arm", "rake", "arm", "spit", "eye", "arm"]}
+	2: ["laser", "arm", "rake", "arm", "spit", "arm", "bite", "eye", "arm", "laser", "arm", "rake", "arm", "spit", "eye", "arm"]}
 const REST := {1: [0.35, 0.6], 2: [0.2, 0.42]}
 const GREAT := 14.0
 
@@ -205,6 +209,9 @@ func body_struck() -> Dictionary:
 		"eye":
 			if t >= float(mv["hit"]) and t < float(mv["hit"]) + float(EYE["stuck"]):
 				return {"at": mv["spot"], "r": 1.6}
+		"laser":
+			if t >= float(mv["ends"]) + float(LASER["fall"]) and t < float(mv["home"]):
+				return {"at": mv["lies"], "r": 1.6}
 		"spit", "rise":
 			pass
 		"jam":
@@ -422,6 +429,15 @@ func start(k: String, p: Vector2, ev: Array) -> void:
 		"bite":
 			mv["site"] = _site(p)
 			ev.append({"t": "biteWarn"})
+		"laser":
+			mv["u"] = clampf(p.x, 5.4, 11.6)
+			ev.append({"t": "rises2"})
+			mv["fires"] = float(LASER["rise"]) + float(LASER["split"]) + float(LASER["climb"]) + float(LASER["load"])
+			mv["ends"] = float(mv["fires"]) + float(LASER["burn"])
+			mv["home"] = float(mv["ends"]) + float(LASER["fall"]) + float(LASER["lies"])
+			mv["spot"] = p
+			mv["v"] = Vector2.ZERO
+			mv["lies"] = goes_in(Vector2(float(mv["u"]) + (2.9 if float(mv["u"]) < 8.5 else -2.9), 3.7))
 		"spit", "eye":
 			mv["u"] = clampf(p.x, 4.2, 12.8)
 			mv["up"] = 0.0
@@ -796,6 +812,40 @@ func goes_in(p: Vector2) -> Vector2:
 		if best != p:
 			return best
 	return whole(Vector2(clampf(p.x, 0.6, 16.4), clampf(p.y, 0.6, 10.4)), 0.5)
+
+
+# --- his pink laser ---
+
+func _laser(dt: float, p: Vector2, dodging: bool, ev: Array) -> void:
+	_front(dt)
+	var t: float = mv["t"]
+	var fires: float = mv["fires"]
+	if t < fires - float(LASER["set"]):
+		mv["spot"] = (mv["spot"] as Vector2).lerp(p, minf(1.0, dt * 8.0))
+	if t >= fires - float(LASER["load"]) and not mv.get("loads", false):
+		mv["loads"] = true
+		ev.append({"t": "laserLoads"})
+	if t >= fires and not mv.get("burns", false):
+		mv["burns"] = true
+		ev.append({"t": "laserBurns", "u": mv["spot"].x, "v": mv["spot"].y})
+	if t >= fires and t < float(mv["ends"]):
+		# (after him: it swings round behind who turns, never as quick as he; who stands still has it over him)
+		var way: Vector2 = p - (mv["spot"] as Vector2)
+		var quick := lerpf(float(LASER["slow"]), float(LASER["fast"]), smoothstep(0.0, float(LASER["burn"]) * 0.7, t - fires))
+		mv["v"] = (mv["v"] as Vector2).lerp(way.normalized() * quick * minf(1.0, way.length() / 0.4), minf(1.0, dt * 5.5))
+		mv["spot"] = ((mv["spot"] as Vector2) + (mv["v"] as Vector2) * dt).clamp(Vector2(-0.4, -0.4), Vector2(17.4, 11.2))
+		mv["sears"] = float(mv.get("sears", 0.0)) - dt
+		if not dodging and p.distance_to(mv["spot"]) < float(LASER["r"]) + HERO_R and float(mv["sears"]) <= 0.0:
+			mv["sears"] = LASER["tick"]
+			_hurt(ev, "laser")
+	if t >= float(mv["ends"]) and not mv.get("out", false):
+		mv["out"] = true
+		ev.append({"t": "laserEnds"})
+	if t >= float(mv["ends"]) + float(LASER["fall"]) and not mv.get("fell", false):
+		mv["fell"] = true
+		ev.append({"t": "eyeFalls", "u": mv["lies"].x, "v": mv["lies"].y})
+	if t >= float(mv["home"]) + float(LASER["back"]) + DIVE:
+		_done(0.4)
 
 
 # --- both arms rake ---

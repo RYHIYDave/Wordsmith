@@ -33,6 +33,7 @@ uniform vec4 bites[4];
 uniform vec4 isle = vec4(0.0);
 uniform int mine = -1;         // the edge of a hole: which of `bites` it is the edge of; in another one there is none of it
 #include "res://scripts/act1/eye_stone.gdshaderinc"
+#include "res://scripts/act1/eye_rose.gdshaderinc"
 varying vec2 dot_;
 varying vec2 world;
 const float C30 = 0.8660254;
@@ -215,6 +216,7 @@ void fragment() {
 	vec3 c = tone_of(ink + row, zone, min(8, tone + lift + (tone > 0 ? paler : 0)));
 	// (wet light: a few single dots of the stuff's own lightest tone, no patch of another colour)
 	if (wet > 0.45 && !lined && h(q + 3.0) > 0.72) c = tone_of(ink + row, zone, 8);
+	if (rose > 0.01 && zone > 0) c = rosy(c, rose * (zone == 1 ? 0.55 : zone == 2 ? 0.72 : 0.85));
 	if (lined) c = c * 0.28 + vec3(0.055, 0.031, 0.110) * 0.72;
 	if (n == 253) c = vec3(0.039, 0.024, 0.078);
 	if (n == 254) c = g > 0.79 ? vec3(1.0, 0.94, 0.78) : vec3(0.667, 0.667, 0.745);
@@ -240,7 +242,7 @@ void fragment() {
 	else {
 		// (wet to a hand's breadth over the water, in three steps; and its line)
 		if (bare < 0.5 && over < 15.0) c *= over < 4.0 ? 0.56 : over < 9.0 ? 0.70 : 0.86;
-		if (edge > 0.5) c = mix(c, g > 0.25 ? vec3(1.0, 0.870, 0.580) : vec3(0.560, 0.545, 0.700), 0.80);
+		if (edge > 0.5) c = mix(c, g > 0.25 ? rosy(vec3(1.0, 0.870, 0.580), rose) : vec3(0.560, 0.545, 0.700), 0.80);
 		c = mix(c, vec3(1.0, 0.72, 0.5), hurt * step(0.5, float(tone >= 4)) * 0.24);
 	}
 	COLOR = vec4(c, a);

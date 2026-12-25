@@ -258,6 +258,10 @@ func _eye_dangers(boss, t: float, dangers: Array, warned: Array) -> Array:
 			if M2.get("aims", false) and not M2.get("landed", false):
 				var sp: Vector2 = M2["spot"]
 				put.call(key, "eye", float(M2["hit"]) - tt, func(p): return st.call(p).distance_to(sp) < float(Feast.EYE["r"]) + (0.45 if _clear < 0.3 else 1.1))
+		"laser":
+			if tt > float(M2["fires"]) - 0.5 and tt < float(M2["ends"]):
+				var at_: Vector2 = M2["spot"]
+				put.call(key, "laser", maxf(0.0, float(M2["fires"]) - tt), func(p): return st.call(p).distance_to(at_) < float(Feast.LASER["r"]) + 1.6)
 		"rake":
 			for i in 2:
 				var u: float = f.rake_front(i)
@@ -472,6 +476,17 @@ func _film() -> void:
 			# (on the side away from his jaws: his tongue comes from there)
 			tg["at"] = F.stone_to_world(S, e_.x + 0.75 * signf(e_.x - float(Feast.bite_at(f.mv["site"])["u"])), e_.y + 1.15)
 			tg["r"] = -1.45
+		if f.mode == "fight" and f.mv.get("k", "") == "laser" and float(f.mv["t"]) > float(f.mv["fires"]) - 0.5 and float(f.mv["t"]) < float(f.mv["ends"]) + 0.1:
+			# (HIS LASER: he runs, round the stone, never stopping; `--stands=2.4@0.8`: but there, so long, where he stands still)
+			h.auto_attack = false
+			var still: PackedStringArray = M._arg("stands").split("@", false)
+			var on_: float = float(f.mv["t"]) - float(f.mv["fires"])
+			if still.size() > 1 and on_ > float(still[0]) and on_ < float(still[0]) + float(still[1]):
+				_go(Vector2.ZERO)
+				continue
+			var on_to := _runs(f)
+			_go(F.stone_to_world(S, on_to.x, on_to.y) - h.world)
+			continue
 		var to: Vector2 = Vector2(tg["at"]) - h.world
 		var esc: Dictionary = _escape(b, dangers, t)
 		if not esc.is_empty():
@@ -503,6 +518,18 @@ func _film() -> void:
 	if _heard != null:
 		_heard.write(M._arg("soundlog"))
 	print("FILM TO %d; most held %.1f MB; %s" % [Engine.get_frames_drawn(), most / 1048576.0, str(M._monsters.used)])
+
+
+## Where one runs to who is hunted over the stone: round it from place to place, by the bollards at its near edge; the next one on from the nearest, once that is reached.
+const ROUND_ := [Vector2(4.2, 7.6), Vector2(6.8, 6.5), Vector2(11.2, 6.6), Vector2(13.6, 8.0), Vector2(14.2, 5.0), Vector2(11.6, 3.2), Vector2(8.6, 3.6), Vector2(5.4, 3.4), Vector2(3.4, 5.0)]
+var _next := -1
+func _runs(f) -> Vector2:
+	var p: Vector2 = F.world_to_stone(S, h.world.x, h.world.y)
+	if _next < 0:
+		_next = range(ROUND_.size()).reduce(func(a, i): return i if p.distance_to(ROUND_[i]) < p.distance_to(ROUND_[a]) else a, 0) + 1
+	if p.distance_to(ROUND_[_next % ROUND_.size()]) < 0.9:
+		_next += 1
+	return f.whole(ROUND_[_next % ROUND_.size()], 0.6)
 
 
 var _heard = null

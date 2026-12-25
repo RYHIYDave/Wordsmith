@@ -40,6 +40,8 @@ uniform vec4 hill = vec4(0.0);                   // the water lifted over him: w
 uniform vec2 hill_r = vec2(1.0);                 // how far it goes across and toward us
 uniform vec4 drinks = vec4(0.0);                 // his mouth, how hard he draws (0 to 1), how far it has run
 #include "res://scripts/act1/eye_stone.gdshaderinc"
+#include "res://scripts/act1/eye_rose.gdshaderinc"
+uniform vec4 sears = vec4(0.0);                  // where his laser burns: a second light, pink, as `lamp`
 const vec3 DUSK[9] = vec3[](vec3(0.094, 0.082, 0.184), vec3(0.114, 0.102, 0.216), vec3(0.145, 0.129, 0.259), vec3(0.180, 0.165, 0.306), vec3(0.227, 0.208, 0.361), vec3(0.282, 0.263, 0.420), vec3(0.353, 0.329, 0.494), vec3(0.447, 0.420, 0.580), vec3(0.541, 0.518, 0.651));
 const vec3 WEED[9] = vec3[](vec3(0.071, 0.110, 0.165), vec3(0.094, 0.165, 0.204), vec3(0.125, 0.235, 0.235), vec3(0.173, 0.314, 0.259), vec3(0.243, 0.400, 0.275), vec3(0.345, 0.494, 0.298), vec3(0.486, 0.596, 0.337), vec3(0.651, 0.706, 0.424), vec3(0.839, 0.839, 0.604));
 const vec3 GOLD[27] = vec3[](vec3(0.078, 0.133, 0.227), vec3(0.086, 0.161, 0.247), vec3(0.098, 0.196, 0.271), vec3(0.114, 0.227, 0.290), vec3(0.141, 0.267, 0.306), vec3(0.188, 0.314, 0.322), vec3(0.267, 0.369, 0.337), vec3(0.384, 0.439, 0.361), vec3(0.533, 0.533, 0.408), vec3(0.098, 0.180, 0.251), vec3(0.129, 0.224, 0.267), vec3(0.180, 0.275, 0.278), vec3(0.259, 0.329, 0.286), vec3(0.369, 0.388, 0.290), vec3(0.502, 0.463, 0.298), vec3(0.659, 0.557, 0.322), vec3(0.808, 0.675, 0.384), vec3(0.925, 0.808, 0.541), vec3(0.227, 0.220, 0.227), vec3(0.329, 0.282, 0.227), vec3(0.455, 0.353, 0.224), vec3(0.596, 0.443, 0.227), vec3(0.737, 0.545, 0.243), vec3(0.863, 0.655, 0.282), vec3(0.953, 0.765, 0.361), vec3(0.992, 0.863, 0.510), vec3(1.000, 0.945, 0.737));
@@ -51,13 +53,14 @@ float threads(vec2 q) {
 	return texture(net, (p + vec2(t * 15.0, t * 7.0)) / 640.0).r;
 }
 /** How much of his eye's light comes to a flat place, as painted: 0 to about 1. */
-float shone(vec2 q, float high) {
-	if (lamp.w < 0.01) return 0.0;
+float shone_by(vec4 l, vec2 q, float high) {
+	if (l.w < 0.01) return 0.0;
 	vec2 d = (q - stone.xy) / 1.202;
-	vec3 v = (lamp.xyz - vec3(d.x, high, (d.y + high * 0.8660254) * 2.0)) / 44.0;
+	vec3 v = (l.xyz - vec3(d.x, high, (d.y + high * 0.8660254) * 2.0)) / 44.0;
 	float d2 = max(0.6, dot(v, v));
-	return d2 > 900.0 ? 0.0 : max(0.0, v.y) * inversesqrt(d2) / d2 * 65.86 * lamp.w;
+	return d2 > 900.0 ? 0.0 : max(0.0, v.y) * inversesqrt(d2) / d2 * 65.86 * l.w;
 }
+float shone(vec2 q, float high) { return shone_by(lamp, q, high); }
 int lit(vec2 q, float n) {
 	// (from under the water only what stands beside him has some of his light; from over it: `gilt`)
 	int a = 0;
@@ -72,7 +75,7 @@ int lit(vec2 q, float n) {
 /** HIS GOLD on what stands: a dot of the place's own ink, lit as the approved picture's stone is: a tone or two lighter, its colour gone over to his. */
 const vec3 HIS[27] = vec3[](vec3(0.094, 0.133, 0.196), vec3(0.125, 0.188, 0.227), vec3(0.173, 0.251, 0.259), vec3(0.243, 0.322, 0.282), vec3(0.329, 0.400, 0.306), vec3(0.447, 0.494, 0.329), vec3(0.588, 0.596, 0.376), vec3(0.745, 0.722, 0.494), vec3(0.886, 0.839, 0.651), vec3(0.157, 0.165, 0.188), vec3(0.243, 0.235, 0.204), vec3(0.361, 0.322, 0.212), vec3(0.494, 0.416, 0.227), vec3(0.627, 0.510, 0.251), vec3(0.761, 0.612, 0.290), vec3(0.878, 0.722, 0.369), vec3(0.953, 0.824, 0.502), vec3(0.988, 0.922, 0.690), vec3(0.275, 0.196, 0.173), vec3(0.400, 0.282, 0.173), vec3(0.549, 0.384, 0.188), vec3(0.698, 0.494, 0.212), vec3(0.831, 0.604, 0.243), vec3(0.933, 0.714, 0.306), vec3(0.988, 0.816, 0.408), vec3(1.000, 0.894, 0.573), vec3(1.000, 0.957, 0.784));
 vec3 gilt(vec3 c, vec2 q, float n) {
-	if (lamp.w < 0.01 || stone.z < 0.0) return c;
+	if (lamp.w < 0.01 && sears.w < 0.01 || stone.z < 0.0) return c;
 	// (each of the paving's setts takes it whole, so that its border runs along the joints)
 	vec2 d = q - stone.xy, s = floor(vec2(d.x + 2.0 * d.y, d.x - 2.0 * d.y) / 33.0);
 	vec2 o = stone.xy + vec2((s.x + s.y + 1.0) * 16.5, (s.x - s.y) * 8.25);
@@ -82,12 +85,14 @@ vec3 gilt(vec3 c, vec2 q, float n) {
 		vec2 w = (s + 0.5 - laid.xy) / laid.z;
 		o = stone.xy + vec2((w.x - w.y) * 32.0, (w.x + w.y) * 16.0);
 	}
-	float g = log2(1.0 + 9.0 * shone(abs(d.x) < stone.z && abs(d.y) < stone.w ? o : q, 0.0)) / 6.3 + (hh(s + 40.0) - 0.5) * 0.045;
+	vec2 on = abs(d.x) < stone.z && abs(d.y) < stone.w ? o : q;
+	float one = shone(on, 0.0), two = shone_by(sears, on, 0.0), pink = two > one ? 1.0 : rose;
+	float g = log2(1.0 + 9.0 * max(one, two)) / 6.3 + (hh(s + 40.0) - 0.5) * 0.045;
 	// (it falls ON his stone from over it, on the nearest setts, as in the picture the owner said yes to: never a sheet of it, as if it came through)
 	int z = g > 0.565 ? 2 : g > 0.49 ? 1 : g > 0.365 ? 0 : -1;
 	if (z < 0) return c;
 	int k = clamp(int(dot(c, vec3(0.3, 0.59, 0.11)) * 14.5) + z + 1, 0, 8);
-	return mix(c * 1.08, HIS[z * 9 + k], z == 2 ? 0.62 : z == 1 ? 0.54 : 0.40);
+	return mix(c * 1.08, rosy(HIS[z * 9 + k] * mix(1.0, 0.76, pink), pink), (z == 2 ? 0.62 : z == 1 ? 0.54 : 0.40) * mix(1.0, 0.66, pink));
 }
 /** (the ground's own water: never seen, it lies free over the one sheet) */
 vec3 open_water(vec2 q0, float n, int st) { return DUSK[3]; }
@@ -195,6 +200,8 @@ vec3 sheet(vec2 q0) {
 	vec3 c = DUSK[k];
 	// HIS GOLD on it: green at its rim, gold at its heart, torn by the strokes and the rings
 	float g = lamp.w * falls < 0.01 ? 0.0 : log2(1.0 + 12.0 * falls * shone(q0, -24.0 - sunk * 0.9)) / 4.6;
+	float gb = sears.w < 0.01 ? 0.0 : log2(1.0 + 12.0 * shone_by(sears, q0, -24.0)) / 4.6, pink = gb > g ? 1.0 : rose;
+	g = max(g, gb);
 	// (never so near that it is one flat pale sheet: the strokes stay)
 	g = min(g, 0.74);
 	vec2 e = q0 - glow.xy;
@@ -213,11 +220,11 @@ vec3 sheet(vec2 q0) {
 	int band = gg > 0.72 ? 2 : gg > 0.50 ? 1 : gg > 0.29 || g > 0.36 ? 0 : -1;
 	if (band >= 0 && g > 0.05) {
 		float lo = band == 2 ? 0.72 : band == 1 ? 0.52 : 0.31, base = band == 2 ? 0.50 : band == 1 ? 0.36 : 0.24;
-		c = GOLD[band * 9 + clamp(int((base + 0.44 * og + 0.70 * (gg - lo) / 0.5) * 9.0), 0, 8)];
+		c = rosy(GOLD[band * 9 + clamp(int((base + 0.44 * og + 0.70 * (gg - lo) / 0.5) * 9.0), 0, 8)] * mix(1.0, 0.84, pink), pink);
 	} else if (T.g > 0.80) c = mix(c, WEED[clamp(int((0.26 + 0.50 * o) * 9.0 + 1.0), 0, 8)], 0.78);
 	if (dash > 0.05) {
 		int l = clamp(int(4.9 + 4.6 * dash), 5, 8);
-		c = mix(c, g > 0.10 ? GOLD[(g > 0.34 ? 18 : 9) + min(8, l + 1)] : (l > 6 ? vec3(0.655, 0.627, 0.784) : DUSK[8]), 0.55 + 0.45 * smoothstep(0.1, 0.5, dash));
+		c = mix(c, g > 0.10 ? rosy(GOLD[(g > 0.34 ? 18 : 9) + min(8, l + 1)], pink) : (l > 6 ? vec3(0.655, 0.627, 0.784) : DUSK[8]), 0.55 + 0.45 * smoothstep(0.1, 0.5, dash));
 	}
 	// HIS STONE'S WALL: where the water has left it, wet courses and weed from its old line; under it, itself upside down
 	if (stone.z > 0.0 && whole > 0.5) {
@@ -254,7 +261,7 @@ vec3 sheet(vec2 q0) {
 		float d = length(max(b, 0.0) * vec2(1.0, 1.6));
 		if (laid.w < 0.5 && d > 0.0 && d < 1.8 && stands(s) && hh(vec2(floor((q0.x + q0.y * 2.0) / 22.0), floor(t * 1.4))) > 0.16) line = 1.0;
 	}
-	if (line > 0.0) c = c * 0.35 + (g > 0.4 ? vec3(1.0, 0.91, 0.667) : vec3(0.44, 0.416, 0.573)) * 0.65;
+	if (line > 0.0) c = c * 0.35 + (g > 0.4 ? rosy(vec3(1.0, 0.91, 0.667), pink) : vec3(0.44, 0.416, 0.573)) * 0.65;
 	if (far < 116.0 && drinks.z > 0.0) c = far < 96.0 + 14.0 * T.r ? DUSK[0] * 0.55 : c;
 	// HIS EYE in it: never more than a glow, its bright heart, and the line in it (the owner, 25 December: "more obscured under the water. Like it's just a glow in the
 	// water, then the center of the eye, the line"): no lids, no white. The water's own lengths run over it and tear its edge

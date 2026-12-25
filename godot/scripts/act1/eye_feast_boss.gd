@@ -327,7 +327,7 @@ func _handle(m, S: Vector2, ev: Array) -> void:
 			m.mgr.used["eye_" + t] = m.mgr.used.get("eye_" + t, 0) + 1
 		Show.told(m, S, f, e)
 		_heard(m, e)
-		var by2 := {"armHit": 11.0, "bites": 18.0, "falls": 12.0, "wreck": 12.0, "spits": 5.0, "jams": 15.0, "clamps": 10.0, "cracks": 5.0, "eyeStrikes": 17.0, "sinks": 14.0, "biteWarn": 4.0, "drinks": 5.0, "waveRolls": 12.0,
+		var by2 := {"armHit": 11.0, "bites": 18.0, "falls": 12.0, "wreck": 12.0, "spits": 5.0, "jams": 15.0, "clamps": 10.0, "cracks": 5.0, "eyeStrikes": 17.0, "laserBurns": 15.0, "eyeFalls": 5.0, "sinks": 14.0, "biteWarn": 4.0, "drinks": 5.0, "waveRolls": 12.0,
 			"gulp": 14.0, "eyeHit": 9.0, "clenches": 9.0, "rakes": 6.0, "breaksUp": 7.0, "swallow": 6.0}
 		if by2.has(t):
 			hero.kick(by2[t])
@@ -342,7 +342,8 @@ const SAYS := {"armUp2": [["eyf_armup", 0.0, 0.0]], "armHit": [["eyf_armfall", 0
 	"falls": [["eyf_fallback", 0.0, 0.0]], "jams": [["eyf_bite", -4.2, 0.0], ["eyf_jam", 0.0, 0.12]], "cracks": [["eyf_snap", 0.0, 0.23]], "chews": [["eyf_chew", 0.0, 0.0]], "throws": [["eyf_spit", 0.0, 0.0]],
 	"wreck": [["eyf_wreck", 0.0, 0.0], ["eyf_timber", -5.0, 0.10]], "eyeStrikes": [["eyf_strike", 0.0, 0.0]], "rakes": [["eyf_rake", 0.0, 0.0]], "drinks": [["eyf_drink", 0.0, 0.0]], "waveComes": [["eyf_wavelow", 0.0, 0.0]],
 	"waveComes2": [["eyf_wave", 0.0, 0.0]], "breaksUp": [["eyf_knock", 0.0, 0.0]], "sinks": [["eyf_breakup", 0.0, 0.0]], "swallow": [["eyf_loom", 0.0, 0.0], ["eyf_swallow", 0.0, 1.12]],
-	"beats": [["eyf_stomach", 0.0, 0.0]], "clenches": [["eyf_clench", 0.0, 0.0]], "eyeWarn": [["eyf_aim", 0.0, 0.42]], "eyeHit": [["eyf_strike", 0.0, 0.0]]}
+	"beats": [["eyf_stomach", 0.0, 0.0]], "clenches": [["eyf_clench", 0.0, 0.0]], "eyeWarn": [["eyf_aim", 0.0, 0.42]], "eyeHit": [["eyf_strike", 0.0, 0.0]],
+	"laserLoads": [["colossus_gaze_charge", 1.0, 0.18]], "laserBurns": [["eyf_laser", 0.0, 0.0]], "laserEnds": [["eyf_limp", -2.0, 0.10]], "eyeFalls": [["eyf_strike", -9.0, 0.0]]}
 ## The hero's own noise and the hall's air stand back while he fights.
 var _mixed := {}
 ## (sfx.gd mix)
@@ -409,6 +410,12 @@ func _goes(m, f, dt: float) -> void:
 	if k == "eye" and t >= float(f.mv["hit"]) - 0.44 and not f.mv.get("drawn", false):
 		f.mv["drawn"] = true
 		sfx.play("eyf_aim", 0.0)
+	# (while his laser burns the ground trembles under it)
+	if k == "laser" and t >= float(f.mv["fires"]) + 0.1 and t < float(f.mv["ends"]):
+		a1["shakes"] = float(a1.get("shakes", 0.0)) - dt
+		if a1["shakes"] <= 0.0:
+			a1["shakes"] = 0.09
+			m.mgr.hero.kick(2.6)
 	# (it is stuck: he pulls, and pulls again; and it comes out of the stone)
 	if k == "eye" and int(f.mv.get("pulled", 0)) < 3:
 		var n := int(f.mv.get("pulled", 0))

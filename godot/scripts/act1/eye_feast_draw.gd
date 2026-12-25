@@ -139,6 +139,10 @@ class Pic extends Node2D:
 		if absf(v - big) > 0.004 or v != 1.0:
 			big = v
 			queue_redraw()
+	## (his eye pink, 0 to 1: told after `put`, every time)
+	func blush(v: float) -> void:
+		tint.b = v
+		queue_redraw()
 	func put(p: Array, where: Vector2, deep: float, alpha := 1.0, place := Vector3.ZERO, sway := 0.0) -> void:
 		var m: Array = p[1]
 		if p[2].has("lays"):
@@ -405,7 +409,7 @@ static func open(m, S: Vector2, f) -> void:
 	_meshes()
 	preload("res://scripts/shadows.gd").own_shades = true
 	var mid := Iso.to_screen(S.x, S.y)
-	G = {"f": f, "boss": m, "S": S, "mid": mid, "stands": m.mgr.stands, "t": 0.0, "pics": {}, "limbs": {}, "fly": [], "splash": [], "rings": [], "drops": [], "heave": {}, "drips": [], "eye": Vector3(0, 60, -300), "eye_v": Vector3.ZERO, "tip": 0.0, "tip_v": 0.0,
+	G = {"f": f, "boss": m, "S": S, "mid": mid, "stands": m.mgr.stands, "t": 0.0, "pics": {}, "limbs": {}, "fly": [], "hot": {}, "motes": [], "wisps": [], "splash": [], "rings": [], "drops": [], "heave": {}, "drips": [], "eye": Vector3(0, 60, -300), "eye_v": Vector3.ZERO, "tip": 0.0, "tip_v": 0.0,
 		"place": m.mgr.main.prison_anew, "shown": {}, "end": -1.0, "sett": 0.0, "bed": null, "frame": 0}
 	var low := Sheet.new()
 	low.paint = _low
@@ -454,6 +458,14 @@ static func open(m, S: Vector2, f) -> void:
 	swipe.position = mid
 	swipe.set_meta("mon", true)
 	G["swipe_"] = swipe
+	var ray := Sheet.new()
+	ray.paint = _ray
+	ray.material = ShaderMaterial.new()
+	ray.material.shader = preload("res://scripts/act1/eye_laser.gdshader")
+	m.mgr.stands.add_child(ray)
+	ray.position = mid
+	ray.set_meta("mon", true)
+	G["ray_"] = ray
 	var runs := Sheet.new()
 	runs.paint = _runs_out
 	runs.show_behind_parent = true
@@ -484,7 +496,7 @@ static func close() -> void:
 		return
 	_clear(false)
 	preload("res://scripts/shadows.gd").own_shades = false
-	for k in ["low", "shades", "blur", "air", "spill", "pits_", "swipe_", "runs_", "bed", "bl", "ba", "black", "sheet"]:
+	for k in ["low", "shades", "blur", "air", "spill", "pits_", "swipe_", "ray_", "runs_", "bed", "bl", "ba", "black", "sheet"]:
 		if G.get(k) != null and is_instance_valid(G[k]):
 			G[k].queue_free()
 	for k in G["pics"]:
@@ -548,7 +560,7 @@ static func put(name: String, group: String, k_: float, at: Vector3, deep := INF
 		var next: Array = P[(k + 1) % P.size() if group in LOOPS else clampi(k + 1, 0, P.size() - 1)]
 		low.y += lerpf(here[7], next[7], k_ - k)
 		# (shut he is taller than open: he stands so much deeper, that the top of his head is seen)
-		if G["f"].mode == "fight" and G["f"].mv.get("k", "") in ["eye", "drink"]:
+		if G["f"].mode == "fight" and G["f"].mv.get("k", "") in ["eye", "laser", "drink"]:
 			low.y -= {"rise": 46.0, "chew": 46.0, "split": lerpf(46.0, 14.0, clampf(k_ / 7.0, 0.0, 1.0)), "gape": 14.0, "spit": 14.0}.get(group, 0.0)
 		sway = lerpf(here[8], next[8], k_ - k) + (float(G.get("wrench", 0.0)) if group == "maw" else 0.0)
 		n.put(p, mid + on(low), mid.y + (at.z * 0.5 * DOT if deep == INF else deep * 0.5 * DOT), alpha, low, sway)
@@ -716,6 +728,9 @@ static func _step(f, dt: float) -> void:
 	G["dt"] = dt
 	G["tip_v"] += (-float(G["tip"]) * 240.0 - float(G["tip_v"]) * 12.0) * dt
 	G["tip"] = float(G["tip"]) + float(G["tip_v"]) * dt
+	if f.mode != "fight" or f.mv.get("k", "") != "laser":
+		G["rose"] = 0.0
+		G["sears"] = Vector4.ZERO
 	var inside: bool = f.mode == "belly" or (f.mode == "won" and not Inside.now.is_empty())
 	want(_wants(f))
 	G["inside"] = inside
@@ -757,6 +772,8 @@ static func _step(f, dt: float) -> void:
 	G["pits_"].queue_redraw()
 	G["swipe_"].visible = f.mode == "fight" and f.mv.get("k", "") == "eye"
 	G["swipe_"].queue_redraw()
+	G["ray_"].visible = f.mode == "fight" and f.mv.has("ray")
+	G["ray_"].queue_redraw()
 
 
 ## The pictures his next moves need (fetched behind the game, so that none is waited for).
@@ -779,7 +796,7 @@ static func _wants(f) -> Array:
 	out += ["looms", "shut", "maw", "piece"]
 	if k in ["", "arm", "spit"]:
 		out += ["chew", "spit"]
-	if k in ["", "arm", "eye"]:
+	if k in ["", "arm", "eye", "laser"]:
 		out += ["spit", "lash"]
 	if k == "bite" or k == "jam":
 		return ["wreck", "bits", "maw", "piece"]
@@ -824,11 +841,11 @@ static func _body(f, dt: float) -> void:
 	if t < 0.0:
 		return
 	# (going under, the water closes over him)
-	var under_: float = {"spit": 0.0, "eye": 0.0, "rake": 0.0}.get(M["k"], -1.0)
+	var under_: float = {"spit": 0.0, "eye": 0.0, "laser": 0.0, "rake": 0.0}.get(M["k"], -1.0)
 	if under_ == 0.0 and not M.has("dived"):
 		var E_: Dictionary = Feast.EYE
 		var S_: Dictionary = Feast.SPIT
-		var from_: float = float(M["hit"]) + float(E_["stuck"]) + float(E_["back"]) if M["k"] == "eye" else (float(S_["rise"]) + float(S_["chew"]) + float(S_["split"]) + float(S_["throw"]) + float(S_["end"]) if M["k"] == "spit" else float(M["shuts"]) + (float(Feast.JAM["stay"]) if M.get("jam", false) else 0.0) + float(Feast.RAKE["shut"]) + float(Feast.RAKE["rest"]))
+		var from_: float = float(M["hit"]) + float(E_["stuck"]) + float(E_["back"]) if M["k"] == "eye" else float(M["home"]) + float(Feast.LASER["back"]) if M["k"] == "laser" else (float(S_["rise"]) + float(S_["chew"]) + float(S_["split"]) + float(S_["throw"]) + float(S_["end"]) if M["k"] == "spit" else float(M["shuts"]) + (float(Feast.JAM["stay"]) if M.get("jam", false) else 0.0) + float(Feast.RAKE["shut"]) + float(Feast.RAKE["rest"]))
 		var here_: Vector3 = M["here"] if M.has("here") else W(M["u"], FRONT_V) if M.has("u") else W(-SIDE_U if f.side < 0 else 17.0 + SIDE_U, 5.4)
 		if t > from_ + 0.10 and not M.has("closes"):
 			M["closes"] = true
@@ -850,6 +867,8 @@ static func _body(f, dt: float) -> void:
 			_spits(f, M, t, dt)
 		"eye":
 			_lashes(f, M, t, dt)
+		"laser":
+			_burns(f, M, t, dt)
 		"rake":
 			_rakes(f, M, t, dt)
 		"drink":
@@ -1151,6 +1170,8 @@ static func _great(e: Vector3, look_at: Vector3, how: String, name := "great", d
 		"half":
 			k = 22
 	put(name, "eye", k, e, e.z + 74.0 if deep == INF else deep, false, alpha, false, ground)
+	if float(G.get("rose", 0.0)) > 0.0 and G["pics"].has(name):
+		G["pics"][name].blush(G["rose"])
 	# (his light goes out from where he looks, a little before his eye; half shut it is half; shut it is out)
 	var f := Vector3(sin(yaw * 0.72), 0.55, cos(yaw * 0.72)).normalized()
 	G["lamp"] = Vector4(e.x + f.x * 100.0, e.y + f.y * 60.0 - 10.0, e.z + f.z * 100.0, {"shut": 0.0, "half": 0.75, "thin": 1.25, "hurt": 0.7}.get(how, 1.0) * EYE_LIT)
@@ -1193,9 +1214,12 @@ static func _light(dt: float) -> void:
 		var t_: float = G["f"].mv["t"]
 		lie = sm(h_ - 0.08, h_, t_) * (1.0 - sm(h_ + float(Feast.EYE["stuck"]) + 0.02, h_ + float(Feast.EYE["stuck"]) + 0.2, t_))
 	var on_him := Vector4(L.x, L.y, L.z, L.w * lerpf(1.0, 0.22, lie))
+	var rose_: float = G.get("rose", 0.0)
+	var sears_: Vector4 = G.get("sears", Vector4.ZERO)
 	for k in G["pics"]:
 		var n = G["pics"][k]
 		if n.visible and n.own != null:
+			n.own.set_shader_parameter("rose", rose_)
 			# (what he holds is wood: in his gold it would be wire)
 			n.own.set_shader_parameter("eye", on_him if not (lies_ and str(k).begins_with("wreck")) else Vector4.ZERO)
 			n.own.set_shader_parameter("t", G["t"])
@@ -1212,6 +1236,7 @@ static func _light(dt: float) -> void:
 		var q: Limb = G["limbs"][k]
 		q.mat.set_shader_parameter("eye", L)
 		q.mat.set_shader_parameter("clock", G["t"])
+		q.mat.set_shader_parameter("rose", rose_)
 		q.mat.set_shader_parameter("hill", hill_)
 		q.mat.set_shader_parameter("run", runs if k == "arm" else 0.0)
 		q.mat.set_shader_parameter("inside", 1.0 if G.get("inside", false) else 0.0)
@@ -1224,6 +1249,8 @@ static func _light(dt: float) -> void:
 		for m in P._seas:
 			m.set_shader_parameter("lamp", Vector4(L.x, L.y, L.z, 0.0 if G.get("inside", false) else L.w))
 			m.set_shader_parameter("falls", 1.0 - lie)
+			m.set_shader_parameter("rose", rose_)
+			m.set_shader_parameter("sears", sears_)
 
 
 ## How much of the swamp still runs off him: all of it as he comes out, most of it gone half a second later.
@@ -1356,7 +1383,7 @@ static func _lashes(f, M: Dictionary, t: float, dt: float) -> void:
 			_ripples(at, open_, 1.0 if t < a + 0.1 or t >= goes and t < hit + 0.3 or pull > 0.5 else 0.62)
 	# --- the eye, and the tongue it is on ---
 	var from_ := a + 0.14
-	if t < from_ or t >= home and open_ <= 16.0:
+	if t < from_ or t >= home and open_ <= 21.0:
 		return
 	var foot := Vector3(x_of(M) + 10.0, 0.0, -382.0)
 	var hero := W(G["hero"].x, G["hero"].y, 34.0)
@@ -1446,6 +1473,301 @@ static func _lashes(f, M: Dictionary, t: float, dt: float) -> void:
 			G["drips"].append({"p": T[i] + Vector3(randf_range(-26, 26), -18.0, 22.0), "l": randf_range(8.0, 28.0), "t": 0.2, "v": 0.0})
 
 
+## HIS PINK LASER. He comes up and looks about as before his eye strikes. Then his gold goes out of the light, and it is pink: it is drawn in out of the air to his eye from all sides, his jaws
+## draw together and rear back, the eye stands high over his crown, a thin line from it on the stone. He is thrown wide open, and it bursts out: his eye held against it on its shaking tongue, he
+## braced behind it, giving way and leaning in again. It goes after the hero over the stone and what it goes over glows. It sputters and is out; the eye hangs, falls on the stone and lies there,
+## smoking, half shut. Then it is drawn home as after its strike.
+const BRACES := [[0.0, "spit", 9], [0.034, "spit", 11], [0.067, "spit", 12], [0.14, "spit", 13], [0.22, "spit", 14], [0.32, "spit", 15], [0.44, "spit", 16]]
+static func _burns(f, M: Dictionary, t: float, dt: float) -> void:
+	var E: Dictionary = Feast.LASER
+	var a: float = float(E["rise"])
+	var b: float = a + float(E["split"])
+	var c: float = b + float(E["climb"])
+	var fires: float = M["fires"]
+	var ends: float = M["ends"]
+	var fell: float = ends + float(E["fall"])
+	var free: float = M["home"]
+	var home: float = free + float(E["back"])
+	var draws := fires - 0.62
+	var s_ := t - fires
+	# --- all of him ---
+	var g := "gape"
+	var k := int(fmod(G["t"] * 8.0, 8.0))
+	var open_ := 58.0
+	var lift := 0.0
+	var aside := 0.0
+	if t < a:
+		var q := t / a
+		g = "shut"
+		k = 0
+		open_ = 8.0
+		lift = -440.0 * pow(1.0 - q, 1.6) + 13.0 * sm(0.72, 1.0, q)
+	elif t < b:
+		k = clampi(int((t - a) / (b - a) * 18.0), 0, 17)
+		g = "looms"
+		open_ = TORN[k]
+		lift = 13.0 * (1.0 - sm(0.0, 0.4, (t - a) / (b - a)))
+		k += 54
+	elif t >= draws and t < fires:
+		var q := (t - draws) / (fires - draws)
+		g = "lash"
+		k = 0 if q < 0.12 else (1 if q < 0.26 else (2 if q < 0.44 else 3))
+		open_ = LASH_OPEN[k]
+		lift = 30.0 * sm(0.0, 0.8, q)
+		aside = 3.4 * sin(t * 83.0) * sm(0.3, 1.0, q)
+	elif t >= fires and t < ends:
+		# (thrown open by it; then he braces himself, gives way, leans in again)
+		g = ""
+		for q in BRACES:
+			if s_ >= float(q[0]):
+				g = q[1]
+				k = int(q[2])
+		if s_ > 0.56:
+			var n := int((s_ - 0.56) / 0.17) % 6
+			g = ["gape", "lash", "lash", "lash", "gape", "spit"][n]
+			k = [4, 4, 5, 4, 3, 16][n]
+		open_ = SPIT_OPEN[k] if g == "spit" else (LASH_OPEN[k] if g == "lash" else 58.0)
+		lift = 30.0 * (1.0 - sm(0.0, 0.10, s_)) - 14.0 * sm(0.0, 0.10, s_) + 3.0 * sin(t * 47.0)
+		aside = 3.4 * sin(t * 79.0)
+	elif t >= home:
+		var q := (t - home) / Feast.DIVE
+		g = "shut"
+		k = 0
+		open_ = 8.0
+		if q < 0.40:
+			var n := int(roundf(lerpf(14.0, 1.0, pow(q / 0.40, 1.5))))
+			g = "looms"
+			k = 54 + n
+			open_ = TORN[n]
+		lift = -440.0 * pow(clampf((q - 0.18) / 0.82, 0.0, 1.0), 1.5)
+	var z := BEHIND
+	if t >= a:
+		z = EDGE - float(SPIT_NEAR[k]) - 4.0 if g == "spit" else _near_by(open_) - 8.0
+	if t >= draws and t < fires:
+		z = minf(z, lerpf(z, -452.0, sm(0.0, 0.8, (t - draws) / (fires - draws))))
+	elif t >= fires and t < ends:
+		z = minf(z, lerpf(-452.0, z, sm(0.0, 0.09, s_))) - 7.0 * absf(sin(t * 5.3))
+	var at := Vector3(x_of(M) + aside, _deep_by(open_) + lift, z)
+	M["here"] = Vector3(x_of(M), 0.0, z)
+	put("him", g, k, at)
+	# --- the water of it ---
+	var hard := t >= fires and t < ends
+	if t > 0.16:
+		_sheds(at, open_, 4 if t < a + 0.15 else (2 if t >= draws and t < fires + 0.4 else (1 if randf() < 0.45 else 0)))
+		M["stir"] = float(M.get("stir", 0.0)) - dt
+		if M["stir"] <= 0.0 and t < home:
+			M["stir"] = 0.16 if t < a + 0.1 else (0.15 if hard else 0.5)
+			_ripples(at, open_, 1.0 if t < a + 0.1 or hard else 0.62)
+	# --- how pink his light is; how much of the ray there is ---
+	G["rose"] = sm(c, c + 0.55, t) * (1.0 - sm(ends + 0.15, ends + 0.8, t))
+	var on_ := 0.0
+	if hard:
+		on_ = (1.0 + 0.55 * exp(-s_ * 9.0)) * sm(-0.02, 0.04, s_) * (0.94 + 0.10 * sin(t * 61.0))
+	elif t >= ends and t < ends + 0.30:
+		# (it sputters: thin, out, thin once more, out)
+		var q := t - ends
+		on_ = 0.52 if q < 0.06 else (0.0 if q < 0.10 else (0.34 if q < 0.15 else (0.0 if q < 0.22 else 0.16)))
+	var load_ := sm(c + 0.05, fires, t) if t < fires else 0.0
+	# --- the eye, and the tongue it is on ---
+	var from_ := a + 0.14
+	G["sears"] = Vector4.ZERO
+	if t < from_ or t >= home and open_ <= 21.0:
+		M.erase("ray")
+		return
+	var foot := Vector3(x_of(M) + 10.0, 0.0, -382.0)
+	var hero := W(G["hero"].x, G["hero"].y, 34.0)
+	var spot := W(M["spot"].x, M["spot"].y, 0.0)
+	var lies := W(M["lies"].x, M["lies"].y, 46.0)
+	var s := 1.0 if lies.x >= foot.x else -1.0
+	var top := foot + Vector3(-8.0, 312.0, -96.0)
+	var within := false
+	var how := ""
+	var e := Vector3.ZERO
+	var Q: Array = []
+	var to_ := Vector3.ZERO
+	if t < draws:
+		var up_ := sm(from_, c - 0.05, t)
+		var past := sin(clampf((t - c + 0.17) / 0.5, 0.0, 1.0) * PI)
+		var look := foot + Vector3(clampf(hero.x - foot.x, -260.0, 260.0) * 0.20 + sin(G["t"] * 2.1) * 13.0, 186.0 + sin(G["t"] * 2.9) * 7.0, 72.0 + 9.0 * sin(G["t"] * 1.7))
+		e = (foot + Vector3(4.0, 98.0, 8.0)).lerp(look, up_) + Vector3(-34.0 * sin(up_ * PI), 16.0 * past, 0.0)
+		how = "shut" if t < b + 0.10 else ("half" if t < b + 0.20 else "")
+		within = open_ < 45.0
+		M["eye0"] = e
+		Q = _neck_by(foot, e, up_)
+		to_ = e + Vector3(clampf(hero.x - e.x, -70.0, 70.0), -26.0, 100.0)
+	elif t < fires:
+		var q := (t - draws) / (fires - draws)
+		var w := sm(0.0, 0.72, q)
+		e = (M["eye0"] as Vector3).lerp(top, w) + Vector3(0.0, 0.0, -30.0 * sin(w * PI)) + Vector3(sin(t * 97.0), cos(t * 121.0), 0.0) * 3.4 * load_
+		how = "narrow" if q > 0.5 else ""
+		Q = _mixed(_neck_by(foot, e, 1.0), _bow_by(foot, e, s), w)
+		to_ = e + Vector3(clampf(spot.x - e.x, -80.0, 80.0), -46.0, 80.0)
+	elif t < ends + 0.12:
+		# IT BURNS: the eye comes down before his jaws and is held against it, pushed back from where it burns
+		var w := sm(0.0, 0.13, s_)
+		var aim := (spot - foot).limit_length(420.0)
+		var hold := foot + Vector3(aim.x * 0.22, 226.0, 34.0) - aim.normalized() * (20.0 + 20.0 * exp(-s_ * 7.0) + 6.0 * sin(t * 7.0)) + Vector3(sin(t * 131.0), cos(t * 113.0), 0.0) * 2.8
+		e = top.lerp(hold, w)
+		if not M.has("held_"):
+			M["held_"] = e
+		M["held_"] = (M["held_"] as Vector3).lerp(e, minf(1.0, dt * 26.0))
+		e = M["held_"]
+		Q = _mixed(_bow_by(foot, e, s), _neck_by(foot, e, 1.0), w)
+		to_ = e + Vector3(clampf(spot.x - e.x, -110.0, 110.0), -52.0, 80.0)
+	elif t < fell:
+		# (spent: it sags, tips over, falls on the stone)
+		var q := (t - ends - 0.12) / (fell - ends - 0.12)
+		var from0: Vector3 = M["held_"]
+		e = from0.lerp(lies, q) + Vector3(0.0, 58.0 * sin(sqrt(q) * PI) * (1.0 - q) + (from0.y - lies.y) * (q - q * q) * 0.9, 0.0)
+		how = "half"
+		Q = _mixed(_neck_by(foot, e, 1.0), _lax_by(foot, e, s), sm(0.1, 1.0, q))
+		to_ = e + Vector3(0.0, -40.0, 100.0)
+	elif t < free:
+		var age := t - fell
+		e = lies + Vector3(0.0, 15.0 * absf(sin(age * 13.0)) * exp(-age * 7.0) + 1.5 * sin(age * 4.0), 0.0)
+		if f.struck > 0.02:
+			var d_ := Vector2(e.x - hero.x, e.z - hero.z).normalized()
+			e += Vector3(d_.x, 0.35, d_.y) * 13.0 * float(f.struck) * absf(sin(f.struck * 7.0))
+		how = "hurt" if f.struck > 0.3 else "half"
+		Q = _lax_by(foot, e, s)
+		to_ = hero + Vector3((hero.x - e.x) * 0.6, 0.0, 40.0)
+	else:
+		var q := minf(1.0, (t - free) / (home - free))
+		var w := sm(-0.12, 1.0, q)
+		var in_ := foot + Vector3(0.0, 98.0, 6.0)
+		var over := lies.lerp(in_, 0.55) + Vector3(0.0, 200.0, 0.0)
+		e = lies.lerp(over, w).lerp(over.lerp(in_, w), w)
+		how = "half" if q < 0.6 else "shut"
+		within = q > 0.62
+		Q = _mixed(_lax_by(foot, e, s), _neck_by(foot, e, 1.0), sm(0.0, 0.7, q))
+		to_ = e + Vector3(clampf(hero.x - e.x, -70.0, 70.0), -26.0, 100.0)
+	G["eye"] = e
+	_tongue_along(Q, 26.0)
+	var on_stone := t >= fell and t < free
+	_great(e, to_, how, "great", (at.z + 80.0) if within else (e.z + 8.0 if on_stone else INF), 1.0, maxf(24.0, (e.y * C30 + 13.0) * DOT) if on_stone else INF)
+	if t < draws:
+		G["lamp"].w *= sm(b + 0.06, b + 0.24, t)
+	elif hard:
+		G["lamp"].w = EYE_LIT * (1.05 + 0.15 * sin(t * 61.0))
+	elif t >= ends:
+		G["lamp"].w *= (0.40 if t < free else 0.40 * (1.0 - sm(free, home, t)))
+	# --- the ray ---
+	var o: Vector2 = G["mid"] + Vector2(0, G["tip"])
+	if on_ > 0.0 or load_ > 0.0:
+		# (out of the middle of his eye; the stone's own height at its end)
+		M["ray"] = [on(e + Vector3(clampf(to_.x - e.x, -100.0, 100.0) * 0.16, -6.0, 40.0)), on(spot), on_, load_, spot.z]
+		if on_ > 0.0:
+			G["sears"] = Vector4(spot.x, 62.0, spot.z + 8.0, 0.9 * minf(1.0, on_) * (0.92 + 0.12 * sin(t * 53.0)))
+	else:
+		M.erase("ray")
+	if load_ > 0.0:
+		# (drawn in to it out of the air, from all sides, thicker and faster)
+		for i in 1 + int(load_ * 4.0):
+			if G["motes"].size() < 90:
+				var v := Vector3(randf_range(-1, 1), randf_range(-0.8, 1), randf_range(-0.6, 0.6)).normalized()
+				G["motes"].append({"v": v * randf_range(120.0, 330.0), "t": 0.0, "l": randf_range(0.22, 0.42), "r": randf_range(1.0, 3.2)})
+	if hard:
+		_sparks(f, M, spot, dt)
+	if on_stone and randf() < 0.35 and G["wisps"].size() < 40:
+		G["wisps"].append({"p": e + Vector3(randf_range(-40, 40), randf_range(8, 26), 20.0), "t": 0.0, "l": randf_range(0.7, 1.3), "s": randf()})
+
+
+## WHERE IT BURNS: the setts it goes over glow, chips and drops of the stone fly out of it; over water it boils.
+static func _sparks(f, M: Dictionary, spot: Vector3, dt: float) -> void:
+	var p: Vector2 = M["spot"]
+	var stone_: bool = p.x > 0.0 and p.x < 17.0 and p.y > 0.0 and p.y < 11.0 and f.holds_stone(p, 0.0)
+	var hot: Dictionary = G["hot"]
+	var n := 2
+	for j in range(-n, n + 1):
+		for i in range(-n, n + 1):
+			var m := Stone.middle(p + Vector2(i - j, i + j) * 0.4384)
+			if m.distance_to(p) < 0.86 and m.x > 0.0 and m.x < 17.0 and m.y > 0.0 and m.y < 11.0 and Stone.sett(m):
+				hot[Vector2i((m * 16.0).round())] = [m, G["t"], h(m.x * 7.1, m.y * 3.3)]
+	M["spits"] = float(M.get("spits", 0.0)) + dt * (90.0 if stone_ else 60.0)
+	while M["spits"] >= 1.0:
+		M["spits"] -= 1.0
+		var a := randf() * TAU
+		var v := Vector3(cos(a) * randf_range(60, 330), randf_range(120.0, 520.0), sin(a) * randf_range(50, 260))
+		if G["drops"].size() < 320:
+			G["drops"].append({"p": spot + Vector3(cos(a) * 20.0, 6.0 if stone_ else SEA + 4.0, sin(a) * 16.0), "v": v, "r": 1.0 + 2.2 * pow(randf(), 2.0), "t": 0.0, "c": 2 if stone_ or randf() < 0.4 else 0})
+		if stone_ and randf() < 0.16:
+			_crumb(spot + Vector3(cos(a) * 26.0, 2.0, sin(a) * 20.0), v * Vector3(0.9, 0.8, 0.9), 1.6 + 4.0 * pow(randf(), 2.0))
+	if G["wisps"].size() < 60 and not stone_ and randf() < 0.8:
+		G["wisps"].append({"p": spot + Vector3(randf_range(-30, 30), SEA, randf_range(-20, 20)), "t": 0.0, "l": randf_range(0.6, 1.2), "s": randf()})
+	if not stone_:
+		M["boils"] = float(M.get("boils", 0.0)) - dt
+		if M["boils"] <= 0.0:
+			M["boils"] = 0.12
+			ring(Vector3(spot.x, 0.0, spot.z), 26.0, 1.0)
+
+
+## What it went over: white for a moment, pink, wine, then black for good while, crack by crack.
+const COOLS := [[0.16, "#fff4fb"], [0.42, "#ffc3e4"], [0.85, "#ff86cb"], [1.35, "#ff4db0"], [1.85, "#e02a98"], [2.35, "#a51a7c"], [2.9, "#6a115e"], [3.4, "#3d0f43"]]
+const SEARED := 14.0
+static func _seared(c: CanvasItem) -> void:
+	var hot: Dictionary = G["hot"]
+	const X := Vector2(19.84, 0.0)
+	const Y := Vector2(0.0, 9.92)
+	for key in hot.keys():
+		var q: Array = hot[key]
+		# (each cools in its own time)
+		var age: float = (float(G["t"]) - float(q[1])) * lerpf(0.8, 1.35, q[2])
+		if age > SEARED or not Stone.sett(q[0]):
+			hot.erase(key)
+			continue
+		var o := uv(q[0].x, q[0].y).round()
+		var col := Color("#201a33")
+		for z in COOLS:
+			if age < float(z[0]):
+				col = Color(str(z[1]))
+				break
+		var P := PackedVector2Array([o - X, o - Y, o + X, o + Y])
+		if age >= 3.4:
+			# (burnt: its own stone, dark; it comes back)
+			c.draw_colored_polygon(P, Color(col, 0.62 * (1.0 - sm(SEARED * 0.6, SEARED, age))))
+		else:
+			c.draw_colored_polygon(P, Color("#2a0b30"))
+			c.draw_colored_polygon(PackedVector2Array([o - X * 0.92, o - Y * 0.92, o + X * 0.92, o + Y * 0.92]), col)
+			c.draw_line(P[0] + Vector2(2, 0), P[1] + Vector2(0, 1), col.lightened(0.25), 1.0)
+		if age > 0.7 and age < 3.6 and randf() < 0.012 and G["wisps"].size() < 60:
+			G["wisps"].append({"p": W(q[0].x, q[0].y, 2.0), "t": 0.0, "l": randf_range(0.7, 1.4), "s": randf()})
+		# (the cracks in it glow on)
+		if age > 0.8 and age < 5.6:
+			var h0 := h(float(q[2]) * 31.0, 2.0)
+			var h1 := h(float(q[2]) * 17.0, 5.0)
+			var m := o + Vector2((h0 - 0.5) * 12.0, (h1 - 0.5) * 6.0)
+			var ink := Color("#fff4fb") if age < 1.6 else (Color("#ff9ad3") if age < 2.6 else (Color("#ff3fa6") if age < 3.7 else (Color("#b81c80") if age < 4.7 else Color("#5f1255"))))
+			c.draw_line((P[0].lerp(P[1], h0)).round(), m.round(), ink, 1.0)
+			c.draw_line(m.round(), (P[2].lerp(P[3], h1)).round(), ink, 1.0)
+			if h1 > 0.45:
+				c.draw_line(m.round(), (P[1].lerp(P[2], h0)).round(), ink, 1.0)
+
+
+## The ray itself (eye_laser.gdshader), before him and his tongue, among what stands on the stone by where it strikes.
+static func _ray(c: CanvasItem) -> void:
+	if G.is_empty() or not G["f"].mv.has("ray"):
+		return
+	var R: Array = G["f"].mv["ray"]
+	var o: Vector2 = G["mid"] + Vector2(0, G["tip"])
+	# (who is burnt in it is seen in it: it goes behind him)
+	var row := float(R[4]) * 0.5 * DOT + 14.0
+	var hero := W(G["hero"].x, G["hero"].y)
+	if (G["hero"] as Vector2).distance_to(G["f"].mv["spot"]) < 1.7:
+		row = minf(row, hero.z * 0.5 * DOT - 3.0)
+	c.position = Vector2(o.x, o.y + row).round()
+	var by: Vector2 = (o - c.position).round()
+	var a: Vector2 = (R[0] as Vector2) + by
+	var b: Vector2 = (R[1] as Vector2) + by
+	c.material.set_shader_parameter("from", a)
+	c.material.set_shader_parameter("to", b)
+	c.material.set_shader_parameter("on", R[2])
+	c.material.set_shader_parameter("load", R[3])
+	c.material.set_shader_parameter("t", G["t"])
+	var d := (b - a).normalized()
+	var n := Vector2(-d.y, d.x) * 136.0
+	c.draw_colored_polygon(PackedVector2Array([a - d * 120.0 - n, a - d * 120.0 + n, b + d * 110.0 + n, b + d * 110.0 - n]), Color.WHITE)
+
+
 ## (where it stands drawn back: over his crown, between his jaws, away from the hero's side)
 static func _lash_top(foot: Vector3, s: float) -> Vector3:
 	return foot + Vector3(-8.0 - s * 14.0, 312.0, -96.0)
@@ -1502,6 +1824,13 @@ static func _taut_by(foot: Vector3, e: Vector3) -> Array:
 	var up_ := foot + Vector3(0.0, 128.0, 6.0)
 	var end := e + Vector3(0.0, 15.0, -14.0)
 	return [foot + Vector3(6.0, -78.0, 0.0), foot + Vector3(4.0, 4.0, -2.0), foot + Vector3(1.0, 84.0, -4.0), up_, up_.lerp(end, 0.27) + Vector3(0, -5, 0), up_.lerp(end, 0.53) + Vector3(0, -8, 0), up_.lerp(end, 0.78) + Vector3(0, -5, 0), end]
+
+
+## Spent: up a little way out of his throat, and down over the stone's edge to where the eye lies.
+static func _lax_by(foot: Vector3, e: Vector3, s: float) -> Array:
+	var end := e + Vector3(0.0, -8.0, -14.0)
+	var up_ := foot + Vector3(-s * 16.0, 92.0, 26.0)
+	return [foot + Vector3(6.0, -78.0, 0.0), foot + Vector3(0.0, 0.0, 4.0), foot + Vector3(-s * 12.0, 58.0, 12.0), up_, up_.lerp(end, 0.24) + Vector3(-s * 5.0, 14.0, 0.0), up_.lerp(end, 0.50) + Vector3(0.0, 10.0, 0.0), up_.lerp(end, 0.77) + Vector3(s * 10.0, 0.0, 0.0), end]
 
 
 static func _mixed(A: Array, B_: Array, k: float) -> Array:
@@ -2745,7 +3074,7 @@ static func _place(f, dt: float, inside: bool) -> void:
 	var power := 0.85 * float(f.lit)
 	if k == "" and f.mode == "fight":
 		reach = 300.0 + 26.0 * sin(G["t"] * 3.0)
-	elif k in ["spit", "eye", "rake", "drink", "jam"]:
+	elif k in ["spit", "eye", "laser", "rake", "drink", "jam"]:
 		reach = 560.0
 		power = 1.0
 	elif k == "arm":
@@ -2860,6 +3189,7 @@ static func _low(c: CanvasItem) -> void:
 			_falls(c, f, t)
 	for q in G.get("pits", []):
 		_pit(c, f, q, false)
+	_seared(c)
 	for w in f.wrecks:
 		if float(w["t"]) >= float(Feast.SPIT["fly"]):
 			_wet_by(c, f, w)
@@ -4038,7 +4368,7 @@ static func _air(c: CanvasItem) -> void:
 	for q in G["drops"]:
 		var p_ := on(q["p"]).round()
 		var r_: float = q["r"]
-		var C_: Array = [Color("#c9d6c0"), Color("#5e8a7c"), Color("#22384e")] if q["c"] == 0 else [Color("#d9a34d"), Color("#76401a"), Color("#2f1312")]
+		var C_: Array = [Color("#c9d6c0"), Color("#5e8a7c"), Color("#22384e")] if q["c"] == 0 else ([Color("#d9a34d"), Color("#76401a"), Color("#2f1312")] if q["c"] == 1 else [Color("#ffd5ec"), Color("#ff4fb0"), Color("#7a125e")])
 		var n_ := 1.0 if r_ < 1.6 else (2.0 if r_ < 2.4 else 3.0)
 		if q.has("v") and (q["v"] as Vector3).length() > 260.0:
 			# (one that flies fast is drawn out behind it)
@@ -4053,6 +4383,30 @@ static func _air(c: CanvasItem) -> void:
 		c.draw_rect(Rect2(p_ - Vector2(n_ - 1.0, n_), Vector2(2.0 * n_ - 2.0, 2.0 * n_)), C_[1])
 		c.draw_rect(Rect2(p_ + Vector2(1.0 - n_, n_ - 1.0), Vector2(2.0 * n_ - 2.0, 1.0)), C_[2])
 		c.draw_rect(Rect2(p_ - Vector2(n_ - 1.0, n_ - 1.0), Vector2(n_ - 1.0, n_ - 1.0)), C_[0])
+	# (his light drawn in to his eye: short strokes that quicken toward it)
+	for q in G["motes"]:
+		q["t"] += float(G.get("dt", 0.016))
+		var x_: float = clampf(q["t"] / q["l"], 0.0, 1.0)
+		var e_: Vector3 = G["eye"] + Vector3(0, -6, 40)
+		var p0 := on(e_ + (q["v"] as Vector3) * (1.0 - x_ * x_))
+		var p1_ := on(e_ + (q["v"] as Vector3) * (1.0 - pow(maxf(0.0, x_ - 0.16), 2.0)))
+		c.draw_line(p1_.round(), p0.round(), Color("#ff4fb0") if x_ < 0.55 else Color("#ff9ad3"), q["r"])
+		if q["r"] > 1.8:
+			c.draw_rect(Rect2(p0.round() - Vector2(1, 1), Vector2(2, 2)), Color("#ffe9f6"))
+	G["motes"] = G["motes"].filter(func(q): return q["t"] < q["l"])
+	# (smoke off what it burnt: thin torn lengths, one over another, drifting up)
+	for q in G["wisps"]:
+		q["t"] += float(G.get("dt", 0.016))
+		var x_: float = q["t"] / q["l"]
+		var o_ := on(q["p"])
+		for i in 7:
+			var y_ := 8.0 + 74.0 * x_ - i * 7.0
+			if y_ < 0.0 or h(float(q["s"]) * 40.0 + i, floorf(float(q["t"]) * 9.0) * 0.1) < 0.30 + 0.5 * x_:
+				continue
+			var w_ := (3.0 + 8.0 * x_) * (0.5 + h(float(q["s"]) * 9.0, float(i)))
+			var x0 := 9.0 * sin(y_ * 0.07 + float(q["s"]) * 9.0) * x_ + 12.0 * x_
+			c.draw_rect(Rect2((o_ + Vector2(x0 - w_, -y_)).round(), Vector2(roundf(w_ * 2.0), 2.0)), Color("#6b5f86") if i % 2 == 0 else Color("#4d4568"))
+	G["wisps"] = G["wisps"].filter(func(q): return q["t"] < q["l"])
 	# (torn leaves of moss fall from him, and turn as they fall)
 	for d in G["drips"]:
 		d["t"] += 0.016
@@ -4219,6 +4573,13 @@ static func told(_m, _S: Vector2, f, e: Dictionary) -> void:
 			_dug(f, Vector2(e["u"], e["v"]))
 			_stones(W(e["u"], e["v"], 8.0), 1.0)
 			_on_their_way(had_)
+		"laserBurns":
+			G["tip_v"] = float(G["tip_v"]) + 150.0
+		"eyeFalls":
+			G["tip_v"] = float(G["tip_v"]) + 60.0
+			for i in 26:
+				var a_ := randf() * TAU
+				_crumb(W(e["u"], e["v"], 4.0) + Vector3(cos(a_) * 56.0, 2.0, sin(a_) * 40.0), Vector3(cos(a_) * randf_range(60, 260), randf_range(60.0, 240.0), sin(a_) * randf_range(50, 200)), 1.6 + 3.5 * pow(randf(), 2.3))
 		"clenches":
 			G["tip_v"] = float(G["tip_v"]) - 150.0
 		"eyeHit":
