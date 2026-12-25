@@ -27,12 +27,17 @@ def water(L,x,z):
     return up
 stone=lambda x,z: (np.abs(x)<319)&(np.abs(z)<206)
 def hidden(x,y,z): f=z-1.7320508*y; return (y<-.5)&(np.abs(x)<=320)&(z<=207)&(f>=-207)
+def pressed(P,C):
+    """as the shader lays a limb on the stone: flat on its top; beside its wall drawn in toward its own middle (eye_feast_limb.gdshader)"""
+    P=P.copy(); m=(P[:,1]<0)&stone(P[:,0],P[:,2]); up=m&(C[:,1]>0); P[up,1]=0; m&=~up
+    for k in range(8): q=m&stone(P[:,0],P[:,2]); P[np.ix_(q,[0,2])]=C[np.ix_(q,[0,2])]+(P[np.ix_(q,[0,2])]-C[np.ix_(q,[0,2])])*(.7 if k<7 else 0)
+    return P
 def limb(J,D):
-    J=np.array(J,float); D=np.array(D,float); P=[]
+    J=np.array(J,float); D=np.array(D,float); P=[]; C=[]
     for i in range(32):
         for q in range(4):
-            k=q/4.; c=J[i]*(1-k)+J[i+1]*k; w=J[i+1,:3]-J[i,:3]; w/=max(np.linalg.norm(w),1e-6); d=D[i]*(1-k)+D[i+1]*k; d=d-w*(d@w); d/=max(np.linalg.norm(d),1e-6); x=np.cross(w,d); g=np.arange(16)/16*2*np.pi; P.append(c[:3]+(np.outer(np.cos(g),d)+np.outer(np.sin(g),x))*c[3])
-    return np.vstack(P)
+            k=q/4.; c=J[i]*(1-k)+J[i+1]*k; w=J[i+1,:3]-J[i,:3]; w/=max(np.linalg.norm(w),1e-6); d=D[i]*(1-k)+D[i+1]*k; d=d-w*(d@w); d/=max(np.linalg.norm(d),1e-6); x=np.cross(w,d); g=np.arange(16)/16*2*np.pi; P.append(c[:3]+(np.outer(np.cos(g),d)+np.outer(np.sin(g),x))*c[3]); C.append(np.repeat(c[None,:3],16,0))
+    P,C=np.vstack(P),np.vstack(C); return pressed(P,C)
 A=float(sys.argv[2]) if len(sys.argv)>2 else 0; B=float(sys.argv[3]) if len(sys.argv)>3 else 99; W=dict(stone=0,sliced=0,limb=0); low=[]; gaps=[]; eyes=[]; fl=[]; tops=[]; sides=[]; tg=[]; over_=[]; n=0
 for s in open(sys.argv[1]):
     L=json.loads(s)
@@ -51,13 +56,14 @@ for s in open(sys.argv[1]):
         if m.any(): gaps.append(((edge-sy[m].max())*z,L['t']))
         tops.append((oy+(my+sy.min())*z,L['t'],'him'))
     for k,q in L['limbs'].items():
-        P=limb(q['J'],q['D']); m=(P[:,1]<0)&(P[:,1]>-58)&stone(P[:,0],P[:,2]); J=np.array(q['J'])
+        P=limb(q['J'],q['D']); m=(P[:,1]<-1.5)&(P[:,1]>-58)&stone(P[:,0],P[:,2]); J=np.array(q['J'])
         # (what lies on the stone is pressed flat by the shader; what stands beside it must be clear of it)
         W['limb']+=int(m.sum()); v=P[:,1]>SEA; near=(np.abs(P[:,1]-SEA)<8)
         if v.any(): tops.append((oy+(my+((P[v,2]*.5-P[v,1]*C30)*DOT).min())*z,L['t'],k))
         if near.any():
-            if k.startswith('come'): sides.append(((np.abs(P[near,0]).min()-320)*DOT*z,L['t'],k))
-            else: tg.append(((-207*.5*DOT-((P[near,2]*.5-P[near,1]*C30)*DOT).max())*z,L['t']))
+            # (before the far side: down the picture to the stone's top edge, which hides what lies close behind it; beside an end: across)
+            N=P[near]; b=(np.abs(N[:,0])<320)&(N[:,2]<0); g=np.where(b,(-207*.5-(N[:,2]*.5-N[:,1]*C30)),np.hypot(np.maximum(np.abs(N[:,0])-320,0),np.maximum(np.abs(N[:,2])-207,0)))*DOT*z
+            (tg if k=='tongue' else sides).append((float(g.min()),L['t'],k))
     q=L['pics'].get('great')
     if q and (L['pics'].get('near') or {'src':[0,0,1,1]})['src'][2]<2: over_.append(L['t'])
     if q: eyes.append((L['eye'][1]-(q['at'][1]+q['src'][3]+q['pos'][1]-my-(L['eye'][2]*.5-L['eye'][1]*C30)*DOT)/(C30*DOT)-SEA,L['t'])); tops.append((oy+(q['pos'][1]+q['at'][1])*z,L['t'],'eye'))

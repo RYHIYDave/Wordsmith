@@ -173,6 +173,18 @@ func _feast(dt: float) -> void:
 				want = 0.70
 				pull = 0.12
 				fast = 5.0
+			elif k == "arm":
+				# (ALL OF THE ARM IS IN THE PICTURE as it stands drawn back; before the far side, higher and a little further off)
+				var r2: Vector2 = f2.mv["root"]
+				if r2.y < 0.0 and r2.x > -0.4 and r2.x < 17.4:
+					at = Vector2((r2.x - 8.5) * 18.0, -206.0)
+					want = 0.80
+					pull = 0.12
+				else:
+					at = Vector2(66.0 * signf(r2.x - 8.5), -96.0)
+					want = 0.85
+					pull = 0.20
+				fast = 6.5
 			elif k == "drink":
 				# (when he is gone and the waves come, a little nearer)
 				var comes: bool = float(f2.mv.get("t", 0.0)) > float(Feast.DRINK["back"]) - 0.4

@@ -411,10 +411,24 @@ func _film() -> void:
 	var quick := float(M._arg("quick")) if M._arg("quick") != "" else 1.0
 	var life_was: float = b.life
 	t = 0.0
+	# (`--ways=0.47,0.75`: from where he comes for each of his moves, a share of the way round the stone; his light swims there first)
+	var ways: Array = Array(M._arg("ways").split(",", false)).map(func(q): return float(q))
+	var moved := true
+	if not ways.is_empty():
+		f.light = Feast._from_round(float(ways[0]) - 0.17)
 	while is_instance_valid(b) and not b.dead and t < secs:
 		await tree.process_frame
 		var dt: float = M.get_process_delta_time()
 		t += dt
+		if not ways.is_empty() and f.mode == "fight":
+			if f.mv.is_empty() and moved:
+				moved = false
+				f.to = Feast._from_round(float(ways[0]))
+				var far_ := absf(fposmod(float(ways[0]) - Feast._round(f.light) + 0.5, 1.0) - 0.5)
+				f.rest = maxf(0.5, far_ * 66.0 / float(Feast.SWIM) + 0.22)
+			elif not f.mv.is_empty() and not moved:
+				moved = true
+				ways.pop_front()
 		if quick != 1.0 and f.mode == "belly" and b.life < life_was:
 			b.life = maxf(1.0, b.life - (life_was - b.life) * (quick - 1.0))
 		# (his acts end where the plan says so: "drink", "close"; till then his life stands over their marks)
@@ -507,6 +521,7 @@ func _tells() -> void:
 		var line := {"n": Engine.get_frames_drawn(), "t": float(G["f"].mv.get("t", -1.0)), "mode": G["f"].mode, "k": str(G["f"].mv.get("k", "")), "clock": G["t"], "mid": [G["mid"].x, G["mid"].y + float(G["tip"])], "him_g": G.get("him_g", ""), "pics": {}, "limbs": {}}
 		var hill = G.get("hill", Vector4.ZERO)
 		line["eye"] = v3.call(G.get("eye", Vector3.ZERO))
+		line["hero"] = [snappedf(G["hero"].x, 0.01), snappedf(G["hero"].y, 0.01)]
 		line["hill"] = [hill.x, hill.y, hill.z, G.get("hill_r", 1.0)]
 		var T: Transform2D = M.get_viewport().canvas_transform
 		var size: Vector2 = M.get_viewport().get_visible_rect().size

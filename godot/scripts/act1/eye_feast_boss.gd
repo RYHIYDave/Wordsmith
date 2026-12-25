@@ -220,6 +220,11 @@ func tick(m, dt: float, _dist: float, hero) -> bool:
 	m.world = _where(S, f)
 	var bs: Dictionary = f.body_struck()
 	m.r = float(bs.get("r", 1.2))
+	# (nothing of him is out to be struck: he is under the water, and leaves no drops of blood on it: fx_words7.gd)
+	if bs.is_empty() and f.mode == "fight":
+		m.set_meta("unseen", true)
+	elif m.has_meta("unseen"):
+		m.remove_meta("unseen")
 	Show.show(m, S, f, dt, hero)
 	return true
 
@@ -325,6 +330,9 @@ func _handle(m, S: Vector2, ev: Array) -> void:
 			"gulp": 14.0, "eyeHit": 9.0, "clenches": 9.0, "rakes": 6.0, "breaksUp": 7.0, "swallow": 6.0}
 		if by2.has(t):
 			hero.kick(by2[t])
+		# (the blow of his arm: the game holds its breath for a tenth of a second)
+		if t == "armHit" and m.mgr.fx != null and is_instance_valid(m.mgr.fx):
+			m.mgr.fx.hold_for(0.1)
 
 
 ## HIS SOUNDS (docs/audit/2026-12-24/sounds/eye/HOW.md on the branch they came from): what is told -> [the sound, dB, seconds after it is told]. They carry
