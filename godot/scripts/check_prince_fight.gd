@@ -4,6 +4,8 @@
 ##   `--what=fight`   whole fights, both lives real. `--heroes=warrior,mage,ranger --hands=middling,never --fights=2`; prints PF lines and the totals. `--film=1`: one, for a film: `--frames=<dir>`
 ##                    keeps every picture, `--soundlog=<json>` every sound; `--princeintro=1`: from his entrance on
 ##   `--what=ails`    burning, poisoned, chilled
+##   `--what=light`   twelve moments of his fight, each stopped: as it is, without him, without the hero (`<n>_all.png`, `_his.png`, `_hero.png`): tools/prince_light.py measures
+##                    how each stands out from the ground round him. `--moment=<name,...>`: only those. `--plain=1`: a hero with no word on his weapon (films too)
 extends RefCounted
 
 const Iso := preload("res://scripts/iso.gd")
@@ -34,6 +36,9 @@ func run(main, hero, d: String) -> void:
 		"ails":
 			await _meet("warrior")
 			await _ails()
+		"light":
+			await _meet("warrior")
+			await _light()
 		_:
 			await _meet("warrior")
 			await _poses()
@@ -65,6 +70,9 @@ func _meet(cls: String) -> void:
 	h.loadout.front[0] = ["fire"]
 	if h.loadout.front.size() > 1:
 		h.loadout.front[1] = ["power"]
+	if M._arg("plain") == "1" or M._arg("what") == "light":
+		for q in h.loadout.front.size():
+			h.loadout.front[q] = []
 	M.loot.derive()
 	for o in M._monsters.list.duplicate():
 		if is_instance_valid(o) and o != boss:
@@ -261,6 +269,128 @@ func _ails() -> void:
 		await _calm(0.5)
 		await _snap("ails_%s" % q)
 	print("PF AILS DONE")
+
+
+# --- his light ---
+
+## The twelve moments, and three of his end: [name, how many windows are out, how much of his life he has, where he stands, where the hero stands from him, which of his moves ("": he
+## stands), its moment].
+const LIGHT := [
+	["stands", 0, 1.0, Vector2(126.0, 34.5), Vector2(2.4, 1.6), "", 0.6], ["walks", 1, 0.8, Vector2(120.5, 31.0), Vector2(5.6, 3.4), "", 0.7],
+	["cut", 0, 0.95, Vector2(123.0, 33.0), Vector2(2.6, 0.6), "three", 0.42], ["turn", 1, 0.85, Vector2(125.0, 32.0), Vector2(-2.6, 1.2), "three", 0.9],
+	["lunge", 1, 0.75, Vector2(121.0, 32.5), Vector2(4.6, -0.6), "three", 1.62], ["bow", 2, 0.65, Vector2(125.5, 35.0), Vector2(-2.6, -0.4), "bow", 0.5],
+	["dance", 1, 0.7, Vector2(124.0, 33.0), Vector2(1.6, -0.6), "ask", 1.9], ["six", 2, 0.6, Vector2(124.0, 33.0), Vector2(2.6, 1.2), "whirl", 0.7],
+	["dart", 3, 0.5, Vector2(126.0, 36.0), Vector2(-3.4, -0.6), "dart", 0.4], ["clock", 3, 0.45, Vector2(121.0, 34.0), Vector2(3.0, 1.0), "clock", 0.5],
+	["mask", 4, 0.3, Vector2(122.0, 33.0), Vector2(3.0, 1.0), "give", 0.9], ["last", 5, 0.1, Vector2(124.0, 34.0), Vector2(2.7, 1.4), "three", 0.9],
+	["end_1", 5, 0.0, Vector2(124.0, 34.0), Vector2(2.8, 0.6), "end", 1.0], ["end_2", 5, 0.0, Vector2(124.0, 34.0), Vector2(2.8, 0.6), "end", 2.2], ["end_3", 5, 0.0, Vector2(124.0, 34.0), Vector2(2.8, 0.6), "end", 4.6],
+]
+
+
+func _light() -> void:
+	var only: PackedStringArray = M._arg("moment").split(",", false)
+	var R = boss.h2
+	if M._hud != null:
+		M._hud.visible = false
+	for q in LIGHT:
+		if not only.is_empty() and not only.has(q[0]):
+			continue
+		var what: String = q[5]
+		var at: float = q[6]
+		if not boss.dead:
+			boss.life = boss.max_life * maxf(0.02, q[2])
+			R.rents = clampi(int((1.0 - q[2]) * 7.0), 0, 6)
+			R.bare = false
+			while R.hall.out.size() > q[1]:
+				R.hall.out.pop_back()
+			while R.hall.out.size() < q[1]:
+				R.hall.put_out()
+			R.hall._tell_place(R.hall.out)
+			await _set_up(q[3], q[4])
+			await _calm(1.0)
+			boss.world = q[3]
+			h.world = q[3] + q[4]
+			h._place()
+		var clock := func() -> float: return float(R.act["t"]) if R.act != null else -1.0
+		match what:
+			"":
+				var t0 := 0.0
+				while t0 < at:
+					boss._cd = 9.0
+					await M.get_tree().process_frame
+					t0 += M.get_process_delta_time()
+				clock = func() -> float: return at
+			"three", "bow", "dart":
+				if what == "dart":
+					R.a1["way"] = Vector2(-0.6, 0.8)
+				R.start_act(boss, PF.ACTS, PF.A[what], h)
+			"ask":
+				R.start_act(boss, PF.ACTS, PF.A["ask"], h)
+				clock = func() -> float:
+					if R.doing() == "hold":
+						R._guests = deg_to_rad(100.0)
+						h.auto_dir = Iso.to_screen(cos(R._guests + PI), sin(R._guests + PI)).normalized()
+					return float(R.act["t"]) if R.doing() == "hold" else -1.0
+			"whirl":
+				R.start_act(boss, PF.ACTS, PF.A["whirl"], h)
+				clock = func() -> float: return float(R.act["t"]) if R.doing() == "choose" else -1.0
+			"clock":
+				R.great_end = -99.0
+				R.clock_at = R.t
+				R.strokes = 1
+				clock = func() -> float: return R.clock_t if R.clock == 2 else -1.0
+			"give":
+				R.start_act(boss, PF.ACTS, PF.A["give"], h)
+			"end":
+				if not boss.dead:
+					M._monsters.loot = null
+					M._speech = null
+					boss.life = 1.0
+					boss.hurt(1e9)
+				clock = func() -> float: return boss._dead_for
+		var guard := 0
+		while float(clock.call()) < at and guard < 400:
+			guard += 1
+			if boss.h2.act == null and not boss.dead:
+				boss._cd = 9.0
+			await M.get_tree().process_frame
+			_quiet()
+		await _stopped(q[0])
+		h.auto_dir = Vector2.ZERO
+		if not boss.dead:
+			if not R.doubles.is_empty():
+				R._undouble(false)
+			R.act = null
+			R.next = -1
+			if R.worn >= 0.0:
+				R._mask_off(boss, h)
+			if R.clock != 0:
+				R.clock = 0
+				R.hall.goes_on()
+			await _calm(0.8)
+	print("PF LIGHT DONE")
+
+
+## This moment, time stopped: whole; without him; without the hero.
+func _stopped(name: String) -> void:
+	Engine.time_scale = 0.0
+	var bars: Array = []
+	for m in [boss, h]:
+		if m.get("_bar") != null:
+			bars.append([m, m._bar])
+			m._bar = 0.0
+	await M.get_tree().process_frame
+	await M.get_tree().process_frame
+	await _snap(name + "_all")
+	for two in [[boss, "_his"], [h, "_hero"]]:
+		var s: Sprite2D = two[0]._sprite
+		s.visibility_layer = 0
+		await M.get_tree().process_frame
+		await _snap(name + two[1])
+		s.visibility_layer = 1
+	for b in bars:
+		b[0]._bar = b[1]
+	print("PF LIGHT %s: he %s, the hero %s" % [name, M.get_viewport().get_canvas_transform() * Iso.to_screen(boss.world.x, boss.world.y), M.get_viewport().get_canvas_transform() * Iso.to_screen(h.world.x, h.world.y)])
+	Engine.time_scale = 1.0
 
 
 # --- whole fights --------------------------------------------------------------------------------------------------------------------------------------------

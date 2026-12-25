@@ -1,12 +1,12 @@
 // THE PRINCE OF THE NEW FIGHT, BAKED FOR GODOT (src/art/prince_fight.ts), as tools/prince_anew_bake.ts bakes the one before him:
-//   npx tsx tools/prince_fight_bake.ts            all of him; `lists=` or `sides=` only for a look
+//   npx tsx tools/prince_fight_bake.ts            all of him; `lists=` or `sides=` only for a look; `out=` another folder. Then tools/prince_fight_glow.py: where his cloak is in each picture
 // Makes godot/assets/monsters/prince_fight.json and its sheets, a move and a side at a time, one byte a dot; the places FIXED (158 and on) of his list of colours are
 // his cloak (seven tones), its six rents, their edges, and his mask: godot/scripts/prince_fight_show.gd paints those as the fight has it.
 import { spawn } from 'node:child_process';
 import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { EMBER7, PF_LISTS as PA_LISTS, PF_MOVES as PA_MOVES, TIMES, bladePath, paintPf } from '../src/art/prince_fight';
+import { PF_LISTS as PA_LISTS, PF_MOVES as PA_MOVES, TIMES, bladePath, paintPf } from '../src/art/prince_fight';
 import { MASK7 } from '../src/art/prince_anew';
 import { edge } from '../src/art/kit';
 import { ENEMY_RIM } from '../src/art/mkit';
@@ -88,7 +88,7 @@ const dist = (a: number, b: number): number => ((a & 255) - (b & 255)) ** 2 + ((
 INK.forEach((c, i) => near.set(c, i + 1));
 for (const c of cols.slice(FIXED - 1)) near.set(c, INK.reduce((p, q, i) => (dist(c, q) < dist(c, INK[p]) ? i : p), 0) + 1);
 // --- the sheets: a side's quiet lists together, each of its moves by itself
-const dir = 'godot/assets/monsters', NAME = 'prince_fight';
+const dir = arg('out') ?? 'godot/assets/monsters', NAME = 'prince_fight';
 for (const f of readdirSync(dir)) if (new RegExp(`^${NAME}-\\d+\\.png`).test(f)) rmSync(path.join(dir, f));
 const QUIET = ['idle', 'walk'];
 /** Lists taken in together, for one comes right after the other. */
@@ -131,9 +131,11 @@ for (const g of got) {
   }
 }
 writeFileSync(path.join(dir, `${NAME}.json`), JSON.stringify({ mark: 'anew', figure: NAME, sheets, frames, parts, lens, at, groups, times: TIMES, blades: Object.fromEntries(lists.filter((l) => PA_MOVES[l].blade).map((l) => [l, ORDER.map((v) => bladePath(l, v))])) }));
+/** (his cloak as his list of colours has it, for whoever shows him without his own shader: his likeness in the polished floor; the shader's own: prince_fight_show.gd EMBER, the second to the eighth) */
+const COAL7 = ['4e0c1e', '7c1220', 'ac1a1e', 'd8321e', 'f45c26', 'ff8436', 'ffac4a'].map((h) => [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)));
 const ink = new Uint8Array(256 * 4);
 INK.forEach((c, i) => { ink[(i + 1) * 4] = c & 255; ink[(i + 1) * 4 + 1] = (c >> 8) & 255; ink[(i + 1) * 4 + 2] = (c >> 16) & 255; ink[(i + 1) * 4 + 3] = c >>> 24; });
-for (let k = 0; k < 14; k++) for (let i = 0; i < 7; i++) ink.set([...(k < 13 ? EMBER7 : MASK7)[k > 0 && k < 7 ? Math.max(0, i - 1) : i], 255], (FIXED + k * 7 + i) * 4);
+for (let k = 0; k < 14; k++) for (let i = 0; i < 7; i++) ink.set([...(k < 13 ? COAL7 : MASK7)[k > 0 && k < 7 ? Math.max(0, i - 1) : i], 255], (FIXED + k * 7 + i) * 4);
 writeFileSync(path.join(dir, `${NAME}_ink.png`), encodePng(256, 1, Buffer.from(ink)));
 // --- his lists' names and paces, beside every monster's own
 writeFileSync(path.join(dir, `${NAME}_lists.json`), JSON.stringify({ [NAME]: { sides: 8, lists: PA_LISTS.map((l) => ({ name: l, fps: PA_MOVES[l].fps })) } }));

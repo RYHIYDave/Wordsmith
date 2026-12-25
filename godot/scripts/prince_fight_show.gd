@@ -17,11 +17,15 @@ uniform int rents = 0;
 uniform bool bare = false;
 uniform float grey = 0.0;
 uniform float dim = 0.0;
+// (his coals going out as he dies, 0 to 1)
+uniform float cold = 0.0;
 // (where a blade landed on him, on the screen's own floor, and how much of it is left)
 uniform vec3 hit = vec3(0.0);
-// (where his shoulders are on the screen's own floor: from there his cloak burns outward, black at them, white-gold at its hem)
+// (where his shoulders are on the screen's own floor: from there his cloak burns outward)
 uniform vec2 yoke = vec2(0.0);
-const vec3 EMBER[11] = vec3[11](vec3(0.045, 0.02, 0.06), vec3(0.118, 0.027, 0.094), vec3(0.259, 0.039, 0.125), vec3(0.463, 0.059, 0.125), vec3(0.675, 0.102, 0.118), vec3(0.847, 0.196, 0.118), vec3(0.957, 0.361, 0.149), vec3(1.0, 0.56, 0.22), vec3(1.0, 0.76, 0.40), vec3(1.0, 0.89, 0.64), vec3(1.0, 0.97, 0.86));
+// HIS CLOAK IS SCARLET SILK WITH COALS UNDER IT (his drawn page, prince_fight_drawn.ts EMBER7, and two tones hotter): wine in the depth of a fold, scarlet on it, orange where it is
+// stretched over the embers; gold only at rents and hem.
+const vec3 EMBER[10] = vec3[10](vec3(0.165, 0.039, 0.11), vec3(0.306, 0.047, 0.118), vec3(0.486, 0.07, 0.125), vec3(0.675, 0.102, 0.118), vec3(0.847, 0.196, 0.118), vec3(0.957, 0.361, 0.149), vec3(1.0, 0.518, 0.212), vec3(1.0, 0.675, 0.29), vec3(1.0, 0.824, 0.494), vec3(1.0, 0.94, 0.75));
 const vec3 FOG[7] = vec3[7](vec3(0.2, 0.18, 0.30), vec3(0.31, 0.29, 0.41), vec3(0.44, 0.42, 0.53), vec3(0.50, 0.48, 0.59), vec3(0.59, 0.56, 0.66), vec3(0.70, 0.68, 0.76), vec3(0.82, 0.80, 0.88));
 // (a rent open in the cloak, or its edge, at this place of the sheet)
 bool open_at(sampler2D tex, vec2 uv) {
@@ -48,21 +52,26 @@ void fragment() {
 			if (torn && kind < 7) {
 				discard;
 			}
-			vec2 g = floor(world / 2.0);
-			// (embers: brighter tones run through it in patches while it is fanned)
-			float live = rnd(floor(g / vec2(3.0, 2.0)) + floor(TIME * 9.0)) * 1.1 * heat;
-			float far = clamp((length((world - yoke) * vec2(1.0, 1.06)) - 14.0) / 84.0 + 0.10 * (rnd(floor(g / vec2(4.0, 3.0))) - 0.5), 0.0, 1.15);
-			float t = -1.2 + 8.2 * far + (float(tone) - 3.0) * 0.85 + (heat - 0.30) * 2.6 + (live > 0.86 ? 1.0 : 0.0);
+			vec2 g = floor((world - yoke) / 2.0);
+			float far = clamp((length((world - yoke) * vec2(1.0, 1.06)) - 10.0) / 96.0, 0.0, 1.0);
+			// (the embers: small patches that brighten and crawl down the folds, more of them the hotter it is)
+			float beat = TIME * 5.0;
+			float live = mix(rnd(floor(g / vec2(3.0, 2.0)) + floor(beat)), rnd(floor(g / vec2(3.0, 2.0)) + floor(beat) + 1.0), fract(beat));
+			float hot = max(heat, 0.0);
+			float t = 0.25 + float(tone) * 0.98 + far * 1.1 + heat * 1.4 + (live > 0.80 - 0.25 * hot + cold && tone > 1 ? 0.9 : 0.0) - 1.05 * cold;
 			if (torn) {
-				t = 9.0 + 1.4 * rnd(floor(g / 2.0) + floor(TIME * 6.0));
-			} else if (rents > 0) {
-				// (the cloth round a rent glows with it, and breathes)
+				t = 8.0 + 1.2 * rnd(floor(g / 2.0) + floor(TIME * 6.0)) - 5.0 * cold;
+			} else {
 				vec2 q = TEXTURE_PIXEL_SIZE * 3.0;
-				if (open_at(TEXTURE, UV + vec2(q.x, 0.0)) || open_at(TEXTURE, UV - vec2(q.x, 0.0)) || open_at(TEXTURE, UV + vec2(0.0, q.y)) || open_at(TEXTURE, UV - vec2(0.0, q.y))) {
-					t = max(t, 7.4 + 0.8 * sin(TIME * 6.0) + 0.6 * live);
+				// (its hem, a dot or two of gold where it ends: that much nearer the coals)
+				if (far > 0.55 && texture(TEXTURE, UV + vec2(0.0, q.y * 0.67)).r < 0.002) t += 1.6 * (1.0 - cold);
+				// (the cloth round a rent glows with it, and breathes)
+				if (rents > 0 && cold < 0.4 && (open_at(TEXTURE, UV + vec2(q.x, 0.0)) || open_at(TEXTURE, UV - vec2(q.x, 0.0)) || open_at(TEXTURE, UV + vec2(0.0, q.y)) || open_at(TEXTURE, UV - vec2(0.0, q.y)))) {
+					t = max(t, 6.8 + 0.8 * sin(TIME * 6.0) + 0.6 * live);
 				}
 			}
-			c = vec4(EMBER[clamp(int(floor(t + 0.5)), 0, 10)], 1.0);
+			t = min(t, 8.6);
+			c = vec4(EMBER[clamp(int(floor(t + 0.5)), 0, 9)], 1.0);
 		}
 	}
 	if (i > 0 && i < 158 && dot(c.rgb, vec3(0.34)) < 0.42 && c.b >= c.r * 0.9) {
@@ -72,7 +81,7 @@ void fragment() {
 		c.rgb = rim ? vec3(0.44, 0.52, 0.86) : c.rgb * 0.68;
 	}
 	float l = dot(c.rgb, vec3(0.3, 0.59, 0.11));
-	c.rgb = mix(c.rgb, vec3(l * 0.98, l * 0.98, l * 1.08), grey) * (1.0 - 0.6 * dim);
+	c.rgb = mix(c.rgb, vec3(l * 0.98, l * 0.98, l * 1.08), grey) * (1.0 - 0.28 * dim);
 	if (hit.z > 0.0 && i > 0) {
 		float d = length((floor(world) - hit.xy) * vec2(1.0, 1.15));
 		c.rgb = mix(c.rgb, vec3(1.0, 0.96, 0.86), step(d + 9.0 * rnd(floor(world / 2.0)), 24.0 * hit.z) * 0.85);
@@ -140,7 +149,23 @@ static func tell(mat: ShaderMaterial, m) -> void:
 	if h != null and is_instance_valid(h):
 		mat.set_shader_parameter("grey", h.grey * (0.85 if r.get("clock") == null or r.doing() != "caught" else 0.35))
 		mat.set_shader_parameter("dim", h.gloom if m.dead else 0.0)
+		mat.set_shader_parameter("cold", h.cold() if m.dead else 0.0)
 		mat.set_shader_parameter("hit", h.hit_on(m))
+
+
+## Where his cloak is in the picture he shows (tools/prince_fight_glow.py): [its middle across, up and down, its lowest dot, hundreds of dots], from the floor point he stands on.
+static var _glow := {}
+static func glow_of(sprite: Sprite2D) -> Array:
+	var tex = sprite.texture
+	if not (tex is AtlasTexture) or tex.atlas == null:
+		return []
+	if _glow.is_empty():
+		var j: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words(DIR + DRAWN + ".json"))
+		var g: Array = JSON.parse_string(preload("res://scripts/ink.gd").words(DIR + DRAWN + "_glow.json"))
+		for i in g.size():
+			var f: Array = j["frames"][i]
+			_glow["%s:%d:%d" % [str(j["sheets"][int(f[0])]).get_basename(), f[1], f[2]]] = g[i]
+	return _glow.get("%s:%d:%d" % [str(tex.atlas.resource_path).get_file().get_basename(), tex.region.position.x, tex.region.position.y], [])
 
 
 ## What he may show next, taken in ahead (monsters.gd): from the side he is seen from and the two beside it.

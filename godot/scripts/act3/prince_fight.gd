@@ -231,9 +231,9 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 			want = 0.7
 		"bow", "down", "still":
 			want = 0.0
-		# (all six gone cold: only the torn edges of one still burn)
+		# (all six burn low, one as the other: only the torn edges of one are gold)
 		"choose":
-			want = -0.95
+			want = -0.25
 		_:
 			want = 0.12 if mode != "walk" else 0.35
 	want += 0.12 * ph
@@ -504,6 +504,7 @@ func _three(m, t0: float, t1: float, hero) -> void:
 		if hall != null:
 			if hall != null:
 				hall.beat(3, _spot, BLAZE)
+				hall.lane(m.world, _spot + m.face * float(REACH["past"]), float(REACH["half"]) + HERO_R * 0.5, BLAZE)
 	if crossed(t0, t1, float(T3["off"]) - 0.02):
 		sound(m, "prince_lunge", 1.0)
 		preload("res://scripts/boss_voices.gd").cry(m, "effort")
@@ -830,9 +831,13 @@ func _undouble(fall: bool) -> void:
 func _all(m, t0: float, t1: float, hero) -> void:
 	if t0 <= 0.0:
 		_round = _round.lerp(hero.world, 1.0) if hero.world.distance_to(_round) < 2.2 else _round
+		if hall != null:
+			hall.ring(_round, 2.0, 0.65)
 	# (their points follow him for a quarter of a second; then the light lies where they will meet, and he must be out of it)
 	elif t1 < 0.24:
 		_round = _round.lerp(hero.world, 0.4)
+		if hall != null:
+			hall.ring_at(_round)
 	if crossed(t0, t1, 0.24) and hall != null:
 		hall.beat(3, _round, 0.41)
 	if crossed(t0, t1, 0.55):

@@ -8,6 +8,7 @@ extends Node2D
 
 const Iso := preload("res://scripts/iso.gd")
 const Show := preload("res://scripts/prince_fight_show.gd")
+const Fog := preload("res://scripts/prince_fog.gd")
 const ROOM := Rect2(114.0, 24.0, 21.0, 18.0)
 ## The room's windows as masque_anew.ts lays them: [the wall (1 the clock's, along y; 0 the far one), where along it].
 const WINDOWS := [Vector2(114.0, 26.0), Vector2(114.0, 39.5), Vector2(116.1, 24.0), Vector2(120.3, 24.0), Vector2(124.5, 24.0), Vector2(128.7, 24.0), Vector2(132.9, 24.0)]
@@ -45,6 +46,8 @@ var _g_t := 0.0
 var _path := PackedVector2Array()
 ## (how far the camera has come closer for the dance; the light of three windows gathered on the pair)
 var _near := 0.0
+## (and how far it has gone back for the clock's stroke, so that the clock, the hero and he are in one picture)
+var _far := 0.0
 var _sheet: Node2D
 var _swept: Array = []
 var _was := Vector2.ZERO
@@ -54,6 +57,8 @@ var _fly := {}
 var _hit := Vector3.ZERO
 var _hit_of = null
 var _end := -1.0
+## (his cloak lies on the floor, for so long; below 0: not yet)
+var _lies := -1.0
 var _db := {}
 static var _shader: Shader
 static var _blades = null
@@ -170,6 +175,7 @@ void fragment() {
 			if is_instance_valid(s):
 				s.queue_free()
 		_near = 0.0
+		_far = 0.0
 		_look(0.0)
 		if place != null and is_instance_valid(place) and place.has_method("fought"):
 			place.fought(0.0)
@@ -215,9 +221,25 @@ func beat(n: int, to: Vector2, secs := 0.16) -> void:
 		best = 2 + randi() % 5 if out.size() >= 7 else [0, 1, 2, 3, 4, 5, 6].filter(func(i): return not out.has(i))[0]
 	if n == 1:
 		_beats.clear()
-	_beats.append([WINDOWS[best], to, [0.0, 0.34, 0.5, 1.0][n], 0.0, secs, [0.0, 0.32, 0.32, 0.55][n]])
+	_beats.append([WINDOWS[best], to, [0.0, 0.55, 0.75, 1.0][n], 0.0, secs, [0.0, 0.32, 0.32, 0.55][n]])
 	if _beats.size() > 3:
 		_beats.pop_front()
+
+
+## WHERE HE WILL STRIKE, on the floor from the moment it is settled till it has fallen, all of it and nothing more: a lane from `a` to `b`, `half` wide to each side; a round of `r` tiles
+## about `at` (`follows`: the hero, for so long). The third window's light: faint, then clear, then burning. (masque_anew.gd `black_room`)
+var _sign := {}
+func lane(a: Vector2, b: Vector2, half: float, secs: float) -> void:
+	_sign = {"a": a, "b": b, "half": half, "t": 0.0, "secs": secs}
+
+
+func ring(at: Vector2, radius: float, secs: float) -> void:
+	_sign = {"at": at, "r": radius, "t": 0.0, "secs": secs}
+
+
+func ring_at(at: Vector2) -> void:
+	if _sign.has("at"):
+		_sign["at"] = at
 
 
 func _tell_place(gone: Array) -> void:
@@ -298,16 +320,18 @@ func _draw_hand() -> void:
 	var hot := _cut_t < 0.3
 	var dark := Color(0.93, 0.27, 0.13, 0.95) if hot else Color(0.02, 0.01, 0.05, 0.82 if _sweeps >= 0.0 else 0.66)
 	var rim := Color(1.0, 0.78, 0.42) if hot else Color(0.86, 0.26, 0.16, 0.95)
-	var parts := [[P.call(0.0, -0.2), P.call(0.58, -0.13), P.call(0.58, 0.13), P.call(0.0, 0.2)], [P.call(0.77, -0.55), P.call(1.0, 0.0), P.call(0.77, 0.55)]]
+	# (a clock's own hand, the length of the hall: a broad shaft from the clock's foot, a ring, a great pointed head)
+	var parts := [[P.call(0.0, -0.36), P.call(0.56, -0.2), P.call(0.56, 0.2), P.call(0.0, 0.36)], [P.call(0.80, -1.05), P.call(1.0, 0.0), P.call(0.80, 1.05), P.call(0.83, 0.0)]]
 	var outer := PackedVector2Array()
 	var inner := PackedVector2Array()
-	for i in 25:
-		var q := TAU * i / 24.0
-		var rad := 0.1 * L / 15.5 * 15.5 * 0.68
-		outer.append(P.call(0.675 + cos(q) * rad / L, sin(q) * rad))
-		inner.append(P.call(0.675 + cos(q) * rad * 0.56 / L, sin(q) * rad * 0.56))
-	for i in 24:
+	for i in 33:
+		var q := TAU * i / 32.0
+		outer.append(P.call(0.68 + cos(q) * 1.75 / L, sin(q) * 1.45))
+		inner.append(P.call(0.68 + cos(q) * 1.12 / L, sin(q) * 0.86))
+	for i in 32:
 		_quad([outer[i], outer[i + 1], inner[i + 1], inner[i]], dark)
+	_quad([P.call(0.68 - 1.70 / L, -0.22), P.call(0.68 - 1.05 / L, -0.22), P.call(0.68 - 1.05 / L, 0.22), P.call(0.68 - 1.70 / L, 0.22)], dark)
+	_quad([P.call(0.68 + 1.05 / L, -0.22), P.call(0.84, -0.22), P.call(0.84, 0.22), P.call(0.68 + 1.05 / L, 0.22)], dark)
 	for q in parts:
 		_quad(q, dark)
 	var w := 3.0 if hot else 2.0
@@ -339,7 +363,16 @@ func _guest(i: int) -> Dictionary:
 	var s := Sprite2D.new()
 	s.material = Show.ink(Show.FX)
 	m.mgr.stands.add_child(s)
-	return {"s": s, "at": Vector2.ZERO, "look": LOOKS[i % 4], "f": randf() * 12.0, "face": Vector2(1, 0), "do": "turn", "t": 0.0}
+	# (and the guest upside down in the polished floor)
+	var low: Sprite2D = null
+	if place != null and is_instance_valid(place) and place.has_method("told"):
+		low = Sprite2D.new()
+		low.material = place._cast_of(1, Show._inks[Show.FX], true)
+		place._cast.add_child(low)
+		s.tree_exiting.connect(func() -> void:
+			if is_instance_valid(low):
+				low.queue_free())
+	return {"s": s, "low": low, "at": Vector2.ZERO, "look": LOOKS[i % 4], "f": randf() * 12.0, "face": Vector2(1, 0), "do": "turn", "t": 0.0}
 
 
 ## They leave the walls: five of them, from as far off as the hall lets them.
@@ -427,6 +460,16 @@ func _step_guests(dt: float) -> void:
 		s.position = Iso.to_screen(g["at"].x, g["at"].y)
 		var low := 1.0 - 0.55 * gloom
 		s.self_modulate = Color(low, low, low).lerp(Color(0.62, 0.62, 0.70), grey * 0.8)
+		if g["low"] != null and is_instance_valid(g["low"]):
+			var u: Sprite2D = g["low"]
+			u.texture = s.texture
+			u.centered = false
+			u.region_enabled = true
+			u.region_rect = s.region_rect
+			u.offset = s.offset
+			u.visible = s.modulate.a > 0.5 and _end < 0.0
+			u.self_modulate = Color(0.5, 1, 1)
+			u.transform = Transform2D(Vector2(1, 0), Vector2(0, -1), s.position)
 	if _g_state == "go" and _g_t > 1.2:
 		send_guests(true)
 
@@ -538,14 +581,22 @@ func _look(dt: float) -> void:
 	var hero = m.mgr.hero if is_instance_valid(m) else null
 	if hero == null or not is_instance_valid(hero) or hero._cam == null:
 		return
-	var was := _near
+	var was := _near + _far
 	_near = move_toward(_near, 1.0 if r.doing() == "hold" and not m.dead and hero.alive and m.cine == null else 0.0, dt * 3.4) if dt > 0.0 else 0.0
-	if _near <= 0.0 and was <= 0.0 and dt > 0.0:
+	_far = move_toward(_far, 1.0 if r.clock > 0 and not m.dead and hero.alive and m.cine == null else 0.0, dt * 1.5) if dt > 0.0 else 0.0
+	if _near + _far <= 0.0 and was <= 0.0 and dt > 0.0:
 		return
 	var k := _near * _near * (3.0 - 2.0 * _near)
-	hero._cam.zoom = Vector2.ONE * (1.0 + k / 3.0)
+	var j := _far * _far * (3.0 - 2.0 * _far)
+	var clock: Vector2 = Iso.to_screen(CLOCK_AT.x, CLOCK_AT.y)
+	var him: Vector2 = Iso.to_screen(m.world.x, m.world.y)
+	var box := Rect2(hero.position, Vector2.ZERO).expand(hero.position - Vector2(0, 80)).expand(him).expand(him - Vector2(0, 120)).expand(clock).expand(clock - Vector2(0, 176)).grow(26.0)
+	var z := clampf(minf(1266.0 / box.size.x, 584.0 / box.size.y), 0.78, 1.0)
+	hero._cam.zoom = Vector2.ONE * (1.0 + k / 3.0) * lerpf(1.0, z, j)
 	if dt > 0.0:
 		hero._cam.offset += (Iso.to_screen(r._mid.x, r._mid.y) + Vector2(0, -22) - hero.position) * k
+		var half := Vector2(633.0, 292.0) / z - Vector2(70.0, 90.0)
+		hero._cam.offset += (box.get_center() - hero.position).clamp(-half, half) * j
 
 
 func _sweep(dt: float) -> void:
@@ -655,12 +706,65 @@ func midnight(him) -> void:
 			var g := _guest(i)
 			g["at"] = within(him.world + Vector2.from_angle(TAU * i / GUESTS + 0.7) * 4.6, 0.6)
 			g["to"] = g["at"]
+			g["new"] = true
 			_guests.append(g)
 	_g_state = "end"
 	for g in _guests:
 		g["to"] = g["at"]
 		g["t"] = 0.0
-		(g["s"] as Sprite2D).modulate.a = 1.0
+		(g["s"] as Sprite2D).modulate.a = 0.0 if g.has("new") else 1.0
+
+
+## How far his coals have gone out, 0 to 1: they burn till the grey is out of him.
+func cold() -> float:
+	return clampf((_end - 1.2) / 1.8, 0.0, 1.0) if _end >= 0.0 else 0.0
+
+
+## WHAT LIGHTS THE FLOOR (masque_anew.gd `black_room`): the windows and how they flare, the coals of his cloak where it is in this very picture, the hero, the sign of a blow, the stroke's grey.
+var _flick := 0.0
+func _light_floor(dt: float) -> void:
+	if not _sign.is_empty():
+		_sign["t"] = float(_sign["t"]) + dt
+		if _sign["t"] > float(_sign["secs"]) + 0.12 or m.dead or r.clock == 2:
+			_sign = {}
+	if place == null or not is_instance_valid(place) or not place.has_method("told"):
+		return
+	_pane.visible = false
+	var flare := PackedFloat32Array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+	for b in _beats:
+		var k: float = smoothstep(0.0, 1.0, float(b[3]) / float(b[4])) if b[3] < b[4] else clampf(1.0 - (float(b[3]) - float(b[4])) / float(b[5]), 0.0, 1.0)
+		var w := WINDOWS.find(b[0])
+		if w >= 0:
+			flare[w] = maxf(flare[w], (minf(1.0, 3.0 * k) if b.size() > 6 else k) * float(b[2]))
+	var hero = m.mgr.hero
+	var gone := clampf(out.size() / 7.0, 0.0, 1.0)
+	var coat := Vector4.ZERO
+	var hot := maxf(0.0, r.heat)
+	_flick = fposmod(_flick + dt * 7.0, 1000.0)
+	var fire := 1.0 + 0.05 * sin(floorf(_flick) * 2.4)
+	var stood: Vector2 = m.world
+	if r.doing() == "choose" or r.doing() == "which" or r.doing() == "all":
+		# (six of them round one place: one ring of light)
+		stood = r._round
+		coat = Vector4(stood.x, stood.y, (0.72 + 0.25 * hot) * fire, 4.6)
+	elif m.cine == null and _lies < 0.0:
+		var g: Array = Show.glow_of(m._sprite)
+		if not g.is_empty() and g[3] > 0:
+			var off := Vector2(float(g[0]), 0.75 * float(g[2])).limit_length(84.0)
+			var p := Vector2(off.x / 32.0 + off.y / 16.0, off.y / 16.0 - off.x / 32.0) * 0.5
+			coat = Vector4(m.world.x + p.x, m.world.y + p.y, (0.70 + 0.42 * hot + 0.18 * gone) * fire * clampf(0.75 + float(g[3]) / 160.0, 0.75, 1.15), 2.5 + 0.7 * hot + 0.7 * gone)
+	coat.z *= (1.0 - 0.9 * grey) * (1.0 - cold())
+	var aim := Vector4.ZERO
+	var aim_as := Vector2(0.0, -1.0)
+	var rose := Vector4(0.0, 0.0, 0.0, -1.0)
+	if not _sign.is_empty():
+		var k := clampf(float(_sign["t"]) / float(_sign["secs"]), 0.0, 1.0)
+		if _sign.has("a"):
+			aim = Vector4(_sign["a"].x, _sign["a"].y, _sign["b"].x, _sign["b"].y)
+			aim_as = Vector2(_sign["half"], k)
+		else:
+			rose = Vector4(_sign["at"].x, _sign["at"].y, _sign["r"], k)
+	place.told({"coat": coat, "feet": Vector4(stood.x, stood.y, hero.world.x, hero.world.y), "flare": flare, "drained": grey, "night": gloom, "aim": aim, "aim_as": aim_as, "rose": rose})
 
 
 func _process(dt: float) -> void:
@@ -685,6 +789,15 @@ func _process(dt: float) -> void:
 				put_out()
 		if was < 1.0 and _end >= 1.0:
 			r.sound(m, "prince_fog", 0.8)
+			var fog := Fog.new()
+			fog.position = Iso.to_screen(m.world.x, m.world.y) + Vector2(0, 3)
+			fog.lift = 88.0
+			m.mgr.stands.add_child(fog)
+		for g in _guests:
+			if g.has("new") and _end < 1.0:
+				(g["s"] as Sprite2D).modulate.a = clampf(_end / 0.5, 0.0, 1.0)
+		if was < 3.1 and _end >= 3.1:
+			_lies = 0.0
 		gloom = clampf((_end - 0.3) / 1.6, 0.0, 1.0)
 		if _end > 6.5:
 			gloom = maxf(0.0, gloom - (_end - 6.5) * 0.5)
@@ -709,12 +822,13 @@ func _process(dt: float) -> void:
 		hard[i] = maxf(0.02, k) * float(b[2]) * (1.0 - 0.8 * grey)
 	_mat.set_shader_parameter("blaze", on)
 	_mat.set_shader_parameter("hard", hard)
+	_light_floor(dt)
 	var warm: float = (0.35 + 0.65 * maxf(0.0, r.heat)) * (1.0 - 0.7 * grey) if not m.dead else maxf(0.0, 0.6 - _end * 0.3)
 	_mat.set_shader_parameter("his", Vector3(m.world.x, m.world.y, warm if m.cine == null else 0.0))
 	var dark := clampf(out.size() / 7.0, 0.0, 1.0)
 	_mat.set_shader_parameter("lamp", dark)
 	if place != null and is_instance_valid(place) and place.has_method("fought"):
-		place.fought(1.0 if m.cine == null and not m.waits and _end < 0.0 else 0.0)
+		place.fought(1.0 if m.cine == null and not m.waits and _end < 9.0 else 0.0)
 	_mat.set_shader_parameter("hero", Vector3(hero.world.x, hero.world.y, 0.45 + 0.55 * maxf(dark, gloom)))
 	_hand.queue_redraw()
 	_step_guests(dt)
