@@ -606,7 +606,7 @@ func _tells() -> void:
 		line["flown"] = [snappedf(wide.position.x, 0.1), snappedf(wide.position.y, 0.1), snappedf(wide.end.x, 0.1), snappedf(wide.end.y, 0.1)]
 		for k in G["pics"]:
 			var n = G["pics"][k]
-			if is_instance_valid(n) and n.visible:
+			if is_instance_valid(n) and n.visible and n is Show.Pic:
 				var q := {"pos": [n.position.x, n.position.y], "at": [n.at.x, n.at.y], "src": [n.src.position.x, n.src.position.y, n.src.size.x, n.src.size.y]}
 				if n.own != null:
 					q["place"] = v3.call(n.own.get_shader_parameter("at"))
