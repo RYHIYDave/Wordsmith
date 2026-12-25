@@ -119,6 +119,11 @@ func told(e: Dictionary, fx) -> void:
 	if things() != null:
 		var p := Vector2(e.get("x", 0.0), e.get("y", 0.0))
 		match str(e["t"]):
+			"cnStamp":
+				# (his back foot comes down behind the gun: chips and wet dust from under it)
+				fx.spray(e["x"], e["y"], 9, PackedColorArray([Color("#c9c6d6"), Color("#8d8ba4"), Color("#5c5a78")]), 2.2, 34.0, 4.0)
+				if fx.Kit.ON:
+					fx.kit.pile("stone").slabs(p, 3, Vector2.ZERO, 70.0, 3.0)
 			"cnKeg":
 				# (it lands with a thump: chips of the floor from under it)
 				kit.h.kick(1.0)

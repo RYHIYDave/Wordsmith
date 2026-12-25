@@ -58,6 +58,7 @@ func _aim(hold, dt: float) -> void:
 ## (where the ring lay as he let go, and the way he looked)
 var _there := Vector2.INF
 var _from := 0.0
+var _stamped := false
 
 
 func plants() -> bool:
@@ -68,6 +69,7 @@ func plants() -> bool:
 	_there = spot()
 	_from = h.face.angle()
 	_which_foot()
+	_stamped = false
 	st = "plant"
 	t = 0.0
 	return true
@@ -76,6 +78,10 @@ func plants() -> bool:
 func planted(_dt: float) -> bool:
 	var k := clampf(t / SWINGS, 0.0, 1.0)
 	h._turn(Vector2.from_angle(lerp_angle(_from, dir.angle(), k)))
+	# (his back foot comes down as he is round)
+	if k >= 1.0 and not _stamped:
+		_stamped = true
+		h.kit._say({"t": "cnStamp", "x": h.world.x - dir.x * 0.5, "y": h.world.y - dir.y * 0.5})
 	return t >= PLANTS - 0.0001
 
 

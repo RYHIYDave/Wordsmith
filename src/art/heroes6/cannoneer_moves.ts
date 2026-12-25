@@ -414,6 +414,6 @@ const LIFTS = [0, 12].map((f0) => lift(`big_lift_${f0}`, RUN.keys[f0 === 0 ? 0 :
 const TAKES = [lift('big_take', down(15, -4.5, { em: 0.5 }), BIG_WALK, 1, UP, ROUND_IT), lift('big_take_3', LAID, BIG_WALK_3, 1, UP)];
 const SETS = [0, 12].flatMap((f0) => [stop(`big_set_${f0}`, BIG_WALK, f0, down(15, -4.5, { em: 0.5 }), [0, 0.2, 0.5, 0.78, 0.95], ROUND_IT), stop(`big_set_3_${f0}`, BIG_WALK_3, f0, LAID, [0, 0.2, 0.5, 0.78, 0.95])]);
 /** LET GO: he swings round (the game turns him through the sides between), the gun coming down off his shoulder, his back foot up and STAMPED, and he is behind it. */
-const PLANTS = [0, 12].map((f0) => stop(`big_plant_${f0}`, BIG_WALK_3, f0, LAID, [0.12, 0.35, 0.66, 0.92], { pz: 2.4, pitch: -5 }, 11, 0.8));
+const PLANTS = [0, 12].map((f0) => stop(`big_plant_${f0}`, BIG_WALK_3, f0, LAID, [0.12, 0.35, 0.62, 1], { pz: 4.4, pitch: -9, roll: -3 }, 17, 0.8));
 
 export const CN_MOVES: Record<string, CnMove> = Object.fromEntries([STAND, STAND_HITCH, STAND_WIPE, RUN, TOWN_STAND, TOWN_WALK, TAP1, TAP2, TAP3, HOLD, ROLL, BIG_IN, BIG_1, BIG_2, BIG_3, BIG_GO, BIG_END, STRUCK_F, STRUCK_B, FALL, READY, BIG_WALK, BIG_WALK_2, BIG_WALK_3, ...LIFTS, ...TAKES, ...SETS, ...PLANTS].map((m) => [m.name, m]));

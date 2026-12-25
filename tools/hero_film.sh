@@ -4,6 +4,7 @@
 WHO=$1; OUT=$(realpath -m "$2"); shift 2; HERE=$(cd "$(dirname "$0")/.." && pwd); RUN=${KEEP:-$(mktemp -d)}; mkdir -p "$OUT" "$RUN"; RUN=$(realpath "$RUN")
 case $WHO in
   cannoneer) STAGE="--floor=floor11 --spot=91.5,61.5 --guests=floor2v3 --kinds=${KINDS:-skeleton,archer,skeleton,cultist}";;
+  cannoneer_walks) WHO=cannoneer; STAGE="--scene=walks --floor=floor11 --spot=95,58 --guests=floor2v3 --kinds=skeleton,archer,skeleton,cultist";;
   assassin) STAGE="--floor=floor6 --laying=floor6v3_n2 --spot=${SPOT:-108,74} --way=-8 --kinds=${KINDS:-dagger,cultist}";;
   necromancer) STAGE="--floor=floor13 --spot=${SPOT:-28.7,82.7} --guests=floor7v3 --kinds=${KINDS:-cultist,dagger,cultist,priest}";;
   tinkerer) STAGE="--floor=floor8 --laying=floor8v3_n1 --spot=${SPOT:-26.3,46.3} --kinds=${KINDS:-cultist,dagger,cultist,priest}";;
