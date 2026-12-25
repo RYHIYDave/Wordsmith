@@ -6,8 +6,8 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 PAGE, OLD, NEW, OUT = sys.argv[1:5]; os.makedirs(OUT, exist_ok=True)
 F = lambda n: ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', n)
-M = [('look', 'p_look', 'look'), ('rap', 'p_rap_down', 'rap_down'), ('lens', 'p_lens', 'lens'), ('needle_red', 'p_red', 'red'), ('red_arm', 'p_club', 'club_up'), ('green', 'p_green', 'green'),
-     ('blue', 'p_blue', 'blue'), ('leeches', 'p_leeches', 'leeches'), ('bed', 'p_bed', 'bed_run'), ('operation', 'p_op', 'op_down'), ('end_held', 'p_end_held', 'end_held2'), ('end_bed', 'p_end_bed', 'end_bed'), ('end_day', 'p_end_day', 'end_day')]
+M = [('look', 'p_look', 'look'), ('rap', 'p_rap_down', 'rap_hit'), ('lens', 'p_lens', 'lens'), ('needle_red', 'p_red', 'red'), ('red_arm', 'p_club', 'club_up'), ('green', 'p_green', 'green'),
+     ('blue', 'p_blue', 'blue'), ('leeches', 'p_leeches', 'leeches'), ('bed', 'p_bed', 'bed_run'), ('operation', 'p_op', 'op'), ('end_held', 'p_end_held', 'end_held2'), ('end_bed', 'p_end_bed', 'end_bed'), ('end_day', 'p_end_day', 'end_day')]
 W, H = 1266, 585
 def page(n):
     im = Image.open(f'{PAGE}/{n}.png').convert('RGB'); k = min(W / im.width, H / im.height); im = im.resize((round(im.width * k), round(im.height * k)), 0)
@@ -36,5 +36,5 @@ for i, n in enumerate(S): x, y = 6 + i % 2 * (W + 6), 6 + i // 2 * (H + 28); d.t
 o.save(f'{OUT}/signs.jpg', quality=88)
 def num(im): g = np.asarray(im.convert('L')).astype(float); return f'{np.median(g):.0f} / {np.percentile(g, 90):.0f} / {100 * (g < 40).mean():.0f} %'
 print('| moment | page | before | now |\n|---|---|---|---|')
-for n, (a, b, c) in rows:
-    a = a.crop((0, 28, W, H - 28)); print(f'| {n} | {num(a)} | {num(b)} | {num(c)} |')
+for (n, p, _), (_, (a, b, c)) in zip(M, rows):
+    a = Image.open(f'{PAGE}/{p}.png'); print(f'| {n} | {num(a)} | {num(b)} | {num(c)} |')
