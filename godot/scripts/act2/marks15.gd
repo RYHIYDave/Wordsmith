@@ -14,6 +14,7 @@ extends RefCounted
 const Iso := preload("res://scripts/iso.gd")
 const GP := preload("res://scripts/act2/gp.gd")
 const A1 := preload("res://scripts/act1/act1.gd")
+const CityTwo := preload("res://scripts/city_two.gd")
 const WB := preload("res://scripts/act2/bookwarden.gd")
 
 const FLAME: Array[Color] = [Color("#7a1058"), Color("#c0206a"), Color("#ff4f8a"), Color("#ffb070"), Color("#fff0a0")]
@@ -98,6 +99,10 @@ static func stands(P, p: Dictionary) -> void:
 		var b := WB.book_at(i, float(p["t"]), p["aims"], r)
 		var w := A1.beside(at, f, hand, b["x"], b["y"])
 		var name := "wb_book_%d_%d_%d" % [int(b["cover"]), 1 if b["lying"] else 0, 0 if b["flying"] else 1]
+		if preload("res://scripts/hold_list.gd").anew(CityTwo.CITY_TWO_ANEW, "bookwarden"):
+			var k := int(b["cover"])
+			CityTwo.loose(P, p, "fx_b%d" % i, "rubble", 36 + k if b["lying"] else k * 12 + posmod(int(float(b["spin"]) / TAU * 12.0), 12), w, float(b["z"]))
+			continue
 		if not P.has_film(name):
 			continue
 		var q := posmod(GP.rnd((float(b["spin"]) / TAU) * 24.0), 24)
@@ -115,6 +120,9 @@ static func draw(P, p: Dictionary) -> void:
 				var s: Dictionary = src.h2.a1
 				_pool(P, src.world.x, src.world.y, float(s.get("vx", 0.0)), float(s.get("vy", 0.0)), float(s.get("pt", 0.0)))
 		"bookwarden:mark":
+			if preload("res://scripts/hold_list.gd").anew(CityTwo.CITY_TWO_ANEW, "bookwarden"):
+				CityTwo.gives(P, "dint", Vector2(p["x"], p["y"]), t, MARK_FOR)
+				return
 			_tome(P, float(p["x"]), float(p["y"]), float(p["fx"]), float(p["fy"]), t)
 
 

@@ -163,7 +163,7 @@ static func stones(tex: Texture2D, put: Callable) -> Texture2D:
 	if src.is_compressed():
 		src.decompress()
 	src.convert(Image.FORMAT_RGBA8)
-	var add: Image = (load(SHEET) as Texture2D).get_image()
+	var add: Image = (load(preload("res://scripts/items_anew.gd").file(SHEET)) as Texture2D).get_image()
 	if add.is_compressed():
 		add.decompress()
 	add.convert(Image.FORMAT_RGBA8)

@@ -2,7 +2,7 @@
 // card and his three reflections, by the heroes' and the monsters' own bake pages with the new painter's switch on, each sheet read back and checked dot
 // for dot against what was painted. His groups go to godot/assets/heroes/<group>-anew.json and -N.png (the class card's group is `cards-anew`), with his
 // new tails' colours in them (`tails`); the reflections, and the Ranger's and the Mage's, to godot/assets/monsters/<name>_anew.json and -N.png. godot/scripts/hero.gd WARRIOR_ANEW shows them.
-//   node tools/warrior_anew_bake.mjs [group,group,...]      (a reflection: reflection, reflection:1 the Ranger's, :2 the Mage's, :6, :7; none named: all. BAKE_JOBS: how many at once, 3)
+//   node tools/warrior_anew_bake.mjs [group,group,...]      (a reflection: reflection, reflection:1 the Ranger's, :2 the Mage's, :4 the Tinkerer's, :6, :7; none named: all. BAKE_JOBS: how many at once, 3)
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,8 +11,8 @@ import { encodePng } from './png.mjs';
 import { godotLayout } from './godot_layout.mjs';
 
 const HEROES = path.join(ROOT, 'godot/assets/heroes'), MONSTERS = path.join(ROOT, 'godot/assets/monsters');
-// (the Warrior's three; the Ranger's and the Mage's, painted anew too)
-const REFLECTIONS = ['reflection', 'reflection:1', 'reflection:2', 'reflection:6', 'reflection:7'];
+// (the Warrior's three; the Ranger's, the Mage's, the Tinkerer's and the Brawler's, painted anew too)
+const REFLECTIONS = ['reflection', 'reflection:1', 'reflection:2', 'reflection:4', 'reflection:5', 'reflection:6', 'reflection:7'];
 const [code, mirror] = await Promise.all(['bake_warrior_anew_page', 'bake_reflection_anew_page'].map((p) => bundle(`src/dev/${p}.ts`, { define: RELEASE_DEFINES })));
 const markOf = (c) => createHash('sha256').update(c).digest('hex').slice(0, 12);
 const { chromium } = load('playwright');

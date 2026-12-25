@@ -23,8 +23,10 @@
 extends RefCounted
 
 const Ink := preload("res://scripts/ink.gd")
+const MountainTwo := preload("res://scripts/act1/mountain_two.gd")
 
 const Iso := preload("res://scripts/iso.gd")
+const SmallTrolls := preload("res://scripts/small_trolls.gd")
 const FmPaint := preload("res://scripts/fm_paint.gd")
 const A1 := preload("res://scripts/act1/act1.gd")
 const QG := preload("res://scripts/act1/qgolem.gd")
@@ -48,8 +50,8 @@ const BOLT := {"white": Color("#fff6ff"), "pale": Color("#e6c8ff"), "violet": Co
 
 ## (THE BOSSES OF FLOORS 6 TO 9: their marks are stepped and drawn by scripts of their own, by the first word of the mark's
 ## name: act1/unfinished_marks.gd, queen_marks.gd, cantor_marks.gd, stag_marks.gd)
-const OWN := {"unfinished": preload("res://scripts/act1/unfinished_marks.gd"), "queen": preload("res://scripts/act1/queen_marks.gd"),
-	"cantor": preload("res://scripts/act1/cantor_marks.gd"), "stag": preload("res://scripts/act1/stag_marks.gd"),
+const OWN := {"golem": preload("res://scripts/act1/golem_hurl.gd"), "unfinished": preload("res://scripts/act1/unfinished_marks.gd"), "queen": preload("res://scripts/act1/queen_marks.gd"),
+	"cantor": preload("res://scripts/act1/cantor_marks.gd"), "cantorf": preload("res://scripts/act1/cantor_fight_fx.gd"), "stag": preload("res://scripts/act1/stag_marks.gd"),
 	# (the Quarry's Foreman's, the carvers' floor's champion: act1/foreman_marks.gd)
 	"foreman": preload("res://scripts/act1/foreman_marks.gd"),
 	# (THE CITY'S, floors 11 to 15: act2/marks11.gd and on)
@@ -61,6 +63,8 @@ const OWN := {"unfinished": preload("res://scripts/act1/unfinished_marks.gd"), "
 	"orderly": preload("res://scripts/act2/marks14.gd"), "physician": preload("res://scripts/act2/ph_marks.gd"),
 	"inkling": preload("res://scripts/act2/marks15.gd"), "bookwarden": preload("res://scripts/act2/marks15.gd"),
 	"censor": preload("res://scripts/act2/censor_marks.gd"),
+	# (his own fight, painted anew, off: act2/censor_fight.gd)
+	"cens": preload("res://scripts/act2/censor_fight_marks.gd"),
 	# (THE HIGH CITY'S, floors 16 to 20: act3/marks16.gd and on)
 	"swan": preload("res://scripts/act3/marks16.gd"), "gardener": preload("res://scripts/act3/marks16.gd"),
 	"groom": preload("res://scripts/act3/marks16.gd"), "pguard": preload("res://scripts/act3/marks16.gd"),
@@ -211,6 +215,8 @@ static func step(P, p: Dictionary, _dt: float) -> bool:
 static func stands(P, p: Dictionary) -> void:
 	if C10.mine(p):
 		return
+	if MountainTwo.MOUNTAIN_TWO_ANEW and MountainTwo.stands(P, p):
+		return
 	if M9.mine(p):
 		M9.stands(P, p)
 		return
@@ -238,7 +244,13 @@ static func stands(P, p: Dictionary) -> void:
 				if n > 0:
 					_fig(P, p, "fx_stand", fig, "rolling", floori(t / QG.ROLL_ROUND * n) % n, at + f * down, QG.hop(down - float(QG.BOULDER["from"])), f)
 		"firepot:pot":
-			if t < float(p["hit"]):
+			# (THE TROLLS AND THE CULT'S TWO ANEW, off: his pot and its shards painted with him: small_trolls.gd)
+			var anew: bool = preload("res://scripts/hold_list.gd").anew(SmallTrolls.SMALL_TROLLS_ANEW, "firepot")
+			if anew and t < float(p["hit"]):
+				SmallTrolls.pot_flies(P, p, FP.pot_at(p), FP.SPIN)
+			elif anew:
+				SmallTrolls.pot_lies(P, p, t - float(p["hit"]), (float(p["dur"]) - t) / float(FP.FIRE["fade"]))
+			elif t < float(p["hit"]):
 				if P.has_film("fp_pot_front"):
 					# (in flight, tumbling; from behind when it flies away up the screen, turned over when it flies to the left)
 					var w := FP.pot_at(p)
@@ -276,6 +288,7 @@ static func _fig(P, p: Dictionary, key: String, fig, list: String, i: int, at: V
 	var f: Dictionary = fig.frame(way.x, way.y, list, i)
 	s.visible = true
 	Ink.wear(s, f["tex"])
+	MountainTwo.loose(s, fig)
 	s.flip_h = f["flip"]
 	s.scale = Vector2.ONE * float(f["scale"])
 	s.position = Iso.to_screen(at.x, at.y)
@@ -293,6 +306,8 @@ static func _hide(p: Dictionary, key: String) -> void:
 static func draw(P, p: Dictionary) -> void:
 	if C10.mine(p):
 		C10.draw(P, p)
+		return
+	if MountainTwo.MOUNTAIN_TWO_ANEW and MountainTwo.instead(p):
 		return
 	if M9.mine(p):
 		M9.draw(P, p)
@@ -321,14 +336,22 @@ static func draw(P, p: Dictionary) -> void:
 			if t < float(p["hit"]):
 				# (the reach of its burst marked where it will come down, filling as it comes; its shadow under it)
 				var k := A1.clamp01(t / float(p["hit"]))
-				if P.has_film("fp_mark"):
+				if preload("res://scripts/hold_list.gd").anew(SmallTrolls.SMALL_TROLLS_ANEW, "firepot"):
+					SmallTrolls.field(P, at.x, at.y, float(FP.BURST["r"]), k)
+					SmallTrolls.pot_shadow(P, FP.pot_at(p))
+				elif P.has_film("fp_mark"):
 					P._film_pic(P, "fp_mark", "floor", floori(k * 24.0), Iso.to_screen(at.x, at.y))
 					var w := FP.pot_at(p)
 					P._film_pic(P, "fp_shadow", "floor", roundi(k * 24.0), Iso.to_screen(w.x, w.y))
-			elif P.has_film("fp_blaze"):
+			elif P.has_film("fp_blaze") and not preload("res://scripts/hold_list.gd").anew(SmallTrolls.SMALL_TROLLS_ANEW, "firepot"):
 				P._film_floor("fp_blaze", t - float(p["hit"]), at)
 		"chanter:chain":
-			if t <= 0.6 and P.has_film("ch_ring"):
+			if preload("res://scripts/hold_list.gd").anew(SmallTrolls.SMALL_TROLLS_ANEW, "chanter"):
+				if t < 0.0:
+					SmallTrolls.field(P, at.x, at.y, float(CH.CHAIN["r"]), A1.clamp01(1.0 + t / 0.567))
+				elif int(p["done"]) == 1:
+					SmallTrolls.scorch(P, at, t, floori(at.x * 7.0 + at.y * 13.0))
+			elif t <= 0.6 and P.has_film("ch_ring"):
 				P._film_floor("ch_ring", t, at)
 		"chanter:ward":
 			if not P.has_film("ch_ward") or src == null or not is_instance_valid(src):
@@ -337,6 +360,9 @@ static func draw(P, p: Dictionary) -> void:
 			var i := floori(P._clock * 8.0) % 4
 			for o in src.mgr.list:
 				if is_instance_valid(o) and o.seen and _ward_on(src, o) and _first_ward(src, o):
+					if preload("res://scripts/hold_list.gd").anew(SmallTrolls.SMALL_TROLLS_ANEW, "chanter"):
+						SmallTrolls.ward(P, o.world, P._clock)
+						continue
 					P._film_pic(P, "ch_ward", "floor", i, Iso.to_screen(o.world.x, o.world.y))
 		"vulture:line":
 			if src != null and is_instance_valid(src) and src.h2.act != null:
@@ -393,6 +419,12 @@ static func air(P, c: CanvasItem, p: Dictionary) -> void:
 	if p["a1"] != "chanter:chain" or int(p["done"]) == 0:
 		return
 	var t: float = p["t"]
+	# (THE TROLLS AND THE CULT'S TWO ANEW, off: his lightning with a body: small_trolls.gd)
+	if preload("res://scripts/hold_list.gd").anew(SmallTrolls.SMALL_TROLLS_ANEW, "chanter"):
+		SmallTrolls.chant_bolt(c, (Iso.to_screen(p["a"], p["b"]) - Vector2(0, float(p["c"]) * 2.0)).round(), Iso.to_screen(p["x"], p["y"]).round(), t, floori(float(p["a"]) * 7.0 + float(p["b"]) * 13.0))
+		if int(p["d"]) == 1 and t < float(CH.CHAIN["crackle"]):
+			SmallTrolls.static_on(c, Iso.to_screen(P.hero.world.x, P.hero.world.y).round(), t, float(CH.CHAIN["crackle"]))
+		return
 	# (the lightning from its pages to the ring; the static round him if it struck him)
 	if t <= float(CH.CHAIN["seen"]) + 0.3:
 		var from := Vector2(p["a"], p["b"])

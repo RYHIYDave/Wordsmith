@@ -186,9 +186,11 @@ test('1. the switch is off, and of the game only floor 17\'s own files import hi
       if (his.test(parts.join('/'))) users.push(f);
     }
   }
+  // (his entrance's art, art/prince_entrance.ts and prince_scene.ts, and what the figure painted anew takes of him, art/prince_anew_*.ts, are painters baked for Godot:
+  // nothing of the browser game imports those)
   // (Brought into the game by the main chat, 30 Oct 2026, on floor 17 behind HIGH_CITY (off): his figure, rules and effects files
   // import him, and nothing else of the game)
-  assert.equal([...new Set(users)].sort().join(' '), 'art/act1_figs/prince.ts game/act1_rules/prince.ts game/act1_rules/rshadow.ts render/act1_fx/prince.ts render/act1_fx/rshadow.ts', 'game files that import him');
+  assert.equal([...new Set(users)].sort().join(' '), 'art/act1_figs/prince.ts art/prince_anew_entrance.ts art/prince_anew_fx.ts art/prince_entrance.ts art/prince_scene.ts game/act1_rules/prince.ts game/act1_rules/rshadow.ts render/act1_fx/prince.ts render/act1_fx/rshadow.ts', 'game files that import him');
 });
 
 test('2. EVERY MOVE OF HIS THROUGH EVERY BOSS CHECK: every frame, from in front and from behind, and every handover', () => {

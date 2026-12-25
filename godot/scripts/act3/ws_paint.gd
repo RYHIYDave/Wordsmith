@@ -22,6 +22,9 @@ const GW := preload("res://scripts/act3/garden_warn.gd")
 const GP := preload("res://scripts/act2/gp.gd")
 const BF := preload("res://scripts/baked_figure.gd")
 const Iso := preload("res://scripts/iso.gd")
+## (him painted anew, behind its switch, off)
+const AN := preload("res://scripts/act3/wsboss_anew.gd")
+const AF := preload("res://scripts/act3/ws_anew_floor.gd")
 
 const PINK := Color("#ff4f8a")
 const HOT := Color("#fffbe8")
@@ -146,7 +149,9 @@ static func _ring(x: float, y: float, r: float, n := 48) -> PackedVector2Array:
 	var pts := PackedVector2Array()
 	for i in n + 1:
 		var ang := float(i) / n * TAU
-		pts.append(_at(x + cos(ang) * r, y + sin(ang) * r))
+		# (him painted anew: no clean hoop, a line broken by the stones)
+		var q := r + (0.07 * (_h(float(i % n), floorf(r * 3.0), 5.0) - 0.5) if AN.WSBOSS_ANEW else 0.0)
+		pts.append(_at(x + cos(ang) * q, y + sin(ang) * q))
 	return pts
 
 
@@ -302,15 +307,36 @@ static func _bolt(g: Cv, x0: float, y0: float, x1: float, y1: float, seed: float
 		_bolt(g, fp.x, fp.y, fp.x + cos(ang) * fl, fp.y + sin(ang) * fl, seed * 7.0 + f + 1.0, w * 0.5, cols, a * 0.8, 0)
 
 
+# --- the warnings: garden_warn.gd's; him painted anew, a smith's (ws_anew_floor.gd): the same shapes, the same places ---
+
+static func _fan(c: CanvasItem, at: Vector2, f: Vector2, hand: int, b0: float, b1: float, r: float, k: float, t: float) -> void:
+	(AF if AN.WSBOSS_ANEW else GW).fan(c, at, f, hand, b0, b1, r, k, t)
+
+
+static func _strip(c: CanvasItem, at: Vector2, f: Vector2, hand: int, from: float, to: float, l0: float, l1: float, k: float, t: float) -> void:
+	(AF if AN.WSBOSS_ANEW else GW).strip(c, at, f, hand, from, to, l0, l1, k, t)
+
+
+static func _edge(c: CanvasItem, pts: Array, k: float, t: float, shown: float) -> void:
+	if AN.WSBOSS_ANEW:
+		AF.score(c, pts, k, t)
+	else:
+		GW._edge(c, pts, k, t, shown)
+
+
+static func _shade(c: CanvasItem, n: int, inside: Callable, k: float, shown: float) -> void:
+	GW._shade(c, n, inside, k, shown)
+
+
 ## A round warning about (x, y), `r` tiles, `k` through it.
 static func _round_warn(g: Cv, x: float, y: float, r: float, k: float) -> void:
 	if g.c != null:
-		GW.fan(g.c, Vector2(x, y), Vector2(1, 0), 1, -PI, PI, r, k, g.clock)
+		_fan(g.c, Vector2(x, y), Vector2(1, 0), 1, -PI, PI, r, k, g.clock)
 
 
 static func _strip_warn(g: Cv, at: Vector2, f: Vector2, from: float, to: float, l0: float, l1: float, k: float) -> void:
 	if g.c != null:
-		GW.strip(g.c, at, f, 1, from, to, l0, l1, k, g.clock)
+		_strip(g.c, at, f, 1, from, to, l0, l1, k, g.clock)
 
 
 ## The whole floor darkened (a storm over the room).
@@ -329,6 +355,8 @@ static func forget() -> void:
 
 
 static func _sheet() -> Texture2D:
+	if AN.WSBOSS_ANEW:
+		return AN.things()
 	if _tex == null:
 		_tex = load("res://assets/act3/wsboss_things.png")
 	return _tex
@@ -339,7 +367,7 @@ static func _pic(name: String, i: int):
 	var n := int(D()["things"].get(name, 0))
 	if n <= 0:
 		return null
-	var q: Array = D()["pics"]["%s|%d" % [name, clampi(i, 0, n - 1)]]
+	var q: Array = (AN.pics() if AN.WSBOSS_ANEW else D()["pics"])["%s|%d" % [name, clampi(i, 0, n - 1)]]
 	return q if float(q[2]) > 0.0 else null
 
 
@@ -450,12 +478,14 @@ static func _meld_id(p: Dictionary) -> String:
 
 ## The way his picture is seen from, for the way he faces.
 static func _view(m) -> String:
+	if AN.WSBOSS_ANEW:
+		return "side%d" % BF.eight_side(m.face.x, m.face.y)
 	return EIGHT_VIEW[BF.eight_side(m.face.x, m.face.y)]
 
 
 ## His left hand and his pelvis (his own lengths: forward, to his left, up), `t` into `move`.
 static func _bone(move: String, t: float) -> Array:
-	var L: Array = D()["bones"][move]
+	var L: Array = AN.bones(move) if AN.WSBOSS_ANEW else D()["bones"][move]
 	var r: Array = L[clampi(int(_rd(t * 30.0)), 0, L.size() - 1)]
 	return [Vector3(r[0], r[1], r[2]), Vector3(r[3], r[4], r[5])]
 
@@ -464,13 +494,18 @@ static func _bone(move: String, t: float) -> Array:
 static func _great(b: Array, q: Vector3) -> Vector3:
 	var S: Dictionary = A("SHADE")
 	var p: Vector3 = b[1]
-	var k := float(S["size"])
+	var k: float = AN.SHADE_SIZE if AN.WSBOSS_ANEW else float(S["size"])
 	return Vector3(p.x + (q.x - p.x) * k - float(S["behind"]), p.y + (q.y - p.y) * k + float(S["side"]), q.z * k + float(S["up"]))
 
 
 ## (art/skeleton.ts project) One of his own points on the screen as his picture from `view` has it (its pixels, half a game pixel).
 static func _project(q: Vector3, view: String) -> Vector2:
 	var G := float(R()["grid"])
+	# (painted anew he is truly turned to each of his eight sides)
+	if view.begins_with("side"):
+		var a := deg_to_rad(AN.SPIN[int(view.substr(4))])
+		q = Vector3(q.x * cos(a) - q.y * sin(a), q.x * sin(a) + q.y * cos(a), q.z)
+		view = "front"
 	match view:
 		"frontL":
 			return Vector2(G * (q.y - q.x), G * 0.5 * (q.y + q.x) - q.z)
@@ -831,6 +866,10 @@ static func _ground(P, g: Cv, p: Dictionary) -> void:
 				if r < 0.0:
 					continue
 				var fade := 1.0 - _c01((t - float(S["rings"][j])) / float(S["ringLong"]))
+				if AN.WSBOSS_ANEW:
+					if g.c != null:
+						AF.heave(g.c, Vector2(x, y), r, (0.35 + 0.65 * fade) * (1.0 if j == 0 else 0.7))
+					continue
 				_line(g, _ring(x, y, maxf(0.1, r - 0.25), 40), "#2a0a18", 6.0, 0.35 * fade)
 				_line(g, _ring(x, y, r, 40), "#ffd0e0" if j == 0 else "#ff6aa0", 2.0, 0.55 + 0.45 * fade)
 		"crater":
@@ -934,12 +973,12 @@ static func _act_ground(g: Cv, m) -> void:
 			var G: Dictionary = A("GORE")
 			k = GW.warn_k(t, float(G["lower"]) * 0.5, float(G["hit"]))
 			if k >= 0.0:
-				GW.fan(g.c, m.world, f, 1, -float(TU["gore"]["half"]), float(TU["gore"]["half"]), WS.sz(m, "gore", "reach", float(TU["gore"]["reach"])), k, g.clock)
+				_fan(g.c, m.world, f, 1, -float(TU["gore"]["half"]), float(TU["gore"]["half"]), WS.sz(m, "gore", "reach", float(TU["gore"]["reach"])), k, g.clock)
 		"stomp":
 			var S: Dictionary = A("STOMP")
 			k = GW.warn_k(t, float(S["gather"]), float(S["hit"]))
 			if k >= 0.0:
-				GW.fan(g.c, m.world + f * float(TU["stomp"]["foot"]), f, 1, -PI, PI, WS.sz(m, "stomp", "reach", float(TU["stomp"]["reach"])), k, g.clock)
+				_fan(g.c, m.world + f * float(TU["stomp"]["foot"]), f, 1, -PI, PI, WS.sz(m, "stomp", "reach", float(TU["stomp"]["reach"])), k, g.clock)
 		"power":
 			# (the hammer's shadow, darker as it comes down; before each blow its reach marked about it)
 			if t > float(A("POWER")["cast"]) + 0.2:
@@ -952,7 +991,7 @@ static func _act_ground(g: Cv, m) -> void:
 				for sl in D()["slams"]:
 					k = GW.warn_k(t, float(sl) - pm, float(sl))
 					if k >= 0.0:
-						GW.fan(g.c, hm, f, 1, -PI, PI, WS.sz(m, "power", "reach", float(TU["power"]["reach"])), k, g.clock)
+						_fan(g.c, hm, f, 1, -PI, PI, WS.sz(m, "power", "reach", float(TU["power"]["reach"])), k, g.clock)
 		"frost":
 			# (the five lines the ice will race out along, fanned before the place the rune strikes)
 			var F: Dictionary = A("FROST")
@@ -1037,6 +1076,11 @@ static func _meld_ground(g: Cv, p: Dictionary, id: String) -> void:
 			if r > FL + 1.0:
 				return
 			var fade := 1.0 - _c01((r - 2.0) / (FL + 1.0))
+			if AN.WSBOSS_ANEW:
+				if g.c != null:
+					var LA: Dictionary = p.get("lanes", {})
+					AF.heave(g.c, Vector2(x, y), r, 0.3 + 0.7 * fade, func(q: Vector2) -> bool: return q.distance_to(Vector2(CX, CY)) > FL or (not LA.is_empty() and WM.in_lane(LA, q)))
+				return
 			if p.has("lanes"):
 				# (BY HIS PROFILE (wsboss.gd "slam.lanes"): broken where its lanes go through it)
 				for seg in _ring_gaps(x, y, maxf(0.1, r - 0.3), p["lanes"]):
@@ -1069,16 +1113,22 @@ static func _meld_ground(g: Cv, p: Dictionary, id: String) -> void:
 				if q.distance_to(O) < rr - 0.6 or WM.in_lane(L, q):
 					return null
 				return q
-			GW._shade(g.c, 2400, inside, k, shown)
+			_shade(g.c, 2400, inside, k, shown)
 			var n := int(L["n"])
 			for i in n:
-				GW._edge(g.c, _wedge(O, float(L["a0"]) + TAU * i / n, float(L["a0"]) + TAU * (i + 1) / n, float(L["gw"])), k, g.clock, shown)
+				_edge(g.c, _wedge(O, float(L["a0"]) + TAU * i / n, float(L["a0"]) + TAU * (i + 1) / n, float(L["gw"])), k, g.clock, shown)
 		"deathring":
 			# (his death: the burst, a ring of his light thrown out over the floor from where he was, as his runes fly)
 			var u := t / 0.7
 			if u >= 1.0:
 				return
 			var r := (6.0 + 120.0 * (1.0 - (1.0 - u) * (1.0 - u))) / T
+			if AN.WSBOSS_ANEW:
+				if g.c != null:
+					AF.heave(g.c, Vector2(x, y), r, 0.8 * (1.0 - u))
+				var sd := _at(x, y)
+				_spot(g, sd.x, sd.y, 90.0, 1.0 - u)
+				return
 			_line(g, _ring(x, y, r), PINK, 4.0, 0.8 * (1.0 - u))
 			_line(g, _ring(x, y, r + 0.05), "#ffd8e6", 1.5, 0.9 * (1.0 - u))
 			var s := _at(x, y)
@@ -1091,6 +1141,10 @@ static func _meld_ground(g: Cv, p: Dictionary, id: String) -> void:
 				return
 			var r := 0.6 + float(FR["reach"]) * (1.0 - pow(1.0 - minf(1.0, u), 2.0))
 			var a := 1.0 - 0.6 * u if u < 1.0 else ((1.15 - u) / 0.15) * 0.4
+			if AN.WSBOSS_ANEW:
+				if g.c != null:
+					AF.heave(g.c, Vector2(x, y), r, a)
+				return
 			_line(g, _ring(x, y, maxf(0.1, r - 0.3)), "#2a0a18", 8.0, 0.35 * a)
 			_line(g, _ring(x, y, r), PINK, 3.0, 0.85 * a)
 			_line(g, _ring(x, y, r + 0.06), "#ffd0e0", 1.0, 0.85 * a)
@@ -1135,6 +1189,10 @@ static func _meld_ground(g: Cv, p: Dictionary, id: String) -> void:
 				var ay := fy * cos(ang) - fx * sin(ang)
 				var L := race * float(E["long"])
 				if L <= 0.0:
+					continue
+				if AN.WSBOSS_ANEW:
+					if g.c != null:
+						AF.cleft(g.c, Vector2(ox, oy), Vector2(ax, ay), L, cool, 1.0 - gone)
 					continue
 				var pts := PackedVector2Array()
 				var d := 0.0
@@ -1239,8 +1297,8 @@ static func _meld_ground(g: Cv, p: Dictionary, id: String) -> void:
 					var qy := sin(ang) * r
 					return null if qx * lx + qy * ly >= cut else Vector2(CX + qx, CY + qy)
 				var shown := GW._sm(k / 0.25)
-				GW._shade(g.c, roundi(170.0 * 14.0), inside, k, shown)
-				GW._edge(g.c, pts, k, g.clock, shown)
+				_shade(g.c, roundi(170.0 * 14.0), inside, k, shown)
+				_edge(g.c, pts, k, g.clock, shown)
 			var AA := WM.avalanche_at(t)
 			if float(AA["front"]) > 0.0:
 				# (the bed of snow it has laid, thawing after it is gone)

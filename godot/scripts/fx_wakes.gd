@@ -100,6 +100,14 @@ static func _seed(x: float, y: float) -> int:
 	return floori(x * 7.0 + y * 13.0)
 
 
+## Whether this ground is the kit's (attack_kit.gd): burning, frozen, charged and poisoned ground.
+const STUFF := {"burn": "fire", "ice": "frost", "storm": "lightning", "venom": "poison", "smoke": "smoke", "cracks": "stone"}
+
+
+func kitted(kind: String) -> bool:
+	return STUFF.has(kind) and fx.kit.ON and fx.kit.his()
+
+
 # --- as it is laid ---
 
 ## The moment the ground is changed (fx.ts case 'zone'). `told`: by a telling (else seen in the list).
@@ -113,6 +121,9 @@ func laid(kind: String, x: float, y: float, r: float, told: bool) -> void:
 	# A shot leaves a small patch every step of its way: those get a lighter touch each, and lighter still when the air is
 	# full.
 	var small := r < 1.2
+	# (made of the word's own stuff, attack_pile.gd ground: it grows out over the floor by itself)
+	if kitted(kind):
+		return
 	var room: float = fx.room() if small else 1.0
 	match kind:
 		"burn":
@@ -170,7 +181,9 @@ func tend(dt: float) -> void:
 	for p: Dictionary in _list:
 		var kind := str(p.get("kind", ""))
 		# (m3: a melded word's patch is its own look's, laid, sending up and lit: fx_melds3.gd; render.ts ownsZone)
-		if not kind in KINDS or _owned(p):
+		if fx.kit.ON and fx.kit.zone(p):
+			continue
+		if not kind in KINDS or (_owned(p) and not kitted(kind)):
 			continue
 		var x: float = p["x"]
 		var y: float = p["y"]
@@ -185,6 +198,9 @@ func tend(dt: float) -> void:
 			if t < 0.25:
 				laid(kind, x, y, r, false)
 		var fade := minf(1.0, (float(p["dur"]) - t) * 2.0)
+		if kitted(kind):
+			fx.kit.pile(STUFF[kind]).ground(Vector2(x, y), r, t, float(p["dur"]), _seed(x, y), fx.shock.beat_glow() if kind == "storm" and fx.shock != null else 0.0)
+			continue
 		match kind:
 			"venom":
 				if randf() < 0.3 * r * amb:
@@ -253,6 +269,8 @@ func draw(c: CanvasItem, p: Dictionary) -> void:
 		_handed = []
 	_handed.append(p)
 	var kind := str(p.get("kind", ""))
+	if fx.kit.ON and fx.kit.ZONES.has(kind) and fx.kit.his():
+		return
 	# (floors 6 to 10's words: Volatile's rune and Guarding's ward, fx_words610.gd)
 	if fx.w610 != null and fx.w610.draw_patch(c, p):
 		return
@@ -267,6 +285,8 @@ func draw(c: CanvasItem, p: Dictionary) -> void:
 	var zr: float = p["r"]
 	var zt: float = p["t"]
 	var t: float = fx.clock
+	if kitted(kind):
+		return
 	if kind == "cracks":
 		var k := _know(kind, x, y)
 		if not k.has("web"):
@@ -376,7 +396,7 @@ func draw_air(c: CanvasItem) -> void:
 	# 2026, asked whether the cloud should stay: “Take the cloud away (Recommended)”. Either switch off: the cloud as it was.)
 	var clouds: bool = not charged()
 	for z: Dictionary in _list:
-		if not clouds or str(z.get("kind", "")) != "storm" or _owned(z):
+		if not clouds or str(z.get("kind", "")) != "storm" or _owned(z) or kitted("storm"):
 			continue
 		# Lightning behind: a thundercloud hangs over its patch of ground and flickers (the small patches a shot leaves
 		# along its path get a wisp of cloud each, lower down, so a trail of them does not roof the whole room over)
@@ -437,7 +457,7 @@ func draw_air(c: CanvasItem) -> void:
 		if struck >= 0:
 			fx.rect(c, floorf(cx - wide * 0.7 + 0.5), floorf(cy + 5.0 + 0.5), floorf(wide * 1.4 + 0.5), 1, Color(P["lt3"], al))
 	for z: Dictionary in _list:
-		if str(z.get("kind", "")) != "venom" or _owned(z):
+		if str(z.get("kind", "")) != "venom" or _owned(z) or kitted("venom"):
 			continue
 		# Poison behind: puffs of it turn slowly over the slick, low enough to stand in
 		var x: float = z["x"]
@@ -457,7 +477,7 @@ func draw_air(c: CanvasItem) -> void:
 			var rr := 5.0 + L.hash2(i, seed, 4) * 5.0
 			fx.oval(c, px, py, rr * 1.5, rr * 0.8, Color(P["vn4"] if i % 3 == 0 else P["vn3"], (0.2 + L.hash2(i, seed, 5) * 0.14) * fade))
 	for z: Dictionary in _list:
-		if str(z.get("kind", "")) != "smoke":
+		if str(z.get("kind", "")) != "smoke" or kitted("smoke"):
 			continue
 		# Smoke Screen: billows of grey smoke rolling slowly over where she came down, as tall as she is and taller, so she is half
 		# lost in it; it thins at the end

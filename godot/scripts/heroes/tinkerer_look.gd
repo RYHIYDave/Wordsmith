@@ -37,7 +37,7 @@
 extends Node2D
 
 const Ink := preload("res://scripts/ink.gd")
-
+const Anew := preload("res://scripts/heroes/tinkerer_anew.gd")
 const Iso := preload("res://scripts/iso.gd")
 const TK := preload("res://scripts/heroes/tinkerer_turrets.gd")
 const RigsLook := preload("res://scripts/heroes/tinkerer_rigs_look.gd")
@@ -103,6 +103,19 @@ var _mx := Mutex.new()
 var _tasks: Array = []
 ## (her tree's: The Big One's rings of her cyan; her puddles of tar ({x, y, r, t, life}), each painted once at its size)
 var rings: Array = []
+
+
+## The ring at a burst's edge; with the attack kit on none, the floor broken there and its chips thrown up instead.
+func _ring_at(e: Dictionary) -> void:
+	var fx = kit.h.fx
+	if fx != null and fx.Kit.ON:
+		var at := Vector2(e["x"], e["y"])
+		var P = fx.kit.pile("stone")
+		P.broken(at, float(e["r"]) * 0.8, float(e["r"]) > 1.4)
+		P.slabs(at, 6, Vector2.ZERO, 170.0, 7.0)
+		fx.spray(at.x, at.y, 12, PackedColorArray([Color("#d8ccb0"), Color("#a89a84"), Color("#6e6258")]), 3.0, 70.0, 4.0)
+		return
+	rings.append({"x": e["x"], "y": e["y"], "t": 0.0, "r": float(e["r"])})
 var tars: Array = []
 var _tar_pics := {}
 
@@ -174,9 +187,18 @@ class _Stand extends Node2D:
 			look.gpiece(self, key, 0.0, -dy - lift, flip)
 
 
+## (THE ROLLER and her new turrets: heroes/tinkerer_roller_look.gd; null while they are not on, and then nothing here knows of them)
+const Roller := preload("res://scripts/heroes/tinkerer_roller.gd")
+var ro = null
+var GT_DOWN := 0.0
+
+
 func _ready() -> void:
+	if Roller.now():
+		ro = load("res://scripts/heroes/tinkerer_roller_look.gd").new(self)
+		GT_DOWN = 1.6
 	var look_name := "golem_wheel" if WHEEL_LOOK or wheel_look_now else "golem"
-	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/%s.json" % look_name))
+	var d: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words(Anew.file(look_name + ".json")))
 	GRUN_ROUND = int(d.get("runN", 16))
 	_gpics = d["pics"]
 	_clips = d["clips"]
@@ -196,7 +218,7 @@ func _ready() -> void:
 		_gsheets.append(null)
 	CH = d["charge"]
 	paint = Paint.new(CH)
-	var f: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/tinkerer_fx.json"))
+	var f: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words(Anew.file("tinkerer_fx.json")))
 	_fpics = f["pics"]
 	for c in f["brew"]:
 		BREW.append(Color(c))
@@ -204,7 +226,7 @@ func _ready() -> void:
 		GUN.append(Color(c))
 	CON = f["con"]
 	paint.set_con(CON, BREW)
-	_fsheet = load(Ink.path("res://assets/heroes/tinkerer_fx-0.png"))
+	_fsheet = load(Ink.path(Anew.file("tinkerer_fx-0.png")))
 	air = _Air.new()
 	air.look = self
 	air.z_index = 40
@@ -229,11 +251,35 @@ func _exit_tree() -> void:
 	_stands.clear()
 
 
+## What a move of hers is made of, by the kit (attack_kit.gd): her vial then trails it, and what goes off is its.
+func _made_of(i: int) -> String:
+	return kit.h.fx.kit.of_slot(i) if kit != null and kit.h.fx != null and is_instance_valid(kit.h.fx) else ""
+
+
+## The tail behind something of hers in the air (`l`: lobs), at `p` (game pixels), `u` of its way, `up` over the floor. (Her turrets' own shots come through "vial" too.)
+func _tail(l: Dictionary, p: Vector2, u: float, up: float) -> void:
+	if kit == null or kit.h.fx == null or not is_instance_valid(kit.h.fx):
+		return
+	var x := float(l["x1"]) - float(l["x0"])
+	var y := float(l["y1"]) - float(l["y0"])
+	var on := Vector2((x - y) * 16.0, (x + y) * 8.0 - (0.0 if l.get("little", false) else 120.0 * (1.0 - 2.0 * u))).normalized()
+	kit.h.fx.kit.pile(l["made"]).shot(p * 2.0, on, 0.65 if l.get("little", false) else 1.1, 0.5 + u * 4.0, up * 2.0, int(absf(float(l["x1"]) * 7.0)) % 97, true)
+
+
+## Whether what a word is made of went off there just now: then her own blast is left out.
+func _went(b: Dictionary) -> bool:
+	if not b.has("made") and float(b["t"]) < 0.2 and kit != null and kit.h.fx != null and is_instance_valid(kit.h.fx) and kit.h.fx.kit.went_off(b["x"], b["y"]):
+		b["made"] = true
+	return b.has("made")
+
+
 func on_event(e: Dictionary, _fx) -> void:
+	if ro != null and ro.on_event(e):
+		return
 	match str(e.get("t", "")):
 		"vial":
 			var lob := {"x0": e["x0"], "y0": e["y0"], "x1": e["x1"], "y1": e["y1"], "t": 0.0, "flight": e["flight"], "hand": int(e.get("id", -1)) < 0,
-				"little": e.get("little", false), "big": e.get("big", false)}
+				"little": e.get("little", false), "big": e.get("big", false), "made": _made_of(1 if int(e.get("id", -1)) >= 0 else 0)}
 			# (her tree's CONTRAPTION, its pick BOMBS: a little bomb, going off a moment after it lands)
 			if e.has("bomb"):
 				lob["fuse"] = float(e["bomb"])
@@ -264,7 +310,7 @@ func on_event(e: Dictionary, _fx) -> void:
 		# (HER TURRETS: the oldest blows up: her bomb's blast, bigger, its ring racing out, dust, and its brass flying)
 		"turretBlow":
 			big_blasts.append({"x": e["x"], "y": e["y"], "t": 0.0, "r": "", "kind": "bomb", "k": float(e["k"])})
-			rings.append({"x": e["x"], "y": e["y"], "t": 0.0, "r": float(e["r"])})
+			_ring_at(e)
 			if int(e.get("n", 0)) == 0:
 				thuds.append({"x": e["x"], "y": e["y"], "t": 0.0})
 				con_sparks.append({"x": e["x"], "y": e["y"], "t": 0.0})
@@ -298,7 +344,7 @@ func on_event(e: Dictionary, _fx) -> void:
 			# Mixture's in its brew's colours)
 			bursts.append({"x": e["x"], "y": e["y"], "t": 0.0, "k": 0.6 if e.get("little", false) else (2.0 if e.get("big", false) else 1.0), "brew": str(e.get("brew", ""))})
 			if e.get("big", false):
-				rings.append({"x": e["x"], "y": e["y"], "t": 0.0, "r": float(e["r"])})
+				_ring_at(e)
 				thuds.append({"x": e["x"], "y": e["y"], "t": 0.0})
 		"tar":
 			tars.append({"x": e["x"], "y": e["y"], "t": 0.0, "r": float(e["r"]), "life": float(e["secs"]), "on": e.get("on")})
@@ -399,6 +445,8 @@ func on_event(e: Dictionary, _fx) -> void:
 
 func _process(dt: float) -> void:
 	_t += dt
+	if ro != null:
+		ro.step(dt)
 	if kit != null and lively():
 		_swing_golems(dt)
 	for i in range(tars.size() - 1, -1, -1):
@@ -508,7 +556,7 @@ func gpiece(c: CanvasItem, key: String, x: float, y: float, flip := false, a := 
 	var src := Rect2(p[0], p[1], p[2], p[3])
 	var sn: int = int(p[6]) if (p as Array).size() > 6 else 0
 	if _gsheets[sn] == null:
-		_gsheets[sn] = load(Ink.path("res://assets/heroes/%s-%d.png" % [_gsheet_name, sn]))
+		_gsheets[sn] = load(Ink.path(Anew.file("%s-%d.png" % [_gsheet_name, sn])))
 	var sheet: Texture2D = _gsheets[sn]
 	Ink.among(c, sheet, &"golem")
 	if flip:
@@ -676,6 +724,8 @@ func _place() -> void:
 ## How far over the floor it is drawn (game pixels): dropping in as it is whistled out; up its rocket jump's arc.
 func _drop(g: Dictionary) -> float:
 	if g["act"] == "arrive":
+		if ro != null:
+			return ro.drop(g) * 0.5
 		if TK.TINK_TURRETS:
 			var fk := minf(1.0, float(g["act_t"]) / float(TK.PLANT["fall"]))
 			return (1.0 - fk * fk) * float(TK.PLANT["high"])
@@ -687,6 +737,9 @@ func _drop(g: Dictionary) -> float:
 
 ## (render.ts drawTinkerers) The Golem's picture for what it is doing, with what is at it in its rocket jump.
 func draw_golem(c: CanvasItem, g: Dictionary) -> void:
+	if ro != null:
+		ro.draw_golem(c, g)
+		return
 	var view := "back" if float(g["fx"]) + float(g["fy"]) < -0.2 else "front"
 	var flip: bool = float(g["fx"]) - float(g["fy"]) < 0.0
 	var act: String = g["act"]
@@ -777,6 +830,8 @@ func _draw() -> void:
 		draw_texture(tex, Vector2(roundf(_gx(p["x"], p["y"])) * 2.0 - floorf(sz.x / 2.0), roundf(_gy(p["x"], p["y"])) * 2.0 - floorf(sz.y / 2.0)), Color(1, 1, 1, ta))
 	# (THE BIG ONE: a ring of her cyan racing out to its burst's edge)
 	for p in rings:
+		if _went(p):
+			continue
 		var k := float(p["t"]) / 0.3
 		var u := 1.0 - pow(1.0 - k, 2.0)
 		var col := Color(BREW[2] if k < 0.4 else BREW[1]) if BREW.size() > 2 else Color("#7af4ff")
@@ -788,6 +843,8 @@ func _draw() -> void:
 			var a := j / 48.0 * TAU
 			pts.append(Vector2(cx + cos(a) * maxf(1.0, float(p["r"]) * 22.6 * u) * 2.0, cy + sin(a) * maxf(1.0, float(p["r"]) * 11.3 * u) * 2.0))
 		draw_polyline(pts, col, 4.0)
+	if ro != null:
+		ro.draw_floor(self)
 	for s in scorches:
 		var a := maxf(0.0, minf(1.0, 1.5 - (float(s["t"]) / LIFE["scorch"]) * 1.5))
 		_piece(self, "scorch:%d" % _at(8, minf(0.99, float(s["t"]) / (SCORCH_N / 30.0))), _gx(s["x"], s["y"]), _gy(s["x"], s["y"]), a)
@@ -809,6 +866,8 @@ func _draw() -> void:
 				flipped = false
 			gpiece(self, "%s:%s:chFloor:%d" % [gun, view, f], roundf(_gx(g["x"], g["y"])) * 2.0, roundf(_gy(g["x"], g["y"])) * 2.0, flipped)
 	for b in big_blasts:
+		if b.get("kind", "") == "bomb" and _went(b):
+			continue
 		_piece(self, "%sF:%d" % [_blast_key(b), floori(float(b["t"]) * 30.0)], _gx(b["x"], b["y"]), _gy(b["x"], b["y"]), 1.0, float(b.get("k", 1.0)))
 	# (her tree's CONTRAPTION: a ring of the friend's cyan round each set up: render.ts CON_SEEN; its lamp's ring as it is lit)
 	if kit != null:
@@ -928,6 +987,19 @@ func _draw_lamps(c: CanvasItem) -> void:
 		var x := roundf(_gx(q["x"], q["y"])) * 2.0
 		# (its barrel over the enemies who stand before it; never over her or her Golem)
 		var S: float = TK.SEEN
+		if ro != null:
+			# (their own heights; a turret behind a crowd is told by its lamp alone)
+			if q.has("tw") and q != goes_next and int(q["lvl"]) < kit.rigs.on_top(q):
+				continue
+			var ry: float = roundf(_gy(q["x"], q["y"])) * 2.0 - ro.lamp_high(q)
+			x += roundf(ro.off(q).x)
+			if q == goes_next:
+				_draw_fuse(c, x, ry + 4.0)
+			else:
+				for w in [[7.0, Color("#0a2a38")], [4.0, Color("#22d0e0")], [1.0, Color.WHITE]]:
+					var d: float = w[0]
+					c.draw_colored_polygon(PackedVector2Array([Vector2(x, ry - d), Vector2(x + d, ry), Vector2(x, ry + d), Vector2(x - d, ry)]), w[1])
+			continue
 		if q.has("top") and _foe_before(q):
 			var T: Array = q["top"]
 			_part(c, T[0], x + (float(T[4]) * S if T.size() > 4 else 0.0), roundf(_gy(q["x"], q["y"])) * 2.0 + float(T[1]) * S, S, T[2], T[3], false)
@@ -996,7 +1068,10 @@ func draw_air(c: CanvasItem) -> void:
 	_draw_coins(c)
 	if TK.TINK_TURRETS and kit != null:
 		_draw_lamps(c)
-		rl.draw_air(c)
+		if ro != null:
+			ro.draw_air(c)
+		else:
+			rl.draw_air(c)
 	# (its rocket trail, its puffs born out of its stacks' fire where it passed, hanging there)
 	for l in launches:
 		var k := floori(float(l["t"]) * 30.0)
@@ -1041,6 +1116,8 @@ func draw_air(c: CanvasItem) -> void:
 			var fr := floori(float(l["t"]) * 18.0) % 8 if after < 0.0 else floori(float(l["t"]) * 10.0) % 2
 			# (THE TINKERER'S BUILDS: her own bomb, from her hand, bigger than her Contraption's little ones; The Big One's bigger still)
 			var bk := 1.0 if not l["hand"] else (0.9 if l.get("little", false) else (2.6 if l.get("big", false) else 1.7))
+			if str(l.get("made", "")) != "" and after < 0.0:
+				_tail(l, Vector2(_gx(bx, by) + float(l.get("sx", 0.0)) * (1.0 - bu), _gy(bx, by) - bup), bu, bup)
 			_piece(c, "bomb:%d" % fr, _gx(bx, by) + float(l.get("sx", 0.0)) * (1.0 - bu), _gy(bx, by) - bup, 1.0, bk)
 			continue
 		var u := float(l["t"]) / float(l["flight"])
@@ -1048,8 +1125,13 @@ func draw_air(c: CanvasItem) -> void:
 		var y := float(l["y0"]) + (float(l["y1"]) - float(l["y0"])) * u
 		var little: bool = l.get("little", false)
 		var up := (4.0 + 4.0 * 14.0 * u * (1.0 - u)) if little else (30.0 if l["hand"] else 10.0) * (1.0 - u) + 4.0 * 30.0 * u * (1.0 - u)
+		if str(l.get("made", "")) != "":
+			_tail(l, Vector2(_gx(x, y), _gy(x, y) - up), u, up)
 		_piece(c, "vial:%d" % (floori(float(l["t"]) * 18.0) % 8), _gx(x, y), _gy(x, y) - up, 1.0, 0.6 if little else (1.8 if l.get("big", false) else 1.0))
 	for p in bursts:
+		# (what the word is made of went off there: attack_kit.gd)
+		if _went(p):
+			continue
 		var bk: String = "burst-%s" % p["brew"] if str(p.get("brew", "")) != "" else "burst"
 		_piece(c, "%s:%d" % [bk, _at(18, float(p["t"]) / LIFE["burst"])], _gx(p["x"], p["y"]), _gy(p["x"], p["y"]), 1.0, float(p.get("k", 1.0)))
 	for p in pounds:
@@ -1236,6 +1318,8 @@ func _draw_shots(c: CanvasItem) -> void:
 		var by := float(b["y"]) - float(b["uy"]) * back
 		_painted(c, _frame(b, k), _gx(bx, by), _gy(bx, by))
 	for b in big_blasts:
+		if b.get("kind", "") == "bomb" and _went(b):
+			continue
 		_piece(c, "%sA:%d" % [_blast_key(b), floori(float(b["t"]) * 30.0)], _gx(b["x"], b["y"]), _gy(b["x"], b["y"]), 1.0, float(b.get("k", 1.0)))
 	# (her Contraption's bolts of energy, painted as they come)
 	for b in con_bolts:
@@ -1275,7 +1359,7 @@ func _place_cons(holder) -> void:
 		var at := _con_at(c)
 		# (a hair nearer than a figure on its spot: render.ts, its depth x + y + 0.01)
 		n.position = Iso.to_screen(at.x, at.y) + Vector2(0, 0.16 + 0.02 * int(c.get("lvl", 0)) + (0.2 if c.has("ride") else 0.0))
-		n.scale = Vector2.ONE * (float(TK.SEEN) if TK.TINK_TURRETS else 1.0)
+		n.scale = Vector2.ONE * (float(TK.SEEN) if TK.TINK_TURRETS and ro == null else 1.0)
 		n.queue_redraw()
 	for id in _con_nodes.keys():
 		if not seen.has(id):
@@ -1296,9 +1380,12 @@ func _con_at(c: Dictionary) -> Vector2:
 ## (render.ts drawTinkerers) A Contraption's picture for what it is doing: broken, falling apart; thrown, tumbling high and coming
 ## down, a bounce; shut; springing open; its mortar kicked by a shot; set up.
 func draw_con(node: CanvasItem, c: Dictionary) -> void:
+	if ro != null:
+		ro.draw_con(node, c)
+		return
 	var view := "back" if float(c["fx"]) + float(c["fy"]) < -0.2 else "front"
-	# (Flames: out of the bombs' wide mouth)
-	var pre := "con:%s:%s:" % ["bombs" if kit.ammo() == "flames" else kit.ammo(), view]
+	# (Flames: out of the bombs' wide mouth; painted anew, a machine of its own)
+	var pre := "con:%s:%s:" % ["bombs" if kit.ammo() == "flames" and not Anew.ON else kit.ammo(), view]
 	var clips: Dictionary = CON["clips"]
 	var t: float = c["t"]
 	var lift := 0.0

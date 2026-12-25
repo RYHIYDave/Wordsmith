@@ -26,6 +26,8 @@ const A1 := preload("res://scripts/act1/act1.gd")
 const M16 := preload("res://scripts/act3/marks16.gd")
 const GW := preload("res://scripts/act3/garden_warn.gd")
 const KG := preload("res://scripts/act3/gking.gd")
+## (HE PAINTED ANEW, off: what he lays and sends out drawn by a file of its own)
+const New := preload("res://scripts/act3/gk_anew_marks.gd")
 
 const TILE3 := 39.191835884530846
 ## (art/king_fx.ts CUT, SPARKS, SHARDS, GRIT, INK; FLAME, art/mkit.ts)
@@ -94,7 +96,7 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 				hero.chill(0.2, KG.FOG["slow"])
 		"gking:decree":
 			# (a knight walks into him: struck, once a second at most)
-			if t - float(p["c"]) >= 1.0:
+			if t - float(p["c"]) >= 1.0 and not p.has("fell"):
 				var r := A1.from_figure(Vector2(p["x"], p["y"]), Vector2(p["fx"], p["fy"]), int(p["hand"]), hero.world)
 				for k in KG.decree_knights(t, p["a"], p["b"]):
 					if float(k["up"]) < 0.6 or float(k["whole"]) < 0.4:
@@ -159,6 +161,9 @@ static func _weight_step(P, p: Dictionary, dt: float) -> void:
 # --- on the floor ---
 
 static func draw(P, p: Dictionary) -> void:
+	if New.on():
+		New.draw(P, p)
+		return
 	var name := str(p["a1"])
 	if name.ends_with(":warn"):
 		M16.draw(P, p)
@@ -443,6 +448,8 @@ static func _many(P, p: Dictionary, prefix: String, list: Array) -> void:
 
 
 static func stands(P, p: Dictionary) -> void:
+	if New.on() and New.stands(P, p):
+		return
 	var t: float = p["t"]
 	var at := Vector2(p["x"], p["y"])
 	match str(p["a1"]):
@@ -527,6 +534,9 @@ static func _hush(P, p: Dictionary) -> void:
 
 ## THE HUSH'S ARMS: shooting out along its line, or holding the hero as it drags him.
 static func air(P, c: CanvasItem, p: Dictionary) -> void:
+	if New.on():
+		New.air(P, c, p)
+		return
 	if str(p["a1"]) != "gking:hush" or float(p["c"]) != 0.0 or int(p["b"]) != KG.GRABS:
 		return
 	var a := float(p["a"])

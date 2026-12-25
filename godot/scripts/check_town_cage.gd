@@ -34,6 +34,21 @@ func _shaft_items() -> int:
 	return (M.look.data["items"] as Array).filter(func(it): return str(it.get("what", "")) == "the shaft").size()
 
 
+## The shaft head as it was before the cage rose: the look's two layers; in the town painted anew (`--townanew=1`) the place's own
+## cage standing, its gate open.
+func _today() -> bool:
+	if M.town.anew != null:
+		return _shaft_items() == 0 and M.town.anew.shown("cage") == 14 and M.town.anew.shown("hatch") == 5
+	return _shaft_items() == 2
+
+
+## The hatch lies shut in the floor: town_cage's picture of it, or the new place's own, no cage of its own shown.
+func _hatch_alone(cage) -> bool:
+	if M.town.anew != null:
+		return M.town.anew.shown("hatch") == 0 and M.town.anew.shown("cage") == -1 and not cage._flat.visible
+	return cage._flat.visible
+
+
 func _frame() -> void:
 	await M.get_tree().process_frame
 
@@ -72,7 +87,7 @@ func run(main, hero, dir: String) -> void:
 		Town.CAGE_RISES = false
 		await M.go_to("town", "gate")
 		await M._wait(0.3)
-	_line(not Town.CAGE_RISES and M.town != null and M.town.cage == null and _shaft_items() == 2, "the switch off: no town_cage, the look's shaft head drawn (its layers: %d)" % _shaft_items())
+	_line(not Town.CAGE_RISES and M.town != null and M.town.cage == null and _today(), "the switch off: no town_cage, the look's shaft head drawn (its layers: %d)" % _shaft_items())
 	h.world = spot
 	await M._wait(0.5)
 	await M._snap(dir + "/0_today_switch_off.png")
@@ -94,7 +109,7 @@ func run(main, hero, dir: String) -> void:
 	h.world = spot
 	await M._wait(0.5)
 	# (his word on the first pictures, 29 Nov 2026, by 14:18: “No cable before the ride”: nothing stands or hangs over the hatch)
-	_line(cage.state == "before" and cage._flat.visible and not cage._back.visible and not cage._front.visible and not cage._shadow.visible, "before: the hatch in the floor, and nothing standing or hanging over it (no cage, no cable)")
+	_line(cage.state == "before" and _hatch_alone(cage) and not cage._back.visible and not cage._front.visible and not cage._shadow.visible, "before: the hatch in the floor, and nothing standing or hanging over it (no cage, no cable)")
 	await M._snap(dir + "/1_before.png")
 	h.world = Vector2(17.5, 15.5)
 	await M._wait(0.5)
@@ -163,7 +178,7 @@ func run(main, hero, dir: String) -> void:
 	Town.CAGE_RISES = false
 	await M.go_to("town", "gate")
 	await M._wait(0.3)
-	_line(M.town.cage == null and _shaft_items() == 2, "the switch off again: the town as it was (the look's shaft head, %d layers)" % _shaft_items())
+	_line(M.town.cage == null and _today(), "the switch off again: the town as it was (the look's shaft head, %d layers)" % _shaft_items())
 	Town.CAGE_RISES = was
 	print("TOWNCAGE: %d checks, %d wrong %s" % [n, bad.size(), bad])
 

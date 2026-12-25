@@ -15,6 +15,24 @@ extends RefCounted
 
 const WS := preload("res://scripts/act3/wsboss.gd")
 const A1 := preload("res://scripts/act1/act1.gd")
+const AR := preload("res://scripts/act3/ws_anew_rules.gd")
+const Snd := preload("res://scripts/act3/ws_anew_sounds.gd")
+
+
+## (HE ANEW) His rules, of whoever laid `p`, if he still is.
+static func _him(p: Dictionary):
+	var m = p.get("src")
+	return m if AR.on() and m != null and is_instance_valid(m) and not m.dead and m.h2 != null else null
+
+
+## (HE ANEW) One of his own thorns, set, under him: it snaps.
+static func thorn_under(m) -> bool:
+	for p in m.mgr.perils.list:
+		if p.get("kind") == "a1" and str(p["a1"]) == "wsboss:trap" and float(p["a"]) == 0.0 and float(p["t"]) > 0.3 and float(p["t"]) < float(p["dur"]) - 1.0 and m.world.distance_to(Vector2(p["x"], p["y"])) <= AR.THORN:
+			p["a"] = p["t"]
+			p["dur"] = minf(float(p["dur"]), float(p["t"]) + float(WS.D()["tune"]["spore"]["swell"]) + float(WS.D()["tune"]["spore"]["long"]) + 0.1)
+			return true
+	return false
 
 
 static func gone(_P, _p: Dictionary) -> void:
@@ -26,6 +44,10 @@ static func _moving(hero) -> bool:
 
 
 ## `tick`: his ground that hurts again and again while he stays in it (BOSSES HIT HARDER, hero.gd: as today).
+## (a check's own: what struck, by the name of what laid it; null in the game)
+static var heard = null
+
+
 static func _hurt(P, p: Dictionary, mult: float, at := Vector2.INF, dodge := true, tick := false) -> bool:
 	var hero = P.hero
 	if dodge and _moving(hero):
@@ -34,9 +56,21 @@ static func _hurt(P, p: Dictionary, mult: float, at := Vector2.INF, dodge := tru
 	var of = p.get("of") if tick else null
 	if of != null:
 		p.erase("of")
+	# (anew: ONE WORD TAKES NO MORE THAN AR.MOST of a hero, though he stands still in all of it)
+	var left := AR.room_left(hero, p, mult) if AR.on() else mult
+	if left <= 0.0:
+		if of != null:
+			p["of"] = of
+		return false
+	var had := AR.left_of(hero)
+	mult = left
+	if heard != null:
+		heard.append([str(p["a1"]).substr(7), mult])
 	P._hurt(p, float(p["dmg"]) * mult, at if at != Vector2.INF else Vector2(p["x"], p["y"]), str(p.get("el", "")), tick)
 	if of != null:
 		p["of"] = of
+	if AR.on():
+		AR.took(hero, p, had - AR.left_of(hero), mult)
 	return true
 
 
@@ -49,6 +83,14 @@ static func _tick(P, p: Dictionary, dt: float, every: float, mult: float) -> voi
 
 static func _chill(hero, k: float, secs := 0.5) -> void:
 	hero.chill(secs, k)
+
+
+## (HE ANEW: a sound of his own name, ws_anew_sounds.gd; else today's)
+static func _snd(P, own: String, old: String, vol: float) -> void:
+	if AR.on():
+		Snd.play(P.sfx, own)
+	else:
+		P.sfx.play(old, linear_to_db(vol))
 
 
 static func step(P, p: Dictionary, dt: float) -> bool:
@@ -88,9 +130,12 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 			var t0 := t - dt
 			# (BY HIS PROFILE, an aimed one (wsboss.gd "flame.aimed"): put down where he stands as its mark shows)
 			var W := float(WS.A("FIRE")["warn"]) + 0.15
+			var him = _him(p)
+			if him != null:
+				W = float(AR.STONES["lead"])
 			if int(p.get("aim", 0)) == 1 and t >= -W and t < 0.0:
 				p["aim"] = 2
-				var q := h
+				var q: Vector2 = AR.ahead(him.h2, hero, 0.4) if him != null else h
 				var C := Vector2(float(WS.place()["cx"]), float(WS.place()["cy"]))
 				if not WS.on_arena(q.x, q.y, 0.6):
 					q = C + (q - C).limit_length(float(WS.place()["floor"]) - 0.6)
@@ -99,6 +144,10 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 				at = q
 			if t0 < 0.0 and t >= 0.0:
 				hero.kick(2.0)
+				if AR.on():
+					Snd.play(P.sfx, "wsn_stone_lands")
+				if him != null and int(p.get("aim", 0)) != 0 and at.distance_to(him.world) <= float(AR.STONES["near"]):
+					AR.turned(him.h2, him, hero, "flame")
 				if not _moving(hero) and h.distance_to(at) <= float(p.get("mr", TU["flame"]["reach"])):
 					_hurt(P, p, float(TU["flame"]["dmg"]))
 			if t >= 0.3 and t <= float(p["dur"]) - 0.6:
@@ -130,10 +179,11 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 						_chill(hero, float(TU["frost"]["rime"]["chill"]), float(TU["frost"]["rime"]["every"]) * 2.0)
 		"orb":
 			var B: Dictionary = TU["bolt"]
+			var him = _him(p)
 			if t < float(B["life"]):
 				var d := h - at
 				if d.length() > 0.4 and WS.orb_swell(t, float(p.get("bs", -1.0))) <= 0.0:
-					var stepl := minf(d.length() - 0.4, float(B["pace"]) * dt)
+					var stepl := minf(d.length() - 0.4, (float(AR.BALL["pace"]) if him != null else float(B["pace"])) * dt)
 					at += d.normalized() * stepl
 					p["x"] = at.x
 					p["y"] = at.y
@@ -149,7 +199,7 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 						p["b"] = float(z["x"])
 						p["c"] = float(z["y"])
 						p["d"] = t
-						P.sfx.play("zap", linear_to_db(0.35))
+						_snd(P, "wsn_ball_strikes", "zap", 0.35)
 						if h.distance_to(Vector2(z["x"], z["y"])) <= float(p.get("zr", 0.9)):
 							var fm = p.get("fear_move")
 							p["fear_move"] = "zap"
@@ -158,7 +208,19 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 					p["zq"] = zq.filter(func(z): return int(z.get("done", 0)) == 0 or t - float(z["at"]) < 0.3)
 				if float(p["a"]) <= 0.0 and WS.orb_swell(t, float(p.get("bs", -1.0))) <= 0.0:
 					p["a"] = float(p.get("ze", B["zap"]["every"]))
-					if zm > 0.0:
+					# (HE ANEW: it strikes at whoever is nearer: him, if it has been led past him)
+					var hd := at.distance_to(him.world) if him != null and him.h2.in_saddle() else 99.0
+					if hd <= float(AR.BALL["near"]) and hd < d.length() and t > 1.6:
+						p["b"] = him.world.x
+						p["c"] = him.world.y
+						p["d"] = t
+						_snd(P, "wsn_ball_bursts", "zap", 1.0)
+						AR.turned(him.h2, him, hero, "lightning")
+					elif zm > 0.0 and him != null:
+						var zq: Vector2 = AR.ahead(him.h2, hero, zm * 0.8)
+						if d.length() <= float(B["zap"]["reach"]):
+							(p.get_or_add("zq", []) as Array).append({"x": zq.x, "y": zq.y, "at": t + zm, "from": t})
+					elif zm > 0.0:
 						if d.length() <= float(B["zap"]["reach"]):
 							(p["zq"] as Array).append({"x": h.x, "y": h.y, "at": t + zm, "from": t})
 					elif d.length() <= float(B["zap"]["reach"]) and not _moving(hero):
@@ -170,10 +232,10 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 						p["b"] = at.x + cos(ang) * 1.5
 						p["c"] = at.y + sin(ang) * 1.5
 					p["d"] = t
-					P.sfx.play("zap", linear_to_db(0.35))
+					_snd(P, "wsn_ball_strikes", "zap", 0.35)
 			elif int(p["done"]) == 0:
 				p["done"] = 1
-				P.sfx.play("zap")
+				_snd(P, "wsn_ball_bursts", "zap", 1.0)
 				hero.kick(6.0)
 				if not _moving(hero) and h.distance_to(at) <= float(p.get("br", B["burst"]["reach"])):
 					_hurt(P, p, float(B["burst"]["dmg"]))
@@ -183,7 +245,7 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 			var mk := float(p["mk"])
 			if t - dt < mk and t >= mk:
 				hero.kick(3.0)
-				P.sfx.play("zap", linear_to_db(0.8))
+				_snd(P, "wsn_ball_strikes", "zap", 0.8)
 				if h.distance_to(at) <= float(p["cr"]):
 					_hurt(P, p, 1.3)
 		"trap":
@@ -192,9 +254,9 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 			if t < float(SP["sprout"]):
 				return t < float(p["dur"])
 			if float(p["a"]) == 0.0:
-				if t <= float(p["dur"]) - 1.0 and h.distance_to(at) <= float(S["near"]):
+				if t <= float(p["dur"]) - 1.0 and h.distance_to(at) <= (AR.SNAP if AR.on() else float(S["near"])):
 					p["a"] = t
-					P.sfx.play("poison", linear_to_db(0.6))
+					_snd(P, "wsn_thorns_shut", "poison", 0.6)
 					p["dur"] = minf(float(p["dur"]), t + float(S["swell"]) + float(S["long"]) + 0.1)
 				return t < float(p["dur"])
 			var u := t - float(p["a"]) - float(S["swell"])
@@ -293,6 +355,8 @@ static func _meld(P, p: Dictionary, dt: float, id: String) -> void:
 	var at := Vector2(p["x"], p["y"])
 	var lay: Dictionary = p.get("lay", {})
 	var T2: Dictionary = WS.D()["tune2"]
+	if AR.on():
+		Snd.meld(P, id, p, t0, t)
 	match id:
 		"slamring":
 			if int(p["done"]) != 0:
@@ -305,22 +369,31 @@ static func _meld(P, p: Dictionary, dt: float, id: String) -> void:
 				_hurt(P, p, float(T2["ring"]["dmg"]), at, false)
 		"eruption":
 			var E: Dictionary = WS.A("ERUPT")
+			var him = _him(p)
+			if him != null and t0 < float(AR.ERUPT["again"]) and t >= float(AR.ERUPT["again"]):
+				(lay["spots"] as Array).append_array(AR.vents(at, (AR.ahead(him.h2, hero, 0.55) - at).normalized(), 1))
 			for v in lay.get("spots", []):
 				if int(v.get("done", 0)) != 0 or t < float(v["t"]) or t > float(v["t"]) + float(E["burst"]) + float(E["hold"]):
 					continue
 				var q := Vector2(v["x"], v["y"])
+				# (HE ANEW: his splits lie close by one another at his feet: struck once by them, not by three)
+				if AR.on() and t < float(p.get("felt", -9.0)) + 0.3:
+					continue
 				if h.distance_to(q) <= float(T2["eruption"]["reach"]) and _hurt(P, p, float(T2["eruption"]["dmg"]), q):
+					p["felt"] = t
 					v["done"] = 1
 		"hailstorm":
 			var H: Dictionary = WS.A("HAIL")
 			for s in lay.get("spots", []):
 				var r := int(s.get("r", 0))
 				if r == 1 and t0 < float(s["t"]) - float(H["fall"]) - float(H["warn"]) and t >= float(s["t"]) - float(H["fall"]) - float(H["warn"]):
-					s["x"] = h.x + randf_range(-0.4, 0.4)
-					s["y"] = h.y + randf_range(-0.4, 0.4)
+					var q0: Vector2 = AR.ahead(_him(p).h2, hero, 0.6) if _him(p) != null else h
+					s["x"] = q0.x + randf_range(-0.4, 0.4)
+					s["y"] = q0.y + randf_range(-0.4, 0.4)
 				if r == 2 and t0 < float(s["t"]) - float(H["boltWarn"]) and t >= float(s["t"]) - float(H["boltWarn"]):
-					s["x"] = h.x
-					s["y"] = h.y
+					var q0: Vector2 = AR.ahead(_him(p).h2, hero, 0.35) if _him(p) != null else h
+					s["x"] = q0.x
+					s["y"] = q0.y
 				if int(s.get("done", 0)) != 0 or t0 >= float(s["t"]) or t < float(s["t"]):
 					continue
 				s["done"] = 1
@@ -343,7 +416,7 @@ static func _meld(P, p: Dictionary, dt: float, id: String) -> void:
 				var q := Vector2(s["x"], s["y"])
 				if t0 < bolt and t >= bolt:
 					hero.kick(6.0)
-					P.sfx.play("thunder", linear_to_db(0.9))
+					_snd(P, "wsn_bolt", "thunder", 0.9)
 					if h.distance_to(q) <= float(T2["thunder"]["reach"]):
 						_hurt(P, p, float(T2["thunder"]["dmg"]), q)
 				var u := t - bolt - float(TH["clapAfter"])
@@ -417,7 +490,7 @@ static func _meld(P, p: Dictionary, dt: float, id: String) -> void:
 					_tick(P, p, dt, float(T2["fumes"]["every"]), float(T2["fumes"]["dmg"]))
 				if t0 < boom and t >= boom:
 					hero.kick(4.0)
-					P.sfx.play("explode", linear_to_db(0.8))
+					_snd(P, "wsn_fumes_burn", "explode", 0.8)
 					if in_it:
 						_hurt(P, p, float(T2["fumes"]["boom"]), q)
 		"wildfire":
@@ -425,7 +498,7 @@ static func _meld(P, p: Dictionary, dt: float, id: String) -> void:
 			var spots: Array = lay.get("spots", [])
 			for s in spots:
 				var q := Vector2(s["x"], s["y"])
-				if t0 < float(s["t"]) and t >= float(s["t"]) and h.distance_to(q) <= float(W["reach"]):
+				if t0 < float(s["t"]) and t >= float(s["t"]) and h.distance_to(q) <= (float(AR.WILD["spot"]) if AR.on() else float(W["reach"])):
 					_hurt(P, p, float(W["dmg"]), q)
 			if t < wild_boom():
 				for l in lay.get("links", []):
@@ -444,8 +517,10 @@ static func _meld(P, p: Dictionary, dt: float, id: String) -> void:
 						break
 			if t0 < wild_boom() and t >= wild_boom():
 				hero.kick(7.0)
-				P.sfx.play("explode")
-				var near := spots.any(func(s): return h.distance_to(Vector2(s["x"], s["y"])) <= float(W["boom"]["reach"]))
+				_snd(P, "wsn_wildfire_whole", "explode", 1.0)
+				var near := spots.any(func(s): return h.distance_to(Vector2(s["x"], s["y"])) <= (float(AR.WILD["whole"]) if AR.on() else float(W["boom"]["reach"])))
+				if AR.on() and not near:
+					near = lay.get("links", []).any(func(l): return Geometry2D.get_closest_point_to_segment(h, Vector2(spots[int(l[0])]["x"], spots[int(l[0])]["y"]), Vector2(spots[int(l[1])]["x"], spots[int(l[1])]["y"])).distance_to(h) <= float(AR.WILD["way"]))
 				if near:
 					_hurt(P, p, float(W["boom"]["dmg"]), h)
 		"frostbite":
@@ -461,15 +536,15 @@ static func _meld(P, p: Dictionary, dt: float, id: String) -> void:
 # --- what it looks like: act3/ws_paint.gd ---
 
 static func draw(P, p: Dictionary) -> void:
-	preload("res://scripts/act3/ws_paint.gd").ground(P, p)
+	(preload("res://scripts/act3/ws_anew_paint.gd") if AR.on() else preload("res://scripts/act3/ws_paint.gd")).ground(P, p)
 
 
 static func stands(P, p: Dictionary) -> void:
-	preload("res://scripts/act3/ws_paint.gd").standing(P, p)
+	(preload("res://scripts/act3/ws_anew_paint.gd") if AR.on() else preload("res://scripts/act3/ws_paint.gd")).standing(P, p)
 
 
 static func air(P, c: CanvasItem, p: Dictionary) -> void:
-	preload("res://scripts/act3/ws_paint.gd").air(P, c, p)
+	(preload("res://scripts/act3/ws_anew_paint.gd") if AR.on() else preload("res://scripts/act3/ws_paint.gd")).air(P, c, p)
 
 
 static func glow(P, c: CanvasItem, p: Dictionary) -> void:
@@ -477,4 +552,4 @@ static func glow(P, c: CanvasItem, p: Dictionary) -> void:
 
 
 static func spots(P, p: Dictionary) -> void:
-	preload("res://scripts/act3/ws_paint.gd").spots(P, p)
+	(preload("res://scripts/act3/ws_anew_paint.gd") if AR.on() else preload("res://scripts/act3/ws_paint.gd")).spots(P, p)

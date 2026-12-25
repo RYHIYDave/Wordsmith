@@ -73,7 +73,7 @@ static func _hash(i: float) -> float:
 
 func _ready() -> void:
 	L.ready_up()
-	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/warlock_fx.json"))
+	var d: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/heroes/warlock_fx.json"))
 	_pics = d["pics"]
 	for c in d["hell"]:
 		HELL.append(Color(c))
@@ -359,7 +359,7 @@ func draw_air(c: CanvasItem) -> void:
 			c.draw_rect(Rect2(x * 2.0, y * 2.0, 2, 4), Color(HELL[2] if up < 20.0 else HELL[1], 1.0 - k))
 	# HIS BOLT in flight: his fire laid on its side, the way it flies on the screen
 	for p in kit.shots:
-		if p.get("look", "") != "hellbolt":
+		if p.get("look", "") != "hellbolt" or (h.fx != null and is_instance_valid(h.fx) and h.fx.kit.of_shot(p) != ""):
 			continue
 		var sdx := (float(p["vx"]) - float(p["vy"])) * 16.0
 		var sdy := (float(p["vx"]) + float(p["vy"])) * 8.0

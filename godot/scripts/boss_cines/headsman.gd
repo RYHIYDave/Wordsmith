@@ -41,6 +41,8 @@ const LINE := "Sharp enough to take your head."
 ## (where he works: tiles from his scaffold's middle, along the floor's x and y; the first of these whose floor is clear and from which
 ## his vault lands on clear floor, as it lands toward the gate's inside (where the hero is when the gate drops). His vault's carry.)
 const WORK := [Vector2(-5.5, 1.2), Vector2(-5.3, 2.925)]
+## (in the wide yard of the floor painted anew, headsman_yard.gd: before his great gallows, a step out from its near post)
+const WORK_WIDE := [Vector2(1.6, 5.0), Vector2(1.9, 5.4)]
 ## (Up the yard from the brazier by its front wall, whose light is at his feet: clear of its fire and of the
 ## wall. And never nearer the hero than his blow carries, headsman.gd VAULT "spot": it bites at the hero or short, never beyond. So in the
 ## laying whose gate stands two tiles nearer that corner (floor2v3_n3) he works at the second of these: the great bell stands
@@ -76,8 +78,7 @@ const ENTRANCE := {
 		{"t": T_TURN + Times.WHIP, "do": "shot", "kind": "both", "zoom": "fit", "most": 2.0, "list": "vault", "secs": 0.45},
 		{"t": T_VAULT, "do": "own", "fn": "lay_stone"},
 		{"t": T_VAULT, "do": "clip", "clip": "vault", "from": FROM},
-		## (his coat, as he leaves the floor: no roar)
-		{"t": T_VAULT, "do": "sound", "name": "gust", "db": -5.0},
+		{"t": T_VAULT, "do": "own", "fn": "roar"},
 		## (landed, the axe up over him: held, and a glint across its edge)
 		{"t": T_RAISED, "do": "still", "secs": RAISED},
 		{"t": T_RAISED, "do": "own", "fn": "glint", "secs": RAISED},
@@ -102,6 +103,14 @@ const ENTRANCE := {
 		{"t": OVER + 1.53, "do": "idle"},
 	],
 }
+
+## His cry as he leaps: in his new fight his own (headsman_fight.gd), else his coat, as he leaves the floor: no roar.
+static func roar(c, _b) -> void:
+	if preload("res://scripts/headsman_fight.gd").on():
+		c.m.mgr.sfx.play("headsman_cry", -1.9)
+	else:
+		c.m.mgr.sfx.play("gust", -5.0)
+
 
 ## His line, his own (LINE, voiced): said a breath after his hood has come round.
 static func his_line(c, b) -> void:
@@ -143,7 +152,7 @@ class Glint extends Node2D:
 
 static func glint(c, b) -> void:
 	var m = c.m
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/monsters/headsman-entrance.json"))
+	var data: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/monsters/headsman-entrance.json"))
 	var g := Glint.new()
 	g.secs = float(b["secs"])
 	g.by = m._sprite.scale * float(data.get("props", {}).get("stoneLying", {}).get("density", 1))
@@ -159,7 +168,7 @@ static func lay_stone(c, _b) -> void:
 	var look = _look(c)
 	if look == null or look.flat_layer == null:
 		return
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/monsters/headsman-entrance.json"))
+	var data: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/monsters/headsman-entrance.json"))
 	var p: Dictionary = data.get("props", {}).get("stoneLying", {})
 	if p.is_empty():
 		return
@@ -205,7 +214,7 @@ static func work_at(m) -> Dictionary:
 	# (the gate's inside: where the hero stands as it drops behind him, about two and a half tiles in)
 	var hero_at := gate + Vector2(0, 2.4)
 	var rr := minf(m.r, 0.42)
-	for off in WORK:
+	for off in WORK_WIDE if preload("res://scripts/headsman_yard.gd").is_on(str(look.place)) else WORK:
 		var at: Vector2 = sc + off
 		var land: Vector2 = at + (hero_at - at).normalized() * CARRY
 		if at.distance_to(hero_at) >= REACH and m.mgr.map.walkable(floori(at.x), floori(at.y)) and m.mgr.clear(at.x, at.y, rr) \
@@ -240,3 +249,24 @@ static func throw_to(c, hero_at: Vector2, him: Vector2) -> Vector2:
 		if h._clear(q.x, q.y):
 			return q
 	return Vector2.INF
+
+
+## HIS WIDE YARD (headsman_yard.gd): the moon is his light there, and no fire stands by him to throw a pool on the stones at his feet.
+static func no_pool(c) -> bool:
+	var look = _look(c)
+	return look != null and preload("res://scripts/headsman_yard.gd").is_on(str(look.place))
+
+
+## AND WHERE THE HERO COMES DOWN IN IT: grit and small chips of the yard's own cobbles knocked up low, fallen again in half a second;
+## no ring, and none of the grey violet squares of the other places. False in the other yards: their dust as it was.
+const GRIT := ["#93a7ae", "#6c8294", "#8a9ea8", "#60798e", "#46566e"]
+
+static func landed(c, at: Vector2) -> bool:
+	if not no_pool(c):
+		return false
+	var fx = c.m.mgr.fx
+	for i in 46:
+		var a := randf() * TAU
+		var far := randf_range(0.8, 3.4)
+		fx.add(at.x + cos(a) * 0.22, at.y + sin(a) * 0.22, randf_range(0.0, 3.0), cos(a) * far, sin(a) * far, randf_range(14.0, 70.0), randf_range(0.28, 0.55), Color(GRIT[randi() % GRIT.size()]), 1.0 if i % 3 else 2.0, 190.0)
+	return true

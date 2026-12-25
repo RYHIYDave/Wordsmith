@@ -110,7 +110,7 @@ function swingKeys(): Key3[] {
 export const HURL_HIT = f(43);
 export const HURL_STRIKE = [f(41), f(43)] as const;
 export const HURL_SMEARED = (t: number): boolean => t > HURL_STRIKE[0] + 1e-6 && t <= HURL_STRIKE[1] + FR + 1e-6;
-const HURL_GRIP = 0.44;
+export const HURL_GRIP = 0.44;
 const HURL_LONG = 2.5;
 const HURL_NAME = 'The Golem hauls up a skeleton and hurls it';
 const REACH: P = { px: 2, pz: -9, yaw: -24, pitch: 26, bend: 20, twist: -18, faceUp: -4, faceTurn: -10, rhIn: 2, rhx: 17, rhy: -27, rhz: 6.5, re: 20, draw: 0.6 };
@@ -142,7 +142,7 @@ function hurlKeys(): Key3[] {
 const HURL_KEYS = hurlKeys();
 const bonesOfHurl = (t: number) => solve(GB, bonesAt(HURL_KEYS, R, Math.max(0, Math.min(HURL_LONG, t))));
 /** Where its fist closes on the skeleton's neck, `t` seconds into the hurl: in its fingers, on the underside of its fist (the skeleton hangs from there, clear of its forearm). */
-function gripAt(t: number): V3 {
+export function gripAt(t: number): V3 {
   const s = bonesOfHurl(t);
   const fore = norm(sub(s.handR, s.elbowR), [0, 0, -1]);
   const under = norm(sub([0, 0, -1], mul(fore, -fore[2])), s.chest[0]);
@@ -161,7 +161,7 @@ const RAG: Ramp = [TEAL[0], TEAL[0], TEAL[0], TEAL[2], TEAL[2]];
 const RIBS: ReadonlyArray<readonly [number, number, number]> = [[2.2, 4.0, 2.9], [4.6, 4.8, 3.3], [7.0, 5.0, 3.4], [9.4, 4.4, 3.1]];
 
 /** A skeleton at a moment: the root of its neck, the lines of its body (cu up its spine), where its limbs go, its skull's way, its jaw. */
-interface Rag {
+export interface Rag {
   neck: V3;
   cf: V3;
   cl: V3;
@@ -175,7 +175,7 @@ interface Rag {
   gape: number;
 }
 /** Its joints, from a Rag. */
-function jointsOf(r: Rag): { pelvis: V3; sh: [V3, V3]; el: [V3, V3]; hand: [V3, V3]; hip: [V3, V3]; knee: [V3, V3]; ankle: [V3, V3]; toe: [V3, V3]; skull: V3; face: Frame3 } {
+export function jointsOf(r: Rag): { pelvis: V3; sh: [V3, V3]; el: [V3, V3]; hand: [V3, V3]; hip: [V3, V3]; knee: [V3, V3]; ankle: [V3, V3]; toe: [V3, V3]; skull: V3; face: Frame3 } {
   const { neck, cf, cl, cu } = r;
   const pelvis = add(neck, mul(cu, -SK.spine));
   const top = add(neck, mul(cu, -SK.drop));
@@ -336,7 +336,7 @@ function hangAt(t: number, lag: number): V3 {
   return [d[0] * k, d[1] * k, -0.35];
 }
 /** The skeleton in its fist, `t` seconds into the hurl (null when it does not hold one: before it closes its fist on it, and once it has let go). */
-function heldRag(t: number): Rag | null {
+export function heldRag(t: number): Rag | null {
   if (t < HURL_GRIP - 1e-6 || t >= HURL_HIT - 1e-6) return null;
   const neck = gripAt(t);
   // (in the strike, whipped over so fast that it trails straight back from its fist along the way it has come)
@@ -533,7 +533,7 @@ export const HURLED_CANVAS: Canvas = { w: 112, h: 112, ax: 56, ay: 56 };
  * It in flight, `turn` (0 to 1) of the way round its tumble, seen along `eye`: CARTWHEELING, its front to the eye (so that it is seen
  * whole, a whole skeleton, and not edge on), its arms flung wide and its legs splayed, flailing.
  */
-function flyingRag(turn: number, eye: V3): Rag {
+export function flyingRag(turn: number, eye: V3): Rag {
   const th = turn * TAU;
   const cf = norm(add(eye, [0, 0, -0.25]), eye);
   const up0 = norm(sub([0, 0, 1], mul(cf, cf[2])), [0, 0, 1]);

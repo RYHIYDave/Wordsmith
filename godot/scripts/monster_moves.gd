@@ -55,6 +55,12 @@ const MOVES := {
 	"dagger": [
 		{"id": "frenzy", "windup": 1.2, "dmg": 0.45, "cooldown": 0.0, "first": 0.0, "after": 1.6, "recover": 1.5, "near": 0.0, "far": 2.4},
 	],
+	# THE OSSUARY GOLEM WITH HIS HURL (act1/golem_hurl.gd GOLEM_HURL, off; defs.ts golemHurl): his one swing as it is (defs.ts MONSTERS.golem: the same
+	# wind-up, blow, wait and recovery), and beside it the SKELETON HURL from 2.5 to 10 tiles
+	"golemHurl": [
+		{"id": "swing", "windup": 0.6, "dmg": 1.0, "cooldown": 0.0, "first": 0.0, "after": 2.4, "recover": 0.3, "near": 0.0, "far": 0.0},
+		{"id": "hurl", "windup": 43.0 / 30.0, "dmg": 1.25, "cooldown": 5.0, "first": 1.0, "after": 2.2, "recover": 32.0 / 30.0, "near": 2.5, "far": 10.0},
+	],
 	# the Warden: his swing, his fan of bolts, the LOCKDOWN (bars across his hall: from anywhere in it) and the dead he calls
 	"warden": [
 		{"id": "swing", "windup": 0.7, "dmg": 0.8, "cooldown": 0.0, "first": 0.0, "after": 1.5, "recover": 0.55, "near": 0.0, "far": 0.0},
@@ -68,6 +74,8 @@ const MOVES := {
 const PICTURE := {
 	"guardian": {"swing": "swing", "slam": "attack", "charge": "chargeWind"},
 	"warden": {"swing": "swing", "bolts": "attack", "lockdown": "lockdown", "summon": "summon"},
+	# (the Warden drawn anew, behind act1/warden2.gd WARDEN_REDRAW: his pictures named as the old one's)
+	"warden2": {"swing": "swing", "bolts": "attack", "lockdown": "lockdown", "summon": "summon"},
 	"archer": {"shoot": "attack", "rain": "rain"},
 	"marksman": {"shoot": "attack", "pierce": "pierce"},
 	"champion": {"swing": "attack", "rally": "rally"},
@@ -81,6 +89,7 @@ const PICTURE := {
 	"boneward": {"swing": "attack", "bash": "bash", "throw": "throw"},
 	"priest": {"shoot": "attack", "censer": "censer"},
 	"dagger": {"frenzy": "attack"},
+	"golem": {"swing": "attack", "hurl": "throw"},
 }
 
 ## THE RED TROLL'S CHARGE (defs.ts CHARGE): 10 tiles a second, on 1.5 past where the hero stood, a line 0.75 either side;

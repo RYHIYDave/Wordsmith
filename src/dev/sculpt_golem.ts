@@ -20,8 +20,10 @@ import { CANVAS3 } from '../art/skin';
 import type { GameView } from '../art/skin';
 import { add, cross, lerp3, mul, norm, sub } from '../art/skeleton';
 import type { V3 } from '../art/skeleton';
-import { Sculpt, draw, onBall, onCone } from './sculpt';
+import { LAST, Sculpt, draw, onBall, onCone } from './sculpt';
 import type { Box, Cone, Drawn, Ell } from './sculpt';
+import { paintMachineAnew } from '../art/machine_anew';
+import { TINKERER_ANEW } from '../art/tinkerer_anew';
 import { BRASS, shadeOf } from './sculpt_classes';
 import { STEEL5 } from './sculpt_warlock';
 
@@ -1164,6 +1166,10 @@ export function sculptGolemBuild(view: GameView, build: GolemBuild, turn = 0, ya
   GOLEM_STACKS.pts = GOLEM_STACKS.pts.map((p) => mul(p, k));
   GOLEM_STACKS.feet = GOLEM_STACKS.feet.map((p) => mul(p, k));
   GOLEM_FIST.c = mul(GOLEM_FIST.c, k);
+  if (TINKERER_ANEW.on) {
+    LAST.sc = sc;
+    return paintMachineAnew(sc, view, FRIEND_RIM, true);
+  }
   return draw(sc, view, CANVAS3.ax, CANVAS3.ay, CANVAS3, undefined, FRIEND_RIM);
 }
 

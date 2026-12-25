@@ -97,6 +97,7 @@ func _ready() -> void:
 			for k in ["arrival", "cavein", "eyrie", "holdFalls"]:
 				V[k]["demon"] = DH.LINES[k]
 			V["quips"]["cls"]["demon"] = DH.LINES["quips"]
+		preload("res://scripts/heroes/six.gd").lines_in(V)
 
 
 func _hero():
@@ -108,10 +109,31 @@ static func line_time(text: String) -> float:
 	return maxf(2.6, 1.3 + text.length() * 0.065)
 
 
+## A BOSS'S END PLAYS (boss_end.gd): seconds left of it, and what the hero says of him once it is over.
+var _end_t := 0.0
+var _late := ""
+var _end_at := ""
+
+
+func hushed() -> bool:
+	return _end_t > 0.0
+
+
+## He has been struck dead (monster.gd _die).
+func boss_ends(m) -> void:
+	var BE := preload("res://scripts/boss_end.gd")
+	_late = "" if BE.not_the_last(m) else _word_on(m, true)
+	_end_t = maxf(_end_t, BE.secs(m))
+	_end_at = str(main.place)
+	quip = {}
+	if OS.has_environment("WS_HEARD"):
+		print("BOSSEND %s: %.2f s, then \"%s\"" % [m.kind, _end_t, _late])
+
+
 ## The hero says a line: over his head (render/fx.ts say), and in his voice.
 func say(text: String, secs := QUIP_TIME) -> void:
 	var h = _hero()
-	if h == null or text == "":
+	if h == null or text == "" or hushed():
 		return
 	quip = {"text": text, "t": 0.0, "long": secs}
 	var f = V.get("hero", {}).get(h.cls, {}).get(text)
@@ -122,6 +144,8 @@ func say(text: String, secs := QUIP_TIME) -> void:
 
 ## A new run begun in a dungeon: his line once he has come together (main.ts enter, `arrived`).
 func arrived() -> void:
+	_end_t = 0.0
+	_late = ""
 	var h = _hero()
 	if h == null or main.is_home(main.place):
 		return
@@ -157,15 +181,21 @@ func caved_in(after: float) -> void:
 
 ## game.ts quip: the hero's word on killing something big.
 func killed(m) -> void:
+	if not hushed():
+		say(_word_on(m))
+
+
+## His word on it, "" for none (`sure`: a boss's end: always one).
+func _word_on(m, sure := false) -> String:
 	var h = _hero()
-	if h == null or V.is_empty() or not (m.boss or m.elite or m.champion):
-		return
+	if h == null or V.is_empty() or not (sure or m.boss or m.elite or m.champion):
+		return ""
 	var Q: Dictionary = V["quips"]
-	if not m.boss and (_run - _quip_at < float(Q["gap"]) or randf() >= float(Q["chance"])):
-		return
+	if not sure and not m.boss and (_run - _quip_at < float(Q["gap"]) or randf() >= float(Q["chance"])):
+		return ""
 	var W: Dictionary = Q["weight"]
 	var lists: Array = []
-	if m.boss:
+	if m.boss or sure:
 		lists.append([float(W["boss"]), Q["boss"]])
 	var i: int = m.last_skill
 	if i >= 0 and i <= 2 and h.loadout != null:
@@ -200,7 +230,7 @@ func killed(m) -> void:
 			if not (l[1] as Array).is_empty():
 				open.append([l[0], (l[1] as Array).duplicate()])
 	if open.is_empty():
-		return
+		return ""
 	var total := 0.0
 	for l in open:
 		total += float(l[0])
@@ -214,7 +244,7 @@ func killed(m) -> void:
 	var line: String = (pick[1] as Array).pick_random()
 	_said[line] = true
 	_quip_at = _run
-	say(line)
+	return line
 
 
 ## (game.ts topAttr) His highest attribute, his class's own first where it ties.
@@ -234,6 +264,18 @@ func _process(dt: float) -> void:
 	if h == null:
 		return
 	_run += dt
+	if _end_t > 0.0:
+		_end_t -= dt
+		if str(main.place) != _end_at:
+			# (he has left)
+			_end_t = 0.0
+			_late = ""
+		elif _end_t <= 0.0:
+			_quip_at = _run
+			_end_t = 0.0
+			if h.alive:
+				say(_late)
+			_late = ""
 	if not quip.is_empty():
 		quip["t"] = float(quip["t"]) + dt
 		if float(quip["t"]) > float(quip["long"]):

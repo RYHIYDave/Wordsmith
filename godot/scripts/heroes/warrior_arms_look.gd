@@ -36,10 +36,10 @@ class _Air extends Node2D:
 
 
 func _ready() -> void:
-	D = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/warrior_fx.json"))
+	D = JSON.parse_string(preload("res://scripts/ink.gd").words(DIR + "/warrior_fx.json"))
 	# (THE WARRIOR PAINTED ANEW, warrior_anew.gd: his thrown axe in the new light)
 	var fx_name: String = preload("res://scripts/warrior_anew.gd").fx()
-	_pics = D["pics"] if fx_name == "warrior_fx" else JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [DIR, fx_name]))["pics"]
+	_pics = D["pics"] if fx_name == "warrior_fx" else JSON.parse_string(preload("res://scripts/ink.gd").words("%s/%s.json" % [DIR, fx_name]))["pics"]
 	_sheet = load("%s/%s-0.png" % [DIR, fx_name])
 	_sides = D["sides"]
 	var stone := _stone()
@@ -74,6 +74,9 @@ func on_event(e: Dictionary, _fx) -> void:
 			glints.append({"x": e["x"], "y": e["y"], "t": 0.0})
 		"quake":
 			quakes.append({"x": e["x"], "y": e["y"], "q": int(e["q"]), "side": _facing(float(e["fx"]), float(e["fy"])), "t": 0.0})
+			# (its cracks read as a spider: the floor is broken in one broad plate instead: attack_pile.gd)
+			if _fx != null and _fx.Kit.ON:
+				_fx.kit.pile("stone").broken(Vector2(e["x"], e["y"]), 1.7, true)
 
 
 ## (art/warrior_up_art.ts wuFacing) Which of his eight sides a way on the floor is.
@@ -128,7 +131,8 @@ func _draw() -> void:
 		var t: float = p["t"]
 		var grown := mini(cn - 1, floori(t / 0.15 * cn))
 		var a := clampf((float(L["seconds"]) - t) / float(L["fade"]), 0.0, 1.0)
-		_piece(self, _qsheet, _qpics, "%d:cracks:%s:%d" % [p["q"], p["side"], grown], at, a)
+		if not preload("res://scripts/attack_kit.gd").ON:
+			_piece(self, _qsheet, _qpics, "%d:cracks:%s:%d" % [p["q"], p["side"], grown], at, a)
 		if t < qn / 30.0:
 			_piece(self, _qsheet, _qpics, "%d:under:%d" % [p["q"], mini(qn - 1, floori(t * 30.0))], at)
 

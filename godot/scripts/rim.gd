@@ -22,6 +22,8 @@ const DIR := "res://assets/rim/"
 
 var main
 var town
+## (THE RIM PAINTED ANEW, rim_anew.gd: it shows the notches, the trophies, the shards in the bench and the landing, told here how they stand; or null)
+var anew = null
 var stands: Node2D
 var look
 
@@ -53,13 +55,14 @@ var flats: Node2D
 
 func _ready() -> void:
 	P = JSON.parse_string(FileAccess.get_file_as_string(DIR + "pics.json"))
-	_sheet = load(DIR + "pics.png")
+	if anew == null:
+		_sheet = load(DIR + "pics.png")
 	for pc in P["pieces"]:
 		var at := Vector2(float(pc["at"][0]), float(pc["at"][1]))
 		var d := float(pc["d"])
 		# (the gate's own picture is the recorded one, its words laid over it)
-		if str(pc["kind"]) == "gate":
-			_pieces["gate"] = {"node": null, "at": at, "d": d}
+		if str(pc["kind"]) == "gate" or anew != null:
+			_pieces[str(pc["kind"])] = {"node": null, "at": at, "d": d}
 			continue
 		# (the recorded one, as it stood uncut or empty, hidden: this one in its place)
 		if look != null and look.has_method("hide_stands_at"):
@@ -73,6 +76,9 @@ func _ready() -> void:
 	for p in town.data["props"]:
 		if p["kind"] == "runeSlab":
 			_slab = Vector2(float(p["x"]), float(p["y"]))
+	if anew != null:
+		show_state()
+		return
 	_socket = _sprite(stands)
 	_portal_floor = _sprite(flats if flats != null else stands)
 	_portal_rise = _sprite(stands)
@@ -110,6 +116,10 @@ func _process(dt: float) -> void:
 
 func _show_key() -> void:
 	var K: Dictionary = P["key"]
+	if anew != null:
+		var age := float(key["age"]) if not key.is_empty() else -1.0
+		anew.show_key(age * 30.0 if age >= 0.0 else -1.0, (age - float(K["portalAt"])) * 30.0 if age >= float(K["portalAt"]) else -1.0, K)
+		return
 	var sk := ""
 	if not key.is_empty():
 		var f := floori(float(key["age"]) * 30.0)
@@ -157,6 +167,9 @@ func show_state() -> void:
 		return
 	_shown = key
 	var n := clampi(notches, 0, int(P["room"]))
+	if anew != null:
+		anew.show_record(n, fresh and n > 0)
+		anew.show_held(held)
 	_put("record", "record|%d|%d" % [n, 1 if fresh and n > 0 else 0])
 	var bits := 0
 	for k in 4:

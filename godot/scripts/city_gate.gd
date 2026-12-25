@@ -73,6 +73,8 @@ const LINE_COLOR := Color("#f0e8ff")
 signal done(what: String)
 
 var main
+## (THE CAMP PAINTED ANEW, camp_anew.gd: it shows the gate and what hangs on it, told here what; or null)
+var anew = null
 var look
 var hero
 var sfx
@@ -141,6 +143,13 @@ static func lay(lk) -> bool:
 
 func _ready() -> void:
 	J = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/gate.json"))
+	if anew != null:
+		_at = preload("res://scripts/iso.gd").to_screen(GATE_AT.x, GATE_AT.y)
+		_d = GATE_AT.x + GATE_AT.y
+		_glow = anew.shard_glow()
+		add_child(_glow)
+		_show_still()
+		return
 	_tex = load(DIR + "/gate.png")
 	var i: int = look.get_meta("city_gate_item")
 	_gate = look._s_node[i]
@@ -192,6 +201,11 @@ func _pic(s: Sprite2D, i: int) -> void:
 
 
 func _show_still() -> void:
+	if anew != null:
+		anew.gate_stands(port, banner)
+		_glow_a = 1.0 if banner == "order" else 0.0
+		_show_glow()
+		return
 	_pic(_banner, int(J["banner"][banner]))
 	_pic(_port, int(J["port"][port]))
 	_glow_a = 1.0 if banner == "order" else 0.0
@@ -384,6 +398,12 @@ func _film(dt: float) -> void:
 
 func _show_frame() -> void:
 	var F: Dictionary = J[film]
+	if anew != null:
+		anew.gate_film(film, frame, F)
+		if film == "fall":
+			_glow_a = float(F["glow"][frame])
+			_show_glow()
+		return
 	var i: int = int(F["frames"][frame])
 	if film == "drop":
 		_pic(_port, i)
@@ -396,6 +416,8 @@ func _show_frame() -> void:
 ## A jolt of a film: its sound, and the screen kicked on the hard ones.
 func _jolt(what: String, hard: float, f: int) -> void:
 	told.append([film, f, what])
+	if anew != null:
+		anew.gate_jolt(what)
 	if hero != null and hard >= 0.35:
 		hero.kick(KICK * hard)
 	match what:
@@ -426,7 +448,10 @@ func _end() -> void:
 	if what == "drop":
 		_say(DROP_LINE)
 		port = "shut"
-		_pic(_port, int(J["port"]["shut"]))
+		if anew != null:
+			_show_still()
+		else:
+			_pic(_port, int(J["port"]["shut"]))
 		if hero != null and is_instance_valid(hero):
 			hero.scene_pace = 0.0
 			hero.auto_dir = Vector2.ZERO

@@ -74,7 +74,14 @@ func run(main, hero, d: String) -> void:
 		if M.place != "floor%d" % f:
 			await M.go_to("floor%d" % f, "down" if f > 1 else "stairs")
 		await M._wait(2.0)
+		# (WS_ARMS="Twin Swords": the Gladiator's other way in his hands)
+		if OS.has_environment("WS_ARMS") and M.loot.gear.get("mainhand") != null:
+			load("res://scripts/heroes/six_arms.gd")._as(M.loot.gear["mainhand"], OS.get_environment("WS_ARMS"))
+			M.loot.derive()
+			h.dress(M.loot.gear["mainhand"])
 		var r := await _play(f, k)
+		if OS.has_environment("WS_ARMS"):
+			print("AUTORUN in his hands: %s, his way %s" % [M.loot.gear["mainhand"].get("kind", "?"), h.kit.arms()])
 		var ok: bool = r["boss"] and r["stalls"] <= 3 and r["dead"] * 10 >= r["all"] * 8
 		if not ok:
 			n_bad += 1
@@ -88,6 +95,23 @@ func run(main, hero, d: String) -> void:
 ## (how long a floor takes, check_run_time.gd: a hand that can be hurt; what it does each frame, how far off a foe counts for it, what
 ## it goes to first, when it is done)
 var hurts := false
+
+
+## (floor 10: out along the causeway to its far end, once he is at the gate: as check_run_time.gd _mid)
+var _out_on := false
+func _over_gate() -> bool:
+	var G = M.map.f10gate
+	var st = M.stone
+	if G == null or st == null or st.on_stone() or st._boss() == null or not (_out_on or h.world.distance_to(st.landing) < 1.3):
+		_out_on = false
+		return false
+	_out_on = true
+	h.auto_attack = false
+	h.auto_whirl = false
+	var to: Vector2 = G.at(clampf(G.along(h.world) + 1.2, -12.0, G.len + 0.4))
+	var g: Vector2 = to - h.world
+	h.auto_dir = Vector2((g.x - g.y) * 32.0, (g.x + g.y) * 16.0).normalized()
+	return true
 
 
 func _mid(_dt: float, _t: float) -> bool:
@@ -104,6 +128,21 @@ func _first(kept: Dictionary) -> Array:
 
 func _done() -> bool:
 	return false
+
+
+## (whether what he shoots gets to it: a check's own, check_heroes6_strength.gd; here, whatever he sees)
+func _open_to(_target) -> bool:
+	return true
+
+
+## (check_heroes6_strength.gd: how near he goes to strike; whether his hold is worth pressing now)
+func _reach_of(was: float) -> float:
+	return float({"necromancer": 1.8, "assassin": 1.8, "gladiator": 1.6, "cleric": 1.9}.get(h.cls, was))
+
+
+func _holds() -> bool:
+	# (the six new heroes' holds want something first, favour or six shots: a hand that never lets go of the hold never taps)
+	return not h.cls in ["necromancer", "assassin", "gladiator", "cleric", "spellslinger", "cannoneer"] or Engine.get_process_frames() % 120 < 24
 
 
 ## (WS_AUTORUN_REAL=1: his life goes down as it does in play, he drinks a flask below two fifths of it, and if he falls the floor is over)
@@ -211,7 +250,7 @@ func _play(f: int, life_k: float) -> Dictionary:
 		m.life = m.max_life
 	var all := mons.size()
 	var melee: bool = h.cls in ["warrior", "brawler", "demon"]
-	var reach := 2.8 if h.cls == "demon" else (1.6 if melee else 5.0)
+	var reach := _reach_of(2.8 if h.cls == "demon" else (1.6 if melee else 5.0))
 	var t := 0.0
 	var stalls := 0
 	var skip := {}
@@ -257,6 +296,14 @@ func _play(f: int, life_k: float) -> Dictionary:
 		replan -= dt
 		if M.place != "floor%d" % f:
 			break
+		if not hurts and _over_gate():
+			since = 0.0
+			continue
+		if h.held > 0.0 or h.scene_pace > 0.0:
+			# (a boss's entrance has him: that he comes no nearer meanwhile is no stall)
+			since = 0.0
+			hit_since = 0.0
+			continue
 		if stranded > 0.0 and replan > 0.0:
 			h.auto_dir = Vector2.ZERO
 			continue
@@ -363,6 +410,16 @@ func _play(f: int, life_k: float) -> Dictionary:
 		# (A CHAINED RARE, held: nothing reaches him till his chains are broken, E within 2.4 tiles; a player after his word goes up
 		# to him and breaks them)
 		var chain = _held_chain(target)
+		see = see and _open_to(target) and (target is Spot or chain != null or not M._monsters.shut_in(target))
+		# (one who shoots goes on till nothing stands in his shot's way: a pillar's edge beside him stops it, though he sees past it)
+		if see and h.cls in ["ranger", "spellslinger", "cannoneer", "mage", "warlock"] and not (target is Spot) and dlen > 1.2:
+			var clear := true
+			for q in range(1, int(dlen * 4.0)):
+				var on_way: Vector2 = h.world + to * (float(q) * 0.25 / dlen)
+				if on_way.distance_to(target.world) > float(target.r) + 0.5 and not h.shot_clear(on_way.x, on_way.y):
+					clear = false
+					break
+			see = clear
 		if chain != null and dlen <= 2.2 and see and t - e_at > 1.5:
 			e_at = t
 			chains += 1
@@ -371,13 +428,13 @@ func _play(f: int, life_k: float) -> Dictionary:
 		if stepping > 0.0 and t - step_at > stepping and see and dlen > 2.6 and dlen < 6.5 and not (target is Spot):
 			step_at = t
 			h.auto_lunge = target.world
-		if dlen <= (0.1 if target is Spot and not target.strike else (1.0 if target is Spot else (minf(reach, 2.0) if chain != null or (hurts and not (target is Spot) and target.boss and target.waits) else reach) + float(target.r))) and see:
+		if dlen <= (0.1 if target is Spot and not target.strike else (1.0 if target is Spot else (minf(reach, 2.0) if chain != null or (not (target is Spot) and target.boss and (target.waits or target.state == "sleep")) else reach) + float(target.r))) and see:
 			h.auto_dir = Vector2.ZERO
 			if to.length() > 0.01:
 				h._turn(to.normalized())
 			h.auto_attack = true
 			# (WS_AUTORUN_NOHOLD=1: his tap alone, so that the Demon's ring is seen to grow to its widest)
-			h.auto_whirl = OS.get_environment("WS_AUTORUN_NOHOLD") != "1"
+			h.auto_whirl = OS.get_environment("WS_AUTORUN_NOHOLD") != "1" and _holds()
 			since = 0.0
 			# (STRUCK AT IN VAIN: twelve seconds at it, in reach and in sight, and its life no less: pictured, let be for twenty)
 			if not (target is Spot):
@@ -390,9 +447,11 @@ func _play(f: int, life_k: float) -> Dictionary:
 				if hit_since > (3.0 if target.get("rabble") else 12.0):
 					stalls += 1
 					vain += 1
+					print("AUTORUN   (as he strikes in vain: the ground under him walkable %s, room for him %s, a shot's way there %s, held %.1f, rooted %.1f, life %.0f)" % [M.map.walkable(floori(h.world.x), floori(h.world.y)), M.map.fits(h.world.x, h.world.y, h.RADIUS), h.shot_clear(h.world.x, h.world.y), h.held, h.root_t, h.life])
 					if vain <= 3:
 						M._snap(dir + "/vain_%s_f%d_%d.png" % [h.cls, f, vain])
-					print("AUTORUN   struck in vain on floor %d at %s at %s at %s (%.1f of %.1f)" % [f, h.world, target.def.get("name", "?") if target.get("def") is Dictionary else "?", target.world, target.life, target.max_life])
+					print("AUTORUN   struck in vain on floor %d at %s at %s at %s (%.1f of %.1f), %s%s%s" % [f, h.world, target.def.get("name", "?") if target.get("def") is Dictionary else "?", target.world, target.life, target.max_life,
+						target.state, ", he waits" if target.waits else "", ", shut in" if M._monsters.shut_in(target) else ""])
 					# (twice in vain at the same one: let be for good)
 					var tried: int = int(vains.get(target.get_instance_id(), 0)) + 1
 					vains[target.get_instance_id()] = tried

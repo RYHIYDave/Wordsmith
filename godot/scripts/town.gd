@@ -114,6 +114,8 @@ var prompt := ["", ""]
 var given_at := -1.0
 ## (the place has its recorded look, the castle's hall: look.gd draws its things; here only the ring and the people)
 var looked := false
+## (THE TOWN PAINTED ANEW, town_anew.gd, off: the place that draws the ring, the gate, the stairs and the cage in this town, told here what to show; or null)
+var anew = null
 
 var _pics := {}
 var _sheet: Texture2D
@@ -121,6 +123,9 @@ var _folk_data: Dictionary
 var _folk_lists := {}
 var _folk_sheets: Array[Texture2D] = []
 var _folk_cache := {}
+## (THE TOWN PAINTED ANEW: its four people at their work, town_folk.gd; or null)
+const TownFolk := preload("res://scripts/town_folk.gd")
+var folk = null
 var _things: Array = []  # {kind, node, variant, x, y}
 ## (the ring's moments: their pictures, the sprites they are shown on, the layer of their lights, where the ring and the slab are)
 var _rfx := {}
@@ -194,6 +199,8 @@ const BT_SAY := "The armourer: \"Take this plain weapon too. A word can be burne
 
 
 func _ready() -> void:
+	if main != null and main.prison_anew != null and main.prison_anew.has_method("show_ring"):
+		anew = main.prison_anew
 	# (THE CITY TOWN CLEARED, main.gd CITY_TOWN_CLEAR: the camp's cleared layout, assets/campclear, while it is on)
 	data = JSON.parse_string(FileAccess.get_file_as_string((RIM_DIR if rim else main.dir_of("camp") if camp and main != null else CAMP_DIR if camp else DIR) + "/layout.json"))
 	# (LEXICON_IN_STASH: no Lexicon of its own in the middle of the place, nor its book on its stand; it is the stash's now)
@@ -223,7 +230,7 @@ func _ready() -> void:
 	for p in JSON.parse_string(FileAccess.get_file_as_string(DIR + "/pics.json")):
 		_pics[p["name"]] = {"rect": Rect2(p["x"], p["y"], p["w"], p["h"]), "anchor": Vector2(p["ax"], p["ay"]), "tex": _sheet}
 	# (the castle hall's own pictures of the ring, where its look has them: in its sheet under the same names)
-	if looked and FileAccess.file_exists("res://assets/looks/town_pics.json"):
+	if looked and anew == null and FileAccess.file_exists("res://assets/looks/town_pics.json"):
 		var ls: Texture2D = load("res://assets/looks/town.png")
 		var lp: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/looks/town_pics.json"))
 		for k in lp:
@@ -231,12 +238,16 @@ func _ready() -> void:
 				var a: Array = lp[k]
 				_pics[k] = {"rect": Rect2(a[0], a[1], a[2], a[3]), "anchor": Vector2(a[4], a[5]), "tex": ls}
 	_folk_data = JSON.parse_string(FileAccess.get_file_as_string(FOLK_DIR + "/townsfolk.json"))
-	for s in _folk_data["sheets"]:
-		_folk_sheets.append(load(FOLK_DIR + "/" + s))
+	# (the four painted anew have pictures of their own: town_folk.gd)
+	if anew == null or not TownFolk.made(anew.home):
+		for s in _folk_data["sheets"]:
+			_folk_sheets.append(load(FOLK_DIR + "/" + s))
 	for l in _folk_data["lists"]:
 		_folk_lists[l["name"]] = l["at"]
 	_ring = data["ring"] if data.get("ring") != null else {"power": {"done": 0.0, "flare": 0.0}, "stones": []}
 	if camp or rim:
+		if anew != null:
+			_folk_anew()
 		_sounds()
 		_lay_gate()
 		if camp:
@@ -250,15 +261,15 @@ func _ready() -> void:
 		if camp and main != null and main.city_more_on():
 			_city_more()
 		return
+	_folk_anew()
 	for p in data["props"]:
 		var kind: String = p["kind"]
 		var at := Vector2(p["x"], p["y"])
 		if FOLK.has(kind):
-			var n := Sprite2D.new()
-			n.centered = false
-			n.position = Iso.to_screen(at.x, at.y)
-			stands.add_child(n)
-			_folk.append({"kind": kind, "node": n, "x": at.x, "y": at.y, "to": "", "act": -1})
+			if folk == null:
+				_one_of_the_folk(kind, at)
+			continue
+		if anew != null:
 			continue
 		if looked and not (kind == "runeRing" or kind == "runeSlab" or kind == "runeStone"):
 			continue
@@ -287,20 +298,48 @@ func _ready() -> void:
 		cage.flats = flats
 		cage.at = Vector2(float(data["shaft"]["x"]) + 0.5, float(data["shaft"]["y"]) + 0.5)
 		cage.state = "after" if cage_up else "before"
+		cage.anew = anew
 		add_child(cage)
+	elif anew != null:
+		anew.show_cage(1.0, 0.0, 1.0)
 	_sounds()
 	_lay_gate()
 	_block_stairs()
 	_show()
 
 
+func _one_of_the_folk(kind: String, at: Vector2) -> void:
+	var n := Sprite2D.new()
+	n.centered = false
+	n.position = Iso.to_screen(at.x, at.y)
+	stands.add_child(n)
+	_folk.append({"kind": kind, "node": n, "x": at.x, "y": at.y, "to": "", "act": -1})
+
+
+## (A TOWN PAINTED ANEW: its four people, with pictures of their own, lit for where they stand: town_folk.gd)
+func _folk_anew() -> void:
+	if anew == null or not TownFolk.made(anew.home):
+		return
+	folk = TownFolk.new(anew.home)
+	folk.place = anew
+	folk.town = self
+	folk.main = main
+	folk.hero = hero
+	folk.loot = loot
+	folk.sfx = sfx
+	for p in data["props"]:
+		if FOLK.has(str(p["kind"])):
+			_one_of_the_folk(p["kind"], Vector2(p["x"], p["y"]))
+
+
 ## THE CITY TOWN'S MOMENTS, the gatehouse's (city_gate.gd, its switch CITY_MOMENTS_GATE): the camp's gate as the story has it
 ## now, before he comes in (its moments, as he does: city_gate.gd arrive): the portcullis raised until it has dropped behind him,
 ## down after; the Order's banner until it has been seen to come down, the city's after.
 func _lay_city_gate() -> void:
-	if not CityGate.on() or main == null or main.look == null or not main.look.has_meta("city_gate_item"):
+	if not CityGate.on() or main == null or main.look == null or (anew == null and not main.look.has_meta("city_gate_item")):
 		return
 	city_gate = CityGate.new()
+	city_gate.anew = anew
 	city_gate.look = main.look
 	city_gate.main = main
 	city_gate.hero = hero
@@ -320,6 +359,7 @@ var city_more = null
 func _city_more() -> void:
 	city_more = preload("res://scripts/city_more.gd").new()
 	city_more.main = main
+	city_more.anew = anew
 	city_more.hero = hero
 	city_more.loot = loot
 	city_more.look = main.look
@@ -331,6 +371,7 @@ func _city_more() -> void:
 func _city_moments() -> void:
 	city_stair = CityStair.new()
 	city_stair.main = main
+	city_stair.anew = anew
 	city_stair.hero = hero
 	city_stair.loot = loot
 	city_stair.stands = stands
@@ -349,6 +390,8 @@ func _city_moments() -> void:
 ## rule), the stone lies on their top step: its two tiles (the picture's own list, from the stairs' corner) out of the walk grid.
 func _block_stairs() -> void:
 	stairs_blocked = TownStairs.blocked and data.get("stair") != null
+	if anew != null:
+		anew.show_stairs(stairs_blocked)
 	if not stairs_blocked or main == null or main.map == null:
 		return
 	var st: Dictionary = data["stair"]
@@ -415,8 +458,10 @@ func _fire_near() -> void:
 	sfx.amb_near["fire_pop"] = fire
 
 
+var _folk_dt := 0.0
 func _process(dt: float) -> void:
 	_t += dt
+	_folk_dt = dt
 	_fire_near()
 	if given_at >= 0.0 and _word_due > 0.0 and _t >= _word_due:
 		_word_due = -1.0
@@ -425,8 +470,12 @@ func _process(dt: float) -> void:
 		_show()
 	elif camp:
 		_camp_onward()
+		if anew != null:
+			_show()
 	else:
 		rim_node.show_state()
+		if anew != null:
+			_show()
 	_use()
 	if not camp and not rim:
 		_ring_moments()
@@ -573,6 +622,8 @@ func _draw_labels(labels: Array) -> void:
 
 func _show() -> void:
 	var pw := _power()
+	if anew != null:
+		anew.show_ring(pw, _ring["power"], _ring["stones"].map(func(s): return _catches(s[0], s[1])))
 	for t in _things:
 		var name := _pic_of(t["kind"], t["variant"], pw)
 		if name != "":
@@ -580,12 +631,22 @@ func _show() -> void:
 			t["node"].texture = p.get("tex", _sheet)
 			t["node"].region_rect = p["rect"]
 			t["node"].offset = -p["anchor"]
+	if folk != null:
+		folk.begin(_folk_dt)
+		var cold: bool = pw.has("dark") or (pw.has("g") and float(pw["g"]) < float(_ring["power"]["flare"]))
+		for f in _folk:
+			folk.step(f, _folk_dt, cold)
+		_folk_dt = 0.0
+		return
 	for f in _folk:
 		_folk_frame(f, pw)
 
 
 ## Where the ring is (art/townscene.ts ringPower): {dark}, or {g: seconds since the stone was given}, or {} burning.
 func _power() -> Dictionary:
+	# (his ring in the later towns burns: he has had it since the first)
+	if camp or rim:
+		return {}
 	if given_at >= 0.0:
 		var g := _t - given_at
 		if g < float(_ring["power"]["done"]):
@@ -712,6 +773,8 @@ func _folk_frame(f: Dictionary, pw: Dictionary) -> void:
 				f["act"] = round_no
 				if dist < 9.0:
 					sfx.play(info["sound"][0], -6.0 - dist)
+				if kind == "armourer" and anew != null:
+					anew.spark()
 	var frame := _folk_tex(_folk_lists[list][i])
 	f["node"].texture = frame["tex"]
 	f["node"].offset = frame["offset"]
@@ -845,6 +908,7 @@ func _rim_ready() -> void:
 	rim_node = R.new()
 	rim_node.main = main
 	rim_node.town = self
+	rim_node.anew = anew
 	rim_node.stands = stands
 	rim_node.flats = flats
 	rim_node.look = main.look if looked else null
@@ -954,6 +1018,8 @@ func _lay_gate() -> void:
 		gate_open = 1.0
 		gate_want = 1.0
 	_gate_walk(gate_want == 1.0)
+	if anew != null:
+		return
 	var tg = Perils._fx.get("tables", {}).get("tg")
 	if tg == null or not Perils._fx.get("films", {}).has("tg_bars_1"):
 		return
@@ -1036,10 +1102,27 @@ func _step_gate(dt: float) -> void:
 		main.go_to("floor%d" % (maxi(6, main.way_down()) if main.OneFloor.on() else 6), "down")
 
 
+## (THE TOWN PAINTED ANEW) Its bar, a wagon's pole, breaks as it is unbarred: at 0.7 s it goes, at 1.7 s its halves strike the wall: heard and felt as today's.
+func _show_gate_anew() -> void:
+	var off := 0.0 if barred else 1.0
+	if unbar != null:
+		off = 0.0 if unbar < 0.0 else clampf((unbar - 0.45) / 1.25, 0.0, 1.0)
+		for j in [0.75, 1.7]:
+			if unbar >= j and _unbar_f < int(j * 30.0):
+				_unbar_f = int(j * 30.0)
+				hero.kick(4.0)
+				sfx.play("slam", linear_to_db(0.6))
+	anew.show_gate(gate_open, off)
+
+
 ## The gate's strips as it stands now (render.ts standDoors): the portcullis at its height (d.open x GATE_UP, as art/gates.ts
 ## rounds it, 2 game pixels a step); the bars across it while it is barred, struck off frame by frame as it is unbarred (each
 ## jolt kicks the screen and is heard), what is left of them at its foot from then on.
 func _show_gate() -> void:
+	if anew != null:
+		if not _gate.is_empty():
+			_show_gate_anew()
+		return
 	if _port.is_empty() and _bars.is_empty():
 		return
 	var tg: Dictionary = Perils._fx["tables"]["tg"]
@@ -1210,8 +1293,9 @@ func _camp_onward() -> void:
 # --- THE RING'S MOMENTS (render.ts standRing3) ---
 
 func _rfx_ready() -> void:
-	var d = JSON.parse_string(FileAccess.get_file_as_string(RFX_DIR + ".json"))
-	_rfx_tex = load(RFX_DIR + ".png")
+	var dir: String = anew.home + "ring_fx" if anew != null and FileAccess.file_exists(anew.home + "ring_fx.json") else RFX_DIR
+	var d = JSON.parse_string(FileAccess.get_file_as_string(dir + ".json"))
+	_rfx_tex = load(dir + ".png")
 	_rfx_tune = d["tune"]
 	for p in d["pics"]:
 		_rfx[p["name"]] = p
@@ -1265,6 +1349,8 @@ func _rfx_put(n: Sprite2D, name: String, x: float, y: float, z: float, d: float,
 func _smith_act(pw: Dictionary) -> float:
 	if pw.has("dark") or (pw.has("g") and float(pw["g"]) < float(_ring["power"]["done"])):
 		return -1.0
+	if folk != null:
+		return folk.into_act("wordsmith")
 	for f in _folk:
 		if f["kind"] == "wordsmith" and f["to"] != "" and f["to"] != FOLK["wordsmith"]["work"]:
 			return -1.0

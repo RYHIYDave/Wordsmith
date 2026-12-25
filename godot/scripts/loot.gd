@@ -55,6 +55,8 @@ const Melds52 := preload("res://scripts/melds52.gd")
 const ClassWords := preload("res://scripts/class_words.gd")
 ## (GOLD SINKS, gold_sinks.gd: the stranger dearer, gold at the meld; both ON, at his picks of 14 and 15 Dec 2026)
 const GoldSinks := preload("res://scripts/gold_sinks.gd")
+## (THE LAST OLD THINGS PAINTED ANEW: the fallen wordsmith, gold, the drop of life: things_anew.gd THINGS_ANEW, off)
+const Things := preload("res://scripts/things_anew.gd")
 const ClassMelds := preload("res://scripts/class_melds.gd")
 const FoeWords := preload("res://scripts/foe_words.gd")
 const DoorWords := preload("res://scripts/door_words.gd")
@@ -589,8 +591,9 @@ func _ready() -> void:
 	stash = []
 	stash.resize(int(_tune["stashSize"]))
 	_attr = data["attr"]
-	sheet = load(DIR + "/icons.png")
-	for p in JSON.parse_string(FileAccess.get_file_as_string(DIR + "/icons.json")):
+	# (THE THINGS PAINTED ANEW, items_anew.gd, their switch on: their own sheet and its table)
+	sheet = load(preload("res://scripts/items_anew.gd").file(DIR + "/icons.png"))
+	for p in JSON.parse_string(FileAccess.get_file_as_string(preload("res://scripts/items_anew.gd").file(DIR + "/icons.json"))):
 		pics[p["key"]] = {"rect": Rect2(p["x"], p["y"], p["w"], p["h"]), "anchor": Vector2(p["ax"], p["ay"])}
 	# (THE 52 DESIGNED MELDS AND THE 11 LEVEL 2 RUNES, melds52.gd: their stones under the sheet's own, and their colours)
 	var anchor52: Vector2 = pics["word:power"]["anchor"]
@@ -631,6 +634,8 @@ func _show_body() -> void:
 	var key := "body:searched" if _body["searched"] else "body"
 	_body["node"].texture = _pic_tex(key)
 	_body["node"].offset = -pics[key]["anchor"]
+	if Things.THINGS_ANEW:
+		Things.lay_body(_body["node"], _body_floor, _body["searched"], main, _body["at"])
 
 
 # --- his stats ---
@@ -803,6 +808,9 @@ func set_class(c: String, fresh: bool) -> void:
 	# (THE DEMON's finds: talons where another finds wraps: heroes/demon_talons.gd)
 	if DemonHero.on():
 		DemonHero.Talons.install(self, c == "demon")
+	# (THE SIX NEW HEROES', the same: heroes/six_arms.gd)
+	if SixArms.Six.on():
+		SixArms.install(self, c)
 	var C: Dictionary = Words.data()["classes"][c]
 	if fresh:
 		for k in ["str", "dex", "int"]:
@@ -1192,6 +1200,16 @@ func _scatter(at: Vector2) -> Vector2:
 const RING := 1.7
 
 
+## (all that has fallen since `from` held back, unseen, `wait` seconds from now: a boss painted again whose fall is long)
+func wait_all(from: int, wait: float) -> void:
+	for i in range(from, _drops.size()):
+		var d: Dictionary = _drops[i]
+		if str(d["kind"]) != "stone":
+			d["held"] = true
+			d["age"] = minf(float(d["age"]), 0.0) - wait
+			d["node"].visible = false
+
+
 func boss_drops(from: int, at: Vector2, wait: float, how: int) -> void:
 	var mine: Array = []
 	for i in range(from, _drops.size()):
@@ -1417,6 +1435,8 @@ func _lists_at(p: int) -> Array:
 	var lists: Array = [[], [], []]
 	if cls == "demon" and here != _pools:
 		DemonHero.Talons.turn(here, true)
+	if SixArms.Six.is_six(cls) and here != _pools:
+		SixArms.turn(here, cls)
 	for q in here:
 		for it in here[q]:
 			var r := int(it["rarity"])
@@ -1460,7 +1480,10 @@ static var OWN_WEAPON_LEAN := 0.625
 
 ## His class's own kind of weapon, by its name ("Greatsword", "Bow", ...), or "".
 const DemonHero := preload("res://scripts/heroes/demon.gd")
+const SixArms := preload("res://scripts/heroes/six_arms.gd")
 func own_kind() -> String:
+	if SixArms.Six.is_six(cls):
+		return SixArms.own(cls)
 	return str(_starters.get(cls, {}).get("kind", ""))
 
 
@@ -1725,6 +1748,8 @@ func _drop(kind: String, at: Vector2, pic: String, extra: Dictionary) -> void:
 	s.centered = false
 	s.offset = -pics[pic]["anchor"]
 	n.add_child(s)
+	if Things.THINGS_ANEW:
+		Things.dress(s, pic)
 	if kind == "gear":
 		var tag := _Tag.new()
 		extra["tag"] = tag
@@ -1765,8 +1790,10 @@ func _pic_tex(key: String) -> AtlasTexture:
 
 func _process(dt: float) -> void:
 	prompt_t = maxf(0.0, prompt_t - dt)
-	for m in msgs:
-		m["t"] += dt
+	# (a boss's end plays: what is not written now is written after it: boss_end.gd)
+	if main == null or main.get("_speech") == null or not is_instance_valid(main._speech) or not main._speech.hushed():
+		for m in msgs:
+			m["t"] += dt
 	msgs = msgs.filter(func(m): return m["t"] < m["life"])
 	# (held while the floor's name is up, as the HUD holds it: hud.gd)
 	var held: bool = main != null and main.get("_hud") != null and not (main._hud.floor_card as Dictionary).is_empty()

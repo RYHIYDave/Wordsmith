@@ -189,12 +189,13 @@ func shards(x: float, y: float, r := 1.1) -> void:
 ## HEXING, on what it curses (hexHit).
 func hex_hit(m, dur: float) -> void:
 	var C := HEXING
-	snaps.append({"m": m, "t": 0.0, "dur": 0.3})
+	if not fx.kit.his():
+		snaps.append({"m": m, "t": 0.0, "dur": 0.3})
 	var k := _mark(m)
 	k["hex"] = maxf(k["hex"], dur)
 	k["hex0"] = 0.0
 	fx.flash(m.world.x, m.world.y, 14.0, 0.38, 0.12, PackedColorArray([C[5], C[4], C[3]]))
-	for i in 10:
+	for i in (0 if fx.kit.his() else 10):
 		fx.add(m.world.x + _rnd(-0.3, 0.3), m.world.y + _rnd(-0.3, 0.3), _rnd(20, 30), _rnd(-0.2, 0.2), _rnd(-0.2, 0.2), _rnd(-30, -14), _rnd(0.5, 0.9), _pick([C[3], C[4], C[2]]), 1.0, 0.0)
 
 
@@ -385,7 +386,7 @@ func draw_floor(c: CanvasItem) -> void:
 	for id in marks:
 		var k: Dictionary = marks[id]
 		var m = k["m"]
-		if k["still"] > 0.0 and is_instance_valid(m) and not m.dead and m.visible:
+		if k["still"] > 0.0 and not fx.kit.his() and is_instance_valid(m) and not m.dead and m.visible:
 			_clock_face(c, fx.gx(m.world.x, m.world.y), fx.gy(m.world.x, m.world.y), 0.42, t, minf(1.0, minf(k["still0"] / 0.2, k["still"] / 0.3)), STILLING)
 	for b in burns:
 		_burn(c, b)
@@ -494,6 +495,11 @@ func _band(c: CanvasItem, pts: PackedFloat32Array, C: Array, scroll: float, alph
 	if alpha <= 0.0:
 		return
 	var a := minf(1.0, alpha)
+	if fx.kit.his() and C == BIND:
+		# (a cord, dark, with one edge that catches the light)
+		for i in range(0, pts.size() - 3, 2):
+			fx.pline(c, pts[i], pts[i + 1], pts[i + 2], pts[i + 3], Color("#1c2436" if (i / 2) % 4 != 1 else "#8a96a8", a))
+		return
 	var run := 0
 	var sc := floori(scroll)
 	for i in range(0, pts.size() - 3, 2):
@@ -546,6 +552,8 @@ static func _whip(x0: float, y0: float, x1: float, y1: float, lift: float, a: fl
 
 
 func _peg(c: CanvasItem, x: float, y: float, C: Array, a: float) -> void:
+	if fx.kit.his() and C == BIND:
+		C = [Color("#141826"), Color("#262c40"), Color("#4b5670"), Color("#77839a"), Color("#a9b4c2"), Color("#dfe5ec")]
 	var X := floorf(x + 0.5)
 	var Y := floorf(y + 0.5)
 	fx.rect(c, X - 1.0, Y - 4.0, 3, 5, Color(C[1], a))

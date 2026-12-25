@@ -101,17 +101,22 @@ func _big_now(every: int) -> bool:
 ## (HER TURRETS' NEW TALENTS: Totem, Assembly Line, Crossfire, Saddle Guns, On the March: heroes/tinkerer_rigs.gd)
 const Rigs := preload("res://scripts/heroes/tinkerer_rigs.gd")
 var rigs
+## (THE ROLLER, her Golem made again: heroes/tinkerer_roller.gd)
+const Roller := preload("res://scripts/heroes/tinkerer_roller.gd")
+var roller
 
 
 func _init(hero) -> void:
 	super(hero, "tinkerer")
-	G = JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/golem.json"))
+	G = JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/heroes/golem.json"))
 	TT = G["tune"]
 	GT = TT["golem"]
 	RK = G["rocket"]
 	TB.words(Words.data()["skills"])
 	TK.words(Words.data()["skills"])
 	rigs = Rigs.new(self)
+	roller = Roller.new(self)
+	Roller.words(Words.data()["skills"])
 
 
 func step(dt: float, way: Vector2, hooked: bool) -> bool:
@@ -675,6 +680,9 @@ func _whistle(i: int, to: Vector2, frac: float, count: int) -> void:
 ## (HER TURRETS) Her hold: the Golem planted where she aims, no farther than PLANT.range. None out: he drops there. Out already: he
 ## rocket-jumps there (dropped anew, from too far off); with two (Mark II), the one planted longest ago.
 func _plant(i: int, to: Vector2, frac: float) -> void:
+	if Roller.now():
+		roller.send(i, to, frac)
+		return
 	var P: Dictionary = TK.PLANT
 	var p := _stand_near(_short_of(h.world, _reach_point(to, float(P["range"]))))
 	var up := _up()
@@ -1223,6 +1231,12 @@ func _step_golem(g: Dictionary, dt: float) -> void:
 	if g["act"] == "down":
 		if float(g["act_t"]) >= float(GT["down"]):
 			golems.erase(g)
+		return
+	if Roller.now():
+		if g["act"] == "jump":
+			_step_rocket(g, gdt)
+		else:
+			roller.step(g, dt, gdt)
 		return
 	# (left far behind, or in another place: whistled up beside her again; HER TURRETS: planted, he stays)
 	if TK.TINK_TURRETS and g["act"] in ["arrive", "stand"]:

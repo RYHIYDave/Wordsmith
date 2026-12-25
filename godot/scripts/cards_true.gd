@@ -8,6 +8,9 @@
 ## BEHIND ITS SWITCH, OFF till the owner has seen the table: `--cardstrue=1` for a run.
 extends RefCounted
 
+const Aimed := preload("res://scripts/aimed.gd")
+const BigTalents := preload("res://scripts/big_talents.gd")
+
 ## (THE TALENTS DO WHAT THEIR CARDS SAY, its switch off: where the game is mended the first card is the true one again)
 const TT := preload("res://scripts/talents_true.gd")
 
@@ -102,6 +105,7 @@ static func _static_init() -> void:
 ## each "X% damage" of hers is said in this file's rule. A share of a bomb, a shot or a bonus is a share still.
 const TK := preload("res://scripts/heroes/tinkerer_turrets.gd")
 const TURRET_RULE := 1.5
+const Six := preload("res://scripts/heroes/six.gd")
 static var _rx: RegEx = null
 
 
@@ -118,10 +122,16 @@ static func _turret_card(was: String) -> String:
 
 ## Move `id`'s first line: its true one with the switch on, else `was`.
 static func move(id: String, was: String) -> String:
+	# (SWIPE AND HOLD FOR EVERY HERO: a big move's card is its own, true as it stands: aimed.gd install)
+	if Aimed.installed.has(id):
+		return was
 	if not CARDS_TRUE:
 		return was
 	if TK.TINK_TURRETS and TK.SKILL.has(id):
 		return _turret_card(was)
+	# (THE SIX NEW HEROES: heroes/six.gd true_card)
+	if Six.on() and Six.whose(id) != "":
+		return Six.true_card(Six.whose(id), was)
 	if TT.TALENTS_TRUE and TT.MOVES.has(id):
 		return str(TT.MOVES[id])
 	return str(MOVES[id]) if MOVES.has(id) else was
@@ -129,11 +139,15 @@ static func move(id: String, was: String) -> String:
 
 ## Talent `id` of `cls`'s card.
 static func talent(cls: String, id: String, was: String) -> String:
+	if BigTalents.text(cls, id) != "":
+		return BigTalents.text(cls, id)
 	# (the one number the mends themselves change: said with CARDS_TRUE off too)
 	if TT.TALENTS_TRUE and cls == "mage" and id == "overload":
 		return str(TT.TALENTS[cls][id])
 	if not CARDS_TRUE:
 		return was
+	if Six.is_six(cls):
+		return Six.true_card(cls, was)
 	if cls == "tinkerer" and TK.TINK_TURRETS and TK.TEXT.has(id):
 		return _turret_card(was)
 	if TT.TALENTS_TRUE and TT.TALENTS.get(cls, {}).has(id):
@@ -156,6 +170,8 @@ static func span(h, i: int) -> Array:
 				return [float(TK.FLAME["share"]) if own == "flames" else (float(TK.BOLT) * 1.2 * float(TK.LEAP["share"]) if own == "energy" else float(TK.LAND["share"])), float(TK.BLOW["share"])]
 			"golem":
 				return [float(TK.GOLEM) * 0.36, float(TK.GOLEM) * 1.8] if h.has("gunarm") else [float(TK.GOLEM) * float(TK.PLANT["slam"]), float(TK.GOLEM) * 2.4]
+	if Six.SPAN.has(h.loadout.id(i)):
+		return Six.SPAN[h.loadout.id(i)]
 	match str(h.loadout.id(i)):
 		"vpunch":
 			# (the jab the least; the hook, or the elbow after a kick, or his tree's uppercut the most; a Flurry's first blow a jab's 60%)

@@ -140,7 +140,7 @@ static func install(loot = null) -> void:
 func _init(hero) -> void:
 	h = hero
 	cls = "demon"
-	var all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/clips.json"))
+	var all: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/heroes/clips.json"))
 	clips = all
 	C = all["warlock:demon"]
 	T = {"tune": all["tune"]}

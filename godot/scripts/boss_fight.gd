@@ -66,7 +66,8 @@ func where_to_stand() -> Vector2:
 	if main.place == "final":
 		return hero.world
 	for d in map.doors:
-		if str(d["kind"]) == "bossgate":
+		# (floor 3's gate is the Chained One's: the Stoker is met in his own hall)
+		if str(d["kind"]) == "bossgate" and kind != "stoker":
 			var mid := Vector2(float(d["middle"]["x"]), float(d["middle"]["y"]))
 			var inward := Vector2(0.0, -float(d["out"])) if d["alongX"] else Vector2(-float(d["out"]), 0.0)
 			return main._free_near(mid + inward * 3.2)
