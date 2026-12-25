@@ -632,7 +632,7 @@ func _bare() -> int:
 	var n := 0
 	for y in range(-16, 17):
 		for x in range(-16, 17):
-			if G.at(G.home + Vector2(x, y) * 0.5) < 0.42 and G._whole[clampi(floori(G.on(G.home + Vector2(x, y) * 0.5).y / 4.0), 0, 63) * 64 + clampi(floori(G.on(G.home + Vector2(x, y) * 0.5).x / 4.0), 0, 63)] > 0.6:
+			if G.at(G.home + Vector2(x, y) * 0.5) < 0.42 and G._whole[clampi(floori(G.on(G.home + Vector2(x, y) * 0.5).y / 4.0), 0, G.GRID - 1) * G.GRID + clampi(floori(G.on(G.home + Vector2(x, y) * 0.5).x / 4.0), 0, G.GRID - 1)] > 0.6:
 				n += 1
 	return n
 

@@ -2,12 +2,14 @@
 ## blow of the hero's cuts it open down to the bare ground, and it closes again. The wolf is of it: where it is cut away, the wolf cannot be (`at`).
 ##   ONE SMALL PICTURE, 256 by 256, painted once a frame (`_Cuts` in a SubViewport): how whole the fog is at each place (red), how much it is raised there
 ##     (green). A cut is three pictures of a soft round laid down; some twenty of them at most are open at once.
-##   ONE SHADER over the ground reads it: A FEW GREAT SOFT BILLOWS, slow, as its drawn page has them (docs/audit/2026-12-23/wolf-fight/): heaped domes under
-##     one moon, pale on top, their dark side toward us, in flat tones with clean edges. It is whole, never see-through (but for a thin veil past its rim),
-##     so nothing is drawn through anything: down from its top, the first of it a dot meets is its colour, and the light on it is its slope's.
+##   ONE SHADER over the ground reads it: LONG FLAT DRIFTS lying one behind the other across the picture, as its drawn page has them (docs/audit/2026-12-23/
+##     wolf-fight/; tools/mist_wolf_drifts.py): each with a pale torn crest, its body going down in tone to a dark hollow before the next. They travel slowly, all
+##     by one wind. It goes from between the trunks on one side of the glade to between those on the other, and thins out there to single wisps: it has no
+##     outline. Where it is cut the drifts are torn open: their ends hang in, thin and see-through. Else it is whole, so nothing is drawn through anything.
 ##   THE WALL (`ring`) and THE GREAT WAVE (`wave`) are the same fog heaped: one smooth body each, lit by how high up it one looks, great lobes turning over on it.
 ##   ITS SIGN (`mark`): where it will strike the fog draws back to the bare ground in the blow's own shape, a rim of embers round it, pink to gold.
-##   WHO STANDS IN IT is hidden to the knee by a strip of the same fog laid again before each of them (`_Skirt`): being whole, laid twice it is the same.
+##   WHAT STANDS IN IT, he and the wolf, every stone, fern and trunk, is hidden to the knee by a strip of the same fog laid again before it (`_skirt`, `_planted`):
+##     being whole, laid twice it is the same (its thin ends are left out there). One material for all of them: a strip's foot is where its node stands.
 ##   A WEAK PHONE (`low`; by itself, once the frames come slow for two seconds; `--wolflow=1`): wider steps down through it, no pale crest: half the reading.
 extends Node2D
 
@@ -18,29 +20,33 @@ static var live = null
 static var low := false
 
 ## So much floor under the small picture, world px (the floor's depth is seen at half its length).
-const SPAN := Vector2(960, 480)
-const SIDE := 256
-const PX := 256.0 / 960.0
+const SPAN := Vector2(1664, 832)
+const SIDE := 416
+const PX := 416.0 / 1664.0
+## (the same reckoned: a point of it to four of the picture's)
+const GRID := 104
 ## Its depth, world px; how high the raised may stand (green at full).
-const DEEP := 22.0
+const DEEP := 21.0
 const UP := 128.0
 ## A cut stays open so long, then closes from its edges in so long, seconds; fire's stays longer.
 const OPEN := 3.0
 const CLOSE := 2.2
 const MOST := 40
+const BLOWN := 0.55
 
 const CODE := """
 shader_type canvas_item;
 render_mode unshaded;
 uniform sampler2D cuts : filter_linear, repeat_disable;
 uniform sampler2D grain : filter_linear, repeat_enable;
+uniform sampler2D drift : filter_linear, repeat_enable;
 uniform sampler2D split : filter_linear, repeat_disable;
 uniform vec2 org;
 uniform vec2 span;
 uniform float clock = 0.0;
-uniform float deep = 22.0;
+uniform float deep = 21.0;
 uniform float top = 30.0;
-uniform float foot = -1e9;
+uniform bool strip = false;
 uniform float full = 1.0;
 uniform float dusk = 0.0;
 uniform float heat = 0.0;
@@ -50,17 +56,33 @@ uniform vec4 wave;
 uniform vec4 roll = vec4(0.0);
 uniform vec4 ring = vec4(0.0);
 varying vec2 w;
-void vertex() { w = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
+varying flat float foot;
+void vertex() {
+	// (a strip reaches as high as the fog does now, and its foot is its node's)
+	if (strip && VERTEX.y < 0.0) { VERTEX.y = -top - 8.0; }
+	w = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
+	foot = strip ? floor((MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).y) : -1e9;
+}
 const vec2 TILE = vec2(1024.0, 512.0);
 const vec3 RAMP[10] = { vec3(0.149, 0.149, 0.314), vec3(0.212, 0.227, 0.408), vec3(0.290, 0.306, 0.486), vec3(0.384, 0.400, 0.588), vec3(0.494, 0.510, 0.671), vec3(0.596, 0.616, 0.776), vec3(0.706, 0.733, 0.878), vec3(0.796, 0.827, 0.957), vec3(0.855, 0.882, 0.996), vec3(0.941, 0.957, 1.0) };
+// (the drifts': the hollow, the body, the crest)
+const vec3 FOG[8] = { vec3(0.247, 0.247, 0.439), vec3(0.325, 0.333, 0.529), vec3(0.412, 0.424, 0.608), vec3(0.494, 0.510, 0.671), vec3(0.576, 0.596, 0.749), vec3(0.663, 0.678, 0.824), vec3(0.761, 0.784, 0.910), vec3(0.855, 0.882, 0.996) };
 float R(vec2 q) { return texture(grain, q / TILE).r; }
 float G(vec2 q) { return texture(grain, q / TILE).g; }
 vec2 world(vec2 q) { return vec2(q.x / 64.0 + q.y / 32.0, q.y / 32.0 - q.x / 64.0); }
-// (how much of it lies there, its rim torn)
-float lies(vec2 q, float l, float f) {
+// (how much of it lies there: whole; torn along the wind into tongues; single wisps; nothing)
+float lies(vec2 q, float l) {
 	if (l > 0.98) { return 1.0; }
-	float e = 4.0 * l * (1.0 - l);
-	return clamp((l + ((R(q * 1.25 + vec2(clock * 3.0 + 90.0, 40.0)) - 0.60) * 1.15 + f * 0.4) * e) * 1.6 - 0.36, 0.0, 1.0);
+	if (l < 0.02) { return 0.0; }
+	vec2 g = q + vec2(clock * 8.0, 0.0);
+	float n = texture(drift, g * vec2(0.62, 0.8) / TILE).g * 0.65 + texture(drift, (g * vec2(1.4, 1.7) + vec2(310.0, 77.0)) / TILE).g * 0.35;
+	return clamp(l * 1.32 - 0.22 + (n - 0.5) * 2.4 * sqrt(4.0 * l * (1.0 - l)), 0.0, 1.0);
+}
+// (the drifts: how high they stand, and how broad light and shade lie on them. A second, lower lot goes by a little quicker in their hollows)
+vec2 drifts(vec2 q) {
+	vec2 a = texture(drift, (q + vec2(clock * 9.0, 0.0)) / TILE).rb;
+	float b = texture(drift, (q * vec2(1.3, 1.25) + vec2(clock * 17.0 + 417.0, 203.0)) / TILE).r;
+	return vec2(max(a.x, b * 0.30), a.y);
 }
 // (how far behind the wave's foot, and how far along it)
 vec2 inwave(vec2 q) {
@@ -98,13 +120,10 @@ float walled(vec2 q) {
 }
 // (how high the fog stands over a point of the floor)
 float based(vec2 q, vec4 m) {
-	if (m.r < 0.02) { return m.g * 128.0 * 0.6; }
-	float b = max(R(q * 0.9 + vec2(clock * 5.0, clock * 0.7)), 0.62 * R(q * 0.8 + vec2(300.0 - clock * 4.0, 170.0 + clock * 0.5)));
-	// (whole fog: two readings; only where it thins out more)
-	if (m.r > 0.98) { return deep * clamp(0.04 + 1.16 * b, 0.0, 1.3) + m.g * 128.0 * (0.72 + 0.4 * b); }
-	float f = G(q - vec2(clock * 3.0, 0.0)) - 0.5;
-	float lie = lies(q, m.r, f);
-	return deep * clamp(0.04 + 1.16 * b + 0.12 * f, 0.0, 1.3) * sqrt(lie) * step(0.02, lie) + m.g * 128.0 * (0.72 + 0.4 * b) * smoothstep(0.02, 0.4, lie);
+	if (m.r < 0.02) { return 0.0; }
+	float d = drifts(q).x;
+	// (it goes down softly to its ends; how those are torn is painted on it, not built: `lies`)
+	return (deep * d + m.g * 128.0 * (0.62 + 0.5 * d)) * smoothstep(0.0, 0.8, m.r);
 }
 float H(vec2 q) {
 	return max(based(q, texture(cuts, (q - org) / span)), max(waved(q), walled(q)));
@@ -112,10 +131,11 @@ float H(vec2 q) {
 void fragment() {
 	vec2 p = floor(w) + 0.5;
 	float row = foot;
-	if (foot > -1e8) { row += (texture(grain, vec2(p.x / 260.0, 0.37)).g - 0.5) * 18.0; }
-	float low_ = deep * 1.32;
+	if (strip) { row += (texture(grain, vec2(p.x / 260.0, 0.37)).g - 0.5) * 12.0; }
+	float low_ = deep * 1.02;
 	float z = -1.0;
-	float gap = full > 0.5 ? 7.0 : 11.0;
+	// (never so far that a crest is stepped over)
+	float gap = full > 0.5 ? 2.6 * max(1.0, deep / 34.0) : 6.0;
 	float at = top;
 	float step_ = 0.0;
 	// (how far over the fog the step before was, how far under it this one is: where between them it is met)
@@ -128,10 +148,10 @@ void fragment() {
 		if (q.y < row) { break; }
 		vec4 m = texture(cuts, (q - org) / span);
 		float h = max(waved(q), walled(q));
-		if (h < zc && m.g * 143.0 + (m.r > 0.02 ? low_ : 0.0) > zc) { h = max(h, based(q, m)); }
+		if (h < zc && m.g * 144.0 + (m.r > 0.02 ? low_ : 0.0) > zc) { h = max(h, based(q, m)); }
 		if (h > zc) { z = zc; under = h - zc; break; }
 		over = max(zc - h, 0.01);
-		step_ = at > low_ + gap ? gap * 1.7 : gap;
+		step_ = at > low_ + 14.0 ? 11.0 : gap;
 		at -= step_;
 	}
 	vec4 c = vec4(0.0);
@@ -150,17 +170,24 @@ void fragment() {
 			z = clamp(m + min(d, 0.0), lo, hi);
 		}
 		q = p + vec2(0.0, z);
-		float hx = (H(q + vec2(5.0, 0.0)) - (full > 0.5 ? H(q - vec2(5.0, 0.0)) : z)) / (full > 0.5 ? 10.0 : 5.0);
+		vec4 m = texture(cuts, (q - org) / span);
+		float lie = lies(q, m.r);
+		vec2 dr = drifts(q);
+		float streak = texture(drift, (p * vec2(1.0, 1.15) + vec2(clock * 11.0, 0.0)) / TILE).g - 0.5;
+		// (from its crest down its face into the hollow before the next; the moon lies broad on the glade's middle)
+		float pool = smoothstep(1.0, 0.1, length((q - (org + span * vec2(0.47, 0.46))) / (span * vec2(0.42, 0.40))));
+		float t = 0.1 + 6.6 * dr.y + 1.9 * streak + 1.9 * (pool - 0.55);
+		// (what is thrown up stands in more light)
+		t += 1.6 * smoothstep(0.04, 0.2, m.g);
+		// (its crest, two or three dots deep, torn)
 		float back_ = H(q - vec2(0.0, 3.0));
-		float hy = (z - back_) / 6.0;
-		// (deep, its sides are higher, not steeper: they do not go black)
-		float soft_ = 1.0 / max(1.0, deep / 24.0);
-		vec3 n = normalize(vec3(-hx * soft_, -hy * soft_, 1.0));
-		float lit = dot(n, vec3(-0.5507, -0.4205, 0.7209));
-		float hh = z;
-		float t = (lit - 0.67) * 13.0 + 4.75 + 3.4 * (min(hh / deep, 1.2) - 0.66);
-		// (the moon lies on its middle, broad and uneven; toward its rim it goes down into its own shade)
-		t += 0.9 - 1.7 * smoothstep(0.15, 0.95, length((q - (org + span * vec2(0.45, 0.44))) / (span * 0.5)) + 0.35 * (R(q * 0.37 + vec2(60.0, 220.0)) - 0.6));
+		float crest = z - 2.0 - back_;
+		if (crest > -0.4 && streak > -0.12 - 0.12 * pool) { t = max(t, t * 0.35 + 4.5 + 2.0 * streak + 0.8 * pool); }
+		// (threads of it lying along the wind, pale)
+		else if (streak > 0.27) { t += 1.6; }
+		// (its thin ends are pale, and seen through)
+		t = mix(max(t, 2.6), t, smoothstep(0.15, 0.6, lie));
+		float a_ = lie > 0.44 ? 1.0 : lie > 0.26 ? 0.66 : lie > 0.08 ? 0.36 : 0.0;
 		// WHAT IS HEAPED: the wave, the wall. Lit by how high up it one looks; great lobes turn over on it
 		float ww = waved(q);
 		float wl = walled(q);
@@ -188,21 +215,29 @@ void fragment() {
 			// (threads of it drawn up its face and over)
 			float thread = ww >= wl ? 0.52 * (G(vec2(a.y * 1.3, a.x * 1.05 + a.y * 0.25)) - 0.5) : G(vec2(a.x * 1.5, a.y * 1.6)) - 0.5;
 			float face = 0.9 + 6.6 * smoothstep(0.10, 0.92, u) + 1.6 * (1.0 - smoothstep(0.0, 0.16, u));
-			t = mix(t, mix(face, 5.2, behind) + 4.2 * gx * side + 4.6 * gy + 1.6 * (A - 0.6) + 5.0 * thread, big);
+			float v = mix(face, 5.2, behind) + 4.2 * gx * side + 4.6 * gy + 1.6 * (A - 0.6) + 5.0 * thread;
+			if (full > 0.5 && back_ < z - 5.0) { v += 1.3; }
+			v += 0.9 * (G(p * 1.3 - vec2(clock * 3.0, 0.0)) - 0.5) * 2.0;
+			v -= dusk * (3.3 - 0.5 * big);
+			c = vec4(RAMP[int(clamp(floor(v), 0.0, 9.0))], 1.0);
+			a_ = 1.0;
 		}
-		// (its crest, where it stands before what lies behind it: a pale line)
-		if (full > 0.5 && back_ < z - 5.0) { t += 1.3; }
-		t += 0.9 * (G(p * 1.3 - vec2(clock * 3.0, 0.0)) - 0.5) * 2.0;
-		t -= dusk * (3.3 - 0.5 * big);
-		c = vec4(RAMP[int(clamp(floor(t), 2.0 * (1.0 - big) * (1.0 - dusk), 9.0))], 1.0);
+		if (big < 0.5) {
+			t -= dusk * 2.3;
+			c = vec4(FOG[int(clamp(floor(t), 0.0, 7.0))] * (1.0 - 0.34 * dusk), a_);
+		}
+		if (strip && a_ < 0.99) { discard; }
 		c.rgb = mix(c.rgb, c.rgb * vec3(0.86, 0.90, 0.96), dusk);
-	} else if (foot < -1e8) {
-		// (past its rim a thin torn veil of it)
-		float l = texture(cuts, (p - org) / span).r;
-		if (l > 0.02 && l + ((R(p * 1.25 + vec2(clock * 3.0 + 90.0, 40.0)) - 0.60) * 1.15 + (G(p - vec2(clock * 3.0, 0.0)) - 0.5) * 0.9) * 4.0 * l * (1.0 - l) > 0.17) { c = vec4(RAMP[4] * (1.0 - 0.45 * dusk), 0.38); }
+	}
+	// (rags torn off the crests, over it all, by the same wind; not over who stands in it)
+	if (!strip && full > 0.5) {
+		vec2 g = p + vec2(clock * 26.0, 30.0 - clock * 2.0);
+		float l = texture(cuts, (p + vec2(0.0, 26.0) - org) / span).r;
+		float n = texture(drift, g * vec2(0.9, 1.25) / TILE).g + 0.5 * (texture(drift, (g * vec2(0.21, 0.35) + vec2(90.0, 11.0)) / TILE).g - 0.5);
+		if (l > 0.1 && n > 0.93) { vec4 rag = vec4(FOG[n > 0.99 ? 7 : 6] * (1.0 - 0.5 * dusk), 0.62); float o = rag.a + c.a * (1.0 - rag.a); c = vec4((rag.rgb * rag.a + c.rgb * c.a * (1.0 - rag.a)) / o, o); }
 	}
 	// ITS SIGN
-	if (heat > 0.0 && (z > 0.0 || foot < -1e8)) {
+	if (heat > 0.0 && (z > 0.0 || !strip)) {
 		float mk = texture(cuts, (q - org) / span).b;
 		if (mk > 0.1) {
 			// (embers along its rim, torn, blown the way the blow will go; within it bare ground in the shadow of what comes)
@@ -227,6 +262,7 @@ void fragment() {
 
 static var _sh: Shader = null
 static var _soft: GradientTexture2D = null
+static var _edge: GradientTexture2D = null
 static var _heap: GradientTexture2D = null
 
 var hero
@@ -266,6 +302,11 @@ var _paint: Node2D
 var _over: Node2D
 var _sheet: Polygon2D
 var _skirts := {}
+## (one material for the sheet, one for every strip of it; the strips that stand still)
+var _mats: Array = []
+var _planted: Array = []
+## What blew it apart just now: [place on the small picture, how wide (its px), seconds since].
+var blown: Array = []
 var _slow := 0.0
 var _whole := PackedFloat32Array()
 
@@ -308,22 +349,32 @@ func _lay(m, L) -> void:
 		sum += Vector2(q) + Vector2(0.5, 0.5)
 	home = sum / open.size()
 	mid = Iso.to_screen(home.x, home.y).round()
-	var im := Image.create(64, 64, false, Image.FORMAT_RGBA8)
-	for y in 64:
-		for x in 64:
-			var s := mid + (Vector2(x + 0.5, y + 0.5) / 64.0 - Vector2(0.5, 0.5)) * SPAN
+	place = mgr.main.prison_anew
+	var im := Image.create(GRID, GRID, false, Image.FORMAT_RGBA8)
+	var lies := Image.create(GRID, GRID, false, Image.FORMAT_RGBA8)
+	for y in GRID:
+		for x in GRID:
+			var s := mid + (Vector2(x + 0.5, y + 0.5) / GRID - Vector2(0.5, 0.5)) * SPAN
 			var w := Vector2(s.x / 32.0 + s.y / 16.0, s.y / 16.0 - s.x / 32.0) * 0.5
-			var far := 1.0 - smoothstep(6.2, 9.9, w.distance_to(home))
+			var off := w.distance_to(home)
+			var far := 1.0 - smoothstep(6.2, 9.9, off)
 			im.set_pixel(x, y, Color(far if open.has(Vector2i(floori(w.x), floori(w.y))) else 0.0, 0, 0, 1))
-	im.resize(32, 32, Image.INTERPOLATE_BILINEAR)
+			lies.set_pixel(x, y, Color(_lies_at(w, off), 0, 0, 1))
+	im.resize(GRID / 2, GRID / 2, Image.INTERPOLATE_BILINEAR)
 	im.resize(SIDE, SIDE, Image.INTERPOLATE_CUBIC)
-	_whole.resize(64 * 64)
-	for y in 64:
-		for x in 64:
-			_whole[y * 64 + x] = clampf(im.get_pixel(x * 4 + 2, y * 4 + 2).r * 1.9, 0.0, 1.0)
+	_whole.resize(GRID * GRID)
+	for y in GRID:
+		for x in GRID:
+			_whole[y * GRID + x] = clampf(im.get_pixel(x * 4 + 2, y * 4 + 2).r * 1.9, 0.0, 1.0)
+	if place != null:
+		# (it is seen further than it counts: from trunk to trunk)
+		lies.resize(GRID / 2, GRID / 2, Image.INTERPOLATE_BILINEAR)
+		lies.resize(SIDE, SIDE, Image.INTERPOLATE_CUBIC)
+		im = lies
 	if _soft == null:
 		var g := Gradient.new()
-		g.offsets = PackedFloat32Array([0.0, 0.6, 1.0])
+		# (a hole: bare in its middle, its rim the drifts' torn ends, half as wide as it is)
+		g.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
 		g.colors = PackedColorArray([Color.WHITE, Color.WHITE, Color(1, 1, 1, 0)])
 		_soft = GradientTexture2D.new()
 		_soft.gradient = g
@@ -332,6 +383,11 @@ func _lay(m, L) -> void:
 		_soft.fill_to = Vector2(1.0, 0.5)
 		_soft.width = 64
 		_soft.height = 64
+		_edge = _soft.duplicate()
+		var g1: Gradient = g.duplicate()
+		# (its sign's: a clear shape)
+		g1.offsets = PackedFloat32Array([0.0, 0.6, 1.0])
+		_edge.gradient = g1
 	if _heap == null:
 		_heap = _soft.duplicate()
 		var g2 := Gradient.new()
@@ -360,7 +416,6 @@ func _lay(m, L) -> void:
 	_paint.material = CanvasItemMaterial.new()
 	_paint.material.blend_mode = CanvasItemMaterial.BLEND_MODE_SUB
 	_view.add_child(_paint)
-	place = mgr.main.prison_anew
 	if place != null and place.head.has("more") and (place.head["more"] as Dictionary).has("den"):
 		# (its own mist lies here now; its rock, its hollow and its stones are the den's: src/art/pinewood_things.ts)
 		var den: Dictionary = place.head["more"]["den"]
@@ -373,9 +428,69 @@ func _lay(m, L) -> void:
 	if mgr.main.has_method("_arg") and mgr.main._arg("wolflow") == "1":
 		low = true
 	look.flat_layer.add_child(self)
-	_sheet = _poly(Rect2(mid - SPAN / 2.0 - Vector2(0, 140), SPAN + Vector2(0, 140)))
+	for i in 2:
+		_mats.append(_mat(i == 1))
+	_sheet = _poly(Rect2(mid - SPAN / 2.0 - Vector2(0, 140), SPAN + Vector2(0, 140)), _mats[0])
 	_sheet.z_index = 0
 	look.flat_layer.add_child(_sheet)
+	if place != null:
+		_plant(im)
+
+
+## How much of it lies at `w`, `off` tiles from the middle: whole over the glade, then less and less between the trunks, as far as the glade's night reaches.
+func _lies_at(w: Vector2, off: float) -> float:
+	if place == null or not place.has_method("region_at"):
+		return 1.0 - smoothstep(6.2, 9.9, off)
+	var way := (w - home).angle()
+	var k := clampf(1.0 - (off * (1.0 + 0.10 * sin(way * 5.0 + 1.0) + 0.06 * sin(way * 9.0)) - 8.0) / 8.5, 0.0, 1.0)
+	return pow(k, 1.3) * smoothstep(0.0, 0.35, place.region_at(w).b)
+
+
+## WHAT STANDS IN IT AND NEVER MOVES, stones, ferns, thorn trees and trunks: a strip of it before each, as wide as that is at its foot; those that stand in one row share one.
+func _plant(im: Image) -> void:
+	var sheet: Image = place._sheet.get_image()
+	var feet: Array = []
+	for n in place._own:
+		if not is_instance_valid(n) or n.get_parent() != mgr.stands:
+			continue
+		var y: float = n.position.y
+		var box := Rect2(n.position + n.offset, n.region_rect.size)
+		var c := (Vector2(box.get_center().x, y) - mid) * Vector2(PX, PX * 2.0) + Vector2(SIDE, SIDE) / 2.0
+		if c.x < 2.0 or c.y < 2.0 or c.x > SIDE - 3.0 or c.y > SIDE - 3.0 or im.get_pixelv(Vector2i(c)).r < 0.3:
+			continue
+		# (from where to where it stands: what of it is lower than the fog is high)
+		var lo := INF
+		var hi := -INF
+		var at_ := Vector2i(n.region_rect.position)
+		var rows := int(box.size.y)
+		for j in range(maxi(0, rows - 1 - int(box.end.y - y) - 26), rows, 4):
+			for i in range(0, int(box.size.x), 3):
+				if sheet.get_pixel(at_.x + i, at_.y + j).a > 0.1:
+					lo = minf(lo, box.position.x + i)
+					hi = maxf(hi, box.position.x + i)
+		if hi >= lo:
+			feet.append([y, lo - 5.0, hi + 6.0, box.end.y - y])
+	feet.sort_custom(func(a, b): return a[0] < b[0])
+	var rows_: Array = []
+	for f in feet:
+		var into = null
+		for i in range(rows_.size() - 1, maxi(-1, rows_.size() - 24), -1):
+			var q: Array = rows_[i]
+			if f[0] - q[4] <= 4.0 and f[1] < q[2] + 24.0 and f[2] > q[1] - 24.0:
+				into = q
+				break
+		if into == null:
+			rows_.append([f[0], f[1], f[2], f[3], f[0]])
+		else:
+			into[0] = maxf(into[0], f[0])
+			into[1] = minf(into[1], f[1])
+			into[2] = maxf(into[2], f[2])
+			into[3] = maxf(into[3], f[3])
+	for q in rows_:
+		var s := _poly(Rect2(q[1], -170.0, q[2] - q[1], 170.0 + maxf(4.0, q[3] + 3.0)), _mats[1])
+		s.position = Vector2(0, q[0] + 0.55)
+		mgr.stands.add_child(s)
+		_planted.append(s)
 
 
 ## The old drifts of mist painted on its ground and the shaft of light over it, out (the look's own pieces of these two sizes, near it).
@@ -401,19 +516,25 @@ func _old_out() -> void:
 			n.self_modulate.a = 0.0
 
 
-func _poly(box: Rect2) -> Polygon2D:
+func _mat(strip: bool) -> ShaderMaterial:
 	if _sh == null:
 		_sh = Shader.new()
 		_sh.code = CODE
-	var p := Polygon2D.new()
-	p.polygon = PackedVector2Array([box.position, Vector2(box.end.x, box.position.y), box.end, Vector2(box.position.x, box.end.y)])
 	var s := ShaderMaterial.new()
 	s.shader = _sh
 	s.set_shader_parameter("cuts", _view.get_texture())
 	s.set_shader_parameter("grain", load("res://assets/fx/wolf_billows.png"))
+	s.set_shader_parameter("drift", load("res://assets/fx/wolf_drifts.png"))
 	s.set_shader_parameter("glade", Vector4(home.x, home.y, 8.6, 0.0))
 	s.set_shader_parameter("org", mid - SPAN / 2.0)
 	s.set_shader_parameter("span", SPAN)
+	s.set_shader_parameter("strip", strip)
+	return s
+
+
+func _poly(box: Rect2, s: ShaderMaterial) -> Polygon2D:
+	var p := Polygon2D.new()
+	p.polygon = PackedVector2Array([box.position, Vector2(box.end.x, box.position.y), box.end, Vector2(box.position.x, box.end.y)])
 	p.material = s
 	return p
 
@@ -433,9 +554,9 @@ func on(p: Vector2) -> Vector2:
 ## How whole the fog is at `p`, 0 (bare ground, or none lies there) to 1: the same cuts, reckoned.
 func at(p: Vector2) -> float:
 	var q := on(p)
-	var x := clampi(floori(q.x / 4.0), 0, 63)
-	var y := clampi(floori(q.y / 4.0), 0, 63)
-	var k := _whole[y * 64 + x] * amount
+	var x := clampi(floori(q.x / 4.0), 0, GRID - 1)
+	var y := clampi(floori(q.y / 4.0), 0, GRID - 1)
+	var k := _whole[y * GRID + x] * amount
 	for c in cuts:
 		var d: Vector2 = c[1] - c[0]
 		var u := clampf((q - (c[0] as Vector2)).dot(d) / d.length_squared(), 0.0, 1.0) if d.length_squared() > 0.01 else 0.0
@@ -491,6 +612,7 @@ func lane(a: Vector2, b: Vector2, r: float, stay := OPEN, whose = null) -> void:
 func struck(i: int, p: Vector2, r: float) -> void:
 	var fire: bool = hero != null and hero.loadout != null and str(hero.loadout.r(i).get("element", "")) == "fire"
 	if r >= 1.0:
+		blow(p, r)
 		lane(p, p, r * (1.1 if fire else 0.92), OPEN * (1.6 if fire else 1.0))
 	else:
 		# (a stroke's own lane is told by its swing; a shot's furrow is one, however many steps it flies)
@@ -559,6 +681,16 @@ func heal() -> void:
 		c[3] = maxf(float(c[3]), float(c[4]) + CLOSE * 0.4)
 
 
+## A GREAT BLOW BLOWS IT APART, for a moment: thrown up in a ring that runs outward, bare behind it.
+func blow(p: Vector2, r: float) -> void:
+	var q := on(p)
+	for b in blown:
+		if float(b[2]) < 0.12 and (b[0] as Vector2).distance_to(q) < 12.0:
+			return
+	if amount > 0.3 and p.distance_to(home) < 12.0 and blown.size() < 4:
+		blown.append([q, r * 45.25 * PX, 0.0])
+
+
 # --- what raises it: said each frame it does ---
 
 ## A hump `up` world px high at `p`, `wide` tiles either way along `way`, `deep_` across it.
@@ -598,33 +730,45 @@ class _Cuts extends Node2D:
 				var a: float = (q[4] as Vector2).angle()
 				draw_set_transform(q[0], a, Vector2(float(q[1]), float(q[2])) / 32.0)
 				draw_texture(g._heap, Vector2(-32, -32), Color(0, float(q[3]) / UP, 0))
+			for b in g.blown:
+				var u := float(b[2]) / BLOWN
+				var out := float(b[1]) * (0.85 + 0.75 * sqrt(u)) + 6.0
+				for i in 14:
+					var a := i * TAU / 14.0 + float(b[1])
+					draw_set_transform((b[0] as Vector2) + Vector2.from_angle(a) * out * (1.0 + 0.12 * sin(i * 2.7)), a, Vector2(out * 0.24, out * 0.36) / 32.0)
+					draw_texture(g._heap, Vector2(-32, -32), Color(0, (34.0 + 10.0 * sin(i * 1.9)) * (1.0 - u) * minf(1.0, u * 8.0) / UP, 0))
 			draw_set_transform(Vector2.ZERO)
 			for q in g.marked:
-				_lane(q[0], q[1], q[2], Color(0, 0, 1))
+				_lane(q[0], q[1], q[2], Color(0, 0, 1), g._edge)
 			return
 		if g.amount < 1.0:
 			draw_set_transform(Vector2.ZERO)
 			draw_rect(Rect2(0, 0, SIDE, SIDE), Color(1.0 - g.amount, 0, 0))
+		for b in g.blown:
+			var u := float(b[2]) / BLOWN
+			var r := float(b[1]) * (1.0 + 0.9 * sqrt(u)) / 32.0
+			draw_set_transform(b[0], 0.0, Vector2(r, r))
+			draw_texture(g._soft, Vector2(-32, -32), Color(0.95 * (1.0 - u * u), 0, 0))
 		for q in g.parted:
-			var r := float(q[1]) / 32.0
+			var r := float(q[1]) * 1.1 / 32.0
 			draw_set_transform(q[0], 0.0, Vector2(r, r))
 			draw_texture(g._soft, Vector2(-32, -32), Color(float(q[2]), 0, 0))
 		for c in g.cuts:
 			var k: float = g._k(c)
 			if k <= 0.0:
 				continue
-			_lane(c[0], c[1], float(c[2]) * g._w(c) * 1.35, Color(k, 0, 0))
+			_lane(c[0], c[1], float(c[2]) * g._w(c) * 1.5, Color(k, 0, 0), g._soft)
 		for q in g.marked:
-			_lane(q[0], q[1], float(q[2]) * 1.12, Color(smoothstep(0.0, 0.45, float(q[3])), 0, 0))
+			_lane(q[0], q[1], float(q[2]) * 1.12, Color(smoothstep(0.0, 0.45, float(q[3])), 0, 0), g._edge)
 
-	func _lane(a: Vector2, b: Vector2, w: float, col: Color) -> void:
+	func _lane(a: Vector2, b: Vector2, w: float, col: Color, by: Texture2D) -> void:
 		var d: Vector2 = b - a
 		var L := d.length()
 		draw_set_transform(a, d.angle() if L > 0.01 else 0.0, Vector2.ONE)
-		draw_texture_rect_region(g._soft, Rect2(-w, -w, w, w * 2.0), Rect2(0, 0, 32, 64), col)
+		draw_texture_rect_region(by, Rect2(-w, -w, w, w * 2.0), Rect2(0, 0, 32, 64), col)
 		if L > 0.01:
-			draw_texture_rect_region(g._soft, Rect2(0, -w, L, w * 2.0), Rect2(31.5, 0, 1, 64), col)
-		draw_texture_rect_region(g._soft, Rect2(L, -w, w, w * 2.0), Rect2(32, 0, 32, 64), col)
+			draw_texture_rect_region(by, Rect2(0, -w, L, w * 2.0), Rect2(31.5, 0, 1, 64), col)
+		draw_texture_rect_region(by, Rect2(L, -w, w, w * 2.0), Rect2(32, 0, 32, 64), col)
 
 
 # --- each frame ---
@@ -641,15 +785,21 @@ func _process(dt: float) -> void:
 		cuts[i][3] += dt
 		if float(cuts[i][3]) > float(cuts[i][4]) + CLOSE:
 			cuts.remove_at(i)
+	for i in range(blown.size() - 1, -1, -1):
+		blown[i][2] += dt
+		if float(blown[i][2]) > BLOWN:
+			blown.remove_at(i)
+	for s in _planted:
+		s.visible = near and amount > 0.05
 	if not near:
 		return
 	# (a phone that cannot keep up: the frames of the last two seconds)
 	_slow = maxf(0.0, _slow + (dt if dt > 0.030 and dt < 0.2 else -dt * 0.5))
 	if _slow > 2.0 and OS.has_feature("mobile"):
 		low = true
-	var top := 1.32 * DEEP * deep
+	var top := 1.02 * DEEP * deep + (44.0 if not blown.is_empty() else 0.0)
 	for q in raised:
-		top = maxf(top, 1.32 * DEEP * deep + float(q[3]) * 1.12)
+		top = maxf(top, 1.02 * DEEP * deep + float(q[3]) * 1.12)
 	if not ring.is_empty():
 		top = maxf(top, float(ring["high"]) * 1.1)
 	if not wave.is_empty():
@@ -664,29 +814,22 @@ func _process(dt: float) -> void:
 			_split = ImageTexture.create_from_image(_split_img)
 		else:
 			_split.update(_split_img)
-	_give(_sheet.material, -1e9, top)
-	_skirt("hero", hero.world, 64.0, top)
+	for s in _mats:
+		_give(s, top)
+	_skirt("hero", hero.world, 64.0)
 	for m in mgr.list:
 		if is_instance_valid(m) and not m.dead and m.visible and m.world.distance_to(home) < 11.0:
-			_skirt(m.get_instance_id(), m.world, 190.0 if m.kind == "mistwolf" else 60.0, top)
+			_skirt(m.get_instance_id(), m.world, 190.0 if m.kind == "mistwolf" else 60.0)
 	if hero.kit != null and hero.kit.get("golems") != null:
 		for g in hero.kit.golems:
-			_skirt("golem%s" % g["id"], Vector2(g["x"], g["y"]), 60.0, top)
-	if top > DEEP * 1.6:
-		# (it stands high: what stands in the glade stands in it)
-		for i in stands_at.size():
-			var p := Vector2(stands_at[i][0], stands_at[i][1])
-			if p.distance_to(hero.world) < 11.0:
-				_skirt("stand%d" % i, p, 74.0, top)
-		if rock != Vector2.INF:
-			_skirt("rock", rock + Vector2(0.9, 0.9), 96.0, top)
+			_skirt("golem%s" % g["id"], Vector2(g["x"], g["y"]), 60.0)
 	for q in before:
-		_skirt(q[0], q[1], q[2], top)
+		_skirt(q[0], q[1], q[2])
 	before = []
 	# (and the wolves that run in its wave: wolf_fight.gd)
 	for w in runners:
 		if is_instance_valid(w) and w.visible:
-			_skirt(w.get_instance_id(), Iso.to_world(w.position), 120.0, top)
+			_skirt(w.get_instance_id(), Iso.to_world(w.position), 120.0)
 	for k in _skirts.keys():
 		if _skirts[k][1] != Engine.get_process_frames():
 			_skirts[k][0].queue_free()
@@ -711,7 +854,7 @@ func fresh() -> void:
 	wave = {}
 
 
-func _give(s: ShaderMaterial, foot: float, top: float) -> void:
+func _give(s: ShaderMaterial, top: float) -> void:
 	s.set_shader_parameter("clock", t)
 	s.set_shader_parameter("deep", DEEP * deep)
 	s.set_shader_parameter("top", top)
@@ -727,7 +870,6 @@ func _give(s: ShaderMaterial, foot: float, top: float) -> void:
 		s.set_shader_parameter("wave", Vector4(wave["from"].x, wave["from"].y, wave["way"].x, wave["way"].y))
 		s.set_shader_parameter("roll", Vector4(wave["s"], wave["high"], wave["wide"], 1.0))
 		s.set_shader_parameter("split", _split)
-	s.set_shader_parameter("foot", foot)
 	s.set_shader_parameter("dusk", dusk)
 	s.set_shader_parameter("full", 0.0 if low else 1.0)
 
@@ -775,20 +917,14 @@ func _leave() -> void:
 		_keep(hero, Color.WHITE)
 
 
-## The strip of it before one who stands at `p`, `wide` world px to either side.
-func _skirt(who, p: Vector2, wide: float, top: float) -> void:
-	var s := Iso.to_screen(p.x, p.y).round()
-	# (as far below its foot as its paws reach; no further, or it lies over the pines before the glade)
-	var under_ := 14.0 + maxf(0.0, wide - 80.0) * 0.45
+## The strip of it before one who moves in it, at `p`, `wide` world px to either side.
+func _skirt(who, p: Vector2, wide: float) -> void:
 	var g = _skirts.get(who)
 	if g == null:
-		var q := _poly(Rect2(-wide, -top - 8.0, wide * 2.0, top + 8.0 + under_))
+		# (as far below its foot as its paws reach; no further, or it lies over the pines before the glade)
+		var q := _poly(Rect2(-wide, -170.0, wide * 2.0, 184.0 + maxf(0.0, wide - 80.0) * 0.45), _mats[1])
 		mgr.stands.add_child(q)
-		g = [q, 0, top]
+		g = [q, 0]
 		_skirts[who] = g
 	g[1] = Engine.get_process_frames()
-	if absf(float(g[2]) - top) > 1.0:
-		g[2] = top
-		g[0].polygon = PackedVector2Array([Vector2(-wide, -top - 8.0), Vector2(wide, -top - 8.0), Vector2(wide, under_), Vector2(-wide, under_)])
-	g[0].position = s + Vector2(0, 0.6)
-	_give(g[0].material, s.y, top)
+	g[0].position = Iso.to_screen(p.x, p.y).round() + Vector2(0, 0.6)

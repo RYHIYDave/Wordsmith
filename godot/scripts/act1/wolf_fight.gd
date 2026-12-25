@@ -1036,10 +1036,7 @@ func _away(m, dt: float, hero) -> void:
 		trail.append([m.world, 0.0])
 	_wake(dt)
 	ground.hump(m.world, 1.75, 1.25, 25.0, m.face)
-	if pt > lasts * 0.4:
-		var up: float = Iso.to_screen(at_him.x, at_him.y).y - 240.0 - (hero.position.y - 24.0)
-		hero.look_pace = 2.4
-		hero.look_want = Vector2(0, clampf(up + 292.0, -235.0, 0.0))
+	_look_up(at_him, hero)
 	if pt >= lasts:
 		m.face = _way_over(hero)
 		to("cry")
@@ -1048,16 +1045,19 @@ func _away(m, dt: float, hero) -> void:
 		m.mgr.stands.add_child(mist)
 
 
-## The eye goes up to it as it stands on its rock (hero.gd look_want).
-func _look_up(m, hero) -> void:
-	var up: float = Iso.to_screen(m.world.x, m.world.y).y - 240.0 - (hero.position.y - 24.0)
-	hero.look_pace = 2.4
-	hero.look_want = Vector2(0, clampf(up + 292.0, -235.0, 0.0))
+## THE EYE DRAWS BACK AND UP, so that it on its rock, its raised head and all, and he are whole in the picture (hero.gd look_want).
+func _look_up(at_: Vector2, hero) -> void:
+	var p := Iso.to_screen(at_.x, at_.y)
+	var see: Vector2 = hero.get_viewport_rect().size
+	var box := Rect2(p - Vector2(215, 268), Vector2(430, 310)).merge(Rect2(hero.position - Vector2(70, 90), Vector2(140, 124)))
+	hero.look_zoom_want = clampf(minf(see.x / box.size.x, see.y / box.size.y), 0.68, 1.0)
+	hero.look_pace = 3.0
+	hero.look_want = box.get_center() - hero.position + Vector2(0, 24)
 
 
 func _cry(m, was: float, _dt: float, hero) -> void:
 	if pt < float(CRY["wave"]) + 0.7:
-		_look_up(m, hero)
+		_look_up(m.world, hero)
 	_lees(m.face, smoothstep(0.5, 1.3, pt))
 	# (up onto it out of the fog that climbs round it)
 	var k := (1.0 - smoothstep(0.25, 0.8, pt)) + smoothstep(0.4, float(CRY["wave"]), pt) * (1.0 - smoothstep(float(CRY["wave"]), float(CRY["wave"]) + 0.6, pt))
