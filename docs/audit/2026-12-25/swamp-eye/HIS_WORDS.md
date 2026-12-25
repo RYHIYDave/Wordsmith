@@ -13,3 +13,5 @@ In this chat:
   Read as: HIS YES TO THE LOOK. the_look_2.jpg is from now on the measure of him, shape and paint, and the hall's water is the painted level's own
   (src/art/fen_anew.ts, godot/scripts/solid_place.gd `open_water`). Next: sequence 1, he comes up.
   (The clock: his yes came between 07:44 and 07:45 Eastern; the commit that records it says "about 08:00", which is wrong.)
+- His voice ("You... are... seen."), two tries over the new picture (two_voices_him.mp4): his pick "Voice 2"
+  Read as: the second try, from 4.57 s of two_voices.mp4 on, is what he speaks with as he comes up (sequence 1).
