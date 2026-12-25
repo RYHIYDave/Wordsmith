@@ -34,7 +34,7 @@ const PAWN := {"life": 3, "hop": 0.34, "high": 30.0, "idle": 0.35, "lean": 0.45,
 const SECOND := {"rise": 0.55, "hit": 1.29, "long": 1.85, "reach": 2.3}
 ## (the owner of her ring: “It’s good.  But let’s spread it into a big circle maybe 1/2 the arena in diameter and give each mirror a HP bar”: nine tiles across, as he then saw it)
 const RING := {"r": 4.5, "n": 6, "rise": 0.4, "long": 6.4, "shake": 1.3, "aim": 0.55, "life": 2, "hit": 0.8, "wrong": 0.5, "flies": 0.3}
-const SUN := {"rise": 0.45, "from": 0.45, "throws": 1.75, "leg": 0.25, "over": 3.4, "half": 0.4, "every": 1.2, "hit": 0.3, "gone": 0.5}
+const SUN := {"rise": 0.45, "from": 0.45, "throws": 1.75, "leg": 0.25, "over": 3.4, "half": 0.4, "every": 1.2, "hit": 0.2, "gone": 0.5}
 const END := {"crack": 1.3, "parts": 3.42}
 const GOLD: Array[Color] = [Color("#46283c"), Color("#966046"), Color("#ecb254"), Color("#ffe8a0"), Color("#fffffa")]
 
@@ -785,8 +785,8 @@ static func sun_way(m, hero) -> Dictionary:
 				b = q
 	var beyond := -n * signf((b - s).dot(n))
 	var c0 := s + d * long * 0.27
-	# (just past the first way, so that the last one closes the triangle and does not cross it)
-	var c := c0 + beyond * clampf(out.call(c0, beyond, 1.0) - 0.2, 0.3, 0.6)
+	# (just past the first way, so that the last one closes the triangle; but so far off it that a shot at her down that way does not strike this glass by chance)
+	var c := c0 + beyond * clampf(out.call(c0, beyond, 1.25) - 0.2, 0.3, 0.9)
 	return {"way": [s, a, b, c], "left": -1.0, "last": -9.0, "lit": 0}
 
 
