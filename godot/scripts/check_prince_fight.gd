@@ -1,6 +1,8 @@
 ## THE PRINCE'S NEW FIGHT, IN THE RUNNING GAME (`--only=princefight --princeanew=1 --princefight=1 --placesanew=17 --shots=<dir> --phone=1266x585 --touch=1`): act3/prince_fight.gd.
 ##   `--what=poses`   each of his moves begun and pictured at its moments (`--pose=<name>`: only it)
 ##   `--what=six`     the six, at a phone's size at one times, and where he stands: for a stranger's eye (`--cut=n`: how many rents)
+##   `--what=signs`   the two places on the floor he strikes, nobody drawn: each warning burning, and the floor without it, and the blow's own numbers (signs.json): tools/prince_signs.py says how
+##                    much of what is struck the sign covers, and how much lies beside
 ##   `--what=sides`   he stands, seen from his eight sides, in the dark of his hall: side_0.png to side_7.png, 260 dots round him
 ##   `--what=fight`   whole fights, both lives real. `--heroes=warrior,mage,ranger --hands=middling,never --fights=2`; prints PF lines and the totals. `--film=1`: one, for a film: `--frames=<dir>`
 ##                    keeps every picture, `--soundlog=<json>` every sound; `--princeintro=1`: from his entrance on
@@ -43,6 +45,9 @@ func run(main, hero, d: String) -> void:
 		"sides":
 			await _meet("warrior")
 			await _sides()
+		"signs":
+			await _meet("warrior")
+			await _signs()
 		_:
 			await _meet("warrior")
 			await _poses()
@@ -313,7 +318,7 @@ const LIGHT := [
 	["mask", 4, 0.3, Vector2(122.0, 33.0), Vector2(3.0, 1.0), "give", 0.9], ["last", 5, 0.1, Vector2(125.0, 34.0), Vector2(-2.9, 1.0), "three", 0.9],
 	["end_1", 5, 0.0, Vector2(124.0, 34.0), Vector2(2.8, 0.6), "end", 1.0], ["end_2", 5, 0.0, Vector2(124.0, 34.0), Vector2(2.8, 0.6), "end", 2.2], ["end_3", 5, 0.0, Vector2(124.0, 34.0), Vector2(2.8, 0.6), "end", 4.6],
 	# (the signs on the floor, half way through their warning: the lunge's lane, the round where all six points meet)
-	["sign_lane", 1, 0.8, Vector2(127.0, 32.0), Vector2(-3.1, 3.0), "three", 1.33], ["sign_round", 2, 0.6, Vector2(124.0, 33.0), Vector2(2.6, 1.2), "all", 0.32],
+	["sign_lane", 1, 0.8, Vector2(127.0, 32.0), Vector2(-3.1, 3.0), "three", 1.30], ["sign_round", 2, 0.6, Vector2(124.0, 33.0), Vector2(2.6, 1.2), "all", 0.32],
 ]
 
 
@@ -408,6 +413,58 @@ func _light() -> void:
 				R.hall.goes_on()
 			await _calm(0.8)
 	print("PF LIGHT DONE")
+
+
+func _signs() -> void:
+	_bare()
+	var R = boss.h2
+	await _set_up()
+	var said := {}
+	for q in [["lane_a", "three", Vector2(127.0, 32.0), Vector2(-3.1, 3.0)], ["lane_b", "three", Vector2(121.0, 35.0), Vector2(4.4, -1.6)], ["lane_c", "three", Vector2(125.0, 30.0), Vector2(0.4, 2.2)], ["six_a", "all", Vector2(124.0, 33.0), Vector2(2.6, 1.2)], ["six_b", "all", Vector2(128.0, 34.0), Vector2(-2.0, 1.0)]]:
+		await _set_up(q[2], q[3])
+		await _calm(0.6)
+		boss.world = q[2]
+		h.world = q[2] + q[3]
+		h._place()
+		R.start_act(boss, PF.ACTS, PF.A["three" if q[1] == "three" else "whirl"], h)
+		var guard := 0
+		while guard < 400:
+			guard += 1
+			if q[1] == "all" and R.doing() == "choose" and float(R.act["t"]) > 0.7 and R._told == "":
+				R.doubles[0].hurt(5.0)
+			if R.doing() == q[1] and float(R.act["t"]) > (1.52 if q[1] == "three" else 0.56):
+				break
+			await M.get_tree().process_frame
+		Engine.time_scale = 0.0
+		h._kick = 0.0
+		M._monsters.stands.visible = false
+		R.hall.place._cast.visible = false
+		var cam: Transform2D = M.get_viewport().get_canvas_transform()
+		await M.get_tree().process_frame
+		h._kick = 0.0
+		await M.get_tree().process_frame
+		await _snap(q[0] + "_told")
+		cam = M.get_viewport().get_canvas_transform()
+		var was: Dictionary = R.hall._sign
+		said[q[0]] = {"cam": [cam.origin.x, cam.origin.y, cam.x.x], "sign": {"a": [was["a"].x, was["a"].y], "b": [was["b"].x, was["b"].y]} if was.has("a") else {"at": [R._round.x, R._round.y]},
+			"half": float(PF.REACH["half"]) + PF.HERO_R * 0.5, "r": 2.0, "from": [R._from.x, R._from.y], "to": [(R._spot + boss.face * float(PF.REACH["past"])).x, (R._spot + boss.face * float(PF.REACH["past"])).y]}
+		R.hall._sign = {}
+		R.hall._home = int(was.get("win", -1))
+		R.hall._home_t = 0.0
+		await M.get_tree().process_frame
+		await M.get_tree().process_frame
+		await _snap(q[0] + "_bare")
+		M._monsters.stands.visible = true
+		R.hall.place._cast.visible = true
+		Engine.time_scale = 1.0
+		R._undouble(false)
+		R.act = null
+		R.next = -1
+		await _calm(0.6)
+	var f := FileAccess.open(dir + "/signs.json", FileAccess.WRITE)
+	f.store_string(JSON.stringify(said))
+	f.close()
+	print("PF SIGNS DONE")
 
 
 func _sides() -> void:

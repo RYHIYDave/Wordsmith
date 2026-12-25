@@ -201,6 +201,10 @@ func middle() -> Vector2:
 
 ## Step `n` of his three: the window nearest the way there, still lit, throws its light to `to`; the third comes over `secs`.
 func beat(n: int, to: Vector2, secs := 0.16) -> void:
+	# (the third is the one whose lane has swung to the hero)
+	if n == 3 and _sign.has("a") and int(_sign["win"]) >= 0:
+		_beats.append([WINDOWS[int(_sign["win"])], to, 1.0, 0.0, secs, 0.55])
+		return
 	var best := -1
 	var least := INF
 	for i in WINDOWS.size():
@@ -226,20 +230,50 @@ func beat(n: int, to: Vector2, secs := 0.16) -> void:
 		_beats.pop_front()
 
 
-## WHERE HE WILL STRIKE, on the floor from the moment it is settled till it has fallen, all of it and nothing more: a lane from `a` to `b`, `half` wide to each side; a round of `r` tiles
-## about `at` (`follows`: the hero, for so long). The third window's light: faint, then clear, then burning. (masque_anew.gd `black_room`)
+## WHERE HE WILL STRIKE is told by the windows, and by nothing else (masque_anew.gd `black_room`).
+## THE THIRD STEP: as he turns (`seek`) the nearest burning window's lane leaves its place, swings over the floor and comes to lie from him to the hero; as his aim is settled (`lane`) it lies
+## still, clear, and burns gold in its last quarter: he comes down it. Its straight sides are what he strikes. Then it goes home, slab by slab.
+## THE SIX (`ring`): six lanes, one from each of them, that meet under the hero like the spokes of a rose window; where they meet it burns.
 var _sign := {}
+var _home := -1
+var _home_t := 9.0
+
+func seek(a: Vector2, b: Vector2, half: float) -> void:
+	if not _sign.has("a"):
+		_sign = {"t": 0.0, "secs": 9.0, "win": _nearest(b)}
+	_sign["a"] = a
+	_sign["b"] = b
+	_sign["half"] = half
+
+
 func lane(a: Vector2, b: Vector2, half: float, secs: float) -> void:
-	_sign = {"a": a, "b": b, "half": half, "t": 0.0, "secs": secs}
+	seek(a, b, half)
+	_sign["still"] = 0.0
+	_sign["secs"] = secs
 
 
-func ring(at: Vector2, radius: float, secs: float) -> void:
-	_sign = {"at": at, "r": radius, "t": 0.0, "secs": secs}
+func ring(at: Vector2, radius: float, secs: float, turned := 0.0) -> void:
+	_sign = {"at": at, "r": radius, "t": 0.0, "secs": secs, "turned": turned}
 
 
 func ring_at(at: Vector2) -> void:
 	if _sign.has("at"):
 		_sign["at"] = at
+
+
+## The burning window whose lane has the least way to go to lie at `to`; -1 none burns.
+func _nearest(to: Vector2) -> int:
+	var best := -1
+	var least := INF
+	for i in WINDOWS.size():
+		if out.has(i):
+			continue
+		var w: Vector2 = WINDOWS[i]
+		var d := (w + (Vector2(6.0, 5.1) if w.x <= 114.0 else Vector2(7.05, 6.0))).distance_to(to)
+		if d < least:
+			least = d
+			best = i
+	return best
 
 
 func _tell_place(gone: Array) -> void:
@@ -725,8 +759,18 @@ var _flick := 0.0
 func _light_floor(dt: float) -> void:
 	if not _sign.is_empty():
 		_sign["t"] = float(_sign["t"]) + dt
-		if _sign["t"] > float(_sign["secs"]) + 0.12 or m.dead or r.clock == 2:
+		var gone_by: float = _sign["t"]
+		if _sign.has("a"):
+			gone_by = float(_sign["still"]) + dt if _sign.has("still") else 0.0
+			if _sign.has("still"):
+				_sign["still"] = gone_by
+		# (struck; or he was stopped before he came to it)
+		if gone_by > float(_sign["secs"]) + 0.1 or m.dead or r.clock == 2 or r.doing() not in ["three", "all"]:
+			if _sign.has("a"):
+				_home = _sign["win"]
+				_home_t = 0.0
 			_sign = {}
+	_home_t += dt
 	if place == null or not is_instance_valid(place) or not place.has_method("told"):
 		return
 	_pane.visible = false
@@ -746,25 +790,32 @@ func _light_floor(dt: float) -> void:
 	if r.doing() == "choose" or r.doing() == "which" or r.doing() == "all":
 		# (six of them round one place: one ring of light)
 		stood = r._round
-		coat = Vector4(stood.x, stood.y, (0.72 + 0.25 * hot) * fire, 4.6)
+		coat = Vector4(stood.x, stood.y, (0.56 + 0.45 * hot) * fire, 4.4)
 	elif m.cine == null and _lies < 0.0:
 		var g: Array = Show.glow_of(m._sprite)
 		if not g.is_empty() and g[3] > 0:
 			var off := Vector2(float(g[0]), 0.75 * float(g[2])).limit_length(84.0)
 			var p := Vector2(off.x / 32.0 + off.y / 16.0, off.y / 16.0 - off.x / 32.0) * 0.5
-			coat = Vector4(m.world.x + p.x, m.world.y + p.y, (0.70 + 0.42 * hot + 0.18 * gone) * fire * clampf(0.75 + float(g[3]) / 160.0, 0.75, 1.15), 2.5 + 0.7 * hot + 0.7 * gone)
+			coat = Vector4(m.world.x + p.x, m.world.y + p.y, (0.52 + 0.68 * hot + 0.16 * gone) * fire * clampf(0.75 + float(g[3]) / 160.0, 0.75, 1.15), 2.4 + 1.3 * hot + 0.6 * gone)
 	coat.z *= (1.0 - 0.9 * grey) * (1.0 - cold())
 	var aim := Vector4.ZERO
-	var aim_as := Vector2(0.0, -1.0)
+	var aim_as := Vector4(0.0, -1.0, 0.0, -1.0)
 	var rose := Vector4(0.0, 0.0, 0.0, -1.0)
-	if not _sign.is_empty():
-		var k := clampf(float(_sign["t"]) / float(_sign["secs"]), 0.0, 1.0)
-		if _sign.has("a"):
-			aim = Vector4(_sign["a"].x, _sign["a"].y, _sign["b"].x, _sign["b"].y)
-			aim_as = Vector2(_sign["half"], k)
-		else:
-			rose = Vector4(_sign["at"].x, _sign["at"].y, _sign["r"], k)
-	place.told({"coat": coat, "feet": Vector4(stood.x, stood.y, hero.world.x, hero.world.y), "flare": flare, "drained": grey, "night": gloom, "aim": aim, "aim_as": aim_as, "rose": rose})
+	var rose_as := Vector2.ZERO
+	if _sign.has("a"):
+		aim = Vector4(_sign["a"].x, _sign["a"].y, _sign["b"].x, _sign["b"].y)
+		# (half how wide; how far its warning has come; how far it has swung; which window's it is)
+		aim_as = Vector4(_sign["half"], 0.3 if not _sign.has("still") else 0.34 + 0.66 * clampf(float(_sign["still"]) / float(_sign["secs"]), 0.0, 1.0), smoothstep(0.0, 1.0, float(_sign["t"]) / 0.36), float(_sign["win"]))
+	elif not _sign.is_empty():
+		rose = Vector4(_sign["at"].x, _sign["at"].y, _sign["r"], clampf(float(_sign["t"]) / float(_sign["secs"]), 0.0, 1.0))
+		rose_as = Vector2(_sign["turned"], smoothstep(0.0, 1.0, float(_sign["t"]) / 0.2))
+	# (its place is dark while a lane is away; it comes home slab by slab)
+	var away := Vector2(-1.0, 0.0)
+	if _sign.has("a"):
+		away = Vector2(float(_sign["win"]), 1.0)
+	elif _home_t < 0.5:
+		away = Vector2(float(_home), 1.0 - _home_t / 0.5)
+	place.told({"coat": coat, "feet": Vector4(stood.x, stood.y, hero.world.x, hero.world.y), "flare": flare, "drained": grey, "night": gloom, "aim": aim, "aim_as": aim_as, "rose": rose, "rose_as": rose_as, "away": away})
 
 
 func _process(dt: float) -> void:

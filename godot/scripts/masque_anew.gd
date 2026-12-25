@@ -62,10 +62,14 @@ uniform float flare[7];
 // (the colour run out of the hall, 0 to 1; the dark of his end)
 uniform float drained = 0.0;
 uniform float night = 0.0;
-// WHERE HE WILL STRIKE: a lane from a place to a place, half so wide; or a round of so many tiles; how far its warning has come, 0 to 1 (below 0: none)
+// WHERE HE WILL STRIKE, told by the windows' own light. One window's lane swung over to lie from a place to a place: half so wide, how far its warning has come (0 to 1; below 0: none), how
+// far it has swung, which window's. Six lanes that meet: where, how far from there is struck, how far the warning has come; how they are turned, how far in they have come.
 uniform vec4 aim = vec4(0.0);
-uniform vec2 aim_as = vec2(0.0, -1.0);
+uniform vec4 aim_as = vec4(0.0, -1.0, 0.0, -1.0);
 uniform vec4 rose = vec4(0.0, 0.0, 0.0, -1.0);
+uniform vec2 rose_as = vec2(0.0);
+// (which window's lane is away from its place, and how much of it)
+uniform vec2 away = vec2(-1.0, 0.0);
 const vec3 DEEP[3] = vec3[3](vec3(0.058, 0.036, 0.125), vec3(0.086, 0.055, 0.180), vec3(0.120, 0.078, 0.240));
 const vec3 PANE[7] = vec3[7](vec3(0.20, 0.055, 0.17), vec3(0.32, 0.062, 0.15), vec3(0.46, 0.078, 0.13), vec3(0.585, 0.105, 0.115), vec3(0.72, 0.155, 0.11), vec3(0.88, 0.30, 0.14), vec3(1.0, 0.55, 0.26));
 const vec3 COAL[6] = vec3[6](vec3(0.12, 0.05, 0.19), vec3(0.20, 0.062, 0.19), vec3(0.31, 0.080, 0.165), vec3(0.42, 0.115, 0.145), vec3(0.53, 0.165, 0.13), vec3(0.64, 0.25, 0.135));
@@ -83,6 +87,27 @@ float pane_at(float u, float v, float slab) {
 	if (v < 1.24 || abs(s - 0.72 * j) > half_ || abs(q - floor(q + 0.5)) < 0.045) return v > end - 1.6 ? 0.0 : fall > 3.0 ? 1.0 : 0.6;
 	return fall + slab;
 }
+// (a swung lane's light at a place: `u` across it, 1 at its side; `v` along it, tiles; three lights in it, the middle one the longest, their ends torn; `on` how bright; 0 none)
+float lane_at(float u, float v, float end, float wide, float on, float slab) {
+	if (abs(u) > 1.0 || v < -3.5 || v > end) return 0.0;
+	float s = u * 1.02;
+	float j = clamp(floor(s / 0.70 + 0.5), -1.0, 1.0);
+	float stop = end - (j == 0.0 ? 0.0 : 0.30 * wide);
+	float half_ = 0.325 * sqrt(clamp((stop - v) / (0.55 * wide), 0.0, 1.0));
+	float bar = v / 0.86 + 0.5;
+	if (abs(s - 0.70 * j) > half_) return v > stop - 0.4 * wide ? 0.0 : on - 1.5;
+	if (abs(bar - floor(bar + 0.5)) < 0.05) return on - 1.8;
+	return on + slab * 0.8;
+}
+// (how bright a warning is: like the other lanes, then clearer, then burning)
+float told_at(float k) { return k < 0.34 ? 3.3 : k < 0.75 ? 4.5 : 6.0; }
+// (`glass`: which of its panes: as it burns no two are as hot, and it runs through them)
+vec3 burn(float v, float k, vec2 glass) {
+	if (k < 0.75) return PANE[clamp(int(floor(v + 0.5)), 0, 6)];
+	if (v < 4.9) return vec3(0.80, 0.24, 0.12);
+	float hot = h1(glass + floor(now * 2.0) * 0.37);
+	return hot < 0.34 ? vec3(1.0, 0.60, 0.26) : hot < 0.72 ? vec3(1.0, 0.71, 0.35) : vec3(1.0, 0.83, 0.50);
+}
 vec3 black_room(int t, vec2 f, vec2 w) {
 	vec2 g = floor(f * 2.0);
 	vec2 mid = (g + 0.5) * 0.5;
@@ -99,6 +124,7 @@ vec3 black_room(int t, vec2 f, vec2 w) {
 		float v = i < 2 ? f.x - 114.0 : f.y - 24.0;
 		if (abs(u) > 1.9) continue;
 		if (dark_w[i] > 0.0 && h1(g + 7.0) < dark_w[i]) continue;
+		if (float(i) == away.x && h1(g + 5.0) < away.y) continue;
 		float a = pane_at(u, v, slab);
 		if (a > red) { red = a; up = flare[i]; }
 	}
@@ -145,26 +171,53 @@ vec3 black_room(int t, vec2 f, vec2 w) {
 	}
 	c *= 1.0 - 0.62 * night * (cool > 0.0 ? 0.2 : 1.0);
 	// WHERE HE WILL STRIKE
-	float far = 9.0;
-	float k = -1.0;
 	if (aim_as.y >= 0.0) {
-		vec2 ab = aim.zw - aim.xy;
-		float x = clamp(dot(f - aim.xy, ab) / max(0.01, dot(ab, ab)), 0.0, 1.0);
-		far = length(f - aim.xy - ab * x) - aim_as.x;
-		k = aim_as.y;
+		int i = int(aim_as.w + 0.5);
+		bool swings = aim_as.w > -0.5;
+		vec2 foot = !swings ? aim.xy : i < 2 ? vec2(114.0, i == 0 ? 26.0 : 39.5) : vec2(116.1 + 4.2 * float(i - 2), 24.0);
+		vec2 fall = i < 2 ? vec2(1.0, 0.851) : vec2(1.175, 1.0);
+		float e = swings ? aim_as.z : 1.0;
+		vec2 to = aim.zw - aim.xy;
+		float far = length(to);
+		vec2 dir = far > 0.01 ? to / far : vec2(1.0, 0.0);
+		// (it turns the shorter way round, and slides, and is cut to its new length)
+		float a0 = atan(fall.y, fall.x);
+		float a1 = atan(dir.y, dir.x);
+		float turn = mod(a1 - a0 + 9.42477796, 6.28318531) - 3.14159265;
+		vec2 d2 = vec2(cos(a0 + turn * e), sin(a0 + turn * e));
+		// (it lies on a way behind him too, no brighter there than any other lane: what is struck begins at a bar)
+		float back = 3.44 * e;
+		vec2 from = mix(foot + fall * 1.24, aim.xy - dir * (0.86 * aim_as.x + back), e);
+		float end = mix(19.0, far + 1.88 * aim_as.x + back, e);
+		float wide = mix(0.80, aim_as.x, e);
+		vec2 q = f - from;
+		float down = dot(q, d2);
+		float k = down < back ? min(aim_as.y, 0.3) : aim_as.y;
+		float across = dot(q, vec2(-d2.y, d2.x)) / wide;
+		float v = down < 1.7 * e && h1(g + 21.0) > down / 1.7 ? 0.0 : lane_at(across, down - back, end - back, wide, told_at(k), slab);
+		if (v > 0.0) c = burn(v - dull * 0.5, k, vec2(floor(across * 1.5 + 0.5), floor((down - back) / 0.86)));
 	} else if (rose.w >= 0.0) {
-		far = length(f - rose.xy) - rose.z;
-		k = rose.w;
-	}
-	if (k >= 0.0 && far < 0.0) {
-		// (it is the third window's own light laid there, lozenges of glass and the lead between them; it comes up in three steps, and burns in the last quarter)
-		vec2 dia = vec2(0.74 * (f.x - f.y) + 0.30 * (f.x + f.y), 0.74 * (f.x - f.y) - 0.30 * (f.x + f.y));
-		bool lead = min(abs(dia.x - floor(dia.x + 0.5)), abs(dia.y - floor(dia.y + 0.5))) < 0.035;
-		float glass = h1(floor(dia + 0.5) + 3.0);
-		float v = (k < 0.34 ? 3.6 : k < 0.74 ? 4.8 : 5.6) + 1.3 * (glass - 0.5) - (joint ? 0.6 : 0.0);
-		c = lead ? (k < 0.74 ? vec3(0.24, 0.05, 0.12) : vec3(0.62, 0.14, 0.12)) : PANE[clamp(int(floor(v + 0.5)), 0, 6)];
-		if (k >= 0.74 && !lead) c = mix(c, vec3(1.0, 0.80, 0.42), 0.30 + 0.3 * glass);
-		if (far > -0.095) c = k < 0.74 ? vec3(1.0, 0.31, 0.54) : vec3(1.0, 0.90, 0.56);
+		// (six lanes, each in its own sixth of the round, from far behind the one it comes from in to the middle: they shoot in, and lie there like the spokes of a rose window)
+		vec2 q = f - rose.xy;
+		float way = atan(q.y, q.x) - rose_as.x;
+		float six = floor(way / 1.04719755 + 0.5);
+		float a = rose_as.x + six * 1.04719755;
+		vec2 d = vec2(cos(a), sin(a));
+		float v = dot(q, d);
+		float across = dot(q, vec2(-d.y, d.x)) / 0.90;
+		float s2 = across * 1.02;
+		float j = clamp(floor(s2 / 0.70 + 0.5), -1.0, 1.0);
+		// (behind them it goes slab by slab, no edge to it)
+		float half_ = 0.315;
+		if (abs(across) <= 1.0 && v > 5.9 * (1.0 - rose_as.y) && h1(g + 21.0) > (v - 3.9) / 2.6) {
+			bool struck_ = v < rose.z;
+			float k = struck_ ? rose.w : min(rose.w, 0.3);
+			float on = struck_ ? told_at(k) : v < 3.4 ? 3.2 : v < 4.6 ? 2.6 : 1.9;
+			float bar = (v - rose.z) / 0.9;
+			bool lead = abs(s2 - 0.70 * j) > half_;
+			bool rail = !struck_ && abs(bar - floor(bar + 0.5)) < 0.055 || struck_ && v > rose.z - 0.07;
+			c = burn((lead ? on - 1.5 : rail ? on - 1.8 : on + slab * 0.8) - dull * 0.5, k, vec2(six * 3.0 + j, floor(v / 0.7)));
+		}
 	}
 	return c;
 }

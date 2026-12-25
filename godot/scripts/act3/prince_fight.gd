@@ -223,23 +223,24 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 	# (the cloak is fanned by his turning, and cools slowly)
 	var want := 0.0
 	match doing():
-		"three":
-			want = 0.75 if float(act["t"]) > 0.3 else 0.2
-		"dart", "which", "all", "caught", "fling":
-			want = 0.95
+		# (it hangs and flies deep red; it is the dance it catches fire in, and the whirl of the six)
 		"hold":
-			want = 0.7
+			want = 1.0
+		"which":
+			want = 0.8
+		"dance":
+			want = 0.35
 		"bow", "down", "still":
 			want = 0.0
 		# (all six burn low, one as the other: only the torn edges of one are gold)
 		"choose":
-			want = -0.25
+			want = 0.0
 		_:
-			want = 0.12 if mode != "walk" else 0.35
-	want += 0.12 * ph
+			want = 0.0
+	want += 0.06 * ph
 	if clock == 2 and doing() != "down":
 		want = minf(want, 0.1)
-	heat = move_toward(heat, want, dt * (5.0 if want > heat or want < -0.5 else 1.6))
+	heat = move_toward(heat, want, dt * (4.0 if want > heat else 0.9))
 	if _slip >= 0.0 and t > _slip:
 		_slip = -1.0
 		if doing() == "choose":
@@ -492,7 +493,10 @@ func _three(m, t0: float, t1: float, hero) -> void:
 		sound(m, "prince_turn", 0.65)
 	if crossed(t0, t1, float(T3["two"])):
 		_arc(m, hero, float(REACH["turn"]), 2.2, "turn")
-	# (the third window blazes half a second before he lands, by the clock on the wall, and its light lies where he will)
+	# (as he turns, the window's own lane of light swings over the floor to the hero and follows him; then it lies still: there he lands, half a second later by the clock on the wall)
+	if hall != null and not _aimed and t1 >= 0.62:
+		var far: Vector2 = hero.world - m.world
+		hall.seek(m.world, m.world + far.normalized() * (clampf(far.length(), 1.6, float(REACH["far"])) + float(REACH["past"])), float(REACH["half"]) + HERO_R * 0.5)
 	if not _aimed and t1 >= maxf(float(T3["two"]) + 0.02, float(T3["land"]) - BLAZE * rate):
 		_aimed = true
 		_from = m.world
@@ -832,7 +836,7 @@ func _all(m, t0: float, t1: float, hero) -> void:
 	if t0 <= 0.0:
 		_round = _round.lerp(hero.world, 1.0) if hero.world.distance_to(_round) < 2.2 else _round
 		if hall != null:
-			hall.ring(_round, 2.0, 0.65)
+			hall.ring(_round, 2.0, 0.65, _turned)
 	# (their points follow him for a quarter of a second; then the light lies where they will meet, and he must be out of it)
 	elif t1 < 0.24:
 		_round = _round.lerp(hero.world, 0.4)

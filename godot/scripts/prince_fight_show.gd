@@ -59,16 +59,20 @@ void fragment() {
 			float ray = atan(g.x, g.y + 0.5);
 			float live = soft(vec2(ray * 17.0, length(g) / 8.0 - floor(TIME * 10.0) * 0.13)) * 0.7 + 0.3 * soft(vec2(ray * 41.0, length(g) / 3.0 - floor(TIME * 10.0) * 0.21));
 			float hot = max(heat, 0.0);
-			float t = 1.7 + float(tone) * 0.62 + far * 0.62 + heat * 0.72 + (live > 0.68 - 0.12 * hot + cold ? 0.9 : 0.0) + cold * ((float(tone) - 3.4) * 0.42 - 1.75);
+			// (his drawn page, counted: half of it deep red, a quarter wine, orange hardly but at the hem; in the dance four tenths orange: tools/prince_fight_tones.py says this sum too)
+			float t = 0.62 + float(tone) * 0.58 + far * 0.35 + hot * (0.10 + 0.34 * float(tone)) + (live > 0.73 - 0.09 * hot + cold ? 0.6 : 0.0) - 0.25 * cold;
 			if (torn) {
-				t = 8.0 + 1.2 * rnd(floor(g / 2.0) + floor(TIME * 6.0)) - 5.0 * cold;
+				t = 7.0 + 1.2 * rnd(floor(g / 2.0) + floor(TIME * 6.0)) - 4.4 * cold;
 			} else {
 				vec2 q = TEXTURE_PIXEL_SIZE * 3.0;
-				// (its hem, a dot or two of gold where it ends: that much nearer the coals)
-				if (far > 0.55 && texture(TEXTURE, UV + vec2(0.0, q.y * 0.67)).r < 0.002) t += 1.6 * (1.0 - cold);
+				// (its hem, a dot or two of orange where it ends: that much nearer the coals)
+				bool hem = far > 0.55 && texture(TEXTURE, UV + vec2(0.0, q.y * 0.67)).r < 0.002;
+				// (and all along its edge, thinner, where the silk is stretched over them: so he is found in a scarlet lane too)
+				bool rim = far > 0.16 && (texture(TEXTURE, UV + vec2(q.x, 0.0)).r < 0.002 || texture(TEXTURE, UV - vec2(q.x, 0.0)).r < 0.002 || texture(TEXTURE, UV - vec2(0.0, q.y)).r < 0.002);
+				t = min(t + (hem ? 1.7 * (1.0 - cold) : rim ? 1.5 * (1.0 - 0.5 * cold) : 0.0), hem ? 6.4 : 5.45);
 				// (the cloth round a rent glows with it, and breathes)
 				if (rents > 0 && cold < 0.4 && (open_at(TEXTURE, UV + vec2(q.x, 0.0)) || open_at(TEXTURE, UV - vec2(q.x, 0.0)) || open_at(TEXTURE, UV + vec2(0.0, q.y)) || open_at(TEXTURE, UV - vec2(0.0, q.y)))) {
-					t = max(t, 6.8 + 0.8 * sin(TIME * 6.0) + 0.6 * live);
+					t = max(t, 5.0 + 0.5 * sin(TIME * 6.0) + 0.6 * live + 1.4 * hot);
 				}
 			}
 			t = min(t, 8.6);
