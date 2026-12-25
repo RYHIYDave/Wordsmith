@@ -1,0 +1,59 @@
+stand: mouth at most 10.5 degrees off; hands outside their hips at most left -19.6, right 4.6; fist off the grip 0.00; least air: foreL 0.3, thighR 0.8, trunk 1.5, foreR 1.9, shinR 2.0
+run: mouth at most 10.7 degrees off; hands outside their hips at most left -20.6, right 6.4; fist off the grip 0.00; least air: foreL 0.1, thighR 0.3, shinR 1.1, foreR 2.0, armL 2.7
+town_stand: mouth at most 11.1 degrees off; hands outside their hips at most left -19.7, right 4.9; fist off the grip 0.00; least air: trunk 0.0, foreL 0.2, thighR 0.6, foreR 1.8, shinR 2.1
+town_walk: mouth at most 9.9 degrees off; hands outside their hips at most left -21.3, right 6.4; fist off the grip 0.00; least air: foreL 0.1, thighR 0.2, shinR 1.0, foreR 2.0, armL 2.7
+struck_f: mouth at most 10.0 degrees off; hands outside their hips at most left -20.0, right 6.3; fist off the grip 0.00; least air: foreL 0.0, trunk 0.4, thighR 0.6, shinR 1.4, foreR 1.5
+struck_b: mouth at most 10.9 degrees off; hands outside their hips at most left -20.0, right 5.9; fist off the grip 0.00; least air: foreL 0.2, trunk 0.6, foreR 1.1, thighR 2.0, armL 2.4
+roll: mouth at most 12.5 degrees off; hands outside their hips at most left -17.3, right 6.5; fist off the grip 0.00; least air: foreL -0.0, thighR 0.0, trunk 0.1, armR 0.2, foreR 0.3
+tap1: mouth at most 10.0 degrees off; hands outside their hips at most left -20.0, right 6.5; fist off the grip 0.00; least air: trunk 0.2, foreL 0.4, thighR 1.8, foreR 1.8, shinR 3.2
+tap2: mouth at most 10.0 degrees off; hands outside their hips at most left -20.0, right 4.6; fist off the grip 0.00; least air: foreL 0.1, trunk 0.3, foreR 1.8, thighR 2.0, armL 3.4
+tap3: mouth at most 13.1 degrees off; hands outside their hips at most left -17.6, right 4.8; fist off the grip 0.00; least air: foreL 0.3, thighR 0.6, trunk 0.6, shinR 1.5, foreR 1.9
+stand_hitch: mouth at most 10.0 degrees off; hands outside their hips at most left -19.5, right 6.7; fist off the grip 0.00; least air: foreL 0.2, trunk 0.4, thighR 0.6, shinR 1.4, foreR 1.7
+stand_wipe: mouth at most 13.5 degrees off; hands outside their hips at most left -14.5, right 6.4; fist off the grip 0.00; least air: foreL 0.1, trunk 0.3, foreR 1.8, thighR 2.0, armL 2.1
+hold: mouth at most 10.0 degrees off; hands outside their hips at most left -14.5, right 5.8; fist off the grip 0.00; least air: foreL 0.1, trunk 0.4, foreR 1.7, thighR 2.0, armL 3.4
+big_in: mouth at most 10.0 degrees off; hands outside their hips at most left -13.3, right 5.7; fist off the grip 0.00; least air: foreL 0.4, trunk 0.8, foreR 1.8, thighR 2.0, armL 3.4
+big_end: mouth at most 12.6 degrees off; hands outside their hips at most left -11.9, right 6.0; fist off the grip 0.00; least air: foreL 0.1, thighR 0.6, trunk 0.7, shinR 1.4, foreR 1.9
+fall: mouth at most 10.0 degrees off; hands outside their hips at most left -20.0, right 6.3; fist off the grip 0.00; least air: foreL -0.1, thighR 0.1, trunk 0.3, shinR 1.1, foreR 1.7
+ready: mouth at most 12.0 degrees off; hands outside their hips at most left -14.3, right 6.3; fist off the grip 0.00; least air: trunk 0.0, foreL 0.1, thighR 0.6, shinR 1.4, foreR 1.7
+CANNONEER HOLD: 302 pictures measured, 0 break it
+
+stand: points at most 0.0 outside their fists, hands 0.7 outside their hips, elbows 3.0 outside his ribs
+stand_tilt: points at most 0.0 outside their fists, hands 1.6 outside their hips, elbows 3.0 outside his ribs
+stand_look: points at most 0.0 outside their fists, hands 4.0 outside their hips, elbows 3.1 outside his ribs
+stand_toss: points at most 0.0 outside their fists, hands 3.1 outside their hips, elbows 3.3 outside his ribs
+run: points at most 0.0 outside their fists, hands 1.8 outside their hips, elbows 3.3 outside his ribs
+struck_f: points at most 0.0 outside their fists, hands 1.5 outside their hips, elbows 4.9 outside his ribs
+struck_b: points at most 0.0 outside their fists, hands 1.9 outside their hips, elbows 6.6 outside his ribs
+roll: points at most 0.4 outside their fists (rolling: outside his shoulder), hands 2.0 outside their hips, elbows 3.9 outside his ribs
+tap1: points at most 0.0 outside their fists, hands 2.9 outside their hips, elbows 3.0 outside his ribs
+tap2: points at most 0.0 outside their fists, hands 1.6 outside their hips, elbows 3.0 outside his ribs
+tap3: points at most 0.0 outside their fists, hands 2.6 outside their hips, elbows 3.2 outside his ribs
+hold: points at most 0.0 outside their fists, hands 0.7 outside their hips, elbows 3.0 outside his ribs
+hold_end: points at most 0.2 outside their fists, hands 0.7 outside their hips, elbows 3.0 outside his ribs
+big_in: points at most 0.0 outside their fists, hands 0.7 outside their hips, elbows 5.3 outside his ribs
+big_end: points at most 0.0 outside their fists, hands 0.7 outside their hips, elbows 3.2 outside his ribs
+fall: points at most 0.0 outside their fists, hands 3.2 outside their hips, elbows 3.4 outside his ribs
+ASSASSIN HOLD: 184 pictures measured, 0 break it
+
+WHAT DIFFERS FROM THE BUILD BEFORE (tools/heroes6_two_holds_same.ts)
+Cannoneer, all eight sides:
+big_1: 24 pictures, 0 dots differ
+big_2: 24 pictures, 0 dots differ
+big_3: 16 pictures, 0 dots differ
+big_go: 19 pictures, 0 dots differ
+Cannoneer, front and side:
+tap1: 23 pictures, 48512 dots differ, at most 3052 in one; the same: 6 7 8 9 10 11 12 13 14 15 16
+tap2: 23 pictures, 30604 dots differ, at most 3050 in one; the same: 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16
+tap3: 23 pictures, 43032 dots differ, at most 3053 in one; the same: 0 1 2 3 4 5 6 7 8 9 10 11 12 13
+hold: 26 pictures, 61163 dots differ, at most 3067 in one; the same: none
+big_in: 25 pictures, 23462 dots differ, at most 3083 in one; the same: 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24
+big_end: 21 pictures, 60958 dots differ, at most 3053 in one; the same: 0 1 2 3 4 5 6 7 8
+Assassin (front, toward, side, frontL; the hood's rim over the mask alone):
+big_1: 12 pictures, 260 dots differ, at most 12 in one, 0 of the mask's colours; the same: none
+big_2: 24 pictures, 441 dots differ, at most 12 in one, 0 of the mask's colours; the same: none
+big_go_1: 16 pictures, 273 dots differ, at most 12 in one, 0 of the mask's colours; the same: none
+big_go_2: 16 pictures, 264 dots differ, at most 10 in one, 0 of the mask's colours; the same: none
+big_3: 24 pictures, 305 dots differ, at most 11 in one, 0 of the mask's colours; the same: none
+big_go_3: 16 pictures, 193 dots differ, at most 10 in one, 0 of the mask's colours; the same: none
+town_stand: 20 pictures, 298 dots differ, at most 10 in one, 0 of the mask's colours; the same: none
+town_walk: 18 pictures, 276 dots differ, at most 9 in one, 0 of the mask's colours; the same: none
