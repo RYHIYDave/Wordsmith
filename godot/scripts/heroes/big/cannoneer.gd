@@ -34,6 +34,9 @@ func began() -> void:
 	# (he was running: whichever foot was before him goes on)
 	var was: Array = h.kit._shown
 	_ran = int(was[1]) if was.size() > 1 and str(was[0]) == "run" else -1
+	_rammed = -1.0
+	_gone_by = 0.0
+	_pace = 0.0
 
 
 # --- he walks ---
@@ -72,6 +75,8 @@ func plants() -> bool:
 	_stamped = false
 	st = "plant"
 	t = 0.0
+	# (heard from the moment he stops: begun with his foot it would be lost under the shot, which is one frame after)
+	h.kit.snd("cn_plant", "", 0.0)
 	return true
 
 
@@ -119,6 +124,58 @@ func landed(_n: int) -> void:
 	h._slide(_back * _left)
 	_left = 0.0
 	h.kit.comes_down()
+
+
+# --- the rammer, heard ---
+
+## In each take its thud lies so long after it begins (seconds).
+const THUD := 0.155
+## The picture it is home in: of the ramming as he stands (big_1, big_2), of the first stroke (big_in), of his walk's round.
+const HOME := {"big_in": 20.5, "ram": 18.0, "walk": 13.4}
+## (when the stroke last heard is home; how far he had walked a frame ago, and how fast he goes, tiles a second)
+var _rammed := -1.0
+var _gone_by := 0.0
+var _pace := 0.0
+
+
+func holding(dt: float) -> void:
+	super(dt)
+	_pace = (walked - _gone_by) / maxf(0.001, dt)
+	_gone_by = walked
+	if not h.kit.own() or not _walks() or steps >= 3 or t < _rammed + 0.05:
+		return
+	var wait := _till_home()
+	if wait <= THUD:
+		_rammed = t + wait
+		h.kit.snd("cn_ram", "", 0.0)
+
+
+## Seconds till the rammer is home, by the pictures he is in; INF: not in this one.
+func _till_home() -> float:
+	var S: Array = D["steps"]
+	if _on:
+		var a := float(h.art.lists["big_walk"]["stride"])
+		if _pace < 0.2:
+			return INF
+		var gone := maxf(0.0, walked - _w0) / a * ROUNDS
+		var left := fposmod(float(HOME["walk"]) - _f0 - gone, float(ROUNDS))
+		var secs := left / ROUNDS * a / _pace
+		# (still taking it up; or the ball in and the rammer away by then)
+		return INF if (_in != "" and gone + left < INTO) or t + secs >= float(S[2]) else secs
+	var from := 0.0
+	if _set != "":
+		from = _s0 + OUT / 30.0
+	elif t < float(S[0]):
+		var home := float(HOME["big_in"]) / float(h.art.lists["big_in"]["n"]) * float(S[0])
+		return home - t if t <= home else INF
+	if t < from:
+		return INF
+	var s := maxi(1, steps)
+	from = maxf(from, float(S[s - 1]) if steps > 0 else 0.0)
+	var L: Dictionary = h.art.lists["big_%d" % s]
+	var rate := float(L["fps"]) * _faster(s)
+	var secs := fposmod(float(HOME["ram"]) - (t - from) * rate, float(L["n"])) / rate
+	return INF if t + secs >= float(S[s]) else secs
 
 
 # --- his pictures as he loads ---
@@ -186,8 +243,14 @@ func picture(side: int) -> Array:
 	var s := maxi(1, steps)
 	var from := maxf(since, float(S[s - 1]) if steps > 0 else 0.0)
 	var L: Dictionary = h.art.lists["big_%d" % s]
-	var fast := maxf(1.0, float(L["n"]) / float(L["fps"]) / maxf(0.1, float(S[s]) - float(S[s - 1]))) if s < 3 else 1.0
-	return _pic("big_%d" % s, posmod(int((t - from) * float(L["fps"]) * fast), int(L["n"])))
+	return _pic("big_%d" % s, posmod(int((t - from) * float(L["fps"]) * _faster(s)), int(L["n"])))
+
+
+## Standing: how much faster than painted a step's ramming goes, so that it fits into the step.
+func _faster(s: int) -> float:
+	var S: Array = D["steps"]
+	var L: Dictionary = h.art.lists["big_%d" % s]
+	return maxf(1.0, float(L["n"]) / float(L["fps"]) / maxf(0.1, float(S[s]) - float(S[s - 1]))) if s < 3 else 1.0
 
 
 ## He begins to walk: from his run, from the ramming, from behind the loaded gun, or on again before he has set it down.

@@ -133,6 +133,20 @@ func lay(at: Vector2, frac: float) -> void:
 	_say({"t": "cnKeg", "x": at.x, "y": at.y})
 
 
+## THE BARREL SKIDS (cannoneer_look.gd: it has left his arms and slides `secs` to where it stands): the slide heard from its beginning, and as it stands the knock,
+## which each take has at a place of its own (seconds).
+const KNOCKS := {"cn_keg_skid_1": 0.55, "cn_keg_skid_2": 0.43}
+func skids(secs: float) -> void:
+	snd("cn_keg_skid", "", 0.0)
+	var p = h.sfx.last_player
+	var take: String = p.stream.resource_path.get_file().get_basename() if p != null and p.stream != null else ""
+	if not KNOCKS.has(take):
+		return
+	_after(secs, func() -> void:
+		if is_instance_valid(p) and p.playing and p.stream != null and p.stream.resource_path.get_file().get_basename() == take and p.get_playback_position() < float(KNOCKS[take]):
+			p.seek(float(KNOCKS[take])))
+
+
 func _goes_on(dt: float) -> void:
 	for k in range(kegs.size() - 1, -1, -1):
 		if k >= kegs.size():
@@ -204,6 +218,7 @@ func _go(step: int, from: Vector2, way: Vector2, spot: Vector2, frac: float, _fi
 
 ## Thrown back by it (heroes/big/cannoneer.gd), he lands.
 func comes_down() -> void:
+	snd("cn_heels", "", -6.0 if h.has("cnland") else 0.0)
 	if h.has("cnland"):
 		snd("cn_lands", "slam", linear_to_db(0.9))
 		h.kick(3.0)

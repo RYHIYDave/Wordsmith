@@ -422,9 +422,29 @@ func _cannoneer_walks() -> void:
 		m.life = 1.0
 		_stops[m] = [99.0, 0.0]
 	h.auto_dir = Vector2.ZERO
-	await _play(2.6)
-	h._turn(US)
-	await _play(0.9)
+	await _play(1.25)
+	# (and a barrel shoved over the floor to the last of them: it skids, it stands, and his next ball sets it off)
+	_told("the barrel")
+	_clear_waits()
+	_no_habit()
+	h._turn(way)
+	_send([[8.0, -9.0, 3.4], [8.2, 9.0, 3.5], [8.8, 0.0, 4.2]], 4.8, 1e6)
+	await _play(0.42, func(t: float) -> void:
+		var one_ = _nearest()
+		if one_ != null:
+			h.touch_aim = {0: one_.world, 1: one_.world}
+		h.auto_whirl = t < 0.03)
+	h.auto_whirl = false
+	await _play(0.6)
+	# (his own ball sets it off, among them)
+	_no_habit()
+	for m in _living():
+		m.life = 1.0
+	await _play(1.5, func(t: float) -> void:
+		if not h.kit.kegs.is_empty():
+			h.touch_aim = {0: Vector2(h.kit.kegs[-1]["x"], h.kit.kegs[-1]["y"])}
+		h.auto_attack = t < 0.06)
+	h.auto_attack = false
 
 
 # =====================================================================================================================

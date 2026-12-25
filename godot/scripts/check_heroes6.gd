@@ -429,6 +429,52 @@ func _walks() -> void:
 		t += M.get_process_delta_time()
 		plants_ = plants_ or h.big.st == "plant"
 	_line(t < 0.08 and not plants_, "standing and looking at it, let go it goes at once (%.2f s)" % t)
+	await _go(1.0)
+	await _his_sounds(ring)
+
+
+## HIS SOUNDS IN IT: each stroke's thud as the rammer is home in the pictures, walking and standing; the stamp before the shot; his heels as he is down; the barrel's skid only where it slides.
+func _his_sounds(ring: Vector2) -> void:
+	var count := func(n: String) -> int: return K.sounds.filter(func(x): return x[0] == n).size()
+	for walks in [true, false]:
+		await _fresh()
+		K.hold_for = 99.0
+		K.sounds.clear()
+		h._turn(ring.normalized())
+		h.aim_hold.start(ring, "test", ring.length())
+		var thuds := []
+		var homes := []
+		var clock := {"t": 0.0, "n": 0, "was": ["", 0]}
+		await _go(2.0, func() -> void:
+			h.auto_dir = Vector2.LEFT if walks else Vector2.ZERO
+			clock["t"] += M.get_process_delta_time()
+			if count.call("cn_ram") > clock["n"]:
+				clock["n"] += 1
+				thuds.append(clock["t"] + 0.155)
+			# (the picture the rammer is home in: 20 of the first stroke, 18 of the ramming, 13 of his walk's round)
+			var now: Array = K._shown
+			var home_: int = {"big_in": 20, "big_1": 18, "big_2": 18, "big_walk": 13, "big_walk_2": 13}.get(str(now[0]), 99)
+			var w: Array = clock["was"]
+			if int(now[1]) >= home_ and (int(w[1]) < home_ or str(w[0]) != str(now[0]) and not (str(w[0]).begins_with("big_walk") and int(w[1]) >= home_)):
+				homes.append(clock["t"])
+			clock["was"] = [now[0], now[1]])
+		var off := 0.0
+		for i in mini(thuds.size(), homes.size()):
+			off = maxf(off, absf(thuds[i] - homes[i]))
+		_line(thuds.size() == homes.size() and thuds.size() >= 2 and off < 0.07, "%s: %d strokes seen, %d heard, the thud %.3f s off the picture at most" % ["walking" if walks else "standing", homes.size(), thuds.size(), off])
+		h.aim_hold.let_go()
+		await _go(1.0)
+		h.auto_dir = Vector2.ZERO
+		var names: Array = K.sounds.map(func(x): return x[0])
+		_line(count.call("cn_plant") == (1 if walks else 0) and count.call("cn_heels") == 1 and names.find("cn_plant") < names.find("cn_big_go") and names.find("cn_big_go") < names.find("cn_heels"), "%s, let go: %s" % ["walking" if walks else "standing", " ".join(names.slice(names.rfind("cn_ram") + 1))])
+	for off_ in [0.0, 4.5]:
+		await _fresh()
+		K.sounds.clear()
+		if off_ > 0.0:
+			_foe(ring.normalized() * off_)
+		await _hold(home + ring.normalized() * maxf(off_, 0.1))
+		await _go(1.0)
+		_line(count.call("cn_keg_skid") == (1 if off_ > 0.0 else 0) and count.call("cn_keg_down") == 1, "a barrel %s: %s" % ["shoved %.1f tiles" % off_ if off_ > 0.0 else "set down", " ".join(K.sounds.map(func(x): return x[0]))])
 
 
 func _rules_necromancer() -> void:

@@ -44,6 +44,9 @@ func stands_now(_dt_: float) -> void:
 			if str(kit._shown[0]) == "hold" and int(kit._shown[1]) < IN_ARMS and int(kit._shown[1]) >= IN_ARMS - 5 and float(g["age"]) < 0.4:
 				continue
 			g["held"] = false
+			var off := (g["hand"] as Vector2).distance_to(Vector2(g["x"], g["y"]))
+			if off > 0.4:
+				kit.skids(slides(off))
 		g["slid"] = float(g.get("slid", 0.0)) + _dt_
 		stand("keg%d" % i, T.pic("keg_lit", clampf(3.0 - float(g["t"]), 0.0, 2.99)), seen_at(g), ground(seen_at(g)))
 
@@ -60,8 +63,13 @@ func seen_at(g: Dictionary) -> Vector2:
 	var from: Vector2 = g["hand"]
 	if g.get("held", false):
 		return from
-	var k := clampf(float(g.get("slid", 0.0)) / (0.1 + 0.07 * from.distance_to(to)), 0.0, 1.0)
+	var k := clampf(float(g.get("slid", 0.0)) / slides(from.distance_to(to)), 0.0, 1.0)
 	return from.lerp(to, 1.0 - (1.0 - k) * (1.0 - k))
+
+
+## How long a barrel slides over so many tiles, seconds.
+func slides(off: float) -> float:
+	return 0.1 + 0.07 * off
 
 
 ## (after his own picture is chosen: the kegs on his back over it)
