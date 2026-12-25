@@ -7,14 +7,19 @@ extends RefCounted
 const Anew := preload("res://scripts/anew.gd")
 const Fallen := preload("res://scripts/boss_fallen.gd")
 ## (elites by the files, bosses to whoever meets them)
-const SIDE := ["stoker", "turnkey", "foreman"]
+const SIDE := ["stoker", "foreman"]
 ## (never shorter, and a breath after it)
 const LEAST := 2.0
 const BREATH := 0.7
 
 
 static func is_one(m) -> bool:
-	return Fallen.is_boss(m) or (m != null and is_instance_valid(m) and str(m.get("kind")) in SIDE)
+	return Fallen.is_boss(m) or (m != null and is_instance_valid(m) and (str(m.get("kind")) in SIDE or _turnkey(m)))
+
+
+## (the Turnkey is a champion by the files)
+static func _turnkey(m) -> bool:
+	return m.art != null and str(m.art.name).begins_with("turnkey")
 
 
 ## How long his end plays, from now.
@@ -25,8 +30,11 @@ static func secs(m) -> float:
 		for k in ["death_secs", "end_secs", "fall_secs", "dies_for"]:
 			if h2.has_method(k):
 				t = maxf(t, float(h2.call(k)))
-	if m.art != null and m.art.has("die"):
-		t = maxf(t, m.art.length("die"))
+	for k in ["die", "death"]:
+		if m.art != null and m.art.has(k):
+			t = maxf(t, m.art.length(k))
+	if _turnkey(m):
+		t = maxf(t, load("res://scripts/turnkey_key.gd").GONE)
 	if m.kind == "fleshmancer" and m.art != null and m.art.name in [m.FleshAnew.DRAWN, m.FleshFight.DRAWN]:
 		# (till the pit has closed)
 		t = maxf(t, m.FleshAnew.QUIET)
