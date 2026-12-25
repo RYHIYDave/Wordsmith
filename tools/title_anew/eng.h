@@ -138,7 +138,7 @@ inline RGB mix(RGB a, RGB b, F t) { return {mix(a.r, b.r, t), mix(a.g, b.g, t), 
 struct Ramp { RGB c[9]; };
 /** Nine inks from as many as are told (2 to 9), spread evenly. */
 inline Ramp ramp(std::initializer_list<const char *> l) { vector<RGB> k; for (auto s : l) k.push_back(hex(s)); Ramp r; for (int i = 0; i < 9; i++) { F u = i / 8.f * (k.size() - 1); int a = mn((int)u, (int)k.size() - 2); r.c[i] = mix(k[a], k[a + 1], u - a); } return r; }
-struct Stuff { string name; Ramp ink; F gloss = 0; F facet = 0; F jit = 0.35f; F takes = 1; F least = 0; F seam = 1.8f; F edge = 1; F step = 0; };
+struct Stuff { string name; Ramp ink; F gloss = 0; F facet = 0; F jit = 0.35f; F takes = 1; F least = 0; F seam = 1.8f; F edge = 1; F step = 0; F tint = 1; };
 struct Kind { Ramp ink; F k1 = 0.4f, k2 = 0.78f; }; // (a kind of light)
 
 struct Surf { int m = 0; F v = 0, gloss = -1, glow = -1; V n; F edge = 1; int gk = -1; F facet = -1; F least = -1; bool noAo = false; F take = 1; };
@@ -169,18 +169,30 @@ struct Scene {
 };
 inline F boxD(V p, V lo, V hi) { V q = vmax(vmax(lo - p, p - hi), {0, 0, 0}); return len(q); }
 struct Cand { int i; F t0, t1; };
+/** The things in a tree of boxes, so that a line or a place asks only after what is near it. */
+struct Tree {
+  struct N { V lo, hi; int a, b; }; // (b < 0: the thing a)
+  vector<N> n; vector<int> id;
+  void make(const vector<Obj> &O) { n.clear(); id.resize(O.size()); for (size_t i = 0; i < O.size(); i++) id[i] = i; n.reserve(O.size() * 2); if (!O.empty()) grow(O, 0, O.size()); }
+  int grow(const vector<Obj> &O, int l, int r) {
+    int me = n.size(); n.push_back({}); V lo{1e9f, 1e9f, 1e9f}, hi{-1e9f, -1e9f, -1e9f}; for (int i = l; i < r; i++) { lo = vmin(lo, O[id[i]].wlo); hi = vmax(hi, O[id[i]].whi); }
+    int a, b; if (r - l == 1) { a = id[l]; b = -1; } else {
+      V clo{1e9f, 1e9f, 1e9f}, chi{-1e9f, -1e9f, -1e9f}; for (int i = l; i < r; i++) { V c = (O[id[i]].wlo + O[id[i]].whi) * .5f; clo = vmin(clo, c); chi = vmax(chi, c); } V e = chi - clo; int ax = e.x > e.y && e.x > e.z ? 0 : e.y > e.z ? 1 : 2;
+      auto key = [&](int i) { V c = O[i].wlo + O[i].whi; return ax == 0 ? c.x : ax == 1 ? c.y : c.z; }; int m = (l + r) / 2; std::nth_element(id.begin() + l, id.begin() + m, id.begin() + r, [&](int p, int q) { return key(p) < key(q); }); a = grow(O, l, m); b = grow(O, m, r); }
+    n[me] = {lo, hi, a, b}; return me;
+  }
+  template <class G> void line(V o, V iv, F tmax, G g) const {
+    if (n.empty()) return; int st[64], k = 0; st[k++] = 0;
+    while (k) { const N &q = n[st[--k]]; F ax = (q.lo.x - o.x) * iv.x, bx = (q.hi.x - o.x) * iv.x, ay = (q.lo.y - o.y) * iv.y, by = (q.hi.y - o.y) * iv.y, az = (q.lo.z - o.z) * iv.z, bz = (q.hi.z - o.z) * iv.z; F t0 = mx(mx(mn(ax, bx), mn(ay, by)), mn(az, bz)), t1 = mn(mn(mx(ax, bx), mx(ay, by)), mx(az, bz)); if (t1 < 0 || t0 > t1 || t0 > tmax) continue; if (q.b < 0) g(q.a, mx(t0, 0), mn(t1, tmax)); else { st[k++] = q.a; st[k++] = q.b; } }
+  }
+  template <class G> void ball(V p, F r, G g) const { if (n.empty()) return; int st[64], k = 0; st[k++] = 0; while (k) { const N &q = n[st[--k]]; if (boxD(p, q.lo, q.hi) >= r) continue; if (q.b < 0) g(q.a); else { st[k++] = q.a; st[k++] = q.b; } } }
+};
 struct Tracer {
-  const Scene &S; vector<Cand> c; 
-  Tracer(const Scene &s) : S(s) { c.reserve(256); }
+  const Scene &S; const Tree &B; vector<Cand> c;
+  Tracer(const Scene &s, const Tree &b) : S(s), B(b) { c.reserve(256); }
   void gather(V o, V d, F tmax, bool shade, int skip) {
     c.clear(); V iv{1 / (ab(d.x) < 1e-9f ? 1e-9f : d.x), 1 / (ab(d.y) < 1e-9f ? 1e-9f : d.y), 1 / (ab(d.z) < 1e-9f ? 1e-9f : d.z)};
-    for (int i = 0, n = S.O.size(); i < n; i++) {
-      const Obj &q = S.O[i]; if (shade ? !q.shade || (skip && q.who == skip) : !q.seen) continue;
-      F ax = (q.wlo.x - o.x) * iv.x, bx = (q.whi.x - o.x) * iv.x, ay = (q.wlo.y - o.y) * iv.y, by = (q.whi.y - o.y) * iv.y, az = (q.wlo.z - o.z) * iv.z, bz = (q.whi.z - o.z) * iv.z;
-      F t0 = mx(mx(mn(ax, bx), mn(ay, by)), mn(az, bz)), t1 = mn(mn(mx(ax, bx), mx(ay, by)), mx(az, bz));
-      if (t1 < 0 || t0 > t1 || t0 > tmax) continue;
-      c.push_back({i, mx(t0, 0), mn(t1, tmax)});
-    }
+    B.line(o, iv, tmax, [&](int i, F t0, F t1) { const Obj &q = S.O[i]; if (shade ? !q.shade || (skip && q.who == skip) : !q.seen) return; c.push_back({i, t0, t1}); });
     std::sort(c.begin(), c.end(), [](const Cand &a, const Cand &b) { return a.t0 < b.t0; });
   }
   /** The first thing met on a line; each is followed by itself between its box's two sides. */
@@ -226,7 +238,7 @@ struct Render {
     if (!s.noAo) {
       static const F HS[4] = {0.05f, 0.16f, 0.45f, 1.0f}; F oc = 0; F R = S.aoR; 
       // (only what is near is asked)
-      int near[96], nn = 0; for (int k = 0, N = S.O.size(); k < N && nn < 96; k++) { const Obj &q = S.O[k]; if (q.lamp || !q.shade) continue; if (boxD(p, q.wlo, q.whi) < R) near[nn++] = k; }
+      int near[96], nn = 0; tr.B.ball(p, R, [&](int k) { const Obj &q = S.O[k]; if (nn < 96 && !q.lamp && q.shade) near[nn++] = k; });
       for (int h = 0; h < 4; h++) { F a = HS[h] * R; V q = p + gn * a; F e = a; for (int k = 0; k < nn; k++) { const Obj &o = S.O[near[k]]; if (boxD(q, o.wlo, o.whi) > e) continue; e = mn(e, o.f(o.t.in(q)) * o.t.s); } oc += cl(1 - e / a) * (h == 0 ? 0.2f : h == 1 ? 0.3f : h == 2 ? 0.28f : 0.22f); }
       ao = 1 - 0.88f * cl(oc);
     }
@@ -244,10 +256,10 @@ struct Render {
     F ls = s.least >= 0 ? s.least : M.least; r.T = mx(ls, S.gain * std::log2(1 + I) + s.v + ed * 1.05f);
   }
   void run() {
-    S.O.shrink_to_fit(); int N = NS * NS;
+    int N = NS * NS; Tree tree; tree.make(S.O);
 #pragma omp parallel
     {
-      Tracer tr(S); vector<Smp> q(N);
+      Tracer tr(S, tree); vector<Smp> q(N);
 #pragma omp for schedule(dynamic, 2)
       for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) {
         int n = 0, sky = 0; for (int b = 0; b < NS; b++) for (int a = 0; a < NS; a++) { if (sample(tr, X0 + x + (a + 0.5f) / NS, Y0 + y + (b + 0.5f) / NS, q[n])) n++; else sky++; }
@@ -297,7 +309,7 @@ struct Render {
     tone = t; return out;
   }
   vector<int> tone;
-  RGB ink(int m, int t, int row) const { RGB c = S.M[m].ink.c[t]; if (!row) return c; const Kind &K = S.K[(row + 1) / 2]; F k = row & 1 ? K.k1 : K.k2; const RGB &b = S.M[m].ink.c[5]; F g = 0.72f + 0.28f * (b.r + b.g + b.b) / 420; const RGB &l = K.ink.c[t]; return {mn(255, c.r * (1 - k) + l.r * g * k), mn(255, c.g * (1 - k) + l.g * g * k), mn(255, c.b * (1 - k) + l.b * g * k)}; }
+  RGB ink(int m, int t, int row) const { RGB c = S.M[m].ink.c[t]; if (!row) return c; const Kind &K = S.K[(row + 1) / 2]; F k = (row & 1 ? K.k1 : K.k2) * S.M[m].tint; const RGB &b = S.M[m].ink.c[5]; F g = 0.72f + 0.28f * (b.r + b.g + b.b) / 420; const RGB &l = K.ink.c[t]; return {mn(255, c.r * (1 - k) + l.r * g * k), mn(255, c.g * (1 - k) + l.g * g * k), mn(255, c.b * (1 - k) + l.b * g * k)}; }
 };
 /** Kept as it is: for paint.py (RGBA, a part's number, whose it is, how far). */
 inline void keep(const string &file, const Render &r, const vector<RGB> &c) {

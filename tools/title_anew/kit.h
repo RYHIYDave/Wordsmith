@@ -27,7 +27,7 @@ inline void inks(Scene &S) {
 /** The kinds of light: 1 fire, 2 the friend's cyan, 3 the light of a place, 4 the moon, 5 the enemy's pink. */
 inline void lights(Scene &S) {
   S.K.resize(6);
-  S.K[1] = {ramp({"#2a0a1c", "#4c1420", "#7e2620", "#b44a22", "#de7428", "#f89c3c", "#ffc05c", "#ffe08e", "#fff8dc"}), 0.38f, 0.74f};
+  S.K[1] = {ramp({"#2a0a1c", "#4c1420", "#7e2620", "#b44a22", "#de7428", "#f89c3c", "#ffc05c", "#ffe08e", "#fff8dc"}), 0.28f, 0.56f};
   S.K[2] = {ramp({"#06183a", "#0a2c56", "#0f4a74", "#147098", "#1c9cb8", "#2cc8d8", "#6ce8ec", "#b4f8f6", "#f4fffe"}), 0.38f, 0.74f};
   S.K[3] = {ramp({"#0c2030", "#14383c", "#235444", "#417444", "#749444", "#b4b44c", "#e6d464", "#fcee9c", "#fffce4"}), 0.38f, 0.74f};
   S.K[4] = {ramp({"#0c1030", "#161c48", "#243064", "#3a4c86", "#5a74aa", "#84a0c8", "#b0c8e0", "#d8e8f0", "#fafefe"}), 0.16f, 0.34f};
@@ -102,4 +102,13 @@ inline Obj &timber(Put &P, const string &m, V a, V b, V side, F hx, F hy, int s 
   T q = basis((a + b) * 0.5f, b - a, side); F l = len(b - a) * 0.5f; Put R(P.S, P.t * q);
   return R(m, {0, 0, 0}, {hy + 0.06f, l + 0.06f, hx + 0.06f}, [=](V p) { F wn = 0.02f * n2(p.y * 2.1f, s + (p.x > 0 ? 3 : 0) + (p.z > 0 ? 7 : 0), 21); return cbox(p, {0, 0, 0}, {hy - wn, l, hx - wn}, cut + 0.03f * mx(0, n2(p.y * 5, s, 22) - 0.6f)); },
            [=](V p, Surf &u) { F ed = l - ab(p.y); if (ed < 0.012f && ab(p.x) < hy && ab(p.z) < hx) { u.v += 1.6f + (fr(std::hypot(p.x, p.z) * 26) < 0.36f ? -1.1f : 0); return; } bool f = hy - ab(p.x) > hx - ab(p.z); F c = f ? p.x : p.z; F n = n2(p.y * 1.5f, c * 38 + s * 3 + (f ? 0 : 17), 23), k = n2(p.y * 1.7f + s, 3, 24); u.v += v0 + (n > 0.66f ? -1.2f : n < 0.27f ? 0.7f : 0); if (ab(c - (h1(s, 5) - 0.5f) * hx - 0.02f * std::sin(p.y * 3 + s)) < 0.006f && k > 0.52f) u.v -= 2.4f; F kx = p.y - (h1(s, 6) - 0.5f) * l, r = std::hypot(kx * 0.6f, c - (h1(s, 7) - 0.5f) * hx); if (r < 0.03f) u.v += r < 0.013f ? -2.2f : -0.9f; });
+}
+
+/** FIRE, seen from in front: a few torn tongues of different sizes, white at the root, red at the tips, a rag or two gone up by itself. On the plane x, y; y 0 its foot. */
+struct Tongue { F x, h, w, lean, bow; };
+inline Obj &flame(Put &P, const string &m, F wide, F high, int s = 0, F big = 1) {
+  vector<Tongue> L; L.push_back({0, high, wide * .42f, .10f * high * (h1(s, 1) < .5f ? 1 : -1), .10f * wide}); for (int i = 0; i < 6; i++) { F a = (i / 5.f - .5f) * 2; L.push_back({a * wide * .62f, high * (.36f + .34f * h1(i, s + 2)) * (1 - .25f * ab(a)), wide * (.16f + .12f * h1(i, s + 3)), a * .16f * high + .10f * high * (h1(i, s + 4) - .5f), .14f * wide * (h1(i, s + 5) - .5f)}); }
+  auto g = [=](F x, F y, F &tn) { F d = 9; tn = 0; int i = 0; for (auto &q : L) { F t = cl(y / q.h, 0, 1.2f), cx = q.x * (1 - .55f * t) + q.lean * t * t + q.bow * std::sin(t * 5 + i), w = q.w * std::pow(mx(0, 1 - t), .72f) * (.74f + 1.1f * t * (1 - t)) + (t >= 1 ? -.02f : 0); F e = mx(ab(x - cx) - w, -y - w * .3f); if (e < d) d = e; F k = 8.6f - 4.6f * t * (i ? 1.15f : 1) - 2.6f * std::pow(ab(x - cx) / (w + 1e-4f), 2.f); if (e < 0 && k > tn) tn = k; i++; }
+    for (int j = 0; j < 3; j++) { F u = h1(j, s + 7), cx = (h1(j, s + 8) - .5f) * wide * 1.0f + .2f * high * u, cy = high * (.72f + .42f * u), r = wide * (.085f - .035f * u); F a = x - cx, b = (y - cy) * .42f; F e = std::hypot(a + b * .5f, b) - r; if (e < d) { d = e; } if (e < 0) tn = mx(tn, 3.6f - 1.2f * u); } return d; };
+  Obj &o = P.S.add([=](V p) { F t; return mx(g(p.x, p.y, t), ab(p.z) - .01f) * .5f; }, {-wide * 1.5f, -wide * .3f, -.012f}, {wide * 1.5f, high * 1.35f, .012f}, P.S.m(m), P.t, [=](V p, Surf &u) { F t; g(p.x, p.y, t); u.glow = cl(t * big, 1.6f, 8); }); o.k = .8f; o.shade = false; return o;
 }
