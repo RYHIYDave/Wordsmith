@@ -1306,7 +1306,8 @@ static func _sat(m) -> bool:
 
 static func _aloft(m) -> bool:
 	var h2 = m.get("h2")
-	return h2 != null and h2.has_method("aloft") and h2.aloft(m)
+	# (`shadeless`: what it stands on takes no shadow: the Mist Wolf's fog)
+	return h2 != null and (h2.has_method("aloft") and h2.aloft(m) or h2.has_method("shadeless") and h2.shadeless())
 
 
 # --- seen through ---

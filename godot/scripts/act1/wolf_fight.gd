@@ -184,6 +184,11 @@ func aloft(_m) -> bool:
 	return ph in ["under", "snap", "ring", "away", "leap"] and not crossing
 
 
+## (solid_place.gd: it stands in fog, and fog takes no shadow of it)
+func shadeless() -> bool:
+	return ground != null and is_instance_valid(ground) and ground.amount > 0.5
+
+
 ## How far in the second half it is, 0 to 1 (how high the fog has come).
 func high() -> float:
 	return clampf((ground.deep - 1.0) / (float(HIGH["deep"]) - 1.0), 0.0, 1.0) if ground != null and is_instance_valid(ground) else 0.0
@@ -406,7 +411,10 @@ func step(m, dt: float, hero) -> void:
 				hear(m, "wall", 1.0)
 				hero.kick(4.0)
 			ground.deep = minf(float(HIGH["deep"]), ground.deep + dt * 0.5)
-		ground.dusk = move_toward(ground.dusk, 1.0 if ph == "ring" else 0.0, dt * (1.4 if ph == "ring" else 2.2))
+		var dark_ := 1.0 if ph == "ring" else 0.5 if ph == "cry" or not wave.is_empty() else 0.0
+		ground.dusk = move_toward(ground.dusk, dark_, dt * (1.4 if dark_ > 0.0 else 2.2))
+		_eye(m, hero)
+		_own_colours(m)
 		_smoke(m, dt)
 		_open(m, dt)
 		_stare(m, (ph == "under" and not crossing and pt > 0.12) or ph == "away" and pt < lasts - 0.2)
@@ -427,6 +435,33 @@ func _open(m, dt: float) -> void:
 	open_ = move_toward(open_, to_, dt * (6.0 if ph in ["snap", "leap", "tumble"] else 2.6))
 	if open_ > 0.01:
 		ground.part(m.world, 2.75, open_)
+
+
+## The place's night lies over whoever stands in it, blue: the wolf keeps the colours its page has, or its black is a blue and its smoke is violet.
+func _own_colours(m) -> void:
+	if m._sprite != null and m.frozen_t <= 0.0:
+		var c: Color = m._sprite.modulate
+		m.modulate = Color(lerpf(1.0, 1.0 / maxf(0.3, c.r), 0.85), lerpf(1.0, 1.0 / maxf(0.3, c.g), 0.85), lerpf(1.0, 1.0 / maxf(0.3, c.b), 0.85), m.modulate.a)
+
+
+## THE PICTURE IS NEARER WHILE IT IS NEAR HIM, by a quarter, and lies between the two of them; nearer yet in its ring of eyes. Off him, or on its rock, as far off as ever.
+const NEAR := {"fight": 1.28, "ring": 1.36, "at": 5.4, "off": 8.0}
+
+
+func _eye(m, hero) -> void:
+	if not hero.alive or ph == "cry" or ph == "away" or not wave.is_empty():
+		return
+	var far: float = m.world.distance_to(hero.world)
+	var k: float = NEAR["ring"] if ph == "ring" else lerpf(NEAR["fight"], 1.0, smoothstep(float(NEAR["at"]), float(NEAR["off"]), far))
+	hero.look_zoom_want = k
+	if ph == "ring":
+		var q: Vector2 = Iso.to_screen(mid.x, mid.y) - hero.position
+		hero.look_pace = 2.2
+		hero.look_want = (q + Vector2(0, -34)).limit_length(110.0)
+		return
+	var to_: Vector2 = Iso.to_screen(m.world.x, m.world.y) - Vector2(0, 46) - hero.position
+	hero.look_pace = 2.2
+	hero.look_want = Vector2(clampf(to_.x * 0.36, -150.0, 150.0), clampf(to_.y * 0.34, -92.0, 40.0))
 
 
 ## TWO EYES, and nothing else of it: low over the hump it makes, going where it goes.
@@ -586,6 +621,8 @@ func _dive(m, hero) -> void:
 				# (and not up between him and us: it is not to stand before him)
 				var e := end - (hero.world as Vector2)
 				got -= maxf(0.0, e.x + e.y) * 1.1
+				# (from the side, best of all: there he does not stand before its jaws, and both are seen)
+				got += absf(e.x - e.y) / maxf(0.5, e.length()) * 1.7
 				# (once the fog is deep it does not go round what he has cut: it crosses it)
 				for i in range(1, 10):
 					got += minf(fog_at(_along(w, i / 10.0, hero.world)), 0.8) * 1.6 * (1.0 - 0.85 * deep)
@@ -1037,7 +1074,7 @@ func _wave_begins(m) -> void:
 	wave = {"from": ground.home - way * float(CRY["off"]), "way": way, "s": 0.0, "cols": [], "wolves": [], "hit": false}
 	for i in 47:
 		wave["cols"].append(1.0)
-	for l in [-6.6, -3.5, -0.5, 2.6, 5.7]:
+	for l in [-4.9, -0.6, 3.9]:
 		var s := Sprite2D.new()
 		s.centered = false
 		s.material = WolfAnew.pale()

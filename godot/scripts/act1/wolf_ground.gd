@@ -60,7 +60,7 @@ vec2 world(vec2 q) { return vec2(q.x / 64.0 + q.y / 32.0, q.y / 32.0 - q.x / 64.
 float lies(vec2 q, float l, float f) {
 	if (l > 0.98) { return 1.0; }
 	float e = 4.0 * l * (1.0 - l);
-	return clamp((l + ((R(q * 1.7 + vec2(clock * 3.0 + 90.0, 40.0)) - 0.62) * 0.75 + f * 0.35) * e) * 1.5 - 0.25, 0.0, 1.0);
+	return clamp((l + ((R(q * 1.25 + vec2(clock * 3.0 + 90.0, 40.0)) - 0.60) * 1.15 + f * 0.4) * e) * 1.6 - 0.36, 0.0, 1.0);
 }
 // (how far behind the wave's foot, and how far along it)
 vec2 inwave(vec2 q) {
@@ -71,12 +71,18 @@ vec2 inwave(vec2 q) {
 float waved(vec2 q) {
 	if (roll.w < 0.5) { return 0.0; }
 	vec2 d = inwave(q);
-	if (d.x <= 0.0 || d.x > 5.0 || abs(d.y) > roll.z) { return 0.0; }
-	float k = 1.0 - d.x / 1.05;
-	float p = d.x < 1.05 ? sqrt(max(0.0, 1.0 - k * k)) : 1.0 - smoothstep(1.05, 5.0, d.x);
-	float lump = R(vec2(d.y * 62.0 + 20.0, min(d.x, 2.0) * 20.0 + roll.x * 34.0 + 60.0));
-	float inside = 1.0 - smoothstep(glade.z - 1.6, glade.z + 1.2, length(world(q) - glade.xy));
-	return roll.y * p * (1.0 - smoothstep(roll.z * 0.72, roll.z, abs(d.y))) * (0.74 + 0.34 * lump) * texture(split, vec2(d.y / roll.z * 0.5 + 0.5, 0.5)).r * inside;
+	// (its foot thrown forward in tongues)
+	float s = roll.x * 34.0;
+	d.x += 0.55 * (R(vec2(d.y * 88.0 + 300.0, s * 0.5 + 40.0)) - 0.4);
+	if (d.x <= 0.0 || d.x > 7.5 || abs(d.y) > roll.z) { return 0.0; }
+	float k = 1.0 - d.x / 1.15;
+	float p = d.x < 1.15 ? sqrt(max(0.0, 1.0 - k * k)) : 1.0 - smoothstep(1.15, 7.5, d.x);
+	float lump = R(vec2(d.y * 62.0 + 20.0, min(d.x, 2.4) * 20.0 + s + 60.0));
+	// (its crest torn, the threads of it running over it the way it goes)
+	float rags = (G(vec2(d.x * 70.0 + s * 2.0, d.y * 120.0)) - 0.5) * smoothstep(0.5, 1.1, d.x) * (1.0 - smoothstep(1.6, 3.0, d.x));
+	float ends = 1.0 - smoothstep(glade.z - 3.4, glade.z + 1.8, length(world(q) - glade.xy));
+	float whole = smoothstep(0.0, 1.0, texture(split, vec2(d.y / roll.z * 0.5 + 0.5, 0.5)).r);
+	return roll.y * p * sqrt(ends) * (0.72 + 0.40 * lump + 0.34 * rags) * whole;
 }
 float tallof(float south) { return ring.w * (1.0 - 0.78 * smoothstep(-0.25, 0.62, south)); }
 float walled(vec2 q) {
@@ -93,10 +99,10 @@ float walled(vec2 q) {
 // (how high the fog stands over a point of the floor)
 float based(vec2 q, vec4 m) {
 	if (m.r < 0.02) { return m.g * 128.0 * 0.6; }
-	float b = max(R(q + vec2(clock * 5.0, clock * 0.7)), 0.82 * R(q * 0.8 + vec2(300.0 - clock * 4.0, 170.0 + clock * 0.5)));
+	float b = max(R(q * 0.9 + vec2(clock * 5.0, clock * 0.7)), 0.62 * R(q * 0.8 + vec2(300.0 - clock * 4.0, 170.0 + clock * 0.5)));
 	float f = G(q - vec2(clock * 3.0, 0.0)) - 0.5;
 	float lie = lies(q, m.r, f);
-	return deep * clamp(0.10 + 1.02 * b + 0.10 * f, 0.0, 1.3) * sqrt(lie) * step(0.02, lie) + m.g * 128.0 * (0.72 + 0.4 * b) * smoothstep(0.02, 0.4, lie);
+	return deep * clamp(0.04 + 1.16 * b + 0.12 * f, 0.0, 1.3) * sqrt(lie) * step(0.02, lie) + m.g * 128.0 * (0.72 + 0.4 * b) * smoothstep(0.02, 0.4, lie);
 }
 float H(vec2 q) {
 	return max(based(q, texture(cuts, (q - org) / span)), max(waved(q), walled(q)));
@@ -134,15 +140,17 @@ void fragment() {
 		}
 		z = lo;
 		q = p + vec2(0.0, z);
-		float hx = (H(q + vec2(3.0, 0.0)) - H(q - vec2(3.0, 0.0))) / 6.0;
+		float hx = (H(q + vec2(5.0, 0.0)) - H(q - vec2(5.0, 0.0))) / 10.0;
 		float back_ = H(q - vec2(0.0, 3.0));
-		float hy = (H(q + vec2(0.0, 1.5)) - back_) / 9.0;
-		vec3 n = normalize(vec3(-hx, -hy, 1.0));
+		float hy = (H(q + vec2(0.0, 2.5)) - back_) / 11.0;
+		// (deep, its sides are higher, not steeper: they do not go black)
+		float soft_ = 1.0 / max(1.0, deep / 24.0);
+		vec3 n = normalize(vec3(-hx * soft_, -hy * soft_, 1.0));
 		float lit = dot(n, vec3(-0.5507, -0.4205, 0.7209));
 		float hh = z;
-		float t = (lit - 0.62) * 9.0 + 5.45 + 1.9 * (min(hh / deep, 1.2) - 0.62);
-		// (the moon lies on its middle)
-		t += 0.55 - 1.1 * smoothstep(0.35, 1.0, length((q - (org + span * 0.46)) / (span * 0.5)));
+		float t = (lit - 0.67) * 13.0 + 4.75 + 3.4 * (min(hh / deep, 1.2) - 0.66);
+		// (the moon lies on its middle, broad and uneven; toward its rim it goes down into its own shade)
+		t += 0.9 - 1.7 * smoothstep(0.15, 0.95, length((q - (org + span * vec2(0.45, 0.44))) / (span * 0.5)) + 0.35 * (R(q * 0.37 + vec2(60.0, 220.0)) - 0.6));
 		// WHAT IS HEAPED: the wave, the wall. Lit by how high up it one looks; great lobes turn over on it
 		float ww = waved(q);
 		float wl = walled(q);
@@ -156,7 +164,7 @@ void fragment() {
 				vec2 d = inwave(q);
 				u = clamp(z / (roll.y * 0.95), 0.0, 1.0);
 				a = vec2(d.y * 58.0 + 20.0, u * 46.0 - roll.x * 34.0);
-				behind = smoothstep(1.0, 2.6, d.x);
+				behind = smoothstep(1.1, 3.4, d.x);
 				side = -1.0;
 			} else {
 				vec2 v = (q - ring.xy) * vec2(1.0, 2.0);
@@ -168,33 +176,37 @@ void fragment() {
 			float gx = R(a + vec2(7.0, 0.0)) - R(a - vec2(7.0, 0.0));
 			float gy = R(a + vec2(0.0, 5.0)) - R(a - vec2(0.0, 5.0));
 			// (threads of it drawn up its face and over)
-			float thread = G(vec2(a.x * 3.0, a.y * 0.7)) - 0.5;
-			float face = 0.6 + 6.6 * smoothstep(0.12, 1.0, u) + 1.3 * (1.0 - smoothstep(0.0, 0.14, u));
-			t = mix(t, mix(face, 5.2, behind) + 4.2 * gx * side + 4.6 * gy + 1.6 * (A - 0.6) + 3.2 * thread, big);
+			float thread = ww >= wl ? 0.52 * (G(vec2(a.y * 1.3, a.x * 1.05 + a.y * 0.25)) - 0.5) : G(vec2(a.x * 1.5, a.y * 1.6)) - 0.5;
+			float face = 0.9 + 6.6 * smoothstep(0.10, 0.92, u) + 1.6 * (1.0 - smoothstep(0.0, 0.16, u));
+			t = mix(t, mix(face, 5.2, behind) + 4.2 * gx * side + 4.6 * gy + 1.6 * (A - 0.6) + 5.0 * thread, big);
 		}
 		// (its crest, where it stands before what lies behind it: a pale line)
 		if (full > 0.5 && back_ < z - 5.0) { t += 1.3; }
 		t += 0.9 * (G(p * 1.3 - vec2(clock * 3.0, 0.0)) - 0.5) * 2.0;
-		t -= dusk * (2.7 - 0.3 * big);
-		c = vec4(RAMP[int(clamp(floor(t), 0.0, 9.0))], 1.0);
-		c.rgb = mix(c.rgb, c.rgb * vec3(0.86, 0.90, 1.04), dusk);
+		t -= dusk * (3.3 - 0.5 * big);
+		c = vec4(RAMP[int(clamp(floor(t), 2.0 * (1.0 - big) * (1.0 - dusk), 9.0))], 1.0);
+		c.rgb = mix(c.rgb, c.rgb * vec3(0.86, 0.90, 0.96), dusk);
 	} else if (foot < -1e8) {
 		// (past its rim a thin torn veil of it)
 		float l = texture(cuts, (p - org) / span).r;
-		if (l > 0.02 && l + ((R(p * 1.7 + vec2(clock * 3.0 + 90.0, 40.0)) - 0.62) * 0.75 + (G(p - vec2(clock * 3.0, 0.0)) - 0.5) * 0.6) * 4.0 * l * (1.0 - l) > 0.10) { c = vec4(RAMP[4] * (1.0 - 0.45 * dusk), 0.38); }
+		if (l > 0.02 && l + ((R(p * 1.25 + vec2(clock * 3.0 + 90.0, 40.0)) - 0.60) * 1.15 + (G(p - vec2(clock * 3.0, 0.0)) - 0.5) * 0.9) * 4.0 * l * (1.0 - l) > 0.17) { c = vec4(RAMP[4] * (1.0 - 0.45 * dusk), 0.38); }
 	}
 	// ITS SIGN
 	if (heat > 0.0 && (z > 0.0 || foot < -1e8)) {
 		float mk = texture(cuts, (q - org) / span).b;
 		if (mk > 0.1) {
-			float torn = G(p * 2.3 + vec2(clock * 26.0, -clock * 40.0)) - 0.5;
-			float e = mk + torn * 0.35;
-			float rim = smoothstep(0.20, 0.30, e) * (1.0 - smoothstep(0.58, 0.72, e));
-			float core = smoothstep(0.32, 0.40, e) * (1.0 - smoothstep(0.46, 0.54, e));
-			vec3 hot = mix(vec3(1.0, 0.31, 0.54), vec3(1.0, 0.83, 0.42), smoothstep(0.55, 1.0, heat) * core + 0.25 * core * heat);
-			float k = floor(rim * smoothstep(0.0, 0.35, heat) * 4.0 + 0.5) / 4.0;
-			vec4 s = vec4(hot, k);
-			if (e >= 0.65) { s = vec4(0.05, 0.03, 0.12, 0.34 * smoothstep(0.0, 0.5, heat)); }
+			// (embers along its rim, torn, blown the way the blow will go; within it bare ground in the shadow of what comes)
+			float torn = G(p * 2.1 + vec2(clock * 34.0, -clock * 22.0)) - 0.5;
+			float e = mk + torn * 0.9;
+			float rim = smoothstep(0.16, 0.24, e) * (1.0 - smoothstep(0.62, 0.74, e));
+			float bits = R(p * 5.5 + vec2(clock * 60.0, clock * 24.0));
+			float live = clamp(heat * 1.25, 0.0, 1.0);
+			float hot = rim * smoothstep(0.86 - 0.62 * live, 0.92 - 0.45 * live, bits + 0.25 * (1.0 - abs(e - 0.42) * 4.0));
+			vec4 s = vec4(mix(vec3(0.94, 0.16, 0.42), vec3(1.0, 0.36, 0.44), step(0.45, hot)), step(0.18, hot) * min(1.0, 0.45 + live));
+			if (hot > 0.72) { s.rgb = mix(vec3(1.0, 0.52, 0.38), vec3(1.0, 0.86, 0.46), smoothstep(0.55, 0.95, heat)); }
+			if (s.a < 0.1 && mk > 0.5) { s = vec4(0.05, 0.03, 0.12, 0.40 * smoothstep(0.0, 0.5, heat)); }
+			// (the fog's own edge lit by them)
+			else if (s.a < 0.1 && c.a > 0.5) { s = vec4(1.0, 0.45, 0.50, 0.38 * live * smoothstep(0.05, 0.4, mk)); s.a = floor(s.a * 8.0 + 0.5) / 8.0; }
 			float o = s.a + c.a * (1.0 - s.a);
 			if (o > 0.0) { c = vec4((s.rgb * s.a + c.rgb * c.a * (1.0 - s.a)) / o, o); }
 		}
@@ -291,14 +303,14 @@ func _lay(m, L) -> void:
 		for x in 64:
 			var s := mid + (Vector2(x + 0.5, y + 0.5) / 64.0 - Vector2(0.5, 0.5)) * SPAN
 			var w := Vector2(s.x / 32.0 + s.y / 16.0, s.y / 16.0 - s.x / 32.0) * 0.5
-			var far := 1.0 - smoothstep(8.4, 10.0, w.distance_to(home))
+			var far := 1.0 - smoothstep(6.2, 9.9, w.distance_to(home))
 			im.set_pixel(x, y, Color(far if open.has(Vector2i(floori(w.x), floori(w.y))) else 0.0, 0, 0, 1))
 	im.resize(32, 32, Image.INTERPOLATE_BILINEAR)
 	im.resize(SIDE, SIDE, Image.INTERPOLATE_CUBIC)
 	_whole.resize(64 * 64)
 	for y in 64:
 		for x in 64:
-			_whole[y * 64 + x] = im.get_pixel(x * 4 + 2, y * 4 + 2).r
+			_whole[y * 64 + x] = clampf(im.get_pixel(x * 4 + 2, y * 4 + 2).r * 1.9, 0.0, 1.0)
 	if _soft == null:
 		var g := Gradient.new()
 		g.offsets = PackedFloat32Array([0.0, 0.6, 1.0])
@@ -670,6 +682,9 @@ func _process(dt: float) -> void:
 			_skirts.erase(k)
 	if place == null:
 		_moonlight(near)
+	elif place.has_method("hushed"):
+		place.hushed(dusk)
+		place.beam_on = amount < 0.3
 	_over.queue_redraw()
 	_paint.queue_redraw()
 
@@ -735,6 +750,9 @@ func _leave() -> void:
 	if place != null:
 		if is_instance_valid(place):
 			place.set("mist", true)
+			if place.has_method("hushed"):
+				place.hushed(0.0)
+				place.beam_on = true
 		return
 	if look != null and is_instance_valid(look) and look.floor_layer != null:
 		look.floor_layer.modulate = Color.WHITE

@@ -61,20 +61,22 @@ class Eye extends Node2D:
 		if pts.size() > 2 and not Geometry2D.triangulate_polygon(pts).is_empty():
 			draw_colored_polygon(pts, c)
 
-	## (its breath: two thin ribbons that go up and curl over)
+	## (its breath: three thin ribbons, each its own height, that go up side by side and curl over)
 	func _breath(much: float) -> void:
-		for r in 2:
-			var at := Vector2((14.0 + r * 12.0) * (1.0 if right else -1.0), -up - 6.0)
-			var th := -PI / 2.0
-			var turn := (1.0 if r == 0 else -1.0) * (1.0 if right else -1.0)
-			for j in 26:
-				var u := j / 26.0
+		var s := 1.0 if right else -1.0
+		for r in 3:
+			var at := Vector2((6.0 + r * 9.0) * s, -up - 5.0 - r * 2.0)
+			var th: float = -PI / 2.0 + [0.22, -0.05, 0.12][r] * s
+			var turn: float = [0.55, 0.42, -0.5][r] * s
+			var n: int = [30, 21, 26][r]
+			for j in n:
+				var u := j / float(n)
 				if u > much:
 					break
-				th += 0.16 * cos(j / 3.2 + t * 5.0 + r * 2.0) + turn * 0.5 * maxf(0.0, u - 0.6)
-				at += Vector2.from_angle(th) * 4.6 * (1.0 - 0.35 * u)
-				var w := roundf((1.0 + 2.6 * sin(PI * minf(1.0, u * 1.05))) * (0.8 + 0.2 * r)) * 2.0
-				draw_rect(Rect2((at - Vector2(w, w) / 2.0).snapped(Vector2(2, 2)), Vector2(w, w)), FOG[4 if u < 0.5 else 3])
+				th += 0.13 * cos(j / 3.6 + t * 4.0 + r * 2.1) + turn * maxf(0.0, u - 0.55)
+				at += Vector2.from_angle(th) * 4.0 * (1.0 - 0.4 * u)
+				var w := maxf(2.0, roundf(2.1 * sin(PI * minf(1.0, 0.12 + u))) * 2.0)
+				draw_rect(Rect2((at - Vector2(w, w) / 2.0).snapped(Vector2(2, 2)), Vector2(w, w)), FOG[4 if u < 0.45 else 3 if u < 0.8 else 2])
 
 
 ## SMOKE from the one eye that goes round him like a fin: dots of it left behind and going up.

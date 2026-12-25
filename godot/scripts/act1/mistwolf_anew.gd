@@ -72,12 +72,12 @@ static func pale() -> ShaderMaterial:
 	if _pale == null:
 		var im: Image = (load(INK) as Texture2D).get_image()
 		im.convert(Image.FORMAT_RGBA8)
-		var fog := [Color("#5c5c8c"), Color("#7e82ab"), Color("#a2a6cc"), Color("#c4cae8"), Color("#e2e8fc"), Color("#f8faff")]
+		var fog := [Color("#4a4d7c"), Color("#666a98"), Color("#8b90b8"), Color("#aeb6d6"), Color("#d0d8ee"), Color("#f2f5ff")]
 		for x in im.get_width():
 			var c := im.get_pixel(x, 0)
 			if c.r > c.b + 0.02:
 				continue
-			var l := pow(clampf(c.get_luminance() * 1.25, 0.0, 1.0), 0.55) * 4.99
+			var l := pow(clampf(c.get_luminance() * 1.3, 0.0, 1.0), 0.62) * 4.99
 			var q: Color = (fog[floori(l)] as Color).lerp(fog[mini(5, floori(l) + 1)], l - floorf(l))
 			im.set_pixel(x, 0, Color(q.r, q.g, q.b, c.a))
 		_pale = ImageTexture.create_from_image(im)
