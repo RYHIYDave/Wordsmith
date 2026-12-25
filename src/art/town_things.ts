@@ -335,6 +335,7 @@ export function waypoint(X: number, Y: number, asleep = false): void {
 let portalHere: (() => void) | null = null;
 export const setPortal = (f: (() => void) | null): void => { portalHere = f; };
 export const portalOn = (): boolean => portalHere !== null;
+export const standPortal = (): void => portalHere?.();
 export function caravan(): void {
   const K = 0.14;
   if (portalHere) portalHere(); else { gate(); waypoint(9.5, 7.5); }

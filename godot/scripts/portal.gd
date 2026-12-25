@@ -1,0 +1,847 @@
+## THE PORTAL, a prize wheel that throws him into a nightmare (src/art/portal_anew.ts made it, tools/godot_portal.ts baked it). Behind PORTAL, OFF (`--portal=1`): off, nothing here is
+## ever made and every town is as it was. It stands only in a town painted anew (`--townanew=1`), over that town's own pictures, which it leaves alone.
+##   HOW THE TWO MEET (portal_run.gd has the rules, this the show): `begin(pick)` starts the wheel; `locked(pick)` as the blade falls and the light tears open; `gone_in(pick)` once the light
+##     has him; `come_out()`: he is thrown home. pick: {"level": 7, "floor": 9, "name": "THE HOLLOW WOOD", "big": false, "boss": ""}
+##   EVERY DOT TWO BYTES: its number in the town's own colours, and how strongly the wheel's light falls on it; so one picture serves every colour the light takes (`hue`, a row of
+##     `lights`), and godot lays no light of its own. On the wheel the second byte says whose stone it is too: each stone burns by itself (`fire`).
+##   THE WHEEL is painted for each of its 160 steps. `pos`: how many stones have gone by under the blade; a whole number: the blade on a stone's middle; and a half: on the peg between two.
+extends Node2D
+
+const Iso := preload("res://scripts/iso.gd")
+const HOME := "res://assets/portal/"
+static var PORTAL := false
+
+signal locked(pick: Dictionary)
+signal gone_in(pick: Dictionary)
+
+## How the turn goes, in seconds: it gathers way, runs, dies down, hangs on a peg, tips over; the light tears open; and he is drawn in.
+const T := {"away": 0.28, "slow": 0.95, "hang": 1.52, "tip": 1.78, "clunk": 1.88, "open": 2.12, "stay": 0.75, "in": 0.5}
+const STONES := 20
+
+const LIT := """
+shader_type canvas_item;
+render_mode unshaded;
+uniform sampler2D tones : filter_nearest;
+uniform sampler2D lights : filter_nearest;
+uniform float level = 1.0;
+uniform int hue = 0;
+uniform bool turns = false;
+uniform float fire[20];
+uniform float line = 1.0;
+uniform float beat = -1.0;
+uniform int rs = 46;
+// (a dot under the light: its own tone goes up, and the light's colour lies over it, in flat steps; a dot a lamp burns on takes less of it)
+vec3 under(int n, float q, int h) {
+	if (q < 0.5) return texelFetch(tones, ivec2(n, 0), 0).rgb;
+	int t = (n - 1) % 9, row = n - t, t2 = min(8, t + int(q * 0.52 + 0.5));
+	float k = q > 4.5 ? 0.84 : q > 2.4 ? 0.62 : q > 1.2 ? 0.4 : 0.22;
+	return mix(texelFetch(tones, ivec2(row + t2, 0), 0).rgb, texelFetch(lights, ivec2(t2, h), 0).rgb, k);
+}
+void fragment() {
+	vec2 c = texture(TEXTURE, UV).rg;
+	int n = int(c.r * 255.0 + 0.5), g = int(c.g * 255.0 + 0.5), who = g / 8, s = g - who * 8;
+	if (n == 0) COLOR = vec4(0.0);
+	else if (turns) {
+		float f = who < 20 ? fire[who] : 0.0, q = float(s) * level;
+		int h = hue;
+		if (n >= 253) {
+			int own = n == 253 ? 1 : 0, t = int(clamp(2.5 + f * 6.0, 0.0, 8.0));
+			COLOR = vec4(f > 0.08 ? texelFetch(lights, ivec2(t, own), 0).rgb : texelFetch(tones, ivec2(rs + (n == 253 ? 3 : 0), 0), 0).rgb, 1.0);
+		} else {
+			if (f > 0.3) { if (f * 5.0 > q) h = hue == 1 ? 1 : 0; q = max(q, f * 5.0); }
+			COLOR = vec4(under(n, q, h), 1.0);
+		}
+	} else if (who > 0 && who < 31) {
+		// (the line of light in the floor's joints: it beats toward the wheel)
+		float at = float(who - 1) / 30.0, up = beat >= 0.0 ? max(0.0, 1.0 - abs(at - beat) * 9.0) : 0.0, l = line * (0.72 + 0.6 * up);
+		COLOR = vec4(l < 0.1 ? texelFetch(tones, ivec2(n, 0), 0).rgb : s >= 5 ? texelFetch(lights, ivec2(int(clamp(float(s) * l + 0.8, 0.0, 8.0)), 0), 0).rgb : under(n, 3.0 * l + 2.0 * up, 0), 1.0);
+	} else COLOR = vec4(under(n, float(s) * level, hue), 1.0);
+}
+"""
+## The light in it: its round, one picture after another; while it spins the places fly by in rags of the swirl; at the end it tears open from the middle out.
+const DEEP := """
+shader_type canvas_item;
+render_mode unshaded;
+uniform sampler2D well : filter_nearest;
+uniform sampler2D map : filter_nearest;
+uniform sampler2D places : filter_nearest;
+uniform sampler2D inks : filter_nearest;
+uniform ivec2 mouth = ivec2(110, 144);
+uniform ivec2 from = ivec2(0);   // (this picture's corner in the mouth)
+uniform int cols = 10;
+uniform int frame = 0;
+uniform int row = 0;
+uniform int many = 4;            // (how many places it has pictures of; the shapes of the fifths after them)
+uniform float open = 0.0;
+uniform int shows = -1;
+uniform float spin = 0.0;
+uniform float spun = 0.0;
+uniform float flash = 0.0;
+uniform vec2 slid = vec2(0.0);
+vec3 ink(int n) { return texelFetch(inks, ivec2(clamp(n, 0, 12), row), 0).rgb; }
+void fragment() {
+	ivec2 p = ivec2(floor(UV / TEXTURE_PIXEL_SIZE));
+	if (texelFetch(TEXTURE, p, 0).r < 0.001) { COLOR = vec4(0.0); }
+	else {
+		p += from;
+		int n = int(texelFetch(well, ivec2(frame % cols, frame / cols) * mouth + p, 0).r * 255.0 + 0.5) - 1;
+		vec2 m = texelFetch(map, p, 0).rg;
+		vec3 c = ink(n);
+		if (spin > 0.01) {
+			// (five rags of the swirl, every other one a place gone by; and its picture is dragged round with it)
+			float a = fract(m.g + spun) * 7.0;
+			int which = int(floor(a)), k = (which * 3 + int(floor(spun * 1.7))) % many;
+			float r = length((vec2(p) - vec2(mouth) * 0.5) / vec2(mouth) * 2.0), an = (0.5 + 1.4 * (1.0 - r)) * spin;
+			vec2 q = vec2(p) - vec2(mouth) * 0.5;
+			q = vec2(q.x * cos(an) - q.y * sin(an) * 0.8, q.x * sin(an) * 1.25 + q.y * cos(an)) + vec2(mouth) * 0.5;
+			if (which % 2 == 0 && fract(a) < 0.35 + 0.4 * spin && m.r > 0.16) {
+				vec4 s = texelFetch(places, clamp(ivec2(q), ivec2(0), mouth - 1) + ivec2(k * mouth.x, 0), 0);
+				c = fract(a) < 0.07 ? ink(7) : s.rgb;
+			}
+		}
+		if (shows >= 0 && open > 0.0) {
+			vec4 s = texelFetch(places, clamp(p + ivec2(slid), ivec2(0), mouth - 1) + ivec2(shows * mouth.x, 0), 0);
+			float e = open * 1.02 - m.r;
+			if (shows >= many) { if (e > 0.0 && s.a > 0.5) c = s.rgb; }
+			else if (e > 0.045) c = s.rgb;
+			else if (e > 0.0) c = ink(e > 0.02 ? 7 : 8);
+			else if (e > -0.03) c = ink(6);
+		}
+		if (flash > 0.0 && m.r < flash) c = ink(m.r < flash * 0.72 ? 8 : 7);
+		COLOR = vec4(c, 1.0);
+	}
+}
+"""
+
+var town = null           # town.gd, whose portal this is
+var hero = null
+var main = null
+var sfx = null
+var kind := ""
+var at := Vector3.ZERO    # its middle: tiles, and how high
+var pos := 0.0            # how many stones have gone by
+var fire := PackedFloat32Array()
+var level := 0.8
+var hue := 0
+var open := 0.0
+var shows := -1
+var big := false
+var spin := 0.0
+var spun := 0.0
+var flash := 0.0
+var push := 0.0           # the tongue: how far a peg has it aside
+var state := "still"      # still, turning, open, taking, throwing
+var pick := {}
+var t := 0.0              # since the state began
+var gives := ""           # what its wind brings: needles, petals, sparks, drops, scales
+var _clock := 0.0
+var _head := {}
+var _shared := {}
+var _pics := {}
+var _lit_ground: ShaderMaterial
+var _lit_wheel: ShaderMaterial
+var _deep: ShaderMaterial
+var _wheel: Sprite2D
+var _tongue: Sprite2D
+var _mouth: Sprite2D
+var _turns: Array = []
+var _tongues: Array = []
+var _sheet: ImageTexture
+var _live: Node2D
+var _under: Node2D
+var _bits: Array = []     # what flies: [screen place, speed, born, lives, colour, size, how high over the floor it began, sort]
+var _from := 0.0
+var _to := 0.0
+var _was := 0
+var _order: Array = []
+var _taken: Node2D
+var _taking := -1.0
+var _thrown := -1.0
+
+
+static func made(name: String) -> bool:
+	return FileAccess.file_exists(HOME + name + ".solid") and FileAccess.file_exists(HOME + "shared.solid")
+
+
+static func _open(path: String) -> Dictionary:
+	var f := FileAccess.open(path, FileAccess.READ)
+	f.seek(4)
+	var n := f.get_32()
+	var whole := f.get_32()
+	var h: Dictionary = JSON.parse_string(f.get_buffer(n).decompress(whole, FileAccess.COMPRESSION_GZIP).get_string_from_utf8())
+	h["by"] = {}
+	for p in h["pics"]:
+		h["by"][p["key"]] = p
+	h["path"] = path
+	h["base"] = 12 + n
+	return h
+
+
+static func _image(h: Dictionary, p: Dictionary) -> Image:
+	var f := FileAccess.open(h["path"], FileAccess.READ)
+	f.seek(int(h["base"]) + int(p["at"]))
+	var b := f.get_buffer(int(p["n"])).decompress(int(p["whole"]), FileAccess.COMPRESSION_GZIP)
+	var each := int(p["whole"]) / (int(p["w"]) * int(p["h"]))
+	return Image.create_from_data(int(p["w"]), int(p["h"]), false, {1: Image.FORMAT_R8, 2: Image.FORMAT_RG8, 4: Image.FORMAT_RGBA8}[each], b)
+
+
+static func _rows(R: Array, wide: int) -> ImageTexture:
+	var i := Image.create(wide, R.size(), false, Image.FORMAT_RGB8)
+	for y in R.size():
+		for x in R[y].size():
+			i.set_pixel(x, y, Color8(int(R[y][x][0]), int(R[y][x][1]), int(R[y][x][2])))
+	return ImageTexture.create_from_image(i)
+
+
+# --- laid ---
+
+## In the town `T` (town.gd), over its place `T.anew`.
+func lay(T, name: String) -> void:
+	town = T
+	kind = name
+	hero = T.hero
+	main = T.main
+	sfx = T.sfx
+	_head = _open(HOME + name + ".solid")
+	_shared = _open(HOME + "shared.solid")
+	at = Vector3(_head["at"][0], _head["at"][1], _head["at"][2])
+	fire.resize(STONES)
+	for k in _head["places"].size():
+		_order.append(int(_head["places"][k]))
+	var place = T.anew
+	var lights := _rows(_shared["lights"], 9)
+	_lit_ground = _mat(LIT, place, lights)
+	_lit_wheel = _mat(LIT, place, lights)
+	_lit_wheel.set_shader_parameter("turns", true)
+	# (over the place's own ground and what lies on it, under all that stands)
+	_under = Node2D.new()
+	var flat: Node2D = place._flat
+	flat.get_parent().add_child(_under)
+	flat.get_parent().move_child(_under, flat.get_index() + 1)
+	_put(_head["by"]["ground"], _lit_ground, _under)
+	for p in _head["pics"]:
+		if str(p["key"]).begins_with("stand"):
+			var s := _put(p, _lit_ground, place.stands)
+			s.position = Vector2(0, (float(p["d"]) + 0.01) * Iso.HH)
+			s.offset = Vector2(p["x"], p["y"]) - s.position
+	_put_by(place)
+	_lay_mouth()
+	_lay_wheel()
+	_live = Node2D.new()
+	_live.z_index = 2
+	_live.draw.connect(_draw_live)
+	place.add_child(_live)
+	_taken = Node2D.new()
+	_taken.draw.connect(_draw_taken)
+	_under.add_child(_taken)
+	_order_now()
+
+
+## What of the town's own stands there no more (the bake found it: its box, how deep it sorts): its pictures put by, and a fire of its with it.
+func _put_by(place) -> void:
+	for g in _head.get("gone", []):
+		var box := Rect2(g[0], g[1], g[2] - g[0] + 1.0, g[3] - g[1] + 1.0)
+		for s in place._own:
+			var r := Rect2(s.position + s.offset, s.region_rect.size)
+			if absf(s.position.y - float(g[4]) * Iso.HH) < 0.1 and r.intersects(box) and r.intersection(box).get_area() > 0.6 * minf(r.get_area(), box.get_area()):
+				s.visible = false
+		for k in place._movers.keys():
+			var m: Dictionary = place._movers[k]
+			var foot := Iso.to_screen(m["at"].x, m["at"].y)
+			if str(k).begins_with("fire") and absf(foot.y - float(g[4]) * Iso.HH) < 1.0 and absf(foot.x - box.get_center().x) < 12.0:
+				place._show(k, 99)
+				place._movers.erase(k)
+
+
+func _mat(code: String, place, lights: Texture2D) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = Shader.new()
+	m.shader.code = code
+	m.set_shader_parameter("tones", place._tones)
+	m.set_shader_parameter("lights", lights)
+	m.set_shader_parameter("rs", int(place.head["more"]["rows"][1][0]))
+	return m
+
+
+func _put(p: Dictionary, m: Material, on: Node2D) -> Sprite2D:
+	var s := Sprite2D.new()
+	s.texture = ImageTexture.create_from_image(_image(_head, p))
+	s.centered = false
+	s.offset = Vector2(p["x"], p["y"])
+	s.material = m
+	on.add_child(s)
+	return s
+
+
+func _lay_mouth() -> void:
+	var p: Dictionary = _head["by"]["mouth"]
+	_deep = ShaderMaterial.new()
+	_deep.shader = Shader.new()
+	_deep.shader.code = DEEP
+	_mouth = _put(p, _deep, _under)
+	var W := int(_shared["mouth"][0])
+	var H := int(_shared["mouth"][1])
+	var mid := middle()
+	_deep.set_shader_parameter("mouth", Vector2i(W, H))
+	_deep.set_shader_parameter("cols", int(_shared["cols"]))
+	_deep.set_shader_parameter("from", Vector2i(int(p["x"]) - int(mid.x) + W / 2, int(p["y"]) - int(mid.y) + H / 2))
+	for k in ["well", "map"]:
+		_deep.set_shader_parameter(k, ImageTexture.create_from_image(_image(_shared, _shared["by"][k])))
+	_deep.set_shader_parameter("inks", _rows(_shared["inks"], 13))
+	# (the places side by side, and after them the great ones' shapes)
+	var keys: Array = _shared["places"].map(func(f): return "place%d" % int(f)) + _shared["pics"].map(func(q): return str(q["key"])).filter(func(q): return q.begins_with("big"))
+	var all := Image.create(W * keys.size(), H, false, Image.FORMAT_RGBA8)
+	for i in keys.size():
+		all.blit_rect(_image(_shared, _shared["by"][keys[i]]), Rect2i(0, 0, W, H), Vector2i(i * W, 0))
+	_shared["keys"] = keys
+	_deep.set_shader_parameter("places", ImageTexture.create_from_image(all))
+	_deep.set_shader_parameter("many", _shared["places"].size())
+
+
+func _lay_wheel() -> void:
+	# (all its pictures on one sheet)
+	var L: Array = _head["pics"].filter(func(p): return str(p["key"]).begins_with("turn") or str(p["key"]).begins_with("tongue"))
+	var x := 0
+	var y := 0
+	var high := 0
+	var wide := 0
+	for p in L:
+		if x + int(p["w"]) > 4080:
+			x = 0
+			y += high
+			high = 0
+		p["sx"] = x
+		p["sy"] = y
+		x += int(p["w"])
+		wide = maxi(wide, x)
+		high = maxi(high, int(p["h"]))
+	var all := Image.create(wide, y + high, false, Image.FORMAT_RG8)
+	for p in L:
+		all.blit_rect(_image(_head, p), Rect2i(0, 0, int(p["w"]), int(p["h"])), Vector2i(int(p["sx"]), int(p["sy"])))
+	_sheet = ImageTexture.create_from_image(all)
+	var by := func(a, b): return int(str(a["key"]).lstrip("turnoge")) < int(str(b["key"]).lstrip("turnoge"))
+	_turns = L.filter(func(p): return str(p["key"]).begins_with("turn"))
+	_turns.sort_custom(by)
+	_tongues = L.filter(func(p): return str(p["key"]).begins_with("tongue"))
+	_tongues.sort_custom(by)
+	for i in 2:
+		var s := Sprite2D.new()
+		s.texture = _sheet
+		s.centered = false
+		s.region_enabled = true
+		s.material = _lit_wheel
+		_under.add_child(s)
+		if i == 0:
+			_wheel = s
+		else:
+			_tongue = s
+
+
+func _shown(s: Sprite2D, p: Dictionary) -> void:
+	s.region_rect = Rect2(p["sx"], p["sy"], p["w"], p["h"])
+	s.offset = Vector2(p["x"], p["y"])
+
+
+## Its middle on the screen; what it holds in the picture memory, for the checks.
+func middle() -> Vector2:
+	return Iso.to_screen(at.x, at.y) - Vector2(0, roundf(at.z * 39.2))
+
+
+func held() -> float:
+	var n := _sheet.get_width() * _sheet.get_height() * 2.0
+	for s in _under.get_children():
+		if s is Sprite2D and s.texture != _sheet:
+			n += s.texture.get_width() * s.texture.get_height() * 2.0
+	for p in _shared["pics"]:
+		n += float(p["whole"])
+	return n / 1048576.0
+
+
+## Which of its stones (0 to 19) leads to that floor.
+func stone_of(floor_no: int) -> int:
+	return maxi(0, _order.find((floor_no - 1) % 20 + 1))
+
+
+## The stone under the blade at `pos`.
+func top_at(p: float) -> int:
+	return posmod(-roundi(p), STONES)
+
+
+# --- what others call ---
+
+func begin(p: Dictionary) -> void:
+	pick = p
+	big = bool(p.get("big", false))
+	state = "turning"
+	t = 0.0
+	_from = roundf(pos)
+	# (round once and a half at the least, and on to the stone it must be)
+	var want := posmod(-stone_of(int(p["floor"])), STONES)
+	_to = _from + 27.0
+	while posmod(int(_to), STONES) != want:
+		_to += 1.0
+	_was = int(floor(_from + 0.5))
+
+
+func come_out() -> void:
+	state = "throwing"
+	t = 0.0
+	_thrown = 0.0
+
+
+## Where the wheel is, `s` seconds after it began.
+func pos_at(s: float) -> float:
+	var hang := _to - 0.56
+	if s >= T["clunk"]:
+		return _to + 0.09 * exp(-(s - T["clunk"]) * 13.0) * cos((s - T["clunk"]) * 38.0) * -1.0
+	if s >= T["tip"]:
+		var u: float = (s - T["tip"]) / (T["clunk"] - T["tip"])
+		return lerpf(hang + 0.05, _to, u * u)
+	if s >= T["hang"]:
+		var u: float = (s - T["hang"]) / (T["tip"] - T["hang"])
+		return hang + 0.05 * u * u + 0.012 * sin(u * 30.0) * (1.0 - u)
+	# (gathering way, then running, then dying down to nothing on the peg)
+	var a: float = T["away"]
+	var b: float = T["slow"]
+	var c: float = T["hang"]
+	var v := (hang - _from) / (a * 0.5 + (b - a) + (c - b) / 2.6)
+	if s < a:
+		return _from + v * s * s / (2.0 * a)
+	if s < b:
+		return _from + v * (a * 0.5 + s - a)
+	var w := (s - b) / (c - b)
+	return _from + v * (a * 0.5 + b - a) + v * (c - b) / 2.6 * (1.0 - pow(1.0 - w, 2.6))
+
+
+## The whole of it as it is `s` seconds after it began (the clock goes by it; a check may ask for any moment).
+func at_time(s: float) -> void:
+	var before := pos
+	pos = pos_at(s)
+	var fast := clampf((pos - before) / maxf(0.001, 1.0 / 30.0) / 24.0, 0.0, 1.0) if s < T["hang"] else 0.0
+	_push()
+	var a: float = clampf((s - 0.1) / 0.3, 0.0, 1.0) * (1.0 - clampf((s - 1.2) / 0.32, 0.0, 1.0))
+	spin = a
+	spun = pos * 0.062
+	# (each stone flares as the blade slaps it, and dies away behind it; a black one stays dead)
+	for k in STONES:
+		var last := pos - fposmod(pos + float(k) + 0.5, float(STONES)) + 0.0   # (when that stone last came under the blade)
+		var gone := pos - last
+		fire[k] = 0.0 if _black(k) else maxf(0.0, 1.0 - gone * 0.34) if s < T["hang"] and gone < 3.0 and last > _from - 0.4 else 0.0
+	var k_to := top_at(_to)
+	if s >= T["hang"] and s < T["clunk"]:
+		fire[posmod(k_to + 1, STONES)] = 0.0 if _black(posmod(k_to + 1, STONES)) else 0.55 + 0.25 * sin(s * 60.0)
+	open = 0.0
+	flash = 0.0
+	if s >= T["clunk"]:
+		var u: float = (s - T["clunk"]) / (T["open"] - T["clunk"])
+		fire[k_to] = 1.0
+		open = clampf(u, 0.0, 1.0)
+		open = 1.0 - pow(1.0 - open, 2.0)
+		flash = clampf(0.42 * (1.0 - u * 1.6), 0.0, 1.0)
+	level = 0.8 + 0.2 * spin
+	hue = 0
+	shows = -1
+	_deep.set_shader_parameter("row", 0)
+	if s >= T["clunk"]:
+		_look_of(pick)
+		level = 1.15 if s < T["clunk"] + 0.12 else 1.0
+	_order_now()
+
+
+## How far the blade is aside: a peg comes at it, takes it along, and lets it go.
+func _push() -> void:
+	var u := fposmod(pos, 1.0)
+	push = 0.0
+	if u > 0.22 and u <= 0.62:
+		push = (u - 0.22) / 0.4
+	elif u > 0.62 and u < 0.8:
+		push = -0.35
+
+
+func _black(k: int) -> bool:
+	return _order[k] % 5 == 0
+
+
+## The light goes over into the place's own; every fifth: dark, pink and gold, a shape in it, and all the other stones out.
+func _look_of(p: Dictionary) -> void:
+	var f := (int(p["floor"]) - 1) % 20 + 1
+	big = bool(p.get("big", false))
+	if big:
+		hue = 1
+		_deep.set_shader_parameter("row", 1)
+		shows = maxi(0, _shared["keys"].find("big%d" % f))
+		if not _shared["keys"].has("big%d" % f):
+			shows = _shared["keys"].find("big20")
+		gives = "scales"
+	else:
+		var i: int = _shared["places"].map(func(q): return int(q)).find(f)
+		shows = maxi(0, i)
+		hue = 2 + shows
+		gives = {9: "needles", 10: "drops", 16: "petals", 3: "sparks"}.get(int(_shared["places"][shows]), "needles")
+
+
+## At rest: it turns by itself, slowly, the light in it breathing.
+func rest() -> void:
+	state = "still"
+	spin = 0.0
+	open = 0.0
+	flash = 0.0
+	shows = -1
+	hue = 0
+	level = 0.8
+	_deep.set_shader_parameter("row", 0)
+	for k in STONES:
+		fire[k] = 0.0
+	if not _black(top_at(pos)):
+		fire[top_at(pos)] = 0.75
+	push = 0.0
+	_order_now()
+
+
+## All that is shown, told to the pictures.
+func _order_now() -> void:
+	if _turns.is_empty():
+		return
+	var steps := int(_head["steps"])
+	var n := posmod(roundi(pos * steps / STONES), steps)
+	_shown(_wheel, _turns[posmod(roundi(float(n) / float(_head["every"])), _turns.size())])
+	var best := 1
+	var W := [-0.35, 0.0, 0.25, 0.5, 0.75, 1.0]
+	for i in W.size():
+		if absf(W[i] - push) < absf(W[best] - push):
+			best = i
+	_shown(_tongue, _tongues[mini(best, _tongues.size() - 1)])
+	for m in [_lit_ground, _lit_wheel]:
+		m.set_shader_parameter("level", level)
+		m.set_shader_parameter("hue", hue)
+	_lit_wheel.set_shader_parameter("fire", fire)
+	_lit_ground.set_shader_parameter("beat", fposmod(_clock * 0.55, 1.4) if state != "turning" else fposmod(_clock * 1.8, 1.1))
+	_deep.set_shader_parameter("frame", posmod(int(_clock * (7.0 if state == "still" else 24.0)), int(_shared["round"])))
+	_deep.set_shader_parameter("open", open)
+	_deep.set_shader_parameter("shows", shows)
+	_deep.set_shader_parameter("spin", spin)
+	_deep.set_shader_parameter("spun", spun)
+	_deep.set_shader_parameter("flash", flash)
+
+
+## How the wheel's light lies on one who stands before it (town_anew.gd `more_light`).
+func on_him(w: Vector2) -> Color:
+	var d := Vector2(w.x - at.x, w.y - at.y)
+	if d.y < 0.1:
+		return Color(0, 0, 0, 0)
+	var k := clampf(1.35 - d.length() / 5.2, 0.0, 1.0) * clampf(d.y / (absf(d.x) * 0.6 + 0.4), 0.0, 1.0) * level
+	var c: Array = _shared["lights"][hue][6]
+	return Color((float(c[0]) / 255.0 - 0.42) * 0.7 * k, (float(c[1]) / 255.0 - 0.42) * 0.7 * k, (float(c[2]) / 255.0 - 0.42) * 0.7 * k, 0.0)
+
+
+# --- it goes ---
+
+func _process(dt: float) -> void:
+	if _turns.is_empty() or hero == null or not is_instance_valid(hero):
+		return
+	_clock += dt
+	t += dt
+	match state:
+		"still":
+			rest()
+			level = 0.78 + 0.05 * sin(_clock * 1.7)
+		"turning":
+			at_time(t)
+			_slaps()
+			if t >= T["open"]:
+				state = "open"
+				t = 0.0
+				locked.emit(pick)
+		"open":
+			at_time(T["open"] + t)
+			_wind(dt, 1.0)
+			if t >= T["stay"] and not holds:
+				state = "taking"
+				t = 0.0
+				_snap("struck_b", 3)
+		"taking":
+			at_time(T["open"] + T["stay"] + t)
+			_wind(dt, 0.5)
+			_taking = clampf(t / float(T["in"]), 0.0, 1.0)
+			if t >= T["in"]:
+				state = "gone"
+				_taking = -1.0
+				gone_in.emit(pick)
+		"throwing":
+			_throw_step(dt)
+	_fly(dt)
+	_live.queue_redraw()
+	_taken.queue_redraw()
+
+
+## (for a picture: the light stays open)
+var holds := false
+
+
+# --- what flies about it ---
+
+const STONE := [Color("#5e6096"), Color("#8288b6"), Color("#aeb4d0")]
+const SPARK := [Color("#fffbe0"), Color("#ffc062"), Color("#e07030")]
+## What the wind of a place brings over the floor: [colours, how large, how fast it falls, how much it is blown about]
+const WIND := {
+	"needles": {"c": [Color("#1c5a52"), Color("#2c7a5e"), Color("#5a9a5c"), Color("#a8c8c8")], "s": Vector2(4, 2), "g": 26.0},
+	"drops": {"c": [Color("#c8a848"), Color("#f0d878"), Color("#6a7a40"), Color("#fff0b8")], "s": Vector2(2, 2), "g": -6.0},
+	"petals": {"c": [Color("#d8405c"), Color("#f07880"), Color("#f6d8d4"), Color("#fff6ee")], "s": Vector2(4, 3), "g": 20.0},
+	"sparks": {"c": [Color("#fff2c0"), Color("#ffc060"), Color("#f07830"), Color("#b84028")], "s": Vector2(3, 1), "g": -14.0},
+	"scales": {"c": [Color("#ff6880"), Color("#e0367c"), Color("#ffb06c"), Color("#64124e")], "s": Vector2(3, 2), "g": 10.0},
+}
+
+
+func _r(a: float, b: float) -> float:
+	return randf_range(a, b)
+
+
+## A bit thrown: from a place on the screen `p`, `z` dots over the floor there.
+func _bit(p: Vector2, z: float, v: Vector2, vz: float, lives: float, c: Color, size: Vector2, sort: String) -> void:
+	if _bits.size() < 260:
+		_bits.append({"p": p, "z": z, "v": v, "vz": vz, "born": _clock, "lives": lives, "c": c, "s": size, "sort": sort, "k": randf()})
+
+
+## A place on its rim: `a` from the top, the way a clock goes; `r` how far out: on the screen, its foot on the floor and how high.
+func _rim(a: float, r: float) -> Array:
+	return [Iso.to_screen(at.x + sin(a) * r, at.y + 0.3), (at.z + cos(a) * r) * 39.2]
+
+
+## The blade slaps from stone to stone: each time dust jumps out of the joints; and iron grinds on the wheels that bear it.
+func _slaps() -> void:
+	var now := int(floor(pos + 0.5))
+	if t >= T["clunk"] and t - get_process_delta_time() < T["clunk"]:
+		_clunk()
+	if now == _was:
+		return
+	_was = now
+	for i in 3:
+		var q := _rim(_r(-0.5, 0.5), _r(1.6, 2.2))
+		_bit(q[0], q[1], Vector2(_r(-26, 10), _r(-4, 16)), _r(-10, 40), _r(0.35, 0.7), STONE[randi() % 3], Vector2(2, 2), "stone")
+	for sgn in [-1.0, 1.0]:
+		var q: Array = [Iso.to_screen(at.x + sgn * 1.65, at.y + 0.3), 34.0]
+		for i in 2:
+			_bit(q[0], q[1], Vector2(_r(-70, -10), _r(-10, 40)), _r(20, 90), _r(0.2, 0.45), SPARK[randi() % 3], Vector2(2, 1), "spark")
+
+
+## CLUNK: all of it jolts, dust out of every joint, the floor's joints light up.
+func _clunk() -> void:
+	if hero.has_method("kick"):
+		hero.kick(5.0)
+	for i in 34:
+		var a := _r(-PI, PI)
+		var q := _rim(a, _r(1.5, 2.3))
+		_bit(q[0], q[1], Vector2(_r(-40, 20) + sin(a) * 30.0, _r(-10, 30)), _r(-10, 60) + cos(a) * 30.0, _r(0.4, 0.9), STONE[randi() % 3], Vector2(2, 2) if randf() < 0.7 else Vector2(3, 3), "stone")
+
+
+var _due := 0.0
+## The place's own wind, out of the light and over the floor.
+func _wind(dt: float, k: float) -> void:
+	var W: Dictionary = WIND[gives if gives != "" else "needles"]
+	_due += dt * 95.0 * k
+	while _due > 1.0:
+		_due -= 1.0
+		var a := _r(-PI, PI)
+		var r := sqrt(randf()) * 1.35
+		var fast := _r(90, 210)
+		var v := Vector2(-2.0, 1.0).normalized() * fast + Vector2(_r(-40, 40), _r(-12, 26))
+		_bit(Iso.to_screen(at.x + sin(a) * r, at.y + 0.2), (at.z + cos(a) * r) * 39.2, v, _r(-20, 26), _r(0.9, 1.9), W["c"][randi() % 4], W["s"], gives)
+
+
+func _fly(dt: float) -> void:
+	var left: Array = []
+	for b in _bits:
+		if _clock - float(b["born"]) > float(b["lives"]):
+			continue
+		var heavy: bool = b["sort"] in ["stone", "spark", "loot"]
+		if heavy:
+			b["vz"] -= 420.0 * dt
+		else:
+			# (carried: it eddies, sinks, and slides on along the floor)
+			b["vz"] = lerpf(b["vz"], -float(WIND.get(b["sort"], WIND["needles"])["g"]) + 26.0 * sin(_clock * 5.0 + b["k"] * 40.0), minf(1.0, dt * 3.0))
+			b["v"] += Vector2(sin(_clock * 4.0 + b["k"] * 30.0) * 60.0, cos(_clock * 3.0 + b["k"] * 20.0) * 26.0) * dt
+			b["v"] *= 1.0 - 0.7 * dt
+		b["p"] += b["v"] * dt
+		b["z"] += b["vz"] * dt
+		if b["z"] <= 0.0:
+			b["z"] = 0.0
+			if heavy:
+				b["vz"] = -b["vz"] * 0.35 if b["vz"] < -40.0 else 0.0
+				b["v"] *= 0.5
+		left.append(b)
+	_bits = left
+
+
+func _draw_live() -> void:
+	for b in _bits:
+		var u: float = (_clock - float(b["born"])) / float(b["lives"])
+		var q: Vector2 = b["p"] - Vector2(0, b["z"])
+		var c: Color = b["c"]
+		var z: Vector2 = b["s"]
+		match str(b["sort"]):
+			"needles", "petals", "scales":
+				# (it turns over as it goes: broad, on edge, broad)
+				var turn := int(_clock * 9.0 + b["k"] * 8.0) % 4
+				_live.draw_rect(Rect2(q.round(), [z, Vector2(z.x - 1, 1), Vector2(z.y, z.x - 1), Vector2(2, 1)][turn]), c)
+				if turn == 0:
+					_live.draw_rect(Rect2(q.round() + Vector2(0, z.y - 1), Vector2(z.x - 1, 1)), c.darkened(0.3))
+			"spark", "sparks":
+				if u > 0.85:
+					continue
+				var back: Vector2 = (b["v"] - Vector2(0, b["vz"])) * 0.02
+				_live.draw_rect(Rect2(q.round(), Vector2(2, 2)), c)
+				_live.draw_rect(Rect2((q - back).round(), Vector2(2, 1)), c.darkened(0.25))
+			"loot":
+				_draw_loot(q.round(), int(b["k"] * 99.0) % 5)
+			_:
+				_live.draw_rect(Rect2(q.round(), z), c)
+				if z.x > 2:
+					_live.draw_rect(Rect2(q.round() + Vector2(0, z.y - 1), Vector2(z.x, 1)), c.darkened(0.35))
+	for p in _puffs:
+		_draw_puff(p)
+
+
+## WHAT FALLS OUT AFTER HIM: coins, a boot, a ring, a flask, a helm. Small, each its plain self.
+const LOOT := [
+	["..yyy..", ".yYYYo.", ".yYyYo.", ".yYYYo.", "..ooo.."],
+	["bBB....", "bBB....", "bBB....", "bBBBB..", "bBBBBBB", "ddddddd"],
+	["..gGg..", ".g...g.", ".G...g.", ".g...g.", "..ggg.."],
+	["..ww...", "..cc...", ".cRRc..", "cRRRRc.", "cRrrRc.", ".cccc.."],
+	["..sSSs...", ".sSSSSs..", "sSSsSSSs.", "skkskkSs.", "sSSsSSss.", ".sS.SSs.."],
+]
+const LOOT_INK := {"y": Color("#f0b848"), "Y": Color("#ffe08c"), "o": Color("#a86428"), "b": Color("#4a2c3c"), "B": Color("#8a5644"), "d": Color("#2a1a30"), "g": Color("#c08a40"), "G": Color("#ffe8a0"), "w": Color("#c89868"), "c": Color("#9ab4cc"), "R": Color("#d8405c"), "r": Color("#8c2448"), "s": Color("#5a6488"), "S": Color("#a4b4cc"), "k": Color("#16142c")}
+func _draw_loot(q: Vector2, n: int) -> void:
+	var L: Array = LOOT[n]
+	for y in L.size():
+		for x in str(L[y]).length():
+			var c: String = str(L[y])[x]
+			if c != ".":
+				_live.draw_rect(Rect2(q + Vector2(x - 4, y - L.size()), Vector2.ONE), LOOT_INK[c])
+
+
+# --- he goes in, he comes out ---
+
+## His picture as he is drawn away or thrown: [texture, its corner from his feet, how large].
+var _pic: Array = []
+func _snap(list: String, i: int, side := -1) -> void:
+	var art = hero.art
+	var sd: int = hero._side if side < 0 else side
+	var l: int = art.named(list)
+	if l < 0 or art.count(sd, l) == 0:
+		_pic = [hero._sprite.texture, hero._sprite.offset, hero._sprite.scale.x]
+		return
+	var g: Dictionary = art.frame(sd, l, clampi(i, 0, art.count(sd, l) - 1))
+	_pic = [g["tex"], g["offset"], float(g["scale"])]
+
+
+## DRAWN OUT LONG: his picture row by row, each on its own way between his feet's place `foot` and the middle of the light: how far each is there (`way`, from
+## his head's row 0 to his feet's 1), thinner and brighter the nearer it is.
+func _long(foot: Vector2, to: Vector2, way: Callable) -> void:
+	if _pic.is_empty():
+		return
+	var tex: Texture2D = _pic[0]
+	var z: float = _pic[2]
+	var size := tex.get_size()
+	var rows := int(size.y)
+	var c: Array = _shared["lights"][hue][7]
+	var bright := Color(float(c[0]) / 255.0, float(c[1]) / 255.0, float(c[2]) / 255.0)
+	var spot := func(r: int) -> Vector2:
+		return (foot + Vector2(0, (_pic[1].y + r) * z)).lerp(to, way.call(float(r) / rows))
+	for r in rows:
+		var a: Vector2 = spot.call(r)
+		var b: Vector2 = spot.call(r + 1)
+		var q: float = way.call(float(r) / rows)
+		if q >= 0.995:
+			continue
+		var n := maxi(1, absi(roundi(b.y) - roundi(a.y)))
+		var thin := 1.0 - 0.72 * q * q
+		for k in n:
+			var p := a.lerp(b, float(k) / n)
+			var w := size.x * z * thin
+			var x := p.x + (_pic[1].x * z + size.x * z * 0.5) * thin - w * 0.5
+			_taken.draw_texture_rect_region(tex, Rect2(roundf(x), roundf(a.y) + (k if b.y >= a.y else -k), w, 1), Rect2(0, r, size.x, 1), Color.WHITE.lerp(Color(1.0 + bright.r * 1.6, 1.0 + bright.g * 1.6, 1.0 + bright.b * 1.6), q))
+
+
+func _draw_taken() -> void:
+	if _taking >= 0.0:
+		hero._sprite.visible = false
+		var u := _taking
+		var foot := Iso.to_screen(hero.world.x, hero.world.y)
+		_long(foot, middle() + Vector2(6, 2), func(r: float) -> float: return pow(clampf(u * 1.75 - r * 0.75, 0.0, 1.0), 1.8))
+		# (the light takes hold of him: threads of it that run from him into the middle)
+		var c: Array = _shared["lights"][hue][7]
+		for i in 9:
+			var a := fposmod(u * 1.6 + i * 0.37, 1.0)
+			var p := (foot - Vector2(8 - (i * 7) % 24, 8 + (i * 13) % 44)).lerp(middle(), a * a)
+			var q := (foot - Vector2(8 - (i * 7) % 24, 8 + (i * 13) % 44)).lerp(middle(), minf(1.0, a * a + 0.07))
+			_taken.draw_line(p.round(), q.round(), Color8(int(c[0]), int(c[1]), int(c[2]), 220), 1.0)
+	elif state == "throwing" and _thrown < 0.36:
+		hero._sprite.visible = false
+		var u := _thrown / 0.36
+		var foot := _throw_foot(u)
+		_long(foot, middle(), func(r: float) -> float: return clampf(1.0 - u * 2.6 + (1.0 - r) * 0.55, 0.0, 1.0) * (1.0 - u))
+
+
+# --- THROWN HOME ---
+
+const LANDS := Vector2(0.0, 3.0)   # (how far before the wheel he comes down)
+var _puffs: Array = []
+func _throw_foot(u: float) -> Vector2:
+	var a := Iso.to_screen(at.x, at.y + 0.3) - Vector2(0, 58)
+	var b := Iso.to_screen(at.x + LANDS.x, at.y + LANDS.y)
+	return a.lerp(b, u) - Vector2(0, 46.0 * sin(u * PI))
+
+
+func _throw_step(dt: float) -> void:
+	_thrown += dt
+	pos += dt * 7.0 * maxf(0.0, 1.0 - _thrown / 1.2)
+	spin = maxf(0.0, 0.7 - _thrown)
+	spun = pos * 0.05
+	flash = clampf(0.9 - _thrown * 4.0, 0.0, 1.0)
+	open = 0.0
+	hue = 0
+	level = maxf(0.6, 1.25 - _thrown * 0.8)
+	for k in STONES:
+		fire[k] = maxf(0.0, fire[k] - dt * 2.0)
+	_push()
+	_order_now()
+	var before := _thrown - dt
+	if before <= 0.0:
+		_snap("struck_f", 4, 0)
+		hero.world = Vector2(at.x + LANDS.x, at.y + LANDS.y)
+		hero._place()
+	if before < 0.36 and _thrown >= 0.36:
+		# (he is down, on his feet: the floor's dust goes out from under him)
+		hero._sprite.visible = true
+		if hero.has_method("kick"):
+			hero.kick(4.0)
+		var f := Iso.to_screen(hero.world.x, hero.world.y)
+		for i in 18:
+			var a := TAU * i / 18.0
+			_bit(f, 2.0, Vector2(cos(a) * 95.0, sin(a) * 46.0), _r(10, 60), _r(0.3, 0.6), STONE[randi() % 3], Vector2(3, 2), "stone")
+	# (what he won comes after him, one thing after another, and hops on the flags)
+	for i in 9:
+		var due := 0.2 + i * 0.075
+		if before < due and _thrown >= due:
+			_bit(Iso.to_screen(at.x, at.y + 0.3), 84.0, Vector2(-2.0, 1.0).normalized() * _r(110, 190) + Vector2(_r(-46, 60), _r(-22, 24)), _r(30, 110), 6.0, Color.WHITE, Vector2.ONE, "loot")
+			_bits[-1]["k"] = float([0, 4, 0, 1, 0, 3, 2, 0, 0][i]) / 99.0 + 0.001
+	# (and the wheel smokes)
+	if _thrown > 0.3 and _thrown < 3.2 and int(before * 11.0) != int(_thrown * 11.0):
+		var a := _r(-1.4, 1.4)
+		_puffs.append({"p": middle() + Vector2(sin(a) * 58.0, -cos(a) * 74.0 + sin(a) * 28.0), "born": _clock, "lives": _r(1.0, 1.7), "r": _r(5, 11), "k": randf()})
+	_puffs = _puffs.filter(func(p): return _clock - p["born"] < p["lives"])
+
+
+## A puff of its smoke: a torn heap, light on its left, its shade to the right, that rises, leans over and thins from below.
+func _draw_puff(p: Dictionary) -> void:
+	var u: float = (_clock - p["born"]) / p["lives"]
+	var o: Vector2 = p["p"] + Vector2(10.0 * u * (p["k"] - 0.2) * 3.0, -58.0 * u)
+	var r: float = p["r"] * (0.55 + 1.1 * u)
+	for y in range(-int(r), int(r) + 1, 2):
+		var w := sqrt(maxf(0.0, r * r - y * y)) * (0.78 + 0.44 * fposmod(sin(y * 12.7 + p["k"] * 91.0) * 43.7, 1.0))
+		if u > 0.35 and fposmod(sin(y * 7.1 + p["k"] * 57.0) * 91.3, 1.0) < (u - 0.35) * 1.5:
+			continue
+		var x := roundf(o.x - w)
+		_live.draw_rect(Rect2(x, roundf(o.y + y), roundf(w * 2.0), 2), Color("#4a4676") if y > r * 0.2 else Color("#6c6a9c"))
+		if y < r * 0.4:
+			_live.draw_rect(Rect2(x, roundf(o.y + y), roundf(w * 0.8), 2), Color("#9a9cc4"))

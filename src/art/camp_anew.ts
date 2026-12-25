@@ -11,7 +11,7 @@ import { leanFloor } from './lean';
 import { CYAN, SKIN as TOWN, STUFFS, TORCH, day, sign, straw } from './town_anew';
 import { HOUSES } from './camp_grounds';
 import { BELL, bell, loaf, OVEN, oven, ovenFire, spout, water } from './camp_moments';
-import { CANVAS, EMBER, FIRES, FLAG, IRON, LEAF, PURPLE, SNOW, STONE, TEAL, WOOD, at, bedroll, coals, crate, flames, lantern, light, sack, setRing, thing, wagon, waypoint, flame, hotIron, take, table } from './town_things';
+import { CANVAS, EMBER, FIRES, FLAG, IRON, LEAF, PURPLE, SNOW, STONE, TEAL, WOOD, at, portalOn, standPortal, bedroll, coals, crate, flames, lantern, light, sack, setRing, thing, wagon, waypoint, flame, hotIron, take, table } from './town_things';
 
 const { S } = A;
 const mx = Math.max, mn = Math.min, ab = Math.abs, LOW = 0.32, RING = { x: 21.5, y: 28.5, r0: 1.92, r1: 2.62 };
@@ -23,6 +23,8 @@ function flags(x: number, y: number): [number, number] {
   if (ed < (street ? 0.03 : 0.022 + 0.05 * mx(0, noise(x * 5, y * 5, 205) - 0.6))) return [-1.0, 1];
   return [(street ? (s - 0.5) * 0.8 : tone(s) + (s > 0.8 ? 0.3 : 0)) + (noise(x * 0.4, y * 0.4, 206) - 0.5) * 0.6 + (w - fy < 0.07 || fx < 0.06 ? 0.3 : 0), 0];
 }
+/** The joints of the flags at y, as town_anew.ts `jointsAt` has them. */
+export function flagJoints(y: number): { top: number; at: (near: number) => number } { const k = 0.82, j = Math.floor(y * k), o = h2(j, 7, 203); return { top: j / k, at: (near) => (Math.round(near * k + o * 3) - o * 3) / k }; }
 function floorSkin(px: number, py: number): void {
   const [v, joint] = flags(px, py), dx = px - RING.x, dy = py - RING.y, q = Math.hypot(dx, dy);
   // (the chest's own small light burns no single stone right beside it: that read as a plank)
@@ -97,7 +99,7 @@ const HOUSE_SIDES = [[15, 13, 37, 14], [36, 13, 37, 24], [15, 14, 16, 21], [10, 
 export type CampLaid = Pick<Laid, 'movers' | 'more'>;
 /** (`step`: laid anew for what throws another light on the floor: 1 the way on asleep, 2 the oven lit) */
 export function layCamp(layout: Layout, step = 0): CampLaid {
-  A.setLight(-0.62, 1.15, 5.3, -5.2, 4.7);
+  A.setLight(-0.62, 1.15, portalOn() ? 6.1 : 5.3, -5.2, 4.7);
   A.colours(STUFFS, TORCH, day, { second: CYAN, secondMix: [0.6, 0.88] });
   FIRES.length = 0; setRing(RING.x, RING.y);
   const n = layout.w * layout.h, L = { ...layout, tiles: layout.tiles.map((t) => (t === 1 ? 1 : 0)), cut: new Array(n).fill(0), height: new Array(n).fill(0), stair: new Array(n).fill(0) } as Layout, floor = (i: number, j: number): boolean => layout.tiles[j * L.w + i] === 1;
@@ -106,12 +108,12 @@ export function layCamp(layout: Layout, step = 0): CampLaid {
   A.begin(L, SKIN, LOW, undefined, () => [LOW, true]);
   // THE MOON comes through torn cloud: broad fields of it, none on the rest
   // (and none where a fire is the light one sees by, nor on the two waypoints, which burn by themselves)
-  const FIRE = [[25.6, 24.6, 5.2], [20.1, 25.1, 2.6], [29.9, 19.9, 3], [34.5, 27.5, 2.6], [17.5, 22.5, 2], [33.5, 23, 2], [21.5, 28.5, 3.4], [31.8, 16.5, 5], [26.4, 17, 4], [16.4, 19.6, 2.1]];
+  const FIRE = [[25.6, 24.6, 5.2], [20.1, 25.1, 2.6], [29.9, 19.9, 3], [34.5, 27.5, 2.6], [17.5, 22.5, 2], [33.5, 23, 2], [21.5, 28.5, 3.4], [31.8, 16.5, 5], [26.4, 17, 4], [16.4, 19.6, 2.1], ...(portalOn() ? [[20.6, 21.4, 3.4], [23.2, 19.8, 1.4]] : [])];
   A.open({ x0: 0, y0: 0, x1: A.W, y1: A.H, f: (x0, y0) => { const [x, y] = flagAt(x0, y0); if (noise(x * 0.13 + 1.7, y * 0.13, 215) + 0.22 * noise(x * 0.5, y * 0.5, 216) <= 0.62) return false; const e = (noise(x * 0.9, y * 0.9, 217) - 0.5) * 1.6; for (const [u, v, q] of FIRE) if (Math.hypot(x - u, y - v) + e < q) return false; return true; }, hull: () => false });
   for (const [x0, y0, x1, y1, h] of HOUSES) A.add({ f: (x, y, z) => box(x, y, z, (x0 + x1) / 2, (y0 + y1) / 2, h / 2, (x1 - x0) / 2, (y1 - y0) / 2, h / 2), m: STONE, ghost: true, box: [x0, y0, 0, x1, y1, h] });
   // WHAT ONE USES
   for (const p of layout.props) if (['runeRing', 'runeSlab', 'runeStone', 'wordsmith', 'stash', 'brazier', 'stranger'].includes(p.kind)) thing(p.kind, p.x, p.y);
-  waypoint(17.5, 22.5); waypoint(33.5, 23, step === 1);
+  if (portalOn()) standPortal(); else { waypoint(17.5, 22.5); waypoint(33.5, 23, step === 1); }
   for (let q = 0; q < 28; q++) { const a = (q / 28) * 6.2832, b = ((q + 1) / 28) * 6.2832; A.vein({ ax: RING.x + Math.cos(a) * 2.3, ay: RING.y + Math.sin(a) * 2.3, bx: RING.x + Math.cos(b) * 2.3, by: RING.y + Math.sin(b) * 2.3, wa: 0.05, wb: 0.05, r: 1.5, k: 0.62, z: 0.05 }); }
   A.vein({ ax: 21.4, ay: 29.5, bx: 21.6, by: 29.5, wa: 0.05, wb: 0.05, r: 1.4, k: 0.8, z: 0.8 });
   // THE SMITH: his forge against the back row, the anvil; a rack beside it

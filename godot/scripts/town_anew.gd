@@ -60,6 +60,8 @@ var _was_open := 0.0
 var _horse := {"t": 0.0, "next": 3.0, "do": [], "i": 0}
 var _sleep: Array = []
 var _awake := false
+## (THE PORTAL that stands here in the gate's place, portal.gd; or null)
+var portal = null
 
 
 static func here(where: String, name: String) -> bool:
@@ -129,6 +131,11 @@ func _piece(p: Array, on: Node2D) -> Sprite2D:
 		_tagged[mark].append(s)
 		s.self_modulate = Color(1, 0.5, 0)
 	return s
+
+
+## The portal's light on one who stands before it.
+func more_light(m) -> Color:
+	return portal.on_him(m.world) if portal != null else super(m)
 
 
 # --- what town.gd tells it ---

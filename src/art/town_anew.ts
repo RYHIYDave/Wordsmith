@@ -98,11 +98,7 @@ export function jointsAt(y: number): { top: number; at: (near: number) => number
   const j = Math.floor(y), two = h2(j, 7, 3) < 0.36, half = two && y - j >= 0.5 ? 1 : 0, o = h2(j, half, 5) < 0.5 ? 0.25 : 0.75;
   return { top: j + half * 0.5, at: (near) => { let q = 9, x = near; for (let c = Math.floor(near) - 1; c < near + 3; c++) for (const p of h2(c, j * 2 + half, 6) < 0.42 ? [0, 0.5] : [0]) if (ab(c - o + p - near) < q) (q = ab(c - o + p - near)), (x = c - o + p); return x; } };
 }
-/** What a portal's own floor has over this one's (portal_anew.ts): it sets the dot itself, or not. */
-let overFloor: ((x: number, y: number) => boolean) | null = null;
-export const setOverFloor = (f: typeof overFloor): void => { overFloor = f; };
 function floorSkin(px: number, py: number): void {
-  if (overFloor && overFloor(px, py)) return;
   const [v, joint] = paving(px, py), dx = px - RING.x, dy = py - RING.y, q = Math.hypot(dx, dy);
   S.m = FLAG; S.v = v;
   if (q < 2.8) {

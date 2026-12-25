@@ -6,15 +6,12 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import zlib from 'node:zlib';
-import * as A from '../src/art/solid/world';
-import { jointsAt, layTown, setOverFloor } from '../src/art/town_anew';
-import * as P from '../src/art/portal_anew';
-import { chalk, setPortal, take } from '../src/art/town_things';
 import { TOWNS } from './portal_towns';
+import * as A from '../src/art/solid/world';
+import * as P from '../src/art/portal_anew';
 
 const TMP = process.env.WS_TMP ?? 'node_modules/.cache/solid', OUT = 'godot/assets/portal', HANDS = 4, EVERY = Number(process.env.WS_EVERY ?? 1);
 const args = process.argv.slice(2), town = args[0];
-void [jointsAt, layTown, setOverFloor, chalk, setPortal, take];
 type Pic = { key: string; x: number; y: number; w: number; h: number; d?: number; b: Buffer };
 /** Dots put together into the smallest picture that holds them. */
 class Dots {
@@ -41,37 +38,28 @@ if (args[1] === 'hand') {
   const k = Number(args[2]), T = TOWNS[town], at = T.at, pics: Pic[] = [];
   const [X0, Y0, X1, Y1] = T.box, w = X1 - X0, rows: number[] = [];
   for (let y = Y0; y < Y1; y++) if ((y >> 3) % HANDS === k) rows.push(y);
-  const ringRow = (n: number): boolean => { const r = Math.floor((n - 1) / 9); return A.rowsNow().some((q) => q[3] !== q[0] && (r === (q[3] - 1) / 9 || r === (q[4] - 1) / 9)); };
-  // (the place as it is, then with the portal in it: what differs, and what the light falls on)
+  // (the place as it is, then with the portal in it, dot by dot: its ground, what stands and whose it is, how the light falls on both, the mouth)
   const both = [false, true].map((on) => {
     T.lay(on);
     if (on) A.stood(P.gather(() => P.well(at)));
-    const g = new Uint8Array(w * rows.length), s = new Uint8Array(w * rows.length);
-    const gl = new Uint8Array(w * rows.length), sl = new Uint8Array(w * rows.length), own = new Map<number, { d: number; tag: number; p: number[] }>(), wells: number[] = [];
+    const n = w * rows.length, g = new Uint8Array(n), s = new Uint8Array(n), gl = new Uint8Array(n), sl = new Uint8Array(n), id = new Int32Array(n), d = new Float32Array(n), m = new Uint16Array(n);
     rows.forEach((y, r) => { for (let i = 0; i < w; i++) {
       const x = X0 + i, c = r * w + i;
       P.LIT.well = false; A.AT.y = -9;
       const o = A.look(x, y, true); g[c] = o.c;
-      if (on && P.LIT.well) { g[c] = 0; wells.push(x, y, Math.round((P.LIT.u + 1.2) * 100), Math.round((P.LIT.v + 1.2) * 100)); } else if (on && o.c) {
+      if (on && P.LIT.well) m[c] = Math.round((P.LIT.u + 1.2) * 100) * 256 + Math.round((P.LIT.v + 1.2) * 100); else if (on && o.c) {
         gl[c] = A.AT.y > -9 ? P.strength(at) : 0;
-        if (A.AT.flat && A.AT.what === 1 && T.line) { const [t, e] = P.lineAt(A.AT.x, A.AT.y); if (e < 0.075) gl[c] = (1 + Math.min(30, Math.floor(t * 31))) * 8 + (e < 0.017 ? 7 : e < 0.034 ? 5 : 2); }
+        if (A.AT.flat && A.AT.what === 1 && T.line) { const [t, e] = P.lineAt(A.AT.x, A.AT.y); if (e < 0.075) gl[c] = (1 + Math.min(29, Math.floor(t * 30))) * 8 + (e < 0.017 ? 7 : e < 0.034 ? 5 : 2); }
       }
       A.AT.y = -9;
       const q = A.look(x, y, false);
       if (!q.stand) continue;
-      s[c] = q.c;
-      if (on) { sl[c] = A.AT.y > -9 && !q.tag ? P.strength(at) : 0; let e = own.get(q.id); if (!e) own.set(q.id, (e = { d: q.d, tag: q.tag, p: [] })); e.p.push(x, y, c); }
+      s[c] = q.c; id[c] = q.id; d[c] = q.d;
+      if (on && A.AT.y > -9 && !q.tag) sl[c] = P.strength(at);
     } });
-    return { g, s, gl, sl, own, wells };
+    return { g, s, gl, sl, id, d, m };
   });
-  const [a, b] = both, ground = new Dots();
-  rows.forEach((y, r) => { for (let i = 0; i < w; i++) { const c = r * w + i, n = b.g[c]; if (!n || (n === a.g[c] && !b.gl[c]) || (n === a.g[c] && ringRow(n))) continue; ground.put(X0 + i, y, n, b.gl[c]); } });
-  const gp = ground.out(`ground${k}`); if (gp) pics.push(gp);
-  for (const [id, e] of b.own) {
-    const D = new Dots();
-    for (let i = 0; i < e.p.length; i += 3) { const c = e.p[i + 2], n = b.s[c]; if (n === a.s[c] && (!b.sl[c] || ringRow(n))) continue; D.put(e.p[i], e.p[i + 1], n, b.sl[c]); }
-    const p = D.out(`stand${id}`, e.d); if (p) pics.push(p);
-  }
+  const b64 = (q: { buffer: ArrayBufferLike }): string => Buffer.from(q.buffer as ArrayBuffer).toString('base64'), combs = both.map((q) => Object.fromEntries(Object.entries(q).map(([k, v]) => [k, b64(v as any)])));
   // THE WHEEL, step by step: the place as it stands hides what it hides
   const [cx, cy] = [Math.round((at.x - at.y) * 32), Math.round((at.x + at.y) * 16)], box = [cx - 110, cy - 232, cx + 118, cy + 60];
   const step = (key: string, things: () => void, told: boolean): void => {
@@ -87,9 +75,9 @@ if (args[1] === 'hand') {
       const p = D.out(key); if (p) pics.push(p);
     });
   };
-  for (let n = 0; n < P.STEPS; n += EVERY) if ((n / EVERY) % HANDS === k) { const turn = (n / P.STEPS) * Math.PI * 2; step(`turn${n}`, () => { P.wheel(at, turn); P.roller(at, -1, turn); P.roller(at, 1, turn); }, true); }
+  for (let n = 0; n < P.STEPS; n += EVERY) if ((n / EVERY) % HANDS === k) { const turn = (n / P.STEPS) * Math.PI * 2; step(`turn${n}`, () => { P.wheel(at, turn); if (T.rolls) { P.roller(at, -1, turn); P.roller(at, 1, turn); } }, true); }
   P.TONGUE.forEach((q, n) => { if (n % HANDS === k) step(`tongue${n}`, () => P.tongue(at, T.beam(), q), false); });
-  fs.writeFileSync(`${TMP}/portal_${town}_${k}.json`, JSON.stringify({ pics: pics.map((p) => ({ ...p, b: p.b.toString('base64') })), wells: b.wells, night: A.NIGHT, day: A.DAY }));
+  fs.writeFileSync(`${TMP}/portal_${town}_${k}.json`, JSON.stringify({ pics: pics.map((p) => ({ ...p, b: p.b.toString('base64') })), combs, rows: A.rowsNow() }));
   process.exit(0);
 }
 if (town === 'shared') {
@@ -98,13 +86,31 @@ if (town === 'shared') {
   const self = process.argv[1].endsWith('.ts') ? ['--import', 'tsx', process.argv[1]] : [process.argv[1]];
   await Promise.all(Array.from({ length: HANDS }, (_, k) => new Promise<void>((ok, no) => { spawn(process.execPath, [...self, town, 'hand', String(k)], { stdio: 'inherit' }).on('exit', (c) => (c ? no(new Error(`${town} ${k}`)) : ok())); })));
   const H = Array.from({ length: HANDS }, (_, k) => JSON.parse(fs.readFileSync(`${TMP}/portal_${town}_${k}.json`, 'utf8'))), all: Pic[] = H.flatMap((h) => h.pics.map((p: any) => ({ ...p, b: Buffer.from(p.b, 'base64') })));
-  // (the ground's four combs put together; the pieces' too)
-  const by = new Map<string, Pic[]>();
-  for (const p of all) { const key = p.key.startsWith('ground') ? 'ground' : p.key; by.set(key, [...(by.get(key) ?? []), p]); }
-  const pics = [...by].map(([key, L]) => { const D = new Dots(); for (const p of L) for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) { const q = (y * p.w + x) * 2; if (p.b[q]) D.put(p.x + x, p.y + y, p.b[q], p.b[q + 1]); } return D.out(key, L[0].d)!; });
-  // (where the light in it is seen: each dot's place in its mouth)
-  const M = new Dots(); for (const h of H) for (let i = 0; i < h.wells.length; i += 4) M.put(h.wells[i], h.wells[i + 1], h.wells[i + 2], h.wells[i + 3]);
-  pics.push(M.out('mouth')!);
-  const T = TOWNS[town];
-  pack(town, { steps: P.STEPS, every: EVERY, at: [T.at.x, T.at.y, T.at.z], places: P.PLACE_OF }, pics);
+  const T = TOWNS[town], [X0, Y0, X1, Y1] = T.box, w = X1 - X0, h = Y1 - Y0, n = w * h;
+  type Whole = { g: Uint8Array; s: Uint8Array; gl: Uint8Array; sl: Uint8Array; id: Int32Array; d: Float32Array; m: Uint16Array };
+  const [a, b] = [0, 1].map((z) => {
+    const o: any = { g: new Uint8Array(n), s: new Uint8Array(n), gl: new Uint8Array(n), sl: new Uint8Array(n), id: new Int32Array(n), d: new Float32Array(n), m: new Uint16Array(n) };
+    H.forEach((q, k) => { for (const f of Object.keys(o)) { const raw = Buffer.from(q.combs[z][f], 'base64'), v = new o[f].constructor(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length)); let r = 0; for (let y = Y0; y < Y1; y++) if ((y >> 3) % HANDS === k) { o[f].set(v.subarray(r * w, r * w + w), (y - Y0) * w); r++; } } });
+    return o as Whole;
+  });
+  // WHAT STANDS THERE NO MORE: a piece of the town's own that none of the new is (as deep, and in the same box): its box is told, godot puts it by
+  type Box = { x0: number; y0: number; x1: number; y1: number; d: number; n: number };
+  const boxes = (q: Whole): Map<number, Box> => { const M = new Map<number, Box>(); for (let c = 0; c < n; c++) if (q.id[c]) { const x = X0 + (c % w), y = Y0 + Math.floor(c / w); let e = M.get(q.id[c]); if (!e) M.set(q.id[c], (e = { x0: x, y0: y, x1: x, y1: y, d: q.d[c], n: 0 })); e.x0 = Math.min(e.x0, x); e.x1 = Math.max(e.x1, x); e.y0 = Math.min(e.y0, y); e.y1 = Math.max(e.y1, y); e.n++; } return M; };
+  const was = boxes(a), now = [...boxes(b).values()], gone = new Set<number>(), told: number[][] = [];
+  for (const [id, e] of was) {
+    if (now.some((q) => Math.abs(q.d - e.d) < 0.002 && Math.min(q.x1, e.x1) - Math.max(q.x0, e.x0) > 0.6 * (e.x1 - e.x0) - 1 && Math.min(q.y1, e.y1) - Math.max(q.y0, e.y0) > 0.4 * (e.y1 - e.y0) - 1)) continue;
+    gone.add(id); told.push([e.x0, e.y0, e.x1, e.y1, Math.round(e.d * 1000) / 1000]);
+  }
+  for (let c = 0; c < n; c++) if (gone.has(a.id[c])) a.s[c] = 0;
+  const R: number[][] = H[0].rows, burns = new Set(R.flatMap((q) => (q[3] !== q[0] ? [q[3], q[4]] : []))), ringRow = (v: number): boolean => burns.has(v - ((v - 1) % 9));
+  const ground = new Dots(), mouth = new Dots(), stand = new Map<number, Dots>(), deep = new Map<number, number>();
+  for (let c = 0; c < n; c++) {
+    const x = X0 + (c % w), y = Y0 + Math.floor(c / w), v = b.g[c], s = b.s[c];
+    if (b.m[c]) mouth.put(x, y, b.m[c] >> 8, b.m[c] & 255);
+    else if (v && !(v === a.g[c] && (!b.gl[c] || ringRow(v)))) ground.put(x, y, v, b.gl[c]);
+    if (s && !(s === a.s[c] && (!b.sl[c] || ringRow(s)))) { let D = stand.get(b.id[c]); if (!D) stand.set(b.id[c], (D = new Dots())); D.put(x, y, s, b.sl[c]); deep.set(b.id[c], b.d[c]); }
+  }
+  const pics = [ground.out('ground')!, mouth.out('mouth')!, ...[...stand].map(([id, D]) => D.out(`stand${id}`, deep.get(id))!), ...all];
+  console.log(told.length, 'pieces of the town put by:', told.map((q) => q.join(' ')).join(' | '));
+  pack(town, { steps: P.STEPS, every: EVERY, at: [T.at.x, T.at.y, T.at.z], places: P.PLACE_OF, gone: told }, pics);
 }

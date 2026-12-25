@@ -228,7 +228,7 @@ export function block(x0: number, y0: number, z0: number, turn: number, tip: num
 export let chalkOf: (u: number, v: number) => number = () => 9;
 export const setChalk = (f: (u: number, v: number) => number): void => { chalkOf = f; };
 /** What bears the wheel: two wagon beams along its foot, one before it and one behind, its two rollers' axles bedded in them; behind it two posts, over it a beam, all lashed. */
-export function trestle(P: At): number {
+export function sill(P: At): number {
   const X = P.x, y = P.y, top = beamOf(P);
   // (the front one is the beam that barred the gate: iron at its ends, the chalk on it still)
   const FY = y + 0.5, H = 0.24;
@@ -238,7 +238,11 @@ export function trestle(P: At): number {
   });
   // (the axles' beds: a block of iron on each beam, a pin through both)
   for (const s of [-1, 1]) add((a, b, z) => { const u = a - X - s * ROLL_AT, v = z - P.z + ROLL_AT; return mn(mx(ab(u) - 0.13, ab(ab(b - y - 0.04) - 0.46) - 0.1, ab(v) - 0.13), mx(Math.hypot(u, v) - 0.05, ab(b - y - 0.04) - 0.62)); }, IRON, [X + s * ROLL_AT - 0.15, y - 0.65, 0.2, X + s * ROLL_AT + 0.15, y + 0.7, 0.75], (_a, _b, z) => (z > 0.5 ? 1.4 : 0.4));
-  // THE POSTS behind it, leaning in to their beam; the beam over it, not quite level
+  return top;
+}
+/** In the hall: that, and THE POSTS behind it, leaning in to their beam; the beam over it, not quite level. */
+export function trestle(P: At): number {
+  const X = P.x, y = P.y, top = sill(P);
   const tilt = 0.03, BY = y + 0.0;
   timber([X - 1.86, y - 0.7, 0], [X - 1.8, BY, top - 0.14 - tilt * 1.8], 0.14, 0.13, 0.2);
   timber([X + 1.92, y - 0.7, 0], [X + 1.84, BY, top - 0.14 + tilt * 1.84], 0.13, 0.13, -0.2);
@@ -271,6 +275,68 @@ export function hallThings(): void {
   const BX = 12.35, BY = 8.42;
   add((x, y, z) => { const u = x - BX, w = y - BY, q = z - 0.17; return mx(oct(w, q, 0.115 + 0.16 * mx(0, u + 0.2) + (u > 0.13 ? 0.025 : 0)), ab(u) - 0.2) * 0.8; }, WOOD, [BX - 0.24, BY - 0.24, 0, BX + 0.24, BY + 0.24, 0.42], (x) => (x - BX > 0.13 ? 2.6 : 1.7), { stand: true, d: BX + BY });
   add((x, y, z) => { const u = x - BX - 0.42, w = y - BY; return (Math.hypot(u * 0.8, w * 1.05, z - 0.24) - 0.21 - 0.09 * noise(x * 13, y * 13 + z * 13, 353)) * 0.7; }, LEAF, [BX + 0.1, BY - 0.35, 0, BX + 0.82, BY + 0.35, 0.6], (x, y, z) => (h2(Math.floor(x * 20), Math.floor(y * 20 + z * 20), 354) - 0.4) * 1.8, { stand: true, d: BX + BY + 0.05 });
+}
+/** THE CAMP IN THE CITY: it travels with them. The same two beams and rollers; no wall to lean on, so its beam lies in the fork of a post they have wedged between
+ *  stones on the left, and on the right on a mast lashed to a wagon; ropes to pegs in the joints. */
+export const CAMP: At = { x: 20.6, y: 19.4, z: HIGH };
+export function campThings(): void {
+  const P = CAMP, X = P.x, y = P.y, top = sill(P), L = X - 2.52, Q = X + 2.6;
+  timber([L, y - 0.02, 0], [L + 0.05, y + 0.02, top - 0.2], 0.125, 0.12, 0.2);
+  // (its fork: two arms, the beam between them)
+  for (const s of [-1, 1]) timber([L + 0.04, y + s * 0.05, top - 0.42], [L + 0.05, y + s * 0.27, top + 0.24], 0.06, 0.055, 0.4);
+  timber([Q, y - 0.12, 0.5], [Q - 0.04, y, top - 0.02], 0.1, 0.1, 0.4);
+  timber([L - 0.42, y + 0.04, top - 0.02], [Q + 0.42, y + 0.04, top + 0.1], 0.13, 0.14, 0.5);
+  lashing([Q - 0.03, y + 0.02, top + 0.06], 0.17, 0.18, 0.18, 'x'); lashing([L + 0.05, y + 0.03, top - 0.02], 0.13, 0.18, 0.16, 'x');
+  // (the wagon the mast is lashed to: their low cart, its bed full of what they broke the wheel's stones out of)
+  cart(Q + 0.32, y - 0.1);
+  lashing([Q - 0.02, y - 0.1, 0.92], 0.12, 0.13, 0.12, 'z');
+  // (stones wedged round the post's foot)
+  [[L - 0.28, y + 0.2, 0.2], [L + 0.22, y + 0.3, 0.9], [L - 0.12, y - 0.3, 1.7], [L + 0.3, y - 0.18, -0.4], [L - 0.05, y + 0.42, -0.2]].forEach(([a, b, t], i) => block(a, b, 0.13, t, 0.12 * (i % 3 - 1), 60 + i, { stand: true, d: a + b }));
+  // THE ROPES: from both its ends down to iron pegs in the paving, and to the cart
+  for (const [a, b, c] of [[L - 0.36, L - 1.5, y + 1.35], [L - 0.36, L - 1.15, y - 1.3], [Q + 0.36, Q + 1.7, y + 1.2]]) {
+    rope([a, y + 0.04, top + 0.05], [b, c, 0.1]);
+    add((x, w, z) => capsule(x, w, z, [b, c, 0], [b + (b < X ? -0.07 : 0.07), c, 0.26], 0.034, 0.045), IRON, [b - 0.14, c - 0.08, 0, b + 0.14, c + 0.08, 0.32], () => 1.6);
+  }
+}
+/** A low cart, its mast's foot: two wheels, a bed of boards, stones on it. */
+function cart(X: number, Y: number): void {
+  const o = { stand: true, d: X + Y - 0.3 };
+  const wheelAt = (y: number): void => add((x, b, z) => { const u = x - X - 0.12, v = z - 0.42, q = Math.hypot(u, v), a = Math.atan2(u, v); return mx(mn(ab(q - 0.38) - 0.045, q - 0.09, mx(ab(Math.sin(a * 5 + 0.3)) * q * 0.2 - 0.024, q - 0.4)), ab(b - y) - 0.05); }, (x, _b, z) => (Math.hypot(x - X - 0.12, z - 0.42) > 0.385 ? IRON : WOOD), [X - 0.32, y - 0.07, 0, X + 0.56, y + 0.07, 0.86], () => 0.9, o);
+  wheelAt(Y + 0.62); wheelAt(Y - 0.62);
+  add((x, b, z) => mn(mx(ab(x - X - 0.1) - 0.72, ab(b - Y) - 0.52, ab(z - 0.6) - 0.05), mx(ab(x - X - 0.1) - 0.72, ab(ab(b - Y) - 0.5) - 0.04, ab(z - 0.78) - 0.2), mx(ab(ab(x - X - 0.1) - 0.7) - 0.04, ab(b - Y) - 0.5, ab(z - 0.78) - 0.2)), WOOD, [X - 0.7, Y - 0.6, 0.5, X + 0.9, Y + 0.6, 1.0], (_x, _b, z) => (mod(z * 7.5, 1) < 0.14 ? -1 : 0.5), o);
+  [[0.1, -0.12, 0.95, 0.3], [0.46, 0.16, 0.95, 1.2], [0.28, 0.02, 1.2, 0.6]].forEach(([a, b, z, t], i) => block(X + a, Y + b, z, t, 0.1 * (i - 1), 70 + i, { stand: true, d: X + Y - 0.28 + i * 0.01 }));
+}
+/** THE SHAFT'S RIM: it hangs over the edge. Two chains go down round it, one to each side, and up to the arm of a crane; the old frame's two posts of stone, bound in iron, stand to its
+ *  left and right and keep it from swinging; of the frame's great beam only the ends are left on them. */
+export const RIM_AT: At = { x: 7.2, y: 6.4, z: HIGH };
+/** Where the deck's boards are taken up behind it, so that it hangs over the depth: only the iron beams go across. */
+export const taken = (x: number, y: number): boolean => x > 4.95 && x < 9.55 && y < 5.98 + 0.09 * (h2(Math.floor(x * 2.7), 1, 383) - 0.5) && Math.hypot(x - 12, y - 12) > 6.2;
+export function rimThings(): void {
+  const P = RIM_AT, X = P.x, y = P.y, high = beamOf(P);
+  for (const s of [-1, 1]) {
+    const c = X + s * 2.72, o = { stand: true, d: c + y + 0.1 };
+    add((a, b, z) => { const u = a - c, w = b - y, broken = 3.2 + 0.36 * noise(u * 4 + s, w * 5, 380) - s * u * 0.35; return mx(mn(mx(ab(u) - 0.29, ab(w) - 0.31, z - 2.7), mx(ab(u) - 0.38, ab(w) - 0.39, z - 0.24), mx(ab(u + s * 0.05) - 0.4, ab(w) - 0.29, 2.66 - z, z - broken)), -z) * 0.92; }, STONE, [c - 0.5, y - 0.42, 0, c + 0.5, y + 0.42, 3.7], (a, b, z) => {
+      const u = a - c, w = b - y;
+      if (z > 0.26 && z < 2.68 && ab(mod(z + 0.42, 0.84) - 0.42) < 0.05) return (S.m = IRON), 0.9;
+      return 0.9 + (noise(u * 6 + s, z * 5 + w * 5, 381) - 0.5) * 1.3 + (ab(mod(z / 0.42 + 0.25, 1) - 0.5) > 0.46 ? -1 : 0);
+    }, o);
+    // (an iron shoe on each, in which the hoop runs)
+    add((a, b, z) => mn(mx(ab(a - X - s * (R + 0.14)) - 0.16, ab(ab(b - y) - 0.29) - 0.04, ab(z - P.z) - 0.15), mx(ab(a - X - s * (R + 0.26)) - 0.05, ab(b - y) - 0.3, ab(z - P.z) - 0.15)), IRON, [X + s * (R + 0.14) - 0.2, y - 0.36, P.z - 0.18, X + s * (R + 0.14) + 0.2, y + 0.36, P.z + 0.18], () => 2.6);
+  }
+  // THE CHAINS: each down from the arm, close along the hoop, and under it
+  for (const w of [-0.1, 0.1]) add((a, b, z) => {
+    const u = a - X, v = z - P.z, r = Math.hypot(u, v), below = v < 0, off = below ? r - R - 0.05 : ab(ab(u) - R - 0.05) , along = below ? Math.atan2(u, -v) * R : v, i = Math.floor(along / 0.13), f = along / 0.13 - i - 0.5, wide = i & 1 ? [0.05, 0.024] : [0.024, 0.05];
+    return mx(ab(off) - wide[0], ab(b - y - w) - wide[1], (ab(f) - 0.44) * 0.13, v - (high - P.z)) * 0.8;
+  }, IRON, [X - R - 0.12, y + w - 0.07, P.z - R - 0.12, X + R + 0.12, y + w + 0.07, high], (_a, b) => (b - y - w > 0.01 ? 4.6 : 3), { clear: true });
+  // THE CRANE'S ARM over it: timber bound in iron, two wheels the chains run over, a third for the tongue's beam; its mast stands outside the rail
+  const Z = high + 0.12;
+  timber([X - 2.75, y + 0.08, Z], [X + 3.62, y - 0.08, Z + 0.06], 0.15, 0.17, 0.6);
+  for (const s of [-1, 1]) add((a, b, z) => { const q = Math.hypot(a - X - s * (R + 0.05), z - Z); return mn(mx(q - 0.27, ab(b - y) - 0.2, 0.0 - q + 0.05), mx(ab(a - X - s * (R + 0.05)) - 0.06, ab(ab(b - y) - 0.22) - 0.03, ab(z - Z) - 0.34)); }, IRON, [X + s * (R + 0.05) - 0.3, y - 0.27, Z - 0.36, X + s * (R + 0.05) + 0.3, y + 0.27, Z + 0.36], (a, _b, z) => (Math.hypot(a - X - s * (R + 0.05), z - Z) > 0.2 ? 3.4 : 1.6));
+  // (its mast: on a foot of iron, a strut, a rope back from its head)
+  timber([X + 3.3, y - 1.4, 0], [X + 3.34, y - 0.38, Z + 0.5], 0.19, 0.18, 0.3);
+  add((a, b, z) => mx(ab(a - X - 3.3) - 0.36, ab(b - y + 1.4) - 0.34, z - 0.12), IRON, [X + 2.9, y - 1.8, 0, X + 3.7, y - 1, 0.14], () => 1);
+  timber([X + 3.24, y - 0.5, Z - 1.3], [X + 2.2, y - 0.05, Z - 0.1], 0.085, 0.08, 0.4);
+  rope([X + 3.34, y - 0.36, Z + 0.46], [X + 0.6, y - 0.08, Z + 0.16]);
 }
 /** THE STAIRS DOWN, planked over: old boards across their kerb, one of them a cell's door, nailed; `x0` to `x1`, `y0` to `y1` the hole. */
 export function planked(x0: number, y0: number, x1: number, y1: number): void {

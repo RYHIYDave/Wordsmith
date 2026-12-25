@@ -1878,6 +1878,9 @@ func _ready() -> void:
 	# (THE PRISON TOWN PAINTED ANEW, off till his yes: town_anew.gd, `--townanew=1` for a run)
 	if _arg("townanew") != "":
 		TownAnew.TOWN_ANEW = _arg("townanew") == "1"
+	# (THE PORTAL in the gate's place, off till his yes: portal.gd, `--portal=1` for a run, with `--townanew=1`)
+	if _arg("portal") != "":
+		preload("res://scripts/portal.gd").PORTAL = _arg("portal") == "1"
 	hero = Hero.new()
 	hero.art = BakedHero.new(HERO_DIR, "warrior")
 	hero.sfx = sfx
@@ -7234,6 +7237,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE TOWN AS IT IS TODAY, from where the new one is shown: check_town_anew.gd)
 	if _arg("only") == "townanew":
 		await load("res://scripts/check_town_anew.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE PORTAL, its pictures: check_portal.gd)
+	if _arg("only") == "portal":
+		await load("res://scripts/check_portal.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE PLACES PAINTED ANEW, each with a check of its own, its pictures, walk and film: places_anew.gd CHECKS)
