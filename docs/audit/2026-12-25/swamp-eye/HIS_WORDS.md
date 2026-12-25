@@ -9,3 +9,6 @@ Handed over by the main chat this morning:
 In this chat:
 - 07:15 or a little later, to the look in two waters (the_look_1.jpg), asked "Is this him?": "It needs to be whatever color the water is in the rest of the level.  Very simple"
   Read as: no choice of waters; the hall's water is the water of floor 10 itself, same color. He said nothing against him; that is not yet a yes to him.
+- The look beside the newly painted level (the_look_2.jpg), asked "Is this how he should look?": his pick "Yes, that's him (Recommended)"
+  Read as: HIS YES TO THE LOOK. the_look_2.jpg is from now on the measure of him, shape and paint, and the hall's water is the painted level's own
+  (src/art/fen_anew.ts, godot/scripts/solid_place.gd `open_water`). Next: sequence 1, he comes up.
