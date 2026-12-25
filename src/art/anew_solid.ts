@@ -70,8 +70,8 @@ export interface Stuff {
   paint?: (u: number, v: number, tone: number, p: V3) => number | readonly [number, number];
 }
 /** THE WARPED WORDSMITH ADDED: ONE FIRE THAT LIGHTS THE WHOLE FIGURE: where it is, how far it carries, how strong; five colours, the furthest first; `skip`: the
- * parts that throw no shadow from it (what holds it). What stands between it and a plane keeps that plane dark. */
-export interface Lamp { at: V3; r: number; k: number; ramp: readonly RGB[]; skip?: RegExp }
+ * parts that throw no shadow from it (what holds it). What stands between it and a plane keeps that plane dark. `wrap`: how far round it reaches on to planes turned from it (0.18). */
+export interface Lamp { at: V3; r: number; k: number; ramp: readonly RGB[]; skip?: RegExp; wrap?: number }
 /** What glows and lights what is near it: a line from `a` to `b`. */
 export interface Glow { a: V3; b: V3; r: number; k: number }
 
@@ -298,7 +298,7 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
   /** How much of the lamp a plane has (0 to 5). */
   const lampOn = (P: V3, n: V3, takes: number): number => {
     if (!lp) return 0;
-    const to = sub(lp.at, P), d = len(to) || 1, nl = (dot(n, to) / d + 0.18) / 1.18;
+    const to = sub(lp.at, P), d = len(to) || 1, wr = lp.wrap ?? 0.18, nl = (dot(n, to) / d + wr) / (1 + wr);
     if (nl <= 0.05) return 0;
     const v = mul(to, -1), a = v.map(Math.abs), f = a[0] >= a[1] && a[0] >= a[2] ? (v[0] > 0 ? 0 : 1) : a[1] >= a[2] ? (v[1] > 0 ? 2 : 3) : v[2] > 0 ? 4 : 5, [, x, y] = AX[f], z = Math.max(a[0], a[1], a[2]);
     const X = Math.min(CUBE - 1, Math.floor((dot(v, x) / z + 1) * 0.5 * CUBE)), Y = Math.min(CUBE - 1, Math.floor((dot(v, y) / z + 1) * 0.5 * CUBE));
