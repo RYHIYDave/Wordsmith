@@ -65,7 +65,7 @@ func make(stands_: Node) -> void:
 		_mat.set_shader_parameter("size", Vector2(place._floor_tex.get_size()))
 		_mat.set_shader_parameter("lit", 1.0)
 	_mat.set_shader_parameter("ahead", AHEAD)
-	_mat.set_shader_parameter("runs", float(RK.FLOOD["runs"]))
+	_mat.set_shader_parameter("runs", RK.runs)
 	show_behind_parent = true
 	_drain = _sprite(self, "d", 1.0)
 	_drain.position = Iso.to_screen(DRAIN.x, DRAIN.y).round()
@@ -129,8 +129,8 @@ func tell(dt: float) -> void:
 		t = float(p["t"])
 	elif t >= 0.0:
 		# (he fell while it ran: the gates shut)
-		t = maxf(t + dt, burst + float(RK.FLOOD["runs"])) if t > burst else -1.0
-		if t > burst + float(RK.FLOOD["runs"]) + 0.8 + DRIES:
+		t = maxf(t + dt, burst + RK.runs) if t > burst else -1.0
+		if t > burst + RK.runs + 0.8 + DRIES:
 			t = -1.0
 	var on := t >= burst - AHEAD and not _R.is_empty()
 	_flat.visible = on
@@ -203,7 +203,7 @@ func _iron(dt: float) -> void:
 		for r in _R:
 			if int(r["gate"]) == g and t >= 0.0:
 				var s := t - float(r["late"])
-				var shut := float(RK.SLUICES["burst"]) + float(RK.FLOOD["runs"])
+				var shut := float(RK.SLUICES["burst"]) + RK.runs
 				if s > 0.15 and s < float(RK.SLUICES["burst"]) + 0.1:
 					go = 1.0
 				elif s > shut - 0.1 and s < shut + 0.7:
@@ -262,7 +262,7 @@ func _float_out() -> void:
 				s = _sprite(stands, "p0", 0.96)
 			s.material = _afloat
 			s.visible = false
-			_things.append({"s": s, "what": what, "k": k, "i": i, "late": 0.22 + 0.27 * i + 0.16 * randf(), "v": randf_range(-0.72, 0.72), "u": randf(), "pace": randf_range(7.0, 8.6)})
+			_things.append({"s": s, "what": what, "k": k, "i": i, "late": 0.22 + 0.36 * i + 0.16 * randf(), "v": randf_range(-0.72, 0.72), "u": randf(), "pace": randf_range(7.0, 8.6)})
 
 
 func _drift(_dt: float, on: bool) -> void:
@@ -330,7 +330,7 @@ func _draw_straw() -> void:
 		var r: Dictionary = _R[k]
 		for i in 16:
 			var a := Heap.h(i + 20 * k, 81)
-			var tt := t - burst - float(r["late"]) - 0.12 - 2.9 * a
+			var tt := t - burst - float(r["late"]) - 0.12 - (RK.runs - 0.1) * a
 			var u := (7.0 + 1.5 * Heap.h(i, 82)) * tt
 			if tt < 0.0 or u > float(r["end"]) - 0.5:
 				continue

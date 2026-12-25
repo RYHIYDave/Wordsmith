@@ -38,12 +38,10 @@ const ENTRANCE := {
 	"flips": 2,
 	"line_gap": 160,
 	"beats": [
-		{"t": 0.0, "do": "own", "fn": "low", "name": "rat_aggro", "db": -12.0, "pitch": 0.9},
-		{"t": 0.35, "do": "sound", "name": "f1_rats", "db": -5.0},
-		{"t": 2.2, "do": "own", "fn": "low", "name": "f1_rats", "db": -7.0, "pitch": 0.8},
-		{"t": 3.7, "do": "own", "fn": "low", "name": "ledge_crumble", "db": -14.0, "pitch": 0.7},
-		{"t": Heap.TIED, "do": "own", "fn": "low", "name": "slam", "db": -4.0, "pitch": 0.8},
-		{"t": Heap.TIED, "do": "sound", "name": "chain_snap", "db": -10.0},
+		{"t": 0.12, "do": "own", "fn": "hear", "name": "pour"},
+		{"t": 3.28, "do": "own", "fn": "hear", "name": "climb"},
+		{"t": Heap.TIED, "do": "own", "fn": "hear", "name": "knot"},
+		{"t": 5.42, "do": "own", "fn": "hear", "name": "kingup"},
 		{"t": Heap.TIED, "do": "kick", "n": 6.0},
 		{"t": Heap.TIED + 0.02, "do": "hold", "secs": 0.07},
 		{"t": SAYS, "do": "own", "fn": "his_line", "secs": 1.6, "says": true},
@@ -52,16 +50,19 @@ const ENTRANCE := {
 }
 
 
-static func low(c, b) -> void:
-	var sfx = c.m.mgr.sfx
-	sfx.play(str(b["name"]), float(b["db"]))
-	if sfx.last_player != null:
-		sfx.last_player.pitch_scale = float(b["pitch"])
+## (his own sounds: act2/ratking_sounds.gd)
+static func hear(c, b) -> void:
+	if c.m.h2.get("snd") != null:
+		c.m.h2.snd.hear(str(b["name"]))
 
 
 ## His line, once, over the crown.
 static func his_line(c, b) -> void:
 	c.m.call_line(LINE, float(b["secs"]))
+	# (a third softer than others' lines)
+	for p in c.m.mgr.sfx._lines:
+		if p.playing and p.stream != null and "ratking" in p.stream.resource_path:
+			p.volume_db = linear_to_db(0.8)
 	c.m._say_kept = {"frame": c.m._said_frame, "at": {"x": 0.0, "y": -121.0, "tail": true}}
 	if c.m.has_meta("heap"):
 		c.m.get_meta("heap").king_do = "shout"

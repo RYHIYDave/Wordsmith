@@ -131,11 +131,13 @@ static func sluice_at(fight: float):
 	if fight < float(SLUICES["first"]):
 		return null
 	var s := fmod(fight - float(SLUICES["first"]), float(SLUICES["every"]))
-	return s if s < float(SLUICES["burst"]) + float(FLOOD["runs"]) + float(FLOOD["drain"]) + 0.3 else null
+	return s if s < float(SLUICES["burst"]) + runs + float(FLOOD["drain"]) + 0.3 else null
 
 
 ## (how fast the flood's front runs, tiles a second; the new fight's own is slower: ratking_fight.gd)
 static var front := float(FLOOD["front"])
+## (how long each runs, seconds: ratking_fight.gd has its own)
+static var runs := float(FLOOD["runs"])
 
 
 ## THE RIVERS OF THE NEW FIGHT (ratking_fight.gd rivers_now; empty: the five lanes): {gate, c: its middle at four places of its way, tiles across the cistern from its middle,
@@ -166,7 +168,7 @@ static func river_over(u: float, y: float, m: float) -> int:
 		if s <= 0.0 or u < 0.0 or u > float(r["end"]):
 			continue
 		var a: float = (y - river_mid(r, u)) / maxf(0.3, river_half(r, u))
-		var tail := 0.0 if s < float(FLOOD["runs"]) else float(r["end"]) * (s - float(FLOOD["runs"])) / float(FLOOD["drain"])
+		var tail := 0.0 if s < runs else float(r["end"]) * (s - runs) / float(FLOOD["drain"])
 		if absf(a) < 0.94 and u >= tail and u <= front * s - 2.6 * a * a:
 			return k
 	return -1
@@ -182,7 +184,7 @@ static func flood_span(m: float, i: int, len: float) -> Vector2:
 	if s <= 0.0:
 		return Vector2.ZERO
 	var fore := minf(len, front * s)
-	var tail := 0.0 if s < float(FLOOD["runs"]) else minf(len, len * (s - float(FLOOD["runs"])) / float(FLOOD["drain"]))
+	var tail := 0.0 if s < runs else minf(len, len * (s - runs) / float(FLOOD["drain"]))
 	return Vector2(tail, fore)
 
 
@@ -219,9 +221,9 @@ static func gate_up(m: float, i: int) -> float:
 	var s := m - float(SLUICES["burst"]) - i * float(FLOOD["stagger"])
 	if s < 2.0 / 30.0:
 		return float(FLOOD["gateLift"]) + (1.0 - float(FLOOD["gateLift"])) * clampf(s / (2.0 / 30.0), 0.0, 1.0)
-	if s < float(FLOOD["runs"]):
+	if s < runs:
 		return 1.0
-	return 1.0 - _sm((s - float(FLOOD["runs"])) / 0.35)
+	return 1.0 - _sm((s - runs) / 0.35)
 
 
 ## cisternOf: the King's Cistern, from the floor's boss room: the gates on its longer wall, the water running across to the other.
@@ -262,7 +264,7 @@ func tick(m, dt: float, _dist: float, _hero) -> bool:
 		var c := cistern_of(m)
 		rivers = rivers_now(m)
 		var late := 0.0 if rivers.is_empty() else float(rivers.back()["late"])
-		peril(m, "ratking:sluice", Vector2(c["x"], c["y"]), {"t": s, "hit": 0.0, "dur": float(SLUICES["burst"]) + float(FLOOD["runs"]) + float(FLOOD["drain"]) + 0.3 + late,
+		peril(m, "ratking:sluice", Vector2(c["x"], c["y"]), {"t": s, "hit": 0.0, "dur": float(SLUICES["burst"]) + runs + float(FLOOD["drain"]) + 0.3 + late,
 			"dmg": m._roll() * 0.6, "el": "frost", "a": c["half"], "b": c["across"], "c": 1 if c["alongY"] else 0, "d": 0})
 	return false
 

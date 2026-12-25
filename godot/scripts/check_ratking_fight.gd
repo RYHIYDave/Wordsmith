@@ -1,7 +1,7 @@
 ## THE RAT KING'S NEW FIGHT (act2/ratking_fight.gd), played: `--only=ratkingfight --ratkingfight=1 --placesanew=12 --what=<..> --shots=<ABS dir> --phone=1266x585 --touch=1`.
 ##   `--what=moves`  each move begun and pictured at the seconds MOVES says (`--pose=string`: one of them; `--size=1`: at half)
 ##   `--what=play`   a fight played by the hand below: `--hand=good|middling|never|far`, `--secs=70`, `--cls=`, `--seed=`, `--life=0.6`; `--order=string,tower,...` his moves one after
-##                   the other; `--quick=2` the hero's blows count so many times; `--fell=60` he falls then; `--frames=<dir>`; `--sounds=<file>`; `--musicto=<wav>`; `--ratkingintro=1` from his entrance on
+##                   the other; `--quick=2` the hero's blows count so many times; `--fell=60` he falls then; `--gates=1,3` these sluices and no others; `--bare=1` nothing on the glass; `--tail=9` so long after his fall; `--frames=<dir>`; `--sounds=<file>`; `--musicto=<wav>`; `--ratkingintro=1` from his entrance on
 ##   `--what=hard`   six heroes, two hands (tools/ratking_hard.sh): `--cls=`, `--hand=`, `--fights=`
 extends "res://scripts/check_boss_profile.gd"
 
@@ -271,6 +271,7 @@ func _film() -> void:
 			_go(boss.world - h.world)
 		if M._arg("ratkingintro") == "1":
 			await _frame()
+			_hear(0.0)
 		else:
 			await M.get_tree().process_frame
 		w += M.get_process_delta_time()
@@ -294,6 +295,7 @@ func _film() -> void:
 	h.barrier = h.max_barrier
 	if M._arg("life") != "":
 		boss.life = boss.max_life * float(M._arg("life"))
+	F.only = Array(M._arg("gates").split(",")).map(func(q): return int(q)) if M._arg("gates") != "" else []
 	var order: Array = Array(M._arg("order").split(",")) if M._arg("order") != "" else []
 	var secs := float(M._arg("secs")) if M._arg("secs") != "" else 90.0
 	var full: float = h.max_life + h.max_barrier
@@ -345,7 +347,7 @@ func _film() -> void:
 	h.auto_whirl = false
 	print("RKF END %d: %.1f s, %s, worst blow %.1f%%, told %s, %d draw calls at most, slowest step %.1f ms; diary %s" % [Engine.get_process_frames(), t, "HE IS DEAD" if not is_instance_valid(boss) or boss.dead else ("THE HERO FELL" if not h.alive else "his life %d%%" % roundi(100.0 * boss.life / boss.max_life)), 100.0 * worst, F.told, draws, slow * 1000.0, F.diary])
 	var u := 0.0
-	while u < (6.0 if not is_instance_valid(boss) or boss.dead else 0.3):
+	while u < ((float(M._arg("tail")) if M._arg("tail") != "" else 6.0) if not is_instance_valid(boss) or boss.dead else 0.3):
 		if M._arg("frames") != "":
 			# (what he leaves, and what is written of it, not in the film)
 			M.loot.msgs.clear()
@@ -366,9 +368,24 @@ func _film() -> void:
 
 func _frame() -> void:
 	await M.get_tree().process_frame
+	if M._arg("bare") == "1":
+		_strip()
 	if M._arg("frames") != "":
 		await RenderingServer.frame_post_draw
 		M.get_viewport().get_texture().get_image().save_jpg("%s/f_%05d.jpg" % [M._arg("frames"), Engine.get_process_frames()], 0.93)
+
+
+## NOTHING ON THE GLASS (`--bare=1`): no names, no bars, no numbers, no buttons, no map; an entrance's black bars alone.
+func _strip() -> void:
+	var bars = boss.cine._bars if is_instance_valid(boss) and boss.cine != null and is_instance_valid(boss.cine) else null
+	for n in M.get_tree().root.find_children("*", "CanvasLayer", true, false):
+		n.visible = n == bars
+	h.bar_off = true
+	h.fx._text.visible = false
+	if is_instance_valid(boss):
+		boss._over.visible = false
+	if M._touch != null:
+		M._touch.lock = null
 
 
 ## Every sound begun since the last picture, and whose it is.
@@ -381,7 +398,7 @@ func _hear(t: float) -> void:
 		_voice = (_voice + 1) % sfx.VOICES
 		if p.stream == null:
 			continue
-		_sounds.append({"t": snappedf(t, 0.01), "frame": Engine.get_process_frames(), "name": p.stream.resource_path.get_file().get_basename(), "file": p.stream.resource_path.trim_prefix("res://"), "pitch": snappedf(p.pitch_scale, 0.001), "db": snappedf(p.volume_db, 0.1), "who": "his" if "rk_" in p.stream.resource_path or "ratking" in p.stream.resource_path else "other", "move": F.move if F != null else ""})
+		_sounds.append({"t": snappedf(t, 0.01), "frame": Engine.get_process_frames(), "name": p.stream.resource_path.get_file().get_basename(), "file": p.stream.resource_path.trim_prefix("res://"), "pitch": snappedf(p.pitch_scale, 0.001), "db": snappedf(p.volume_db, 0.1), "who": "his" if "rkf_" in p.stream.resource_path or "ratking" in p.stream.resource_path else "other", "move": F.move if F != null else ""})
 
 
 func _go(way: Vector2) -> void:

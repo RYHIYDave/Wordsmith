@@ -58,7 +58,9 @@ float high_at(float v, float half_w, float t, float n) {
 	float a = min(1.0, abs(v) / max(half_w, 0.3));
 	return (0.24 + 0.62 * pow(1.0 - a * a, 0.6)) * (0.72 + 0.62 * vn(vec2(v * 1.15 + n * 3.0, t * 2.2))) * smoothstep(0.0, 0.12, t);
 }
-const vec3 INK[6] = { vec3(0.024, 0.055, 0.075), vec3(0.035, 0.094, 0.110), vec3(0.047, 0.141, 0.149), vec3(0.071, 0.212, 0.200), vec3(0.122, 0.318, 0.267), vec3(0.235, 0.478, 0.361) };
+const vec3 INK[6] = { vec3(0.031, 0.094, 0.106), vec3(0.055, 0.169, 0.173), vec3(0.082, 0.243, 0.227), vec3(0.122, 0.337, 0.290), vec3(0.200, 0.459, 0.365), vec3(0.373, 0.639, 0.475) };
+// (what lies: the hall's own pool's greens, two tones up; the front's body a tone deeper than they)
+const vec3 LIE[5] = { vec3(0.078, 0.224, 0.220), vec3(0.106, 0.302, 0.267), vec3(0.149, 0.376, 0.314), vec3(0.200, 0.459, 0.365), vec3(0.373, 0.639, 0.475) };
 const vec3 LIP = vec3(0.722, 0.745, 0.478);
 const vec3 GOLD = vec3(0.878, 0.584, 0.243);
 vec4 over(vec4 a, vec4 b) { float k = b.a + a.a * (1.0 - b.a); return k <= 0.0 ? vec4(0.0) : vec4((b.rgb * b.a + a.rgb * a.a * (1.0 - b.a)) / k, k); }
@@ -130,15 +132,28 @@ vec4 river(int k, vec2 w, bool stand) {
 	if (!water) {
 		if (off <= 0.0 && b.z <= 0.0) return out_;
 		// THE STONES STAY WET, and dry from its sides in: one dark shape that draws together; and in it a puddle or two
-		float dry = clamp((gone - 0.9) / 4.6, 0.0, 1.0), rim = e - dry * (hw + 0.5) - 0.5 * (vn(vec2(u * 0.8, v * 1.2 + n)) - 0.5) * dry;
-		vec4 wet = rim > 0.0 && dry < 1.0 ? vec4(0.030, 0.043, 0.082, 0.46 - 0.2 * dry) : vec4(0.0);
+		float dry = clamp((gone - 0.9) / 4.6, 0.0, 1.0), row = floor(w.y / 0.46);
+		// (stone by stone: each dries by itself, and the joints longest)
+		vec2 st = vec2(floor(w.x / 0.92 + 0.5 * mod(row, 2.0)), row), in_ = vec2(fract(w.x / 0.92 + 0.5 * mod(row, 2.0)), fract(w.y / 0.46));
+		float own = h1(st + n), rim = e - dry * (hw + 0.5) - 0.9 * (own - 0.35) - 0.25 * dry;
+		if (in_.x < 0.05 || in_.y < 0.10) rim += 0.35;
+		vec4 wet = rim > 0.0 && dry < 1.0 ? vec4(0.030, 0.043, 0.082, 0.23 - 0.09 * dry) : vec4(0.0);
 		for (int i = 0; i < 2; i++) {
 			float I = float(i), cu = end * (0.26 + 0.42 * I + 0.12 * h1(vec2(I, n))), left = 1.0 - smoothstep(1.2, 5.6, gone + 0.05 * cu);
-			vec2 q = vec2(u - cu, (v - hw * 0.35 * (h1(vec2(n, I)) - 0.5)) * 2.1);
-			float a = atan(q.y, q.x), R = (1.5 + 0.8 * h1(vec2(I + 4.0, n))) * sqrt(max(left, 0.0)) * (1.0 + 0.22 * (vn(vec2(cos(a) * 1.6 + 5.0 + n, sin(a) * 1.6 + 5.0 + I)) - 0.5) * 2.0), l = length(q);
-			if (gone < 0.6 || l > R || left < 0.02) continue;
+			// (two or three hollows of the paving that ran together, no one shape; as it dries they part)
+			vec2 q = vec2(u - cu, (v - hw * 0.35 * (h1(vec2(n, I)) - 0.5)) * 1.25);
+			float R = 0.62 + 0.25 * h1(vec2(I + 4.0, n)), l = -9.0;
+			for (int j = 0; j < 4; j++) {
+				float J = float(j), b0 = h1(vec2(J + 11.0 * I, n + 5.0)), b1 = h1(vec2(J + 11.0 * I + 3.0, n + 9.0));
+				vec2 c0 = vec2((J - 1.5) * 0.62 + 0.3 * b0, (b1 - 0.5) * 1.3);
+				l = max(l, (R * mix(0.55, 1.05, b0) * sqrt(max(left, 0.0)) - length(q - c0)));
+			}
+			l += 0.34 * (vn(vec2(u * 1.7 + n, v * 1.9)) - 0.5) + 0.16 * (vn(vec2(u * 5.0, v * 5.0 + n)) - 0.5);
+			if (gone < 0.6 || l < 0.0 || left < 0.02) continue;
 			float o = vn(vec2(u * 0.7, v * 9.0 + n));
-			wet = R - l < 0.13 && u - cu + v < -0.1 && vn(vec2(a * 2.4, n)) > 0.42 ? vec4(INK[4], 0.95) : vec4(INK[o > 0.66 ? 2 : 1], 0.88);
+			// (the pool's green; one light stroke, level, as light lies on what is still)
+			float line = abs((u - cu) + (v - 0.0) + 0.55 * R), run = abs((u - cu) - v + 0.3);
+			wet = l > 0.07 && line < 0.055 && run < 0.75 * R ? vec4(LIE[4], 0.92) : l < 0.07 ? vec4(LIE[0], 0.80) : vec4(LIE[o > 0.60 ? 1 : 0], 0.74);
 		}
 		return over(out_, wet);
 	}
@@ -146,13 +161,15 @@ vec4 river(int k, vec2 w, bool stand) {
 	float along = u - t * 7.5;
 	float o = vn(vec2(along * 0.42 + n, v * 8.5)) * 0.56 + vn(vec2(along * 0.17 + 9.0, v * 3.1 + n)) * 0.50;
 	float age = smoothstep(0.0, 9.0, s), warm = warm_at(w);
-	int tone = o > 0.80 ? 4 : o > 0.665 ? 3 : o > 0.47 ? 2 : 1;
-	float a = mix(0.90, 0.60, age) * mix(0.72, 1.0, thick) + (tone >= 3 ? 0.10 : 0.0);
-	vec3 col = INK[tone];
+	// (lighter towards the middle of the stream)
+	float deep = o + 0.11 * smoothstep(0.15, 0.95, e / max(hw, 0.3)) - 0.03;
+	int tone = deep > 0.76 ? 4 : deep > 0.64 ? 3 : deep > 0.47 ? 2 : deep > 0.33 ? 1 : 0;
+	float a = mix(0.90, 0.64, age) * mix(0.72, 1.0, thick) + (tone >= 3 ? 0.10 : 0.0);
+	vec3 col = LIE[tone];
 	// (the lamps' gold, broken on it: short strokes, only where a lamp's light lies)
 	if (warm > 0.24 && o > 0.735 && vn(vec2(along * 0.9 + 3.0, v * 13.0)) > 0.64 - 0.25 * warm) { col = warm > 0.4 && o > 0.79 ? vec3(1.0, 0.80, 0.44) : GOLD; a = 0.95; }
 	// (its side: thin, a dark edge, a dash of light now and then)
-	if (e < 0.10) { col = INK[1]; a = 0.80; if (vn(vec2(along * 0.8, n + (v < 0.0 ? 0.0 : 5.0))) > 0.70) { col = INK[4]; a = 0.9; } }
+	if (e < 0.10) { col = LIE[0]; a = 0.85; if (vn(vec2(along * 0.8, n + (v < 0.0 ? 0.0 : 5.0))) > 0.62) { col = LIE[4]; a = 0.95; } }
 	else if (e < 0.30) a -= 0.16;
 	// (heaped a little before what stands in it, and two thin lines that go off behind)
 	if (b.y < 0.34) { float ring = b.y + 0.12 * (vn(vec2(v * 4.0, t * 4.0)) - 0.5); col = ring < 0.10 ? INK[0] : ring < 0.19 && vn(vec2(v * 2.6 + t, n)) > 0.45 ? LIP * 0.8 : INK[2]; a = 0.94; }
