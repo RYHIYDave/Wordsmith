@@ -35,9 +35,9 @@ const BEND := [0.0, 28.0, 56.0, 180.0]
 const EARS := 2.5
 ## THE DENT: near before him, from the moment his trumpet is up (an arrow from afar only rings on it).
 const DENT := {"from": 0.42, "near": 2.7, "blows": 1}
-## (AGAINST ONE WHO KEEPS OFF, farther than `far` tiles: the toll that has come up runs on once more, to where he is running then (he has to turn); and his shot bends the trumpet too, but only into its very mouth, in
+## (AGAINST ONE WHO KEEPS OFF, farther than `far` tiles: the toll that has come up runs on once more, to where he will be if he runs straight on (he has to turn, or to stand); and his shot bends the trumpet too, but only into its very mouth, in
 ## the last of the breath, `late`, from within so many degrees of where it points: he has stood in the way of the silence for it)
-const OFF := {"far": 4.5, "runs": 6.0, "ahead": 0.45, "late": 0.62, "mouth": 16.0}
+const OFF := {"far": 4.5, "runs": 6.0, "ahead": 0.7, "late": 0.62, "mouth": 16.0}
 const STILL := 3.0
 const BELL := {"shade": 0.55, "gone": 1.0, "falls": 0.45, "half": 1.5, "in": 1.3, "rings": 2.6, "stays": 0.34, "blows": 5, "holed": 3, "spot": 55.0, "gape": 1.5, "far": 9.0, "hole": 1.5}
 const CARPET := {"lines": 0.9, "steps": 4.6, "fold": 15.0, "kick": 0.5, "off": 0.95, "long": 11.0, "half": 1.15, "roll": 12.0, "pace": [4.6, 7.0], "reach": 1.05, "end": 2.0, "tail": 1.4, "down": 3.0, "lies": 2.0}
@@ -900,11 +900,11 @@ func signs() -> Array:
 				var f: Vector2 = K["f"]
 				var long: float = minf(float(CARPET["long"]), open_run(m, m.world, f) - 0.4) if not K.has("end") else (K["end"] as Vector2).distance_to(m.world)
 				var k: float = 0.4 * t / float(CARPET["lines"]) if move == "lines" else (0.4 + 0.6 * t / float(CARPET["kick"]) if t < float(CARPET["kick"]) else 1.0)
-				out.append({"key": "carpet", "out": _strip(m.world, f, long + 1.1, float(CARPET["reach"]) + 0.2), "k": minf(k, 1.0), "hurts": maxf(0.0, float(CARPET["kick"]) - t) if move == "kick" else 1.0})
+				out.append({"key": "carpet", "out": _strip(m.world, f, minf(long + 1.1, open_run(m, m.world, f) + 0.1), float(CARPET["reach"]) + 0.2), "k": minf(k, 1.0), "hurts": maxf(0.0, float(CARPET["kick"]) - t) if move == "kick" else 1.0})
 		"stride":
 			if K.has("end") and not K.has("fold") and not K.has("trod"):
 				var f: Vector2 = m.face
-				out.append({"key": "carpet", "out": _strip(m.world, f, maxf(0.6, ((K["end"] as Vector2) - m.world).dot(f) + 0.85), float(CARPET["reach"]) + 0.2), "k": 1.0, "hurts": 0.2})
+				out.append({"key": "carpet", "out": _strip(m.world, f, maxf(0.6, minf(((K["end"] as Vector2) - m.world).dot(f) + 0.85, open_run(m, m.world, f) + 0.1)), float(CARPET["reach"]) + 0.2), "k": 1.0, "hurts": 0.2})
 	for q in tolls:
 		var second: bool = q.get("second", false)
 		out.append({"key": "toll on" if second else "toll", "out": _round(q["to"], float(STROKE["r"])), "k": 0.1 + 0.9 * float(q["t"]) / L if second else (H - 0.1 + float(q["t"])) / (H + L - 0.1), "hurts": L - float(q["t"])})

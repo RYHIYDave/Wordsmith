@@ -175,6 +175,9 @@ func _watch() -> void:
 	if M._arg("trace") == "harm" and int(_clock / 5.0) != int((_clock - dt) / 5.0):
 		var b0 = them[0]
 		print("HARM %.0f s: his life %d%%, shots %d, nearest %.1f, singers up %s, struck_n %s, he at %s, hero at %s, kit range %s" % [_clock, roundi(100.0 * b0.life / b0.max_life), _shots, h.world.distance_to(b0.world), b0.h2.singers.filter(func(o): return is_instance_valid(o) and not o.dead).map(func(o): return roundi(100.0 * o.life / o.max_life)) if b0.h2 != null and "singers" in b0.h2 else "", b0.get_meta("struck_n", 0), (b0.world - _hall()).snapped(Vector2(0.1, 0.1)), (h.world - _hall()).snapped(Vector2(0.1, 0.1)), h._act])
+	if M._arg("trace") == "pair" and int(_clock / 1.5) != int((_clock - dt) / 1.5) and them[0].h2.get("duet") != null:
+		var D = them[0].h2.duet
+		print("PAIR %.0f %s; at '%s', bare %s, in vain %d, keeps off %s, seam %s; %.1f off, runs %s, stands %s, shots %d" % [_clock, " ".join(them.map(func(m): return "%s %d%% %s" % [m.kind[0], roundi(100.0 * m.life / m.max_life), _id_of(m, _act(m)).get_slice(":", 1)])), D.at, D.sa.h2.bare if D.up(D.sa) else "-", D.in_vain, D.keeps_off(), D.seam.has("cut"), _near_of(them), RUNS, h.auto_dir == Vector2.ZERO, _shots])
 	var u: int = int(h.uses[0]) + int(h.uses[1])
 	_shots += maxi(0, u - _uses) if _uses >= 0 else 0
 	_uses = u
@@ -201,6 +204,10 @@ func _watch() -> void:
 	if _hero_was != Vector2.INF and h.auto_dir != Vector2.ZERO and h._act != "lunge":
 		_pace.append(h.world.distance_to(_hero_was) / maxf(dt, 0.001))
 	_hero_was = h.world
+
+
+func _near_of(them: Array) -> float:
+	return them.map(func(m): return h.world.distance_to(m.world)).min()
 
 
 func _step_of(m, dt: float) -> void:
@@ -306,6 +313,12 @@ func _glass(them: Array, dt: float) -> void:
 
 ## (she sews the Scraper up on his back: off him with her first, from wherever he stands)
 func _target(boss) -> Dictionary:
+	# (the Scraper with his claw empty: at him, whoever is nearer: his thumb puts the aim there)
+	h.touch_aim.erase(0)
+	for m in _them():
+		if far and m.h2 != null and m.h2.get("bare") == true and h.world.distance_to(m.world) < 9.5:
+			h.touch_aim[0] = m.world
+			return {"at": m.world, "r": float(m.r), "real": true}
 	for m in _them():
 		var D = m.h2.get("duet") if m.h2 != null else null
 		if D != null and far and D.at in ["sew", "darn"] and D.ql != null and is_instance_valid(D.ql) and not D.ql.dead and h.world.distance_to(D.ql.world) < 9.0:
@@ -462,6 +475,8 @@ const OPEN := {"cantor:toll": 0.95, "cantor:empty": 0.0, "cantor:down": 0.2, "sc
 func _open(m) -> bool:
 	if m.h2 == null:
 		return false
+	if m.h2.get("bare") == true:
+		return true
 	if m.h2.has_method("stands_open"):
 		return m.h2.stands_open()
 	var a = _act(m)

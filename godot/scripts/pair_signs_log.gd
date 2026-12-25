@@ -16,7 +16,7 @@ static func step(D, hero) -> void:
 	for m in [D.sa, D.ql]:
 		if D.up(m) and m.h2.act != null:
 			var a: Dictionary = m.h2.acts()[int(m.h2.act["i"])]
-			if str(a["id"]).get_slice(":", 1) in ["snipl", "snipr", "rip", "jab", "lance", "stab", "pin", "hem", "swing", "whirl"]:
+			if str(a["id"]).get_slice(":", 1) in ["snipl", "snipr", "rip", "jab", "lance", "toss", "stab", "pin", "hem", "swing", "whirl"]:
 				now[str(a["id"]).get_slice(":", 1)] = float(m.h2.act["t"]) / float(a["hit"])
 	for k in now:
 		if float(_was.get(k, 0.0)) < 0.5 and float(now[k]) >= 0.5 and float(now[k]) < 1.0:
