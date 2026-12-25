@@ -105,10 +105,16 @@ static func make(like: Dictionary) -> Dictionary:
 		out[k] = [] if v is Array else ({} if v is Dictionary else v)
 	var all: Array = []
 	var by := {}
-	for id in NODES:
-		var n: Array = NODES[id]
+	# (SWIPE AND HOLD, aimed.gd ON: The Maw, his big move's stone: big_talents.gd)
+	const Big := preload("res://scripts/big_talents.gd")
+	var nodes := NODES
+	if Big.Aimed.ON:
+		nodes = NODES.duplicate()
+		nodes["bigmaw"] = Big.DEMON_TWIG
+	for id in nodes:
+		var n: Array = nodes[id]
 		var t := {"id": id, "name": n[0], "path": n[1], "at": (n[2] as Array).duplicate(), "from": (n[3] as Array).duplicate(), "joined": (n[3] as Array).duplicate(),
-			"big": n[4], "text": n[5], "word": null, "mods": [], "remade": false, "pick": null, "works": true, "rows": RUNES[id]}
+			"big": n[4], "text": n[5], "word": null, "mods": [], "remade": false, "pick": null, "works": true, "rows": RUNES.get(id, Big.DEMON_RUNE)}
 		all.append(t)
 		by[id] = t
 	for t in all:

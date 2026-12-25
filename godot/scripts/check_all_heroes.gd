@@ -106,6 +106,11 @@ func _switches(on: bool) -> void:
 	h.HERO_GLOW_BEHIND = on
 	preload("res://scripts/baked_hero.gd").MAGE_ANEW = on
 	preload("res://scripts/warrior_anew.gd").ON = on
+	preload("res://scripts/warrior_moves.gd").ON = on
+	preload("res://scripts/baked_hero.gd").BRAWLER_ANEW = on
+	preload("res://scripts/heroes/tinkerer_anew.gd").ON = on
+	preload("res://scripts/swipe_true.gd").ON = on
+	preload("res://scripts/attack_kit.gd").ON = on
 	Talents.D = {}
 	Talents.ready_up()
 
@@ -345,7 +350,11 @@ const Baked := preload("res://scripts/baked_hero.gd")
 func _is_anew(c: String) -> bool:
 	match c:
 		"warrior":
-			return preload("res://scripts/warrior_anew.gd").ON
+			return preload("res://scripts/warrior_anew.gd").ON or preload("res://scripts/warrior_moves.gd").ON
+		"brawler":
+			return Baked.BRAWLER_ANEW
+		"tinkerer":
+			return preload("res://scripts/heroes/tinkerer_anew.gd").ON
 		"ranger":
 			return h.RANGER_ANEW
 		"mage":
@@ -356,7 +365,7 @@ func _is_anew(c: String) -> bool:
 
 
 func _new_path(p: String) -> bool:
-	return p.contains("anew") or p.contains("demon-card")
+	return p.contains("anew") or p.contains("demon-card") or p.contains("-moves")
 
 
 ## The sheets of these pictures, each once: {"mb", "n", "wrong"} (`wrong`: those not of the painting he is to be seen in).

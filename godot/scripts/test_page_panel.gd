@@ -12,6 +12,8 @@ var main
 var T := {}
 var P := {}
 ## the rows chosen, by their ids; how far the list is scrolled; whether the heroes' list is up; the line at the foot; saved, and to be begun anew
+## (THE MENUS PAINTED ANEW, slate.gd ON: pages_anew.gd)
+const Pages := preload("res://scripts/pages_anew.gd")
 var rows: Array = []
 var scroll := 0.0
 var heroes := false
@@ -103,15 +105,10 @@ func do(what: String, id := "") -> void:
 	main.sfx.play("click")
 	match what:
 		"row":
-			if rows.has(id):
-				rows.erase(id)
-			else:
-				rows.append(id)
-				# (the crowds come on with the new way to play; their own row turns them off again)
-				if id == "run" and not rows.has("crowds"):
-					rows.append("crowds")
+			var got: Array = TestPage.pressed(rows, id)
+			rows = got[0]
 			saved = false
-			say = ""
+			say = "" if got[1].is_empty() else "Also turned %s: %s." % ["on" if rows.has(id) else "off", ", ".join(got[1].map(TestPage.name_of))]
 		"heroes":
 			heroes = true
 			scroll = 0.0
@@ -120,6 +117,8 @@ func do(what: String, id := "") -> void:
 			say = ("%s is in the test game too, as a copy. Your real one is not touched." % _name(id)) if TestPage.bring(id) else "That did not work. Nothing was changed."
 		"start":
 			_start()
+		"bosses":
+			_bosses()
 		"back":
 			if heroes:
 				heroes = false
@@ -144,6 +143,17 @@ func _start() -> void:
 	say = "Saved. Now close the game (swipe it away) and open it again."
 
 
+## A BOSS FOUGHT AT ONCE (boss_list.gd, boss_fight.gd): any of them, in his own hall, with any hero; with what is on NOW, so what was only just pressed
+## is started with first.
+func _bosses() -> void:
+	var now := TestPage.chosen()
+	if rows.size() != now.size() or not rows.all(func(q): return now.has(q)):
+		say = "START WITH THESE first: a boss is fought with what the game was started with."
+		return
+	close()
+	preload("res://scripts/boss_door.gd").list_for(main)
+
+
 func close() -> void:
 	var layer = main.door_list
 	main.door_list = null
@@ -155,6 +165,8 @@ func close() -> void:
 
 ## Where things are, game pixels: the panel, the lines, the buttons {do, id, r, ...}.
 func layout() -> Dictionary:
+	if Pages.sideways(self):
+		return Pages.test_lay(self)
 	var W := floorf(size.x / 2.0)
 	var Hh := floorf(size.y / 2.0)
 	var S: Dictionary = main.safe_insets()
@@ -191,7 +203,7 @@ func layout() -> Dictionary:
 		for i in list.size():
 			out["buttons"].append({"do": "row", "id": list[i][0], "row": list[i], "r": Rect2(view.position.x, y0 + i * rh - scroll, wide, rh - 3.0)})
 	var bx := x0 + 6.0
-	for b in [["back", "BACK", 62.0]] + ([] if heroes else [["heroes", "BRING A HERO OVER", 126.0]]):
+	for b in [["back", "BACK", 48.0]] + ([] if heroes else [["heroes", "BRING A HERO OVER", 122.0], ["bosses", "FIGHT A BOSS", 94.0]]):
 		out["buttons"].append({"do": b[0], "label": b[1], "r": Rect2(bx, foot, b[2], 26.0)})
 		bx += float(b[2]) + 5.0
 	if not heroes:
@@ -210,6 +222,9 @@ func _box(r: Rect2, fill: Color, edge: Color, on: CanvasItem = self) -> void:
 
 
 func _draw() -> void:
+	if Pages.sideways(self):
+		Pages.test_back(self)
+		return
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
 	var L := layout()
 	_rect(0, 0, floorf(size.x / 2.0) + 1.0, floorf(size.y / 2.0) + 1.0, Color(T["ink"], 0.78))
@@ -235,6 +250,9 @@ func _draw() -> void:
 
 ## The list, scrolled, on its own glass.
 func _draw_list() -> void:
+	if Pages.sideways(self):
+		Pages.test_list(self)
+		return
 	var L := layout()
 	var v: Rect2 = L["list"]
 	_list.position = v.position * 2.0

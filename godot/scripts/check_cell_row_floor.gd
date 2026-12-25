@@ -14,6 +14,8 @@ const CellRow := preload("res://scripts/cell_row.gd")
 const Iso := preload("res://scripts/iso.gd")
 const Keybearers := preload("res://scripts/keybearers.gd")
 const Turnkey := preload("res://scripts/turnkey.gd")
+## (painted anew he has a pace and irons of his own: check_turnkey_anew.gd)
+const TurnkeyNew := preload("res://scripts/turnkey_anew.gd")
 
 var M
 var h
@@ -36,6 +38,7 @@ var most_near := 0
 var glow_in := 0
 var glow_shown_in := 0
 var out_shown_in := 0
+var out_who: Array = []
 
 
 func _line(ok: bool, what: String) -> void:
@@ -104,8 +107,13 @@ func _watch() -> void:
 				glow_shown_in += 1
 				break
 		for m in M._monsters.list:
-			if is_instance_valid(m) and not m.dead and m.visible and not CR.rect.has_point(Vector2i(floori(m.world.x), floori(m.world.y))):
+			# (those on the ground seen through its ways out, `apron`, are rightly seen: cell_row.gd _step_floor)
+			var mk: Vector2i = Vector2i(floori(m.world.x), floori(m.world.y)) if is_instance_valid(m) else Vector2i.ZERO
+			if is_instance_valid(m) and not m.dead and m.visible and not CR.rect.has_point(mk) and not int(CR.apron.get(mk, CellRow.APRON)) < CellRow.APRON - 1:
 				out_shown_in += 1
+				var who := "%s at %.0f,%.0f" % [m.title, m.world.x, m.world.y]
+				if not out_who.has(who):
+					out_who.append(who)
 				break
 	if not CR.irons.is_empty() and irons_seen.find(str(CR.irons["state"])) < 0:
 		irons_seen += str(CR.irons["state"]) + " "
@@ -116,6 +124,9 @@ func _watch() -> void:
 			continue
 		var tx := floori(m.world.x)
 		var ty := floori(m.world.y)
+		# (floor 2's wall climbers are no monsters of the row: they wait behind the wall over it, above everything, till he is in their yard)
+		if m.h2 != null and m.h2.has_method("aloft") and m.h2.aloft(m):
+			continue
 		if CR.rect.has_point(Vector2i(tx, ty)) and not M.map.walkable(tx, ty) and stuck.size() < 6:
 			stuck.append("%s at %.1f,%.1f" % [m.title, m.world.x, m.world.y])
 		if m.state != "sleep" and m.world.distance_to(h.world) < 3.0:
@@ -305,7 +316,7 @@ func run(main, hero, d: String) -> void:
 	_line(held_ok and CR.R["cells"][0]["what"] == "irons" and int(CR.R["cells"][0]["n"]) == 2,
 		"each cell's prisoners shut in it, asleep, out of reach, its door shut: %s" % [", ".join(table)])
 	var tk = _turnkey()
-	_line(tk != null and tk.title == CellRow.TURNKEY_NAME_SHOWN and absf(tk.max_life - 89.0) < 1.0 and absf(tk.dmg_min - 10.248) < 0.01 and absf(tk.speed - 1.6) < 0.01 and tk.rarity == "leader",
+	_line(tk != null and tk.title == CellRow.TURNKEY_NAME_SHOWN and absf(tk.max_life - 89.0) < 1.0 and absf(tk.dmg_min - 10.248) < 0.01 and absf(tk.speed - (3.0 if TurnkeyNew.TURNKEY_ANEW else 1.6)) < 0.01 and tk.rarity == "leader",
 		"the turnkey: %s, life %s, blow %.1f to %.1f, pace %s, %s, his warders %d" % [tk.title if tk else "-", tk.max_life if tk else 0, tk.dmg_min if tk else 0, tk.dmg_max if tk else 0, tk.speed if tk else 0, tk.rarity if tk else "", M._monsters.list.filter(func(o): return is_instance_valid(o) and tk != null and o.pack_id == tk.pack_id and o != tk).size()])
 	# THE YARD AND THE HEADSMAN AS TODAY
 	var ob: Dictionary = (old_mon["monsters"] as Array).filter(func(m): return m.get("boss", false))[0]
@@ -423,8 +434,8 @@ func _walkthrough(CR, W: int) -> void:
 	for gs in M.look._glows1:
 		if is_instance_valid(gs) and gs.visible:
 			glows_back += 1
-	_line(glow_in > 0 and glow_shown_in == 0 and glows_back == M.look._glows1.size() and M.look._glows1.size() > 0 and out_shown_in == 0,
-		"the courtyards' glows hidden while he is inside the row (%d frames inside, %d with one shown), all %d shown again once he is out (%d); no monster outside its block shown while he is in it (%d frames with one)" % [glow_in, glow_shown_in, M.look._glows1.size(), glows_back, out_shown_in])
+	_line(glow_in > 0 and glow_shown_in == 0 and glows_back == M.look._glows1.size() and (M.look._glows1.size() > 0 or M.look.anew != null) and out_shown_in == 0,
+		"the courtyards' glows hidden while he is inside the row (%d frames inside, %d with one shown), all %d shown again once he is out (%d); no monster outside its block shown while he is in it (%d frames with one%s)" % [glow_in, glow_shown_in, M.look._glows1.size(), glows_back, out_shown_in, "" if out_who.is_empty() else ": " + str(out_who)])
 	h.auto_attack = false
 	var far: Array = []
 	for k in banged:
@@ -445,7 +456,7 @@ func _walkthrough(CR, W: int) -> void:
 			else:
 				out += 1
 	_line(still_in == 0 and out == 17, "every prisoner came out: %d out, %d still in" % [out, still_in])
-	_line(irons_seen.find("fly") >= 0, "his irons thrown: %s" % irons_seen)
+	_line(TurnkeyNew.TURNKEY_ANEW or irons_seen.find("fly") >= 0, "his irons thrown: %s" % irons_seen)
 	_line(stuck.is_empty(), "no monster of the row in a wall or a shut door: %s" % ["none" if stuck.is_empty() else str(stuck)])
 	print("CELLROWFLOOR the most of the row awake within 3 tiles of him at once: %d; film %d frames at 15 a second" % [most_near, _fi])
 	var f := FileAccess.open(_fdir + "/captions.txt", FileAccess.WRITE)

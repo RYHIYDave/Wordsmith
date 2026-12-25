@@ -30,6 +30,7 @@
 extends Control
 
 const Ink := preload("res://scripts/ink.gd")
+const SixPics := preload("res://scripts/heroes/six_pics.gd")
 
 signal picked(cls: String, mode: String)
 signal back
@@ -83,6 +84,9 @@ var no_mode := false
 ## (ONE LIFE, one_life.gd: the line that says so shown; no mode)
 var one_life := false
 const OneLife := preload("res://scripts/one_life.gd")
+## (THE MENUS PAINTED ANEW, slate.gd ON: where things are and how they look: cards_anew.gd)
+const Anew := preload("res://scripts/cards_anew.gd")
+var _nu = null
 ## (A SAVE EACH, its switch on: the heroes who have a save, <cls> -> his line in the start screen's words ("level 7, dungeon 3"); a
 ## saved hero chosen, CONFIRM reads CONTINUE and START OVER stands beside it, through `over_gate` (title.gd: pressed twice))
 var saves := {}
@@ -95,7 +99,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	D = JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/clips.json"))
+	D = JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/heroes/clips.json"))
 	K = D["cards"]
 	# (THE TINKERER A TURRET HERO: her words, and what she does on her card: heroes/tinkerer_card.gd)
 	if TinkCard.TK.TINK_TURRETS:
@@ -104,13 +108,15 @@ func _ready() -> void:
 	H = JSON.parse_string(FileAccess.get_file_as_string("res://assets/hud/hud.json"))
 	if DemonHero.on():
 		_demon_in()
+	if Six.on():
+		SixCards.cards_in(self)
 	for k in H["theme"]:
 		T[k] = Color(H["theme"][k])
 	for k in H["palette"]:
 		var v = H["palette"][k]
 		if v is String and v.begins_with("#"):
 			P[k] = Color(v)
-	_hud = load("res://assets/hud/hud.png")
+	_hud = load(preload("res://scripts/items_anew.gd").file("res://assets/hud/hud.png"))
 	# (THE WORDS THE PAID HEROES UNLOCK, class_words.gd, its switch on: Smoking's and Charging's stones, for their lines on the cards)
 	if ClassWords.on():
 		var cp: Array = H["pics"].get("word:culling", [0, 0, 24, 24, 12, 20])
@@ -124,7 +130,7 @@ func _ready() -> void:
 	for c in K["order"]:
 		# (THE RANGER PAINTED ANEW, hero.gd RANGER_ANEW: his card a small group of its own)
 		var anew: bool = c == "ranger" and preload("res://scripts/hero.gd").RANGER_ANEW
-		_art[c] = BakedHero.new("res://assets/heroes", "demon-card" if c == "demon" else ("ranger_anew-card" if anew else "cards"), "card", c)
+		_art[c] = SixCards.art(c) if Six.is_six(c) else BakedHero.new("res://assets/heroes", "demon-card" if c == "demon" else ("ranger_anew-card" if anew else "cards"), "card", c)
 		_fig[c] = _new_fig()
 		# (THE WARRIOR PAINTED ANEW, warrior_anew.gd: his scarf in the paint his pictures ask for)
 		_fig[c]["tails"].wear(_art[c].tail_looks)
@@ -144,6 +150,9 @@ func _ready() -> void:
 			root.add_child(n)
 			L[part] = n
 		_layers[c] = L
+	if Anew.S.ON:
+		_nu = Anew.new(self)
+		_nu.layers()
 	_front = Control.new()
 	_front.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_front.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -159,6 +168,9 @@ func _ready() -> void:
 ## his, after the others, so that no save is out of reach. WHAT IS BOUGHT is as it was, the Warlock's product (shop.gd FOR_SALE, PRODUCTS,
 ## PRICE): the Demon's card asks the shop as the Warlock (SHOP_AS) till it is settled what a buyer gets.
 const DemonHero := preload("res://scripts/heroes/demon.gd")
+## (THE SIX NEW HEROES: twelve cards, a layout and a drawing of their own: heroes/six_cards.gd)
+const Six := preload("res://scripts/heroes/six.gd")
+const SixCards := preload("res://scripts/heroes/six_cards.gd")
 const SHOP_AS := {"demon": "warlock"}
 
 
@@ -382,7 +394,13 @@ func _safe() -> Dictionary:
 	return {"l": 0.0, "t": 0.0, "r": 0.0, "b": 0.0}
 
 
+func _anew() -> bool:
+	return _nu != null and Anew.on(size)
+
+
 func _layout() -> Dictionary:
+	if _anew():
+		return _nu.lay()
 	var W := _W()
 	var Hh := _H()
 	var S := _safe()
@@ -391,12 +409,12 @@ func _layout() -> Dictionary:
 	# (the buttons' row, above the home bar)
 	var foot: float = Hh - float(S["b"])
 	var ids: Array = K["order"]
-	var across := mini(3, ids.size())
+	var across := mini(3, ids.size()) if not Six.on() or Ws < 400.0 else ceili(ids.size() / 2.0)
 	var rows := ceili(float(ids.size()) / across)
 	var gap := 4.0
 	var y0 := 6.0 + 9.0 * _big() + 11.0
 	var cw := minf(168.0, floorf((Ws - 12.0 - gap * (across - 1)) / across))
-	var ch := minf(96.0, floorf((foot - 22.0 - 12.0 - y0 - gap * (rows - 1)) / rows))
+	var ch := minf(120.0 if Six.on() else 96.0, floorf((foot - 22.0 - 12.0 - y0 - gap * (rows - 1)) / rows))
 	var total := cw * across + gap * (across - 1)
 	var x0 := sl + floorf((Ws - total) / 2.0)
 	var cards: Array = []
@@ -519,7 +537,8 @@ func _process(dt: float) -> void:
 	# (the cards just come on screen: none chosen yet, each hero's figure from the start)
 	var fresh := t - _seen > 0.5 or t < _seen
 	if fresh:
-		chosen = ""
+		# (MENUS_ANEW: the first of them, or the one with a save, stands in the light from the start; CONFIRM is still asked)
+		chosen = "" if not _anew() else (str(ids[0]) if saves.is_empty() else str(ids.filter(func(c): return saves.has(c)).front()) if ids.any(func(c): return saves.has(c)) else str(ids[0]))
 		for i in ids.size():
 			_reset(_fig[ids[i]], 1.5 + i * 2.6, i, 4.2)
 	var fdt := 0.0 if fresh else t - _seen
@@ -607,13 +626,24 @@ func _process(dt: float) -> void:
 		var fx := r.position.x + floorf(port_w / 2.0) + (8.0 if c == "warlock" else (3.0 if c == "demon" else 0.0))
 		# (the Demon, whose claws stand before him, a little higher)
 		var fy := r.position.y + r.size.y - (13.0 if c == "demon" else 4.0)
+		if Six.on():
+			var foot := SixCards.foot(r, c)
+			fx = foot.x
+			fy = foot.y
 		var Ly: Dictionary = _layers[c]
 		Ly["clip"].position = (r.position + Vector2(1, 1)) * 2.0
 		Ly["clip"].size = (r.size - Vector2(2, 2)) * 2.0
 		Ly["root"].position = (Vector2(fx, fy) - r.position - Vector2(1, 1)) * 2.0
 		Ly["root"].scale = Vector2(1, 1)
+		if _anew():
+			_nu.place(r, c, Ly)
 		for part_ in ["aura", "body", "lights"]:
 			Ly[part_].queue_redraw()
+	if _nu != null:
+		if _anew():
+			_nu.step(L)
+		else:
+			_nu.big["clip"].visible = false
 	_back.queue_redraw()
 	_front.queue_redraw()
 
@@ -653,6 +683,9 @@ func _button(ci: CanvasItem, r: Rect2, label: String, opts := {}) -> void:
 
 func _draw_back() -> void:
 	var ci := _back
+	if _anew():
+		_nu.back_of(ci, _layout())
+		return
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
 	var W := _W()
 	var Hh := _H()
@@ -692,6 +725,9 @@ func _draw_back() -> void:
 
 func _draw_front() -> void:
 	var ci := _front
+	if _anew():
+		_nu.front_of(ci, _layout())
+		return
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
 	var W := _W()
 	var Hh := _H()
@@ -705,6 +741,9 @@ func _draw_front() -> void:
 		var c: String = ids[i]
 		var cl: Dictionary = K["classes"][c]
 		var r: Rect2 = L["cards"][i]
+		if Six.on():
+			SixCards.draw(self, ci, c, r)
+			continue
 		var x := r.position.x
 		var cy := r.position.y
 		var cw := r.size.x
@@ -732,10 +771,13 @@ func _draw_front() -> void:
 		for sk in kit:
 			_box(ci, ix, icons_y, slot, slot, T["slot"], T["edgeHi"])
 			var pic: Array = H["pics"].get("ability:" + ("contraption" if _tink != null and str(sk["id"]) == "vialtoss" else str(sk["icon"])), [])
+			var six := pic.is_empty()
+			if six:
+				pic = SixPics.at("ability:" + str(sk["icon"]))
 			if not pic.is_empty():
 				var iw := float(pic[2]) / 2.0
 				var ih := float(pic[3]) / 2.0
-				ci.draw_texture_rect_region(_hud, Rect2(ix + floorf((slot - iw) / 2.0), icons_y + floorf((slot - ih) / 2.0), iw, ih), Rect2(pic[0], pic[1], pic[2], pic[3]))
+				ci.draw_texture_rect_region(SixPics.tex() if six else _hud, Rect2(ix + floorf((slot - iw) / 2.0), icons_y + floorf((slot - ih) / 2.0), iw, ih), Rect2(pic[0], pic[1], pic[2], pic[3]))
 			ix += slot + 4.0
 		var A: Dictionary = cl["attrs"]
 		_text(ci, "STR %d DEX %d INT %d" % [int(A["str"]), int(A["dex"]), int(A["int"])], tx, attrs_y, T["dim"], {"align": "center", "font": "small"})
@@ -935,7 +977,7 @@ func _demon_ring(part: String, n: Node2D, gone: float) -> void:
 		return
 	if _dfire == null:
 		_dfire = load("res://assets/heroes/demon_fire.png")
-		_dpics = JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/demon_fire.json"))["pics"]
+		_dpics = JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/heroes/demon_fire.json"))["pics"]
 	var mine: bool = not entering.is_empty() and entering["cls"] == "demon"
 	var k := smoothstep(0.3, 0.55, float(entering["t"])) if mine else 0.0
 	if k <= 0.0:

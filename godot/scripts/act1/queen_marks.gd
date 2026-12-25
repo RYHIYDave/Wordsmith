@@ -21,6 +21,8 @@ const Iso := preload("res://scripts/iso.gd")
 const A1 := preload("res://scripts/act1/act1.gd")
 const QR := preload("res://scripts/act1/queen.gd")
 const BG := preload("res://scripts/act1/boss_ground.gd")
+## (SHE PAINTED ANEW, off: queen_anew.gd)
+const Anew2 := preload("res://scripts/act1/queen_anew.gd")
 const FmPaint := preload("res://scripts/fm_paint.gd")
 
 ## (art/mkit.ts FLAME; the painters' white, scorched rock and ink)
@@ -42,6 +44,8 @@ static func step(P, p: Dictionary, _dt: float) -> bool:
 		"queen:marks":
 			if src == null or not is_instance_valid(src) or src.dead or src.state != "act" or src.h2.act == null or not is_same(src.h2.act, p.get("act")):
 				return false
+		"queen:loose":
+			return Anew2.loose_step(p, _dt)
 		"queen:eclipse":
 			var E: Dictionary = QR.ECLIPSE
 			# (her death ends it, his “Start all that”, 22 Nov 2026, to the list's “The Carrion Queen's Eclipse goes on after she dies”:
@@ -83,7 +87,10 @@ static func step(P, p: Dictionary, _dt: float) -> bool:
 				if struck and A1.open_to(hero):
 					# (her flock out of the dark, again and again while it lasts: BOSSES HIT HARDER, as today)
 					P._hurt(p, p["dmg"], to, "", true)
-				P.sfx.play("swing", linear_to_db(0.6))
+				if preload("res://scripts/act1/queen_anew.gd").QUEEN_ANEW:
+					P.sfx.play("cq_birddive", 0.0)
+				else:
+					P.sfx.play("swing", linear_to_db(0.6))
 	return float(p["t"]) < float(p["dur"])
 
 
@@ -110,10 +117,19 @@ static func stands(P, p: Dictionary) -> void:
 		s.centered = false
 		var mat := ShaderMaterial.new()
 		mat.shader = _bury_shader()
+		# (painted anew her pictures are places in a list of colours)
+		if fig.name == Anew2.DRAWN:
+			mat.set_shader_parameter("listed", true)
+			mat.set_shader_parameter("behind", not back)
+			mat.set_shader_parameter("ink", Anew2.inks_of(fig.name))
 		s.material = mat
 		P.stands.add_child(s)
 		p["fx_stand"] = s
+	s.visible = fig.name != Anew2.DRAWN or t < Anew2.GONE
 	var at := Vector2(p["x"], p["y"])
+	if fig.name == Anew2.DRAWN:
+		at = Anew2.fall_at(P, p, t)
+		Anew2.fall_lean(P, p, t)
 	var scr := Iso.to_screen(at.x, at.y)
 	var depth := at.x + at.y
 	var tex: AtlasTexture = fr["tex"]
@@ -123,7 +139,7 @@ static func stands(P, p: Dictionary) -> void:
 	s.position = Vector2(scr.x, depth * 16.0)
 	s.offset = fr["offset"] + Vector2(0.0, (scr.y - depth * 16.0) / float(fr["scale"]))
 	var m: ShaderMaterial = s.material
-	var bury: bool = not back and t >= OVER
+	var bury: bool = not back and t >= OVER and not (fig.name == Anew2.DRAWN and Anew2.clear(p))
 	m.set_shader_parameter("bury", bury)
 	if bury:
 		var g := BG.of(P.map.depth)
@@ -134,11 +150,12 @@ static func stands(P, p: Dictionary) -> void:
 		m.set_shader_parameter("anchor", Vector2(off.x + w if fr["flip"] else -off.x, -off.y))
 		m.set_shader_parameter("flip", fr["flip"])
 		m.set_shader_parameter("at", at)
-		m.set_shader_parameter("edge", 64.0 * EDGE)
+		m.set_shader_parameter("edge", 64.0 * (EDGE - (Anew2.drift(t) if fig.name == Anew2.DRAWN else 0.0)))
 		var D = g.get("drop")
 		if D != null:
 			m.set_shader_parameter("box", Vector4(D["dx0"], D["dy0"], D["dw"], D["dh"]))
 			m.set_shader_parameter("drop", _drop_tex(P.map.depth, D))
+			m.set_shader_parameter("drop_soft", _drop_tex(P.map.depth, D))
 			m.set_shader_parameter("has_drop", true)
 		else:
 			m.set_shader_parameter("has_drop", false)
@@ -154,6 +171,9 @@ static func _bury_shader() -> Shader:
 		_shader = Shader.new()
 		_shader.code = """
 shader_type canvas_item;
+uniform bool listed = false;
+uniform bool behind = false;
+uniform sampler2D ink : filter_nearest, repeat_disable;
 uniform bool bury = false;
 uniform vec2 sheet;
 uniform vec4 region;
@@ -164,8 +184,12 @@ uniform float edge;
 uniform bool has_drop = false;
 uniform vec4 box;
 uniform sampler2D drop : filter_nearest;
+uniform sampler2D drop_soft : filter_linear;
 void fragment() {
 	vec4 c = texture(TEXTURE, UV);
+	if (listed) {
+		c = texelFetch(ink, ivec2(int(c.r * 255.0 + 0.5), 0), 0);
+	}
 	if (bury && c.a > 0.0) {
 		vec2 px = floor(UV * sheet) - region.xy;
 		float dx = px.x + 0.5 - anchor.x;
@@ -179,6 +203,24 @@ void fragment() {
 				vec2 cell = floor(w) - box.xy;
 				if (cell.x >= 0.0 && cell.y >= 0.0 && cell.x < box.z && cell.y < box.w) {
 					is_drop = texture(drop, (cell + 0.5) / box.zw).r > 0.5;
+				}
+			}
+			// (the rock's edge is drawn through the middle of its last tiles, not round their corners)
+			if (listed && has_drop) {
+				is_drop = texture(drop_soft, (w - box.xy) / box.zw).r > 0.3;
+			}
+			// (painted anew she is longer in the drop behind the ledge: where rock stands anywhere up the screen from here to the edge, its face is before her)
+			if (behind && has_drop) {
+				for (int i = 1; i < 90 && is_drop; i++) {
+					float dy2 = dy - 6.0 * float(i);
+					if (16.0 * dx + 32.0 * dy2 + 16.0 * edge <= 0.0) {
+						break;
+					}
+					float gy2 = floor(dy2 / 2.0);
+					vec2 cell = at + vec2((gx / 16.0 + gy2 / 8.0) / 2.0, (gy2 / 8.0 - gx / 16.0) / 2.0) - box.xy;
+					if (cell.x >= 0.0 && cell.y >= 0.0 && cell.x < box.z && cell.y < box.w && texture(drop_soft, cell / box.zw).r <= 0.3) {
+						is_drop = false;
+					}
 				}
 			}
 			if (!is_drop) {
@@ -288,6 +330,9 @@ static func draw(P, p: Dictionary) -> void:
 			var T: float = src.h2.act["t"]
 			var aim := atan2(src.face.y, src.face.x)
 			var id: String = a["id"]
+			if Anew2.QUEEN_ANEW:
+				Anew2.marks(P, QR, id, src.world, aim, T)
+				return
 			if T >= float(QR.DIVE["hit"]) + 0.05:
 				return
 			var out: Array = []
@@ -298,20 +343,32 @@ static func draw(P, p: Dictionary) -> void:
 			elif id == "queen:dive" or (id == "queen:home" and T >= (float(QR.DIVE["up"][0]) + float(QR.DIVE["up"][1])) / 2.0):
 				_dive_marks(out, aim, T)
 			_lay(P, src.world, out)
+		"queen:loose":
+			Anew2.loose_floor(P, QR, p)
+		"queen:puff":
+			Anew2.dust(P, Iso.to_screen(at.x, at.y), t / 0.6, 130.0, 22, 210)
 		"queen:burst":
 			# (her crater, and the half of the rock's burst behind where she struck: the game's film, its floor point where her
 			# talons struck)
-			if P.has_film("qn_burst"):
+			if Anew2.QUEEN_ANEW:
+				Anew2.burst(P, at, float(p["b"]), Anew2.R, t, Anew2.CRATER)
+			elif P.has_film("qn_burst"):
 				P._film_floor("qn_burst", t, at + Vector2(cos(float(p["b"])), sin(float(p["b"]))) * float(QR.DIVE["at"]))
 		"queen:eclipse":
 			# (each pool's rim, where it is)
 			for q in QR.pools_of(p):
+				if Anew2.QUEEN_ANEW:
+					Anew2.pool(P, q, t)
+					continue
 				var out: Array = []
 				_pool_rims(out, q, t)
 				_lay(P, Vector2(q["x"], q["y"]), out)
 		"queen:vdive":
 			var E: Dictionary = QR.ECLIPSE
 			var k := minf(1.0, (t + float(E["warn"])) / float(E["warn"]))
+			if Anew2.QUEEN_ANEW:
+				Anew2.flock(P, QR, at, Vector2(p["b"], p["c"]), k, t if t >= 0.0 else -1.0)
+				return
 			var out: Array = []
 			_vulture_line(out, Vector2(float(p["b"]) - at.x, float(p["c"]) - at.y), Vector2.ZERO, k, t if t >= 0.0 else -1.0)
 			_lay(P, at, out)
@@ -322,9 +379,16 @@ static func draw(P, p: Dictionary) -> void:
 static func air(P, c: CanvasItem, p: Dictionary) -> void:
 	var t: float = p["t"]
 	match str(p["a1"]):
+		"queen:loose":
+			Anew2.loose_air(c, QR, p)
+		"queen:fall":
+			if Anew2.QUEEN_ANEW:
+				Anew2.feathers_up(c, Anew2.fall_at(P, p, 9.0), Vector2(p["fx"], p["fy"]), t)
 		"queen:burst":
 			# (the half of the rock's burst before where she struck, over the figures)
-			if P.has_film("qn_burst"):
+			if Anew2.QUEEN_ANEW:
+				Anew2.burst_air(c, Vector2(p["x"], p["y"]), t, Anew2.CRATER)
+			elif P.has_film("qn_burst"):
 				var at := Vector2(p["x"], p["y"]) + Vector2(cos(float(p["b"])), sin(float(p["b"]))) * float(QR.DIVE["at"])
 				P._film_pic(c, "qn_burst", "air", P._film_frame("qn_burst", t), Iso.to_screen(at.x, at.y))
 		"queen:vdive":
@@ -351,13 +415,19 @@ static func air(P, c: CanvasItem, p: Dictionary) -> void:
 			c.draw_texture_rect(tex, Rect2(o.x + size.x, o.y, -size.x, size.y) if fr["flip"] else Rect2(o, size), false)
 
 
+## (where her talons struck, on the screen)
+static func _floor_at(p: Dictionary) -> Vector2:
+	return Iso.to_screen(float(p["x"]) + cos(float(p["b"])) * float(QR.DIVE["at"]), float(p["y"]) + sin(float(p["b"])) * float(QR.DIVE["at"]))
+
+
 static func spots(_P, _p: Dictionary) -> void:
 	pass
 
 
 ## (taken away before its time: nothing of hers is left in the floor)
 static func gone(_P, _p: Dictionary) -> void:
-	pass
+	if _p["a1"] == "queen:loose":
+		Anew2.loose_gone(_P)
 
 
 # --- her painters, brought over (art/carrion_queen_action_fx.ts): each lays whole game pixels, `out` [rect, colour] in picture

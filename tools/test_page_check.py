@@ -41,7 +41,7 @@ if '--upright' in sys.argv: sys.exit()
 step('test'); step('real')
 t = f'{u}/test'
 print('TESTPAGE the test folder:', sorted(os.listdir(t)))
-rows = ['run', 'crowds', 'paint', 'demon', 'turrets', 'cards']
+rows = ['all', 'run', 'crowds', 'swipehold', 'paint', 'heroes6', 'melds', 'floors', 'town', 'items', 'menus', 'fights', 'monsters']
 json.dump({'rows': rows, 'starts': 2}, open(f'{t}/on.json', 'w')); step('broken')
 json.dump({'rows': rows, 'starts': 0}, open(f'{t}/on.json', 'w')); step('gate', 0)
 if not SEEN:
@@ -52,7 +52,7 @@ if not SEEN:
     for i in range(90):
         if os.path.exists(f'{t}/again'): break
         time.sleep(1)
-    w = open(f'{t}/again').read() if os.path.exists(f'{t}/again') else 'it never came'; bad += 'demon' not in w
+    w = open(f'{t}/again').read() if os.path.exists(f'{t}/again') else 'it never came'; bad += 'paint' not in w
     time.sleep(8); screen.terminate()
-    print('TESTPAGE again', 'OK' if 'demon' in w else 'WRONG', 'opened again by itself:', w)
+    print('TESTPAGE again', 'OK' if 'paint' in w else 'WRONG', 'opened again by itself:', w)
 print(f'TESTPAGE ALL: {bad} WRONG')

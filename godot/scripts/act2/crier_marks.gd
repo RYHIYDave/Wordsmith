@@ -17,6 +17,8 @@ const A1 := preload("res://scripts/act1/act1.gd")
 const CR := preload("res://scripts/act2/crier.gd")
 const CP := preload("res://scripts/act2/crier_paint.gd")
 const MK := preload("res://scripts/act2/marks11.gd")
+## (HE PAINTED ANEW, off: what he lays and sends out drawn by a file of its own)
+const New := preload("res://scripts/act2/crier_anew_marks.gd")
 ## (the word over him as the Hush takes his words: game.ts emit 'text' "Hushed", #9890b4)
 const HUSHED := Color("#9890b4")
 const MOVE_OF := {"crier:shout9": "crier:shout", "crier:decree": "crier:proclaim", "crier:call9": "crier:crowd"}
@@ -115,7 +117,7 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 
 
 static func stands(P, p: Dictionary) -> void:
-	if str(p["a1"]) != "crier:decree":
+	if str(p["a1"]) != "crier:decree" or New.mine(p):
 		return
 	# (the roll in the air, flung down from his hand)
 	var t: float = p["t"]
@@ -131,6 +133,9 @@ static func stands(P, p: Dictionary) -> void:
 
 ## On the floor, under the figures.
 static func draw(P, p: Dictionary) -> void:
+	if New.mine(p):
+		New.draw(P, p)
+		return
 	var t: float = p["t"]
 	var at := Vector2(p["x"], p["y"])
 	var base := (Iso.to_screen(at.x, at.y) / 2.0).round() * 2.0
@@ -182,8 +187,9 @@ static func _put(P, pic: Dictionary, base: Vector2) -> void:
 		P.draw_texture(pic["tex"], base + pic["at"])
 
 
-static func air(_P, _c: CanvasItem, _p: Dictionary) -> void:
-	pass
+static func air(P, c: CanvasItem, p: Dictionary) -> void:
+	if New.mine(p):
+		New.air(P, c, p)
 
 
 ## Their lights in the dark: the decree burning.

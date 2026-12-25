@@ -80,7 +80,7 @@ func run(main, hero, d: String) -> void:
 	# --- AFTER: CITY_TOWN_CLEAR on
 	await _into_camp(true)
 	var lay: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/campclear/layout.json"))
-	_line(M.place == "camp" and M.files_of("camp") == "campclear" and M.look != null and M.look.place == "campclear" and _walk_is(lay) and M.look._wb.size() > 0,
+	_line(M.place == "camp" and M.files_of("camp") == "campclear" and M.look != null and M.look.place == "campclear" and _walk_is(lay) and (M.look._wb.size() > 0 or M.prison_anew != null),
 		"ON: into the camp from the Fen's gate (%.1f, %.1f), its cleared files (%s), its look with the houses toward the eye standing whole: %d wall bits"
 		% [h.world.x, h.world.y, M.files_of("camp"), M.look._wb.size() if M.look != null else -1])
 	var after := _lanes()
@@ -146,7 +146,8 @@ func run(main, hero, d: String) -> void:
 	h.position = M.Iso.to_screen(behind.x, behind.y)
 	await M._wait(0.6)
 	var open_n: int = M.look.windows_open()
-	_line(open_n > 0, "behind the houses toward the eye at (%.1f, %.1f): %d of their bits opened round him" % [behind.x, behind.y, open_n])
+	# (THE CAMP PAINTED ANEW: a terrace, no house toward the eye: there he is seen whole)
+	_line(open_n > 0 if M.prison_anew == null else M.prison_anew._hid == 0.0, "behind the houses toward the eye at (%.1f, %.1f): %d of their bits opened round him" % [behind.x, behind.y, open_n])
 	# (the way on into the city, walked onto: floor 11)
 	var o = M.town.data.get("onward")
 	var ow := Vector2(o["x"], o["y"])

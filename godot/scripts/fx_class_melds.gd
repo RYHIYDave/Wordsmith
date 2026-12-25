@@ -331,7 +331,7 @@ func draw_floor(c: CanvasItem) -> void:
 	var t: float = fx.clock
 	if r != null:
 		# HIS CLOUDS OF THESE: the cloud's floor darkened through its area, a thick band of each meld's colour inside its edge
-		for cl in r.cw.clouds:
+		for cl in ([] if fx.kit.his() else r.cw.clouds):
 			var ids: Array = r._info(cl).get("melds", [])
 			if ids.is_empty():
 				continue
@@ -453,9 +453,11 @@ func draw_air(c: CanvasItem) -> void:
 			for m in h.monsters.list:
 				if is_instance_valid(m) and not m.dead and m.visible and m.world.distance_to(h.world) < 12.0:
 					_figs.append(Vector2(_sx(m.world.x, m.world.y), _sy(m.world.x, m.world.y)))
-		_air_clouds(c, r, t)
+		# (his clouds and whoever is smoked are of the melds' own stuff: fx_class_words.gd tick)
+		if not fx.kit.his():
+			_air_clouds(c, r, t)
+			_air_smoked(c, r, t)
 		_air_unstop(c, r, t)
-		_air_smoked(c, r, t)
 		# THE SPIRITS OF SMOKE (Censer): a thick wreath of smoke round each
 		for sp in r.hero.last.spirits:
 			if r.smoke_spirits.has(sp["id"]):

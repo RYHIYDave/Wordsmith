@@ -28,8 +28,10 @@ void vertex() { own = COLOR; world = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
 void fragment() {
 	for (int b = 0; b < n; b++) if (inside(world, b)) discard;
 	vec4 t = texture(TEXTURE, UV);
-	vec3 c = texelFetch(pal, ivec2(int(t.r * 255.0 + 0.5), 0), 0).rgb;
-	float a = t.a;
+	vec4 ink = texelFetch(pal, ivec2(int(t.r * 255.0 + 0.5), 0), 0);
+	vec3 c = ink.rgb;
+	// (a sheet of one byte a dot, the salt flat's, has its clearness in its list of colours; the others' are all whole there)
+	float a = t.a * ink.a;
 	if (sunk > 0.0) {
 		vec2 p = floor(UV / TEXTURE_PIXEL_SIZE) - part.xy;
 		float up = 1.0 - p.y / part.w;
@@ -45,8 +47,8 @@ const SANDS: Array[Color] = [Color("#8c5f68"), Color("#c48f5a"), Color("#e0b26c"
 static var _inks := {}
 
 
-## The colours of `figure`, for a picture of its own to be drawn with.
-static func ink(dir: String, figure: String) -> ShaderMaterial:
+## The colours of `figure`, for a picture of its own to be drawn with. `file`: their file's name, if it is not <figure>-pal.
+static func ink(dir: String, figure: String, file := "") -> ShaderMaterial:
 	if not _inks.has(figure):
 		var M := ShaderMaterial.new()
 		if _inks.is_empty():
@@ -55,7 +57,7 @@ static func ink(dir: String, figure: String) -> ShaderMaterial:
 			M.shader = sh
 		else:
 			M.shader = _inks.values()[0].shader
-		M.set_shader_parameter("pal", load("%s/%s-pal.png" % [dir, figure]))
+		M.set_shader_parameter("pal", load("%s/%s.png" % [dir, file if file != "" else figure + "-pal"]))
 		M.set_shader_parameter("sand", PackedVector3Array(SANDS.map(func(c): return Vector3(c.r, c.g, c.b))))
 		M.set_meta("figure", figure)
 		_inks[figure] = M
@@ -92,5 +94,7 @@ static func in_colour(img: Image, M: ShaderMaterial) -> Image:
 		for x in img.get_width():
 			var q := img.get_pixel(x, y)
 			if q.a > 0.0:
-				out.set_pixel(x, y, Color(pal.get_pixel(q.r8, 0), q.a))
+				# (as the shader has it: a sheet of one byte a dot has its clearness in its list, and without it the body is a solid box)
+				var c := pal.get_pixel(q.r8, 0)
+				out.set_pixel(x, y, Color(c, q.a * c.a))
 	return out

@@ -27,6 +27,8 @@ const Iso := preload("res://scripts/iso.gd")
 const GP := preload("res://scripts/act2/gp.gd")
 const A1 := preload("res://scripts/act1/act1.gd")
 const PR := preload("res://scripts/act3/princess.gd")
+## (THE PRINCESS PAINTED ANEW, off: what she sends out shown by a file of its own, what strikes as here: princess_anew_fx.gd)
+const PrincessFx := preload("res://scripts/princess_anew_fx.gd")
 
 ## (art/mkit.ts FLAME)
 const FLAME: Array[Color] = [Color("#7a1058"), Color("#c0206a"), Color("#ff4f8a"), Color("#ffb070"), Color("#fff0a0")]
@@ -281,6 +283,9 @@ static func _swan(P, which: String, f: Vector2, i: int) -> Array:
 
 
 static func stands(P, p: Dictionary) -> void:
+	if PrincessFx.on():
+		PrincessFx.stands(load("res://scripts/act3/pr_marks.gd"), P, p)
+		return
 	var t: float = p["t"]
 	var src = p.get("src")
 	match str(p["a1"]):
@@ -342,6 +347,9 @@ static func stands(P, p: Dictionary) -> void:
 # --- on the floor, under the figures ---
 
 static func draw(P, p: Dictionary) -> void:
+	if PrincessFx.on():
+		PrincessFx.draw(load("res://scripts/act3/pr_marks.gd"), P, p)
+		return
 	var t: float = p["t"]
 	var src = p.get("src")
 	match str(p["a1"]):
@@ -488,7 +496,8 @@ static func air(P, c: CanvasItem, p: Dictionary) -> void:
 		"princess:snare":
 			_snare_bar(c, p)
 		"princess:fall":
-			_flying_off(P, c, p)
+			if not PrincessFx.on():
+				_flying_off(P, c, p)
 
 
 ## THE CAGE'S LIFE, a bar under it: while it holds, until it is broken or withers.

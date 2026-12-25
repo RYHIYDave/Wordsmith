@@ -152,7 +152,8 @@ test('1. the switch off; nothing of the game imports the mock-up but what brings
   const BRINGS = /^(art\/act1_figs\/queen|game\/act1_rules\/queen|render\/act1_fx\/queen|render\/render)\.ts$/;
   for (const f0 of fs.readdirSync('src', { recursive: true })) {
     const name = f0.replace(/\\/g, '/');
-    if (!name.endsWith('.ts') || name.startsWith('dev') || name.startsWith('art/carrion_queen_action') || BRINGS.test(name)) continue;
+    // (nor she painted anew on these times, art/carrion_anew_moves.ts: drawn by tools/carrion_anew_bake.ts alone: tests/carrion_queen2.test.ts)
+    if (!name.endsWith('.ts') || name.startsWith('dev') || name.startsWith('art/carrion_queen_action') || name === 'art/carrion_anew_moves.ts' || BRINGS.test(name)) continue;
     assert.ok(!/from ['"][^'"]*carrion_queen_action(_fx)?['"]/.test(fs.readFileSync(`src/${f0}`, 'utf8')), `src/${name} imports the mock-up`);
   }
   for (const m of ['stand', 'walk', 'call', 'reel', 'dying']) {

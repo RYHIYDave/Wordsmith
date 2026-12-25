@@ -121,6 +121,9 @@ var _front: Control
 var _lex: Control
 var _press = null
 var _hits: Array = []
+## (THE MENUS PAINTED ANEW, slate.gd ON: this screen and its pages: pages_anew.gd)
+const Pages := preload("res://scripts/pages_anew.gd")
+var _wpics := {}
 
 
 func _ready() -> void:
@@ -128,7 +131,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	K = JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/clips.json"))["cards"]
+	K = JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/heroes/clips.json"))["cards"]
 	H = JSON.parse_string(FileAccess.get_file_as_string("res://assets/hud/hud.json"))
 	# (THE WORDS THE PAID HEROES UNLOCK and THE CLASS MELDS, their switches on: their lines in the Lexicon, what each grows with)
 	preload("res://scripts/class_words.gd").add_hud(H)
@@ -349,6 +352,9 @@ func layout() -> Dictionary:
 	var name_w := PF.width(str(K["title"]))
 	var big := 3 if name_w * 3.0 <= W - 12.0 and head_top >= 9.0 * 3.0 + 1.0 else 2
 	var name_y := maxf(3.0, maxf(floorf((head_top - 9.0 * big) / 2.0), head_top - 9.0 * big - NAME_GAP))
+	if Pages.wide(self):
+		rects = Pages.title_rects(self, count, menu_page)
+		rows_top = (rects[0] as Rect2).position.y
 	return {"lift": lift, "oy": oy, "ox": floorf((W - float(R["w"])) / 2.0), "rects": rects, "rowsTop": rows_top, "big": big, "nameY": name_y}
 
 
@@ -588,6 +594,9 @@ func _draw_front() -> void:
 		DiagPage.draw(self, _front)
 		return
 	var ci := _front
+	if Pages.wide(self):
+		Pages.title_front(self, ci, layout())
+		return
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
 	var W := _W()
 	var Hh := _H()
@@ -631,6 +640,8 @@ func _draw_front() -> void:
 ## Where the audio page puts things: the name and "Audio" over the sliders, each a row as wide as fits (at most 300), one under the
 ## other in the room between them and BACK; BACK at the foot on the left, as the level select's.
 func _audio_layout() -> Dictionary:
+	if Pages.wide(self):
+		return Pages.audio_lay(size)
 	var W := _W()
 	var Hh := _H()
 	var S := _safe()
@@ -694,6 +705,9 @@ func _audio_back() -> void:
 
 func _draw_audio() -> void:
 	var ci := _front
+	if Pages.wide(self):
+		Pages.audio(ci, size, _audio_layout(), func(i): return aud_drag == i or (aud_drag < 0 and _aud_keys and aud_sel == i), _pointer())
+		return
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
 	var W := _W()
 	var Hh := _H()
@@ -719,6 +733,8 @@ const LINE_STEP := 18.0
 ## Where the about page puts things: the name and "About" at the top as the audio page's; the text in a column under them, as wide
 ## as fits (at most 360), down to BACK at the foot on the left.
 func _about_layout() -> Dictionary:
+	if Pages.wide(self):
+		return Pages.about_lay(self)
 	var W := _W()
 	var Hh := _H()
 	var S := _safe()
@@ -789,6 +805,9 @@ func _draw_about() -> void:
 	var Hh := _H()
 	var L := _about_layout()
 	ab_scroll = clampf(ab_scroll, 0.0, float(L["most"]))
+	if Pages.wide(self):
+		Pages.about(self, ci)
+		return
 	# (over the picture put back into the dark, as the audio page)
 	_rect(ci, 0, 0, W, Hh, Color(Color(K["smithNight"]), 0.74))
 	_text(ci, str(K["title"]), floorf(W / 2.0), 6, T["text"], {"align": "center", "scale": L["big"], "shadow": T["call"]})
@@ -821,6 +840,8 @@ func _last_floor() -> int:
 
 ## Where the floors' page puts things: the lines over them, each row's name and its floors' buttons, BACK.
 func _floors_layout() -> Dictionary:
+	if Pages.wide(self):
+		return Pages.floors_lay(self)
 	var W := _W()
 	var Hh := _H()
 	var big := 3 if W >= 380.0 else 2
@@ -870,6 +891,9 @@ func _floors_press(p: Vector2) -> void:
 
 func _draw_floors() -> void:
 	var ci := _front
+	if Pages.wide(self):
+		Pages.floors(self, ci)
+		return
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
 	var W := _W()
 	var Hh := _H()
@@ -901,7 +925,19 @@ func _found(w: String) -> bool:
 	return main != null and bool(main.loot._know(w)["found"])
 
 
+## (MENUS_ANEW: the words' own pictures, for their stones)
+func _word_pics() -> Dictionary:
+	if _wpics.is_empty():
+		for k in main.loot.pics:
+			if str(k).begins_with("word:"):
+				var r: Rect2 = main.loot.pics[k]["rect"]
+				_wpics[k] = [r.position.x, r.position.y, r.size.x, r.size.y]
+	return _wpics
+
+
 func _lex_layout() -> Dictionary:
+	if Pages.wide(self):
+		return Pages.lex_lay(self)
 	var W := _W()
 	var Hh := _H()
 	var D: Dictionary = preload("res://scripts/words.gd").data()
@@ -970,6 +1006,8 @@ func _page_of(w: String) -> int:
 
 
 func _lex_press(p: Vector2) -> void:
+	if Pages.wide(self) and Pages.lex_press(self, p):
+		return
 	var L := _lex_layout()
 	if (L["close"] as Rect2).has_point(p):
 		lex_open = false
@@ -1013,6 +1051,9 @@ func _draw_lex() -> void:
 	if not lex_open or main == null:
 		return
 	var ci := _lex
+	if Pages.wide(self):
+		Pages.lex(self, ci)
+		return
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
 	var L := _lex_layout()
 	var px: float = L["px"]

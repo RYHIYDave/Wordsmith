@@ -4,15 +4,20 @@
 ## tools/warrior_anew_bake.mjs (assets/heroes/<group>-anew, assets/monsters/reflection*_anew), tools/warrior_anew_fx.ts (warrior_fx_anew).
 extends RefCounted
 
+const Moves := preload("res://scripts/warrior_moves.gd")
+
 static var ON := false
 
 
 ## The group of pictures a hero's group is read from (baked_hero.gd; `cls`, of a group of several heroes, which).
 static func group(g: String, cls := "") -> String:
+	# (THE WARRIOR MOVES ANEW, its own switch: his great sword's groups, painted anew too)
+	if Moves.ON and g in Moves.SWORDS:
+		return g + "-moves"
 	return g + "-anew" if ON and (g == "warrior" or g.begins_with("warrior-") or (g == "cards" and cls == "warrior")) else g
 
 
-## The file a monster's figure is read from (baked_figure.gd): his reflections of floor 18; and the Ranger's and the Mage's, each with its
+## The file a monster's figure is read from (baked_figure.gd): his reflections of floor 18; and the Ranger's, the Mage's and the Brawler's, each with its
 ## own hero's switch (hero.gd RANGER_ANEW, baked_hero.gd MAGE_ANEW; read as it is asked for: those scripts read this one).
 static func figure(f: String) -> String:
 	if not f.begins_with("reflection"):
@@ -25,6 +30,10 @@ static func figure(f: String) -> String:
 			anew = load("res://scripts/hero.gd").RANGER_ANEW
 		"reflection_2":
 			anew = load("res://scripts/baked_hero.gd").MAGE_ANEW
+		"reflection_5":
+			anew = load("res://scripts/baked_hero.gd").BRAWLER_ANEW
+		"reflection_4":
+			anew = load("res://scripts/heroes/tinkerer_anew.gd").ON
 	return f + "_anew" if anew else f
 
 

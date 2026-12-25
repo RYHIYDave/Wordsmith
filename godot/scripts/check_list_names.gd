@@ -18,7 +18,7 @@ func run(_main, _hero, _dir: String) -> void:
 		if f.ends_with("_lists.json"):
 			files.append("res://assets/monsters/" + f)
 	for path in files:
-		var data = JSON.parse_string(FileAccess.get_file_as_string(path))
+		var data = JSON.parse_string(preload("res://scripts/ink.gd").words(path))
 		if not (data is Dictionary):
 			continue
 		# (a figure's own lists file is that figure's {sides, lists}; the shared ones a figure each)

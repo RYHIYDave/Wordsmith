@@ -150,6 +150,9 @@ func update(dt: float) -> void:
 	if h.is_empty() or float(h["age"]) > 0.12 or dt <= 0.0:
 		return
 	h["age"] = float(h["age"]) + dt
+	# (as her page shows her, the stone burns in her own pictures: no arcs crawl round it)
+	if fx.kit.page_of(fx.hero()) != "":
+		return
 	# THE CRYSTAL CRACKLES, by how hot it burns: a few little arcs in her guard, a storm of them as a spell gathers, and from the
 	# hottest, bolts that jump to the floor round her
 	var heat: float = h["heat"]
@@ -229,6 +232,9 @@ func _ongoing(dt: float) -> void:
 ## AN ORB SET DOWN: as the staff comes down arcs run round her and bolts strike out of her; a great bolt leaps from her to where it
 ## hangs, and it bursts with bolts to the floor round it, sparks, a great light; the screen jolts (wild.ts orbSet).
 func orb_set(x: float, y: float) -> void:
+	if fx.kit.of_slot(1) != "":
+		fx.kick(2.5)
+		return
 	var P: Dictionary = L.P
 	var hero = fx.hero()
 	var hp: Vector2 = fx.hero_at() if hero != null else Vector2(x, y)
@@ -261,6 +267,8 @@ func orb_set(x: float, y: float) -> void:
 
 ## AN ORB IS GONE (its time up): its power folds in on it with a crack, and is spent in a last spray of sparks (wild.ts orbGone).
 func _orb_gone(x: float, y: float) -> void:
+	if fx.kit.of_slot(1) != "":
+		return
 	var P: Dictionary = L.P
 	for i in 8:
 		var q := float(i) / 8.0 * TAU
@@ -279,6 +287,9 @@ func nova(x: float, y: float, r: float) -> void:
 	if not warp_to.is_empty() and clock - float(warp_to["at"]) < 0.06 and Vector2(float(warp_to["x"]) - x, float(warp_to["y"]) - y).length() < 0.3:
 		warp_to = {}
 		_thunder(x, y, r)
+		return
+	if fx.kit.of_slot(1) != "":
+		fx.kick(1.3)
 		return
 	_arc_ring(x, y, r * 0.92, 10, 3.0)
 	fx.ring(x, y, r, 0.28, PackedColorArray([CRACKLE[0], CRACKLE[1], CRACKLE[2]]), false, {"heavy": true, "jag": true})
@@ -303,6 +314,9 @@ func nova(x: float, y: float, r: float) -> void:
 
 ## THE WARP ('burst' warp, twice in one step: where she went from, then where she came out) (wild.ts warp).
 func warp(x: float, y: float) -> void:
+	if fx.kit.of_slot(2) != "":
+		warp_to = {}
+		return
 	var P: Dictionary = L.P
 	if warp_from.is_empty() or clock - float(warp_from["at"]) > 0.04:
 		warp_from = {"x": x, "y": y, "at": clock}
@@ -353,6 +367,9 @@ func _thunder(x: float, y: float, r: float) -> void:
 ## THE WAVE IS LET GO (wild.ts cast): from where the crystal comes down in front of her, a flash and a ring, a fan of sparks, bolts
 ## shot out ahead of it to the floor; the screen kicks. (`x`, `y`: where the rules send it from; `dx`, `dy`: the way it goes.)
 func cast(x: float, y: float, dx: float, dy: float, echo: bool) -> void:
+	if fx.kit.of_slot(0) != "":
+		fx.kick(0.9 if echo else 1.8)
+		return
 	var P: Dictionary = L.P
 	var from := [x + dx * 0.9, y + dy * 0.9, 9.0]
 	fx.flash(from[0], from[1], from[2], 0.45 if echo else 0.8, 0.12, PackedColorArray([P["white"], CRACKLE[1], CRACKLE[2], P["pu4"]]))
@@ -383,7 +400,8 @@ func follow(shots: Array, k: float) -> void:
 		var px: float = p["x"]
 		var py: float = p["y"]
 		waves.append({"x": px, "y": py, "r": r})
-		if k <= 0.0:
+		# (made of a word's stuff, attack_kit.gd: no arcs of her own light along it)
+		if k <= 0.0 or fx.kit.of_shot(p) != "":
 			continue
 		var v := Vector2(p["vx"], p["vy"]).length()
 		if v <= 0.0:
@@ -437,6 +455,9 @@ func hit(x: float, y: float) -> bool:
 
 ## Her power crackles over what it hit (wild.ts waveHit).
 func _wave_hit(x: float, y: float) -> bool:
+	if fx.kit.of_slot(0) != "" or fx.kit.clean():
+		fx.glow(x, y, 44.0, 0.12, 40)
+		return true
 	var P: Dictionary = L.P
 	fx.flash(x, y, 12.0, 0.5, 0.1, PackedColorArray([P["white"], CRACKLE[1], CRACKLE[2], P["pu4"]]))
 	var crawl := func(n: int) -> void:

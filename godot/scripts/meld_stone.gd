@@ -282,6 +282,8 @@ func draw(x0: float, w: float, h: float, hits: Array) -> void:
 	# (laid out at the mock-up's size, 240 by 270 game pixels, in the middle of the half; a smaller half shows its middle)
 	var ox := x0 + floorf((w - 480.0) / 4.0) * 2.0
 	var oy := minf(0.0, floorf((h - 540.0) / 4.0) * 2.0)
+	if preload("res://scripts/slate.gd").ON:
+		oy = maxf(oy, floorf((h - 540.0) / 4.0) * 2.0)
 	_origin = Vector2(ox, oy)
 	var t: float = float(anim["t"]) if not anim.is_empty() else -1.0
 	var going := not anim.is_empty() and float(anim["taken"]) < 0.0 and t < M_FORM
@@ -541,6 +543,12 @@ func draw(x0: float, w: float, h: float, hits: Array) -> void:
 		if k >= 1.0:
 			_landed()
 		inv.draw_set_transform(inv._xf + Vector2(ox, oy), 0.0, Vector2(K, K))
+	# (THE MENUS PAINTED ANEW: its words, its button and what he carries in the new letters: services_anew.gd)
+	if preload("res://scripts/slate.gd").ON:
+		if waiting() != "" and inv._fm is Dictionary and inv._fm.get("point", "") == "new":
+			Guide.point_arrow(inv, O.x, O.y - NS / 2.0 - 3.0, inv._t)
+		inv._sv().meld_words(self, hits, ox + 240.0, oy + 424.0, t)
+		return
 	# under the hollow beneath: what will come out, or what came out, on a dark plate across the stone's foot
 	inv.draw_set_transform(inv._xf + Vector2(ox, oy), 0.0, Vector2(K, K))
 	var ny := 213.0

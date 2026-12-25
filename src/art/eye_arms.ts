@@ -20,6 +20,7 @@
 //   PHASE 1: his two tentacles bursting up out of his lurk (art/eye_moves.ts armBurst) and doing all the same;
 //   and the films' shots (`fightFrame`): phase 1 and phase 2 as the player sees them, the Warrior dodging out of each line and through each wave, and striking.
 
+import { EYE_ANEW } from './eye_anew';
 import { FLAME } from './mkit';
 import { ARM_LOOP, STONE, armOf, squashOf } from './eye_colossus';
 import type { ArmPose } from './eye_colossus';
@@ -352,6 +353,8 @@ function slamKeys0(w: number, ang: number): SlamKeys {
  * A SLAM ON THE STONE, its frame `k` (0 to SLAM.frames - 1) along a line at `ang`, begun as it stood at its clock `t0`. Its wind-up
  * held, its strike smeared, its landing along the line, its wind-down back into its stand at its clock then.
  */
+/** (painted again) How much higher its tip is at the top of its wind-up (his lengths). */
+const REAR_MORE = 88;
 export function armSlam(w: number, ang: number, k: number, t0: number): ArmPose {
   const K = slamKeys(w, ang);
   const S = SLAM;
@@ -366,6 +369,13 @@ export function armSlam(w: number, ang: number, k: number, t0: number): ArmPose 
     path = from.map((q, j) => q.map((v, c) => lerp(v, K.rear[j][c], u)));
     const held = sm(S.wind - 12, S.wind - 1, k);
     path = curlTip(path, 0.35 * held, 0.6);
+    // (painted again: it winds up further, drawn out of the water and thrown up and back over itself; it comes down when and where it did)
+    if (EYE_ANEW.on) path = path.map((q, j) => {
+      const v = (j / (NP - 1)) ** 1.3 * (0.75 * u + 0.25 * held);
+      // (and first it gathers: drawn down on itself for a third of a second)
+      const down = 34 * (j / (NP - 1)) * Math.sin(Math.PI * sm(0, 10, k));
+      return [q[0], q[1] - 26 * v, q[2] + REAR_MORE * v - down];
+    });
     if (held > 0) path = path.map((q, j) => {
       const v = j / (NP - 1);
       const a = 3.2 * held * v ** 1.5;

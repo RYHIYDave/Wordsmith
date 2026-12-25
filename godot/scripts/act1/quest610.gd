@@ -1201,6 +1201,9 @@ var _town_mask: Array[Vector2i] = []
 ## (for the checks) What of the town is seen on the screen now, as _frame_town counts it: its cells seen, of how many; where its
 ## picture is on the screen.
 func town_seen_now() -> Dictionary:
+	# (the Ledge Road anew tells it of its own town: ledge_anew.gd)
+	if main.look != null and main.look.anew != null and main.look.anew.has_method("town_seen"):
+		return main.look.anew.town_seen()
 	var sky = main.look.sky_town() if main.look != null else null
 	if sky == null or _town_mask.is_empty():
 		return {"seen": 0, "of": maxi(1, _town_mask.size()), "at": Vector2.ZERO}

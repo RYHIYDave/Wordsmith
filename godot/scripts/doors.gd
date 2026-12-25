@@ -67,6 +67,15 @@ const LINES := {
 	# (floor 17's Prince, as his fight begins: the owner's pick of 20 Dec 2026, “No mask? Then wear mine. (Recommended)”)
 	"prince": ["No mask? Then wear mine."],
 }
+## What `kind` says as he comes. (The Queen of Glass in her new fight, off: the old tale's line is gone; one new one has its place there, still empty:
+## act3/gqueen_fight.gd LINE_AS_SHE_COMES.)
+static func lines_of(kind: String) -> Array:
+	if kind == "gqueen" and preload("res://scripts/gqueen_anew.gd").DRAWN == "gqueen_fight":
+		var one: String = load("res://scripts/act3/gqueen_fight.gd").LINE_AS_SHE_COMES
+		return [] if one == "" else [one]
+	return LINES.get(kind, [])
+
+
 ## (ACT 1, game.ts meetOutdoorBoss: out on the open ground there is no gate to fall behind the hero: the boss waits until he
 ## comes into his ground, well inside its area (blobDist under 0.8) or within 6 tiles of him; then he is woken and says his
 ## line as a boss whose gate has fallen does)
@@ -144,8 +153,17 @@ func _process(dt: float) -> void:
 				_say("A gate bars the way. Its lever is near.", OMEN)
 		# (the boss's gate: down behind him once he is well inside with the boss alive; up once the boss is dead)
 		if kind == "bossgate":
-			if int(d["want"]) == 1 and alive and hero.alive and _well_inside(d, hero.world):
-				_drop(d)
+			# (BOSS INTROS, boss_cine.gd `gate_at`: a scene whose own the gate's fall is: it stays up till the scene is so far, or is over
+			# or cut short; the hero, held in it, cannot go back out)
+			if d.has("late"):
+				if BossCine.gate_now(boss):
+					d.erase("late")
+					_drop(d)
+			elif int(d["want"]) == 1 and alive and hero.alive and _well_inside(d, hero.world):
+				if BossCine.gate_waits(boss) and _partner(boss) == null:
+					d["late"] = true
+				else:
+					_drop(d)
 				_intro(boss)
 				# (THE BOSS FOUGHT AGAIN, main.gd BOSS_RETRY: the fight begun; where he would wake, just outside the gate)
 				if main != null:
@@ -180,16 +198,17 @@ func _process(dt: float) -> void:
 			_met = true
 			if main != null:
 				main.boss_fight_begun(_back_from(boss))
-			if boss.state == "sleep":
-				# (BOSS INTROS, boss_cine.gd `no_roar`: woken without a sound, his entrance's first)
-				if BossCine.takes(boss) and bool(BossCine.spec_of(str(boss.kind)).get("no_roar", false)):
-					boss.wake_up()
-				else:
-					monsters.wake(boss)
-			# (FLOOR 13'S DOUBLE BOSS: the two wake together)
+			# (FLOOR 13'S DOUBLE BOSS: the two wake together; into a scene of the two of them (boss_cine.gd `pair`) with no roar over it, as
+			# into one whose first sound is its own: `no_roar`)
 			var other = _partner(boss)
-			if other != null and other.state == "sleep":
-				monsters.wake(other)
+			var asks: Dictionary = BossCine.spec_of(str(boss.kind)) if BossCine.takes(boss) else {}
+			var quiet: bool = bool(asks.get("no_roar", false)) if other == null else (bool(asks.get("pair", false)) or preload("res://scripts/pair_anew.gd").PAIR_ANEW)
+			for o in [boss, other]:
+				if o != null and o.state == "sleep":
+					if quiet:
+						o.wake_up()
+					else:
+						monsters.wake(o)
 			_intro(boss)
 		else:
 			gate_up = true
@@ -214,7 +233,8 @@ func _process(dt: float) -> void:
 		intro_t = maxf(0.0, intro_t - dt)
 	if boss != null:
 		var waited: bool = boss.waits
-		boss.waits = alive and (gate_up or intro_t > 0.0)
+		# (floor 10: he waits through his entrance on his stone, and only then: boss_cines/eye.gd)
+		boss.waits = alive and (gate_up or intro_t > 0.0 or (map.stone != null and boss.cine != null))
 		# (floor 13's pair: the other waits with it)
 		var other = _partner(boss)
 		if other != null:
@@ -514,6 +534,11 @@ func _into_ground(boss) -> bool:
 	return BossGround.inside(BossGround.of(map.depth), hero.world) or hero.world.distance_to(boss.world) <= MEET_NEAR
 
 
+## A boss's name for the card across the screen; of a pair (FLOOR 13'S DOUBLE BOSS), both.
+static func both_names(boss, other) -> String:
+	return boss.title if other == null else "%s and %s" % [boss.title, "the " + other.title.substr(4) if other.title.begins_with("The ") else other.title]
+
+
 ## His gate down behind the hero, the boss says his line, and his name comes up across the screen.
 func _intro(boss) -> void:
 	# (FLOOR 6'S UNFINISHED MADE AGAIN, his switch on: he tears himself out of the wall, his own opening, in place of the wait and the
@@ -523,16 +548,15 @@ func _intro(boss) -> void:
 		return
 	# (BOSS INTROS, boss_cine.gd, its switch on and his kind in its table: his entrance, in place of the wait and the line (his line
 	# said in it); his fight begins as it ends)
-	if BossCine.takes(boss) and _partner(boss) == null:
+	if BossCine.takes(boss) and (_partner(boss) == null or BossCine.spec_of(str(boss.kind)).get("pair", false)):
 		intro_t = BossCine.begin(boss, hero, main)
 		return
 	intro_t = INTRO
-	var lines: Array = LINES.get(boss.kind, [])
+	var lines: Array = lines_of(boss.kind)
 	if not lines.is_empty():
 		# (said aloud too, in his own voice: the real voices' takes, tools/godot_boss_voices.sh)
 		boss.call_line(lines.pick_random(), SAY_FOR)
 	# (FLOOR 13'S DOUBLE BOSS: both their names come up across the screen)
 	var other = _partner(boss)
-	var name: String = boss.title if other == null else "%s and %s" % [boss.title, "the " + other.title.substr(4) if other.title.begins_with("The ") else other.title]
 	if main != null:
-		main.boss_card(name, INTRO)
+		main.boss_card(both_names(boss, other), INTRO)

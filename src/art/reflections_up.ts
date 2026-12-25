@@ -72,7 +72,8 @@ import type { MoreSide } from './sides_more';
 import { TAP_GRAB, TAP_LET_GO, TRUN_ROUND, TSTAND_LONG, drawTinkerAt, tinkerMoves } from '../dev/tinkerer_moves';
 import type { TinkMove } from '../dev/tinkerer_moves';
 import { tinkerLurch, tinkerReel } from '../dev/tinkerer_hits';
-import { VET_CANVAS, paintVeteran } from '../dev/sculpt_veteran';
+import { PLAIN_WRAPS, VET_CANVAS, paintVeteran } from '../dev/sculpt_veteran';
+import { ANEW_EYES, BRAWLER_ANEW, brawlerDrawn } from './brawler_anew';
 import { VET_RUN, VET_STAND, VFPS, motionById } from '../dev/veteran_moves';
 import type { VetMotion } from '../dev/veteran_moves';
 import { VET_RUN_STRIDE, vetPoseAt } from './veteran_art';
@@ -485,6 +486,10 @@ function brawler(): HeroGlass {
       paint: (t, side) => {
         // (his frames are whole frames of his art's moves: the nearest at or before the moment)
         const f = Math.min(m.long - 1, Math.max(0, Math.floor(t * VFPS + 1e-6)));
+        if (BRAWLER_ANEW.on) {
+          const d = brawlerDrawn(m, f, MORE_TURN[side as MoreSide], PLAIN_WRAPS);
+          return { px: d.px.clone(), lights: [], d, sc: d.sc, ax: VET_CANVAS.ax, ay: VET_CANVAS.ay };
+        }
         const { pose, turn } = vetPoseAt(side as MoreSide, m, f);
         const d = paintVeteran(pose, turn);
         return { px: d.px.clone(), lights: [], d, sc: d.fig.sc, ax: VET_CANVAS.ax, ay: VET_CANVAS.ay };
@@ -505,7 +510,7 @@ function brawler(): HeroGlass {
     clipFps: VFPS,
     walkStride: VET_RUN_STRIDE,
     // (his good eye, and his milky one: both the Hush's pink in his glass)
-    eye: (c) => ['#120a16', '#d4d6de', '#8c90a0'].includes(c.toLowerCase()),
+    eye: (c) => (BRAWLER_ANEW.on ? ANEW_EYES : ['#120a16', '#d4d6de', '#8c90a0']).includes(c.toLowerCase()),
     heavy: true,
   };
 }

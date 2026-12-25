@@ -13,6 +13,9 @@ extends RefCounted
 const Iso := preload("res://scripts/iso.gd")
 const FmPaint := preload("res://scripts/fm_paint.gd")
 const SG := preload("res://scripts/act1/stag.gd")
+## (THE HOLLOW STAG PAINTED ANEW, behind its switch, off: his wall and his warnings of roots)
+const Own := preload("res://scripts/act1/stag_anew_marks.gd")
+const StagAnew := preload("res://scripts/stag_anew.gd")
 
 ## (art/stag_action_fx.ts PINK; art/mkit.ts FLAME)
 const PINK: Array[Color] = [Color("#7a1058"), Color("#e0287a"), Color("#ff7aa8"), Color("#ffd0e0")]
@@ -41,6 +44,9 @@ static func step(P, p: Dictionary, _dt: float) -> bool:
 # --- among the figures: his wall ---
 
 static func stands(P, p: Dictionary) -> void:
+	if StagAnew.STAG_ANEW:
+		Own.stands(P, p)
+		return
 	if p["a1"] != "stag:wall" or P.stands == null or not P.has_film("sg_clump_0"):
 		return
 	var pool: Array = p.get("fx_pool", [])
@@ -61,6 +67,9 @@ static func stands(P, p: Dictionary) -> void:
 # --- on the floor (in perils.gd _draw) ---
 
 static func draw(P, p: Dictionary) -> void:
+	if StagAnew.STAG_ANEW:
+		Own.draw(P, p)
+		return
 	var t: float = p["t"]
 	var at := Vector2(p["x"], p["y"])
 	var src = p.get("src")

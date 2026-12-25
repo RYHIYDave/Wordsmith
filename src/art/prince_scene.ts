@@ -131,7 +131,7 @@ export function offerAt(s: number): { pose: P; say: Say } {
 // =============================================================================================
 // THE SHADOWS: the two of them as the window sees them, laid out along the floor
 
-const SIDE = { w: 220, h: 150, ax: 110, ay: 122 } as const;
+export const SIDE = { w: 220, h: 150, ax: 110, ay: 122 } as const;
 /** Every point of some solids moved. */
 function moved(bits: ReadonlyArray<Bit>, v: (p: V3) => V3, d: (p: V3) => V3): Bit[] {
   const out: Bit[] = [];
@@ -181,13 +181,13 @@ function lady(st: Stage, map: (p: V3) => V3, swing: number, low: number, lag: nu
   arm([X + lean, 5, sh], mix([X - 4, 15, sh + 2], [X + lean - 2, 15, sh - 9]), mix([13, 18, 67], [X + 1, 26, sh - 21]));
 }
 /** The two of them turned on the floor so that they are longest side by side and pass quickly one behind the other: how much further round than he is himself. */
-const apart = (yaw: number): number => -21 * Math.sin(2 * (TURN - 45 + yaw) * D);
+export const apart = (yaw: number): number => -21 * Math.sin(2 * (TURN - 45 + yaw) * D);
 
 /** How long a shadow lies (tiles to a hundred of his lengths), how much broader than he is, and where his feet are from the window's foot (tiles). They lie as the light does, straight down the screen, and across it: as a man's picture in a polished floor. */
 export const CAST = { long: 5.7, wide: 1.42, x: 4.4, y: 4.2 } as const;
 let light: Px | null = null;
 /** ONE PICTURE OF THE FLOOR'S SHADOWS: dark where they lie, and only in the light. */
-function cast(shapes: ReadonlyArray<{ px: Px; off: number; a: number }>): Px {
+export function cast(shapes: ReadonlyArray<{ px: Px; off: number; a: number }>): Px {
   light ??= windowLight();
   const out = new Px(POOL.w, POOL.h);
   for (let y = 0; y < POOL.h; y++)
@@ -211,7 +211,10 @@ function cast(shapes: ReadonlyArray<{ px: Px; off: number; a: number }>): Px {
     }
   return out;
 }
-function his(pose: P, say: Say, bare = false, more = 0): Px {
+/** (THE PRINCE PAINTED ANEW casts his own: tools/prince_anew_entrance_bake.ts) */
+export const HIS: { paint: ((t: number, offer: boolean, deg: number, bare: boolean) => Px) | null; t: number; offer: boolean } = { paint: null, t: 0, offer: false };
+export function his(pose: P, say: Say, bare = false, more = 0): Px {
+  if (HIS.paint) return HIS.paint(HIS.t, HIS.offer, TURN - 45 + more, bare);
   const st = stage('side' as PaintView, SIDE.ax, SIDE.ay, SIDE);
   const v = spin(TURN - 45 + more);
   const { bits, s } = bitsOf(st, pose, { ...say, eye: undefined });
@@ -219,7 +222,7 @@ function his(pose: P, say: Say, bare = false, more = 0): Px {
   if (say.fling > 0 && !bare) for (const g of tails(s, say)) weave(st.part(0), st, g.map((r) => r.map(v)), VELVET, VELVET, null);
   return st.whole(null);
 }
-function hers(yaw: number, swing: number, low: number, lag: number): Px {
+export function hers(yaw: number, swing: number, low: number, lag: number): Px {
   const st = stage('side' as PaintView, SIDE.ax, SIDE.ay, SIDE);
   const v = spin(TURN - 45 + yaw + apart(yaw));
   lady(st, v, swing, low, lag);
@@ -227,12 +230,14 @@ function hers(yaw: number, swing: number, low: number, lag: number): Px {
 }
 export function waltzShadow(t: number): Px {
   const w = waltzAt(t);
+  Object.assign(HIS, { t, offer: false });
   // (his coat left out of it on the floor: legs, and a gown; or the two of them would be one dark round)
   return cast([{ px: his(w.pose, w.say, true, apart(w.yaw)), off: 0, a: 1 }, { px: hers(w.yaw, t / ROUND, 0, 17), off: 0, a: 1 }]);
 }
 /** After the stroke: hers stands a moment, still in his arms; as he bows she steps back from him and drops her curtsey; and goes, out of the light, along the wall. */
 export function offerShadow(s: number): Px {
   const o = offerAt(s);
+  Object.assign(HIS, { t: s, offer: true });
   const back = sm(REACH, HELD, s);
   const gone = sm(HELD + 0.3, DIP + 0.2, s);
   const shapes = [{ px: his(o.pose, o.say, s < BOW, apart(STOPS) * (1 - sm(0, REACH, s))), off: 0, a: 1 }];

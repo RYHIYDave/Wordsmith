@@ -78,7 +78,7 @@ const MOUTH = '#1c1216';
 // THEIR BODY, in picture units (the knight stands 58 high). x forward, y to its left, z up; its own frame has its floor
 // point under its middle at the origin. Its back about the knight's hip.
 
-const PIVOT: V3 = [0, 0, 23];
+export const PIVOT: V3 = [0, 0, 23];
 /** Its feet at rest, on the floor: its right fore, left fore, right hind, left hind. */
 export const HOUND_FEET: V3[] = [
   [10, -3.8, 0],
@@ -128,7 +128,7 @@ export const HOUND_DIE = { long: 2.0, freeze: 0.1, slip: [0.14, 0.42], howl: [0.
 // ---------------------------------------------------------------------------------------------
 // ITS POSES
 
-interface HoundPose {
+export interface HoundPose {
   x: number;
   y: number;
   z: number;
@@ -390,7 +390,7 @@ function basePose(which: string, t: number): HoundPose {
 export function houndLong(which: string): number {
   return ({ stand: HOUND_STAND.period, walk: HOUND_WALK.period, attack: HOUND_POUNCE.long, reel: HOUND_REEL.long, dying: HOUND_DIE.long } as Record<string, number>)[which];
 }
-function poseOf(which: string, t: number): HoundPose {
+export function poseOf(which: string, t: number): HoundPose {
   const P = basePose(which, t);
   // (what hangs from it, the gag's ends and the tag, swings with how it has been moving a tenth of a second before)
   const F = which === 'attack' ? HOUND_POUNCE : null;
@@ -412,7 +412,7 @@ function turn(v: V3, yaw: number, pitch: number, roll: number): V3 {
   const r2: V3 = [r1[0] * cp + r1[2] * sp, r1[1], -r1[0] * sp + r1[2] * cp];
   return [r2[0] * cy - r2[1] * sy, r2[0] * sy + r2[1] * cy, r2[2]];
 }
-function worldOf(P: HoundPose, p: V3): V3 {
+export function worldOf(P: HoundPose, p: V3): V3 {
   return add(add([P.x, P.y, P.z], PIVOT), turn(sub(p, PIVOT), P.yaw, P.pitch, P.roll));
 }
 function turned(P: HoundPose, v: V3): V3 {
@@ -425,7 +425,7 @@ interface HeadFrame {
   u: V3;
   p: (v: V3) => V3;
 }
-function headFrame(P: HoundPose): HeadFrame {
+export function headFrame(P: HoundPose): HeadFrame {
   const root = worldOf(P, NECK_ROOT);
   const alongN = turned(P, turn(norm(NECK_REST), 0, P.neck, 0));
   const at = add(root, mul(alongN, NECK_LONG));
@@ -453,14 +453,14 @@ function coat(seed: number, pale = 0): Skin {
   };
 }
 const VIEWS = new Map<PaintView, V3>();
-function eyeOf(view: PaintView): V3 {
+export function eyeOf(view: PaintView): V3 {
   let e = VIEWS.get(view);
   if (!e) VIEWS.set(view, (e = stage(view, 0, 0, { w: 2, h: 2 }).eye));
   return e;
 }
 
 /** THE HOUND AS SOLIDS. */
-function houndBits(P: HoundPose, put: Put, view: PaintView, grains: [V3, string, number][], t: number): void {
+export function houndBits(P: HoundPose, put: Put, view: PaintView, grains: [V3, string, number][], t: number): void {
   const W = (p: V3): V3 => worldOf(P, p);
   const axes = (a: V3, b: V3, c: V3): [V3, V3, V3] => [turned(P, a), turned(P, b), turned(P, c)];
   const breathe = 1 + 0.05 * P.breath;

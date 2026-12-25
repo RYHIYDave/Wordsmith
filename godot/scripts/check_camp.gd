@@ -71,6 +71,9 @@ func run(main, hero, dir: String) -> void:
 		"the Fen's boss fallen (%s), its way on open and taken: his town was %s, now %s (way depth %d)" % [boss.title if boss != null else "-", before, M.place, M.way_depth])
 	var look = M.look
 	var bk: Vector2i = look.blocks_in() if look != null and look.has_method("blocks_in") else Vector2i(-1, -1)
+	if M.prison_anew != null:
+		# (THE CAMP PAINTED ANEW, camp_anew.gd: its ground's blocks are its own)
+		bk = Vector2i(M.prison_anew._under.get_child_count(), M.prison_anew._blocks.size())
 	var blocks: int = bk.x
 	await M._snap(dir + "/c01_in_through_the_gate.png")
 	var stood: bool = (h.world.x >= CG.WALK_TO and h.world.x < CG.WALK_TO + 0.25 and absf(h.world.y - 22.5) < 0.05 and loot.gate_dropped) if walked_in \

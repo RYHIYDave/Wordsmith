@@ -86,15 +86,15 @@ static func is_drawn(drawn: String) -> bool:
 ## His lists as baked (<drawn>_lists.json): {sides, lists: [{name, fps}]}; null if he has not been baked.
 static func lists_of(drawn := DRAWN) -> Variant:
 	var path := "res://assets/monsters/%s_lists.json" % drawn
-	if not _lists.has(drawn) and FileAccess.file_exists(path):
-		_lists[drawn] = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not _lists.has(drawn) and preload("res://scripts/ink.gd").words_here(path):
+		_lists[drawn] = JSON.parse_string(preload("res://scripts/ink.gd").words(path))
 	return _lists.get(drawn)
 
 
 ## Whether he has every list the old figure has.
 static func ready(drawn := DRAWN) -> bool:
 	var d = lists_of(drawn)
-	if not (d is Dictionary) or not FileAccess.file_exists("res://assets/monsters/%s.json" % drawn):
+	if not (d is Dictionary) or not preload("res://scripts/ink.gd").words_here("res://assets/monsters/%s.json" % drawn):
 		return false
 	return missing(drawn).is_empty()
 

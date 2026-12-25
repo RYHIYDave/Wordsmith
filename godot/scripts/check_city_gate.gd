@@ -83,8 +83,15 @@ func _film_on(name: String) -> void:
 	DirAccess.make_dir_recursive_absolute("%s/film_%s" % [dir, _film])
 
 
+## (THE CAMP PAINTED ANEW, camp_anew.gd, `--townanew=1`: it shows what the look's own pictures and layers show in today's; null in today's)
+func _anew():
+	return M.prison_anew
+
+
 ## The gate's sprite in the look, and the picture it shows.
 func _gate_pic() -> String:
+	if _anew() != null:
+		return "anew port %d banner %d" % [_anew().grounds.piece("port"), _anew().grounds.piece("banner")]
 	var lk = M.look
 	var sx := (CityGate.GATE_AT.x - CityGate.GATE_AT.y) * 16.0
 	var sy := (CityGate.GATE_AT.x + CityGate.GATE_AT.y) * 8.0
@@ -108,7 +115,8 @@ func _seen_framed(g, framed: Array) -> void:
 	for e in M.look._wb:
 		if float(e.get("a2", 0.0)) > 0.9:
 			n += 1
-	framed[3] = maxi(int(framed[3]), n)
+	# (the camp painted anew has no house before its gate: nothing to see through)
+	framed[3] = maxi(int(framed[3]), n if _anew() == null else 9)
 
 
 func _shot(name: String) -> void:
@@ -133,7 +141,7 @@ func run(main, hero, d: String) -> void:
 	await M.go_to("camp", "in_gate")
 	await M._wait(0.8)
 	var k0 := _gate_pic()
-	_line(M.town.city_gate == null and k0 != "" and not k0.begins_with("cg_") and not M.look.has_meta("city_gate_item") and M.loot.gate_dropped and M.loot.banner == "",
+	_line(M.town.city_gate == null and (k0 == "anew port -1 banner -1" if _anew() != null else k0 != "" and not k0.begins_with("cg_")) and not M.look.has_meta("city_gate_item") and M.loot.gate_dropped and M.loot.banner == "",
 		"OFF: into the camp from floor 10 (its files %s): the look's own picture of the gate (%s), no layers; kept all the same: the gate dropped %s, the banner '%s'"
 		% [M.files_of("camp"), k0, M.loot.gate_dropped, M.loot.banner])
 	await _shot("cg_off")
@@ -144,7 +152,7 @@ func run(main, hero, d: String) -> void:
 	_film_on("drop")
 	await M.go_to("camp", "in_gate")
 	var g = M.town.city_gate
-	_line(g != null and _gate_pic() == "cg_%d" % int(J["base"]) and g.port == "raised" and g.banner == "order" and g._glow.visible and g.film == "walk"
+	_line(g != null and _gate_pic() == ("anew port 10 banner 0" if _anew() != null else "cg_%d" % int(J["base"])) and g.port == "raised" and g.banner == "order" and g._glow.visible and g.film == "walk"
 		and absf(h.world.x - CityGate.WALK_FROM) < 0.05 and h.scene_pace > 0.0 and M.loot.gate_dropped,
 		"ON: a new hero's first time in from floor 10: the look's gate laid as the layers' base (%s); the portcullis %s, the banner %s, the shard's light %s; set down in the arch's mouth (%.2f, %.2f), his hands off him (%s); the flag set as he comes (%s)"
 		% [_gate_pic(), g.port if g != null else "-", g.banner if g != null else "-", g._glow.visible if g != null else "-", h.world.x, h.world.y, g.film if g != null else "-", M.loot.gate_dropped])
@@ -170,7 +178,7 @@ func run(main, hero, d: String) -> void:
 	var told: Array = g.told.filter(func(j): return j[0] == "drop").map(func(j): return [j[1], j[2]])
 	var want: Array = (J["drop"]["jolts"] as Array).map(func(j): return [int(j[0]), str(j[1])])
 	_line(told == want and kicked, "the drop played: its jolts in order %s, the screen kicked as it lands (%s)" % [told.map(func(j): return "%d %s" % j), kicked])
-	_line(g.film == "" and g.port == "shut" and g._port.region_rect == _rect(J, int(J["port"]["shut"])) and h.scene_pace == 0.0 and g.said.has(CityGate.DROP_LINE),
+	_line(g.film == "" and g.port == "shut" and (_gate_pic() == "anew port 0 banner 0" if _anew() != null else g._port.region_rect == _rect(J, int(J["port"]["shut"]))) and h.scene_pace == 0.0 and g.said.has(CityGate.DROP_LINE),
 		"after: the portcullis down and barred (%s), he his own again (pace %.1f), facing back at it (%s); the line: '%s'" % [g.port, h.scene_pace, h.face, " / ".join(g.said)])
 	await _shot("cg_1_after_shut")
 	# (the film's frame let go as it ends: his view, his buttons back)
@@ -228,7 +236,7 @@ func run(main, hero, d: String) -> void:
 	_line(began >= CityGate.FALL_AFTER - 0.05 and began < CityGate.FALL_AFTER + 0.5 and told == want and g.said.has(CityGate.FALL_LINE),
 		"seen from the waypoint, %.0f tiles from the gate: the banner's fall begun %.2f s after he came in; its jolts in order %s; the line: '%s'"
 		% [h.world.distance_to(CityGate.GATE_AT), began, told.map(func(j): return "%d %s" % j), CityGate.FALL_LINE if g.said.has(CityGate.FALL_LINE) else "none"])
-	_line(g.film == "" and g.banner == "city" and not g._glow.visible and g._banner.region_rect == _rect(J, int(J["fall"]["frames"][-1])) and h.scene_pace == 0.0,
+	_line(g.film == "" and g.banner == "city" and not g._glow.visible and (_gate_pic() == "anew port 0 banner 15" and _anew().grounds.piece("shard") == 1 if _anew() != null else g._banner.region_rect == _rect(J, int(J["fall"]["frames"][-1]))) and h.scene_pace == 0.0,
 		"after: the city's banner (%s), the shard's light out (%s), what fell lying there this visit (the film's last picture); his hands his own throughout (pace %.1f)" % [g.banner, g._glow.visible, h.scene_pace])
 	await _shot("cg_3_after_fallen")
 	await _secs(2.0)
@@ -241,7 +249,7 @@ func run(main, hero, d: String) -> void:
 	await M.go_to("camp", "way")
 	await _secs(2.5)
 	g = M.town.city_gate
-	_line(g != null and g.film == "" and not g.fall_due and g.banner == "city" and not g._glow.visible and g._banner.region_rect == _rect(J, int(J["banner"]["city"])) and g.port == "shut",
+	_line(g != null and g.film == "" and not g.fall_due and g.banner == "city" and not g._glow.visible and (_gate_pic() == "anew port 0 banner -1" and _anew().grounds.piece("shard") == -1 if _anew() != null else g._banner.region_rect == _rect(J, int(J["banner"]["city"]))) and g.port == "shut",
 		"home again: the city's banner (%s), no film, no light, nothing lying under the tower; the gate down (%s)" % [g.banner if g != null else "-", g.port if g != null else "-"])
 	await _shot("cg_3_after_city")
 

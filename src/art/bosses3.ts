@@ -3964,14 +3964,14 @@ function swarmTail(put: Put, part: string, p: V3, way: V3, k: number, seed: numb
   }
 }
 
-/** THE AMALGAMATION AS SOLIDS. */
-function amalgamBits(st: Stage, m: Moment): Bit[] {
+/** THE AMALGAMATION AS SOLIDS. (`made`: its heap and its great arms given to it, for its entrance alone, art/amalgam_rise.ts; none: as its bones have them.) */
+function amalgamBits(st: Stage, m: Moment, made?: { frame: AmFrame; arms: ReadonlyArray<AmLimb> }): Bit[] {
   const { s, q } = m;
   const bits: Bit[] = [];
   const put: Put = (part, piece, shape) => {
     bits.push({ part, piece, shape });
   };
-  const fr = amFrame(s, q);
+  const fr = made?.frame ?? amFrame(s, q);
   const { f, l, at, lumps, onLump, normalOn } = fr;
   const up: V3 = [0, 0, 1];
   const lit = 1 - clamp01(q.out);
@@ -4112,7 +4112,7 @@ function amalgamBits(st: Stage, m: Moment): Bit[] {
 
   // --- its great arms, out of its front and sides, reaching out along the ground and dragging it ---
   // (a hand held up high spreads its claws)
-  for (const a of amArms(fr, q, m.ropes)) boneArm(put, `arm${a.name}`, a.sh, a.el, a.hand, a.r, 0.5 + 0.5 * clamp01((a.hand[2] - 6) / 14), OSS, true);
+  for (const a of made?.arms ?? amArms(fr, q, m.ropes)) boneArm(put, `arm${a.name}`, a.sh, a.el, a.hand, a.r, 0.5 + 0.5 * clamp01((a.hand[2] - 6) / 14), OSS, true);
   // --- THE WEIGHT OF ITS BLOWS: the way a great hand raked through the air, a band of the enemy's fire along its claws' path, hottest just behind them ---
   if (m.trails && m.trails.length >= 2 && lit > 0.1) {
     const [hT, cT] = m.trails;
@@ -5126,7 +5126,7 @@ export const AM_SLAM_SPOTS: ReadonlyArray<V3> = [AM_SLAM_R, AM_SLAM_L];
  * its heap at a moment (reared, too: `faceUp`, `faceTilt`), its maw, how its fire flares, the slam's sparks and dust, a hand of
  * the dead, the floor's stone. Nothing here is changed by being named.
  */
-export const AM_KIT = { REST: AM_REST, PLANT: AM_PLANT, HANDS: AM_HANDS, ARMS: AM_ARMS, DOWN, handwork, amMove, amFrame, amArms, amMawOf, amClaws, burning, slamBurst, deadHand, DEEP_OSS, FLOOR_STONE, amWalkPose, AM_STAND_HANDS };
+export const AM_KIT = { REST: AM_REST, PLANT: AM_PLANT, HANDS: AM_HANDS, ARMS: AM_ARMS, DOWN, handwork, amMove, amFrame, amArms, amMawOf, amClaws, burning, slamBurst, deadHand, DEEP_OSS, FLOOR_STONE, amWalkPose, AM_STAND_HANDS, amalgamBits, boneArm, massSkin, twoBone, LUMPS: AM_LUMPS };
 export type { AmFrame, AmLimb, HandMove, HandTrack };
 
 // =============================================================================================

@@ -12,6 +12,7 @@
 extends "res://scripts/monster.gd"
 
 const EVERY := 4
+const Looks2 := preload("res://scripts/crowd_looks.gd")
 
 var horde
 var crowd := {}
@@ -112,6 +113,8 @@ func _take(dmg: float, el: String, crit: bool, heavy: bool, front: Array, poison
 
 
 func _picture() -> void:
+	# (painted anew: whose pictures it is shown in, and its colours: crowd_looks.gd)
+	var art = Looks2.art_of(self)
 	if (art.near and not art.whole()) or art.lazy:
 		art.fetch()
 		_shown = -1
@@ -120,6 +123,8 @@ func _picture() -> void:
 	var list := _list
 	var held := frozen_t > 0.0 and not dead
 	if held:
+		list = "idle"
+	if not art.has(list) and art != self.art:
 		list = "idle"
 	var n: int = art.count(0, list)
 	if n == 0:
@@ -133,6 +138,7 @@ func _picture() -> void:
 	_shown = key
 	var f: Dictionary = art.frame(face.x, face.y, list, i)
 	_lit_f = f
+	Looks2.ink(self, _sprite)
 	Ink.wear(_sprite, f["tex"])
 	_sprite.offset = f["offset"]
 	_sprite.flip_h = f["flip"]
@@ -163,7 +169,10 @@ func step(dt: float, hero) -> void:
 		return
 	if _flash > 0.0:
 		_flash = maxf(0.0, _flash - dt)
-		_sprite.self_modulate = Color(2.4, 2.4, 2.4) if _flash > 0.0 else Color.WHITE
+		var sided: bool = hero != null and is_instance_valid(hero) and hero.fx != null and hero.fx.Kit.ON
+		_sprite.self_modulate = Color(2.4, 2.4, 2.4) if _flash > 0.0 and not sided else Color.WHITE
+		if sided:
+			StruckSide.show(self, _sprite, hero.world)
 	# (a boss's entrance holds the hero: it gives way and looks on, as every other does: scene_safe.gd)
 	if SceneSafe.stand_by(self, dt):
 		vel = Vector2.ZERO
