@@ -84,6 +84,7 @@ if (args[1] === 'hand') {
   };
   for (let n = 0; n < P.STEPS; n += EVERY) if ((n / EVERY) % HANDS === k) { const turn = (n / P.STEPS) * Math.PI * 2; step(`turn${n}`, () => { P.wheel(at, turn); if (T.rolls) { P.roller(at, -1, turn); P.roller(at, 1, turn); } }, true); }
   P.TONGUE.forEach((q, n) => { if (n % HANDS === k) step(`tongue${n}`, () => P.tongue(at, T.beam(), q), false); });
+  P.SWINGS.forEach((q, n) => { if (n % HANDS === k) step(`swing${n}`, () => P.tongue(at, T.beam(), 0, q), false); });
   fs.writeFileSync(`${TMP}/portal_${town}_${k}.json`, JSON.stringify({ pics: pics.map((p) => ({ ...p, b: p.b.toString('base64') })), combs, rows: A.rowsNow() }));
   process.exit(0);
 }

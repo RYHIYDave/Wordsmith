@@ -19,7 +19,7 @@ if (what === 'signs') {
   const t0 = Date.now(), turn = (Number(process.argv[3] ?? 0) / P.STEPS) * Math.PI * 2, T0 = TOWNS[what], Q = T0.at;
   T0.lay(true);
   const level = Number(process.argv[4] ?? 1), T = Number(process.argv[5] ?? 0);
-  A.stood(P.gather(() => { P.well(Q); P.shadow(Q); P.tongue(Q, T0.beam()); }));
+  A.stood(P.gather(() => { P.well(Q); P.shadow(Q); P.tongue(Q, T0.beam(), 0, Number(process.env.WS_SWING ?? 0)); }));
   const W = P.gather(() => { P.wheel(Q, turn); if (T0.rolls) { P.roller(Q, -1, turn); P.roller(Q, 1, turn); } });
   const mine = new Set(A.objsNow().filter((o) => P.MINE.has(o.f)).map((o) => o.id)), flat = process.env.WS_FLAT === '1';
   const cx = Math.round((Q.x - Q.y) * 32), cy = Math.round((Q.x + Q.y) * 16), w = 520, h = 420, x0 = cx - 260, y0 = cy - 270, d = new Uint8Array(w * h * 4), set = (i: number, c: number[]): void => { d.set([c[0], c[1], c[2], 255], i * 4); };

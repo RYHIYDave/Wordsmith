@@ -32,9 +32,9 @@ export const SIGNS: Record<number, Stroke[]> = {
   3: [{ c: [0.5, -0.06], r: 0.95, from: 118, to: 236 }, { c: [-0.36, -0.2], r: 0.8, from: -58, to: 34 }, [0.06, -0.18, 0.06, -0.62]], // a flame: the foundry
   4: [{ c: [0, 0.1], r: 0.56, from: 0, to: 180, k: 1.35 }, [-0.56, 0.1, -0.56, -0.8], [0.56, 0.1, 0.56, -0.8]], // an arch: the chapel
   5: [[-0.72, 0.8, 0.5, -0.8], { c: [0.36, 0.3], r: 0.44, from: -120, to: 130 }], // a needle and its thread: the Fleshmancer
-  6: [[-0.86, 0.66, -0.5, 0.66], [-0.5, 0.66, -0.5, 0.02], [-0.5, 0.02, -0.22, 0.02], [-0.22, 0.02, -0.22, -0.62], [-0.22, -0.62, 0.22, -0.62], [0.22, -0.62, 0.22, 0.02], [0.22, 0.02, 0.5, 0.02], [0.5, 0.02, 0.5, 0.66], [0.5, 0.66, 0.86, 0.66]], // a pit cut down in steps: the quarry
+  6: [[-0.98, 0.72, -0.62, 0.72], [-0.62, 0.72, -0.62, 0.16], [-0.62, 0.16, -0.26, 0.16], [-0.26, 0.16, -0.26, -0.42], [-0.26, -0.42, 0.06, -0.42], [0.06, -0.42, 0.06, -0.86], [0.06, -0.86, 0.9, -0.86], [0.62, 0.98, 0.62, 0.3], [0.46, 0.14, 0.78, 0.14], [0.46, -0.12, 0.78, -0.12]], // steps down to one block on a hook: the quarry
   7: [[-0.8, -0.24, 0.12, -0.24], [0.12, -0.24, 0.24, -0.88], { c: [0.36, 0.42], r: 0.34, from: 0, to: 360 }], // the sun beyond an edge: the ledge
-  8: [[-0.92, 0.74, -0.34, 0.74], [-0.34, 0.74, -0.44, 0.1], [-0.44, 0.1, -0.2, -0.86], [0.92, 0.34, 0.36, 0.34], [0.36, 0.34, 0.46, -0.24], [0.46, -0.24, 0.24, -0.86]], // two cliffs and the gap between them: the canyon
+  8: [[-0.98, 0.8, -0.6, 0.8], [-0.6, 0.8, -0.6, -0.86], [0.98, 0.8, 0.6, 0.8], [0.6, 0.8, 0.6, -0.86], { c: [0, 1.02], r: 0.86, from: 226, to: 314 }], // two walls and a rope bridge between them: the canyon
   9: [{ c: [-0.66, 0], r: 1.04, from: -52, to: 52 }, { c: [0.66, 0], r: 1.04, from: 128, to: 232 }, [0, -0.95, 0, 0.3]], // a leaf: the wood
   10: [{ c: [0, -0.62], r: 1.04, from: 38, to: 142 }, { c: [0, 0.62], r: 1.04, from: 218, to: 322 }, { c: [0, 0], r: 0.2, from: 0, to: 360 }], // an eye: the Drowned Eye
   11: [{ c: [0, 0.12], r: 0.46, from: 0, to: 180, k: 1.5 }, [-0.46, 0.12, -0.7, -0.5], [0.46, 0.12, 0.7, -0.5], [-0.7, -0.5, 0.7, -0.5], { c: [0, -0.78], r: 0.1, from: 0, to: 360 }], // a bell: the crier
@@ -81,6 +81,7 @@ const add: Put = (f, m, b, v, o) => {
   const q: Step = { f, m, box: b, v, stand: false, ...cut, ...o }; MINE.add(f); if (adding) adding.push(q); else A.add(q);
 };
 
+const put7: Put = (...a) => add(...a);
 /** Where the wheel stands: its middle along the wall, its face's own plane (its middle), its foot's height. */
 export type At = { x: number; y: number; z: number };
 /** (the middle of a stone, along it) */
@@ -218,8 +219,12 @@ export const beamOf = (P: At): number => P.z + R + 0.44;
 export function shadow(P: At): void {
   add((x, y, z) => { const r = Math.hypot(x - P.x, z - P.z); return mx(r - R, RI - r, ab(y - P.y) - 0.22); }, STONE, [P.x - R, P.y - 0.25, P.z - R, P.x + R, P.y + 0.25, P.z + R], undefined, { ghost: true });
 }
-/** THE TONGUE: a bent old sword, two nails through it into the beam; `k` how far the peg has pushed its point aside (-1 to 1; it springs back). */
-export function tongue(P: At, beam: number, k = 0): void {
+/** The sword off its nail (the warped wordsmith's level): how far it hangs round by the one that is left, in degrees. */
+export const SWINGS = [-78, -52, -26, 26, 52, 78];
+/** THE TONGUE: a bent old sword, two nails through it into the beam; `k` how far the peg has pushed its point aside (-1 to 1; it springs back). `swing`: turned so far round its nail. */
+export function tongue(P: At, beam: number, k = 0, swing = 0): void {
+  const NX = P.x + 0.14, NZ = beam + 0.02, C = Math.cos(swing * D), N = Math.sin(swing * D);
+  const add: Put = swing ? (f, m, b, v, o) => { const w = (g: any) => (typeof g === 'function' ? (x: number, y: number, z: number) => g(NX + (x - NX) * C - (z - NZ) * N, y, NZ + (x - NX) * N + (z - NZ) * C) : g), far = 3.0; put7(w(f), w(m), [NX - far, b[1], NZ - far, NX + far, b[4], NZ + far], w(v), o); } : put7;
   // (its line from the pommel down to the point, bowed by its own spring; w out of the wall)
   const X = P.x, y0 = P.y + 0.36, zt = P.z + RO - 0.1, top = beam + 0.66, guard = beam + 0.3, box = [X - 0.85, y0 - 0.14, zt - 0.04, X + 1.0, y0 + 0.45, top + 0.12];
   const line = (z: number): [number, number] => { const t = mn(1, mx(0, (top - z) / (top - zt))); return [X + 0.2 - 0.2 * t + 0.12 * Math.sin(t * 3.14) + k * 0.52 * Math.pow(t, 2.4), y0 + 0.17 * mx(0, t - 0.35)]; };
