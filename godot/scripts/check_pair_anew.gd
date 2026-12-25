@@ -506,8 +506,10 @@ func _play_new(_t: float) -> void:
 			_now = _plan.pop_front() if not _plan.is_empty() else ("her" if D.at == "to_line" else "through")
 		_was_at = D.at
 	_swing -= dt
+	_spin -= dt
 	h.auto_dir = Vector2.ZERO
 	h.auto_attack = false
+	h.auto_whirl = false
 	var p: Vector2 = h.world
 	var q = quill if is_instance_valid(quill) and not quill.dead else null
 	var b = boss if is_instance_valid(boss) and not boss.dead else null
@@ -639,7 +641,23 @@ func _play_new(_t: float) -> void:
 	if (p.x + p.y) > (foe.world.x + foe.world.y) + 1.5 and foe.h2.act == null:
 		_go(Vector2(-1, 0.4) if p.x - p.y > foe.world.x - foe.world.y else Vector2(0.4, -1))
 		return
-	h.auto_attack = true
+	_strike(b, q)
+
+
+## At him: his hold where it has two of them to go through, or is ready; else his tap.
+var _spin := 0.0
+
+func _strike(b, q) -> void:
+	var near := 0
+	for m in [b, q]:
+		if m != null and h.world.distance_to(m.world) < 2.9:
+			near += 1
+	if Bare.ON and _spin <= 0.0 and near > 0 and float(h.readiness()["whirl"]) >= 1.0:
+		_spin = 1.5
+	if _spin > 0.0:
+		h.auto_whirl = true
+	else:
+		h.auto_attack = true
 
 
 ## A GOOD PLAYER'S RHYTHM, for a film: two or three blows, then out from between them to open floor, so that one of them comes after him and the other is left behind; then in again.
@@ -682,14 +700,25 @@ func _steps_out(D, b, q, dt: float) -> bool:
 	_in_for = 0.0
 	if best == -INF:
 		return false
-	_out_for = 1.5
+	_out_for = 1.1
 	return true
 
 
 ## One of them left, with the other's tool: out of the way of what is wound up, and at it when it is stuck or sways.
 func _alone_play(D) -> void:
+	_spin -= M.get_process_delta_time()
 	h.auto_dir = Vector2.ZERO
 	h.auto_attack = false
+	h.auto_whirl = false
+	# (while the one that is left cries over the other he stands off, and sees it)
+	var cries = boss if is_instance_valid(boss) and not boss.dead else quill
+	if Bare.ON and is_instance_valid(cries) and D.grieves(cries):
+		var off: Vector2 = h.world - (D._lies + cries.world) / 2.0
+		if off.length() < 3.6:
+			_go(off if off.length() > 0.1 else Vector2(1, -1))
+		else:
+			h._turn(-off.normalized())
+		return
 	var m = boss if is_instance_valid(boss) and not boss.dead else quill
 	if not is_instance_valid(m) or m.dead:
 		return
@@ -709,7 +738,7 @@ func _alone_play(D) -> void:
 	if d.length() > least + 0.7:
 		_go(-d)
 	else:
-		h.auto_attack = true
+		_strike(m, null)
 
 
 ## Whether `p` will be struck within `soon` seconds by what they are at.
