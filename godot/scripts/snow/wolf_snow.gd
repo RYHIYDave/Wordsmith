@@ -115,34 +115,56 @@ uniform float up = 1.0;
 uniform float fine = 1.0;
 // (how blue its foot stands on pale snow)
 uniform float deep_foot = 0.0;
+// (a wave that breaks: its crest hangs over and falls, under the crest it is hollow and blue, at its foot it boils)
+uniform float curl = 0.0;
 const vec2 TILE = vec2(1024.0, 512.0);
 const int SNOW = 8;
 varying float ends;
-void vertex() { ends = COLOR.a; }
+// (how much of the moon lies on it there)
+varying float moon;
+void vertex() { ends = COLOR.a; moon = 1.0 - COLOR.g; }
 void fragment() {
 	// (along it, and up it, in dots)
 	vec2 q = floor(UV) + 0.5;
 	float s = q.x;
 	float v = q.y;
 	float brow = texture(grain, vec2(s * 0.42 - clock * fast * 0.26 + seed * 97.0, seed * 41.0 + 60.0) / TILE).r;
-	float top = high * up * (0.60 + 0.62 * brow);
+	float top = high * up * mix(0.60 + 0.62 * brow, 0.70 + 0.50 * brow, curl);
 	float u = v / max(top, 1.0);
 	// (lumps of it that roll along, long threads that fly faster, finer ones faster still; they rise a little as they go)
 	float big = texture(grain, vec2(s * 0.70 - clock * fast * 0.42 + seed * 31.0, v * 1.05 + s * 0.06 + seed * 130.0) / TILE).r;
 	float n1 = texture(drift, vec2(s * 0.62 - clock * fast * 0.8 + seed * 57.0, v * 0.95 * fine + s * 0.07 + seed * 77.0) / TILE).g;
 	float n2 = texture(drift, vec2(s * 1.6 - clock * fast * 1.7, v * 2.3 + s * 0.12 + seed * 19.0) / TILE).g;
+	if (curl > 0.0) {
+		// (in a wave all of it comes over the crest and pours down: its threads hang)
+		// (but its crest is blown forward, in rags)
+		float fall_ = v + clock * 190.0;
+		float rag = smoothstep(0.58, 0.86, u);
+		float big0 = big;
+		float n10 = n1;
+		big = texture(grain, vec2(fall_ * 0.62 + s * 0.4 + seed * 31.0, s * 0.80 - v * 0.24 + seed * 130.0) / TILE).r;
+		big = mix(big, big0, rag);
+		n1 = mix(texture(drift, vec2(fall_ * 0.95 + seed * 57.0, s * 1.15 - v * 0.42 + seed * 77.0) / TILE).g, n10, rag);
+		n2 = texture(drift, vec2((v + clock * 330.0) * 1.7, s * 2.4 - v * 0.7 + seed * 19.0) / TILE).g;
+	}
 	float body = (1.08 - u) * 2.3 + (big - 0.55) * 1.7 + (n1 - 0.5) * (1.2 + 1.5 * u);
+	body += curl * 1.5 * (1.0 - smoothstep(0.75, 1.05, u));
 	body += 0.35 - (1.0 - ends) * 4.6 + ((n1 - 0.5) * 9.0 + (big - 0.55) * 22.0) * ends * (1.0 - ends);
 	// (its open end is torn at every height, here far out, there far back)
 	body += (texture(grain, vec2(seed * 210.0 - clock * 16.0, v * 2.1 + seed * 60.0) / TILE).r - 0.55) * 17.0 * ends * (1.0 - ends);
 	// (its foot torn too: lumps and threads that run ahead over the floor)
-	body -= (1.0 - smoothstep(0.0, 14.0, v)) * (0.9 - 1.8 * (n1 - 0.4));
+	body -= (1.0 - curl) * (1.0 - smoothstep(0.0, 14.0, v)) * (0.9 - 1.8 * (n1 - 0.4));
 	float a = body > 0.86 ? 1.0 : body > 0.60 ? 0.70 : body > 0.36 ? 0.34 : 0.0;
 	if (a <= 0.0) { discard; }
 	float t = 4.1 + 2.0 * smoothstep(0.10, 0.95, u) + (big - 0.55) * 6.4 / fine + (n1 - 0.5) * (1.2 + 1.6 * fine) + (n2 - 0.5) * 1.3 + light;
 	t -= (1.5 + 2.2 * deep_foot) * (1.0 - smoothstep(0.0, 0.30 + 0.12 * deep_foot * (big + 0.4), u + (big - 0.55) * 0.25 * deep_foot));
 	// (its open end is round: it falls away from the light there, in blue)
 	t -= deep_foot * 2.4 * (1.0 - smoothstep(0.45, 0.95, ends)) * (1.0 - smoothstep(0.55, 1.0, u));
+	if (curl > 0.0) {
+		float lip = u + (brow - 0.55) * 0.35 + (n1 - 0.5) * 0.34;
+		t = 4.4 + 2.6 * smoothstep(0.66, 0.80, lip) - 2.3 * smoothstep(0.26, 0.42, lip) * (1.0 - smoothstep(0.60, 0.72, lip)) + 1.7 * (1.0 - smoothstep(0.06, 0.24, lip)) + (n1 - 0.5) * 3.6 + (n2 - 0.5) * 1.6 + light;
+	}
+	t += moon * 3.2 * (0.55 + 0.45 * smoothstep(0.1, 0.8, u));
 	if (body < 1.05) { t += 0.9; }
 	t -= dusk * 2.2;
 	vec3 c = texelFetch(tones, ivec2(SNOW + int(clamp(floor(t), 0.0, 7.0)), 0), 0).rgb;
@@ -164,6 +186,10 @@ var squall_side := -1.0
 var _squall_n: Array = []
 var _ring_n: Array = []
 var _wave_n: Array = []
+var _cover: Array = []
+## How far the moon looks down into the ring, 0 to 1.
+var well := 0.0
+var still := false
 ## HIS PRINTS: [world, which way (screen), left or right, seconds since, on snow, near (how quick he was)]; and what sprays from them: [screen, its way, height, its rise, seconds]
 var prints: Array = []
 var _bits: Array = []
@@ -221,7 +247,7 @@ func _wall_mat(high: float, fast: float, seed_: float, light: float) -> ShaderMa
 	return s
 
 
-## A SHEET OF IT standing on the floor along `line` (each [screen, how far along, how whole there]), `high`; its node stands at `foot`, among what stands.
+## A SHEET OF IT standing on the floor along `line` (each [screen, how far along, how whole there, and how much moon lies on it]), `high`; its node stands at `foot`, among what stands.
 func _sheet_on(n: Polygon2D, line: Array, high: float, foot: Vector2, lean := 0.0) -> void:
 	var pts := PackedVector2Array()
 	var uv := PackedVector2Array()
@@ -233,8 +259,9 @@ func _sheet_on(n: Polygon2D, line: Array, high: float, foot: Vector2, lean := 0.
 		pts.append(p + Vector2(lean, -high))
 		uv.append(Vector2(q[1], -8.0))
 		uv.append(Vector2(q[1], high))
-		col.append(Color(1, 1, 1, q[2]))
-		col.append(Color(1, 1, 1, q[2]))
+		var c := Color(1, 1.0 - (float(q[3]) if q.size() > 3 else 0.0), 1, q[2])
+		col.append(c)
+		col.append(c)
 	for i in line.size() - 1:
 		polys.append(PackedInt32Array([i * 2, i * 2 + 1, i * 2 + 3, i * 2 + 2]))
 	n.position = foot
@@ -269,7 +296,8 @@ static func _dot() -> ImageTexture:
 func _process(dt: float) -> void:
 	if hero == null or not is_instance_valid(hero):
 		return
-	t += dt
+	# (at his end not a breath of wind)
+	t += 0.0 if still else dt
 	for i in range(cuts.size() - 1, -1, -1):
 		cuts[i][3] += dt
 		if float(cuts[i][3]) > float(cuts[i][4]) + CLOSE:
@@ -360,46 +388,81 @@ func _ring_walls() -> void:
 			var u := j / 32.0
 			var a := (PI * 0.86 + u * PI * 1.28) if back else (PI * 1.12 - u * PI * 1.24)
 			var p := c + Vector2(cos(a), sin(a) * 0.5) * R
-			line.append([p.round(), (a if back else -a) * R, smoothstep(0.0, 0.24, u) * smoothstep(0.0, 0.24, 1.0 - u)])
+			# (the moon looks into it from above, over his right shoulder: the inner side of it is lit on the left)
+			var lit := (1.0 if back else 0.35) * smoothstep(0.02, 0.20, u) * (1.0 - smoothstep(0.34, 0.66, u)) * well if back else 0.5 * well * smoothstep(0.45, 0.9, u)
+			line.append([p.round(), (a if back else -a) * R, smoothstep(0.0, 0.24, u) * smoothstep(0.0, 0.24, 1.0 - u), lit])
 		_sheet_on(n, line, 280.0 if back else 110.0, (c + Vector2(0, -R * 0.5 - 10.0 if back else R * 0.5)).round())
 		n.material.set_shader_parameter("clock", t)
 		n.material.set_shader_parameter("dusk", dusk)
 		n.material.set_shader_parameter("up", k)
 
 
+## THE GREAT WAVE: as thick and as white as the squall, twice as high as he is, its crest torn and falling forward. Four sheets, one behind the other, the
+## first of them the snow that boils along its foot; and over the hind part of each wolf that comes out of it one more (`_cover`).
 func _wave_walls() -> void:
 	if wave.is_empty():
-		for n in _wave_n:
+		for n in _wave_n + _cover:
 			n.visible = false
 		return
-	const EACH := 4
+	const EACH := 6
+	const LAYS := [[62.0, 420.0, 1.6, -0.45], [170.0, 170.0, 0.5, 0.15], [188.0, 130.0, -0.1, 1.1], [176.0, 100.0, -0.6, 2.3]]
 	var cols: Array = wave["cols"]
 	var parts := ceili((cols.size() - 1) / float(EACH))
 	if _wave_n.is_empty():
-		for i in parts * 3:
-			var k := i % 3
-			_wave_n.append(_new_wall([106.0, 124.0, 78.0][k] * 1.05, [330.0, 260.0, 200.0][k], 11.0 + k * 1.7, [0.5, 0.0, -0.4][k]))
+		for i in parts * 4:
+			var q: Array = LAYS[i % 4]
+			_wave_n.append(_new_wall(q[0], q[1], 11.0 + (i % 4) * 1.7, q[2]))
+			_wave_n[-1].material.set_shader_parameter("curl", 0.0 if i % 4 == 0 else 1.0)
 	var way: Vector2 = wave["way"]
 	var across := Vector2(-way.y, way.x)
-	var wide: float = wave["wide"]
+	var falls: float = 58.0 * signf(way.x - way.y)
+	var up_: float = float(wave["high"]) / 106.0
 	for i in _wave_n.size():
-		var n: Polygon2D = _wave_n[i]
-		var k := i % 3
-		var from_ := (i / 3) * EACH
+		var k := i % 4
+		var from_ := (i / 4) * EACH
 		var line: Array = []
 		for j in range(from_, mini(from_ + EACH, cols.size() - 1) + 1):
-			var l: float = (j / float(cols.size() - 1) * 2.0 - 1.0) * wide
-			var s: float = float(wave["s"]) - 0.25 * sin(l * 0.9 + 1.0) - 0.018 * l * l - [0.0, 1.1, 2.6][k]
-			var p: Vector2 = (wave["from"] as Vector2) + way * s + across * l
-			line.append([Iso.to_screen(p.x, p.y).round(), l * 36.0, float(cols[j]) * smoothstep(0.0, 1.5, wide - absf(l)) * (1.0 if mgr.map.tile(floori(p.x), floori(p.y)) > 0 else 0.35)])
-		if line.size() < 2:
-			n.visible = false
-			continue
-		n.visible = true
-		_sheet_on(n, line, 190.0, ((line[0][0] as Vector2).lerp(line[-1][0], 0.5)).round())
-		n.material.set_shader_parameter("clock", t)
-		n.material.set_shader_parameter("dusk", dusk * 0.4)
-		n.material.set_shader_parameter("up", float(wave["high"]) / 106.0)
+			line.append(_crest(way, across, (j / float(cols.size() - 1) * 2.0 - 1.0) * float(wave["wide"]), float(LAYS[k][3]), float(cols[j])))
+		_wave_sheet(_wave_n[i], line, 0.0 if k == 0 else falls, up_)
+	# (the snow the wolves have not come out of yet)
+	var sgn := signf(way.x - way.y)
+	for i in runners.size():
+		while _cover.size() < (i + 1) * 2:
+			_cover.append(_new_wall([186.0, 84.0][_cover.size() % 2], [170.0, 260.0][_cover.size() % 2], 23.0 + _cover.size() * 1.3, [0.5, 1.2][_cover.size() % 2]))
+			_cover[-1].material.set_shader_parameter("curl", 1.0)
+		var s: Sprite2D = runners[i]
+		for k in 2:
+			var n: Polygon2D = _cover[i * 2 + k]
+			n.visible = is_instance_valid(s) and s.visible
+			if not n.visible:
+				continue
+			var at_ := Vector2(s.position.x / 32.0 + s.position.y / 16.0, s.position.y / 16.0 - s.position.x / 32.0) * 0.5
+			var line: Array = []
+			for j in 11:
+				var l: float = (-0.9 + j * 0.52) * sgn
+				var p: Vector2 = at_ - way * [0.75, 0.45][k] + across * l
+				line.append([Iso.to_screen(p.x, p.y).round(), (l + i * 3.0) * 36.0, smoothstep(-0.9, 0.3, l * sgn) * (1.0 - smoothstep(3.0, 4.3, l * sgn))])
+			# (over him, whatever stands where)
+			_wave_sheet(n, line, falls * 0.6, up_, (s.position + Vector2(0, 2 + k)).round())
+	for i in range(runners.size() * 2, _cover.size()):
+		_cover[i].visible = false
+
+
+func _crest(way: Vector2, across: Vector2, l: float, back: float, whole: float) -> Array:
+	var s: float = float(wave["s"]) - 0.25 * sin(l * 0.9 + 1.0) - 0.018 * l * l - back
+	var p: Vector2 = (wave["from"] as Vector2) + way * s + across * l
+	return [Iso.to_screen(p.x, p.y).round(), l * 36.0, whole * smoothstep(0.0, 1.5, float(wave["wide"]) - absf(l)) * (1.0 if mgr.map.tile(floori(p.x), floori(p.y)) > 0 else 0.35)]
+
+
+func _wave_sheet(n: Polygon2D, line: Array, falls: float, up_: float, foot := Vector2.INF) -> void:
+	if line.size() < 2:
+		n.visible = false
+		return
+	n.visible = true
+	_sheet_on(n, line, 230.0, ((line[0][0] as Vector2).lerp(line[-1][0], 0.5)).round() if foot == Vector2.INF else foot, falls)
+	n.material.set_shader_parameter("clock", t)
+	n.material.set_shader_parameter("dusk", dusk * 0.3)
+	n.material.set_shader_parameter("up", up_)
 
 
 # --- his prints ---

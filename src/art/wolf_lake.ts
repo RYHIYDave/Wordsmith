@@ -153,7 +153,7 @@ function rockAt(x: number, h: number): number {
   return by * (-24 - 0.27 * h + 34 * (crag(sk / 42, h / 60, 28) - 0.5) + 14 * (crag(sk / 17, h / 24, 27) - 0.5) - back * 0.35) + (1 - by) * (104 * (crag(sk / 158, h / 210, 32) - 0.5) + 54 * (crag(sk / 61, h / 88, 33) - 0.5) + 17 * (crag(sk / 23, h / 36, 34) - 0.5) - 0.16 * h - back + 22);
 }
 
-export interface Painted { ink: Uint8Array; /** the ice alone, as if no snow lay on it */ bare: Uint8Array; /** how deep the snow lies, dots times 8 */ deep: Uint8Array }
+export interface Painted { ink: Uint8Array; /** the ice alone, as if no snow lay on it */ bare: Uint8Array; /** how deep the snow lies, dots times 8 */ deep: Uint8Array; /** the long cracks in the ice: 3 the line itself */ seam: Uint8Array }
 
 // ------------------------------------------------------------------------------------------------ THE GROUND
 /** What throws a shade on it, toward us: [x, g, half its width, how long]. */
@@ -296,7 +296,7 @@ export function paint(shades: readonly Shade[]): Painted {
       out[y * w + i] = ink('snow', t) + 1;
     }
   }
-  return { ink: out, bare, deep };
+  return { ink: out, bare, deep, seam };
 }
 
 /** What throws its shade on the ice: the five of them, and the block. */

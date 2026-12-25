@@ -301,7 +301,7 @@ func died(m) -> void:
 	# (it stands there, side on to us and to him, and looks)
 	var d := Iso.to_screen(m.mgr.hero.world.x - m.world.x, m.mgr.hero.world.y - m.world.y)
 	m.face = Vector2(1, 0) if d.x >= 0.0 else Vector2(0, 1)
-	var e := Looks.Ending.new()
+	var e = load("res://scripts/snow/wolf_end.gd").new() if ground.icy else Looks.Ending.new()
 	e.m = m
 	e.ground = ground
 	e.hero = m.mgr.hero
@@ -423,7 +423,7 @@ func step(m, dt: float, hero) -> void:
 				hear(m, "wall", 1.0)
 				hero.kick(4.0)
 			ground.deep = minf(float(HIGH["deep"]), ground.deep + dt * 0.5)
-		var dark_ := 1.0 if ph == "ring" else 0.24 if ph == "cry" or not wave.is_empty() else 0.72 * smoothstep(0.15, 0.8, gone_by / maxf(1.0, far_off)) if ph == "haul" else 0.0
+		var dark_ := (0.8 if ground.icy else 1.0) if ph == "ring" else 0.24 if ph == "cry" or not wave.is_empty() else 0.72 * smoothstep(0.15, 0.8, gone_by / maxf(1.0, far_off)) if ph == "haul" else 0.0
 		ground.dusk = move_toward(ground.dusk, dark_, dt * (1.4 if dark_ > 0.0 else 2.2))
 		_eye(m, hero)
 		_own_colours(m)
@@ -1112,7 +1112,7 @@ func _look_up(at_: Vector2, hero) -> void:
 	var p := Iso.to_screen(at_.x, at_.y)
 	var see: Vector2 = hero.get_viewport_rect().size
 	# (on his lake with the frozen fall behind him, up to its lip and the moon)
-	var box := Rect2(p - (Vector2(270, 398) if ground.icy else Vector2(190, 238)), Vector2(540, 440) if ground.icy else Vector2(380, 280)).merge(Rect2(hero.position - Vector2(60, 80), Vector2(120, 112)))
+	var box := Rect2(p - (Vector2(270, 412) if ground.icy else Vector2(190, 238)), Vector2(540, 454) if ground.icy else Vector2(380, 280)).merge(Rect2(hero.position - Vector2(60, 80), Vector2(120, 112)))
 	hero.look_zoom_want = clampf(minf(see.x / box.size.x, see.y / box.size.y), 0.68, 1.28)
 	hero.look_pace = 3.0
 	hero.look_want = box.get_center() - hero.position + Vector2(0, 24)
@@ -1274,8 +1274,8 @@ func _runs(m, w: Array, start: Vector2, side: Vector2, way: Vector2, s: float, a
 	for i in cols.size():
 		if absf(_col(i) - float(w[1])) < 0.6:
 			k = minf(k, float(cols[i]))
-	var p := start + side * float(w[1]) + way * (s - _bow(float(w[1])) + 0.75 + float(w[3]))
-	var before: bool = s > hs - 1.2 and s < hs + 4.0 and absf(float(w[1]) - hl) < 1.7
+	var p := start + side * float(w[1]) + way * (s - _bow(float(w[1])) + 0.75 + float(w[3]) + (0.35 if ground.icy else 0.0))
+	var before: bool = s > hs - (2.6 if ground.icy else 1.2) and s < hs + 4.0 and absf(float(w[1]) - hl) < 1.7
 	var seen_: bool = all > 0.5 and k > 0.6 and not before and ok(m, p) and m.art.count(m.art.side_of(way.x, way.y)[0], "rush") > 0
 	if not seen_:
 		sp.visible = false

@@ -1355,7 +1355,7 @@ func _page() -> void:
 				print("WOLFPAGE dead: %s" % boss.dead)
 				var i := 0
 				var u := 0.0
-				for T in [0.9, 1.7, 2.7, 3.6, 4.75, 6.5, 9.0]:
+				for T in [0.45, 0.65, 0.95, 1.9, 4.0, 4.75, 6.2, 7.4, 8.4, 9.2, 9.6] if W.ground.icy else [0.9, 1.7, 2.7, 3.6, 4.75, 6.5, 9.0]:
 					RenderingServer.render_loop_enabled = false
 					while u < T:
 						await M.get_tree().process_frame

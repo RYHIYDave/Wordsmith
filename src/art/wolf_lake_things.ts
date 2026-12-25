@@ -79,7 +79,7 @@ function plates(w: number, up: number, down: number, P: readonly Plate[], seed: 
   });
 }
 /** WHERE HE HOWLS: the lake has pushed its own ice up there; his forepaws come down on the highest plate, his hind paws on the one behind; one stands steep. */
-export const slab = (): Thing => plates(300, 130, 52, [[-4, 12, 106, 31, -0.10, 19, 19, 0.05, 0.05], [80, -20, 27, 15, 0.16, 58, 21, 1.15, -0.7], [-50, -4, 60, 21, 0.12, 37, 19, 0.08, -0.10], [30, 17, 60, 24, -0.14, 50, 21, 0.09, -0.08], [36, 36, 60, 11, -0.04, 25, 17, 0.02, 0], [-84, 35, 34, 9, 0.34, 13, 16, -0.30, 0.1], [94, 33, 24, 8, -0.4, 12, 15, 0.42, 0]], 95);
+export const slab = (): Thing => plates(300, 130, 52, [[-4, 12, 106, 31, -0.10, 19, 19, 0.05, 0.05], [80, -20, 27, 15, 0.16, 58, 21, 1.15, -0.7], [-50, -4, 60, 21, 0.12, 37, 19, 0.08, -0.10], [30, 17, 60, 24, -0.14, 50, 21, 0.09, -0.08], [50, 35, 52, 11, -0.09, 26, 17, 0.05, 0], [-84, 35, 34, 9, 0.34, 13, 16, -0.30, 0.1], [94, 33, 24, 8, -0.4, 12, 15, 0.42, 0]], 95);
 const ridge = (): Thing => plates(170, 118, 40, [[-22, -14, 30, 11, 0.2, 46, 19, 0.95, -1.1], [22, -9, 33, 11, -0.16, 52, 20, 0.62, -1.6], [-38, 2, 21, 9, 0.1, 25, 16, 0.7, -0.5], [44, 3, 20, 9, -0.2, 34, 17, -0.95, -0.5], [2, 8, 30, 9, 0.12, 21, 16, 0.42, -0.3], [-44, 14, 17, 6, 0.4, 9, 13, -0.4, 0], [44, 16, 15, 6, -0.3, 8, 12, 0.35, 0]], 195);
 /** AN ICICLE that broke off the fall, as long as he is, half snowed in; `tip` to the right (1) or the left (-1). */
 export function icicle(seed: number, long: number, r: number, turn: number, tip: 1 | -1): Thing {

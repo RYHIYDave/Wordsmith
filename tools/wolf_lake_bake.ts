@@ -1,11 +1,12 @@
 // THE MIST WOLF'S LAKE baked for Godot (src/art/wolf_lake.ts; read by godot/scripts/snow/wolf_lake.gd): godot/assets/wolf_lake/
 //   ground.png    the hall, one byte a dot: which ink (lake.json `inks`), 0 none;  bare.png  the lake's ice as it lies under the snow, the same (only `bare` of it)
+//   mirror.png    the lake swept bare, what stands round it and on it standing in it upside down (his end), the same;
 //   things.png    the boulders, the boat, the firs, on one sheet, the same;  lake.json  where all of it is
 //   layout.json, monsters.json    the grid one walks on and who is there, as every floor's
 //   node --import tsx tools/wolf_lake_bake.ts      (about 20 seconds)
 import fs from 'node:fs';
 import zlib from 'node:zlib';
-import { AT, BLOCK, FALL, INKS, LEES, MOON, PIC, SHADES, onLake, paint } from '../src/art/wolf_lake';
+import { AT, BLOCK, FALL, INKS, LEES, MOON, PIC, SHADES, bankOf, footOf, ink, onLake, paint, vn } from '../src/art/wolf_lake';
 import { FALLEN, KINDS, THINGS, slab } from '../src/art/wolf_lake_things';
 import type { Thing } from '../src/art/wolf_lake_things';
 
@@ -20,17 +21,31 @@ function grey(name: string, w: number, h: number, d: Uint8Array): void {
 }
 // ---- the hall; the block of ice he howls on is part of it (nobody goes behind it)
 const P = paint(SHADES), blit = (t: Thing, x: number, g: number): void => { for (let j = 0; j < t.h; j++) for (let i = 0; i < t.w; i++) { const v = t.ink[j * t.w + i]; if (v) P.ink[(g + PIC.y - t.ay + j) * PIC.w + x + PIC.x - t.ax + i] = v; } };
-for (const [f, x, g] of FALLEN) blit(f(), x, g);
-blit(slab(), BLOCK.x, BLOCK.g);
+const hall = P.ink.slice(), lies: [Thing, number, number][] = [...FALLEN.map(([f, x, g]) => [f(), x, g] as [Thing, number, number]), [slab(), BLOCK.x, BLOCK.g]];
+for (const [t, x, g] of lies) blit(t, x, g);
 grey('ground', PIC.w, PIC.h, P.ink);
 const B = { x: -920, y: -260, w: 1840, h: 640 }, b = new Uint8Array(B.w * B.h);
 for (let y = 0; y < B.h; y++) for (let x = 0; x < B.w; x++) b[y * B.w + x] = P.bare[(y + B.y + PIC.y) * PIC.w + x + B.x + PIC.x];
 grey('bare', B.w, B.h, b);
+const own = Object.fromEntries(Object.entries(KINDS).map(([k, f]) => [k, f()]));
+// ---- the same lake as a mirror: the hall turned over at its shore, then all that stands on it, each turned over at its foot; the cracks lie over that
+const Q = new Uint8Array(B.w * B.h), wet = (x: number, g: number): boolean => g > footOf(x) + 30 + 9 * (vn(x / 31, 1, 121) - 0.5) && g < bankOf(x) - 20 + 10 * (vn(x / 47, 2, 121) - 0.5) && Math.abs(x) < 900 - 70 * ((g - 10) / 130) ** 2 - 14 * vn(g / 19, 3, 121);
+for (let y = 0; y < B.h; y++) for (let x = 0; x < B.w; x++) {
+  const X = x + B.x, G = y + B.y; if (!wet(X, G)) continue;
+  const off = Math.round((vn(G / 2.6, X / 150, 122) - 0.5) * 2 * Math.min(3, (G - footOf(X)) / 90)), v = Math.round(2 * (footOf(X + off) + 24) - G) + PIC.y;
+  Q[y * B.w + x] = v < 0 ? ink('sky', 1) + 1 : hall[v * PIC.w + X + off + PIC.x];
+}
+for (const [t, x, g] of [...lies, ...THINGS.map((p) => [own[p.k], p.x, p.g] as [Thing, number, number])].sort((p, q) => p[2] - q[2])) for (let j = 0; j < t.ay; j++) for (let i = 0; i < t.w; i++) {
+  const v = t.ink[j * t.w + i], X = x - t.ax + i, G = g + t.ay - j, k = (G - B.y) * B.w + X - B.x; if (v && X >= B.x && X < B.x + B.w && G < B.y + B.h && G >= B.y && wet(X, G)) Q[k] = v;
+}
+for (let y = 0; y < B.h; y++) for (let x = 0; x < B.w; x++) { const k = y * B.w + x; if (Q[k] && P.seam[(y + B.y + PIC.y) * PIC.w + x + B.x + PIC.x] === 3) Q[k] = ink('ice', 4) + 1; }
+for (const [t, x, g] of lies) for (let j = 0; j < t.h; j++) for (let i = 0; i < t.w; i++) { const X = x - t.ax + i - B.x, Y = g - t.ay + j - B.y; if (t.ink[j * t.w + i] && X >= 0 && X < B.w && Y >= 0 && Y < B.h) Q[Y * B.w + X] = 0; }
+grey('mirror', B.w, B.h, Q);
 // ---- where snow lies, for the rules' own use: one in eight dots
 const M = { w: B.w / 8, h: B.h / 8 }, m = new Uint8Array(M.w * M.h);
 for (let y = 0; y < M.h; y++) for (let x = 0; x < M.w; x++) m[y * M.w + x] = P.deep[(y * 8 + 4 + B.y + PIC.y) * PIC.w + x * 8 + 4 + B.x + PIC.x] > 4 ? 1 : 0;
 // ---- what stands
-const cuts: Record<string, number[]> = {}, made = Object.entries(KINDS).map(([k, f]) => [k, f()] as const).sort((p, q) => q[1].h - p[1].h), SW = 1024, place: [Thing, number, number][] = [];
+const cuts: Record<string, number[]> = {}, made = Object.entries(own).sort((p, q) => q[1].h - p[1].h), SW = 1024, place: [Thing, number, number][] = [];
 let X = 0, Y = 0, row = 0;
 for (const [k, t] of made) { if (X + t.w > SW) { X = 0; Y += row + 1; row = 0; } cuts[k] = [X, Y, t.w, t.h, t.ax, t.ay]; place.push([t, X, Y]); X += t.w + 1; row = Math.max(row, t.h); }
 const SH = Y + row, sheet = new Uint8Array(SW * SH);

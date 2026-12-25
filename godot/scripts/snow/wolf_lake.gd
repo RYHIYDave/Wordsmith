@@ -10,6 +10,8 @@ static var WOLF_ICE := false
 
 const Iso := preload("res://scripts/iso.gd")
 const DIR := "res://assets/wolf_lake/"
+## The firs that carry snow.
+const LOADED := ["whole1", "whole2", "bowed", "snapped", "leaning", "twins", "buried", "buried2", "old", "young", "young2"]
 
 const INKS := """
 shader_type canvas_item;
@@ -19,6 +21,12 @@ uniform float dusk = 0.0;
 // (the light that runs up the fall: how high it is now, how strong; the fall's foot on the screen)
 uniform vec4 run = vec4(0.0);
 uniform ivec2 fall = ivec2(22, 31);
+// (the moon looks down into the ring he is shut in: its middle on the screen, how wide, how much)
+uniform vec4 well = vec4(0.0);
+// (his end: the sky full of stars)
+uniform float stars = 0.0;
+uniform float clock = 0.0;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 varying vec2 w;
 void vertex() { w = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
 void fragment() {
@@ -30,7 +38,13 @@ void fragment() {
 		d = min(fall.y, d + int(k + 0.5));
 	}
 	vec3 c = texelFetch(tones, ivec2(d, 0), 0).rgb;
-	c *= mix(vec3(1.0), vec3(0.46, 0.48, 0.62), dusk);
+	if (stars > 0.0 && d >= 32 && d <= 37) {
+		vec2 q = floor(w / 2.0);
+		float h = hash(q);
+		if (h > 0.988) { c = mix(c, vec3(0.93, 0.96, 1.0), stars * (0.45 + 0.55 * sin(clock * (1.5 + 3.0 * hash(q + 5.0)) + h * 9000.0)) * smoothstep(0.985, 0.998, h)); }
+	}
+	float in_ = well.w > 0.0 ? well.w * (1.0 - smoothstep(0.75, 1.08, length((w - well.xy) * vec2(1.0, 2.0)) / well.z)) : 0.0;
+	c *= mix(vec3(1.0), vec3(0.50, 0.53, 0.68), dusk * (1.0 - in_));
 	COLOR = vec4(c, 1.0);
 }
 """
@@ -51,8 +65,12 @@ var bare_pic: Texture2D
 var mat: ShaderMaterial
 var snow = null
 var _snowy := PackedByteArray()
-var _firs: Array = []
+var firs: Array = []
+var stars := 0.0
+var _t := 0.0
+var _slides = null
 var _run := -1.0
+var _well := Vector2.ZERO
 
 
 func _init() -> void:
@@ -95,8 +113,8 @@ func lay(floor_layer: Node2D, _map) -> void:
 		s.position = mid + Vector2(q[1], q[2])
 		s.material = mat
 		stands.add_child(s)
-		if str(q[0]).begins_with("fir"):
-			_firs.append([s, float(c[3])])
+		if q[0] in LOADED:
+			firs.append([s, float(c[5]), float(c[2])])
 
 
 ## Where the hall's picture begins on the screen.
@@ -121,14 +139,108 @@ func snowy(p: Vector2) -> bool:
 	return x >= 0 and y >= 0 and x < w and y < int(land["snow"]["h"]) and _snowy[y * w + x] > 0
 
 
-## He howls: a light runs up the frozen fall.
+## He howls: a light runs up the frozen fall; and as his cry goes over the lake the snow slides off the firs, the near ones first.
 func howl() -> void:
 	_run = 0.0
+	for i in firs.size():
+		var s: Sprite2D = firs[i][0]
+		var far := s.position.distance_to(Iso.to_screen(block.x, block.y))
+		if hash(i * 7) % 3 > 0:
+			slides(i, 0.55 + far / 900.0)
+
+
+## The snow on fir `i` lets go, `after` seconds from now.
+func slides(i: int, after: float) -> void:
+	if _slides == null or not is_instance_valid(_slides):
+		_slides = Slides.new()
+		_slides.lake = self
+		stands.add_child(_slides)
+	_slides.begin(i, after)
+
+
+## SNOW THAT SLIDES OFF A FIR: it goes from bough to bough down one side of it, faster and faster, in lumps with smoke after them, and breaks at its foot; the
+## fir, rid of it, springs up and shakes.
+class Slides extends Node2D:
+	var lake
+	var on: Array = []
+
+	func _init() -> void:
+		z_index = 2
+
+	func begin(i: int, after: float) -> void:
+		var s: Sprite2D = lake.firs[i][0]
+		var tall: float = lake.firs[i][1]
+		var wide: float = lake.firs[i][2] * 0.40
+		var bits: Array = []
+		for j in clampi(int(tall / 6.0), 9, 40):
+			var u := randf_range(0.18, 0.92)
+			var side := randf_range(-1.0, 1.0)
+			bits.append([side * wide * (1.0 - u) * 0.9, u * tall, randf_range(2.0, 6.0) * (0.7 + tall / 500.0), (1.0 - u) * 0.0 + randf() * 0.45, signf(side) * randf_range(6.0, 34.0)])
+		on.append([s, -after, bits, s.position.x, tall])
+
+	func _process(dt: float) -> void:
+		for i in range(on.size() - 1, -1, -1):
+			var q: Array = on[i]
+			q[1] = float(q[1]) + dt
+			var a: float = q[1]
+			if is_instance_valid(q[0]):
+				q[0].position.x = float(q[3]) + (roundf(2.2 * sin(a * 34.0) * exp(-a * 4.5)) if a > 0.0 and a < 1.0 else 0.0)
+			if a > 1.9:
+				on.remove_at(i)
+		if not on.is_empty() or visible:
+			visible = not on.is_empty()
+			queue_redraw()
+
+	func _draw() -> void:
+		const C := [Color("#8b9ccb"), Color("#aebddf"), Color("#d0dcf0"), Color("#f2f8ff")]
+		for q in on:
+			var a: float = q[1]
+			if a <= 0.0 or not is_instance_valid(q[0]):
+				continue
+			var foot: Vector2 = Vector2(float(q[3]), q[0].position.y)
+			for b in q[2]:
+				var s: float = a - float(b[3])
+				if s <= 0.0:
+					continue
+				var h: float = float(b[1]) - 330.0 * s * s
+				var x: float = float(b[0]) + float(b[4]) * s
+				var r: float = b[2]
+				if h > 0.0:
+					# (its smoke hangs behind it)
+					for k in 4:
+						var o := s - 0.05 * (k + 1)
+						if o > 0.0:
+							var c: Color = C[2 - mini(2, k)]
+							c.a = 0.55 - 0.12 * k
+							var w := roundf(r * (0.95 - 0.10 * k))
+							draw_rect(Rect2((foot + Vector2(float(b[0]) + float(b[4]) * o - w / 2.0, -float(b[1]) + 330.0 * o * o - w / 2.0)).round(), Vector2(w, w)), c)
+					draw_rect(Rect2((foot + Vector2(x - r / 2.0, -h - r / 2.0)).round(), Vector2(r, r * 0.8).round()), C[3])
+					draw_rect(Rect2((foot + Vector2(x - r / 2.0, -h + r * 0.3)).round(), Vector2(r, r * 0.3).round()), C[1])
+				else:
+					var since := s - sqrt(float(b[1]) / 330.0)
+					if since < 0.6:
+						var c: Color = C[2]
+						c.a = 0.75 * (1.0 - since / 0.6)
+						var w := roundf(r * (1.0 + 3.2 * since))
+						var y := roundf(r * (0.8 + 1.6 * since))
+						draw_rect(Rect2((foot + Vector2(x - w / 2.0, -y)).round(), Vector2(w, y)), c)
+						c = C[3]
+						c.a = 0.8 * (1.0 - since / 0.6)
+						draw_rect(Rect2((foot + Vector2(x - w * 0.3, -y - 2.0)).round(), Vector2(w * 0.5, y * 0.5)), c)
 
 
 func _process(dt: float) -> void:
+	if stars > 0.0:
+		_t += dt
+		mat.set_shader_parameter("stars", stars)
+		mat.set_shader_parameter("clock", _t)
 	if snow != null and is_instance_valid(snow):
 		mat.set_shader_parameter("dusk", snow.dusk)
+		var in_: Dictionary = snow.ring
+		snow.well = move_toward(snow.well, 0.0 if in_.is_empty() or float(in_["high"]) < 60.0 else 1.0, dt * 1.6)
+		if not in_.is_empty():
+			_well = Iso.to_screen(in_["mid"].x, in_["mid"].y)
+		mat.set_shader_parameter("well", Vector4(_well.x, _well.y, 205.0, snow.well * 0.85))
 	if _run >= 0.0:
 		_run += dt
 		var k := smoothstep(0.0, 0.2, _run) * (1.0 - smoothstep(2.3, 3.4, _run))

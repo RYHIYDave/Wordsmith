@@ -50,7 +50,7 @@ class Eye extends Node2D:
 			_shape([[-4, -2 * h], [-1, -2 * h], [2.6, 0.3], [1.2, 1.6 * h], [-2.6, 0.2 * h]], Color("#ff8a2c"))
 			_shape([[-1.6, -1.5 * h], [0.6, -1], [1.6, 0.6], [-0.6, 0.4]], Color("#ffe896"))
 		if wolf and t > 0.35:
-			_breath(minf(1.0, (t - 0.35) * 1.6))
+			_breath(t - 0.35)
 
 	func _shape(q: Array, c: Color) -> void:
 		var pts := PackedVector2Array()
@@ -61,23 +61,48 @@ class Eye extends Node2D:
 		if pts.size() > 2 and not Geometry2D.triangulate_polygon(pts).is_empty():
 			draw_colored_polygon(pts, c)
 
-	## (its breath: three thin ribbons, each its own height, that go up side by side and curl over)
-	func _breath(much: float) -> void:
-		# (all of them the one way, as a draught takes them, each from its own place and to its own height)
+	## (its breath: two soft curls of smoke, one taller than the other; each comes out thin, swells, rolls itself up at its top and thins away as the next
+	## one starts)
+	func _breath(age: float) -> void:
 		var s := 1.0 if right else -1.0
-		for r in 3:
-			var at := Vector2((2.0 + r * 13.0) * s, -up - 4.0 - r * 3.0)
-			var th: float = -PI / 2.0 + [0.42, 0.30, 0.50][r] * s
-			var turn: float = [0.62, 0.34, 0.50][r] * s
-			var n: int = [32, 18, 25][r]
+		for r in 2:
+			var life := fposmod(age - r * 0.35, 1.9) if age > r * 0.35 else -1.0
+			if life < 0.0:
+				continue
+			var out_ := smoothstep(0.0, 0.62, life)
+			var thin := 1.0 - smoothstep(1.15, 1.85, life)
+			if thin <= 0.0:
+				continue
+			var way := -s
+			var at := Vector2((7.0 - r * 15.0) * s, -up - 5.0 - 20.0 * smoothstep(0.9, 1.9, life))
+			var th: float = -PI / 2.0 - [0.12, 0.34][r] * way
+			var mid_ := PackedVector2Array()
+			var wide := PackedFloat32Array()
+			var n: int = [40, 27][r]
 			for j in n:
-				var u := j / float(n)
-				if u > much:
+				var u := j / float(n - 1)
+				if u > out_ + 0.02:
 					break
-				th += 0.13 * cos(j / 3.6 + t * 4.0 + r * 2.1) + turn * maxf(0.0, u - 0.55)
-				at += Vector2.from_angle(th) * 4.0 * (1.0 - 0.4 * u)
-				var w := maxf(2.0, roundf(2.1 * sin(PI * minf(1.0, 0.12 + u))) * 2.0)
-				draw_rect(Rect2((at - Vector2(w, w) / 2.0).snapped(Vector2(2, 2)), Vector2(w, w)), FOG[4 if u < 0.45 else 3 if u < 0.8 else 2])
+				# (up in one slow S, and then round and round, closer and closer)
+				th += 0.12 * cos(u * [10.5, 6.6][r] + [1.9, 1.0][r] + life * 0.9) * way + (0.20 + 0.42 * smoothstep(0.66, 1.0, u)) * smoothstep(0.60, 0.72, u) * way
+				at += Vector2.from_angle(th) * (3.0 if r == 0 else 2.7) * (1.0 - 0.45 * u)
+				mid_.append(at)
+				wide.append((1.6 + 7.4 * pow(sin(PI * clampf(0.06 + 0.86 * u, 0.0, 1.0)), 0.8)) * (0.8 + 0.7 * smoothstep(0.7, 1.8, life)))
+			_ribbon(mid_, wide, 1.0, Color(FOG[2], 0.42 * thin))
+			_ribbon(mid_, wide, 0.62, Color(FOG[3], 0.50 * thin))
+			_ribbon(mid_, wide, 0.26, Color(FOG[4], 0.55 * thin))
+
+	func _ribbon(mid_: PackedVector2Array, wide: PackedFloat32Array, part: float, c: Color) -> void:
+		if mid_.size() < 3:
+			return
+		var a := PackedVector2Array()
+		var b := PackedVector2Array()
+		for j in mid_.size():
+			var d := (mid_[mini(j + 1, mid_.size() - 1)] - mid_[maxi(j - 1, 0)]).normalized().orthogonal() * maxf(0.8, wide[j] * part)
+			a.append((mid_[j] + d).round())
+			b.append((mid_[j] - d).round())
+		for j in mid_.size() - 1:
+			draw_primitive(PackedVector2Array([a[j], a[j + 1], b[j + 1], b[j]]), PackedColorArray([c, c, c, c]), PackedVector2Array())
 
 
 ## SMOKE from the one eye that goes round him like a fin: dots of it left behind and going up.
