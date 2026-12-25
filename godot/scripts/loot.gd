@@ -1746,6 +1746,13 @@ func _drop(kind: String, at: Vector2, pic: String, extra: Dictionary) -> void:
 		return
 	if preload("res://scripts/bare_film.gd").ON:
 		return
+	# (never into a cut in the ground that will close: beside it, floor 13's two)
+	if main != null and main.map != null and main.map.keep_off != null and main.map.keep_off.call(at.x, at.y, 0.3):
+		for i in 24:
+			var q := at + Vector2.from_angle(i * 2.4) * (0.5 + 0.12 * i)
+			if main.map.walkable(floori(q.x), floori(q.y)) and not main.map.keep_off.call(q.x, q.y, 0.3):
+				at = q
+				break
 	var n := Node2D.new()
 	var s := Sprite2D.new()
 	s.texture = _pic_tex(pic)

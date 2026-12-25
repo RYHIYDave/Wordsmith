@@ -92,6 +92,26 @@ def crest(lean, v, i):
         q = (R.random() + i / 5) % 1.0; x, y = int((X + lean * (40 + 44 * q) + R.uniform(-26, 26)) // 2 * 2), int((Y - high - 6 + 74 * q * q - 26 * q) // 2 * 2)
         if 0 <= x < W - 3 and 0 <= y < H - 3: p[y:y + 2, x:x + 2, :3] = TONES[5 if n % 3 else 3]; p[y:y + 2, x:x + 2, 3] = 255
     return Image.fromarray(p)
+def wall(lean, v, i):
+    """A piece of THE CHORD's wall, all round him: a quarter higher than the hero, broad enough to run into the next; it leans the way it runs and its head rolls over; grains rain behind.
+    Three kinds (`v`): a high one, two heads, a low broad one that is torn open. Moment `i` of five, round and round."""
+    seed = 501 + 29 * v + int(lean * 40); R = random.Random(seed); a = i / 5 * math.tau; blobs = []; high = (92, 84, 74)[v] + 5 * math.sin(a + 2.1 * v); L = lean if abs(lean) > 0.3 else lean * 0.6
+    for n in range(8):
+        q = n / 7; r = ((21, 23, 25)[v] - (7, 9, 8)[v] * q + 3.5 * R.uniform(-1, 1)) * (1 + 0.07 * math.sin(a + n * 1.7)); bow = L * (6 * q + 34 * q ** 2.2)
+        for s in (-1, 1): blobs.append((X + bow + s * (9 + 4 * R.random()) * (1 - 0.35 * q) - L * 10, Y - 6 - (high - 20) * q * (1 if s > 0 or v != 1 else 0.72), r * 0.86, 2 + 3 * R.uniform(-1, 1), 0.95))
+    head = (((0.6, 0.1, 15), (-0.5, 0.35, 11), (1.4, -0.35, 9), (-1.2, -0.2, 7), (1.9, -1.0, 5), (0.2, -0.7, 13)), ((1.0, 0.25, 13), (0.3, 0.6, 7), (1.7, -0.4, 9), (-1.1, -0.95, 13), (-1.8, -1.35, 7), (2.2, -1.1, 4)), ((0.1, 0.0, 14), (1.2, 0.35, 9), (-1.1, 0.1, 11), (1.9, -0.3, 7), (-1.8, -0.5, 5), (0.7, -0.6, 12)))[v]
+    for n, (x, y, s) in enumerate(head):
+        w = 0.24 * math.sin(a + n * 2.1); blobs.append((X + L * 28 + (x if L >= 0 else -x) * 17 * (0.7 + 0.3 * abs(L)), Y - high + 10 - (y + w) * 16, s * (1 + 0.12 * math.sin(a + n)), 7 + 3 * (n % 3), 1.0))
+    for n in range(5): blobs.append((X + (n - 2) * 15 - L * 7, Y - 4, 13 + 4 * R.random(), 9, 0.6))
+    p, on, nz = bodies(blobs, seed + 40, 0, 96, 0.72, 1.2, 0.24, 0.17, 0.16); g1, g2 = lattice(seed + 2), lattice(seed + 3)
+    foot = Y + 3 - 0.0022 * (XX - X) ** 2 + 1.8 * soft(XX / 5 + i * 1.3, XX * 0, g1)
+    for wide, c in ((5.0, 0), (3.2, 1), (1.3, 2)): m = (np.abs(YY - foot) < wide) & (np.abs(XX - X + L * 5) < 36 + 5 * soft(YY / 2, XX * 0, g2)) & (soft(XX / 6 + i * 1.3, YY / 3, g2) < 0.38 - 0.2 * c); p[m, :3] = RING[c]; p[m, 3] = 255
+    # (the rock's light on its lower edge)
+    low = np.clip((YY - (Y - 15)) / 15, 0, 1) * (0.5 + 0.5 * soft(XX / 9, YY / 5, g1)) * 0.5; m = (p[..., 3] > 0) & (YY < foot - 4) & (low > 0.12); p[m, :3] = (p[m, :3] * (1 - low[m, None]) + np.array(RING[1]) * low[m, None]).astype(np.uint8)
+    for n in range(18):
+        q = (R.random() + i / 5) % 1.0; x, y = int((X + L * (26 - 58 * q) + R.uniform(-30, 30)) // 2 * 2), int((Y - high * (1.06 - q * q)) // 2 * 2)
+        if 0 <= x < W - 3 and 0 <= y < H - 3: p[y:y + 2, x:x + 2, :3] = TONES[5 if n % 3 else 3]; p[y:y + 2, x:x + 2, 3] = 255
+    return Image.fromarray(p)
 WOOD = [(70, 52, 62), (150, 128, 112), (206, 188, 158), (240, 228, 200)]; ROBE = [(44, 22, 84), (78, 42, 138), (116, 70, 184), (164, 118, 222)]
 def splinter(i):
     """What is left of a pipe: a sliver of it, lying (`i` 0 to 5)."""
@@ -116,7 +136,7 @@ if __name__ == '__main__':
         out = Image.new('RGB', (W * 5, H * 7), (178, 122, 98))
         for q, lean in enumerate((-0.8, 0.12, 0.8)):
             for v in range(2):
-                for i in range(5): im = crest(lean, v, i); out.paste(im, (W * i, H * (q * 2 + v)), im)
+                for i in range(5): im = (wall if sys.argv[2] == 'wall' else crest)(lean, (q + v) % 3 if sys.argv[2] == 'wall' else v, i); out.paste(im, (W * i, H * (q * 2 + v)), im)
         for i in range(6): im = splinter(i); out.paste(im, (100 * i - 80, H * 6 - 80), im)
         for i in range(5): im = rag(i); out.paste(im, (100 * i + 520, H * 6 - 80), im)
     out.save(sys.argv[1])

@@ -307,7 +307,7 @@ func _fight() -> void:
 	M.loot.derive()
 	_taught()
 	if Bare.ON:
-		Bare.plain(h, ["power"], true, ["power"])
+		Bare.plain(h, Array(str(M._arg("words")).split(",")) if M._arg("words") != "" else ["power"], true, ["power"])
 		Bare.wordless(M)
 	print("PAIRFIGHT WALKS IN %d" % Engine.get_process_frames())
 	if Bare.ON:
@@ -716,8 +716,10 @@ func _strike(b, q) -> void:
 	if Bare.ON and near == 2 and q != null and is_instance_valid(boss) and _spares(boss.h2.duet):
 		# (his hold goes all round: not while she is to stand yet)
 		_spin = 0.0
-	elif Bare.ON and _spin <= 0.0 and near > 0 and float(h.readiness()["whirl"]) >= 1.0:
+	# (his everyday swing; the great whirl twice in a film, no more: its ring lay over their heads)
+	elif Bare.ON and _spin <= 0.0 and near > 0 and float(h.readiness()["whirl"]) >= 1.0 and _whirled < int(_arg_or("whirls", 2)) and boss.h2.duet.clock > 9.0 + 26.0 * _whirled:
 		_spin = 1.5
+		_whirled += 1
 	if _spin > 0.0:
 		h.auto_whirl = true
 	else:
@@ -757,6 +759,7 @@ var _in_for := 0.0
 var _out_for := 0.0
 var _out_to := Vector2.ZERO
 var _stepping := false
+var _whirled := 0
 
 func _steps_out(D, b, q, dt: float) -> bool:
 	if b == null or q == null:
@@ -781,7 +784,7 @@ func _steps_out(D, b, q, dt: float) -> bool:
 		_stepping = true
 		return true
 	# (sooner when both are on him)
-	if _in_for < (1.8 if maxf(p.distance_to(b.world), p.distance_to(q.world)) < 2.8 else 4.4):
+	if _in_for < float(_arg_or("stays", 4.4)) * (0.41 if maxf(p.distance_to(b.world), p.distance_to(q.world)) < 2.8 else 1.0):
 		return false
 	var best := -INF
 	for i in 16:

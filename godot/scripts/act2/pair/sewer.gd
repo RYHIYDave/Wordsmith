@@ -9,7 +9,7 @@ const ACTS := [
 	{"id": "quill:tied", "clip": "tied", "long": 2.4, "hit": 0.0, "dmg": 0.0, "after": 0.3, "far": 99.0, "forced": true},
 	{"id": "quill:blind", "clip": "blind", "long": 3.4, "hit": 0.0, "dmg": 0.0, "after": 0.5, "far": 99.0, "forced": true, "loop": {"at": 0.0, "span": 1.6, "extra": 99.0}},
 	{"id": "quill:stab", "clip": "attack", "long": 1.3, "hit": 0.6, "dmg": 0.34, "after": 0.3, "far": 3.0, "forced": true},
-	{"id": "quill:hem", "clip": "hem", "long": 0.45 + 0.4 * STITCHES, "hit": 0.45, "dmg": 0.3, "after": 0.0, "far": 99.0, "forced": true, "loop": {"at": 0.45, "span": 0.4, "extra": 99.0}},
+	{"id": "quill:hem", "clip": "hem", "long": 2.85, "hit": 0.45, "dmg": 0.3, "after": 0.0, "far": 99.0, "forced": true, "loop": {"at": 0.45, "span": 0.4, "extra": 99.0}},
 	{"id": "quill:haul", "clip": "haul", "long": 1.5, "hit": 0.7, "dmg": 0.7, "after": 0.5, "far": 99.0, "forced": true},
 	{"id": "quill:pin", "clip": "attack", "long": 1.3, "hit": 0.6, "dmg": 0.0, "after": 0.5, "far": 99.0, "forced": true},
 	{"id": "quill:stuck", "clip": "qstuck", "long": 1.8, "hit": 0.0, "dmg": 0.0, "after": 0.4, "far": 99.0, "forced": true, "loop": {"at": 0.0, "span": 0.8, "extra": 99.0}},
@@ -20,7 +20,8 @@ const ACTS := [
 	{"id": "quill:whirl", "clip": "swing", "long": 2.3, "hit": 0.5, "dmg": 0.45, "after": 0.0, "far": 99.0, "forced": true},
 	{"id": "quill:dizzy", "clip": "sidle", "long": 1.6, "hit": 0.0, "dmg": 0.0, "after": 0.3, "far": 99.0, "forced": true},
 ]
-const STITCHES := 6
+const STITCHES := 7
+const EACH := 2.4 / STITCHES
 const HEM_PACE := 2.6
 const HEM_AHEAD := 1.55
 const STAB_AT := 2.4
@@ -60,7 +61,9 @@ func _in_air(_m) -> bool:
 
 
 func lift(_m) -> float:
-	return 17.0 * _high + 15.0 * _perch * (1.0 - _high)
+	# (darning she hops along, stitch by stitch)
+	var hop := 5.0 * absf(sin(float(act["t"]) * 9.0)) if act != null and duet != null and duet.at == "darn" and float(act["t"]) < 2.4 else 0.0
+	return 17.0 * _high + 15.0 * _perch * (1.0 - _high) + hop
 
 
 ## On his back she is drawn over him.
@@ -87,6 +90,15 @@ func tick(m, dt: float, _dist: float, hero) -> bool:
 		mourns(m, dt)
 		return true
 	if _goes(m, dt):
+		return true
+	# (his shadow sewn down: she stands where she is, her bill high, the thread in it)
+	if not duet.pin.is_empty() and float(duet.pin["t"]) < 1.7:
+		m.face = (duet.pin["spot"] - m.world).normalized()
+		m.state = "chase"
+		if mode != "stand":
+			_to("stand")
+		gt += dt
+		_show(m)
 		return true
 	# (back in the middle, till he comes out of his corner)
 	if duet.at == "draw":
@@ -176,7 +188,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, _hero) -> void:
 			if t1 > 0.45:
 				slide(m, m.face * HEM_PACE * dt)
 			for i in STITCHES:
-				if crossed(t0, t1, 0.45 + 0.4 * i + 0.14):
+				if crossed(t0, t1, 0.45 + EACH * i + 0.14):
 					duet.stitch(m.world + m.face * HEM_AHEAD)
 					duet._sound("pair_needle", -5.0)
 					if open_to(_hero) and _hero.world.distance_to(m.world + m.face * HEM_AHEAD) <= 0.42 + HERO_R:
@@ -189,7 +201,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, _hero) -> void:
 			if crossed(t0, t1, 0.6):
 				duet.pinned_at(m, m.world + m.face * STAB_AT)
 		"quill:darn":
-			duet.darning(t1 / float(a["long"]))
+			duet.darning(m, t1)
 		"quill:sew":
 			duet.sewing(m, dt, float(m.get_meta("struck_n", 0)) - _life >= 1.0)
 		"quill:swing":

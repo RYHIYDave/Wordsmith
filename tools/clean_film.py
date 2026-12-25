@@ -9,9 +9,13 @@ run = lambda *a: subprocess.run(a, check=True)
 size = 'crop=1266:584:0:0'
 common = ['-ss', f'{A / 30:.3f}', '-t', f'{(B - A) / 30:.3f}', '-i', f'{raw}/f.avi']
 rate = os.environ.get('RATE', '1150k')
+# (its sound at about -17 LUFS, no peak over -1 dB)
+m = subprocess.run(['ffmpeg', '-nostdin', *common, '-af', 'ebur128', '-vn', '-f', 'null', '-'], capture_output=True, text=True).stderr
+loud = float(re.findall(r'I:\s+(-?[\d.]+) LUFS', m)[-1]); level = ['-af', f'volume={float(os.environ.get("LUFS", "-17")) - loud:.2f}dB,alimiter=limit=0.84:level=0:attack=2:release=60']
+print(f'{loud} LUFS as it was')
 for p in (1, 2):
     run('ffmpeg', '-nostdin', '-v', 'error', '-y', *common, '-vf', size, '-c:v', 'libx264', '-preset', 'medium', '-b:v', rate, '-maxrate', '2600k', '-bufsize', '5200k', '-pix_fmt', 'yuv420p', '-pass', str(p), '-passlogfile', f'{raw}/p',
-        *(['-an', '-f', 'null', '/dev/null'] if p == 1 else ['-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', f'{out}/film.mp4']))
+        *(['-an', '-f', 'null', '/dev/null'] if p == 1 else [*level, '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', f'{out}/film.mp4']))
 if os.path.exists(f'{raw}/sounds.json'):
     q = json.load(open(f'{raw}/sounds.json'))['log']
     who = lambda s: 'the fight' if any(k in ' '.join(s.get('by', [])) for k in ('crier', 'cantor', 'pair/', 'duet', 'sewer', 'snipper', 'hand.gd', 'boss_cine', 'boss_voices', 'scraper', 'quill')) else 'the hero and the rest'

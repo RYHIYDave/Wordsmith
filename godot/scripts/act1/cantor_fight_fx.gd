@@ -25,6 +25,7 @@ const DRAWN := 5
 const ROWS := 6
 const ALL := 7
 const WALL := 8
+const WITHIN := 9
 const DARK := 0.86
 
 const GROUND := """
@@ -95,7 +96,15 @@ void fragment() {
 	vec2 p = floor(px) + 0.5;
 	float on = floor_at(tile(p));
 	on = on < 0.3 ? 0.0 : on;
-	if (mode == 8) {
+	if (mode == 9) {
+		// (his light on the ground within the chord's wall, in steps, torn at its edge; not where a voice is gone)
+		vec2 d = tile(p) - c;
+		float r = length(d), g = atan(d.y, d.x), u = clamp((a.x - r + 0.7 * (n2(p / vec2(23.0, 12.0)) - 0.5)) * 1.1, 0.0, 1.0);
+		for (int q = 0; q < 4; q++) { if (gaps[q] > -8.0) { u *= clamp((off(g, gaps[q]) - gap) * r * 1.6, 0.0, 1.0); } }
+		float lit = floor(u * (0.62 + 0.38 * clamp(1.0 - r / 9.0, 0.0, 1.0)) * k * 5.0 + 0.35 * h1(floor(p / 2.0))) / 5.0 * on;
+		if (lit < 0.05) { discard; }
+		COLOR = vec4(1.0, 0.42, 0.36, lit * 0.42);
+	} else if (mode == 8) {
 		// (while he fights the rock round his ground stands a tone deeper: he and what glows are read before it)
 		vec2 far = (tile(p) - c) / a.x;
 		float deep = (1.0 - on) * k * clamp((1.0 - dot(far, far)) * 2.0, 0.0, 1.0);
@@ -652,6 +661,10 @@ func _one(q: Dictionary, dt: float) -> void:
 		"burst":
 			if t >= 0.0:
 				_show.append(["burst%02d" % q["v"], mini(13, int(t * 18.0)), at, 0.0, q["flip"], q["k"], 1.0])
+		"hangs":
+			# (up at once, half a second it stands and thins, and down)
+			var j := 3 + int(t * 6.0) if t < 0.55 else 6 + int((t - 0.55) * 18.0)
+			_show.append(["burst%02d" % q["v"], mini(13, j), at, 5.0 * minf(1.0, t * 3.0), q["flip"], q["k"], 1.0])
 		"chip":
 			var up: float = float(q["up"]) * t - 330.0 * t * t
 			if up > -2.0:
@@ -693,6 +706,19 @@ func _front(p: Vector2, f: Vector2, i: int, k := 1.0, crest := false) -> void:
 	var sx := f.x - f.y
 	var lean := 0 if sx < -0.45 else (2 if sx > 0.45 else 1)
 	_show.append([("crest%d%d" if crest else "front%d%d") % [lean, i % 2], int(clock * 14.0 + i * 2.0) % 5, p, 0.0, false, k * (0.86 + 0.28 * _h(i, 9.0)), 1.0])
+
+
+## THE CHORD'S WALL, a piece of it at `p`, running the way `f` (cantor_plumes.py wall): as high on the near side of him as on the far one.
+func _wall(p: Vector2, f: Vector2, i: int, k := 1.0) -> void:
+	var sx := f.x - f.y
+	var lean := 0 if sx < -0.45 else (2 if sx > 0.45 else 1)
+	_show.append(["wall%d%d" % [lean, int(_h(i, 41.0) * 2.999)], int(clock * 13.0 + i * 2.0) % 5, p, 0.0, false, k * (0.9 + 0.2 * _h(i, 9.0)), 1.0])
+
+
+## What a wall of sand leaves at the rock: it hangs in the air there half a second, and sinks.
+func hangs(at: Vector2, way: Vector2, k: float) -> void:
+	var sx := (way.x - way.y) / maxf(0.01, way.length())
+	things.append({"kind": "hangs", "at": at, "t": 0.0, "dur": 0.95, "v": (0 if absf(sx) < 0.4 else (1 if absf(sx) < 1.0 else 2)) * 10 + _kind(), "k": k, "flip": sx < 0.0})
 
 
 ## HIS SHOUT: out to the wall; what it breaks; back again.
@@ -811,9 +837,10 @@ func _chord(q: Dictionary, dt: float, h: Vector2) -> void:
 			gaps[i] = (places[i] - at).angle()
 	var k := clampf((float(A["r"]) - r) / 2.0, 0.0, 1.0)
 	_ask("chord", ARCS, at, minf(r, float(A["r"])) + 0.6, {"a": Vector4(minf(r, float(A["r"])) - 0.4, 0.66, 12.0, 4.0), "k": clampf((float(q["dur"]) - float(q["t"])) * 1.2, 0.0, 1.0), "gaps": gaps, "gap": float(A["gap"])})
+	_ask("within", WITHIN, at, minf(r, float(A["r"])) + 0.6, {"a": Vector4(minf(r, float(A["r"])), 0, 0, 0), "k": clampf((float(q["dur"]) - float(q["t"])) * 1.6, 0.0, 1.0), "gaps": gaps, "gap": float(A["gap"])})
 	if r > float(A["r"]):
 		return
-	var n := maxi(12, ceili(r * TAU / 0.46))
+	var n := maxi(12, ceili(r * TAU / 0.62))
 	for i in n:
 		var g := TAU * i / n
 		var slot := roundi(g * 14.0)
@@ -825,10 +852,17 @@ func _chord(q: Dictionary, dt: float, h: Vector2) -> void:
 		if not bare_rock(p):
 			if r > 1.5:
 				q["ends"][slot] = r
+				# (at the rock it breaks up along it, and hangs there a while)
+				if slot % 2 == 0:
+					hangs(at + Vector2.from_angle(g) * (r - 0.5), Vector2.from_angle(g), 0.9 + 0.25 * _h(slot, 31.0))
 			continue
 		if sheltered(at, p):
 			continue
-		_front(p, Vector2.from_angle(g), i, clampf(0.6 + r * 0.1, 0.5, 1.12) * maxf(0.4, k))
+		# (its ends stand back from the way through by as much as they are broad, and are lower, torn)
+		var ends := in_gap(at, p, gone, -minf(0.3, 0.75 / maxf(1.0, r)))
+		if ends and in_gap(at, p, gone, -minf(0.22, 0.4 / maxf(1.0, r))):
+			continue
+		_wall(p, Vector2.from_angle(g), i, clampf(0.55 + r * 0.2, 0.6, 1.0) * maxf(0.45, k) * (0.66 if ends else 1.0))
 	_lights.append([at, 90.0 + r * 40.0, 0.7 * k, 0.0, 0.001])
 	var d := h.distance_to(at)
 	if d >= was - 0.4 and d <= r + 0.35 and in_chord_true(h, at, gone):

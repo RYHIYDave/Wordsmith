@@ -29,6 +29,10 @@ for li, lean in enumerate((-0.72, 0.14, 0.72)):
 # WHAT IS LEFT OF HIM: slivers of his pipes, scraps of his robe
 for i in range(6): keep('splinter', plumes.splinter(i), plumes.X, plumes.Y, True)
 for i in range(5): keep('rag', plumes.rag(i), plumes.X, plumes.Y, True)
+# THE CHORD'S WALL: three kinds, three ways it leans
+for li, lean in enumerate((-0.8, 0.12, 0.8)):
+    for v in range(3):
+        for i in range(5): keep(f'wall{li}{v}', plumes.wall(lean, v, i), plumes.X, plumes.Y, True)
 def stone(name, w, h, seed, lean=0.0):
     p = panel(seed); p.stone(X, Y, w, h, seed, lean, up=1); im = Image.new('RGBA', (W, H)); s, x, y = p.items[-1][2]; im.paste(s, (int(x), int(y) + 1), s); keep(name, im, X, Y)
 for i, (w, h, s) in enumerate(((58, 44, 3), (52, 46, 8), (60, 38, 12), (50, 42, 21))): stone('stone', w, h, s, 0.05)

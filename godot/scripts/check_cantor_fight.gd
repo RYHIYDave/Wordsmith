@@ -98,11 +98,16 @@ func _film_it() -> void:
 				elif i > 0:
 					b.h2.cds[i] = minf(b.h2.cds[i], 3.0)
 		var now: String = "dead" if b.dead else ("" if b.h2.act == null else str(b.h2.ACTS[b.h2.act["i"]]["id"]))
+		# (a film: his greatest after one of his singers is silenced, that one sees the way through it)
+		if Bare.ON and not b.dead and b.h2.cds.size() > Rules.CHORD and b.h2.act == null and b.h2.gone_voices() == 0:
+			b.h2.cds[Rules.CHORD] = maxf(float(b.h2.cds[Rules.CHORD]), 0.5)
 		if now != box["said"]:
 			box["said"] = now
 			if now == "dead":
 				Bare.mark("falls")
 			print("CANTORFILM %d %s" % [Engine.get_frames_drawn(), now])
+			if now == "cantor:chord":
+				print("CANTORFILM voices gone %d (a bit each)" % b.h2.gone_voices())
 			if now == "cantor:bellow":
 				var to_: Vector2 = (h.world - b.world).normalized()
 				print("CANTORFILM the wall behind the hero: %.1f from his mouth; they are %.1f apart; the hero wants %s, is at %s" % [Fx.of(b).wall_from(b.world + to_ * 0.7, to_, 9.5), h.world.distance_to(b.world), _wall_at, h.world]))

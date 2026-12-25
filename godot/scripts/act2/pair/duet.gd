@@ -597,6 +597,18 @@ func clear_run(a: Vector2, u: Vector2, far: float) -> float:
 	return far
 
 
+## Whether a sheet of the hall hangs right behind `p` as one sees it (cream on cream: the net would be lost before it), 0 to 1.
+func _hangs_behind(p: Vector2) -> float:
+	var worst := 0.0
+	for L in lines:
+		if L["full"]:
+			var d: Vector2 = ((L["a"] as Vector2) + (L["b"] as Vector2)) / 2.0 - p
+			var up_ := -(d.x + d.y) * 16.0
+			if absf(d.x - d.y) * 32.0 < 190.0 and up_ > -20.0:
+				worst = maxf(worst, clampf((130.0 - up_) / 60.0, 0.0, 1.0))
+	return worst
+
+
 func _begin_net() -> bool:
 	if not ready(ql):
 		return false
@@ -618,7 +630,7 @@ func _begin_net() -> bool:
 				if far < from + 0.8:
 					continue
 				# (the shorter way for both; and rather toward us than away)
-				var cost: float = maxf(sa.world.distance_to(s), ql.world.distance_to(q) * 0.7) - 0.25 * far - 2.2 * (u.x + u.y) + absf(by) * 0.6 + (NET_FROM - from) * 1.4
+				var cost: float = maxf(sa.world.distance_to(s), ql.world.distance_to(q) * 0.7) - 0.25 * far - 2.2 * (u.x + u.y) + absf(by) * 0.6 + (NET_FROM - from) * 1.4 + 5.0 * _hangs_behind((s + q) / 2.0)
 				if cost < least:
 					least = cost
 					best = {"u": u, "s": s, "q": q, "far": far}
@@ -856,7 +868,8 @@ func begin_hem(m) -> bool:
 	var to: Vector2 = hero.world - m.world
 	var u: Vector2 = Pair.Facings.axis(m.art, to).normalized()
 	var far := clear_run(m.world, u, 7.6)
-	if to.length() > 5.5 or far < 4.6:
+	# (a long row of it, five or six tiles)
+	if to.length() > 5.5 or far < 6.0:
 		return false
 	again["hem"] = AGAIN
 	var s: float = signf((hero.world - m.world).dot(left(u)))
@@ -887,6 +900,8 @@ func hem_done(m) -> void:
 
 ## THE THREAD LIES IN A LOOP on the side he was on, from the first hole to the last: whoever is in it as she pulls is hers. [as far along, as far out: 0 to 1]
 const LOOP := 2.0
+## (how long one stitch of it stands over the ground, tiles)
+const STITCH_LONG := 0.62
 
 func in_loop(p: Vector2, room := 0.0) -> bool:
 	var h: Array = hem["holes"]
@@ -934,7 +949,7 @@ func _step_hem(dt: float) -> void:
 	elif hem["state"] == "taut" and float(hem["t"]) > 0.7:
 		hem["state"] = "gone"
 		hem["t"] = 0.0
-	elif hem["state"] == "gone" and float(hem["t"]) > 1.0:
+	elif hem["state"] == "gone" and float(hem["t"]) > 2.0:
 		hem = {}
 
 
@@ -965,7 +980,8 @@ func begin_pin(m) -> bool:
 	for i in 16:
 		var v := Vector2.from_angle(i * TAU / 16.0)
 		var p := spot + v * 2.4
-		if not mgr.clear(p.x, p.y, 0.4) or p.distance_to(hero.world) < 1.2 or not mgr.sees(p, hero.world):
+		# (a body's length from him, that one sees the thread between)
+		if not mgr.clear(p.x, p.y, 0.4) or p.distance_to(hero.world) < 2.3 or not mgr.sees(p, hero.world):
 			continue
 		# (from the side, that one sees whose needle it is and what it goes for)
 		var cost: float = p.distance_to(m.world) + (1.2 if absf(v.x - v.y) < 0.6 else 0.0)
@@ -991,6 +1007,7 @@ func pinned_at(m, p: Vector2) -> void:
 		return
 	told.append("shadow sewn down")
 	pin = {"at": hero.world, "spot": hero.world + SHADOW, "t": 0.0}
+	_sew_shade()
 	# (he draws off, that one sees what is sewn; and comes for it)
 	if up(sa) and ready(sa):
 		var best := Vector2.INF
@@ -1004,7 +1021,63 @@ func pinned_at(m, p: Vector2) -> void:
 				best = p2
 		if best != Vector2.INF:
 			sa.h2.go(sa, best, RUN)
-		sa._cd = 0.9
+		sa._cd = 1.05
+
+
+## HIS WHOLE SHADOW, as the yard's own light throws it at this moment (solid_place.gd), stays where it is, darker than any other; and round its edge the stitches' places.
+func _sew_shade() -> void:
+	var place = mgr.main.get("prison_anew") if mgr.get("main") != null else null
+	if place == null or place.get("_shades") == null or not place._shades.has(hero.get_instance_id()):
+		return
+	var from: Sprite2D = place._shades[hero.get_instance_id()][1]
+	if from == null or from.texture == null or not (from.material is ShaderMaterial):
+		return
+	var s: Sprite2D = from.duplicate()
+	var mat: ShaderMaterial = from.material.duplicate()
+	mat.set_shader_parameter("shade", Vector3(0.035, 0.015, 0.11))
+	mat.set_shader_parameter("every", 1.0)
+	s.material = mat
+	s.visible = true
+	from.get_parent().add_child(s)
+	pin["shade"] = s
+	# (round its edge: from its middle outward, two and twenty ways, to the last dot of him)
+	var im: Image = s.texture.get_image()
+	if im.is_compressed():
+		im.decompress()
+	var R := s.region_rect if s.region_enabled else Rect2(Vector2.ZERO, im.get_size())
+	var listed: bool = int(mat.get_shader_parameter("sort") if mat.get_shader_parameter("sort") != null else 0) > 0
+	var there := func(p: Vector2) -> bool:
+		if p.x < 0.0 or p.y < 0.0 or p.x >= R.size.x or p.y >= R.size.y:
+			return false
+		var c := im.get_pixelv(Vector2i(R.position + p))
+		return c.r > 0.002 if listed else c.a > 0.5
+	var mid := Vector2.ZERO
+	var n := 0
+	for y in range(0, int(R.size.y), 3):
+		for x in range(0, int(R.size.x), 3):
+			if there.call(Vector2(x, y)):
+				mid += Vector2(x, y)
+				n += 1
+	if n < 8:
+		return
+	mid /= n
+	var o: Vector2 = s.offset - (R.size / 2.0 if s.centered else Vector2.ZERO)
+	var far := R.size.length() / 2.0
+	var edge := PackedVector2Array()
+	for i in 22:
+		var w := Vector2.from_angle(i * TAU / 22.0)
+		var r := far
+		while r > 2.0 and not there.call(mid + w * r):
+			r -= 1.0
+		var q := mid + w * r
+		if s.flip_h:
+			q.x = R.size.x - q.x
+		edge.append(s.global_transform * (o + q))
+	var qm := mid
+	if s.flip_h:
+		qm.x = R.size.x - qm.x
+	pin["edge"] = edge
+	pin["mid"] = s.global_transform * (o + qm)
 
 
 func was_pinned() -> bool:
@@ -1025,6 +1098,8 @@ func shears_shut(m) -> void:
 
 func _loose() -> void:
 	_pinned_off = clock
+	if pin.has("shade") and is_instance_valid(pin["shade"]):
+		pin["shade"].queue_free()
 	_rags((pin["spot"] as Vector2), 5)
 	pin = {}
 
@@ -1053,34 +1128,54 @@ func _step_pin(dt: float) -> void:
 
 # --- HE CUTS THE GROUND, AND SHE DARNS IT ---
 
-const RIP_MOST := 7.0
+## (it runs through the yard's middle from one edge of the paving to the other, so far to either side of it at the most; it takes him as long as it always did)
+const RIP_HALF := 6.0
+const RIP_LEAST := 7.0
+const RIP_SECS := 1.25
+## (no strip narrower than this between it and the yard's edge, that nobody can be shut into)
+const RIP_ROOM := 3.0
 const GAPES := 6.5
-const SEAM_HALF := 0.42
+## (half of how wide it gapes, tiles: three quarters of the hero's height as one sees it)
+const SEAM_HALF := 0.92
+
+## How far from its middle line it is open now.
+func seam_half() -> float:
+	return SEAM_HALF * _sm(clampf(0.3 + float(seam.get("t", 9.0)) / 0.5, 0.0, 1.0)) if seam.has("cut") else 0.3
+
 
 func _begin_rip() -> bool:
 	var best := {}
 	var least := INF
 	for i in EIGHT:
 		var u := Vector2.from_angle(i * TAU / EIGHT)
-		for from in [4.6, 3.8]:
-			var a: Vector2 = hero.world - u * from
-			if not mgr.clear(a.x, a.y, 0.42) or not mgr.sees(a, hero.world):
+		var n := left(u)
+		for by in [0.0, 0.45, -0.45]:
+			var c: Vector2 = hero.world + n * by
+			var off: float = (_mid - c).dot(n)
+			if absf(off) > 2.6:
 				continue
-			# (it ends well before the hall does: one can always walk round it, to either of them and to the way in)
-			var far := minf(RIP_MOST, clear_run(a, u, RIP_MOST + 5.0) - 4.6)
-			if far < 3.6:
+			var at_: float = (_mid - c).dot(u)
+			var k0 := maxf(-clear_run(c, -u, 10.0), at_ - RIP_HALF)
+			var k1 := minf(clear_run(c, u, 10.0), at_ + RIP_HALF)
+			var a := c + u * k0
+			if k1 - k0 < RIP_LEAST or k0 > -1.8 or not mgr.clear(a.x, a.y, 0.42):
 				continue
-			# (long, and across the picture rather than away from us)
-			var cost: float = sa.world.distance_to(a) - 1.6 * far + 2.6 * (1.0 - absf(u.x - u.y) / 1.4143)
+			# (room for whoever is on either side of it)
+			var m0 := c + u * (k0 + k1) / 2.0
+			if clear_run(m0, n, RIP_ROOM + SEAM_HALF + 0.3) < RIP_ROOM + SEAM_HALF or clear_run(m0, -n, RIP_ROOM + SEAM_HALF + 0.3) < RIP_ROOM + SEAM_HALF:
+				continue
+			# (across the picture, through the middle, long; and he not far from where it begins)
+			var cost: float = 1.2 * absf(off) + 6.0 * (1.0 - absf(u.x - u.y) / 1.4143) - 0.6 * (k1 - k0) + 0.25 * sa.world.distance_to(a) + absf(by)
 			if cost < least:
 				least = cost
-				best = {"u": u, "a": a, "far": far}
+				best = {"u": u, "a": a, "far": k1 - k0 - 2.4}
 	if best.is_empty():
 		return false
 	again["rip"] = AGAIN
+	best["pace"] = maxf(5.6, float(best["far"]) / RIP_SECS)
 	_net = best
 	_be("to_rip")
-	sa.h2.go(sa, best["a"], RUN + 0.6)
+	sa.h2.go(sa, best["a"], clampf(sa.world.distance_to(best["a"]) / 1.5, RUN + 0.6, 8.5))
 	return true
 
 
@@ -1092,7 +1187,7 @@ func _to_rip() -> void:
 		return
 	wind("scraper", 0.6)
 	_net["gone"] = 0.0
-	_rip_from = sa.world + (_net["u"] as Vector2) * 2.6
+	_rip_from = sa.world + (_net["u"] as Vector2) * 0.3
 	sa.h2.begin(sa, "scraper:rip", hero, _net["u"])
 	_be("rip")
 
@@ -1105,10 +1200,10 @@ func ripping(m, t1: float, dt: float) -> void:
 	if seam.is_empty():
 		seam = {"a": _rip_from, "b": _rip_from, "t": 0.0, "shut": 0.0, "side": 0.0}
 		_sound("pair_rip")
-	var go := minf(5.6 * dt, float(_net["far"]) - float(_net["gone"]))
+	var go := minf(float(_net["pace"]) * dt, float(_net["far"]) - float(_net["gone"]))
 	m.world += u * go
 	_net["gone"] = float(_net["gone"]) + go
-	seam["b"] = m.world + u * 2.9
+	seam["b"] = m.world + u * 2.4
 	var d: Vector2 = hero.world - m.world
 	var f := d.dot(u)
 	var s := d.dot(left(u))
@@ -1138,7 +1233,7 @@ func _ripped() -> void:
 	var way := ((seam["b"] as Vector2) - (seam["a"] as Vector2)).normalized()
 	var n := left(way)
 	var s := -1.0 if (hero.world - mid).dot(n) >= 0.0 else 1.0
-	for w in [[sa, n * s, [2.9, 2.4, 1.9], 5.0], [ql, n * s, [3.4, 2.8, 2.2], 6.0]]:
+	for w in [[sa, n * s, [3.0, 2.6, 2.2], 5.0], [ql, n * s, [3.6, 3.0, 2.4], 6.0]]:
 		if not up(w[0]) or not ready(w[0]):
 			continue
 		for k in w[2]:
@@ -1149,7 +1244,7 @@ func _ripped() -> void:
 	_over(1.5)
 
 
-## The seam that is still open: [from, to]; [] none. She closes it from both its ends toward where she stands.
+## The seam that is still open: [from, to]; [] none. She closes it from the end she began at (`from_b`) to the other.
 func gap() -> Array:
 	if seam.is_empty():
 		return []
@@ -1158,7 +1253,7 @@ func gap() -> Array:
 	var k := float(seam["shut"])
 	if k >= 0.96:
 		return []
-	return [a.lerp(b, 0.5 * k), b.lerp(a, 0.5 * k)]
+	return [a, b.lerp(a, k)] if seam.get("from_b", false) else [a.lerp(b, k), b]
 
 
 func _off_it(x: float, y: float, r: float) -> bool:
@@ -1166,7 +1261,7 @@ func _off_it(x: float, y: float, r: float) -> bool:
 	if g.is_empty() or not seam.has("cut"):
 		return false
 	var p := Vector2(x, y)
-	return Geometry2D.get_closest_point_to_segment(p, g[0], g[1]).distance_to(p) < SEAM_HALF + minf(r, 0.2)
+	return Geometry2D.get_closest_point_to_segment(p, g[0], g[1]).distance_to(p) < seam_half() + minf(r, 0.2)
 
 
 ## Round its nearer end, for one who stands with it between him and where he is going; null: it is not in his way.
@@ -1175,14 +1270,17 @@ func round_seam(from: Vector2, to: Vector2):
 	if g.is_empty() or not seam.has("cut") or Geometry2D.segment_intersects_segment(from, to, g[0], g[1]) == null:
 		return null
 	var u: Vector2 = (g[1] - g[0]).normalized()
-	var e0: Vector2 = g[0] - u * 1.1
-	var e1: Vector2 = g[1] + u * 1.1
+	var e0: Vector2 = g[0] - u * (seam_half() + 0.7)
+	var e1: Vector2 = g[1] + u * (seam_half() + 0.7)
 	var c0 := from.distance_to(e0) + e0.distance_to(to)
 	var c1 := from.distance_to(e1) + e1.distance_to(to)
 	if not mgr.clear(e0.x, e0.y, 0.42):
 		c0 += 99.0
 	if not mgr.clear(e1.x, e1.y, 0.42):
 		c1 += 99.0
+	# (no way round it: he waits on his side)
+	if minf(c0, c1) > 90.0:
+		return null
 	return e0 if c0 < c1 else e1
 
 
@@ -1190,17 +1288,24 @@ func _go_darn() -> void:
 	var a: Vector2 = seam["a"]
 	var b: Vector2 = seam["b"]
 	var u := (b - a).normalized()
-	var mid := (a + b) / 2.0
-	# (her back to him: she stands on his side of it, and bends over it)
-	var s: float = 1.0 if (hero.world - mid).dot(left(u)) >= 0.0 else -1.0
-	seam["side"] = s
-	var p := mid + left(u) * s * 0.95
-	if not mgr.clear(p.x, p.y, 0.36):
-		s = -s
-		p = mid + left(u) * s * 0.95
-		seam["side"] = s
+	# (her back to him: she stands on his side of it and bends over it; and begins at the end nearer to her)
+	seam["side"] = 1.0 if (hero.world - (a + b) / 2.0).dot(left(u)) >= 0.0 else -1.0
+	seam["from_b"] = ql.world.distance_to(b) < ql.world.distance_to(a)
+	var p := _darns_at(0.0)
+	if not mgr.clear(p.x, p.y, 0.3):
+		seam["from_b"] = not seam["from_b"]
+		p = _darns_at(0.0)
 	_be("to_darn")
-	ql.h2.go(ql, p, RUN)
+	ql.h2.go(ql, p, maxf(RUN, ql.world.distance_to(p) / 1.8))
+
+
+## Where she stands with so much of it darned.
+func _darns_at(k: float) -> Vector2:
+	var a: Vector2 = seam["a"]
+	var b: Vector2 = seam["b"]
+	var n := left((b - a).normalized()) * float(seam["side"])
+	var at_ := b.lerp(a, k) if seam.get("from_b", false) else a.lerp(b, k)
+	return at_ + n * (SEAM_HALF + 0.5)
 
 
 func _to_darn() -> void:
@@ -1219,9 +1324,14 @@ func _to_darn() -> void:
 	_be("darn")
 
 
-func darning(k: float) -> void:
-	if not seam.is_empty():
-		seam["shut"] = clampf(k * 1.02, 0.0, 1.0)
+## (`t1`: seconds into it: stitch by stitch from one end to the other, two seconds)
+func darning(m, t1: float) -> void:
+	if seam.is_empty():
+		return
+	var k := clampf((t1 - 0.3) / 2.1, 0.0, 1.0)
+	seam["shut"] = maxf(float(seam["shut"]), k)
+	if up(m):
+		m.world = m.world.move_toward(_darns_at(k), 0.35)
 
 
 ## Whoever stands in it is out of it again, to the side he is nearer.
@@ -1255,10 +1365,10 @@ func _step_seam(dt: float) -> void:
 		return
 	for m in [sa, ql]:
 		if up(m) and not (m == ql and (ql.h2.aloft(ql) or ql.h2.doing() == "quill:darn")):
-			var to := _put_out(m.world, SEAM_HALF + 0.24)
+			var to := _put_out(m.world, seam_half() + 0.24)
 			m.world = m.world.move_toward(to, 7.0 * dt)
 	if hero.alive and hero._act != "lunge":
-		hero.world = _put_out(hero.world, SEAM_HALF + 0.16)
+		hero.world = _put_out(hero.world, seam_half() + 0.16)
 
 
 # --- SHE SEWS UP HIS WOUNDS ---
@@ -1462,7 +1572,7 @@ func danger(m, id: String, rate: float, pad: float) -> Dictionary:
 		"scraper:lance":
 			return {"shape": "lane", "at": m.world, "face": u, "hand": 1, "f0": -0.6, "f1": 4.2 + float(m.h2._far), "l0": -0.55 - e, "l1": 0.55 + e, "len": 0.7, "until": 0.75 + float(m.h2._far) / m.h2.LANCE_PACE}
 		"scraper:rip":
-			return {"shape": "lane", "at": m.world, "face": u, "hand": 1, "f0": 0.5, "f1": 4.2 + float(_net["far"]), "l0": -0.62 - e, "l1": 0.62 + e, "len": 0.5, "until": 0.55 + float(_net["far"]) / 5.6}
+			return {"shape": "lane", "at": m.world, "face": u, "hand": 1, "f0": 0.5, "f1": 4.2 + float(_net["far"]), "l0": -0.62 - e, "l1": 0.62 + e, "len": 0.5, "until": 0.55 + float(_net["far"]) / float(_net["pace"])}
 		"scraper:net":
 			var way := left(_net["u"])
 			var mid: Vector2 = (_net["s"] as Vector2) + way * (NET_HIS + float(_net["patch"]))
@@ -1540,50 +1650,80 @@ class _Marks extends Node2D:
 		_oval(p, 6.0, 3.4, Color(STONE, a))
 		_oval(p + Vector2(0, 0.6), 5.0, 2.8, Color(BLACK, a))
 
-	## THE CUT, and what she has darned of it.
+	## THE CUT: black, as wide as three quarters of a man is high, its edges torn and thinly lit, the ground's thickness seen at the far one; and what she has darned of it.
 	func _ground() -> void:
 		var S: Dictionary = duet.seam
 		if S.is_empty():
 			return
-		var a := _px(S["a"])
-		var b := _px(S["b"])
+		var a: Vector2 = S["a"]
+		var b: Vector2 = S["b"]
+		var long := a.distance_to(b)
+		if long < 0.4:
+			return
+		var u := (b - a) / long
+		var nn := Vector2(u.y, -u.x)
+		# (`nn`: the side of it that is farther up the picture)
+		if nn.x + nn.y > 0.0:
+			nn = -nn
 		var gone: float = clampf((float(S.get("done", 0.0)) - 1.0) / 1.2, 0.0, 1.0)
 		var shut: float = clampf(float(S["shut"]), 0.0, 1.0)
-		var n := maxi(8, int(a.distance_to(b) / 5.0))
-		var way := (b - a).normalized()
-		var side := Vector2(-way.y, way.x)
-		if side.y < 0.0:
-			side = -side
+		var G: Array = duet.gap() if S.has("cut") else [a, b]
+		var n := maxi(10, int(long / 0.17))
+		var half: float = duet.SEAM_HALF * (clampf(0.45 + float(S["t"]) / 0.5, 0.0, 1.0) if S.has("cut") else 0.62)
+		var k0 := (G[0] as Vector2).distance_to(a) if G.size() > 0 else long
+		var k1 := (G[1] as Vector2).distance_to(a) if G.size() > 0 else long
 		var top := PackedVector2Array()
 		var low := PackedVector2Array()
-		var ripe := clampf(float(S["t"]) / 0.35, 0.3, 1.0)
+		var line := PackedVector2Array()
 		for i in n + 1:
-			var k := float(i) / n
-			var p := a.lerp(b, k) + side * (4.0 * sin(k * 9.0) + 2.0 * sin(k * 23.0))
-			# (still open between where she has got to from either end)
-			var in_ := clampf((minf(k, 1.0 - k) - 0.5 * shut) * 9.0, 0.0, 1.0)
-			var w := 18.0 * in_ * ripe if S.has("cut") else 18.0 * clampf((1.0 - k) * 4.0, 0.0, 1.0) * clampf(k * 9.0, 0.0, 1.0)
-			w *= absf(side.y) * 0.5 + 0.5
-			top.append((p - side * w * (0.75 + 0.5 * _h(i / 2, 3))).round())
-			low.append((p + side * w * (0.75 + 0.5 * _h(i / 2, 9))).round())
+			var k := long * i / n
+			var p := a + u * k + nn * (0.13 * sin(k * 2.1 + 0.6) + 0.07 * sin(k * 5.3))
+			line.append(_px(p))
+			# (it opens behind his shears; it narrows to its ends, and to where she has got to)
+			var w := half * clampf((k - k0) / 0.9, 0.0, 1.0) * clampf((k1 - k) / (0.9 if S.has("cut") else 2.6), 0.0, 1.0)
+			w = half * pow(w / half, 0.6)
+			top.append(_px(p + nn * w * (0.86 + 0.3 * _h(i, 3))))
+			low.append(_px(p - nn * w * (0.86 + 0.3 * _h(i, 9))))
+		var on := PackedInt32Array()
 		for i in n:
+			if top[i].distance_to(low[i]) > 3.0 or top[i + 1].distance_to(low[i + 1]) > 3.0:
+				on.append(i)
+		for i in on:
 			var q := PackedVector2Array([top[i], top[i + 1], low[i + 1], low[i]])
-			var wide := top[i].distance_to(low[i])
-			if wide > 2.5 and Geometry2D.triangulate_polygon(q).size() > 0:
+			if Geometry2D.triangulate_polygon(q).size() > 0:
 				draw_colored_polygon(q, EARTH[0])
-				if _h(i, 5) > 0.45:
-					draw_rect(Rect2(top[i].lerp(low[i], 0.3 + 0.5 * _h(i, 6)).round(), Vector2(3, 2)), EARTH[1 + i % 2])
-				# (its far lip shows how thick the ground is; both are frayed)
-				draw_line(top[i] + Vector2(0, 2), top[i + 1] + Vector2(0, 2), Color("6a546a"), 4.0)
-				draw_line(top[i], top[i + 1], STONE, 2.0)
-				draw_line(low[i], low[i + 1], STONE, 1.0)
+			var wide := top[i].distance_to(low[i])
+			# (the ground is as thick as a slab: its broken face under the far edge)
+			var deep := minf(wide * 0.34, 11.0)
+			var x0 := top[i]
+			var x1 := top[i + 1]
+			draw_colored_polygon(PackedVector2Array([x0, x1, x1 + Vector2(0, deep * (0.8 + 0.4 * _h(i + 1, 21))), x0 + Vector2(0, deep * (0.8 + 0.4 * _h(i, 21)))]) if deep > 1.5 else PackedVector2Array([x0, x1, x1 + Vector2(0, 2), x0 + Vector2(0, 2)]), Color("4a3650"))
+			if wide > 16.0:
+				for j in 2:
+					if _h(i, 5 + j) > 0.42:
+						draw_rect(Rect2(x0.lerp(low[i], 0.42 + 0.45 * _h(i, 6 + j)).round(), Vector2(3, 2)), EARTH[1 + (i + j) % 2])
+		for i in on:
+			draw_line(top[i], top[i + 1], STONE, 2.0)
+			draw_line(low[i], low[i + 1], STONE, 2.0)
+			# (threads and crumbs of it stand out over the dark)
+			if i % 2 == 0 and top[i].distance_to(low[i]) > 9.0:
+				draw_line(low[i], low[i] + Vector2(4.0 - 8.0 * _h(i, 2), -4.0 - 6.0 * _h(i, 4)), Color("beacb0"), 1.0)
+				draw_line(top[i], top[i] + Vector2(3.0 - 6.0 * _h(i, 12), 4.0 + 6.0 * _h(i, 14)), Color("8c7488"), 1.0)
+		# (darned: drawn together with great stitches)
+		if shut > 0.0 or gone > 0.0:
+			var ink := 1.0 - gone
+			for i in n:
+				var k := long * (i + 0.5) / n
+				if k > k0 and k < k1:
+					continue
+				draw_line(line[i], line[i + 1], Color(BLACK, 0.85 * ink), 2.0)
 				if i % 2 == 0:
-					draw_line(low[i], low[i] + Vector2(3.0 - 6.0 * _h(i, 2), -4.0 - 5.0 * _h(i, 4)), Color("beacb0"), 1.0)
-			else:
-				draw_line(top[i], top[i + 1], Color(BLACK, 0.8 * (1.0 - gone)), 2.0)
-				if shut > 0.0 and i % 2 == 0:
-					draw_line(top[i] - side * 6.0 - way * 3.0, top[i] + side * 6.0 + way * 3.0, Color(BLACK, 1.0 - gone), 2.0)
-					draw_line(top[i] + side * 6.0 + way * 3.0, top[i] - side * 6.0 + way * 7.0, Color(BLACK, 0.8 * (1.0 - gone)), 1.0)
+					var c := (line[i] + line[i + 1]) / 2.0
+					var y := (_px(a + nn * 0.3) - _px(a))
+					var x := (_px(a + u * 0.13) - _px(a))
+					draw_line(c - x - y, c + x + y, Color(BLACK, ink), 3.0)
+					draw_line(c + x - y, c - x + y, Color(BLACK, ink), 3.0)
+					draw_line(c - x - y - Vector2(0, 1), c + x + y - Vector2(0, 1), Color(SHINE, ink), 1.0)
 
 	## HER STITCHES, the loop the thread lies in, and the thread pulled tight.
 	func _hem_lies() -> void:
@@ -1595,16 +1735,24 @@ class _Marks extends Node2D:
 		if H.is_empty() or H["holes"].is_empty():
 			return
 		var h: Array = H["holes"]
-		var a := 1.0 if H["state"] != "gone" else clampf(1.0 - float(H["t"]), 0.0, 1.0)
+		var a := 1.0 if H["state"] != "gone" else clampf((2.0 - float(H["t"])) / 0.5, 0.0, 1.0)
 		for i in h.size():
 			_prick(_px(h[i]), a, i)
 		if H["state"] in ["sews", "slack"]:
-			for i in range(0, h.size() - 1, 2):
-				var was := _px(h[i])
-				for j in range(1, 9):
-					var k := j / 8.0
-					var p := _px((h[i] as Vector2).lerp(h[i + 1], k), 9.0 * sin(PI * k))
-					_thread(was, p)
+			# (great standing stitches: out of one hole, over, and in again)
+			for i in h.size():
+				if i == h.size() - 1 and H["state"] == "sews":
+					break
+				var p0: Vector2 = h[i]
+				var p1: Vector2 = p0 + (H["u"] as Vector2) * duet.STITCH_LONG
+				_prick(_px(p1), a, i + 3)
+				draw_line(_px(p1), _px(h[i + 1]) if i + 1 < h.size() else _px(p1), Color(BLACK, 0.5), 1.0)
+				draw_line(_px(p0) + Vector2(5, 3), _px(p1) + Vector2(5, 3), Color(0.08, 0.05, 0.22, 0.4), 3.0)
+				var was := _px(p0)
+				for j in range(1, 11):
+					var k := j / 10.0
+					var p := _px(p0.lerp(p1, k), 15.0 * pow(sin(PI * k), 0.7))
+					_thread(was, p, false, 4.0)
 					was = p
 		if h.size() > 2 and H["state"] in ["slack", "taut"]:
 			# (the slack of it lies out round the side he was on, and is drawn in as she pulls)
@@ -1630,6 +1778,9 @@ class _Marks extends Node2D:
 				for j in 24:
 					tris.append_array([j, j + 1, j + 25, j + 1, j + 26, j + 25])
 				RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), tris, strip, cols)
+			# (pulled tight it is one straight line from the first hole to her bill: _Threads)
+			if H["state"] == "taut" and k0 <= 0.0:
+				return
 			var hot: bool = H["state"] == "taut" or float(H["t"]) > 0.42
 			for j in 24:
 				_thread(pts[j], pts[j + 1], hot)
@@ -1646,6 +1797,22 @@ class _Marks extends Node2D:
 		var pts := PackedVector2Array()
 		for q in [[0.05, 0.0], [0.25, 7.0], [0.7, 11.0], [1.15, 12.0], [1.5, 8.0], [1.72, 5.0], [1.86, 0.0], [1.72, -5.0], [1.5, -8.0], [1.15, -13.0], [0.7, -10.0], [0.25, -6.0]]:
 			pts.append((o + way * float(q[0]) + side * float(q[1])).round())
+		if P.has("edge"):
+			# (his very shadow lies there: the stitches cross its edge all round, one after another in a blink)
+			var E: PackedVector2Array = P["edge"]
+			var inv := get_global_transform().affine_inverse()
+			var m: Vector2 = P["mid"]
+			var many := mini(E.size(), int(4.0 + float(P["t"]) * 60.0))
+			for i in many:
+				var p: Vector2 = (inv * E[i]).round()
+				var out := (E[i] - m).normalized()
+				var along := Vector2(-out.y, out.x)
+				_oval(p + out * 5.0, 3.0, 2.0, STONE)
+				_oval(p - out * 5.0, 3.0, 2.0, Color(STONE, 0.5))
+				for s in [1.0, -1.0]:
+					draw_line(p - out * 6.0 - along * 4.0 * s, p + out * 6.0 + along * 4.0 * s, BLACK, 3.0)
+				draw_line(p - out * 6.0 - along * 4.0 - Vector2(0, 1), p + out * 6.0 + along * 4.0 - Vector2(0, 1), Color("8a86b0"), 1.0)
+			return
 		draw_colored_polygon(pts, Color(0.06, 0.03, 0.2, 0.78))
 		for i in pts.size():
 			for half in [0.0, 0.5]:
@@ -1766,9 +1933,10 @@ class _Threads extends Node2D:
 				_line(_on(h[0], 2.0), _on(duet.hero.world, 24.0), 0.0, true)
 				_line(_on(duet.hero.world, 24.0), _on(beak, e.z), 0.0, true)
 			else:
-				_line(_on(h[h.size() - 1], 2.0), _on(beak, e.z), 0.0 if taut else 16.0, taut)
+				_line(_on(h[0 if taut else h.size() - 1], 2.0), _on(beak, e.z), 0.0 if taut else 16.0, taut)
 		elif not duet.pin.is_empty() and q.h2.act == null:
-			_line(_on(duet.pin["spot"], 1.0), _on(q.world + u * 1.45, 104.0), 22.0, false)
+			var foot: Vector2 = (get_parent().get_global_transform().affine_inverse() * (duet.pin["mid"] as Vector2) - position).round() if duet.pin.has("mid") else _on(duet.pin["spot"], 1.0)
+			_line(foot, _on(q.world + u * 1.45, 104.0), 12.0, false)
 
 
 ## A line's post; from the first of the two the line goes to the other.
