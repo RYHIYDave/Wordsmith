@@ -3,7 +3,7 @@
 import type { CityClip } from './city_moves';
 import { clip } from './city_moves';
 import type { Drawn } from './city_small';
-import { HUSH_CANVAS, HUSH_INKS, HUSH_LIST, paintHushPicked } from './hush_picked';
+import { HUSH_CANVAS, HUSH_COIL_CANVAS, HUSH_INKS, HUSH_LIST, paintHushCoils, paintHushPicked } from './hush_picked';
 import { HS_REST } from './hush_shapes';
 import { HS_NAMES, HUSH_SHAPE as M } from './hush_shapes_moves';
 import { dyingMoment, momentOf } from './new_mobs3';
@@ -39,6 +39,12 @@ export const hushPickedLists: Record<string, CityClip<HushMoment>> = {
 const hex = (c: readonly [number, number, number]): string => '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
 /** One look, as the live game has one. */
 export const HUSH_COLOURS = { ramps: Object.fromEntries(Object.entries(HUSH_INKS).map(([n, r]) => [n, r.map(hex)])), swaps: [{}, {}, {}] as Record<string, string>[] };
+/** Its fog round the hero, picture `f` of 24, 30 a second. */
+export function drawnCoils(f: number, half: 'far' | 'near'): Drawn {
+  const p = paintHushCoils(f / 30, half), px = new Px(p.w, p.h);
+  p.d.forEach((c, i) => { if (c) px.d.set(HUSH_LIST.pal[c] as unknown as number[], i * 4); });
+  return { px, C: HUSH_COIL_CANVAS, eyes: [], dead: true };
+}
 export function drawnHush(q: HushMoment, side: number, bare = false): Drawn {
   const p = paintHushPicked(q.m, side, bare, q.asleep), px = new Px(p.w, p.h);
   p.d.forEach((c, i) => { if (c) px.d.set(HUSH_LIST.pal[c] as unknown as number[], i * 4); });

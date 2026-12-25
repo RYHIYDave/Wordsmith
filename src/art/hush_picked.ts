@@ -7,8 +7,8 @@ import { FLAME } from './mkit';
 import type { Moment } from './new_mobs3';
 import { Figure, c01, dot, fbm, h3, listOf, noise, paintFigure, step } from './picked_paint';
 import type { Dot, Look, Painted } from './picked_paint';
-import { HS_BODY as B, HS_CANVAS, HS_PALE, HS_THROAT, fingersOf, humpOf, hushWord, tailOf } from './hush_shapes';
-import { HS_SAY, HUSH_SHAPE } from './hush_shapes_moves';
+import { GRIP_FX, gripCoils, HS_BODY as B, HS_CANVAS, HS_PALE, HS_THROAT, fingersOf, humpOf, hushWord, tailOf } from './hush_shapes';
+import { HS_GRIP, HS_NAMES, HS_SAY, HUSH_SHAPE } from './hush_shapes_moves';
 import { INK } from './kit';
 import { stage, wornOn } from './skin';
 import type { PaintView, Ring } from './skin';
@@ -134,6 +134,34 @@ export function paintHushPicked(m: Moment, side: number, bare = false, asleep = 
     if (hot && dark(x, y + 1)) { P.d[(y + 1) * W + x] = ink('throat', 2); if (dark(x + 1, y + 1)) P.d[(y + 1) * W + x + 1] = ink('throat', 1); }
     eyes.push({ p: [x + 1, y + 0.5], k: 0.6 + 0.8 * glint });
   }
+  // THE WARNING: from the start of its wind-up until it lets go, the hollow of its mouth is full of light, hot pink burning to gold in the middle, black only as a thin edge; the lower
+  // rim of it and the cheek beside it catch one row of pink. From behind, where the mouth is not seen, that light is a pink edge past the cheek.
+  const blow = m.move === HS_NAMES.attack || m.move === HS_NAMES.swoopLeft || m.move === HS_NAMES.swoopRight, burn = blow ? c01((t - (m.move === HS_NAMES.attack ? 0.06 : 0.03)) / 0.2) * c01((HS_GRIP.hold + 0.12 - t) / 0.12) : 0;
+  if (burn > 0.02 && !asleep) {
+    const D0 = ink('dark', 0), D6 = ink('dark', 6), T0 = ink('throat', 0), T6 = ink('throat', 6), hole: number[] = [];
+    for (let k = W; k < P.d.length - W; k++) if (P.name[k] === 'head' && ((P.d[k] >= D0 && P.d[k] <= D6) || (P.d[k] >= T0 && P.d[k] <= T6))) hole.push(k);
+    const own = new Set(hole);
+    if (hole.length > 7) {
+      const deep = new Map<number, number>(hole.map((k) => [k, 0]));
+      let now = hole.filter((k) => [1, -1, W, -W].some((q) => !own.has(k + q)));
+      for (let n = 1; now.length; n++) { now.forEach((k) => deep.set(k, n)); const next = new Set<number>(); now.forEach((k) => [1, -1, W, -W].forEach((q) => { if (deep.get(k + q) === 0) next.add(k + q); })); now = [...next]; }
+      const ys = hole.map((k) => Math.floor(k / W)), top = Math.min(...ys), foot = Math.max(...ys), most = Math.max(...deep.values());
+      for (const k of hole) {
+        const n = deep.get(k) as number, y = (Math.floor(k / W) - top) / Math.max(1, foot - top);
+        // (it fills from below; its edge stays black above and to the sides)
+        if (y < 1 - burn * 1.05 || (n === 1 && y < 0.86)) continue;
+        P.d[k] = ink('throat', n === 1 ? 2 : n >= most && burn > 0.6 ? (n > 3 && y > 0.4 && y < 0.75 ? 6 : 5) : n === 2 ? 3 : 4);
+      }
+      if (burn > 0.4) for (const k of hole) for (const q of [W, 1, -1]) { const at = k + q, low = Math.floor(k / W) > top + (foot - top) * 0.45; if (!own.has(at) && P.name[at] === 'head' && low && P.d[at] !== SEAM) P.d[at] = ink('throat', q === W ? 4 : 3); }
+      const c = hole[Math.floor(hole.length / 2)];
+      eyes.length = 0; eyes.push({ p: [(c % W) + 0.5, Math.floor(c / W) + 1], k: 1 });
+    } else if (burn > 0.25) {
+      const mo = P.at(add(s.head, add(mul(s.face[0], B.headR[0] * 1.1), mul(s.face[2], -B.headR[2] * 0.35)))), rim: [number, number][] = [];
+      for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const k = y * W + x; if (P.name[k] === 'head' && [1, -1, W, -W].some((q) => P.name[k + q] === null)) rim.push([Math.hypot(x - mo[0], y - mo[1]), k]); }
+      rim.sort((a, b) => a[0] - b[0]);
+      rim.slice(0, 9).forEach(([, k], i) => { P.d[k] = ink('throat', i < 5 ? 5 : 3); for (const q of [1, -1, W, -W]) if (P.name[k + q] === null && P.d[k + q]) P.d[k + q] = ink('throat', i < 5 ? 4 : 3); });
+    }
+  }
   if (bare) return { ...P, eyes };
 
   // --- WHAT IS LOOSE OF IT: flat torn layers, one tone to each ---
@@ -182,4 +210,34 @@ export function paintHushPicked(m: Moment, side: number, bare = false, asleep = 
     }));
   }
   return { ...P, eyes };
+}
+
+// ================================================================================================ THE GRIP, round whoever it has
+export const HUSH_COIL_CANVAS = { w: 200, h: 180, ax: 100, ay: 120 } as const;
+/** ITS FOG WOUND ROUND HIM, `t` seconds after the blow lands (gripCoils: his pick's three turns, their times and their places): the same currents in it as in its body, thinning and torn
+ *  toward its ends, a loose layer along each; swept in over the floor as it snaps shut; going up in shreds as it lets go. `half`: what is behind him, what is before him. */
+export function paintHushCoils(t: number, half: 'far' | 'near'): Painted {
+  const st = stage('front', HUSH_COIL_CANVAS.ax, HUSH_COIL_CANVAS.ay, HUSH_COIL_CANVAS), F = new Figure(), zMid = st.near([0, 0, 24]), loose = c01((t - GRIP_FX.loose[0]) / (GRIP_FX.loose[1] - GRIP_FX.loose[0]));
+  gripCoils(t).forEach(({ pts, ra }, j) => {
+    // (the stretches of it that lie in this half, each a point over its end, so that the two halves meet)
+    const runs: number[][] = [];
+    pts.forEach((p, i) => { if ((st.near(p) >= zMid) !== (half === 'near')) return; const last = runs[runs.length - 1]; if (last && last[last.length - 1] === i - 1) last.push(i); else runs.push([i]); });
+    for (const run of runs) {
+      const ix = [...(run[0] > 0 ? [run[0] - 1] : []), ...run, ...(run[run.length - 1] < pts.length - 1 ? [run[run.length - 1] + 1] : [])];
+      if (ix.length < 2) continue;
+      const at = (d: Dot): number => (ix[0] + c01(d.v) * (ix.length - 1)) / (pts.length - 1), wide = (i: number): number => ra * 1.25 * (0.35 + 0.65 * Math.sin(Math.PI * c01(0.08 + (0.84 * i) / (pts.length - 1))) ** 0.6);
+      F.limb('coil' + j, 'coil' + j, ix.map((i) => pts[i]), ix.map(wide), (d) => {
+        const k = at(d), end = Math.min(k, 1 - k), x = fr(d.u * 2 + k * 5 + 0.7 * noise(k * 9 - t * 3, d.u * 3, j)), n = noise(k * 26, d.u * 5, j + 3 - t * 2) + 0.5;
+        if (n < 0.75 * step(0.12, 0, end) + 0.95 * loose - 0.05) return null;
+        if (n < 0.75 * step(0.2, 0, end) + 1.15 * loose) return { s: 'mist', o: 4, own: 1, soft: true };
+        if (loose > 0.4) return { s: 'mist', o: x < 0.45 ? 5 : 3, own: 1, soft: true };
+        return { s: 'fog', o: 1.25 + (x < 0.13 ? 1.5 : x < 0.45 ? 0.4 : x < 0.76 ? -0.55 : -1.5), hard: true };
+      }, [0, 0, 1], 12);
+      // (loose along it, a little further out)
+      const out = ix.map((i): V3 => { const p = pts[i], l = Math.hypot(p[0], p[1]) || 1, g = 1.6 + 1.2 * Math.sin(i * 0.9 + t * 8 + j); return [p[0] * (1 + g / l), p[1] * (1 + g / l), p[2] + 2.2 + 1.4 * Math.sin(i * 0.6 + j) + 9 * loose]; });
+      F.limb('wisp' + j, 'wisp' + j, out, ix.map(() => 0.95), (d) => (noise(at(d) * 11 - t * 4, j * 3, 5) + 0.5 < 0.52 + 0.3 * loose ? null : { s: 'mist', o: j === 1 ? 4 : 3, own: 1, soft: true }), [0, 0, 1], 6);
+    }
+  });
+  if (half === 'far' && t <= GRIP_FX.snap[1] + 1 / 30 + 1e-6) { const k = c01(t / GRIP_FX.snap[1]), r1 = GRIP_FX.area * (1 - 0.3 * k), r0 = GRIP_FX.r * 0.9 + (GRIP_FX.area - GRIP_FX.r) * 0.55 * (1 - k); F.grid('sweep', 'sweep', 80, 8, (u, v) => { const a = u * TAU + 0.5 * v; return [Math.cos(a) * (r0 + (r1 - r0) * v), Math.sin(a) * (r0 + (r1 - r0) * v), 0.4]; }, (d) => (noise(d.u * 34, d.v * 1.6 + k * 2, 7) + 0.5 < 0.42 + 0.35 * d.v ? null : { s: 'mist', o: d.v < 0.45 ? 5 : 3, own: 1, soft: true }), true, false); }
+  return paintFigure(F, st, HUSH_COIL_CANVAS, ink, SEAM, { rim: loose < 0.2 });
 }
