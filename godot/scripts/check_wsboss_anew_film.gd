@@ -96,8 +96,12 @@ func _trial(cls: String, f: int) -> void:
 ## (what would lie over him in a film: his life's bar, the numbers, and the colour of a poison or a burn the hero's gear puts on him: none of it kept)
 func _wiped() -> void:
 	M.fx.floaters.clear()
+	if M.fx._text != null:
+		M.fx._text.visible = false
 	if is_instance_valid(_b):
-		_b._bar = 0.0
+		if _b._bar > 0.0:
+			_b._bar = 0.0
+			_b.queue_redraw()
 		for k in ["poison_t", "burn_t", "chill_t"]:
 			_b.set(k, 0.0)
 
@@ -229,6 +233,8 @@ func _leads() -> bool:
 var _had := 0
 var _was_id := ""
 var _rest := false
+var _tired := false
+var _end := 0.0
 
 
 func _strike(i: int) -> bool:
@@ -278,9 +284,14 @@ func _direct() -> void:
 		_slow = maxf(_slow, (now - _last) / 1000.0)
 	_last = now
 	_t += M.get_process_delta_time()
+	if is_instance_valid(_b) and _b.dead and _end > 0.0:
+		print("WSFIGHT GONE AT %d, %.2f into his end" % [Engine.get_frames_drawn(), _end])
+		_end = 0.0
 	if not is_instance_valid(_b) or _b.dead:
 		return
 	var held := 0.0
+	if _b.h2.act != null and _b.h2._id() == "wsboss:death":
+		_end = float(_b.h2.act["t"])
 	for a in [_b.art, M._monsters.figure_of(preload("res://scripts/act3/wsboss_anew.gd").SHADE)]:
 		if a != null:
 			for s in a.sheets:
@@ -301,6 +312,8 @@ func _direct() -> void:
 			var id: String = _b.h2._id()
 			_said.append("%.1f %s%s" % [_t, id.trim_prefix("wsboss:"), (" " + _b.h2.meld_of()) if id == "wsboss:meld" else ""])
 			print("WSFIGHT %s, his life %d%%, the hero's %d%%" % [_said[-1], roundi(100.0 * _b.life / _b.max_life), roundi(100.0 * h.life / h.max_life)])
+			if id == "wsboss:spent":
+				_tired = true
 			if id == "wsboss:meld":
 				if _strike(_melds):
 					_lead = "meld"
@@ -338,7 +351,7 @@ func _direct() -> void:
 	if A.has("lifeWas"):
 		A["lifeWas"] = float(A["lifeWas"]) + _b.life - before
 	# (winded once: the film has no time for it after every charge)
-	if act != null and _b.h2._id() == "wsboss:winded" and not act.has("until"):
+	if act != null and _b.h2._id() == "wsboss:winded" and not act.has("until") or M._arg("bare") != "":
 		_rest = true
 	if _rest and int(A.get("windNext", 0)) != 0:
 		A["windNext"] = 0
@@ -352,8 +365,9 @@ func _direct() -> void:
 			A["wait"] = 1.0
 			return
 		if foot and act == null:
-			A["spentNext"] = 0
-			A["floorUntil"] = minf(float(A.get("floorUntil", 0.0)), float(A.get("meldUntil", 0.0)) + 1.0)
+			# (spent once, after the second meld: it is seen; no more of it, a film has no time to wait)
+			A["spentNext"] = 1 if M._arg("bare") != "" and _melds == 2 and not _tired else 0
+			A["floorUntil"] = minf(float(A.get("floorUntil", 0.0)), float(A.get("meldUntil", 0.0)) + (0.5 if M._arg("bare") != "" else 1.0))
 			A["want"] = (WX.D()["meldIds"] as Array).find(str(MELDS[_melds]).trim_suffix("!")) + 1
 		A["wait"] = minf(float(A.get("wait", 0.0)), 0.3)
 		return

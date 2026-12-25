@@ -14,3 +14,11 @@ Lightness of his body on the boar, as painted (0 to 255), against the hall's flo
 | side | 79 | 45 | 46% | 24% |
 
 Two corrections to the report in 504803d46: on three sides his middle is 67 to 74 away from the floor (not 74 on all three), and the work took about forty minutes, not fifty.
+
+# He fights: numbers
+
+The shade's outline against November's, the same bones, four sides (tools/wsboss_outline.ts, shade): front 100/98, front left 100/98, back 100/98, back left 100/98 % (November's in the new / the new in November's).
+
+Held in the film's run: he and his shade 32.5 MB at most (measured, `WSFIGHT the most of his pictures held`). With them, added up and not measured in one: his words' pictures 2.5 (one byte a dot now; 9.8 before), his fire 2.4, the heroes' materials 6.8. Together 44.2 of the 45 allowed.
+
+His end's clock is his pictures' own now: 5.9 s (3.9 before). It is told after he is dead and takes nothing from the hero. No other time, reach or harm was changed.

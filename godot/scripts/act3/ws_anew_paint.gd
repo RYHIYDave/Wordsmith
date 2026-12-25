@@ -696,7 +696,7 @@ static func _he_ends(P, S, m, t: float, o: Vector2) -> void:
 	var over := smoothstep(float(D["over"][0]), float(D["over"][1]), t)
 	var tk := floori(P._clock * 15.0)
 	# (the hall dims as its light runs to him, and is dark; it comes back while the signs go out)
-	var dim := 0.5 * smoothstep(1.2, 2.5, t) + 0.24 * smoothstep(float(D["dark"][0]), float(D["dark"][0]) + 0.12, t) if t < burst else 0.34 * (1.0 - smoothstep(burst + 1.2, burst + 2.4, t))
+	var dim := 0.5 * smoothstep(1.2, 2.5, t) + 0.24 * smoothstep(float(D["dark"][0]), float(D["dark"][0]) + 0.12, t) if t < burst else 0.34 * (1.0 - smoothstep(burst + 0.9, burst + 1.9, t))
 	if dim > 0.01:
 		S.shade_all(o, dim)
 	if t < float(D["implode"][1]):
@@ -747,7 +747,7 @@ static func _meld_made(P, S, m, t: float, o: Vector2) -> void:
 	var L: Array = WS.D()["melds"][id]["words"]
 	var list := "meldhigh" if int(m.h2.a1.get("high", 0)) != 0 else "hailstorm"
 	var q := _held(m, list, t)
-	var s := shade_hand(m, t) + Vector2(26, -44)
+	var s := shade_hand(m, t) + Vector2(24, -32)
 	var dy := o.y + 46.0
 	if t < float(M["melded"]):
 		# (hers comes first: Power is held by the shade, whoever's it is written as: a hammer is for the one who can lift it)
@@ -1432,7 +1432,7 @@ static func _meld_air(P, g, m, t: float, o: Vector2, tk: int) -> void:
 	var L: Array = WS.D()["melds"][id]["words"]
 	var list := "meldhigh" if int(m.h2.a1.get("high", 0)) != 0 else "hailstorm"
 	var q := _held(m, list, t)
-	var s := shade_hand(m, t) + Vector2(26, -44)
+	var s := shade_hand(m, t) + Vector2(24, -32)
 	var mine := str(L[1] if str(L[0]) == "power" else L[0])
 	var its := "power" if str(L[0]) == "power" else str(L[1])
 	if t < float(M["meet"]):

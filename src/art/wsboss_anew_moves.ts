@@ -261,7 +261,7 @@ function spentPose(t: number): Pose {
 /** HIS END, one thing after the other (“overwhelmed by the word power he is using and implodes in pink energy that dissipates into tiny runes that blink out until nothing is left”): struck; the
  * runes run up out of his skin faster than he can speak them; his shade stoops down over him and is drawn into him; all light runs to him, he is crushed to a point, and it is dark for a beat;
  * it bursts; the tiny runes hang over the whole floor and blink out one by one; the staff, which has stood where he drove it, falls last. */
-export const END = { struck: 0.3, run: [0.3, 2.2] as const, shade: [1.35, 2.45] as const, implode: [2.45, 2.72] as const, dark: [2.6, 3.1] as const, burst: 3.1, runes: [3.1, 5.5] as const, staff: [5.0, 5.55] as const, long: 5.9 };
+export const END = { struck: 0.3, run: [0.3, 2.2] as const, shade: [1.35, 2.45] as const, implode: [2.45, 2.72] as const, dark: [2.6, 3.1] as const, burst: 3.1, runes: [3.1, 5.5] as const, staff: [4.6, 5.1] as const, long: 5.9 };
 export const overAt = (t: number): number => sm((t - END.run[0]) / (END.run[1] - END.run[0]));
 export const crushAt = (t: number): number => { const u = clamp((t - END.implode[0]) / (END.implode[1] - END.implode[0])); return 1 - u * u * u; };
 function deathPose(t: number): Pose {

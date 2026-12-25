@@ -274,7 +274,8 @@ export function build(fr: WnFrame, told: Told = {}): Built {
     // (the staff stands, its fire gone down; then it topples, and rings once on the stone)
     const out7 = sm((t - END.burst) / 1.2), f0 = clamp((t - END.staff[0]) / (END.staff[1] - END.staff[0])), fall = f0 >= 1 ? 1 - 0.035 * Math.max(0, Math.sin((t - END.staff[1]) * 16)) * Math.exp(-(t - END.staff[1]) * 9) : f0 ** 2.6;
     if (out7 > 0) for (const q of new Set([hot, ...great7s])) { b.stuffs[q].lift = (b.stuffs[q].lift ?? 0) * (1 - out7) - 0.34 * out7; }
-    if (fall > 0) { const O = held.butt, a = fall * 87.5 * D, dx: V3 = [0.42, 0.91, 0], ax = cross([0, 0, 1], dx); for (const q of b.tris) if (!mine(q)) { const r = (v: V3): V3 => { const u = v[2], w = dot(v, dx), k = dot(v, ax); return add(add(mul(dx, w * Math.cos(a) + u * Math.sin(a)), mul(ax, k)), [0, 0, u * Math.cos(a) - w * Math.sin(a)]); }; (q as { p: unknown }).p = q.p.map((p) => { const v = add(O, r(sub(p, O))); return [v[0], v[1], v[2] + 2.2 * fall] as V3; }); (q as { n: V3 }).n = r(q.n); } }
+    // (across the picture and a little toward who looks, whichever side he is seen from: a staff fallen straight away from the eye still seems to stand)
+    if (fall > 0) { const O = held.butt, a = fall * 87.5 * D, e0 = told.eye ?? [1, 0, 0], eh = norm([e0[0], e0[1], 0] as V3), dx: V3 = norm([eh[1] * -0.92 + eh[0] * 0.3, eh[0] * 0.92 + eh[1] * 0.3, 0] as V3), ax = cross([0, 0, 1], dx); for (const q of b.tris) if (!mine(q)) { const r = (v: V3): V3 => { const u = v[2], w = dot(v, dx), k = dot(v, ax); return add(add(mul(dx, w * Math.cos(a) + u * Math.sin(a)), mul(ax, k)), [0, 0, u * Math.cos(a) - w * Math.sin(a)]); }; (q as { p: unknown }).p = q.p.map((p) => { const v = add(O, r(sub(p, O))); return [v[0], v[1], v[2] + 2.2 * fall] as V3; }); (q as { n: V3 }).n = r(q.n); } }
   }
   void tick;
   return { b, hot, heart, stone: held.head };

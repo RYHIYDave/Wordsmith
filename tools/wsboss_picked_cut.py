@@ -6,9 +6,10 @@ run, out, mb = sys.argv[1], sys.argv[2], float(sys.argv[3])
 log = open(run + '/log.txt', errors='replace').read()
 first = int(re.search(r'WSFIGHT FROM (\d+)', log).group(1)) / 30.0
 began = json.load(open(run + '/sounds.raw.json'))
-a = min(e['at'] for e in began['log'] if e['name'] == 'anvil') - 0.8
+a = min(e['at'] for e in began['log'] if e['name'] == 'anvil') - 0.05
 die = float(re.search(r'WSFIGHT ([\d.]+) death', log).group(1))
-n = die + 6.05 - a
+# (to the last picture before he is gone and what he drops lies there)
+n = (int(re.search(r'WSFIGHT GONE AT (\d+)', log).group(1)) - 1) / 30.0 - first - a
 moves = [(float(t), m) for t, m in re.findall(r'WSFIGHT ([\d.]+) ([a-z]+(?: [a-z]+)?), his life', log)]
 name = {'charge': 'the boar\'s charge', 'gore': 'the boar\'s tusks', 'stomp': 'the boar\'s stomp', 'fall': 'the boar\'s death', 'winded': 'he reels', 'spent': 'he is spent', 'death': 'his end'}
 S = []
@@ -28,4 +29,4 @@ subprocess.check_call(at + ['-vn', '-ac', '1', '-ar', '44100', run + '/film.wav'
 subprocess.check_call(['ffmpeg', '-v', 'error', '-y', '-ss', f'{a + first:.3f}', '-t', f'{n:.3f}', '-i', 'godot/assets/music/music_title.ogg', '-c:a', 'aac', '-b:a', '128k', out + '/fight_music.m4a'])
 his = [s for s in S if s['who'].startswith(('he', 'his'))]
 print(f'{n:.1f} s; his sounds {len(his) / n:.2f} a second, all {len(S) / n:.2f}; the most often:', collections.Counter(s['name'] for s in S).most_common(5))
-for (q, m), (z, _) in zip(moves, moves[1:] + [(die + 6.05, '')]): print(f'{q - a:6.1f}  {m:18} {z - q:4.1f} s till the next')
+for (q, m), (z, _) in zip(moves, moves[1:] + [(a + n, '')]): print(f'{q - a:6.1f}  {m:18} {z - q:4.1f} s till the next')
