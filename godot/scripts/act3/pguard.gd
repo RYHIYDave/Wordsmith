@@ -121,7 +121,7 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 			m.world = w
 		start_act(m, ACTS, 3, hero)
 		m.face = to / d
-		act["hand"] = hand_of(GAIT["trueBack"], m.face)
+		act["hand"] = hand_of(GAIT["trueBack"], m.face, m.art)
 		sp["dur"] = sp["t"]
 		a1["stuck"] = 0.0
 		return true

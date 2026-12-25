@@ -87,7 +87,11 @@ static func is_redo(w) -> bool:
 static func T() -> Dictionary:
 	if _t.is_empty():
 		# (PERCENT_WORDS: its texts' fraction words as percentages, the switch on: percent_words.gd)
-		_t = preload("res://scripts/percent_words.gd").all(JSON.parse_string(FileAccess.get_file_as_string(FILE)))
+		var text := FileAccess.get_file_as_string(FILE)
+		# (ONE RUN: the floors past the last built by no other name)
+		if preload("res://scripts/one_run.gd").on():
+			text = text.replace("on endless levels", "past floor 20")
+		_t = preload("res://scripts/percent_words.gd").all(JSON.parse_string(text))
 	return _t
 
 

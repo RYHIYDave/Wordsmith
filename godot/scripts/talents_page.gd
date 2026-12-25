@@ -289,6 +289,12 @@ func _rune_of(tree: Dictionary, t: Dictionary) -> Dictionary:
 	for p in tree["paths"]:
 		if p["id"] == t["path"]:
 			color = Color(p["color"])
+	# (THE TINKERER A TURRET HERO: each stone a rune of its own: heroes/tinkerer_turrets.gd)
+	if (tree["paths"] as Array).any(func(q): return q["id"] == "vials") and Talents.TK.TINK_TURRETS and Talents.TK.RUNES.has(t["id"]):
+		return {"rows": Talents.TK.RUNES[t["id"]], "color": color, "glow": WHITE}
+	# (THE DEMON: a rune of its own for each: heroes/demon_tree.gd)
+	if t.has("rows"):
+		return {"rows": t["rows"], "color": color, "glow": WHITE}
 	# (THE TINKERER'S BUILDS: her VIALS path her BOMBS, a bomb its rune)
 	if t["path"] == "vials" and TB.on and not MOVE_RUNE.has(t["id"]):
 		return {"rows": TB.BOMB_RUNE, "color": color, "glow": WHITE}
@@ -669,7 +675,7 @@ func _lines(t: Dictionary, tree: Dictionary, cls: String) -> Array:
 	var group: String = _pet_group(t["id"]) if C != null else ""
 	var pet: String = C.picked_in(group) if group != "" and inv.hero.talents.has(t["id"]) else ""
 	if pet == "":
-		for l in _wrap(str(t["text"]), CARD - 10.0):
+		for l in _wrap(preload("res://scripts/cards_true.gd").talent(cls, str(t["id"]), str(t["text"])), CARD - 10.0):
 			out.append({"text": l, "color": T["text"], "small": false})
 	if t["word"] != null:
 		var wd: Dictionary = Talents.D["words"].get(str(t["word"]), {})

@@ -16,6 +16,8 @@
 ##                          the beam shoots up out of the floor, white at first, and a ring runs out on the floor round it.
 extends RefCounted
 
+const Ink := preload("res://scripts/ink.gd")
+
 const Iso := preload("res://scripts/iso.gd")
 const L := preload("res://scripts/fx_looks.gd")
 const DIR := "res://assets/uniques"
@@ -129,7 +131,7 @@ static func ready_up() -> void:
 
 func _init() -> void:
 	ready_up()
-	_risen_mat = ShaderMaterial.new()
+	_risen_mat = Ink.shared(ShaderMaterial.new())
 	_risen_mat.shader = _shader
 
 
@@ -577,12 +579,12 @@ func _risen(art, f: Vector2, act: String, act_t: float, walked: float, at: Vecto
 		return
 	var sc: Vector2 = Iso.to_screen(at.x, at.y)
 	s.visible = true
-	s.texture = fr["tex"]
+	s.material = _risen_mat
+	Ink.wear(s, fr["tex"])
 	s.flip_h = fr["flip"]
 	s.scale = Vector2.ONE * float(fr["scale"])
 	s.position = Vector2(sc.x, (at.x + at.y + 0.01) * 16.0)
 	s.offset = fr["offset"] + Vector2(0.0, (sc.y - s.position.y) / float(fr["scale"]))
-	s.material = _risen_mat
 	s.modulate = Color(1, 1, 1, alpha)
 
 

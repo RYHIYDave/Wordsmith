@@ -43,6 +43,8 @@ static var _on = null
 static var _t := {}
 ## (the heroes BOUGHT, class -> true, as the shop has them: sync(); none where there is no shop)
 static var bought := {}
+## (THE DAILY FLOOR, daily/daily_run.gd: what counts as bought while the day is played, the same for everyone; null: the shop's)
+static var forced = null
 
 
 ## The switch, as this run has it (`--classwords=1` or `0` over CLASS_WORDS).
@@ -114,6 +116,8 @@ static func order() -> Array:
 ## the iPhone and the Windows copy, an app with no shop, every hero counted bought (FREE_WITHOUT_SHOP, below).
 static func sync(shop) -> void:
 	bought = {}
+	if forced != null:
+		return
 	if all_free(shop):
 		for c in table():
 			bought[str(c)] = true

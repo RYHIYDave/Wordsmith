@@ -18,6 +18,7 @@
 
 import { MU_BALL3, MU_SPEAR3 } from './swap_moves_art';
 import { SWAP_MOVES } from '../game/talents';
+import { Px } from '../engine/px';
 import type { Light, Sprite } from '../engine/px';
 import type { ActorArt, AnimSet, Clip } from './actor_types';
 import { lazyFrames, lightsOut, toSprite } from './kit';
@@ -27,6 +28,7 @@ import { CANVAS3 } from './skin';
 import { add, bonesAt, mul, solve } from './skeleton';
 import type { Posed, Skeleton, V3 } from './skeleton';
 import { paintMageUp } from './mage_up';
+import { MAGE_ANEW, paintMageAnew, stands, steady } from './mage_anew';
 import type { MuFrame, MuSide, StaffSkin } from './mage_up';
 import { MU_MOVES } from './mage_up_moves';
 import { WU_SIDES } from './warrior_up';
@@ -82,7 +84,7 @@ function before(m: Move3, t: number, back: number): number {
  * same eight moments, from half way up her staff to its crystal). `staff`: a skin of her staff, or none (null); her own where
  * not said (art/staff_skins.ts).
  */
-export function paintMuMove(m: Move3, t: number, view: MuSide, rim: string | null | undefined = undefined, staff?: StaffSkin | null): MuFrame {
+function paintOnce(m: Move3, t: number, view: MuSide, rim: string | null | undefined = undefined, staff?: StaffSkin | null): MuFrame {
   const { q, s } = muPosed(m, t);
   const prev = muPosed(m, before(m, t, FRAME));
   const past = muPosed(m, before(m, t, 3 * FRAME)).s;
@@ -91,9 +93,36 @@ export function paintMuMove(m: Move3, t: number, view: MuSide, rim: string | nul
     const sk = i === 0 ? s : muPosed(m, before(m, t, (FRAME * i) / 8)).s;
     trail.push([add(sk.handR, mul(sk.point, STAFF_UP * 0.5)), add(sk.handR, mul(sk.point, STAFF_UP))]);
   }
-  const f = paintMageUp(s, q, view, m.build, { prev: prev.s, past, wind: windOf(m, t), trail, ...(staff !== undefined ? { staff } : {}) }, rim === undefined ? undefined : rim);
+  // (THE MAGE PAINTED ANEW, art/mage_anew.ts, behind its switch, off: the same pose, the same anchors, another painter)
+  const f = (MAGE_ANEW.on ? paintMageAnew : paintMageUp)(s, q, view, m.build, { prev: prev.s, past, wind: windOf(m, t), trail, ...(staff !== undefined ? { staff } : {}) }, rim === undefined ? undefined : rim);
   if (q.out > 0.01) return { ...f, ...lightsOut(f, q.out) };
   return f;
+}
+
+/** (the Mage painted anew: the last few frames painted, as each is asked for three times, for itself and for its two neighbours) */
+const LATELY = new Map<string, MuFrame>();
+const paintLately = (m: Move3, t: number, view: MuSide, rim: string | null | undefined, staff?: StaffSkin | null): MuFrame => {
+  const key = `${m.name}:${t.toFixed(5)}:${view}:${rim}:${staff === undefined ? 'own' : staff ? staff.id : 'none'}`;
+  let f = LATELY.get(key);
+  if (!f) {
+    f = paintOnce(m, t, view, rim, staff);
+    LATELY.set(key, f);
+    if (LATELY.size > 6) LATELY.delete(LATELY.keys().next().value as string);
+  }
+  return f;
+};
+/** Her at a moment of a move (paintOnce, above); painted anew, steadied: no tone of hers blinks for one frame while she stands. */
+export function paintMuMove(m: Move3, t: number, view: MuSide, rim: string | null | undefined = undefined, staff?: StaffSkin | null): MuFrame {
+  if (!MAGE_ANEW.on) return paintOnce(m, t, view, rim, staff);
+  const { end, from } = spanOf(m);
+  const next = from === undefined ? Math.min(end, t + FRAME) : t + FRAME;
+  const last = before(m, t, FRAME);
+  const now = paintLately(m, t, view, rim, staff);
+  if (!stands(muPosed(m, last).s, muPosed(m, next).s) || !stands(muPosed(m, last).s, now.s)) return now;
+  const out: MuFrame = { ...now, px: new Px(now.px.w, now.px.h) };
+  out.px.d.set(now.px.d);
+  steady(paintLately(m, last, view, rim, staff), out, paintLately(m, next, view, rim, staff));
+  return out;
 }
 
 /** A frame of a move as the game holds it: cut down to her, with her lights, her pool of light and where her braids are fixed. */

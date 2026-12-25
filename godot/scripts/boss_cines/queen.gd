@@ -12,6 +12,8 @@
 ## HER PICTURES HERE ARE FIGURES OF THEIR OWN (queen_entrance_front, _frontL, _props), as the Chained One's are: her fight's files not touched.
 extends RefCounted
 
+const Ink := preload("res://scripts/ink.gd")
+
 static var QUEEN_INTRO := true
 
 const Iso := preload("res://scripts/iso.gd")
@@ -302,7 +304,7 @@ void fragment() {
 
 	func show_pic(s: Sprite2D, key: String, i: int) -> void:
 		var f := pic(key, i)
-		s.texture = f["tex"]
+		Ink.wear(s, f["tex"])
 		s.offset = f["offset"] - Vector2(0, float(s.get_meta("before")) / s.scale.y)
 
 	func _process(dt: float) -> void:
@@ -478,7 +480,7 @@ void fragment() {
 
 	## (one thing's picture as it is this frame)
 	func _as(o: Sprite2D, s: Sprite2D) -> void:
-		o.texture = s.texture
+		Ink.wear(o, s.texture)
 		o.centered = s.centered
 		o.offset = s.offset
 		o.region_enabled = s.region_enabled
@@ -560,7 +562,7 @@ void fragment() {
 	## (the cracks on the rock alone, never over the drop)
 	func _on_rock(s: Sprite2D) -> ImageTexture:
 		var tex: AtlasTexture = s.texture
-		var im: Image = tex.atlas.get_image().get_region(Rect2i(tex.region))
+		var im: Image = Ink.image(tex) if Ink.listed(tex) else tex.atlas.get_image().get_region(Rect2i(tex.region))
 		if im.is_compressed():
 			im.decompress()
 		for y in im.get_height():

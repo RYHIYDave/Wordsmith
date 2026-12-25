@@ -28,6 +28,8 @@
 ##   most every 20. When he falls, the dead he raised fall with him.
 extends RefCounted
 
+const Facings := preload("res://scripts/facings.gd")
+
 ## BY HIS PROFILE (boss_fear.gd, "fleshmancer"; docs/gameplay/bosses_and_barrier.md part n), while his switch is on: each move's
 ## `rate` (its clock, his pictures and what it sends out, all of it played so many times as fast: every warning shorter by it),
 ## `after`, `cooldown`, `first` and `hit` (its own blow multiplier: his shards, rings and rising strike as his own, monster.gd
@@ -280,7 +282,7 @@ func _start(m, i: int, hero) -> void:
 	if to.length() > 0.01:
 		m.face = to.normalized()
 	m.state = "act"
-	act = {"i": i, "t": 0.0, "hand": hand_of(m.face)}
+	act = {"i": i, "t": 0.0, "hand": hand_of(m.face, m.art)}
 	if Fear.has("fleshmancer"):
 		act["rate"] = float(Fear.move("fleshmancer", str(a["id"]), "rate", 1.0))
 	m._set_list(a["clip"], true)
@@ -778,27 +780,27 @@ static func fire_lanes(mini: bool) -> Array:
 
 
 ## Whether a hero `fwd` tiles before him and `left` to his left is burned `t` seconds into his fire: in the stream, or in a
-## lane burning (fireStrikes).
-static func fire_strikes(t: float, fwd: float, left: float, mini: bool) -> bool:
+## lane burning (fireStrikes). `cut`: when the stream was cut short, if it was (perils.gd fm_cut).
+static func fire_strikes(t: float, fwd: float, left: float, mini: bool, cut := INF) -> bool:
 	var size: Dictionary = MINI_FIRE if mini else FIRE
 	var d := sqrt(fwd * fwd + left * left)
 	if d < size["land"] - 0.2 or d > size["reach"] + 0.3:
 		return false
 	var b := atan2(left, fwd)
-	var now := fire_way(t, mini)
+	var now := fire_way(t, mini) if t < cut else NAN
 	if not is_nan(now) and _beside_way(b, now, size["half"], d):
 		return true
 	for l in fire_lanes(mini):
-		if t >= l["at"] and t < l["at"] + size["burn"] and _beside_way(b, l["a"], size["laneHalf"], d):
+		if l["at"] <= cut and t >= l["at"] and t < l["at"] + size["burn"] and _beside_way(b, l["a"], size["laneHalf"], d):
 			return true
 	return false
 
 
 ## Whether he is in the stream itself now (not only a lane): the stream burns the more (game/fm_action.ts inStream).
-static func in_stream(t: float, fwd: float, left: float, mini: bool) -> bool:
+static func in_stream(t: float, fwd: float, left: float, mini: bool, cut := INF) -> bool:
 	var size: Dictionary = MINI_FIRE if mini else FIRE
 	var now := fire_way(t, mini)
-	if is_nan(now):
+	if is_nan(now) or t >= cut:
 		return false
 	var d := sqrt(fwd * fwd + left * left)
 	if d < size["land"] - 0.2 or d > size["reach"] + 0.3:
@@ -820,8 +822,9 @@ static func heap_shake(t: float) -> float:
 
 ## handOf: 1 if his left in his picture is the world's left of the way he faces, -1 if his right is (he is drawn turned over
 ## when he faces screen-left).
-static func hand_of(f: Vector2) -> int:
-	return -1 if f.x - f.y < 0.0 else 1
+## (LEFT AND RIGHT: which hand figure `art` is drawn with, facings.gd `hand`)
+static func hand_of(f: Vector2, art = null) -> int:
+	return Facings.hand(art, f)
 
 
 ## A point `fwd` tiles before him and `left` tiles to the left he is drawn with (beside).

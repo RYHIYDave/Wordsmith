@@ -60,6 +60,7 @@ const LOOKED = [0, 0.6, 1.2, 2.1];
 
 // --- 1. the switch, and the game's Mage unchanged while it is off --------------------------------------------------------------
 
+// (art/mage_anew.ts, the Mage painted anew, behind its own switch, off, takes her measures from art/mage_up.ts: 23 Dec 2026)
 test('1. the switch is ON (live since 25.3.4, at his “Yes, hand her to main (Recommended)”, 11 Nov 2026); of the game only art/heroes3.ts imports the new files, through the switch', () => {
   assert.equal(MAGE_UP.on, true, 'MAGE_UP is on');
   const users: string[] = [];
@@ -69,7 +70,7 @@ test('1. the switch is ON (live since 25.3.4, at his “Yes, hand her to main (R
   }
   // (and floor 18's reflections of her, since 25.3.12; and her moves to swap, art/swap_moves_art.ts, sculpted on her body)
   // (and her four unique staves drawn in her hands, art/staff_skins.ts, since 25.3.20)
-  assert.equal(users.join(' '), 'art/heroes3.ts art/reflections_up.ts art/staff_skins.ts art/swap_moves_art.ts', 'what imports them');
+  assert.equal(users.join(' '), 'art/heroes3.ts art/mage_anew.ts art/reflections_up.ts art/staff_skins.ts art/swap_moves_art.ts', 'what imports them');
   const h3 = fs.readFileSync('src/art/heroes3.ts', 'utf8');
   assert.ok(/if \(cls === 'mage' && MAGE_UP\.on\)/.test(h3), 'heroes3 reaches them only through the switch');
   // (twice since 25.3.20, both through the switch: her pictures, and her pictures holding a unique staff, art/staff_skins.ts)

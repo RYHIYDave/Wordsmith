@@ -17,6 +17,8 @@
 ## His skill tree and his unique items are not in the port yet.
 extends "res://scripts/heroes/kit.gd"
 
+const TalentsTrue := preload("res://scripts/talents_true.gd")
+
 ## (assets/heroes/veteran.json: tools/godot_veteran.ts, his moves' numbers and the art's places, as the game has them)
 var V := {}
 var R := {}
@@ -1310,7 +1312,8 @@ func _thunder(o, m: Dictionary) -> void:
 			q.stun_for(float(K["stun"]))
 		# (THE BRAWLER'S BUILDS: in Lightning Stance, what his lightning kills passes it on)
 		elif q.dead and stance() == "lightning":
-			_arcs(q, float(m["share"]), 1, struck, int(B3.LIGHTNING["on"]))
+			# (TALENTS_TRUE: this arc is itself the first time it goes on, so one fewer after it: 4 in all, as the card says, not 5)
+			_arcs(q, float(m["share"]), 1, struck, int(B3.LIGHTNING["on"]) - (1 if TalentsTrue.TALENTS_TRUE else 0))
 	if not o.dead and not o.boss:
 		o.stun_for(float(K["stun"]))
 
