@@ -21,19 +21,25 @@ def run(out, args):
     logs = out + '.logs'
     os.makedirs(logs, exist_ok=True)
     live, t0 = [], time.time()
-    def start(f, h):
-        log = open(f'{logs}/{h}_{f}_{opt["hand"]}_{opt["words"]}.txt', 'w')
+    def start(f, h, seeds=opt['seeds'], again=0):
+        log = open(f'{logs}/{h}_{f}_{opt["hand"]}_{opt["words"]}{"_" + str(again) if again else ""}.txt', 'w')
         cmd = ['godot', '--headless', '--path', os.environ.get('PROJECT', 'godot'), '--fixed-fps', '30', '--', '--only=heroes6', '--heroes6=1', '--part=crowd', '--hordes=1', '--crowdpace=0', '--placesanew=all',
-               f'--cls={h}', f'--who={h}', f'--floors={f}', f'--seeds={opt["seeds"]}', f'--hand={opt["hand"]}', f'--words={opt["words"]}', f'--shots={tempfile.gettempdir()}'] + more
-        return subprocess.Popen(cmd, cwd=HERE, stdout=log, stderr=subprocess.STDOUT), log.name, f, h
+               f'--cls={h}', f'--who={h}', f'--floors={f}', f'--seeds={seeds}', f'--hand={opt["hand"]}', f'--words={opt["words"]}', f'--shots={tempfile.gettempdir()}'] + more
+        return subprocess.Popen(cmd, cwd=HERE, stdout=log, stderr=subprocess.STDOUT), log.name, f, h, seeds, again, [0, time.time()]
     while todo or live:
         while todo and len(live) < int(opt['jobs']): live.append(start(*todo.pop(0)))
         time.sleep(0.5)
         for p in live[:]:
             txt = open(p[1], errors='replace').read()
-            if p[0].poll() is None and 'CROWD DONE' not in txt: continue
+            if len(txt) > p[6][0]: p[6][:] = [len(txt), time.time()]
+            # (now and then a game stands still between two floors and never goes on: after five minutes without a word it is stopped, and what it had left is begun anew)
+            stuck = time.time() - p[6][1] > 300
+            if p[0].poll() is None and 'CROWD DONE' not in txt and not stuck: continue
             if p[0].poll() is None: p[0].kill()
             live.remove(p)
+            if stuck and 'CROWD DONE' not in txt and p[5] < 2:
+                done = [json.loads(l[6:])['seed'] for l in txt.splitlines() if l.startswith('CROWD {')]
+                live.append(start(p[2], p[3], ','.join(q for q in p[4].split(',') if int(q) not in done), p[5] + 1))
             got = [l[6:] for l in txt.splitlines() if l.startswith('CROWD {')]
             open(out, 'a').write(''.join(l + '\n' for l in got))
             bad = [l for l in txt.splitlines() if 'SCRIPT ERROR' in l or 'WRONG' in l]

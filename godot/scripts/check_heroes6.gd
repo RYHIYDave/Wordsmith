@@ -553,7 +553,7 @@ func _chain() -> void:
 	await _fresh()
 	h.talents = []
 	h.talents_changed()
-	var big = _foe(Vector2(2.0, 0), float(h.hit_span(1)[0]) * 2.6)
+	var big = _foe(Vector2(2.0, 0), h.avg_hit(1, 1.0) * 2.6)
 	var rest := _crowd_of(8, 2.8, 4.6)
 	K.mark(big, 8)
 	await _hold(big.world, 1.9)
@@ -2060,6 +2060,73 @@ func _tree() -> void:
 	M._inv._page = "talents"
 	await _go(0.8)
 	await _snap("tree")
+
+
+## `--part=juggle --hordes=1`: three, six and nine knives into forty of the rabble before him: how many fall, what marks are left, and on how many. Then VANISH: his hold pressed
+## as often as a quick thumb can (every 0.35 s) in a crowd that does not end, for ten seconds: how long of them nothing could have hurt him.
+func _juggle() -> void:
+	await _at("assassin")
+	M._monsters.horde.crowds.clear()
+	for round_ in 2:
+		for s in 3:
+			await _fresh()
+			h.unhurt = true
+			var them: Array = []
+			var k := 0
+			while them.size() < 40 and k < 500:
+				k += 1
+				var m = _rabble_at(Vector2.from_angle(lerpf(-1.0, 1.0, fmod(k * 0.61803 + round_ * 0.37, 1.0))) * lerpf(1.6, 7.5, sqrt(fmod(k * 0.7548777, 1.0))))
+				if m != null:
+					them.append(m)
+			await _big(home + Vector2(5, 0), s + 1, 2.4)
+			var on: Array = them.filter(func(m): return is_instance_valid(m) and K.marks_on(m) > 0).map(func(m): return K.marks_on(m))
+			on.sort()
+			_line(true, "JUGGLING %d knives into 40 of the rabble: %d fall, marks left on those who stand %s" % [K.many(s), them.filter(func(m): return not is_instance_valid(m) or m.dead).size(), on])
+	for all in [[], ["asvanish"], ["asvanish", "asten", "aslong", "asround", "ashome", "assleeves", "asthrough", "asfirst", "asagain"]]:
+		await _fresh()
+		h.talents = all
+		h.talents_changed()
+		var them: Array = []
+		var again := 0.0
+		var t := 0.0
+		var safe := 0.0
+		var fell := 0
+		var n0: int = K.chains.size()
+		while t < 10.0:
+			them = them.filter(func(m): return is_instance_valid(m) and not m.dead)
+			while them.size() < 20:
+				var m = _rabble_at(h.world - home + Vector2.from_angle(randf() * TAU) * randf_range(1.2, 4.0))
+				if m == null:
+					break
+				them.append(m)
+				fell += 1
+			h.life = h.max_life
+			h.auto_attack = true
+			again -= 1.0 / 30.0
+			if again <= 0.0 and K.move.is_empty():
+				h.auto_whirl = true
+				again = 0.35
+			await M.get_tree().process_frame
+			var dt: float = M.get_process_delta_time()
+			t += dt
+			safe += dt if h._invuln > 0.0 else 0.0
+		h.auto_whirl = false
+		h.auto_attack = false
+		_line(safe < 8.0, "his hold every 0.35 s for ten seconds in a crowd without end, %s: %d fell, %d chains, untouchable for %.1f s of the ten" % [all, fell - 20, K.chains.size() - n0, safe])
+
+
+## `--part=movecards`: his three moves as the attacks page reads them out, a picture each, as a phone has it.
+func _movecards() -> void:
+	await _at(str(M._arg("cls")))
+	preload("res://scripts/cards_true.gd").CARDS_TRUE = true
+	h.loadout.refresh()
+	M._inv.toggle()
+	M._inv._page = "attacks"
+	for i in 3:
+		M._inv._press("plate", i)
+		M._inv.queue_redraw()
+		await _go(0.5)
+		await _snap("card_%d" % (i + 1))
 
 
 ## His nine knives with nobody in their way: in the stone, and torn out one after another.

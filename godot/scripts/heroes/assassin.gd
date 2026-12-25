@@ -6,7 +6,7 @@
 ##                        MARKS TO SPARE (`_chain`): one mark fells one of the rabble, a big one takes as many as it needs, and for each that is left he steps
 ##                        on to the next, a tenth of a second a step: the nearest that lies the way he points, never further than 5 tiles from where he
 ##                        began; the last at the crowd's edge, so that it brings him out. Nothing hurts him from the first step till a quarter second after
-##                        the last. Those he has gone through stand as they stood (monster.gd `cut_still`) till he flicks his blades: then they fall, one after
+##                        the last (less after fewer than four). Those he has gone through stand as they stood (monster.gd `cut_still`) till he flicks his blades: then they fall, one after
 ##                        another. He may move again the moment he has stopped. Into a boss all of them go, as ever.
 ##   BIG, JUGGLING        a charge: 3, 6, 9 knives in a fan, wide at the first step and narrow at full, 8 tiles, 60% and a mark each; they stick
 ##                        0.6 s, then tear back to him, 60% again to everybody between.
@@ -14,7 +14,7 @@
 extends "res://scripts/heroes/six_kit.gd"
 
 static var N := {"most": 8, "last": 4.0, "each": 0.6, "knives": [3, 6, 9], "fan": [70.0, 48.0, 28.0], "far": 8.0, "dmg": 0.6, "speed": 20.0, "stick": 0.6, "wide": 0.35, "roll": 0.9,
-	"leap": 6.0, "gather": 1.5, "step": 0.1, "stride": 1.5, "out": 5.0, "safe": 0.25, "flick": 0.2, "row": 0.055, "still": 3.0}
+	"leap": 6.0, "gather": 1.5, "step": 0.1, "stride": 1.5, "out": 5.0, "safe": 0.25, "flick": 0.2, "row": 0.055, "still": 3.0, "vanish": 5.0}
 ## his ways through somebody, one after another
 const STEPS := ["step_low", "step_over", "step_round", "step_up"]
 
@@ -34,6 +34,8 @@ const LEAP_FOR := 0.2
 ## those he has gone through and who stand yet: {m, t: till it falls, way, frac, i}
 var cut_ones: Array = []
 var _bang := {}
+## (Vanish: how long till it can happen again)
+var _vanish := 0.0
 ## (for the checks: how long each chain was, how many it felled, seconds from the hold to the last step)
 var chains: Array = []
 
@@ -72,8 +74,13 @@ func _leap(m, n_: int) -> void:
 		if q == m or q.state == "sleep" or not h.monsters.friend_hurts(q) or not h.monsters.friend_sees(m.world, q):
 			continue
 		var d: float = q.world.distance_to(m.world) - q.r
-		if d <= float(N["leap"]) and d - (float(N["gather"]) if marks_on(q) > 0 else 0.0) < least:
-			least = d - (float(N["gather"]) if marks_on(q) > 0 else 0.0)
+		if d > float(N["leap"]):
+			continue
+		# (never to one who is full while there is another: they would be lost on it)
+		var k := marks_on(q)
+		d += 99.0 if k >= most() else (-float(N["gather"]) if k > 0 else 0.0)
+		if d < least:
+			least = d
 			o = q
 	if o == null:
 		loose.append({"at": m.world, "n": mini(most(), n_), "t": last_for()})
@@ -131,13 +138,15 @@ func on_kill(m) -> void:
 		for o in foes():
 			if o != m and o.world.distance_to(m.world) <= 2.5 + o.r:
 				o.dose(m.poison_dps, 4.0)
-	if m.last_skill == 1 and h.has("asvanish"):
+	if m.last_skill == 1 and h.has("asvanish") and _vanish <= 0.0:
+		_vanish = float(N["vanish"])
 		h._invuln = maxf(h._invuln, 1.0)
 		if h.roll != null:
 			h.roll.cd = 0.0
 
 
 func _goes_on(dt: float) -> void:
+	_vanish = maxf(0.0, _vanish - dt)
 	for id in marks.keys():
 		# (a leap in this very loop may have taken it)
 		if not marks.has(id):
@@ -279,13 +288,18 @@ func _behind(m) -> void:
 
 # --- FROM ONE TO THE NEXT ---
 
-## So many of `left` marks and this one is down for certain (the least a blow of the hold does); all of them if they are not enough, and for a boss.
+## So many of `left` marks and this one is down (by what a mark's blow does on the average; what luck leaves standing is finished: `_falls`); all of them if they are not
+## enough, and for a boss.
 func _needs(m, left: int) -> int:
 	if m.rabble:
 		return 1
 	if m.boss:
 		return left
-	return clampi(ceili(m.life / maxf(1.0, float(h.hit_span(1)[0]) * 0.9)), 1, left)
+	return clampi(ceili(m.life / _one_mark()), 1, left)
+
+
+func _one_mark() -> float:
+	return maxf(1.0, h.avg_hit(1, 1.0) * float(move.get("frac", 1.0)))
 
 
 func _chain(best, k: int, frac: float, to: Vector2) -> void:
@@ -331,8 +345,11 @@ func _next_one():
 	var mid := Vector2.ZERO
 	for m in all:
 		mid += m.world / all.size()
-	# (and those further off who are coming)
+	# (and those further off who are coming; and those he has gone through, who stand there yet: he is to be beyond them too)
 	var others := foes()
+	var through: Array = cut_ones.map(func(q): return q["m"]).filter(func(m): return is_instance_valid(m))
+	for m in through:
+		mid += (m.world - mid) / (all.size() + through.size())
 	for m in all:
 		var out: Vector2 = (m.world - mid).normalized() if m.world.distance_to(mid) > 0.05 else aim
 		var spot: Vector2 = m.world + out * 1.3
@@ -340,8 +357,12 @@ func _next_one():
 		for o in others:
 			if o != m:
 				v += clampf((2.8 - o.world.distance_to(spot)) * 0.8, 0.0, 1.5)
+		for o in through:
+			v += clampf((2.4 - o.world.distance_to(spot)) * 0.6, 0.0, 1.0)
+		v -= 0.3 * spot.distance_to(mid)
 		if not h._clear(spot.x, spot.y):
 			v += 2.0
+		v += minf(3.0, 0.5 * (_needs(m, int(move["left"])) - 1))
 		if v < least:
 			least = v
 			edge = m
@@ -356,6 +377,8 @@ func _next_one():
 		var far := d.length()
 		# (a stride and a half at the least, where there is one so far: in a throng the very next one stands so close that nobody would see him go)
 		var v: float = maxf(far, float(N["stride"])) * (1.35 - 0.55 * (d / far).dot(aim) if far > 0.05 else 1.0) + 2.0 * maxf(0.0, float(N["stride"]) - far) + 0.25 * m.world.distance_to(edge.world)
+		# (a big one is in the way only where nobody lighter is about as near)
+		v += minf(4.0, 0.8 * (_needs(m, int(move["left"])) - 1))
 		if v < score:
 			score = v
 			best = m
@@ -366,7 +389,7 @@ func _step_on() -> void:
 	var m = move["next"]
 	var was: Vector2 = h.world
 	var pay := _needs(m, int(move["left"]))
-	var dies: bool = m.rabble or not m.boss and m.life <= pay * float(h.hit_span(1)[0]) * 0.9
+	var dies: bool = m.rabble or not m.boss and m.life <= pay * _one_mark() + 0.01
 	move["left"] = int(move["left"]) - pay
 	var last: bool = int(move["left"]) <= 0
 	# PAST IT, by the side that is freest, and never twice the same way: each cut comes from another side
@@ -394,7 +417,7 @@ func _step_on() -> void:
 	h.glide_from(was, spot)
 	h.world = spot
 	h._turn(way_)
-	h._invuln = maxf(h._invuln, float(N["step"]) + float(N["safe"]))
+	h._invuln = maxf(h._invuln, float(N["step"]) + 0.04)
 	var frac: float = float(move["frac"]) * pay
 	if dies:
 		m.cut_still = float(N["still"])
@@ -423,7 +446,8 @@ func _chain_ends() -> void:
 	_tail = {"n": "flick", "at": _clock + float(N["flick"])}
 	_anim_t = 0.0
 	swing_t = 0.0
-	h._invuln = maxf(h._invuln, float(N["safe"]))
+	# (all of the quarter second for four steps and more: one step at a time, as fast as a thumb can, must not make him untouchable for good)
+	h._invuln = maxf(h._invuln, float(N["safe"]) * minf(1.0, int(c["i"]) / 4.0))
 	_sharp = 3
 	for q in cut_ones:
 		if float(q["t"]) == INF:

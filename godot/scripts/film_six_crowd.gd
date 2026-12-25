@@ -209,7 +209,10 @@ func _stabs(full: int, secs: float) -> void:
 		if m != null:
 			var to: Vector2 = m.world - h.world
 			h.touch_aim = {0: m.world, 1: m.world}
-			if to.length() > 1.9:
+			if to.length() > 3.4:
+				# (still, then sudden: he lets them come)
+				h._turn(to.normalized())
+			elif to.length() > 1.9:
 				h.auto_dir = Iso.to_screen(to.x, to.y).normalized() * 0.8
 			else:
 				h.auto_attack = true
@@ -236,10 +239,21 @@ func _chain_now() -> void:
 		await M.get_tree().process_frame
 
 
+## Whoever is left, till nobody is or the time is up.
+func _rest(secs: float) -> void:
+	var t := 0.0
+	while t < secs and _near() != null:
+		await _stabs(99, 0.2)
+		t += 0.2
+
+
 func _assassin(H) -> void:
 	h.kit._habit = {"t": h.kit._anim_t, "wait": 99.0, "n": ""}
 	crowd["state"] = "wait"
 	H._begin(crowd, h)
+	# (they come thicker than on the floor's own clock, so that all of them are seen in a quarter of a minute)
+	for b in crowd["births"]:
+		b["t"] = float(b["t"]) * float(M._arg("thick") if M._arg("thick") != "" else "0.55")
 	await _wait(1.5)
 	zoom = 1.5
 	_told("stabs")
@@ -267,6 +281,10 @@ func _assassin(H) -> void:
 	zoom = 1.25
 	await _chain_now()
 	_told("out")
-	await _wait(1.4)
-	zoom = 1.6
 	await _wait(1.0)
+	_told("the rest")
+	zoom = 1.5
+	await _rest(3.0)
+	_told("quiet")
+	zoom = 2.0
+	await _wait(1.6)
