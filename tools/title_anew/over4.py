@@ -1,7 +1,7 @@
 """THE WHOLE MOUNTAIN: its sky, and what is drawn by hand over it. over4.py <pic4a.raw> <pic4.raw or -> <out.png>"""
 import sys, random
 from draw import *
-FAR, NEAR, OUT = sys.argv[1:4]
+FAR, NEAR, OUT = sys.argv[1:4]; TALL = len(sys.argv) > 4 and sys.argv[4] == 'tall'
 r = take(FAR); H, W = r['z'].shape; ox, oy = 35, 132; y, x = np.mgrid[0:H, 0:W].astype(np.float32); px, py = x - ox, y - oy
 im = np.zeros((H, W, 3), np.float32); C = lambda h: np.array(rgb(h), np.float32)
 MX, MY, MR = 432, 62, 37
@@ -64,7 +64,7 @@ if NEAR != '-':
     put(183, 148, ['.......CDDEEEE......', '.....BCDDEEEEFFF....', '....BCCDDEEEEFFFF...', '...BBCCDDDEEEFFFFG..', '...BCCDDDEEEEFFFFFG.', '..BBCCDDDEEEEFFFFFG.', '..BBCCDDEEEEEFFFFFFG', '..BBCDDEEFFFFFFGGGGGG', '..BBCCDDDDDDEEEEEFFFG', '..BBBCCAAAAAAAAAAAAD.', '...BBCDAAAAAAAWcAAA..', '...BBCDDDEEAAAAAFF...', '...BBCCDDEEEFAAFFG...', '....BCCDDEEEFAAFFG...', '....BBCCDDEEFFAFF....', '.....BCCDDEEEFAFF....', '......BCCDDEEEFF.....', '.......BBCCDDEE......', '.........BBCCD.......'], G, 2, 7.9)
     # --- THE CANNONEER's face: on his back, the bandana down over his eyes, his mouth open, the beard in the air ---
     B = {**dict(zip('abcdef', map(rgb, ['ffdfb0', 'f8c892', 'e29a66', 'c26c4c', '93404a', '5a2440']))), **dict(zip('123456', map(rgb, ['2a1428', '402028', '60342c', '865034', 'b07848', 'cc9860']))), **dict(zip('utsrq', map(rgb, ['ff8e60', 'ff7048', 'd83a30', '9c2434', '64143a']))), 'k': rgb('12081c')}
-    put(55, 183, ['..........aa............', '.........aabb...........', '.........abbc...........', '.....uuu.bbcd.55...56...', '...uuttttabcd4555k65554.', '..uutttttsbcde45kkk5554.', '.uttttttssrcde445kk55443', '.utttttsssrcdde44k554433', 'uttttttsssrrdde3445544332', 'uttttssssrrrddeee34444332', 'ttttssssrrqcdeeee33444322', '.ttsssrrrrqddeeef3333322.', '.tssssrrrqqdeeeeff333322.', '..sssrrrqq.deeeeff33222..', '..ssrrrqq..deeeeeff222...', '...srrqq...deeeeeff......', '....rqq.....eeeeeff......', '.....q......eeeeefff.....'], B, 1, 8.9)
+    put(81 if TALL else 55, 183, ['..........aa............', '.........aabb...........', '.........abbc...........', '.....uuu.bbcd.55...56...', '...uuttttabcd4555k65554.', '..uutttttsbcde45kkk5554.', '.uttttttssrcde445kk55443', '.utttttsssrcdde44k554433', 'uttttttsssrrdde3445544332', 'uttttssssrrrddeee34444332', 'ttttssssrrqcdeeee33444322', '.ttsssrrrrqddeeef3333322.', '.tssssrrrqqdeeeeff333322.', '..sssrrrqq.deeeeff33222..', '..ssrrrqq..deeeeeff222...', '...srrqq...deeeeeff......', '....rqq.....eeeeeff......', '.....q......eeeeefff.....'], B, 1, 8.9)
     # --- THE BRAWLER's face: brows up, eyes wide, his mouth wide open in the white of the beard ---
     F = {**dict(zip('abcdefg', map(rgb, ['ffe6bc', 'f7c48c', 'e0935f', 'c67048', 'a85440', '843a3a', '582238']))), **dict(zip('12345', map(rgb, ['5c5874', '8a8498', 'aeacb0', 'd8d5cc', 'fafaf4']))), **dict(zip('rstu', map(rgb, ['7e1c2e', 'c6332a', 'e6563a', 'f8784e']))), 'k': rgb('1e1024'), 'w': rgb('fffaf0'), 'm': rgb('9c2434')}
     put(278, 143, ['.....2344432...', '...23444344322.', '..2344444333221', '..2344433322211', '.uuuttttsssssrr', '.uuutttttssssrr', '.uutttttsssssrr', '..4434bc4344efg', '..bcbbbcbbcdefg', '..wkcbbcwkwdefg', '.awwcbccwwcdeef', 'aabbcbccdccdff.', 'aaabccdccdddff.', '.bc343333cddeg.', '..3kkkkkk3dee..', '..bkkmmkkcdef..', '..bdkkkk3cdeg..', '...c3443cdef...', '....3443def....', '....2333e......', '.....223.......'], F, 4, 8.8)

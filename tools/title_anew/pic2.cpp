@@ -10,7 +10,7 @@ F hill(F x, F z) { // (the heap: low where his fire is, high behind his back)
   return mx(a, b) * .55f + (a + b) * .42f + c + d * .6f + .035f * (n2(x * 3.1f, z * 3.1f, 7) - .5f) + .02f;
 }
 int main(int c, char **v) {
-  Args A = args(c, v); Scene S; inks(S); lights(S); rangerInks(S); stokerInks(S); lootInks(S); letterInks(S);
+  Args A = args(c, v); Scene S; const bool tall = A.what == "tall"; inks(S); lights(S); rangerInks(S); stokerInks(S); lootInks(S); letterInks(S);
   S.W = FULLW; S.H = FULLH; const F D = 8, f = 800; S.dotAt = .01f; S.aoR = .34f;
   S.cam.o = {0, .8f, D}; S.cam.f = f; S.cam.cx = PX + 316.5f; S.cam.cy = PY + 185; // (level; what is .8 high lies in line 185 of the phone's picture)
   S.amb0 = .10f; S.amb = {.05f, .07f, .05f};
@@ -41,7 +41,8 @@ int main(int c, char **v) {
   { struct Lg { V a, b; F r; }; for (auto &l : {Lg{{-.27f, -.02f, .10f}, {.12f, .12f, -.02f}, .030f}, Lg{{.26f, -.03f, .08f}, {-.10f, .13f, .01f}, .028f}, Lg{{-.06f, -.05f, .20f}, {.05f, .15f, -.05f}, .027f}}) { int i = int(l.r * 1000); timber(P, "wood", fi + l.a, fi + l.b, {0, 0, 1}, l.r, l.r, i, -1.2f, .006f).paint = [ho](V q, Surf &s) { F e = fr(q.y * 7 + n3(q * 30, 4)); s.v += -1.5f + (e < .25f ? -1 : 0); if (q.y > .02f && n3(q * 34, 8) > .52f) { s.m = ho; s.glow = 3.2f + 2.6f * n3(q * 50, 9); } }; } }
   { Put Q(S, at(fi + V{0, .02f, .05f})); S.lay = 1; flame(Q, "hot", .17f, .40f, 3); S.lay = 0; }
   // --- THE NAME, hung up in his hall ---
-  { T n = at({-2.76f, 1.86f, .55f}); NameSay q; q.gap = .075f; q.wide = .030f; S.who = 3; signboard(S, n, .352f, 2.4f, q); S.who = 0; }
+  { NameSay q; q.gap = .075f; q.wide = .030f; S.who = 3; if (tall) signTwo(S, at({-1.78f, 2.50f, .55f}), .365f, 2.4f, q); else signboard(S, at({-2.76f, 1.86f, .55f}), .352f, 2.4f, q); S.who = 0; }
+  if (tall) { Lamp h{{-1.0f, 1.55f, 2.2f}, 5.0f, 1.3f, 1, false}; h.gate = [](V p) { return p.z > .30f && p.y > 1.6f ? 1.f : 0.f; }; S.L.push_back(h); Lamp k{{.4f, 3.0f, 1.8f}, 3.0f, 1.2f, 4, false}; k.gate = h.gate; S.L.push_back(k); }
   // --- HIS SHOVEL, leaned against a post on the left ---
   { StInk I(S); V foot{-3.18f, .0f, -1.55f}, top{-1.62f, 2.15f, -2.9f}; V way = nrm(top - foot); T q = basis(foot, way, {.35f, .1f, 1}); Put W(S, q); F k = .041f;
     W("iron", {0, .75f, 0}, {.8f, .9f, .4f}, [k](V p) { V o = p / k; F y = o.y, w = 13.5f - .09f * y; F bowl = .012f * o.x * o.x + .02f * (y - 16) * (y - 16) * .4f; F d = mx(mx(ab(o.x) - w, mx(-y, y - 30)), ab(o.z + bowl - 2) - .8f); F wall = mx(mx(ab(ab(o.x) - w) - .8f, mx(4 - y, y - 30)), ab(o.z + bowl - 4.2f) - 2.8f); F back = mx(mx(ab(o.x) - w, ab(y - 29.5f) - .9f), ab(o.z + bowl - 4.2f) - 2.8f); return mn(d, mn(wall, back)) * k * .8f; }, [=](V p, Surf &s) { V o = p / k; stIron(I, p, s, o.y < 9 ? .9f : 0, 31); s.v -= .9f; if (o.y < 2.6f + 1.6f * n2(o.x * .4f, 1, 3)) { s.m = I.hot; s.glow = 3.6f - o.y * .9f; } else if (o.y < 6) s.m = n3(p * 9, 5) > .5f ? I.viol : I.straw; });

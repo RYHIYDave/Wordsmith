@@ -37,6 +37,8 @@ const PF := preload("res://scripts/pixel_font.gd")
 ## (THE HIDDEN DIAGNOSTICS PAGE, its switch off: five taps on the About page's VERSION row; diag_page.gd)
 const DiagPage := preload("res://scripts/diag_page.gd")
 const Ring := preload("res://scripts/title_ring.gd")
+## (THE PICTURE PAINTED ANEW, four stills to choose from, behind its switch: title_anew.gd)
+const Anew := preload("res://scripts/title_anew.gd")
 const Cards := preload("res://scripts/class_cards.gd")
 const AudioOpts := preload("res://scripts/audio_opts.gd")
 ## THE ABOUT PAGE (about_page.gd, behind its switch ABOUT_PAGE: off, OPTIONS as before)
@@ -142,7 +144,7 @@ func _ready() -> void:
 		var v = H["palette"][k]
 		if v is String and v.begins_with("#"):
 			P[k] = Color(v)
-	_pic = Ring.new()
+	_pic = Anew.new() if Anew.on() else Ring.new()
 	add_child(_pic)
 	for n in ["_flash", "_front", "_lex"]:
 		var c := Control.new()
@@ -363,8 +365,11 @@ func layout() -> Dictionary:
 func _process(dt: float) -> void:
 	t += dt
 	var L := layout()
-	_pic.position = Vector2(L["ox"], L["oy"]) * 2.0
-	_pic.scale = Vector2(2, 2)
+	if Anew.on():
+		_pic.place(size)
+	else:
+		_pic.position = Vector2(L["ox"], L["oy"]) * 2.0
+		_pic.scale = Vector2(2, 2)
 	_pic.at(t)
 	if music != null:
 		music.title_music(true)
@@ -615,8 +620,9 @@ func _draw_front() -> void:
 		_rect(ci, 4.0 + float(ins["l"]), 4.0 + float(ins["t"]), tw + 12.0, 22.0, Color(K["smithNight"]))
 		_rect(ci, 4.0 + float(ins["l"]), 25.0 + float(ins["t"]), tw + 12.0, 1.0, T["accent"])
 		_text(ci, "TEST", 10.0 + float(ins["l"]), 8.0 + float(ins["t"]), T["accent"], {"scale": 2, "shadow": P["black"]})
-	# the name of the game, over the column's head
-	_text(ci, str(K["title"]), floorf(W / 2.0), L["nameY"], T["text"], {"align": "center", "scale": L["big"], "shadow": T["call"]})
+	# the name of the game, over the column's head (painted anew, it is in the picture)
+	if not Anew.on():
+		_text(ci, str(K["title"]), floorf(W / 2.0), L["nameY"], T["text"], {"align": "center", "scale": L["big"], "shadow": T["call"]})
 	var items := _items()
 	for i in items.size():
 		var m: Array = items[i]
