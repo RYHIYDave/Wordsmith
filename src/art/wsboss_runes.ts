@@ -163,12 +163,13 @@ export function paintBall(r0: number, f: number, swell: number): Px {
     const dx = x + 0.5 - c, dy = y + 0.5 - c, q = Math.hypot(dx, dy) / r, a = Math.atan2(dy, dx), rag = 0.12 * (noise(a * 3.2 + 7, f * 0.9, 71) - 0.5) * 2 + 0.07 * (noise(a * 9 + 3, f * 1.7, 72) - 0.5) * 2; if (q > 1.0 + rag + 0.02) continue;
     // (as a ball turns: what boils on it is drawn over its curve, running down and round)
     const z = Math.sqrt(Math.max(0, 1 - Math.min(1, q) ** 2)), u = dx / r / (0.55 + 0.45 * z), v = dy / r / (0.55 + 0.45 * z), w1 = fbm(u * 2.6 + f * 0.22 + 9, v * 2.6 - f * 0.3 + 9, 73), vein = Math.abs(fbm(u * 3.4 - f * 0.18 + 4, v * 3.4 + f * 0.16 + 4, 76) - 0.5);
-    const hx = dx / r + 0.2, hy = dy / r + 0.24, core = 1 - Math.hypot(hx, hy) / (0.62 + 0.3 * swell); let t = 1.7 + 2.4 * z + 2.6 * Math.max(0, core) + 3.2 * (w1 - 0.5); if (vein < 0.035) t += 1.8; else if (vein < 0.07) t += 0.8;
+    // (white-hot off its middle, toward the light; what boils round it is broken, with dark gaps between)
+    const hx = dx / r + 0.3, hy = dy / r + 0.3, core = Math.max(0, 1 - Math.hypot(hx, hy * 1.1) / (0.66 + 0.34 * swell)); let t = 0.5 + 1.5 * z + 6.5 * core ** 1.3 + 5.4 * (w1 - 0.5); if (vein < 0.03) t += 2.2; else if (vein < 0.06) t += 0.9; const gap = w1 < 0.43 && core < 0.34 && vein > 0.05;
     const T = Math.max(0, Math.min(6, Math.floor(t)));
-    if (q > 0.86 + rag * 0.6 && T < 4) put(px, x, y, HOT7[q > 0.96 + rag ? 1 : T < 2 ? 2 : 3]); else put(px, x, y, T >= 6 ? [255, 255, 255] : G[Math.max(1, T)]);
+    if (q > 0.86 + rag * 0.6 && T < 4) put(px, x, y, HOT7[q > 0.96 + rag ? 1 : T < 2 ? 2 : 3]); else put(px, x, y, gap ? (w1 < 0.36 ? HOT7[0] : [70, 40, 96]) : T >= 6 ? [255, 255, 255] : G[Math.max(1, T)]);
   }
   // (the crawlers over it, and those that leap off and are gone)
-  const n = 6 + Math.round(5 * swell);
+  const n = 9 + Math.round(5 * swell);
   for (let i = 0; i < n; i++) { const s = f * 17 + i, a = hash(i, f, 81) * Math.PI * 2, b = a + (0.7 + 1.3 * hash(i, f, 82)) * (i % 2 ? 1 : -1); drawBolt(px, boltLine(c + Math.cos(a) * r * 0.95, c + Math.sin(a) * r * 0.95, c + Math.cos(b) * r * 1.02, c + Math.sin(b) * r * 1.02, s, 0.3), G, 0.5, s, 0.1); }
   for (let i = 0; i < 5 + Math.round(4 * swell); i++) { if (hash(i, f, 83) < 0.35 - 0.3 * swell) continue; const s = f * 29 + i + 50, a = (i + hash(i, f, 84)) * 2.4, L = r0 * (0.45 + 0.75 * hash(i, f, 85)) * (1 + 0.3 * swell); drawBolt(px, boltLine(c + Math.cos(a) * r * 0.92, c + Math.sin(a) * r * 0.92, c + Math.cos(a + 0.35 * (hash(i, f, 86) - 0.5)) * (r + L), c + Math.sin(a + 0.3 * (hash(i, f, 87) - 0.5)) * (r + L), s, 0.3), G, 0.8, s, 0.22, false); }
   return px;

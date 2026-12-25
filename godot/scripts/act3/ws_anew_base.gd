@@ -22,19 +22,23 @@ float n(vec2 p) { vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix
 varying vec2 at;
 varying float sd;
 void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; sd = h(MODEL_MATRIX[3].xy) * 37.0; }
+// (the last hall's floor is round and ends over a drop: a place of it in tiles from its middle; what lies on it goes no further than its curb)
+uniform float rim = 99.0;
+vec2 floor_at() { return vec2(at.x / 32.0 + (at.y - 384.0) / 16.0, (at.y - 384.0) / 16.0 - at.x / 32.0) * 0.5; }
+bool off() { return rim < 50.0 && length(floor_at()) > rim; }
 """
 const CODE := {
 	# light on the stones: four steps, by whole slabs rather than dots (the last hall is lit: on its pale stone the old light was a cloud of noise), added; its colour the modulate's, its strength the alpha
 	"light": "render_mode blend_add;" + NOISE + """
-void fragment() { vec2 q = (UV - 0.5) * 2.0; float d = length(q) + 0.1 * (n(at / vec2(46.0, 22.0)) - 0.5) + 0.1 * (h(at / vec2(34.0, 15.0) + vec2(0.0, 0.5 * mod(floor(at.x / 34.0), 2.0))) - 0.5); float e = floor((1.0 - d) * 4.2); if (e < 1.0) discard;
+void fragment() { if (off()) discard; vec2 q = (UV - 0.5) * 2.0; float d = length(q) + 0.1 * (n(at / vec2(46.0, 22.0)) - 0.5) + 0.1 * (h(at / vec2(34.0, 15.0) + vec2(0.0, 0.5 * mod(floor(at.x / 34.0), 2.0))) - 0.5); float e = floor((1.0 - d) * 4.2); if (e < 1.0) discard;
 	vec3 c = COLOR.rgb; COLOR = vec4(mix(c * c, c, e / 4.0) * (0.03 + 0.1 * e) * min(COLOR.a, 1.1), 1.0); }""",
 	# the floor's stones turned: three steps of one colour, slab by slab, their edges torn; the alpha says how far
 	"soak": NOISE + """
-void fragment() { float d = length((UV - 0.5) * 2.0); float f = (1.25 - d) * COLOR.a * 1.25 + 0.5 * (0.45 * h(at / vec2(34.0, 15.0) + vec2(0.0, 0.5 * mod(floor(at.x / 34.0), 2.0))) + 0.55 * n(at / vec2(23.0, 11.0)) - 0.5); float g = clamp(floor(f * 3.6), 0.0, 3.0); if (g < 1.0 || d > 1.0) discard;
+void fragment() { if (off()) discard; float d = length((UV - 0.5) * 2.0); float f = (1.25 - d) * COLOR.a * 1.25 + 0.5 * (0.45 * h(at / vec2(34.0, 15.0) + vec2(0.0, 0.5 * mod(floor(at.x / 34.0), 2.0))) + 0.55 * n(at / vec2(23.0, 11.0)) - 0.5); float g = clamp(floor(f * 3.6), 0.0, 3.0); if (g < 1.0 || d > 1.0) discard;
 	COLOR = vec4(COLOR.rgb * (0.4 + 0.2 * g), 0.2 + 0.14 * g); }""",
 	# smoke in torn heaps, four tones; the alpha how thick
 	"smoke": NOISE + """
-void fragment() { vec2 q = (UV - 0.5) * 2.0; vec2 p = at + vec2(sd * 40.0, sd * 13.0); float v = 0.6 * n(p / vec2(44.0, 25.0) + vec2(0.0, TIME * 0.9)) + 0.28 * n(p / vec2(18.0, 11.0) + vec2(0.0, TIME * 1.6)) + 0.12 * n(p / vec2(8.0, 5.0) + vec2(0.0, TIME * 2.4));
+void fragment() { if (off()) discard; vec2 q = (UV - 0.5) * 2.0; vec2 p = at + vec2(sd * 40.0, sd * 13.0); float v = 0.6 * n(p / vec2(44.0, 25.0) + vec2(0.0, TIME * 0.9)) + 0.28 * n(p / vec2(18.0, 11.0) + vec2(0.0, TIME * 1.6)) + 0.12 * n(p / vec2(8.0, 5.0) + vec2(0.0, TIME * 2.4));
 	float f = (1.1 - length(q)) * 1.1 * COLOR.a + (v - 0.5) * 1.15 - (1.0 - COLOR.a) * 0.35; float t = clamp(floor(f * 4.2), 0.0, 4.0); if (t < 1.0 || length(q) > 1.0) discard;
 	vec3 c = COLOR.rgb; COLOR = vec4(t < 2.0 ? c * 0.6 : t < 3.0 ? c * 0.72 : t < 4.0 ? c * 0.86 : c, t < 2.0 ? 0.34 : t < 3.0 ? 0.56 : t < 4.0 ? 0.74 : 0.84); }""",
 	# a wind that goes round, torn along its own way, nothing in its eye (UV.x of the modulate's red: which half: 0 behind, 1 before)
@@ -49,6 +53,28 @@ void fragment() { vec2 q = (UV - 0.5) * 2.0; float r = length(q), a = atan(q.y, 
 	"jet": """uniform vec4 c1 : source_color; uniform vec4 c2 : source_color; uniform vec4 c3 : source_color; uniform vec4 c4 : source_color; uniform vec4 c5 : source_color; uniform float long = 400.0;""" + NOISE + """
 void fragment() { float u = UV.x, b = (UV.y - 0.5) * 2.0; vec2 p = vec2(u * long, UV.y * 30.0); float v = 0.6 * n(vec2(p.x / 24.0 - TIME * 16.0, p.y / 7.0)) + 0.4 * n(vec2(p.x / 9.0 - TIME * 26.0, p.y / 3.0)); float w = (0.35 + 0.65 * min(1.0, u * 5.0)) * (1.0 - 0.35 * u); float f = 1.0 - abs(b + 0.35 * (n(vec2(p.x / 40.0 - TIME * 9.0, 3.0)) - 0.5)) / w - 0.75 * v * (0.35 + u); if (f < 0.0 || COLOR.a < u) discard;
 	float t = f * 1.5 + 0.35 - 0.45 * u; COLOR = vec4(t > 1.05 ? c5.rgb : t > 0.78 ? c4.rgb : t > 0.5 ? c3.rgb : t > 0.24 ? c2.rgb : c1.rgb, 1.0); }""",
+	# THE SNOW OF AN AVALANCHE, streaming over the floor along `way`: long torn drifts, white on blue, between its head and its tail, the strip that is spared left clean, parted round him
+	"river": """uniform vec2 way = vec2(1.0, 0.0); uniform vec2 side = vec2(0.0, 1.0); uniform vec4 ends = vec4(0.0); uniform vec2 him = vec2(99.0);""" + NOISE + """
+void fragment() { if (off()) discard; vec2 f = floor_at(); float u = dot(f, way), v = dot(f, side); if (v > ends.z + 0.1 * (n(vec2(u * 3.0, 4.0)) - 0.5)) discard;
+	float rag = 0.9 * (n(vec2(v * 1.6, 3.0)) - 0.5) + 0.5 * (n(vec2(v * 5.0, 9.0)) - 0.5); if (u > ends.x + rag * 0.4) discard; float gone = (u - ends.y - rag * 1.6) / 2.4; if (gone < 0.0) discard;
+	vec2 e = f - him; float a = dot(e, way), b = dot(e, side) , w = 1.15 * (1.0 - clamp(a / 4.2, 0.0, 1.0)); float near = a < 0.0 ? length(vec2(a, b)) / 1.15 : abs(b) / max(w, 0.01); if (near < 1.0) discard;
+	float s = TIME * 9.0; float bend = v + 0.22 * (n(vec2(u * 0.55 - s * 0.2, v * 0.6)) - 0.5) * 2.0; float d = 0.5 * n(vec2(u * 0.55 - s * 0.55, bend * 2.4)) + 0.32 * n(vec2(u * 1.1 - s, bend * 6.0)) + 0.18 * n(vec2(u * 2.4 - s * 2.0, bend * 15.0)); d = d * min(1.0, gone * 1.2) + 0.12 * step(near, 1.3) + (v > ends.z - 0.4 ? 0.12 : 0.0);
+	float k = floor(d * 11.0); if (k < 3.0) discard; COLOR = vec4(k < 4.0 ? vec3(0.42, 0.58, 0.77) : k < 5.0 ? vec3(0.60, 0.75, 0.88) : k < 6.0 ? vec3(0.78, 0.88, 0.95) : k < 7.0 ? vec3(0.90, 0.95, 0.98) : vec3(1.0), (k < 4.0 ? 0.75 : 0.94)); }""",
+	# A GALE OUT OF ONE PLACE (`him`) over the whole floor: long torn streaks of driven snow running outward, a little slanted, thick at the curb; nothing inside the calm (`eye`)
+	"driven": """uniform vec2 him = vec2(0.0); uniform float eye = 1.8;""" + NOISE + """
+float ringed(float a, float N, float y) { float z = fract(a) * N; vec2 g = vec2(z, y), q = fract(g); q = q * q * (3.0 - 2.0 * q); float x0 = floor(z), x1 = mod(x0 + 1.0, N), y0 = floor(y); return mix(mix(h(vec2(x0, y0)), h(vec2(x1, y0)), q.x), mix(h(vec2(x0, y0 + 1.0)), h(vec2(x1, y0 + 1.0)), q.x), q.y); }
+void fragment() { if (off()) discard; vec2 g = floor_at(), f = g - him; float r = length(f); float a = atan(f.y, f.x) / 6.2831853 + 0.05 * r + 0.01 * sin(r * 1.7 - TIME * 3.0); if (r < eye + 0.25 * ringed(a, 24.0, TIME * 2.0)) discard; float s = TIME * 7.0;
+	float d = 0.42 * ringed(a, 40.0, r * 0.42 - s * 0.42) + 0.36 * ringed(a, 96.0, r * 0.62 - s * 0.8) + 0.22 * ringed(a, 210.0, r * 0.9 - s * 1.3); d += 0.10 * smoothstep(6.9, 7.9, length(g)) + 0.05 * smoothstep(eye + 1.2, eye, r);
+	float k = floor((d - 0.46) * 17.0 * COLOR.a); if (k < 0.0) discard; COLOR = k < 1.0 ? vec4(0.62, 0.76, 0.88, 0.5) : k < 2.0 ? vec4(0.76, 0.87, 0.95, 0.72) : k < 3.0 ? vec4(0.90, 0.95, 0.98, 0.86) : vec4(1.0, 1.0, 1.0, 0.95); }""",
+	# A FLAT TORN VEIL of poison creeping over the stones: seen through, pale yellow-green with olive folds, his pink in its heart (the alpha how much of it is there; the red its seed)
+	"veil": NOISE + """
+void fragment() { if (off()) discard; vec2 q = (UV - 0.5) * 2.0; float sd2 = COLOR.r * 37.0; vec2 p = at + vec2(sd2 * 31.0, sd2 * 17.0); vec2 w = vec2(n(p / vec2(38.0, 13.0) + vec2(TIME * 0.35, 0.0)), n(p / vec2(30.0, 10.0) + vec2(5.0, TIME * 0.3))) - 0.5; vec2 e = p + w * vec2(46.0, 12.0); float body = 0.62 * n(e / vec2(34.0, 6.5) + vec2(-TIME * 0.5, 0.0)) + 0.38 * n(e / vec2(13.0, 3.2) + vec2(-TIME * 0.8, 0.0));
+	float r = length(q + w * 0.55); float k = COLOR.a * 1.0 - r * 0.72 + (body - 0.5) * 1.25; if (k < 0.12) discard; float fold = abs(fract(body * 3.4 + r * 0.8) - 0.5) * 2.0; float t = fold + 0.35 * (k - 0.4);
+	vec3 c = t < 0.24 ? vec3(0.31, 0.36, 0.13) : t < 0.5 ? vec3(0.50, 0.57, 0.20) : t < 0.86 ? vec3(0.70, 0.77, 0.33) : vec3(0.88, 0.92, 0.56); float in_ = 1.0 - r * 2.6 + (body - 0.5); if (in_ > 0.12) c = mix(c, t < 0.5 ? vec3(0.55, 0.16, 0.36) : vec3(0.92, 0.42, 0.62), 0.75);
+	COLOR = vec4(c, k < 0.24 ? 0.34 : k < 0.45 ? 0.52 : 0.66); }""",
+	# a dark round of shade on the stones, in three steps
+	"shade": NOISE + """
+void fragment() { if (off()) discard; float d = length((UV - 0.5) * 2.0) + 0.08 * (n(at / vec2(9.0, 5.0)) - 0.5); if (d > 1.0) discard; COLOR = vec4(0.03, 0.02, 0.06, COLOR.a * (d > 0.78 ? 0.35 : d > 0.52 ? 0.68 : 1.0)); }""",
 	# a part of the heroes' materials: a tone a dot, its row of eight colours
 	"tone": """uniform vec4 row[8] : source_color;
 void fragment() { int t = int(texture(TEXTURE, UV).r * 255.0 / 24.9 + 0.5); if (t < 1) discard; COLOR = vec4(row[t - 1].rgb, COLOR.a); }""",
@@ -74,6 +100,8 @@ static func mat(name: String) -> ShaderMaterial:
 		if base == "tone":
 			var Mats = load("res://scripts/act3/ws_anew_mats.gd")
 			m.set_shader_parameter("row", (Mats.TONES[Mats.OF[name.get_slice("_", 1)][5]] as Array).map(func(c): var q := Color(c); return Vector4(q.r, q.g, q.b, 1.0)))
+		if name.ends_with("_floor") or base in ["river", "driven", "veil", "shade"]:
+			m.set_shader_parameter("rim", 8.12)
 		if base == "ink":
 			m.set_shader_parameter("ink", load("res://assets/act3/ws_look_ink.png"))
 		match name:

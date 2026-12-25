@@ -7,6 +7,130 @@ const Iso := preload("res://scripts/iso.gd")
 const HEAT := [Color("#5a1238"), Color("#b01c5c"), Color("#ff4f8a"), Color("#ff9a70"), Color("#ffd890"), Color("#fff6d0")]
 
 
+## THE LAST HALL PAINTED ANEW moves its own flags (last_hall.gd): it is there, and what is asked of it this picture. Everything in tiles from the hall's middle.
+static var hall = null
+static var asked := -99
+static var lists := {"waves": [], "bowls": [], "seams": [], "seams2": [], "tiles": []}
+## (the colour a joint shines in)
+const OF := {"pink": 0.0, "power": 0.0, "fire": 1.0, "frost": 2.0, "lightning": 3.0, "poison": 4.0, "ash": 10.0, "rime": 11.0}
+const FLAGS := [[16, 15.5251], [21, 3.5462], [26, 11.3961], [31, 12.5413], [36, 13.8229], [41, 12.7913], [46, 15.1145]]
+const MID := Vector2(12, 12)
+
+
+static func own() -> bool:
+	return hall != null and is_instance_valid(hall)
+
+
+## Whether a place (canvas) is on the round floor, inside its curb.
+static func inside(q: Vector2, r := 7.95) -> bool:
+	return not own() or Vector2((q.x - 0.0) / 45.25, (q.y - 384.0) / 22.63).length() < r
+
+
+static func _ask(list: String, v: Vector4) -> void:
+	var f := Engine.get_process_frames()
+	if f != asked:
+		asked = f
+		for k in lists:
+			lists[k] = []
+	lists[list].append(v)
+
+
+## The flags jump as a ring `r` tiles out from `at` goes under them; `s` how strongly.
+static func wave(at: Vector2, r: float, s: float) -> void:
+	if s > 0.03 and r > 0.1:
+		_ask("waves", Vector4(at.x - 12.0, at.y - 12.0, r, minf(1.0, s)))
+
+
+## The flags round a blow, tipped to a shallow bowl `r` wide, its middle broken; `t` seconds since: two seconds later the paving lies whole.
+static func bowl(at: Vector2, r: float, t: float, long := 2.0) -> void:
+	var k := smoothstep(0.0, 0.05, t) * (1.0 - smoothstep(0.55, 1.0, t / long)) * (1.0 + 0.35 * exp(-t * 14.0))
+	if k > 0.02:
+		_ask("bowls", Vector4(at.x - 12.0, at.y - 12.0, r, k))
+
+
+## The joints shine, `half` to either side of the way from `a` to `b`.
+static func seam(a: Vector2, b: Vector2, half: float, k: float, of := "pink") -> void:
+	if k > 0.05 and half > 0.05:
+		_ask("seams", Vector4(a.x - 12.0, a.y - 12.0, b.x - 12.0, b.y - 12.0))
+		lists["seams2"].append(Vector4(half, minf(1.2, k), OF[of], 0.0))
+
+
+## One flag by itself (the one `at` lies on).
+static func tile(at: Vector2, k: float, of: String) -> void:
+	if k > 0.03:
+		var m := flag(at) - MID
+		_ask("tiles", Vector4(m.x, m.y, k, OF[of]))
+
+
+## The middle of the flag `at` lies on.
+static func flag(at: Vector2) -> Vector2:
+	var f := at - MID
+	var r := f.length()
+	if r < 0.85:
+		return MID
+	var r0 := 0.85
+	var w := 0.7
+	var n := 8.0
+	var off := 0.0
+	if r >= 2.3:
+		var k := mini(6, floori((r - 2.3) / 0.9))
+		r0 = 2.3 + k * 0.9
+		w = 0.42 if k == 6 else 0.9
+		n = FLAGS[k][0]
+		off = FLAGS[k][1]
+	elif r >= 1.55:
+		r0 = 1.55
+		w = 0.75
+		n = 12.0
+	var c := floorf((f.angle() / TAU + 1.0) * n + off)
+	return MID + Vector2.from_angle((c + 0.5 - off) / n * TAU) * (r0 + w * 0.5)
+
+
+static var _walk: AStar2D = null
+## A split from `a` to `b` THAT GOES ALONG THE JOINTS of the paving (canvas points, a dozen dots apart).
+static func along(a: Vector2, b: Vector2) -> PackedVector2Array:
+	if _walk == null:
+		_walk = AStar2D.new()
+		# (every ring's edge, with the joints that meet it from either side; and each joint from edge to edge)
+		var rings: Array = [[1.55, 12, 0.0]]
+		for k in 7:
+			rings.append([2.3 + k * 0.9, FLAGS[k][0], FLAGS[k][1]])
+		var on: Array = []
+		for k in rings.size() + 1:
+			on.append([])
+		for k in rings.size():
+			var n := int(rings[k][1])
+			var r0: float = rings[k][0]
+			var r1: float = 8.0 if k == rings.size() - 1 else float(rings[k + 1][0])
+			for c in n:
+				var g := fposmod((c - float(rings[k][2])) / n, 1.0)
+				var was := -1
+				for z in [[k, r0], [k + 1, r1]]:
+					var id := _walk.get_available_point_id()
+					_walk.add_point(id, Vector2.from_angle(g * TAU) * float(z[1]))
+					on[z[0]].append([g, id])
+					if was >= 0:
+						_walk.connect_points(was, id)
+					was = id
+		for L in on:
+			L.sort_custom(func(p, q): return p[0] < q[0])
+			for i in L.size():
+				_walk.connect_points(L[i][1], L[(i + 1) % L.size()][1])
+	for id in _walk.get_point_ids():
+		var q := _walk.get_point_position(id) + MID
+		_walk.set_point_weight_scale(id, 1.0 + 2.5 * Geometry2D.get_closest_point_to_segment(q, a, b).distance_to(q))
+	var way := _walk.get_point_path(_walk.get_closest_point(a - MID), _walk.get_closest_point(b - MID))
+	var out := PackedVector2Array([_at(a)])
+	for i in way.size():
+		var q := way[i] + MID
+		var p := out[-1]
+		var to := _at(q)
+		var n := maxi(1, roundi(p.distance_to(to) / 12.0))
+		for j in n:
+			out.append(p.lerp(to, (j + 1.0) / n))
+	return out
+
+
 static func _at(p: Vector2) -> Vector2:
 	return Iso.to_screen(p.x, p.y)
 
@@ -163,6 +287,9 @@ static func fan(c: CanvasItem, at: Vector2, f: Vector2, hand: int, b0: float, b1
 ## (a floor point -> bool) where none is thrown.
 static func heave(c: CanvasItem, at: Vector2, r: float, s: float, spared := Callable()) -> void:
 	if s <= 0.02 or r < 0.15:
+		return
+	if own():
+		wave(at, r, s)
 		return
 	var n := clampi(roundi(r * TAU / 0.66), 7, 84)
 	var tick := floorf(r / 0.45)

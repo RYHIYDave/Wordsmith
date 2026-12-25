@@ -151,7 +151,80 @@ void fragment() {
 	COLOR = vec4(c, 1.0);
 }
 """
-const FLOOR := COMMON + """
+## THE FLOOR'S OWN FLAGS MOVE where he strikes (act3/ws_anew_floor.gd asks: `waves`, `bowls`, `seams`, `tiles`; nobody asks, and not a dot is other than before). Each flag is a slab: it lifts, tips, shows its
+## front side and the hole it leaves; the light runs in the joints. `cell` is src/art/last_hall.ts floorSkin's own count of rings and stones.
+const MOVES := """
+const float OFFS[7] = float[7](15.5251, 3.5462, 11.3961, 12.5413, 13.8229, 12.7913, 15.1145);
+uniform int n_waves = 0;
+uniform vec4 waves[8];
+uniform int n_bowls = 0;
+uniform vec4 bowls[6];
+uniform int n_seams = 0;
+uniform vec4 seams[16];
+uniform vec4 seams2[16];
+uniform int n_tiles = 0;
+uniform vec4 tiles[32];
+// (a flag's middle, how far it is to its own edge, its number)
+vec4 cell(vec2 f) {
+	float r = length(f);
+	if (r < 0.85) return vec4(0.0, 0.0, 0.85 - r, 3.0);
+	float r0 = 0.85, w = 0.7, n = 8.0, off = 0.0, k = -2.0;
+	if (r >= 2.3) { k = min(6.0, floor((r - 2.3) / 0.9)); r0 = 2.3 + k * 0.9; w = k > 5.5 ? 0.42 : 0.9; n = 16.0 + 5.0 * k; off = OFFS[int(k)]; }
+	else if (r >= 1.55) { r0 = 1.55; w = 0.75; n = 12.0; k = -1.0; }
+	float p = (atan(f.y, f.x) / 6.2831853 + 1.0) * n + off, c = floor(p), fa = p - c, a = (c + 0.5 - off) / n * 6.2831853, wide = 6.2831853 * r / n;
+	return vec4(vec2(cos(a), sin(a)) * (r0 + w * 0.5), min(min(r - r0, r0 + w - r), min(fa, 1.0 - fa) * wide), mod(c, n) + 64.0 * (k + 3.0));
+}
+// (how high a place of a flag stands, dots; how it is tipped; whether a crack runs there)
+vec4 lift(vec2 f, vec4 c) {
+	float z = 0.0, crack = 0.0, h0 = h(vec2(c.w, 3.0));
+	vec2 tip = vec2(0.0);
+	if (length(f) > 8.02) return vec4(0.0);
+	for (int i = 0; i < n_waves; i++) {
+		vec2 e = c.xy - waves[i].xy;
+		float d = length(e), u = (waves[i].z - d + 0.55) / 1.25;
+		if (u > 0.0 && u < 1.0) { float up = (4.5 + 5.0 * h0) * waves[i].w * sin(3.14159 * u); z += up; tip += e / max(d, 0.2) * up * (u - 0.5) * 2.2; }
+	}
+	for (int i = 0; i < n_bowls; i++) {
+		vec2 e = c.xy - bowls[i].xy;
+		float d = length(e), m = d / bowls[i].z, k = bowls[i].w;
+		if (m >= 1.0) continue;
+		vec2 out_ = d < 0.1 ? vec2(0.0) : e / d;
+		float edge = 1.0 - 0.6 * smoothstep(0.8, 1.0, m);
+		z += k * (-7.5 * (1.0 - m) + 5.5 * m * (0.5 + h0)) * edge;
+		tip += k * edge * (out_ * (9.0 + 8.0 * h0) + vec2(out_.y, -out_.x) * 9.0 * (h(vec2(c.w, 9.0)) - 0.5));
+		if (m < 0.62) {
+			// (broken across, twice: its pieces lie at heights of their own)
+			vec2 e2 = f - c.xy;
+			float a = 6.28 * h0, wob = 0.05 * (n2(f * 9.0 + c.w) - 0.5) * 2.0;
+			float l1 = dot(e2, vec2(cos(a), sin(a))) + wob, l2 = dot(e2, vec2(cos(a + 1.3), sin(a + 1.3))) - 0.1 + wob;
+			float part = (l1 > 0.0 ? 1.0 : 0.0) + (l2 > 0.0 && l1 > 0.0 ? 2.0 : 0.0);
+			z += k * 5.0 * (h(vec2(c.w, 20.0 + part)) - 0.5);
+			tip += k * 9.0 * (vec2(h(vec2(c.w, 30.0 + part)), h(vec2(c.w, 40.0 + part))) - 0.5);
+			if (min(abs(l1), l1 > 0.0 ? abs(l2) : 9.0) < 0.028) crack = 1.0;
+		}
+	}
+	return vec4(z + dot(f - c.xy, tip), tip, crack);
+}
+// (the light in the joints: how much, and of which word)
+vec2 shine(vec2 f) {
+	float k = 0.0, of = 0.0;
+	for (int i = 0; i < n_waves; i++) { float d = length(f - waves[i].xy), g = waves[i].z - d; if (g > -0.3 && g < 1.8) { float v = waves[i].w * (1.0 - g / 1.8) * 1.15; if (v > k) { k = v; of = 0.0; } } }
+	for (int i = 0; i < n_bowls; i++) { float d = length(f - bowls[i].xy) / bowls[i].z; float v = bowls[i].w * (1.25 - d); if (d < 1.1 && v > k) { k = v; of = 0.0; } }
+	for (int i = 0; i < n_seams; i++) {
+		vec2 a = seams[i].xy, b = seams[i].zw - a;
+		float d = length(f - a - b * clamp(dot(f - a, b) / max(dot(b, b), 0.001), 0.0, 1.0)) / seams2[i].x;
+		if (d < 1.0) { float v = seams2[i].y * min(1.0, (1.0 - d) * 3.0 + 0.35); if (v > k) { k = v; of = seams2[i].z; } }
+	}
+	return vec2(k, of);
+}
+vec3 glow_of(float of, float k) {
+	vec3 a = of < 0.5 ? vec3(0.62, 0.10, 0.32) : of < 1.5 ? vec3(0.70, 0.16, 0.10) : of < 2.5 ? vec3(0.20, 0.42, 0.72) : of < 3.5 ? vec3(0.42, 0.32, 0.82) : vec3(0.30, 0.46, 0.12);
+	vec3 b = of < 0.5 ? vec3(1.0, 0.40, 0.56) : of < 1.5 ? vec3(1.0, 0.52, 0.14) : of < 2.5 ? vec3(0.50, 0.78, 0.98) : of < 3.5 ? vec3(0.86, 0.80, 1.0) : vec3(0.68, 0.84, 0.26);
+	vec3 c = of < 0.5 ? vec3(1.0, 0.76, 0.34) : of < 1.5 ? vec3(1.0, 0.86, 0.46) : of < 2.5 ? vec3(0.92, 0.98, 1.0) : of < 3.5 ? vec3(1.0, 0.94, 0.42) : vec3(0.94, 0.98, 0.62);
+	return k < 0.45 ? a : k < 0.8 ? b : c;
+}
+"""
+const FLOOR := COMMON + MOVES + """
 uniform float rune = 0.2;
 uniform vec2 pool;
 // (the field of his seal whose word he writes, and his shade's: which of the five, how strongly)
@@ -160,9 +233,36 @@ uniform vec2 field_k = vec2(0.0);
 const vec3 WORDS5[5] = vec3[5](vec3(0.96, 0.24, 0.27), vec3(1.0, 0.49, 0.06), vec3(0.62, 0.84, 1.0), vec3(1.0, 0.89, 0.2), vec3(0.56, 0.78, 0.13));
 void fragment() {
 	ivec2 p = ivec2(floor(q));
+	vec2 s = vec2(p) + at0;
+	// WHAT OF THE FLOOR IS SEEN HERE as his blow goes through it: from the front, the first slab that stands so high
+	float side = 0.0, moved = 0.0;
+	vec4 here = vec4(0.0), up = vec4(0.0);
+	bool asked = n_waves + n_bowls + n_seams + n_tiles > 0;
+	if (asked) {
+		vec2 f0 = vec2(s.x / 32.0 + (s.y - 384.0) / 16.0, (s.y - 384.0) / 16.0 - s.x / 32.0) * 0.5;
+		bool near = false;
+		if (length(f0) < 8.6) {
+			for (int i = 0; i < n_waves; i++) { float d = length(f0 - waves[i].xy) - waves[i].z; if (d < 1.9 && d > -2.4) near = true; }
+			for (int i = 0; i < n_bowls; i++) if (length(f0 - bowls[i].xy) < bowls[i].z + 1.3) near = true;
+			here = cell(f0);
+		}
+		if (near) {
+			for (int i = 17; i > -13; i--) {
+				float d = float(i);
+				vec2 g = vec2(s.x / 32.0 + (s.y + d - 384.0) / 16.0, (s.y + d - 384.0) / 16.0 - s.x / 32.0) * 0.5;
+				vec4 c = cell(g), l = lift(g, c);
+				if (l.x < d - 0.5) continue;
+				float under = l.x - d;
+				side = under < 1.0 ? 0.0 : under < 8.0 ? 1.0 : 2.0;
+				here = c; up = l; moved = max(abs(l.x), length(l.yz) * 0.4);
+				p.y += i;
+				s.y += d;
+				break;
+			}
+		}
+	}
 	int n = int(texelFetch(TEXTURE, p, 0).r * 255.0 + 0.5) - 1;
 	if (n < 0) discard;
-	vec2 s = vec2(p) + at0;
 	int stuff = n / 9;
 	float tone = float(n - stuff * 9);
 	int two = int(texelFetch(light, p, 0).r * 255.0 + 0.5);
@@ -176,7 +276,15 @@ void fragment() {
 	float d = length(f - pool) + (n2(f * 3.0) - 0.5) * 0.35;
 	if (upper && day > 0.02) tone += d < 1.15 * day ? 2.0 : d < 1.6 * day ? 1.0 : 0.0;
 	if (!top) tone = mix(tone * 0.8 + 0.3, tone, day);
+	if (moved > 0.6 && side < 0.5) {
+		// (tipped to the light or from it; the edge that stands free is lit)
+		tone += clamp(up.y * 0.10 - up.z * 0.03, -1.6, 1.6);
+		if (here.z < 0.075 && stuff == JOINT) { stuff = FLAG; tone = 5.0 + 0.1 * up.y; }
+		if (up.w > 0.5) { stuff = JOINT; tone = 0.0; }
+	}
+	if (side > 0.5) { stuff = FLAG; tone = side < 1.5 ? 1.2 + 0.8 * h(vec2(here.w, floor(s.x / 9.0))) : 0.0; }
 	vec3 c = ink(stuff, tone);
+	if (side > 0.5 && side < 1.5) c *= 0.62;
 	if (upper && d < 1.6 * day) c *= vec3(0.93, 1.0, 1.05);
 	// THE GLOW UNDER THE GRATINGS breathes; the flame blows it up; it reddens the stones beside it
 	if (stuff == EMBER) c = ink(EMBER, tone + 0.5 * sin(t * 1.1 + f.x * 0.9 + f.y * 0.6) + flame * (2.6 + 1.6 * n2(f * 2.0 + vec2(t * 2.0, -t))));
@@ -190,6 +298,22 @@ void fragment() {
 		float hot = clamp((-2.2 - z) / 9.0, 0.0, 1.0) * (0.55 + 0.4 * flame) + flame * 0.5;
 		hot = floor(hot * (0.25 + 0.75 * low) * 6.0 + 0.35) / 6.0;
 		c = mix(c, ink(EMBER, tone * 0.7 + hot * 3.4), min(0.85, hot * 1.1));
+	}
+	if (asked && r < 8.02) {
+		// (ONE FLAG by itself: grey ash on it, rime, or the word that is coming down on it)
+		for (int i = 0; i < n_tiles; i++) if (side < 0.5 && length(here.xy - tiles[i].xy) < 0.12) {
+			float of = tiles[i].w, k = tiles[i].z;
+			float g = n2(s / vec2(7.0, 4.0)) * 0.6 + n2(s / vec2(3.0, 2.0)) * 0.4;
+			if (of > 9.5) { if (here.z > 0.03 + 0.12 * g && g < k * 1.6) c = mix(c, of > 10.5 ? ink(RIME, tone * 0.5 + 2.6 + 2.0 * g) : vec3(0.30, 0.29, 0.31) + 0.30 * floor(g * 5.0 + 0.4) / 5.0, 0.86); }
+			else if (here.z < 0.10) c = glow_of(of, k * (1.15 - here.z * 4.0));
+		}
+		vec2 lit = shine(f);
+		float gap = here.z < 0.045 || stuff == JOINT || up.w > 0.5 ? 1.0 : 0.0;
+		if (side > 1.5) c = lit.x > 0.12 ? glow_of(lit.y, lit.x * 1.1) * 0.85 : vec3(0.05, 0.03, 0.08);
+		else if (lit.x > 0.08 && side < 0.5) {
+			if (gap > 0.5) c = lit.x > 0.22 ? glow_of(lit.y, lit.x) : mix(c, glow_of(lit.y, 0.0), 0.7);
+			else { float by = floor(clamp(1.0 - here.z / 0.2, 0.0, 1.0) * lit.x * 3.0 + 0.35) / 3.0; c = mix(c, c * 0.8 + glow_of(lit.y, 0.5) * 0.38, by); }
+		}
 	}
 	// THE IRON IN THE FLOOR: quiet; as he fights, his pink in it, never as bright as a warning
 	if (stuff == RUNE) c = mix(c, r < 0.9 ? vec3(0.86, 0.26, 0.50) : vec3(0.70, 0.15, 0.40), rune * (0.86 + 0.14 * sin(t * 2.1 + r * 2.0)));
@@ -255,6 +379,7 @@ func _of(code: String, rows: Dictionary) -> ShaderMaterial:
 	# (a stuff's own number, by its name: PJOINT before JOINT)
 	for k in ["EMBER", "RUNE", "SEAL", "PJOINT", "RIME"]:
 		c = c.replace(k, str((int(rows[k.to_lower()]) - 1) / 9))
+	c = c.replace("FLAG", str((int(rows["floor"]) - 1) / 9))
 	c = c.replace("JOINT", str((int(rows["fjoint" if code == FLOOR else "joint"]) - 1) / 9))
 	m.shader.code = c
 	m.set_shader_parameter("tones", _tones)
@@ -263,6 +388,7 @@ func _of(code: String, rows: Dictionary) -> ShaderMaterial:
 
 func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	dir = HERE
+	load("res://scripts/act3/ws_anew_floor.gd").hall = self
 	var sh: Array = _open(HERE + "shared.solid")
 	var M: Dictionary = sh[0]["sky_more"]
 	_tones = _colours([sh[0]["night"]])
@@ -411,6 +537,23 @@ func _fields() -> void:
 	_floor_mat.set_shader_parameter("field_k", k)
 
 
+## THE FLAGS that move and the joints that shine, as his blows ask (act3/ws_anew_floor.gd), this picture.
+var _asked := -1
+func _moves() -> void:
+	var F = load("res://scripts/act3/ws_anew_floor.gd")
+	if _asked == F.asked and Engine.get_process_frames() - F.asked < 9:
+		return
+	_asked = F.asked
+	var old: bool = Engine.get_process_frames() - F.asked >= 9
+	for q in [["waves", 8], ["bowls", 6], ["seams", 16], ["seams2", 16], ["tiles", 32]]:
+		var L: Array = [] if old else F.lists[q[0]].slice(0, q[1])
+		if q[0] != "seams2":
+			_floor_mat.set_shader_parameter("n_" + q[0], L.size())
+		while L.size() < int(q[1]):
+			L.append(Vector4.ZERO)
+		_floor_mat.set_shader_parameter(q[0], PackedVector4Array(L))
+
+
 func _listen() -> void:
 	if _boss == null or not is_instance_valid(_boss):
 		_boss = null
@@ -473,6 +616,7 @@ func _process(dt: float) -> void:
 		if said.has(q[0]):
 			_wall_mat.set_shader_parameter(q[1], said[q[0]][2])
 	_floor_mat.set_shader_parameter("rune", rune)
+	_moves()
 	_sway_t += dt
 	for q in _hangs:
 		var a: float = (2.0 + 30.0 * _sway * exp(-_sway_t * 0.75)) * float(q[1]) * float(q[4]) / 420.0

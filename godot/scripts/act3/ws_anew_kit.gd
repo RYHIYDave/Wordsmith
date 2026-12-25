@@ -2,6 +2,7 @@
 extends "res://scripts/act3/ws_anew_base.gd"
 
 const B := preload("res://scripts/act3/ws_anew_base.gd")
+const AF := preload("res://scripts/act3/ws_anew_floor.gd")
 const Mats := preload("res://scripts/act3/ws_anew_mats.gd")
 
 # --- WHAT STANDS AMONG THE FIGURES, AND WHAT LIES UNDER THEM: sprites kept by the mark and used again ---------------------------------------------------------
@@ -61,7 +62,7 @@ class Set:
 					p["sails"][i].visible = false
 
 	## Picture `i` of `name`, its anchor at `o` (canvas), in the depth of `dy` (a canvas y); `up` how much of it is out of the floor (0 to 1), from its foot; `k` its size.
-	func thing(name: String, i: int, o: Vector2, dy: float, a := 1.0, up := 1.0, k := 1.0, layer := 0) -> void:
+	func thing(name: String, i: int, o: Vector2, dy: float, a := 1.0, up := 1.0, k := 1.0, layer := 0, tint := Color.WHITE) -> void:
 		if a <= 0.0 or up <= 0.02:
 			return
 		var q: Array = B.pic(name, i)
@@ -76,7 +77,7 @@ class Set:
 		s.scale = Vector2(k, k)
 		var rise := 0.0 if up >= 1.0 else float(q[3]) - shown
 		s.offset = Vector2(-float(q[4]), ((roundf(o.y) - dy) / k if layer == 0 else 0.0) - foot + rise)
-		s.modulate = Color(1, 1, 1, a)
+		s.modulate = Color(tint, a)
 
 	## A painted part of one of the heroes' materials by its name (ws_anew_mats.gd), `t` seconds into it (a loop, or played once), its foot at `o`.
 	func part(of: String, name: String, t: float, o: Vector2, dy: float, k := 1.0, a := 1.0, loop := false, layer := 0, rate := 0.0) -> bool:
@@ -108,7 +109,8 @@ class Set:
 		B.tex()
 		var s := _next(layer)
 		s.texture = B._white
-		s.material = B.mat(kind)
+		# (what lies on the last hall's floor ends at its curb)
+		s.material = B.mat(kind + "_floor" if layer == 1 and kind in ["light", "soak", "smoke"] and AF.own() else kind)
 		s.region_enabled = false
 		s.scale = r / 32.0
 		if layer == 0:
@@ -137,6 +139,10 @@ class Set:
 		s.position = o
 		s.offset = Vector2(-32.0, -32.0)
 		s.modulate = Color(0.012, 0.006, 0.03, k)
+
+	## A soft round of shade on the floor under what hangs or falls over it.
+	func dim(o: Vector2, r: float, k: float) -> void:
+		patch("shade", o, Vector2(r, r * 0.5), Color(1, 1, 1, B.c01(k)))
 
 	func soak(o: Vector2, r: float, col: Color, k: float) -> void:
 		patch("soak", o, Vector2(r, r * 0.5), Color(col, B.c01(k)))
@@ -284,7 +290,8 @@ class Geo:
 		if L < 2.0 or k <= 0.0:
 			return
 		var strong := clampf(w / 12.0, 0.15, 1.0)
-		var ways := [[_broken(a, b, tick, L * jag * 0.75), 1.0, 0.75]]
+		# (a great one has a trunk: thick from the sky down, its forks as thin as ever)
+		var ways := [[_broken(a, b, tick, L * jag * 0.75), 1.0 + 1.5 * smoothstep(8.0, 15.0, w), 0.8]]
 		var main: PackedVector2Array = ways[0][0]
 		var many := forks + (3 if L > 300.0 else 1)
 		for f in many:
