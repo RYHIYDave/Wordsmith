@@ -32,7 +32,7 @@ export const rimePickedLists: Record<string, CityClip<RimeMoment>> = {
   doze: clip(30, 10, 10, (f) => of(momentOf(M, doze, f / 10), true), { loop: true }),
   wake: clip(13, 30, 3, (f) => of(momentOf(M, wake, f / 30), f < 2)),
   // (its own clock runs on ahead of its fall, so that it is gone by the end of it)
-  fly: clip(24, 30, 3, (f) => { const t = f / 30, m = dyingMoment(TORN, t); return of({ ...m, t: f < 5 ? t : 0.17 + (t - 0.17) * 2.6 }); }, { sharp: [[0, 3]] }),
+  fly: clip(24, 30, 4, (f) => { const t = f / 30, m = dyingMoment(TORN, t); return of({ ...m, t: f < 5 ? t : 0.17 + (t - 0.17) * 2.6 }); }, { sharp: [[0, 3]] }),
 };
 const hex = (c: readonly [number, number, number]): string => '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
 /** One look, as the live game has one. */
