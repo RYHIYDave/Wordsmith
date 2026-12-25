@@ -298,9 +298,11 @@ vec3 written(vec3 c, vec2 f, vec2 s, vec4 here, float gap) {
 			far *= 0.45 + 1.1 * smoothstep(0.3, 0.7, n2(f * 1.3 + 9.0));
 			bool wet = z < far || vein < a * (0.02 + 0.16 * k) * smoothstep(0.42, 0.62, k);
 			bool hem = z < far + 0.035 || vein < a * (0.06 + 0.16 * k) * smoothstep(0.42, 0.62, k);
-			if (wet) c = z < far * 0.5 || g > 0.6 ? vec3(0.66, 0.86, 0.22) : vec3(0.34, 0.54, 0.12);
-			else if (hem) c = mix(c, hot, a * (0.5 + 0.5 * k));
-			if (gap > 0.5) c = mix(c, mix(vec3(0.86, 0.98, 0.44), white, burn), a);
+			// (quiet while nothing falls yet: a thorn that lies and waits)
+			float loud = smoothstep(0.34, 0.62, k);
+			if (wet) c = mix(c, z < far * 0.5 || g > 0.6 ? vec3(0.66, 0.86, 0.22) : vec3(0.34, 0.54, 0.12), 0.45 + 0.55 * loud);
+			else if (hem) c = mix(c, hot, a * (0.15 + 0.35 * loud + 0.5 * k * loud));
+			if (gap > 0.5) c = mix(c, mix(vec3(0.86, 0.98, 0.44), white, burn), a * (0.22 + 0.78 * loud));
 			c = mix(c, hot, burn * 0.34 * step(0.52, run));
 		}
 		else if (how == 4) {

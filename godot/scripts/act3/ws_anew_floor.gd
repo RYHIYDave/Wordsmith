@@ -418,7 +418,7 @@ static func stir(c: CanvasItem, t: float) -> void:
 			7:
 				# (thin threads of it come up out of the joints, leaning, and tear)
 				for i in 1 + int(k > 0.35):
-					if _h(n, 13.0 + i) > 0.35 + 0.6 * k:
+					if _h(n, 13.0 + i) > (0.35 + 0.6 * k if k > 0.5 else 0.22):
 						continue
 					var g := TAU * _h(n, 23.0 + i)
 					var q := _at(MID + m + Vector2.from_angle(g) * 0.42)

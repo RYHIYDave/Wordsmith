@@ -48,7 +48,7 @@ const MORE := {"eruption": 1.5}
 
 ## ONE WORD, OR ONE MELD, TAKES NO MORE THAN THIS OF A HERO, though he stands still in all of it (Flame and Hailstorm took more than a whole life). Each blow takes at most two thirds of what is left of
 ## it, what it sets burning in him counted with it; a word is over once nothing of it has struck him for `after` seconds. No single blow, no time and no reach is changed by it.
-const MOST := {"share": 0.58, "after": 4.0}
+const MOST := {"share": 0.85, "after": 4.0}
 const WORD_OF := {"meteor": "flame", "crater": "power", "ice": "frost", "orb": "lightning", "trap": "poison"}
 
 ## (no single blow takes more than this of a hero whole, whoever he is and whatever the roll: anew.gd MOST, as in every new fight, said here too for the checks, which had reckoned a blow already cut down to it up again to the top of its roll)

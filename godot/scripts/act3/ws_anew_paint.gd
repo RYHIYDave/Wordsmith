@@ -239,7 +239,9 @@ static func ground(P, p: Dictionary) -> void:
 			if t > 0.0:
 				var sp := float(p["a"])
 				if sp == 0.0:
-					AF.round_(w, AR.SNAP, 0.42 * c01(t / float(WS.A("SPORE")["sprout"])) * c01((float(p["dur"]) - 1.0 - t) / 0.3), "poison")
+					# (it lies quiet; louder as he comes near it)
+					var by: float = c01((2.9 - P.hero.world.distance_to(w)) / 1.4) if P.hero != null and is_instance_valid(P.hero) else 0.0
+					AF.round_(w, AR.SNAP, (0.42 + 0.24 * by) * c01(t / float(WS.A("SPORE")["sprout"])) * c01((float(p["dur"]) - 1.0 - t) / 0.3), "poison")
 				elif t - sp < float(WS.TU("spore")["swell"]) + float(WS.TU("spore")["long"]):
 					AF.round_(w, float(WS.TU("spore")["cloud"]["r"]), minf(1.0, 0.5 + 0.5 * (t - sp) / float(WS.TU("spore")["swell"])) if t - sp < float(WS.TU("spore")["swell"]) else 0.6, "poison")
 		"slamring":
