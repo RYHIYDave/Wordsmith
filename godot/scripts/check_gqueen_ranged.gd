@@ -113,6 +113,27 @@ func _far_hand(dt: float) -> void:
 	super(dt)
 
 
+## (IN A FILM the fight is kept in the middle of her hall, off its near walls: these would fill the picture; and his rain of arrows once or twice in it, no more)
+var _rains := 0
+var _rained := -30.0
+
+
+func _in_hall(q: Vector2) -> bool:
+	if not preload("res://scripts/bare_film.gd").ON:
+		return super(q)
+	return _room.size.x <= 0.0 or q.x > _room.position.x + 2.0 and q.y > _room.position.y + 2.0 and q.x < _room.end.x - 3.6 and q.y < _room.end.y - 5.0 and q.x + q.y < 194.5
+
+
+func _process(dt: float) -> void:
+	super(dt)
+	if on and h != null and preload("res://scripts/bare_film.gd").ON and h.auto_whirl:
+		if t - _rained > 26.0 and t > 9.0 and _rains < 2:
+			_rains += 1
+			_rained = t
+		elif t - _rained > 0.5:
+			h.auto_whirl = false
+
+
 ## (her pieces are no monsters of their own)
 func _helpers() -> Array:
 	return []

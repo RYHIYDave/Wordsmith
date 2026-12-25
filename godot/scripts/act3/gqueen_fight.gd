@@ -32,7 +32,7 @@ static var GQUEEN_FIGHT := false
 static var _hems := {}
 
 const RK := {"long": 1.2, "go": 0.67, "hit": 0.74, "reach": 2.6, "half": 0.7, "lunge": 1.15, "over": 0.16, "at": 1.0, "more": 3.4}
-const LN := {"long": 0.95, "go": 0.86, "turn": 0.22, "each": 0.055, "past": 2, "most": 9, "least": 3, "speed": 26.0, "ahead": 0.6, "glide": 0.5}
+const LN := {"long": 0.95, "go": 0.86, "turn": 0.29, "each": 0.055, "past": 2, "most": 9, "least": 3, "speed": 26.0, "ahead": 0.6, "glide": 0.46}
 const TG := {"long": 2.7, "back": 0.7, "soft": 1.75, "more": 0.5, "tear": 4}
 const PT := {"long": 1.15, "at": 0.5, "off": [-1, 1, 3], "ahead": 2}
 const IN := {"long": 0.95, "go": 0.4, "step": 1.0}
@@ -52,10 +52,10 @@ const FACTS := [
 	{"id": "gqueen:burnt", "clip": "burnt", "long": 2.4, "hit": 0.1, "dmg": 0.0, "cooldown": 0.0, "first": 0.0, "after": 0.1, "near": 0.0, "far": 999.0, "forced": true},
 	{"id": "gqueen:lash", "clip": "lash", "long": 1.3, "hit": 0.74, "dmg": 0.42, "cooldown": 0.0, "first": 0.0, "after": 0.34, "near": 0.0, "far": 3.5},
 	{"id": "gqueen:place", "clip": "walk", "long": 1.6, "hit": 9.0, "dmg": 0.0, "cooldown": 26.0, "first": 15.0, "after": 0.0, "near": 0.0, "far": 13.0},
-	{"id": "gqueen:near", "clip": "walk", "long": 0.95, "hit": 9.0, "dmg": 0.0, "cooldown": 2.6, "first": 3.0, "after": 0.0, "near": 3.7, "far": 10.0},
+	{"id": "gqueen:near", "clip": "walk", "long": 0.95, "hit": 9.0, "dmg": 0.0, "cooldown": 3.8, "first": 3.4, "after": 0.0, "near": 3.7, "far": 10.0},
 ]
 ## (her life in this fight, on top of boss_fear.gd's: long enough for all she does)
-const LIFE := 5.2
+const LIFE := 4.7
 const FLY_I := 2
 const LAND_I := 3
 const TUG_I := 4
@@ -390,7 +390,7 @@ func _best_line(m, p: Vector2, within: float) -> Dictionary:
 			var u := Vector2(got[0]).normalized()
 			var off: float = absf((p - c).x * u.y - (p - c).y * u.x)
 			# (rather from where she stands: a step only if it is worth it)
-			var cost: float = off + 0.1 * m.world.distance_to(c)
+			var cost: float = off + (0.35 if m.world.distance_to(p) < 3.2 else 0.1) * m.world.distance_to(c)
 			if cost < least and off < within and _lay_line(m, got[0], got[1], s).size() > 2:
 				least = cost
 				best = {"from": s, "way": got[0], "far": got[1], "off": off}

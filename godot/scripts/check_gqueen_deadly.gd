@@ -107,7 +107,7 @@ func own_marks(boss, dangers: Array, t: float) -> void:
 			p[READ] = true
 			var f: Vector2i = p["way"]
 			var on: Vector2 = FK._mid((p["sq"] as Vector2i) + f + Vector2i(-f.y, f.x) * int(p["side"]))
-			_dgr(boss, t, dangers, func(q: Vector2) -> bool: return q.distance_to(on) < float(FK.PAWN["r"]) + PAD * 0.5, 0.0, float(FK.PAWN["lean"]) + float(FK.PAWN["fall"]), 0.8, "pawn")
+			_dgr(boss, t, dangers, func(q: Vector2) -> bool: return absf(q.x - on.x) < float(FK.PAWN["half"]) + 0.08 and absf(q.y - on.y) < float(FK.PAWN["half"]) + 0.08, 0.0, float(FK.PAWN["lean"]) + float(FK.PAWN["fall"]), 0.8, "pawn")
 		elif n == "gqueen:f_ring" and p.has("aim") and not p.has(READ):
 			p[READ] = true
 			var a: Vector2 = p["spots"][int(p["true"])]

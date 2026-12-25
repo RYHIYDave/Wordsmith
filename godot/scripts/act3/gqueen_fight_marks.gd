@@ -30,7 +30,7 @@ const MELT := 0.7
 const BITE := {"every": 0.7, "half": 0.7}
 const Things := preload("res://scripts/act3/gqueen_things.gd")
 const Sign := preload("res://scripts/act3/gqueen_signs.gd")
-const PAWN := {"life": 3, "hop": 0.34, "high": 30.0, "idle": 0.35, "lean": 0.55, "fall": 0.17, "r": 0.78, "steps": 7, "most": 17.0, "gap": 0.45}
+const PAWN := {"life": 3, "hop": 0.34, "high": 30.0, "idle": 0.35, "lean": 0.55, "fall": 0.17, "half": 0.66, "steps": 7, "most": 17.0, "gap": 0.45}
 const SECOND := {"rise": 0.55, "hit": 1.29, "long": 1.85, "reach": 2.3}
 ## (the owner of her ring: “It’s good.  But let’s spread it into a big circle maybe 1/2 the arena in diameter and give each mirror a HP bar”: nine tiles across, as he then saw it)
 const RING := {"r": 4.5, "n": 6, "rise": 0.4, "long": 6.4, "shake": 1.3, "aim": 0.55, "life": 2, "hit": 0.8, "wrong": 0.5, "flies": 0.3}
@@ -449,7 +449,7 @@ static func _pawn(P, p: Dictionary, dt: float) -> bool:
 			pic = _over(p, 3 + mini(3, floori(u / float(PAWN["fall"]) * 4.0)))
 			if u >= float(PAWN["fall"]):
 				var on := _mid(s + f + Vector2i(-f.y, f.x) * int(p["side"]))
-				if hero.alive and hero.world.distance_to(on) <= float(PAWN["r"]) and A1.open_to(hero):
+				if hero.alive and absf(hero.world.x - on.x) <= float(PAWN["half"]) and absf(hero.world.y - on.y) <= float(PAWN["half"]) and A1.open_to(hero):
 					P._hurt(p, p["dmg"], on)
 				hero.kick(2.5)
 				_burst(P, p, at.lerp(on, 0.75))
@@ -1150,19 +1150,19 @@ static func _tips(P, at: Vector2, on: Vector2, k: float) -> void:
 			for q in pts:
 				mid += q / float(pts.size())
 			var lean := Vector2.from_angle(GP.hash(i, seed_, 83) * TAU)
-			var high := (5.0 + 9.0 * GP.hash(i, seed_, 82)) * give * (0.7 + 0.5 * k)
+			var high := (7.0 + 12.0 * GP.hash(i, seed_, 82)) * give * (0.7 + 0.5 * k)
 			var o := PackedVector2Array()
 			for q in pts:
 				# (a little smaller than its place, so that the gaps are seen; one side of it up in the air)
-				var w: Vector2 = mid + ((q as Vector2) - mid) * (1.0 - 0.17 * give)
+				var w: Vector2 = mid + ((q as Vector2) - mid) * (1.0 - 0.24 * give)
 				o.append(Iso.to_screen(w.x, w.y) - Vector2(0, high * clampf(0.5 + ((q as Vector2) - mid).dot(lean) * 1.4, 0.05, 1.2)))
-			var tone: float = [0.16, -0.10, 0.24, 0.02, 0.20, -0.04][i]
+			var tone: float = [0.10, -0.24, 0.22, -0.10, 0.16, -0.18][i]
 			var col := top.lightened(tone) if tone > 0.0 else top.darkened(-tone)
 			var under := PackedVector2Array()
 			for q in o:
-				under.append(q + Vector2(0, 7))
-			P.draw_colored_polygon(under, top.darkened(0.55))
-			P.draw_colored_polygon(o, col)
+				under.append(q + Vector2(0, 9))
+			_fan(P, under, top.darkened(0.72))
+			_fan(P, o, col)
 			for n in o.size():
 				var e := o[(n + 1) % o.size()] - o[n]
 				# (its upper edges take the light)
@@ -1180,6 +1180,15 @@ static func _tips(P, at: Vector2, on: Vector2, k: float) -> void:
 		var w: Vector2 = at + way * float(SHAPE[i][0]) * long - n * float(SHAPE[i][1])
 		o.append(Iso.to_screen(w.x, w.y))
 	P.draw_colored_polygon(o, Color(0.03, 0.03, 0.13, 0.26 + 0.24 * k))
+
+
+## (a slab from its middle out: however it is tipped, it can be drawn)
+static func _fan(P, o: PackedVector2Array, col: Color) -> void:
+	var c := Vector2.ZERO
+	for q in o:
+		c += q / float(o.size())
+	for n in o.size():
+		P.draw_primitive(PackedVector2Array([c, o[n], o[(n + 1) % o.size()]]), PackedColorArray([col, col, col]), PackedVector2Array())
 
 
 ## What a square of her floor looks like: light or dark, or the carpet, in a window's light or out of it.

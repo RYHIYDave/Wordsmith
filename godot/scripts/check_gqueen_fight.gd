@@ -403,6 +403,10 @@ func _keep(name: String) -> void:
 		# (and once more with nobody in it: is something going on in the room, or has somebody drawn a shape?)
 		var all: Array = [h] + M._monsters.list + (M._monsters.perils.list.map(func(p): return p.get("node")).filter(func(n): return n is Sprite2D and is_instance_valid(n)))
 		all = all.filter(func(n): return is_instance_valid(n) and n.visible)
+		if boss.h2.train != null and is_instance_valid(boss.h2.train):
+			all.append(boss.h2.train)
+		# (the same instant: nothing goes on meanwhile)
+		M.get_tree().paused = true
 		for n in all:
 			n.visible = false
 		await RenderingServer.frame_post_draw
@@ -410,6 +414,7 @@ func _keep(name: String) -> void:
 		M.get_viewport().get_texture().get_image().save_png("%s/bare_%s.png" % [dir, name.trim_prefix("s_")])
 		for n in all:
 			n.visible = true
+		M.get_tree().paused = false
 	var X: Transform2D = M.get_viewport().get_canvas_transform()
 	print("GQSTILL %s her %s him %s" % [name, X * Iso.to_screen(boss.world.x, boss.world.y), X * Iso.to_screen(h.world.x, h.world.y)])
 
@@ -606,7 +611,7 @@ func _season() -> void:
 
 ## THE WHOLE OF IT IN ONE RUN.
 func _film() -> void:
-	var far: bool = M._arg("rangedhand") != ""
+	var far: bool = M._arg("rangedhand") == "far"
 	for o in M._monsters.list.duplicate():
 		if is_instance_valid(o) and not o.boss:
 			M._monsters.take_off(o)
@@ -621,7 +626,8 @@ func _film() -> void:
 	if M.quest1620 != null:
 		M.quest1620.bird = "mended"
 		M.quest1620.bird_parts = 7
-	if far:
+	if M._arg("rangedhand") != "":
+		# (`watch`: what happens is written down the same way, and he is left to `_play`)
 		var ranged = load("res://scripts/check_gqueen_ranged.gd").new()
 		ranged.begin(M, h, M._arg("rangedhand"), dir)
 		M.add_child(ranged)
@@ -771,7 +777,10 @@ func _play() -> void:
 		_go(_send())
 		return
 	# (in at her for two or three blows, and off again: round her, four and a half tiles away, his eyes on her)
-	if fmod(_now, 5.6) > 2.3 and boss.h2.reachable(boss) and not _hot(h.world, 0.42):
+	# (in the film of the whole: longer at her, not so far off, and never off while she lies there or is busy with something that is not him)
+	var film: bool = M._arg("what") == "film"
+	var open_: bool = film and boss.h2._id() in ["gqueen:falls", "gqueen:tug", "gqueen:burnt", "gqueen:point", "gqueen:land"]
+	if fmod(_now, 5.6) > (3.7 if film else 2.3) and not open_ and boss.h2.reachable(boss) and not _hot(h.world, 0.42):
 		h.auto_attack = false
 		var d: Vector2 = h.world - boss.world
 		var F := QN.hall_frame(M)
@@ -779,7 +788,7 @@ func _play() -> void:
 		var side := Vector2(-d.y, d.x).normalized()
 		if side.dot(mid - h.world) < 0.0:
 			side = -side
-		var way: Vector2 = side * 0.7 + d.normalized() * clampf(4.6 - d.length(), -1.0, 1.0) * 1.7 + (mid - h.world) * 0.24
+		var way: Vector2 = side * 0.7 + d.normalized() * clampf((3.3 if film else 4.6) - d.length(), -1.0, 1.0) * 1.7 + (mid - h.world) * 0.24
 		h._turn(-d.normalized())
 		_go(way if not _hot(h.world + way.normalized() * 0.5, 0.3) else Vector2.ZERO)
 		return

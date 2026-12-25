@@ -6,7 +6,7 @@
 KIND=$1; OUT=$(realpath -m "$2"); shift 2; cd "$(dirname "$0")/../godot"; mkdir -p "$OUT"; RUN=$OUT/raw; mkdir -p "$RUN"
 NEW="--barefilm=1 --gqueenfight=1 --gqueenanewintro=1 --placesanew=18 --bossintros=1 --heroes6=1 --heroes6open=1 --swipeholdall=1 --paintedmoves=1 --heroglowbehind=1 --swipetrue=1 --heroedge=1 --warrioranew=1 --warriormoves=1"
 case $KIND in
-  close) A="--cls=warrior";;
+  close) A="--cls=warrior --rangedhand=watch";;
   far) A="--cls=ranger --rangedhand=far";;
 esac
 if [ -z "$SHARED" ] && [ -z "$NOFILM" ]; then
