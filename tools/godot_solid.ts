@@ -20,6 +20,7 @@ const TMP = process.env.WS_TMP ?? 'node_modules/.cache/solid';
 fs.mkdirSync(TMP, { recursive: true });
 const HANDS = 4, B = 512, HB = B / 4;
 const args = process.argv.slice(2), place = PLACES[args[0]];
+const LOOK = place.dot ?? A.look;
 type Piece = { id: number; d: number; tag: number; x: number; y: number; w: number; h: number; c: Uint8Array };
 /** The dots of a stretch cut into pieces, one a thing. */
 class Cut {
@@ -108,10 +109,10 @@ if (args[1] === 'hand') {
       const g = new Uint8Array(B * B + (place.heights ? HB * HB : 0));
       let any = false;
       for (let y = 0; y < B; y++) for (let x = 0; x < B; x++) {
-        const X = bx * B + x, Y = by * B + y, o = A.look(X, Y, false);
+        const X = bx * B + x, Y = by * B + y, o = LOOK(X, Y, false);
         if (!o.c) continue;
         if (place.heights && x % 4 === 2 && y % 4 === 2) { const st = o.stand, z = st ? A.look(X, Y, true).z : o.z; g[B * B + (y >> 2) * HB + (x >> 2)] = Math.max(1, Math.min(255, Math.round(((z + 1) / 6) * 255))); if (st) A.look(X, Y, false); }
-        if (o.stand) { cut.put(o.id, o.d, X, Y, o.c, o.tag); g[y * B + x] = A.look(X, Y, true).c; } else g[y * B + x] = o.c;
+        if (o.stand) { cut.put(o.id, o.d, X, Y, o.c, o.tag); g[y * B + x] = LOOK(X, Y, true).c; } else g[y * B + x] = o.c;
         any = true;
       }
       if (any) out.blocks.push({ x: bx * B, y: by * B, c: Buffer.from(g).toString('base64') });
@@ -176,7 +177,7 @@ if (args[1] === 'look') {
   for (const m of place.lay(name).movers) if (!process.env.WS_BARE) { const q = m.steps[process.env.WS_LAST ? m.steps.length - 1 : 0]; if (q) A.stood(q); }
   const a = new Uint8Array((w * h) / HANDS + w * 8);
   let r = 0;
-  for (let j = 0; j < h; j++) if ((j >> 3) % HANDS === Number(k)) { for (let i = 0; i < w; i++) a[r * w + i] = A.look(cx + (i - 633) * step, cy + (j - 292) * step, false).c; r++; }
+  for (let j = 0; j < h; j++) if ((j >> 3) % HANDS === Number(k)) { for (let i = 0; i < w; i++) a[r * w + i] = LOOK(cx + (i - 633) * step, cy + (j - 292) * step, false).c; r++; }
   fs.writeFileSync(`${TMP}/look_${k}`, a);
   fs.writeFileSync(`${TMP}/look_tones`, JSON.stringify([A.NIGHT, A.DAY]));
   process.exit(0);
