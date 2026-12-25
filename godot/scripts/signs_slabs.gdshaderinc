@@ -6,7 +6,7 @@ bool on_floor(vec2 w) { return first.x < -1e5 || texelFetch(open_floor, ivec2(cl
 float h1(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233)) + 1.7) * 43758.5453); }
 vec2 to_w(vec2 p) { return vec2(p.x / 32.0 + p.y / 16.0, p.y / 16.0 - p.x / 32.0) * 0.5; }
 // HOW THE FLOOR IS LAID (boss_signs.gd laying_of): 0 the prison's slabs; 1 any floor that is not known: lumps, as sand, shingle or turf would give; 2 the ledge's flags,
-// half a tile square, every other row a quarter over.
+// half a tile square, every other row a quarter over; 3 wet sand: its crust breaks in lumps, and what is dragged over it cuts a furrow.
 uniform int laying = 0;
 const float LUMP = 0.55;
 vec2 lump_at(vec2 c) { return (c + 0.5 + 0.7 * vec2(h1(c + 3.0) - 0.5, h1(c + 17.0) - 0.5)) * LUMP; }
@@ -23,7 +23,7 @@ vec3 lump(vec2 w) {
 }
 // (a slab: its middle, and a number of its own)
 vec3 slab(vec2 w) {
-	if (laying == 1) { vec2 m = lump(w).xy; return vec3(m, h1(floor(m * 16.0))); }
+	if (laying == 1 || laying == 3) { vec2 m = lump(w).xy; return vec3(m, h1(floor(m * 16.0))); }
 	float row = floor(w.y * 2.0);
 	if (laying == 2) { float o = 0.25 * mod(row, 2.0), i = floor((w.x + o) * 2.0); return vec3(i * 0.5 + 0.25 - o, (row + 0.5) * 0.5, h1(vec2(i, row))); }
 	float off = 0.5 * mod(row, 2.0), cu = floor(w.x + off);
@@ -31,7 +31,7 @@ vec3 slab(vec2 w) {
 }
 // (how far a place is from its slab's nearest edge, tiles)
 float from_joint(vec2 w) {
-	if (laying == 1) return lump(w).z;
+	if (laying == 1 || laying == 3) return lump(w).z;
 	float row = floor(w.y * 2.0), y = fract(w.y * 2.0) * 0.5;
 	float wide = laying == 2 ? 0.5 : 1.0, x = mod(w.x + (laying == 2 ? 0.25 : 0.5) * mod(row, 2.0), wide);
 	return min(min(x, wide - x), min(y, 0.5 - y));

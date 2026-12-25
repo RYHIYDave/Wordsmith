@@ -58,13 +58,22 @@ func _slam() -> void:
 		var a := lerpf(2.7, maxf(3.3, long - 0.6), float(i) / links)
 		var b := lerpf(2.7, maxf(3.3, long - 0.6), (i + 0.8) / links)
 		caps.append([P.call(a, 0.0), P.call(b, 0.0), 0.33 if i % 2 == 0 else 0.17, 0.33 if i % 2 == 0 else 0.17])
+	# (on his shore it is a ship's anchor that comes down, crown first: its shank with the ring, the stock across it, two arms bent back with a fluke each)
+	var sand: bool = laying_of(m.mgr.map, m.mgr.main) == 3
+	if sand:
+		var g := lerpf(0.55, 1.0, k)
+		var A := func(a: float, b: float) -> Vector2: return c + (f * a + n * b) * g
+		caps = caps.slice(0, 11)
+		caps.append_array([[A.call(-2.0, 0.0), A.call(1.35, 0.0), 0.19, 0.30], [A.call(-1.45, -0.8), A.call(-1.45, 0.8), 0.14, 0.14], [A.call(-2.35, -0.12), A.call(-2.35, 0.12), 0.30, 0.30]])
+		for s in [-1.0, 1.0]:
+			caps.append_array([[A.call(1.40, 0.0), A.call(1.12, 0.95 * s), 0.33, 0.29], [A.call(1.12, 0.95 * s), A.call(0.35, 1.60 * s), 0.29, 0.18], [A.call(0.62, 1.10 * s), A.call(0.30, 1.72 * s), 0.14, 0.46], [A.call(0.30, 1.72 * s), A.call(-0.10, 1.80 * s), 0.44, 0.06]])
 	var cap := PackedVector4Array()
 	var thick := PackedVector2Array()
 	for q in caps:
 		cap.append(Vector4(q[0].x, q[0].y, q[1].x, q[1].y))
 		thick.append(Vector2(q[2], q[3]))
 	var box := round_box(c, 3.4).merge(round_box(o, 1.4))
-	_sag.show_on(box, {"still": 0.4 if laying_of(m.mgr.map) == 1 else 0.0, "c": c, "k": k, "side": 2.2, "turn": 0.35 + 0.5 * (1.0 - k), "clock": clock, "caps": cap.size(), "cap": cap, "thick": thick})
+	_sag.show_on(box, {"boxy": not sand, "still": {1: 0.4, 3: 0.80}.get(laying_of(m.mgr.map, m.mgr.main), 0.0), "c": c, "k": k, "side": 2.2, "turn": 0.35 + 0.5 * (1.0 - k), "clock": clock, "caps": cap.size(), "cap": cap, "thick": thick})
 	# (grit hops out of the joints)
 	if k > 0.35 and _since > 0.03:
 		_since = 0.0

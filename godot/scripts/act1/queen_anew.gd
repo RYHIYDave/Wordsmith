@@ -77,7 +77,7 @@ static func may(r, _m, a: Dictionary, dist: float) -> bool:
 		"queen:gust":
 			return not due or dist > 3.4
 		"queen:drop":
-			return kept_off or (not due and dist <= 5.5)
+			return kept_off or (not due and dist <= 5.5) or (FromFar.ON and bool(r.a1.get("nowhere", false)))
 		"queen:call", "queen:eclipse":
 			return not due
 	return true
@@ -96,6 +96,8 @@ static func ended(r, m, a: Dictionary) -> void:
 		r.a1["home"] = 1
 		return
 	r.a1["made"] = int(r.a1.get("made", 0)) + 1
+	r.a1["nowhere"] = false
+	r.a1["quietT"] = 0.0
 	r.a1["hx"] = m.world.x
 	r.a1["hy"] = m.world.y
 	r.a1["roamT"] = 0.0 if int(r.a1["made"]) % 2 == 0 else 0.7
@@ -119,6 +121,11 @@ static func tick(r, m, dt: float, dist: float, hero) -> bool:
 	for k in r.cds.size():
 		r.cds[k] -= dt
 	m.state = "chase"
+	# (from_far.gd, off: she never leaves one who keeps off in peace for long, whatever way she is on)
+	a1["quietT"] = float(a1.get("quietT", 0.0)) + dt
+	if FromFar.ON and float(a1["quietT"]) > 5.0 and dist > 3.4 and not going and not r.home_for_good():
+		a1["nowhere"] = true
+		r.cds[2] = minf(float(r.cds[2]), 0.0)
 	if going and a1.has("go"):
 		_going(r, m, dt)
 		return true
@@ -142,6 +149,10 @@ static func tick(r, m, dt: float, dist: float, hero) -> bool:
 				a1["hy"] = to.y
 				_set_off(r, m, to)
 				return true
+			# (from_far.gd, off: on the narrow path there is no place to stand nearer to him: she drops on him, at once)
+			if FromFar.ON and dist > 3.4:
+				a1["nowhere"] = true
+				r.cds[2] = minf(float(r.cds[2]), 0.0)
 	if r._any_ready(m, dist, hero):
 		for k in r.cds.size():
 			r.cds[k] += dt
@@ -783,6 +794,7 @@ static func _falling(P, at: Vector2, aim: float, t: float, hit: float) -> void:
 
 
 const Signs := preload("res://scripts/boss_signs.gd")
+const FromFar := preload("res://scripts/from_far.gd")
 ## (from below, as one sees a great bird: a neck, two wings with an arm and a hand, five fingers at each hand spread apart, the tail a wedge; and between which of its points light comes through)
 const BROAD := [[1.02, 0.0], [0.93, 0.035], [0.90, 0.085], [0.80, 0.09], [0.72, 0.06], [0.50, 0.075], [0.40, 0.17], [0.44, 0.32], [0.56, 0.48], [0.62, 0.60], [0.60, 0.72], [0.70, 0.90], [0.66, 0.95], [0.58, 0.93], [0.43, 0.77], [0.47, 1.02], [0.41, 1.06], [0.33, 1.02],
 	[0.27, 0.80], [0.20, 1.09], [0.12, 1.11], [0.06, 1.06], [0.11, 0.79], [-0.08, 1.04], [-0.16, 1.03], [-0.19, 0.96], [-0.04, 0.73], [-0.28, 0.90], [-0.35, 0.86], [-0.34, 0.79], [-0.13, 0.62], [-0.20, 0.50], [-0.15, 0.44], [-0.24, 0.32], [-0.20, 0.26], [-0.28, 0.12], [-0.72, 0.27], [-0.80, 0.20], [-0.76, 0.12], [-0.86, 0.06], [-0.82, 0.0]]

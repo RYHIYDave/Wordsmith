@@ -9,9 +9,11 @@ uniform float k = 0.0;
 uniform float side = 2.0;
 uniform float turn = 0.0;
 uniform float clock = 0.0;
+// (its shade is not the great stone's but what `cap` says alone: the anchor's)
+uniform bool boxy = true;
 uniform int caps = 0;
-uniform vec4 cap[14];
-uniform vec2 thick[14];
+uniform vec4 cap[24];
+uniform vec2 thick[24];
 // (the floor alone gives, the shade is painted by another: act1/queen_signs.gd, stoker_signs.gd)
 uniform bool bare = false;
 // (not round but long: which way, how far out each way along it and across; none: round)
@@ -38,6 +40,7 @@ float sunk(vec3 s) {
 	if (h1(s.xy + 31.0) < still) return floor(max(0.0, jump) * 0.8 + 0.5) * step(0.001, q);
 	return floor(k * q * (7.0 + 8.0 * s.z) * deep_ + jump + 0.5) * step(0.001, q);
 }
+float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }
 void fragment() {
 	vec2 per = vec2(dFdx(SCREEN_UV.x) / dFdx(at.x), dFdy(SCREEN_UV.y) / dFdy(at.y));
 	vec2 p = floor(at) + 0.5, w = to_w(p);
@@ -55,6 +58,22 @@ void fragment() {
 	col *= 1.0 + (s.z - 0.5) * 0.34 * step(0.5, low);
 	// (its edge toward the light, where it has tipped)
 	if (low > 1.5 && riser < 0.5 && from_joint(on) < 0.055 && slab(to_w(p - vec2(0.0, low + 3.0))).xy != s.xy) { col = mix(col, vec3(0.95, 0.78, 0.62), 0.42); }
+	float wet = 0.0;
+	if (laying == 3) {
+		// WET SAND has no stones to sink: it gives in one ragged dish, the water in it comes up, dark first, then standing in the hollows with the sky on it, and in that the enemy's light
+		float d = distance(w, c) / (side * 1.16) + 0.34 * (vn(w * 1.5 + 4.0) - 0.5) + 0.14 * (vn(w * 5.0) - 0.5);
+		wet = clamp((1.06 - d) * 3.2, 0.0, 1.0) * min(1.0, k * 1.6);
+		riser = 0.0; low = 0.0;
+		col = texture(scr, SCREEN_UV - vec2(0.0, floor(7.0 * k * smoothstep(1.0, 0.25, d) + 0.5)) * per).rgb;
+		if (wet > grain(at)) {
+			col *= vec3(0.70, 0.70, 0.80);
+			float pool = vn(w * 1.9 + 11.0) + 0.45 * (1.0 - d) * k, line = vn(vec2(p.x * 0.035 + clock * 0.8, floor(p.y / 4.0) * 1.7));
+			if (pool > 0.62) {
+				col = line > 0.72 ? vec3(0.62, 0.64, 0.74) : line > 0.52 ? vec3(0.36, 0.39, 0.50) : vec3(0.23, 0.25, 0.36);
+				if (k > 0.45 && line > 0.60 && vn(w * 2.6 + 31.0) > 1.0 - 0.62 * k) { col = hot(clamp(k * 1.05 - 0.22, 0.0, 1.0)); }
+			}
+		} else if (d < 1.16 && d > 0.98 && vn(w * 3.1 + 7.0) > 0.45 && k > 0.2) { col *= 1.20; wet = 1.0; } else { wet = 0.0; }
+	}
 	// THE SHADE
 	vec2 g = floor(at / 2.0) * 2.0 + 1.0, r = to_w(g) - c;
 	r = vec2(r.x * cos(turn) + r.y * sin(turn), r.y * cos(turn) - r.x * sin(turn));
@@ -66,7 +85,7 @@ void fragment() {
 	float corner = max(0.0, abs(r.x) + abs(r.y) - half_ * (1.66 + 0.2 * h1(vec2(sign(r.x), sign(r.y)))));
 	float dist = max(abs(r.x), abs(r.y)) + bite + corner - half_;
 	float soft = mix(0.75, 0.07, k);
-	float shade = bare ? 0.0 : clamp(0.5 - dist / soft, 0.0, 1.0);
+	float shade = bare || !boxy ? 0.0 : clamp(0.5 - dist / soft, 0.0, 1.0);
 	for (int i = 0; i < caps; i++) {
 		vec2 a = cap[i].xy, b = cap[i].zw, q = to_w(g) - a, ba = b - a;
 		float u = clamp(dot(q, ba) / max(dot(ba, ba), 1e-4), 0.0, 1.0);
@@ -75,6 +94,7 @@ void fragment() {
 	}
 	float dark = shade > 0.96 ? 1.0 : step(grain(at), shade);
 	float deep = dark * mix(0.55, 0.80, k);
+	if (laying == 3) { deep = min(1.0, deep * 1.12); }
 	col = mix(col, col * vec3(0.20, 0.17, 0.32), deep);
 	// (the joints that open)
 	float heat = clamp((k - 0.3) / 0.7, 0.0, 1.0);
@@ -82,7 +102,7 @@ void fragment() {
 	if (riser > 0.5) {
 		// (it does not burn in every one: where the most weight will come)
 		float in_ = lit - 0.34 * h1(s.xy + 2.0) - 0.10 * h1(floor(g / 6.0));
-		col = in_ > 0.16 ? hot(in_ * 1.12) : bare && !ember ? texture(scr, SCREEN_UV).rgb * vec3(0.40, 0.36, 0.46) : vec3(0.035, 0.02, 0.055);
+		col = in_ > 0.16 ? hot(in_ * 1.12) : (bare && !ember) || laying == 3 ? texture(scr, SCREEN_UV).rgb * vec3(0.40, 0.36, 0.46) : vec3(0.035, 0.02, 0.055);
 		if (ember && in_ > 0.16) { col = h1(floor(g / 3.0) + s.xy) > 0.30 + 0.5 * k ? vec3(0.035, 0.02, 0.055) : in_ > 0.72 ? vec3(1.0, 0.80, 0.40) : in_ > 0.38 ? vec3(0.98, 0.46, 0.12) : vec3(0.80, 0.16, 0.10); }
 	} else if (from_joint(on) < 0.028 && low > 0.0) {
 		col *= 0.40;
@@ -101,7 +121,7 @@ void fragment() {
 		}
 	}
 	COLOR = vec4(col, 1.0);
-	if (lit_ <= 0.0 && low < 0.5 && dark < 0.5 && riser < 0.5) {
+	if (lit_ <= 0.0 && wet <= 0.0 && low < 0.5 && dark < 0.5 && riser < 0.5) {
 		// (one that stays: dust shaken over it, paler or darker than it lay)
 		if (still <= 0.0 || distance(s.xy, c) > side * 1.2 || from_joint(w) < 0.03) { discard; }
 		COLOR.rgb = col * (1.0 + (s.z - 0.42) * 0.46 * min(1.0, k * 2.5));

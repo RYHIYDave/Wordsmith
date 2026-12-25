@@ -50,6 +50,7 @@ const CLAWS := 2.5
 const GIVE := 0.5
 const GIVES := 5
 const AWAY := 2.0
+const FromFar := preload("res://scripts/from_far.gd")
 ## (his pace by how free he is, tiles a second; by his nose; at a run)
 const PACE := [1.7, 2.1, 2.7]
 const NOSE := 3.1
@@ -295,7 +296,8 @@ func _watch(m, dt: float, hero) -> void:
 	while trail.size() > 60 or (not trail.is_empty() and trail[0] != null and _clock - float(trail[0][1]) > 6.0) or (not trail.is_empty() and trail[0] == null):
 		trail.pop_front()
 	var out: bool = not inside(at) if form < 2 else at.distance_to(m.world) > 6.2
-	_away = _away + dt if out and hero.alive else 0.0
+	# (from_far.gd, off: a step into his circle and out again does not make him forget who keeps away)
+	_away = _away + dt if out and hero.alive else (maxf(0.0, _away - dt * 0.7) if FromFar.ON and hero.alive and at.distance_to(m.world) > 4.5 else 0.0)
 	_knows = 1.6 if m.life < _life_was - 0.01 else maxf(0.0, _knows - dt)
 	_life_was = m.life
 	if dark > 0.0:
@@ -329,7 +331,8 @@ func _choose(m, hero) -> String:
 	var ready := func(id: String) -> bool:
 		var a: Dictionary = ACTS[index(id)]
 		return cds[index(id)] <= 0.0 and dist >= float(a["near"]) and dist <= float(a["far"])
-	if _away >= AWAY and ready.call("sweep"):
+	# (from_far.gd, off: one who stands off as it begins has the chain at once, not a run his own chain stops short of them)
+	if (_away >= AWAY or FromFar.ON and form < 2 and dist > 4.6) and ready.call("sweep"):
 		return "sweep"
 	var smells: bool = dark > 0.0 and form == 1
 	if smells:
@@ -360,6 +363,9 @@ func _start(m, id: String, hero) -> void:
 	used[id] = int(used.get(id, 0)) + 1
 	m.mgr.used[id] = m.mgr.used.get(id, 0) + 1
 	cds[i] = GREAT if id in ["sweep", "charge", "round", "slam", "towed"] else 0.0
+	# (from_far.gd, off: while the post holds him nothing else of his comes as far: the chain again, sooner)
+	if FromFar.ON and id == "sweep" and form < 2 and to.length() > 4.6:
+		cds[i] = 5.0
 	_clip(m, str(a["clip"]), 0.0)
 	match id:
 		"sweep":

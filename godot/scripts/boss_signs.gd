@@ -79,12 +79,16 @@ static func open_way(who, from: Vector2, f: Vector2, most: float) -> float:
 	return r
 
 
-## How the floor he fights on is laid (signs_slabs.gdshaderinc). A place that is painted later says it itself: `map.set_meta("laying", 1)`, lumps, for sand, shingle, turf or wreckage;
+## How the floor he fights on is laid (signs_slabs.gdshaderinc). A place that is painted later says it itself: `map.set_meta("laying", 1)`, lumps, for shingle, turf or wreckage, 3, wet sand;
 ## else the prison's slabs and the ledge's flags stone for stone, and lumps wherever nobody knows. `--laying=1` for a look.
 static var LAID := -1
-static func laying_of(map) -> int:
+static func laying_of(map, main = null) -> int:
 	if LAID >= 0:
 		return LAID
+	# (the Chained One's shore, shore/ship_shore.gd: wet sand)
+	var hall = main.get("prison_anew") if main != null else null
+	if hall is Object and is_instance_valid(hall) and hall.get_script() != null and str(hall.get_script().resource_path).contains("/shore/"):
+		return 3
 	if map.has_meta("laying"):
 		return int(map.get_meta("laying"))
 	return 0 if map.depth <= 5 else 2 if map.depth == 7 else 1
@@ -100,7 +104,7 @@ func floor_map(to: ShaderMaterial) -> void:
 				im.set_pixel(x, y, Color.WHITE)
 	to.set_shader_parameter("open_floor", ImageTexture.create_from_image(im))
 	to.set_shader_parameter("first", Vector2(o))
-	to.set_shader_parameter("laying", laying_of(m.mgr.map))
+	to.set_shader_parameter("laying", laying_of(m.mgr.map, m.mgr.main))
 
 
 ## A piece of the floor at work: what is drawn on it reads the floor under it as it lies there (its shader's `scr`), taken fresh each picture and only that piece.

@@ -29,6 +29,7 @@ const ARROW := {"off": 0.97, "quiet": 1.2, "wind": 0.8, "speed": 15.0, "back": 1
 const CARRY := {"up": 1.0, "swing": 2.1, "swings": 3, "half": 3.6, "low": 3.0, "high": 30.0, "body": 0.85, "good": 3.0, "open": 2.5, "down": 0.8}
 const HUSH := {"out": 0.5, "sink": 1.3, "gone": 1.5, "fix": 0.7, "r": 1.9, "open": 1.8}
 const GREAT := 14.0
+const FromFar := preload("res://scripts/from_far.gd")
 const FAR_OFF := {"d": 5.6, "secs": 3.0}
 
 const ACTS2 := [
@@ -379,6 +380,9 @@ func _forced_idx(m) -> int:
 		return _next
 	if plan != "ring":
 		return -1
+	# (from_far.gd, off: one who has stood off from the first has the ghost horse at him within nine seconds: the ride she would have made at two thirds of her life, only sooner)
+	if FromFar.ON and int(made.get("ride", 0)) == 0 and int(made.get("burst", 0)) == 0 and _clock > 5.0 and _far_t > 2.0 and m._cd <= 0.0:
+		return I_RIDE
 	# (never two rides on each other's heels, however hard he strikes: fourteen seconds on her own feet between them, and the second not before they have carried her)
 	if _clock - _rode < GREAT or (int(made.get("ride", 0)) == 1 and int(made.get("carry", 0)) == 0):
 		return -1

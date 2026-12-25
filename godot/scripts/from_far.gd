@@ -2,6 +2,8 @@
 ## trade, with the moves he has: whom he picks and when; no move's harm, look or time is touched. What each does is where he is: act1/warden_anew.gd (bars whenever he has
 ## walked too long), act1/unfinished_fight.gd (another block, the oldest falls to dust), act3/gking.gd (his charge at one who stands off), act1/stag.gd (one outside his
 ## clearing is charged to its edge and has the wolves on him).
+## The Chained One (chained_fight.gd: his sweep within the first seconds, and he does not forget one who only steps in and out), the Carrion Queen (act1/queen_anew.gd: no place to stand
+## nearer, so she drops on him at once), the Princess (act3/princess_fight.gd: the ghost horse within nine seconds); what is seen of their blows: boss_signs.gd.
 ##   LIFE: how much a boss has when one of these heroes comes, so that the whole fight from far is 50 to 75 seconds with a middling hand. Only the heroes who fight from
 ##     far have a row here; for the others who_comes.gd says it, as ever.
 extends RefCounted
@@ -14,6 +16,12 @@ const LIFE := {
 	"stag": {"ranger": 0.42, "mage": 0.8},
 	"king": {"ranger": 1.9, "mage": 2.2},
 	"amalgam": {"ranger": 0.88, "mage": 1.0},
+	"chained": {"ranger": 0.94, "mage": 1.2},
+	"queen": {"ranger": 0.69, "mage": 0.84},
+	"stoker": {"ranger": 0.79, "mage": 1.25},
+	"ratking": {"ranger": 1.27, "mage": 1.4},
+	"princess": {"ranger": 0.69, "mage": 1.2},
+	"moth": {"ranger": 0.72, "mage": 1.03},
 }
 
 
