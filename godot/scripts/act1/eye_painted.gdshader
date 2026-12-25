@@ -81,6 +81,12 @@ float high_soft(vec2 a, float l0) {
 	float l = w > 0.01 ? s / w : l0;
 	return at.y - C30 * (corner.y + a.y + 0.5 - 24.98) / DOT - 0.5 * (depth.x + (l - 1.0) / 160.0 * depth.y) * LEN;
 }
+/** The same, wherever it is asked. */
+float high_smooth(vec2 a) {
+	if (a.x < 0.0 || a.y < 0.0 || a.x >= part.z || a.y >= part.w) return -1000.0;
+	float l = floor(texelFetch(lay, ivec2(part.xy + a) / 2 + ivec2(0, textureSize(lay, 0).y / 3), 0).r * 255.0 + 0.5);
+	return l < 0.5 ? -1000.0 : high_soft(a, l);
+}
 /** WATER RUNS OFF HIM as he comes up out of it: narrow torn threads down his folds, each a dark bed with one thin edge of light; never straight, never in a row. 0: none; 1 its
 	bed, 2 its light. */
 int stream(vec2 q, vec3 L) {
@@ -101,31 +107,45 @@ void fragment() {
 	float up = max(0.0, -(corner.y + q.y) + 25.0);
 	q.x -= floor(sway * up * smoothstep(0.0, 260.0, up) + 0.5);
 	float down = 0.0;
+	bool dim = false;
 	if (flip > 1.5) {
 		// AS THE WATER SEES HIM: from the water under this dot the look goes up and away, at thirty degrees, till it meets him. So he and his likeness touch at the very dot where
 		// he leaves the water, wherever that is
 		float U0 = -(corner.y + q.y + 0.5 - 24.98) / DOT;
 		vec3 w0 = vec3(at.x + (corner.x + q.x + 0.5) / DOT, SEA, at.z - 2.0 * U0 - 1.7320508 * at.y);
 		if (behind(w0)) discard;
-		float wob = floor(2.0 * sin(q.y * 0.44 + t * 1.3) + 1.6 * sin(q.y * 0.15 + 1.0 + t) + 0.5), m = 1.0;
-		bool met = false;
+		float wob = floor(1.5 * sin(q.y * 0.44 + t * 1.3) + 1.3 * sin(q.y * 0.15 + 1.0 + t) + 0.5), m = 1.0, was = 0.0;
+		bool met = false, lost = false, shade = false;
 		for (int i = 0; i < 40; i++) {
-			float o = high_at(q + vec2(wob * min(1.0, m * 0.05), -floor(m)));
+			float o = high_smooth(q + vec2(wob, -floor(m)));
 			float past = o - 0.4803 * m;
 			// (met: the way has just gone into him; far behind him it only passes by, as behind a tooth that hangs over the water)
-			if (o > -900.0 && past >= 0.0 && past < 15.0) { met = true; break; }
+			if (o > -900.0) {
+				if (past >= 15.0) { lost = true; shade = shade || (o < 34.0 && m < 40.0); } else if (past < 0.0) lost = false; else if (!lost) { met = true; break; }
+			}
+			was = m;
 			m += o < -900.0 ? 4.0 : past > 0.0 ? 3.0 : clamp(-past / 0.4803, 1.0, 12.0);
 			if (m > far_down) break;
 		}
-		down = m * 0.5;
-		if (!met || h(vec2(floor((q.y + corner.y) / 3.0), floor(t * 2.0 + floor(q.y / 3.0) * 0.31))) > 1.12 - down / (far_down * 0.5)) discard;
-		q += vec2(wob * min(1.0, m * 0.05), -floor(m));
+		// (the very dot of him it meets, so that what stands together above stands together below)
+		for (int i = 0; i < 4 && met && m - was > 1.0; i++) {
+			float half_ = 0.5 * (was + m), o = high_smooth(q + vec2(wob, -floor(half_)));
+			if (o > -900.0 && o >= 0.4803 * half_ && o - 0.4803 * half_ < 15.0) m = half_; else was = half_;
+		}
+		down = met ? m * 0.5 : 6.0;
+		// (right under what hangs low over it the water sees his dark under side: no picture has it, it is a shade)
+		if (!met && shade) dim = true;
+		if ((!met && !shade) || h(vec2(floor((q.y + corner.y) / 3.0), floor(t * 2.0 + floor(q.y / 3.0) * 0.31))) > 1.12 - down / (far_down * 0.5)) discard;
+		if (!dim) q += vec2(wob, -floor(m));
 	} else if (flip > 0.5) {
 		down = floor(world.y - line);
 		// (dim and torn, the deeper the more; far down nothing: asked first, it is most of the picture)
 		if (down < 0.0 || down > far_down || h(vec2(floor(down / 3.0), floor(t * 2.0 + floor(down / 3.0) * 0.31))) > 1.16 - down / 250.0 || (pool.w > 0.1 && length((world - pool.xy) / vec2(120.0, 66.0)) < 1.0)) discard;
 		q.x += floor(2.4 * sin(down * 0.44 + t * 1.3) * (0.6 + down * 0.012) + 1.7 * sin(down * 0.15 + 1.0 + t) + 0.5);
 	}
+	if (dim) {
+		COLOR = vec4(0.082, 0.071, 0.153, alpha * 0.80);
+	} else {
 	if (q.x < 0.0 || q.y < 0.0 || q.x >= part.z || q.y >= part.w) discard;
 	int n = int(texelFetch(TEXTURE, ivec2(part.xy + q), 0).r * 255.0 + 0.5);
 	if (n == 0) discard;
@@ -219,5 +239,6 @@ void fragment() {
 		c = mix(c, vec3(1.0, 0.72, 0.5), hurt * step(0.5, float(tone >= 4)) * 0.24);
 	}
 	COLOR = vec4(c, a);
+	}
 	}
 }

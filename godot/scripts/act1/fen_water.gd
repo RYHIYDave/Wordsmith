@@ -73,10 +73,11 @@ vec3 gilt(vec3 c, vec2 q, float n) {
 	vec2 d = q - stone.xy, s = floor(vec2(d.x + 2.0 * d.y, d.x - 2.0 * d.y) / 33.0);
 	vec2 o = stone.xy + vec2((s.x + s.y + 1.0) * 16.5, (s.x - s.y) * 8.25);
 	float g = log2(1.0 + 9.0 * shone(abs(d.x) < stone.z && abs(d.y) < stone.w ? o : q, 0.0)) / 6.3 + (hh(s + 40.0) - 0.5) * 0.045;
-	int z = g > 0.505 ? 2 : g > 0.43 ? 1 : g > 0.27 ? 0 : -1;
+	// (it falls ON his stone from over it, on the nearest setts, as in the picture the owner said yes to: never a sheet of it, as if it came through)
+	int z = g > 0.565 ? 2 : g > 0.49 ? 1 : g > 0.365 ? 0 : -1;
 	if (z < 0) return c;
 	int k = clamp(int(dot(c, vec3(0.3, 0.59, 0.11)) * 14.5) + z + 1, 0, 8);
-	return mix(c * 1.12, HIS[z * 9 + k], z == 2 ? 0.70 : z == 1 ? 0.62 : 0.50);
+	return mix(c * 1.08, HIS[z * 9 + k], z == 2 ? 0.62 : z == 1 ? 0.54 : 0.40);
 }
 /** (the ground's own water: never seen, it lies free over the one sheet) */
 vec3 open_water(vec2 q0, float n, int st) { return DUSK[3]; }

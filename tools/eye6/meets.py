@@ -2,7 +2,7 @@
 # clipping with the body and tentacles"): python tools/eye6/meets.py <tells> [first s] [last s]; <tells> is written by the film itself (tools/eye6/film.sh ... --tells=<file>).
 #  1 dots of him, of his arms and his tongue IN the stone: none.   2 dots of him over the water that the stone would hide (he would look sliced by its edge): none.
 #  3 how much open water is seen between him and the stone, in the picture's own dots: never under 12.   4 the lowest of what hangs from his eye: over the water.
-#  5 what floats: never on the stone, never over him.   6 nothing of him past the edge of the picture (the bars of the entrance).
+#  5 what floats: never on the stone, never over him.   7 his eye never before his shut jaws (it lies between his far and his near ones, or is not there).   6 nothing of him past the edge of the picture (the bars of the entrance).
 import sys,json,numpy as np,brotli,os
 C30=.8660254; DOT=1.202; SEA=-24.; LEN=44.; ROOT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../godot/assets/eye_feast')
 man=json.load(open(f'{ROOT}/feast.json')); D0,D1=man['depth'] if isinstance(man['depth'][0],(int,float)) else (-9.,15.); _raw={}; _pics={}
@@ -33,7 +33,7 @@ def limb(J,D):
         for q in range(4):
             k=q/4.; c=J[i]*(1-k)+J[i+1]*k; w=J[i+1,:3]-J[i,:3]; w/=max(np.linalg.norm(w),1e-6); d=D[i]*(1-k)+D[i+1]*k; d=d-w*(d@w); d/=max(np.linalg.norm(d),1e-6); x=np.cross(w,d); g=np.arange(16)/16*2*np.pi; P.append(c[:3]+(np.outer(np.cos(g),d)+np.outer(np.sin(g),x))*c[3])
     return np.vstack(P)
-A=float(sys.argv[2]) if len(sys.argv)>2 else 0; B=float(sys.argv[3]) if len(sys.argv)>3 else 99; W=dict(stone=0,sliced=0,limb=0); low=[]; gaps=[]; eyes=[]; fl=[]; tops=[]; sides=[]; tg=[]; n=0
+A=float(sys.argv[2]) if len(sys.argv)>2 else 0; B=float(sys.argv[3]) if len(sys.argv)>3 else 99; W=dict(stone=0,sliced=0,limb=0); low=[]; gaps=[]; eyes=[]; fl=[]; tops=[]; sides=[]; tg=[]; over_=[]; n=0
 for s in open(sys.argv[1]):
     L=json.loads(s)
     if not A<=L['t']<=B: continue
@@ -59,6 +59,7 @@ for s in open(sys.argv[1]):
             if k.startswith('come'): sides.append(((np.abs(P[near,0]).min()-320)*DOT*z,L['t'],k))
             else: tg.append(((-207*.5*DOT-((P[near,2]*.5-P[near,1]*C30)*DOT).max())*z,L['t']))
     q=L['pics'].get('great')
+    if q and (L['pics'].get('near') or {'src':[0,0,1,1]})['src'][2]<2: over_.append(L['t'])
     if q: eyes.append((L['eye'][1]-(q['at'][1]+q['src'][3]+q['pos'][1]-my-(L['eye'][2]*.5-L['eye'][1]*C30)*DOT)/(C30*DOT)-SEA,L['t'])); tops.append((oy+(q['pos'][1]+q['at'][1])*z,L['t'],'eye'))
     for k,q in L['pics'].items():
         if not k.startswith('slides'): continue
@@ -67,4 +68,4 @@ for s in open(sys.argv[1]):
         fl.append((int(on),hit,L['t'],k))
 mn=lambda a: 'none seen' if not a else '%.1f at %.2f s'%min((q[0],q[1]) for q in a)
 print(f'{n} pictures'); print('1 dots in the stone: him %d, arms and tongue %d'%(W['stone'],W['limb'])); print('2 dots of him over the water that the stone would hide: %d'%W['sliced'], 'worst',max(low)[:2] if low else ''); print('3 open water between him and the stone, dots of the picture: him %s; an arm %s; his tongue %s'%(mn(gaps),mn(sides),mn(tg)))
-print('4 the lowest of his eye over the water, lengths: %s'%mn(eyes)); print('5 what floats: %d times on the stone, %d times over him'%(sum(f[0] for f in fl),sum(f[1]>0 for f in fl)),sorted({(f[3],) for f in fl if f[0] or f[1]})); t=min(tops) if tops else None; print('6 the highest of him in the picture (0 its top): %s'%(t,))
+print('4 the lowest of his eye over the water, lengths: %s'%mn(eyes)); print('5 what floats: %d times on the stone, %d times over him'%(sum(f[0] for f in fl),sum(f[1]>0 for f in fl)),sorted({(f[3],) for f in fl if f[0] or f[1]})); t=min(tops) if tops else None; print('6 the highest of him in the picture (0 its top): %s'%(t,)); print('7 his eye before his shut jaws: %d pictures %s'%(len(over_),['%.2f'%v for v in over_[:4]]))

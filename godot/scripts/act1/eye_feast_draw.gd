@@ -261,7 +261,10 @@ static func water_told(P, touch: Array, mid: Vector2, drinks := Vector4.ZERO) ->
 ## Its rings as they are now: how far each has run, and what is left of it.
 static func _rings_now(mid: Vector2) -> PackedVector4Array:
 	var out := PackedVector4Array()
-	for q in G.get("rings", []):
+	# (the newest first: there is room for so many, and the oldest have all but gone)
+	var all: Array = G.get("rings", [])
+	for i in range(all.size() - 1, -1, -1):
+		var q: Dictionary = all[i]
 		var t: float = q["t"]
 		if t < 0.0 or out.size() >= RINGS:
 			continue

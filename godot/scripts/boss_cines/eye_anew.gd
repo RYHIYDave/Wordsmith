@@ -92,14 +92,16 @@ const ENTRANCE := {
 		{"t": SAY, "do": "own", "fn": "his_line", "says": true},
 		{"t": SINK[0], "do": "own", "fn": "sound", "name": "eyf_under", "db": -7.0, "pitch": 0.62},
 		{"t": COMES, "do": "own", "fn": "sound", "name": "eyf_loom", "db": 0.0, "pitch": 1.0},
+		{"t": TEARS - 0.36, "do": "own", "fn": "sound", "name": "eyf_clench", "db": -4.0, "pitch": 0.85},
 		{"t": TEARS - 0.10, "do": "own", "fn": "sound", "name": "eyf_thrown", "db": 0.0, "pitch": 1.0},
 		{"t": TEARS, "do": "own", "fn": "tears"},
 		{"t": ARMS, "do": "own", "fn": "sound", "name": "eyf_armup", "db": -2.0, "pitch": 0.9},
 		{"t": LIDS - 0.30, "do": "own", "fn": "sound", "name": "eyf_rises", "db": 0.0, "pitch": 1.0},
 		{"t": LIDS + 0.1, "do": "own", "fn": "his_name"},
+		{"t": LIDS + 0.35, "do": "own", "fn": "sound", "name": "eyf_glide", "db": -1.0, "pitch": 0.62},
 		{"t": SHUT - 0.30, "do": "own", "fn": "sound", "name": "eyf_shut", "db": -3.0, "pitch": 1.0},
 		{"t": SHUT + SHUTS - 0.04, "do": "own", "fn": "snaps"},
-		{"t": DIVE + SINKS * 0.80, "do": "own", "fn": "sound", "name": "eyf_fallback", "db": -3.0, "pitch": 1.0},
+		{"t": DIVE + SINKS * 0.62, "do": "own", "fn": "sound", "name": "eyf_fallback", "db": -3.0, "pitch": 1.0},
 	],
 }
 
@@ -439,7 +441,7 @@ void fragment() {
 
 	## (act1/eye_feast_draw.gd: which of his pictures it wants held)
 	func wants() -> Array:
-		return ["looms", "gape", "split", "rise"] if t < DIVE + 0.2 else ["split", "rise", "chew", "spit", "gape"]
+		return ["looms", "gape", "split", "rise"] if t < DIVE + SINKS else ["split", "rise", "chew", "spit", "gape"]
 
 	## ALL OF HIM NOW, in his fight's own pictures (act1/eye_feast_draw.gd _body).
 	func draw_him(dt: float) -> void:
@@ -473,16 +475,19 @@ void fragment() {
 			# (his light has gone down: the water that lifts over him is dark)
 			Show.G["heave"]["dark"] = true
 		# (he goes under: the water falls in over his crown, is thrown up once, and runs off)
-		_heave("dive", t >= DIVE + SINKS * 0.84, Vector3(at.x, 0, at.z), "down")
-		if t >= DIVE + SINKS * 0.88 and not _wet.has("gone"):
+		_heave("dive", t >= DIVE + SINKS * 0.66, Vector3(at.x, 0, at.z), "down")
+		if Show.G["heave"].get("how", "") == "down":
+			Show.G["heave"]["dark"] = true
+		if t >= DIVE + SINKS * 0.68 and not _wet.has("gone"):
 			_wet["gone"] = true
-			for i in 5:
-				Show.ring(Vector3(at.x, 0, at.z), [70.0, 64.0, 84.0, 60.0, 74.0][i], 1.15 - 0.14 * i, [0.0, 0.09, 0.20, 0.34, 0.52][i])
-			Show.drops(Vector3(at.x, 14.0, at.z), 20, 70.0, 250.0)
+			for i in 6:
+				Show.ring(Vector3(at.x, 0, at.z), [70.0, 58.0, 84.0, 52.0, 74.0, 60.0][i], 1.25 - 0.13 * i, [0.0, 0.07, 0.17, 0.30, 0.46, 0.66][i], i in [1, 3])
+			Show.drops(Vector3(at.x, 14.0, at.z), 26, 64.0, 270.0)
 		# --- his tongue, and the eye on it: only now ---
 		var hero := Show.W(Show.G["hero"].x, Show.G["hero"].y, 34.0)
 		var high := at + Vector3(-4.0 + sin(t * 1.7) * 9.0, 148.0 + sin(t * 2.3) * 6.0, 66.0)
-		if t >= TONGUE[0] and t < SHUT + SHUTS:
+		# (only while his jaws are apart: shut, he is one piece, and nothing of what is in them lies before him)
+		if t >= TONGUE[0] and t < SHUT + SHUTS and how_open > 12.0:
 			# (it lay coiled between the halves: as they tear apart it is there, shut; up and over in one heave, a little past its height and back)
 			var k := e(TONGUE[0], TONGUE[1], t)
 			var past := sin(clampf((t - TONGUE[1] + 0.12) / 0.5, 0.0, 1.0) * PI)
