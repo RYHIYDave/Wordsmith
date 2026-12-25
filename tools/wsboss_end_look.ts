@@ -1,8 +1,9 @@
 // HIS END IN EIGHT PICTURES (src/art/wsboss_anew.ts, wsboss_runes.ts):  npx tsx tools/wsboss_end_look.ts <hall.rgb> <w> <h> <x> <y> <out.png> <times>      (x, y: his floor point in the hall's picture)
 import { readFileSync, writeFileSync } from 'node:fs';
 import type { Px } from '../src/engine/px';
-import { paintShadeN, paintWn } from '../src/art/wsboss_anew';
-import { END, SHADE_ENDS, SHADE_STANDS, WN_MOVES, frameOf } from '../src/art/wsboss_anew_moves';
+import { paintWn } from '../src/art/wsboss_anew';
+import { paintShade2 } from '../src/art/wsboss_shade';
+import { END, WN_MOVES, frameOf } from '../src/art/wsboss_anew_moves';
 import { EIGHT_VIEW } from '../src/art/facings_turn';
 import { burningSign } from '../src/art/wsboss_runes';
 import { SIGN_NAMES } from '../src/art/wsboss_signs';
@@ -26,8 +27,8 @@ const pics = T.map((t) => {
   const rune = (i: number, x: number, y: number, size: number, heat: number): void => { const p = burningSign(SIGN_NAMES[i % SIGN_NAMES.length], size, heat, Math.floor(t * 15)); lay(p, x - p.w / 2, y - p.h / 2); }, climb = 0.5 * SM((t - 0.25) / 0.5) + 0.5 * SM((t - 1) / 0.9);
   // his shade: standing; stooping over him; drawn in at his breast, thinner and longer
   if (t < END.shade[1]) {
-    const e = Math.max(0, t - END.shade[0]), f = e > 0 ? frameOf(SHADE_ENDS, Math.min(19, Math.round(e * 15))) : frameOf(SHADE_STANDS, 0), s = paintShadeN(f, t, EIGHT_VIEW.front, 1, 0, true), g = SM((e - 0.55) / 0.55);
-    for (let y = 0; y < s.px.h; y++) for (let x = 0; x < s.px.w; x++) { const i = (y * s.px.w + x) * 4; if (!s.px.d[i + 3]) continue; let X = CX + x - s.ax, Y = CY + y - s.ay; if (g > 0) { const dx = X - hx, dy = Y - hy, q = Math.hypot(dx, dy), n = hash(x >> 2, y >> 1, 7), gg = Math.max(0, Math.min(1, g * 1.5 - 0.5 * n * (q / 170))), a = 1.5 * gg * gg, m = 1 - gg ** 1.3; if (m < 0.03) continue; X = hx + (dx * Math.cos(a) - dy * Math.sin(a)) * m; Y = hy + (dx * Math.sin(a) + dy * Math.cos(a)) * m; } set(X, Y, [s.px.d[i], s.px.d[i + 1], s.px.d[i + 2]], 0.86 * s.px.d[i + 3] / 255); }
+    const e = Math.max(0, t - END.shade[0]), s = paintShade2(e > 0 ? 'end' : 'foot', e > 0 ? Math.min(1.3, e) : t, EIGHT_VIEW.front, true), g = SM((e - 0.55) / 0.55);
+    for (let y = 0; y < s.px.h; y++) for (let x = 0; x < s.px.w; x++) { const i = (y * s.px.w + x) * 4; if (!s.px.d[i + 3]) continue; let X = CX + x - s.ax, Y = CY + y - s.ay; if (g > 0) { const dx = X - hx, dy = Y - hy, q = Math.hypot(dx, dy), n = hash(x >> 2, y >> 1, 7), gg = Math.max(0, Math.min(1, g * 1.5 - 0.5 * n * (q / 170))), a = 1.5 * gg * gg, m = 1 - gg ** 1.3; if (m < 0.03) continue; X = hx + (dx * Math.cos(a) - dy * Math.sin(a)) * m; Y = hy + (dx * Math.sin(a) + dy * Math.cos(a)) * m; } set(X, Y, [s.px.d[i], s.px.d[i + 1], s.px.d[i + 2]], s.px.d[i + 3] / 255); }
   }
   // the light of the hall running to him, over the floor and out of the air
   if (t > 1.9 && t < 2.7) for (let i = 0; i < 150; i++) { const a = hash(i, 1, 11) * 6.28, u = (hash(i, 2, 11) + t * 1.5) % 1, r = 210 * (1 - u) ** 1.4 + 8, tw = a + 1.1 * u, L = 5 + 13 * (1 - u); for (let j = 0; j < L; j++) { const q = r + j; set(hx + Math.cos(tw - j * 0.006) * q, hy + (Math.sin(tw - j * 0.006) * q) * 0.62 + 18 * (1 - u) * (hash(i, 3, 11) - 0.3), HOT7[u > 0.72 ? 6 : u > 0.45 ? 5 : u > 0.2 ? 4 : 3], j > L * 0.6 ? 0.5 : 1); } }

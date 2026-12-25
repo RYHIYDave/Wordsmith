@@ -7,8 +7,9 @@
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { GLARE, HOT7, paintShadeN, paintWn } from '../src/art/wsboss_anew';
-import { END, MELD_N, SHADE_ENDS, SHADE_MELD, SHADE_STANDS, SPOKEN, WN_MOVES, frameOf, wordIn } from '../src/art/wsboss_anew_moves';
+import { HOT7, paintWn } from '../src/art/wsboss_anew';
+import { LIGHT7, paintShade2 } from '../src/art/wsboss_shade';
+import { END, MELD_N, SPOKEN, WN_MOVES, frameOf, wordIn } from '../src/art/wsboss_anew_moves';
 import { EIGHT_VIEW } from '../src/art/facings_turn';
 import { stage } from '../src/art/skin';
 import { encodePng } from './png.mjs';
@@ -75,7 +76,7 @@ if (arg('worker')) {
     }
     const s = SH[list];
     if (s) for (let i = 0; i < s.n; i++) {
-      const t = i / s.fps; put('shade', list, i, paintShadeN(frameOf(list === 'foot' ? SHADE_STANDS : list === 'death' ? SHADE_ENDS : SHADE_MELD, list === 'hailstorm' ? Math.round(t * SHADE_MELD.fps) : i), t, view), []);
+      const t = i / s.fps; put('shade', list, i, paintShade2(list === 'foot' ? 'foot' : list === 'death' ? 'end' : 'meld', t, view), []);
     }
   }
   writeFileSync(`${out}.bin`, Buffer.concat(bufs)); writeFileSync(`${out}.json`, JSON.stringify(metas));
@@ -109,7 +110,7 @@ for (const [fig, NAME, lists] of [['him', 'wsboss_anew', LISTS], ['shade', 'wsbo
   const cols = [...count].sort((a, b) => b[1] - a[1]).map(([c]) => c);
   // (his commonest colours, and of the rest those furthest from any that is in)
   // (his fire and his signs first: few dots, and they must not be dulled to a neighbour)
-  const first = [...HOT7, ...(fig === 'shade' ? [...GLARE, [255, 246, 220] as const] : [])].flatMap((c) => cols.filter((q) => (q & 255) === c[0] && ((q >> 8) & 255) === c[1] && ((q >> 16) & 255) === c[2]).slice(0, 1)), INK = [...new Set([...first, ...cols])].slice(0, 200), near = new Map<number, number>();
+  const first = [...HOT7, ...(fig === 'shade' ? [...LIGHT7, [255, 250, 232] as const] : [])].flatMap((c) => cols.filter((q) => (q & 255) === c[0] && ((q >> 8) & 255) === c[1] && ((q >> 16) & 255) === c[2]).slice(0, 1)), INK = [...new Set([...first, ...cols])].slice(0, 200), near = new Map<number, number>();
   for (const c of cols) { if (INK.includes(c)) continue; if (INK.length >= 255) break; if (Math.min(...INK.map((q) => dist(c, q))) > 420) INK.push(c); }
   INK.forEach((c, i) => near.set(c, i + 1));
   for (const c of cols) if (!near.has(c)) near.set(c, INK.reduce((p, q, i) => (dist(c, q) < dist(c, INK[p]) ? i : p), 0) + 1);

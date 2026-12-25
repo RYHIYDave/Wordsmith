@@ -306,7 +306,7 @@ function beastAir(b: Solid7, fr: WnFrame, hot: number): void {
 }
 const HOT_RIM = '#ffd2e4';
 /** So much greater than he: three men high. */
-export const SHADE_SIZE = 2.02;
+export const SHADE_SIZE = 2.35;
 /** HIS SHADE'S LIGHT: its body dark wine, thin as smoke; its edges, hands, beard and hair bright. */
 export const WINE = ramp7('#22051c', '#320823', '#460c2c', '#5e1236', '#7c1a44', '#a02858', '#cc4274'), GLARE = ramp7('#6e1440', '#9a2054', '#cc386e', '#f45c90', '#ff8cb0', '#ffbcd0', '#fff0ec');
 export const SMOKE7 = WINE, WISP7 = GLARE;
@@ -330,6 +330,7 @@ export function paintWn(fr: WnFrame, view: PaintView, told: Told = {}, rim: stri
   if (bl) {
     const dr = paint7(bl.b, st, [], W, H, null, null, HOT7);
     out = dr.px; z = dr.z;
+    if (!(m.name === 'death' && crushAt(t) < 0.98)) faced(out, dr, M.s, st, m.name === 'spent' ? 0.35 : 1);
     if (rim) { edge(out, rim); airy(out, dr); }
     if (boar && ((boar.P.ash ?? 0) > 0 || (boar.P.limp ?? 0) > 0)) ashen(out, dr, boar, t, st, M.held.head, M.held.butt);
   } else out = new Px(W, H);
@@ -339,6 +340,46 @@ export function paintWn(fr: WnFrame, view: PaintView, told: Told = {}, rim: stri
     for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) { const x = X + i, y = Y + j, k = y * W + x; if (x < 1 || y < 1 || x >= W - 1 || y >= H - 1 || (z && z[k] > d + 2)) continue; out.d[k * 4] = col[0]; out.d[k * 4 + 1] = col[1]; out.d[k * 4 + 2] = col[2]; out.d[k * 4 + 3] = 255; }
   }
   return { px: out, ax, ay };
+}
+/** HIS FACE, painted on his head by where on it each dot is (as November's was: endless_boss.ts head), and turned a little up to the eye so that it is seen: hair parted back from the brow; the iron band
+ * across it, its stone burning; under it two eyes set clear, burning; ashen cheekbones, the hollows under them, a long nose; a hard mouth in the beard. */
+function faced(out: Px, d: { piece: Int32Array; names: readonly string[] }, s: Skeleton, st: Stage, burn: number): void {
+  const e = st.eye, u0 = s.face[2], turn = (() => { const q = norm([e[0] - u0[0] * dot(e, u0), e[1] - u0[1] * dot(e, u0), e[2] - u0[2] * dot(e, u0)] as V3), a = Math.atan2(dot(q, s.face[1]), dot(q, s.face[0])); return Math.sign(a) * Math.min(16 * D, Math.abs(a) * 0.4); })(), f0 = norm(add(mul(s.face[0], Math.cos(turn)), mul(s.face[1], Math.sin(turn)))), l0 = norm(add(mul(s.face[1], Math.cos(turn)), mul(s.face[0], -Math.sin(turn)))), [hx, hy, hz] = WN_BODY.headR, c = s.head;
+  if (dot(f0, e) < 0.02) return;
+  // (up toward the eye by a sixth of a right angle)
+  const A = 17 * D, up1 = norm(sub(e, mul(l0, dot(e, l0)))), side = dot(cross(f0, up1), l0) > 0 ? 1 : -1, lean = Math.min(A, Math.acos(clamp(dot(f0, up1), -1, 1)) * 0.6) * side, ff = norm(add(mul(f0, Math.cos(lean)), mul(cross(l0, f0), Math.sin(lean)))), fu = norm(cross(ff, l0)), up = dot(fu, u0) < 0 ? mul(fu, -1) : fu, W = out.w, H = out.h;
+  const head = d.names.map((n) => /^(face|nose|eyes|brow|band|gem|lip|hair|beard|lock|strand)/.test(n)), Z = new Map<number, [number, number, number, number]>(), [cx, cy] = st.at(c), R = [hx * 1.12, hy * 1.16, hz * 1.04];
+  const ax = [mul(ff, R[0]), mul(l0, R[1]), mul(up, R[2])], O = [ax[0], ax[1], ax[2]].map((v) => { const q = st.at(add(c, v)); return [q[0] - cx, q[1] - cy, dot(v, e)] as const; });
+  for (let i = 0; i <= 64; i++) for (let j = 0; j < 96; j++) {
+    const z = -1 + i / 32, r = Math.sqrt(Math.max(0, 1 - z * z)), a = -Math.PI / 2 + (Math.PI * j) / 95, x = Math.cos(a) * r, y = Math.sin(a) * r, n = add(add(mul(ff, x / R[0]), mul(l0, y / R[1])), mul(up, z / R[2]));
+    if (dot(n, e) <= 0) continue;
+    const X = Math.round(cx + x * O[0][0] + y * O[1][0] + z * O[2][0]), Y = Math.round(cy + x * O[0][1] + y * O[1][1] + z * O[2][1]), near = x * O[0][2] + y * O[1][2] + z * O[2][2];
+    if (X < 1 || Y < 1 || X >= W - 1 || Y >= H - 1) continue;
+    const k = Y * W + X, was = Z.get(k); if (!was || near > was[0]) Z.set(k, [near, x, y, z]);
+  }
+  const set = (k: number, q: RGB): void => { out.d[k * 4] = q[0]; out.d[k * 4 + 1] = q[1]; out.d[k * 4 + 2] = q[2]; out.d[k * 4 + 3] = 255; };
+  for (const [k, [, x, y, z]] of Z) {
+    if (d.piece[k] < 0 || !head[d.piece[k]]) continue;
+    const a = Math.abs(y), left = st.at(add(c, mul(l0, y)))[0] < cx ? 1 : 0, lit = left ? 1 : 0;
+    if (x < 0.12 || z > 0.66 || a > 0.84 || z < -0.74) continue;
+    if (z > 0.36) { set(k, a < 0.15 ? HOT7[burn > 0.5 ? 5 : 3] : IRON7[z > 0.55 ? 5 : lit ? 3 : 2]); continue; }
+    if (z > 0.0) {
+      set(k, a <= 0.13 ? ASH8[z > 0.22 ? 1 : lit ? 5 : 4] : a < 0.66 ? ASH8[0] : ASH8[2]); continue;
+    }
+    if (a < 0.13 && z > -0.34) { set(k, ASH8[lit ? 5 : 4]); continue; }
+    if (z > -0.42) { set(k, a > 0.72 ? ASH8[1] : z > -0.2 ? ASH8[lit ? 4 : 3] : ASH8[a > 0.4 ? 1 : lit ? 3 : 2]); continue; }
+    if (z > -0.6 && a < 0.3 && z < -0.48) { set(k, ASH8[0]); continue; }
+    set(k, HAIR7[lit ? 5 : 3]);
+  }
+  // (his eyes last, dot by dot: two points of white-gold, pink round them; the farther one narrower)
+  const E = [1, -1].map((q) => { const n = [0.9, q * 0.37, 0.14] as const, v = add(add(mul(ax[0], n[0]), mul(ax[1], n[1])), mul(ax[2], n[2])), w = st.at(add(c, v)); return { x: Math.round(w[0]), y: Math.round(w[1]), see: dot(norm(add(add(mul(ff, n[0] / R[0]), mul(l0, n[1] / R[1])), mul(up, n[2] / R[2]))), e) }; });
+  for (const [i, q] of E.entries()) {
+    if (q.see < 0.12) continue;
+    const other = E[1 - i], o = Math.sign(q.x - other.x) || 1, wide = q.see > 0.45 && Math.abs(q.x - other.x) > 3;
+    const dab = (X: number, Y: number, c7: RGB): void => { const k = Y * W + X; if (out.d[k * 4 + 3] && d.piece[k] >= 0 && head[d.piece[k]]) set(k, c7); };
+    if (wide) dab(q.x + o, q.y, burn > 0.5 ? HOT7[6] : HOT7[2]);
+    dab(q.x, q.y, burn > 0.5 ? HOT7[6] : HOT7[3]); dab(q.x, q.y + 1, HOT7[burn > 0.5 ? 3 : 1]); if (wide) { dab(q.x + o, q.y + 1, HOT7[burn > 0.5 ? 3 : 1]); dab(q.x + 2 * o, q.y, HOT7[burn > 0.5 ? 3 : 1]); dab(q.x + 3 * o, q.y - 1, HOT7[burn > 0.5 ? 2 : 0]); }
+  }
 }
 /** WHAT IS ONLY AIR about him (breath, smoke, sparks, drops) has no edge of the enemy's round it; breath and smoke are seen through. */
 function airy(out: Px, d: { piece: Int32Array; names: readonly string[]; stuff: Int32Array }): void {
@@ -402,45 +443,5 @@ function ashen(out: Px, d: { piece: Int32Array; names: readonly string[]; stuff:
     const h0 = u * 1.5 - n * 0.09, t0 = h0 - 0.55;
     for (let i = 0; i <= 260; i++) { const v = i / 260; if (v > h0 || v < t0) continue; const e = (v - t0) / 0.55, [x, y] = at(v), w = (Math.sin(v * 21 + n * 2.1 + t * 9) * 5 + (n - 1) * 5) * Math.sin(Math.PI * Math.min(1, v / 0.68)), r = e * 1.7; if (e < 0.45 && hash(i >> 3, n + Math.floor(t * 15), 9016) < 0.5 - e) continue; for (let o = -2; o <= 2; o++) { const q = Math.abs(o); if (q > r + 0.4) continue; put(x + w * 0.35, y + w * 0.5 + o, q < 0.6 ? (e > 0.5 ? 6 : 4) : q < 1.6 ? (e > 0.6 ? 5 : 3) : 2); } if (hash(i, n, 9017) < 0.05) put(x + w * 0.35 + 3 * (hash(i, 1, 9018) - 0.5), y + w * 0.5 - 3 - 6 * hash(i, 2, 9018), 4); }
   }
-}
-/** HIS SHADE, NOVEMBER'S (“I take it back, I like the old shade better”; art/endless_boss.ts paintShade): his own long thin figure made great, a staff in its fist, AND OF LIGHT: the body dark wine and
- * thin as smoke, the hall seen through it by a third; edges, hands, beard and hair bright; beard, hair and rags running upward in torn tongues; two burning eyes under the iron band; below the knee it
- * frays out into streaks. `grow` how far it is risen. Its anchor is his floor point. */
-export function paintShadeN(fr0: WnFrame, t: number, view: PaintView, grow = 1, lean = 0, _banded = false): Painted {
-  // (what hangs on it hangs as his does, blown back, and its last third licks upward like a flame's tip)
-  const s = fr0.M.s, back = norm([-s.chest[0][0], -s.chest[0][1], 0] as V3), side: V3 = [s.chest[1][0], s.chest[1][1], 0], lick = (c: readonly V3[], up: number, out: number, k0: number): V3[] => { let L = 0; return c.map((p, i) => { if (i) L += len(sub(p, c[i - 1])); const u = i / (c.length - 1), a = Math.max(0, (u - 0.4) / 0.6), w = Math.sin(t * 5.2 + k0 * 2.1 - u * 4.5) * 1.5 * u; return add(p, add(mul(back, out * u ** 1.5 + 0.4 * w), add(mul(side, w), [0, 0, L * up * a * a]))); }); };
-  const H = fr0.hung, hung = { ...H, rags: H.rags.map((c, i) => lick(c, 0.16 + 0.15 * (i % 3), 8 + (i % 4) * 2.4, i)), locks: H.locks.map((c, i) => lick(c, 0.28 + 0.14 * (i % 2), 6 + (i % 3) * 2, i + 9)), plait: lick(H.plait, 0.1, 0.5, 3) }, fr = { ...fr0, hung };
-  const { b } = build(fr, { shade: true, noBoar: true, eye: stage(view, 0, 0, { w: 8, h: 8 }).eye }), O: V3 = [s.pelvis[0], s.pelvis[1], 0], k = 1 + (SHADE_SIZE - 1) * grow, far = Math.hypot(SHADE.behind, SHADE.side) * grow, a0 = Math.atan2(SHADE.side, -SHADE.behind);
-  const off: V3 = [Math.cos(a0) * far + lean, Math.sin(a0) * far, SHADE.up * grow];
-  for (const q of b.stuffs) { q.paint = undefined; q.gloss = undefined; q.takes = 0; q.edge = false; q.whole = 7; if (!q.glows) q.gain = 1.2; }
-  for (const q of b.tris) (q as { p: unknown }).p = q.p.map((p) => add(add(mul(sub(p, O), k), O), off));
-  b.glows.length = 0; b.bulb = null;
-  const can = fit(b.tris.flatMap((q) => q.p as readonly V3[]), view, 12), st = stage(view, can.ax, can.ay, can), dr = paint7(b, st, [], can.w, can.h, null, null, HOT7), out = new Px(can.w, can.h), W = can.w, Hh = can.h, f = Math.floor(t * 8);
-  // --- what each dot is: 1 its body, 2 what is bright on it (hair, beard, hands, face), 3 its staff, 4 what burns
-  const kind = dr.names.map((n) => (/^(eyes|rune|staffrune|gemcrack)/.test(n) ? 4 : /^(staff|ring)/.test(n) ? 3 : /^(hair|beard|strand|lock|lip|brow|hand|fore|nose)/.test(n) ? 2 : 1)), at = (i: number): number => (dr.stuff[i] < 0 || dr.piece[i] < 0 ? 0 : kind[dr.piece[i]]);
-  const noise = (x: number, y: number, q: number): number => { const i = Math.floor(x), j = Math.floor(y), a = x - i, e = y - j, A = a * a * (3 - 2 * a), E = e * e * (3 - 2 * e); return (hash(i, j, q) * (1 - A) + hash(i + 1, j, q) * A) * (1 - E) + (hash(i, j + 1, q) * (1 - A) + hash(i + 1, j + 1, q) * A) * E; };
-  const kneeY = Math.min(st.at(add(mul(sub(s.kneeL, O), k), add(O, off)))[1], st.at(add(mul(sub(s.kneeR, O), k), add(O, off)))[1]) + 8, footY = can.ay - SHADE.up * grow * 0.8 + 26, heart = st.at(add(mul(sub(lerp3(s.ribs, s.neck, 0.3), O), k), add(O, off)));
-  const set = (i: number, c: RGB, a: number): void => { out.d[i * 4] = c[0]; out.d[i * 4 + 1] = c[1]; out.d[i * 4 + 2] = c[2]; out.d[i * 4 + 3] = a; };
-  for (let y = 2; y < Hh - 2; y++) for (let x = 2; x < W - 2; x++) {
-    const i = y * W + x, q = at(i); if (!q) continue;
-    // (below the knee it frays: upright streaks, fewer and thinner the lower)
-    const low = clamp((y - kneeY) / Math.max(8, footY - kneeY)); if (low > 0 && q !== 3 && noise(x * 0.42, y * 0.045 - t * 1.6, 201) < 0.2 + 0.62 * low) continue; if (low > 0 && q === 3 && noise(x * 0.5, y * 0.05 - t, 202) < 0.15 + 0.4 * low) continue;
-    const T = dr.tone[i], smoke = noise(x * 0.055 + 3, y * 0.045 + t * 1.3, 203) - 0.5;
-    if (q === 4) { set(i, /^(rune(gold|heart)|eyes)/.test(dr.names[dr.piece[i]]) ? [255, 246, 220] : GLARE[3], 255); continue; }
-    if (q === 2) { set(i, GLARE[Math.max(1, Math.min(6, T + 1))], 238); continue; }
-    // (its edge: bright where it is turned to the light or away from the dark, broken, never one line round it)
-    let rim = 0, inner = 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) { const j = i + dy * W + dx; if (!at(j)) rim = dy < 0 || dx < 0 ? 2 : Math.max(rim, 1); else if (dr.piece[j] !== dr.piece[i] && dr.z[j] < dr.z[i] - 7) inner = 1; }
-    const br = noise(x * 0.11, y * 0.11 + t * 1.8, 204);
-    if (rim && br > (rim === 2 ? 0.2 : 0.5) + 0.3 * low) { set(i, GLARE[rim === 2 ? (br > 0.62 ? 4 : 3) : 2], 245); continue; }
-    if (inner && br > 0.42) { set(i, GLARE[1], 220); continue; }
-    if (q === 3) { set(i, WINE[Math.max(2, Math.min(6, T + 1))], 214); continue; }
-    // (its body: three broad steps, warmer toward the heart, curls of smoke in it)
-    const h = 1 - Math.hypot((x - heart[0]) / 58, (y - heart[1]) / 84), v = 0.55 * T + 2.1 * Math.max(0, h) + 3.2 * smoke; set(i, WINE[v < 1.1 ? 1 : v < 2.3 ? 2 : v < 3.4 ? 3 : 4], v < 1.1 ? 150 : 168);
-  }
-  // (torn tongues off its crown, its shoulders, its arms: they stand on what is bright)
-  const src = out.d.slice();
-  for (let x = 2; x < W - 2; x++) for (let y = 14; y < Hh; y++) { const i = y * W + x; if (!src[i * 4 + 3] || src[(i - W) * 4 + 3] || y > kneeY - 20) continue; const q = at(i), g = noise(x * 0.17 + 0.05 * y, f * 0.9, 205), L = (q === 3 ? 6 : 15) * Math.max(0, g - 0.5) * 2; for (let e = 1; e < L; e++) { const j = (y - e) * W + x + Math.round(0.25 * e * Math.sin(x * 0.2 + f)); if (y - e < 1 || src[j * 4 + 3]) break; set(j, GLARE[e < L * 0.35 ? 4 : e < L * 0.7 ? 2 : 1], e < L * 0.7 ? 235 : 170); } }
-  void _banded;
-  return { px: out, ax: can.ax, ay: can.ay };
 }
 void len;

@@ -4581,3 +4581,18 @@ export { arm as wsArm, gripHand as wsGripHand, head as wsHead, robe as wsRobe, s
 
 // (for him painted anew, art/wsboss_anew.ts: where its hooves stand as it stands square, and how far its runes' power has reached him)
 export { SOLE0 as WS_SOLE0, TILE as WS_TILE, bumpOf as wsBump, smooth01 as wsSmooth };
+
+/** WHAT HIS SHADE IS MADE OF, for its painting anew (art/wsboss_shade.ts): its solids as `paintShade` puts them, made great, each with its part and piece, no colour of the shade's on them yet. */
+export function shadeShapes(st: Stage, s: Skeleton, t: number, grow = 1, lean = 0): { bits: Bit[]; at: (p: V3) => V3; ring: V3; up: V3; side: V3 } {
+  const raw: Bit[] = [], put0: Put = (part, piece, shape) => raw.push({ part, piece, shape }), hold = staffOf(s, 0, true), O: V3 = [s.pelvis[0], s.pelvis[1], 0], k = 1 + (SHADE.size - 1) * grow, off: V3 = [-SHADE.behind * grow - O[0] + lean, SHADE.side * grow - O[1], SHADE.up * grow];
+  robe(put0, s, t / WS_STAND_LONG, 0.35 * Math.sin(t * 2.1), t);
+  arm(put0, s, 'L', s.chest[2], 0.32, 1.25);
+  arm(put0, s, 'R', s.chest[2], 1, 0, hold.up);
+  put0('neck', 'neck', { k: 'rod', a: lerp3(s.ribs, s.neck, 0.5), b: lerp3(s.neck, s.head, 0.5), ra: 1.6, rb: 1.3, ramp: ASH });
+  head(put0, st, s, t, 0.3);
+  staff(put0, s, t, 0, true);
+  return { bits: raw.map(({ part, piece, shape }) => ({ part, piece, shape: greatShape(shape, O, k, off) })), at: (p) => add(add(O, mul(sub(p, O), k)), off), ring: hold.ring, up: hold.up, side: hold.side };
+}
+/** Its bones: as he stands on foot; as he melds (`meldRiderAt`'s own clock); stooping over him at his end (`stoop` 0 to 1). */
+export const shadeBones = (which: 'foot' | 'meld' | 'end', t: number, stoop = 0): Skeleton => solve(B, { ...REST, ...(which === 'meld' ? meldRiderAt(t) : which === 'foot' ? footStandAt(t) : footBones(mixLook(FOOT_OVER, { ...FOOT_OVER, pitch: 30, bend: 34, hunch: 18, faceUp: -10, lhx: 14, lhy: 6, lhz: -14, rhx: 6, rhy: -15, rhz: -8 }, stoop), 4 + 5 * stoop, t)) } as never);
+export const SHADE_INKS = { HAIR, ASH, BURN, RAGS, LEATHER, IRON, BREECH, BOOT, STAFF, SLATE };

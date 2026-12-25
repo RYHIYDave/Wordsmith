@@ -4,8 +4,9 @@ import { Px } from '../src/engine/px';
 import { paintMob, skeletonAt } from '../src/art/new_mobs3';
 import { SHADE_CANVAS, WS_CANVAS, paintShade, wsMob } from '../src/art/endless_boss';
 import { Solid7, paint7, ramp7 } from '../src/art/anew_solid';
-import { HOT7, paintShadeN, paintWn, staff } from '../src/art/wsboss_anew';
-import { SHADE_MELD, SHADE_STANDS, WN_MOVES, frameOf } from '../src/art/wsboss_anew_moves';
+import { HOT7, paintWn, staff } from '../src/art/wsboss_anew';
+import { paintShade2 } from '../src/art/wsboss_shade';
+import { WN_MOVES, frameOf } from '../src/art/wsboss_anew_moves';
 import { EIGHT_VIEW } from '../src/art/facings_turn';
 import { stage } from '../src/art/skin';
 import { RUNE_WORDS, paintBall, paintCloud, paintRune, paintStone, rowsOf, strokeOrder } from '../src/art/wsboss_runes';
@@ -45,7 +46,7 @@ if (which === 'things') {
 if (which === 'shade') {
   const both = (mv: string, t: number, v: string, sv: string): P => { const sk = skeletonAt(mob, mv, t), sh = paintShade(sk, t, sv as never, 1).px, me = paintMob(mob, mv, t, v as never).px, o = new Px(sh.w, sh.h); over(o, sh, 0, 0); over(o, me, SHADE_CANVAS.ax - WS_CANVAS.ax, SHADE_CANVAS.ay - WS_CANVAS.ay); return { px: o, ax: SHADE_CANVAS.ax, ay: SHADE_CANVAS.ay }; };
   save('shade_old', strip([both('foot', 0.6, 'front', 'front'), both('foot', 0.6, 'frontL', 'frontL'), both('foot', 0.6, 'back', 'rear')], -170, 130, -320, 40));
-  const with1 = (i: number, s: string, mv: string, j: number): P => { const f = frameOf(mv === 'foot' ? SHADE_STANDS : SHADE_MELD, j), p = paintShadeN(f, f.t, V(s), 1, 0, true), m = mine(mv, i, s), o = new Px(520, 460); over(o, p.px, 260 - p.ax, 380 - p.ay); over(o, m.px, 260 - m.ax, 380 - m.ay); return { px: o, ax: 260, ay: 380 }; };
+  const with1 = (i: number, s: string, mv: string, j: number): P => { const p = paintShade2(mv === 'foot' ? 'foot' : 'meld', mv === 'foot' ? 0.6 : j / 30, V(s), true), m = mine(mv, i, s), o = new Px(520, 460); over(o, p.px, 260 - p.ax, 380 - p.ay); over(o, m.px, 260 - m.ax, 380 - m.ay); return { px: o, ax: 260, ay: 380 }; };
   save('shade_new', strip([with1(10, 'front', 'foot', 4), with1(10, 'frontL', 'foot', 4), with1(10, 'back', 'foot', 4)], -170, 130, -320, 40)); save('shade_meld', strip([with1(16, 'frontL', 'hailstorm', 24), with1(40, 'front', 'hailstorm', 40), with1(68, 'front', 'hailstorm', 76)], -190, 160, -330, 50));
 }
 // (the second round: the boar with him at November's four sides; both heads; the shade beside November's)
