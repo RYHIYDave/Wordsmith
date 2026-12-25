@@ -64,5 +64,5 @@ In this chat:
 - A little after 16:25, as sequence 7 was begun: "If I don't give an immediate yes, keep rolling on the next one."
   Read as: a film is sent and the next sequence is begun at once, without waiting for his answer; no pop-up that holds the work up. What he says of an earlier one is mended when it comes. It is not
   a yes to anything: each sequence still has his own word written here before it counts as his.
-- NO ANSWER YET, as of 18:25: the films of sequence 7 (8_the_pink_laser.mp4, sent 16:48), 8 (9_he_rakes_the_platform.mp4, 17:14), 9 (10_he_swallows_you.mp4, 17:25), 10 (11_in_his_belly.mp4, 17:58)
+- NO ANSWER YET, as of 18:23: the films of sequence 7 (8_the_pink_laser.mp4, sent 16:48), 8 (9_he_rakes_the_platform.mp4, 17:14), 9 (10_he_swallows_you.mp4, 17:25), 10 (11_in_his_belly.mp4, 17:58)
   and 11 (12_his_end.mp4, 18:13). None of the five is his until his word stands here. All five in one film, sent with the question: 7_to_11_in_one.mp4.
