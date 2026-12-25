@@ -1,7 +1,7 @@
 ## THE RAT KING'S NEW FIGHT (act2/ratking_fight.gd), played: `--only=ratkingfight --ratkingfight=1 --placesanew=12 --what=<..> --shots=<ABS dir> --phone=1266x585 --touch=1`.
 ##   `--what=moves`  each move begun and pictured at the seconds MOVES says (`--pose=string`: one of them; `--size=1`: at half)
 ##   `--what=play`   a fight played by the hand below: `--hand=good|middling|never|far`, `--secs=70`, `--cls=`, `--seed=`, `--life=0.6`; `--order=string,tower,...` his moves one after
-##                   the other; `--quick=2` the hero's blows count so many times; `--fell=60` he falls then; `--gates=1,3` these sluices and no others; `--bare=1` nothing on the glass; `--tail=9` so long after his fall; `--frames=<dir>`; `--sounds=<file>`; `--musicto=<wav>`; `--ratkingintro=1` from his entrance on
+##                   the other; `--quick=2` the hero's blows count so many times; `--fell=60` he falls then; `--gates=1,3` these sluices till the first has had him (`wait` in the order: he waits for it); `--bare=1` nothing on the glass; `--tail=9` so long after his fall; `--frames=<dir>`; `--sounds=<file>`; `--musicto=<wav>`; `--ratkingintro=1` from his entrance on
 ##   `--what=hard`   six heroes, two hands (tools/ratking_hard.sh): `--cls=`, `--hand=`, `--fights=`
 extends "res://scripts/check_boss_profile.gd"
 
@@ -252,6 +252,12 @@ func _water_shots() -> void:
 
 
 func _film() -> void:
+	if M._arg("bare") == "1":
+		# (after all others, so that it is so when they are drawn)
+		var last := Last.new()
+		last.do = _strip
+		last.process_priority = 100000
+		M.add_child(last)
 	hand = M._arg("hand") if M._arg("hand") != "" else "good"
 	if hand == "far":
 		reach = 6.0
@@ -324,7 +330,15 @@ func _film() -> void:
 				print("RKF   walks %.2f: %.2f apart, %s, %s" % [t, h.world.distance_to(boss.world), F.mode, boss.world])
 			last = h.life + h.barrier
 			continue
-		if not order.is_empty() and F.move == "" and F.rest <= 0.05:
+		if not F.only.is_empty() and F.diary.any(func(x): return x[1] == "washed"):
+			F.only = []
+		if not order.is_empty() and order[0] == "wait":
+			# (he walks till the water has had him)
+			if F.diary.any(func(x): return x[1] == "washed"):
+				order.pop_front()
+			elif F.move == "":
+				F.rest = maxf(F.rest, 0.3)
+		elif not order.is_empty() and F.move == "" and F.rest <= 0.05:
 			F.go(boss, order.pop_front())
 		if M._arg("quick") != "" and boss.life < was_life:
 			boss.life = maxf(1.0, was_life - (was_life - boss.life) * float(M._arg("quick")))
@@ -351,6 +365,11 @@ func _film() -> void:
 		if M._arg("frames") != "":
 			# (what he leaves, and what is written of it, not in the film)
 			M.loot.msgs.clear()
+			# (the hero steps aside to the left and looks: the crown and the little king lie free)
+			var by: Vector2 = F.heap.at + Vector2(-2.6, 2.6) - h.world if u > 0.5 and u < 3.0 else Vector2.ZERO
+			_go(by if by.length() > 0.4 else Vector2.ZERO)
+			if u >= 3.0 or by.length() <= 0.4 and u > 0.5:
+				h._turn(Vector2(1, -0.2).normalized())
 			for d in M.loot._drops:
 				if d.get("node") != null and is_instance_valid(d["node"]):
 					d["node"].hide()
@@ -368,11 +387,17 @@ func _film() -> void:
 
 func _frame() -> void:
 	await M.get_tree().process_frame
-	if M._arg("bare") == "1":
-		_strip()
 	if M._arg("frames") != "":
 		await RenderingServer.frame_post_draw
 		M.get_viewport().get_texture().get_image().save_jpg("%s/f_%05d.jpg" % [M._arg("frames"), Engine.get_process_frames()], 0.93)
+
+
+class Last extends Node:
+	var do: Callable
+
+	func _process(_dt: float) -> void:
+		if do.is_valid():
+			do.call()
 
 
 ## NOTHING ON THE GLASS (`--bare=1`): no names, no bars, no numbers, no buttons, no map; an entrance's black bars alone.
@@ -384,6 +409,7 @@ func _strip() -> void:
 	h.fx._text.visible = false
 	if is_instance_valid(boss):
 		boss._over.visible = false
+		boss._bar = 0.0
 	if M._touch != null:
 		M._touch.lock = null
 

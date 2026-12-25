@@ -131,6 +131,8 @@ class Watch extends Node:
 			heap.comes(c.t)
 			return
 		if _began or m.dead or not m.waits:
+			# (his line goes with the scene)
+			m._said_t = 0.0
 			heap.king_do = "sit"
 			heap.zoom = float(heap.VIEW["zoom"]) if _began else heap.zoom
 			heap.came()
