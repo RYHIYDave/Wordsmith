@@ -60,7 +60,7 @@ int main(int c, char **v) {
   P("hot", {5.72f, 1.6f, -8.5f}, {.8f, 1.2f, .2f}, [](V p) { return mx(ab(p.z + 8.5f) - .05f, ab(p.x - 5.72f) - .7f, ab(p.y - 1.6f) - 1.f); }, [](V p, Surf &s) { s.glow = 1.7f + 2.2f * cl(1.9f - p.y) * n2(p.x * 7, p.y * 5, 3) - .8f * cl(p.y - 1.9f); });
   P("iron", {5.72f, 1.6f, -8.1f}, {.7f, 1.1f, .1f}, [](V p) { F x = p.x - 5.72f; F d = std::hypot(x - std::round(x / .26f) * .26f, p.z + 8.1f) - .045f; for (F y : {1.2f, 1.85f}) d = mn(d, mx(ab(p.y - y) - .04f, ab(p.z + 8.1f) - .05f)); return mx(d, ab(x) - .64f, ab(p.y - 1.6f) - 1.0f); }, [](V, Surf &s) { s.v -= 3; });
   // --- LIGHT ---
-  { Lamp h{fi + V{.02f, .30f, .10f}, 7.4f, 1.6f, 1, true, false, .15f}; h.gate = [](V p) { return p.z < -.7f && p.x < .1f ? mix(1.f, .30f, ss(1.5f, 2.5f, p.y)) : 1.f; }; S.L.push_back(h); }
+  { Lamp h{fi + V{.02f, .30f, .10f}, 7.4f, 1.6f, 1, true, false, .15f}; h.gate = [](V p) { return p.z < -.7f ? mix(1.f, .30f, ss(1.5f, 2.5f, p.y) * ss(1.1f, -.9f, p.x)) : 1.f; }; /* (less of it high up behind the name; no edge to that) */ S.L.push_back(h); }
   { Lamp h{{-.75f, 1.05f, 2.3f}, 5.2f, 1.3f, 1, true}; h.gate = [](V p) { return ss(-.55f, -.1f, p.z) * ss(.18f, .5f, p.y); }; S.L.push_back(h); } // (the same fire, as far as it reaches him from the front)
   S.L.push_back({{E.x, .66f, -2.0f}, 3.6f, .9f, 1, true}); // (his coals, from behind)
   S.L.push_back({{E.x, E.y - .05f, E.z + .52f}, 1.0f, .28f, 5, false}); // (his eyes)
