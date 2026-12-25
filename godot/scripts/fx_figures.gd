@@ -375,7 +375,8 @@ func _hero_tint() -> void:
 		# (THE SAME LOOK WHATEVER THE SOURCE, with the switch on: frozen, he is a block of pale ice as a frozen monster is)
 		if L.same() and float(h.get("frozen_t")) > 0.0:
 			tint = Color(L.P["bu5"], 0.78)
-		elif float(h.get("chill_t")) > 0.0:
+		elif float(h.get("chill_t")) > 0.0 and Time.get_ticks_msec() - int(h.get_meta("in_ink_at", -9999)) > 700:
+			# (not in the Censor's ink: he stands in it to the ankles: act2/censor_boots.gd)
 			tint = Color(L.P["bu4"], 0.3)
 		elif float(h.get("poison_t")) > 0.0:
 			tint = Color(L.P["vn4"], 0.3)

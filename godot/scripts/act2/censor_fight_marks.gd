@@ -21,6 +21,8 @@ const Word := preload("res://scripts/act2/censor_word.gd")
 const Light := preload("res://scripts/act2/censor_light.gd")
 const Glow := preload("res://scripts/figure_glow.gd")
 const Flood := preload("res://scripts/act2/censor_flood.gd")
+const Boots := preload("res://scripts/act2/censor_boots.gd")
+const SHAFT_ART := preload("res://assets/fx/censor_shaft_stroke.png")
 const HUD := preload("res://assets/hud/hud.png")
 ## (tools/censor_fire_take.py: five flames of twelve pictures each, in fire's colours; below them the same in greys)
 const FLAMES := preload("res://assets/fx/censor_anew_flames.png")
@@ -168,6 +170,8 @@ static func _flood_step(P, p: Dictionary, t: float) -> bool:
 	if d < R and k > 0.6 and not dry:
 		hero.chill_k = maxf(hero.chill_k if hero.chill_t > 0.0 else 0.0, SLOW)
 		hero.chill_t = maxf(hero.chill_t, 0.25)
+		if Anew.IN_LIGHT:
+			Boots.wet(hero, P._clock)
 		p["in"] = float(p.get("in", 0.0)) + 1.0 / 60.0
 		if _bit > P._clock:
 			_bit = -9.0
@@ -217,6 +221,8 @@ static func _stroke_step(P, p: Dictionary, t: float) -> bool:
 	if r.x > 0.0 and r.x < long and absf(r.y) < float(p["w"]) and not (t > DRIES and p["day"][clampi(int(r.x / long * SEG), 0, SEG - 1) + SEG * clampi(int((1.0 - r.y / float(p["w"])) * 0.5 * BAND), 0, BAND - 1)]):
 		hero.chill_k = maxf(hero.chill_k if hero.chill_t > 0.0 else 0.0, SLOW)
 		hero.chill_t = maxf(hero.chill_t, 0.25)
+		if Anew.IN_LIGHT:
+			Boots.wet(hero, P._clock)
 		if _bit > P._clock:
 			_bit = -9.0
 		if t >= CE.BITES and hero.alive and P._clock - _bit >= 0.5:
@@ -1040,6 +1046,12 @@ static func _beam(P, c: CanvasItem, L, b: Dictionary, _t: float) -> void:
 	var a := New._at(o + f * long + side * far)
 	var d := New._at(o + f * long - side * far)
 	if Anew.IN_LIGHT:
+		# (it stops at whom it meets, in the pool that lies about him: censor_anew_hall.gd _stops)
+		if b.has("stop"):
+			var q: Vector2 = b["at"]
+			var broad := lerpf(far, 1.4, float(b.get("pool", 0.0))) * k
+			a = New._at(q + side * broad + f * 0.2)
+			d = New._at(q - side * broad + f * 0.2)
 		_blades(c, from, a, d, k, _t)
 		return
 	_quad(c, [from - Vector2(0, 7), from + Vector2(0, 7), a if a.y > d.y else d, d if a.y > d.y else a], [hot, hot, Color(hot, 0.0), Color(hot, 0.0)])
@@ -1075,6 +1087,9 @@ static func _blades(c: CanvasItem, from: Vector2, a: Vector2, d: Vector2, k: flo
 
 ## THE STROKE THROUGH A SHAFT: across it up there, from him over the rows; it hangs, and runs down.
 static func _shaft_cut(c: CanvasItem, p: Dictionary, t: float) -> void:
+	if Anew.IN_LIGHT:
+		_shaft_struck(c, p, t)
+		return
 	var z := float(p["z"]) / 39.2 + 2.2
 	var q := _shaft(int(p["a"]), Vector2(p["sx"], p["sy"]), z - 0.3, z + 0.3)
 	var m: Vector2 = (q[0] + q[1] + q[2] + q[3]) / 4.0
@@ -1082,17 +1097,6 @@ static func _shaft_cut(c: CanvasItem, p: Dictionary, t: float) -> void:
 	var run := New._e(0.0, 0.12, t)
 	var a := m + Vector2(-34, 13 + 14.0 * gone)
 	var b := m + Vector2(158, -16 + 14.0 * gone)
-	if Anew.IN_LIGHT:
-		# (as on his page: right across what is left of the day)
-		b = m + Vector2(286, 26 + 14.0 * gone)
-		_brushed(c, a, b, 27.0 * (1.0 - 0.4 * gone), run, 0.0, Color(1, 1, 1, 1.0 - gone), int(p["a"]) % 4)
-		for i in 16:
-			var u := _h(i, 51 + int(p["a"]))
-			var o := a.lerp(b, 0.04 + 0.7 * u)
-			var l := 8.0 + 74.0 * _h(i, 52) * New._e(0.1, 1.2, t)
-			if t > 0.12:
-				c.draw_rect(Rect2((o + Vector2(0, 14)).round(), Vector2(2.0 + 2.0 * float(i % 3 == 0), l)), Color(New.DEEP, 1.0 - gone))
-		return
 	_brushed(c, a, b, 21.0 * (1.0 - 0.4 * gone), run, 0.0, Color(1, 1, 1, 1.0 - gone), int(p["a"]) % 4)
 	for i in 11:
 		var u := _h(i, 51 + int(p["a"]))
@@ -1100,6 +1104,47 @@ static func _shaft_cut(c: CanvasItem, p: Dictionary, t: float) -> void:
 		var l := 8.0 + 70.0 * _h(i, 52) * New._e(0.1, 1.2, t)
 		if t > 0.12:
 			c.draw_rect(Rect2((o + Vector2(0, 10)).round(), Vector2(3, l)), Color(New.DEEP, 1.0 - gone))
+
+
+## IN THE LIGHT, AS ON HIS PAGE: the stroke begins at the bristles and is drawn by them (tools/censor_shaft_stroke.ts), down through the shaft on the slant the day itself falls
+## with, fat where it begins, torn into hairs at its end. Over it the shaft still shines, under it is dark; then the rest of the shaft is gone too; ink drops off it and falls.
+const CUT_RUNS := 0.16
+const CUT_WAY := Vector2(0.979, 0.203)
+static func _shaft_struck(c: CanvasItem, p: Dictionary, t: float) -> void:
+	var m = p["src"]
+	if not p.has("tip"):
+		p["tip"] = New._at(m.world, float(p["z"])) + Anew.brush(m)
+	var o: Vector2 = p["tip"]
+	var i := int(p["a"])
+	var over := 1.0 - New._e(0.5, 0.78, t)
+	if over > 0.0:
+		var q := _shaft(i, Vector2(p["sx"], p["sy"]), 0.0, SHAFT_Z)
+		var cut := func(a: Vector2, b: Vector2) -> Vector2:
+			return a.lerp(b, clampf((o + Vector2(0, -3) - a).cross(CUT_WAY) / (b - a).cross(CUT_WAY), 0.0, 1.0))
+		for w in [[0.0, 0.3, 0.42], [0.3, 0.36, 0.18], [0.36, 0.78, 0.5], [0.82, 1.0, 0.32]]:
+			var lo := Color(1.0, 0.98, 0.9, float(w[2]) * over)
+			var l0: Vector2 = q[0].lerp(q[1], w[0])
+			var l1: Vector2 = q[0].lerp(q[1], w[1])
+			var h0: Vector2 = q[3].lerp(q[2], w[0])
+			var h1: Vector2 = q[3].lerp(q[2], w[1])
+			_quad(c, [cut.call(l0, h0), cut.call(l1, h1), h1, h0], [lo, lo, lo, lo])
+	var run := clampf(t / CUT_RUNS, 0.0, 1.0)
+	var left := 1.0 - New._e(0.95, 1.5, t)
+	var sag := 10.0 * New._e(0.75, 1.5, t)
+	c.draw_set_transform(o + Vector2(0, sag), CUT_WAY.angle())
+	# (as it goes, it goes from its torn end back, and thins)
+	var long := 480.0 * run
+	c.draw_texture_rect_region(SHAFT_ART, Rect2(-20, -44, long, 112), Rect2(0, 112 * (i % 5), long, 112), Color(1, 1, 1, left))
+	c.draw_set_transform(Vector2.ZERO)
+	for n in 22:
+		var u := t - 0.14 - 0.75 * _h(n, 51 + i)
+		if u <= 0.0:
+			continue
+		var at := o + CUT_WAY * (10.0 + 330.0 * _h(n, 52 + i)) + Vector2(0, 26.0 + 30.0 * u + 330.0 * u * u)
+		var big := 2.0 + 2.0 * float(n % 3 == 0)
+		var a := 1.0 - New._e(0.55, 0.75, u)
+		c.draw_rect(Rect2(at.round(), Vector2(big, big * 2.0 + 14.0 * u)), Color(New.DEEP, a))
+		c.draw_rect(Rect2(at.round() + Vector2(0, big), Vector2(1, 2)), Color("#a4bcd4", a))
 
 
 ## THE END: from every group its beam, up to his breast; what is left of him comes off (censor_anew_hall.gd cuts it out of him), blows a little way, and lies.
@@ -1161,111 +1206,121 @@ static func _where(P, p: Dictionary) -> Vector2:
 	return p.get("foot", New._at(Vector2(p["x"], p["y"])))
 
 
-## (behind him, where all the looks meet: torn points of light round his breast, and what of it falls on the stones at his feet)
+## THE END, IN THE LIGHT, UNDER HIM (the floor's layer; the glow on the stones is censor_anew_hall.gd `cend`): from every face its look, one after another, broad as a third
+## of him where it meets him and nearly white there. And the flakes of him that have come down lie here, on the stones.
 static func _end_behind(P, p: Dictionary) -> void:
 	var t: float = p["t"]
-	var hot := New._e(0.45, 1.2, t) * (1.0 - New._e(2.7, 3.6, t))
-	if hot <= 0.0:
-		return
-	var at_: Vector2 = _where(P, p)
-	var h := at_ - Vector2(0, 82)
-	for ring in 2:
-		for i in 22:
-			var a := TAU * (i + 0.5 * _h(i, 95 + ring)) / 22.0
-			var f := Vector2(cos(a), sin(a) * 0.86)
-			var l := (62.0 + 74.0 * _h(i, 96 + ring)) * (1.0 - 0.38 * ring) * hot * (0.94 + 0.06 * sin(t * 11.0 + i * 2.0))
-			var s := f.orthogonal() * (7.0 + 8.0 * _h(i, 97)) * hot
-			var c0 := Color(1, 0.94, 0.74, (0.42 + 0.3 * ring) * hot)
-			P.draw_primitive(PackedVector2Array([h + s, h - s, h + f * l]), PackedColorArray([c0, c0, Color(1, 0.88, 0.6, 0.06)]), PackedVector2Array())
-	for i in 14:
-		var a := TAU * i / 14.0
-		var r := (1.1 + 0.9 * _h(i, 98)) * hot
-		var q := [at_, at_ + New._at(Vector2.from_angle(a) * r), at_ + New._at(Vector2.from_angle(a + TAU / 14.0) * r)]
-		New._tri(P, q[0], q[1], q[2], Color(1, 0.92, 0.7, 0.26 * hot))
-
-
-## THE END, IN THE LIGHT. Every face looks at him: from each its blade of light, up to his breast, one after another. He dries (censor_anew_hall.gd FLAKED), cracks, and comes off
-## like old paint, from the head down: plates, chips and dust, each with its light side and its dark one, that turn over as they fall and lie there. Then out of what is
-## left the words he took, one by one, each a way of its own, in its colour, home.
-static func _end_light(P, c: CanvasItem, p: Dictionary, t: float) -> void:
 	var m := _where(P, p)
-	var out := 1.0 - New._e(2.7, 3.5, t)
+	var out := 1.0 - New._e(2.9, 3.6, t)
 	if out > 0.0:
 		for g in Light.GROUPS.size():
 			var k := New._e(0.05 + 0.09 * g, 0.3 + 0.09 * g, t) * out
-			if k <= 0.0:
-				continue
-			_eyes(c, g, k, t)
-			var from := New._at(Light.GROUPS[g][0], 1.3 * 39.2)
-			var to := from.lerp(m - Vector2(0, 78.0 + 9.0 * sin(g * 2.3)), minf(1.0, k * 1.1))
-			var w := (to - from).orthogonal().normalized()
-			# (each stops a little before him: it is he who is lit, not the air over him)
-			var stop := to.lerp(from, 0.0 if k < 0.9 else clampf(22.0 / maxf(1.0, to.distance_to(from)), 0.0, 0.5))
-			_blades(c, from, stop + w * 19.0, stop - w * 19.0, k * 1.25, t + g)
-		# (where they meet, torn points of it round his breast, no round disc)
-		var hot := New._e(0.7, 1.3, t) * out
-		for i in 16:
-			var a := TAU * (i + 0.4 * _h(i, 91)) / 16.0
-			var f := Vector2(cos(a), sin(a) * 0.8)
-			var l := (22.0 + 46.0 * _h(i, 92)) * hot * (0.9 + 0.1 * sin(t * 13.0 + i * 2.0))
-			var s := f.orthogonal() * (4.0 + 5.0 * _h(i, 93))
-			var h := m - Vector2(0, 80)
-			c.draw_primitive(PackedVector2Array([h + s, h - s, h + f * l]), PackedColorArray([Color(1, 0.95, 0.78, 0.16 * hot), Color(1, 0.95, 0.78, 0.16 * hot), Color(1, 0.9, 0.66, 0.0)]), PackedVector2Array())
-	# (what comes off him: [its light side, its dark side])
-	var cols := [[Color("#4a474b"), Color("#1b1a21")], [Color("#625e60"), Color("#28272e")], [Color("#e6dcc6"), Color("#9c958a")], [Color("#d2c8b4"), Color("#78726e")], [Color("#38363c"), Color("#141319")], [Color("#ccbea4"), Color("#746a62")], [Color("#28272e"), Color("#0e0d12")]]
-	for i in 300:
-		var high := 146.0 * (0.02 + 0.98 * _h(i, 61))
-		var u := t - FLAKES[0] - (FLAKES[1] - FLAKES[0]) * (1.0 - high / 146.0) - 0.34 * _h(i, 62)
-		if u < 0.0:
+			if k > 0.0:
+				var from := New._at(Light.GROUPS[g][0], 1.3 * 39.2)
+				_end_look(P, from, m - Vector2(0, 74.0 + 12.0 * sin(g * 2.3)), k, minf(1.0, k * 1.1), g)
+		# (where they meet, a torn light round his breast)
+		var hot := New._e(0.6, 1.2, t) * out
+		var h := m - Vector2(0, 80)
+		for i in 26:
+			var a := TAU * (i + 0.5 * _h(i, 95)) / 26.0
+			var f := Vector2(cos(a), sin(a) * 0.92)
+			var l := (58.0 + 46.0 * _h(i, 96)) * hot * (0.95 + 0.05 * sin(t * 11.0 + i * 2.0))
+			var s := f.orthogonal() * (9.0 + 8.0 * _h(i, 97)) * hot
+			New._tri(P, h + s, h - s, h + f * l, Color(1, 0.97, 0.86, 0.6 * hot))
+	_flakes(P, m, t, true)
+
+
+static func _end_look(c: CanvasItem, from: Vector2, to: Vector2, k: float, run: float, g: int) -> void:
+	var w := (to - from).orthogonal().normalized()
+	for B in [[0.0, 0.1, 0.34], [0.1, 0.4, 0.62], [0.4, 0.47, 0.4], [0.47, 0.86, 0.66], [0.9, 1.0, 0.34]]:
+		var u0 := 1.0 - 2.0 * float(B[0])
+		var u1 := 1.0 - 2.0 * float(B[1])
+		for n in 7:
+			var s0 := minf(run, n / 7.0)
+			var s1 := minf(run, (n + 1) / 7.0)
+			if s1 <= s0:
+				break
+			var b0 := lerpf(4.0, 24.0, s0)
+			var b1 := lerpf(4.0, 24.0, s1)
+			var hot := float(n) / 6.0
+			var col := Color(1.0, lerpf(0.9, 0.99, hot), lerpf(0.62, 0.93, hot), minf(0.96, float(B[2]) * (0.8 + 0.75 * hot * hot)) * k)
+			_quad(c, [from.lerp(to, s0) + w * u0 * b0, from.lerp(to, s0) + w * u1 * b0, from.lerp(to, s1) + w * u1 * b1, from.lerp(to, s1) + w * u0 * b1], [col, col, col, col])
+
+
+## HE COMES OFF LIKE OLD PAINT: flakes of him, black, slate and bone, a few dots each, from the fan down as he is eaten (censor_anew_hall.gd EDGE), all in one stream to one side,
+## twice his height far; there they come down and lie. `lying`: those that do, else those in the air.
+const OFF := [[Color("#17161c"), Color("#07070b")], [Color("#5c6676"), Color("#2a303c")], [Color("#eadfc8"), Color("#a29a8c")], [Color("#24232b"), Color("#0b0b10")], [Color("#7d8896"), Color("#3a4250")]]
+static func _flakes(c: CanvasItem, m: Vector2, t: float, lying: bool) -> void:
+	for i in 210:
+		var high := 146.0 * (0.03 + 0.97 * (i + _h(i, 61)) / 210.0)
+		var u := t - FLAKES[0] - (FLAKES[1] - FLAKES[0]) * (1.0 - high / 146.0) - 0.12 * _h(i, 62)
+		var fall := 0.95 + 0.6 * _h(i, 63)
+		if u < 0.0 or (u >= fall) != lying:
 			continue
-		var wide := 24.0 + 18.0 * (1.0 - high / 146.0) + (22.0 if high > 100.0 else 0.0)
-		var big := _h(i, 67)
-		var dust := i % 3 == 0
-		var fall := (0.5 + 0.7 * _h(i, 63)) * (1.5 if dust else 1.0)
-		var v := minf(u, fall)
-		var way := (_h(i, 64) * 2.0 - 1.0)
-		# (the wind of the light takes them to one side, the small ones furthest)
-		var at := m + Vector2(way * wide + (18.0 + (110.0 if dust else 46.0) * _h(i, 65)) * v + 9.0 * sin(v * 8.0 + i), -high + high * pow(v / fall, 1.8) - 26.0 * sin(PI * minf(1.0, v / fall)) * _h(i, 68) + 22.0 * (_h(i, 66) - 0.35))
-		var col: Array = cols[(i * 5 + (2 if high > 108.0 else 0)) % cols.size()] if high < 108.0 or _h(i, 69) > 0.4 else cols[2 + i % 2]
-		if dust:
-			if u < fall:
-				var r := 1.0 + roundf(2.0 * big)
-				c.draw_rect(Rect2(at.round(), Vector2(r + 1.0, r)), col[0])
-			continue
-		var s := 3.0 + 8.0 * big * big
-		var spin := i * 1.7 + v * (5.0 + 5.0 * _h(i, 70))
-		var flat := absf(cos(spin)) if u < fall else 0.42
-		var e := Vector2(cos(spin * 0.45), sin(spin * 0.45))
-		var o := Vector2(-e.y, e.x)
-		var side: Color = col[0] if cos(spin) > 0.0 or u >= fall else col[1]
-		var q := PackedVector2Array()
-		# (a plate: five uneven corners)
-		for k in 5:
-			var a := TAU * k / 5.0
-			var r := s * (0.62 + 0.55 * _h(i, 100 + k))
-			var d := e * cos(a) * r + o * sin(a) * r * 0.75
-			q.append(at + Vector2(d.x, d.y * (0.25 + 0.75 * flat)))
-		for k in range(1, 4):
-			New._tri(c, q[0] + Vector2(1, 2), q[k] + Vector2(1, 2), q[k + 1] + Vector2(1, 2), col[1])
-			New._tri(c, q[0], q[k], q[k + 1], side)
-	# (the words: up out of the heap, a moment over it, wide apart; then each its own way, the last of them past the hero)
+		var v := minf(1.0, u / fall)
+		var x0 := (_h(i, 64) * 2.0 - 1.0) * (16.0 + 22.0 * float(high > 96.0) + 12.0 * (1.0 - high / 146.0))
+		# (thin at him, wide where it ends: the stream; all of it on one wave of the air)
+		var far := 70.0 + 214.0 * sqrt(_h(i, 65))
+		var x := x0 * (1.0 - v) + far * pow(v, 1.25)
+		var low := 40.0 * (_h(i, 66) - 0.42) * (0.4 + 0.6 * far / 284.0)
+		var y := -high * (1.0 - pow(v, 1.9)) + low * v - 13.0 * sin(x * 0.028 - t * 3.0) * sin(PI * v)
+		var at := (m + Vector2(x, y)).round()
+		var k := int(_h(i, 69) * 10.0)
+		var col: Array = OFF[[0, 0, 0, 1, 1, 2, 2, 2, 3, 4][k]]
+		var big := 3.0 + floorf(3.99 * _h(i, 67))
+		var spin := i * 1.7 + u * (9.0 + 5.0 * _h(i, 70))
+		var flat := maxf(0.34, absf(cos(spin))) if not lying else 0.6
+		var side: Color = col[0] if lying or cos(spin) > 0.0 else col[1]
+		var e := Vector2(cos(spin * 0.45), sin(spin * 0.45) * flat) * big * 0.72
+		var o := Vector2(-e.y * 0.8, e.x * 0.8 * flat) + Vector2(0, 0.8)
+		if lying:
+			New._tri(c, at - e + Vector2(1, 1.5), at + o + Vector2(1, 1.5), at + e + Vector2(1, 1.5), Color(0.01, 0.01, 0.02, 0.7))
+		New._tri(c, at - e, at + o, at + e * 1.15, side)
+		New._tri(c, at - e, at + e * 1.15, at - o * 0.9, side)
+
+
+## THE END, IN THE LIGHT, IN THE AIR: the eyes; the stream of flakes; then out of the heap the words he took, one after another, each straight out its own way, home,
+## with its colour behind it, past the edge of the picture.
+const HOMEWARD := [-152.0, -28.0, -97.0, 14.0, 171.0, -62.0]
+const WORDS_FROM := 4.0
+const WORDS_EACH := 0.36
+const WORDS_FLY := 1.3
+static func _end_light(P, c: CanvasItem, p: Dictionary, t: float) -> void:
+	var m := _where(P, p)
+	var out := 1.0 - New._e(2.9, 3.6, t)
+	if out > 0.0:
+		for g in Light.GROUPS.size():
+			var k := New._e(0.05 + 0.09 * g, 0.3 + 0.09 * g, t) * out
+			if k > 0.0:
+				_eyes(c, g, k, t)
+	_flakes(c, m, t, false)
 	for i in FREED.size():
-		var u := (t - 3.9 - 0.2 * i) / 2.1
-		if u <= 0.0 or u >= 1.0:
+		var u := (t - WORDS_FROM - WORDS_EACH * i) / WORDS_FLY
+		if u <= 0.0 or u >= 1.25:
 			continue
-		var away := Vector2.from_angle(-PI * (0.06 + 0.88 * (i + 0.5) / FREED.size()))
-		var hop := New._e(0.0, 0.42, u)
-		var go := pow(maxf(0.0, u - 0.4) / 0.6, 2.0)
+		var to := float(HOMEWARD[i])
+		# (none over the hero)
+		var off := rad_to_deg(angle_difference((P.to_local(P.hero.global_position) - Vector2(0, 24) - m).angle(), deg_to_rad(to)))
+		if absf(off) < 52.0:
+			to += (52.0 - absf(off)) * (1.0 if off >= 0.0 else -1.0)
+		var way := Vector2.from_angle(deg_to_rad(to))
+		var bow := way.orthogonal() * (26.0 if i % 2 == 0 else -26.0)
 		var at := func(v: float) -> Vector2:
-			var h1 := New._e(0.0, 0.42, v)
-			var g1 := pow(maxf(0.0, v - 0.4) / 0.6, 2.0)
-			return m + Vector2(0, -14) + Vector2(away.x * 118.0, away.y * 84.0 - 18.0) * h1 + Vector2(away.x * 560.0, away.y * 420.0 - 60.0) * g1 + Vector2(0, 4.0 * sin(t * 4.0 + i))
+			var g1 := 0.14 * New._e(0.0, 0.3, v) + 0.86 * pow(clampf((v - 0.12) / 0.88, 0.0, 1.3), 1.9)
+			return m + Vector2(0, -12) + way * 720.0 * g1 + bow * sin(minf(1.0, v) * PI)
 		var col := Word.colour(FREED[i])
-		for j in 16:
-			var v := u - 0.018 * (j + 1)
-			if v > 0.0:
-				_glow_at(c, at.call(v), 20.0 - j, col, 0.55 * (1.0 - j / 16.0), 1.0)
-		_sign(c, FREED[i], at.call(u), 0.6 + 1.4 * hop, 1.0 - 0.5 * go)
+		# (its trail: three hard strips of its colour, one in the other, thin at their end)
+		for r in [[11.0, 0.34, 0.0], [7.0, 0.62, 0.15], [3.0, 0.95, 0.55]]:
+			var hue := Color(col.lerp(Color.WHITE, float(r[2])), float(r[1]))
+			var pa: Vector2 = at.call(u)
+			for j in 12:
+				var pb: Vector2 = at.call(maxf(0.0, u - 0.034 * (j + 1)))
+				var d := pa - pb
+				if d.length() > 0.5:
+					var s := d.normalized().orthogonal() * float(r[0]) * minf(1.0, u * 4.0)
+					_quad(c, [pa + s * (1.0 - j / 12.0), pa - s * (1.0 - j / 12.0), pb - s * (1.0 - (j + 1) / 12.0), pb + s * (1.0 - (j + 1) / 12.0)], [hue, hue, hue, hue])
+				pa = pb
+		_sign(c, FREED[i], at.call(u), 0.7 + 1.3 * New._e(0.0, 0.25, u), 1.0)
 
 
 const FREED := ["fire", "frost", "lightning", "poison", "power", "swift"]

@@ -53,11 +53,26 @@ uniform vec4 cflood = vec4(0.0);
 uniform float cwet = 0.0;
 uniform float cday = 0.0;
 uniform float cshow = 0.0;
+// (whom each look meets first: where he stands, z 1; about him it lies in a pool, broken stone by stone)
+uniform vec4 cstop[3];
+// (HIS END: where he stands, z how strong the light of all the looks on him)
+uniform vec4 cend = vec4(0.0);
 float c_h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float c_n(vec2 p) {
 	vec2 i = floor(p), f = fract(p);
 	f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(c_h(i), c_h(i + vec2(1.0, 0.0)), f.x), mix(c_h(i + vec2(0.0, 1.0)), c_h(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+// how far `f` is from `o`, the same for all of a stone (stones as the round floor has them: rings, and joints across)
+float c_stone(vec2 f, vec2 o, float rag) {
+	vec2 m = f - vec2(33.0, 32.0);
+	float r = length(m), ring_ = floor(r / 0.58);
+	float cell = floor(atan(m.y, m.x) * max(ring_, 1.0) * 0.62 + 0.5 * mod(ring_, 2.0));
+	return distance(f, o) + rag * (c_h(vec2(ring_, cell)) - 0.5);
+}
+float c_pool(vec2 f) {
+	for (int i = 0; i < 3; i++) if (cstop[i].z > 0.0 && cwide[i].z > 0.3 && c_stone(f, cstop[i].xy, 0.62) < 1.6 * cstop[i].z) return 1.0;
+	return 0.0;
 }
 float c_lit(vec2 f) {
 	float o = 0.0;
@@ -71,6 +86,7 @@ float c_lit(vec2 f) {
 		if (cwet > 0.0 && u > 14.6 + 2.2 * c_n(vec2((d.x * cbeam[i].w - d.y * cbeam[i].z) * 3.4 + 20.0, 5.0)) + 0.35 * c_h(vec2(floor((d.x * cbeam[i].w - d.y * cbeam[i].z) * 9.0), 2.0))) continue;
 		if (u > 0.2 && u < 17.0 && v < mix(cwide[i].x, cwide[i].y, u / 17.0) * cwide[i].z) o = 1.0;
 	}
+	if (cwet > 0.0 && o < 0.5 && c_pool(f) > 0.5) o = 1.0;
 	return o;
 }
 bool c_in(vec2 f) { return f.x > 20.0 && f.x < 46.0 && f.y > 19.0 && f.y < 44.0; }
@@ -120,11 +136,18 @@ vec3 c_look(vec3 c, vec2 f, float day, float beam, float floor_) {
 			return on > 0.5 && off < 0.035 ? vec3(0.42, 0.5, 0.64) : (on > 0.5 && off < 0.12 ? vec3(0.06, 0.08, 0.15) : vec3(0.022, 0.026, 0.055));
 		}
 	}
-	if (cwet > 0.0 && beam > 0.5) c = max(c, vec3(0.3, 0.3, 0.3)) * vec3(1.06, 1.0, 0.84);
+	if (cwet > 0.0 && beam > 0.5) c = max(c, vec3(0.3, 0.3, 0.3)) * vec3(1.06, 1.0, 0.84) * (c_pool(f) > 0.5 ? 1.3 : 0.9);
 	c *= mix(vec3(1.0), cnight, cdark * (1.0 - max(beam, day * 0.8)));
 	if (beam > 0.5 && cwet <= 0.0) c *= vec3(1.12, 1.04, 0.86);
 	// (HE IS DEAD, AND IT IS DAY IN THE HALL: all of it lighter, and warm; on the floor widest where the window's day lies)
 	if (cday > 0.0) c = mix(c, min(c * (floor_ > 0.5 ? vec3(1.62, 1.55, 1.36) : vec3(1.3, 1.26, 1.16)), max(c, vec3(0.8, 0.8, 0.76))), cday * (1.0 - 0.8 * day));
+	if (cend.z > 0.0 && floor_ > 0.5) {
+		// (three hard steps of light on the stones about him, as wide as he is high)
+		float q = c_stone(f, cend.xy, 0.5);
+		float g_ = dot(c, vec3(0.33));
+		vec3 warm = q < 1.15 ? vec3(1.0, 0.97, 0.86) * (0.86 + 0.3 * g_) : (q < 1.85 ? vec3(0.86, 0.77, 0.55) * (0.72 + 0.7 * g_) : vec3(0.56, 0.5, 0.4) * (0.7 + 0.9 * g_));
+		if (q < 2.6) c = mix(c, min(warm, vec3(1.0, 0.98, 0.9)), cend.z);
+	}
 	if (cgrey.w > 0.0) {
 		vec2 d = f - cgrey.xy;
 		float r = length(d);
@@ -178,6 +201,20 @@ uniform float own = 0.0;
 uniform sampler2D lights : filter_nearest, repeat_disable;
 void fragment() {
 	if (cut_off(world)) discard;
+	if (own > 0.0) {
+		// (IN THE LIGHT: eaten from the fan down, in flakes of a few dots; along the edge it goes along, the paint is lifted and cracked; under it he is still whole)
+		int n_ = int(texture(TEXTURE, UV).r * 255.0 + 0.5);
+		vec4 o = texelFetch(ink, ivec2(n_, 0), 0);
+		vec2 w_ = world - foot, g_ = floor(w_ / vec2(5.0, 4.0) + vec2(0.35 * sin(w_.y * 0.7), 0.0));
+		float r_ = fract(sin(dot(g_, vec2(12.9898, 78.233))) * 43758.5453), big_ = fract(sin(dot(floor(w_ / vec2(17.0, 13.0)), vec2(39.3, 11.1))) * 4375.85);
+		float left_ = clamp(-w_.y / 146.0, 0.0, 1.0) + 0.1 * (r_ - 0.5) + 0.13 * (big_ - 0.5) + 0.07 * w_.x / 40.0 + 0.012 * max(0.0, abs(w_.x) - 22.0) * step(-34.0, w_.y);
+		float edge_ = 1.12 - gone * 1.3 - left_;
+		if (edge_ < 0.0) discard;
+		vec3 wet_ = min(texelFetch(lights, ivec2(n_, 1), 0).rgb * 1.1, vec3(1.0)), dry_ = texelFetch(lights, ivec2(n_, 2), 0).rgb;
+		vec3 q_ = mix(wet_, dry_ * (0.94 + 0.2 * r_), step(big_ * 0.7 + 0.3 * left_, dry));
+		if (gone > 0.0 && edge_ < 0.12) q_ = r_ < 0.34 ? vec3(0.05, 0.05, 0.07) : min(q_ * 1.35 + 0.04, vec3(1.0));
+		COLOR = vec4(q_, o.a * tint.a);
+	} else {
 	int no = int(texture(TEXTURE, UV).r * 255.0 + 0.5);
 	vec4 c = texelFetch(ink, ivec2(no, 0), 0);
 	vec2 at = world - foot;
@@ -193,12 +230,12 @@ void fragment() {
 	float r = fract(sin(dot(mine, vec2(12.9898, 78.233))) * 43758.5453);
 	float high = clamp(-(mine.y * 21.0 + 10.0) / 142.0, 0.0, 1.0);
 	if (gone * 1.25 > (1.0 - high) + 0.22 * r) discard;
-	if (own > 0.0) c.rgb = mix(texelFetch(lights, ivec2(no, 1), 0).rgb, texelFetch(lights, ivec2(no, 2), 0).rgb * (0.88 + 0.26 * r), step(r * 0.8 + 0.2 * (1.0 - high), dry));
-	else c.rgb = mix(c.rgb, mix(vec3(dot(c.rgb, vec3(0.33))), c.rgb, 0.7) + 0.05 + 0.05 * r, dry);
+	c.rgb = mix(c.rgb, mix(vec3(dot(c.rgb, vec3(0.33))), c.rgb, 0.7) + 0.05 + 0.05 * r, dry);
 	// (the cracks run down him from the head: a fine line, its lower lip in the light)
 	float edge = d2 - d1;
 	if (dry * 1.5 - 0.5 * (1.0 - high) > 0.4 * r) c.rgb = edge < 0.055 ? vec3(0.02, 0.022, 0.04) : (edge < 0.1 && g.y > mine.y + 0.5 ? mix(c.rgb, vec3(0.72, 0.68, 0.58), 0.55) : c.rgb);
-	COLOR = own > 0.0 ? vec4(c.rgb, c.a * tint.a) : c * tint;
+	COLOR = c * tint;
+	}
 }
 """
 ## (`torch`: where the brush's head is, how strong; `torch_c` its colour; `hit`: where he was struck last, how far off it is white, how much)
@@ -348,6 +385,8 @@ func _tell(L) -> void:
 		if Anew.IN_LIGHT:
 			M.set_shader_parameter("cwet", 1.0)
 			M.set_shader_parameter("cshow", _show)
+			M.set_shader_parameter("cstop", _stops(L))
+			M.set_shader_parameter("cend", _end_at(L))
 			M.set_shader_parameter("cday", smoothstep(1.7, 2.8, float(L.over)))
 			M.set_shader_parameter("cnight", Vector3(SLATE.r, SLATE.g, SLATE.b))
 
@@ -359,10 +398,59 @@ func _wet(P, L) -> void:
 		fl = float(L.flood["k"]) if m.mgr.hero.world.distance_to(L.flood["at"]) < float(L.flood["r"]) or m.world.distance_to(L.flood["at"]) < float(L.flood["r"]) else 0.0
 	P.on_hero = Color(0.55, 0.5, 0.42, 0.0) * L.dark
 	P.whet = L.dark * lerpf(0.62, 1.0, fl)
+	var bm := PackedVector4Array()
+	var bw := PackedVector3Array()
+	for i in 3:
+		var b = L.beams[i] if i < L.beams.size() else null
+		bm.append(Vector4(Light.GROUPS[int(b["g"])][0].x, Light.GROUPS[int(b["g"])][0].y, b["dir"].x, b["dir"].y) if b != null else Vector4.ZERO)
+		bw.append(Vector3(Light.BEAM["near"], Light.BEAM["far"], Light.opened(b)) if b != null else Vector3.ZERO)
 	for c in P._cast_mats.values():
 		c.set_shader_parameter("whet", P.whet)
+		c.set_shader_parameter("cbeam", bm)
+		c.set_shader_parameter("cwide", bw)
+	if not P.look_way.is_valid():
+		P.look_way = func(w: Vector2) -> Vector2:
+			if is_instance_valid(m) and not m.dead:
+				for b in L.beams:
+					if Light.along(b, w, 0.2) >= 0.0:
+						return b["dir"]
+			return Vector2.ZERO
 	if not P.looked.is_valid():
 		P.looked = func(w: Vector2) -> bool: return is_instance_valid(m) and not m.dead and L.lit(w)
+
+
+## Whom each look meets first, he or the hero: it stops there (kept with it: `stop`, how far along; `at`, where; censor_fight_marks.gd _beam).
+func _stops(L) -> PackedVector4Array:
+	var out := PackedVector4Array()
+	for i in 3:
+		var to := Vector4.ZERO
+		if i < L.beams.size():
+			var b: Dictionary = L.beams[i]
+			b.erase("stop")
+			var who: Array = [m.mgr.hero.world] if m.mgr.hero.alive else []
+			if not m.dead and not m.h2.hid and float(m.h2.high) < 6.0:
+				who.append(m.world)
+			for w: Vector2 in who:
+				var u: float = Light.along(b, w, 0.12)
+				if u >= 0.0 and u < float(b.get("stop", INF)):
+					b["stop"] = u
+					b["at"] = w
+			if b.has("stop"):
+				# (it falls about him as wide as it goes, a moment after it finds him)
+				b["pool"] = move_toward(float(b.get("pool", 0.0)), 1.0, get_process_delta_time() / 0.14)
+				to = Vector4(b["at"].x, b["at"].y, float(b["pool"]) * Light.opened(b), 0.0)
+			else:
+				b["pool"] = 0.0
+		out.append(to)
+	return out
+
+
+## The place his picture's foot is at as he dies (the last blow has thrown it a little), and how strong the light on it.
+func _end_at(L) -> Vector4:
+	if not m.dead or float(L.over) < 0.0:
+		return Vector4.ZERO
+	var q: Vector2 = m._sprite.global_position
+	return Vector4((q.x / 32.0 + q.y / 16.0) / 2.0, (q.y / 16.0 - q.x / 32.0) / 2.0, smoothstep(0.5, 1.15, float(L.over)) * (1.0 - smoothstep(2.9, 3.9, float(L.over))), 0.0)
 
 
 ## HIS LIST OF COLOURS AS IT IS NOW: the day's, the dark hall's, or on the way from the one to the other (all of him, and himself in the wet floor).
@@ -417,6 +505,15 @@ func _process(dt: float) -> void:
 			m.remove_meta("flood_wall")
 		L.over += dt
 		# (dying he turns to us, all the faces about him: an eighth at a time, no whirl; from then on he stays so)
+		# (what he leaves is not seen before his end has played)
+		if Anew.IN_LIGHT and m.mgr.loot != null:
+			for d in m.mgr.loot._drops:
+				var n = d.get("node")
+				if n != null and is_instance_valid(n) and (float(L.over) < 7.0) == n.visible and (not n.visible or d["at"].distance_to(m.world) < 7.0):
+					if not n.visible and not n.has_meta("censor_end"):
+						continue
+					n.visible = float(L.over) >= 7.0
+					n.set_meta("censor_end", true)
 		if Anew.IN_LIGHT and float(L.over) < 0.75:
 			m.face = m.face.rotated(clampf(m.face.angle_to(Vector2(1, 1)), -5.0 * dt, 5.0 * dt)).normalized()
 		L.step(dt, m.world, false)
@@ -433,7 +530,7 @@ func _process(dt: float) -> void:
 	_gal = move_toward(_gal, 1.0 if not m.waits and not m.dead and m.cine == null else 0.0, dt / (1.0 if not m.dead else 2.0))
 	# (shadows on his lit floor are pale: what is black there is ink)
 	for c in P._cast_mats.values():
-		c.set_shader_parameter("shade", Vector3(0.14, 0.17, 0.35).lerp(Vector3(0.42, 0.45, 0.52), _gal))
+		c.set_shader_parameter("shade", Vector3(0.14, 0.17, 0.35).lerp(Vector3(0.42, 0.45, 0.52), _gal * (1.0 if not Anew.IN_LIGHT else 1.0 - L.dark)))
 	if _shade0 == null:
 		_shade0 = P.in_shade
 		_light0 = P.in_light

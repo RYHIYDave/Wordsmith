@@ -114,7 +114,13 @@ func _mat(code: String) -> ShaderMaterial:
 	vec4 c = texture(TEXTURE, UV + vec2(whet_ > 0.0 ? floor(1.6 * sin(row_ * 0.9 + TIME * 1.7) + 0.5) * TEXTURE_PIXEL_SIZE.x : 0.0, 0.0));""")
 		c = c.replace("	if (water > 0.5) COLOR", """	if (whet_ > 0.0 && p.x > 20.0 && p.x < 46.0 && p.y > 19.0 && p.y < 44.0) wet = max(wet, whet_ * step(0.3, fract(sin(dot(vec2(floor(at.x / 13.0 + row_ * 0.37), row_), vec2(12.9898, 78.233))) * 43758.5453)));
 	if (water > 0.5) COLOR""")
-		c = c.replace("varying vec2 at;", LIGHT + "uniform float whet = 0.0;\nvarying vec2 at;")
+		c = c.replace("varying vec2 at;", LIGHT + "uniform float whet = 0.0;\nuniform vec4 cbeam[3];\nuniform vec3 cwide[3];\nvarying vec2 at;")
+		c = c.replace("	float wet =", """	for (int i = 0; i < 3; i++) if (cwide[i].z > 0.3) {
+		vec2 d = p - cbeam[i].xy;
+		float u = dot(d, cbeam[i].zw);
+		if (u > 0.2 && u < 16.5 && abs(d.x * cbeam[i].w - d.y * cbeam[i].z) < mix(cwide[i].x, cwide[i].y, u / 17.0) * cwide[i].z) lit = 1.0;
+	}
+	float wet =""")
 		c = c.replace("	float wet =", "	if (sunny(p)) lit = 1.0;\n	float wet =")
 	var m := super(c)
 	if code != DEEP:
@@ -123,7 +129,15 @@ func _mat(code: String) -> ShaderMaterial:
 	return m
 
 
+## THE THREE BOWLS stand on the window's side of his hall, not in the middle of his fight (src/art/face_hall.ts BOWLS): the ground they left is free, theirs is shut.
+const BOWLS := {1: [Vector2i(31, 31), Vector2i(33, 31), Vector2i(35, 31)], 0: [Vector2i(21, 36), Vector2i(22, 36), Vector2i(23, 36)]}
+
+
 func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
+	if main != null and main.map != null:
+		for open_ in BOWLS:
+			for q: Vector2i in BOWLS[open_]:
+				main.map.walk[q.y * main.map.w + q.x] = open_
 	dir = HERE
 	by_day = false
 	in_shade = Color(0.95, 0.95, 1.04)
@@ -215,6 +229,26 @@ var whet := 0.0
 var looked := Callable()
 ## (and how much more light than the hall there is on the hero, in its dark: he carries his own)
 var on_hero := Color(0, 0, 0, 0)
+## (whence a look comes that lies at a place: its way over the floor; none, Vector2.ZERO: who stands in it throws his shadow long down its lane)
+var look_way := Callable()
+const LONG := 1.45
+
+
+func _way_at(w: Vector2) -> Vector2:
+	return look_way.call(w) if look_way.is_valid() else Vector2.ZERO
+
+
+func _fall_at(w: Vector2) -> Vector2:
+	var d := _way_at(w)
+	return super(w) if d == Vector2.ZERO else d * LONG
+
+
+func _breadth_at(w: Vector2, f: Vector2) -> Vector2:
+	var d := _way_at(w)
+	if d == Vector2.ZERO:
+		return super(w, f)
+	var s := Vector2((d.y + d.x) * 32.0, (d.y - d.x) * 16.0) / 39.2
+	return s if s.x >= 0.0 else -s
 
 
 func more_light(m) -> Color:

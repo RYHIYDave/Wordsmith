@@ -54,9 +54,22 @@ func lit(w: Vector2, more := 0.0) -> bool:
 			continue
 		var d: Vector2 = w - GROUPS[int(b["g"])][0]
 		var u: float = d.dot(b["dir"])
+		# (and the pool it lies in about whom it meets: what is lit is dry; censor_anew_hall.gd _stops)
+		if b.has("stop") and w.distance_to(b["at"]) < 1.6 * float(b.get("pool", 0.0)) * k + more:
+			return true
 		if u > 0.2 and u < float(BEAM["long"]) and absf(d.cross(b["dir"])) < lerpf(float(BEAM["near"]), float(BEAM["far"]), u / float(BEAM["long"])) * k + more:
 			return true
 	return false
+
+
+## How far along look `b` the place `w` lies, if it lies in its lane (`more`: a body's own breadth); else -1.
+static func along(b: Dictionary, w: Vector2, more := 0.0) -> float:
+	var k := opened(b)
+	var d: Vector2 = w - GROUPS[int(b["g"])][0]
+	var u: float = d.dot(b["dir"])
+	if k <= 0.3 or u < 0.6 or u > float(BEAM["long"]):
+		return -1.0
+	return u if absf(d.cross(b["dir"])) < lerpf(float(BEAM["near"]), float(BEAM["far"]), u / float(BEAM["long"])) * k + more else -1.0
 
 
 func open_at(g: int):

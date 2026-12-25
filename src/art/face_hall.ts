@@ -458,6 +458,8 @@ export function judges(x0: number, y0: number, x1: number, y1: number): void {
     }
   });
 }
+/** Where they stand in his hall: [x, y, how large] (their tiles are shut to all: godot/scripts/faces_anew.gd BOWLS is the same list). */
+export const BOWLS: readonly (readonly [number, number, number])[] = [[21.5, 36.5, 0.66], [22.5, 36.5, 0.92], [23.55, 36.6, 0.66]];
 /** Where his desk stood: a great bowl of black ink on a round foot. */
 export function bowl(x: number, y: number, big: number): void {
   A.add({ stand: true, d: x + y, f: (a, b, z) => { const r = hy(a - x, b - y) / big; return mn(mx(r - 0.42 - mx(0, z - 0.3) * 0.5, z - 0.78, -mx(r - 0.6, 0.66 - z)), mx(r - 0.5, z - 0.12)) * 0.8; }, m: (a, b, z) => (z < 0.7 && z > 0.6 && hy(a - x, b - y) / big < 0.6 ? INK : STONE), box: [x - 0.7 * big, y - 0.7 * big, 0, x + 0.7 * big, y + 0.7 * big, 0.8] });

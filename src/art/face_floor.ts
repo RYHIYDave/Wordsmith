@@ -186,14 +186,17 @@ export function layFaces(L0: Layout): Laid {
   }
   (((L as any).hazards ?? []) as Hazard[]).forEach((h, i) => { holes(h); movers.push({ kind: 'trap', i, x: h.x + 0.5, y: h.y + 0.5, steps: [null, ...Array.from({ length: 6 }, (_, k) => nibs(h, k + 1))] }); });
   const why: Record<string, number> = {};
+  for (const [x, y, big] of K.BOWLS) K.bowl(x, y, big);
   for (let j = 0; j < L.h; j++) for (let i = 0; i < L.w; i++) {
     const c = j * L.w + i;
     if (L0.tiles[c] !== 1 || L.walk[c] || taken.has(c)) continue;
     const r = roomAt(i + 0.5, j + 0.5), h = h2(i, j, 88), X = i + 0.5, Y = j + 0.5;
-    const what = r === boss ? (i >= boss.x + 10 && i <= boss.x + 16 && j === 31 ? 'bowl' : 'post') : r?.id === LAST ? 'post' : h < 0.6 ? 'post' : h < 0.76 ? 'fallen' : h < 0.9 ? 'wrapped' : 'trestle';
+    // (THE THREE BOWLS stand where his desk stood no more, in the middle of his fight, but on the window's side, between two groups of faces, out of everybody's way: K.BOWLS;
+    // the ground they stood on is free: godot/scripts/faces_anew.gd tells the map)
+    if (r === boss && i >= boss.x + 10 && i <= boss.x + 16 && j === 31) continue;
+    const what = r === boss ? 'post' : r?.id === LAST ? 'post' : h < 0.6 ? 'post' : h < 0.76 ? 'fallen' : h < 0.9 ? 'wrapped' : 'trestle';
     why[what] = (why[what] ?? 0) + 1;
-    if (what === 'bowl') K.bowl(X, Y, i === 33 ? 0.92 : 0.66);
-    else if (what === 'fallen') { K.fallen(X, Y, i * 3 + j * 7); K.ink(X + 0.5, Y + 0.5, 0.45); }
+    if (what === 'fallen') { K.fallen(X, Y, i * 3 + j * 7); K.ink(X + 0.5, Y + 0.5, 0.45); }
     else if (what === 'wrapped') K.wrapped(X, Y, i + j);
     else if (what === 'trestle') { K.trestle(X, Y); K.ink(X + 0.4, Y + 0.6, 0.4); }
     else for (const f of K.posts(X, Y, i * 3 + j * 7, r?.id ?? -1)) faces.push({ f });
