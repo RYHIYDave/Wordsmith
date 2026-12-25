@@ -12,7 +12,7 @@ reaches the picture: no render is shown, only `paint.py`'s dots.
 - `passes.npz`: `id` (r = stuff / 32, g = its own tone / 2 + .5, b = depth / 100), `wat` (the water and how near a shore), `n` normals, `ao`, `key` (the
   hard light from the upper left with its shadows), `glow` (his eye's light on things), `wglow` (the same on the water, with the shadows of arms and teeth).
 - STUFFS: 1 hide, 2 moss, 3 spots, 4 gum, 5 flesh of the mouth, 6 7 8 a tooth's root, ivory, middle, 9 tongue, 10 lids and feelers, 11 the lid's edge,
-  12 white, 13 iris, 14 slit, 15 veins, 16 an arm's hide, 17 its belly, 18 19 a sucker and its cup, 20 slime, 21 wood, 22 iron, 23 cloth, 24 lily leaf,
+  12 white, 13 iris, 14 slit, 15 veins, 16 an arm's hide, 17 its belly, 18 19 a sucker's rim and its hollow (one row, on the arm's inner side), 20 slime, 21 wood, 22 iron, 23 cloth, 24 lily leaf,
   25 reed, 26 stone, 27 moss on stone, 28 the sky in the water, 29 water.
 - `paint.py`: RAMP = nine inks a stuff, all of them the swamp's own (src/art/fen_anew.ts); `t` the tone out of the dusk, the hollows and the stuff's own
   drawing, smoothed inside each stuff (`sg`) into clean patches; `g`, `gw` his eye's light in hard steps (GLOW on things, LIT on water: deep green far off,
@@ -41,7 +41,7 @@ The approved head is bent into his poses, not built again. `raw` is a directory 
 - NO THROWN WATER STANDS ROUND HIM: he lifts it (`heave` in eye_feast_draw.gd, `hill` in fen_water.gd) and it runs off him along his folds (eye_painted.gdshader `stream`:
   each dot is asked back up the way its water came, by `lays`); by him and his arm lies no foam: RINGS of light run out over the water (fen_water.gd, `rings`; eye_feast_draw.gd, `ring`).
 - The wave is modelled (water.py; group `surge`: 0 to 8 the great one, 9 to 11 it falls on: shut, at half its height, at a third; 12 to 16 the front that runs over the stone); only the film of water on the paving is a shader
-  (act1/fen_sheet.gdshader). What runs out of his eye (`peel`: his wound, then the empty bag) is
+  (act1/fen_sheet.gdshader). NO FOAM: strokes run along the wave (`BREAKS`: where it falls first); a front is dark, with one broken line of light. What runs out of his eye (`peel`: his wound, then the same eye emptied, its lids half sunk over the hole) is
   act1/eye_feast_gush.gdshader, the flood eye_feast_room.gdshader, what stands in it eye_feast_shin.gdshader; one amber for all three: eye_amber.gdshaderinc.
 - `br: 1` in the manifest: that file is packed with Brotli, no longer Zstandard (sea.bin and limb.bin too). Together they must stay under 14 MB: tests/eye_feast.test.ts.
 - limb.bin holds each point once, then the triangles in their order (pack.py `limbs`; eye_feast_draw.gd `_meshes`).
