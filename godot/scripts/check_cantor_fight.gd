@@ -166,7 +166,7 @@ func _to_the_wall(b) -> Vector2:
 	var R = b.h2
 	if R == null or R.act != null or not R.singers.is_empty() or int(R.tally.get("own_face", [0, 0])[0]) > 0 or float(R.cds[Rules.SHOUT]) > 5.0:
 		_wall_at = Vector2.INF if R != null and R.act == null else _wall_at
-		return Vector2.ZERO
+		return _to_the_middle(b)
 	var F = Fx.of(b)
 	if _wall_at == Vector2.INF:
 		var best := INF
@@ -175,13 +175,31 @@ func _to_the_wall(b) -> Vector2:
 			var wall: float = F.wall_from(F.mid, f, 12.0)
 			if wall == INF or wall < 2.0:
 				continue
-			var at: Vector2 = F.mid + f * (wall - 1.3)
-			if M.map.fits(at.x, at.y, 0.4) and at.distance_to(h.world) < best:
-				best = at.distance_to(h.world)
+			var at: Vector2 = F.mid + f * (wall - 0.65)
+			# (a wall behind or beside, never the near rim: the shout runs across the picture, whole, and one sees what it breaks)
+			if f.x + f.y > 0.15:
+				continue
+			var cost: float = at.distance_to(h.world) + 6.0 * (1.0 - absf(f.x - f.y) / 1.4143)
+			if M.map.fits(at.x, at.y, 0.4) and cost < best:
+				best = cost
 				_wall_at = at
 	if _wall_at == Vector2.INF:
 		return Vector2.ZERO
 	return Vector2.INF if h.world.distance_to(_wall_at) < 0.3 else _wall_at - h.world
+
+
+## (between his moves he leads him off the near rim: the ground fills the picture then)
+func _to_the_middle(b) -> Vector2:
+	var R = b.h2
+	if R == null or R.act != null:
+		return Vector2.ZERO
+	var up: Vector2 = Fx.of(b).mid + Vector2(-0.9, -0.9)
+	var low: float = ((h.world - up).x + (h.world - up).y) / 1.4143
+	var aside: float = ((h.world - up).x - (h.world - up).y) / 1.4143
+	if low > 0.8:
+		return Vector2(-1, -1) + (up - h.world).limit_length(1.0) * 0.5
+	# (nor off to one side of it)
+	return (up - h.world) if absf(aside) > 3.2 else Vector2.ZERO
 
 
 ## (his shout begun and a wall close behind the hero: he stands till the aim is taken, then slips aside)

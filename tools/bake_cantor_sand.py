@@ -10,20 +10,25 @@ src = src.replace("S = sys.argv[1]\nA = json.load(open(f'{S}/act/actors.json'))"
 W, H = 220, 200
 def panel(seed): p = kit.Panel.__new__(kit.Panel); p.k = 1; p.W, p.H, p.w, p.h = W, H, W, H; p.R = random.Random(seed); p.seed = seed; p.dusk = 0; p.yy, p.xx = np.mgrid[0:H, 0:W].astype(np.float32); p.floor = np.ones((H, W), np.float32); p.lit = np.ones((H, W, 3), np.float32); p.H_ = np.zeros((H, W), np.float32); p.shade = np.zeros((H, W), np.float32); p.items = []; return p
 pics = {}
-def keep(name, im, ax, ay):
-    a = np.asarray(im).copy(); r, g, b = (a[..., i].astype(int) for i in range(3)); pk = (r > 170) & (g < 150) & (b > g - 25) & (r - g > 90); lum = np.clip((r + g + b) / 3 / 150, 0, 1.15)[..., None]; a[..., :3] = np.where(pk[..., None], np.clip(np.array([206, 158, 104]) * lum, 0, 255), a[..., :3]).astype(np.uint8)  # (its feet are sand too: no pink)
+def keep(name, im, ax, ay, lit=False):
+    a = np.asarray(im).copy(); r, g, b = (a[..., i].astype(int) for i in range(3)); pk = (r > 170) & (g < 150) & (b > g - 25) & (r - g > 90) & (not lit); lum = np.clip((r + g + b) / 3 / 150, 0, 1.15)[..., None]; a[..., :3] = np.where(pk[..., None], np.clip(np.array([206, 158, 104]) * lum, 0, 255), a[..., :3]).astype(np.uint8)  # (its feet are sand too: no pink)
     a[..., 3] = np.where(a[..., 3] > 200, 255, np.where(a[..., 3] > 90, 170, 0)); im = Image.fromarray(a); bb = im.getchannel('A').getbbox() or (0, 0, 2, 2); bb = (bb[0] // 2 * 2, bb[1] // 2 * 2, (bb[2] + 1) // 2 * 2, (bb[3] + 1) // 2 * 2); pics.setdefault(name, []).append((im.crop(bb), ax - bb[0], ay - bb[1]))
 def dust(p): im = Image.new('RGBA', (W, H)); [im.alpha_composite(a[0]) for _, k, a in sorted(p.items, key=lambda q: q[0]) if k == 'im' and a[0].size == (W, H)]; return im
 X, Y = 110, 170
-# THE GROUND BURSTS (cantor_sheets.py): a torn sheet leaning as it is thrown: toward or away from us, half across, across the picture (to the right; the game turns it over); two of
-# each, nine moments (18 a second). THE FRONT OF HIS VOICE, a piece of it, breaking the way it runs on the screen (to the left, neither, to the right); two of each, five moments
-import cantor_sheets as sheets
+# THE GROUND BURSTS (cantor_plumes.py): a root out of a lit ring, a head that rolls over, thrown toward or away from us, half across, across the picture (to the right; the game turns
+# it over); three different ones, fourteen moments (18 a second). THE FRONT OF HIS VOICE, a piece of it, breaking the way it runs on the screen (to the left, neither, to the right); two of each, five moments
+import cantor_sheets as sheets, cantor_plumes as plumes
 for d in range(3):
-    for v in range(2):
-        for i in range(9): keep(f'burst{d}{v}', sheets.burst(d / 2, v, i), sheets.X, sheets.Y)
+    for v in range(3):
+        for i in range(plumes.FRAMES): keep(f'burst{d}{v}', plumes.plume(d / 2, v, i), plumes.X, plumes.Y, True)
 for li, lean in enumerate((-0.72, 0.14, 0.72)):
     for v in range(2):
         for i in range(5): keep(f'front{li}{v}', sheets.front(lean, v, i), sheets.X, sheets.Y)
+        # (his shout's: as high as he is)
+        for i in range(5): keep(f'crest{li}{v}', plumes.crest(lean, v, i), plumes.X, plumes.Y, True)
+# WHAT IS LEFT OF HIM: slivers of his pipes, scraps of his robe
+for i in range(6): keep('splinter', plumes.splinter(i), plumes.X, plumes.Y, True)
+for i in range(5): keep('rag', plumes.rag(i), plumes.X, plumes.Y, True)
 def stone(name, w, h, seed, lean=0.0):
     p = panel(seed); p.stone(X, Y, w, h, seed, lean, up=1); im = Image.new('RGBA', (W, H)); s, x, y = p.items[-1][2]; im.paste(s, (int(x), int(y) + 1), s); keep(name, im, X, Y)
 for i, (w, h, s) in enumerate(((58, 44, 3), (52, 46, 8), (60, 38, 12), (50, 42, 21))): stone('stone', w, h, s, 0.05)

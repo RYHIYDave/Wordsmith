@@ -218,8 +218,13 @@ static func _load() -> void:
 
 ## As his fight begins: the ground he sings on, its middle, where its rock is.
 func begin(who, by) -> void:
-	if m != null:
+	if m != null and is_instance_valid(m) and not m.dead:
 		return
+	if m != null:
+		# (what was left of the one before is swept up)
+		things = []
+		over = false
+		sunk = false
 	_load()
 	m = who
 	rules = by
@@ -442,7 +447,15 @@ func burst(at: Vector2, wait := 0.0, k := 1.0, way := Vector2.ZERO) -> void:
 	var sx := (way.x - way.y) / maxf(0.01, way.length()) if way != Vector2.ZERO else 0.0
 	var turned := sx < 0.0 if absf(sx) > 0.05 else randi() % 2 == 0
 	var across := 0 if absf(sx) < 0.4 else (1 if absf(sx) < 1.0 else 2)
-	things.append({"kind": "burst", "at": at, "t": -wait, "dur": 0.43, "v": across * 10 + randi() % 2, "k": k, "flip": turned})
+	things.append({"kind": "burst", "at": at, "t": -wait, "dur": 0.78, "v": across * 10 + _kind(), "k": k, "flip": turned})
+
+
+## (three kinds of them, never the same twice running)
+var _last_kind := 0
+
+func _kind() -> int:
+	_last_kind = (_last_kind + 1 + randi() % 2) % 3
+	return _last_kind
 
 
 func _chips(at: Vector2, n: int, far: float) -> void:
@@ -519,6 +532,20 @@ func sun_goes() -> void:
 func ends() -> void:
 	over = true
 	sunk = false
+
+
+## WHAT IS LEFT OF HIM, `at`: the splinters of his pipes and scraps of his robe come down all round and stay; the bell lies at `bell`, tolls once more after `tolls` seconds, and
+## rings of sand run out from it and lie.
+func remains(at: Vector2, bell_at: Vector2, breaks: float, tolls: float) -> void:
+	var n := 0
+	for i in 44:
+		var to := at + Vector2.from_angle(TAU * _h(i, 21.0)) * (0.5 + 2.5 * sqrt(_h(i, 22.0)))
+		if n >= 24 or not bare_rock(to) or to.distance_to(bell_at) < 0.55:
+			continue
+		var rag := n % 3 == 2
+		things.append({"kind": "left", "at": at, "to": to, "t": -breaks, "dur": 1e9, "pic": "rag" if rag else "splinter", "i": n / 3 if rag else n, "up": 40.0 + 70.0 * _h(i, 23.0), "secs": 0.5 + 0.5 * _h(i, 24.0), "flip": _h(i, 25.0) > 0.5})
+		n += 1
+	things.append({"kind": "last", "at": bell_at, "t": -tolls, "dur": 1e9})
 
 
 ## FOUR SINGERS under the canyon's wall, the deepest at its left end as one sees it: each on a stone.
@@ -624,11 +651,20 @@ func _one(q: Dictionary, dt: float) -> void:
 	match str(q["kind"]):
 		"burst":
 			if t >= 0.0:
-				_show.append(["burst%02d" % q["v"], mini(8, int(t * 18.0)), at, 0.0, q["flip"], q["k"], 1.0])
+				_show.append(["burst%02d" % q["v"], mini(13, int(t * 18.0)), at, 0.0, q["flip"], q["k"], 1.0])
 		"chip":
 			var up: float = float(q["up"]) * t - 330.0 * t * t
 			if up > -2.0:
 				_show.append(["bit", q["i"], at + q["v"] * t, maxf(0.0, up), false, 1.0, 1.0])
+		"left":
+			if t >= 0.0:
+				var u: float = minf(1.0, t / float(q["secs"]))
+				_show.append([q["pic"], q["i"], at.lerp(q["to"], u), 4.0 * u * (1.0 - u) * float(q["up"]) + 60.0 * (1.0 - u) * (1.0 - u), (int(t * 12.0) % 2 == 0) != q["flip"] if u < 1.0 else q["flip"], 1.0, 1.0])
+		"last":
+			if t >= 0.0:
+				# (out quickly, then slower, and there they lie)
+				var r := 0.7 + 4.4 * (1.0 - exp(-t * 1.5))
+				_ask("last", ARCS, at, r + 0.6, {"a": Vector4(r, 0.62, minf(8.0, floorf((r - 0.5) / 0.62)), 4.0), "k": 0.62 + 0.38 * exp(-t * 0.8)})
 		"rings":
 			_ask("rings", ARCS, at, 3.4, {"a": Vector4(minf(2.7, 0.9 + t * 6.0), 0.36, 5.0, 4.0), "k": clampf((1.5 - t) * 1.4, 0.0, 1.0)})
 		"answer":
@@ -641,7 +677,7 @@ func _one(q: Dictionary, dt: float) -> void:
 				var r: float = q["r"]
 				_jump(clampf(u / 0.5, 0.0, 1.0) * 0.9, 5 + int(r * 5.0), func(i): return at + Vector2.from_angle(TAU * _h(i, 1.0 + float(q["seed"]))) * r * sqrt(_h(i, 2.0)))
 			if t + dt >= float(q["dur"]):
-				burst(at, 0.05 * randf(), clampf(0.42 + float(q["r"]) * 0.55, 0.5, 1.05), at - m.world if is_instance_valid(m) else Vector2.ZERO)
+				burst(at, 0.14 * randf(), clampf(0.42 + float(q["r"]) * 0.55, 0.5, 1.05), at - m.world if is_instance_valid(m) else Vector2.ZERO)
 				if _h(float(q["seed"]), 3.0) > 0.6:
 					_chips(at, 2, 1.0)
 		"voice":
@@ -653,10 +689,10 @@ func _one(q: Dictionary, dt: float) -> void:
 
 
 ## THE FRONT, a piece of it at `p`, running the way `f`: leaning as it runs on the screen.
-func _front(p: Vector2, f: Vector2, i: int, k := 1.0) -> void:
+func _front(p: Vector2, f: Vector2, i: int, k := 1.0, crest := false) -> void:
 	var sx := f.x - f.y
 	var lean := 0 if sx < -0.45 else (2 if sx > 0.45 else 1)
-	_show.append(["front%d%d" % [lean, i % 2], int(clock * 14.0 + i * 2.0) % 5, p, 0.0, false, k * (0.86 + 0.28 * _h(i, 9.0)), 1.0])
+	_show.append([("crest%d%d" if crest else "front%d%d") % [lean, i % 2], int(clock * 14.0 + i * 2.0) % 5, p, 0.0, false, k * (0.86 + 0.28 * _h(i, 9.0)), 1.0])
 
 
 ## HIS SHOUT: out to the wall; what it breaks; back again.
@@ -682,7 +718,8 @@ func _voice(q: Dictionary, dt: float, h: Vector2) -> void:
 			if not bare_rock(p):
 				q["ends"][slot] = r
 				continue
-			_front(p, f.rotated(g), i, clampf(0.55 + r * 0.16, 0.5, 1.15))
+			# (as high as he is, two strides from his mouth)
+			_front(p, f.rotated(g), i, clampf(0.5 + r * 0.2, 0.5, 1.0), true)
 		# (from where he stands, not from his mouth: one close against him is struck too)
 		var d := h - (at - f * 0.7)
 		var l := d.length() - 0.7
@@ -725,7 +762,7 @@ func _voice(q: Dictionary, dt: float, h: Vector2) -> void:
 	for i in n2 + 1:
 		var p := o - f.rotated(half2 * (2.0 * i / n2 - 1.0)) * r2
 		if bare_rock(p):
-			_front(p, -f, i, (0.75 if strong else 0.6) * maxf(0.4, k))
+			_front(p, -f, i, (0.72 if strong else 0.55) * maxf(0.4, k), true)
 	_ask("back", ARCS, o, r2 + 0.6, {"way": -f, "a": Vector4(r2 - 0.4, 0.6, 8.0, half2), "k": k})
 	var d2 := h - o
 	if absf(angle_difference(d2.angle(), base + PI)) <= half2 and d2.length() >= r1 - 0.35 and d2.length() <= r2 + 0.3:

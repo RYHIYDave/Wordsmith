@@ -69,6 +69,7 @@ const SWELL := 0.55
 const RISES := 0.9
 const HELD := 1.7
 const BREAKS := 1.35
+const TOLLS := 2.35
 ## (the four voices, low to high: each one note)
 const NOTES := [0.6, 0.75, 0.9, 1.12]
 
@@ -503,6 +504,10 @@ func died(m) -> void:
 	if own("end"):
 		heard(m, "end", 1.0, HELD - BREAKS)
 	m.get_tree().create_timer(BREAKS).timeout.connect(func() -> void: if is_instance_valid(m): preload("res://scripts/boss_voices.gd").cry(m, "death"))
+	# (what is left of him: the bell lies where his picture lays it, src/art/cantor_anew_moves.ts BELL_ROLL; it tolls once more)
+	var hand := hand_of(true, m.face, m.art)
+	F.remains(m.world, beside(m.world, m.face, hand, 0.36, 0.97), BREAKS, TOLLS)
+	m.get_tree().create_timer(TOLLS).timeout.connect(func() -> void: if is_instance_valid(m): heard(m, "bell_lands", 1.0, 0.0, -5.0))
 	for o in singers:
 		if is_instance_valid(o) and not o.dead:
 			o.life = 1.0

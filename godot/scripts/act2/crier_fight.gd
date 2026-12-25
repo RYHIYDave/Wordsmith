@@ -601,7 +601,8 @@ func _lands(m, hero) -> void:
 ## Under it: he goes nowhere, but his arm is free.
 func _shut_in(m, dt: float, hero) -> void:
 	shut_t += dt
-	hero.world = bell + (hero.world - bell).limit_length(0.42)
+	# (in its middle: one sees him whole in it)
+	hero.world = bell + (hero.world - bell).limit_length(maxf(0.12, 0.42 - shut_t * 1.6))
 	if not hero.alive:
 		_let_out()
 

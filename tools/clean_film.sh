@@ -6,7 +6,7 @@
 KIND=$1; OUT=$(realpath -m "$2"); shift 2; cd "$(dirname "$0")/../godot"; mkdir -p "$OUT"; RUN=$OUT/raw; mkdir -p "$RUN"
 NEW="--barefilm=1 --newfights=1 --placesanew=all --bossintros=1 --heroes6=1 --heroes6open=1 --swipeholdall=1 --paintedmoves=1 --heroglowbehind=1 --swipetrue=1 --fireanew=1 --cardstrue=1 --talentstrue=1 --heroedge=1 --crowdblows=1 --warrioranew=1 --warriormoves=1 --citysmall=1 --citytwo=1"
 case $KIND in
-  crier) A="--only=crierfight --what=play --hand=film --cls=cleric --asfilm=1 --crierintro=1";;
+  crier) A="--only=crierfight --what=play --hand=film --cls=warrior --asfilm=1 --crierintro=1";;
   cantor) A="--only=cantorfights --what=film --cls=ranger";;
   pair) A="--only=pairpainted --what=fight --hero=warrior --hand=film";;
 esac

@@ -242,6 +242,7 @@ func _film() -> void:
 	var held := 0.0
 	var draws := 0.0
 	Bare.mark("fight")
+	print("CRF AT he %s, the hero %s, the middle %s" % [boss.world, h.world, M.map.area("boss") if M.map.has_method("area") else ""])
 	print("CRF FROM %d: his life %d, the hero's %d, his words %s" % [Engine.get_process_frames(), boss.life, full, boss.words])
 	while t < secs and is_instance_valid(boss) and not boss.dead and h.alive:
 		await _frame()
@@ -529,6 +530,14 @@ func _play(dt: float) -> void:
 		h.auto_attack = d < reach + 1.6
 		h.auto_whirl = h.auto_attack and not _filmed() and (not h.cls in ["necromancer", "assassin", "gladiator", "cleric", "spellslinger", "cannoneer"] or Engine.get_process_frames() % 120 < 24)
 		return
+	# (a film: the fight is led to the middle of the square, free paving on all sides of him: the hero draws him after)
+	if Bare.ON and F.move in ["", "toll"] and boss.world.distance_to(_mid()) > (1.7 if _leading else 2.8) and (F.move == "" or F.t > 0.95 or d > 3.0):
+		_leading = true
+		var on: Vector2 = (_mid() - boss.world).normalized()
+		_go(_mid() + on * 1.6 - p)
+		h.auto_attack = d < 2.3
+		return
+	_leading = false
 	# (near: beside him, in a film never between him and the camera)
 	if clever and _filmed() and F.move in ["", "ears", "tossed", "onback", "beat", "still"]:
 		var a := Vector2(1, -1).normalized()
@@ -540,6 +549,14 @@ func _play(dt: float) -> void:
 		h._turn(to.normalized())
 	h.auto_attack = d < 2.3
 	h.auto_whirl = d < 2.0 and not _filmed() and (not h.cls in ["necromancer", "assassin", "gladiator", "cleric", "spellslinger", "cannoneer"] or Engine.get_process_frames() % 120 < 24)
+
+
+## (the drain in the middle of his square, and a little nearer to us)
+var _leading := false
+
+func _mid() -> Vector2:
+	var q: PackedStringArray = str(M._arg("mid")).split(",")
+	return Vector2(float(q[0]), float(q[1])) if q.size() == 2 else boss.world
 
 
 ## Out of it at a leap: her swipe as it is today; in a film a plain roll.

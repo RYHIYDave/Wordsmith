@@ -69,6 +69,7 @@ var _rock := 0.0
 var _cut: Sprite2D = null
 var _cracks: Array = []
 var _shut := 0.0
+var _hero_z: Array = []
 var _glints: Array = []
 var _shiver := 0.0
 var _panes: Array = []
@@ -126,8 +127,8 @@ func _ready() -> void:
 	Kit.hang = _hangs
 	m.mgr.sfx.mix = F.UNDER
 	var g := Gradient.new()
-	g.offsets = PackedFloat32Array([0.0, 0.03, 0.055, 0.1, 1.0])
-	g.colors = PackedColorArray([Color(0.02, 0.02, 0.05, 0.0), Color(0.02, 0.02, 0.05, 0.12), Color(0.02, 0.02, 0.05, 0.5), Color(0.02, 0.02, 0.05, 0.8), Color(0.02, 0.02, 0.05, 0.84)])
+	g.offsets = PackedFloat32Array([0.0, 0.018, 0.034, 0.07, 1.0])
+	g.colors = PackedColorArray([Color(0.02, 0.02, 0.05, 0.0), Color(0.02, 0.02, 0.05, 0.3), Color(0.02, 0.02, 0.05, 0.66), Color(0.02, 0.02, 0.05, 0.84), Color(0.02, 0.02, 0.05, 0.87)])
 	_dark = GradientTexture2D.new()
 	_dark.gradient = g
 	_dark.fill = GradientTexture2D.FILL_RADIAL
@@ -250,6 +251,17 @@ func shut_in(on: bool) -> void:
 		_cut = null
 	if _bell != null:
 		_bell.visible = not on
+	# (he himself stands over the dark, whole: his own glow is all the light there is)
+	var hero = m.mgr.hero
+	if hero != null and is_instance_valid(hero):
+		if on:
+			_hero_z = [hero.z_index, hero.z_as_relative]
+			hero.z_as_relative = false
+			hero.z_index = 6
+		elif not _hero_z.is_empty():
+			hero.z_index = _hero_z[0]
+			hero.z_as_relative = _hero_z[1]
+			_hero_z = []
 
 
 # --- stones, clangs ---
@@ -423,12 +435,14 @@ func carpet_out(from: Vector2, to: Vector2, speed: float) -> void:
 	# (how it comes to lie: a crease here and there, none quite square to it; and, once it has been pulled, great wrinkles)
 	var d := 0.7
 	while d < from.distance_to(to):
-		_rug["creases"].append([d, randf_range(-0.35, 0.35), randf_range(3.0, 7.0), randf_range(0.09, 0.16)])
-		d += randf_range(0.8, 1.9)
+		_rug["creases"].append([d, randf_range(-0.45, 0.45), randf_range(2.0, 6.0), randf_range(0.08, 0.2), 1.0 if randf() < 0.5 else -1.0, randf_range(0.7, 2.6)])
+		d += randf_range(0.9, 2.6)
 	d = 0.3
 	while d < from.distance_to(to):
-		_rug["folds"].append([d, randf_range(-0.5, 0.5), randf_range(8.0, 19.0), randf_range(0.14, 0.27)])
-		d += randf_range(0.5, 1.05)
+		# (no two alike: a great one, a low one, a small one)
+		var big := randf()
+		_rug["folds"].append([d, randf_range(-0.6, 0.6), 6.0 + 18.0 * big * big + 3.0 * randf(), 0.12 + 0.24 * big, 1.0 if randf() < 0.5 else -1.0, randf_range(0.8, 3.2)])
+		d += 0.45 + 0.9 * big + 0.4 * randf()
 
 
 func carpet_goes(secs: float) -> void:
@@ -1018,12 +1032,17 @@ func _crest(q: Dictionary) -> void:
 ## HIS CARPET: a runner of heavy red cloth that LIES on the paving, as everything lies here, seen from above: a gold band down either side, a fringe, worn grey down its middle
 ## where he has walked it. It is laid in flat pieces, each of one tone by how it leans to the light. What rises in it is cloth: a crease, or the fold that runs along it when
 ## it is pulled: light on the side toward the light, dark behind, its shadow on the stones.
-const CLOTH: Array[Color] = [Color("#1c0a1c"), Color("#341026"), Color("#501a30"), Color("#6e2638"), Color("#8c3842"), Color("#a85450"), Color("#c07868")]
-const BAND: Array[Color] = [Color("#2a1820"), Color("#452a28"), Color("#664630"), Color("#8c683a"), Color("#b08c4c"), Color("#ceb070"), Color("#e6d4a0")]
-const WORN: Array[Color] = [Color("#20101e"), Color("#3a1c2a"), Color("#563036"), Color("#744644"), Color("#906056"), Color("#aa7e6e"), Color("#c49e8a")]
-## (across it: from, to, which of the three)
-const ACROSS := [[-1.0, -0.9, 0], [-0.9, -0.74, 1], [-0.74, -0.68, 3], [-0.68, -0.34, 0], [-0.34, 0.0, 2], [0.0, 0.34, 2], [0.34, 0.68, 0], [0.68, 0.74, 3], [0.74, 0.9, 1], [0.9, 1.0, 0]]
+## (as his drawn page has it: one red in three tones, wine in the hollows, scarlet, a lighter red only on the crest of a fold; gold in the border and nowhere else)
+const CLOTH: Array[Color] = [Color("#3a0a1c"), Color("#4a0e20"), Color("#8e1a2a"), Color("#a01f2e"), Color("#a01f2e"), Color("#cc3a40"), Color("#cc3a40")]
+const BAND: Array[Color] = [Color("#4a2410"), Color("#6e3e14"), Color("#a4691c"), Color("#c88a28"), Color("#dca236"), Color("#ecbc50"), Color("#ecbc50")]
+## (across it: from, to, which of the two)
+const ACROSS := [[-1.0, -0.94, 0], [-0.94, -0.84, 1], [-0.84, -0.4, 0], [-0.4, 0.0, 0], [0.0, 0.4, 0], [0.4, 0.84, 0], [0.84, 0.94, 1], [0.94, 1.0, 0]]
 const STEP := 0.16
+
+## (a fold may run out before it is at the other edge: c[4] the edge it starts from, c[5] how far across it goes, 0 to 2)
+func _runs_out(c: Array, u: float) -> float:
+	return clampf((float(c[5]) - absf(u - float(c[4]))) * 1.7, 0.0, 1.0) if c.size() > 5 else 1.0
+
 
 ## How high it is lifted, picture dots, `d` tiles along it and `u` across (-1 to 1).
 func _rises(d: float, u: float, L: float) -> float:
@@ -1031,7 +1050,7 @@ func _rises(d: float, u: float, L: float) -> float:
 	for c in _rug["creases"]:
 		var x: float = (d - c[0] - c[1] * u) / c[3]
 		if absf(x) < 2.4:
-			up += c[2] * exp(-x * x)
+			up += c[2] * exp(-x * x) * _runs_out(c, u)
 	var pull: float = _rug["pull"]
 	if pull >= 0.0:
 		var e: float = d if _rug["near"] else L - d
@@ -1039,7 +1058,7 @@ func _rises(d: float, u: float, L: float) -> float:
 		for c in _rug["folds"]:
 			var x: float = (e - c[0] - c[1] * u) / c[3]
 			if absf(x) < 2.4:
-				up += c[2] * exp(-x * x) * clampf((at - c[0]) * 1.4, 0.0, 1.0)
+				up += c[2] * exp(-x * x) * clampf((at - c[0]) * 1.4, 0.0, 1.0) * _runs_out(c, u)
 		if at < L + 1.0:
 			var x: float = e - at - 0.12 * u
 			up += 50.0 * exp(-pow(x / (0.3 if x > 0.0 else 0.62), 2.0))
@@ -1118,22 +1137,19 @@ func _lay_rug(f: Vector2, L: float, out: float, a: float) -> Array:
 		var a0: Vector2 = o + F2 * where.call(i)
 		var a1: Vector2 = o + F2 * where.call(i + 1)
 		var slope: float = (high.call(i + 1, 0.0) - high.call(i, 0.0)) / (STEP * 39.2)
-		var light: float = 2.75 - slope * lean * 5.2 + 0.05 * float(high.call(i, 0.0))
+		# (scarlet where it lies; a side that turns from the light is wine; the crest of a fold alone is lighter)
+		var top: float = high.call(i, 0.0)
+		var light: float = 3.4 - slope * lean * 5.0 + (1.6 if top > 7.0 and absf(slope) < 0.34 else 0.0)
 		# (where it goes down away from whoever looks there is nothing of it to see but its back)
 		for b in ACROSS:
 			var u0: float = b[0]
 			var u1: float = b[1]
-			var tone := light + 0.5 * (h(i / 3, int(u0 * 10.0) + 31) - 0.5)
+			var tone := light
 			var R: Array[Color] = CLOTH
 			match int(b[2]):
 				1:
 					R = BAND
-					tone += 0.8 if (i / 2) % 3 else -0.4
-				2:
-					R = WORN if h(i / 4, int(u0 * 10.0) + 61) > 0.24 else CLOTH
-					tone += 0.35
-				3:
-					tone -= 1.6
+					tone += 0.4
 			var c := R[clampi(int(roundf(tone)), 0, 6)]
 			quad.call(a0 + S2 * u0 - Vector2(0, high.call(i, u0)), a1 + S2 * u0 - Vector2(0, high.call(i + 1, u0)), a1 + S2 * u1 - Vector2(0, high.call(i + 1, u1)), a0 + S2 * u1 - Vector2(0, high.call(i, u1)), c)
 		# (its near edge, as thick as it is, and under a fold the dark)
@@ -1178,7 +1194,7 @@ func _roll(d: float, r: float, z: float, a: float) -> void:
 			continue
 		var light: float = cos(am) * f.dot(Vector2(-0.13, 0.71)) + sin(am) * 0.68
 		var k := clampi(int(roundf(2.2 + 2.6 * light)), 0, 5)
-		for b in [[-1.0, -0.9, CLOTH], [-0.9, -0.74, BAND], [-0.74, 0.74, WORN if (i + int(turned * 2.0)) % 5 == 0 else CLOTH], [0.74, 0.9, BAND], [0.9, 1.0, CLOTH]]:
+		for b in [[-1.0, -0.94, CLOTH], [-0.94, -0.84, BAND], [-0.84, 0.84, CLOTH], [0.84, 0.94, BAND], [0.94, 1.0, CLOTH]]:
 			_quad(self, [on.call(b[0], a0), on.call(b[1], a0), on.call(b[1], a1), on.call(b[0], a1)], Color((b[2] as Array)[k], a))
 	# (its end, wound)
 	var end := 1.0 if S2.y > 0.0 else -1.0
@@ -1486,10 +1502,18 @@ func _draw_night() -> void:
 		return
 	var o := px(F.bell, 34.0)
 	_night.draw_texture_rect(_dark, Rect2(o - Vector2(1700, 1700), Vector2(3400, 3400)), false, Color(1, 1, 1, _shut))
+	# (what glows on a friend is cyan: his own light on the stones, in steps, strongest at his feet)
+	var foot := px(m.mgr.hero.world)
+	for q in [[46.0, 0.10], [34.0, 0.13], [22.0, 0.17]]:
+		var pts := PackedVector2Array()
+		for i in 28:
+			var an := TAU * i / 28.0
+			pts.append(foot + Vector2(cos(an), sin(an) * 0.5) * float(q[0]) * (0.94 + 0.1 * h(i, int(q[0]))))
+		_night.draw_colored_polygon(pts, Color(0.3, 0.9, 0.95, float(q[1]) * _shut))
 
 
-## Under the great bell: dark all round but for the hero's own glow; the bell's edge; the cracks his blows have made, and light in them.
-func _inside(V: Rect2) -> void:
+## Under the great bell: dark all round but for the hero's own glow, on him and on the stones round his feet; the bell's edge; the crack his blows have made.
+func _inside(_V: Rect2) -> void:
 	var e := px(F.bell)
 	var R := 34.0 * 1.0
 	var c := Color(0.6, 0.76, 0.66, 0.9 * _shut)
@@ -1501,37 +1525,51 @@ func _inside(V: Rect2) -> void:
 		var an := PI * i / 16.0
 		rim.append(e + Vector2(cos(an) * R, sin(an) * R * 0.5))
 	_air.draw_polyline(rim, Color(GOLD[3], 0.9 * _shut), 3.0)
+	# (his blows on the one spot: one crack in the bell's wall, the light of the square through it, a piece longer with each)
+	var share := 0.0
 	for q in _cracks:
-		if F.spot == null or absf((q[0] as Vector2).angle_to(F.spot)) > 1.0:
-			continue
-		var w := Iso.to_screen(q[0].x, q[0].y).normalized()
-		var at := e + Vector2(w.x * 24.0, w.y * 10.0 - 34.0)
-		for i in 3:
-			var an: float = TAU * h(q[2], i)
-			var p := at
-			for j in 3:
-				var n := p + Vector2.from_angle(an + (h(q[2] + j, i + 5) - 0.5) * 1.6) * (4.0 + 6.0 * float(q[1]))
-				_air.draw_line(p, n, Color(0.75, 1.0, 1.0, _shut), 2.0)
-				p = n
+		if F.spot != null and absf((q[0] as Vector2).angle_to(F.spot)) <= 1.0:
+			share = maxf(share, float(q[1]))
+	if share > 0.0:
+		_crack(e, share)
 
 
-## The Hush goes up out of him: one torn grey shape, thin where it leaves his mouth, wide under the sky.
+func _crack(e: Vector2, share: float) -> void:
+	var w := Iso.to_screen(F.spot.x, F.spot.y).normalized()
+	var s := 1.0 if w.x >= 0.0 else -1.0
+	# (up and down the wall from where he strikes, along its bow; at each step a jag)
+	var wall := func(y: float) -> float: return s * (20.5 + 9.5 * pow(clampf((60.0 - y) / 60.0, 0.0, 1.0), 1.6))
+	var from := 30.0 - 24.0 * share
+	var to := 32.0 + 27.0 * share
+	var L := PackedVector2Array()
+	var R := PackedVector2Array()
+	var n := 9
+	for i in n + 1:
+		var y := lerpf(from, to, float(i) / n)
+		var thick: float = (0.8 + 5.2 * share) * sin(PI * (0.08 + 0.84 * i / n)) * (0.6 + 0.8 * h(i, 91))
+		var x: float = wall.call(y) - s * (3.0 + 4.0 * h(i, 92)) + (2.6 if i % 2 else -2.6)
+		L.append(e + Vector2(x - thick * 0.5, -y))
+		R.append(e + Vector2(x + thick * 0.5, -y))
+	for i in n:
+		_quad(_air, [L[i] - Vector2(2, 0), R[i] + Vector2(2, 0), R[i + 1] + Vector2(2, 0), L[i + 1] - Vector2(2, 0)], Color(0.95, 0.62, 0.26, 0.55 * _shut))
+	for i in n:
+		_quad(_air, [L[i], R[i], R[i + 1], L[i + 1]], Color(1.0, 0.93, 0.74, _shut))
+	# (and what falls in through it, on the stones at his feet)
+	_quad(_air, [e + Vector2(s * 20.0, -3), e + Vector2(s * 22.0, 3), e + Vector2(s * (18.0 - 26.0 * share), 8), e + Vector2(s * (18.0 - 22.0 * share), 1)], Color(1.0, 0.85, 0.55, 0.3 * share * _shut))
+
+
+## The Hush goes up out of him: a tall torn column that widens under the sky, its lobes rolling outward (tools/crier_hush.py); it tears off and drifts away.
+const HUSH_AT := {"w": 260, "h": 380, "x": 96.0, "y": 372.0, "cols": 7, "n": 21, "fps": 8.0}
+static var _hush_tex: Texture2D = null
+
 func _pours() -> void:
 	var s: float = m._dead_for
-	var a := clampf(s / 0.25, 0.0, 1.0) * clampf((2.6 - s) / 0.9, 0.0, 1.0)
+	if _hush_tex == null:
+		_hush_tex = load("res://assets/act2/crier_hush.png")
 	var L: Array = F.At.MOUTH["die"]
 	var q: Vector3 = L[mini(L.size() - 1, int(s * 12.0))]
-	var o := px(A1.beside(m.world, m.face, 1, q.x, q.y), q.z)
-	for k in 4:
-		var lf := PackedVector2Array()
-		var rt := PackedVector2Array()
-		for i in 15:
-			var u := i / 14.0
-			var y := -330.0 * u * minf(1.0, s * 2.4)
-			var w: float = (5.0 + 120.0 * pow(u, 1.5)) * [1.0, 0.76, 0.52, 0.26][k]
-			var mid := 26.0 * sin(u * 6.5 - s * 3.0) * u + 60.0 * u * u
-			var j := int(i - s * 9.0)
-			lf.append(o + Vector2(mid - w * (0.45 + 1.05 * h(j, 50 + k)), y))
-			rt.append(o + Vector2(mid + w * (0.45 + 1.05 * h(j, 60 + k)), y))
-		for i in 14:
-			_quad(_air, [lf[i], rt[i], rt[i + 1], lf[i + 1]], Color(HUSH[k], a * (1.0 - 0.5 * i / 14.0) * 0.9))
+	var o := px(A1.beside(m.world, m.face, 1, q.x, q.y), q.z).round()
+	var i := mini(int(HUSH_AT["n"]) - 1, int(s * float(HUSH_AT["fps"])))
+	var w: int = HUSH_AT["w"]
+	var h_: int = HUSH_AT["h"]
+	_air.draw_texture_rect_region(_hush_tex, Rect2(o - Vector2(HUSH_AT["x"], HUSH_AT["y"]), Vector2(w, h_)), Rect2((i % int(HUSH_AT["cols"])) * w, i / int(HUSH_AT["cols"]) * h_, w, h_))

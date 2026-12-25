@@ -340,7 +340,7 @@ func _fight() -> void:
 	var last: float = h.life
 	var stop := float(M._arg("stop")) if M._arg("stop") != "" else secs
 	var downs := 0
-	while t < minf(secs, stop) and after < (5.8 if Bare.ON else 4.6):
+	while t < minf(secs, stop) and after < (5.2 if Bare.ON else 4.6):
 		await _frame()
 		t += M.get_process_delta_time()
 		_clock(t)
@@ -506,6 +506,8 @@ func _play_new(_t: float) -> void:
 	if _plan.is_empty() and M._arg("plan") != "":
 		_plan = Array(M._arg("plan").split(","))
 	if D.at != _was_at:
+		if D.at == "net" and D._net.has("u"):
+			print("PAIRNET over the line of the middle by %.1f (less than 0: farther up the picture), aside %.1f" % [((h.world - D._mid).x + (h.world - D._mid).y) / 1.4143, ((h.world - D._mid).x - (h.world - D._mid).y) / 1.4143])
 		if D.at in ["to_line", "to_net"]:
 			_now = _plan.pop_front() if not _plan.is_empty() else ("her" if D.at == "to_line" else "through")
 		_was_at = D.at
@@ -689,6 +691,11 @@ func _never_idle() -> void:
 			return
 
 
+## (a film: the middle he leads them round, a little farther from the near rim than the hall's own)
+func _middle(D) -> Vector2:
+	return D._mid + (Vector2.ONE * -float(_arg_or("up", 0.9)) + Vector2(1, -1) * float(_arg_or("right", 0.0)) if Bare.ON and D.alone else Vector2.ZERO)
+
+
 ## (a film) She is worn down, and has not yet sewn his shadow or darned the ground: he goes for the other one till she has.
 func _spares(D) -> bool:
 	return Bare.ON and is_instance_valid(quill) and not quill.dead and quill.life < quill.max_life * float(_arg_or("spare", 0.3)) and not ("shadow sewn down" in D.told and "she darns it" in D.told)
@@ -728,7 +735,7 @@ func _beside(D, b) -> void:
 		s = float(b.h2.side())
 	elif absf((p - b.world).dot(l)) < 1.0:
 		# (either would do: the one toward the middle)
-		s = 1.0 if (D._mid - b.world).dot(l) >= 0.0 else -1.0
+		s = 1.0 if (_middle(D) - b.world).dot(l) >= 0.0 else -1.0
 	var spot: Vector2 = b.world + f * 0.9 + l * s * 2.0
 	var off := p - c
 	h._turn((b.world + f * 0.5 - p).normalized())
@@ -766,8 +773,8 @@ func _steps_out(D, b, q, dt: float) -> bool:
 	if p.distance_to(b.world) < 3.2 or p.distance_to(q.world) < 2.4:
 		_in_for += dt
 	# (the fight has gone off to one side: back to the middle of their ground, and they come after him)
-	if p.distance_to(D._mid) > 4.4 and _in_for > 0.8:
-		var on: Vector2 = D._mid + (D._mid - p).normalized() * 1.0
+	if p.distance_to(_middle(D)) > float(_arg_or("near", 4.4)) and _in_for > 0.8:
+		var on: Vector2 = _middle(D) + (_middle(D) - p).normalized() * 1.0
 		_in_for = 0.0
 		_out_to = on
 		_out_for = 1.8
@@ -787,7 +794,7 @@ func _steps_out(D, b, q, dt: float) -> bool:
 		var at: Vector2 = p + w * far
 		var clear := minf(at.distance_to(b.world), at.distance_to(q.world)) + 0.5 * minf(p.distance_to(b.world) + w.dot(p - b.world), p.distance_to(q.world) + w.dot(p - q.world))
 		# (in the open, and across the picture rather than up or down it)
-		var c := clear - 0.8 * at.distance_to(D._mid) + 0.5 * absf(w.x - w.y)
+		var c := clear - 0.8 * at.distance_to(_middle(D)) + 0.5 * absf(w.x - w.y)
 		if c > best:
 			best = c
 			_out_to = at
@@ -834,12 +841,12 @@ func _alone_play(D) -> void:
 			return
 	elif id in ["quill:swing", "quill:whirl"] and (id == "quill:whirl" or float(m.h2.act["t"]) < 0.75):
 		if d.length() < 3.6:
-			_go(d.normalized() + (D._mid - h.world).limit_length(1.0) * 0.7)
+			_go(d.normalized() + (_middle(D) - h.world).limit_length(1.0) * 0.7)
 		return
 	var least: float = m.r * 0.8 + 0.6
 	# (a film: he keeps to the side of it toward the middle of the yard, so that it comes after him there and not out of the picture)
-	var in_: Vector2 = D._mid - m.world
-	if Bare.ON and in_.length() > 2.2 and d.length() < least + 2.0 and d.normalized().dot(in_.normalized()) < 0.5:
+	var in_: Vector2 = _middle(D) - m.world
+	if Bare.ON and in_.length() > float(_arg_or("in", 2.2)) and d.length() < least + 2.0 and d.normalized().dot(in_.normalized()) < 0.5:
 		var round_ := d.orthogonal().normalized()
 		_go(round_ * (1.0 if round_.dot(in_) >= 0.0 else -1.0) + d.normalized() * clampf(least + 0.3 - d.length(), -1.0, 1.0))
 		if d.length() < least + 0.7:
