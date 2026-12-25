@@ -4,7 +4,7 @@ import { writeFileSync } from 'node:fs';
 import { ASH, paintWn } from '../src/art/wsboss_anew';
 import { WN_MOVES, frameOf } from '../src/art/wsboss_anew_moves';
 import { FIRE1, HOT7, LAMP5, WORD7 } from '../src/art/wsboss_anew';
-import { HEAT7, ICE7, ROCK7, ROT7, SAC7, core, crystal, great, lampOf, slab, stone, trap, tree } from '../src/art/wsboss_look';
+import { HEAT7, ICE7, ROCK7, ROT7, SAC7, core, crusher, crystal, great, lampOf, slab, stone, trap, tree } from '../src/art/wsboss_look';
 import { Solid7, along, paint7 } from '../src/art/anew_solid';
 import { EIGHT_VIEW } from '../src/art/facings_turn';
 import { hash } from '../src/art/kit';
@@ -22,7 +22,7 @@ const ASH_AT = 98 / 30;
 const TAU = Math.PI * 2, T: Record<string, ((b: Solid7) => void)[]> = {}, view = EIGHT_VIEW.side;
 const seq = (n: number, f: (b: Solid7, i: number, u: number) => void): ((b: Solid7) => void)[] => Array.from({ length: n }, (_, i) => (b: Solid7) => f(b, i, i / n));
 // (Power's hammer, upright: its haft straight up, the top of its head first: hung in the air, falling, down, each glowing more)
-T.ham = [0.45, 0.7, 0.95, 1].map((h) => (b: Solid7) => great(b, [0, 0, 15], [0, 0, -1], norm([1, -0.42, 0]), h, 0.86, 96));
+T.ham = [0.45, 1].map((h) => (b: Solid7) => { crusher(b, h); const c = Math.cos(-0.5), s = Math.sin(-0.5), turn = (v: V3): V3 => [v[0] * c - v[1] * s, v[0] * s + v[1] * c, v[2]]; for (const q of b.tris) { (q as { p: unknown }).p = q.p.map(turn); (q as { n: V3 }).n = turn(q.n); } });
 const burnt = (b: Solid7): void => { b.bulb = { at: [-18, 6, 26], r: 34, k: 1.6, ramp: LAMP5 }; }, cold = (b: Solid7): void => { b.bulb = { at: [20, 24, 6], r: 40, k: 1.0, ramp: lampOf('frost') }; };
 for (let v = 0; v < 4; v++) { T[`met${v}`] = seq(5, (b, _i, u) => { stone(b, [0, 0, 0], [15, 19, 12, 22][v], v, ROCK7, 1, norm([-0.45, 0, 0.9]), HEAT7, u * TAU); burnt(b); }); }
 T.hail = seq(6, (b, i) => { stone(b, [0, 0, 0], [6, 9, 13][i % 3], (i % 3) + 11, ICE7, 0, [0, 0, 1], HEAT7, i > 2 ? 2 : 0); b.bulb = { at: [-8, 8, 14], r: 24, k: 0.8, ramp: lampOf('frost') }; });

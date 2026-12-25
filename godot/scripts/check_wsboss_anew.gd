@@ -37,6 +37,7 @@ const NEW := [
 ]
 ## The same moments as November's films show (tools/wsboss_melds_stills.py: a meld's film is a second ahead of the game's, whose words hang longer).
 const STILLS := [
+	["power", "power", [1.2, 1.42, 1.75, 2.72], Vector2(3.6, 1.6), false, ""], ["end", "death", [2.95, 3.35, 3.9, 5.7], Vector2(2.8, 1.8), true, ""],
 	["eruption", "meld", [2.5, 3.0, 3.5, 4.5], Vector2(4.2, 0.8), true, "eruption"], ["hailstorm", "meld", [2.7, 3.5, 5.0, 5.5], Vector2(4.2, 0.8), true, "hailstorm"], ["avalanche", "meld", [3.5, 4.33, 4.6, 5.5], Vector2(2.6, -2.2), true, "avalanche"],
 	["thunder", "meld", [3.0, 4.05, 4.5, 6.02], Vector2(2.4, 1.6), true, "thunder"], ["contagion", "meld", [3.0, 3.5, 4.0, 4.6], Vector2(4.2, 0.8), true, "contagion"], ["scald", "meld", [3.0, 3.6, 5.5, 6.5], Vector2(4.2, 0.8), true, "scald"],
 	["blight", "meld", [2.7, 3.4, 4.2, 5.5], Vector2(5.2, 0.6), true, "blight"], ["fumes", "meld", [3.0, 4.0, 4.7, 5.6], Vector2(3.4, 1.4), true, "fumes"], ["wildfire", "meld", [3.0, 4.0, 5.4, 6.1], Vector2(4.2, 0.8), true, "wildfire"],

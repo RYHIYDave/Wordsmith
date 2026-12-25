@@ -93,6 +93,24 @@ class Set:
 			before = 1.0 if dy > h.y else 0.0
 		s.modulate = Color(before, light, 1.0, a)
 
+	## One of those clouds of a few great lobes: round `o` on the floor, `r` wide; `kind` 0 gas, 1 fire, 2 smoke, `u` how far it is through.
+	func lobes(kind: int, o: Vector2, r: float, seed: float, g: float, u := 0.0, a := 1.0) -> void:
+		var name := "lobe_%d" % kind
+		var s := patch(name, o + Vector2(0, -0.36 * r), Vector2(r, r) * 1.5, Color(fposmod(seed * 0.137 + 0.11, 1.0), g, u, a), 0, o.y + r * 0.16)
+		if s != null and P.hero != null and is_instance_valid(P.hero):
+			var h: Vector2 = B.at(P.hero.world)
+			# (one material to a kind: the hole is where the hero is, and only in what stands before the hero)
+			s.material.set_shader_parameter("hero", h + Vector2(0, -26))
+
+	## A beam from `a` to `b` (canvas), "fire" or "frost".
+	func beam(kind: String, a: Vector2, b: Vector2, on: float) -> void:
+		var m := (a + b) * 0.5
+		var s := patch("beam_" + kind, m, (b - a).abs() * 0.5 + Vector2(72, 72), Color.WHITE, 0, maxf(m.y, minf(a.y, b.y) + 20.0))
+		if s != null:
+			s.material.set_shader_parameter("p0", a)
+			s.material.set_shader_parameter("p1", b)
+			s.material.set_shader_parameter("on", on)
+
 	## A streak of snow, `long` by `wide`, along `way` (canvas).
 	func streak(o: Vector2, way: Vector2, long: float, wide: float, a := 1.0) -> void:
 		# (never over the rim)
@@ -159,7 +177,7 @@ class Set:
 			P.look.spot(o / 2.0, r * 0.42, minf(0.9, 0.7 * k))
 
 	## The whole hall darker by `k`, all that stands in it too.
-	func shade_all(o: Vector2, k: float) -> void:
+	func shade_all(o: Vector2, k: float, col := Color(0.012, 0.006, 0.03)) -> void:
 		B.tex()
 		var s := _next(2)
 		s.texture = B._white
@@ -168,7 +186,7 @@ class Set:
 		s.scale = Vector2(60, 40)
 		s.position = o
 		s.offset = Vector2(-32.0, -32.0)
-		s.modulate = Color(0.012, 0.006, 0.03, k)
+		s.modulate = Color(col, k)
 
 	## A soft round of shade on the floor under what hangs or falls over it.
 	func dim(o: Vector2, r: float, k: float) -> void:
@@ -341,6 +359,39 @@ class Geo:
 					var w0: float = float(pass_[0]) * float(q[1]) * lerpf(1.0, float(q[2]), float(i) / n)
 					var w1: float = float(pass_[0]) * float(q[1]) * lerpf(1.0, float(q[2]), float(i + 1) / n)
 					line(P[i], P[i + 1], maxf(0.7, w0), maxf(0.4, w1), pass_[1])
+
+	## THE GREAT BOLT out of the sky onto `to` (November's skyBolt): one channel, jagged at every scale, forking as it comes down and its forks again; white-hot, its yellow round it, his pink round that. It
+	## strikes, flickers out, strikes again: `u` seconds since its stroke. `from`: where it comes out of.
+	const FLICKER := [1.0, 1.0, 0.85, 0.0, 1.0, 0.9, 0.5, 0.0, 0.45, 0.25, 0.1]
+	func sky(from: Vector2, to: Vector2, u: float, seed: int, w := 1.0) -> void:
+		var i0 := floori(u * 30.0)
+		if u < 0.0 or i0 >= FLICKER.size() or FLICKER[i0] <= 0.0:
+			return
+		var k: float = FLICKER[i0]
+		if i0 >= 4:
+			seed += 1
+		var L := from.distance_to(to)
+		var main := _broken(from, to, seed, L * 0.115)
+		var ways := [[main, 1.0, 0.85]]
+		var many := 6 + int(5.0 * B.hh(seed, 71.0))
+		for f in many:
+			var i := 1 + int((0.08 + 0.78 * (f + B.hh(seed + f, 72.0)) / many) * (main.size() - 2))
+			var way := (main[mini(i + 4, main.size() - 1)] - main[i]).angle()
+			var g := way + (0.45 + 0.6 * B.hh(seed + f, 73.0)) * (1.0 if f % 2 else -1.0)
+			var ln := 60.0 + 130.0 * B.hh(seed + f, 74.0)
+			var q := _broken(main[i], main[i] + Vector2.from_angle(g) * ln, seed * 3 + f, ln * 0.2)
+			ways.append([q, 0.5, 0.15])
+			for z in 2:
+				if B.hh(seed + f, 75.0 + z) < 0.72 and q.size() > 4:
+					var j := int(q.size() * (0.3 + 0.35 * z))
+					var l2 := ln * (0.25 + 0.3 * B.hh(seed + f, 77.0 + z))
+					ways.append([_broken(q[j], q[j] + Vector2.from_angle(g + (0.7 if (f + z) % 2 else -0.7)) * l2, seed * 5 + f + z, l2 * 0.2), 0.3, 0.1])
+		for pass_ in [[17.0, Color(1.0, 0.31, 0.56, 0.20 * k)], [9.5, Color(1.0, 0.45, 0.56, 0.30 * k)], [5.6, Color(1.0, 0.90, 0.36, 0.95 * k)], [3.6, Color(1.0, 1.0, 0.97, k)]]:
+			for q in ways:
+				var P_: PackedVector2Array = q[0]
+				var n := P_.size() - 1
+				for i in n:
+					line(P_[i], P_[i + 1], maxf(0.8, float(pass_[0]) * w * float(q[1]) * lerpf(1.0, q[2], float(i) / n)), maxf(0.6, float(pass_[0]) * w * float(q[1]) * lerpf(1.0, q[2], float(i + 1) / n)), pass_[1])
 
 	## A line broken in two, and each half again, till its pieces are short: sharp angles, no waves.
 	func _broken(a: Vector2, b: Vector2, seed: int, off: float) -> PackedVector2Array:

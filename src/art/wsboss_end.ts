@@ -75,7 +75,7 @@ export function paintBurst(u: number): Px {
 /** THE SIGNS HE COMES APART INTO: sixty, in three sizes, thrown out by the burst, sinking a little, each going out in its turn: [way, how far, when it is out, how high, which sign, how great]. The game
  * reads the same list (tools/wsboss_look_bake.ts `left`; ws_anew_paint.gd _he_is_gone). */
 export const SIGN_SIZES = [7, 11, 17] as const, SIGN_HEATS = [1, 0.7, 0.4, 0.15] as const;
-export const LEFT: readonly (readonly [number, number, number, number, number, number])[] = Array.from({ length: 60 }, (_, i) => [i * 2.39996 + 0.5 * hash(i, 2, 61), Math.sqrt((i + 0.6) / 60) * 196, 0.75 + (1.05 * ((i * 37) % 60)) / 60, 8 + 74 * hash(i, 4, 61) ** 1.3, i % 3 === 0 ? 0 : i % SIGN_NAMES.length, i % 6 === 0 ? 2 : i % 6 < 3 ? 1 : 0]);
+export const LEFT: readonly (readonly [number, number, number, number, number, number])[] = Array.from({ length: 60 }, (_, i) => [i * 2.39996 + 0.5 * hash(i, 2, 61), Math.sqrt((i + 0.6) / 60) * 196, 0.95 + (0.75 * ((i * 37) % 60)) / 60, 8 + 74 * hash(i, 4, 61) ** 1.3, i % 3 === 0 ? 0 : i % SIGN_NAMES.length, i % 6 === 0 ? 2 : i % 6 < 3 ? 1 : 0]);
 /** `u` seconds since the burst: where each is from his breast, and how it burns. */
 export function leftSigns(u: number): { px: Px; x: number; y: number }[] {
   const sp = 1 - (1 - c01(u / 0.8)) ** 3;

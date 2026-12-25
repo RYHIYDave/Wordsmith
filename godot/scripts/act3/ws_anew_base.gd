@@ -59,8 +59,10 @@ void fragment() { float u = UV.x, b = (UV.y - 0.5) * 2.0; vec2 p = vec2(u * long
 void fragment() { if (off()) discard; vec2 f = floor_at(); float u = dot(f, way), v = dot(f, side); if (v > ends.z + 0.1 * (n(vec2(u * 3.0, 4.0)) - 0.5)) discard;
 	float rag = 0.9 * (n(vec2(v * 1.6, 3.0)) - 0.5) + 0.5 * (n(vec2(v * 5.0, 9.0)) - 0.5); if (u > ends.x + rag * 0.4) discard; float gone = (u - ends.y - rag * 1.6) / 2.4; if (gone < 0.0) discard;
 	vec2 e = f - him; float a = dot(e, way), b = dot(e, side) , w = 1.15 * (1.0 - clamp(a / 4.2, 0.0, 1.0)); float near = a < 0.0 ? length(vec2(a, b)) / 1.15 : abs(b) / max(w, 0.01); if (near < 1.0) discard;
-	float s = TIME * 9.0; float bend = v + 0.22 * (n(vec2(u * 0.55 - s * 0.2, v * 0.6)) - 0.5) * 2.0; float d = 0.5 * n(vec2(u * 0.55 - s * 0.55, bend * 2.4)) + 0.32 * n(vec2(u * 1.1 - s, bend * 6.0)) + 0.18 * n(vec2(u * 2.4 - s * 2.0, bend * 15.0)); d = d * min(1.0, gone * 1.2) + 0.12 * step(near, 1.3) + (v > ends.z - 0.4 ? 0.12 : 0.0);
-	d += 0.17 * (smoothstep(0.55, 0.95, sin(u * 1.35 - s * 1.1 + 1.8 * n(vec2(v * 0.8, s * 0.1)) + v * 0.35)) - 0.45 * smoothstep(0.5, 1.0, sin(u * 1.35 - s * 1.1 + 1.8 * n(vec2(v * 0.8, s * 0.1)) + v * 0.35 + 1.1))); float k = floor((d - 0.5) * 26.0 + 5.6); COLOR = vec4(k < 4.0 ? vec3(0.42, 0.58, 0.77) : k < 5.0 ? vec3(0.60, 0.75, 0.88) : k < 6.0 ? vec3(0.78, 0.88, 0.95) : k < 7.0 ? vec3(0.90, 0.95, 0.98) : vec3(1.0), 1.0); }""",
+	// (one white river: long masses hurled along it, each with its shade under it on the side away from the light; thin lines of speed; a wave of it now and then)
+	float s = TIME * 9.0; float bend = v + 0.20 * (n(vec2(u * 0.45 - s * 0.2, v * 0.6)) - 0.5) * 2.0; float m = n(vec2(u * 0.26 - s * 0.36, bend * 1.25)) * 0.62 + n(vec2(u * 0.6 - s * 0.62, bend * 3.1)) * 0.38; vec2 sh = vec2(0.16, 0.20); float mu = n(vec2((u + sh.x) * 0.26 - s * 0.36, (bend + dot(sh, vec2(0.0, 1.0))) * 1.25)) * 0.62 + n(vec2((u + sh.x) * 0.6 - s * 0.62, (bend + sh.y) * 3.1)) * 0.38; float fall = (mu - m) * 7.0;
+	float dash = n(vec2(u * 0.35 - s * 1.3, bend * 19.0)); vec3 c = fall > 1.25 ? vec3(0.56, 0.71, 0.87) : fall > 0.78 ? vec3(0.74, 0.85, 0.94) : fall > 0.42 ? vec3(0.88, 0.94, 0.98) : m > 0.56 ? vec3(1.0) : vec3(0.95, 0.98, 1.0); if (dash > 0.80 && fall < 0.78) c = vec3(0.76, 0.86, 0.94); else if (dash < 0.15) c = vec3(1.0); if (gone < 0.35 && m < 0.55 - gone) discard; if (near < 1.3 || v > ends.z - 0.3) c = vec3(1.0);
+	COLOR = vec4(c, 1.0); }""",
 	# A GALE OUT OF ONE PLACE (`him`) over the whole floor: long torn streaks of driven snow running outward, a little slanted, thick at the curb; nothing inside the calm (`eye`)
 	"driven": """uniform vec2 him = vec2(0.0); uniform float eye = 1.8;""" + NOISE + """
 float ringed(float a, float N, float y) { float z = fract(a) * N; vec2 g = vec2(z, y), q = fract(g); q = q * q * (3.0 - 2.0 * q); float x0 = floor(z), x1 = mod(x0 + 1.0, N), y0 = floor(y); return mix(mix(h(vec2(x0, y0)), h(vec2(x1, y0)), q.x), mix(h(vec2(x0, y0 + 1.0)), h(vec2(x1, y0 + 1.0)), q.x), q.y); }
@@ -75,12 +77,28 @@ void fragment() { if (off()) discard; vec2 q = (UV - 0.5) * 2.0; float sd2 = COL
 	vec3 c = t < 0.24 ? vec3(0.31, 0.36, 0.13) : t < 0.5 ? vec3(0.50, 0.57, 0.20) : t < 0.86 ? vec3(0.70, 0.77, 0.33) : vec3(0.88, 0.92, 0.56); float in_ = 1.0 - r * 2.6 + (body - 0.5); if (in_ > 0.12) c = mix(c, t < 0.5 ? vec3(0.55, 0.16, 0.36) : vec3(0.92, 0.42, 0.62), 0.75);
 	COLOR = vec4(c, k < 0.24 ? 0.34 : k < 0.45 ? 0.52 : 0.66); }""",
 	# WHAT A SICKNESS HAS TAKEN OF THE FLOOR: `when` it came to each place (seconds, a dot to a cell); a rag of pink where it is about to come, then a low heaving carpet of rot, thick at its front, then a dark film
-	"sick": """uniform sampler2D when : filter_linear, repeat_disable; uniform vec3 grid = vec3(0.0); uniform float now = 0.0; uniform float lasts = 0.55; uniform float left = 1.0;""" + NOISE + """
-void fragment() { vec2 f = floor_at(); if (off()) discard; vec2 w = vec2(n(at / vec2(17.0, 9.0) + vec2(TIME * 0.4, 0.0)), n(at / vec2(15.0, 8.0) + vec2(7.0, TIME * 0.3))) - 0.5; float u = now - texture(when, (f + w * 0.55 - grid.xy) / grid.z).r + 0.10 * (n(at / vec2(6.0, 3.0)) - 0.5);
-	if (u < -0.34 || u > lasts + 2.2) discard; float body = 0.6 * n(at / vec2(21.0, 9.0) + w * 2.0) + 0.4 * n(at / vec2(8.0, 4.0) - vec2(0.0, TIME * 0.6)); float fold = abs(fract(body * 3.0 + u * 0.9) - 0.5) * 2.0;
-	if (u < 0.0) { if (body < 0.52 - 0.6 * (u + 0.34)) discard; COLOR = vec4(fold < 0.4 ? vec3(0.50, 0.12, 0.30) : vec3(0.82, 0.30, 0.50), 0.62 * left); }
-	else if (u < lasts) { float k = u / lasts; float t = fold + 0.55 * (1.0 - k) - 0.25; COLOR = vec4(u < 0.05 ? vec3(0.95, 0.98, 0.66) : t < 0.1 ? vec3(0.24, 0.34, 0.10) : t < 0.35 ? vec3(0.42, 0.58, 0.16) : t < 0.7 ? vec3(0.62, 0.76, 0.26) : vec3(0.84, 0.92, 0.50), (0.94 - 0.25 * k) * left); }
-	else { float k = (u - lasts) / 2.2; if (body < 0.25 + 0.6 * k) discard; COLOR = vec4(fold < 0.5 ? vec3(0.13, 0.17, 0.10) : vec3(0.22, 0.27, 0.13), 0.55 * (1.0 - k) * left); } }""",
+	"sick": """uniform sampler2D when : filter_nearest, repeat_disable; uniform vec3 grid = vec3(0.0); uniform float now = 0.0; uniform float lasts = 0.55; uniform float left = 1.0;""" + NOISE + """
+const float OFFS[7] = float[7](15.5251, 3.5462, 11.3961, 12.5413, 13.8229, 12.7913, 15.1145);
+// (the flag a place lies on: its middle, how far to its edge, its number: last_hall.gd cell)
+vec4 cell(vec2 f) { float r = length(f); if (r < 0.85) return vec4(0.0, 0.0, 0.85 - r, 3.0); float r0 = 0.85, w = 0.7, n_ = 8.0, off_ = 0.0, k = -2.0; if (r >= 2.3) { k = min(6.0, floor((r - 2.3) / 0.9)); r0 = 2.3 + k * 0.9; w = k > 5.5 ? 0.42 : 0.9; n_ = 16.0 + 5.0 * k; off_ = OFFS[int(k)]; } else if (r >= 1.55) { r0 = 1.55; w = 0.75; n_ = 12.0; k = -1.0; }
+	float p = (atan(f.y, f.x) / 6.2831853 + 1.0) * n_ + off_, c = floor(p), fa = p - c, a = (c + 0.5 - off_) / n_ * 6.2831853, wide = 6.2831853 * r / n_; return vec4(vec2(cos(a), sin(a)) * (r0 + w * 0.5), min(min(r - r0, r0 + w - r), min(fa, 1.0 - fa) * wide), mod(c, n_) + 64.0 * (k + 3.0)); }
+float age(vec4 c) { return now - texture(when, (c.xy - grid.xy) / grid.z).r; }
+// (how high it has swollen, dots: up as it falls sick, down again as it burns out)
+float swell(float u, float d) { return u < 0.0 || u > lasts + 0.25 ? 0.0 : 8.0 * smoothstep(0.0, 0.12, u) * (1.0 - smoothstep(lasts, lasts + 0.25, u)) * (0.45 + 0.55 * smoothstep(0.0, 0.26, d)); }
+void fragment() { vec2 a0 = floor(at); vec2 f = floor_at(); if (off()) discard; vec4 c = cell(f); float u = age(c); float front = 0.0;
+	for (int i = 11; i >= 0; i--) { vec2 b = a0 + vec2(0.0, float(i)); vec2 g = vec2(b.x / 32.0 + (b.y - 384.0) / 16.0, (b.y - 384.0) / 16.0 - b.x / 32.0) * 0.5; if (length(g) > 8.05) continue; vec4 cc = cell(g); float uu = age(cc); float z = swell(uu, cc.z); if (z < float(i) - 0.5) continue; f = g; c = cc; u = uu; front = i > 0 || z < 1.0 ? (z - float(i) < 1.0 ? 0.0 : 0.0) : 1.0; if (i == 0 && z > 1.5 && cc.z < 0.16) front = 1.0; break; }
+	if (u < -0.40 || u > lasts + 2.4) discard; float num = c.w; vec2 e = f - c.xy; float joint = c.z;
+	if (u < 0.0) { float w = 1.0 + u / 0.40; if (joint < 0.05) COLOR = vec4(u > -0.12 ? vec3(0.86, 1.0, 0.52) : vec3(1.0, 0.52, 0.66), 0.95 * left); else COLOR = vec4(u > -0.12 ? vec3(1.0, 0.44, 0.52) : vec3(0.86, 0.20, 0.44), (0.12 + 0.42 * w) * left); }
+	else if (u < lasts + 0.12) { float k = u / lasts; float bub = 0.0; vec3 col; vec2 cr = f * 3.4 + num; float ck = abs(n(cr) * 0.65 + n(cr * 2.3) * 0.35 - 0.5);
+		// (the light on a swollen thing: from the upper left, its far side in its own shade)
+		vec2 sc = vec2(e.x - e.y, e.x + e.y); float lit = 0.5 - 0.55 * sc.x - 0.75 * sc.y; col = lit > 0.78 ? vec3(0.66, 0.92, 0.40) : lit > 0.52 ? vec3(0.44, 0.76, 0.27) : lit > 0.28 ? vec3(0.29, 0.58, 0.21) : vec3(0.18, 0.40, 0.17);
+		if (joint < 0.045) col = vec3(0.80, 1.0, 0.42); else if (joint < 0.10) col = lit > 0.5 ? vec3(0.78, 0.98, 0.52) : vec3(0.12, 0.27, 0.13); if (ck < 0.022 && joint > 0.10) col = vec3(0.90, 1.0, 0.56); else if (ck < 0.05 && joint > 0.10) col = vec3(0.10, 0.24, 0.11);
+		// (blisters that come up, burst and come again)
+		for (int i = 0; i < 4; i++) { float hh = fract(sin(num * 3.7 + float(i) * 17.3) * 4375.5), h3 = fract(hh * 91.7); float ph = fract(TIME * (0.9 + 0.6 * h3) + hh); vec2 m = c.xy + (vec2(hh, h3) - 0.5) * 0.46; float R = (0.05 + 0.08 * fract(hh * 37.0)) * smoothstep(0.0, 0.45, ph); vec2 q = f - m; q = vec2(q.x - q.y, (q.x + q.y) * 0.5) * 0.85 + vec2(0.0, R * 0.5); float d = length(q) / max(R, 0.001); if (d < 1.0 && ph < 0.88) { vec2 z = q / max(R, 0.001); col = length(z + vec2(0.35, 0.42)) < 0.34 ? vec3(0.97, 1.0, 0.86) : d > 0.80 ? vec3(0.13, 0.32, 0.13) : z.x + z.y < 0.1 ? vec3(0.72, 0.95, 0.42) : vec3(0.42, 0.72, 0.25); } }
+		if (front > 0.5) col = vec3(0.10, 0.22, 0.10); if (u < 0.07) col = mix(col, vec3(0.93, 1.0, 0.78), 0.7);
+		// (a low mist over it)
+		float mist = n(at / vec2(34.0, 13.0) + vec2(-TIME * 0.7, 0.0)) * 0.65 + n(at / vec2(15.0, 7.0) + vec2(-TIME * 1.1, 2.0)) * 0.35; if (mist > 0.60) col = mix(col, vec3(0.74, 0.92, 0.50), mist > 0.70 ? 0.46 : 0.28); COLOR = vec4(mix(col, vec3(0.08, 0.13, 0.08), smoothstep(lasts, lasts + 0.12, u)), 0.97 * left); }
+	else { float k = (u - lasts) / 2.4; float ash = n(at / vec2(5.0, 3.0) + num); COLOR = vec4(joint < 0.05 ? (k < 0.3 && ash > 0.55 ? vec3(0.36, 0.44, 0.14) : vec3(0.03, 0.04, 0.03)) : ash > 0.72 ? vec3(0.21, 0.22, 0.19) : vec3(0.08, 0.11, 0.08), (0.74 - 0.62 * k) * left); } }""",
 	# THE FLOOR A BEAM HAS JUST GONE OVER (`him`, the angle it stands at, which way it turns, how far back it is still seen): grains of embers, or of frost, fewer the longer ago
 	"swept": """uniform vec2 him = vec2(0.0); uniform float ang = 0.0; uniform float turn = 1.0; uniform float back = 1.0; uniform vec3 c1 = vec3(1.0); uniform vec3 c2 = vec3(1.0);""" + NOISE + """
 void fragment() { if (off()) discard; vec2 f = floor_at() - him; float r = length(f); if (r < 0.8) discard; float d = mod((ang - atan(f.y, f.x)) * turn, 6.2831853); if (d > back) discard; float k = 1.0 - d / back; float g = 0.55 * h(at / 2.0) + 0.45 * n(at / vec2(15.0, 7.0)); float v = k * 0.95 - g; if (v < 0.0) discard;
@@ -96,6 +114,38 @@ void fragment() { float g = texture(TEXTURE, UV).r; if (g < 0.002) discard; vec4
 	# a streak of snow torn along its own way (UV.x), solid, thin at both ends
 	"streak": NOISE + """
 void fragment() { vec2 p = UV * vec2(120.0, 22.0) + vec2(sd * 30.0, sd * 7.0); float v = 0.6 * n(vec2(p.x / 21.0 - TIME * 8.0, p.y / 3.2)) + 0.4 * n(vec2(p.x / 8.0 - TIME * 14.0, p.y / 1.7)); float f = smoothstep(0.0, 0.3, UV.x) * smoothstep(1.0, 0.5, UV.x) * (1.0 - abs(UV.y - 0.5) * 2.0) * COLOR.a + (v - 0.5) * 1.25; if (f < 0.42) discard; COLOR = vec4(f < 0.56 ? vec3(0.70, 0.83, 0.93) : f < 0.76 ? vec3(0.88, 0.94, 0.98) : vec3(1.0), 1.0); }""",
+	# GAS POURED OUT OVER THE STONES, low and seen through: torn tongues out of one place, its front curling back over itself, thinner the further (red its seed, green how far it has run, blue how it goes)
+	"flood": NOISE + """
+void fragment() { if (off()) discard; vec2 q = (UV - 0.5) * 2.0; float s7 = COLOR.r * 53.0, run = COLOR.g, gone = COLOR.b; float r = length(q), a = atan(q.y, q.x); vec2 c = vec2(cos(a), sin(a));
+	float far = run * (0.50 + 0.52 * n(c * 1.5 + s7) + 0.34 * (n(c * 3.6 + s7 * 2.0 + vec2(TIME * 0.12, 0.0)) - 0.5) + 0.05 * sin(a * 9.0 + s7 + TIME * 1.3)); float in_ = far - r; if (in_ < 0.0) discard;
+	float slow = n(vec2(a * 2.2 + s7, r * 3.2 - TIME * 0.55)) * 0.62 + n(vec2(a * 5.0 - s7, r * 6.0 - TIME * 0.9)) * 0.38; float thin = r * 0.42 + gone * 1.15 - 0.36 * slow; if (thin > 0.62) discard;
+	// (the front: a pale lip, the dark hollow behind it, then the body in long folds)
+	vec3 col = in_ < 0.045 ? vec3(0.86, 0.92, 0.58) : in_ < 0.10 ? vec3(0.62, 0.72, 0.30) : in_ < 0.165 ? vec3(0.28, 0.38, 0.14) : slow > 0.60 ? vec3(0.72, 0.82, 0.38) : slow > 0.44 ? vec3(0.52, 0.64, 0.24) : vec3(0.36, 0.47, 0.17);
+	float k = in_ < 0.10 ? 0.54 : in_ < 0.165 ? 0.50 : 0.46 - 0.14 * r; COLOR = vec4(mix(col, vec3(0.90, 0.99, 0.60), 0.6 * smoothstep(0.24, 0.02, r) * (1.0 - gone)), k * (1.0 - 0.6 * gone) * COLOR.a); }""",
+	# A CLOUD OF FEW GREAT SMOOTH LOBES that run into one another, more than twice as wide as high (red its seed, green how far it has spread; `kind` 0 gas, 1 fire, 2 smoke, blue how far that is through)
+	"lobe": NOISE + """
+uniform int kind = 0; uniform vec2 hero = vec2(-9999.0);
+void fragment() { vec2 q = (UV - vec2(0.5, 0.62)) * vec2(3.0, 3.0); float s7 = floor(COLOR.r * 97.0) * 1.7 + 0.5, g = COLOR.g, u = COLOR.b; float d = 0.0, li = 0.0;
+	for (int i = 0; i < 7; i++) { float f = float(i); float h1 = fract(sin(f * 12.7 + s7) * 4375.5), h2 = fract(sin(f * 31.3 + s7 * 2.1) * 2375.3), h3 = fract(sin(f * 7.9 + s7 * 3.3) * 5375.1);
+		float a = f * 2.399 + s7 + (kind == 1 ? 1.6 * u : 0.16 * sin(TIME * 0.5 + f)); vec2 c = vec2(cos(a) * (0.16 + 0.56 * sqrt((f + 0.3) / 7.0)), sin(a) * 0.17 * sqrt((f + 0.5) / 7.0) - 0.08 - 0.13 * h1); float R = 0.31 + 0.19 * h2;
+		if (i == 0) { c = vec2(0.10 * (h1 - 0.5), -0.20); R = 0.50; } if (kind == 1) { c *= 1.0 + 0.35 * u; c.y -= 0.18 * u; R *= 1.12 + 0.28 * u; } if (kind == 2) { c = c * vec2(1.0 + 0.45 * u, 1.0 + 0.8 * u) - vec2(0.0, 0.12 + 1.05 * u * (0.7 + 0.5 * h3)); R *= 0.92 + 0.45 * u; }
+		c *= g; R *= 0.35 + 0.65 * g; vec2 e = (q - c) / vec2(R, R * 0.80); float b = atan(e.y, e.x); float l = length(e) / (1.0 + 0.07 * sin(b * 3.0 + TIME * 1.4 + f * 2.0) + 0.04 * sin(b * 5.0 - TIME * 1.9 + s7)); if (l >= 1.0) continue; float v = 1.0 - l * l; d += v; li += v * clamp(0.60 - 0.62 * e.y - 0.26 * e.x, 0.0, 1.0); }
+	if (d < 0.05) discard; float L = li / d; float torn = n(at / vec2(9.0, 6.0) + vec2(0.0, TIME * 0.8)); vec4 o;
+	if (kind == 0) { if (d < 0.10 + 0.13 * torn) discard; L += 0.10 * (n(at / vec2(26.0, 15.0) + vec2(TIME * 0.3, 0.0)) - 0.5); vec3 c = L > 0.74 ? vec3(0.98, 0.94, 0.70) : L > 0.60 ? vec3(0.90, 0.82, 0.45) : L > 0.44 ? vec3(0.76, 0.67, 0.27) : L > 0.29 ? vec3(0.55, 0.48, 0.16) : vec3(0.36, 0.32, 0.10); o = vec4(c, d < 0.30 ? 0.55 : d < 0.55 ? 0.82 : 0.94);
+		vec2 bu = vec2(at.x, at.y + TIME * 9.0) / 23.0; vec2 bi = floor(bu); float hb = h(bi + s7); if (hb > 0.90 && d > 0.6) { float br = length((fract(bu) - 0.5) * 23.0) / (3.0 + 2.5 * fract(hb * 57.0)); if (br < 1.0) o.rgb = br > 0.66 ? vec3(0.72, 0.24, 0.42) : (fract(bu).y < 0.44 ? vec3(1.0, 0.78, 0.86) : vec3(0.95, 0.48, 0.64)); } }
+	else if (kind == 1) { if (d < 0.07 + 0.12 * torn) discard; float w = n(at / vec2(30.0, 24.0) + vec2(0.3 * sin(TIME * 4.0), TIME * 3.2)), w2 = n(at / vec2(13.0, 11.0) + vec2(w * 2.2, TIME * 4.6)); float vein = abs(w * 0.65 + w2 * 0.35 - 0.5); float v = 0.42 * L + 0.24 * min(d, 1.2) + 0.55 * w - 0.16 * u;
+		vec3 c = vein < 0.022 ? vec3(1.0, 0.99, 0.82) : vein < 0.052 ? vec3(1.0, 0.86, 0.38) : v > 0.72 ? vec3(1.0, 0.62, 0.16) : v > 0.54 ? vec3(0.95, 0.42, 0.09) : v > 0.38 ? vec3(0.78, 0.24, 0.08) : vec3(0.47, 0.11, 0.09); o = vec4(d < 0.22 ? vec3(0.62, 0.13, 0.12) : c, 0.97); }
+	else { if (d < 0.10 + 0.55 * u + 0.35 * torn * (0.4 + u)) discard; vec3 c = L > 0.66 ? vec3(0.36, 0.32, 0.34) : L > 0.46 ? vec3(0.24, 0.21, 0.24) : L > 0.28 ? vec3(0.15, 0.13, 0.16) : vec3(0.09, 0.07, 0.10); o = vec4(c, (d < 0.4 ? 0.55 : 0.82) * (1.0 - 0.65 * u)); }
+	float hd = length((at - hero) / vec2(27.0, 40.0)) + 0.35 * (torn - 0.5); if (hd < 1.0) discard; if (hd < 1.25) o.a *= 0.6; o.a *= COLOR.a; COLOR = o; }""",
+	# HIS TWO BEAMS, dead straight from `p0` to `p1` (canvas), read dot by dot of the picture: fire a jet that widens, tongues licking up off it; cold a blast streaked along its length, mist off its lower edge
+	"beam": NOISE + """
+uniform vec2 p0 = vec2(0.0); uniform vec2 p1 = vec2(1.0); uniform float cold = 0.0; uniform float on = 1.0;
+void fragment() { vec2 a = floor(at) + 0.5; vec2 w = p1 - p0; float L = length(w); w /= L; vec2 e = a - p0; float d = dot(e, w); vec2 nn = vec2(-w.y, w.x); if (nn.y > 0.0) nn = -nn; float q = dot(e, nn); if (d < 0.0 || d > L) discard; float f = d / L; float v = 0.0;
+	if (cold < 0.5) { float wd = (7.0 + 17.0 * f) * on; float fl = d * 0.055 - TIME * 13.0; float r = n(vec2(fl, q * 0.16 + TIME * 3.0)) * 0.65 + n(vec2(fl * 2.3, q * 0.34 - TIME * 5.0)) * 0.35; v = 1.0 - abs(q) / wd + (r - 0.45) * 0.85;
+		float up = dot(e - w * d, vec2(0.0, -1.0)); float base = abs(nn.y) > 0.2 ? wd * 0.45 : 0.0; float hh = wd * (0.5 + 2.3 * pow(n(vec2(d * 0.05 - TIME * 6.0, 1.0)), 2.0)); float x = q - base; if (x > 0.0 && x < hh) { float sw = n(vec2(d * 0.13 - TIME * 9.0 + x * 0.05, x * 0.10 - TIME * 5.0)); v = max(v, (1.0 - x / hh) * 0.72 + (sw - 0.55) * 0.95); }
+		if (v < 0.13) discard; vec3 c = v > 0.90 ? vec3(1.0, 0.99, 0.88) : v > 0.72 ? vec3(1.0, 0.92, 0.58) : v > 0.53 ? vec3(1.0, 0.71, 0.24) : v > 0.36 ? vec3(0.98, 0.45, 0.10) : v > 0.22 ? vec3(0.80, 0.20, 0.10) : vec3(0.46, 0.09, 0.10); COLOR = vec4(c, v > 0.22 ? 0.97 : 0.75); }
+	else { float wd = (7.0 + 13.0 * f) * on; float fl = d * 0.022 - TIME * 15.0; float r = n(vec2(fl, q * 0.62)) * 0.7 + n(vec2(fl * 3.0, q * 1.1)) * 0.3; v = 1.0 - abs(q) / wd + (r - 0.5) * 0.75; float mw = q < 0.0 ? 2.5 : 1.8; float m = (1.0 - abs(q) / (wd * mw)) * (q < 0.0 ? 1.0 : 0.75) * n(vec2(d * 0.035 - TIME * 4.0, q * 0.11 + TIME * 2.0));
+		if (v < 0.12) { if (m < 0.24) discard; COLOR = vec4(m > 0.46 ? vec3(0.86, 0.94, 0.98) : vec3(0.68, 0.82, 0.93), m > 0.46 ? 0.62 : 0.38); } else { vec3 c = v > 0.86 ? vec3(1.0) : v > 0.64 ? vec3(0.90, 0.97, 1.0) : v > 0.42 ? vec3(0.68, 0.87, 0.98) : v > 0.24 ? vec3(0.40, 0.65, 0.92) : vec3(0.24, 0.44, 0.78); COLOR = vec4(c, 0.96); } } }""",
 	# a dark round of shade on the stones, in three steps
 	"shade": NOISE + """
 void fragment() { if (off()) discard; float d = length((UV - 0.5) * 2.0) + 0.08 * (n(at / vec2(9.0, 5.0)) - 0.5); if (d > 1.0) discard; COLOR = vec4(0.03, 0.02, 0.06, COLOR.a * (d > 0.78 ? 0.35 : d > 0.52 ? 0.68 : 1.0)); }""",
@@ -130,8 +180,12 @@ static func mat(name: String) -> ShaderMaterial:
 		if base == "tone":
 			var Mats = load("res://scripts/act3/ws_anew_mats.gd")
 			m.set_shader_parameter("row", (Mats.TONES[Mats.OF[name.get_slice("_", 1)][5]] as Array).map(func(c): var q := Color(c); return Vector4(q.r, q.g, q.b, 1.0)))
-		if name.ends_with("_floor") or base in ["river", "driven", "veil", "shade", "sick", "swept"]:
+		if name.ends_with("_floor") or base in ["river", "driven", "veil", "shade", "sick", "swept", "flood"]:
 			m.set_shader_parameter("rim", 8.12)
+		if base == "lobe":
+			m.set_shader_parameter("kind", int(name.get_slice("_", 1)))
+		if base == "beam":
+			m.set_shader_parameter("cold", 1.0 if name == "beam_frost" else 0.0)
 		if name == "cloud_own":
 			m.set_shader_parameter("own", 1.0)
 		for q in [["cloud_fumes", "#4c4614", "#b3a338", "#f7eea0"], ["cloud_fire", "#a02414", "#f5781a", "#fff0a0"]]:
