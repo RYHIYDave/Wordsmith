@@ -1,0 +1,2992 @@
+[
+{
+"t": 0.23,
+"who": "he: his eyes open in the wall (no sound yet)",
+"was": "unfinished_wake",
+"now": [
+"unfinished_wake_1 +0.0 dB"
+]
+},
+{
+"t": 0.63,
+"who": "he: the wall cracks round him (no sound yet)",
+"was": "unfinished_crack",
+"now": [
+"unfinished_crack_1 +0.0 dB"
+]
+},
+{
+"t": 0.87,
+"who": "he (unfinished_m2_1)",
+"was": "unfinished_m2_1",
+"now": [
+"(the same) +1.0 dB"
+]
+},
+{
+"t": 0.97,
+"who": "he: the wall cracks round him (no sound yet)",
+"was": "unfinished_crack",
+"now": [
+"unfinished_crack_2 +0.0 dB"
+]
+},
+{
+"t": 1.27,
+"who": "he: the wall cracks round him (no sound yet)",
+"was": "unfinished_crack",
+"now": [
+"unfinished_crack_3 +0.0 dB"
+]
+},
+{
+"t": 1.63,
+"who": "he: the wall cracks round him (no sound yet)",
+"was": "unfinished_crack",
+"now": [
+"unfinished_crack_4 +0.0 dB"
+]
+},
+{
+"t": 2.1,
+"who": "he: he bursts out of the wall",
+"was": "unfinished_burst",
+"now": [
+"unfinished_burst_1 +0.0 dB"
+]
+},
+{
+"t": 2.9,
+"who": "he: his step (no sound yet)",
+"was": "unfinished_step",
+"now": [
+"unfinished_step_1 +0.0 dB"
+]
+},
+{
+"t": 3.53,
+"who": "he: his fist comes down before the hole",
+"was": "unfinished_land",
+"now": [
+"unfinished_land_1 +0.0 dB"
+]
+},
+{
+"t": 4.4,
+"who": "he: he roars",
+"was": "unfinished_roar",
+"now": [
+"(the same, low-pass 3000 Hz) -1.0 dB"
+]
+},
+{
+"t": 5.47,
+"who": "he: his step (no sound yet)",
+"was": "unfinished_step",
+"now": [
+"unfinished_step_2 +0.0 dB"
+]
+},
+{
+"t": 6.3,
+"who": "he: his step (no sound yet)",
+"was": "unfinished_step",
+"now": [
+"unfinished_step_3 +0.0 dB"
+]
+},
+{
+"t": 6.57,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 6.8,
+"who": "he (unfinished_2_2)",
+"was": "unfinished_2_2",
+"now": [
+"(the same) +1.0 dB"
+]
+},
+{
+"t": 6.83,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 7.1,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 7.1,
+"who": "he: both hands go up (no sound yet)",
+"was": "unfinished_hands_up",
+"now": [
+"unfinished_hands_up_1 at +0.05 s +0.0 dB"
+]
+},
+{
+"t": 7.37,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 7.63,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 7.9,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 8.03,
+"who": "the hero, his blows and what they do",
+"was": "dodge",
+"now": [
+"(the same, low-pass 4500 Hz) -2.0 dB"
+]
+},
+{
+"t": 8.03,
+"who": "the hero, his blows and what they do",
+"was": "lunge",
+"now": [
+"(the same, low-pass 4200 Hz) -3.0 dB"
+]
+},
+{
+"t": 8.2,
+"who": "he: both hands come down",
+"was": "unfinished_hands",
+"now": [
+"unfinished_hands_1 +0.0 dB"
+]
+},
+{
+"t": 8.2,
+"who": "he: the lines of rock come (no sound yet)",
+"was": "unfinished_rocks",
+"now": [
+"unfinished_rocks_1 at +0.35 s +0.0 dB"
+]
+},
+{
+"t": 8.4,
+"who": "the hero, his blows and what they do",
+"was": "slam",
+"now": [
+"(the same, low-pass 2200 Hz) -4.0 dB"
+]
+},
+{
+"t": 8.6,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 8.87,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 9.13,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 9.4,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 9.67,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 9.77,
+"who": "he: his step (no sound yet)",
+"was": "unfinished_step",
+"now": [
+"unfinished_step_4 +0.0 dB"
+]
+},
+{
+"t": 9.9,
+"who": "he: a rock breaks",
+"was": "unfinished_rock",
+"now": [
+"unfinished_rock_1 +0.0 dB"
+]
+},
+{
+"t": 9.93,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 10.0,
+"who": "he: the backhand drawn back (no sound yet)",
+"was": "unfinished_back_up",
+"now": [
+"unfinished_back_up_1 at +0.05 s +0.0 dB"
+]
+},
+{
+"t": 10.2,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 10.47,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 10.57,
+"who": "he: a rock breaks",
+"was": "unfinished_rock",
+"now": [
+"unfinished_rock_2 +0.0 dB"
+]
+},
+{
+"t": 10.67,
+"who": "he: the backhand goes",
+"was": "unfinished_back",
+"now": [
+"unfinished_back_1 +0.0 dB"
+]
+},
+{
+"t": 10.73,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 11.0,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 11.27,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 11.53,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 11.63,
+"who": "he: a rock breaks",
+"was": "unfinished_rock",
+"now": [
+"unfinished_rock_3 +0.0 dB"
+]
+},
+{
+"t": 11.8,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 11.87,
+"who": "he: the backhand drawn back (no sound yet)",
+"was": "unfinished_back_up",
+"now": [
+"unfinished_back_up_1 at +0.05 s +0.0 dB"
+]
+},
+{
+"t": 12.13,
+"who": "the hero, his blows and what they do",
+"was": "swing",
+"now": [
+"(the same, low-pass 4200 Hz) -3.0 dB"
+]
+},
+{
+"t": 12.23,
+"who": "he: a rock breaks",
+"was": "unfinished_rock",
+"now": [
+"unfinished_rock_1 +0.0 dB"
+]
+},
+{
+"t": 12.4,
+"who": "the hero, his blows and what they do",
+"was": "dodge",
+"now": [
+"(the same, low-pass 4500 Hz) -2.0 dB"
+]
+},
+{
+"t": 12.4,
+"who": "the hero, his blows and what they do",
+"was": "lunge",
+"now": [
+"(the same, low-pass 4200 Hz) -3.0 dB"
+]
+},
+{
+"t": 12.53,
+"who": "he: the backhand goes",
+"was": "unfinished_back",
+"now": [
+"unfinished_back_2 +0.0 dB"
+]
+},
+{
+"t": 12.7,
+"who": "the hero, his blows and what they do",
+"was": "slam",
+"now": [
+"(the same, low-pass 2200 Hz) -4.0 dB"
+]
+},
+{
+"t": 12.93,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 13.03,
+"who": "he: a rock breaks",
+"was": "unfinished_rock",
+"now": [
+"unfinished_rock_2 +0.0 dB"
+]
+},
+{
+"t": 13.2,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 13.7,
+"who": "the hero, his blows and what they do",
+"was": "swing",
+"now": [
+"(the same, low-pass 4200 Hz) -3.0 dB"
+]
+},
+{
+"t": 13.83,
+"who": "the place",
+"was": "amb_f6",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 13.97,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 14.17,
+"who": "he: the block torn out",
+"was": "unfinished_rip",
+"now": [
+"unfinished_rip_1 at -0.02 s +0.0 dB"
+]
+},
+{
+"t": 14.5,
+"who": "the hero, his blows and what they do",
+"was": "swing",
+"now": [
+"(the same, low-pass 4200 Hz) -3.0 dB"
+]
+},
+{
+"t": 14.5,
+"who": "the hero, his blows and what they do",
+"was": "hit",
+"now": [
+"(the same, low-pass 4500 Hz) -2.0 dB"
+]
+},
+{
+"t": 15.3,
+"who": "he: the block thrown",
+"was": "unfinished_throw",
+"now": [
+"unfinished_throw_1 at -0.25 s +0.0 dB"
+]
+},
+{
+"t": 15.33,
+"who": "the hero, his blows and what they do",
+"was": "hit",
+"now": [
+"(the same, low-pass 4500 Hz) -2.0 dB"
+]
+},
+{
+"t": 15.6,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 15.77,
+"who": "he: the block comes down",
+"was": "unfinished_block",
+"now": [
+"unfinished_block_1 +0.0 dB"
+]
+},
+{
+"t": 15.9,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 16.2,
+"who": "the hero, his blows and what they do",
+"was": "swing",
+"now": [
+"(the same, low-pass 4200 Hz) -3.0 dB"
+]
+},
+{
+"t": 16.2,
+"who": "the hero, his blows and what they do",
+"was": "hit",
+"now": [
+"(the same, low-pass 4500 Hz) -2.0 dB"
+]
+},
+{
+"t": 16.5,
+"who": "he: the backhand drawn back (no sound yet)",
+"was": "unfinished_back_up",
+"now": [
+"unfinished_back_up_1 at +0.05 s +0.0 dB"
+]
+},
+{
+"t": 16.7,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 16.97,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 17.03,
+"who": "the hero, his blows and what they do",
+"was": "dodge",
+"now": [
+"(the same, low-pass 4500 Hz) -2.0 dB"
+]
+},
+{
+"t": 17.03,
+"who": "the hero, his blows and what they do",
+"was": "lunge",
+"now": [
+"(the same, low-pass 4200 Hz) -3.0 dB"
+]
+},
+{
+"t": 17.17,
+"who": "he: the backhand goes",
+"was": "unfinished_back",
+"now": [
+"unfinished_back_3 +0.0 dB"
+]
+},
+{
+"t": 17.33,
+"who": "the hero, his blows and what they do",
+"was": "slam",
+"now": [
+"(the same, low-pass 2200 Hz) -4.0 dB"
+]
+},
+{
+"t": 17.33,
+"who": "the hero, his blows and what they do",
+"was": "hit",
+"now": [
+"(the same, low-pass 4500 Hz) -2.0 dB"
+]
+},
+{
+"t": 17.67,
+"who": "the hero, his blows and what they do",
+"was": "swing",
+"now": [
+"(the same, low-pass 4200 Hz) -3.0 dB"
+]
+},
+{
+"t": 17.67,
+"who": "the hero, his blows and what they do",
+"was": "hit",
+"now": [
+"(the same, low-pass 4500 Hz) -2.0 dB"
+]
+},
+{
+"t": 18.13,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 18.47,
+"who": "the hero, his blows and what they do",
+"was": "swing",
+"now": [
+"(the same, low-pass 4200 Hz) -3.0 dB"
+]
+},
+{
+"t": 18.47,
+"who": "the hero, his blows and what they do",
+"was": "hit",
+"now": [
+"(the same, low-pass 4500 Hz) -2.0 dB"
+]
+},
+{
+"t": 18.57,
+"who": "he: his step (no sound yet)",
+"was": "unfinished_step",
+"now": [
+"unfinished_step_1 +0.0 dB"
+]
+},
+{
+"t": 18.93,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 18.97,
+"who": "he: his step (no sound yet)",
+"was": "unfinished_step",
+"now": [
+"unfinished_step_2 +0.0 dB"
+]
+},
+{
+"t": 19.2,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 19.33,
+"who": "he: his step (no sound yet)",
+"was": "unfinished_step",
+"now": [
+"unfinished_step_3 +0.0 dB"
+]
+},
+{
+"t": 19.47,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 19.73,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 19.73,
+"who": "he: his step (no sound yet)",
+"was": "unfinished_step",
+"now": [
+"unfinished_step_4 +0.0 dB"
+]
+},
+{
+"t": 20.0,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 20.1,
+"who": "he: his step (no sound yet)",
+"was": "unfinished_step",
+"now": [
+"unfinished_step_1 +0.0 dB"
+]
+},
+{
+"t": 20.27,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 20.53,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 20.8,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 20.83,
+"who": "he: he pushes it (no sound yet)",
+"was": "unfinished_shove",
+"now": [
+"unfinished_shove_1 at -0.02 s +0.0 dB"
+]
+},
+{
+"t": 21.0,
+"who": "he: a rock breaks",
+"was": "unfinished_rock",
+"now": [
+"unfinished_rock_3 +0.0 dB"
+]
+},
+{
+"t": 21.3,
+"who": "the hero, his blows and what they do",
+"was": "swing",
+"now": [
+"(the same, low-pass 4200 Hz) -3.0 dB"
+]
+},
+{
+"t": 21.3,
+"who": "the hero, his blows and what they do",
+"was": "hit",
+"now": [
+"(the same, low-pass 4500 Hz) -2.0 dB"
+]
+},
+{
+"t": 21.67,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 22.13,
+"who": "the hero, his blows and what they do",
+"was": "swing",
+"now": [
+"(the same, low-pass 4200 Hz) -3.0 dB"
+]
+},
+{
+"t": 22.43,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 22.7,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 22.97,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 23.23,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 23.27,
+"who": "he: into the cliff",
+"was": "unfinished_crash",
+"now": [
+"unfinished_crash_1 +0.0 dB"
+]
+},
+{
+"t": 23.27,
+"who": "he: he sits there (no sound yet)",
+"was": "unfinished_dazed",
+"now": [
+"unfinished_dazed_1 at +1.30 s +0.0 dB"
+]
+},
+{
+"t": 23.57,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 23.97,
+"who": "the hero, his blows and what they do",
+"was": "swing",
+"now": [
+"(the same, low-pass 4200 Hz) -3.0 dB"
+]
+},
+{
+"t": 24.33,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 24.77,
+"who": "the hero, his blows and what they do",
+"was": "swing",
+"now": [
+"(the same, low-pass 4200 Hz) -3.0 dB"
+]
+},
+{
+"t": 24.77,
+"who": "the hero, his blows and what they do",
+"was": "hit",
+"now": [
+"(the same, low-pass 4500 Hz) -2.0 dB"
+]
+},
+{
+"t": 24.97,
+"who": "he: a rock breaks",
+"was": "unfinished_rock",
+"now": [
+"unfinished_rock_1 +0.0 dB"
+]
+},
+{
+"t": 25.0,
+"who": "he: rock breaks off him",
+"was": "unfinished_breaks",
+"now": [
+"unfinished_breaks_1 +0.0 dB"
+]
+},
+{
+"t": 25.0,
+"who": "he: he roars",
+"was": "unfinished_roar",
+"now": [
+"(the same, low-pass 3000 Hz) -1.0 dB"
+]
+},
+{
+"t": 25.17,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 25.6,
+"who": "the hero, his blows and what they do",
+"was": "swing",
+"now": [
+"(the same, low-pass 4200 Hz) -3.0 dB"
+]
+},
+{
+"t": 25.6,
+"who": "the hero, his blows and what they do",
+"was": "crit",
+"now": [
+"(the same, low-pass 4500 Hz) -2.0 dB"
+]
+},
+{
+"t": 25.6,
+"who": "the hero, his blows and what they do",
+"was": "hit",
+"now": [
+"(the same, low-pass 4500 Hz) -2.0 dB"
+]
+},
+{
+"t": 26.43,
+"who": "the hero, his blows and what they do",
+"was": "swing",
+"now": [
+"(the same, low-pass 4200 Hz) -3.0 dB"
+]
+},
+{
+"t": 26.43,
+"who": "the hero, his blows and what they do",
+"was": "hit",
+"now": [
+"(the same, low-pass 4500 Hz) -2.0 dB"
+]
+},
+{
+"t": 26.73,
+"who": "he (unfinished_2_1)",
+"was": "unfinished_2_1",
+"now": [
+"(the same) +1.0 dB"
+]
+},
+{
+"t": 27.0,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 27.03,
+"who": "he: both hands go up (no sound yet)",
+"was": "unfinished_hands_up",
+"now": [
+"unfinished_hands_up_1 at +0.05 s +0.0 dB"
+]
+},
+{
+"t": 27.27,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 27.53,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 27.8,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 27.93,
+"who": "the hero, his blows and what they do",
+"was": "dodge",
+"now": [
+"(the same, low-pass 4500 Hz) -2.0 dB"
+]
+},
+{
+"t": 27.93,
+"who": "the hero, his blows and what they do",
+"was": "lunge",
+"now": [
+"(the same, low-pass 4200 Hz) -3.0 dB"
+]
+},
+{
+"t": 28.13,
+"who": "he: both hands come down",
+"was": "unfinished_hands",
+"now": [
+"unfinished_hands_2 +0.0 dB"
+]
+},
+{
+"t": 28.13,
+"who": "he: the lines of rock come (no sound yet)",
+"was": "unfinished_rocks",
+"now": [
+"unfinished_rocks_1 at +0.35 s +0.0 dB"
+]
+},
+{
+"t": 28.3,
+"who": "the hero, his blows and what they do",
+"was": "slam",
+"now": [
+"(the same, low-pass 2200 Hz) -4.0 dB"
+]
+},
+{
+"t": 28.3,
+"who": "he: he cries out",
+"was": "unfinished_pain",
+"now": [
+"(the same, low-pass 2800 Hz) -3.0 dB"
+]
+},
+{
+"t": 28.3,
+"who": "the hero, his blows and what they do",
+"was": "crit",
+"now": [
+"(the same, low-pass 4500 Hz) -2.0 dB"
+]
+},
+{
+"t": 28.3,
+"who": "the hero, his blows and what they do",
+"was": "hit",
+"now": [
+"(the same, low-pass 4500 Hz) -2.0 dB"
+]
+},
+{
+"t": 28.67,
+"who": "the hero, his blows and what they do",
+"was": "swing",
+"now": [
+"(the same, low-pass 4200 Hz) -3.0 dB"
+]
+},
+{
+"t": 28.67,
+"who": "the hero, his blows and what they do",
+"was": "hit",
+"now": [
+"(the same, low-pass 4500 Hz) -2.0 dB"
+]
+},
+{
+"t": 29.07,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 29.1,
+"who": "he: a rock breaks",
+"was": "unfinished_rock",
+"now": [
+"unfinished_rock_2 +0.0 dB"
+]
+},
+{
+"t": 29.33,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 29.67,
+"who": "the hero, his blows and what they do",
+"was": "swing",
+"now": [
+"(the same, low-pass 4200 Hz) -3.0 dB"
+]
+},
+{
+"t": 29.67,
+"who": "the hero, his blows and what they do",
+"was": "hit",
+"now": [
+"(the same, low-pass 4500 Hz) -2.0 dB"
+]
+},
+{
+"t": 29.93,
+"who": "he: a rock breaks",
+"was": "unfinished_rock",
+"now": [
+"unfinished_rock_3 +0.0 dB"
+]
+},
+{
+"t": 30.1,
+"who": "he: the backhand drawn back (no sound yet)",
+"was": "unfinished_back_up",
+"now": [
+"unfinished_back_up_1 at +0.05 s +0.0 dB"
+]
+},
+{
+"t": 30.13,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 30.5,
+"who": "the hero, his blows and what they do",
+"was": "swing",
+"now": [
+"(the same, low-pass 4200 Hz) -3.0 dB"
+]
+},
+{
+"t": 30.77,
+"who": "he: the backhand goes",
+"was": "unfinished_back",
+"now": [
+"unfinished_back_1 +0.0 dB"
+]
+},
+{
+"t": 30.8,
+"who": "he: a rock breaks (its stand-in was not heard)",
+"was": "unfinished_rock",
+"now": [
+"unfinished_rock_1 +0.0 dB"
+]
+},
+{
+"t": 30.87,
+"who": "he (swing)",
+"was": "swing",
+"now": [
+"(the same, low-pass 4200 Hz) -3.0 dB"
+]
+},
+{
+"t": 30.9,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 31.17,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 31.43,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 31.7,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 31.97,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 32.2,
+"who": "he: a rock breaks",
+"was": "unfinished_rock",
+"now": [
+"unfinished_rock_2 +0.0 dB"
+]
+},
+{
+"t": 32.2,
+"who": "he: his step (no sound yet)",
+"was": "unfinished_step",
+"now": [
+"unfinished_step_2 +0.0 dB"
+]
+},
+{
+"t": 32.23,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 32.5,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 32.77,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 33.0,
+"who": "he: his step (no sound yet)",
+"was": "unfinished_step",
+"now": [
+"unfinished_step_3 +0.0 dB"
+]
+},
+{
+"t": 33.03,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 33.3,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 33.57,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 33.63,
+"who": "he: a rock breaks",
+"was": "unfinished_rock",
+"now": [
+"unfinished_rock_3 +0.0 dB"
+]
+},
+{
+"t": 33.8,
+"who": "he: his step (no sound yet)",
+"was": "unfinished_step",
+"now": [
+"unfinished_step_4 +0.0 dB"
+]
+},
+{
+"t": 33.83,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 34.1,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 34.33,
+"who": "he: the backhand drawn back (no sound yet)",
+"was": "unfinished_back_up",
+"now": [
+"unfinished_back_up_1 at +0.05 s +0.0 dB"
+]
+},
+{
+"t": 34.37,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 34.63,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 34.87,
+"who": "the hero, his blows and what they do",
+"was": "dodge",
+"now": [
+"(the same, low-pass 4500 Hz) -2.0 dB"
+]
+},
+{
+"t": 34.87,
+"who": "the hero, his blows and what they do",
+"was": "lunge",
+"now": [
+"(the same, low-pass 4200 Hz) -3.0 dB"
+]
+},
+{
+"t": 35.0,
+"who": "he: the backhand goes",
+"was": "unfinished_back",
+"now": [
+"unfinished_back_2 +0.0 dB"
+]
+},
+{
+"t": 35.17,
+"who": "the hero, his blows and what they do",
+"was": "slam",
+"now": [
+"(the same, low-pass 2200 Hz) -4.0 dB"
+]
+},
+{
+"t": 35.27,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 35.53,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 35.8,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 36.07,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 36.1,
+"who": "he (unfinished_0_2)",
+"was": "unfinished_0_2",
+"now": [
+"(the same) +1.0 dB"
+]
+},
+{
+"t": 36.47,
+"who": "the hero, his blows and what they do",
+"was": "swing",
+"now": [
+"(the same, low-pass 4200 Hz) -3.0 dB"
+]
+},
+{
+"t": 36.47,
+"who": "he: the block torn out",
+"was": "unfinished_rip",
+"now": [
+"unfinished_rip_1 at -0.02 s +0.0 dB"
+]
+},
+{
+"t": 37.27,
+"who": "the hero, his blows and what they do",
+"was": "swing",
+"now": [
+"(the same, low-pass 4200 Hz) -3.0 dB"
+]
+},
+{
+"t": 37.27,
+"who": "the hero, his blows and what they do",
+"was": "hit",
+"now": [
+"(the same, low-pass 4500 Hz) -2.0 dB"
+]
+},
+{
+"t": 37.6,
+"who": "he: the block thrown",
+"was": "unfinished_throw",
+"now": [
+"unfinished_throw_1 at -0.25 s +0.0 dB"
+]
+},
+{
+"t": 37.63,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 37.9,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 38.03,
+"who": "he: the block comes down",
+"was": "unfinished_block",
+"now": [
+"unfinished_block_2 +0.0 dB"
+]
+},
+{
+"t": 38.27,
+"who": "the hero, his blows and what they do",
+"was": "swing",
+"now": [
+"(the same, low-pass 4200 Hz) -3.0 dB"
+]
+},
+{
+"t": 38.27,
+"who": "the hero, his blows and what they do",
+"was": "hit",
+"now": [
+"(the same, low-pass 4500 Hz) -2.0 dB"
+]
+},
+{
+"t": 38.73,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 38.73,
+"who": "he: the backhand drawn back (no sound yet)",
+"was": "unfinished_back_up",
+"now": [
+"unfinished_back_up_1 at +0.05 s +0.0 dB"
+]
+},
+{
+"t": 39.1,
+"who": "the hero, his blows and what they do",
+"was": "swing",
+"now": [
+"(the same, low-pass 4200 Hz) -3.0 dB"
+]
+},
+{
+"t": 39.1,
+"who": "the hero, his blows and what they do",
+"was": "hit",
+"now": [
+"(the same, low-pass 4500 Hz) -2.0 dB"
+]
+},
+{
+"t": 39.3,
+"who": "the hero, his blows and what they do",
+"was": "dodge",
+"now": [
+"(the same, low-pass 4500 Hz) -2.0 dB"
+]
+},
+{
+"t": 39.3,
+"who": "the hero, his blows and what they do",
+"was": "lunge",
+"now": [
+"(the same, low-pass 4200 Hz) -3.0 dB"
+]
+},
+{
+"t": 39.43,
+"who": "he: the backhand goes",
+"was": "unfinished_back",
+"now": [
+"unfinished_back_3 +0.0 dB"
+]
+},
+{
+"t": 39.6,
+"who": "the hero, his blows and what they do",
+"was": "slam",
+"now": [
+"(the same, low-pass 2200 Hz) -4.0 dB"
+]
+},
+{
+"t": 39.6,
+"who": "the hero, his blows and what they do",
+"was": "hit",
+"now": [
+"(the same, low-pass 4500 Hz) -2.0 dB"
+]
+},
+{
+"t": 40.0,
+"who": "the hero, his blows and what they do",
+"was": "swing",
+"now": [
+"(the same, low-pass 4200 Hz) -3.0 dB"
+]
+},
+{
+"t": 40.0,
+"who": "the hero, his blows and what they do",
+"was": "hit",
+"now": [
+"(the same, low-pass 4500 Hz) -2.0 dB"
+]
+},
+{
+"t": 40.1,
+"who": "he: rock breaks off him",
+"was": "unfinished_breaks",
+"now": [
+"unfinished_breaks_2 +0.0 dB"
+]
+},
+{
+"t": 40.1,
+"who": "he: he roars",
+"was": "unfinished_roar",
+"now": [
+"(the same, low-pass 3000 Hz) -1.0 dB"
+]
+},
+{
+"t": 40.4,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 40.83,
+"who": "the hero, his blows and what they do",
+"was": "swing",
+"now": [
+"(the same, low-pass 4200 Hz) -3.0 dB"
+]
+},
+{
+"t": 40.83,
+"who": "the hero, his blows and what they do",
+"was": "hit",
+"now": [
+"(the same, low-pass 4500 Hz) -2.0 dB"
+]
+},
+{
+"t": 41.67,
+"who": "the hero, his blows and what they do",
+"was": "swing",
+"now": [
+"(the same, low-pass 4200 Hz) -3.0 dB"
+]
+},
+{
+"t": 41.67,
+"who": "the hero, his blows and what they do",
+"was": "hit",
+"now": [
+"(the same, low-pass 4500 Hz) -2.0 dB"
+]
+},
+{
+"t": 41.97,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 42.13,
+"who": "he: his fingers go under the paving",
+"was": "unfinished_dig",
+"now": [
+"unfinished_crack_1 -4.4 dB"
+]
+},
+{
+"t": 42.5,
+"who": "the hero, his blows and what they do",
+"was": "swing",
+"now": [
+"(the same, low-pass 4200 Hz) -3.0 dB"
+]
+},
+{
+"t": 42.5,
+"who": "the hero, his blows and what they do",
+"was": "hit",
+"now": [
+"(the same, low-pass 4500 Hz) -2.0 dB"
+]
+},
+{
+"t": 42.87,
+"who": "he: the slab tips up (no sound yet)",
+"was": "unfinished_heave",
+"now": [
+"unfinished_heave_1 at -0.15 s +0.0 dB"
+]
+},
+{
+"t": 43.37,
+"who": "the hero, his blows and what they do",
+"was": "swing",
+"now": [
+"(the same, low-pass 4200 Hz) -3.0 dB"
+]
+},
+{
+"t": 43.37,
+"who": "he: he cries out",
+"was": "unfinished_pain",
+"now": [
+"(the same, low-pass 2800 Hz) -3.0 dB"
+]
+},
+{
+"t": 43.37,
+"who": "the hero, his blows and what they do",
+"was": "hit",
+"now": [
+"(the same, low-pass 4500 Hz) -2.0 dB"
+]
+},
+{
+"t": 43.8,
+"who": "he: it falls back",
+"was": "unfinished_slab",
+"now": [
+"unfinished_slab_1 +0.0 dB"
+]
+},
+{
+"t": 44.23,
+"who": "the hero, his blows and what they do",
+"was": "swing",
+"now": [
+"(the same, low-pass 4200 Hz) -3.0 dB"
+]
+},
+{
+"t": 44.23,
+"who": "the hero, his blows and what they do",
+"was": "hit",
+"now": [
+"(the same, low-pass 4500 Hz) -2.0 dB"
+]
+},
+{
+"t": 44.5,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 44.57,
+"who": "he: he pulls his hand free (no sound yet)",
+"was": "unfinished_free",
+"now": [
+"unfinished_free_1 +0.0 dB"
+]
+},
+{
+"t": 45.07,
+"who": "the hero, his blows and what they do",
+"was": "swing",
+"now": [
+"(the same, low-pass 4200 Hz) -3.0 dB"
+]
+},
+{
+"t": 45.07,
+"who": "the hero, his blows and what they do",
+"was": "hit",
+"now": [
+"(the same, low-pass 4500 Hz) -2.0 dB"
+]
+},
+{
+"t": 45.33,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 45.43,
+"who": "he: the backhand drawn back (no sound yet)",
+"was": "unfinished_back_up",
+"now": [
+"unfinished_back_up_1 at +0.05 s +0.0 dB"
+]
+},
+{
+"t": 45.6,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 45.9,
+"who": "the hero, his blows and what they do",
+"was": "swing",
+"now": [
+"(the same, low-pass 4200 Hz) -3.0 dB"
+]
+},
+{
+"t": 45.9,
+"who": "the hero, his blows and what they do",
+"was": "hit",
+"now": [
+"(the same, low-pass 4500 Hz) -2.0 dB"
+]
+},
+{
+"t": 46.0,
+"who": "the hero, his blows and what they do",
+"was": "dodge",
+"now": [
+"(the same, low-pass 4500 Hz) -2.0 dB"
+]
+},
+{
+"t": 46.0,
+"who": "the hero, his blows and what they do",
+"was": "lunge",
+"now": [
+"(the same, low-pass 4200 Hz) -3.0 dB"
+]
+},
+{
+"t": 46.13,
+"who": "he: the backhand goes",
+"was": "unfinished_back",
+"now": [
+"unfinished_back_1 +0.0 dB"
+]
+},
+{
+"t": 46.3,
+"who": "the hero, his blows and what they do",
+"was": "slam",
+"now": [
+"(the same, low-pass 2200 Hz) -4.0 dB"
+]
+},
+{
+"t": 46.3,
+"who": "the hero, his blows and what they do",
+"was": "hit",
+"now": [
+"(the same, low-pass 4500 Hz) -2.0 dB"
+]
+},
+{
+"t": 46.77,
+"who": "the hero, his blows and what they do",
+"was": "swing",
+"now": [
+"(the same, low-pass 4200 Hz) -3.0 dB"
+]
+},
+{
+"t": 46.77,
+"who": "the hero, his blows and what they do",
+"was": "hit",
+"now": [
+"(the same, low-pass 4500 Hz) -2.0 dB"
+]
+},
+{
+"t": 47.13,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 47.23,
+"who": "he (unfinished_1_1)",
+"was": "unfinished_1_1",
+"now": [
+"(the same) +1.0 dB"
+]
+},
+{
+"t": 47.33,
+"who": "he: his knee goes up (no sound yet)",
+"was": "unfinished_knee",
+"now": [
+"unfinished_back_up_1 -3.1 dB"
+]
+},
+{
+"t": 47.6,
+"who": "the hero, his blows and what they do",
+"was": "swing",
+"now": [
+"(the same, low-pass 4200 Hz) -3.0 dB"
+]
+},
+{
+"t": 47.6,
+"who": "the hero, his blows and what they do",
+"was": "hit",
+"now": [
+"(the same, low-pass 4500 Hz) -2.0 dB"
+]
+},
+{
+"t": 47.87,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 48.13,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 48.13,
+"who": "the place",
+"was": "amb_f6",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 48.2,
+"who": "he: he stamps",
+"was": "unfinished_stomp",
+"now": [
+"unfinished_land_1 +0.0 dB"
+]
+},
+{
+"t": 48.57,
+"who": "the hero, his blows and what they do",
+"was": "swing",
+"now": [
+"(the same, low-pass 4200 Hz) -3.0 dB"
+]
+},
+{
+"t": 48.97,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 49.07,
+"who": "he: a block comes down again",
+"was": "unfinished_hop",
+"now": [
+"unfinished_block_1 -4.4 dB"
+]
+},
+{
+"t": 49.07,
+"who": "he: a block comes down again (its stand-in was not heard)",
+"was": "unfinished_hop",
+"now": []
+},
+{
+"t": 49.37,
+"who": "the hero, his blows and what they do",
+"was": "swing",
+"now": [
+"(the same, low-pass 4200 Hz) -3.0 dB"
+]
+},
+{
+"t": 49.47,
+"who": "he: the backhand drawn back (no sound yet)",
+"was": "unfinished_back_up",
+"now": [
+"unfinished_back_up_1 at +0.05 s +0.0 dB"
+]
+},
+{
+"t": 49.77,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 49.9,
+"who": "he: a rock breaks",
+"was": "unfinished_rock",
+"now": [
+"unfinished_rock_1 +0.0 dB"
+]
+},
+{
+"t": 50.0,
+"who": "the hero, his blows and what they do",
+"was": "dodge",
+"now": [
+"(the same, low-pass 4500 Hz) -2.0 dB"
+]
+},
+{
+"t": 50.0,
+"who": "the hero, his blows and what they do",
+"was": "lunge",
+"now": [
+"(the same, low-pass 4200 Hz) -3.0 dB"
+]
+},
+{
+"t": 50.13,
+"who": "he: the backhand goes",
+"was": "unfinished_back",
+"now": [
+"unfinished_back_2 +0.0 dB"
+]
+},
+{
+"t": 50.3,
+"who": "the hero, his blows and what they do",
+"was": "slam",
+"now": [
+"(the same, low-pass 2200 Hz) -4.0 dB"
+]
+},
+{
+"t": 50.3,
+"who": "the hero, his blows and what they do",
+"was": "hit",
+"now": [
+"(the same, low-pass 4500 Hz) -2.0 dB"
+]
+},
+{
+"t": 50.63,
+"who": "the hero, his blows and what they do",
+"was": "swing",
+"now": [
+"(the same, low-pass 4200 Hz) -3.0 dB"
+]
+},
+{
+"t": 50.63,
+"who": "the hero, his blows and what they do",
+"was": "hit",
+"now": [
+"(the same, low-pass 4500 Hz) -2.0 dB"
+]
+},
+{
+"t": 50.93,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 51.07,
+"who": "he: rock breaks off him",
+"was": "unfinished_breaks",
+"now": [
+"unfinished_breaks_1 +0.0 dB"
+]
+},
+{
+"t": 51.07,
+"who": "he: he roars",
+"was": "unfinished_roar",
+"now": [
+"(the same, low-pass 3000 Hz) -1.0 dB"
+]
+},
+{
+"t": 51.43,
+"who": "the hero, his blows and what they do",
+"was": "swing",
+"now": [
+"(the same, low-pass 4200 Hz) -3.0 dB"
+]
+},
+{
+"t": 51.43,
+"who": "the hero, his blows and what they do",
+"was": "hit",
+"now": [
+"(the same, low-pass 4500 Hz) -2.0 dB"
+]
+},
+{
+"t": 51.73,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 52.27,
+"who": "the hero, his blows and what they do",
+"was": "swing",
+"now": [
+"(the same, low-pass 4200 Hz) -3.0 dB"
+]
+},
+{
+"t": 52.27,
+"who": "the hero, his blows and what they do",
+"was": "hit",
+"now": [
+"(the same, low-pass 4500 Hz) -2.0 dB"
+]
+},
+{
+"t": 52.53,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 52.63,
+"who": "he: his step (no sound yet)",
+"was": "unfinished_step",
+"now": [
+"unfinished_step_1 +0.0 dB"
+]
+},
+{
+"t": 52.8,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 53.1,
+"who": "the hero, his blows and what they do",
+"was": "swing",
+"now": [
+"(the same, low-pass 4200 Hz) -3.0 dB"
+]
+},
+{
+"t": 53.1,
+"who": "he: he cries out",
+"was": "unfinished_pain",
+"now": [
+"(the same, low-pass 2800 Hz) -3.0 dB"
+]
+},
+{
+"t": 53.1,
+"who": "the hero, his blows and what they do",
+"was": "hit",
+"now": [
+"(the same, low-pass 4500 Hz) -2.0 dB"
+]
+},
+{
+"t": 53.33,
+"who": "he: he lifts it (no sound yet)",
+"was": "unfinished_lift",
+"now": [
+"unfinished_lift_1 at -0.10 s +0.0 dB"
+]
+},
+{
+"t": 53.93,
+"who": "the hero, his blows and what they do",
+"was": "swing",
+"now": [
+"(the same, low-pass 4200 Hz) -3.0 dB"
+]
+},
+{
+"t": 53.93,
+"who": "the hero, his blows and what they do",
+"was": "hit",
+"now": [
+"(the same, low-pass 4500 Hz) -2.0 dB"
+]
+},
+{
+"t": 54.77,
+"who": "the hero, his blows and what they do",
+"was": "swing",
+"now": [
+"(the same, low-pass 4200 Hz) -3.0 dB"
+]
+},
+{
+"t": 54.77,
+"who": "the hero, his blows and what they do",
+"was": "hit",
+"now": [
+"(the same, low-pass 4500 Hz) -2.0 dB"
+]
+},
+{
+"t": 54.77,
+"who": "he: he sets it down",
+"was": "unfinished_set_down",
+"now": [
+"unfinished_set_down_1 +0.0 dB"
+]
+},
+{
+"t": 55.03,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 55.6,
+"who": "the hero, his blows and what they do",
+"was": "swing",
+"now": [
+"(the same, low-pass 4200 Hz) -3.0 dB"
+]
+},
+{
+"t": 55.6,
+"who": "the hero, his blows and what they do",
+"was": "hit",
+"now": [
+"(the same, low-pass 4500 Hz) -2.0 dB"
+]
+},
+{
+"t": 55.87,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 56.1,
+"who": "the hero, his blows and what they do",
+"was": "dodge",
+"now": [
+"(the same, low-pass 4500 Hz) -2.0 dB"
+]
+},
+{
+"t": 56.1,
+"who": "the hero, his blows and what they do",
+"was": "lunge",
+"now": [
+"(the same, low-pass 4200 Hz) -3.0 dB"
+]
+},
+{
+"t": 56.23,
+"who": "he: the straight hand goes in",
+"was": "unfinished_hand",
+"now": [
+"unfinished_hand_1 +0.0 dB"
+]
+},
+{
+"t": 56.43,
+"who": "the hero, his blows and what they do",
+"was": "slam",
+"now": [
+"(the same, low-pass 2200 Hz) -4.0 dB"
+]
+},
+{
+"t": 56.57,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 56.83,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 56.93,
+"who": "he: the straight hand goes in",
+"was": "unfinished_hand",
+"now": [
+"unfinished_hand_2 +0.0 dB"
+]
+},
+{
+"t": 56.93,
+"who": "he (swing)",
+"was": "swing",
+"now": [
+"(the same, low-pass 4200 Hz) -3.0 dB"
+]
+},
+{
+"t": 57.13,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 57.4,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 57.57,
+"who": "he: the straight hand goes in",
+"was": "unfinished_hand",
+"now": [
+"unfinished_hand_3 +0.0 dB"
+]
+},
+{
+"t": 57.73,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 58.0,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 58.27,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 58.53,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 58.8,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 58.87,
+"who": "he: he pulls his hand free (no sound yet)",
+"was": "unfinished_free",
+"now": [
+"unfinished_free_2 +0.0 dB"
+]
+},
+{
+"t": 59.07,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 59.33,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 59.43,
+"who": "he (unfinished_0_1)",
+"was": "unfinished_0_1",
+"now": [
+"(the same) +1.0 dB"
+]
+},
+{
+"t": 59.6,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 59.8,
+"who": "he: the block torn out",
+"was": "unfinished_rip",
+"now": [
+"unfinished_rip_1 at -0.02 s +0.0 dB"
+]
+},
+{
+"t": 59.87,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 60.27,
+"who": "the hero, his blows and what they do",
+"was": "swing",
+"now": [
+"(the same, low-pass 4200 Hz) -3.0 dB"
+]
+},
+{
+"t": 60.63,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 60.9,
+"who": "he: the block thrown",
+"was": "unfinished_throw",
+"now": [
+"unfinished_throw_1 at -0.25 s +0.0 dB"
+]
+},
+{
+"t": 61.07,
+"who": "the hero, his blows and what they do",
+"was": "dodge",
+"now": [
+"(the same, low-pass 4500 Hz) -2.0 dB"
+]
+},
+{
+"t": 61.07,
+"who": "the hero, his blows and what they do",
+"was": "lunge",
+"now": [
+"(the same, low-pass 4200 Hz) -3.0 dB"
+]
+},
+{
+"t": 61.33,
+"who": "he: a rock breaks",
+"was": "unfinished_rock",
+"now": [
+"unfinished_rock_2 +0.0 dB"
+]
+},
+{
+"t": 61.33,
+"who": "he: the block comes down (its stand-in was not heard)",
+"was": "unfinished_block",
+"now": [
+"unfinished_block_2 +0.0 dB"
+]
+},
+{
+"t": 61.4,
+"who": "the hero, his blows and what they do",
+"was": "hit",
+"now": [
+"(the same, low-pass 4500 Hz) -2.0 dB"
+]
+},
+{
+"t": 61.77,
+"who": "the hero, his blows and what they do",
+"was": "swing",
+"now": [
+"(the same, low-pass 4200 Hz) -3.0 dB"
+]
+},
+{
+"t": 61.77,
+"who": "the hero, his blows and what they do",
+"was": "hit",
+"now": [
+"(the same, low-pass 4500 Hz) -2.0 dB"
+]
+},
+{
+"t": 62.03,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 62.3,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 62.37,
+"who": "he: the straight hand goes in",
+"was": "unfinished_hand",
+"now": [
+"unfinished_hand_1 +0.0 dB"
+]
+},
+{
+"t": 62.7,
+"who": "the hero, his blows and what they do",
+"was": "swing",
+"now": [
+"(the same, low-pass 4200 Hz) -3.0 dB"
+]
+},
+{
+"t": 62.7,
+"who": "the hero, his blows and what they do",
+"was": "hit",
+"now": [
+"(the same, low-pass 4500 Hz) -2.0 dB"
+]
+},
+{
+"t": 63.03,
+"who": "he: the straight hand goes in",
+"was": "unfinished_hand",
+"now": [
+"unfinished_hand_2 +0.0 dB"
+]
+},
+{
+"t": 63.17,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 63.53,
+"who": "the hero, his blows and what they do",
+"was": "swing",
+"now": [
+"(the same, low-pass 4200 Hz) -3.0 dB"
+]
+},
+{
+"t": 63.53,
+"who": "the hero, his blows and what they do",
+"was": "hit",
+"now": [
+"(the same, low-pass 4500 Hz) -2.0 dB"
+]
+},
+{
+"t": 63.7,
+"who": "he: the straight hand goes in",
+"was": "unfinished_hand",
+"now": [
+"unfinished_hand_3 +0.0 dB"
+]
+},
+{
+"t": 64.0,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 64.4,
+"who": "the hero, his blows and what they do",
+"was": "swing",
+"now": [
+"(the same, low-pass 4200 Hz) -3.0 dB"
+]
+},
+{
+"t": 64.4,
+"who": "the hero, his blows and what they do",
+"was": "hit",
+"now": [
+"(the same, low-pass 4500 Hz) -2.0 dB"
+]
+},
+{
+"t": 64.8,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 65.0,
+"who": "he: he pulls his hand free (no sound yet)",
+"was": "unfinished_free",
+"now": [
+"unfinished_free_1 +0.0 dB"
+]
+},
+{
+"t": 65.07,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 65.33,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 65.6,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 65.87,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 66.0,
+"who": "the hero, his blows and what they do",
+"was": "dodge",
+"now": [
+"(the same, low-pass 4500 Hz) -2.0 dB"
+]
+},
+{
+"t": 66.0,
+"who": "the hero, his blows and what they do",
+"was": "lunge",
+"now": [
+"(the same, low-pass 4200 Hz) -3.0 dB"
+]
+},
+{
+"t": 66.13,
+"who": "he: the straight hand goes in",
+"was": "unfinished_hand",
+"now": [
+"unfinished_hand_1 +0.0 dB"
+]
+},
+{
+"t": 66.33,
+"who": "the hero, his blows and what they do",
+"was": "slam",
+"now": [
+"(the same, low-pass 2200 Hz) -4.0 dB"
+]
+},
+{
+"t": 66.53,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 66.8,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 66.8,
+"who": "he: the straight hand goes in",
+"was": "unfinished_hand",
+"now": [
+"unfinished_hand_2 +0.0 dB"
+]
+},
+{
+"t": 67.1,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 67.37,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 67.47,
+"who": "he: the straight hand goes in",
+"was": "unfinished_hand",
+"now": [
+"unfinished_hand_3 +0.0 dB"
+]
+},
+{
+"t": 67.67,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 67.73,
+"who": "he: a rock breaks",
+"was": "unfinished_rock",
+"now": [
+"unfinished_rock_3 +0.0 dB"
+]
+},
+{
+"t": 67.93,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 68.2,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 68.47,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 68.7,
+"who": "he: he pulls his hand free (no sound yet)",
+"was": "unfinished_free",
+"now": [
+"unfinished_free_2 +0.0 dB"
+]
+},
+{
+"t": 68.73,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 69.0,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 69.27,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 69.3,
+"who": "he: his step (no sound yet)",
+"was": "unfinished_step",
+"now": [
+"unfinished_step_2 +0.0 dB"
+]
+},
+{
+"t": 69.33,
+"who": "he (unfinished_0_2)",
+"was": "unfinished_0_2",
+"now": [
+"(the same) +1.0 dB"
+]
+},
+{
+"t": 69.53,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 69.7,
+"who": "he: the block torn out",
+"was": "unfinished_rip",
+"now": [
+"unfinished_rip_1 at -0.02 s +0.0 dB"
+]
+},
+{
+"t": 70.0,
+"who": "the hero, his blows and what they do",
+"was": "swing",
+"now": [
+"(the same, low-pass 4200 Hz) -3.0 dB"
+]
+},
+{
+"t": 70.3,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 70.8,
+"who": "the hero, his blows and what they do",
+"was": "swing",
+"now": [
+"(the same, low-pass 4200 Hz) -3.0 dB"
+]
+},
+{
+"t": 70.8,
+"who": "he: his end: the last blow",
+"was": "unfinished_end",
+"now": [
+"(the same, low-pass 3000 Hz) -1.0 dB"
+]
+},
+{
+"t": 70.8,
+"who": "the hero, his blows and what they do",
+"was": "rare",
+"now": [
+"(the same, low-pass 4500 Hz) -2.0 dB"
+]
+},
+{
+"t": 70.8,
+"who": "the hero, his blows and what they do",
+"was": "hit",
+"now": [
+"(the same, low-pass 4500 Hz) -2.0 dB"
+]
+},
+{
+"t": 71.73,
+"who": "he: his end: he turns away (no sound yet)",
+"was": "unfinished_turns",
+"now": [
+"unfinished_turns_1 +0.0 dB"
+]
+},
+{
+"t": 72.27,
+"who": "he: a rock breaks",
+"was": "unfinished_rock",
+"now": [
+"unfinished_rock_1 +0.0 dB"
+]
+},
+{
+"t": 72.33,
+"who": "he: his step (no sound yet)",
+"was": "unfinished_step",
+"now": [
+"unfinished_step_3 +0.0 dB"
+]
+},
+{
+"t": 72.43,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 72.7,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 72.9,
+"who": "he: his step (no sound yet)",
+"was": "unfinished_step",
+"now": [
+"unfinished_step_4 +0.0 dB"
+]
+},
+{
+"t": 72.97,
+"who": "the hero's steps",
+"was": "step_gravel",
+"now": [
+"(the same, low-pass 3500 Hz) -7.0 dB"
+]
+},
+{
+"t": 73.03,
+"who": "the place",
+"was": "amb_f6",
+"now": [
+"(the same) -2.0 dB"
+]
+},
+{
+"t": 73.5,
+"who": "he: his step (no sound yet)",
+"was": "unfinished_step",
+"now": [
+"unfinished_step_1 +0.0 dB"
+]
+},
+{
+"t": 74.13,
+"who": "he: his end: he climbs into his hole (no sound yet)",
+"was": "unfinished_climb",
+"now": [
+"unfinished_climb_1 +0.0 dB"
+]
+},
+{
+"t": 74.7,
+"who": "he: his end: he climbs into his hole (no sound yet)",
+"was": "unfinished_climb",
+"now": [
+"unfinished_climb_1 -1.9 dB"
+]
+},
+{
+"t": 74.87,
+"who": "he: his end: he stands in his hole (no sound yet)",
+"was": "unfinished_goes",
+"now": [
+"unfinished_goes_1 at +0.20 s +0.0 dB"
+]
+},
+{
+"t": 77.27,
+"who": "he: his end: his eyes go out (no sound yet)",
+"was": "unfinished_eyes_out",
+"now": [
+"unfinished_eyes_out_1 +0.0 dB"
+]
+}
+]
