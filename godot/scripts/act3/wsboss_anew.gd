@@ -401,6 +401,13 @@ static func hold(m) -> void:
 		m.set_meta("on_side", here)
 		m.set_meta("on_since", Time.get_ticks_msec())
 	var stays: bool = Time.get_ticks_msec() - int(m.get_meta("on_since", 0)) > 200
+	# (his boar's last run is due: nothing comes after it but its fall)
+	if int(m.h2.a1.get("fallDue", 0)) != 0:
+		m.art.want("charge" if id == "wsboss:charge" else "idle", here)
+		if stays:
+			for l in ["charge", "fall"]:
+				m.art.want(l, here)
+		return
 	for v in (beside if act == null else [here]):
 		m.art.want("idle", v)
 	if id == "wsboss:charge" or id == "wsboss:wheel":

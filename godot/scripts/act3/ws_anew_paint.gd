@@ -693,7 +693,7 @@ static func _thorn(P, S, p: Dictionary, t: float, o: Vector2, w: Vector2) -> voi
 	S.patch("light", o + Vector2(0, -8), Vector2(26, 34) * (1.0 - 0.5 * v), Color(0.72, 1.0, 0.35, 0.9 * c01(1.0 - v * 2.2)), 0, o.y + 2.0)
 	S.soak(o, R * 0.9, ROTTEN, 0.6 * a)
 	# (103 dots by 87 in his pick)
-	S.lobes(3, o + Vector2(0, 6), 62.0, w.x * 3.0 + w.y, c01(1.0 - pow(1.0 - c01(v * 3.4), 2.4)), c01((v - 0.45) / 0.55))
+	S.lobes(3, o + Vector2(0, 6), 69.0, w.x * 3.0 + w.y, c01(1.0 - pow(1.0 - c01(v * 3.4), 2.4)), c01((v - 0.45) / 0.55))
 
 
 ## CONTAGION'S CARPET: the sickness itself, over every place it has come to, by the very times its harm goes by.
