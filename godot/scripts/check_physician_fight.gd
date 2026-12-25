@@ -83,6 +83,14 @@ func run(main, hero, d: String) -> void:
 
 
 func _snap(name: String) -> void:
+	# (`--masks=1`: the world stands still while its pictures are taken, so that they are all of one moment)
+	M.get_tree().paused = M._arg("masks") == "1"
+	await _shot(name)
+	M.get_tree().paused = false
+
+
+func _shot(name: String) -> void:
+	await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw
 	M.get_viewport().get_texture().get_image().save_png("%s/%s.png" % [dir, name])
 	# (`--masks=1`: the same moment without him, and without the hero: tools/physician_stand_out.py asks how each stands out from what is round him)
@@ -122,7 +130,7 @@ func _snap(name: String) -> void:
 ## How much of what the rule strikes is under the boards his sign has got hold of, this moment.
 func _share(name: String) -> void:
 	var r = boss.h2
-	print("SIGN %s: %d draw calls in the picture, %.1f ms of the game's own work" % [name, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), 1000.0 * Performance.get_monitor(Performance.TIME_PROCESS)])
+	print("SIGN %s: %d draw calls in the picture" % [name, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)])
 	for S in r.hall._boards.now:
 		var at: Vector2 = boss.world
 		var f: Vector2 = boss.face

@@ -69,6 +69,8 @@ var _freed := 0
 var _healed := 0.0
 var _dart := {}
 var _still := 0.0
+## (how long he has gone after the hero with the red arm and not come near)
+var _reaches := 0.0
 ## For the checks: every move, how often he made it and how often it hit.
 var tally := {}
 
@@ -135,9 +137,21 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 	if dose == "":
 		return false
 	dose_t += dt
+	# (on all fours, and asleep, the time till his next great moves goes on as ever: he is not to stand there afterwards with none)
+	if dose in ["green", "blue"]:
+		for k in cds.size():
+			cds[k] -= dt
 	if act == null and dose == "red" and dose_t >= float(MODE_FOR["red"]):
 		_sober(m)
 		return false
+	# (an arm like a cask, and nobody comes near it: he has it off again, and does at once what reaches them)
+	if act == null and dose == "red":
+		_reaches = 0.0 if dist < 3.0 else _reaches + dt
+		if _reaches > 2.6:
+			_reaches = 0.0
+			_sober(m)
+			_since = 3.0
+			return false
 	if dose == "blue":
 		m.state = "chase"
 		act = null
