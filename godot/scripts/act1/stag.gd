@@ -259,6 +259,13 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 		_heard(m, str(a["id"]), t0, t1)
 	match str(a["id"]):
 		"stag:gore":
+			if Signs.ON and t1 > 0.06 and t1 < float(GORE9["hit"]):
+				# THE TURF TEARS UP in the width of his antlers, from him outward, clods hopping (room_signs.gd, off)
+				var S = Signs.of(m.mgr.perils, "turf")
+				if S != null:
+					S.grit = EARTH
+					S.stones("stag gore", {"kind": Signs.FAN, "at": m.world, "way": m.face, "size": [GORE9["near"], float(GORE9["reach"]) + HERO_R * 0.5, deg_to_rad(float(GORE9["arc"]) / 2.0)], "from": m.world, "run": [0.4, 3.2]},
+						(t1 - 0.06) / (float(GORE9["hit"]) - 0.06), {"sink": 0.0, "hop": 9.0, "tilt": 6.0, "open": 0.045, "beat": 15.0, "warm": 0.8, "dust": 190.0})
 			if crossed(t0, t1, GORE9["paw"][2]):
 				_else(m, "slam", 0.3)
 			if crossed(t0, t1, GORE9["held"]):
@@ -530,6 +537,10 @@ static func thrown_in(x: float, y: float, k: float):
 	var e := edge(a, k)
 	var r := e.length()
 	return e * (maxf(0.0, r - float(CLOSE["throwIn"]) - float(WALL["band"])) / r)
+
+
+const Signs := preload("res://scripts/room_signs.gd")
+const EARTH: Array[Color] = [Color("#241624"), Color("#5a3c38"), Color("#8a6648")]
 
 
 ## How near the Stag (tiles) a hero is in his fight, when the wood closes.

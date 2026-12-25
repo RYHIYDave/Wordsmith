@@ -328,6 +328,8 @@ func _acting(m, dt: float, hero, g) -> void:
 	var t0: float = act["t"]
 	var t: float = t0 + dt
 	act["t"] = t
+	if Signs.ON:
+		_signs(m, hero, t)
 	match act["id"]:
 		"slam":
 			if t < SLAM["aims"]:
@@ -388,6 +390,108 @@ func _acting(m, dt: float, hero, g) -> void:
 				act = null
 				wait = 0.5
 				_tell("up again")
+
+
+## WHERE IT WILL LAND, SAID BY HIS HALL (room_signs.gd, off).
+const Signs := preload("res://scripts/room_signs.gd")
+func _signs(m, hero, t: float) -> void:
+	var id: String = act["id"]
+	if not id in ["slam", "fling", "irons"] or t >= {"slam": SLAM, "fling": FLING, "irons": IRONS}[id]["hit"]:
+		return
+	var S = Signs.of(m.mgr.perils, "tomb")
+	if S == null:
+		return
+	var o: Vector2 = m.world
+	match id:
+		"slam":
+			# THE HAMMER'S SHADE goes ahead of it to where it will fall, larger and darker; the flags under it sag, and dust hops out of their joints
+			var k := clampf((t - 0.06) / (float(SLAM["hit"]) - 0.06), 0.0, 1.0)
+			var f := seen()
+			S.stones("warden slam", {"kind": Signs.BOX, "at": o, "way": f, "size": [SLAM["from"], SLAM["to"], SLAM["half"], SLAM["half"]], "from": o, "run": [0.4, 3.75]}, k,
+				{"sink": 6.0, "hop": 3.0, "tilt": 5.0, "open": 0.045, "beat": 16.0, "warm": 0.8, "dust": 170.0})
+			var u := smoothstep(0.0, 1.0, k)
+			S.shade("warden hammer", _hammer(o, f, lerpf(1.1, 2.95, u), lerpf(0.55, 1.0, u)), 0.55 + 0.4 * k)
+		"fling":
+			# THE SHACKLE'S SHADE lies down where it will bite; one after another the flags between him and it rattle
+			var k := clampf((t - 0.06) / (float(FLING["hit"]) - 0.06), 0.0, 1.0)
+			var to: Vector2 = _ahead(m, hero, Chain.SPEED) - (o + look * 1.2)
+			var f := look.rotated(clampf(look.angle_to(to), -0.3, 0.3))
+			var far := minf(to.length(), Chain.REACH)
+			S.stones("warden chain", {"kind": Signs.BOX, "at": o + look * 1.2, "way": f, "size": [-0.4, far + 0.75, 0.62, 0.75], "from": o, "run": [0.8, far + 1.9]}, k,
+				{"sink": 1.0, "hop": 9.0, "tilt": 7.0, "open": 0.05, "wave": 2.6, "warm": 0.8, "dust": 150.0})
+			S.shade("warden shackle", _shackle(o + look * 1.2 + f * far, f, lerpf(0.75, 1.15, k)), 0.55 + 0.4 * k)
+		"irons":
+			# THE LONG SHADES OF HIS FIVE BARS lie down over the floor from his feet outward, thin light between them
+			var k := clampf((t - 0.06) / (float(IRONS["hit"]) - 0.06), 0.0, 1.0)
+			var to: Vector2 = _ahead(m, hero, IRONS["speed"]) - o
+			var f := look.rotated(clampf(look.angle_to(to), -0.3, 0.3))
+			var far := 0.9 + 8.6 * smoothstep(0.0, 0.8, k)
+			var bars: Array = []
+			var light: Array = []
+			var n := int(IRONS["count"])
+			for i in n:
+				var w := f.rotated((i - (n - 1) / 2.0) * float(IRONS["apart"]))
+				var long := _clear_for(m, o, w, far)
+				bars.append(_bar(o, w, long))
+				if long > 2.4:
+					S.stones("warden bar %d" % i, {"kind": Signs.BOX, "at": o, "way": w, "size": [2.0, long, 0.3, 0.46], "from": o, "run": [1.0, 9.5]}, k,
+						{"sink": 3.0, "hop": 2.0, "tilt": 2.5, "open": 0.03, "beat": 18.0, "warm": 0.7, "dust": 40.0})
+				if i < n - 1:
+					var g := f.rotated((i - (n - 2) / 2.0) * float(IRONS["apart"]))
+					light.append(_gap(o, g, minf(long, _clear_for(m, o, g, far))))
+			S.shade("warden bars", bars, 0.55 + 0.4 * k)
+			S.shade("warden light", light, 0.1 + 0.12 * k, Color("#cfe2ff"))
+
+
+## How far a way is open, `most` at the most.
+func _clear_for(m, o: Vector2, way: Vector2, most: float) -> float:
+	var d := 1.0
+	while d < most and m.mgr.clear(o.x + way.x * d, o.y + way.y * d, 0.05, true):
+		d += 0.2
+	return minf(d, most)
+
+
+## The shade of his hammer: a block of a tomb, its corners broken, on its shaft.
+func _hammer(o: Vector2, f: Vector2, at: float, k: float) -> Array:
+	var s := Vector2(-f.y, f.x)
+	var P := func(x: float, y: float) -> Vector2: return o + f * (at + x * k) + s * y * k
+	return [[P.call(-0.78, -1.02), P.call(-0.8, -0.3), P.call(-0.7, -0.24), P.call(-0.79, 0.4), P.call(-0.76, 1.0), P.call(-0.6, 1.2), P.call(0.2, 1.17), P.call(0.28, 1.08), P.call(0.62, 1.19), P.call(0.8, 0.98), P.call(0.77, 0.2),
+		P.call(0.69, 0.1), P.call(0.8, -0.1), P.call(0.79, -0.84), P.call(0.55, -1.2), P.call(-0.1, -1.16), P.call(-0.18, -1.06), P.call(-0.55, -1.19)],
+		[o + f * 0.5 + s * 0.09, o + f * (at - 0.74 * k) + s * 0.12, o + f * (at - 0.74 * k) - s * 0.12, o + f * 0.5 - s * 0.09]]
+
+
+## The shade of his shackle: an iron cuff standing open, and the last links of its chain behind it.
+func _shackle(c: Vector2, f: Vector2, r: float) -> Array:
+	var out: Array = []
+	for side in [-1.0, 1.0]:
+		var jaw: Array = []
+		for i in 9:
+			jaw.append(c + f.rotated(side * (0.32 + 2.62 * i / 8.0)) * r * 0.82)
+		for i in range(8, -1, -1):
+			jaw.append(c + f.rotated(side * (0.32 + 2.62 * i / 8.0)) * r * 0.52)
+		out.append(jaw)
+	var s := Vector2(-f.y, f.x)
+	for i in 4:
+		var a := c - f * (r * 0.86 + i * 0.36)
+		var w := 0.11 if i % 2 == 0 else 0.045
+		out.append([a + s * w, a - f * 0.3 + s * w, a - f * 0.3 - s * w, a - s * w])
+	return out
+
+
+## The shade of one of his bars, thin at his feet: an iron bar with its collar and its point.
+func _bar(o: Vector2, w: Vector2, long: float) -> Array:
+	var s := Vector2(-w.y, w.x)
+	var P := func(x: float, y: float) -> Vector2: return o + w * x + s * y
+	var a := 0.12
+	var b := 0.1 + 0.032 * long
+	return [P.call(1.35, a), P.call(maxf(0.7, long - 1.15), b), P.call(maxf(0.7, long - 1.13), b * 1.75), P.call(maxf(0.75, long - 0.9), b * 1.75), P.call(maxf(0.75, long - 0.88), b * 1.25), P.call(long, 0.0),
+		P.call(maxf(0.75, long - 0.88), -b * 1.25), P.call(maxf(0.75, long - 0.9), -b * 1.75), P.call(maxf(0.7, long - 1.13), -b * 1.75), P.call(maxf(0.7, long - 1.15), -b), P.call(1.35, -a)]
+
+
+## The light that is left between two of them.
+func _gap(o: Vector2, w: Vector2, long: float) -> Array:
+	var s := Vector2(-w.y, w.x)
+	return [o + w * 2.6, o + w * maxf(2.7, long * 0.96) + s * 0.016 * long, o + w * maxf(2.7, long * 0.93), o + w * maxf(2.7, long * 0.96) - s * 0.016 * long]
 
 
 ## Where the hero will be by the time what he flings is there.

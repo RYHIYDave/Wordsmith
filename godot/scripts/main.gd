@@ -1663,6 +1663,9 @@ func _ready() -> void:
 	# (THE WARDEN DRAWN ANEW, off: `--wardenredraw=1`: act1/warden2.gd)
 	if _arg("wardenredraw") != "":
 		preload("res://scripts/act1/warden2.gd").WARDEN_REDRAW = _arg("wardenredraw") == "1"
+	# (WHERE A BOSS WILL STRIKE, SAID BY THE ROOM ITSELF, off: `--roomsigns=1`: room_signs.gd)
+	if _arg("roomsigns") != "":
+		preload("res://scripts/room_signs.gd").ON = _arg("roomsigns") == "1"
 	# (THE WARDEN WEARS THE PRISON, his new body and his new fight, off: `--wardenanew=1`: act1/warden_anew.gd)
 	if _arg("wardenanew") != "":
 		preload("res://scripts/act1/warden_anew.gd").WARDEN_ANEW = _arg("wardenanew") == "1"
@@ -5521,6 +5524,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		var ranged = load("res://scripts/check_ranged_hand.gd").new()
 		ranged.begin(self, hero, _arg("rangedhand"), dir)
 		add_child(ranged)
+	# (EACH OF A BOSS'S WARNINGS PICTURED, with him and the hero and without: check_room_signs.gd)
+	if _arg("signs") != "":
+		var signs = load("res://scripts/check_room_signs.gd").new()
+		signs.begin(self, _arg("signs"), dir)
+		add_child(signs)
 	DirAccess.make_dir_recursive_absolute(dir)
 	hero.unhurt = true
 	if _arg("only") == "words":
