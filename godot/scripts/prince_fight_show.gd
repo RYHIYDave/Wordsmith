@@ -59,7 +59,7 @@ void fragment() {
 			float ray = atan(g.x, g.y + 0.5);
 			float live = soft(vec2(ray * 17.0, length(g) / 8.0 - floor(TIME * 10.0) * 0.13)) * 0.7 + 0.3 * soft(vec2(ray * 41.0, length(g) / 3.0 - floor(TIME * 10.0) * 0.21));
 			float hot = max(heat, 0.0);
-			float t = 1.6 + float(tone) * 0.62 + far * 0.62 + heat * 0.72 + (live > 0.68 - 0.12 * hot + cold ? 0.9 : 0.0) + cold * ((float(tone) - 3.4) * 0.42 - 1.75);
+			float t = 1.7 + float(tone) * 0.62 + far * 0.62 + heat * 0.72 + (live > 0.68 - 0.12 * hot + cold ? 0.9 : 0.0) + cold * ((float(tone) - 3.4) * 0.42 - 1.75);
 			if (torn) {
 				t = 8.0 + 1.2 * rnd(floor(g / 2.0) + floor(TIME * 6.0)) - 5.0 * cold;
 			} else {

@@ -307,13 +307,13 @@ func _ails() -> void:
 const LIGHT := [
 	["stands", 0, 1.0, Vector2(126.0, 34.5), Vector2(2.4, 1.6), "", 0.6], ["walks", 1, 0.8, Vector2(120.5, 31.0), Vector2(5.6, 3.4), "", 0.7],
 	["cut", 0, 0.95, Vector2(123.0, 33.0), Vector2(2.6, 0.6), "three", 0.42], ["turn", 1, 0.85, Vector2(125.0, 32.0), Vector2(-2.6, 1.2), "three", 0.9],
-	["lunge", 1, 0.75, Vector2(121.0, 32.5), Vector2(4.6, -0.6), "three", 1.59], ["bow", 2, 0.65, Vector2(125.5, 35.0), Vector2(-2.6, -0.4), "bow", 0.5],
+	["lunge", 1, 0.75, Vector2(127.0, 32.0), Vector2(-3.1, 3.0), "three", 1.59], ["bow", 2, 0.65, Vector2(125.5, 35.0), Vector2(-2.6, -0.4), "bow", 0.5],
 	["dance", 1, 0.7, Vector2(124.0, 33.0), Vector2(1.6, -0.6), "ask", 1.9], ["six", 2, 0.6, Vector2(124.0, 33.0), Vector2(2.6, 1.2), "whirl", 0.7],
 	["dart", 3, 0.5, Vector2(126.0, 36.0), Vector2(-3.4, -0.6), "dart", 0.4], ["clock", 3, 0.45, Vector2(121.0, 34.0), Vector2(3.0, 1.0), "clock", 0.5],
 	["mask", 4, 0.3, Vector2(122.0, 33.0), Vector2(3.0, 1.0), "give", 0.9], ["last", 5, 0.1, Vector2(125.0, 34.0), Vector2(-2.9, 1.0), "three", 0.9],
 	["end_1", 5, 0.0, Vector2(124.0, 34.0), Vector2(2.8, 0.6), "end", 1.0], ["end_2", 5, 0.0, Vector2(124.0, 34.0), Vector2(2.8, 0.6), "end", 2.2], ["end_3", 5, 0.0, Vector2(124.0, 34.0), Vector2(2.8, 0.6), "end", 4.6],
 	# (the signs on the floor, half way through their warning: the lunge's lane, the round where all six points meet)
-	["sign_lane", 1, 0.8, Vector2(121.0, 32.5), Vector2(4.4, 1.0), "three", 1.33], ["sign_round", 2, 0.6, Vector2(124.0, 33.0), Vector2(2.6, 1.2), "all", 0.32],
+	["sign_lane", 1, 0.8, Vector2(127.0, 32.0), Vector2(-3.1, 3.0), "three", 1.33], ["sign_round", 2, 0.6, Vector2(124.0, 33.0), Vector2(2.6, 1.2), "all", 0.32],
 ]
 
 
