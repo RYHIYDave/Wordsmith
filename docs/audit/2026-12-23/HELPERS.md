@@ -651,3 +651,13 @@ He asked: "Are the red hitboxes and stuff coming after the fights are done?" and
 4. The report shows, for each such move, one still at half its warning at the phone's size: anybody can put a finger on the place that will be hit.
 What strikes with the body alone (a claw, a sword's round) needs no sign on the floor if the wind-up shows how far it will go; the shadow of the limb falls there first.
 Ordinary monsters keep the game's red field.
+
+## 42. WHAT "KILLER WORK" WAS (the owner, 25 December, to the swamp eye coming up)
+
+Film: `docs/audit/2026-12-25/swamp-eye/2_he_comes_up.mp4` on art/swamp-eye, 15 seconds. His words: "Great job.  Killer work." Look at it whole before you stage a great moment of any boss. What it does:
+1. IT HOLDS BACK, THEN SHOWS, one thing at a time: still water; a glow somewhere in it; the glow comes nearer; in the glow the line of a pupil; it sinks, and for two seconds there is nothing; the body, shut; then it opens, and only now one sees what the light was. Each step is one thing and stands long enough to be understood.
+2. THE LIGHT IS HIS and falls on what lies before him: at the end the stone in front of him is gold. It never shows through stone.
+3. HE IS CUT CLEAN by water and stone in every single picture: "I want you to really be careful of the water and the platform clipping with the body and tentacles".
+4. HE IS BIG. The camera goes back until he is in the picture whole, arms and all; the hero stays in it, small.
+5. THE PLACE KEEPS STILL, so that he is the only thing that moves.
+And of a whole move he had called very cool: "What is applicable to the fight when the swamp is drained?  Cause if it doesn't do anything then let's just skip that." A move that does nothing in the fight goes, however beautiful. Before you draw one, write down what it makes the player do.
