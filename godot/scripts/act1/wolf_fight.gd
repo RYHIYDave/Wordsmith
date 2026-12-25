@@ -360,7 +360,7 @@ func step(m, dt: float, hero) -> void:
 	# (its head and its neck are far out before it as it snaps, and as it drags him: a blow finds it there)
 	if own_r < 0.0:
 		own_r = m.r
-	m.r = own_r + (float(SNAP["body"]) if ph in ["snap", "haul", "leap"] else 0.0)
+	m.r = own_r + (float(SNAP["body"]) if ph in ["snap", "haul"] else 0.0)
 	m.state = "chase"
 	act = null
 	_fog(m)
@@ -415,7 +415,7 @@ func step(m, dt: float, hero) -> void:
 				hear(m, "wall", 1.0)
 				hero.kick(4.0)
 			ground.deep = minf(float(HIGH["deep"]), ground.deep + dt * 0.5)
-		var dark_ := 1.0 if ph == "ring" else 0.5 if ph == "cry" or not wave.is_empty() else 0.72 * smoothstep(0.15, 0.8, gone_by / maxf(1.0, far_off)) if ph == "haul" else 0.0
+		var dark_ := 1.0 if ph == "ring" else 0.24 if ph == "cry" or not wave.is_empty() else 0.72 * smoothstep(0.15, 0.8, gone_by / maxf(1.0, far_off)) if ph == "haul" else 0.0
 		ground.dusk = move_toward(ground.dusk, dark_, dt * (1.4 if dark_ > 0.0 else 2.2))
 		_eye(m, hero)
 		_own_colours(m)
@@ -1043,6 +1043,9 @@ func _away(m, dt: float, hero) -> void:
 	if pt >= lasts:
 		m.face = _way_over(hero)
 		to("cry")
+		var mist := Looks.Behind.new()
+		mist.position = Iso.to_screen(at_him.x, at_him.y).round() - Vector2(0, 26)
+		m.mgr.stands.add_child(mist)
 
 
 ## The eye goes up to it as it stands on its rock (hero.gd look_want).

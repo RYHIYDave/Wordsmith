@@ -110,6 +110,47 @@ class Trail extends Node2D:
 				draw_rect(Rect2((a.lerp(b, k) - position - Vector2(w, w) / 2.0).snapped(Vector2(2, 2)), Vector2(w, w)), Color("#ff8a2c") if u < 0.06 else FOG[4 if u < 0.5 else 3])
 
 
+## MOONLIT MIST AMONG THE TRUNKS behind it as it cries on its rock (its page has a shaft of pale light there): black before the black wood it were not seen.
+## Three flat steps, torn; it stands `stays` seconds and goes.
+class Behind extends Polygon2D:
+	var t := 0.0
+	var stays := 2.6
+	const CODE := """
+shader_type canvas_item;
+render_mode unshaded;
+uniform sampler2D grain : filter_linear, repeat_enable;
+uniform float k = 0.0;
+uniform float t = 0.0;
+varying vec2 v;
+void vertex() { v = VERTEX; }
+void fragment() {
+	vec2 p = floor(v) + 0.5;
+	// (a shaft of it, leaning as the moon does, broad and torn at its foot)
+	float x = (p.x + 0.30 * (p.y + 150.0)) / (150.0 + 0.10 * (p.y + 330.0));
+	float y = (p.y + 140.0) / 230.0;
+	float n = texture(grain, (p * vec2(1.3, 0.62) + vec2(t * 16.0, -t * 3.0)) / vec2(1024.0, 512.0)).r;
+	float f = texture(grain, (p * vec2(2.2, 1.1) - vec2(t * 22.0, 0.0)) / vec2(1024.0, 512.0)).g - 0.5;
+	float e = k * 1.15 - x * x * 0.9 - y * y * 0.75 + (n - 0.55) * 0.75 + f * 0.5;
+	if (e < 0.10) { discard; }
+	COLOR = e > 0.78 ? vec4(0.66, 0.71, 0.87, 0.72) : e > 0.42 ? vec4(0.50, 0.55, 0.74, 0.62) : vec4(0.36, 0.41, 0.60, 0.50);
+}"""
+
+	func _ready() -> void:
+		polygon = PackedVector2Array([Vector2(-330, -370), Vector2(330, -370), Vector2(330, 90), Vector2(-330, 90)])
+		var m := ShaderMaterial.new()
+		m.shader = Shader.new()
+		m.shader.code = CODE
+		m.set_shader_parameter("grain", load("res://assets/fx/wolf_billows.png"))
+		material = m
+
+	func _process(dt: float) -> void:
+		t += dt
+		material.set_shader_parameter("k", smoothstep(0.0, 0.7, t) * (1.0 - smoothstep(stays, stays + 0.8, t)))
+		material.set_shader_parameter("t", t)
+		if t > stays + 0.9:
+			queue_free()
+
+
 ## THE WIND: long shreds of the fog, lens after lens, all one way; as many as `much` says.
 class Wind extends Node2D:
 	const WAY := Vector2(0.97, -0.22)

@@ -1216,9 +1216,12 @@ func _page() -> void:
 				boss.face = Vector2(0.7071, -0.7071)
 				W.turn = 1.0
 				if what == "lane":
-					h._turn(Vector2(-1, 0.0))
-					await _till(func(): return false, 0.35, func(): h.auto_attack = true)
+					await _till(func(): return false, 0.4, func():
+						h._turn(Vector2(-0.94, 0.34))
+						h.touch_aim.clear()
+						h.auto_attack = true)
 					h.auto_attack = false
+					G.lane(h.world, h.world + Vector2(-0.94, 0.34) * 3.4, 0.7)
 				await _till(func(): return false, 0.2, func(): boss.face = Vector2(0.7071, -0.7071))
 			"wake", "sign_snap", "sign_leg":
 				await _again(mid)
