@@ -6,15 +6,17 @@ import { POTS_BODY as B, POTS_DIES, SLING_LONG, lagOf, slungPot } from './act1_c
 import { BLAZE_THROWER, LOB_HIT } from './action_f6_cult';
 import { momentOf } from './new_mobs3';
 import type { MobMove, Moment } from './new_mobs3';
+import { SIDES } from './dead_solid';
 import type { Picture } from './dead_solid';
 import { C, CULT_LOOK, TAU, cowled, hand, robe, sleeve, waysOf } from './cult_picked';
 import type { F3, Hoop } from './cult_picked';
 import { Figure, add, clamp, cross, dot, hash, len, lerp3, mul, noise, norm, paintPicked, plus, step, sub } from './picked_solid';
 import type { V3 } from './picked_solid';
 
+const WALL = { tall: [0, 0.16, 0.5, 0.95, 1.35, 1.62, 1.78, 1.98, 2.1], wide: [0.52, 0.72, 0.96, 1.0, 0.84, 0.56, 0.5, 0.64, 0.6] } as const;
 /** A FIREPOT: a round belly, a drawn-in neck, a lip; its rag stuffed in and hanging over; its fuse. Standing on `c` (its foot), `up` its way. `lit`: burning (0 cold). */
 function pot(o: Figure, group: string, c: V3, up: V3, face: V3, r: number, seed: number, lit: number, t: number, fire = true): void {
-  const F = waysOf(face, up), tall = [0, 0.16, 0.5, 0.95, 1.35, 1.62, 1.78, 1.98, 2.1], wide = [0.52, 0.72, 0.96, 1.0, 0.84, 0.56, 0.5, 0.64, 0.6];
+  const F = waysOf(face, up), { tall, wide } = WALL;
   const s = o.piece(C.Clay, group, { dk: (hash(seed, 1) - 0.5) * 0.1, paint: (u, v) => {
     const h = u / r;
     // (two lines scratched round its shoulder; soot above; a crack)
@@ -39,6 +41,41 @@ function pot(o: Figure, group: string, c: V3, up: V3, face: V3, r: number, seed:
   for (let i = 0; i < 4; i++) { const k = (t * 2.6 + i / 4 + seed * 0.1) % 1, a = hash(i, Math.floor(t * 2.6 + i / 4), seed) * TAU, p = add(f0, [Math.cos(a) * 4 * k, Math.sin(a) * 4 * k, 3 + 3 * k - 5 * k * k]), e = o.piece(C.Flame, 'spark', { air: true, glow: true, bold: 1.6, paint: () => ({ tone: k < 0.5 ? 5 : 3 }) }); o.tube(e, [p, add(p, [0, 0, 0.7])], [0.42, 0.3], { n: 5 }); }
   o.fires.push({ p: add(f0, [0, 0, 1.6]), r: 9 + 6 * lit, k: 0.62 + 0.4 * lit });
   o.hearths.push({ p: add(f0, [0, 0, 1.2]), r: 11 + 8 * lit, a: 0.22 + 0.16 * lit, c: '#ff8a5a' });
+}
+
+/** A PIECE OF ONE, broken out of its wall between two heights and so far round: bent as the pot was, its scratched line on it, dark within. Its middle at `c`; F: along the wall,
+ *  up the wall, out of it. */
+function shard(o: Figure, group: string, c: V3, F: F3, r: number, seed: number, air = false): void {
+  const h0 = 0.12 + 1.0 * hash(seed, 1, 61), h1 = Math.min(2.08, h0 + 0.5 + 0.35 * hash(seed, 2, 61)), round = 0.9 + 0.7 * hash(seed, 3, 61), N = 6, at = (h: number): number => { let i = 0; while (i < WALL.tall.length - 2 && WALL.tall[i + 1] < h) i++; const k = (h - WALL.tall[i]) / (WALL.tall[i + 1] - WALL.tall[i]); return WALL.wide[i] + (WALL.wide[i + 1] - WALL.wide[i]) * k; };
+  const s = o.piece(C.Clay, group, { air, inside: C.Clay, insideDk: -0.3, dk: (hash(seed, 4, 61) - 0.5) * 0.14, paint: (h) => (h > 1.28 && h < 1.42 ? { dk: -0.2 } : h > 1.55 ? { dk: -0.12 } : null) }), mid = at((h0 + h1) / 2), rows: V3[][] = [];
+  for (let i = 0; i <= N; i++) rows.push(Array.from({ length: N + 1 }, (_, j) => { const y = i / N, x = j / N - 0.5, cut = 1 - 0.45 * Math.abs(x) * hash(seed, i > 3 ? 6 : 5, 61) * 2, h = (h0 + h1) / 2 + (y - 0.5) * (h1 - h0) * cut, a = x * round * (1 - 0.3 * hash(seed, 7, 61) * y), w = at(h); return plus(c, F, Math.sin(a) * w * r, (h - (h0 + h1) / 2) * r, (Math.cos(a) * w - mid) * r + 0.35); }));
+  o.net(s, rows, (i, j) => [h0 + ((h1 - h0) * i) / N, j / N]);
+}
+
+/** THE POT IN THE AIR, turning over (`k`, 0 to 1 once round), its fuse burning: the one out of his sling. Its middle at (0, 0). */
+export function potInAir(k: number): Picture {
+  const o = new Figure(), a = k * TAU, up = norm([Math.sin(a), 0.2, Math.cos(a)] as V3), r = 3.2;
+  o.floorCut = false; o.part = 'pot';
+  pot(o, 'pot', mul(up, -1.05 * r), up, [0.3, 1, 0], r, 7, 1.25, k * 2);
+  // (the fuse's fire streaming back along the way it came: the picture is turned over for one flying the other way)
+  const f0 = mul(up, 1.35 * r);
+  for (const [j, w, long, tone] of [[0, 1.5, 15, 2], [1, 1.05, 11, 4], [2, 0.6, 7, 6]] as const) {
+    const g = o.piece(C.Flame, 'tail', { air: true, glow: true, noShade: true, behind: -2 * j, paint: (u, x) => (u > long * 0.4 && noise(u * 0.7 - k * 24, x * 5 + j, 71) < (u / long - 0.4) * 1.1 ? { gone: true } : { tone: Math.max(1, Math.round(tone - (u / long) * 1.6)) }) });
+    o.tube(g, Array.from({ length: 6 }, (_, i) => { const q = i / 5, sw = Math.sin(k * TAU * 2 - q * 5) * 1.3 * q; return add(f0, [-0.5 * long * q + sw * 0.4, -0.5 * long * q - sw * 0.4, 0.5 * long * q + sw]); }), [0.8, 1, 0.9, 0.7, 0.42, 0.1].map((v) => v * w), { n: 9 });
+  }
+  return paintPicked(o, 0, CULT_LOOK);
+}
+/** WHAT IS LEFT OF IT, thrown out over the floor and lying (`k`, 0 to 1): its foot, its neck with the rag still in it, eleven pieces of its wall. */
+export function potBroken(k: number): Picture {
+  const o = new Figure(), r = 3.4, go = 1 - (1 - k) ** 2.2;
+  for (let i = 0; i < 13; i++) {
+    const a = (i / 13) * TAU + hash(i, 1, 31), far = (3 + 17 * hash(i, 2, 31)) * go + 1.2, h = Math.max(0.3, 22 * hash(i, 3, 31) * 4 * k * (1 - k)), c: V3 = [Math.cos(a) * far, Math.sin(a) * far, h], t = a * 3 + (1 - k) * 7, wild = 1 - k, x: V3 = [Math.cos(t), Math.sin(t), 0];
+    o.part = `shard${i}`;
+    if (i === 0) { const s = o.piece(C.Clay, o.part, { air: true, dk: -0.05, inside: C.Clay, insideDk: -0.3 }); o.tube(s, [c, add(c, [0, 0, 0.16 * r]), add(c, [0, 0, 0.5 * r])], [0.52 * r, 0.72 * r, 0.94 * r], { n: 14, caps: false }); continue; }
+    if (i === 1) { const s = o.piece(C.Clay, o.part, { air: true, dk: -0.04, inside: C.Clay, insideDk: -0.3 }), q = add(c, [0, 0, 0.6 * r]), w = o.piece(C.Linen, o.part, { air: true }); o.tube(s, [q, add(q, mul(x, 0.3 * r)), add(q, mul(x, 0.5 * r)), add(q, mul(x, 0.66 * r))], [0.66 * r, 0.5 * r, 0.62 * r, 0.6 * r], { n: 12 }); o.tube(w, [add(q, mul(x, 0.6 * r)), add(q, add(mul(x, 1.1 * r), [0, 0, -0.45 * r]))], [0.34 * r, 0.16 * r], { n: 7 }); continue; }
+    shard(o, o.part, add(c, [0, 0, 0.5]), waysOf(x, norm([wild * Math.sin(i * 2 + 9 * k) + 0.12, wild * Math.cos(i * 3), 1])), r * 1.35, i, true);
+  }
+  return paintPicked(o, 0, CULT_LOOK, { rim: false });
 }
 
 function legs(o: Figure, m: Moment): void {
@@ -134,14 +171,14 @@ export function firepot(m: Moment, v: number, which = ''): Figure {
   o.part = 'sling';
   if (m.bare) for (const y of [1, -1]) { const c = o.piece(C.Linen, 'sling', { dk: -0.05 }), way = which === 'attack' && m.t < LOB_HIT + 0.12 ? norm([0.8, 0, -0.2]) : ([0, 0, -1] as V3); o.tube(c, [s.handR, add(s.handR, mul(way, SLING_LONG * 0.45)), add(add(s.handR, mul(way, SLING_LONG * 0.85)), [0, y * 0.9, 0])], [0.45, 0.42, 0.4], { n: 6 }); }
   else if (!burst) {
-    const fallen = !!m.dying && m.t > POTS_DIES.knees, r = 2.75, c: V3 = fallen ? [s.handR[0] + 2.5, s.handR[1] - 3, r] : (slungPot(s, m) as V3), up = fallen ? norm([0.6, -0.5, 0.6]) : norm(sub(s.handR, c), [0, 0, 1]), F = waysOf(cl, up), foot = add(c, mul(up, -r));
+    const fallen = !!m.dying && m.t > POTS_DIES.knees, r = 2.75, c: V3 = fallen ? [s.handR[0] + 2.5, s.handR[1] - 3, r] : add(slungPot(s, m) as V3, mul(cl, m.dying ? -2.6 * step(0.06, 0.16, m.t) : 0)), up = fallen ? norm([0.6, -0.5, 0.6]) : norm(sub(s.handR, c), [0, 0, 1]), F = waysOf(cl, up), foot = add(c, mul(up, -r));
     for (const y of [1, -1]) { const k = o.piece(C.Linen, 'sling', { dk: y > 0 ? 0.05 : -0.12 }); o.tube(k, [s.handR, add(add(foot, mul(F[0], y * r * 1.08)), mul(up, r * 1.1)), add(add(foot, mul(F[0], y * r * 0.72)), mul(up, 0.1)), add(foot, mul(up, -0.35))], [0.4, 0.42, 0.45, 0.45], { n: 6 }); }
     o.part = 'slung';
     pot(o, 'slung', foot, up, F[1], r, 7, Math.max(lit, m.dying ? 0 : 1) * (0.5 + 0.7 * clamp(m.glint)), m.t);
   }
   if (burst) goesOff(o, m);
-  cowled(o, plus(s.head, s.face as F3, 1, 0, 1), s.face as F3, [5.5, 4.95, 5.8], { v, lag, ph: m.wind, glare: lit * (1 + 0.9 * clamp(m.glint)) });
-  if (which === 'attack' && m.t > LOB_HIT - 0.05 && m.t < LOB_HIT + 0.08) torn(o, m.t);
+  cowled(o, plus(s.head, s.face as F3, 1, 0, 1), s.face as F3, [5.6, 5.0, 5.8], { v, dk: -0.2, lag, ph: m.wind, glare: lit * (1 + 0.9 * clamp(m.glint)) });
+  if (which === 'attack' && m.t > LOB_HIT - 0.05 && m.t < LOB_HIT + 0.08) torn(o, m, v);
   return o;
 }
 /** HIS OWN POTS GO OFF as he lies on his face: each cracks, the cult's fire whooshes up out of the frame on his back, roars and sinks to embers; the shards fly and lie. */
@@ -151,26 +188,33 @@ function goesOff(o: Figure, m: Moment): void {
   // (the shards: bent pieces of the clay, flung out all round, turning, lying where they fall)
   for (let i = 0; i < 22; i++) {
     const row = i % 6, from = add(add(lerp3(K.base, K.top, FRAME.bars[row > 2 ? 1 : 0] + 0.1), mul(K.left, ((row % 3) - 1) * FRAME.apart)), mul(K.back, 2.6)), a = hash(i, 3, 98) * TAU, far = 7 + 15 * hash(i, 4, 98), fly = 0.26 + 0.2 * hash(i, 5, 98), q = clamp(k / fly), z = Math.max(0.45, from[2] * (1 - q) + (7 + 10 * hash(i, 6, 98)) * 4 * q * (1 - q));
-    const c: V3 = [from[0] + Math.cos(a) * far * q, from[1] + Math.sin(a) * far * q, z], F = waysOf([Math.cos(a * 3 + 9 * q), Math.sin(a * 3 + 9 * q), 0.4 * (1 - q)], q < 1 ? [Math.sin(q * 14 + i), 0.3, Math.cos(q * 14 + i)] : [0.1, 0.1, 1]), r = 0.8 + 0.7 * hash(i, 7, 98), s = o.piece(C.Clay, `shard${i}`, { dk: (hash(i, 8, 98) - 0.6) * 0.2, air: q < 1 && k < 0.05 });
-    o.lump(s, c, F, [r * 1.15, r * 0.85, r * 0.32], { nu: 7, nv: 4 });
+    const c: V3 = [from[0] + Math.cos(a) * far * q, from[1] + Math.sin(a) * far * q, z], F = waysOf([Math.cos(a * 3 + 9 * q), Math.sin(a * 3 + 9 * q), 0.4 * (1 - q)], q < 1 ? [Math.sin(q * 14 + i), 0.3, Math.cos(q * 14 + i)] : [0.1, 0.1, 1]);
+    shard(o, `shard${i}`, c, F, 3, 20 + i, true);
   }
   if (fierce <= 0.03) return;
   const mid = lerp3(K.base, K.top, 0.52);
   o.fires.push({ p: add(mid, [0, 0, 7]), r: 20 + 16 * fierce, k: 0.7 * fierce + 0.2 });
   o.hearths.push({ p: add(mid, [0, 0, 10]), r: 22 + 30 * fierce, a: 0.5 * fierce, c: '#ff7a6a' });
   for (let i = 0; i < 9; i++) {
-    const along = 0.12 + 0.8 * hash(i, 1, 99), y = (hash(i, 2, 99) - 0.5) * 12, tall = (10 + 25 * hash(i, 3, 99)) * (0.25 + fierce) * (0.82 + 0.18 * Math.sin(t * 21 + i * 2)), r = (1.7 + 1.7 * hash(i, 4, 99)) * (0.45 + 0.7 * fierce), foot = add(add(lerp3(K.base, K.top, along), mul(K.left, y)), mul(K.back, 1)), s = o.piece(C.Flame, 'blaze', { glow: true, noShade: true, air: true, paint: (u, a) => { const q = u / tall, e = noise(u * 0.4 - t * 9 + i * 5, a * 5 + i, 71); return q > 0.3 && e < (q - 0.3) * 1.15 ? { gone: true } : { tone: Math.round(clamp(5.7 - q * 4.6 + (e - 0.5) * 2.2 - (1 - fierce) * 1.2, 1, 6)) }; } });
+    const along = 0.12 + 0.8 * hash(i, 1, 99), y = (hash(i, 2, 99) - 0.5) * 14, tall = ((15 + 28 * hash(i, 3, 99)) * (0.2 + fierce) + 11 * Math.min(1, fierce * 5)) * (0.88 + 0.12 * Math.sin(t * 21 + i * 2)), r = (1.9 + 1.7 * hash(i, 4, 99)) * (0.6 + 0.6 * fierce), foot = add(add(lerp3(K.base, K.top, along), mul(K.left, y)), mul(K.back, 1)), s = o.piece(C.Flame, 'blaze', { glow: true, noShade: true, air: true, paint: (u, a) => { const q = u / tall, e = noise(u * 0.4 - t * 9 + i * 5, a * 5 + i, 71); return q > 0.3 && e < (q - 0.3) * 1.15 ? { gone: true } : { tone: Math.round(clamp(5.7 - q * 4.6 + (e - 0.5) * 2.2 - (1 - fierce) * 1.2, 1, 6)) }; } });
     o.tube(s, Array.from({ length: 6 }, (_, j) => { const q = j / 5; return add(foot, [Math.sin(t * 13 + i * 1.7 - q * 4) * 2.2 * q, Math.cos(t * 11 + i - q * 3) * 1.4 * q, q * tall]); }), [0.7, 1, 0.95, 0.68, 0.36, 0.06].map((w) => w * r), { n: 11 });
   }
 }
-/** THE SLING'S OWN AIR as it lets go: one torn sheet behind the pot's way, dull, a little fire in it. */
-function torn(o: Figure, t: number): void {
+/** THE SLING'S OWN AIR as it lets go: October's four bands, fanned from his fist out to where the pot went, white gold where they are newest, then the fuse's fire, then the clay's
+ *  dull brown; each torn off at its own length, thinning the picture after. */
+function torn(o: Figure, now: Moment, v: number): void {
   o.part = 'air';
-  const N = 20, age = Math.round(Math.max(0, t - LOB_HIT) * 30), rows: V3[][] = [];
-  for (let i = 0; i <= N; i++) { const u = LOB_HIT - 0.085 + (0.083 * i) / N, m = momentOf(BLAZE_THROWER, BLAZE_THROWER.attack, u), p = slungPot(m.s, m) as V3, w = norm(add(mul(norm(sub(p, m.s.handR)), 0.35), [0, 0, 1])), wide = 0.55 + 1.0 * step(0, 0.9, i / N); rows.push(Array.from({ length: 7 }, (_, j) => add(p, mul(w, (j - 3) * wide)))); }
-  // (seen only past him: across his face it would hang there like a trunk)
-  const s = o.piece(C.Air, 'air', { air: true, bold: 1.5, behind: 40, paint: (u, x) => { const k = u / N, y = Math.abs(x - 0.5) * 2, lane = Math.floor(x * 6), begins = 0.4 + 0.4 * hash(lane, 5, 7) + age * 0.25; if (y > 0.55 + 0.45 * step(0.1, 0.8, k) || k < begins + 0.08 * noise(lane * 3, u * 0.7, 9)) return { gone: true }; return lane === 2 || lane === 3 ? { m: C.Flame, tone: clamp((k > 0.7 ? 4 : 2) - age, 0, 6) } : { tone: clamp((k > 0.7 ? 3 : 1) - age, 0, 6) }; } });
-  o.net(s, rows, (i, j) => [i, j / 6]);
+  const N = 26, J = 16, t = now.t, age = Math.round(Math.max(0, t - LOB_HIT) * 30), to = Math.min(t, LOB_HIT - 0.002), rows: V3[][] = [], S = SIDES[v], shot = (p: V3): [number, number] => [(p[0] * S.f[0] + p[1] * S.l[0]) * 1.1547, (p[0] * S.f[1] + p[1] * S.l[1]) * 0.57735 - p[2]], [hx, hy] = shot(plus(now.s.head, now.s.face as F3, 1, 0, 0));
+  for (let i = 0; i <= N; i++) { const m = momentOf(BLAZE_THROWER, BLAZE_THROWER.attack, to - 0.046 * (1 - i / N)), p = slungPot(m.s, m) as V3; rows.push(Array.from({ length: J + 1 }, (_, j) => lerp3(m.s.handR, p, -0.22 + (1.62 * j) / J))); }
+  const s = o.piece(C.Flame, 'air', { air: true, bold: 1.7, behind: -40, paint: (u, x) => {
+    const k = u / N, lane = Math.min(3, Math.floor(x * 4)), in4 = x * 4 - lane, old = 1 - k, long = [0.86, 1, 0.94, 0.8][lane] - age * 0.52;
+    // (never across the opening of his cowl)
+    const q = rows[Math.min(N, Math.round(u))][Math.min(J, Math.round(x * J))], [sx, sy] = shot(q);
+    if ((S.f[1] > -0.1 && Math.hypot(sx - hx, sy - hy) < 8) || old > long + 0.05 * Math.sin(lane * 5 + in4 * 9) || Math.abs(in4 - 0.5) > 0.28 - 0.06 * step(0.35, 1, old) || (old > 0.62 && noise(u * 0.9, lane * 4, 9) > 0.62)) return { gone: true };
+    const e = old + age * 0.3 + (lane === 3 ? 0.12 : 0);
+    return e > 0.74 ? { m: C.Clay, tone: 2 } : { tone: e > 0.5 ? 1 : e > 0.3 ? 2 : e > 0.13 ? 4 : 6 };
+  } });
+  o.net(s, rows, (i, j) => [i, j / J]);
 }
 
 const MOVES: Record<string, MobMove> = { stand: BLAZE_THROWER.stand, walk: BLAZE_THROWER.walk!, attack: BLAZE_THROWER.attack, reel: BLAZE_THROWER.reel!, dying: BLAZE_THROWER.dying! };

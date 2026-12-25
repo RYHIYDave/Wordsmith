@@ -1,8 +1,11 @@
 ## THE FLESHMANCER'S APPRENTICE PAINTED ANEW, IN THE RUNNING GAME (`--only=apprentice --fleshanew=1 --floor=4 --shots=<dir> --phone=1266x585 --touch=1`):
 ## the first mini fleshmancer the floor has laid, with his own pack.
 ##   `--what=poses`  he and the hero alone: standing, coming on, his fire, his call over two bodies, struck, dead, pictured
+##   `--what=ails`   three of him, burning, poisoned and chilled, pictured
 ##   `--what=fight`  he and two of his daggers, all lives real, the hero played (check_flesh_anew.gd `_play`): `--secs=25`, `--spare=14` seconds in which he cannot be hurt, `--frames=<dir>` for a film
 extends "res://scripts/check_flesh_anew.gd"
+
+const FleshAnew := preload("res://scripts/fleshmancer_anew.gd")
 
 
 func run(main, hero, d: String) -> void:
@@ -16,20 +19,89 @@ func run(main, hero, d: String) -> void:
 	h = M.hero
 	var n := 0
 	for m in M._monsters.list:
-		if is_instance_valid(m) and m.kind == "minifm" and m.h2.breach == null:
+		if is_instance_valid(m) and m.kind == "minifm" and m.h2.breach == null and m.art != null and m.art.name == FleshAnew.APPRENTICE:
 			n += 1
 			if boss == null:
 				boss = m
 	if boss == null:
-		print("APPRENTICE WRONG: none on the floor: %s" % [M._monsters.list.map(func(o): return o.kind if is_instance_valid(o) else "")])
+		# (this laying of the floor has none of him: one is put on it, with two daggers of his own, so that the check has somebody to look at)
+		print("APPRENTICE none laid on this floor: one is put there, with two daggers")
+		_put_one()
+		n = 1
+	if boss == null or boss.art == null or boss.art.name != FleshAnew.APPRENTICE:
+		print("APPRENTICE WRONG: none on the floor, or not drawn anew: %s" % [boss.art.name if boss != null and boss.art != null else "no pictures" if boss != null else "nobody"])
 		return
 	print("APPRENTICE %d of them on the floor; the first drawn as %s, life %d, his pack %d" % [n, boss.art.name, boss.life, M._monsters.list.filter(func(o): return is_instance_valid(o) and o.pack_id == boss.pack_id).size()])
 	if M._touch != null:
 		M._touch.set_process(false)
 	if M._arg("what") == "fight":
 		await _pack()
+	elif M._arg("what") == "ails":
+		await _ails()
 	else:
 		await _shown()
+
+
+## He and two daggers, where the floor is widest.
+func _put_one() -> void:
+	var C = load("res://scripts/check_dead2.gd").new()
+	C.M = M
+	C.h = h
+	for fl in ["floor4v3", "floor6v3", "floor10"]:
+		C._d1.merge(JSON.parse_string(FileAccess.get_file_as_string("res://assets/%s/monsters.json" % fl))["defs"])
+	for o in M._monsters.list.duplicate():
+		if is_instance_valid(o):
+			o.queue_free()
+	M._monsters.list.clear()
+	h.world = C._wide()
+	h._place()
+	var drawn: String = FleshAnew.figure_of("minifm")
+	M._monsters._info[drawn] = FleshAnew.lists_of(drawn)
+	boss = C.one("minifm", M._free_near(h.world + Vector2(-3.0, 0.0)), Vector2(1, 0))
+	boss.art = M._monsters.figure_of(drawn)
+	boss.art.fetch()
+	for k in 2:
+		C.one("dagger", M._free_near(boss.world + Vector2(-0.8, 1.4 - 2.8 * k)), Vector2(1, 0))
+
+
+## Three of him: burning, poisoned, chilled.
+func _ails() -> void:
+	h.unhurt = true
+	if boss.mgr.list.size() < 1:
+		return
+	_put_one()
+	var all := [boss]
+	for k in 2:
+		_ails_more(all)
+	var at := [Vector2(-2.2, 0.8), Vector2(0.4, -2.3), Vector2(2.3, 0.9)]
+	for o in M._monsters.list:
+		if not o in all:
+			o.world += Vector2(500, 500)
+	for i in 70:
+		for k in 3:
+			var m = all[k]
+			m.world = h.world + at[k]
+			m.face = Vector2(1, 0)
+			m.max_life = 1e5
+			m.life = 1e5
+			m._cd = 9.0
+			if i > 30:
+				m.set(["burn_t", "poison_t", "chill_t"][k], 3.0)
+				m.set(["burn_dps", "poison_dps", "chill"][k], [1.0, 1.0, 0.5][k])
+		await M.get_tree().process_frame
+	await _snap("ails")
+	print("APPRENTICE AILS done")
+
+
+func _ails_more(all: Array) -> void:
+	var C = load("res://scripts/check_dead2.gd").new()
+	C.M = M
+	C.h = h
+	C._d1 = {"minifm": M._monsters._defs["minifm"]}
+	var m = C.one("minifm", h.world + Vector2(2, 2), Vector2(1, 0))
+	m.art = M._monsters.figure_of(FleshAnew.APPRENTICE)
+	m.art.fetch()
+	all.append(m)
 
 
 func _held() -> int:

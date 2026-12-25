@@ -89,6 +89,9 @@ func _film_of(C, kind: String, f: int) -> void:
 	if kind == "golem":
 		await _golem_film(C, f)
 		return
+	if kind in ["firepot", "minifm"]:
+		await _cult_film(C, kind, f)
+		return
 	Dead2.DEAD_ANEW = true
 	var F = load("res://scripts/check_dead2_film.gd").new()
 	F.C = C
@@ -155,6 +158,116 @@ func _film_of(C, kind: String, f: int) -> void:
 	F._stop()
 	Dead2.DEAD_ANEW = false
 	print("PICKED FILM DONE %s, floor %d" % [kind, f])
+
+
+## THE FILMS OF THE CULT'S TWO, each on a floor of his own. The thrower: two of them trudge in, one whirls his pot and slings it, the hero runs out from under it, the floor burns;
+## then the hero goes in at him, and his own pots go off. The mini fleshmancer: he glides in, whips his fire round, calls two dead of his up, and his own fire takes him.
+func _cult_film(C, kind: String, f: int) -> void:
+	_switch(kind, true)
+	var F = load("res://scripts/check_dead2_film.gd").new()
+	F.C = C
+	F.M = _m
+	F.h = _h
+	F.dir = _dir
+	_h.world = C._wide()
+	_h._place()
+	F.home = _h.world
+	_h.unhurt = false
+	_h.max_life = 4000.0
+	_h.life = 4000.0
+	F._fresh()
+	await F._for(9.0)
+	F._fresh()
+	_bare()
+	var fire: bool = kind == "firepot"
+	var a = F._one(kind, _m._free_near(_h.world + (Vector2(-5.6, -0.4) if fire else Vector2(-4.4, -0.6))) - _h.world, 60.0, 501)
+	var all := [a]
+	if fire:
+		all.append(F._one(kind, _m._free_near(_h.world + Vector2(0.8, -5.4)) - _h.world, 900.0, 502))
+	else:
+		var drawn: String = load(SWITCH[kind][0]).figure_of(kind)
+		_m._monsters._info[drawn] = load(SWITCH[kind][0]).lists_of(drawn)
+		a.art = _m._monsters.figure_of(drawn)
+		a.art.fetch()
+		# (two of his daggers, fallen before he comes)
+		for q in [Vector2(-0.6, -2.7), Vector2(-3.0, 2.2)]:
+			var d = F._one("dagger", _m._free_near(_h.world + q) - _h.world, 10.0, 510 + all.size())
+			d.xp = 0
+			d.set_meta("row_out", true)
+			d.hurt(99.0)
+	for m in all:
+		m.set_meta("row_out", true)
+		m.held_in = true
+		m._cd = 99.0
+	await F._for(2.6)
+	F._mark("floor%d" % f)
+	for m in all:
+		m.held_in = false
+	var t := 0.0
+	var away := 0.0
+	var fell := -1.0
+	var did := 0
+	while t < 12.0 and (fell < 0.0 or t < fell + 2.4):
+		await F._for(1.0 / 30.0)
+		t += 1.0 / 30.0
+		F._stop()
+		if fell >= 0.0:
+			# (a few steps off, so that his end is seen)
+			if t < fell + 0.5:
+				F._go(Vector2(-1.0, 0.35) if fire else Vector2(1.0, 0.45))
+			continue
+		if a.dead:
+			fell = t
+			continue
+		if fire:
+			if did == 0 and t > 1.2:
+				did = 1
+				a._cd = 0.0
+			if did == 1 and t > 2.6:
+				did = 2
+				all[1]._cd = 0.0
+				a._cd = 99.0
+			var over := false
+			for p in _m._monsters.perils.list:
+				if str(p.get("a1", "")) == "firepot:pot" and float(p["t"]) < float(p["hit"]) and Vector2(p["x"], p["y"]).distance_to(_h.world) < 2.0:
+					over = true
+			if did == 2 and all[1].state == "windup" and all[1]._anim_t > 1.1:
+				all[1]._cd = 99.0
+				did = 3
+			elif did == 3:
+				all[1]._cd = 99.0
+			if over:
+				away = 0.2
+			if away > 0.0:
+				away -= 1.0 / 30.0
+				F._go(Vector2(-0.35, 1.0))
+				continue
+		else:
+			if did < 2 and a.h2.act == null and t > [0.9, 3.6][did]:
+				a._cd = 0.0
+				a.h2._start(a, did, _h)
+				did += 1
+				a._cd = 99.0
+			# (out of his fire's way as it comes round, a little back)
+			if did == 1 and a.h2.act != null and float(a.h2.act["t"]) > 0.35 and float(a.h2.act["t"]) < 1.1:
+				F._go(Vector2(1.0, 0.2))
+				continue
+		if t > (4.7 if fire else 6.4):
+			var to: Vector2 = a.world - _h.world
+			# (the thrower from the side where nothing burns)
+			var by: Vector2 = to + Vector2(-0.15, 1.35) if fire else to
+			if fire and by.length() > 0.45 and to.length() > 0.9:
+				F._go(preload("res://scripts/iso.gd").to_screen(by.x, by.y).normalized())
+			elif to.length() > 1.5:
+				F._go(preload("res://scripts/iso.gd").to_screen(to.x, to.y).normalized())
+			else:
+				a.life = minf(a.life, 4.0)
+				_h._turn(to.normalized())
+				_h.auto_attack = true
+	F._mark("end")
+	F._stop()
+	_switch(kind, false)
+	print("PICKED FILM DONE %s, floor %d, %.1f s, he fell at %.1f" % [kind, f, t, fell])
 
 
 ## THE GOLEM'S FILM: floor 4, he comes in out of the light with two of the dead, hauls one up and hurls it at a hero who sees the mark and runs: it bursts beside him;

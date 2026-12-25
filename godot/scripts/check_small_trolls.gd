@@ -248,6 +248,10 @@ func _fought(kind: String) -> Array:
 	_on = "town"
 	await M.go_to("town", "down")
 	await M._wait(0.2)
+	# (the floor laid the same both times: which of its layings comes is thrown for)
+	M.visit_next = 4242
+	preload("res://scripts/new_floor.gd").last = {}
+	seed(4242)
 	var c := await _to(kind)
 	for i in 20:
 		await M.get_tree().process_frame

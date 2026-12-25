@@ -130,32 +130,6 @@ export function hand(o: Figure, n: 'L' | 'R', at: V3, fore: V3, pal0: V3, shut: 
   o.tube(th, [t, add(t, mul(out, 1.2 * size)), add(add(t, mul(out, 1.2 * size)), mul(norm(add(fore, mul(pal, shut))), 0.9 * size))], [0.55 * size, 0.5 * size, 0.36 * size], { n: 7 });
 }
 
-/** A person's face in it. */
-function person(o: Figure, c: V3, F: F3, R: V3, glare: number): void {
-  // --- the face, set back in the hood: a narrow old face from the brow down ---
-  o.part = 'face';
-  const fc = plus(c, F, R[0] * 0.1, 0, -R[2] * 0.2), w = R[1] * 0.8, h = R[2] * 0.77, front = R[0] * 0.72;
-  const sk = o.piece(C.Skin, 'cowl', { dk: -0.02, paint: (a, v) => {
-    const b = Math.abs(a > 0.5 ? a - 1 : a);
-    // (in the hood's shade from the brow up; the hollows of his eyes; his cheeks drawn in)
-    if (v > 0.42) return { dk: -0.42 };
-    if (v > 0.08 && b > 0.035) return { dk: -0.36 };
-    if (v < 0 && v > -0.3 && b > 0.12) return { dk: -0.1 };
-    return null;
-  } });
-  o.lump(sk, fc, F, [front, w, h], { nu: 28, nv: 18 });
-  const jaw = o.piece(C.Skin, 'cowl', { dk: 0.04 });
-  o.lump(jaw, plus(fc, F, front * 0.36, 0, -h * 0.74), F, [front * 0.58, w * 0.62, h * 0.34], { nu: 16, nv: 8 });
-  const nose = o.piece(C.Skin, 'cowl', { dk: 0.05 });
-  o.tube(nose, [plus(fc, F, front * 0.96, 0, h * 0.26), plus(fc, F, front * 1.12, 0, -h * 0.06), plus(fc, F, front * 1.04, 0, -h * 0.2)], [0.45, 0.66, 0.72], { n: 8 });
-  // (a shut mouth: one short dark line, straight; the enemy's sparks deep under the brow, slanting in)
-  o.mark(jaw, plus(fc, F, front * 0.96, 0, -h * 0.56), C.Skin, 2, { n: F[0], through: 1.5, w: 2 });
-  for (const y of [-1, 1]) {
-    const n = norm(plus([0, 0, 0], F, 1, y * 0.75, 0)), at = plus(fc, F, front * 0.86, y * w * 0.5, h * 0.2);
-    o.mark(sk, plus(at, F, -0.15, y * 0.95, 0.75), glare > 0.05 ? C.Pink : C.Void, glare > 0.5 ? 1 : 0, { n, through: 1.6 });
-    o.mark(sk, at, glare > 0.05 ? C.Pink : C.Void, glare > 1.4 ? 4 : glare > 0.5 ? 3 : 1, { n, through: 1.6, eye: glare > 0.05 ? (glare > 1.4 ? 2.6 : 1.7) : undefined });
-  }
-}
 /** A MASK OF BONE, carved as a skull's face and worn before his own: the low forehead, a brow ridge, two deep holes with his fire far back in them, the notch of the nose, the
  *  cheekbones, a row of teeth; old ivory, cracked, stained at its edge. `c` its middle, `r` its half-lengths. */
 export function mask(o: Figure, c: V3, F: F3, r: V3, glare: number, group = 'cowl'): void {
@@ -179,32 +153,51 @@ export function mask(o: Figure, c: V3, F: F3, r: V3, glare: number, group = 'cow
   if (glare > 0.05) for (const s of [-1, 1]) o.mark(m, at(s * 0.56, 0.0), C.Flame, glare > 1.4 ? 4 : 3, { n: way(s * 0.56, 0), through: 2.4, on: C.Bone, eye: glare > 1.4 ? 2.8 : 1.9 });
 }
 
-/** THE HEAD OF ONE OF THEM: the cowl deep and heavy, its edge a thick roll of cloth, its short point hanging behind; in it, in its shade, a person: brow, nose, a shut
- *  mouth, a chin, pale skin; the enemy's two sparks where the eyes are. F: the way it looks, its left, its crown. `glare` 0: the light gone out of them. */
-export function cowled(o: Figure, c: V3, F0: F3, R: V3, how: { v: number; lag: V3; ph: number; glare: number; m?: number; dk?: number; mask?: boolean; point?: number }): void {
-  // (what is open of his hood is turned part of the way toward whoever looks, as October laid it, so that both his eyes are seen: four parts in five, 40 degrees at most; seen
-  // from behind, not at all)
-  const S = SIDES[how.v], to: V3 = [S.f[1], S.l[1], 0], flat = norm([F0[0][0], F0[0][1], 0], to), off = Math.atan2(to[1] * flat[0] - to[0] * flat[1], dot(to, flat)) / D, by = Math.max(-40, Math.min(40, off * 0.8)) * Math.max(0, Math.min(1, (110 - Math.abs(off)) / 40)), cs = Math.cos(by * D), sn = Math.sin(by * D);
-  const F = F0.map((q) => [q[0] * cs - q[1] * sn, q[0] * sn + q[1] * cs, q[2]]) as unknown as F3, M = how.m ?? C.Hood;
-  // (the mask tied on tipped up a little, so that from above one sees the whole of it, brow to teeth)
-  if (how.mask) { const a = 26 * D, G = [add(mul(F[0], Math.cos(a)), mul(F[2], Math.sin(a))), F[1], add(mul(F[2], Math.cos(a)), mul(F[0], -Math.sin(a)))] as unknown as F3; mask(o, plus(c, F, R[0] * 0.5, 0, -R[2] * 0.12), G, [R[0] * 0.74, R[1] * 0.79, R[2] * 0.84], Math.abs(off) > 100 ? 0 : how.glare); }
-  else person(o, c, F, R, how.glare);
-  // --- the cowl: one heavy dome over his head and down on his shoulders, open before from his brow to under his chin ---
+/** WHAT IS IN THE COWL'S OPENING, October's own, dot for dot: black (k), its edge lit a little from inside (r), two slanting slashes of the enemy's pink (h). */
+const DARK = { rows: ['..rrrrr..', '.rkkkkkr.', 'rkhkkkhkr', 'rkkhkhkkr', 'rkkkkkkkr', '.kkkkkkk.', '..kkkkk..'], mid: [4, 3], eyes: [[2, 2], [6, 2]] } as const;
+/** The same with the mask of bone in it (H L M S, the light from the upper left), black round it; its holes (s), his fire low in each (h). */
+const MASKED = { rows: ['...kkkkkkk...', '..kHHLLLLMk..', '.kHLLLLLLLMk.', '.kLLLLLLLLMk.', '.kLssLLLssMk.', '.kLshLLLhsMk.', '.kLLLLkLLLSk.', '..kLMkkkMSk..', '..kMLkLkLSk..', '...kkMMMkk...', '....kkkkk....'], mid: [6, 5], eyes: [[4, 5], [8, 5]] } as const;
+/** A little picture with a thick hem of the cowl's cloth round it: lit above and to the left (a, b), in its own shade on the right and below (c). */
+const hemmed = (rows: readonly string[]): string[] => {
+  const at = (x: number, y: number): boolean => (rows[y]?.[x] ?? '.') !== '.', W = rows[0].length;
+  return Array.from({ length: rows.length + 2 }, (_, j) => Array.from({ length: W + 2 }, (_, i) => {
+    const x = i - 1, y = j - 1;
+    if (at(x, y)) return rows[y][x];
+    return at(x + 1, y) || at(x, y + 1) || at(x + 1, y + 1) ? (y < 1 ? 'a' : 'b') : at(x - 1, y + 1) ? 'b' : at(x - 1, y) ? 'c' : '.';
+  }).join(''));
+};
+const DARK_HEMMED = hemmed(DARK.rows), MASK_HEMMED = hemmed(MASKED.rows);
+
+/** THE HEAD OF ONE OF THEM: A COWL. It stands off his head, a great round of cloth in folds with its point drooping behind and swinging; its opening is black, and in the black is
+ *  what October had there and nothing else: two slashes of pink, or the mask. `c` the cowl's middle, `F` the way it looks, its left, its crown, `R` its half-lengths (October's);
+ *  `glare` 0: the light gone out. `drop`: how far under its middle, on the picture, the opening's middle lies; `point`: [back, up, down], dots a joint; `fat`: how thick it begins. */
+export function cowled(o: Figure, c: V3, F0: F3, R: V3, how: { v: number; lag: V3; ph: number; glare: number; m?: number; dk?: number; mask?: boolean; drop?: number; point?: readonly [V3, number] }): void {
+  const S = SIDES[how.v], eye: V3 = [S.f[1] * 0.8660254, S.l[1] * 0.8660254, 0.5], M = how.m ?? C.Hood, dk = how.dk ?? 0, G = how.glare;
+  // (worn tipped twelve degrees back from whoever looks, as October's, so that the opening is seen)
+  const U0 = F0[2], tip = norm(sub(eye, mul(U0, dot(eye, U0))), [1, 0, 0]), U = norm(add(mul(U0, Math.cos(12 * D)), mul(tip, -Math.sin(12 * D)))), F = waysOf(F0[0], U), [ff, fl] = F;
+  // (what is open of it is turned part of the way toward whoever looks: four parts in five, 40 degrees at most; from behind, not at all)
+  const cam = Math.atan2(dot(eye, fl), dot(eye, ff)) / D, mid = Math.max(-40, Math.min(40, cam * 0.8)) * Math.max(0, Math.min(1, (110 - Math.abs(cam)) / 40)) * D, od = norm(add(mul(ff, Math.cos(mid)), mul(fl, Math.sin(mid)))), open = dot(od, eye) > 0.15;
   o.part = 'cowl';
-  const dk = how.dk ?? 0, N = 36, TOP = how.mask ? 0.8 : 0.62, LOW = how.mask ? -1.5 : -1.12, half = (z: number): number => { const k = (TOP - z) / (TOP - LOW); return k <= 0 || k >= 1 ? 0 : (how.mask ? 70 : 60) * D * Math.min(1, (k / 0.42) ** (how.mask ? 0.4 : 0.62)) * (1 - 0.3 * step(0.6, 1, k)) * Math.min(1, (1 - k) / 0.1); };
-  const skin = (a: number, z: number, out = 0): V3 => {
-    // (z: 1 its crown, under -1 where it lies on his breast; wider there, in heavy folds; full at the back, where it falls to its point)
-    const low = step(-0.45, -1.3, z), r = Math.sqrt(Math.max(0.0004, 1 - Math.min(1, Math.max(z, -0.15) ** 2))) + 0.2 * low, back = Math.max(0, -Math.cos(a)), k = 1 + out / R[1] + 0.05 * low * Math.sin(a * 7 + 1);
-    return plus(c, F, Math.cos(a) * R[0] * r * (1 + 0.18 * back) * k + 0.5 * step(0.1, 0.6, z) * step(1, 0.7, z), Math.sin(a) * R[1] * r * k, z * R[2]);
-  };
-  const Z = [1, 0.985, 0.94, 0.86, 0.75, 0.65, 0.58, 0.7, TOP + 0.001, TOP - 0.001, 0.5, 0.38, 0.24, 0.08, -0.1, -0.3, -0.52, -0.72, -0.9, -1.04, LOW + 0.001, LOW - 0.001, -1.24].filter((z) => z >= -1.241).sort((a, b) => a - b), sh = o.piece(M, 'cowl', { dk, noShade: how.mask, inside: C.Void, insideDk: 0, paint: (_, z) => (z < -1.12 ? { dk: -0.12 } : null) });
-  o.net(sh, Z.map((z) => { const g = half(z); return Array.from({ length: N + 1 }, (_, j) => skin(g + ((TAU - 2 * g) * j) / N, z)); }), (i, j) => [j / N, Z[i]]);
-  // (its edge, a thick roll of cloth round his face, lit along the top, its shadow on his brow)
-  const edge = o.piece(M, 'cowl', { dk: dk + 0.09, noShade: how.mask }), E: V3[] = [], K = 13;
-  for (const y of [1, -1]) for (let i = 0; i <= K; i++) { const q = y > 0 ? i / K : 1 - i / K, z = TOP - (TOP - LOW) * (0.5 - 0.5 * Math.cos(q * Math.PI)); E.push(skin(y * half(z), z, 0.05)); }
-  o.tube(edge, E, E.map(() => (how.mask ? 0.62 : 0.5)), { n: 8, caps: false });
-  // (its point: short, heavy cloth, down behind)
-  const pt = o.piece(M, 'cowl', { dk: dk - 0.03 }), P: V3[] = [plus(c, F0, -R[0] * 0.42, 0, R[2] * 0.62)];
-  for (let i = 1; i <= 4; i++) { const k = i / 4, sway = Math.sin(how.ph * TAU * 2 + i * 0.9) * 0.35 * k, g = how.point ?? 1; P.push(add(P[i - 1], add(plus([0, 0, 0], F0, (-1.75 + 0.5 * k) * g, sway, (0.35 - 2.3 * k) * g), mul(how.lag, 0.3 * k)))); }
-  o.tube(pt, P, [2.6, 2.3, 1.75, 1.15, 0.5], { n: 10 });
+  // --- the great round of it: folds drawn from the point down over his crown and round to the opening, deeper as they fall; the brow of it standing out over the opening ---
+  const N = 48, V = 18, rows: V3[][] = [], ridge = (a: number, z: number): number => { const low = step(0.75, -0.7, z), back = 0.5 - 0.5 * Math.cos(a - mid); return (0.6 * Math.sin(a * 5 + z * 2.2 + 0.7) + 0.4 * Math.sin(a * 9 - z * 3 + 2)) * low * (0.25 + 0.75 * back); };
+  for (let i = 0; i <= V; i++) {
+    const b = -1.56 + (3.12 * i) / V, z = Math.sin(b);
+    rows.push(Array.from({ length: N + 1 }, (_, j) => { const a = (j / N) * TAU, k = 1 + 0.045 * ridge(a, z), brow = 0.75 * step(0.1, 0.55, z) * step(0.98, 0.7, z) * Math.max(0, Math.cos(a - mid)) ** 2; return plus(c, F, R[0] * Math.cos(b) * Math.cos(a) * k + brow * Math.cos(mid), R[1] * Math.cos(b) * Math.sin(a) * k + brow * Math.sin(mid), R[2] * z); }));
+  }
+  const dome = o.piece(M, 'cowl', { dk, paint: (a, b) => { const e = ridge(a * TAU, Math.sin(-1.56 + 3.12 * b)); return e < -0.42 ? { dk: -0.13 } : e > 0.5 ? { dk: 0.06 } : null; } });
+  o.net(dome, rows, (i, j) => [j / N, i / V], { closed: true });
+  // (the back of it falls to his shoulders)
+  const k0 = R[1] / 5, nape = o.piece(M, 'cowl', { dk: dk - 0.05, paint: (a, b) => (Math.sin(a * TAU * 7 + 1) < -0.55 && b < 0.5 ? { dk: -0.12 } : null) });
+  o.lump(nape, plus(c, F, -2.6 * k0, 0, -3.2 * k0), F, [3.8 * k0, 4.6 * k0, 3.6 * k0], { nu: 26, nv: 12 });
+  // (its point)
+  const [P0, fat] = how.point ?? [[2.1, 1.1, 2.0] as V3, 1], pt = o.piece(M, 'cowl', { dk: dk + 0.03, paint: (u, a) => (u > 1 && (u * 0.55 + a * 0.6) % 1 < 0.2 ? { dk: -0.12 } : null) }), P: V3[] = [plus(c, F, -R[0] * 0.42, 0, R[2] * 0.72)];
+  for (let i = 1; i <= 4; i++) { const k = i / 4, sway = Math.sin(how.ph * TAU * 2 + i * 0.9) * 0.45 * k; P.push(add(plus(P[i - 1], F, -P0[0], sway, P0[1] - P0[2] * k), mul(how.lag, 0.37 * k))); }
+  o.tube(pt, P, [2.6, 2.0, 1.4, 0.85, 0.4].map((r) => r * fat), { n: 11 });
+  if (!open) return;
+  // --- the opening, on whole dots ---
+  const hot = G > 1.4, out = G < 0.05, level = norm([od[0], od[1], od[2] * 0.4]), at = add(add(c, mul(level, R[0] * 0.9)), [0, 0, -(how.drop ?? 0.6)]), what = how.mask ? MASKED : DARK, V0 = [C.Void, 0] as const;
+  o.stamps.push({ s: dome, p: at, rows: how.mask ? MASK_HEMMED : DARK_HEMMED, mid: [what.mid[0] + 1, what.mid[1] + 1], through: 9, also: how.mask ? ['mantle', 'sleeveL', 'sleeveR'] : undefined, eyes: out ? [] : what.eyes.map(([x, y]) => [x + 1, y + 1, hot ? 2.8 : 1.9] as const), ink: {
+    k: V0, s: V0, r: out ? V0 : hot ? [C.Flame, 1] : [C.Lining, 1], h: out ? V0 : how.mask ? [C.Flame, hot ? 6 : 4] : hot ? [C.Flame, 5] : G > 0.5 ? [C.Pink, 3] : [C.Flame, 1],
+    H: [C.Bone, 6], L: [C.Bone, 5], M: [C.Bone, 4], S: [C.Bone, 3], a: { by: how.mask ? 2 : 1 }, b: { by: 1 }, c: { by: -1 },
+  } });
 }

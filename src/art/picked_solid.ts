@@ -48,10 +48,14 @@ export interface Piece {
 interface Tri { p: [V3, V3, V3]; n: [V3, V3, V3]; u: [number, number, number, number, number, number]; s: number }
 export interface Mark { p: V3; n?: V3; m: number; tone: number; w: number; h: number; s: number; eye?: number; through: number; on?: number }
 
+/** A small picture laid dot for dot on a skin: its `mid` (column, row) at `p`; what each letter is: a stuff and its tone, or (`by`) the skin's own, so many tones lighter. `also`: other parts of him it may lie on, where they are hardly nearer. */
+export interface Stamp { s: number; p: V3; rows: readonly string[]; mid: readonly [number, number]; ink: Readonly<Record<string, readonly [m: number, tone: number] | { by: number }>>; through: number; also?: readonly string[]; eyes?: readonly (readonly [col: number, row: number, r: number])[] }
+
 export class Figure {
   tris: Tri[] = [];
   pieces: Piece[] = [];
   marks: Mark[] = [];
+  stamps: Stamp[] = [];
   /** What is under the floor is not drawn. */
   floorCut = true;
   /** Fires in him: where, how far each lights what of him faces it, how strongly. */
@@ -275,6 +279,18 @@ export function paintPicked(o: Figure, v: number, K: Look, how: { rim?: boolean;
       shown = true;
     }
     if (shown && e.eye) eyes.push([X + ox + e.w / 2, Y + oy + e.h / 2, e.eye]);
+  }
+  for (const e of o.stamps) {
+    const p = pr(E(e.p)), X = Math.floor(p[0]) - ox - e.mid[0], Y = Math.floor(p[1]) - oy - e.mid[1], on = new Set<number>();
+    e.rows.forEach((row, j) => [...row].forEach((ch, i) => {
+      const k = e.ink[ch], xx = X + i, yy = Y + j, q = yy * w + xx;
+      if (!k || xx < 0 || yy < 0 || xx >= w || yy >= h || own[q] < 0 || deep[q] > p[2] + e.through) return;
+      const part = o.pieces[own[q]].part;
+      if (part !== o.pieces[e.s].part && (!e.also?.includes(part) || 'by' in k || deep[q] > p[2] + 3)) return;
+      d[q] = 'by' in k ? K.index(o.pieces[e.s].m, clamp(t7[q] + k.by, 0, 6)) : K.index(k[0], k[1]);
+      on.add(j * 100 + i);
+    }));
+    for (const [i, j, r] of e.eyes ?? []) if (on.has(j * 100 + i)) eyes.push([X + ox + i + 0.5, Y + oy + j + 0.5, r]);
   }
   const flat = new Uint8Array(w * h);
   for (let q = 0; q < w * h; q++) flat[q] = d[q] && !(own[q] >= 0 && o.pieces[own[q]].air) ? 1 : 0;

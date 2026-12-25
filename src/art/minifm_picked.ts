@@ -4,7 +4,7 @@
 // Body, poses, times are October's (cultists.ts MINI_FM; his fire, fleshmancer_action.ts miniActionMob), dressed moment by moment.
 import { MINI_BODY as B, MINI_DIES, MINI_FM_LOOK, MINI_K as K, MINI_RAISE } from './cultists';
 import { MINI_HIT, MINI_LONG, MINI_STOP, MINI_STRIKE, miniActionMob } from './fleshmancer_action';
-import { FM_HEM_UP, fmTails, pelvisUpOf, withFmLook } from './fleshmancer';
+import { FM_HEM_UP, FM_HOOD_FWD, FM_HOOD_R, FM_HOOD_UP, fmTails, pelvisUpOf, withFmLook } from './fleshmancer';
 import { momentOf } from './new_mobs3';
 import type { MobMove, Moment } from './new_mobs3';
 import { SIDES } from './dead_solid';
@@ -43,9 +43,68 @@ function claw(o: Figure, n: 'L' | 'R', at: V3, fore: V3, out: V3, open: number, 
   o.hearths.push({ p: heart, r: 13 + 7 * charge, a: (0.3 + 0.14 * charge) * big, c: '#ff6a86' });
 }
 
+/** HIS MANTLE at a moment: its cloth, row by row from his neck down, and its edge at an angle round him. */
+export function mantleOf(m: Moment): { rows: V3[][]; edge: (a: number) => V3; capeC: V3; N: number } {
+  const { s, q } = m, [cf, cl, cu] = s.chest as F3, ph = m.wind, gale = clamp(q.gale), raw = mul(m.come, -1.4), lag: V3 = len(raw) > 3 ? mul(raw, 3 / len(raw)) : raw;
+  const capeC = add(add(s.neck, mul(cu, -7.6 * K)), mul(lag, 0.4)), capeU = B.ribDeep + (4.4 + gale) * K, capeV = B.shoulderHalf + (6.6 + gale) * K, N = 72, rows: V3[][] = [];
+  const edge = (a: number): V3 => { const rear = Math.max(0, -Math.cos(a)), fore = Math.max(0, Math.cos(a)) ** 3; return add(add(capeC, add(mul(cf, Math.cos(a) * capeU), mul(cl, Math.sin(a) * capeV))), [0, 0, (-rear * 2.6 - fore * DIP + Math.sin(ph * TAU * 2 + a * 3) * 0.4 - gale * rear * 1.5) * K]); };
+  const fold = (a: number, k: number): number => 1 + 0.055 * k * (0.65 * Math.sin(a * 9 + 1.2) + 0.35 * Math.sin(a * 14 + 0.4));
+  for (let i = 0; i <= 9; i++) {
+    const k = i / 9, A = add(s.neck, mul(cu, 3.2 * K)), M = add(s.neck, mul(cu, -0.6 * K));
+    rows.push(Array.from({ length: N + 1 }, (_, j) => { const a = (j / N) * TAU, ca = Math.cos(a), sa = Math.sin(a), w = fold(a, k), top = add(A, add(mul(cf, ca * 4.6 * K), mul(cl, sa * 5.4 * K))), mid = add(M, add(mul(cf, ca * (B.ribDeep + 3.4 * K)), mul(cl, sa * (B.shoulderHalf + 5.0 * K)))), low2 = edge(a), p = k < 0.4 ? lerp3(top, mid, k / 0.4) : lerp3(mid, low2, (k - 0.4) / 0.6), c = lerp3(A, capeC, k); return add(c, mul(sub(p, c), w)); }));
+  }
+  return { rows, edge, capeC, N };
+}
+/** Whether the straight line a to b goes through the cloth `rows`. */
+export function through(rows: readonly V3[][], a: V3, b: V3): boolean {
+  const d = sub(b, a);
+  for (let i = 0; i + 1 < rows.length; i++) for (let j = 0; j + 1 < rows[i].length; j++) for (const [p, q, r] of [[rows[i][j], rows[i][j + 1], rows[i + 1][j + 1]], [rows[i][j], rows[i + 1][j + 1], rows[i + 1][j]]]) {
+    const e1 = sub(q, p), e2 = sub(r, p), h = cross(d, e2), k = dot(e1, h);
+    if (Math.abs(k) < 1e-9) continue;
+    const o = sub(a, p), u = dot(o, h) / k, w = cross(o, e1), v = dot(d, w) / k, z = dot(e2, w) / k;
+    if (u >= 0 && v >= 0 && u + v <= 1 && z >= 0 && z <= 1) return true;
+  }
+  return false;
+}
+/** A bone on its cord, swung aside, or up, by an arm that would go through it. */
+function swung(s: Moment['s'], top: V3, end: V3, out: V3): V3 | null {
+  const side: V3 = [-out[1], out[0], 0], long = len(sub(end, top)), hits = (z: V3): boolean => ([[s.elbowL, s.handL], [s.elbowR, s.handR]] as const).some(([e, h]) => {
+    const w = norm(sub(h, e)), a = add(e, w), b = add(h, mul(w, 3.4));
+    for (let i = 0; i <= 5; i++) for (let j = 0; j <= 14; j++) if (len(sub(lerp3(top, z, i / 5), lerp3(a, b, j / 14))) < 1.35) return true;
+    return false;
+  });
+  if (!hits(end)) return end;
+  for (const far of [0.3, 0.6, 0.9, 1.3, 1.8]) for (const w of [side, mul(side, -1), out, norm(add(out, side)), norm(sub(out, side)), mul(out, -1)]) { const z = add(top, mul(norm(add(norm(sub(end, top)), mul(w, far))), long)); if (!hits(z)) return z; }
+  return null;
+}
+/** HIS ARMS KEPT CLEAR of what he wears: none goes into his cowl; where it would come through his mantle, elbow
+ *  and hand are carried together the shortest way that clears it. */
+export function clearOfCowl(m: Moment, which = ''): Moment {
+  const s = { ...m.s }, F = s.face as F3, c = plus(s.head, F, FM_HOOD_FWD * K, 0, FM_HOOD_UP * K), R = mul(FM_HOOD_R, K), { rows, capeC } = mantleOf(m), cl = s.chest[1];
+  // (his fire's wind-up: October laid his left hand in his own head there; it is held before his breast instead, all the while he has it cocked)
+  const cocked = which === 'attack' ? step(0.1, 0.24, m.t) * (1 - step(0.8, MINI_HIT, m.t)) : 0;
+  s.elbowL = plus(s.elbowL, s.chest as F3, 3 * cocked, 0, -1.5 * cocked); s.handL = plus(s.handL, s.chest as F3, 8 * cocked, 0, -6 * cocked);
+  for (const [e, h] of [['elbowL', 'handL'], ['elbowR', 'handR']] as const) {
+    const line = (): [V3, V3] => { const w = norm(sub(s[h], s[e])); return [add(s[e], mul(w, 1.6)), add(s[h], mul(w, 3))]; };
+    // (what little is left of it in his cowl as it comes and goes: straight off it)
+    for (let n = 0; n < 30; n++) {
+      const [a, b] = line();
+      let near = 1, way: V3 = [0, 0, 0];
+      for (let i = 0; i <= 8; i++) { const d = sub(lerp3(a, b, i / 8), c), k = Math.hypot(dot(d, F[0]) / (R[0] + 1.2), dot(d, F[1]) / (R[1] + 1.2), dot(d, F[2]) / (R[2] + 1.2)); if (k < near) { near = k; way = norm([d[0], d[1], d[2] - 1.5], F[0]); } }
+      if (near >= 1) break;
+      s[e] = add(s[e], mul(way, 0.2)); s[h] = add(s[h], mul(way, 0.35));
+    }
+    const [a0, b0] = line();
+    if (!through(rows, a0, b0)) continue;
+    const out = norm(add([s[h][0] - capeC[0], s[h][1] - capeC[1], 0], mul(cl, h === 'handL' ? 3 : -3))), ways: V3[] = [out, [0, 0, 1], [0, 0, -1], norm(add(out, [0, 0, 1])), norm(add(out, [0, 0, -1])), norm(s.chest[0])];
+    search: for (let far = 0.4; far < 9; far += 0.4) for (const w of ways) { const d = mul(w, far); if (!through(rows, add(a0, d), add(b0, d))) { const e2 = mul(w, far + 0.3); s[e] = add(s[e], e2); s[h] = add(s[h], e2); break search; } }
+  }
+  return { ...m, s };
+}
+
 /** HIM, at a moment, seen from side `v`. `which`: the move. */
-export function minifm(m: Moment, v: number, which = ''): Figure {
-  const o = new Figure(), { s, q } = m, Cf = s.chest as F3, [cf, cl, cu] = Cf, be = s.belly as F3, ph = m.wind, t = m.t, lit = 1 - clamp(q.out), gale = clamp(q.gale), charge = clamp(q.pAz - 1), handFire = Math.max(0, q.pAz);
+export function minifm(m0: Moment, v: number, which = ''): Figure {
+  const m = clearOfCowl(m0, which), o = new Figure(), { s, q } = m, Cf = s.chest as F3, [cf, cl, cu] = Cf, be = s.belly as F3, ph = m.wind, t = m.t, lit = 1 - clamp(q.out), gale = clamp(q.gale), charge = clamp(q.pAz - 1), handFire = Math.max(0, q.pAz);
   const raw = mul(m.come, -1.4), lag: V3 = len(raw) > 3 ? mul(raw, 3 / len(raw)) : raw, dying = which === 'dying';
   const f = norm([s.hips[0][0], s.hips[0][1], 0], [1, 0, 0]), l: V3 = [-f[1], f[0], 0];
   // --- HIS ROBE: from his neck, narrow at the waist, hanging plumb to a hem that is off the floor and on fire ---
@@ -80,24 +139,25 @@ export function minifm(m: Moment, v: number, which = ''): Figure {
   }
 
   // --- THE MANTLE, stiff and broad over his shoulders; BONES ROUND IT, each hung on its cord from the edge ---
-  const face = s.face as F3, capeC = add(add(s.neck, mul(cu, -7.6 * K)), mul(lag, 0.4)), capeU = B.ribDeep + (4.4 + gale) * K, capeV = B.shoulderHalf + (6.6 + gale) * K, N = 72;
-  const edge = (a: number): V3 => { const rear = Math.max(0, -Math.cos(a)), fore = Math.max(0, Math.cos(a)) ** 3; return add(add(capeC, add(mul(cf, Math.cos(a) * capeU), mul(cl, Math.sin(a) * capeV))), [0, 0, (-rear * 2.6 - fore * DIP + Math.sin(ph * TAU * 2 + a * 3) * 0.4 - gale * rear * 1.5) * K]); };
-  const fold = (a: number, k: number): number => 1 + 0.055 * k * (0.65 * Math.sin(a * 9 + 1.2) + 0.35 * Math.sin(a * 14 + 0.4));
+  const face = s.face as F3, { rows, edge, capeC, N } = mantleOf(m);
   o.part = 'mantle';
-  const cape = o.piece(C.Plum, 'mantle', { dk: 0, inside: C.Lining, insideDk: -0.2, paint: (a, k) => (k > 0.93 ? { dk: -0.16 } : k > 0.86 && Math.sin(a * TAU * 46) > 0.2 ? { m: C.Bone, dk: -0.2 } : noise(a * 24, k * 5, 13) > 0.76 ? { dk: -0.07 } : null) }), rows: V3[][] = [];
-  for (let i = 0; i <= 9; i++) {
-    const k = i / 9, A = add(s.neck, mul(cu, 3.2 * K)), M = add(s.neck, mul(cu, -0.6 * K));
-    rows.push(Array.from({ length: N + 1 }, (_, j) => { const a = (j / N) * TAU, ca = Math.cos(a), sa = Math.sin(a), w = fold(a, k), top = add(A, add(mul(cf, ca * 4.6 * K), mul(cl, sa * 5.4 * K))), mid = add(M, add(mul(cf, ca * (B.ribDeep + 3.4 * K)), mul(cl, sa * (B.shoulderHalf + 5.0 * K)))), low2 = edge(a), p = k < 0.4 ? lerp3(top, mid, k / 0.4) : lerp3(mid, low2, (k - 0.4) / 0.6), c = lerp3(A, capeC, k); return add(c, mul(sub(p, c), w)); }));
-  }
+  const cape = o.piece(C.Plum, 'mantle', { dk: 0, inside: C.Lining, insideDk: -0.2, paint: (a, k) => (k > 0.93 ? { dk: -0.16 } : k > 0.86 && Math.sin(a * TAU * 46) > 0.2 ? { m: C.Bone, dk: -0.2 } : noise(a * 24, k * 5, 13) > 0.76 ? { dk: -0.07 } : null) });
   o.net(cape, rows.reverse(), (i, j) => [j / N, 1 - i / 9], { closed: true });
   for (let i = 0; i < 15; i++) {
-    const a = ((i + 0.5) / 15) * TAU, top = add(edge(a), mul(norm(sub(edge(a), capeC)), 0.5)), long = (4.2 + 1.8 * hash(i, 1, 331)) * K, sw = Math.sin(ph * TAU * 2 + i * 0.8) * 0.7 + gale * 1.5, out = norm([Math.cos(a) * cf[0] + Math.sin(a) * cl[0], Math.cos(a) * cf[1] + Math.sin(a) * cl[1], 0]), end = add(top, add([0, 0, -long], add(mul(out, sw * 0.6), mul(lag, 0.5)))), g = `bone${i}`;
+    const g = `bone${i}`, long = (4.2 + 1.8 * hash(i, 1, 331)) * K, sw = Math.sin(ph * TAU * 2 + i * 0.8) * 0.7 + gale * 1.5;
+    // (one an arm would go through hangs a little further round, the cloth drawn along by it)
+    let top: V3 = [0, 0, 0], end: V3 | null = null, plain: V3 | null = null;
+    for (const by of [0, 0.07, -0.07, 0.14, -0.14, 0.21, -0.21, 0.3, -0.3, 0.4, -0.4]) {
+      const a = ((i + 0.5) / 15) * TAU + by, out = norm([Math.cos(a) * cf[0] + Math.sin(a) * cl[0], Math.cos(a) * cf[1] + Math.sin(a) * cl[1], 0]), to = add(edge(a), mul(norm(sub(edge(a), capeC)), 0.5)), z = swung(s, to, add(to, add([0, 0, -long], add(mul(out, sw * 0.6), mul(lag, 0.5)))), out);
+      if (z) { top = to; end = z; break; }
+      if (!plain) { plain = add(to, [0, 0, -long]); top = to; }
+    }
+    end ??= plain!;
     const b = o.piece(C.Bone, g, { dk: i % 2 ? -0.06 : 0.05 }), p = lerp3(top, end, 0.12);
     o.tube(b, [p, lerp3(p, end, 0.25), lerp3(p, end, 0.7), end], [0.82, 0.58, 0.55, 0.92], { n: 8 });
   }
-  // (his head held up a little out of October's stoop, so that one sees the whole of his mask from above, as October laid it)
-  const seen = waysOf(norm([face[0][0], face[0][1], face[0][2] * 0.35 + 0.3]), face[2]);
-  cowled(o, plus(s.head, face, 1.3 * K, 0, 1.6 * K), seen, [7.0 * K, 6.5 * K, 7.4 * K], { v, lag, ph, glare: dying && s.head[2] < -2 ? 0 : lit * (1 + 0.8 * clamp(q.pt)), m: C.Plum, dk: -0.1, mask: true, point: 1.15 });
+  // (October's cowl: his master's at his size)
+  cowled(o, plus(s.head, face, FM_HOOD_FWD * K, 0, FM_HOOD_UP * K), face, mul(FM_HOOD_R, K), { v, lag, ph, glare: dying && s.head[2] < -2 ? 0 : lit * (1 + 0.8 * clamp(q.pt)), m: C.Plum, dk: -0.13, mask: true, drop: 0.9, point: [[1.6, 0.9, 1.8], 1.16 * K] });
 
   o.part = 'air';
   // HIS FIRE as it pours from between his claws: a blaze there, white gold at its heart
@@ -140,9 +200,12 @@ function ends(o: Figure, m: Moment, v: number): void {
     if (s.head[2] > 2) tongue(o, 'wild', add(s.head, [0, 0, 2]), [0, 0, 1], 12 * wild, 2.8, 5, t, 61);
   }
   if (high > 2) {
-    for (let j = 0; j < 9; j++) { const a = (j / 9) * TAU + 0.3, r = (7 + 3.5 * step(T0, T0 + 0.3, t)) * K, tall = high * (0.42 + 0.4 * hash(j, 1, 711)) * (0.85 + 0.15 * Math.sin(t * 15 + j)); tongue(o, `ring${j % 2}`, [X + Math.cos(a) * r, Y + Math.sin(a) * r * 0.9, 0.2], norm([-Math.cos(a) * 0.12, -Math.sin(a) * 0.12, 1]), tall, 1.7 + 1.3 * hash(j, 2, 711) * (high / (56 * K)), j % 2 ? 5.0 : 3.9, t, 70 + j, true); }
+// (each a flame in a flame in a flame: pink without, orange, white gold at the heart; and the great one up out of where he goes down, before him)
+    const E = SIDES[v], blaze = (j: number, foot: V3, lean: V3, tall: number, r: number): void => { for (const [k, w, h2, hot] of [[0, 1, 1, 3.3], [1, 0.72, 0.78, 4.9], [2, 0.42, 0.5, 6.1]] as const) tongue(o, `ring${j % 2}`, add(foot, [0, 0, k * 0.4]), lean, tall * h2, r * w, hot, t, 70 + j, true, 2 - 3 * k); }, wax = high / (56 * K);
+    for (let j = 0; j < 10; j++) { const a = (j / 10) * TAU + 0.3, r = (12 + 4.6 * step(T0, T0 + 0.3, t)) * K; blaze(j, [X + Math.cos(a) * r, Y + Math.sin(a) * r * 0.9, 0.2], norm([-Math.cos(a) * 0.06, -Math.sin(a) * 0.06, 1]), Math.max(high * (0.6 + 0.4 * hash(j, 1, 711)) * (0.86 + 0.14 * Math.sin(t * 15 + j)), 5), (2.7 + 1.1 * hash(j, 2, 711)) * (0.7 + 0.3 * wax)); }
+    blaze(31, [X + E.f[1] * 9 * K, Y + E.l[1] * 9 * K, 0.3], [0, 0, 1], high * 1.05, 4.6 * (0.5 + 0.5 * wax));
     o.fires.push({ p: [X, Y, 9], r: 24, k: 0.85 * (high / (56 * K)) }); o.hearths.push({ p: [X, Y, 12], r: 24 + high * 0.45, a: 0.5 * clamp(high / (40 * K)), c: '#ff7a6c' });
-    for (let i = 0; i < 12; i++) { const life = (t * 1.6 + hash(i, 3, 713)) % 1, a = hash(i, 4, 713) * TAU, r = (6 + 10 * hash(i, 5, 713) + 6 * life) * K; if (hash(i, 2, 713) < high / 40) spark(o, [X + Math.cos(a) * r, Y + Math.sin(a) * r, 6 + life * 60 * K], life < 0.4 ? 5 : 2, 0.5); }
+    for (let i = 0; i < 12; i++) { const life = (t * 1.6 + hash(i, 3, 713)) % 1, a = hash(i, 4, 713) * TAU, r = (6 + 10 * hash(i, 5, 713) + 6 * life) * K; if (hash(i, 2, 713) < 1 - step(1.5, out, t)) spark(o, [X + Math.cos(a) * r, Y + Math.sin(a) * r, 6 + life * 60 * K], life < 0.4 ? 5 : 2, 0.5); }
   }
   // (the heap of the empty robe, sunk in folds, its edges still glowing; the soot round it)
   const heap = step(0.95, under, t);
