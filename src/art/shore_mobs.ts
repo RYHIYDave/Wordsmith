@@ -40,8 +40,9 @@ const smin = (a: number, b: number, k: number): number => { const h = mx(0, mn(1
 const limb = (p: V, J: V[], R: number[]): [number, number] => { let d = 9, at = 0; for (let i = 0; i + 1 < J.length; i++) { const e = capsule(p[0], p[1], p[2], J[i], J[i + 1], R[i * 2], R[i * 2 + 1]); if (e < d) (d = e), (at = i); } return [d, at]; };
 
 // --- THE HULKBACK ---
-export function hulkback(at: V, yaw: number): Put[] {
-  const c: Fr = frame(at[0], at[1], at[2], yaw), id = { box: box(at, 4.4, 5.4), stand: true, d: at[0] + at[1] }, out: Put[] = [];
+/** (`rests`: the stern alone, sunk in the sand, he drawn in under it: one more wreck, but for the lamp) */
+export function hulkback(at0: V, yaw: number, rests = false): Put[] {
+  const at: V = [at0[0], at0[1], at0[2] - (rests ? 0.78 : 0)], c: Fr = frame(at[0], at[1], at[2], yaw), id = { box: box(at, 4.4, 5.4), stand: true, d: at[0] + at[1] }, out: Put[] = [];
   // HER STERN, on its back: from its torn front (h0) to the flat of it behind; tipped up at the back, leaning
   const sh: Fr = (x, y, z) => { const [s, u, h] = c(x, y, z), a = 0.2, b = 0.13, s1 = s * cos(a) - (h - 1.6) * sin(a) + 0.55, h1 = s * sin(a) + (h - 1.6) * cos(a), u1 = u * cos(b) + h1 * sin(b); return [s1, u1, -u * sin(b) + h1 * cos(b)]; };
   const B = (s: number, h: number): number => 1.5 * (1 - 0.05 * mx(0, -s)) * (h < 0.5 ? (0.38 + 0.62 * mn(1, mx(0, (h + 0.75) / 1.25)) ** 0.5) : 1 - 0.13 * ((h - 0.5) / 1.6) ** 2), STERN = -2.1, top = (s: number): number => 1.75 + (s < -0.6 ? 0.55 : 0);
@@ -61,6 +62,10 @@ export function hulkback(at: V, yaw: number): Put[] {
   // (rail, quarter frame, window bars, a stump of her mast with a rag of rope, the lantern on her taffrail)
   out.push({ f: (x, y, z) => { const [s, u, h] = sh(x, y, z), e = hull(s, u, h), bars = mx(ab(s - STERN) - 0.05, mn(mx(ab(((u + 0.41 + 8.2) % 0.82) - 0.41) - 0.024, ab(h - 1.1) - 0.36, ab(u) - 1.12), mx(ab(h - 1.1) - 0.022, ab(u) - 1.1))), q = mx(ab(e) - 0.05, mn(mx(ab(s + 1.25) - 0.024, ab(h - 1.15) - 0.34), mx(ab(h - 1.15) - 0.022, ab(s + 1.25) - 0.33))); return mn(mx(ab(e - 0.03) - 0.09, mn(ab(h - top(s)), ab(h - 0.52)) - 0.075, s - 0.6, STERN - 0.05 - s), bars, q, capsule(s, u, h, [-0.75, 0.05, 1.7], [-1.2, 0.2, 3.15], 0.17, 0.14), mx(ab(s - STERN) - 0.1, ab(h - 2.45 + 0.16 * u * u) - 0.1, ab(u) - 1.45)) * 0.75; }, m: TIMBER, ...id, paint: (x, y, z) => { const [s, u, h] = sh(x, y, z); S.v = 0.5 + grain(s + u, h, 2) + (h > 2.75 ? 1.6 : 0); } });
   out.push({ f: (x, y, z) => { const [s, u, h] = sh(x, y, z), e = hull(s, u, h); return mn(mx(ab(s - STERN - 0.06) - 0.03, pane(u, h, 0.03)), mx(ab(e + 0.03) - 0.03, side(s, h, 0.03))) * 0.75; }, m: LAMP, ...id, paint: (x, y, z) => { const [s, u, h] = sh(x, y, z); if (s > STERN + 0.2) { const q = hy(s + 1.2, h - 1.08); S.glow = q < 0.12 ? 8 : q < 0.24 ? 7 : q < 0.36 ? 5 : 4; } else if (ab(u) < 0.4) S.glow = 5 + (h - 1.1) * 2; else { S.m = TIMBER; S.glow = 0.5; } } });
+  if (rests) {
+    out.push({ f: (x, y, z) => { const [s, u] = c(x, y, 0), r = hy((s - 0.1) / 2.6, u / 2.1) + 0.16 * noise(x * 1.6, y * 1.6, 971); return (z - 0.4 * mx(0, 1 - r * r) * (0.75 + 0.5 * noise(x * 3, y * 3, 972)) + 0.006) * 0.6; }, m: SAND, ...id, box: [at[0] - 3, at[1] - 3, -0.02, at[0] + 3, at[1] + 3, 0.6], paint: (x, y) => { S.v = 0.3 + (noise(x * 5, y * 5, 973) - 0.5); } });
+    return out;
+  }
   // THE CRAB: a broad armoured breast out of the open end; six legs, bent high, their points in the sand
   const legs: { J: V[]; R: number[] }[] = [];
   for (const q of [-1, 1]) for (let i = 0; i < 3; i++) { const a = [0.62, 1.32, 2.02][i], r = [2.75, 2.95, 2.75][i], lift = [0.1, 0, 0.05][i], w = cos(a), v = sin(a) * q; legs.push({ J: [[0.65 - i * 0.35, q * 0.72, 0.78], [0.55 - i * 0.3 + w * r * 0.52, q * 0.75 + v * r * 0.5, 1.5 + lift], [0.5 - i * 0.3 + w * r * 0.86, q * 0.7 + v * r * 0.84, 0.72], [0.5 - i * 0.3 + w * r, q * 0.7 + v * r, 0]], R: [0.26, 0.21, 0.23, 0.15, 0.16, 0.03] }); }

@@ -6,6 +6,11 @@ extends "res://scripts/check_chained_fight.gd"
 
 
 func _shots() -> void:
+	if M._arg("what") == "mobs":
+		h.unhurt = true
+		await _ready_him()
+		await _mobs()
+		return
 	if not M._arg("what") in ["five", "prison"]:
 		await super()
 		return
@@ -80,10 +85,10 @@ func _walks(p0: Vector2, zoom: float, name: String) -> void:
 	B.act = null
 	B.form = 0
 	var r: float = B.leash() - 0.05
-	_at(p0 + Vector2(6.2, 3.0), p0 + Vector2.from_angle(-0.9) * r)
+	_at(p0 + Vector2(7.4, 1.0), p0 + Vector2.from_angle(-1.5) * r)
 	for i in 3:
 		await _wait_on(1.1, func(t: float) -> void:
-			var a := -0.9 + i * 0.42 + t * 0.42
+			var a := -1.5 + i * 0.42 + t * 0.42
 			var to: Vector2 = p0 + Vector2.from_angle(a) * r
 			B._walk(boss, M.get_process_delta_time(), to - boss.world, 1.5, to - boss.world)
 			B._tether(boss)
@@ -245,3 +250,77 @@ func _ends(p0: Vector2) -> void:
 		if t > 0.5 + n * 0.4:
 			n += 1
 			await _snap("5_end_%02d" % n)
+
+
+## THE SHORE'S MOBS, PICTURED ON IT (`--what=mobs --mobs=<folder of tools/shore_mobs_look.ts>`): the four new ones as sculpted, standing where they would; with them the two the
+## game has, alive: the ship's rat, the drowned man. (Pictures only: the new ones are in no fight yet.)
+func _mobs() -> void:
+	if M._touch != null:
+		M._touch.set_process(false)
+	_bare()
+	var B = boss.h2
+	var place = M.prison_anew
+	var from: String = M._arg("mobs")
+	var at := {}
+	for f in DirAccess.get_files_at(from):
+		if f.begins_with("at_"):
+			at.merge(JSON.parse_string(FileAccess.get_file_as_string(from + "/" + f)))
+	var put := func(name: String, w: Vector2) -> void:
+		var tex := ImageTexture.create_from_image(Image.load_from_file("%s/%s.png" % [from, name]))
+		var o := Vector2(at[name][0], at[name][1])
+		var foot := Iso.to_screen(w.x, w.y).round()
+		var s := Sprite2D.new()
+		s.centered = false
+		s.texture = tex
+		s.position = foot
+		s.offset = -o
+		M._monsters.stands.add_child(s)
+		var c := Sprite2D.new()
+		c.centered = false
+		c.texture = tex
+		c.offset = -o
+		c.material = place._cast_of(0, null, false)
+		c.self_modulate = Color(0.5, 1, 1)
+		c.transform = place._laid(foot, false, w)
+		place._cast.add_child(c)
+	boss.world = Vector2(29.5, 29.5)
+	boss.visible = false
+	B.fx.visible = false
+	M._monsters.take_off(boss)
+	await M.get_tree().process_frame
+	# (the two that are in the game: as the floors they live on lay them)
+	for q in [["floor12", "rat"], ["floor10v3", "drowned"]]:
+		var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/%s/monsters.json" % q[0]))
+		M._monsters._defs[q[1]] = data["defs"][q[1]]
+		for one in data["monsters"]:
+			if one["kind"] == q[1] and not one["elite"] and not one["champion"] and (one.get("words", []) as Array).is_empty():
+				M._monsters._plain[q[1]] = one
+				break
+	var old: Array = []
+	for q in [["rat", Vector2(43.9, 42.2)], ["rat", Vector2(45.2, 42.5)], ["rat", Vector2(44.3, 43.6)], ["rat", Vector2(45.9, 41.3)], ["drowned", Vector2(47.0, 39.4)]]:
+		var a = M._monsters.call_up(q[0], q[1], -7, Vector2(-0.9, 0.3))
+		if a != null:
+			old.append([a, q[1]])
+	print("SHORE old ones %d" % old.size())
+	put.call("hulkback_l", Vector2(38.2, 37.6))
+	put.call("figurehead_l", Vector2(45.6, 36.4))
+	put.call("eel_r", Vector2(37.2, 43.4))
+	put.call("eel_l", Vector2(42.0, 45.8))
+	put.call("gull_r", Vector2(45.4, 46.4))
+	put.call("gull_l", Vector2(34.4, 40.6))
+	h.world = Vector2(41.2, 43.0)
+	h._place()
+	h._turn(Vector2(-0.5, -0.8))
+	for i in 40:
+		for q in old:
+			q[0].world = q[1]
+			q[0]._cd = 9.0
+		_eye(Vector2(41.4, 40.4), 1.0, 60.0)
+		await M.get_tree().process_frame
+	await _snap("mobs_all")
+	for k in 2:
+		put.call("hulkrest_l" if k == 0 else "hulkback_l", Vector2(47.6, 48.2 - 14.0 * k))
+	for i in 10:
+		_eye(Vector2(44.0, 45.0), 1.0, 40.0)
+		await M.get_tree().process_frame
+	await _snap("mobs_rest")

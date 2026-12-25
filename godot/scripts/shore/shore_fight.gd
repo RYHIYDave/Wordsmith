@@ -685,8 +685,8 @@ func _under(dt: float) -> void:
 			place.rings[i].z += dt
 			place.rings[i].w = maxf(0.0, place.rings[i].w - dt * 0.28)
 	for q in _splashes:
-		var i := int((_t - float(q[1])) * 19.0)
-		if i < 11:
+		var i := int((_t - float(q[1])) * 17.0)
+		if i < 12:
 			_put("splash%d" % _splashes.find(q), "splash", i, q[0], 0.0, 0.6)
 	if _anchor_z != 0.0 and _anchor_z > -260.0:
 		_anchor_z -= 260.0 * dt

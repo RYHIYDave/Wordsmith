@@ -238,26 +238,51 @@ export function flame(i: number, lay: number): ReturnType<typeof sandPic> {
   return { w: W, h: H, ax, ay, c };
 }
 
-/** THROWN WATER where something heavy goes under: a thick torn crown that stands up, tears into lumps and falls outward; `i` of SPLASHES. */
-export const SPLASHES = 11;
+/** THROWN WATER where something heavy goes under: a crown of thick jets with heavy heads, a column that stands up out of the middle after them, both
+ *  tearing into lumps and falling back into a round of foam; `i` of SPLASHES. (Painted as one skin over round lumps, lit from the upper left.) */
+export const SPLASHES = 12;
 export function splash(i: number): ReturnType<typeof sandPic> {
-  const W = 201, H = 171, ax = 100, ay = 132, c = new Uint8Array(W * H), lit = A.rowOf(WET, 2), dim = A.rowOf(WET, 0), p = i / (SPLASHES - 1), up = p < 0.3 ? sin((p / 0.3) * 1.5708) : 1 - ((p - 0.3) / 0.7) ** 1.8, rx = 20 + 34 * Math.sqrt(p), N = 30;
-  const put = (x: number, y: number, n: number): void => { const X = Math.round(x) + ax, Y = Math.round(y) + ay; if (X >= 0 && Y >= 0 && X < W && Y < H) c[Y * W + X] = n; };
-  const order = Array.from({ length: N }, (_, n) => n).sort((a, b) => sin((a / N) * 6.2832) - sin((b / N) * 6.2832));
-  for (const n of order) {
-    const a = (n / N) * 6.2832, k = h2(n, 1, 851), high = 104 * up * (0.42 + 0.58 * k * k + (n % 7 === 2 ? 0.25 : 0)), bx = cos(a) * rx, by = sin(a) * rx * 0.5, out = cos(a) * (10 + 26 * p), wide = (8.5 - 3 * p) * (0.75 + 0.5 * h2(n, 2, 851)), hole = mx(0, (p - 0.28) / 0.5);
-    if (p < 0.64) for (let y = 0; y < high; y += 1) {
-      const t = y / high, w = wide * (1 - t * t * 0.75), x0 = bx + out * t * t, bend = 2.4 * sin(t * 5 + n);
-      for (let x = -w; x <= w; x += 1) {
-        const tear = noise((x + n * 17) * 0.22, y * 0.075 + p * 2, 852) * 0.6 + noise((x + n * 9) * 0.5, y * 0.2, 853) * 0.4;
-        if (tear < hole * (1.05 - 0.45 * t) || (t > 0.8 && tear < 0.35)) continue;
-        const face = -x / w - cos(a) * 0.5 + (noise((x + n * 5) * 0.3, y * 0.05, 854) - 0.5) * 1.5, tone = sin(a) < -0.2 ? 3.4 + face : 4.6 + face * 1.9 + t * 1.3;
-        put(x0 + x + bend, by - y, (tone < 3.6 ? dim + 3 : lit) + mx(0, mn(8, Math.round(tone < 3.6 ? tone : tone))));
-      }
+  const W = 211, H = 181, ax = 104, ay = 138, c = new Uint8Array(W * H), lit = A.rowOf(WET, 2), dim = A.rowOf(WET, 0), p = i / (SPLASHES - 1), T = 0.06 + p * 0.94;
+  const skins = [new Float32Array(W * H), new Float32Array(W * H)];
+  // (a lump of water at x along, y up from the foot; lumps that touch melt into one skin, those behind into another than those in front)
+  const lump = (x: number, y: number, r: number, far: number): void => {
+    if (r < 0.7) return;
+    const X = x + ax, Y = ay - y, R = r * 1.75, F = skins[far > 0.25 ? 0 : 1];
+    for (let v = mx(0, Math.floor(Y - R)); v <= mn(H - 1, Math.ceil(Y + R)); v++) for (let u = mx(0, Math.floor(X - R)); u <= mn(W - 1, Math.ceil(X + R)); u++) {
+      const d = ((u + 0.5 - X) ** 2 + (v + 0.5 - Y) ** 2) / (R * R); if (d < 1) F[v * W + u] += (1 - d) ** 2 * mn(1, r / 3 + 0.35);
     }
-    // (lumps of it, flung out)
-    const q = mx(0, p - 0.12), d = 26 + 74 * h2(n, 3, 851), lx = bx + cos(a) * d * q * 1.35, ly = by + sin(a) * d * q * 0.6 - (150 * q - 215 * q * q) * (0.55 + 0.6 * k), r = (2.6 - 1.4 * p) * (0.7 + 0.7 * k);
-    if (p > 0.12 && ly < by + 6) for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (x * x + y * y * 0.6 <= r * r) put(lx + x, ly + y, lit + (x < 0 ? 7 : 5));
+  };
+  const N = 36, G = 262;
+  for (let n = 0; n < N; n++) {
+    const a = ((n + 0.7 * h2(n, 7, 861)) / N) * 6.2832, k = h2(n, 1, 861), j = h2(n, 2, 861), v0 = 96 + 128 * k * k + (n % 5 === 1 ? 26 : 0), side = 26 + 62 * j, far = -sin(a), foot = 15 + 13 * Math.sqrt(T);
+    // its drops left the water one after another: the first of them is its head, the last still at the foot
+    for (let q = 0; q < 26; q++) {
+      const late = (q / 26) * (0.3 + 0.12 * j), t = T - late; if (t < 0) break;
+      const up = v0 * (1 - late * 1.3) * t - G * t * t; if (up < -3) continue;
+      const out = foot + side * t, neck = 1 - q / 26, r = (q === 0 ? 4.6 : 4.1 - 1.5 * neck) * (0.7 + 0.5 * k) * mx(0, 1 - 1.05 * mx(0, T - 0.25) * (q === 0 ? 0.75 : 1.25)) * (0.75 + 0.5 * h2(n, q, 862)), wob = (h2(n, q, 863) - 0.5) * 9 * t;
+      if (T > 0.42 && h2(n, q, 864) < (T - 0.42) * 1.6) continue;
+      lump(cos(a) * out + wob, up - sin(a) * out * 0.5, r, far);
+    }
+    for (let q = 0; q < 6; q++) { const w = h2(n, q, 865), t = T - 0.05; if (t > 0) { const up = (v0 + 34 * w) * t - G * t * t; if (up > -2) lump(cos(a) * (foot + (side + 30 * w) * t), up - sin(a) * (foot + side * t) * 0.5, 1.2 + 1.3 * w * (1 - T * 0.5), far); } }
+  }
+  // (the column: it stands up as the crown falls)
+  for (let q = 0; q < 34; q++) { const late = (q / 34) * 0.42, t = T - 0.16 - late; if (t < 0) break; const up = 176 * (1 - late) * t - G * t * t; if (up > -3) lump((h2(q, 1, 866) - 0.5) * 24 * (0.3 + t), up, (3.4 + 3.6 * (q / 34)) * (0.7 + 0.6 * h2(q, 2, 866)) * mx(0, 1 - 1.1 * mx(0, T - 0.5)), 0.1); }
+  // THE FOAM where it stands, spreading, full of holes at the last
+  const R = 22 + 44 * Math.sqrt(T);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const X = x + 0.5 - ax, Y = (y + 0.5 - ay) * 2, r = hy(X, Y) / R, a = Math.atan2(Y, X), n = noise(X * 0.09, Y * 0.09 - T * 2, 867), m = noise(X * 0.24, Y * 0.2, 868);
+    if (r > 0.82 + 0.3 * noise(cos(a) * 3 + 9, sin(a) * 3 + T, 869)) continue;
+    if (n * 0.6 + m * 0.4 < 0.2 + 0.5 * mx(0, T - 0.2) + 0.12 * (1 - r)) continue;
+    c[y * W + x] = m > 0.52 ? lit + 6 : n > 0.5 ? lit + 4 : dim + 6;
+  }
+  for (const back of [1, 0]) {
+    const F = skins[1 - back], at = (x: number, y: number): number => (x < 0 || y < 0 || x >= W || y >= H ? 0 : Math.sqrt(mn(2.2, F[y * W + x])) * 7);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const f = F[y * W + x], tear = noise(x * 0.21, y * 0.12 + T * 5, 870) * 0.6 + noise(x * 0.5, y * 0.32 + T * 9, 871) * 0.4;
+      if (f < 0.24 + 0.95 * mx(0, tear - 0.3) * (0.7 + T)) continue;
+      const gx = at(x + 1, y) - at(x - 1, y), gy = at(x, y + 1) - at(x, y - 1), l = 1 / Math.sqrt(gx * gx + gy * gy + 3), sun = (gx * 0.7 + gy * 0.42 + 1.7 * 0.5) * l + (tear - 0.42) * 1.1 - back * 0.3;
+      c[y * W + x] = sun > 0.86 ? lit + 8 : sun > 0.55 ? lit + 7 : sun > 0.3 ? lit + 6 : sun > 0.02 ? lit + 5 : sun > -0.35 ? lit + 3 : dim + 5;
+    }
   }
   return { w: W, h: H, ax, ay, c };
 }
