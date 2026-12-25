@@ -42,3 +42,6 @@ In this chat:
   Answered from the rules: it hurts and knocks back where it lands, and skids on; it stays and is in the way; and where he bites on it his jaws jam for five seconds, his eye bare (also when both arms rake
   it into his mouth). His answer: "👍"
   Read as: the cart stays as it is. Not yet a yes to how the sequence looks: he has not seen it.
+- By 13:09, to the film of sequence 3 (4_he_spits_a_wagon.mp4 at e522ddc7), asked "Is this how the swamp eye spits the wagon?": his pick "Yes, that's it (Recommended)"
+  Read as: HIS YES TO SEQUENCE 3, he spits a wagon, as filmed: shut up out of the water, three crunches, reared back, thrown forward, the wagon up on a jet of the swamp lit by his gold,
+  the crash, his jaws to and gone. Next: sequence 4, his jaws jam and one strikes the eye.
