@@ -81,6 +81,12 @@ func run(M, hero, dir: String) -> void:
 		for f in (Array(_m._arg("floors").split(",")).map(func(a): return int(a)) if _m._arg("floors") != "" else range(1, 21)):
 			await _open_now(P, {"level": f, "floor": f, "name": "", "big": f % 5 == 0, "boss": ""})
 			await _shot("all_%d" % f)
+	if part == "home":
+		# (thrown home, whoever he is (`--cls=`): a picture every third frame)
+		P.rest()
+		P.come_out()
+		for k in 108:
+			await _shot("home_%03d" % k, k % 3 == 0)
 	if part == "greats":
 		# (WHO LOOKS OUT, one after another, `--floors=5,25`: a picture every `--each` (5) frames: great<floor>_<frame>.png; he walks to the left and to the right before the eye)
 		var each := maxi(1, int(_m._arg("each")))
@@ -142,6 +148,30 @@ func run(M, hero, dir: String) -> void:
 			print("PORTAL SOUND %.3f %s" % q)
 	if part == "film":
 		await load("res://scripts/check_portal_film.gd").new().portal(_m, _h, _dir, P, PICKS)
+	if part == "lists":
+		# (what pictures a hero has: every list of his, how many; and twelve of each, one list under another, from the side `--side=`)
+		var side := int(_m._arg("side"))
+		for place in _h.arts:
+			var a = _h.arts[place]
+			print("PORTAL LISTS %s %s names %s" % [_h.cls, place, a._names])
+			var rows: Array = []
+			for l in (90 if a._names.is_empty() else 240):
+				if a._names.is_empty() == false and not (str(a.name_of(l)) in ["roll", "struck_f", "struck_b", "fall", "stand2", "stand3", "reload", "town_stand", "hold", "tap3", "big_end"] and a.number(a.name_of(l)) == l):
+					continue
+				if side < a.sides() and a.count(side, l) > 0:
+					rows.append(l)
+			print("PORTAL LISTS %s %s side %d: %s" % [_h.cls, place, side, rows.map(func(l): return "%d:%d" % [l, a.count(side, l)] if a._names.is_empty() else "%s:%d" % [a.name_of(l), a.count(side, l)])])
+			var sheet := Image.create(12 * 110, maxi(1, rows.size()) * 110, false, Image.FORMAT_RGBA8)
+			for r in rows.size():
+				for k in 12:
+					var g: Dictionary = a.frame(side, rows[r], mini(k * a.count(side, rows[r]) / 12, a.count(side, rows[r]) - 1))
+					var im: Image = preload("res://scripts/ink.gd").image(g["tex"])
+					im.convert(Image.FORMAT_RGBA8)
+					var z := float(g["scale"])
+					if absf(z - 1.0) > 0.01:
+						im.resize(maxi(1, roundi(im.get_width() * absf(z))), maxi(1, roundi(im.get_height() * absf(z))), Image.INTERPOLATE_NEAREST)
+					sheet.blend_rect(im, Rect2i(Vector2i.ZERO, im.get_size()), Vector2i(k * 110 + 55 + int(g["offset"].x * absf(z)), r * 110 + 90 + int(g["offset"].y * absf(z))))
+			sheet.save_png(_dir + "/lists_%s_%s_%d.png" % [_h.cls, place, side])
 	if part == "poses":
 		# (his own pictures these moments are made of, side by side)
 		for side in [0, 2, 4]:

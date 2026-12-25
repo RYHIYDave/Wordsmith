@@ -194,9 +194,6 @@ var _taking := -1.0
 ## (how long he flies, in the pictures of his being struck back, off his feet, and coming down out of it)
 const FLIES := 0.52
 const ROLLS := 0.44         # (and how long he rolls on from there, the Warrior, whose own pictures of it are drawn: tools/portal_flight.ts)
-const LOW := 0.6            # (anyone else: how long he is down on one knee as he has landed, and rises)
-const REEL := preload("res://scripts/boss_cine.gd").REEL
-const FALL := preload("res://scripts/boss_cine.gd").FALL
 var _thrown := -1.0
 
 
@@ -1148,6 +1145,7 @@ func _fly(dt: float) -> void:
 
 func _draw_live() -> void:
 	_draw_smoke()
+	_draw_drops()
 	for b in _bits:
 		var u: float = (_clock - float(b["born"])) / float(b["lives"])
 		var q: Vector2 = (b["p"] - Vector2(0, b["z"])).round()
@@ -1229,7 +1227,7 @@ func _shape(L: Array, q: Vector2, inks: Dictionary) -> void:
 
 signal picked(what: String)
 ## (which, when, where it comes down (tiles from the wheel), how long it is in the air)
-const SPILLS := [["coin", 0.20, Vector2(-1.5, 3.1), 0.52], ["helm", 0.26, Vector2(0.35, 3.75), 0.60], ["coin", 0.34, Vector2(-0.9, 4.0), 0.55], ["sword", 0.44, Vector2(-1.75, 2.35), 0.66], ["coin", 0.50, Vector2(-2.1, 3.4), 0.5], ["chest", 0.62, Vector2(-1.55, 4.15), 0.70], ["coin", 0.70, Vector2(-0.2, 4.5), 0.6]]
+const SPILLS := [["coin", 0.34, Vector2(-1.6, 3.0), 0.52], ["sword", 0.52, Vector2(-1.85, 2.3), 0.66], ["coin", 0.62, Vector2(-2.2, 3.3), 0.5], ["helm", 0.78, Vector2(0.8, 3.3), 0.62], ["chest", 0.96, Vector2(-1.75, 3.95), 0.72], ["coin", 1.05, Vector2(-1.1, 4.4), 0.62], ["coin", 1.14, Vector2(-2.6, 3.7), 0.56]]
 const FALLS := 620.0        # (dots a second each second)
 var _spoils: Array = []
 func _spill(what: String, a: Vector2, b: Vector2, z: float, long: float) -> void:
@@ -1365,6 +1363,13 @@ func _shows(q: Dictionary, what: String) -> void:
 
 ## Where each of them throws its little shadow.
 func _spoil_shadows() -> void:
+	if _flyer != null and _flyer.visible:
+		# (his own, small under him while he is high)
+		var r := 15.0 * clampf(1.0 - _flyer_z / 170.0, 0.4, 1.0)
+		var f := Iso.to_screen(_flyer_at.x, _flyer_at.y)
+		for y in range(-int(r * 0.42), int(r * 0.42) + 1):
+			var w := roundf(sqrt(maxf(0.0, 1.0 - pow(y / (r * 0.42), 2.0))) * r)
+			_floor.draw_rect(Rect2(roundf(f.x) - w, roundf(f.y) + y, w * 2.0, 1), Color(0.03, 0.04, 0.16, 0.45))
 	for q in _spoils:
 		if q["took"] >= 0.0:
 			continue
@@ -1378,6 +1383,7 @@ func _spoil_shadows() -> void:
 
 ## (when he comes to the wheel again, or goes: what he left lying is his all the same)
 func _clear_spoils() -> void:
+	_drops.clear()
 	for q in _spoils:
 		q["spr"].queue_free()
 	_spoils.clear()
@@ -1446,20 +1452,13 @@ func _draw_taken() -> void:
 			# (white as he leaves the light, his own colours before he is half way)
 			var glare := clampf(1.0 - _thrown / 0.14, 0.0, 1.0)
 			_taken.draw_texture_rect_region(_own["tex"], Rect2((now[1] + Vector2(_own["off"][0], _own["off"][1])).round(), Vector2(w, h)), Rect2(int(now[0]) * w, int(_own["row"]) * h, w, h), Color.WHITE.lerp(Color(2.6, 3.0, 3.0), glare))
-	elif state == "throwing" and _thrown >= FLIES and _thrown < FLIES + LOW and not _pic.is_empty():
-		var w: Vector2 = _pic[0].get_size() * float(_pic[2])
-		_taken.draw_texture_rect(_pic[0], Rect2(Iso.to_screen(hero.world.x, hero.world.y) + _pic[1] * float(_pic[2]), w), false)
-	elif state == "throwing" and _thrown < FLIES:
-		var u := _thrown / FLIES
-		var foot := _throw_foot(u)
-		_long(foot, middle(), func(r: float) -> float: return pow(clampf(1.0 - u * 2.3 + (1.0 - r) * 0.8, 0.0, 1.0), 1.4))
 
 
 # --- THROWN HOME ---
 
 const LANDS := Vector2(-0.4, 2.9)  # (how far before the wheel he stands at last; and where he first comes down, if he rolls from there)
 const DOWN := Vector2(-0.05, 1.55)
-var _own := {}                      # (his own pictures of it: {tex, w, h, off, row}; empty: the one he has, drawn out long)
+var _own := {}                      # (the Warrior's own pictures of it: {tex, w, h, off, row}; empty: HOMES)
 func _own_flight() -> Dictionary:
 	if hero.cls != "warrior" or hero.arms() != "" or not ResourceLoader.exists(HOME + "flight_warrior.png"):
 		return {}
@@ -1477,6 +1476,231 @@ func _own_now(s: float) -> Array:
 	var u := clampf((s - FLIES) / ROLLS, 0.0, 1.0)
 	var a := Iso.to_screen(at.x + DOWN.x, at.y + DOWN.y)
 	return [2 + mini(int(u * int(_own["rolls"])), int(_own["rolls"]) - 1), a.lerp(Iso.to_screen(at.x + LANDS.x, at.y + LANDS.y), 1.0 - (1.0 - u) * (1.0 - u))]
+
+
+## EACH HIS OWN WAY HOME. A list of what he does, one after another: `l` which of his own lists (HOME_LISTS for the six of old), from `a` to `b` of it, over `d` seconds; `r` turned from so many
+## degrees to so many (head over heels: more than a whole turn), about a place `c` dots over his feet; `p` from where to where (tiles from the wheel), `z` how high from and to, `up` how high it
+## goes between; `wheel`: he faces it; `gone`: he is not to be seen; `do`: what happens as it begins (_does). In the air, the fall; on the floor, his roll; and then half a second that is his alone.
+const OUT := Vector2(0.0, 0.3)
+const HOMES := {
+	"warrior": [{"d": 0.12, "l": "struck_b", "a": 0.95, "b": 1.0}, {"d": 0.5, "l": "struck_b", "a": 0.45, "b": 0.7, "wheel": true, "do": "draws"}],
+	"ranger": [{"d": 0.30, "l": "struck_b", "a": 0.4, "b": 0.5, "r": [-60, -250], "p": [0.0, 0.62], "fly": true}, {"d": 0.22, "l": "roll", "a": 0.0, "b": 0.2, "r": [-250, -360], "c": 16, "p": [0.62, 1.0], "fly": true},
+		{"d": 0.42, "l": "roll", "a": 0.0, "b": 0.3, "r": [0, -360], "c": 13, "slide": true, "do": "down"}, {"d": 0.40, "l": "roll", "a": 0.4, "b": 1.0}, {"d": 0.34, "l": "stand", "a": 0.0, "b": 0.1, "do": "arrow"}, {"d": 0.42, "l": "struck_b", "a": 0.1, "b": 1.0}],
+	"mage": [{"d": 0.46, "l": "struck_b", "a": 0.3, "b": 0.6, "r": [-20, -180], "c": 34, "p": [0.0, 1.0], "z": [50, 40], "up": 30.0}, {"d": 0.42, "l": "struck_b", "a": 0.6, "b": 0.6, "r": [-180, -180], "c": 34, "z": [40, 38], "do": "stops"},
+		{"d": 0.34, "l": "struck_f", "a": 0.4, "b": 0.9, "r": [-180, -360], "c": 34, "z": [38, 30]}, {"d": 0.42, "l": "stand", "a": 0.0, "b": 0.1, "z": [30, 0]}, {"d": 0.2, "l": "stand", "a": 0.1, "b": 0.14, "do": "steps"}],
+	"warlock": [{"d": 0.52, "l": "struck_b", "a": 0.3, "b": 0.5, "r": [-30, -350], "p": [0.0, 1.0], "fly": true}, {"d": 0.42, "l": "fall", "a": 0.80, "b": 0.86, "do": "down"}, {"d": 0.26, "l": "fall", "a": 0.4, "b": 0.2}, {"d": 0.34, "l": "light", "a": 0.0, "b": 0.1},
+		{"d": 0.5, "l": "light", "a": 0.1, "b": 0.7, "do": "alight"}],
+	"brawler": [{"d": 0.52, "l": "struck_f", "a": 0.22, "b": 0.42, "r": [-40, -360], "p": [0.0, 1.0], "fly": true}, {"d": 0.34, "l": "fall", "a": 0.44, "b": 0.5, "do": "fist"}, {"d": 0.24, "l": "fall", "a": 0.3, "b": 0.0},
+		{"d": 0.7, "l": "struck_f", "a": 0.2, "b": 0.42, "wheel": true, "do": "shout"}],
+	"tinkerer": [{"d": 0.52, "l": "struck_f", "a": 0.25, "b": 0.5, "r": [30, 385], "p": [0.0, 1.0], "fly": true}, {"d": 0.50, "l": "fall", "a": 0.27, "b": 0.34, "do": "cog"}, {"d": 0.42, "l": "fall", "a": 0.56, "b": 0.62, "do": "bonk"}, {"d": 0.34, "l": "fall", "a": 0.26, "b": 0.0}],
+	"assassin": [{"d": 0.36, "l": "roll", "a": 0.12, "b": 0.5, "r": [-40, -300], "c": 18, "p": [0.0, 0.66], "fly": true}, {"d": 0.62, "gone": true, "l": "stand", "a": 0.0, "b": 0.0, "do": "smoke"}, {"d": 1.05, "l": "stand2", "a": 0.12, "b": 0.72, "do": "there"}],
+	"cannoneer": [{"d": 0.52, "l": "roll", "a": 0.22, "b": 0.5, "r": [-20, -330], "c": 26, "p": [0.0, 1.0], "fly": true}, {"d": 0.36, "l": "fall", "a": 0.20, "b": 0.3, "do": "down"}, {"d": 0.30, "l": "fall", "a": 0.42, "b": 0.36, "do": "goes_off", "p": [1.0, 0.82]},
+		{"d": 0.46, "l": "struck_b", "a": 0.45, "b": 1.0, "p": [0.82, 0.82]}],
+	"cleric": [{"d": 0.52, "l": "roll", "a": 0.15, "b": 0.6, "r": [-30, -300], "c": 18, "p": [0.0, 1.0], "fly": true}, {"d": 0.44, "l": "roll", "a": 0.62, "b": 0.86, "do": "down"}, {"d": 0.24, "l": "roll", "a": 0.86, "b": 0.99}, {"d": 0.36, "l": "struck_f", "a": 0.12, "b": 0.6, "do": "ping"},
+		{"d": 0.3, "l": "struck_f", "a": 0.6, "b": 1.0}],
+	"gladiator": [{"d": 0.52, "l": "roll", "a": 0.18, "b": 0.5, "r": [-30, -300], "c": 20, "p": [0.0, 1.0], "fly": true}, {"d": 0.36, "l": "roll", "a": 0.52, "b": 0.99, "do": "down"}, {"d": 0.52, "l": "stand2", "a": 0.1, "b": 0.45, "do": "salutes"}, {"d": 0.46, "l": "roll", "a": 0.09, "b": 0.1},
+		{"d": 0.2, "l": "stand2", "a": 0.9, "b": 0.99}],
+	"necromancer": [{"d": 0.86, "l": "town_stand", "a": 0.0, "b": 0.3, "p": [0.0, 1.0], "z": [50, 0], "smooth": true}, {"d": 0.7, "l": "stand2", "a": 0.2, "b": 0.7}],
+	"spellslinger": [{"d": 0.52, "l": "roll", "a": 0.1, "b": 0.45, "r": [-30, -330], "c": 18, "p": [0.0, 1.0], "fly": true}, {"d": 0.40, "l": "roll", "a": 0.5, "b": 0.99, "do": "down"}, {"d": 0.9, "l": "reload", "a": 0.05, "b": 0.72, "do": "twirls"}],
+}
+const HOME_LISTS := {"stand": 0, "struck_f": 46, "struck_b": 47, "fall": 57, "roll": 45, "light": 45}
+var _home: Array = []
+var _sides := [0, 0]         # (which of his eight sides one sees as he comes from it, and as he looks back at it)
+var _flyer: Sprite2D
+var _flyer_at := Vector2.ZERO
+var _flyer_z := 0.0
+
+
+func _begin_home() -> void:
+	_home = HOMES.get(hero.cls, HOMES["warrior"] if not _own.is_empty() else HOMES["ranger"])
+	if hero.cls == "warrior" and _own.is_empty():
+		# (with another weapon in his hands: his own pictures of that one)
+		_home = HOMES["ranger"].slice(0, 4) + HOMES["warrior"].slice(1)
+	for i in 2:
+		hero._turn(Vector2(0, 1 - 2 * i))
+		_sides[i] = hero._side
+	hero._turn(Vector2(0, 1))
+	hero._side = _sides[0]
+	if _flyer == null:
+		_flyer = Sprite2D.new()
+		_flyer.centered = false
+		town.anew.stands.add_child(_flyer)
+	_flyer.visible = false
+
+
+func _home_step(before: float) -> void:
+	var first := FLIES + ROLLS if not _own.is_empty() else 0.0
+	if not _own.is_empty() and before < FLIES and _thrown >= FLIES:
+		_does("down")
+	var t0 := first
+	for q in _home:
+		var d: float = q["d"]
+		if _thrown >= t0 and _thrown < t0 + d:
+			if before < t0 or t0 == 0.0 and before <= 0.0:
+				if q.has("do"):
+					_does(q["do"])
+			_fly_as(q, clampf((_thrown - t0) / d, 0.0, 1.0))
+			return
+		t0 += d
+	if _thrown >= t0 and not hero.visible:
+		hero.visible = true
+		_flyer.visible = false
+
+
+## His own list of that name, seen from `side`: [art, list]; the nearest he has.
+func _list_of(side: int, name: String) -> Array:
+	for n in [name, {"struck_b": "struck_f", "light": "stand", "reload": "stand2", "stand2": "stand", "town_stand": "stand"}.get(name, "struck_f"), "stand"]:
+		var arts: Array = [hero.art] + ([hero.arts["dungeon"]] if hero.arts.has("dungeon") else [])
+		for a in arts:
+			var l: int = a.named(n) if not a._names.is_empty() else int(HOME_LISTS.get(n, -1))
+			if l >= 0 and side < a.sides() and a.count(side, l) > 0:
+				return [a, l]
+	return []
+
+
+func _fly_as(q: Dictionary, u: float) -> void:
+	var gone: bool = q.get("gone", false)
+	_flyer.visible = not gone
+	# (where he is: thrown, from the light to where he lands; or on the floor there)
+	var P: Array = q.get("p", [1.0, 1.0])
+	var k := lerpf(P[0], P[1], smoothstep(0.0, 1.0, u) if q.get("smooth", false) else u)
+	var to := DOWN if _home.any(func(z): return z.has("slide")) else LANDS
+	var w := OUT.lerp(to, k)
+	if q.has("slide"):
+		w = DOWN.lerp(LANDS, 1.0 - (1.0 - u) * (1.0 - u))
+	elif not q.has("p"):
+		w = LANDS if _home.find(q) > 0 else w
+	var z := 0.0
+	if q.get("fly", false):
+		z = 50.0 * (1.0 - k) + 40.0 * sin(k * PI)
+	elif q.has("z"):
+		z = lerpf(q["z"][0], q["z"][1], u) + float(q.get("up", 0.0)) * sin(u * PI)
+	_flyer_at = Vector2(at.x, at.y) + w
+	_flyer_z = z
+	if gone:
+		return
+	var side: int = _sides[1 if q.get("wheel", false) else 0]
+	var L := _list_of(side, q["l"])
+	if L.is_empty():
+		_flyer.visible = false
+		return
+	var n: int = L[0].count(side, L[1])
+	var g: Dictionary = L[0].frame(side, L[1], clampi(int(lerpf(q["a"], q["b"], u) * n), 0, n - 1))
+	preload("res://scripts/ink.gd").wear(_flyer, g["tex"])
+	var big: float = absf(float(g["scale"]))
+	# (turned in steps, as a drawn thing is; about his middle)
+	var R: Array = q.get("r", [0, 0])
+	var c := Vector2(0, -float(q.get("c", 26)))
+	var foot := Iso.to_screen(_flyer_at.x, _flyer_at.y)
+	_flyer.rotation = deg_to_rad(roundf(lerpf(R[0], R[1], u) / 15.0) * 15.0)
+	_flyer.scale = Vector2(big, big)
+	_flyer.offset = Vector2(g["offset"]) - c / big
+	# (sorted by where he is over the floor; the height is in his drawing)
+	_flyer.position = foot + Vector2(0, 0.3)
+	var up := (c - Vector2(0, z)).round()
+	_flyer.offset += (up / big).rotated(-_flyer.rotation)
+	# (white as he leaves the light)
+	var glare := clampf(1.0 - _thrown / 0.14, 0.0, 1.0)
+	_flyer.self_modulate = Color.WHITE.lerp(Color(2.6, 3.0, 3.0), glare)
+
+
+## What happens as he does it.
+func _does(what: String) -> void:
+	var f := Iso.to_screen(_flyer_at.x, _flyer_at.y) if _own.is_empty() else _throw_foot(1.0)
+	var here := Iso.to_screen(at.x + LANDS.x, at.y + LANDS.y)
+	match what:
+		"down", "fist", "cog":
+			if hero.has_method("kick"):
+				hero.kick(4.0)
+			if _own.is_empty():
+				f = Iso.to_screen(at.x + DOWN.x, at.y + DOWN.y) if _home.any(func(z): return z.has("slide")) else here
+			for i in 26:
+				var a := TAU * i / 26.0
+				_bit(f + Vector2(cos(a) * 9.0, sin(a) * 4.0), 1.0, Vector2(cos(a) * _r(70, 130), sin(a) * _r(34, 62)), _r(16, 74), _r(0.35, 0.65), STONE[randi() % 3], Vector2(3, 3) if i % 3 else Vector2(4, 3), "stone")
+			if what == "fist":
+				game("slam", -9.0, 1.25)
+			if what == "cog":
+				# (one of her own cogs comes down after her, straight on to her head)
+				_drops.append({"what": "cog", "at": here + Vector2(1, 0), "z": 190.0, "to": 34.0, "t": -0.02, "d": 0.5, "then": Vector2(46, 14)})
+		"bonk":
+			game("anvil", -10.0, 1.5)
+		"arrow":
+			_drops.append({"what": "arrow", "at": here + Vector2(15, 7), "z": 210.0, "to": 0.0, "t": 0.0, "d": 0.32, "stays": 1.6})
+		"stops":
+			game("warp", -9.0, 1.3)
+			for i in 22:
+				var a := TAU * i / 22.0
+				_bit(here, 40.0 + sin(a) * 26.0, Vector2(cos(a) * 60.0, 0), sin(a) * 40.0, _r(0.3, 0.5), Color("#8ff0f4") if i % 2 else Color("#e8ffff"), Vector2(2, 2), "mote")
+		"steps":
+			game("step_stone", -8.0, 1.1)
+		"alight":
+			game("fire_pop", -7.0, 1.0)
+		"shout":
+			game("brawler_attack_b", -6.0, 1.0)
+		"draws":
+			game("warrior_attack_c", -9.0, 1.0)
+		"smoke", "there":
+			if what == "smoke":
+				game("smoke_puff", -6.0, 1.0)
+				for i in 9:
+					_puffs.append({"p": f + Vector2(_r(-14, 14), -_flyer_z - _r(4, 40)), "born": _clock - _r(0.0, 0.1), "lives": _r(0.5, 0.8), "r": _r(8, 13), "k": int(_r(0, 900))})
+		"goes_off":
+			# (it was loaded)
+			game("cn_shot", -5.0, 1.0)
+			if hero.has_method("kick"):
+				hero.kick(6.0)
+			var m := here + Vector2(-27, -13)
+			for i in 26:
+				var a := _r(-0.35, 0.35)
+				_bit(m, 0.0, Vector2(-cos(a), sin(a) * 0.6 + 0.42) * _r(120, 360), _r(-10, 50), _r(0.16, 0.42), SPARK[i % 3], Vector2(3, 2), "spark")
+			for i in 5:
+				_puffs.append({"p": m + Vector2(-i * 9.0, i * 4.0), "born": _clock - 0.06, "lives": _r(0.7, 1.1), "r": _r(7, 11), "k": int(_r(0, 900))})
+		"ping":
+			# (one of his own coins, off his shield)
+			game("cl_ward_caught", -8.0, 1.2)
+			_spill("coin", Vector2(at.x, at.y) + LANDS + Vector2(0.25, 0.1), Vector2(at.x, at.y) + LANDS + Vector2(0.95, 0.75), 34.0, 0.6)
+			for i in 8:
+				_bit(here + Vector2(17, 2), 34.0, Vector2(_r(-60, 90), _r(-30, 30)), _r(-20, 70), _r(0.15, 0.3), Color("#c8ffff"), Vector2(2, 1), "spark")
+		"salutes":
+			game("gl_salute", -6.0, 1.0)
+		"twirls":
+			game("ss_reload", -6.0, 1.0)
+
+
+## What comes down after someone: a cog, an arrow. {what, at (its foot on the floor), z from, to, t, d; then: which way it hops off; stays: how long it sticks}
+var _drops: Array = []
+const COG := [".....oo.....", "..o.oSSo.o..", ".oSoSwSSoSo.", "..oSwSSSSo..", ".oSSS..SSso.", "oSSS....Sssd", "oSSs....sssd", ".oSSs..sssd.", "..oSsssssd..", ".oSdsssddsd.", "..d.dssd.d..", ".....dd....."]
+const COG_INK := {"o": Color("#3c4468"), "s": Color("#8a94b8"), "S": Color("#c0c8dc"), "w": Color("#ffffff"), "d": Color("#2a2c4c")}
+func _draw_drops() -> void:
+	for q in _drops.duplicate():
+		q["t"] += get_process_delta_time()
+		var u: float = clampf(float(q["t"]) / float(q["d"]), 0.0, 1.0)
+		var z := lerpf(q["z"], q["to"], u * u)
+		var p: Vector2 = q["at"]
+		if q["what"] == "arrow":
+			if u >= 1.0 and not q.get("stuck", false):
+				q["stuck"] = true
+				game("arrowLand", -5.0, 1.0)
+			var since: float = float(q["t"]) - float(q["d"])
+			if since > float(q["stays"]):
+				_drops.erase(q)
+				continue
+			# (its point in a joint of the flags; it shivers)
+			var lean := 0.16 + (0.22 * exp(-since * 7.0) * sin(since * 46.0) if since > 0.0 else 0.0)
+			var top := p - Vector2(0, z) + Vector2(sin(lean), -cos(lean)) * 27.0
+			_live.draw_line((p - Vector2(0, z)).round(), top.round(), Color("#2c1c2c"), 3.0)
+			_live.draw_line((p - Vector2(0, z)).round(), top.round(), Color("#d8b078"), 1.0)
+			for i in 4:
+				var f := (p - Vector2(0, z)).lerp(top, 0.74 + i * 0.08).round()
+				_live.draw_rect(Rect2(f - Vector2(3 - (i % 2), 0), Vector2(6 - 2 * (i % 2), 1)), Color("#4cd8c0") if i % 2 else Color("#d8fff4"))
+		else:
+			if u >= 1.0:
+				# (it hops off her head and rolls away)
+				var v: Vector2 = q["then"]
+				_bit(p, float(q["to"]) + 4.0, v, 90.0, 0.9, COG_INK["s"], Vector2(5, 5), "stone")
+				_drops.erase(q)
+				continue
+			_shape(COG, (p - Vector2(0, z)).round(), COG_INK)
 
 
 var _puffs: Array = []
@@ -1505,30 +1729,14 @@ func _throw_step(dt: float) -> void:
 	_order_now()
 	if before <= 0.0:
 		_own = _own_flight()
+		_begin_home()
 		hero.visible = false
 		hero.world = Vector2(at.x + LANDS.x, at.y + LANDS.y)
 		hero.home = hero.world
 		hero.face = Vector2(0, 1)
 		hero._turn(hero.face)
 		hero._place()
-	if not _own.is_empty():
-		if _thrown >= FLIES + ROLLS and not hero.visible:
-			hero.visible = true
-	elif _thrown < FLIES:
-		_snap(REEL, 0.04 + 0.3 * _thrown / FLIES)
-	elif _thrown < FLIES + LOW:
-		_snap(FALL, 0.47 if _thrown < FLIES + LOW * 0.5 else lerpf(0.42, 0.12, (_thrown - FLIES - LOW * 0.5) / (LOW * 0.5)))
-	elif not hero.visible:
-		hero.visible = true
-		_pic = []
-	if before < FLIES and _thrown >= FLIES:
-		# (he is down, on his feet, low: the floor's dust goes out from under him)
-		if hero.has_method("kick"):
-			hero.kick(4.0)
-		var f := _throw_foot(1.0)
-		for i in 26:
-			var a := TAU * i / 26.0
-			_bit(f + Vector2(cos(a) * 9.0, sin(a) * 4.0), 1.0, Vector2(cos(a) * _r(70, 130), sin(a) * _r(34, 62)), _r(16, 74), _r(0.35, 0.65), STONE[randi() % 3], Vector2(3, 3) if i % 3 else Vector2(4, 3), "stone")
+	_home_step(before)
 	# (what he won comes after him, one thing after another)
 	for q in SPILLS:
 		if before < q[1] and _thrown >= q[1]:
