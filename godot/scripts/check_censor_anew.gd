@@ -88,6 +88,9 @@ func run(main, hero, d: String) -> void:
 
 
 func _snap(name: String) -> void:
+	# (a run without a screen has no picture, and would wait for it for ever)
+	if DisplayServer.get_name() == "headless":
+		return
 	await RenderingServer.frame_post_draw
 	M.get_viewport().get_texture().get_image().save_png("%s/%s.png" % [dir, name])
 
