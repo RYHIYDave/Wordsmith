@@ -6,8 +6,9 @@ import type { FaFrame, FaMore } from './fleshmancer_anew';
 import { boneOf, skullSolid, staffOfAnew } from './fleshmancer_anew';
 import { REST, frameOf } from './fleshmancer_anew_moves';
 import type { FaMove, Pose } from './fleshmancer_anew_moves';
-import { cuffOf, greatRib, limb, waxStuff, wrap } from './fleshmancer_fight';
-import { handNow } from './fleshmancer_hand';
+import { limb } from './fleshmancer_fight';
+import { fireOnFlesh, fleshLimb } from './fleshmancer_flesh';
+import { RIBBED, asFlesh, handNow } from './fleshmancer_hand';
 import { litByFire } from './fleshmancer_lit';
 import { BIG } from './fleshmancer_fight_moves';
 import { along } from './anew_solid';
@@ -71,31 +72,27 @@ function legs(b: Solid7, m: Mats, s: Skeleton, F: readonly [Foot, Foot], air: V3
 const UP1 = 31, FORE1 = 38;
 /** ACT ONE'S ARM, at his left shoulder, as it is in the game: only its hand is said by where it is on the floor. */
 function one(b: Solid7, m: Mats, s: Skeleton, q: Great): V3 {
-  const wax = waxStuff(b), S = s.shoulderL, P = (v: V3): V3 => add(S, v), root = P([-3, 4, -3.5]), R = 11;
+  const S = s.shoulderL, P = (v: V3): V3 => add(S, v), root = P([-3, 4, -3.5]), R = 11;
   const r = reach(root, q.w, UP1, FORE1, q.p), e = r.mid, w = r.end;
-  const L = limb(b, 'great', wax, [P([-5, -4, -6]), root, add(lerp3(root, e, 0.5), [0, 1, 1.5]), e, add(lerp3(e, w, 0.45), [0, 0, 0.5]), w], [R * 0.8, R * 1.1, R, R * 0.84, R * 1.05, R * 0.66], [0, 0, 1], 2, 14);
-  wrap(b, 'gw1', m.trim, L, 6, R * 1.12, [0, 0, 1], 1.5); cuffOf(b, L, 13, R * 0.8, [0, 0, 1]);
+  fleshLimb(b, 'great', [P([-5, -4, -6]), root, add(lerp3(root, e, 0.5), [0, 1, 1.5]), e, add(lerp3(e, w, 0.45), [0, 0, 0.5]), w], [R * 0.8, R * 1.1, R, R * 0.84, R * 1.05, R * 0.66], [0, 0, 1], 2, 14, { elbow: 0.6, whose: [3, 1, 2, 0], ribs: [{ u: 0.4, g0: 60, g1: 330, r: 1.25, lean: 0.05 }] });
   handNow(b, 'ghand', { w, d: q.d, n: q.n, big: 26, side: 1, how: q.on ?? q.c, spread: q.spread ?? 1.1 });
   return w;
 }
 const UP2 = 42, FORE2 = 77;
 /** ACT TWO'S, the right one of the two; where the left one was, a stump bound with a strip. */
 function two(b: Solid7, m: Mats, s: Skeleton, q: Great): V3 {
-  const wax = waxStuff(b), [cf, cl, cu] = s.chest, N = s.neck, at = (x: number, y: number, z: number): V3 => at3(N, cf, x, cl, y, cu, z);
-  limb(b, 'yoke', wax, [at(-13, -23, 3), at(-17, -11, 7), at(-17, 0, 7), at(-15, 11, 5), at(-12, 19, 1)], [10, 11, 9.5, 9, 7.5], [0, 0, 1], 4, 12);
-  limb(b, 'stump', wax, [at(-13, 15, 3), at(-12, 24, 2), at(-10, 30, -3)], [9.4, 8.6, 4.2], [0, 0, 1], 9, 7);
-  wrap(b, 'stw', m.wool, [at(-12, 23, 2), at(-11, 27, 0), at(-10, 30, -2)], 1, 8.4, [0, 0, 1], 2);
+  const [cf, cl, cu] = s.chest, N = s.neck, at = (x: number, y: number, z: number): V3 => at3(N, cf, x, cl, y, cu, z);
+  limb(b, 'yoke', 0, [at(-13, -23, 3), at(-17, -11, 7), at(-17, 0, 7), at(-15, 11, 5), at(-12, 19, 1)], [10, 11, 9.5, 9, 7.5], [0, 0, 1], 4, 12);
+  fleshLimb(b, 'stump', [at(-13, 15, 3), at(-12, 24, 2), at(-10, 30, -3)], [9.4, 8.6, 5.2], [0, 0, 1], 9, 7, { cuts: [], whose: [1], shut: true, veins: false });
   const S = -1, root = at(-13, S * 21, 3), k = reach(root, q.w, UP2, FORE2, q.p), e = k.mid, w = k.end, mid = (a: V3, c: V3, u: number, up: number): V3 => add(lerp3(a, c, u), [0, 0, up]);
-  const ref: V3 = Math.abs(norm(sub(e, root))[2]) > 0.9 ? [1, 0, 0.2] : [0.2, 0, 1], L = limb(b, 'two', wax, [root, mid(root, e, 0.5, 3), e, mid(e, w, 0.42, 1), w], [10, 15, 9.5, 14.5, 7.4], ref, 4, 18, 0.24);
-  wrap(b, 'tw1', m.wool, L, 16, 10.6, ref, 3.6); wrap(b, 'tw2', m.trim, L, 9, 11.6, ref, 1.6); wrap(b, 'tw3', m.wool, L, 10, 12.4, ref, 2.6);
-  for (const j of [4, 6]) for (const h of [1, -1]) { const p = L[j], t = norm(sub(L[j + 1], L[j - 1])), o = norm(sub([-0.3, 0, 1], mul(t, dot([-0.3, 0, 1], t))), [0, 0, 1]), y = cross(t, o); greatRib(b, `hoop${j}${h}`, m.old, [at3(p, o, 14, y, h * 1.5), at3(p, o, 10, y, h * 11), at3(p, o, 0, y, h * 14), at3(p, o, -9, y, h * 10)], 1.7, t, 7, 0.5); }
+  const ref: V3 = Math.abs(norm(sub(e, root))[2]) > 0.9 ? [1, 0, 0.2] : [0.2, 0, 1], L = fleshLimb(b, 'two', [root, mid(root, e, 0.5, 3), e, mid(e, w, 0.42, 1), w], [10, 15, 9.5, 14.5, 7.4], ref, 4, 18, { elbow: 0.5, whose: [3, 1, 2, 0], ribs: RIBBED });
   boneOf(b, 'ulna', m.bone, at3(e, norm(sub(e, lerp3(root, w, 0.5))), 9), at3(L[13], norm(sub(e, lerp3(root, w, 0.5))), 13), 2.6, 1.7);
   skullSolid(b, 'sk', { bone: m.old, black: m.black, fire: m.fire }, at(-7, S * 25, 12), cf, cl, cu, 0.5, 0.02, 0.95);
   handNow(b, 'twoh', { w, d: q.d, n: q.n, big: 27, side: S, how: q.on ?? q.c, thumb: 0.1, spread: q.spread ?? 1.2, skins: [1, 0, 3] });
   return w;
 }
 /** Any picture of him in his own fire's light, his face to be seen in the hood: what the staff's skull throws on him goes with its heat. */
-export const inHisLight = (fr: FaFrame, o: FaMore, f: { r?: number; k?: number } = {}): FaMore => ({ ...o, face: true, add: (b, m, s) => { o.add?.(b, m, s); const t = staffOfAnew(s, fr.x), h = fr.x.heat * (1 - (fr.out ?? 0)); if (h > 0.05) litByFire(b, [{ at: at3(t.skull, t.way, 7), r: f.r ?? 50 + 15 * h, k: f.k ?? 1.02 + 0.08 * h, skip: HOLDS }]); } });
+export const inHisLight = (fr: FaFrame, o: FaMore, f: { r?: number; k?: number } = {}): FaMore => ({ ...o, embers: true, add: (b, m, s) => { asFlesh(b); o.add?.(b, m, s); const t = staffOfAnew(s, fr.x), h = fr.x.heat * (1 - (fr.out ?? 0)); if (h > 0.05) litByFire(b, [{ at: at3(t.skull, t.way, 7), r: f.r ?? 50 + 15 * h, k: f.k ?? 1.02 + 0.08 * h, skip: HOLDS }], fireOnFlesh(b)); } });
 /** `side`: the side he is painted from: a hand in the air turns with it. */
 export function moment(q0: Moment, side?: string): { fr: FaFrame; o: FaMore; wrist: () => V3 } {
   const q = q0.arm.air && side && EYES[side] ? { ...q0, arm: { ...q0.arm, ...turned(q0.arm, EYES[side]) } } : q0;
