@@ -33,3 +33,15 @@ class Page:
         s.im[m] = s.im[m] * (1 - k) + np.array(rgb(c), np.float32) * k
     def out(s): return Image.fromarray(np.clip(s.im + .5, 0, 255).astype(np.uint8))
 def phone(im): return im.crop((35, 132, 35 + 633, 132 + 292))
+def noise(w, h, s, seed):
+    """Smooth noise 0 to 1, s dots a lump."""
+    g = np.random.default_rng(seed).random((h // s + 3, w // s + 3)); y, x = np.mgrid[0:h, 0:w] / s; i, j = y.astype(int), x.astype(int); fy, fx = y - i, x - j; fy = fy * fy * (3 - 2 * fy); fx = fx * fx * (3 - 2 * fx)
+    return (g[i, j] * (1 - fx) + g[i, j + 1] * fx) * (1 - fy) + (g[i + 1, j] * (1 - fx) + g[i + 1, j + 1] * fx) * fy
+def steam(P, lobes, tones, seed=1, behind=None, k=(.30, .46, .60), light=(-1, -1)):
+    """STEAM: rolling heaps of clearly different sizes, soft where they end, lit from one side: lobes (x, y, r, how thick) in the phone's dots."""
+    H, W = P.im.shape[:2]; n = noise(W, H, 9, seed) * .6 + noise(W, H, 4, seed + 1) * .4; y, x = np.mgrid[0:H, 0:W].astype(np.float32); F = np.zeros((H, W), np.float32); Lt = np.zeros((H, W), np.float32)
+    for lx, ly, r, th in lobes:
+        cx, cy = lx + P.ox, ly + P.oy; d = np.hypot(x - cx, (y - cy) * 1.12) / r; f = (1.12 - d - (n - .5) * .62) * th; up = f > F; F = np.where(up, f, F); q = ((x - cx) * light[0] + (y - cy) * light[1]) / r * .7; Lt = np.where(up, q, Lt)
+    m = np.ones((H, W), bool) if behind is None else P.r['z'] > behind
+    for lo, a in zip((.10, .30, .55), k):
+        sel = (F > lo) & m; tn = np.clip(((Lt + (n - .5) * .5) * 1.6 + 1.4), 0, len(tones) - 1).round().astype(int); c = np.array([rgb(t) for t in tones], np.float32)[tn]; a2 = a if lo == .10 else (a - k[0]) / (1 - k[0]) if lo == .30 else (a - k[1]) / (1 - k[1]); P.im[sel] = P.im[sel] * (1 - a2) + c[sel] * a2

@@ -26,6 +26,7 @@ inline F grooveD(const Letter &L, F x, F y) { if (L.c == 'O') { F a; ringO(x, y,
 inline void letterInks(Scene &S) {
   S.stuff("forged", ramp({"#0a0a1c", "#12122a", "#1c1d3c", "#2a2d50", "#3e4468", "#5a6386", "#8490ac", "#b8c4d4", "#eef4f8"}), .7f); { Stuff &q = S.M[S.m("forged")]; q.facet = 0; q.step = 1.0f; q.tint = .7f; }
   S.stuff("haft", ramp({"#180e22", "#2c1a2c", "#462a34", "#643e3c", "#845646", "#a47456", "#c4966e", "#e2be94", "#f8e6c8"})); S.M[S.m("haft")].step = 1.05f;
+  if (!S.mi.count("rust")) S.stuff("rust", ramp({"#1c0a1a", "#36141e", "#5a2620", "#823e22", "#ac602e", "#c47c3c", "#de9c58", "#f6c68c", "#ffecc8"}));
   if (!S.mi.count("hot")) S.stuff("hot", ramp({"#4a0c1c", "#7a141a", "#aa2418", "#d84416", "#fb7a1c", "#ffa22c", "#ffc84c", "#ffe88c", "#fffbe4"}));
 }
 /** One letter, its foot's left corner at 0 of `t`, 1 high there; `rune` how bright its groove burns (0 none); `heat` 0 cold to 1 just out of the coals. */
