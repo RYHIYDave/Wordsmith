@@ -17,6 +17,8 @@ var h
 var boss
 var dir := ""
 var _shot := 0
+## (the picture at which he wakes: every sound's time is counted from it)
+var _woke := 0
 var _n := 0
 var _stood := false
 var rng := RandomNumberGenerator.new()
@@ -487,7 +489,7 @@ func _fight(hands: String) -> Dictionary:
 					if n is CanvasLayer:
 						n.visible = false)
 	if M._arg("soundlog") != "":
-		_heard_all = load("res://scripts/sfx_log.gd").put_on(M, func(): return _shot)
+		_heard_all = load("res://scripts/sfx_log.gd").put_on(M, func(): return Engine.get_process_frames() - _woke)
 		_heard_all.boss = boss
 	if _film() and M._arg("fleshintro") != "1":
 		# (well inside his hall, not at its wall; the hero comes from the way in, six tiles off)
@@ -534,6 +536,7 @@ func _fight(hands: String) -> Dictionary:
 	var secs := float(M._arg("secs")) if M._arg("secs") != "" else 240.0
 	var from := int(M._arg("from")) if M._arg("from") != "" else 1
 	_shot = 0 if M._arg("clean") == "1" else _shot
+	_woke = Engine.get_process_frames()
 	print("FLESHFIGHT FROM %d: his life %d, the hero's %d and %d" % [Engine.get_process_frames(), boss.life, h.life, h.max_barrier])
 	var t := 0.0
 	var flasks := 0

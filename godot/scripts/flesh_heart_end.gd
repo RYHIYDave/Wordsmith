@@ -10,6 +10,9 @@ const HeartFx := preload("res://scripts/flesh_heart_fx.gd")
 const GIVES := [1.42, 1.6, 2.02, 1.82, 2.42, 2.22, 1.3, 1.5, 1.2, 1.36, 99.0, 99.0, 99.0, 99.0]
 const FALLS := 0.46
 const SHUDDER := 0.14
+## (heard: his last hand slipping, twice; the first picture in which the fire on his staff is smaller)
+const SLIPS := [4.6, 4.8]
+const FIRE_SINKS := 5.33
 ## (no two of them fall the same way round)
 const YAW := [0.34, 0.12, -0.42, 0.3, 0.5, -0.36, -0.3, 0.5, 0.4, -0.2, 0.0, 0.0, 0.0, 0.0]
 
@@ -23,6 +26,8 @@ var from := Vector2.ZERO
 var to := Vector2.ZERO
 var E: Dictionary
 var _done := {}
+var _cracks := 0
+var _downs := 0
 var _way: Array = []
 var _yaw: Array = []
 ## (the rib that was biting as he fell: which, where, how far)
@@ -87,7 +92,7 @@ func _process(dt: float) -> void:
 	var there := is_instance_valid(m)
 	if there:
 		m.modulate.a = 0.0
-		ai.soften(m.mgr.sfx, ai.STEAD)
+		ai.soften(m.mgr.sfx, ai.STEAD_END)
 	var hero = ai.hero_ if is_instance_valid(ai.hero_) else null
 	fx.begin(dt)
 	fx.lights.clear()
@@ -112,6 +117,14 @@ func _process(dt: float) -> void:
 	# --- him
 	var k0 := int(E["step"][i])
 	_staff = fx.set_up("end", "end", k0, at, 0.0, 0.05)
+	# (his last hand slips, and slips again; the fire sinks, and is out)
+	if there:
+		if _once("slip1", SLIPS[0]):
+			ai.snd("slips", 1)
+		if _once("slip2", SLIPS[1]):
+			ai.snd("slips", 2)
+		if _once("sinks", FIRE_SINKS):
+			ai.snd("fire_out")
 	# --- the ribs, one after another
 	for r in HeartFx.FEET.size():
 		_rib(r, t - float(GIVES[r]), gone, hero)
@@ -155,7 +168,7 @@ func _heart(gone: float, hero) -> void:
 		fx.set_up("heart", "still", 0 if t < float(E["still"]) - 0.05 else 1, p, z, 0.1)
 	else:
 		if _once("lands", 0.0):
-			ai.snd("bite")
+			ai.snd("heart_down")
 			if hero != null:
 				hero.kick(6.0)
 			fx.puff(to, 1.1, 11)
@@ -193,7 +206,8 @@ func _rib(r: int, u: float, gone: float, hero) -> void:
 	if _once("crack%d" % r, 0.0):
 		# (heard: the first of them, and every other of the great ones; a crack each and a thud each of all ten is a rattle)
 		if r in [8, 0, 2, 4]:
-			ai.snd("rib_off")
+			_cracks = _cracks % 3 + 1
+			ai.snd("rib_cracks", _cracks)
 		fx.puff(foot, 0.5, 5)
 	var inward: Vector2 = fx.RIGHT * (-signf(HeartFx.FEET[r].x))
 	var near: Vector2 = -fx.UP
@@ -202,7 +216,8 @@ func _rib(r: int, u: float, gone: float, hero) -> void:
 	var an := PI / 2.0 * (f * f * (0.55 + 0.45 * f)) + (0.05 * sin(u * 90.0) if u < SHUDDER else 0.0)
 	if f >= 1.0 and _once("down%d" % r, 0.0):
 		if r in [1, 3, 5]:
-			ai.snd("rib_lands")
+			_downs = _downs % 3 + 1
+			ai.snd("rib_down", _downs)
 		if hero != null:
 			hero.kick(5.0)
 		fx.puff(foot + inward * 1.0 + near * _way[r] * 3.3, 1.0, 9)

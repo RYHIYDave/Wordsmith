@@ -214,7 +214,8 @@ const SND := {
 	"rib_off": ["break_bone", -5.0, 0.8], "rib_throw": ["haymaker", -6.0, 0.7], "rib_lands": ["atkSpear", -7.0, 0.7], "drink": ["leech", -7.0, 0.72], "body": ["break_bone", -8.0, 1.0], "breath": ["boss_roar", -4.0, 0.72],
 	"slap": ["explode", -3.0, 0.55], "falls": ["slam", -5.0, 0.5], "ring": ["bones_aggro", -7.0, 0.8], "ring_opens": ["chain_snap", -12.0, 0.6], "shakes": ["flesh_tear", -8.0, 0.8], "hand_claw": ["step_earth", -6.0, 0.9],
 	"crush": ["explode", -2.0, 0.5], "heart": ["flesh_tear", -5.0, 0.6], "ribs": ["ledge_crumble", -4.0, 0.6], "beat": ["slam", -3.0, 0.42], "runs": ["step_earth", -9.0, 0.6], "fire": ["fire", -5.0, 0.8], "bite": ["slam", -2.0, 0.5],
-	"dead_blow": ["punchWhoosh", -9.0, 0.7],
+	"dead_blow": ["punchWhoosh", -9.0, 0.7], "chest": ["ledge_crumble", -4.0, 0.6], "heart_down": ["slam", -2.0, 0.5], "fire_out": ["fire", -12.0, 0.7],
+	"rib_cracks": ["break_bone", -5.0, 0.8], "rib_down": ["atkSpear", -7.0, 0.7], "slips": ["step_earth", -8.0, 0.9],
 	"struck": ["shock_beat", -6.0, 0.6], "stops": ["shock_beat", -3.0, 0.4], "hurt": ["flesh_hurt", -4.0, 0.72], "dies": ["flesh_death", -2.0, 0.7],
 }
 
@@ -222,7 +223,10 @@ const SND := {
 ## WHILE HE FIGHTS the hero lies a little lower and what the game plays for his dead is duller (docs/audit/2026-12-24/sounds/flesh/HOW.md); no stock roar.
 const STEAD := {"boss_roar": ["flesh3_breath", 0.0, false, 0, true], "step_stone": ["", -4.0], "swing": ["", -2.0], "hit": ["", -2.0], "crit": ["flesh3_x_crit", -3.0],
 	"bones_hurt": ["flesh3_x_bones_hurt", -3.0], "bones_death": ["flesh3_x_bones_death", -3.0], "monster_die": ["flesh3_x_die", -3.0],
-	"rare": ["flesh3_x_rare", -2.0], "gate_rise": ["flesh3_x_gate", -2.0], "thunder": ["flesh3_x_thunder", -2.0]}
+	"rare": ["flesh3_x_rare", -2.0], "gate_rise": ["flesh3_x_gate", -2.0], "thunder": ["flesh3_x_thunder", -2.0],
+	"fleshmancer_roar_1": ["", -4.0]}
+## (AS HE DIES: his cry, the gate and the thunder lower still: docs/audit/2026-12-25/sounds/flesh_heart/HOW.md)
+static var STEAD_END: Dictionary = STEAD.merged({"gate_rise": ["flesh3_x_gate", -8.0], "thunder": ["flesh3_x_thunder", -8.0], "fleshmancer_death_1": ["", -4.0]}, true)
 const STEAD_BEFORE := {"boss_roar": ["flesh3_breath", 0.0, false, 0, true]}
 
 
@@ -232,9 +236,13 @@ static func soften(sfx, how: Dictionary) -> void:
 	sfx.mix_till = sfx._clock + 0.4
 
 
-func snd(id: String) -> void:
+## `take`: that one of its files (they take turns), 0: any.
+func snd(id: String, take := 0) -> void:
 	var sfx = m_.mgr.sfx
 	var own := "flesh3_" + id
+	if take > 0 and ResourceLoader.exists("res://assets/sound/%s_%d.mp3" % [own, take]):
+		preload("res://scripts/boss_voices.gd").say(sfx, "%s_%d" % [own, take])
+		return
 	if not sfx._takes_of(own).is_empty():
 		sfx.play(own, 0.0)
 		return
@@ -1247,7 +1255,6 @@ func _gives(m, A: Dictionary, t0: float, t1: float, hero) -> void:
 		heart_at = from.lerp(Vector3(hall.x, hall.y, HEART_UP), u)
 		heart_at.z += 46.0 * sin(PI * u)
 	if t0 < 2.1 and t1 >= 2.1:
-		snd("ribs")
 		hero.kick(6.0)
 	if t1 >= A["long"]:
 		_goes_under(m, 0.7)
@@ -1347,11 +1354,15 @@ func _bite(hero) -> void:
 
 const BITE_AT := 0.85
 const BITE_HOLDS := 5.4
+const CHEST_AT := 0.5
 func _hall(m, dt: float, hero) -> void:
 	var grow := clampf((in_act - 0.35) / 0.9, 0.0, 1.0)
 	fx.grown = grow
 	if in_act > 4.0 and hand_dead < 0.0 and hand_ == null and fx._tex2 != null:
 		fx.spare()
+	# (heard as the first stone lifts; the ribs shut two thirds of a second later)
+	if in_act >= CHEST_AT and in_act - dt < CHEST_AT:
+		snd("chest")
 	ribs_up = smooth((in_act - 0.4) / 0.8)
 	var spots: Array = [[hero.world, 30.0, 150.0, 1.0], [Vector2(heart_at.x, heart_at.y), heart_at.z, 250.0, 0.9]]
 	if not under:
@@ -1573,6 +1584,7 @@ func died(m) -> void:
 	ring = {}
 	hand_ = null
 	heart = null
+	soften(m.mgr.sfx, STEAD_END)
 	snd("stops")
 	m.get_tree().create_timer(0.35).timeout.connect(func() -> void:
 		if is_instance_valid(m):
@@ -1597,4 +1609,5 @@ func end_secs() -> float:
 
 
 func hush() -> float:
-	return END_SECS + 1.6
+	# (no word of his till the fire on the staff is out, and well after: the end of it all)
+	return END_SECS + 2.4

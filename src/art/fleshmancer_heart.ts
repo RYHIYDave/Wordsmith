@@ -18,7 +18,17 @@ const VEIN = ramp7('#120a30', '#1f1244', '#321c5a', '#48296c', '#63407e', '#8360
 const FAT = ramp7('#3a2040', '#63384a', '#946452', '#bd8f5e', '#d9b674', '#ecd394', '#fbedc0');
 const WET = ramp7('#f0b8c0', '#f0b8c0', '#f6ccd0', '#fbdfe0', '#ffeeee', '#fff6f4', '#ffffff');
 
-export interface HeartStuffs { meat: number; deep: number; tube: number; vein: number; fat: number; bone: number; fire: number; black: number; wet: number }
+export interface HeartStuffs { meat: number; deep: number; tube: number; vein: number; fat: number; bone: number; fire: number; black: number; wet: number; arch: number; cut: number; lip: number; lipv: number }
+const LIP = ramp7('#4a1c3c', '#6e3048', '#98505a', '#c07a74', '#dca092', '#efc4ae', '#fbe0cc');
+const LIPV = ramp7('#251648', '#3c2862', '#5c4680', '#8068a0', '#a08cb8', '#c2b2d0', '#e0d6e8');
+/** A great vessel's tones run ALONG it, whatever way it bends: `v` 0 to 1 round it from its lit side (its outer one), over the side toward the eye (0.25), to its
+ * shaded one (0.5) and back behind; a few fine lines lengthwise, each beginning and ending where it likes. */
+const lengthwise = (tones: readonly number[], lines: readonly (readonly [number, number, number, number])[], far: number) => (u: number, v: number, tn: number): number => {
+  const w = v > 0.75 ? v - 1 : v, q = clamp((w + 0.1) / 0.62) * tones.length;
+  let t = tones[Math.min(tones.length - 1, Math.floor(q))] - (u > far ? 1 : 0) - (tn < 1 ? 1 : 0);
+  for (const [at, u0, u1, d] of lines) if (u > u0 && u < u1 && Math.abs(w - at - 0.012 * Math.sin(u * 9 + at * 40)) < 0.017) t += d;
+  return Math.max(0, Math.min(6, t)) - tn;
+};
 export const heartStuffs = (b: Solid7): HeartStuffs => ({
   meat: b.stuff({ ramp: MEAT, gain: 1.5, lift: 0.0, edge: true, whole: 4, takes: 0.4 }),
   deep: b.stuff({ ramp: DEEP, gain: 1.5, lift: 0.02, edge: true, whole: 3, takes: 0.4 }),
@@ -28,6 +38,10 @@ export const heartStuffs = (b: Solid7): HeartStuffs => ({
   bone: b.stuff({ ramp: BONE, gain: 1.45, lift: 0.0, edge: true, whole: 3, takes: 0.5 }),
   fire: b.stuff({ ramp: FIRE7, takes: 0, glows: true, bold: 1.7, paint: (u, _v, tn) => Math.round(u) - tn }),
   black: b.stuff({ ramp: ramp7('#120420', '#120420', '#16062a', '#1c0830', '#1c0830', '#1c0830', '#1c0830'), takes: 0 }),
+  arch: b.stuff({ ramp: TUBE, takes: 0.3, paint: lengthwise([6, 6, 5, 5, 4, 3, 2, 2, 1], [[0.075, 0.08, 0.5, -1], [0.16, 0.2, 0.86, -1], [0.27, 0.04, 0.6, -1], [0.33, 0.34, 0.95, -1]], 0.72) }),
+  cut: b.stuff({ ramp: VEIN, takes: 0.2, paint: lengthwise([6, 5, 5, 4, 4, 3, 2, 1], [[0.12, 0.1, 0.9, -1], [0.26, 0.0, 0.6, -1]], 2) }),
+  lip: b.stuff({ ramp: LIP, gain: 1.5, lift: 0.04, takes: 0.2, bold: 1.2 }),
+  lipv: b.stuff({ ramp: LIPV, gain: 1.5, lift: 0.2, takes: 0.2, bold: 1.2 }),
   wet: b.stuff({ ramp: WET, takes: 0, glows: true, bold: 1.6 }),
 });
 
@@ -82,13 +96,36 @@ export function heart(b: Solid7, m: HeartStuffs, c: V3, R: number, swell: number
   // --- THE THREE GREAT VESSELS: out of the top, up. They jump as it clenches. (aorta behind, the lung's trunk before it, the vein at the left)
   const j = 0.17 * clench - 0.03 * swell, fat_ = 1 + 0.16 * clench;
   const pipe = (nm: string, st: number, Q: readonly V3[], r: readonly number[], n = 9): V3[] => { const P = through(Q, n); b.loft(nm, st, along(P.map((p, i) => { const u = (i / n) * (r.length - 1), a = Math.min(r.length - 2, Math.floor(u)), w = mixn(r[a], r[a + 1], u - a) * R * fat_ * (1 + 0.04 * Math.sin(i * 2.6)); return { p: add(c, mul(p, R)), x: w, y: w }; }), [1, 0, 0], 9, 10), { cap: [true, true], dk: (i, q) => (i % 3 === 0 ? -0.05 : 0.02) + (q % 3 === 0 ? -0.04 : 0.01) }); return P; };
-  pipe('aorta', m.tube, [[-0.16, -0.02, 0.5], [-0.12, -0.1, 0.86], [-0.14, 0.04, 1.2 + j], [-0.22, 0.34, 1.32 + j], [-0.3, 0.6, 1.12 + j], [-0.34, 0.66, 0.8]], [0.24, 0.24, 0.225, 0.2, 0.18, 0.16], 12);
+  /** A vessel whose light runs along it: `out`: where its lit side looks, by where it is. `open`: cut through at its end: a torn pale lip round a dark hole. */
+  const vessel = (nm: string, st: number, Q: readonly V3[], r: readonly number[], out: (p: V3) => V3, n: number, open = -1, seed = 0): void => {
+    const P = through(Q, n), N_ = 16, rings = P.map((p, i) => {
+      const u = (i / n) * (r.length - 1), a = Math.min(r.length - 2, Math.floor(u)), w = mixn(r[a], r[a + 1], u - a) * fat_, t = norm(sub(P[Math.min(n, i + 1)], P[Math.max(0, i - 1)])), X = sq(out(p), t), e = cross(X, t), Y = e[0] < 0 ? mul(e, -1) : e;
+      return Array.from({ length: N_ }, (_, k) => { const g = (k / N_) * 2 * Math.PI; return at3(at3(p, X, Math.cos(g) * w), Y, Math.sin(g) * w); });
+    });
+    const put = (L: V3[]): V3[] => L.map((p) => add(c, mul(p, R)));
+    b.loft(nm, st, rings.map(put), { cap: [true, open < 0] });
+    if (open < 0) return;
+    // (its end: the wall turned out a little and torn, higher here and lower there; inside it is dark)
+    const e = P[n], t = norm(sub(P[n], P[n - 1])), last = rings[n], wide = Math.hypot(...sub(last[0], e));
+    // (torn: the wall behind stands up in two or three ragged tongues, the one before is ripped down)
+    const tear = last.map((p, k) => { const back = clamp(0.5 - (p[0] - e[0]) / (2 * wide)), s_ = Math.sin(((p[1] - e[1]) / wide) * 1.4 + seed); return wide * (0.1 + (seed === 1 ? 0.45 : 0.75) * back * (0.45 + 0.75 * hash(k >> 1, seed, 41)) - 0.32 * (1 - back) * (0.5 + 0.5 * s_)); });
+    const lip = last.map((p, k) => at3(at3(e, sub(p, e), 1.05), t, tear[k])), in_ = last.map((p, k) => at3(at3(e, sub(p, e), 0.8), t, tear[k] - 0.06 * wide)), deep = last.map((p) => at3(at3(e, sub(p, e), 0.72), t, -0.5 * wide));
+    b.loft(`${nm}w`, st, [last, lip].map(put));
+    b.loft(`${nm}l`, open, [lip, in_].map(put));
+    b.loft(`${nm}h`, m.black, [in_, deep].map(put), { cap: [false, true] });
+  };
+  const HUB: V3 = [-0.22, 0.26, 0.86], outward = (p: V3): V3 => add(sub(p, HUB), [0, 0, 0.05]);
+  vessel('aorta', m.arch, [[-0.16, -0.02, 0.5], [-0.12, -0.1, 0.86], [-0.14, 0.04, 1.2 + j], [-0.22, 0.34, 1.32 + j], [-0.3, 0.6, 1.12 + j], [-0.34, 0.66, 0.8]], [0.24, 0.24, 0.225, 0.2, 0.18, 0.16], outward, 18);
   pipe('lung', m.deep, [[0.3, -0.22, 0.4], [0.32, -0.06, 0.66], [0.22, 0.18, 0.88 + j * 0.6], [0.02, 0.44, 0.94 + j * 0.6], [-0.12, 0.66, 0.9 + j * 0.6]], [0.23, 0.215, 0.19, 0.15, 0.12], 9);
-  pipe('cava', m.vein, [[-0.06, -0.62, 0.56], [-0.08, -0.58, 0.9], [-0.1, -0.5, 1.26 + j]], [0.17, 0.165, 0.15], 6);
-  // (what grows out of their tops and holds it: three stumps up)
-  pipe('st1', m.tube, [[-0.14, 0.0, 1.22 + j], [-0.14, -0.05, 1.36 + j], [-0.14, -0.1, 1.5 + j]], [0.105, 0.09, 0.07], 5);
-  pipe('st2', m.tube, [[-0.2, 0.26, 1.34 + j], [-0.2, 0.29, 1.44 + j], [-0.2, 0.35, 1.56 + j]], [0.1, 0.085, 0.066], 5);
-  pipe('st3', m.vein, [[-0.1, -0.5, 1.2 + j], [-0.1, -0.5, 1.34 + j], [-0.1, -0.54, 1.46 + j]], [0.12, 0.1, 0.07], 5);
+  // (three stumps on the arch, cut open; they stand away from it, each its own way)
+  const left = (): V3 => [0, -0.8, 0.6];
+  vessel('st1', m.arch, [[-0.12, -0.04, 1.12 + j], [-0.13, -0.12, 1.38 + j], [-0.14, -0.23, 1.6 + j]], [0.15, 0.125, 0.12], left, 6, m.lip, 1);
+  vessel('st2', m.arch, [[-0.2, 0.22, 1.3 + j], [-0.22, 0.22, 1.48 + j], [-0.24, 0.17, 1.62 + j]], [0.1, 0.08, 0.075], left, 5, m.lip, 2);
+  vessel('st3', m.arch, [[-0.24, 0.4, 1.26 + j], [-0.24, 0.5, 1.44 + j], [-0.22, 0.65, 1.58 + j]], [0.12, 0.1, 0.1], left, 5, m.lip, 3);
+  // (the violet one: broad at its foot, leaning away, forked in two short branches, cut)
+  vessel('cava', m.cut, [[-0.02, -0.55, 0.46], [-0.04, -0.62, 0.78], [-0.04, -0.72, 1.02 + j * 0.7], [-0.04, -0.8, 1.13 + j]], [0.24, 0.19, 0.165, 0.15], left, 8);
+  vessel('cavl', m.cut, [[-0.04, -0.75, 1.0 + j], [-0.06, -0.9, 1.17 + j], [-0.06, -1.08, 1.28 + j]], [0.15, 0.125, 0.115], left, 5, m.lipv, 4);
+  vessel('cavr', m.cut, [[-0.05, -0.75, 1.0 + j], [-0.08, -0.73, 1.26 + j], [-0.12, -0.66, 1.5 + j]], [0.14, 0.105, 0.095], left, 5, m.lipv, 5);
   // (fat where they leave it)
   for (let k = 0; k < 5; k++) { const p = add(c, mul([0.34 - 0.03 * k, -0.42 + k * 0.17, 0.5 + 0.05 * Math.sin(k * 2.3)] as V3, R)), w = (0.11 + 0.05 * hash(k, 9, 1)) * R; b.ball(`fb${k}`, m.fat, p, [w * 0.7, 0, 0], [0, w * 1.2, 0], [0, 0, w * 0.72], 4, 7); }
   // --- ITS CRACKS: dry seams that gape as it clenches; pink, then gold in the deepest place of them. Forked, thin at the ends; never two beside each other.
