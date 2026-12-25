@@ -507,7 +507,7 @@ export function paintFa(fr: FaFrame, view: PaintView, o: FaMore = {}): { px: Px;
     b.loft('brim', trim, [O(7.0, 6.9, 11.0, 8.8, -0.4, 3.0, 0.5), O(8.0, 6.5, 10.4, 8.5, -0.4, 3.0, 0.5), O(7.5, 5.6, 9.2, 7.7, -0.4, 3.0, 0.48)], { dk: (_i, j) => (j > 4 && j < 11 ? -0.12 : 0) });
     // the dark in it
     const back = O(4.6, 5.6, 9.0, 7.4, -0.8, 2.4, 0.45);
-    b.loft('dark', black, [O(7.2, 5.6, 9.2, 7.7, -0.4, 2.8, 0.48), G ? O(1.6, 5.4, 8.8, 7.4, -0.8, 1.6, 0.45) : back], { cap: [false, true] });
+    b.loft('dark', black, [O(7.2, 5.6, 9.2, 7.7, -0.4, 2.8, 0.48), o.embers ? O(6.5, 5.6, 9.2, 7.7, -0.4, 2.7, 0.48) : G ? O(1.6, 5.4, 8.8, 7.4, -0.8, 1.6, 0.45) : back], { cap: [false, true] });
     if (G && !o.embers) {
       // WHAT IS IN IT: shadow above; below it a gaunt chin and a thin mouth sewn shut with black thread, lit by the skull on his staff
       // (painted by where on it a dot is, not by the light: dark under the cheekbones, one even pale down to the chin, its far side in shadow; the mouth a

@@ -131,7 +131,7 @@ export function surge(b: Solid7, m: OpenStuffs, c: V3, V: V3, wide: number, whol
   }
   b.loft('drsurge', m.gush, rows, { cap: [true, true] });
   // (the lumps, then the drops: each falls its own way, heavy ones first)
-  const L: [number, number, number][] = (whole > 0.5 ? [[0.07, 0.68, 0], [0.16, 0.56, 0.03], [0.27, 0.62, 0.04], [0.4, 0.44, 0.07], [0.53, 0.54, 0.05], [0.68, 0.4, 0.09], [0.82, 0.46, 0.06], [0.96, 0.36, 0.1]] : [[0.05, 0.62, 0], [0.11, 0.5, 0.05], [0.19, 0.56, 0.05], [0.28, 0.4, 0.09], [0.38, 0.46, 0.07]]).map(([t, r, o]) => [whole + t, r, o]);
+  const L: [number, number, number][] = (whole > 0.5 ? [[0.07, 0.7, 0], [0.17, 0.58, 0.03], [0.29, 0.64, 0.04], [0.43, 0.46, 0.07], [0.58, 0.56, 0.05], [0.75, 0.42, 0.08], [0.92, 0.48, 0.05], [1.1, 0.38, 0.08], [1.29, 0.44, 0.05], [1.46, 0.36, 0.07], [1.62, 0.4, 0.05], [1.72, 0.34, 0.12]] : [[0.05, 0.62, 0], [0.11, 0.5, 0.05], [0.19, 0.56, 0.05], [0.28, 0.4, 0.09], [0.38, 0.46, 0.07]]).map(([t, r, o]) => [whole + t, r, o]);
   L.forEach(([t, r, off], k) => {
     const a = h(k, 2) * 6.28, d = norm(V), x = sq([0, 0, 1], d), y = cross(d, x), sp = Math.hypot(...V), v0 = at3(at3(V, x, Math.cos(a) * sp * off), y, Math.sin(a) * sp * off), p = at3(at3(c, v0, t), [0, 0, 1], 0.5 * G * t * t), R = wide * r;
     if (p[2] < floor + R) { on.push([p[0], p[1], 0]); return; }
@@ -187,7 +187,8 @@ export function reared(b: Solid7, m: OpenStuffs, foot: V3, to: V3, lies: boolean
     const i = Math.round(n * 0.6), t = norm(sub(P[i + 1], P[i - 1])), x = sq(EYE, t), y = cross(t, x), g = 0.85, r = 6, ot = norm(at3(at3(mul(x, Math.cos(g)), y, Math.sin(g)), t, 0.55)), Z = [0.55, 0.85, 1.1, 1.65].map((v) => at3(P[i], ot, R(i) * v));
     const rr = vessel(b, m, 'sb', { P: Z, R: (j) => r * [1.5, 1.15, 1, 1.02][j], st: 'art', seed: 61, small: true, up: [0.4, 0.2, 1], wet: 0 }); tornEnd(b, m, 'se', rr[3], ot, 22, { tear: 0.6 });
   }
-  const V = lies ? at3(mul(d, 76), [0, 0, 1], 52) : at3(at3(mul(way, 150), [0, 0, 1], 0), [0, 1, 0], -34, [1, 0, 0], 16), wet = surge(b, m, at3(c, way, -0.25 * mouth), V, mouth * (lies ? 0.62 : 0.9), lies ? 0.3 : 0.92, 5);
+  // (it leaps UP out of it, more than twice as high as it is wide, and only then bends over to the side it will fall to: what goes straight down out of a bent end is a tap, or a snake that spits)
+  const V: V3 = lies ? at3(mul(d, 76), [0, 0, 1], 52) : [34, -62, 206], wet = surge(b, m, at3(c, way, -0.25 * mouth), V, mouth * (lies ? 0.62 : 0.92), lies ? 0.3 : 0.74, 5);
   litByFire(b, [{ at: at3(c, way, r0 * 1.2), r: 40, k: 0.85 }, { at: [30, 0, GREAT * 0.9], r: 230, k: 1.1, skip: /^(rear|rend|dr|gush)/ }]); gushes(b, m, b.lamp ?? undefined);
   return { end: P[n], way, wet };
 }
@@ -195,7 +196,7 @@ export function reared(b: Solid7, m: OpenStuffs, foot: V3, to: V3, lies: boolean
  * lobes. The great vessels that stood on it have gone limp and lie across it as they fell, their openings toward us. Dead flesh: ash and mauve, the last blood dark in the creases; nothing beige,
  * nothing that runs out in points (that was the stump of a tree). `H`: how high its edge stands. */
 export function emptied(b: Solid7, H = 52, wide = 90): void {
-  const soft = (r: ReturnType<typeof ramp7>, gain = 1.6, lift = 0): number => b.stuff({ ramp: r, gain, lift, whole: 9, soft: 0.2, takes: 0.25 });
+  const soft = (r: ReturnType<typeof ramp7>, gain = 1.6, lift = 0): number => b.stuff({ ramp: r, gain, lift, whole: 9, takes: 0.25 });
   const skin = soft(ramp7('#1c0a22', '#3a1130', '#5c2440', '#7a4358', '#94667a', '#ab8594', '#c4a6ae')), pale = soft(ramp7('#22102a', '#441a38', '#6a344c', '#8e5666', '#ae7c84', '#c69c9e', '#dcbcb8'), 1.45, 0.02), blue = soft(ramp7('#120c24', '#221a3e', '#382c58', '#52446e', '#6e6086', '#8c7f9e', '#aca2b6'), 1.45, 0.02);
   const dark = b.stuff({ ramp: ramp7('#07040d', '#0b0714', '#110918', '#180c20', '#20102a', '#2a1634', '#341c3e'), takes: 0 }), vein = b.stuff({ ramp: ramp7('#150a24', '#241438', '#38244e', '#503862', '#6a5076', '#846a8c', '#9e86a2'), gain: 1.2, takes: 0 });
   const N = 162, M = 46, sm = (x: number): number => { const v = clamp(x); return v * v * (3 - 2 * v); }, ph = (g: number): number => g * 9 + 1.5 * Math.sin(g + 0.7) + 1.1 * Math.sin(g * 2 + 2.1);

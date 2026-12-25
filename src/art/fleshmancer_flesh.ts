@@ -42,8 +42,8 @@ const sq = (v: V3, t: V3, or: V3 = [0.3, 0.9, 0.2]): V3 => norm(sub(v, mul(t, do
 function under(u: number, g: number, e: number, k: number): number {
   const up = clamp(u / e), lo = clamp((u - e) / (1 - e)), M = (at: number, long: number, on: number, wide: number, high: number, w: number): number => high * bell(w - at, long) * bell(far(g, on), wide);
   let r = 1;
-  if (u < e + 0.06) r += M(0.14, 0.2, 170, 80, 0.24, up) + M(0.6, 0.23, 8, 52, 0.3, up) + M(0.5, 0.26, 188, 56, 0.22, up) - M(0.6, 0.28, 98, 26, 0.12, up) - M(0.6, 0.28, 270, 26, 0.12, up);
-  if (u > e - 0.06) r += M(0.22, 0.21, 118, 52, 0.27, lo) + M(0.3, 0.24, 316, 54, 0.23, lo) - M(0.36, 0.3, 42, 26, 0.11, lo) - M(0.36, 0.3, 214, 22, 0.08, lo) + M(0.0, 0.07, 182, 34, 0.2, lo);
+  if (u < e + 0.06) r += M(0.12, 0.17, 170, 80, 0.26, up) + M(0.6, 0.23, 8, 52, 0.3, up) + M(0.54, 0.2, 188, 58, 0.26, up) - M(0.98, 0.16, 184, 70, 0.13, up) - M(0.6, 0.28, 98, 26, 0.12, up) - M(0.6, 0.28, 270, 26, 0.12, up);
+  if (u > e - 0.06) r += M(0.22, 0.21, 118, 52, 0.27, lo) + M(0.3, 0.24, 316, 54, 0.23, lo) - M(0.36, 0.3, 42, 26, 0.11, lo) - M(0.36, 0.3, 214, 22, 0.08, lo) - M(0.02, 0.1, 184, 70, 0.13, lo) + M(0.0, 0.05, 182, 24, 0.07, lo);
   return 1 + (r - 1) * k;
 }
 export interface LimbLook { /** Where along it two skins meet; whose skins, from its root on. */ cuts?: readonly number[]; whose?: readonly number[]; /** How strongly its muscles stand out. */ full?: number; /** Its elbow, 0 to 1 (found by itself). */ elbow?: number; veins?: boolean; /** Drawn shut and sewn at its end. */ shut?: boolean;
@@ -72,12 +72,15 @@ export function fleshLimb(b: Solid7, name: string, Q: readonly V3[], r: readonly
   for (let k = 0; k <= cuts.length; k++) {
     const a0 = (g: number): number => (k ? line(k - 1, g) : 0), a1 = (g: number): number => (k < cuts.length ? line(k, g) : 1), long = (k < cuts.length ? cuts[k] : 1) - (k ? cuts[k - 1] : 0), M = Math.max(2, Math.round(long * N));
     const rows = Array.from({ length: M + 1 }, (_, i) => Array.from({ length: C }, (_q, j) => {
-      const v = i / M, u0 = (k ? cuts[k - 1] : 0) + long * v, g = ((j + 0.34 * (hash(i, j, seed + k * 7) - 0.5)) / C) * 360 + 95 * u0 + seed * 40, gg = g, u = mixn(a0(gg), a1(gg), clamp(v + (i > 0 && i < M ? (0.3 * (hash(j, i, seed + 3) - 0.5)) / M : 0)));
+      const v = i / M, u0 = (k ? cuts[k - 1] : 0) + long * v, g = ((j + 0.34 * (hash(i, j, seed + k * 7) - 0.5)) / C) * 360 + 130 * u0 + seed * 40, gg = g, u = mixn(a0(gg), a1(gg), clamp(v + (i > 0 && i < M ? (0.3 * (hash(j, i, seed + 3) - 0.5)) / M : 0)));
       // (it draws in where it is sewn, and swells a little beside it)
       const seam = Math.min(k ? (u - a0(gg)) * N : 9, k < cuts.length ? (a1(gg) - u) * N : 9), pull = -0.07 * bell(seam, 0.35) + 0.035 * bell(seam - 1, 0.7);
-      return skin(u, gg, R(u) * pull);
+      return skin(u, gg, R(u) * (pull + (i > 0 && i < M ? 0.055 * (hash(i, j, seed + 23) - 0.5) + 0.03 * (hash(i, seed, 29) - 0.5) : 0)));
     }));
-    b.loft(`${name}${k}`, S(k), rows, { cap: [k === 0, k === cuts.length], dk: (i, j) => 0.025 * (hash(i, j, seed + 11) - 0.5) - (i === M - 1 && k < cuts.length ? 0.03 : 0) });
+    // (its two ends are round, never sawn off: what looks out beside his hood is a shoulder)
+    const dome = (row: readonly V3[], c: V3, t: V3): V3[][] => [[0.42, 0.8], [0.66, 0.42]].map(([out, w]) => row.map((p) => at3(at3(c, sub(p, c), w), t, out * r[row === rows[0] ? 0 : r.length - 1])));
+    const head = k === 0 ? dome(rows[0], P[0], mul(way(0), -1)).reverse() : [], tail = k === cuts.length && o.shut ? dome(rows[M], P[n], way(1)) : [], H0 = head.length; rows.unshift(...head); rows.push(...tail);
+    b.loft(`${name}${k}`, S(k), rows, { cap: [k === 0, k === cuts.length], dk: (i, j) => 0.025 * (hash(i - H0, j, seed + 11) - 0.5) - (i - H0 === M - 1 && k < cuts.length ? 0.03 : 0) });
   }
   // --- THE SEAM: a thin dark line drawn into the skin, and coarse thread across it, no two stitches alike
   const th = Math.max(0.6, 0.052 * big);
@@ -91,8 +94,8 @@ export function fleshLimb(b: Solid7, name: string, Q: readonly V3[], r: readonly
     }
   }
   // --- A FEW THIN VEINS, where it is hollow: up out of the wrist and over the forearm; one in the bend
-  if (o.veins !== false && big > 8) for (const [q, [u0, u1, g0, g1]] of ([[0.97, e + 0.3 * (1 - e), 62, 30], [e + 0.1, e - 0.34 * e, 74, 96], [0.9, e + 0.45 * (1 - e), 250, 268]] as const).entries()) {
-    const Z = 9, wd = (0.028 + 0.012 * hash(q, seed, 5)) * big, pt = (i: number, s: number): V3 => { const v = i / Z, u = mixn(u0, u1, v), g = mixn(g0, g1, v) + 11 * Math.sin(v * 7 + q * 2 + seed); return skin(u, g + (s * wd * (1 - 0.6 * v) * 57.3) / Math.max(3, R(u)), 0.28); };
+  if (o.veins !== false && big > 8) for (const [q, [u0, u1, g0, g1]] of ([[0.965, 0.86, 58, 20], [e + 0.1 * (1 - e), e - 0.2 * e, 70, 104], [0.9, 0.8, 246, 276]] as const).entries()) {
+    const Z = 9, wd = (0.028 + 0.012 * hash(q, seed, 5)) * big, pt = (i: number, s: number): V3 => { const v = i / Z, u = mixn(u0, u1, v), g = mixn(g0, g1, v) + 13 * Math.sin(v * 9 + q * 2 + seed); return skin(u, g + (s * wd * (1 - 0.6 * v) * 57.3) / Math.max(3, R(u)), 0.28); };
     for (let i = 0; i < Z; i++) if (!cuts.some((c) => Math.abs(mixn(u0, u1, (i + 0.5) / Z) - c) < 0.03)) b.quad(`${name}v${q}`, F.vein, pt(i, -1), pt(i, 1), pt(i + 1, 1), pt(i + 1, -1));
   }
   // --- HIS RIBS round it: each flat on the skin, its two ends pressed into it
@@ -100,7 +103,7 @@ export function fleshLimb(b: Solid7, name: string, Q: readonly V3[], r: readonly
     const Z = 14; b.loft(`${name}rb${q}`, F.rib, Array.from({ length: Z + 1 }, (_, i) => { const v = i / Z, g = mixn(z.g0, z.g1, v), u = z.u + (z.lean ?? 0) * (v - 0.5), O = outward(u, g), c = skin(u, g, z.r * (0.55 - 2.1 * bell(Math.min(v, 1 - v), 0.09))), t = way(u), w = z.r * mixn(1.15, 0.72, v); return [0, 1, 2, 3, 4, 5].map((j) => { const a = ((j + 0.5) / 6) * Math.PI * 2; return at3(c, t, Math.cos(a) * w, O, Math.sin(a) * w * 0.72); }); }), { cap: [true, true], dk: (_i, j) => (j < 3 ? 0.03 : -0.06) });
   }
   // --- (what is cut off: drawn together at its end, and sewn shut)
-  if (o.shut) { const c = P[n], t = way(1), [x, y] = frame(1); for (let i = 0; i < 3; i++) { const s = (i - 1) * 0.55 * r[r.length - 1]; stitch(b, F.thread, at3(c, y, s, t, 0.5), x, t, 0.5 * r[r.length - 1], th); } b.quad(`${name}sh`, F.seam, at3(c, y, -r[r.length - 1] * 0.95, t, 0.3), at3(c, x, 0.5, t, 0.4), at3(c, y, r[r.length - 1] * 0.95, t, 0.3), at3(c, x, -0.5, t, 0.4)); }
+  if (o.shut) { const t = way(1), re = r[r.length - 1], c = at3(P[n], t, 0.6 * re), [x, y] = frame(1); for (let i = 0; i < 3; i++) stitch(b, F.thread, at3(c, y, (i - 1) * 0.42 * re, t, 0.06 * re - 0.1 * re * Math.abs(i - 1)), x, t, 0.36 * re, th); b.quad(`${name}sh`, F.seam, at3(c, y, -0.62 * re, t, -0.12 * re), at3(c, x, 0.5, t, 0.12 * re), at3(c, y, 0.62 * re, t, -0.12 * re), at3(c, x, -0.5, t, 0.12 * re)); }
   return P;
 }
 /** WHAT HIS FIRE MAKES OF SKIN (art/fleshmancer_lit.ts `litByFire`): it stays skin: rosier where the light is weak, warm and pale where it is strong, never yellow. */

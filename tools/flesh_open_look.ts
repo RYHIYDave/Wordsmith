@@ -49,5 +49,5 @@ put('fallen', (b) => { vessel(b, openStuffs(b), 'v', { P: through([LOOSE.foot, r
 // (it leans, dragged toward the eye and to the left; and at the end it is an empty bag)
 const lean = (a: number, y0: number, x0: number) => ([x, y, z]: V3): V3 => { const c = Math.cos(a), q = Math.sin(a), Y = y * c - (z - 10) * q; return [x + x0 + z * 0.12, Y + y0, y * q * 0.8 + (z - 10) * c + 10]; };
 put('heart_pulled', (b) => H(b, 0.8, 0, 0.5), HEART_LIGHT, lean(0.36, -44, 24));
-put('heart_sack', (b) => emptied(b), [-0.5, 0.75, 0.62]);
+put('heart_sack', (b) => emptied(b), [-0.86, 0.42, 0.42]); // (lit from the left: there his staff stands)
 put('heart_still', (b) => H(b, 1.2, 0, 0.1), HEART_LIGHT, undefined, 0.35);

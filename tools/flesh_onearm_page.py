@@ -1,7 +1,7 @@
 # The Fleshmancer: one great arm, his two blows, and the heart in the open: stills in his own hall. Nothing of it is built. The layers come from tools/flesh_onearm_look.ts and
 # tools/flesh_open_look.ts; the hall is the running game's own, nobody in it (docs/audit/2026-12-25/flesh-one-arm-2/hall.png: `--only=fleshfight --what=hall`, twenty phone pictures laid together).
 #   python3 tools/flesh_onearm_page.py <scratch> <out dir> [still,still]      <scratch>/oa: him;  /op: the heart, the floor's layers;  /flat: what this leaves for `pages`
-#   python3 tools/flesh_onearm_page.py <scratch> <out dir> pages              afterwards: all of them small, and the flat shapes; `sides`: his great moments flat, from all eight sides
+#   python3 tools/flesh_onearm_page.py <scratch> <out dir> pages              afterwards: all of them small, and the flat shapes; `sides`: his great moments flat, from all eight sides; `beside`: his arm beside the drawn page's
 # Every still: <n>_<name>.png, the phone's whole picture (1266 x 584), and <n>_<name>_close.png, a piece of it three times enlarged.
 import json, math, os, random, sys
 import numpy as np
@@ -253,7 +253,7 @@ for i in range(1, 6):
         p = one(f'walk{i}', 'toward', WX, WY, (GL, 1046, 616), press=(62, 50, 52) if i < 4 else None, ly=[0, 14, 40, 44, 44][i - 1])
         if i == 1: p.burst(WX + 60, WY + 50, 66, 28, 4, 0.8, y_=WY - 1); p.bits(WX + 62, WY + 48, 9, 60, 24)
         if i == 3: p.burst(WX - 8, WY + 46, 48, 18, 6, 0.55, y_=WY - 1)
-        if i == 4: p.bits(WX + 66, WY + 40, 9, 34, 26)
+        if i == 4: p.bits(WX + 66, WY + 40, 9, 34, 26, y_=WY - 2)
         return p.done()
     scene(f'walk{i}', (WX + WALK[i - 1][0], WY + WALK[i - 1][1] - 28))(walk)
 # --- HIS TWO BLOWS OUT OF ONE WIND-UP
@@ -264,11 +264,11 @@ scene('throw1', (BX + 40, BY - 20))(lambda: wind((GL, BX + 160, BY + 6)))
 def swing2():
     p = one('swing2', 'side', BX, BY, None); p.hero(RUNR, BX + 226, BY + 20, up=9)
     # (from behind him, round by the far side, to where the hand is now)
-    p.sweep(BX - 10, BY + 4, -math.pi * 1.04, -0.05, 66, 190, 3, 1.0, y_=BY - 60); p.ghosts('swing2_side', ['swing2a_side', 'swing2b_side'], BX, BY, BX - 14, BY); p.bits(BX + 120, BY - 4, 16, 76, 30, y_=BY + 5, way=0.5, arc=1.1); return p.done()
+    p.sweep(BX - 10, BY + 4, -math.pi * 1.04, -0.05, 66, 190, 3, 1.0, y_=BY - 60); p.ghosts('swing2_side', ['swing2a_side', 'swing2b_side'], BX, BY, BX - 14, BY); p.bits(BX + 120, BY - 4, 16, 76, 30, y_=BY - 2, way=0.5, arc=1.1); return p.done()
 scene('swing2', (BX + 52, BY - 26))(swing2)
 def swing3():
     p = one('swing3', 'side', BX, BY, None, lx=20, ly=10); p.hero(GL, BX + 256, BY - 22)
-    p.sweep(BX + 12, BY + 6, -math.pi * 1.0, 0.36, 84, 222, 3, 1.0, y_=BY - 60); p.ghosts('swing3_side', ['swing3a_side', 'swing3b_side'], BX, BY, BX + 46, BY); p.bits(BX + 160, BY + 44, 16, 70, 26, y_=BY + 60, way=1.0, arc=1.0); return p.done()
+    p.sweep(BX + 12, BY + 6, -math.pi * 1.0, 0.36, 84, 222, 3, 1.0, y_=BY - 60); p.ghosts('swing3_side', ['swing3a_side', 'swing3b_side'], BX, BY, BX + 46, BY); p.bits(BX + 160, BY + 44, 16, 70, 26, y_=BY - 2, way=1.0, arc=1.0); return p.done()
 scene('swing3', (BX + 78, BY - 10))(swing3)
 def swing4():
     p = one('swing4', 'side', BX, BY, None, lx=44, ly=18, press=(166, 52, 46)); p.hero(CL, BX + 112, BY + 84); p.cut(BX + 82, BY + 44, 32, 2.7, y_=BY + 120); p.sparks(BX + 68, BY + 30, 16, 24, y_=BY + 130); return p.done()
@@ -277,7 +277,7 @@ scene('throw2', (BX + 30, BY - 96, 270))(lambda: one('throw2', 'side', BX, BY, (
 scene('throw3', (BX + 70, BY - 78, 270))(lambda: one('throw3', 'side', BX, BY, (RUNR, BX + 200, BY + 52), lx=60).done())
 def throw4():
     p = one('throw4', 'side', BX, BY, None, lx=70, ly=12); hx, hy = BX + 172, BY + 4; p.crater(hx, hy, 62, 31, 8, 4, yb=BY - 60, yf=BY - 30)
-    p.burst(hx + 8, hy, 152, 66, 3, 1.0, y_=BY - 40, way=-1.2, arc=1.75); p.burst(hx + 24, hy + 16, 120, 50, 8, 0.8, y_=BY + 70, way=0.7, arc=0.7); p.bits(hx + 14, hy, 20, 100, 52)
+    p.burst(hx + 8, hy, 152, 66, 3, 1.0, y_=BY - 40, way=-1.2, arc=1.75); p.burst(hx + 24, hy + 16, 120, 50, 8, 0.8, y_=BY + 70, way=0.7, arc=0.7); p.bits(hx + 14, hy, 20, 100, 52, y_=BY - 2)
     p.hero(CL, BX + 84, BY + 70); p.cut(BX + 52, BY + 30, 34, 2.7, y_=BY + 120); p.sparks(BX + 38, BY + 18, 16, 24, y_=BY + 130); return p.done()
 scene('throw4', (BX + 105, BY - 4))(throw4)
 # --- ONE HAND LEFT ------------------------------------------------------------------------------------------------------------------------------------
@@ -287,16 +287,23 @@ def crutch(i):
     if i == 4: p.burst(UX + 8, UY + 72, 56, 20, 6, 0.55, y_=UY - 1)
     return p.done()
 for i in range(1, 5): scene(f'crutch{i}', (UX + 16, UY + [-24, -34, 0, 24][i - 1], 250))(lambda i=i: crutch(i))
+# (his walk on two arms as the game has it, bone for bone, in the new skin: a picture more, `two_arms`)
+def both():
+    p = one('walk2_0', 'toward', UX + 20, UY + 10, (GL, UX + 214, UY + 146), hall=A2, l=1.05, ly=10)
+    for x, y in ((-74, 62), (78, 84)):
+        for cy, t in p.heave(UX + 20 + x, UY + y, 50, 23, lambda d, a, q: None if d < 0.8 or d > 1.5 or q() < 0.5 else (2 + 4 * q(), -5 * math.cos(a) * q(), -4 * math.sin(a) * q()), 0.15, 0.7): p.put(UY - 20 + 0.01 * cy, t)
+    return p.done()
+scene('two_arms', (UX + 24, UY - 6, 270))(both)
 LX, LY = 800, 500
 def leap(i):
     p = one(f'leap{i}', 'side', LX, LY, None if i == 4 else (GL, LX + 286, LY + 36) if i < 3 else (RUNR, LX + 300, LY + 76), hall=A2, lx=[0, 30, 90, 100][i - 1], ly=[0, 0, 0, 14][i - 1], l=1.05, press=(36, 42, 54) if i == 1 else (30, 30, 52) if i == 2 else None)
-    if i == 2: p.burst(LX + 26, LY + 28, 96, 40, 4, 0.9, y_=LY - 1); p.bits(LX + 28, LY + 26, 14, 60, 44)
+    if i == 2: p.burst(LX + 26, LY + 28, 96, 40, 4, 0.9, y_=LY - 1); p.bits(LX + 28, LY + 26, 14, 60, 44, y_=LY - 2)
     if i == 4:
         hx, hy = LX + 290, LY + 26; p.crater(hx, hy, 80, 40, 10, 6, yb=LY - 70, yf=LY - 40)
-        p.burst(hx + 6, hy, 190, 84, 3, 1.0, y_=LY - 50, way=-1.2, arc=1.75); p.burst(hx + 24, hy + 20, 150, 62, 9, 0.8, y_=LY + 70, way=0.7, arc=0.7); p.bits(hx + 16, hy, 28, 120, 66)
+        p.burst(hx + 6, hy, 190, 84, 3, 1.0, y_=LY - 50, way=-1.2, arc=1.75); p.burst(hx + 24, hy + 20, 150, 62, 9, 0.8, y_=LY + 70, way=0.7, arc=0.7); p.bits(hx + 16, hy, 28, 120, 66, y_=LY - 2)
         p.hero(CL, LX + 158, LY + 66); p.cut(LX + 128, LY + 26, 34, 2.7, y_=LY + 130); p.sparks(LX + 112, LY + 14, 16, 24, y_=LY + 140)
     return p.done()
-for i in range(1, 5): scene(f'leap{i}', (LX + [60, 40, 181, 200][i - 1], LY + [-34, -100, -84, -10][i - 1], [240, 330, 300, 230][i - 1]))(lambda i=i: leap(i))
+for i in range(1, 5): scene(f'leap{i}', (LX + [60, 40, 181, 200][i - 1], LY + [-34, -100, -98, -14][i - 1], [240, 330, 330, 240][i - 1]))(lambda i=i: leap(i))
 # --- THE HEART IN THE OPEN ----------------------------------------------------------------------------------------------------------------------------
 HX, HY = 905, 520; PRX, PRY = 80, 42; A3 = A2
 WAYS = REAR = None
@@ -388,7 +395,7 @@ def rear():
     p.light(HX, HY, 340, 1.1, ROSE); heart(p, 'heart_full'); rim(p); x, y = HX + A[0], HY + A[1]; e = REAR['end']; p.light(HX + e[0] - 60, y + 46, 230, 1.1, GOLD); p.light(HX + e[0] - 60, y + 46, 330, 0.5, ROSE)
     for cy, t in p.heave(x, y, 48, 25, lambda d, a, r: None if d < 0.4 or d > 1.45 or r() < 0.12 else (6 + 16 * (1.4 - d) * (0.6 + 0.7 * r()), -13 * math.cos(a) * (1.4 - d), -11 * math.sin(a) * (1.4 - d))): p.put(cy if cy < y else cy + 30, t)
     p.put(y + 8, p.lay('reared', HX, HY)); p.bits(x, y + 6, 14, 74, 30, y_=y - 2)
-    for k, (dx, dy, r) in enumerate([(-150, 24, 9), (-172, 60, 6), (-122, 52, 5)]): p.splash(x + dx, y + dy, r, k + 3)
+    for k, (wx, wy) in enumerate(REAR['wet'][:2]): p.splash(HX + wx, HY + wy, [9, 7][k], k + 3); p.splash(HX + wx + 24 - 50 * k, HY + wy + 9, 5, k + 9)
     p.hero(1392, HX + B[0] + 96, HY + B[1] + 44); return p.done()
 def down():
     p = hall3((HX - 120, HY - 10), dusk=0.6); base(p, 'floor_loose', 0.9, skip=0); A, B = REAR['lies'], REAR['falls']; p.light(HX - 40, HY + 10, 360, 1.2, ROSE); torn(p)
@@ -405,9 +412,9 @@ def last1():
     p = hall3(dusk=1.0); base(p, 'floor_still', 0.05); p.light(HX, HY, 230, 0.4, (210, 120, 150)); heart(p, 'heart_still', 0, (0.82, 0.78, 0.86)); rim(p); x, y = HX - 190, HY + 60; p.him('end_14_frontL', x, y); skull(p, x, y, 0.95, 0.9); p.hero(CL, HX - 60, HY + 100); return p.done()
 def last2():
     p = hall3(dusk=1.0); base(p, 'floor_grey', 0.0, (0.5, 0.44, 0.58), high=7); p.light(HX, HY, 210, 0.55, (170, 150, 200)); p.shade('heart_sack', HX, HY + 12, 'op'); rim(p, 0.9); q = np.asarray(p.lay('heart_sack', HX, HY + 14)).astype(np.float32)
-    # (nothing lights it but his staff, from the left: the farther side goes into the dark of the hall)
-    k = 1.1 - np.hypot(p.xx + p.x0 - (HX - 190), (p.yy + p.y0 - (HY + 30)) * 1.5) / 360; k = (np.floor(k * 5 + 0.5 * (((p.xx + p.yy) % 2) - 0.5) + 0.5) / 5).clip(0.4, 1)[..., None]; q[..., :3] *= k * np.array([0.98, 0.84, 0.94]) + (1 - k) * np.array([-0.06, -0.08, 0.16]); q = Image.fromarray(np.clip(q, 0, 255).astype(np.uint8)); p.solid.append(q); p.put(HY + 100, q); x, y = HX - 190, HY + 60; p.him('end_52_frontL', x, y); skull(p, x, y, 1.0, 0.9); p.hero(GL, HX - 60, HY + 110); return p.done()
-for n, z, f in [('heart1', (HX - 68, HY - 26, 230), rise1), ('heart2', (HX + 40, HY - 50, 270), rise2), ('heart3', (HX + 30, HY - 50, 310), rise3), ('rest', (HX + 30, HY - 50, 310), rest), ('beat', (HX + 40, HY - 40, 330), beat), ('out', (HX - 90, HY - 30, 320), out), ('rear', (HX - 215, HY - 46, 330), rear), ('down', (HX - 70, HY - 10, 330), down), ('last1', (HX - 70, HY - 20, 310), last1), ('last2', (HX - 70, HY + 10, 250), last2)]: scene(n, z)(f)
+    # (nothing lights it but his staff, from the left, as it is painted: tools/flesh_open_look.ts)
+    l = (q[..., :3] @ np.array([0.4, 0.45, 0.15], np.float32))[..., None]; q[..., :3] = 0.74 * (q[..., :3] * 0.42 + 0.58 * l * np.array([0.98, 0.9, 1.07])); q = Image.fromarray(np.clip(q, 0, 255).astype(np.uint8)); p.solid.append(q); p.put(HY + 100, q); x, y = HX - 190, HY + 60; p.him('end_52_frontL', x, y); skull(p, x, y, 1.0, 0.9); p.hero(GL, HX - 60, HY + 110); return p.done()
+for n, z, f in [('heart1', (HX - 68, HY - 26, 230), rise1), ('heart2', (HX + 40, HY - 50, 270), rise2), ('heart3', (HX + 30, HY - 50, 310), rise3), ('rest', (HX + 30, HY - 50, 310), rest), ('beat', (HX + 40, HY - 40, 330), beat), ('out', (HX - 90, HY - 30, 320), out), ('rear', (HX - 215, HY - 92, 366), rear), ('down', (HX - 70, HY - 10, 330), down), ('last1', (HX - 70, HY - 20, 310), last1), ('last2', (HX - 70, HY + 10, 250), last2)]: scene(n, z)(f)
 # --- WHICH HAND: the two, on his floor, one beside the other (for us)
 def hands():
     p = Scene((SX + 40, SY - 20), A2, seed=5)
@@ -425,17 +432,33 @@ def make(n, out, named):
 def pages(out):
     """What is laid from the stills when they are all there: all of them small; and every one as a flat black shape (the hero grey, for the measure)."""
     # (a row for each move, the swing right above the throw)
-    ROWS = [['stand', 'walk1', 'walk2', 'walk3'], ['walk4', 'walk5', 'hands'], [f'swing{i}' for i in range(1, 5)], [f'throw{i}' for i in range(1, 5)], [f'crutch{i}' for i in range(1, 5)], [f'leap{i}' for i in range(1, 5)], ['heart1', 'heart2', 'heart3', 'rest'], ['beat', 'out', 'rear', 'down'], ['last1', 'last2']]
+    ROWS = [['stand', 'walk1', 'walk2', 'walk3'], ['walk4', 'walk5', 'two_arms'], [f'swing{i}' for i in range(1, 5)], [f'throw{i}' for i in range(1, 5)], [f'crutch{i}' for i in range(1, 5)], [f'leap{i}' for i in range(1, 5)], ['heart1', 'heart2', 'heart3', 'rest'], ['beat', 'out', 'rear', 'down'], ['last1', 'last2']]
     nm = lambda n: f'{out}/{ORDER.index(n) + 1:02d}_{n}.png' if n in ORDER else f'{out}/{n}.png'; w, h = W // 2, H // 2; g = Image.new('RGB', (w * 4 + 18, (h + 6) * len(ROWS) - 6), (8, 6, 12))
     for j, r in enumerate(ROWS):
         for i, n in enumerate(r): g.paste(Image.open(nm(n)).resize((w, h), Image.LANCZOS), ((w + 6) * i, (h + 6) * j))
     g.save(f'{out}/all_small.png'); INK = np.array([(118, 108, 134), (14, 10, 20), (84, 75, 100)], np.uint8); F = {n: np.asarray(Image.open(f'{S}/flat/{n}.png')) // 100 for n in ORDER}
     # (his: each cut out round him, in the picture's own dots)
     L = [n for n in ORDER[:22] if n != 'throw1']; w, h = 400, 320; g = Image.new('RGB', ((w + 4) * 6 - 4, (h + 4) * 4 - 4), tuple(INK[0]))
-    for i, n in enumerate(L): ys, xs = np.nonzero(F[n]); x0, y0 = max(0, min(W - w, (xs.min() + xs.max() - w) // 2)), max(0, min(H - h, (ys.min() + ys.max() - h) // 2)); g.paste(Image.fromarray(INK[F[n][y0:y0 + h, x0:x0 + w]]), ((w + 4) * (i % 6), (h + 4) * (i // 6)))
+    for i, n in enumerate(L):
+        # (he whole, always; and as much of the hero as there is room for)
+        ys, xs = np.nonzero(F[n]); bs, as_ = np.nonzero(F[n] == 1); x0, y0 = (int(np.clip(np.clip((v.min() + v.max() - m) // 2, u.max() - m + 6, u.min() - 6), 0, M - m)) for v, u, m, M in ((xs, as_, w, W), (ys, bs, h, H))); g.paste(Image.fromarray(INK[F[n][y0:y0 + h, x0:x0 + w]]), ((w + 4) * (i % 6), (h + 4) * (i // 6)))
     g.save(f'{out}/flat_him.png'); L = ['heart3', 'rest', 'beat', 'rear', 'down', 'last2']; g = Image.new('RGB', (W * 2 + 6, (H + 6) * 3 - 6), (8, 6, 12))
     for i, n in enumerate(L): g.paste(Image.fromarray(INK[F[n]]), ((W + 6) * (i % 2), (H + 6) * (i // 2)))
     g.save(f'{out}/flat_heart.png')
+def beside(out):
+    """THE PAGE IS THE PROMISE: what is drawn there (docs/audit/2026-12-23/flesh-fight/fight_drawn.png) at the left, the same of him now at the right, all of it at one size: the heroes are as high."""
+    page = Image.open(HERE + 'docs/audit/2026-12-23/flesh-fight/fight_drawn.png').convert('RGB'); A = np.asarray(page).astype(int); paper = A[2, page.width - 3]; CW, Z = 240, 3
+    def drawn(x, y, w, h):
+        # (one of its pictures, whole as far as it goes: from the middle of the figure out to its paper; its dots are two wide)
+        far = lambda dx, dy, m: next((k for k in range(4, m) if np.abs(A[max(0, y + dy * k - 40 * abs(dx)):y + dy * k + 40 * abs(dx) + 1, max(0, x + dx * k - 40 * abs(dy)):x + dx * k + 40 * abs(dy) + 1] - paper).sum(-1).mean() < 9), m)
+        l, r, t, b = far(-1, 0, w), far(1, 0, w), far(0, -1, h), far(0, 1, h); q = page.crop((x - l + 1, y - t + 1, x + r - (l + r - 1) % 2, y + b - (t + b - 1) % 2)); q = q.resize((q.width // 2 * Z, q.height // 2 * Z), 0); g = Image.new('RGB', (w * Z, h * Z), (8, 6, 12)); g.paste(q, ((w * Z - q.width) // 2, (h * Z - q.height) // 2)); return g
+    def now(n, w, h):
+        q = Image.open(f'{out}/{ORDER.index(n) + 1:02d}_{n}.png' if n in ORDER else f'{out}/{n}.png').convert('RGB'); ys, xs = np.nonzero(np.asarray(Image.open(f'{S}/flat/{n}.png')) == 100); x0, y0 = int(np.clip((xs.min() + xs.max() - w) // 2, 0, W - w)), int(np.clip((ys.min() + ys.max() - h) // 2, 0, H - h)); return q.crop((x0, y0, x0 + w, y0 + h)).resize((w * Z, h * Z), 0)
+    ROW = [240, 216, 238]; Y = [0, ROW[0] * Z + 12, (ROW[0] + ROW[1]) * Z + 24]; X = [0, CW * Z + 6, 2 * CW * Z + 30, 3 * CW * Z + 36]; g = Image.new('RGB', (4 * CW * Z + 36, sum(ROW) * Z + 24), (8, 6, 12))
+    g.paste(drawn(1748, 270, 2 * CW + 2, ROW[0]), (0, 0)); g.paste(now('two_arms', 2 * CW + 2, ROW[0]), (X[2], 0))
+    for j, (a, b, m, n) in enumerate([((330, 730), (1070, 740), 'throw2', 'swing4'), ((330, 2800), (1130, 2800), 'crutch2', 'crutch4')]):
+        for x, t in zip(X, (drawn(*a, CW, ROW[j + 1]), drawn(*b, CW, ROW[j + 1]), now(m, CW, ROW[j + 1]), now(n, CW, ROW[j + 1]))): g.paste(t, (x, Y[j + 1]))
+    g.save(f'{out}/arm_beside_page.png')
 def sides(out):
     """His great moments from all eight sides, flat and black, at the game's own size (<scratch>/eight: tools/flesh_onearm_look.ts <scratch>/eight <the eight> <these>): what is it, from there?"""
     M, V = ['wind', 'swing2', 'swing3', 'throw2', 'throw3', 'leap1', 'leap2', 'leap3'], ['front', 'toward', 'frontL', 'sideL', 'backL', 'away', 'back', 'side']; w, h = 400, 330; g = Image.new('RGB', (w * 8, h * 8), (118, 108, 134))
@@ -447,4 +470,5 @@ if __name__ == '__main__':
     S, OUT = sys.argv[1:3]; ONLY = sys.argv[3].split(',') if len(sys.argv) > 3 else ORDER; os.makedirs(OUT, exist_ok=True); WAYS = json.load(open(f'{S}/op/ways.json')); REAR = json.load(open(f'{S}/op/rear.json'))
     if ONLY == ['pages']: pages(OUT); sys.exit()
     if ONLY == ['sides']: sides(OUT); sys.exit()
+    if ONLY == ['beside']: beside(OUT); sys.exit()
     for n in ONLY: make(n, OUT, f'{ORDER.index(n) + 1:02d}_{n}' if n in ORDER else n); print(n, flush=True)
