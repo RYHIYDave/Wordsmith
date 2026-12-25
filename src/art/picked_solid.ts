@@ -22,8 +22,8 @@ export function noise(x: number, y: number, s = 0): number {
 }
 export const plus = (o: V3, F: readonly [V3, V3, V3], a: number, b: number, c: number): V3 => add(o, add(add(mul(F[0], a), mul(F[1], b)), mul(F[2], c)));
 
-/** How a stuff takes the light: `base` in the shade, `gain` more in the full light, `shine` a mirror's answer, `edge` its lit edge brighter. */
-export interface Stuff { base: number; gain: number; shine?: number; edge?: number; through?: number }
+/** How a stuff takes the light: `base` in the shade, `gain` more in the full light, `shine` a mirror's answer (`tight`: how small and hard, 14 where it is not said), `edge` its lit edge brighter. */
+export interface Stuff { base: number; gain: number; shine?: number; edge?: number; through?: number; tight?: number }
 /** What was done to the skin at (u, v) of a piece: lighter or darker, another stuff, or not there at all. */
 export interface Touch { dk?: number; m?: number; gone?: boolean; tone?: number }
 export interface Piece {
@@ -206,7 +206,7 @@ export function paintPicked(o: Figure, v: number, K: Look, how: { rim?: boolean;
       const dark = X >= 0 && Y >= 0 && X < lw && Y < lh && L.z[Y * lw + X] > dot(P, LIGHT) + 1.0;
       const l = Math.max(0, dot(N, LIGHT));
       let k = st.base + 0.07 * Math.max(0, N[2]) + 0.09 * Math.max(0, dot(N, BOUNCE)) + (dark ? 0.1 * l : st.gain * l);
-      if (st.shine && !dark) k += st.shine * Math.max(0, dot(N, HALF)) ** 14;
+      if (st.shine && !dark) k += st.shine * Math.max(0, dot(N, HALF)) ** (st.tight ?? 14);
       k += g.dk + (inside ? g.insideDk ?? 0 : 0) + (touch?.dk ?? 0);
       if (touch?.tone !== undefined) k = (touch.tone + 0.5) / 7;
       let e = seen.find((r) => r.s === t.s);

@@ -7,7 +7,7 @@ import { Figure, add, cross, dot, len, lerp3, mul, noise, norm, sub } from './pi
 import type { Look, V3 } from './picked_solid';
 import { Px } from '../engine/px';
 
-export const enum M { Canvas, Oil, Linen, Gauze, Skin, Arm, Ruddy, Mark, Trouser, Boot, Cord, Iron, Hoop, Ash, Lignum, Dust, Air, Pink }
+export const enum M { Canvas, Oil, Linen, Gauze, Skin, Arm, Ruddy, Mark, Trouser, Boot, Cord, Iron, Hoop, Ash, Lignum, Dust, Air, Pink, Lacquer, Black, Hem, Brass, Mask, Marble, Cap }
 const rgb = (s: string): [number, number, number] => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16)) as [number, number, number];
 /** Seven tones each, the dark first, going to the night's indigo. */
 export const CITY_RAMPS: Record<string, readonly string[]> = {
@@ -27,6 +27,14 @@ export const CITY_RAMPS: Record<string, readonly string[]> = {
   dust: ['#3a3444', '#5c5460', '#807872', '#a49c88', '#c2baa2', '#dcd4be', '#f2ecdc'],
   air: ['#3a3560', '#565078', '#787090', '#9c92a6', '#c2b6ba', '#e2d8cc', '#fff8ea'],
   pink: ['#7a1058', '#c0206a', '#ff4f8a', '#ff4f8a', '#ff86aa', '#ffc4d2', '#fff4ea'],
+  // (the Silent Order's: black lacquer, which has no middle: near black, and then the light on it; its black cloth and grey hem; brass; the blank mask; the hall's marble)
+  lacquer: ['#08070f', '#13111c', '#242130', '#3a3648', '#585468', '#8a90aa', '#dce6f4'],
+  black: ['#08070e', '#100f18', '#1a1924', '#262530', '#33323e', '#44434f', '#5a5966'],
+  hem: ['#1c1b26', '#2e2d38', '#45444f', '#5e5d68', '#787782', '#94939c', '#b4b3ba'],
+  brass: ['#281a1c', '#4a3220', '#6e4e26', '#94702e', '#ba943e', '#dcbc62', '#fbeeb0'],
+  mask: ['#4c4864', '#746f88', '#a09bae', '#c6c2cc', '#e0dde4', '#f2f0f4', '#ffffff'],
+  marble: ['#34304e', '#565270', '#7c788e', '#a29ea8', '#c2beba', '#dedad0', '#f8f4e8'],
+  cap: ['#12131c', '#22242e', '#383b48', '#525663', '#6c717d', '#8a909a', '#bcc4cc'],
 };
 const NAMES = Object.keys(CITY_RAMPS);
 /** One byte a dot: 0 nothing, 1 the enemy's edge of light, 2 the seam, then their stuffs by sevens. */
@@ -37,6 +45,7 @@ export const CITY_LOOK: Look = {
     /* arm */ { base: 0.2, gain: 0.62 }, /* ruddy */ { base: 0.24, gain: 0.62 }, /* mark */ { base: 0.5, gain: 0 }, /* trouser */ { base: 0.18, gain: 0.44 }, /* boot */ { base: 0.18, gain: 0.44, shine: 0.16 }, /* cord */ { base: 0.2, gain: 0.4 },
     /* iron */ { base: 0.24, gain: 0.48, shine: 0.3, edge: 0.12 }, /* hoop */ { base: 0.16, gain: 0.46, shine: 0.34, edge: 0.14 }, /* ash */ { base: 0.24, gain: 0.54 }, /* lignum */ { base: 0.2, gain: 0.56, shine: 0.12 },
     /* dust */ { base: 0.5, gain: 0 }, /* air */ { base: 0.5, gain: 0 }, /* pink */ { base: 0.5, gain: 0 },
+    /* lacquer */ { base: 0.15, gain: 0.42, shine: 0.6, tight: 38 }, /* black */ { base: 0.16, gain: 0.44 }, /* hem */ { base: 0.3, gain: 0.44 }, /* brass */ { base: 0.3, gain: 0.44, shine: 0.36 }, /* mask */ { base: 0.44, gain: 0.5 }, /* marble */ { base: 0.26, gain: 0.6 }, /* cap */ { base: 0.24, gain: 0.48, shine: 0.22, tight: 30 },
   ],
   ink: 2, rim: 1, voids: [], unlit: [M.Dust, M.Air, M.Pink, M.Mark], index: (m, t) => 3 + m * 7 + t,
 };
