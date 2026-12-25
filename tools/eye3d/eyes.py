@@ -3,12 +3,15 @@
 from bake import *; import geo2
 YAW=[-.9,-.6,-.3,0,.3,.6,.9]; PITCH=[.12,-.28,-.75]; LIST=[(y,p,1.14,5,0) for p in PITCH for y in YAW]+[(0,-.28,l,5,0) for l in (.7,.4,.08)]+[(y,-.42,1.2,s,0) for s in (2.6,1.1) for y in YAW]+[(q*.7,.2,l,9,q) for q in (-.5,.5) for l in (1.15,.5)]
 R0=np.array([2.05,1.12,1.18])
-def slit(X,Y,L): h=.64*L/.92; w=1.385; c=(w*w-h*h)/(2*h); r_=c+h; return np.maximum(np.hypot(X,Y/.92+c)-r_,np.hypot(X,Y/.92-c)-r_)
+def slit(X,Y,L):
+    """how far from the opening between the lids. `L` a number: both alike; (upper, lower): how high each stands in the middle, its own arc"""
+    if isinstance(L,tuple): b=1-(X/1.50)**2; g=lambda k: np.sqrt(1+(2*k*X/2.25)**2); return np.maximum((Y-L[0]*b)/g(L[0]),(L[1]*b-Y)/g(L[1]))
+    h=.64*L/.92; w=1.385; c=(w*w-h*h)/(2*h); r_=c+h; return np.maximum(np.hypot(X,Y/.92+c)-r_,np.hypot(X,Y/.92-c)-r_)
 def lids(L,h=.042):
     """the lids round their slit, in the eye's own space: X across, Y up, Z the way it looks"""
-    lo=np.array([-2.5,-1.7,-1.6],F); p=grid(lo,(2.5,1.8,1.7),h); X,Y,Z=p[...,0],p[...,1],p[...,2]; lens=ell(p,(0,0,0),R0); al=np.maximum(slit(X,Y,L),-Z+.15); b=np.abs(lens)<.6; pb=p[b]; Xb,Yb,Zb=pb.T; w=fbm(pb*1.5+(0,1.2,8.7),3); th=np.arctan2(Yb*1.6,Xb); rd=np.hypot(Xb/2.05,Yb/1.12); a2=al[b]; fr=Zb>-.35
-    cr=ridge(np.stack([np.cos(th)*3.1,np.sin(th)*3.1,rd*.55],-1).astype(F),2); brow=np.exp(-((Yb-.86)/.26)**2)*np.clip(1-np.abs(Xb)/2,0,1); bag=np.exp(-((Yb+.88)/.22)**2)*np.clip(1-np.abs(Xb)/1.8,0,1); fold=sum(a_*np.exp(-((a2-c_-.05*w)/s_)**2) for c_,s_,a_ in ((.16,.10,.17),(.44,.09,.10),(.70,.08,.07))); cut=sum(a_*np.exp(-((a2-c_-.05*w)/.045)**2) for c_,a_ in ((.31,.10),(.58,.07))); vn=np.clip(ridge(np.stack([Xb*.75+w*.5,Yb*.75,Zb*.75],-1).astype(F)+13,1)-.80,0,1)*.55
-    o=lens[b]-(fold*np.where(Yb>0,1.5,1.)-cut)*fr-.05*(cr-.45)*np.clip(rd*1.4-.35,0,1)-.16*w-vn-.30*brow*fr-.24*bag*fr; near=np.clip(1-np.abs(a2)/.30,0,1)*(Zb>.1); o=smax(o-.10*near**2,-(a2+.02),.07); g=lens.copy(); g[b]=o; v,t=mesh(g,lo,h); al2=slit(v[:,0],v[:,1],L); return v,t,np.clip(1-np.abs(al2)/.22,0,1)*(v[:,2]>.2)
+    lo=np.array([-2.5,-1.7,-1.6],F); p=grid(lo,(2.5,1.8,1.7),h); X,Y,Z=p[...,0],p[...,1],p[...,2]; lens=ell(p,(0,0,0),R0); al=np.maximum(slit(X,Y,L),-Z+.15); b=np.abs(lens)<.6; pb=p[b]; Xb,Yb,Zb=pb.T; w=fbm(pb*1.5+(0,1.2,8.7),3); th=np.arctan2(Yb*1.6,Xb); rd=np.hypot(Xb/2.05,Yb/1.12); a2=al[b]; fr=Zb>-.35; own=isinstance(L,tuple); af=slit(Xb,Yb,1.22) if own else a2; bare=np.clip(.06-af,0,.20)/.20 if own else 0.          # (a lid that has come down: its folds stay at the brow, over the ball it is smooth)
+    cr=ridge(np.stack([np.cos(th)*3.1,np.sin(th)*3.1,rd*.55],-1).astype(F),2); brow=np.exp(-((Yb-.86)/.26)**2)*np.clip(1-np.abs(Xb)/2,0,1); bag=np.exp(-((Yb+.88)/.22)**2)*np.clip(1-np.abs(Xb)/1.8,0,1); fold=sum(a_*np.exp(-((af-c_-.05*w)/s_)**2) for c_,s_,a_ in ((.16,.10,.17),(.44,.09,.10),(.70,.08,.07))); cut=sum(a_*np.exp(-((af-c_-.05*w)/.045)**2) for c_,a_ in ((.31,.10),(.58,.07))); vn=np.clip(ridge(np.stack([Xb*.75+w*.5,Yb*.75,Zb*.75],-1).astype(F)+13,1)-.80,0,1)*.55
+    o=lens[b]-(fold*np.where(Yb>0,1.5,1.)-cut)*fr*(1-bare)-(.05*(cr-.45)*np.clip(rd*1.4-.35,0,1)+.16*w+vn)*(1-.85*bare)-.30*brow*fr-.24*bag*fr; near=np.clip(1-np.abs(a2)/.30,0,1)*(Zb>.1); o=smax(o-.10*near**2,-(a2+.02),.07); g=lens.copy(); g[b]=o; v,t=mesh(g,lo,h); al2=slit(v[:,0],v[:,1],L); return v,t,np.clip(1-np.abs(al2)/.22,0,1)*(v[:,2]>.2)
 def stub(n=26):
     t=np.linspace(0,1,40); C=np.stack([.10*np.sin(t*3),.30*t+.1,-1.75*t],1); from things import wood; T_,N_,B_=frames(C); g=np.linspace(0,2*np.pi,n,endpoint=False); V=[]
     for i in range(40): q=C[i]+np.outer(np.cos(g),N_[i])*.5+np.outer(np.sin(g),B_[i])*.5; k=.52+.10*(1-t[i])+.06*np.cos(g*7+t[i]*3)+.05*np.cos(t[i]*17)+.10*fbm((q*2).astype(F),2); V.append(C[i]+(np.outer(np.cos(g),N_[i])+np.outer(np.sin(g),B_[i]))*k[:,None])

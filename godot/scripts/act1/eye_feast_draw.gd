@@ -1258,7 +1258,6 @@ static func _drinks_it(f, K: Dictionary, at: Vector3, t: float) -> void:
 	if float(G["dry"]) > 0.7:
 		G["dry"] = 1.0
 	G["sunk"] = FenWater.FALLS * floorf(gone * 24.0) / 24.0 if not (rolls and v > -1.0) else 0.0
-	G["flood"] = mid.y + (v - 5.5) * UNIT * 0.5 * DOT if rolls else -1e6
 	# (between two gulps it still runs a little: it does not stand)
 	var run: float = float(G.get("run_", 0.0)) + (0.35 + 3.4 * pull) * float(G.get("dt", 0.016)) if t > a and t < b else 0.0
 	G["run_"] = run
@@ -1285,7 +1284,8 @@ static func _drinks_it(f, K: Dictionary, at: Vector3, t: float) -> void:
 				G["pics"][n].scale = Vector2(fat, 1.0 + (fat - 1.0) * 0.35 - 0.03 * swells)
 	if t > a - 0.3 and t < b + 0.2:
 		_floats(t, a, b)
-	if rolls:
+	# (its front is seen from the far edge of the picture on, before it is anywhere near)
+	if rolls or (float(G["dry"]) >= 1.0 and f.wave_v(0) > -20.0):
 		_rolls(f, mid)
 
 
@@ -1324,6 +1324,19 @@ static func _floats(t: float, a: float, b: float) -> void:
 ## THE TWO WAVES where the fight has them (tools/eye3d/water.py, group `surge`: 0 to 8 the great one, from a swell to its lip on the ground; 9 to 13 a churning front, lower
 ## and lower). The first is such a front and no more. The second comes as one long bow, throws its lip, and breaks on the stone's far part; what is left runs over the paving.
 const FALLS_AT := 1.3
+## (how far down each of the running fronts reaches, column by column, and the picture of the highest: the bed asks both, solid_place.gd BED_FEN)
+static var _foot: ImageTexture = null
+static func _fronts(m: ShaderMaterial) -> void:
+	if _foot == null:
+		_foot = ImageTexture.create_from_image(Image.create_from_data(1944, 5, false, Image.FORMAT_R8, Marshalls.base64_to_raw(str(man["groups"]["surge"]["foot"]))))
+	m.set_shader_parameter("foot", _foot)
+	var p := pic("surge", 12)
+	if not p.is_empty():
+		m.set_shader_parameter("waves", p[0])
+		m.set_shader_parameter("wave_row", int(p[2]["row"]))
+		m.set_shader_parameter("strip", Vector4(p[1][1], p[1][2], p[1][3], p[1][4]))
+
+
 static func _rolls(f, mid: Vector2) -> void:
 	if G.get("sheet") == null or not is_instance_valid(G["sheet"]):
 		G["sheet"] = FenWave.Sheet.new()
@@ -1332,7 +1345,7 @@ static func _rolls(f, mid: Vector2) -> void:
 	var was: Array = G.get("wave_was", [-9.0, -9.0])
 	for n in 2:
 		var v: float = f.wave_v(n)
-		if v > -6.9 and v < 14.6:
+		if v > (-20.0 if n == 0 else -6.9) and v < 14.6:
 			var k := 0
 			# (as its lip falls it runs slower; what is left of it runs on from where it lay down, over whoever stands there)
 			var lag := 0.0
@@ -1352,6 +1365,12 @@ static func _rolls(f, mid: Vector2) -> void:
 			# (over the stone it lies on the stone)
 			var y := 24.0 * sm(-1.2, 0.4, v)
 			put("wave%d" % n, "surge", k, W(8.5, v - lag, y), W(8.5, front).z + 30.0)
+			if n == 0 and G["bed"] != null and G["pics"].has("wave0") and not pic("surge", k).is_empty():
+				# (the dry bed begins where this picture ends)
+				var w_: Pic = G["pics"]["wave0"]
+				w_.scale.x = 1.05          # (to both edges of the picture, however far it is drawn back)
+				G["bed"].material.set_shader_parameter("front_at", w_.position + w_.at * w_.scale)
+				G["bed"].material.set_shader_parameter("which", float(k - 12))
 			G["under"] = n == 1 and k >= 9 and k < 12
 		if n == 0 and float(was[n]) < -0.7 and v >= -0.7:
 			for i in 4:
@@ -1623,7 +1642,6 @@ static func _place(f, dt: float, inside: bool) -> void:
 		for q in ["sunk", "takes"]:
 			G[q] = 0.0
 		G["draws"] = Vector4.ZERO
-		G["flood"] = -1e6
 		if is_instance_valid(G.get("sheet")):
 			G["wave_was"] = [-9.0, -9.0]
 			G["sheet"].visible = false
@@ -1632,10 +1650,9 @@ static func _place(f, dt: float, inside: bool) -> void:
 			var p := pic("bed", 0)
 			if not p.is_empty():
 				G["bed"] = P.feast_bed(p, G["mid"], Anew._lists_tex, float(p[2]["row"]))
+				_fronts(G["bed"].material)
 		if G["bed"] != null:
 			G["bed"].material.set_shader_parameter("dry", dry)
-			G["bed"].material.set_shader_parameter("t", G["t"])
-			G["bed"].material.set_shader_parameter("flood", G.get("flood", -1e6))
 	P.drunk(dry if G["bed"] != null else 0.0)
 	if dry <= 0.0 and G["bed"] != null:
 		G["bed"].queue_free()
@@ -2352,7 +2369,8 @@ static func _bursts(_f) -> void:
 	var root := (Inside.GULLET + Vector3(0, 0, -16)) * K
 	var at := _last_at()
 	# (ONE WOUND: the slit tears on down through the white; then his iris is gone, a round torn hole, and one heavy fall out of it; the lids sink to half over it)
-	var k := int(e / TEARS * 3.0) if e < TEARS else (3 + int((e - TEARS) / (BURSTS - TEARS) * 3.0) if e < BURSTS else 6 + int((e - BURSTS) / 0.17))
+	# (torn open by 0.24; the round hole, dark; then what is in it comes up, a drop, and grows, till it runs over)
+	var k := int(e / 0.08) if e < 0.24 else (3 if e < 0.33 else (4 if e < 0.41 else (5 if e < BURSTS else 6 + int((e - BURSTS) / 0.17))))
 	# (it is torn back and up as it bursts; empty, it falls onto the slab)
 	var low := 96.0 * pow(clampf((e - BURSTS - 0.05) / 0.5, 0.0, 1.0), 1.8)
 	at.y = maxf(at.y - low, tide() * K + 6.0)
@@ -2361,9 +2379,9 @@ static func _bursts(_f) -> void:
 	# WHAT WAS IN IT: one thick lobe slides out of the wound, sags, tears, lands; from there it runs out over all his floor (`_lip`)
 	if e >= TEARS and e < 2.6:
 		var n: Flat = _flat("gush", "eye_feast_gush")
-		var fall: float = (at.y - _last_floor() * K) * C30 * DOT + 30.0
+		var fall: float = (at.y - _last_floor() * K) * C30 * DOT + 23.0
 		var x := clampf((e - TEARS) / (LANDS - TEARS), 0.0, 2.0)
-		n.position = G["mid"] + Vector2(0, G["tip"]) + on(at) + Vector2(2.0, 8.0)
+		n.position = G["mid"] + Vector2(0, G["tip"]) + on(at) + Vector2(1.0, 15.0)
 		n.position = Vector2(n.position.x, n.position.y).round()
 		n.box = Rect2(-190, -20, 380, fall + 110.0)
 		# (at first before all that stands there; the bag, as it falls, lies on what has run out of it)
@@ -2521,4 +2539,4 @@ static func _melts(f, dt: float) -> void:
 		_tongue(way[6], root, 0.0, 0.0, 0.0, 26.0, "tongue", false, way, 0.70, 1.0)
 		var eye_: Vector3 = way[6] + Vector3(0.0, 13.0, 12.0)
 		if eye_.y > SEA - 40.0:
-			put("great", "peel", 11 if e < 0.66 else (12 if e < 0.80 else 13), eye_, eye_.z + 60.0)
+			put("great", "peel", 12 if e < 0.66 else (13 if e < 0.80 else 14), eye_, eye_.z + 60.0)

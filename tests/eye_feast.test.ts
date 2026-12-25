@@ -13,7 +13,7 @@ const held = (g: string): number => man.groups[g].sheets.concat(man.groups[g].la
 test('every group is baked, picture for picture', () => {
   // (his army stands as four wrecks, `hulk`. Modelled since by tools/eye3d, with a number of pictures of their own: his wave, `surge`; no thrown water
   // and no foam by him: rings of light on the water, godot/scripts/act1/fen_water.gd; his eye as it tears, `peel`; what spills of it is drawn by the game, no longer jelly)
-  const own: Record<string, number> = { surge: 17, peel: 14 };
+  const own: Record<string, number> = { surge: 17, peel: 15 };
   for (const g of Object.keys(GROUPS).filter((q) => !['army', 'wave', 'wavelow', 'jelly', 'splash', 'spray'].includes(q) && !(q in own))) assert.equal(man.groups[g].pics.length, GROUPS[g].n, g);
   for (const g of Object.keys(own)) assert.equal(man.groups[g].pics.length, own[g], g);
   assert.equal(man.looks.n, EYES.length); assert.equal(man.teeth, TEETH); assert.equal(man.in, IN);

@@ -48,11 +48,15 @@ void fragment() {
 	COLOR = c0;
 	// (the foot is round toward us)
 	float n0 = clamp(q.x / (wide * 1.9), -1.0, 1.0), y = q.y + land * 20.0 * n0 * n0;
-	float top = q.x * q.x * 0.0085 - 9.0 + tail * fall;
-	bool off = y > len || y < top || len < 3.0;
+	float top = tail * fall - 9.0 * smoothstep(0.0, 40.0, len);
+	bool off = y > len || y < top || len < 24.0;
 	float sway = 5.0 * sin(t * 4.2 - y * 0.02) * smoothstep(0.0, 1.0, y / fall) * (1.0 - land);
 	float w = half_(y, len, land), n = (q.x - sway) / max(1.0, w), in_ = w - abs(q.x - sway);
 	if (tail > 0.0) in_ = min(in_, (y - top) * 0.6 + 2.0);
+	// (it comes up out of him as one drop, round above too, and is no wider than it is long)
+	float crown = clamp(1.0 - (y - top) / (0.62 * min(wide, 6.0 + 0.8 * len)), 0.0, 1.0);
+	w = min(w, 6.0 + 0.55 * len) * sqrt(max(0.0, 1.0 - crown * crown));
+	n = (q.x - sway) / max(1.0, w); in_ = min(in_, w - abs(q.x - sway));
 	if (off || in_ <= 0.0) {
 		if (c0.a <= 0.0) discard;
 	} else {
@@ -67,7 +71,7 @@ void fragment() {
 	float light = smoothstep(0.10, 0.62, lean_) * smoothstep(3.0, 12.0, in_);
 	float k = 0.41 + 0.09 * line + 0.34 * lean_ + light * (0.24 + 0.16 * line) + 0.12 * (1.0 - round_) - 0.10 * smoothstep(0.6, 0.0, abs(n)) - 0.14 * land * smoothstep(0.86, 1.0, y / fall);
 	// (it comes out from under his lid, in its shade)
-	k -= 0.30 * (1.0 - smoothstep(2.0, 30.0, y - top));
+	k -= 0.30 * (1.0 - smoothstep(2.0, 30.0, y - top)) * smoothstep(30.0, 80.0, len);
 	// (thin at its edge: light comes through)
 	k = mix(k, 0.74 + 0.10 * line, 1.0 - smoothstep(2.0, 10.0, in_));
 	vec3 c = AMBER[clamp(int(k * 9.0), 0, 8)];

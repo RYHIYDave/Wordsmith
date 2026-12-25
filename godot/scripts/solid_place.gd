@@ -505,13 +505,16 @@ func feast_bed(p: Array, mid: Vector2, inks: Texture2D, row: float) -> Node2D:
 	s.position = mid + Vector2(p[1][5], p[1][6])
 	var m := ShaderMaterial.new()
 	m.shader = Shader.new()
-	m.shader.code = BED if not FenWater.ON else BED.replace("if (n == 0 || r > far) discard;", "far = 1700.0 * (1.0 - dry) + 60.0 * (texture(net, vec2(atan(q.y - mid.y + 200.0, q.x - mid.x) * 0.7, 0.3)).r - 0.5); r = length((q - mid - vec2(0.0, -200.0)) * vec2(1.0, 1.75)); if (n == 0 || (dry < 0.995 && r < far) || q.y < flood) discard;") \
-			.replace("	if (r > far - 16.0) c = vec3(0.81, 0.55, 0.13);\n	else if (k > 0.84 && r > far - 420.0 + 300.0 * k && dry < 0.995) c = mix(c, vec3(0.2, 0.19, 0.36), 0.8);\n	else if (r > far - 80.0) c *= 0.6;", "	if (dry < 0.995 && r < far + 5.0) c = vec3(0.440, 0.416, 0.573);\n	else if (dry < 0.995 && r < far + 70.0) c *= 0.55;").replace("uniform float t = 0.0;", "uniform float t = 0.0;\nuniform float flood = -1e6;")
+	m.shader.code = BED if not FenWater.ON else BED_FEN
 	m.set_shader_parameter("ink", inks)
 	m.set_shader_parameter("row", int(row))
 	m.set_shader_parameter("mid", mid)
 	m.set_shader_parameter("net", sea["net"])
 	s.material = m
+	# (a little wider than it was painted: no edge of it is seen)
+	if FenWater.ON:
+		s.scale.x = 1.015
+		s.position.x = mid.x + float(p[1][5]) * 1.015
 	var all: Node2D = _deep[0]
 	all.get_parent().add_child(s)
 	all.get_parent().move_child(s, all.get_index() + 1)
@@ -540,6 +543,62 @@ void fragment() {
 	if (r > far - 16.0) c = vec3(0.81, 0.55, 0.13);
 	else if (k > 0.84 && r > far - 420.0 + 300.0 * k && dry < 0.995) c = mix(c, vec3(0.2, 0.19, 0.36), 0.8);
 	else if (r > far - 80.0) c *= 0.6;
+	COLOR = vec4(c, 1.0);
+}
+"""
+
+
+## The same with the living water (act1/fen_water.gd). THE DRY BED ENDS WHERE THE WATER DOES, dot for dot: drawn back to him, at the edge of a ring round him; coming again, at
+## the lower edge of the painted front that brings it (`front_at` its corner, `foot` how far down it reaches, column by column: tools/eye3d/pack2.py). The ring is that same
+## front, bent round. Before the edge the mud is wet and dark, a hand's breadth.
+const BED_FEN := """
+shader_type canvas_item;
+render_mode unshaded;
+uniform sampler2D ink : filter_nearest;
+uniform sampler2D net : filter_linear, repeat_enable;
+uniform sampler2D waves : filter_nearest;   // the sheet the fronts are on
+uniform sampler2D foot : filter_nearest;
+uniform int row = 0;
+uniform int wave_row = 0;
+uniform vec4 strip = vec4(0.0);             // the front whose picture the ring is, where on its sheet; no width: not there
+uniform vec2 front_at = vec2(0.0);
+uniform float which = -1.0;                 // which front brings the water back; under 0: none
+uniform vec2 mid = vec2(0.0);
+uniform float dry = 0.0;
+varying vec2 at;
+void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
+float foot_(float x, float k) { return floor(texelFetch(foot, ivec2(int(clamp(x, 0.0, 1943.0)), int(k)), 0).r * 255.0 + 0.5); }
+void fragment() {
+	int n = int(texture(TEXTURE, UV).r * 255.0 + 0.5);
+	vec2 q = floor(at);
+	if (n == 0) discard;
+	vec3 c = texelFetch(ink, ivec2(n, row), 0).rgb;
+	float ahead = 1e6;
+	if (which >= 0.0) {
+		float x = (q.x - front_at.x) / 1.05;
+		ahead = q.y - front_at.y - foot_(x, which);
+		if (ahead < 0.0) discard;
+	} else if (dry < 0.995) {
+		vec2 d = (q - mid - vec2(0.0, -200.0)) * vec2(1.0, 1.75);
+		float a = atan(d.x, d.y) / 6.2831853 + 0.5, r = length(d), far = 1700.0 * (1.0 - dry), x = floor(a * 1943.0), f = foot_(x, 0.0);
+		// (bent, it leans in and out as it does when it runs straight; where the two ends meet, behind him, they are drawn together)
+		float lean_ = mix(f, 0.5 * (f + foot_(1943.0 - x, 0.0)), smoothstep(0.90, 1.0, abs(a * 2.0 - 1.0)));
+		ahead = floor((r - far) / 1.3 - (lean_ - 100.0));
+		if (ahead < 0.0) {
+			vec2 s = vec2(x, f + ahead);
+			if (strip.z < 1.0 || s.y < 0.0) discard;
+			int w = int(texelFetch(waves, ivec2(strip.xy + min(s, strip.zw - 1.0)), 0).r * 255.0 + 0.5);
+			if (w == 0) discard;
+			c = texelFetch(ink, ivec2(w, wave_row), 0).rgb;
+			ahead = 1e6;
+		}
+	}
+	if (ahead < 40.0) {
+		// (wet: dark at the edge, torn into the mud's own grain, a few lights in it)
+		float g = texture(net, q / vec2(260.0, 120.0)).r, wide = 11.0 + 17.0 * g;
+		if (ahead < wide) c = mix(c * vec3(0.40, 0.42, 0.56), vec3(0.075, 0.078, 0.160), ahead < 3.0 ? 0.65 : 0.22);
+		else if (ahead < wide + 8.0) c *= vec3(0.70, 0.70, 0.80);
+	}
 	COLOR = vec4(c, 1.0);
 }
 """

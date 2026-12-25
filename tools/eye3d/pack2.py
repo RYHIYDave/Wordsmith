@@ -38,8 +38,13 @@ def water(man,out,raw,g,names,fps,split=False):
         for part,L in ((1,P),(-1,O)) if split else ((0,P),):
             z=halves(z0,part) if part else z0; k,q=paint(z,ROW,edge=False); a=np.zeros((*k.shape,4),np.uint8); a[...,:3]=show(k,q,z['box'],None,table(ROW),1.,rows=ROW); a[...,3]=np.where(k>0,255,0); L.append((a,int(z['box'][0]),int(z['box'][1])+SHY))
     plain(man,out,g,P,fps,O if split else None)
+    if g=='surge':          # (where each running front ends below, column by column, from its picture's top: the dry bed begins there, dot for dot)
+        import base64; F_=np.zeros((5,1944),np.uint8)
+        for i in range(5):
+            a=P[12+i][0][...,3]>0; ys=np.nonzero(a.any(1))[0].min(); xs=np.nonzero(a.any(0))[0].min(); low=np.where(a.any(0),a.shape[0]-np.argmax(a[::-1],0)-ys,0); n=min(1944,len(low)-xs); F_[i,:n]=low[xs:xs+n]; m=F_[i]>0; F_[i]=np.interp(np.arange(1944),np.nonzero(m)[0],F_[i][m])
+        man['groups'][g]['foot']=base64.b64encode(F_.tobytes()).decode()
 DO={'hulk':lambda m,o,r: own(m,o,r,'hulk',NAMES['hulk']),'wreck':lambda m,o,r: own(m,o,r,'wreck',NAMES['wreck'],12),'rim':lambda m,o,r: own(m,o,r,'rim',NAMES['rim']),'bits':lambda m,o,r: flat(m,o,r,'bits',[f'bits{i}' for i in range(6)],edge=False),'fly':lambda m,o,r: flat(m,o,r,'fly',[f'fly{i:02d}' for i in range(24)],edge=False),'drift':lambda m,o,r: flat(m,o,r,'drift',[f'drift{i:02d}' for i in range(14)],edge=False),'piece':lambda m,o,r: flat(m,o,r,'piece',[f'piece{i}' for i in range(5)],edge=False),
-    'surge':lambda m,o,r: water(m,o,r,'surge',[f'wave{k}' for k in range(12)]+[f'roll{k}' for k in range(5)],15),'bed':lambda m,o,r: flat(m,o,r,'bed',['bed'],0,.75,edge=False),'room':room,'gullet':lambda m,o,r: flat(m,o,r,'gullet',[f'gullet{i}' for i in range(5)],shift=0),'peel':lambda m,o,r: flat(m,o,r,'peel',[f'peel{i:02d}' for i in range(14)],0,.5,shift=0),'drowned':lambda m,o,r: flat(m,o,r,'drowned',[f'man{i:03d}' for i in range(250)],shift=0,lit=.09)}
+    'surge':lambda m,o,r: water(m,o,r,'surge',[f'wave{k}' for k in range(12)]+[f'roll{k}' for k in range(5)],15),'bed':lambda m,o,r: flat(m,o,r,'bed',['bed'],0,.75,edge=False),'room':room,'gullet':lambda m,o,r: flat(m,o,r,'gullet',[f'gullet{i}' for i in range(5)],shift=0),'peel':lambda m,o,r: flat(m,o,r,'peel',[f'peel{i:02d}' for i in range(15)],0,.5,shift=0),'drowned':lambda m,o,r: flat(m,o,r,'drowned',[f'man{i:03d}' for i in range(250)],shift=0,lit=.09)}
 if __name__=='__main__':
     raw,out=sys.argv[1:3]; f=f'{out}/feast.json'; man=json.load(open(f)); man['depth']=[D0,D1]
     for g in sys.argv[3:] or DO: DO[g](man,out,raw)
