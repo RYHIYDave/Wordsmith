@@ -101,6 +101,9 @@ func _film_of(C, kind: String, f: int) -> void:
 	if kind == "bookwarden":
 		await _warden_film(C, f)
 		return
+	if kind == "xbow":
+		await _xbow_film(C, f)
+		return
 	Dead2.DEAD_ANEW = true
 	var F = load("res://scripts/check_dead2_film.gd").new()
 	F.C = C
@@ -448,6 +451,83 @@ func _warden_film(C, f: int) -> void:
 	F._stop()
 	_switch("bookwarden", false)
 	print("PICKED FILM DONE bookwarden, floor %d, %.1f s, he fell at %.1f" % [f, t, fell])
+
+
+## THE CROSSBOWMAN'S FILM, in the hall's own light, clear of its near wall: he stands whole behind his shield, his bow on his shoulder; two turns of the crank, the red line, the bolt
+## down the lane the hero has just left; then the reload, and in the middle of it the hero is at him, and he falls. The screen bare; cut close (picked_film.sh CLOSE).
+func _xbow_film(C, f: int) -> void:
+	_switch("xbow", true)
+	# (no ring round the one aimed at, no sign over the songbird)
+	_m._touch.mode = "tap"
+	load("res://scripts/act3/quest1620.gd").signs_off = true
+	var F = load("res://scripts/check_dead2_film.gd").new()
+	F.C = C
+	F.M = _m
+	F.h = _h
+	F.dir = _dir
+	F.no_ring = true
+	_h.world = _m._free_near(C._wide() + Vector2(5.4, -5.0))
+	_h._place()
+	F.home = _h.world
+	_h.unhurt = false
+	_h.max_life = 4000.0
+	_h.life = 4000.0
+	F._fresh()
+	await F._for(9.0)
+	F._fresh()
+	_bare()
+	var a = F._one("xbow", _m._free_near(_h.world + Vector2(-3.8, -0.1)) - _h.world, 200.0, 621)
+	a.set_meta("row_out", true)
+	a.held_in = true
+	a._cd = 99.0
+	await F._for(2.6)
+	F._mark("floor%d" % f)
+	var iso := preload("res://scripts/iso.gd")
+	var t := 0.0
+	var fell := -1.0
+	var did := 0
+	while t < 13.0 and (fell < 0.0 or t < fell + 2.7):
+		await F._for(1.0 / 30.0)
+		t += 1.0 / 30.0
+		F._stop()
+		for d in _m.loot._drops:
+			if is_instance_valid(d["node"]):
+				d["node"].queue_free()
+		_m.loot._drops.clear()
+		if fell >= 0.0:
+			if t < fell + 0.45:
+				F._go(Vector2(1.0, 0.1))
+			continue
+		if a.dead:
+			fell = t
+			continue
+		var acting: bool = a.h2.act != null
+		var which: int = int(a.h2.act["i"]) if acting else -1
+		var since: float = float(a.h2.act["t"]) if acting else 0.0
+		a._cd = 99.0
+		if did == 0 and t > 1.5:
+			did = 1
+			a.held_in = false
+			a.h2.start_act(a, a.h2.acts(), 0, _h)
+		elif did == 1:
+			# (out of the lane once the line is held)
+			if which == 0 and since > 0.95 and since < 1.4:
+				F._go(Vector2(0.5, -1.0))
+			elif which == 1 and since > 1.35:
+				did = 2
+		elif did == 2:
+			# (to the right of him on the picture, never before him)
+			var to: Vector2 = a.world + Vector2(0.85, -0.85) - _h.world
+			if to.length() > 0.3 and a.world.distance_to(_h.world) > 1.3:
+				F._go(iso.to_screen(to.x, to.y).normalized())
+			elif which != 1 or since > 1.9:
+				a.life = minf(a.life, 4.0)
+				_h._turn((a.world - _h.world).normalized())
+				_h.auto_attack = true
+	F._mark("end")
+	F._stop()
+	_switch("xbow", false)
+	print("PICKED FILM DONE xbow, floor %d, %.1f s, he fell at %.1f" % [f, t, fell])
 
 
 ## THE GOLEM'S FILM: floor 4, he comes in out of the light with two of the dead, hauls one up and hurls it at a hero who sees the mark and runs: it bursts beside him;

@@ -1,8 +1,8 @@
 // THE CROSSBOWMAN AS HE PICKED HIM (docs/audit/2026-12-24/briefs/monsters-as-picked.md; floor 19): October's own (keep_crossbowmen.ts), PAINTED PROPERLY. His bones, his moves, his
 // times, his shield and his bow are the live game's (keep_crossbowmen_moves.ts). New is the painting (picked_solid.ts): the old king's own man: a kettle helm of cold steel, a drained
 // grey face in its shade, grey breath; a jack of undyed linen, quilted; the royal blue tabard edged in old gold, the royal swan on breast and back; a heavy crossbow of walnut and
-// steel; before him the tall blue shield with the same swan. And how he holds the bow: at rest its nose down before him, a hand at the tiller and a hand under it; its stock to his
-// shoulder, level, as he aims. The palace guards' switch, off (palace_guards.gd).
+// steel; before him the tall blue shield with the same swan. At rest the bow lies on his shoulder, its prod over the helm; as he aims its
+// stock is to his shoulder, level. The palace guards' switch, off (palace_guards.gd).
 import { CB, CB_BODY as B, PAVISE, crossbowAt, royalSwan } from './keep_crossbowmen';
 import type { Crossbow, LooseHelm, Pavise } from './keep_crossbowmen';
 import { CB_DIES, CB_PLANT, CB_RELOAD, CB_RUN, CB_SHOT, CROSSBOWMAN, HELM, LAST_BOLT, STREAK_NEAR, boltInHand, bowAtMove, loadedAt, paviseAtMove, paviseDying } from './keep_crossbowmen_moves';
@@ -19,52 +19,61 @@ import type { V3 } from './picked_solid';
 
 const MOVES: Record<string, MobMove> = { stand: CROSSBOWMAN.stand, walk: CROSSBOWMAN.walk!, attack: CROSSBOWMAN.attack, plant: CROSSBOWMAN.more!.plant as MobMove, reload: CROSSBOWMAN.more!.reload as MobMove, reel: CROSSBOWMAN.reel!, dying: CROSSBOWMAN.dying! };
 const leftOf = (way: V3): V3 => norm(cross([0, 0, 1], way), [0, 1, 0]);
-/** How much he holds it at rest (its nose down before him), 1 to 0. */
-const resting = (which: string, t: number): number => (which === 'stand' || which === 'reel' ? 1 : which === 'attack' ? 1 - step(0, 0.16, t) : which === 'reload' ? step(CB_RELOAD.laid + 0.1, CB_RELOAD.long - 0.1, t) : which === 'plant' ? step(0.2, 0.45, t) : which === 'dying' ? 1 - step(0, 0.08, t) : 0);
-/** AT REST: the butt against his right shoulder, its nose down before him past the right edge of the shield, so that one sees what he is. */
-function atRest(s: Moment['s'], draw: number): Crossbow {
-  const [cf, cl, cu] = s.chest, way = norm([0.42, -0.2, -0.88]), grip = add(s.ribs, add(mul(cf, B.ribDeep + 2.6), add(mul(cl, -8.2), mul(cu, 2))));
-  return crossbowAt({ grip, way, across: norm([0.12, 1, -0.2]) }, draw, 0);
-}
 /** Two bones to a hand: where the elbow is, toward `hint`. */
 function elbowTo(sh: V3, h: V3, hint: V3): V3 {
   const d = sub(h, sh), L = Math.max(0.1, len(d)), w = mul(d, 1 / L), a = B.upperArm, b = B.foreArm, x = clamp((a * a - b * b + L * L) / (2 * L), -a, a), y = Math.sqrt(Math.max(0, a * a - x * x)), n = norm(sub(hint, mul(w, dot(hint, w))), [0, 0, -1]);
   return add(sh, add(mul(w, x), mul(n, y)));
 }
+/** A few degrees the bow on his shoulder is turned out about it, so that its prod keeps clear of the helm: as he turns his head toward it, as he is jolted, as it goes up there and comes off. */
+function turnedOut(which: string, t: number, s: Moment['s']): number {
+  const h = (a: number, b: number, c: number, d: number): number => step(a, b, t) * (1 - step(c, d, t));
+  if (which === 'stand') return 10 * clamp((0.3 - dot(s.face[0], s.chest[1])) / 0.5);
+  if (which === 'reel') return 3 + 12 * h(0, 0.08, 0.13, 0.36);
+  if (which === 'attack') return t < 0.07 ? 3 + 18 * h(0, 0.033, 0.034, 0.066) - 3 * step(0.034, 0.066, t) : 0;
+  if (which === 'plant') return 15 * h(0.69, 0.765, 0.768, 0.8) + 3 * step(0.768, 0.8, t);
+  if (which === 'reload') return 15 * h(2.09, 2.165, 2.168, 2.2) + 3 * step(2.168, 2.2, t);
+  return which === 'dying' ? 3 * (1 - step(0, 0.05, t)) : 0;
+}
 export interface Held { bow: Crossbow; dropped: boolean; under: number; crank: number }
-/** HIM AND HIS BOW at a moment: the live game's, but for how he holds it at rest. */
+/** HIM AND HIS BOW at a moment: the live game's; at rest the bow lies on his right shoulder, its prod clear over the helm. */
 export function xbowMoment(which: string, t: number): { m: Moment; h: Held } {
-  const m = { ...momentOf(CROSSBOWMAN, MOVES[which], t), dying: which === 'dying' }, s = { ...m.s }, w = resting(which, t), was = bowAtMove(which, t, m.s, m.q);
+  const m = { ...momentOf(CROSSBOWMAN, MOVES[which], t), dying: which === 'dying' }, s = { ...m.s }, was = bowAtMove(which, t, m.s, m.q);
   // (one foot is always on the floor)
   const up = Math.min(s.heelL[2], s.toeL[2], s.heelR[2], s.toeR[2]) - 0.3;
   if (which !== 'dying' && up > 0) for (const k of ['heelL', 'toeL', 'ankleL', 'heelR', 'toeR', 'ankleR'] as const) s[k] = add(s[k], [0, 0, -up]);
   let bow = was;
-  if (w > 0) {
-    // (from there to there its nose goes round by his right, clear of the shield and of him)
-    const r = atRest(m.s, was.draw), k = w, mid = 3.2 * k * (1 - k), via = (a: V3, b: V3, c: V3): V3 => norm(add(add(mul(a, (1 - k) ** 2), mul(c, mid)), mul(b, k * k)), b), way = via(was.way, r.way, [0.25, -0.97, 0.1]);
-    bow = k >= 1 ? r : crossbowAt({ grip: add(lerp3(was.grip, r.grip, k), add(mul(s.chest[0], 17 * k * (1 - k) - (which === 'plant' ? 3.4 * step(0.3, 0.45, t) * (1 - step(0.62, 0.8, t)) : 0)), mul(s.chest[1], -9 * k * (1 - k)))), way, across: via(was.across, r.across, [0.97, 0.25, 0]) }, was.draw, 0);
-    const onGrip = len(sub(m.s.handR, was.grip)) < 2.5;
-    if (onGrip) { s.handR = bow.grip; s.elbowR = elbowTo(s.shoulderR, s.handR, lerp3(sub(m.s.elbowR, m.s.shoulderR), [-0.5, -1, -0.5], w)); }
-    // (his left shoulder comes round with it; planting the shield, that hand drives it down first)
-    const wl = which === 'plant' ? step(0.56, 0.78, t) : w;
-    s.shoulderL = add(s.shoulderL, add(mul(s.chest[0], 2.4 * wl), mul(s.chest[1], -1.2 * wl)));
-    s.handL = lerp3(m.s.handL, bow.at(4.6, -1.3), wl); s.elbowL = elbowTo(s.shoulderL, s.handL, lerp3(sub(m.s.elbowL, m.s.shoulderL), [-0.2, 1, -0.8], wl));
+  const out = turnedOut(which, t, s);
+  if (out > 0) {
+    const a = (out * TAU) / 360, rot = (v: V3): V3 => [v[0] * Math.cos(a) - v[1] * Math.sin(a), v[0] * Math.sin(a) + v[1] * Math.cos(a), v[2]], way = rot(was.way);
+    bow = crossbowAt({ grip: sub(add(was.grip, mul(was.way, 3.6)), mul(way, 3.6)), way, across: rot(was.across) }, was.draw, 0);
+    s.handR = bow.grip; s.elbowR = elbowTo(s.shoulderR, s.handR, sub(s.elbowR, s.shoulderR));
   }
   // (cranked, it is held a little higher and nearer him than October's, clear of the shield's top; as it kicks, clear of his cheek)
-  const crankAt = which === 'reload' ? 1 - w : which === 'attack' ? step(0.1, 0.18, t) * (1 - step(0.52, 0.64, t)) + step(1.7, 1.86, t) : 0, kick = which === 'attack' ? step(CB_SHOT.strike[0], CB_SHOT.hit, t) * (1 - step(1.7, 1.86, t)) : 0;
-  if (crankAt + kick > 0) {
-    const by: V3 = [-3.0 * crankAt, -2.6 * kick, 2.6 * crankAt], onIt = len(sub(s.handR, bow.grip)) < 2.6 || len(sub(s.handR, bow.handle)) < 2.6, b0 = bow;
+  const crankAt = which === 'reload' ? 1 - step(CB_RELOAD.laid + 0.06, CB_RELOAD.long - 0.14, t) : which === 'attack' ? step(0.1, 0.18, t) * (1 - step(0.52, 0.64, t)) + step(1.7, 1.86, t) : 0, kick = which === 'attack' ? step(CB_SHOT.strike[0], CB_SHOT.hit, t) * (1 - step(1.7, 1.86, t)) : 0;
+  const hump = (a: number, b: number, c: number, d: number): number => step(a, b, t) * (1 - step(c, d, t)), pass = which === 'attack' ? hump(0.54, 0.6, 0.64, 0.7) + hump(1.72, 1.8, 1.84, 1.92) : 0, wide = which === 'plant' ? hump(0.3, 0.42, 0.6, 0.72) : 0, off = which === 'plant' ? hump(0.12, 0.22, 0.3, 0.42) : 0;
+  const push: V3 = [-3.0 * crankAt + 0.8 * pass - 5 * wide + 1.5 * off, -2.6 * kick - 1.8 * pass - 8.4 * wide - 3.4 * off, 2.6 * crankAt + 1.5 * pass];
+  if (which === 'plant') {
+    // (the arm that swings the shield keeps on his own side of it)
+    const k = hump(0.225, 0.25, 0.38, 0.46), n = paviseAtMove(which, t, m.s).n;
+    if (k > 0) s.elbowL = lerp3(s.elbowL, elbowTo(s.shoulderL, s.handL, add(mul(n, -1), [0, 0, -0.5])), k);
+  }
+  if (len(push) > 0) {
+    const by = push, onIt = len(sub(s.handR, bow.grip)) < 2.6 || len(sub(s.handR, bow.handle)) < 2.6, b0 = bow;
     bow = crossbowAt({ grip: add(b0.grip, by), way: b0.way, across: b0.across }, b0.draw, 0);
     // (its crank as it was turned)
     const d = sub(bow.grip, b0.grip); bow = { ...bow, knob: add(b0.knob, d), handle: add(b0.handle, d) };
-    s.handL = add(s.handL, by); s.elbowL = elbowTo(s.shoulderL, s.handL, sub(s.elbowL, s.shoulderL));
+    // (his left hand goes with it only where it is on it)
+    const l = clamp(dot(sub(s.handL, b0.grip), b0.way), 0, CB.nose);
+    if (which !== 'plant' && len(sub(s.handL, add(b0.grip, mul(b0.way, l)))) < 4.5) { s.handL = add(s.handL, by); s.elbowL = elbowTo(s.shoulderL, s.handL, sub(s.elbowL, s.shoulderL)); }
     if (onIt) { s.handR = add(s.handR, by); s.elbowR = elbowTo(s.shoulderR, s.handR, sub(s.elbowR, s.shoulderR)); }
   }
+  // (his left hand is never farther out on the stock than his arm is long)
+  if (which === 'attack' || which === 'reload') { const l0 = dot(sub(s.handL, bow.grip), bow.way); for (let q = 0; q < 14 && l0 - q * 0.5 > 3.5 && len(sub(s.handL, s.shoulderL)) > B.upperArm + B.foreArm - 0.1; q++) s.handL = add(s.handL, mul(bow.way, -0.5)); if (len(sub(s.handL, m.s.handL)) > 0.01) s.elbowL = elbowTo(s.shoulderL, s.handL, sub(s.elbowL, s.shoulderL)); }
   let dropped = false;
   if (which === 'dying' && t >= CB_DIES.drop) {
     // (flung from his hand: turning over, it comes down on its side out to his right)
     dropped = true;
-    const at0 = CB_DIES.drop - 0.001, m0 = momentOf(CROSSBOWMAN, MOVES.dying, at0), b0 = bowAtMove('dying', at0, m0.s, m0.q), u = clamp((t - CB_DIES.drop) / 0.34), hop = clamp((t - CB_DIES.drop - 0.34) / 0.16), way1 = norm([0.62, -0.78, 0]), way = norm(lerp3(b0.way, way1, step(0, 1, u)), way1), g0 = b0.grip, land: V3 = [g0[0] + 5, g0[1] - 15, 1.9], z = g0[2] + 7 * 4 * u * (1 - u) * 0.6 + (land[2] - g0[2]) * u * u + 6 * hop * (1 - hop);
+    const at0 = CB_DIES.drop - 0.001, m0 = momentOf(CROSSBOWMAN, MOVES.dying, at0), b0 = bowAtMove('dying', at0, m0.s, m0.q), u = clamp((t - CB_DIES.drop) / 0.34), hop = clamp((t - CB_DIES.drop - 0.34) / 0.16), way1 = norm([0.62, -0.78, 0]), way = norm(lerp3(b0.way, way1, step(0, 1, u)), way1), g0 = b0.grip, land: V3 = [g0[0] + 5, g0[1] - 15, 3.3], z = g0[2] + 7 * 4 * u * (1 - u) * 0.6 + (land[2] - g0[2]) * u * u + 6 * hop * (1 - hop);
     bow = crossbowAt({ grip: [g0[0] + (land[0] - g0[0]) * u, g0[1] + (land[1] - g0[1]) * u, z], way, across: norm(lerp3(b0.across, leftOf(way1), u)) }, 0, 0);
   }
   return { m: { ...m, s }, h: { bow, dropped, under: len(sub(s.handL, bow.at(clamp(dot(sub(s.handL, bow.grip), bow.way), 3.6, 16), -1.6))), crank: len(sub(s.handR, bow.handle)) } };
@@ -144,18 +153,18 @@ function clothes(o: Figure, m: Moment, lag: V3): void {
   const thigh = (down: number, pad: number): { c: V3; u: V3; v: V3 } => { const a = lerp3(s.hipL, s.kneeL, down), b = lerp3(s.hipR, s.kneeR, down), sf = Math.abs(dot(sub(a, b), f)), sl = Math.abs(dot(sub(a, b), l)), rT = B.legR[0] * 1.1, deep = Math.max(B.pelvisDeep + 3.0, sf / 2 + rT + 1.6); return G(add(lerp3(a, b, 0.5), mul(lag, 0.8)), mul(f, (lie > 0 ? deep + (sf / 2 + rT + 0.8 - deep) * lie : deep) + pad), mul(l, Math.max(B.pelvisHalf + 2.6, sl / 2 + rT + 1.2) + pad)); };
   o.part = 'jack';
   shell(o, M.Jack, 'jack', [thigh(0.2, 0), G(add(s.pelvis, mul(hu, -1)), mul(hf, B.pelvisDeep + 2.6), mul(hl, B.pelvisHalf + 2.7)), G(waist, mul(be[0], B.waistDeep + 2.0), mul(be[1], B.waistHalf + 2.0)), G(s.ribs, mul(cf, B.ribDeep + 2.2), mul(cl, B.ribHalf + 2.2)), G(lerp3(s.ribs, s.neck, 0.72), mul(cf, B.ribDeep + 1.5), mul(cl, B.shoulderHalf + 0.9)), G(add(s.neck, mul(cu, 0.6)), mul(cf, 3.8), mul(cl, 4.4))],
-    { bump: (a) => 0.35 * Math.abs(Math.cos(a * 11)), paint: (a, z) => (Math.abs(((a * 22) % 1) - 0.5) > 0.34 ? { dk: -0.22 } : z < 1 ? { dk: -0.1 } : noise(a * 30, z * 0.5, 41) > 0.76 ? { dk: -0.08 } : null) });
+    { bump: (a) => 0.35 * Math.abs(Math.cos(a * 11)), paint: (a, z) => (Math.abs(((a * 22) % 1) - 0.5) > 0.34 ? { dk: -0.22 } : z < 1 ? { dk: -0.1 } : noise(a * 30, z * 0.5, 41) > 0.76 ? { dk: -0.08 } : null), dk: -0.14 });
   // THE TABARD
   o.part = 'tabard';
-  const tab = [thigh(0.42, 1.0), G(add(add(s.pelvis, mul(hu, -1.4)), mul(lag, 0.4)), mul(hf, B.pelvisDeep + 3.4), mul(hl, B.pelvisHalf + 3.2)), G(add(s.pelvis, mul(hu, B.waist * 0.5)), mul(be[0], B.waistDeep + 2.7), mul(be[1], B.waistHalf + 2.7)), G(s.ribs, mul(cf, B.ribDeep + 2.9), mul(cl, B.ribHalf + 2.9)), G(lerp3(s.ribs, s.neck, 0.7), mul(cf, B.ribDeep + 2.2), mul(cl, B.shoulderHalf + 1.2)), G(add(s.neck, mul(cu, 0.3)), mul(cf, 4.2), mul(cl, 4.8))];
+  const tab = [thigh(0.7, 0.8), G(add(add(s.pelvis, mul(hu, -1.4)), mul(lag, 0.4)), mul(hf, B.pelvisDeep + 3.4), mul(hl, B.pelvisHalf + 3.2)), G(add(s.pelvis, mul(hu, B.waist * 0.5)), mul(be[0], B.waistDeep + 2.7), mul(be[1], B.waistHalf + 2.7)), G(s.ribs, mul(cf, B.ribDeep + 2.9), mul(cl, B.ribHalf + 2.9)), G(lerp3(s.ribs, s.neck, 0.7), mul(cf, B.ribDeep + 2.2), mul(cl, B.shoulderHalf + 1.2)), G(add(s.neck, mul(cu, 0.3)), mul(cf, 4.2), mul(cl, 4.8))];
   const high = tab.reduce((q, r, i) => (i ? q + len(sub(r.c, tab[i - 1].c)) : 0), 0), top2 = len(sub(tab[5].c, tab[4].c)), chest = len(sub(tab[4].c, tab[3].c)), swanAt = high - top2 - chest * 0.62, half = B.ribHalf + 2.9;
   for (const k of [1, -1]) {
-    const mid = k > 0 ? 0 : 0.5, w = 0.122, fold = (a: number, z: number): number => 0.5 * step(high * 0.55, 0, z) * Math.sin(a * 9 + k + 0.7 * Math.sin(m.wind * TAU));
+    const mid = k > 0 ? 0 : 0.5, w = 0.19, fold = (a: number, z: number): number => 0.5 * step(high * 0.55, 0, z) * Math.sin(a * 9 + k + 0.7 * Math.sin(m.wind * TAU));
     const rows = shell(o, M.Blue, 'tabard', tab, { from: mid - w, to: mid + w, inside: M.Blue, bump: fold, paint: (x, z) => {
       const a = (x - mid) / w, e = (1 - Math.abs(a)) * w * TAU * half, lat = Math.sin((x - mid) * TAU) * half * k;
       if (e < 1.15 || z < 1.25) return { m: M.Gold, dk: (e < 0.35 || z < 0.35 ? -0.1 : 0.02) + (noise(z * 0.7, x * 20, 43) > 0.74 ? -0.12 : 0) };
       if (e < 1.9 || z < 2.0) return { dk: -0.14 };
-      const X = -lat * k / 5.7, Y = (z - swanAt) / 6.1;
+      const X = -lat * k / 6.4, Y = (z - swanAt) / 7;
       if (Math.abs(X) < 1 && Math.abs(Y) < 1) { if (royalSwan(X, Y)) return { m: M.Gold, dk: royalSwan(X, Y - 0.16) ? 0.06 : 0.2 }; if (royalSwan(X - 0.12, Y + 0.12)) return { dk: -0.16 }; }
       return noise(x * 40, z * 0.24, 44) > 0.7 ? { dk: -0.09 } : null;
     } });
@@ -171,18 +180,15 @@ function clothes(o: Figure, m: Moment, lag: V3): void {
   o.tube(o.piece(M.Gold, 'case', { dk: -0.05 }), [add(ct, mul(cw, 0.4)), add(ct, mul(cw, -0.8))], [2.2, 2.2], { n: 14, caps: false });
   for (let i = 0; i < 4; i++) { const a0 = add(ct, add(mul(hf, i % 2 ? 0.8 : -0.8), mul(hl, i < 2 ? 0.7 : -0.7))); o.tube(o.piece(M.Hem, 'case', { dk: 0.08 + 0.06 * (i % 2) }), [a0, add(a0, mul(cw, 3.0 + (i % 3) * 0.4))], [0.65, 0.4], { n: 5 }); }
 }
-/** AN ARM: the jack's sleeve in fat quilted rolls; a hide glove. */
+/** AN ARM: the jack's sleeve, close to it, padded in long channels from shoulder to wrist, a seam at the elbow; a hide glove. */
 function arm(o: Figure, n: 'L' | 'R', m: Moment, h: Held): void {
   const { s } = m, L = n === 'L', sh = L ? s.shoulderL : s.shoulderR, el = L ? s.elbowL : s.elbowR, hd = L ? s.handL : s.handR, [r0, r1, r2] = B.armR, fore = norm(sub(hd, el), [0, 0, -1]), [cf, cl] = s.chest, wrist = add(hd, mul(fore, -1.6)), b = h.bow;
-  const quilt = (d: number) => (u: number): { dk?: number; tone?: number } | null => { const q = ((u + d) / 4) % 1; return q < 0.3 ? { tone: 2 } : q > 0.5 && q < 0.8 ? { dk: 0.06 } : null; };
-  const rolls = (a: V3, z: V3, ra: number, rz: number): { p: V3[]; r: number[] } => { const N = 14; return { p: Array.from({ length: N + 1 }, (_, i) => lerp3(a, z, i / N)), r: Array.from({ length: N + 1 }, (_, i) => ra + (rz - ra) * (i / N) + 0.34 * Math.sin((i / N) * (len(sub(z, a)) / 4) * TAU)) }; };
+  const pad = (long: number, turn: number) => (u: number, x: number): { dk: number } | null => { const q = (x * 6 + turn) % 1; return q < 0.34 ? { dk: -0.27 } : q > 0.55 && q < 0.8 ? { dk: 0.05 } : u > long - 0.7 ? { dk: -0.12 } : noise(u * 0.35, x * 9, 49) > 0.76 ? { dk: -0.07 } : null; };
   o.part = `arm${n}`;
-  const up = rolls(sh, el, r0 * 1.32, r1 * 1.3), sl = o.piece(M.Jack, `arm${n}`, { paint: quilt(0.4) });
-  o.lump(o.piece(M.Jack, `arm${n}`), add(sh, mul(L ? cl : mul(cl, -1), 0.2)), s.chest as F3, [r0 * 1.36, r0 * 1.36, r0 * 1.3], { nu: 16, nv: 10 });
-  o.tube(sl, up.p, up.r, { n: 16 });
+  o.lump(o.piece(M.Jack, `arm${n}`, { dk: -0.18 }), sh, s.chest as F3, [r0 * 1.2, r0 * 1.2, r0 * 1.16], { nu: 16, nv: 10 });
+  o.tube(o.piece(M.Jack, `arm${n}`, { dk: -0.18, paint: pad(len(sub(el, sh)), 0.3) }), [sh, lerp3(sh, el, 0.5), el], [r0 * 1.2, r0 * 1.16, r1 * 1.18], { n: 18 });
   o.part = `fore${n}`;
-  const fo = rolls(el, lerp3(el, wrist, 0.8), r1 * 1.3, r2 * 1.34);
-  o.tube(o.piece(M.Jack, `fore${n}`, { paint: quilt(1.2) }), fo.p, fo.r, { n: 16 });
+  o.tube(o.piece(M.Jack, `fore${n}`, { dk: -0.18, paint: pad(99, 0.6) }), [el, lerp3(el, wrist, 0.4), lerp3(el, wrist, 0.8)], [r1 * 1.18, r1 * 1.16, r2 * 1.24], { n: 18 });
   o.tube(o.piece(M.Hide, `glove${n}`, { paint: (u) => (u < 0.6 ? { dk: 0.12 } : null) }), [lerp3(el, wrist, 0.7), lerp3(el, wrist, 0.86), wrist], [r2 * 1.62, r2 * 1.42, r2 * 1.18], { n: 14, caps: false });
   if (!h.dropped && !L && h.crank < 2.2) fist(o, n, b.handle, b.across, el, 0.8, 1.12, M.Hide);
   else if (!h.dropped && !L && len(sub(hd, b.grip)) < 2.6) fist(o, n, b.at(clamp(dot(sub(hd, b.grip), b.way), -3, 3), -0.1), b.way, el, 1.35, 1.12, M.Hide);

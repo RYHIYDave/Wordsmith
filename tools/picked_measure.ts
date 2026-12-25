@@ -1,6 +1,6 @@
 // A MONSTER MEASURED IN MOTION, every picture of every move (docs/audit/2026-12-24). THE GOLEM: at the foot. THE CHAMPION: do both feet stand, does
 // the sword keep clear of helm, cape and legs, is the helm nowhere wider than his shoulders, do the pieces of his end lie on the floor. Lengths: dots.
-//   node --import tsx tools/picked_measure.ts [champion | golem | firepot | minifm | orderly | bookwarden]
+//   node --import tsx tools/picked_measure.ts [champion | golem | firepot | minifm | orderly | bookwarden | xbow]
 import { CHAMPION_CLIPS, championMoment, figureAt, paintChampion } from '../src/art/champion_picked';
 import { GOLEM_CLIPS, golemAt, golemDown, golemMoment, paintGolem } from '../src/art/golem_picked';
 import { heldRag } from '../src/art/action_f4_fx';
@@ -11,6 +11,9 @@ import { MINI_CLIPS, clearOfCowl, miniMoment, minifm } from '../src/art/minifm_p
 import { ORDERLY_CLIPS, malletAt, orderly, orderlyMoment } from '../src/art/orderly_picked';
 import { WARDEN_CLIPS, flailAt, warden, wardenMoment } from '../src/art/bookwarden_picked';
 import { WB_PACE } from '../src/art/bookwardens_moves';
+import { XBOW_CLIPS, crossbowman, xbowMoment } from '../src/art/xbow_picked';
+import { CB_BODY, PAVISE } from '../src/art/keep_crossbowmen';
+import { CB_PACE, paviseAtMove } from '../src/art/keep_crossbowmen_moves';
 import { GURNEY_ORDERLY } from '../src/art/action_f11_orderly';
 import { OD_DIES } from '../src/art/orderlies_moves';
 import { POTS_DIES, slungPot } from '../src/art/act1_cultists';
@@ -274,6 +277,39 @@ function wardenIn(): void {
     line(Math.min(...far) >= 5, `the slam, held, ${t} s: the marble head stands clear of his own by ${far.map((d) => d.toFixed(0)).join(', ')} dots, side by side of the four`);
   }
 }
+/** THE CROSSBOWMAN: do his feet stand; do his bow (its stock, both arms of its prod, its stirrup), his forearms and his shield go through nothing; do his arms reach what they hold. */
+function xbowIn(only?: string): void {
+  for (const [name, c] of Object.entries(XBOW_CLIPS)) {
+    if (name === 'doze' || name === 'wake' || name === 'fly' || (only && only !== name)) continue;
+    let low = 1e9, high = -1e9, slip = 0, under = 1e9, reach = 0, was: { L?: V3; R?: V3 } = {};
+    const cut: Record<string, string[]> = {}, speed = name === 'walk' ? (CB_PACE * (32 / Math.sqrt(2 / 3))) / c.fps : 0, hit = (w: string, f: number): void => { (cut[w] ??= []).push(`${f}`); };
+    for (let f = 0; f < c.frames; f++) {
+      const t = c.at(f), o = crossbowman(c.of, t, 0), { m, h } = xbowMoment(c.of, t), s = m.s, b = h.bow, down = c.of === 'dying';
+      let nearest = 1e9;
+      for (const n of ['L', 'R'] as const) {
+        const z = Math.min(...points(o, new RegExp(`^foot${n}$`)).map((p) => p[2])), heel = n === 'L' ? s.heelL : s.heelR;
+        nearest = Math.min(nearest, z); low = Math.min(low, z);
+        if (!down && heel[2] < 0.05 && was[n]) slip = Math.max(slip, len([heel[0] - was[n]![0] + speed, heel[1] - was[n]![1], 0]));
+        was[n] = heel[2] < 0.05 ? heel : undefined;
+      }
+      if (!down) { high = Math.max(high, nearest); reach = Math.max(reach, len(sub(s.handL, s.shoulderL)), len(sub(s.handR, s.shoulderR))); }
+      under = Math.min(under, ...points(o, /^(bow|shield)$/).map((p) => p[2]));
+      for (const [part, what] of [[/^shield$/, 'his shield'], [/^helm$/, 'his helm'], [/^head$/, 'his head'], [/^leg/, 'a leg'], [/^(jack|tabard)$/, 'his coat']] as const) {
+        for (const [a, z, of] of [[b.butt, b.nose, 'the stock'], [b.prodC, b.tips[0], 'the prod'], [b.prodC, b.tips[1], 'the prod']] as const) if (pierced(o, part, a, z)) hit(`${of} goes through ${what}`, f);
+        // (from the elbow's own bend to the wrist)
+        if (!down) for (const [n, el, hand] of [['left', s.elbowL, s.handL], ['right', s.elbowR, s.handR]] as const) if (pierced(o, part, add(el, mul(norm(sub(hand, el)), 1)), add(hand, mul(norm(sub(hand, el)), -1.5)))) hit(`his ${n} forearm goes through ${what}`, f);
+      }
+      // (the shield's two edges and its middle, up and down)
+      const p = paviseAtMove(c.of, t, s);
+      for (const k of [-1, 0, 1]) for (const [part, what] of [[/^(head|helm)$/, 'his head'], [/^(leg|foot)/, 'a leg'], [/^(jack|tabard)$/, 'his coat']] as const) if (pierced(o, part, add(p.c, add(mul(p.across, k * (PAVISE.w - 1)), mul(p.up, -PAVISE.h + 1))), add(p.c, add(mul(p.across, k * (PAVISE.w - 1)), mul(p.up, PAVISE.h - 4))))) hit(`the shield goes through ${what}`, f);
+    }
+    line(low > -0.6 && (c.of === 'dying' || high < 0.9), `${name}: his feet are at the floor (lowest ${low.toFixed(2)}, highest of the lower one ${high.toFixed(2)})`);
+    if (c.of !== 'dying') line(slip < 0.45, `${name}: a foot that is down stays (it slips ${slip.toFixed(2)} dots a picture at most)`);
+    if (c.of !== 'dying') line(reach < CB_BODY.upperArm + CB_BODY.foreArm + 0.4, `${name}: his arms reach what they hold (${reach.toFixed(1)} dots at most, they are ${(CB_BODY.upperArm + CB_BODY.foreArm).toFixed(1)} long)`);
+    line(under > -1.2, `${name}: bow and shield are not under the floor (their lowest ${under.toFixed(2)})`);
+    line(!Object.keys(cut).length, `${name}: nothing goes through anything${Object.entries(cut).map(([k, v]) => `; ${k} (pictures ${[...new Set(v)].join(', ')})`).join('')}`);
+  }
+}
 /** Whether something of him stands before a skull's sockets, seen along `eye`. */
 function hidden(o: Figure, p: V3, f: V3, eye: V3, r: number): boolean {
   const a = add(add(p, mul(f, r * 1.05)), mul(eye, 0.6));
@@ -293,5 +329,6 @@ else if (who === 'firepot') firepotIn();
 else if (who === 'minifm') mini();
 else if (who === 'orderly') orderlyIn();
 else if (who === 'bookwarden') wardenIn();
+else if (who === 'xbow') xbowIn(one);
 else champion();
 console.log(`PICKED MEASURE: ${wrong} wrong`);
