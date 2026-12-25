@@ -204,6 +204,8 @@ var _aside: Array = []
 ## (called as the fight is set up, if given: the shapes' films make the player one that far on, check_boss_shapes.gd _seasoned)
 ## (a film's: he walks in to him and sees his entrance, in place of being set down before him)
 var walk_in := Callable()
+## (a film's: which way he goes now for a clever answer of his own, ZERO none: `steer(boss)`)
+var steer := Callable()
 var before_fight := Callable()
 
 
@@ -758,6 +760,13 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 				continue
 		if dl > 0.01:
 			h._turn(to.normalized())
+		if steer.is_valid():
+			var sw: Vector2 = steer.call(lead)
+			if sw != Vector2.ZERO:
+				h.auto_dir = Iso.to_screen(sw.x, sw.y).normalized() if sw != Vector2.INF else Vector2.ZERO
+				h.auto_attack = dl <= reach + tr + 2.0
+				h.auto_whirl = false
+				continue
 		var go := dl > reach + tr
 		var held_off := false
 		if good:

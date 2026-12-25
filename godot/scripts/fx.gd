@@ -485,7 +485,7 @@ func follow_shots(shots: Array, pace := 1.0) -> void:
 		var w: Array = p.get("words", [])
 		var x: float = p["x"]
 		var y: float = p["y"]
-		if w.has("power"):
+		if _has(w, "power"):
 			for i in 2:
 				if roll.call(1.0):
 					add(x + L.rnd(-0.12, 0.12), y + L.rnd(-0.12, 0.12), 10.0 + L.rnd(-2, 2), L.rnd(-0.7, 0.7), L.rnd(-0.7, 0.7), L.rnd(-12, 26), L.rnd(0.16, 0.38), L.POWER_HOT[randi() % 4], 2.0 if randf() < 0.35 else 1.0, 60.0)
@@ -1038,6 +1038,8 @@ func gust(x: float, y: float, r: float) -> void:
 ## The mark of the Power word where a hit lands: the floor cracks and glows, stone is thrown up, sparks fly, the screen
 ## kicks. `big` is an area ability (cracks out to its edge); otherwise the knock of a single hit (fx.ts powerImpact).
 func power_impact(x: float, y: float, r: float, big: bool) -> void:
+	if preload("res://scripts/bare_film.gd").ON:
+		return
 	# (one broad plate of the floor broken, in place of cracks with legs: attack_pile.gd)
 	if kit.his():
 		kit.pile("stone").broken(Vector2(x, y), r, big)
@@ -1093,7 +1095,7 @@ static func _round(v: float) -> int:
 
 
 static func _has(w, id: String) -> bool:
-	return w != null and id in w
+	return w != null and id in w and not (id == "power" and preload("res://scripts/bare_film.gd").ON)
 
 
 ## A number as the game writes it into a line (`${e.amount}`).

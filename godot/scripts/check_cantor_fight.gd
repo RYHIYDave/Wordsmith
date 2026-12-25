@@ -58,7 +58,7 @@ func _film_it() -> void:
 	Pf.h = h
 	Pf.dir = dir
 	Pf.kind = "cantor"
-	Pf.SINGERS_FIRST = int(M._arg("first")) if M._arg("first") != "" else 2
+	Pf.SINGERS_FIRST = int(M._arg("first")) if M._arg("first") != "" else (1 if Bare.ON else 2)
 	Pf.REACT = float(M._arg("react")) if M._arg("react") != "" else 0.35
 	Pf.lay = lay
 	var acts: PackedStringArray = M._arg("only_acts").split(",", false)
@@ -121,6 +121,7 @@ func _film_it() -> void:
 		M.add_child(late)
 	if Bare.ON:
 		Pf.walk_in = _walks_in
+		Pf.steer = _to_the_wall
 	seed(int(M._arg("seed")) if M._arg("seed") != "" else 8)
 	var rec: Dictionary = await Pf._fight(cls, 8, "good", float(M._arg("secs")) if M._arg("secs") != "" else 90.0)
 	print("CANTORFILM OVER %d after %.1f s, won %s, moves %s, held %.1f MB" % [Engine.get_frames_drawn(), float(rec.get("t", 0.0)), rec.get("won"), Rules.tally, _held_of(Pf._boss) / 1e6])
@@ -151,6 +152,32 @@ func _film_it() -> void:
 	box["on"] = false
 	print("CANTORFILM END %d, from %d" % [Engine.get_frames_drawn(), int(box["from"])])
 	L.write(dir + "/sounds.json")
+
+
+## THE CLEVER ANSWER TO HIS SHOUT, once in a film: as it is due he goes and stands with a wall of the gorge close behind him, and the Cantor comes after; it comes back in his own face.
+## (which way now; ZERO: nothing of the kind; INF: he stands there and waits for it)
+var _wall_at := Vector2.INF
+
+func _to_the_wall(b) -> Vector2:
+	var R = b.h2
+	if R == null or R.act != null or not R.singers.is_empty() or int(R.tally.get("own_face", [0, 0])[0]) > 0 or float(R.cds[Rules.SHOUT]) > 3.0:
+		_wall_at = Vector2.INF if R != null and R.act == null else _wall_at
+		return Vector2.ZERO
+	var F = Fx.of(b)
+	if _wall_at == Vector2.INF:
+		var best := INF
+		for i in 24:
+			var f := Vector2.from_angle(TAU * i / 24.0)
+			var wall: float = F.wall_from(F.mid, f, 12.0)
+			if wall == INF or wall < 2.0:
+				continue
+			var at: Vector2 = F.mid + f * (wall - 1.3)
+			if M.map.fits(at.x, at.y, 0.4) and at.distance_to(h.world) < best:
+				best = at.distance_to(h.world)
+				_wall_at = at
+	if _wall_at == Vector2.INF:
+		return Vector2.ZERO
+	return Vector2.INF if h.world.distance_to(_wall_at) < 0.3 else _wall_at - h.world
 
 
 ## He comes in by the way one comes, and his entrance plays (its own rules set it off).

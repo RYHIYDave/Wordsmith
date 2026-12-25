@@ -732,7 +732,7 @@ class Scene extends Node:
 		# (it breaks round the hero: what runs before them comes no higher than their feet)
 		var h = m.cine.hero if m.cine != null else null
 		if on == _air and h != null and is_instance_valid(h) and absf(p.x - run.x * long * 0.5 - h.position.x) < absf(run.x) * long * 0.5 + 24.0:
-			var room := minf(p.y, p.y - run.y * long) - h.position.y - 1.0
+			var room: float = minf(p.y, p.y - run.y * long) - h.position.y - 1.0
 			if room < 2.0:
 				return
 			high = minf(high, room)
