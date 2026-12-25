@@ -705,7 +705,7 @@ func _signs() -> void:
 				# (of the cross: its second)
 				if q[0] == "cross" and float(boss.h2.act["t"]) < 0.85:
 					continue
-				if shot < 3 and k >= AT[shot] and k < 1.0:
+				if shot < 3 and k >= AT[shot] - (0.06 if shot == 2 else 0.0) and k < 1.0:
 					await _snap("%s_%s_%d" % ["dark" if dark else "light", q[0], roundi(AT[shot] * 100)])
 					if M._arg("talk") == "1":
 						var sm = boss._sprite.material

@@ -453,8 +453,9 @@ func _warns() -> Vector4:
 		return Vector4.ZERO
 	var a: Dictionary = m.h2.acts()[A["i"]]
 	var which: float = {"cens:flood": 1.0, "cens:hush": 2.0}.get(str(a["id"]), 0.0)
+	# (and for the moment between his blow and the wave's own first step: the hall was light again for one picture)
 	var k := float(A["t"]) / float(a["hit"])
-	return Vector4(m.world.x, m.world.y, k, which) if which > 0.0 and k < 1.0 else Vector4.ZERO
+	return Vector4(m.world.x, m.world.y, minf(k, 1.0), which) if which > 0.0 and float(A["t"]) < float(a["hit"]) + 0.12 else Vector4.ZERO
 
 
 ## BOTH IN THE PICTURE, always (IN THE LIGHT; hero.gd look_want): the hero and he, whole, the brush over his head too; the picture goes to one side as little as it must, and further off
