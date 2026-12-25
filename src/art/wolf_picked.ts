@@ -28,7 +28,7 @@ const L0 = listOf(INKS);
 /** Its colours: fog going thin is seen through. */
 export const LIST = { ...L0, pal: L0.pal.map((c, i) => (i < 3 ? c : [c[0], c[1], c[2], THIN[L0.names[Math.floor((i - 3) / 7)]] ?? 255]) as readonly [number, number, number, number]) };
 export const inkOf = LIST.ink;
-const SEAM = inkOf('ink', 0), TAU = Math.PI * 2, VEIL = 2.5, HAZE = 4.5;
+const SEAM = inkOf('ink', 0), TAU = Math.PI * 2, VEIL = 4.5, HAZE = 6;
 const sideFar = (l: number): number => (l > 0 ? 1 : -1);
 /** Its four sides, as December's wolf has them (wolf2_art.ts WF_SIDES), as turns of its own body to its left. */
 export const TURNS = [0, 90, -90, 180] as const;
@@ -77,7 +77,7 @@ export function paintWolf(g: Ghost, side: number): Painted & { eyes: { p: readon
   const cp = Math.cos(P.pitch * D), sp = Math.sin(P.pitch * D), base = 24 + P.lift - P.crouch * 6, long = 1 + P.stretch * 0.22 - P.crouch * 0.12;
   const own = (p: V3): V3 => { const a = d3(p, fr.F) - P.ahead, b = p[2] - base; return [(a * cp + b * sp) / long, d3(p, fr.L), 24 - a * sp + b * cp]; };
   // HOW THICK IT IS at a place of its own body: whole over head, ruff and chest; torn toward the haunch and under the belly
-  const thick = (q: V3): number => (g.bare ? 9 : 1.2 - 0.86 * step(6, -14, q[0]) - 0.3 * step(20, 14, q[2]) * step(12, 4, q[0]) - tear * (dying ? 1.5 : 1.3) + 0.35 * whole);
+  const thick = (q: V3): number => (g.bare ? 9 : 1.2 - 0.85 * step(5, -9, q[0]) - 0.3 * step(20, 14, q[2]) * step(12, 4, q[0]) - tear * (dying ? 1.5 : 1.3) + 0.35 * whole);
   const sideL = d3(fr.L, st.eye);
   const hits: Hit[] = [], dr = sculptWolf('front', P, yaw, size, (h) => { hits.push({ ...h }); }), field = LAST.sc ? new Field(LAST.sc) : null, eyeAt = S0, dots = new Map<string, Given[]>(), at0 = new Map<number, Hit>();
   for (const h of hits) { const k = h.y * size.w + h.x, was = at0.get(k); if (!was || st.near(h.p) >= st.near(was.p)) at0.set(k, h); }
@@ -88,9 +88,9 @@ export function paintWolf(g: Ghost, side: number): Painted & { eyes: { p: readon
     if (h.prim.piece === 'fang') look = dying && gone > 0.55 ? null : { s: 'bone', o: 1.6 };
     else if (h.prim.piece === 'maw') look = dying && tear > 0.35 ? null : { s: 'gum', o: -0.8 };
     else {
-      const foreleg = /^leg[01]$/.test(h.prim.piece), nearHind = h.prim.piece === (sideL > 0 ? 'leg2' : 'leg3'), near = Math.min(...eyes3.map((e) => Math.hypot(...sub(h.p, e)))), limb = tag === 'leg' || tag === 'shin' || tag === 'tail';
+      const foreleg = /^leg[01]$/.test(h.prim.piece), near = Math.min(...eyes3.map((e) => Math.hypot(...sub(h.p, e)))), limb = tag === 'leg' || tag === 'shin' || tag === 'tail';
       const n = head ? 0.5 + 1.3 * noise(q[0] * 0.35, q[1] * 0.35, q[2] * 0.35) : 0.5 + 1.55 * pour(-q[0] * 0.25, q[2] * 0.36, Math.abs(q[1]) * 0.1, ch, 1) + 0.3 * pour(-q[0] * 0.4, q[2] * 0.6, 3, ch, 2);
-      const k = (head ? 1.6 - tear * (dying ? 2.1 : 0.35) + 0.4 * whole : thick(q) - (limb && !g.bare ? (tag === 'leg' ? 0.1 : 0.34) * (1 - whole) : 0) + (dying && tear > 0.05 ? 0 : foreleg ? 1.2 : nearHind && tag === 'leg' ? 0.8 : (tag === 'haunch' || tag === 'waist') && q[1] * sideL > 0 && q[2] < 27 ? 0.42 : 0)) - n;
+      const k = (head ? 1.6 - tear * (dying ? 2.1 : 0.35) + 0.4 * whole : thick(q) - (limb && !g.bare ? (tag === 'leg' ? 0.1 : 0.34) * (1 - whole) : 0) + (dying && tear > 0.05 ? 0 : foreleg ? 1.2 : /^leg[23]$/.test(h.prim.piece) && !g.bare ? -2 : 0)) - n;
       if (k >= 0) {
         const l = lock(-q[0] * (mane ? 0.2 : 0.15) - 0.05 * q[2], (a / TAU) * (mane ? 9 : 7) + 20, 3), drift = pour(-q[0] * 0.13 + q[2] * 0.05, q[2] * 0.4, q[1] * 0.2, ch, 5);
         if (tag === 'nose' || near < 2.5 || h.prim.piece === 'eye') look = { s: 'deep', o: 0.1 };
