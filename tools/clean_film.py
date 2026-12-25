@@ -11,7 +11,7 @@ common = ['-ss', f'{A / 30:.3f}', '-t', f'{(B - A) / 30:.3f}', '-i', f'{raw}/f.a
 rate = os.environ.get('RATE', '1150k')
 # (its sound at about -17 LUFS, no peak over -1 dB)
 m = subprocess.run(['ffmpeg', '-nostdin', *common, '-af', 'ebur128', '-vn', '-f', 'null', '-'], capture_output=True, text=True).stderr
-loud = float(re.findall(r'I:\s+(-?[\d.]+) LUFS', m)[-1]); level = ['-af', f'volume={float(os.environ.get("LUFS", "-17")) - loud:.2f}dB,alimiter=limit=0.84:level=0:attack=2:release=60']
+loud = float(re.findall(r'I:\s+(-?[\d.]+) LUFS', m)[-1]); level = ['-af', f'volume={float(os.environ.get("LUFS", "-17")) - loud:.2f}dB,alimiter=limit=0.72:level=0:attack=2:release=60']
 print(f'{loud} LUFS as it was')
 for p in (1, 2):
     run('ffmpeg', '-nostdin', '-v', 'error', '-y', *common, '-vf', size, '-c:v', 'libx264', '-preset', 'medium', '-b:v', rate, '-maxrate', '2600k', '-bufsize', '5200k', '-pix_fmt', 'yuv420p', '-pass', str(p), '-passlogfile', f'{raw}/p',

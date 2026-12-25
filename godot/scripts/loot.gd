@@ -1739,7 +1739,8 @@ func _word(at: Vector2, w: String, just_there := false) -> void:
 
 ## Never into a cut in the ground that will close: beside it (floor 13's two).
 func _off_cut(at: Vector2) -> Vector2:
-	if main == null or main.map == null or main.map.keep_off == null or not main.map.keep_off.call(at.x, at.y, 0.3):
+	# (theirs alone: floor 10's gate keeps only its monsters off, not what is dropped)
+	if main == null or main.map == null or main.map.keep_off == null or main.map.keep_off.get_method() != &"_off_it" or not main.map.keep_off.call(at.x, at.y, 0.3):
 		return at
 	for i in 24:
 		var q := at + Vector2.from_angle(i * 2.4) * (0.5 + 0.12 * i)
