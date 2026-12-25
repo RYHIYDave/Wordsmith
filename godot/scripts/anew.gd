@@ -83,6 +83,11 @@ static func flags(arg: Callable) -> void:
 ## floor painted anew that it was made in, where it needs one. Each stays its own: its flag said (`--stagintro=0`, `--placesanew=`) is kept as said.
 ## For a switch turned in the running game: `new_fights([...])`, before his floor is made. (LEFT AND RIGHT, facings.gd TRUE_HAND, is on for all.)
 static var NEW_FIGHTS := false
+## THE FINISHED ONES (25 Dec 2026): the only fights the test page turns on, body, moves and entrance (`--newfights=done`, test_page.gd); every other boss is the game's of today,
+## in the new halls too. A fight that has its yes: ONE WORD MORE HERE. The testers' boss list goes by it too (boss_door.gd).
+const DONE := ["warden", "headsman", "stoker", "chained", "amalgam", "unfinished", "queen", "stag", "princess", "king", "moth"]
+## (those that are on in this start of the game)
+static var on_now: Array = []
 ## A fight more is a line here: [its flag, its script, its switch] each, and `hall`: the floor painted anew it stands in.
 const FIGHTS := {
 	"warden": {"on": [["wardenanew", "act1/warden_anew", "WARDEN_ANEW"], ["wardenanewintro", "boss_cines/warden_anew", "WARDEN_ANEW_INTRO"]], "hall": 1},
@@ -115,7 +120,12 @@ const FIGHTS := {
 
 ## Whether `m` is the boss of one of the new fights, its switch on.
 static func fight_name(m, turnkey := false) -> String:
-	return "turnkey" if turnkey else str({"gking": "king", "scraper": "pair", "quill": "pair", "wsboss": "wordsmith", "mistwolf": "wolf", "warchief": "chieftain"}.get(m.kind, m.kind))
+	return "turnkey" if turnkey else fight_of(str(m.kind))
+
+
+## The name in FIGHTS of the boss `kind`.
+static func fight_of(kind: String) -> String:
+	return str({"gking": "king", "scraper": "pair", "quill": "pair", "wsboss": "wordsmith", "mistwolf": "wolf", "warchief": "chieftain"}.get(kind, kind))
 
 
 static func new_fight(m, turnkey := false) -> bool:
@@ -128,7 +138,10 @@ static func new_fight(m, turnkey := false) -> bool:
 ## (main.gd, once every other switch is read)
 static func fights_flag(arg: Callable) -> void:
 	var said: String = arg.call("newfights")
-	if said != "" and said != "0" and said != "1":
+	if said == "done":
+		NEW_FIGHTS = true
+		new_fights(DONE, true, arg)
+	elif said != "" and said != "0" and said != "1":
 		new_fights(Array(said.split(",", false)), true, arg)
 	elif said == "1" or (NEW_FIGHTS and said != "0"):
 		NEW_FIGHTS = true
@@ -141,6 +154,9 @@ static func new_fights(names: Array, to := true, arg := Callable()) -> void:
 		if not FIGHTS.has(str(n)):
 			push_error("newfights: no fight is called %s (%s)" % [n, ", ".join(FIGHTS.keys())])
 			continue
+		on_now.erase(str(n))
+		if to:
+			on_now.append(str(n))
 		var F: Dictionary = FIGHTS[str(n)]
 		for w in F["on"]:
 			if not arg.is_valid() or arg.call(w[0]) == "":

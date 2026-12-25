@@ -758,8 +758,8 @@ static func bosses_lay(p) -> Dictionary:
 	y += 8.0
 	var foot: float = e[2] - S.THUMB
 	var hw := minf(230.0, (x1 - x0) * 0.18)
-	var bh := minf(S.THUMB + 10.0, floorf((foot - 8.0 - y) / Door.ROWS.size()) - 4.0)
-	for r in Door.ROWS:
+	var bh := minf(S.THUMB + 10.0, floorf((foot - 8.0 - y) / Door.rows().size()) - 4.0)
+	for r in Door.rows():
 		out["heads"].append([r[0], Vector2(x0, y), hw - 12.0, bh])
 		var bw := minf(190.0, floorf((x1 - x0 - hw + 5.0) / (r[1] as Array).size()))
 		for i in (r[1] as Array).size():
