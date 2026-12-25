@@ -693,12 +693,19 @@ func _stand(dt: float) -> void:
 	_stand_t += dt
 	if boss.life < boss.max_life * 0.12:
 		boss.life = boss.max_life * 0.12
+	# (`--lifeat=0.45`: his life put there three seconds after the hero is set down)
+	if M._arg("lifeat") != "" and _stand_t > 3.0 and _stand_t - dt <= 3.0:
+		boss.life = boss.max_life * float(M._arg("lifeat"))
 	var secs := float(M._arg("standsecs")) if M._arg("standsecs") != "" else 14.0
 	if h.world.distance_to(_spots[_stand_i]) > 0.6:
-		# (thrown or dragged off it: back to it)
+		# (thrown or dragged off it: back to it; `--letgo=1`: left where he was thrown, and it is said)
 		_spot_seen["thrown"] = int(_spot_seen.get("thrown", 0)) + 1
-		h.world = _spots[_stand_i]
-		h._place()
+		if M._arg("letgo") != "":
+			if _spot_seen["thrown"] == 1:
+				print("RANGEDTHROWN at %.1f s from %s to %s, the boss at %s, does %s" % [_stand_t, _spots[_stand_i], h.world, boss.world, _raw()[1]])
+		else:
+			h.world = _spots[_stand_i]
+			h._place()
 	if _hot(h.world):
 		_spot_seen["hot"] = float(_spot_seen.get("hot", 0.0)) + dt
 	if int(_stand_t / 5.0) != int((_stand_t - dt) / 5.0):
@@ -855,6 +862,10 @@ func _peek(n: int) -> void:
 	var im: Image = M.get_viewport().get_texture().get_image()
 	im.resize(im.get_width() / 2, im.get_height() / 2, Image.INTERPOLATE_LANCZOS)
 	im.save_jpg("%s/peek_%s_%s_%03d.jpg" % [dir, kind, h.cls, n], 0.85)
+	# (what it shows of him: whether he is drawn, and whether his tile is one the hero sees)
+	if is_instance_valid(boss) and M.sight != null:
+		var i: int = floori(boss.world.y) * M.map.w + floori(boss.world.x)
+		print("RANGEDPEEK %03d he does %s at %s, %.1f off; drawn %s, his tile seen %s, all seen %s" % [n, _raw()[1], boss.world, h.world.distance_to(boss.world), boss.visible, i >= 0 and i < M.sight.visible_now.size() and M.sight.visible_now[i] == 1, M.sight.all])
 
 
 ## (a picture of each move that strikes a place on the floor, at half its warning)

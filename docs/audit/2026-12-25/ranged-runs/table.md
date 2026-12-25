@@ -1,6 +1,6 @@
 # The twelve finished bosses, fought from far: the table
 
-Nothing in the game is mended yet. This is what was measured, and what I would change.
+When this was measured nothing in the game was mended. This is what was measured, and what I would change.
 
 **In one breath.** From six to eight tiles off, nobody falls to any of the twelve: 0 of 144 fights. Eleven of them do reach him there, some too surely.
 Five answer distance too little: the **Stag** (can be left outside his own wood for good), the **King** (dead in 22 to 29 s),
@@ -98,7 +98,7 @@ My own up-close hand, Warrior and Brawler, fell more often than the join's: Head
 - **Moth.** Nothing needed for reach.
   In the third act a pale light behind her, so that the swarm is not black on black.
 
-## 5. Faults of the game, found on the way (not mended)
+## 5. Faults of the game, found on the way (all three mended since, a commit each)
 
 1. **The Headsman is not drawn** while he runs along the far wall or sits on the scaffold and the hero is far: `sight.gd` hides whoever stands on a tile the hero does not see.
    Mend: `seen_by` in `headsman_fight.gd`, as the Warden and the Unfinished have. Last picture of `signs_headsman.jpg`.
