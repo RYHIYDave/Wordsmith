@@ -4,6 +4,8 @@
 ##   `--what=sides`  blade and torn cloth side by side: `--pose=snap|scour|stab` from six ways it may face (two of them midway between two of its painted
 ##     sides, the worst there is), some ten pictures a second round the blow; cut to what is round it: sides_<move>_<way>_<n>.png
 ##   `--what=bare`   the hall with nobody in it, from nine places (tools/pair_fight_drawn.ts paints over them)
+##   `--what=signs`  the ground each move marks, against the ground it strikes: a picture at half its warning (sign_<move>.png), and the hero set down at random within a tile of the mark's rim, in
+##     and out of it, `--tries=40` times a move, the move played: is he struck where it is marked, and only there (faster with --headless and `--pictures=0`)
 ##   `--what=fight`  a real fight, all three lives real, the hero played by `_play`: `--secs=70`. Prints PAIRFIGHT lines. For a film: `--frames=<dir>` keeps
 ##     every picture as the phone shows it, the sound from --write-movie. `--hold=1`: neither falls before each of their moves has been seen
 extends RefCounted
@@ -77,6 +79,8 @@ func run(main, hero, d: String) -> void:
 			await _sides()
 		"cuts":
 			await _cuts()
+		"signs":
+			await _signs()
 		"fight":
 			await _fight()
 		_:
@@ -413,6 +417,105 @@ func _cuts() -> void:
 			if _from_cut(D, q) < D.SEAM_HALF or not M.map.walkable(floori(q.x), floori(q.y)):
 				bad += 1
 	print("CUTS dropped into it %d: %d lie in it" % [n2, bad])
+
+
+## [move, whose, how far before it the hero stands for the picture, armed with the other's tool]
+const SIGNED := [["scraper:snipl", "scraper", 2.6, false], ["scraper:snipr", "scraper", 2.6, false], ["scraper:rip", "scraper", 5.0, false], ["scraper:jab", "scraper", 3.2, true], ["scraper:lance", "scraper", 6.0, true],
+	["quill:stab", "quill", 2.4, false], ["quill:pin", "quill", 2.0, false], ["quill:hem", "quill", 3.4, false], ["quill:swing", "quill", 2.4, true], ["quill:whirl", "quill", 2.2, true]]
+
+func _signs() -> void:
+	await _still()
+	var D = boss.h2.duet
+	h.unhurt = false
+	h.practice = true
+	var pictures: bool = M._arg("pictures") != "0"
+	var R := RandomNumberGenerator.new()
+	R.seed = 11
+	for q in SIGNED:
+		if M._arg("pose") != "" and M._arg("pose") != str(q[0]).get_slice(":", 1):
+			continue
+		var m = boss if q[1] == "scraper" else quill
+		var o = quill if q[1] == "scraper" else boss
+		var u: Vector2 = Pair.Facings.axis(m.art, Vector2(0.7071, -0.7071))
+		var tries := int(_arg_or("tries", 40.0))
+		var n := {"in_hit": 0, "in_missed": 0, "out_hit": 0, "out_missed": 0}
+		var worst := 0.0
+		for i in tries + (1 if pictures else 0):
+			var pose: bool = pictures and i == 0
+			var acts: Array = m.h2.acts()
+			var hit := 0.0
+			for a in acts:
+				if a["id"] == q[0]:
+					hit = float(a["hit"])
+			m.h2.armed = q[3]
+			m.h2.act = null
+			m.world = home - u * 2.0
+			o.world = home + Vector2(-5.5, -5.5)
+			D._net = {"u": u, "a": m.world, "far": 5.0, "pace": 5.6, "gone": 0.0}
+			h.world = m.world + u * float(q[2])
+			h._place()
+			h.life = h.max_life
+			h.barrier = h.max_barrier
+			for k in 3:
+				_calm()
+				D.at = ""
+				await M.get_tree().process_frame
+			m.world = home - u * 2.0
+			m.h2.begin(m, q[0], h, u)
+			if q[0] == "scraper:rip":
+				D.at = "rip"
+			if q[0] == "scraper:lance":
+				m.h2._far = 5.0
+			# (all the ground it marks before it strikes: the row of holes has as many marks as holes)
+			var marked: Array = D.signs()
+			if q[0] == "quill:hem":
+				marked = []
+				for j in m.h2.STITCHES:
+					marked.append([D._round(m.world + u * (m.h2.HEM_AHEAD + m.h2.HEM_PACE * (m.h2.EACH * j + 0.14)), 0.42 + 0.3), 1.0, "sewn"])
+			var spot: Vector2 = h.world
+			if not pose:
+				var on: PackedVector2Array = marked[R.randi() % marked.size()][0]
+				var e := R.randi() % on.size()
+				spot = on[e].lerp(on[(e + 1) % on.size()], R.randf()) + Vector2.from_angle(R.randf() * TAU) * R.randf_range(0.05, 1.0)
+			var inside := marked.any(func(x): return Geometry2D.is_point_in_polygon(spot, x[0]))
+			var struck := false
+			var shot := false
+			h.blow_log = []
+			var w := 0.0
+			while w < 4.0 and m.h2.act != null and m.h2.doing() == q[0]:
+				h.world = spot
+				h._invuln = 0.0
+				h._knock_t = 0.0
+				_calm()
+				await M.get_tree().process_frame
+				w += M.get_process_delta_time()
+				struck = struck or not h.blow_log.is_empty()
+				if q[0] == "quill:pin" and D.told.size() > 0 and str(D.told.back()) == "shadow sewn down":
+					struck = true
+				if pose and not shot and m.h2.act != null and float(m.h2.act["t"]) >= hit * 0.5:
+					shot = true
+					await _snap("sign_" + str(q[0]).replace(":", "_"))
+			if q[0] == "quill:pin":
+				# (what counts there is where his shadow's middle lies)
+				inside = marked.any(func(x): return Geometry2D.is_point_in_polygon(spot + D.SHADOW, x[0]))
+				D.told.clear()
+				D.pin = {}
+			D.hem = {}
+			D.seam = {}
+			D.at = ""
+			D._over(9.0)
+			if not pose:
+				var key := ("in_" if inside else "out_") + ("hit" if struck else "missed")
+				n[key] += 1
+				if inside != struck:
+					var off := INF
+					for x in marked:
+						for j in x[0].size():
+							off = minf(off, Geometry2D.get_closest_point_to_segment(spot + (D.SHADOW if q[0] == "quill:pin" else Vector2.ZERO), x[0][j], x[0][(j + 1) % x[0].size()]).distance_to(spot + (D.SHADOW if q[0] == "quill:pin" else Vector2.ZERO)))
+					worst = maxf(worst, off)
+		if tries > 0:
+			print("SIGNS %-16s stood in the mark: struck %d, not %d; stood out of it: struck %d, not %d; where the two differ, at most %.2f tiles from its rim" % [q[0], n["in_hit"], n["in_missed"], n["out_hit"], n["out_missed"], worst])
+	print("SIGNS done")
 
 
 func sa_still(D) -> void:

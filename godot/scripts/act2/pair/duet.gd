@@ -8,6 +8,8 @@
 ##   THE NET: each takes an end of a sheet and they run at him with it. It is patched in one place, and there it is thin: through there he goes free, and
 ##     they run into each other and lie tied up in it. Anywhere else it takes him along, wraps him and throws him.
 ##   After every second blow they change places round him. No great move again within 14 s.
+##   WHERE IT WILL STRIKE is seen on the ground for the whole of the wind-up (`sign_of`, `_Marks._sign`): the ground of just that place goes dark, his frayed along its rim like the ground he
+##     cuts, hers with her thread laid round it; the rim is pink and grows, and burns gold in the last quarter.
 ##   THE ONE WHO KEEPS HIS DISTANCE (`_comes_after`): neither walks after him for long: the Scraper runs at him and snips, the Quill comes over with a few wingbeats, one after the other.
 extends RefCounted
 
@@ -1715,6 +1717,138 @@ func _sound(name: String, db := 0.0) -> void:
 		mgr.sfx.last_player.pitch_scale = s[2]
 
 
+# --- WHERE IT WILL STRIKE ---
+
+## The very ground a move will strike (a hero whose middle stands outside it is not touched), as an outline on the floor's plane, and how far on its wind-up is, 0 to 1:
+## [[outline, k, whose hand: "cut" or "sewn"], ...]. Made of the numbers the blow itself is reckoned with.
+func signs() -> Array:
+	var out: Array = []
+	var HR := A1.HERO_R
+	if at == "falls":
+		out.append([_round(_target, SHEET_R), clampf(t / SHEET_FLIES, 0.0, 1.0), "sheet"])
+	if at == "to_rip" and _net.has("a"):
+		# (he runs to where he begins it: the ground is scored already)
+		var u: Vector2 = _net["u"]
+		out.append([_lane(_net["a"], u, 0.6, 3.9 + float(_net["far"]), 0.62 + HR), clampf(0.12 + 0.2 * t, 0.0, 0.42), "cut"])
+	for m in [sa, ql]:
+		if not up(m) or m.h2.act == null:
+			continue
+		var id: String = m.h2.doing()
+		var a: float = m.h2.act["t"]
+		var u: Vector2 = m.face
+		var l := left(u)
+		var o: Vector2 = m.world
+		match id:
+			"scraper:snipl", "scraper:snipr":
+				if a < m.h2.HIT:
+					var s: float = m.h2.side()
+					out.append([_rod(o + u * m.h2.BLADE[0].x + l * m.h2.BLADE[0].y * s, o + u * m.h2.BLADE[1].x + l * m.h2.BLADE[1].y * s, m.h2.WIDE + HR), a / m.h2.HIT, "cut"])
+			"scraper:jab":
+				if a < m.h2.JAB_HIT:
+					out.append([_rod(o + u * m.h2.JAB_BLADE[0].x + l * m.h2.JAB_BLADE[0].y, o + u * m.h2.JAB_BLADE[1].x + l * m.h2.JAB_BLADE[1].y, 0.3 + HR), a / m.h2.JAB_HIT, "sewn"])
+			"scraper:lance":
+				# (as he runs what lies behind him is free again)
+				out.append([_lane(o, u, -0.6, 4.0 + float(m.h2._far) - float(m.h2._ran), 0.55 + HR), minf(1.0, a / 0.7), "sewn"])
+			"scraper:rip":
+				if _net.has("far"):
+					out.append([_lane(o, u, 0.6, 3.9 + float(_net["far"]) - float(_net["gone"]), 0.62 + HR), minf(1.0, 0.42 + 0.58 * a / 0.5), "cut"])
+			"quill:stab":
+				if a < 0.6:
+					out.append([_round(o + u * m.h2.STAB_AT, m.h2.STAB_R + HR * 0.5), a / 0.6, "sewn"])
+			"quill:pin":
+				if a < 0.6:
+					# (the needle is for his shadow: it is caught if its middle lies in here)
+					out.append([_round(o + u * m.h2.STAB_AT, 0.85), a / 0.6, "sewn"])
+			"quill:hem":
+				# (the holes to come, one after another along the row)
+				for i in m.h2.STITCHES:
+					var at_: float = 0.45 + m.h2.EACH * i + 0.14
+					if a < at_ and at_ - a < 1.1:
+						var go: float = m.h2.HEM_PACE * (at_ - maxf(a, 0.45))
+						out.append([_round(o + u * (m.h2.HEM_AHEAD + go), 0.42 + HR), clampf(1.0 - (at_ - a) / 1.1, 0.0, 1.0), "sewn"])
+			"quill:swing":
+				if a < 0.5:
+					out.append([_fan(o, u, l, -1.45, 1.5, m.h2.SWING_FAR + HR), a / 0.5, "cut"])
+			"quill:whirl":
+				if a < 2.2:
+					out.append([_round(o, 2.5), minf(1.0, a / 0.5), "cut"])
+	if at in ["to_net", "net"] and _net.has("u") and int(_net["done"]) == 0:
+		out.append_array(_net_signs())
+	return out
+
+
+## The net's: the ground it will be run over, but for the strip its patch comes along: there one goes through.
+func _net_signs() -> Array:
+	var u: Vector2 = _net["u"]
+	var l := left(u)
+	var a: Vector2
+	var b: Vector2
+	var k := clampf(t / 2.0, 0.05, 0.25)
+	var gone := 0.0
+	if at == "net":
+		if not up(sa) or not up(ql) or sa.h2.act == null or ql.h2.act == null:
+			return []
+		var e := net_ends()
+		a = Vector2(e[0].x, e[0].y)
+		b = Vector2(e[1].x, e[1].y)
+		k = 0.25 + 0.75 * clampf(t / NET_TAUT, 0.0, 1.0)
+		gone = float(_net["gone"])
+	else:
+		# (where their ends will be, once they stand)
+		var P: Vector3 = At.CLAW_NET[0]
+		var Q: Vector3 = At.POINT_NET[0]
+		a = (_net["s"] as Vector2) + u * P.x + l * P.y
+		b = (_net["q"] as Vector2) + u * Q.x + l * Q.y
+	var way := (b - a).normalized()
+	var long := a.distance_to(b)
+	var far: float = float(_net["far"]) - gone
+	var c := long / 2.0 + float(_net["patch"])
+	var out: Array = []
+	for s in [[-0.02 * long, c - PATCH_HALF], [c + PATCH_HALF, 1.02 * long]]:
+		if s[1] - s[0] > 0.15:
+			var p0: Vector2 = a + way * float(s[0]) - u * 0.2
+			var p1: Vector2 = a + way * float(s[1]) - u * 0.2
+			out.append([PackedVector2Array([p0, p0 + u * (far + 0.4), p1 + u * (far + 0.4), p1]), k, "net"])
+	return out
+
+
+static func _round(c: Vector2, r: float) -> PackedVector2Array:
+	var P := PackedVector2Array()
+	for i in 32:
+		P.append(c + Vector2.from_angle(i * TAU / 32.0) * r)
+	return P
+
+
+## (all that is nearer than `r` to the line from `a` to `b`)
+static func _rod(a: Vector2, b: Vector2, r: float) -> PackedVector2Array:
+	var w := (b - a).angle()
+	var P := PackedVector2Array()
+	for i in 15:
+		P.append(b + Vector2.from_angle(w - PI / 2.0 + PI * i / 14.0) * r)
+	for i in 15:
+		P.append(a + Vector2.from_angle(w + PI / 2.0 + PI * i / 14.0) * r)
+	return P
+
+
+static func _lane(o: Vector2, u: Vector2, from: float, to: float, half: float) -> PackedVector2Array:
+	var l := left(u)
+	var P := PackedVector2Array()
+	var n := maxi(2, int((to - from) / 0.5))
+	for i in n + 1:
+		P.append(o + u * lerpf(from, to, float(i) / n) + l * half)
+	for i in n + 1:
+		P.append(o + u * lerpf(to, from, float(i) / n) - l * half)
+	return P
+
+
+static func _fan(o: Vector2, u: Vector2, l: Vector2, a0: float, a1: float, r: float) -> PackedVector2Array:
+	var P := PackedVector2Array([o])
+	for i in 25:
+		var an := lerpf(a0, a1, i / 24.0)
+		P.append(o + (u * cos(an) + l * sin(an)) * r)
+	return P
+
+
 # --- READ BY A CHECK (check_boss_profile.gd) ---
 
 ## What of his act `id`, only now begun, will strike, where and when, for a player who reads it: {shape, ..., len: until it may strike, until}; {} nothing.
@@ -1768,17 +1902,9 @@ class _Marks extends Node2D:
 			h.world = duet._put_out(h.world, duet.seam_half() + 0.16, h._clear)
 
 	func _draw() -> void:
-		if duet.at == "falls":
-			var k: float = clampf(duet.t / duet.SHEET_FLIES, 0.0, 1.0)
-			var pts := PackedVector2Array()
-			var R: float = duet.SHEET_R * (0.5 + 0.55 * k)
-			for i in 40:
-				var a := i * TAU / 40.0
-				var r := R * (1.0 + 0.05 * sin(a * 7.0 + 1.0) + 0.04 * sin(a * 11.0 + duet.t * 9.0))
-				var w: Vector2 = duet._target + Vector2(cos(a), sin(a)) * r
-				pts.append(Iso2.to_screen(w.x, w.y).round())
-			draw_colored_polygon(pts, Color(0.08, 0.05, 0.22, 0.18 + 0.42 * k))
 		_ground()
+		for q in duet.signs():
+			_sign(q[0], q[1], q[2])
 		_hem_lies()
 		_pinned()
 		_reaches()
@@ -1933,7 +2059,7 @@ class _Marks extends Node2D:
 				pts.append(_px(from.lerp(to, k) + out * pow(maxf(0.0, sin(PI * k)), 0.6) * (1.0 + 0.06 * sin(k * 17.0))))
 			if k0 > 0.2 and grow > 0.2:
 				# (in strips from the row of stitches out to the thread: whichever way it lies, there is no outline to fold over itself)
-				var shade := Color(0.08, 0.05, 0.22, 0.30 * grow)
+				var shade := Color(0.07, 0.03, 0.18, (0.24 + 0.3 * clampf(float(H["t"]) / 0.6, 0.0, 1.0)) * grow)
 				var strip := pts.duplicate()
 				var tris := PackedInt32Array()
 				var cols := PackedColorArray()
@@ -1947,9 +2073,16 @@ class _Marks extends Node2D:
 			# (pulled tight it is one straight line from the first hole to her bill: _Threads)
 			if H["state"] == "taut" and k0 <= 0.0:
 				return
-			var hot: bool = H["state"] == "taut" or float(H["t"]) > 0.42
+			# (her thread, and it glows: whoever stands within it as she pulls is dragged to her; gold in the last quarter)
+			var u_ := clampf(float(H["t"]) / 0.7, 0.0, 1.0)
+			var taut: bool = H["state"] == "taut"
+			var rim := HOT if taut else Color(HOT, 0.35 + 0.65 * smoothstep(0.0, 0.5, u_)).lerp(GOLD, clampf((u_ - 0.75) / 0.25, 0.0, 1.0))
 			for j in 24:
-				_thread(pts[j], pts[j + 1], hot)
+				_thread(pts[j], pts[j + 1], taut, 5.0)
+				draw_line(pts[j], pts[j + 1], rim, 3.0)
+			if not taut:
+				# (and along the row of stitches, the side one steps across to)
+				draw_line(_px(from), _px(to), rim, 2.0)
 
 	## HIS SHADOW, stitched to the ground round its edge, the thread's end on the ground.
 	func _pinned() -> void:
@@ -1987,7 +2120,64 @@ class _Marks extends Node2D:
 				draw_line(p + Vector2(5, -4), p + Vector2(-5, 4), BLACK, 3.0)
 				draw_line(p + Vector2(-5, -5), p + Vector2(5, 3), SHINE, 1.0)
 
-	## THE SHADOW OF WHAT IS COMING, in its own shape: her needle, his lance, the wide shears.
+	## THE GROUND THAT WILL BE STRUCK (duet.gd `signs`): it goes dark, a little at first; its rim is pink from the start, faint, then clear, and in the last quarter it burns gold.
+	const GOLD := Color("ffd884")
+
+	func _sign(on: PackedVector2Array, k: float, hand: String) -> void:
+		var pts := PackedVector2Array()
+		for p in on:
+			pts.append(Iso2.to_screen(p.x, p.y))
+		var last := clampf((k - 0.75) / 0.25, 0.0, 1.0)
+		if Geometry2D.triangulate_polygon(pts).size() > 0:
+			draw_colored_polygon(pts, Color(0.07, 0.03, 0.18, 0.2 + 0.34 * smoothstep(0.0, 0.7, k)))
+		# (the rim walked round in even steps, that what stands on it does not crowd at its corners)
+		var walk := PackedVector2Array()
+		for i in pts.size():
+			var a := pts[i]
+			var b := pts[(i + 1) % pts.size()]
+			var n := maxi(1, int(a.distance_to(b) / 9.0))
+			for j in n:
+				walk.append(a.lerp(b, float(j) / n))
+		var n := walk.size()
+		if n < 3:
+			return
+		var mid := Vector2.ZERO
+		for p in walk:
+			mid += p / n
+		var show := 0.3 + 0.7 * smoothstep(0.05, 0.6, k)
+		var pink := Color(HOT, show)
+		# (torn a dot or two in and out, as cloth is; hers a thread laid down, in long easy bends)
+		var P := PackedVector2Array()
+		for i in n:
+			var out := (walk[i] - mid).normalized()
+			P.append(walk[i] + (out * (3.0 * _h(i, 31) - 1.0) if hand == "cut" else out * (0.5 + 0.8 * sin(i * 0.9))))
+		P.append(P[0])
+		var w := 2.0 + 2.0 * smoothstep(0.2, 0.75, k)
+		var under := P.duplicate()
+		for i in under.size():
+			under[i] += Vector2(0, 2)
+		draw_polyline(under, Color(0.05, 0.02, 0.12, 0.6 * show), w + 1.0)
+		draw_polyline(P, pink, w)
+		if hand == "cut":
+			# (threads of it stand out over the rim)
+			var L := PackedVector2Array()
+			for i in range(0, n, 2):
+				var out := (walk[i] - mid).normalized()
+				L.append(P[i])
+				L.append(P[i] + Vector2(out.x * (4.0 + 6.0 * _h(i, 7)), out.y * 4.0 - 2.0 - 4.0 * _h(i, 8)))
+			draw_multiline(L, Color(pink, 0.8 * show), 2.0)
+		elif hand == "sewn":
+			# (stitches over it, hers: sewn on one after another as the time runs)
+			for i in range(0, n, 5):
+				if float(i) / n > k * 1.3:
+					break
+				var out := (walk[i] - mid).normalized()
+				var side := Vector2(-out.y, out.x)
+				draw_line(walk[i] - out * 5.0 - side * 3.0, walk[i] + out * 6.0 + side * 3.0, pink, 3.0)
+		if last > 0.0:
+			draw_polyline(P, Color(GOLD, last), maxf(2.0, w - 1.0))
+
+	## THE SHADOW OF WHAT IS COMING, in its own shape, in the ground that will be struck: her needle, his lance.
 	func _reaches() -> void:
 		for m in [duet.sa, duet.ql]:
 			if not duet.up(m) or m.h2.act == null:
@@ -2007,35 +2197,26 @@ class _Marks extends Node2D:
 						_spike(m.world, u, l, 1.2, lerpf(2.4, 4.5, k), 0.13, 0.25 + 0.4 * k)
 				"scraper:lance":
 					if t < 0.7:
-						_spike(m.world, u, l, 1.4, lerpf(3.0, 4.2 + float(m.h2._far), t / 0.7), 0.2, 0.2 + 0.35 * t / 0.7)
+						_spike(m.world, u, l, 1.4, lerpf(3.0, 4.0 + float(m.h2._far), t / 0.7), 0.2, 0.2 + 0.35 * t / 0.7)
 				"scraper:rip":
-					if t < 0.5:
-						_spike(m.world, u, l, 2.4, lerpf(3.0, 3.0 + float(duet._net["far"]), t / 0.5), 0.12, 0.25 + 0.4 * t / 0.5)
-				"quill:swing":
-					if t < 0.5:
-						_sweep(m.world, u, l, 1.3, t / 0.5)
-				"quill:whirl":
-					if t < 0.5:
-						_sweep(m.world, u, l, PI, t / 0.5)
+					if t < 0.5 and duet._net.has("far"):
+						# (where the shears will go the ground is scored, and light comes up through the score)
+						var far: float = 3.9 + float(duet._net["far"])
+						var k := clampf(t / 0.4, 0.0, 1.0)
+						var was := _px(m.world + u * 2.0)
+						for i in range(1, 25):
+							var f := lerpf(2.0, far, i / 24.0)
+							if f > lerpf(2.0, far, k):
+								break
+							var p := _px(m.world + u * f + l * 0.14 * (_h(i, 51) * 2.0 - 1.0))
+							draw_line(was, p, Color(BLACK, 0.9), 5.0)
+							draw_line(was, p, HOT.lerp(GOLD, k), 2.0)
+							was = p
 
 	func _spike(o: Vector2, u: Vector2, l: Vector2, from: float, to: float, half: float, a: float) -> void:
 		var pts := PackedVector2Array([_px(o + u * from + l * half * 0.6), _px(o + u * lerpf(from, to, 0.6) + l * half), _px(o + u * to), _px(o + u * lerpf(from, to, 0.6) - l * half), _px(o + u * from - l * half * 0.6)])
 		if Geometry2D.triangulate_polygon(pts).size() > 0:
 			draw_colored_polygon(pts, Color(0.08, 0.04, 0.2, a))
-
-	func _sweep(o: Vector2, u: Vector2, l: Vector2, half: float, k: float) -> void:
-		var pts := PackedVector2Array()
-		var full := half > 3.0
-		var a0 := half
-		var a1 := half - 2.0 * half * k
-		for i in 25:
-			var an := lerpf(a0, a1, i / 24.0)
-			pts.append(_px(o + (u * cos(an) + l * sin(an)) * 2.85))
-		for i in range(24, -1, -1):
-			var an := lerpf(a0, a1, i / 24.0)
-			pts.append(_px(o + (u * cos(an) + l * sin(an)) * 1.5))
-		if k > 0.06 and (not full or k < 0.98) and Geometry2D.triangulate_polygon(pts).size() > 0:
-			draw_colored_polygon(pts, Color(0.08, 0.04, 0.2, 0.22 + 0.3 * k))
 
 	## The shears' own shadow runs out over the ground to where they will shut.
 	func _shears(m) -> void:

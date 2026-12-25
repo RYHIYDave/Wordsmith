@@ -1008,23 +1008,30 @@ func _draw_wet() -> void:
 			C.append(Color(1.0, 0.66, 0.28, 0.3 * b * (1.0 - u)))
 	if P.size() > 1:
 		_wet.draw_multiline_colors(P, C, 7.0)
-	# (and the clang itself, running out over the wet stones: the rain on them jumps as it goes by)
-	var Q := PackedVector2Array()
+	# (and the clang itself, running out over the wet stones: the water on them is pushed up in three thin broken rings that lie on the ground, the first the brightest)
 	for q in _waves:
 		var r: float = q["t"] * WAVE
 		if r > 15.0:
 			continue
-		var n := int(18.0 + r * 9.0)
-		for i in n:
-			if h(i, q["k"]) < 0.35:
+		for ring in 3:
+			var rr := r - 0.55 * ring
+			if rr < 0.6:
 				continue
-			var at: Vector2 = q["at"] + Vector2.from_angle(TAU * (i + h(i, 3)) / n) * (r - 1.6 * h(i, 81))
-			var p := px(at)
-			var up := (5.0 + 9.0 * h(i, 82)) * float(q["bright"])
-			Q.append(p + Vector2(0, -up * 0.4))
-			Q.append(p + Vector2(0, -up * 1.5))
-	if Q.size() > 1:
-		_wet.draw_multiline(Q, Color(0.85, 0.88, 0.95, 0.75), 2.0)
+			var Q := PackedVector2Array()
+			var n := int(10.0 + rr * 5.0)
+			for i in n:
+				if h(i, int(q["k"]) + ring * 17) < 0.42:
+					continue
+				var a0 := TAU * (i + 0.7 * h(i, 3 + ring)) / n
+				var a1 := a0 + TAU / n * (0.45 + 0.5 * h(i, 9 + ring))
+				var am := (a0 + a1) / 2.0
+				var on: float = rr + 0.12 * (h(i, 81) - 0.5)
+				var p0 := px(q["at"] + Vector2.from_angle(a0) * on)
+				var pm := px(q["at"] + Vector2.from_angle(am) * on)
+				var p1 := px(q["at"] + Vector2.from_angle(a1) * on)
+				Q.append_array(PackedVector2Array([p0, pm, pm, p1]))
+			if Q.size() > 1:
+				_wet.draw_multiline(Q, Color(0.72, 0.8, 0.95, (0.62 - 0.18 * ring) * float(q["bright"]) * clampf((15.0 - r) / 5.0, 0.0, 1.0)), 2.0)
 
 
 func _crest(q: Dictionary) -> void:
