@@ -76,7 +76,7 @@ func run(main, hero, dir: String) -> void:
 		for i in round_:
 			f.bites.append(i)
 		C.b.h2._tiles(C.S, f)
-		for q in [["arm", 4, 7], ["arm", 13, 4], ["arm", 8.5, 9], ["arm", 2, 3], ["eye", 6, 5], ["eye", 12, 8], ["rake", 5, 6], ["rake", 13, 7]]:
+		for q in [["arm", 4, 7], ["arm", 13, 4], ["arm", 8.5, 9], ["arm", 2, 3], ["eye", 6, 5], ["eye", 12, 8], ["laser", 6, 5], ["laser", 12, 8], ["rake", 5, 6], ["rake", 13, 7]]:
 			f.ph = 2
 			f.last_great = {}
 			f.mv = {}

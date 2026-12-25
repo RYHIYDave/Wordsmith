@@ -185,8 +185,10 @@ func _feast(dt: float) -> void:
 				# (all of him, all of the stone he hunts the hero over; nearer while his eye lies there)
 				var t_: float = f2.mv.get("t", 0.0)
 				var lies_ := smoothstep(float(f2.mv["ends"]) + 0.2, float(f2.mv["ends"]) + 0.7, t_) * (1.0 - smoothstep(float(f2.mv["home"]) - 0.1, float(f2.mv["home"]) + 0.2, t_))
-				at = Vector2((float(f2.mv["u"]) - 8.5) * 16.0, -214.0 + 30.0 * lies_)
-				want = 0.68 + 0.06 * lies_
+				var fires_: float = f2.mv["fires"]
+				var high_ := smoothstep(fires_ - 0.95, fires_ - 0.5, t_) * (1.0 - smoothstep(fires_ + 0.02, fires_ + 0.25, t_))
+				at = Vector2((float(f2.mv["u"]) - 8.5) * 16.0, -214.0 + 30.0 * lies_ - 46.0 * high_)
+				want = 0.68 + 0.06 * lies_ - 0.035 * high_
 				pull = 0.10
 				fast = 5.0
 			elif k == "arm":

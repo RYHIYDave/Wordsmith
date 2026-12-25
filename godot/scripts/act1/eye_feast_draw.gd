@@ -1213,6 +1213,9 @@ static func _light(dt: float) -> void:
 		var h_: float = G["f"].mv["hit"]
 		var t_: float = G["f"].mv["t"]
 		lie = sm(h_ - 0.08, h_, t_) * (1.0 - sm(h_ + float(Feast.EYE["stuck"]) + 0.02, h_ + float(Feast.EYE["stuck"]) + 0.2, t_))
+	elif G["f"].mode == "fight" and G["f"].mv.get("k", "") == "laser":
+		var fell_: float = float(G["f"].mv["ends"]) + float(Feast.LASER["fall"])
+		lie = sm(fell_ - 0.12, fell_, G["f"].mv["t"]) * (1.0 - sm(float(G["f"].mv["home"]) + 0.02, float(G["f"].mv["home"]) + 0.2, G["f"].mv["t"]))
 	var on_him := Vector4(L.x, L.y, L.z, L.w * lerpf(1.0, 0.22, lie))
 	var rose_: float = G.get("rose", 0.0)
 	var sears_: Vector4 = G.get("sears", Vector4.ZERO)

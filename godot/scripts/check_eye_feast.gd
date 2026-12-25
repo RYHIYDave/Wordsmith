@@ -570,6 +570,8 @@ func _tells() -> void:
 			line["light"] = [snappedf(fg.light.x, 0.01), snappedf(fg.light.y, 0.01)]
 			if fg.mv.get("k", "") == "arm":
 				line["root"] = [snappedf(fg.mv["root"].x, 0.01), snappedf(fg.mv["root"].y, 0.01)]
+			if fg.mv.has("spot"):
+				line["spot"] = [snappedf(fg.mv["spot"].x, 0.01), snappedf(fg.mv["spot"].y, 0.01)]
 		line["hill"] = [hill.x, hill.y, hill.z, G.get("hill_r", 1.0)]
 		# (what is out of the stone in this picture, tiles)
 		line["cuts"] = Array(G.get("out", [])).map(func(c): return [snappedf(c.x, 0.001), snappedf(c.y, 0.001), snappedf(c.z, 0.001), snappedf(c.w, 0.001)])
