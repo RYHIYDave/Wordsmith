@@ -96,10 +96,10 @@ export interface AsMove {
 }
 /** FITTED: by how much a key's hands are moved, so that on the way from the hold and back to it no blade touches him (tools/heroes6_assassin_check.ts). */
 type Fit = readonly (readonly [number, Partial<Record<keyof Bones, number>>])[];
-const FIT: Record<string, Fit> = {
+export const FIT: Record<string, Fit> = {
   tap2: [[1, { rhx: -0.6, rhz: 1.0 }]],
   hold: [[1, { rhy: 0.6, lhy: -4.6, lhz: -3.6, pEl: -14 }]],
-  hold_end: [[5, { re: 6.5, wEl: -1.1, lhy: -2.6, lhz: 0.5, le: -3.5, pEl: 2.9 }], [6, { rhx: -0.5, rhy: -1.6, rhz: 1.2, re: -10.3, wEl: 0.9, lhy: 3.6, lhz: 1.6 }]],
+  hold_end: [[6, { rhx: -0.5, rhy: -1.6, rhz: 1.2, re: -10.3, wEl: 0.9 }]],
   big_in: [[1, { rhx: 2.1, rhy: -4.8, rhz: 2, lhy: 2.6, pEl: 1.7 }]],
   struck_f: [[3, { rhx: 2.2, rhy: -3.5, rhz: -1.8, wEl: 7.4 }]],
   stand_toss: [[1, { rhx: 0.4, rhy: -1.5, rhz: 0.2, re: -1.2, wEl: -1.2 }], [5, { rhx: 1.2, rhy: -0.4, wEl: 1.2 }]],
@@ -255,8 +255,8 @@ const holdEnd = move('hold_end', 22, [
   at(6, { ...L(9, -1, 0, 0, 4, 4), ...R(-8, 1, 0, 58, -8, -4), px: 7.5, pz: -2, yaw: 34, twist: 28, pitch: 12, bend: 10, side: 5, faceTilt: 24, faceTurn: -46 }, SHOULDER, rf(13.5, 4, -12, 4, 20, 0)),
   at(11, { ...L(9, -1, 0, 0, 4, 4), ...R(-8, 1, 0, 58, -8, -4), px: 7.5, pz: -2.4, yaw: 34, twist: 28, pitch: 12, bend: 11, side: 6, faceTilt: 30, faceTurn: -52 }, SHOULDER, rf(13.5, 4, -12, 4, 20, 0)),
   // (torn out, wide)
-  at(13, { ...L(9, -1, 0, 0, 0, 0), ...R(-9, 1, 0, 16, -50, -30), px: -3, pz: -5, yaw: -56, twist: -38, pitch: -6, bend: -8, faceTilt: 6 }, lf(12, 2.4, -10, 0, D_L, 30), rf(-9, -15, 3, -120, 10, 0)),
-  at(16, { ...L(8, -1, 0, 0, 2, 2), ...R(-8, 1, 0, 8, -50, -30), px: -3, pz: -4.6, yaw: -46, twist: -26, pitch: -4, bend: -2, faceTilt: 12 }, rf(9, -3, -9, -160, -58, 60)),
+  at(13, { ...L(9, -1, 0, 0, 0, 0), ...R(-9, 1, 0, 16, -50, -30), px: -3, pz: -5, yaw: -56, twist: -38, pitch: -6, bend: -8, faceTilt: 6 }, lf(9, 5, -10, 0, D_L, 30), rf(-9, -15, 3, -120, 10, 0)),
+  at(16, { ...L(8, -1, 0, 0, 2, 2), ...R(-8, 1, 0, 8, -50, -30), px: -3, pz: -4.6, yaw: -46, twist: -26, pitch: -4, bend: -2, faceTilt: 12 }, rf(9, -3, -9, -160, -58, 60), lf(5, 5.5, -9, 0, D_L, 30)),
   at(20, { wAz: -180, wEl: -180 - D_R }), at(21, { wAz: -180, wEl: -180 - D_R }),
 ], { hit: 4, home: true, swept: [['r', 4, 5], ['r', 12, 14]], with: (t) => (t < 1.6 * FR ? { gone: 0.75 - t / FR * 0.45 } : {}) });
 

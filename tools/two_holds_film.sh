@@ -8,7 +8,7 @@ trap 'rm -f override.cfg; [ -z "$KEEP" ] && rm -rf "$RUN"' EXIT
 printf '[display]\nwindow/size/viewport_width=1266\nwindow/size/viewport_height=584\n' > override.cfg
 for w in ${WHO:-cannoneer assassin}; do
   timeout 600 xvfb-run -a godot --path . --rendering-driver opengl3 --resolution 1266x585 --fixed-fps 30 --write-movie "$RUN/$w.avi" -- \
-    --only=twoholds $NEW --cls=$w --floor=${FLOOR:-floor8} --laying=${LAYING:-floor8v3_n1} --spot=${SPOT:-24.5,43.5} --kinds=${KINDS:-scorpion,devil,cultist} --shots="$RUN" --phone=1266x585 --touch=1 "$@" > "$RUN/$w.log" 2>&1 &
+    --only=twoholds $NEW --cls=$w --floor=${FLOOR:-floor8} --laying=${LAYING:-floor8v3_n1} --spot=${SPOT:-22.8,45.2} --kinds=${KINDS:-devil,cultist,rubbling} --shots="$RUN" --phone=1266x585 --touch=1 "$@" > "$RUN/$w.log" 2>&1 &
 done
 wait
 for w in ${WHO:-cannoneer assassin}; do

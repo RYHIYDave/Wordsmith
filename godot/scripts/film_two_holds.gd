@@ -5,8 +5,8 @@ extends "res://scripts/film_gladiator_two.gd"
 const US := Vector2(0.7071, 0.7071)
 const CORNER := Vector2(1.0, 0.0)
 ## Where they stand, from the way he strikes: [tiles, degrees], for one who shoots and for one who stabs.
-const FAR_ := [[3.4, 0.0], [4.0, -24.0], [4.1, 25.0], [5.1, -8.0], [5.3, 14.0]]
-const NEAR_ := [[1.9, 0.0], [2.7, -34.0], [2.8, 36.0], [3.9, -10.0], [4.2, 20.0]]
+const FAR_ := [[3.5, 0.0], [4.1, -26.0], [4.3, 24.0], [5.3, -9.0], [5.4, 14.0]]
+const NEAR_ := [[1.8, 0.0], [3.3, -30.0], [3.4, 26.0], [4.8, -12.0], [5.0, 14.0]]
 var zoom := 3.0
 var lean_ := Vector2(0.0, 30.0)
 
@@ -60,7 +60,7 @@ func run(main, hero, d: String) -> void:
 	M._touch.set_process(false)
 	h.unhurt = true
 	# (the way they stand in: to the right of the picture, a little down)
-	var way := CORNER.rotated(deg_to_rad(float(M._arg("way") if M._arg("way") != "" else "-12")))
+	var way := CORNER.rotated(deg_to_rad(float(M._arg("way") if M._arg("way") != "" else "-52")))
 	side = way
 	var f0 := Engine.get_process_frames()
 	var told := func(s: String) -> void: print("FILM %.2f %s" % [(Engine.get_process_frames() - f0) / 30.0, s])
@@ -82,27 +82,29 @@ func run(main, hero, d: String) -> void:
 	for m in foes_:
 		m.max_life = 1.0e6
 		m.life = m.max_life
-	lean_ = Vector2(-60.0, 20.0)
+	lean_ = Vector2(70.0, 6.0)
 	h._turn(way)
 	await _play(0.25)
 	told.call("taps")
 	var third := {"on": false}
-	await _play(2.0 if who == "cannoneer" else 1.55, func(_t: float) -> void:
-		third["on"] = third["on"] or h.kit._shown[0] == "tap3"
+	await _play(2.75 if who == "cannoneer" else 1.55, func(_t: float) -> void:
+		if h.kit._shown[0] == "tap3" and not third["on"]:
+			third["on"] = true
+			for m in _by_far().slice(0, 2 if who == "cannoneer" else 1):
+				m.life = 1.0
 		# (the third fells them)
 		h.auto_attack = not third["on"])
 	h.auto_attack = false
 	_no_habit()
 	told.call("hold")
-	if who == "assassin":
-		for m in foes_:
-			if is_instance_valid(m):
-				m.life = 1.0
-	await _play(1.45 if who == "assassin" else 1.0, func(t: float) -> void: h.auto_whirl = t < 0.1)
+	for m in _by_far():
+		m.life = 1.0
+	_to_near()
+	await _play(1.4 if who == "assassin" else 0.95, func(t: float) -> void: h.auto_whirl = t < (0.1 if who == "assassin" else 0.03))
 	h.auto_whirl = false
 	told.call("roll")
-	h.auto_roll = h.world + (-way + Vector2(0.35, 0.0)).normalized() * 2.4
-	await _play(0.75)
+	h.auto_roll = h.world + -way.rotated(-0.25) * 2.4
+	await _play(0.7)
 	told.call("struck")
 	h._turn(US)
 	var n: Dictionary = h.art.lists["struck_f"]
@@ -112,7 +114,9 @@ func run(main, hero, d: String) -> void:
 	await _play(long, func(t: float) -> void: h.fling_pic = [46, clampf(t / long, 0.0, 0.999)])
 	h.fling_pic = []
 	_no_habit()
-	await _play(0.7)
+	h._turn(US)
+	# (his keg goes up; and he stands)
+	await _play(1.5 if who == "cannoneer" else 1.1)
 	told.call("ends")
 	black.visible = true
 	M.get_tree().process_frame.disconnect(_still)
@@ -120,3 +124,10 @@ func run(main, hero, d: String) -> void:
 
 func _no_habit() -> void:
 	h.kit._habit = {"t": h.kit._anim_t, "wait": 99.0, "n": ""}
+
+
+## Whoever still stands, the nearest first.
+func _by_far() -> Array:
+	var on := foes_.filter(func(m): return is_instance_valid(m) and not m.dead)
+	on.sort_custom(func(a, b): return a.world.distance_to(h.world) < b.world.distance_to(h.world))
+	return on
