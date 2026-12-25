@@ -212,7 +212,11 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, _hero) -> void:
 		"quill:darn":
 			duet.darning(m, t1)
 		"quill:sew":
-			duet.sewing(m, dt, float(m.get_meta("struck_n", 0)) - _life >= 1.0)
+			# (from far no shot gets past him to her: three of them into his back shake her off it as well)
+			var his: float = float(duet.sa.get_meta("struck_n", 0)) if Duet.up(duet.sa) else 0.0
+			if t0 <= 0.0 or act["a"] is int:
+				act["a"] = his
+			duet.sewing(m, dt, float(m.get_meta("struck_n", 0)) - _life >= 1.0 or duet.keeps_off() and his - float(act["a"]) >= 3.0)
 		"quill:swing":
 			if t0 < 0.5 and t1 >= 0.5:
 				duet._sound("pair_snip")
