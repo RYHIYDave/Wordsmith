@@ -10,7 +10,7 @@ const AR := preload("res://scripts/act3/ws_anew_rules.gd")
 const SfxLog := preload("res://scripts/sfx_log.gd")
 ## WHICH FILM (`--film=words|melds|fight`): his moves in the saddle in their order, `!`: the hero leads what it makes onto him; his melds, `!`: the hero strikes it out of his hands.
 const FILMS := {
-	"fight": [["charge", "power", "gore", "frost", "stomp", "flame", "lightning", "poison"], ["eruption", "hailstorm", "scald", "thunder", "avalanche", "contagion", "fumes", "frostbite"], 0.94],
+	"fight": [["power", "gore", "frost", "stomp", "flame", "lightning", "poison", "charge"], ["eruption", "hailstorm", "scald", "thunder", "avalanche", "contagion", "fumes", "frostbite"], 0.94],
 	"rest": [[], ["blight", "wildfire"], 0.53],
 	"words": [["power!", "flame!", "frost", "charge!", "lightning!", "poison", "charge!"], [], 0.96],
 	"melds": [[], ["eruption", "contagion", "scald!", "avalanche", "wildfire"], 0.53],
@@ -38,6 +38,7 @@ var _spot := Vector2.ZERO
 var _waited := 0.0
 var _t := 0.0
 var _from := 0
+var _held := Vector2.ZERO
 
 
 func _trial(cls: String, f: int) -> void:
@@ -178,7 +179,13 @@ func _middle() -> bool:
 	var t: float = _b.h2.act["t"] if _b.h2.act != null else 0.0
 	for p in M._monsters.perils.list:
 		if str(p.get("a1", "")) == "wsboss:avalanche" and float(p["t"]) < float(p["dur"]) - 2.0:
-			return false
+			# (straight to the strip that is spared, the nearest place of it, and there he stays)
+			var f := Vector2(p["fx"], p["fy"])
+			var side := Vector2(f.y, -f.x) * float(p["lay"].get("side", 1))
+			var goal := mid + side * 7.1 + f * clampf((h.world - mid).dot(f), -2.0, 2.0)
+			h.auto_attack = false
+			_walk(goal - h.world, 0.15)
+			return true
 		if str(p.get("a1", "")) == "wsboss:frostbite" and float(p["t"]) < 4.9:
 			# (in to him, where the gale does not reach, beside him)
 			var by: Vector2 = Vector2(1.0, -0.35).normalized()
@@ -194,7 +201,7 @@ func _middle() -> bool:
 			var d: Vector2 = q - _b.world
 			var on := Iso.to_screen(d.x, d.y)
 			# (three tiles from him, at his side on the picture; the nearest such place)
-			var cost: float = absf(d.length() - 2.9) * 2.0 + maxf(0.0, on.y) * 0.02 + q.distance_to(h.world) * 0.4
+			var cost: float = absf(d.length() - 2.9) * 2.0 + absf(on.y - 14.0) * 0.045 + q.distance_to(h.world) * 0.4
 			if cost < least:
 				least = cost
 				best = q
@@ -360,6 +367,30 @@ func _direct() -> void:
 					_lead_t = 0.0
 					_had = int(A.get("turnedN", 0)) + int(A.get("brokeN", 0))
 				_melds += 1
+	# (`--bare=1`: his boar's last run ends so far on that he, thrown clear of it, lands nearest the middle of the floor: his run is only made shorter, as by a wall; and the hero does not fall in a film)
+	if M._arg("bare") != "":
+		h.life = maxf(h.life, h.max_life * 0.45)
+		if _b.h2._id() == "wsboss:fall" and not A.has("film_near"):
+			A["film_near"] = true
+			var f := Vector2(float(A.get("fx", _b.face.x)), float(A.get("fy", _b.face.y)))
+			var all: float = WX.fall_carry(float(WX.A("FALL")["long"]))
+			var had := float(A.get("scale", 1.0))
+			var best := had
+			var least := INF
+			for i in 40:
+				var k := lerpf(0.15, had, i / 39.0)
+				var q: Vector2 = _b.world + f * all * k
+				var d := WX.fall_landing(q.x, q.y, f.x, f.y).distance_to(Vector2(11.4, 11.4))
+				if d < least:
+					least = d
+					best = k
+			A["scale"] = best
+			print("WSFIGHT he lands %.1f from the middle" % least)
+	# (`--bare=1`: he stands where he stands: the hero beside him does not shove him over the floor)
+	if M._arg("bare") != "" and not _b.h2.in_saddle() and _b.h2._id() != "wsboss:fall":
+		if _held == Vector2.ZERO:
+			_held = _b.world
+		_b.world = _held
 	# --- his life, no lower than his order has come
 	var before: float = _b.life
 	var foot: bool = not _b.h2.in_saddle()

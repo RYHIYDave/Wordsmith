@@ -1491,9 +1491,15 @@ static func _avalanche(P, S, p: Dictionary, lay: Dictionary, t: float, f: Vector
 			S.streak(K.at(b - f * 1.2) + Vector2(0, -2), way, 120.0, 22.0)
 	# THE BANK along the strip that is spared: knee high, there as soon as the snow has come so far
 	var L := sqrt(maxf(0.0, R * R - edge * edge)) - 0.3
-	for i in 15:
-		var s := -L + 2.0 * L * i / 14.0
+	var steep := absf(way.y) > 0.3
+	for i in 26 if steep else 15:
+		var s := -L + 2.0 * L * i / (25.0 if steep else 14.0)
 		if s > front:
+			continue
+		if steep:
+			# (it runs up the picture: narrow heaps one behind another, not a ladder of long ones)
+			var h_ := K.at(C + side * (edge - 0.2 + 0.18 * _h(i, 42.0)) + f * s)
+			S.thing("crest%d" % (i % 2), i % 6, h_ + Vector2(0, 6), h_.y, fade, 0.4 + 0.16 * _h(i, 43.0), 0.3 + 0.16 * _h(i, 44.0))
 			continue
 		var o := K.at(C + side * (edge - 0.12) + f * s)
 		S.thing("bank", i % 3, o, o.y, fade, 1.0, 0.72 + 0.22 * _h(i, 41.0))
