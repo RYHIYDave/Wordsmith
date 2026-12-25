@@ -73,7 +73,7 @@ func set_up(key, film: String, i: int, at: Vector2, high := 0.0, deeper := 0.0, 
 		s = Sprite2D.new()
 		s.centered = false
 		s.region_enabled = true
-		s.texture = _sheet
+		s.texture = _sheet if film != "end" else load(DIR + "fleshend.png")
 		s.material = _hink
 		stands.add_child(s)
 		_all[key] = s

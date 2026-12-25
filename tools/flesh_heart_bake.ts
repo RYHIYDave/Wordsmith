@@ -1,6 +1,7 @@
 // THE FLESHMANCER'S LAST ACT AND HIS END, BAKED (src/art/fleshmancer_heart.ts, _chest.ts, _end.ts; drawn by godot/scripts/flesh_heart_fx.gd):
 //   npx tsx tools/flesh_heart_bake.ts
-//     godot/assets/fx/fleshheart.png, _ink.png, .json   the heart, the stones at the ribs' feet, his end: one byte a dot
+//     godot/assets/fx/fleshheart.png, _ink.png, .json   the heart, the stones at the ribs' feet, his end: one byte a dot (his end on a sheet of its own, fleshend.png,
+//                                                       held only as he dies)
 //     godot/assets/fx/fleshchest.png, _ink.png          the floor: red the dot as it lies, green as the beat passes, blue how far out it is, alpha which vessel
 //     godot/assets/fx/fleshrib.png                      a rib and a vessel unrolled: red a tone more or less, green what it is there, blue how far its edge goes
 import { writeFileSync } from 'node:fs';
@@ -12,6 +13,7 @@ import { T3, at, burst, chestFloor, paths, OUT, ROOTS } from '../src/art/fleshma
 import { END, LAST, endFrame } from '../src/art/fleshmancer_end';
 import { HEART_LIGHT, cage, heart, heartStuffs } from '../src/art/fleshmancer_heart';
 import { hash } from '../src/art/kit';
+import { ENEMY_RIM } from '../src/art/mkit';
 import { stage } from '../src/art/skin';
 import { norm } from '../src/art/skeleton';
 import type { V3 } from '../src/art/skeleton';
@@ -22,16 +24,16 @@ const D = 'godot/assets/fx/';
 type Pic = { px: Px; ax: number; ay: number };
 const films: Record<string, Pic[]> = {};
 const C = { w: 260, h: 260, ax: 130, ay: 190 };
-const solid = (make: (b: Solid7) => void, from?: V3, turned?: (v: V3) => V3): Pic => {
+const solid = (make: (b: Solid7) => void, from?: V3, turned?: (v: V3) => V3, rim: string | null = null): Pic => {
   const b = new Solid7(); b.fire = WARM; make(b);
   if (turned) for (const t of b.tris) { t.p = t.p.map(turned) as never; const o = turned([0, 0, 0]); t.n = turned(t.n).map((v, i) => v - o[i]) as never; }
-  return { px: paint7(b, stage(EIGHT_VIEW.toward, C.ax, C.ay, C), [], C.w, C.h, null, null, undefined, from).px, ax: C.ax, ay: C.ay };
+  return { px: paint7(b, stage(EIGHT_VIEW.toward, C.ax, C.ay, C), [], C.w, C.h, rim, null, undefined, from).px, ax: C.ax, ay: C.ay };
 };
 const smooth = (k: number): number => { const v = Math.max(0, Math.min(1, k)); return v * v * (3 - 2 * v); };
 /** Its measure, and how high its middle is painted over the floor under it. */
 export const R = 27, MID = 36;
 const beat = (s: number, c: number, h: number, dead = 0): Pic => {
-  const p = solid((b) => { const m = heartStuffs(b); if (dead) for (const st of b.stuffs) (st as { ramp: unknown }).ramp = st.ramp.map((q) => { const l = q[0] * 0.4 + q[1] * 0.45 + q[2] * 0.15; return [0, 1, 2].map((i) => Math.round((q[i] + (l * [0.96, 0.92, 1.12][i] - q[i]) * 0.62 * dead) * (1 - 0.3 * dead))); }) as never; cage(b, m, [0, 0, MID], R, s - c); heart(b, m, [0, 0, MID], R, s, c, h); }, HEART_LIGHT);
+  const p = solid((b) => { const m = heartStuffs(b); if (dead) for (const st of b.stuffs) (st as { ramp: unknown }).ramp = st.ramp.map((q) => { const l = q[0] * 0.4 + q[1] * 0.45 + q[2] * 0.15; return [0, 1, 2].map((i) => Math.round((q[i] + (l * [0.96, 0.92, 1.12][i] - q[i]) * 0.62 * dead) * (1 - 0.3 * dead))); }) as never; cage(b, m, [0, 0, MID], R, s - c); heart(b, m, [0, 0, MID], R, s, c, h); }, HEART_LIGHT, undefined, dead ? null : ENEMY_RIM);
   return p;
 };
 // --- THE HEART. `idle`: sixteen pictures of a quiet beat, clenched at 0.12 of it (the hall's giants glow with it: flesh_workshop.gd). `hard`: the beat that
@@ -69,12 +71,16 @@ const inks = (count_: Map<number, number>): { ink: number[]; of: Map<number, num
   return { ink, of: new Map(cols.map((c) => [c, ink.reduce((p, q, i) => (dist(c, q) < dist(c, ink[p]) ? i : p), 0) + 1])) };
 };
 const inkPng = (f: string, ink: number[]): void => { const b = new Uint8Array(1024); ink.forEach((c, i) => { for (let k = 0; k < 4; k++) b[(i + 1) * 4 + k] = (c >>> (8 * k)) & 255; }); writeFileSync(f, encodePng(256, 1, Buffer.from(b))); };
-const { ink, of } = inks(count), order = all.map((_, i) => i).sort((a, b) => all[b].h - all[a].h), W = 1024, pics: number[][] = [];
-let x = 0, y = 0, row = 0;
-for (const i of order) { const p = all[i]; if (x + p.w > W) { x = 0; y += row + 1; row = 0; } pics[i] = [x, y, p.w, p.h, p.ox, p.oy]; x += p.w + 1; row = Math.max(row, p.h); }
-const H = y + row, sheet = new Uint8Array(W * H);
-all.forEach((p, i) => { const [X, Y] = pics[i]; for (let q = 0; q < p.h; q++) for (let r = 0; r < p.w; r++) { const c = p.d[q * p.w + r]; if (c >>> 24) sheet[(Y + q) * W + X + r] = of.get(c)!; } });
-writeFileSync(`${D}fleshheart.png`, encodeGrey(W, H, sheet)); inkPng(`${D}fleshheart_ink.png`, ink);
+const { ink, of } = inks(count), pics: number[][] = [], sizes: string[] = [];
+for (const end of [false, true]) {
+  const order = all.map((_, i) => i).filter((i) => i >= out.end[0] === end).sort((a, b) => all[b].h - all[a].h), W = 1024;
+  let x = 0, y = 0, row = 0;
+  for (const i of order) { const p = all[i]; if (x + p.w > W) { x = 0; y += row + 1; row = 0; } pics[i] = [x, y, p.w, p.h, p.ox, p.oy]; x += p.w + 1; row = Math.max(row, p.h); }
+  const H = y + row, sheet = new Uint8Array(W * H);
+  for (const i of order) { const p = all[i], [X, Y] = pics[i]; for (let q = 0; q < p.h; q++) for (let r = 0; r < p.w; r++) { const c = p.d[q * p.w + r]; if (c >>> 24) sheet[(Y + q) * W + X + r] = of.get(c)!; } }
+  writeFileSync(`${D}${end ? 'fleshend' : 'fleshheart'}.png`, encodeGrey(W, H, sheet)); sizes.push(`${end ? 'his end' : 'the heart'} ${W} x ${H}`);
+}
+inkPng(`${D}fleshheart_ink.png`, ink);
 
 // --- THE FLOOR
 const F = { w: 700, h: 360, ax: 350, ay: 185 }, L = paths(), lay = (hot: boolean): Px => { const b = new Solid7(); chestFloor(b, hot, L); return paint7(b, stage(EIGHT_VIEW.toward, F.ax, F.ay, F), [], F.w, F.h, null).px; };
@@ -125,5 +131,5 @@ for (let n = 0; n < 4; n++) {
 }
 writeFileSync(`${D}fleshrib.png`, encodePng(RW, RH * 4, rib));
 writeFileSync(`${D}fleshheart.json`, JSON.stringify({ films: out, pics, end: { ...END, fps: LAST.fps, step, skull }, mid: MID, roots: ROOTS, out: OUT, floor: [x0 - F.ax, y0 - F.ay], paths: L.map((q) => ({ p: q.p.map((p) => p.map((v) => Math.round(v * 1000) / 1000)), k: q.k.map((v) => Math.round(v * 1000) / 1000), main: q.main, from: q.from })) }));
-console.log(`${all.length} pictures (his end ${films.end.length}), ${count.size} colours, ${W} x ${H}; floor ${fw} x ${fh} x 4, ${fc.size} colours; held ${((W * H + fw * fh * 4 + RW * RH * 16) / 1e6).toFixed(2)} MB`);
+console.log(`${all.length} pictures (his end ${films.end.length}), ${count.size} colours; ${sizes.join('; ')}; floor ${fw} x ${fh} x 4, ${fc.size} colours`);
 void norm; void T3;

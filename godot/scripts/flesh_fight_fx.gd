@@ -20,6 +20,8 @@ const DARK := Color("120f2c")
 const STONE := ["18142a", "2c2640", "46405c", "625a76"]
 static var _data = null
 static var _tex: Texture2D = null
+## (what only his first two acts have: let go of as the third begins: `spare`)
+static var _tex2: Texture2D = null
 static var _tones := {}
 
 var perils
@@ -49,6 +51,8 @@ func _init(p) -> void:
 	if _data == null:
 		_data = JSON.parse_string(FileAccess.get_file_as_string(DIR + "fleshfight.json"))
 		_tex = load(DIR + "fleshfight.png")
+	if _tex2 == null:
+		_tex2 = load(DIR + "fleshfight2.png")
 	_ink = Anew.ink(DIR + "fleshfight_ink.png")
 	p.add_child(self)
 
@@ -56,6 +60,7 @@ func _init(p) -> void:
 static func drop() -> void:
 	_data = null
 	_tex = null
+	_tex2 = null
 
 
 func over() -> void:
@@ -99,7 +104,7 @@ func put(key, film: String, i: int, at: Vector2, high := 0.0, deeper := 0.0, tin
 		s = Sprite2D.new()
 		s.centered = false
 		s.region_enabled = true
-		s.texture = _tex
+		s.texture = _tex2 if film in _data["second"] else _tex
 		s.material = _ink
 		stands.add_child(s)
 		_all[key] = s
@@ -112,6 +117,10 @@ func put(key, film: String, i: int, at: Vector2, high := 0.0, deeper := 0.0, tin
 	s.offset = Vector2(float(q[4]), float(q[5]) + scr.y - y - high)
 	s.modulate = tint
 	return s
+
+
+static func spare() -> void:
+	_tex2 = null
 
 
 static func film_long(film: String) -> int:
