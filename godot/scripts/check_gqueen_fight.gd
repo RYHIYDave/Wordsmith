@@ -310,7 +310,7 @@ func _stills() -> void:
 	var mid := Vector2(F["x"], F["y"])
 	print("GQSTILLS hall middle %s, her glasses %s" % [mid, F["mirror"]])
 	var right := Vector2(1, -1).normalized()
-	for q in ["m1", "m2", "m3", "m4", "m5", "m6", "m7", "lash", "aim", "fly", "into", "falls", "tug", "m8"]:
+	for q in ["m1", "m2", "m3", "m4", "m5", "m6", "m7", "lash", "aim", "fly", "into", "falls", "tug", "dark", "m8"]:
 		if not only.is_empty() and not (q in only):
 			continue
 		seed(7)
@@ -369,6 +369,13 @@ func _stills() -> void:
 				await _at_act(8, {0.5: "m11"})
 			"tug":
 				await _at_act(4, {0.4: "m12"})
+			"dark":
+				# (two of her hall's three windows out)
+				for k in [0.6, 0.3]:
+					boss.life = boss.max_life * k
+					await _for(1.5)
+				await _keep("dark")
+				boss.life = boss.max_life
 			"m8":
 				boss.world = mid + Vector2(0.4, 0.2)
 				h.world = boss.world + right * 3.0

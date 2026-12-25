@@ -30,14 +30,15 @@ uniform vec4 siz[6];
 uniform float now = 0.0;
 uniform vec4 rows = vec4(0.0);
 float h1(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
-bool gone(vec2 f) {
+// (1; 2 in her hall)
+int gone(vec2 f) {
 	for (int i = 0; i < 6; i++) {
 		if (siz[i].z <= 0.0) continue;
 		float k = pan[i].x < 0.5 ? (f.y - pan[i].y) / 0.76 : (f.x - pan[i].y) / 1.02;
 		vec2 q = vec2(pan[i].x < 0.5 ? f.x - 1.02 * k - pan[i].z : f.y - 0.76 * k - pan[i].z, k - pan[i].w);
-		if (abs(q.x) < siz[i].x * 0.5 + 0.04 && q.y > -0.04 && q.y < siz[i].y + 0.04 && h1(floor(q * 5.0)) < siz[i].z) return true;
+		if (abs(q.x) < siz[i].x * 0.5 + 0.04 && q.y > -0.04 && q.y < siz[i].y + 0.04 && h1(floor(q * 5.0)) < siz[i].z) return siz[i].w > 0.5 ? 2 : 1;
 	}
-	return false;
+	return 0;
 }
 // (a flake's shadow: soft, as big as a hand; it goes up the light's way as the flake comes down, and sways)
 int flake(vec2 f) {
@@ -58,8 +59,12 @@ int shaded(int n) { if (n < 1) return n; int t = (n - 1) % 9; return t < 5 ? n :
 int lit_dot(int n, vec2 f) {
 	if (n < 1) return n;
 	int t = (n - 1) % 9;
+	if (t < 5 && (n > 9 || t < 2)) return n;
+	int g = gone(f);
+	// (her hall's floor is a board: a light square or a dark one, and nothing left of the window's bars)
+	if (g == 2 && n < 10) return mod(floor(f.x) + floor(f.y), 2.0) < 0.5 ? 4 : 3;
 	if (t < 5) return n;
-	if (gone(f)) return shaded(n);
+	if (g > 0) return shaded(n);
 	return n - min(t - 3, flake(f));
 }
 """
@@ -267,7 +272,7 @@ func _nearest_out() -> Array:
 		if i < L.size():
 			var q: Array = L[i]["q"]
 			pan.append(Vector4(q[0], q[1], q[2], q[3]))
-			siz.append(Vector4(q[4], q[5], L[i]["k"], 0))
+			siz.append(Vector4(q[4], q[5], L[i]["k"], 1.0 if int(L[i]["who"]) >= 1000 else 0.0))
 		else:
 			pan.append(Vector4.ZERO)
 			siz.append(Vector4.ZERO)

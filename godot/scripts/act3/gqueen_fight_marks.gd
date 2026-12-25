@@ -773,7 +773,8 @@ static func sun_way(m, hero) -> Dictionary:
 				b = q
 	var beyond := -n * signf((b - s).dot(n))
 	var c0 := s + d * long * 0.27
-	var c := c0 + beyond * clampf(out.call(c0, beyond, 1.5) - 0.2, 0.3, 1.3)
+	# (just past the first way, so that the last one closes the triangle and does not cross it)
+	var c := c0 + beyond * clampf(out.call(c0, beyond, 1.0) - 0.2, 0.3, 0.6)
 	return {"way": [s, a, b, c], "left": -1.0, "last": -9.0, "lit": 0}
 
 
@@ -1156,9 +1157,11 @@ static func _tips(P, at: Vector2, on: Vector2, k: float) -> void:
 			var o := PackedVector2Array()
 			for q in pts:
 				# (a little smaller than its place, so that the gaps are seen; one side of it up in the air)
-				var w: Vector2 = mid + ((q as Vector2) - mid) * (1.0 - 0.25 * give)
+				var w: Vector2 = mid + ((q as Vector2) - mid) * (1.0 - 0.3 * give)
 				o.append(Iso.to_screen(w.x, w.y) - Vector2(0, maxf(0.0, high + steep * ((q as Vector2) - mid).dot(lean))))
 			var tone: float = [0.10, -0.24, 0.22, -0.10, 0.16, -0.18][i]
+			# (two tones off the floor round it: darker where a window's light lies, lighter where none does)
+			tone += -0.34 if top.get_luminance() > 0.42 else 0.12
 			var col := top.lightened(tone) if tone > 0.0 else top.darkened(-tone)
 			var under := PackedVector2Array()
 			for q in o:
