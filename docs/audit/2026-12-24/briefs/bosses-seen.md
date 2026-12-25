@@ -1,8 +1,18 @@
 # FOUR BOSSES ONE CANNOT SEE
 
+**BEFORE YOU BEGIN (25 December; newer than the rest of this page and counting where the two differ).**
+- START COMMIT: `c2b706119286ba81140004dd3c6a5adcfdafb7c0` (feat/great-join, "GREAT JOIN: READY (2)"). All fights, halls, heroes and monsters of the new look are in it, behind switches. Where this page names another commit, that is only where the drawn page or the old film lies.
+- HELPERS.md: sections 35, 36 and 37 as well. Take size, number and shape from the pick's own painter; measure them.
+- LAY THE PICK BESIDE IT: before the word "film" is written, his drawn page (or picked film) and yours, move by move, four pictures each, at the phone's size. Every move shows at least as much of the same thing.
+- FILMS ARE BARE: no life bars, no numbers, no buttons, no map, no prefix in a name, no word of ours; only spoken lines. Nothing is laid over an end.
+- HIS OWN SOUNDS ARE IN THE FILM: `docs/audit/2026-12-24/sounds/<name>/HOW.md` on claude/happy-shannon-jfjx0w. Write down the moments that have none.
+- One film hero in steel or cyan, new paint, no word of fire or poison on the weapon.
+
 The owner said on 24 December: "I feel like the stuff coming out is dropping in quality": the monsters, the heroes, the boss fights. Thirteen new fights were laid beside the Stoker, his bar. Four go back. Their moves, their rules, their sounds and their idea are GOOD and STAY: he said yes to each of them drawn. What fails is that one does not see who one is fighting. You do ONE of the four parts below (your message says which). Read HELPERS.md whole, above all 13, 20, 21, 24, 26, 28, 29, 30 and the new 34.
 
 Measured first, then painted: take three stills of today's film at the phone's size, make them four times smaller and grey, write down his lightness and the floor's round him; the same stills again at the end, side by side.
+
+Lightness, measured on their films (middle | worst tenth | darker than 40 | brightest tenth over): Turnkey 64 | 51 | 47 % | 109; Mist Wolf 101 | 74 | 7 % | 133; Chieftain 86 | 68 | 19 % | 145; Queen of glass 88 | 86 | 9 % | 128. Liked ones: 76 to 127 | 27 to 112 | 1 to 27 % | 102 to 186, or, like the Stoker, black with the boss as the light.
 
 ## A. THE TURNKEY (floor 2, side boss; film turnkey_whole_fight.mp4 of e94baa228, fight switch --turnkeyanew / --newfights)
 - He is a black figure in a dark room of 8 by 6 tiles. Give him his LANTERN: a gaoler's iron lantern at the end of his key ring, warm light on his face, his coat's edge and the floor round him; it swings as he walks and moves with him. His great key is polished brass and catches it. His coat's lit side goes two steps lighter.

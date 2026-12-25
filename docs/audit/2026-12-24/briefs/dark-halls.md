@@ -1,5 +1,13 @@
 # THREE BOSSES IN THE DARK: the Prince, the Censor, the Physician
 
+**BEFORE YOU BEGIN (25 December; newer than the rest of this page and counting where the two differ).**
+- START COMMIT: `c2b706119286ba81140004dd3c6a5adcfdafb7c0` (feat/great-join, "GREAT JOIN: READY (2)"). All fights, halls, heroes and monsters of the new look are in it, behind switches. Where this page names another commit, that is only where the drawn page or the old film lies.
+- HELPERS.md: sections 35, 36 and 37 as well. Take size, number and shape from the pick's own painter; measure them.
+- LAY THE PICK BESIDE IT: before the word "film" is written, his drawn page (or picked film) and yours, move by move, four pictures each, at the phone's size. Every move shows at least as much of the same thing.
+- FILMS ARE BARE: no life bars, no numbers, no buttons, no map, no prefix in a name, no word of ours; only spoken lines. Nothing is laid over an end.
+- HIS OWN SOUNDS ARE IN THE FILM: `docs/audit/2026-12-24/sounds/<name>/HOW.md` on claude/happy-shannon-jfjx0w. Write down the moments that have none.
+- One film hero in steel or cyan, new paint, no word of fire or poison on the weapon.
+
 Their fights are built and play well. Their drawn pages carry the owner's yes: THE PAGE IS THE PROMISE, and the game does not keep it yet, because one does not see who one is fighting. Moves, rules, reaches, times, sounds, lines and the idea of each STAY. What changes is light, contrast, a few pictures, his end. You do ONE of the three parts (your message says which). Read HELPERS.md whole, above all 0, 10, 13, 20, 24, 26, 28, 29, 30, 32, 33, 34; then docs/art/RULEBOOK.md; then his drawn pages beside three stills of his film.
 
 ## What was measured (films at the phone's size, one picture every two seconds, lightness 0 to 255)
@@ -34,7 +42,7 @@ Act one on the white paving is right: leave it. From the moment he strikes out t
 - HIS STROKES on the floor are strokes of a great brush: broad, swelling, dry torn ends, wet shine. The eight that run home to him must not look like a spider's legs: uneven, some short, some broken, all bending the same way round, as on the page.
 - THE FLOOD is black water with height: a wall with a torn edge, bars of light mirrored in it; not thin white dashes on black (rain, scratches).
 - HIS END is the page's: every beam on him, he dries, cracks, comes off in flakes like old paint; the words he took fly home, each in its colour; it is day in the hall. Five seconds, whole.
-- He is one of the four great ones: this must be a level above the others.
+- He is one of the four great ones: this must be a level above the others. (The other three to measure him by: the Moth, the Fleshmancer at 74a349868, the final boss on art/wsboss-as-picked.)
 
 ## C. THE PHYSICIAN (floor 14). Start: the same. Page: docs/audit/2026-12-23/physician-fight/fight_drawn.png on 71106c3e97da17f8d6a2c70bef23cf36070fe8f8
 The theatre (benches, jars, beds, the green lamp) is rich and right. He is small, dark and lost in it, most of all beside the bed.

@@ -1,5 +1,13 @@
 # THE LAST FOUR HEROES ON FILM: Cannoneer, Assassin, Necromancer, Tinkerer
 
+**BEFORE YOU BEGIN (25 December; newer than the rest of this page and counting where the two differ).**
+- START COMMIT: `c2b706119286ba81140004dd3c6a5adcfdafb7c0` (feat/great-join, "GREAT JOIN: READY (2)"). All fights, halls, heroes and monsters of the new look are in it, behind switches. Where this page names another commit, that is only where the drawn page or the old film lies.
+- HELPERS.md: sections 35, 36 and 37 as well. Take size, number and shape from the pick's own painter; measure them.
+- LAY THE PICK BESIDE IT: before the word "film" is written, his drawn page (or picked film) and yours, move by move, four pictures each, at the phone's size. Every move shows at least as much of the same thing.
+- FILMS ARE BARE: no life bars, no numbers, no buttons, no map, no prefix in a name, no word of ours; only spoken lines. Nothing is laid over an end.
+- HIS OWN SOUNDS ARE IN THE FILM: `docs/audit/2026-12-24/sounds/<name>/HOW.md` on claude/happy-shannon-jfjx0w. Write down the moments that have none.
+- One film hero in steel or cyan, new paint, no word of fire or poison on the weapon.
+
 The Gunslinger, the Gladiator and the Cleric have the owner's yes, each after one short film on a bare screen. Four are left. Their looks, moves and numbers are settled (his answers: docs/design/heroes6_briefs.md; docs/audit/2026-12-24/briefs/the-six-heroes.md, two-holds.md, necromancer-queen.md, tinkerer-machines.md; pages under docs/audit/2026-12-24/heroes6/). You mend the few small things below and film each. Start: feat/great-join's newest commit. Read HELPERS.md whole (above all 23, 24, 27, 31, 32, 33, 34) and docs/art/RULEBOOK.md.
 
 ## Mends
