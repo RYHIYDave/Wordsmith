@@ -42,9 +42,11 @@ export const fbm = (x: number, y: number, s: number, n = 3): number => { let t =
 /** The picture: how large, and where the lake's middle lies in it. */
 export const PIC = { w: 2816, h: 1472, x: 1408, y: 800 } as const;
 /** The fall: its middle, half its width, its lip. The moon behind it. The block of ice before it. */
-export const FALL = { x: 24, half: 236, lip: 292 } as const;
-export const MOON = { x: 104, h: 306, r: 47 } as const;
+export const FALL = { x: 24, half: 236, lip: 268, back: 74 } as const;
+export const MOON = { x: 62, h: 334, r: 43 } as const;
 export const BLOCK = { x: 0, g: -190, h: 44 } as const;
+/** THE LEES, in a wide ring round the middle: behind each the great wave runs past him (src/art/wolf_lake_things.ts paints them). */
+export const LEES = [{ k: 'prow', x: -306, g: -72 }, { k: 'split', x: 296, g: -66 }, { k: 'rootplate', x: -262, g: 92 }, { k: 'ridge', x: 262, g: 104 }, { k: 'stage', x: -66, g: 162 }] as const;
 /** The rock's foot: how far up the picture the bowl stands, at `x`. */
 export const footOf = (x: number): number => { const u = Math.abs(x - 10) / 1000; return -262 + 250 * u ** 3.1 + 16 * (fbm(x / 170, 3, 5, 2) - 0.5) * step(200, 420, Math.abs(x - 24)) * 2; };
 /** The lake's near bank. */
@@ -53,67 +55,102 @@ export const bankOf = (x: number): number => 312 - 250 * (Math.abs(x) / 1050) **
 export const onLake = (x: number, g: number, r = 0): boolean => g > footOf(x) + 26 + r && g < bankOf(x) - 6 - r && Math.abs(x) < 880 - r * 2;
 
 // ------------------------------------------------------------------------------------------------ THE FALL
-interface Pipe { x: number; r: number; top: number; low: number; f: number; s: number; great?: boolean }
-/** Its pipes. It fell over two steps of the rock: a curtain over each, that ends in points; behind them pipes down to the ice, before them four great pillars. */
-const PIPES: Pipe[] = [];
-for (const [lay, f, r0, r1, top, low, gaps] of [[0, 0, 8, 15, FALL.lip - 6, -20, 0], [1, 13, 8, 17, 206, 92, 0.12], [2, 27, 9, 19, FALL.lip, 186, 0.1]] as const) {
-  let x = FALL.x - FALL.half + 4, i = 0;
-  while (x < FALL.x + FALL.half - 4) {
-    const s = lay * 100 + i++, r = r0 + (r1 - r0) * hash(s, 1, 11), edge = Math.abs(x - FALL.x) / FALL.half, wave = 26 * Math.sin(x / 47 + lay * 2) + 22 * Math.sin(x / 19 + lay);
-    if (hash(s, 3, 11) > gaps) PIPES.push({ x: x + r, r, top: top + (lay === 1 ? 14 * (hash(s, 4, 11) - 0.5) + 12 * Math.sin(x / 60) : 0), low: lay ? low + wave * 0.8 + 62 * (hash(s, 5, 11) - 0.5) - 44 * edge : low, f: f + 7 * hash(s, 6, 11), s });
-    x += r * 1.45 + 3 * hash(s, 7, 11);
+/** IT IS A STAIR: over a broken lip, onto a ledge, spread, over that, and onto the next. Each step: how high its ledge is, how far it stands out, its middle, half its width. */
+const STEPS = [{ h: FALL.lip, f: -FALL.back, x: 34, w: 112 }, { h: 204, f: -46, x: 6, w: 150 }, { h: 138, f: -18, x: 40, w: 184 }, { h: 74, f: 12, x: 16, w: 228 }] as const;
+/** The ledge of step `k` over `x`: lumps of ice, never level, sinking away at both its ends; the lip has a notch in it, and there the moon stands. */
+const ledge = (k: number, x: number): number => {
+  if (k > 3) return -40;
+  const q = STEPS[k], d = x - FALL.x + 24 - q.x, u = Math.abs(d) / q.w;
+  return q.h + [6, 15, -19, 8][k] * (d / q.w) + 13 * (vn(x / 41, k * 3, 12) - 0.5) * 2 + 7 * (vn(x / 15, k * 5, 13) - 0.5) * 2 - 74 * step(0.62, 1.12, u) ** 1.5 - (k ? 0 : 52 * Math.exp(-(((x - MOON.x) / 44) ** 4)) - 16 * Math.exp(-(((x - MOON.x - 62) / 20) ** 2)) - 9 * Math.exp(-(((x - MOON.x + 66) / 26) ** 2)));
+};
+/** How deep the lump of ice hangs down over that ledge's edge. */
+const lump = (k: number, x: number): number => 18 + 12 * vn(x / 29, k * 7, 14) + 7 * vn(x / 9, k * 9, 14);
+/** A COLUMN grown down from a ledge to the next one: thick where it leaves it, a waist, a foot that spreads; or an icicle, which ends before it gets there. */
+interface Col { x: number; r: number; k: number; s: number; to: number; out: number }
+const COLS: Col[] = [];
+STEPS.forEach((q, k) => {
+  const L = FALL.x - 24 + q.x;
+  // (thin ones far back in the hollows)
+  for (let x = L - q.w * 0.86, i = 0; x < L + q.w * 0.86; i++) { const s = 1000 * k + i, r = 4 + 6 * hash(s, 1, 13); COLS.push({ x, r, k, s, to: 0, out: -9 }); x += r * 2 + 14 + 26 * hash(s, 2, 13); }
+  // (the towers: some alone, some grown into one another, between them deep hollows)
+  for (let x = L - q.w * 0.98, i = 0; x < L + q.w * 0.96; i++) {
+    const s = 1000 * k + 300 + i, r = 9 + (19 + 5 * k) * hash(s, 1, 11) ** 1.1, gap = hash(s, 4, 11) < 0.34 ? -r * 0.35 : 12 + 24 * hash(s, 5, 11);
+    COLS.push({ x: x + r, r, k, s, to: 0, out: 6 * (hash(s, 3, 11) - 0.5) });
+    // (over a hollow points hang down from the edge)
+    if (gap > 9) for (let j = 0, n = Math.round(gap / 8); j < n; j++) COLS.push({ x: x + r * 2 + gap * ((j + 0.3 + 0.4 * hash(s, 12 + j, 11)) / n), r: 3.4 + 3.6 * hash(s, 16 + j, 11), k, s: s + 100 + j * 100, to: 18 + 54 * hash(s, 8 + j, 11) ** 1.5, out: 2 });
+    x += r * 2 + gap;
   }
-}
-for (const [x, r, s] of [[-168, 23, 301], [-62, 31, 302], [54, 27, 303], [182, 25, 304]] as const) PIPES.push({ x: FALL.x + x, r, top: FALL.lip, low: -20, f: 24, s, great: true });
-interface Ice { f: number; t: number }
-const ICE_AT: Ice = { f: 0, t: 0 };
-/** The fall's face at `x`, `h` over the ice: how far it stands out toward us, and how light it is. */
+});
+/** TONGUES of it hang over the rock's ledges on both sides, fringed with points: [middle, how high, half as wide, how long at most]. */
+const TONGUES = [[-142, 196, 30, 66], [-196, 128, 40, 84], [-318, 150, 24, 44], [156, 190, 24, 70], [214, 150, 36, 92], [282, 84, 42, 70], [338, 176, 22, 40]] as const;
+const HANGS: { x: number; r: number; top: number; len: number; s: number }[] = [];
+TONGUES.forEach(([m, top, w, long], q) => { for (let x = m - w, i = 0; x < m + w; i++) { const s = 7000 + q * 100 + i, r = 3.5 + 7 * hash(s, 1, 18) ** 1.5, u = (x + r - m) / w; HANGS.push({ x: FALL.x + x + r, r, top: top - 14 * u * u + 5 * (hash(s, 2, 18) - 0.5) + 0.16 * (x - m) * (m < 0 ? 1 : -1), len: 10 + long * Math.max(0, 1 - Math.abs(u) ** 1.7) * (0.3 + 0.75 * hash(s, 3, 18)), s }); x += r * 1.7; } });
+interface Ice { f: number; t: number; snow: number; hit: boolean }
+const ICE_AT: Ice = { f: 0, t: 0, snow: 0, hit: false };
+/** The rock comes through it here: [x, h, half as wide, half as high]. */
+const THROUGH = [[-84, 152, 38, 40, -40], [106, 92, 50, 34, -6]] as const;
+const knob = (x: number, h: number, q: number): number => { const [a, b, c, d] = THROUGH[q], u = x - FALL.x - a, v = h - b; return 1 - Math.abs(u * 0.94 + v * 0.34) / (c * (0.74 + 0.5 * crag((v + u) / 27, a, 14))) - Math.abs(v * 0.94 - u * 0.34) / (d * (0.74 + 0.5 * crag((u - v) / 23, b, 14))); };
+const comes = (x: number, h: number): boolean => knob(x, h, x < FALL.x ? 0 : 1) > 0;
+/** The fall's face at `x`, `h` over the ice: how far it stands out toward us, how light it is, how much of it is snow. */
 function fallAt(x: number, h: number): Ice {
-  let f = -40, t = 0, thin = 1;
-  const mx = (x - MOON.x) / 210, mh = (h - MOON.h + 60) / 230, back = Math.exp(-(mx * mx + mh * mh) * 0.9);
-  // (behind the pipes: a hollow the light comes through)
-  t = 1.4 + 5.2 * back;
-  for (const p of PIPES) {
-    const w = 5 * (vn(h / 60, p.s, 21) - 0.5) + 3 * Math.sin(h / 41 + p.s), d = x - p.x - w;
-    if (d < -40 || d > 40 || h > p.top + 8 || h < p.low) continue;
-    // (thick above, a point below; those that stand widen at their foot; the pillars are drawn in at the waist)
-    const k = p.low > 0 ? clamp((h - p.low) / 62) ** 0.6 : 1, r = p.r * k * (0.9 + 0.2 * vn(h / 26, p.s, 22)) * (p.great ? 0.72 + 0.5 * ((h - 150) / 150) ** 2 : 1) + (p.low < 0 ? (p.great ? 26 : 12) * Math.exp(-h / 22) : 0);
-    if (Math.abs(d) >= r) continue;
-    const u = d / r, z = p.f + r * 0.8 * Math.sqrt(1 - u * u) - 10 * step(p.top - 20, p.top + 8, h);
+  const X = x - FALL.x + 24, back = Math.exp(-(((x - MOON.x) / 150) ** 2) - ((h - 226) / 205) ** 2);
+  ICE_AT.hit = false; ICE_AT.snow = 0;
+  let k = 3; while (k > 0 && h > ledge(k, x)) k--;
+  const q = STEPS[k], top = ledge(k, x), low = ledge(k + 1, x), nf = k < 3 ? STEPS[k + 1].f : q.f + 16, up = top - h, side = X < q.x ? 0 : 9, u0 = Math.abs(X - q.x) / q.w / (mix(0.84, 1.10, clamp(up / Math.max(30, top - Math.max(low, 0)))) - 0.13 * vn(h / 19, k + side, 15) - 0.05 * vn(h / 6, k + side, 17));
+  let f = -1e9, t = 0;
+  if (up >= 0 && u0 < 0.97) { f = q.f - 13; t = 0.2 + 1.5 * back + 0.9 * vn(x / 8, h / 50, 16) - 0.8 * step(30, 0, up); ICE_AT.hit = true; }
+  for (const p of COLS) {
+    if (p.k !== k || Math.abs(x - p.x) > 74 || up < 0 || u0 >= 1) continue;
+    const sway = p.to ? 0 : 7 * (vn(h / 52, p.s, 21) - 0.5), d = x - p.x - sway, end = p.to ? lump(k, p.x) + p.to : 1e9; if (up > end) continue;
+    const over = Math.max(0, h - low), spread = k < 3 ? Math.exp(-over / 13) : 0.6 * Math.exp(-Math.max(0, h) / 16);
+    const R = p.to ? p.r * clamp((end - up) / p.to) ** 0.75 : p.r * (0.80 + 0.30 * Math.exp(-up / 26) + 0.75 * spread + 0.16 * (vn(h / 23, p.s, 22) - 0.5) * 2);
+    if (Math.abs(d) >= R) continue;
+    const u = d / R, thick = Math.sqrt(1 - u * u), z = q.f - 5 + p.out + Math.min(20, p.r) * 0.62 * thick + (nf - q.f - 4) * spread * thick;
     if (z <= f) continue;
-    f = z; thin = Math.abs(u);
-    // (light comes through it from behind: bright along both edges and where it is thin, blue-green in its thick middle, a hard glint down one side)
-    const thick = Math.sqrt(1 - u * u) * Math.min(1, r / 15);
-    t = 3.0 + 5.4 * back - 2.9 * thick + 1.5 * step(0.62, 0.95, thin) + 0.8 * (vn(x / 4.2, h / 90 + p.s, 23) - 0.5) * 2 + 0.6 * (vn(x / 12, h / 17, 24) - 0.5) * 2 + (p.great ? 0.9 : p.f > 26 ? 0.4 : 0) - (p.f < 9 ? 0.9 : 0);
-    // (under the curtain before it: its shade)
-    if (p.f < 24 && h > 150 && h < 200) t -= 0.7;
-    if (u > -0.62 && u < -0.34 && vn(h / 24, p.s, 25) > 0.42) t += 2.2;
-    if (p.low > 0 && h < p.low + 16) t += 1.6;
-    if (h > p.top - 9) t += 1.4;
+    f = z; ICE_AT.hit = true;
+    // (light from behind it: bright along both its edges, deeper where it is thick; the water's threads run down it, and a long glint)
+    t = 3.1 + 3.9 * back - 1.7 * thick * Math.min(1, p.r / 15) + 1.3 * step(0.70, 0.98, Math.abs(u)) + 1.0 * (vn(u * 3.4 + p.s, h / 75, 23) - 0.5) * 2 + 0.5 * (vn(x / 17, h / 13, 24) - 0.5) * 2 + 1.5 * spread;
+    if (u > -0.60 && u < -0.60 + 3.4 / R && vn(h / 24, p.s, 25) > 0.42) t += 2.2;
+    if (p.r > 15 && u > 0.26 && u < 0.26 + 2.2 / R && vn(h / 31, p.s + 3, 25) > 0.6) t += 1.4;
+    if (p.to) t += 0.9 + (end - up < 12 ? 1.4 : 0); else if (p.out < -8) t -= 2.9;
+    // (under the edge it hangs from it lies in shade)
+    t -= 1.3 * step(26, 4, up - lump(k, x));
   }
-  // (its foot stands in the heap of what sprayed and froze)
-  t += 1.0 * step(46, 0, h) - 0.8 * step(120, 250, Math.abs(x - FALL.x));
-  ICE_AT.f = f + 20 * step(30, 0, h); ICE_AT.t = t;
+  // (the lump on the ledge's edge, over all of them)
+  const deep = lump(k, x);
+  if (up >= 0 && up < deep && u0 < 1) {
+    const v = up / deep, z = q.f + 2 + 13 * Math.sqrt(Math.max(0, 1 - (1.7 * v - 1) ** 2));
+    { f = Math.max(f, z); ICE_AT.hit = true; t = 5.4 + 3.2 * back - 3.6 * v ** 1.4 + 0.8 * (vn(x / 7, h / 9, 26) - 0.5) * 2; if (v > 0.86) t += 1.1; ICE_AT.snow = up < 3 + 9 * (fbm(x / 34, k * 4, 27, 2) - 0.32) * (k ? 1.5 : 1) ? 1 - 0.7 * v : 0; }
+  }
+  if (Math.abs(x - FALL.x) > 100) for (const p of HANGS) {
+    if (Math.abs(x - p.x) > p.r || h > p.top || h < p.top - p.len) continue;
+    const v = (p.top - h) / p.len, u = (x - p.x) / Math.max(0.6, p.r * (1 - v) ** 0.55 * Math.min(1, 0.45 + (p.top - h) / 6)), z = rockAt(x, h) + 5 + p.r * 0.8 * (1 - u * u) * Math.min(1, (p.top - h) / 9); if (Math.abs(u) >= 1 || z <= f) continue;
+    f = z; ICE_AT.hit = true; ICE_AT.snow = p.top - h < 3 + 3 * hash(p.s, 5, 18) ? 0.8 : 0;
+    t = 2.5 + 3.2 * back - 1.0 * (1 - u * u) + 1.5 * step(0.5, 0.95, Math.abs(u)) + 1.6 * step(0.7, 1, v) + 0.7 * (vn(x / 3, h / 30, 23) - 0.5) * 2;
+  }
+  ICE_AT.f = f; ICE_AT.t = t;
   return ICE_AT;
 }
-const inFall = (x: number, h: number): boolean => { const s = x < FALL.x ? 0 : 9; return Math.abs(x - FALL.x) < FALL.half + 16 * step(70, 0, h) - 46 * vn(h / 58, 4 + s, 27) - 15 * vn(h / 15, 2 + s, 26) + 12; };
-export const fallTone = (x: number, h: number): number => (inFall(x, h) && h < FALL.lip ? fallAt(x, h).t : -1);
+const inFall = (x: number, h: number): boolean => Math.abs(x - FALL.x) < 370 && h < FALL.lip + 34 && !comes(x, h) && fallAt(x, h).hit;
+export const fallTone = (x: number, h: number): number => (inFall(x, h) ? ICE_AT.t : -1);
 
 // ------------------------------------------------------------------------------------------------ THE ROCK
-const topOf = (x: number): number => { const near = Math.abs(x - FALL.x) - FALL.half, up = 278 + 120 * (fbm(x / 210, 1, 31, 3) - 0.4) + 14 * (vn(x / 23, 2, 31) - 0.5) + 60 * Math.exp(-(((near - 110) / 70) ** 2)); return mix(FALL.lip + 4 + 8 * vn(x / 9, 4, 31), up, step(14, 120, near + 14 * (vn(x / 12, 5, 31) - 0.5))); };
+const topOf = (x: number): number => 278 + 120 * (fbm(x / 210, 1, 31, 3) - 0.4) + 14 * (vn(x / 23, 2, 31) - 0.5) + 70 * Math.exp(-(((Math.abs(x - FALL.x) - 330) / 80) ** 2));
+/** How high the rock reaches beside the lip, as one sees it (dots up the picture from its foot): it comes down to the notch in broken shoulders. */
+const shoulder = (x: number): number => { const n = Math.abs(x - FALL.x - 10) - 96; return FALL.lip + FALL.back - 34 + 210 * step(-10, 250, n + 60 * (crag(x / 44, 7, 26) - 0.5)) + 34 * (crag(x / 27, 8, 26) - 0.5) + 9 * (crag(x / 9, 9, 26) - 0.5); };
 /** (noise of flat faces: three corners to a face) */
-function crag(x: number, y: number, s: number): number {
+export function crag(x: number, y: number, s: number): number {
   const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, b = rnd(i + 1, j, s), c = rnd(i, j + 1, s);
   if (u + v < 1) { const a = rnd(i, j, s); return a + (b - a) * u + (c - a) * v; }
   const d = rnd(i + 1, j + 1, s); return d + (c - d) * (1 - u) + (b - d) * (1 - v);
 }
 /** How far the rock stands out toward us at `x`, `h` up: great faces, broken into smaller ones; it leans back as it goes up, and has steps. */
 function rockAt(x: number, h: number): number {
-  const sk = x + h * 0.32 * (crag(x / 420, 1, 30) - 0.5) * 2, st = h + 54 * (crag(sk / 118, h / 260, 36) - 0.5);
+  const sk = x + h * 0.32 * (crag(x / 420, 1, 30) - 0.5) * 2 + 30 * (vn(h / 47, x / 300, 40) - 0.5) + 5 * (crag(h / 17, x / 90, 40) - 0.5), st = h + 54 * (crag(sk / 118, h / 260, 36) - 0.5);
   // (its steps: each runs only so far, and no two are as deep)
   let back = 0; for (let k = 0; k < 6; k++) back += (8 + 26 * rnd(k, 3, 29)) * step(0, 9, st - 34 - k * 57 - 40 * rnd(k, 1, 29)) * step(0.40, 0.62, fbm(x / 150, k * 5.3, 37, 2));
-  const by = 1 - step(-10, 84, Math.abs(x - FALL.x) - FALL.half);
-  return by * (26 - 44 * step(150, 290, h) + 16 * (crag(sk / 30, h / 52, 28) - 0.5) - back * 0.4) + (1 - by) * (104 * (crag(sk / 158, h / 210, 32) - 0.5) + 54 * (crag(sk / 61, h / 88, 33) - 0.5) + 17 * (crag(sk / 23, h / 36, 34) - 0.5) - 0.16 * h - back + 22);
+  const by = 1 - step(0, 120, Math.abs(x - FALL.x) - 180);
+  return by * (-24 - 0.27 * h + 34 * (crag(sk / 42, h / 60, 28) - 0.5) + 14 * (crag(sk / 17, h / 24, 27) - 0.5) - back * 0.35) + (1 - by) * (104 * (crag(sk / 158, h / 210, 32) - 0.5) + 54 * (crag(sk / 61, h / 88, 33) - 0.5) + 17 * (crag(sk / 23, h / 36, 34) - 0.5) - 0.16 * h - back + 22);
 }
 
 export interface Painted { ink: Uint8Array; /** the ice alone, as if no snow lay on it */ bare: Uint8Array; /** how deep the snow lies, dots times 8 */ deep: Uint8Array }
@@ -121,8 +158,18 @@ export interface Painted { ink: Uint8Array; /** the ice alone, as if no snow lay
 // ------------------------------------------------------------------------------------------------ THE GROUND
 /** What throws a shade on it, toward us: [x, g, half its width, how long]. */
 export type Shade = readonly [number, number, number, number];
-/** What has drifted up against the fall's foot, in a few broad heaps. */
-const heap = (x: number, g: number): number => { const f = footOf(x) + 34 - g, near = Math.abs(x - FALL.x); return f <= 0 ? 0 : (8 + 24 * step(330, 200, near) * sm(vn(x / 74, 8, 76))) * (clamp(f / 34) ** 1.4) * (0.7 + 0.5 * vn(x / 60, 5, 76)); };
+/** The TAILS the wind drew behind the five: snow in the lee of each, long and pointed, all the same way (0 none, 1 its ridge). */
+export function tail(x: number, g: number): number {
+  let m = 0;
+  for (const p of LEES) {
+    const d = x - p.x, u = d / 165; if (u < -0.5 || u > 1) continue;
+    const v = (g - p.g - 1 - 0.13 * d - 5 * (vn(d / 40, p.x, 46) - 0.5)) / (19 * (u < 0 ? 1 : (1 - u) ** 0.7) + 1);
+    if (u >= -0.12 && v * v < 1) m = Math.max(m, (1 - v * v) * (1 - Math.max(0, u)) ** 0.8 * step(-0.12, 0.1, u));
+  }
+  return m;
+}
+/** What has drifted up against the fall's foot, in a few broad heaps, and in the lee of the five. */
+const heap = (x: number, g: number): number => { const f = footOf(x) + 34 - g, near = Math.abs(x - FALL.x); return f <= 0 ? 6 * tail(x, g) : (6 + 22 * step(200, 300, near) * sm(vn(x / 74, 8, 76)) + 9 * vn(x / 40, 9, 76)) * (clamp(f / 34) ** 1.4) * (0.7 + 0.5 * vn(x / 60, 5, 76)); };
 /** How deep the snow lies: along the wind, which goes to the right and a little down the picture. */
 export function snowAt(x: number, g: number): number {
   const y = g * 2, a = x + y * 0.22, b = y - x * 0.24, wa = 70 * (fbm(a / 330, b / 170, 41, 2) - 0.5), wb = 60 * (fbm(a / 260, b / 210, 42, 2) - 0.5);
@@ -130,7 +177,7 @@ export function snowAt(x: number, g: number): number {
   // (more where they fight, less before the fall and in one long swath; all of it toward the banks)
   const r = Math.hypot((x - 20) / 470, (g - 6) / 158), rim = step(footOf(x) + 74, footOf(x) + 8, g) + step(bankOf(x) - 60, bankOf(x) + 6, g) + step(700, 860, Math.abs(x));
   const less = 0.16 * Math.exp(-(((x - 20) / 250) ** 2) - ((g + 170) / 74) ** 2) + 0.10 * Math.exp(-(((b - 90 - 60 * Math.sin(a / 300)) / 62) ** 2));
-  const pool = Math.hypot((x - 120) / 230, (g - 176) / 46), s = n - 0.47 + 0.19 * Math.exp(-r * r * r) - less - 0.24 * Math.exp(-(pool ** 3)) + rim * 0.45;
+  const pool = Math.hypot((x - 120) / 230, (g - 176) / 46), s = n - 0.47 + 0.19 * Math.exp(-r * r * r) - less - 0.24 * Math.exp(-(pool ** 3)) + rim * 0.45 + 0.17 * tail(x, g);
   // (a tongue: steep where the wind comes from, thin at its end)
   return s <= 0 ? s * 60 : Math.min(26, 4.2 * (1 - Math.exp(-s * 34)) + s * 40);
 }
@@ -152,45 +199,54 @@ export function paint(shades: readonly Shade[]): Painted {
     for (let q = 2; q < 2 + 6 * end * (0.4 + vn(i / 5, L[0][0], 55)); q++) if (!seam[(y + q) * w + x]) seam[(y + q) * w + x] = 1;
   }
   const lay = (x: number, y: number, v: number): void => { if (y >= 0 && y < h) out[y * w + x] = v + 1; };
-  const surf = new Float32Array(h), nor = new Float32Array(h), nox = new Float32Array(h), dep = new Float32Array(h);
+  const front = new Float32Array(h), surf = new Float32Array(h), nor = new Float32Array(h), nox = new Float32Array(h), dep = new Float32Array(h);
   for (let i = 0; i < w; i++) {
     const x = i - PIC.x, foot = footOf(x), top = topOf(x), near = Math.abs(x - FALL.x);
     // THE SKY, the moon, the wood on the brow
     const end = Math.min(h, Math.ceil(foot + PIC.y) + 2);
     for (let y = 0; y < end; y++) {
-      const Y = y - PIC.y, H = -262 - Y, d = Math.hypot(x - MOON.x, H - MOON.h), t = 0.4 + 1.6 * step(620, 280, H) + 3.9 * Math.exp(-((d / 170) ** 1.25)) + 0.8 * (fbm(x / 260 + H / 90, H / 42, 61, 2) - 0.5) * 2 * step(60, 260, d);
+      const Y = y - PIC.y, H = -262 - Y, d = Math.hypot(x - MOON.x, H - MOON.h), t = 0.4 + 1.7 * step(640, 260, H) + 0.7 * (fbm(x / 330 + H / 90, H / 60, 61, 2) - 0.5) * 2;
       let v = ink('sky', t);
       if (d < MOON.r) v = ink('moon', d > MOON.r - 2 ? 1 : fbm(x / 17, H / 17, 62, 2) > 0.6 ? 1 : 2);
-      else if (t < 1.6 && rnd(x, H, 63) > 0.9988) v = ink('moon', 1);
+      else if (t < 1.8 && rnd(x, H, 63) > 0.9988) v = ink('moon', 1);
+      // (thin clouds beside it, their edges lit where they are near it)
+      for (const [cx, ch, rx, ry, s] of [[150, 26, 170, 11, 1], [238, 44, 120, 7, 2], [-150, 4, 120, 8, 3], [-420, 62, 210, 10, 4], [560, 70, 240, 11, 5]] as const) {
+        const a = (x - MOON.x - cx) / rx, b = (H - MOON.h - ch - 9 * Math.sin(x / 90 + s)) / ry, c = 1 - a * a - b * b + 1.5 * (fbm(x / 60, H / 7, 64 + s, 3) - 0.5);
+        if (c > 0.35) v = ink('sky', c < 0.62 && b < 0.3 ? 3.2 + 2.4 * Math.exp(-((d / 190) ** 2)) + (d < 110 ? 1 : 0) : 2.6 + 0.8 * Math.exp(-((d / 260) ** 2)));
+      }
       lay(i, y, v);
     }
     // THE WALL, from its foot to its brow
-    let y0 = Math.round(foot + PIC.y) + 1, brow = near >= FALL.half;
-    const fell = near < FALL.half + 30, shine = step(640, 230, near), way = x < FALL.x ? 1 : -1;
-    for (let H = 0; H < Math.max(top, fell ? FALL.lip + 20 : 0); H += 0.5) {
-      if (fell && H < FALL.lip && inFall(x, H)) {
-        const q = fallAt(x, H), y = Math.round(foot + q.f - H + PIC.y);
-        if (y < y0) { for (let Y = y0 - 1; Y >= y; Y--) lay(i, Y, ink('fall', q.t)); y0 = y; } else if (y > y0 + 2) for (let Y = y0; Y < y; Y++) lay(i, Y, ink('fall', q.t + 1.2));
+    let y0 = Math.round(foot + PIC.y) + 1, last = y0, brow = true;
+    const fell = near < 370, side = x < FALL.x ? 0 : 1, shine = step(640, 200, near), way = side ? -1 : 1, most = fell ? Math.max(top, FALL.lip + 34) : top, cap = foot + PIC.y - (near < 700 ? shoulder(x) : 9999);
+    front.fill(-1e9);
+    // (each spot of it by how far it stands out: what overhangs hides what is behind it)
+    const put = (y: number, f: number, c: number, step_: number): void => {
+      if (y < last) for (let Y = last - 1; Y >= y; Y--) { if (Y >= 0 && f > front[Y]) { front[Y] = f; lay(i, Y, Y > y + 4 ? step_ : c); } }
+      else if (y >= 0 && y < h && f > front[y]) { front[y] = f; lay(i, y, c); }
+      last = y; if (y < y0) y0 = y;
+    };
+    for (let H = 0; H < most; H += 0.5) {
+      if (fell && inFall(x, H)) {
+        const q = ICE_AT, y = Math.round(foot + q.f - H + PIC.y), c = q.snow ? ink('snow', 3.6 + 2.2 * q.snow + 0.7 * (vn(x / 8, H / 4, 71) - 0.5) * 2 + 0.9 * Math.exp(-(((x - MOON.x) / 120) ** 2))) : ink('fall', q.t);
+        put(y, q.f, c, c);
+        if (y <= y0) brow = false;
         continue;
       }
-      if (fell && H >= FALL.lip && near < FALL.half) {
-        // (the river it was: snow, a thick lip of it over the edge)
-        const over = 5 + 6 * vn(x / 23, 3, 71);
-        if (H === FALL.lip) { for (let Y = y0 + Math.round(over); Y >= y0 - 13 - 4 * vn(x / 60, 1, 71); Y--) lay(i, Y, ink('snow', Y > y0 + over - 2 ? 3.2 : 5.6 + 1.6 * Math.exp(-(((x - MOON.x) / 120) ** 2)) + 0.8 * (vn(x / 19, Y / 5, 72) - 0.5) * 2)); y0 -= 13; }
-        continue;
-      }
-      if (H >= top) continue;
-      const f = rockAt(x, H), y = Math.round(foot + f * step(0, 40, H) - H + PIC.y);
-      if (y >= y0) continue;
-      if (y < foot + PIC.y - FALL.lip - 14 - 6 * vn(x / 13, 6, 31) - 190 * step(4, 190, near - FALL.half)) { brow = true; break; }
-      const nx = (rockAt(x + 1.5, H) - rockAt(x - 1.5, H)) / 3, nh = (rockAt(x, H + 1.5) - rockAt(x, H - 1.5)) / 3;
+      const kn = fell && comes(x, H);
+      if (!kn && (H >= top || (fell && H > 150 && Math.abs(x - FALL.x - 10) < 92 + 0.62 * (H - 190) + 44 * (vn(H / 21, side * 4, 39) - 0.5)))) continue;
+      const at = kn ? (a: number, b: number): number => THROUGH[side][4] + 25 * Math.max(0, knob(a, b, side)) + 9 * (crag((a - b * 0.4) / 14, (b + a * 0.3) / 17, 38) - 0.5) : rockAt, f = at(x, H) * (kn ? 1 : step(0, 40, H)), y = Math.round(foot + f - H + PIC.y);
+      if (y < cap && !kn) break;
+      if (y >= last && !(y < h && y >= 0 && f > front[y])) { last = Math.min(last, y); continue; }
+      if (y <= y0) brow = !kn;
+      const nx = (at(x + 1.5, H) - at(x - 1.5, H)) / 3, nh = (at(x, H + 1.5) - at(x, H - 1.5)) / 3;
       // (where it lies back snow stays; where it is steep there is rock, its faces that look at the fall in the fall's light)
-      const lies = -nh + 0.16 * (fbm(x / 17, H / 13, 72, 2) - 0.5) * 2;
+      const lies = (kn ? (H > THROUGH[side][1] - 4 && knob(x, H, side) < 0.34 + 0.2 * vn(x / 7, 1, 38) ? 0.8 : 0) : -nh) + 0.16 * (fbm(x / 17, H / 13, 72, 2) - 0.5) * 2, dark = ink('rock', 0.9 + 1.3 * shine + 0.9 * (crag(x / 9, H / 30, 35) - 0.5) * 2);
       let c: number;
       if (lies > 0.62) c = ink('snow', 3.3 + 1.0 * shine + clamp(-nh - 0.6, 0, 1.4) * 0.9 + nx * way * 0.7 - 0.6 * step(600, 1000, near) + (lies < 0.70 ? -1 : 0));
       else c = ink('rock', 1.7 + nx * way * (1.1 + 1.3 * shine) - nh * 0.7 + 0.5 * step(110, 0, H) - 0.5 * step(700, 1200, near) + 0.5 * (crag(x / 11, H / 17, 35) - 0.5));
-      for (let Y = y0 - 1; Y >= y; Y--) lay(i, Y, c);
-      y0 = y;
+      // (where the wall jumps back the step between is rock, never a post of snow)
+      put(y, f, c, c >= AT.snow && c < AT.snow + 8 ? dark : c);
     }
     // (snow on its brow)
     if (brow) for (let q = 0, n = 5 + 6 * vn(x / 30, 1, 75); q < n; q++) lay(i, y0 - 1 - q, ink('snow', 3.4 + q * 0.3 + 1.3 * step(620, 200, near)));
@@ -233,7 +289,7 @@ export function paint(shades: readonly Shade[]): Painted {
         continue;
       }
       // THE SNOW: bright where it looks at the moon behind the fall, blue where it falls away toward us
-      const q = 3, fx = Math.max(0, snowAt(x + q, G)) - Math.max(0, snowAt(x - q, G)) + 1.6 * (heap(x + q, G) - heap(x - q, G)), fg = Math.max(0, snowAt(x, G + q)) - Math.max(0, snowAt(x, G - q)) + 0.5 * (heap(x, G + q) - heap(x, G - q));
+      const q = 3, fx = Math.max(0, snowAt(x + q, G)) - Math.max(0, snowAt(x - q, G)) + 1.6 * (heap(x + q, G) - heap(x - q, G)) * (G > foot + 34 ? 0.35 : 1), fg = Math.max(0, snowAt(x, G + q)) - Math.max(0, snowAt(x, G - q)) + 0.5 * (heap(x, G + q) - heap(x, G - q));
       const e = G - bankOf(x), ridges = (fbm((x + y2 * 0.22) / 120, (y2 - x * 0.24) / 13, 88, 2) - 0.5) * step(0.45, 0.7, vn(x / 160, y2 / 120, 89));
       let t = 4.2 + clamp(fg * 0.75 - fx * 0.12, -1.9, 1.6) + 0.9 * ridges + 1.0 * (fbm(x / 360, y2 / 330, 90, 2) - 0.5) * 2 + 0.7 * Math.exp(-((x / 420) ** 2) - (((G + 120) / 200) ** 2)) - 1.9 * step(20, 170, e) - 0.9 * step(560, 900, Math.abs(x)) - 1.7 * shade;
       if (s < 1.1) t += 1.3 * (fg > -0.6 ? 1 : -0.4);
@@ -243,124 +299,5 @@ export function paint(shades: readonly Shade[]): Painted {
   return { ink: out, bare, deep };
 }
 
-// ------------------------------------------------------------------------------------------------ WHAT STANDS ON IT
-/** A picture of a thing: its inks, and where its foot is in it. */
-export interface Thing { w: number; h: number; ax: number; ay: number; ink: Uint8Array }
-/** A thing given by how high it is over each spot of the floor (NaN: nothing there), painted by `tone` (h, how it slopes to the right, how toward us). */
-function relief(w: number, up: number, down: number, high: (x: number, g: number) => number, tone: (x: number, g: number, h: number, sx: number, sg: number, face: number) => number): Thing {
-  const ax = w >> 1, h = up + down, out = new Uint8Array(w * h);
-  for (let i = 0; i < w; i++) {
-    const x = i - ax;
-    for (let g = -up; g < down; g += 0.5) {
-      const H = high(x, g); if (!(H > 0.2)) continue;
-      const q = (a: number, b: number): number => { const v = high(a, b); return v > 0 ? v : 0; }, sx = (q(x + 1, g) - q(x - 1, g)) / 2, sg = (q(x, g + 1) - q(x, g - 1)) / 2;
-      const y = Math.round(g - H) + up, y1 = Math.min(h - 1, Math.round(g) + up);
-      for (let Y = Math.max(0, y); Y <= y1; Y++) out[Y * w + i] = tone(x, g, H, sx, sg, Y - y) + 1;
-    }
-  }
-  return { w, h, ax, ay: up, ink: out };
-}
-/** A BOULDER, or a block of ice: flat faces cut round it, snow on what lies back. */
-export function boulder(seed: number, wide: number, tall: number, ice = false): Thing {
-  const F: { a: number; b: number; c: number; id: number }[] = [{ a: 0.26 * (hash(seed, 1, 3) - 0.5), b: 0.30 + 0.2 * hash(seed, 2, 3), c: tall, id: 0.5 }], n = 8;
-  for (let i = 0; i < n; i++) { const w = (i + 0.7 * hash(seed, i, 4)) / n * Math.PI * 2, s = 3.4 + 5.0 * hash(seed, i, 5), R = wide / 2 * (0.80 + 0.24 * hash(seed, i, 6)); F.push({ a: -Math.cos(w) * s, b: -Math.sin(w) * s * 2, c: s * R, id: hash(seed, i, 7) }); }
-  for (let i = 0; i < 6; i++) { const w = (i + 0.8 * hash(seed, i, 8)) / 6 * Math.PI * 2, s = (ice ? 0.8 : 1.0) + (ice ? 0.9 : 1.3) * hash(seed, i, 9); F.push({ a: -Math.cos(w) * s, b: -Math.sin(w) * s * 2, c: tall * 0.97 + s * wide * (0.10 + 0.26 * hash(seed, i, 10)), id: hash(seed, i, 11) }); }
-  const who = (x: number, g: number): number => { let m = 1e9, k = 0; F.forEach((f, i) => { const v = f.a * x + f.b * g + f.c; if (v < m) { m = v; k = i; } }); return k; };
-  const at = (x: number, g: number): number => { const f = F[who(x, g)]; return f.a * x + f.b * g + f.c; };
-  const flat = (x: number, g: number): number => { const f = F[who(x, g)]; return Math.hypot(f.a, f.b / 2); };
-  return relief(wide + 30, tall + 34, Math.round(wide * 0.36) + 12, (x, g) => { const v = at(x, g); if (v <= 0) return 0; return v + (flat(x, g) < (ice ? 0.9 : 1.9) ? (ice ? 3 : 7) * (0.6 + 0.7 * vn(x / 9, g / 5, seed)) * clamp(v / 14) : 0); }, (x, g, h, sx, sg, face) => {
-    const k = who(x, g), f = F[k], s = flat(x, g);
-    if (s < (ice ? 0.9 : 1.9)) return face < 1 && s < 0.5 ? ink('snow', 6) : face > 6 && h > 8 ? ink('snow', 2.6) : ink('snow', 4.7 - 0.5 * s + f.b * 0.35 + 0.7 * (vn(x / 13, g / 6, seed + 1) - 0.5) * 2);
-    const lift = ice ? 0 : 1.5, edge = who(x + 1.4, g) !== k || who(x, g - 1) !== k, low = clamp(1 - h / 13);
-    // (what looks away from us, at the fall, is bright; toward us it is dark)
-    const t = 2.2 - Math.abs(f.b) * 0.22 * (f.b < 0 ? 1 : -1) + (f.id - 0.5) * 1.5 + (edge ? 1.3 : 0) + 0.6 * (crag(x / 9, (h + g) / 13, seed + 2) - 0.5) * 2;
-    if (low > 0.35 + 0.4 * vn(x / 11, 1, seed + 3)) return ink('snow', 3.2 - 0.9 * low);
-    return ice ? ink('fall', t * 1.25 + 1.4 + (edge ? 1.6 : 0) + 1.2 * clamp(h / tall)) : ink('rock', t + lift);
-  });
-}
-/** THE BLOCK HE HOWLS ON, broken off the fall: broad and flat, its front face clear ice, snow on its back. */
-export function slab(): Thing {
-  const H = BLOCK.h, half = (g: number): number => 92 + 9 * (vn(g / 7, 1, 95) - 0.5) * 2 - (g > 12 ? (g - 12) * 1.5 : 0) - (g < -14 ? (-14 - g) * 2.3 + 8 * (crag(g / 5, 2, 94) - 0.5) : 0) - (g > -14 ? 7 * crag(g / 9, 3, 94) : 0);
-  const front = (x: number): number => 25 - 0.0016 * (x - 14) ** 2 + 5 * (crag(x / 27, 1, 96) - 0.5) * 2, high = (x: number, g: number): number => {
-    if (g < -36 || g > front(x) || Math.abs(x) > half(g)) return 0;
-    return H; };
-  return relief(230, 86, 40, high, (x, g, h, _sx, _sg, face) => {
-    if (face <= 1) return g < 3 + 8 * vn(x / 19, 2, 99) ? ink('snow', 5.4 + 0.5 * (vn(x / 90, g / 20, 100) - 0.5) * 2) : ink('fall', 8.4);
-    // (its face: great flat panes, light from the fall coming through, deep in the middle; its foot in the snow)
-    const up = h - face, X = x + up * 0.24, c = crag(X / 25, up / 130, 101), edge = Math.floor(X / 25 + up / 130) !== Math.floor((X + 1) / 25 + up / 130) && vn(up / 8, X / 25, 104) > 0.3;
-    if (up < 5 + 6 * vn(x / 14, 3, 102)) return ink('snow', 2.8 + 0.5 * vn(x / 9, up, 103));
-    return ink('fall', 2.6 + 2.6 * c + 0.05 * up + 1.3 * step(H - 12, H, up) + (edge ? 1.2 : 0) + 1.3 * step(60, 92, Math.abs(x)));
-  });
-}
-/** THE OLD ROWING BOAT, frozen in up to its rim, its oars still out. */
-export function boat(): Thing {
-  const c = Math.cos(-0.34), s = Math.sin(-0.34), L = 78, half = (u: number): number => (u > 0.96 || u < -1 ? -1 : 25 * (u < -0.55 ? 0.80 + 0.2 * (u + 1) / 0.45 : u < 0.1 ? 1 : Math.sqrt(Math.max(0, 1 - ((u - 0.1) / 0.9) ** 2.1))));
-  const oar = (x: number, g: number, side: number): number => { // (from its lock out over the ice, down to its blade)
-    const y = g * 2, a = x * c + y * s - (side > 0 ? 4 : -2), b = (-x * s + y * c) * side, o = side > 0 ? 0.42 : 0.18, u = a * Math.sin(o) + b * Math.cos(o), v = a * Math.cos(o) - b * Math.sin(o);
-    if (u < -16 || u > 104) return 0; const w = u > 76 ? 5.5 - 0.02 * (u - 88) ** 2 : 1.9; return Math.abs(v) < w ? Math.max(1.6, 10 - 0.1 * (u + 4)) : 0; };
-  const hull = (x: number, g: number): [number, number] => {
-    const y = g * 2, a = x * c + y * s, b = -x * s + y * c, u = a / L, w = half(u); if (w < 0 || Math.abs(b) > w) return [0, 0];
-    const rim = 6 + 6 * Math.max(0, u) ** 2 + 2 * Math.max(0, -u), in_ = w - Math.abs(b);
-    if (in_ < 4.2 || u < -0.945) return [rim, 1];
-    for (const k of [-0.62, -0.08, 0.42]) if (Math.abs(u - k) < 0.075) return [rim - 2.5, 2];
-    // (the snow that blew in lies at its lee end)
-    const snow = 6 * step(-0.1, 0.75, u + 0.25 * (vn(b / 9, a / 14, 7) - 0.5)) + 4 * vn(a / 13, b / 11, 8) - 1.5; return snow > 2 ? [Math.max(1, snow), 3] : [1, 4]; };
-  return relief(300, 90, 86, (x, g) => { const q = hull(x, g); return Math.max(q[0], oar(x, g, 1), oar(x, g, -1)); }, (x, g, h, _sx, _sg, face) => {
-    const q = hull(x, g), o = Math.max(oar(x, g, 1), oar(x, g, -1)), y = g * 2, a = x * c + y * s, b = -x * s + y * c;
-    if (q[0] === 0 && o === 0) return ink('snow', 3);
-    if (o > q[0]) return face < 1 ? ink('snow', 4.6) : ink('wood', face < 3 ? 3.4 : 1);
-    if (q[1] === 1) return face < 1 && vn(a / 17, b / 20, 9) > 0.36 ? ink('snow', 5.4) : face < 2 ? ink('wood', 4) : ink('wood', (face % 5 === 4 ? 0.4 : 2.3) + 0.8 * (vn(a / 24, face / 5, 10) - 0.5));
-    if (q[1] === 2) return face < 1 ? ink('snow', 4.4) : ink('wood', face < 4 ? 3.1 : 0.6);
-    if (q[1] === 3) return ink('snow', 3.0 + 0.9 * vn(a / 11, b / 9, 12) - (h > 5 ? 0 : 0.5));
-    return ink('wood', Math.abs(((b + 40) % 8) - 4) < 0.7 ? 0 : 0.9 + 0.5 * vn(a / 20, b / 6, 11));
-  });
-}
-/** A FIR UNDER ITS LOAD, `tall`; `bow`: how far its top hangs over (to the right, or less than 0 to the left). Its light comes from behind: its snow is bright only along the top. */
-export function fir(seed: number, tall: number, bow: number): Thing {
-  const w = Math.round(tall * 0.86 + Math.abs(bow) * 2) | 1, up = tall + 14, h = up + 16, ax = w >> 1, out = new Uint8Array(w * h);
-  const put = (x: number, y: number, v: number): void => { const X = Math.round(x) + ax, Y = Math.round(y) + up; if (X >= 0 && Y >= 0 && X < w && Y < h) out[Y * w + X] = v + 1; };
-  const lean = (H: number): number => bow * (H / tall) ** 2.6, dip = (H: number): number => Math.abs(bow) * 0.55 * Math.max(0, H / tall - 0.62) ** 1.5 * 2.6;
-  for (let H = 0; H < tall; H++) { const r = 1.2 + 4.2 * (1 - H / tall); for (let x = -r; x <= r; x++) put(lean(H) + x, -H + dip(H), ink('wood', x > r - 2 ? 2 : 0.6)); }
-  // (whorl over whorl of boughs, each bent down by a thick load; the lower ones first, so that the upper hang over them)
-  const tiers = Math.round(tall / 16);
-  for (let i = 0; i < tiers; i++) {
-    const H = tall * (0.15 + 0.83 * (i / tiers) ** 0.9), k = 1 - H / tall, W = (tall * 0.30 * k ** 0.8 + 6) * (0.84 + 0.34 * hash(seed, i, 21)), cx = lean(H), cy = -H + dip(H), n = 5 + Math.round(W / 14);
-    const all = Array.from({ length: n }, (_, j) => { const a = ((j + 0.8 * hash(seed + i, j, 22)) / n) * Math.PI * 2; return { a, z: Math.sin(a), j }; }).sort((p, q) => p.z - q.z);
-    for (const { a, z, j } of all) {
-      const len = W * (0.76 + 0.4 * hash(seed + i, j, 23)), dx = Math.cos(a) * len, dg = z * len * 0.40, fall = len * (0.40 + 0.34 * hash(seed + i, j, 24)), load = 0.65 + 0.6 * hash(seed + i, j, 25), m = Math.max(4, Math.ceil(Math.abs(dx) + Math.abs(dg) + fall) + 2), blob = 0.35 + 0.4 * hash(seed + i, j, 27);
-      const way = (u: number): [number, number] => [cx + dx * u, cy + dg * u + fall * u ** 1.6];
-      for (let q = 0; q <= m; q++) { const u = q / m, [x, y] = way(u), need = 3.5 + (3.5 + 5 * hash(Math.round(x / 2), i + j, 26)) * Math.sin(Math.PI * Math.min(1, u * 0.8 + 0.2)) ** 0.6; for (let e = 0; e < need; e++) put(x, y + e, ink('fir', (z > 0 ? 1.7 : 0.8) + (e > need - 1.7 ? 1 : 0) - (e < 3 ? 1 : 0))); }
-      // (the load: one long heap, thickest where the bough bends)
-      for (let q = 0; q <= m; q++) { const u = q / m, [x, y] = way(u), s = Math.min(10, W * 0.3) * load * (Math.exp(-(((u - blob) / 0.34) ** 2)) + 0.2) * (u > 0.93 ? 0.4 : 1); for (let e = -1; e < s; e++) put(x, y - e + 1, ink('snow', e < s * 0.34 ? 2.2 + (z > 0 ? 0.5 : 0) : e > s - 1.4 ? 5.6 : 3.6 + (z > 0 ? 0.6 : 0))); }
-    }
-  }
-  for (let q = 0; q < 9; q++) for (let e = -1 - q * 0.2; e <= 1 + q * 0.2; e++) put(lean(tall) + e, -tall * 0.985 + dip(tall * 0.985) - 3 + q, ink('snow', e > 0 ? 3.6 : 5));
-  // (its foot in the snow)
-  for (let x = -12; x <= 12; x++) for (let e = 0; e < 5 * (1 - (x / 13) ** 2); e++) put(x, 2 - e, ink('snow', 3 + e * 0.4));
-  return { w, h, ax, ay: up, ink: out };
-}
-
-// ------------------------------------------------------------------------------------------------ THE HALL, LAID
-export interface Put { k: string; x: number; g: number }
-export const KINDS: Readonly<Record<string, () => Thing>> = {
-  rock1: () => boulder(3, 84, 50), rock2: () => boulder(8, 76, 56), rock3: () => boulder(14, 92, 46), rock4: () => boulder(21, 80, 52), rock5: () => boulder(33, 88, 44), small1: () => boulder(41, 52, 26), small2: () => boulder(46, 66, 32),
-  boat, fir1: () => fir(1, 172, 0), fir2: () => fir(2, 152, 26), fir3: () => fir(3, 190, -36), fir4: () => fir(4, 126, 8), fir5: () => fir(5, 94, -14), fir6: () => fir(6, 204, 12), fir7: () => fir(7, 138, -20), fir8: () => fir(8, 76, 5),
-};
-/** THE LEES: five boulders in a wide ring round the middle, each behind which the great wave runs past him. */
-export const LEES: readonly Put[] = [{ k: 'rock1', x: -306, g: -72 }, { k: 'rock2', x: 296, g: -66 }, { k: 'rock3', x: -262, g: 92 }, { k: 'rock4', x: 262, g: 104 }, { k: 'rock5', x: -66, g: 162 }];
-export const BOAT: Put = { k: 'boat', x: 452, g: 24 };
-export const THINGS: readonly Put[] = ((): Put[] => {
-  const out: Put[] = [...LEES, BOAT, { k: 'small1', x: -470, g: -118 }, { k: 'small2', x: 560, g: -96 }, { k: 'small2', x: -640, g: 40 }, { k: 'small1', x: 330, g: 236 }], pick = (i: number, s: number, of: readonly string[]): string => of[Math.floor(hash(i, s, 91) * of.length)];
-  for (let i = 0, x = -1380; x < 1390; i++, x += 46 + 40 * hash(i, 1, 92)) {
-    const far = Math.abs(x - FALL.x);
-    // (at the rock's foot; not before the fall)
-    if (far > FALL.half + 74) out.push({ k: pick(i, 1, far < 420 ? ['fir4', 'fir5', 'fir7'] : ['fir1', 'fir2', 'fir3', 'fir6', 'fir7']), x: Math.round(x), g: Math.round(footOf(x) + 16 + 22 * hash(i, 2, 92)) });
-    if (far > 560) out.push({ k: pick(i, 2, ['fir1', 'fir4', 'fir7', 'fir2']), x: Math.round(x + 26), g: Math.round(footOf(x + 26) + 52 + 26 * hash(i, 3, 92)) });
-    // (on the near bank: low in the middle, tall at both sides)
-    const mid = Math.abs(x) < 430;
-    if (hash(i, 4, 92) > (mid ? 0.3 : 0.08)) out.push({ k: pick(i, 3, mid ? ['fir5', 'fir8', 'fir8'] : ['fir1', 'fir2', 'fir4', 'fir7']), x: Math.round(x + 9), g: Math.round(bankOf(x + 9) + (mid ? 74 : 40) + 40 * hash(i, 5, 92)) });
-    out.push({ k: pick(i, 4, ['fir4', 'fir5', 'fir7', 'fir1']), x: Math.round(x - 18), g: Math.round(bankOf(x - 18) + (mid ? 190 : 120) + 50 * hash(i, 6, 92)) });
-  }
-  return out;
-})();
-export const SHADES: readonly Shade[] = [...LEES.map((p) => [p.x, p.g + 4, 44, 58] as const), [BLOCK.x, BLOCK.g + 6, 62, 40]];
+/** What throws its shade on the ice: the five of them, and the block. */
+export const SHADES: readonly Shade[] = [...LEES.map((p) => [p.x, p.g + 5, 34, 46] as const), [BLOCK.x, BLOCK.g + 10, 78, 44]];

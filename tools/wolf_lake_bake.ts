@@ -5,8 +5,9 @@
 //   node --import tsx tools/wolf_lake_bake.ts      (about 20 seconds)
 import fs from 'node:fs';
 import zlib from 'node:zlib';
-import { BLOCK, FALL, INKS, AT, KINDS, LEES, MOON, PIC, SHADES, THINGS, onLake, paint, slab } from '../src/art/wolf_lake';
-import type { Thing } from '../src/art/wolf_lake';
+import { AT, BLOCK, FALL, INKS, LEES, MOON, PIC, SHADES, onLake, paint } from '../src/art/wolf_lake';
+import { FALLEN, KINDS, THINGS, slab } from '../src/art/wolf_lake_things';
+import type { Thing } from '../src/art/wolf_lake_things';
 
 const OUT = 'godot/assets/wolf_lake', t0 = Date.now();
 fs.mkdirSync(OUT, { recursive: true });
@@ -19,6 +20,7 @@ function grey(name: string, w: number, h: number, d: Uint8Array): void {
 }
 // ---- the hall; the block of ice he howls on is part of it (nobody goes behind it)
 const P = paint(SHADES), blit = (t: Thing, x: number, g: number): void => { for (let j = 0; j < t.h; j++) for (let i = 0; i < t.w; i++) { const v = t.ink[j * t.w + i]; if (v) P.ink[(g + PIC.y - t.ay + j) * PIC.w + x + PIC.x - t.ax + i] = v; } };
+for (const [f, x, g] of FALLEN) blit(f(), x, g);
 blit(slab(), BLOCK.x, BLOCK.g);
 grey('ground', PIC.w, PIC.h, P.ink);
 const B = { x: -920, y: -260, w: 1840, h: 640 }, b = new Uint8Array(B.w * B.h);
