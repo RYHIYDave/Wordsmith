@@ -129,6 +129,12 @@ export function layFaces(L0: Layout): Laid {
   const roomAt = (x: number, y: number): Room | undefined => rooms.find((r) => x >= r.x - 1 && x <= r.x + r.w && y >= r.y - 1 && y <= r.y + r.h), inBoss = (x: number, y: number): boolean => roomAt(x, y) === boss;
   // his hall's far walls give way to the judges
   for (let j = boss.y - 8; j < boss.y + boss.h; j++) for (let i = boss.x - 8; i < boss.x + boss.w; i++) if (i >= 0 && j >= 0 && (i < boss.x || j < boss.y) && !A.isFloor(i, j)) A.setWall(i, j, A.wallHeight(i, j) ? 0.3 : 0);
+  // and his hall's near side is ONE COURSE OF STONE from end to end, nothing behind it but the deep: no wall takes a part of the picture his fight is in (docs/audit/2026-12-23/scale/CUT_WALLS.md)
+  for (let j = boss.y; j <= boss.y + boss.h + 1; j++) for (let i = boss.x; i <= boss.x + boss.w + 1; i++) {
+    const out = mx(i - (boss.x + boss.w), j - (boss.y + boss.h));
+    if (out < 0 || A.isFloor(i, j) || (j > boss.y + boss.h && i < boss.x + 5)) continue;
+    if (A.wallHeight(i, j)) A.setWall(i, j, out === 0 ? 0.44 : 0, false);
+  }
   const day = (p: number, y: number, z: number, w: number, h: number, s: number, cover = 1, seen = 0): void => { panes.push([p, y, z, w, h, s, seen]); K.dayFrom(p, y, z, w, h, s, cover); };
   /** The day laid so that its middle falls on (x, y). */
   const dayOn = (x: number, y: number, w: number, h: number, s: number, cover = 0.72, z = 5.6): void => day(x - A.AX * (z + h / 2), y - A.AY * (z + h / 2), z, w, h, s, cover);
