@@ -783,9 +783,10 @@ static func sun_way(m, hero) -> Dictionary:
 			if is_worth > best:
 				best = is_worth
 				b = q
-	var beyond := -n * signf((b - s).dot(n))
+	# (on the side away from the eye, whichever side the other stands on: the light passes before this glass, and no way crosses another in the open)
+	var beyond := n if n.x + n.y < 0.0 else -n
 	var c0 := s + d * long * 0.27
-	# (just past the first way, so that the last one closes the triangle; but so far off it that a shot at her down that way does not strike this glass by chance)
+	# (just beside the first way, so that the last one closes the triangle; but so far off it that a shot at her down that way does not strike this glass by chance)
 	var c := c0 + beyond * clampf(out.call(c0, beyond, 1.25) - 0.2, 0.3, 0.9)
 	return {"way": [s, a, b, c], "left": -1.0, "last": -9.0, "lit": 0}
 
@@ -1024,7 +1025,22 @@ static func _dust(P, c: CanvasItem, p: Dictionary) -> void:
 static func _end(P, p: Dictionary) -> void:
 	var t: float = p["t"]
 	var src = p.get("src")
+	if not p.has("dies"):
+		# (never close by her great glass or a wall, where the frames would hide her: her last glide takes her clear of them)
+		p["dies"] = Vector2(p["x"], p["y"])
+		var F: Dictionary = _fx().hall_frame(P.hero.monsters.main)
+		if not F.is_empty():
+			var q := Vector2(clampf(p["x"], F["x"] - 7.0, F["x"] + 8.0), clampf(p["y"], F["y"] - 6.0, F["y"] + 6.5))
+			# (nor onto him)
+			var from: Vector2 = q - P.hero.world
+			if q != p["dies"] and from.length() < 1.6:
+				q = P.hero.world + (from.normalized() if from.length() > 0.1 else Vector2(1, 0)) * 1.8
+			if P.hero.monsters.clear(q.x, q.y, 0.4, false):
+				p["x"] = q.x
+				p["y"] = q.y
 	var at := Vector2(p["x"], p["y"])
+	if t < 0.7 and is_instance_valid(src) and src is Node:
+		src.world = (p["dies"] as Vector2).lerp(at, A1.smooth(t / 0.6))
 	# (the picture goes to her: she and her glass near its middle, he still in it)
 	if t < 14.0:
 		var off := Iso.to_screen(at.x - P.hero.world.x, at.y - P.hero.world.y) + Vector2(0, -44)

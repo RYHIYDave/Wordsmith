@@ -310,7 +310,7 @@ func _stills() -> void:
 	var mid := Vector2(F["x"], F["y"])
 	print("GQSTILLS hall middle %s, her glasses %s" % [mid, F["mirror"]])
 	var right := Vector2(1, -1).normalized()
-	for q in ["m1", "m2", "m3", "m4", "m5", "m6", "m7", "lash", "aim", "fly", "into", "falls", "tug", "dark", "m8"]:
+	for q in ["m1", "m2", "m3", "m4", "m5", "m6", "m7", "lash", "aim", "fly", "into", "falls", "tug", "dark", "m8", "byglass"]:
 		if not only.is_empty() and not (q in only):
 			continue
 		seed(7)
@@ -376,13 +376,13 @@ func _stills() -> void:
 					await _for(1.5)
 				await _keep("dark")
 				boss.life = boss.max_life
-			"m8":
-				boss.world = mid + Vector2(0.4, 0.2)
-				h.world = boss.world + right * 3.0
+			"m8", "byglass":
+				boss.world = mid + Vector2(0.4, 0.2) if q == "m8" else (F["mirror"] as Vector2) + Vector2(0.6, 0.0)
+				h.world = boss.world + (right * 3.0 if q == "m8" else Vector2(2.0, 2.0))
 				await _for(1.6)
 				boss.hurt(1e9)
 				var t := 0.0
-				var S := {0.9: "m8a", 2.9: "m8", 5.6: "m8b"}
+				var S := {0.9: "m8a", 2.9: "m8", 5.6: "m8b"} if q == "m8" else {0.3: "bg0", 0.9: "bg1", 2.9: "bg2", 5.6: "bg3"}
 				while t < 6.0:
 					await _bare_frame()
 					t += M.get_process_delta_time()
