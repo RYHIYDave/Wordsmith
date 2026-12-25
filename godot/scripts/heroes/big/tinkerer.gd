@@ -104,8 +104,27 @@ func age(dt: float) -> void:
 			q["gone"] = true
 			_bursts(q)
 		elif float(q["t"]) >= 0.0:
+			if not q.has("off"):
+				q["off"] = true
+				if not q["small"]:
+					_heard("rocket_go", "", 0.0)
 			_fly(q)
 	rockets = rockets.filter(func(q): return not q.has("gone"))
+
+
+## (her own sound, heroes/tinkerer.gd hers; whoever else has this move, and with no such file, today's)
+func _heard(own_: String, was: String, was_db: float, db := 0.0) -> void:
+	if h.kit != null and h.kit.has_method("hers") and not h.sfx._takes_of("tink_" + own_).is_empty():
+		h.kit.hers(own_, "", 0.0, db)
+	elif was != "":
+		h.sfx.play(was, was_db)
+
+
+func _sound(what: String, more := 0.0) -> void:
+	# (let go: no cannon of the game's, her rockets themselves)
+	if what == "sound_go" and h.kit != null and h.kit.has_method("hers") and not h.sfx._takes_of("tink_rocket_go").is_empty():
+		return
+	super(what, more)
 
 
 ## (out to its side first, up over the heads, then in)
@@ -141,7 +160,7 @@ func _bursts(q: Dictionary) -> void:
 			for i in 3:
 				rockets.append({"from": at, "to": at + Vector2.from_angle(TAU * (i + randf() * 0.5) / 3.0) * 1.3, "m": null, "t": 0.0, "side": 0.4, "k": k * 0.5, "id": randi() % 97,
 					"was": Vector2.INF, "small": true})
-	h.sfx.play("explode", -8.0 if not q["small"] else -14.0)
+	_heard("rocket_in", "explode", -8.0 if not q["small"] else -14.0, 0.0 if not q["small"] else -6.0)
 	h.kick(1.6)
 
 

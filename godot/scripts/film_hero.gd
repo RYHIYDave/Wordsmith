@@ -112,6 +112,10 @@ func run(main, hero, d: String) -> void:
 	print("LIVES HERE ", M._monsters.file_plain.keys() if M._monsters.file_plain is Dictionary else M._monsters._defs.keys())
 	# (whoever the film asks for may come, not only who lives here)
 	M._monsters.file_plain = null
+	# (no spikes of the floor's own in the middle of the film)
+	for n in M.look.get_parent().get_children() if M.look != null else []:
+		if n.get_script() == preload("res://scripts/traps.gd"):
+			n.queue_free()
 	if M._arg("guests") != "":
 		# (`--guests=floor2v3`: the kinds another floor's file knows, too: on the Cannoneer's page the dead come at him in the wet square)
 		var g: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/%s/monsters.json" % M._arg("guests")))
@@ -634,8 +638,9 @@ func _necromancer() -> void:
 # =====================================================================================================================
 ## THE TINKERER: two turrets thrown, they unfold and shoot; two fingers in her mouth, and the Roller goes in; the roll; struck; SALVO, the rack climbing out of her pack, a rocket for every mark.
 func _first_tinkerer() -> void:
-	_send([[11.4, 3.0, 0.0], [12.0, -6.0, 0.0], [13.0, -3.0, 0.0], [13.4, -9.0, 0.0]], 3.6, 1e6)
-	_stand([[4.7, 11.0], [4.6, -13.0], [6.0, -9.0], [5.7, -23.0]])
+	# (from two sides: four along the open floor, two out of their camp)
+	_send([[11.4, 3.0, 0.0], [12.0, -6.0, 0.0], [13.0, -3.0, 0.0], [13.4, -9.0, 0.0], [9.4, -58.0, 0.0], [10.2, -50.0, 0.0]], 3.6, 1e6)
+	_stand([[4.7, 11.0], [4.6, -13.0], [6.0, -9.0], [5.7, 0.0], [5.0, -38.0], [6.0, -30.0]])
 
 
 ## What her Golem does now: {} with none out.
@@ -667,12 +672,13 @@ func _tinkerer() -> void:
 	lean_ = Vector2(70.0, 0.0)
 	h._turn(way)
 	_told("taps")
-	await _throw_at(3.1, -52.0, 1.0)
-	await _throw_at(3.4, 42.0, 1.3)
+	await _throw_at(3.1, -52.0, 0.7)
+	await _throw_at(3.4, 42.0, 1.4)
 	h._turn(way)
 	await _play(0.9)
 	_told("hold")
-	lean_ = Vector2(140.0, 0.0)
+	zoom = 1.8
+	lean_ = Vector2(170.0, 0.0)
 	var to: Vector2 = h.world + way.rotated(deg_to_rad(11.0)) * 4.7
 	var u: int = h.uses[1]
 	var six := {"on": false}
@@ -690,6 +696,7 @@ func _tinkerer() -> void:
 	_told("roll")
 	# (from here on he stays by her: what she does herself)
 	Roller.kept = true
+	zoom = 2.0
 	lean_ = Vector2(60.0, 0.0)
 	h.auto_roll = h.world - way.rotated(0.15) * 2.4
 	await _play(0.75)
@@ -701,9 +708,8 @@ func _tinkerer() -> void:
 		one.life = 1.0
 		_goals[one] = one.world
 	_told("the third")
-	var first := foes_.size()
-	_send([[12.0, -14.0, 0.0], [12.4, 12.0, 0.0], [13.4, -8.0, 0.0]], 5.2, 1e6)
-	_stand([[4.9, -31.0], [5.5, 23.0], [7.7, -17.0]])
+	_send([[12.0, -14.0, 0.0], [12.4, 12.0, 0.0], [9.6, -56.0, 0.0], [10.4, -50.0, 0.0]], 5.2, 1e6)
+	_stand([[5.6, -2.0], [5.5, 25.0], [5.4, -27.0], [7.6, -14.0]])
 	# (a few steps forward, away from him who stands behind her)
 	h.auto_dir = Vector2.RIGHT
 	await _play(0.36)
@@ -714,17 +720,23 @@ func _tinkerer() -> void:
 	zoom = 1.6
 	lean_ = Vector2(190.0, -8.0)
 	h._turn(way)
-	_send([[13.6, 14.0, 0.0], [13.2, -10.0, 0.0], [14.4, 9.0, 0.0]], 6.2, 1e6)
-	_stand([[8.4, 16.0], [8.6, -13.5], [6.3, 25.0]])
+	_send([[13.6, 14.0, 0.0], [13.2, -10.0, 0.0], [14.4, 4.0, 0.0], [10.8, -44.0, 0.0]], 6.2, 1e6)
+	_stand([[8.4, 14.0], [9.2, -6.0], [7.6, 4.0], [8.4, -23.0]])
 	await _play(0.5)
 	var marked := {"n": 0}
+	# (the nearest not marked yet; one the laser does not get to within half a second is left for the next)
+	var tried := {}
 	await _great(2.7, func() -> Vector2:
 		var on := _living()
 		marked["n"] = h.big.marks.size()
 		if on.is_empty():
 			return h.world + way * 5.0
-		var m = on.filter(func(q): return not h.big.marks.has(q) and foes_.find(q) >= first and foes_.find(q) < first + 4)
-		return (m[0] if not m.is_empty() and h.big.marks.size() < 4 else on[0]).world)
+		var m: Array = on.filter(func(q): return not h.big.marks.has(q) and h.monsters.sees(h.world, q.world) and q.world.distance_to(h.world) < 9.5 and float(tried.get(q, 0.0)) < 0.5)
+		m.sort_custom(func(a, b): return a.world.distance_to(h.world) < b.world.distance_to(h.world))
+		if m.is_empty() or h.big.marks.size() >= 4:
+			return on[-1].world
+		tried[m[0]] = float(tried.get(m[0], 0.0)) + 1.0 / 30.0
+		return m[0].world)
 	print("NOTE %d marked of %d" % [marked["n"], _living().size()])
 	_told("let go")
 	# (till the first rocket is there they stand)
