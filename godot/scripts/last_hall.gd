@@ -228,7 +228,7 @@ vec3 glow_of(float of, float k) {
 }
 // HIS SIGNS: where a blow will fall. The paving there darkens stone by stone, its joints burn in his word's colour, a stroke of his pink runs round it, all of the place and nothing more; the nearer the blow
 // the stronger, and in the last quarter it burns, gold round its rim.
-const int SIGNS = 48;
+const int SIGNS = 64;
 uniform vec4 signs[SIGNS];
 uniform vec4 signs2[SIGNS];
 uniform float flat_ = 0.0;
@@ -617,7 +617,7 @@ func _moves() -> void:
 		return
 	_asked = F.asked
 	var old: bool = Engine.get_process_frames() - F.asked >= 9
-	for q in [["waves", 8], ["bowls", 6], ["seams", 16], ["seams2", 16], ["tiles", 32], ["signs", 48], ["signs2", 48]]:
+	for q in [["waves", 8], ["bowls", 6], ["seams", 16], ["seams2", 16], ["tiles", 32], ["signs", 64], ["signs2", 64]]:
 		var L: Array = [] if old else F.lists[q[0]].slice(0, q[1])
 		if not q[0] in ["seams2", "signs2"]:
 			_floor_mat.set_shader_parameter("n_" + q[0], L.size())

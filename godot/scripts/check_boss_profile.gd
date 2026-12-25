@@ -298,6 +298,9 @@ func run(main, hero, d: String) -> void:
 	var cap := float(OS.get_environment("WS_PROFILE_CAP")) if OS.has_environment("WS_PROFILE_CAP") else 150.0
 	if OS.has_environment("WS_PROFILE_REACT"):
 		REACT = float(OS.get_environment("WS_PROFILE_REACT"))
+	# (WS_PROFILE_KEEP: he keeps so many tiles off, as one who strikes from afar does)
+	if OS.has_environment("WS_PROFILE_KEEP"):
+		KEEP = float(OS.get_environment("WS_PROFILE_KEEP"))
 	if OS.has_environment("WS_PROFILE_EVADE"):
 		EVADE_EVERY = float(OS.get_environment("WS_PROFILE_EVADE"))
 	var was_fear: bool = Fear.BOSS_FEAR
@@ -3334,6 +3337,9 @@ func film(main, hero, d: String) -> void:
 	kind = M._arg("boss") if M._arg("boss") != "" else (OS.get_environment("WS_PROFILE_BOSS") if OS.has_environment("WS_PROFILE_BOSS") else "chained")
 	var cls: String = (OS.get_environment("WS_PROFILE_CLS") if OS.has_environment("WS_PROFILE_CLS") else "warrior").split(" ", false)[0]
 	var secs := float(OS.get_environment("WS_PROFILE_FILM")) if OS.has_environment("WS_PROFILE_FILM") else 20.0
+	# (WS_PROFILE_KEEP: he keeps so many tiles off, as one who strikes from afar does)
+	if OS.has_environment("WS_PROFILE_KEEP"):
+		KEEP = float(OS.get_environment("WS_PROFILE_KEEP"))
 	if OS.has_environment("WS_PROFILE_EVADE"):
 		EVADE_EVERY = float(OS.get_environment("WS_PROFILE_EVADE"))
 	var was: bool = Fear.BOSS_FEAR

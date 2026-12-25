@@ -6,7 +6,7 @@ extends "res://scripts/check_wsboss_anew_film.gd"
 
 const AF := preload("res://scripts/act3/ws_anew_floor.gd")
 const FAR := {
-	"far": [["charge:in", "power", "frost", "flame", "lightning", "charge:left"], ["eruption", "blight", "scald", "wildfire", "thunder", "avalanche", "frostbite"], 0.94],
+	"far": [["charge", "power", "frost", "flame", "lightning", "charge:left"], ["eruption", "blight", "scald", "wildfire", "thunder", "avalanche", "frostbite"], 0.94],
 }
 const MID := Vector2(12, 12)
 var _went := {}
@@ -24,6 +24,7 @@ var _goal_t := 0.0
 
 func fight(main, hero, d: String) -> void:
 	KEEP = float(main._arg("kite")) if main._arg("kite") != "" else 6.8
+	_staged = false
 	for k in FAR:
 		FILMS_MORE[k] = FAR[k]
 	await super(main, hero, d)
@@ -47,6 +48,8 @@ func _seen() -> void:
 		_unseen += dt
 		_unseen_all += dt
 		_unseen_most = maxf(_unseen_most, _unseen)
+		if OS.has_environment("WS_BLOWS") and Engine.get_process_frames() % 20 == 0:
+			print("WSUNSEEN he %s hero %s of %s, zoom %.2f, up %.0f, tiles %s %s" % [o.round(), a.round(), v, z, up, _b.world.round(), h.world.round()])
 	else:
 		_unseen = 0.0
 	if _b.h2.act == null and _b.world.distance_to(_last_at) > 0.2 * dt:
@@ -84,6 +87,13 @@ func _place_far(far: float) -> Vector2:
 	return best
 
 
+## (`--swipehold=1`: out of the way with the plain roll, no trap left where he stood)
+func _roll_it() -> void:
+	if M._arg("swipehold") == "1" and h.auto_lunge != Vector2.INF:
+		h.auto_roll = h.auto_lunge
+		h.auto_lunge = Vector2.INF
+
+
 func _bare() -> void:
 	if M._arg("bare") != "":
 		for c in M.get_children():
@@ -100,6 +110,7 @@ func _bare() -> void:
 func _hands() -> void:
 	_bare()
 	h.auto_whirl = false
+	_roll_it()
 	if not is_instance_valid(_b) or _b.dead:
 		return
 	if _b.h2._id() == "wsboss:meld" and M._arg("bare") != "":
@@ -202,6 +213,7 @@ func _close_cast() -> void:
 func _hands_far_cast() -> void:
 	if is_instance_valid(_b) and not _b.dead:
 		h.auto_whirl = false
+		_roll_it()
 		if M._arg("hand") == "careless":
 			# (he keeps his distance, and sees no sign)
 			var off: Vector2 = h.world - _b.world

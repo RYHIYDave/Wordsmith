@@ -37,14 +37,14 @@ const WIDE := 1.6
 const GORE_HALF := 1.05
 const SNAP := 1.05
 ## Eruption: the splits (degrees off his way to the hero); the second lot shows `again` seconds after the slam, at where the hero runs to by then, and blows `after` the first; each split's vents, tiles from him.
-## (seven vents to a split, five till 25 December: it runs on to the curb, so who stands seven tiles off stands on it too)
-const ERUPT := {"fans": [-36.0, 0.0, 36.0], "again": 0.7, "after": 0.95, "from": 1.0, "step": 1.05, "vents": 7, "blow": 0.62, "every": 0.17}
+## (as many vents to a split as lie before the curb, five till 25 December: who keeps far off stands on it too)
+const ERUPT := {"fans": [-36.0, 0.0, 36.0], "again": 0.7, "after": 0.95, "from": 1.0, "step": 1.05, "vents": 13, "blow": 0.62, "every": 0.17}
 ## The boar's stomp from afar: its three rings roll out this much further than where the hero stands, never less far than today's and never further than so many tiles.
 const STOMP_FAR := {"past": 0.5, "most": 7.6}
 ## Contagion spreads so much quicker (its steps shorter).
 const SICK := 0.78
 ## (what comes of a meld lasts so much longer than today's: the next waits for it)
-const MORE := {"eruption": 1.0}
+const MORE := {"eruption": 1.5}
 
 ## ONE WORD, OR ONE MELD, TAKES NO MORE THAN THIS OF A HERO, though he stands still in all of it (Flame and Hailstorm took more than a whole life). Each blow takes at most two thirds of what is left of
 ## it, what it sets burning in him counted with it; a word is over once nothing of it has struck him for `after` seconds. No single blow, no time and no reach is changed by it.
@@ -90,6 +90,19 @@ static func vents(at: Vector2, f: Vector2, w: int) -> Array:
 			out.append({"x": q.x, "y": q.y, "t": float(ERUPT["blow"]) + float(ERUPT["every"]) * j + float(ERUPT["after"]) * w, "k": fan * 10.0 + j})
 		fan += 1
 	return out.filter(func(v): return preload("res://scripts/act3/wsboss.gd").on_arena(v["x"], v["y"], 0.4))
+
+
+## Which way the rot is laid from `at`, about the way `f`, so that it runs under `q`: turned by as little as it takes, never more than 36 degrees.
+static func finger(at: Vector2, f: Vector2, q: Vector2) -> Vector2:
+	var WM := load("res://scripts/act3/ws_marks.gd")
+	var heave := float(preload("res://scripts/act3/wsboss.gd").A("BLIGHT")["heave"])
+	for i in 13:
+		for s in [1.0, -1.0]:
+			var g := f.rotated(deg_to_rad(3.0 * i * s))
+			var p := {"x": at.x, "y": at.y, "fx": g.x, "fy": g.y}
+			if WM.blight_reached(p, heave, q.x, q.y):
+				return g
+	return f
 
 
 ## Each step, whatever he does (wsboss.gd tick): how the hero runs; blows on the meld he holds. True: it is broken.

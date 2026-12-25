@@ -896,6 +896,11 @@ func meld_begins(m, id: String, fx: float, fy: float, hero) -> void:
 		"contagion":
 			_contagion(lay, m, hero, C, P)
 		"blight":
+			if AR.on():
+				# (its rot is turned a little about him till one of its fingers runs under the hero, however far off he stands: between two of them he was safe where he stood)
+				var f: Vector2 = AR.finger(m.world, Vector2(fx, fy), AR.ahead(self, hero, 0.5))
+				fx = f.x
+				fy = f.y
 			for tr in A("BLIGHT_TREES"):
 				var w := own(m.world.x, m.world.y, fx, fy, float(tr["at"][0]), float(tr["at"][1]))
 				if fits.call(w, 0.4):

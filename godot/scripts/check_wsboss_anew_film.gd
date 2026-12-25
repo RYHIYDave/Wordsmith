@@ -46,6 +46,8 @@ var _trod := false
 var _late := 0.0
 ## Where the run he is on is staged to (`charge:in` to the middle of the floor, `charge:left` to the rim at the left of the picture, `charge:over` from there right across it).
 var _run := ""
+## (off: his charge and his ice go at the hero, wherever he stands: check_wsboss_far.gd)
+var _staged := true
 const RUNS := {"in": Vector2(11.2, 11.0), "left": Vector2(6.6, 17.4), "over": Vector2(17.6, 6.4)}
 const NEAR := {"in": 1.0, "left": 0.4, "over": 0.4}
 
@@ -446,7 +448,7 @@ func _direct() -> void:
 					_had = int(A.get("turnedN", 0)) + int(A.get("brokeN", 0))
 				_melds += 1
 	# (`--bare=1`: STAGED: till the boar's mind is made up it is aimed through the middle of the floor, not at the hero)
-	if M._arg("bare") != "" and _b.h2._id() == "wsboss:charge" and float(_b.h2.act["t"]) < float(AR.LOCK["charge"]) + 0.03:
+	if M._arg("bare") != "" and (_staged or int(A.get("fallDue", 0)) != 0 or RUNS.has(_run)) and _b.h2._id() == "wsboss:charge" and float(_b.h2.act["t"]) < float(AR.LOCK["charge"]) + 0.03:
 		var end: Vector2 = RUNS.get(_run if int(A.get("fallDue", 0)) == 0 else "", Vector2(10.9, 11.7))
 		var to: Vector2 = (end - _b.world).normalized()
 		_b.face = to
@@ -457,7 +459,7 @@ func _direct() -> void:
 			A["scale"] = minf(k, clampf(_b.h2._room(_b) / WX.carry_all(), 0.15, 1.0))
 			A["lane"] = WX.carry_all() * float(A["scale"])
 	# (`--bare=1`: his ice goes over the middle of the floor, so that all five lines of it stand)
-	if M._arg("bare") != "" and _b.h2._id() == "wsboss:frost" and float(_b.h2.act["t"]) < 0.8:
+	if M._arg("bare") != "" and _staged and _b.h2._id() == "wsboss:frost" and float(_b.h2.act["t"]) < 0.8:
 		var c: Vector2 = Vector2(12.6, 12.6) - _b.world
 		if c.length() > 0.6:
 			_b.face = c.normalized()
