@@ -2,7 +2,7 @@
 
 **BEFORE YOU BEGIN (25 December; newer than the rest of this page and counting where the two differ).**
 - START COMMIT: `c2b706119286ba81140004dd3c6a5adcfdafb7c0` (feat/great-join, "GREAT JOIN: READY (2)"). All fights, halls, heroes and monsters of the new look are in it, behind switches. Where this page names another commit, that is only where the drawn page or the old film lies.
-- HELPERS.md: sections 35 to 38 as well; 38 names the three films that hold up whole and are the measure for the four great bosses. Take size, number and shape from the pick's own painter; measure them.
+- HELPERS.md: sections 35 to 39 as well; 38 names the three films that hold up whole and are the measure for the four great bosses. Take size, number and shape from the pick's own painter; measure them.
 - LAY THE PICK BESIDE IT: before the word "film" is written, his drawn page (or picked film) and yours, move by move, four pictures each, at the phone's size. Every move shows at least as much of the same thing.
 - FILMS ARE BARE: no life bars, no numbers, no buttons, no map, no prefix in a name, no word of ours; only spoken lines. Nothing is laid over an end.
 - HIS OWN SOUNDS ARE IN THE FILM: `docs/audit/2026-12-24/sounds/<name>/HOW.md` on claude/happy-shannon-jfjx0w. Write down the moments that have none.
