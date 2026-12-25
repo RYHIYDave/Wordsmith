@@ -173,6 +173,14 @@ func _feast(dt: float) -> void:
 				want = 0.70
 				pull = 0.12
 				fast = 5.0
+				if k == "eye":
+					# (drawn back it stands high over his crown: room for it; and stuck in the stone, it and the hero are what one looks at: a little nearer)
+					var t_: float = f2.mv.get("t", 0.0)
+					var hit_: float = f2.mv["hit"]
+					var high_ := smoothstep(hit_ - 0.80, hit_ - 0.42, t_) * (1.0 - smoothstep(hit_ - 0.02, hit_ + 0.12, t_))
+					var near_ := smoothstep(hit_ + 0.10, hit_ + 0.30, t_) * (1.0 - smoothstep(hit_ + float(Feast.EYE["stuck"]) - 0.1, hit_ + float(Feast.EYE["stuck"]) + 0.2, t_))
+					at.y += -52.0 * high_ + 22.0 * near_
+					want += -0.05 * high_ + 0.055 * near_
 			elif k == "arm":
 				# (ALL OF THE ARM IS IN THE PICTURE as it stands drawn back; before the far side, higher and a little further off)
 				var r2: Vector2 = f2.mv["root"]

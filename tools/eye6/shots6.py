@@ -25,6 +25,11 @@ THROW=[pose('t0',40,-.17,0.,.24),pose('t1',52,.06,0.,.06),pose('t2',62,.27,0.,0.
 AFTER=[pose('u0',68,.44,0.,0.),pose('u1',65,.31,0.,0.),pose('u2',62,.19,0.,0.),pose('u3',60,.11,0.,0.)]
 for n in ('c2l','c3l','c4l','c2r','c3r','c4r','g5','g6','g7','t0'): SHOTS[n]['dark']=1          # (no curtain between his teeth: bake6.py `throat`)
 GROUPS['spit']=(30,[(n,0,0) for n in BACK+THROW+AFTER])
+# HIS EYE STRIKES ON ITS TONGUE (sequence 6): he gathers himself, his jaws draw together and rear back; and he is thrown wide open and forward after it, by THROW's own pictures (t1 on).
+# It sticks in the stone, and he pulls: b0, b1 against how he hangs forward, AFTER's
+LASH=[pose('w0',50,-.04,0.,.08),pose('w1',42,-.12,0.,.20),pose('w2',36,-.20,0.,.32),pose('w3',32,-.27,0.,.41),pose('b0',60,-.06,0.,0.),pose('b1',62,-.15,0.,0.)]
+for n in ('w1','w2','w3'): SHOTS[n]['dark']=1
+GROUPS['lash']=(30,[(n,0,0) for n in LASH])
 # UP THROUGH THE FLOOR (sequences 4 and 5), round the piece he bites out of it: narrow at his foot, so that he stands in the hole he has made and nowhere in the stone (quick.py shows and
 # measures it). A bud while he goes through (k0, k1); wide open; shut on it by steps; grinding; and held open by a wreck, straining, one half and then the other
 def maw(n,o,ln=.03,x=0.,z=20,base=.36,grow=.62,slim=1.,hill=None):

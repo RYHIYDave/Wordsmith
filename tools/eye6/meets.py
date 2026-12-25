@@ -12,16 +12,16 @@ def sheet(g,i,lay):
     k=(man['groups'][g]['file'],i,lay)
     if k not in _raw: at,n,w,h=man['groups'][g]['lays' if lay else 'sheets'][i][:4]; b=open(f"{ROOT}/{k[0]}",'rb').read()[at:at+n]; _raw[k]=np.frombuffer(brotli.decompress(b),np.uint8).reshape(h,w)
     return _raw[k]
-def pic(src,groups=('looms','gape','split','rise','shut','chew','spit','maw')):
+def pic(src,first='',groups=('looms','gape','split','rise','shut','chew','spit','maw','lash')):
     """its dots: across, how high over his own foot, how far toward us (lengths), where in the picture"""
     k=tuple(int(v) for v in src)
-    if k in _pics: return _pics[k]
-    for g in groups:
+    if (first,k) in _pics: return _pics[first,k]
+    for g in ((first,) if first in man['groups'] else ())+groups:
         G=man['groups'][g]
         for m in G['pics']+G.get('over',[]):
             if tuple(m[1:5])==k:
                 i,x,y,w,h,ox,oy=m[:7]; ink=sheet(g,i,0)[y:y+h,x:x+w]; L=sheet(g,i,1); H=L.shape[0]//3; l=L[H+y//2:H+y//2+(h+1)//2,x//2:x//2+(w+1)//2].astype(float); l=np.repeat(np.repeat(l,2,0),2,1)[:h,:w]; m_=(ink>0)&(ink<255)&(l>0); ys,xs=np.nonzero(m_)
-                U=-(oy+ys+.5-24.98)/DOT; X=(ox+xs+.5)/DOT; D=(D0+(l[ys,xs]-1)/160.*D1)*LEN; _pics[k]=(X,C30*U-.5*D,-(.5*U+C30*D),ox+xs,oy+ys); return _pics[k]
+                U=-(oy+ys+.5-24.98)/DOT; X=(ox+xs+.5)/DOT; D=(D0+(l[ys,xs]-1)/160.*D1)*LEN; _pics[first,k]=(X,C30*U-.5*D,-(.5*U+C30*D),ox+xs,oy+ys); return _pics[first,k]
     return None
 def water(L,x,z):
     c=L['clock']; f=np.floor(x/3.); up=.8*np.sin(f*.33+c*2.3)+.5*np.sin(f*.81-c*1.7+z*.05); hx,hz,hh,hr=L['hill']; hh/=C30*DOT
@@ -66,7 +66,7 @@ for s in open(sys.argv[1]):
     for k in ('him','near'):
         q=L['pics'].get(k)
         if not q or 'place' not in q: continue
-        p=pic(q['src'])
+        p=pic(q['src'],L.get('him_g',''))
         if p is None: continue
         at=q['place']; up_=np.maximum(0,25.-p[4]); g_=np.clip(up_/260.,0,1); X=at[0]+p[0]+np.floor(q.get('sway',0)*up_*g_*g_*(3-2*g_)+.5)/DOT; over=at[1]+p[1]; Z=at[2]+p[2]; o=over-water(L,X,Z); m=o>0
         if not m.any(): continue

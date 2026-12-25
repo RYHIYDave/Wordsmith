@@ -767,7 +767,8 @@ func _eye(dt: float, p: Vector2, dodging: bool, ev: Array) -> void:
 		mv["spot"] = (mv["spot"] as Vector2).lerp(p + hero_v.limit_length(5.0) * 0.3, minf(1.0, dt * 9.0))
 	elif not mv.has("held"):
 		mv["held"] = true
-		mv["spot"] = Vector2(clampf(mv["spot"].x, 0.3, 16.7), clampf(mv["spot"].y, 0.4, 10.6))
+		# (it strikes stone, never the water in a hole or past a broken edge)
+		mv["spot"] = whole(Vector2(clampf(mv["spot"].x, 0.6, 16.4), clampf(mv["spot"].y, 0.6, 10.4)), 0.5)
 	if t > hit - float(EYE["strike"]) - float(EYE["aim"]) and not mv.get("aims", false):
 		mv["aims"] = true
 		ev.append({"t": "eyeAims"})

@@ -76,6 +76,12 @@ vec3 gilt(vec3 c, vec2 q, float n) {
 	// (each of the paving's setts takes it whole, so that its border runs along the joints)
 	vec2 d = q - stone.xy, s = floor(vec2(d.x + 2.0 * d.y, d.x - 2.0 * d.y) / 33.0);
 	vec2 o = stone.xy + vec2((s.x + s.y + 1.0) * 16.5, (s.x - s.y) * 8.25);
+	if (laid.w > 0.5) {
+		// (the very setts that are painted: eye_stone.gd)
+		s = vec2(sett_at(d / vec2(45.2548, 22.6274)));
+		vec2 w = (s + 0.5 - laid.xy) / laid.z;
+		o = stone.xy + vec2((w.x - w.y) * 32.0, (w.x + w.y) * 16.0);
+	}
 	float g = log2(1.0 + 9.0 * shone(abs(d.x) < stone.z && abs(d.y) < stone.w ? o : q, 0.0)) / 6.3 + (hh(s + 40.0) - 0.5) * 0.045;
 	// (it falls ON his stone from over it, on the nearest setts, as in the picture the owner said yes to: never a sheet of it, as if it came through)
 	int z = g > 0.565 ? 2 : g > 0.49 ? 1 : g > 0.365 ? 0 : -1;

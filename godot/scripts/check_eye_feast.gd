@@ -257,7 +257,7 @@ func _eye_dangers(boss, t: float, dangers: Array, warned: Array) -> Array:
 		"eye":
 			if M2.get("aims", false) and not M2.get("landed", false):
 				var sp: Vector2 = M2["spot"]
-				put.call(key, "eye", float(M2["hit"]) - tt, func(p): return st.call(p).distance_to(sp) < float(Feast.EYE["r"]) + 0.45)
+				put.call(key, "eye", float(M2["hit"]) - tt, func(p): return st.call(p).distance_to(sp) < float(Feast.EYE["r"]) + (0.45 if _clear < 0.3 else 1.1))
 		"rake":
 			for i in 2:
 				var u: float = f.rake_front(i)
