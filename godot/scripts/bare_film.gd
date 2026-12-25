@@ -45,7 +45,19 @@ static func plain(h) -> void:
 	h.arm()
 
 
-static var _from := 0
+## Every sound written down and the music kept by itself, from here on (sfx_log.gd); `heard`: put beside the raw film.
+static var _log = null
+
+static func hears(main, boss) -> void:
+	_log = load("res://scripts/sfx_log.gd").put_on(main, func() -> float: return Engine.get_frames_drawn() / 30.0)
+	_log.boss = boss
+	mark("music")
+
+
+static func heard(dir: String) -> void:
+	if _log != null:
+		_log.write(dir + "/sounds.json")
+
 
 ## For the cutting (tools/clean_film.sh): `what` and which picture of Godot's own film it is.
 static func mark(what: String) -> void:

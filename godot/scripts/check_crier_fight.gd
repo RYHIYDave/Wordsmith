@@ -198,7 +198,7 @@ func _film() -> void:
 		reach = 6.0
 	# (`--musicto=<wav>`: the music alone, of the same run, from here on)
 	var rec: AudioEffectRecord = null
-	if M._arg("musicto") != "":
+	if M._arg("musicto") != "" and not Bare.ON:
 		rec = AudioEffectRecord.new()
 		# (a bus of its own behind the music's, and before it in the row, as a bus may only send that way: his silence puts an effect on the music's
 		# and takes it off, and a recorder there loses its thread)
@@ -208,9 +208,10 @@ func _film() -> void:
 		AudioServer.set_bus_send(AudioServer.get_bus_index("Music"), "MusicTap")
 		AudioServer.add_bus_effect(tap, rec)
 		rec.set_recording_active(true)
-		print("FILMMUSIC from %d at %.2f" % [Engine.get_frames_drawn(), AudioServer.get_bus_volume_db(0)])
 		print("CRMUSIC from %d, its bus at %.2f dB, the master's %.2f" % [Engine.get_process_frames(), 0.0, AudioServer.get_bus_volume_db(0)])
 	print("CRF WALKS IN %d" % Engine.get_process_frames())
+	if Bare.ON:
+		Bare.hears(M, boss)
 	Bare.mark("begin")
 	var w := 0.0
 	while w < 30.0 and (boss.waits or boss.cine != null):
@@ -218,7 +219,6 @@ func _film() -> void:
 			_go(boss.world - h.world)
 		await _frame()
 		w += M.get_process_delta_time()
-		_hear(0.0)
 		if M._arg("walkshots") != "" and int(w * 2.0) != int((w - M.get_process_delta_time()) * 2.0):
 			await _snap("walk_%02d" % int(w * 2.0))
 		if M._arg("why") != "" and int(w) != int(w - M.get_process_delta_time()):
@@ -316,10 +316,12 @@ func _film() -> void:
 				_go(Vector2.ZERO)
 				h._turn((boss.world - h.world).normalized())
 	Bare.mark("end")
+	if Bare.ON:
+		Bare.heard(dir)
 	if rec != null:
 		rec.set_recording_active(false)
 		rec.get_recording().save_to_wav(M._arg("musicto"))
-	if M._arg("sounds") != "":
+	if M._arg("sounds") != "" and not Bare.ON:
 		var f := FileAccess.open(M._arg("sounds"), FileAccess.WRITE)
 		f.store_string(JSON.stringify(_sounds, " "))
 		f.close()

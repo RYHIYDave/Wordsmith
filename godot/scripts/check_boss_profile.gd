@@ -202,6 +202,8 @@ var _res2 := {}
 ## (the Censor's ink, dodged but counted apart from his moves: each [what, warning] the good player stood in, this fight)
 var _aside: Array = []
 ## (called as the fight is set up, if given: the shapes' films make the player one that far on, check_boss_shapes.gd _seasoned)
+## (a film's: he walks in to him and sees his entrance, in place of being set down before him)
+var walk_in := Callable()
 var before_fight := Callable()
 
 
@@ -411,7 +413,10 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 		h.world = M._free_near(boss.world + boss.face * 5.0)
 		if not boss.mgr.sees(boss.world, h.world):
 			h.world = M._free_near(boss.world + Vector2(1.0, 1.0).normalized() * 3.5)
-	if kind == "queen" or kind == "cantor" or kind == "wsboss" or kind in SIDE:
+	if walk_in.is_valid():
+		# (a film from his entrance on: tools/clean_film.sh)
+		await walk_in.call(boss)
+	elif kind == "queen" or kind == "cantor" or kind == "wsboss" or kind in SIDE:
 		# (THE CARRION QUEEN AND THE CANTOR: woken as the fight begins. The run sets the hero down 6 tiles before her perch; there,
 		# fights after the first sometimes found him out of her sight and her asleep for good, he standing out of reach: the run's
 		# own place, not the game's, where she is woken as he comes up onto her eyrie)

@@ -14,6 +14,7 @@ const Talents := preload("res://scripts/talents.gd")
 const SR := preload("res://scripts/act2/scraper.gd")
 const QL := preload("res://scripts/act2/quill.gd")
 const Pair := preload("res://scripts/pair_anew.gd")
+const Bare := preload("res://scripts/bare_film.gd")
 
 ## [name, whose, act, seconds into it, where the hero stands from it (tiles)]
 const POSES := [
@@ -305,7 +306,13 @@ func _fight() -> void:
 	h._place()
 	M.loot.derive()
 	_taught()
+	if Bare.ON:
+		Bare.plain(h)
+		Bare.wordless(M)
 	print("PAIRFIGHT WALKS IN %d" % Engine.get_process_frames())
+	if Bare.ON:
+		Bare.hears(M, boss)
+	Bare.mark("begin")
 	var w := 0.0
 	while w < 26.0 and (boss.waits or boss.cine != null):
 		h.unhurt = true
@@ -323,6 +330,7 @@ func _fight() -> void:
 		for m in [boss, quill]:
 			m.life = m.max_life * float(M._arg("life"))
 	M._monsters.used = {}
+	Bare.mark("fight")
 	print("PAIRFIGHT FROM %d: their lives %d and %d, the hero's %d and %d" % [Engine.get_process_frames(), boss.life, quill.life, h.life, h.max_barrier])
 	var t := 0.0
 	var flasks := 0
@@ -331,11 +339,16 @@ func _fight() -> void:
 	var after := 0.0
 	var last: float = h.life
 	var stop := float(M._arg("stop")) if M._arg("stop") != "" else secs
-	while t < minf(secs, stop) and after < 4.6:
+	var downs := 0
+	while t < minf(secs, stop) and after < (6.4 if Bare.ON else 4.6):
 		await _frame()
 		t += M.get_process_delta_time()
 		_clock(t)
 		_listen(t)
+		var down: int = [boss, quill].filter(func(m): return not is_instance_valid(m) or m.dead).size()
+		if down > downs:
+			downs = down
+			Bare.mark("first falls" if down == 1 else "falls")
 		var now := 0
 		for m in [boss, quill]:
 			if is_instance_valid(m) and m.art != null:
@@ -369,6 +382,9 @@ func _fight() -> void:
 			_play()
 	h.auto_dir = Vector2.ZERO
 	h.auto_attack = false
+	Bare.mark("end")
+	if Bare.ON:
+		Bare.heard(dir)
 	_paces()
 	if boss != null and is_instance_valid(boss) and boss.h2.get("duet") != null:
 		print("PAIRTOLD ", boss.h2.duet.told)
@@ -602,6 +618,8 @@ func _play_new(_t: float) -> void:
 		foe = b if b != null else q
 	if foe == null:
 		return
+	if Bare.ON and D.at == "" and _steps_out(D, b, q, dt):
+		return
 	var to: Vector2 = foe.world - p
 	h._turn(to.normalized())
 	# THE SNIP: in on the side it comes from
@@ -622,6 +640,50 @@ func _play_new(_t: float) -> void:
 		_go(Vector2(-1, 0.4) if p.x - p.y > foe.world.x - foe.world.y else Vector2(0.4, -1))
 		return
 	h.auto_attack = true
+
+
+## A GOOD PLAYER'S RHYTHM, for a film: two or three blows, then out from between them to open floor, so that one of them comes after him and the other is left behind; then in again.
+var _in_for := 0.0
+var _out_for := 0.0
+var _out_to := Vector2.ZERO
+
+func _steps_out(D, b, q, dt: float) -> bool:
+	if b == null or q == null:
+		return false
+	var p: Vector2 = h.world
+	if _out_for > 0.0:
+		_out_for -= dt
+		if p.distance_to(_out_to) < 0.4 or _out_for <= 0.0:
+			_out_for = 0.0
+			_in_for = 0.0
+			return false
+		_go(_out_to - p)
+		return true
+	if p.distance_to(b.world) < 3.2 or p.distance_to(q.world) < 2.4:
+		_in_for += dt
+	# (sooner when both are on him)
+	if _in_for < (1.7 if maxf(p.distance_to(b.world), p.distance_to(q.world)) < 2.6 else 3.0):
+		return false
+	var best := -INF
+	for i in 16:
+		var w := Vector2.from_angle(i * TAU / 16.0)
+		var far := 0.0
+		while far < 5.0 and M.map.fits(p.x + w.x * (far + 0.4), p.y + w.y * (far + 0.4), 0.4):
+			far += 0.4
+		if far < 2.8:
+			continue
+		var at: Vector2 = p + w * far
+		var clear := minf(at.distance_to(b.world), at.distance_to(q.world)) + 0.5 * minf(p.distance_to(b.world) + w.dot(p - b.world), p.distance_to(q.world) + w.dot(p - q.world))
+		# (in the open, and across the picture rather than up or down it)
+		var c := clear - 0.35 * at.distance_to(D._mid) + 0.5 * absf(w.x - w.y)
+		if c > best:
+			best = c
+			_out_to = at
+	_in_for = 0.0
+	if best == -INF:
+		return false
+	_out_for = 1.5
+	return true
 
 
 ## One of them left, with the other's tool: out of the way of what is wound up, and at it when it is stuck or sways.

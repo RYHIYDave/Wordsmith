@@ -13,11 +13,14 @@ for p in (1, 2):
     run('ffmpeg', '-nostdin', '-v', 'error', '-y', *common, '-vf', size, '-c:v', 'libx264', '-preset', 'medium', '-b:v', rate, '-maxrate', '2600k', '-bufsize', '5200k', '-pix_fmt', 'yuv420p', '-pass', str(p), '-passlogfile', f'{raw}/p',
         *(['-an', '-f', 'null', '/dev/null'] if p == 1 else ['-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', f'{out}/film.mp4']))
 if os.path.exists(f'{raw}/sounds.json'):
-    q = json.load(open(f'{raw}/sounds.json'))
-    q = [{'t': round((s['frame'] - A) / 30, 2), **{k: v for k, v in s.items() if k not in ('frame', 't')}} for s in q if A <= s.get('frame', 0) <= B]
+    q = json.load(open(f'{raw}/sounds.json'))['log']
+    who = lambda s: 'the fight' if any(k in ' '.join(s.get('by', [])) for k in ('crier', 'cantor', 'pair/', 'duet', 'sewer', 'snipper', 'hand.gd', 'boss_cine', 'boss_voices', 'scraper', 'quill')) else 'the hero and the rest'
+    q = [{'t': round(s['at'] - A / 30, 2), 'name': s['name'], 'file': s['file'], 'db': round(s['db'], 1), 'pitch': s.get('pitch', 1), 'who': who(s)} for s in q if A / 30 <= s['at'] <= B / 30]
     json.dump(q, open(f'{out}/sounds.json', 'w'), indent=0)
-m = re.search(r'^FILMMUSIC from (\d+) at ([-\d.]+)', log, re.M)
-if m and os.path.exists(f'{raw}/music.wav'):
-    late = (A - int(m[1])) / 30
-    run('ffmpeg', '-nostdin', '-v', 'error', '-y', *(['-ss', f'{late:.3f}'] if late > 0 else []), '-t', f'{(B - A) / 30:.3f}', '-i', f'{raw}/music.wav', '-af', f'volume={m[2]}dB', '-c:a', 'aac', '-b:a', '128k', f'{out}/fight_music.m4a')
+    his = [s for s in q if s['who'] == 'the fight']
+    print(f'{len(q)} sounds, {len(q) * 30 / (B - A):.1f} a second; of the fight itself {len(his) * 30 / (B - A):.2f} a second')
+w = f'{raw}/sounds_MusicOut.wav'
+if os.path.exists(w):
+    late = (A - marks['music']) / 30
+    run('ffmpeg', '-nostdin', '-v', 'error', '-y', *(['-ss', f'{late:.3f}'] if late > 0 else []), '-t', f'{(B - A) / 30:.3f}', '-i', w, '-c:a', 'aac', '-b:a', '128k', f'{out}/fight_music.m4a')
 print({k: round((v - A) / 30, 1) for k, v in marks.items()}, f'{(B - A) / 30:.1f} s, {os.path.getsize(out + "/film.mp4") / 1e6:.1f} MB')

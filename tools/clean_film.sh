@@ -16,7 +16,7 @@ if [ -z "$SHARED" ]; then
   printf '[display]\nwindow/size/viewport_width=1266\nwindow/size/viewport_height=584\n[editor]\nmovie_writer/mjpeg_quality=0.93\n' > override.cfg
 fi
 [ -z "$NOFILM" ] && W="--write-movie $RUN/f.avi"
-XDG_DATA_HOME="$RUN/data" timeout ${LONGEST:-1500} xvfb-run -a godot --path . --rendering-driver opengl3 --resolution 1266x585 --fixed-fps 30 $W -- $A $NEW --shots="$RUN" --sounds="$RUN/sounds.json" --musicto="$RUN/music.wav" --phone=1266x585 --touch=1 "$@" > "$OUT/run.log" 2>&1
+XDG_DATA_HOME="$RUN/data" timeout ${LONGEST:-1500} xvfb-run -a godot --path . --rendering-driver opengl3 --resolution 1266x585 --fixed-fps 30 $W -- $A $NEW --shots="$RUN" --phone=1266x585 --touch=1 "$@" > "$OUT/run.log" 2>&1
 grep -E "SCRIPT ERROR" -A1 "$OUT/run.log" | sort | uniq -c | sort -rn | head -6
 [ -n "$NOFILM" ] && exit
 python3 ../tools/clean_film.py "$RUN" "$OUT"

@@ -6,6 +6,7 @@
 extends "res://scripts/check_boss_shapes.gd"
 
 const Iso := preload("res://scripts/iso.gd")
+const Bare := preload("res://scripts/bare_film.gd")
 const Rules := preload("res://scripts/act1/cantor_fight.gd")
 const Fx := preload("res://scripts/act1/cantor_fight_fx.gd")
 
@@ -67,6 +68,9 @@ func _film_it() -> void:
 	var cls: String = M._arg("cls") if M._arg("cls") != "" else "warrior"
 	Pf.before_fight = func():
 		_seasoned()
+		if Bare.ON:
+			Bare.plain(h)
+			Bare.wordless(M)
 		var b = Pf._boss_of()
 		if M._arg("start") != "" and b != null:
 			b.life = b.max_life * float(M._arg("start"))
@@ -80,9 +84,10 @@ func _film_it() -> void:
 	RenderingServer.frame_post_draw.connect(func():
 		if not box["on"]:
 			return
-		var img: Image = M.get_viewport().get_texture().get_image()
-		img.resize(1266, 584, Image.INTERPOLATE_BILINEAR)
-		img.save_jpg("%s/frames/%05d.jpg" % [dir, Engine.get_frames_drawn()], 0.93)
+		if not Bare.ON:
+			var img: Image = M.get_viewport().get_texture().get_image()
+			img.resize(1266, 584, Image.INTERPOLATE_BILINEAR)
+			img.save_jpg("%s/frames/%05d.jpg" % [dir, Engine.get_frames_drawn()], 0.93)
 		var b = Pf._boss
 		if b == null or not is_instance_valid(b):
 			return
@@ -95,7 +100,12 @@ func _film_it() -> void:
 		var now: String = "dead" if b.dead else ("" if b.h2.act == null else str(b.h2.ACTS[b.h2.act["i"]]["id"]))
 		if now != box["said"]:
 			box["said"] = now
+			if now == "dead":
+				Bare.mark("falls")
 			print("CANTORFILM %d %s" % [Engine.get_frames_drawn(), now]))
+	if Bare.ON:
+		clock = func() -> float: return Engine.get_frames_drawn() / 30.0
+		Bare.mark("music")
 	L = load("res://scripts/sfx_log.gd").put_on(M, clock)
 	M.get_tree().process_frame.connect(func():
 		M.loot.points = 0
@@ -109,18 +119,62 @@ func _film_it() -> void:
 		late.touch = M._touch
 		late.process_priority = 100000
 		M.add_child(late)
+	if Bare.ON:
+		Pf.walk_in = _walks_in
 	seed(int(M._arg("seed")) if M._arg("seed") != "" else 8)
 	var rec: Dictionary = await Pf._fight(cls, 8, "good", float(M._arg("secs")) if M._arg("secs") != "" else 90.0)
 	print("CANTORFILM OVER %d after %.1f s, won %s, moves %s, held %.1f MB" % [Engine.get_frames_drawn(), float(rec.get("t", 0.0)), rec.get("won"), Rules.tally, _held_of(Pf._boss) / 1e6])
 	h.auto_attack = false
 	h.auto_whirl = false
-	h.auto_dir = Vector2(-0.8, 0.6)
-	await M._wait(0.5)
-	h.auto_dir = Vector2.ZERO
-	await M._wait(4.2 if rec.get("won") else 0.3)
+	if Bare.ON:
+		# (he stands off beside him, and sees it)
+		var b = Pf._boss
+		var w := 0.0
+		while w < 7.6 and rec.get("won"):
+			await M.get_tree().process_frame
+			w += M.get_process_delta_time()
+			h.auto_dir = Vector2.ZERO
+			if is_instance_valid(b):
+				var off: Vector2 = h.world - b.world
+				var beside: Vector2 = b.world + (Vector2(-1, 1) if off.x < off.y else Vector2(1, -1)).normalized() * 3.6
+				if w < 1.6 and h.world.distance_to(beside) > 0.3:
+					var way := beside - h.world
+					h.auto_dir = Iso.to_screen(way.x, way.y).normalized()
+				else:
+					h._turn(-off.normalized())
+		Bare.mark("end")
+	else:
+		h.auto_dir = Vector2(-0.8, 0.6)
+		await M._wait(0.5)
+		h.auto_dir = Vector2.ZERO
+		await M._wait(4.2 if rec.get("won") else 0.3)
 	box["on"] = false
 	print("CANTORFILM END %d, from %d" % [Engine.get_frames_drawn(), int(box["from"])])
 	L.write(dir + "/sounds.json")
+
+
+## He comes in by the way one comes, and his entrance plays (its own rules set it off).
+func _walks_in(b) -> void:
+	var from: Vector2 = b.world
+	var area = M.map.area("boss")
+	if area != null:
+		var mid := Vector2(float(area["blob"]["x"]), float(area["blob"]["y"]))
+		from = mid + (mid - b.world).limit_length(6.0)
+	h.world = M._free_near(from)
+	h._place()
+	await M._wait(1.2)
+	print("CANTORFILM he waits at %s, the hero from %s" % [b.world, h.world])
+	Bare.mark("begin")
+	var w := 0.0
+	while w < 40.0 and (b.waits or b.cine != null):
+		h.auto_dir = Vector2.ZERO
+		if b.cine == null or b.cine.waiting:
+			var way: Vector2 = b.world - h.world
+			h.auto_dir = Iso.to_screen(way.x, way.y).normalized()
+		await M.get_tree().process_frame
+		w += M.get_process_delta_time()
+	h.auto_dir = Vector2.ZERO
+	Bare.mark("fight")
 
 
 func _held_of(b) -> int:
