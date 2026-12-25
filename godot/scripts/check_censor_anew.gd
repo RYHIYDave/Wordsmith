@@ -653,6 +653,7 @@ func _signs() -> void:
 				if p.get("a1") == "cens:stroke":
 					p["dur"] = -9.0
 			boss.world = {0: Vector2(31.2, 31.0), 1: Vector2(31.2, 31.0), 2: Vector2(31.0, 31.6), 3: Vector2(33.0, 30.5), 4: Vector2(27.0, 31.6), 5: Vector2(30.5, 30.5), 8: Vector2(33.0, 32.0)}[int(q[1])]
+			var home: Vector2 = boss.world
 			h.world = {0: Vector2(34.0, 32.2), 1: Vector2(34.0, 32.2), 2: Vector2(35.6, 33.0), 4: Vector2(26.4, 34.2), 3: L.GROUPS[7][0] + (L.GROUPS[7][0] - boss.world).normalized() * 1.35, 5: Vector2(33.4, 32.6), 8: Vector2(37.0, 33.6)}[int(q[1])]
 			h._place()
 			if q[0] == "flood":
@@ -672,6 +673,9 @@ func _signs() -> void:
 				_calm()
 				await M.get_tree().process_frame
 			_calm()
+			# (he glides on while his pictures come in: back to his mark)
+			boss.world = home
+			boss.face = (h.world - boss.world).normalized()
 			_begin(int(q[1]))
 			var shot := 0
 			var was := -1.0
@@ -691,8 +695,10 @@ func _signs() -> void:
 					k = float(boss.h2.act["t"]) / float(boss.h2.acts()[int(q[1])]["hit"])
 				else:
 					for p in M._monsters.perils.list:
-						if p.get("a1") == "cens:stroke" and (float(p["t"]) < 0.0 or was >= 0.0):
+						if p.get("a1") == "cens:stroke" and float(p["t"]) < 0.0:
 							k = 1.0 + float(p["t"]) / float(p.get("told", 0.65))
+					if k < 0.0 and was >= 0.0:
+						k = 1.0
 				# (of the cross: its second)
 				if q[0] == "cross" and float(boss.h2.act["t"]) < 0.85:
 					continue

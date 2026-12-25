@@ -15,7 +15,7 @@ for r, (name, says) in enumerate(ROWS):
         if not os.path.exists(p):
             sys.exit('missing ' + p)
         a += ['-i', p]
-        text = (says + ': ' if w == '25' else '') + when
+        text = (says.replace(':', ' -') + ' - ' if w == '25' else '') + when
         f += f"[{n}:v]scale=844:-1,pad=844:ih+26:0:26:color=0x14161c,drawtext=fontfile={FONT}:text='{text}':x=6:y=6:fontsize=15:fontcolor=0xf0e6c8[c{n}];"
         cells.append(f'[c{n}]')
         n += 1
