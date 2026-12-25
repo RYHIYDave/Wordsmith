@@ -79,3 +79,5 @@ In this chat:
 - By 18:48, to the second film of sequence 8 (9_he_rakes_the_platform_2.mp4 at 86fb94d4), asked "does the wagon look right now, and is the rake done?": his pick "Yes, that's it (Recommended)"
   Read as: HIS YES TO SEQUENCE 8, both arms rake the platform into his mouth, with the wagon as mended: rolled by the arm, thrown into his mouth, broken between his teeth. Next: sequence 9, he swallows the
   hero, shown alone.
+- By 18:53, to the film of sequence 9 (10_he_swallows_you.mp4 at e7954108), shown alone, asked "is this how the platform should drop away and he swallows you?": his pick "Yes, that's it (Recommended)"
+  Read as: HIS YES TO SEQUENCE 9, the floor comes loose and he swallows the hero, as filmed. Next: sequence 10, in his belly, shown alone.
