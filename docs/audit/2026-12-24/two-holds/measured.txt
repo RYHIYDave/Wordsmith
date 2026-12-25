@@ -17,43 +17,45 @@ fall: mouth at most 10.0 degrees off; hands outside their hips at most left -20.
 ready: mouth at most 12.0 degrees off; hands outside their hips at most left -14.3, right 6.3; fist off the grip 0.00; least air: trunk 0.0, foreL 0.1, thighR 0.6, shinR 1.4, foreR 1.7
 CANNONEER HOLD: 302 pictures measured, 0 break it
 
-stand: points at most 0.0 outside their fists, hands 0.7 outside their hips, elbows 3.0 outside his ribs
-stand_tilt: points at most 0.0 outside their fists, hands 1.6 outside their hips, elbows 3.0 outside his ribs
-stand_look: points at most 0.0 outside their fists, hands 4.0 outside their hips, elbows 3.1 outside his ribs
-stand_toss: points at most 0.0 outside their fists, hands 3.1 outside their hips, elbows 3.3 outside his ribs
-run: points at most 0.0 outside their fists, hands 1.8 outside their hips, elbows 3.3 outside his ribs
-struck_f: points at most 0.0 outside their fists, hands 1.5 outside their hips, elbows 4.9 outside his ribs
-struck_b: points at most 0.0 outside their fists, hands 1.9 outside their hips, elbows 6.6 outside his ribs
-roll: points at most 0.4 outside their fists (rolling: outside his shoulder), hands 2.0 outside their hips, elbows 3.9 outside his ribs
-tap1: points at most 0.0 outside their fists, hands 2.9 outside their hips, elbows 3.0 outside his ribs
-tap2: points at most 0.0 outside their fists, hands 1.6 outside their hips, elbows 3.0 outside his ribs
-tap3: points at most 0.0 outside their fists, hands 2.6 outside their hips, elbows 3.2 outside his ribs
-hold: points at most 0.0 outside their fists, hands 0.7 outside their hips, elbows 3.0 outside his ribs
-hold_end: points at most 0.2 outside their fists, hands 0.7 outside their hips, elbows 3.0 outside his ribs
-big_in: points at most 0.0 outside their fists, hands 0.7 outside their hips, elbows 5.3 outside his ribs
-big_end: points at most 0.0 outside their fists, hands 0.7 outside their hips, elbows 3.2 outside his ribs
-fall: points at most 0.0 outside their fists, hands 3.2 outside their hips, elbows 3.4 outside his ribs
-ASSASSIN HOLD: 184 pictures measured, 0 break it
+stand: points at most 0.0 outside their fists, hands 3.3 outside their hips, elbows 2.5 outside his ribs
+stand_tilt: points at most 0.0 outside their fists, hands 3.3 outside their hips, elbows 2.7 outside his ribs
+stand_look: points at most 0.0 outside their fists, hands 3.9 outside their hips, elbows 8.7 outside his ribs
+stand_toss: points at most 0.0 outside their fists, hands 3.3 outside their hips, elbows 9.3 outside his ribs
+run: points at most 0.0 outside their fists, hands 3.7 outside their hips, elbows 4.1 outside his ribs
+struck_f: points at most 0.0 outside their fists, hands 3.3 outside their hips, elbows 7.2 outside his ribs
+struck_b: points at most 0.0 outside their fists, hands 3.3 outside their hips, elbows 8.0 outside his ribs
+roll: points at most 0.4 outside their fists (rolling: outside his shoulder), hands 4.0 outside their hips, elbows 3.8 outside his ribs
+tap1: points at most 0.0 outside their fists, hands 3.9 outside their hips, elbows 2.5 outside his ribs
+tap2: points at most 0.0 outside their fists, hands 3.9 outside their hips, elbows 2.5 outside his ribs
+tap3: points at most 0.0 outside their fists, hands 3.6 outside their hips, elbows 2.5 outside his ribs
+hold: points at most 0.0 outside their fists, hands 3.3 outside their hips, elbows 2.5 outside his ribs
+hold_end: points at most 0.8 outside their fists, hands 3.3 outside their hips, elbows 7.6 outside his ribs
+big_in: points at most 0.0 outside their fists, hands 3.3 outside their hips, elbows 5.1 outside his ribs
+big_end: points at most 0.0 outside their fists, hands 3.6 outside their hips, elbows 2.5 outside his ribs
+fall: points at most 0.0 outside their fists, hands 3.3 outside their hips, elbows 7.1 outside his ribs
+ASSASSIN HOLD: 183 pictures measured, 0 break it
+
+THE STRIKING BLADE'S POINT, before and now:
+tap1 right blade's point, pictures 4 5 6: moved by at most 0.16 dots
+tap2 left blade's point, pictures 2 3 4 5 6 7: moved by at most 0.00 dots
+tap3 right blade's point, pictures 4 5 6 7 8: moved by at most 0.20 dots
+tap3 left blade's point, pictures 4 5 6 7 8: moved by at most 0.15 dots
+hold_end right blade's point, pictures 3 4 5 6: moved by at most 0.00 dots
+big_go_3 right blade's point, pictures 0 2 4 6: moved by at most 0.00 dots
 
 WHAT DIFFERS FROM THE BUILD BEFORE (tools/heroes6_two_holds_same.ts)
-Cannoneer, all eight sides:
-big_1: 24 pictures, 0 dots differ
-big_2: 24 pictures, 0 dots differ
-big_3: 16 pictures, 0 dots differ
-big_go: 19 pictures, 0 dots differ
-Cannoneer, front and side:
+Cannoneer, front, side, back (big_1 to big_go: the gun's foot):
+big_1: 24 pictures, 16216 dots differ, at most 261 in one; the same: none
+big_2: 24 pictures, 16097 dots differ, at most 257 in one; the same: none
+big_3: 16 pictures, 9122 dots differ, at most 204 in one; the same: none
+big_go: 19 pictures, 2315 dots differ, at most 206 in one; the same: 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18
+Cannoneer's shots, front and side:
 tap1: 23 pictures, 48512 dots differ, at most 3052 in one; the same: 6 7 8 9 10 11 12 13 14 15 16
 tap2: 23 pictures, 30604 dots differ, at most 3050 in one; the same: 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16
 tap3: 23 pictures, 43032 dots differ, at most 3053 in one; the same: 0 1 2 3 4 5 6 7 8 9 10 11 12 13
-hold: 26 pictures, 61163 dots differ, at most 3067 in one; the same: none
-big_in: 25 pictures, 23462 dots differ, at most 3083 in one; the same: 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24
-big_end: 21 pictures, 60958 dots differ, at most 3053 in one; the same: 0 1 2 3 4 5 6 7 8
-Assassin (front, toward, side, frontL; the hood's rim over the mask alone):
-big_1: 12 pictures, 260 dots differ, at most 12 in one, 0 of the mask's colours; the same: none
-big_2: 24 pictures, 441 dots differ, at most 12 in one, 0 of the mask's colours; the same: none
-big_go_1: 16 pictures, 273 dots differ, at most 12 in one, 0 of the mask's colours; the same: none
-big_go_2: 16 pictures, 264 dots differ, at most 10 in one, 0 of the mask's colours; the same: none
-big_3: 24 pictures, 305 dots differ, at most 11 in one, 0 of the mask's colours; the same: none
-big_go_3: 16 pictures, 193 dots differ, at most 10 in one, 0 of the mask's colours; the same: none
+Assassin, front, toward, side (the hood's rim over the mask):
+big_1: 12 pictures, 239 dots differ, at most 12 in one, 0 of the mask's colours; the same: none
+big_2: 24 pictures, 406 dots differ, at most 12 in one, 0 of the mask's colours; the same: none
+big_go_1: 16 pictures, 213 dots differ, at most 12 in one, 0 of the mask's colours; the same: none
 town_stand: 20 pictures, 298 dots differ, at most 10 in one, 0 of the mask's colours; the same: none
 town_walk: 18 pictures, 276 dots differ, at most 9 in one, 0 of the mask's colours; the same: none
