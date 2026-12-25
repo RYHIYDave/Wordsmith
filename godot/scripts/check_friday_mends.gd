@@ -109,7 +109,10 @@ func run(main, hero, to: String) -> void:
 	loot.cards = {"queen": 2, "king": 1}
 
 	# --- THE STRANGER'S CARDS
+	# (with cards held, the first press of his button is his quest's, THE ROYAL COURT; the next opens his page)
 	await _use("stranger")
+	if not I.visible:
+		await _use("stranger")
 	_line(I.visible and I.svc == "stranger" and _has("gm_tab") and not I.gm_cards, "the stranger's page open on his throws, CARDS at its top")
 	await _tap("gm_tab")
 	await M._snap(dir + "/f01_cards.png")
@@ -127,7 +130,7 @@ func run(main, hero, to: String) -> void:
 	# (the bag full: picked, but not handed in, and why)
 	var had: Array = loot.bag.duplicate()
 	while loot.bag.size() < loot.BAG:
-		loot.bag.append(had[0].duplicate(true))
+		loot.bag.append((loot.royal["pieces"]["5"]["2"][0] as Dictionary).duplicate(true))
 	loot.cards = {"king": 2}
 	await M._wait(0.2)
 	await _tap("cd_hand")
