@@ -25,6 +25,15 @@ THROW=[pose('t0',40,-.17,0.,.24),pose('t1',52,.06,0.,.06),pose('t2',62,.27,0.,0.
 AFTER=[pose('u0',68,.44,0.,0.),pose('u1',65,.31,0.,0.),pose('u2',62,.19,0.,0.),pose('u3',60,.11,0.,0.)]
 for n in ('c2l','c3l','c4l','c2r','c3r','c4r','g5','g6','g7','t0'): SHOTS[n]['dark']=1          # (no curtain between his teeth: bake6.py `throat`)
 GROUPS['spit']=(30,[(n,0,0) for n in BACK+THROW+AFTER])
+# UP THROUGH THE FLOOR (sequences 4 and 5), round the piece he bites out of it: narrow at his foot, so that he stands in the hole he has made and nowhere in the stone (quick.py shows and
+# measures it). A bud while he goes through (k0, k1); wide open; shut on it by steps; grinding; and held open by a wreck, straining, one half and then the other
+def maw(n,o,ln=.03,x=0.,z=20,base=.36,grow=.62,slim=1.,hill=None):
+    m=float(np.mean(o)); q=dict(open=o if np.iterable(o) else (o,o),face=44,p=(0,-34,z),lean=(x,ln),eye=None,base=base,grow=grow,slim=slim,floor=.95)
+    if hill is not None: q['hill']=hill
+    SHOTS[n]=dict(pose=q,split=True,dark=1); return n
+MAW=[maw('k0',(7,6),z=0,base=.40,grow=.6,slim=.54),maw('k1',(12,11),z=6,base=.38,grow=.6,slim=.76),maw('k34',(34,32)),maw('k24',(24,22),z=17),maw('k15',(15,14),z=10,base=.38,grow=.6),maw('k7',(7,7),z=0,base=.42,grow=.56),maw('k9l',(10,6),x=-.055,z=0,base=.42,grow=.56),maw('k9r',(6,10),x=.055,z=0,base=.42,grow=.56),
+     maw('kj',(27,25)),maw('kjl',(27,20),x=-.030,ln=.05,z=18),maw('kjr',(21,26),x=.030,ln=.01,z=18),maw('kjo',(30,28),ln=.0,z=20)]
+GROUPS['maw']=(12,[(n,0,0) for n in MAW])
 GROUPS['split']=(15,[(F(o),0,0) for o in (8,11,20,33,49,66,66,62)])
 GROUPS['gape']=(8,[(F([58,60,58,56][i%4]),5*s8(i,8,1),.010*s8(i,8,2)) for i in range(8)])
 # he comes up SHUT, slowly, then faster; stands; clenches; and TEARS (`COME` pictures till the first of it; thirty a second)

@@ -15,7 +15,7 @@ def ways(i,op,face,ax):
     sg=(-1,1)[i]; a=np.radians(op); f=np.radians(face)*sm(0,34,op); u0=np.array([sg*np.cos(f),0,-np.sin(f)]); w0=np.array([sg*np.sin(f),0,np.cos(f)]); v0=np.array([0,1.,0]); return np.array([u0*np.cos(a)-v0*np.sin(a),u0*np.sin(a)+v0*np.cos(a),w0])@ax
 MW=[ways(i,A0['open'][i],A0['face'],AX0) for i in (0,1)]
 TALL=lambda i,hill: (lerp(.95,.80,hill),lerp(1.05,.92,hill))[i]*HI
-def prof(v,h,hill=0.): root=lerp(.6,1.02,hill); return np.where(v<0,root,(root+(1.03-root)*sm(0,.36,v/h))*np.maximum(.02,1-np.minimum(1,np.maximum(v,0)/h)**lerp(2.3,3.6,hill)))
+def prof(v,h,hill=0.,root=None,grow=.36): root=lerp(.6,1.02,hill) if root is None else root; return np.where(v<0,root,(root+(1.03-root)*sm(0,grow,v/h))*np.maximum(.02,1-np.minimum(1,np.maximum(v,0)/h)**lerp(2.3,3.6,hill)))
 bend=lambda v,h: 26*(np.maximum(v,0)/h)**2
 LU=np.array(J['lump'])
 def lump(i,a,v): return ni.map_coordinates(LU[i],[(a+1.7)/3.4*63,(v+120)/600*119],order=1,mode='nearest')
@@ -85,14 +85,15 @@ def build(h=.055):
 LIDC=[]
 class Pose:
     """number 6's own numbers: open (each half, degrees), hill (0 open and lean, 1 shut, a dome), face, p (lengths, his root), lean (across, toward us), melt"""
-    def __init__(q,open=(58,54),hill=None,face=32.,p=(0,-128,0),lean=(0.,.06),yaw=0.,eye=(0,-1.6,4.2)):
+    def __init__(q,open=(58,54),hill=None,face=32.,p=(0,-128,0),lean=(0.,.06),yaw=0.,eye=(0,-1.6,4.2),base=None,grow=.36,slim=1.,floor=.22):
+        q.grow=grow; q.slim=slim; q.floor=floor; q.base=base          # (how thick he is at his root, of his whole, and how far up he grows to it: narrower where he comes up through a hole in the floor; `slim` all of him, a bud, while he goes through it; `floor` how high over the water a tooth's root must be to be there)
         op=(open,open-4) if np.isscalar(open) else tuple(open); q.open=op; q.hill=1-float(sm(4,34,(op[0]+op[1])/2)) if hill is None else hill; q.p=np.array(p,float); up=np.array([lean[0],1,lean[1]]); up/=np.linalg.norm(up); z=np.array([np.sin(yaw),0,np.cos(yaw)]); x=np.cross(up,z); x/=np.linalg.norm(x); q.ax=np.array([x,up,np.cross(x,up)]); q.M=[ways(i,op[i],face,q.ax) for i in (0,1)]; q.eye=eye
     def world(q,i,l):          # a half's own lengths -> the scene
         P=q.p+l@q.M[i]; return np.stack([P[...,0]*s,-P[...,2]*s,(P[...,1]+24)*s],-1)
     def morph(q,i,l):
         """from open and lean to shut and round"""
-        if q.hill<=0: return l
-        h0,h1=tall[i],TALL(i,q.hill); v=l[...,1]; v1=np.where(v>0,v*h1/h0,v); f=prof(v1,h1,q.hill)/np.maximum(prof(v,h0,0.),.05); f=np.clip(f,.5,2.6); return q.shut(i,(l[...,0]+bend(v,h0))*f,v1,l[...,2]*f,h1,l)
+        if q.hill<=0 and q.base is None: return l
+        h0,h1=tall[i],TALL(i,q.hill); v=l[...,1]; v1=np.where(v>0,v*h1/h0,v); f=prof(v1,h1,q.hill,q.base,q.grow)/np.maximum(prof(v,h0,0.),.05)*q.slim; f=np.clip(f,.5*q.slim,2.6); return q.shut(i,(l[...,0]+bend(v,h0))*f,v1,l[...,2]*f,h1,l)
     def shut(q,i,u,v,w,h,l):
         """SHUT HE IS A MAW, NOT A BOULDER (number 6's shut head): his lips stand apart in one long almond at the front, from under his crown to the water; his hide hangs in heavy folds
         from the crown down"""
@@ -110,7 +111,7 @@ class Pose:
                 d0=t['d']; d1=np.array([-1.,.50*np.sin(j*2.4),(.36 if t['l']>60 else .46)*e]); d1/=np.linalg.norm(d1); d2=d0*(1-k)+d1*k; d2/=np.linalg.norm(d2); ax_=np.cross(d0,d2); sn=np.linalg.norm(ax_); an=np.arctan2(sn,d0@d2)
                 if sn>1e-6: ax_/=sn; o=o*np.cos(an)+np.cross(np.broadcast_to(ax_,o.shape),o)*np.sin(an)+ax_*(o@ax_)[:,None]*(1-np.cos(an))
                 o=o*(1+(.10 if t['l']>60 else -.1)*k)*(1 if e>0 else 1-.75*k); c=c+np.array([(4 if e>0 else 0)*k,0,e*13*k])
-            if q.world(i,c)[2]<.22: o=o*0.          # (what grows under the water is not seen: no tooth without its gum)
+            if q.world(i,c)[2]<q.floor: o=o*0.          # (what grows under the water is not seen: no tooth without its gum)
             out[m]=q.world(i,c+o)
         return out
     def drips(q,D):
