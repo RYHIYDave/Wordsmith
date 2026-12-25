@@ -475,11 +475,13 @@ const FREE := """
 		if (laid.w > 0.5) {
 			// (WHAT HE BIT OUT OF IT, by whole setts: where one is gone there is the wall of the next still standing up the picture, and under that the water)
 			vec2 s = floor(at) - mid;
-			if (abs(s.x) < 386.0 && abs(s.y - 10.0) < 137.0) {
-				vec3 k = cell(s);
+			if (abs(s.x) < 398.0 && abs(s.y - 10.0) < 142.0) {
+				// (its courses stand out a little past its old box: they are of the setts along its edge)
+				vec2 e = vec2(clamp(s.x, -383.0, 383.0), max(s.y, -123.0));
+				vec3 k = cell(e);
 				his = k.r < 0.5 && k.b > 0.5;
-				for (int i = 1; i < 18 && k.r < 0.5 && !his; i++) {
-					vec3 o = cell(s - vec2(0.0, float(i)));
+				for (int i = 1; i < 23 && k.r < 0.5 && !his; i++) {
+					vec3 o = cell(e - vec2(0.0, float(i)));
 					if (o.g > 0.5) { his = o.r < 0.5; break; }
 				}
 				if (his) {

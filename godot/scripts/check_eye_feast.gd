@@ -179,6 +179,9 @@ func _stills() -> void:
 
 # --- his fight read as a player reads it ---
 
+## (how far out of his teeth he steps, in half widths of the piece: in a film further, so that one sees him get out)
+var _clear := 0.22
+
 func _eye_dangers(boss, t: float, dangers: Array, warned: Array) -> Array:
 	var f = boss.h2.a1.get("fight")
 	if f == null or f.mode == "idle":
@@ -244,7 +247,7 @@ func _eye_dangers(boss, t: float, dangers: Array, warned: Array) -> Array:
 			if M2.has("jam") and not M2.get("hit", false):
 				put.call(key, "bite", float(Feast.BITE["warn"]) + float(Feast.BITE["hit"]) - tt, func(p):
 					var q: Vector2 = st.call(p)
-					return Feast.out_of(B, q.x, q.y) < 0.22)
+					return Feast.out_of(B, q.x, q.y) < _clear)
 		"jam":
 			var B: Dictionary = Feast.bite_at(M2["site"])
 			if M2.get("cracks", false) and not M2.get("shut", false):
@@ -324,6 +327,7 @@ func _deadly() -> void:
 func _film() -> void:
 	var cls: String = M._arg("hero") if M._arg("hero") != "" else "warrior"
 	REACT = float(M._arg("react")) if M._arg("react") != "" else 0.3
+	_clear = 0.55
 	await _trial(cls, 10)
 	for m in M._monsters.list.duplicate():
 		if is_instance_valid(m) and m.boss:
@@ -541,7 +545,7 @@ func _tells() -> void:
 				line["root"] = [snappedf(fg.mv["root"].x, 0.01), snappedf(fg.mv["root"].y, 0.01)]
 		line["hill"] = [hill.x, hill.y, hill.z, G.get("hill_r", 1.0)]
 		# (what is out of the stone in this picture, tiles)
-		line["cuts"] = Array(G.get("cuts", PackedVector4Array())).slice(0, int(G.get("cut_n", 0))).map(func(c): return [snappedf(c.x, 0.001), snappedf(c.y, 0.001), snappedf(c.z, 0.001), snappedf(c.w, 0.001)])
+		line["cuts"] = Array(G.get("out", [])).map(func(c): return [snappedf(c.x, 0.001), snappedf(c.y, 0.001), snappedf(c.z, 0.001), snappedf(c.w, 0.001)])
 		if Feast.Stone.there != null:
 			line["laid"] = [Feast.Stone.laid.x, Feast.Stone.laid.y]
 		var T: Transform2D = M.get_viewport().canvas_transform

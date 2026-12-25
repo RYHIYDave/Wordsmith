@@ -2799,7 +2799,8 @@ static func _loosened(c: CanvasItem, f, site: int) -> void:
 	for j in range(1, Stone.MANY - 1):
 		for i in range(1, Stone.MANY - 1):
 			var q: Array = Stone.one(i, j)
-			if not q[1] or q[0].x < 0.0 or q[0].x > 17.0 or q[0].y < 0.0 or q[0].y > 11.0:
+			# (whole ones only: along its old edge they are cut)
+			if not q[1] or q[0].x < 0.45 or q[0].x > 16.55 or q[0].y < 0.45 or q[0].y > 10.55:
 				continue
 			var d := Feast.out_of(b, q[0].x, q[0].y) * w
 			if d > 1.7:
@@ -2829,6 +2830,8 @@ static func _loosened(c: CanvasItem, f, site: int) -> void:
 			if on_.call(lo.x, lo.y) and on_.call(beside.x, beside.y):
 				var u0 := _corner(at)
 				var u1 := _corner(to)
+				if maxf(absf(u0.x), absf(u1.x)) > 383.0 or maxf(absf(u0.y), absf(u1.y)) > 123.0:
+					break
 				var wide := maxf(1.0, 4.6 - 3.8 * z / many)
 				c.draw_line(u0, u1, Color(0.055, 0.043, 0.110, 0.96), wide)
 				c.draw_line(u0 + Vector2(0, wide * 0.5 + 0.5), u1 + Vector2(0, wide * 0.5 + 0.5), Color(0.47, 0.46, 0.58, 0.75), 1.0)

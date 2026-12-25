@@ -35,10 +35,12 @@ def sett(u,v):
     w=man['worn']; du,dv=(np.asarray(u)-8.5)*.70710678,(np.asarray(v)-5.5)*.70710678; i,j=np.floor((du+dv)/.62+LAID[0]),np.floor((dv-du)/.62+LAID[1]); x,y=(i+.5-LAID[0])*.62,(j+.5-LAID[1])*.62; U,V=8.5+(x-y)*.70710678,5.5+(x+y)*.70710678
     al=lambda a,s: np.interp(np.clip(s*2,0,len(a)-1.001),range(len(a)),a); on=np.maximum.reduce([al(w['far'],U)-V,V-11+al(w['near'],U),al(w['left'],V)-U,U-17+al(w['right'],V)])<0
     for a,b,r in w['kept']: on|=np.hypot(U-a,V-b)<r
+    # (what he bit out of it goes by whole setts: eye_stone.gd `bitten`)
+    for b in HOLES: qx,qy=(U-b[0])/b[2],(V-b[1])/b[3]; f=(np.arctan2(qy,qx)/6.2831853+.5)*11; on&=(np.hypot(qx,qy)-1-.13*(np.abs((f%1)*2-1)-.5))*min(b[2],b[3])>=.10
     return on
 def whole(x,z):
     u,v=x/37.6470588+8.5,z/37.6470588+5.5; m=sett(u,v)
-    for b in HOLES: qx,qy=(u-b[0])/b[2],(v-b[1])/b[3]; f=(np.arctan2(qy,qx)/6.2831853+.5)*11; m&=np.hypot(qx,qy)-1-.13*(np.abs((f%1)*2-1)-.5)>=0
+    for b in ([] if LAID else HOLES): qx,qy=(u-b[0])/b[2],(v-b[1])/b[3]; f=(np.arctan2(qy,qx)/6.2831853+.5)*11; m&=np.hypot(qx,qy)-1-.13*(np.abs((f%1)*2-1)-.5)>=0
     return m
 stone=lambda x,z: (np.abs(x)<319)&(np.abs(z)<206)&whole(x,z)
 def hidden(x,y,z):
