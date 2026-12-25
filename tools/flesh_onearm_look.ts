@@ -10,7 +10,7 @@ import { stage } from '../src/art/skin';
 import type { Solid7 } from '../src/art/anew_solid';
 import { shade } from './flesh_shade';
 import { encodePng } from './png.mjs';
-const [out, sides, only] = process.argv.slice(2), C = { w: 900, h: 700, ax: 450, ay: 480 };
+const [out, sides, only] = process.argv.slice(2), C = { w: 1200, h: 700, ax: 450, ay: 480 };
 mkdirSync(out, { recursive: true });
 const ALL = { ...MOMENTS, ...EARLIER, ...HANDS };
 for (const n of only ? only.split(',') : Object.keys(ALL)) for (const side of sides.split(',')) {
