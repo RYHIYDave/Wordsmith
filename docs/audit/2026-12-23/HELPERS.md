@@ -627,3 +627,17 @@ THE RAT KING WHOLE IS A MEASURE TOO: `docs/audit/2026-12-25/ratking/he_fights_3.
 5. A HERO IN A DARK MOVE IS NOT 60 DOTS IN A BLACK SCREEN: the camera comes nearer by a third while he is in it.
 6. A NET, A SHEET, A CLOTH is never shown before another cloth of the same colour; a dark river is never shown on dark stones without its light edge.
 7. THE BLACK SCUFF of a hero's landing reads as a spider: film with the plain roll (`--swipehold=1`) or with the new attacks on.
+
+## 40. EVERY BOSS IS FOUGHT TWICE: ONCE UP CLOSE, ONCE FROM FAR (the owner, 25 December, after the Rat King's film)
+
+"It's good.  I like it.  I'd like you to run each boss with a ranged character as well."
+From now on each boss fight is checked, measured and filmed twice: with a hero who fights up close, and with a RANGED one who really keeps away. Both films go to him.
+1. WHO: the Ranger, the Mage, the Gunslinger or the Cannoneer: measure with two of them, film the one who stands out best against that floor (the Ranger in green on sand and corn, the Gunslinger or the Mage on dark stone). In the new paint where there is one.
+2. HOW HE IS PLAYED: 6 to 8 tiles away as long as he can; he shoots whenever the way is clear, runs when the boss comes near, rolls out of what is thrown at him, never walks in to stand beside the boss. (The film hero of the melee run is another run, not this one with a bow.)
+3. WHAT IS LOOKED AT:
+   - each move, one by one: what does it do to a hero at 7 tiles? A move that cannot touch him, does not come nearer and does not make him move is no answer: change whom it picks, its shape or its reach on the floor, never its harm. The page's own answer to distance leads, where it has one.
+   - the boss never walks after him in vain for more than four seconds, never stands about, never runs against a pillar or a wall;
+   - BOTH ARE IN THE PICTURE: hero and boss, whole; where the boss would be out of it for more than a second the camera goes back, or he comes;
+   - shots are stopped only by what one sees standing there; no spot in the hall where nothing ever reaches him;
+   - the fight's length (about a minute, the four great ones up to two), falls and worst blow by how_deadly.md, for both runs side by side.
+4. THE REPORT says for each move: reaches him (how often of how many), brings the boss nearer, makes him move, or does nothing.
