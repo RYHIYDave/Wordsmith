@@ -318,8 +318,8 @@ export function wagon(X: number, Y: number, alongY: boolean, g: number, long: nu
   put((u, w, z) => mx(ab(ab(bow(u)) - 0) * (2 * long) / hoops - 0.012, ab(ab(w) - 0.585) - 0.014, ab(z - 0.84) - 0.075), CANVAS, 1, 0.035, () => 1);
   if (store) {
     // (open to the smith: two shelves, helms, shields and bars on them; a lamp within)
-    put((u, w, z) => mn(mx(ab(u - long * 0.3) - 0.03, ab(w) - 0.5, z - 1.8, 0.6 - z), mx(ab(u - long * 0.55) - long * 0.35, ab(w) - 0.5, mn(ab(z - 1.02), ab(z - 1.42)) - 0.025)), WOOD, 1.85, 0.0);
-    for (const q of WARES) put((u, w, z) => mx(q.f(w - q.w, z - q.z), ab(u - long * 0.75) - q.deep) * 0.8, IRON, q.z + q.h + 0.05, 0.01, (_u, w, z) => q.v(w - q.w, z - q.z));
+    put((u, w, z) => mn(mx(ab(u - long * 0.3) - 0.03, ab(w) - 0.5, z - 1.8, 0.6 - z), mx(ab(u - long * 0.55) - long * 0.35, ab(w) - 0.5, mn(ab(z - 1.02), ab(z - 1.42)) - 0.025)), WOOD, 1.85, 0.0, (u, _w, z) => (u < long * 0.36 ? -3.2 : mn(ab(z - 1.02), ab(z - 1.42)) < 0.03 && u > long * 0.86 ? 0.9 : -0.6));
+    for (const q of WARES) put((u, w, z) => mx(q.f(w - q.w, z - q.z), ab(u - long * 0.84) - q.deep) * 0.8, IRON, q.z + q.h + 0.05, 0.01, (_u, w, z) => q.v(w - q.w, z - q.z));
   } else {
     // (its two ends drawn in round a dark mouth; its pole down; a bucket, a coil of rope)
     put((u, w, z) => mx(arch(u, w, z), ab(ab(u) - long + 0.03) - 0.03, 0.9 - z, -mx(oct(w, z - 1.3, 0.24), 0)), cloth, 2, 0.02, () => -0.9);

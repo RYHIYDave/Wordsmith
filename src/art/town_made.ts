@@ -88,12 +88,11 @@ const steel = (v: number, u: number, z: number): number => v + (noise(u * 9, z *
 /** The things on his shelves, by their own shapes: [across, up from the board, its outline, what it is made of]. Told apart by outline alone. */
 export type Ware = { w: number; z: number; f: Flat; deep: number; v: (u: number, z: number) => number; r: number; h: number };
 export const WARES: Ware[] = [
-  // (above: a kettle hat with its wide brim; a helm with a nose piece, its comb of horsehair)
-  { w: -0.23, z: 1.445, r: 0.2, h: 0.21, deep: 0.13, f: (u, z) => mn(mx(ab(u) - 0.2, ab(z - 0.035 + ab(u) * 0.08) - 0.02), mx(Math.hypot(u, (z - 0.03) * 0.72) - 0.118, 0.02 - z)), v: (u, z) => (z < 0.06 - ab(u) * 0.08 ? of(IRON, u > 0.05 ? 0.3 : 2) : z < 0.075 ? of(WOOD, -1) : of(IRON, ab(u) < 0.014 ? 2.4 : u < -0.02 ? 1.2 : -0.6)) },
-  { w: 0.22, z: 1.445, r: 0.17, h: 0.33, deep: 0.11, f: (u, z) => mn(mx(Math.hypot(u, mx(0, z - 0.13)) - 0.125, -z, -mx(ab(ab(u) - 0.05) - 0.032, ab(z - 0.115) - 0.022), -mx(ab(u) - 0.06, z - 0.06)), mx(ab(u) - 0.035 - 0.5 * mx(0, z - 0.25), ab(z - 0.275) - 0.055)), v: (u, z) => (z > 0.25 ? of(PURPLE, ab(u) < 0.02 ? 2 : 0.6) : ab(u) < 0.018 && z < 0.18 ? of(IRON, 2.6) : ab(z - 0.165) < 0.014 ? of(EMBER, -1) : of(IRON, u < 0 ? 1.1 : -0.5)) },
-  // (below: a breastplate with its ridge; a round shield, quartered, a bite out of its rim)
-  { w: -0.24, z: 1.045, r: 0.2, h: 0.36, deep: 0.1, f: (u, z) => mx(ab(u) - 0.165 + 0.6 * mx(0, 0.11 - z), -z, z - 0.345 + mx(0, 0.075 - ab(u)) * 1.2, -Math.hypot(ab(u) - 0.2, z - 0.25) + 0.07), v: (u, z) => (ab(u) < 0.014 ? of(IRON, 2.6) : z < 0.045 || ab(z - 0.105) < 0.012 ? of(WOOD, -1.4) : of(IRON, u < 0 ? 1.2 : -0.7)) },
-  { w: 0.23, z: 1.045, r: 0.2, h: 0.4, deep: 0.05, f: (u, z) => mx(Math.hypot(u, z - 0.185) - 0.182, -(Math.hypot(u - 0.155, z - 0.32) - 0.05)), v: (u, z) => { const q = Math.hypot(u, z - 0.185); return q > 0.157 ? of(IRON, 1.4) : q < 0.05 ? of(IRON, u < 0 ? 2.8 : 0.4) : ab(u) < 0.012 || ab(z - 0.185) < 0.012 ? of(WOOD, -1.4) : (u > 0) !== (z > 0.185) ? of(TEAL, 0.9) : of(CANVAS, -0.8); } },
+  // (on the upper shelf, half behind the wagon's hoop: a kettle hat with its wide brim)
+  { w: -0.06, z: 1.045, r: 0.2, h: 0.21, deep: 0.13, f: (u, z) => mn(mx(ab(u) - 0.2, ab(z - 0.035 + ab(u) * 0.08) - 0.02), mx(Math.hypot(u, (z - 0.03) * 0.72) - 0.118, 0.02 - z)), v: (u, z) => (z < 0.06 - ab(u) * 0.08 ? of(IRON, u > 0.05 ? 1 : 2.8) : z < 0.075 ? of(WOOD, -2) : of(IRON, u < -0.02 ? 2 : -0.4)) },
+  // (in the open bay under it: a round shield, a pale half and a green one, in an iron rim; a helm, its dark slit under the brow, a nose piece)
+  { w: -0.2, z: 0.64, r: 0.2, h: 0.4, deep: 0.05, f: (u, z) => Math.hypot(u, z - 0.18) - 0.178, v: (u, z) => { const q = Math.hypot(u, z - 0.18); return q > 0.146 ? of(IRON, -1.6) : q < 0.045 ? of(IRON, u < 0 ? 3.4 : 1) : ab(u + (z - 0.18) * 0.5) < 0.014 ? of(WOOD, -2.6) : u + (z - 0.18) * 0.5 > 0 ? of(TEAL, -0.7) : of(CANVAS, 3.4); } },
+  { w: 0.17, z: 0.66, r: 0.17, h: 0.36, deep: 0.1, f: (u, z) => mn(mx(Math.hypot(u, mx(0, z - 0.14)) - 0.128, -z), mx(ab(u) - 0.02, ab(z - 0.27) - 0.04)), v: (u, z) => (z < 0.03 ? of(IRON, -1) : ab(ab(u) - 0.062) < 0.045 && ab(z - 0.13) < 0.028 ? of(IRON, -5) : ab(u) < 0.02 ? of(IRON, 3.6) : ab(z - 0.175) < 0.016 ? of(WOOD, -2) : of(IRON, u < 0 ? 2.4 : 0.2)) },
 ];
 
 // --- shot to pieces ---

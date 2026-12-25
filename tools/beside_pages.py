@@ -36,10 +36,10 @@ def middle(p):
         if s * 2 >= n: return i
 A = 'town_12.9_11.8'
 hall('THE CASTLE HALL', A, 'hall.jpg')
-close('THE CASTLE HALL, THREE TIMES ENLARGED', [['The forge and its wall', A, 1062, 215], ['The tops of the walls', A, 300, 96], ['The two pillars, the window', A, 588, 168], ['The chest, the boards over the stairs', A, 470, 436],
+close('THE CASTLE HALL, THREE TIMES ENLARGED', [['The forge, its shelf and its wall', A, 1026, 232], ['The tops of the walls', A, 300, 96], ['The two pillars, the window', A, 588, 168], ['The chest, the boards over the stairs', A, 470, 436],
     ["The mystic's counter, the barrels", A, 842, 404], ['The yard', 'town_20.2_8.6', 884, 140]], 'hall_close.jpg')
-both('THE CAMP IN THE CITY', 'camp_21.3_22.1', [['A tent, the paving, the wall', 'camp_21.3_22.1', 392, 260], ['The wagon, the counter', 'camp_21.3_22.1', 978, 268], ['The carts', 'camp_18.0_19.0', 772, 352], ['What came on them, the chest', 'camp_18.0_19.0', 256, 330],
-    ['The forge', 'camp_21.3_22.1', 1150, 330], ['The heads of the walls', 'camp_24.0_28.0', 640, 450]], 'camp.jpg')
+both('THE CAMP IN THE CITY', 'camp_21.3_22.1', [['A tent, the paving, the wall', 'camp_21.3_22.1', 392, 260], ['The wagon, the counter', 'camp_21.3_22.1', 978, 268], ['The carts', 'camp_18.0_19.0', 772, 352], ['A loaded cart, crates', 'camp_18.0_19.0', 256, 330],
+    ['The forge', 'camp_21.3_22.1', 1150, 330], ['The heads of the walls', 'camp_24.0_28.0', 640, 434]], 'camp.jpg')
 both("THE SHAFT'S RIM", 'rim_7.9_9.1', [['The boards, the chest, a post', 'rim_7.9_9.1', 408, 290], ["The crane's weight, the wall behind", 'rim_7.9_9.1', 1150, 190], ['The upper gallery, its rail', 'rim_7.9_9.1', 980, 70], ['The record stone, the boards', 'rim_7.9_9.1', 560, 262],
     ['The forge, the rack', 'rim_7.9_9.1', 960, 440], ['The lower gallery', 'rim_16.0_16.0', 170, 440]], 'rim.jpg')
 for n in (A, 'town_14.7_9.1', 'town_8.0_9.0', 'town_20.2_8.6', 'town_21.0_18.5', 'town_7.5_18.5'): print(n, 'middle lightness', middle(pic(OLD, n)), '->', middle(pic(NEW, n)))
