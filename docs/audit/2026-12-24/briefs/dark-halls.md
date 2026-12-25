@@ -14,6 +14,8 @@ Their fights are built and play well. Their drawn pages carry the owner's yes: T
 
 Two ways work, and only these two. EITHER the ground of the fight is light enough to stand out from (the seven), OR the hall is black and the boss HIMSELF is the light (the Stoker: his fire, on him and on every stone round him). What fails is the way between: a hall of middling dark, a boss of the same dark, no strong light anywhere.
 
+THE RIGHT LIGHT IS THERE ALREADY, in their ENTRANCES: docs/audit/2026-12-24/entrances-match/entrances_match.mp4 on 868f661c89230afca2b1e3c20596d3260b78e84d, seconds 28 to 40 the Prince (his cloak a bed of coals, the scarlet panes broad on the floor), seconds 41 to 52 the Physician (beak, coat and glass lit, the lamp over his work). The fight must look as good as the entrance: he walks out of the one into the other and must not go dark.
+
 So, for each: in nine of ten pictures of the fight, at ONE time and in grey, boss and hero each stand out from the ground round them by at least 35 over half of their outline. Take twelve moments, print the numbers before | after. Light in this game has hard edges and steps, falls on real stones and boards, and moves with the thing that gives it: no round soft disc on a floor, no fog of colour over everything, no thin white outline drawn round a figure. And the near walls: one course high along the whole near side of his hall (CUT_WALLS.md), so that no wall takes a third of the picture.
 
 ## A. THE PRINCE (floor 17). Start: feat/great-join's newest. Pages: docs/audit/2026-12-23/prince-fight/fight_drawn.png, fight_drawn_2.png on 98cbc633f5ba3a66a2fae233cc977a569fae2b8e
