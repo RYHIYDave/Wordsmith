@@ -139,6 +139,8 @@ static func _i32(v: int) -> int:
 	return v - 0x100000000 if v >= 0x80000000 else v
 
 
+## (a tone less, tried, and it lay under him like a brown rug)
+const LIFTS := [[], [1, 1, 2, 3, 4, 5, 6, 7, 7], [2, 2, 3, 3, 4, 5, 6, 7, 8], [3, 3, 4, 4, 5, 6, 7, 8, 8]]
 ## Every number of the place in the lantern's light: row 0, in somebody's shade; 1 to 3, the light's three steps, the furthest first.
 static func _steps(rows: Array) -> Image:
 	var im := Image.create(256, 4, false, Image.FORMAT_R8)
@@ -152,10 +154,9 @@ static func _steps(rows: Array) -> Image:
 				var n := int(m[w]) + i
 				im.set_pixel(n, 0, Color8(int(m[w]) + maxi(0, i - 1), 0, 0))
 				for l in [1, 2, 3]:
-					var to: int = maxi(w, mini(2, l)) if warm else 0
-					# (what the moon has whitened already grows warm, no lighter)
-					var up: int = mini(8, i + ([0, 1, 2, 3] if i < 4 else [0, 0, 1, 2])[l]) if i < 5 else mini(8, maxi(i, 5 + (1 if l == 3 else 0)))
-					im.set_pixel(n, l, Color8(int(m[to]) + up, 0, 0))
+					# (each tone stays a step from the next, so that the stones keep their joints in it; moss between them takes the light as straw does)
+					var to: Array = m if warm else rows[2] if m == rows[3] else m
+					im.set_pixel(n, l, Color8(int(to[maxi(w, mini(2, l))]) + (LIFTS[l][i] if warm else maxi(0, LIFTS[l][i] - 2) if m == rows[3] else i), 0, 0))
 	return im
 
 

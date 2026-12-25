@@ -208,7 +208,7 @@ func _frame() -> void:
 
 ## [its name, his act (-1: he stands, -2: he walks, -3: he falls), the seconds into it, where the hero stands from him (tiles), which clip of the plain blow]
 const PAGE := [
-	["1_he_waits", -1, 0.0, Vector2(2.6, -2.2), 0], ["2_he_walks", -2, 0.5, Vector2(2.9, -2.5), 0], ["3_the_key", 0, 0.784, Vector2(0.95, -1.4), 0], ["4_the_irons", 1, 1.12, Vector2(2.5, -3.1), 0],
+	["1_he_waits", -1, 0.0, Vector2(2.6, -2.2), 0], ["2_he_walks", -2, 0.5, Vector2(2.9, -2.5), 0], ["3_the_key", 0, 0.767, Vector2(1.15, -1.5), 0], ["4_the_irons", 1, 1.12, Vector2(2.5, -3.1), 0],
 	["5_hauled_in", 1, 1.62, Vector2(2.5, -3.1), 0], ["6_the_key_comes_down", 1, 2.47, Vector2(2.5, -3.1), 0], ["7_the_lock", 2, 1.95, Vector2(2.3, -2.0), 0], ["8_his_end", -3, 2.6, Vector2(1.9, -1.7), 0]]
 const SIGNS := [
 	["sign_key_right", 0, 0.375, Vector2(0.95, -1.4), 0], ["sign_key_left", 0, 0.375, Vector2(0.95, -1.4), 1], ["sign_there_and_back", 4, 0.4, Vector2(0.95, -1.4), 0], ["sign_irons", 1, 0.52, Vector2(2.5, -3.1), 0],
@@ -235,6 +235,20 @@ func _page() -> void:
 	tk.carries = []
 	tk.set_meta("own_ring", true)
 	await _runs()
+	# (his room: its tiles, those one can walk, and the widest free piece of it)
+	var rm: Rect2i = CR.rooms["turnkey"]
+	var can := 0
+	var most := Vector2i.ZERO
+	for y in range(rm.position.y, rm.end.y):
+		for x in range(rm.position.x, rm.end.x):
+			can += 1 if M.map.walkable(x, y) else 0
+			for w in range(1, rm.end.x - x + 1):
+				var deep := 0
+				while y + deep < rm.end.y and range(w).all(func(q): return M.map.walkable(x + q, y + deep)):
+					deep += 1
+				if w * deep > most.x * most.y:
+					most = Vector2i(w, deep)
+	print("TKPAGE his room %s, %d tiles to walk, the widest free piece %s" % [rm, can, most])
 	var home: Vector2 = Vector2(CR.rooms["turnkey"].position) + Vector2(CR.rooms["turnkey"].size) * 0.5 + Vector2(-0.6, 0.4)
 	for P in SIGNS if M._arg("signs") == "1" else PAGE:
 		if M._arg("which") != "" and not str(P[0]).contains(M._arg("which")):
@@ -285,7 +299,18 @@ func _page() -> void:
 				_bare()
 				await _frame()
 		_bare()
-		await _snap(P[0])
+		# (`--outline=1`: and the same without him, everything held still meanwhile: what he stands before, dot for dot)
+		if M._arg("outline") == "1":
+			var tree: SceneTree = M.get_tree()
+			tree.paused = true
+			await _snap(P[0])
+			tk.visible = false
+			await RenderingServer.frame_post_draw
+			await _snap("without_" + P[0])
+			tk.visible = true
+			tree.paused = false
+		else:
+			await _snap(P[0])
 		print("TKPAGE %s: he at %s, the hero at %s, his lantern %s, the picture's middle %s" % [P[0], tk.world, h.world, New.lamp_of(tk), M.get_viewport().get_canvas_transform().affine_inverse() * (M.get_viewport().get_visible_rect().size * 0.5)])
 		if P[1] == -1:
 			tk.waits = false

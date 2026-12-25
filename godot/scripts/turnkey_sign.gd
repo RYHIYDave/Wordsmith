@@ -97,12 +97,13 @@ func _draw() -> void:
 		draw_line(_at(f, 0.35 * cos(from), 0.35 * sin(from)), arc[0], Color(c, 0.8), 2.0)
 		draw_line(_at(f, 0.35 * cos(from), -0.35 * sin(from)), arc[32], Color(RIM[0], 0.85) if n < 33 else Color(c, 0.8), 2.0)
 	else:
+		# (as broad as the blow falls: the key's bit seen from its edge, three teeth at its end)
 		var w := 0.8
 		var ring := PackedVector2Array()
-		for q in [[0.35, -w * 0.55], [1.0, -w], [2.1, -w], [2.25, 0.0], [2.1, w], [1.0, w], [0.35, w * 0.55]]:
+		for q in [[0.2, -0.5], [0.75, -0.55], [0.85, -w], [2.2, -w], [2.2, -0.42], [2.02, -0.42], [2.02, -0.24], [2.2, -0.24], [2.2, 0.24], [2.02, 0.24], [2.02, 0.42], [2.2, 0.42], [2.2, w], [0.85, w], [0.75, 0.55], [0.2, 0.5]]:
 			ring.append(_at(f, q[0], q[1]))
 		draw_colored_polygon(ring, dark)
-		_key(f, 2.2, Color(SHADE, 0.7 + 0.25 * k))
+		draw_colored_polygon(PackedVector2Array([_at(f, 0.2, -0.09), _at(f, 2.0, -0.09), _at(f, 2.0, 0.09), _at(f, 0.2, 0.09)]), Color(SHADE, 0.7 + 0.25 * k))
 		ring.append(ring[0])
 		draw_polyline(ring, _rim(), 4.0 if k > 0.5 else 3.0)
 
