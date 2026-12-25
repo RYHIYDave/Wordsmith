@@ -682,3 +682,6 @@ lane with clean edges. That is the red hitbox in new clothes. The owner was told
 - The boss's own body is the first sign: his whole wind-up says which blow it is.
 
 THE TEST: take boss and hero out of the still. Does one see a shape somebody drew, or something going on in the room?
+
+What right looks like (the Turnkey, art/turnkey-page db88f1224, docs/audit/2026-12-25/turnkey-page/signs.jpg): his own lantern draws in on the stones he will strike, and the shade of his key with its teeth creeps over them; the shades of his chains run over the stones ahead of the chains; the bars rattle in their holes before they shoot. Each sign is made of what HE has in his hands, falls on what the ROOM is made of, and would be there if nobody were playing.
+What still goes wrong most: a tidy parallelogram (fray it: half-lying blades, a stone further out, a stone left out); the same little thing in rows (turf with grass heads in rows is a cabbage patch); a pattern of even lines (fog as even waves is water).
