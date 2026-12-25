@@ -488,9 +488,42 @@ func _record() -> void:
 			# (a job not waited for keeps its picture)
 			while not jobs.is_empty() and (jobs.size() > 8 or WorkerThreadPool.is_task_completed(jobs[0])):
 				WorkerThreadPool.wait_for_task_completion(jobs.pop_front()))
+	if M._arg("tells") != "":
+		_tells()
 	if M._arg("soundlog") != "":
 		_heard = load("res://scripts/sfx_log.gd").put_on(M, func(): return Engine.get_frames_drawn())
 		_heard.boss = b
+
+
+## (`--tells=<file>`) WHERE ALL OF HIM IS in every picture of the film, one line a picture: his layers, his eye, his limbs' joints, what floats, the lifted water, the camera:
+## tools/eye6/meets.py measures from it that nothing of him is in the stone, that water is seen between, and that every part of him is cut off at the water.
+func _tells() -> void:
+	var out := FileAccess.open(M._arg("tells"), FileAccess.WRITE)
+	RenderingServer.frame_post_draw.connect(func() -> void:
+		var G: Dictionary = Show.G
+		if G.is_empty() or out == null:
+			return
+		var v3 := func(p) -> Array: return [snappedf(p.x, 0.01), snappedf(p.y, 0.01), snappedf(p.z, 0.01)]
+		var line := {"n": Engine.get_frames_drawn(), "t": float(G["f"].mv.get("t", -1.0)), "mode": G["f"].mode, "k": str(G["f"].mv.get("k", "")), "clock": G["t"], "mid": [G["mid"].x, G["mid"].y + float(G["tip"])], "him_g": G.get("him_g", ""), "pics": {}, "limbs": {}}
+		var hill = G.get("hill", Vector4.ZERO)
+		line["eye"] = v3.call(G.get("eye", Vector3.ZERO))
+		line["hill"] = [hill.x, hill.y, hill.z, G.get("hill_r", 1.0)]
+		var T: Transform2D = M.get_viewport().canvas_transform
+		var size: Vector2 = M.get_viewport().get_visible_rect().size
+		line["cam"] = [T.x.x, T.origin.x, T.origin.y, size.x, size.y]
+		for k in G["pics"]:
+			var n = G["pics"][k]
+			if is_instance_valid(n) and n.visible:
+				var q := {"pos": [n.position.x, n.position.y], "at": [n.at.x, n.at.y], "src": [n.src.position.x, n.src.position.y, n.src.size.x, n.src.size.y]}
+				if n.own != null:
+					q["place"] = v3.call(n.own.get_shader_parameter("at"))
+				line["pics"][k] = q
+		for k in G["limbs"]:
+			var L = G["limbs"][k]
+			if L.used == G["frame"]:
+				line["limbs"][k] = {"J": Array(L.J).map(func(j): return [snappedf(j.x, 0.1), snappedf(j.y, 0.1), snappedf(j.z, 0.1), snappedf(j.w, 0.1)]), "D": Array(L.mat.get_shader_parameter("D")).map(func(j): return [snappedf(j.x, 0.001), snappedf(j.y, 0.001), snappedf(j.z, 0.001)]), "flips": L.flips.map(func(r): return [r.visible, r.is_visible_in_tree(), r.global_position.x, r.global_position.y, r.material == L.flip, L.flip.get_shader_parameter("flip")])}
+		out.store_line(JSON.stringify(line))
+		out.flush())
 
 
 func _bare() -> void:

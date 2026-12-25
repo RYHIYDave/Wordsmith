@@ -9,7 +9,8 @@ const FenWater := preload("res://scripts/act1/fen_water.gd")
 const Inside := preload("res://scripts/act1/eye_belly_draw.gd")
 const Iso := preload("res://scripts/iso.gd")
 ## (four great wrecks and no more, tools/eye3d/belongs.py `hulks`: [which, where, half how wide it stands in the water])
-const HULKS := [[0, 19.3, -5.2, 0.0], [3, -0.6, -6.2, 17.0], [2, -4.4, 11.0, 0.0], [1, 21.0, 10.4, 0.0]]
+## (none where he comes up, his halves fall or his arms stand: 25 December 2026)
+const HULKS := [[0, 24.4, -7.25, 0.0], [3, -6.4, -7.25, 17.0], [2, -4.4, 11.0, 0.0], [1, 21.0, 10.4, 0.0]]
 const FOG := [[-8.0, -4.4, 300.0], [2.6, -8.4, 420.0], [14.0, -7.6, 380.0], [23.8, -2.2, 320.0], [-9.6, 5.4, 280.0], [25.6, 6.0, 300.0], [8.0, -12.0, 460.0], [-8.0, 12.6, 260.0], [25.0, 12.8, 260.0]]
 
 static var now := {}

@@ -82,6 +82,7 @@ def build(h=.055):
     r=np.random.default_rng(12); D=[]
     for k in range(26): i=k&1; e=1 if k%5 else -1; v=r.uniform(.12,.86)*tall[i]; D.append((i,np.array([(2 if e<0 else -13)-float(bend(v,tall[i])),v,e*WW*float(prof(v,tall[i]))*(.92 if e<0 else 1.0)]),r.uniform(.5,1.9),r.uniform(.024,.050)))
     o['drip']=D; return o
+LIDC=[]
 class Pose:
     """number 6's own numbers: open (each half, degrees), hill (0 open and lean, 1 shut, a dome), face, p (lengths, his root), lean (across, toward us), melt"""
     def __init__(q,open=(58,54),hill=None,face=32.,p=(0,-128,0),lean=(0.,.06),yaw=0.,eye=(0,-1.6,4.2)):
@@ -91,7 +92,15 @@ class Pose:
     def morph(q,i,l):
         """from open and lean to shut and round"""
         if q.hill<=0: return l
-        h0,h1=tall[i],TALL(i,q.hill); v=l[...,1]; v1=np.where(v>0,v*h1/h0,v); f=prof(v1,h1,q.hill)/np.maximum(prof(v,h0,0.),.05); f=np.clip(f,.5,2.6); return np.stack([(l[...,0]+bend(v,h0))*f-bend(v1,h1),v1,l[...,2]*f],-1)
+        h0,h1=tall[i],TALL(i,q.hill); v=l[...,1]; v1=np.where(v>0,v*h1/h0,v); f=prof(v1,h1,q.hill)/np.maximum(prof(v,h0,0.),.05); f=np.clip(f,.5,2.6); return q.shut(i,(l[...,0]+bend(v,h0))*f,v1,l[...,2]*f,h1,l)
+    def shut(q,i,u,v,w,h,l):
+        """SHUT HE IS A MAW, NOT A BOULDER (number 6's shut head): his lips stand apart in one long almond at the front, from under his crown to the water; his hide hangs in heavy folds
+        from the crown down"""
+        k=q.hill; x=np.clip(v/h,0,1); an=np.arctan2(w/WW,np.maximum(u,-20)/T); g=(an+1.7)*3.1+.55*np.sin(x*4.2+i*2.0)+.25*np.sin(x*11+an*3)+i*.9; d=np.abs(g-np.round(g)); deep=.055+.075*np.abs(np.sin(np.round(g)*2.7+i)); fold=1-k*deep*np.exp(-(d/.10)**2)*sm(.02,.2,x+.25)*(1-sm(.80,.98,x))+k*.035*np.cos(g*2*np.pi)*-1
+        for j,c,r in LIDC:          # (none through his small eyes)
+            if j==i: fold=1+(fold-1)*(1-np.exp(-(((l-c)**2).sum(-1)/(2.0*r)**2)**1.5))
+        u=u*fold; w=w*fold; gap=(31+5*np.sin(x*9+i*1.9))*np.sin(np.pi*np.clip((x+.10)/.98,0,1))**.75; u=u+k*gap*np.exp(-(np.maximum(u+6,0)/70.)**2)*sm(8,75,w)
+        return np.stack([u-bend(v,h),v,w],-1)
     def go(q,i,v): return q.world(i,q.morph(i,np.asarray(v,float)/s))
     def teeth(q,D):
         v=D['v'].astype(float)/s; out=np.zeros_like(v)

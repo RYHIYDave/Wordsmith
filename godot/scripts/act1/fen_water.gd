@@ -199,11 +199,6 @@ vec3 sheet(vec2 q0) {
 		int l = clamp(int(4.9 + 4.6 * dash), 5, 8);
 		c = mix(c, g > 0.10 ? GOLD[(g > 0.34 ? 18 : 9) + min(8, l + 1)] : (l > 6 ? vec3(0.655, 0.627, 0.784) : DUSK[8]), 0.55 + 0.45 * smoothstep(0.1, 0.5, dash));
 	}
-	if (glow.w > 0.03 && r < 1.0) {
-		// (his arms: dark, they trail behind him and wave, seen against his own light)
-		float rr = length(e / vec2(88.0, 46.0)), a = atan(e.y * 1.9, e.x);
-		if (lamp.w < 0.4 && rr > 0.72 && rr < 2.1 && glow.w > 0.3 && sin(a * 3.0 + sin(rr * 3.4 - t * 2.3) * 0.75 + 0.6) > 0.60 + 0.38 * smoothstep(0.6, 2.1, rr)) c = c * 0.35 + DUSK[0] * 0.5;
-	}
 	// HIS STONE'S WALL: where the water has left it, wet courses and weed from its old line; under it, itself upside down
 	if (stone.z > 0.0 && whole > 0.5) {
 		vec2 s = q0 - stone.xy;
@@ -228,20 +223,21 @@ vec3 sheet(vec2 q0) {
 	}
 	if (line > 0.0) c = c * 0.35 + (g > 0.4 ? vec3(1.0, 0.91, 0.667) : vec3(0.44, 0.416, 0.573)) * 0.65;
 	if (far < 116.0 && drinks.z > 0.0) c = far < 96.0 + 14.0 * T.r ? DUSK[0] * 0.55 : c;
-	// HIS EYE in it, looking up
-	if (eye.x > 8.0 && eye.y > 0.02 && glow.w > 0.2 && drinks.z <= 0.0) {
+	// HIS EYE in it: never more than a glow, its bright heart, and the line in it (the owner, 25 December: "more obscured under the water. Like it's just a glow in the
+	// water, then the center of the eye, the line"): no lids, no white. The water's own lengths run over it and tear its edge
+	if (eye.x > 8.0 && eye.y > 0.02 && glow.w > 0.12 && drinks.z <= 0.0) {
 		vec2 v = q0 - glow.xy;
-		v.x += floor(sin(q0.y * 0.16 + t * 2.1) * 1.6 + 0.5);
-		float R = 62.0, y = v.y * 1.75, x = abs(v.x) / R, lid = R * 0.70 * eye.y * (1.0 - pow(min(1.0, x), 1.9));
-		if (x < 1.0 && abs(y) < lid) {
-			vec2 p = vec2(v.x - eye.w * R * 0.22, y);
-			float a = atan(p.y, p.x), q1 = length(p) / (R * 0.52), f = sin(a * 23.0 + 3.0 * sin(a * 5.0)) * 0.7 + o * 1.4;
-			c = q1 > 1.0 ? (abs(texture(net, v / vec2(330.0, 210.0) + 0.3).r - 0.50) < 0.012 ? LAMP[2] : LAMP[o > 0.1 ? 7 : 6]) : q1 > 0.90 ? LAMP[1] : LAMP[clamp(int(6.4 - q1 * 4.6 + f), 1, 8)];
-			if (abs(p.x) < R * 0.115 * (1.0 - pow(min(1.0, abs(p.y) / (R * 0.50)), 1.8))) c = vec3(0.039, 0.024, 0.078);
-			if (y < -lid + R * 0.12) c *= 0.55;
-		} else if (x < 1.24 && abs(y) < lid + R * 0.30 * (1.0 - x / 1.3)) {
-			float f = (abs(y) - lid) / R;
-			c = f < 0.035 ? LAMP[y > 0.0 ? 4 : 1] : f < 0.11 ? vec3(0.45, 0.17, 0.24) : f < 0.16 ? vec3(0.21, 0.08, 0.17) : vec3(0.33, 0.13, 0.21);
+		v.x += floor(sin(q0.y * 0.085 + t * 1.7) * 1.7 + 0.8 * sin(q0.y * 0.23 - t * 1.4) + 0.5);
+		float R = 43.0 * (0.55 + 0.45 * eye.y);
+		vec2 p = vec2(v.x - eye.w * 15.0, v.y * 1.55);
+		float q1 = length(p) / R + 0.20 * og + 0.10 * (T.b - 0.5) * 2.0, a = atan(p.y, p.x);
+		if (q1 < 1.45) {
+			// (from its white heart outward in steps, fibres in it seen as through dirty glass)
+			int l = q1 < 0.30 ? 8 : q1 < 0.52 ? 7 : q1 < 0.74 ? 6 : q1 < 0.95 ? 5 : q1 < 1.18 ? 4 : 3;
+			if (q1 > 0.40 && q1 < 1.0 && sin(a * 19.0 + 3.0 * sin(a * 5.0)) > 0.55) l -= 1;
+			c = mix(c, LAMP[l], (q1 < 0.95 ? 0.92 : q1 < 1.18 ? 0.62 : 0.34) * smoothstep(0.0, 0.5, eye.y) * min(1.0, glow.w * 2.2));
+			float half_ = R * eye.z * (1.0 - pow(min(1.0, abs(p.y) / (R * 0.98)), 1.7));
+			if (eye.z > 0.008 && abs(p.x) < max(half_, abs(p.y) < R * 0.9 ? 1.1 : 0.0)) c = mix(c, vec3(0.055, 0.035, 0.095), 0.93);
 		}
 	}
 	return c;

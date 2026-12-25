@@ -15,3 +15,10 @@ In this chat:
   (The clock: his yes came between 07:44 and 07:45 Eastern; the commit that records it says "about 08:00", which is wrong.)
 - His voice ("You... are... seen."), two tries over the new picture (two_voices_him.mp4): his pick "Voice 2"
   Read as: the second try, from 4.57 s of two_voices.mp4 on, is what he speaks with as he comes up (sequence 1).
+- To the first film of sequence 1 (1_he_comes_up.mp4 at 0fd80b87): "I don’t like that the glow from the eye shows through the platform.  And I’d like the eye to be more obscured under the water.  Like it’s just a glow in the water, then the center of the eye, the line, the glow submerges, the body comes up, then opens and the tongue and the eye is exposed"
+  Read as, in this order: (1) no light through the stone, ever; (2) only a glow in the water, no lids, no white; (3) the glowing centre of the eye in it; (4) the line, his pupil;
+  (5) the glow sinks away; (6) his body comes up, shut; (7) he opens, and only now one sees the tongue and the eye. Holds for the fight too: under the water he is a glow with a line in it.
+- While sequence 1 was being mended: "I want you to really be careful of the water and the platform clipping with the body and tentacles"
+  Read as: a standing rule for every sequence. Nothing of him passes through the stone or lies over its edge where it should be behind it; a strip of water is seen between him and
+  the stone; every part of him that goes into the water is cut off exactly where the water is in that very picture (also where it is lifted or hollowed), with its line of light and
+  its wet edge there; nothing hangs into the water uncut; what floats never lies on him. Measured in every picture of the move, then looked at, before he sees it.

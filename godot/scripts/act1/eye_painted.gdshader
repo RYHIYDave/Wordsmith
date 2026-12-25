@@ -20,7 +20,8 @@ uniform float alpha = 1.0;
 uniform vec2 hole = vec2(0.0); // he comes up through the stone: only in it is he seen under the stone's face
 uniform float bare = 0.0;      // 1: no water, no stone before him
 uniform vec4 sunk_in = vec4(0.125, 0.112, 0.225, 0.54); // what it is mirrored in, and how much of that is seen
-uniform float flip = 0.0;      // 1: himself upside down in the water
+uniform float flip = 0.0;      // 1: itself upside down in the water, a flat picture; 2: himself, as the water sees him, from the very dot where he leaves it
+uniform vec4 hill = vec4(0.0); // the water lifted (or hollowed) over him, as fen_water.gd draws it: where, how high (lengths), how far it goes (1: 212 by 176)
 uniform float inside = 0.0;    // 1: in his stomach: his own red is all the light there is
 uniform vec4 pool = vec4(0.0); // (where he shines up through it: nothing is mirrored there)
 uniform float far_down = 250.0; // how much of what is upside down is seen at all
@@ -49,40 +50,49 @@ bool behind(vec3 p) {
 	for (int i = 0; i < min(bitten, 4); i++) if (out_of(bites[i], q) < 0.0) return false;
 	return !(isle.z > 0.0 && out_of(isle, q) > 0.0);
 }
-/** WATER RUNS OFF HIM: from a dot of his hide it is asked back up the way it came, over his folds as they lie (`lay`: which way a dot looks), to where it left the top of him,
-	his gums or his teeth: that is which stream it is. Dark as the water itself, a dot or two wide, three at most; every fold it crosses breaks it. 0: none; 1 its body, 2 its light. */
-int stream(sampler2D pic, vec2 q, out float s) {
-	vec2 p = q;
-	s = 0.0;
-	bool lip = false;
-	float first = 0.0, fold = 0.0;
-	for (int i = 0; i < 24; i++) {
-		// (from ledge to ledge, the same for all of a stream's dots)
-		float down_ = i == 0 ? mod(q.y, 11.0) + 0.5 : 11.0;
-		vec2 up = p - vec2(0.0, down_);
-		if (up.y < 0.0 || up.x < 1.0 || up.x >= part.z - 1.0) break;
-		int n = int(texelFetch(pic, ivec2(part.xy + up), 0).r * 255.0 + 0.5);
-		if (n == 0 || n == 255) break;
-		int r = n <= 2 * many ? ((n - 1) % many) / 9 : 0;
-		if (r == 9 || r == 10) { if (s < 40.0) return 0; break; }
-		if (r >= 2 && r <= 7) { lip = s > 0.0; if (s <= 0.0) return 0; break; }
-		float a = texelFetch(lay, ivec2(part.xy + up) / 2, 0).r * 255.0 + 0.5, a2 = texelFetch(lay, ivec2(part.xy + up + vec2(5.0, -4.0)) / 2, 0).r * 255.0 + 0.5;
-		float lean_ = (a < 1.0 ? 0.0 : floor(a / 16.0) / 11.0 * 2.0 - 1.0) + (a2 < 1.0 ? 0.0 : floor(a2 / 16.0) / 11.0 * 2.0 - 1.0);
-		if (i == 0) first = lean_; else if (i == 1) fold = abs(lean_ - first);
-		p = vec2(up.x - clamp(lean_ * 4.0, -5.4, 5.4) * down_ / 11.0, up.y);
-		s += down_;
+/** How high the water stands at a place over its own level, lengths; and its small laps against him. */
+float stands_at(vec2 p) {
+	float up = 0.8 * sin(floor(p.x / 3.0) * 0.33 + t * 2.3) + 0.5 * sin(floor(p.x / 3.0) * 0.81 - t * 1.7 + p.y * 0.05);
+	if (abs(hill.z) < 0.1) return up;
+	vec2 e = (p - hill.xy) / (vec2(212.0, 176.0) * max(0.05, hill.w));
+	float d = dot(e, e);
+	return up + (d >= 1.0 ? 0.0 : hill.z * (1.0 - d) * (1.0 - d));
+}
+/** How far over the water's own level a dot of his picture lies, lengths; -1000: nothing of him is there. */
+float high_at(vec2 a) {
+	if (a.x < 0.0 || a.y < 0.0 || a.x >= part.z || a.y >= part.w) return -1000.0;
+	float l = floor(texelFetch(lay, ivec2(part.xy + a) / 2 + ivec2(0, textureSize(lay, 0).y / 3), 0).r * 255.0 + 0.5);
+	if (l < 0.5) return -1000.0;
+	return at.y - C30 * (corner.y + a.y + 0.5 - 24.98) / DOT - 0.5 * (depth.x + (l - 1.0) / 160.0 * depth.y) * LEN;
+}
+/** The same, smooth from one of its blocks to the next (near the water alone it is asked). */
+float high_soft(vec2 a, float l0) {
+	vec2 g = (a + 0.5) * 0.5 - 0.5, i = floor(g), f = g - i;
+	float s = 0.0, w = 0.0;
+	int lh = textureSize(lay, 0).y / 3;
+	for (int k = 0; k < 4; k++) {
+		vec2 o = vec2(float(k & 1), float(k >> 1)), c = clamp(i + o, vec2(0.0), floor(part.zw * 0.5) - 1.0);
+		float l = floor(texelFetch(lay, ivec2(part.xy) / 2 + ivec2(c) + ivec2(0, lh), 0).r * 255.0 + 0.5);
+		if (l < 0.5 || abs(l - l0) > 9.0) continue;
+		vec2 u = mix(1.0 - f, f, o);
+		s += l * u.x * u.y;
+		w += u.x * u.y;
 	}
-	float wide = lip ? 9.0 : 14.0, x = (p.x + corner.x + 600.0) / wide, id = floor(x), a = h(vec2(id, lip ? 3.0 : 7.0));
-	if (a > (lip ? 0.55 : 0.30) * (0.25 + 0.75 * smoothstep(0.0, 0.5, run))) return 0;
-	if (s < (1.0 - smoothstep(0.0, 0.62, run)) * (190.0 + 330.0 * h(vec2(id, 14.0)))) return 0;
-	// (over a fold it falls free and is not seen; between, it comes in lengths, that run)
-	if (fold > 0.55 + 0.6 * h(vec2(id, 21.0))) return 0;
-	float y = s - t * (260.0 + 120.0 * a), one = 60.0 + 90.0 * h(vec2(id, 15.0)), f = fract(y / one + h(vec2(id, 16.0)));
-	if (f > 0.62 + 0.28 * run) return 0;
-	float w = h(vec2(id, 9.0)) > 0.70 ? 3.0 : h(vec2(id, 9.0)) > 0.12 ? 2.0 : 1.0;
-	float d = floor((fract(x) - 0.25 - 0.5 * h(vec2(id, 13.0))) * wide);
-	if (d < 0.0 || d >= w) return 0;
-	return d < 1.0 && (w > 1.0 || f > 0.30) && h(vec2(floor(s / 19.0), id)) > 0.16 ? 2 : 1;
+	float l = w > 0.01 ? s / w : l0;
+	return at.y - C30 * (corner.y + a.y + 0.5 - 24.98) / DOT - 0.5 * (depth.x + (l - 1.0) / 160.0 * depth.y) * LEN;
+}
+/** WATER RUNS OFF HIM as he comes up out of it: narrow torn threads down his folds, each a dark bed with one thin edge of light; never straight, never in a row. 0: none; 1 its
+	bed, 2 its light. */
+int stream(vec2 q, vec3 L) {
+	float X = q.x + corner.x + 900.0, Y = q.y + corner.y, id = floor(X / 17.0), a = h(vec2(id, 7.0));
+	if (a > 0.40 * smoothstep(0.15, 0.7, run)) return 0;
+	// (it goes round his folds: the way a dot looks turns it aside)
+	float side = floor(L.x / 16.0) / 11.0 * 2.0 - 1.0, mid_ = (id + 0.5) * 17.0 + 3.6 * sin(Y * 0.047 + id * 2.1) + 2.2 * sin(Y * 0.117 + id * 5.0) + 2.4 * side, d = floor(X - mid_);
+	if (d < 0.0 || d > 1.0) return 0;
+	float one = 40.0 + 50.0 * h(vec2(id, 15.0)), f = fract((Y - t * (230.0 + 130.0 * a)) / one + h(vec2(id, 16.0)));
+	// (under a fold it falls free and is not seen on him)
+	if (f > 0.42 || mod(L.x, 16.0) < 5.0) return 0;
+	return d < 1.0 && f > 0.10 && f < 0.32 && h(vec2(floor(Y / 5.0), id)) > 0.35 ? 2 : 1;
 }
 vec3 tone_of(int row, int light, int tone) { return texelFetch(inks, ivec2(light * 9 + tone, row), 0).rgb; }
 void vertex() { dot_ = UV; world = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
@@ -91,7 +101,26 @@ void fragment() {
 	float up = max(0.0, -(corner.y + q.y) + 25.0);
 	q.x -= floor(sway * up * smoothstep(0.0, 260.0, up) + 0.5);
 	float down = 0.0;
-	if (flip > 0.5) {
+	if (flip > 1.5) {
+		// AS THE WATER SEES HIM: from the water under this dot the look goes up and away, at thirty degrees, till it meets him. So he and his likeness touch at the very dot where
+		// he leaves the water, wherever that is
+		float U0 = -(corner.y + q.y + 0.5 - 24.98) / DOT;
+		vec3 w0 = vec3(at.x + (corner.x + q.x + 0.5) / DOT, SEA, at.z - 2.0 * U0 - 1.7320508 * at.y);
+		if (behind(w0)) discard;
+		float wob = floor(2.0 * sin(q.y * 0.44 + t * 1.3) + 1.6 * sin(q.y * 0.15 + 1.0 + t) + 0.5), m = 1.0;
+		bool met = false;
+		for (int i = 0; i < 40; i++) {
+			float o = high_at(q + vec2(wob * min(1.0, m * 0.05), -floor(m)));
+			float past = o - 0.4803 * m;
+			// (met: the way has just gone into him; far behind him it only passes by, as behind a tooth that hangs over the water)
+			if (o > -900.0 && past >= 0.0 && past < 15.0) { met = true; break; }
+			m += o < -900.0 ? 4.0 : past > 0.0 ? 3.0 : clamp(-past / 0.4803, 1.0, 12.0);
+			if (m > far_down) break;
+		}
+		down = m * 0.5;
+		if (!met || h(vec2(floor((q.y + corner.y) / 3.0), floor(t * 2.0 + floor(q.y / 3.0) * 0.31))) > 1.12 - down / (far_down * 0.5)) discard;
+		q += vec2(wob * min(1.0, m * 0.05), -floor(m));
+	} else if (flip > 0.5) {
 		down = floor(world.y - line);
 		// (dim and torn, the deeper the more; far down nothing: asked first, it is most of the picture)
 		if (down < 0.0 || down > far_down || h(vec2(floor(down / 3.0), floor(t * 2.0 + floor(down / 3.0) * 0.31))) > 1.16 - down / 250.0 || (pool.w > 0.1 && length((world - pool.xy) / vec2(120.0, 66.0)) < 1.0)) discard;
@@ -101,23 +130,39 @@ void fragment() {
 	int n = int(texelFetch(TEXTURE, ivec2(part.xy + q), 0).r * 255.0 + 0.5);
 	if (n == 0) discard;
 	// (no light of his on it, and so high that the water cannot reach it: its ink is all there is to say)
-	if (eye.w < 0.01 && run <= 0.0 && flip < 0.5 && hurt <= 0.0 && inside < 0.5 && n <= many && (still > 0.5 || (corner.y + q.y < -190.0 && at.y > -30.0))) {
+	if (eye.w < 0.01 && run <= 0.0 && flip < 0.5 && hurt <= 0.0 && inside < 0.5 && n <= many && corner.y + q.y < -190.0 && at.y > -30.0) {
 		COLOR = vec4(tone_of(ink + (n - 1) / 9, 0, (n - 1) % 9), alpha);
 	} else {
 	ivec2 l = ivec2(part.xy + q) / 2;
 	int lh = textureSize(lay, 0).y / 3;
 	vec3 L = floor(vec3(texelFetch(lay, l, 0).r, texelFetch(lay, l + ivec2(0, lh), 0).r, texelFetch(lay, l + ivec2(0, 2 * lh), 0).r) * 255.0 + 0.5);
+	// (the enemy's edge lies beside him: it has its depth from the dot of him it lies along, so that the water and the stone cut it off with him)
+	if (n == 255 && L.y < 0.5) {
+		for (int k = 0; k < 4 && L.y < 0.5; k++) {
+			ivec2 o = l + (k == 0 ? ivec2(0, 1) : k == 1 ? ivec2(1, 0) : k == 2 ? ivec2(-1, 0) : ivec2(0, -1));
+			L.y = floor(texelFetch(lay, o + ivec2(0, lh), 0).r * 255.0 + 0.5);
+		}
+		if (L.y < 0.5) discard;
+	}
 	// (where the dot is)
 	float X = (corner.x + q.x + 0.5) / DOT, U = -(corner.y + q.y + 0.5 - 24.98) / DOT, D = (depth.x + (L.y - 1.0) / 160.0 * depth.y) * LEN;
 	vec3 p = at + vec3(X, C30 * U - 0.5 * D + SEA, -(0.5 * U + C30 * D));
-	float over = p.y - SEA;
-	if (n == 255 && L.y == 0.0) over = 9.0;
-	else if (bare < 0.5) {
-		if (over < 1.2 * (h(vec2(floor(p.x / 5.0), 3.0)) - 0.4)) discard;
+	float over = p.y - SEA, edge = 0.0;
+	if (bare < 0.5) {
+		// HE IS CUT OFF WHERE THE WATER IS, in this very picture: at its level, at its laps, on its hill, in its hollow
+		float wl = flip < 0.5 ? stands_at(p.xz) : 0.0;
+		if (over - wl < 5.0 && n != 255 && still < 0.5) over = high_soft(q, L.y);
+		over -= wl;
+		if (over < 0.0) discard;
 		if (flip < 0.5) {
 			if (behind(p)) discard;
 			if (hole.x > 0.0 && p.y < 0.0 && length(p.xz - at.xz - vec2(0.0)) > 1.0 && length((p.xz - at.xz) / hole) > 1.0) discard;
-		}
+			// (the thin broken line of light where it touches him: his lowest dots, one or two)
+			if (over < 3.2 && n != 255) {
+				float o2 = high_at(q + vec2(0.0, 2.0));
+				if (o2 > -900.0 && o2 - wl < 0.45 && h(vec2(floor(p.x / 6.0 + 0.4 * sin(t * 1.1 + p.x * 0.1)), floor(t * 1.7))) > 0.20) edge = 1.0;
+			}
+		} else if (n == 255) discard;
 	}
 	bool lined = n > many && n <= 2 * many;
 	int b = n <= 2 * many ? (n - 1) % many : 0, row = b / 9, tone = b % 9;
@@ -148,25 +193,29 @@ void fragment() {
 	if (lined) c = c * 0.28 + vec3(0.055, 0.031, 0.110) * 0.72;
 	if (n == 253) c = vec3(0.039, 0.024, 0.078);
 	if (n == 254) c = g > 0.79 ? vec3(1.0, 0.94, 0.78) : vec3(0.667, 0.667, 0.745);
-	// (dark, seen through, one thin edge of it light; gold where his eye reaches)
-	if (run > 0.0 && flip < 0.5 && n <= 2 * many && bare < 0.5 && row < 2) {
-		float s;
-		int k = stream(TEXTURE, q, s);
+	// (wet all over, cold lights winking on it; the threads)
+	if (run > 0.0 && flip < 0.5 && n <= 2 * many && bare < 0.5 && row < 4) {
+		c *= mix(1.0, 0.84, min(1.0, run * 1.4));
+		if (h(floor(q) + floor(t * 9.0) * 0.37) > 1.0 - 0.0035 * run && mod(L.x, 16.0) > 7.0) c = vec3(0.54, 0.62, 0.66);
+		int k = over > 7.0 ? stream(q, L) : 0;
 		if (k > 0) {
-			vec3 S = k == 2 ? vec3(0.482, 0.588, 0.588) : vec3(0.078, 0.114, 0.204);
+			vec3 S = k == 2 ? vec3(0.482, 0.560, 0.596) : vec3(0.078, 0.094, 0.180);
 			float lit = smoothstep(0.10, 1.2, g);
 			S = mix(S, k == 2 ? vec3(0.980, 0.820, 0.480) : vec3(0.290, 0.235, 0.180), lit);
-			c = mix(c, S, k == 2 ? 0.88 : 0.70);
+			c = mix(c, S, k == 2 ? 0.80 : 0.62);
 		}
 	}
 	float a = alpha;
 	c = mix(c, c * (zone > 0 ? vec3(0.98, 0.84, 0.76) : vec3(0.92, 0.66, 0.74)), inside);
 	if (flip > 0.5) {
 		if (n == 255) discard;
-		c = mix(c, sunk_in.rgb, sunk_in.a);
+		c = mix(c, sunk_in.rgb, flip > 1.5 ? clamp(0.40 + down * 0.006, 0.0, 0.80) : sunk_in.a);
+		if (flip > 1.5 && down < 2.5) c *= 0.6;
 	} else if (n == 255) { c = vec3(1.0, 0.31, 0.541); a *= 0.47; }
 	else {
-		if (bare < 0.5 && over < 7.0) c *= 0.72;
+		// (wet to a hand's breadth over the water, in three steps; and its line)
+		if (bare < 0.5 && over < 15.0) c *= over < 4.0 ? 0.56 : over < 9.0 ? 0.70 : 0.86;
+		if (edge > 0.5) c = mix(c, g > 0.25 ? vec3(1.0, 0.870, 0.580) : vec3(0.560, 0.545, 0.700), 0.80);
 		c = mix(c, vec3(1.0, 0.72, 0.5), hurt * step(0.5, float(tone >= 4)) * 0.24);
 	}
 	COLOR = vec4(c, a);

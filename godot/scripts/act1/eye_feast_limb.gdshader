@@ -38,6 +38,7 @@ uniform float edges = 0.0;
 uniform int bitten = 0;
 uniform vec4 bites[4];
 uniform vec4 isle = vec4(0.0);
+uniform vec4 hill = vec4(0.0); // the water lifted (or hollowed) over him, as fen_water.gd draws it: where, how high (lengths), how far it goes (1: 212 by 176)
 float out_of(vec4 b, vec2 p) {
 	vec2 q = (p - b.xy) / b.zw;
 	float f = (atan(q.y, q.x) / 6.2831853 + 0.5) * 11.0;
@@ -49,6 +50,14 @@ bool behind(vec3 p) {
 	vec2 q = vec2(p.x, min(z, 206.0)) / 37.6470588 + vec2(8.5, 5.5);
 	for (int i = 0; i < min(bitten, 4); i++) if (out_of(bites[i], q) < 0.0) return false;
 	return !(isle.z > 0.0 && out_of(isle, q) > 0.0);
+}
+/** How high the water stands at a place over its own level, lengths; and its small laps against him. */
+float stands_at(vec2 p) {
+	float up = 0.8 * sin(floor(p.x / 3.0) * 0.33 + clock * 2.3) + 0.5 * sin(floor(p.x / 3.0) * 0.81 - clock * 1.7 + p.y * 0.05);
+	if (abs(hill.z) < 0.1) return up;
+	vec2 e = (p - hill.xy) / (vec2(212.0, 176.0) * max(0.05, hill.w));
+	float d = dot(e, e);
+	return up + (d >= 1.0 ? 0.0 : hill.z * (1.0 - d) * (1.0 - d));
 }
 /** Whether the stone is under a place. */
 bool on_stone(vec2 p) {
@@ -104,9 +113,9 @@ float h(vec2 p) {
 }
 
 void fragment() {
-	float over = at.y - sea;
+	float over = at.y - sea - (inside < 0.5 && flip < 0.5 ? stands_at(at.xz) : 0.0), steep = length(vec2(dFdx(over), dFdy(over)));
 	if (flip > 0.5 && (down > 250.0 || h(vec2(floor(down / 3.0), floor(clock * 2.0 + floor(down / 3.0) * 0.31))) > 1.16 - down / 250.0)) discard;
-	if (inside < 0.5 && over < 1.2 * (h(vec2(floor(at.x / 5.0), 3.0)) - 0.4)) discard;
+	if (inside < 0.5 && over < 0.0) discard;
 	vec3 N = normalize(nor);
 	float face = dot(N, CAM);
 	if (what > 0.25 ? dot(normalize(way), CAM) < 0.06 || face < -0.35 : face < 0.0) discard;
@@ -165,7 +174,9 @@ void fragment() {
 	if (flip > 0.5) {
 		c = c * 0.46 + vec3(0.125, 0.112, 0.225) * 0.54;
 	} else {
-		if (over < 7.0 && inside < 0.5) c *= 0.72;
+		// (wet to a hand's breadth over the water, in three steps; and the thin broken line of light where it touches him)
+		if (inside < 0.5 && over < 15.0) c *= over < 4.0 ? 0.56 : over < 9.0 ? 0.70 : 0.86;
+		if (inside < 0.5 && over < clamp(1.7 * steep, 0.6, 2.4) && h(vec2(floor(at.x / 6.0 + 0.4 * sin(clock * 1.1 + at.x * 0.1)), floor(clock * 1.7))) > 0.20) c = mix(c, g > 0.25 ? vec3(1.0, 0.870, 0.580) : vec3(0.560, 0.545, 0.700), 0.80);
 		// (the enemy's edge, one dot)
 		vec2 e = vec2(dFdx(face), dFdy(face));
 		if (what < 0.25 && face / max(0.0001, length(e)) < 1.1) c = c * 0.5 + vec3(1.0, 0.31, 0.541) * 0.5;

@@ -17,4 +17,7 @@ Work in a copy outside the repository with tools/eye3d's files beside these: the
     bake6.py <raw> <part> <of> [shot ...]     his body's pictures (shots6.py); limbs6.py <raw> his arm and tongue; eyes6.py <raw> <part> <of> [deep] his eye's looks
     pack6.py <raw> <godot/assets/eye_feast> [front] [eye] [eyedeep] [limb]     onto the game's sheets
     film.sh / cut.sh     a sequence filmed from the game, then cut with its sound (a picture's file name is its number in the recording)
+    hang.py <raw>     where water drips from him; foot.py, feet.py     where he touches the water, by how far he is open (NEARS in eye_anew.gd)
+    meets.py <tells>     WHERE HE MEETS THE WATER AND THE STONE, measured in every picture of a film (film.sh ... --tells=<file>): nothing of him in the stone, nothing sliced by
+                         its edge, open water between, nothing of his eye in the water, nothing afloat on him or the stone, nothing out of the picture. Run it on every film, then look
 - The other groups (spit, bite, jam, left, right, swallow, melt) are still the refused head: each is made anew with its own sequence.

@@ -126,6 +126,8 @@ class Pic extends Node2D:
 	var tint := Color.WHITE
 	var used := 0
 	var turned := false
+	## (how much further down than its picture it is drawn: himself in the water)
+	var deeper := 0.0
 	## (painted, its light laid on in the game: its material its own; how much its frame is wider than its picture)
 	var own: ShaderMaterial = null
 	const ROOM := 14.0
@@ -166,14 +168,15 @@ class Pic extends Node2D:
 	func _draw() -> void:
 		if tex != null and own != null:
 			var a := -Vector2(ROOM, 0.0)
-			var b := src.size + Vector2(ROOM, 0.0)
+			var b := src.size + Vector2(ROOM, deeper)
 			draw_polygon(PackedVector2Array([at + a, at + Vector2(b.x, a.y), at + b, at + Vector2(a.x, b.y)]), PackedColorArray([Color.WHITE]), PackedVector2Array([a, Vector2(b.x, a.y), b, Vector2(a.x, b.y)]), tex)
 		elif tex != null:
 			draw_texture_rect_region(tex, Rect2(at, src.size), src, tint)
 
 
 ## What stands in the water, once more upside down in it (act1/fen_water.gd): `n` the picture, `line` where the water is, in the world.
-static func twin(n: Pic, line: float, row: float, deep: float, t: float, on_: Node2D) -> void:
+## `true_`: not a flat picture turned over but what the water sees of him, dot by dot (eye_painted.gdshader `flip` 2): his likeness begins where he leaves the water.
+static func twin(n: Pic, line: float, row: float, deep: float, t: float, on_: Node2D, true_ := false) -> void:
 	if on_ == null or not is_instance_valid(on_):
 		return
 	var m: Pic = n.get_meta("twin") if n.has_meta("twin") else null
@@ -187,10 +190,11 @@ static func twin(n: Pic, line: float, row: float, deep: float, t: float, on_: No
 	m.visible = n.visible and n.tex != null
 	if not m.visible:
 		return
-	m.scale = Vector2(n.scale.x, -n.scale.y)
-	m.rotation = -n.rotation
-	m.position = Vector2(n.position.x, 2.0 * line - n.position.y).round()
-	if m.tex != n.tex or m.src != n.src or m.at != n.at:
+	m.scale = Vector2(n.scale.x, n.scale.y if true_ else -n.scale.y)
+	m.rotation = n.rotation if true_ else -n.rotation
+	m.position = n.position if true_ else Vector2(n.position.x, 2.0 * line - n.position.y).round()
+	if m.tex != n.tex or m.src != n.src or m.at != n.at or m.deeper != (deep if true_ else 0.0):
+		m.deeper = deep if true_ else 0.0
 		m.tex = n.tex
 		m.src = n.src
 		m.at = n.at
@@ -208,9 +212,11 @@ static func twin(n: Pic, line: float, row: float, deep: float, t: float, on_: No
 			var x = n.own.get_shader_parameter(k)
 			if x != m.own.get_shader_parameter(k):
 				m.own.set_shader_parameter(k, x)
-		m.own.set_shader_parameter("flip", 1.0)
-		# (he stands before the far side: what of him is upside down there lies under the stone but for the first of it)
-		m.own.set_shader_parameter("far_down", 128.0 if n == G.get("pics", {}).get("him") and G.get("him_g", "") in ["rise", "chew", "split", "gape", "spit"] else 250.0)
+		m.own.set_shader_parameter("flip", 2.0 if true_ else 1.0)
+		m.own.set_shader_parameter("far_down", deep if true_ else 250.0)
+		if true_:
+			for k in ["bites", "bitten", "isle"]:
+				m.own.set_shader_parameter(k, n.own.get_shader_parameter(k))
 		m.own.set_shader_parameter("pool", pool)
 		m.own.set_shader_parameter("line", line)
 		m.own.set_shader_parameter("t", t)
@@ -315,8 +321,8 @@ static func _limb(kind: String, stands: Node2D, S: Vector2) -> Limb:
 		r.set_meta("mon", true)
 		stands.add_child(r)
 		L.runs.append(r)
-	# (his tongue is never over open water but for its end: it is not mirrored)
-	if kind == "arm" and FenWater.ON and G["place"] != null and is_instance_valid(G["place"]) and G["place"].mirrors != null:
+	# (his tongue too: its foot stands in the water between his halves)
+	if FenWater.ON and G["place"] != null and is_instance_valid(G["place"]) and G["place"].mirrors != null:
 		L.flip = L.mat.duplicate()
 		L.flip.set_shader_parameter("flip", 1.0)
 		for q in L.runs:
@@ -863,11 +869,15 @@ static func _light(dt: float) -> void:
 	G["lamp"] = L
 	var cuts: PackedVector4Array = G.get("cuts", PackedVector4Array([Vector4.ONE, Vector4.ONE, Vector4.ONE, Vector4.ONE]))
 	var runs := _streams(G["f"])
+	# (THE WATER WHERE IT IS NOW, lifted or hollowed: all of him is cut off at it)
+	var hill_: Vector4 = G.get("hill", Vector4.ZERO)
+	hill_ = Vector4(hill_.x, hill_.y, hill_.z / (C30 * DOT), float(G.get("hill_r", 1.0)))
 	for k in G["pics"]:
 		var n = G["pics"][k]
 		if n.visible and n.own != null:
 			n.own.set_shader_parameter("eye", L)
 			n.own.set_shader_parameter("t", G["t"])
+			n.own.set_shader_parameter("hill", hill_)
 			n.own.set_shader_parameter("run", runs if k in ["him", "near"] else 0.0)
 			n.own.set_shader_parameter("hurt", G["f"].struck if k in ["him", "near"] and float(G["end"]) < 0.0 else 0.0)
 			n.own.set_shader_parameter("bites", cuts)
@@ -879,6 +889,7 @@ static func _light(dt: float) -> void:
 		var q: Limb = G["limbs"][k]
 		q.mat.set_shader_parameter("eye", L)
 		q.mat.set_shader_parameter("clock", G["t"])
+		q.mat.set_shader_parameter("hill", hill_)
 		q.mat.set_shader_parameter("run", runs if k == "arm" else 0.0)
 		q.mat.set_shader_parameter("inside", 1.0 if G.get("inside", false) else 0.0)
 		if q.flip != null:
@@ -891,7 +902,7 @@ static func _light(dt: float) -> void:
 
 ## How much of the swamp still runs off him: all of it as he comes out, most of it gone half a second later.
 ## (when he rises in his entrance: boss_cines/eye_anew.gd LOOM)
-const LOOM := 7.05
+const LOOM := 7.62
 static func _streams(f) -> float:
 	if f.mode == "swallow":
 		return 1.0 - 0.85 * sm(0.4, 1.0, f.ph_t) - 0.15 * sm(1.0, 1.9, f.ph_t)
@@ -1429,7 +1440,7 @@ static func _splashes(dt: float) -> void:
 	if G["stirs"] <= 0.0:
 		G["stirs"] = 0.62
 		var him: Pic = G["pics"].get("him")
-		if him != null and him.visible and him.own != null and WIDE.has(G.get("him_g", "")):
+		if him != null and him.visible and him.own != null and WIDE.has(G.get("him_g", "")) and G["f"].mode != "comes":
 			var at: Vector3 = him.own.get_shader_parameter("at")
 			ring(Vector3(at.x, 0.0, at.z), float(WIDE[G["him_g"]]) * 0.96, 0.62)
 		if G["f"].mv.get("k", "") == "arm":
@@ -1473,15 +1484,23 @@ static func _heaves(dt: float) -> void:
 				ring(at, [204.0, 186.0, 178.0, 176.0, 176.0][i] * w, [1.0, 1.15, 0.8, 1.1, 0.9][i], [0.0, 0.0, 0.05, 0.17, 0.38][i])
 			if w > 0.8:
 				drops(at + Vector3(0, 40, 0), 22, 150.0, 230.0)
-		if w > 0.8:
+		if w > 0.8 and G["f"].mode == "comes":
+			# (in his entrance: pushed off to both sides, clear of all of him, of his arms and of the stone, and there they lie)
+			for i in 5:
+				var to: Vector2 = [Vector2(-404, -30), Vector2(412, 34), Vector2(-372, -150), Vector2(392, -128), Vector2(-446, 66)][i]
+				var k := lerpf(0.58, 1.0, 1.0 - pow(1.0 - clampf((x - 0.15) / 3.4, 0.0, 1.0), 2.2))
+				var p := at + Vector3(to.x * k, 0.0, to.y * k)
+				if x > 0.1 and x < 11.0:
+					put("slides%d" % i, "drift", [0, 1, 4, 2, 1][i], p + Vector3(2.5 * sin(t * 4.1 + i * 2.0), SEA + _hill_h(at, r * w, high, p) + 2.6 * sin(t * 5.3 - k * 5.0 + i) * exp(-t * 0.8), 0), p.z - 60.0, false, sm(0.1, 0.6, x) * (1.0 - sm(9.4, 11.0, x)), i % 2 == 0)
+		elif w > 0.8:
 			for i in 7:
 				# (lily leaves, a plank, a shield: they slide down its sides)
 				var a: float = [0.35, 0.95, 2.5, 2.9, 3.7, 5.2, 5.9][i]
 				var k := lerpf(0.15 + 0.42 * h(i, 3.0), 0.98 + 0.16 * h(i, 5.0), pow(clampf((x - 0.25) / 2.2, 0.0, 1.0), 1.3))
 				var p := at + Vector3(cos(a) * 300.0 * k, 0.0, sin(a) * 190.0 * k)
 				if x > 0.1 and x < 7.5:
-					put("slides%d" % i, "drift", [0, 1, 4, 2, 0, 1, 5][i], p + Vector3(2.5 * sin(t * 4.1 + i * 2.0), SEA + _hill_h(at, r * w, high, p) + 3.2 * sin(t * 6.3 - k * 5.0 + i), 0), p.z - 60.0, false, 1.0 - sm(6.0, 7.5, x), i % 2 == 0)
-		if x > 7.6:
+					put("slides%d" % i, "drift", [0, 1, 4, 2, 0, 1, 5][i], p + Vector3(2.5 * sin(t * 4.1 + i * 2.0), SEA + _hill_h(at, r * w, high, p) + 3.2 * sin(t * 6.3 - k * 5.0 + i), 0), p.z - 60.0, false, sm(0.1, 0.6, x) * (1.0 - sm(6.0, 7.5, x)), i % 2 == 0)
+		if x > (11.0 if G["f"].mode == "comes" else 7.6):
 			G["heave"] = {}
 	else:
 		# (a hollow where he was, then one swell)
@@ -1495,7 +1514,7 @@ static func _heaves(dt: float) -> void:
 				ring(at, 30.0 * w, 1.05 - 0.12 * i, [0.0, 0.12, 0.33, 0.45][i])
 		if t > 1.1:
 			G["heave"] = {}
-	G["hill"] = Vector4(at.x, at.z, high, lit)
+	G["hill"] = Vector4(at.x, at.z, high, lit * (0.0 if H.get("dark", false) else 1.0))
 	G["hill_r"] = r * w
 
 
@@ -1547,8 +1566,10 @@ static func _waters(f, inside: bool) -> void:
 		var h = held.get(G.get("him_g", ""))
 		if h != null:
 			var line: float = him.get_meta("foot", him.position.y) - SEA * C30 * DOT
-			# (it is his near side one sees in the water before him)
-			twin(him, line + 80.0, float(h["row"]), 210.0, G["t"], on_)
+			var near0: Pic = G["pics"].get("near")
+			twin(him, line, float(h["row"]), 210.0, G["t"], on_, true)
+			if near0 != null:
+				twin(near0, line, float(h["row"]), 210.0, G["t"], on_, true)
 			var there: bool = WIDE.has(G["him_g"]) and him.visible and not inside
 			if there:
 				T.append(Vector4(him.position.x, line, float(WIDE[G["him_g"]]) * DOT, 2.5))
