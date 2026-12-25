@@ -62,6 +62,8 @@ func run(main, _hero, d: String) -> void:
 				_begin(4)
 				await _until(func(): return boss.h2.act != null and int(boss.h2.act["ph"]) == 1 and int(boss.h2.act["n"]) == 1 and float(boss.h2.act["s"]) > 0.82, 12.0)
 				await _take("shafts")
+				await _until(func(): return boss.h2.act == null or int(boss.h2.act["n"]) == 2 and float(boss.h2.act["s"]) > 0.6, 4.0)
+				await _snap("shafts2")
 				boss.h2.act = null
 				boss.state = "chase"
 				boss.h2._there(boss)
@@ -85,9 +87,9 @@ func run(main, _hero, d: String) -> void:
 				await _act(5, [0.74], "self")
 			"blow":
 				_night()
-				_put(Vector2(32.0, 31.0), Vector2(34.6, 31.9))
+				_put(Vector2(32.0, 31.0), Vector2(35.0, 33.2))
 				await _lay(2)
-				await _act(0, [0.76, 0.84, 1.3], "blow")
+				await _act(0, [0.76, 0.9, 1.0], "blow")
 			"eyes":
 				_faces()
 				# (a face looks at him, he covers his mask)
@@ -111,7 +113,7 @@ func run(main, _hero, d: String) -> void:
 			"flood":
 				_faces()
 				L.wake(3, Vector2(30, 33))
-				_put(Vector2(31.6, 30.6), Vector2(35.4, 34.0))
+				_put(Vector2(31.6, 30.6), Vector2(36.6, 34.6))
 				await _act(8, [2.36, 2.62, 2.9], "flood")
 			"lies":
 				_faces()
@@ -214,6 +216,16 @@ func _until(f: Callable, most: float) -> void:
 
 ## A move of his begun, and taken at the seconds `at`: the first with its numbers.
 func _act(i: int, at: Array, name: String, take := true) -> void:
+	# (his pictures of it fetched first, as the fight itself has them ready: censor_anew.gd hold)
+	var t0 := 0.0
+	while t0 < 0.7:
+		var to: Vector2 = h.world - boss.world
+		for f in [boss.face, to, to.rotated(0.8), to.rotated(-0.8), Vector2(1, 1)]:
+			boss.art.want(str(boss.h2.acts()[i]["clip"]), boss.art.side_of(f.x, f.y)[0])
+			if i == 5:
+				boss.art.want("attack", boss.art.side_of(f.x, f.y)[0])
+		await M.get_tree().process_frame
+		t0 += M.get_process_delta_time()
 	_begin(i)
 	var n := 0
 	for T in at:
@@ -253,7 +265,10 @@ func _pose() -> void:
 
 # --- the picture alone ---
 
+var _still := false
 func _bare() -> void:
+	if _still:
+		return
 	if not is_instance_valid(boss):
 		return
 	for q in [M._hud, M.get("_mini"), M._speech]:
@@ -261,6 +276,8 @@ func _bare() -> void:
 			q.visible = false
 	h.bar_off = true
 	h._invuln = 9.0
+	h.chill_t = 0.0
+	h._flash = 0.0
 	boss.carries = []
 	boss.words = []
 	var fx_ = M.get("fx")
@@ -298,26 +315,28 @@ func _snap(name: String) -> void:
 ## The moment; and twice more with the clock standing: without him, without the hero.
 func _take(name: String) -> void:
 	var tree: SceneTree = M.get_tree()
-	await _snap(name)
-	var S: Node = M._monsters
 	var were := Engine.time_scale
+	var posed := _posed
+	# (nothing moves between the three: neither he, nor the place that throws his shadow and mirrors him)
+	_posed = []
+	_still = true
+	var place = M.get("prison_anew")
 	Engine.time_scale = 0.0
 	tree.paused = true
-	var b: CanvasItem = boss._sprite
-	for q in [[b, "x"], [h._sprite, "h"]]:
-		var a: Color = q[0].self_modulate
-		q[0].self_modulate = Color(a, 0.0)
-		var u = q[0].use_parent_material
-		var mat = q[0].material
-		q[0].material = null
-		q[0].visible = false
+	if place != null:
+		place.set_process(false)
+	for n in 2:
 		await RenderingServer.frame_post_draw
+	await _snap(name)
+	for q in [[boss._sprite, "x"], [h._sprite, "h"]]:
+		q[0].visible = false
+		for n in 2:
+			await RenderingServer.frame_post_draw
 		await _snap("%s_%s" % [name, q[1]])
 		q[0].visible = true
-		q[0].material = mat
-		q[0].use_parent_material = u
-		q[0].self_modulate = a
+	if place != null:
+		place.set_process(true)
 	tree.paused = false
 	Engine.time_scale = were
-	if S == null:
-		print("no monsters")
+	_posed = posed
+	_still = false

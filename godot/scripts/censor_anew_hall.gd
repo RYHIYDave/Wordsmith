@@ -19,7 +19,7 @@ const Iso := preload("res://scripts/iso.gd")
 const INK := "res://assets/monsters/censor_anew_ink.png"
 const NIGHT := Color(0.5, 0.55, 0.78)
 ## IN THE LIGHT (censor_anew.gd IN_LIGHT): the dark of his hall is WET SLATE: what the day's shade is multiplied by there; and one who stands in it.
-const SLATE := Color(0.86, 0.95, 1.1)
+const SLATE := Color(0.97, 1.07, 1.22)
 const STANDS_IN := Color(0.9, 0.95, 1.12)
 const LIGHTS := "res://assets/monsters/censor_anew_lights.png"
 var m
@@ -66,7 +66,7 @@ float c_lit(vec2 f) {
 		float u = dot(d, cbeam[i].zw);
 		float v = abs(d.x * cbeam[i].w - d.y * cbeam[i].z);
 		// (a look ends torn, stone by stone, no ruler's line)
-		if (cwet > 0.0 && (u - 12.6) * 0.24 > c_n(f * 1.5 + 11.0)) continue;
+		if (cwet > 0.0 && u > 14.6 + 2.2 * c_n(vec2((d.x * cbeam[i].w - d.y * cbeam[i].z) * 3.4 + 20.0, 5.0)) + 0.35 * c_h(vec2(floor((d.x * cbeam[i].w - d.y * cbeam[i].z) * 9.0), 2.0))) continue;
 		if (u > 0.2 && u < 17.0 && v < mix(cwide[i].x, cwide[i].y, u / 17.0) * cwide[i].z) o = 1.0;
 	}
 	return o;
@@ -384,6 +384,12 @@ func _colours(k: float) -> Texture2D:
 
 ## Whose look is on him, and from which side: [strength, side].
 func _look_on(L) -> Vector2:
+	# (up on the rows he stands in the very shaft he is striking out: it falls on him from our left till it is gone, and between two of them he is dark)
+	var A = m.h2.act
+	if A != null and int(A["i"]) == m.h2.I_LIGHT and int(A.get("ph", 0)) == 1 and A.has("order") and int(A["n"]) < A["order"].size():
+		var left: float = 1.0 - _gone[int(A["order"][int(A["n"])])]
+		if left > 0.0:
+			return Vector2(minf(1.0, left * 1.4) * L.shown, -1.0)
 	for b in L.beams:
 		var o := Light.opened(b)
 		var d: Vector2 = m.world - Light.GROUPS[int(b["g"])][0]
@@ -400,7 +406,14 @@ func _process(dt: float) -> void:
 		return
 	var L = m.h2.light
 	if m.dead and float(L.over) >= 0.0:
+		# (he fell with the flood standing: it falls with him)
+		if m.has_meta("flood_wall"):
+			m.get_meta("flood_wall").queue_free()
+			m.remove_meta("flood_wall")
 		L.over += dt
+		# (dying he turns to us, all the faces about him: an eighth at a time, no whirl; from then on he stays so)
+		if Anew.IN_LIGHT and float(L.over) < 0.75:
+			m.face = m.face.rotated(clampf(m.face.angle_to(Vector2(1, 1)), -5.0 * dt, 5.0 * dt)).normalized()
 		L.step(dt, m.world, false)
 		if float(L.over) > 1.6:
 			L.beams = []
@@ -595,7 +608,7 @@ func _self(L) -> void:
 		if Anew.IN_LIGHT:
 			_flaked.set_shader_parameter("own", 1.0)
 			_flaked.set_shader_parameter("lights", load(LIGHTS))
-		_flaked.set_shader_parameter("foot", Iso.to_screen(m.world.x, m.world.y))
+		_flaked.set_shader_parameter("foot", s.global_position if Anew.IN_LIGHT else Iso.to_screen(m.world.x, m.world.y))
 		_flaked.set_shader_parameter("dry", smoothstep(1.5, 2.4, float(L.over)))
 		_flaked.set_shader_parameter("gone", clampf((float(L.over) - Marks.FLAKES[0]) / (Marks.FLAKES[1] - Marks.FLAKES[0]), 0.0, 1.0))
 		if float(L.over) > Marks.FLAKES[1] + 0.05:

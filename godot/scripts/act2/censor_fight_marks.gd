@@ -261,6 +261,10 @@ static func draw(P, p: Dictionary) -> void:
 		"cens:burst":
 			_pool(P, p)
 			return
+		"cens:end":
+			if Anew.IN_LIGHT:
+				_end_behind(P, p)
+			return
 	if str(p["a1"]) != "cens:stroke":
 		return
 	var t: float = p["t"]
@@ -1055,8 +1059,9 @@ static func _blades(c: CanvasItem, from: Vector2, a: Vector2, d: Vector2, k: flo
 			e1 = from + Vector2(0, lerpf(6.0, -6.0, u1))
 		var f0 := a.lerp(d, u0)
 		var f1 := a.lerp(d, u1)
-		# (in three lengths, each fainter: no soft fall-off)
-		for q in [[0.0, 0.22, 1.5], [0.22, 0.55, 1.0], [0.55, 1.0, 0.5]]:
+		# (in lengths, each a little fainter: steps, no soft fall-off; no two blades step at one place)
+		var o := 0.03 * sin(i * 2.4)
+		for q in [[0.0, 0.12 + o, 1.6], [0.12 + o, 0.26 + o, 1.3], [0.26 + o, 0.43 + o, 1.05], [0.43 + o, 0.62 + o, 0.82], [0.62 + o, 0.82 + o, 0.64], [0.82 + o, 1.0, 0.5]]:
 			var col := Color(1.0, 0.92, 0.68, float(B[2]) * float(q[2]) * k)
 			_quad(c, [e0.lerp(f0, q[0]), e1.lerp(f1, q[0]), e1.lerp(f1, q[1]), e0.lerp(f0, q[1])], [col, col, col, col])
 
@@ -1131,11 +1136,41 @@ static func _end_air(P, c: CanvasItem, p: Dictionary, t: float) -> void:
 			if v > 0.0:
 				_glow_at(c, at.call(v), 17.0 - j, col, 0.5 * (1.0 - j / 12.0) * (1.0 - u * u), 1.0)
 		_sign(c, FREED[i], at.call(u), 1.0 + minf(1.0, u * 5.0), 1.0 - u * u * 0.6)
+## Where his picture's foot is as he dies, on the screen (the last blow has thrown it back a little: monster.gd); where it was, once he is gone.
+static func _where(P, p: Dictionary) -> Vector2:
+	if _here(p) and p["src"]._sprite != null and p["src"]._sprite.visible:
+		p["foot"] = P.to_local(p["src"]._sprite.global_position)
+	return p.get("foot", New._at(Vector2(p["x"], p["y"])))
+
+
+## (behind him, where all the looks meet: torn points of light round his breast, and what of it falls on the stones at his feet)
+static func _end_behind(P, p: Dictionary) -> void:
+	var t: float = p["t"]
+	var hot := New._e(0.45, 1.2, t) * (1.0 - New._e(2.7, 3.6, t))
+	if hot <= 0.0:
+		return
+	var at_: Vector2 = _where(P, p)
+	var h := at_ - Vector2(0, 82)
+	for ring in 2:
+		for i in 22:
+			var a := TAU * (i + 0.5 * _h(i, 95 + ring)) / 22.0
+			var f := Vector2(cos(a), sin(a) * 0.86)
+			var l := (62.0 + 74.0 * _h(i, 96 + ring)) * (1.0 - 0.38 * ring) * hot * (0.94 + 0.06 * sin(t * 11.0 + i * 2.0))
+			var s := f.orthogonal() * (7.0 + 8.0 * _h(i, 97)) * hot
+			var c0 := Color(1, 0.94, 0.74, (0.42 + 0.3 * ring) * hot)
+			P.draw_primitive(PackedVector2Array([h + s, h - s, h + f * l]), PackedColorArray([c0, c0, Color(1, 0.88, 0.6, 0.06)]), PackedVector2Array())
+	for i in 14:
+		var a := TAU * i / 14.0
+		var r := (1.1 + 0.9 * _h(i, 98)) * hot
+		var q := [at_, at_ + New._at(Vector2.from_angle(a) * r), at_ + New._at(Vector2.from_angle(a + TAU / 14.0) * r)]
+		New._tri(P, q[0], q[1], q[2], Color(1, 0.92, 0.7, 0.26 * hot))
+
+
 ## THE END, IN THE LIGHT. Every face looks at him: from each its blade of light, up to his breast, one after another. He dries (censor_anew_hall.gd FLAKED), cracks, and comes off
 ## like old paint, from the head down: plates, chips and dust, each with its light side and its dark one, that turn over as they fall and lie there. Then out of what is
 ## left the words he took, one by one, each a way of its own, in its colour, home.
 static func _end_light(P, c: CanvasItem, p: Dictionary, t: float) -> void:
-	var m := New._at(Vector2(p["x"], p["y"]))
+	var m := _where(P, p)
 	var out := 1.0 - New._e(2.7, 3.5, t)
 	if out > 0.0:
 		for g in Light.GROUPS.size():
@@ -1146,16 +1181,18 @@ static func _end_light(P, c: CanvasItem, p: Dictionary, t: float) -> void:
 			var from := New._at(Light.GROUPS[g][0], 1.3 * 39.2)
 			var to := from.lerp(m - Vector2(0, 78.0 + 9.0 * sin(g * 2.3)), minf(1.0, k * 1.1))
 			var w := (to - from).orthogonal().normalized()
-			_blades(c, from, to + w * 19.0, to - w * 19.0, k * 1.25, t + g)
+			# (each stops a little before him: it is he who is lit, not the air over him)
+			var stop := to.lerp(from, 0.0 if k < 0.9 else clampf(22.0 / maxf(1.0, to.distance_to(from)), 0.0, 0.5))
+			_blades(c, from, stop + w * 19.0, stop - w * 19.0, k * 1.25, t + g)
 		# (where they meet, torn points of it round his breast, no round disc)
 		var hot := New._e(0.7, 1.3, t) * out
 		for i in 16:
 			var a := TAU * (i + 0.4 * _h(i, 91)) / 16.0
 			var f := Vector2(cos(a), sin(a) * 0.8)
-			var l := (34.0 + 62.0 * _h(i, 92)) * hot * (0.9 + 0.1 * sin(t * 13.0 + i * 2.0))
+			var l := (22.0 + 46.0 * _h(i, 92)) * hot * (0.9 + 0.1 * sin(t * 13.0 + i * 2.0))
 			var s := f.orthogonal() * (4.0 + 5.0 * _h(i, 93))
 			var h := m - Vector2(0, 80)
-			c.draw_primitive(PackedVector2Array([h + s, h - s, h + f * l]), PackedColorArray([Color(1, 0.95, 0.78, 0.5 * hot), Color(1, 0.95, 0.78, 0.5 * hot), Color(1, 0.9, 0.66, 0.0)]), PackedVector2Array())
+			c.draw_primitive(PackedVector2Array([h + s, h - s, h + f * l]), PackedColorArray([Color(1, 0.95, 0.78, 0.16 * hot), Color(1, 0.95, 0.78, 0.16 * hot), Color(1, 0.9, 0.66, 0.0)]), PackedVector2Array())
 	# (what comes off him: [its light side, its dark side])
 	var cols := [[Color("#4a474b"), Color("#1b1a21")], [Color("#625e60"), Color("#28272e")], [Color("#e6dcc6"), Color("#9c958a")], [Color("#d2c8b4"), Color("#78726e")], [Color("#38363c"), Color("#141319")], [Color("#ccbea4"), Color("#746a62")], [Color("#28272e"), Color("#0e0d12")]]
 	for i in 300:
