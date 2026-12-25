@@ -102,25 +102,31 @@ void fragment() {
 		float down = (storey + 1.0) * ring - 0.34 - z;
 		float at_ = along / 8.6 + 0.5 * mod(storey, 2.0), col = floor(at_), a = h(vec2(col, storey + 40.0));
 		if (down > 0.0 && a < 0.78) {
-			float wide = 1.0 + 1.5 * h(vec2(col, storey + 50.0)), side = (at_ - col - 0.5) * 8.6 - 2.0 * (h(vec2(col, storey + 60.0)) - 0.5);
-			float long = 1.2 + 1.5 * h(vec2(col, storey + 70.0));
-			float here = max(0.0, poison * 1.35 - 0.3 * a - 0.012 * abs(along - from_sick)) * long * (0.62 + 0.38 * n2(vec2(along * 1.5, storey)) + 0.22 * n2(vec2(along * 4.3, storey + 3.0)));
-			float rag = wide * (1.0 - 0.3 * down / long) + 0.5 * (n2(vec2(z * 2.2, col + storey)) - 0.5) + 0.2 * (n2(vec2(z * 7.0, col)) - 0.5);
-			float left = min(here - down, (rag - abs(side)) * 1.3);
-			// (a hole torn in it here and there)
-			float hole = n2(vec2(along * 1.7 + col, z * 1.1)) - 0.25 - 0.10 * down / long;
-			if (left > 0.0 && hole > 0.0) {
-				float hem = here - down;
-				float fold = n2(vec2(along * 3.6 + 0.8 * n2(vec2(z * 2.0, col)), z * 0.35 + col));
-				wet = hem < 0.10 ? 0.7 : hem < 0.24 ? (side < 0.0 ? 3.1 : 2.4) : hem < 0.36 ? 1.9 : fold > 0.66 ? 2.0 : fold > 0.36 ? 1.0 : 0.7;
-				if (left < 0.07 || hole < 0.03) wet = 0.7;
+			// (short where it wells out; two or three tongues run on out of it, none as long as the next)
+			float side = (at_ - col - 0.5) * 8.6 - 2.0 * (h(vec2(col, storey + 60.0)) - 0.5);
+			float wide = 1.5 + 0.9 * h(vec2(col, storey + 50.0)), grown = max(0.0, poison * 1.35 - 0.3 * a - 0.012 * abs(along - from_sick));
+			float here = (0.34 + 0.34 * n2(vec2(along * 1.7, storey))) * smoothstep(wide, wide * 0.72, abs(side));
+			for (int i = 0; i < 3; i++) {
+				float hh = h(vec2(col * 3.0 + float(i), storey + 80.0));
+				if (i == 2 && hh < 0.4) continue;
+				float mid = (float(i) - 0.9) * wide * 0.62 + 0.4 * (hh - 0.5) + 0.22 * (n2(vec2(z * 1.3, col + float(i))) - 0.5);
+				float thick = (0.26 + 0.2 * h(vec2(col + float(i), storey + 90.0))) * (1.0 - 0.32 * smoothstep(0.3, 1.6, down) + 0.3 * smoothstep(0.0, 1.0, 1.0 - down));
+				float long = 0.8 + 2.0 * h(vec2(col + 7.0 * float(i), storey + 70.0));
+				float q2 = abs(side - mid) / thick;
+				if (q2 < 1.0) here = max(here, long * (1.0 - 0.16 * q2 * q2 * q2));
+			}
+			here *= grown;
+			float hem = here - down;
+			if (hem > 0.0) {
+				float fold = n2(vec2(along * 4.2 + 0.7 * n2(vec2(z * 2.0, col)), z * 0.3 + col));
+				wet = hem < 0.09 ? 0.7 : hem < 0.20 ? 3.4 : hem < 0.30 ? 1.9 : fold > 0.62 ? 1.5 : fold > 0.34 ? 1.1 : 0.7;
 			}
 		}
 		if (gone > 0.0) {
 			bool near = wet > 0.0 || n2(vec2(along * 0.45, z * 0.5)) < poison * 1.05 - 0.012 * abs(along - from_sick);
 			if (wet > 0.6 || (stuff == JOINT && near)) {
-				float g = wet > 0.6 ? wet + tone * 0.13 : 0.5 + tone * 0.3;
-				c = g > 3.0 ? vec3(0.70, 0.90, 0.36) : g > 2.1 ? vec3(0.44, 0.68, 0.26) : g > 1.2 ? vec3(0.24, 0.47, 0.21) : vec3(0.14, 0.32, 0.20);
+				float g = wet > 0.6 ? wet + (wet > 3.0 ? 0.0 : tone * 0.16) : 0.5 + tone * 0.3;
+				c = g > 3.0 ? vec3(0.47, 0.60, 0.28) : g > 2.1 ? vec3(0.27, 0.42, 0.22) : g > 1.5 ? vec3(0.18, 0.31, 0.19) : vec3(0.11, 0.22, 0.16);
 			}
 		}
 	}

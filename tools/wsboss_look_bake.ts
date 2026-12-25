@@ -13,7 +13,7 @@ import { mul, norm } from '../src/art/skeleton';
 import type { V3 } from '../src/art/skeleton';
 import { BURST_X, BURST_Y, LEFT, SIGN_HEATS, SIGN_SIZES, climbing, paintBurst } from '../src/art/wsboss_end';
 import { RUNE_WORDS, burningSign, paintBall, paintCloud, paintRune, paintStone, rowsOf, strokeOrder } from '../src/art/wsboss_runes';
-import { bank, crest, puff, tower } from '../src/art/wsboss_masses';
+import { bank, crest, snowrock, spike, puff, tower } from '../src/art/wsboss_masses';
 import { MELD_GLYPH } from '../src/render/melds3';
 import { SIGN_NAMES } from '../src/art/wsboss_signs';
 import { encodePng } from './png.mjs';
@@ -24,8 +24,7 @@ const seq = (n: number, f: (b: Solid7, i: number, u: number) => void): ((b: Soli
 // (Power's hammer, upright: its haft straight up, the top of its head first: hung in the air, falling, down, each glowing more)
 T.ham = [0.45, 0.7, 0.95, 1].map((h) => (b: Solid7) => great(b, [0, 0, 15], [0, 0, -1], norm([1, -0.42, 0]), h, 0.86, 96));
 const burnt = (b: Solid7): void => { b.bulb = { at: [-18, 6, 26], r: 34, k: 1.6, ramp: LAMP5 }; }, cold = (b: Solid7): void => { b.bulb = { at: [20, 24, 6], r: 40, k: 1.0, ramp: lampOf('frost') }; };
-for (let v = 0; v < 4; v++) { T[`met${v}`] = seq(5, (b, _i, u) => { stone(b, [0, 0, 0], [15, 19, 12, 22][v], v, ROCK7, 1, norm([-0.45, 0, 0.9]), HEAT7, u * TAU); burnt(b); }); T[`rock${v}`] = seq(5, (b, _i, u) => { stone(b, [0, 0, 0], [16, 22, 12, 28][v], v + 5, ROCK7, 0, [0, 0, 1], HEAT7, u * TAU); cold(b); }); }
-for (let v = 0; v < 5; v++) T[`ice${v}`] = [1, -1].map((s) => (b: Solid7) => slab(b, [20, 34, 54, 42, 70][v], s, v + 6));
+for (let v = 0; v < 4; v++) { T[`met${v}`] = seq(5, (b, _i, u) => { stone(b, [0, 0, 0], [15, 19, 12, 22][v], v, ROCK7, 1, norm([-0.45, 0, 0.9]), HEAT7, u * TAU); burnt(b); }); }
 T.hail = seq(6, (b, i) => { stone(b, [0, 0, 0], [6, 9, 13][i % 3], (i % 3) + 11, ICE7, 0, [0, 0, 1], HEAT7, i > 2 ? 2 : 0); b.bulb = { at: [-8, 8, 14], r: 24, k: 0.8, ramp: lampOf('frost') }; });
 // (a trap: shut and small as it grows; laid open; swelling; snapped over)
 const pod = (b: Solid7, u: number, k: number): void => { const m = b.stuff({ ramp: SAC7, gain: 1.2, lift: 0.02, takes: 0, glows: true }), t = b.stuff({ ramp: ROT7, gain: 1.5, lift: 0.1, edge: true }), c = Math.cos(u * TAU), s = Math.sin(u * TAU), R = (v: V3): V3 => mul([v[0] * c - v[2] * s, v[1], v[0] * s + v[2] * c], k); b.ball('sac', m, [0, 0, 0], [6 * k, 0, 0], [0, 5 * k, 0], [0, 0, 6 * k], 5, 8); for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU; b.loft(`t${i}`, t, along([{ p: R([Math.cos(a) * 4, Math.sin(a) * 4, -4]), x: 1.6 * k, y: 1.6 * k }, { p: R([Math.cos(a) * 7, Math.sin(a) * 7, 2]), x: 1.2 * k, y: 1.2 * k }, { p: R([Math.cos(a) * 5, Math.sin(a) * 5, 9]), x: 0.2, y: 0.2 }], [0.1, 0.2, 1], 5), {}); } };
@@ -51,15 +50,18 @@ const mixed = (a: string, b: string): readonly (readonly [number, number, number
 for (const [id, a, b] of [['eruption', 'power', 'flame'], ['hailstorm', 'frost', 'lightning'], ['avalanche', 'power', 'frost'], ['thunder', 'power', 'lightning'], ['blight', 'power', 'poison'], ['scald', 'flame', 'frost'], ['wildfire', 'flame', 'lightning'], ['fumes', 'flame', 'poison'], ['frostbite', 'frost', 'poison'], ['contagion', 'lightning', 'poison']] as const) for (let i = 0; i < 3; i++) { const p = paintRune(id, 7, Infinity, i, mixed(a, b) as never, MELD_GLYPH[id]).px; flat('m_' + id, i, p, p.w / 2, p.h / 2); }
 // (Poison's rune stones sunk in the floor: asleep, throbbing, flaring; burst. What bursts out of them)
 [[0, 0], [0.35, 0], [0.7, 0], [1, 0], [1, 0.5], [1, 1]].forEach(([q, f], i) => { const p = paintStone(27, q, f, i % 2); flat('pstone', i, p, p.w / 2, p.h / 2); }); { const p = paintStone(27, 0, 0, 0, 1); flat('pstone', 6, p, p.w / 2, p.h / 2); }
-for (let i = 0; i < 8; i++) { const p = paintCloud(56, (i + 0.7) / 8, 1); flat('pcloud', i, p, p.w / 2, p.h - 22); }
+for (let i = 0; i < 8; i++) { const R = 80, p = paintCloud(R, (i + 0.7) / 8, 1, undefined, 0.88); flat('pcloud', i, p, p.w / 2, p.h - R * 0.3); }
 // (what his words heap up: puffs of steam, the head of an avalanche, drifts, a storm's towers)
 for (let q = 0; q < 6; q++) for (let i = 0; i < 4; i++) { const p = puff(q, i / 4); flat('puff' + q, i, p, p.w / 2, p.h * 0.89); }
 for (let q = 0; q < 2; q++) for (let i = 0; i < 6; i++) { const p = crest(q, i / 6); flat('crest' + q, i, p, p.w / 2, p.h - 12); }
 for (let i = 0; i < 3; i++) { const p = bank(i), t = tower(i); flat('bank', i, p, p.w / 2, p.h - 9); flat('tower', i, t, t.w / 2, t.h - 14); }
 // (the dead boar as ash, from each of his eight sides, its tusks by themselves: the wind takes it)
 ['front', 'back', 'toward', 'frontL', 'sideL', 'backL', 'away', 'side'].forEach((side, i) => { for (const part of [1, 2]) { ASH.part = part; const m = WN_MOVES.fall, p = paintWn(frameOf(m, Math.round(ASH_AT * m.fps)), EIGHT_VIEW[side as 'front']); flat(part === 1 ? 'ash' : 'ashtusk', i, p.px, p.ax, p.ay); } ASH.part = 0; });
+// (Frost's spikes: five heights, leaning left and right, more and less; the avalanche's boulders)
+[30, 42, 54, 66, 78].forEach((h, k) => [-0.34, 0.34, -0.12, 0.12].forEach((l, i) => { const p = spike(h, l, k * 4 + i); flat('spike' + k, i, p, p.w / 2, p.h - 6); }));
+for (let i = 0; i < 3; i++) { const p = snowrock(i); flat('crag', i, p, p.w / 2, p.h - 7); }
 // (Lightning's great ball, at rest and swelling)
-for (let q = 0; q < 2; q++) for (let i = 0; i < 6; i++) { const p = paintBall(30, i, q * 0.8); flat('ball' + q, i, p, p.w / 2, p.h / 2); }
+for (let q = 0; q < 2; q++) for (let i = 0; i < 5; i++) { const p = paintBall(40, i, q * 0.8); flat('ball' + q, i, p, p.w / 2, p.h / 2); }
 // (his end: the bolts that climb him, behind and before)
 for (let q = 0; q < 2; q++) for (let i = 0; i < 6; i++) { const p = climbing(i / 5 + 0.01, 1, !!q); flat('climb' + q, i, p, 60, 132); }
 SIGN_NAMES.forEach((n, k) => SIGN_SIZES.forEach((z, s) => SIGN_HEATS.forEach((q, i) => { const p = burningSign(n, z, q, i); flat(`sign${k}_${s}`, i, p, p.w / 2, p.h / 2); })));

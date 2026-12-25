@@ -70,3 +70,47 @@ export function tower(v: number): Px {
   for (let x = 0; x < W; x++) { if (!px.d[((H - 19) * W + x) * 4 + 3]) continue; const u = Math.abs(x / W - 0.5) * 2, long = (1 - u * u) * (4 + 15 * noise(x * 0.09, v * 3, 145) + 5 * noise(x * 0.4, v, 146)); for (let y = 0; y < long; y++) { const Y = H - 16 + y; if (Y < H && noise(x * 0.25, Y * 0.1, 147) > 0.25 * (y / long)) put(px, x, Y, STORM7[y / long > 0.7 ? 1 : y / long > 0.3 ? 0 : 1]); } }
   return px;
 }
+/** ONE SPIKE OF FROST: a clean crystal of three faces, deep blue in its foot, clear above, a bright edge toward the light, sharp; `h` tall, leaning `lean` dots a dot; two small ones at its foot. */
+export const SPIKE7 = ramp7('#14306e', '#21509a', '#3a78c4', '#64a6e2', '#9ad0f4', '#d2effd', '#ffffff');
+export function spike(h: number, lean: number, v: number): Px {
+  const W = Math.ceil(h * (0.5 + Math.abs(lean)) * 2 + 26), H = h + 12, px = new Px(W, H), X0 = W / 2, Y0 = H - 6;
+  const one = (x0: number, y0: number, hh: number, ln: number, s: number): void => {
+    const wide = hh * (0.115 + 0.03 * hash(s, v, 161)) + 2.2, ridge = -0.25 + 0.3 * hash(s, v, 162);
+    for (let y = 0; y <= hh; y++) {
+      // (broadest a little above the floor, its tip cut slantwise to a point)
+      const u = y / hh, w = u < 0.14 ? wide * (0.78 + 1.57 * u) : wide * (1 - (u - 0.14) / 0.86) ** 0.82, mid = x0 + ln * y;
+      for (let x = Math.ceil(mid - w); x <= mid + w; x++) {
+        const q = (x - mid) / Math.max(0.6, w), left = q < ridge, right = q > ridge + 0.62;
+        let t = 0.4 + 4.3 * u ** 0.75 + (left ? 1.5 : right ? -1.5 : 0) - 1.5 * Math.max(0, 0.2 - u) * 5 * 0.4;
+        // (its two ridges, a clear vein inside, a flaw across)
+        if (Math.abs(q - ridge) * w < 0.55) t += 1.3; if (x - (mid - w) < 1.1) t = Math.max(t + 1, 5 + (u > 0.25 ? 1 : 0)); if (!left && !right && noise(x * 0.4 + s, (y + x * 0.6) * 0.13, 163) > 0.72) t += 1; if (noise(3 + s, y * 0.21 + q * 0.5, 164) > 0.84) t -= 1;
+        if (u > 0.93) t = 6;
+        put(px, Math.round(x + X0), Math.round(Y0 - y - y0), SPIKE7[Math.max(0, Math.min(6, Math.floor(t)))]);
+      }
+    }
+  };
+  const d = lean >= 0 ? 1 : -1;
+  one(-d * h * 0.13 - d * 2, 2, h * (0.36 + 0.14 * hash(1, v, 165)), lean - d * 0.3, 1); one(0, 0, h, lean, 2); one(d * h * 0.12 + d * 2, -2, h * (0.26 + 0.16 * hash(2, v, 166)), lean + d * 0.35, 3);
+  return px;
+}
+/** A BOULDER HALF IN THE SNOW: rough rock, broad faces broken off it, snow lying on its top, more of it heaped against its foot. */
+const CRAG7 = ramp7('#1c2030', '#2b3044', '#40465c', '#5b6276', '#7c8494', '#a3aab4', '#cdd4da');
+export function snowrock(v: number): Px {
+  const R = [30, 24, 36][v], W = Math.ceil(R * 3.2), H = Math.ceil(R * 1.9), px = new Px(W, H), cx = W / 2, foot = H - 7, n = 8;
+  // (cut by planes: each keeps what lies within it)
+  const P = Array.from({ length: n }, (_, i) => { const a = Math.PI * (0.02 + (0.96 * i) / (n - 1)) + 0.16 * (hash(i, v, 171) - 0.5); return { c: -Math.cos(a), s: -Math.sin(a), d: R * (0.92 + 0.3 * (hash(i, v, 172) - 0.5)) }; });
+  const inside = (x: number, y: number): number => Math.min(...P.map((p) => p.d - (x * p.c + y * p.s * 1.05)));
+  for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
+    const x = X - cx, y = Y - foot, line = 3.5 * (noise(X * 0.16, v * 7, 173) - 0.4) - 2;
+    const k = inside(x + 2.4 * (noise(X * 0.3, Y * 0.3, 174) - 0.5), y + 2.4 * (noise(X * 0.3 + 9, Y * 0.3, 175) - 0.5));
+    if (k < 0 || y > line) continue;
+    // (which of its broad faces: a few lines through it)
+    const f1 = x * 0.8 + y * 0.6 + R * 0.12 * (hash(1, v, 176) - 0.5) + 2.5 * (noise(Y * 0.2, 3, 177) - 0.5), f2 = x * 0.25 - y + -R * 0.42 + 2 * (noise(X * 0.2, 4, 178) - 0.5);
+    let t = f2 > 0 ? (f1 < 0 ? 4.6 : 3.2) : f1 < 0 ? 3.3 : 1.4; if (Math.abs(f1) < 0.8 || (Math.abs(f2) < 0.8 && x < R * 0.5)) t += 1; t += 2.0 * (fbm(X * 0.22, Y * 0.22 + v * 5, 179) - 0.5); if (noise(X * 0.12 + Y * 0.22, Y * 0.05, 180) > 0.8) t -= 1.4;
+    const cap = 6.5 + 5 * noise(X * 0.17, v * 3 + 1, 181); let up = 0; while (up < cap && inside(x, y - up) >= 0) up++;
+    if (up < cap) put(px, X, Y, SNOW7[up < 2 ? 6 : up < cap - 2.2 ? 5 : 3]); else put(px, X, Y, CRAG7[Math.max(0, Math.min(6, Math.floor(t)))]);
+  }
+  // (the snow it is pushed up out of: heaped, torn at its ends)
+  for (let X = 2; X < W - 2; X++) { const u = Math.abs(X - cx) / (W / 2 - 2), up = (1 - u * u) * (5 + 6 * noise(X * 0.13, v + 20, 182)), dn = (1 - u) * 6 * noise(X * 0.2, v + 30, 183); for (let y = -Math.round(up); y <= dn; y++) { const Y = foot + y; if (Y < H) put(px, X, Y, SNOW7[y < -up + 1.5 ? 6 : y < -up * 0.3 ? 5 : y < 1 ? 4 : 3]); } }
+  return px;
+}

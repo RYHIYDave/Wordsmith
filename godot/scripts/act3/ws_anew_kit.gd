@@ -62,9 +62,9 @@ class Set:
 					p["sails"][i].visible = false
 
 	## Picture `i` of `name`, its anchor at `o` (canvas), in the depth of `dy` (a canvas y); `up` how much of it is out of the floor (0 to 1), from its foot; `k` its size.
-	func thing(name: String, i: int, o: Vector2, dy: float, a := 1.0, up := 1.0, k := 1.0, layer := 0, tint := Color.WHITE) -> void:
+	func thing(name: String, i: int, o: Vector2, dy: float, a := 1.0, up := 1.0, k := 1.0, layer := 0, tint := Color.WHITE) -> Sprite2D:
 		if a <= 0.0 or up <= 0.02:
-			return
+			return null
 		var q: Array = B.pic(name, i)
 		var s := _next(layer)
 		s.texture = B.tex()
@@ -78,6 +78,33 @@ class Set:
 		var rise := 0.0 if up >= 1.0 else float(q[3]) - shown
 		s.offset = Vector2(-float(q[4]), ((roundf(o.y) - dy) / k if layer == 0 else 0.0) - foot + rise)
 		s.modulate = Color(tint, a)
+		return s
+
+	## A puff of cloud in two colours (`of`: "fumes", "fire", "own"), that opens round the hero where it stands before the hero.
+	func cloud(of: String, name: String, i: int, o: Vector2, dy: float, a := 1.0, k := 1.0, light := 1.0) -> void:
+		var s := thing(name, i, o, dy, a, 1.0, k)
+		if s == null:
+			return
+		s.material = B.mat("cloud_" + of)
+		var before := 0.0
+		if P.hero != null and is_instance_valid(P.hero):
+			var h: Vector2 = B.at(P.hero.world)
+			s.material.set_shader_parameter("hero", h + Vector2(0, -24))
+			before = 1.0 if dy > h.y else 0.0
+		s.modulate = Color(before, light, 1.0, a)
+
+	## A streak of snow, `long` by `wide`, along `way` (canvas).
+	func streak(o: Vector2, way: Vector2, long: float, wide: float, a := 1.0) -> void:
+		B.tex()
+		var s := _next(0)
+		s.texture = B._white
+		s.material = B.mat("streak")
+		s.region_enabled = false
+		s.rotation = way.angle()
+		s.scale = Vector2(long, wide) / 64.0
+		s.position = o
+		s.offset = Vector2(-32.0, -32.0)
+		s.modulate = Color(1, 1, 1, a)
 
 	## A painted part of one of the heroes' materials by its name (ws_anew_mats.gd), `t` seconds into it (a loop, or played once), its foot at `o`.
 	func part(of: String, name: String, t: float, o: Vector2, dy: float, k := 1.0, a := 1.0, loop := false, layer := 0, rate := 0.0) -> bool:

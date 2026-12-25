@@ -87,10 +87,12 @@ export function burningSign(name: string, size: number, heat: number, f = 0): Px
 // === POISON'S STONE ======================================================================================================================================
 /** ROUND, SUNK IN THE FLOOR, seen as the floor is (twice as broad as deep): a gap of dark round it, a raised worn rim, its field cracked, and cut deep in it the poison's rune, burning green with his
  * pink in its eyes; what weeps from it runs out into the joints. `pulse` 0 to 1; `flare` 0 to 1 as it is trodden near. `r` half its breadth in dots. */
+/** The sign cut in the stones: a skull that reads at one time: round above, two eye holes and a nose as dark as the stone, the jaw narrower than the brow, teeth. */
+const SKULL9 = ['..XXXXX..', '.XXXXXXX.', 'XXooXooXX', 'XoooXoooX', 'XoooXoooX', 'XXXXoXXXX', '.XXXoXXX.', '..XXXXX..', '..XoXoX..'] as const;
 const STONE7: readonly RGB[] = [[18, 17, 28], [35, 34, 46], [56, 55, 66], [80, 79, 89], [106, 105, 112], [138, 136, 140], [176, 173, 170]];
 export function paintStone(r: number, pulse: number, flare: number, seed = 0, broken = 0): Px {
-  const W = Math.ceil(r * 2.7), H = Math.ceil(r * 1.6), px = new Px(W, H), cx = W / 2, cy = H / 2, G = WORD7.poison, rows = rowsOf('poison'), n = rows.length, cell = (r * 0.98) / n, ROCK = STONE7;
-  const cut = (x: number, y: number): number => { const gx = Math.floor((x / cell) + n / 2), gy = Math.floor((y / (cell * 1.3)) + n / 2); if (gx < 0 || gy < 0 || gx >= n || gy >= n) return 0; const c = rows[gy][gx]; return c !== '.' ? 1 : gy === 2 && (gx === 1 || gx === 4) ? 2 : 0; };
+  const W = Math.ceil(r * 2.7), H = Math.ceil(r * 1.6), px = new Px(W, H), cx = W / 2, cy = H / 2, G = WORD7.poison, rows = SKULL9, n = rows.length, cell = (r * 1.2) / n, ROCK = STONE7;
+  const cut = (x: number, y: number): number => { const gx = Math.floor((x / cell) + n / 2), gy = Math.floor((y / (cell * 1.24)) + n / 2); if (gx < 0 || gy < 0 || gx >= n || gy >= n) return 0; const c = rows[gy][gx]; return c === 'X' ? 1 : c === 'o' ? 2 : 0; };
   const height = (x: number, y: number): number => {
     const q = Math.hypot(x, y) / r, a = Math.atan2(y, x), edge = 1 + 0.035 * (noise(a * 5 + 9, seed, 41) - 0.5) - (hash(Math.floor((a + 4) * 3), seed, 42) > 0.84 ? 0.045 : 0);
     if (q > edge) return -9;
@@ -115,7 +117,7 @@ export function paintStone(r: number, pulse: number, flare: number, seed = 0, br
     const c = cut(x, y);
     if (c && !broken) {
       const up = height(x, y - 2.4) > h + 0.8 || height(x - 1.4, y) > h + 0.8, t = c === 2 ? -1 : Math.round(1.6 + 3.0 * glow + 1.4 * flare) - (up ? 1 : 0) + (hash(X >> 1, Y, 46) < 0.15 ? 1 : 0);
-      put(px, X, Y, c === 2 ? HOT7[Math.min(6, 3 + Math.round(2.4 * glow))] : G[Math.max(1, Math.min(6, t))]); continue;
+      put(px, X, Y, c === 2 ? ROCK[0] : G[Math.max(1, Math.min(6, t))]); continue;
     }
     const nx = height(x - 1.2, y) - height(x + 1.2, y), ny = height(x, y - 2.2) - height(x, y + 2.2), l = 0.5 + 0.13 * (-nx) * -1 + 0.0 + (-0.0) + (0.10 * -ny) * -1 * 0, lit = 0.5 + 0.07 * (height(x + 1.2, y) - height(x - 1.2, y)) + 0.08 * (height(x, y + 2.2) - height(x, y - 2.2)) + 0.22 * (fbm(x * 0.2 + 3, y * 0.2 + seed, 47) - 0.5) - (x + y) / (r * 26);
     void l;
@@ -129,14 +131,15 @@ export function paintStone(r: number, pulse: number, flare: number, seed = 0, br
   return px;
 }
 /** WHAT BURSTS OUT OF IT (0 to 1): a torn body of green vapour, thrown up and out, dark and heavy at its foot, lit from the left, thinning from its edges; `R` half its breadth. */
-export function paintCloud(R: number, u: number, seed = 0, ramp: readonly RGB[] = WORD7.poison): Px {
+export function paintCloud(R: number, u: number, seed = 0, ramp: readonly RGB[] = WORD7.poison, flatter = 1): Px {
   const W = Math.ceil(R * 2.5), H = Math.ceil(R * 2.0), px = new Px(W, H), cx = W / 2, base = H - R * 0.42, grow = 1 - (1 - Math.min(1, u * 2.3)) ** 2.4, thin = Math.max(0, (u - 0.5) / 0.5), lobes = Array.from({ length: 11 }, (_, i) => { const a = i * 2.4 + seed, q = Math.sqrt((i + 0.4) / 11); return { x: Math.cos(a) * q * R * 0.78 * grow, y: base - (0.18 + 0.72 * hash(i, seed, 51) * (1 - q * 0.55)) * R * grow - 8 * thin, r: R * (0.3 + 0.17 * hash(i, seed, 52)) * (0.35 + 0.65 * grow) }; });
   const warp = (x: number, y: number): [number, number] => [x + 13 * (fbm(x * 0.05 + 3, y * 0.06 + u * 2 + seed, 58) - 0.5), y + 11 * (fbm(x * 0.055 + 8, y * 0.05 + u * 3, 59 + seed) - 0.5)];
   const den = (x0: number, y0: number): number => { const [x, y] = warp(x0, y0); let d = -9; for (const l of lobes) d = Math.max(d, 1 - Math.hypot(x - l.x, (y - l.y) * 1.2) / l.r); return d + 0.95 * (fbm(x * 0.1 + seed * 3, (y + u * 30) * 0.12, 53 + seed) - 0.5) + 0.3 * (noise(x0 * 0.34, y0 * 0.34 + u * 9, 55) - 0.5) - 1.0 * thin * (0.4 + noise(x * 0.08, y * 0.1 + seed, 56)); };
-  for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
-    const x = X - cx, d = den(x, Y); if (d < 0) continue;
+  for (let Y0 = 0; Y0 < H; Y0++) for (let X = 0; X < W; X++) {
+    // (`flatter`: so much lower than it is broad)
+    const Y = base - (base - Y0) / flatter, x = X - cx, d = den(x, Y); if (d < 0) continue;
     const [wx, wy] = warp(x, Y), dl = den(x - 6, Y - 7) - den(x + 6, Y + 7), low = (Y - (base - R * 0.45)) / R, curl = fbm(wx * 0.13 + 20, (wy + u * 24) * 0.17, 60 + seed) - 0.5; let t = 2.7 - dl * 1.15 - 1.7 * low + 4.6 * curl; if (d < 0.1) t -= 0.9; if (u < 0.2) t += 1.8 * (1 - u / 0.2);
-    put(px, X, Y, ramp[Math.max(0, Math.min(6, Math.floor(t)))], d < 0.16 + 0.35 * thin ? 120 : 190);
+    put(px, X, Y0, ramp[Math.max(0, Math.min(6, Math.floor(t)))], d < 0.16 + 0.35 * thin ? 120 : 190);
   }
   return px;
 }

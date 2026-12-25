@@ -571,11 +571,19 @@ static func standing(P, p: Dictionary) -> void:
 				var far := Vector2(float(s["a"]), float(s["b"])).length() / WS.tile()
 				var fan := deg_to_rad(float(F["fan"]))
 				var key := "%d,%d" % [roundi((atan2(float(s["b"]), float(s["a"])) / fan + 0.5) * (float(F["lines"]) - 1.0)), roundi((far - 0.6) / float(F["step"]))]
-				# (five lines of it racing out, one spike after another, the last of each line the greatest)
+				# (a field of clean spikes that shoots up in a wave outward, leaning away from him: waist high near him, over the hero's head in its middle, no two beside one another alike; it breaks off from the near end)
 				var last := key.get_slice(",", 1) == "10"
+				var row := far / (0.6 + (float(F["steps"]) - 1.0) * float(F["step"]))
+				var odd := _h(float(s["a"]), float(s["b"]))
+				var tall := (28.0 + 50.0 * sin(PI * clampf(row * 0.86 + 0.02, 0.0, 1.0)) + (16.0 if last else 0.0)) * (0.78 + 0.42 * odd)
+				if odd < 0.2:
+					tall *= 0.55
+				so += Vector2(15.0 * (_h(float(s["b"]), 7.0) - 0.5), 9.0 * (_h(float(s["a"]), 9.0) - 0.5))
 				var up := minf(1.0, u / 0.08) if u < st else 1.0 - (u - st) / 0.25
 				var v := posmod(roundi(float(s["a"]) * 3.1 + float(s["b"]) * 5.3), 4)
-				S.thing("ice%d" % (4 if last else [1, 3, 1, 0][v]), 0 if way else 1, so, so.y, 1.0, up, (0.95 if last else 0.62 + 0.04 * far) + 0.12 * c01(1.0 - absf(u - 0.08) / 0.07))
+				var pic := clampi(roundi((tall - 30.0) / 12.0), 0, 4)
+				var side := (so - o).normalized().x
+				S.thing("spike%d" % pic, (0 if side < 0.0 else 1) if absf(side) > 0.5 else (2 if side < 0.0 else 3), so, so.y, 1.0, up, tall / (30.0 + 12.0 * pic) + 0.14 * c01(1.0 - absf(u - 0.08) / 0.07))
 				if not last:
 					continue
 				S.light(so, 120.0, "frost", 0.5 * up)
@@ -622,18 +630,18 @@ static func _ball(P, S, p: Dictionary, t: float, o: Vector2) -> void:
 		S.smoke(o + Vector2(0, -52), Vector2(60 + 130 * u, 46 + 80 * u), CLOUD, 1.0 - u, o.y + 4.0)
 		return
 	var sw := WS.orb_swell(t, float(p.get("bs", -1.0)))
-	var r := (30.0 + 26.0 * sw) * minf(1.0, 0.35 + t / 0.5)
+	var r := (40.0 + 15.0 * sw) * minf(1.0, 0.35 + t / 0.5)
 	var q := ball_at(p, t)
-	S.dim(o, (28.0 + 22.0 * sw) * minf(1.0, 0.4 + t), 0.5)
+	S.dim(o, (44.0 + 14.0 * sw) * minf(1.0, 0.4 + t), 0.62)
 	if t - float(p["d"]) < 0.2:
 		S.light(K.at(Vector2(p["b"], p["c"])), 330.0, "lightning", 1.3 * c01(1.0 - (t - float(p["d"])) / 0.2))
 	S.light(o, 150.0 + 90.0 * sw, "lightning", 0.8 + 0.12 * sin(P._clock * 21.0) + 0.3 * sw)
 	S.patch("light", q, Vector2(r, r) * 2.4, Color(K.LIGHT["lightning"], 0.4), 2)
-	S.thing("ball%d" % (1 if sw > 0.35 else 0), floori(P._clock * (10.0 + 6.0 * sw)) % 6, q, o.y + 7.0, 1.0, 1.0, r / (34.0 if sw > 0.35 else 30.0))
+	S.thing("ball%d" % (1 if sw > 0.35 else 0), floori(P._clock * (10.0 + 6.0 * sw)) % 5, q, o.y + 7.0, 1.0, 1.0, r / (49.0 if sw > 0.35 else 40.0))
 
 
 static func ball_at(p: Dictionary, t: float) -> Vector2:
-	return _o(p) + Vector2(0, -52.0 + 4.0 * sin(t * 3.0))
+	return _o(p) + Vector2(0, -76.0 + 4.0 * sin(t * 3.0))
 
 
 ## A trap: its seed flying to where it falls; its thorns laid open; a step too near, and it snaps over whoever is there, and stinks.
@@ -671,7 +679,11 @@ static func _thorn(P, S, p: Dictionary, t: float, o: Vector2, w: Vector2) -> voi
 	S.light(o, 110.0, "poison", 0.7 * a)
 	S.thing("pstone", 6, o, o.y - 30.0, a)
 	var R := float(WS.TU("spore")["cloud"]["r"]) * 44.0
-	_veils(S, o, R * (0.75 + 0.5 * c01(v * 4.0)), a * c01(v * 9.0), w.x + w.y)
+	S.soak(o, R * 1.1, Color("#8a9440"), 0.5 * a)
+	# (a torn body of it that stands up to the hero's shoulders, half behind, half before, open where the hero is)
+	S.patch("veil", o, Vector2(R * 1.5, R * 0.7), Color(fposmod(w.x * 0.37, 1.0), 0, 0, 0.8 * a))
+	S.cloud("own", "pcloud", clampi(floori(v * 8.0 + 0.7), 0, 7), o + Vector2(-R * 0.16, -2), o.y - 12.0, 1.0, R / 59.0)
+	S.cloud("own", "pcloud", clampi(floori(v * 8.0), 0, 7), o + Vector2(R * 0.1, 16), o.y + 18.0, 1.0, R / 62.0)
 
 
 ## CONTAGION'S CARPET: the sickness itself, over every place it has come to, by the very times its harm goes by.
@@ -1099,7 +1111,7 @@ static func _meld_stand(P, S, p: Dictionary, name: String, t: float, o: Vector2,
 				if kind == "frost":
 					for i in 4:
 						var q := a.lerp(b, (i + 0.9) / 4.4)
-						S.thing("ice%d" % (2 + i % 2), int(b.x > a.x) ^ (i % 2), q + Vector2(0, 7), q.y + 5.0, 1.0, 0.8 + 0.2 * sin(ck * 9.0 + i))
+						S.thing("spike%d" % (1 + i % 2), (1 if b.x > a.x else 0) if i % 2 else (3 if b.x > a.x else 2), q + Vector2(0, 7), q.y + 5.0, 1.0, 0.86 + 0.14 * sin(ck * 9.0 + i))
 				else:
 					S.flame("blast1", fposmod(ck, 0.6), b + Vector2(0, 8), b.y + 3.0, 0.7)
 		"blight":
@@ -1132,13 +1144,13 @@ static func _meld_stand(P, S, p: Dictionary, name: String, t: float, o: Vector2,
 				if boom < 0.0 and r > 2.0:
 					S.soak(q, r, ROTTEN, 0.8)
 					S.light(q, r * 1.2, "poison", 0.5)
-					_heap(P, S, q, r, 0.62, Color(1.08, 1.02, 0.66), 1.0, float(s["k"]), t)
+					_fume(P, S, q, r, float(s["k"]), "fumes", 1.0)
 				elif boom >= 0.0 and boom < 1.4:
 					S.soak(q, r, BURNT, 0.9 * c01((1.4 - boom) / 0.6))
 					S.light(q, 320.0, "fire", 1.15 * c01(1.0 - boom / 0.7))
 					# (the whole cloud is one ball of fire for a blink, and then smoke that goes up)
 					if boom < 0.34:
-						_heap(P, S, q, r * (1.0 + 0.5 * boom), 0.8 + boom, Color(1.6, 1.0, 0.4), 1.0, float(s["k"]), t)
+						_fume(P, S, q, r * (1.0 + 0.6 * boom), float(s["k"]), "fire", 1.0)
 					else:
 						for i in 6:
 							var v := boom - 0.34
@@ -1252,23 +1264,29 @@ static func _storm(S, mid: Vector2, t: float, a: float, hit: Array) -> void:
 			S.patch("light", o + Vector2(0, -44.0 * q[3]), Vector2(120, 74) * float(q[3]), Color(0.78, 0.74, 1.0, 1.1 * near), 0, mid.y - 200.0)
 
 
-## A HEAP OF CLOUD on the floor round `o`, `r` wide and `high` as high again: puffs rolling over one another, the hero always seen (they thin before him).
-static func _heap(P, S, o: Vector2, r: float, high: float, tint: Color, a: float, seed: float, t: float) -> void:
-	var n := clampi(roundi(r / 6.5), 4, 14)
+## ONE OF THE FUMES' CLOUDS round `o`, `r` wide: a few great billows of unequal size, small ones only at its rim, sulphur in the light, olive in its folds; its lee side torn to wisps that creep over the floor.
+static func _fume(P, S, o: Vector2, r: float, seed: float, of: String, a: float) -> void:
+	var way := 1.0 if _h(seed, 3.0) > 0.5 else -1.0
+	var ck: float = P._clock
+	var quick := 3.0 if of == "fumes" else 13.0
 	S.dim(o, r * 1.05, 0.45 * a)
-	for i in n:
-		var g := i * 2.39996 + seed
-		var e := sqrt((i + 0.4) / n)
-		var up := (1.0 - e) * r * high * 1.25
-		var q := o + Vector2(cos(g) * e * r * 0.66, sin(g) * e * r * 0.33 + 8.0)
-		var dark := 0.62 + 0.46 * c01(up / maxf(1.0, r * high * 0.9) + 0.35 * _h(i, seed)) if tint.g > tint.b * 1.2 else 0.9 + 0.1 * _h(i, seed)
-		var c := tint
-		if tint.r > 1.5:
-			# (fire: white-hot in its heart, dark red where it cools)
-			var hot := _h(i, seed + 5.0)
-			c = Color(1.6, 1.36, 0.62) if hot > 0.66 else (Color(1.5, 0.86, 0.26) if hot > 0.3 else Color(1.05, 0.42, 0.2))
-			dark = 1.0
-		S.thing("puff%d" % (i % 4), floori(P._clock * (3.5 if tint.r < 1.5 else 12.0) + i * 1.7) % 4, q + Vector2(0, -up), q.y, a * _veiled(S, q, up, r * 0.4), 1.0, clampf(r / 62.0, 0.4, 1.25) * (0.85 + 0.35 * _h(i, seed + 2.0)), 0, Color(c.r * dark, c.g * dark, c.b * dark))
+	if of == "fumes":
+		for i in 4:
+			var u := fposmod(ck * 0.22 + 0.25 * i + seed, 1.0)
+			var q := o + Vector2(-way * r * (0.75 + 0.95 * u), r * (0.34 * (i - 1.5) / 1.5))
+			if AF.inside(q, 7.9):
+				S.smoke(q + Vector2(0, -3), Vector2(r * (0.5 + 0.3 * u), 7.0 + 3.0 * _h(i, seed)), Color("#b0a648"), 0.85 * (1.0 - u) * a, q.y - 2.0)
+	# [across, down, up (shares of r), size, how lit]
+	var L := [[-0.12, -0.16, 0.34, 0.98, 1.08], [0.50, -0.04, 0.10, 0.74, 0.96], [-0.56, 0.06, 0.04, 0.62, 0.86], [0.10, 0.24, 0.02, 0.80, 0.98]]
+	for i in 7:
+		var g := TAU * (i + 0.7 * _h(i, seed + 4.0)) / 7.0
+		L.append([cos(g) * (0.86 + 0.16 * _h(i, seed + 5.0)), sin(g) * 0.42, 0.0, 0.2 + 0.16 * _h(i, seed + 6.0), 0.8 + 0.2 * _h(i, seed + 7.0)])
+	for i in L.size():
+		var b: Array = L[i]
+		var z: float = b[3] * (0.88 + 0.24 * _h(i, seed + 8.0))
+		var q := o + Vector2(way * float(b[0]) * r, float(b[1]) * r + 8.0)
+		var great := i < 4
+		S.cloud(of, "puff%d" % (4 + (i + int(seed)) % 2 if great else i % 4), floori(ck * quick + i * 1.3) % 4, q + Vector2(0, -float(b[2]) * r + 2.0 * sin(ck * 1.4 + i)), q.y, a, z * r / (52.0 if great else 34.0), b[4])
 
 
 ## Whether what stands at `q` would hide the hero.
@@ -1348,6 +1366,16 @@ static func _gale(P, S, o: Vector2, w: Vector2, mid: Vector2, R: float, E: float
 		else:
 			var z := 0.36 + 0.55 * _h(i, 24.0) * (0.45 if before else 1.0)
 			S.thing("puff%d" % (i % 4), floori(ck * 6.0 + i) % 4, q + Vector2(0, 4), q.y, on, 1.0, z, 0, Color(0.84, 0.94, 1.0))
+	# (against the curb drifts of unequal height, here and there, the curb seen between)
+	for i in 26:
+		var tall := _h(i, 61.0)
+		if tall < 0.36:
+			continue
+		var g := TAU * (i + 0.6 * _h(i, 62.0)) / 26.0
+		var q := K.at(Vector2(12, 12) + Vector2.from_angle(g) * 7.6)
+		if tall > 0.62:
+			S.thing("crest%d" % (i % 2), 0, q + Vector2(0, 3), q.y, on, 0.5 * on, 0.34 + 0.5 * (tall - 0.62))
+		S.thing("bank", i % 3, q + Vector2(0, 2), q.y + 0.5, on, 1.0, 0.5 + 0.5 * tall)
 	# (torn snow driven off it, along the floor)
 	for i in 26:
 		var g := TAU * _h(i, 1.0) + 0.3
@@ -1375,6 +1403,7 @@ static func _avalanche(P, S, p: Dictionary, lay: Dictionary, t: float, f: Vector
 	S.light(K.at(C + side * (R - safe * 0.5)), 120.0, "fire", 0.5 * c01(t / 0.4) * c01((float(p["dur"]) - 0.6 - t) / 0.5))
 	var front := float(A["front"]) - R
 	var tail := float(A["tail"]) - R
+	var way := (K.at(f) - K.at(Vector2.ZERO)).normalized()
 	if float(A["front"]) <= 0.0:
 		# (THE WARNING: snow dust and pebbles trickle over the rim and down its lane, more and more; its head shows over the rim)
 		for i in 44:
@@ -1422,9 +1451,9 @@ static func _avalanche(P, S, p: Dictionary, lay: Dictionary, t: float, f: Vector
 					continue
 				var o := K.at(b)
 				S.thing("crest%d" % (i % 2), floori(ck * 16.0 + i * 2) % 6, o, o.y, 1.0, 1.0, 0.92 + 0.2 * _h(i, 9.0))
-				S.smoke(K.at(b + f * 0.6) + Vector2(0, -8), Vector2(74, 22), SNOW, 0.95, o.y + 9.0)
+				S.streak(K.at(b + f * 0.7) + Vector2(0, -7), way, 130.0, 34.0)
 				if i % 2 == 0:
-					S.smoke(K.at(b + f * (1.3 + 0.5 * _h(i, 10.0))) + Vector2(0, -4), Vector2(56, 13), SNOW, 0.7, o.y + 6.0)
+					S.streak(K.at(b + f * (1.3 + 0.5 * _h(i, 10.0))) + Vector2(0, -4), way, 110.0, 18.0)
 		# WHERE IT COMES IN, over the far rim: the same tumbling head stands there and goes on pouring as long as it streams
 		for i in 13:
 			var q := -R * 0.94 + i * (R * 0.94 + edge - 0.7) / 12.0
@@ -1433,7 +1462,7 @@ static func _avalanche(P, S, p: Dictionary, lay: Dictionary, t: float, f: Vector
 				continue
 			var o := K.at(b)
 			S.thing("crest%d" % (i % 2), floori(ck * 13.0 + i * 2) % 6, o + Vector2(0, 6), o.y, 1.0, 1.0, 0.62 + 0.2 * _h(i, 52.0))
-			S.smoke(K.at(b + f * 0.8) + Vector2(0, -6), Vector2(78, 20), SNOW, 1.0, o.y + 8.0)
+			S.streak(K.at(b + f * 1.1) + Vector2(0, -3), way, 150.0, 34.0)
 		# BILLOWS in it, sunk to the half in what streams, tumbling along its run
 		for i in 26:
 			var q := -R + (R + edge - 0.7) * _h(i, 17.0)
@@ -1454,9 +1483,8 @@ static func _avalanche(P, S, p: Dictionary, lay: Dictionary, t: float, f: Vector
 			if s > front - 0.8 or s < tail + 0.4 or (b - hw).length() < 2.0:
 				continue
 			var o := K.at(b)
-			S.thing("rock%d" % [3, 1, 3, 0, 1][i], floori(t * 6.0 + i) % 5, o + Vector2(0, 2.0 - 3.0 * absf(sin(t * 7.0 + i))), o.y, 1.0, 0.62, 1.0, 0, Color(2.2, 2.3, 2.5))
-			S.thing("bank", i % 3, o + Vector2(0, 9), o.y + 8.0, 1.0, 1.0, 0.8)
-			S.smoke(K.at(b - f * 0.9) + Vector2(0, -6), Vector2(54, 15), SNOW, 0.95, o.y + 4.0)
+			S.thing("crag", i % 3, o + Vector2(0, 6.0 - 3.0 * absf(sin(t * 7.0 + i))), o.y, 1.0, 1.0, 1.0)
+			S.streak(K.at(b - f * 1.2) + Vector2(0, -2), way, 120.0, 22.0)
 	# THE BANK along the strip that is spared: knee high, there as soon as the snow has come so far
 	var L := sqrt(maxf(0.0, R * R - edge * edge)) - 0.3
 	for i in 15:
@@ -1472,9 +1500,9 @@ static func _avalanche(P, S, p: Dictionary, lay: Dictionary, t: float, f: Vector
 			var b := C + side * q + f * (sqrt(maxf(0.0, R * R - q * q)) + 0.15)
 			var u := fposmod(t * 1.6 + _h(i, 46.0), 1.0)
 			var o := K.at(b)
-			var way := (K.at(C + f) - K.at(C)) * 0.9 * u
+			var away := (K.at(C + f) - K.at(C)) * 0.9 * u
 			# (at the back it goes down behind the floor)
-			S.thing("puff%d" % (i % 4), floori(ck * 9.0 + i) % 4, o + way + Vector2(0, 230.0 * u * u), o.y - 60.0 if way.y < 0.0 else o.y + 40.0, (1.0 - u) * (0.0 if way.y < 0.0 and u > 0.35 else 1.0), 1.0, 0.75 * (1.0 - 0.4 * u), 0, Color(0.86, 0.94, 1.0))
+			S.thing("puff%d" % (i % 4), floori(ck * 9.0 + i) % 4, o + away + Vector2(0, 230.0 * u * u), o.y - 60.0 if away.y < 0.0 else o.y + 40.0, (1.0 - u) * (0.0 if away.y < 0.0 and u > 0.35 else 1.0), 1.0, 0.75 * (1.0 - 0.4 * u), 0, Color(0.86, 0.94, 1.0))
 
 
 # === OVER ALL ================================================================================================================================================
@@ -1505,19 +1533,40 @@ static func air(P, c: CanvasItem, p: Dictionary) -> void:
 		"scorch":
 			if t < 3.8:
 				_ash_wind(g, t, o)
+		"ice":
+			for z in WS.D()["ice"]["steps"]:
+				var u := t - float(z["t"]) - float(WS.A("FROST")["stand"])
+				if u > 0.0 and u < 0.4:
+					var q := K.at(WS.art_at(float(p["x"]), float(p["y"]), float(p["fx"]), float(p["fy"]), float(z["a"]), float(z["b"])))
+					if AF.inside(q, 7.75):
+						g.chips(q + Vector2(0, -14), u / 0.4, 7, 34.0, 20.0, float(z["a"]) + float(z["b"]), [K.FROST[1], K.FROST[2], K.FROST[3], K.FROST[4], K.FROST[4]])
 		"orb":
 			var life := float(WS.TU("bolt")["life"])
 			var q := ball_at(p, t)
 			var tk := _tick(P, 16.0)
+			var gone := t - float(p["d"])
 			if t < life:
-				pass
-			if t - float(p["d"]) < 0.16 and t < life:
-				g.bolt(q, K.at(Vector2(p["b"], p["c"])) + Vector2(0, -4), 9.0, tk * 3, 1)
-				g.sparks(K.at(Vector2(p["b"], p["c"])), (t - float(p["d"])) / 0.4, 16, 80.0, K.BOLT, float(p["d"]))
+				# (between its strikes it crackles, short and close to its skin, all round)
+				var r := 40.0 + 15.0 * WS.orb_swell(t, float(p.get("bs", -1.0)))
+				for i in 4:
+					var a := TAU * _h(tk + i * 5.0, 3.0)
+					var b := a + (0.5 + 0.8 * _h(tk + i, 4.0)) * (1.0 if i % 2 else -1.0)
+					g.bolt(q + Vector2.from_angle(a) * r * 0.98, q + Vector2.from_angle(b) * r * (1.05 + 0.32 * _h(tk + i, 5.0)), 1.6, tk * 7 + i, 0, 1.0, K.BOLT, 0.34)
+			if gone >= 0.0 and gone < 0.26 and t < life:
+				# (IT ZAPS: down into the stones, and from there over the floor to the very edge of what it strikes, no two of a length; a few up and out)
+				var to := K.at(Vector2(p["b"], p["c"]))
+				var k := 1.0 - 0.6 * gone / 0.26
+				g.bolt(q, to, 13.0 * k, tk * 3, 1)
+				_forks(g, to, float(AR.BALL["zap"]) * 45.25, 8, tk, 4.5 * k, 1.0)
+				for i in 4:
+					var a := -PI * (0.12 + 0.25 * i + 0.1 * _h(tk, i))
+					g.bolt(q + Vector2.from_angle(a) * 36.0, q + Vector2.from_angle(a) * (70.0 + 46.0 * _h(tk + i, 8.0)), 3.5 * k, tk * 5 + i, 1, 1.0, K.BOLT, 0.2)
+				g.sparks(to, gone / 0.4, 16, 80.0, K.BOLT, float(p["d"]))
 			var u := (t - life) / 0.4
 			if u >= 0.0 and u < 1.0:
 				# (it goes up in one trunk, and three strokes come down round where it hung)
 				g.bolt(q + Vector2(40, -860), q, 15.0 * (1.0 - u) + 1.0, tk * 11, 2, 1.0 - u * 0.5, K.BOLT, 0.055)
+				_forks(g, o, float(p.get("br", WS.TU("bolt")["burst"]["reach"])) * 45.25 * minf(1.0, u / 0.15), 13, tk, 9.0 * (1.0 - u), 1.0 - u * 0.4)
 				for i in 3:
 					var e := Vector2.from_angle(TAU * i / 3.0 + float(p["x"]))
 					var R := float(p.get("br", WS.TU("bolt")["burst"]["reach"])) * 45.0
@@ -1612,6 +1661,14 @@ static func air(P, c: CanvasItem, p: Dictionary) -> void:
 		"scald":
 			g.sparks(o + Vector2(0, -20), (t - float(WS.A("SCALD")["flash"])) / 0.6, 40, 170.0, K.FROST, 3.0)
 	g.flush(c)
+
+
+## Lightning over the floor out of `o` as far as `r` (canvas): `n` strokes round it, uneven, the longest to its very edge.
+static func _forks(g, o: Vector2, r: float, n: int, tk: int, w: float, k: float) -> void:
+	for i in n:
+		var a := TAU * (i + 0.7 * _h(tk + i, 11.0)) / n
+		var long := r * (1.0 if i % 3 == 0 else 0.62 + 0.36 * _h(tk + i, 12.0))
+		g.bolt(o, o + Vector2(cos(a), sin(a) * 0.5) * long, w * (0.7 + 0.5 * _h(i, 13.0)), tk * 13 + i * 3, 1, k, K.BOLT, 0.24)
 
 
 ## What burns behind a thing that flies.

@@ -71,6 +71,10 @@ static func shows(m, list: String, i: int) -> void:
 	if list == "death" and i > 81:
 		m.set_meta("drawn_on", Vector2(-99, -99))
 	# (the dead boar gone to ash on the wind: the round shade where it lay goes with it)
+	if list == "fall":
+		m.set_meta("own_ring", true)
+	elif m.has_meta("own_ring"):
+		m.remove_meta("own_ring")
 	if list == "fall" and i >= 98:
 		m.set_meta("drawn_on", Vector2(-99, -99))
 	elif list in ON_FOOT and list != "death" and m.cine == null and m.has_meta("drawn_on"):
