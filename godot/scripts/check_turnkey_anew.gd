@@ -295,7 +295,10 @@ func _page() -> void:
 		elif P[1] >= 0:
 			tk.h2._side = P[4]
 			tk.h2._start(tk, tk.h2.acts, P[1], h)
-			while tk.h2.act != null and float(tk.h2.act["t"]) < P[2] - 1e-4:
+			# (`--far=`: how far into its warning, 0.5 being the half of it)
+			var from: float = {"sign_key_down": 1.86, "sign_lock": 0.92}.get(P[0], 0.0)
+			var till: float = from + (P[2] - from) * 2.0 * float(M._arg("far")) if M._arg("far") != "" else P[2]
+			while tk.h2.act != null and float(tk.h2.act["t"]) < till - 1e-4:
 				_bare()
 				await _frame()
 		_bare()
@@ -307,6 +310,10 @@ func _page() -> void:
 			tk.visible = false
 			await RenderingServer.frame_post_draw
 			await _snap("without_" + P[0])
+			h.visible = false
+			await RenderingServer.frame_post_draw
+			await _snap("nobody_" + P[0])
+			h.visible = true
 			tk.visible = true
 			tree.paused = false
 		else:

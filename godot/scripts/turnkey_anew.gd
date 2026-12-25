@@ -204,11 +204,12 @@ static func _h(i: int, k: int) -> float:
 static func line(air: CanvasItem, a: Vector2, b: Vector2, k: float) -> void:
 	var v := (b - a).normalized().orthogonal()
 	var d := a.distance_to(b)
-	for s in [-1.0, 1.0]:
-		_line(air, a + v * 0.4 * s, b + v * (0.4 + 0.15 * d) * s, k)
+	# (the shade of the irons he whirls: chains, dark, that wander over one another; what burns in it burns on their links, late)
+	for q in [[-0.75, -0.4, 0.0], [0.7, 0.15, 2.1], [0.05, 0.8, 4.4]]:
+		_line(air, a + v * 0.4 * q[0], b + v * (0.4 + 0.15 * d) * q[1], k, q[2])
 
 
-static func _line(air: CanvasItem, a: Vector2, b: Vector2, k: float) -> void:
+static func _line(air: CanvasItem, a: Vector2, b: Vector2, k: float, odd := 0.0) -> void:
 	var A := Iso.to_screen(a.x, a.y)
 	var B := Iso.to_screen(b.x, b.y)
 	var full := A.distance_to(B)
@@ -216,7 +217,9 @@ static func _line(air: CanvasItem, a: Vector2, b: Vector2, k: float) -> void:
 		return
 	var u := (B - A) / full
 	var reach := full * clampf(k * 1.5, 0.0, 1.0)
-	var slack := (1.0 - smoothstep(0.35, 0.9, k)) * 9.0
+	var slack := (1.0 - 0.75 * smoothstep(0.35, 0.95, k)) * 10.0
+	var dark := Color(0.055, 0.03, 0.13)
+	var lit := smoothstep(0.35, 0.95, k)
 	# (a link lies on the floor: as long as the floor makes it that way, and as broad)
 	var W := Iso.to_screen(b.x - a.x, b.y - a.y).normalized()
 	var side_w: Vector2 = (b - a).normalized().rotated(PI / 2.0) * 0.13
@@ -229,8 +232,8 @@ static func _line(air: CanvasItem, a: Vector2, b: Vector2, k: float) -> void:
 	var n := int((reach - past) / step)
 	for i in n:
 		var d := past + (i + 0.5) * step
-		var off := v.normalized() * slack * sin(i * 0.62) * minf(1.0, i / 5.0)
-		var off1 := v.normalized() * slack * sin((i + 1) * 0.62) * minf(1.0, (i + 1) / 5.0)
+		var off := v.normalized() * slack * (sin(i * 0.62 + odd) + 0.35 * odd * sin(i * 0.23 + odd)) * minf(1.0, i / 5.0)
+		var off1 := v.normalized() * slack * (sin((i + 1) * 0.62 + odd) + 0.35 * odd * sin((i + 1) * 0.23 + odd)) * minf(1.0, (i + 1) / 5.0)
 		var c := A + u * d + off
 		var w := (W * step + off1 - off).normalized()
 		var fade := clampf((n - i) / 3.0, 0.35, 1.0)
@@ -241,14 +244,14 @@ static func _line(air: CanvasItem, a: Vector2, b: Vector2, k: float) -> void:
 			var under := PackedVector2Array()
 			for p in ring:
 				under.append(p + Vector2(0, 2))
-			air.draw_polyline(under, Color(0.05, 0.02, 0.1, 0.6 * fade), 3.0)
-			air.draw_polyline(ring, Color(PINK[1], 0.9 * fade), 3.0)
+			air.draw_polyline(under, Color(dark, 0.5 * fade), 3.0)
+			air.draw_polyline(ring, Color(dark, 0.85 * fade), 3.0)
 			# (its edge toward the light, thinner and hotter)
-			air.draw_polyline(ring.slice(0, 5) if v.y > 0.0 else ring.slice(4, 9), Color(hot, fade), 2.0)
+			air.draw_polyline(ring.slice(0, 5) if v.y > 0.0 else ring.slice(4, 9), Color(hot, fade * lit), 2.0)
 		else:
-			air.draw_line(c - w * step * 0.62 + Vector2(0, 2), c + w * step * 0.62 + Vector2(0, 2), Color(0.05, 0.02, 0.1, 0.6 * fade), 4.0)
-			air.draw_line(c - w * step * 0.62, c + w * step * 0.62, Color(PINK[1], fade), 4.0)
-			air.draw_line(c - w * step * 0.5 - Vector2(0, 1), c + w * step * 0.5 - Vector2(0, 1), Color(hot, fade), 2.0)
+			air.draw_line(c - w * step * 0.62 + Vector2(0, 2), c + w * step * 0.62 + Vector2(0, 2), Color(dark, 0.5 * fade), 4.0)
+			air.draw_line(c - w * step * 0.62, c + w * step * 0.62, Color(dark, 0.85 * fade), 4.0)
+			air.draw_line(c - w * step * 0.5 - Vector2(0, 1), c + w * step * 0.5 - Vector2(0, 1), Color(hot, fade * lit * 0.8), 2.0)
 
 
 ## THE KEY ON THE FLOOR, and a bar up through it: torn dust in the floor's own colours, low, gone in a third of a second, and a dozen chips of stone. `at` tiles, `t` seconds since.

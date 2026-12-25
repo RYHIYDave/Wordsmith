@@ -24,16 +24,18 @@ function floor(turn: number, hot: number): Px {
   b.fire = HOT;
   const stone = b.stuff({ ramp: STONE, gain: 1.3, lift: -0.1, whole: 4, edge: true, takes: 1 }), dark = b.stuff({ ramp: ramp7('#050510', '#050510', '#070716', '#090a1c', '#0b0c20', '#0b0c20', '#0b0c20'), takes: 0 });
   const fire = b.stuff({ ramp: HOT, takes: 0, glows: true, bold: 1.2, paint: (u, _v, tn) => Math.round(u) - tn });
-  const N = 44, wd = (j: number, r: number): number => { const h = hash(j % N, Math.round(r * 100), 9); return h < 0.16 ? 0 : h * 0.4 + 0.6; };
+  const N = 44, wd = (j: number, r: number): number => { const h = hash(j % N, Math.round(r * 100), 9); return h < 0.34 ? 0 : h * 0.6 + 0.4; };
   // (the bed: dark where the flags have come apart; its rim broken, never a clean round)
-  b.loft('bed', dark, [Array.from({ length: N }, (_, j) => P(1.6 + 0.12 * wd(j, 1.7), (j / N) * 360, 0.1)), Array.from({ length: N }, (_, j) => P(0.02, (j / N) * 360, 0.1))]);
+  b.loft('bed', dark, [Array.from({ length: N }, (_, j) => P(1.34 + 0.4 * hash(j, 5, 2) * wd(j, 1.7), (j / N) * 360, 0.1)), Array.from({ length: N }, (_, j) => P(0.02, (j / N) * 360, 0.1))]);
   const seam = (r0: number, r1x: number, t: number): void => { for (let j = 0; j < N; j++) { const r1 = r0 + (r1x - r0) * Math.min(wd(j, r0), wd(j + 1, r0)); if (r1 - r0 > 0.01) b.quad('seam', fire, P(r0, (j / N) * 360, 0.3), P(r1, (j / N) * 360, 0.3), P(r1, ((j + 1) / N) * 360, 0.3), P(r0, ((j + 1) / N) * 360, 0.3), 0, -1, [t, 0, t, 1]); } };
   const T = 1 + 4 * hot;
-  seam(1.61, 1.7, T - 2); seam(1.0, 1.13, T); seam(0.4, 0.52, T);
-  const ringOf = (name: string, r0: number, r1: number, n: number, g0: number, z: number): void => {
+  seam(1.0, 1.13, T); seam(0.4, 0.52, T);
+  const ringOf = (name: string, r0: number, r1x: number, n: number, g0: number, z: number): void => {
     for (let i = 0; i < n; i++) {
+      // (the outermost flags break off where they will: no round rim)
+      const r1 = r1x > 1.5 ? 1.36 + 0.36 * hash(i, 7, 5) : r1x;
       const a = g0 + (i / n) * 360 + 2.6 / r1, e = g0 + ((i + 1) / n) * 360 - 2.6 / r1, M = 5, lift = (z + ((i * 7) % 3) * 0.7) * Math.min(1, 0.2 + hot);
-      const arc = (r: number, h: number): V3[] => Array.from({ length: M + 1 }, (_, k) => P(r === r1 ? r1 - 0.09 * hash(i * 9 + k, n, 4) : r, a + ((e - a) * k) / M, h));
+      const arc = (r: number, h: number): V3[] => Array.from({ length: M + 1 }, (_, k) => P(r === r1 ? r1 - (r1x > 1.5 ? 0.22 : 0.09) * hash(i * 9 + k, n, 4) : r, a + ((e - a) * k) / M, h));
       b.loft(`${name}${i}`, stone, [arc(r1, 0.2), arc(r1, lift), arc(r0, lift), arc(r0, 0.2)], { open: true, dk: () => ((i * 5) % 4) * 0.035 - 0.04 });
       for (const g of [a, e]) b.quad(`${name}${i}`, stone, P(r0, g, 0.2), P(r1, g, 0.2), P(r1, g, lift), P(r0, g, lift));
       b.quad(`gap${name}${i}`, fire, P(r0, e, 0.35), P(r1, e, 0.35), P(r1, e + 5.2 / r1, 0.35), P(r0, e + 5.2 / r1, 0.35), 0, -1, [T - 1, 0, T - 1, 1]);

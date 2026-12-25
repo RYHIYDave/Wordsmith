@@ -93,7 +93,7 @@ func begun(his, r, h, c: Vector2, keyhole: Vector2, moments: Dictionary) -> void
 		node.position = Iso.to_screen(p.x, p.y)
 		r.stands.add_child(node)
 		var b := {"at": p, "node": node, "up": 0.0, "from": (SHUT - 0.1 if off < 15.0 else (NARROW - 0.1 if off < 35.0 else float(K["bars"]) + 0.14 * New._h(i, 31))),
-			"kind": i % int(_data["bar"]["n"]), "hits": 0, "cut": false, "i": i, "shake": 0.0}
+			"kind": i % int(_data["bar"]["n"]), "hits": 0, "cut": false, "i": i, "shake": 0.0, "peep": 0.0}
 		node.draw.connect(_draw_bar.bind(b))
 		_bars.append(b)
 	_light = [Iso.to_screen(at.x, at.y), 130.0, 0.1, Color("#ff6a50"), 0.06]
@@ -165,6 +165,9 @@ func _process(dt: float) -> void:
 			row.thuds.append({"at": b["at"], "t": 0.0})
 		b["up"] = up
 		b["shake"] = maxf(0.0, float(b["shake"]) - dt)
+		# (before they shoot they rattle in their holes, a finger high, then a hand: so one sees where the cage will stand)
+		var w := clampf((t - float(K["in"]) - 0.1 * New._h(b["i"], 33)) / (float(b["from"]) - float(K["in"])), 0.0, 1.0)
+		b["peep"] = (0.1 + 0.26 * w + 0.07 * absf(sin(t * (31.0 + 9.0 * New._h(b["i"], 34)) + b["i"] * 1.7)) * (0.4 + w)) if w > 0.0 and down < 0.0 else 0.0
 		b["node"].queue_redraw()
 	_light[2] = 0.55 * clampf((t - float(K["in"])) / 0.6, 0.1, 1.0) * (1.0 if down < 0.0 else 1.0 - clampf((t - down) / FADE, 0.0, 1.0))
 	_floor.queue_redraw()
@@ -286,7 +289,7 @@ func _draw_floor() -> void:
 
 
 func _draw_bar(b: Dictionary) -> void:
-	var up: float = b["up"]
+	var up: float = maxf(b["up"], b["peep"])
 	if up <= 0.0:
 		return
 	var B: Dictionary = _data["bar"]

@@ -28,10 +28,38 @@ vec2 flag_of(vec2 p) {
 	float r = floor(p.y / 0.5), s = texelFetch(shifts, ivec2(int(r) & 255, int(r) >> 8), 0).r * 0.5;
 	return vec2((floor((p.x + s) * 2.0) + 0.5) * 0.5 - s, (r + 0.5) * 0.5);
 }
+// WHAT HIS BLOWS DO TO THE FLOOR BEFORE THEY FALL (turnkey_sign.gd): by whole flags, never by a line. `sign`: him, which (1 his light draws in on what the key
+// will sweep; 2 a bolt shoots along under the stones; 3 they rattle where the irons will come), how far; `sign_way`: the way he faces, his side, seconds.
+uniform vec4 sign = vec4(0.0);
+uniform vec4 sign_way = vec4(1.0, 0.0, 1.0, 0.0);
+float rnd(vec2 c, float s) { return fract(sin(dot(floor(c * 4.0 + 0.5), vec2(12.9898, 78.233)) + s) * 43758.5453); }
+// (how far along the way of it the flag round `c` lies, 0 at him to 1; below 0: not of it)
+float struck(vec2 c) {
+	vec2 d = c - sign.xy;
+	float a = dot(d, sign_way.xy), b = dot(d, vec2(sign_way.y, -sign_way.x)), l = length(d);
+	if (sign.z < 1.5) return l < 2.04 && a > -0.1 * l - 0.16 ? clamp(0.5 + atan(b * sign_way.z, a) / 3.4, 0.0, 1.0) : -1.0;
+	if (sign.z < 2.5) return a > -0.15 && a < 2.3 && abs(b) < 0.98 ? clamp(a / 2.3, 0.0, 1.0) : -1.0;
+	return a > 0.2 && a < 8.2 && abs(b) < 0.55 + 0.15 * a ? clamp(a / 8.2, 0.0, 1.0) : -1.0;
+}
+// (how much of it a flag has by now: from him outward, no two at once, all of them by half the warning)
+float woken(vec2 c) {
+	float o = struck(c);
+	return o < 0.0 ? 0.0 : smoothstep(0.0, 0.16, sign.w * 2.4 - o * 0.8 - rnd(c, 1.0) * 0.2);
+}
+// (how many dots it is lifted out of its bed now)
+int lifted(vec2 c) {
+	if (sign.z < 1.5) return 0;
+	float w = woken(c);
+	if (w <= 0.0) return 0;
+	float most = sign.z < 2.5 ? 3.0 + 4.0 * sign.w : 1.0 + 3.0 * sign.w, shake = sin(sign_way.w * (38.0 + 14.0 * rnd(c, 2.0)) + 6.28 * rnd(c, 3.0));
+	return int(clamp(w * most * (0.35 + 0.65 * rnd(c, 4.0)) + shake * (0.6 + 0.9 * sign.w) + 0.5, 0.0, 7.0));
+}
 int lamped(int n, vec3 p, vec2 c, float turned) {
 	if (lamp.w <= 0.02 || n == 0) return n;
 	float d = length(vec3(lamp.xy - c, (lamp.z - p.z) * 0.5));
 	float k = lamp.w * 1.36 * (1.0 - d / reach) * turned;
+	// (drawn in on what he will sweep: there it burns, all round it goes dark)
+	if (sign.z > 0.5 && sign.z < 1.5 && p.z < 0.01) { float w = woken(c); k = mix(k * (1.0 - 0.85 * smoothstep(0.1, 0.6, sign.w)), 0.62 + 0.3 * sign.w, w); if (w > 0.4) return int(texelFetch(steps, ivec2(n, k > 0.75 ? 3 : 2), 0).r * 255.0 + 0.5); }
 	if (k <= 0.0) return n;
 	// (his shade, the hero's, a warder's: where the way from here to the flame goes through one of them)
 	vec2 w = lamp.xy - p.xy;
@@ -114,8 +142,7 @@ func _materials() -> void:
 	for i in 512:
 		shifts.set_pixel(i & 255, i >> 8, Color(_h2(i, 3, 62), 0, 0))
 	var sh := ImageTexture.create_from_image(shifts)
-	var g := NUMBERS.replace("void fragment() {", LIT + "varying vec2 at;\nvoid vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }\nvoid fragment() {") \
-			.replace("	COLOR = n == 0", "	vec2 p = tile_of(floor(at) + 0.5);\n	n = lamped(n, vec3(p, 0.0), flag_of(p), 1.0);\n	COLOR = n == 0")
+	var g := NUMBERS.get_slice("void fragment() {", 0) + LIT + GROUND
 	# (what stands: each dot is as deep as its piece stands, so it is known how high it is)
 	var s: String = (_stand_mat.shader.code as String).replace("void vertex() {", LIT + "void vertex() {") \
 			.replace("	COLOR = vec4(texelFetch(tones", "	if (live == 0) { vec2 e = floor(at) + 0.5; vec3 p = vec3(tile_of(vec2(e.x, deep)), (deep - e.y) / 39.2); if (p.z > -0.05) n = lamped(n, p, p.xy, 0.85); }\n	COLOR = vec4(texelFetch(tones")
@@ -140,6 +167,43 @@ static func _i32(v: int) -> int:
 
 
 ## (a tone less, tried, and it lay under him like a brown rug)
+## The ground's own dot: its number, looked up in the lantern's light; and where a blow is coming, its flag risen out of its bed, what lies under it seen in the joints.
+const GROUND := """
+varying vec2 at;
+void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
+void fragment() {
+	vec2 e = floor(at) + 0.5, p = tile_of(e), c = flag_of(p), uv = UV;
+	bool near = sign.z > 0.5 && length(p - sign.xy) < (sign.z > 2.5 ? 9.0 : 3.2), side = false;
+	if (near && sign.z > 1.5) {
+		for (int q = 7; q >= 0; q--) {
+			vec2 p1 = tile_of(e + vec2(0.0, float(q))), c1 = flag_of(p1);
+			int up = lifted(c1);
+			if (up >= q && (up > 0 || q == 0)) { side = up > q; p = p1; c = c1; uv.y = min(UV.y + float(q) * TEXTURE_PIXEL_SIZE.y, 1.0 - 0.5 * TEXTURE_PIXEL_SIZE.y); break; }
+		}
+	}
+	int n = int(texture(TEXTURE, uv).r * 255.0 + 0.5);
+	n = lamped(n, vec3(p, 0.0), c, 1.0);
+	vec4 o = n == 0 ? vec4(0.0) : vec4(texelFetch(tones, ivec2(n, 0), 0).rgb, 1.0);
+	if (near && n > 0) {
+		float w = woken(c);
+		if (side) o.rgb = o.rgb * 0.38;
+		else if (w > 0.0 && sign.z > 1.5) o.rgb *= 1.0 + 0.3 * w;
+		// (his light all on the stones he will sweep, and none left for those about them: by whole flags, farther out one here, one there)
+		else if (sign.z < 1.5) o.rgb *= w > 0.4 ? vec3(1.0) + vec3(0.28, 0.24, 0.16) * smoothstep(0.1, 0.6, sign.w) : vec3(1.0 - (0.2 + 0.16 * rnd(c, 10.0)) * smoothstep(0.1, 0.5, sign.w) * step(length(c - sign.xy), 1.7 + 1.5 * rnd(c, 9.0)));
+		// (in the joints between two such flags, never along the last of them: something burns down there, pink, and gold before it comes; broken, no two alike)
+		vec2 f = p - c;
+		float jx = 0.25 - abs(f.x), jy = 0.25 - abs(f.y), wide = 0.03 + 0.035 * sign.w;
+		if (w > 0.3 && min(jx, jy) < wide * (0.4 + 0.9 * rnd(floor(e / 5.0), 7.0))) {
+			vec2 c2 = flag_of(p + (jx < jy ? vec2(sign.x * 0.0 + (f.x > 0.0 ? 0.09 : -0.09), 0.0) : vec2(0.0, f.y > 0.0 ? 0.09 : -0.09)));
+			if (woken(c2) > 0.3 && rnd(c + c2, 5.0) < 0.35 + 0.6 * sign.w && rnd(floor(e / 3.0), 6.0) > 0.16) {
+				float h = sign.w + 0.18 * (rnd(c + c2, 8.0) - 0.5);
+				o.rgb = h > 0.92 ? vec3(1.0, 0.95, 0.68) : h > 0.78 ? vec3(1.0, 0.60, 0.38) : h > 0.5 ? vec3(1.0, 0.31, 0.54) : h > 0.28 ? vec3(0.753, 0.125, 0.416) : vec3(0.478, 0.063, 0.345);
+			}
+		}
+	}
+	COLOR = o;
+}
+"""
 const LIFTS := [[], [1, 1, 2, 3, 4, 5, 6, 7, 7], [2, 2, 3, 3, 4, 5, 6, 7, 8], [3, 3, 4, 4, 5, 6, 7, 8, 8]]
 ## Every number of the place in the lantern's light: row 0, in somebody's shade; 1 to 3, the light's three steps, the furthest first.
 static func _steps(rows: Array) -> Image:
@@ -182,7 +246,16 @@ func _lantern() -> void:
 	lamp = L
 	while who.size() < 8:
 		who.append(Vector4.ZERO)
+	# (what his next blow does to the floor)
+	var s1 := Vector4.ZERO
+	var s2 := Vector4(1, 0, 1, _t)
+	var told = _tk.h2.get("_sign") if _tk != null and not _tk.dead and _tk.h2 != null else null
+	if told != null and is_instance_valid(told) and told.what != "":
+		s1 = Vector4(_tk.world.x, _tk.world.y, {"round": 1.0, "down": 2.0, "irons": 3.0}[told.what], told.k)
+		s2 = Vector4(_tk.face.x, _tk.face.y, told.way, fposmod(_t, 60.0))
 	for q in [_ground_mat, _stand_mat]:
+		q.set_shader_parameter("sign", s1)
+		q.set_shader_parameter("sign_way", s2)
 		q.set_shader_parameter("lamp", L)
 		q.set_shader_parameter("body", who)
 
