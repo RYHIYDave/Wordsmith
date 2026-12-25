@@ -114,13 +114,13 @@ void fragment() {
 	int row = 0;
 	float off = 0.0, ao = 1.0;
 	if (what > 0.25) {
-		// (a sucker: its lit rim, a dark ring within it, its dish, a dark pit in the middle)
-		bool pit = what > 0.88, dish = what > 0.62;
-		row = dish ? 4 : 3;
-		off = (h(floor(vec2(along * 260.0, round_.y * 9.0))) - 0.5) * 0.24 + (pit ? -0.20 : dish ? 0.02 : 0.40);
-		ao = pit ? 0.60 : dish ? 0.80 : 0.95;
+		// (a sucker is of his own flesh: a thick rim, its wall, a dish; the grain of his hide in it)
+		row = 2;
+		off = texelFetch(hide, ivec2(int(fract(along * 7.0) * 1023.5), int(fract(round_.y * 0.31 + 0.52) * 383.99)), 0).g * 2.0 - 1.0;
+		off = off * 0.6;
+		ao = what > 0.75 ? 0.80 : 0.95;
 	} else {
-		vec3 T = texelFetch(hide, ivec2(int(along * 1023.5), int(fract(atan(round_.y, round_.x) / 6.2831853 + 0.5) * 255.99)), 0).rgb;
+		vec3 T = texelFetch(hide, ivec2(int(along * 1023.5), int(fract(atan(round_.y, round_.x) / 6.2831853 + 0.5) * 383.99)), 0).rgb;
 		row = int(T.r * 255.0) / 16;
 		off = T.g * 2.0 - 1.0;
 		ao = T.b;
@@ -139,11 +139,14 @@ void fragment() {
 	float v = 0.10 + 0.62 * k * (0.45 + 0.55 * ao) + 0.13 * ao + 0.44 * off * (0.5 + 0.5 * min(1.0, k + g)) + 0.16 * inside * (0.6 + 0.4 * N.y);
 	int zone = g > 0.70 ? 3 : g > 0.48 ? 2 : g > 0.16 ? 1 : 0;
 	int tone = clamp(int(v * 9.0) + zone, 0, 8);
-	// (a sucker is a ring, whatever light is on it: its rim light all the way round, its dish dim, a dimmer one in it; never a black hole, it would be an eye)
-	if (what > 0.25) tone = what > 0.88 ? clamp(tone, 2, 3) : what > 0.62 ? clamp(tone, 3, 4) : clamp(tone, 5, 7);
+	// (whatever light is on him, a sucker is round: light on its rim from the upper left, a dark line down its wall, its dish between)
+	if (what > 0.25) {
+		float up_ = dot(N, normalize(vec3(-0.62, 0.60, 0.50)));
+		tone = what > 0.75 ? clamp(int(3.1 + 2.4 * off + float(zone) * 0.5), 1, 5) : what < 0.40 ? 0 : clamp(int(3.4 + 4.4 * up_ + 2.4 * off + float(zone) * 0.4), 0, 8);
+	}
 	vec3 c = texelFetch(inks, ivec2(zone * 9 + tone, ink + row), 0).rgb;
 	// (wet light: a few single dots of the skin's own lightest tone; the tongue is dull)
-	bool few = h(floor(vec2(along * 700.0, atan(round_.y, round_.x) * 38.0))) > 0.80;
+	bool few = h(floor(vec2(along * 700.0, atan(round_.y, round_.x) * 38.0))) > 0.955;
 	if (few && what < 0.25 && wet > 0.5 && (shine > 0.42 || (inside < 0.5 && zone < 2 && k > 0.25 && dot(N, SUNCAM) > 0.9915))) c = texelFetch(inks, ivec2(zone * 9 + 8, ink + row), 0).rgb;
 	// WATER RUNS OFF IT as it comes up: along it, down from its end, in narrow torn threads
 	if (run > 0.0 && flip < 0.5 && inside < 0.5) {

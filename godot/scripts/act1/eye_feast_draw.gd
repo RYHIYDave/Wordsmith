@@ -848,7 +848,13 @@ static func _light(dt: float) -> void:
 			w = 0.05 * float(G["f"].lit)
 			var r_: Vector2 = G["f"].mv["root"]
 			L = Vector4(W(r_.x, r_.y).x, 26.0, W(r_.x, r_.y).z + 96.0, L.w)
-		if him != null and him.visible and him.own != null and not G.get("inside", false):
+		if G["f"].mode == "swallow" and not G["f"].isle.is_empty():
+			# (his jaws come up round the last of the stone: the light out of his throat on teeth, stone and hero, till they shut)
+			var shuts_ := float(Feast.CLOSE["rise"]) + float(Feast.CLOSE["shut"])
+			w = 0.48 * sm(0.0, 0.5, G["f"].ph_t) * (1.0 - sm(shuts_ * 0.74, shuts_ * 0.96, G["f"].ph_t))
+			var c_ := W(G["f"].isle["u"], G["f"].isle["v"])
+			L = Vector4(c_.x, 74.0, c_.z - 26.0, L.w)
+		elif him != null and him.visible and him.own != null and not G.get("inside", false):
 			w = float(THROAT.get(G.get("him_g", ""), 0.0))
 			if w > 0.0:
 				var at: Vector3 = him.own.get_shader_parameter("at")
@@ -1035,7 +1041,7 @@ static func _rakes(f, M: Dictionary, t: float, dt: float) -> void:
 			var root := W((-2.4 if f.side < 0 else 19.4), 1.2 if i == 0 else 9.7, -120.0 - 160.0 * gone2)
 			var up := W((-1.9 if f.side < 0 else 18.9), 1.0 if i == 0 else 10.0, 46.0 - 160.0 * gone2)
 			var Q := [root, up, W(lerpf(home, u, 0.45), edge, 27.0 + lift * 0.3 - 100.0 * gone2), W(u, lerpf(edge, into, 0.12), 24.0 + lift * 0.5 - 100.0 * gone2), W(u - s * 1.1 * hook, lerpf(edge, into, 0.62), 15.0 + lift * 0.4 - 90.0 * gone2), W(u + s * 0.5 * hook, into, 11.0 + lift * 0.2 - 90.0 * gone2)]
-			_strung("rake%d" % i, Q, [40.0, 38.0, 31.0, 23.0, 14.0, 5.0])
+			_strung("rake%d" % i, Q, [40.0, 38.0, 31.0, 23.0, 14.0, 5.0], (1.0 if f.side < 0 else -1.0) * (1.0 if i == 0 else -1.0))
 	if M.get("jam", false) and t >= shuts and t < over:
 		# (what lay on the stone stands in his jaws; the eye bare)
 		var w := {"wagon": 0, "ram": 1, "mast": 2}
@@ -1049,7 +1055,7 @@ static func _rakes(f, M: Dictionary, t: float, dt: float) -> void:
 
 
 ## A limb strung through places: rounded between them, its under side down.
-static func _strung(name: String, Q: Array, r: Array) -> void:
+static func _strung(name: String, Q: Array, r: Array, inner := 1.0) -> void:
 	var L := limb(name, "arm")
 	var P := PackedVector3Array()
 	var R := PackedFloat32Array()
@@ -1071,7 +1077,12 @@ static func _strung(name: String, Q: Array, r: Array) -> void:
 		var k := mini(n - 1, int(g))
 		P[i] = (Q[k] as Vector3).cubic_interpolate(Q[k + 1], Q[maxi(0, k - 1)], Q[mini(n, k + 2)], g - k)
 		R[i] = lerpf(r[k], r[k + 1], g - k)
-		U[i] = Vector3(0, -1, 0.12)
+		# (its suckers on the inner side of its bend, in line with it, turned a little to us: along the far edge one sees them, of the near arm one sees the back)
+		var w: Vector3 = (Q[mini(n, k + 1)] as Vector3) - (Q[k] as Vector3)
+		U[i] = Vector3(-w.z * inner, 0.0, w.x * inner).normalized() + Vector3(0, -0.45, 0.0)
+	for t in 3:
+		for i in range(1, N - 1):
+			U[i] = (U[i - 1] + U[i] * 2.0 + U[i + 1]) * 0.25
 	lay(L, P, R, U)
 
 
@@ -1189,7 +1200,8 @@ static func _the_arm(f, M: Dictionary, t: float) -> void:
 		# (fallen, it does not turn about itself on the way from the water to the stone: its under side stays under it)
 		U[i] = Vector3(way.x * w.y, -flat, way.y * w.y + 1.9 * clampf(w.y, 0.0, 1.0) * (1.0 - fallen_))
 		# (in its bow it turns its inner side to us: the row of its suckers from the water up; on the stone they lie under it. It turns slowly, over half its length)
-		U[i] = U[i].lerp(Vector3(way.x * 0.24, 0.0, 1.0), fallen_ * (1.0 - sm(0.20, 0.50, s)))
+		var to_us := 1.0 if way.x >= 0.0 else -1.0
+		U[i] = U[i].lerp(Vector3(-w.z * to_us, -0.35, w.x * to_us + 0.25 * absf(w.y)), fallen_)
 	lay(L, P, R, U)
 	G["arm"] = P
 	var age := t - float(Feast.ARM["hit"])

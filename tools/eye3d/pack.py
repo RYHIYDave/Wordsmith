@@ -17,6 +17,7 @@ def one(raw,n,S):
     for k in (15,8): ink.MERGE.pop(k,0)
     if r is STONE: ink.MERGE.update({15:5,8:7})
     if 'melts' in S: goo(z,n)
+    if 'part' in S: under(z)
     if 'tilt' in S:                 # (moss on the half that is under last; the other bare)
         H,W=z['id'].shape; g=ni.gaussian_filter(np.random.default_rng(9).normal(size=(H,W)),(7,5)); g/=g.std(); xx=np.arange(W)[None]+z['box'][0]; up=xx<-10+.0*g; i=z['id']; z['id']=np.where((i==2)&~up,1,np.where((i==1)&up&(g>.45),2,i))
     k,q=paint(z,r)
@@ -25,6 +26,21 @@ def one(raw,n,S):
     else:
         fr=np.nan_to_num(y,nan=99)<part-(0 if 'part' in S else 0); near=ni.binary_dilation(fr)&~z['al']; back=ni.binary_dilation(z['al']&~fr)&~z['al']; L=[np.where((z['al']&~fr)|(back&~near),k,0),np.where(fr|near,k,0)]
     return [crop(a,half(q,a>0),z['box']) for a in L]
+def under(z):
+    """HIS JAWS COMING UP ROUND THE LAST OF THE STONE are seen from above: the same beast, not a paler one. Little evening on him, his hide wet, bottle green, deep folds running down
+    it, few rags of moss, his small eyes sunk under their lids"""
+    i=z['id'].astype(int); H,W=i.shape; b=z['box']; yy,xx=np.mgrid[:H,:W]; r=np.random.default_rng(31)
+    def cloud(sy,sx,k): q=np.random.default_rng(k).normal(size=(1300,1700)); q=ni.gaussian_filter(q,(sy,sx),mode='wrap'); q/=q.std(); return q[(yy+int(b[1])+900)%1300,(xx+int(b[0])+850)%1700]
+    skin=np.isin(i,(1,2,3)); bend=(7*cloud(40,20,1)).astype(int); f=np.random.default_rng(2).normal(size=(1300,1700)); f=ni.gaussian_filter(f,(26,5.2),mode='wrap'); f/=f.std(); col=(xx+bend+int(b[0])+850)%1700; row_=(yy+int(b[1])+900)%1300; f=f[row_,col]
+    clump=.55*cloud(4.5,3.4,11)+.45*cloud(11,8,12)+.30*cloud(1.6,1.4,13); there=np.clip(.55+.9*cloud(24,15,14),0,1); groove=np.clip((-f-.35)/.8,0,1)*there; ridge=np.clip((f-.5)/.8,0,1)*there; rag=cloud(5,3.2,7)+.8*cloud(16,12,8); i=np.where((i==2)&(rag<1.15),1,np.where(i==3,1,i))
+    # (his small eyes: the upper third of each is lid, and the lid's shade under it)
+    e,n_=ni.label(np.isin(i,(12,13,14)))
+    for k,sl in enumerate(ni.find_objects(e)):
+        h=sl[0].stop-sl[0].start
+        if h<4 or h>60: continue
+        m=e[sl]==k+1; y=np.arange(h)[:,None]; w=m.shape[1]; arch=h*(.44-.16*np.abs((np.arange(w)[None]+.5)/w*2-1)); lid=m&(y<arch); sh=m&(y>=arch)&(y<arch+max(2,h*.20)); q=i[sl]; q[lid]=1; z['off'][sl]=np.where(lid,np.where(y>arch-2,-1.,.35),np.where(sh,z['off'][sl]-.9,z['off'][sl]-.22)); 
+    lidded=ni.binary_dilation(np.isin(i,(12,13,14)),iterations=3)
+    skin=np.isin(i,(1,2)); z['key']=np.where(skin,z['key']*.78,z['key']*.62); z['off']=np.where(skin&~lidded,np.clip(z['off']*1.25-1.0*groove+.40*ridge+.26*clump-.13,-1,1),z['off']); z['id']=i
 def goo(z,n):
     """the more he melts the more of his hide is slime and wet moss"""
     g=(int(n[1:])/15)**1.1; H,W=z['id'].shape; r=np.random.default_rng(5); a=ni.gaussian_filter(r.normal(size=(700,1100)),(9,3)); a/=a.std(); b=z['box']; a=np.roll(a,(300+0*b[1],550+0*b[0]),(0,1)); a=a[(np.arange(H)+b[1]+600)%700][:,(np.arange(W)+b[0]+500)%1100]; m=np.isin(z['id'],(1,3,4,5)); t=2.6-1.75*g; z['id']=np.where(m&(a>t),20,np.where(m&(a>t-.8),2,z['id']))
