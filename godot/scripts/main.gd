@@ -1412,6 +1412,9 @@ func _ready() -> void:
 		preload("res://scripts/hold_list.gd").ON = _arg("holdlist") == "1"
 	if _arg("deadanew") != "":
 		preload("res://scripts/act1/dead2.gd").DEAD_ANEW = _arg("deadanew") == "1"
+	# (THE OSSUARY GOLEM'S SKELETON HURL, act1/golem_hurl.gd GOLEM_HURL, off: `--golemhurl=1` for a run, with `--deadanew=1`)
+	if _arg("golemhurl") != "":
+		preload("res://scripts/act1/golem_hurl.gd").GOLEM_HURL = _arg("golemhurl") == "1"
 	# (FLOOR 6'S UNFINISHED MADE AGAIN, act1/unfinished.gd UF2: `--uf2=1` for its films, set before any floor is laid)
 	if _arg("uf2") == "1":
 		preload("res://scripts/act1/unfinished.gd").UF2 = true
@@ -5502,7 +5505,7 @@ func _fw_line(name: String, line: String, ok: bool) -> void:
 const ANEW_CHECKS := {"chiefanew": "check_chief_anew", "eyeanew": "check_eye_anew", "eyefeast": "check_eye_feast", "halls": "check_halls", "bosslife": "check_boss_life", "wsbossanew": "check_wsboss_anew", "cantorfights": "check_cantor_fight", "staganew": "check_stag_anew", "crierfight": "check_crier_fight", "cantoranew": "check_cantor_anew", "crieranew": "check_crier_anew", "ratkingking": "check_ratking_king",
 	"ratkingdeadly": "check_ratking_deadly", "ratkingmoves": "check_ratking_moves", "physiciananew": "check_physician_anew", "censoranew": "check_censor_anew", "physicianfight": "check_physician_fight",
 	"physiciandeadly": "check_physician_deadly", "princessfight": "check_princess_fight", "princessdeadly": "check_princess_deadly", "princessanew": "check_princess_anew", "princeanew": "check_prince_anew", "gqueenanew": "check_gqueen_anew", "queenanew": "check_queen_anew",
-	"stokeranew": "check_stoker_anew", "gqueenfight": "check_gqueen_fight", "gqueendeadly": "check_gqueen_deadly", "gkinganew": "check_gking_anew", "wolfanew": "check_wolf_anew", "mothanew": "check_moth_anew", "arrivals": "check_arrivals", "citysmall": "check_city_small",
+	"stokeranew": "check_stoker_anew", "gqueenfight": "check_gqueen_fight", "gqueendeadly": "check_gqueen_deadly", "gkinganew": "check_gking_anew", "wolfanew": "check_wolf_anew", "mothanew": "check_moth_anew", "arrivals": "check_arrivals", "citysmall": "check_city_small", "hushedfaces": "check_hushed",
 	"palacesmall": "check_palace_small", "lineup": "check_line_up", "citytwo": "check_city_two", "smalltrolls": "check_small_trolls", "mountaintwo": "check_mountain_two", "golemright": "check_golem_right", "dancersanew": "check_dancers_anew", "palaceguards": "check_palace_guards", "smallanew": "check_small_anew", "turnkeyanew": "check_turnkey_anew", "sameoff": "check_same_off", "anew": "check_anew",
 	"pairpainted": "check_pair_anew"}
 
@@ -5973,8 +5976,24 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/film_pages.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	if _arg("only") == "nunfilm":
+		await load("res://scripts/film_nun.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "bossend":
+		await load("res://scripts/check_boss_end.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "gunslingerfilm":
+		await load("res://scripts/film_gunslinger.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "queenfilm":
 		await load("res://scripts/film_queen.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "twoholds":
+		await load("res://scripts/film_two_holds.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") in ["gladtwo", "gladfilm"]:
@@ -6413,6 +6432,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await load("res://scripts/check_new_floor.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (FLOORS WITH NOBODY ON THEM, to lay drawn pictures on: check_bare_floors.gd, --floors=2,4,18)
+	if _arg("only") == "barefloors":
+		await load("res://scripts/check_bare_floors.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE PRISON'S FLOORS OPENED UP: check_open_rooms.gd, with --openrooms=1 [--film=1])
 	if _arg("only") == "openrooms":
 		await load("res://scripts/check_open_rooms.gd").new().run(self, hero, dir)
@@ -6806,6 +6830,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE TOWN'S OTHER SERVICES: the stranger's gamble, the stash, the Lexicon: check_services.gd)
 	if _arg("only") == "services":
 		await preload("res://scripts/check_services.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE STRANGER'S CARDS PAGE AND THE BRAWLER'S NAME, by touch: check_friday_mends.gd)
+	if _arg("only") == "fridaymends":
+		await preload("res://scripts/check_friday_mends.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE VENDORS' NEW STOCK, loot.gd VENDOR_REFRESH: check_vendors.gd)

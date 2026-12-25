@@ -171,7 +171,7 @@ func _burn(kind: String, dir: String) -> void:
 	var c := await _to(kind)
 	var all := []
 	for i in 3:
-		all.append(_call(kind, c + [Vector2(-1.9, 0.6), Vector2(0.4, -2.0), Vector2(1.9, 0.9)][i], i, Vector2(1, 0)))
+		all.append(_call(kind, c + [Vector2(-0.6, 3.0), Vector2(1.6, -1.8), Vector2(2.6, 0.9)][i], i, Vector2(1, 0)))
 	for i in 50:
 		for k in 3:
 			var m = all[k]
@@ -316,7 +316,7 @@ func _keep() -> void:
 
 
 ## [how many, asleep so long, they come till, he fights till, how far off the first of them is, and the rest]
-const ACTS := {"guard": [9, 1.3, 7.0, 11.5, 3.4, 5.2], "dredger": [6, 1.2, 6.4, 10.4, 3.2, 5.0], "carter": [6, 1.2, 6.4, 10.4, 3.2, 5.0], "orderly": [6, 1.2, 6.6, 10.6, 4.6, 5.4], "bookwarden": [7, 1.2, 6.8, 11.2, 3.0, 5.2]}
+const ACTS := {"hound": [4, 1.1, 4.9, 8.4, 2.4, 4.0], "guard": [9, 1.3, 7.0, 11.5, 3.4, 5.2], "dredger": [6, 1.2, 6.4, 10.4, 3.2, 5.0], "carter": [6, 1.2, 6.4, 10.4, 3.2, 5.0], "orderly": [6, 1.2, 6.6, 10.6, 4.6, 5.4], "bookwarden": [7, 1.2, 6.8, 11.2, 3.0, 5.2]}
 
 
 ## (asleep where it was laid, whatever its rules made of it this frame, and drawn so)
@@ -372,8 +372,24 @@ func _film(who: PackedStringArray) -> void:
 	for k in who:
 		var A: Array = ACTS[k]
 		var c := await _to(k)
+		# (`--bare=1`: the picture alone, without the buttons, the quest, the place's name and the bells' clock)
+		if _arg("bare") == "1":
+			for x in [M._hud, M._mini]:
+				if x != null:
+					x.visible = false
 		if AT[k] == "floor15":
 			c = await _dim(c)
+		if k == "hound":
+			# (off the dark mark in that court's paving, which beside a hound looks like a shadow left behind)
+			for off in [Vector2(-7, 7), Vector2(-6, 5), Vector2(-5, 5), Vector2(-4, 4), Vector2(7, 0), Vector2(5, 0)]:
+				var all_fit := true
+				for q in 8:
+					var e: Vector2 = c + off + Vector2.from_angle(q * PI / 4.0) * 3.0
+					all_fit = all_fit and M.map.fits(e.x, e.y, 0.4)
+				if all_fit:
+					print("MOVED ", off)
+					c += off
+					break
 		h.world = c + Vector2(2.2, 2.2) if M.map.fits(c.x + 2.2, c.y + 2.2, 0.4) else c
 		h.max_life = 9000.0
 		h.life = h.max_life
@@ -393,7 +409,7 @@ func _film(who: PackedStringArray) -> void:
 			all.append(m)
 		# (their pictures come in, and what the floor says as it is entered goes by)
 		# (their floors' banners are long ones)
-		for i in (400 if k in ["bookwarden"] else 75):
+		for i in (400 if k in ["bookwarden", "hound"] else 75):
 			for m in all:
 				_sleeps(m, m.get_meta("at"), i / 30.0)
 			await M.get_tree().process_frame

@@ -98,7 +98,10 @@ WEAPONS = [("warrior", ["", "-millstone", "-windcutter", "-undertow", "-barndoor
            ("warrior", ["-hammer", "-tenderizer", "-starbreaker", "-deadweight", "-deathknell"]),
            ("ranger", ["", "-longshot", "-poachers", "-threefold", "-fledgling", "-rainwalker", "-runnersbow"]),
            ("brawler", ["", "-lastround", "-fourthglobe", "-winningstreak", "-brassknuckles", "-butcherswraps", "-openingact"]),
-           ("mage", ["", "-rod", "-crook", "-ebb", "-resonance", "-icicle", "-walkingstick"])]
+           ("mage", ["", "-rod", "-crook", "-ebb", "-resonance", "-icicle", "-walkingstick"]),
+           ("warlock", ["", "-restlesstome", "-hornbook", "-ledgerofdebts", "-burningverse", "-pennydreadful", "-bloodstainedprimer"]),
+           ("demon_moves_warlock", ["", "-restlesstome", "-hornbook", "-ledgerofdebts", "-burningverse", "-pennydreadful", "-bloodstainedprimer"]),
+           ("tinkerer", ["", "-foremanswrench", "-borrowedspanner", "-stickywrench", "-secondwhistle", "-rustywrench", "-goldplatedwrench"])]
 SET = struct.Struct("<16sQQ")
 
 

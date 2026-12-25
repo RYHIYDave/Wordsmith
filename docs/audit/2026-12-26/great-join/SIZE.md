@@ -5,8 +5,8 @@ the city's second half). `tools/how_big.py <a .pck>` counts it: the Windows pack
 
 | | Friday | everything in, as merged | without the middle bodies (1a5d51417) | with round three, before 5 | now | aim | limit |
 |---|---|---|---|---|---|---|---|
-| Windows | 1,234 MB | 1,893 MB | 1,700 MB | 1,777 MB | **1,550 MB** | 1,850 | 2,000 |
-| Google's data pack | 1,002 MB | about 1,600 MB | 1,416 MB | 1,489 MB | **1,459 MB** (everything of 24 December in, the Headsman's yard, the Rim, the Gladiator's two ways, the Unfinished's fight, the menus, the items and the town too; the figures' sheets reckoned at a release's packing) | 1,430 | 1,500 |
+| Windows | 1,234 MB | 1,893 MB | 1,700 MB | 1,777 MB | **1,534 MB** | 1,850 | 2,000 |
+| Google's data pack | 1,002 MB | about 1,600 MB | 1,416 MB | 1,489 MB | **1,443 MB** (everything of 24 December in, the Unfinished whole with his sounds, the Gunslinger, six voices, the Headsman's yard, the Rim, the Gladiator's two ways, the Unfinished's fight, the menus, the items and the town too; the figures' sheets reckoned at a release's packing) | 1,430 | 1,500 |
 
 ## What was done
 1. THE MIDDLE BODIES OUT (77 MB): warden2, headsman_anew, fleshmancer_anew, chained_anew0 to 2, cantor_anew, crier_anew, physician_anew, princess_anew, prince_anew: their sheets only,
@@ -18,6 +18,8 @@ the city's second half). `tools/how_big.py <a .pck>` counts it: the Windows pack
    (pack_pictures.py `sets`). Every dot is held against its PNG as before: 7,253 sheets right, none wrong. Taking such a sheet in opens the whole set's (at most 25 MB for a moment).
 5. THE FIGURES' LONG LISTS PACKED (24 December): 255 .json of 200 KB and more (which picture of a sheet is which), 241 MB, now 22: zstd, those of one body together
    (pack_pictures.py `lists`, as the game is built; ink.gd `words` reads them; the .json stay in git). 297 lists read back in the packed game, none wrong.
+7. THE LAST THREE WEAPON SETS (25 December, 30 MB): point 4 for the Warlock's seven books, his moves as the Demon and the Tinkerer's seven wrenches, which that list had missed.
+   Every sheet held against its PNG: 7,262 right, none wrong. Before it, with everything of the night in: Windows 1,563, Google 1,472.
 The old floors nobody walks on were out of the exports already: 8.8 MB of layouts are left of them, 1 MB as Google packs it.
 Tried and left: Brotli in place of zstd (6 in 100 smaller; packing afresh would take a build machine over an hour); sheets of one boss packed together (2 to 7 in 100); harder WebP for the
 bosses' own sheets (1 in 100).

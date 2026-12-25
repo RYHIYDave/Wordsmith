@@ -855,7 +855,10 @@ func _draw() -> void:
 	_talent_button = Rect2()
 	_level_button = Rect2()
 	_use_button = Rect2()
-	if loot != null and loot.points > 0:
+	if boss_ends():
+		# (a boss's end plays: nothing over it, boss_end.gd)
+		pass
+	elif loot != null and loot.points > 0:
 		# (in the game L opens the level's choice; here it is made on the gear screen)
 		var label := "LEVEL UP (UP)" if _pad() else ("LEVEL UP" if fingers else "LEVEL UP (I)")
 		var w := maxf(least_w, _width(label) + 12.0 if _pad() else 78.0)
@@ -1029,7 +1032,7 @@ func _draw() -> void:
 	var card_up := not floor_card.is_empty()
 	var toast_up: bool = loot != null and not loot.toast.is_empty() and not get_tree().paused and not card_up
 	_skip_button = Rect2()
-	var b: Dictionary = main.guide.banner(not boss_up and not toast_up) if main != null and not card_up else {}
+	var b: Dictionary = main.guide.banner(not boss_up and not toast_up) if main != null and not card_up and not boss_ends() else {}
 	shown_banner = b
 	if card_up and main != null:
 		main.guide.gesture = {}
@@ -1055,7 +1058,7 @@ func _draw() -> void:
 	for r in [_level_button, _talent_button]:
 		if r.size.x > 0.0 and r.position.x < 10.0:
 			log_end = maxf(log_end, r.end.y)
-	if main != null and main.quest_talk_on() and card.is_empty() and floor_card.is_empty():
+	if main != null and not boss_ends() and main.quest_talk_on() and card.is_empty() and floor_card.is_empty():
 		var qw := minf(130.0, floorf(W * 0.34))
 		# (QUEST_LOG_PLAIN: as wide as its longest line needs, up to the width of what has just happened under it)
 		if QUEST_LOG_PLAIN:
@@ -1063,7 +1066,9 @@ func _draw() -> void:
 		log_end = _quest_log(4.0, log_end + 6.0, qw, ink)
 
 	# ---- what has just happened ----
-	if loot != null and _touching():
+	if boss_ends():
+		pass
+	elif loot != null and _touching():
 		# (with fingers: top left, under the inventory button, the newest first and the older below it; on a narrow screen under
 		# the prompt too; the place's own name, said on arriving, is written two lines above already: hud.ts)
 		var narrow := W < 380.0
@@ -1532,6 +1537,8 @@ var _lesson_was := [0, 0]
 
 
 func lesson_due() -> bool:
+	if boss_ends():
+		return false
 	if not Aimed.has_move(hero) or not hero.move_open(2) or not hero.alive or hero.in_town or hero.scene_pace > 0.0:
 		return false
 	if _lesson_told == null:
@@ -1990,6 +1997,11 @@ func _toast(word: String, age: float, top: float, big: bool, W: float) -> void:
 
 
 # --- the prompt at the top (hud.ts drawBanner): one large line and a smaller one under it ---
+
+## Whether a boss's end plays (boss_end.gd).
+func boss_ends() -> bool:
+	return main != null and main.get("_speech") != null and is_instance_valid(main._speech) and main._speech.hushed()
+
 
 func _banner(b: Dictionary, W: float) -> void:
 	# (QUESTS610, F9_LAIRS: a line for each thing to do, the ward-stone's hunt's DEFEAT each boss: _banner_lines)

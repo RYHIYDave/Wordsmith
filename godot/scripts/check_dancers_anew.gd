@@ -447,7 +447,7 @@ class Waltzer extends "res://scripts/act3/dancer.gd":
 		return got
 
 
-const ACTS := {"dancer": [8, 1.0, 5.2, 13.0, 4.2, 5.4], "reflection": [7, 1.0, 4.4, 12.0, 3.8, 5.2], "reflections": [8, 1.0, 4.4, 12.4, 3.8, 5.2], "hshape": [6, 1.0, 6.6, 16.0, 3.0, 5.6], "rshade": [6, 1.0, 5.0, 16.0, 4.6, 5.8]}
+const ACTS := {"dancer": [8, 1.0, 5.2, 13.0, 4.2, 5.4], "reflection": [7, 1.0, 4.4, 12.0, 3.8, 5.2], "reflections": [8, 1.0, 4.4, 12.4, 3.8, 5.2], "hshape": [2, 0.6, 5.2, 7.2, 3.2, 5.0], "rshade": [3, 0.9, 5.2, 9.0, 3.0, 4.2]}
 ## [how many, the first of them asleep so long, he strikes from, the cut's end at the latest, how far off the first of them is, and the rest]
 ## (ONE wave, from ONE side; the first alone, its blow seen whole and stepped out of; the rest by twos, a second apart; then empty ground)
 
@@ -488,6 +488,12 @@ func _sleeps(m, at: Vector2, t: float) -> void:
 	m._show()
 
 
+## (on the side of him away from the eye, and not straight behind him)
+func _beyond(m) -> bool:
+	var d: Vector2 = m.world - h.world
+	return d.x + d.y < -1.4 and absf(d.x - d.y) < 3.6
+
+
 func _film(who: PackedStringArray) -> void:
 	DancersAnew.DANCERS_ANEW = true
 	_dir = "%s/film_%s" % [_arg("shots", "/tmp"), _arg("who", "all").replace(",", "_")]
@@ -495,6 +501,11 @@ func _film(who: PackedStringArray) -> void:
 	for k in who:
 		var A: Array = ACTS[k]
 		var c := await _to(k)
+		# (`--bare=1`: the picture alone, without the buttons, the quest and the place's name)
+		if _arg("bare") == "1":
+			for x in [M._hud, M._mini]:
+				if x != null:
+					x.visible = false
 		# (how far off he goes for one: the shades keep their distance)
 		var far: float = {"hshape": 3.1, "rshade": 3.9}.get(k, 2.3)
 		h.max_life = 9000.0
@@ -531,7 +542,7 @@ func _film(who: PackedStringArray) -> void:
 				_sleeps(m, m.get_meta("at"), i / 30.0)
 			await M.get_tree().process_frame
 		# (he comes in from a few tiles off)
-		var off := c + Vector2.from_angle(0.8) * 3.4
+		var off := c + Vector2.from_angle(0.8) * (0.6 if k in ["rshade", "hshape"] else 3.4)
 		if M.map.fits(off.x, off.y, 0.4):
 			h.world = off
 		await M.get_tree().process_frame
@@ -552,8 +563,9 @@ func _film(who: PackedStringArray) -> void:
 				if not is_instance_valid(m) or m.dead:
 					continue
 				# (its waiting on the near ring cut short, so that the film has its blow in it)
-				if k == "hshape" and m.h2 != null and m.h2.a1.has("near") and (i == 0 or i % 2 == 1):
-					m.h2.a1["near"] = 99.0
+				# (and only while it is on his far side, its lit mouth toward the eye)
+				if k == "hshape" and m.h2 != null and m.h2.a1.has("near"):
+					m.h2.a1["near"] = 99.0 if _beyond(m) and t < 4.6 and i == 0 else 0.0
 				if t < float(A[1]) + (0.0 if i == 0 or (k == "dancer" and i == 1) else float(A[2]) - 2.2 + (2.1 if far > 3.0 else 1.5) * ((i / 2 - 1) if k == "dancer" else ((i - 1) * 0.75 if k == "rshade" else float((i - 1) / 2)))):
 					holder.on.append([m, m.get_meta("at"), 2.5 + t + 0.37 * i])
 				elif m.state == "sleep":
@@ -562,13 +574,22 @@ func _film(who: PackedStringArray) -> void:
 			for m in all:
 				if is_instance_valid(m) and not m.dead:
 					m.life = m.max_life if t < float(A[2]) else m.life
-			if t > float(A[2]):
+			if k == "hshape" and t > float(A[2]):
+				# (each struck down where it is seen: beyond him, by itself, and not thrown, so that its word is seen going home)
+				_go(Vector2.ZERO)
+				var free := all.filter(func(o): return is_instance_valid(o) and not o.dead and _beyond(o) and o.world.distance_to(h.world) < 3.4)
+				if waves < 2 and not free.is_empty() and t > float(A[2]) + 1.5 * waves:
+					waves += 1
+					h._turn((free[0].world - h.world).normalized())
+					free[0].life = 1.0
+					free[0].hurt(20.0)
+			elif t > float(A[2]):
 				_fight(c, far)
 			else:
 				# (the Shape's grip is shown whole: he stands for it)
 				_step(c, t, 99.0 if k == "hshape" else float(A[1]))
 			# (HELPED: each blow of his is the end of the nearest, thrown the way the blow went, so that never more than two stand close)
-			if t > float(A[2]) + 0.35 + 0.5 * waves:
+			if k != "hshape" and t > float(A[2]) + 0.35 + 0.5 * waves:
 				waves += 1
 				var close := all.filter(func(o): return is_instance_valid(o) and not o.dead and o.world.distance_to(h.world) < far)
 				close.sort_custom(func(p, q): return p.world.distance_to(h.world) < q.world.distance_to(h.world))

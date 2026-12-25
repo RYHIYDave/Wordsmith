@@ -1,11 +1,11 @@
 // THE MOUNTAIN'S SMALL ONES BAKED FOR THE GAME: godot/assets/small/small_<who>.json, its sheets small_<who>-<n>.png (one byte a dot: which colour of
-// mountain_solid.ts PALETTE), pal_<who>_<look>.png and lists.json beside them. As tools/godot_bake_dead.ts does it; from eight sides.
+// mountain_solid.ts PALETTE), pal_<who>_<look>.png and lists.json beside them. As tools/godot_bake_dead.ts does it; from eight sides, or its own four.
 //   node --import tsx tools/godot_bake_small.ts [who]      one of them, or (none) all, each in a process of its own at the same time; prints what each holds
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
-import { ALL, LOOKS } from '../src/art/mountain_all';
+import { ALL, LOOKS, sidesOf } from '../src/art/mountain_all';
 import { paint } from '../src/art/mountain_solid';
 import type { Shown } from '../src/art/mountain_solid';
 import { encodePng } from './png.mjs';
@@ -35,13 +35,13 @@ function bake(k: string): void {
   const pics: Shown[] = [], had = new Map<string, number>(), at: number[] = [], by: Record<string, number> = {}, got = new Map<string, number>();
   names.forEach((m, l) => {
     const c = clips[m];
-    for (let v = 0; v < 8; v++) for (let i = 0, i0 = 0; i < c.frames; i++) {
+    for (let v = 0; v < sidesOf(k); v++) for (let i = 0, i0 = 0; i < c.frames; i++) {
       // (a picture held is never one from before the last one shown)
       i0 = Math.max(i0, c.hold ? i - (i % c.hold(i)) : i);
       const v0 = c.one ? 0 : v, key = `${m},${v0},${i0}`;
       let n = got.get(key);
       if (n === undefined) {
-        const p = crop(paint(c.draw(i0, v0), v0)), s = `${p.w},${p.x},${p.y},${Buffer.from(p.d).toString('latin1')}`;
+        const p = crop(c.pic ? c.pic(i0, v0) : paint(c.draw(i0, v0), v0)), s = `${p.w},${p.x},${p.y},${Buffer.from(p.d).toString('latin1')}`;
         n = had.get(s);
         if (n === undefined) { n = pics.length; had.set(s, n); pics.push(p); by[m] = (by[m] ?? 0) + p.w * p.h; }
         got.set(key, n);
@@ -68,13 +68,13 @@ function bake(k: string): void {
     x += p.w; left.splice(i, 1);
   }
   close();
-  const js = JSON.stringify({ figure: name, frames, parts, lens: Array.from({ length: 8 }, () => names.map((m) => clips[m].frames)), at, sheets });
+  const js = JSON.stringify({ figure: name, frames, parts, lens: Array.from({ length: sidesOf(k) }, () => names.map((m) => clips[m].frames)), at, sheets });
   fs.writeFileSync(path.join(dir, `${name}.json`), js);
   LOOKS[k].forEach((P, i) => fs.writeFileSync(path.join(dir, `pal_${k}_${i}.png`), encodePng(P.length, 1, Buffer.from(P.flatMap((c) => [...c])))));
   console.log(`${name}: ${pics.length} pictures, ${sheets.length} sheets, ${(mem / 1048576).toFixed(2)} MB held, ${((disk + js.length) / 1048576).toFixed(2)} MB on disk, ${((Date.now() - t0) / 1000).toFixed(0)} s;`, Object.entries(by).map(([m, b]) => `${m} ${(b / 1024).toFixed(0)}k`).join(', '));
 }
 if (who) bake(who);
 else {
-  fs.writeFileSync(path.join(dir, 'lists.json'), JSON.stringify(Object.fromEntries(Object.keys(ALL).map((k) => [`small_${k}`, { sides: 8, lists: Object.keys(ALL[k]).map((m) => ({ name: m, fps: ALL[k][m].fps })) }]))));
+  fs.writeFileSync(path.join(dir, 'lists.json'), JSON.stringify(Object.fromEntries(Object.keys(ALL).map((k) => [`small_${k}`, { sides: sidesOf(k), lists: Object.keys(ALL[k]).map((m) => ({ name: m, fps: ALL[k][m].fps })) }]))));
   for (const k of Object.keys(ALL)) spawn('node', ['--import', 'tsx', 'tools/godot_bake_small.ts', k], { stdio: 'inherit' });
 }

@@ -12,7 +12,7 @@ import type { V3 } from './skeleton';
 import { lay, light, rgb } from './cult_light';
 import type { Lamp, Lit, Stuff } from './cult_light';
 import { FLAME, SOCKET } from './mkit';
-import { greatKey, keyBlade, keyCollar, questKey } from './cult_keys';
+import { greatKey, keyBlade, keyCollar, beltKeys, questKey } from './cult_keys';
 import { Px } from '../engine/px';
 
 /** (keyblade and keyflame: the temple door's two Keybearers, elites, one look each: 3 and 4) */
@@ -529,7 +529,13 @@ export function paintCult(who: Who, look: number, yaw: number, Q: CuPose, C: Can
   // ------------------------------------------------------------------ WHAT HE HOLDS
   let bead: V3 | null = null;
   if (blade) { keyBlade(g, { iron, bone, grip: stole }, J.arm.R.fist, Q.blade); keyCollar(g, { iron: old2, gold: Q.heap ? old2 : gold }, yoke, W, De, Q.trail); if (Q.key) greatKey(g, old2, J.arm.L.fist, add(J.arm.L.fist, Q.key)); }
-  if (flames && !Q.heap) questKey(g, gold, iron, yoke, De, Q.trail);
+  if (flames && !Q.heap) { questKey(g, gold, iron, yoke, De, Q.trail); beltKeys(g, gold, old2, J.hips, De, Q.trail); }
+  // (THE CROWN OF CANDLES on his hood: seven stubs of wax in a ring, run down and unlike in height; the game lays a flame on each)
+  const wick = (i: number): V3 => { const a = (i / 7) * TAU + 0.2; return H.to(h(-0.9 + Math.cos(a) * 4.7, Math.sin(a) * 4.5, 55.4 + 2.6 * hash(i, 1, 9))); };
+  if (flames && !Q.heap) {
+    const wax = of({ tones: ['#4a2c4c', '#7a4c58', '#b07e6c', '#d8b08a', '#f0d2a6', '#fbe8c4', '#fff8e2'], hollow: 0.1, least: 0.44 });
+    for (let i = 0; i < 7; i++) { const a = (i / 7) * TAU + 0.2, w = wick(i); g.cone(wax, 'candle' + i, H.to(h(-0.9 + Math.cos(a) * 4.5, Math.sin(a) * 4.3, 51.6)), w, 1.15, 0.95, 0); if (i % 2) g.ellOn(wax, 'candle' + i, lerp3(w, H.to(h(-0.9 + Math.cos(a) * 4.9, Math.sin(a) * 4.7, 51.6)), 0.55), [1.25, 0, 0], [0, 1.25, 0], [0, 0, 1.1], 0.4); }
+  }
   if (knife && !blade) {
     // THE KNIFE: a long wavy blade of bone, an iron guard, its grip bound in the cult's pink
     const d = norm(Q.blade);
@@ -583,10 +589,11 @@ export function paintCult(who: Who, look: number, yaw: number, Q: CuPose, C: Can
   const fires: { p: V3; big: number }[] = [];
   const lamps: Lamp[] = lamp ? [lamp] : [];
   if (flames) {
-    for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU + 0.2; fires.push({ p: H.to(h(-0.9 + Math.cos(a) * 4.6, Math.sin(a) * 4.4, 52.4 + 0.8 * hash(i, 1, 9))), big: 1 }); }
-    ring.forEach((r, i) => fires.push({ p: [r[2][0], r[2][1], r[2][2] + 0.4], big: i % 2 ? 0 : 0.5 }));
+    for (let i = 0; i < 7; i++) fires.push({ p: wick(i), big: 1 });
+    // (one place in two of the hem burns: between two flames one sees his robe)
+    ring.forEach((r, i) => { if (i % 2 === 0) fires.push({ p: [r[2][0], r[2][1], r[2][2] + 0.4], big: i % 4 ? 0 : 0.5 }); });
     if (Q.crown > 0.05) lamps.push({ p: g.W(H.to(h(1.6, 0, 60))), k: 1.25 * Q.crown, r: 19 });
-    if (Q.hem > 0.05) for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU + 0.3; lamps.push({ p: g.W([foot[0] + Math.cos(a) * flare[0] * 1.75, foot[1] + Math.sin(a) * flare[1] * 1.75, 5]), k: 1.2 * Q.hem, r: 14, soft: true }); }
+    if (Q.hem > 0.05) for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU + 0.3; lamps.push({ p: g.W([foot[0] + Math.cos(a) * flare[0] * 1.75, foot[1] + Math.sin(a) * flare[1] * 1.75, 5]), k: 0.62 * Q.hem, r: 11, soft: true }); }
   }
   const lit = light(g.sc, stuff, C.ax, C.ay, C.w, C.h, lamps, { rim: Q.dead < 0.5, size: SIZE[who] });
   // ------------------------------------------------------------------ WHAT IS LAID ON HIM: his eyes, his brand, the marks
@@ -647,7 +654,6 @@ export function paintCult(who: Who, look: number, yaw: number, Q: CuPose, C: Can
     return { fires: [], fist, px: lit.px, lit, J, flame, eyes, bead: [q[0], q[1]] };
   }
   const mid = lit.at(g.W(foot))[2], top = lit.at(g.W(H.to(h(-0.9, 0, 52))))[2];
-  const cx = lit.at(g.W(H.to(h(-0.9, 0, 52))))[0];
-  return { fires: fires.map((o, i) => { const q = lit.at(g.W(o.p)); return { x: q[0], y: q[1], front: q[2] > (o.big === 1 ? top - 0.8 : mid - 1), crown: o.big === 1, kind: o.big === 1 ? (q[0] < cx - 2.5 ? 0 : q[0] > cx + 2.5 ? 1 : 2) : (i * 2) % 3 }; }), fist, px: lit.px, lit, J, flame, eyes, bead: null };
+  return { fires: fires.map((o, i) => { const q = lit.at(g.W(o.p)); return { x: q[0], y: q[1], front: q[2] > (o.big === 1 ? top - 0.8 : mid - 1), crown: o.big === 1, kind: o.big === 1 ? 2 : (i * 2) % 3 }; }), fist, px: lit.px, lit, J, flame, eyes, bead: null };
 }
 void seg; type _S = Seg; export type { _S };

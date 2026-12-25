@@ -60,7 +60,7 @@ export const STAND: Pose = {
 /** THE ARCHER STANDING: the bow upright in his left hand, before him; his right hanging. */
 export const ASTAND: Pose = {
   ...STAND, hips: [5, 0, -24], chest: [10, 0, -10], head: [-33, 4, 32],
-  handR: [2, -11, 19], handL: [8, 14.5, 27], elbowL: [-0.6, 0.6, -0.6], sword: norm([0.1, 0.16, 1]), edge: norm([0.22, 1, 0]),
+  handR: [2, -11, 19], handL: [16.5, 4.5, 29], elbowL: [-0.4, 0.9, -0.5], sword: norm([0.1, 0.16, 1]), edge: norm([0.22, 1, 0]),
 };
 
 export const bend = (a: V3, b: V3, la: number, lb: number, hint: V3): V3 => {
@@ -77,7 +77,7 @@ export const CSTAND: Pose = { ...STAND, hip: [0, 0, -0.8], hips: [4, 2, -12], ch
 const COUCH = norm([0.55, -0.3, 0.78]);
 export const BSTAND: Pose = { ...STAND, hip: [-3, 2.4, -7.4], hips: [12, 4, -14], chest: [22, 2, -4], head: [-36, 0, 26], handR: [0, -12.6, 24], handL: [11, 2.2, 24], elbowL: [-0.3, 0.9, -0.3], footR: [-5, -6.4, LONG.ankle], footL: [5, 5.4, LONG.ankle], outR: -44, sword: COUCH, edge: flat(COUCH), shN: norm([0.93, 0.36, 0.1]), shU: norm([-0.1, -0.04, 1]) };
 /** THE MARKSMAN WAITING: tall, the great bow out at his side like a gate post. */
-export const MSTAND: Pose = { ...ASTAND, hip: [0, 0, -0.4], hips: [3, 0, -24], chest: [7, 0, -10], head: [-29, 3, 30], handL: [8, 15, 29] };
+export const MSTAND: Pose = { ...ASTAND, hip: [0, 0, -0.4], hips: [3, 0, -24], chest: [7, 0, -10], head: [-29, 3, 30], handL: [8, 15, 29], elbowL: [-0.6, 0.6, -0.6] };
 export const STANDS: Record<Who, Pose> = { skeleton: STAND, archer: ASTAND, champion: CSTAND, boneward: BSTAND, marksman: MSTAND };
 
 /** His parts, each a place of its own: what a death throws about. */
@@ -468,7 +468,9 @@ function hood(o: Solid, F: Places, K: Look, H: How, next: Next): void {
   for (let i = 0; i <= 6; i++) {
     const k = i / 6;
     // (from the edge round his face, back over the crown, to the peak)
-    const x = 6.2 - k * 16, r = k < 0.2 ? 7.4 + k * 4 : k < 0.7 ? 8.2 : 8.2 * Math.max(0, 1 - (k - 0.7) / 0.3) ** 0.7 + 0.3, drop = Math.max(0, k - 0.6) * 13;
+    // (the archer's lies close on the bone, short behind, its point hanging on his neck; the marksman's is a great one)
+    const R = mk ? 8.2 : 7.3;
+    const x = (mk ? 6.2 : 3.4) - k * (mk ? 16 : 11.6), r = k < 0.2 ? R - 0.8 + k * 4 : k < 0.7 ? R : R * Math.max(0, 1 - (k - 0.7) / 0.3) ** 0.7 + 0.3, drop = Math.max(0, k - 0.6) * (mk ? 13 : 9);
     rows.push(Array.from({ length: cols }, (_, j) => { const a = (j / (cols - 1) - 0.5) * Math.PI * 1.42; return q([x - Math.abs(Math.sin(a)) ** 3 * 1.6 * (1 - k), Math.sin(a) * r * 1.0, 7.4 + Math.cos(a) * r * 1.06 - drop + (i === 0 && K.n !== 1 ? 0.6 * Math.sin(j * 2.3) : 0)]); }));
   }
   o.cloth(rows, M.Red, (i, j) => K.n === 1 && ((i === 2 && (j === 2 || j === 3)) || (i === 3 && j === 2) || (i === 0 && j === 6)));
@@ -480,12 +482,14 @@ function mantle(o: Solid, F: Places, K: Look, H: How, next: Next): void {
   const C = F.chest;
   const n = 14;
   const rows: V3[][] = [];
+  // (the archer's is only the hood's own collar, torn, round his neck: ribs, spine and arms are bare below it)
+  const mk = K.who === 'marksman';
   for (let i = 0; i <= 4; i++) {
     const k = i / 4;
     rows.push(Array.from({ length: n + 1 }, (_, j) => {
       const a = (j / n) * Math.PI * 2, back = (1 - Math.cos(a)) / 2;
-      const long = 5 + back * (K.n === 1 ? 7 : 10) + (i === 4 ? hash(j % n, 5, K.n) * 4.5 : 0);
-      const r = 3.8 + 5.4 * Math.sqrt(k);
+      const long = mk ? 5 + back * (K.n === 1 ? 7 : 10) + (i === 4 ? hash(j % n, 5, K.n) * 4.5 : 0) : 0.6 + back * 0.8 + (i === 4 ? hash(j % n, 5, K.n) * 2.6 : 0);
+      const r = 3.6 + (mk ? 5.6 : 2.7) * Math.sqrt(k);
       const p = at(C, [Math.cos(a) * r * 0.86 - 0.8 - back * k * 1.4, Math.sin(a) * r * 1.16 * (1 + H.open * 0.3 * k), 15.8 - k * k * 3 - Math.sin(j * 2.6) * 0.4 * k]);
       const w = add(add(p, [0, 0, -1], k * k * long), H.wind, k * k * (3 + back * 9));
       return [w[0], w[1], Math.max(0.4, w[2])];

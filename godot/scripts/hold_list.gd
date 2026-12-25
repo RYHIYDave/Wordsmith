@@ -6,12 +6,8 @@
 extends RefCounted
 
 const HELD := [
-	# (faces: art/hushed-faces)
-	"hushed", "fieldhand", "patient", "watch", "groom", "gardener", "lady",
-	# (a lost mark each: the same branch)
-	"keyflame", "chanter",
-	# (painted again as they were picked)
-	"golem", "minifm", "firepot", "rubbling", "crawler", "wolf", "drowned", "hound", "orderly", "bookwarden", "xbow", "rshade", "hshape",
+	# (they keep what the owner picked in December, live today: bat4, brute4 (and the red troll, a brute by kind), devil4, leech4, inkling4, rubbling4, and the giant centipede)
+	"bat", "brute", "devil", "leech", "inkling", "rubbling", "crawler",
 ]
 static var ON := true
 

@@ -135,7 +135,7 @@ const ATTR_NAME := {"str": "STRENGTH", "dex": "DEXTERITY", "int": "INTELLIGENCE"
 const ATTR_COLOR := {"str": Color("#e03c44"), "dex": Color("#84c84c"), "int": Color("#58a8f0")}
 const Tails := preload("res://scripts/tails.gd")
 ## (defs.ts CLASSES: who he is, under his level beside the bag)
-const CLASS_NAME := {"warrior": "Warrior", "ranger": "Ranger", "mage": "Mage", "warlock": "Warlock", "tinkerer": "Tinkerer", "brawler": "Veteran", "demon": "Demon",
+const CLASS_NAME := {"warrior": "Warrior", "ranger": "Ranger", "mage": "Mage", "warlock": "Warlock", "tinkerer": "Tinkerer", "brawler": "Brawler", "demon": "Demon",
 	"necromancer": "Necromancer", "assassin": "Assassin", "cannoneer": "Cannoneer", "gladiator": "Gladiator", "cleric": "Cleric", "spellslinger": "Gunslinger"}
 const BakedHero := preload("res://scripts/baked_hero.gd")
 ## THE SKILL TREES' PAGE (ui/talents.ts: talents_page.gd), and its talents' rules (talents.gd)
@@ -882,13 +882,9 @@ func _press(action: String, arg) -> void:
 			_altar_press(action, arg)
 		"gate_put", "gate_take", "gate_enter", "gate_delve", "gate_help", "gate_help_done", "gate_help_next":
 			_gate_press(action, arg)
-		# (THE STRANGER'S CARDS: the tab, a hand and HAND IN were never passed on to _svc_press, so nothing on that page could be pressed; with
-		# MENUS_ANEW on they are; off, the game as it was)
-		"gm_tab", "cd_hand", "cd_in" when Slate.ON:
-			_svc_press(action, arg)
 		"ws_tab", "ws_hollow", "ws_meld", "ws_to_meld", "ws_cell", "ws_buy", "ws_sell":
 			_ws_press(action, arg)
-		"gm_kind", "gm_throw", "st_take", "lx_tab", "lx_word", "lx_kept", "lx_take", "lx_keep", "svc_swap":
+		"gm_kind", "gm_throw", "gm_tab", "cd_hand", "cd_in", "st_take", "lx_tab", "lx_word", "lx_kept", "lx_take", "lx_keep", "svc_swap":
 			_svc_press(action, arg)
 	_hover = {}
 

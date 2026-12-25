@@ -1,5 +1,5 @@
 ## THE CLERIC (six.gd; the frame she shares, six_kit.gd). One way of playing: she stands where she stands, takes it on her ward, and gives it back.
-##   TAP, FLAIL    three swings that never stop the iron: a wide arc at 2.6 tiles, 110%; low at the knees, 90% and slowed; straight out to 3.4
+##   TAP, FLAIL    three blows: the flail in a wide arc at 2.6 tiles, 110%; her shield shoved into them, 90% and slowed; the flail straight out to 3.4
 ##                        tiles, 170%. Slow to begin; nothing knocks her out of one.
 ##   HOLD, THE WARD       a pane before her (120 degrees) for as long as it is held, 4 s at most: what comes from there is stopped and stored. Let go:
 ##                        out over them, 3 tiles, 60% and half of what it stored. It breaks when it has taken a third of her life.
@@ -13,7 +13,7 @@ static var N := {"swings": [[1.1, 2.6, -0.2], [0.9, 2.6, 0.0], [1.7, 3.4, 0.93]]
 	"round": [1.5, 2.5, 3.5], "singe": 0.25, "every": 0.25, "far": [3.0, 4.5, 6.0], "dmg": [2.0, 3.2, 5.0], "r": 1.8, "wave": [4.0, 0.6, 9.0, 1.2],
 	"heat": [0.04, 6.0], "push": [1.2, 0.6]}
 
-## (the coals: 0 to 1, brighter the longer she fights)
+## (0 to 1: the longer she fights, the brighter the ball glows as it strikes)
 var heat := 0.0
 var stored := 0.0
 var taken := 0.0
@@ -127,6 +127,39 @@ func _update_channel(dt: float) -> void:
 		_ward_goes()
 
 
+## When the ward last caught a blow: she is driven back by it and leans in again (her `hold`, from its fourth picture on).
+var _caught := -9.0
+
+
+## A blow that reached her (hero.gd's `last_blow`, a new one each time): when, and which of her two lists it shows.
+var _blow_seen = null
+var _struck := -9.0
+var _struck_list := "struck_f"
+
+
+func own_picture(moving: bool) -> Array:
+	if not own():
+		return super(moving)
+	if not is_same(h.last_blow, _blow_seen):
+		_blow_seen = h.last_blow
+		if h.last_blow is Dictionary and float(h.last_blow.get("dmg", 0.0)) >= h.max_life * 0.04 and _clock - _struck > 0.8:
+			_struck = _clock
+			_struck_list = "struck_f"
+			# (from where: the one nearest her; behind her, she is thrown forward)
+			var near = null
+			for m in foes():
+				if (near == null or m.world.distance_to(h.world) < near.world.distance_to(h.world)):
+					near = m
+			if near != null and near.world.distance_to(h.world) < 3.0 and (near.world - h.world).dot(h.face) < 0.0:
+				_struck_list = "struck_b"
+	if warding() and not moving and _clock - _caught < 5.0 / 30.0 and float(channel["t"]) > 0.3:
+		return named("hold", 4.0 / 30.0 + _clock - _caught)
+	# (struck as she stands with nothing in hand: she rocks with it. It holds nothing up: whatever she does next is seen at once)
+	if attack.is_empty() and channel.is_empty() and not moving and _tail.is_empty() and _clock - _struck < _secs(_struck_list) and h.art.lists.has(_struck_list):
+		return named(_struck_list, _clock - _struck)
+	return super(moving)
+
+
 func holds_most() -> float:
 	return h.max_life * (0.5 if h.has("clthick") else float(N["holds"]))
 
@@ -140,6 +173,7 @@ func catches(by: Vector2, raw: float) -> bool:
 	taken += raw
 	if h.has("clanswer"):
 		bolts(h.world, 1, 6.0, 0.5, 1)
+	_caught = _clock
 	_say({"t": "clWard", "what": "hit", "k": clampf(taken / holds_most(), 0.0, 1.0)})
 	if taken >= holds_most():
 		_after(0.0, func() -> void:
@@ -156,6 +190,9 @@ func _ward_goes(broken := false) -> void:
 	full[1] = maxf(0.01, cd[1])
 	attack["t"] = float(_def(1)["follow"])
 	let_go_t = 0.0
+	# (with her own pictures: the whole of her behind it, seen out to its end)
+	if own() and h.art.lists.has("hold_end"):
+		_tail = {"n": "hold_end", "at": _clock}
 	var pay := func(frac: float, echo: bool) -> void: _release_ward(h.world, h.face, frac, echo)
 	pay.call(float(r["count_dmg"]), false)
 	for k in range(1, int(r["count"])):
@@ -327,13 +364,26 @@ func _gone() -> void:
 
 const Bodies := ["Iron Flail", "Steel Flail", "War Flail"]
 const FIRES := {"fire": "ember", "frost": "frost", "lightning": "storm"}
-## Her iron's coals: brighter the longer she fights (five steps), in the colour of her word's element.
+## The ball glows as it strikes, in the colour of her word's element; at her hottest (more_to: White Hot) nearly white. Her pane is always cyan.
 func colours() -> void:
-	h.art.hold_weapon(["", "star", "flanges", "bones"][weapon_look(Bodies)])
+	var what: String = ["", "star", "flanges", "bones"][weapon_look(Bodies)]
+	h.art.hold_weapon(what)
 	if h.art.more.has("inks_of"):
 		var el := fire_of()
-		var i := clampi(roundi(heat * 4.0), 0, 4)
-		h.art.relit("%s %d" % [el, i], h.art.more["inks_of"][el][i])
+		var i := 1 if heat >= 0.95 else 0
+		var key := "%s %d" % [el, i]
+		# (each flail's file has her colours in an order of its own: each is told its own list, not the plain one's)
+		var other = h.art.over
+		h.art.over = null
+		h.art.relit(key, h.art.more["inks_of"][el][i])
+		h.art.over = other
+		if other != null and other.more.has("inks_of"):
+			other.relit(key, other.more["inks_of"][el][i])
+		# (the plain flail's pictures are let go of, in town and out of it, while another is in her hand)
+		for a in h.arts.values():
+			if a != null and a.has_method("down"):
+				a.hold_weapon(what)
+				a.down(a.over != null)
 
 
 func fire_of() -> String:

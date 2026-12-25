@@ -121,7 +121,7 @@ export function spineOf(Q: WfPose): { hips: V3; chest: V3; neck: V3; head: V3; t
 
 /** THE FOG WOLF at `pose`, turned `yaw` degrees to its left of facing the eye's lower right; on its canvas. Also where a point of it
  *  falls on the picture (`at`), its eyes' and its jaws' middles, and which of its materials are its eyes and its fangs (never thinned). */
-export function sculptWolf(view: PaintView, pose: Partial<WfPose> = {}, yaw = 0, size: { w: number; h: number; ax: number; ay: number } = WF_CANVAS): Drawn & { at: (p: V3) => [number, number]; eyes: V3[]; jaws: V3; solid: number[] } {
+export function sculptWolf(view: PaintView, pose: Partial<WfPose> = {}, yaw = 0, size: { w: number; h: number; ax: number; ay: number } = WF_CANVAS, seen?: (h: Hit) => void): Drawn & { at: (p: V3) => [number, number]; eyes: V3[]; jaws: V3; solid: number[] } {
   const Q: WfPose = { ...WF_STAND, ...pose };
   const sc = new Sculpt();
   const { F, L, P } = frameOf(yaw);
@@ -249,6 +249,8 @@ export function sculptWolf(view: PaintView, pose: Partial<WfPose> = {}, yaw = 0,
     sc.cone(fog, 'leg' + i, W(r), W(k1), fore > 0 ? 3.4 : 4.0, 2.2, 1.6, more({ tag: 'leg' }));
     if (k2[2] > 3) sc.cone(fog, 'leg' + i, W(k1), W(k2), 2.2, 1.2, 1.0, more({ tag: 'shin' }));
   });
+  // (another painter told where every dot of it lies: art/wolf_picked.ts)
+  if (seen) for (const m of sc.mats) { const own0 = m.paint; m.paint = (h) => (seen(h), own0 ? own0(h) : null); }
   const d = draw(sc, view, size.ax, size.ay, size, undefined, Q.rimless ? null : ENEMY_RIM);
   const at = (p: V3): [number, number] => {
     const q = d.st.at(P(p[0], p[1], p[2]));

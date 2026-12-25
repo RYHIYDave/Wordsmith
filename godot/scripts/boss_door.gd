@@ -33,22 +33,17 @@ const BOSS_DOOR := true
 const AT := Vector2(13.0, 7.0)
 const USE := 1.7
 
-## THE LIST, by the floors' parts of the way down (title.gd FLOOR_ROWS): [kind, floor, name]. Floor 9's side bosses after its
-## boss; floor 13's pair one fight (the Scraper the floor's boss, the Quill with him).
-const ROWS := [
-	["THE PRISON", [["warden", 1, "The Warden"], ["headsman", 2, "The Headsman"], ["chained", 3, "The Chained One"],
-		["amalgam", 4, "The Ossuary Amalgamation"], ["fleshmancer", 5, "The Fleshmancer"]]],
-	["DOWN THE MOUNTAIN", [["unfinished", 6, "The Unfinished"], ["queen", 7, "The Carrion Queen"], ["cantor", 8, "The Cantor"],
-		["stag", 9, "The Hollow Stag"], ["warchief", 9, "The Troll Chieftain"], ["mistwolf", 9, "The Mist Wolf"], ["eye", 10, "The Drowned Eye"]]],
-	["THE CITY OF VELLUM", [["crier", 11, "The Crier"], ["ratking", 12, "The Rat King"], ["scraper", 13, "The Scraper and the Quill"],
-		["physician", 14, "The Physician"], ["censor", 15, "The Censor"]]],
-	["THE HIGH CITY", [["princess", 16, "The Princess"], ["prince", 17, "The Prince"], ["gqueen", 18, "The Queen"], ["gking", 19, "The King"],
-		["moth", 20, "The Moth"]]],
-]
+## THE LIST: every boss by his floor: [kind, floor, name]. Floor 3's Stoker and two of floor 9's are side bosses; floor 13's pair is one fight (the Scraper the floor's boss,
+## the Quill with him). How it is laid out: `rows`.
+const BOSSES := [["warden", 1, "The Warden"], ["headsman", 2, "The Headsman"], ["stoker", 3, "The Stoker"], ["chained", 3, "The Chained One"], ["amalgam", 4, "The Ossuary Amalgamation"],
+	["fleshmancer", 5, "The Fleshmancer"], ["unfinished", 6, "The Unfinished"], ["queen", 7, "The Carrion Queen"], ["cantor", 8, "The Cantor"], ["stag", 9, "The Hollow Stag"],
+	["warchief", 9, "The Troll Chieftain"], ["mistwolf", 9, "The Mist Wolf"], ["eye", 10, "The Drowned Eye"], ["crier", 11, "The Crier"], ["ratking", 12, "The Rat King"],
+	["scraper", 13, "The Scraper and the Quill"], ["physician", 14, "The Physician"], ["censor", 15, "The Censor"], ["princess", 16, "The Princess"], ["prince", 17, "The Prince"],
+	["gqueen", 18, "The Queen"], ["gking", 19, "The King"], ["moth", 20, "The Moth"]]
 ## THE FINALE, last and marked: the Warped Wordsmith at the bottom of the shaft (final_arena.gd), fought by floor 20's hero.
 const FINALE := ["wsboss", 0, "The Warped Wordsmith"]
-## (side bosses: elites of floor 9, not its boss; the pair: one fight of two)
-const SIDE := ["warchief", "mistwolf"]
+## (side bosses, not their floor's own; the pair: one fight of two)
+const SIDE := ["stoker", "warchief", "mistwolf"]
 const PAIR := {"scraper": "quill", "quill": "scraper"}
 const LAST_FLOOR := 20
 
@@ -84,10 +79,32 @@ static func on() -> bool:
 	return BOSS_DOOR
 
 
+## Whether his fight is a new one in this start of the game (anew.gd).
+static func is_new(kind: String) -> bool:
+	var A := preload("res://scripts/anew.gd")
+	return A.on_now.has(A.fight_of(kind))
+
+
+## The list as it is laid out, few rows, by the floors: [what stands beside the row ("": it goes on with the one above), its bosses]. With the new fights on, those that are new
+## first, then the others, who are as today.
+static func rows() -> Array:
+	var out: Array = []
+	var fresh: Array = BOSSES.filter(func(b): return is_new(b[0]))
+	var groups: Array = [["NEW", fresh], ["STILL AS TODAY", BOSSES.filter(func(b): return not is_new(b[0]))]] if not fresh.is_empty() else [["BY FLOOR", BOSSES]]
+	for g in groups:
+		var n: int = (g[1] as Array).size()
+		if n == 0:
+			continue
+		var per := ceili(n / float(ceili(n / 6.0)))
+		for i in range(0, n, per):
+			out.append([g[0] if i == 0 else "", (g[1] as Array).slice(i, i + per)])
+	return out
+
+
 ## Every boss of the list, in order, the finale last: [kind, floor, name].
 static func all() -> Array:
 	var out: Array = []
-	for r in ROWS:
+	for r in rows():
 		out.append_array(r[1])
 	out.append(FINALE)
 	return out
@@ -100,13 +117,17 @@ static func entry(kind: String) -> Array:
 	return []
 
 
+## What the list calls a hero.
+static func hero_name(c: String) -> String:
+	return str(preload("res://scripts/inventory.gd").CLASS_NAME.get(c, c)).to_upper()
+
+
 ## The heroes he may be fought with: every one this start of the game has (the Demon in the Warlock's place where he is in it; the six new ones).
 static func heroes() -> Array:
 	var out := ["warrior", "ranger", "mage", "brawler", "tinkerer", "demon" if preload("res://scripts/heroes/demon.gd").on() else "warlock"]
 	var Six = preload("res://scripts/heroes/six.gd")
-	if Six.on():
-		out.append_array(Six.seats())
-	return out
+	# (the new ones first)
+	return Six.seats() + out if Six.on() else out
 
 
 ## Where his fight is: his floor, or the bottom of the shaft.

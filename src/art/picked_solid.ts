@@ -22,8 +22,8 @@ export function noise(x: number, y: number, s = 0): number {
 }
 export const plus = (o: V3, F: readonly [V3, V3, V3], a: number, b: number, c: number): V3 => add(o, add(add(mul(F[0], a), mul(F[1], b)), mul(F[2], c)));
 
-/** How a stuff takes the light: `base` in the shade, `gain` more in the full light, `shine` a mirror's answer, `edge` its lit edge brighter. */
-export interface Stuff { base: number; gain: number; shine?: number; edge?: number; through?: number }
+/** How a stuff takes the light: `base` in the shade, `gain` more in the full light, `shine` a mirror's answer (`tight`: how small and hard, 14 where it is not said), `edge` its lit edge brighter. */
+export interface Stuff { base: number; gain: number; shine?: number; edge?: number; through?: number; tight?: number }
 /** What was done to the skin at (u, v) of a piece: lighter or darker, another stuff, or not there at all. */
 export interface Touch { dk?: number; m?: number; gone?: boolean; tone?: number }
 export interface Piece {
@@ -48,16 +48,22 @@ export interface Piece {
 interface Tri { p: [V3, V3, V3]; n: [V3, V3, V3]; u: [number, number, number, number, number, number]; s: number }
 export interface Mark { p: V3; n?: V3; m: number; tone: number; w: number; h: number; s: number; eye?: number; through: number; on?: number }
 
+/** A small picture laid dot for dot on a skin: its `mid` (column, row) at `p`; what each letter is: a stuff and its tone, or (`by`) the skin's own, so many tones lighter. `also`: other parts of him it may lie on, where they are hardly nearer. */
+export interface Stamp { s: number; p: V3; rows: readonly string[]; mid: readonly [number, number]; ink: Readonly<Record<string, readonly [m: number, tone: number] | { by: number }>>; through: number; also?: readonly string[]; eyes?: readonly (readonly [col: number, row: number, r: number])[] }
+
 export class Figure {
   tris: Tri[] = [];
   pieces: Piece[] = [];
   marks: Mark[] = [];
+  stamps: Stamp[] = [];
   /** What is under the floor is not drawn. */
   floorCut = true;
   /** Fires in him: where, how far each lights what of him faces it, how strongly. */
   fires: { p: V3; r: number; k: number }[] = [];
   /** Their light on the place round him: where, how wide, how strong, what colour. */
   hearths: { p: V3; r: number; a: number; c?: string }[] = [];
+  /** The skulls of him, and the way each looks (for the measure: tools/picked_measure.ts). */
+  skulls: { part: string; p: V3; f: V3; r: number }[] = [];
   part = '';
   piece(m: number, group: string, more: Partial<Piece> = {}): number {
     this.pieces.push({ part: this.part, group, m, dk: 0, bold: 1, ...more });
@@ -200,12 +206,12 @@ export function paintPicked(o: Figure, v: number, K: Look, how: { rim?: boolean;
       const dark = X >= 0 && Y >= 0 && X < lw && Y < lh && L.z[Y * lw + X] > dot(P, LIGHT) + 1.0;
       const l = Math.max(0, dot(N, LIGHT));
       let k = st.base + 0.07 * Math.max(0, N[2]) + 0.09 * Math.max(0, dot(N, BOUNCE)) + (dark ? 0.1 * l : st.gain * l);
-      if (st.shine && !dark) k += st.shine * Math.max(0, dot(N, HALF)) ** 14;
+      if (st.shine && !dark) k += st.shine * Math.max(0, dot(N, HALF)) ** (st.tight ?? 14);
       k += g.dk + (inside ? g.insideDk ?? 0 : 0) + (touch?.dk ?? 0);
       if (touch?.tone !== undefined) k = (touch.tone + 0.5) / 7;
       let e = seen.find((r) => r.s === t.s);
       if (!e) seen.push((e = { s: t.s, c: 0, z: -1e9, f: 0, mk: new Map() }));
-      for (const q2 of fires) { const d2 = sub(q2.p, P), far = len(d2); if (far < q2.r) e.f += g.bold * q2.k * (0.12 + 0.88 * Math.max(0, dot(N, d2) / Math.max(0.1, far))) * (1 - far / q2.r) ** 1.2; }
+      for (const q2 of fires) { const d2 = sub(q2.p, P), far = len(d2); if (far < q2.r) e.f += g.bold * q2.k * (0.04 + 0.96 * Math.max(0, dot(N, d2) / Math.max(0.1, far))) * (1 - far / q2.r) ** 1.2; }
       e.c += g.bold; e.z = Math.max(e.z, B.z[q]);
       const r = e.mk.get(m);
       if (r) { r[0]++; r[1] += k; if (touch?.tone !== undefined) r[2]++; } else e.mk.set(m, [1, k, touch?.tone !== undefined ? 1 : 0]);
@@ -242,9 +248,10 @@ export function paintPicked(o: Figure, v: number, K: Look, how: { rim?: boolean;
   if (K.ember !== undefined) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const q = y * w + x;
     if (own[q] < 0 || o.pieces[own[q]].glow || (K.unlit ?? []).includes(mat[q])) continue;
-    const by = nbs(x, y).some((e) => e >= 0 && own[e] >= 0 && o.pieces[own[e]].glow && deep[e] < deep[q]);
+    // (lit from behind: its upper edge burns, the rest of it stands dark against the fire)
+    const over = y > 0 ? q - w : -1, by = over >= 0 && own[over] >= 0 && o.pieces[own[over]].glow && deep[over] < deep[q];
     if (warm[q] > 0.2) { t7[q] = Math.floor(clamp(Math.max(warm[q], tone[q] * 0.5 + warm[q] * 0.55), 0, 0.999) * 7); mat[q] = K.ember; }
-    if (by) { mat[q] = K.ember; t7[q] = Math.max(t7[q], 3); }
+    if (by) { mat[q] = K.ember; t7[q] = Math.max(t7[q], 4); }
   }
   const d = new Uint8Array(w * h);
   for (let q = 0; q < w * h; q++) if (own[q] >= 0) d[q] = K.index(mat[q], t7[q]);
@@ -272,6 +279,18 @@ export function paintPicked(o: Figure, v: number, K: Look, how: { rim?: boolean;
       shown = true;
     }
     if (shown && e.eye) eyes.push([X + ox + e.w / 2, Y + oy + e.h / 2, e.eye]);
+  }
+  for (const e of o.stamps) {
+    const p = pr(E(e.p)), X = Math.floor(p[0]) - ox - e.mid[0], Y = Math.floor(p[1]) - oy - e.mid[1], on = new Set<number>();
+    e.rows.forEach((row, j) => [...row].forEach((ch, i) => {
+      const k = e.ink[ch], xx = X + i, yy = Y + j, q = yy * w + xx;
+      if (!k || xx < 0 || yy < 0 || xx >= w || yy >= h || own[q] < 0 || deep[q] > p[2] + e.through) return;
+      const part = o.pieces[own[q]].part;
+      if (part !== o.pieces[e.s].part && (!e.also?.includes(part) || 'by' in k || deep[q] > p[2] + 3)) return;
+      d[q] = 'by' in k ? K.index(o.pieces[e.s].m, clamp(t7[q] + k.by, 0, 6)) : K.index(k[0], k[1]);
+      on.add(j * 100 + i);
+    }));
+    for (const [i, j, r] of e.eyes ?? []) if (on.has(j * 100 + i)) eyes.push([X + ox + i + 0.5, Y + oy + j + 0.5, r]);
   }
   const flat = new Uint8Array(w * h);
   for (let q = 0; q < w * h; q++) flat[q] = d[q] && !(own[q] >= 0 && o.pieces[own[q]].air) ? 1 : 0;

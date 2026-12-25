@@ -8,7 +8,9 @@ import zlib from 'node:zlib';
 import { TROLL_ALL, TURN4, TURN8, drawTurned, isTroll, listsOf } from '../src/art/troll_small';
 import { SLAM, SLAM_AT, STONES, paintSlam } from '../src/art/troll_slam';
 import { TROLL_COLOURS, TT } from '../src/art/troll_folk';
-import { KIN_COLOURS, KT, FIRE, FIRE_ROW, LOOSE, paintFire, paintLoose } from '../src/art/troll_cult';
+import { KIN_COLOURS, KT, FIRE, FIRE_ROW, LOOSE, paintFire } from '../src/art/troll_cult';
+import { CULT_RAMPS, onCanvas } from '../src/art/cult_picked';
+import { potBroken, potInAir } from '../src/art/firepot_picked';
 import type { Kin } from '../src/art/troll_cult';
 import { rgb, word3 } from '../src/art/cult_light';
 import type { RGB } from '../src/art/cult_light';
@@ -18,7 +20,7 @@ import { encodePng } from './png.mjs';
 const who = process.argv[2];
 const dir = path.resolve('godot/assets/small_trolls');
 fs.mkdirSync(dir, { recursive: true });
-const swapsOf = (w: string): readonly Record<string, string>[] => (isTroll(w) ? TROLL_COLOURS[w] : KIN_COLOURS[w as Kin]);
+const swapsOf = (w: string): readonly Record<string, string>[] => (isTroll(w) ? TROLL_COLOURS[w] : w === 'firepot' ? [{ violet: 'violet' }] : KIN_COLOURS[w as Kin]);
 const turnsOf = (w: string): readonly number[] => (isTroll(w) ? TURN8 : TURN4);
 if (who === 'lists') {
   const o: Record<string, object> = {};
@@ -28,7 +30,8 @@ if (who === 'lists') {
 }
 if (who === 'loose') {
   // (THE POT IN THE AIR, eight pictures of it round, and its shards, six bursting, the last lying: one row, plain colours)
-  const all = [...Array.from({ length: 8 }, (_, i) => paintLoose(i / 8)), ...Array.from({ length: 7 }, (_, i) => paintLoose(0, i / 6))], W = LOOSE.w * all.length, d = Buffer.alloc(W * LOOSE.h * 4);
+  // (one of the six on his back: firepot_picked.ts)
+  const all = [...Array.from({ length: 8 }, (_, i) => potInAir(i / 8)), ...Array.from({ length: 7 }, (_, i) => potBroken(i / 6))].map((p) => onCanvas(p, LOOSE.w, LOOSE.h, LOOSE.ax, LOOSE.ay)), W = LOOSE.w * all.length, d = Buffer.alloc(W * LOOSE.h * 4);
   all.forEach((p, i) => { for (let y = 0; y < LOOSE.h; y++) Buffer.from(p.d.buffer, p.d.byteOffset, p.d.byteLength).copy(d, (y * W + i * LOOSE.w) * 4, y * LOOSE.w * 4, (y + 1) * LOOSE.w * 4); });
   fs.writeFileSync(`${dir}/loose.png`, encodePng(W, LOOSE.h, d));
   // (THE FIRE where it bursts: one byte a dot; its back half in the upper row, its front half in the lower: burst 9, burning 8, dying down 8)
@@ -105,7 +108,7 @@ const file = `troll_${who}`;
 for (const f of fs.readdirSync(dir)) if (new RegExp(`^${file}-.*\\.png$`).test(f)) fs.rmSync(path.join(dir, f));
 // (what stuff each colour is a tone of, so that it can be another stuff's, or a tone darker and colder as one lies dead)
 const from = new Map<number, readonly [string, number]>();
-const RAMPS: Record<string, readonly string[]> = isTroll(who) ? TT : KT;
+const RAMPS: Record<string, readonly string[]> = isTroll(who) ? TT : who === 'firepot' ? CULT_RAMPS : KT;
 const swaps = swapsOf(who);
 const first = [...new Set([...swaps.flatMap((s) => Object.keys(s)), ...Object.keys(RAMPS)])];
 for (const n of first) RAMPS[n].forEach((c, i) => { const w = word3(rgb(c)); if (!from.has(w)) from.set(w, [n, i]); });

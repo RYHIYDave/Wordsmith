@@ -9,6 +9,7 @@ import { REST, folkFrame } from './city_folk';
 import type { CityPose, Folk } from './city_folk';
 import { INK_REST, RAT_FEET, RAT_REST } from './city_beasts';
 import type { InkPose, RatPose } from './city_beasts';
+import { breathing } from './hushed_head';
 
 export interface CityClip<P> extends Clip<P> { fps: number; step: number; sharp?: readonly (readonly [number, number])[] }
 type K = Key<CityPose>;
@@ -330,7 +331,8 @@ export function folkPose(who: Folk, list: string, f: number): CityPose {
   const key = `${who}:${list}`;
   let c = cloths.get(key);
   if (!c) { c = cloth(who, folkLists(who)[list]); cloths.set(key, c); }
-  return c(f);
+  const p = c(f);
+  return who === 'scribe' ? p : { ...p, ...breathing(list, f, folkLists(who)[list], p) };
 }
 
 // ------------------------------------------------------------------------------------------------ THE RAT

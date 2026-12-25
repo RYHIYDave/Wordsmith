@@ -12,6 +12,7 @@ import { BUILDS, isRoyal, restOf } from './palace_folk';
 import type { PalPose, Palace } from './palace_folk';
 import { BUSK, DOWN, FOLD, SAIL, SWAN_REST, WIDE } from './palace_swan';
 import type { SwanPose } from './palace_swan';
+import { breathing } from './hushed_head';
 
 type P = PalPose;
 type K = Key<P>;
@@ -405,7 +406,8 @@ export function palacePose(w: Palace, list: string, f: number): P {
   const key = `${w}:${list}`;
   let c = cloths.get(key);
   if (!c) { c = cloth(F(w), palaceLists(w)[list] as unknown as CityClip<CityPose>) as unknown as (f: number) => P; cloths.set(key, c); }
-  return c(f);
+  const p = c(f);
+  return w === 'groom' || w === 'gardener' || w === 'lady' ? { ...p, ...breathing(list, f, palaceLists(w)[list], p) } : p;
 }
 void isRoyal;
 

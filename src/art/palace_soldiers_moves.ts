@@ -10,6 +10,7 @@ import type { CityClip } from './city_moves';
 import type { CityPose, Folk } from './city_folk';
 import { BODY, frameOfSoldier, heldRight, isGuard, isKnight, restOfSoldier } from './palace_soldiers';
 import type { SolPose, Soldier } from './palace_soldiers';
+import { breathing } from './hushed_head';
 
 type P = SolPose;
 type K = Key<P>;
@@ -396,5 +397,6 @@ export function soldierPose(w: Soldier, list: string, f: number): P {
   const key = `${w}:${list}`;
   let c = cloths.get(key);
   if (!c) { c = cloth(F(w), soldierLists(w)[list] as unknown as CityClip<CityPose>) as unknown as (f: number) => P; cloths.set(key, c); }
-  return c(f);
+  const p = c(f);
+  return w === 'footman' || isGuard(w) ? { ...p, ...breathing(list, f, soldierLists(w)[list], p) } : p;
 }

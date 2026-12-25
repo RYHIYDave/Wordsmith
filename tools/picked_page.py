@@ -17,7 +17,7 @@ def line(t, n=22, b=False, c=(240, 236, 226), dy=8):
     D.text((20, y), t, font=F(n, b), fill=c); y += n + dy
 line(ans['title'], 34, True); line(ans['under'], 20, c=(190, 184, 200)); y += 6
 BG = (58, 60, 88)
-for r, name in enumerate(['STANDING, his four sides', 'THE TOP OF THE WIND-UP', 'THE BLOW']):
+for r, name in enumerate(J['rows']):
     boxes = [pic(f'{k}_{r * 4 + v}').getbbox() for k in ('old', 'new') for v in range(4)]
     t, b = max(0, min(q[1] for q in boxes) - 4), min(h, max(q[3] for q in boxes) + 4)
     line(name + '   (above: October; below: new; three times enlarged)', 22, True)
@@ -36,7 +36,7 @@ for g in games:
     y += gh + 18
 line('THE FLAT SHAPES LAID OVER EACH OTHER   (grey: both; red: only October; blue: only new)', 22, True)
 FZ = 2; x = 20; top = y
-for r in range(3):
+for r in range(len(J['rows'])):
     for v in range(4):
         n = r * 4 + v
         if r == 0 or v in (0, 2):

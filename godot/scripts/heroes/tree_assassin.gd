@@ -19,7 +19,7 @@ const NODES := {
 		["...X...", "..XXX..", ".XXoXX.", ".XoooX.", "..XXX.."]],
 	"asthick": ["Open Wounds", "venom", [3.0, 1.75], ["asvenom"], false, "Enemies take 2% more damage from you for each mark on them.",
 		["..XXX..", ".X...X.", "X..o..X", ".X...X.", "..XXX.."]],
-	"asburst": ["Last Laugh", "venom", [5.3, 1.75], ["asthick"], true, "Using up 8 or more marks also hits every other enemy within 2.5 tiles for 150% damage.",
+	"asburst": ["Parting Cut", "venom", [5.3, 1.75], ["asthick"], true, "Using up 8 or more marks also hits every other enemy within 2.5 tiles for 150% damage.",
 		["X..X..X", ".X.o.X.", "..ooo..", ".X.o.X.", "X..X..X"]],
 	"asshadow": ["Gone", "shadow", [1.7, 2.8], ["asthrough", "aslong"], false, "After a roll, nothing can hurt you for 0.5 seconds.",
 		["XXXXXXX", "XoX.XoX", "XXXXXXX", ".X...X.", "..XXX.."]],

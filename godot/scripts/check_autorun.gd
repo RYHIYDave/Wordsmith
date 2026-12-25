@@ -74,7 +74,14 @@ func run(main, hero, d: String) -> void:
 		if M.place != "floor%d" % f:
 			await M.go_to("floor%d" % f, "down" if f > 1 else "stairs")
 		await M._wait(2.0)
+		# (WS_ARMS="Twin Swords": the Gladiator's other way in his hands)
+		if OS.has_environment("WS_ARMS") and M.loot.gear.get("mainhand") != null:
+			load("res://scripts/heroes/six_arms.gd")._as(M.loot.gear["mainhand"], OS.get_environment("WS_ARMS"))
+			M.loot.derive()
+			h.dress(M.loot.gear["mainhand"])
 		var r := await _play(f, k)
+		if OS.has_environment("WS_ARMS"):
+			print("AUTORUN in his hands: %s, his way %s" % [M.loot.gear["mainhand"].get("kind", "?"), h.kit.arms()])
 		var ok: bool = r["boss"] and r["stalls"] <= 3 and r["dead"] * 10 >= r["all"] * 8
 		if not ok:
 			n_bad += 1
@@ -404,6 +411,15 @@ func _play(f: int, life_k: float) -> Dictionary:
 		# to him and breaks them)
 		var chain = _held_chain(target)
 		see = see and _open_to(target) and (target is Spot or chain != null or not M._monsters.shut_in(target))
+		# (one who shoots goes on till nothing stands in his shot's way: a pillar's edge beside him stops it, though he sees past it)
+		if see and h.cls in ["ranger", "spellslinger", "cannoneer", "mage", "warlock"] and not (target is Spot) and dlen > 1.2:
+			var clear := true
+			for q in range(1, int(dlen * 4.0)):
+				var on_way: Vector2 = h.world + to * (float(q) * 0.25 / dlen)
+				if on_way.distance_to(target.world) > float(target.r) + 0.5 and not h.shot_clear(on_way.x, on_way.y):
+					clear = false
+					break
+			see = clear
 		if chain != null and dlen <= 2.2 and see and t - e_at > 1.5:
 			e_at = t
 			chains += 1
@@ -431,6 +447,7 @@ func _play(f: int, life_k: float) -> Dictionary:
 				if hit_since > (3.0 if target.get("rabble") else 12.0):
 					stalls += 1
 					vain += 1
+					print("AUTORUN   (as he strikes in vain: the ground under him walkable %s, room for him %s, a shot's way there %s, held %.1f, rooted %.1f, life %.0f)" % [M.map.walkable(floori(h.world.x), floori(h.world.y)), M.map.fits(h.world.x, h.world.y, h.RADIUS), h.shot_clear(h.world.x, h.world.y), h.held, h.root_t, h.life])
 					if vain <= 3:
 						M._snap(dir + "/vain_%s_f%d_%d.png" % [h.cls, f, vain])
 					print("AUTORUN   struck in vain on floor %d at %s at %s at %s (%.1f of %.1f), %s%s%s" % [f, h.world, target.def.get("name", "?") if target.get("def") is Dictionary else "?", target.world, target.life, target.max_life,

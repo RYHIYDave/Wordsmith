@@ -10,6 +10,7 @@ import { YAWS } from './city_small';
 import type { Drawn } from './city_small';
 import type { Canvas } from './desert_kit';
 import { D } from './desert_kit';
+import { AT_REST } from './hushed_head';
 
 export { YAWS };
 export const PALACE_ALL = ['swan', 'swant', 'groom', 'gardener', 'lady', 'guest', 'armed', 'mask', 'princess', 'prince', 'queen', 'king'] as const;
@@ -38,7 +39,7 @@ const draw = (who: Palace, side: number, q: PalPose): Drawn => {
 };
 export const restPalace = (who: string, side: number): Drawn => {
   if (isSwan(who)) { const r = paintSwan(who, YAWS[side], SWAN_REST); return { px: r.px, C: SWAN_CANVAS, eyes: r.eyes, dead: false }; }
-  return draw(who as Palace, side, restOf(who as Palace));
+  return draw(who as Palace, side, { ...restOf(who as Palace), ...(who === 'groom' || who === 'gardener' || who === 'lady' ? AT_REST : {}) });
 };
 export const listsOfPalace = (who: string): Record<string, CityClip<unknown>> => (isSwan(who) ? swanClips() : palaceLists(who as Palace)) as Record<string, CityClip<unknown>>;
 export const drawPalace = (who: string, list: string, f: number, side: number): Drawn => {

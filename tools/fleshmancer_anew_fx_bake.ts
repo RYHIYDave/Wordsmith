@@ -6,7 +6,8 @@ import { readdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { Px } from '../src/engine/px';
 import { FIRE_HIT, FA_MOVES, stoodAt } from '../src/art/fleshmancer_anew_moves';
-import { AP_HIT, AP_MOVES, AP_STOP } from '../src/art/fleshmancer_apprentice_moves';
+import { MINI_HIT, MINI_STOP } from '../src/art/fleshmancer_action';
+import { clearOfCowl, miniMoment } from '../src/art/minifm_picked';
 import { staffOfAnew } from '../src/art/fleshmancer_anew';
 import * as F from '../src/art/fleshmancer_anew_fx';
 import { TILE3 } from '../src/art/new_mobs3';
@@ -22,14 +23,17 @@ const look = process.argv[2] === 'look';
   F.STREAM_ROOT.z = z / n - 5;
   console.log(`the stream's root: ${F.STREAM_ROOT.r.toFixed(2)} tiles before him, ${F.STREAM_ROOT.z.toFixed(1)} dots up`);
 }
-// (his apprentice's: from his open hand)
+// (the mini fleshmancer's, as he was picked: from between his two claws)
 {
   let r = 0, z = 0, n = 0;
-  for (let t = AP_HIT + 0.05; t < AP_STOP; t += 0.04) { const h = stoodAt(AP_MOVES.attack, t).s.handL; r += Math.hypot(h[0], h[1]) / TILE3; z += h[2]; n++; }
-  F.AP_ROOT.r = r / n + 0.2;
-  F.AP_ROOT.z = z / n - 3;
-  console.log(`the apprentice's: ${F.AP_ROOT.r.toFixed(2)} tiles, ${F.AP_ROOT.z.toFixed(1)} dots up`);
+  for (let t = MINI_HIT + 0.02; t < MINI_STOP; t += 0.04) { const { handL: a, handR: b, chest } = miniMoment('attack', t).s, h = [0, 1, 2].map((i) => (a[i] + b[i]) / 2 + chest[0][i] * 2.2); r += Math.hypot(h[0], h[1]) / TILE3; z += h[2]; n++; }
+  F.AP_ROOT.r = r / n;
+  F.AP_ROOT.z = z / n - 1.5;
+  console.log(`the mini's: ${F.AP_ROOT.r.toFixed(2)} tiles, ${F.AP_ROOT.z.toFixed(1)} dots up`);
 }
+// (where his claws are, each thirtieth of a second while it pours: [radians to his left, tiles from his middle, dots up], from the picture it bursts in; the game hangs the stream's root there)
+const CLAWS: number[][] = [];
+for (let i = 0; i <= Math.round((MINI_STOP - MINI_HIT) * 30); i++) { const { handL: a, handR: b, chest } = clearOfCowl(miniMoment('attack', MINI_HIT + i / 30), 'attack').s, h = [0, 1, 2].map((k) => (a[k] + b[k]) / 2 + chest[0][k] * 2.2); CLAWS.push([Math.atan2(h[1], h[0]), Math.hypot(h[0], h[1]) / TILE3, h[2]].map((x) => Math.round(x * 1000) / 1000)); }
 type Cell = { name: string; px: Px; ax: number; ay: number };
 const cells: Cell[] = [];
 const TAU = Math.PI * 2;
@@ -48,7 +52,7 @@ for (const [n, f] of flats) { add(`${n}d`, { px: f.dark, ax: f.ax, ay: f.ay }); 
 // HIS APPRENTICE'S OWN SET (`app:`), in files of its own, apprentice: his fire and what it leaves, and the floor broken where his dead come up
 every(F.STREAM_WAYS, (w) => { for (let k = 0; k < F.STREAM_N; k++) if (!look || k === 0) add('app:stream', F.paintStream((w / F.STREAM_WAYS) * TAU, k, F.AP_ROOT)); }, [0, 4, 13, 26]);
 for (const c of [...cells]) if (/^(flame|small)/.test(c.name)) cells.push({ ...c, name: `app:${c.name}` });
-for (const k of [0, 1]) { const f = F.flatChar(k, 3.1, 24); add(`app:char${k}d`, { px: f.dark, ax: f.ax, ay: f.ay }); add(`app:char${k}g`, { px: f.glow, ax: f.ax, ay: f.ay }); }
+for (const k of [0, 1]) { const f = F.flatAsh(k, 3.1, 24); add(`app:char${k}d`, { px: f.dark, ax: f.ax, ay: f.ay }); add(`app:char${k}g`, { px: f.glow, ax: f.ax, ay: f.ay }); }
 
 // --- cut to size
 const cut = cells.map((c) => {
@@ -103,6 +107,6 @@ for (const [NAME, own] of [['fleshanew', cut.filter((c) => !c.name.startsWith('a
   sizes.forEach(([w, h], s) => { const p = encodeGrey(w, h, data[s]); writeFileSync(path.join(dir, `${NAME}-${s}.png`), p); mem += w * h; disk += p.length; });
   const films: Record<string, [number, number]> = {};
   own.forEach((c, i) => { if (!films[c.name]) films[c.name] = [i, 1]; else films[c.name][1]++; });
-  writeFileSync(path.join(dir, `${NAME}.json`), JSON.stringify({ sheets: sizes.map((_, s) => `${NAME}-${s}.png`), films, pics: own.map((c, n) => [...pos[n], c.w, c.h, c.x0 - c.ax, c.y0 - c.ay]) }));
+  writeFileSync(path.join(dir, `${NAME}.json`), JSON.stringify({ sheets: sizes.map((_, s) => `${NAME}-${s}.png`), films, pics: own.map((c, n) => [...pos[n], c.w, c.h, c.x0 - c.ax, c.y0 - c.ay]), ...(NAME === 'apprentice' ? { claws: CLAWS, root: [F.AP_ROOT.r, F.AP_ROOT.z].map((x) => Math.round(x * 1000) / 1000) } : {}) }));
   console.log(`${NAME}: ${own.length} pictures, ${sizes.length} sheets, ${seen.size} colours; ${(mem / 1e6).toFixed(1)} MB in memory, ${(disk / 1e6).toFixed(2)} MB on disk`);
 }

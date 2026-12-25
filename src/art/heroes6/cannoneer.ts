@@ -55,13 +55,16 @@ export interface CnState {
   gun: Gun;
   /** Kegs on his back, 0 to 3. */
   worn: number;
-  /** What each fist is closed round (its way), or null: an open hand laid flat, its palm this way. */
-  gripL: V3 | { palm: V3 };
-  gripR: V3 | { palm: V3 };
+  /** What each fist is closed round (its way), or null: an open hand laid flat, its palm this way; or a hand laid OVER a barrel,
+   * its fingers bent round it: from the barrel's middle line out to the palm, the line's own way, how thick it is there. */
+  gripL: V3 | { palm: V3 } | { over: V3; u: V3; r: number };
+  gripR: V3 | { palm: V3 } | { over: V3; u: V3; r: number };
   /** A keg in his hands, or one just put down. */
   keg?: Keg | null;
   /** The rammer: its foot and its head. And a ball going into the mouth. */
   rod?: { a: V3; b: V3 } | null;
+  /** The gun stands on its broad foot (only as he sets it down beside him). */
+  foot?: boolean;
   /** Which look of the gun (the plain one). */
   look?: GunLook;
   ball?: V3 | null;
@@ -127,7 +130,7 @@ function stuffs(b: Solid7, ember: number): Stuffs {
 }
 
 /** THE GUN, on its own numbers: a tiller bound in rope, a round breech, black iron narrowing, a flared mouth in worn brass, two rope-bound pins. */
-export function layGun(b: Solid7, m0: Stuffs, g: Gun, ember = 0.35, nm = 'gun', lashed = true, look: GunLook = GUN_LOOKS.dockside): void {
+export function layGun(b: Solid7, m0: Stuffs, g: Gun, ember = 0.35, nm = 'gun', lashed = true, look: GunLook = GUN_LOOKS.dockside, foot = false): void {
   const kind = (role: (typeof GUN_ROLES)[number]): number => b.stuff({ ...b.stuffs[role === 'brass' ? m0.brass : role === 'grope' ? m0.rope : m0.iron], ramp: ramp7(...look[role]), ...(role === 'crack' ? { spark: undefined } : {}) });
   const teeth = kind('teeth'), crack = kind('crack'), scabs = kind('scabs'), side0 = cross(g.up, g.u);
   // (where a point is on the gun: how far along, how far round)
@@ -152,6 +155,16 @@ export function layGun(b: Solid7, m0: Stuffs, g: Gun, ember = 0.35, nm = 'gun', 
   // (the bore: a black throat, and in it the slow match, his own light)
   b.loft(`${nm}bore`, m.bore, [R(34.1, 4.7), R(31.4, 4.3)], { cap: [false, false] });
   b.loft(`${nm}match`, m.glow, [R(31.6, 4.3), R(31.5, 0.1)]);
+  // (THE FOOT it stands on when he sets it down: a broad iron shoe, flat under, brass round its edge, drawn in to the tiller above)
+  if (foot && g.u[2] > 0.985) {
+    b.loft(`${nm}shoe`, m.brass, [R(-6.15, 6.6), R(-6.1, 7.9), R(-4.4, 7.9), R(-4.2, 6.9)], { cap: [true, false] });
+    b.loft(`${nm}shank`, m.iron, [R(-4.3, 7.1), R(-3.0, 5.6), R(0.4, 3.9), R(4.4, 4.2)], { cap: [true, false] });
+  } else if (foot) {
+    // (the gun tipped back in it: the foot stays flat on the floor, its cup round the tiller's end)
+    const e = gunAt(g, -4.6), F = (z: number, r: number, k = 0): V3[] => ring([e[0] + g.u[0] * k, e[1] + g.u[1] * k, z], [r, 0, 0], [0, r, 0], N, undefined, 18);
+    b.loft(`${nm}shoe`, m.brass, [F(0.05, 6.6), F(0.1, 7.9), F(1.8, 7.9), F(2.0, 6.9)], { cap: [true, false] });
+    b.loft(`${nm}shank`, m.iron, [F(1.9, 7.1), F(3.2, 5.6, 0.6), F(5.6, 4.0, 2.6)], { cap: [true, true] });
+  }
   const pin = (s: number, y: number, r: number): V3[] => ring(gunAt(g, GUN.trunnion, y * s), mul(g.u, r), mul(g.up, r), 8, undefined, 22.5);
   b.loft(`${nm}pin1`, m.rope, [pin(1, 4.6, 2.2), pin(1, 9.2, 2.2), pin(1, 9.8, 1.5)], { cap: [false, true] });
   b.loft(`${nm}pin-1`, m.iron, [pin(-1, 4.6, 2.0), pin(-1, 7.4, 2.0)], { cap: [false, true] });
@@ -320,7 +333,14 @@ export function buildCannoneer(st0: CnState): Solid7 {
     b.loft(`cuff${S}`, m.leather, [fore(0.56, aW + 1.2), fore(0.58, aW + 2.2), fore(0.8, aW + 1.7), fore(0.82, aW + 0.7)], { cap: [true, true] });
     // THE HAND
     const grip = L ? st0.gripL : st0.gripR;
-    if (Array.isArray(grip) || !('palm' in grip)) {
+    if (!Array.isArray(grip) && 'over' in grip) {
+      // (over a barrel: the palm on it where it is met, four fingers bent on round it as one hand, the knuckles a ridge across them, the thumb apart along it)
+      const o = sq(grip.over, grip.u), side = L ? 1 : -1, t0 = cross(grip.u, o), way = mul(t0, dot(t0, fd) >= 0 ? 1 : -1), mid = at3(hand, o, -grip.r);
+      const slab = (deg: number, w: number, h: number, shift = 0): V3[] => { const a = deg * D, n = add(mul(o, Math.cos(a)), mul(way, Math.sin(a))); return ([[-1, 0], [1, 0], [1, 1], [-1, 1]] as const).map(([i, j]) => at3(at3(mid, grip.u, i * w + shift), n, grip.r - 1.4 + j * h)); };
+      b.loft(`fist${S}`, m.skin, [slab(-30, 2.4, 3.0), slab(-6, 3.4, 3.7), slab(22, 3.5, 3.5)], { cap: [true, true], dk: (_i, j) => (j === 2 ? 0.12 : 0) });
+      for (const [i, end] of [[-1.5, 84], [-0.5, 94], [0.5, 90], [1.5, 78]] as const) b.loft(`finger${S}${i > 0 ? Math.ceil(i) : Math.floor(i)}`, m.skin, [slab(18, 0.86, 3.1, i * 1.75), slab(50, 0.86, 3.2, i * 1.75), slab(end, 0.72, 2.5, i * 1.7)], { cap: [true, true], dk: () => (i === -0.5 || i === 1.5 ? -0.07 : 0.05) });
+      b.loft(`thumb${S}`, m.skin, [slab(-16, 1.0, 3.0, -3.0 * side), slab(8, 1.0, 2.9, -4.7 * side), slab(26, 0.8, 2.4, -5.2 * side)], { cap: [true, true], dk: () => 0.04 });
+    } else if (Array.isArray(grip) || !('palm' in grip)) {
       const g = norm(grip as V3), reach = sq(fd, g, sq(cu, g)), over = norm(cross(g, reach)), mid = lerp3(s.shoulderL, s.shoulderR, 0.5);
       const bh = dot(over, sub(hand, mid)) >= 0 ? over : mul(over, -1);
       const F = [[-3.4, 1.5, 2.7], [-0.5, 3.2, 3.3], [1.9, 3.2, 3.4], [3.6, 1.1, 3.4], [3.2, -2.2, 3.3], [0.2, -3.0, 3.1]] as const;
@@ -374,7 +394,7 @@ export function buildCannoneer(st0: CnState): Solid7 {
     b.dot(H(0.96, 0.68 * sd, 0.06), m.eye, 4, on, 0, 0, 3);
   }
 
-  layGun(b, m, gun, ember, 'gun', !st0.rod, st0.look);
+  layGun(b, m, gun, ember, 'gun', !st0.rod, st0.look, st0.foot);
   if (st0.keg) layBarrel(b, m, st0.keg, 'kegheld');
   if (st0.rod) layRod(b, m, st0.rod.a, norm(sub(st0.rod.b, st0.rod.a)), 'rod');
   if (st0.ball) b.ball('shot', m.iron, st0.ball, [4.0, 0, 0], [0, 4.0, 0], [0, 0, 4.0], 5, 9);

@@ -17,7 +17,7 @@ const NODES := {
 		["XX.XX.X", "XXXXXXX", ".XX.XX.", "XXXXXXX", "X.XX.XX"]],
 	"ssstorm": ["Bullet Storm", "rico", [3.15, 0.06], ["sswall"], true, "The ring after you reload also fires 8 shots for 60% damage each.",
 		["o.....o", ".X...X.", "..XXX..", ".X...X.", "o.....o"]],
-	"ssboth": ["Both Hands", "rico", [9.28, 1.51], ["ssjump"], false, "Fan fires 2 more shots.",
+	"ssboth": ["Both Hands", "rico", [9.28, 1.51], ["ssjump"], false, "The Fan fires 2 more shots.",
 		["X.X.X..", "X.X.X.X", "XXXXX.X", "XXXXXXX", ".XXXX.."]],
 	"ssring": ["Dance of Rings", "rico", [8.92, 0.64], ["ssboth"], true, "The Dance fires 8 shots in every direction twice a second instead, for 60% damage each.",
 		["o..o..o", ".......", "o..o..o", ".......", "o..o..o"]],
@@ -43,7 +43,7 @@ const NODES := {
 		["..XXX..", ".X...X.", "X..o..X", ".X...X.", "..XXX.."]],
 	"sswide": ["Wide Ring", "hexes", [9.28, 4.29], ["ssflame"], false, "The ring after you reload reaches 3.2 tiles instead of 2.5.",
 		["..XXX..", ".X...X.", "X.....X", ".X...X.", "..XXX.."]],
-	"ssfull": ["Full Hat", "hexes", [8.92, 5.16], ["sswide"], true, "The ring after you reload deals 160% damage instead of 90%.",
+	"ssfull": ["Full Cylinder", "hexes", [8.92, 5.16], ["sswide"], true, "The ring after you reload deals 160% damage instead of 90%.",
 		["..XXX..", "..XXX..", "..ooo..", "XXXXXXX", "......."]],
 }
 const PATHS := [

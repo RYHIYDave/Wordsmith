@@ -534,8 +534,10 @@ func _process(dt: float) -> void:
 	# (the figures in the dark of his entrance)
 	if _dusk > 0.0 and monsters != null:
 		for m in [hero] + monsters.list:
-			if is_instance_valid(m) and m._sprite != null:
-				var c: Color = m._sprite.modulate
+			# (from the light it stands in, never from what it was darkened to: one nobody lights would go black, frame on frame)
+			if is_instance_valid(m) and m._sprite != null and _lit.has(m.get_instance_id()):
+				var c: Color = _lit[m.get_instance_id()]
+				c.a = m._sprite.modulate.a
 				var k := 1.0 - 0.7 * _dusk
 				m._sprite.modulate = Color(c.r * k, c.g * k, c.b * k, c.a)
 	for i in _sheets:

@@ -19,6 +19,6 @@ say('rubbling, new', 13, (f) => fore(ALL.rubbling.attack.draw(f, 0)));
 say('rubbling, today', 13, (f) => { const q = rb(RB_CLIPS.attack, was(f, 0)); return [q.ahead + 12 * Math.cos((q.pitch * Math.PI) / 180), q.height + 12 * Math.sin((q.pitch * Math.PI) / 180)]; });
 say('leech, new', 19, (f) => fore(ALL.leech.attack.draw(f, 0)));
 say('leech, today', 19, (f) => { const p = lc(LC_CLIPS.attack, was(f, 0)).spine; const e = p[p.length - 1]; return [e[0], e[2]]; });
-say('wolf, new', 19, (f) => fore(ALL.wolf.attack.draw(f, 0)));
-say('wolf, today', 19, (f) => { const q = wf(WF_CLIPS.attack, was(f, 0)); return [q.ahead + 24 * (1 + q.stretch * 0.15), 28 + q.lift + 20 * Math.sin((q.neck * Math.PI) / 180) - q.crouch * 5]; });
+// (the wolf as picked has December's poses, wolf2_moves.ts: what follows is both)
+say('wolf, new and today', 19, (f) => { const q = wf(WF_CLIPS.attack, was(f, 0)); return [q.ahead + 24 * (1 + q.stretch * 0.15), 28 + q.lift + 20 * Math.sin((q.neck * Math.PI) / 180) - q.crouch * 5]; });
 say('vulture, new', 21, (f) => fore(ALL.vulture.attack.draw(f, 0)));

@@ -1,5 +1,5 @@
 ## THE BOSS DOOR'S LIST (boss_door.gd): over the practice room, the game held behind it. "BOSS DOOR", what a fight here is, then a
-## row for each part of the way down (title.gd FLOOR_ROWS), each boss a button: his name, his floor under it (floor 9's side bosses
+## few rows, the new first (boss_door.gd rows), each boss a button: his name, his floor under it (floor 9's side bosses
 ## SIDE BOSS, floor 13's pair one button); THE FINALE last, the Warped Wordsmith, the one pink button. A boss whose fight here is by
 ## his tuned version, still waiting for a yes (boss_door.gd waiting_tuned), says TUNED under his name. A press on one begins his
 ## fight (main.gd door_fight); BACK, Escape, or a press outside the buttons' panel, closes it. Buttons a thumb can press: 26 game
@@ -144,10 +144,10 @@ func layout() -> Dictionary:
 	var hw := floorf((x1 - x0 - 12.0 - (who.size() - 1) * 2.0) / who.size())
 	var hero_buttons: Array = []
 	for i in who.size():
-		hero_buttons.append({"cls": who[i], "name": str(preload("res://scripts/inventory.gd").CLASS_NAME.get(who[i], who[i])).to_upper(), "r": Rect2(x0 + 6.0 + i * (hw + 2.0), y, hw, 20.0)})
+		hero_buttons.append({"cls": who[i], "name": Door.hero_name(str(who[i])), "r": Rect2(x0 + 6.0 + i * (hw + 2.0), y, hw, 20.0)})
 	y += 23.0
 	var per := 0
-	for r in Door.ROWS:
+	for r in Door.rows():
 		per = maxi(per, (r[1] as Array).size())
 	var gap := 4.0
 	var head_h := 8.0
@@ -155,18 +155,18 @@ func layout() -> Dictionary:
 	var back_h := 22.0
 	var finale_h := 0.0
 	var room: float = bottom - 4.0 - back_h - 4.0 - y
-	var rows := Door.ROWS.size() + 1
+	var rows := Door.rows().size() + 1
 	var bh := floorf((room - rows * head_h - (rows - 1) * row_gap) / rows)
 	bh = clampf(bh, 18.0, 34.0)
 	var bw := floorf((x1 - x0 - 12.0 - (per - 1) * gap) / per)
 	bw = minf(bw, 104.0)
 	var heads: Array = []
 	var buttons: Array = []
-	for r in Door.ROWS:
+	for r in Door.rows():
 		var list: Array = r[1]
 		var f0 := int(list[0][1])
 		var f1 := int(list[list.size() - 1][1])
-		heads.append(["%s  %d-%d" % [r[0], f0, f1], y])
+		heads.append([("%s  %d-%d" % [r[0], f0, f1]).strip_edges(), y])
 		y += head_h
 		var n := list.size()
 		var bx := floorf((x0 + x1) / 2.0 - (n * bw + (n - 1) * gap) / 2.0)
