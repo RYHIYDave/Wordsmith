@@ -8,12 +8,12 @@ extends RefCounted
 
 static var ON := false
 const LIFE := {
-	"warden": {"ranger": 0.69, "mage": 0.63, "spellslinger": 0.5},
-	"headsman": {"ranger": 0.42, "mage": 0.85, "spellslinger": 0.6},
-	"unfinished": {"ranger": 1.0, "mage": 1.25, "spellslinger": 0.78},
-	"stag": {"ranger": 0.42, "mage": 0.8, "spellslinger": 0.52},
-	"king": {"ranger": 1.9, "mage": 2.2, "spellslinger": 1.28},
-	"amalgam": {"ranger": 0.88, "mage": 1.0, "spellslinger": 0.48},
+	"warden": {"ranger": 0.69, "mage": 0.63, "spellslinger": 0.61},
+	"headsman": {"ranger": 0.42, "mage": 0.85, "spellslinger": 0.72},
+	"unfinished": {"ranger": 1.0, "mage": 1.25, "spellslinger": 0.92},
+	"stag": {"ranger": 0.42, "mage": 0.8, "spellslinger": 0.61},
+	"king": {"ranger": 1.9, "mage": 2.2, "spellslinger": 1.92},
+	"amalgam": {"ranger": 0.88, "mage": 1.0, "spellslinger": 0.85},
 }
 
 

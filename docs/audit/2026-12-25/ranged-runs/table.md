@@ -113,3 +113,50 @@ My own up-close hand, Warrior and Brawler, fell more often than the join's: Head
 - "Up close" for the same two heroes comes from the join's table, twelve fights shared by six heroes, two each: a guide, not a measure.
 - Signs were judged by eye, not measured against what is struck. The Princess's lash and the bone monster's fan were never made from far.
 - Spots: ten to fourteen a hall, the Ranger only. Those that first looked safe were tried again after the boss had been met; that overturned them all but the Stag's.
+
+## 7. Six of them mended: before and after
+
+Warden, Unfinished, King, Stag, Headsman and bone monster, on the new floors (`--placesanew=all`) with the signs on (`--roomsigns=1`).
+Before: without his new reach. After: with it (`--fromfar=1`, off in the game). Ranger and Mage six fights each, the same middling hand; the Gunslinger four fights, only after.
+Nothing here strikes harder than it did, and the near heroes' rows are untouched.
+
+| boss | length before: Ranger, Mage | **length after: Ranger, Mage, Gunslinger** | fell of 12, before / after | worst blow before / after | life lost a minute | walks in vain, longest | asked nothing, longest |
+|---|---|---|---|---|---|---|---|
+| Warden | 62, 112 (one Mage not done at 148) | **58, 68, 62** | 0 / 0 | 10% / 10% | 44% / 49% | 7.9 / **3.0 s** | 9.4 / 9.1 s |
+| Unfinished | 35, 47 | **59, 62, 62** | 0 / 0 | 15% / 17% | 82% / 108% | 9.8 / 5.1 s | 13.3 / **5.6 s** |
+| King | 21, 30 | **53, 53, 56** | 0 / 1 | 29% / 29% | 123% / 131% | 1.5 / 1.1 s | 7.1 / 5.2 s |
+| Stag | 82, 90 | **57, 72, 66** | 0 / 0 | 29% / 27% | 34% / 30% | 1.8 / 1.8 s | 7.6 / 8.1 s |
+| Headsman | 115, 71 | **75, 65, 74** | 0 / 0 | 11% / 14% | 33% / 42% | 3.8 / 4.2 s | 8.5 / 8.2 s |
+| Bone monster | 47, 74 | **63, 64, 74** | 0 / 0 | 9% / 8% | 32% / 27% | 4.9 / 4.9 s | 6.7 / 6.7 s |
+
+What was added, never a harder blow:
+
+- **Warden**: whoever is past reach for two seconds gets the chain or the bars, in turn, also after his other moves.
+- **Unfinished**: in his first body he throws again every five seconds though three blocks lie; the oldest crumbles.
+- **King**: charges once the hero has stood off three seconds.
+- **Stag**: a hero outside his clearing is charged to its edge and gets the wolves; he can no longer be shut out for good.
+- **Headsman, bone monster**: their reach was enough; only the length was set.
+- **Length**: a row of life each for Ranger, Mage and Gunslinger (`godot/scripts/from_far.gd`), as `who_comes.gd` has them. The Cannoneer was not measured and keeps the old row.
+
+### One who never gets out of the way (`--dodge=0`, Ranger and Mage, 12 fights each)
+
+| boss | fell of 12 | life lost a minute | worst blow | what one fall would need |
+|---|---|---|---|---|
+| Warden | **0** | 95% | 30% | about 2.1 times as much |
+| Headsman | **0** | 79% | 14% | 2.6 times |
+| Bone monster | **0** | 63% | 17% | 4.4 times |
+| Unfinished | 1 | 172% | 22% | |
+| Stag | **0** | 54% | 29% | 4.7 times |
+| King | 3 | 272% | 29% | |
+
+At most 3 of 12 holds everywhere. "Never under 1 of 12" holds only at the Unfinished and the King. A hero carries three flasks, so a fall takes about 235% of a life in one fight,
+and four of the six do not deal that in a minute however often they strike. It would take harder blows or fewer flasks, and neither is mine to touch.
+
+### One who heeds the floor (`--eyes=signs`, three fights each)
+
+The hand above reads the game's own danger marks. This one also gets out from under whatever the floor shows, and from what flies at it.
+Life lost a minute, Ranger and Mage: Warden 49% to 33%, Unfinished 108% to 80%, King 131% to 89%. So the signs say something one can act on.
+
+### Up close, unchanged (Warrior, two fights each)
+
+Warden 59 s, Unfinished 54, King 59, Stag 60, no falls, worst blow 29%.

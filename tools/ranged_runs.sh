@@ -3,6 +3,7 @@
 #   hand: far (he keeps six to eight tiles off: godot/scripts/check_ranged_hand.gd) | watch (the check's own hand, up close, the same things written down) |
 #         stand (set down at ten spots of the hall, one after another) | still (pictures of each sign at half its warning, on a screen of its own)
 # Each by the check his fight already has (tools/new_fights.sh), which sets it up and ends it. CLS="ranger mage", N fights each (6), JOBS at once (4; six run out of memory).
+# FROM: the first fight's number (1).
 # A log a boss, hero and part: <dir>/<hand>_<boss>_<hero>_<part>.log, with a line RANGED {...} a fight.
 OUT=$(realpath -m "$1"); HAND=$2; shift 2; cd "$(dirname "$0")/.."; mkdir -p "$OUT"
 BOSSES=${*:-warden headsman stoker chained amalgam unfinished queen stag ratking princess king moth}
@@ -10,7 +11,7 @@ export WS_OPEN=1 OUT HAND FILM N=${N:-6} EACH=${EACH:-3} MORE SECS
 one() {
   k=$1; c=$2; s=$3; n=$4   # (boss, hero, the first fight's number, how many in this run of the game)
   L="$OUT/${HAND}_${k}_${c}_$s.log"; [ -n "$SKIP" ] && grep -q '^RANGED {' "$L" 2>/dev/null && return
-  F="--shots=$OUT --phone=1266x585 --touch=1 --newfights=$k --rangedhand=$HAND --each=$EACH $MORE"
+  F="--shots=$OUT --phone=1266x585 --touch=1 --newfights=$k --rangedhand=$HAND --each=$EACH --from=$((s - 1)) $MORE"
   export XDG_DATA_HOME="$OUT/data/${HAND}_${k}_${c}_$s"; mkdir -p "$XDG_DATA_HOME"
   if [ "$HAND" = still ]; then H="timeout ${SECS:-1500} xvfb-run -a godot --path godot --rendering-driver opengl3 --fixed-fps 30 -- $F"
   else H="timeout ${SECS:-1500} godot --headless --path godot --fixed-fps 30 -- $F"; fi
@@ -33,4 +34,4 @@ one() {
   echo "$HAND $k $c $s: $(grep -c '^RANGED {' "$L") fights, script errors $(grep -c 'SCRIPT ERROR' "$L")"
 }
 export -f one; export SKIP
-for k in $BOSSES; do for c in ${CLS:-ranger mage}; do echo "$k $c 1 $N"; done; done | xargs -P "${JOBS:-4}" -L1 bash -c 'one "$0" "$1" "$2" "$3"' | tee -a "$OUT/$HAND.txt"
+for k in $BOSSES; do for c in ${CLS:-ranger mage}; do echo "$k $c ${FROM:-1} $N"; done; done | xargs -P "${JOBS:-4}" -L1 bash -c 'one "$0" "$1" "$2" "$3"' | tee -a "$OUT/$HAND.txt"
