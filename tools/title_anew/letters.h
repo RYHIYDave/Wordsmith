@@ -38,7 +38,7 @@ inline void letter(Scene &S, const Letter &L, T t, F rune = 1, F heat = 0, F dee
     s.m = fo; bool haft = l->c == 'T' && p.y < .745f && ab(p.x - .43f) < .1f;
     if (haft) { s.m = ha; F n = n2(p.x * 46, p.y * 3, 5); s.v += (n > .64f ? -1.1f : n < .3f ? .6f : 0); if (p.y < .30f) { s.v -= .6f; if (fr(p.y * 17 + p.x * 3) < .3f) s.v -= 1.2f; } return; }
     // (hammer marks, scale, worn edges; the seams where a bar was laid over another)
-    Cell c = cell2(p.x * 7.5f + sd, p.y * 7.5f, 7, .8f); s.v += (h1(c.id, 4) - .5f) * 1.2f + (c.e < .10f ? -.5f : 0); if (n3(p * 19, 9 + sd) > .80f) s.v -= 1.1f;
+    Cell c = cell2(p.x * 7.5f + sd, p.y * 7.5f, 7, .8f); s.v += .1f + (h1(c.id, 4) - .5f) * 1.0f + (c.e < .10f ? -.4f : 0); if (n3(p * 19, 9 + sd) > .80f) s.v -= 1.1f;
     F d1 = 9, d2 = 9; for (auto &b : l->b) { F q = barD(p.x, p.y, b); if (q < d1) { d2 = d1; d1 = q; } else if (q < d2) d2 = q; } if (d1 < -.012f && d2 > -.004f && d2 < .014f) s.v -= 1.8f;
     if (l->c == 'O') { F a; ringO(p.x, p.y, &a); F k = md(a + .95f + PI, TAU) - PI; if (ab(ab(k) - .20f) < .028f) s.v -= 2.0f; }
     F cr = ab(p.x * .8f + p.y * .3f + .05f * std::sin(p.y * 21 + sd) - .20f - .3f * h1(sd, 8)); if (cr < .0075f && p.y > .28f * h1(sd, 9) && p.y < .28f * h1(sd, 9) + .34f && p.z > 0) s.v -= 2.2f;

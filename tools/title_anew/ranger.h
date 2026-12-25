@@ -3,12 +3,12 @@
 #pragma once
 #include "kit.h"
 inline void rangerInks(Scene &S) {
-  auto fl = [&](const char *n, F f, F j, F st) { Stuff &q = S.M[S.m(n)]; q.facet = f; q.jit = j; q.step = st; };
+  auto fl = [&](const char *n, F f, F j, F st) { Stuff &q = S.M[S.m(n)]; q.facet = f; q.jit = j; q.step = st; q.tint = .42f; };
   S.stuff("cap", ramp({"#120f2c", "#143a4a", "#134c74", "#187080", "#26a6a6", "#36b0ac", "#5cd0bc", "#8ee6cc", "#c8fbe8"})); fl("cap", .05f, .3f, 1.2f);
   S.stuff("cape", ramp({"#101638", "#12284a", "#143a5a", "#164e66", "#18707e", "#2a8f92", "#4ab4a8", "#7cd4b8", "#c4f2d4"})); fl("cape", .07f, .3f, 1.25f);
   S.stuff("leaf", ramp({"#12203a", "#173a30", "#185a44", "#258242", "#3a9844", "#58b048", "#94d05a", "#c4e87c", "#eefab4"})); fl("leaf", .055f, .3f, 1.25f);
   S.stuff("rose", ramp({"#2a1640", "#5f1c54", "#8c2a5a", "#b83c66", "#dc5478", "#f07488", "#ff9a98", "#ffc4b4", "#ffe8dc"})); fl("rose", .04f, .3f, 1.2f);
-  S.stuff("skin", ramp({"#2a1434", "#4c2140", "#7a3a48", "#a85a50", "#cc7e60", "#e29a72", "#f4b88a", "#ffd4a8", "#fff0d0"})); fl("skin", .04f, .16f, 1.05f);
+  S.stuff("skin", ramp({"#2a1434", "#4c2140", "#7a3a48", "#a85a50", "#cc7e60", "#e29a72", "#f4b88a", "#ffd4a8", "#fff0d0"})); fl("skin", .04f, .16f, 1.05f); S.M[S.m("skin")].tint = .25f;
   S.stuff("hair", ramp({"#1c0f22", "#2e1830", "#412146", "#5a2f3c", "#74443a", "#8e5a42", "#ac7850", "#cc9c6c", "#ecc896"})); fl("hair", .03f, .35f, 1.2f);
   S.stuff("breech", ramp({"#110f30", "#1b1a4a", "#262a62", "#342d8c", "#4a46a4", "#6460b8", "#847ccc", "#aaa4e0", "#d8d4f4"})); fl("breech", .07f, .3f, 1.3f);
   S.stuff("boot", ramp({"#180c26", "#2a1640", "#412146", "#5f2c54", "#7a3c50", "#925252", "#b06c5c", "#cc8a72", "#ecb898"})); fl("boot", .06f, .3f, 1.25f);
@@ -60,7 +60,7 @@ inline void rgHead(Put &P0, T h) {
 inline V rangerRests(Scene &S, T t) {
   Put P(S, t);
   V hipN{0, .02f, .085f}, hipF{0, .02f, -.085f}, knF{-.315f, .325f, -.075f}, anF{-.505f, -.045f, -.055f}, knN{-.325f, .425f, .055f}, anN{-.675f, .215f, .115f}, shN{.285f, .515f, .165f}, shF{.300f, .505f, -.165f}, nk{.325f, .580f, 0}, hd{.300f, .772f, .0f};
-  V haN{-.165f, .815f, .235f}, elN = bend(shN, haN, .30f, .29f, {-.1f, -1, .35f}), haF{.455f, .735f, -.115f}, elF{.600f, .640f, -.275f};
+  V haN{-.165f, .815f, .235f}, elN = bend(shN, haN, .30f, .29f, {-.1f, -1, .35f}), haF{.455f, .735f, -.115f}, elF{.690f, .800f, -.190f};
   // THE CAPE under him, over what he leans on
   cloth(P, "cape", strip({{.36f, .60f, -.02f}, {.50f, .40f, .0f}, {.52f, .12f, .05f}, {.50f, -.10f, .16f}, {.42f, -.26f, .32f}}, {{0, .1f, 1}, {.1f, 0, 1}, {.5f, 0, 1}, {1, 0, .7f}}, [](F t) { return mix(.17f, .34f, t); }, .008f, [](F u, F t) { return .030f * std::sin(u * 7 + t * 4) * (.25f + t); }, 24), [](V, Surf &) {});
   // far leg, far arm
