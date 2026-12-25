@@ -27,8 +27,9 @@ vec3 amber(vec2 p, float e, float t, vec3 fall, out float o) {
 	float id = fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5453), id2 = fract(id * 57.3);
 	if (id > 0.80 && e > 9.0) {
 		vec2 b = q - (cell + 0.3 + 0.4 * vec2(id2, fract(id2 * 31.7))) * vec2(34.0, 30.0);
-		b = vec2(b.x * cos(id * 40.0 + t * 0.3) + b.y * 0.5 * sin(id * 40.0 + t * 0.3), b.y * 0.5 * cos(id * 40.0) - b.x * sin(id * 40.0) * 0.6);
-		float r = length(b * vec2(1.35, 1.6)) + 1.6 * (gn(b * 0.9 + id * 60.0) - 0.5);
+		float turn = id * 40.0 + t * 0.35;
+		vec2 b_ = vec2(b.x * cos(turn) + b.y * sin(turn), b.y * cos(turn) - b.x * sin(turn));
+		float r = length(b_ * vec2(0.72, 1.35)) + 2.6 * (gn(b_ * 0.62 + id * 60.0) - 0.5);
 		if (r < 1.5 + 2.3 * id2) c = id2 > 0.45 ? (b.y < -0.2 ? vec3(0.890, 0.812, 0.667) : vec3(0.690, 0.561, 0.424)) : (b.y < -0.2 ? vec3(0.557, 0.255, 0.267) : vec3(0.337, 0.133, 0.196));
 	}
 	return c;

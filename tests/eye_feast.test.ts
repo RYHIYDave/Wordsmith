@@ -16,8 +16,9 @@ test('every group is baked, picture for picture', () => {
   // (his bites and his jaws jammed are one group now, `maw`, tools/eye6: he stands in the hole he makes)
   // (and how he comes up, `looms`: made anew by tools/eye6 on 25 December 2026, 72 pictures, the owner's yes: "Great job.  Killer work.")
   // (his mouth from the side as his arms rake, `rakel` and `raker`: anew too; they were `left` and `right`)
+  // (his end, `melt`: anew too, in the shape he has now, tools/eye6/shots6.py)
   // (his stomach twice, by how many pieces of the platform lie in it: tools/eye3d/belly.py `lain`)
-  const own: Record<string, number> = { surge: 17, peel: 15, looms: 72, spit: 17, maw: 12, lash: 6, rakel: 17, raker: 17, room: 2 };
+  const own: Record<string, number> = { surge: 17, peel: 15, looms: 72, spit: 17, maw: 12, lash: 6, rakel: 17, raker: 17, room: 2, melt: 8 };
   for (const g of Object.keys(GROUPS).filter((q) => !['army', 'wave', 'wavelow', 'jelly', 'splash', 'spray', 'bite_far', 'bite_left', 'bite_right', 'jam', 'left', 'right'].includes(q) && !(q in own))) assert.equal(man.groups[g].pics.length, GROUPS[g].n, g);
   for (const g of Object.keys(own)) assert.equal(man.groups[g].pics.length, own[g], g);
   assert.equal(man.looks.n, EYES.length); assert.equal(man.teeth, TEETH); assert.equal(man.in, IN);

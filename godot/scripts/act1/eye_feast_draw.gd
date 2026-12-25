@@ -225,7 +225,7 @@ static func twin(n: Pic, line: float, row: float, deep: float, t: float, on_: No
 			Stone.tell(m.own)
 			m.material = m.own
 			m.queue_redraw()
-		for k in ["inks", "lay", "ink", "many", "white", "part", "corner", "at", "sway", "eye"]:
+		for k in ["inks", "lay", "ink", "many", "white", "part", "corner", "at", "sway", "eye", "runs_down"]:
 			var x = n.own.get_shader_parameter(k)
 			if x != m.own.get_shader_parameter(k):
 				m.own.set_shader_parameter(k, x)
@@ -1243,6 +1243,7 @@ static func _light(dt: float) -> void:
 			n.own.set_shader_parameter("t", G["t"])
 			n.own.set_shader_parameter("hill", hill_)
 			n.own.set_shader_parameter("run", runs if k in ["him", "near"] else 0.0)
+			n.own.set_shader_parameter("runs_down", float(G.get("wax", 0.0)) if k in ["him", "near"] else 0.0)
 			n.own.set_shader_parameter("hurt", G["f"].struck if k in ["him", "near"] and float(G["end"]) < 0.0 else 0.0)
 			n.own.set_shader_parameter("bites", cuts)
 			n.own.set_shader_parameter("bitten", int(G.get("cut_n", 0)))
@@ -5123,6 +5124,12 @@ static func _stomach(f, _dt: float) -> void:
 			continue
 		_man(m, f.belly, K)
 	if f.mode == "won":
+		_gobs_fly(float(G["dt"]))
+		for q in G["drops"]:
+			q["t"] += float(G["dt"])
+			q["v"].y -= 620.0 * float(G["dt"])
+			q["p"] += q["v"] * float(G["dt"])
+		G["drops"] = (G["drops"] as Array).filter(func(q): return q["t"] < 1.2 and q["p"].y > tide() * K - 3.0)
 		_bursts(f)
 		return
 	if f.belly.eye == "away" or not L.has("e"):
@@ -5617,14 +5624,15 @@ static func ending(dt: float, hero) -> void:
 	if e >= OUT and e < OUT + 0.62 and not f.isle.is_empty():
 		# (his mouth throws the hero out onto what is left of the stone)
 		var x := clampf((e - OUT) / 0.6, 0.0, 1.0)
-		var there := Vector2(f.isle["u"], FRONT_V + 1.0).lerp(Vector2(f.isle["u"], f.isle["v"]), x)
+		# (to one side of where his eye comes down)
+		var there := Vector2(f.isle["u"], FRONT_V + 1.0).lerp(Vector2(f.isle["u"] - 1.5, f.isle["v"] + 0.4), x)
 		hero.world = F.stone_to_world(G["S"], there.x, there.y)
 		hero.ride_lift = (70.0 * (1.0 - x) + 4.0 * 60.0 * x * (1.0 - x)) if x < 1.0 else 0.0
 	elif was < OUT + 0.62 and e >= OUT + 0.62:
 		hero.ride_lift = 0.0
 	G["hero"] = F.world_to_stone(G["S"], hero.world.x, hero.world.y)
 	if e > OUT + 4.1 and not f.isle.is_empty():
-		f.isle["up"] = sm(OUT + 4.1, OUT + 5.6, e)
+		f.isle["up"] = clampf((e - OUT - 4.1) / 1.45, 0.0, 1.0)
 		if e > OUT + 5.6:
 			f.isle = {}
 	if e < OUT + 9.0:
@@ -5716,6 +5724,10 @@ static func _bursts(_f) -> void:
 		if e > LANDS and e < 1.2 and randf() < 0.5:
 			drops(at + Vector3(0, 14.0 - fall / (C30 * DOT), 30.0), 1, 70.0, 150.0, 1)
 	_shins(K)
+	# (his light has run out of him: it comes from the floor now)
+	if e > LANDS - 0.1:
+		G["lamp"] = Vector4(at.x, tide() * K + 16.0, at.z + 70.0, 1.1 * sm(LANDS - 0.1, LANDS + 0.4, e))
+		G["lamp_n"] = G["frame"]
 
 
 ## (a sheet with a shader of its own among what stands)
@@ -5761,14 +5773,6 @@ static func _shins(K: float) -> void:
 	var mid: Vector2 = Inside.middle(G["S"]) * 2.0 + Vector2(0, G["tip"])
 	var deep := lv * 2.0 * C30 * 0.52
 	var all: Array = []
-	for i in G["fed"]["pieces"].size():
-		var q: Array = G["fed"]["pieces"][i]
-		var p := pic("piece", i)
-		if p.is_empty():
-			continue
-		var m: Array = p[1]
-		var at := mid + Inside.on(q[0], float(q[2])) * 2.0
-		all.append(["slab%d" % i, at + Vector2(float(m[5]) + float(m[3]) * 0.5, float(m[6]) + float(m[4]) - float(m[3]) * 0.24), Vector2(float(m[3]) * 0.5 + 3.0, float(m[3]) * 0.24), deep + 3.0, at.y - 90.0, 2.0])
 	for k in G["pics"]:
 		var n = G["pics"][k]
 		if not n is Pic or not n.visible or n.tex == null or not (k.begins_with("ate") or k.begins_with("man")):
@@ -5786,15 +5790,12 @@ static func _shins(K: float) -> void:
 	if G.get("amir") == null or not is_instance_valid(G["amir"]):
 		G["amir"] = Node2D.new()
 		G["bl"].add_child(G["amir"])
-	for i in G["fed"]["pieces"].size():
-		var q: Array = G["fed"]["pieces"][i]
-		put("under%d" % i, "piece", i, Vector3((mid.x + Inside.on(q[0], float(q[2])).x * 2.0 - G["mid"].x) / DOT, 0.0, (mid.y - G["tip"] + Inside.on(q[0], float(q[2])).y * 2.0 - G["mid"].y) / DOT * 2.0), -900.0)
 	for k in G["pics"].keys():
 		var n = G["pics"][k]
-		if not n is Pic or not n.visible or not (k.begins_with("ate") or k.begins_with("man") or k.begins_with("under")):
+		if not n is Pic or not n.visible or not (k.begins_with("ate") or k.begins_with("man")):
 			continue
-		var of_: String = {"a": "wreck", "m": "drowned", "u": "piece"}[k[0]]
-		twin(n, n.position.y + n.at.y + n.src.size.y - deep - (10.0 if k[0] == "u" else 5.0), float(held[of_].get("row", 0.0)), 34.0 if k[0] == "u" else 130.0, G["t"], G["amir"])
+		var of_: String = {"a": "wreck", "m": "drowned"}[k[0]]
+		twin(n, n.position.y + n.at.y + n.src.size.y - deep - 5.0, float(held[of_].get("row", 0.0)), 130.0, G["t"], G["amir"])
 		if n.has_meta("twin"):
 			var w_: Pic = n.get_meta("twin")
 			w_.material.set_shader_parameter("sunk_in", Vector4(0.30, 0.140, 0.070, 0.58))
@@ -5831,37 +5832,67 @@ static func _spilt() -> Vector4:
 	return Vector4(at.x, at.z, 760.0 * _runs(), tide())
 
 
+## HE IS DEAD. His mouth gives up the hero and all the gold that was in him; his light goes down and out; his halves sag away from each other, and he runs down into the water in strands, like wax.
+## His tongue hangs out of his throat over the edge of what is left of the stone, the empty eye on its end; it goes with him.
 static func _melts(f, dt: float) -> void:
 	var e: float = float(G["end"]) - OUT
-	if f.isle.is_empty() or e > 4.2:
+	G["wax"] = 0.0
+	if f.isle.is_empty() or e > 4.3:
 		return
-	var at := W(f.isle["u"], FRONT_V)
-	if e < 0.9:
-		put("him", "gape", fmod(G["t"] * 9.0, 8.0), at)
+	var isle := Vector2(f.isle["u"], f.isle["v"])
+	if not f.isle.has("whole"):
+		f.isle["whole"] = true
+		Stone.island(isle, Vector2(f.isle["ru"], f.isle["rv"]))
+		_props(false)
+	var x := W(isle.x, 0.0).x
+	var z := _near_by(60.0) - 8.0
+	var at := Vector3(x, 0.0, z)
+	var goes := pow(clampf((e - 2.9) / 1.4, 0.0, 1.0), 1.5)
+	if e < 0.75:
+		put("him", "gape", fmod(G["t"] * 5.0, 8.0), at + Vector3(0, -8.0 * sm(0.0, 0.7, e), 0))
 	else:
-		# (he runs down till only his two halves lie there; then all of it goes under, slowly, his rows of teeth and the spears last)
-		var goes := pow(clampf((e - 2.2) / 1.95, 0.0, 1.0), 1.35)
-		put("him", "melt", mini(10, int((e - 0.9) / 1.75 * 11.0)), at - Vector3(0, 236.0 * goes, 0))
-		if goes > 0.02 and goes < 0.97 and int(e * 3.4) != int((e - dt) * 3.4):
-			ring(at + Vector3(randf_range(-20.0, 20.0), 0, 10.0), 190.0 - 120.0 * goes, 0.95 - 0.3 * goes)
-	_drip(at, e < 2.6, dt * 2.0)
-	if e < 3.9:
-		# HIS TONGUE IS DEAD: it hangs out over his lip and lies in a loose bend on the water and over the island's edge, flat, the empty eye at its end; as he melts it slides off
-		var root := at + Vector3(0, 20.0, 4.0)
-		var edge := W(f.isle["u"], float(f.isle["v"]) - float(f.isle["rv"]))
-		var slides := sm(1.5, 3.4, e)
-		var limp := 3.0 * sin(e * 7.0) * exp(-e * 2.0)
-		var bag := edge + Vector3(104.0, 11.0, 58.0)
-		# (one tongue, one bend: down over his lip, over the water, up on the stone's edge, that carries it, and along it to the bag)
-		var way: Array = [root, at + Vector3(-6.0, 128.0, 62.0), at + Vector3(-34.0, 40.0, 118.0), Vector3(at.x - 50.0, -8.0, lerpf(at.z + 130.0, edge.z, 0.5)), edge + Vector3(-22.0, 17.0 + limp, 2.0), edge + Vector3(46.0, 13.0 + limp * 0.5, 40.0), bag]
-		for i in 7:
-			var p: Vector3 = way[i]
-			p += Vector3(-70.0 * pow(i / 6.0, 1.5), 0.0, -250.0 * pow(i / 6.0, 1.3)) * slides
-			p.y -= 330.0 * sm(0.45, 1.0, slides) if i < 2 else 120.0 * sm(0.55, 1.0, slides - 0.11 * (6 - i))
-			p.y -= 250.0 * pow(clampf((e - 2.2) / 1.95, 0.0, 1.0), 1.35)
-			way[i] = p
-		root = way[0]
-		_tongue(way[6], root, 0.0, 0.0, 0.0, 26.0, "tongue", false, way, 0.70, 1.0)
-		var eye_: Vector3 = way[6] + Vector3(0.0, 13.0, 12.0)
-		if eye_.y > SEA - 40.0:
-			put("great", "peel", 12 if e < 0.66 else (13 if e < 0.80 else 14), eye_, eye_.z + 60.0)
+		G["wax"] = sm(0.95, 5.1, e)
+		put("him", "melt", minf(6.99, (e - 0.75) / 3.5 * 6.0), at - Vector3(0, 8.0 + 80.0 * goes, 0))
+	# --- what was in him comes out with the hero ---
+	if not f.isle.has("gave") and e > 0.18:
+		f.isle["gave"] = true
+		G["tip_v"] = float(G["tip_v"]) - 90.0
+		for i in 190:
+			var q_ := pow(randf(), 0.7)
+			if G["drops"].size() < 320:
+				G["drops"].append({"p": at + Vector3(randf_range(-70, 70), randf_range(20, 90), randf_range(20, 90)), "v": Vector3(randf_range(-300, 300) * q_, randf_range(160, 640) * q_, randf_range(60, 470) * q_), "r": 1.2 + 3.4 * pow(randf(), 1.6), "t": 0.0, "c": 1})
+	if e > 0.75 and e < 4.1:
+		# (it drips off him wherever he stands, and rings run out from it)
+		var wide := lerpf(250.0, 190.0, goes)
+		for i in 3 if e < 3.4 else 1:
+			var s_ := -1.0 if randf() < 0.5 else 1.0
+			if G["drops"].size() < 200:
+				G["drops"].append({"p": at + Vector3(s_ * randf_range(70.0, wide), randf_range(30.0, 170.0) * (1.0 - goes), randf_range(-20.0, 90.0)), "v": Vector3(0, -30.0, 0), "r": 1.0 + 1.8 * pow(randf(), 2.0), "t": 0.0, "c": 0 if randf() < 0.75 else 1})
+		if int(e * 5.0) != int((e - dt) * 5.0):
+			ring(at + Vector3((-1.0 if randf() < 0.5 else 1.0) * randf_range(90.0, 220.0), 0, randf_range(10.0, 90.0)), randf_range(18.0, 46.0), 0.85, 0.0, true)
+		if int(e * 1.7) != int((e - dt) * 1.7):
+			ring(at + Vector3(0, 0, 10.0), 200.0, 0.9)
+	# --- his light: it goes down in his throat, flickers, and is out ---
+	var w := 0.95 * (1.0 - sm(0.5, 2.3, e)) * (1.0 - 0.28 * h(floorf(e * 11.0), 3.0) * sm(0.6, 1.0, e))
+	G["lamp"] = Vector4(at.x, lerpf(150.0, -30.0, sm(0.3, 2.3, e)), at.z + 20.0, w)
+	G["lamp_n"] = G["frame"]
+	# --- the dead tongue, and the empty eye ---
+	var slides := sm(1.9, 3.6, e)
+	var down_ := 230.0 * sm(2.3, 4.1, e)
+	var foot := at + Vector3(4.0, -down_, 6.0)
+	var lies := W(isle.x + 2.0, isle.y - 1.1, 15.0)
+	var edge := W(isle.x + 0.8, isle.y - 3.7, 15.0)
+	var eye_ := lies.lerp(edge, slides)
+	# (over the edge it goes, and under)
+	eye_.z -= 60.0 * sm(0.70, 1.0, slides)
+	eye_.y -= 150.0 * sm(0.78, 1.0, slides)
+	eye_.y += 44.0 * pow(maxf(0.0, 1.0 - e / 0.34), 2.0) + 7.0 * absf(sin(e * 11.0)) * exp(-e * 4.0)
+	# (limp: no higher out of his throat than its own thickness, then it lies in the water, one loose bend, and up over the edge by its own weight at both ends)
+	var rim := W(isle.x + 0.6, isle.y - 2.75)
+	rim = Vector3(lerpf(rim.x, eye_.x, 0.35), lerpf(26.0, minf(26.0, eye_.y + 14.0), sm(0.5, 0.95, slides)), minf(rim.z, eye_.z - 12.0) - 8.0)
+	var limp := 4.0 * sin(e * 8.0) * exp(-e * 2.2)
+	var Q := [foot + Vector3(0, -84, 0), foot + Vector3(-2, -30, 4), foot + Vector3(-12, 24 + limp, 22), foot + Vector3(-34, 34 + limp, 62), Vector3(at.x - 62.0, -16.0 - 0.5 * down_, lerpf(at.z + 60.0, rim.z, 0.48)), Vector3(lerpf(at.x - 62.0, rim.x, 0.62), -6.0 - 0.35 * down_, lerpf(at.z + 60.0, rim.z, 0.82)), rim, eye_ + Vector3(0, 4.0, -14.0)]
+	if foot.y > -225.0 and eye_.y > SEA - 120.0:
+		_tongue_along(Q, 26.0)
+	if eye_.y > SEA - 36.0:
+		put("great", "peel", 12 if e < 0.62 else (13 if e < 0.78 else 14), eye_, eye_.z + 40.0, false, 1.0, false, (eye_.y - SEA) * C30 * DOT if eye_.y < 8.0 else INF)

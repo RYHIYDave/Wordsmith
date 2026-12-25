@@ -1,6 +1,6 @@
 # quick.py out.jpg cols pose-as-json ... : his shape alone, in a second: his skin's points put where a pose puts them, lit from the left, the stone's face (y 24 over the water) and the hole in it drawn
 import sys,json,pickle,numpy as np; from rig6 import Pose; from PIL import Image
-D=pickle.load(open('rig6.pkl','rb')); L=44.; K=1.202; W,H=760,620; OX,OY=380,470
+D=pickle.load(open("rig6.pkl","rb")); L=44.; K=1.202; W,H=1080,620; OX,OY=540,470
 def pts(P):
     V=[];N=[];C=[]
     for i,b in enumerate(D['half']):
@@ -15,7 +15,7 @@ def pic(q):
     gy,gx=np.mgrid[:H,:W]; X=(gx-OX)/K; Z=(gy-OY)/K/.5; im[(np.abs(X)<320)&(np.abs(Z)<207)]=(88,87,114); h=((X/hole[0])**2+(Z/hole[1])**2)<1; im[h]=(35,30,60)
     l=np.clip(.35+.75*(N[ok][o]@np.array([-.55,-.35,.76])),.18,1.1)[:,None]; c=C[ok][o]*l; 
     for a,b in ((0,0),(1,0),(0,1),(1,1)): im[np.minimum(sy[ok][o]+b,H-1),np.minimum(sx[ok][o]+a,W-1)]=c
-    return im.clip(0,255).astype(np.uint8),dict(in_stone=int(inst.sum()),foot_x=[round(float(v)) for v in (x[np.abs(y-24)<6].min(),x[np.abs(y-24)<6].max())],foot_z=[round(float(v)) for v in (z[np.abs(y-24)<6].min(),z[np.abs(y-24)<6].max())],top=round(float(y.max()-24)))
+    return im.clip(0,255).astype(np.uint8),dict(in_stone=int(inst.sum()),foot_x=[round(float(v)) for v in (np.r_[x[np.abs(y-24)<6],0].min(),np.r_[x[np.abs(y-24)<6],0].max())],foot_z=[round(float(v)) for v in (np.r_[z[np.abs(y-24)<6],0].min(),np.r_[z[np.abs(y-24)<6],0].max())],top=round(float(y.max()-24)))
 if __name__=='__main__':
     n=int(sys.argv[2]); I=[]
     for s in sys.argv[3:]: q=json.loads(s); im,t=pic(q); print(s[:90],t); I.append(im)

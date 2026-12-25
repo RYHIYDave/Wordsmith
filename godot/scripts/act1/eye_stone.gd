@@ -113,6 +113,17 @@ static func _of(p: Vector2) -> float:
 	return v - floorf(v)
 
 
+## (HIS END) So much of it stands there as he left before he closed over the hero: the island, whole.
+static func island(at: Vector2, r: Vector2) -> void:
+	if there == null:
+		return
+	for n in _at.size():
+		var c := there.get_pixel(n % MANY, n / MANY)
+		if c.r < 0.5 and c.g > 0.5 and when(_at[n], at, r) > 1.5:
+			there.set_pixel(n % MANY, n / MANY, Color(1.0, c.g, 0.0))
+	tex.update(there)
+
+
 ## And it comes up again out of the water, `k` 0 to 1, from the island outward: the setts that came since it was last asked.
 static func returns(at: Vector2, k: float) -> PackedVector2Array:
 	var came := PackedVector2Array()

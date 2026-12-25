@@ -85,11 +85,16 @@ def build(h=.055):
 LIDC=[]
 class Pose:
     """number 6's own numbers: open (each half, degrees), hill (0 open and lean, 1 shut, a dome), face, p (lengths, his root), lean (across, toward us), melt"""
-    def __init__(q,open=(58,54),hill=None,face=32.,p=(0,-128,0),lean=(0.,.06),yaw=0.,eye=(0,-1.6,4.2),base=None,grow=.36,slim=1.,floor=.22):
+    def __init__(q,open=(58,54),hill=None,face=32.,p=(0,-128,0),lean=(0.,.06),yaw=0.,eye=(0,-1.6,4.2),base=None,grow=.36,slim=1.,floor=.22,melt=0.):
+        q.melt=melt
         q.grow=grow; q.slim=slim; q.floor=floor; q.base=base          # (how thick he is at his root, of his whole, and how far up he grows to it: narrower where he comes up through a hole in the floor; `slim` all of him, a bud, while he goes through it; `floor` how high over the water a tooth's root must be to be there)
         op=(open,open-4) if np.isscalar(open) else tuple(open); q.open=op; q.hill=1-float(sm(4,34,(op[0]+op[1])/2)) if hill is None else hill; q.p=np.array(p,float); up=np.array([lean[0],1,lean[1]]); up/=np.linalg.norm(up); z=np.array([np.sin(yaw),0,np.cos(yaw)]); x=np.cross(up,z); x/=np.linalg.norm(x); q.ax=np.array([x,up,np.cross(x,up)]); q.M=[ways(i,op[i],face,q.ax) for i in (0,1)]; q.eye=eye
     def world(q,i,l):          # a half's own lengths -> the scene
-        P=q.p+l@q.M[i]; return np.stack([P[...,0]*s,-P[...,2]*s,(P[...,1]+24)*s],-1)
+        P=q.p+l@q.M[i]; W_=np.stack([P[...,0]*s,-P[...,2]*s,(P[...,1]+24)*s],-1); return q.wax(i,W_) if q.melt else W_
+    def wax(q,i,p):
+        """HE RUNS DOWN LIKE WAX: his hide sags off him in broad tongues, what is high sinks most and fastest, some places long before others; at the water it spreads. His halves fall
+        outward, away from each other, till they lie"""
+        g=q.melt; x,y,z=p[...,0],p[...,1],p[...,2]; w=.5+.5*np.sin(x*2.3+1.3*np.sin(y*1.7+i*2.)+i)*np.cos(y*1.9+.6+i*1.3); up=np.maximum(z,0.); d=np.clip(g*(.42+.72*w)+.55*np.clip((g-.62)/.38,0,1)**1.5,0,1); z1=np.where(z>0,up*(1-d)*(1-.25*g),z); fat=1+.42*g*(1-np.clip(z1/6.,0,1)); sag=.34*np.sin(np.pi*min(1.,g*1.15))*np.clip(up/5.,0,1); return np.stack([x*fat+(-1 if i==0 else 1)*sag*1.2,y*(1+.20*g)-sag*.9,z1],-1)
     def morph(q,i,l):
         """from open and lean to shut and round"""
         if q.hill<=0 and q.base is None: return l

@@ -58,3 +58,8 @@ for _g,_l in (('rakel',True),('raker',False)): GROUPS[_g]=(15,[(rake(i,*q,left=_
 def gulp(k,o,face,py,slim,hill=0.,ln=.05):
     n=f'sw{k}'; SHOTS[n]=dict(pose=dict(open=(float(o),float(max(5,o-2) if o>9 else o)),face=face,p=(0,py,-6),lean=(.001,ln),slim=slim,hill=hill,eye=(0,3.0,4.6) if o>12 else None,floor=.05),split=True,part=-.3,dark=1); return n
 GROUPS['swallow']=(12,[(gulp(i,*q),0,0) for i,q in enumerate([(64,34,-150,1.05),(56,34,-190,1.05),(48,34,-215,1.05),(41,34,-230,1.06),(35,36,-235,1.08),(28,38,-232,1.10,.05),(22,39,-216,1.11,.2),(17,40,-200,1.12,.4),(12,40,-172,1.11,.75),(7,40,-146,1.10,.97),(5,40,-140,1.10,1.,.03),(6,40,-142,1.10,1.,.07)])])
+# HIS END (sequence 11): dead, his halves sag away from each other and he runs down like wax; what is left goes under (the game pulls him down in strands besides: eye_painted.gdshader `melts`)
+MELT=[]
+for _i,(_o,_m,_l) in enumerate([(60,.03,.06),(62,.08,.055),(64,.14,.05),(66,.20,.04),(68,.27,.03),(70,.34,.02),(72,.42,.01),(74,.50,.0)]):
+    _n=f'm{2*_i:02d}'; pose(_n,(_o,_o-4),_l,0.,0.); SHOTS[_n]['pose']['melt']=_m; SHOTS[_n]['melts']=1; MELT.append(_n)
+GROUPS['melt']=(8,[(n,0,0) for n in MELT])

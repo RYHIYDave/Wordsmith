@@ -156,6 +156,10 @@ void fragment() {
 			// THE AMBER: level, at the height it stands; what of him rises before it hides it, what lies under it is under it
 			vec2 p = vec2(x, 2.0 * (spilt.w * C30 - S));
 			float e = flood(p, spilt, t);
+			// (it is his light that has run out: what stands round it and over it has the gold of it, less and less)
+			float by_ = exp(-max(0.0, -e) / 62.0) * exp(-max(0.0, y - spilt.w - 4.0) / 58.0) * min(1.0, spilt.z / 90.0) + 0.10 * (gn(q * 0.05) - 0.5);
+			by_ = floor(clamp(by_, 0.0, 1.0) * 5.0 + 0.4) / 5.0;
+			c = mix(c, c * vec3(1.0, 0.92, 0.62) + dot(c, vec3(0.42, 0.42, 0.16)) * vec3(1.55, 1.05, 0.36), 0.85 * by_);
 			float up_ = 0.0;
 			if (lip > 0.4 && e > -2.4 * lip && e < 4.0 * lip) {
 				// (what of the roll is seen here: the highest of it that stands before this place; roughly first, then closer)
