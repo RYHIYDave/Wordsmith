@@ -2415,7 +2415,7 @@ func _paint_ground(c: CanvasItem) -> void:
 		rect(c, rx, ry - tall, 1, tall, Color(P["white"], al))
 		var part := floorf(tall * 0.6 + 0.5)
 		rect(c, rx - 1.0, ry - part, 1, part, Color(P["bu5"], al))
-	if might_stacks > 0:
+	if might_stacks > 0 and not preload("res://scripts/bare_film.gd").ON:
 		# "of Power": the floor under the hero glows hotter with every stack
 		var n := might_stacks
 		var h := hero_at()
@@ -2629,7 +2629,7 @@ func _paint_air(c: CanvasItem) -> void:
 	# "of Power": an ember circles the hero for every stack held: on a ring that is tilted, high behind the hero and low
 	# in front; the ones on the far side drawn small and dull and the near ones big and bright; each drags a tail of where
 	# it has just been; the more of them the faster the ring turns.
-	if might_stacks > 0:
+	if might_stacks > 0 and not preload("res://scripts/bare_film.gd").ON:
 		var h := hero_at()
 		var n := might_stacks
 		var fading := might_t < 1.0
