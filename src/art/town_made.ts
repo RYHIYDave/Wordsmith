@@ -310,3 +310,98 @@ export function boarded(x0: number, y0: number, x1: number, y1: number): void {
   }
   void STONE; void FLAG;
 }
+
+// --- what a caravan carries ---
+/** A SACK, tied at its neck: it sits as what is in it lets it, folds run up to the string, its mouth stands up out of it in two ears; one is patched, one bears its owner's mark. */
+export function sacking(X: number, Y: number, g: number, k: number, d = 0): void {
+  const s = Math.round(X * 31 + Y * 17 + k * 40), lx = (h2(s, 1, 700) - 0.5) * 0.22, ly = (h2(s, 2, 700) - 0.5) * 0.22, t0 = h2(s, 3, 700) * PI2, N = 7;
+  const r = (z: number): number => (z < 0.08 ? 0.2 + z * 0.75 : z < 0.26 ? 0.26 + 0.02 * Math.sin((z - 0.08) * 17) : z < 0.43 ? 0.26 - ((z - 0.26) / 0.17) ** 1.5 * 0.185 : 0.075 + (z - 0.43) * 0.75);
+  const turn = (a: number, b: number): number => Math.atan2(b, a) + t0;
+  const shape: F3 = (a0, b0, z0) => { const z = (z0 - g) / k, a = a0 / k - lx * z, b = b0 / k - ly * z, w = turn(a, b), up = mn(1, mx(0, (z - 0.12) / 0.3)), q = Math.hypot(a, b); return mx(q - r(z) * (1 + 0.1 * up * Math.sin(w * N) + 0.05 * Math.sin(w * 2 + s)), z - 0.53 - 0.03 * Math.sin(w * 2), -z) * k * 0.72; };
+  at(X, Y)((a, b, z) => mn(shape(a, b, z), mx(Math.hypot(a / k - lx * 0.43, b / k - ly * 0.43) - 0.098, ab((z - g) / k - 0.43) - 0.022) * k * 0.8), CANVAS, 0.36 * k, g + 0.58 * k, { z0: g, d, lies: true, v: (a0, b0, z0) => {
+    const z = (z0 - g) / k, a = a0 / k - lx * z, b = b0 / k - ly * z, w = turn(a, b), u = b > a ? a : b;
+    if (ab(z - 0.43) < 0.024) return of(WOOD, 1.4);
+    if (h2(s, 5, 700) > 0.62 && ab(u - 0.02) < 0.06 && ab(z - 0.2) < 0.055 && mx(a, b) > 0) return ab(ab(u - 0.02) - 0.05) < 0.012 || ab(ab(z - 0.2) - 0.045) < 0.012 ? -1.8 : of([TEAL, PURPLE, WOOD][s % 3], 0.2);
+    if (h2(s, 5, 700) < 0.36 && mx(a, b) > 0 && (ab(Math.hypot(u, z - 0.2) - 0.055) < 0.012 || (ab(u) < 0.011 && ab(z - 0.2) < 0.055))) return of(PURPLE, -1.2);
+    const c = Math.sin(w * N);
+    return -0.45 + (z > 0.12 ? (c > 0.55 ? 0.8 : c < -0.6 ? -1.1 : 0) * mn(1, (z - 0.12) * 5) : 0) + (z < 0.05 ? -0.8 : 0) + (noise(u * 30, z * 30, 701) > 0.68 ? -0.45 : 0);
+  } });
+}
+/** A CRATE knocked together from boards: four posts, three boards to a side with gaps one looks through, nails, its lid of three, one of them sprung. */
+export function boxed(X: number, Y: number, g: number, s: number, d = 0): void {
+  const id = Math.round(X * 23 + Y * 41), n = 3, H = 2 * s, sprung = h2(id, 1, 710) > 0.5 ? 1 : -1, lost = Math.floor(h2(id, 2, 710) * 7);
+  at(X, Y)((a, b, z0) => {
+    const z = z0 - g, q = mx(ab(a), ab(b)), row = mn(n - 1, mx(0, Math.floor((z / (H - 0.02)) * n))), f = z - ((row + 0.5) * (H - 0.02)) / n, side = b > a ? 0 : 1, gone = side * 3 + row === lost ? 0.05 : 0, tip = 0.01 * (h2(id, row + side * 3, 711) - 0.5);
+    const boards = mx(q - s + 0.014 + gone + tip, ab(f) - (H - 0.02) / n / 2 + 0.008, s - 0.05 - q), core = mx(q - s + 0.06, z - H + 0.03, 0.02 - z), posts = mx(ab(ab(a) - s + 0.028) - 0.028, ab(ab(b) - s + 0.028) - 0.028, z - H + 0.01, -z);
+    const l = mn(1, mx(-1, Math.round(b / ((2 * s) / 3)))), lid = mx(ab(a) - s - 0.012, ab(b - (l * 2 * s) / 3) - s / 3 + 0.007, ab(z - H - 0.004 - (l === sprung ? mx(0, a * sprung + s * 0.2) * 0.13 : 0)) - 0.016);
+    return mn(boards, core, posts, lid) * 0.88;
+  }, WOOD, s + 0.05, g + H + 0.07, { z0: g, d, lies: true, v: (a, b, z0) => {
+    const z = z0 - g, q = mx(ab(a), ab(b)), u = b > a ? a : b;
+    if (z > H - 0.014) { const l = Math.round(b / ((2 * s) / 3)); return ab(ab(a) - s + 0.05) < 0.014 && ab(b - (l * 2 * s) / 3) < s * 0.17 && ab(ab(b - (l * 2 * s) / 3) - s * 0.13) < 0.016 ? of(IRON, 1.4) : grain(a, b, l + id) + (l === sprung ? 0.5 : 0); }
+    if (q < s - 0.045) return -2.6;
+    const row = Math.floor((z / (H - 0.02)) * n), f = z - ((row + 0.5) * (H - 0.02)) / n;
+    if (s - ab(u) < 0.056) return 0.6 + (ab(f) < 0.014 ? -1.8 : 0);
+    if (h2(id, 3, 710) > 0.55 && row === 1 && b > a && ab(ab(u) - 0.03) < 0.05 && ab(f) < H * 0.12 && (ab(u + 0.045) < 0.013 || ab(f + (u - 0.02) * 0.8) < 0.012)) return -2.2; // (branded)
+    return grain(u, f, row + id * 3) + ((H - 0.02) / n / 2 - ab(f) < 0.024 ? (f > 0 ? 0.5 : -0.6) : 0);
+  } });
+}
+/** A BALE OF HAY, two strings drawn tight round it, so that it bulges between them; its stalks lie along it, some stand out at the ends and hang from its edge. */
+export function bale(X: number, Y: number, z0: number, alongY: boolean): void {
+  const s = Math.round(X * 9 + Y * 5 + z0 * 7);
+  const strand = (h: number, w: number): number => Math.floor((ab(w) > 0.235 ? h : w) * 30 + 40);
+  at(X, Y)((a, b, z) => { const u = alongY ? b : a, w = alongY ? a : b, h = z - z0 - 0.205, tie = 0.045 * mx(0, 1 - ab(ab(u) - 0.17) / 0.09), n = strand(h, w); return mn(mx(ab(u) - 0.41 - 0.05 * h2(n, u > 0 ? 1 : 2, 720), mx(ab(w) - 0.25, ab(h) - 0.2, (ab(w) + ab(h)) * 0.7071 - 0.262) + tie), mx(ab(u) - 0.4, ab(w - 0.262) - 0.012, ab(h + 0.02) - 0.16 * h2(Math.floor(u * 21), s, 721), ab(mod(u * 21, 1) - 0.5) * 0.047 - 0.016)) * 0.72; }, WOOD, 0.5, z0 + 0.45, { z0, d: z0 * 0.1, v: (a, b, z) => {
+    const u = alongY ? b : a, w = alongY ? a : b, h = z - z0 - 0.205;
+    if (ab(ab(u) - 0.17) < 0.013) return -1.5;
+    if (ab(u) > 0.4) return (h2(Math.floor(w * 22), Math.floor(h * 22), 722) > 0.42 ? 1.7 : -0.7); // (cut ends)
+    const n = strand(h, w), k = h2(n, Math.floor(u * 2.6 + 3 * h2(n, 3, 723)), 724);
+    return 1.7 - 1.1 * mx(0, 1 - ab(ab(u) - 0.17) / 0.07) + (k > 0.8 ? 0.8 : k < 0.24 ? -1.1 : 0);
+  } });
+}
+/** A TENT ON TWO POLES that has been slept in for a long time: its cloth hangs between them, creased from the poles outward, sewn from lengths, mended with what there was; pegged, and stones on its hem where a peg is lost. `lit`: a light in it. */
+export function tented(X: number, Y: number, alongY: boolean, m: number, lit: boolean, long = 1.15): void {
+  const T = (f: F3): F3 => (alongY ? (a, b, z) => f(b, a, z) : f), put = (f: F3, k: number | F3, o: Parameters<ReturnType<typeof at>>[4] = {}): void => at(X, Y)(T(f), typeof k === 'number' ? k : T(k), long + 0.45, 1.98, { ry: long + 0.45, ...o, v: o.v && T(o.v) }), s = Math.round(X * 3 + Y);
+  // (`crease`: folds that begin at the two poles' heads and run down and in)
+  const crease = (u: number, z: number): number => { const e = u > 0 ? long - u : long + u, q = Math.atan2(e + 0.05, 1.72 - z); return Math.sin(q * 17 + (u > 0 ? 2 : 4) + s) * mn(1, mx(0, 1.1 - e)) * 0.9; };
+  const slope = (w: number, z: number, u: number): number => ab(w) * 0.86 + (z - 1.62 + 0.1 * (1 - (u / long) ** 2)) * 0.52 + 0.05 * Math.sin(mx(0, mn(1, (1.6 - z) / 1.6)) * Math.PI) * (1 - 0.6 * (u / long) ** 2) - 0.012 * crease(u, z);
+  // (its patches: where along it, how high, how wide, how high, how crooked, of what)
+  const P = Array.from({ length: 4 }, (_, i) => ({ u: (h2(i, s, 730) - 0.5) * long * 1.5, z: 0.35 + 0.95 * h2(i, s, 731), a: 0.1 + 0.11 * h2(i, s, 732), b: 0.1 + 0.1 * h2(i, s, 733), t: (h2(i, s, 734) - 0.5) * 0.9, w: h2(i, s, 735) > 0.4 ? 1 : -1, m: [TEAL, PURPLE, CANVAS, WOOD][(i + s) % 4] }));
+  const LEN = 0.47;
+  put((u, w, z) => mx(ab(slope(w, z, u)) - 0.026, ab(u) - long - 0.03 * Math.sin(z * 9), 0.05 + 0.05 * noise(u * 5, w > 0 ? 1 : 2, 736) - z) * 0.85, m, { v: (u, w, z) => {
+    for (const p of P) if (p.w > 0 === w > 0) { const a = (u - p.u) * Math.cos(p.t) + (z - p.z) * Math.sin(p.t), b = (z - p.z) * Math.cos(p.t) - (u - p.u) * Math.sin(p.t), e = mx(ab(a) - p.a, ab(b) - p.b, ab(a) + ab(b) - (p.a + p.b) * 0.88); if (e < 0) return p.m === m ? (e > -0.02 ? -1.5 : 0.8) : e > -0.022 ? of(m, mod((a + b) * 11, 1) < 0.45 ? 1.4 : -1.4) : of(p.m, 0.1 + 0.5 * crease(u, z)); }
+    const f = mod(u + 0.13 + 0.03 * Math.sin(z * 3 + s), LEN), c = crease(u, z);
+    if (f < 0.018) return -1.3;
+    if (f < 0.045) return 0.6;
+    return (c > 0.45 ? 0.75 : c < -0.45 ? -0.75 : 0) + (z < 0.24 + 0.09 * noise(u * 4, 1, 737) ? -0.85 : 0) + (h2(Math.floor((u + 0.13) / LEN), s, 738) - 0.5) * 0.7 + (z > 1.5 ? 0.5 : 0);
+  } });
+  // (its far end shut; its mouth's two flaps tied back, the dark within)
+  put((u, w, z) => mx(ab(u + long - 0.05) - 0.03, slope(w, z, -long), 0.04 - z), m, { v: () => -0.6 });
+  put((u, w, z) => { const back = 0.12 + mx(0, 1.35 - z) * 0.26 + 0.05 * mx(0, 1 - ab(z - 0.72) / 0.18); return mx(ab(u - long + 0.03 - 0.03 * Math.sin(ab(w) * 22)) - 0.022, slope(w, z, long), 0.05 - z, back - ab(w)); }, m, { v: (_u, w, z) => (ab(z - 0.72) < 0.022 && ab(w) < 0.42 ? of(WOOD, 1) : Math.sin(ab(w) * 22) > 0.2 ? 0.8 : -0.2) });
+  put((u, w, z) => mn(mx(oct(u - long - 0.04, w, 0.035), z - 1.9), mx(oct(u + long + 0.04, w, 0.035), z - 1.86), mx(oct(u - long - 0.04, w, 0.05), ab(z - 1.6) - 0.035)), WOOD, { v: (_u, _w, z) => (ab(z - 1.6) < 0.036 ? of(CANVAS, mod(z * 40, 1) < 0.45 ? -1 : 0.9) : z > 1.88 ? 1.4 : noise(z * 3, 2, 739) > 0.62 ? -0.8 : 0.2) });
+  // (its cords and pegs, before and along the side)
+  put((u, w, z) => mn(...[1, -1].map((k) => capsule(u, w, z, [long + 0.04, 0, 1.6], [long + 0.3, k * 0.86, 0.06], 0.012, 0.012))), CANVAS, { clear: true, v: () => 0.6 });
+  put((u, w, z) => { let q = 9; for (const [a, b] of [[long + 0.31, 0.88], [long + 0.31, -0.88], [long * 0.55, 1.03], [-long * 0.1, 1.04], [-long * 0.72, 1.02]]) q = mn(q, capsule(u, w, z, [a, b, 0], [a + 0.02, b + (b > 0 ? 0.05 : -0.05), 0.15], 0.026, 0.02)); return q; }, WOOD, { v: () => 1.1 });
+  put((u, w, z) => { let q = 9; for (let i = 0; i < 4; i++) { const a = (h2(i, s, 740) - 0.5) * long * 1.7, r = 0.07 + 0.05 * h2(i, s, 741); q = mn(q, mx(ab(u - a) + ab(w - 0.99) * 0.5 - r * 1.3, ab(w - 0.99) - r, z - r * 1.1 + (u - a) * 0.3)); } return q * 0.8; }, STONE, { v: () => 0.2 });
+  put((u, w, z) => mx(ab(u - long * 0.1) - long * 0.8, ab(w) - 0.36, z - 0.14), PURPLE, { v: (u) => (mod(u * 3, 1) < 0.2 ? of(CANVAS, 0) : 0.3) });
+  if (lit) A.lamp(X + (alongY ? 0 : long * 0.35), Y + (alongY ? long * 0.35 : 0), 0.7, 2.4, 0.9, { fall: 1.6, dark: true });
+}
+/** A HANDCART: two wheels in iron tyres, a bed of boards between stakes, a tailboard on two hooks, its shafts worn pale where hands hold them; loaded or not. `turn`: how far its wheels have gone round. */
+export function handcart(X: number, Y: number, way: number, load: number, turn = 0): void {
+  const c = Math.cos(way), s = Math.sin(way), T = (f: F3): F3 => (a, b, z) => f(a * c + b * s, b * c - a * s, z), id = Math.round(X * 5 + Y * 3), put = (f: F3, m: number, v?: F3): void => at(X, Y)(T(f), m, 1.9, 1.7, { v: v && T(v) });
+  const wheel = (u: number, w: number, z: number): [number, number, number] => { const q = Math.hypot(u, z - 0.42), an = Math.atan2(z - 0.42, u) + turn / 4; return [q, an, ab(w)]; };
+  const wf = (u: number, w0: number, z: number): number => { const [q, an, w] = wheel(u, w0, z); return mx(mn(ab(q - 0.36) - 0.05, mx(ab(Math.sin(an * 4)) * q * 0.27 - 0.018 - q * 0.02, q - 0.36), mx(q - 0.095, ab(w - 0.57) - 0.09)), ab(w - 0.57) - (q < 0.1 ? 0.09 : 0.036)); };
+  const bed = (u: number, w: number, z: number): number => mn(mx(ab(u) - 0.82, ab(w) - 0.45, ab(z - 0.585) - 0.03), mx(ab(ab(w) - 0.455) - 0.022, ab(u) - 0.82, ab(ab(z - 0.765) - 0.09) - 0.078), mx(ab(ab(u) - 0.8) - 0.022, ab(w) - 0.455, ab(ab(z - 0.765) - 0.09) - 0.078), mx(ab(ab(w) - 0.485) - 0.02, mn(ab(u + 0.55), ab(u), ab(u - 0.55)) - 0.03, ab(z - 0.78) - 0.24), mx(Math.hypot(u, z - 0.42) - 0.035, ab(w) - 0.62), mx(ab(ab(w) - 0.36) - 0.035, ab(u) - 0.8, ab(z - 0.52) - 0.04));
+  const shaft = (u: number, w: number, z: number): number => mn(capsule(u, ab(w), z, [0.72, 0.37, 0.56], [1.3, 0.35, 0.42], 0.038, 0.034), capsule(u, ab(w), z, [1.3, 0.35, 0.42], [1.78, 0.29, 0.1], 0.034, 0.028));
+  put((u, w, z) => mn(wf(u, w, z), bed(u, w, z), shaft(u, w, z)) * 0.92, WOOD, (u, w, z) => {
+    const f = wf(u, w, z), b = bed(u, w, z);
+    if (shaft(u, w, z) < mn(f, b)) return u > 1.55 ? 1.8 : u > 1.28 && u < 1.34 ? of(IRON, 0.8) : grain(u, w, id) + 0.3;
+    if (f < b) { const [q, an] = wheel(u, w, z); return q > 0.385 ? of(IRON, 0.5 + (mod(an * 2.5, 1) < 0.09 ? 1.6 : 0)) : q < 0.1 ? (q < 0.045 ? of(IRON, 1.6) : -0.2) : q > 0.31 ? (mod((an / PI2) * 4, 1) < 0.03 ? -1.8 : 0.5) : -0.1; }
+    if (ab(ab(w) - 0.485) < 0.022 && mn(ab(u + 0.55), ab(u), ab(u - 0.55)) < 0.032) return z > 0.96 ? 1.3 : 0.7;
+    if (z > 0.6 && ab(w) < 0.43 && ab(u) < 0.77) return z < 0.63 ? (mod(w * 6, 1) < 0.1 ? -2 : -0.7) : -0.9;
+    const row = z > 0.765 ? 1 : 0, long = ab(w) > 0.43, nail = long ? mn(ab(ab(u) - 0.76), ab(u - 0.03)) < 0.014 && ab(ab(z - 0.765) - 0.09) < 0.016 : false;
+    return nail ? of(IRON, 2) : grain(long ? u : w, z, row + (long ? (w > 0 ? 3 : 5) : 7) + id) + (ab(ab(z - 0.765) - 0.165) < 0.014 ? 0.7 : 0) + (z > 0.6 && ab(z - 0.765) < 0.016 ? -2 : 0);
+  });
+  for (let i = 0; i < load; i++) {
+    const u0 = -0.47 + (i % 3) * 0.46, z0 = 0.62 + Math.floor(i / 3) * 0.36, w0 = i % 2 ? 0.06 : -0.05, px = X + u0 * c - w0 * s, py = Y + u0 * s + w0 * c;
+    if (i % 2) boxed(px, py, z0, 0.18, X + Y - px - py + 0.03 + i * 0.01); else sacking(px, py, z0, 0.86, X + Y - px - py + 0.03 + i * 0.01);
+  }
+}

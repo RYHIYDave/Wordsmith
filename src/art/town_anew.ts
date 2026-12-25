@@ -17,7 +17,7 @@ import { CANVAS, EMBER, FIRES, FLAG, HIDDEN, IRON, KERB as UP, LEAF, PURPLE, SLE
 import type { Rest, Step } from './town_things';
 import { GAP, icicles, tales, wound } from './town_made';
 import { faceSkin, headAt, headSkin, layWalls, lineOf, onHead, sideOf, stoneAt, tell } from './town_walls';
-import type { Stone } from './town_walls';
+import type { Stone, Tale } from './town_walls';
 
 const { S } = A;
 const mx = Math.max, mn = Math.min, ab = Math.abs;
@@ -157,13 +157,13 @@ function frame(u: number, z: number): number {
 /** WHAT HAS COME OVER THE WALLS: soot, moss where the warm air goes up, frost from the window and from outside; two places mended. */
 const at0 = lineOf(2, 6), ax0 = lineOf(1, 6);
 let out: Stone | null = null;
-tell({
+const TALE: Tale = {
   mends: [{ line: at0, u: 7.0, z: 0.75, ru: 0.75, rz: 0.55 }, { line: at0, u: 19.1, z: 2.1, ru: 0.7, rz: 0.42 }, { line: lineOf(1, 23), u: 6.6, z: 1.4, ru: 0.9, rz: 0.6 }],
   soot: (l, u, z) => (l === at0 && u > 18 ? 1.7 * mx(0, 1 - ab(u - 20.5) / (0.55 + 0.34 * z)) * mn(1, z / 1.4) : 0),
   moss: (l, u, z) => (l === at0 && u > 18 ? 0.62 * mx(0, 1 - ab(z - 2.55) / 0.5) * mx(0, 1 - ab(u - 19.3) / 0.6) : 0),
   rime: (l, u, z) => (l === at0 && u < 10 ? 0.95 - Math.hypot(mx(0, ab(u - 8.6) - 0.9), mx(0, 1.05 - z, z - 2.55)) * 1.5 : l === ax0 && u < 7 ? 0.7 - (u - 6) * 0.6 - ab(z - 2.6) * 0.5 : 0),
   wound: (l, u, z) => (l !== at0 ? 9 : u > 20.6 && u < 22 ? wound(u, z, (out ??= stoneAt(GAP[0], GAP[1], at0, { lo: -99, hi: 23 }))) : u > 7.5 && u < 9.7 ? frame(u, z) : 9),
-});
+};
 export const SKIN: Skin = {
   water: SNOW, mist: MIST, head: headAt, worked: [STONE, FLAG], crisp: true, fineRim: true, oneGlow: true, pool: [[2.7, 3.4], [1.9, 2.5], [1.1, 1.6], [0.42, 0.6]], floor: (x, y) => floorSkin(x, y), stone: stoneSkin, kerb: true, footLies: true,
   other: (m, x, y, z, nz) => {
@@ -225,7 +225,7 @@ export function layTown(layout: Layout, step = 0): Laid {
   }
   hallWalls(L);
   A.begin(L, SKIN, LOW, undefined, (_k, i, j) => (bay(i, j) ? [KERB, true] : [highAt(i, j), true]));
-  layWalls(bay);
+  layWalls(bay); tell(TALE);
   mouths();
   // THE WINDOW: two lancets, their frame of stone
   A.carve((x, y, z) => mx(ab(ab(x - WINDOW.c) - 0.47) - 0.36 + (z > WINDOW.z1 - 0.5 ? (z - WINDOW.z1 + 0.5) * 0.7 : 0), WINDOW.z0 - z, z - WINDOW.z1, ab(y - 5.5) - 0.8), [WINDOW.c - 0.95, 4.6, 0, WINDOW.c + 0.95, 6.3, 3]);

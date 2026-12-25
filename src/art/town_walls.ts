@@ -239,6 +239,8 @@ export type Mend = { line: number; u: number; z: number; ru: number; rz: number 
 export type Tale = { mends: Mend[]; soot: (line: number, u: number, z: number) => number; moss: (line: number, u: number, z: number) => number; rime: (line: number, u: number, z: number) => number; /** (a blow it has had: how light that leaves a dot; 9 nothing) */ wound: (line: number, u: number, z: number) => number };
 let tale: Tale = { mends: [], soot: () => 0, moss: () => 0, rime: () => 0, wound: () => 9 };
 export const tell = (t: Tale): void => { tale = t; };
+/** (a place whose walls have no such tale) */
+export const UNTOLD: Tale = { mends: [], soot: () => 0, moss: () => 0, rime: () => 0, wound: () => 9 };
 /** The face of a wall at (u, z) on side `line`: sets the stuff, gives how much lighter or darker. `left`: it looks to the lower left. */
 export function faceSkin(u: number, z: number, line: number, e: Ends, left: boolean, other: number, snow: number, leaf: number): number {
   let s = stoneAt(u, z, line, e), v = tone(h2(s.id, line, 440)), k = 1;
@@ -288,4 +290,41 @@ export function headSkin(x: number, y: number, z: number, nx: number, ny: number
   S.gloss = -1.4;
   S.v = w.id === -1 ? -0.4 + (h2(Math.floor(x * 9), Math.floor(y * 9), 460) - 0.5) * 1.2 : -0.3 + tone(h2(w.id, 3, 461)) * 0.9 + (w.edge < 0.05 ? 0.55 : 0) - (noise(x * 8, y * 8, 462) > 0.72 ? 0.8 : 0);
   return true;
+}
+
+// --- a wall that is whole: its coping ---
+/** One stone of it: how far a place is from its nearest edge, its number, how far across the wall (0 to 1), whether it is one of a corner's. */
+const K = { edge: 9, id: 0, w: 0, u: 0, wide: false };
+function cope(t: Tile, i: number, j: number, x: number, y: number): void {
+  const X = (t.n || t.s) && !(t.e && !t.w) && !(t.w && !t.e), one = (t.n && t.s) || (t.e && t.w), u = X ? x : y, v = X ? y - j : x - i, line = (X ? j : i) * 2 + (X ? 1 : 0);
+  // (long flat stones laid right across; where the wall is wider than one of them, two rows)
+  const at = (b: number): number => (b + (h2(b, line, 470) - 0.5) * 0.5) * 0.66;
+  let b = Math.floor(u / 0.66); if (at(b) > u) b--; else if (at(b + 1) <= u) b++;
+  const lo = X ? (t.w ? i : -99) : t.n ? j : -99, hi = X ? (t.e ? i + 1 : 99) : t.s ? j + 1 : 99, u0 = mx(at(b), lo), u1 = mn(at(b + 1), hi), row = one ? 0 : v < 0.5 ? 1 : 2;
+  K.u = u - (u0 + u1) / 2; K.w = v; K.wide = !one; K.id = b * 31 + line * 7 + row;
+  K.edge = mn(u - u0, u1 - u, row === 1 ? 0.5 - v : row === 2 ? v - 0.5 : 9);
+}
+/** The head of a wall that is whole (Skin.head): a coping, each of its stones laid by itself, a little out over the wall; one or two have lost a corner. */
+export function copedAt(c: number, x: number, y: number, z: number, p: number, h: number): number {
+  const t = tileOf(c);
+  if (!t) return mx(p, z - h);
+  const i = c % A.W, j = Math.floor(c / A.W), fx = x - i, fy = y - j, g = 0.05;
+  p = mx((t.w ? 0 : -g) - fx, fx - 1 - (t.e ? 0 : g), (t.n ? 0 : -g) - fy, fy - 1 - (t.s ? 0 : g));
+  if (z < h - 0.22) return p;
+  const far = mx(p - 0.09, z - h - 0.1);
+  if (far > 0.1) return far;
+  cope(t, i, j, mn(i + 0.9999, mx(i, x)), mn(j + 0.9999, mx(j, y)));
+  const top = h + 0.045 * (h2(K.id, 1, 471) - 0.5) + K.u * 0.05 * (h2(K.id, 2, 471) - 0.5), out = mn(t.n ? fy : 9, t.s ? 1 - fy : 9, t.w ? fx : 9, t.e ? 1 - fx : 9) + 0.055, near = mn(K.edge, out);
+  const off = h2(K.id, 3, 471) > 0.8 ? mx(0, 0.17 - K.edge - out + 0.05 * noise(x * 11, y * 11, 472)) * 0.9 : 0;
+  return mn(mx(p, z - h + 0.1), mx(p - 0.055, (z - top + mx(0, 0.045 - near) * 0.75 + off) * 0.85, h - 0.13 - z));
+}
+/** How such a stone looks from above: worn hollow in its middle, moss in the joint, a crack in one of eight. */
+export function copeSkin(x: number, y: number, leaf: number): number {
+  const i = Math.floor(x), j = Math.floor(y), t = tileOf(j * A.W + i);
+  if (!t) return 0;
+  cope(t, i, j, x, y);
+  const s = h2(K.id, 4, 471), crack = K.u - (h2(K.id, 5, 471) - 0.5) * 0.3 - 0.1 * (noise(K.w * 7, K.id, 473) - 0.5) - (K.w - 0.5) * (h2(K.id, 6, 471) - 0.5) * 0.7;
+  if (K.edge < 0.02) { if (noise(x * 3, y * 3, 474) > 0.62) { S.m = leaf; return -2.6; } return -1.7; }
+  if (s > 0.87 && ab(crack) < 0.013) return -1.8;
+  return (s - 0.5) * 1.0 + (K.edge < 0.055 ? 0.45 : 0) + (noise(x * 2.4, y * 2.4, 475) > 0.6 ? -0.45 : 0) + (noise(x * 9, y * 9, 476) > 0.76 ? -0.6 : 0) + (K.w > 0.3 && K.w < 0.7 && !K.wide ? 0.25 : 0);
 }

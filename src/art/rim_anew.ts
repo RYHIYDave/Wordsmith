@@ -5,6 +5,7 @@ import type { Layout, Skin } from './solid/world';
 import { capsule, h2, noise, oct } from './solid/shapes';
 import type { F3 } from './solid/shapes';
 import { leanDark, leanFloor } from './lean';
+import { UNTOLD, layWalls, tell } from './town_walls';
 import { CYAN, SKIN as TOWN, STUFFS, TORCH, day, sign } from './town_anew';
 import type { Laid, Mover } from './town_anew';
 import { C, DECK, PIT, TONGUE, arc } from './rim_grounds';
@@ -56,7 +57,7 @@ function floorSkin(x: number, y: number): void {
     if (q > RING.r0 && q < RING.r1) { const a = (Math.atan2(dy, dx) / PI2) * 14 + 14, m = Math.floor(a), u = ((a - m - 0.5) * PI2 * 2.27) / 14; if (sign(m * 3, u / 0.16, (q - 2.27) / 0.17, 0.2)) { S.m = STONE; S.row = 4; S.glow = 7; } }
   }
 }
-const SKIN: Skin = { ...TOWN, floor: (x, y) => floorSkin(x, y), hole, foot: () => -1, air: () => false,
+const SKIN: Skin = { ...TOWN, head: undefined, floor: (x, y) => floorSkin(x, y), hole, foot: () => -1, air: () => false,
   stone: (px, py, pz, u, nx, ny, nz, what) => TOWN.stone(px, py, pz, u, nx, ny, nz, what) };
 
 /** THE GATE to the next endless level: two posts of stone bound in iron, a great beam, three sockets in it for the words (rim.gd `sockets`), the dark between with a grating of cold light. */
@@ -151,7 +152,7 @@ export function layRim(layout: Layout, step = 0): Pick<Laid, 'movers' | 'more'> 
   A.colours(STUFFS, TORCH, day, { second: CYAN, secondMix: [0.6, 0.88] });
   FIRES.length = 0; setRing(RING.x, RING.y);
   const n = layout.w * layout.h, zero = new Array(n).fill(0), L = { ...layout, cut: zero, height: zero, stair: zero, tiles: layout.tiles.map((_t, c) => { const i = c % layout.w, j = Math.floor(c / layout.w); return Math.hypot(i + 0.5 - C, j + 0.5 - C) < DECK + 0.9 ? 1 : 0; }) } as Layout;
-  A.begin(L, SKIN, 0.3);
+  A.begin(L, SKIN, 0.3); layWalls(() => false); tell(UNTOLD);
   // THE LIGHT from far up the shaft: broad fields of it, board by board, none where a fire burns
   const FIRE = [[7.5, 5.5, 2.2], [5.5, 7.5, 2.2], [15.5, 5.5, 2.4], [17.5, 16.5, 2.4], [14.5, 19.5, 2.4], [7.5, 17.5, 1.6], [18.4, 9, 4.4], [18.4, 13.8, 2.6], [12.5, 7.5, 2], [10.5, 17.5, 3.4], [11.5, 5.5, 2.1], [8.5, 6.5, 2.2], [6.4, 10.4, 2.7], [4.2, 11.6, 1.7], [5, 14.4, 3.6]];
   A.open({ x0: 0, y0: 0, x1: A.W, y1: A.H, f: (x0, y0) => { const a = S.cx, b = S.cy, m = S.m, v = S.v, l = S.lit; S.cx = NaN; S.cy = NaN; boards(x0, y0); const x = Number.isNaN(S.cx) ? x0 : S.cx, y = Number.isNaN(S.cx) ? y0 : S.cy; S.cx = a; S.cy = b; S.m = m; S.v = v; S.lit = l; if (Math.hypot(x0 - 6.4, y0 - 10.5) < 3.2) return false; if (noise(x * 0.2 + 4.1, y * 0.2, 189) + 0.2 * noise(x * 0.7, y * 0.7, 190) <= 0.6) return false; for (const [u, w, q] of FIRE) if (Math.hypot(x - u, y - w) < q) return false; return true; }, hull: () => false });
