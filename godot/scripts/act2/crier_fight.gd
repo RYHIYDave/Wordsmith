@@ -122,6 +122,11 @@ func flash_k(_m) -> float:
 	return 0.0
 
 
+## Whether his trumpet gives no light now (monster.gd): bent right round he shouts himself still, and its mouth is not where the straight one glowed.
+func unlit() -> bool:
+	return bent == 3 and move in ["shout", "still"]
+
+
 ## (the gold ring of whoever is aimed at lies UNDER him: fx)
 func own_ring() -> bool:
 	return true

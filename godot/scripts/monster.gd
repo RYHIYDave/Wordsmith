@@ -3425,6 +3425,9 @@ func _show() -> void:
 ## going hot, the Stoker's furnace: each light of its frame (the bake's `lights`) laid on, ADDED, over the place's dark, a soft pool
 ## its reach across in its colour and strength. Not while it is frozen (ice gives off no light), nor dead, nor unseen.
 func _draw_lights() -> void:
+	# (the Crier, his trumpet bent right round: his silence stands on himself, and nothing glows in it)
+	if h2 != null and h2.has_method("unlit") and h2.unlit():
+		return
 	var ls: Array = _lit_f.get("lights", [])
 	var last := _last_light()
 	if ls.is_empty() or last <= 0.0 or frozen_t > 0.0 or not _sprite.visible or not _arrive.is_empty() and state == "rise":
