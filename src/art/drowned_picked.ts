@@ -78,7 +78,9 @@ export function paintDrowned(m: Moment, side: number, mob: Mob = FROST_DROWNED):
   const under = mob.under?.(m) ?? false;
   // THE ROBE
   const torn = (deep: number) => (d: Dot): boolean => d.v > 1 - rag(d.u) * deep;
+  // (his hands pale to frost as he grabs)
   let strand = 0, clump = 0;
+  const cold = m.move === mob.attack.name ? 1.5 * c01((m.t - 0.35) / 0.2) * c01((1.05 - m.t) / 0.25) : 0;
   type Rod = { a: V3; b: V3; ra: number; rb: number };
   const groups = new Map<string, Rod[]>();
   let last: { of: string; g: Rod[] } | null = null;
@@ -128,7 +130,7 @@ export function paintDrowned(m: Moment, side: number, mob: Mob = FROST_DROWNED):
       last!.g.push(sh);
     } else if (sh.k === 'ball' && b.piece.startsWith('hand')) {
       // (his palm: swollen, broad at the knuckles, a tendon to each finger)
-      F.ball(b.part, b.part, sh.c, [mul(sh.ax[0], 1.12), mul(sh.ax[1], 1.1), mul(sh.ax[2], 1.35)], (d) => ({ s: 'hand', o: 0.7 + 0.9 * Math.sin(d.v * 22) + 1.2 * fbm(d.p[0], d.p[1], d.p[2]), wet: 0.6 }));
+      F.ball(b.part, b.part, sh.c, [mul(sh.ax[0], 1.12), mul(sh.ax[1], 1.1), mul(sh.ax[2], 1.35)], (d) => ({ s: 'hand', o: 0.7 + cold + 0.9 * Math.sin(d.v * 22) + 1.2 * fbm(d.p[0], d.p[1], d.p[2]), wet: 0.6 }));
     }
   }
   // (limbs that were many rods, now each one: weed, stole, fingers, feet, forearms)
@@ -140,12 +142,12 @@ export function paintDrowned(m: Moment, side: number, mob: Mob = FROST_DROWNED):
       // (his fingers: long, swollen at the knuckle, spread from one another, each lit apart from the next)
       const palm = bits.find((b) => b.part === part && b.shape.k === 'ball')!.shape as { c: V3; ax: readonly [V3, V3, V3] }, side = norm(palm.ax[2]), away = dot(sub(pts[0], palm.c), side), nth = Math.round(away / 0.5), wide = (x: V3, k: number): V3 => add(x, mul(side, dot(sub(x, palm.c), side) * k));
       const P3 = [wide(pts[0], 0.35), wide(pts[1], 0.75), wide(add(pts[2], mul(sub(pts[2], pts[1]), 0.5)), 1.0)];
-      F.limb(part, part, P3, [r[0] * 1.05, r[1] * 1.15, r[2]], (d) => ({ s: 'hand', o: (d.v > 0.8 ? -0.6 : 0.8) + (nth % 2 ? 0.9 : -0.5), wet: 0.4 }), [0, 0, 1], 7);
+      F.limb(part, part, P3, [r[0] * 1.05, r[1] * 1.15, r[2]], (d) => ({ s: 'hand', o: cold + (d.v > 0.8 ? -0.6 : 0.8) + (nth % 2 ? 0.9 : -0.5), wet: 0.4 }), [0, 0, 1], 7);
       continue;
     }
     if (piece === 'stole') { F.limb('stole', 'stole', pts, r, (d) => (d.v > 0.9 + 0.09 * Math.sin(d.u * 30) ? null : { s: 'stole', o: 1.8 * noise(d.v * 9, d.u * 3, strand) + 0.7 * Math.sin(d.v * 24) * 0.6 - 0.8 * step(0.6, 1, d.v) + 0.3, wet: 0.5 }), [0, 0, 1], 9); continue; }
     if (piece === 'weed') { F.limb(part === 'weed' ? 'weed' : part, 'weed', pts, r.map((x, i) => x * (0.95 + 0.45 * Math.sin(i * 2.1 + strand)) + 0.12), weedLook, [0, 0, 1], 7); continue; }
-    F.limb(part, part, pts, r, part.startsWith('arm') ? (d) => ({ s: 'hand', o: 0.4 + 1.6 * fbm(d.p[0] * 0.5, d.p[1] * 0.5, d.p[2] * 0.5), wet: 0.6 }) : skinLook(part.length + (part.endsWith('L') ? 1 : 4)), [0, 0, 1], 10);
+    F.limb(part, part, pts, r, part.startsWith('arm') ? (d) => ({ s: 'hand', o: 0.4 + 0.8 * cold + 1.6 * fbm(d.p[0] * 0.5, d.p[1] * 0.5, d.p[2] * 0.5), wet: 0.6 }) : skinLook(part.length + (part.endsWith('L') ? 1 : 4)), [0, 0, 1], 10);
   }
 
   // WHAT IS LEFT OF HIM: his robe fallen empty, flat, in folds that run every way, over the water that ran out of him; his stole across it, weed, the cowl lying open
