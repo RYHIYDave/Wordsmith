@@ -55,7 +55,7 @@ const FACTS := [
 	{"id": "gqueen:near", "clip": "walk", "long": 0.95, "hit": 9.0, "dmg": 0.0, "cooldown": 3.8, "first": 3.4, "after": 0.0, "near": 3.7, "far": 10.0},
 ]
 ## (her life in this fight, on top of boss_fear.gd's: long enough for all she does)
-const LIFE := 4.7
+const LIFE := 4.4
 const FLY_I := 2
 const LAND_I := 3
 const TUG_I := 4
