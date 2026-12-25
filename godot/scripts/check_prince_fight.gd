@@ -1,6 +1,7 @@
 ## THE PRINCE'S NEW FIGHT, IN THE RUNNING GAME (`--only=princefight --princeanew=1 --princefight=1 --placesanew=17 --shots=<dir> --phone=1266x585 --touch=1`): act3/prince_fight.gd.
 ##   `--what=poses`   each of his moves begun and pictured at its moments (`--pose=<name>`: only it)
 ##   `--what=six`     the six, at a phone's size at one times, and where he stands: for a stranger's eye (`--cut=n`: how many rents)
+##   `--what=sides`   he stands, seen from his eight sides, in the dark of his hall: side_0.png to side_7.png, 260 dots round him
 ##   `--what=fight`   whole fights, both lives real. `--heroes=warrior,mage,ranger --hands=middling,never --fights=2`; prints PF lines and the totals. `--film=1`: one, for a film: `--frames=<dir>`
 ##                    keeps every picture, `--soundlog=<json>` every sound; `--princeintro=1`: from his entrance on
 ##   `--what=ails`    burning, poisoned, chilled
@@ -39,6 +40,9 @@ func run(main, hero, d: String) -> void:
 		"light":
 			await _meet("warrior")
 			await _light()
+		"sides":
+			await _meet("warrior")
+			await _sides()
 		_:
 			await _meet("warrior")
 			await _poses()
@@ -121,7 +125,21 @@ func _frame() -> float:
 	return M.get_process_delta_time()
 
 
+## Nothing over the picture but what is spoken: no bars, no buttons, no map, no runes over him (`--bare=1` for a film; always for `light` and `sides`).
+func _bare() -> void:
+	if M._hud != null:
+		M._hud.visible = false
+	if M.get("_mini") != null:
+		M._mini.visible = false
+	h.bar_off = true
+	if is_instance_valid(boss):
+		boss.carries = []
+		boss.title = "The Prince"
+
+
 func _quiet() -> void:
+	if M._arg("bare") == "1" or M._arg("what") in ["light", "sides"]:
+		_bare()
 	if M._hud != null:
 		M._hud.card = {}
 		M._hud.floor_card = {}
@@ -289,8 +307,8 @@ const LIGHT := [
 func _light() -> void:
 	var only: PackedStringArray = M._arg("moment").split(",", false)
 	var R = boss.h2
-	if M._hud != null:
-		M._hud.visible = false
+	_bare()
+	await _set_up()
 	for q in LIGHT:
 		if not only.is_empty() and not only.has(q[0]):
 			continue
@@ -361,6 +379,9 @@ func _light() -> void:
 				R._undouble(false)
 			R.act = null
 			R.next = -1
+			h.held = 0.0
+			if R.worn < 0.0:
+				R.hall.send_guests(true)
 			if R.worn >= 0.0:
 				R._mask_off(boss, h)
 			if R.clock != 0:
@@ -370,9 +391,43 @@ func _light() -> void:
 	print("PF LIGHT DONE")
 
 
+func _sides() -> void:
+	_bare()
+	var R = boss.h2
+	await _set_up()
+	while R.hall.out.size() < 3:
+		R.hall.put_out()
+	await _set_up(Vector2(124.5, 35.0), Vector2(5.5, 3.0))
+	await _calm(1.2)
+	for k in 8:
+		var f := Vector2.ZERO
+		for a in 64:
+			var v := Vector2.from_angle(TAU * a / 64.0)
+			if boss.art.side_of(v.x, v.y)[0] == k:
+				f += v
+		var t := 0.0
+		while t < 0.5:
+			boss._cd = 9.0
+			boss.face = f.normalized()
+			R._looks = f.normalized()
+			boss.world = Vector2(124.5, 35.0)
+			await M.get_tree().process_frame
+			t += M.get_process_delta_time()
+		await RenderingServer.frame_post_draw
+		var p: Vector2 = M.get_viewport().get_canvas_transform() * Iso.to_screen(boss.world.x, boss.world.y)
+		M.get_viewport().get_texture().get_image().get_region(Rect2i(int(p.x) - 130, int(p.y) - 175, 260, 260)).save_png("%s/side_%d.png" % [dir, k])
+	print("PF SIDES DONE")
+
+
 ## This moment, time stopped: whole; without him; without the hero.
 func _stopped(name: String) -> void:
 	Engine.time_scale = 0.0
+	# (nothing shakes, nobody flashes, no blow holds the picture: what is compared must stand still)
+	h._shake = 0.0
+	h._kick = 0.0
+	h._flash = 0.0
+	boss._flash = 0.0
+	_bare()
 	var bars: Array = []
 	for m in [boss, h]:
 		if m.get("_bar") != null:

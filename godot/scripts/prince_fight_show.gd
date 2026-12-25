@@ -58,7 +58,7 @@ void fragment() {
 			float beat = TIME * 5.0;
 			float live = mix(rnd(floor(g / vec2(3.0, 2.0)) + floor(beat)), rnd(floor(g / vec2(3.0, 2.0)) + floor(beat) + 1.0), fract(beat));
 			float hot = max(heat, 0.0);
-			float t = 0.25 + float(tone) * 0.98 + far * 1.1 + heat * 1.4 + (live > 0.80 - 0.25 * hot + cold && tone > 1 ? 0.9 : 0.0) - 1.05 * cold;
+			float t = 1.2 + float(tone) * 0.76 + far * 0.95 + heat * 1.4 + (live > 0.80 - 0.25 * hot + cold && tone > 1 ? 0.9 : 0.0) - 1.05 * cold;
 			if (torn) {
 				t = 8.0 + 1.2 * rnd(floor(g / 2.0) + floor(TIME * 6.0)) - 5.0 * cold;
 			} else {
@@ -135,6 +135,78 @@ static func dress(m, sprite: CanvasItem) -> void:
 		sprite.material.set_meta("pf", true)
 	sprite.set_meta("top", TOP)
 	tell(sprite.material, m)
+	burns(m, sprite)
+
+
+## HIS CLOAK ON FIRE (a word of fire on whoever strikes him): flames that stand up out of the cloth where it is in this very picture and lick over it, ten new shapes a second; the
+## cloak is seen under them. One small square and the picture he shows, no other.
+const FLAMES := """
+shader_type canvas_item;
+render_mode unshaded;
+uniform sampler2D sheet : filter_nearest, repeat_disable;
+// (his picture's place on the sheet, dots; how strong the fire is)
+uniform vec4 box;
+uniform float strong = 0.0;
+varying vec2 p;
+const vec3 FIRE[5] = vec3[5](vec3(0.72, 0.13, 0.10), vec3(0.93, 0.34, 0.12), vec3(1.0, 0.58, 0.18), vec3(1.0, 0.80, 0.36), vec3(1.0, 0.95, 0.72));
+void vertex() { p = VERTEX; }
+float h(vec2 q) { return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }
+float vn(vec2 q) { vec2 i = floor(q); vec2 f = fract(q); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + 1.0), f.x), f.y); }
+bool cloth(vec2 q) {
+	if (q.x < 0.0 || q.y < 0.0 || q.x >= box.z || q.y >= box.w) return false;
+	int i = int(texelFetch(sheet, ivec2(box.xy + q), 0).r * 255.0 + 0.5);
+	return i >= 158 && i < 249;
+}
+void fragment() {
+	vec2 q = floor(p / 2.0) * 2.0 + 1.0;
+	float beat = floor(TIME * 10.0);
+	float best = -1.0;
+	for (int k = 0; k < 15; k++) {
+		float up = float(k) * 3.0;
+		// (each tongue has its own root in the cloth, leans, and is as high as its own place and moment say)
+		vec2 root = vec2(q.x + sin(up * 0.13 + beat * 0.9 + q.x * 0.05) * up * 0.14, q.y + up);
+		if (!cloth(root)) continue;
+		float n = vn(vec2(root.x / 8.0, beat * 0.37 + root.y / 90.0));
+		float high = 46.0 * strong * pow(n, 2.1) * (0.7 + 0.5 * vn(vec2(root.x / 31.0, beat * 0.21)));
+		if (up < high) best = max(best, 1.0 - up / high);
+	}
+	// (inside the cloth it burns in patches only)
+	if (best <= 0.0 || cloth(q) && vn(q / vec2(9.0, 13.0) + vec2(0.0, beat * 0.45)) < 0.56) discard;
+	COLOR = vec4(FIRE[clamp(int(best * 4.4 + 0.6 * h(floor(q / 4.0) + beat)), 0, 4)], 1.0);
+}
+"""
+static var _flames: Shader
+
+static func burns(m, sprite: Sprite2D) -> void:
+	var on: bool = m.get("burn_t") != null and m.burn_t > 0.0 and not m.dead and sprite.visible and sprite.texture is AtlasTexture
+	var f = m.get_meta("pf_fire") if m.has_meta("pf_fire") else null
+	if f != null and not is_instance_valid(f):
+		f = null
+	if f == null and not on:
+		return
+	if f == null:
+		if _flames == null:
+			_flames = Shader.new()
+			_flames.code = FLAMES
+		f = Polygon2D.new()
+		f.material = ShaderMaterial.new()
+		f.material.shader = _flames
+		f.set_meta("k", 0.0)
+		sprite.get_parent().add_child(f)
+		sprite.get_parent().move_child(f, sprite.get_index() + 1)
+		m.set_meta("pf_fire", f)
+	var k: float = move_toward(float(f.get_meta("k")), 1.0 if on else 0.0, 0.08)
+	f.set_meta("k", k)
+	f.visible = k > 0.02 and sprite.texture is AtlasTexture
+	if not f.visible:
+		return
+	var box: Rect2 = sprite.texture.region
+	f.polygon = PackedVector2Array([Vector2(-14, -46), Vector2(box.size.x + 14, -46), Vector2(box.size.x + 14, box.size.y), Vector2(-14, box.size.y)])
+	f.position = sprite.position + sprite.offset * sprite.scale
+	f.scale = sprite.scale
+	f.material.set_shader_parameter("sheet", sprite.texture.atlas)
+	f.material.set_shader_parameter("box", Vector4(box.position.x, box.position.y, box.size.x, box.size.y))
+	f.material.set_shader_parameter("strong", k)
 
 
 static func tell(mat: ShaderMaterial, m) -> void:

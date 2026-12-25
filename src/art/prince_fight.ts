@@ -29,7 +29,7 @@ export const RENTS = 6;
  * `wide` how far round him it goes; `long`; `aside` how far it stands behind him as the eye sees him, not as he is turned (his body and his legs stay clear before it); `lie`: come down. */
 export interface Cloak { open: number; lag: number; wind: V3; wide: number; long: number; aside: number; lie: number }
 /** (standing: spread behind him on the side the eye sees it, broad: it is the light he is found by) */
-const HANG: Cloak = { open: 0.32, lag: 0, wind: [-22, 3, 0], wide: 92, long: 97, aside: 0.55, lie: 0 };
+const HANG: Cloak = { open: 0.36, lag: 0, wind: [-22, 3, 0], wide: 92, long: 97, aside: 0.55, lie: 0 };
 type Key = readonly [number, Partial<Cloak>];
 const mixC = (a: Cloak, b: Cloak, k: number): Cloak => ({ open: a.open + (b.open - a.open) * k, lag: a.lag + (b.lag - a.lag) * k, wind: lerp3(a.wind, b.wind, k), wide: a.wide + (b.wide - a.wide) * k, long: a.long + (b.long - a.long) * k, aside: a.aside + (b.aside - a.aside) * k, lie: a.lie + (b.lie - a.lie) * k });
 const cloakKeys = (keys: readonly Key[]) => (t: number): Cloak => {
@@ -42,6 +42,8 @@ const BACK: Partial<Cloak> = { open: 0.86, wind: [-60, 0, 6], wide: 58, long: 96
 
 const upOf = (view: View): number => { const s = stage(EIGHT_VIEW[view], 0, 0, { w: 8, h: 8 }); let best = 1e9, up = 0; for (let d = 0; d < 360; d += 2) { const y = s.at([Math.cos(d * D) * 50, Math.sin(d * D) * 50, 0])[1]; if (y < best) { best = y; up = d; } } return up; };
 const ab = Math.abs;
+/** (from before him the cloak would be behind him and unseen: it is blown out further to the one side) */
+const SHOWN: Partial<Record<View, number>> = { toward: 0.95, front: 0.8, frontL: 0.75 };
 const turned = (a: number): number => ((a % 360) + 540) % 360 - 180;
 
 function stuffs(b: Solid7): { burn: number; lining: number; glow: number } {
@@ -65,7 +67,7 @@ export function cloak(b: Solid7, s: Skeleton, c: Cloak, view: View): void {
   const [cf0, , cu0] = s.chest, st = stuffs(b), lie = c.lie, cu = norm(lerp3(cu0, [0, 0, 1], lie)), f0 = norm([cf0[0], cf0[1], 0] as V3, [1, 0, 0]), l0: V3 = [-f0[1], f0[0], 0], cf = norm(lerp3(cf0, f0, lie)), cl = cross(cu, cf);
   const neck: V3 = [s.neck[0], s.neck[1], s.neck[2] + (7 - s.neck[2]) * lie];
   // (which way its middle points: behind him; or behind him as he is seen, on the side his back is on)
-  const yaw = Math.atan2(f0[1], f0[0]) / D, up = upOf(view), side = turned((ab(turned(yaw)) < 60 ? 0 : yaw) + 180 - up) > 2 ? 1 : -1, seen = turned(up + side * 78 - (yaw + 180)), to = seen * c.aside, lag = c.lag * (c.aside > 0 ? side * -1 : 1);
+  const yaw = Math.atan2(f0[1], f0[0]) / D, up = upOf(view), side = turned((ab(turned(yaw)) < 60 ? 0 : yaw) + 180 - up) > 2 ? 1 : -1, seen = turned(up + side * 78 - (yaw + 180)), aside = c.aside > 0.2 && c.aside < 1 ? Math.max(c.aside, SHOWN[view] ?? 0) : c.aside, to = seen * aside, lag = c.lag * (c.aside > 0 ? side * -1 : 1);
   const cols: V3[][] = [];
   // (lying: it fell to one side of him, in folds of uneven width; its hem runs out far here and is drawn in there: no wheel, no flower)
   const heap = (u: number): number => 1 + lie * (0.30 * Math.sin(u * 5.1 + 0.6) + 0.17 * Math.sin(u * 13.7 + 2.1) + 0.09 * Math.sin(u * 31 + 0.4));
