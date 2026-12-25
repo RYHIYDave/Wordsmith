@@ -20,6 +20,8 @@ const DARK := Color("120f2c")
 const STONE := ["18142a", "2c2640", "46405c", "625a76"]
 static var _data = null
 static var _tex: Texture2D = null
+## (what only his first two acts have: let go of as the third begins: `spare`)
+static var _tex2: Texture2D = null
 static var _tones := {}
 
 var perils
@@ -49,6 +51,8 @@ func _init(p) -> void:
 	if _data == null:
 		_data = JSON.parse_string(FileAccess.get_file_as_string(DIR + "fleshfight.json"))
 		_tex = load(DIR + "fleshfight.png")
+	if _tex2 == null:
+		_tex2 = load(DIR + "fleshfight2.png")
 	_ink = Anew.ink(DIR + "fleshfight_ink.png")
 	p.add_child(self)
 
@@ -56,6 +60,7 @@ func _init(p) -> void:
 static func drop() -> void:
 	_data = null
 	_tex = null
+	_tex2 = null
 
 
 func over() -> void:
@@ -99,7 +104,7 @@ func put(key, film: String, i: int, at: Vector2, high := 0.0, deeper := 0.0, tin
 		s = Sprite2D.new()
 		s.centered = false
 		s.region_enabled = true
-		s.texture = _tex
+		s.texture = _tex2 if film in _data["second"] else _tex
 		s.material = _ink
 		stands.add_child(s)
 		_all[key] = s
@@ -112,6 +117,10 @@ func put(key, film: String, i: int, at: Vector2, high := 0.0, deeper := 0.0, tin
 	s.offset = Vector2(float(q[4]), float(q[5]) + scr.y - y - high)
 	s.modulate = tint
 	return s
+
+
+static func spare() -> void:
+	_tex2 = null
 
 
 static func film_long(film: String) -> int:
@@ -563,28 +572,107 @@ func _draw() -> void:
 			"stain":
 				_draw_stain(q)
 			"split":
-				var k := clampf(q["t"] / q["whole"], 0.0, 1.0)
-				var al := clampf((q["dur"] - q["t"]) / 0.4, 0.0, 1.0)
-				var P := PackedVector2Array()
-				var n := int(q["r"] * 2.6)
-				var side: Vector2 = (q["f"] as Vector2).orthogonal()
-				for j in n + 1:
-					if float(j) / n > k:
-						break
-					var p: Vector2 = q["a"] + (q["f"] as Vector2) * (0.8 + float(j) / n * q["r"]) + side * (h1(j, q["s"]) - 0.5) * 0.34
-					P.append(Iso.to_screen(p.x, p.y).round())
-				if P.size() > 1:
-					draw_polyline(P, Color(DARK, al), 4.0)
-					draw_polyline(P, Color(Color("d23a68"), al * (1.0 if q["t"] < q["whole"] + 0.3 else 0.3)), 2.0)
+				_draw_split(q)
 			"burnt":
-				var al := clampf((q["dur"] - q["t"]) / 1.2, 0.0, 1.0)
+				_draw_burnt(q)
+			"dust":
+				_draw_dust(q)
+
+
+## THE FLOOR SPLIT along a way: not a line but its stones: short torn gaps, his pink deep in them while it runs, slabs of the paving on edge beside them, no
+## two alike. Half a second after it has run they lie again.
+func _draw_split(q: Dictionary) -> void:
+	var k := clampf(q["t"] / q["whole"], 0.0, 1.0)
+	var al := clampf((q["whole"] + 0.62 - q["t"]) / 0.3, 0.0, 1.0)
+	if al <= 0.0:
+		return
+	var way: Vector2 = q["f"]
+	var side := way.orthogonal()
+	var n := int(q["r"] * 1.45)
+	for j in n + 1:
+		if float(j) / n > k:
+			break
+		var age: float = q["t"] - float(j) / n * float(q["whole"])
+		var up := clampf(age / 0.05, 0.0, 1.0) * (1.0 + 0.8 * maxf(0.0, 1.0 - age / 0.16))
+		var c: Vector2 = q["a"] + way * (0.8 + float(j) / n * q["r"]) + side * (h1(j, q["s"]) - 0.5) * 0.55
+		var a := way.rotated((h1(j, q["s"] + 3.0) - 0.5) * 1.0) * (0.24 + 0.24 * h1(j, q["s"] + 1.0))
+		var w := side * (0.05 + 0.09 * h1(j, q["s"] + 2.0))
+		var P := PackedVector2Array()
+		for v in [c - a, c - a * 0.3 + w, c + a * 0.5 + w * 0.7, c + a, c + a * 0.2 - w * 0.8, c - a * 0.6 - w]:
+			P.append(Iso.to_screen(v.x, v.y).round())
+		draw_colored_polygon(P, Color(0.06, 0.03, 0.13, al))
+		var hot := clampf(1.0 - age / 0.4, 0.0, 1.0)
+		if hot > 0.0:
+			var I := PackedVector2Array()
+			var mid := Iso.to_screen(c.x, c.y)
+			for v in P:
+				I.append((mid + (v - mid) * 0.42 + Vector2(0, 1)).round())
+			draw_colored_polygon(I, Color(Color("ff4f8a") if hot > 0.5 else Color("a82a5e"), al * minf(1.0, hot * 1.6)))
+		for s in [1.0, -1.0]:
+			if h1(j + s * 7.0, q["s"]) < 0.3:
+				continue
+			var o := Iso.to_screen(c.x + side.x * s * 0.27, c.y + side.y * s * 0.27).round()
+			var L := 6.0 + 9.0 * h1(j, q["s"] + s)
+			var x := (Iso.to_screen(way.x, way.y).normalized().rotated((h1(j + s, 4.0) - 0.5) * 0.9) * L).round()
+			var h := Vector2(s * side.x * 5.0 - s * side.y * 5.0, -(3.0 + 5.0 * h1(j, q["s"] + s * 2.0)) * up)
+			draw_colored_polygon(PackedVector2Array([o - x, o + x, o + x + Vector2(0, 3), o - x + Vector2(0, 3)]), Color(Color(STONE[0]), al))
+			draw_colored_polygon(PackedVector2Array([o - x, o - x * 0.7 + h, o + x * 0.8 + h * 0.75, o + x]), Color(Color(STONE[1 + int(h1(j, s + 9.0) * 2.0)]), al))
+			draw_line(o - x * 0.7 + h, o + x * 0.8 + h * 0.75, Color(Color(STONE[3]), al), 1.0)
+
+
+## WHERE HIS FIRE WENT ROUND: patches of grey ash, bare floor between them, a few embers in them; gone within half a second.
+const ASH := ["2c283a", "443e50", "6a6272", "8f8690"]
+func _draw_burnt(q: Dictionary) -> void:
+	var al := clampf((0.5 - q["t"]) / 0.28, 0.0, 1.0)
+	if al <= 0.0:
+		return
+	var n := int(absf(q["to"] - q["from"]) * q["r"] * 1.7)
+	for j in n:
+		if h1(j, 21.0) < 0.22:
+			continue
+		var an: float = lerpf(q["from"], q["to"], (j + 0.8 * h1(j, 22.0)) / n)
+		var p: Vector2 = q["a"] + Vector2.from_angle(an) * q["r"] * (0.74 + 0.36 * h1(j, 23.0))
+		var c := Iso.to_screen(p.x, p.y)
+		var w := 7.0 + 13.0 * h1(j, 24.0)
+		for ring in [[1.0, 0], [0.72, 1], [0.4, 2]]:
+			var P := PackedVector2Array()
+			for e in 7:
+				var b := TAU * e / 7.0
+				P.append((c + Vector2(cos(b), sin(b) * 0.5) * w * ring[0] * (0.6 + 0.6 * h1(e + j * 7, 25.0 + ring[1]))).round())
+			draw_colored_polygon(P, Color(Color(ASH[ring[1]]), al * (0.75 if ring[1] == 0 else 0.9)))
+		for e in 3:
+			if h1(e, j + 26.0) < 0.55:
+				var o := (c + Vector2(h1(e, j + 27.0) - 0.5, (h1(e, j + 28.0) - 0.5) * 0.5) * w * 1.3).round()
+				draw_rect(Rect2(o, Vector2(2, 1)), Color(Color("ff8a5a") if h1(e, floorf(t * 14.0) + j) < 0.5 else Color("c83a58"), al))
+			elif e == 0:
+				draw_rect(Rect2((c + Vector2(-2, -1)).round(), Vector2(3, 1)), Color(Color(ASH[3]), al))
+
+
+## Dust thrown up where something heavy fell, and chips with it: low, torn, in the floor's own tones; half a second.
+func puff(at: Vector2, r: float, n: int) -> void:
+	marks.append({"k": "dust", "a": at, "r": r, "n": n, "dur": 0.6, "t": 0.0, "s": randf() * 90.0})
+
+
+func _draw_dust(q: Dictionary) -> void:
+	var u: float = q["t"] / q["dur"]
+	var c := Iso.to_screen(q["a"].x, q["a"].y)
+	for j in int(q["n"]):
+		var an: float = TAU * (j + 0.7 * h1(j, q["s"])) / q["n"]
+		var far: float = q["r"] * 45.0 * (0.35 + 0.75 * h1(j, q["s"] + 1.0)) * (1.0 - pow(1.0 - u, 2.5))
+		var p: Vector2 = c + Vector2(cos(an), sin(an) * 0.5) * far + Vector2(0, -7.0 * u)
+		var w: float = (9.0 + 11.0 * h1(j, q["s"] + 2.0)) * (0.5 + 0.7 * u) * minf(1.0, q["r"] + 0.35)
+		if u < 0.96:
+			for l in [[1.0, "3b3452"], [0.62, "5b5270"], [0.3, "7f7690"]]:
 				var P := PackedVector2Array()
-				for j in 25:
-					var an: float = lerpf(q["from"], q["to"], j / 24.0)
-					var p: Vector2 = q["a"] + Vector2.from_angle(an) * q["r"] * (0.95 + 0.1 * h1(j, 9.0))
-					P.append(Iso.to_screen(p.x, p.y).round())
-				draw_polyline(P, Color(Color("3c0c40"), al), 5.0)
-				draw_polyline(P, Color(Color("96205a"), al * al), 2.0)
+				for e in 8:
+					var b := TAU * e / 8.0
+					P.append((p + Vector2(cos(b), sin(b) * 0.52) * w * l[0] * (0.55 + 0.75 * h1(e + j * 3, q["s"] + 4.0 + l[0])) + Vector2(-w * 0.14, -w * 0.16) * (1.0 - l[0])).round())
+				draw_colored_polygon(P, Color(Color(l[1]), 0.62 * (1.0 - u) * (1.0 - u) + 0.0))
+		if j % 2 == 0:
+			var z: float = 52.0 * u * (1.0 - u * 1.2) * (0.6 + h1(j, q["s"] + 6.0))
+			var o: Vector2 = (c + Vector2(cos(an), sin(an) * 0.5) * far * 1.5 + Vector2(0, -maxf(0.0, z))).round()
+			draw_rect(Rect2(o, Vector2(3, 2)), Color(Color(STONE[2]), 1.0 - u * u))
+			draw_rect(Rect2(o, Vector2(2, 1)), Color(Color(STONE[3]), 1.0 - u * u))
 
 
 ## Where one of his dead lay: what was left of it has run away in the floor's joints: thin dark lines along them, no puddle.
@@ -593,7 +681,7 @@ func _draw_stain(q: Dictionary) -> void:
 	var al := 0.62 * clampf(q["t"] / 0.8, 0.0, 1.0) * clampf((q["dur"] - q["t"]) / 2.0, 0.0, 1.0)
 	var c: Vector2 = ((q["a"] as Vector2) / JOINT).round()
 	for way in 5:
-		var p := c + Vector2([0, 1, 0, -1, 0][way], [0, 0, 1, 0, -1][way])
+		var p: Vector2 = c + Vector2([0, 1, 0, -1, 0][way], [0, 0, 1, 0, -1][way])
 		var d := way % 4
 		var P := PackedVector2Array([Iso.to_screen(p.x * JOINT, p.y * JOINT)])
 		var L := 2 + int(3.0 * h1(way + c.x, c.y))
@@ -616,21 +704,21 @@ func _draw_hole(q: Dictionary) -> void:
 	var P := PackedVector2Array()
 	var I := PackedVector2Array()
 	for j in 13:
-		var an := TAU * j / 13.0
+		var an: float = TAU * j / 13.0
 		var k := 0.72 + 0.4 * h1(j, s)
 		P.append((c + Vector2(cos(an), sin(an) * 0.5) * R * k).round())
 		I.append((c + Vector2(cos(an), sin(an) * 0.5) * R * k * 0.8 + Vector2(0, 2)).round())
 	for j in range(0, 13, 2):
-		var an := TAU * j / 13.0
+		var an: float = TAU * j / 13.0
 		var e := P[j] + Vector2(cos(an + 0.5), sin(an + 0.5) * 0.5) * R * (0.2 + 0.4 * h1(j, s + 1.0))
 		draw_polyline(PackedVector2Array([P[j], e, e + Vector2(cos(an - 0.4), sin(an - 0.4) * 0.5) * R * 0.3]), Color(DARK, al), 2.0)
 	draw_colored_polygon(P, Color(0.07, 0.05, 0.13, al))
 	draw_colored_polygon(I, Color(0.125, 0.095, 0.19, al))
 	var hop := 1.0 + 1.6 * maxf(0.0, 1.0 - q["t"] / 0.16)
 	for j in 11:
-		var an := TAU * h1(j, s + 2.0)
+		var an: float = TAU * h1(j, s + 2.0)
 		var rr := R * (0.55 + 0.6 * h1(j, s + 3.0))
-		var o := (c + Vector2(cos(an), sin(an) * 0.5) * rr).round()
+		var o: Vector2 = (c + Vector2(cos(an), sin(an) * 0.5) * rr).round()
 		var w := (4.0 + 8.0 * h1(j, s + 4.0)) * (0.6 + R / 110.0)
 		var u := (2.0 + 9.0 * h1(j, s + 5.0)) * hop
 		var tl := h1(j, s + 6.0) - 0.5

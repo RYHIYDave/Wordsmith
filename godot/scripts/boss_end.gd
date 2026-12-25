@@ -27,7 +27,7 @@ static func secs(m) -> float:
 	var t := maxf(LEAST, Anew.quiet(m))
 	var h2 = m.h2
 	if h2 != null:
-		for k in ["death_secs", "end_secs", "fall_secs", "dies_for"]:
+		for k in ["death_secs", "end_secs", "fall_secs", "dies_for", "hush"]:
 			if h2.has_method(k):
 				t = maxf(t, float(h2.call(k)))
 	for k in ["die", "death"]:

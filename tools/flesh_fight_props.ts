@@ -1,10 +1,11 @@
 // WHAT HIS NEW FIGHT HAS ABOUT IT, BAKED (godot/scripts/flesh_fight_fx.gd): his bodies, the hand that walks, the dead of his ring, the heart, the rib.
 //   npx tsx tools/flesh_fight_props.ts            -> godot/assets/fx/fleshfight.png (one byte a dot), fleshfight_ink.png, fleshfight.json
-//     {films: {name: [first picture, how many]}, pics: [[x, y, w, h, from its point, from its point], ...]}
+//     and fleshfight2.png: what only his first two acts have (the hand that walks, the ring's dead, the rib he throws): let go of as the third begins
+//     {films: {name: [first picture, how many]}, pics: [[x, y, w, h, from its point, from its point], ...], second: [the films on the second sheet]}
 import { writeFileSync } from 'node:fs';
 import type { Px } from '../src/engine/px';
 import { deadArm } from '../src/art/fleshmancer_anew';
-import { boneOf, greatHand, greatRib, heartOf, limb, paintProp, walkingHand } from '../src/art/fleshmancer_fight';
+import { boneOf, greatHand, greatRib, limb, paintProp, walkingHand } from '../src/art/fleshmancer_fight';
 import type { PropStuffs } from '../src/art/fleshmancer_fight';
 import { ramp7 } from '../src/art/anew_solid';
 import type { Solid7 } from '../src/art/anew_solid';
@@ -76,10 +77,6 @@ const dead = (P: Partial<Pose>, deg: number, n: 0 | 1 | 2): Pic => {
 for (let si = 0; si < 8; si++) films[`link${si}`] = Array.from({ length: 6 }, (_, k) => { const a = (k / 6) * Math.PI * 2, f = 7 * Math.sin(a), up = (v: number): number => 2.4 + 5 * Math.max(0, v); return dead({ hip: [0, 0, -1 + 0.8 * Math.cos(2 * a)], hips: [6, 4 * Math.sin(a), 0], chest: [16, -4 * Math.sin(a), 0], head: [-26, 0, 8 * Math.sin(a)], jaw: 24 + 10 * Math.cos(a), handR: [5, -19, 27], handL: [5, 19, 27], footR: [f, -5, up(Math.cos(a))], footL: [-f, 5, up(-Math.cos(a))], glow: 2 }, si * 45, (si % 3) as 0 | 1 | 2); });
 films.fell = [dead({ hip: [-5, 0, -12], chest: [-30, 0, 10], head: [-30, 20, 0], handR: [-14, -24, 14], handL: [-8, 26, 30], jaw: 50, footR: [8, -8, 2.4], footL: [12, 8, 2.4] }, 20, 1), dead({ hip: [0, 0, -20], hips: [70, 10, 0], chest: [20, 0, 0], head: [10, 20, 0], handR: [28, -14, 3], handL: [26, 16, 3], jaw: 40, glow: 0, footR: [-18, -6, 3], footL: [-16, 7, 3] }, 30, 0)];
 
-// --- the heart: a beat of it, sixteen pictures; its fire out
-const beat = (u: number): number => Math.max(smooth(u / 0.12) * (1 - smooth((u - 0.12) / 0.2)), 0.6 * smooth((u - 0.3) / 0.08) * (1 - smooth((u - 0.4) / 0.25)));
-films.heart = Array.from({ length: 16 }, (_, k) => prop('toward', (b, m) => heartOf(b, m, [0, 0, 40], 25, beat(k / 16), 1 - 0.25 * beat(k / 16))));
-films.heartout = [prop('toward', (b, m) => heartOf(b, m, [0, 0, 40], 25, 1, 0.05))];
 // --- the rib: flying, thirty-two ways round (the way it goes on the floor); standing; broken
 films.spear = Array.from({ length: 32 }, (_, k) => { const a = (k / 32) * Math.PI * 2, u: V3 = [Math.cos(a), Math.sin(a), 0], P = (x: number, z: number): V3 => [u[0] * x, u[1] * x, z]; return prop('front', (b, m) => { greatRib(b, 'r', m.bone, [P(-42, 24), P(-22, 39), P(10, 42), P(50, 28)], 4.4, [0, 0, 1]); }); });
 const chips = (b: Solid7, m: PropStuffs): void => { for (let i = 0; i < 9; i++) { const a = (i / 9) * 6.28, r = 8 + 4 * hash(i, 2, 5); b.block(`s${i}`, m.stone, [Math.cos(a) * r, Math.sin(a) * r, 2], [3 + 2 * hash(i, 3, 3), 1, 1.5], [-1, 3, 0], [-1, 0, 2]); } };
@@ -104,12 +101,17 @@ for (const [n, L] of Object.entries(films)) {
 const cols = [...count].sort((a, b) => b[1] - a[1]).map(([c]) => c), INK = cols.slice(0, 255), near = new Map(INK.map((c, i) => [c, i + 1]));
 const dist = (a: number, b: number): number => [0, 8, 16].reduce((s, k) => s + (((a >>> k) & 255) - ((b >>> k) & 255)) ** 2, 0);
 for (const c of cols.slice(255)) near.set(c, INK.reduce((p, q, i) => (dist(c, q) < dist(c, INK[p]) ? i : p), 0) + 1);
-const order = all.map((_, i) => i).sort((a, b) => all[b].h - all[a].h), W = 2048, pics: number[][] = [];
-let x = 0, y = 0, row = 0;
-for (const i of order) { const p = all[i]; if (x + p.w > W) { x = 0; y += row + 1; row = 0; } pics[i] = [x, y, p.w, p.h, p.ox, p.oy]; x += p.w + 1; row = Math.max(row, p.h); }
-const H = y + row, sheet = new Uint8Array(W * H);
-all.forEach((p, i) => { const [X, Y] = pics[i]; for (let q = 0; q < p.h; q++) for (let r = 0; r < p.w; r++) { const c = p.d[q * p.w + r]; if (c >>> 24) sheet[(Y + q) * W + X + r] = near.get(c)!; } });
-const D = 'godot/assets/fx/', png = encodeGrey(W, H, sheet), ink = new Uint8Array(1024);
+const STAYS = /^(lie|swell|smash|rag|lump)/, second = Object.keys(films).filter((n) => !STAYS.test(n)), pics: number[][] = [], D = 'godot/assets/fx/';
+let held = 0;
+for (const [file, mine] of [['fleshfight', (n: string) => STAYS.test(n)], ['fleshfight2', (n: string) => !STAYS.test(n)]] as const) {
+  const order = all.map((_, i) => i).filter((i) => mine(all[i].n)).sort((a, b) => all[b].h - all[a].h), W = file === 'fleshfight' ? 512 : 2048;
+  let x = 0, y = 0, row = 0;
+  for (const i of order) { const p = all[i]; if (x + p.w > W) { x = 0; y += row + 1; row = 0; } pics[i] = [x, y, p.w, p.h, p.ox, p.oy]; x += p.w + 1; row = Math.max(row, p.h); }
+  const H = y + row, sheet = new Uint8Array(W * H);
+  for (const i of order) { const p = all[i], [X, Y] = pics[i]; for (let q = 0; q < p.h; q++) for (let r = 0; r < p.w; r++) { const c = p.d[q * p.w + r]; if (c >>> 24) sheet[(Y + q) * W + X + r] = near.get(c)!; } }
+  writeFileSync(`${D}${file}.png`, encodeGrey(W, H, sheet)); held += W * H; console.log(file, W, H);
+}
+const ink = new Uint8Array(1024);
 INK.forEach((c, i) => { for (let k = 0; k < 4; k++) ink[(i + 1) * 4 + k] = (c >>> (8 * k)) & 255; });
-writeFileSync(`${D}fleshfight.png`, png); writeFileSync(`${D}fleshfight_ink.png`, encodePng(256, 1, Buffer.from(ink))); writeFileSync(`${D}fleshfight.json`, JSON.stringify({ films: out, pics }));
-console.log(`${all.length} pictures, ${cols.length} colours, ${W} x ${H}, ${(W * H / 1e6).toFixed(1)} MB held, ${(png.length / 1e6).toFixed(2)} MB on disk`);
+writeFileSync(`${D}fleshfight_ink.png`, encodePng(256, 1, Buffer.from(ink))); writeFileSync(`${D}fleshfight.json`, JSON.stringify({ films: out, pics, second }));
+console.log(`${all.length} pictures, ${cols.length} colours, ${(held / 1e6).toFixed(2)} MB held`);

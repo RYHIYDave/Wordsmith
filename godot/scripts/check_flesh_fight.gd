@@ -3,6 +3,7 @@
 ##   `--what=sides`   his bodies from the eight sides, in the game (`--burn=1`: burning, poisoned, chilled)
 ##   `--what=fight`   a real fight, both lives real: `--cls=`, `--hands=mid|none|film`, `--seed=`, `--secs=`, `--from=2` (begins with that act), `--ails=1`
 ##                    Prints FLESHFIGHT lines and what he did. For a film `--frames=<dir>` keeps every picture; the sound from --write-movie
+##   `--what=heart`   his last act and his end, a picture every tenth of a second, nothing written over it (`--pose=gives,swims,stuck,beat,bite,end`: only those)
 ##   `--what=deadly`  six heroes one after another, `--n=2` fights each, `--hands=`: DEADLY lines (run it with --headless)
 extends RefCounted
 
@@ -16,6 +17,8 @@ var h
 var boss
 var dir := ""
 var _shot := 0
+## (the picture at which he wakes: every sound's time is counted from it)
+var _woke := 0
 var _n := 0
 var _stood := false
 var rng := RandomNumberGenerator.new()
@@ -45,6 +48,8 @@ func run(main, _hero, d: String) -> void:
 			await _beside()
 		"hands":
 			await _hands()
+		"heart":
+			await _heart()
 		"fight":
 			var r: Dictionary = await _fight(M._arg("hands") if M._arg("hands") != "" else "mid")
 			print("FLESHFIGHT %s" % [r])
@@ -247,6 +252,102 @@ func _pose(name: String, at: Array) -> void:
 	await _until_done()
 
 
+## HIS LAST ACT, looked at: each of its moments begun and pictured ten times a second, the hero beside it, no buttons, bars or map.
+func _heart() -> void:
+	var bare := func() -> void:
+		for n in M.get_children():
+			if n is CanvasLayer:
+				n.visible = false
+	RenderingServer.frame_pre_draw.connect(bare)
+	h.unhurt = true
+	h.bar_off = true
+	boss.waits = false
+	await _calm(5.0)
+	await _still(2)
+	# (none of his dead about: only he, the hero and the hall)
+	_alone()
+	var ai = boss.h2
+	var only: String = M._arg("pose")
+	boss.world = M._free_near(ai.hall + Vector2(2.2, 1.0))
+	h.world = boss.world + Vector2(-0.4, 3.2)
+	h._place()
+	await _calm(0.6)
+	ai._do(boss, "gives")
+	await _roll("gives", 3.2 if only == "" or "gives" in only.split(",") else 0.0)
+	await _until_done()
+	print("HEART bare stone")
+	var best := 0.0
+	var bare_at := Vector2.ZERO
+	for x in range(-32, 33):
+		for y in range(-32, 33):
+			var p: Vector2 = ai.hall + Vector2(x, y) * 0.25
+			if p.distance_to(ai.hall) < 8.0 and ai._open(p, 0.4):
+				var d: float = ai.fx.on_cord(p)["d"]
+				if d > best:
+					best = d
+					bare_at = p
+	print("HEART the widest bare stone within eight tiles: %.2f tiles from a vessel, at %s" % [best, bare_at - ai.hall])
+	for q in [["swims", 3.4, Vector2(2.9, 1.5)], ["stuck", 4.2, bare_at - ai.hall], ["beat", 6.4, Vector2(3.4, 1.2)], ["bite", 8.0, Vector2(2.0, 2.6)], ["bite2", 2.6, Vector2(-1.5, 2.8)]]:
+		if only != "" and not str(q[0]) in only.split(","):
+			continue
+		await _until_done()
+		ai.act = null
+		ai.under = true
+		ai.swim = {}
+		ai.bite = {}
+		ai.beats = {}
+		ai.row = 0 if q[0] in ["swims", "stuck"] else 1
+		for k in ["beat", "bite"]:
+			ai.great[k] = 0.0 if str(q[0]).begins_with(k) else 99.0
+		h.world = M._free_near(ai.hall + q[2])
+		h._place()
+		boss._cd = 0.0
+		await _roll(q[0], q[1])
+	if only != "" and not "end" in only.split(","):
+		RenderingServer.frame_pre_draw.disconnect(bare)
+		return
+	await _until_done()
+	ai.act = null
+	ai.beats = {}
+	ai.bite = {}
+	ai.under = false
+	boss.world = ai.fx.on_cord(ai.hall + Vector2(2.9, 0.4))["at"]
+	h.world = M._free_near(boss.world + Vector2(0.4, 3.0))
+	h._place()
+	for k in 12:
+		boss._cd = 99.0
+		await M.get_tree().process_frame
+	h.world = M._free_near(boss.world + Vector2(-1.3, 1.9))
+	h._place()
+	h._turn((boss.world - h.world).normalized())
+	boss.life = 1.0
+	boss._die()
+	await _roll("end", 9.6)
+	RenderingServer.frame_pre_draw.disconnect(bare)
+
+
+func _alone() -> void:
+	for o in M._monsters.list.duplicate():
+		if is_instance_valid(o) and o != boss and o.kind == "skeleton":
+			boss.h2.gone(o)
+
+
+func _roll(name: String, secs: float) -> void:
+	_alone()
+	var t := 0.0
+	var i := 0
+	while t < secs:
+		h.life = h.max_life
+		boss.waits = false
+		if h.world.distance_to(boss.world) > 0.4 and i % 10 == 0:
+			h._turn((boss.world - h.world).normalized())
+		if i % 3 == 0:
+			await _snap("%s_%03d" % [name, i / 3])
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+		i += 1
+
+
 func _sides() -> void:
 	for act in [1, 2]:
 		await _still(act)
@@ -378,8 +479,17 @@ func _hands() -> void:
 
 func _fight(hands: String) -> Dictionary:
 	h.unhurt = true
+	if M._arg("clean") == "1":
+		# (a film with nothing written over it: no buttons, flask, title bar, quest line, map, no bar over the hero, no numbers)
+		h.bar_off = true
+		# (nothing written over it)
+		RenderingServer.frame_pre_draw.connect(func() -> void:
+			if is_instance_valid(M):
+				for n in M.get_children():
+					if n is CanvasLayer:
+						n.visible = false)
 	if M._arg("soundlog") != "":
-		_heard_all = load("res://scripts/sfx_log.gd").put_on(M, func(): return _shot)
+		_heard_all = load("res://scripts/sfx_log.gd").put_on(M, func(): return Engine.get_process_frames() - _woke)
 		_heard_all.boss = boss
 	if _film() and M._arg("fleshintro") != "1":
 		# (well inside his hall, not at its wall; the hero comes from the way in, six tiles off)
@@ -425,6 +535,8 @@ func _fight(hands: String) -> Dictionary:
 	h.blow_log = []
 	var secs := float(M._arg("secs")) if M._arg("secs") != "" else 240.0
 	var from := int(M._arg("from")) if M._arg("from") != "" else 1
+	_shot = 0 if M._arg("clean") == "1" else _shot
+	_woke = Engine.get_process_frames()
 	print("FLESHFIGHT FROM %d: his life %d, the hero's %d and %d" % [Engine.get_process_frames(), boss.life, h.life, h.max_barrier])
 	var t := 0.0
 	var flasks := 0
@@ -469,6 +581,7 @@ func _fight(hands: String) -> Dictionary:
 		if not h.alive:
 			break
 		_play(hands)
+	print("FLESHFIGHT ENDS %d" % Engine.get_process_frames())
 	h.auto_dir = Vector2.ZERO
 	h.auto_attack = false
 	if is_instance_valid(boss) and boss.dead:
@@ -486,6 +599,7 @@ func _fight(hands: String) -> Dictionary:
 				h._turn((fell - h.world).normalized())
 			await _frame()
 			u += M.get_process_delta_time()
+	print("FLESHFIGHT OVER %d" % Engine.get_process_frames())
 	if _heard_all != null:
 		_heard_all.write(M._arg("soundlog"))
 		print("FLESHFIGHT SOUNDS %d written, %s asked for and not heard" % [_heard_all.log.size(), _heard_all.unheard])
@@ -525,6 +639,9 @@ func _film() -> bool:
 
 
 func _frame() -> void:
+	# (nothing written in a clean film: his lines are heard, not read)
+	if M._arg("clean") == "1" and is_instance_valid(boss):
+		boss._said_t = 0.0
 	await M.get_tree().process_frame
 	if _film():
 		M.loot.points = 0
@@ -538,7 +655,8 @@ func _frame() -> void:
 	if M._arg("frames") != "":
 		await RenderingServer.frame_post_draw
 		M.get_viewport().get_texture().get_image().save_jpg("%s/f_%05d.jpg" % [M._arg("frames"), _shot], 0.95)
-		_shot += 1
+	# (counted from his waking on: the sounds' times)
+	_shot += 1
 
 
 var _up := Vector2.INF
@@ -633,6 +751,9 @@ func _goal() -> Array:
 	if ai.hand_ != null and is_instance_valid(ai.hand_) and ai.hand_.world.distance_to(h.world) < 1.6:
 		return [ai.hand_.world, near]
 	if ai.under:
+		# (a film: at the last the hero draws him to the middle of the hall, where his end is seen)
+		if _film() and ai.phase >= 3 and boss.life < boss.max_life * 0.2:
+			return [ai.hall + Vector2(1.9, 0.5), 0.5]
 		return [Vector2.INF, 0.0]
 	return [boss.world, near]
 
