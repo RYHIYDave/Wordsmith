@@ -185,7 +185,7 @@ vec4 lift(vec2 f, vec4 c) {
 		vec2 out_ = d < 0.1 ? vec2(0.0) : e / d;
 		float edge = 1.0 - 0.6 * smoothstep(0.8, 1.0, m);
 		z += k * (-7.5 * (1.0 - m) + 5.5 * m * (0.5 + h0)) * edge;
-		tip += k * edge * (out_ * (9.0 + 8.0 * h0) + vec2(out_.y, -out_.x) * 9.0 * (h(vec2(c.w, 9.0)) - 0.5));
+		tip += k * edge * (out_ * (12.0 + 8.0 * h0) + vec2(out_.y, -out_.x) * 9.0 * (h(vec2(c.w, 9.0)) - 0.5));
 		if (m < 0.62) {
 			// (broken across, twice: its pieces lie at heights of their own)
 			vec2 e2 = f - c.xy;
@@ -197,6 +197,8 @@ vec4 lift(vec2 f, vec4 c) {
 			if (min(abs(l1), l1 > 0.0 ? abs(l2) : 9.0) < 0.028) crack = 1.0;
 		}
 	}
+	// (never so steep that it would stand on edge)
+	tip *= min(1.0, 19.0 / max(length(tip), 0.01));
 	return vec4(z + dot(f - c.xy, tip), tip, crack);
 }
 // (the light in the joints: how much, and of which word)

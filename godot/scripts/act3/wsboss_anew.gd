@@ -70,6 +70,11 @@ static func shows(m, list: String, i: int) -> void:
 	# (crushed to a point he throws no shadow any more: the game's round one put off the floor)
 	if list == "death" and i > 81:
 		m.set_meta("drawn_on", Vector2(-99, -99))
+	# (the dead boar gone to ash on the wind: the round shade where it lay goes with it)
+	if list == "fall" and i >= 98:
+		m.set_meta("drawn_on", Vector2(-99, -99))
+	elif list in ON_FOOT and list != "death" and m.cine == null and m.has_meta("drawn_on"):
+		m.remove_meta("drawn_on")
 	var all := bones("stone_" + list)
 	var q: Array = all[mini(i, all.size() - 1)] if not all.is_empty() else [40, 0, 80]
 	var L := Scene.lamps(m, spun(Vector3(q[0], q[1], q[2]), m))

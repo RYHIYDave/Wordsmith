@@ -59,7 +59,7 @@ void fragment() { if (off()) discard; vec2 f = floor_at(); float u = dot(f, way)
 	float rag = 0.9 * (n(vec2(v * 1.6, 3.0)) - 0.5) + 0.5 * (n(vec2(v * 5.0, 9.0)) - 0.5); if (u > ends.x + rag * 0.4) discard; float gone = (u - ends.y - rag * 1.6) / 2.4; if (gone < 0.0) discard;
 	vec2 e = f - him; float a = dot(e, way), b = dot(e, side) , w = 1.15 * (1.0 - clamp(a / 4.2, 0.0, 1.0)); float near = a < 0.0 ? length(vec2(a, b)) / 1.15 : abs(b) / max(w, 0.01); if (near < 1.0) discard;
 	float s = TIME * 9.0; float bend = v + 0.22 * (n(vec2(u * 0.55 - s * 0.2, v * 0.6)) - 0.5) * 2.0; float d = 0.5 * n(vec2(u * 0.55 - s * 0.55, bend * 2.4)) + 0.32 * n(vec2(u * 1.1 - s, bend * 6.0)) + 0.18 * n(vec2(u * 2.4 - s * 2.0, bend * 15.0)); d = d * min(1.0, gone * 1.2) + 0.12 * step(near, 1.3) + (v > ends.z - 0.4 ? 0.12 : 0.0);
-	float k = floor(d * 11.5 + 0.6); if (k < 3.0) discard; COLOR = vec4(k < 4.0 ? vec3(0.42, 0.58, 0.77) : k < 5.0 ? vec3(0.60, 0.75, 0.88) : k < 6.0 ? vec3(0.78, 0.88, 0.95) : k < 7.0 ? vec3(0.90, 0.95, 0.98) : vec3(1.0), (k < 4.0 ? 0.75 : 0.94)); }""",
+	float k = floor(d * 11.5 + 1.1); if (k < 3.0) discard; COLOR = vec4(k < 4.0 ? vec3(0.42, 0.58, 0.77) : k < 5.0 ? vec3(0.60, 0.75, 0.88) : k < 6.0 ? vec3(0.78, 0.88, 0.95) : k < 7.0 ? vec3(0.90, 0.95, 0.98) : vec3(1.0), (k < 4.0 ? 0.75 : 0.94)); }""",
 	# A GALE OUT OF ONE PLACE (`him`) over the whole floor: long torn streaks of driven snow running outward, a little slanted, thick at the curb; nothing inside the calm (`eye`)
 	"driven": """uniform vec2 him = vec2(0.0); uniform float eye = 1.8;""" + NOISE + """
 float ringed(float a, float N, float y) { float z = fract(a) * N; vec2 g = vec2(z, y), q = fract(g); q = q * q * (3.0 - 2.0 * q); float x0 = floor(z), x1 = mod(x0 + 1.0, N), y0 = floor(y); return mix(mix(h(vec2(x0, y0)), h(vec2(x1, y0)), q.x), mix(h(vec2(x0, y0 + 1.0)), h(vec2(x1, y0 + 1.0)), q.x), q.y); }
@@ -73,6 +73,17 @@ void fragment() { if (off()) discard; vec2 q = (UV - 0.5) * 2.0; float sd2 = COL
 	float r = length(q + w * 0.55); float k = COLOR.a * 1.0 - r * 0.72 + (body - 0.5) * 1.25; if (k < 0.12) discard; float fold = abs(fract(body * 3.4 + r * 0.8) - 0.5) * 2.0; float t = fold + 0.35 * (k - 0.4);
 	vec3 c = t < 0.24 ? vec3(0.31, 0.36, 0.13) : t < 0.5 ? vec3(0.50, 0.57, 0.20) : t < 0.86 ? vec3(0.70, 0.77, 0.33) : vec3(0.88, 0.92, 0.56); float in_ = 1.0 - r * 2.6 + (body - 0.5); if (in_ > 0.12) c = mix(c, t < 0.5 ? vec3(0.55, 0.16, 0.36) : vec3(0.92, 0.42, 0.62), 0.75);
 	COLOR = vec4(c, k < 0.24 ? 0.34 : k < 0.45 ? 0.52 : 0.66); }""",
+	# WHAT A SICKNESS HAS TAKEN OF THE FLOOR: `when` it came to each place (seconds, a dot to a cell); a rag of pink where it is about to come, then a low heaving carpet of rot, thick at its front, then a dark film
+	"sick": """uniform sampler2D when : filter_linear, repeat_disable; uniform vec3 grid = vec3(0.0); uniform float now = 0.0; uniform float lasts = 0.55; uniform float left = 1.0;""" + NOISE + """
+void fragment() { vec2 f = floor_at(); if (off()) discard; vec2 w = vec2(n(at / vec2(17.0, 9.0) + vec2(TIME * 0.4, 0.0)), n(at / vec2(15.0, 8.0) + vec2(7.0, TIME * 0.3))) - 0.5; float u = now - texture(when, (f + w * 0.55 - grid.xy) / grid.z).r + 0.10 * (n(at / vec2(6.0, 3.0)) - 0.5);
+	if (u < -0.34 || u > lasts + 2.2) discard; float body = 0.6 * n(at / vec2(21.0, 9.0) + w * 2.0) + 0.4 * n(at / vec2(8.0, 4.0) - vec2(0.0, TIME * 0.6)); float fold = abs(fract(body * 3.0 + u * 0.9) - 0.5) * 2.0;
+	if (u < 0.0) { if (body < 0.52 - 0.6 * (u + 0.34)) discard; COLOR = vec4(fold < 0.4 ? vec3(0.50, 0.12, 0.30) : vec3(0.82, 0.30, 0.50), 0.62 * left); }
+	else if (u < lasts) { float k = u / lasts; float t = fold + 0.55 * (1.0 - k) - 0.25; COLOR = vec4(u < 0.05 ? vec3(0.95, 0.98, 0.66) : t < 0.1 ? vec3(0.24, 0.34, 0.10) : t < 0.35 ? vec3(0.42, 0.58, 0.16) : t < 0.7 ? vec3(0.62, 0.76, 0.26) : vec3(0.84, 0.92, 0.50), (0.94 - 0.25 * k) * left); }
+	else { float k = (u - lasts) / 2.2; if (body < 0.25 + 0.6 * k) discard; COLOR = vec4(fold < 0.5 ? vec3(0.13, 0.17, 0.10) : vec3(0.22, 0.27, 0.13), 0.55 * (1.0 - k) * left); } }""",
+	# THE FLOOR A BEAM HAS JUST GONE OVER (`him`, the angle it stands at, which way it turns, how far back it is still seen): grains of embers, or of frost, fewer the longer ago
+	"swept": """uniform vec2 him = vec2(0.0); uniform float ang = 0.0; uniform float turn = 1.0; uniform float back = 1.0; uniform vec3 c1 = vec3(1.0); uniform vec3 c2 = vec3(1.0);""" + NOISE + """
+void fragment() { if (off()) discard; vec2 f = floor_at() - him; float r = length(f); if (r < 0.8) discard; float d = mod((ang - atan(f.y, f.x)) * turn, 6.2831853); if (d > back) discard; float k = 1.0 - d / back; float g = 0.55 * h(at / 2.0) + 0.45 * n(at / vec2(15.0, 7.0)); float v = k * 0.95 - g; if (v < 0.0) discard;
+	COLOR = vec4(v > 0.42 ? c2 : c1, (v > 0.42 ? 0.8 : v > 0.2 ? 0.6 : 0.4) * COLOR.a); }""",
 	# a dark round of shade on the stones, in three steps
 	"shade": NOISE + """
 void fragment() { if (off()) discard; float d = length((UV - 0.5) * 2.0) + 0.08 * (n(at / vec2(9.0, 5.0)) - 0.5); if (d > 1.0) discard; COLOR = vec4(0.03, 0.02, 0.06, COLOR.a * (d > 0.78 ? 0.35 : d > 0.52 ? 0.68 : 1.0)); }""",
@@ -107,7 +118,7 @@ static func mat(name: String) -> ShaderMaterial:
 		if base == "tone":
 			var Mats = load("res://scripts/act3/ws_anew_mats.gd")
 			m.set_shader_parameter("row", (Mats.TONES[Mats.OF[name.get_slice("_", 1)][5]] as Array).map(func(c): var q := Color(c); return Vector4(q.r, q.g, q.b, 1.0)))
-		if name.ends_with("_floor") or base in ["river", "driven", "veil", "shade"]:
+		if name.ends_with("_floor") or base in ["river", "driven", "veil", "shade", "sick", "swept"]:
 			m.set_shader_parameter("rim", 8.12)
 		if base == "ink" or base == "ash":
 			m.set_shader_parameter("ink", load("res://assets/act3/ws_look_ink.png"))

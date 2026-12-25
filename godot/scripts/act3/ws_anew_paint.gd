@@ -313,13 +313,19 @@ static func _meld_ground(P, g, p: Dictionary, name: String, t: float, o: Vector2
 				for k in fans:
 					var L: Array = fans[k]
 					L.sort_custom(func(a, b): return float(a["t"]) < float(b["t"]))
-					cuts[k] = AF.along(w + f * 0.6, Vector2(L[-1]["x"], L[-1]["y"]))
+					var end_ := Vector2(L[-1]["x"], L[-1]["y"])
+					var on := (end_ - w).normalized()
+					cuts[k] = AF.along(w + f * 0.5, Vector2(12, 12) + (end_ + on * 1.3 - Vector2(12, 12)).limit_length(7.4))
 			for k in cuts:
 				var from: float = float(AR.ERUPT["again"]) + 0.12 if int(k) >= 3 else 0.0
 				var shut: float = 99.0 if int(k) >= 3 else 1.75
 				g.fissure(cuts[k], 15.0, K.FIRE, end, c01((t - from) / 0.42), minf(end, c01((shut - t) / 0.35)))
 			for v in spots:
-				AF.bowl(Vector2(v["x"], v["y"]), 0.85, t - float(v["t"]), 1.0)
+				var u := t - float(v["t"])
+				AF.bowl(Vector2(v["x"], v["y"]), 0.85, u, 1.0)
+				# (molten in its joints till it is cold)
+				if u > 0.0:
+					AF.seam(Vector2(v["x"], v["y"]), Vector2(v["x"], v["y"]), 0.72, c01(1.15 - u / 2.4), "fire")
 		"hailstorm":
 			for s in spots:
 				if int(s.get("r", 0)) != 2:
@@ -382,6 +388,12 @@ static func _meld_ground(P, g, p: Dictionary, name: String, t: float, o: Vector2
 		"contagion":
 			_sickness(g, p, lay, t)
 		"scald":
+			# (the round he freezes about himself, and then heats till it boils: the joints say how far)
+			var SC: Dictionary = WS.A("SCALD")
+			var r := float(SC["r"])
+			if t < float(SC["flash"]) + 0.3:
+				var hot := t > float(SC["heat"][0])
+				AF.seam(w, w, r * c01(t / 0.3), 0.95 * c01((float(SC["flash"]) + 0.3 - t) / 0.3), "fire" if hot else "frost")
 			for kind in ["fire", "frost"]:
 				var B := WM.scald_beam_at(t, kind)
 				if B.is_empty():
@@ -658,6 +670,26 @@ static func _thorn(P, S, p: Dictionary, t: float, o: Vector2, w: Vector2) -> voi
 	S.thing("pstone", 6, o, o.y - 30.0, a)
 	var R := float(WS.TU("spore")["cloud"]["r"]) * 44.0
 	_veils(S, o, R * (0.75 + 0.5 * c01(v * 4.0)), a * c01(v * 9.0), w.x + w.y)
+
+
+## CONTAGION'S CARPET: the sickness itself, over every place it has come to, by the very times its harm goes by.
+static func _carpet(S, lay: Dictionary, mid: Vector2, R: float, t: float, left: float) -> void:
+	var G: Dictionary = lay.get("grid", {})
+	if G.is_empty():
+		return
+	var n := int(G["n"])
+	if not G.has("map"):
+		var im := Image.create(n, n, false, Image.FORMAT_RF)
+		for k in n * n:
+			im.set_pixel(k % n, k / n, Color(minf(99.0, float(G["at"][k])) if int(G["from"][k]) >= 0 or float(G["at"][k]) < 50.0 else 99.0, 0, 0))
+		G["map"] = ImageTexture.create_from_image(im)
+	var s = S.patch("sick", mid, Vector2(R * 46.0, R * 23.0), Color.WHITE)
+	if s != null:
+		s.material.set_shader_parameter("when", G["map"])
+		s.material.set_shader_parameter("grid", Vector3(float(G["x0"]) - 12.0, float(G["y0"]) - 12.0, float(G["size"]) * n))
+		s.material.set_shader_parameter("now", t)
+		s.material.set_shader_parameter("lasts", float(WS.A("CONTAGION")["sick"]))
+		s.material.set_shader_parameter("left", left)
 
 
 ## POISON LOOSE: torn flat veils over one another, creeping over the paving, knee high, seen through.
@@ -958,12 +990,12 @@ static func _meld_stand(P, S, p: Dictionary, name: String, t: float, o: Vector2,
 				elif u >= 0.0 and u < float(E["hold"]) + float(E["cool"]):
 					# (the vents go up one behind another, away from him, no two of a height)
 					var n := int(v["k"])
-					var h: float = [0.62, 0.95, 0.74, 1.1, 0.84][n % 5] * (0.9 + 0.25 * _h(n, 6.0)) * Sail.room(S, q)
+					var h: float = [0.5, 0.86, 0.66, 1.08, 0.8][n % 5] * (0.9 + 0.25 * _h(n, 6.0)) * Sail.room(S, q)
 					var great := h > 0.72
 					S.light(q, 110.0, "fire", 0.8 * c01(1.0 - u / 1.5))
 					S.soak(q, 30.0, BURNT, 0.8 * c01((2.0 - u) / 0.6))
 					S.part("fire", "column", u, q + Vector2(0, 8), q.y + 3.0, h)
-					if great:
+					if h > 0.85:
 						S.part("fire", "blast%d" % (n % 2), u - 0.03, q + Vector2(0, 10), q.y + 4.0, 0.8)
 					if u > 0.75:
 						S.part("great", "low%d" % (n % 3), u + n, q + Vector2(0, 8), q.y + 4.0, 0.55 * c01((float(E["hold"]) + float(E["cool"]) - u) / 0.5), 1.0, true)
@@ -1004,21 +1036,28 @@ static func _meld_stand(P, S, p: Dictionary, name: String, t: float, o: Vector2,
 			_avalanche(P, S, p, lay, t, f, C, R)
 		"contagion":
 			S.light(mid, R * 40.0, "poison", 0.35 * end)
+			_carpet(S, lay, mid, R, t, end)
 			for s in spots:
 				var u := t - float(s["t"])
 				var q := K.at(Vector2(s["x"], s["y"]))
 				if u > -0.3:
 					S.light(q, 130.0, "poison", 0.9 * c01(1.0 - u / 2.5))
 					S.soak(q, 64.0 * c01((u + 0.3) / 0.3), ROTTEN, 0.9 * c01((3.0 - u) / 0.8))
-				if u > 0.0 and u < 2.4:
+				if u > 0.0 and u < 1.3:
 					_veils(S, q, 66.0 * (0.6 + 0.5 * c01(u * 2.0)), c01(u * 6.0) * c01((2.4 - u) / 0.7), float(s["x"]) * 2.0)
 		"scald":
 			var SC: Dictionary = WS.A("SCALD")
 			var flash := float(SC["flash"])
 			var hang := flash + float(SC["hang"])
-			S.soak(o, 124.0, RIME, c01(t / 0.35) * c01(1.0 - (t - float(SC["heat"][0])) / 0.8))
+			S.soak(o, 122.0, RIME.lerp(Color("#f08a78"), c01((t - float(SC["heat"][0])) / 0.6)), 1.25 * c01(t / 0.3) * c01((flash + 0.3 - t) / 0.3))
 			if t > float(SC["heat"][0]) and t < flash:
 				S.light(o, 190.0, "fire", c01((t - float(SC["heat"][0])) / 0.6))
+			# (steam begins to rise off it, thread by thread)
+			if t > float(SC["heat"][0]) and t < flash + 0.1:
+				for i in 12:
+					var g := TAU * _h(i, 41.0)
+					var v := fposmod(t * 1.7 + _h(i, 42.0), 1.0)
+					S.smoke(o + Vector2(cos(g) * 96.0 * _h(i, 43.0), sin(g) * 46.0 * _h(i, 43.0) - 40.0 * v), Vector2(15 + 12 * v, 20 + 14 * v), STEAM, 0.9 * (1.0 - v) * c01((t - float(SC["heat"][0])) / 0.3), o.y + sin(g) * 46.0)
 			if t > flash - 0.1 and t < hang:
 				var a := c01((t - flash + 0.1) / 0.25) * c01((hang - t) / 0.6)
 				# (the ice he laid goes up as steam: splinters flung, and clouds that roll up off the stones, no two alike)
@@ -1034,6 +1073,16 @@ static func _meld_stand(P, S, p: Dictionary, name: String, t: float, o: Vector2,
 				var far := WS.to_edge(w.x, w.y, d.x, d.y, 0.0)
 				var a := K.at(w + d * 0.35)
 				var b := K.at(w + d * far)
+				var gone := t - float(SC["beams"][0])
+				if gone > 0.0:
+					var sw = S.patch("swept_" + kind, mid, Vector2(R * 46.0, R * 23.0), Color(1, 1, 1, 1))
+					if sw != null:
+						sw.material.set_shader_parameter("him", w - Vector2(12, 12))
+						sw.material.set_shader_parameter("ang", d.angle())
+						sw.material.set_shader_parameter("turn", 1.0 if kind == "fire" else -1.0)
+						sw.material.set_shader_parameter("back", clampf(deg_to_rad(float(SC["turn"])) * gone, 0.01, 1.7))
+						sw.material.set_shader_parameter("c1", Color("#c8501c") if kind == "fire" else Color("#8fb8d8"))
+						sw.material.set_shader_parameter("c2", Color("#ffb648") if kind == "fire" else Color("#e6f5ff"))
 				for i in 3:
 					S.light(a.lerp(b, 0.25 + 0.3 * i), 120.0, kind, 0.7 * maxf(0.25, float(B["on"])))
 				if float(B["on"]) <= 0.0:
@@ -1066,11 +1115,14 @@ static func _meld_stand(P, S, p: Dictionary, name: String, t: float, o: Vector2,
 				n += 1
 				var u := t - float(tr["t"])
 				# (every other one: few and great, not a wood)
-				if u < 0.0 or n % 2 == 0:
+				if u < 0.0:
 					continue
 				var q := K.at(Vector2(tr["x"], tr["y"]))
+				if not AF.inside(q, 7.8):
+					continue
+				var small := 0.78 if n % 2 == 0 else 1.0
 				var up := (minf(1.0, u / 0.16) + 0.0) * c01((dur - 0.2 - t) / 0.7)
-				S.thing("tree%d" % (int(tr["k"]) % 4), n / 2 % 2, q, q.y, 1.0, up, 1.4 + 0.16 * c01(1.0 - absf(u - 0.16) / 0.12))
+				S.thing("tree%d" % (int(tr["k"]) % 4), n / 2 % 2, q, q.y, 0.38 if _before(S, q) else 1.0, up, small * (1.35 + 0.16 * c01(1.0 - absf(u - 0.16) / 0.12)) * (0.62 if _before(S, q) else 1.0))
 				S.light(q, 60.0, "poison", 0.5 * up)
 			void_(life)
 		"fumes":
@@ -1081,10 +1133,17 @@ static func _meld_stand(P, S, p: Dictionary, name: String, t: float, o: Vector2,
 				if boom < 0.0 and r > 2.0:
 					S.soak(q, r, ROTTEN, 0.8)
 					S.light(q, r * 1.2, "poison", 0.5)
-					_heap(P, S, q, r, 0.62, Color("#d6d088"), 1.0, float(s["k"]), t)
+					_heap(P, S, q, r, 0.62, Color(1.08, 1.02, 0.66), 1.0, float(s["k"]), t)
 				elif boom >= 0.0 and boom < 1.4:
 					S.soak(q, r, BURNT, 0.9 * c01((1.4 - boom) / 0.6))
 					S.light(q, 320.0, "fire", 1.15 * c01(1.0 - boom / 0.7))
+					# (the whole cloud is one ball of fire for a blink, and then smoke that goes up)
+					if boom < 0.34:
+						_heap(P, S, q, r * (1.0 + 0.5 * boom), 0.8 + boom, Color(1.6, 1.02 - 1.2 * boom, 0.42 - 0.6 * boom), 1.0, float(s["k"]), t)
+					else:
+						for i in 6:
+							var v := boom - 0.34
+							S.smoke(q + Vector2((_h(i, s["k"]) - 0.5) * r * 1.3 + 20.0 * v, -24.0 - r * 0.5 * _h(i, 7.0) - 74.0 * v), Vector2(44 + 26 * v, 30 + 16 * v), Color("#6a6070"), 0.95 * c01(1.06 - v), q.y + 2.0)
 					S.part("fire", "blast0", boom, q + Vector2(0, 12), q.y + 3.0)
 					S.part("foul", "blast1", boom - 0.06, q + Vector2(-r * 0.5, 4), q.y - 6.0)
 					# (the whole cloud goes up as one sheet, and rolls over)
@@ -1203,8 +1262,17 @@ static func _heap(P, S, o: Vector2, r: float, high: float, tint: Color, a: float
 		var e := sqrt((i + 0.4) / n)
 		var up := (1.0 - e) * r * high * 1.25
 		var q := o + Vector2(cos(g) * e * r * 0.66, sin(g) * e * r * 0.33 + 8.0)
-		var dark := 0.9 + 0.1 * _h(i, seed)
+		var dark := 0.62 + 0.46 * c01(up / maxf(1.0, r * high * 0.9) + 0.35 * _h(i, seed)) if tint.g > tint.b * 1.2 else 0.9 + 0.1 * _h(i, seed)
 		S.thing("puff%d" % (i % 4), floori(P._clock * 3.5 + i * 1.7) % 4, q + Vector2(0, -up), q.y, a * _veiled(S, q, up, r * 0.4), 1.0, clampf(r / 62.0, 0.4, 1.25) * (0.85 + 0.35 * _h(i, seed + 2.0)), 0, Color(tint.r * dark, tint.g * dark, tint.b * dark))
+
+
+## Whether what stands at `q` would hide the hero.
+static func _before(S, q: Vector2) -> bool:
+	var hero = S.P.hero
+	if hero == null or not is_instance_valid(hero):
+		return false
+	var h: Vector2 = K.at(hero.world)
+	return q.y > h.y and q.y < h.y + 110.0 and absf(q.x - h.x) < 46.0
 
 
 ## How much of a cloud's puff may be seen, its foot at `q`, `up` over it: little where the hero is behind it.
@@ -1215,7 +1283,7 @@ static func _veiled(S, q: Vector2, up: float, r: float) -> float:
 	var h: Vector2 = K.at(hero.world)
 	if h.y > q.y or absf(h.x - q.x) > r + 16.0 or h.y - 46.0 > q.y or h.y < q.y - up - r * 1.5:
 		return 1.0
-	return 0.14
+	return 0.0 if absf(h.x - q.x) < r * 0.55 + 10.0 else 0.35
 
 
 ## SCALD'S STEAM: one great heaped cloud as high as his shade's shoulders, only its head and the ring of its staff looking out; both beams light it from within.
@@ -1229,21 +1297,21 @@ static func _steam(P, S, o: Vector2, w: Vector2, f: Vector2, t: float, a: float)
 			ways.append([(K.at(w + d) - o).normalized(), Color(1.28, 0.80, 0.42) if kind == "fire" else Color(0.62, 0.90, 1.22), 0.45 + 0.55 * float(B["on"])])
 	# (great heads and small, no two rows alike, leaning to one side; the lowest in their own shade; the front ones before him and his shade)
 	var i := 0
-	for row in [[10, 118.0, 0.0, 0.95], [8, 100.0, 20.0, 1.0], [7, 78.0, 42.0, 1.0], [5, 52.0, 60.0, 0.95]]:
+	for row in [[13, 120.0, 0.0, 0.9], [11, 106.0, 20.0, 0.92], [9, 88.0, 44.0, 0.92], [7, 66.0, 66.0, 0.9], [4, 40.0, 84.0, 0.8]]:
 		for j in int(row[0]):
 			i += 1
 			var g := TAU * (j + 0.8 * _h(i, 3.0)) / float(row[0]) + float(row[2])
 			var e := Vector2(cos(g), sin(g) * 0.46) * float(row[1]) * (0.7 + 0.42 * _h(i, 4.0)) * (0.35 + 0.65 * a)
 			var foot := o + Vector2(-20.0 - 0.1 * float(row[2]), 6) + e
 			# (nothing of it stands up behind his shade's head)
-			if e.y < -14.0 and float(row[2]) > 10.0:
+			if e.y < -12.0 and float(row[2]) > 30.0:
 				continue
 			var up := (float(row[2]) + 22.0 * (_h(i, 7.0) - 0.4) * c01(float(row[2]) / 20.0)) * (0.3 + 0.7 * a) + 5.0 * sin(P._clock * 1.6 + i)
-			var great := _h(i, 8.0) < 0.5
+			var great := _h(i, 8.0) < 0.3
 			var c := Color(0.74, 0.79, 0.88).lerp(Color(1.0, 1.0, 1.0), c01(up / 90.0 + 0.3 * _h(i, 5.0)))
 			# (each beam lights its own side of it, as deep as it goes)
 			for v in ways:
-				var near: float = c01(Vector2(e.x, e.y * 2.0).normalized().dot(v[0]) * 1.5 - 0.25) * float(v[2]) * c01(1.15 - up / 130.0)
+				var near: float = c01(Vector2(e.x, e.y * 2.0).normalized().dot(v[0]) * 0.9 + 0.12) * float(v[2]) * c01(1.1 - up / 120.0) * (0.72 + 0.4 * _h(i, 9.0))
 				c = c.lerp(v[1], 0.95 * near)
 			var name := "puff%d" % (4 + i % 2 if great else i % 4)
 			S.thing(name, floori(P._clock * 3.2 + i * 1.3) % 4, foot + Vector2(0, -up), maxf(foot.y, o.y + 3.0) if e.y > -20.0 else foot.y, a * _veiled(S, foot, up, 36.0), 1.0, float(row[3]) * (0.8 + 0.35 * _h(i, 6.0)), 0, c)
@@ -1338,8 +1406,8 @@ static func _avalanche(P, S, p: Dictionary, lay: Dictionary, t: float, f: Vector
 	if tail < R:
 		# THE HEAD
 		if front < R - 0.1:
-			for i in 11:
-				var q := -R * 0.96 + i * (R * 0.96 + edge - 0.55) / 10.0
+			for i in 16:
+				var q := -R * 0.96 + i * (R * 0.96 + edge - 0.55) / 15.0
 				var half := sqrt(maxf(0.0, R * R - q * q)) - 0.3
 				var s := front - 0.35 * _h(i, 8.0)
 				if s > half or s < -half - 0.6:
@@ -1350,12 +1418,14 @@ static func _avalanche(P, S, p: Dictionary, lay: Dictionary, t: float, f: Vector
 				var o := K.at(b)
 				S.thing("crest%d" % (i % 2), floori(ck * 16.0 + i * 2) % 6, o, o.y, 1.0, 1.0, 0.92 + 0.2 * _h(i, 9.0))
 				S.smoke(K.at(b + f * 0.6) + Vector2(0, -8), Vector2(74, 22), SNOW, 0.95, o.y + 9.0)
+				if i % 2 == 0:
+					S.smoke(K.at(b + f * (1.3 + 0.5 * _h(i, 10.0))) + Vector2(0, -4), Vector2(56, 13), SNOW, 0.7, o.y + 6.0)
 		# SURGES of it, one behind another, each a torn low wall of tumbling snow; between them the drifts stream and the dust stands
 		for k in 3:
 			var at := front - 3.4 - 5.2 * k if front < R - 0.1 else -R + fposmod((t - out) * 9.5 + 5.6 * k + 0.7, 2.0 * R + 1.0)
-			for i in 11:
-				var n := i + 11 * k
-				var q := -R * 0.96 + i * (R * 0.96 + edge - 0.5) / 10.0 + 0.5 * (_h(n, 17.0) - 0.5)
+			for i in 17:
+				var n := i + 17 * k
+				var q := -R * 0.96 + i * (R * 0.96 + edge - 0.5) / 16.0 + 0.5 * (_h(n, 17.0) - 0.5)
 				var half := sqrt(maxf(0.0, R * R - q * q)) - 0.5
 				var s := at + 0.7 * (_h(n, 18.0) - 0.5) + 0.5 * sin(i * 0.9 + k * 2.0)
 				if _h(n, 19.0) < 0.1 or s > front - 0.8 or s < tail or absf(s) > half or q > edge - 0.5:
@@ -1366,7 +1436,7 @@ static func _avalanche(P, S, p: Dictionary, lay: Dictionary, t: float, f: Vector
 					continue
 				var o := K.at(b)
 				var low := c01((s - tail) / 1.5)
-				S.thing("crest%d" % (n % 2), floori(ck * 14.0 + n * 2) % 6, o + Vector2(0, 5), o.y, low, 1.0, 0.56 + 0.16 * _h(n, 20.0))
+				S.thing("crest%d" % (n % 2), floori(ck * 14.0 + n * 2) % 6, o + Vector2(0, 5), o.y, low, 1.0, 0.46 + 0.22 * _h(n, 20.0))
 				# (its foot is lost in the snow it throws up)
 				S.smoke(o + Vector2(0, 1), Vector2(66, 17), SNOW, 1.0 * low, o.y + 5.0)
 				if n % 2 == 0:
