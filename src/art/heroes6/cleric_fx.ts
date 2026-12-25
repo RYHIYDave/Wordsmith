@@ -220,8 +220,8 @@ export function flung(o: Px, st: Stage, p: Pose, a: number, hits = 0): void {
     rows.push({ z: st.near(A), a: [P[0], P[1]], b: [Q[0], Q[1]], t: 6 - 2.6 * k - 1.4 * (1 - n) });
   }
   rows.sort((q, r) => q.z - r.z);
-  for (const r of rows) { const m: [number, number] = [(r.a[0] * 2 + r.b[0]) / 3, (r.a[1] * 2 + r.b[1]) / 3]; line(o, r.b, m, C[clamp(Math.round(r.t - 2), 1, 6)]); }
-  for (const r of rows) { const m: [number, number] = [(r.a[0] * 2 + r.b[0]) / 3, (r.a[1] * 2 + r.b[1]) / 3]; line(o, m, r.a, C[clamp(Math.round(r.t), 2, 6)]); }
+  for (const r of rows) { const m: [number, number] = [(r.a[0] * 2 + r.b[0]) / 3, (r.a[1] * 2 + r.b[1]) / 3]; line(o, r.b, m, C[clamp(Math.round(r.t - 2), 3, 6)]); }
+  for (const r of rows) { const m: [number, number] = [(r.a[0] * 2 + r.b[0]) / 3, (r.a[1] * 2 + r.b[1]) / 3]; line(o, m, r.a, C[clamp(Math.round(r.t), 3, 6)]); }
 }
 /** THE WARD LET GO: the pane itself broken into great pieces that fly out before her, turning, after the light. */
 export function splinters(o: Px, st: Stage, p: Pose, a: number, hits: number): void {
@@ -348,13 +348,14 @@ export function ember(p: Px, x: number, y: number, size: number, f: number, dim:
 }
 /** JUDGEMENT on the floor, `a` seconds after the iron has come down at `at`: cracks and slabs, the burst, and the wall of fire going on along her aim.
  * `under`: what lies on the floor; `over`: what stands up from it. Lengths are hers; the wall goes 190 of them in 0.8 s. */
-export function judgement(under: Px, over: Px, st: Stage, at: V3, a: number, el: Element = 'light', what: 'all' | 'down' = 'all', kind: Element = el): void {
+export function judgement(under: Px, over: Px, st: Stage, at: V3, a: number, el: Element = 'light', what: 'all' | 'down' = 'all', kind: Element = el, stone = true): void {
   if (a < 0) return;
   const C = COALS[el], s2 = (q: V3): [number, number] => { const r = st.at(q); return [r[0], r[1]]; };
   const DARK: RGB = [16, 14, 34], fade = clamp(1 - (a - 0.8) / 0.5), open = clamp(a / 0.09);
   // the floor: four great slabs of its paving broken loose and tipped up toward where the ball went in, each thick, its top in two dark tones along one break and
   // its raised edge lit from below, over its own hole; no lines run out from them (thin black ones round the ball read as a spider's legs)
-  if (fade > 0) {
+  // (`stone` off, in the bake: the game breaks the floor's own stone there, attack_pile.gd broken)
+  if (stone && fade > 0) {
     const four = [[0.75, 1], [2.4, 0.78], [3.7, 0.95], [5.5, 0.8]] as const, depth = (g: number): number => st.near([Math.cos(g), Math.sin(g), 0]);
     const bed = Array.from({ length: 11 }, (_, i) => { const g = (i / 11) * 6.283, r = (24 + 9 * h2(i, 1, 8)) * open; return s2([at[0] + Math.cos(g) * r, at[1] + Math.sin(g) * r, 0]); });
     poly(under, bed, DARK, 0.7 * fade);

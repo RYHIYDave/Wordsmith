@@ -1,6 +1,6 @@
 ## THE CLERIC, THE WARRIOR NUN, IN THE RUNNING GAME (`--only=nunfilm --shots=<dir>`, with --write-movie; tools/nun_film.sh makes it): 20 to 25 seconds, the picture bare (no buttons, no names,
 ## no map). She stands, seen from the front; three taps; the ward held under blows, those who strike it standing clear before it, and let go; Judgement charged and brought down among them; the
-## roll; struck once. `--floor=floor13`; `--spot=x,y`; `--spots=<n>`: places to choose from; `--el=flame`: a word on her flail; `--arm=star`: another flail; `--kinds=a,b`; `--big=<kind>`;
+## roll; struck once. `--floor=floor13`; `--spot=x,y`; `--spots=<n>`: places to choose from; `--el=fire`: a word on her flail; `--arm=star`: another flail; `--kinds=a,b`; `--big=<kind>`;
 ## `--short=1`: taps and Judgement alone. FILM <second> <what> is told on the log.
 extends "res://scripts/film_twelve.gd"
 
@@ -8,11 +8,13 @@ const NewFloor := preload("res://scripts/new_floor.gd")
 const Hud_ := preload("res://scripts/hud.gd")
 ## How they stand: [how far, degrees from the way they come, how near they come].
 const PAIRS := [[2.5, -14.0, 1.5], [3.0, 24.0, 1.6], [5.0, -20.0, 1.5], [5.5, 18.0, 1.6], [7.6, -10.0, 1.6], [8.2, 14.0, 1.7]]
-const FAN := [[4.6, -40.0, 2.5], [5.0, -14.0, 2.9], [5.0, 14.0, 2.9], [4.6, 40.0, 2.5]]
+const FAN := [[4.6, -60.0, 2.4], [5.4, -13.0, 2.95], [5.0, 12.0, 3.1], [4.6, 42.0, 2.7]]
 const HEAP_ := [[6.0, 0.0, 5.7], [5.2, -15.0, 5.0], [5.2, 15.0, 5.0], [6.8, -13.0, 6.5], [6.9, 13.0, 6.6]]
 var _held_blows := 0
 var _ends := {}
 var _black: ColorRect
+## (the first two seconds: she alone, whole and near)
+var _near_her := false
 
 
 ## They come from the lower right: she looks at them the way his page shows her.
@@ -30,7 +32,8 @@ func _still() -> void:
 	M.loot.points = 0
 	M.loot.level = 1
 	M.loot.xp = 0.0
-	h.lean = Vector2(90.0, 60.0)
+	h.lean = Vector2(90.0, 60.0) if not _near_her else Vector2(0.0, -30.0)
+	h._cam.zoom = Vector2.ONE * (2.0 if _near_her else 1.0)
 	h.bar_off = true
 	for n in M.get_children():
 		if n is CanvasLayer and n.layer < 120 and n != M._veil.get_parent():
@@ -75,13 +78,40 @@ func _gone_all() -> void:
 	_ends = {}
 
 
+## What her pictures hold now, in MB: hers (every place's), the flail's in her hand, what she throws.
+func _holds() -> String:
+	var seen := {}
+	var put := func(t, who_: String) -> void:
+		if t != null and not seen.has(t.get_rid()):
+			seen[t.get_rid()] = [who_, t.get_width() * t.get_height() * (1 if t.has_meta(&"ink_list") else 4) / 1048576.0]
+	for a in h.arts.values():
+		for x in [a, a.over]:
+			if x != null:
+				for t in x.sheets:
+					put.call(t, "held")
+				for t in x._ptex.values():
+					put.call(t, "shown now")
+	for q in h.kit.look._sheets.values():
+		put.call(q, "thrown")
+	var by := {}
+	var all := 0.0
+	for q in seen.values():
+		by[q[0]] = snappedf(float(by.get(q[0], 0.0)) + q[1], 0.01)
+		all += q[1]
+	return "%.2f %s" % [all, by]
+
+
 func _told(s: String, f0: int) -> void:
+	print("HOLDS ", _holds())
 	what = s
 	print("FILM %.2f %s" % [(Engine.get_process_frames() - f0) / 30.0, s])
 
 
 func run(main, hero, d: String) -> void:
 	await start(main, hero, d)
+	if M._arg("town") == "1":
+		await _town(d)
+		return
 	# (the floor's first laying, each time the same)
 	NewFloor.on = false
 	M.go_to(M._arg("floor") if M._arg("floor") != "" else "floor13", "start")
@@ -109,8 +139,10 @@ func run(main, hero, d: String) -> void:
 	who = "cleric"
 	await ready("cleric", [])
 	if M._arg("arm") != "":
-		var A := preload("res://scripts/heroes/six_arms.gd")
-		A._as(M.loot.gear["mainhand"], {"star": "Morning Star", "flanges": "Flanged Mace", "bones": "Bone Flail"}.get(M._arg("arm"), M._arg("arm")))
+		# (which of the four her pictures show goes by the piece's own name and how rare it is)
+		var it: Dictionary = M.loot.gear["mainhand"]
+		it["base"] = {"star": "Steel Flail", "flanges": "War Flail"}.get(M._arg("arm"), "Iron Flail")
+		it["rarity"] = 3 if M._arg("arm") == "bones" else 0
 		M.loot.derive()
 		h.dress(M.loot.gear["mainhand"])
 	M._kit_look()
@@ -119,7 +151,9 @@ func run(main, hero, d: String) -> void:
 			for j in h.loadout.slots(i, s_).size():
 				h.loadout.take(i, s_, j)
 	if M._arg("el") != "":
-		h.loadout.put(0, "front", M._arg("el"))
+		for i in 3:
+			h.loadout.front[i] = [M._arg("el")]
+			h.loadout._r[i] = null
 	h.talents_changed()
 	h.arm()
 	h.unhurt = true
@@ -132,7 +166,9 @@ func run(main, hero, d: String) -> void:
 	h.world = room
 	h._place()
 	h._turn(Vector2(1.0, 1.0).normalized())
+	_near_her = M._arg("short") != "1"
 	M.get_tree().process_frame.connect(_still)
+	print("FIRE ", h.kit.fire_of())
 	await M._wait(4.0)
 	if h.props != null:
 		h.props.set_process(false)
@@ -143,8 +179,9 @@ func run(main, hero, d: String) -> void:
 	var short: bool = M._arg("short") == "1"
 
 	_told("stands, from the front", f0)
-	await _play(0.4 if short else 2.3)
+	await _play(0.4 if short else 2.6)
 
+	_near_her = false
 	h._turn(side)
 	_told("taps", f0)
 	_come(PAIRS, 2.0)
@@ -210,6 +247,7 @@ func run(main, hero, d: String) -> void:
 	h.aim_hold.let_go()
 	await _play(2.3)
 	print("JUDGED left %d of %d" % [foes_.filter(func(m): return is_instance_valid(m) and not m.dead).size(), foes_.size()])
+	print("HOLDS after judgement ", _holds())
 	_clear_waits()
 
 	if not short:
@@ -230,7 +268,7 @@ func run(main, hero, d: String) -> void:
 		if foes_.size() > 0 and is_instance_valid(foes_[0]):
 			foes_[0].life = 1.0
 		h.kit.blow = 0
-		await _play(1.6, func(t: float) -> void: h.auto_attack = t > 0.05 and t < 0.2)
+		await _play(2.3, func(t: float) -> void: h.auto_attack = t > 0.05 and t < 0.2)
 	_told("end", f0)
 	var heard_ := {}
 	for q in h.sfx.told:
@@ -239,3 +277,26 @@ func run(main, hero, d: String) -> void:
 	print("SOUNDS %s" % JSON.stringify(heard_))
 	h.aim_hold.clear()
 	M.get_tree().process_frame.disconnect(_still)
+
+
+## `--town=1`: she stands in town and walks through it, eight ways: pictures in <dir>.
+func _town(d: String) -> void:
+	who = "cleric"
+	Hud_.filmed = true
+	M.go_to("town", "start")
+	await M._wait(2.0)
+	await ready("cleric", [])
+	var from: Vector2 = h.world
+	for k in 8:
+		h.world = from
+		h._place()
+		h._turn(Vector2.RIGHT.rotated(k * PI / 4.0))
+		await M._wait(0.5)
+		await RenderingServer.frame_post_draw
+		M.get_viewport().get_texture().get_image().save_png("%s/town_stand_%d.png" % [d, k])
+		h.auto_dir = Vector2.RIGHT.rotated(k * PI / 4.0)
+		await M._wait(0.5)
+		await RenderingServer.frame_post_draw
+		M.get_viewport().get_texture().get_image().save_png("%s/town_walk_%d.png" % [d, k])
+		print("TOWN %d %s, list %s, %s" % [k, h.world, h.kit._shown, _holds()])
+		h.auto_dir = Vector2.ZERO

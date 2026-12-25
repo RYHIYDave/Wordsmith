@@ -180,7 +180,7 @@ func relit(key: String, turn) -> void:
 				_ink_in(c, int(i), str(turn[i]))
 		_lit[key] = Ink.Loader.list_of("%s %s" % [_group_of, key], c)
 	_ink_list = _lit[key]
-	for t in sheets + _ptex.values():
+	for t in (sheets if not _down else ([] as Array[Texture2D])) + _ptex.values():
 		t.set_meta(&"ink_list", _ink_list)
 	if over != null:
 		over.relit(key, turn)
@@ -206,6 +206,20 @@ func hold_weapon(what: String) -> void:
 		over = to
 		if over != null:
 			over._key_now = "-"
+
+
+## WITH ANOTHER WEAPON IN HAND whose file has every list of his, his plain one's sheets are not shown: `down` lets go of them, or takes them in again (the Cleric's
+## four flails: two of them held at once are twice the pictures).
+var _down := false
+func down(on: bool) -> void:
+	if on == _down or (on and (over == null or over.lists.size() < lists.size())):
+		return
+	_down = on
+	for i in sheets.size():
+		sheets[i] = null if on else load(Ink.path("%s/%s-%d.png" % [_dir, _group_of, i]))
+		if not on and _ink_list != null:
+			sheets[i].set_meta(&"ink_list", _ink_list)
+	_cache.clear()
 
 
 ## (what was last asked for, for what is laid over him: his kegs)

@@ -1,8 +1,8 @@
 // THE CLERIC BAKED FOR THE GAME, one byte a dot, laid out as godot/scripts/heroes/six_art.gd reads a new hero (baked_hero.gd's sheets, frames, parts, keys and
 // packs; `lists` by their names; `inks`, the list of colours).      npx tsx tools/heroes6_cleric_bake.ts paint <weapon> <side 0-7> <dir>
 //                                                                    npx tsx tools/heroes6_cleric_bake.ts join <weapon> <dir>        (tools/heroes6_cleric_bake.sh: all)
-//   godot/assets/heroes/cleric_anew.json, -N.png            what she holds all the time: standing, running, the three swings, the ward, the roll, struck
-//   godot/assets/heroes/cleric_anew-<pack>-<side>.png       taken in as it is shown and let go: her big move, her end, her two habits, the town
+//   godot/assets/heroes/cleric_anew.json, -N.png            what she holds all the time: standing, running, the three swings
+//   godot/assets/heroes/cleric_anew-<pack>-<side>.png       taken in as it is shown and let go: the ward, the roll and struck, her big move, her end, her two habits, the town
 //   cleric_anew-star, -flanges, -bones                  the same with another flail
 // HER COLOURS: `inks` is the plain list (cyan). Her own colours are in it to the dot; what is seen through the pane, and the pane itself (partly see-through:
 // #rrggbbaa), are brought down to as many as there is room for. `inks_of`: for each element two lists: as painted, and the ball a tone nearer to white.
@@ -28,12 +28,12 @@ export const LISTS: Record<string, List> = {
   stand2: { of: all('stand_coals', still), pack: 'habit' }, stand3: { of: all('stand_chain', still), pack: 'habit' },
   run: { of: all('run'), loop: 0, stride: 1.69 },
   tap1: { of: all('tap1', late), hit: 8 }, tap2: { of: all('tap2', late), hit: 8 }, tap3: { of: all('tap3', late), hit: 8 },
-  hold: { of: all('hold'), hit: 4 }, hold_on: { of: [...all('hold', as, 8), ...all('hold_on', (i) => slow(i <= 10 ? i : 20 - i))], loop: 8 }, // (her ward does its harm as the thumb lets go: so what is shown then is the shove itself, not the drawing back before it)
-  hold_end: { of: all('hold_end', (i) => (i < 9 ? i : 9 + (spare ? slow : twice)(i - 9))).slice(4), hit: 0 },
-  roll: { of: all('roll', as, 13) },
+  hold: { of: all('hold'), hit: 4, pack: 'ward' }, hold_on: { of: [...all('hold', as, 8), ...all('hold_on', (i) => slow(i <= 10 ? i : 20 - i))], loop: 8, pack: 'ward' }, // (her ward does its harm as the thumb lets go: so what is shown then is the shove itself, not the drawing back before it)
+  hold_end: { of: all('hold_end', (i) => (i < 9 ? i : 9 + (spare ? slow : twice)(i - 9))).slice(4), hit: 0, pack: 'ward' },
+  roll: { of: all('roll', as, 13), pack: 'struck' },
   big_in: { of: all('big_in', spare ? twice : as, 24), pack: 'big' }, big_1: { of: all('big_1'), loop: 0, pack: 'big' }, big_2: { of: [...all('big_2in', spare ? twice : as), ...all('big_2')], loop: 12, pack: 'big' }, big_3: { of: [...all('big_3in', spare ? twice : as), ...all('big_3')], loop: 12, pack: 'big' },
   big_go: { of: all('big_go', (i) => (i < 12 ? i : 12)), hit: 9, pack: 'big' }, big_end: { of: all('big_end', twice), pack: 'big' },
-  struck_f: { of: all('struck_f', (i) => (i < 6 ? i : twice(i))) }, struck_b: { of: all('struck_b', (i) => (i < 6 ? i : twice(i))) },
+  struck_f: { of: all('struck_f', (i) => (i < 6 ? i : twice(i))), pack: 'struck' }, struck_b: { of: all('struck_b', (i) => (i < 6 ? i : twice(i))), pack: 'struck' },
   fall: { of: all('fall', (i) => (i < 14 ? i : i < 30 ? twice(i) : slow(i))), pack: 'fall' },
   town_stand: { of: breath('town_stand'), loop: 0, town: true, pack: 'town' }, town_walk: { of: all('town_walk', spare ? twice : as), loop: 0, stride: 1.02, town: true, pack: 'town' },
   card: { of: [...breath('stand'), ...all('stand_coals', still), ...breath('stand')], loop: 0, card: true, pack: 'card' },
@@ -148,7 +148,9 @@ if (mode === 'paint') {
   held = dots;
   for (const n of mine) SIDES.forEach((_, s) => LISTS[n].of.forEach((k, i) => { const key = keys[0]; key.lens[s][names.indexOf(n)]++; key.at.push(s, names.indexOf(n), i, idx.get(`${s}|${k.join(':')}`) as number); }));
   // what is taken in as it is shown
-  for (const pk of ['big', 'fall', 'habit', 'town', 'card']) {
+  const PACKS = ['ward', 'struck', 'big', 'fall', 'habit', 'town', 'card'];
+  for (const [n, l] of Object.entries(LISTS)) if (l.pack && !PACKS.includes(l.pack)) throw new Error(`${n}: no pack is made called ${l.pack}`);
+  for (const pk of PACKS) {
     const ls = names.filter((n) => LISTS[n].pack === pk), ks = new Set(ls.flatMap((n) => LISTS[n].of.map((k) => k.join(':'))));
     SIDES.forEach((_, s) => {
       if (pk === 'card' && s) return;

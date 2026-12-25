@@ -3,8 +3,8 @@
 OUT=$(realpath -m "$1"); FLOOR=$2; shift 2; RUN=$(mktemp -d)
 NEW="--heroes6=1 --heroes6open=1 --swipeholdall=1 --paintedmoves=1 --heroglowbehind=1 --swipetrue=1 --fireanew=1 --cardstrue=1 --talentstrue=1 --heroedge=1 --crowdblows=1 --deadanew=1 --hudwordsedged=1 --citysmall=1 --citytwo=1"
 cd "$(dirname "$0")/../godot"
-[ -e override.cfg ] && { echo "override.cfg is there already"; exit 1; }
-trap 'rm -f override.cfg; rm -rf "$RUN"' EXIT
+[ -e override.cfg ] && [ -z "$SHARED" ] && { echo "override.cfg is there already"; exit 1; }
+trap '[ -z "$SHARED" ] && rm -f override.cfg; rm -rf "$RUN"' EXIT
 printf '[display]\nwindow/size/viewport_width=1266\nwindow/size/viewport_height=584\n' > override.cfg
 timeout 900 xvfb-run -a godot --path . --rendering-driver opengl3 --resolution 1266x585 --fixed-fps 30 --write-movie "$RUN/f.avi" -- \
   --only=nunfilm $NEW "$@" --floor=$FLOOR --shots="$RUN" --phone=1266x585 --touch=1 > "${LOG:-$RUN/log}" 2>&1

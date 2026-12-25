@@ -44,18 +44,17 @@ const HELD = poseOf(MOVES.hold_on, 0), GOES = poseOf(MOVES.hold_end, 4 * FR), SH
 const bare = (p: Px, st: Stage): Drawn7 => ({ px: p, z: new Float32Array(W * H).fill(-Infinity), stuff: new Int32Array(0), st, piece: new Int32Array(0), tone: new Int8Array(0), names: [] });
 const eight = (n: number, f: (p: Px, st: Stage, i: number) => void): Pic[][] => SIDES.map((s) => Array.from({ length: n }, (_, i) => pic((p) => f(p, on(s), i))));
 // (the crater: thirty a second while it breaks, then fewer; `times` says when each is shown)
-const CRATER = [0, 1, 2, 3, 4, 5, 6, 8, 10, 13, 16, 19, 25, 28, 31, 34, 37].map((f) => Math.max(0.015, f / 30));
+const CRATER = [0, 1, 2, 3, 4, 5, 6, 8, 10, 13, 16, 19].map((f) => Math.max(0.015, f / 30));
 const LISTS: Record<string, { pics: Pic[][]; fps: number; loop?: number; times?: number[]; more?: object }> = {
   // the ward is in her pictures; here is what its blows leave in it: one, two ... five of them, laid over it
   ward: { fps: 0, pics: cyan(() => eight(5, (p, st, i) => cracks(bare(p, st), st, paneAt(HELD), i + 1, W, H))) },
   // it let go: the sheet of light, and after it the great pieces of the pane
-  splinters: { fps: 20, pics: cyan(() => eight(8, (p, st, i) => { flung(p, st, GOES, 0.02 + i / 20, 5); splinters(p, st, GOES, 0.02 + i / 20, 5); })) },
+  splinters: { fps: 20, pics: cyan(() => eight(7, (p, st, i) => { flung(p, st, GOES, 0.02 + i / 20, 5); splinters(p, st, GOES, 0.02 + i / 20, 5); })) },
   // the shove (tap two): the sheet of light that leaves the shield
   shove: { fps: 30, pics: cyan(() => eight(5, (p, st, i) => flung(p, st, SHOVE, 0.02 + i / 30))) },
-  crater_floor: { fps: 30, times: CRATER, pics: [CRATER.map((a) => pic((p) => judgement(p, new Px(W, H), on('front'), [0, 0, 0], a, 'light', 'down')))] },
-  crater: { fps: 30, times: CRATER, pics: [CRATER.map((a) => pic((p) => judgement(new Px(W, H), p, on('front'), [0, 0, 0], a, 'light', 'down')))] },
+  crater: { fps: 30, times: CRATER, pics: [CRATER.map((a) => pic((p) => judgement(new Px(W, H), p, on('front'), [0, 0, 0], a, 'light', 'down', 'light', false)))] },
   wall_in: { fps: 30, pics: eight(2, (p, st, i) => wall(p, st, [0, 0, 0], 50 + i * 6, [0.4, 0.75][i], i)) },
-  wall: { fps: 24, loop: 0, pics: eight(6, (p, st, i) => wall(p, st, [0, 0, 0], 72, 1, i + 2)) },
+  wall: { fps: 24, loop: 0, pics: eight(5, (p, st, i) => wall(p, st, [0, 0, 0], 72, 1, i + 2)) },
   wall_out: { fps: 24, pics: eight(3, (p, st, i) => wall(p, st, [0, 0, 0], 74, [0.7, 0.42, 0.2][i], i + 8)) },
   ember: { fps: 15, loop: 0, pics: [Array.from({ length: 12 }, (_, i) => pic((p) => ember(p, AX, AY, [0.9, 0.55, 0.2][Math.floor(i / 4)], i * 3 + 1, [0.4, 0.9, 1.5][Math.floor(i / 4)])))], more: { sizes: [[0, 4], [4, 4], [8, 4]] } },
 };
@@ -64,11 +63,11 @@ const LISTS: Record<string, { pics: Pic[][]; fps: number; loop?: number; times?:
 type Lists = typeof LISTS;
 const FROST: Lists = {
   ...Object.fromEntries([0, 1].map((k) => [`row${k}`, { fps: 0, times: [0, 0.03, 0.06, 0.34, 0.4, 0.47, 0.55, 0.64], pics: eight(8, (p, st, i) => iceRow(p, st, [0, 0, 0], 62, [0.45, 0.8, 1][i] ?? 1, [-1, -1, -1, 0.02, 0.08, 0.15, 0.23, 0.32][i], 12 + k * 3, 'light')) }])),
-  crater: { fps: 30, times: CRATER, pics: [CRATER.map((a) => pic((p) => judgement(new Px(W, H), p, on('front'), [0, 0, 0], a, 'light', 'down', 'frost')))] },
+  crater: { fps: 30, times: CRATER, pics: [CRATER.map((a) => pic((p) => judgement(new Px(W, H), p, on('front'), [0, 0, 0], a, 'light', 'down', 'frost', false)))] },
 };
 const STORM: Lists = {
   leg: { fps: 0, times: [0, 0.05, 0.08], pics: [[0, 1, 2, 3].flatMap((k) => [0, 1, 2].map((a) => pic((p) => leg(p, AX, AY, 185, k * 3 + 1, a, 'light'))))], more: { of: 3 } },
-  crater: { fps: 30, times: CRATER, pics: [CRATER.map((a) => pic((p) => judgement(new Px(W, H), p, on('front'), [0, 0, 0], a, 'light', 'down', 'storm')))] },
+  crater: { fps: 30, times: CRATER, pics: [CRATER.map((a) => pic((p) => judgement(new Px(W, H), p, on('front'), [0, 0, 0], a, 'light', 'down', 'storm', false)))] },
 };
 function lay(FILE: string, LISTS_: Lists, els: readonly (typeof ELEMENTS)[number][]): void {
 const all = Object.values(LISTS_).flatMap((l) => l.pics.flat()).sort((a, b) => b.h - a.h || b.w - a.w), WIDE = 2048, shelves: { x: number; y: number; h: number }[] = [];
@@ -86,4 +85,6 @@ const lists = Object.fromEntries(Object.entries(LISTS_).map(([n, l]) => [n, { si
 writeFileSync(`${DIR}${FILE}.json`, JSON.stringify({ sheet: `${FILE}-0.png`, density: 2, inks, lists }));
 console.log(`${FILE}: ${all.length} pictures, sheet ${WIDE} x ${tall}, ${((WIDE * tall) / 1048576).toFixed(2)} MB of dots`);
 }
-lay('cleric_anew_fx', LISTS, ELEMENTS); lay('cleric_anew_fx_frost', FROST, ['frost']); lay('cleric_anew_fx_storm', STORM, ['storm']);
+// (three parts, so that no more is held than is shown: the pane's pieces, whatever her word; and what she burns, freezes or strikes with)
+const PANES = ['ward', 'splinters', 'shove'], of = (own: boolean): Lists => Object.fromEntries(Object.entries(LISTS).filter(([n]) => PANES.includes(n) === own));
+lay('cleric_anew_fx', of(true), ELEMENTS); lay('cleric_anew_fx_fire', of(false), ['light', 'ember']); lay('cleric_anew_fx_frost', FROST, ['frost']); lay('cleric_anew_fx_storm', STORM, ['storm']);

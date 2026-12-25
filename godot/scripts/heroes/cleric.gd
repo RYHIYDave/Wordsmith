@@ -366,11 +366,24 @@ const Bodies := ["Iron Flail", "Steel Flail", "War Flail"]
 const FIRES := {"fire": "ember", "frost": "frost", "lightning": "storm"}
 ## The ball glows as it strikes, in the colour of her word's element; at her hottest (more_to: White Hot) nearly white. Her pane is always cyan.
 func colours() -> void:
-	h.art.hold_weapon(["", "star", "flanges", "bones"][weapon_look(Bodies)])
+	var what: String = ["", "star", "flanges", "bones"][weapon_look(Bodies)]
+	h.art.hold_weapon(what)
 	if h.art.more.has("inks_of"):
 		var el := fire_of()
 		var i := 1 if heat >= 0.95 else 0
-		h.art.relit("%s %d" % [el, i], h.art.more["inks_of"][el][i])
+		var key := "%s %d" % [el, i]
+		# (each flail's file has her colours in an order of its own: each is told its own list, not the plain one's)
+		var other = h.art.over
+		h.art.over = null
+		h.art.relit(key, h.art.more["inks_of"][el][i])
+		h.art.over = other
+		if other != null and other.more.has("inks_of"):
+			other.relit(key, other.more["inks_of"][el][i])
+		# (the plain flail's pictures are let go of, in town and out of it, while another is in her hand)
+		for a in h.arts.values():
+			if a != null and a.has_method("down"):
+				a.hold_weapon(what)
+				a.down(a.over != null)
 
 
 func fire_of() -> String:

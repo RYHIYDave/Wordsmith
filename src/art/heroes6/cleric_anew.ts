@@ -43,14 +43,14 @@ export const COALS: Record<Element, readonly RGB[]> = {
   light: ramp7('#0a2c50', '#0c5478', '#128aa8', '#22c4da', '#6cf0f0', '#c8fff8', '#ffffff'),
   ember: ramp7('#3c0c18', '#7c1c14', '#bc3a10', '#f06a14', '#ffa030', '#ffd868', '#fff8d0'),
   frost: ramp7('#16245c', '#24489c', '#3c78cc', '#6cacec', '#a4d8fc', '#dcf4ff', '#ffffff'),
-  storm: ramp7('#28125c', '#4a2aa4', '#6c50e0', '#9a88ff', '#c8c0ff', '#f0ecff', '#ffffff'),
+  storm: ramp7('#2c1a60', '#6a4cb4', '#c8922c', '#f4cc34', '#fff07c', '#fffbd0', '#ffffff'),
 };
 /** What her coals throw on whatever is near them: art/anew_solid.ts paints it in the friend's cyan; for the other elements it is turned (`recolours`). */
 const GLOW: Record<Element, readonly RGB[]> = {
   light: ramp7('#0c3a62', '#0e5678', '#127c98', '#1ea8c0', '#48d4e0', '#98f2f0', '#e8ffff'),
   ember: ramp7('#561222', '#7c2018', '#a83c18', '#dc641c', '#fc9434', '#ffc868', '#fff0b8'),
   frost: ramp7('#1c2c6c', '#28489c', '#3c70c4', '#5c9ce4', '#8cc8f8', '#c4e8ff', '#f4fcff'),
-  storm: ramp7('#2a1668', '#442c98', '#6448cc', '#8870f0', '#ac9cff', '#d4ccff', '#f6f4ff'),
+  storm: ramp7('#2e1c62', '#5c449c', '#b08434', '#e0bc3c', '#fae474', '#fff6b8', '#fffef0'),
 };
 const key = (r: number, g: number, b: number): number => (r << 16) | (g << 8) | b;
 /** Every colour of hers that is her coals' or their light, and what it becomes in another element. */

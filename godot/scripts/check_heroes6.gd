@@ -10,6 +10,7 @@
 ##   film     twenty seconds of him on a floor (--floor=1 to 5) among its own monsters: frames in <dir>/film/, thirty a second
 ##   talents  each talent of his tree alone: what its card says and what the game does
 ##   hits     which of his pictures is shown as each blow does its harm, against the picture the blow is painted in (his bake's `hit`): within two of them
+##   voices   a shout, a grunt, a line and the death of his own, found and played; none of them another's
 ##   strength how strong he is, beside any other hero (check_heroes6_strength.gd)
 extends RefCounted
 
@@ -2271,3 +2272,23 @@ func _whirl() -> void:
 			least = minf(least, s)
 			most = maxf(most, s)
 		_line(_near(sum, 24.0 * 0.45 * K.h_pace(), 0.1), "WHIRL at %d: %.0f%% in all (was %.0f%%), %d shots, the least struck %.0f%%, the most %.0f%%; loaded %d" % [many, sum * 100, 24.0 * 45.0 * K.h_pace(), K.last_big["shots"], least * 100, most * 100, K.loaded])
+
+
+# --- his voice ---
+
+func _voices() -> void:
+	for cry in ["attack", "grunt", "line", "death"]:
+		var got := {}
+		for i in 40:
+			if h.sfx._cry(h.cls, cry):
+				got[h.sfx._line_player().stream.resource_path.get_file() if h.sfx._line_player().stream != null else "?"] = true
+		var takes: Array = []
+		for t in h.sfx.CRIES[cry]:
+			takes.append_array(h.sfx._takes_of("%s_%s" % [h.cls, t]))
+		var files: Array = takes.map(func(x): return (x if x is String else x.resource_path).get_file())
+		files.sort()
+		var want: int = {"attack": 6, "grunt": 4, "line": 2, "death": 2}[cry]
+		_line(files.size() == want and files.all(func(f): return str(f).begins_with(h.cls + "_")), "%s: %d takes, %s" % [cry, files.size(), ", ".join(files)])
+		await M._wait(0.1)
+	var others := Six.IDS.filter(func(c): return c != h.cls)
+	_line(h.sfx.last_cry == [h.cls, "death"] and not others.any(func(c): return h.sfx._takes_of("%s_attack_a" % h.cls).any(func(x): return (x if x is String else x.resource_path).get_file().begins_with(c + "_"))), "last heard: %s; none of theirs in hers" % [h.sfx.last_cry])

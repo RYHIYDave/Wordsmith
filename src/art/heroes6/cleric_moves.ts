@@ -380,9 +380,9 @@ const bigEnd = keyed('big_end', 'heaves the ball free with her back, the chain c
 // STRUCK: it takes a great deal to move her: the chest gives, one foot goes back and stamps, and the chin comes down again
 const struckF = keyed('struck_f', 'rocked from in front: a foot goes back and stamps, the chin comes down again', [
   { f: 0, p: {}, c: hang(5, -5, LONG, -25) },
-  { f: 2, p: { ...Rf(-13, -4, 3, 0, -36, -28), px: -7, pz: -4, yaw: -26, twist: -14, pitch: -8, bend: -16, side: 6, faceUp: 26, ...rh(9, -3, -6), ...lh(11, 2, -4) }, c: hang(46, -5, LONG, -25) },
-  { f: 4, p: { ...Rf(-16, -5, 0, 0, -40, -32), px: -8, pz: -8, yaw: -28, twist: -12, pitch: 0, bend: -2, faceUp: 6, ...rh(6, -3, -11), ...lh(11, 2, -8) }, c: hang(14, -5, LONG, -25) },
-  { f: 7, p: { ...Rf(-14, -5, 0, 0, -38, -30), px: -2, pz: -6, yaw: -10, twist: -2, pitch: 7, bend: 10, faceUp: -12 }, c: hang(-26, -5, LONG, -25) },
+  { f: 2, p: { ...Rf(-15, -4, 3, 0, -36, -28), px: -11, pz: -4, yaw: -32, twist: -20, pitch: -15, bend: -20, side: 8, faceUp: 26, ...rh(9, -3, -6), ...lh(11, 2, -4) }, c: hang(46, -5, LONG, -25) },
+  { f: 4, p: { ...Rf(-19, -5, 0, 0, -40, -32), px: -13, pz: -8.6, yaw: -30, twist: -14, pitch: -6, bend: -6, faceUp: 6, ...rh(6, -3, -11), ...lh(11, 2, -8) }, c: hang(14, -5, LONG, -25) },
+  { f: 7, p: { ...Rf(-16, -5, 0, 0, -38, -30), px: -3, pz: -6, yaw: -10, twist: -2, pitch: 7, bend: 10, faceUp: -12 }, c: hang(-26, -5, LONG, -25) },
   { f: 11, p: {}, c: hang(5, -5, LONG, -25) },
 ]);
 const struckB = keyed('struck_b', 'shoved from behind: a stamp forward, and a look over her shoulder', [

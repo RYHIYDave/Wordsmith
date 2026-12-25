@@ -6,7 +6,8 @@ extends "res://scripts/heroes/six_look.gd"
 ## as she shoves it, the crater of Judgement and the wall of fire that rolls out of it, the small fires it leaves; each in the colour of her word, the pane cyan.
 var D := {}
 var _sheets := {}
-## (frost and storm have pieces of their own, in files of their own: cleric_anew_fx_frost, _storm; the rest is the fire's in their colours)
+var _inks := {}
+## (the pane's pieces in one file, whatever her word; her fire, her frost and her storm each in a file of its own, held only once it is shown: cleric_anew_fx, _fire, _frost, _storm)
 var _files := {}
 var _rows: Array = []
 var _embers: Array = []
@@ -41,7 +42,7 @@ func _ready() -> void:
 	_over.look = self
 	_over.z_index = 41
 	add_child(_over)
-	for q in ["", "frost", "storm"]:
+	for q in ["", "fire", "frost", "storm"]:
 		var p := "res://assets/heroes/cleric_anew_fx%s.json" % ("_" + q if q != "" else "")
 		if preload("res://scripts/ink.gd").words_here(p):
 			_files[q] = JSON.parse_string(preload("res://scripts/ink.gd").words(p))
@@ -52,7 +53,7 @@ func _ready() -> void:
 ## drawn dot by dot, as she is (a broad sheet of light with a square end stood here before).
 const Art := preload("res://scripts/heroes/six_art.gd")
 ## [how far outside the ball's way, how broad at the ball, how long (a part of the whole)]
-const WISPS := [[-1.0, 5.0, 1.0], [6.0, 3.0, 0.72], [-8.0, 3.0, 0.8], [11.0, 2.0, 0.45], [-13.0, 2.0, 0.5]]
+const WISPS := [[0.0, 3.4, 1.0], [8.0, 2.2, 0.62], [-8.0, 2.4, 0.78], [14.0, 1.4, 0.36], [-15.0, 1.4, 0.5]]
 ## (white, light, middle, deep: her word's own)
 const TRAIL := {"light": ["#f0ffff", "#8cf6f4", "#22c4dc", "#167a9c"], "ember": ["#fff6d0", "#ffc24c", "#f0781c", "#a83418"],
 	"frost": ["#ffffff", "#c4e8ff", "#6cb0f0", "#3c68b8"], "storm": ["#ffffff", "#fff6a0", "#f4d430", "#a8801c"]}
@@ -125,22 +126,24 @@ func _torn() -> void:
 	var whole := way.size() * (1.0 if not tap and n_ != "big_go" else clampf(1.0 - maxf(0.0, i - hit) / 4.0, 0.0, 1.0))
 	if whole < 24.0:
 		return
+	# (a short way: the wisps close together, or they stand side by side like a comb's teeth)
+	var apart := clampf(whole / 110.0, 0.3, 1.0)
 	for w in WISPS.size():
 		var long: float = whole * float(WISPS[w][2])
 		for k in int(long):
 			var u := k / long
 			# (torn: whole behind the ball, holes in it toward its end)
-			if u > 0.35 and _rag(k / 7 + i * 3, w * 5) < (u - 0.35) * 0.85:
+			if u > 0.2 and _rag((k + w * 5) / 13 + i * 3, w * 5) < (u - 0.2) * 0.7:
 				continue
 			var on: Vector2 = way[maxi(0, k - 2)] - way[mini(way.size() - 1, k + 2)]
 			var n := on.normalized().orthogonal() if on.length() > 0.5 else Vector2.UP
 			if n.dot(way[k] - mid) < 0.0:
 				n = -n
-			var broad: float = float(WISPS[w][1]) * (1.0 - u) * minf(1.0, 0.4 + k / 14.0)
+			var broad: float = float(WISPS[w][1]) * (1.0 - u) * minf(1.0, 0.3 + k / 18.0) * (0.55 + 0.45 * _rag(k / 9 + i, w * 7 + 1))
 			var tone := (0 if u < 0.22 and w == 0 else 1 if u < 0.42 else 2 if u < 0.72 else 3)
 			var o := -broad
 			while o <= broad:
-				var dot := Vector2i(((way[k] + n * (float(WISPS[w][0]) * (1.0 - 0.35 * u) + o)) / 2.0).round())
+				var dot := Vector2i(((way[k] + n * (float(WISPS[w][0]) * apart * (1.0 - 0.35 * u) + o)) / 2.0).round())
 				_wisps.dots[dot] = mini(tone, int(_wisps.dots.get(dot, 9)))
 				o += 1.6
 			if broad < 0.8 and k % 2 == 0:
@@ -200,29 +203,37 @@ func mine() -> bool:
 ## Whose file list `n_` is taken from now.
 func src(n_: String) -> String:
 	var el: String = kit.fire_of()
-	return el if _files.has(el) and _files[el]["lists"].has(n_) else ""
+	el = "fire" if el in ["light", "ember"] else el
+	if _files.has(el) and _files[el]["lists"].has(n_):
+		return el
+	# (a fire still burning as she takes up another word)
+	return "" if _files[""]["lists"].has(n_) else "fire"
 
 
-## That file's sheet in the colours of her element, once made kept.
+## That file's sheet, one byte a dot as it is baked, told of the colours of her element (ink.gd): a quarter of the memory of the sheet in colours.
 func sheet(from_file := "") -> Texture2D:
 	var el: String = kit.fire_of()
-	var key := from_file + " " + el
-	if not _sheets.has(key):
-		var F: Dictionary = _files[from_file]
-		var img: Image = (load("res://assets/heroes/" + str(F["sheet"])) as Texture2D).get_image()
+	if not _sheets.has(from_file):
+		var img: Image = (load("res://assets/heroes/" + str(_files[from_file]["sheet"])) as Texture2D).get_image()
 		if img.is_compressed():
 			img.decompress()
 		img.convert(Image.FORMAT_L8)
-		var cols_ := PackedInt32Array()
-		for q in F["inks"][el]:
-			cols_.append(Color.html(str(q)).to_abgr32())
-		var from := img.get_data()
-		var to := PackedInt32Array()
-		to.resize(from.size())
-		for i in from.size():
-			to[i] = cols_[from[i]]
-		_sheets[key] = ImageTexture.create_from_image(Image.create_from_data(img.get_width(), img.get_height(), false, Image.FORMAT_RGBA8, to.to_byte_array()))
-	return _sheets[key]
+		_sheets[from_file] = ImageTexture.create_from_image(img)
+	var key := from_file + " " + el
+	if not _inks.has(key):
+		var c := PackedByteArray()
+		c.resize(1024)
+		var L: Array = (_files[from_file]["inks"] as Dictionary).get(el, (_files[from_file]["inks"] as Dictionary).values()[0])
+		for i in L.size():
+			var q := Color.html(str(L[i]))
+			c[i * 4] = q.r8
+			c[i * 4 + 1] = q.g8
+			c[i * 4 + 2] = q.b8
+			c[i * 4 + 3] = q.a8
+		_inks[key] = Ink.Loader.list_of("cleric_fx " + key, c)
+	Ink.any = true
+	_sheets[from_file].set_meta(&"ink_list", _inks[key])
+	return _sheets[from_file]
 
 
 ## The picture of list `n_` at `t` seconds: [x, y, w, h, ax, ay, whose file]; [] past its end.
@@ -253,6 +264,7 @@ func nth(n_: String, side: int, i: int) -> Array:
 
 func put(c: CanvasItem, f: Array, o: Vector2, big := 1.0, tint := Color.WHITE) -> void:
 	if not f.is_empty():
+		Ink.among(c, sheet(f[6]), &"nun")
 		c.draw_texture_rect_region(sheet(f[6]), Rect2(o - Vector2(f[4], f[5]) * big, Vector2(f[2], f[3]) * big), Rect2(f[0], f[1], f[2], f[3]), tint)
 
 
@@ -282,7 +294,7 @@ func stands_now(dt: float) -> void:
 		put_stand("crater", fx_pic("crater", _crater["t"]), _crater["at"], float(_crater["big"]))
 		if float(_crater["t"]) < 0.16:
 			_bright.append([fx_pic("crater", _crater["t"]), at(_crater["at"]), float(_crater["big"])])
-		if float(_crater["t"]) > 1.35:
+		if float(_crater["t"]) > 0.7:
 			_crater = {}
 	var alive := {}
 	for i in kit.waves.size():
@@ -356,6 +368,9 @@ func told(e: Dictionary, fx) -> void:
 				var to := Vector2(e["x"], e["y"])
 				for i in (int(from.distance_to(to) / 0.45) if kit.fire_of() in ["ember", "light"] else 0):
 					_embers.append({"at": from.move_toward(to, i * 0.45), "t": 0.1 * randf(), "off": randf()})
+				# (the floor's own stone breaks there, as under every hero's great blow)
+				if fx != null and fx.Kit.ON:
+					fx.kit.pile("stone").broken(to, float(e["r"]) * 0.9, true)
 				_crater = {"at": Vector2(e["x"], e["y"]), "t": 0.0, "big": maxf(1.0, float(e["r"]) / 1.8)}
 		return
 	match str(e["t"]):
@@ -402,8 +417,6 @@ func _far_side(side: int) -> bool:
 
 func floor_things() -> void:
 	if mine():
-		if not _crater.is_empty():
-			put(self, fx_pic("crater_floor", _crater["t"]), at(_crater["at"]), float(_crater["big"]))
 		for q in _embers:
 			var third := clampi(int(float(q["t"]) / 0.45), 0, 2)
 			put(self, nth("ember", 0, third * 4 + int((_t + float(q["off"])) * 15.0) % 4), at(q["at"]))
