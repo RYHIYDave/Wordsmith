@@ -539,11 +539,10 @@ static func a_dmg(id: String) -> float:
 func burnt(m, hero) -> void:
 	if _id() != "gqueen:sail" or m.dead:
 		return
-	m.hurt(maxf(1.0, m.max_life * 0.03))
-	if m.dead or act == null:
-		return
 	_end(m, FACTS[act["i"]], hero)
 	start_act(m, FACTS, BURNT_I, hero)
+	# (told from within the marks' own round: if she dies of it, the mark of her end must not be laid while they are gone through, or it is lost)
+	m.hurt.call_deferred(maxf(1.0, m.max_life * 0.03))
 
 
 ## Hers was the glass he broke (gqueen_fight_marks.gd).

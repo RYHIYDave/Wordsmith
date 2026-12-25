@@ -1075,6 +1075,8 @@ static func _end(P, p: Dictionary) -> void:
 	var T = src.h2.train if is_instance_valid(src) and src.h2 != null else null
 	if T != null and is_instance_valid(T):
 		T.glassy = clampf((t - END["crack"]) / 1.7, 0.0, 1.0)
+		# (gone up like a sail as she was struck: it comes down with her)
+		T.sail = move_toward(T.sail, 0.0, 2.4 * P.get_process_delta_time())
 		if t >= END["parts"] + 0.35 and not p.has("tore"):
 			p["tore"] = true
 			for i in range(1, T.left + 1, 2):
