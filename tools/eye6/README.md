@@ -20,4 +20,5 @@ Work in a copy outside the repository with tools/eye3d's files beside these: the
     hang.py <raw>     where water drips from him; foot.py, feet.py     where he touches the water, by how far he is open (NEARS in eye_anew.gd)
     meets.py <tells>     WHERE HE MEETS THE WATER AND THE STONE, measured in every picture of a film (film.sh ... --tells=<file>): nothing of him in the stone, nothing sliced by
                          its edge, open water between, nothing of his eye in the water, nothing afloat on him or the stone, nothing out of the picture. Run it on every film, then look
-- The other groups (spit, bite, jam, left, right, swallow, melt) are still the refused head: each is made anew with its own sequence.
+- All his groups are made anew (looms, gape, shut, split, chew, spit, lash, maw, rakel, raker, swallow, melt). What only the drinking used (`bed`, `surge`) is left as it was: the owner skipped that part.
+    belly_force.py <tells> <which> <force.json>     the force card's points of his eye's blow in his belly
