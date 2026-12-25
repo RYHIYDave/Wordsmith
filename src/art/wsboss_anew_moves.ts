@@ -31,10 +31,10 @@ export function turn(v: V3, yaw: number, pitch: number, roll: number): V3 {
   const cp = Math.cos(pitch * D), sp = Math.sin(pitch * D), x2 = v[0] * cp - z1 * sp, z2 = v[0] * sp + z1 * cp, cy = Math.cos(yaw * D), sy = Math.sin(yaw * D);
   return [x2 * cy - y1 * sy, x2 * sy + y1 * cy, z2];
 }
-/** ITS BREADTH (24 Dec: seen from before, man and beast were one sack): half as broad again across as it was, its back lower, so that he stands up out of it. */
-export const BROAD = 1.24;
+/** (24 Dec: his bones are November's again, a quarter greater: no broader, no lower) */
+export const BROAD = 1;
 /** And carried lower on its legs. */
-const LOWER = 5;
+const LOWER = 0;
 const PIVOT: V3 = [0, 0, 24];
 /** How its back's wave lifts or lets down what is `x` along it. */
 const bent = (B: { wave: number }, x: number): number => B.wave * (5.2 * (1 - ((x + 1) / 17) ** 2));
@@ -43,11 +43,11 @@ export function boarPt(B: Omit<BoarN, 'legs'>, p: V3, stiff = false): V3 {
   return add(add(turn(mul([q[0] - PIVOT[0], (q[1] - PIVOT[1]) * BROAD, q[2] - PIVOT[2]], BS), B.P.yaw, B.P.pitch, B.P.roll), mul(PIVOT, BS)), [B.x, B.y, B.z]);
 }
 export const boarDir = (B: { P: BoarPose }, v: V3): V3 => turn(v, B.P.yaw, B.P.pitch, B.P.roll);
-const TOP: readonly V3[] = [[12.5, 7.4, 21.5], [12.5, -7.4, 21.5], [-14, 7.0, 22.5], [-14, -7.0, 22.5]];
-const LONG: readonly (readonly [number, number, number])[] = [[9.8, 7.6, 3.0], [9.8, 7.6, 3.0], [11.0, 8.3, 3.0], [11.0, 8.3, 3.0]];
+const TOP: readonly V3[] = [[13, 6.2, 21.6], [13, -6.2, 21.6], [-14, 6.0, 22.8], [-14, -6.0, 22.8]];
+const LONG: readonly (readonly [number, number, number])[] = [[9.5, 7.5, 3.0], [9.5, 7.5, 3.0], [10.5, 8.0, 3.0], [10.5, 8.0, 3.0]];
 const SOLE = 1.8 * BS;
 const REST = [22, 22, 28, 28];
-const WIDE = 1.12 * 1.2;
+const WIDE = 1;
 export function boarOf(P: BoarPose, carried: boolean): BoarN {
   const feet = P.feet, wave = carried && feet && !(P.limp ?? 0) ? (() => {
     const f = feet.map((q, i) => (q ? q[0] : WS_SOLE0[i][0])), d = (f[0] + f[1] - f[2] - f[3]) / 2, r = (WS_SOLE0[0][0] + WS_SOLE0[1][0] - WS_SOLE0[2][0] - WS_SOLE0[3][0]) / 2;
@@ -81,21 +81,21 @@ export function boarOf(P: BoarPose, carried: boolean): BoarN {
 }
 export interface HeadAt { at: (fwd: number, out: number, up: number) => V3; f: V3; l: V3; u: V3 }
 export function boarHead(B: BoarN): HeadAt {
-  const P = B.P, poll = boarPt(B, [18, 0, 26.5]), nod = -4 * B.wave, f = boarDir(B, turn([1, 0, 0], P.look, -P.low + nod, 0)), l0 = boarDir(B, turn([0, 1, 0], P.look, 0, 0)), a = (P.tilt ?? 0) * D;
+  const P = B.P, poll = boarPt(B, [19, 0, 26]), nod = -4 * B.wave, f = boarDir(B, turn([1, 0, 0], P.look, -P.low + nod, 0)), l0 = boarDir(B, turn([0, 1, 0], P.look, 0, 0)), a = (P.tilt ?? 0) * D;
   const u0 = norm(cross(f, l0), [0, 0, 1]), l = norm(add(mul(l0, Math.cos(a)), mul(u0, -Math.sin(a))), l0), u = norm(cross(f, l), [0, 0, 1]);
   return { at: (x, y, z) => add(poll, add(mul(f, x * BS), add(mul(l, y * BS), mul(u, z * BS)))), f, l, u };
 }
 /** Where a boot of his stands in its stirrup: outside its wool. */
-export const stirrup = (B: Omit<BoarN, 'legs'>, q: number): V3 => boarPt(B, [0.5, q * 12.0, 27.4]);
+export const stirrup = (B: Omit<BoarN, 'legs'>, q: number): V3 => boarPt(B, [0.6, q * 13.6, 26.0]);
 /** Where he sits. */
-export const seatAt = (B: BoarN): { at: V3; f: V3; l: V3; u: V3 } => ({ at: boarPt(B, [-3, 0, 39.2]), f: boarDir(B, [1, 0, 0]), l: boarDir(B, [0, 1, 0]), u: boarDir(B, [0, 0, 1]) });
+export const seatAt = (B: BoarN): { at: V3; f: V3; l: V3; u: V3 } => ({ at: boarPt(B, [1, 0, 37.4]), f: boarDir(B, [1, 0, 0]), l: boarDir(B, [0, 1, 0]), u: boarDir(B, [0, 0, 1]) });
 
 // === HIM ==================================================================================================================================================
 /** GAUNT (his pick of 12 Nov: “I think he’s a little taller than the hero”; hollow, long in the arm, never a smith's shoulders). */
 export const WN_BODY: Build = { ...buildOf(73, 1.2, { shoulders: 1.0, chest: 0.94, depth: 0.95, waist: 0.8, hips: 0.88, legs: 1.02, arms: 1.06, trunk: 1.0, limbs: 0.84 }), pad: 0.6, neck: 9 };
 const B0 = WN_BODY;
 /** HIS STAFF (“His burning rune-staff held high (Recommended)”), from its foot to the middle of the ring at its head: taller than he is. */
-export const TONGS = 86;
+export const TONGS = 97;
 const PELVIS0 = solve(B0, { ...standing(B0) } as never).pelvis[2];
 
 /** All that a pose of his says. Hands from their own shoulders, along his own forward, left and up. */
@@ -123,9 +123,9 @@ export function rider(B: BoarN, t: number, c: Cast): Pose {
     pitch: 5 + 11 * la + 0.6 * lean - 0.55 * brace - 0.5 * P.pitch - 10 * r + 14 * h, twist: 4 + 2 * Math.sin(a + 0.5) - 20 * r + 20 * h - 12 * w, bend: 9 + 10 * la + 0.8 * lean - 0.6 * brace - 22 * r + 22 * h + 2 * w,
     hunch: 7 + 2 * Math.sin(a * 3) + 0.35 * lean - 12 * r + 4 * h, faceTurn: 6 * Math.sin(a) + 6 * w, faceUp: 12 * rest + 10 * la + 0.5 * lean + 0.3 * brace + 20 * r - 4 * h, faceTilt: 2 + 3 * Math.sin(a * 2),
     // (the staff upright in his fist, its foot by the saddle's horn, his forearm across it, his elbow in; the other hand in before his belly till it writes)
-    rx: 7 - 3 * r + 12 * h + 0.2 * lean + 4 * la, ry: -11 + 4 * r + 8 * h, rz: -4 + 0.6 * Math.sin(a * 3) + 27 * r - 8 * h - 3 * la, re: 10 + 8 * r,
+    rx: 3 + 1 * r + 16 * h + 0.2 * lean + 6 * la, ry: -13 + 6 * r + 10 * h + 2 * la, rz: 5 + 0.6 * Math.sin(a * 3) + 18 * r - 17 * h - 9 * la, re: 16 + 8 * r,
     lx: 11 + 7 * w, ly: -5 + 9 * w, lz: -15 + 18 * w + 0.5 * Math.sin(a * 3), le: 8 + 6 * w,
-    both: 0, tilt: 3 + 1.5 * Math.sin(a + 0.4) + 27 * la + 0.35 * lean - 0.8 * brace - 0.6 * P.pitch - 10 * r + 90 * h, out: 5 - 3 * up, low: 25 + 15 * r + 4 * h, plant: 0, floor: 0,
+    both: 0, tilt: 3 + 1.5 * Math.sin(a + 0.4) + 27 * la + 0.35 * lean - 0.8 * brace - 0.6 * P.pitch - 10 * r + 90 * h, out: 5 - 3 * up, low: 34 + 14 * r + 4 * h, plant: 0, floor: 0,
     lfx: L[0], lfy: L[1], lfz: L[2], lfp: 6, lk: 50 + P.yaw, lft: 14 + P.yaw, rfx: R[0], rfy: R[1], rfz: R[2], rfp: 6, rk: -50 + P.yaw, rft: -14 + P.yaw,
   };
 }
@@ -189,7 +189,7 @@ function castAt(list: string, t: number, P: BoarPose): Cast {
 // --- ON FOOT ------------------------------------------------------------------------------------------------------------------------------------------------
 /** (hunched forward like something hunting; the staff planted, his forearm across it; the hand that writes clawed before him, its elbow down) */
 export const TALL: Pose = {
-  px: 0, py: 0, pz: -3.6, yaw: 0, pitch: 7, roll: 0, twist: 6, bend: 10, hunch: 9, faceTurn: 2, faceUp: 16, faceTilt: 0, rx: 6, ry: -13, rz: -7, re: 8, lx: 12, ly: 2, lz: -11, le: 8, both: 0,
+  px: 0, py: 0, pz: -5.5, yaw: 0, pitch: 8, roll: 0, twist: 6, bend: 12, hunch: 13, faceTurn: 2, faceUp: 16, faceTilt: 0, rx: 3, ry: -15, rz: 4, re: 14, lx: 12, ly: 2, lz: -11, le: 8, both: 0,
   tilt: 2, out: 5, low: 44, plant: 1, floor: 0, lfx: 9, lfy: 11, lfz: 0, lfp: 0, rfx: -9, rfy: -12, rfz: 0, rfp: 0, lk: 14, rk: -18, lft: 14, rft: -22,
 };
 /** All of him drawn back behind the blow: up on his toes and off them, the stone hanging behind his back. */
@@ -240,7 +240,7 @@ const LOOMS = (p: Pose, k = 1): Pose => ({ ...p, pitch: p.pitch + 7 * k, bend: p
 const SH_WORD: Partial<Pose> = { lx: 23, ly: 8, lz: 2, le: 8, twist: -16 };
 const bentOver = (p: Pose): Moment7 => ({ ...boned(p, 0, false, 0), boar: null, yaw: p.yaw });
 /** (its staff off the floor in its fist, as he has his) */
-const SH_REST = (t: number): Pose => ({ ...LOOMS(footAt(t - SHADE_LATE)), tilt: 1, out: 8, low: 42, rz: -9, ry: -13 });
+const SH_REST = (t: number): Pose => ({ ...LOOMS(footAt(t - SHADE_LATE)), tilt: 1, out: 7, low: 44, rz: -5, ry: -15, rx: 5, lfx: 8, lfy: 6, rfx: -6, rfy: -6 });
 export const SHADE_STANDS: WnMove = { name: 'shadestands', fps: 5, n: 24, long: 4.8, loop: true, foot: true, moment: (t) => bentOver(SH_REST(t)) };
 export const SHADE_MELD: WnMove = { name: 'shademeld', fps: 30, n: 100, long: MELD_N.long, foot: true, moment: (t) => {
   const N = MELD_N, u = Math.max(0, t - SHADE_LATE), rest = SH_REST(t), up = sm((u - (N.hold[1] - 0.12)) / 0.2), his: Pose = { ...LOOMS(meldAt(u, false), 1 - 0.55 * up) };
@@ -293,8 +293,10 @@ export function lowest(B: BoarN): number {
   for (const [f, y, u] of [[4, 6.2, -2], [4, -6.2, -2], [21, 2.8, -8], [21, -2.8, -8], [12, 0, -10], [15, 7.5, 0], [15, -7.5, 0]] as const) lo = Math.min(lo, H.at(f, y, u)[2]);
   return 0.6 - lo;
 }
+/** ITS BODY, November's lumps (their middles, their half-lengths): barrel, shoulders, hump, chest, haunch, rump, belly. */
+export const LUMPS: readonly (readonly [number, number, number, number, number])[] = [[-2, 24, 17, 9.6, 9.4], [9, 27, 10.5, 10.2, 11.2], [6, 32.5, 9.5, 8.2, 6.2], [16, 21, 6.8, 9.0, 9.0], [-15, 24, 8.2, 8.4, 8.4], [-21, 24, 4.4, 7.2, 7.0], [0, 18, 13, 8.4, 6.2]];
 /** Its trunk, ring by ring: how far along it, how high its middle, half its height, half its width. */
-export const TRUNK: readonly (readonly [number, number, number, number])[] = [[21.5, 27, 8.4, 7.2], [17, 27, 12.4, 10.6], [10.5, 26.6, 14.2, 12.0], [3, 25, 12.0, 9.8], [-4, 24, 10.8, 9.4], [-11, 23.4, 10.2, 10.6], [-17, 23.0, 9.2, 10.0], [-21.5, 22.8, 7.0, 7.4], [-24, 22.6, 3.4, 3.6]];
+export const TRUNK: readonly (readonly [number, number, number, number])[] = [22.6, 21, 18, 14, 10, 6, 2, -3, -8, -13, -18, -22, -25.2].map((x) => { let hi = -99, lo = 99, w = 0.4; for (const [c, z, rx, ry, rz] of LUMPS) { const k = 1 - ((x - c) / rx) ** 2; if (k <= 0) continue; const q = Math.sqrt(k); hi = Math.max(hi, z + rz * q); lo = Math.min(lo, z - rz * q); w = Math.max(w, ry * q); } return [x, (hi + lo) / 2, (hi - lo) / 2, w] as const; });
 function fallPose(t: number, B: BoarN): Pose {
   if (t <= FELL.off) return rider(B, t, NONE);
   const B1 = boarOf(boarPoseAt('fall', FELL.off), true), S0 = rider(B1, FELL.off, NONE), X = (u: number): number => fallCarry(u) * WS_TILE, end = X(FALL.long), here = X(t);

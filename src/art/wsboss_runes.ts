@@ -8,13 +8,16 @@
 import { Px, rgba } from '../engine/px';
 import { GLYPH } from './icons';
 import { hash } from './kit';
+import { SIGNS } from './wsboss_signs';
 import type { RGB } from './anew_solid';
 import { HOT7, WORD7 } from './wsboss_anew';
 import type { Word } from './wsboss_anew_moves';
 
 export const RUNE_WORDS = ['power', 'flame', 'frost', 'lightning', 'poison'] as const;
 export const MELD_IDS = ['eruption', 'hailstorm', 'avalanche', 'thunder', 'blight', 'scald', 'wildfire', 'fumes', 'frostbite', 'contagion'] as const;
-const rowsOf = (w: string): readonly string[] => GLYPH[(w === 'flame' ? 'fire' : w) as 'fire'];
+/** LIGHTNING'S SIGN, HIS: a plain bolt, broad at the top, running out to a point. (The Lexicon's own has a bar across its middle, and so must never be shown great: wsboss_signs.ts.) */
+export const BOLT_ROWS = ['..XXXX.', '.XXXX..', 'XXooX..', '..ooX..', '..XX...', '.XX....', '.X.....'];
+export const rowsOf = (w: string): readonly string[] => (w === 'lightning' ? BOLT_ROWS : GLYPH[(w === 'flame' ? 'fire' : w) as 'fire']);
 const noise = (x: number, y: number, s: number): number => { const i = Math.floor(x), j = Math.floor(y), a = x - i, e = y - j, A = a * a * (3 - 2 * a), E = e * e * (3 - 2 * e); return (hash(i, j, s) * (1 - A) + hash(i + 1, j, s) * A) * (1 - E) + (hash(i, j + 1, s) * (1 - A) + hash(i + 1, j + 1, s) * A) * E; };
 const fbm = (x: number, y: number, s: number): number => 0.55 * noise(x, y, s) + 0.3 * noise(x * 2.1, y * 2.1, s + 1) + 0.15 * noise(x * 4.3, y * 4.3, s + 2);
 export const put = (p: Px, x: number, y: number, c: RGB | readonly number[], a = 255): void => { if (x < 0 || y < 0 || x >= p.w || y >= p.h) return; const i = (y * p.w + x) * 4; p.d[i] = c[0]; p.d[i + 1] = c[1]; p.d[i + 2] = c[2]; p.d[i + 3] = a; };
@@ -69,8 +72,17 @@ export function paintRune(word: string, K: number, lit: number, flick: number, r
   if (lit < order.length) { const i = Math.min(order.length - 1, Math.floor(lit)), a0 = order[Math.max(0, i - 1)], a1 = order[i], f = lit - i, mix = (p: number, q: number): number => (a1.lift ? q : p + (q - p) * f); pen = [pad + (mix(a0.x, a1.x) + 0.5) * K, pad + (mix(a0.y, a1.y) + 0.5) * K]; for (let i2 = 0; i2 < 9; i2++) { const an = hash(i2, i, 36) * Math.PI * 2, r = 2 + 6 * hash(i2, i, 37); put(px, Math.round(pen[0] + Math.cos(an) * r), Math.round(pen[1] + Math.sin(an) * r), i2 % 3 ? ramp[5] : HOT7[4]); } }
   return { px, pen };
 }
-/** THE TINY RUNES he comes apart into: the words' own symbols at one dot a cell, and one stroke lighter; pink going to gold. `tone`: how hot (0 out, 6 white). */
-export function tinyRune(word: string, tone: number, K = 1): Px { const rows = rowsOf(word), n = rows.length, p = new Px(n * K, n * K); rows.forEach((r, y) => [...r].forEach((c, x) => { if (c !== '.') for (let j = 0; j < K; j++) for (let i = 0; i < K; i++) put(p, x * K + i, y * K + j, HOT7[Math.max(0, Math.min(6, tone + (c === 'o' ? 1 : 0)))]); })); return p; }
+/** WHAT HE COMES APART INTO: his own signs, a few burning strokes each, `size` dots tall; `heat` 0 (going out) to 1 (white gold in the heart). */
+export function burningSign(name: string, size: number, heat: number, f = 0): Px {
+  const W = size + 6, p = new Px(W, W), c = W / 2, r = size / 2, w = size > 11 ? 1.5 : size > 7 ? 1.05 : 0.6, S = SIGNS[name];
+  for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
+    let d = 99; for (const [x0, y0, x1, y1] of S) { const ax = c + x0 * r * 0.8, ay = c - y0 * r, bx = c + x1 * r * 0.8, by = c - y1 * r, vx = bx - ax, vy = by - ay, u = Math.max(0, Math.min(1, ((x + 0.5 - ax) * vx + (y + 0.5 - ay) * vy) / (vx * vx + vy * vy))); d = Math.min(d, Math.hypot(x + 0.5 - ax - vx * u, y + 0.5 - ay - vy * u)); }
+    const q = d / w, up = hash(x, f + (y >> 1), 34); if (q > 1.9 + (up > 0.75 ? 0.8 : 0)) continue;
+    const t = (q < 0.55 ? 6 : q < 1.05 ? 5 : q < 1.5 ? 3 : 1) - (heat < 0.75 ? 1 : 0) - (heat < 0.45 ? 1 : 0) - (heat < 0.2 ? 1 : 0); if (t < 0 || (q > 1.5 && heat < 0.3)) continue;
+    put(p, x, y, HOT7[Math.min(6, t)], q > 1.5 ? 200 : 255);
+  }
+  return p;
+}
 
 // === POISON'S STONE ======================================================================================================================================
 /** ROUND, SUNK IN THE FLOOR, seen as the floor is (twice as broad as deep): a gap of dark round it, a raised worn rim, its field cracked, and cut deep in it the poison's rune, burning green with his

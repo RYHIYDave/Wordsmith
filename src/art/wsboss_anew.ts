@@ -25,7 +25,7 @@ import type { Skeleton, V3 } from './skeleton';
 import { APRON, END, TAU, TONGS, WN_BODY, boarHead, boarPt, clamp, crushAt, momentAt, overAt, wordIn } from './wsboss_anew_moves';
 import type { WnFrame, Word } from './wsboss_anew_moves';
 import { boarSolid } from './wsboss_anew_boar';
-import { great } from './wsboss_look';
+import { SIGNS, SIGN_NAMES } from './wsboss_signs';
 
 const B0 = WN_BODY, D = Math.PI / 180, TAU2 = Math.PI * 2;
 
@@ -36,7 +36,7 @@ export const RAG7 = ramp7('#140a24', '#22123a', '#361e54', '#4e3070', '#6a478c',
 export const LEATHER7 = ramp7('#08050d', '#120a13', '#20111b', '#341c23', '#4e2c2b', '#6e4437', '#966a52');
 export const BOOT7 = ramp7('#0e0c18', '#1a1626', '#2c2434', '#443644', '#665056', '#92766e', '#c4a890');
 export const CLOTH7 = ramp7('#100c20', '#1c1632', '#2e2648', '#443a60', '#5e527a', '#7e7298', '#aaa0bc');
-const HAIR7 = ramp7('#241c46', '#3c3462', '#625a88', '#9a94b2', '#d0cad4', '#f2ece2', '#ffffff');
+const HAIR7 = ramp7('#2a2444', '#443d60', '#686080', '#918aa4', '#b9b3c2', '#ddd8da', '#f8f4ec');
 export const CHAR7 = ramp7('#120c22', '#221830', '#3a2a3a', '#584244', '#7a6058', '#9c8474', '#c4ae98');
 export const DEAD7 = ramp7('#0a0c1c', '#121830', '#1c2642', '#2c3c5c', '#465c7c', '#7894ae', '#bcd4e2');
 export const SLATE7 = ramp7('#16143a', '#2a2856', '#443f70', '#66608a', '#8e88a8', '#bab6c8', '#e8e6ec');
@@ -63,7 +63,7 @@ const ROBE7 = ramp7('#110a20', '#201138', '#351d58', '#4e2e7c', '#6c469e', '#906
 const WOOD7 = ramp7('#0c0810', '#1a1118', '#2e1f26', '#483238', '#684a4a', '#8e6c62', '#bc9a86'), PLATE = ramp7('#08080f', '#12131f', '#202334', '#343a50', '#525b78', '#8490ac', '#d4dfee');
 const BREECH7 = ramp7('#0b0913', '#161222', '#242034', '#373148', '#4f485f', '#6e667c', '#9a92a6'), BOOT8 = ramp7('#08060c', '#130e16', '#221922', '#362a32', '#514046', '#7a6666', '#b09c94');
 /** The light of his staff's ring on what is near it. */
-const PINK5 = ramp7('#45103a', '#86204e', '#c84a6c', '#f48c88', '#ffd8b8');
+const PINK5 = ramp7('#54163e', '#9c2c50', '#d8606a', '#ffa678', '#ffe2a8');
 
 // --- THE RUNES CUT IN HIS SKIN: lines by degrees round it (0 before him, + to his left) and how far up it (0 to 1) ----------------------------------------------
 type Line = readonly (readonly [number, number])[];
@@ -80,32 +80,33 @@ function nearest(L: readonly Line[], deg: number, h: number, ra: number, rh: num
   }
   return [best, where];
 }
-export interface Told { /** Out: not painted. */ noBoar?: boolean; /** The entrance's own things in his hands. */ more?: (b: Solid7, s: Skeleton, hot: number, iron: number, leather: number) => void; /** His staff not painted. */ noTongs?: boolean; /** His shade: only he. */ shade?: boolean; near?: boolean; /** (the drawn fight's) */ veins?: number }
+export interface Told { /** Out: not painted. */ noBoar?: boolean; /** Where he is seen from (a sign reads the right way round from before and from behind). */ eye?: V3; /** Only the boar (its outline's measure). */ noMan?: boolean; /** The entrance's own things in his hands. */ more?: (b: Solid7, s: Skeleton, hot: number, iron: number, leather: number) => void; /** His staff not painted. */ noTongs?: boolean; /** His shade: only he. */ shade?: boolean; near?: boolean; /** (the drawn fight's) */ veins?: number }
 export interface Built { b: Solid7; hot: number; heart: V3; stone: V3 }
 
 /** HIS STAFF: old black wood, twisted, shod in iron; runes cut down it on every side, burning; at its head an iron ring held in four claws, and in the ring HIS GREAT RUNE: a stave, two arms
  * thrown up, two let down. `rune` false: the ring empty. */
-export function staff(b: Solid7, wood: number, iron0: number, rim: number, hot: number, H: { butt: V3; up: V3; head: V3 }, across: V3, t = 0, rune = true): void {
-  const u = H.up, x = sq(across, u), y = cross(u, x), L = TONGS - 13.3, P = (h: number, a = 0, c = 0): V3 => at3(at3(H.butt, u, h), x, a, y, c);
+export function staff(b: Solid7, wood: number, iron0: number, rim: number, hot: number, H: { butt: V3; up: V3; head: V3 }, across: V3, t = 0, rune = true, eye: V3 | null = null, rk = 1): void {
+  const u = H.up, x = sq(across, u), y = cross(u, x), L = TONGS - 2.7 - 10.6 * rk, P = (h: number, a = 0, c = 0): V3 => at3(at3(H.butt, u, h), x, a, y, c);
   const n = 13, wob = (k: number): [number, number] => [0.7 * Math.sin(k * 9.4) * (1 - k * 0.5), 0.6 * Math.cos(k * 7.1) * (1 - k * 0.5)];
   b.loft('staff', wood, Array.from({ length: n + 1 }, (_, i) => { const k = i / n, [p, q] = wob(k), r = 1.7 + 0.45 * k + (i % 4 === 2 ? 0.3 : 0); return ring(P(L * k, p, q), mul(x, r), mul(y, r), 7, (_d, j) => (j % 3 === 0 ? 1.12 : 0.94), i * 26); }), { cap: [true, true] });
   // (its foot in iron; two bands; a wrapping of leather's own dark where his fist goes is his hand's)
   b.loft('stafffoot', iron0, along([{ p: P(-1.5), x: 0.6, y: 0.6 }, { p: P(1.2), x: 2.5, y: 2.5 }, { p: P(7), x: 2.75, y: 2.75 }], x, 8), { cap: [true, true] });
   for (const h of [L * 0.36, L * 0.985]) b.loft(`staffband${h > 40 ? 1 : 0}`, rim, along([{ p: P(h - 1.3), x: 2.9, y: 2.9 }, { p: P(h + 1.3), x: 3.0, y: 3.0 }], x, 8), { cap: [true, true] });
   // (the runes down it: four a side, each two or three strokes; they burn by turns, the light running up)
-  const G: readonly (readonly (readonly [number, number, number, number])[])[] = [[[-1.5, -2.4, 1.5, 0.6]], [[0, -2.6, 0, 2.6]], [[-1.5, 1.6, 1.5, -1.0], [-1.2, -2.6, -0.4, -2.0]], [[0, -2.6, 0, 0.6], [0, 0.6, 1.5, 2.4]], [[-1.5, -0.6, 1.5, 2.2]]];
-  for (let s = 0; s < 4; s++) { const a = (s * 90 + 45) * D, o = add(mul(x, Math.cos(a)), mul(y, Math.sin(a))), w = cross(u, o); for (let i = 0; i < 7; i++) { const h = L * (0.12 + 0.128 * i), [p, q] = wob(h / L), c = add(P(h, p, q), mul(o, 2.25 + 0.45 * h / L)), lit = 0.18 * Math.sin(t * TAU / 1.2 - i * 0.9); for (const [x0, z0, x1, z1] of G[(i * 2 + s) % 5]) { const e0 = at3(at3(c, w, x0 * 0.95), u, z0), e1 = at3(at3(c, w, x1 * 0.95), u, z1), sd = mul(norm(cross(sub(e1, e0), o)), 0.6); b.quad(`staffrune${i}`, hot, add(e0, sd), add(e1, sd), sub(e1, sd), sub(e0, sd), lit - 0.12); } } }
+  // (cut on four sides, one under the other: an upright and what leans off it, or a bent stroke; a dot broad, so that each can be told from the next)
+  for (let s = 0; s < 4; s++) { const a = (s * 90 + 45) * D, o = add(mul(x, Math.cos(a)), mul(y, Math.sin(a))), w = cross(u, o); for (let i = 0; i < 7; i++) { if ((i + s) % 2) continue; const h = L * (0.13 + 0.125 * i), [p, q] = wob(h / L), c = add(P(h, p, q), mul(o, 2.2 + 0.45 * h / L)), lit = 0.18 * Math.sin(t * TAU / 1.2 - i * 0.9); for (const [x0, z0, x1, z1] of i % 4 < 2 ? SIGNS.water : SIGNS.torch) { const e0 = at3(at3(c, w, -x0 * 1.9), u, z0 * 3.4), e1 = at3(at3(c, w, -x1 * 1.9), u, z1 * 3.4), sd = mul(norm(cross(sub(e1, e0), o)), 0.42); b.quad(`staffrune${i}`, hot, add(e0, sd), add(e1, sd), sub(e1, sd), sub(e0, sd), lit - 0.12); } } }
   // (the ring, its claws: it stands round its own fire and does not drown in it)
-  const iron = b.stuff({ ...b.stuffs[iron0], takes: 0.22 });
-  const R = 10.6, c = H.head, C = (d: number, r: number, o = 0): V3 => at3(at3(c, x, Math.cos(d * D) * r), u, Math.sin(d * D) * r, y, o);
+  const iron = b.stuff({ ...b.stuffs[iron0], takes: 0.8 });
+  const R = 10.6 * rk, c = H.head, C = (d: number, r: number, o = 0): V3 => at3(at3(c, x, Math.cos(d * D) * r), u, Math.sin(d * D) * r, y, o);
   b.loft('ring', iron, Array.from({ length: 21 }, (_, i) => { const d = -90 + i * 18, o = norm(sub(C(d, 2), C(d, 1))), r = 1.5 + 0.4 * Math.abs(Math.cos((d * 2 + 0) * D)); return ring(C(d, R), mul(o, r), mul(y, r * 1.1), 6, undefined, 30); }), {});
   for (const d of [38, 142]) b.loft('ringclaw', rim, along([{ p: C(d, R - 0.5), x: 1.9, y: 2.0 }, { p: C(d + (d > 90 ? 4 : -4), R + 3.0), x: 1.1, y: 1.1 }, { p: C(d + (d > 90 ? -10 : 10), R + 6.4), x: 0.25, y: 0.25 }], y, 5), { cap: [true, true] });
   b.loft('ringneck', iron, along([{ p: P(L - 1), x: 2.7, y: 2.7 }, { p: P(L + 2.4), x: 3.4, y: 2.6 }, { p: C(-90, R - 1), x: 3.0, y: 2.0 }], x, 7), { cap: [true, true] });
   if (!rune) return;
-  const flick = 0.05 * Math.sin(t * 13) + 0.05 * Math.sin(t * 7.3);
-  for (const [x0, z0, x1, z1, w] of [[0, -7.4, 0, 7.4, 0.85], [0, -1.6, -5.2, 4.4, 0.8], [0, -1.6, 5.2, 4.4, 0.8]] as const) {
-    const a = at3(at3(c, x, x0), u, z0), e = at3(at3(c, x, x1), u, z1), d = norm(sub(e, a)), s = norm(cross(d, y));
-    b.block('rune', hot, lerp3(a, e, 0.5), mul(sub(e, a), 0.5), mul(s, w), mul(y, 1.3), 0.16 + flick);
+  // (it BURNS: pink at its rim, gold in it, white gold in its heart; read the same from both faces)
+  const flick = 0.05 * Math.sin(t * 13) + 0.05 * Math.sin(t * 7.3), fx = eye && dot(eye, y) < 0 ? 1 : -1;
+  for (const [lay, w, deep, ex] of [['rim', 1.75, 0.9, 0.9], ['gold', 1.1, 1.35, 0.2], ['heart', 0.5, 1.75, -0.7]] as const) for (const [x0, z0, x1, z1] of SIGNS.word) {
+    const a = at3(at3(c, x, fx * (x0 * 6.4 - 0.4) * rk), u, z0 * 6.6 * rk), e = at3(at3(c, x, fx * (x1 * 6.4 - 0.4) * rk), u, z1 * 6.6 * rk), d = norm(sub(e, a)), s = norm(cross(d, y));
+    b.block(`rune${lay}`, hot, lerp3(a, e, 0.5), mul(d, len(sub(e, a)) / 2 + ex), mul(s, w), mul(y, deep), flick);
   }
 }
 /** A fist closed round a bar: the bar's way `up`, his forearm's way `fore`. */
@@ -141,7 +142,7 @@ export function build(fr: WnFrame, told: Told = {}): Built {
   const own = HOT7, main = word ? WORD7[word] : own;
   const dye = (r: readonly RGB[]): readonly RGB[] => (over > 0 ? mixr(r, HOT7, Math.round(Math.min(0.6, over * 0.65) * 5) / 5) : r);
   // (what burns: his staff's runes and his great rune in his own pink to gold; the runes in his skin too, till he speaks a word: then in its colour)
-  const hot = b.stuff({ ramp: own, gain: 0, lift: -0.02 + 0.2 * Math.min(1.2, burn), takes: 0, glows: true, bold: 1.2 }), great7 = b.stuff({ ramp: own, gain: 0, lift: 0.12 + 0.16 * Math.min(1.2, burn), takes: 0, glows: true, bold: 1.1 }), cut = b.stuff({ ramp: main, gain: 0, lift: 0.0 + 0.22 * Math.min(1.2, burn) + (word ? 0.06 : 0), takes: 0, glows: true, bold: 1.5 });
+  const hot = b.stuff({ ramp: own, gain: 0, lift: -0.02 + 0.2 * Math.min(1.2, burn), takes: 0, glows: true, bold: 1.0 }), great7 = b.stuff({ ramp: own, gain: 0, lift: 0.12 + 0.16 * Math.min(1.2, burn), takes: 0, glows: true, bold: 1.1 }), cut = b.stuff({ ramp: main, gain: 0, lift: 0.0 + 0.22 * Math.min(1.2, burn) + (word ? 0.06 : 0), takes: 0, glows: true, bold: 1.5 });
   const runed = (L: readonly Line[], ra: number, rh: number, thin: number, flip = false) => (u: number, v: number, tone: number): number | readonly [number, number] => {
     const h = flip ? 1 - u : u, deg = v * 360, [d, w] = nearest(L, deg, h, ra, rh), wide = thin * (1 + 0.2 * burn + 0.9 * over);
     if (d < wide) { const run = 0.5 + 0.5 * Math.sin(w * 1.1 - t * 5.2); return burn < 0.12 ? -1 : [cut, Math.max(2, Math.min(6, Math.round(2.6 + 2.3 * Math.min(1.2, burn) * (0.5 + 0.6 * run))))]; }
@@ -151,7 +152,8 @@ export function build(fr: WnFrame, told: Told = {}): Built {
   const skin = b.stuff({ ...flesh }), foreS = b.stuff({ ...flesh, paint: runed(FORE, 2.6 * D, 16, 0.62) }), robe = b.stuff({ ramp: dye(ROBE7), gain: 1.45, lift: 0.0, edge: true, whole: 4, takes: 0.55 }), rag = b.stuff({ ramp: dye(ROBE7), gain: 1.35, lift: -0.03, edge: true, whole: 4, takes: 0.55, paint: (u, v, tone) => (hash(Math.floor(v * 5), Math.floor(u * 5), 77) < 0.16 && tone > 1 ? -1 : 0) }), ragIn = b.stuff({ ramp: dye(ROBE7), gain: 0.9, lift: -0.2, takes: 0.4 }), trim = b.stuff({ ramp: dye(ROBE7), gain: 1.3, lift: 0.2, takes: 0.5 });
   const chest = b.stuff({ ramp: dye(ROBE7), gain: 1.45, lift: 0.0, edge: true, whole: 4, takes: 0.55, paint: (u, v, tone) => { const deg = v > 0.5 ? v * 360 - 360 : v * 360, a = Math.abs(deg), open = clamp((u - 0.42) / 0.4) * 34; if (a < open) return a > open - 7 ? [skin, 1] : [skin, Math.max(1, tone - (Math.floor(u * 22) % 3 === 0 && a > 8 ? 1 : 0))]; return a < open + 7 && open > 2 ? 1 : 0; } });
   const iron = b.stuff({ ramp: PLATE, gain: 1.5, lift: -0.12, gloss: 0.95, shine: 1, edge: true, takes: 0.9, whole: 3 }), rim = b.stuff({ ramp: PLATE, gain: 1.4, lift: 0.08, takes: 0.8 }), wood = b.stuff({ ramp: WOOD7, gain: 1.5, lift: 0.06, edge: true, takes: 0.9 }), leather = b.stuff({ ramp: dye(LEATHER7), gain: 1.4, lift: -0.12, edge: true, whole: 4, takes: 0.5, paint: (u, v, tone) => (hash(Math.floor(u * 9), Math.floor(v * 7), 76) < 0.13 && tone > 0 ? -1 : 0) });
-  const boot = b.stuff({ ramp: dye(BOOT8), gain: 1.4, lift: -0.13, edge: true, gloss: 0.95, whole: 3, takes: 0.5 }), cloth = b.stuff({ ramp: dye(BREECH7), gain: 1.4, lift: 0.0, whole: 4, takes: 0.5 }), hair = b.stuff({ ramp: dye(HAIR7), gain: 1.4, lift: 0.1, edge: true, takes: 0.5, whole: 3, paint: (_u, v, tone) => (tone > 1 && hash(Math.floor(v * 31), 3, 74) < 0.24 ? -1 : 0) }), char = b.stuff({ ramp: dye(ASH8), gain: 0, lift: -0.4, takes: 0 }), pale = b.stuff({ ramp: dye(HAIR7), gain: 1.2, lift: 0.08, takes: 0.4 }), slate = b.stuff({ ramp: dye(SLATE7), gain: 1.4, lift: -0.04, edge: true, takes: 0.6 });
+  const boot = b.stuff({ ramp: dye(BOOT8), gain: 1.4, lift: -0.13, edge: true, gloss: 0.95, whole: 3, takes: 0.5 }), cloth = b.stuff({ ramp: dye(BREECH7), gain: 1.4, lift: 0.0, whole: 4, takes: 0.5 }), hair = b.stuff({ ramp: dye(HAIR7), gain: 1.4, lift: 0.05, edge: true, takes: 0.5, whole: 3, paint: (_u, v, tone) => { const r = hash(Math.floor(v * 31), 3, 74); return tone > 1 && r < 0.26 ? -1 : r > 0.9 && tone > 1 && tone < 5 ? 1 : 0; } }), char = b.stuff({ ramp: dye(ASH8), gain: 0, lift: -0.4, takes: 0 }), pale = b.stuff({ ramp: dye(HAIR7), gain: 1.2, lift: 0.08, takes: 0.4 }), slate = b.stuff({ ramp: dye(SLATE7), gain: 1.4, lift: -0.04, edge: true, takes: 0.6 });
+  const great7s: number[] = []; void great7;
   const [cf, cl, cu] = s.chest, [hf, hl, hu] = s.hips, [ff, fl, fu] = s.face, [uf, ul, uu] = s.upper;
   // ================= HIS BOAR ==========================================================================================================================
   const blow = m.name === 'charge' ? sm((t - 0.1) / 0.3) * (1 - sm((t - 2.3) / 0.3)) : Math.max(0.6 * k, ...(m.strike ?? []).map(([, h]) => sm((t - h + 0.62) / 0.3) * (1 - sm((t - h - 0.15) / 0.3))), M.boar && (M.boar.P.limp ?? 0) > 0 ? 0.3 : 0);
@@ -162,6 +164,7 @@ export function build(fr: WnFrame, told: Told = {}): Built {
     boarSolid(b, M.boar, { iron, leather, pale, dead: iron, drift, fist: M.great || M.free > 0.5 || (M.boar.P.free ?? 0) > 0 ? undefined : undefined }, t, M.boar.P.pulse ?? 0.2, M.eyes, blow);
   }
 
+  if (told.noMan) return { b, hot, heart: s.neck, stone: held.head };
   // ================= HIS LEGS: dark breeches, black riding boots ===============================================================================================
   for (const q of ['L', 'R'] as const) {
     const hip = q === 'L' ? s.hipL : s.hipR, kn = q === 'L' ? s.kneeL : s.kneeR, an = q === 'L' ? s.ankleL : s.ankleR, he = q === 'L' ? s.heelL : s.heelR, to = q === 'L' ? s.toeL : s.toeR, ah = norm(sub(to, he)), r1 = sq(ah, norm(sub(kn, hip))), r2 = sq(ah, norm(sub(an, kn)));
@@ -256,21 +259,21 @@ export function build(fr: WnFrame, told: Told = {}): Built {
     const st = hung.stone, dn = norm(sub(st[3], st[2]), [0, 0, -1]), sx = sq(cl, dn), n0 = cross(dn, sx), c0 = at3(st[3], dn, 1.6);
     b.loft('thong', leather, along(st.map((p) => ({ p, x: 0.6, y: 0.6 })), cl, 4), {});
     b.loft('runestone', slate, [-1.1, 1.1].map((o) => [[-1.9, -2.4], [1.6, -2.6], [2.5, -0.4], [2.0, 2.4], [-0.6, 3.0], [-2.4, 1.2]].map(([x, z]) => at3(at3(c0, sx, x), dn, z, n0, o))), { cap: [true, true] });
-    for (const o of [1.25, -1.25]) for (const [x0, z0, x1, z1] of [[0, -1.7, 0, 2.0], [0, -0.4, 1.3, -1.5], [0, 0.5, -1.2, -0.5]] as const) { const a0 = at3(at3(c0, sx, x0), dn, z0, n0, o), a1 = at3(at3(c0, sx, x1), dn, z1, n0, o), sd = mul(norm(cross(sub(a1, a0), n0)), 0.5); b.quad('runestonecut', hot, add(a0, sd), add(a1, sd), sub(a1, sd), sub(a0, sd), -0.1); }
+    for (const o of [1.25, -1.25]) for (const [x0, z0, x1, z1] of SIGNS.water.map(([p, q, r, w]) => [p * 1.5, -q * 1.9, r * 1.5, -w * 1.9] as const)) { const a0 = at3(at3(c0, sx, x0), dn, z0, n0, o), a1 = at3(at3(c0, sx, x1), dn, z1, n0, o), sd = mul(norm(cross(sub(a1, a0), n0)), 0.5); b.quad('runestonecut', hot, add(a0, sd), add(a1, sd), sub(a1, sd), sub(a0, sd), -0.1); }
   }
   // ================= HIS STAFF; ITS LIGHT ON HIM ===================================================================================================================
-  const face0 = M.yaw * D, across: V3 = [Math.sin(face0 + 0.15) * -1, Math.cos(face0 + 0.15), 0];
-  if (!told.noTongs) { const gt = M.great ?? held; staff(b, wood, iron, rim, hot, gt, across, t); for (const q of b.tris) if (b.partNames()[q.g] === 'rune') q.m = great7; if (!told.shade) b.bulb = { at: gt.head, r: 23 + 7 * Math.min(1.4, burn), k: 0.34 + 0.2 * Math.min(1.4, burn), ramp: PINK5, skip: /^(staff|ring|rune|stafff)/ }; }
+  const face0 = M.yaw * D, across: V3 = [Math.sin(face0 + 0.15), -Math.cos(face0 + 0.15), 0];
+  if (!told.noTongs) { const gt = M.great ?? held; staff(b, wood, iron, rim, hot, gt, across, t, true, told.eye, told.shade ? 0.72 : 1); { const n7 = b.partNames(), F = (at: number): number => b.stuff({ ramp: HOT7, gain: 0, lift: at + 0.06 * Math.min(1.2, burn) - 0.3 * spent, takes: 0, glows: true, bold: 1.4 }), by: Record<string, number> = { runerim: F(0.1), runegold: F(0.33), runeheart: F(0.5) }; for (const q of b.tris) { const v = by[n7[q.g]]; if (v !== undefined) { q.m = v; great7s.push(v); } } } if (!told.shade) b.bulb = { at: gt.head, r: 27 + 7 * Math.min(1.4, burn), k: 0.56 + 0.18 * Math.min(1.4, burn), ramp: PINK5, skip: /^(staff|ring|rune|stafff)/ }; }
   const heart = lerp3(s.ribs, s.neck, 0.35);
   if (M.boar && !told.noBoar && !told.shade) beastAir(b, fr, hot);
   told.more?.(b, s, hot, iron, leather);
   // ================= HIS DEATH: crushed in to his heart ==============================================================================================================
   if (dying) {
-    const g = crushAt(t), n = b.partNames(), mine = (q: { g: number }): boolean => !/^(staff|ring|rune$)/.test(n[q.g]);
+    const g = crushAt(t), n = b.partNames(), mine = (q: { g: number }): boolean => !/^(staff|ring|rune(rim|gold|heart))/.test(n[q.g]);
     if (g <= 0.02) { const keep = b.tris.filter((q) => !mine(q)); b.tris.length = 0; b.tris.push(...keep); b.bulb = null; } else if (g < 1) for (const q of b.tris) if (mine(q)) (q as { p: unknown }).p = q.p.map((p) => { const d = sub(p, heart), a = 5 * (1 - g), c = Math.cos(a), s0 = Math.sin(a); return add(heart, mul([d[0] * c - d[1] * s0, d[0] * s0 + d[1] * c, d[2]] as V3, Math.max(0.02, g))); });
     // (the staff stands, its fire gone down; then it topples, and rings once on the stone)
     const out7 = sm((t - END.burst) / 1.2), f0 = clamp((t - END.staff[0]) / (END.staff[1] - END.staff[0])), fall = f0 >= 1 ? 1 - 0.035 * Math.max(0, Math.sin((t - END.staff[1]) * 16)) * Math.exp(-(t - END.staff[1]) * 9) : f0 ** 2.6;
-    if (out7 > 0) for (const q of [hot, great7]) { b.stuffs[q].lift = (b.stuffs[q].lift ?? 0) * (1 - out7) - 0.34 * out7; }
+    if (out7 > 0) for (const q of new Set([hot, ...great7s])) { b.stuffs[q].lift = (b.stuffs[q].lift ?? 0) * (1 - out7) - 0.34 * out7; }
     if (fall > 0) { const O = held.butt, a = fall * 87.5 * D, dx: V3 = [0.42, 0.91, 0], ax = cross([0, 0, 1], dx); for (const q of b.tris) if (!mine(q)) { const r = (v: V3): V3 => { const u = v[2], w = dot(v, dx), k = dot(v, ax); return add(add(mul(dx, w * Math.cos(a) + u * Math.sin(a)), mul(ax, k)), [0, 0, u * Math.cos(a) - w * Math.sin(a)]); }; (q as { p: unknown }).p = q.p.map((p) => { const v = add(O, r(sub(p, O))); return [v[0], v[1], v[2] + 2.2 * fall] as V3; }); (q as { n: V3 }).n = r(q.n); } }
   }
   void tick;
@@ -302,10 +305,10 @@ function beastAir(b: Solid7, fr: WnFrame, hot: number): void {
 }
 const HOT_RIM = '#ffd2e4';
 /** So much greater than he: three men high. */
-export const SHADE_SIZE = 2.9;
-/** HIS SHADE'S PINK (“a large pink energy shade that looms above him and mimics his movements”; “I like the old shade better”): his coat, his skin, his hair, the wood and iron of his staff. */
-export const SHADE7 = ramp7('#22041e', '#3c082c', '#5c0f3a', '#82184a', '#b02a60', '#e2487e', '#ff7eaa'), SKIN7 = ramp7('#3c082c', '#6c1242', '#a4245c', '#dc4480', '#ff78a6', '#ffb0ca', '#ffe6ee'), WISP7 = ramp7('#8a1e54', '#b83470', '#e4568e', '#ff82ac', '#ffaec8', '#ffd8e4', '#ffffff'), SMOKE7 = SHADE7;
-const LIGHT7 = ramp7('#ff6a9e', '#ff8cb0', '#ffb2c8', '#ffd6dc', '#fff0e8', '#ffffff', '#ffffff');
+export const SHADE_SIZE = 2.02;
+/** HIS SHADE'S LIGHT: its body dark wine, thin as smoke; its edges, hands, beard and hair bright. */
+export const WINE = ramp7('#22051c', '#320823', '#460c2c', '#5e1236', '#7c1a44', '#a02858', '#cc4274'), GLARE = ramp7('#6e1440', '#9a2054', '#cc386e', '#f45c90', '#ff8cb0', '#ffbcd0', '#fff0ec');
+export const SMOKE7 = WINE, WISP7 = GLARE;
 export interface Painted { px: Px; ax: number; ay: number }
 const fit = (pts: Iterable<V3>, view: PaintView, pad = 5): { w: number; h: number; ax: number; ay: number } => {
   const st = stage(view, 0, 0, { w: 8, h: 8 });
@@ -318,7 +321,7 @@ const fit = (pts: Iterable<V3>, view: PaintView, pad = 5): { w: number; h: numbe
 const RIM = '#883d5f';
 /** Him (and his boar), as the phone shows them: a canvas no greater than what is in it. */
 export function paintWn(fr: WnFrame, view: PaintView, told: Told = {}, rim: string | null = RIM): Painted {
-  const { m, t, M } = fr, bl = build(fr, told);
+  const { m, t, M } = fr, bl = build(fr, { ...told, eye: stage(view, 0, 0, { w: 8, h: 8 }).eye });
   const boar = !m.foot && M.boar;
   const grains: [V3, string, number][] = [];
   const pts = [...(bl ? bl.b.tris.flatMap((q) => q.p as readonly V3[]) : []), ...grains.map((g) => g[0])], can = fit(pts, view), { w: W, h: H, ax, ay } = can, st = stage(view, ax, ay, can);
@@ -366,41 +369,44 @@ function ashen(out: Px, d: { piece: Int32Array; names: readonly string[]; stuff:
     if (cr > 0 && 0.55 * hash(x >> 2, y >> 1, 9011) + 0.45 * clamp(1 - (ay - y) / 110) < cr * 1.3 - 0.05) out.d[k * 4 + 3] = 0;
   }
 }
-/** HIS SHADE: HE HIMSELF MADE GREAT, OF HIS PINK LIGHT, HIS STAFF IN ITS FIST, bands of light rising through it, its edge clear, its face his. `grow` how far it is risen. Its anchor is his floor
- * point. The bands are laid on by `bands` (the pictures), in the game by its shader (godot/scripts/act3/ws_anew_shade.gd). */
-export function paintShadeN(fr: WnFrame, t: number, view: PaintView, grow = 1, lean = 0, banded = false): Painted {
-  const s = fr.M.s, { b } = build(fr, { shade: true, noBoar: true }), O: V3 = [s.pelvis[0], s.pelvis[1], 0], k = 1 + (SHADE_SIZE - 1) * grow, far = Math.hypot(SHADE.behind, SHADE.side) * grow, a = Math.atan2(SHADE.side, -SHADE.behind);
-  const off: V3 = [Math.cos(a) * far + lean, Math.sin(a) * far, SHADE.up * grow];
-  for (const q of b.stuffs) {
-    if (q.glows) { q.ramp = LIGHT7; q.lift = 0.12; q.gain = 0; continue; }
-    const pale = q.ramp === HAIR7, skin = q.ramp === ASH8;
-    q.ramp = pale ? WISP7 : skin ? SKIN7 : SHADE7; if (!skin && !pale) q.paint = undefined; q.gloss = undefined; q.least = undefined; q.edge = true; q.gain = 1.5; q.lift = pale ? 0.06 : skin ? 0.04 : -0.1; q.takes = 0; q.whole = 9;
-  }
+/** HIS SHADE, NOVEMBER'S (“I take it back, I like the old shade better”; art/endless_boss.ts paintShade): his own long thin figure made great, a staff in its fist, AND OF LIGHT: the body dark wine and
+ * thin as smoke, the hall seen through it by a third; edges, hands, beard and hair bright; beard, hair and rags running upward in torn tongues; two burning eyes under the iron band; below the knee it
+ * frays out into streaks. `grow` how far it is risen. Its anchor is his floor point. */
+export function paintShadeN(fr0: WnFrame, t: number, view: PaintView, grow = 1, lean = 0, _banded = false): Painted {
+  // (what hangs on it hangs as his does, blown back, and its last third licks upward like a flame's tip)
+  const s = fr0.M.s, back = norm([-s.chest[0][0], -s.chest[0][1], 0] as V3), side: V3 = [s.chest[1][0], s.chest[1][1], 0], lick = (c: readonly V3[], up: number, out: number, k0: number): V3[] => { let L = 0; return c.map((p, i) => { if (i) L += len(sub(p, c[i - 1])); const u = i / (c.length - 1), a = Math.max(0, (u - 0.4) / 0.6), w = Math.sin(t * 5.2 + k0 * 2.1 - u * 4.5) * 1.5 * u; return add(p, add(mul(back, out * u ** 1.5 + 0.4 * w), add(mul(side, w), [0, 0, L * up * a * a]))); }); };
+  const H = fr0.hung, hung = { ...H, rags: H.rags.map((c, i) => lick(c, 0.16 + 0.15 * (i % 3), 8 + (i % 4) * 2.4, i)), locks: H.locks.map((c, i) => lick(c, 0.28 + 0.14 * (i % 2), 6 + (i % 3) * 2, i + 9)), plait: lick(H.plait, 0.1, 0.5, 3) }, fr = { ...fr0, hung };
+  const { b } = build(fr, { shade: true, noBoar: true, eye: stage(view, 0, 0, { w: 8, h: 8 }).eye }), O: V3 = [s.pelvis[0], s.pelvis[1], 0], k = 1 + (SHADE_SIZE - 1) * grow, far = Math.hypot(SHADE.behind, SHADE.side) * grow, a0 = Math.atan2(SHADE.side, -SHADE.behind);
+  const off: V3 = [Math.cos(a0) * far + lean, Math.sin(a0) * far, SHADE.up * grow];
+  for (const q of b.stuffs) { q.paint = undefined; q.gloss = undefined; q.takes = 0; q.edge = false; q.whole = 7; if (!q.glows) q.gain = 1.2; }
   for (const q of b.tris) (q as { p: unknown }).p = q.p.map((p) => add(add(mul(sub(p, O), k), O), off));
   b.glows.length = 0; b.bulb = null;
-  const can = fit(b.tris.flatMap((q) => q.p as readonly V3[]), view), st = stage(view, can.ax, can.ay, can), dr = paint7(b, st, [], can.w, can.h, null, null, HOT7), out = dr.px;
-  edge(out, HOT_RIM);
-  if (banded) { const c = st.at(add(add(mul(sub(lerp3(s.ribs, s.neck, 0.3), O), k), O), off)); bands(out, t, can.ay, c[0], c[1]); }
-  return { px: out, ax: can.ax, ay: can.ay };
-}
-/** WHAT MAKES IT LIGHT AND NO BODY: thin gaps rising through it, closer and wider toward the floor, where it frays; its middle brighter than its edges, in torn steps; and light licking up off
- * its head, its shoulders and its arms. */
-export function bands(out: Px, t: number, ay: number, cx = out.w / 2, cy = ay - 150): void {
-  const src = out.d.slice(), W = out.w, H = out.h, f = Math.floor(t * 10);
-  for (let y = 0; y < H; y++) {
-    const up = ay - y, n = Math.floor((up - t * 34) / 9), q = (((up - t * 34) % 9) + 9) % 9, low = clamp(1 - up / 100), gap = q < 1 + Math.floor(3 * low);
-    for (let x = 0; x < W; x++) {
-      const i = (y * W + x) * 4;
-      if (!src[i + 3]) {
-        // (a tongue of it: from an edge below, up as far as this column's flame reaches)
-        const g = (x + 0.5 * y) * 0.16, a0 = Math.floor(g), e = g - a0, w = e * e * (3 - 2 * e), reach = 26 * Math.max(0, hash(a0, f, 98) * (1 - w) + hash(a0 + 1, f, 98) * w - 0.56) * (1 - low) + 2.5 * hash(x, f, 95) - 1; if (reach < 1.5) continue;
-        for (let k = 1; k <= reach; k++) { const j = i + k * W * 4; if (y + k >= H) break; if (src[j + 3]) { const c = k < 2 ? [255, 176, 204] : k < 4 ? [244, 86, 144] : [174, 38, 96]; out.d[i] = c[0]; out.d[i + 1] = c[1]; out.d[i + 2] = c[2]; out.d[i + 3] = k < 4 ? 255 : 190; break; } }
-        continue;
-      }
-      if (gap) { if (low > 0.4 && hash(x >> 2, n, 97) < low * 1.1) { out.d[i + 3] = 0; continue; } for (let c = 0; c < 3; c++) out.d[i + c] = Math.round(src[i + c] * 0.6 + [30, 4, 26][c] * 0.4); continue; }
-      const r = Math.hypot((x - cx) / 62, (y - cy) / 92) + 0.3 * (hash(x >> 3, n, 99) - 0.5), k = r < 0.45 ? 0.3 : r < 0.8 ? 0.15 : 0;
-      if (k) for (let c = 0; c < 3; c++) out.d[i + c] = Math.min(255, Math.round(src[i + c] + ([255, 120, 168][c] - src[i + c]) * k * (src[i] < 235 ? 1 : 0)));
-    }
+  const can = fit(b.tris.flatMap((q) => q.p as readonly V3[]), view, 12), st = stage(view, can.ax, can.ay, can), dr = paint7(b, st, [], can.w, can.h, null, null, HOT7), out = new Px(can.w, can.h), W = can.w, Hh = can.h, f = Math.floor(t * 8);
+  // --- what each dot is: 1 its body, 2 what is bright on it (hair, beard, hands, face), 3 its staff, 4 what burns
+  const kind = dr.names.map((n) => (/^(eyes|rune|staffrune|gemcrack)/.test(n) ? 4 : /^(staff|ring)/.test(n) ? 3 : /^(hair|beard|strand|lock|lip|brow|hand|fore|nose)/.test(n) ? 2 : 1)), at = (i: number): number => (dr.stuff[i] < 0 || dr.piece[i] < 0 ? 0 : kind[dr.piece[i]]);
+  const noise = (x: number, y: number, q: number): number => { const i = Math.floor(x), j = Math.floor(y), a = x - i, e = y - j, A = a * a * (3 - 2 * a), E = e * e * (3 - 2 * e); return (hash(i, j, q) * (1 - A) + hash(i + 1, j, q) * A) * (1 - E) + (hash(i, j + 1, q) * (1 - A) + hash(i + 1, j + 1, q) * A) * E; };
+  const kneeY = Math.min(st.at(add(mul(sub(s.kneeL, O), k), add(O, off)))[1], st.at(add(mul(sub(s.kneeR, O), k), add(O, off)))[1]) + 8, footY = can.ay - SHADE.up * grow * 0.8 + 26, heart = st.at(add(mul(sub(lerp3(s.ribs, s.neck, 0.3), O), k), add(O, off)));
+  const set = (i: number, c: RGB, a: number): void => { out.d[i * 4] = c[0]; out.d[i * 4 + 1] = c[1]; out.d[i * 4 + 2] = c[2]; out.d[i * 4 + 3] = a; };
+  for (let y = 2; y < Hh - 2; y++) for (let x = 2; x < W - 2; x++) {
+    const i = y * W + x, q = at(i); if (!q) continue;
+    // (below the knee it frays: upright streaks, fewer and thinner the lower)
+    const low = clamp((y - kneeY) / Math.max(8, footY - kneeY)); if (low > 0 && q !== 3 && noise(x * 0.42, y * 0.045 - t * 1.6, 201) < 0.2 + 0.62 * low) continue; if (low > 0 && q === 3 && noise(x * 0.5, y * 0.05 - t, 202) < 0.15 + 0.4 * low) continue;
+    const T = dr.tone[i], smoke = noise(x * 0.055 + 3, y * 0.045 + t * 1.3, 203) - 0.5;
+    if (q === 4) { set(i, /^(rune(gold|heart)|eyes)/.test(dr.names[dr.piece[i]]) ? [255, 246, 220] : GLARE[3], 255); continue; }
+    if (q === 2) { set(i, GLARE[Math.max(1, Math.min(6, T + 1))], 238); continue; }
+    // (its edge: bright where it is turned to the light or away from the dark, broken, never one line round it)
+    let rim = 0, inner = 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) { const j = i + dy * W + dx; if (!at(j)) rim = dy < 0 || dx < 0 ? 2 : Math.max(rim, 1); else if (dr.piece[j] !== dr.piece[i] && dr.z[j] < dr.z[i] - 7) inner = 1; }
+    const br = noise(x * 0.11, y * 0.11 + t * 1.8, 204);
+    if (rim && br > (rim === 2 ? 0.2 : 0.5) + 0.3 * low) { set(i, GLARE[rim === 2 ? (br > 0.62 ? 4 : 3) : 2], 245); continue; }
+    if (inner && br > 0.42) { set(i, GLARE[1], 220); continue; }
+    if (q === 3) { set(i, WINE[Math.max(2, Math.min(6, T + 1))], 214); continue; }
+    // (its body: three broad steps, warmer toward the heart, curls of smoke in it)
+    const h = 1 - Math.hypot((x - heart[0]) / 58, (y - heart[1]) / 84), v = 0.55 * T + 2.1 * Math.max(0, h) + 3.2 * smoke; set(i, WINE[v < 1.1 ? 1 : v < 2.3 ? 2 : v < 3.4 ? 3 : 4], v < 1.1 ? 150 : 168);
   }
+  // (torn tongues off its crown, its shoulders, its arms: they stand on what is bright)
+  const src = out.d.slice();
+  for (let x = 2; x < W - 2; x++) for (let y = 14; y < Hh; y++) { const i = y * W + x; if (!src[i * 4 + 3] || src[(i - W) * 4 + 3] || y > kneeY - 20) continue; const q = at(i), g = noise(x * 0.17 + 0.05 * y, f * 0.9, 205), L = (q === 3 ? 6 : 15) * Math.max(0, g - 0.5) * 2; for (let e = 1; e < L; e++) { const j = (y - e) * W + x + Math.round(0.25 * e * Math.sin(x * 0.2 + f)); if (y - e < 1 || src[j * 4 + 3]) break; set(j, GLARE[e < L * 0.35 ? 4 : e < L * 0.7 ? 2 : 1], e < L * 0.7 ? 235 : 170); } }
+  void _banded;
+  return { px: out, ax: can.ax, ay: can.ay };
 }
 void len;
