@@ -1,6 +1,6 @@
 // THE FORCE OF THE ONE ARM'S TWO BLOWS (docs/art/ATTACK_STANDARD.md), from the sculpt's own points, facing you, turned right (his side `front`), thirty a second:
 //   npx tsx tools/flesh_onearm_force.ts <out dir>     then: node tools/force_card.mjs --body <out dir>/*.json
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { ONE_MOVES, SWING, THROW, momentOf } from '../src/art/fleshmancer_onearm_moves';
 import { moment } from '../src/art/fleshmancer_onearm';
 import { EIGHT_VIEW } from '../src/art/facings_turn';
@@ -16,6 +16,8 @@ for (const [name, list, hit, ends, say] of [['swing', 'swing', SWING.hit, 'throu
   // (the weapon: the knuckles of the great hand; his chest: half way from his ribs to the root of his neck)
   const weapon = fr.map(({ q }) => xy(add(q.arm.w, mul(q.arm.d, 26)))), chest = fr.map(({ g }) => xy(lerp3(g.fr.s.ribs, g.fr.s.neck, 0.5)));
   const k = fr[at].q.arm, on = add(k.w, mul(k.d, 26)), target = xy([on[0], 0, on[2]]);
+  // (the show and the game's answer, as the running game told them: `--only=onearm --what=force`, its lines FORCE ...; its dots are the sculpt's units BIG times over)
+  const told = `${out}/${name}/game.json`, g = existsSync(told) ? JSON.parse(readFileSync(told, 'utf8')) : null, fx = g ? { smear: +(g.smearDots / BIG).toFixed(2), burst: +(g.burstDots / BIG).toFixed(2), hold: g.hold, kick: g.kick, thrown: g.thrown, flash: g.flash } : undefined;
   mkdirSync(`${out}/${name}`, { recursive: true });
-  writeFileSync(`${out}/${name}/force.json`, JSON.stringify({ move: say, class: 'BOSS', made: 'new', view: 'facing you, turned right (his side `front`)', points: 'from the sculpt: tools/flesh_onearm_force.ts', H: +H.toFixed(2), struckH: +(58 / BIG).toFixed(2), gameHitFrame: at, beats: { start: 0, contact: at, end: n }, endsOn: ends, target, weapon, chest, notes: { hit: 'godot/scripts/flesh_onearm_rules.gd SWING_HIT, THROW_HIT, from src/art/fleshmancer_onearm_moves.ts', H: 'the floor to the crown of his head under the hood, as he stands; he hangs bent over: upright he would be taller' } }));
+  writeFileSync(`${out}/${name}/force.json`, JSON.stringify({ move: say, class: 'BOSS', made: 'new', view: 'facing you, turned right (his side `front`)', points: 'from the sculpt: tools/flesh_onearm_force.ts', H: +H.toFixed(2), struckH: +(58 / BIG).toFixed(2), gameHitFrame: at, beats: { start: 0, contact: at, end: n }, endsOn: ends, target, weapon, chest, fx, notes: { hit: 'godot/scripts/flesh_onearm_rules.gd SWING_HIT, THROW_HIT, from src/art/fleshmancer_onearm_moves.ts', H: 'the floor to the crown of his head under the hood, as he stands; he hangs bent over: upright he would be taller' } }));
 }

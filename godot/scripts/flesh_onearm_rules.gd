@@ -15,7 +15,10 @@ const NEAR := 2.9
 const THROW_EVERY := 3
 ## (how far the shade of a throw runs out from him, tiles)
 const THROW_FAR := 5.6
-const HARM := {"swing": "arm", "throw": "arm"}
+## (WHAT THE GAME ANSWERS WITH when the great arm finds the hero: held so many seconds, the screen kicked, he thrown so many tiles: docs/art/ATTACK_STANDARD.md 4.5; the harm is the old arm's)
+const FORCE := {"swing": {"hold": 0.1, "kick": 6.0, "throw": 1.4}, "throw": {"hold": 0.12, "kick": 9.0, "throw": 1.6}}
+## (the last of them, for the checks)
+static var last_force := {}
 
 ## What he is at: which move, how far in it (seconds), where its floor begins, the way of that floor (one of eight), which picture.
 var gait := ""
@@ -62,6 +65,11 @@ func _new_fx(m):
 ## (what is painted with him: his shade, the light of his own fire)
 func own_shade() -> bool:
 	return phase <= 1
+
+
+## (nor the soft round shade the game lays under every figure: shadows.gd)
+func lit_by_place() -> bool:
+	return own_shade() and gait != ""
 
 
 func own_light(want: Color) -> Color:
@@ -214,9 +222,9 @@ func _treads(m, t0: float) -> void:
 			_rakes(m, at_ > 0.05 and at_ < 0.36)
 
 
-## (what flies up round the great hand is laid behind it: nothing hides the hand)
+## (what flies up round the great hand is laid behind it and behind him, wherever he comes to lie: nothing hides them)
 func _behind(m, p: Vector2) -> float:
-	return minf(0.0, (m.world.x + m.world.y - p.x - p.y) / 2.0) - 0.2
+	return minf(0.0, m.world.x + m.world.y - p.x - p.y) - 0.6
 
 
 func _hand_lands(m, k: float) -> void:
@@ -313,7 +321,7 @@ func _do(m, id: String, more := {}) -> void:
 		blows += 1
 	play(m, id, 0.0, w8)
 	_path = _struck_by(id)
-	fx.sign_on(_sign_of(_path))
+	fx.sign_on(_sign_of(_path), 1.0 if id == "swing" else 1.45)
 	snd("arm_up")
 
 
@@ -374,7 +382,8 @@ func _sign_of(P: Array) -> Array:
 			if near > 0.75:
 				continue
 			var luck := ArmFx.h1(i * 3.7 + sd, j * 9.1 - sd)
-			if luck > (0.97 if near < -0.3 else (0.86 if near < 0.0 else (0.34 if near < 0.35 else 0.12))) or not _stands_there(p):
+			# (what it strikes: its middle under the arm, or no farther from it than a hero's own width)
+			if luck > (0.98 if near < -0.1 else (0.95 if near < 0.2 else (0.36 if near < 0.42 else 0.11))) or not _stands_there(p):
 				continue
 			var much := clampf(0.55 - near * 1.1, 0.5, 1.0) if near < 0.0 else lerpf(0.5, 0.22, near / 0.75)
 			if thr:
@@ -430,7 +439,7 @@ func _run(m, dt: float, hero) -> void:
 	if not fx.sign_.is_empty():
 		fx.sign_t = t1
 		fx.sign_run = 1.25 * smoothstep(0.1, 0.66 * hit, t1)
-		fx.sign_hot = clampf((t1 - 0.14) / (hit - 0.16), 0.0, 1.0)
+		fx.sign_hot = pow(clampf((t1 - 0.14) / (hit - 0.16), 0.0, 1.0), 1.0 if swing else 0.7)
 		if t1 > hit + 0.7:
 			fx.sign_off()
 	_rakes(m, t1 > 0.12 and t1 < 0.53)
@@ -457,6 +466,20 @@ func _run(m, dt: float, hero) -> void:
 		_after(m, hero)
 
 
+## The great arm finds him.
+func _finds(m, hero, id: String, way_: Vector2) -> void:
+	var F: Dictionary = FORCE[id]
+	var n := log_.size()
+	last_force = {"blow": id, "from": hero.world, "hold": 0.0, "kick": float(F["kick"]), "throw": 0.0}
+	strike(m, hero, "arm", -1.0, way_.normalized() * float(F["throw"]))
+	hero.kick(float(F["kick"]))
+	if log_.size() > n and str(log_.back()[1]).begins_with("HIT"):
+		last_force["hold"] = float(F["hold"])
+		last_force["throw"] = float(F["throw"])
+		if m.mgr.fx != null and m.mgr.fx.has_method("hold_for"):
+			m.mgr.fx.hold_for(float(F["hold"]))
+
+
 func _swings(m, A: Dictionary, t0: float, t1: float, hero, at: Callable) -> void:
 	# (it strikes where it is, from the picture before to this one)
 	if not A.get("hit", false) and t1 >= float(K["SWING"]["goes"]) and t0 <= float(K["SWING"]["down"]):
@@ -469,7 +492,7 @@ func _swings(m, A: Dictionary, t0: float, t1: float, hero, at: Callable) -> void
 					A["hit"] = true
 					# (it takes him along the way it goes)
 					var out: Vector2 = (hero.world - m.world).normalized()
-					strike(m, hero, "arm", -1.0, (out + out.rotated(PI / 2.0)).normalized() * 1.4)
+					_finds(m, hero, "swing", out + out.rotated(PI / 2.0))
 	# (what it tears off the floor: from behind him round to where it is)
 	if t1 > float(K["SWING"]["goes"]) and t1 < 1.3:
 		var h := hand_at()
@@ -487,7 +510,7 @@ func _swings(m, A: Dictionary, t0: float, t1: float, hero, at: Callable) -> void
 		fx.sweep("sweep", m.world, float(A["a0"]) - 0.25, float(A["a1"]) + 0.12, r * 0.42, r, clampf((t1 - 0.72) / 0.06, 0.0, 1.0) * clampf((1.3 - t1) / 0.3, 0.0, 1.0))
 	if at.call(0.95):
 		var h := hand_at()
-		fx.bits(Vector2(h.x, h.y), 12, 70.0, 26.0, 0.3)
+		fx.bits(Vector2(h.x, h.y), 12, 70.0, 26.0, _behind(m, Vector2(h.x, h.y)))
 	if at.call(K["SWING"]["down"]):
 		var h := hand_at()
 		var p := Vector2(h.x, h.y)
@@ -495,7 +518,9 @@ func _swings(m, A: Dictionary, t0: float, t1: float, hero, at: Callable) -> void
 		snd("arm_blow")
 		hero.kick(4.0)
 		fx.press(p, 60.0, 1.0, 1.5)
-		fx.burst(p, 118.0, 50.0, 1.0, _behind(m, p), atan2(c.y * 2.0, c.x) + 0.7, 1.5)
+		# (thrown on ahead of it, the way it came; and out to all sides but his)
+		fx.burst(p, 146.0, 64.0, 1.1, _behind(m, p), atan2(c.y * 2.0, c.x) + 0.8, 1.3)
+		fx.burst(p, 128.0, 54.0, 0.7, _behind(m, p) - 0.2, atan2(c.y * 2.0, c.x), 2.3)
 		fx.bits(p, 14, 76.0, 32.0, _behind(m, p))
 		fx.cracks(p, 26.0, 74.0, 5, 1.4)
 	if at.call(K["SWING"]["caught"]):
@@ -511,7 +536,7 @@ func _throws(m, A: Dictionary, _t0: float, t1: float, hero, at: Callable) -> voi
 		var P: Array = _path[0]
 		var p: Vector2 = P[3] + (P[2] - P[3]) * 0.2
 		snd("slap")
-		hero.kick(7.0)
+		hero.kick(8.0)
 		var lies: float = float(K["THROW"]["lies"]) - hit
 		fx.crater(p, 62.0, lies + 0.9)
 		fx.burst(p, 160.0, 70.0, 1.0, _behind(m, p) - 0.3, -1.2, 1.75)
@@ -522,7 +547,7 @@ func _throws(m, A: Dictionary, _t0: float, t1: float, hero, at: Callable) -> voi
 		fx.fly(p, 9, 100.0, 44.0, _behind(m, p), atan2(o.y * 2.0, o.x), 1.9)
 		if _under(hero.world, P, true) < 0.12:
 			A["hit"] = true
-			strike(m, hero, "arm", -1.0, (hero.world - p).normalized() * 1.6 if hero.world.distance_to(p) > 0.1 else w8 * 1.6)
+			_finds(m, hero, "throw", hero.world - p if hero.world.distance_to(p) > 0.1 else w8)
 	if at.call(K["THROW"]["falls"]):
 		# (and he after it)
 		var b := on_floor(1.25, 0.0)
@@ -656,6 +681,7 @@ func _shade_ahead(m, S: Dictionary, n: int) -> void:
 	var hit: float = K["SWING"]["hit"] if swing else K["THROW"]["hit"]
 	if k <= 0.0 or act == null or float(act["t"]) >= hit:
 		fx.ahead.visible = false
+		fx.shade_on_flags(null, [], Vector2.ZERO, 0.0, Vector4.ZERO, 0.0)
 		return
 	var M := OneArm.move(gait)
 	var t: float = act["t"]
@@ -671,9 +697,11 @@ func _shade_ahead(m, S: Dictionary, n: int) -> void:
 	var at := on_floor(float(r[0]), float(r[1]))
 	var from_ := Iso.to_screen(org.x, org.y)
 	var out := (Iso.to_screen(w8.x, w8.y)).normalized()
-	fx.ahead.material.set_shader_parameter("race", Vector4(from_.x, from_.y, out.x, out.y))
+	var race := Vector4(from_.x, from_.y, out.x, out.y)
+	fx.ahead.material.set_shader_parameter("race", race)
 	fx.ahead.material.set_shader_parameter("ran", ran)
 	fx.shade_of(m.art._sheet(n), S["at"][j], Iso.to_screen(at.x, at.y), strong, fx.ahead)
+	fx.shade_on_flags(m.art._sheet(n), S["at"][j], Iso.to_screen(at.x, at.y), strong, race, ran)
 
 
 ## (the light that comes up in the joints lies on the stones round them: as long as its way is, so long is it lit)
@@ -687,8 +715,8 @@ func _sign_lights() -> void:
 			n[i] += 1
 	var h: float = fx.sign_hot
 	for i in 3:
-		if n[i] > 5:
-			fx.lamp(c[i] / n[i], 120.0 + 50.0 * h, 0.2 + 0.75 * h * h + 0.1 * sin(_clock * 37.0 + i * 2.0) * h, ArmFx.PINK.lerp(ArmFx.GOLD, clampf((h - 0.72) * 3.2, 0.0, 0.9)))
+		if n[i] > 3:
+			fx.lamp(c[i] / n[i], 120.0 + 50.0 * h, 0.2 + 0.8 * h * h + 0.1 * sin(_clock * 37.0 + i * 2.0) * h, ArmFx.PINK.lerp(ArmFx.GOLD, clampf((h - 0.72) * 3.2, 0.0, 0.9)))
 
 
 func died(m) -> void:

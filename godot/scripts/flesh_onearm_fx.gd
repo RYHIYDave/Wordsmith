@@ -65,9 +65,21 @@ uniform float now = 0.0;
 uniform float run_ = 0.0;
 uniform float heat = 0.0;
 uniform float blow = 0.0;
+// (how high they stand for it)
+uniform float strong = 1.0;
+// (the shade that races over them: its picture, where on it and how large, where on the floor, which of its eight; how dark; the way it runs and how far it has: SHADE. It lies on the stones:
+// what shines in the joints shines through it)
+uniform sampler2D shade : filter_nearest;
+uniform vec4 shade_part = vec4(0.0);
+uniform vec2 shade_at = vec2(0.0);
+uniform float shade_bit = 0.0;
+uniform float shade_k = 0.0;
+uniform vec4 race = vec4(0.0);
+uniform float ran = 9999.0;
 // (the others: how long they last, how dark it is under them)
 uniform float dur = 1.0;
 uniform float dark_ = 0.5;
+varying vec2 px;
 varying vec3 tint;
 varying float glow;
 varying float all_;
@@ -87,8 +99,8 @@ void vertex() {
 	vec2 tilt = vec2(0.0);
 	bool on = true;
 	if (how == 0) {
-		float much = COLOR.g, ran = run_ - COLOR.b, gone = blow - COLOR.a * 2.0;
-		on = ran > 0.0;
+		float much = COLOR.g, past = run_ - COLOR.b, gone = blow - COLOR.a * 2.0;
+		on = past > 0.0;
 		if (gone > 0.0) {
 			// (struck: up, over, and down)
 			float u = gone / (0.26 + 0.12 * own);
@@ -100,8 +112,8 @@ void vertex() {
 			th = 5.0;
 		} else {
 			// (the wave: up as the shade's edge reaches it, and back; later what stands shakes harder and harder. First a third of them stand up and the others hardly stir; toward the end it is most)
-			float r = clamp(ran / 0.06, 0.0, 1.0);
-			float hop = sin(PI * clamp(ran / 0.2, 0.0, 1.0)) * much;
+			float r = clamp(past / 0.06, 0.0, 1.0);
+			float hop = sin(PI * clamp(past / 0.2, 0.0, 1.0)) * much;
 			float gold = clamp((heat - 0.7) / 0.3, 0.0, 1.0);
 			float stands = smoothstep(0.56 - 0.4 * heat, 0.88 - 0.34 * heat, own) * much * r;
 			float k = stands * (0.4 + 0.6 * heat);
@@ -109,6 +121,8 @@ void vertex() {
 			tilt = vec2(cos(a), sin(a)) * (7.5 * k + 7.0 * hop * (0.4 + own)) + vec2(two - 0.5, own - 0.5) * 2.4 * r * much;
 			tilt += vec2(sin(now * 49.0 + two * 30.0), cos(now * 53.0 + own * 30.0)) * 2.2 * heat * heat * (0.25 + stands);
 			up = max(0.0, 11.0 * hop * (0.3 + 0.7 * own) + 7.0 * k + (0.7 + 1.6 * heat) * heat * abs(sin(now * 41.0 + own * 40.0)) * much);
+			up *= strong;
+			tilt *= strong;
 			// (it wells up here and there)
 			float well = 0.4 + 0.6 * h(floor(cell / 3.0) + 0.37);
 			shine = clamp((0.35 + 0.8 * heat + 0.5 * gold) * well + 0.5 * hop, 0.0, 1.0) * clamp(stands * 1.8 + hop + 0.3 * gold, 0.0, 1.0) * r;
@@ -160,6 +174,7 @@ void vertex() {
 		s = floor(s + 0.5);
 	}
 	VERTEX = on ? s : m;
+	px = VERTEX;
 	UV = clamp(from - floor(m / 512.0) * 512.0, vec2(0.5), vec2(511.5)) * TEXTURE_PIXEL_SIZE;
 }
 void fragment() {
@@ -168,7 +183,13 @@ void fragment() {
 	} else {
 		int n = int(texture(TEXTURE, UV).r * 255.0 + 0.5);
 		if (n == 0) discard;
-		COLOR = vec4(mix(min(texelFetch(tones, ivec2(n, 0), 0).rgb * tint, vec3(1.0)), hot, glow), 1.0);
+		vec3 c = min(texelFetch(tones, ivec2(n, 0), 0).rgb * tint, vec3(1.0));
+		vec2 l = floor(px - shade_at);
+		if (shade_k > 0.0 && l.x >= 0.0 && l.y >= 0.0 && l.x < shade_part.z && l.y < shade_part.w && dot(px - race.xy, race.zw) <= ran) {
+			int b = int(texelFetch(shade, ivec2(shade_part.xy + l), 0).r * 255.0 + 0.5);
+			if (((b >> int(shade_bit + 0.5)) & 1) == 1) c *= mix(vec3(1.0), vec3(0.42, 0.40, 0.50), shade_k);
+		}
+		COLOR = vec4(mix(c, hot, glow), 1.0);
 	}
 }
 """
@@ -236,7 +257,6 @@ func _init(p) -> void:
 			n.material = _mat(FLAG)
 		add_child(n)
 	loose = Node2D.new()
-	add_child(loose)
 	shade_ = Sprite2D.new()
 	ahead = Sprite2D.new()
 	for s in [ahead, shade_]:
@@ -244,7 +264,9 @@ func _init(p) -> void:
 		s.region_enabled = true
 		s.visible = false
 		s.material = _mat(SHADE)
-		add_child(s)
+	# (the shade to come lies under the flags that are loose already, and they know of it themselves: LOOSE)
+	for n in [ahead, loose, shade_]:
+		add_child(n)
 	copy_ = BackBufferCopy.new()
 	copy_.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
 	add_child(copy_)
@@ -347,6 +369,22 @@ func shade_of(tex: Texture2D, row: Array, at: Vector2, k := 1.0, s: Sprite2D = s
 	s.offset = -Vector2(row[4], row[5])
 	s.material.set_shader_parameter("bit", float(row[6]))
 	s.material.set_shader_parameter("k", k)
+
+
+## (the same shade on the flags that have come loose under it)
+func shade_on_flags(tex: Texture2D, row: Array, at: Vector2, k: float, race: Vector4, ran: float) -> void:
+	if _sign == null or not is_instance_valid(_sign):
+		return
+	var m: ShaderMaterial = _sign.material
+	m.set_shader_parameter("shade_k", k if tex != null else 0.0)
+	if tex == null:
+		return
+	m.set_shader_parameter("shade", tex)
+	m.set_shader_parameter("shade_part", Vector4(row[0], row[1], row[2], row[3]))
+	m.set_shader_parameter("shade_at", at - Vector2(row[4], row[5]))
+	m.set_shader_parameter("shade_bit", float(row[6]))
+	m.set_shader_parameter("race", race)
+	m.set_shader_parameter("ran", ran)
 
 
 # --- THE FLAGS OF THIS FLOOR ----------------------------------------------------------------------------------------------------------------------------------------
@@ -542,7 +580,7 @@ const GOLD := Color8(255, 196, 104)
 ## arm goes through them: each is flung up as it passes, and lies in its bed again. (LOOSE has how each moves.)
 var _sign: Node2D = null
 
-func sign_on(L: Array) -> void:
+func sign_on(L: Array, strong := 1.0) -> void:
 	sign_off()
 	sign_ = L
 	sign_run = 0.0
@@ -550,6 +588,7 @@ func sign_on(L: Array) -> void:
 	sign_t = 0.0
 	if not L.is_empty():
 		_sign = _loosen(L.map(func(q): return [Vector2i(q[0], q[1]), q[5], q[3], q[2], float(q[4]) / 2.0]), 0)
+		_sign.material.set_shader_parameter("strong", strong)
 		_sign_low()
 
 
