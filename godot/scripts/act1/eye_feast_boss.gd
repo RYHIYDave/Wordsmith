@@ -340,7 +340,7 @@ var _mixed := {}
 const SOFTER := {"step_stone": ["", -4.0], "step_water": ["", -4.0], "dodge": ["", -3.0], "lunge": ["", -3.0], "swing": ["", -3.0], "slam": ["", -6.0], "hit": ["", -2.0], "crit": ["", -3.0], "bleed_open": ["", -1.0], "monster_die": ["", -5.0], "amb_f10": ["", -5.0], "amb_f10_bog": ["", -5.0]}
 static var _late: Array = []
 ## (when in his drinking the great wave's lip begins to fall)
-const CREST := 7.5
+const CREST := 9.25
 
 
 static func says(sfx, name: String, db := 0.0, after := 0.0) -> void:

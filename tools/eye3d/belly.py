@@ -61,20 +61,20 @@ def gullets(out):
         for j in range(11): g=(j+.4*r.random())/11*2*np.pi; l=(24+20*r.random())*L_*1.25; d=np.array([-np.cos(g),-.28,-np.sin(g)]); b=np.array([np.cos(g)*(hole+.34),-.18,np.sin(g)*(hole+.34)*.86]); v,t,k=geo.tooth(dict(seed=j+3,d=d/np.linalg.norm(d),c=np.array([0,-.3,0]),len=l,r=.12,broken=j%5==2,p=b,old=.5)); P.append(('bone',v@AX().T,t,dict(pt=np.full(len(v),.5))))
         for j in range(5): b=np.array([(j-2)*.55,-.35,-(hole+.55)*.80]); P.append(('slime',)+wood([b,b+(0,0,-.5-.5*r.random())],[.05,.03,.03,.06,.01],1.,j,8,split=0.)[1:])
         Q=Things().put(P); save(out,f'gullet{i}',Q,None); Q.away()
-PEELS=13
+PEELS=14
 def wellm(): N,P=base('we'); return fin(N,32.,N.m2('ADD',N.m2('MULTIPLY',ce(N,N.noise(P,2.2,4)),.35),-1.0))
 KIND['well']=wellm
 def ends(out):
     """HIS EYE TEARS: 0 to 2 the slit gapes and tears on down through the white; then THE IRIS IS GONE: a round torn hole where it was, a few fibres of its gold round the rim, the
     white standing left and right of it, brown gold within, what is in it brimming over its lower edge (act1/eye_feast_gush.gdshader pours it). 6 to 11 its lids, slack, sink to half.
-    12 is for the dead tongue: THE LIDS ARE SHUT, one long line bowed down, sunken, for nothing is behind it; a thread out of its corner. Never a black slit: that is a mouth"""
+    12 and 13 are for the dead tongue: they sink to, and THE LIDS ARE SHUT, one long line bowed down, sunken, for nothing is behind it; a thread out of its corner. Never a black slit: that is a mouth"""
     for i in range(PEELS):
         if have(out,f'peel{i:02d}'): continue
-        L=[1.22,1.25,1.25,1.25,1.25,1.25,1.22,1.15,1.05,.93,.79,.66,.10][i]; slack=[0,0,0,.05,.10,.16,.26,.38,.50,.62,.72,.80,1.][i]; v0,t0,e0=EY.lids(L); pt0=pointy(v0,t0)[0]; M=EY.facing(0,.2); Q=Things(); sk=meat(); em=eyem(); R3=np.array([1.62,1.0,1.02]); shut=i==12
+        L=[1.22,1.25,1.25,1.25,1.25,1.25,1.22,1.15,1.05,.93,.79,.66,.36,.10][i]; slack=[0,0,0,.05,.10,.16,.26,.38,.50,.62,.72,.80,.90,1.][i]; v0,t0,e0=EY.lids(L); pt0=pointy(v0,t0)[0]; M=EY.facing(0,.2); Q=Things(); sk=meat(); em=eyem(); R3=np.array([1.62,1.0,1.02]); shut=i==13
         def fall(P):          # (nothing holds it up: its upper lid hangs heavier in the middle, its outer ends sink, it creases; shut, it has sunk in)
             P=P.copy(); x,y,z=P[...,0].copy(),P[...,1].copy(),P[...,2].copy(); up=np.clip((y+.1)/.9,0,1); w=fbm(np.stack([x*1.2,z*1.2,0*x+2],-1).astype(F),2); cr=ridge(np.stack([x*.45+.4*w,y*2.7+.55*x*x,0*x],-1).astype(F),2); front=np.clip((z+.1)/.6,0,1)
-            P[...,1]=y-slack*(.10*np.abs(x)**1.3*.55+up*(.10*np.exp(-((x-.3)/.8)**2)+.10*w))+.0; P[...,2]=z+(0. if shut else slack)*front*(.34*(cr-.5)*np.clip(np.abs(y)-.12,0,.5)*2)
-            if shut: P[...,1]=(y-.02)*.96-.46*(1-(x/1.75)**2)*np.clip(1-np.where(y>0,y/1.4,-y/.95),0,1); P[...,2]=z-.30*np.exp(-((x/1.2)**2+((y-.30)/.30)**2))*front
+            P[...,1]=y-slack*(.10*np.abs(x)**1.3*.55+up*(.10*np.exp(-((x-.3)/.8)**2)+.10*w))+.0; P[...,2]=z+slack*front*(.34*(cr-.5)*np.clip(np.abs(y)-.12,0,.5)*2)
+            if shut: P[...,1]-=.24*(1-(x/1.75)**2)*np.clip(1-np.where(y>0,y/.95,-y/.95),0,1); P[...,2]-=.20*np.exp(-((x/1.2)**2+((y-.22)/.26)**2))*front
             return P
         if i<3:
             gape=[.12,.17,.24][i]; down=[.10,.45,1.][i]
@@ -86,21 +86,19 @@ def ends(out):
         elif not shut:          # (the white, whole, and in its middle the hole)
             g_=np.linspace(0,2*np.pi,720,endpoint=False); c2=np.stack([np.cos(g_)*3,np.sin(g_)*3,0*g_+4],-1).astype(F); tuft=np.zeros_like(g_)
             for a0,wd,ln in ((.35,.07,.20),(.95,.05,.13),(1.75,.09,.24),(2.35,.05,.15),(2.95,.08,.19),(3.75,.06,.12),(5.55,.07,.16),(6.05,.05,.11)): d=np.abs((g_-a0+np.pi)%(2*np.pi)-np.pi); tuft=np.maximum(tuft,ln*np.clip(1-d/wd,0,1)**1.3)
-            rh=[.44,.50,.53,.54,.54,.54,.54,.54,.54][i-3]+.11*fbm(c2,3)+.05*np.clip(-np.sin(g_),0,1)**4-tuft; nr=90; u=np.linspace(0,1,nr); rr=rh[:,None]+(1.60-rh[:,None])*u[None]**1.5; gg=np.repeat(g_[:,None],nr,1); X_=np.cos(gg)*rr; Y_=np.sin(gg)*rr; el=np.minimum((X_/R3[0])**2+(Y_/R3[1])**2,.998); over=np.maximum(np.sqrt((X_/R3[0])**2+(Y_/R3[1])**2)/.999,1); X_,Y_=X_/over,Y_/over; Z_=R3[2]*np.sqrt(1-el); rest=np.stack([X_,Y_,Z_],-1)
+            rh=[.44,.50,.53,.54,.54,.54,.54,.54,.54,.54][i-3]+.11*fbm(c2,3)+.05*np.clip(-np.sin(g_),0,1)**4-tuft; nr=90; u=np.linspace(0,1,nr); rr=rh[:,None]+(1.60-rh[:,None])*u[None]**1.5; gg=np.repeat(g_[:,None],nr,1); X_=np.cos(gg)*rr; Y_=np.sin(gg)*rr; el=np.minimum((X_/R3[0])**2+(Y_/R3[1])**2,.998); over=np.maximum(np.sqrt((X_/R3[0])**2+(Y_/R3[1])**2)/.999,1); X_,Y_=X_/over,Y_/over; Z_=R3[2]*np.sqrt(1-el); rest=np.stack([X_,Y_,Z_],-1)
             P=rest.copy(); near=np.exp(-(rr-rh[:,None])/.09); curl=near*(-.16-.10*np.sin(gg*5+1)+.9*tuft[:,None]*np.sin(gg*9)); P[...,2]+=curl; P[...,2]*=1-.06*slack; P[...,1]-=.05*slack
             k=np.arange(720*nr).reshape(720,nr); k2=np.roll(k,-1,0); q=np.stack([k[:,:-1],k[:,1:],k2[:,1:],k2[:,:-1]],-1).reshape(-1,4); T_=np.vstack([q[:,[0,1,2]],q[:,[0,2,3]]]); Q.o.append(rested(add_mesh('white',P.reshape(-1,3)@M.T,T_,em,dict(slit=np.zeros(720*nr))),rest.reshape(-1,3)))
             A,B_=np.meshgrid(np.linspace(0,2*np.pi,120),np.linspace(0,1,50),indexing='ij'); r_=.74*B_; deep=.80*np.sqrt(np.clip(1-B_**2.2,0,1)); In=np.stack([np.cos(A)*r_,np.sin(A)*r_,.86*np.sqrt(np.clip(1-(r_/1.25)**2,0,1))-deep],-1)+.05*fbm(np.stack([np.cos(A)*r_*4,np.sin(A)*r_*4,0*A+3],-1).astype(F),3)[...,None]; Q.put([surf(In@M.T,'well')])
-            lv=[-.02,.02,-.02,-.12,-.22,-.30,-.38,-.44,-.48][i-3]; gx,gz=np.meshgrid(np.linspace(-.66,.66,60),np.linspace(-.2,.98,40),indexing='ij'); hh=np.sqrt(np.clip(.66**2-lv*lv,0,1)); Q.put([surf(np.stack([gx*hh/.66,lv+.02*np.sin(gx*9+gz*5)-.05*np.clip(gz-.6,0,1),gz],-1)@M.T,'amber')])          # (it still stands in it, level, and brims over)
-            if i>=6: l_=[.45,.60,.75,.9,1.0,1.05][i-6]; ro_=[.20,.15,.115,.09,.07,.055][i-6]; y0=np.array([.04,-.50,1.0+.22*slack]); y1=np.array([.05,-.98,1.13+.32*slack]); Q.put([('amber',)+wood(np.array([(.03,lv,.72),y0,(y0+y1)/2+(0,.03,.10),y1,y1+(.02,-.4*l_,.02),y1+(.0,-.8*l_,.03),y1+(.03,-l_,.03)])@M.T,[ro_*1.3,ro_*1.15,ro_,ro_*.8,ro_*.55,ro_*.5,ro_*.9,ro_*.4],1.,3,10,split=0.)[1:]])
+            lv=[-.02,.02,-.02,-.12,-.22,-.30,-.38,-.44,-.48,-.5][i-3]; gx,gz=np.meshgrid(np.linspace(-.66,.66,60),np.linspace(-.2,.98,40),indexing='ij'); hh=np.sqrt(np.clip(.66**2-lv*lv,0,1)); Q.put([surf(np.stack([gx*hh/.66,lv+.02*np.sin(gx*9+gz*5)-.05*np.clip(gz-.6,0,1),gz],-1)@M.T,'amber')])          # (it still stands in it, level, and brims over)
+            if i>=6: l_=[.45,.60,.75,.9,1.0,1.05,1.08][i-6]; ro_=[.20,.15,.115,.09,.07,.055,.05][i-6]; y0=np.array([.04,-.50,1.0+.22*slack]); y1=np.array([.05,-.98,1.13+.32*slack]); Q.put([('amber',)+wood(np.array([(.03,lv,.72),y0,(y0+y1)/2+(0,.03,.10),y1,y1+(.02,-.4*l_,.02),y1+(.0,-.8*l_,.03),y1+(.03,-l_,.03)])@M.T,[ro_*1.3,ro_*1.15,ro_,ro_*.8,ro_*.55,ro_*.5,ro_*.9,ro_*.4],1.,3,10,split=0.)[1:]])
         lv_=v0*(1,1,1-.06*slack)
-        if shut:          # (the folds of the heavy upper lid follow the line)
-            al=lv_[:,1]+.02; fold=sum(a_*np.exp(-((al-c_-.05*lv_[:,0]**2*0)/s_)**2) for c_,s_,a_ in ((.20,.10,.10),(.50,.10,.10)))-sum(a_*np.exp(-((al-c_)/.035)**2) for c_,a_ in ((.345,.12),(.66,.08))); lv_=lv_+np.stack([0*al,0*al,fold*np.clip(1-(lv_[:,0]/1.9)**2,0,1)*(lv_[:,2]>.1)],1)
         P=fall(lv_); sl_=EY.slit(v0[:,0],v0[:,1],L); wall_=(np.abs(v0[:,0])<.95)&((sl_<-.06)|(v0[:,2]<.55)&(sl_<.02))&(not shut and i>2); tk=t0[~wall_[t0].any(1)]          # (what the lids have behind the ball)
-        s_=rested(add_mesh('lids',P@M.T,tk,sk,dict(lid=np.ones(len(v0)),edge=np.clip(1-np.abs(sl_-.03)/.075,0,1)*(v0[:,2]>.2)*(v0[:,1]<-.03) if shut else e0,pt=pointy(P,t0)[0] if shut else pt0)),v0+(0,1.2,8.7)); Q.o.append(s_)
+        s_=rested(add_mesh('lids',P@M.T,tk,sk,dict(lid=np.ones(len(v0)),edge=np.clip(1-np.abs(sl_-.05)/.13,0,1)*(v0[:,2]>.2)*(v0[:,1]<-.02) if shut else e0,pt=pointy(P,t0)[0] if shut else pt0)),v0+(0,1.2,8.7)); Q.o.append(s_)
         if shut:          # (one line, dark, wet; and out of its corner the last of it)
-            x=np.linspace(-1.62,1.62,60); from scipy.spatial import cKDTree; f_=P[(P[:,2]>.0)]; K=cKDTree(f_[:,:2]); yl=(-.02)*.96-.46*(1-(x/1.75)**2); zl=np.array([f_[j,2].max() for j in K.query_ball_point(np.stack([x,yl],1),.07)]); from scipy import ndimage as ni; ln_=np.stack([x,yl,ni.gaussian_filter1d(zl,2)+.012],1); Q.put([('dark',)+wood(ln_@M.T,[.010,.026,.034,.034,.026,.010],1.,3,7,split=0.)[1:]])
+            x=np.linspace(-1.62,1.62,60); from scipy.spatial import cKDTree; f_=P[(P[:,2]>.0)]; K=cKDTree(f_[:,:2]); yl=fall(np.stack([x,0*x-.01,0*x+1.1],1))[:,1]; zl=np.array([f_[j,2].max() for j in K.query_ball_point(np.stack([x,yl],1),.07)]); from scipy import ndimage as ni; ln_=np.stack([x,yl,ni.gaussian_filter1d(zl,2)+.012],1); Q.put([('dark',)+wood(ln_@M.T,[.008,.018,.024,.024,.018,.008],1.,3,7,split=0.)[1:]])
             c_=ln_[52]; g=np.linspace(0,1,12)[:,None]; Q.put([('amber',)+wood((c_+(0,-.01,.03)+g*np.array([.05,-1.05,.12])+np.sin(g*2.6)*np.array([.04,0,.10]))@M.T,[.050,.045,.034,.028,.026,.032,.070,.035],1.,3,9,split=0.)[1:]])
-        sv,st_=EY.stub(); st_=st_[(sv[st_][:,:,2]<-.45).all(1)]; shut or Q.o.append(rested(add_mesh('stub',sv,st_,sk,dict(lid=np.zeros(len(sv)),edge=np.zeros(len(sv)),pt=np.full(len(sv),.5))),sv+(3,0,0))); (av,at_),(bv,bt)=EY.hung(lambda p:M@fall(np.asarray(p,float).reshape(1,3))[0],7); shut or Q.put([('raw',av,at_,dict(pt=np.full(len(av),.5)))]); save(out,f'peel{i:02d}',Q,None if shut else (M[:,2]*2.6+(0,0,-.35))*np.array([1,1,1.])); Q.away()
+        sv,st_=EY.stub(); st_=st_[(sv[st_][:,:,2]<-.45).all(1)]; Q.o.append(rested(add_mesh('stub',sv,st_,sk,dict(lid=np.zeros(len(sv)),edge=np.zeros(len(sv)),pt=np.full(len(sv),.5))),sv+(3,0,0))); (av,at_),(bv,bt)=EY.hung(lambda p:M@fall(np.asarray(p,float).reshape(1,3))[0],7); Q.put([('raw',av,at_,dict(pt=np.full(len(av),.5)))]); save(out,f'peel{i:02d}',Q,(M[:,2]*2.6+(0,0,-.35))*np.array([1,1,1.])); Q.away()
 W=dict(room=room,gullet=gullets,ends=ends)
 if __name__=='__main__':
     for g in sys.argv[2:] or W: W[g](sys.argv[1])

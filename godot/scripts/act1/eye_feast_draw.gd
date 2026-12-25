@@ -2521,4 +2521,4 @@ static func _melts(f, dt: float) -> void:
 		_tongue(way[6], root, 0.0, 0.0, 0.0, 26.0, "tongue", false, way, 0.70, 1.0)
 		var eye_: Vector3 = way[6] + Vector3(0.0, 13.0, 12.0)
 		if eye_.y > SEA - 40.0:
-			put("great", "peel", 11 if e < 0.42 else 12, eye_, eye_.z + 60.0)
+			put("great", "peel", 11 if e < 0.66 else (12 if e < 0.80 else 13), eye_, eye_.z + 60.0)
