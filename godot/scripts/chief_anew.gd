@@ -242,28 +242,34 @@ static var _up := 0.0
 const TALL := {"slam": [0.36, 0.98, 400.0], "rush": [1.5, 1.8, 282.0]}
 
 
-## HIS FACE STAYS IN THE PICTURE while he is in the air or at his full height: how far up it goes with him (the hero lower in it, never down to the buttons), as much as his
-## head needs from where he stands, and gently back. Nothing for one far from him.
+## HE IS IN THE PICTURE WHOLE, his antlers and the tree over his head too, wherever the hero stands: the picture goes up with him as far as his height needs (the hero lower in it,
+## never down to the buttons: LIFT), and where that is not enough it goes back (never more than BACK), and gently home. Nothing while he sleeps, and for one far from him.
+const LIFT := 190.0
+const BACK := 0.76
 static func look_up(h, dt: float) -> float:
 	if not CHIEF_ANEW:
 		return 0.0
 	var need := 0.0
 	var pace := 150.0
-	if _him != null and is_instance_valid(_him) and not _him.dead and _him.get("cine") == null and h.world.distance_to(_him.world) < 9.0:
-		var low: float = (h.global_position.y - 24.0 - h.get_viewport_rect().size.y / 2.0) - _him.global_position.y
-		# (as he only stands over the hero, near: his antlers and his name under the screen's edge, slowly)
-		if h.world.distance_to(_him.world) < 5.0:
-			need = clampf(low + 262.0, 0.0, 120.0)
-		# (at the wood's edge with a tree over his head: he and it)
+	if _him != null and is_instance_valid(_him) and not _him.dead and _him.get("cine") == null and _him.state != "sleep" and not _him.waits and h.world.distance_to(_him.world) < 14.0:
+		var half: Vector2 = h.get_viewport_rect().size / 2.0
+		# (how far his feet are over the picture's upper edge, as it stands with the hero in its middle)
+		var low: float = (h.global_position.y - 24.0 - half.y) - _him.global_position.y
+		var tall := 262.0
 		if _him._list == "uproot":
-			need = maxf(need, clampf(low + 340.0, 0.0, 200.0))
+			tall = 340.0
 			pace = 300.0
 		if TALL.has(_him._list) and _him.h2 != null and _him.h2.act != null:
 			var t: float = _him.h2.act["t"]
 			var T: Array = TALL[_him._list]
 			pace = 420.0
 			if t > float(T[0]) and t < float(T[1]):
-				need = maxf(need, clampf(low + float(T[2]), 0.0, 165.0))
+				tall = float(T[2])
 				pace = 760.0
+		need = clampf(low + tall, 0.0, LIFT)
+		var over: float = maxf(low + tall - LIFT, 0.0)
+		var beside: float = maxf(absf(_him.global_position.x - h.global_position.x) + 150.0 - half.x, 0.0)
+		if over > 0.0 or beside > 0.0:
+			h.look_zoom_want = maxf(BACK, minf(half.y / (half.y + over), half.x / (half.x + beside)))
 	_up = move_toward(_up, need, dt * pace)
 	return _up

@@ -38,10 +38,10 @@ export function hillSolid(roll: number, squash = 0): Solid7 {
 }
 
 /** A TREE of the wood's edge (pinewood_anew.ts pine: skirts of boughs one over another, each cut in points that hang lower at their tips), in the
- *  colours that wood has round his camp (pinewood_anew.ts DARKPINE): its root ball about `base`, its crown along `d`; `L` long; `shed` how much of its needles is gone. In whatever solid it is put. */
+ *  colours that wood has round his camp (pinewood_anew.ts DARKPINE), lighter by a tone, or it is lost against it: its root ball about `base`, its crown along `d`; `L` long; `shed` how much of its needles is gone. In whatever solid it is put. */
 export function pineInto(b: Solid7, M: Mats, base: V3, d0: V3, L = 118, shed = 0, snapped = false): void {
   const d = norm(d0), x = norm(cross(d, Math.abs(d[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0])), y = cross(d, x), P = (a: number, r: number, k: number): V3 => at3(at3(at3(base, d, k), x, Math.cos(a) * r), y, Math.sin(a) * r);
-  const bough = b.stuff({ ramp: ramp7('#0f2230', '#152f38', '#1d4240', '#2b5e42', '#407a46', '#649650', '#9ab464'), gain: 1.5, lift: -0.02 });
+  const bough = b.stuff({ ramp: ramp7('#12283a', '#1a3c40', '#285a44', '#40804a', '#62a252', '#90be60', '#c8dc86'), gain: 1.5, lift: -0.02 });
   const bark = b.stuff({ ramp: ramp7('#1c1428', '#302234', '#4a3038', '#6a4440', '#86583e', '#a87a56', '#d0a67c'), gain: 1.5, lift: 0.02, paint: (u, v) => (hash(Math.floor(v * 9), Math.floor(u * 14), 16) < 0.3 ? -1 : 0) });
   const soil = b.stuff({ ramp: ramp7('#1e1426', '#33232f', '#4a3236', '#664a40', '#80604a', '#9c7c56', '#c2a274'), gain: 1.5, paint: (u, v) => (hash(Math.floor(u * 9), Math.floor(v * 30), 81) > 0.76 ? 1 : 0) });
   b.loft('ptrunk', bark, along([row(at3(base, d, -4), 6.8), row(at3(base, d, 6), 5), row(at3(base, d, L * 0.5), 3.2), row(at3(base, d, L * 0.96), 0.5)], x, 7), { cap: [true, true] });

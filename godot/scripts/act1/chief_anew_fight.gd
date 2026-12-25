@@ -996,10 +996,9 @@ func sign_of_swipe() -> Array:
 		return []
 	var t: float = W.act["t"]
 	var way := 1.0 if other else -1.0
+	# (as he draws back; gone as the blow begins: then the tree itself is there)
 	if t < float(SWIPE["from"]):
 		return [-84.0 * way, t / float(SWIPE["from"])]
-	if t < float(SWIPE["to"]):
-		return [lerpf(-84.0, 84.0, (t - float(SWIPE["from"])) / (float(SWIPE["to"]) - float(SWIPE["from"]))) * way, 1.0]
 	return []
 
 
@@ -1394,14 +1393,17 @@ class Painted extends Node2D:
 			Marks._poly(self, PackedVector2Array([_p(at + u * 0.2 - side), _p(at + bend - side * 1.5), _p(at + u * far * 1.25), _p(at + bend + side * 1.5), _p(at + u * 0.2 + side)]), Marks.DEEP)
 
 	## THE SHADOW OF A TREE COMING DOWN, in its own shape: its root ball, its trunk, its boughs to the tip; darker and smaller as it nears, its rim burning at the last.
+	## (its roots, its trunk, four skirts of boughs, its tip: along it, to its side, tiles; one side, and the other not quite like it)
+	const OUT := [[-2.3, 0.12], [-2.75, 0.3], [-2.35, 0.42], [-2.5, 0.78], [-1.95, 0.5], [-1.6, 0.14], [-1.05, 0.15], [-1.2, 1.05], [-0.45, 0.5], [-0.5, 0.92], [0.25, 0.4], [0.2, 0.74], [0.9, 0.28], [0.9, 0.54], [1.6, 0.16], [1.65, 0.3], [2.5, 0.0]]
+	const BACK := [[1.75, 0.26], [1.5, 0.18], [1.0, 0.5], [0.8, 0.3], [0.3, 0.8], [0.1, 0.42], [-0.4, 0.86], [-0.6, 0.52], [-1.1, 1.0], [-1.0, 0.16], [-1.6, 0.14], [-1.9, 0.6], [-2.4, 0.72], [-2.3, 0.36], [-2.8, 0.34]]
 	func _shade(at: Vector2, d: Vector2, k: float) -> void:
 		var col := Color(Marks.DEEP, 0.2 + 0.5 * k)
 		var o := Vector2(-d.y, d.x)
 		var z := 1.5 - 0.5 * k
 		var v := PackedVector2Array()
-		for q in [[-2.4, 0.15], [-2.5, 0.6], [-1.9, 0.5], [-1.6, 0.16], [-0.9, 0.18], [-0.7, 0.95], [0.1, 0.62], [0.2, 0.78], [1.0, 0.42], [1.1, 0.54], [2.4, 0.0]]:
+		for q in OUT:
 			v.append(_p(at + d * q[0] * (0.8 + 0.2 * z) + o * q[1] * z))
-		for q in [[1.1, 0.54], [1.0, 0.42], [0.2, 0.78], [0.1, 0.62], [-0.7, 0.95], [-0.9, 0.18], [-1.6, 0.16], [-1.9, 0.5], [-2.5, 0.6], [-2.4, 0.15]]:
+		for q in BACK:
 			v.append(_p(at + d * q[0] * (0.8 + 0.2 * z) - o * q[1] * z))
 		Marks._poly(self, v, col)
 		# (its rim: the enemy's pink as it leaves his hands, gold as it comes down)

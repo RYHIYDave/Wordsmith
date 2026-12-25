@@ -239,7 +239,7 @@ static func _ring(c: CanvasItem, p: Dictionary, cf: float, cl: float, r: float, 
 static func _shade(c: CanvasItem, p: Dictionary, f0: float, f1: float, l: float, body: float, root: float, k: float) -> void:
 	if k <= 0.02:
 		return
-	var col := Color(DEEP, 0.4 + 0.45 * k)
+	var col := Color(DEEP, 0.32 + 0.33 * k)
 	var wide := 1.35 - 0.35 * k
 	var v := PackedVector2Array()
 	# (one outline: round his bulk, along the bole, round the roots, back)
@@ -304,7 +304,7 @@ static func path(c: CanvasItem, at: Vector2, way: Vector2, long: float, half: fl
 		_lane(c, {"x": at.x, "y": at.y, "way": way}, 0.0, long * WC.TILE3 / WC.CK, 0.0, half * WC.TILE3 / WC.CK, k, 6.0)
 
 
-## THE SHADOW OF HIS TREE before the swipe and under it: from his fist out to its roots, `deg` round from where he faces (his left above 0), as long as he reaches; `k` 0 to 1.
+## THE SHADOW OF HIS TREE before the swipe: from his fist out to its roots, `deg` round from where he faces (his left above 0), as long as he reaches; `k` 0 to 1.
 static func club_shade(c: CanvasItem, at: Vector2, face: Vector2, deg: float, long: float, k: float) -> void:
 	var u := face.rotated(-deg_to_rad(deg))
 	var o := u.orthogonal()

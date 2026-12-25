@@ -17,6 +17,7 @@ extends RefCounted
 
 const Iso := preload("res://scripts/iso.gd")
 const Anew := preload("res://scripts/anew.gd")
+const Chained := preload("res://scripts/chained.gd")
 const Save := preload("res://scripts/save.gd")
 const WC := preload("res://scripts/act1/warchief.gd")
 const Arrival := preload("res://scripts/arrival.gd")
@@ -85,6 +86,9 @@ func _bare() -> void:
 		n.visible = false
 	h.bar_off = true
 	M.fx.floaters.clear()
+	for n in M._monsters.stands.get_children():
+		if n is Chained.Word:
+			n.visible = false
 	if is_instance_valid(boss):
 		boss.set_meta("own_ring", true)
 		if boss._over != null:
