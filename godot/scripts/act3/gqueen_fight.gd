@@ -10,7 +10,7 @@
 ##   THE QUEEN'S MOVE (`line`, `fly`, `land`): along the squares of her floor, straight or slanting, as the queen on the board. Her line is hers from
 ##     TURN seconds in; its squares freeze one after another, and she is over them in a blink. Off her lines (a knight's leap away) she has none
 ##     to him, and glides a step first. The ice stays a while.
-##   HER PIECES (`point`): three pawns of glass, one square apart, on the files beside his. Square by square they come at him, each coming down so hard
+##   HER PIECES (`point`): five pawns of glass in a row, square by square, as on the page. One after another, never more than two at once, they come at him, each coming down so hard
 ##     that the square cracks; one he has got behind comes back after him. It strikes only slantwise: it leans back, and goes over onto the square beside the one before it. Straight before it
 ##     he is safe and it is stuck. Two blows break one; so does she, if she flies through it. One that gets across becomes a second queen, once a fight.
 ##   THE RING OF MIRRORS (`into`, `inring`, `falls`): she walks into a glass; six rise round him, she in each. A mirror shows him as well: where he is
@@ -34,7 +34,7 @@ static var _hems := {}
 const RK := {"long": 1.2, "go": 0.67, "hit": 0.74, "reach": 2.6, "half": 0.7, "lunge": 1.15, "over": 0.16, "at": 1.0, "more": 3.4}
 const LN := {"long": 0.95, "go": 0.86, "turn": 0.29, "each": 0.055, "past": 2, "most": 9, "least": 3, "speed": 26.0, "ahead": 0.6, "glide": 0.46}
 const TG := {"long": 2.7, "back": 0.7, "soft": 1.75, "more": 0.5, "tear": 4}
-const PT := {"long": 1.15, "at": 0.5, "off": [-1, 1, 3], "ahead": 2}
+const PT := {"long": 1.15, "at": 0.5, "off": [-2, -1, 0, 1, 2], "ahead": 2}
 const IN := {"long": 0.95, "go": 0.4, "step": 1.0}
 const LS := {"long": 1.3, "go": 0.56, "stop": 0.82, "from": 150.0, "a": 95.0, "lag": 0.012, "to": 1.6, "most": 1.4}
 const SN := {"long": 4.0, "up": 0.75, "throws": 1.75, "down": 3.4}
@@ -44,7 +44,7 @@ const FACTS := [
 	{"id": "gqueen:fly", "clip": "fly", "long": 0.6, "hit": 0.0, "dmg": 0.92, "cooldown": 0.0, "first": 0.0, "after": 0.0, "near": 0.0, "far": 999.0, "forced": true},
 	{"id": "gqueen:land", "clip": "land", "long": 0.8, "hit": 0.0, "dmg": 0.0, "cooldown": 0.0, "first": 0.0, "after": 0.1, "near": 0.0, "far": 999.0, "forced": true},
 	{"id": "gqueen:tug", "clip": "tug", "long": 2.7, "hit": 0.13, "dmg": 0.0, "cooldown": 0.0, "first": 0.0, "after": 0.1, "near": 0.0, "far": 999.0, "forced": true},
-	{"id": "gqueen:point", "clip": "point", "long": 1.15, "hit": 0.5, "dmg": 0.8, "cooldown": 24.0, "first": 7.0, "after": 0.05, "near": 0.0, "far": 11.0},
+	{"id": "gqueen:point", "clip": "point", "long": 1.15, "hit": 0.5, "dmg": 0.48, "cooldown": 24.0, "first": 7.0, "after": 0.05, "near": 0.0, "far": 11.0},
 	{"id": "gqueen:into", "clip": "into", "long": 0.95, "hit": 0.4, "dmg": 0.0, "cooldown": 34.0, "first": 24.0, "after": 0.0, "near": 0.0, "far": 11.0},
 	{"id": "gqueen:inring", "clip": "into", "long": 6.4, "hit": 6.0, "dmg": 0.0, "cooldown": 0.0, "first": 0.0, "after": 0.0, "near": 0.0, "far": 999.0, "forced": true},
 	{"id": "gqueen:falls", "clip": "falls", "long": 3.1, "hit": 0.3, "dmg": 0.0, "cooldown": 0.0, "first": 0.0, "after": 0.1, "near": 0.0, "far": 999.0, "forced": true},
@@ -349,7 +349,7 @@ func can(m, a: Dictionary, _dist: float, _los: bool) -> bool:
 		"gqueen:line":
 			return not _best_line(m, m.mgr.hero.world, 0.6).is_empty()
 		"gqueen:point":
-			return FM.rows(m, m.mgr.hero.world).size() >= 2 and not FM.any(m, "gqueen:f_pawn")
+			return FM.rows(m, m.mgr.hero.world).size() >= 3 and not FM.any(m, "gqueen:f_pawn")
 		"gqueen:into", "gqueen:place":
 			return not FM.any(m, "gqueen:f_ring") and not FM.any(m, "gqueen:f_sun")
 	return true
@@ -668,8 +668,11 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 					hero.kick(3.0)
 		"gqueen:point":
 			if crossed(t0, t1, PT["at"]):
+				var at := 0
 				for q in _marks().rows(m, hero.world):
-					peril(m, "gqueen:f_pawn", Vector2(q[0]) + Vector2(0.5, 0.5), hers(m, "pawn", {"dur": 1e9, "dmg": m._roll() * float(a["dmg"]), "sq": q[0], "way": q[1], "st": "rise", "s": 0.0, "life": 3, "steps": 0,
+					# (they rise one after another along their row)
+					at += 1
+					peril(m, "gqueen:f_pawn", Vector2(q[0]) + Vector2(0.5, 0.5), hers(m, "pawn", {"dur": 1e9, "dmg": m._roll() * float(a["dmg"]), "sq": q[0], "way": q[1], "st": "rise", "s": -0.07 * (at - 1), "life": 3, "steps": 0,
 						"struck": -9.0, "cracks": [], "side": 0}))
 				heard(m, "gqueen_glass_in", 0.6)
 		"gqueen:line":

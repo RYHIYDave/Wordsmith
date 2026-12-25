@@ -55,7 +55,8 @@ static func glassy() -> ShaderMaterial:
 	return G.All.ink(_glassy)
 
 
-## A STANDING GLASS: `tag` which way it stands. Its silver, what is seen in it, the light lying over it, and its cracks; or, `gone`, what teeth are left.
+## A STANDING GLASS: `tag` which way it stands. Its silver, what is seen in it, the light lying over it, and its cracks; or, `gone`, the board behind it with what wedges are left
+## in the frame (`brk`: which of five breaks; the great one has its own), and the rest of it on the floor before it.
 class Pane extends Node2D:
 	const T := preload("res://scripts/act3/gqueen_things.gd")
 	const Iso2 := preload("res://scripts/iso.gd")
@@ -73,11 +74,14 @@ class Pane extends Node2D:
 	var _glow := 0.0
 	var _rings := -1.0
 	var gone := false
+	var brk := 0
+	var heap: Sprite2D
 	var hero = null
 	var _thin := 1.0
 
-	func set_up(P, at: Vector2, tag_: String) -> Pane:
+	func set_up(P, at: Vector2, tag_: String, brk_ := 0) -> Pane:
 		tag = tag_
+		brk = brk_ % 5 if tag_ in ["p", "n"] else 0
 		hero = P.hero
 		w = at
 		P.stands.add_child(self)
@@ -105,7 +109,13 @@ class Pane extends Node2D:
 	## `k` risen so far; `cr` 0, 1, 2 cracked; `lit` how bright it stands; `shake` dots it trembles.
 	func show_it(k: float, cr: int, lit := 0.0, shake := 0.0) -> void:
 		visible = k > 0.02
-		T.wear(frame, ("gone_" if gone else "frame_") + tag, k)
+		T.wear(frame, ("gone%d_" % brk if gone else "frame_") + tag, k)
+		if gone and heap == null:
+			# (what fell out of it: on the floor, under all who go there)
+			heap = T.sprite(lies, "heap%d_%s" % [brk, tag])
+		if heap != null:
+			heap.visible = gone
+			heap.modulate.a = clampf(k, 0.0, 1.0)
 		mask.visible = not gone and k >= 0.98
 		# (a cracked one sinks cracked)
 		crack.visible = cr > 0 and not gone and k > 0.02

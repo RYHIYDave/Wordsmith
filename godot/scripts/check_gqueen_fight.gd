@@ -310,7 +310,7 @@ func _stills() -> void:
 	var mid := Vector2(F["x"], F["y"])
 	print("GQSTILLS hall middle %s, her glasses %s" % [mid, F["mirror"]])
 	var right := Vector2(1, -1).normalized()
-	for q in ["m1", "m2", "m3", "m4", "m5", "m6", "m7", "lash", "aim", "fly", "into", "falls", "tug", "dark", "m8", "byglass", "ownsun"]:
+	for q in ["m1", "m2", "m3", "m4", "m5", "m6", "m7", "lash", "aim", "fly", "into", "falls", "tug", "dark", "ringout", "row", "glasses", "m8", "byglass", "ownsun"]:
 		if not only.is_empty() and not (q in only):
 			continue
 		seed(7)
@@ -334,7 +334,7 @@ func _stills() -> void:
 				h.world = Vector2(FT.square(boss.world)) + Vector2(0.5, 0.5) + Vector2(4, -4)
 				await _at_act(1, {}, 0.0, {1.02: "m4b"})
 			"m5":
-				await _at_act(5, {}, 0.0, {0.75: "m5"})
+				await _at_act(5, {}, 0.0, {1.35: "m5"})
 				# (they come on till one leans over him: half way through its lean)
 				var t := 0.0
 				while t < 9.0:
@@ -376,6 +376,31 @@ func _stills() -> void:
 					await _for(1.5)
 				await _keep("dark")
 				boss.life = boss.max_life
+			"ringout":
+				# (she is found: all six break)
+				await _at_act(6, {}, 0.0, {3.0: "ro0"})
+				boss.h2.found_out(boss, h)
+				await _for(0.25)
+				await _keep("ro1")
+				await _for(0.85)
+				await _keep("ro2")
+			"row":
+				# (her pieces come on, one after another: a picture every half second)
+				h.world = boss.world + right * 4.4
+				await _at_act(5, {}, 0.0, {0.8: "row0"})
+				for i in 7:
+					await _for(0.45)
+					await _keep("row%d" % (i + 1))
+			"glasses":
+				# (every glass of her hall broken, she still there)
+				QN.hall_of(boss)["broke"] = 12
+				await _for(3.4)
+				await _keep("glasses")
+				boss.world = mid + Vector2(-5.0, -3.0)
+				h.world = boss.world + Vector2(2.0, 0.5)
+				await _for(2.2)
+				await _keep("glasses2")
+				QN.hall_of(boss)["broke"] = 0
 			"ownsun":
 				# (her own light sent back at her is the end of her)
 				boss.life = boss.max_life * 0.02

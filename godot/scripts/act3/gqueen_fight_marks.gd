@@ -356,7 +356,7 @@ static func rows(m, to: Vector2) -> Array:
 	var PT: Dictionary = _fx().PT
 	var out: Array = []
 	for k in PT["off"]:
-		# (their row two squares short of him, on the files either side of his, and one farther out: one hop, and they are at him)
+		# (their row two squares short of him, his own file its middle: one hop, and those beside it are at him)
 		var s := Vector2i(floori(to.x), floori(to.y)) - f * int(PT["ahead"]) + n * int(k)
 		if m.mgr.clear(s.x + 0.5, s.y + 0.5, 0.35, false):
 			out.append([s, f])
@@ -365,6 +365,20 @@ static func rows(m, to: Vector2) -> Array:
 
 static func _mid(s: Vector2i) -> Vector2:
 	return Vector2(s) + Vector2(0.5, 0.5)
+
+
+## ONE AFTER ANOTHER, never more than two at once: whether this one may set out now.
+static func _its_turn(P, p: Dictionary, src) -> bool:
+	var busy := 0
+	for q in P.list:
+		if str(q.get("a1", "")) != "gqueen:f_pawn" or is_same(q, p):
+			continue
+		if q["st"] in ["hop", "lean", "fall"]:
+			busy += 1
+	if busy >= 2:
+		return false
+	# (a breath between one setting out and the next)
+	return P._clock - float(src.h2.a1.get("piece_at", -9.0)) > 0.22
 
 
 ## (for the checks: what became of her pieces)
@@ -401,6 +415,9 @@ static func _pawn(P, p: Dictionary, dt: float) -> bool:
 				p["st"] = "stand"
 				p["s"] = 0.0
 				_lands(P, p, at)
+		"stand" when not _its_turn(P, p, src):
+			# (two of them are on their way: this one waits, and is still)
+			p["s"] = minf(u, 0.21)
 		"stand":
 			var side := 0
 			if u > 0.2 and hero.alive:
@@ -411,6 +428,7 @@ static func _pawn(P, p: Dictionary, dt: float) -> bool:
 						side = k
 			if side != 0:
 				_tell("leans")
+				src.h2.a1["piece_at"] = P._clock
 				p["st"] = "lean"
 				p["s"] = 0.0
 				p["side"] = side
@@ -428,11 +446,12 @@ static func _pawn(P, p: Dictionary, dt: float) -> bool:
 				elif not hero.monsters.clear(to.x + 0.5, to.y + 0.5, 0.3, false) or int(p["steps"]) >= int(PAWN["steps"]):
 					if not src.h2.a1.get("second", false) and int(p["steps"]) >= 3:
 						src.h2.a1["second"] = true
-						src.h2.peril(src, "gqueen:f_second", at, src.h2.hers(src, "second", {"dur": 9.0, "dmg": float(p["dmg"]) * 1.15}))
+						src.h2.peril(src, "gqueen:f_second", at, src.h2.hers(src, "second", {"dur": 9.0, "dmg": float(p["dmg"]) * 1.92}))
 					_burst(P, p, at)
 					return false
 				else:
 					p["st"] = "hop"
+					src.h2.a1["piece_at"] = P._clock
 		"stuck":
 			shake = 1.6
 			if u > 0.35:
@@ -476,6 +495,7 @@ static func _pawn(P, p: Dictionary, dt: float) -> bool:
 		n = Things.sprite(P.stands)
 		p["node"] = n
 	Things.wear(n, pic, clampf(u / 0.4, 0.05, 1.0) if st == "rise" else 1.0)
+	n.visible = st != "rise" or u > 0.0
 	var scr := Iso.to_screen(at.x, at.y)
 	n.position = scr + Vector2(roundf(shake * sin(u * 70.0)), 0)
 	n.offset.y -= roundf(up)
@@ -602,7 +622,8 @@ static func _ring(P, p: Dictionary, dt: float) -> bool:
 	var spots: Array = p["spots"]
 	var t: float = p["t"]
 	if (p.get("panes", []) as Array).is_empty():
-		p["panes"] = spots.map(func(q): return Things.Pane.new().set_up(P, q, _tag(q, Vector2(p["x"], p["y"]))))
+		# (six breaks round him, no two neighbours alike)
+		p["panes"] = range(spots.size()).map(func(i): return Things.Pane.new().set_up(P, spots[i], _tag(spots[i], Vector2(p["x"], p["y"])), [0, 3, 1, 4, 2, 3][i % 6]))
 	var on: bool = is_instance_valid(src) and not src.dead and src.h2._id() == "gqueen:inring" and not p.get("over", false)
 	if on and t >= float(RING["long"]) - float(RING["aim"]) and not p.has("aim"):
 		p["aim"] = P.hero.world
@@ -727,7 +748,7 @@ static func stand_hall(P, p: Dictionary, F: Dictionary) -> void:
 	if (p.get("panes", []) as Array).is_empty():
 		var A: Array = []
 		for i in HALL.size():
-			A.append(Things.Pane.new().set_up(P, hall_place(F, i), "p" if F["along_x"] == (i < 5) else "n"))
+			A.append(Things.Pane.new().set_up(P, hall_place(F, i), "p" if F["along_x"] == (i < 5) else "n", i))
 		A.append(Things.Pane.new().set_up(P, F["mirror"], "g"))
 		p["panes"] = A
 	var broke := int(p.get("broke", 0))
@@ -738,6 +759,8 @@ static func stand_hall(P, p: Dictionary, F: Dictionary) -> void:
 		g.show_it(1.0, 0)
 		if not g.gone:
 			g.mirrors(p.get("src"), P.hero, F["v"] if i < 5 else F["u"])
+	# (each that goes takes its light with it: gallery_anew.gd _quieter)
+	p["dark"] = (p["panes"] as Array).reduce(func(n, g): return n + (1 if g.gone else 0), 0)
 	var great = p["panes"][HALL.size()]
 	if broke >= 12:
 		if not p.has("great"):
@@ -829,7 +852,7 @@ static func _sun(P, p: Dictionary, dt: float) -> bool:
 	var hero = P.hero
 	if (p.get("panes", []) as Array).is_empty():
 		var c: Vector2 = ((p["way"][0] as Vector2) + p["way"][1] + p["way"][2]) / 3.0
-		p["panes"] = [1, 2, 3].map(func(i): return Things.Pane.new().set_up(P, p["way"][i], _tag(p["way"][i], c)))
+		p["panes"] = [1, 2, 3].map(func(i): return Things.Pane.new().set_up(P, p["way"][i], _tag(p["way"][i], c), i + 1))
 	var on: bool = is_instance_valid(src) and not src.dead and src.h2._id() == "gqueen:sail" and t < float(SUN["over"]) and not p.get("over", false)
 	if not on and float(p["left"]) < 0.0:
 		p["left"] = 0.0
@@ -1137,17 +1160,35 @@ static func draw(P, p: Dictionary) -> void:
 				slab(P, q, 5.5 + 7.0 * GP.hash(i + int(p["seed"]), 2, 61), h * TAU + _lies(p, i) * 5.0, 0.0, i + int(p["seed"]), a)
 
 
-## Where a piece came down: its square jumps in its joints, their edges white for a moment, and dust is pressed out from under it. No cracks: they lay there like spiders.
+## Where a piece came down: rime shoots in from the four corners of its square, branching, and melts; and dust is pressed out from under it.
 static func _crack(P, at: Vector2, t: float) -> void:
-	if t > 0.7:
+	if t > 0.95:
 		return
 	var s := Vector2(floorf(at.x), floorf(at.y))
-	var up := 3.0 * maxf(0.0, 1.0 - t / 0.14)
-	var a := clampf((0.7 - t) / 0.5, 0.0, 1.0)
-	var S := [s, s + Vector2(1, 0), s + Vector2(1, 1), s + Vector2(0, 1), s].map(func(q): return Iso.to_screen(q.x, q.y) - Vector2(0, up))
-	for i in 4:
-		P.draw_line(S[i] + Vector2(0, 1 + up), S[i + 1] + Vector2(0, 1 + up), Color(ICE[0], 0.8 * a), 2.0)
-		P.draw_line(S[i], S[i + 1], Color(ICE[4 if i in [1, 2] else 3], a), 1.0)
+	var mid := s + Vector2(0.5, 0.5)
+	var a := clampf((0.95 - t) / 0.45, 0.0, 1.0)
+	var grown := A1.smooth(t / 0.2)
+	var seed_ := int(s.x) * 7 + int(s.y) * 13
+	for c in 4:
+		var corner: Vector2 = s + [Vector2(0.03, 0.03), Vector2(0.97, 0.03), Vector2(0.97, 0.97), Vector2(0.03, 0.97)][c]
+		var way := (mid - corner).normalized()
+		# (three ferns out of each: one inward, one along either edge)
+		for f in 3:
+			var turn: float = [0.0, 0.62, -0.62][f] + (GP.hash(c, f, seed_ + 3) - 0.5) * 0.3
+			var far: float = ([0.42, 0.52, 0.50][f] as float) * (0.75 + 0.4 * GP.hash(f, c, seed_ + 5)) * grown
+			var d := way.rotated(turn)
+			var was := corner
+			var n := 4
+			for i in range(1, n + 1):
+				var q: Vector2 = corner + d * far * float(i) / n + d.orthogonal() * (GP.hash(i, c * 3 + f, seed_) - 0.5) * 0.05
+				var tone: Color = ICE[4 if i < 3 else 3]
+				P.draw_line(Iso.to_screen(was.x, was.y).round(), Iso.to_screen(q.x, q.y).round(), Color(tone, a), 2.0 if i == 1 else 1.0)
+				# (its barbs, shorter toward the tip)
+				if i < n:
+					for side in [1.0, -1.0]:
+						var b: Vector2 = q + d.rotated(side * 0.85) * far * 0.30 * (1.0 - float(i) / (n + 0.6)) * (0.6 + 0.8 * GP.hash(i, f, seed_ + int(side) + 9))
+						P.draw_line(Iso.to_screen(q.x, q.y).round(), Iso.to_screen(b.x, b.y).round(), Color(ICE[3], a * 0.9), 1.0)
+				was = q
 	if t < 0.3:
 		var c := Iso.to_screen(at.x, at.y)
 		for i in 12:

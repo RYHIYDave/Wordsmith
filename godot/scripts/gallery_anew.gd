@@ -328,7 +328,8 @@ func _quieter(dt: float) -> void:
 			if m.dead:
 				_over += dt
 			if not m.dead or _over < 9.0:
-				want = QUIET[2 if m.dead else QN.phase_of(m)]
+				# (and a little darker with every glass of the hall that is broken: the light goes with it)
+				want = QUIET[2 if m.dead else QN.phase_of(m)] - 0.011 * int(QN.hall_of(m).get("dark", 0))
 				cream = 1.0
 				if m.dead:
 					lit = 0.85
