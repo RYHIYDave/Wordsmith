@@ -76,3 +76,6 @@ In this chat:
 - By 18:30, to the film of sequence 8 (9_he_rakes_the_platform.mp4 at dbf58698), shown alone: "The wagon looks really bad in the rake"
   Read as: NO YES YET TO SEQUENCE 8. What is wrong is the wagon in it: how it looks as the arms take it and in his mouth. Nothing said against the arms or the rest. To be mended, then sequence 8 is
   shown again, alone, before sequence 9.
+- By 18:48, to the second film of sequence 8 (9_he_rakes_the_platform_2.mp4 at 86fb94d4), asked "does the wagon look right now, and is the rake done?": his pick "Yes, that's it (Recommended)"
+  Read as: HIS YES TO SEQUENCE 8, both arms rake the platform into his mouth, with the wagon as mended: rolled by the arm, thrown into his mouth, broken between his teeth. Next: sequence 9, he swallows the
+  hero, shown alone.
