@@ -222,6 +222,12 @@ func _treads(m, t0: float) -> void:
 			_rakes(m, at_ > 0.05 and at_ < 0.36)
 
 
+## (the way he goes, on the picture, radians on the floor's ellipse)
+func _ahead() -> float:
+	var o := Iso.to_screen(w8.x, w8.y)
+	return atan2(o.y * 2.0, o.x)
+
+
 ## (what flies up round the great hand is laid behind it and behind him, wherever he comes to lie: nothing hides them)
 func _behind(m, p: Vector2) -> float:
 	return minf(0.0, m.world.x + m.world.y - p.x - p.y) - 0.6
@@ -231,31 +237,41 @@ func _hand_lands(m, k: float) -> void:
 	var h := hand_at()
 	var p := Vector2(h.x, h.y)
 	fx.press(p, 50.0, 0.9)
-	fx.burst(p, 74.0, 32.0, k, _behind(m, p))
+	fx.burst(p, 92.0, 40.0, k, _behind(m, p), _ahead(), 1.15)
 	fx.bits(p, 8, 44.0, 20.0, _behind(m, p))
 	hero_.kick(1.6)
 	snd("step")
 
 
 func _feet_land(m) -> void:
-	fx.burst(m.world + w8 * 0.2, 48.0, 18.0, 0.55, -1.2)
+	fx.burst(m.world + w8 * 0.2, 50.0, 20.0, 0.5, -1.2, _ahead(), 1.4)
 	hero_.kick(0.8)
 
 
-## The fingers dragged over the stones: four furrows from where they were to where they are.
+## The fingers dragged over the stones: each its own furrow, begun and ended where it likes.
 func _rakes(_m, on: bool) -> void:
 	if not on:
-		if _raked.size() > 1:
-			fx.scratch(_raked)
+		if not _raked.is_empty():
+			_raked[0]["open"] = false
 		_raked = []
 		return
 	var h := hand_at()
 	var c := Iso.to_screen(h.x, h.y)
-	var way_: Vector2 = (c - _raked.back()[4]) if not _raked.is_empty() else Vector2.ZERO
-	if not _raked.is_empty() and way_.length() < 5.0:
+	if _raked.is_empty():
+		_raked = [fx.rake_begins(), c, 0.0]
 		return
-	var s: Vector2 = way_.normalized().orthogonal() if way_ != Vector2.ZERO else Vector2(0, 1)
-	_raked.append([c + s * Vector2(13, 7), c + s * Vector2(5, 3), c - s * Vector2(4, 2), c - s * Vector2(12, 7), c])
+	var way_: Vector2 = c - _raked[1]
+	if way_.length() < 6.0:
+		return
+	_raked[1] = c
+	_raked[2] = float(_raked[2]) + way_.length()
+	# (they lie side by side across the way it goes, on the floor: flatter toward us and away)
+	var s := Vector2(way_.y * 2.0, -way_.x).normalized() * Vector2(1.0, 0.5)
+	for i in 4:
+		var sd: float = float(_raked[0]["sd"]) + i * 3.7
+		if float(_raked[2]) < 26.0 * ArmFx.h1(sd, 1.0) or float(_raked[2]) > 62.0 + 90.0 * ArmFx.h1(sd, 2.0):
+			continue
+		fx.rake(_raked[0], i, c + s * ([13.0, 5.0, -4.0, -12.0][i] + 3.0 * (ArmFx.h1(sd, 3.0) - 0.5)) * 1.25 + way_.normalized() * 7.0 * (ArmFx.h1(sd, 4.0) - 0.5), way_)
 
 
 ## Shall he halt as the arm swings by? Where the hero is near enough, or no longer before him.
@@ -519,8 +535,7 @@ func _swings(m, A: Dictionary, t0: float, t1: float, hero, at: Callable) -> void
 		hero.kick(4.0)
 		fx.press(p, 60.0, 1.0, 1.5)
 		# (thrown on ahead of it, the way it came; and out to all sides but his)
-		fx.burst(p, 146.0, 64.0, 1.1, _behind(m, p), atan2(c.y * 2.0, c.x) + 0.8, 1.3)
-		fx.burst(p, 128.0, 54.0, 0.7, _behind(m, p) - 0.2, atan2(c.y * 2.0, c.x), 2.3)
+		fx.burst(p, 150.0, 66.0, 1.4, _behind(m, p), atan2(c.y * 2.0, c.x) + 0.8, 1.15)
 		fx.bits(p, 14, 76.0, 32.0, _behind(m, p))
 		fx.cracks(p, 26.0, 74.0, 5, 1.4)
 	if at.call(K["SWING"]["caught"]):
@@ -539,8 +554,7 @@ func _throws(m, A: Dictionary, _t0: float, t1: float, hero, at: Callable) -> voi
 		hero.kick(8.0)
 		var lies: float = float(K["THROW"]["lies"]) - hit
 		fx.crater(p, 62.0, lies + 0.9)
-		fx.burst(p, 160.0, 70.0, 1.0, _behind(m, p) - 0.3, -1.2, 1.75)
-		fx.burst(p, 132.0, 58.0, 0.85, _behind(m, p), 0.9, 1.1)
+		fx.burst(p, 176.0, 78.0, 1.5, _behind(m, p) - 0.3, _ahead(), 1.5)
 		fx.bits(p, 22, 104.0, 56.0, _behind(m, p))
 		# (away from him, he comes down behind it)
 		var o := Iso.to_screen(w8.x, w8.y)

@@ -24,6 +24,10 @@ func run(main, _hero, d: String) -> void:
 	print("ONEARM he is drawn from %s: %s" % [boss.art.name, boss.art._names.keys()])
 	h.unhurt = true
 	h.bar_off = true
+	# (nobody came through his gate: every picture anew he would be told to wait)
+	M.get_tree().process_frame.connect(func() -> void:
+		if is_instance_valid(boss):
+			boss.waits = false)
 	# (a bare picture: no ring of dots under one named)
 	load("res://scripts/shadows.gd").NO_RING = true
 	for r in M.map.rooms:
@@ -114,6 +118,10 @@ func _look() -> void:
 	var mid := _hall_mid()
 	for k in 5:
 		await M.get_tree().process_frame
+	# (he wakes first, and is let go of)
+	_wakes(mid, f)
+	for k in 70:
+		await _tick()
 	for what in (M._arg("pose") if M._arg("pose") != "" else "idle,walk,swing,throw").split(","):
 		_wakes(mid - f * 1.6, f)
 		h.world = boss.world + f * (2.6 if what != "throw" else 3.4) + f.orthogonal() * (2.2 if what in ["swing", "throw"] else 1.6)
@@ -281,15 +289,14 @@ func _smeared() -> float:
 	return 0.0
 
 
-## (and how far from its middle the dust of a blow reaches)
+## (and how far from its middle the dust of a blow reaches: its longest sheet that is out)
 func _wide() -> float:
 	var far := 0.0
 	for e in ai.fx.events:
 		if e["k"] == "dust":
-			var out := 1.0 - pow(1.0 - clampf(e["t"] / e["dur"] * 1.5, 0.0, 1.0), 2.4)
-			for q in e["L"]:
-				var r: float = lerpf(0.16, q[1], out)
-				far = maxf(far, Vector2(cos(q[0]) * r * float(e["rx"]), sin(q[0]) * r * float(e["ry"])).length() + float(q[2]) * 0.5)
+			var out := 1.0 - pow(1.0 - clampf(e["t"] / e["dur"] * 1.45, 0.0, 1.0), 2.4)
+			for q in e["far"]:
+				far = maxf(far, (Vector2(cos(q[0]) * float(e["rx"]), sin(q[0]) * float(e["ry"])) * float(q[1]) * out).length())
 	return far
 
 
