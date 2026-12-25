@@ -14,6 +14,8 @@ const SHADE := "wsboss_anew_shade"
 ## The top of his head, game pixels from the floor: in the saddle, and on foot (his bar and his runes go over it); more in some moves.
 const SADDLE := 74.0
 const FOOT := 48.0
+## (as he melds his line stands over the two words, his shade's hand and all)
+const MELDING := 142.0
 const HIGH := {"stomp": 14.0, "power": 28.0, "flame": 26.0, "frost": 26.0, "lightning": 30.0, "poison": 6.0}
 const ON_FOOT := ["foot", "hailstorm", "meldhigh", "spent", "death"]
 ## How long his sheets are held after they were last shown or asked for (baked_figure.gd keep_ms).
@@ -62,7 +64,12 @@ static func shows(m, list: String, i: int) -> void:
 	if not has:
 		s.material = All.ink(ink_of(DRAWN), Scene.LIT)
 	var to: float = FOOT if list in ON_FOOT or (list == "fall" and i > 40) else SADDLE + float(HIGH.get(list, 0.0))
+	if list == "hailstorm" or list == "meldhigh":
+		to = MELDING
 	s.set_meta("top", lerpf(top(s), to, 0.16))
+	# (crushed to a point he throws no shadow any more: the game's round one put off the floor)
+	if list == "death" and i > 81:
+		m.set_meta("drawn_on", Vector2(-99, -99))
 	var all := bones("stone_" + list)
 	var q: Array = all[mini(i, all.size() - 1)] if not all.is_empty() else [40, 0, 80]
 	var L := Scene.lamps(m, spun(Vector3(q[0], q[1], q[2]), m))

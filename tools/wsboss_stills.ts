@@ -53,3 +53,9 @@ if (which === 'shade') {
 const NEW4 = ['front', 'frontL', 'back', 'backL'];
 if (which === 'boar2') { save('b2_old', strip(OLD4.map((v) => old('stand', 0.5, v)), -110, 110, -190, 44)); save('b2_new', strip(NEW4.map((s) => mine('idle', 14, s)), -110, 110, -190, 44)); }
 if (which === 'heads2') { save('h2_old', strip(['front', 'frontL'].map((v) => old('foot', 0.6, v)), -32, 32, -100, -40)); save('h2_new', strip(['front', 'frontL'].map((s) => mine('foot', 10, s)), -32, 32, -100, -40)); save('n2_old', strip(['front', 'frontL'].map((v) => old('stand', 0.5, v)), -84, 84, -76, 28)); save('n2_new', strip([mine('idle', 14, 'front'), mine('idle', 14, 'frontL')], -84, 84, -76, 28)); }
+// (the shade alone, November's and the new, the same bones; his face, on foot and in the saddle)
+if (which === 'shade3') {
+  save('s3_old', strip([['front', 'front'], ['frontL', 'frontL'], ['back', 'rear'], ['backL', 'rearL']].map(([, sv]) => ({ px: paintShade(skeletonAt(mob, 'foot', 0.6), 0.6, sv as never, 1).px, ax: SHADE_CANVAS.ax, ay: SHADE_CANVAS.ay })), -190, 110, -320, 40));
+  save('s3_new', strip(NEW4.map((v) => paintShade2('foot', 0.6, V(v), true)), -190, 110, -320, 40));
+}
+if (which === 'face7') { save('f7_foot', strip(['front', 'frontL'].map((s) => mine('foot', 10, s)), -32, 32, -96, -40)); save('f7_saddle', strip(['front', 'frontL'].map((s) => mine('idle', 14, s)), -32, 32, -126, -70)); }

@@ -253,7 +253,7 @@ func _of(code: String, rows: Dictionary) -> ShaderMaterial:
 	m.shader = Shader.new()
 	var c := code
 	# (a stuff's own number, by its name: PJOINT before JOINT)
-	for k in ["EMBER", "RUNE", "PJOINT", "RIME"]:
+	for k in ["EMBER", "RUNE", "SEAL", "PJOINT", "RIME"]:
 		c = c.replace(k, str((int(rows[k.to_lower()]) - 1) / 9))
 	c = c.replace("JOINT", str((int(rows["fjoint" if code == FLOOR else "joint"]) - 1) / 9))
 	m.shader.code = c

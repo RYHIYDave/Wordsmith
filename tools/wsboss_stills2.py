@@ -20,6 +20,10 @@ def sheet(name, rows):
     w = max(r.width for _, r in rs) + 24; h = sum(r.height + 40 for _, r in rs) + 8; o = Image.new('RGB', (w, h), (24, 20, 34)); d = ImageDraw.Draw(o); y = 6
     for lab, r in rs: d.text((14, y + 5), lab, font=F, fill=(240, 226, 190)); o.paste(r, (12, y + 34)); y += r.height + 40
     o.save(O + name, optimize=True); print(name, o.size, os.path.getsize(O + name) // 1024, 'KB')
+if os.path.exists(P + 's3_new.png'):
+    both = lambda k: [on('s3_old', 4, k, 2), on('s3_new', 4, k, 2)]
+    sheet('fights_1_shade_and_face.png', [('THE SHADE, four sides. NOVEMBER, then NEW: one time', [on('s3_old', 4), on('s3_new', 4)]), ('NOVEMBER, then NEW: three times', both(3)), ('HIS FACE: on foot, then in the saddle: seven times', [on('f7_foot', 2, 7), on('f7_saddle', 2, 7)])])
+    sys.exit()
 sheet('two_1_the_boar.png', [('NOVEMBER, his pick: one time', on('b2_old', 4)), ('NEW: one time', on('b2_new', 4)), ('NOVEMBER: three times', on('b2_old', 4, 3, 2)), ('NEW: three times', on('b2_new', 4, 3, 2))])
 sheet('two_2_heads.png', [('HE. November, then new: seven times', [on('h2_old', 2, 7), on('h2_new', 2, 7)]), ('THE BOAR. November: seven times', on('n2_old', 2, 7)), ('NEW: seven times', on('n2_new', 2, 7))])
 sheet('two_3_the_shade.png', [('NOVEMBER, then NEW: one time', [on('shade_old', 3), on('shade_new', 3)]), ('NOVEMBER: two times', on('shade_old', 3, 2)), ('NEW: two times', on('shade_new', 3, 2))])

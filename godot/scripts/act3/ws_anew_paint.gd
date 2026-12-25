@@ -145,7 +145,7 @@ static func ground(P, p: Dictionary) -> void:
 		"slamring":
 			AF.heave(P, w, WM.slam_ring_at(t), c01(1.0 - 0.7 * t / float(p["dur"])))
 			g.plates(K.shards(p, "c", o, 120.0, 5.0), K.FIRE, c01(1.0 - t / float(p["dur"])), c01(t / 0.12), c01((float(p["dur"]) - t) / 0.35))
-		"fallring", "deathring":
+		"fallring":
 			AF.heave(P, w, 0.4 + float(WS.A("FALL")["ring"]["reach"]) * (1.0 - pow(1.0 - c01(t / float(p["dur"])), 2.0)), 1.0 - c01(t / float(p["dur"])))
 			if name == "fallring":
 				g.plates(K.shards(p, "c", o, 110.0, 6.0), K.FIRE, 1.0 - t / float(p["dur"]), c01(t / 0.1), c01((float(p["dur"]) - t) / 0.3))
@@ -456,7 +456,7 @@ static func standing(P, p: Dictionary) -> void:
 				var last := key.get_slice(",", 1) == "10"
 				var up := minf(1.0, u / 0.08) if u < st else 1.0 - (u - st) / 0.25
 				var v := posmod(roundi(float(s["a"]) * 3.1 + float(s["b"]) * 5.3), 4)
-				S.thing("ice%d" % (4 if last else [0, 1, 3, 0][v]), 0 if way else 1, so, so.y, 1.0, up, (0.9 if last else 0.5 + 0.035 * far) + 0.12 * c01(1.0 - absf(u - 0.08) / 0.07))
+				S.thing("ice%d" % (4 if last else [1, 3, 1, 0][v]), 0 if way else 1, so, so.y, 1.0, up, (0.95 if last else 0.62 + 0.04 * far) + 0.12 * c01(1.0 - absf(u - 0.08) / 0.07))
 				if not last:
 					continue
 				S.light(so, 120.0, "frost", 0.5 * up)
@@ -1449,7 +1449,6 @@ static func _meld_air(P, g, m, t: float, o: Vector2, tk: int) -> void:
 		if t > float(M["hold"][0]) and _h(tk, 6.0) < 0.35 + 0.5 * (t - float(M["hold"][0])):
 			g.bolt(s, q, 1.6, tk * 3, 1, 0.8, K.OF[mine if tk % 2 else its], 0.1)
 	else:
-		_swung(g, m, list, t, float(M["slam"]) - 0.13, float(M["slam"]) + 0.02, K.OF[mine])
 		g.sparks(stone(m, list, 2.12), (t - float(M["melded"])) / 0.5, 40, 170.0, K.OF[its], 4.0)
 		g.sparks(stone(m, list, float(M["slam"])), (t - float(M["slam"])) / 0.55, 50, 220.0, K.OF[mine], 5.0, 0.7)
 		g.chips(stone(m, list, float(M["slam"])), (t - float(M["slam"])) / 0.7, 34, 190.0, 50.0, 7.0)

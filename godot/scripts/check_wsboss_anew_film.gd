@@ -10,7 +10,7 @@ const AR := preload("res://scripts/act3/ws_anew_rules.gd")
 const SfxLog := preload("res://scripts/sfx_log.gd")
 ## WHICH FILM (`--film=words|melds|fight`): his moves in the saddle in their order, `!`: the hero leads what it makes onto him; his melds, `!`: the hero strikes it out of his hands.
 const FILMS := {
-	"fight": [["charge", "power", "gore", "frost", "charge!", "stomp", "flame", "lightning!", "poison"], ["blight", "hailstorm!", "avalanche", "frostbite"], 0.94],
+	"fight": [["charge", "power", "gore", "frost", "stomp", "flame", "lightning", "poison"], ["eruption", "hailstorm", "avalanche", "scald", "thunder"], 0.94],
 	"words": [["power!", "flame!", "frost", "charge!", "lightning!", "poison", "charge!"], [], 0.96],
 	"melds": [[], ["eruption", "contagion", "scald!", "avalanche", "wildfire"], 0.53],
 }
@@ -98,6 +98,14 @@ func _here() -> void:
 ## WHAT THE FILM ASKS OF THE HERO'S HANDS, over what the good player chose this frame: his sword alone (his whirl hides who he fights), and, when he is in reach and nothing comes,
 ## round to the side of him that is nearer the one who watches, so that he is seen from before.
 func _hands() -> void:
+	# (`--bare=1`: the screen bare: no buttons, no map, no badges, no names, no life bars, no numbers, no ring of dots: his own short lines alone)
+	if M._arg("bare") != "":
+		for c in M.get_children():
+			if c is CanvasLayer:
+				c.visible = false
+		h.bar_off = true
+		preload("res://scripts/shadows.gd").NO_RING = true
+		M.fx.floaters.clear()
 	if M._touch != null:
 		M._touch.on = true
 	M.loot.msgs.clear()

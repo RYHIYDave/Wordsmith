@@ -89,12 +89,12 @@ export function core(b: Solid7, r: number, turn = 0): void {
 }
 
 /** The ice he breaks up out of the floor: grey blue, blue black in the shade, one pale edge. */
-export const SLAB7 = ramp7('#070a18', '#0d1730', '#18304e', '#2f5878', '#5e8fb0', '#a6cbdc', '#eef8fa');
+export const SLAB7 = ramp7('#3a628e', '#5586b4', '#79a9d0', '#9fc8e4', '#c2e0f0', '#e0f2f9', '#ffffff');
 /** FROST'S SLAB: one great broken PLATE of ice, flat, thick at its edge, a few cracks through it, thrown up on its end at its own slant (`seed`), `h` tall; one or two smaller plates against its foot at quite other
  * slants, and a few blocks. No leaf, no tooth, no row. `s`: the way it leans. */
 export function slab(b: Solid7, h: number, s: number, seed: number): void {
   const S = SLAB7.map((_, i) => flat(b, SLAB7, i));
-  const m = b.stuff({ ramp: SLAB7, gain: 1.6, lift: -0.17, gloss: 0.93, shine: 1, edge: true, takes: 0.7, whole: 5, paint: (u, v) => { const q = Math.abs(((u * 0.7 + v * 2 + seed * 0.37) % 1) - 0.5 + 0.1 * (noise(u * 7, v * 9 + seed, 71) - 0.5)); return q < 0.008 ? [S[5], 5] : 0; } });
+  const m = b.stuff({ ramp: SLAB7, gain: 1.6, lift: -0.02, gloss: 0.93, shine: 1, edge: true, takes: 0.7, whole: 5, paint: (u, v) => { const q = Math.abs(((u * 0.7 + v * 2 + seed * 0.37) % 1) - 0.5 + 0.1 * (noise(u * 7, v * 9 + seed, 71) - 0.5)); return q < 0.008 ? [S[5], 5] : 0; } });
   const plate = (name: string, x: number, y: number, H: number, W: number, d: number, lean: number, turn: number, k: number): void => {
     // (its corners, across and up: broad in the middle, its top broken off in two steps)
     const j = (n: number): number => hash(n, k, 73) - 0.5, C: [number, number][] = [[-0.36 + 0.1 * j(1), -0.06], [0.4 + 0.1 * j(2), -0.06], [0.56 + 0.14 * j(3), 0.4 + 0.2 * j(4)], [0.4 + 0.12 * j(5), 0.78 + 0.1 * j(6)], [0.1 + 0.12 * j(7), 0.74 + 0.14 * j(8)], [-0.06 + 0.14 * j(9), 1.0], [-0.42 + 0.14 * j(10), 0.84 + 0.1 * j(11)], [-0.58 + 0.1 * j(12), 0.36 + 0.2 * j(13)]];
