@@ -79,6 +79,8 @@ void fragment() {
 		vec2 d = normalize(g + vec2(0.01)) * TEXTURE_PIXEL_SIZE;
 		float e = none(TEXTURE, UV + d * 1.4) ? 1.0 : (none(TEXTURE, UV + d * 3.2) ? 0.7 : 0.0);
 		float f = clamp(1.1 - r, 0.0, 1.0) * 0.55 + e * clamp(1.5 - r, 0.0, 1.0) * 0.8;
+		// (what is bright by itself, the glass and what is in it, his beak, keeps its own colour)
+		f *= 1.0 - 0.85 * smoothstep(0.62, 0.92, max(c.r, max(c.g, c.b)));
 		f = min(0.9, floor(f * 5.0) / 5.0 * glass_k) * step(0.2, r);
 		c.rgb = c.rgb * (1.0 - 0.6 * f) + f * glass_hot * (0.12 + 0.8 * max(c.r, max(c.g, c.b)));
 	}
@@ -88,8 +90,10 @@ void fragment() {
 		float k = none(TEXTURE, UV + d * 1.2) ? 0.7 : (none(TEXTURE, UV + d * 2.4) ? 0.45 : 0.0);
 		c.rgb = mix(c.rgb, vec3(1.0, 0.8, 0.5) * (0.35 + 0.65 * max(c.r, max(c.g, c.b))), k * lamp);
 	}
-	c.rgb *= mix(vec3(1.0), 1.0 / max(tint.rgb, vec3(0.3)), 0.6);
-	c *= tint;
+	// (the hall's light on him counts by half, and never burns him out: he keeps his own colours)
+	vec3 T = min(tint.rgb, vec3(1.45));
+	c.rgb *= mix(vec3(1.0), 1.0 / max(T, vec3(0.3)), 0.6) * T;
+	c.a *= tint.a;
 	COLOR = vec4(mix(c.rgb, struck.rgb, struck.a), c.a);
 }
 """

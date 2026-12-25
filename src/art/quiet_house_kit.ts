@@ -97,7 +97,7 @@ function floorSkin(x: number, y: number, i: number, j: number): void {
     if (d > 0) {
       // (trodden thin here and there, the boards under it show their joints, one tone and no more)
       const w = 0.5, n = Math.floor(y / w), fy = y - n * w, u = x / 2.6 + h2(n, 5, 41), fx = (u - Math.floor(u)) * 2.6, thin = noise(x * 0.42, y * 0.42, 25) + (noise(x * 3, y * 3, 26) - 0.5) * 0.3;
-      S.m = BOARD; S.v = 1.8 + (thin > 0.62 && (fy < 0.034 || fx < 0.034) ? -0.8 : 0);
+      S.m = BOARD; S.v = 1.62 + (thin > 0.62 && (fy < 0.034 || fx < 0.034) ? -0.8 : 0);
     } else if (d > -0.7 && noise(x * 5, y * 5, 24) > 0.52) { S.m = BOARD; S.v = 0.7; }
   } else if (z === 'chapel') { S.v = 0.45; flags(x, y, FLAG, 31, 0.5); } else { S.v = 0.6; flags(x, y, FLAG, 11); }
   // (a drain: an iron grate, a palm high and wide, the tiles wet round it)

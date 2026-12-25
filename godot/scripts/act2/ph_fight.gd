@@ -540,6 +540,11 @@ func _bed(m, dt: float, hero) -> void:
 				_phase("op")
 		"op":
 			var t: float = float(BED["op_from"]) + pt
+			# (he swings the bed round till one sees him from the side at it: his work is not hidden by his own back)
+			var across := Vector2(1, -1).normalized() * (1.0 if m.face.x - m.face.y >= 0.0 else -1.0)
+			if t < float(BED["op_hit"]) - 0.1:
+				var a5 := atan2(m.face.y, m.face.x)
+				m.face = Vector2.from_angle(a5 + clampf(wrapf(across.angle() - a5, -PI, PI), -4.5 * dt, 4.5 * dt))
 			var c3: Vector2 = m.world + m.face * float(BED["off"])
 			hall.push_bed(c3, m.face)
 			if t < float(BED["work"]):

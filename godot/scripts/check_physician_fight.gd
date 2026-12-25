@@ -274,6 +274,10 @@ func _staged(i: int, off: Vector2, at: Array, strikes := []) -> void:
 		await M.get_tree().process_frame
 		t += M.get_process_delta_time()
 		boss._cd = 99.0
+		# (he steps out of what comes down, at the last moment)
+		if i <= 1 and boss.h2.act != null and float(boss.h2.act["t"]) > float(F.ACTS[i]["hit"]) - 0.12:
+			h.world = boss.world + off.normalized() * 4.7
+			h._place()
 		h._turn((boss.world - h.world).normalized())
 		if not strikes.is_empty() and t > float(strikes[0]):
 			h.auto_attack = true
@@ -352,7 +356,10 @@ func _page() -> void:
 			t += M.get_process_delta_time()
 			var r = boss.h2
 			r.dose_t = 0.1
-			if got == 0 and t > 0.7 and r._dart.is_empty() and r._still > float(F.DART["crouch"]) * 0.5:
+			if got == 0:
+				h.world = boss.world + R * 4.2
+				h._place()
+			if got == 0 and r._dart.is_empty() and r._still > float(F.DART["crouch"]) * 0.5:
 				await _snap("sign_dart")
 				got = 1
 			elif got == 1 and not r._dart.is_empty() and float(r._dart["gone"]) > 2.2:
@@ -380,25 +387,22 @@ func _page() -> void:
 	if asked.call("leeches"):
 		await _still(0.5, R * 3.4)
 		await _staged(4, R * 3.4, [[0.6, "jar"], [0.92, "leeches_fly"]])
-		h.unhurt = false
-		var t3 := 0.0
-		var seen := false
-		while t3 < 6.0 and not seen:
-			_quiet()
-			h.world = boss.world + R * 3.6
-			h._place()
-			await M.get_tree().process_frame
-			t3 += M.get_process_delta_time()
-			var out := 0
-			for q in hall._leeches:
-				if q["do"] == "home" and float(q["t"]) > 0.8:
-					out += 1
-				# (each keeps its place in the row: they are let go one after another)
-				if q["do"] == "crawl" and q.has("way"):
-					q["do"] = "home"
-			if out >= 3:
-				seen = true
-				await _snap("leeches")
+		await _still(0.6, R * 4.9)
+		# (they have drunk, and are let go one after another, as they are in the fight: full, all on the way to him)
+		var full: Array = hall._leeches.duplicate()
+		for q in full:
+			q["do"] = "waits"
+		for n in full.size():
+			var q: Dictionary = full[n]
+			var side: float = [0.0, -0.75, 0.7, -0.3, 0.35][n % 5]
+			q["at"] = h.world - R * 0.75 + R.orthogonal() * side
+			q["got"] = 40.0
+			q["way"] = [h.world - R * 0.3, q["at"]]
+			q["t"] = 0.0
+			q["do"] = "home"
+			await _still(0.62, R * 4.9)
+		await _still(0.3, R * 4.9)
+		await _snap("leeches")
 		h.unhurt = true
 		for q in hall._leeches:
 			q["n"].queue_free()
@@ -428,7 +432,7 @@ func _page() -> void:
 						h.auto_roll = h.world + R
 			if ph == "op":
 				var b: Vector2 = hall.beds[3]["at"]
-				h.world = boss.world - boss.face * 1.35 + boss.face.orthogonal() * 0.35
+				h.world = boss.world - boss.face * 1.85 + Vector2(0.35, 0.35)
 				h._place()
 				h._turn((boss.world - h.world).normalized())
 				h.auto_attack = pt > 0.9
