@@ -144,7 +144,7 @@ void fragment() {
 		} else {
 			if (grass) slope = slope * 0.45 - 0.05; // (turf takes the light less than stone does)
 			c = clamp(c * (1.0 + clamp(slope, -0.32, 0.36)) + max(0.0, slope) * vec3(0.16, 0.17, 0.22), 0.0, 1.0);
-			if (grass) c *= mix(vec3(0.70, 0.82, 0.62), vec3(0.84, 0.92, 0.76), h1(floor(world(q) * 9.0)) * 0.6 + 0.4 * n) * (h1(floor(q / 2.0)) > 0.86 ? 0.78 : 1.0);
+			if (grass) c *= mix(vec3(0.70, 0.82, 0.62), vec3(0.84, 0.92, 0.76), h1(floor(world(q) * 9.0)) * 0.6 + 0.4 * h1(floor(world(q) * 2.0))) * (h1(floor(q / 2.0)) > 0.86 ? 0.78 : 1.0);
 			if (h < -0.8) c *= max(0.5, 1.0 + h * 0.05); else c *= 1.0 + min(h, 8.0) * 0.012;
 		}
 		COLOR = vec4(c, 1.0);
