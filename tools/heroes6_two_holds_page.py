@@ -32,6 +32,7 @@ def box(cells):
                 r, g, b = p[x, y]
                 if (r, g, b) != bg and (r, g, b) != tuple(v + 26 for v in bg) and (r, g, b) != tuple(v + 24 for v in bg): x0, y0, x1, y1 = min(x0, x), min(y0, y), max(x1, x), max(y1, y)
     return max(0, x0 - 2), max(0, y0 - 2), min(cells[0].width, x1 + 3), min(cells[0].height, y1 + 3)
+WHOLE = []
 for who, d in WHO.items():
     A, B = got[who, 'was'], got[who, 'new']; boxes = [box(a + b) for a, b in zip(A, B)]
     X0, X1 = min(b[0] for b in boxes), max(b[2] for b in boxes); cw = (X1 - X0) * K; left = 130; W = left + cw * 8 + 20
@@ -50,4 +51,17 @@ for who, d in WHO.items():
             g.text((16, y + h // 2 - 14), tag, font=F(26), fill=(170, 170, 190) if tag == 'TODAY' else (120, 240, 200))
             for c, im in enumerate(row): P.paste(im.crop((X0, bx[1], X1, bx[3])).resize((cw, h), 0), (left + c * cw, y))
             y += h + (6 if tag == 'TODAY' else 22)
-    P.quantize(200).save(f'{out}/hold_{who}.png', optimize=True); print(who, P.size)
+    P.quantize(200).save(f'{out}/hold_{who}.png', optimize=True); print(who, P.size); WHOLE.append((d, A, B))
+
+# --- BOTH ON ONE PAGE: standing and running
+rows = [(n, a, b) for (d, A, B), nm in zip(WHOLE, ('THE CANNONEER', 'THE ASSASSIN')) for n, a, b in ((f'{nm}, standing', A[0], B[0]), (f'{nm}, running', A[1], B[1]))]
+cut = [box(a + b) for _, a, b in rows]; cw = max(b[2] - b[0] for b in cut) * K; left = 130; W = left + cw * 8; H = 60 + sum((b[3] - b[1]) * K * 2 + 70 for b in cut); P = Image.new('RGB', (W, H), BG); g = ImageDraw.Draw(P); y = 60
+for c, s in enumerate(SIDES): g.text((left + c * cw + cw // 2 - 40, 16), s, font=F(26), fill=(160, 220, 235))
+for (name, a, b), bx in zip(rows, cut):
+    h, w = (bx[3] - bx[1]) * K, (bx[2] - bx[0]) * K; g.rectangle((0, y, W, y + 42), fill=(34, 32, 52)); g.text((24, y + 5), name, font=F(28), fill=(255, 236, 170)); y += 46
+    for tag, row in (('BEFORE', a), ('NEW', b)):
+        g.text((10, y + h // 2 - 14), tag, font=F(26), fill=(170, 170, 190) if tag == 'BEFORE' else (120, 240, 200))
+        for c, im in enumerate(row): P.paste(im.crop(bx).resize((w, h), 0), (left + c * cw + (cw - w) // 2, y))
+        y += h + 6
+    y += 12
+P.quantize(200).save(f'{out}/both.png', optimize=True); print('both', P.size)
