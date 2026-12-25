@@ -1252,7 +1252,7 @@ func _page() -> void:
 				W.to("under", 1.7)
 				W.hump_t = 0.0
 				W.path = [o_.length(), o_.angle(), o_.length() - 1.2, o_.angle() + 0.10, 2.2]
-				await _till(func(): return W.pt > 1.27 or W.ph != "under")
+				await _till(func(): return W.pt > 1.46 or W.ph != "under")
 			"blown":
 				# (a great blow of his, moment by moment; and the fog going by)
 				await _again(Vector2(2.2, -0.6))

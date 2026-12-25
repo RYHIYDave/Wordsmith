@@ -198,6 +198,9 @@ func high() -> float:
 func lift(m) -> float:
 	if m.dead:
 		return 0.0
+	# (nothing to sink into on the ice: he stands on it, all of him)
+	if ground != null and is_instance_valid(ground) and ground.icy and ph != "cry":
+		return 0.0
 	match ph:
 		"prowl", "rise", "sink":
 			return -float(HIGH["down"]) * high() * smoothstep(0.35, 0.8, fog_at(m.world))
@@ -511,7 +514,7 @@ func _stare(m, on_: bool) -> void:
 				e.position = (s + Vector2((-17.0 if i == 0 else 17.0) + ground.squall_side * 44.0, 56.0)).round()
 				e.up = 124.0
 				e.k = 2.4
-				e.want = 1.0 if pt < lasts * 0.78 else 0.0
+				e.want = 1.0 if pt < lasts * 0.92 else 0.0
 		return
 	var f := Iso.to_screen(m.face.x, m.face.y).normalized()
 	var apart := Vector2(-14.0, -2.0 * f.x)
@@ -524,7 +527,7 @@ func _stare(m, on_: bool) -> void:
 
 ## ON HIS FROZEN LAKE (snow/wolf_snow.gd): the squall comes in from the edge, over him, and he is gone in it; his eyes burn there. Then his prints come running,
 ## one after the other, quicker and quicker, from its foot to where he bursts out.
-const STRIDE := 0.5
+const STRIDE := 0.56
 var _hid := Vector2.INF
 var _hid_at := Vector2.ZERO
 var _paws := 0.0
@@ -532,7 +535,7 @@ var _foot := 1.0
 
 
 func _ice(m, hero) -> void:
-	var hides: bool = ph == "sink" and now != "ring" or ph == "under" and pt < lasts * 0.84 or ph == "away" and pt < lasts * 0.7
+	var hides: bool = ph == "sink" and now != "ring" or ph == "under" and pt < lasts * 0.92 or ph == "away" and pt < lasts * 0.7
 	if ph in ["sink", "under", "away"] and _hid == Vector2.INF:
 		_hid = m.world
 		_paws = 0.0

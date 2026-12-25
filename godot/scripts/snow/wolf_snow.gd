@@ -113,6 +113,8 @@ uniform float dusk = 0.0;
 uniform float up = 1.0;
 // (how thready it is: 1 broad, 2 fine)
 uniform float fine = 1.0;
+// (how blue its foot stands on pale snow)
+uniform float deep_foot = 0.0;
 const vec2 TILE = vec2(1024.0, 512.0);
 const int SNOW = 8;
 varying float ends;
@@ -130,7 +132,7 @@ void fragment() {
 	float n1 = texture(drift, vec2(s * 0.62 - clock * fast * 0.8 + seed * 57.0, v * 0.95 * fine + s * 0.07 + seed * 77.0) / TILE).g;
 	float n2 = texture(drift, vec2(s * 1.6 - clock * fast * 1.7, v * 2.3 + s * 0.12 + seed * 19.0) / TILE).g;
 	float body = (1.08 - u) * 2.3 + (big - 0.55) * 1.7 + (n1 - 0.5) * (1.2 + 1.5 * u);
-	body += 0.35 - (1.0 - ends) * 4.6 + (n1 - 0.5) * 9.0 * ends * (1.0 - ends) * 2.0 + (big - 0.55) * 5.0 * ends * (1.0 - ends) * 2.0;
+	body += 0.35 - (1.0 - ends) * 4.6 + ((n1 - 0.5) * 9.0 + (big - 0.55) * 22.0) * ends * (1.0 - ends);
 	// (its open end is torn at every height, here far out, there far back)
 	body += (texture(grain, vec2(seed * 210.0 - clock * 16.0, v * 2.1 + seed * 60.0) / TILE).r - 0.55) * 17.0 * ends * (1.0 - ends);
 	// (its foot torn too: lumps and threads that run ahead over the floor)
@@ -138,7 +140,9 @@ void fragment() {
 	float a = body > 0.86 ? 1.0 : body > 0.60 ? 0.70 : body > 0.36 ? 0.34 : 0.0;
 	if (a <= 0.0) { discard; }
 	float t = 4.1 + 2.0 * smoothstep(0.10, 0.95, u) + (big - 0.55) * 6.4 / fine + (n1 - 0.5) * (1.2 + 1.6 * fine) + (n2 - 0.5) * 1.3 + light;
-	t -= 1.5 * (1.0 - smoothstep(0.0, 0.30, u));
+	t -= (1.5 + 2.2 * deep_foot) * (1.0 - smoothstep(0.0, 0.30 + 0.12 * deep_foot * (big + 0.4), u + (big - 0.55) * 0.25 * deep_foot));
+	// (its open end is round: it falls away from the light there, in blue)
+	t -= deep_foot * 2.4 * (1.0 - smoothstep(0.45, 0.95, ends)) * (1.0 - smoothstep(0.55, 1.0, u));
 	if (body < 1.05) { t += 0.9; }
 	t -= dusk * 2.2;
 	vec3 c = texelFetch(tones, ivec2(SNOW + int(clamp(floor(t), 0.0, 7.0)), 0), 0).rgb;
@@ -201,6 +205,7 @@ func lay_on(m, on_) -> void:
 	_low.polygon = PackedVector2Array([b.position, Vector2(b.end.x, b.position.y), b.end, Vector2(b.position.x, b.end.y)])
 	_low.material = _low_mat
 	lake.flats.add_child(_low)
+	_sheet = _low
 	# (his prints lie over it)
 	lake.flats.move_child(self, -1)
 
@@ -311,8 +316,9 @@ func _squall(dt: float) -> void:
 			n.visible = false
 		return
 	if _squall_n.is_empty():
-		for q in [[286.0, 210.0, 1.0, 0.7], [250.0, 280.0, 2.3, 0.3], [196.0, 360.0, 3.7, 0.5]]:
+		for q in [[300.0, 210.0, 1.0, 1.2], [262.0, 280.0, 2.3, 0.8], [204.0, 360.0, 3.7, 1.0]]:
 			_squall_n.append(_new_wall(q[0], q[1], q[2], q[3]))
+			_squall_n[-1].material.set_shader_parameter("deep_foot", 1.0)
 	var in_ := 1.0 - pow(1.0 - squall, 2.0)
 	for k in 3:
 		var n: Polygon2D = _squall_n[k]
@@ -323,7 +329,7 @@ func _squall(dt: float) -> void:
 		var line: Array = []
 		for i in 11:
 			var x: float = end + squall_side * (-150.0 + i * 115.0)
-			line.append([Vector2(x, foot.y + (x - foot.x) * 0.10 * -squall_side + 9.0 * sin(x / 70.0 + k * 2.0)).round(), x, smoothstep(-150.0, 40.0, (x - end) * squall_side) * smoothstep(0.0, 0.45, squall)])
+			line.append([Vector2(x, foot.y + (x - foot.x) * 0.10 * -squall_side + 9.0 * sin(x / 70.0 + k * 2.0)).round(), x, smoothstep(-130.0, 20.0, (x - end) * squall_side) * smoothstep(0.0, 0.45, squall)])
 		if squall_side > 0.0:
 			line.reverse()
 		_sheet_on(n, line, 380.0, foot.round(), 120.0)
@@ -447,7 +453,7 @@ func _paw(at_: Vector2, s: Vector2, k: float) -> void:
 			for i in 10:
 				var a := i * TAU / 10.0
 				var v: Vector2 = s * (float(q[0]) + cos(a) * float(q[2]) * sz) + o * (float(q[1]) + sin(a) * float(q[3]) * sz)
-				pts.append((at_ + Vector2(v.x, v.y * 0.62) * 1.55 + by).round())
+				pts.append((at_ + Vector2(v.x, v.y * 0.62) * 1.4 + by).round())
 			if not Geometry2D.triangulate_polygon(pts).is_empty():
 				draw_colored_polygon(pts, c)
 
