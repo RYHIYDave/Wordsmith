@@ -866,7 +866,7 @@ func _say_signs() -> void:
 			heaves("rock%d" % i, {"kind": Signs.DISC, "at": b["at"], "size": [0.75], "from": b["at"], "run": [0.0, 1.6]}, clampf(1.0 - (float(b["wait"]) + float(b["z"]) / 900.0), 0.15, 1.0), {"sink": 4.0, "splits": 0.0, "dust": 50.0})
 	if not _skim.is_empty():
 		for n in range(int(_skim["n"]), 3):
-			_touch(n, (_skim["from"] as Vector2) + (_skim["way"] as Vector2) * float(_skim["touch"][n]), clampf(1.0 - (float(_skim["touch"][n]) - float(_skim["d"])) / (float(h2.SKIM_["speed"]) * 1.0), 0.0, 1.0))
+			_touch(n, (_skim["from"] as Vector2) + (_skim["way"] as Vector2) * float(_skim["touch"][n]), clampf(1.0 - (float(_skim["touch"][n]) - float(_skim["d"])) / float(h2.SKIM_["speed"]) + 0.09 * n, 0.0, 1.0))
 
 
 ## Where the skimming stone will touch: the paving trembles, dips and throws grit.

@@ -265,7 +265,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				if S != null:
 					S.grit = EARTH
 					S.stones("stag gore", {"kind": Signs.FAN, "at": m.world, "way": m.face, "size": [GORE9["near"], float(GORE9["reach"]) + HERO_R * 0.5, deg_to_rad(float(GORE9["arc"]) / 2.0)], "from": m.world, "run": [0.4, 3.2]},
-						(t1 - 0.06) / (float(GORE9["hit"]) - 0.06), {"sink": 0.0, "hop": 13.0, "tilt": 11.0, "open": 0.085, "beat": 15.0, "warm": 1.0, "dust": 190.0})
+						(t1 - 0.06) / (float(GORE9["hit"]) - 0.06), {"sink": -6.0, "hop": 12.0, "tilt": 13.0, "open": 0.14, "beat": 13.0, "warm": 0.9, "dust": 190.0})
 			if crossed(t0, t1, GORE9["paw"][2]):
 				_else(m, "slam", 0.3)
 			if crossed(t0, t1, GORE9["held"]):
@@ -540,7 +540,7 @@ static func thrown_in(x: float, y: float, k: float):
 
 
 const Signs := preload("res://scripts/room_signs.gd")
-const EARTH: Array[Color] = [Color("#241624"), Color("#5a3c38"), Color("#8a6648")]
+const EARTH: Array[Color] = [Color("#1e1418"), Color("#3e2a26"), Color("#5e4234")]
 
 
 ## How near the Stag (tiles) a hero is in his fight, when the wood closes.

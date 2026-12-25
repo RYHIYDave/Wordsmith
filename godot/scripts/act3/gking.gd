@@ -297,6 +297,7 @@ func tick(m, dt: float, _dist: float, hero) -> bool:
 ## WHERE IT WILL LAND, SAID BY HIS HALL (room_signs.gd, off).
 const Signs := preload("res://scripts/room_signs.gd")
 const Fx := preload("res://scripts/act3/gk_anew_fx.gd")
+var Marks = load("res://scripts/act3/gk_anew_marks.gd")
 func _signs(m, hero) -> void:
 	var S = Signs.of(m.mgr.perils, "keep")
 	if S == null:
@@ -316,6 +317,11 @@ func _signs(m, hero) -> void:
 	if id == "gking:decree" and t > 0.12 and t < blow:
 		_lanes(S, m.world, m.face, int(act["hand"]), -maxf(2.0, open_for(m, m.world, -m.face, -float(DECREE_FX["from"])) - 0.5), maxf(3.0, open_for(m, m.world, m.face, DECREE_FX["to"]) - 0.5), t - blow, m)
 	elif not march.is_empty() and not march.has("fell"):
+		var since: float = march["t"]
+		if since < 0.95:
+			# (his sword goes into the stones: the flags round the blade jump, and settle)
+			var blade := Vector2(march["x"], march["y"]) + Vector2(march["fx"], march["fy"]) * float(Marks.DRIVEN)
+			S.stones("blade", {"kind": Signs.DISC, "at": blade, "size": [1.9 * smoothstep(-0.05, 0.12, since) + 0.3], "from": blade, "run": [0.0, 3.4]}, 1.0 - since / 0.95, {"sink": -2.0, "hop": 13.0, "tilt": 12.0, "open": 0.05, "beat": 17.0, "warm": 0.6, "dust": 240.0})
 		_lanes(S, Vector2(march["x"], march["y"]), Vector2(march["fx"], march["fy"]), int(march["hand"]), march["a"], march["b"], march["t"], m)
 
 

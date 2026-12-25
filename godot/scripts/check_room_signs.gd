@@ -10,6 +10,7 @@ const MOVES := {
 	"unfinished": {"skim": [0.2, 1.24, 7.0], "hurl": [0.45, 1.98, 7.0], "both": [0.3, 1.4, 4.0], "wedge": [0.3, 1.12, 5.0], "stomp": [0.2, 0.92, 3.0], "set": [0.0, 0.62, 5.0], "take": [0.8, 1.84, 5.0]},
 	"gking": {"curtains": [0.1, 1.4, 7.0], "decree": [0.1, 1.6, 7.0], "march": [1.33, 6.5, 7.0]},
 	"stag": {"gore": [0.05, 0.9, 2.6]},
+	"headsman": {"leap": [0.0, 0.8, 7.0], "axe": [0.0, 1.3, 7.0], "neck": [0.1, 1.0, 7.0]},
 }
 
 var M
@@ -104,6 +105,9 @@ func _all() -> void:
 			boss._cd = 9.0
 			if R.act != null:
 				R.act = null
+			if str(boss.kind) == "headsman":
+				R.up = 0.0
+				R.fx.axe = {}
 			if str(boss.kind) in ["gking", "stag"] and i % 20 == 19:
 				M._perils.list = M._perils.list.filter(func(p): return not str(p.get("a1", "")) in ["gking:weight", "gking:decree", "gking:faces", "gking:sparks", "stag:lane", "stag:gore", "stag:pine", "stag:edge"])
 			boss.world = b
@@ -122,7 +126,7 @@ func _all() -> void:
 		for s in shares:
 			var at := lerpf(T[0], T[1], s)
 			var n := 0
-			while R.act != null and _clock(id) < at and n < 900:
+			while (R.act != null or id in ["leap", "axe"]) and _clock(id) < at and n < 900:
 				_hold()
 				n += 1
 				await get_tree().process_frame
@@ -159,6 +163,10 @@ func _clock(id: String) -> float:
 		for p in M._perils.list:
 			if str(p.get("a1", "")) == "gking:decree":
 				return 1.33 + float(p["t"])
+	if id == "leap":
+		return R.fx.clock - float(R.fx._line["t"]) if not R.fx._line.is_empty() else -1.0
+	if id == "axe":
+		return float(R.fx.axe["t"]) if not R.fx.axe.is_empty() else -1.0
 	return float(R.act["t"]) if R.act != null else 99.0
 
 
@@ -167,6 +175,11 @@ func _begin(id: String) -> bool:
 		"warden":
 			R._begin(boss, id)
 			R.act["who"] = h.world
+		"headsman":
+			if id == "leap":
+				R._along_far_wall(boss, h)
+			else:
+				R._do(boss, "cast" if id == "axe" else id, h)
 		"unfinished":
 			if id in ["set", "take"]:
 				R.fx.lay_block(boss.world.lerp(h.world, 0.42 if id == "set" else 0.55))

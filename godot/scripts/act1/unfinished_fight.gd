@@ -1064,7 +1064,7 @@ func _on_skim(m, dt: float, t0: float, t: float, hero) -> void:
 		var P: Array = act["plan"]
 		for n in 3:
 			var far: float = float(P[2]) + n * float(S["step"])
-			fx._touch(n, (P[0] as Vector2) + (P[1] as Vector2) * far, clampf((t - 0.25) / (float(S["off"]) - 0.25) * (1.0 - far / float(S["speed"])), 0.0, 1.0))
+			fx._touch(n, (P[0] as Vector2) + (P[1] as Vector2) * far, clampf((t - 0.25) / (float(S["off"]) - 0.25) * (1.0 - far / float(S["speed"]) + 0.09 * n), 0.0, 1.0))
 	if crossed(t0, t, S["off"]):
 		snd(m, "skim")
 		var P: Array = act["plan"] if act.has("plan") else _skims(m, hero)

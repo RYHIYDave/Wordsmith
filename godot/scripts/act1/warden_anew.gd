@@ -410,7 +410,7 @@ func _signs(m, hero, t: float) -> void:
 			var k := clampf((t - 0.06) / (float(SLAM["hit"]) - 0.06), 0.0, 1.0)
 			var f := seen()
 			S.stones("warden slam", {"kind": Signs.BOX, "at": o, "way": f, "size": [SLAM["from"], SLAM["to"], SLAM["half"], SLAM["half"]], "from": o, "run": [0.4, 3.75]}, k,
-				{"sink": 6.0, "hop": 6.0, "tilt": 12.0, "open": 0.085, "beat": 16.0, "warm": 1.15, "dust": 170.0})
+				{"sink": 6.0, "hop": 6.0, "tilt": 12.0, "open": 0.085, "beat": 16.0, "warm": 1.15, "dusk": _dusk(m, o + f * 2.1), "dust": 170.0})
 			var u := smoothstep(0.0, 1.0, k)
 			S.shade("warden hammer", _hammer(o, f, lerpf(1.3, 2.75, u), lerpf(0.75, 1.12, u)), 0.55 + 0.4 * k)
 		"fling":
@@ -420,7 +420,7 @@ func _signs(m, hero, t: float) -> void:
 			var f := look.rotated(clampf(look.angle_to(to), -0.3, 0.3))
 			var far := minf(to.length(), Chain.REACH)
 			S.stones("warden chain", {"kind": Signs.BOX, "at": o + look * 1.2, "way": f, "size": [-0.4, far + 0.75, 0.62, 0.75], "from": o, "run": [0.8, far + 1.9]}, minf(1.0, k * 1.25),
-				{"sink": 1.0, "hop": 10.0, "tilt": 11.0, "open": 0.075, "wave": 2.6, "warm": 1.15, "dust": 230.0})
+				{"sink": 1.0, "hop": 10.0, "tilt": 11.0, "open": 0.075, "wave": 2.6, "warm": 1.15, "dusk": _dusk(m, o + f * far * 0.6), "dust": 230.0})
 			S.shade("warden shackle", _shackle(o + look * 1.2 + f * far, f, lerpf(0.75, 1.15, k)), 0.55 + 0.4 * k)
 		"irons":
 			# THE LONG SHADES OF HIS FIVE BARS lie down over the floor from his feet outward, thin light between them
@@ -434,15 +434,21 @@ func _signs(m, hero, t: float) -> void:
 			for i in n:
 				var w := f.rotated((i - (n - 1) / 2.0) * float(IRONS["apart"]))
 				var long := _clear_for(m, o, w, far)
-				bars.append(_bar(o, w, long))
+				bars.append(_bar(o, w, long, i))
 				if long > 2.4:
 					S.stones("warden bar %d" % i, {"kind": Signs.BOX, "at": o, "way": w, "size": [2.0, long, 0.38, float(0.28 + HERO_WIDE)], "from": o, "run": [1.0, 9.5]}, k,
-						{"sink": 3.0, "hop": 2.0, "tilt": 3.0, "open": 0.045, "beat": 18.0, "warm": 0.7, "dust": 45.0})
+						{"sink": 3.0, "hop": 2.0, "tilt": 3.0, "open": 0.045, "beat": 18.0, "warm": 0.7, "dusk": _dusk(m, o + w * 4.0), "dust": 45.0})
 				if i < n - 1:
 					var g := f.rotated((i - (n - 2) / 2.0) * float(IRONS["apart"]))
 					light.append(_gap(o, g, minf(long, _clear_for(m, o, g, far))))
 			S.shade("warden bars", bars, 0.55 + 0.4 * k)
 			S.shade("warden light", light, 0.1 + 0.12 * k, Color("#cfe2ff"))
+
+
+## How dark his floor lies at a place: 0 where the moon falls on it.
+func _dusk(m, at: Vector2) -> float:
+	var place = m.mgr.main.get("prison_anew") if m.mgr.main != null else null
+	return 1.0 - clampf(place._light_at(at), 0.0, 1.0) if place != null and is_instance_valid(place) and place.has_method("_light_at") else 0.0
 
 
 ## How far a way is open, `most` at the most.
@@ -480,14 +486,25 @@ func _shackle(c: Vector2, f: Vector2, r: float) -> Array:
 	return out
 
 
-## The shade of one of his bars, thin at his feet: an iron bar with its collar and its point.
-func _bar(o: Vector2, w: Vector2, long: float) -> Array:
+## The shade of one of his bars, thin at his feet: an iron bar of his door, its collar, and its point, a spear's; no two as long, and one of them bent.
+const POINTS := [[0.92, 1.35, 0.0], [1.0, 1.0, 0.1], [0.84, 1.15, 0.0], [0.97, 1.5, -0.42], [0.88, 0.95, 0.06]]
+func _bar(o: Vector2, w: Vector2, far: float, i: int) -> Array:
 	var s := Vector2(-w.y, w.x)
-	var P := func(x: float, y: float) -> Vector2: return o + w * x + s * y
+	var Q: Array = POINTS[i % POINTS.size()]
+	var long := far * float(Q[0])
+	var head: float = Q[1]
+	# (bent: from its collar on it goes off to one side)
+	var P := func(x: float, y: float) -> Vector2:
+		var over := maxf(0.0, x - (long - head - 0.25))
+		return o + w * (x - 0.1 * absf(float(Q[2])) * over) + s * (y + float(Q[2]) * over)
 	var a := 0.12
 	var b := 0.1 + 0.032 * long
-	return [P.call(1.35, a), P.call(maxf(0.7, long - 1.15), b), P.call(maxf(0.7, long - 1.13), b * 1.75), P.call(maxf(0.75, long - 0.9), b * 1.75), P.call(maxf(0.75, long - 0.88), b * 1.25), P.call(long, 0.0),
-		P.call(maxf(0.75, long - 0.88), -b * 1.25), P.call(maxf(0.75, long - 0.9), -b * 1.75), P.call(maxf(0.7, long - 1.13), -b * 1.75), P.call(maxf(0.7, long - 1.15), -b), P.call(1.35, -a)]
+	if long < head + 1.7:
+		return [P.call(1.35, a), P.call(maxf(1.5, long), b), P.call(maxf(1.5, long), -b), P.call(1.35, -a)]
+	var neck := long - head
+	# (bar, collar, neck, and the point: broadest a third of the way up, long and thin after)
+	return [P.call(1.35, a), P.call(neck - 0.3, b), P.call(neck - 0.28, b * 1.5), P.call(neck - 0.12, b * 1.45), P.call(neck - 0.1, b * 0.7), P.call(neck, b * 0.62), P.call(neck + head * 0.3, b * 1.3), P.call(neck + head * 0.62, b * 0.72), P.call(long, 0.0),
+		P.call(neck + head * 0.58, -b * 0.78), P.call(neck + head * 0.27, -b * 1.22), P.call(neck, -b * 0.62), P.call(neck - 0.1, -b * 0.7), P.call(neck - 0.13, -b * 1.5), P.call(neck - 0.29, -b * 1.42), P.call(neck - 0.3, -b), P.call(1.35, -a)]
 
 
 ## The light that is left between two of them.
