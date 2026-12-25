@@ -1971,7 +1971,7 @@ func signs() -> Array:
 		var u: Vector2 = _net["u"]
 		out.append([_way(_net["a"], u, 0.55, 3.95 + float(_net["far"]), 0.66 + HR), clampf(0.12 + 0.2 * t, 0.0, 0.42), "cut"])
 	if not thrown.is_empty() and thrown["state"] == "flies" and not thrown["struck"]:
-		out.append([_lane(thrown["at"], thrown["u"], -0.2, float(thrown["far"]) - float(thrown["gone"]) + 0.2, TOSS_WIDE + HR), 1.0, "cut"])
+		out.append([_lane(thrown["at"], thrown["u"], -0.2, float(thrown["far"]) - float(thrown["gone"]) + TOSS_WIDE + HR, TOSS_WIDE + HR), 1.0, "cut"])
 	for m in [sa, ql]:
 		if not up(m) or m.h2.act == null:
 			continue
@@ -1990,7 +1990,7 @@ func signs() -> Array:
 					out.append([_rod(o + u * m.h2.JAB_BLADE[0].x + l * m.h2.JAB_BLADE[0].y, o + u * m.h2.JAB_BLADE[1].x + l * m.h2.JAB_BLADE[1].y, 0.3 + HR), a / m.h2.JAB_HIT, "sewn"])
 			"scraper:toss":
 				if a < m.h2.TOSS_GO and m.h2.toss_to.has("u"):
-					out.append([_lane(o, m.h2.toss_to["u"], TOSS_FROM - 0.4, float(m.h2.toss_to["far"]) + 0.2, TOSS_WIDE + HR), a / m.h2.TOSS_GO, "cut"])
+					out.append([_lane(o, m.h2.toss_to["u"], TOSS_FROM - 0.4, float(m.h2.toss_to["far"]) + TOSS_WIDE + HR, TOSS_WIDE + HR), a / m.h2.TOSS_GO, "cut"])
 			"scraper:lance":
 				# (as he runs what lies behind him is free again)
 				out.append([_way(o, u, 0.0 if a < 0.7 else -0.4, 4.0 + float(m.h2._far) - float(m.h2._ran), 0.55 + HR), minf(1.0, a / 0.7), "sewn"])

@@ -459,7 +459,7 @@ func _fields() -> void:
 
 
 ## [move, whose, how far before it the hero stands for the picture, armed with the other's tool]
-const SIGNED := [["scraper:snipl", "scraper", 2.6, false], ["scraper:snipr", "scraper", 2.6, false], ["scraper:rip", "scraper", 5.0, false], ["scraper:jab", "scraper", 3.2, true], ["scraper:lance", "scraper", 6.0, true],
+const SIGNED := [["scraper:snipl", "scraper", 2.6, false], ["scraper:snipr", "scraper", 2.6, false], ["scraper:rip", "scraper", 5.0, false], ["scraper:toss", "scraper", 5.0, false], ["scraper:jab", "scraper", 3.2, true], ["scraper:lance", "scraper", 6.0, true],
 	["quill:stab", "quill", 2.4, false], ["quill:pin", "quill", 2.0, false], ["quill:hem", "quill", 3.4, false], ["quill:swing", "quill", 2.4, true], ["quill:whirl", "quill", 2.2, true]]
 
 func _signs() -> void:
@@ -510,6 +510,14 @@ func _signs() -> void:
 				m.h2._far = 5.0
 			# (all the ground it marks before it strikes: the row of holes has as many marks as holes)
 			var marked: Array = D.signs()
+			if q[0] == "scraper:toss":
+				# (he takes his aim for a while: the hero stands there till he has it)
+				D.thrown = {}
+				while m.h2.act != null and float(m.h2.act["t"]) < m.h2.TOSS_AIMS + 0.04:
+					h.world = m.world + u * float(q[2])
+					_calm()
+					await M.get_tree().process_frame
+				marked = D.signs()
 			if q[0] == "quill:hem":
 				marked = []
 				for j in m.h2.STITCHES:
@@ -524,7 +532,7 @@ func _signs() -> void:
 			var shot := false
 			h.blow_log = []
 			var w := 0.0
-			while w < 4.0 and m.h2.act != null and m.h2.doing() == q[0]:
+			while w < 4.0 and (m.h2.act != null and m.h2.doing() == q[0] or D.thrown.get("state", "") == "flies"):
 				h.world = spot
 				h._invuln = 0.0
 				h._knock_t = 0.0
@@ -544,6 +552,8 @@ func _signs() -> void:
 				D.pin = {}
 			D.hem = {}
 			D.seam = {}
+			D.thrown = {}
+			boss.h2.bare = false
 			D.at = ""
 			D._over(9.0)
 			if not pose:
