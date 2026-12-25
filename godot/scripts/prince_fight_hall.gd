@@ -623,9 +623,12 @@ func _look(dt: float, away := false) -> void:
 	if not away and not m.dead and hero.alive and m.cine == null and r.doing() != "hold":
 		var d: Vector2 = Iso.to_screen(m.world.x, m.world.y) - hero.position + Vector2(0, 24)
 		off.x = minf(0.0, d.x - 110.0 + 633.0) + maxf(0.0, d.x + 110.0 - 633.0)
-		off.y = minf(0.0, d.y - 150.0 + 292.0) + maxf(0.0, d.y + 46.0 - 292.0)
-		off = off.clamp(Vector2(-430, -150), Vector2(430, 170))
-	_lean = _lean.lerp(off, 1.0 - exp(-dt * 3.5)) if not away else Vector2.ZERO
+		off.y = minf(0.0, d.y - 192.0 + 292.0) + maxf(0.0, d.y + 46.0 - 292.0)
+		off = off.clamp(Vector2(-430, -190), Vector2(430, 170))
+	# (his end is the picture's middle, however far off he was shot down; then the eye goes back)
+	elif not away and m.dead and hero.alive and _end >= 0.0 and _end < 7.5:
+		off = ((Iso.to_screen(m.world.x, m.world.y) - hero.position + Vector2(0, -30)) * 0.72).clamp(Vector2(-430, -190), Vector2(430, 170))
+	_lean = _lean.lerp(off, 1.0 - exp(-dt * (3.5 if not m.dead else 2.2))) if not away else Vector2.ZERO
 	if not away and _lean.length() > 0.5:
 		hero._cam.offset += _lean.round()
 	var was := _near + _far
@@ -652,12 +655,18 @@ func _through(dt: float, hero) -> void:
 	if not on and not _seen_through:
 		return
 	_seen_through = on
+	# (struck down where he stands before the hero: his end is seen whole)
+	if not on:
+		m.modulate.a = 1.0
 	for d in [m] + r.doubles:
 		if not is_instance_valid(d) or d.dead:
 			continue
-		var by: Vector2 = d.position - hero.position if on else Vector2(999, 0)
-		var hides: bool = by.y > -2.0 and by.y < 112.0 and absf(by.x) < 46.0
-		d.modulate.a = move_toward(d.modulate.a, 0.4 if hides else 1.0, dt * 6.0) if on else 1.0
+		d.modulate.a = move_toward(d.modulate.a, 0.4 if hides(d, hero) else 1.0, dt * 6.0) if on else 1.0
+
+
+func hides(d, hero) -> bool:
+	var by: Vector2 = d.position - hero.position
+	return by.y > -2.0 and by.y < 112.0 and absf(by.x) < 46.0
 
 
 func _sweep(dt: float) -> void:

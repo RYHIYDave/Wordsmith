@@ -18,7 +18,7 @@ extends "res://scripts/act3/hc.gd"
 const Hall := preload("res://scripts/prince_fight_hall.gd")
 const GAIT := {"pace": 4.5, "cycle": 0.4, "setOff": 0.0, "halt": 0.0, "stopAt": 3.4, "slack": 0.8, "trueBack": true}
 ## (src/art/prince_fight.ts TIMES: his first cut, his second, off the floor, landed)
-const T3 := {"one": 0.4, "two": 0.967, "off": 1.5, "land": 1.6, "long": 1.9}
+const T3 := {"one": 0.4, "two": 0.967, "off": 1.5, "land": 1.6, "long": 1.9, "lead": 0.42}
 const RATE := [1.0, 1.14, 1.32]
 const BLAZE := 0.5
 const REACH := {"cut": 2.0, "turn": 2.15, "half": 0.75, "past": 0.7, "far": 5.2, "short": 2.3, "slide": 1.35}
@@ -77,6 +77,9 @@ var _hits := {}
 var _from := Vector2.ZERO
 var _spot := Vector2.ZERO
 var _aimed := false
+## (how the hero runs, tiles a second)
+var _runs := Vector2.ZERO
+var _ran_at := Vector2.ZERO
 ## The hold: the middle of the pair, the way from him to the hero, the way to the guests; and the way he drifts.
 var _mid := Vector2.ZERO
 var _way := 0.0
@@ -216,6 +219,9 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 		m.set_meta("own_ring", true)
 	me = m
 	t += dt
+	# (how the hero runs: `_three`)
+	_runs = _runs.lerp((hero.world - _ran_at) / maxf(dt, 0.001), 1.0 - exp(-dt * 9.0)) if _ran_at != Vector2.ZERO and hero.world.distance_to(_ran_at) < 1.0 else Vector2.ZERO
+	_ran_at = hero.world
 	_looks = m.face if doing() != "" or _looks == Vector2.ZERO else _looks.rotated(clampf(_looks.angle_to(m.face), -float(GUARD["turn"]) * dt, float(GUARD["turn"]) * dt))
 	# (the hall's own chime holds its peace: in his fight the clock strikes when he has it strike)
 	if hall != null and hall.masque != null:
@@ -370,6 +376,7 @@ func start(m, a: Dictionary, hero) -> void:
 			a1["dart"] = t + float(DART["every"][phase_of(m)]) * randf_range(0.9, 1.25)
 		"three":
 			act["rate"] = float(RATE[phase_of(m)])
+			a1["leads"] = not a1.get("leads", true)
 			act["step"] = clampf((m.world.distance_to(hero.world) - 4.2) / 2.0, 1.1, 2.5)
 			if hall != null:
 				hall.beat(1, m.world + m.face * 0.9)
@@ -505,14 +512,18 @@ func _three(m, t0: float, t1: float, hero) -> void:
 		sound(m, "prince_turn", 0.65)
 	if crossed(t0, t1, float(T3["two"])):
 		_arc(m, hero, float(REACH["turn"]), 2.2, "turn")
+	# (whoever keeps off and runs: every other time he strikes not at where they are but at where they are running to; the lane shows it)
+	var goal: Vector2 = hero.world
+	if a1.get("leads", false) and goal.distance_to(m.world) > 3.4 and _runs.length() > 2.0:
+		goal += _runs.limit_length(5.0) * float(T3["lead"])
 	# (as he turns, the window's own lane of light swings over the floor to the hero and follows him; then it lies still: there he lands, half a second later by the clock on the wall)
 	if hall != null and not _aimed and t1 >= 0.62:
-		var far: Vector2 = hero.world - m.world
+		var far: Vector2 = goal - m.world
 		hall.seek(m.world, m.world + far.normalized() * (clampf(far.length(), 1.6, float(REACH["far"])) + float(REACH["past"])), float(REACH["half"]) + HERO_R * 0.5)
 	if not _aimed and t1 >= maxf(float(T3["two"]) + 0.02, float(T3["land"]) - BLAZE * rate):
 		_aimed = true
 		_from = m.world
-		var to: Vector2 = hero.world - m.world
+		var to: Vector2 = goal - m.world
 		var l := clampf(to.length(), 1.6, float(REACH["far"]))
 		if to.length() > 0.01:
 			m.face = to.normalized()
@@ -716,7 +727,7 @@ class Double extends "res://scripts/act3/hc.gd":
 	func shown(m) -> Dictionary:
 		if not m.dead:
 			return {}
-		m.modulate.a = clampf((1.15 - m._dead_for) / 0.35, 0.0, 1.0)
+		m.modulate.a = clampf((1.15 - m._dead_for) / 0.35, 0.0, 1.0) * (0.4 if hall != null and m._dead_for < 0.75 and hall.hides(m, m.mgr.hero) else 1.0)
 		if m._dead_for > 1.2:
 			m.mgr.take_off.call_deferred(m)
 		return {"list": "die", "i": clampi(17 + int(m._dead_for * 24.0), 17, 36)}

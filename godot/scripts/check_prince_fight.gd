@@ -147,6 +147,14 @@ func _bare() -> void:
 		boss.title = "The Prince"
 
 
+## (the last thing done before a picture is drawn: what a blow has just put up, its number, his bar, is gone before it is seen)
+class Last extends Node:
+	var does: Callable
+	func _process(_dt: float) -> void:
+		if does.is_valid():
+			does.call()
+
+
 func _quiet() -> void:
 	if M._arg("bare") == "1" or M._arg("what") in ["light", "sides"]:
 		_bare()
@@ -580,6 +588,11 @@ func _fight(cls: String, hand: String) -> Dictionary:
 		_log = preload("res://scripts/sfx_log.gd").put_on(M, func(): return _shot if M._arg("frames") != "" else Engine.get_frames_drawn())
 		_log.boss = boss
 	var whole: float = h.max_life + h.max_barrier
+	if M._arg("bare") == "1":
+		var last := Last.new()
+		last.does = _bare
+		last.process_priority = 1000000
+		M.add_child(last)
 	print("PF FILM from picture %d" % Engine.get_frames_drawn())
 	var t := 0.0
 	var did := {}
@@ -599,6 +612,7 @@ func _fight(cls: String, hand: String) -> Dictionary:
 	var idle := 0.0
 	var longest := 0.0
 	var trod: Vector2 = h.world
+	var unmasked := -9.0
 	var off_sum := 0.0
 	var off_far := 0.0
 	while t < 200.0 and is_instance_valid(boss) and not boss.dead:
@@ -632,6 +646,7 @@ func _fight(cls: String, hand: String) -> Dictionary:
 		if not one.is_empty():
 			one["ran"] += h.world.distance_to(trod)
 		trod = h.world
+		unmasked = t if R.worn >= 0.0 else unmasked
 		idle = idle + dt if d == "" and R.worn < 0.0 else 0.0
 		longest = maxf(longest, idle)
 		if d != was and d != "":
@@ -642,11 +657,12 @@ func _fight(cls: String, hand: String) -> Dictionary:
 				continue
 			var x: float = (float(lb.get("dmg", 0.0)) + float(lb.get("barrier", 0.0))) / whole
 			worst = maxf(worst, x)
-			var n: String = R.doing() if R.clock != 2 else "hand"
+			# (the mask on the hero's face, and the ball that runs after it, are nothing of what he does meanwhile; nor is the clock's hand)
+			var n: String = "hand" if R.clock == 2 else ("mask" if R.worn >= 0.0 or t - unmasked < 0.4 else R.doing())
 			if not by.has(n):
 				by[n] = []
 			by[n].append(roundi(x * 100.0))
-			if not one.is_empty():
+			if not one.is_empty() and n == R.doing():
 				one["hit"] = true
 		h.blow_log.clear()
 		var now := 0
@@ -808,7 +824,7 @@ func _play(dt: float) -> void:
 			var e: Vector2 = p + w * 3.0
 			if R.hall == null or not R.hall.inside(e, 1.4) or not R.hall.inside(p + w * 1.2, 1.0):
 				continue
-			var worth: float = minf(e.distance_to(boss.world), 7.5) - 0.18 * e.distance_to(R.hall.middle()) + 0.6 * w.dot(_flees) + 0.5 * minf(0.0, (p + w).distance_to(boss.world) - 3.0)
+			var worth: float = minf(e.distance_to(boss.world), 7.5) - 0.1 * e.distance_to(R.hall.middle()) + 0.9 * w.dot(_flees) + 0.5 * minf(0.0, (p + w).distance_to(boss.world) - 3.0)
 			if worth > most:
 				most = worth
 				best = w
@@ -818,14 +834,14 @@ func _play(dt: float) -> void:
 		if d1 < 4.2 and h._lunge_cd <= 0.0 and d != "":
 			_flees = best
 			_roll(best)
-		elif d1 < 6.6 and not (_shoots > 0.0 and d1 > 4.6):
+		elif d1 < 6.8 and not (_shoots > 0.0 and d1 > float(5.4)):
 			_flees = best
 			_go(best)
 		elif d1 > 8.2:
 			_go(to)
-		# (he runs a second and shoots, runs and shoots again)
-		_shoots = _shoots - dt if _shoots > -0.7 else 0.8
-		h.auto_attack = d1 >= 6.6 or _shoots > 0.0 and d1 > 4.6
+		# (he runs a second and shoots, runs and shoots again; and whenever the Prince bows, or lies there)
+		_shoots = _shoots - dt if _shoots > -0.9 else 0.5
+		h.auto_attack = d1 >= 6.8 or _shoots > 0.0 and d1 > 5.4
 		return
 	if _hand == "far":
 		# (he keeps six tiles off and shoots, and steps out of nothing)
