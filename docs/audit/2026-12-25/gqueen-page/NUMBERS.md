@@ -48,7 +48,7 @@ The page's first three and its last are close-ups with much window light in them
 | her line | the frozen squares, 0.03 over their edge | rime from square to square | 55 % | 95 % | 0.57 s, and her flight; her arm is up from 0 |
 | a piece | its square, 0.12 over its edge | its shade, the square breaks up | 84 % | 84 % | 0.62 s |
 | out of her glass | 0.62 to either side of her way | shards from her glass to him | 79 % | 79 % | 0.55 s, and her flight |
-| the sun | 0.4 to either side of each way | gold dust | 52 % | 88 % | 1.25 s |
+| the sun | 0.4 to either side of each way | gold dust | 53 % | 87 % | 1.25 s |
 
 The piece's, the ring's and the sun's: part of what is struck lies behind a glass, or under him, where no sign can be seen. The strikes were cut down to what one sees: her line was 0.9 to either side, the sun 0.5, a piece 1.0 round.
 
@@ -59,22 +59,26 @@ Her life, her blows and all her moves as in the game; no film. `tools/gqueen_dea
 | | up close (Warrior, Brawler), a middling hand | up close, a hand that never dodges | from far (Ranger, Mage), a middling hand that wants six to eight tiles |
 |---|---|---|---|
 | fights, falls | 6, none | 6, none | 6, none |
-| length | 48 to 86 s, middle 65 | 44 to 61 s, middle 55 | 47 to 88 s, middle 82 |
-| worst blow | 15 % (a piece) | 17 % (her line) | 9 % (her line); 15 % in the six before |
+| length | 48 to 86 s, middle 65 | 44 to 61 s, middle 55 | 49 to 84 s, middle 70 |
+| worst blow | 15 % (a piece) | 17 % (her line) | 15 % (her line) |
 
-How often a move struck, of how often she began it (the comb with its furrows from far; up close the comb alone):
+How often a move struck, of how often she began it (up close the comb alone; its furrows are a small harm of their own):
 
-| move | close, middling | close, never dodges | from far | from far it makes him move or answer | she comes two tiles nearer | nothing |
-|---|---|---|---|---|---|---|
-| comb | 22 of 50 | 24 of 38 | 7 of 52 | 52 | 43 | 0 |
-| lash | 22 of 58 | 34 of 47 | 3 of 27 | 27 | 0 | 0 |
-| her line | 0 of 19 (2 of 22 the time before) | 7 of 14 | 4 of 24 | 24 | 17 | 0 |
-| her pieces | 6 of 14 | 5 of 12 | 2 of 16 | 16 | 0 | 0 |
-| the sun (of its three ways) | 10 of 14 | 22 of 11 | 2 of 15 | 9 | 0 | 6 |
-| the ring | 0 of 8 | 1 of 6 | 5 of 12 | 10 | 5 | 1 |
+| move | close, middling | close, never dodges | from far | all 18 fights from far | from far it makes him move or answer | she comes two tiles nearer | nothing |
+|---|---|---|---|---|---|---|---|
+| comb | 22 of 50 | 24 of 38 | 0 of 51 | 7 of 161 | 51 | 45 | 0 |
+| lash | 22 of 58 | 34 of 47 | 0 of 24 | 3 of 80 | 24 | 0 | 0 |
+| her line | 0 of 19 (2 of 22 in the six before) | 7 of 14 | 2 of 23 | 9 of 74 | 23 | 20 | 0 |
+| her pieces | 6 of 14 | 5 of 12 | 0 of 16 | 2 of 50 | 16 | 0 | 0 |
+| the sun | 10 of 14 | 22 blows in 11 (three ways each) | 2 of 14 | 6 of 44 | 9 | 0 | 5 |
+| the ring | 0 of 8 | 1 of 6 | 1 of 10 | 9 of 33 | 10 | 1 | 0 |
 
-From far she never walks after him for longer than 3.9 s; neither is ever out of the picture; 8 of 402 shots were stopped by something.
+(The eighteen: three rounds of six, small changes between them: the pieces lean 0.1 s quicker from the second on, the sun's third glass stands further off its first way in the third.)
+From far she walks after him for 2.7 s at the longest (3.9 s in the rounds before); neither is ever out of the picture; 5 of 395 shots were stopped by something.
 He stood 5.2 tiles off on the whole, not six to eight: she comes to him.
 
-`he_fights_close.mp4`, `he_fights_far.mp4`: whole fights. `signs.jpg`: each sign at half its warning, and the same moment without her and him. `page_and_game.jpg`: page | game.
+The two films (a plain weapon, so she has 22 and 52 of 100 of her life in them): up close 63.5 s, 47.9 s of it the fight, his worst blow 7 %; from far 74.2 s, 58.6 s of it the fight, never struck.
+Her sounds 1.0 a second in both; his 2.2 up close, 6.9 from far (every arrow: drawn, loosed, struck).
+
+`he_fights_close.mp4`, `he_fights_far.mp4`: whole fights. `sounds_*.json`, `fight_music_*.m4a`: the same for each. `signs.jpg`: each sign at half its warning, and the same moment without her and him. `page_and_game.jpg`: page | game.
 `sheet.png`: page | before | now. `m1` to `m8`: each at the phone's own dots. `whole_*.png`, `sign_*.png`: whole screens of the phone. `small_and_grey.png`: four times smaller, before | now in pairs.
