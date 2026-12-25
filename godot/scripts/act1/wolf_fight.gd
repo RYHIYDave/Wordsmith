@@ -13,6 +13,9 @@
 ##   FROM HALF ITS LIFE the fog stands CHEST-HIGH: only its ears, its back and one smoking eye go through it. It comes from farther. But ground that is cut is
 ##     a trench now: it must cross it, and there all of it is seen, and can be struck.
 ##   ITS END: the wind (act1/wolf_looks.gd Ending).
+##   WHERE IT FIGHTS the fog opens round it for two tiles, and all of it is seen; where it hides it is gone, and only two eyes are there (`_open`, `_stare`).
+##   HOW IT SAYS WHERE IT WILL STRIKE (`_sign`): the fog draws back to the bare ground in the blow's own shape, embers along its rim, before it comes. Before its
+##     wave: behind every stone and trunk a lee opens in the fog; there he is safe.
 extends "res://scripts/act1/f9_boss.gd"
 
 const WolfAnew := preload("res://scripts/act1/mistwolf_anew.gd")
@@ -25,10 +28,10 @@ static var WOLF_FIGHT := false
 const PROWL := {"pace": 1.5, "round": 1.0, "near": 3.4, "far": 4.8, "least": 1.2, "most": 2.3}
 const SINK := 0.4
 ## Under the fog: how fast, how long at least; how far before him it comes up (tiles); the hump before the snap, seconds.
-const UNDER := {"pace": 6.5, "least": 1.05, "off": 1.95, "hump": 0.24}
+const UNDER := {"pace": 6.5, "least": 1.05, "off": 2.2, "hump": 0.24, "sign": 0.5}
 ## (its picture's: src/art/mist_wolf_anew_moves.ts SNAP, TUMBLE) When its jaws shut, when it is gone; between which it can be struck; how far before it, and
 ## how far to either side, they reach (tiles).
-const SNAP := {"shut": 0.24, "gone": 0.75, "from": 0.06, "to": 0.56, "far": 2.35, "back": 0.5, "wide": 0.62, "again": 0.45}
+const SNAP := {"shut": 0.24, "gone": 0.75, "from": 0.06, "to": 0.56, "far": 2.7, "back": 0.5, "wide": 0.68, "again": 0.45}
 const TUMBLE := {"kick": 0.45, "up": 1.25, "long": 2.15, "lies": 0.35, "bare": 1.5, "thrown": 0.8}
 ## Fog thinner than this is bare ground to it.
 const BARE := 0.42
@@ -38,15 +41,15 @@ const LIFE := 0.74
 const BITE := 0.75
 ## THE RING: how far off the wall stands, in how long it is up; when the first eye opens, and each after it; when it springs, and how long its eye flares
 ## before that; how near his blow must cut to it. THE LEAP out of it (its picture's LEAP): off, down, gone; how near it strikes; so hard.
-const RING := {"r": 3.9, "up": 0.9, "first": 0.5, "each": 0.17, "spring": 4.0, "flare": 0.4, "near": 0.55, "bare": 0.7}
-const LEAP := {"off": 0.12, "down": 0.44, "gone": 0.95, "near": 1.05, "blow": 0.9}
+const RING := {"r": 3.9, "high": 116.0, "up": 0.9, "first": 0.5, "each": 0.17, "spring": 4.0, "flare": 0.4, "near": 0.55, "bare": 0.7}
+const LEAP := {"off": 0.12, "down": 0.44, "gone": 0.95, "near": 1.15, "blow": 0.9}
 ## THE HOWL (its picture's CRY): when it cries; when the wave starts; how fast it comes, tiles a second; how high; how far it goes; so hard, and shoves so far.
-const CRY := {"from": 0.75, "long": 3.1, "wave": 1.0, "pace": 6.6, "high": 88.0, "far": 21.0, "wide": 9.0, "blow": 0.85, "shove": 1.6}
+const CRY := {"from": 0.75, "long": 3.1, "wave": 1.0, "pace": 6.6, "high": 86.0, "off": 8.8, "far": 21.0, "wide": 11.5, "blow": 0.85, "shove": 1.6, "lee": 3.2}
 ## BY THE LEG: the bite of it; how far before it he lies; its pace as it begins and as it ends; blows on the muzzle that free him; how far at most; what
 ## the dark does; how long he is thrown back out of it.
-const LEG := {"bite": 0.3, "off": 2.3, "from": 1.3, "to": 4.6, "in": 1.7, "blows": 2, "far": 8.0, "blow": 0.95, "toss": 0.45}
+const LEG := {"bite": 0.3, "off": 2.72, "from": 1.3, "to": 4.6, "in": 1.7, "blows": 2, "far": 8.0, "blow": 0.95, "toss": 0.45}
 ## FROM HALF ITS LIFE: how deep the fog lies, times; how far its body is down in it, game px; how much farther off it comes up, tiles; its pace over a trench.
-const HIGH := {"deep": 2.4, "down": 19.0, "off": 0.75, "cross": 4.4}
+const HIGH := {"deep": 2.2, "down": 24.0, "off": 0.75, "cross": 4.4}
 
 ## Hurt enough it does not stay to be hurt: so much of its life lost and it lies down in its fog (as it walks; as it lies there, on fog and on bare ground).
 const ENOUGH := {"prowl": 0.025, "tumble": 0.05, "bare": 0.062}
@@ -84,6 +87,9 @@ var blows := 0
 var far_off := 6.0
 var dark: Array = []
 var trail_ = null
+## How far the fog has opened round it, 0 to 1; its two eyes, while nothing else of it is to be seen.
+var open_ := 0.0
+var stare: Array = []
 
 
 
@@ -275,6 +281,7 @@ func died(m) -> void:
 	_let_go(m, m.mgr.hero)
 	_shut()
 	wave = _wave_over()
+	_stare(m, false)
 	if trail_ != null and is_instance_valid(trail_):
 		trail_.queue_free()
 	if ground == null:
@@ -328,7 +335,7 @@ func holds(m) -> void:
 		for f in [Vector2(1, 0), Vector2(0, 1)]:
 			m.art.want("cry", m.art.side_of(f.x, f.y)[0])
 	if not wave.is_empty() or ph == "cry" or ph == "away":
-		m.art.want("rush", m.art.side_of(1.0, 1.0)[0])
+		m.art.want("rush", m.art.side_of(m.face.x, m.face.y)[0] if wave.is_empty() else m.art.side_of(wave["way"].x, wave["way"].y)[0])
 	if now == "leg":
 		m.art.want("haul", m.art.side_of(d.x if ph != "haul" else m.face.x, d.y if ph != "haul" else m.face.y)[0])
 	if high() > 0.0 and ph == "under":
@@ -401,8 +408,78 @@ func step(m, dt: float, hero) -> void:
 			ground.deep = minf(float(HIGH["deep"]), ground.deep + dt * 0.5)
 		ground.dusk = move_toward(ground.dusk, 1.0 if ph == "ring" else 0.0, dt * (1.4 if ph == "ring" else 2.2))
 		_smoke(m, dt)
+		_open(m, dt)
+		_stare(m, (ph == "under" and not crossing and pt > 0.12) or ph == "away" and pt < lasts - 0.2)
 	hit_new = false
 	m._set_list("idle")
+
+
+## WHERE IT FIGHTS THE FOG OPENS ROUND IT, two tiles; down in the deep of its second half only as it comes out.
+func _open(m, dt: float) -> void:
+	var to_ := 0.0
+	match ph:
+		"prowl", "rise":
+			to_ = 1.0 - 0.9 * high()
+		"snap", "tumble", "leap", "haul":
+			to_ = 1.0
+		"cry":
+			to_ = 0.5
+	open_ = move_toward(open_, to_, dt * (6.0 if ph in ["snap", "leap", "tumble"] else 2.6))
+	if open_ > 0.01:
+		ground.part(m.world, 2.75, open_)
+
+
+## TWO EYES, and nothing else of it: low over the hump it makes, going where it goes.
+func _stare(m, on_: bool) -> void:
+	if not on_:
+		for e in stare:
+			if is_instance_valid(e):
+				e.want = 0.0
+		stare.clear()
+		return
+	if stare.is_empty():
+		for i in 2:
+			var e := Looks.Eye.new()
+			e.k = 1.9
+			e.quick = 0.12
+			e.right = i == 1
+			m.mgr.stands.add_child(e)
+			stare.append(e)
+	# (they look where it goes: the nearer one before the other)
+	var s := Iso.to_screen(m.world.x, m.world.y)
+	var f := Iso.to_screen(m.face.x, m.face.y).normalized()
+	var apart := Vector2(-f.y, f.x * 0.5) * 15.0
+	if apart.x > 0.0:
+		apart = -apart
+	if absf(apart.x) < 9.0:
+		apart.x = -9.0
+	for i in 2:
+		var e = stare[i]
+		if is_instance_valid(e):
+			e.position = (s + f * 20.0 + apart * (1.0 if i == 0 else -1.0)).round() + Vector2(0, 14)
+			e.up = 38.0 + 30.0 * high()
+
+
+## ITS SIGN: from `a` to `b`, `wide` to either side, `k`: how near the blow is. (What is marked is what is struck: `_in_sign`.)
+func _sign(a: Vector2, b: Vector2, wide: float, k: float) -> void:
+	if k > 0.0:
+		ground.mark(a, b, wide, minf(1.0, k))
+
+
+## Whether he stands in it.
+static func _in_sign(p: Vector2, a: Vector2, b: Vector2, wide: float) -> bool:
+	return Geometry2D.get_closest_point_to_segment(p, a, b).distance_to(p) < wide
+
+
+## The ground its jaws reach from `at`, its head to `f`: [from, to, half its width].
+static func _jaws(at: Vector2, f: Vector2) -> Array:
+	var wide: float = float(SNAP["wide"]) + HERO_R
+	return [at + f * (wide - float(SNAP["back"])), at + f * (float(SNAP["far"]) - wide), wide]
+
+
+## The ground it comes down on out of its wall.
+static func _under_it(at: Vector2, f: Vector2) -> Array:
+	return [at, at + f * 0.45, float(LEAP["near"]) + HERO_R]
 
 
 var _puff := 0.0
@@ -421,7 +498,7 @@ func _smoke(m, dt: float) -> void:
 		_puff = 0.05
 		var f := Iso.to_screen(m.face.x, m.face.y)
 		var s := Iso.to_screen(m.world.x, m.world.y)
-		trail_.puff(s + f * 1.35 + Vector2(0, -78.0 - 2.0 * lift(m)), false)
+		trail_.puff(s + f * 1.6 + Vector2(0, -94.0 - 2.0 * lift(m)), false)
 
 
 # --- it walks ---
@@ -546,7 +623,9 @@ func _under(m, dt: float, hero) -> void:
 		hump_t -= dt
 		_wake(dt)
 		var k := 1.0 - hump_t / float(UNDER["hump"])
-		ground.hump(m.world + m.face * 0.35, 1.15, 0.85, 14.0 + 24.0 * k, m.face)
+		ground.hump(m.world - m.face * 0.15, 1.15, 0.85, 20.0 + 26.0 * k, m.face)
+		var j := _jaws(m.world, m.face)
+		_sign(j[0], j[1], j[2], 0.5 + 0.3 * k)
 		if hump_t <= 0.0:
 			to("snap", SNAP["gone"])
 			trail.clear()
@@ -574,7 +653,12 @@ func _under(m, dt: float, hero) -> void:
 	if trail.is_empty() or (trail[-1][0] as Vector2).distance_to(m.world) > 0.2:
 		trail.append([m.world, 0.0])
 	_wake(dt)
-	ground.hump(m.world + m.face * 0.15, 1.25, 0.7, 22.0 * (0.2 if crossing else 1.0), m.face)
+	ground.hump(m.world + m.face * 0.15, 1.3, 0.75, 30.0 * (0.2 if crossing else 1.0), m.face)
+	# (where it will come up, and what it will bite at: the fog begins to draw back there before it is there)
+	if hero.alive and pt > lasts - float(UNDER["sign"]):
+		var end := _along(path, 1.0, hero.world)
+		var j := _jaws(end, (hero.world - end).normalized())
+		_sign(j[0], j[1], j[2], 0.5 * (pt - lasts + float(UNDER["sign"])) / float(UNDER["sign"]))
 	if pt >= lasts:
 		var d: Vector2 = hero.world - m.world
 		# (he has gone, or has cut all round him away: it goes off, and walks again)
@@ -606,8 +690,8 @@ func _wake(dt: float) -> void:
 		var s := w.orthogonal() * (0.42 + 0.8 * old)
 		var k := (1.0 - old) * minf(1.0, float(trail[i][1]) * 8.0 + 0.2)
 		ground.part(p, 0.42 + 0.4 * old, 1.0 * k)
-		ground.hump(p + s, 0.62, 0.36, 8.0 * k, w)
-		ground.hump(p - s, 0.62, 0.36, 8.0 * k, w)
+		ground.hump(p + s, 0.7, 0.4, 15.0 * k, w)
+		ground.hump(p - s, 0.7, 0.4, 15.0 * k, w)
 
 
 func _up(m) -> void:
@@ -638,14 +722,15 @@ func _snap(m, was: float, dt: float, hero) -> void:
 	# (what it comes up through: torn open round it, thrown up behind)
 	var k := clampf(pt / 0.12, 0.0, 1.0) * (1.0 - clampf((pt - 0.45) / 0.3, 0.0, 1.0))
 	ground.part(m.world + m.face * 0.9, 1.0, 0.8 * k)
-	ground.hump(m.world - m.face * 0.5, 1.0, 0.75, 26.0 * k, m.face)
+	ground.hump(m.world - m.face * 0.9, 1.1, 0.8, 30.0 * k * (1.0 - k), m.face)
+	if pt < float(SNAP["shut"]):
+		var j := _jaws(m.world, m.face)
+		_sign(j[0], j[1], j[2], 0.8 + pt)
 	if crossed(was, pt, SNAP["shut"]):
 		if now != "leg":
 			hear(m, "snap")
-		var d: Vector2 = hero.world - m.world
-		var f := d.dot(m.face)
-		var l: float = absf(d.dot(m.face.orthogonal()))
-		if f > -float(SNAP["back"]) and f < float(SNAP["far"]) and l < float(SNAP["wide"]) + HERO_R and open_to(hero):
+		var j := _jaws(m.world, m.face)
+		if _in_sign(hero.world, j[0], j[1], j[2]) and open_to(hero):
 			_blow(m, hero, float(LEG["bite"]) if now == "leg" else BITE, "bite")
 			_count("leg" if now == "leg" else "snap", 1)
 			if now == "leg" and hero.alive and _grab(m, hero):
@@ -755,30 +840,12 @@ func _ring_begins(m, hero) -> bool:
 	return true
 
 
-## The wall: one bank all round him, going up and down along its crest as it drifts, torn here and there; lower toward us, never up before him.
+## The wall: one great body of it all round him, smooth, its lobes going slowly round; lower toward us, never up before him.
 func _wall(up: float) -> void:
 	if up <= 0.01:
 		return
-	var r: float = lerpf(float(RING["r"]) + 1.4, float(RING["r"]) + 0.1, up)
-	var line := PackedVector2Array()
-	var ups := PackedFloat32Array()
-	var out := PackedVector2Array()
-	var n := 56
-	for i in n + 1:
-		var a := TAU * (i % n) / n
-		var w := Vector2.from_angle(a)
-		var south := clampf((w.x + w.y) / 1.41, -1.0, 1.0)
-		var tall := lerpf(104.0, 24.0, smoothstep(-0.35, 0.7, south))
-		# (it drifts round, crest after crest; and now and then it is torn nearly through)
-		var go := gt * 0.35
-		var v := 0.5 + 0.5 * sin(a * 5.0 + go * 2.0 + 1.6 * sin(a * 2.0 - go))
-		var tear := smoothstep(0.80, 0.98, 0.5 + 0.5 * sin(a * 3.0 - go * 1.7 + 2.0 * sin(a + go * 0.6)))
-		tall *= (0.72 + 0.34 * v + 0.10 * sin(a * 17.0 + gt * 2.1)) * (1.0 - 0.55 * tear)
-		line.append(mid + w * (r + 0.28 * sin(a * 4.0 + go * 2.6) + 0.10 * sin(a * 11.0 - gt)))
-		ups.append(tall * up)
-		out.append(w)
-	ground.bank(line, ups, out, 0.55, 2.6)
-	ground.part(mid, float(RING["r"]) * 0.85, float(RING["bare"]) * up)
+	ground.ring = {"mid": mid, "r": lerpf(float(RING["r"]) + 1.2, float(RING["r"]) + 0.1, up), "high": float(RING["high"]) * up}
+	ground.part(mid, float(RING["r"]) * 0.95, up)
 
 
 func _ring(m, was: float, dt: float, hero) -> void:
@@ -793,7 +860,7 @@ func _ring(m, was: float, dt: float, hero) -> void:
 			var s := Iso.to_screen(q["at"].x, q["at"].y)
 			var south: float = ((q["at"] - mid) as Vector2).normalized().dot(Vector2(1, 1).normalized())
 			e.position = s.round() + Vector2(0, 4)
-			e.up = lerpf(50.0, 24.0, smoothstep(-0.2, 0.7, south))
+			e.up = lerpf(54.0, 22.0, smoothstep(-0.2, 0.7, south))
 			e.right = s.x < Iso.to_screen(mid.x, mid.y).x
 			e.wolf = i == it_is
 			m.mgr.stands.add_child(e)
@@ -813,6 +880,12 @@ func _ring(m, was: float, dt: float, hero) -> void:
 		node.flare = clampf((pt - float(RING["spring"]) + float(RING["flare"])) / float(RING["flare"]), 0.0, 1.0)
 	if crossed(was, pt, float(RING["spring"]) - float(RING["flare"])):
 		hear(m, "breath")
+	# (where it will come down: it follows him till it springs)
+	if pt > float(RING["spring"]) - float(RING["flare"]) and hero.alive:
+		var from_: Vector2 = mid + (m.world - mid).normalized() * (float(RING["r"]) - 0.5)
+		var d_: Vector2 = hero.world - from_
+		var j := _under_it(from_ + d_.limit_length(maxf(0.6, d_.length() - 0.7)), d_.normalized())
+		_sign(j[0], j[1], j[2], 0.55 * (pt - float(RING["spring"]) + float(RING["flare"])) / float(RING["flare"]))
 	if pt >= float(RING["spring"]):
 		# (it springs, out of its own eye)
 		m.world = mid + (m.world - mid).normalized() * (float(RING["r"]) - 0.5)
@@ -856,11 +929,14 @@ func _leap(m, was: float, _dt: float, hero) -> void:
 	_wall(1.0 - smoothstep(0.0, 0.5, pt))
 	var u := smoothstep(0.0, 1.0, clampf((pt - float(LEAP["off"])) / (float(LEAP["down"]) - float(LEAP["off"])), 0.0, 1.0))
 	m.world = from.lerp(at_him, u)
+	if pt < float(LEAP["down"]):
+		var s_ := _under_it(at_him, m.face)
+		_sign(s_[0], s_[1], s_[2], 0.55 + 0.45 * pt / float(LEAP["down"]))
 	if crossed(was, pt, LEAP["down"]):
 		hear(m, "snap")
 		hero.kick(6.0)
-		var d: Vector2 = hero.world - m.world
-		if d.length() < float(LEAP["near"]) + HERO_R or absf(d.dot(m.face.orthogonal())) < 0.6 and d.dot(m.face) > 0.0 and d.dot(m.face) < 1.7:
+		var j := _under_it(m.world, m.face)
+		if _in_sign(hero.world, j[0], j[1], j[2]):
 			if hero.alive:
 				_blow(m, hero, LEAP["blow"], "lunge")
 				_count("ring", 1)
@@ -925,6 +1001,7 @@ func _look_up(m, hero) -> void:
 func _cry(m, was: float, _dt: float, hero) -> void:
 	if pt < float(CRY["wave"]) + 0.7:
 		_look_up(m, hero)
+	_lees(m.face, smoothstep(0.5, 1.3, pt))
 	# (up onto it out of the fog that climbs round it)
 	var k := (1.0 - smoothstep(0.25, 0.8, pt)) + smoothstep(0.4, float(CRY["wave"]), pt) * (1.0 - smoothstep(float(CRY["wave"]), float(CRY["wave"]) + 0.6, pt))
 	for i in 7:
@@ -941,24 +1018,43 @@ func _cry(m, was: float, _dt: float, hero) -> void:
 		_up(m)
 
 
+## WHERE HE IS SAFE FROM IT: behind each stone and trunk of the glade the fog draws back, a calm strip of bare ground, before the wave is there.
+func _lees(way: Vector2, k: float) -> void:
+	if k <= 0.0:
+		return
+	for q in ground.stands_at:
+		var p := Vector2(q[0], q[1])
+		if p.distance_to(ground.home) > 8.0:
+			continue
+		for i in 4:
+			ground.part(p + way * (0.5 + i * 0.55), 1.05 - 0.12 * i, k)
+
+
+## The great wave: it comes over the glade the way its cry goes, to the right down the picture or to the left, its crest from one side of the wood to the other.
 func _wave_begins(m) -> void:
 	_wave_over()
-	var way: Vector2 = Vector2(1, 1).normalized() if ground.rock != Vector2.INF else (ground.home - m.world).normalized()
-	if way == Vector2.ZERO:
-		way = Vector2(1, 1).normalized()
-	wave = {"from": m.world - way * 0.5, "way": way, "s": 0.0, "cols": [], "wolves": [], "hit": false}
-	var n := 47
-	for i in n:
-		wave["cols"].append([(i - (n - 1) / 2.0) / ((n - 1) / 2.0) * float(CRY["wide"]), 1.0, randf() * 9.0])
-	for l in [-6.2, -3.7, -1.1, 1.5, 4.2, 6.6]:
+	var way: Vector2 = Vector2(1, 0) if m.face.x >= m.face.y else Vector2(0, 1)
+	wave = {"from": ground.home - way * float(CRY["off"]), "way": way, "s": 0.0, "cols": [], "wolves": [], "hit": false}
+	for i in 47:
+		wave["cols"].append(1.0)
+	for l in [-6.6, -3.5, -0.5, 2.6, 5.7]:
 		var s := Sprite2D.new()
 		s.centered = false
-		s.material = WolfAnew.ink()
+		s.material = WolfAnew.pale()
 		s.visible = false
 		m.mgr.stands.add_child(s)
-		wave["wolves"].append([s, l + randf_range(-0.4, 0.4), randi() % 10, randf_range(-0.25, 0.35)])
+		wave["wolves"].append([s, l + randf_range(-0.3, 0.3), randi() % 10, randf_range(-0.2, 0.5)])
 		ground.runners.append(s)
 	hear(m, "wave")
+
+
+## How far to the side of its middle a column of it is, tiles; how far its crest hangs back there (wolf_ground.gd inwave has the same).
+static func _col(i: int) -> float:
+	return (i / 46.0 * 2.0 - 1.0) * float(CRY["wide"])
+
+
+static func _bow(l: float) -> float:
+	return 0.25 * sin(l * 0.9 + 1.0) + 0.018 * l * l
 
 
 func _wave_over() -> Dictionary:
@@ -971,7 +1067,7 @@ func _wave_over() -> Dictionary:
 
 
 ## Is he sheltered, `p`: does something stand close before him, the way it comes?
-func _behind(p: Vector2, way: Vector2, wide := 0.65, far := 1.7) -> bool:
+func _behind(p: Vector2, way: Vector2, wide := 0.7, far := 2.2) -> bool:
 	for q in ground.stands_at:
 		var d := p - Vector2(q[0], q[1])
 		if d.dot(way) > -0.3 and d.dot(way) < far and absf(d.dot(way.orthogonal())) < wide:
@@ -992,44 +1088,36 @@ func _wave(m, dt: float, hero) -> void:
 	if wave.is_empty():
 		return
 	var way: Vector2 = wave["way"]
-	var side := way.orthogonal()
+	var side := Vector2(-way.y, way.x)
 	var was: float = wave["s"]
 	wave["s"] = was + float(CRY["pace"]) * dt
 	var s: float = wave["s"]
 	var start: Vector2 = wave["from"]
 	var h: Vector2 = hero.world - start
-	var hs := h.dot(way)
 	var hl := h.dot(side)
-	var all := smoothstep(0.0, 2.2, s) * (1.0 - smoothstep(float(CRY["far"]) - 4.0, float(CRY["far"]), s))
-	var line := PackedVector2Array()
-	var ups := PackedFloat32Array()
-	var out := PackedVector2Array()
-	for c in wave["cols"]:
-		var bow := 0.018 * float(c[0]) * float(c[0]) + 0.35 * sin(float(c[2]) + s * 0.6)
-		var p: Vector2 = start + side * float(c[0]) + way * (s - bow)
+	var hs := h.dot(way) + _bow(hl)
+	var all := smoothstep(0.0, 2.0, s) * (1.0 - smoothstep(float(CRY["far"]) - 4.0, float(CRY["far"]), s))
+	var cols: Array = wave["cols"]
+	var low: Array = []
+	for i in cols.size():
+		var l := _col(i)
+		var p: Vector2 = start + side * l + way * (s - _bow(l) - 0.4)
 		# (split: by a stone, a dead tree, ground that is bare; and it closes again behind it)
-		var cut: bool = p.distance_to(ground.home) < 8.5 and ground.at(p + way * 0.5) < 0.4 and s > 2.6 or _behind(p, way, 0.55, 1.3)
-		c[1] = move_toward(float(c[1]), 0.0 if cut else 1.0, dt * (9.0 if cut else 4.5))
-		var up: float = float(CRY["high"]) * all * float(c[1]) * (0.82 + 0.22 * sin(s * 1.4 + float(c[2])))
+		var cut: bool = p.distance_to(ground.home) < 8.5 and ground.at(p + way * 0.5) < 0.4 and s > 2.0 or _behind(p, way, 0.75, 2.4)
+		cols[i] = move_toward(float(cols[i]), 0.0 if cut else 1.0, dt * (9.0 if cut else 4.5))
 		# (once by him it is between him and us: low there)
-		if s > hs - 0.2 and s < hs + 5.0 and absf(float(c[0]) - hl) < 2.4:
-			up *= 0.3
-		line.append(p)
-		ups.append(up)
-		out.append(-way)
+		low.append(float(cols[i]) * (0.3 if s > hs - 0.1 and s < hs + 5.0 and absf(l - hl) < 2.2 else 1.0))
 	# (its torn ends fall off, not break off)
 	for n in 2:
-		for i in range(1, ups.size() - 1):
-			ups[i] = (ups[i - 1] + 2.0 * ups[i] + ups[i + 1]) / 4.0
-	ground.bank(line, ups, out, 0.5, 3.2)
+		for i in range(1, low.size() - 1):
+			low[i] = (low[i - 1] + 2.0 * low[i] + low[i + 1]) / 4.0
+	if s < hs + 1.0:
+		_lees(way, 1.0)
+	ground.wave = {"from": start, "way": way, "s": s, "high": float(CRY["high"]) * all, "wide": CRY["wide"], "cols": low}
 	for w in wave["wolves"]:
 		_runs(m, w, start, side, way, s, all, hs, hl)
 	if crossed(was, s, hs) and not wave["hit"]:
 		wave["hit"] = true
-		var k := 1.0
-		for c in wave["cols"]:
-			if absf(float(c[0]) - hl) < 0.5:
-				k = minf(k, float(c[1]))
 		var free: bool = _behind(hero.world, way) or _lane_before(hero.world, way)
 		if hero.alive and absf(hl) < float(CRY["wide"]) and not free:
 			_blow(m, hero, CRY["blow"], "howl")
@@ -1046,12 +1134,12 @@ func _wave(m, dt: float, hero) -> void:
 func _runs(m, w: Array, start: Vector2, side: Vector2, way: Vector2, s: float, all: float, hs: float, hl: float) -> void:
 	var sp: Sprite2D = w[0]
 	var k := 1.0
-	for c in wave["cols"]:
-		if absf(float(c[0]) - float(w[1])) < 0.45:
-			k = minf(k, float(c[1]))
-	var bow := 0.018 * float(w[1]) * float(w[1])
-	var p := start + side * float(w[1]) + way * (s - bow + 0.15 + float(w[3]))
-	var before: bool = s > hs - 0.4 and s < hs + 4.0 and absf(float(w[1]) - hl) < 2.2
+	var cols: Array = wave["cols"]
+	for i in cols.size():
+		if absf(_col(i) - float(w[1])) < 0.6:
+			k = minf(k, float(cols[i]))
+	var p := start + side * float(w[1]) + way * (s - _bow(float(w[1])) + 0.75 + float(w[3]))
+	var before: bool = s > hs - 1.2 and s < hs + 4.0 and absf(float(w[1]) - hl) < 1.7
 	var seen_: bool = all > 0.5 and k > 0.6 and not before and ok(m, p) and m.art.count(m.art.side_of(way.x, way.y)[0], "rush") > 0
 	if not seen_:
 		sp.visible = false
@@ -1064,7 +1152,7 @@ func _runs(m, w: Array, start: Vector2, side: Vector2, way: Vector2, s: float, a
 	sp.texture = f["tex"]
 	sp.offset = f["offset"]
 	sp.flip_h = f["flip"]
-	sp.scale = Vector2.ONE * float(f["scale"]) * 0.8
+	sp.scale = Vector2.ONE * float(f["scale"])
 	sp.position = Iso.to_screen(p.x, p.y).round()
 
 

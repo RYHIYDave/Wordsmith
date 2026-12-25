@@ -2,10 +2,13 @@
 ## blow of the hero's cuts it open down to the bare ground, and it closes again. The wolf is of it: where it is cut away, the wolf cannot be (`at`).
 ##   ONE SMALL PICTURE, 256 by 256, painted once a frame (`_Cuts` in a SubViewport): how whole the fog is at each place (red), how much it is raised there
 ##     (green). A cut is three pictures of a soft round laid down; some twenty of them at most are open at once.
-##   ONE SHADER over the ground reads it: the fog in terraces, each with its dark side toward us, its pale top, and a bright rim along the edge toward the moon.
-##     It is whole, never see-through, so nothing is drawn through anything: from the top terrace down, the first one a dot lies on is its colour.
+##   ONE SHADER over the ground reads it: A FEW GREAT SOFT BILLOWS, slow, as its drawn page has them (docs/audit/2026-12-23/wolf-fight/): heaped domes under
+##     one moon, pale on top, their dark side toward us, in flat tones with clean edges. It is whole, never see-through (but for a thin veil past its rim),
+##     so nothing is drawn through anything: down from its top, the first of it a dot meets is its colour, and the light on it is its slope's.
+##   THE WALL (`ring`) and THE GREAT WAVE (`wave`) are the same fog heaped: one smooth body each, lit by how high up it one looks, great lobes turning over on it.
+##   ITS SIGN (`mark`): where it will strike the fog draws back to the bare ground in the blow's own shape, a rim of embers round it, pink to gold.
 ##   WHO STANDS IN IT is hidden to the knee by a strip of the same fog laid again before each of them (`_Skirt`): being whole, laid twice it is the same.
-##   A WEAK PHONE (`low`; by itself, once the frames come slow for two seconds; `--wolflow=1`): two terraces, no rims, no sides: a third of the reading.
+##   A WEAK PHONE (`low`; by itself, once the frames come slow for two seconds; `--wolflow=1`): wider steps down through it, no pale crest: half the reading.
 extends Node2D
 
 const Iso := preload("res://scripts/iso.gd")
@@ -15,11 +18,11 @@ static var live = null
 static var low := false
 
 ## So much floor under the small picture, world px (the floor's depth is seen at half its length).
-const SPAN := Vector2(832, 416)
+const SPAN := Vector2(960, 480)
 const SIDE := 256
-const PX := 256.0 / 832.0
+const PX := 256.0 / 960.0
 ## Its depth, world px; how high the raised may stand (green at full).
-const DEEP := 19.0
+const DEEP := 22.0
 const UP := 128.0
 ## A cut stays open so long, then closes from its edges in so long, seconds; fire's stays longer.
 const OPEN := 3.0
@@ -31,72 +34,172 @@ shader_type canvas_item;
 render_mode unshaded;
 uniform sampler2D cuts : filter_linear, repeat_disable;
 uniform sampler2D grain : filter_linear, repeat_enable;
+uniform sampler2D split : filter_linear, repeat_disable;
 uniform vec2 org;
 uniform vec2 span;
 uniform float clock = 0.0;
-uniform float deep = 19.0;
-uniform float thick = 1.0;
-uniform int n = 4;
-uniform float gap = 6.0;
+uniform float deep = 22.0;
+uniform float top = 30.0;
 uniform float foot = -1e9;
 uniform float full = 1.0;
 uniform float dusk = 0.0;
+uniform float heat = 0.0;
+// (the glade: its middle, world, and how far it goes; the wave: from where, which way; how far it has come, how high, half how wide; the wall: its middle on the screen, how far off, how high)
+uniform vec4 glade;
+uniform vec4 wave;
+uniform vec4 roll = vec4(0.0);
+uniform vec4 ring = vec4(0.0);
 varying vec2 w;
 void vertex() { w = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
-const vec3 R0 = vec3(0.172, 0.180, 0.345);
-const vec3 R1 = vec3(0.243, 0.247, 0.447);
-const vec3 R2 = vec3(0.345, 0.353, 0.565);
-const vec3 R3 = vec3(0.475, 0.490, 0.682);
-const vec3 R4 = vec3(0.625, 0.648, 0.798);
-const vec3 R5 = vec3(0.790, 0.813, 0.900);
-const vec3 R6 = vec3(0.925, 0.940, 0.980);
-vec3 ramp(float i) { i = max(i, 0.0); return i < 1.0 ? mix(R0, R1, i) : i < 2.0 ? mix(R1, R2, i - 1.0) : i < 3.0 ? mix(R2, R3, i - 2.0) : i < 4.0 ? mix(R3, R4, i - 3.0) : i < 5.0 ? mix(R4, R5, i - 4.0) : mix(R5, R6, min(1.0, i - 5.0)); }
+const vec2 TILE = vec2(1024.0, 512.0);
+const vec3 RAMP[10] = { vec3(0.149, 0.149, 0.314), vec3(0.212, 0.227, 0.408), vec3(0.290, 0.306, 0.486), vec3(0.384, 0.400, 0.588), vec3(0.494, 0.510, 0.671), vec3(0.596, 0.616, 0.776), vec3(0.706, 0.733, 0.878), vec3(0.796, 0.827, 0.957), vec3(0.855, 0.882, 0.996), vec3(0.941, 0.957, 1.0) };
+float R(vec2 q) { return texture(grain, q / TILE).r; }
+float G(vec2 q) { return texture(grain, q / TILE).g; }
+vec2 world(vec2 q) { return vec2(q.x / 64.0 + q.y / 32.0, q.y / 32.0 - q.x / 64.0); }
+// (how much of it lies there, its rim torn)
+float lies(vec2 q, float l, float f) {
+	if (l > 0.98) { return 1.0; }
+	float e = 4.0 * l * (1.0 - l);
+	return clamp((l + ((R(q * 1.7 + vec2(clock * 3.0 + 90.0, 40.0)) - 0.62) * 0.75 + f * 0.35) * e) * 1.5 - 0.25, 0.0, 1.0);
+}
+// (how far behind the wave's foot, and how far along it)
+vec2 inwave(vec2 q) {
+	vec2 r = world(q) - wave.xy;
+	float l = dot(r, vec2(-wave.w, wave.z));
+	return vec2(roll.x - 0.25 * sin(l * 0.9 + 1.0) - 0.018 * l * l - dot(r, wave.zw), l);
+}
+float waved(vec2 q) {
+	if (roll.w < 0.5) { return 0.0; }
+	vec2 d = inwave(q);
+	if (d.x <= 0.0 || d.x > 5.0 || abs(d.y) > roll.z) { return 0.0; }
+	float k = 1.0 - d.x / 1.05;
+	float p = d.x < 1.05 ? sqrt(max(0.0, 1.0 - k * k)) : 1.0 - smoothstep(1.05, 5.0, d.x);
+	float lump = R(vec2(d.y * 62.0 + 20.0, min(d.x, 2.0) * 20.0 + roll.x * 34.0 + 60.0));
+	float inside = 1.0 - smoothstep(glade.z - 1.6, glade.z + 1.2, length(world(q) - glade.xy));
+	return roll.y * p * (1.0 - smoothstep(roll.z * 0.72, roll.z, abs(d.y))) * (0.74 + 0.34 * lump) * texture(split, vec2(d.y / roll.z * 0.5 + 0.5, 0.5)).r * inside;
+}
+float tallof(float south) { return ring.w * (1.0 - 0.78 * smoothstep(-0.25, 0.62, south)); }
+float walled(vec2 q) {
+	if (ring.w < 1.0) { return 0.0; }
+	vec2 v = (q - ring.xy) * vec2(1.0, 2.0);
+	float r = max(length(v), 0.01);
+	float u = (r - ring.z) / 45.0;
+	if (u < -0.7 || u > 3.4) { return 0.0; }
+	float p = u < 0.0 ? sqrt(max(0.0, 1.0 - u * u / 0.49)) : 1.0 - smoothstep(0.0, 3.4, u);
+	float lump = R(vec2(atan(v.y, v.x) * 162.975 + clock * 9.0, (r - ring.z) * 0.3 + 200.0));
+	float inside = 1.0 - smoothstep(glade.z - 0.6, glade.z + 1.2, length(world(q) - glade.xy));
+	return tallof(v.y / r) * p * (0.70 + 0.40 * lump) * inside;
+}
 // (how high the fog stands over a point of the floor)
+float based(vec2 q, vec4 m) {
+	if (m.r < 0.02) { return m.g * 128.0 * 0.6; }
+	float b = max(R(q + vec2(clock * 5.0, clock * 0.7)), 0.82 * R(q * 0.8 + vec2(300.0 - clock * 4.0, 170.0 + clock * 0.5)));
+	float f = G(q - vec2(clock * 3.0, 0.0)) - 0.5;
+	float lie = lies(q, m.r, f);
+	return deep * clamp(0.10 + 1.02 * b + 0.10 * f, 0.0, 1.3) * sqrt(lie) * step(0.02, lie) + m.g * 128.0 * (0.72 + 0.4 * b) * smoothstep(0.02, 0.4, lie);
+}
 float H(vec2 q) {
-	vec2 m = texture(cuts, (q - org) / span).rg;
-	float b = texture(grain, (q + vec2(clock * 5.0, clock * 0.7)) / vec2(512.0, 256.0)).r;
-	float f = texture(grain, (q + vec2(-clock * 3.0, clock * 0.4)) / vec2(512.0, 256.0)).g - 0.5;
-	float lie = smoothstep(0.25, 0.75, m.r + f * 0.5);
-	return deep * clamp(0.04 + thick * (2.15 * b - 0.52) + 0.55 * f, 0.0, 1.3) * lie + m.g * 128.0 * clamp(0.85 + 0.5 * (b - 0.47) + 2.6 * f, 0.4, 1.7) * smoothstep(0.08, 0.4, m.r + f * 0.4);
+	return max(based(q, texture(cuts, (q - org) / span)), max(waved(q), walled(q)));
 }
 void fragment() {
 	vec2 p = floor(w) + 0.5;
-	float wob = foot > -1e8 ? (texture(grain, vec2(p.x / 160.0, 0.37)).r - 0.5) * 16.0 : 0.0;
-	float row = foot + wob;
-	vec4 c = vec4(0.0);
-	for (int k = n - 1; k >= 0; k--) {
-		float z = 1.5 + gap * float(k);
-		vec2 q = p + vec2(0.0, z);
+	float row = foot;
+	if (foot > -1e8) { row += (texture(grain, vec2(p.x / 260.0, 0.37)).g - 0.5) * 18.0; }
+	float low_ = deep * 1.32;
+	float z = -1.0;
+	float gap = full > 0.5 ? 5.5 : 9.0;
+	float at = top;
+	float step_ = 0.0;
+	for (int i = 0; i < 40; i++) {
+		if (at <= 0.6 - gap) { break; }
+		float zc = max(at, 0.6);
+		vec2 q = p + vec2(0.0, zc);
 		if (q.y < row) { break; }
-		float t = 1.0 + (n < 7 ? min(1.0, z / deep) : float(k) / float(n - 1)) * 3.9;
-		float lit = texture(grain, p / vec2(1500.0, 700.0) + vec2(0.2, 0.1)).r;
-		float g = floor(clamp(0.50 + 1.12 * lit, 0.70, 1.24) * 14.0) / 14.0;
-		float hh = H(q);
-		if (hh > z) {
-			// (what is thrown up over the rest catches the moon)
-			float up = texture(cuts, (q - org) / span).g;
-			g = mix(g, 1.16, 0.8 * smoothstep(0.03, 0.12, up));
-			t += 0.8 * smoothstep(0.03, 0.12, up);
-			// (the wall it makes of it is dark)
-			g *= 1.0 - dusk * (0.34 + 0.16 * smoothstep(0.1, 0.5, up));
-			t -= dusk * 2.1 * smoothstep(0.05, 0.3, up);
-			vec3 a = ramp(t);
-			// (a rim along a crest, not along every step of a slope)
-			if (full > 0.5 && hh < z + gap * 1.7 && (dusk < 0.5 || up < 0.12 || hh > up * 118.0)) {
-				if (H(q + vec2(-2.0, -1.0)) <= z) { a = mix(a, R6, 0.8); g = 0.35 + 0.65 * g; }
-				else if (H(q + vec2(-4.0, -3.0)) <= z) { a = mix(a, R5, 0.45); }
-			}
-			c = vec4(min(a * g, vec3(1.0)), 1.0);
-			break;
+		vec4 m = texture(cuts, (q - org) / span);
+		float h = max(waved(q), walled(q));
+		if (h < zc && m.g * 143.0 + (m.r > 0.02 ? low_ : 0.0) > zc) { h = max(h, based(q, m)); }
+		if (h > zc) { z = zc; break; }
+		step_ = at > low_ + gap ? gap * 1.7 : gap;
+		at -= step_;
+	}
+	vec4 c = vec4(0.0);
+	vec2 q = p;
+	if (z > 0.0) {
+		// (just where it is met)
+		float lo = z;
+		float hi = z + step_;
+		for (int i = 0; i < (full > 0.5 ? 4 : 2); i++) {
+			float m = (lo + hi) * 0.5;
+			if (H(p + vec2(0.0, m)) > m) { lo = m; } else { hi = m; }
 		}
-		if (full > 0.5 && k > 0 && (H(q - vec2(0.0, gap * 0.35)) > z || H(q - vec2(0.0, gap * 0.8)) > z)) {
-			float su = smoothstep(0.03, 0.12, texture(cuts, (q - org) / span).g);
-			c = vec4(mix(R0, ramp(t), 0.74 + 0.16 * su + 0.10 * dusk) * mix(g, 1.15, 0.8 * su) * (1.0 - 0.42 * dusk), 1.0);
-			break;
+		z = lo;
+		q = p + vec2(0.0, z);
+		float hx = (H(q + vec2(3.0, 0.0)) - H(q - vec2(3.0, 0.0))) / 6.0;
+		float back_ = H(q - vec2(0.0, 3.0));
+		float hy = (H(q + vec2(0.0, 1.5)) - back_) / 9.0;
+		vec3 n = normalize(vec3(-hx, -hy, 1.0));
+		float lit = dot(n, vec3(-0.5507, -0.4205, 0.7209));
+		float hh = z;
+		float t = (lit - 0.62) * 9.0 + 5.45 + 1.9 * (min(hh / deep, 1.2) - 0.62);
+		// (the moon lies on its middle)
+		t += 0.55 - 1.1 * smoothstep(0.35, 1.0, length((q - (org + span * 0.46)) / (span * 0.5)));
+		// WHAT IS HEAPED: the wave, the wall. Lit by how high up it one looks; great lobes turn over on it
+		float ww = waved(q);
+		float wl = walled(q);
+		float big = clamp((max(ww, wl) - deep * 0.8) / 12.0, 0.0, 1.0);
+		if (big > 0.0) {
+			vec2 a;
+			float u;
+			float behind;
+			float side = 1.0;
+			if (ww >= wl) {
+				vec2 d = inwave(q);
+				u = clamp(z / (roll.y * 0.95), 0.0, 1.0);
+				a = vec2(d.y * 58.0 + 20.0, u * 46.0 - roll.x * 34.0);
+				behind = smoothstep(1.0, 2.6, d.x);
+				side = -1.0;
+			} else {
+				vec2 v = (q - ring.xy) * vec2(1.0, 2.0);
+				u = clamp(z / max(tallof(v.y / max(length(v), 0.01)), 20.0), 0.0, 1.0);
+				a = vec2(atan(v.y, v.x) * 162.975 + clock * 9.0, u * 70.0 + clock * 3.0 + 200.0);
+				behind = smoothstep(ring.z + 20.0, ring.z + 90.0, length(v));
+			}
+			float A = R(a);
+			float gx = R(a + vec2(7.0, 0.0)) - R(a - vec2(7.0, 0.0));
+			float gy = R(a + vec2(0.0, 5.0)) - R(a - vec2(0.0, 5.0));
+			// (threads of it drawn up its face and over)
+			float thread = G(vec2(a.x * 3.0, a.y * 0.7)) - 0.5;
+			float face = 0.6 + 6.6 * smoothstep(0.12, 1.0, u) + 1.3 * (1.0 - smoothstep(0.0, 0.14, u));
+			t = mix(t, mix(face, 5.2, behind) + 4.2 * gx * side + 4.6 * gy + 1.6 * (A - 0.6) + 3.2 * thread, big);
+		}
+		// (its crest, where it stands before what lies behind it: a pale line)
+		if (full > 0.5 && back_ < z - 5.0) { t += 1.3; }
+		t += 0.9 * (G(p * 1.3 - vec2(clock * 3.0, 0.0)) - 0.5) * 2.0;
+		t -= dusk * (2.7 - 0.3 * big);
+		c = vec4(RAMP[int(clamp(floor(t), 0.0, 9.0))], 1.0);
+		c.rgb = mix(c.rgb, c.rgb * vec3(0.86, 0.90, 1.04), dusk);
+	} else if (foot < -1e8) {
+		// (past its rim a thin torn veil of it)
+		float l = texture(cuts, (p - org) / span).r;
+		if (l > 0.02 && l + ((R(p * 1.7 + vec2(clock * 3.0 + 90.0, 40.0)) - 0.62) * 0.75 + (G(p - vec2(clock * 3.0, 0.0)) - 0.5) * 0.6) * 4.0 * l * (1.0 - l) > 0.10) { c = vec4(RAMP[4] * (1.0 - 0.45 * dusk), 0.38); }
+	}
+	// ITS SIGN
+	if (heat > 0.0 && (z > 0.0 || foot < -1e8)) {
+		float mk = texture(cuts, (q - org) / span).b;
+		if (mk > 0.1) {
+			float torn = G(p * 2.3 + vec2(clock * 26.0, -clock * 40.0)) - 0.5;
+			float e = mk + torn * 0.35;
+			float rim = smoothstep(0.20, 0.30, e) * (1.0 - smoothstep(0.58, 0.72, e));
+			float core = smoothstep(0.32, 0.40, e) * (1.0 - smoothstep(0.46, 0.54, e));
+			vec3 hot = mix(vec3(1.0, 0.31, 0.54), vec3(1.0, 0.83, 0.42), smoothstep(0.55, 1.0, heat) * core + 0.25 * core * heat);
+			float k = floor(rim * smoothstep(0.0, 0.35, heat) * 4.0 + 0.5) / 4.0;
+			vec4 s = vec4(hot, k);
+			if (e >= 0.65) { s = vec4(0.05, 0.03, 0.12, 0.34 * smoothstep(0.0, 0.5, heat)); }
+			float o = s.a + c.a * (1.0 - s.a);
+			if (o > 0.0) { c = vec4((s.rgb * s.a + c.rgb * c.a * (1.0 - s.a)) / o, o); }
 		}
 	}
-	if (c.a < 0.5) { discard; }
-	c.rgb = mix(c.rgb, c.rgb * vec3(0.84, 0.93, 1.08), dusk);
+	if (c.a < 0.02) { discard; }
 	COLOR = c;
 }"""
 
@@ -128,8 +231,14 @@ var cuts: Array = []
 ## What raises it this frame: [place on the screen, half its width, half its depth, how high (world px), which way it lies]; and what parts it: [place, radius, how much].
 var raised: Array = []
 var parted: Array = []
-## Whole banks of it, crest to crest: [[place, up its crest's one side, crest, down the other: small-picture points; height px], ...] along it.
-var banks: Array = []
+## Its sign, said each frame it stands: where it will strike, [from, to, half its width] (tiles), and how near the blow is, 0 to 1.
+var marked: Array = []
+var heat := 0.0
+## THE WALL round a place, said each frame it stands: {mid (world), r (tiles), high (px)}. THE WAVE: {from, way (world), s (tiles it has come), high, wide (tiles, half of it), cols: how whole along it}.
+var ring := {}
+var wave := {}
+var _split: ImageTexture = null
+var _split_img: Image = null
 var _view: SubViewport
 var _paint: Node2D
 var _over: Node2D
@@ -241,7 +350,7 @@ func _lay(m, L) -> void:
 	if mgr.main.has_method("_arg") and mgr.main._arg("wolflow") == "1":
 		low = true
 	look.flat_layer.add_child(self)
-	_sheet = _poly(Rect2(mid - SPAN / 2.0 - Vector2(0, 60), SPAN + Vector2(0, 60)))
+	_sheet = _poly(Rect2(mid - SPAN / 2.0 - Vector2(0, 140), SPAN + Vector2(0, 140)))
 	_sheet.z_index = 0
 	look.flat_layer.add_child(_sheet)
 
@@ -278,7 +387,8 @@ func _poly(box: Rect2) -> Polygon2D:
 	var s := ShaderMaterial.new()
 	s.shader = _sh
 	s.set_shader_parameter("cuts", _view.get_texture())
-	s.set_shader_parameter("grain", load("res://assets/fx/wolf_fog.png"))
+	s.set_shader_parameter("grain", load("res://assets/fx/wolf_billows.png"))
+	s.set_shader_parameter("glade", Vector4(home.x, home.y, 8.6, 0.0))
 	s.set_shader_parameter("org", mid - SPAN / 2.0)
 	s.set_shader_parameter("span", SPAN)
 	p.material = s
@@ -433,13 +543,10 @@ func hump(p: Vector2, wide: float, deep_: float, up: float, way := Vector2(1, 0)
 	raised.append([on(p), wide * 45.25 * PX, deep_ * 45.25 * PX, up, on(p + way) - on(p)])
 
 
-## A BANK of it: `line` its crest (world), `ups` how high at each point (world px), `out` which way it falls away at each (world, one tile), so far on the
-## side it comes from (`steep`) and so far behind (`slope`), tiles.
-func bank(line: PackedVector2Array, ups: PackedFloat32Array, out: PackedVector2Array, steep: float, slope: float) -> void:
-	var q: Array = []
-	for i in line.size():
-		q.append([on(line[i] - out[i] * steep), on(line[i]), on(line[i] + out[i] * slope * 0.4), on(line[i] + out[i] * slope), ups[i] / UP])
-	banks.append(q)
+## WHERE IT WILL STRIKE: from `a` to `b` (world), `r` tiles to either side; `k`: how near the blow is. The fog draws back there to the bare ground, no further.
+func mark(a: Vector2, b: Vector2, r: float, k: float) -> void:
+	marked.append([on(a), on(b), r * 45.25 * PX * 1.18, k])
+	heat = maxf(heat, k)
 
 
 ## How far it is cut open at `p` (0: not at all), whether fog ever lay there or not.
@@ -469,18 +576,8 @@ class _Cuts extends Node2D:
 				draw_set_transform(q[0], a, Vector2(float(q[1]), float(q[2])) / 32.0)
 				draw_texture(g._heap, Vector2(-32, -32), Color(0, float(q[3]) / UP, 0))
 			draw_set_transform(Vector2.ZERO)
-			for b in g.banks:
-				for i in b.size() - 1:
-					var a: Array = b[i]
-					var c: Array = b[i + 1]
-					var ka: float = a[4]
-					var kc: float = c[4]
-					if ka < 0.01 and kc < 0.01:
-						continue
-					for j in 3:
-						var lo := [0.0, 1.0, 0.82][j] as float
-						var hi := [1.0, 0.82, 0.0][j] as float
-						draw_primitive(PackedVector2Array([a[j], a[j + 1], c[j + 1], c[j]]), PackedColorArray([Color(0, ka * lo, 0), Color(0, ka * hi, 0), Color(0, kc * hi, 0), Color(0, kc * lo, 0)]), PackedVector2Array())
+			for q in g.marked:
+				_lane(q[0], q[1], q[2], Color(0, 0, 1))
 			return
 		if g.amount < 1.0:
 			draw_set_transform(Vector2.ZERO)
@@ -493,15 +590,18 @@ class _Cuts extends Node2D:
 			var k: float = g._k(c)
 			if k <= 0.0:
 				continue
-			var w: float = float(c[2]) * g._w(c) * 1.35
-			var d: Vector2 = c[1] - c[0]
-			var L := d.length()
-			var col := Color(k, 0, 0)
-			draw_set_transform(c[0], d.angle() if L > 0.01 else 0.0, Vector2.ONE)
-			draw_texture_rect_region(g._soft, Rect2(-w, -w, w, w * 2.0), Rect2(0, 0, 32, 64), col)
-			if L > 0.01:
-				draw_texture_rect_region(g._soft, Rect2(0, -w, L, w * 2.0), Rect2(31.5, 0, 1, 64), col)
-			draw_texture_rect_region(g._soft, Rect2(L, -w, w, w * 2.0), Rect2(32, 0, 32, 64), col)
+			_lane(c[0], c[1], float(c[2]) * g._w(c) * 1.35, Color(k, 0, 0))
+		for q in g.marked:
+			_lane(q[0], q[1], float(q[2]) * 1.12, Color(smoothstep(0.0, 0.45, float(q[3])), 0, 0))
+
+	func _lane(a: Vector2, b: Vector2, w: float, col: Color) -> void:
+		var d: Vector2 = b - a
+		var L := d.length()
+		draw_set_transform(a, d.angle() if L > 0.01 else 0.0, Vector2.ONE)
+		draw_texture_rect_region(g._soft, Rect2(-w, -w, w, w * 2.0), Rect2(0, 0, 32, 64), col)
+		if L > 0.01:
+			draw_texture_rect_region(g._soft, Rect2(0, -w, L, w * 2.0), Rect2(31.5, 0, 1, 64), col)
+		draw_texture_rect_region(g._soft, Rect2(L, -w, w, w * 2.0), Rect2(32, 0, 32, 64), col)
 
 
 # --- each frame ---
@@ -524,17 +624,28 @@ func _process(dt: float) -> void:
 	_slow = maxf(0.0, _slow + (dt if dt > 0.030 and dt < 0.2 else -dt * 0.5))
 	if _slow > 2.0 and OS.has_feature("mobile"):
 		low = true
-	var top := 1.3 * DEEP * deep
+	var top := 1.32 * DEEP * deep
 	for q in raised:
-		top = maxf(top, DEEP * deep + float(q[3]))
-	for b in banks:
-		for q in b:
-			top = maxf(top, DEEP * deep + float(q[4]) * UP)
+		top = maxf(top, 1.32 * DEEP * deep + float(q[3]) * 1.12)
+	if not ring.is_empty():
+		top = maxf(top, float(ring["high"]) * 1.1)
+	if not wave.is_empty():
+		top = maxf(top, float(wave["high"]) * 1.08)
+		var cols: Array = wave["cols"]
+		if _split_img == null or _split_img.get_width() != cols.size():
+			_split_img = Image.create(cols.size(), 1, false, Image.FORMAT_R8)
+			_split = null
+		for i in cols.size():
+			_split_img.set_pixel(i, 0, Color(float(cols[i]), 0, 0))
+		if _split == null:
+			_split = ImageTexture.create_from_image(_split_img)
+		else:
+			_split.update(_split_img)
 	_give(_sheet.material, -1e9, top)
 	_skirt("hero", hero.world, 64.0, top)
 	for m in mgr.list:
 		if is_instance_valid(m) and not m.dead and m.visible and m.world.distance_to(home) < 11.0:
-			_skirt(m.get_instance_id(), m.world, 150.0 if m.kind == "mistwolf" else 60.0, top)
+			_skirt(m.get_instance_id(), m.world, 190.0 if m.kind == "mistwolf" else 60.0, top)
 	if hero.kit != null and hero.kit.get("golems") != null:
 		for g in hero.kit.golems:
 			_skirt("golem%s" % g["id"], Vector2(g["x"], g["y"]), 60.0, top)
@@ -567,22 +678,28 @@ func _process(dt: float) -> void:
 func fresh() -> void:
 	raised.clear()
 	parted.clear()
-	banks.clear()
+	marked.clear()
+	heat = 0.0
+	ring = {}
+	wave = {}
 
 
 func _give(s: ShaderMaterial, foot: float, top: float) -> void:
-	var n := maxi(2, ceili((top - 1.5) / 6.0))
-	var gap := 6.0
-	if n > 11:
-		n = 11
-		gap = (top - 1.5) / 11.0
-	if low:
-		n = 2
-		gap = (top - 1.5) / 2.4
-	s.set_shader_parameter("n", n)
-	s.set_shader_parameter("gap", gap)
 	s.set_shader_parameter("clock", t)
 	s.set_shader_parameter("deep", DEEP * deep)
+	s.set_shader_parameter("top", top)
+	s.set_shader_parameter("heat", heat)
+	if ring.is_empty():
+		s.set_shader_parameter("ring", Vector4.ZERO)
+	else:
+		var q := Iso.to_screen(ring["mid"].x, ring["mid"].y)
+		s.set_shader_parameter("ring", Vector4(q.x, q.y, float(ring["r"]) * 45.25, ring["high"]))
+	if wave.is_empty():
+		s.set_shader_parameter("roll", Vector4.ZERO)
+	else:
+		s.set_shader_parameter("wave", Vector4(wave["from"].x, wave["from"].y, wave["way"].x, wave["way"].y))
+		s.set_shader_parameter("roll", Vector4(wave["s"], wave["high"], wave["wide"], 1.0))
+		s.set_shader_parameter("split", _split)
 	s.set_shader_parameter("foot", foot)
 	s.set_shader_parameter("dusk", dusk)
 	s.set_shader_parameter("full", 0.0 if low else 1.0)

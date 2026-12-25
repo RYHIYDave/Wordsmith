@@ -12,8 +12,8 @@ const INK := "res://assets/monsters/mistwolf_anew_ink.png"
 static var WOLF_ANEW := false
 
 ## The top of it as it stands, game pixels from the floor; how much higher it is in a move (reared up). Over it go its bar and its runes.
-const TOP := 58.0
-const HIGH := {"attack": 14.0, "claw": 32.0, "howl": 58.0, "cloud": 6.0, "arrive": 26.0, "nose": -12.0, "sink": -16.0, "tumble": -14.0, "cry": 58.0, "leap": 24.0, "haul": 4.0}
+const TOP := 70.0
+const HIGH := {"attack": 17.0, "claw": 38.0, "howl": 70.0, "cloud": 7.0, "arrive": 31.0, "nose": -14.0, "sink": -19.0, "tumble": -17.0, "cry": 70.0, "leap": 29.0, "haul": 5.0}
 ## How long its sheets are held after they were last shown or asked for (baked_figure.gd keep_ms).
 const KEEP_MS := 1200
 ## Its moves' lists, as its rules number them (mistwolf.gd ACTS).
@@ -52,7 +52,7 @@ void fragment() {
 	if (blow.z > 0.0) {
 		vec2 d = floor(world) - blow.xy;
 		float r = length(d) * (1.0 + 0.35 * sin(atan(d.y, d.x) * 5.0 + blow.x));
-		c.rgb = mix(c.rgb, vec3(0.93, 0.94, 1.0), r < 15.0 ? blow.z : r < 27.0 ? blow.z * 0.5 : 0.0);
+		c.rgb = mix(c.rgb, vec3(0.93, 0.94, 1.0), r < 18.0 ? blow.z : r < 32.0 ? blow.z * 0.5 : 0.0);
 	}
 	COLOR = vec4(mix(c.rgb, struck.rgb, struck.a), c.a);
 }
@@ -62,6 +62,26 @@ const WHITE := 0.33
 
 static func ink() -> ShaderMaterial:
 	return All.ink(load(INK), STRUCK)
+
+
+static var _pale: ImageTexture = null
+
+
+## THE WOLVES THAT RUN IN ITS WAVE are of its fog: the same pictures by another list of colours, violet in the shade to white in the light; their mouths and teeth stay.
+static func pale() -> ShaderMaterial:
+	if _pale == null:
+		var im: Image = (load(INK) as Texture2D).get_image()
+		im.convert(Image.FORMAT_RGBA8)
+		var fog := [Color("#5c5c8c"), Color("#7e82ab"), Color("#a2a6cc"), Color("#c4cae8"), Color("#e2e8fc"), Color("#f8faff")]
+		for x in im.get_width():
+			var c := im.get_pixel(x, 0)
+			if c.r > c.b + 0.02:
+				continue
+			var l := pow(clampf(c.get_luminance() * 1.25, 0.0, 1.0), 0.55) * 4.99
+			var q: Color = (fog[floori(l)] as Color).lerp(fog[mini(5, floori(l) + 1)], l - floorf(l))
+			im.set_pixel(x, 0, Color(q.r, q.g, q.b, c.a))
+		_pale = ImageTexture.create_from_image(im)
+	return All.ink(_pale, STRUCK)
 
 
 ## What it may show next, held while the hero is near (monsters.gd): its stand and its walk from the side it is seen from and the two beside it; its moves
@@ -118,7 +138,7 @@ static func shows(m, list: String, _i: int) -> void:
 		var k: float = WHITE if m._flash > 0.0 else 0.0
 		var hero = m.mgr.hero
 		if k > 0.0 and hero != null and is_instance_valid(hero):
-			var mid: Vector2 = m.position - Vector2(0, 62)
+			var mid: Vector2 = m.position - Vector2(0, 74)
 			var from: Vector2 = hero.position - Vector2(0, 38)
 			var at := from + (mid - from).limit_length(46.0)
 			s.material.set_shader_parameter("blow", Vector3(at.x, at.y, k))

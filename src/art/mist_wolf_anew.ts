@@ -23,17 +23,17 @@ export const clamp = (v: number, a = 0, b = 1): number => Math.max(a, Math.min(b
 export const mixn = (a: number, b: number, k: number): number => a + (b - a) * k;
 export const sm = (k: number): number => { const v = clamp(k); return v * v * (3 - 2 * v); };
 /** Its size: nose to rump and floor to back a sixth over today's (art/f9_bosses_sculpt.ts WK 1.1; its head is heavier and its mane stands higher than that one's). */
-export const K = 1.18;
-export const WA_CANVAS = { w: 720, h: 500, ax: 360, ay: 330 } as const;
+export const K = 1.42;
+export const WA_CANVAS = { w: 880, h: 620, ax: 440, ay: 410 } as const;
 
 // --- WHAT IT IS MADE OF: seven tones each, darkest first ---------------------------------------------------------------------------------
 /** Its hide: storm blue, wet; indigo in the dark, slate and a little moon in the light. */
-const HIDE = ramp7('#0d0a26', '#191638', '#28284f', '#3d456d', '#586b8c', '#8299ae', '#b4c8d0');
+const HIDE = ramp7('#080618', '#0b0820', '#0d0a26', '#171538', '#20204a', '#333d64', '#6f87a2');
 /** Its mane: locks like split slate, darker, a harder light on them. */
-const SLATE = ramp7('#0a0822', '#141232', '#20204a', '#333a66', '#495b82', '#7b93ac', '#bccfd6');
+const SLATE = ramp7('#080618', '#0d0a26', '#141232', '#20204a', '#3a466c', '#586b8c', '#8ea6ba');
 /** Under its belly, inside its legs. */
-const UNDER = ramp7('#0b0922', '#151232', '#201e44', '#2e3158', '#434d72', '#64768f', '#9db0ba');
-const LIP = ramp7('#070414', '#0c081e', '#130e2a', '#1e1938', '#322e50', '#5c5f82', '#b8c4d2');
+const UNDER = ramp7('#070516', '#0a0720', '#0d0a26', '#141230', '#1d1c42', '#2c325a', '#56698a');
+const LIP = ramp7('#070414', '#0c081e', '#130e2a', '#1e1938', '#2c2848', '#3e3d60', '#6a7090');
 const TOOTH = ramp7('#4a3a58', '#7a6878', '#ab9a98', '#d4c6b0', '#efe4c8', '#fdf7e2', '#ffffff');
 const GUM = ramp7('#1c0620', '#360c30', '#581640', '#80264e', '#a83e5c', '#cc6470', '#f0a094');
 const CLAW = ramp7('#14102c', '#262044', '#42405e', '#6c6c84', '#a09ea8', '#d2ccc6', '#fbf6e8');
@@ -41,8 +41,8 @@ const CLAW = ramp7('#14102c', '#262044', '#42405e', '#6c6c84', '#a09ea8', '#d2cc
 const FOG = ramp7('#38345e', '#514f7c', '#706f98', '#9493b4', '#b8b9cf', '#dadce6', '#f6f7f6');
 /** The dark in the fog. */
 const FOGD = ramp7('#17143a', '#221f4a', '#302e5c', '#434270', '#5a5a86', '#7678a0', '#9a9dbc');
-/** Its eyes: the enemy's pink burning to gold. */
-export const EYE = ramp7('#7a1058', '#c0206a', '#ff2f7c', '#ff4f8a', '#ff8a6a', '#ffd070', '#fff6c8');
+/** Its eyes: embers, the enemy's pink only along their rim, burning to gold. */
+export const EYE = ramp7('#7a1040', '#c0204a', '#f02c4c', '#ff4a48', '#ff8a34', '#ffd060', '#fff6c8');
 const WARM = ramp7('#3c0c40', '#6a1450', '#a4285c', '#d84a68', '#f87a74', '#ffac8c', '#ffe0c8');
 
 /** How it stands a moment: its own lengths, degrees. */
@@ -169,7 +169,7 @@ export function solidOf(p: WaPose): WaSolid {
   const gum = a.stuff({ ramp: GUM, lift: 0.02 });
   const claw = a.stuff({ ramp: CLAW, gain: 1.2, lift: 0.08, edge: true, bold: 1.5, takes: 0 });
   const pit = a.stuff({ ramp: LIP, lift: -0.3, takes: 0.4 });
-  const eye = a.stuff({ ramp: EYE, glows: true, takes: 0, bold: 2.2, paint: (_u, v) => [eye, p.eyes < 0.25 ? 1 : Math.abs(v - 0.5) < 0.24 ? (p.eyes > 0.7 ? 5 : 4) : 3] as const });
+  const eye = a.stuff({ ramp: EYE, glows: true, takes: 0, bold: 2.2, paint: (u, v) => { const r = Math.abs(v - 0.5) * 2 + ((u - 0.5) * 1.95) ** 2; return [r > 1.06 ? pit : eye, r > 1.06 ? 0 : p.eyes < 0.25 ? 1 : r < 0.42 ? (p.eyes > 0.7 ? 5 : 4) : r < 0.76 ? 4 : 3] as const; } });
   const fog = a.stuff({ ramp: FOG, gain: 1.05, lift: 0.03, edge: true, whole: 5, takes: 0.4 });
   const fogd = a.stuff({ ramp: FOGD, gain: 0.95, lift: 0.0, whole: 6, takes: 0.4 });
   const puff = (q: V3, d: V3, w: number, k: number): void => { if (k > 0.02) f.push({ p: q, d, w, k }); };
@@ -318,7 +318,7 @@ export function solidOf(p: WaPose): WaSolid {
     // (in its death one goes out, then the other)
     const lit = p.eyes * (p.gone > 0.985 && s < 0 ? 0 : 1), z = 0.72 + 0.4 * lit, E = (x: number, y: number, z1: number): V3 => H([x, s * y, z1]);
     if (lit < 0.05) return;
-    a.quad(`eye${s}`, eye, E(17.6, 6.5, 1.9), E(13, 9, 1.6 - 0.5 * z), E(7, 11.3, 5), E(11.8, 9.4, 4.8 + 1.3 * z));
+    a.quad(`eye${s}`, eye, E(19.4, 5.9, 1.2), E(13.4, 9.1, 0.6 - 0.7 * z), E(5, 12, 5.9), E(11.6, 9.4, 5.4 + 1.9 * z));
     a.glows.push({ a: E(15, 9.4, 3.4), b: E(10, 11, 4.6), r: (4 + 2.4 * lit) * K, k: 0.62 * lit });
   }
   function headOf(): void {
@@ -345,7 +345,7 @@ export function solidOf(p: WaPose): WaSolid {
       T(J.J, 'lt', 31, 3.1, -5.6, 7.6 * show, 1.4, 0.6); T(J.J, 'lt', 27, 3.9, -5.8, 3 * show, 1.3); T(J.J, 'lt', 23, 4.3, -5.8, 3.3 * show, 1.5); T(J.J, 'lt', 18.6, 4.8, -5.8, 4.2 * show, 1.7);
       // ITS EYE: deep under the brow, a slant of fire in a black pit
       const E = (x: number, y: number, z: number): V3 => H([x, s * y, z]);
-      a.quad(`pit${s}`, pit, E(18.6, 5.1, 3.4), E(17, 6.5, -0.2), E(6, 10.3, 2.6), E(6.4, 9.4, 8.2), -0.4);
+      a.quad(`pit${s}`, pit, E(20.6, 4.7, 2.6), E(18, 6.7, -1.4), E(3.6, 11.2, 2.2), E(4.6, 10, 9.2), -0.4);
       eyeOf(s);
       const br: V3[][] = [[E(18, 3, 5.4), E(18.4, 5.8, 4.4), E(17.4, 5.8, 5.8)], [E(12, 5, 9.6), E(11.6, 9.4, 7.2), E(10.6, 8.6, 9.2)], [E(4, 5, 11), E(4.6, 11.2, 8.8), E(3.6, 9.4, 10.8)]];
       a.loft(`brow${s}`, hide, br.map((e) => (s > 0 ? e : [...e].reverse())), { cap: [true, true], dk: () => 0.03 });
