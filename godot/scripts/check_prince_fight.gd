@@ -571,9 +571,10 @@ func _fight(cls: String, hand: String) -> Dictionary:
 	M.loot.potions = M.loot.POTIONS
 	h.blow_log = []
 	if M._arg("soundlog") != "":
-		_log = preload("res://scripts/sfx_log.gd").put_on(M, func(): return _shot)
+		_log = preload("res://scripts/sfx_log.gd").put_on(M, func(): return _shot if M._arg("frames") != "" else Engine.get_frames_drawn())
 		_log.boss = boss
 	var whole: float = h.max_life + h.max_barrier
+	print("PF FILM from picture %d" % Engine.get_frames_drawn())
 	var t := 0.0
 	var did := {}
 	var time := {}
@@ -585,8 +586,17 @@ func _fight(cls: String, hand: String) -> Dictionary:
 	var held := 0
 	var said := 0
 	var lost_mask := 0.0
+	# (each thing he does, one by one: how far the hero was off before and after it, how far the hero went, whether it struck; the great ones by the clock)
+	var each := {}
+	var one := {}
+	var great: Array = []
+	var idle := 0.0
+	var longest := 0.0
+	var trod: Vector2 = h.world
 	while t < 200.0 and is_instance_valid(boss) and not boss.dead:
 		var dt: float = await _frame()
+		if M._arg("bare") == "1":
+			_quiet()
 		if boss.cine != null and boss.waits:
 			continue
 		# (for a film: what he drops and what is said of it held back, so that his end is seen)
@@ -599,6 +609,21 @@ func _fight(cls: String, hand: String) -> Dictionary:
 		if R.clock > 0 and d == "":
 			d = "clock"
 		time[d] = float(time.get(d, 0.0)) + dt
+		var off_by: float = h.world.distance_to(boss.world)
+		if d != was:
+			if not one.is_empty():
+				one["to"] = off_by
+				if not each.has(was):
+					each[was] = []
+				each[was].append(one)
+			one = {"from": off_by, "ran": 0.0, "hit": false} if d != "" else {}
+			if d in ["come", "ask", "dance", "hold", "stuck", "fling", "which", "choose", "all", "give", "caught", "down", "clock"]:
+				great.append("%.0f %s" % [t, d])
+		if not one.is_empty():
+			one["ran"] += h.world.distance_to(trod)
+		trod = h.world
+		idle = idle + dt if d == "" and R.worn < 0.0 else 0.0
+		longest = maxf(longest, idle)
 		if d != was and d != "":
 			did[d] = int(did.get(d, 0)) + 1
 		was = d
@@ -611,6 +636,8 @@ func _fight(cls: String, hand: String) -> Dictionary:
 			if not by.has(n):
 				by[n] = []
 			by[n].append(roundi(x * 100.0))
+			if not one.is_empty():
+				one["hit"] = true
 		h.blow_log.clear()
 		var now := 0
 		for s in boss.art.sheets:
@@ -631,6 +658,24 @@ func _fight(cls: String, hand: String) -> Dictionary:
 	for k in time:
 		spread[k if k != "" else "walks"] = "%d%%" % roundi(100.0 * float(time[k]) / maxf(1.0, t))
 	print("PF %s %s: %s at %.0f s; his life %d%%, the hero's %d%%; flasks %d; worst blow %d%%; blows %s; did %s; time %s; told %s; %.1f MB held" % [cls, hand, "THE HERO FELL" if fell else ("won" if boss.dead else "time"), t, roundi(100.0 * maxf(0.0, boss.life) / boss.max_life), roundi(100.0 * h.life / h.max_life), flasks, roundi(worst * 100.0), by, did, spread, R.made, held / 1e6])
+	for k in each:
+		var hits := 0
+		var a0 := 0.0
+		var a1 := 0.0
+		var ran := 0.0
+		var near := 0
+		var moved := 0
+		for q in each[k]:
+			hits += int(q["hit"])
+			a0 += q["from"]
+			a1 += q["to"]
+			ran += q["ran"]
+			near += int(float(q["to"]) < float(q["from"]) - 0.7)
+			moved += int(float(q["ran"]) > 1.0)
+		var c: float = each[k].size()
+		print("PF MOVE %s %s %s: %d times; struck %d; from %.1f to %.1f tiles off, nearer %d; the hero went %.1f tiles, moved %d" % [cls, hand, k, c, hits, a0 / c, a1 / c, near, ran / c, moved])
+	print("PF GREAT %s %s: %s; longest with nothing %.1f s" % [cls, hand, ", ".join(great), longest])
+	print("PF FILM his end at picture %d" % Engine.get_frames_drawn())
 	var u := 0.0
 	while boss.dead and u < (7.5 if M._arg("film") == "1" else 0.3):
 		u += await _frame()
@@ -638,6 +683,7 @@ func _fight(cls: String, hand: String) -> Dictionary:
 			_quiet()
 		if M._arg("film") == "1" and boss.world.distance_to(h.world) > 0.5:
 			h._turn((boss.world - h.world).normalized())
+	print("PF FILM to picture %d" % Engine.get_frames_drawn())
 	if _log != null:
 		_log.write(M._arg("soundlog"))
 	if fell:
@@ -710,7 +756,8 @@ func _play(dt: float) -> void:
 				if absf(off) < 0.5 and float(R.act["t"]) > 1.3 and h._lunge_cd <= 0.0:
 					_roll(Vector2(f.y, -f.x) * (1.0 if off >= 0.0 else -1.0))
 				return
-		if d == "come" and off_:
+		# (every other time he comes for him, he stands and shoots till he is there, and is taken)
+		if d == "come" and off_ and int(R.made.get("dance", 0)) % 2 == 1:
 			_go(-to)
 			return
 		if d == "three" and not R._aimed and to.length() < 2.4:
@@ -740,6 +787,9 @@ func _play(dt: float) -> void:
 		if side.dot(mid - p) < 0.0:
 			side = -side
 		var d1 := to.length()
+		if (d == "come" and int(R.made.get("dance", 0)) % 2 == 0) or (d == "dance" and int(R.made.get("dance", 0)) % 2 == 1):
+			h.auto_attack = d == "come" and d1 > 3.0
+			return
 		if d1 < 3.0 and h._lunge_cd <= 0.0 and d != "":
 			_roll(-to.normalized() + side * 0.8 + (mid - p) * 0.1)
 		elif d1 < 6.0:

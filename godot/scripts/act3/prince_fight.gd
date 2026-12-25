@@ -32,7 +32,7 @@ const DANCE := {"first": 13.0, "every": 21.0, "ask": 0.8, "from": 10.5, "come": 
 const WHICH := {"whirl": 0.95, "time": 3.0, "look": 0.6, "r": 2.7, "n": 6}
 const CLOCK := {"first": 7.0, "every": 18.0, "climb": 1.5, "still": 1.2, "grace": 0.28, "near": 4.4, "leap": 0.2, "his": 0.06, "tips": 0.62}
 const MASK := {"fly": 1.0, "burn": 0.03, "off": 1.0, "long": 5.0}
-const DART := {"long": 0.8, "air": [0.17, 0.6], "carry": 4.6, "every": [2.6, 2.1, 1.7], "keep": [2.8, 6.4]}
+const DART := {"long": 0.8, "air": [0.17, 0.6], "carry": 4.6, "every": [2.6, 2.1, 1.7], "keep": [2.8, 6.4], "off": 5.0, "near": 4.6}
 ## (between two great ones; the same again)
 const GAP := 4.5
 const AGAIN := 14.0
@@ -331,18 +331,20 @@ func _dart_way(m, hero) -> Vector2:
 	var d := maxf(to.length(), 1.0)
 	var best := Vector2.ZERO
 	var least := INF
-	var there: Vector2 = m.world
-	if hall != null:
+	# (from one who keeps off, slantwise to within a lunge of him: with every leap he is nearer)
+	var most: float = float(DART["keep"][1]) if d < float(DART["off"]) else float(DART["near"])
+	var there: Vector2 = m.world + Vector2.from_angle(randf() * TAU) * 3.0
+	if hall != null and d < float(DART["off"]):
 		if m.world.distance_to(hall.middle() + Vector2.from_angle(_place) * 4.6) < 3.0:
 			_place += randf_range(1.5, 2.6)
 		there = hall.middle() + Vector2.from_angle(_place) * 4.6
-	for k in 16:
-		var w := Vector2.from_angle(k / 16.0 * TAU)
+	for k in 24:
+		var w := Vector2.from_angle(k / 24.0 * TAU)
 		if w.dot(to) / d > 0.8:
 			continue
 		var e: Vector2 = m.world + w * float(DART["carry"])
 		var de: float = hero.world.distance_to(e)
-		if de < float(DART["keep"][0]) or de > float(DART["keep"][1]) or (hall != null and not hall.inside(e, 1.6)):
+		if de < float(DART["keep"][0]) or de > most or (hall != null and not hall.inside(e, 1.6)):
 			continue
 		var ok := true
 		for s in range(1, 9):
