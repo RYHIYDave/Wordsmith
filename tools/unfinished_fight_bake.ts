@@ -1,6 +1,6 @@
 // THE UNFINISHED'S FIGHT, BAKED FOR GODOT (src/art/unfinished_anew.ts, unfinished_anew_moves.ts):
 //   npx tsx tools/unfinished_fight_bake.ts [lists=back,hurl] [--pack] [--things]      (a part painted again, the rest out of the last bake's cache)
-// Makes godot/assets/monsters/unfinished_fight.json and its sheets, ONE BYTE A DOT, their colours in unfinished_fight_ink.png (256 by 1); the lists'
+// Makes godot/assets/monsters/unfinished_fight.json and its sheets, ONE BYTE A DOT, their colours in unfinished_fight_ink.png (256 by 3: the wall's, the sun's, the shade's); the lists'
 // names and WHEN each picture is shown (unfinished_fight_lists.json, unfinished_fight_when.json); and what he throws, breaks and raises
 // (fx/unfinished_things.png, .json). A list is its move's name and its body's letter: idle, idleP, idleH, idleD.
 import { spawn } from 'node:child_process';
@@ -45,7 +45,7 @@ if (arg('worker')) {
     const [side, li] = job.split(':').map(Number), L = LISTS[li], metas: Meta[] = [], bufs: Buffer[] = []; let at = 0;
     for (let i = 0; i < MOVES[L.m].when.length; i++) {
       const p = picture(L.m, L.b, i, side), c = cut(p.d, CW, CH);
-      metas.push({ i, w: c.w, h: c.h, ax: AX - c.x0, ay: AY - c.y0, at, lights: p.eye ? [{ x: (p.eye[0] - c.x0) / 2, y: (p.eye[1] - c.y0) / 2, r: 17, color: '#ff9a50', a: 0.3 }] : [] });
+      metas.push({ i, w: c.w, h: c.h, ax: AX - c.x0, ay: AY - c.y0, at, lights: p.eye ? [{ x: (p.eye[0] - c.x0) / 2, y: (p.eye[1] - c.y0) / 2, r: 15, color: '#f0467a', a: 0.13 }] : [] });
       bufs.push(c.b); at += c.b.length;
     }
     writeFileSync(`${CACHE}/${side}_${L.name}.bin`, Buffer.concat(bufs)); writeFileSync(`${CACHE}/${side}_${L.name}.json`, JSON.stringify(metas));
@@ -90,7 +90,10 @@ if (!process.argv.includes('--things')) {
   writeFileSync(path.join(dir, `${NAME}.json`), JSON.stringify({ mark: 'fight', figure: NAME, sheets, frames, parts, lens, at, groups }));
   writeFileSync(path.join(dir, `${NAME}_lists.json`), JSON.stringify({ [NAME]: { sides: 8, lists: LISTS.map((L) => ({ name: L.name, fps: Math.round((MOVES[L.m].when.length / MOVES[L.m].long) * 100) / 100 })) } }));
   writeFileSync(path.join(dir, `${NAME}_when.json`), JSON.stringify(Object.fromEntries(LISTS.map((L) => [L.name, [...MOVES[L.m].when.map((t) => Math.round(t * 1000) / 1000), Math.round(MOVES[L.m].long * 1000) / 1000]]))));
-  const ink = new Uint8Array(1024); INK.forEach((c, i) => { ink.set([c & 255, (c >> 8) & 255, (c >> 16) & 255, c >>> 24], (i + 1) * 4); }); writeFileSync(path.join(dir, `${NAME}_ink.png`), encodePng(256, 1, Buffer.from(ink)));
+  // (three rows: as the wall he sleeps in, in the hall's sun, in its shade: unfinished_anew.ts `dress`)
+  const ink = new Uint8Array(3072), D = U.dress(), known = [...D.keys()], burns = (c: number): boolean => (c & 255) > 180 && ((c & 255) - ((c >> 8) & 255) > 90 || ((c >> 8) & 255) - ((c >> 16) & 255) > 20), edge = (c: number): boolean => (c & 0xffffff) === (70 | (26 << 8) | (62 << 16)); let strange = 0;
+  INK.forEach((c, i) => { const own = c & 0xffffff; let d = D.get(own); if (!d && !burns(c) && !edge(c)) { strange += count.get(c) ?? 0; d = D.get(known.reduce((p, q) => (dist(own, q) < dist(own, p) ? q : p))); } const rgb: U.RGB = [c & 255, (c >> 8) & 255, (c >> 16) & 255]; [rgb, d?.[0] ?? rgb, d?.[1] ?? rgb].forEach((q, k) => ink.set([...q, c >>> 24], (k * 256 + i + 1) * 4)); });
+  console.log(`dots of no known tone: ${strange}`); writeFileSync(path.join(dir, `${NAME}_ink.png`), encodePng(256, 3, Buffer.from(ink)));
   console.log(weigh); console.log(`${frames.length} pictures, ${sheets.length} sheets, ${cols.length} colours; ${(mem / 1e6).toFixed(1)} MB if all were held, ${(disk / 1e6).toFixed(1)} MB on disk; ${Math.round((performance.now() - t0) / 1000)} s`);
 }
 // --- WHAT HE THROWS, BREAKS AND RAISES: each alone, its anchor where it stands on the floor (what turns in the air: its middle)
@@ -123,5 +126,7 @@ if (!process.argv.includes('--things')) {
   }
   pics.sort((a, b) => b.h - a.h); const best = packing(pics), d = Buffer.alloc(best.w * best.h * 4), J: Record<string, number[]> = {};
   pics.forEach((m, k) => { const [X, Y] = best.pos[k]; for (let y = 0; y < m.h; y++) m.b.copy(d, ((Y + y) * best.w + X) * 4, y * m.w * 4, (y + 1) * m.w * 4); J[m.name] = [X, Y, m.w, m.h, m.ax, m.ay]; });
-  writeFileSync('godot/assets/fx/unfinished_things.png', encodePng(best.w, best.h, d)); writeFileSync('godot/assets/fx/unfinished_things.json', JSON.stringify(J)); console.log(`things: ${pics.length}, ${best.w}x${best.h}`);
+  // (twice: in the hall's sun, in its shade; what is not his stone, dust and wood, as it is in both)
+  const own = U.dress(), as = (k: 0 | 1): Buffer => { const o = Buffer.from(d); for (let i = 0; i < o.length; i += 4) { const q = o[i + 3] ? own.get(o[i] | (o[i + 1] << 8) | (o[i + 2] << 16)) : undefined; if (q) o.set(q[k], i); } return o; };
+  writeFileSync('godot/assets/fx/unfinished_things.png', encodePng(best.w, best.h, as(0))); writeFileSync('godot/assets/fx/unfinished_things_shade.png', encodePng(best.w, best.h, as(1))); writeFileSync('godot/assets/fx/unfinished_things.json', JSON.stringify(J)); console.log(`things: ${pics.length}, ${best.w}x${best.h}`);
 }

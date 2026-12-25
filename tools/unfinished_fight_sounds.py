@@ -7,9 +7,9 @@ run, first, sec, out = sys.argv[1], int(sys.argv[2]), float(sys.argv[3]), sys.ar
 q = json.load(open(run + '/heard.json')); his = json.load(open(run + '/heard.json.his'))
 WHAT = {'wake': 'his eyes open in the wall', 'crack': 'the wall cracks round him', 'burst': 'he bursts out of the wall', 'land': 'his fist comes down before the hole', 'roar': 'he roars', 'step': 'his step', 'back_up': 'the backhand drawn back', 'back': 'the backhand goes',
         'plough': 'his knuckles through the paving', 'dig': 'his fingers go under the paving', 'rip': 'the block torn out', 'throw': 'the block thrown', 'block': 'the block comes down', 'hands_up': 'both hands go up', 'hands': 'both hands come down', 'rocks': 'the lines of rock come',
-        'rock_breaks': 'a rock breaks', 'set': 'his shoulder to the block', 'shove': 'he pushes it', 'crash': 'into the cliff', 'dazed': 'he sits there', 'breaks': 'rock breaks off him', 'heave': 'the slab tips up', 'slab': 'it falls back', 'caught': 'his hands are under it',
+        'rock': 'a rock breaks', 'set': 'his shoulder to the block', 'shove': 'he pushes it', 'crash': 'into the cliff', 'dazed': 'he sits there', 'breaks': 'rock breaks off him', 'heave': 'the slab tips up', 'slab': 'it falls back', 'caught': 'his hands are under it',
         'free': 'he pulls his hand free', 'knee': 'his knee goes up', 'stomp': 'he stamps', 'hop': 'a block comes down again', 'skim_up': 'he takes the flat stone up', 'skim': 'he throws it flat', 'touch': 'it touches the floor', 'hand': 'the straight hand goes in', 'stuck': 'it sticks',
-        'take': 'he bends for the shelter', 'lift': 'he lifts it', 'set_down': 'he sets it down', 'struck': 'he is struck: stone rings', 'pain': 'he cries out', 'turns': 'his end: he turns away', 'goes': 'his end: he stands in his hole', 'eyes_out': 'his end: his eyes go out', 'end': 'his end: the last blow'}
+        'take': 'he bends for the shelter', 'lift': 'he lifts it', 'set_down': 'he sets it down', 'struck': 'he is struck: stone rings', 'pain': 'he cries out', 'turns': 'his end: he turns away', 'climb': 'his end: he climbs into his hole', 'goes': 'his end: he stands in his hole', 'eyes_out': 'his end: his eyes go out', 'end': 'his end: the last blow'}
 S, mine = [], collections.defaultdict(list)
 for f, name, file in his:
     t = (f - first) / 30

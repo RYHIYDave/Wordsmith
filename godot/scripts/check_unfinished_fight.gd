@@ -20,6 +20,8 @@ const SHOTS := {
 	"breakD": [Vector2(1.6, 3.2), [0.2, 0.45, 0.6, 0.8, 1.2, 1.7], "h", []],
 	"hand": [Vector2(1.0, 4.4), [0.3, 0.48, 0.52, 0.8, 1.14, 1.5, 1.76, 2.2, 2.9], "d", []],
 	"take": [Vector2(1.0, 6.4), [0.3, 0.7, 1.1, 1.5, 1.9, 2.3, 2.7, 3.0, 3.4], "d", [Vector2(0.6, 5.0)]],
+	"behind": [Vector2(1.0, 2.4), [0.4, 0.6], "d", [Vector2(2.0, 3.5)]],
+	"floor": [Vector2(6.0, 6.0), [0.3, 1.5, 3.0, 5.9, 6.9, 7.3, 8.0, 9.5], "r", []],
 	"walk": [Vector2(1.0, 7.5), [0.4, 0.6, 0.8, 1.0], "r", []],
 }
 const LIFE := {"r": 0.95, "p": 0.75, "h": 0.5, "d": 0.2}
@@ -143,10 +145,25 @@ func _shots() -> void:
 		for i in 20:
 			boss._cd = 99.0
 			await M.get_tree().process_frame
+		for q in H.fx.marks:
+			H.fx._forget(q)
 		H.fx.marks.clear()
 		match name:
+			"behind":
+				pass
 			"walk":
 				h.world = M._free_near(boss.world + S[0])
+			"floor":
+				# (all that is left in the floor, side by side: three rocks' places, both fists', a block's, a finger's; the cleft)
+				var F = H.fx
+				for q in [[Vector2(-2.6, 4.2), 0.3], [Vector2(0.4, 5.6), 0.42], [Vector2(-4.6, 6.4), 0.45], [Vector2(-7.4, 4.0), 1.0]]:
+					F.crater(home + q[0], q[1])
+				F.pit(home + Vector2(-4.4, 2.0))
+				F.hole(home + Vector2(1.9, 7.4), true)
+				F.furrow_from(home + Vector2(-6.0, 9.4))
+				for j in 11:
+					F.pushed({"at": home + Vector2(-6.0, 9.4) + Vector2(0.62, -0.07) * j, "node": Node2D.new()}, Vector2(1, -0.1).normalized())
+				F._way = {}
 			"breakP", "breakD":
 				boss.life = boss.max_life * (float(UF.MARKS[S[2]]) - 0.01)
 			"shove", "take":
@@ -499,6 +516,26 @@ func _frame() -> void:
 	_shot += 1
 
 
+## (the film: once, the rock off the giant's back, the hero goes behind a block, on the side of the one who looks: what the shove is his answer to)
+var _hid_for := 0.0
+func _hides() -> bool:
+	var H = boss.h2
+	if M._arg("what") != "film" or M._arg("script") == "first" or H.fx == null or H.body != "p" or H.used.get("shove", 0) > 0 or _hid_for > 5.0:
+		return false
+	if H.act != null and H.act["id"] not in ["goto", "breakP"]:
+		return false
+	var b = H.fx.block_near(h.world, 9.0)
+	if b == null:
+		return false
+	_hid_for += M.get_process_delta_time()
+	var to: Vector2 = b["at"] + Vector2(-0.3, 1.0).normalized() * 1.5
+	if h.world.distance_to(to) > 0.3:
+		_go(M._monsters.flow_dir(h.world, M._monsters.flow_to(H._floor_near(boss, to))) if h.world.distance_to(to) > 1.4 else to - h.world)
+	else:
+		h._turn((boss.world - h.world).normalized())
+	return true
+
+
 func _until(fn: Callable, most: float, who := "good") -> void:
 	var t := 0.0
 	while t < most and is_instance_valid(boss) and not fn.call():
@@ -506,7 +543,7 @@ func _until(fn: Callable, most: float, who := "good") -> void:
 		h.auto_attack = false
 		if who == "stand":
 			h._turn((boss.world - h.world).normalized())
-		elif who != "":
+		elif who != "" and not _hides():
 			_play_as(who)
 		await _frame()
 		t += M.get_process_delta_time()
@@ -515,6 +552,9 @@ func _until(fn: Callable, most: float, who := "good") -> void:
 func _film() -> void:
 	load("res://scripts/hud.gd").no_bag = true
 	load("res://scripts/hud.gd").filmed = true
+	# (no name of the place over it)
+	M._hud._data["places"][M.place] = ""
+	M.map.title = {}
 	var log = null
 	if M._arg("soundlog") != "":
 		log = preload("res://scripts/sfx_log.gd").put_on(M, func(): return Engine.get_process_frames())
