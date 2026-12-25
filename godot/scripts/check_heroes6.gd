@@ -736,7 +736,7 @@ func _rules_spellslinger() -> void:
 	for m in ring:
 		sum += _share(m, 2)
 		least = minf(least, _share(m, 2))
-	_line(_near(sum, K.last_big["shots"] * 0.45, 0.1) and K.last_big["shots"] >= 24 and least > 0.0 and K.loaded == 6 and h.world.distance_to(home) < 0.6 and K.big.is_empty(), "BIG: 3 s, %d shots (8 a second and his attack speed), %.0f%% in all over six of them, none left out; not pushed, not held; six again" % [K.last_big["shots"], sum * 100])
+	_line(_near(sum, 24.0 * 0.45 * K.h_pace(), 0.1) and K.last_big["shots"] >= 36 and least > 0.0 and K.loaded == 6 and h.world.distance_to(home) < 0.6 and K.big.is_empty(), "BIG: 3 s, %d shots, worth eight of 45%% a second and his attack speed: %.0f%% in all over six of them, none left out; not pushed, not held; six again" % [K.last_big["shots"], sum * 100])
 	await _fresh()
 	h.talents = ["ssload"]
 	K.loaded = 2
@@ -2200,3 +2200,28 @@ func _hold_now(c: String) -> void:
 		await _go(0.8 if c != "cleric" else 1.4)
 		K.hold_auto = false
 	await _go(0.4)
+
+
+## `--part=whirl`: what the whirl does to one, five and ten round him in its three seconds, how many shots, and whether each left where a wand pointed.
+func _whirl() -> void:
+	await _at("spellslinger")
+	for many in ([1, 5, 10] if str(M._arg("round")) == "" else Array(str(M._arg("round")).split(",")).map(func(x): return int(x))):
+		await _fresh()
+		K.hold_for = 9.0
+		var ring: Array = []
+		for i in many:
+			ring.append(_foe(Vector2.from_angle(i * TAU / many + 0.3) * (2.6 if i % 2 == 0 else 3.8)))
+		var paces: Array = []
+		var worth := _one(2)
+		await _press(2, home + Vector2(5, 0))
+		await _go(3.8, func() -> void: paces.append([snappedf(K.h_pace(), 0.01), K._round_him().size(), snappedf(_one(2) / worth, 0.01)]))
+		print("HEROES6    pace, whom he can reach, what 100% is: ", paces[12], paces[40], paces[80])
+		var sum := 0.0
+		var least := INF
+		var most := 0.0
+		for m in ring:
+			var s := _share(m, 2)
+			sum += s
+			least = minf(least, s)
+			most = maxf(most, s)
+		_line(_near(sum, 24.0 * 0.45 * K.h_pace(), 0.1), "WHIRL at %d: %.0f%% in all (was %.0f%%), %d shots, the least struck %.0f%%, the most %.0f%%; loaded %d" % [many, sum * 100, 24.0 * 45.0 * K.h_pace(), K.last_big["shots"], least * 100, most * 100, K.loaded])
