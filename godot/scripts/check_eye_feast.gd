@@ -281,6 +281,11 @@ func _eye_dangers(boss, t: float, dangers: Array, warned: Array) -> Array:
 
 func _target(boss) -> Dictionary:
 	var f = boss.h2.a1.get("fight")
+	if f != null and f.mode == "belly" and M._arg("waits") != "" and f.belly.open().is_empty():
+		# (`--waits=11@8.2,5@4`: where the film's hero waits in his belly for each of his eye's blows, one after another)
+		var all_: PackedStringArray = M._arg("waits").split(",", false)
+		var w_: PackedStringArray = all_[mini(int(M._monsters.used.get("eye_eyeHit", 0)), all_.size() - 1)].split("@")
+		return {"at": CF.stone_to_world(Colossus.stone_of(boss), float(w_[0]), float(w_[1])), "r": -1.2, "real": false}
 	if f == null or f.mode == "belly":
 		return super(boss) if f != null else {"at": boss.world, "r": 0.0, "real": false}
 	var St: Vector2 = Colossus.stone_of(boss)
@@ -603,6 +608,12 @@ func _tells() -> void:
 		for q in G["fly"] + G.get("crumbs", []):
 			var p_: Vector2 = Show.on(q["p"])
 			wide = Rect2(p_, Vector2.ZERO) if wide.size == Vector2.ZERO and wide.position == Vector2.ZERO else wide.expand(p_)
+		if fg != null and fg.mode == "belly" and fg.belly != null:
+			var B_ = CF.Belly
+			line["belly"] = {"eye": fg.belly.eye, "t": snappedf(fg.belly.eye_t, 0.001), "spot": [snappedf(fg.belly.spot.x, 0.1), snappedf(fg.belly.spot.y, 0.1)], "floor": snappedf(B_.ground(fg.belly.spot), 0.1), "in": G.get("dent", {}).get("in", ""), "level": snappedf(fg.belly.level, 0.1)}
+			for q in G.get("gobs", []):
+				var p_: Vector2 = Show.on((q["p"] as Vector3) * (Show.UNIT / B_.TILE))
+				wide = Rect2(p_, Vector2.ZERO) if wide.size == Vector2.ZERO and wide.position == Vector2.ZERO else wide.expand(p_)
 		line["flown"] = [snappedf(wide.position.x, 0.1), snappedf(wide.position.y, 0.1), snappedf(wide.end.x, 0.1), snappedf(wide.end.y, 0.1)]
 		for k in G["pics"]:
 			var n = G["pics"][k]
@@ -628,9 +639,14 @@ func _bare() -> void:
 		b._said_t = 0.0
 	# (no life over anybody, no numbers)
 	h.set_meta("no_bar", true)
+	for q in M._monsters.list:
+		if is_instance_valid(q) and q.get("_bar") != null:
+			q._bar = 0.0
 	var fx_ = M.get("fx")
 	if fx_ != null and is_instance_valid(fx_):
 		fx_.floaters.clear()
+		if fx_.get("_text") != null:
+			fx_._text.visible = false
 	var T = M._touch
 	if T != null and is_instance_valid(T):
 		for q in [T] + T.get_children():

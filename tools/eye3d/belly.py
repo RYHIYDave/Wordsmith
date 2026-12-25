@@ -26,9 +26,44 @@ def ground(x,z,Z=[None]):
 RX,RY,RZ,CY=372*B_,262*B_,262*B_,16*B_
 def wall(a,t,g=1.): a,t=np.asarray(a,float),np.asarray(t,float); c,s=np.cos(t*1.5),np.sin(t*1.5); return np.stack([np.cos(a)*RX*c*g,-np.sin(a)*RZ*c*g,CY*.4+RY*s*g*.98],-1)
 def G(a,e): x,z=np.cos(a)*372*e,np.sin(a)*262*e; return np.array([x*B_,-z*B_,float(ground(x,z))*B_])
-def room(out):
-    if have(out,'room'): return
-    Q=Things(); x,z=np.meshgrid(np.linspace(-392,392,560),np.linspace(-276,276,430),indexing='ij'); h=ground(x,z); p=np.stack([x*.022,z*.030,x*0],-1).astype(F); e=np.hypot(x/372,z/262); a=np.arctan2(z/262,x/372); w=fbm(p*1.0+4,3); fold=np.abs(np.sin((e*13+1.6*w+.5*np.sin(a*5))*np.pi))**.6; lap=ridge(np.stack([np.cos(a)*e*4.2,np.sin(a)*e*4.2,e*0],-1).astype(F)+w[...,None]*.5,3); H_=h+4.2*(fold-.6)+4.5*(lap-.5)+2.0*fbm(p*5,3); X=np.stack([x*B_,-z*B_,H_*B_],-1); k,v,t,at=surf(X,'raw',True); ee=e.reshape(-1); t=t[(ee[t]<1.045).all(1)]; Q.put([(k,v,t,at)])
+# THE PIECES OF HIS PLATFORM THAT LIE IN IT (eye_feast_draw.gd LIES; the first the island he took last): each a part of the paving torn off along its own setts, one side sunk, thick
+# broken courses under it; HIS FLESH HAS CLOSED ROUND IT: it swells up to it from all round, in folds, and creeps over the sunk side.
+LIES=[(-52,70,3),(-186,-44,11),(176,-58,5),(196,88,8)]; HIGH,WIDE,RAMP=29.,55.,34.
+def edge_(i,a): sd=LIES[i][2]; a=np.asarray(a,float); q=np.stack([np.cos(a)*1.15+sd,np.sin(a)*1.15,0*a],-1).astype(F); return WIDE*(.93+.30*fbm(q,2)+.05*np.sin(a*3+sd))
+def swell(x,z):
+    """how high his flesh stands round them (his own measure), and how much of it that is"""
+    H_=np.full(np.shape(x),-99.); K=np.zeros(np.shape(x))
+    for i,(cx,cz,sd) in enumerate(LIES):
+        dx,dz=x-cx,z-cz; d=np.hypot(dx,dz); a=np.arctan2(dz,dx); far=d-edge_(i,a); q=np.stack([dx*.035+sd,dz*.05,0*dx],-1).astype(F); w=fbm(q,3); k=np.clip(1-(far-3+9*w)/RAMP,0,1); k=k*k*(3-2*k); over=np.clip(np.cos(a-(2.2+sd*1.7)),0,1)**2.2          # (the side it has sunk on: there he goes over it)
+        fold=3.4*np.abs(np.sin((far*.075+1.1*w+.25*np.sin(a*5+sd))*np.pi))**.6*k-1.2; crease=-4.5*np.exp(-((far-1.5)/2.6)**2)*(1-over); lap=over*np.clip(1-np.abs(far+7+8*w)/13,0,1)**.5*11.5
+        h_=20.5*k+fold+crease; h_=np.where(far<3,np.where(far<-22,-9.,17.+lap),h_); m=k>K; H_=np.where(m,h_,H_); K=np.where(m,k,K)
+    return H_,K
+def slab(i):
+    cx,cz,sd=LIES[i]; s=T.SETT; r=np.random.default_rng(sd); tx,ty=r.normal(size=2)*.022; R=WIDE*1.32*B_; top=HIGH*B_; C=np.array([cx*B_,-cz*B_,0.])
+    def kept(iu,iv): u,v=(iu+.5)*s,(iv+.5)*s; x,y=(u+v)/np.sqrt(2),(u-v)/np.sqrt(2); return (np.hypot(x,y)/B_<edge_(i,np.arctan2(-y,x))-4.5)&~((np.hypot(x,y)/B_>WIDE*.62)&(h3(iu,iv,sd+31)<.10))
+    def cell(p): U=(p[...,0]+p[...,1])/np.sqrt(2)/s; V=(p[...,0]-p[...,1])/np.sqrt(2)/s; return U,V,np.floor(U),np.floor(V)
+    def f(p):
+        U,V,iu,iv=cell(p); z=p[...,2]; w=fbm(p*2.6+sd,3); best=np.full(U.shape,9.)
+        for a in (-1,0,1):
+            for b in (-1,0,1):
+                ju,jv=iu+a,iv+b; k=kept(ju,jv); q0,q1,q2=h3(ju,jv,sd+1),h3(ju,jv,sd+2),h3(ju,jv,sd+3); du,dv=(U-ju-.5)*s,(V-jv-.5)*s; ex,ey=(ju+.5)*s,(jv+.5)*s; lift=(q0-.62)*.13+tx*(ex+ey)+ty*(ex-ey)+(q1-.5)*.16*du+(q2-.5)*.16*dv; h_=.5*s-.018
+                d=np.maximum(np.maximum(np.abs(du),np.abs(dv))-h_+.05*np.clip(np.abs(du)+np.abs(dv)-1.72*h_,0,1)*6+.035*w,np.maximum(z-top-lift,top-.36-z)); best=np.minimum(best,np.where(k,d,9.))
+        # (the courses under them: longer blocks, each in or out a little, and broken off)
+        row=np.floor((top-.34-z)/.36); a=np.arctan2(-p[...,1],p[...,0]); rr=np.hypot(p[...,0],p[...,1])/B_; o=np.floor(a*7+row*.5); in_=5+3.5*row+6*h3(o,row,sd+7); joint=np.minimum(np.abs((a*7+row*.5)%1-.5)*-2+1,np.abs(((top-.34-z)/.36)%1-.5)*-2+1); low=np.maximum((rr-edge_(i,a)+in_)*B_+.05*np.clip(1-joint/.16,0,1)+.09*w,np.maximum(z-top+.30,top-1.75-z))
+        return np.minimum(best,low).astype(F)
+    def sh(v):
+        U,V,iu,iv=cell(v); e=np.minimum(np.minimum(U-iu,1-U+iu),np.minimum(V-iv,1-V+iv)); up=v[:,2]>top-.20; a=np.arctan2(-v[:,1],v[:,0]); row=np.floor((top-.34-v[:,2])/.36); return np.where(up,np.clip(1-e/.09,0,1),0.).astype(F),np.where(up,h3(iu,iv,4),h3(np.floor(a*7+row*.5),row,2)*.6).astype(F)
+    k,v,t,at=T.stone(f,(-R,-R,top-1.8),(R,R,top+.35),.045,sh); P=[(k,v+C,t,at)]
+    # (what broke off it, sunk round it)
+    for j in range(7):
+        a=r.uniform(0,2*np.pi); d=edge_(i,a)+r.uniform(3,17); x,z=cx+np.cos(a)*d,cz+np.sin(a)*d; g=float(max(ground(x,z),swell(np.array([x]),np.array([z]))[0][0])); P+=turned([T.block(r.uniform(.10,.26),sd*9+j)],turn((r.normal(),r.normal(),.5),r.uniform(0,3)),(x*B_,-z*B_,g*B_+.02))
+    return P
+def room(out,lain=False):
+    name='lain' if lain else 'room'
+    if have(out,name): return
+    Q=Things(); x,z=np.meshgrid(np.linspace(-392,392,560),np.linspace(-276,276,430),indexing='ij'); h=ground(x,z); p=np.stack([x*.022,z*.030,x*0],-1).astype(F); e=np.hypot(x/372,z/262); a=np.arctan2(z/262,x/372); w=fbm(p*1.0+4,3); fold=np.abs(np.sin((e*13+1.6*w+.5*np.sin(a*5))*np.pi))**.6; lap=ridge(np.stack([np.cos(a)*e*4.2,np.sin(a)*e*4.2,e*0],-1).astype(F)+w[...,None]*.5,3); H_=h+4.2*(fold-.6)+4.5*(lap-.5)+2.0*fbm(p*5,3)
+    if lain: h_,k_=swell(x,z); H_=np.where(k_>0,np.maximum(H_*(1-.75*k_)+0,np.where(h_>-50,h_,-99)),H_); [Q.put(slab(i)) for i in range(4)]
+    X=np.stack([x*B_,-z*B_,H_*B_],-1); k,v,t,at=surf(X,'raw',True); ee=e.reshape(-1); t=t[(ee[t]<1.045).all(1)]; Q.put([(k,v,t,at)])
     a,t=np.meshgrid(np.linspace(.16,-np.pi-.16,760),np.linspace(0,.69,250),indexing='ij'); W=wall(a,t); n=-W/np.linalg.norm(W,axis=2,keepdims=True); q=np.stack([np.cos(a)*5.2,np.sin(a)*5.2,t*1.5],-1).astype(F); w=fbm(q*.8+7,3); f1=ridge(q+w[...,None]*.8,2); f2=ridge(q*2.3+w[...,None]+9,2); hang=np.clip(noise((q*np.array([2.2,2.2,5.5],F)+3))-.30,0,1); W=W+n*(1.5*(f1-.45)+.42*(f2-.4)+1.3*hang+.30*w)[...,None]; Q.put([surf(W,'raw',False)]); back=Q.o[-1]; back.visible_shadow=False
     for i,a0 in enumerate((-.05,-.36,-.66,-.95,-1.22,-1.92,-2.19,-2.48,-2.78,-3.09)):
         tt=np.linspace(0,.70,15); C=wall(a0+.05*np.sin(tt*4+i),tt,.885); 
@@ -52,7 +87,7 @@ def room(out):
     Vc=np.array([0,.8660254,-.5]); Uc=np.array([0,.5,.8660254]); Xw=X_[...,None]*np.array([1.,0,0])+U_[...,None]*Uc+D_[...,None]*Vc; Q.put([surf(Xw,'raw',False)]); Q.o[-1].visible_shadow=False
     for q,(g1,rr,dz) in enumerate(((1.075,1.05,-.25),(1.27,1.35,-1.7))):
         a1=np.linspace(-.30,np.pi+.30,90); C=np.array([G(x_,min(1.0,1.0)) for x_ in a1])*np.array([g1,g1*1.02,1.]); C[:,2]+=dz+.35*np.sin(a1*7+q)+.16*np.sin(a1*17+2*q); Q.put([roll(C,[rr*.8,rr,rr*1.1,rr,rr*.8],'raw',q+3,30,.30)])
-    save(out,'room',Q,None,(-940,-600,940,560)); Q.away()
+    save(out,name,Q,None,(-940,-600,940,560)); Q.away()
 AX=lambda: turn((1,0,0),.30)        # the gullet's mouth looks at us and down a little
 def gullets(out):
     for i in range(5):
@@ -98,7 +133,7 @@ def ends(out):
         if i<11: sv,st_=EY.stub(); st_=st_[(sv[st_][:,:,2]<-.45).all(1)]; Q.o.append(rested(add_mesh('stub',sv,st_,sk,dict(lid=np.zeros(len(sv)),edge=np.zeros(len(sv)),pt=np.full(len(sv),.5))),sv+(3,0,0)))
         if not shut: (av,at_),(bv,bt)=EY.hung(lambda p:M@fall(np.asarray(p,float).reshape(1,3))[0],7); Q.put([('raw',av,at_,dict(pt=np.full(len(av),.5)))]+([('slime',bv,bt,dict(pt=np.full(len(bv),.5)))] if i>=11 else []))
         save(out,f'peel{i:02d}',Q,None if shut else M[:,2]*2.6+(0,0,-.35)); Q.away()
-W=dict(room=room,gullet=gullets,ends=ends)
+W=dict(room=room,lain=lambda out:room(out,True),gullet=gullets,ends=ends)
 if __name__=='__main__':
     for g in sys.argv[2:] or W: W[g](sys.argv[1])
     say('ALL DONE')

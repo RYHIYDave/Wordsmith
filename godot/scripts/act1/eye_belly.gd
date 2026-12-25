@@ -44,6 +44,8 @@ const SLAP := {"first": 6.5, "every": [8.5, 11.0], "warn": 1.15, "reel": 0.8, "f
 ## from one side, rib after rib, and pushes along what lies in it; the pieces of his paving hold, or one runs with it.
 const CLENCH := {"beat": 1.5, "first": 6.0, "every": 6.0, "warn": 0.95, "run": 1.15, "far": 420.0, "wide": 52.0, "push": 3.4, "mult": 0.7}
 static var clenches := false
+## (how far his flesh swells up round each of them)
+const RAMP := 34.0
 ## AND HIS TONGUE HANGS FROM THE ROOF LIKE A BELL'S CLAPPER (his word, 24 Dec 2026: no beam, no laser): it swings once round the whole hall, ends over the hero, is
 ## drawn up, and comes down eye first where he stands; there it sticks for two seconds, and its lid cannot close. No light looks for anybody.
 const CLAPPER := {"swing": 1.9, "aim": 0.46, "wide": Vector2(232.0, 128.0), "high": 74.0, "flesh": 2.0, "wood": 3.0}
@@ -111,9 +113,14 @@ static func laid(path: String, L: Dictionary, pieces: Array, hides: Array, timbe
 		_isles.append([c, float(q[1]), float(q[2])])
 		for j in int(L["h"]):
 			for i in int(L["w"]):
-				var p := Vector2(i * 4.0 - 380.0, j * 4.0 - 268.0) - c
-				if p.length() < float(q[1]):
+				var far := (Vector2(i * 4.0 - 380.0, j * 4.0 - 268.0) - c).length() - float(q[1])
+				if far < 0.0:
 					_land.set_pixel(i, j, Color((float(q[2]) + 20.0) * 4.0 / 255.0, 0, 0))
+				elif far < RAMP:
+					# (his flesh has closed round it: it swells up to it from all sides: tools/eye3d/belly.py `swell`)
+					var u := 1.0 - far / RAMP
+					var was: float = _land.get_pixel(i, j).r
+					_land.set_pixel(i, j, Color(maxf(was, lerpf(was, 40.0 * 4.0 / 255.0, u * u * (3.0 - 2.0 * u))), 0, 0))
 	HIDES = hides
 	TIMBER = timber
 	CART = cart
@@ -316,7 +323,9 @@ func _look(dt: float, h: Vector2, dodging: bool, bite: Dictionary, ev: Array) ->
 				_go("stuck", ev, "eyeHit")
 				var by := float(EYE["hit"]) * TILE + 0.3 * TILE
 				if not dodging and fly.is_empty() and h.distance_to(spot) < by:
-					ev.append({"t": "hurt", "by": "eye", "mult": bite["eye"], "du": 0.0, "dv": 0.0, "secs": 0.0})
+					# (thrown off its place, as on his stone: eye_feast.gd)
+					var off := (h - spot).normalized() * 1.4 if clenches and h.distance_to(spot) > 1.0 else (Vector2(0, 1.4) if clenches else Vector2.ZERO)
+					ev.append({"t": "hurt", "by": "eye", "mult": bite["eye"], "du": off.x, "dv": off.y, "secs": 0.25 if clenches else 0.0})
 				for m in men:
 					if m.state != "fall" and m.p.distance_to(spot) < float(EYE["crush"]) * TILE:
 						fell(m.id)

@@ -22,6 +22,10 @@ uniform vec4 clench;   // where its ring is (across), how hard, from which side 
 uniform float fall = 0.0;   // how hard the gush still strikes it
 uniform float lip = 0.0;    // how high the front of it stands as it runs out: a roll with a thick round lip, the flood behind it
 uniform vec4 spilt;    // what was in his eye: where it falls (across, toward us), how far it has run, how high it stands
+// (where his eye came down: across, toward us, how long ago, whether it is in it still; how soft it is there, how hard he pulls at it)
+uniform vec4 dent = vec4(0.0, 0.0, 9.0, 0.0);
+uniform vec2 dent_by = vec2(1.0, 0.0);
+uniform float front = 0.0; // 1: only the flesh that has closed on the eye from our side: drawn once more, over it
 varying vec2 at;
 const vec2 SIZE = vec2(1880.0, 1160.0);
 const vec2 MID = vec2(940.0, 600.0);
@@ -37,7 +41,7 @@ float rolls(float e) {
 }
 float high(vec2 p) { return texture(land, ((p + vec2(380.0, 268.0)) / 4.0 + 0.5) / vec2(190.0, 134.0)).r * 63.75 - 20.0; }
 float lit(vec3 p) {
-	float d = length(p.xz - lamp.xy) / max(1.0, lamp.z);
+	float d = length(vec3(p.x - lamp.x, max(0.0, abs(p.y - 14.0) - 30.0) * 1.1, p.z - lamp.y)) / max(1.0, lamp.z);
 	d += (gn(p.xz * 0.11) - 0.5) * 0.16;
 	float k = d < 0.62 ? 1.0 : d < 0.82 ? 0.66 : d < 1.0 ? 0.33 : 0.0;
 	if (k <= 0.0 || lamp.w <= 0.0) return 0.0;
@@ -49,6 +53,14 @@ float lit(vec3 p) {
 		if (h > 0.02 && length(p.xz + on * h - hides[i].xy) < hides[i].z) return k * 0.1;
 	}
 	return k;
+}
+
+/** HIS FLESH WHERE THE EYE CAME DOWN IN IT: how high it is lifted so far from there: heaved up round it, shaking as it comes to rest; and the fold that runs out from it, once. */
+float heaved(float d) {
+	float age = dent.z, shakes = 1.0 + 0.38 * exp(-age * 5.0) * cos(age * 34.0) + 0.35 * dent_by.y;
+	float r = 47.0 - 6.0 * dent_by.y, rim = 6.0 * dent_by.x * dent.w * smoothstep(0.0, 0.05, age) * shakes * exp(-pow((d - r) / 17.0, 2.0)), run = 34.0 + 430.0 * age, w = 21.0 + 30.0 * age;
+	float fold_ = 11.0 * exp(-age * 3.0) * smoothstep(0.0, 0.04, age) * exp(-pow((d - run) / w, 2.0)) + 6.0 * exp(-age * 3.6) * exp(-pow((d - 0.55 * run) / 20.0, 2.0)) * smoothstep(0.06, 0.14, age);
+	return age > 1.4 ? rim : rim + fold_;
 }
 
 void fragment() {
@@ -65,6 +77,30 @@ void fragment() {
 		vec2 way = c_ / max(0.01, out_) * vec2(1.0, 0.55) * (11.0 * press + 9.0 * ring) * smoothstep(0.80, 1.04, out_);
 		q = clamp(floor(q + way + vec2(clench.z * 5.0, 7.0) * ring * (1.0 - smoothstep(0.80, 1.04, out_)) + 0.5), vec2(0.0), SIZE - 1.0);
 	}
+	// (his flesh lifted round his eye: each dot shows the place of him that has come up to it; at his walls it has run out)
+	vec2 from_eye = vec2(0.0, 1.0);
+	float lifted = 0.0, far_eye = 999.0, still_ = 0.0;
+	if (dent.z < 1.4 || dent.w > 0.0) {
+		vec2 c_ = (q + 0.5 - MID) / vec2(744.0, 440.0);
+		still_ = 1.0 - smoothstep(0.72, 0.98, length(c_));
+		float gy = high(dent.xy);
+		for (int i = 0; i < 3; i++) {
+			from_eye = vec2((q.x + 0.5 - MID.x) * 0.5, 2.0 * (gy * C30 + (q.y + floor(lifted * 1.732 + 0.5) + 0.5 - MID.y) * 0.5)) - dent.xy;
+			far_eye = length(from_eye) + 7.0 * (gn(from_eye * 0.06 + 4.0) - 0.5);
+			lifted = heaved(far_eye) * still_;
+		}
+		// (its grain is drawn askew where it stands steep, so that it is no row of lines; the stone that lies in him is stone: it is only jolted where he strikes it)
+		vec2 to = clamp(q + floor(vec2((gn(q * vec2(0.11, 0.23)) - 0.5) * 1.5 * lifted, lifted * 1.732 + (gn(q * 0.21 + 9.0) - 0.5) * 0.5 * lifted) + 0.5), vec2(0.0), SIZE - 1.0);
+		if (texelFetch(data, ivec2(q), 0).g * 255.0 < 0.5 || texelFetch(data, ivec2(to), 0).g * 255.0 < 0.5) {
+			still_ = 0.0;
+			if (dent_by.x < 0.01 && far_eye < 78.0) q.y -= floor(6.0 * exp(-dent.z * 6.0) * abs(cos(dent.z * 26.0)) * dent.w + 0.5);
+		} else q = to;
+	}
+	if (front > 0.5) {
+		// (its edge is ragged, tongues of it reach up on the eye)
+		float a = atan(from_eye.y, from_eye.x), in_ = 27.0 + 9.0 * (gn(vec2(a * 3.1 + dent.x, 2.0)) - 0.5) + 6.0 * (gn(vec2(a * 9.0, dent.y)) - 0.5) - 5.0 * smoothstep(0.0, 0.05, dent.z);
+		if (from_eye.y < 3.0 || length(from_eye) < in_ || length(from_eye) > 92.0) discard;
+	}
 	int n = int(texelFetch(TEXTURE, ivec2(q), 0).r * 255.0 + 0.5);
 	if (n == 0) discard;
 	vec3 c = texelFetch(ink, ivec2(n, int(row)), 0).rgb;
@@ -79,7 +115,7 @@ void fragment() {
 		if (D.y > 2.5) c *= vec3(0.78, 0.72, 0.80) + vec3(0.42, 0.20, 0.18) * glow;
 		else if (D.y > 1.5) {
 			c *= vec3(0.86, 0.72, 0.92) + vec3(0.62, 0.17, 0.20) * glow;
-			float vein = abs(gn(vec2(x * 0.055 + 3.0, y * 0.06 - t * 0.12)) - 0.5);
+			float vein = abs(gn(vec2(x * 0.055 + 3.0, S * 0.052 + 0.02 * y + t * 0.12)) - 0.5);
 			c += vec3(0.30, 0.055, 0.085) * glow * (vein < 0.045 ? 1.0 : 0.32);
 		} else c *= vec3(0.76, 0.64, 0.80) + vec3(0.46, 0.28, 0.24) * glow;
 		c *= mix(0.8, 1.0, day);
@@ -93,10 +129,19 @@ void fragment() {
 			c = mix(c, w, dep < 2.0 ? 0.8 : 0.86);
 		}
 		// (the gold of his eye on his own floor; found, it goes to rose)
-		vec3 warm = mix(vec3(2.0, 1.62, 0.96), vec3(2.2, 1.06, 0.98), hot);
-		c = mix(c, c * warm + mix(vec3(0.10, 0.062, 0.0), vec3(0.14, 0.02, 0.035), hot), L * lamp.w);
+		// (red in gold light is no orange: what it throws back is the gold, by how light the place is)
+		float pale = dot(c, vec3(0.42, 0.42, 0.16));
+		vec3 gilt = c * vec3(0.95, 0.90, 0.55) + pale * mix(vec3(1.55, 1.12, 0.46), vec3(1.7, 0.62, 0.66), hot) + vec3(0.030, 0.020, 0.0);
+		c = mix(c, gilt, L * lamp.w);
+		if (still_ > 0.0) {
+			// (a fold of flesh, no light: its flank to the evening is lit, the other in its own shade; pressed dark where it closes on the eye)
+			float slope = (heaved(far_eye + 3.0) - heaved(far_eye - 3.0)) / 6.0 * still_, lean_ = -slope * dot(normalize(from_eye), normalize(vec2(-0.80, -0.60)));
+			float k = 1.0 + floor(clamp(lean_ * 1.7, -0.56, 0.70) * 8.0 + 0.5) / 8.0;
+			k *= 1.0 - 0.55 * dent.w * dent_by.x * (1.0 - smoothstep(26.0, 40.0, far_eye));
+			c = c * k + vec3(0.055, 0.018, 0.012) * floor(clamp(lifted / 10.0, 0.0, 1.5) * 3.0 + 0.5) / 3.0;
+		}
 		// (the wall it starts from goes dark and swells before it runs; the ring's own edge is lit)
-		if (clench.w > 0.0) { float near = clamp(1.0 - abs(x - clench.z * 372.0) / (90.0 + 130.0 * clench.w), 0.0, 1.0); c = mix(c, c * vec3(1.7, 0.62, 0.72) + vec3(0.10, 0.0, 0.02), floor(near * clench.w * 4.0 + 0.5) / 4.0); }
+		if (clench.w > 0.0) { float near = clamp(1.0 - abs(x + 90.0 * (gn(q * vec2(0.012, 0.009) + 3.0) - 0.5) + 34.0 * (gn(q * 0.045) - 0.5) - clench.z * 372.0) / (90.0 + 130.0 * clench.w), 0.0, 1.0); c = mix(c, c * vec3(1.7, 0.62, 0.72) + vec3(0.10, 0.0, 0.02), floor(near * clench.w * 4.0 + 0.5) / 4.0); }
 		if (clench.y > 0.0) {
 			// (IT IS A FOLD, no light: the evening falls on its left flank, its right lies in its own shade, darkest at its foot; its line runs along the folds it lifts)
 			float rel = y < 40.0 ? clamp(y - high(vec2(x, z)), -7.0, 7.0) : 6.0 * (gn(q * 0.05) - 0.5);

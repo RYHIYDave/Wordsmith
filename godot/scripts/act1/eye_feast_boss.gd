@@ -328,11 +328,11 @@ func _handle(m, S: Vector2, ev: Array) -> void:
 		Show.told(m, S, f, e)
 		_heard(m, e)
 		var by2 := {"armHit": 11.0, "bites": 18.0, "falls": 12.0, "wreck": 12.0, "spits": 5.0, "jams": 15.0, "clamps": 10.0, "cracks": 5.0, "eyeStrikes": 17.0, "laserBurns": 15.0, "eyeFalls": 5.0, "sinks": 14.0, "biteWarn": 4.0, "drinks": 5.0, "waveRolls": 12.0,
-			"gulp": 14.0, "eyeHit": 9.0, "clenches": 9.0, "rakeSlams": 13.0, "breaksUp": 7.0, "swallow": 6.0}
+			"gulp": 14.0, "eyeHit": 17.0, "clenches": 9.0, "rakeSlams": 13.0, "breaksUp": 7.0, "swallow": 6.0}
 		if by2.has(t):
 			hero.kick(by2[t])
 		# (his arm, and what he spat, come down, his teeth meet, on the floor or on what holds them: the game holds its breath for a tenth of a second)
-		if (t in ["armHit", "wreck", "bites", "clamps", "eyeStrikes"] or t == "rakeSlams" and int(e["i"]) == 1) and m.mgr.fx != null and is_instance_valid(m.mgr.fx):
+		if (t in ["armHit", "wreck", "bites", "clamps", "eyeStrikes", "eyeHit"] or t == "rakeSlams" and int(e["i"]) == 1) and m.mgr.fx != null and is_instance_valid(m.mgr.fx):
 			m.mgr.fx.hold_for(0.1)
 
 

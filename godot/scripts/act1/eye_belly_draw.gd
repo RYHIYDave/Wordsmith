@@ -116,7 +116,10 @@ static func _material() -> ShaderMaterial:
 		var f := FileAccess.open((str(own["dir"]) if not own.is_empty() else Giant.DIR) + str(man["file"]), FileAccess.READ)
 		var w := int(man["room"]["w"])
 		var h := int(man["room"]["h"])
-		_data = ImageTexture.create_from_image(Image.create_from_data(w, h, false, Image.FORMAT_RG8, f.get_buffer(int(man["data"][1])).decompress(w * h * 2, FileAccess.COMPRESSION_BROTLI if man.has("br") else FileAccess.COMPRESSION_ZSTD)))
+		# (one of two, by what lies in it)
+		var which: Array = man[own.get("data", "data")]
+		f.seek(int(which[0]))
+		_data = ImageTexture.create_from_image(Image.create_from_data(w, h, false, Image.FORMAT_RG8, f.get_buffer(int(which[1])).decompress(w * h * 2, FileAccess.COMPRESSION_BROTLI if man.has("br") else FileAccess.COMPRESSION_ZSTD)))
 		_land = ImageTexture.create_from_image(B._land)
 	var m := ShaderMaterial.new()
 	m.shader = load("res://scripts/act1/eye_belly_room.gdshader" if own.is_empty() else "res://scripts/act1/eye_feast_room.gdshader")
@@ -191,7 +194,7 @@ static func _step(f, clock: float) -> void:
 	L["splash"] = L["splash"].filter(func(s): return s["t"] < 1.2)
 	var here: bool = not b.eye in ["away"]
 	L["day"] = move_toward(L["day"], 0.62 if b.eye in ["down", "look", "aim"] else (0.82 if here else 1.0), dt * 1.3)
-	L["lamp"] = move_toward(L["lamp"], 1.0 if own.is_empty() and b.eye in ["look", "aim", "strike"] else 0.0, dt * 3.5)
+	L["lamp"] = move_toward(L["lamp"], 1.0 if b.eye in ["look", "aim", "strike"] or here and not own.is_empty() else 0.0, dt * 3.5)
 	L["hot"] = move_toward(L["hot"], 1.0 if own.is_empty() and b.eye in ["aim", "strike"] else 0.0, dt * 5.0)
 	L["gape"] = move_toward(L["gape"], 1.0 if here else 0.0, dt * 2.2)
 	# WHERE HIS EYE IS
@@ -228,7 +231,12 @@ static func _step(f, clock: float) -> void:
 		"leave":
 			to = b.eye_at(b.spot).lerp(GULLET, Giant.sm(0.0, float(B.EYE["leave"]), b.eye_t))
 			lids = 1.0 - Giant.sm(0.2, 0.5, b.eye_t)
-	if b.eye in ["strike", "stuck"]:
+	if not own.is_empty() and b.eye in ["aim", "strike", "stuck", "up"]:
+		# (his own way of it: eye_feast_draw.gd `_eye_in`)
+		var was := e
+		e = own["eye"].call(b, e)
+		L["v"] = ((e - was) / dt).limit_length(260.0) if b.eye == "up" else Vector3.ZERO
+	elif b.eye in ["strike", "stuck"]:
 		L["v"] = Vector3.ZERO
 		e = to
 	else:

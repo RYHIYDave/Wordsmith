@@ -16,7 +16,8 @@ test('every group is baked, picture for picture', () => {
   // (his bites and his jaws jammed are one group now, `maw`, tools/eye6: he stands in the hole he makes)
   // (and how he comes up, `looms`: made anew by tools/eye6 on 25 December 2026, 72 pictures, the owner's yes: "Great job.  Killer work.")
   // (his mouth from the side as his arms rake, `rakel` and `raker`: anew too; they were `left` and `right`)
-  const own: Record<string, number> = { surge: 17, peel: 15, looms: 72, spit: 17, maw: 12, lash: 6, rakel: 17, raker: 17 };
+  // (his stomach twice, by how many pieces of the platform lie in it: tools/eye3d/belly.py `lain`)
+  const own: Record<string, number> = { surge: 17, peel: 15, looms: 72, spit: 17, maw: 12, lash: 6, rakel: 17, raker: 17, room: 2 };
   for (const g of Object.keys(GROUPS).filter((q) => !['army', 'wave', 'wavelow', 'jelly', 'splash', 'spray', 'bite_far', 'bite_left', 'bite_right', 'jam', 'left', 'right'].includes(q) && !(q in own))) assert.equal(man.groups[g].pics.length, GROUPS[g].n, g);
   for (const g of Object.keys(own)) assert.equal(man.groups[g].pics.length, own[g], g);
   assert.equal(man.looks.n, EYES.length); assert.equal(man.teeth, TEETH); assert.equal(man.in, IN);
@@ -24,7 +25,7 @@ test('every group is baked, picture for picture', () => {
 test('under 14 MB on disk; no sheet over 4096; what a move holds is under 45 MB', () => {
   const disk = readdirSync(DIR).reduce((n: number, f: string) => n + statSync(`${DIR}/${f}`).size, 0) / 1048576; assert.ok(disk < 14, `${disk}`);
   for (const g of Object.keys(man.groups)) for (const s of man.groups[g].sheets) assert.ok(s[2] <= 4096 && s[3] <= 4096, g);
-  const always = ['eye', 'rim', 'fly', 'wreck', 'bits'], sets = [['rise', 'split', 'gape', 'chew', 'spit'], ['maw', 'piece'], ['looms', 'gape', 'spit', 'lash', 'piece'], ['rakel'], ['raker'], ['bed', 'surge', 'drift', 'rise', 'split', 'gape'], ['swallow', 'room', 'piece'], ['room', 'piece', 'melt']];
+  const always = ['eye', 'rim', 'fly', 'wreck', 'bits'], sets = [['rise', 'split', 'gape', 'chew', 'spit'], ['maw', 'piece'], ['looms', 'gape', 'spit', 'lash', 'piece'], ['rakel'], ['raker'], ['bed', 'surge', 'drift', 'rise', 'split', 'gape'], ['swallow', 'room'], ['room', 'melt']];
   // (rise, split and gape are one file, held once)
   for (const s of sets) { const files = new Set<string>(), mb = [...always, ...s].filter((g) => !files.has(man.groups[g].file) && files.add(man.groups[g].file)).reduce((n, g) => n + held(g), 0); assert.ok(mb < 45, `${s}: ${mb}`); }
 });
