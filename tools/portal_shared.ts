@@ -8,7 +8,7 @@ import fs from 'node:fs';
 
 type RGB = [number, number, number];
 const mx = Math.max, mn = Math.min, ab = Math.abs, PI2 = Math.PI * 2;
-export const ROUND = 72;
+export const ROUND = 72, BARE = 36;
 /** The mouth on the screen, its middle at (0, 0): every dot of it, and where it lies on the disc (-1 to 1). */
 const HX = Math.ceil(P.WELL_R * 32) + 1, HY = Math.ceil(P.WELL_R * Math.hypot(16, 39.2)) + 1, W = HX * 2, H = HY * 2;
 function at(px: number, py: number): [number, number] | null {
@@ -73,6 +73,10 @@ export async function bake(pack: (file: string, more: object, pics: any[]) => vo
     // (and, for the places that fly past as it spins: how far out it is, torn)
     map[(y * W + x) * 2 + 1] = mx(1, mn(255, Math.round((Math.hypot(u - 0.06, v - 0.05) * 0.82 + (noise(u * 4.2 + 9, v * 4.2, 413) - 0.5) * 0.42 + (noise(u * 11, v * 11 + 5, 414) - 0.5) * 0.16 + 0.08) * 240)));
   }
+  // (and the deep with nothing in it, for a fifth: whoever looks out of that has it to himself)
+  const few = BARE / cols, bare = Buffer.alloc(W * cols * H * few);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const q = at(x - HX, y - HY); if (q) for (let n = 0; n < BARE; n++) bare[((Math.floor(n / cols) * H + y) * cols + (n % cols)) * W + x] = 1 + P.wellDot(q[0], q[1], n / BARE, true); }
+  pics.push({ key: 'bare', x: -HX, y: -HY, w: W * cols, h: H * few, b: bare });
   pics.push({ key: 'well', x: -HX, y: -HY, w: W * cols, h: H * rows, b: well }, { key: 'map', x: -HX, y: -HY, w: W, h: H, b: map });
   for (const p of PLACES) {
     const i = PNG.read(`${dir}/${p.floor}.png`), b = Buffer.alloc(W * H * 4);
@@ -89,6 +93,6 @@ export async function bake(pack: (file: string, more: object, pics: any[]) => vo
   const big = Buffer.alloc(W * H * 4);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const n = at(x - HX, y - HY) ? moth(x - HX, HY - y) : -1; if (n >= 0) big.set([...MOTH_INK[n], 255], (y * W + x) * 4); }
   pics.push({ key: 'big20', x: -HX, y: -HY, w: W, h: H, b: big });
-  pack('shared', { round: ROUND, cols, mouth: [W, H], inks: [P.DEEP_INK, [...P.FIFTH_INK, ...P.DEEP_INK.slice(9)]], lights: [CYAN, FIFTH, ...PLACES.map((p) => p.light)], places: PLACES.map((p) => p.floor) }, pics);
+  pack('shared', { round: ROUND, bare: BARE, cols, mouth: [W, H], inks: [P.DEEP_INK, [...P.FIFTH_INK, ...P.DEEP_INK.slice(9)]], lights: [CYAN, FIFTH, ...PLACES.map((p) => p.light)], places: PLACES.map((p) => p.floor) }, pics);
   void fs;
 }

@@ -146,6 +146,8 @@ var pick := {}
 var t := 0.0              # since the state began
 var gives := ""           # what its wind brings: needles, petals, sparks, drops, scales
 var _clock := 0.0
+var _went := 0.0
+var _wells := {}
 var _head := {}
 var _shared := {}
 var _pics := {}
@@ -310,8 +312,10 @@ func _lay_mouth() -> void:
 	_deep.set_shader_parameter("mouth", Vector2i(W, H))
 	_deep.set_shader_parameter("cols", int(_shared["cols"]))
 	_deep.set_shader_parameter("from", Vector2i(int(p["x"]) - int(mid.x) + W / 2, int(p["y"]) - int(mid.y) + H / 2))
-	for k in ["well", "map"]:
-		_deep.set_shader_parameter(k, ImageTexture.create_from_image(_image(_shared, _shared["by"][k])))
+	for k in ["well", "bare", "map"]:
+		_wells[k] = ImageTexture.create_from_image(_image(_shared, _shared["by"][k]))
+	_deep.set_shader_parameter("well", _wells["well"])
+	_deep.set_shader_parameter("map", _wells["map"])
 	_deep.set_shader_parameter("inks", _rows(_shared["inks"], 16))
 	# (the places side by side, and after them the great ones' shapes)
 	var keys: Array = _shared["places"].map(func(f): return "place%d" % int(f)) + _shared["pics"].map(func(q): return str(q["key"])).filter(func(q): return q.begins_with("big"))
@@ -594,7 +598,8 @@ func _order_now() -> void:
 		m.set_shader_parameter("hue", hue)
 	_lit_wheel.set_shader_parameter("fire", fire)
 	_lit_ground.set_shader_parameter("beat", fposmod(_clock * 0.55, 1.4) if state != "turning" else fposmod(_clock * 1.8, 1.1))
-	_deep.set_shader_parameter("frame", posmod(int(_clock * (8.0 if state == "still" else 43.0)), int(_shared["round"])))
+	_deep.set_shader_parameter("frame", posmod(int(_went), int(_shared["bare"])) if big and state != "still" and shows >= 0 else posmod(int(_went), int(_shared["round"])))
+	_deep.set_shader_parameter("well", _wells["bare"] if big and state != "still" and shows >= 0 else _wells["well"])
 	_deep.set_shader_parameter("open", open)
 	_deep.set_shader_parameter("shows", shows)
 	_deep.set_shader_parameter("spin", spin)
@@ -619,12 +624,14 @@ func _process(dt: float) -> void:
 		return
 	_clock += dt
 	t += dt
+	# (what drifts in it goes slowly round; only while it turns does it race)
+	_went = fposmod(_went + dt * (lerpf(8.0, 43.0, spin) if state != "open" or not big else 14.0), 72.0 * 100.0)
 	_hum()
 	# (THE CAMERA comes nearer by a third while it is at work, slowly, and up, so that he and all of the wheel are in it; and goes back as slowly)
 	if nearer and state != "still" and _thrown < 2.8:
 		hero.look_zoom_want = 4.0 / 3.0
 		hero.look_pace = 2.5
-		hero.look_want = middle() + Vector2(-34, 59) - Iso.to_screen(hero.world.x, hero.world.y)
+		hero.look_want = middle() + Vector2(-26, 82) - Iso.to_screen(hero.world.x, hero.world.y)
 	drinks = move_toward(drinks, 0.52 if state in ["turning", "open", "taking"] else 0.0, dt / 0.5)
 	ducked = big and shows >= 0 and state != "still"
 	match state:
