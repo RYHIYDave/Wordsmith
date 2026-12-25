@@ -28,13 +28,13 @@ export const HT = {
   horn: ['#0a0812', '#13101b', '#1f1a26', '#302935', '#473e49', '#665b64', '#8f8488'],
   bone: ['#3a2f3a', '#625361', '#8f7f80', '#b7a89d', '#d8ccb9', '#eee6d2', '#fcf8ea'],
   flame: ['#4a1038', '#861a54', '#c42a6c', '#ee4f88', '#ff7fa4', '#ffb4c4', '#ffeaf0'],
-  breath: ['#4e4a5c', '#666276', '#7f7b90', '#9995a9', '#b3b0c0', '#cdcad6', '#e7e5ea'],
+  breath: ['#6e6a7c', '#8a869a', '#a5a1b4', '#bcb8c8', '#d2cfdb', '#e8e6ee', '#ffffff'],
   wet: ['#5c5262', '#6e6472', '#827884', '#988e98', '#b0a7ae', '#c9c1c6', '#e2dcdf'],
   ink: ['#120d24', '#120d24', '#120d24', '#120d24', '#120d24', '#120d24', '#120d24'],
 } as const;
 export const HOUND_COLOURS: readonly Partial<Record<'coat', 'coatRed' | 'coatPale'>>[] = [{}, { coat: 'coatRed' }, { coat: 'coatPale' }];
 const NAMES = Object.keys(HT) as (keyof typeof HT)[], rgb = (h: string): [number, number, number] => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)) as [number, number, number];
-const PAL: readonly (readonly [number, number, number, number])[] = [[0, 0, 0, 0], [255, 79, 138, 110], [255, 79, 138, 110], ...NAMES.flatMap((n) => HT[n].map((c) => [...rgb(c), n === 'breath' ? 150 : 255] as [number, number, number, number]))];
+const PAL: readonly (readonly [number, number, number, number])[] = [[0, 0, 0, 0], [255, 79, 138, 110], [255, 79, 138, 110], ...NAMES.flatMap((n) => HT[n].map((c) => [...rgb(c), n === 'breath' ? 205 : 255] as [number, number, number, number]))];
 const inkOf = (s: string, tone: number): number => 3 + NAMES.indexOf(s as keyof typeof HT) * 7 + Math.max(0, Math.min(6, Math.floor(tone)));
 const D = Math.PI / 180, TAU = Math.PI * 2, d3 = (a: V3, b: V3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 export const HOUND_CANVAS = { w: 220, h: 170, ax: 110, ay: 116 } as const;
