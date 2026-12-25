@@ -773,7 +773,7 @@ static func stand_hall(P, p: Dictionary, F: Dictionary) -> void:
 	# (each that goes takes its light with it: gallery_anew.gd _quieter)
 	p["dark"] = (p["panes"] as Array).reduce(func(n, g): return n + (1 if g.gone else 0), 0)
 	for g in p["panes"]:
-		g.dusk = 0.90 - 0.017 * int(p["dark"])
+		g.dusk = 0.95 - 0.012 * int(p["dark"])
 	var great = p["panes"][HALL.size()]
 	if broke >= 12:
 		if not p.has("great"):

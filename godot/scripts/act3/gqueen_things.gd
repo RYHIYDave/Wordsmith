@@ -75,7 +75,7 @@ class Pane extends Node2D:
 	var _rings := -1.0
 	var gone := false
 	var brk := 0
-	var dusk := 0.88
+	var dusk := 0.92
 	var heap: Sprite2D
 	var hero = null
 	var _thin := 1.0
@@ -130,7 +130,7 @@ class Pane extends Node2D:
 			var d: Vector2 = Iso2.to_screen(hero.world.x - w.x, hero.world.y - w.y)
 			over = absf(d.x) < 44.0 and d.y < -2.0 and d.y > -104.0
 		_thin = move_toward(_thin, 0.45 if over else 1.0, 0.08)
-		modulate = Color(b, b, b * 1.02, _thin)
+		modulate = Color(b, b, b * 1.02, _thin) if not gone else Color(b * 0.93, b * 0.97, b * 1.12, _thin)
 		var g := 0.0 if gone or cr > 1 else clampf(k, 0.0, 1.0) * (0.55 + 0.45 * minf(lit, 1.0))
 		if absf(g - _glow) > 0.02:
 			_glow = g
