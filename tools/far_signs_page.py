@@ -8,8 +8,8 @@ NAMES = {
     "chained": ("THE CHAINED ONE", [("slam", "THE GREAT STONE", "its shade grows where it will fall, his own runs out to it; the paving gives"), ("towed", "THE TOW", "the chain runs out over the floor and round, scoring the stone"), ("sweep", "THE SWEEP", "the chain's end is dragged round the way it will fly")]),
     "ratking": ("THE RAT KING", [("shake", "FLUNG RATS", "under each its shade, kicking, where it will land"), ("roll", "THE ROLL", "the pile's shade runs out along its way, coins and bones ahead of it"), ("string", "THE STRING", "the wet is dragged round first, as far as the tails reach"), ("star", "THREE WAYS AT ONCE", "the tails tauten; the wet shivers in to the knot"), ("tower", "THE TOWER", "his shade falls as he begins to climb")]),
     "princess": ("THE PRINCESS", [("spear", "THE SPEAR", "the grass goes flat along its way, feathers fly"), ("burst", "THE BURST", "so it does before every bird that rears"), ("leap", "THE GHOST HORSE", "hoof prints of light run ahead to where it comes down"), ("arrow", "THE ARROWHEAD", "the shades of the birds cross the lawn before the birds do")]),
-    "queen": ("THE CARRION QUEEN", [("drop", "THE DROP", "her own shade, wings spread, as wide as what she strikes; the dust goes round under it")]),
-    "stoker": ("THE STOKER", [("blowout", "THE BLOWOUT", "the floor goes hot all round him, as his run's does"), ("slam", "THE SHOVEL", "its shade, and his ember breaking out along it")]),
+    "queen": ("THE CARRION QUEEN", [("drop", "THE DROP", "her own shade, wings spread, as wide as what she strikes; the ledge's flags give under it, dust goes round")]),
+    "stoker": ("THE STOKER", [("blowout", "THE BLOWOUT", "the floor goes hot all round him, as his run's does"), ("slam", "THE SHOVEL", "the plates under its shade give, his ember in the joints")]),
     "moth": ("THE MOTH", [("swarm", "THE SWARM", "a pale light in the fog behind her"), ("eyes", "HER EYES", "the same light")]),
 }
 F = "/usr/share/fonts/truetype/dejavu/DejaVuSans%s.ttf"
