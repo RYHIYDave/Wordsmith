@@ -16,6 +16,10 @@ int main(int c, char **v) {
   S.amb0 = .10f; S.amb = {.05f, .07f, .05f};
   Put P(S);
   // --- THE HERO ---
+  // --- A SACK at his back, full to bursting, tied with a cord: what he leans on ---
+  { S.stuff("sack", ramp({"#1c1030", "#2e1c3a", "#483042", "#684848", "#8a6654", "#aa8664", "#c8a87e", "#e4caa0", "#f8ecd0"})); Stuff &q = S.M[S.m("sack")]; q.facet = .08f; q.jit = .3f; q.step = 1.15f; q.tint = .45f; V c{1.07f, .76f, -.17f}, nk{1.17f, 1.20f, -.20f}; auto ang = [=](V p) { return std::atan2(p.x - nk.x + .3f * (nk.y - p.y), p.z - nk.z); };
+    P("sack", c, {.40f, .60f, .38f}, [=](V p) { F a = ang(p), hi = ss(.75f, 1.12f, p.y); F d = ell(p, c, {.285f, .37f, .27f}); d = smin(d, ell(p, c + V{-.02f, -.20f, .02f}, {.31f, .20f, .29f}), .08f); d = smin(d, cap(p, c + V{.08f, .22f, -.02f}, nk, .17f, .055f), .10f); d = smin(d, cap(p, nk, nk + V{.05f, .10f, .0f}, .050f, .095f), .03f); return (d + (.004f + .020f * hi) * std::sin(a * 9 + 2 * p.y)) * .8f; }, [=](V p, Surf &s) { F a = ang(p); s.v += 1.5f; if (std::sin(a * 9 + 2 * p.y) > .72f && p.y > .82f) s.v -= 1.5f; if (ab(p.y - .86f) < .10f && ab(p.x - .95f) < .085f && p.z > -.1f) { F e = mn(.10f - ab(p.y - .86f), .085f - ab(p.x - .95f)); s.v += e < .014f ? (fr((p.x + p.y) * 26) < .5f ? 1.6f : -1.4f) : .9f; } if (n3(p * 9, 4) > .74f) s.v -= .9f; }, .8f);
+    P("rope", nk, {.12f, .08f, .12f}, [=](V p) { F r = std::hypot(p.x - nk.x, p.z - nk.z) - .062f; return mn(std::hypot(r, p.y - nk.y + .012f) - .016f, std::hypot(r, p.y - nk.y - .018f) - .016f); }); P.limb("rope", {nk + V{-.04f, .0f, .055f}, nk + V{-.09f, -.07f, .10f}, nk + V{-.08f, -.16f, .12f}}, {.013f, .012f, .010f}); }
   S.who = 1; V seat{.50f, .40f, .36f}; V co = rangerRests(S, at(seat) * turn(0, 22, 0));
   { T q; q.c = nrm({-.35f, .10f, .9f}); q.a = nrm(cross({0, 1, 0}, q.c)); q.b = cross(q.c, q.a); q.t = co; Put C(S, q); C("gold", {0, 0, 0}, {.07f, .07f, .03f}, [](V p) { return mx(std::hypot(p.x, p.y) - .052f, ab(p.z) - .008f); }, [](V p, Surf &s) { F r = std::hypot(p.x, p.y); s.v += 1; if (r > .040f) s.v += .8f; else if (r > .034f) s.v -= 1.6f; }); }
   // --- WHO IS BEHIND HIM ---

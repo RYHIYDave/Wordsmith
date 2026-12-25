@@ -71,11 +71,12 @@ if NEAR != '-':
     # --- THE BRAWLER's face: brows up, eyes wide, his mouth wide open in the white of the beard ---
     F = {**dict(zip('abcdefg', map(rgb, ['ffe6bc', 'f7c48c', 'e0935f', 'c67048', 'a85440', '843a3a', '582238']))), **dict(zip('12345', map(rgb, ['5c5874', '8a8498', 'aeacb0', 'd8d5cc', 'fafaf4']))), **dict(zip('rstu', map(rgb, ['7e1c2e', 'c6332a', 'e6563a', 'f8784e']))), 'k': rgb('1e1024'), 'w': rgb('fffaf0'), 'm': rgb('9c2434')}
     put(278, 143, ['.....2344432...', '...23444344322.', '..2344444333221', '..2344433322211', '.uuuttttsssssrr', '.uuutttttssssrr', '.uutttttsssssrr', '..4434bc4344efg', '..bcbbbcbbcdefg', '..wkcbbcwkwdefg', '.awwcbccwwcdeef', 'aabbcbccdccdff.', 'aaabccdccdddff.', '.bc343333cddeg.', '..3kkkkkk3dee..', '..bkkmmkkcdef..', '..bdkkkk3cdeg..', '...c3443cdef...', '....3443def....', '....2333e......', '.....223.......'], F, 4, 8.8)
-    # --- the washing: four of them, one line of socks on the scythe, by the warmth ---
-    K = dict(zip('rRwWbBpgGoOkh', map(rgb, ['c8323a', '7e1f38', 'f0e6d8', 'a89cae', '6c84c0', '39477e', 'e0c088', '4e9c74', '27564e', 'e8963e', '9a5630', '1c1430', '141a44'])))
-    put(329, 95, ['..k...', 'rrrrr.', 'wwwwW.', 'rrrrR.', 'wwwwW.', 'rrrrR.', '.wwwwW', '.rrrrR', '.wwwwwW.', '..rrrrrR', '...wwwwW'], K, 0, 8.7); put(321, 96, ['..k...', 'bbbbB.', 'bbbbB.', 'bbbbB.', 'bbppB.', '.bppbB', '.bbbbB', '.bbbbbB.', '.bhhbbbB', '...bbbbB'], K, 0, 8.7)
-    put(313, 99, ['.k....', 'gggG..', 'wwwW..', 'gggG..', 'gggG..', '.gggG.', '.gggG.', '.ggggGG', '..ggggG', '....ggG'], K, 0, 8.7); put(306, 105, ['.k...', 'oooO.', 'oooO.', 'oooO.', '.oooO', '.oooO', '.ooooO.', '..ooooO', '....ooO'], K, 0, 8.7)
-    for x_, y_, c in ((367, 123, 'd6ccc0'), (367, 124, 'f2ecdc'), (367, 125, 'f2ecdc'), (368, 126, 'd6ccc0'), (367, 126, 'b4a8a0'), (366, 124, '948688'), (366, 125, 'b4a8a0'), (367, 127, 'b4a8a0'), (366, 128, '948688'), (366, 126, '6a5a66')): P.dot(x_, y_, c)
+    # --- the washing: three odd socks on strings from the scythe, by the warmth (well apart, no two alike, or they read as a flag) ---
+    K = dict(zip('aAsScCgGvVph', map(rgb, ['e0a83c', 'a06a28', '7a4a2c', '54301f', 'f0e6d0', 'b8a8a0', '4ea276', '27604e', '9a80cc', '5c4a94', 'e8c890', '141a44']))); K['k'] = rgb('c8bcc0')
+    put(369, 95, ['.k.....', '.k.....', 'aaaA...', 'sssS...', 'aaaA...', 'sssS...', 'aaaA...', 'sssSA..', '.aaaaA.', '.aaaaaA', '..AAAA.'], K, 0, 8.7)
+    put(379, 97, ['.k.....', '.k.....', 'cccC...', 'cccC...', 'gggG...', 'gggG...', 'gggG...', 'ggggG..', '.ggggG.', '.gggggG', '..GGGG.'], K, 0, 8.7)
+    put(389, 104, ['.k.....', '.k.....', 'vvvV...', 'vvvV...', 'vppV...', 'vppV...', 'vvvV...', 'vvvvV..', '.vvvvV.', '.vvhhvV', '..VVVV.'], K, 0, 8.7)
+    for x_, y_, c in ((360, 121, '948688'), (361, 122, 'd6ccc0'), (361, 123, 'f2ecdc'), (360, 123, 'b4a8a0'), (361, 124, 'f2ecdc'), (362, 125, 'f2ecdc'), (361, 125, 'd6ccc0'), (361, 126, 'd6ccc0'), (360, 126, '948688'), (361, 127, 'b4a8a0'), (360, 128, 'b4a8a0'), (360, 129, '948688'), (359, 124, '6a5a66'), (359, 127, '6a5a66')): P.dot(x_, y_, c)
     for w_ in (1, 2, 4, 5): P.rim(w_, '28dcf0', .46)
     # --- sparks: off the whetstone, off the fire ---
     for x_, y_, c in ((214, 181, 'fffbe0'), (216, 184, 'ffe88c'), (213, 185, 'ffc84c'), (218, 187, 'fb7a1c'), (215, 189, 'fb7a1c'), (219, 183, 'ffe88c'), (221, 189, 'd84416'), (212, 188, 'ffa22c')): P.dot(x_, y_, c)
