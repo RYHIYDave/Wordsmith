@@ -16,7 +16,8 @@ extends "res://scripts/act2/ratking.gd"
 
 static var RATKING_FIGHT := false
 ## (the flood's front, tiles a second: slower than the old one, so that it is seen to come: act2/ratking.gd front)
-const FRONT := 34.0
+const Water := preload("res://scripts/act2/ratking_water.gd")
+const FRONT := 15.0
 
 const Heap := preload("res://scripts/act2/ratking_heap.gd")
 
@@ -49,6 +50,10 @@ var since := {}
 var strings := 0
 var heap = null
 var size := 0
+var water = null
+var _pair := -1
+## (for the checks: these two gates and no others)
+var only: Array = []
 var _washed := 0.0
 var _wash_at := -99.0
 var _weak := ""
@@ -139,6 +144,13 @@ func _first(m) -> void:
 		r.pos = heap._to_world(heap.seat(r.slot, heap.rats.size())["p"])
 	heap.king.pos = heap.knot_seat() + Vector3(0, 0, 0.8)
 	m.set_meta("heap", heap)
+	water = Water.new()
+	water.m = m
+	water.hero = m.mgr.hero
+	water.heap = heap
+	heap.add_child(water)
+	water.make(m.mgr.stands)
+	heap.water = water
 	var H = heap
 	m.tree_exiting.connect(func() -> void:
 		if is_instance_valid(H) and not H.has_meta("outlives"):
@@ -200,6 +212,8 @@ func step(m, dt: float, hero) -> void:
 	if move == "star" and t > float(STAR["tears"]) * 0.5:
 		# (torn apart there is room at the knot)
 		m.r = 1.3
+	if water != null and is_instance_valid(water):
+		water.tell(dt)
 	heap.at = m.world if move != "river" else K.get("home", m.world)
 	heap.size = size
 
@@ -439,6 +453,36 @@ func hurt_voice(m, _dmg: float, _crit: bool) -> void:
 
 # --- HIS SIZE, AND THE WATER ---
 
+## The four ways it can take, gate by gate: the two upper ones bend into the pool, the third goes out by the hall's own way, the last down the drain in the floor.
+const WAYS := {
+	0: {"c": [-9.67, -8.9, -8.6, -8.4], "h": [1.15, 2.15, 2.25, 1.9], "end": 15.6},
+	1: {"c": [-4.83, -3.3, -6.6, -8.4], "h": [1.15, 2.35, 2.35, 2.0], "end": 15.6},
+	3: {"c": [4.83, 2.9, 1.0, 0.2], "h": [1.15, 2.35, 2.45, 2.2], "end": 23.6},
+	4: {"c": [9.67, 8.2, 7.45, 7.4], "h": [1.15, 2.25, 2.0, 0.6], "end": 17.8},
+}
+const PAIRS := [[0, 3], [1, 4], [1, 3], [0, 4]]
+
+
+## Two of them, one above and one below, never the same two as last time; the second a little after the first.
+func rivers_now(_m) -> Array:
+	var next := randi() % PAIRS.size()
+	if next == _pair:
+		next = (next + 1 + randi() % 3) % PAIRS.size()
+	_pair = next
+	var two: Array = PAIRS[next].duplicate()
+	if randf() < 0.5:
+		two.reverse()
+	if not only.is_empty():
+		two = only
+	var out: Array = []
+	for i in 2:
+		var r: Dictionary = (WAYS[two[i]] as Dictionary).duplicate()
+		r["gate"] = two[i]
+		r["late"] = 0.8 * i
+		r["seed"] = float(randi() % 60) + 1.0
+		out.append(r)
+	return out
+
 func _sizes(m) -> void:
 	var share: float = m.life / m.max_life
 	var by_life := 0 if share > 2.0 / 3.0 else (1 if share > 1.0 / 3.0 else 2)
@@ -508,26 +552,39 @@ func _wash(m, C: Dictionary, c: Vector2) -> void:
 	_wash_at = clock
 	_washed = float(WASH["gone"])
 	diary.append([snappedf(clock, 0.01), "washed"])
-	var way := (from_cistern(C, 1.0, 0.0) - from_cistern(C, 0.0, 0.0)).normalized()
 	var off: Array = heap.rats.filter(func(r): return r.role == null and not r.gone)
 	off.shuffle()
 	# (never fewer than fourteen are left)
 	off = off.slice(0, clampi(roundi(off.size() / 3.0), 0, maxi(0, off.size() - 14)))
-	var end: float = float(C["half"]) - c.x
-	for r in off:
-		r.set_meta("washed", true)
-		var w := randf() * 0.35
-		var p0: Vector3 = r.pos
-		var side := Vector2(-way.y, way.x) * randf_range(-0.8, 0.8)
-		var pace := randf_range(8.0, 11.0)
-		heap.send(r, func(rat, rt: float, _dt: float) -> Dictionary:
-			var u := maxf(0.0, rt - w)
-			if u * pace > end + 0.5:
+	# (torn off his near side and swept round him, down the river it is, and under where it ends)
+	var u0: float = c.x + float(C["half"])
+	var r: Dictionary = rivers[maxi(0, river_over(u0, c.y, 1e-3 + float(SLUICES["burst"]) + 1.7))] if not rivers.is_empty() else {}
+	for k in rivers.size():
+		if absf(c.y - river_mid(rivers[k], u0)) < river_half(rivers[k], u0) + 1.0:
+			r = rivers[k]
+	if r.is_empty():
+		return
+	for rat0 in off:
+		rat0.set_meta("washed", true)
+		var w := randf() * 0.6
+		var p0: Vector3 = rat0.pos
+		var side: float = clampf(((p0.y - float(C["y"])) - river_mid(r, u0)) / river_half(r, u0) + randf_range(-0.35, 0.35), -0.85, 0.85)
+		var pace := randf_range(6.5, 9.0)
+		var from := p0.x - (float(C["x"]) - float(C["half"]))
+		heap.send(rat0, func(rat, rt: float, _dt: float) -> Dictionary:
+			var g := maxf(0.0, rt - w)
+			var u: float = from + g * pace
+			if u > float(r["end"]) - 0.4:
 				rat.gone = true
+				rat.sunk = 0.0
 				rat.pos = Vector3(m.world.x, m.world.y, 0.3)
 				return {}
-			var q: Vector2 = Vector2(p0.x, p0.y) + way * u * pace + side * clampf(u * 2.0, 0.0, 1.0)
-			return {"p": Vector3(q.x, q.y, maxf(0.16 + 0.07 * sin(u * 13.0 + rat.u * 9.0), p0.z - 7.0 * u * u)), "f": Vector3(way.x, way.y, 0.25).normalized(), "u": Vector3(0, 0, 1), "pose": "f" if int(rat.i) % 2 else "b", "k": 22.0, "most": 20.0, "tied": false})
+			var q: Vector2 = water.where(r, u, side)
+			var in_ := smooth(g / 0.5)
+			var p := Vector2(p0.x, p0.y).lerp(q, in_)
+			var n: Vector2 = water.where(r, u + 0.4, side) - q
+			rat.sunk = 1.0 if in_ > 0.5 else 0.0
+			return {"p": Vector3(p.x, p.y, maxf(-0.05 + 0.05 * sin(g * 9.0 + rat.u * 9.0) - 0.9 * smooth((u - float(r["end"]) + 1.4) / 1.0), p0.z - 6.0 * g * g)), "f": Vector3(n.x, n.y, 0.0).normalized(), "u": Vector3(0, 0, 1), "pose": "r" if int(rat.i) % 3 else "b", "k": 22.0, "most": 20.0, "tied": false})
 	m.mgr.voice("ratking_hurt", 0.0, linear_to_db(0.6))
 	if move in ["", "shake"] and clock - float(since.get("star", -99.0)) > 9.0:
 		go(m, "star")

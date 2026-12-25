@@ -51,6 +51,7 @@ class Rat:
 	var line := PackedVector2Array()
 	var tar := false
 	var roped := false
+	var sunk := 0.0
 	var y16 := -1
 	var pit := -1
 	var rol := 1
@@ -70,6 +71,7 @@ var knot_at := Vector3.ZERO
 var knot_on := 1.0
 var knot_kick := 0.0
 var knot_y := -1
+var water = null
 var jars: Array = []
 var at := Vector2.ZERO
 var yaw := 0.0
@@ -478,6 +480,8 @@ func step(dt: float) -> void:
 	if m != null and not is_instance_valid(m):
 		return
 	_camera(dt)
+	if m != null and m.dead and water != null and is_instance_valid(water):
+		water.tell(dt)
 	clock += dt
 	ft += dt
 	knot_kick = move_toward(knot_kick, 0.0, dt * 3.0)
@@ -699,7 +703,9 @@ func _cut(s: Sprite2D, name: String, off: Vector2) -> void:
 func _paint(r: Rat) -> void:
 	var off := _place(r.n, r.pos)
 	_cut(r.s, _name(r), off)
-	r.s.material = _over_him(r.n)
+	if r.role == null:
+		r.sunk = 0.0
+	r.s.material = _over_him(r.n) if r.sunk <= 0.0 else water._afloat
 	# (the lee of the heap lies in his shade; those underneath in the dark)
 	var k := r.dark
 	if r.pose == "c" and form in ["pile", "walk"]:

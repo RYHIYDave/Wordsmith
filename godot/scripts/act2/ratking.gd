@@ -138,6 +138,45 @@ static func sluice_at(fight: float):
 static var front := float(FLOOD["front"])
 
 
+## THE RIVERS OF THE NEW FIGHT (ratking_fight.gd rivers_now; empty: the five lanes): {gate, c: its middle at four places of its way, tiles across the cistern from its middle,
+## h: half its width there, end: how far it runs, late: seconds after the first, seed}.
+static var rivers: Array = []
+const KNOT := 22.0 / 3.0
+
+
+static func _knots(k: Array, u: float) -> float:
+	var q := clampf(u / KNOT, 0.0, 2.9999)
+	var i := floori(q)
+	return (cubic_interpolate(k[i], k[i + 1], k[i - 1] if i > 0 else 2.0 * k[0] - k[1], k[i + 2] if i < 2 else 2.0 * k[3] - k[2], q - i))
+
+
+static func river_mid(r: Dictionary, u: float) -> float:
+	return _knots(r["c"], u)
+
+
+static func river_half(r: Dictionary, u: float) -> float:
+	return _knots(r["h"], u)
+
+
+## Which river is over a point of the cistern (`u` tiles from the gates, `y` across) `m` seconds into the sluices' clock; -1 none.
+static func river_over(u: float, y: float, m: float) -> int:
+	for k in rivers.size():
+		var r: Dictionary = rivers[k]
+		var s := m - float(SLUICES["burst"]) - float(r["late"])
+		if s <= 0.0 or u < 0.0 or u > float(r["end"]):
+			continue
+		var a: float = (y - river_mid(r, u)) / maxf(0.3, river_half(r, u))
+		var tail := 0.0 if s < float(FLOOD["runs"]) else float(r["end"]) * (s - float(FLOOD["runs"])) / float(FLOOD["drain"])
+		if absf(a) < 0.94 and u >= tail and u <= front * s - 2.6 * a * a:
+			return k
+	return -1
+
+
+## (the ones that open this time; none: the five lanes)
+func rivers_now(_m) -> Array:
+	return []
+
+
 static func flood_span(m: float, i: int, len: float) -> Vector2:
 	var s := m - float(SLUICES["burst"]) - i * float(FLOOD["stagger"])
 	if s <= 0.0:
@@ -148,6 +187,8 @@ static func flood_span(m: float, i: int, len: float) -> Vector2:
 
 
 static func flooded(x: float, y: float, m: float, half: float, lanes: Array) -> bool:
+	if not rivers.is_empty():
+		return river_over(x + half, y, m) >= 0
 	var i := -1
 	for k in lanes.size():
 		if absf(y - float(lanes[k]["y"])) < float(lanes[k]["half"]):
@@ -161,6 +202,15 @@ static func flooded(x: float, y: float, m: float, half: float, lanes: Array) -> 
 
 
 static func gate_up(m: float, i: int) -> float:
+	if not rivers.is_empty():
+		var opens := false
+		for r in rivers:
+			if int(r["gate"]) == i:
+				m -= float(r["late"])
+				opens = true
+		if not opens:
+			return 0.0
+		i = 0
 	var s0 := float(SLUICES["gates"]) + i * 0.05
 	if m < s0:
 		return 0.0
@@ -210,7 +260,9 @@ func tick(m, dt: float, _dist: float, _hero) -> bool:
 	var before = sluice_at(was)
 	if s != null and (before == null or float(s) < float(before)):
 		var c := cistern_of(m)
-		peril(m, "ratking:sluice", Vector2(c["x"], c["y"]), {"t": s, "hit": 0.0, "dur": float(SLUICES["burst"]) + float(FLOOD["runs"]) + float(FLOOD["drain"]) + 0.3,
+		rivers = rivers_now(m)
+		var late := 0.0 if rivers.is_empty() else float(rivers.back()["late"])
+		peril(m, "ratking:sluice", Vector2(c["x"], c["y"]), {"t": s, "hit": 0.0, "dur": float(SLUICES["burst"]) + float(FLOOD["runs"]) + float(FLOOD["drain"]) + 0.3 + late,
 			"dmg": m._roll() * 0.6, "el": "frost", "a": c["half"], "b": c["across"], "c": 1 if c["alongY"] else 0, "d": 0})
 	return false
 

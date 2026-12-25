@@ -373,7 +373,10 @@ void fragment() {
 ## Its clock: the peril's while there is one; and after it, till the floor is dry.
 func _flood_goes(dt: float) -> void:
 	var dries := float(RK.SLUICES["burst"]) + float(RK.FLOOD["runs"]) + float(RK.FLOOD["drain"]) + 0.2 + WET
-	if _sluice != null:
+	if not RK.rivers.is_empty():
+		# (HIS NEW FIGHT has a water of its own: act2/ratking_water.gd)
+		_ft = -1.0
+	elif _sluice != null:
 		_ft = float(_sluice["t"])
 		_fc = RK.cistern_of_peril(_sluice)
 	elif _ft >= 0.0:

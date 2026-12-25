@@ -38,6 +38,9 @@ func run(main, hero, d: String) -> void:
 	match M._arg("what"):
 		"hard":
 			await _hard()
+		"water":
+			await _begin(cls)
+			await _water_shots()
 		"moves":
 			await _begin(cls)
 			await _moves()
@@ -69,8 +72,14 @@ func _begin(cls: String, intro := false) -> void:
 	for r in M.map.rooms:
 		if r["kind"] == "boss":
 			mid = Vector2(float(r["x"]) + float(r["w"]) / 2.0, float(r["y"]) + float(r["h"]) / 2.0)
+			if M._arg("tiles") == "1":
+				for y in range(int(r["y"]) - 2, int(r["y"]) + int(r["h"]) + 2):
+					var line := ""
+					for x in range(int(r["x"]) - 2, int(r["x"]) + int(r["w"]) + 2):
+						line += "%d" % M.map.tile(x, y) if not (M.map.tile(x, y) == 1 and not M._monsters.clear(x + 0.5, y + 0.5, 0.3)) else "x"
+					print("MAPROW %d %s" % [y, line])
 			print("RKF his hall %s, he at %s" % [r, boss.world])
-	if M._arg("frames") != "":
+	if M._arg("frames") != "" or M._arg("bare") == "1":
 		# (a film of him alone: no quest's line, none of the pieces that lie about)
 		preload("res://scripts/quest_guard.gd").QUEST_PIECE_GUARD = false
 		# (his plain name; no INVENTORY button, nothing said)
@@ -190,6 +199,56 @@ func _moves() -> void:
 				print("SEAT %d slot %d a %.2f z %.2f out %s off %.2f pose %s name %s f %s role %s" % [r.i, r.slot, q["a"], q["p"].z, q["out"], g.distance_to(r.pos), r.pose, H._name(r), r.f, r.role])
 		print("RKF pose %s: %.2f to %.2f, told %s" % [id, t0, F.clock, F.told])
 	print("RKF MOVES done")
+
+
+## `--what=water --gates=1,3 --at=115.5,84.5 --hero=119,86 --look=112,84 --near=1.0 --times=0.9,1.8,2.2,...`: the sluices alone, he and the hero set down where they are wanted
+## (times: seconds of the sluices' own clock; the water breaks out at 2.0). `--name=a`: the pictures' first letters. `--bare=1`: nothing on the glass.
+func _water_shots() -> void:
+	h.unhurt = true
+	var v := func(arg: String, or_: Vector2) -> Vector2:
+		return or_ if M._arg(arg) == "" else Vector2(float(M._arg(arg).get_slice(",", 0)), float(M._arg(arg).get_slice(",", 1)))
+	var there: Vector2 = v.call("at", Vector2(115.5, 84.5))
+	var mine: Vector2 = v.call("hero", Vector2(119.0, 86.0))
+	var look: Vector2 = v.call("look", there)
+	F.go(boss, "")
+	F.heap.become("pile")
+	if M._arg("size") != "":
+		boss.life = boss.max_life * [1.0, 0.6, 0.3][int(M._arg("size"))]
+	F.only = Array(M._arg("gates").split(",")).map(func(q): return int(q)) if M._arg("gates") != "" else []
+	var times: Array = Array(M._arg("times").split(",")).map(func(q): return float(q))
+	F.a1["fight"] = float(F.SLUICES["first"]) - 1.6
+	var i := 0
+	var u := 0.0
+	var most := 0.0
+	while i < times.size() and u < 24.0:
+		F.rest = 99.0
+		if M._arg("nostar") == "1":
+			F.since["star"] = F.clock
+		if F.water.t > 0.0 and fmod(u, 0.1) < 0.034:
+			# (how much of his floor the harm lies on)
+			var wet := 0
+			for x in 88:
+				for y in 104:
+					wet += 1 if F.river_over(x / 4.0 + 0.125, y / 4.0 + 0.125 - 13.0, F.water.t) >= 0 else 0
+			most = maxf(most, wet / (88.0 * 104.0))
+		if F.move == "":
+			boss.world = there
+		h.world = mine
+		h._place()
+		h._turn((there - mine).normalized())
+		if M._arg("bare") == "1":
+			for c in M.get_children():
+				if c is CanvasLayer:
+					c.visible = false
+			h.bar_off = true
+			M._touch.lock = null
+		h._cam.offset = Iso.to_screen(look.x, look.y) - h.position
+		await M.get_tree().process_frame
+		u += M.get_process_delta_time()
+		if F.water.t >= float(times[i]):
+			await _snap("%s%02d" % [M._arg("name") if M._arg("name") != "" else "w", i])
+			i += 1
+	print("RKF WATER done, at most %.0f%% of the hall under it, %d pictures, rats left %d" % [100.0 * most, i, F.heap.rats.filter(func(r): return not r.gone).size()])
 
 
 func _film() -> void:
