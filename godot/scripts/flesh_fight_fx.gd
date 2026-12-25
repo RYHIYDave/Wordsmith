@@ -588,15 +588,15 @@ func _draw_split(q: Dictionary) -> void:
 		return
 	var way: Vector2 = q["f"]
 	var side := way.orthogonal()
-	var n := int(q["r"] * 2.1)
+	var n := int(q["r"] * 1.45)
 	for j in n + 1:
 		if float(j) / n > k:
 			break
 		var age: float = q["t"] - float(j) / n * float(q["whole"])
 		var up := clampf(age / 0.05, 0.0, 1.0) * (1.0 + 0.8 * maxf(0.0, 1.0 - age / 0.16))
-		var c: Vector2 = q["a"] + way * (0.8 + float(j) / n * q["r"]) + side * (h1(j, q["s"]) - 0.5) * 0.36
-		var a := way.rotated((h1(j, q["s"] + 3.0) - 0.5) * 0.8) * (0.2 + 0.12 * h1(j, q["s"] + 1.0))
-		var w := side * (0.07 + 0.07 * h1(j, q["s"] + 2.0))
+		var c: Vector2 = q["a"] + way * (0.8 + float(j) / n * q["r"]) + side * (h1(j, q["s"]) - 0.5) * 0.55
+		var a := way.rotated((h1(j, q["s"] + 3.0) - 0.5) * 1.0) * (0.24 + 0.24 * h1(j, q["s"] + 1.0))
+		var w := side * (0.05 + 0.09 * h1(j, q["s"] + 2.0))
 		var P := PackedVector2Array()
 		for v in [c - a, c - a * 0.3 + w, c + a * 0.5 + w * 0.7, c + a, c + a * 0.2 - w * 0.8, c - a * 0.6 - w]:
 			P.append(Iso.to_screen(v.x, v.y).round())
@@ -606,15 +606,15 @@ func _draw_split(q: Dictionary) -> void:
 			var I := PackedVector2Array()
 			var mid := Iso.to_screen(c.x, c.y)
 			for v in P:
-				I.append((mid + (v - mid) * 0.5 + Vector2(0, 1)).round())
+				I.append((mid + (v - mid) * 0.42 + Vector2(0, 1)).round())
 			draw_colored_polygon(I, Color(Color("ff4f8a") if hot > 0.5 else Color("a82a5e"), al * minf(1.0, hot * 1.6)))
 		for s in [1.0, -1.0]:
 			if h1(j + s * 7.0, q["s"]) < 0.3:
 				continue
-			var o := Iso.to_screen(c.x + side.x * s * 0.24, c.y + side.y * s * 0.24).round()
-			var L := 5.0 + 6.0 * h1(j, q["s"] + s)
+			var o := Iso.to_screen(c.x + side.x * s * 0.27, c.y + side.y * s * 0.27).round()
+			var L := 6.0 + 9.0 * h1(j, q["s"] + s)
 			var x := (Iso.to_screen(way.x, way.y).normalized().rotated((h1(j + s, 4.0) - 0.5) * 0.9) * L).round()
-			var h := Vector2(0, -(4.0 + 6.0 * h1(j, q["s"] + s * 2.0)) * up)
+			var h := Vector2(s * side.x * 5.0 - s * side.y * 5.0, -(3.0 + 5.0 * h1(j, q["s"] + s * 2.0)) * up)
 			draw_colored_polygon(PackedVector2Array([o - x, o + x, o + x + Vector2(0, 3), o - x + Vector2(0, 3)]), Color(Color(STONE[0]), al))
 			draw_colored_polygon(PackedVector2Array([o - x, o - x * 0.7 + h, o + x * 0.8 + h * 0.75, o + x]), Color(Color(STONE[1 + int(h1(j, s + 9.0) * 2.0)]), al))
 			draw_line(o - x * 0.7 + h, o + x * 0.8 + h * 0.75, Color(Color(STONE[3]), al), 1.0)
@@ -626,14 +626,14 @@ func _draw_burnt(q: Dictionary) -> void:
 	var al := clampf((0.5 - q["t"]) / 0.28, 0.0, 1.0)
 	if al <= 0.0:
 		return
-	var n := int(absf(q["to"] - q["from"]) * q["r"] * 2.6)
+	var n := int(absf(q["to"] - q["from"]) * q["r"] * 1.7)
 	for j in n:
-		if h1(j, 21.0) < 0.3:
+		if h1(j, 21.0) < 0.22:
 			continue
 		var an: float = lerpf(q["from"], q["to"], (j + 0.8 * h1(j, 22.0)) / n)
-		var p: Vector2 = q["a"] + Vector2.from_angle(an) * q["r"] * (0.86 + 0.24 * h1(j, 23.0))
+		var p: Vector2 = q["a"] + Vector2.from_angle(an) * q["r"] * (0.74 + 0.36 * h1(j, 23.0))
 		var c := Iso.to_screen(p.x, p.y)
-		var w := 5.0 + 9.0 * h1(j, 24.0)
+		var w := 7.0 + 13.0 * h1(j, 24.0)
 		for ring in [[1.0, 0], [0.72, 1], [0.4, 2]]:
 			var P := PackedVector2Array()
 			for e in 7:
