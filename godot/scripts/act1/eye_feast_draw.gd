@@ -801,7 +801,7 @@ static func _tongue(e: Vector3, root: Vector3, slack: float, t: float, arch := 1
 
 
 ## THE EYE on its end: which of its pictures looks that way.
-static func _great(e: Vector3, look_at: Vector3, how: String, name := "great", deep := INF) -> void:
+static func _great(e: Vector3, look_at: Vector3, how: String, name := "great", deep := INF, alpha := 1.0) -> void:
 	var d := (look_at - e).normalized()
 	# (he turns to him a little further than he must: one sees at once whom he looks at)
 	var yaw := atan2(d.x * 1.8, maxf(0.15, d.z + 0.5))
@@ -827,7 +827,7 @@ static func _great(e: Vector3, look_at: Vector3, how: String, name := "great", d
 			k = 23
 		"half":
 			k = 22
-	put(name, "eye", k, e, e.z + 74.0 if deep == INF else deep)
+	put(name, "eye", k, e, e.z + 74.0 if deep == INF else deep, false, alpha)
 	# (his light goes out from where he looks, a little before his eye; half shut it is half; shut it is out)
 	var f := Vector3(sin(yaw * 0.72), 0.55, cos(yaw * 0.72)).normalized()
 	G["lamp"] = Vector4(e.x + f.x * 100.0, e.y + f.y * 60.0 - 10.0, e.z + f.z * 100.0, {"shut": 0.0, "half": 0.75, "thin": 1.25, "hurt": 0.7}.get(how, 1.0) * EYE_LIT)

@@ -19,15 +19,15 @@ def hung(f,seed):
     for x,l_ in ((-1.42,.95),(1.02,1.8),(1.36,.7),(-.3,.45)): a=f(np.array([x,-.80+.10*x*x,.55-.12*x*x])); t=np.linspace(0,1,40); tube(B,a+np.outer(t,[0,0,-l_]),.032*(1.4-1.1*t)+.06*np.exp(-((t-.95)/.05)**2),8)
     j=lambda Lq:(np.vstack([q[0] for q in Lq]),np.array([x for q in Lq for x in q[1]])); return j(A),j(B)
 if __name__=='__main__':
-    out,part,of=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]); only=[int(x) for x in sys.argv[4:]]; LM={}; skinm=meat(); em=eyem(); fg=simple('fg',10.,2.5,.6); sl=simple('sl',20.,2.,.5); sv,st_=stub(); sv=sv*.95
+    out,part,of=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]); deep='deep' in sys.argv; only=[int(x) for x in sys.argv[4:] if x!='deep']; LM={}; skinm=meat(); em=eyem(); fg=simple('fg',10.,2.5,.6); sl=simple('sl',20.,2.,.5); sv,st_=stub(); sv=sv*.95
     for i,(y,p,L,s,ro) in enumerate(LIST):
-        fn=f'{out}/eye{i:02d}.npz'
+        fn=f'{out}/{"deep" if deep else "eye"}{i:02d}.npz'
         if i%of!=part or os.path.exists(fn) or (only and i not in only): continue
         t0=time.time()
         if L not in LM: v,t,e=lids(L); pt,_=pointy(v,t); LM[L]=(v,t,e,pt)
         v,t,e,pt=LM[L]; M=facing(y*.72,p*.62+.34,ro)*ES; G=facing(y,p*.9+.26,ro); O=[]; O.append(rested(add_mesh('lids',v@M.T,t,skinm,dict(lid=np.ones(len(v)),edge=e,pt=pt)),v+(0,8.7,4.9))); O.append(rested(add_mesh('stub',sv*ES,st_,skinm,dict(lid=np.zeros(len(sv)),edge=np.zeros(len(sv)),pt=np.full(len(sv),.5))),sv+(3,0,0)))
         bpy.ops.mesh.primitive_uv_sphere_add(segments=96,ring_count=64,radius=1); o=bpy.context.object; bpy.ops.object.shade_smooth(); o.data.materials.append(em); q=co(o)*(1.62,1.0,1.02); rested(o,q,dict(smooth=np.ones(len(q)),slit=np.full(len(q),.125*s/5))); moved(o,(q+(0,0,.02))@(facing(y*.9,p*.66+.335,ro)*ES).T); O.append(o)
-        (av,at_),(bv,bt)=hung(lambda q:M@q,7+i//21); O.append(rested(add_mesh('fringe',av,at_,fg,dict(pt=np.full(len(av),.5))),av)); O.append(rested(add_mesh('drips',bv,bt,sl),bv)); E=M[:,2]/ES*2.2+(0,0,-.3); box=bounds(O,-99); a=shoot(box,E); np.savez_compressed(fn+'.tmp.npz',eye=E,box=np.array(box),low=-99,**a); os.replace(fn+'.tmp.npz',fn)
+        (av,at_),(bv,bt)=hung(lambda q:M@q,7+i//21); (bpy.data.objects.remove(O.pop(1)) if deep else None); (av,bv)=(av*0,bv*0) if deep else (av,bv); O.append(rested(add_mesh('fringe',av,at_,fg,dict(pt=np.full(len(av),.5))),av)); O.append(rested(add_mesh('drips',bv,bt,sl),bv)); E=M[:,2]/ES*2.2+(0,0,-.3); box=bounds(O,-99); a=shoot(box,E); np.savez_compressed(fn+'.tmp.npz',eye=E,box=np.array(box),low=-99,**a); os.replace(fn+'.tmp.npz',fn)
         for o in O: d=o.data; bpy.data.objects.remove(o); bpy.data.meshes.remove(d)
         say('eye',i,round(time.time()-t0,1))
     say('ALL DONE')

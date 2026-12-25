@@ -2,7 +2,7 @@
 # limbs.py's mesh and suckers; the skin anew: the arm in torn sections that lap to its tip, moss on their edges, small eyes along its back; the tongue in torn rings.
 import limbs, numpy as np, sys; from sdf import *; from scipy import ndimage as ni
 limbs.ROWS=[16,1,17,18,19,9,5,2,12,13]
-RA=np.array([47,45,42,38,33,26,17,5])/44.; EYES=[(.30,2.45,.25),(.385,-2.75,.33),(.47,2.75,.29),(.555,-2.55,.26),(.63,2.6,.22),(.70,-2.8,.18),(.21,-2.6,.27)]
+RA=np.array([47,45,42,38,33,26,17,5])/44.; EYES=[(u,q*k,z) for u,q,z in ((.20,1.78,.27),(.30,1.66,.25),(.385,1.84,.33),(.47,1.68,.29),(.555,1.80,.26),(.63,1.70,.21),(.70,1.80,.17)) for k in (-1,1)]
 def skin(kind,Wd=1024,H=384):
     U,Q=np.meshgrid((np.arange(Wd)+.5)/Wd,(np.arange(H)+.5)/H*2*np.pi-np.pi); arm=kind=='arm'; L=14.3 if arm else 8.6; R=np.interp(U,np.linspace(0,1,8),RA) if arm else np.interp(U,[0,.4,1],[1.,.74,.60]); l=U*L; P=np.stack([np.cos(Q)*R,np.sin(Q)*R,l],-1).astype(F); cb=np.cos(Q); w=fbm(P*1.3+(0 if arm else 40),3); fine=fbm(P*5+3,4); big=fbm(P*1.1+9,4); rg=np.random.default_rng(7); grit=ni.gaussian_filter(rg.normal(size=U.shape),.7,mode='wrap')*1.6; hsh=lambda k: (np.sin(k*12.9898)*43758.5453)%1; an=np.arctan2(np.sin(Q),-cb)
     if arm:

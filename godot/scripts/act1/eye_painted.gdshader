@@ -73,7 +73,7 @@ int stream(sampler2D pic, vec2 q, out float s) {
 		s += down_;
 	}
 	float wide = lip ? 9.0 : 14.0, x = (p.x + corner.x + 600.0) / wide, id = floor(x), a = h(vec2(id, lip ? 3.0 : 7.0));
-	if (a > (lip ? 0.80 : 0.62) * (0.25 + 0.75 * smoothstep(0.0, 0.5, run))) return 0;
+	if (a > (lip ? 0.55 : 0.30) * (0.25 + 0.75 * smoothstep(0.0, 0.5, run))) return 0;
 	if (s < (1.0 - smoothstep(0.0, 0.62, run)) * (190.0 + 330.0 * h(vec2(id, 14.0)))) return 0;
 	// (over a fold it falls free and is not seen; between, it comes in lengths, that run)
 	if (fold > 0.55 + 0.6 * h(vec2(id, 21.0))) return 0;

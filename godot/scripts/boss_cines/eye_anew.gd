@@ -42,6 +42,8 @@ const LIFT := SAY + SAY_LONG - 0.05
 const LIFTED := LIFT + 1.5
 const LOOM := LIFT + 0.35
 const LOOMED := LOOM + 1.9
+## (he hangs there a breath, drawn together, and TEARS OPEN: `looms`, its 40th picture of 52)
+const TEARS := LOOM + 1.43
 const ARMS := LOOM + 0.75
 ## (the great moment: all of him, held)
 const HANG := LOOMED + 0.95
@@ -75,7 +77,9 @@ const ENTRANCE := {
 		{"t": LIFT - 0.12, "do": "own", "fn": "sound", "name": "eyf_rises", "db": 0.0, "pitch": 1.0},
 		{"t": LOOM, "do": "own", "fn": "sound", "name": "eyf_loom", "db": 0.0, "pitch": 1.0},
 		{"t": ARMS, "do": "own", "fn": "sound", "name": "eyf_armup", "db": -2.0, "pitch": 0.9},
-		{"t": LOOMED - 1.0, "do": "own", "fn": "his_name"},
+		{"t": TEARS - 0.10, "do": "own", "fn": "sound", "name": "eyf_thrown", "db": 0.0, "pitch": 1.0},
+		{"t": TEARS, "do": "own", "fn": "tears"},
+		{"t": LOOMED - 0.2, "do": "own", "fn": "his_name"},
 		{"t": SHUT, "do": "own", "fn": "sound", "name": "eyf_shut", "db": -3.0, "pitch": 1.0},
 		{"t": SHUT + 0.16, "do": "own", "fn": "snaps"},
 		{"t": DIVE + 0.1, "do": "own", "fn": "sound", "name": "eyf_fallback", "db": -3.0, "pitch": 1.0},
@@ -153,6 +157,14 @@ static func hush(c, _b) -> void:
 
 static func drip(c, _b) -> void:
 	sound(c, {"name": "step_water", "db": -6.0, "pitch": 0.6})
+
+
+static func tears(c, _b) -> void:
+	c.hero.kick(9.0)
+	var sc = scene_of(c.m)
+	if sc != null:
+		sc._shake = 7.0
+		Show.heave(Show.W(8.5, Show.FRONT_V), "up", 1.25, 0.0)
 
 
 static func snaps(c, _b) -> void:
@@ -396,7 +408,7 @@ void fragment() {
 				var home := e(DIVE, OVER, t)
 				L["power"] = maxf(0.62 * minf(1.0, o * 1.6), 0.95 * up)
 				L["reach"] = lerpf(lerpf(300.0, 560.0, up), 326.0, home)
-				L["wide"] = 0.0 if up > 0.0 and home <= 0.0 else 86.0
+				L["wide"] = 0.0 if home <= 0.0 else 86.0
 				L["open"] = o * (1.0 - e(LIFT - 0.13, LIFT - 0.02, t))
 				L["slit"] = lerpf(0.2, 0.055, e(SLIT[0], SLIT[1], t))
 				L["look"] = gaze()
@@ -425,11 +437,23 @@ void fragment() {
 
 	## (act1/eye_feast_draw.gd: which of his pictures it wants held)
 	func wants() -> Array:
-		return ["looms", "gape", "split", "rise"] if t < SHUT + 0.4 else ["split", "rise", "chew", "spit", "gape"]
+		return ["looms", "gape", "split", "rise", "eyedeep"] if t < SHUT + 0.4 else ["split", "rise", "chew", "spit", "gape"]
 
 	## ALL OF HIM NOW, in his fight's own pictures (act1/eye_feast_draw.gd _body).
 	func draw_him(dt: float) -> void:
 		if t < LIFT:
+			# (under the water already the very eye that will be lifted: seen through it, darker; slowly open, off to a side, back, on him, its pupil shut to a thread)
+			var o := opened()
+			if o > 0.02:
+				var e0 := Show.W(EYE_AT.x + 0.05 * sin(t * 1.3), EYE_AT.y, -4.0 + 3.0 * sin(t * 2.1))
+				var how0 := "shut" if o < 0.12 else ("half" if o < 0.55 else ("thin" if t > SLIT[1] else ("narrow" if t > SLIT[0] else "")))
+				# (group `eyedeep`: seven looks across, half shut twice, shut, its pupil narrow, a thread)
+				var d_: int = {"half": 8, "shut": 9, "narrow": 10, "thin": 11}.get(how0, clampi(roundi(3.0 + gaze() * 2.6), 0, 6))
+				if how0 == "half" and o > 0.34:
+					d_ = 7
+				Show.put("deepeye", "eyedeep", d_, e0, e0.z - 60.0, false, lerpf(0.35, 1.0, e(0.02, 0.5, o)))
+				Show.G["lamp"] = Vector4(e0.x, 34.0, e0.z + 40.0, 0.20 * o)
+				Show.G["lamp_n"] = Show.G["frame"]
 			return
 		var at := Show.W(8.5, Show.FRONT_V)
 		# --- the hill ---
@@ -479,17 +503,24 @@ void fragment() {
 	## Its tongue: out of the water under it, up in one slow S; never a heap of it.
 	func _neck(eye: Vector3, root: Vector3, grown: float, over: float) -> void:
 		var L = Show.limb("tongue", "tongue")
-		var h := maxf(1.0, eye.y - root.y)
-		var Q := [root, root + Vector3(-34.0 * grown + 7.0 * sin(t * 1.9), h * 0.30, 6.0), root.lerp(eye, 0.5) + Vector3(-52.0 * grown + 12.0 * sin(t * 1.9), h * 0.10, 4.0),
-			root.lerp(eye, 0.78) + Vector3(34.0 * grown + 9.0 * sin(t * 1.9 + 1.4), h * 0.10 * grown, -8.0), eye]
+		# (thick where it leaves his throat, to the left in one bow, up behind the eye: the approved picture's line; low, all of it is squeezed together)
+		var W0 := [Vector3(18, -78, 2), Vector3(13, -33, 7), Vector3(1, 3, 13), Vector3(-21, 32, 19), Vector3(-46, 61, 23), Vector3(-53, 92, 27), Vector3(-34, 121, 32), Vector3(-4, 148, 50)]
+		var base_ := Vector3(eye.x + 4.0, 0.0, eye.z - 66.0)
+		var tall := clampf((eye.y + 78.0) / 226.0, 0.05, 1.3)
+		var Q := []
+		for i in W0.size():
+			var w0: Vector3 = W0[i]
+			var u := i / 7.0
+			Q.append(Vector3(base_.x + w0.x * lerpf(0.4, 1.0, grown) + (7.0 * sin(t * 1.9 + u * 3.0)) * sin(u * PI), -78.0 + (w0.y + 78.0) * tall, base_.z + w0.z))
+		Q[7] = eye + Vector3(0, 0, -14.0)
 		var P := PackedVector3Array()
 		var R := PackedFloat32Array()
 		var U := PackedVector3Array()
 		for i in 33:
-			var g := i / 32.0 * 4.0
-			var k := mini(3, int(g))
-			P.append((Q[k] as Vector3).cubic_interpolate(Q[k + 1], Q[maxi(0, k - 1)], Q[mini(4, k + 2)], g - k))
-			R.append(lerpf(42.0, 21.0, pow(i / 32.0, 0.7)))
+			var g := i / 32.0 * 7.0
+			var k := mini(6, int(g))
+			P.append((Q[k] as Vector3).cubic_interpolate(Q[k + 1], Q[maxi(0, k - 1)], Q[mini(7, k + 2)], g - k))
+			R.append(lerpf(40.0, 22.0, pow(i / 32.0, 0.8)))
 			U.append(Vector3(0, -0.4, 1))
 		Show.lay(L, P, R, U, over)
 		Show.G["tongue"] = P
@@ -525,14 +556,32 @@ void fragment() {
 			var p: Vector3 = L[i]
 			var u := i / float(L.size() - 1)
 			# (how it stands before it has bent: straight up from its foot, a little out)
-			var up_ := Vector3(L[0].x + s * 34.0 * u, -49.5 + 640.0 * u, p.z)
+			var up_ := Vector3(L[0].x + s * 34.0 * u + 46.0 * sin(u * 5.0 - t * 5.0 + n) * u, -49.5 + 640.0 * u, p.z)
 			p = up_.lerp(p, hook if u > 0.25 else maxf(hook, 0.55))
 			p.y -= 700.0 * (1.0 - e(0.0, 0.62, k)) * (0.35 + 0.65 * u)
 			p.x += s * (5.0 * sway + 6.0 * sin(t * 1.4 + u * 3.0 + n)) * u * u
 			p.y += 6.0 * sin(t * 1.7 + u * 4.0 + n * 1.3) * u
 			Q.append(p)
-		var foot := 8.5 + L[1].x / Show.UNIT
+		var foot: float = 8.5 + (L[1] as Vector3).x / Show.UNIT
 		Show._strung("come%d" % n, Q, [50.0, 49.0, 48.0, 46.0, 44.0, 42.0, 39.0, 34.0, 29.0, 23.5, 17.5, 11.0, 4.0])
+		# (its suckers on the inner side of the bow, turned a little toward us; its eyes along its back)
+		var J_ = Show.G["limbs"]["come%d" % n]
+		var in_ := Vector3(s * 250.0, 150.0, -150.0)
+		var U := PackedVector3Array()
+		for i in 33:
+			var a_: Vector4 = J_.J[maxi(0, i - 1)]
+			var b_: Vector4 = J_.J[mini(32, i + 1)]
+			var w_ := Vector3(b_.x - a_.x, b_.y - a_.y, b_.z - a_.z).normalized()
+			var v_ := in_ - Vector3(J_.J[i].x, J_.J[i].y, J_.J[i].z)
+			v_ = (v_ - w_ * v_.dot(w_)).normalized() if v_.length() > 1.0 else Vector3(-s, 0, 0)
+			v_ = (v_ + Vector3(0, 0, 1.15)).normalized()
+			U.append((v_ - w_ * v_.dot(w_)).normalized())
+		for q_ in 6:
+			for i in range(1, 32):
+				U[i] = (U[i - 1] + U[i] * 2.0 + U[i + 1]).normalized()
+		J_.mat.set_shader_parameter("D", U)
+		if J_.flip != null:
+			J_.flip.set_shader_parameter("D", U)
 		_splash("arm%d" % n, t >= ARMS + late + 0.12, Show.W(foot, 1.9), false)
 		_splash("armd%d" % n, down > 0.8, Show.W(foot, 1.9), false)
 		if k > 0.25 and Show.G["drips"].size() < 90:

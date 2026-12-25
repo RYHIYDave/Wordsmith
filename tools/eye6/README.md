@@ -10,3 +10,11 @@ bb7432379aa41c06dd171f58e2995a3582ce3eea ("He eats the floor"), pose `gape`.
     paint6.py new|nov     painted_<water>.png, 1266 x 585; hero.py lays the Warrior on the stone
 
 Work in a copy outside the repository with tools/eye3d's files beside these: the passes stay outside. h .07 to try, .05 to show.
+
+## In the game (sequence 1, he comes up; `--eyefight=1 --eyeanewintro=1 --placesanew=10`)
+
+    rig6.py h     rig6.pkl: each half built once in its own space, then turned as number 6's painter turned it (open, face, hill)
+    bake6.py <raw> <part> <of> [shot ...]     his body's pictures (shots6.py); limbs6.py <raw> his arm and tongue; eyes6.py <raw> <part> <of> [deep] his eye's looks
+    pack6.py <raw> <godot/assets/eye_feast> [front] [eye] [eyedeep] [limb]     onto the game's sheets
+    film.sh / cut.sh     a sequence filmed from the game, then cut with its sound (a picture's file name is its number in the recording)
+- The other groups (spit, bite, jam, left, right, swallow, melt) are still the refused head: each is made anew with its own sequence.

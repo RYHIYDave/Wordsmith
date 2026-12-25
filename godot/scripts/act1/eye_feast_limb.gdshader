@@ -137,6 +137,8 @@ void fragment() {
 		g = g > 0.02 ? log2(1.0 + 9.0 * g) / 6.3 : 0.0;
 	}
 	float v = 0.10 + 0.62 * k * (0.45 + 0.55 * ao) + 0.13 * ao + 0.44 * off * (0.5 + 0.5 * min(1.0, k + g)) + 0.16 * inside * (0.6 + 0.4 * N.y);
+	// (his tongue is dull raw flesh, dark: his gold lies on its nearest ridges alone)
+	if (row == 5 || row == 6) { g *= 0.72; v = v * 0.92 - 0.07; }
 	int zone = g > 0.70 ? 3 : g > 0.48 ? 2 : g > 0.16 ? 1 : 0;
 	int tone = clamp(int(v * 9.0) + zone, 0, 8);
 	// (his small eyes along it: their white and their gold are their own, the slit is ink)

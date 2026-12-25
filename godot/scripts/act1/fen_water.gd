@@ -185,12 +185,16 @@ vec3 sheet(vec2 q0) {
 	g = max(g, hill.w * smoothstep(0.12, 1.0, within) * 0.78);
 	// (gold on them where his light falls, further out than on the still water)
 	if (g > 0.02) g += 0.30 * max(0.0, ring) * smoothstep(0.02, 0.16, g);
-	float gg = g + 0.22 * o + 0.085 * tear;
-	int band = gg > 0.72 ? 2 : gg > 0.52 ? 1 : gg > 0.31 ? 0 : -1;
+	// (his gold lies in the same long wavy lengths, torn at their ends, never in stripes)
+	vec2 vg = q0 + vec2(0.0, sin(q0.x * 0.021 + t * 0.7) * 6.0 + 9.0 * texture(net, q0 / vec2(700.0, 420.0) + vec2(t * 0.01, 0.0)).r);
+	float og = 1.9 * (0.5 * (texture(net, vec2(vg.x / 1050.0 + t * 0.008, vg.y / 205.0 - t * 0.012)).r + texture(net, vec2(vg.x / 760.0 - t * 0.006, vg.y / 128.0 + 0.4)).r) - 0.55) + moved;
+	og = mix(og, o, pull);
+	float gg = g + 0.17 * og + 0.030 * tear;
+	int band = gg > 0.72 ? 2 : gg > 0.50 ? 1 : gg > 0.29 || g > 0.36 ? 0 : -1;
 	if (band >= 0 && g > 0.05) {
 		float lo = band == 2 ? 0.72 : band == 1 ? 0.52 : 0.31, base = band == 2 ? 0.50 : band == 1 ? 0.36 : 0.24;
-		c = GOLD[band * 9 + clamp(int((base + 0.72 * o + 0.70 * (gg - lo) / 0.5) * 9.0), 0, 8)];
-	} else if (T.g > 0.72) c = mix(c, WEED[clamp(int((0.26 + 0.50 * o) * 9.0 + 1.0), 0, 8)], 0.78);
+		c = GOLD[band * 9 + clamp(int((base + 0.44 * og + 0.70 * (gg - lo) / 0.5) * 9.0), 0, 8)];
+	} else if (T.g > 0.80) c = mix(c, WEED[clamp(int((0.26 + 0.50 * o) * 9.0 + 1.0), 0, 8)], 0.78);
 	if (dash > 0.05) {
 		int l = clamp(int(4.9 + 4.6 * dash), 5, 8);
 		c = mix(c, g > 0.10 ? GOLD[(g > 0.34 ? 18 : 9) + min(8, l + 1)] : (l > 6 ? vec3(0.655, 0.627, 0.784) : DUSK[8]), 0.55 + 0.45 * smoothstep(0.1, 0.5, dash));
@@ -198,7 +202,7 @@ vec3 sheet(vec2 q0) {
 	if (glow.w > 0.03 && r < 1.0) {
 		// (his arms: dark, they trail behind him and wave, seen against his own light)
 		float rr = length(e / vec2(88.0, 46.0)), a = atan(e.y * 1.9, e.x);
-		if (rr > 0.72 && rr < 2.1 && glow.w > 0.3 && sin(a * 3.0 + sin(rr * 3.4 - t * 2.3) * 0.75 + 0.6) > 0.60 + 0.38 * smoothstep(0.6, 2.1, rr)) c = c * 0.35 + DUSK[0] * 0.5;
+		if (lamp.w < 0.4 && rr > 0.72 && rr < 2.1 && glow.w > 0.3 && sin(a * 3.0 + sin(rr * 3.4 - t * 2.3) * 0.75 + 0.6) > 0.60 + 0.38 * smoothstep(0.6, 2.1, rr)) c = c * 0.35 + DUSK[0] * 0.5;
 	}
 	// HIS STONE'S WALL: where the water has left it, wet courses and weed from its old line; under it, itself upside down
 	if (stone.z > 0.0 && whole > 0.5) {
