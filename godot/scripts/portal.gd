@@ -182,6 +182,7 @@ var hop := Vector2.ZERO
 var _sheet: ImageTexture
 var _live: Node2D
 var _under: Node2D
+var _floor: Node2D         # what lies about casts its shadow here
 var _bits: Array = []     # what flies: [screen place, speed, born, lives, colour, size, how high over the floor it began, sort]
 var _from := 0.0
 var _to := 0.0
@@ -271,6 +272,9 @@ func lay(T, name: String) -> void:
 	_live.z_index = 2
 	_live.draw.connect(_draw_live)
 	place.add_child(_live)
+	_floor = Node2D.new()
+	_floor.draw.connect(_spoil_shadows)
+	_under.add_child(_floor)
 	_shadow = Sprite2D.new()
 	_shadow.centered = false
 	_under.add_child(_shadow)
@@ -461,6 +465,7 @@ func begin(p: Dictionary) -> void:
 	if warped:
 		_to = _from - 21.0
 	_end_great()
+	_clear_spoils()
 	_say("pt_go")
 
 
@@ -820,8 +825,10 @@ func _process(dt: float) -> void:
 		great.step((t if state == "turning" else opens() + t + (stays() if state == "taking" else 0.0)) - (WARPS["jumps"] if warped else T["clunk"]), dt)
 		_tell_lights()
 	_fly(dt)
+	_lies(dt)
 	_throw_shadow()
 	_live.queue_redraw()
+	_floor.queue_redraw()
 	_taken.queue_redraw()
 
 
@@ -1120,7 +1127,7 @@ func _fly(dt: float) -> void:
 	for b in _bits:
 		if _clock - float(b["born"]) > float(b["lives"]):
 			continue
-		var heavy: bool = b["sort"] in ["stone", "spark", "loot"]
+		var heavy: bool = b["sort"] in ["stone", "spark"]
 		if heavy:
 			b["vz"] -= 420.0 * dt
 		else:
@@ -1168,25 +1175,12 @@ func _draw_live() -> void:
 			# (a speck of its own: it glints as it turns, and grows less)
 			var less := 1.0 if u > 0.7 else 0.0
 			_live.draw_rect(Rect2(q, (z - Vector2(less, less)).clamp(Vector2.ONE, z)), c.lightened(0.5) if int(_clock * 9.0 + float(b["k"]) * 17.0) % 7 == 0 else c)
-		elif sort == "loot":
-			_shape(LOOT[b["what"]], q, LOOT_INK)
 		else:
 			_live.draw_rect(Rect2(q, z), c)
 			if z.x > 2:
 				_live.draw_rect(Rect2(q + Vector2(0, z.y - 1), Vector2(z.x, 1)), c.darkened(0.35))
 
 
-## WHAT FALLS OUT AFTER HIM, each its plain self, as large as in life beside him: coins, a purse, a helm, a boot, a flask, a short sword.
-const LOOT := {
-	"coin": ["..ooo..", ".oYYYo.", "oYyyYyo", "oYyYyyo", "oyyyyyo", ".ooooo.", "..ddd.."],
-	"purse": ["...bb.bb...", "....bBb....", "...gGGGg...", "..bBBBbbb..", ".bBBBBBbbb.", "bBBBYBBBbbd", "bBBYyYBBbbd", "bBBBYBBbbbd", ".bbBBbbbdd.", "..ddddddd.."],
-	"helm": ["...RRRRr....", "..RRRRRRrr..", ".RR.SSSs.Rr.", "...SwSSss.R.", "..SwSSSSss..", "..SSSSSSss..", ".ggggggggggg", ".kkkkkkSSss.", ".SSSSkSSSss.", "..SSSkSSss..", "...dddddddd."],
-	"boot": [".bBBBb.....", ".gggggg....", ".bBBbb.....", ".bBBbb.....", ".bBBbb.....", ".bBBBbb....", ".bBBBBBbb..", ".bBBBBBBBbb", ".dddddddddd"],
-	"flask": ["...ww...", "...ww...", "..cccc..", "...cC...", "..cRRc..", ".cRrRRc.", "cRpRRRRc", "cRRRRrRc", ".cRRRRc.", "..cccc.."],
-	"sword": [".............Sw", "...........Sws.", "..........Sws..", "........Sws....", ".g.....Sws.....", ".gg..Sws.......", "..gGSws........", "...gGg.........", "..bBggg........", ".bB...gg.......", "gG.............", "g.............."],
-}
-const HAUL := [["coin", 150.0, -30.0], ["helm", 176.0, 34.0], ["coin", 120.0, 22.0], ["purse", 128.0, -52.0], ["coin", 196.0, -8.0], ["boot", 104.0, 58.0], ["sword", 188.0, -64.0], ["coin", 108.0, -20.0], ["flask", 150.0, 74.0], ["coin", 170.0, 52.0], ["coin", 90.0, 34.0]]
-const LOOT_INK := {"y": Color("#e0a040"), "Y": Color("#ffe08c"), "o": Color("#a86428"), "b": Color("#54303c"), "B": Color("#94604a"), "d": Color("#1e1834"), "g": Color("#b8843c"), "G": Color("#ffe49a"), "w": Color("#f0f4f8"), "c": Color("#7c98b8"), "C": Color("#c0d4e4"), "R": Color("#d8405c"), "r": Color("#8c2448"), "p": Color("#ff98a4"), "s": Color("#5a6488"), "S": Color("#a4b4cc"), "k": Color("#16142c")}
 ## THE WIND'S OWN SHAPES, as they turn over: a leaf broad, half on edge, on edge, seen from beneath; a petal so; a small moth, pale grey, its wings open, closing, shut, opening.
 const SHAPES := {
 	"needles": [["...lL", ".lLLm", "lLmm.", "mm..."], ["..lL.", "lLmm.", "m...."], ["...l", ".lm.", "m..."], [".mm..", "mmlm.", ".mlLl", "...l."]],
@@ -1228,6 +1222,165 @@ func _shape(L: Array, q: Vector2, inks: Dictionary) -> void:
 			if c != ".":
 				_live.draw_rect(Rect2(q.x + x - row.length() / 2, q.y + y - L.size(), n, 1), inks[c])
 			x += n
+
+
+# --- WHAT FALLS OUT AFTER HIM (src/art/portal_drift.ts SPOILS): a crested helm that rings and rolls over, a sword that sticks in the flags, a small chest that bursts open, a fistful of coins that
+# --- run and lie down; each with the game's own sound of such a thing; he picks it up by walking over it.
+
+signal picked(what: String)
+## (which, when, where it comes down (tiles from the wheel), how long it is in the air)
+const SPILLS := [["coin", 0.20, Vector2(-1.5, 3.1), 0.52], ["helm", 0.26, Vector2(0.35, 3.75), 0.60], ["coin", 0.34, Vector2(-0.9, 4.0), 0.55], ["sword", 0.44, Vector2(-1.75, 2.35), 0.66], ["coin", 0.50, Vector2(-2.1, 3.4), 0.5], ["chest", 0.62, Vector2(-1.55, 4.15), 0.70], ["coin", 0.70, Vector2(-0.2, 4.5), 0.6]]
+const FALLS := 620.0        # (dots a second each second)
+var _spoils: Array = []
+func _spill(what: String, a: Vector2, b: Vector2, z: float, long: float) -> void:
+	if not _shared.has("loot"):
+		return
+	if not _wells.has("loot"):
+		_wells["loot"] = ImageTexture.create_from_image(_image(_shared, _shared["by"]["loot"]))
+		var m := ShaderMaterial.new()
+		m.shader = Shader.new()
+		m.shader.code = Great.OVER
+		m.set_shader_parameter("pal", _rows([_shared["loot"]["pal"]], 256))
+		_wells["loot_mat"] = m
+	var s := Sprite2D.new()
+	s.texture = _wells["loot"]
+	s.centered = false
+	s.region_enabled = true
+	s.material = _wells["loot_mat"]
+	town.anew.stands.add_child(s)
+	# (`z`: how high over the floor, dots; thrown so that it comes down on `b` after `long` seconds)
+	_spoils.append({"what": what, "spr": s, "w": a, "v": (b - a) / long, "z": z, "vz": FALLS * long * 0.5 - z / long, "t": 0.0, "down": 0, "how": "fly", "since": 0.0, "turn": randf(), "way": 1.0 if randf() < 0.5 else -1.0, "took": -1.0})
+
+
+## Each piece's own way of coming to lie, and its sound: [file, dB, pitch].
+const LANDS_WITH := {"helm": ["gl_disc_hit", -5.0, 0.72], "sword": ["as_knife_in", -2.0, 0.78], "chest": ["break_wood", -5.0, 0.9], "coin": ["coin", -9.0, 1.0]}
+func _lies(dt: float) -> void:
+	if _spoils.is_empty():
+		return
+	var free: bool = hero.visible and state != "taking"
+	for q in _spoils.duplicate():
+		q["t"] += dt
+		q["since"] += dt
+		var what: String = q["what"]
+		if q["took"] < 0.0:
+			_falls(q, what, dt)
+			# (he has only to walk over it)
+			if free and q["down"] > 0 and q["t"] > 1.3 and Vector2(hero.world).distance_to(q["w"]) < (0.55 if what == "coin" else 0.62):
+				q["took"] = 0.0
+				game("gold" if what == "coin" else "pickup", -8.0 if what == "coin" else -5.0, _r(0.96, 1.08) if what == "coin" else 1.0)
+				picked.emit(what)
+		else:
+			# (up to his chest, and gone)
+			q["took"] += dt / 0.2
+			q["w"] = Vector2(q["w"]).lerp(hero.world + Vector2(0.05, 0.05), minf(1.0, q["took"]))
+			q["z"] = lerpf(q["z"], 34.0, minf(1.0, q["took"]))
+			if q["took"] >= 1.0:
+				q["spr"].queue_free()
+				_spoils.erase(q)
+				continue
+		_shows(q, what)
+
+
+func _falls(q: Dictionary, what: String, dt: float) -> void:
+	q["w"] += q["v"] * dt
+	if q["how"] == "fly":
+		q["vz"] -= FALLS * dt
+		q["z"] += q["vz"] * dt
+		q["turn"] += dt * {"helm": 1.9, "sword": 2.6, "chest": 1.5, "coin": 3.0}[what] * float(q["way"]) * (1.0 if q["down"] == 0 else 0.6)
+		if q["z"] > 0.0:
+			return
+		q["z"] = 0.0
+		var hard: float = -q["vz"]
+		q["down"] += 1
+		var L: Array = LANDS_WITH[what]
+		if q["down"] == 1 or hard > 60.0:
+			game(L[0], float(L[1]) - 6.0 * (int(q["down"]) - 1), float(L[2]) * (1.0 + 0.12 * (int(q["down"]) - 1)))
+		var f := Iso.to_screen(q["w"].x, q["w"].y)
+		if what != "coin":
+			for i in 7:
+				_bit(f, 1.0, Vector2(_r(-60, 60), _r(-26, 26)), _r(10, 60), _r(0.25, 0.5), STONE[randi() % 3], Vector2(2, 2), "stone")
+		match what:
+			"sword":
+				# (its point is in the flags: there it stands and shivers)
+				q["how"] = "lie"
+				q["v"] = Vector2.ZERO
+				q["since"] = 0.0
+			"coin":
+				q["vz"] = hard * 0.34
+				q["v"] *= 0.72
+				if q["down"] >= 2:
+					q["how"] = "roll"
+					q["since"] = 0.0
+			_:
+				q["vz"] = hard * (0.36 if what == "helm" else 0.24)
+				q["v"] *= 0.5
+				if q["down"] >= (3 if what == "helm" else 2):
+					q["how"] = "lie"
+					q["since"] = 0.0
+					q["v"] = Vector2.ZERO
+					if what == "chest":
+						_bursts(q)
+	elif q["how"] == "roll":
+		# (it runs on its edge, bends off to one side, slower, and lies down)
+		q["v"] = Vector2(q["v"]).rotated(float(q["way"]) * dt * 1.6) * (1.0 - 1.1 * dt)
+		q["turn"] += dt * Vector2(q["v"]).length() * 2.4
+		if q["since"] > 0.95 or Vector2(q["v"]).length() < 0.35:
+			q["how"] = "lie"
+			q["since"] = 0.0
+			q["v"] = Vector2.ZERO
+
+
+## Its lid flies back, and half of what was in it goes over the floor.
+func _bursts(q: Dictionary) -> void:
+	game("chest", -4.0, 1.0)
+	for i in 6:
+		var a := -0.5 + i * 0.62
+		_spill("coin", q["w"], Vector2(q["w"]) + Vector2(cos(a), sin(a)) * _r(0.55, 1.0), 14.0, _r(0.34, 0.5))
+
+
+func _shows(q: Dictionary, what: String) -> void:
+	var L: Array = _shared["loot"]["lists"][what][q["how"]]
+	var n := 0
+	if q["how"] == "lie":
+		# (it rocks, once this way, once that, and is still; the chest's lid goes back)
+		var fps := 14.0 if what in ["sword", "chest"] else 9.0
+		n = int(q["since"] * fps)
+		if what == "sword" and n >= 8:
+			n = int(L[1]) - 1
+		elif what == "sword":
+			n = n % 3
+		n = mini(n, int(L[1]) - 1)
+	else:
+		n = posmod(int(q["turn"] * float(L[1])), int(L[1]))
+	var c: Array = _shared["loot"]["cells"][int(L[0]) + n]
+	var s: Sprite2D = q["spr"]
+	var f := Iso.to_screen(q["w"].x, q["w"].y)
+	s.position = Vector2(f.x, f.y + 0.2)
+	s.region_rect = Rect2(c[0], c[1], c[2], c[3])
+	# (the lowest dot of it stands on the floor; the sword's point goes a little into it)
+	var foot: float = float(c[5]) + float(c[3])
+	s.offset = (Vector2(c[4], c[5] - (foot if q["how"] != "fly" else foot * 0.6)) + Vector2(0, (4.0 if what == "sword" and q["how"] == "lie" else 1.0) - q["z"])).round()
+	q["wide"] = float(c[2])
+
+
+## Where each of them throws its little shadow.
+func _spoil_shadows() -> void:
+	for q in _spoils:
+		if q["took"] >= 0.0:
+			continue
+		var r: float = q.get("wide", 8.0) * (0.42 if q["what"] != "sword" else 0.2) * clampf(1.0 - q["z"] / 260.0, 0.35, 1.0)
+		var f := Iso.to_screen(q["w"].x, q["w"].y) + Vector2(3.0 if q["how"] == "lie" else 0.0, 0.0)
+		for y in range(-int(r * 0.45), int(r * 0.45) + 1):
+			var w := roundf(sqrt(maxf(0.0, 1.0 - pow(y / maxf(1.0, r * 0.45), 2.0))) * r)
+			if w > 0.0:
+				_floor.draw_rect(Rect2(roundf(f.x) - w, roundf(f.y) + y, w * 2.0, 1), Color(0.03, 0.04, 0.16, 0.42))
+
+
+## (when he comes to the wheel again, or goes: what he left lying is his all the same)
+func _clear_spoils() -> void:
+	for q in _spoils:
+		q["spr"].queue_free()
+	_spoils.clear()
 
 
 # --- he goes in, he comes out ---
@@ -1376,12 +1529,10 @@ func _throw_step(dt: float) -> void:
 		for i in 26:
 			var a := TAU * i / 26.0
 			_bit(f + Vector2(cos(a) * 9.0, sin(a) * 4.0), 1.0, Vector2(cos(a) * _r(70, 130), sin(a) * _r(34, 62)), _r(16, 74), _r(0.35, 0.65), STONE[randi() % 3], Vector2(3, 3) if i % 3 else Vector2(4, 3), "stone")
-	# (what he won comes after him, one thing after another, and hops on the flags)
-	for i in HAUL.size():
-		var due := 0.24 + i * 0.09
-		if before < due and _thrown >= due:
-			_bit(Iso.to_screen(at.x, at.y + 0.3), 74.0, Vector2(-2.0, 1.0).normalized() * HAUL[i][1] + Vector2(HAUL[i][2], HAUL[i][2] * 0.5), _r(60, 130), 9.0, Color.WHITE, Vector2.ONE, "loot")
-			_bits[-1]["what"] = HAUL[i][0]
+	# (what he won comes after him, one thing after another)
+	for q in SPILLS:
+		if before < q[1] and _thrown >= q[1]:
+			_spill(q[0], Vector2(at.x, at.y + 0.35), Vector2(at.x, at.y) + q[2], 78.0, q[3])
 	# (and the wheel smokes: out of three of its joints, each a column that climbs, swells and leans over)
 	if _thrown > 0.2 and _thrown < 3.6 and int(before * 15.0) != int(_thrown * 15.0):
 		var n := int(_thrown * 15.0)

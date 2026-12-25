@@ -184,7 +184,7 @@ void vertex() { at = VERTEX - mid; }
 float h1(float x) { return fract(sin(x * 91.7) * 43758.5453); }
 void fragment() {
 	vec2 k = floor(texture(TEXTURE, UV).rg * 255.0 + 0.5);
-	vec2 q = floor(at) - vec2(0.0, 96.0);
+	vec2 q = floor(at) - vec2(0.0, 64.0);
 	vec4 c = vec4(0.0);
 	float r = length(q / vec2(1.0, 0.46)) + 3.0 * sin(atan(q.y * 2.0, q.x) * 3.0 + 1.0) + 1.6 * sin(atan(q.y * 2.0, q.x) * 7.0);
 	if (pool > 0.0 && r < pool * 23.0) c = vec4(r > pool * 23.0 - 2.2 && q.y < 0.0 ? vec3(0.251, 0.345, 0.478) : length((q - vec2(-7.0, -2.0)) / vec2(6.0, 1.3)) < pool ? vec3(0.643, 0.737, 0.831) : vec3(0.035, 0.047, 0.094), 1.0);
@@ -385,7 +385,7 @@ func _censor(s: float) -> void:
 	went = went * went * 0.5 + went * 0.5
 	for o in over:
 		o.visible = s > 1.95 and s < 7.0
-		o.offset = P.middle() + Vector2(-20, 58) - o.position if not o.has_meta("pool") else P.middle() + Vector2(-40, 58 + 76) - o.position
+		o.offset = P.middle() + Vector2(-20, 58) - o.position if not o.has_meta("pool") else P.middle() + Vector2(-40, 58 + 44) - o.position
 		var m: ShaderMaterial = o.material
 		m.set_shader_parameter("mid", P.middle() + Vector2(0, 58) - o.position)
 		m.set_shader_parameter("went", went)

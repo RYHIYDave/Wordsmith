@@ -15,7 +15,9 @@ const FELT = ramp7('#100c26', '#221a46', '#3a2c68', '#5c4488', '#8464a4', '#b48c
 
 class Drift {
   readonly s = new Smith();
-  constructor(readonly w: W) {
+  w: W;
+  constructor(w: W) {
+    this.w = w;
     // (warm from before him and a little below; cold from behind and above)
     this.s.b.sun = 0.6; this.s.b.below = { from: [0.35, -0.85, 0.42] as unknown as V3, k: 0.86 };
   }
@@ -144,5 +146,54 @@ export function hand(n: number, W: number, H: number): Px {
   // (down there it is swallowed: four steps into the dark, the nearer the bottom of it the darker)
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = (y * H + x + off) * 4, j = (y * W + x) * 4; if (!px.d[i + 3]) continue; const q = z[y * H + x + off], k = q > -12 ? 0 : q > -26 ? 0.14 : q > -44 ? 0.36 : q > -64 ? 0.6 : 0.82; for (let c = 0; c < 3; c++) o.d[j + c] = Math.round(px.d[i + c] * (1 - k) + [9, 12, 38][c] * k); o.d[j + 3] = 255; }
   return o;
+}
+// --- WHAT IS THROWN OUT AFTER HIM ---------------------------------------------------------------------------------------------------------------------------
+function helm(d: Drift): void {
+  const m = d.stuff(IRON, true), g = d.stuff(GOLD, true), red = d.stuff(RED), dark = d.s.told(ramp7('#07060f', '#07060f', '#07060f', '#07060f', '#07060f', '#07060f', '#07060f')), w = d.w, N = 12;
+  const R = [[-9.4, 8.4, 9.2], [-3, 8.8, 9.8], [3, 8.4, 9.4], [8, 6.3, 7], [11, 2.8, 3.1], [11.8, 0.4, 0.4]].map(([y, a, b]) => Array.from({ length: N }, (_, j) => { const q = ((j + 0.5) / N) * Math.PI * 2; return w(Math.cos(q) * a, y, Math.sin(q) * b); }));
+  d.s.b.loft('skull', m, R, { cap: [false, true] }); d.s.b.loft('hollow', dark, [-9.2, -1].map((y) => Array.from({ length: N }, (_, j) => { const q = ((j + 0.5) / N) * Math.PI * 2; return w(Math.cos(q) * 7.6, y, Math.sin(q) * 8.4); })), { cap: [false, true] });
+  d.rings(g, [[-10.6, 9.4, 10.2], [-8.4, 9.6, 10.4]], N); d.block(g, 0, 0.4, 9.2, 1.1, 7.6, 0.8);
+  // (its slits, the breaths under them, and the crest from brow to neck)
+  for (const s of [-1, 1]) { d.s.face(dark, [w(s * 1.6, 1.4, 10), w(s * 6, 1.8, 8.4), w(s * 6, -0.2, 8.5), w(s * 1.6, -0.8, 10.1)]); for (let i = 0; i < 3; i++) d.block(dark, s * (2.8 + i * 1.7), -4.6 - (i % 2), 9.3 - i * 0.7, 0.5, 0.9, 0.6); }
+  const C: number[][] = []; for (let i = 0; i <= 8; i++) { const a = -0.35 + (i / 8) * 2.5; C.push([0, 1.5 + Math.cos(a) * 13.2, Math.sin(-a) * -13.4 * -1, 1.9 + 1.6 * Math.sin((i / 8) * Math.PI)]); } d.limb(red, C, 6);
+}
+function blade(d: Drift): void {
+  const m = d.stuff(IRON, true), g = d.stuff(GOLD, true), h = d.stuff(HIDE), red = d.stuff(RED, true), pts: P2[] = [[-2.7, 0], [-2.5, 20], [0, 26], [2.5, 20], [2.7, 0]];
+  for (const z of [1, -1]) { const w = d.w, f: Frame = { P: (u, v, q = 0) => w(u * z, v, q * z), u: w(1, 0, 0), v: w(0, 1, 0), z: w(0, 0, 1) }; d.s.plate(f, m, pts.map(([a, b]) => [a * z, b] as P2), 0.8, 1.2, 0); }
+  d.block(g, 0, -1, 0, 7, 1.2, 1.5); d.ball(g, -7.4, -0.6, 0, 1.8); d.ball(g, 7.4, -0.6, 0, 1.8); d.rings(h, [[-9.4, 1.5, 1.4], [-2, 1.8, 1.6]], 6); d.ball(g, 0, -11, 0, 2.6); d.ball(red, 0, -11, 1.8, 1.3);
+}
+/** A small chest; `up`: how far its lid is thrown back, degrees. */
+const casket = (up: number) => (d: Drift): void => {
+  const o = d.stuff(OAK), m = d.stuff(IRON, true), g = d.stuff(GOLD, true), dark = d.stuff(OAK.map((c) => c.map((v) => Math.round(v * 0.45))) as unknown as Ramp7), w = d.w, N = 6, A = (up * Math.PI) / 180;
+  // (the lid turns about its hinge, at the back)
+  const L = (x: number, y: number, z: number): V3 => { const Y = y - 1.2, Z = z + 7.2, c = Math.cos(A), s = Math.sin(A); return w(x, 1.2 + Y * c + Z * s, -7.2 - Y * s + Z * c); }, arc = (i: number, x: number, r = 1): V3 => { const a = Math.PI * (i / N); return L(x, 1.4 + Math.sin(a) * 6.4 * r, -Math.cos(a) * 7.2 * r); };
+  if (!up) d.block(o, 0, -4, 0, 11, 5, 7);
+  else {
+    for (const [x, y, z, a, b, c] of [[0, -4, 6.3, 11, 5, 0.8], [0, -4, -6.3, 11, 5, 0.8], [-10.2, -4, 0, 0.8, 5, 6], [10.2, -4, 0, 0.8, 5, 6], [0, -8.4, 0, 10, 0.6, 6]]) d.block(o, x, y, z, a, b, c);
+    for (let i = 0; i < 17; i++) { const h = (k: number): number => { const s = Math.sin(i * 91.7 + k * 37.1) * 43758.5; return s - Math.floor(s); }; d.ball(g, -8 + 16 * h(1), -1 + 3.2 * h(2), -4.4 + 8.8 * h(3), 2.1, 1.1, 2.1); }
+  }
+  for (let i = 0; i < N; i++) { d.s.b.quad('lid', o, arc(i, -11), arc(i, 11), arc(i + 1, 11), arc(i + 1, -11), i % 2 ? 0.05 : -0.05); if (up) d.s.b.quad('in', dark, arc(i, -10, 0.86), arc(i + 1, -10, 0.86), arc(i + 1, 10, 0.86), arc(i, 10, 0.86)); }
+  for (const x of [-11, 11]) for (let i = 0; i < N; i++) d.s.b.tri('lide', o, L(x, 1.4, 0), arc(i, x), arc(i + 1, x));
+  for (const x of [-7.6, 7.6]) { for (let i = 0; i < N; i++) d.s.b.quad(`band${x}`, m, arc(i, x - 1.4, 1.08), arc(i, x + 1.4, 1.08), arc(i + 1, x + 1.4, 1.08), arc(i + 1, x - 1.4, 1.08)); d.block(m, x, -4, 7.2, 1.4, 5.3, 0.5); d.block(m, x, -9, 0, 1.4, 0.4, 7.4); }
+  if (!up) { d.block(m, 0, 1, 0, 11.4, 0.7, 7.5); d.block(g, 0, -0.6, 7.6, 2.4, 2.8, 0.7); } else d.block(g, 0, -2.4, 7.4, 2.2, 1.8, 0.6);
+};
+const coin = (flat: boolean) => (d: Drift): void => {
+  if (flat) { const w0 = d.w; d.w = (a, b, c) => w0(a, c, -b); }
+  const BRIGHT = ramp7('#6a3622', '#9a5626', '#c48432', '#e4aa44', '#f8cc60', '#ffe694', '#fffade'), g = d.stuff(BRIGHT, true), n = d.stuff(BRIGHT.map((c) => c.map((v) => Math.round(v * 0.66))) as unknown as Ramp7), N = 14, w = d.w, ring = (r: number, z: number): V3[] => Array.from({ length: N }, (_, i) => { const a = (i / N) * Math.PI * 2; return w(Math.cos(a) * r, Math.sin(a) * r, z); });
+  d.s.b.loft('edge', g, [ring(5.4, -0.9), ring(5.4, 0.9)], { cap: [true, true] });
+  // (a word's stroke on either face, so that one sees it turn)
+  for (const z of [-1, 1]) { d.block(n, 0, 0, z * 1.1, 0.8, 3.2, 0.25); d.block(n, 1.2, 1.7 * z, z * 1.1, 1.6, 0.8, 0.25); }
+};
+/** Each piece's pictures, one list after another: turning over as it flies, then as it comes to lie. */
+export const SPOILS: { name: string; box: number; k: number; views: { list: string; n: number; w: (i: number) => W; build: (i: number) => (d: Drift) => void }[] }[] = [
+  { name: 'helm', box: 46, k: 1.12, views: [{ list: 'fly', n: 12, w: (i) => turned(i * 30 + 20, 24 * Math.sin((i / 12) * 6.283) + 10, i * 30), build: () => helm }, { list: 'lie', n: 3, w: (i) => turned(-34, 24, [-14, 9, 0][i]), build: () => helm }] },
+  { name: 'sword', box: 64, k: 1.05, views: [{ list: 'fly', n: 16, w: (i) => turned(14, 12, i * 22.5), build: () => blade }, { list: 'lie', n: 4, w: (i) => turned(24, 10, 180 + [-13, 6, -4, 1][i] + 9), build: () => blade }] },
+  { name: 'chest', box: 50, k: 1.18, views: [{ list: 'fly', n: 12, w: (i) => turned(i * 30 - 30, 26, 20 * Math.sin((i / 12) * 6.283)), build: () => casket(0) }, { list: 'lie', n: 6, w: () => turned(-30, 32, 0), build: (i) => casket([0, 24, 70, 128, 112, 118][i]) }] },
+  { name: 'coin', box: 18, k: 1.15, views: [{ list: 'fly', n: 8, w: (i) => turned(i * 45, 20, i * 45), build: () => coin(false) }, { list: 'roll', n: 8, w: (i) => turned(38, 14, -i * 45), build: () => coin(false) }, { list: 'lie', n: 4, w: (i) => turned(30 + i * 40, 34, [34, -18, 9, 0][i]), build: () => coin(true) }] },
+];
+/** One of them; on the floor of the hall, its light from before and above. */
+export function spoil(kind: number, list: number, i: number): Px {
+  const S = SPOILS[kind], d = new Drift(S.views[list].w(i)); d.s.b.sun = 0.44; S.views[list].build(i)(d);
+  return paint7(d.s.b, bench(S.k, S.box / 2, S.box / 2, S.box), [], S.box, S.box, null, null, undefined, [-0.42, 0.62, 0.66] as unknown as V3).px;
 }
 export { Drift, HIDE, IRON, GOLD, COLD, WARM, V, poly };
