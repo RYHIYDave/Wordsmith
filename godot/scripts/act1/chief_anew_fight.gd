@@ -1401,7 +1401,7 @@ class Painted extends Node2D:
 	const OUT := [[-2.3, 0.12], [-2.75, 0.3], [-2.35, 0.42], [-2.5, 0.78], [-1.95, 0.5], [-1.6, 0.14], [-1.05, 0.15], [-1.2, 1.05], [-0.45, 0.5], [-0.5, 0.92], [0.25, 0.4], [0.2, 0.74], [0.9, 0.28], [0.9, 0.54], [1.6, 0.16], [1.65, 0.3], [2.5, 0.0]]
 	const BACK := [[1.75, 0.26], [1.5, 0.18], [1.0, 0.5], [0.8, 0.3], [0.3, 0.8], [0.1, 0.42], [-0.4, 0.86], [-0.6, 0.52], [-1.1, 1.0], [-1.0, 0.16], [-1.6, 0.14], [-1.9, 0.6], [-2.4, 0.72], [-2.3, 0.36], [-2.8, 0.34]]
 	func _shade(at: Vector2, d: Vector2, k: float) -> void:
-		var col := Color(Marks.DEEP, 0.3 + 0.42 * k)
+		var col := Color(Marks.DEEP, 0.4 + 0.35 * k)
 		var o := Vector2(-d.y, d.x)
 		var z := 1.5 - 0.5 * k
 		var v := PackedVector2Array()
@@ -1419,9 +1419,9 @@ class Painted extends Node2D:
 			var fall := fposmod(Marks.h(i, 72.0) + Time.get_ticks_msec() * 0.0021, 1.0)
 			var c := _p(w, 90.0 * (1.0 - fall))
 			var a := fall * 9.0 + i
-			var u := Vector2(cos(a), sin(a) * 0.7) * (4.0 + 4.0 * Marks.h(i, 73.0))
-			draw_line(c - u, c + u, Marks.TURF[0], 3.0)
-			draw_line(c - u, c + u * 0.3, Marks.PRESSED[i % 3] if hot.a < 0.02 or i % 3 == 0 else hot, 2.0)
+			var u := Vector2(cos(a), sin(a) * 0.7) * (6.0 + 6.0 * Marks.h(i, 73.0))
+			draw_line(c - u, c + u, Marks.TURF[0], 5.0)
+			draw_line(c - u, c + u * 0.4, Marks.PRESSED[i % 3] if hot.a < 0.02 or i % 3 == 0 else hot, 3.0)
 
 	## A BLOW LOST IN HIS TURF: whole boughs' ends of it cut off, their leaves still together, gold, orange or red, turning over as they fall; a clod; dust.
 	func _sod(q: Dictionary, t: float, n: float) -> void:

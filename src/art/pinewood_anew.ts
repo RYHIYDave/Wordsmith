@@ -76,7 +76,7 @@ const nightly = (m: number, t: number): RGB => {
 /** THE TROLLS' CAMP, as the page of its chieftain's fight has it (docs/audit/2026-12-23/chieftain-anew/his_fight_drawn.png): a quiet, light green meadow in a broad calm
  *  light, so that he alone burns on it; bare wood and stone in brown and grey; round it the pines stand dark. */
 const MEADOW: RGB[] = [[26, 40, 48], [38, 56, 54], [58, 78, 56], [80, 98, 60], [92, 110, 63], [103, 122, 67], [124, 142, 78], [148, 164, 92], [186, 196, 124]];
-const DARKPINE: RGB[] = [[12, 24, 40], [15, 33, 46], [19, 44, 52], [26, 57, 58], [34, 72, 61], [44, 87, 64], [60, 104, 68], [82, 124, 76], [122, 152, 92]];
+const DARKPINE: RGB[] = [[18, 38, 50], [22, 50, 56], [27, 61, 60], [34, 72, 63], [42, 84, 66], [52, 98, 69], [68, 114, 73], [90, 132, 80], [128, 158, 96]];
 const TRODDEN: RGB[] = [[40, 32, 44], [54, 42, 50], [72, 56, 54], [92, 72, 58], [110, 88, 62], [128, 104, 70], [146, 122, 80], [164, 142, 94], [196, 178, 124]];
 const evening = (m: number, t: number): RGB => {
   const c = RAMPS[m][t];

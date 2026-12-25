@@ -288,7 +288,7 @@ static func _lies_down(c: CanvasItem, p: Dictionary, f0: float, f1: float, l: fl
 					continue
 				var side := l - half + (j + 0.7 * (h(id, 2.0) - 0.5)) * half * 2.0 / m
 				if pass_ == 0:
-					var r := d * (0.72 + 0.4 * h(id, 3.0)) * a
+					var r := d * (0.86 + 0.4 * h(id, 3.0)) * a
 					var v := PackedVector2Array()
 					for q in 6:
 						var b := TAU * (q + 0.6 * h(id, q, 4.0)) / 6.0
@@ -337,7 +337,7 @@ static func _heaves(c: CanvasItem, p: Dictionary, f0: float, f1: float, l: float
 		var v := PackedVector2Array()
 		for z in 7:
 			var b := TAU * (z + 0.6 * h(q[3], z, 4.0)) / 7.0
-			var r: float = d * (0.62 + 0.42 * h(z, q[3], 5.0)) * q[2]
+			var r: float = d * (0.74 + 0.42 * h(z, q[3], 5.0)) * q[2]
 			v.append(_pt(p, q[0] + cos(b) * r, q[1] + sin(b) * r))
 		_poly(c, v, SOIL[0] if h(q[3], 6.0) > 0.45 else SOIL[1])
 	# (cracks out of the place he falls on, light down in them)

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """THE CHIEFTAIN'S PAGE BESIDE THE GAME: python3 tools/chief_page_sheet.py <before dir> <now dir> <out dir>
 Each dir: the pictures of `--only=chiefanew --what=page` and its print-out, log.txt. Made: <out>/<moment>.png, the page | the game before | the game now, each 792 by 400 of the phone's own dots;
-moments.png, all eight; moments_small_grey.png, that sheet four times smaller and grey; signs.jpg, every move at half its warning, the phone's whole picture; numbers.md, what differs, measured."""
+whole/, the phone's whole picture of each now; moments.png, all eight; moments_small_grey.png, that sheet four times smaller and grey; signs.jpg, every move at half its warning, the phone's whole picture; numbers.md, what differs, measured."""
 import os, re, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -25,7 +25,7 @@ def cut(d, n):
     i = shot(d, n)
     if i is None: return Image.new('RGB', (CW, CH), (40, 30, 50))
     q = W[d].get(n); x = q['he'][0] if q else i.width / 2; y = q['he'][1] if q else i.height * .6
-    x0 = int(min(max(0, x - CW / 2), i.width - CW)); y0 = int(min(max(0, y - 285), i.height - CH)); return i.crop((x0, y0, x0 + CW, y0 + CH))
+    x0 = int(min(max(0, x - CW / 2), i.width - CW)); y0 = int(min(max(0, y - (330 if n[0] in '57' else 285)), i.height - CH)); return i.crop((x0, y0, x0 + CW, y0 + CH))
 # --- the eight
 L, G = 26, 6; rows = []
 for n, c, t, _ in M:
@@ -34,6 +34,8 @@ for n, c, t, _ in M:
     im.save(f'{out}/{n}.png', optimize=True); rows.append(im)
 sheet = Image.new('RGB', (rows[0].width, sum(r.height + 4 for r in rows)), (24, 20, 34)); y = 0
 for r in rows: sheet.paste(r, (0, y)); y += r.height + 4
+os.makedirs(f'{out}/whole', exist_ok=True)
+for n, *_ in M: shot(now, n).save(f'{out}/whole/{n}.jpg', quality=93)
 sheet.save(f'{out}/moments.png', optimize=True); sheet.convert('L').resize((sheet.width // 4, sheet.height // 4), Image.BOX).save(f'{out}/moments_small_grey.png')
 # --- the signs
 S = [('sign_swipe', 'The swipe: his tree is back, its shade falls first; the grass bows as far as it reaches'), ('sign_slam', 'The slam: he is in the air; the turf heaves and tears where he will come down'), ('sign_rush', 'The rush: he gathers himself; the grass lies down before him'), ('sign_hill', 'The hill: he draws himself in; the grass lies down the way he will roll'), ('sign_fury', 'The fury: he roars; the grass lies down the way he will run'), ('sign_uproot', "The uprooting: the tree over his head; its shade falls over the place, twigs first")]
