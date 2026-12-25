@@ -59,8 +59,8 @@ float shone(vec2 q, float high) {
 int lit(vec2 q, float n) {
 	// (from under the water only what stands beside him has some of his light; from over it: `gilt`)
 	int a = 0;
-	// (never on the stone, not on its rim, not in its cracks: the owner's word of 25 December, "I don't like that the glow from the eye shows through the platform")
-	if (stone.z > 0.0 && abs(q.x - stone.x) < stone.z + 4.0 && abs(q.y - stone.y) < stone.w + 4.0) return 0;
+	// (never on the stone, not on its rim, not on its wall, not in its cracks: the owner's word of 25 December, "I don't like that the glow from the eye shows through the platform")
+	if (stone.z > 0.0 && abs(q.x - stone.x) < stone.z + 4.0 && q.y - stone.y > -stone.w - 4.0 && q.y - stone.y < stone.w + wall + 2.0) return 0;
 	if (glow.w > 0.03) {
 		float e = glow.w - length((q - glow.xy) / vec2(150.0, 84.0)) + (n - 0.42) * 0.1;
 		a = max(a, e < 0.0 ? 0 : e < 0.3 ? 1 : e < 0.6 ? 2 : 3);

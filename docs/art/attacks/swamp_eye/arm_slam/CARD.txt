@@ -21,7 +21,7 @@ the beats the tool found: the wind-up begins at frame 0; TOP is frame 22 (the fr
   told, not judged: at TOP the weapon is -0.57 of its height behind his chest (away from the target); it is held at TOP 0 frames; in the strike the chest goes 0.94 toward the target; the wind-up is 22 frames
   told, not judged: a stop part-way through the wind-up, away from TOP: 3 frames (the warning is a pose and may hold; the checker judges whether the held pose is fully wound)
  PART 2, THE SHOW AND THE GAME'S ANSWER:
-  PASS               1.26  >= 0.75  smear or trail along the strike, of its height [film]
+  PASS               1.21  >= 0.75  smear or trail along the strike, of its height [film]
   PASS               2.11  >= 1.55  burst where it lands, of its height [film]
   PASS                0.1  >= 0.1   the hold at the hit, seconds [game]
   PASS                 11  >= 5     the screen's kick [game]
@@ -52,7 +52,7 @@ the beats the tool found: the wind-up begins at frame 0; TOP is frame 22 (the fr
   told, not judged: at TOP the weapon is 0.24 of its height behind his chest (away from the target); it is held at TOP 0 frames; in the strike the chest goes 1.13 toward the target; the wind-up is 22 frames
   told, not judged: a stop part-way through the wind-up, away from TOP: 2 frames (the warning is a pose and may hold; the checker judges whether the held pose is fully wound)
  PART 2, THE SHOW AND THE GAME'S ANSWER:
-  PASS               1.61  >= 0.75  smear or trail along the strike, of its height [film]
+  PASS               1.54  >= 0.75  smear or trail along the strike, of its height [film]
   PASS               1.87  >= 1.55  burst where it lands, of its height [film]
   PASS                0.1  >= 0.1   the hold at the hit, seconds [game]
   PASS                 11  >= 5     the screen's kick [game]
@@ -83,7 +83,7 @@ the beats the tool found: the wind-up begins at frame 0; TOP is frame 22 (the fr
   told, not judged: at TOP the weapon is -0.38 of its height behind his chest (away from the target); it is held at TOP 0 frames; in the strike the chest goes 0.87 toward the target; the wind-up is 22 frames
   told, not judged: a stop part-way through the wind-up, away from TOP: 4 frames (the warning is a pose and may hold; the checker judges whether the held pose is fully wound)
  PART 2, THE SHOW AND THE GAME'S ANSWER:
-  PASS                1.3  >= 0.75  smear or trail along the strike, of its height [film]
+  PASS               1.24  >= 0.75  smear or trail along the strike, of its height [film]
   PASS                  2  >= 1.55  burst where it lands, of its height [film]
   PASS                0.1  >= 0.1   the hold at the hit, seconds [game]
   PASS                 11  >= 5     the screen's kick [game]

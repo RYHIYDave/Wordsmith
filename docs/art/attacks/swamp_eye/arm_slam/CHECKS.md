@@ -9,7 +9,7 @@ three slams out of one film of the game, one from each side he comes from. PASS,
 | its fastest step | 0.79 | 1.14 | 0.81 | 0.46 |
 | the body with it | 2.20 | 2.41 | 2.17 | 0.24 |
 | the strike, pictures | 4 | 4 | 4 | 4 |
-| the blur behind it | 1.26 | 1.61 | 1.30 | 0.75 |
+| the blur behind it | 1.21 | 1.54 | 1.24 | 0.75 |
 | the burst where it lands | 2.11 | 1.87 | 2.00 | 1.55 |
 
 NOT CHECKED BY A SECOND PAIR OF EYES: this chat works alone at the owner's word, so whoever drew it also ran the card. The second look
@@ -41,7 +41,7 @@ root first and its tip last. The target: the hero (62 of the picture's dots tall
   (`tools/eye6/arm_force.py` on the tells of a film in which the hero stands still: `--react=9`).
 - The hold 0.1 s and the kick 11: `godot/scripts/act1/eye_feast_boss.gd` (`hold_for(0.1)`, `by2["armHit"]`). The hero thrown one tile, 20 game px:
   `eye_feast.gd` `_arm`; in the film he went 0.99 and 1.00 of a tile. He flashes as at every blow (`hero.gd` hurt).
-- The blur: the longest way a place of the arm goes in the 0.060 s it is drawn for. The burst: the setts that leap, measured on the film by hand.
+- The blur: the longest way a place of the arm goes in the time it is drawn for (0.060 s, shorter as it nears the stone). The burst: the setts that leap, measured on the film by hand.
 
 ## Water, stone and the obelisks (his word of 25 December: "be careful of the water and the platform clipping with the body and tentacles")
 

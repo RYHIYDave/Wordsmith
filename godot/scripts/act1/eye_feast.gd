@@ -534,7 +534,7 @@ func _till_post(turn: float) -> float:
 			continue
 		var off := wrapf(to_.angle() - float(mv["way"]) - atan2(bend(mv, minf(k, 1.0)), d), -PI, PI) * turn
 		if off > 0.0:
-			most = minf(most, maxf(0.0, off - asin(minf(1.0, (0.55 + lerpf(1.25, 0.25, minf(k, 1.0))) / d))))
+			most = minf(most, maxf(0.0, off - asin(minf(1.0, (0.85 + lerpf(1.25, 0.25, minf(k, 1.0))) / d))))
 	return most
 
 

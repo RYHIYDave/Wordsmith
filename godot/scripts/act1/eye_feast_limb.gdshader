@@ -142,7 +142,8 @@ void fragment() {
 	// (which way a piece of his skin is turned is told by the piece itself, not by the light on it: so his outline is his skin's own, and no saw)
 	float turn = (round_.x * dFdx(round_.y) - round_.y * dFdx(round_.x)) * dFdy(along) - (round_.x * dFdy(round_.y) - round_.y * dFdy(round_.x)) * dFdx(along);
 	turn *= (dFdx(seen.x) * dFdy(seen.y) - dFdy(seen.x) * dFdx(seen.y)) * (flip > 0.5 ? -1.0 : 1.0);
-	if (what > 0.25 ? dot(normalize(way), CAM) < 0.06 || face < -0.35 : turn > 0.0 && face < 0.35) discard;
+	// (where he bends so sharply that his far side folds over itself it would be turned to us: his light says that it is not)
+	if (what > 0.25 ? dot(normalize(way), CAM) < 0.06 || face < -0.35 : (turn > 0.0 && face < 0.35) || face < -0.30) discard;
 	if (edges > 0.5 && flip < 0.5 && behind(at)) discard;
 	int row = 0;
 	float off = 0.0, ao = 1.0;

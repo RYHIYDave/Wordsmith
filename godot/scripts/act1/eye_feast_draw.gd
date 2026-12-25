@@ -1159,7 +1159,7 @@ static func arm_foot(M: Dictionary) -> Array:
 	var way := Vector2.from_angle(float(M["way"]) + float(M.get("swept", 0.0)))
 	var r := Vector2((float(M["root"].x) - 8.5) * UNIT, (float(M["root"].y) - 5.5) * UNIT)
 	# (found to a hair: it goes sideways through the water while it rears and as it drags, and must not go in steps)
-	var free := func(x: float) -> bool: return absf(r.x - way.x * x) >= 398.0 or r.y - way.y * x <= -334.0
+	var free := func(x: float) -> bool: return absf(r.x - way.x * x) >= 398.0 or r.y - way.y * x <= -340.0
 	var more := _first(free, 150.0)
 	var foot := r - way * more
 	return [foot, more, _first(func(x: float) -> bool: return absf(foot.x + way.x * x) <= 320.0 and absf(foot.y + way.y * x) <= 207.0, 420.0)]
@@ -1327,9 +1327,15 @@ static func _beside(M: Dictionary) -> Vector2:
 	var r: Vector2 = M["root"]
 	var t: float = M["t"]
 	var k := sm(0.02, 0.44, t) * (1.0 - sm(float(M["end"]) + 0.05, float(M["end"]) + float(Feast.ARM["pull"]), t))
-	var o := Vector2(1.5 * signf(r.x - 8.5), -6.2 if r.y > 2.4 else 3.6)
+	# (on open water, clear of his arm, of its likeness in the water and of the wrecks that lie farther out)
+	var o := Vector2(1.5, -5.8) if r.y > 5.0 else Vector2(2.3, 6.2)
+	o.x *= signf(r.x - 8.5)
 	if r.y < 0.0 and r.x > -0.4 and r.x < 17.4:
-		o = Vector2(3.5 * (1.0 if r.x < 8.5 else -1.0), -1.1)
+		# (behind the stone: on the side his arm does not fall to, so that it never lies over him)
+		if not M.has("aside"):
+			var w := cos(float(M["way"]))
+			M["aside"] = -signf(w) if absf(w) > 0.12 else signf(r.x - 8.5)
+		o = Vector2(clampf(r.x + 3.6 * float(M["aside"]), -0.6, 17.6) - r.x, -1.1)
 	return (M.get("eye", r) as Vector2) + o * k
 
 
@@ -2042,8 +2048,10 @@ static func _strip(c: CanvasItem, J: PackedVector4Array, a: float) -> void:
 const BLUR := 0.060
 static func _swept(c: CanvasItem, M: Dictionary, t: float) -> void:
 	var past: Array = M.get("past", [])
-	if past.size() < 3 or t < float(Feast.ARM["up"]) + 0.05 or t >= float(Feast.ARM["hit"]):
+	if past.size() < 3 or t < float(Feast.ARM["up"]) + 0.05 or t > float(Feast.ARM["hit"]) - 0.020:
 		return
+	# (the nearer it is to the stone the shorter they are: at the last a torn fringe, no spikes)
+	var blur := BLUR * clampf((float(Feast.ARM["hit"]) - t) / 0.05, 0.24, 1.0)
 	# (where every edge of a stroke was, picture by picture; between two pictures its way is rounded)
 	const TONGUES := 24
 	const ALL := 3 * TONGUES
@@ -2070,16 +2078,19 @@ static func _swept(c: CanvasItem, M: Dictionary, t: float) -> void:
 	var stroke := func(n0: int, n1: int, u0: float, u1: float, col: Color, both: bool) -> void:
 		var from := at.size()
 		var long := 0.0
-		var far_: float = (place.call(n0, t) as Vector2).distance_to(place.call(n0, t - BLUR * u1))
+		var far_: float = (place.call(n0, t) as Vector2).distance_to(place.call(n0, t - blur * u1))
 		# (what of it lies already leaves nothing in the air: only what is still coming down)
-		if far_ < 80.0 or (place.call(n0, t) as Vector2).distance_to(place.call(n0, t - 0.016)) < 30.0:
+		if far_ < lerpf(34.0, 100.0, clampf((blur / BLUR - 0.3) / 0.7, 0.0, 1.0)) or (place.call(n0, t) as Vector2).distance_to(place.call(n0, t - 0.016)) < 30.0:
+			return
+		# (no wires: what is too narrow to be a stroke of paint is not drawn)
+		if (place.call(n0, t - blur * u0) as Vector2).distance_to(place.call(n1, t - blur * u0)) < (4.5 if both else 6.0):
 			return
 		var whole := lerpf(0.72, 0.34, clampf((far_ - 70.0) / 150.0, 0.0, 1.0))
 		for z in 10:
 			var x := z / 9.0
 			var u := lerpf(u0, u1, x)
-			var l: Vector2 = place.call(n0, t - BLUR * u)
-			var r: Vector2 = place.call(n1, t - BLUR * u)
+			var l: Vector2 = place.call(n0, t - blur * u)
+			var r: Vector2 = place.call(n1, t - blur * u)
 			var thin := 0.5 * pow(clampf((x - whole) / (1.0 - whole), 0.0, 1.0), 1.5)
 			if both:
 				thin = maxf(thin, 0.5 * pow(clampf((0.4 - x) / 0.4, 0.0, 1.0), 1.5))
