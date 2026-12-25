@@ -28,7 +28,9 @@ export const fbm = (x: number, y: number, z: number): number => noise(x, y, z) +
 export interface Dot { p: V3; n: V3; u: number; v: number; inside: boolean; x: number; y: number }
 /** What lies there: its stuff, how much lighter or darker its own drawing makes it (tones), its own light (1: the light does not matter), wet. Null: nothing (a hole). */
 export type Look = { s: string; o: number; own?: number; wet?: number; /** Laid in few hard steps, as heavy cloth is. */ hard?: boolean; /** Along a ridge: a thin wet light where the light falls on it. */ streak?: boolean; /** Fog: no seam in it, no edge round it. */ soft?: boolean } | null;
-interface Surface { name: string; piece: string; P: V3[]; N: V3[]; U: [number, number][]; T: [number, number, number][]; look: (d: Dot) => Look; hides: boolean }
+interface Surface { name: string; piece: string; P: V3[]; N: V3[]; U: [number, number][]; T: [number, number, number][]; look: (d: Dot) => Look; hides: boolean; dots?: readonly Given[] }
+/** A dot of a body another tool has shaped (a sculpt): where on the picture, where on the body, how its skin faces, what lies there, whether light reaches it. */
+export interface Given { x: number; y: number; p: V3; n: V3; look: Look; lit: boolean }
 
 export class Figure {
   readonly parts: Surface[] = [];
@@ -44,6 +46,8 @@ export class Figure {
     for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const k = j * w + i; T.push([k, k + 1, k + w + 1], [k, k + w + 1, k + w]); }
     this.parts.push({ name, piece, P, N, U, T, look, hides });
   }
+  /** A part given dot by dot. */
+  given(name: string, piece: string, dots: readonly Given[]): void { this.parts.push({ name, piece, P: [], N: [], U: [], T: [], look: () => null, hides: false, dots }); }
   /** A ball by its three half lengths; `out` how far a place of it stands out or in (1 as it is). */
   ball(name: string, piece: string, c: V3, ax: readonly [V3, V3, V3], look: (d: Dot) => Look, out: (q: V3) => number = () => 1, fine = 1): void {
     const s = Math.sign(dot(cross(ax[0], ax[1]), ax[2])) || 1;
@@ -64,11 +68,13 @@ export class Figure {
 }
 
 export interface Painted { w: number; h: number; ax: number; ay: number; d: Uint8Array; z: Float32Array; name: (string | null)[]; at: (p: V3) => readonly [number, number]; near: (p: V3) => number }
+/** The way the one light comes from, as a figure on `st` has it. */
+export const lightOf = (st: Stage): V3 => norm([0, 1, 2].map((i) => st.back[i][0] * -0.66 + st.back[i][1] * -0.6 + st.back[i][2] * 0.45) as unknown as V3);
 export interface Light { /** Its own fires: what they light, warm. */ fires?: { p: V3; r: number; k: number }[]; /** What of it is under this height is not seen (rising, sinking). */ floor?: number; rim: boolean }
 
 /** ALL OF IT, seen from the stage's side, lit and painted. */
 export function paintFigure(F: Figure, st: Stage, size: { w: number; h: number; ax: number; ay: number }, ink: (s: string, tone: number) => number, seamOf: number, L0: Light): Painted {
-  const { w, h } = size, N = w * h, zb = new Float32Array(N).fill(-Infinity), who = new Int16Array(N).fill(-1), looks: Look[] = new Array(N).fill(null), nrm: V3[] = new Array(N), pos: V3[] = new Array(N);
+  const { w, h } = size, N = w * h, zb = new Float32Array(N).fill(-Infinity), who = new Int16Array(N).fill(-1), looks: Look[] = new Array(N).fill(null), nrm: V3[] = new Array(N), pos: V3[] = new Array(N), dim = new Uint8Array(N);
   const back = (v: V3): V3 => norm([0, 1, 2].map((i) => st.back[i][0] * v[0] + st.back[i][1] * v[1] + st.back[i][2] * v[2]) as unknown as V3);
   const E = back([0, 0, 1]), L = back([-0.66, -0.6, 0.45]), half = norm(add(L, E));
   const fill = (A: readonly number[], B: readonly number[], C: readonly number[], W: number, H: number, dotAt: (x: number, y: number, a: number, b: number, c: number) => void): void => {
@@ -81,6 +87,7 @@ export function paintFigure(F: Figure, st: Stage, size: { w: number; h: number; 
   };
   const mixv = (A: V3, B: V3, C: V3, a: number, b: number, c: number): V3 => [A[0] * a + B[0] * b + C[0] * c, A[1] * a + B[1] * b + C[1] * c, A[2] * a + B[2] * b + C[2] * c];
   F.parts.forEach((s, m) => {
+    for (const g of s.dots ?? []) { const at = g.y * w + g.x, z = st.near(g.p); if (!g.look || g.x < 0 || g.y < 0 || g.x >= w || g.y >= h || z <= zb[at]) continue; zb[at] = z; who[at] = m; looks[at] = g.look; nrm[at] = g.n; pos[at] = g.p; dim[at] = g.lit ? 0 : 1; }
     const Q = s.P.map((p) => { const q = st.at(p); return [q[0], q[1], st.near(p)]; });
     for (const [i, j, k] of s.T) fill(Q[i], Q[j], Q[k], w, h, (x, y, a, b, c) => {
       const z = Q[i][2] * a + Q[j][2] * b + Q[k][2] * c, at = y * w + x;
@@ -92,7 +99,7 @@ export function paintFigure(F: Figure, st: Stage, size: { w: number; h: number; 
       if (inside) n = mul(n, -1);
       const l = s.look({ p, n, u: s.U[i][0] * a + s.U[j][0] * b + s.U[k][0] * c, v: s.U[i][1] * a + s.U[j][1] * b + s.U[k][1] * c, inside, x, y });
       if (!l) return;
-      zb[at] = z; who[at] = m; looks[at] = l; nrm[at] = n; pos[at] = p;
+      zb[at] = z; who[at] = m; looks[at] = l; nrm[at] = n; pos[at] = p; dim[at] = 0;
     });
   });
   // WHAT STANDS IN THE LIGHT: the same surfaces as the light sees them
@@ -103,7 +110,7 @@ export function paintFigure(F: Figure, st: Stage, size: { w: number; h: number; 
     const k = y * w + x;
     if (who[k] < 0) continue;
     const n = nrm[k], q = toL(add(pos[k], mul(n, 0.5)));
-    let lit = Math.max(0, dot(n, L));
+    let lit = dim[k] ? 0 : Math.max(0, dot(n, L));
     if (lit > 0) { const X0 = Math.round(q[0] - 0.5), Y0 = Math.round(q[1] - 0.5); if (X0 >= 0 && Y0 >= 0 && X0 < SW && Y0 < SW && sm[Y0 * SW + X0] > q[2] + 1.0) lit = 0; }
     // (how hollow: what stands up round it nearer the eye)
     let ao = 0, m = 0;

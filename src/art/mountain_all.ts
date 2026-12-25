@@ -15,3 +15,5 @@ export const LOOKS: Record<string, Entry[][]> = {
   vulture: [look({}), look({ plume: ['#120f28', '#221f40', '#3a3a58', '#58586e', '#7e7c82', '#aca496', '#e0d4b4'], quill: ['#0e0c22', '#181632', '#28284a', '#3e4060', '#5a5c76', '#868690', '#c0b8a8'] }, ['feather']), look({ plume: ['#180c26', '#321832', '#50283a', '#70383e', '#925046', '#ba7c5c', '#e6bc90'], quill: ['#100c22', '#201432', '#36203c', '#502e42', '#6c3e48', '#946050', '#c8987a'] })],
   devil: [look({}), look({ sand: ['#381a34', '#62343e', '#985a44', '#c48858', '#e6b884', '#f8dcb4', '#fff8e6'] }, ['stream']), look({ sand: ['#321a2c', '#60382e', '#965c30', '#c48c3c', '#e6bc68', '#f8e2a4', '#fffadc'] }, ['stream'])],
 };
+/** From how many sides each is painted: the wolf from its four, as the one the game shows (wolf4). */
+export const sidesOf = (who: string): 4 | 8 => (who === 'wolf' ? 4 : 8);
