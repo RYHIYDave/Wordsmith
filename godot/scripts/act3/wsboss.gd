@@ -185,6 +185,11 @@ static func orb_swell(u: float, sw := -1.0) -> float:
 	return clampf((u - (float(B["life"]) - s)) / s, 0.0, 1.0)
 
 
+## How far his stomp's rings roll: today's, or (anew) as far as the hero stood when it reared up, and a little more.
+func stomp_reach(m) -> float:
+	return maxf(sz(m, "stomp", "reach", float(TU("stomp")["reach"])), float(a1.get("rr", 0.0)) if AR.on() else 0.0)
+
+
 ## The hammer's shadow: where it will come down.
 func hammer_at(m) -> Vector2:
 	return Vector2(float(a1.get("hx", m.world.x)), float(a1.get("hy", m.world.y)))
@@ -427,6 +432,8 @@ func start(m, a: Dictionary, hero) -> void:
 			a1["hy"] = hero.world.y
 			if AR.on():
 				_pulled_off(m)
+		"stomp":
+			a1["rr"] = minf(dh - float(TU("stomp")["foot"]) + float(AR.STOMP_FAR["past"]), float(AR.STOMP_FAR["most"]))
 		"lightning", "poison", "flame":
 			a1["cx"] = hero.world.x
 			a1["cy"] = hero.world.y
@@ -696,6 +703,8 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			# (BY HIS PROFILE, his switch on: the rings rolling as far as his entry's "stomp.reach", `rr`, and as wide, "stomp.band",
 			# `rb`; else today's)
 			_sized(m, rq, "stomp", "reach", float(TU("stomp")["reach"]), "rr")
+			if AR.on():
+				rq["rr"] = stomp_reach(m)
 			_sized(m, rq, "stomp", "band", float(TU("stomp")["band"]), "rb")
 			peril(m, "wsboss:rings", foot, rq)
 		"wsboss:power":

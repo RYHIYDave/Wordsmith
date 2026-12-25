@@ -10,7 +10,11 @@ const HEAT := [Color("#5a1238"), Color("#b01c5c"), Color("#ff4f8a"), Color("#ff9
 ## THE LAST HALL PAINTED ANEW moves its own flags (last_hall.gd): it is there, and what is asked of it this picture. Everything in tiles from the hall's middle.
 static var hall = null
 static var asked := -99
-static var lists := {"waves": [], "bowls": [], "seams": [], "seams2": [], "tiles": []}
+static var lists := {"waves": [], "bowls": [], "seams": [], "seams2": [], "tiles": [], "signs": [], "signs2": []}
+## THE SIGNS (last_hall.gd SIGNS): where a blow of his will fall, all of that place and nothing more. The rot's map and the snow's field are asked apart: [the map, how it lies, how far it has come, how near the
+## blow is], [the way it goes and its spared side, where the strip begins, how strongly, how far its tail has gone].
+static var rot := []
+static var snow := []
 ## (the colour a joint shines in)
 const OF := {"pink": 0.0, "power": 0.0, "fire": 1.0, "frost": 2.0, "lightning": 3.0, "poison": 4.0, "ash": 10.0, "rime": 11.0}
 const FLAGS := [[16, 15.5251], [21, 3.5462], [26, 11.3961], [31, 12.5413], [36, 13.8229], [41, 12.7913], [46, 15.1145]]
@@ -29,10 +33,70 @@ static func inside(q: Vector2, r := 7.95) -> bool:
 static func _ask(list: String, v: Vector4) -> void:
 	var f := Engine.get_process_frames()
 	if f != asked:
-		asked = f
-		for k in lists:
-			lists[k] = []
+		_anew(f)
 	lists[list].append(v)
+
+
+static func _anew(f: int) -> void:
+	asked = f
+	rot = []
+	snow = []
+	for k in lists:
+		lists[k] = []
+
+
+## HIS SIGN on the stones, `k` how near the blow is (0 to 1: faint, clear, and in the last quarter burning); `of` whose word.
+static func _sign(a: Vector2, zw: Vector2, r: float, k: float, of: String, shape: float) -> void:
+	if k <= 0.0 or r <= 0.05 or not own():
+		return
+	_ask("signs", Vector4(a.x - 12.0, a.y - 12.0, zw.x, zw.y))
+	lists["signs2"].append(Vector4(r, minf(k, 1.0), OF[of], shape))
+
+
+## A round `r` tiles wide about `at`.
+static func round_(at: Vector2, r: float, k: float, of := "pink") -> void:
+	_sign(at, at - MID, r, k, of, 0.0)
+
+
+## All that is no further than `r` from the way `a` to `b`, its ends round.
+static func way(a: Vector2, b: Vector2, r: float, k: float, of := "pink") -> void:
+	_sign(a, b - MID, r, k, of, 0.0)
+
+
+## A lane from `a` to `b`, `half` to either side, its ends straight.
+static func lane(a: Vector2, b: Vector2, half: float, k: float, of := "pink") -> void:
+	_sign(a, b - MID, half, k, of, 1.0)
+
+
+## The piece of a round before him, `half` radians to either side of `f`, and all of it within 1.2 tiles.
+static func piece(at: Vector2, f: Vector2, half: float, r: float, k: float, of := "pink") -> void:
+	_sign(at, f.normalized() * half, r, k, of, 2.0)
+
+
+## All between `inner` and `r` tiles from `at`.
+static func about(at: Vector2, inner: float, r: float, k: float, of := "pink") -> void:
+	_sign(at, Vector2(inner, 0.0), r, k, of, 3.0)
+
+
+## The edge alone of a place that is SAFE, gold.
+static func safe(at: Vector2, r: float, k: float) -> void:
+	_sign(at, Vector2.ZERO, r, k, "fire", 4.0)
+
+
+## Where the rot will heave: `map` (how far from its root each place is, 0 to 1; white none), laid from `at` the way `f`, `x0`, `y0`, `w` its own room in tiles; `u` how far it has come.
+static func rotten(map: Texture2D, at: Vector2, f: Vector2, box: Vector4, u: float, k: float) -> void:
+	var n := Engine.get_process_frames()
+	if n != asked:
+		_anew(n)
+	rot = [map, Vector4(at.x - 12.0, at.y - 12.0, f.x, f.y), box, Vector2(u, k)]
+
+
+## THE SNOW'S FIELD, as he picked it (13 Nov 2026): the whole floor in the ground warnings' own pink, all but the strip.
+static func snowed(f: Vector2, side: Vector2, edge: float, k: float, tail: float) -> void:
+	var n := Engine.get_process_frames()
+	if n != asked:
+		_anew(n)
+	snow = [Vector4(f.x, f.y, side.x, side.y), Vector3(edge, k, tail)]
 
 
 ## The flags jump as a ring `r` tiles out from `at` goes under them; `s` how strongly.
@@ -129,6 +193,29 @@ static func along(a: Vector2, b: Vector2) -> PackedVector2Array:
 		for j in n:
 			out.append(p.lerp(to, (j + 1.0) / n))
 	return out
+
+
+## Whether a sign of this picture lies over `q` (its edge `pad` wider), nearer than `k` to its blow: the shader's own sums, for a check's hero who reads them.
+static func marked(q: Vector2, pad := 0.3, k := 0.0) -> bool:
+	var f := q - MID
+	for i in lists["signs"].size():
+		var s: Vector4 = lists["signs"][i]
+		var z: Vector4 = lists["signs2"][i]
+		if z.y < k:
+			continue
+		var e := f - Vector2(s.x, s.y)
+		var b := Vector2(s.z, s.w) - Vector2(s.x, s.y)
+		var d := 9.0
+		match int(z.w):
+			0: d = f.distance_to(Geometry2D.get_closest_point_to_segment(f, Vector2(s.x, s.y), Vector2(s.z, s.w))) - z.x if b.length() > 0.001 else e.length() - z.x
+			1:
+				var L := maxf(b.length(), 0.001)
+				d = maxf(absf(e.cross(b / L)) - z.x, maxf(-e.dot(b / L), e.dot(b / L) - L))
+			2: d = maxf(e.length() - z.x, minf(e.length() - 1.2, e.length() * sin(clampf(absf(Vector2(s.z, s.w).angle_to(e)) - Vector2(s.z, s.w).length(), -1.5, 1.5))))
+			3: d = maxf(e.length() - z.x, s.z - e.length())
+		if d < pad:
+			return true
+	return not snow.is_empty() and f.dot(Vector2((snow[0] as Vector4).z, (snow[0] as Vector4).w)) < (snow[1] as Vector3).x + pad
 
 
 static func _at(p: Vector2) -> Vector2:

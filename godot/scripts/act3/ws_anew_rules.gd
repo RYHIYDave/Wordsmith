@@ -37,7 +37,10 @@ const WIDE := 1.6
 const GORE_HALF := 1.05
 const SNAP := 1.05
 ## Eruption: the splits (degrees off his way to the hero); the second lot shows `again` seconds after the slam, at where the hero runs to by then, and blows `after` the first; each split's vents, tiles from him.
-const ERUPT := {"fans": [-36.0, 0.0, 36.0], "again": 0.7, "after": 0.95, "from": 1.0, "step": 1.05, "vents": 5, "blow": 0.62, "every": 0.17}
+## (seven vents to a split, five till 25 December: it runs on to the curb, so who stands seven tiles off stands on it too)
+const ERUPT := {"fans": [-36.0, 0.0, 36.0], "again": 0.7, "after": 0.95, "from": 1.0, "step": 1.05, "vents": 7, "blow": 0.62, "every": 0.17}
+## The boar's stomp from afar: its three rings roll out this much further than where the hero stands, never less far than today's and never further than so many tiles.
+const STOMP_FAR := {"past": 0.5, "most": 7.6}
 ## Contagion spreads so much quicker (its steps shorter).
 const SICK := 0.78
 ## (what comes of a meld lasts so much longer than today's: the next waits for it)

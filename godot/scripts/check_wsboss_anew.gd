@@ -6,6 +6,7 @@
 ##   `--what=new`    the new look of every move, six moments each (wsbossanew=1); `--pose=` as above
 ##   `--what=ailing` burning, poisoned and chilled, each once: WSAILS lines
 ##   `--what=sides`  the eight sides he is seen from, in the game: his stand's pictures, none cut, none missing; what is held in memory
+##   `--what=signs`  every sign of his measured against what it warns of (check_wsboss_signs.gd)
 ##   `--what=fight`  his entrance and a played fight to his death, one run (check_wsboss_anew_film.gd)
 extends RefCounted
 
@@ -68,7 +69,10 @@ func run(main, hero, d: String) -> void:
 	dir = d
 	if M._arg("what") == "fight":
 		await M._wait(0.4)
-		await load("res://scripts/check_wsboss_anew_film.gd").new().fight(M, h, d)
+		await load("res://scripts/check_wsboss_far.gd" if M._arg("film").begins_with("far") else "res://scripts/check_wsboss_anew_film.gd").new().fight(M, h, d)
+		return
+	if M._arg("what") == "signs":
+		await load("res://scripts/check_wsboss_signs.gd").new().run(M, h, d)
 		return
 	seed(7)
 	await M._wait(0.4)

@@ -15,6 +15,8 @@ const FILMS := {
 	"words": [["power!", "flame!", "frost", "charge!", "lightning!", "poison", "charge!"], [], 0.96],
 	"melds": [[], ["eruption", "contagion", "scald!", "avalanche", "wildfire"], 0.53],
 }
+## (films a check that stands on this one brings with it)
+static var FILMS_MORE := {}
 static var SADDLE: Array = []
 static var MELDS: Array = []
 var _lead := ""
@@ -92,7 +94,7 @@ func _trial(cls: String, f: int) -> void:
 				_b = x
 	if M._touch != null:
 		M._touch.set_process(false)
-	if M._arg("film") == "casts":
+	if M._arg("film") in ["casts", "farcasts"]:
 		return
 	_from = Engine.get_frames_drawn()
 	print("WSFIGHT FROM %d" % _from)
@@ -629,7 +631,7 @@ func _cast() -> void:
 	if foot and _b.h2.in_saddle():
 		A["foot"] = 1
 	_b.life = _b.max_life * (0.4 if foot else 0.9)
-	if M._arg("kite") != "":
+	if M._arg("kite") != "" and M._arg("film") == "casts":
 		# (one who strikes from afar and never comes near)
 		(func():
 			var off: Vector2 = h.world - _b.world
@@ -721,14 +723,14 @@ func fight(main, hero, d: String) -> void:
 	h = hero
 	dir = d
 	kind = "wsboss"
-	if M._arg("film") == "casts":
+	if M._arg("film") in ["casts", "farcasts"]:
 		await casts()
 		return
 	if M._arg("film") == "still":
 		await still()
 		return
 	before_fight = _here
-	var F: Array = FILMS[M._arg("film") if M._arg("film") != "" else "fight"]
+	var F: Array = FILMS_MORE[M._arg("film")] if FILMS_MORE.has(M._arg("film")) else FILMS[M._arg("film") if M._arg("film") != "" else "fight"]
 	SADDLE = F[0]
 	MELDS = F[1]
 	if M._arg("soundlog") != "":

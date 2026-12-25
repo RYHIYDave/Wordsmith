@@ -448,6 +448,9 @@ static func _meld(P, p: Dictionary, dt: float, id: String) -> void:
 			var G: Dictionary = lay.get("grid", {})
 			if G.is_empty():
 				return
+			# (anew: flag by flag, as it is seen to fall sick)
+			if AR.on():
+				h = preload("res://scripts/act3/ws_anew_floor.gd").flag(h)
 			var i := floori((h.x - float(G["x0"])) / float(G["size"]))
 			var j := floori((h.y - float(G["y0"])) / float(G["size"]))
 			var n := int(G["n"])

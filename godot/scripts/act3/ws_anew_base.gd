@@ -87,8 +87,9 @@ float age(vec4 c) { return now - texture(when, (c.xy - grid.xy) / grid.z).r; }
 float swell(float u, float d) { return u < 0.0 || u > lasts + 0.25 ? 0.0 : 5.0 * smoothstep(0.0, 0.12, u) * (1.0 - smoothstep(lasts, lasts + 0.25, u)) * (0.45 + 0.55 * smoothstep(0.0, 0.26, d)); }
 void fragment() { vec2 a0 = floor(at); vec2 f = floor_at(); if (off()) discard; vec4 c = cell(f); float u = age(c); float front = 0.0;
 	for (int i = 11; i >= 0; i--) { vec2 b = a0 + vec2(0.0, float(i)); vec2 g = vec2(b.x / 32.0 + (b.y - 384.0) / 16.0, (b.y - 384.0) / 16.0 - b.x / 32.0) * 0.5; if (length(g) > 8.05) continue; vec4 cc = cell(g); float uu = age(cc); float z = swell(uu, cc.z); if (z < float(i) - 0.5) continue; f = g; c = cc; u = uu; front = i > 0 || z < 1.0 ? (z - float(i) < 1.0 ? 0.0 : 0.0) : 1.0; if (i == 0 && z > 1.5 && cc.z < 0.16) front = 1.0; break; }
-	if (u < -0.40 || u > lasts + 2.4) discard; float num = c.w; vec2 e = f - c.xy; float joint = c.z;
-	if (u < 0.0) { float w = 1.0 + u / 0.40; if (joint < 0.05) COLOR = vec4(u > -0.12 ? vec3(0.86, 1.0, 0.52) : vec3(1.0, 0.52, 0.66), 0.95 * left); else COLOR = vec4(u > -0.12 ? vec3(1.0, 0.44, 0.52) : vec3(0.86, 0.20, 0.44), (0.12 + 0.42 * w) * left); }
+	if (u < -0.70 || u > lasts + 2.4) discard; float num = c.w; vec2 e = f - c.xy; float joint = c.z;
+	// (WHERE IT WILL BE in a moment: pink on the flag, stronger and stronger, its joints lit; in the last quarter it burns, gold in its joints)
+	if (u < 0.0) { float w = 1.0 + u / 0.70; bool hot = w > 0.75; if (joint < 0.05) COLOR = vec4(hot ? vec3(1.0, 0.90, 0.56) : vec3(1.0, 0.42, 0.60), (0.35 + 0.65 * w) * left); else COLOR = vec4(hot ? vec3(1.0, 0.50, 0.56) : vec3(0.92, 0.22, 0.46), (hot ? 0.80 : 0.16 + 0.60 * w) * left); }
 	else if (u < lasts + 0.12) { vec3 col; vec2 sc = vec2(e.x - e.y, e.x + e.y); float lit = 0.5 - 0.55 * sc.x - 0.75 * sc.y;
 		// (THE STONE ITSELF SHINES, lit from inside: acid green, brightest in its middle, its joints dark)
 		float glow = joint / 0.30 + 0.16 * (fract(num * 0.377) - 0.5) + 0.12 * sin(TIME * 6.0 + num * 2.1); col = glow > 0.86 ? vec3(0.89, 1.0, 0.44) : glow > 0.46 ? vec3(0.66, 0.96, 0.22) : vec3(0.43, 0.80, 0.14);

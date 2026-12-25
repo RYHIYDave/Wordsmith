@@ -184,7 +184,9 @@ static func ground(P, p: Dictionary) -> void:
 		"meteor":
 			if t < 0.0:
 				var k := c01(1.0 + t / 0.45)
-				AF.tile(w, k, "fire")
+				# (one thrown at him is put down where he will be only as its sign shows)
+				if int(p.get("aim", 0)) != 1:
+					AF.round_(w, float(p.get("mr", WS.TU("flame")["reach"])), 1.0 + t / _lead(p), "fire")
 				_old(g, K.shards(p, "w", o, 34.0, w.x + w.y * 2.0), K.FIRE, 0.9, k * k, k)
 			else:
 				var f := c01((float(p["dur"]) - t) / 1.2)
@@ -212,7 +214,7 @@ static func ground(P, p: Dictionary) -> void:
 				var zo := K.at(Vector2(z["x"], z["y"]))
 				# (where it will strike the stones begin to shine; and a burnt fork stays on them)
 				if u < 1.0:
-					AF.seam(Vector2(z["x"], z["y"]), Vector2(z["x"], z["y"]), 0.95, 0.35 + 0.75 * u, "lightning")
+					AF.round_(Vector2(z["x"], z["y"]), float(p.get("zr", AR.BALL["zap"])), 0.3 + 0.7 * u, "lightning")
 					_old(g, K.shards(z, "c", zo, 34.0, float(z["x"]) * 5.0), K.BOLT, 0.8, u)
 				else:
 					var since := t - float(z["at"])
@@ -220,10 +222,23 @@ static func ground(P, p: Dictionary) -> void:
 					for c in [] if AF.own() else K.fork(z, "f", zo, 92.0, float(z["x"]) * 5.0 + float(z["y"])):
 						g.fissure(c, 9.0, K.BOLT, c01(1.0 - since / 0.5), 1.0, c01((2.2 - since) / 0.8))
 			var sw := WS.orb_swell(t, float(p.get("bs", -1.0)))
+			# (the round it will burst over goes along under it, a second and a half before it does)
+			var left := float(WS.TU("bolt")["life"]) - t
+			if left > 0.0 and left < 1.5:
+				AF.round_(w, float(p.get("br", WS.TU("bolt")["burst"]["reach"])), 1.0 - left / 1.5, "lightning")
 			if sw > 0.0 and t < float(WS.TU("bolt")["life"]) + 0.5:
-				AF.seam(w, w, float(p.get("br", WS.TU("bolt")["burst"]["reach"])) * sw, 0.3 + 0.8 * sw, "lightning")
+				if left <= 0.0:
+					AF.seam(w, w, float(p.get("br", WS.TU("bolt")["burst"]["reach"])), 1.1 * c01(1.0 + left / 0.5), "lightning")
 				AF.bowl(w, 1.5, t - float(WS.TU("bolt")["life"]), 1.2)
 				_old(g, K.shards(p, "b", o, float(p.get("br", WS.TU("bolt")["burst"]["reach"])) * 40.0, 7.0), K.BOLT, 1.0, sw, c01((float(WS.TU("bolt")["life"]) + 0.5 - t) / 0.4))
+		"trap":
+			# (how near one may come to his stone; and, trodden on, how far its cloud will stand)
+			if t > 0.0:
+				var sp := float(p["a"])
+				if sp == 0.0:
+					AF.round_(w, AR.SNAP, 0.17 * c01(t / float(WS.A("SPORE")["sprout"])) * c01((float(p["dur"]) - 1.0 - t) / 0.3), "poison")
+				elif t - sp < float(WS.TU("spore")["swell"]) + float(WS.TU("spore")["long"]):
+					AF.round_(w, float(WS.TU("spore")["cloud"]["r"]), minf(1.0, 0.5 + 0.5 * (t - sp) / float(WS.TU("spore")["swell"])) if t - sp < float(WS.TU("spore")["swell"]) else 0.6, "poison")
 		"slamring":
 			AF.bowl(w, 1.9, t)
 			AF.heave(P, w, WM.slam_ring_at(t), c01(1.0 - 0.7 * t / float(p["dur"])))
@@ -233,7 +248,7 @@ static func ground(P, p: Dictionary) -> void:
 			AF.heave(P, w, 0.4 + float(WS.A("FALL")["ring"]["reach"]) * (1.0 - pow(1.0 - c01(t / float(p["dur"])), 2.0)), 1.0 - c01(t / float(p["dur"])))
 			if name == "fallring":
 				_old(g, K.shards(p, "c", o, 110.0, 6.0), K.FIRE, 1.0 - t / float(p["dur"]), c01(t / 0.1), c01((float(p["dur"]) - t) / 0.3))
-		"eruption", "thunder", "avalanche", "contagion", "scald", "blight", "hailstorm", "fumes", "wildfire":
+		"eruption", "thunder", "avalanche", "contagion", "scald", "blight", "hailstorm", "fumes", "wildfire", "frostbite":
 			_meld_ground(P, g, p, name, t, o)
 	g.flush(P)
 
@@ -251,7 +266,13 @@ static func _moves_ground(P, g, p: Dictionary) -> void:
 		"charge":
 			# (two splits run out along the way it will come; they follow till it has its mind made up, and then they burn)
 			var hit := float(WS.A("CHARGE_STRIKE")[1])
-			if t > 0.12 and t < hit + 0.5:
+			# (THE LANE, all that the boar runs over, from its haunches to where it comes to stand; what it has run over is let go)
+			var sk := float(WS.A("CHARGE_SKID")[1])
+			if t < sk:
+				var o0 := Vector2(float(a.get("x0", m.world.x)), float(a.get("y0", m.world.y)))
+				var back: Vector2 = o0 if t < float(WS.A("CHARGE_STRIKE")[0]) else m.world
+				AF.lane(back - f * 1.4, o0 + f * (WS.carried(sk, float(a.get("scale", 1.0))) + 1.9), WS.sz(m, "charge", "half", AR.WIDE), t / float(WS.A("CHARGE_STRIKE")[0]))
+			if not AF.own() and t > 0.12 and t < hit + 0.5:
 				var from := Vector2(float(a.get("x0", m.world.x)), float(a.get("y0", m.world.y)))
 				var half := WS.sz(m, "charge", "half", AR.WIDE)
 				var lock := t >= float(AR.LOCK["charge"])
@@ -262,19 +283,29 @@ static func _moves_ground(P, g, p: Dictionary) -> void:
 					g.fissure(K.rift(o, o + f * maxf(1.0, float(a.get("lane", 6.0)) - 0.4), 11.0 + s), 9.0, K.FIRE, 1.0 if lock else 0.4 + 0.15 * sin(t * 40.0), k, c01((hit + 0.5 - t) / 0.4))
 		"gore":
 			var hit := float(WS.A("GORE")["hit"])
-			if t > 0.16 and t < hit + 0.3:
+			if t < hit + 0.04:
+				AF.piece(m.world, f, AR.GORE_HALF, WS.sz(m, "gore", "reach", float(WS.TU("gore")["reach"])), t / hit)
+			if not AF.own() and t > 0.16 and t < hit + 0.3:
 				var r := WS.sz(m, "gore", "reach", float(WS.TU("gore")["reach"]))
 				AF.seam(m.world + f * 0.9, m.world + f * (0.3 + r), 0.95 * c01((t - 0.1) / 0.3), (0.35 + 0.7 * c01((t - 0.16) / (hit - 0.2))) * c01((hit + 0.3 - t) / 0.3))
 				_old(g, K.shards(p, "gore", K.at(m.world + f * (0.6 + r * 0.5)), r * 27.0, 30.0), K.FIRE, 0.75, c01((t - 0.16) / (hit - 0.2)), c01((hit + 0.3 - t) / 0.3))
 		"stomp":
 			var hit := float(WS.A("STOMP")["hit"])
-			if t > 0.2 and t < hit:
+			if t < hit:
+				AF.round_(m.world + f * float(WS.TU("stomp")["foot"]), m.h2.stomp_reach(m) + WS.sz(m, "stomp", "band", float(WS.TU("stomp")["band"])), t / hit)
+			if not AF.own() and t > 0.2 and t < hit:
 				var at: Vector2 = m.world + f * float(WS.TU("stomp")["foot"])
 				AF.seam(at, at, WS.sz(m, "stomp", "reach", float(WS.TU("stomp")["reach"])) * c01((t - 0.15) / (hit - 0.25)), 0.35 + 0.7 * c01((t - 0.2) / (hit - 0.2)))
 				_old(g, K.shards(p, "stomp", K.at(at), WS.sz(m, "stomp", "reach", float(WS.TU("stomp")["reach"])) * 45.0, 50.0), K.FIRE, 0.6, pow(c01((t - 0.2) / (hit - 0.2)), 1.5), 0.9)
 		"power":
 			var hm: Vector2 = m.h2.hammer_at(m)
+			# (the round it comes down on goes with its shadow, from one blow to the next)
+			var was := float(WS.A("POWER")["cast"])
 			for s in WS.D()["slams"]:
+				if t > was and t <= float(s):
+					AF.round_(hm, WS.sz(m, "power", "reach", float(WS.TU("power")["reach"])), 0.12 + 0.88 * (t - was) / (float(s) - was), "power")
+				was = float(s) + 0.2
+			for s in ([] if AF.own() else WS.D()["slams"]):
 				var u := (t - (float(s) - 0.42)) / 0.42
 				if u > 0.0 and u < 1.0:
 					AF.seam(hm, hm, WS.sz(m, "power", "reach", float(WS.TU("power")["reach"])) * minf(1.0, 0.4 + u), 0.35 + 0.75 * u, "fire")
@@ -283,11 +314,21 @@ static func _moves_ground(P, g, p: Dictionary) -> void:
 			var v := t - float(WS.A("DEATH")["burst"])
 			if v > 0.0 and v < 1.3:
 				AF.wave(m.world, RING_OUT * v, 1.0)
+		"meld":
+			# (FROSTBITE: while its words hang one sees already where the gale will not reach: the round about him, its edge gold; all the rest of the floor grows cold. Whoever strikes from afar has the time to run in)
+			if m.h2.meld_of() == "frostbite" and t > float(AR.MELD["its"][1]) - 0.3:
+				_calm(m.world, (t - float(AR.MELD["its"][1]) + 0.3) / (float(AR.MELD["slam"]) + float(WS.A("FROSTBITE")["gale"][0]) - float(AR.MELD["its"][1]) + 0.3))
 		"frost":
 			# (the cold runs ahead of the ice: five hairs of it, and the stones between go white)
 			var F: Dictionary = WS.A("FROST")
 			var hit := float(F["hit"])
-			if t > 0.18 and t < hit + 0.7:
+			if t < hit:
+				# (all five lines of it, as wide as the ice strikes)
+				var s0: Vector2 = m.world + f * float(WS.D()["ice"]["from"])
+				for i in int(F["lines"]):
+					var q := f.rotated(deg_to_rad(float(F["fan"])) * (float(i) / (float(F["lines"]) - 1.0) - 0.5))
+					AF.way(s0 + q * 0.6, s0 + q * (0.6 + (float(F["steps"]) - 1.0) * float(F["step"])), WS.sz(m, "frost", "reach", float(WS.TU("frost")["reach"])) + 0.25, t / hit, "frost")
+			if not AF.own() and t > 0.18 and t < hit + 0.7:
 				var from: Vector2 = m.world + f * float(WS.D()["ice"]["from"])
 				var reach := 0.9 + (float(F["steps"]) - 1.0) * float(F["step"])
 				var lock := t >= float(AR.LOCK["frost"])
@@ -303,6 +344,42 @@ static func _moves_ground(P, g, p: Dictionary) -> void:
 				for i in 3:
 					var far: float = reach * [0.2, 0.5, 0.82][i]
 					_old(g, K.shards(p, "frost%d" % i, K.at(from + f * far), 45.0 * maxf(1.0, far * sin(deg_to_rad(float(F["fan"])) * 0.5) + 0.35), 90.0 + i), K.FROST, 0.9 if lock else 0.45, c01((t - 0.18) / (hit - 0.3) * 2.2 - 0.55 * i), c01((hit + 0.7 - t) / 0.4))
+
+
+## How long before it lands a stone's sign shows.
+static func _lead(p: Dictionary) -> float:
+	return float(AR.STONES["lead"]) if int(p.get("aim", 0)) != 0 else 1.0
+
+
+## Frostbite's: the whole floor but the calm round him, `k` how near the gale is.
+static func _calm(w: Vector2, k: float) -> void:
+	var E := float(WS.TU2("frostbite")["eye"])
+	AF.about(w, E, 24.0, k, "frost")
+	AF.safe(w, E, c01(k * 1.6))
+
+
+## The rot's own map, made once: how far from its root each place is (0 to 1), a byte a dot, half as fine as his rules have it; and its room in tiles.
+static var _rot_map: ImageTexture = null
+static func rot_map() -> ImageTexture:
+	if _rot_map == null:
+		var F: Dictionary = WS.A("BLIGHT_FIELD")
+		var n := int(F["w"])
+		var h := int(F["h"])
+		var L: Array = F["at"]
+		var far := float(F["far"])
+		var b := PackedByteArray()
+		b.resize((n / 2) * (h / 2))
+		for j in h / 2:
+			for i in n / 2:
+				var d := float(L[j * 2 * n + i * 2])
+				b[j * (n / 2) + i] = 255 if d < 0.0 else mini(252, int(d / far * 252.0))
+		_rot_map = ImageTexture.create_from_image(Image.create_from_data(n / 2, h / 2, false, Image.FORMAT_L8, b))
+	return _rot_map
+
+
+static func _rot_box() -> Vector4:
+	var F: Dictionary = WS.A("BLIGHT_FIELD")
+	return Vector4(float(F["x0"]), float(F["y0"]), float(F["w"]), float(F["h"])) / WS.tile()
 
 
 static func _meld_ground(P, g, p: Dictionary, name: String, t: float, o: Vector2) -> void:
@@ -332,6 +409,9 @@ static func _meld_ground(P, g, p: Dictionary, name: String, t: float, o: Vector2
 				g.fissure(cuts[k], 15.0, K.FIRE, end, c01((t - from) / 0.42), minf(end, c01((shut - t) / 0.35)))
 			for v in spots:
 				var u := t - float(v["t"])
+				var begun: float = float(AR.ERUPT["again"]) if float(v["k"]) >= 30.0 else 0.0
+				if u < 0.0:
+					AF.round_(Vector2(v["x"], v["y"]), float(WS.TU2("eruption")["reach"]), (t - begun) / maxf(0.1, float(v["t"]) - begun), "fire")
 				AF.bowl(Vector2(v["x"], v["y"]), 0.85, u, 1.0)
 				# (molten in its joints till it is cold)
 				if u > 0.0:
@@ -339,6 +419,10 @@ static func _meld_ground(P, g, p: Dictionary, name: String, t: float, o: Vector2
 		"hailstorm":
 			for s in spots:
 				if int(s.get("r", 0)) != 2:
+					# (each stone's own small round, in the last half second of its fall)
+					var v := 1.0 + (t - float(s["t"])) / 0.55
+					if v > 0.0 and v < 1.0:
+						AF.round_(Vector2(s["x"], s["y"]), float(WS.TU2("hail")["reach"]), 0.25 + 0.75 * v, "frost")
 					continue
 				var u := (t - float(s["t"]) + float(WS.A("HAIL")["boltWarn"])) / float(WS.A("HAIL")["boltWarn"])
 				if u > 0.0 and u < 2.4:
@@ -346,7 +430,7 @@ static func _meld_ground(P, g, p: Dictionary, name: String, t: float, o: Vector2
 					AF.bowl(Vector2(s["x"], s["y"]), 1.0, (u - 1.0) * float(WS.A("HAIL")["boltWarn"]), 1.0)
 					if u < 1.0:
 						s.erase("cuts")
-						AF.seam(Vector2(s["x"], s["y"]), Vector2(s["x"], s["y"]), 1.0, 0.3 + 0.8 * u, "lightning")
+						AF.round_(Vector2(s["x"], s["y"]), float(WS.TU2("hail")["bolt"]["reach"]), 0.1 + 0.9 * u, "lightning")
 						_old(g, K.shards(s, "c", so, 40.0, float(s["k"])), K.BOLT, 0.8, u)
 					else:
 						AF.seam(Vector2(s["x"], s["y"]), Vector2(s["x"], s["y"]), 1.2, 1.1 * c01((2.4 - u) / 1.4), "lightning")
@@ -363,8 +447,10 @@ static func _meld_ground(P, g, p: Dictionary, name: String, t: float, o: Vector2
 				if after < 0.0:
 					s.erase("cuts")
 				AF.bowl(sw, 1.5, after, 1.5)
-				if after < 0.5:
-					AF.seam(sw, sw, 1.45 * minf(1.0, 0.45 + u), (0.3 + 0.8 * u) * c01((0.5 - after) / 0.4), "lightning")
+				if after < 0.0:
+					AF.round_(sw, float(WS.TU2("thunder")["reach"]), u, "lightning")
+				elif after < 0.5:
+					AF.seam(sw, sw, float(WS.TU2("thunder")["reach"]), 1.1 * c01((0.5 - after) / 0.4), "lightning")
 				if after < 1.4:
 					_old(g, K.shards(s, "c", K.at(sw), 62.0 if after < 0.0 else 84.0, float(s["k"])), K.BOLT, 1.0 if after < 0.5 else c01(1.5 - after), u if after < 0.0 else 1.0, c01((1.4 - after) / 0.6))
 				var TH: Dictionary = WS.A("THUNDER")
@@ -382,6 +468,8 @@ static func _meld_ground(P, g, p: Dictionary, name: String, t: float, o: Vector2
 			var side := Vector2(f.y, -f.x) * float(lay.get("side", 1))
 			var a := c01((out + 1.0 - t) / 0.6)
 			var lane := R - float(WS.TU2("avalanche")["safe"]) * 0.5
+			# (AS HE PICKED IT: the whole floor in the pink of every warning on the ground, but the strip, its edge gold; it goes as the tail of the snow goes by)
+			AF.snowed(f, side, R - float(WS.TU2("avalanche")["safe"]), c01((t - float(AV["red"][0])) / (float(AV["red"][1]) - float(AV["red"][0]))) * a, float(WM.avalanche_at(t)["tail"]) - R if float(WM.avalanche_at(t)["tail"]) > 0.0 else -99.0)
 			# (THE JOINTS OF ITS LANE LIGHT UP from the rim it breaks over, and run ahead of it; the strip that is spared stays dark)
 			var go := c01((t - 0.12) / 0.8)
 			for i in 3:
@@ -405,7 +493,11 @@ static func _meld_ground(P, g, p: Dictionary, name: String, t: float, o: Vector2
 			var r := float(SC["r"])
 			if t < float(SC["flash"]) + 0.3:
 				var hot := t > float(SC["heat"][0])
-				AF.seam(w, w, r * c01(t / 0.3), 0.95 * c01((float(SC["flash"]) + 0.3 - t) / 0.3), "fire" if hot else "frost")
+				if not AF.own():
+					AF.seam(w, w, r * c01(t / 0.3), 0.95 * c01((float(SC["flash"]) + 0.3 - t) / 0.3), "fire" if hot else "frost")
+			# (what the steam will scald: not the ground close about him; its edge stays as long as the steam does)
+			if t < float(SC["flash"]) + float(SC["hang"]):
+				AF.about(w, float(WS.TU2("scald")["inner"]), float(WS.TU2("scald")["outer"]), t / float(SC["flash"]) if t < float(SC["flash"]) else 0.6, "fire" if t > float(SC["heat"][0]) else "frost")
 			for kind in ["fire", "frost"]:
 				var B := WM.scald_beam_at(t, kind)
 				if B.is_empty():
@@ -414,7 +506,7 @@ static func _meld_ground(P, g, p: Dictionary, name: String, t: float, o: Vector2
 				if float(B["on"]) <= 0.0:
 					# (where a beam will be, the floor splits first)
 					var q := WS.to_edge(w.x, w.y, d.x, d.y, 0.1)
-					AF.seam(w + d * 0.9, w + d * q * c01((t - float(WS.A("SCALD")["tele"][0])) / 0.35), 0.45, 0.95, kind)
+					AF.lane(w + d * 0.4, w + d * (q + 0.3), float(WS.TU2("scald")["beam"]["half"]), 0.15 + 0.85 * (t - float(SC["tele"][0])) / (float(SC["beams"][0]) - float(SC["tele"][0])), kind)
 					if AF.own():
 						continue
 					g.fissure(K.rift(w + d * 0.5, w + d * q, 12.0), 7.0, K.OF[kind], 1.0, c01((t - float(WS.A("SCALD")["tele"][0])) / 0.4))
@@ -436,6 +528,8 @@ static func _meld_ground(P, g, p: Dictionary, name: String, t: float, o: Vector2
 					cuts.append([PackedVector2Array(), []])
 			var B: Dictionary = WS.A("BLIGHT")
 			var k := c01((t - float(B["spread"][0])) / (float(B["spread"][1]) - float(B["spread"][0])))
+			if t < float(B["heave"]):
+				AF.rotten(rot_map(), w, f, _rot_box(), k, 0.12 + 0.88 * t / float(B["heave"]))
 			for i in cuts.size():
 				# (as far as the rot has come from where he struck)
 				var come := 0
@@ -452,12 +546,32 @@ static func _meld_ground(P, g, p: Dictionary, name: String, t: float, o: Vector2
 		"wildfire":
 			for s in spots:
 				var u := (t - float(s["t"]) + 0.42) / 0.42
-				if u > 0.0 and t < WM.wild_boom() + 0.8:
-					AF.tile(Vector2(s["x"], s["y"]), minf(1.0, u), "fire" if u < 1.0 else "ash")
+				if u > 0.0 and u < 1.0:
+					AF.round_(Vector2(s["x"], s["y"]), AR.WILD["spot"], 0.15 + 0.85 * u, "fire")
+				if u >= 1.0 and t < WM.wild_boom() + 0.8:
+					AF.tile(Vector2(s["x"], s["y"]), 1.0, "ash")
 				if u > 0.0 and u < 6.0:
 					_old(g, K.shards(s, "c", K.at(Vector2(s["x"], s["y"])), 44.0, float(s["k"])), K.FIRE, 1.0, minf(1.0, u), c01((WM.wild_boom() + 0.8 - t) / 0.5))
+			# (AND THE WHOLE OF IT before it goes up: about every fire, and along every way between them)
+			var v := 1.0 + (t - WM.wild_boom()) / 1.1
+			if v > 0.0 and v < 1.0:
+				for s in spots:
+					AF.round_(Vector2(s["x"], s["y"]), AR.WILD["whole"], v, "fire")
+				for l in lay.get("links", []):
+					AF.way(Vector2(spots[int(l[0])]["x"], spots[int(l[0])]["y"]), Vector2(spots[int(l[1])]["x"], spots[int(l[1])]["y"]), AR.WILD["way"], v, "fire")
+		"frostbite":
+			var FB: Dictionary = WS.A("FROSTBITE")
+			if t < float(FB["gale"][0]):
+				_calm(w, lerpf(0.92, 1.0, t / float(FB["gale"][0])))
+			elif t < float(FB["gale"][1]):
+				AF.safe(w, float(WS.TU2("frostbite")["eye"]), 1.0)
 		"fumes":
 			for s in spots:
+				# (as far as each will reach and go up, from its first breath till it burns)
+				var from := float(s["t"]) - 0.35
+				var boom := float(s.get("done", 99.0))
+				if t > from and t < boom:
+					AF.round_(Vector2(s["x"], s["y"]), float(s.get("r", 1.5)), minf(0.6, 0.15 + 0.5 * (t - from)) if t < boom - 0.6 else 0.6 + 0.4 * (1.0 - (boom - t) / 0.6), "poison" if t < boom - 0.45 else "fire")
 				_old(g, K.shards(s, "c", K.at(Vector2(s["x"], s["y"])), 34.0, float(s["k"]) + 3.0), K.ROT, 1.0, c01((t - float(s["t"]) + 0.5) / 0.5), end)
 
 
@@ -536,7 +650,9 @@ static func standing(P, p: Dictionary) -> void:
 			var fall := float(WS.A("FIRE")["fall"])
 			if t < 0.0:
 				var lead := float(AR.STONES["lead"]) if int(p.get("aim", 0)) != 0 else 0.9
-				if t > -lead and int(p.get("aim", 0)) != 1:
+				if t > -lead and int(p.get("aim", 0)) != 1 and AF.own():
+					S.dim(o, 9.0 + 14.0 * c01(1.0 + t / lead), 0.3)
+				elif t > -lead and int(p.get("aim", 0)) != 1:
 					var k := c01(1.0 + t / lead)
 					S.dim(o, 9.0 + 20.0 * k, 0.25 + 0.4 * k)
 					S.light(o, 70.0 * k, "fire", 0.7 * k * k)

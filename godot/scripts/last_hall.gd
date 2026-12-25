@@ -225,6 +225,70 @@ vec3 glow_of(float of, float k) {
 	vec3 c = of < 0.5 ? vec3(1.0, 0.76, 0.34) : of < 1.5 ? vec3(1.0, 0.86, 0.46) : of < 2.5 ? vec3(0.92, 0.98, 1.0) : of < 3.5 ? vec3(1.0, 0.94, 0.42) : vec3(0.94, 0.98, 0.62);
 	return k < 0.45 ? a : k < 0.8 ? b : c;
 }
+// HIS SIGNS: where a blow will fall. The paving there darkens stone by stone, its joints burn in his word's colour, a stroke of his pink runs round it, all of the place and nothing more; the nearer the blow
+// the stronger, and in the last quarter it burns, gold round its rim.
+const int SIGNS = 48;
+uniform int n_signs = 0;
+uniform vec4 signs[SIGNS];
+uniform vec4 signs2[SIGNS];
+uniform float flat_ = 0.0;
+uniform sampler2D rot : filter_nearest, repeat_disable;
+uniform vec4 rot_at = vec4(0.0);
+uniform vec4 rot_box = vec4(0.0, 0.0, 1.0, 1.0);
+uniform vec2 rot_k = vec2(0.0);
+uniform vec4 snow = vec4(1.0, 0.0, 0.0, 1.0);
+uniform vec3 snow_k = vec3(0.0);
+float sign_d(int i, vec2 f) {
+	vec4 s = signs[i], z = signs2[i];
+	vec2 e = f - s.xy;
+	float l = length(e);
+	if (z.w < 0.5) { vec2 b = s.zw - s.xy; return length(e - b * clamp(dot(e, b) / max(dot(b, b), 0.0001), 0.0, 1.0)) - z.x; }
+	if (z.w < 1.5) { vec2 b = s.zw - s.xy; float L = max(length(b), 0.001); b /= L; float a = dot(e, b); return max(abs(e.x * b.y - e.y * b.x) - z.x, max(-a, a - L)); }
+	if (z.w < 2.5) { float w = length(s.zw); vec2 b = s.zw / w; float a = abs(atan(b.x * e.y - b.y * e.x, dot(e, b))) - w; return max(l - z.x, min(l - 1.2, l * sin(clamp(a, -1.5, 1.5)))); }
+	if (z.w < 3.5) return max(l - z.x, s.z - l);
+	return 9.0;
+}
+// (how far it is to the rot's edge, tiles; what of it has not come yet is outside)
+float rot_way(vec2 f) { vec2 e = f - rot_at.xy; vec2 g = vec2(dot(e, rot_at.zw), e.x * rot_at.w - e.y * rot_at.z); vec2 u = (g - rot_box.xy) / rot_box.zw; return u.x < 0.0 || u.y < 0.0 || u.x > 1.0 || u.y > 1.0 ? 1.0 : texture(rot, u).r; }
+float rot_d(vec2 f) {
+	if (rot_way(f) > rot_k.x * 0.99) return 9.0;
+	for (int i = 0; i < 8; i++) { float a = float(i) * 0.7853982; if (rot_way(f + vec2(cos(a), sin(a)) * 0.11) > rot_k.x * 0.99) return -0.05; }
+	return -0.5;
+}
+vec3 written(vec3 c, vec2 f, vec2 s, vec4 here, float gap) {
+	float d = 9.0, k = 0.0, of = 0.0, gold = 0.0;
+	for (int i = 0; i < n_signs; i++) {
+		if (signs2[i].w > 3.5) { float e = length(f - signs[i].xy) - signs2[i].x; if (e < 0.0 && e > -0.13) gold = max(gold, signs2[i].y); continue; }
+		float e = sign_d(i, f);
+		if (e < 0.0 && signs2[i].y > k) { k = signs2[i].y; of = signs2[i].z; }
+		d = min(d, e);
+	}
+	if (rot_k.y > 0.0) { float e = rot_d(f); if (e < 0.0 && rot_k.y > k) { k = rot_k.y; of = 4.0; } d = min(d, e); }
+	if (flat_ > 0.5) { bool on = d < 0.0; if (snow_k.y > 0.0 && dot(f, snow.zw) < snow_k.x) on = true; return on ? vec3(1.0, 0.0, 1.0) : vec3(0.0); }
+	if (snow_k.y > 0.0 && dot(f, snow.xy) > snow_k.z) {
+		float e = dot(f, snow.zw) - snow_k.x;
+		if (e < 0.0) c = mix(c, vec3(1.0, 0.31, 0.54), 0.44 * snow_k.y * (0.80 + 0.20 * sin(t * 12.0)));
+		else if (e < 0.10) c = mix(c, vec3(1.0, 0.69, 0.44), 0.95 * snow_k.y);
+	}
+	if (d < 0.0) {
+		float burn = smoothstep(0.74, 0.80, k), clear_ = smoothstep(0.18, 0.5, k);
+		// (stone by stone)
+		float own_ = h(vec2(here.w, 57.0)), took = smoothstep(own_ * 0.5, own_ * 0.5 + 0.12, k + 0.06);
+		float l = dot(c, vec3(0.3, 0.55, 0.15));
+		vec3 deep = glow_of(of, 0.0);
+		vec3 on = l > 0.30 ? c * 0.56 + deep * 0.10 : c * 1.35 + deep * 0.22;
+		c = mix(c, on, (0.35 + 0.65 * clear_) * took);
+		// (it burns up from below: patches of light that run together)
+		float g = n2(s / vec2(17.0, 8.0) + vec2(t * 1.1, -t * 0.7)) * 0.6 + n2(s / vec2(6.0, 3.0) + vec2(-t * 1.9, t)) * 0.4;
+		c = mix(c, mix(glow_of(of, 0.5), vec3(1.0, 0.42, 0.56), 0.45), burn * (0.42 + 0.34 * floor(g * 3.0 + 0.4) / 3.0));
+		if (gap > 0.5) c = glow_of(of, 0.10 + 0.55 * clear_ + 0.4 * burn);
+		// (the stroke round it: broken while it is faint, whole when it is clear)
+		float wide = 0.07 + 0.06 * clear_ + 0.03 * burn;
+		if (d > -wide && (clear_ > 0.6 || n2(s / vec2(9.0, 5.0)) < 0.42 + 0.7 * clear_)) c = burn > 0.5 ? (d > -wide * 0.55 ? vec3(1.0, 0.94, 0.66) : vec3(1.0, 0.72, 0.30)) : mix(c, vec3(1.0, 0.31, 0.54), 0.62 + 0.38 * clear_);
+	} else if (d < 0.05 && d > 0.0) c *= 0.55;
+	if (gold > 0.0) c = mix(c, vec3(1.0, 0.86, 0.46), 0.6 + 0.4 * gold);
+	return c;
+}
 """
 const FLOOR := COMMON + MOVES + """
 uniform float rune = 0.2;
@@ -239,7 +303,8 @@ void fragment() {
 	// WHAT OF THE FLOOR IS SEEN HERE as his blow goes through it: from the front, the first slab that stands so high
 	float side = 0.0, moved = 0.0;
 	vec4 here = vec4(0.0), up = vec4(0.0);
-	bool asked = n_waves + n_bowls + n_seams + n_tiles > 0;
+	bool signs_ = n_signs > 0 || rot_k.y > 0.0 || snow_k.y > 0.0;
+	bool asked = n_waves + n_bowls + n_seams + n_tiles > 0 || signs_;
 	if (asked) {
 		vec2 f0 = vec2(s.x / 32.0 + (s.y - 384.0) / 16.0, (s.y - 384.0) / 16.0 - s.x / 32.0) * 0.5;
 		bool near = false;
@@ -317,6 +382,7 @@ void fragment() {
 			if (gap > 0.5) c = lit.x > 0.22 ? glow_of(lit.y, lit.x) : mix(c, glow_of(lit.y, 0.0), 0.7);
 			else { float by = floor(clamp(1.0 - here.z / 0.2, 0.0, 1.0) * lit.x * 3.0 + 0.35) / 3.0; c = mix(c, c * 0.8 + glow_of(lit.y, 0.5) * 0.38, by); }
 		}
+		if (signs_ && side < 0.5) c = written(c, f, s, here, gap);
 	}
 	// THE IRON IN THE FLOOR: quiet; as he fights, his pink in it, never as bright as a warning
 	if (stuff == RUNE) c = mix(c, r < 0.9 ? vec3(0.86, 0.26, 0.50) : vec3(0.70, 0.15, 0.40), rune * (0.86 + 0.14 * sin(t * 2.1 + r * 2.0)));
@@ -548,13 +614,23 @@ func _moves() -> void:
 		return
 	_asked = F.asked
 	var old: bool = Engine.get_process_frames() - F.asked >= 9
-	for q in [["waves", 8], ["bowls", 6], ["seams", 16], ["seams2", 16], ["tiles", 32]]:
+	for q in [["waves", 8], ["bowls", 6], ["seams", 16], ["seams2", 16], ["tiles", 32], ["signs", 48], ["signs2", 48]]:
 		var L: Array = [] if old else F.lists[q[0]].slice(0, q[1])
-		if q[0] != "seams2":
+		if not q[0] in ["seams2", "signs2"]:
 			_floor_mat.set_shader_parameter("n_" + q[0], L.size())
 		while L.size() < int(q[1]):
 			L.append(Vector4.ZERO)
 		_floor_mat.set_shader_parameter(q[0], PackedVector4Array(L))
+	var R: Array = [] if old else F.rot
+	_floor_mat.set_shader_parameter("rot_k", R[3] if not R.is_empty() else Vector2.ZERO)
+	if not R.is_empty():
+		_floor_mat.set_shader_parameter("rot", R[0])
+		_floor_mat.set_shader_parameter("rot_at", R[1])
+		_floor_mat.set_shader_parameter("rot_box", R[2])
+	var W: Array = [] if old else F.snow
+	_floor_mat.set_shader_parameter("snow_k", W[1] if not W.is_empty() else Vector3.ZERO)
+	if not W.is_empty():
+		_floor_mat.set_shader_parameter("snow", W[0])
 
 
 func _listen() -> void:

@@ -1311,6 +1311,13 @@ func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
 		var a1: Dictionary = boss.h2.a1
 		var f := Vector2(float(a1.get("fx", boss.face.x)), float(a1.get("fy", boss.face.y)))
 		var TU: Dictionary = WSB.D()["tune"]
+		if WSB.AR.on() and id == "wsboss:meld" and boss.h2.meld_of() == "frostbite":
+			# (anew: the round where the gale will not reach is seen while its words hang: ws_anew_paint.gd _calm)
+			var show := float(WSB.AR.MELD["its"][1]) - 0.3
+			var slam := float(WSB.AR.MELD["slam"])
+			_born(boss, {"shape": "fn", "fn": func(q: Vector2) -> bool: return q.distance_to(boss.world) > float(WSB.D()["tune2"]["frostbite"]["eye"]) - PAD, "show": show / rate, "len": (slam - show) / rate, "until": t + slam / rate + 0.05,
+				"act": act, "label": "wsboss:frostbite"}, t, dangers, warned)
+			return
 		if WSB.AR.on() and id in ["wsboss:charge", "wsboss:gore", "wsboss:stomp", "wsboss:frost"]:
 			_ws_turning(boss, act, id, t, rate, dangers, warned)
 			return
