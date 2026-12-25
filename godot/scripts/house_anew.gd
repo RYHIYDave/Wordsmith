@@ -103,7 +103,7 @@ vec3 dusked(int n, vec3 c, vec2 w) {
 			float far = length(f), a = atan(f.y, f.x) - cone.z;
 			a = (a - 6.2831853 * floor(a / 6.2831853 + 0.5)) / cone2.y;
 			float blade = step(0.32, g1(vec2(floor((a + 3.0) * 7.0), 21.0)));
-			float in_ = step(abs(a), 1.0) * step(far, cone.w - 0.5 * g1(vec2(floor(a * 9.0), 4.0))) * (0.45 + 0.55 * blade) * cone2.x;
+			float in_ = step(abs(a), 1.0) * step(far, cone.w - 0.5 * g1(vec2(floor(a * 9.0), 4.0))) * (0.45 + 0.55 * blade) * cone2.x * floor(smoothstep(0.7, 3.4, far) * 5.0 + 0.5) / 5.0;
 			l += in_ * vec3(1.42, 1.18, 0.86);
 			more = in_ * vec3(0.12, 0.1, 0.07);
 		}

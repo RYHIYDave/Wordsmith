@@ -1741,6 +1741,8 @@ func word_color(w: String) -> Color:
 
 
 func _drop(kind: String, at: Vector2, pic: String, extra: Dictionary) -> void:
+	if preload("res://scripts/bare_film.gd").ON:
+		return
 	# (THE DAILY FLOOR: nothing drops but the fight's life orbs)
 	if main != null and main.daily != null and kind != "orb":
 		return
@@ -1758,8 +1760,6 @@ func _drop(kind: String, at: Vector2, pic: String, extra: Dictionary) -> void:
 		var it: Dictionary = for_him(extra["item"])
 		s.texture = _pic_tex(it["icon"])
 		s.offset = -pics[it["icon"]]["anchor"]
-	if preload("res://scripts/bare_film.gd").ON:
-		return
 		tag.text = it["kind"]
 		tag.color = RARITY_COLOR[int(it["rarity"])]
 		tag.z_index = 60

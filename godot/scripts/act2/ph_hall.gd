@@ -318,6 +318,9 @@ func let_go() -> void:
 
 ## Where he wheels the hero to: before his table, in the lamp's light.
 func lamp_at() -> Vector2:
+	# (his theatre: the open boards right before his table; the lamp comes there after them)
+	if theatre:
+		return MIDDLE + Vector2(-0.6, -0.9)
 	var p := Iso.to_world(lamp.position) if _table_found else home
 	for q in [Vector2(1.7, 1.7), Vector2(1.4, 1.4), Vector2(1.9, 0.6), Vector2(0.6, 1.9), Vector2.ZERO]:
 		if m.mgr.map.fits(p.x + q.x, p.y + q.y, 0.3):
@@ -375,6 +378,10 @@ func darken() -> void:
 # --- the boards ---
 
 func crack(at: Vector2, f: Vector2) -> void:
+	# (where the point itself has gone in, in this picture of him)
+	var K := Fight.keys_of("rap", side_of(f), 20) if m.art.name == Fight.DRAWN else []
+	if not K.is_empty():
+		at = Iso.to_world(m.position + K[1] + Vector2(0, 5))
 	_cracks.append({"p": at, "f": f, "t": _t, "s": randi() % 1000, "rows": 3, "long": 0.5})
 	if _cracks.size() > 6:
 		_cracks.pop_front()
@@ -922,6 +929,9 @@ func _glass_now(dt: float) -> void:
 	# (in his own colour, what he has taken, it is all round him)
 	if _glow_a > 0.05 and not m.dead:
 		there = lerpf(there, 1.05 if _glow != "green" else 0.9, _glow_a)
+		if m._list != "needle" and m._list != "sleep":
+			_glass_foot = m.position + to(m.face) * (0.9 if m._list == "clubhit" and m._anim_t > 0.7 else 0.0)
+			_glass_at = m.position + Vector2(0, -34.0 if rules.dose != "green" else -8.0)
 	_glass_k = move_toward(_glass_k, there, dt * 5.0)
 
 
@@ -1328,45 +1338,75 @@ const RIM := Color("#ff4f8a")
 const GOLD := Color("#ffdf8e")
 const INKED := Color("#260a20")
 
-## WHERE A BLOW WILL LAND, AND NOTHING ELSE: what is in his glass comes up through the boards there, board by board: `inside` a place on the floor or not,
-## asked over `box` (tiles); faint, clear, burning (`k`, 0 to 1); its rim the enemy's pink, gold at the very last. Whoever stands off these boards is safe.
-func _marked(c: CanvasItem, inside: Callable, box: Rect2, k: float, hot: Color) -> void:
-	var w := 0.25
-	var left := PackedVector2Array()
-	var right := PackedVector2Array()
-	var rows: Array = []
-	var y := floorf(box.position.y / w) * w
-	while y < box.end.y:
-		var x0 := INF
-		var x1 := -INF
-		var x := box.position.x
-		while x <= box.end.x:
-			if inside.call(Vector2(x, y + w * 0.5)):
-				x0 = minf(x0, x)
-				x1 = maxf(x1, x)
-			x += 0.09
-		if x1 > x0:
-			rows.append([x0, x1, y])
-			left.append(to(Vector2(x0, y)))
-			left.append(to(Vector2(x0, y + w)))
-			right.append(to(Vector2(x1, y)))
-			right.append(to(Vector2(x1, y + w)))
-		y += w
-	if rows.is_empty():
-		return
+## WHERE A BLOW WILL LAND, AND NOTHING ELSE: what is in his glass comes up through the boards there: `P` the very outline of what is struck (tiles); faint,
+## clear, burning (`k`, 0 to 1); its rim the enemy's pink, gold at the very last. Whoever stands off these boards is safe.
+func _marked(c: CanvasItem, P: PackedVector2Array, k: float, hot: Color) -> void:
 	var last := smoothstep(0.76, 0.86, k)
 	var fill := hot.lerp(Color("#fffbe0"), last * 0.8)
 	var a := 0.16 + 0.34 * k + 0.3 * last
-	for q in rows:
-		var b := a * (0.78 + 0.3 * _h(int(roundf(float(q[2]) * 4.0)), 3, 1))
-		_pg(c, PackedVector2Array([to(Vector2(q[0], q[2])), to(Vector2(q[1], q[2])), to(Vector2(q[1], float(q[2]) + w - 0.035)), to(Vector2(q[0], float(q[2]) + w - 0.035))]), Color(fill, b))
-	right.reverse()
-	var ring_ := left.duplicate()
-	ring_.append_array(right)
-	ring_.append(left[0])
+	var S := PackedVector2Array()
+	for p in P:
+		S.append(to(p))
+	_pg(c, S, Color(fill, a))
+	# (board by board: every other one a shade brighter, the joints between them dark)
+	var y0 := INF
+	var y1 := -INF
+	for p in P:
+		y0 = minf(y0, p.y)
+		y1 = maxf(y1, p.y)
+	var y := floorf(y0 / 0.25) * 0.25
+	while y < y1:
+		var n := int(roundf(y * 4.0))
+		var A := _across(P, y)
+		if y > y0 and A.y > A.x:
+			c.draw_line(to(Vector2(A.x, y)), to(Vector2(A.y, y)), Color(INKED, 0.34 * (0.5 + 0.5 * k)), 1.5)
+		var B := _across(P, y + 0.125)
+		if posmod(n, 2) == 0 and B.y > B.x:
+			c.draw_line(to(Vector2(B.x, y + 0.125)), to(Vector2(B.y, y + 0.125)), Color(fill, 0.22 * a + 0.06), 5.0)
+		y += 0.25
+	S.append(S[0])
 	var u := clampf(0.45 + k, 0.0, 1.0)
-	c.draw_polyline(ring_, Color(INKED, 0.8 * u), 5.0 + 2.0 * k)
-	c.draw_polyline(ring_, Color(RIM.lerp(GOLD, last), u), 2.2 + 1.6 * k)
+	c.draw_polyline(S, Color(INKED, 0.75 * u), 5.0 + 2.0 * k)
+	c.draw_polyline(S, Color(RIM.lerp(GOLD, last), u), 2.2 + 1.6 * k)
+
+
+## From where to where the outline `P` is crossed at `y` (x and y: its two ends; none: the second less than the first).
+static func _across(P: PackedVector2Array, y: float) -> Vector2:
+	var lo := INF
+	var hi := -INF
+	for i in P.size():
+		var a := P[i]
+		var b := P[(i + 1) % P.size()]
+		if (a.y <= y) != (b.y <= y):
+			var x := a.x + (b.x - a.x) * (y - a.y) / (b.y - a.y)
+			lo = minf(lo, x)
+			hi = maxf(hi, x)
+	return Vector2(lo, hi)
+
+
+static func _round_of(o: Vector2, r: float) -> PackedVector2Array:
+	var P := PackedVector2Array()
+	for i in 40:
+		P.append(o + Vector2.from_angle(i * TAU / 40.0) * r)
+	return P
+
+
+static func _lane_of(a: Vector2, way: Vector2, from: float, to_: float, half: float) -> PackedVector2Array:
+	var n := way.orthogonal() * half
+	return PackedVector2Array([a + way * from - n, a + way * to_ - n, a + way * to_ + n, a + way * from + n])
+
+
+## The outline of what his needle strikes: asked of the rule itself, all round its middle.
+func _rap_of(at: Vector2, f: Vector2) -> PackedVector2Array:
+	var P := PackedVector2Array()
+	var o := 1.95
+	for i in 48:
+		var w := Vector2.from_angle(i * TAU / 48.0)
+		var r := 0.2
+		while r < 2.0 and rules.rap_strikes(o + w.x * (r + 0.03), w.y * (r + 0.03)):
+			r += 0.03
+		P.append(at + f * (o + w.x * r) + f.orthogonal() * w.y * r)
+	return P
 
 
 func _signs(c: CanvasItem) -> void:
@@ -1385,9 +1425,7 @@ func _signs(c: CanvasItem) -> void:
 			if rules._dart.is_empty() and (rules._dart_show or rules.dose_t >= float(rules.MODE_FOR["green"])):
 				return
 			var r: float = rules.DART["r"]
-			_marked(c, func(p: Vector2) -> bool:
-				var d := p - from
-				return d.dot(way) > 0.25 and d.dot(way) < long + 0.35 and absf(d.cross(way)) < r, _box(from, from + way * long, r + 0.4), k if rules._dart.is_empty() else 1.0, hot)
+			_marked(c, _lane_of(from, way, 0.25, long + 0.35, r), k if rules._dart.is_empty() else 1.0, hot)
 		return
 	var t: float = rules.act["t"]
 	match str(rules.ACTS[rules.act["i"]]["id"]):
@@ -1395,15 +1433,13 @@ func _signs(c: CanvasItem) -> void:
 			var hit: float = rules.RAP["hit"]
 			if t < hit + 0.04:
 				var k := clampf((t - 0.05) / (hit - 0.05), 0.0, 1.0)
-				_marked(c, func(p: Vector2) -> bool:
-					var d := p - at
-					return rules.rap_strikes(d.dot(f), d.cross(f)), _box(at + f * 0.8, at + f * 3.1, 1.3), k, hot)
+				_marked(c, _rap_of(at, f), k, hot)
 		"physician:club":
 			var hit2: float = rules.CLUB["hit"]
 			if t < hit2 + 0.04:
 				var o: Vector2 = rules.beside(at, f, 1, float(rules.CLUB["at"]), -0.15)
 				var r2: float = rules.CLUB["r"]
-				_marked(c, func(p: Vector2) -> bool: return p.distance_to(o) <= r2, _box(o, o, r2 + 0.1), clampf(t / hit2, 0.0, 1.0), hot)
+				_marked(c, _round_of(o, r2), clampf(t / hit2, 0.0, 1.0), hot)
 		"physician:bed":
 			var ph: String = rules.act["ph"]
 			if ph == "aim" or ph == "run":
@@ -1414,14 +1450,12 @@ func _signs(c: CanvasItem) -> void:
 				while n < far and m.mgr.map.fits(from2.x + f.x * n, from2.y + f.y * n, 0.2):
 					n += 0.3
 				var wide: float = rules.BED["half"]
-				_marked(c, func(p: Vector2) -> bool:
-					var d := p - from2
-					return d.dot(f) > -0.9 and d.dot(f) < n and absf(d.cross(f)) < wide, _box(from2 - f * 0.9, from2 + f * n, wide + 0.2), k3, Color("#ffd68c"))
+				_marked(c, _lane_of(from2, f, 0.9, maxf(1.0, n), wide), k3, Color("#ffd68c"))
 			elif ph == "op" and not rules.act.has("cut"):
 				var b: Vector2 = beds[3]["at"]
 				var t4: float = float(rules.BED["op_from"]) + float(rules.act["pt"])
 				if carried:
-					_marked(c, func(p: Vector2) -> bool: return p.distance_to(b) < 1.0, _box(b, b, 1.1), clampf(t4 / float(rules.BED["op_hit"]), 0.0, 1.0), Color("#ffd68c"))
+					_marked(c, _round_of(b, 1.0), clampf(t4 / float(rules.BED["op_hit"]), 0.0, 1.0), Color("#ffd68c"))
 	# (where a leech will come down: its own small shadow, the rim pink)
 	for q in _leeches:
 		if q["do"] == "fly":
@@ -1432,10 +1466,6 @@ func _signs(c: CanvasItem) -> void:
 				for i in 12:
 					e.append(o2 + Vector2(cos(i * TAU / 12.0) * float(z[0]) * (0.6 + 0.4 * u), sin(i * TAU / 12.0) * float(z[0]) * 0.5 * (0.6 + 0.4 * u)))
 				_pg(c, e, z[1])
-
-
-static func _box(a: Vector2, b: Vector2, r: float) -> Rect2:
-	return Rect2(minf(a.x, b.x) - r, minf(a.y, b.y) - r, absf(a.x - b.x) + 2.0 * r, absf(a.y - b.y) + 2.0 * r)
 
 
 ## THE WAY EACH FULL ONE HAS CRAWLED, from where it let go of the hero: a wet thread of his light on the boards; it shows whose life that is, and where it goes.
@@ -1504,13 +1534,15 @@ func _draw_beam(c: CanvasItem) -> void:
 	if m._list == "lens" and not K.is_empty() and K[2] != Vector2.ZERO:
 		eye = m.position + K[2]
 	if house != null:
-		var end := to(L + Vector2.from_angle(a) * minf(far, 7.0))
-		var side := (end - eye).orthogonal().normalized()
+		# (from the glass straight down to the boards, in blades, as wide there as it lights them)
+		var run_ := minf(far, 9.0)
+		var side := (to(L + Vector2.from_angle(a) * run_) - eye).orthogonal().normalized()
+		if side.dot(to(L + Vector2.from_angle(a + hf) * run_) - eye) < 0.0:
+			side = -side
 		for i in 5:
-			var u0 := -0.9 + i * 0.38
-			var u1 := u0 + 0.38 * (0.45 + 0.3 * _h(i, 5, 5))
-			var w1: float = tan(hf) * minf(far, 7.0) * 34.0
-			_pg(c, PackedVector2Array([eye + side * u0 * 7.0, eye + side * u1 * 7.0, end + side * u1 * w1, end + side * u0 * w1]), Color(1.0, 0.9, 0.72, 0.11 * _beam_a))
+			var u0 := -1.0 + i * 0.4
+			var u1 := u0 + 0.4 * (0.55 + 0.35 * _h(i, 5, 5))
+			_pg(c, PackedVector2Array([eye + side * u0 * 7.0, eye + side * u1 * 7.0, to(L + Vector2.from_angle(a + hf * u1) * run_), to(L + Vector2.from_angle(a + hf * u0) * run_)]), Color(1.0, 0.86, 0.72, 0.17 * _beam_a))
 		return
 	# (one pale cone, its middle a tone paler, each with a hard edge)
 	var Old = load("res://scripts/act2/physician.gd")

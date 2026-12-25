@@ -2,6 +2,8 @@
 ##   `--what=poses`  each move from a chosen side, a picture at its moments (`--pose=rap` one alone; `--face=1,0`)
 ##   `--what=fight`  a whole fight, the Warrior of floor 14's test hero, by a player who finds each clever answer once (`--secs=`, `--life=` his life's share as
 ##                 it begins, `--seed=`, `--soundlog=<json>`: sfx_log.gd); filmed with --write-movie (tools/physician_fight_film.sh)
+##                 `--hand=far --cls=mage`: by one who keeps six to eight tiles off and shoots, runs when he comes, rolls out of what comes at him (`_far`); a line
+##                 for each move at the end: how often made, how often it struck, how much nearer it brought him, how long he went after the hero in vain
 ##   `--what=hall`   his theatre with nobody in it, by the lamp's light, in his dark, and once the lamp is out
 ##   `--what=page`   the moments of his drawn page (docs/audit/2026-12-23/physician-fight/fight_drawn.png), staged as they stand there, nothing on the glass
 ##                 (`--barefilm=1`): <shots>/<moment>.png, and every blow at half its warning, <shots>/sign_<move>.png; `--pose=look,rap` some alone
@@ -26,8 +28,9 @@ func run(main, hero, d: String) -> void:
 	dir = d
 	h.unhurt = true
 	if M._arg("what") == "fight":
-		M.set_class("warrior", true)
-		Save.restore_run(M, M.trial_run("warrior", 14))
+		var who: String = M._arg("cls") if M._arg("cls") != "" else "warrior"
+		M.set_class(who, true)
+		Save.restore_run(M, M.trial_run(who, 14))
 		M.loot.derive()
 	M.loot.taught = true
 	M.loot.meld_taught = true
@@ -244,8 +247,10 @@ func _poses() -> void:
 ## So many seconds of the game: the hero where he is put, looking at him; nothing of his begins by itself.
 func _still(secs: float, off := Vector2.INF) -> void:
 	var t := 0.0
+	var here: Vector2 = boss.world
 	while t < secs:
 		if off != Vector2.INF:
+			boss.world = here
 			h.world = boss.world + off
 			h._place()
 			h._turn((boss.world - h.world).normalized())
@@ -317,8 +322,8 @@ func _page() -> void:
 		boss.face = R
 	if asked.call("rap"):
 		_fresh()
-		await _still(0.4, R * 2.45)
-		await _staged(0, R * 2.45, [[0.5, "sign_rap"], [0.7, "rap_up"], [1.03, "rap_down"], [1.12, "rap_down2"]])
+		await _still(0.4, R * 3.5)
+		await _staged(0, R * 3.5, [[0.5, "sign_rap"], [0.7, "rap_up"], [1.0, "rap_hit"], [1.06, "rap_down"], [1.2, "rap_down2"]])
 	if asked.call("lens"):
 		# (the hero to his left, the ward's row behind the hero)
 		_fresh()
@@ -334,8 +339,8 @@ func _page() -> void:
 		await _still(0.6, -R * 2.6)
 		await _staged(2, -R * 2.6, [[0.95, "red_fills"], [1.5, "red"]])
 		_dosed("red")
-		await _still(0.9, R * 2.6)
-		await _staged(1, R * 2.6, [[0.38, "sign_club"], [0.6, "club_up"], [0.79, "club_down"], [0.95, "club_down2"]])
+		await _still(0.9, R * 3.3)
+		await _staged(1, R * 3.3, [[0.38, "sign_club"], [0.6, "club_up"], [0.79, "club_down"], [0.95, "club_down2"]])
 	if asked.call("green"):
 		_fresh()
 		_dosed("green")
@@ -632,6 +637,105 @@ func _play(_dt: float) -> void:
 		_hit_him()
 
 
+# --- the one who keeps his distance ---
+
+var _tell := {}
+var _tell_t := 0.0
+var _vain := 0.0
+var _vain_most := 0.0
+var _near0 := {}
+var _brought := {}
+var _out_pic := 0.0
+var _way := Vector2.ZERO
+var _way_t := 0.0
+
+## Whether he can get from `a` the way `w` for `far` tiles.
+func _goes(a: Vector2, w: Vector2, far: float) -> float:
+	var d := 0.4
+	while d <= far and boss.mgr.clear(a.x + w.x * d, a.y + w.y * d, 0.32):
+		d += 0.4
+	return d - 0.4
+
+
+## Six to eight tiles from him: he stands and shoots while there is room, goes as he comes, round the hall and never into a corner; what is marked he leaves a third of a second
+## after it shows, at a run or with his roll; he never walks in.
+func _far(dt: float) -> void:
+	h.auto_dir = Vector2.ZERO
+	h.auto_attack = false
+	var r = boss.h2
+	var hall = r.hall
+	if hall == null or not h.alive:
+		return
+	var off: Vector2 = h.world - boss.world
+	var d := off.length()
+	var id: String = str(r.ACTS[r.act["i"]]["id"]).trim_prefix("physician:") + str(r.act.get("ph", "")) if r.act != null else ("dart" + str(not r._dart.is_empty()) if r.dose == "green" else r.dose)
+	if id != str(_tell.get("id", "")):
+		if not _tell.is_empty():
+			var k: String = _tell["id"]
+			_brought[k] = float(_brought.get(k, 0.0)) + float(_tell["d"]) - d
+		_tell = {"id": id, "d": d}
+		_tell_t = 0.0
+	_tell_t += dt
+	# (walked after, and nothing comes of it)
+	if r.act == null and r.dose != "green" and d > 3.0:
+		_vain += dt
+		_vain_most = maxf(_vain_most, _vain)
+	else:
+		_vain = 0.0
+	var on: Vector2 = M.get_viewport().get_canvas_transform() * boss.position
+	if not Rect2(0, 0, 1266, 585).grow(-20).has_point(on):
+		_out_pic += dt
+	if hall.carried:
+		if str(r.act["ph"]) == "carry" and float(r.act["pt"]) > 0.9:
+			h.auto_roll = h.world + Vector2(1, 1)
+		return
+	var best = null
+	for q in hall._leeches:
+		if q["do"] == "home" and d > 3.4 and (best == null or h.world.distance_to(q["at"]) < h.world.distance_to(best["at"])):
+			best = q
+	if best != null and h.world.distance_to(best["at"]) < 3.0 and Vector2(best["at"]).distance_to(boss.world) > 2.6:
+		_to(Vector2(best["at"]), 0.05)
+		return
+	# (out of what is marked)
+	var seen := _tell_t > 0.35
+	var side := Vector2.ZERO
+	if seen and (id in ["bedaim", "bedrun"] or id.begins_with("dart")):
+		var lane: Vector2 = boss.face if not id.begins_with("dart") else (r._dart["way"] if not r._dart.is_empty() else r.dart_way(boss, h))
+		if absf(off.cross(lane)) < 1.3 and off.dot(lane) > -0.5:
+			side = lane.orthogonal() * (1.0 if lane.orthogonal().dot(off) >= 0.0 else -1.0)
+			if _goes(h.world, side, 2.0) < 1.6:
+				side = -side
+			if (id == "bedrun" or id == "darttrue") and _roll_in <= 0.0 and d < 4.5:
+				h.auto_roll = h.world + side * 2.2
+				_roll_in = 1.4
+	elif seen and id == "lens" and float(r.act["t"]) < 2.4:
+		side = off.orthogonal().normalized() * _side
+	if side != Vector2.ZERO:
+		h.auto_dir = Iso.to_screen(side.x, side.y).normalized()
+		return
+	_way_t -= dt
+	if d < 5.6 or (_way_t > 0.0 and d < 7.2):
+		if _way_t <= 0.0:
+			var most := -INF
+			for k in 16:
+				var w := Vector2.from_angle(k * TAU / 16.0)
+				var to_: Vector2 = h.world + w * 2.5
+				var good := _goes(h.world, w, 3.0) * 1.2 + (to_.distance_to(boss.world) - d) * 1.3 - 0.35 * maxf(0.0, to_.distance_to(hall.home) - 5.5)
+				if good > most:
+					most = good
+					_way = w
+			_way_t = 0.5
+		h.auto_dir = Iso.to_screen(_way.x, _way.y).normalized()
+		if d < 2.4 and _roll_in <= 0.0:
+			h.auto_roll = h.world + _way * 2.4
+			_roll_in = 1.6
+		return
+	if d > 8.2:
+		_to(boss.world + off.normalized() * 7.0, 0.3)
+		return
+	_hit_him()
+
+
 func _fight() -> void:
 	boss.world = boss.h2.hall.home if boss.h2.hall != null else boss.world
 	h.world = M._free_near(boss.world + Vector2(1, -1).normalized() * 5.6)
@@ -701,12 +805,17 @@ func _fight() -> void:
 		if not h.alive:
 			print("PHFIGHT he fell at %.1f" % t)
 			break
-		_play(dt)
+		if M._arg("hand") == "far":
+			_far(dt)
+		else:
+			_play(dt)
 		if M._arg("trace") != "" and int(t * 30.0) % 20 == 0:
 			print("PHFIGHT trace %.1f: %.2f off, act '%s', attack %s, dir %s, uses %s, his life %d, waits %s" % [t, h.world.distance_to(boss.world), h._act, h.auto_attack, h.auto_dir, h.uses, boss.life, boss.waits])
 	print("PHFIGHT T %6.1f END %s; tally %s; flasks %d; least %d%%; his pictures held at most %.1f MB; longest frame %.0f ms" % [t, "HE IS DEAD" if boss.dead else "time", JSON.stringify(boss.h2.tally), flasks, roundi(100 * low), held / 1e6, slow])
 	print("PHFIGHT FRAMES WITH A BUTTON FOR A POINT: %d" % _buttons)
 	print("PHFIGHT DEAD AT %d" % Engine.get_process_frames())
+	if M._arg("hand") == "far":
+		print("PHFIGHT FAR: longest after the hero in vain %.1f s; out of the picture %.1f s; nearer by each (tiles, all together) %s" % [_vain_most, _out_pic, JSON.stringify(_brought)])
 	h.auto_attack = false
 	var u := 0.0
 	var fell: Vector2 = boss.world
