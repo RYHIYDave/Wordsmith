@@ -46,7 +46,7 @@ const onRing = (r: Ring, u: number): V3 => {
   return add(r.c, add(mul(r.u, Math.cos(u * TAU)), mul(r.v, Math.sin(u * TAU))));
 };
 /** A length of cloth through rings: `at` (round, along), eased from ring to ring; its folds `fold` (how far out, in lengths). */
-function clothOf(rings: readonly Ring[], fold: (u: number, v: number) => number): (u: number, v: number) => V3 {
+export function clothOf(rings: readonly Ring[], fold: (u: number, v: number) => number): (u: number, v: number) => V3 {
   const L = [0];
   for (let i = 1; i < rings.length; i++) L.push(L[i - 1] + Math.hypot(...sub(rings[i].c, rings[i - 1].c)) + 0.01);
   const whole = L[L.length - 1];

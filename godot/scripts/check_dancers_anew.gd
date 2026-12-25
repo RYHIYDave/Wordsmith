@@ -447,7 +447,7 @@ class Waltzer extends "res://scripts/act3/dancer.gd":
 		return got
 
 
-const ACTS := {"dancer": [8, 1.0, 5.2, 13.0, 4.2, 5.4], "reflection": [7, 1.0, 4.4, 12.0, 3.8, 5.2], "reflections": [8, 1.0, 4.4, 12.4, 3.8, 5.2], "hshape": [6, 1.0, 6.6, 16.0, 3.0, 5.6], "rshade": [6, 1.0, 5.0, 16.0, 4.6, 5.8]}
+const ACTS := {"dancer": [8, 1.0, 5.2, 13.0, 4.2, 5.4], "reflection": [7, 1.0, 4.4, 12.0, 3.8, 5.2], "reflections": [8, 1.0, 4.4, 12.4, 3.8, 5.2], "hshape": [6, 1.0, 6.6, 16.0, 3.0, 5.6], "rshade": [3, 0.9, 5.2, 9.0, 3.0, 4.2]}
 ## [how many, the first of them asleep so long, he strikes from, the cut's end at the latest, how far off the first of them is, and the rest]
 ## (ONE wave, from ONE side; the first alone, its blow seen whole and stepped out of; the rest by twos, a second apart; then empty ground)
 
@@ -495,6 +495,11 @@ func _film(who: PackedStringArray) -> void:
 	for k in who:
 		var A: Array = ACTS[k]
 		var c := await _to(k)
+		# (`--bare=1`: the picture alone, without the buttons, the quest and the place's name)
+		if _arg("bare") == "1":
+			for x in [M._hud, M._mini]:
+				if x != null:
+					x.visible = false
 		# (how far off he goes for one: the shades keep their distance)
 		var far: float = {"hshape": 3.1, "rshade": 3.9}.get(k, 2.3)
 		h.max_life = 9000.0
@@ -531,7 +536,7 @@ func _film(who: PackedStringArray) -> void:
 				_sleeps(m, m.get_meta("at"), i / 30.0)
 			await M.get_tree().process_frame
 		# (he comes in from a few tiles off)
-		var off := c + Vector2.from_angle(0.8) * 3.4
+		var off := c + Vector2.from_angle(0.8) * (0.6 if k == "rshade" else 3.4)
 		if M.map.fits(off.x, off.y, 0.4):
 			h.world = off
 		await M.get_tree().process_frame
