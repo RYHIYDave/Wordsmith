@@ -2028,7 +2028,16 @@ static func ending(dt: float, hero) -> void:
 		hero.kick(9.0)
 	if not Inside.now.is_empty():
 		# (it takes the hero off their feet)
-		hero.ride_lift = maxf(0.0, tide() - 8.0) * 0.8
+		hero.ride_lift = minf(maxf(0.0, tide() - 8.0) * 0.8, 5.0 + 4.0 * sin(e * 7.0))
+		# (and carries the hero off, clear of what hangs there, so that they are seen in it)
+		var gone_ := 4.4 * sm(BURSTS - 0.1, BURSTS + 0.3, e) * (1.0 - sm(OUT - 0.7, OUT, e)) * dt
+		if gone_ > 0.0:
+			var now_: Vector2 = F.world_to_stone(G["S"], hero.world.x, hero.world.y)
+			if not G.has("carried"):
+				G["carried"] = -1.0 if now_.x > 5.0 else 1.0
+			var to := now_ + Vector2(float(G["carried"]), 0.42) * gone_
+			if B.inside(to, 0.5):
+				hero.world = F.stone_to_world(G["S"], to.x, to.y)
 	if e >= OUT and not Inside.now.is_empty():
 		_out_of_him()
 		hero.ride_lift = 0.0
