@@ -340,7 +340,7 @@ func _fight() -> void:
 	var last: float = h.life
 	var stop := float(M._arg("stop")) if M._arg("stop") != "" else secs
 	var downs := 0
-	while t < minf(secs, stop) and after < (6.4 if Bare.ON else 4.6):
+	while t < minf(secs, stop) and after < (5.8 if Bare.ON else 4.6):
 		await _frame()
 		t += M.get_process_delta_time()
 		_clock(t)
@@ -374,7 +374,10 @@ func _fight() -> void:
 		if _left(boss) == 0 and _left(quill) == 0:
 			after += M.get_process_delta_time()
 			h.auto_attack = false
+			h.auto_whirl = false
 			_go(Vector2.ZERO)
+			if Bare.ON:
+				_stands_off(boss.h2.duet._lies if is_instance_valid(boss) else quill.h2.duet._lies)
 			continue
 		if boss.h2.get("duet") != null:
 			_play_new(t)
@@ -742,7 +745,7 @@ func _steps_out(D, b, q, dt: float) -> bool:
 		_out_for = 1.8
 		return true
 	# (sooner when both are on him)
-	if _in_for < (1.8 if maxf(p.distance_to(b.world), p.distance_to(q.world)) < 2.8 else 3.6):
+	if _in_for < (1.8 if maxf(p.distance_to(b.world), p.distance_to(q.world)) < 2.8 else 4.4):
 		return false
 	var best := -INF
 	for i in 16:
@@ -762,8 +765,19 @@ func _steps_out(D, b, q, dt: float) -> bool:
 	_in_for = 0.0
 	if best == -INF:
 		return false
-	_out_for = 1.1
+	_out_for = 0.9
 	return true
+
+
+## Who has fallen lies free: he goes three strides off from there, to the side as we see it, and looks.
+func _stands_off(at: Vector2) -> void:
+	var off: Vector2 = h.world - at
+	var side := Vector2(1, -1).normalized() * (1.0 if off.dot(Vector2(1, -1)) >= 0.0 else -1.0)
+	var spot: Vector2 = M._free_near(at + side * 3.2)
+	if off.length() < 2.9 and h.world.distance_to(spot) > 0.3:
+		_go(spot - h.world)
+	else:
+		h._turn(-off.normalized())
 
 
 ## One of them left, with the other's tool: out of the way of what is wound up, and at it when it is stuck or sways.
@@ -775,11 +789,7 @@ func _alone_play(D) -> void:
 	# (while the one that is left cries over the other he stands off, and sees it)
 	var cries = boss if is_instance_valid(boss) and not boss.dead else quill
 	if Bare.ON and is_instance_valid(cries) and D.grieves(cries):
-		var off: Vector2 = h.world - (D._lies + cries.world) / 2.0
-		if off.length() < 3.6:
-			_go(off if off.length() > 0.1 else Vector2(1, -1))
-		else:
-			h._turn(-off.normalized())
+		_stands_off(D._lies)
 		return
 	var m = boss if is_instance_valid(boss) and not boss.dead else quill
 	if not is_instance_valid(m) or m.dead:

@@ -97,7 +97,8 @@ func _draw() -> void:
 			if (m.named() or m.boss) and not bare and not NO_RING:
 				Looks.ready_up()
 				var col: Color = Looks.WORD.get(str(m.words[0]), FR4) if not m.words.is_empty() else FR4
-				_ring_dots(tex, p, m.r * (1.5 + 0.12 * sin(_t * 5.0)), col)
+				if not preload("res://scripts/bare_film.gd").ON:
+					_ring_dots(tex, p, m.r * (1.5 + 0.12 * sin(_t * 5.0)), col)
 			# (`no_shadow`, the same: a scene that lays its own under what it shows)
 			if bare and bool(asks.get("no_shadow", false)):
 				continue

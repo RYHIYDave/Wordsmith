@@ -206,6 +206,8 @@ var _aside: Array = []
 var walk_in := Callable()
 ## (a film's: which way he goes now for a clever answer of his own, ZERO none: `steer(boss)`)
 var steer := Callable()
+## (and whether he stands where he is, whatever is coming, till the right moment: `stay(boss)`)
+var stay := Callable()
 var before_fight := Callable()
 
 
@@ -709,6 +711,12 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 		var to: Vector2 = Vector2(tg["at"]) - h.world
 		var dl := to.length()
 		var tr: float = float(tg["r"])
+		if stay.is_valid() and stay.call(lead):
+			h._turn(to.normalized())
+			h.auto_dir = Vector2.ZERO
+			h.auto_attack = true
+			h.auto_whirl = false
+			continue
 		var esc := _escape(lead, dangers, t) if good else {}
 		if not esc.is_empty():
 			# (the Brawler's combo, locked as it plays, let go as he starts to dodge: his R, "THE COMBO CANCELLED")

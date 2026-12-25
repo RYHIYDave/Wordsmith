@@ -125,6 +125,7 @@ func _film_it() -> void:
 	if Bare.ON:
 		Pf.walk_in = _walks_in
 		Pf.steer = _to_the_wall
+		Pf.stay = _till_he_aims
 	seed(int(M._arg("seed")) if M._arg("seed") != "" else 8)
 	var rec: Dictionary = await Pf._fight(cls, 8, "good", float(M._arg("secs")) if M._arg("secs") != "" else 90.0)
 	print("CANTORFILM OVER %d after %.1f s, won %s, moves %s, held %.1f MB" % [Engine.get_frames_drawn(), float(rec.get("t", 0.0)), rec.get("won"), Rules.tally, _held_of(Pf._boss) / 1e6])
@@ -181,6 +182,15 @@ func _to_the_wall(b) -> Vector2:
 	if _wall_at == Vector2.INF:
 		return Vector2.ZERO
 	return Vector2.INF if h.world.distance_to(_wall_at) < 0.3 else _wall_at - h.world
+
+
+## (his shout begun and a wall close behind the hero: he stands till the aim is taken, then slips aside)
+func _till_he_aims(b) -> bool:
+	var R = b.h2
+	if R == null or R.act == null or int(R.act["i"]) != Rules.SHOUT or float(R.act["t"]) > float(Rules.VOICE["aim"]) + 0.04 or int(R.tally.get("own_face", [0, 0])[0]) > 0:
+		return false
+	var to: Vector2 = (h.world - b.world).normalized()
+	return Fx.of(b).wall_from(b.world + to * 0.7, to, 9.5) <= Rules.NEAR
 
 
 ## He comes in by the way one comes, and his entrance plays (its own rules set it off).
