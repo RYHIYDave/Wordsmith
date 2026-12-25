@@ -51,6 +51,14 @@ const MORE := {"eruption": 1.5}
 const MOST := {"share": 0.58, "after": 4.0}
 const WORD_OF := {"meteor": "flame", "crater": "power", "ice": "frost", "orb": "lightning", "trap": "poison"}
 
+## (no single blow takes more than this of a hero whole, whoever he is and whatever the roll: anew.gd MOST, as in every new fight, said here too for the checks, which had reckoned a blow already cut down to it up again to the top of its roll)
+const ONE_BLOW := 0.29
+## HE RESTS LESS THAN TODAY'S, before anybody: his pauses so much shorter, winded and spent so long (s).
+const REST := {"pause": 0.6, "winded": 2.5, "spent": 2.2}
+## WHO KEEPS FAR OFF GETS NO LONGER REST THAN WHO STANDS UNDER HIS BLOWS (those need his pauses to come back in; one who shoots on through them does not): `from` so many tiles, in the mean of the last two
+## seconds, his pauses are so much shorter (`pause`), and winded or spent he stands so long (s).
+const AFAR := {"from": 4.6, "pause": 0.25, "winded": 1.4, "spent": 1.1}
+
 static var _took := {}
 static var _acts: Array = []
 
@@ -105,6 +113,16 @@ static func finger(at: Vector2, f: Vector2, q: Vector2) -> Vector2:
 	return f
 
 
+## Whether the hero keeps far off him.
+static func afar(w) -> bool:
+	return on() and float(w.a1.get("off", 0.0)) >= float(AFAR["from"])
+
+
+## How long he rests: "pause" times today's; "winded", "spent" in seconds.
+static func rest(w, what: String) -> float:
+	return float((AFAR if afar(w) else REST)[what]) if on() else 1.0
+
+
 ## Each step, whatever he does (wsboss.gd tick): how the hero runs; blows on the meld he holds. True: it is broken.
 static func tick(w, m, dt: float, hero) -> bool:
 	var A: Dictionary = w.a1
@@ -114,6 +132,7 @@ static func tick(w, m, dt: float, hero) -> bool:
 		var v: Vector2 = (hero.world - was) / dt
 		# (thrown, or set down elsewhere, is not running)
 		A["hv"] = (A.get("hv", Vector2.ZERO) as Vector2).lerp(v if v.length() < 9.0 else Vector2.ZERO, minf(1.0, dt * 9.0))
+	A["off"] = lerpf(float(A.get("off", 3.0)), hero.world.distance_to(m.world), minf(1.0, dt / 2.0))
 	var had := float(A.get("lifeWas", m.life))
 	A["lifeWas"] = m.life
 	# (how hard this hero strikes him as a rule, a share of his life a second: what is struck out of his hands is struck harder than that)

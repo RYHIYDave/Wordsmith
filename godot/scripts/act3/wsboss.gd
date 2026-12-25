@@ -269,6 +269,11 @@ func unwritten() -> bool:
 	return AR.on()
 
 
+## (anew) No single blow of his takes more than this of a hero whole, whoever it is and whatever the roll (hero.gd _hurt_by).
+func most_k() -> float:
+	return AR.ONE_BLOW if AR.on() else 99.0
+
+
 func _id() -> String:
 	return str(acts()[act["i"]]["id"]) if act != null else ""
 
@@ -427,6 +432,9 @@ func start(m, a: Dictionary, hero) -> void:
 			var all := carry_all()
 			a1["scale"] = clampf(room / all, 0.15, 1.0)
 			a1["lane"] = all * float(a1["scale"])
+		"winded", "spent":
+			if AR.on():
+				act["until"] = AR.rest(self, id)
 		"power":
 			a1["hx"] = hero.world.x
 			a1["hy"] = hero.world.y
@@ -473,7 +481,7 @@ func end(m, a: Dictionary, _hero) -> void:
 	var id := str(a["id"]).substr(7)
 	var P: Array = TU("pause")
 	# (BY HIS PROFILE, his switch on: the gaps between his moves his entry's "pause" times today's; else today's)
-	a1["wait"] = randf_range(float(P[0]), float(P[1])) * float(fear_k(m, "pause", 1.0))
+	a1["wait"] = randf_range(float(P[0]), float(P[1])) * float(fear_k(m, "pause", 1.0)) * AR.rest(self, "pause")
 	match id:
 		"fall":
 			# (thrown clear, risen: on foot where he landed; the boar is ash)
@@ -486,7 +494,7 @@ func end(m, a: Dictionary, _hero) -> void:
 			a1["meldUntil"] = 0.0
 			a1["floorUntil"] = 0.0
 		"meld", "spent":
-			a1["wait"] = 0.25
+			a1["wait"] = 0.25 if not AR.afar(self) else 0.1
 		"winded":
 			if AR.on():
 				a1["wait"] = 0.3

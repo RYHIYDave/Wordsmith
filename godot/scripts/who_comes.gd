@@ -2,7 +2,7 @@
 ## heroes deal two to three times what others do: with one life for all, the same fight is 40 s for one and 150 s for another. Laid on after a fight's own
 ## life, once, as he is made (monster.gd setup). Only the new fights read it (anew.gd FIGHTS); with their switches off nothing here is ever asked.
 ## THE MEASURE is how long a middling hand needs, the mean over the six heroes: about a minute (50 to 70 s); up to two minutes for the four big ones (the
-## Fleshmancer 5, the Drowned Eye 10, the Censor 15, the Moth 20: 95 to 120 s); the Warped Wordsmith about 80. WHO: so that no hero needs much longer than
+## Fleshmancer 5, the Drowned Eye 10, the Censor 15, the Moth 20: 95 to 120 s); the Warped Wordsmith about 105 (25 December; close or far: his own row under HIS_OWN). WHO: so that no hero needs much longer than
 ## another, 45 to 80 s in the mean over all the new fights: measured on them.
 extends RefCounted
 
@@ -15,7 +15,7 @@ const WHO := {
 }
 
 ## (where the common row does not fit one fight, its own number for that hero)
-const HIS_OWN := {"headsman": {"warrior": 0.92, "mage": 0.95, "warlock": 1.1, "ranger": 0.75, "tinkerer": 0.52, "brawler": 0.85, "gladiator": 1.05}, "censor": {"assassin": 0.45, "gladiator": 0.36}, "unfinished": {"warrior": 0.93, "brawler": 1.2, "mage": 0.98, "warlock": 0.98, "ranger": 0.58, "tinkerer": 0.54}, "eye": {"warrior": 1.6, "mage": 1.33, "warlock": 0.53, "ranger": 0.95, "tinkerer": 0.45, "brawler": 0.8}, "princess": {"tinkerer": 0.36}}
+const HIS_OWN := {"wordsmith": {"warrior": 1.05, "brawler": 0.76, "assassin": 1.04, "gladiator": 0.63, "cleric": 0.94, "ranger": 1.43, "mage": 1.28, "warlock": 0.86, "tinkerer": 0.64, "necromancer": 0.33, "cannoneer": 0.65, "spellslinger": 0.79}, "headsman": {"warrior": 0.92, "mage": 0.95, "warlock": 1.1, "ranger": 0.75, "tinkerer": 0.52, "brawler": 0.85, "gladiator": 1.05}, "censor": {"assassin": 0.45, "gladiator": 0.36}, "unfinished": {"warrior": 0.93, "brawler": 1.2, "mage": 0.98, "warlock": 0.98, "ranger": 0.58, "tinkerer": 0.54}, "eye": {"warrior": 1.6, "mage": 1.33, "warlock": 0.53, "ranger": 0.95, "tinkerer": 0.45, "brawler": 0.8}, "princess": {"tinkerer": 0.36}}
 
 
 ## HOW LONG THEY LAST: one number of life a fight (anew.gd FIGHTS' names), laid on with the row above, over the life its maker gave it; and where a fight made for

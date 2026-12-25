@@ -332,7 +332,7 @@ func run(main, hero, d: String) -> void:
 			res[side][player] = []
 			_res2[side][player] = []
 			for cls in classes:
-				seed(7000 + 31 * classes.find(cls) + (5 if player == "good" else 0))
+				seed(int(OS.get_environment("WS_PROFILE_SEED")) * 977 + 7000 + 31 * classes.find(cls) + (5 if player == "good" else 0))
 				var rec: Dictionary = await _fight(cls, f, player, cap)
 				res[side][player].append(rec)
 				_res2[side][player].append(rec.get("mate", {}))
@@ -626,6 +626,8 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 				mv = {"am_drop": "rain", "am_arm": "floorArms", "am_grasp": "floorArms"}.get(str(lb["mark"]), mv)
 			var fell: bool = float(lb.get("dmg", 0.0)) >= pl - 0.01
 			var top: float = took * float(lb.get("roll_k", 1.0))
+			if boss.get("h2") != null and boss.h2.has_method("most_k"):
+				top = minf(top, maxf(took, float(boss.h2.most_k()) * whole))
 			blows.append({"t": t, "mv": mv, "idx": idx, "share": took / whole, "top": top / whole, "hard": float(lb.get("hard", 1.0)), "fell": fell})
 			if OS.has_environment("WS_PROFILE_TRACE"):
 				print("BOSSPROFILE trace %s %.2f landed %s #%d (%.0f%%; x%.2f) his act %s kitmv %s, held %.2f, dist %.2f, dangers %s" % [player, t, mv, idx, took / whole * 100.0,
@@ -3238,12 +3240,14 @@ func _side(res: Dictionary, side: String) -> Dictionary:
 	var g := {}
 	var single := 0.0
 	var single_mv := ""
+	var tops := {}
 	for r in all:
 		for b in r["blows"]:
 			var k := "%s #%d" % [b["mv"], b["idx"]]
 			if not g.has(k):
 				g[k] = []
 			g[k].append(b["share"])
+			tops[k] = maxf(float(tops.get(k, 0.0)), float(b["top"]))
 			if float(b["hard"]) > 1.0 and float(b["top"]) > single:
 				single = float(b["top"])
 				single_mv = k
@@ -3269,6 +3273,9 @@ func _side(res: Dictionary, side: String) -> Dictionary:
 	for k in g:
 		ls.append("%s %.0f%% x%d" % [k, _mean(g[k]) * 100.0, g[k].size()])
 	o["  each blow landed, mean, times"] = ", ".join(ls) if not ls.is_empty() else "-"
+	var hi_k: Array = tops.keys()
+	hi_k.sort_custom(func(x, y): return tops[x] > tops[y])
+	print("BOSSPROFILE TOPS " + ", ".join(hi_k.slice(0, 8).map(func(x): return "%s %.1f%%" % [x, 100.0 * float(tops[x])])))
 	# (the good player's alone: which of his moves land on one who dodges, times a minute)
 	var gm := {}
 	var gs := 0.0
