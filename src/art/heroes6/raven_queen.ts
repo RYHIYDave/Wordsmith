@@ -19,6 +19,7 @@ import { WU_RIM, turnedStage } from '../warrior_up';
 import type { WuSide } from '../warrior_up';
 import { REST, SPIN, framed, rnd } from './necromancer';
 import type { Canvas, Frame, Pose, ScytheLook } from './necromancer';
+import { climbed } from './raven_wheel';
 
 // --- HER STUFFS: seven tones each, the darkest first; they turn in their colour as they darken
 /** A raven is not black: violet in the dark, blue where the day falls on it, a glint of green on what turns to the light. */
@@ -145,6 +146,7 @@ export function ravenStuffs(b: Solid7): RStuffs {
     raven: b.stuff({ ramp: RAVEN, gain: 1.4, lift: 0.04, steps: [1, 1, 2, 3, 3, 4, 4], whole: 3, seam: 0.45, takes: 0.45, paint: sheen }),
     violet: b.stuff({ ramp: RAVEN_V, gain: 1.4, lift: 0.09, steps: [1, 1, 2, 3, 3, 4, 4], whole: 3, seam: 0.45, takes: 0.45, paint: sheen }),
     night: b.stuff({ ramp: RAVEN_D, gain: 1.4, lift: 0.04, steps: [1, 1, 2, 3, 3, 4, 4], whole: 3, seam: 0.45, takes: 0.45, paint: sheen }),
+    raven2: b.stuff({ ramp: RAVEN, gain: 1.45, lift: 0.0, steps: cloth, whole: 3, seam: 0.7, takes: 0.45 }),
     lining: b.stuff({ ramp: RAVEN_D, gain: 0.9, lift: -0.12, steps: [0, 1, 1, 2, 2, 3, 3], whole: 4, takes: 0.4 }),
     garnet: b.stuff({ ramp: GARNET, gain: 1.45, lift: 0.0, steps: cloth, whole: 3, seam: 0.8, takes: 0.5 }),
     wine: b.stuff({ ramp: GARNET, gain: 0.8, lift: -0.16, steps: [0, 1, 1, 2, 2, 3, 3], whole: 4, takes: 0.35 }),
@@ -552,7 +554,7 @@ export const ravenBladeLine = (top: V3, way: V3, blade: V3, grow = 0, n = 8, loo
 /** Where her blade's edge is, root to point, at a pose. */
 export const ravenEdge = (p: RPose): V3[] => { const h = ravenBones(p); return ravenBladeLine(h.top, h.way, h.blade, p.grow); };
 
-function scythe(b: Solid7, m: RStuffs, h: { butt: V3; top: V3; way: V3; blade: V3 }, grow: number, edge: number, t: number, o: { look?: ScytheLook; as?: Grown; rag?: V3 } = {}): void {
+export function layScythe(b: Solid7, m: RStuffs, h: { butt: V3; top: V3; way: V3; blade: V3 }, grow: number, edge: number, t: number, o: { look?: ScytheLook; as?: Grown; rag?: V3 } = {}): void {
   const { butt, top, way, blade } = h, n = norm(cross(way, blade)), g = o.as ?? ravenGrowth(grow, o.look);
   const on = (k: number): V3 => { let i = 0; while (i < CROOK.length - 2 && k > CROOK[i + 1][0]) i++; const A = CROOK[i], B = CROOK[i + 1], u = clamp((k - A[0]) / (B[0] - A[0])); return sum(butt, mul(way, HAFT * k), mul(blade, mix(A[1], B[1], u)), mul(n, mix(A[2], B[2], u))); };
   const tube = (name: string, stuff: number, ks: readonly number[], r: number, dk = 0): void => b.loft(name, stuff, along(ks.map((k) => ({ p: on(k), x: r, y: r })), blade, 6), { cap: [true, true], dk: () => dk });
@@ -575,6 +577,7 @@ function scythe(b: Solid7, m: RStuffs, h: { butt: V3; top: V3; way: V3; blade: V
     b.quad('edge', hot ? m.light : m.ground, low(A, i), low(B, i + 1), lip(B, i + 1), lip(A, i));
   }
   if (hot) toned(b, from, m.light, 4);
+  if (grow > 0.05) climbed(b, (t) => { const q = bladePlace(top, way, blade, g, t); return o.as ? { ...q, c: add(q.c, mul(n, 5 * t)) } : q; }, grow, !!o.as);
   // THE RAVEN'S SKULL under which it sits: a round brain pan on the haft's head, a deep eye, the long beak over the blade's back, hooked at its end
   const bk = norm(add(blade, mul(way, -0.06))), bu = sq(way, bk), c = sum(top, mul(way, 1.0), mul(blade, -0.4)), row = (x: number, y: number, u: number, l: number, w: number): V3[] => [[0, u], [0.8, u * 0.6], [1, 0], [0.75, -l * 0.7], [0, -l], [-0.75, -l * 0.7], [-1, 0], [-0.8, u * 0.6]].map(([a, h1]) => sum(c, mul(bk, x * 1.1), mul(bu, (y + h1) * 1.12), mul(n, a * w * 1.12)));
   b.loft('skull', m.bone, [row(-4.4, -0.2, 1.0, 1.2, 1.0), row(-3.2, 0, 2.4, 2.2, 2.3), row(-1.0, 0.3, 3.0, 2.6, 2.8), row(1.4, 0.2, 2.5, 2.4, 2.4), row(3.0, 0, 1.7, 1.8, 1.7)], { cap: [true, true] });
@@ -603,7 +606,7 @@ export function layRaven(p: RPose, side: WuSide, a: RAround = {}, st: Stage = tu
     legs(b, m, h); dress(b, m, h, p); bodice(b, m, h); if (!turned) keepsakes(b, m, h, st, [p.sx, p.sy, 0]); arms(b, m, h, p); mantle(b, m, h, p, litOf(st)); head(b, m, h, H, st); braid(b, m, h, H, p); crown(b, m, H, a.dead ?? 0, t, a.marked);
     if (p.on < 0.15 && !p.thrown && !a.bare && p.gone < 0.4) { const fd = norm(sub(h.haL, h.elL)), fwd = norm(add(fd, [0, 0, -fd[2] * 0.7])), up = sq([0, 0, 1], fwd, h.chest[0]); soul(b, m, at3(h.haL, fwd, 2.6, up, 1.6), t, a.flame ?? 1, [p.sx * 0.05, p.sy * 0.05, 0], side); }
   }
-  if (a.only !== 'her' && !p.thrown && p.gone < 0.9) scythe(b, m, h, p.grow, p.edge, t, { look: a.scythe, rag: [p.sx, p.sy, 0] });
+  if (a.only !== 'her' && !p.thrown && p.gone < 0.9) layScythe(b, m, h, p.grow, p.edge, t, { look: a.scythe, rag: [p.sx, p.sy, 0] });
   if (p.tumble) {
     // (once round the line of her own body, as she shoots along the floor)
     const A = h.hips[2], T = p.tumble, c = add(h.waist, mul(A, 2)), way = (n: V3): V3 => sum(mul(n, cos(T)), mul(cross(A, n), sin(T)), mul(A, dot(A, n) * (1 - cos(T)))), turn = (v: V3): V3 => { const q = add(c, way(sub(v, c))); return [q[0], q[1], Math.max(0.3, q[2])]; };
