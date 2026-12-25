@@ -54,7 +54,7 @@ static func shows(m) -> void:
 		S.material = All.ink(load("%s/%s_ink.png" % [DIR, DRAWN]))
 	_sounds(m)
 	if m.dead:
-		var k: float = clampf((m._dead_for - 2.4) / 0.6, 0.0, 1.0)
+		var k: float = clampf((m._dead_for - 3.5) / 0.5, 0.0, 1.0)
 		S.modulate = Color.WHITE.lerp(Color(0.62, 0.62, 0.74), k)
 		return
 	var now := Time.get_ticks_msec()
@@ -124,7 +124,8 @@ static func _sounds(m) -> void:
 ## THE VAULT'S KEY is one of those that slid off him: it lies before the heap his coat makes, and is not seen till the last of them is down. (When it may be taken
 ## is as ever.)
 const SPUN := 1.05
-const LAID := 2.4
+## (and his end is seen whole first, with a second of quiet after it)
+const LAID := 4.6
 
 
 static func key_at(m) -> Vector2:

@@ -286,7 +286,7 @@ func caged() -> void:
 
 
 ## What he drops lies unseen till he is gone, and then round the heap he leaves; and the hero holds his tongue as long (monster.gd _die).
-const GONE := 2.6
+const GONE := 4.5
 func holds_loot(m, from: int) -> void:
 	m.mgr.loot.boss_drops(from, m.world, GONE, 1)
 	m.mgr.loot.boss_drops(from, m.world, 0.0, 2)

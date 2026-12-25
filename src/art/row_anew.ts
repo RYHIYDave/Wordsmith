@@ -238,7 +238,7 @@ function floorOf(px: number, py: number, i: number, j: number): void {
     if (ab(u * Math.sin(a) - q * Math.cos(a)) < 0.075 && ab(u * Math.cos(a) + q * Math.sin(a)) < 0.47) { S.m = STRAW; v = 0.1 + r; S.gloss = 0; }
   }
   // (his room: the moon stands in it through every grating, and no corner of its floor is black)
-  if (his && px >= his.x) { S.lit = 5.75 + v * 0.55; v = v * 0.95 + 1.05; }
+  if (his && px >= his.x) { S.lit = 5.3 + v * 0.5; v = v * 0.9 + 2.0; }
   S.v = v;
 }
 function stoneOf(px: number, py: number, pz: number, u: number, nx: number, ny: number, nz: number, what: number): void {
@@ -259,6 +259,7 @@ function stoneOf(px: number, py: number, pz: number, u: number, nx: number, ny: 
   if (Number.isNaN(u) || S.m === SLATE) return;
   // (the outer wall's outside: the moon full on it, less toward its foot)
   if (what !== 3 && py > front + 0.5 && ny > 0.5) { S.lit = mx(1, mn(6.4, 6.35 + S.v * 1.1 + mn(0, pz) * 1.5)); return; }
+  if (his && what === 2 && px > his.x - 1.3) S.v += 0.75;
   // soot and dark gathered under the vault; damp at the foot
   if (what === 2 && pz > 1.7) S.v -= (pz - 1.7) * 0.9;
   for (const t of lined) {

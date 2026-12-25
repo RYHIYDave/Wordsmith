@@ -43,39 +43,32 @@ int lamped(int n, vec3 p, vec2 c, float turned) {
 		if (t <= 0.0 || t >= 1.0) continue;
 		float up = mix(p.z, lamp.z, t);
 		// (broad at the coat's hem and the shoulders, narrow at the neck, a head)
-		float h = up / body[i].w, wide = h < 0.72 ? 1.0 : h < 0.8 ? 0.45 : h < 1.0 ? 0.6 : 0.0;
-		if (length(b - w * t) < body[i].z * wide) return int(texelFetch(steps, ivec2(n, 0), 0).r * 255.0 + 0.5);
+		float h = up / body[i].w, broad = h < 0.72 ? 1.0 : h < 0.8 ? 0.45 : h < 1.0 ? 0.6 : 0.0;
+		if (length(b - w * t) < body[i].z * broad) return int(texelFetch(steps, ivec2(n, 0), 0).r * 255.0 + 0.5);
 	}
 	int s = k > 0.6 ? 3 : k > 0.34 ? 2 : k > 0.08 ? 1 : -1;
 	return s < 0 ? n : int(texelFetch(steps, ivec2(n, s), 0).r * 255.0 + 0.5);
 }
 """
-## What lies beyond the prison: the moonlit mist it stands in, a few long billows that slide past slowly, each in three flat tones, its crest the lightest.
+## What lies beyond the prison: the moonlit mist it stands in, a few long billows that slide past slowly, in four flat tones (its picture: tools/turnkey_mist_bake.ts).
 const MIST := """
 shader_type canvas_item;
 render_mode unshaded;
 uniform vec2 slid = vec2(0.0);
-uniform float t = 0.0;
 varying vec2 at;
 void vertex() { at = VERTEX; }
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float soft(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }
 void fragment() {
-	vec2 q = floor((at + slid) / 2.0) * 2.0;
-	vec3 c = vec3(0.235, 0.318, 0.47);
-	// (rows of them, one behind the other, the nearer over the further)
-	for (int i = 0; i < 9; i++) {
-		float row = floor(q.y / 92.0) - 2.0 + float(i) * 0.5, y0 = row * 92.0, s = row * 7.31;
-		float x = (q.x + t * (3.0 + 2.0 * hash(vec2(s, 2.0)))) / 260.0 + s;
-		float top = y0 + 78.0 - 74.0 * soft(vec2(x, s)) - 22.0 * soft(vec2(x * 3.1, s + 4.0)) - 6.0 * soft(vec2(x * 9.0, s + 9.0));
-		float d = q.y - top;
-		if (d > 0.0) c = d < 7.0 + 9.0 * soft(vec2(x * 4.0, s + 1.0)) ? vec3(0.475, 0.57, 0.70) : d < 26.0 + 16.0 * soft(vec2(x * 2.3, s + 2.0)) ? vec3(0.37, 0.468, 0.62) : d < 58.0 ? vec3(0.298, 0.39, 0.55) : vec3(0.235, 0.318, 0.47);
-	}
-	COLOR = vec4(c, 1.0);
+	ivec2 s = textureSize(TEXTURE, 0);
+	int n = int(texelFetch(TEXTURE, ivec2(mod(floor(at + slid) + 0.5, vec2(s))), 0).r * 25.5 + 0.5);
+	COLOR = vec4(n >= 4 ? vec3(0.42, 0.51, 0.64) : n == 3 ? vec3(0.37, 0.46, 0.595) : n == 2 ? vec3(0.325, 0.41, 0.55) : vec3(0.28, 0.36, 0.505), 1.0);
 }
 """
 ## (how near the picture keeps to his room's middle while the fight is in it: 0 to the hero, 1 to the room)
 const TO_ROOM := 0.62
+## (and how much nearer it comes)
+const NEARER := 1.25
+## (and stays so while he falls, seconds)
+const END_FOR := 4.6
 
 var _beyond: Polygon2D
 ## His room (tiles), where it is laid wide; the turnkey, once he is found.
@@ -101,9 +94,12 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	if head["more"].has("his"):
 		var q: Array = head["more"]["his"]
 		his = Rect2(q[0], q[1], q[2], q[3])
-		_beyond.material = ShaderMaterial.new()
-		_beyond.material.shader = Shader.new()
-		_beyond.material.shader.code = MIST
+		# (given to it whole: a material laid on before it has its shader stays without one)
+		var mist := ShaderMaterial.new()
+		mist.shader = Shader.new()
+		mist.shader.code = MIST
+		_beyond.material = mist
+		_beyond.texture = load(HERE + "mist.png")
 	place.add_child(_beyond)
 	place.move_child(_beyond, back.get_index())
 	_deep = [_beyond]
@@ -158,7 +154,7 @@ static func _steps(rows: Array) -> Image:
 				for l in [1, 2, 3]:
 					var to: int = maxi(w, mini(2, l)) if warm else 0
 					# (what the moon has whitened already grows warm, no lighter)
-					var up: int = mini(8, i + [0, 1, 2, 3][l]) if i < 5 else mini(8, maxi(i, 5 + (1 if l == 3 else 0)))
+					var up: int = mini(8, i + ([0, 1, 2, 3] if i < 4 else [0, 0, 1, 2])[l]) if i < 5 else mini(8, maxi(i, 5 + (1 if l == 3 else 0)))
 					im.set_pixel(n, l, Color8(int(m[to]) + up, 0, 0))
 	return im
 
@@ -195,7 +191,10 @@ var lamp := Vector4.ZERO
 
 ## (whoever stands in the lantern's light is warmed by it, in two steps; he himself has it painted on him)
 func more_light(m) -> Color:
-	if lamp.w <= 0.02 or m == _tk:
+	if m == _tk and lamp.w > 0.02:
+		# (he is never blue with the night: his own lantern is on him)
+		return Color(0.16, 0.1, -0.08, 0.0)
+	if lamp.w <= 0.02:
 		return Color(0, 0, 0, 0)
 	var k: float = lamp.w * (1.0 - Vector2(lamp.x, lamp.y).distance_to(m.world) / 3.4)
 	return Color(0.34, 0.16, -0.14, 0.0) if k > 0.5 else Color(0.18, 0.08, -0.08, 0.0) if k > 0.12 else Color(0, 0, 0, 0)
@@ -203,12 +202,13 @@ func more_light(m) -> Color:
 
 ## THE FIGHT FILLS THE PICTURE: while he is in the turnkey's room and the turnkey is not down, the picture keeps toward the room's middle.
 func _look_in() -> void:
-	if not his.has_area() or _tk == null or _tk.dead or hero.scene_on or not hero.alive or not his.grow(0.5).has_point(hero.world):
+	if not his.has_area() or _tk == null or (_tk.dead and _tk._dead_for > END_FOR) or hero.scene_on or not hero.alive or not his.grow(0.5).has_point(hero.world):
 		return
 	var mid := his.get_center() + Vector2(-0.3, -0.3)
 	var to: Vector2 = (Iso.to_screen(mid.x, mid.y) - Iso.to_screen(hero.world.x, hero.world.y)) * TO_ROOM
 	hero.look_want = to if to.length() > 1.0 else Vector2(0, 0.01)
 	hero.look_pace = 2.4
+	hero.look_zoom_want = NEARER
 
 
 ## The door of cell `i` at a moment of it: "shut", "rattle0" to "rattle3", "bang0" to "bang5", "open".
@@ -233,8 +233,7 @@ func _process(dt: float) -> void:
 		return
 	_beyond.position = _mid()
 	if his.has_area():
-		_beyond.material.set_shader_parameter("slid", (_mid() * 0.72).round())
-		_beyond.material.set_shader_parameter("t", fposmod(_t, 3600.0))
+		_beyond.material.set_shader_parameter("slid", (_mid() * 0.72 + Vector2(fposmod(_t * 6.0, 1024.0), 0.0)).round())
 		_lantern()
 		_look_in()
 	if main != null and main._veil != null:

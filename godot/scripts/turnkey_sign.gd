@@ -71,7 +71,7 @@ func _draw() -> void:
 	if m == null or what == "":
 		return
 	var f: Vector2 = m.face
-	var dark := Color(SHADE, 0.34 + 0.22 * k)
+	var dark := Color(SHADE, 0.26 + 0.2 * k)
 	if what == "round":
 		var half := acos(least)
 		var from := -half * way
@@ -87,7 +87,7 @@ func _draw() -> void:
 		draw_colored_polygon(pts, dark)
 		# (the key's own shape in it: from the side he swings from, creeping round as he winds up)
 		var turn := from + 2.0 * half * way * (0.06 + 0.3 * k * k)
-		_key(f.rotated(-turn), reach, Color(SHADE, 0.5 + 0.35 * k))
+		_key(f.rotated(-turn), reach, Color(SHADE, 0.7 + 0.25 * k))
 		# (the rim: all of it there from the first, dim; what is scratched already burns)
 		draw_polyline(arc, Color(RIM[0], 0.85), 2.0)
 		var n := clampi(int(33.0 * (0.25 + 0.85 * k)), 2, 33)
@@ -102,7 +102,7 @@ func _draw() -> void:
 		for q in [[0.35, -w * 0.55], [1.0, -w], [2.1, -w], [2.25, 0.0], [2.1, w], [1.0, w], [0.35, w * 0.55]]:
 			ring.append(_at(f, q[0], q[1]))
 		draw_colored_polygon(ring, dark)
-		_key(f, 2.2, Color(SHADE, 0.5 + 0.35 * k))
+		_key(f, 2.2, Color(SHADE, 0.7 + 0.25 * k))
 		ring.append(ring[0])
 		draw_polyline(ring, _rim(), 4.0 if k > 0.5 else 3.0)
 

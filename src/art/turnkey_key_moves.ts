@@ -237,8 +237,9 @@ export const FALL = { stuck: 0.2, empty: 0.74, first: 1.0, every: 0.075, still: 
 const HUNG_ON: Partial<Pose> = { gx: 17, gy: 0, gz: 0, ka: 0, ke: -88, ba: 0, be: 0, hr: -27, hl: -32, two: 1 };
 const FOOT: V3 = [22, 0, 45.5];
 const die: TkMove = {
-  long: 2.6, fps: 24, n: 62, gust: (t) => (t < 0.14 ? 1.2 : 0), empties: FALL.empty,
-  pose: beats(2.6, [
+  // (when the last key is down his lantern still burns on the standing key, alone; it flickers, and goes out)
+  long: 3.7, fps: 24, n: 89, gust: (t) => (t < 0.14 ? 1.2 : 0), empties: FALL.empty,
+  pose: beats(3.7, [
     [0.08, { ...BRACE, ...HUNG_ON, px: -12, pz: -3, pitch: -14, bend: -18, hunch: 0, twist: 0, yaw: 0, fu: -20, jaw: 1, eyes: 2, lfx: 10, rfx: -14, nx: 6, nz: 13 }, 'out'],
     [FALL.stuck, { px: -4, pz: -10, pitch: 10, bend: 4, hunch: 10, fu: 4 }, 'in'],
     // (his legs are gone from under him; round it he swings, his boots dragging)
@@ -414,7 +415,7 @@ function lampOf(m: TkMove): { at: V3; c: V3 }[] {
   return out;
 }
 /** How bright it burns: up as he winds a great blow, a flare as it lands, and out at the end. */
-const burns = (m: TkMove, t: number): number => m === die ? 0.75 * (1 - sm((t - 2.05) / 0.35)) + 0.12 * Math.sin(t * 40) * (t > 1.5 && t < 2.4 ? 1 : 0) : m === lock ? 0.8 + 0.2 * sm((t - LOCK.in) / 0.3) : 0.72 + 0.05 * Math.sin((t / m.long) * Math.PI * 2 * Math.round(m.long * 3)) + (m === wake ? 0.28 * sm((t - 0.3) / 0.25) * (1 - sm((t - 0.9) / 0.5)) : 0);
+const burns = (m: TkMove, t: number): number => m === die ? (t > 3.5 ? 0 : t < 2.75 ? 0.8 : [0.5, 0.8, 0.35, 0.62, 0.22, 0.3][Math.min(5, Math.floor((t - 2.75) * 8))]) : m === lock ? 0.8 + 0.2 * sm((t - LOCK.in) / 0.3) : 0.72 + 0.05 * Math.sin((t / m.long) * Math.PI * 2 * Math.round(m.long * 3)) + (m === wake ? 0.28 * sm((t - 0.3) / 0.25) * (1 - sm((t - 0.9) / 0.5)) : 0);
 /** The keys of his mantle catch the light one after another, from his left shoulder round to his right. */
 const glintOf = (m: TkMove, i: number): number => (m.loop ? Math.floor((i / m.n) * (m === walk ? 4 : 9)) * (m === walk ? 2 : 1) : Math.floor(i / 4)) % LOW;
 export function frameOf(m: TkMove, i: number): TkFrame {

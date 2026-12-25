@@ -208,11 +208,11 @@ func _frame() -> void:
 
 ## [its name, his act (-1: he stands, -2: he walks, -3: he falls), the seconds into it, where the hero stands from him (tiles), which clip of the plain blow]
 const PAGE := [
-	["1_he_waits", -1, 0.0, Vector2(2.6, -2.2), 0], ["2_he_walks", -2, 0.5, Vector2(2.9, -2.5), 0], ["3_the_key", 0, 0.75, Vector2(1.05, -0.95), 0], ["4_the_irons", 1, 1.12, Vector2(3.0, -2.6), 0],
-	["5_hauled_in", 1, 1.62, Vector2(3.0, -2.6), 0], ["6_the_key_comes_down", 1, 2.47, Vector2(3.0, -2.6), 0], ["7_the_lock", 2, 1.95, Vector2(2.3, -2.0), 0], ["8_his_end", -3, 2.9, Vector2(1.9, -1.7), 0]]
+	["1_he_waits", -1, 0.0, Vector2(2.6, -2.2), 0], ["2_he_walks", -2, 0.5, Vector2(2.9, -2.5), 0], ["3_the_key", 0, 0.784, Vector2(0.95, -1.4), 0], ["4_the_irons", 1, 1.12, Vector2(2.5, -3.1), 0],
+	["5_hauled_in", 1, 1.62, Vector2(2.5, -3.1), 0], ["6_the_key_comes_down", 1, 2.47, Vector2(2.5, -3.1), 0], ["7_the_lock", 2, 1.95, Vector2(2.3, -2.0), 0], ["8_his_end", -3, 2.6, Vector2(1.9, -1.7), 0]]
 const SIGNS := [
-	["sign_key_right", 0, 0.375, Vector2(1.05, -0.95), 0], ["sign_key_left", 0, 0.375, Vector2(1.05, -0.95), 1], ["sign_there_and_back", 4, 0.4, Vector2(1.05, -0.95), 0], ["sign_irons", 1, 0.52, Vector2(3.0, -2.6), 0],
-	["sign_key_down", 1, 2.16, Vector2(3.0, -2.6), 0], ["sign_lock", 2, 1.31, Vector2(2.3, -2.0), 0], ["sign_padlock", 5, 0.55, Vector2(2.3, -2.0), 0]]
+	["sign_key_right", 0, 0.375, Vector2(0.95, -1.4), 0], ["sign_key_left", 0, 0.375, Vector2(0.95, -1.4), 1], ["sign_there_and_back", 4, 0.4, Vector2(0.95, -1.4), 0], ["sign_irons", 1, 0.52, Vector2(2.5, -3.1), 0],
+	["sign_key_down", 1, 2.16, Vector2(2.5, -3.1), 0], ["sign_lock", 2, 1.31, Vector2(2.3, -2.0), 0], ["sign_padlock", 5, 0.55, Vector2(2.3, -2.0), 0]]
 
 
 ## Nothing of the game's own writing on the picture: no bars, no numbers, no buttons, no map, no names, no lines.
@@ -242,7 +242,7 @@ func _page() -> void:
 		var rel: Vector2 = P[3]
 		_calm()
 		tk.world = home - rel * 0.5
-		for i in 40:
+		for i in 60:
 			tk.h2.cds = [99.0, 99.0, 99.0, 99.0, 99.0, 99.0]
 			tk.h2._off = Vector2.INF
 			tk.world = home - rel * 0.5
@@ -251,9 +251,11 @@ func _page() -> void:
 			await _frame()
 		if P[1] == -2:
 			var t := 0.0
-			tk.world -= rel.normalized() * 1.2
+			tk.world -= rel.normalized() * 1.8
 			while t < P[2]:
-				tk.h2._off = home - rel * 0.5
+				tk.h2.cds = [99.0, 99.0, 99.0, 99.0, 99.0, 99.0]
+				tk.h2._off = home - rel * 0.3
+				tk.h2._off_t = 0.0
 				h.world = home + rel * 0.5
 				_bare()
 				await _frame()
@@ -266,6 +268,16 @@ func _page() -> void:
 				_bare()
 				await _frame()
 				t += M.get_process_delta_time()
+		elif P[1] == -1:
+			# (as he stands when nobody has come yet)
+			tk.waits = true
+			tk.face = rel.normalized()
+			for i in 12:
+				tk.h2._to("stand")
+				h.world = tk.world + rel
+				tk._set_list("idle", i == 0)
+				_bare()
+				await _frame()
 		elif P[1] >= 0:
 			tk.h2._side = P[4]
 			tk.h2._start(tk, tk.h2.acts, P[1], h)
@@ -275,6 +287,8 @@ func _page() -> void:
 		_bare()
 		await _snap(P[0])
 		print("TKPAGE %s: he at %s, the hero at %s, his lantern %s, the picture's middle %s" % [P[0], tk.world, h.world, New.lamp_of(tk), M.get_viewport().get_canvas_transform().affine_inverse() * (M.get_viewport().get_visible_rect().size * 0.5)])
+		if P[1] == -1:
+			tk.waits = false
 		if P[1] >= 0:
 			while tk.h2.act != null:
 				await _frame()

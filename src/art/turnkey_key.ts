@@ -21,7 +21,7 @@ export const TK_K = 0.81;
 export const TK_CANVAS = { w: 460, h: 380, ax: 230, ay: 250 };
 
 /** HIS COLOURS ARE HIS PAGE'S (docs/audit/2026-12-23/turnkey-anew/look.png): a warm coat, brass gold, that stays its colour in the shade (rust, then wine); */
-const COAT = ramp7('#3a1836', '#6a2e3a', '#96503a', '#c07c38', '#e2a640', '#f8d070', '#fff2bc');
+const COAT = ramp7('#4a2038', '#884434', '#b06430', '#d08a36', '#eeb048', '#fcd67c', '#fff4c4');
 /** its lining and the leather apron down his front: orange; */
 const LINING = ramp7('#2a0e2a', '#521a34', '#86303c', '#b44c40', '#d8744c', '#f0a272', '#ffdab0');
 /** his cap and his keys: iron, grey with the night's blue in it; among the keys brass ones and rusty ones. */
@@ -123,7 +123,7 @@ function hand(b: Solid7, name: string, m: number, g: V3, ax: V3, from: V3, r: nu
 export function solidOf(fr: TkFrame, more?: (b: Solid7) => void): Solid7 {
   const { s } = fr, b = new Solid7();
   b.fire = COAL;
-  const coat = b.stuff({ ramp: COAT, gain: 1.35, lift: 0.05, least: 1, whole: 10, takes: 0.8 });
+  const coat = b.stuff({ ramp: COAT, gain: 1.3, lift: 0.08, least: 1, whole: 10, takes: 0.8 });
   const coatIn = b.stuff({ ramp: LINING, gain: 1.0, lift: -0.02, least: 1, whole: 6, takes: 0.9 });
   const legs = b.stuff({ ramp: ramp7('#180e26', '#2a1a36', '#422a42', '#604450', '#84645e', '#ac8c78', '#d8bc98'), gain: 1.2, lift: 0, whole: 4, takes: 0.8 });
   const iron = b.stuff(FEATHER), brass = b.stuff({ ...FEATHER, ramp: BRASS7 }), rust = b.stuff({ ...FEATHER, ramp: RUST7 });
