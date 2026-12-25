@@ -402,11 +402,13 @@ static func hold(m) -> void:
 	if id == "wsboss:charge" or id == "wsboss:wheel":
 		# (it wheels right round: its next run is seen from the other side)
 		var back: int = m.art.side_of(-m.face.x, -m.face.y, true)[0]
-		for l in ["charge", "wheel", "winded"]:
-			m.art.want(l, here)
-			# (the other side only once what he held before is gone)
-			if act != null and float(act["t"]) > 0.7:
-				m.art.want(l, back)
+		m.art.want("charge" if id == "wsboss:charge" else "wheel", here)
+		# (of the sides he sweeps past as he wheels no more than that; the rest, and the other side, once he stays on one and what he held before is gone)
+		if stays:
+			for l in ["charge", "wheel", "winded"]:
+				m.art.want(l, here)
+				if act != null and float(act["t"]) > 0.7:
+					m.art.want(l, back)
 	elif stays and (act == null or float(act["t"]) > float(m.h2.acts()[act["i"]]["long"]) - 0.9):
 		for l in ["charge", "gore", "stomp", "power", "flame", "frost", "lightning", "poison"]:
 			m.art.want(l, here)

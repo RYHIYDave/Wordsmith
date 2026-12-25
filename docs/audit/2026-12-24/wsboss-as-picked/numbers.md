@@ -38,3 +38,15 @@ Not measured: what the moving floor costs a phone. Its shader looks at up to thi
 he_fights_2.mp4: 119.9 s, 11.3 MB, one run, uncut. he_fights_2_two_more_melds.mp4: 15.6 s, another run. sounds.json and fight_music.m4a belong to he_fights_2.mp4.
 
 Held at the most: he and his shade 21.9 MB in this run (measured). In an earlier take with the same code 32.8, for a moment, as he wheels: that is the one to reckon with. His words' pictures 2.8, his fire 2.4, the heroes' materials 6.3: 44.3 of 45, added up. A side he only turns through is not fetched whole any more: without that one take held 39.4.
+
+# The pick's size, stills: numbers
+
+Pages: pick_size_1.jpg (1 to 5), pick_size_2.jpg (6 to 10). November's pictures are scaled so that a dot of his is a dot of the game's; the game's are cut out of its picture as it is. The sizes stand over each row, measured by hand on the pictures, in dots; the hero is 58 high in both. "In the fight" is out of one run of the film.
+
+No rule makes a pick smaller. Frost: 5 lines of 11 steps at 0.55 of a tile, all 55 drawn, reach 6.1 tiles; the floor's radius is 8.1, so the whole fan stands only when he casts toward the middle.
+
+Below November's: a cloud of the fumes is lower (84 dots, his 110 to 125), as ordered, more than twice as wide as high. The bolt's channel is 13 dots, his 10 to 13; the pink light round it makes it 37.
+
+Held at the most: he and his shade 27.9 MB in the last run. Before a mend made today the same run held 27.7 one time and 39.4 the next, by how fast his sides came in and went out as he wheels between two charges; now a side he only sweeps past is no longer fetched whole. One run since the mend, so it is likely and not proven. With his words' pictures 2.8, his fire 2.4 and the heroes' materials 6.3: 39.4 of the 50 allowed, added up.
+
+`tsc --noEmit`: 39 errors, as before, none in his files or the hall's. No script or shader error in the last run. Not run: any unit test (none names him). Not measured: a phone.

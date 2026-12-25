@@ -164,7 +164,7 @@ func _hands() -> void:
 	if int(_b.h2.a1.get("dying", 0)) != 0:
 		h.auto_attack = false
 		var away: Vector2 = h.world - _b.world
-		_walk((Vector2(1.0, -0.2) if away.x >= away.y else Vector2(-0.2, 1.0)).normalized() * 2.7 - away if away.length() < 2.6 else Vector2.ZERO, 0.1)
+		_walk((Vector2(1.0, 0.55) if away.x >= away.y else Vector2(0.55, 1.0)).normalized() * 3.7 - away if away.length() < 3.5 else Vector2.ZERO, 0.1)
 		return
 	if _leads():
 		return
