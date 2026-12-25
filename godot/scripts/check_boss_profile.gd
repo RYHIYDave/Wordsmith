@@ -720,7 +720,10 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 			var need: float = float(esc["dist"]) / PACE + (0.3 if h._act != "" else 0.0)
 			# (not the Brawler's: his jump crouches first and is struck where he stands; he walks out)
 			if need > float(esc["left"]) - 0.03 and EVADE_EVERY > 0.0 and t - last_evade >= EVADE_EVERY and h.held <= 0.0 and cls != "brawler":
-				h.auto_lunge = h.world + way * maxf(2.5, float(esc["dist"]) + 1.0)
+				if preload("res://scripts/bare_film.gd").ON and h.roll != null:
+					h.auto_roll = h.world + way * maxf(2.5, float(esc["dist"]) + 1.0)
+				else:
+					h.auto_lunge = h.world + way * maxf(2.5, float(esc["dist"]) + 1.0)
 				last_evade = t
 				evades += 1
 			h.auto_dir = Iso.to_screen(way.x, way.y).normalized()
@@ -770,6 +773,14 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 			h.auto_dir = -Iso.to_screen(to.normalized().x, to.normalized().y).normalized()
 		else:
 			h.auto_dir = Vector2.ZERO
+			# (a film: he does not stand between him and us, but beside him: round to the nearer side, shooting as he goes)
+			if preload("res://scripts/bare_film.gd").ON and good and not melee and dl > 1.5:
+				var off_ := -to.normalized()
+				var side_ := Vector2(1, -1).normalized() * (1.0 if off_.dot(Vector2(1, -1)) >= 0.0 else -1.0)
+				var a_ := off_.angle_to(side_)
+				var w_ := off_.rotated(signf(a_) * PI / 2.0)
+				if absf(a_) > 0.45 and boss.mgr.clear(h.world.x + w_.x * 0.7, h.world.y + w_.y * 0.7, 0.3) and not dangers.any(func(x): return _inside(lead, x, h.world + w_ * 0.8)):
+					h.auto_dir = Iso.to_screen(w_.x, w_.y).normalized()
 		# (the good player swings only with the boss in his reach, and not on the edge of what is coming)
 		var swing: bool = (not good or (dl <= reach + tr + 0.3 and not (held_off and melee))) and bool(tg.get("real", true))
 		h.auto_attack = swing

@@ -37,7 +37,8 @@ static func bars(hud, W: float) -> void:
 
 ## The film's hero: a plain weapon, no word in it or on what he does (nothing burns, nothing freezes over the boss); no talent (most of them burn or call), no lesson, no level waiting.
 ## `words`: what a player that far on would have in his slots, so far as they hold it, of the kind that shows only in the blow (no fire, frost, poison, lightning).
-static func plain(h, words := [], talents := false) -> void:
+## `talents`: his own that stay (none that burns, calls or lays anything): true all he has, else a list.
+static func plain(h, words := [], talents = []) -> void:
 	for i in 3:
 		for side in ["front", "behind"]:
 			for j in h.loadout.slots(i, side).size():
@@ -49,8 +50,8 @@ static func plain(h, words := [], talents := false) -> void:
 				put.append(w)
 		if not words.is_empty():
 			print("BAREFILM move %d: %s" % [i, put])
-	if not talents:
-		h.talents = []
+	if talents is Array:
+		h.talents = talents.duplicate()
 	print("BAREFILM talents %s" % [h.talents])
 	h.talents_changed()
 	h.arm()

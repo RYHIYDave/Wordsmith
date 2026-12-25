@@ -729,12 +729,13 @@ class Scene extends Node:
 			return
 		# (highest near the brass, lower and rarer the further it has run)
 		var high := (9.0 + 6.0 * size) * (0.7 + 0.5 * _h(id, 91)) * clampf(1.25 - d / 16.0, 0.35, 1.0) * (0.35 + 0.65 * fresh)
-		# (it breaks round the hero: before their feet it is no higher than an ankle)
+		# (it breaks round the hero: what runs before them comes no higher than their feet)
 		var h = m.cine.hero if m.cine != null else null
-		if h != null and is_instance_valid(h):
-			var o: Vector2 = p - run * long * 0.5 - h.position
-			if o.y > -2.0 and o.y < 44.0:
-				high *= lerpf(0.3, 1.0, clampf((absf(o.x) - long * 0.5) / 40.0, 0.0, 1.0))
+		if on == _air and h != null and is_instance_valid(h) and absf(p.x - run.x * long * 0.5 - h.position.x) < absf(run.x) * long * 0.5 + 24.0:
+			var room := minf(p.y, p.y - run.y * long) - h.position.y - 1.0
+			if room < 2.0:
+				return
+			high = minf(high, room)
 		var torn := 0.05 + 0.22 * clampf(d / 13.0, 0.0, 1.0) + 0.6 * (1.0 - fresh)
 		var n := int(long / 4.0)
 		var off := on.position
