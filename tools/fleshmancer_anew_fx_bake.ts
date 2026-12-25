@@ -52,7 +52,7 @@ for (const [n, f] of flats) { add(`${n}d`, { px: f.dark, ax: f.ax, ay: f.ay }); 
 // HIS APPRENTICE'S OWN SET (`app:`), in files of its own, apprentice: his fire and what it leaves, and the floor broken where his dead come up
 every(F.STREAM_WAYS, (w) => { for (let k = 0; k < F.STREAM_N; k++) if (!look || k === 0) add('app:stream', F.paintStream((w / F.STREAM_WAYS) * TAU, k, F.AP_ROOT)); }, [0, 4, 13, 26]);
 for (const c of [...cells]) if (/^(flame|small)/.test(c.name)) cells.push({ ...c, name: `app:${c.name}` });
-for (const k of [0, 1]) { const f = F.flatChar(k, 3.1, 24); add(`app:char${k}d`, { px: f.dark, ax: f.ax, ay: f.ay }); add(`app:char${k}g`, { px: f.glow, ax: f.ax, ay: f.ay }); }
+for (const k of [0, 1]) { const f = F.flatAsh(k, 3.1, 24); add(`app:char${k}d`, { px: f.dark, ax: f.ax, ay: f.ay }); add(`app:char${k}g`, { px: f.glow, ax: f.ax, ay: f.ay }); }
 
 // --- cut to size
 const cut = cells.map((c) => {

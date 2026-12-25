@@ -16,6 +16,9 @@ import { MINI_RAISE } from '../src/art/cultists';
 import { MINI_HIT, miniActionMob } from '../src/art/fleshmancer_action';
 import { paintMini } from '../src/art/minifm_picked';
 import { paintFirepot } from '../src/art/firepot_picked';
+import { BLOW_HIT, GURNEY_HIT, GURNEY_ORDERLY } from '../src/art/action_f11_orderly';
+import { paintOrderly } from '../src/art/orderly_picked';
+import { CITY_PALETTE } from '../src/art/city_picked';
 import { stage } from '../src/art/skin';
 import { encodePng } from './png.mjs';
 
@@ -25,6 +28,7 @@ interface Him { mob: Mob; paint: Paint; box: readonly [left: number, up: number,
 const WHO: Record<string, Him> = { champion: { mob: CHAMPION, paint: paintChampion, box: [66, 92, 66, 26], rows: [['stand', 0, 'STANDING, his four sides'], ['attack', 0.6, 'THE TOP OF THE WIND-UP'], ['attack', CHAMPION.hit, 'THE BLOW']] },
   golem: { mob: HURL_GOLEM, paint: paintGolem, box: [84, 140, 84, 30], rows: [['stand', 0, 'STANDING, his four sides'], ['walk', 0.25, 'A STEP'], ['attack', 0.7, 'THE TOP OF THE BLOW'], ['attack', HURL_GOLEM.hit, 'THE BLOW'], ['throw', 1.2, 'THE THROW: a whole skeleton hauled out of the floor, held up']] } };
 WHO.firepot = { mob: BLAZE_THROWER, paint: paintFirepot, pal: CULT_PALETTE, box: [66, 96, 66, 26], rows: [['stand', 0.3, 'STANDING, his four sides'], ['walk', 0.25, 'A STEP'], ['attack', LOB_HIT - 0.1, 'THE TOP OF THE LOB: the lit pot whirled, held back'], ['attack', LOB_HIT, 'IT IS LET GO'], ['dying', POTS_DIES.burst + 0.14, 'HIS OWN POTS GO OFF']] };
+WHO.orderly = { mob: GURNEY_ORDERLY, paint: paintOrderly, pal: CITY_PALETTE, box: [72, 124, 72, 34], rows: [['stand', 0, 'STANDING, his four sides'], ['walk', 0.25, 'A STEP'], ['attack', 0.7, 'THE TOP OF THE BLOW: raised over his head, held'], ['attack', BLOW_HIT, 'THE BLOW'], ['attack', BLOW_HIT + 2 / 30, 'AND TWO PICTURES ON'], ['gurney', 0.8, 'THE TOP OF THE SWING at the gurney'], ['gurney', GURNEY_HIT, 'IT IS STRUCK'], ['dying', 2.4, 'WHERE HE LIES']] };
 const MINI = miniActionMob();
 WHO.minifm = { mob: MINI, paint: paintMini, pal: CULT_PALETTE, box: [66, 100, 66, 22], rows: [['stand', 0.3, 'STANDING, he floats; his four sides'], ['walk', 0.25, 'HIS GLIDE'], ['attack', 0.6, 'HIS FIRE, the top of the wind-up: both claws cocked'], ['attack', MINI_HIT + 0.034, 'IT BURSTS from between his claws'], ['raise', MINI_RAISE.rise, 'HE CALLS THE DEAD'], ['dying', 0.7, 'HIS OWN FIRE TAKES HIM'], ['dying', 1.95, 'WHAT IS LEFT: his mask on the heap of his robe']] };
 // (as the game paints October's as he falls: what bursts, burst)

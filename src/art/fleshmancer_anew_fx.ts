@@ -333,4 +333,21 @@ export function flatChar(kind: number, far = 6.3, H = 30): { dark: Px; glow: Px;
   crack(dark, glow, broken([8, H / 2 - 1], [W - 16, H / 2], Math.max(5, Math.round(9 * far / 6.3)), 4.5 * H / 30, kind + 31), (k) => 2.6 * (1 - 0.5 * k));
   return { dark, glow, ax: 0, ay: H / 2 - 0.5 };
 }
+/** WHAT THE MINI FLESHMANCER'S FIRE LEAVES ON STONE: ash, grey, in patches of all sizes with the bare floor between them, thin at their edges, paler where it lies thick; a few embers
+ *  in it, each alone. Nothing of it runs along the lane. */
+export function flatAsh(kind: number, far: number, H: number): { dark: Px; glow: Px; ax: number; ay: number } {
+  const W = Math.round(far * FLAT), dark = new Px(W, H), glow = new Px(W, H);
+  const heaps: { x: number; y: number; rx: number; ry: number; n: number }[] = [];
+  for (let x = 7, n = 0; x < W - 6; n++) { const rx = 2.5 + 5.5 * hash(n, kind, 61) ** 1.3; heaps.push({ x: x + rx, y: H / 2 + (hash(n, kind, 62) - 0.5) * H * 0.62, rx, ry: rx * (0.5 + 0.35 * hash(n, kind, 63)), n }); x += rx * 2 + 2 + 7 * hash(n, kind, 64); }
+  const put = (p: Px, x: number, y: number, c: RGB, a: number): void => { if (x < 0 || y < 0 || x >= W || y >= H) return; const i = (y * W + x) * 4; p.d[i] = c[0]; p.d[i + 1] = c[1]; p.d[i + 2] = c[2]; p.d[i + 3] = a; };
+  for (const h of heaps) {
+    for (let y = Math.floor(h.y - h.ry - 2); y <= h.y + h.ry + 2; y++) for (let x = Math.floor(h.x - h.rx - 2); x <= h.x + h.rx + 2; x++) {
+      const a = Math.atan2(y - h.y, x - h.x), d = Math.hypot((x - h.x) / h.rx, (y - h.y) / h.ry) / (1 + 0.2 * Math.sin(a * 3 + h.n) + 0.13 * Math.sin(a * 5 + h.n * 2)), r = hash(x, y, kind + h.n);
+      if (d > 1.15 || (d > 0.62 && r < (d - 0.62) * 1.7)) continue;
+      put(dark, x, y, d < 0.42 && hash(x >> 1, y >> 1, h.n) > 0.35 ? [142, 136, 142] : d < 0.8 ? [108, 102, 114] : [78, 72, 90], 225);
+    }
+    if (hash(h.n, kind, 66) > 0.45) { const x = Math.round(h.x + (hash(h.n, kind, 67) - 0.5) * h.rx), y = Math.round(h.y + (hash(h.n, kind, 68) - 0.5) * h.ry); put(glow, x, y, [255, 176, 112], 255); if (hash(h.n, kind, 69) > 0.5) put(glow, x + 1, y, [224, 100, 80], 255); }
+  }
+  return { dark, glow, ax: 0, ay: H / 2 - 0.5 };
+}
 void dot; void lerp3; void sub;

@@ -171,7 +171,7 @@ func _burn(kind: String, dir: String) -> void:
 	var c := await _to(kind)
 	var all := []
 	for i in 3:
-		all.append(_call(kind, c + [Vector2(-1.9, 0.6), Vector2(0.4, -2.0), Vector2(1.9, 0.9)][i], i, Vector2(1, 0)))
+		all.append(_call(kind, c + [Vector2(-0.6, 3.0), Vector2(1.6, -1.8), Vector2(2.6, 0.9)][i], i, Vector2(1, 0)))
 	for i in 50:
 		for k in 3:
 			var m = all[k]

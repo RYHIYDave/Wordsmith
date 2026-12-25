@@ -415,10 +415,17 @@ func _burning(p: Dictionary, t: float, at: Vector2, left: float) -> void:
 		var w := _way(p, float(l["a"]))
 		var d := Vector2(cos(w), sin(w))
 		var out := minf(clampf(on / 0.12, 0.0, 1.0), _runs(p, "c%d" % n, at + d * land, d, 3.1 if his else 6.3))
-		_flat("char%dd" % (n % 2), at + d * land, w, Color(1, 1, 1, 0.9 * left), out)
-		_flat("char%dg" % (n % 2), at + d * land, w, Color(1, 0.85, 0.85, (1.0 - FM.smooth((on - burn) / 0.9)) * (0.7 + 0.3 * sin(t * 9.0 + n))), out)
 		# (his apprentice fallen: it sinks where it stands, tongue by tongue, a third of a second)
 		var sinks := (t - float(p["ended"])) / 0.3 if p.has("ended") else 0.0
+		if his:
+			# (ash, seen as the flames over it die, and gone within half a second of the last of them)
+			var out_for := maxf(on - burn, (sinks - 1.0) * 0.3 if p.has("ended") else -9.0)
+			var ash := (1.0 - FM.smooth(out_for / 0.45)) * left
+			_flat("char%dd" % (n % 2), at + d * land, w, Color(1, 1, 1, 0.9 * ash), out)
+			_flat("char%dg" % (n % 2), at + d * land, w, Color(1, 0.9, 0.85, ash * (0.7 + 0.3 * sin(t * 9.0 + n))), out)
+		else:
+			_flat("char%dd" % (n % 2), at + d * land, w, Color(1, 1, 1, 0.9 * left), out)
+			_flat("char%dg" % (n % 2), at + d * land, w, Color(1, 0.85, 0.85, (1.0 - FM.smooth((on - burn) / 0.9)) * (0.7 + 0.3 * sin(t * 9.0 + n))), out)
 		if on > burn or (p.get("dead", false) and not p.has("ended")) or sinks >= 1.0:
 			continue
 		var far := lerpf(reach, land, clampf((on - burn + die) / die, 0.0, 1.0))
