@@ -786,14 +786,14 @@ static func _step(f, dt: float) -> void:
 	G["spill"].queue_redraw()
 	G["pits_"].visible = not inside and not G.get("pits", []).is_empty()
 	G["pits_"].queue_redraw()
-	G["swipe_"].visible = f.mode == "fight" and f.mv.get("k", "") == "eye" or f.mode == "belly" and f.belly != null and f.belly.eye in ["strike", "stuck"]
+	G["swipe_"].visible = f.mode == "fight" and f.mv.get("k", "") == "eye" or f.mode == "belly" and f.belly != null and not f.belly.spent and f.belly.eye in ["strike", "stuck"]
 	G["swipe_"].queue_redraw()
-	var in_it: bool = f.mode == "belly" and f.belly != null and not G.get("dent", {}).is_empty() and (f.belly.eye == "stuck" or f.belly.eye == "up" and float(f.belly.eye_t) < 0.10)
+	var in_it: bool = f.mode == "belly" and f.belly != null and not f.belly.spent and not G.get("dent", {}).is_empty() and (f.belly.eye == "stuck" or f.belly.eye == "up" and float(f.belly.eye_t) < 0.10)
 	G["lip_"].visible = in_it and G["dent"]["in"] == "flesh"
 	G["rub_"].visible = in_it and G["dent"]["in"] != "flesh"
 	G["rub_"].queue_redraw()
 	G["lip_"].queue_redraw()
-	G["ray_"].visible = f.mode == "fight" and f.mv.has("ray")
+	G["ray_"].visible = f.mode == "fight" and f.mv.has("ray") or f.mode == "belly" and G.has("bray")
 	G["ray_"].queue_redraw()
 
 
@@ -1767,14 +1767,18 @@ static func _seared(c: CanvasItem) -> void:
 
 ## The ray itself (eye_laser.gdshader), before him and his tongue, among what stands on the stone by where it strikes.
 static func _ray(c: CanvasItem) -> void:
-	if G.is_empty() or not G["f"].mv.has("ray"):
+	if G.is_empty():
 		return
-	var R: Array = G["f"].mv["ray"]
+	var in_: bool = G["f"].mode == "belly"
+	if not (G.has("bray") if in_ else G["f"].mv.has("ray")):
+		return
+	var R: Array = G["bray"] if in_ else G["f"].mv["ray"]
+	var struck_: Vector2 = B.to_stone(G["f"].belly.spot) if in_ else G["f"].mv["spot"]
 	var o: Vector2 = G["mid"] + Vector2(0, G["tip"])
 	# (who is burnt in it is seen in it: it goes behind him)
 	var row := float(R[4]) * 0.5 * DOT + 14.0
 	var hero := W(G["hero"].x, G["hero"].y)
-	if (G["hero"] as Vector2).distance_to(G["f"].mv["spot"]) < 1.7:
+	if (G["hero"] as Vector2).distance_to(struck_) < 1.7:
 		row = minf(row, hero.z * 0.5 * DOT - 3.0)
 	c.position = Vector2(o.x, o.y + row).round()
 	var by: Vector2 = (o - c.position).round()
@@ -5077,15 +5081,19 @@ static func told(_m, _S: Vector2, f, e: Dictionary) -> void:
 					if i % 9 == 0:
 						_block(W(u_, v_, 8.0) + Vector3(0, 0, s_ * 40.0), Vector3(randf_range(-110, 110), randf_range(160.0, 480.0), s_ * randf_range(60.0, 300.0)))
 			_on_their_way(had_)
+		"laserLoads":
+			G["dent"] = {}
 		"laserBurns":
 			G["tip_v"] = float(G["tip_v"]) + 150.0
 		"eyeFalls":
 			G["tip_v"] = float(G["tip_v"]) + 60.0
+			if f.mode == "belly":
+				G["dent"] = {}
+				_gore(_spent_in(f.belly), 0.3, "flesh")
+				return
 			for i in 26:
 				var a_ := randf() * TAU
 				_crumb(W(e["u"], e["v"], 4.0) + Vector3(cos(a_) * 56.0, 2.0, sin(a_) * 40.0), Vector3(cos(a_) * randf_range(60, 260), randf_range(60.0, 240.0), sin(a_) * randf_range(50, 200)), 1.6 + 3.5 * pow(randf(), 2.3))
-		"clenches":
-			G["tip_v"] = float(G["tip_v"]) - 150.0
 		"crushed":
 			for m_ in f.belly.men:
 				if m_.id == int(e["id"]):
@@ -5150,6 +5158,8 @@ static func gulp(f) -> void:
 	for k in ["drops", "rings", "fly", "crumbs", "drips", "motes", "wisps", "gobs"]:
 		G[k] = []
 	G["dent"] = {}
+	G["chars"] = []
+	G.erase("bray")
 	Inside.own = {"man": man["belly"], "dir": DIR, "data": "data3" if few else "data", "room": func(): return pic("room", 1 if few else 0), "tell": _tells, "eye": _eye_in}
 
 
@@ -5181,26 +5191,26 @@ static func _stomach(f, _dt: float) -> void:
 			at.x = clampf(at.x, -290.0, 290.0)
 			float_ = maxf(float_, tide() - 5.0) + 5.0 * sin(clampf(e_ / 0.5, 0.0, 1.0) * PI)
 			kind_ += 3 if e_ > 0.16 else 0
-		put("ate%d" % i, "wreck", kind_, Vector3(at.x, float_ + 1.4 * sin(t * 1.3 + i * 2.0) + rides(at) - _pressed(at), at.y) * K, (at.y - 12.0) * K)
+		put("ate%d" % i, "wreck", kind_, Vector3(at.x, float_ + 1.4 * sin(t * 1.3 + i * 2.0) - _pressed(at), at.y) * K, (at.y - 12.0) * K)
 	var L: Dictionary = Inside.L
 	put("gullet", "gullet", roundi(float(L.get("gape", 0.0)) * 4.0) if f.mode != "won" else 4, (Inside.GULLET as Vector3) * K, -470.0)
 	for m in f.belly.men:
 		# (who is under his eye is gone under it)
-		if m.state == "fall" and f.belly.eye == "stuck" and m.p.distance_to(f.belly.spot) < float(B.EYE["crush"]) * B.TILE:
+		if m.state == "fall" and f.belly.eye == "stuck" and not f.belly.spent and m.p.distance_to(f.belly.spot) < float(B.EYE["crush"]) * B.TILE:
 			continue
 		_man(m, f.belly, K)
+	for q in G["drops"]:
+		q["t"] += float(G["dt"])
+		q["v"].y -= 620.0 * float(G["dt"])
+		q["p"] += q["v"] * float(G["dt"])
+	G["drops"] = (G["drops"] as Array).filter(func(q): return q["t"] < 1.2 and q["p"].y > (tide() if f.mode == "won" else -14.0) * K - 3.0)
 	if f.mode == "won":
 		_gobs_fly(float(G["dt"]))
-		for q in G["drops"]:
-			q["t"] += float(G["dt"])
-			q["v"].y -= 620.0 * float(G["dt"])
-			q["p"] += q["v"] * float(G["dt"])
-		G["drops"] = (G["drops"] as Array).filter(func(q): return q["t"] < 1.2 and q["p"].y > tide() * K - 3.0)
 		_bursts(f)
 		return
 	if f.belly.eye == "away" or not L.has("e"):
 		return
-	if f.belly.eye in ["aim", "strike", "stuck", "up"]:
+	if f.belly.eye in ["aim", "strike", "stuck", "up", "load", "burn", "falls"]:
 		L["e"] = _eye_in(f.belly, L["e"])
 	var e: Vector3 = L["e"] * K
 	var root := (Inside.GULLET + Vector3(0, 0, -16)) * K
@@ -5211,7 +5221,11 @@ static func _stomach(f, _dt: float) -> void:
 		"strike":
 			how = "thin"
 		"stuck":
-			how = "hurt" if f.struck > 0.3 else "stuck"
+			how = "hurt" if f.struck > 0.3 else ("stuck" if not f.belly.spent else "half")
+		"load":
+			how = "narrow" if f.belly.eye_t > 0.7 else ""
+		"falls":
+			how = "half"
 		"down", "leave":
 			how = "half" if float(L["lids"]) < 0.8 else ""
 		"look":
@@ -5223,7 +5237,12 @@ static func _stomach(f, _dt: float) -> void:
 		see = Vector3(f.belly.spot.x, 0.0, f.belly.spot.y) * K
 	G["eye"] = e
 	var k: String = f.belly.eye
-	var pull := _tugs(f.belly) if k == "stuck" else 0.0
+	var pull := _tugs(f.belly) if k == "stuck" and not f.belly.spent else 0.0
+	if k in ["load", "burn", "falls"] or f.belly.spent and k in ["stuck", "up"]:
+		_burns_in(f, e, root, K)
+		_gobs_fly(float(G["dt"]))
+		return
+	G.erase("bray")
 	if k in ["aim", "strike", "stuck", "up"]:
 		var s: float = L.get("side", 1.0)
 		var u: float = f.belly.eye_t
@@ -5318,11 +5337,40 @@ static func _eye_in(b, e: Vector3) -> Vector3:
 			return p + Vector3(sin(t * 97.0), cos(t * 121.0), 0.0) * 1.7 * sm(0.26, 0.42, u)
 		"strike":
 			return _way_in(_high_in(b, L.get("side", 1.0)), lies, _strikes_in(u))
+		"load", "burn":
+			# (it is drawn back to the back of him, high under the roof, so that all of the ray is seen; there it is held against it)
+			if L.get("loads", -1) != b.visits * 4 + b.struck or not L.has("e0"):
+				L["loads"] = b.visits * 4 + b.struck
+				L["e0"] = e
+				L["held"] = e
+			var on_: float = u if b.eye == "burn" else 0.0
+			var hold := Vector3(b.spot.x * 0.34, 132.0, -112.0 + b.spot.y * 0.16)
+			var aim_ := Vector3(b.spot.x, 0.0, b.spot.y) - hold
+			if b.eye == "burn":
+				hold -= aim_.normalized() * (9.0 + 15.0 * exp(-on_ * 7.0) + 3.0 * sin(t * 7.0))
+				hold += Vector3(sin(t * 131.0), cos(t * 113.0), 0.0) * 1.7
+				L["held"] = (L["held"] as Vector3).lerp(hold, minf(1.0, float(G["dt"]) * 26.0))
+				return L["held"]
+			var p1: Vector3 = (L["e0"] as Vector3).lerp(hold, sm(0.0, 0.62, u))
+			L["held"] = p1
+			return p1 + Vector3(sin(t * 97.0), cos(t * 121.0), 0.0) * 2.0 * sm(0.4, 1.2, u)
+		"falls":
+			var q := clampf(u / float(B.LASER["fall"]), 0.0, 1.0)
+			var from0: Vector3 = L.get("held", e)
+			return from0.lerp(_spent_in(b), q) + Vector3(0.0, 34.0 * sin(sqrt(q) * PI) * (1.0 - q) + (from0.y - 24.0) * (q - q * q) * 0.9, 0.0)
+		"stuck" when b.spent:
+			var bob := Vector3(0.0, 9.0 * absf(sin(u * 13.0)) * exp(-u * 7.0) + 0.9 * sin(u * 4.0), 0.0)
+			var f_ = G["f"]
+			if f_.struck > 0.02:
+				bob += Vector3(signf(_spent_in(b).x - float(L.get("hero", Vector2.ZERO).x)) * 0.9, 0.35, 0.0) * 8.0 * float(f_.struck) * absf(sin(float(f_.struck) * 7.0))
+			return _spent_in(b) + bob
 		"stuck":
 			var pull := _tugs(b)
 			return lies + Vector3(sin(t * 67.0) * 1.5 * pull + 4.5 * exp(-u * 9.0) * sin(u * 61.0), -5.0 * sm(0.0, 0.05, u) + 5.0 * pull + absf(sin(t * 53.0)) * pull, -3.0 * pull)
 		_:
-			if not L.has("tore") or L["tore"] != b.struck:
+			if b.spent:
+				lies = _spent_in(b)
+			elif not L.has("tore") or L["tore"] != b.struck:
 				# (it comes out, and some of him with it)
 				L["tore"] = b.struck
 				_gore(lies, 0.55, G["dent"].get("in", "flesh"))
@@ -5330,6 +5378,152 @@ static func _eye_in(b, e: Vector3) -> Vector3:
 			var w := sm(-0.10, 0.62, u / float(B.EYE["up"]))
 			var over: Vector3 = b.eye_at(b.spot) + Vector3(0.0, 26.0, -20.0)
 			return lies.lerp(over, w).lerp(over.lerp(b.eye_at(b.spot), w), w)
+
+
+static func _spent_in(b) -> Vector3:
+	return Vector3(b.spot.x, maxf(B.ground(b.spot), b.level) + 25.0, b.spot.y)
+
+
+## HIS PINK LASER IN HERE (the owner: "I want the laser to also be an option in the belly"): as on his stone (`_burns`): his gold goes pink and is drawn into the eye, a thin line shows where it begins; it bursts
+## out, the eye held against it on its shaking tongue; it goes after the hero over his own flesh, which it chars; it sputters, the eye drops, and lies there smoking, half shut.
+static func _burns_in(f, e: Vector3, root: Vector3, K: float) -> void:
+	var b = f.belly
+	var L: Dictionary = Inside.L
+	var k: String = b.eye
+	var u: float = b.eye_t
+	var t: float = G["t"]
+	var load_ := sm(0.02, float(B.LASER["load"]), u) if k == "load" else 0.0
+	var on_ := 0.0
+	if k == "burn":
+		on_ = (1.0 + 0.55 * exp(-u * 9.0)) * sm(-0.02, 0.04, u) * (0.94 + 0.10 * sin(t * 61.0))
+	elif k == "falls" and u < 0.30:
+		on_ = 0.52 if u < 0.06 else (0.0 if u < 0.10 else (0.34 if u < 0.15 else (0.0 if u < 0.22 else 0.16)))
+	G["rose"] = {"load": sm(0.0, 0.55, u), "burn": 1.0, "falls": 1.0 - sm(0.1, 0.44, u) * 0.8}.get(k, 0.2 * (1.0 - sm(0.0, 0.5, u)) if k == "stuck" else 0.0)
+	var spot2: Vector2 = b.spot if k != "falls" else L.get("burnt_at", b.spot)
+	if k == "burn":
+		L["burnt_at"] = b.spot
+	var spot := Vector3(spot2.x, maxf(B.ground(spot2), b.level), spot2.y) * K
+	# --- the tongue ---
+	var Q: Array = []
+	var side := 1.0 if e.x < root.x else -1.0
+	match k:
+		"load":
+			Q = _mixed(_hung_by(root, e), _coil_by(root, e, side), 0.55 * sm(0.0, 0.7, u))
+		"burn":
+			Q = _mixed(_hung_by(root, e), _coil_by(root, e, side), 0.45 + 0.06 * sin(t * 5.3))
+			for i in range(1, 7):
+				Q[i] += Vector3(sin(t * 71.0 + i), cos(t * 83.0 + i * 2.0), 0.0) * 2.2
+		"falls":
+			Q = _mixed(_mixed(_hung_by(root, e), _coil_by(root, e, side), 0.45), _limp_in(root, e, K), sm(0.1, 1.0, u / float(B.LASER["fall"])))
+		"stuck":
+			Q = _limp_in(root, e, K)
+		_:
+			Q = _mixed(_limp_in(root, e, K), _hung_by(root, e), sm(0.0, 0.40, u))
+	_tongue_along(Q, 26.0)
+	# --- the eye ---
+	var see := Vector3(b.spot.x, 0.0, b.spot.y) * K
+	var how := ""
+	match k:
+		"load":
+			how = "narrow" if u > 0.6 else ""
+		"falls":
+			how = "half"
+		"stuck":
+			how = "hurt" if f.struck > 0.3 else "half"
+			see = W(G["hero"].x, G["hero"].y, 40.0)
+		"up":
+			how = "half" if u < 0.3 else ""
+			see = W(G["hero"].x, G["hero"].y)
+	_great(e, see, how, "great", e.z + (8.0 if k == "stuck" else 420.0))
+	if k in ["falls", "stuck"]:
+		G["lamp"].w *= 0.40
+	# --- the ray (`_ray`), what it does to him ---
+	if on_ > 0.0 or load_ > 0.0:
+		G["bray"] = [on(e + Vector3(clampf(see.x - e.x, -100.0, 100.0) * 0.16, -6.0, 40.0)), on(spot), on_, load_, spot.z]
+	else:
+		G.erase("bray")
+	L["burns"] = Vector4(spot2.x, spot2.y, 104.0, 0.95 * minf(1.0, on_) * (0.92 + 0.12 * sin(t * 53.0)))
+	if load_ > 0.0:
+		for i in 1 + int(load_ * 4.0):
+			if G["motes"].size() < 90:
+				var v := Vector3(randf_range(-1, 1), randf_range(-0.8, 1), randf_range(-0.6, 0.6)).normalized()
+				G["motes"].append({"v": v * randf_range(120.0, 330.0), "t": 0.0, "l": randf_range(0.22, 0.42), "r": randf_range(1.0, 3.2)})
+	if k == "burn":
+		_chars(b, spot, float(G["dt"]))
+	if k == "stuck" and randf() < 0.35 and G["wisps"].size() < 40:
+		G["wisps"].append({"p": e + Vector3(randf_range(-40, 40), randf_range(8, 26), 20.0), "t": 0.0, "l": randf_range(0.7, 1.3), "s": randf()})
+
+
+## Where it goes over him: his flesh is charred in a ragged track, the freshest of it glowing; it spits, and smokes.
+static func _chars(b, spot: Vector3, dt: float) -> void:
+	var row: Array = G["chars"]
+	if row.is_empty() or (row[-1][0] as Vector2).distance_to(b.spot) > 7.0 or float(G["t"]) - float(row[-1][1]) > 0.12:
+		row.append([b.spot, G["t"], randf(), randf()])
+		if row.size() > 150:
+			row.pop_front()
+	var L: Dictionary = Inside.L
+	L["spits"] = float(L.get("spits", 0.0)) + dt * 90.0
+	while float(L["spits"]) >= 1.0:
+		L["spits"] = float(L["spits"]) - 1.0
+		var a := randf() * TAU
+		if G["drops"].size() < 320:
+			G["drops"].append({"p": spot + Vector3(cos(a) * 20.0, 6.0, sin(a) * 16.0), "v": Vector3(cos(a) * randf_range(60, 330), randf_range(120.0, 520.0), sin(a) * randf_range(50, 260)), "r": 1.0 + 2.2 * pow(randf(), 2.0), "t": 0.0, "c": 2})
+	if randf() < 0.45:
+		_gore(Vector3(b.spot.x, B.ground(b.spot) + 6.0, b.spot.y), 0.022, "stone" if _on_slab(b.spot) else "flesh")
+	if G["wisps"].size() < 60 and randf() < 0.7:
+		G["wisps"].append({"p": spot + Vector3(randf_range(-30, 30), 0.0, randf_range(-20, 20)), "t": 0.0, "l": randf_range(0.6, 1.2), "s": randf()})
+
+
+## (the track, under everybody: burnt black at its rims, what is fresh of it white, pink, wine: COOLS; ragged, never a line)
+const CHARRED := 9.0
+static func _charred(c: CanvasItem, mid: Vector2) -> void:
+	var row: Array = G.get("chars", [])
+	for pass_ in 3:
+		for q in row:
+			var age: float = (float(G["t"]) - float(q[1])) * lerpf(0.85, 1.3, q[2])
+			if age > CHARRED:
+				continue
+			var p: Vector2 = q[0]
+			var o := mid + Inside.on(p, B.ground(p)) * 2.0
+			var r: float = [27.0, 19.0, 10.0][pass_] * lerpf(0.72, 1.22, q[2]) * (1.0 - 0.6 * sm(CHARRED * 0.6, CHARRED, age))
+			var col := Color(0.105, 0.030, 0.075, 0.80 * (1.0 - sm(CHARRED * 0.55, CHARRED, age)))
+			if pass_ > 0:
+				var a_ := age + (0.55 if pass_ == 1 else 0.0)
+				if a_ > 3.4:
+					continue
+				for z in COOLS:
+					if a_ < float(z[0]):
+						col = Color(str(z[1]))
+						break
+			var P := PackedVector2Array()
+			for i in 9:
+				var a := i / 9.0 * TAU + float(q[3]) * 6.0
+				var rr := r * (0.66 + 0.62 * h(float(q[3]) * 50.0 + i, 3.0 + pass_))
+				P.append((o + Vector2(cos(a) * rr * 1.25, sin(a) * rr * 0.62)).round())
+			if Geometry2D.triangulate_polygon(P).size() > 0:
+				c.draw_colored_polygon(P, col)
+			if pass_ == 0 and age > 0.7 and age < 3.6 and randf() < 0.010 and G["wisps"].size() < 60:
+				G["wisps"].append({"p": Vector3(p.x, B.ground(p) + 2.0, p.y) * (UNIT / B.TILE), "t": 0.0, "l": randf_range(0.7, 1.4), "s": randf()})
+
+
+## Spent: down out of his gullet, along his floor, one loose bend, to the eye.
+static func _limp_in(root: Vector3, e: Vector3, K: float) -> Array:
+	var out := []
+	var flat := Vector3(root.x - e.x, 0.0, root.z - e.z)
+	var way := flat.normalized()
+	var s := 1.0 if e.x < root.x else -1.0
+	var low := func(p: Vector3, up: float) -> Vector3:
+		var q := Vector2(clampf(p.x / K, -330.0, 330.0), clampf(p.z / K, -215.0, 215.0))
+		return Vector3(p.x, maxf(B.ground(q), G["f"].belly.level) * K + up, p.z)
+	var end := e + Vector3(0.0, -8.0, -14.0)
+	var far := flat.length()
+	out = [root, root + Vector3(-6.0 * s, -46.0, 34.0), root.lerp(end, 0.22) + Vector3(-22.0 * s, 26.0, 20.0)]
+	out.append(low.call(end + way * far * 0.52 + Vector3(-34.0 * s, 0, 0), 62.0))
+	out.append(low.call(end + way * far * 0.36 + Vector3(-22.0 * s, 0, 0), 26.0))
+	out.append(low.call(end + way * minf(far * 0.24, 120.0) + Vector3(20.0 * s, 0, 0), 22.0))
+	out.append(low.call(end + way * minf(far * 0.12, 60.0) + Vector3(14.0 * s, 0, 0), 24.0))
+	out.append(end)
+	return out
 
 
 ## THE TONGUE'S SHAPES IN HERE, eight places each from his gullet to the eye. Hanging: forward out of it and down, its own weight in it.
@@ -5512,20 +5706,6 @@ static func _gobs_drawn(c: CanvasItem) -> void:
 		c.draw_rect(Rect2(p - Vector2(r - 1.0, r - 1.0), Vector2(maxf(1.0, r), 1.0)), C_[0])
 
 
-## THE FOLD OF THE CLENCH LIFTS WHAT IT PASSES, and sets it down again: how high what lies at this place rides on it now, his own measure (the line of it is the shader's,
-## eye_feast_room.gdshader; a picture only, no rule asks it).
-static func rides(p: Vector2, high := 4.2) -> float:
-	var b = G["f"].belly
-	if b == null or G["f"].mode != "belly":
-		return 0.0
-	var x: float = b.clench_x()
-	if x == INF:
-		return 0.0
-	var z_ := clampf(p.y / 350.0, -0.9, 0.9)
-	var far: float = (p.x / sqrt(1.0 - z_ * z_ * 0.72) - 58.0 * z_ * z_ * float(b.clench_side) - x) / 40.0
-	return high * exp(-far * far)
-
-
 ## One of the drowned (src/art/eye_feast_more.ts `drowned`, as eye_belly_draw.gd DOES counts them).
 static func _man(m, b, K: float) -> void:
 	var a := atan2(m.face.x, m.face.y)
@@ -5549,22 +5729,21 @@ static func _man(m, b, K: float) -> void:
 			D = Inside.DOES["fall"]
 			k = clampi(int(m.t / float(B.MEN["fall"]) * 5.0), 0, 4)
 	var hop := 16.0 * maxf(0.0, sin(clampf(m.t / 0.4, 0.0, 1.0) * PI)) if m.state == "reel" else 0.0
-	put("man%d" % m.id, "drowned", (125 if m.id % 2 == 0 else 0) + int(D[0]) + turn * int(D[1]) + k, Vector3(m.p.x, maxf(B.ground(m.p), minf(b.level - 9.0, 40.0)) + hop + rides(m.p), m.p.y) * K, INF, false, 1.0, a < 0.0)
+	put("man%d" % m.id, "drowned", (125 if m.id % 2 == 0 else 0) + int(D[0]) + turn * int(D[1]) + k, Vector3(m.p.x, maxf(B.ground(m.p), minf(b.level - 9.0, 40.0)) + hop, m.p.y) * K, INF, false, 1.0, a < 0.0)
 
 
-## (his stomach's own shader: his heart, the clench, what his eye spills)
+## (his stomach's own shader: his heart, his light, where the eye is in him, where his laser burns, what his eye spills)
 static func _tells(m: ShaderMaterial, b) -> void:
 	var won: bool = G["f"].mode == "won"
 	var q := fmod(b.t, float(B.CLENCH["beat"]))
 	var beat := maxf(exp(-q * 7.0), 0.8 * exp(-maxf(0.0, q - 0.3) * 6.0) * float(q > 0.3))
 	m.set_shader_parameter("beat", 0.12 + 0.88 * beat if not won else (0.0 if float(G["end"]) < TEARS else 0.45))
-	var x: float = b.clench_x()
-	var warn: float = clampf(b.clench / float(B.CLENCH["warn"]), 0.0, 1.0) if b.clench >= 0.0 and x == INF else 0.0
-	m.set_shader_parameter("clench", Vector4(x if x != INF else 0.0, 1.0 if x != INF else 0.0, b.clench_side, warn * (0.7 + 0.3 * sin(b.clench * 40.0))))
 	# HIS GOLD ON HIS OWN FLOOR: under his eye wherever it goes; high up wide and thin, in his flesh small and strong; the wrecks throw their shades in it
 	var e_: Vector3 = Inside.L.get("e", Vector3.ZERO)
 	var over: float = clampf((e_.y - B.ground(Vector2(clampf(e_.x, -330.0, 330.0), clampf(e_.z, -230.0, 230.0)))) / 130.0, 0.0, 1.4)
 	m.set_shader_parameter("lamp", Vector4(e_.x, e_.z + lerpf(8.0, 34.0, minf(1.0, over)), lerpf(74.0, 128.0, over), float(Inside.L["lamp"]) * lerpf(1.0, 0.62, minf(1.0, over)) * clampf(float(Inside.L["lids"]) * 1.4, 0.0, 1.0) if not won and b.eye != "away" else 0.0))
+	m.set_shader_parameter("hot", G.get("rose", 0.0))
+	m.set_shader_parameter("sear", Inside.L.get("burns", Vector4.ZERO) if b.eye in ["burn", "falls"] and not won else Vector4.ZERO)
 	m.set_shader_parameter("lamp_eye", Vector3(e_.x, maxf(e_.y, 30.0), e_.z + 20.0))
 	var D_: Dictionary = G.get("dent", {})
 	m.set_shader_parameter("dent", Vector4(D_["at"].x, D_["at"].y, D_["t"], (1.0 if b.eye == "stuck" else maxf(0.0, 1.0 - 3.0 * float(b.eye_t))) if b.eye in ["stuck", "up"] else 0.0) if not D_.is_empty() else Vector4(0, 0, 9, 0))
@@ -5588,6 +5767,8 @@ static func _belly_low(c: CanvasItem) -> void:
 	var mid: Vector2 = Inside.middle(G["S"]) * 2.0 + Vector2(0, G["tip"])
 	var dry_: bool = f.mode != "won" or float(G["end"]) < BURSTS
 	# (the pieces of his platform lie in his flesh, in the very picture of the room: tools/eye3d/belly.py `slab`)
+	if dry_:
+		_charred(c, mid)
 	for i in G["fed"]["kinds"].size() if dry_ else 0:
 		_blot(c, mid + Inside.on(STANDS_[i], maxf(B.ground(STANDS_[i]), f.belly.level)) * 2.0, Vector2(92, 34), 0.55)
 	for q in f.belly.men if f.belly != null and dry_ else []:

@@ -189,8 +189,6 @@ func _eye_dangers(boss, t: float, dangers: Array, warned: Array) -> Array:
 	var begun: Array = []
 	if f.mode == "belly":
 		begun = super(boss, t, dangers, warned)
-		if f.belly.clench < 0.0:
-			return begun
 	var St: Vector2 = Colossus.stone_of(boss)
 	var st := func(p: Vector2) -> Vector2: return CF.world_to_stone(St, p.x, p.y)
 	var p0: Vector2 = st.call(h.world)
@@ -208,13 +206,10 @@ func _eye_dangers(boss, t: float, dangers: Array, warned: Array) -> Array:
 			if not dangers.any(func(x): return is_same(x, d)):
 				dangers.append(d)
 	if f.mode == "belly":
-		# (his stomach clenches: the ring comes from one side; on his own paving one stands)
+		# (his laser in there: away from where it burns)
 		var Q = f.belly
-		var K: Dictionary = CF.Belly.CLENCH
-		var px: Vector2 = CF.Belly.to_px(p0)
-		var left: float = float(K["warn"]) + (float(K["far"]) - px.x * Q.clench_side) / (2.0 * float(K["far"])) * float(K["run"]) - Q.clench
-		if left > -0.1:
-			put.call("clench%d" % Q.clench_n, "clench", left, func(p): return not CF.Belly.on_stone(CF.Belly.to_px(st.call(p))))
+		if Q.eye == "burn" or Q.eye == "load" and float(Q.eye_t) > float(CF.Belly.LASER["load"]) - 0.5:
+			put.call("burn%d_%d" % [Q.visits, Q.struck], "laser", maxf(0.0, float(CF.Belly.LASER["load"]) - float(Q.eye_t)) if Q.eye == "load" else 0.0, func(p): return CF.Belly.to_px(st.call(p)).distance_to(Q.spot) < (float(CF.Belly.LASER["r"]) + 1.6) * CF.Belly.TILE)
 		return begun
 	for w in f.wrecks:
 		if w["t"] < Feast.SPIT["fly"]:
@@ -505,6 +500,19 @@ func _film() -> void:
 			var on_to := _runs(f)
 			_go(F.stone_to_world(S, on_to.x, on_to.y) - h.world)
 			continue
+		if f.mode == "belly" and f.belly != null and (f.belly.eye == "burn" or f.belly.eye == "load" and float(f.belly.eye_t) > float(CF.Belly.LASER["load"]) - 0.35):
+			# (and round his stomach before it, as on the stone)
+			h.auto_attack = false
+			var px_: Vector2 = CF.Belly.to_px(at())
+			var a_ := (px_ / Vector2(205.0, 118.0)).angle()
+			var from_: Vector2 = px_ - f.belly.spot
+			if not has_meta("round"):
+				set_meta("round", 1.0 if Vector2(-sin(a_) * 205.0, cos(a_) * 118.0).dot(from_) >= 0.0 else -1.0)
+			var on_ := CF.Belly.to_stone(Vector2.from_angle(a_ + 0.5 * float(get_meta("round"))) * Vector2(205.0, 118.0))
+			_go(F.stone_to_world(S, on_.x, on_.y) - h.world)
+			continue
+		elif has_meta("round"):
+			remove_meta("round")
 		var to: Vector2 = Vector2(tg["at"]) - h.world
 		var esc: Dictionary = _escape(b, dangers, t)
 		if not esc.is_empty():

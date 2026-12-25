@@ -81,3 +81,9 @@ In this chat:
   hero, shown alone.
 - By 18:53, to the film of sequence 9 (10_he_swallows_you.mp4 at e7954108), shown alone, asked "is this how the platform should drop away and he swallows you?": his pick "Yes, that's it (Recommended)"
   Read as: HIS YES TO SEQUENCE 9, the floor comes loose and he swallows the hero, as filmed. Next: sequence 10, in his belly, shown alone.
+- By 18:54, to the film of sequence 10 (11_in_his_belly.mp4 at 428cd823), shown alone, asked "is this how the fight inside his belly should look?": "I want the laser to also be an option in the belly, and I don’t
+  understand the wave that goes through the whole belly"
+  Read as: NO YES YET TO SEQUENCE 10. (1) His eye may also use its pink laser in the belly, one of what it can do there beside the blow, not in its place. (2) The wave (his stomach clenches, number 6's) does
+  not tell what it is: explained to him, and asked whether it goes. Nothing said against the rest.
+- By 18:55, to the wave alone (11b_the_wave_alone.mp4), told what it is and asked "What should I do with it?": his pick "Take it out (Recommended)"
+  Read as: his stomach no longer clenches: no wave, no harm from it. The belly keeps the eye's blow, the laser he asked for, the drowned soldiers and the rising bile. Then sequence 10 is shown again, alone.

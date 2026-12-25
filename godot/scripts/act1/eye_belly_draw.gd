@@ -231,7 +231,7 @@ static func _step(f, clock: float) -> void:
 		"leave":
 			to = b.eye_at(b.spot).lerp(GULLET, Giant.sm(0.0, float(B.EYE["leave"]), b.eye_t))
 			lids = 1.0 - Giant.sm(0.2, 0.5, b.eye_t)
-	if not own.is_empty() and b.eye in ["aim", "strike", "stuck", "up"]:
+	if not own.is_empty() and b.eye in ["aim", "strike", "stuck", "up", "load", "burn", "falls"]:
 		# (his own way of it: eye_feast_draw.gd `_eye_in`)
 		var was := e
 		e = own["eye"].call(b, e)
@@ -244,6 +244,8 @@ static func _step(f, clock: float) -> void:
 		L["v"] += ((to - e) * stiff - L["v"] * (15.0 if stiff < 200.0 else 34.0)) * dt
 		e += L["v"] * dt
 	L["e"] = e
+	if b.eye == "falls" or b.eye == "stuck" and b.spent:
+		lids = 0.4
 	lids *= 1.0 - 0.8 * clampf(float(G["squeeze"]) * 1.3 - 0.3, 0.0, 1.0)
 	if fposmod(t, 3.7) < 0.16 and b.eye == "look":
 		lids = 0.1

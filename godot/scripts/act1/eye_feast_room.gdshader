@@ -1,6 +1,6 @@
 // HIS STOMACH, ALIVE (floor 10, HE EATS THE FLOOR: eye_feast_draw.gd; painted by src/art/eye_feast_more.ts `stomach`, one number a dot). Of each dot the picture
-// knows how high it lies and what it is. What moves here: THE LIGHT THAT COMES AND GOES WITH HIS HEART, through his hide; the gold of his eye on the floor; the
-// thin bile in his folds; THE CLENCH, a ring that runs across him rib after rib and draws all of him in as it passes; what his eye spills as it bursts.
+// knows how high it lies and what it is. What moves here: THE LIGHT THAT COMES AND GOES WITH HIS HEART, through his hide; the gold of his eye on the floor, the pink of
+// his laser; the thin bile in his folds; his flesh where the eye comes down in it; what his eye spills as it bursts.
 shader_type canvas_item;
 render_mode unshaded;
 uniform sampler2D ink : filter_nearest, repeat_disable;
@@ -18,7 +18,7 @@ uniform float hot = 0.0;
 uniform vec4 slap;
 uniform vec4 hides[3];
 uniform float beat = 0.0;
-uniform vec4 clench;   // where its ring is (across), how hard, from which side it came, how near it is (before it runs)
+uniform vec4 sear = vec4(0.0); // where his laser burns in him: across, toward us, how far its light goes, how strong
 uniform float fall = 0.0;   // how hard the gush still strikes it
 uniform float lip = 0.0;    // how high the front of it stands as it runs out: a roll with a thick round lip, the flood behind it
 uniform vec4 spilt;    // what was in his eye: where it falls (across, toward us), how far it has run, how high it stands
@@ -65,18 +65,6 @@ float heaved(float d) {
 
 void fragment() {
 	vec2 q = floor(UV * SIZE);
-	// THE CLENCH: ONE FOLD runs through wall and floor, its line that of the rings he is ribbed with: far out it bows round his middle, in the middle it is straight. What it
-	// passes is drawn a little toward it. At every dot there is one state of him, never two laid over each other
-	// HE SQUEEZES: under the crest his floor is lifted, six dots, and sinks again; his walls come in from both sides while it runs, and give way after it
-	float x0 = (q.x + 0.5 - MID.x) * 0.5;
-	if (clench.y > 0.0) {
-		vec2 c_ = (q + 0.5 - MID) / vec2(744.0, 440.0);
-		float z_ = clamp((q.y + 0.5 - MID.y) / 350.0, -0.90, 0.90), out_ = length(c_);
-		x0 = x0 / sqrt(1.0 - z_ * z_ * 0.72) + 62.0 * (gn(vec2(q.y * 0.019, 5.0)) - 0.5) + 9.0 * sin(q.y * 0.043) - 58.0 * z_ * z_ * clench.z;
-		float far = (x0 - clench.x) / 34.0, ring = clench.y * exp(-far * far), press = max(0.0, 1.0 - pow(clench.x / 400.0, 2.0));
-		vec2 way = c_ / max(0.01, out_) * vec2(1.0, 0.55) * (11.0 * press + 9.0 * ring) * smoothstep(0.80, 1.04, out_);
-		q = clamp(floor(q + way + vec2(clench.z * 5.0, 7.0) * ring * (1.0 - smoothstep(0.80, 1.04, out_)) + 0.5), vec2(0.0), SIZE - 1.0);
-	}
 	// (his flesh lifted round his eye: each dot shows the place of him that has come up to it; at his walls it has run out)
 	vec2 from_eye = vec2(0.0, 1.0);
 	float lifted = 0.0, far_eye = 999.0, still_ = 0.0;
@@ -133,7 +121,7 @@ void fragment() {
 		// (the gold of his eye on his own floor; found, it goes to rose)
 		// (red in gold light is no orange: what it throws back is the gold, by how light the place is)
 		float pale = dot(c, vec3(0.42, 0.42, 0.16));
-		vec3 gilt = c * vec3(0.95, 0.90, 0.55) + pale * mix(vec3(1.55, 1.12, 0.46), vec3(1.7, 0.62, 0.66), hot) + vec3(0.030, 0.020, 0.0);
+		vec3 gilt = c * vec3(0.95, 0.90, 0.55) + pale * mix(vec3(1.55, 1.12, 0.46), vec3(1.75, 0.46, 1.05), hot) + vec3(0.030, 0.020, 0.0);
 		c = mix(c, gilt, L * lamp.w);
 		if (still_ > 0.0) {
 			// (a fold of flesh, no light: its flank to the evening is lit, the other in its own shade; pressed dark where it closes on the eye)
@@ -142,15 +130,11 @@ void fragment() {
 			k *= 1.0 - 0.55 * dent.w * dent_by.x * (1.0 - smoothstep(26.0, 40.0, far_eye));
 			c = c * k + vec3(0.055, 0.018, 0.012) * floor(clamp(lifted / 10.0, 0.0, 1.5) * 3.0 + 0.5) / 3.0;
 		}
-		// (the wall it starts from goes dark and swells before it runs; the ring's own edge is lit)
-		if (clench.w > 0.0) { float near = clamp(1.0 - abs(x + 90.0 * (gn(q * vec2(0.012, 0.009) + 3.0) - 0.5) + 34.0 * (gn(q * 0.045) - 0.5) - clench.z * 372.0) / (90.0 + 130.0 * clench.w), 0.0, 1.0); c = mix(c, c * vec3(1.7, 0.62, 0.72) + vec3(0.10, 0.0, 0.02), floor(near * clench.w * 4.0 + 0.5) / 4.0); }
-		if (clench.y > 0.0) {
-			// (IT IS A FOLD, no light: the evening falls on its left flank, its right lies in its own shade, darkest at its foot; its line runs along the folds it lifts)
-			float rel = y < 40.0 ? clamp(y - high(vec2(x, z)), -7.0, 7.0) : 6.0 * (gn(q * 0.05) - 0.5);
-			float d = (x0 - clench.x + 5.0 * rel + 9.0 * (gn(q * 0.10) - 0.5) + 4.0 * (gn(q * 0.45) - 0.5)) / 24.0, g = exp(-d * d);
-			float flank = -d * g * 2.33, foot = exp(-pow((d - 1.9) / 0.75, 2.0)) + 0.5 * exp(-pow((d + 2.1) / 0.6, 2.0));
-			float k = 1.0 + floor((0.46 * max(flank, 0.0) - 0.52 * max(-flank, 0.0) + 0.14 * g - 0.34 * foot) * 9.0 + 0.5) / 9.0;
-			c = c * k + vec3(0.050, 0.016, 0.010) * floor(max(flank, 0.0) * 3.0 + 0.5) / 3.0;
+		// (HIS LASER: the pink of it on all that lies round where it burns, in hard steps)
+		if (sear.w > 0.0) {
+			float far_ = length(vec3(x - sear.x, max(0.0, y - 20.0) * 0.8, z - sear.y)) / max(1.0, sear.z) + 0.22 * (gn(q * 0.045) - 0.5);
+			float w_ = (far_ < 0.30 ? 1.0 : far_ < 0.52 ? 0.72 : far_ < 0.76 ? 0.46 : far_ < 1.0 ? 0.24 : 0.0) * sear.w;
+			c = mix(c, c * vec3(1.05, 0.62, 1.05) + dot(c, vec3(0.42, 0.42, 0.16)) * vec3(1.9, 0.42, 1.25) + vec3(0.06, 0.0, 0.045), clamp(w_, 0.0, 1.0));
 		}
 		if (spilt.z > 0.0) {
 			// THE AMBER: level, at the height it stands; what of him rises before it hides it, what lies under it is under it

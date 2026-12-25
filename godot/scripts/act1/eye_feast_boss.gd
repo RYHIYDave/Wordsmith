@@ -259,10 +259,6 @@ func _out(P, i: int, _m) -> void:
 		P.struck(Vector2(P.pillars[i]["x"], P.pillars[i]["y"]), 0.1)
 
 
-func _rides(q: Vector2) -> float:
-	return Show.rides(q, 4.5) * 0.8660254 if a1["fight"].mode == "belly" and not Show.G.is_empty() else 0.0
-
-
 ## (the hero carried; lifted by the folds of his stomach; the drowned where the fight has them: as colossus.gd, his stone here)
 func _inside(m, S: Vector2, f, hero) -> void:
 	if f.mode == "belly" or a1.get("men", {}).size() > 0:
@@ -328,7 +324,7 @@ func _handle(m, S: Vector2, ev: Array) -> void:
 		Show.told(m, S, f, e)
 		_heard(m, e)
 		var by2 := {"armHit": 11.0, "bites": 18.0, "falls": 12.0, "wreck": 12.0, "spits": 5.0, "jams": 15.0, "clamps": 10.0, "cracks": 5.0, "eyeStrikes": 17.0, "laserBurns": 15.0, "eyeFalls": 5.0, "sinks": 14.0, "biteWarn": 4.0, "drinks": 5.0, "waveRolls": 12.0,
-			"gulp": 14.0, "eyeHit": 17.0, "clenches": 9.0, "rakeSlams": 13.0, "breaksUp": 7.0, "swallow": 6.0}
+			"gulp": 14.0, "eyeHit": 17.0, "rakeSlams": 13.0, "breaksUp": 7.0, "swallow": 6.0}
 		if by2.has(t):
 			hero.kick(by2[t])
 		# (his arm, and what he spat, come down, his teeth meet, on the floor or on what holds them: the game holds its breath for a tenth of a second)
@@ -342,7 +338,7 @@ const SAYS := {"armUp2": [["eyf_armup", 0.0, 0.0]], "armHit": [["eyf_armfall", 0
 	"falls": [["eyf_fallback", 0.0, 0.0]], "jams": [["eyf_bite", -4.2, 0.0], ["eyf_jam", 0.0, 0.12]], "cracks": [["eyf_snap", 0.0, 0.23]], "chews": [["eyf_chew", 0.0, 0.0]], "throws": [["eyf_spit", 0.0, 0.0]],
 	"wreck": [["eyf_wreck", 0.0, 0.0], ["eyf_timber", -5.0, 0.10]], "eyeStrikes": [["eyf_strike", 0.0, 0.0]], "rakes": [["eyf_rake", 0.0, 0.0]], "rakeSlams": [["eyf_armfall", -2.0, 0.0]], "drinks": [["eyf_drink", 0.0, 0.0]], "waveComes": [["eyf_wavelow", 0.0, 0.0]],
 	"waveComes2": [["eyf_wave", 0.0, 0.0]], "breaksUp": [["eyf_knock", 0.0, 0.0]], "sinks": [["eyf_breakup", 0.0, 0.0]], "swallow": [["eyf_loom", 0.0, 0.0], ["eyf_swallow", 0.0, 1.12]],
-	"beats": [["eyf_stomach", 0.0, 0.0]], "clenches": [["eyf_clench", 0.0, 0.0]], "eyeWarn": [["eyf_aim", 0.0, 0.42]], "eyeHit": [["eyf_strike", 0.0, 0.0]],
+	"beats": [["eyf_stomach", 0.0, 0.0]], "eyeWarn": [["eyf_aim", 0.0, 0.42]], "eyeHit": [["eyf_strike", 0.0, 0.0]],
 	"laserLoads": [["colossus_gaze_charge", 1.0, 0.18]], "laserBurns": [["eyf_laser", 0.0, 0.0]], "laserEnds": [["eyf_limp", -2.0, 0.10]], "eyeFalls": [["eyf_strike", -9.0, 0.0]]}
 ## The hero's own noise and the hall's air stand back while he fights.
 var _mixed := {}
@@ -417,7 +413,7 @@ func _goes(m, f, dt: float) -> void:
 			a1["shakes"] = 0.09
 			m.mgr.hero.kick(1.2 + 2.6 * smoothstep(0.2, 2.0, t) if k == "close" else (6.0 if f.ph_t < 0.35 else 1.8))
 	# (while his laser burns the ground trembles under it)
-	if k == "laser" and t >= float(f.mv["fires"]) + 0.1 and t < float(f.mv["ends"]):
+	if k == "laser" and t >= float(f.mv["fires"]) + 0.1 and t < float(f.mv["ends"]) or f.mode == "belly" and f.belly != null and f.belly.eye == "burn":
 		a1["shakes"] = float(a1.get("shakes", 0.0)) - dt
 		if a1["shakes"] <= 0.0:
 			a1["shakes"] = 0.09

@@ -40,15 +40,25 @@ const CART_R := 38.0
 const MEN := {"most": 4, "life": 0.028, "wake": 0.8, "pace": 1.8, "near": 1.0, "wind": 0.55, "reach": 1.25, "mult": 0.5, "after": 0.7, "fall": 0.5}
 const SLAP := {"first": 6.5, "every": [8.5, 11.0], "warn": 1.15, "reel": 0.8, "fly": 0.6}
 
-## HE EATS THE FLOOR (act1/eye_feast.gd, `laid`): no blows from outside; HIS STOMACH CLENCHES. Its heart beats every `beat`; at every fourth it draws together
-## from one side, rib after rib, and pushes along what lies in it; the pieces of his paving hold, or one runs with it.
-const CLENCH := {"beat": 1.5, "first": 6.0, "every": 6.0, "warn": 0.95, "run": 1.15, "far": 420.0, "wide": 52.0, "push": 3.4, "mult": 0.7}
+## HE EATS THE FLOOR (act1/eye_feast.gd, `laid`): no blows from outside; his heart beats, and the bile rises. (His stomach clenched too, a fold that ran through all of it: the owner, 25 December
+## 2026: "I don’t understand the wave that goes through the whole belly", and "Take it out (Recommended)". It is gone.)
+const CLENCH := {"beat": 1.5}
+## (this is his belly in HE EATS THE FLOOR)
 static var clenches := false
 ## (how far his flesh swells up round each of them)
 const RAMP := 34.0
 ## AND HIS TONGUE HANGS FROM THE ROOF LIKE A BELL'S CLAPPER (his word, 24 Dec 2026: no beam, no laser): it swings once round the whole hall, ends over the hero, is
 ## drawn up, and comes down eye first where he stands; there it sticks for two seconds, and its lid cannot close. No light looks for anybody.
 const CLAPPER := {"swing": 1.9, "aim": 0.46, "wide": Vector2(232.0, 128.0), "high": 74.0, "flesh": 2.0, "wood": 3.0}
+## HIS PINK LASER, IN HERE TOO (the owner, 25 December 2026: "I want the laser to also be an option in the belly"): as on his stone (eye_feast.gd LASER, whose numbers these are): one of the three
+## things his eye does each time it comes down; never twice running. It hangs high at the back; `load`: his light goes pink and into it, a thin line shows where it begins (still for the last `set`);
+## `burn`: after the hero, slower than one runs; `fall`: it is spent and drops, and lies there for `lies`: one strikes it.
+const LASER := {"load": 1.2, "set": 0.4, "burn": 3.6, "slow": 3.2, "fast": 4.1, "r": 0.8, "tick": 0.36, "fall": 0.44, "lies": 1.5, "mult": 0.5}
+var visits := 0
+var plan: Array = []
+var spent := false
+var _burn_v := Vector2.ZERO
+var _sears := 0.0
 var _way := 1.0
 
 class Man:
@@ -67,7 +77,7 @@ var step_n := 0
 ## (-1: none; else how long it has swelled, then risen)
 var swell := -1.0
 var bath := 0.0
-## away, down, look, aim, strike, stuck, up, leave
+## away, down, look, aim, strike, stuck, up, leave; load, burn, falls (and stuck with it, `spent`)
 var eye := "away"
 var eye_t := 0.0
 var eye_in := 0.0
@@ -78,11 +88,6 @@ var seen := 0.0
 var struck := 0
 var timber := false
 var men: Array = []
-var clench := -1.0
-var clench_n := 0
-var clench_side := 1.0
-var _was_h := Vector2.INF
-var _h_v := 0.0
 var slap := -1.0
 var slap_side := 1.0
 var slap_in := 0.0
@@ -238,7 +243,8 @@ func step(dt: float, hero: Vector2, dodging: bool, bite: Dictionary, ev: Array) 
 	_look(dt, h, dodging, bite, ev)
 	_men(dt, h, dodging, bite, ev)
 	if clenches:
-		_clench(dt, h, dodging, ev)
+		if fmod(t, 4.0 * float(CLENCH["beat"])) < dt:
+			ev.append({"t": "beats"})
 	else:
 		_slap(dt, h, ev)
 
@@ -278,6 +284,8 @@ func _look(dt: float, h: Vector2, dodging: bool, bite: Dictionary, ev: Array) ->
 			eye_in -= dt
 			if eye_in <= 0.0:
 				struck = 0
+				plan = [["blow", "laser", "blow"], ["laser", "blow", "blow"], ["blow", "blow", "laser"]][visits if visits < 2 else randi() % 3]
+				visits += 1
 				light = Vector2(h.x * 0.3, -90.0)
 				_go("down", ev, "eyeDown")
 		"down":
@@ -293,7 +301,44 @@ func _look(dt: float, h: Vector2, dodging: bool, bite: Dictionary, ev: Array) ->
 			light = light.lerp(Vector2.from_angle(a) * far * (CLAPPER["wide"] as Vector2), minf(1.0, dt * 14.0))
 			if k >= 1.0:
 				spot = h
-				_aim(ev)
+				spent = false
+				if plan[mini(struck, plan.size() - 1)] == "laser":
+					_go("load", ev, "laserLoads")
+				else:
+					_aim(ev)
+		"load":
+			if eye_t < float(LASER["load"]) - float(LASER["set"]):
+				spot = _within(spot.lerp(h, minf(1.0, dt * 8.0)))
+			light = spot
+			if eye_t >= float(LASER["load"]):
+				_burn_v = Vector2.ZERO
+				_sears = 0.0
+				_go("burn", ev, "laserBurns")
+		"burn":
+			# (after him: it swings round behind who turns, never as quick as he; who stands still has it over him)
+			var way: Vector2 = h - spot
+			var quick := lerpf(float(LASER["slow"]), float(LASER["fast"]), smoothstep(0.0, float(LASER["burn"]) * 0.7, eye_t)) * TILE
+			_burn_v = _burn_v.lerp(way.normalized() * quick * minf(1.0, way.length() / (0.4 * TILE)), minf(1.0, dt * 5.5))
+			spot = _within(spot + _burn_v * dt)
+			light = spot
+			_sears -= dt
+			if not dodging and fly.is_empty() and way.length() < (float(LASER["r"]) + 0.3) * TILE and _sears <= 0.0:
+				_sears = LASER["tick"]
+				ev.append({"t": "hurt", "by": "laser", "mult": LASER["mult"], "du": 0.0, "dv": 0.0, "secs": 0.0})
+			for m in men:
+				if m.state != "fall" and m.p.distance_to(spot) < float(LASER["r"]) * TILE:
+					fell(m.id)
+					ev.append({"t": "crushed", "id": m.id})
+			if eye_t >= float(LASER["burn"]):
+				_go("falls", ev, "laserEnds")
+				spot = _bare(Vector2(spot.x * 0.62, spot.y * 0.5 + 6.0))
+				light = spot
+		"falls":
+			if eye_t >= float(LASER["fall"]):
+				struck += 1
+				spent = true
+				timber = false
+				_go("stuck", ev, "eyeFalls")
 		"look":
 			# (it goes over the floor after him, never straight: it does not know where he is, only about where)
 			var about := h + Vector2(sin(t * 2.3) * 58.0, cos(t * 1.7) * 40.0) * clampf(1.4 - eye_t * 0.45, 0.25, 1.0)
@@ -352,7 +397,24 @@ func _look(dt: float, h: Vector2, dodging: bool, bite: Dictionary, ev: Array) ->
 
 ## How long it sticks where it came down.
 func stays() -> float:
+	if spent:
+		return LASER["lies"]
 	return (CLAPPER if clenches else EYE)["wood" if timber else "flesh"]
+
+
+## (a place of his floor, at most so far out)
+static func _within(p: Vector2) -> Vector2:
+	var far := Vector2(p.x / (HALL.x - 14.0), p.y / (HALL.y - 14.0)).length()
+	return p / maxf(1.0, far)
+
+
+## (where no wreck lies)
+static func _bare(p: Vector2) -> Vector2:
+	for w in TIMBER:
+		var off: Vector2 = p - w[0]
+		if off.length() < float(w[1]) + 34.0:
+			p = (w[0] as Vector2) + (off.normalized() if off.length() > 1.0 else Vector2(0, 1)) * (float(w[1]) + 34.0)
+	return _within(p)
 
 
 func _aim(ev: Array) -> void:
@@ -407,13 +469,6 @@ func _men(dt: float, h: Vector2, dodging: bool, bite: Dictionary, ev: Array) -> 
 		men.erase(m)
 
 
-## Where its ring is drawn together now, dots across; INF: nowhere.
-func clench_x() -> float:
-	if clench < float(CLENCH["warn"]):
-		return INF
-	return clench_side * lerpf(float(CLENCH["far"]), -float(CLENCH["far"]), (clench - float(CLENCH["warn"])) / float(CLENCH["run"]))
-
-
 static func on_stone(p: Vector2) -> bool:
 	for q in _isles:
 		if p.distance_to(q[0]) < float(q[1]) + 4.0:
@@ -421,55 +476,6 @@ static func on_stone(p: Vector2) -> bool:
 	return false
 
 
-func _clench(dt: float, h: Vector2, dodging: bool, ev: Array) -> void:
-	if not fly.is_empty():
-		fly["t"] = float(fly["t"]) + dt
-		if float(fly["t"]) >= float(fly["secs"]):
-			fly = {}
-	if _was_h != Vector2.INF and dt > 0.0:
-		_h_v = lerpf(_h_v, (h.x - _was_h.x) / dt, minf(1.0, dt * 14.0))
-	_was_h = h
-	if fmod(t, 4.0 * float(CLENCH["beat"])) < dt:
-		ev.append({"t": "beats"})
-	if clench < 0.0:
-		# (it is told so long before that the ring runs with the fourth beat)
-		if t >= float(CLENCH["first"]) + clench_n * float(CLENCH["every"]) - float(CLENCH["warn"]):
-			clench = 0.0
-			clench_n += 1
-			clench_side = 1.0 if h.x > 0.0 else -1.0
-			if randf() < 0.3:
-				clench_side = -clench_side
-			ev.append({"t": "clenchWarn"})
-		return
-	var was := clench_x()
-	clench += dt
-	var x := clench_x()
-	if x != INF:
-		if was == INF:
-			ev.append({"t": "clenches"})
-			was = clench_side * float(CLENCH["far"])
-		var w: float = CLENCH["wide"]
-		var in_it := func(q: float) -> bool: return q > minf(was, x) - w * 0.5 and q < maxf(was, x) + w * 0.5
-		for m in men:
-			if m.state != "fall" and in_it.call(m.p.x) and not on_stone(m.p):
-				var to: Vector2 = m.p + Vector2(-clench_side * 150.0 * dt * 4.0, 0)
-				if inside(to_stone(to), 0.4):
-					m.p = to
-				if m.state in ["walk", "strike"]:
-					m.state = "reel"
-					m.t = 0.0
-		if not _clenched and in_it.call(h.x) and fly.is_empty() and not dodging:
-			_clenched = true
-			# (who stands on his own paving stands; who runs along with it is only shoved)
-			if not on_stone(h) and not on_cart(h):
-				var along := _h_v * -clench_side > 2.2 * TILE
-				ev.append({"t": "hurt" if not along else "shoved", "by": "clench", "mult": CLENCH["mult"], "du": -clench_side * float(CLENCH["push"]) * (0.4 if along else 1.0), "dv": 0.0, "secs": 0.45})
-	if clench >= float(CLENCH["warn"]) + float(CLENCH["run"]):
-		clench = -1.0
-		_clenched = false
-
-
-var _clenched := false
 func _slap(dt: float, h: Vector2, ev: Array) -> void:
 	if not fly.is_empty():
 		fly["t"] = float(fly["t"]) + dt
