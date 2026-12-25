@@ -10,12 +10,18 @@ extends Node2D
 const Iso := preload("res://scripts/iso.gd")
 const HOME := "res://assets/portal/"
 static var PORTAL := false
+## THE LIGHT'S HUM, off (`--portalhum=1`): the towns have no constant sound but the music (src/game/world_sounds.ts WORLD_LOOPS, tests/no_constant_sounds.test.ts: a standing
+##  word of the owner's), and this one never stops. It stays silent until that is answered.
+static var HUM := false
 
 signal locked(pick: Dictionary)
 signal gone_in(pick: Dictionary)
 
 ## How the turn goes, in seconds: it gathers way, runs, dies down, hangs on a peg, tips over; the light tears open; and he is drawn in.
-const T := {"away": 0.28, "slow": 0.95, "hang": 1.52, "tip": 1.78, "clunk": 1.88, "open": 2.12, "stay": 0.75, "in": 0.5}
+## (`last`: the last three clacks, each alone and each further from the one before; then it looks as if it had stopped; `tip`: and it falls over one more.
+##  `tear`: how long the light takes to tear open; at a big boss's stone it waits `dread` first)
+const T := {"away": 0.28, "slow": 0.75, "last": [1.4, 1.64, 1.98], "hang": 2.32, "tip": 2.58, "clunk": 2.68, "tear": 0.4, "dread": 0.5, "stay": 0.75, "in": 0.5}
+const LETS_GO := 0.62       # (how far a stone has come under the blade when its peg lets the blade go: there it claps)
 const STONES := 20
 
 const LIT := """
@@ -163,7 +169,7 @@ var _taken: Node2D
 var _shadow: Sprite2D      # his, which this light throws
 var _taking := -1.0
 ## (how long he flies, in the pictures of his being struck back, off his feet, and coming down out of it)
-const FLIES := 0.42
+const FLIES := 0.52
 const LOW := 0.6            # (and how long he is down on one knee as he has landed, and rises)
 const REEL := preload("res://scripts/boss_cine.gd").REEL
 const FALL := preload("res://scripts/boss_cine.gd").FALL
@@ -250,6 +256,7 @@ func lay(T, name: String) -> void:
 	# (over all that stands: he flies before it)
 	_taken.z_index = 1
 	place.add_child(_taken)
+	_lay_ears()
 	_order_now()
 
 
@@ -420,16 +427,42 @@ func begin(p: Dictionary) -> void:
 	_to = _from + 27.0
 	while posmod(int(_to), STONES) != want:
 		_to += 1.0
-	_was = int(floor(_from + 0.5))
+	_was = _claps(_from)
+	_rolls = false
+	_say("pt_go")
 
 
 func come_out() -> void:
 	state = "throwing"
 	t = 0.0
 	_thrown = 0.0
+	_from = roundf(pos)
+	_was = _claps(_from)
+	_say("pt_out")
+
+
+## How many stones have clapped the blade when the wheel is at `p`.
+static func _claps(p: float) -> int:
+	return int(floor(p + 1.0 - LETS_GO))
+
+
+## The light stands open so many seconds after the wheel began.
+func opens() -> float:
+	return T["clunk"] + T["tear"] + (T["dread"] if big else 0.0)
+
+
+## From `a` to `b` between two moments, with the speeds it has at both.
+static func _between(s: float, s0: float, s1: float, a: float, b: float, va: float, vb: float) -> float:
+	var w := s1 - s0
+	return _hermite(a, b, va * w, vb * w, clampf((s - s0) / w, 0.0, 1.0))
+
+
+static func _hermite(a: float, b: float, ma: float, mb: float, u: float) -> float:
+	return (2.0 * u * u * u - 3.0 * u * u + 1.0) * a + (u * u * u - 2.0 * u * u + u) * ma + (-2.0 * u * u * u + 3.0 * u * u) * b + (u * u * u - u * u) * mb
 
 
 ## Where the wheel is, `s` seconds after it began.
+const CREEPS := [4.7, 3.5, 2.6]   # (stones a second, at each of the last three clacks)
 func pos_at(s: float) -> float:
 	var hang := _to - 0.56
 	if s >= T["clunk"]:
@@ -438,33 +471,37 @@ func pos_at(s: float) -> float:
 		var u: float = (s - T["tip"]) / (T["clunk"] - T["tip"])
 		return lerpf(hang + 0.05, _to, u * u)
 	if s >= T["hang"]:
+		# (it stands; only at the very end does it lean)
 		var u: float = (s - T["hang"]) / (T["tip"] - T["hang"])
-		return hang + 0.05 * u * u + 0.012 * sin(u * 30.0) * (1.0 - u)
-	# (gathering way, then running, then dying down to nothing on the peg)
+		return hang + 0.05 * u * u * u
+	var L: Array = T["last"]
+	var first := _to - 4.0 + LETS_GO
+	for i in [2, 1, 0]:
+		if s >= L[i]:
+			return _between(s, L[i], L[i + 1] if i < 2 else T["hang"], first + i, first + i + 1.0 if i < 2 else hang, CREEPS[i], CREEPS[i + 1] if i < 2 else 0.0)
+	# (gathering way, then running, then slowing to the first of the three)
 	var a: float = T["away"]
 	var b: float = T["slow"]
-	var c: float = T["hang"]
-	var v := (hang - _from) / (a * 0.5 + (b - a) + (c - b) / 2.6)
+	var c: float = L[0]
+	var v: float = (first - _from - CREEPS[0] * (c - b) * 0.5) / (a * 0.5 + (b - a) + (c - b) * 0.5)
 	if s < a:
 		return _from + v * s * s / (2.0 * a)
 	if s < b:
 		return _from + v * (a * 0.5 + s - a)
-	var w := (s - b) / (c - b)
-	return _from + v * (a * 0.5 + b - a) + v * (c - b) / 2.6 * (1.0 - pow(1.0 - w, 2.6))
+	var w := s - b
+	return _from + v * (a * 0.5 + b - a) + v * w - (v - CREEPS[0]) * w * w / (2.0 * (c - b))
 
 
 ## The whole of it as it is `s` seconds after it began (the clock goes by it; a check may ask for any moment).
 func at_time(s: float) -> void:
-	var before := pos
 	pos = pos_at(s)
-	var fast := clampf((pos - before) / maxf(0.001, 1.0 / 30.0) / 24.0, 0.0, 1.0) if s < T["hang"] else 0.0
 	_push()
-	var a: float = clampf((s - 0.1) / 0.3, 0.0, 1.0) * (1.0 - clampf((s - 1.2) / 0.32, 0.0, 1.0))
+	var a: float = clampf((s - 0.1) / 0.3, 0.0, 1.0) * (1.0 - clampf((s - T["last"][0]) / 0.4, 0.0, 1.0))
 	spin = a
 	spun = 1.0 + pos * 0.24
 	# (each stone flares as the blade slaps it, and dies away behind it; a black one stays dead)
 	for k in STONES:
-		var last := pos - fposmod(pos + float(k) + 0.5, float(STONES)) + 0.0   # (when that stone last came under the blade)
+		var last := pos - fposmod(pos + float(k) + 1.0 - LETS_GO, float(STONES))   # (when that stone last came under the blade)
 		var gone := pos - last
 		fire[k] = 0.0 if _black(k) else maxf(0.0, 1.0 - gone * 0.34) if s < T["hang"] and gone < 3.0 and last > _from - 0.4 else 0.0
 	var k_to := top_at(_to)
@@ -473,11 +510,10 @@ func at_time(s: float) -> void:
 	open = 0.0
 	flash = 0.0
 	if s >= T["clunk"]:
-		var u: float = (s - T["clunk"]) / (T["open"] - T["clunk"])
 		fire[k_to] = 1.0
-		open = clampf(u, 0.0, 1.0)
+		open = clampf((s - opens() + T["tear"]) / T["tear"], 0.0, 1.0)
 		open = 1.0 - pow(1.0 - open, 2.0)
-		flash = clampf(0.42 * (1.0 - u * 1.6), 0.0, 1.0)
+		flash = clampf(0.42 * (1.0 - (s - T["clunk"]) / 0.15), 0.0, 1.0)
 	level = 0.95 + 0.25 * spin
 	hue = 0
 	shows = -1
@@ -485,7 +521,7 @@ func at_time(s: float) -> void:
 	if s >= T["clunk"]:
 		_look_of(pick)
 		# (the light tears open: for a moment far brighter than ever, then steady, and still brighter than at rest)
-		level = 2.1 - 0.9 * clampf((s - T["clunk"] - 0.1) / 0.5, 0.0, 1.0)
+		level = 2.1 - 0.9 * clampf((s - opens() + T["tear"] - 0.1) / 0.5, 0.0, 1.0)
 	_order_now()
 
 
@@ -493,9 +529,9 @@ func at_time(s: float) -> void:
 func _push() -> void:
 	var u := fposmod(pos, 1.0)
 	push = 0.0
-	if u > 0.22 and u <= 0.62:
-		push = (u - 0.22) / 0.4
-	elif u > 0.62 and u < 0.8:
+	if u > 0.22 and u <= LETS_GO:
+		push = (u - 0.22) / (LETS_GO - 0.22)
+	elif u > LETS_GO and u < 0.8:
 		push = -0.35
 
 
@@ -582,6 +618,7 @@ func _process(dt: float) -> void:
 		return
 	_clock += dt
 	t += dt
+	_hum()
 	drinks = move_toward(drinks, 0.52 if state in ["turning", "open", "taking"] else 0.0, dt / 0.5)
 	ducked = big and shows >= 0 and state != "still"
 	match state:
@@ -592,20 +629,21 @@ func _process(dt: float) -> void:
 		"turning":
 			at_time(t)
 			_slaps()
-			if t >= T["open"]:
+			if t >= opens():
 				state = "open"
 				t = 0.0
 				locked.emit(pick)
 		"open":
-			at_time(T["open"] + t)
+			at_time(opens() + t)
 			_wind(dt, 1.0)
 			if t >= T["stay"] and not holds:
 				state = "taking"
 				t = 0.0
 				_snap(-1, 0.0)
 				hero.visible = false
+				_say("pt_in")
 		"taking":
-			at_time(T["open"] + T["stay"] + t)
+			at_time(opens() + T["stay"] + t)
 			_wind(dt, 0.5)
 			_taking = clampf(t / float(T["in"]), 0.0, 1.0)
 			if t >= T["in"]:
@@ -622,6 +660,61 @@ func _process(dt: float) -> void:
 
 ## (for a picture: the light stays open)
 var holds := false
+
+
+# --- what one hears (assets/sound/pt_*, HOW.md of 25 December: docs/audit/2026-12-25/sounds/portal) ---
+
+## Its own players, not the game's twelve (sfx.gd): those go round, and its many clacks would cut its own roll short.
+const PLAYERS := 9
+var _ears: Array = []
+var _heard := {}
+var _next := 0
+var _hums: AudioStreamPlayer
+var _rolls := false
+var _clacks := 0
+var told := []            # (what has sounded: [seconds since the portal was laid, name]; a check empties and reads it)
+func _lay_ears() -> void:
+	for n in ["pt_go", "pt_roll", "pt_lock", "pt_black", "pt_open", "pt_in", "pt_out"]:
+		_heard[n] = "res://assets/sound/%s_1.mp3" % n
+	for i in 5:
+		_heard["pt_clack_%d" % (i + 1)] = "res://assets/sound/pt_clack_%d.mp3" % (i + 1)
+	for n in _heard:
+		_heard[n] = load(_heard[n]) if ResourceLoader.exists(_heard[n]) else null
+	for i in PLAYERS:
+		var p := AudioStreamPlayer.new()
+		p.bus = &"Effects"
+		add_child(p)
+		_ears.append(p)
+	var hum := "res://assets/sound/pt_hum_1.ogg"
+	if not HUM or not ResourceLoader.exists(hum):
+		return
+	_hums = AudioStreamPlayer.new()
+	_hums.bus = &"Effects"
+	_hums.stream = load(hum).duplicate()
+	_hums.stream.loop = true
+	_hums.volume_db = -80.0
+	add_child(_hums)
+	_hums.play()
+
+
+## (the first two players are kept for what is long: the roll and the light's opening; the rest go round)
+func _say(n: String) -> void:
+	told.append([_clock, n])
+	if _heard.get(n) == null:
+		return
+	var i: int = {"pt_roll": 0, "pt_open": 1}.get(n, 2 + _next)
+	if i > 1:
+		_next = (_next + 1) % (PLAYERS - 2)
+	_ears[i].stream = _heard[n]
+	_ears[i].play()
+
+
+## The light breathes: all of it within two tiles, none beyond nine.
+func _hum() -> void:
+	if _hums == null:
+		return
+	var k: float = clampf(1.0 - (Vector2(at.x, at.y).distance_to(hero.world) - 2.0) / 7.0, 0.0, 1.0)
+	_hums.volume_db = linear_to_db(maxf(k, 0.0001))
 
 
 ## HE STANDS IN ITS LIGHT, and throws his own picture's shadow behind him, long, away from the wheel, shorter and fainter the further off he is.
@@ -679,11 +772,24 @@ func _rim(a: float, r: float) -> Array:
 
 ## The blade slaps from stone to stone: each time dust jumps out of the joints; and iron grinds on the wheels that bear it.
 func _slaps() -> void:
-	var now := int(floor(pos + 0.5))
-	if t >= T["clunk"] and t - get_process_delta_time() < T["clunk"]:
-		_clunk()
+	var now := _claps(pos)
+	if state == "turning":
+		if t >= 0.15 and not _rolls:
+			_rolls = true
+			_say("pt_roll")
+		if t >= T["clunk"] and t - get_process_delta_time() < T["clunk"]:
+			_clunk()
+		# (its sound tears as the light does: its blow lies 0.4 s after it begins, where the hole stands open)
+		if t >= opens() - 0.4 and t - get_process_delta_time() < opens() - 0.4:
+			_say("pt_open")
 	if now == _was:
 		return
+	# (one take after another, never one twice; while they fly past only every second one; the last stone's clap is the CLUNK itself)
+	if state == "turning" and t < T["tip"]:
+		var runs := (pos_at(t) - pos_at(t - 0.02)) / 0.02   # (stones a second)
+		if runs <= 11.0 or floori(now / 2.0) != floori(_was / 2.0):
+			_clacks += 1
+			_say("pt_clack_%d" % (_clacks % 5 + 1))
 	_was = now
 	for i in 3:
 		var q := _rim(_r(-0.5, 0.5), _r(1.6, 2.2))
@@ -696,6 +802,7 @@ func _slaps() -> void:
 
 ## CLUNK: all of it jolts, dust out of every joint, the floor's joints light up.
 func _clunk() -> void:
+	_say("pt_black" if big else "pt_lock")
 	if hero.has_method("kick"):
 		hero.kick(5.0)
 	for i in 34:
@@ -905,7 +1012,8 @@ func _throw_foot(u: float) -> Vector2:
 func _throw_step(dt: float) -> void:
 	var before := _thrown
 	_thrown += dt
-	pos += dt * 7.0 * maxf(0.0, 1.0 - _thrown / 1.2)
+	# (the cough kicks the wheel back a hand's breadth; it swings to again and rolls over one stone, whose clack is in the cough's own sound, at 1.12 s)
+	pos = _from - 0.18 * smoothstep(0.0, 0.16, _thrown) + 1.18 * smoothstep(0.55, 1.468, _thrown)
 	spin = 0.0
 	flash = clampf(1.1 - _thrown * 4.5, 0.0, 1.0)
 	open = 0.0
@@ -916,6 +1024,7 @@ func _throw_step(dt: float) -> void:
 	for k in STONES:
 		fire[k] = maxf(0.0, fire[k] - dt * 2.0)
 	_push()
+	_slaps()
 	_order_now()
 	if before <= 0.0:
 		hero.visible = false

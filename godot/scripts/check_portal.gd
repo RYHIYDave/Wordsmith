@@ -3,6 +3,7 @@
 ##   --part=spin   the turn, a picture every other frame: spin_<frame>.png, and its moments told (`PORTAL AT <frame> <seconds> <stones gone by>`)
 ##   --part=places the four places in the light, and the fifth: place_<floor>.png, fifth.png
 ##   --part=inout  he goes in, he is thrown out: in_<frame>.png, out_<frame>.png
+##   --part=sounds no picture: he comes from afar, an ordinary choice, in, out, a fifth; what sounded and when: `PORTAL SOUND <seconds> <name>`, moments: `PORTAL MOMENT` (tools/portal_ears.py measures the run's own wav)
 ##   --part=floors --floor=9 --at=x,y --placesanew=all   a floor as the light in it shows it: nobody about, not even him: <floor>.png (tools/portal_shared.ts cuts it out)
 ##   --part=stills all of these in one run     --town=camp, --town=rim   the wheel in the other two towns, at rest and open
 extends RefCounted
@@ -77,10 +78,32 @@ func run(M, hero, dir: String) -> void:
 		P._bits.clear()
 		P.begin(PICKS[0])
 		var f := 0
-		while P.state == "turning" or (P.state == "open" and P.t < 0.4):
-			print("PORTAL AT %d %.3f %.2f" % [f, P.t, P.pos])
+		while P.state == "turning" or (P.state == "open" and P.t < 0.3):
+			print("PORTAL AT %d %.3f %.2f" % [f, P.t + (P.opens() if P.state == "open" else 0.0), P.pos])
 			await _shot("spin_%03d" % f)
 			f += 1
+	if part == "sounds":
+		await _put(Vector2(5.4, 13.0), Vector2(0.7, -0.7), 0.6)
+		P.told.clear()
+		print("PORTAL ZERO %.3f %d" % [P._clock, Engine.get_process_frames()])
+		await _m._wait(1.0)
+		await _put(before, Vector2(0, -1), 1.0)
+		for p in [PICKS[0], PICKS[4]]:
+			P.rest()
+			P.begin(p)
+			print("PORTAL MOMENT %.3f begins %s" % [P._clock, p["name"]])
+			var was := "turning"
+			while P.state != "gone":
+				await _m.get_tree().process_frame
+				if P.state != was:
+					was = P.state
+					print("PORTAL MOMENT %.3f %s" % [P._clock, was])
+			await _m._wait(1.2)
+			P.come_out()
+			print("PORTAL MOMENT %.3f thrown" % P._clock)
+			await _m._wait(2.4)
+		for q in P.told:
+			print("PORTAL SOUND %.3f %s" % q)
 	if part == "poses":
 		# (his own pictures these moments are made of, side by side)
 		for side in [0, 2, 4]:

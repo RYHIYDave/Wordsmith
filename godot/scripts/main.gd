@@ -1881,6 +1881,7 @@ func _ready() -> void:
 	# (THE PORTAL in the gate's place, off till his yes: portal.gd, `--portal=1` for a run, with `--townanew=1`)
 	if _arg("portal") != "":
 		preload("res://scripts/portal.gd").PORTAL = _arg("portal") == "1"
+		preload("res://scripts/portal.gd").HUM = _arg("portalhum") == "1"
 	hero = Hero.new()
 	hero.art = BakedHero.new(HERO_DIR, "warrior")
 	hero.sfx = sfx

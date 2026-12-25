@@ -33,7 +33,7 @@ def times():
 def near(t): return 'spin_%03d' % min(times(), key=lambda q: abs(q[1] - t))[0]
 def turning(): return near(0.8)
 def chooses():
-    M = [(0.0, 'it waits'), (0.2, 'it starts'), (0.5, 'it runs'), (0.85, 'places fly past'), (1.25, 'it slows'), (1.68, 'it hangs between two'), (1.9, 'CLUNK'), (2.3, 'the Hollow Wood')]
+    M = [(0.0, 'it waits'), (0.5, 'it runs'), (1.05, 'places fly past'), (1.68, 'clack'), (2.02, 'clack'), (2.5, 'as if it had stopped'), (2.72, 'CLUNK'), (3.25, 'the Hollow Wood')]
     c = [cut(pic(near(t)), -90, -132, 92, 108) for t, _ in M]; w, h = c[0].size
     p = page(w * 8 + 48 + 7 * 8, 90 + h + 40 + (h * 2 + 40) * 2, 'IT CHOOSES')
     for i, q in enumerate(c): p.paste(q, (24 + i * (w + 8), 74))
@@ -49,7 +49,7 @@ def fifth():
     a = pic('fifth'); b = big(cut(a, -120, -150, 120, 130), 3); p = page(a.width + 48, a.height + b.height + 150, 'EVERY FIFTH LEVEL'); p.paste(a, (24, 74)); y = 74 + a.height + 24
     p.paste(b, (24, y)); word(p, 24, y + b.height + 8, 'One of the black stones. All others go out; the Moth looks back.'); d = big(a.crop((570, 6, 570 + (a.width - b.width - 24) // 2, 6 + b.height // 2)), 2); p.paste(d, (48 + b.width, y)); save(p, 'the_fifth.jpg')
 def inout():
-    I = sorted(glob.glob(f'{S}/in_*.png')); n = len(I); inn = [I[max(0, int(n * f))] for f in (0.3, 0.55, 0.78)]; out = [f'{S}/out_%03d.png' % k for k in (5, 12, 40)]
+    I = sorted(glob.glob(f'{S}/in_*.png')); n = len(I); inn = [I[max(0, int(n * f))] for f in (0.3, 0.55, 0.78)]; out = [f'{S}/out_%03d.png' % k for k in (5, 18, 40)]
     c = [big(Image.open(f).convert('RGB').crop((500, 20, 860, 400)), 2) for f in inn + out]; w, h = c[0].size; p = page(w * 3 + 96, (h + 50) * 2 + 80, 'IN, AND OUT AGAIN'); T = ['The light has him.', 'Drawn out long.', 'Almost gone.', 'It spits him out.', 'He is down.', 'His loot after him, and the wheel smokes.']
     for i, q in enumerate(c): x, y = 24 + (i % 3) * (w + 24), 74 + (i // 3) * (h + 50); p.paste(q, (x, y)); word(p, x, y + h + 8, T[i])
     save(p, 'in_and_out.jpg')
