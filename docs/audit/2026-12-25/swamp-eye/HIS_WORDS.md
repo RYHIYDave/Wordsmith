@@ -53,3 +53,7 @@ In this chat:
   Read as: the stone he is fought on is no clean box, from the first second of the fight, before he has bitten anything out of it. Made in the level's own painting (src/art/fen_anew.ts), not laid over it:
   corners gone, clefts in its edges along its own paving, a few setts left standing alone, others fallen into the water; about a seventh of it. Where the stone is gone one cannot stand. He sees it in the
   film of sequence 5.
+- By 15:20, to the film of sequence 5 (6_he_bites_the_floor.mp4 at b7e65992), asked "Is this how the swamp eye bites the floor, and is this the broken platform you wanted?": his pick "Yes, both are right (Recommended)"
+  Read as: HIS YES TO SEQUENCE 5, he bites a piece out of the floor and the hole stays, as filmed: nine knocks from below that make its own paving leap, up through it in four pictures, wide open round
+  the piece, shut in one, ground twice, down through the hole; the water he throws runs out over what is left; the hole stays, broken along the paving. AND HIS YES TO THE PLATFORM as it is now, no
+  box from the first second: it is from now on the platform of every sequence. Next: sequence 6, the eye strikes on its tongue.
