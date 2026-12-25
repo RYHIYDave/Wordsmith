@@ -54,13 +54,13 @@ const WARNS := {
 	"headsman": {"stroke": [0.0, 0.76], "strokeD": [0.0, 0.74], "leap": [0.0, 0.66], "neck": [0.3, 1.0], "chase": [0.0, 0.8]},
 	"stoker": {"slam": [0.0, 0.7], "swipes": [0.1, 0.74], "spin": [0.4, 1.3], "engine": [0.1, 0.8], "blowout": [0.2, 1.3]},
 	"chained": {"lash": [0.1, 0.75], "charge": [0.0, 0.6], "round": [0.0, 0.8], "sweep": [0.2, 1.4], "maul": [0.0, 0.46], "slam": [0.3, 0.98], "towed": [0.1, 0.9]},
-	"amalgam": {"fan": [0.1, 1.07], "rain": [0.6, 1.47], "floorArms": [0.6, 1.8], "devour": [0.5, 1.27]},
+	"amalgam": {"fan": [0.1, 1.07], "rain": [1.47, 2.6], "floorArms": [1.33, 2.13], "devour": [0.5, 1.27]},
 	"unfinished": {"back": [0.0, 0.72], "hurl": [0.6, 1.44], "both": [0.3, 1.4], "shove": [0.0, 0.62], "wedge": [0.42, 1.12], "stomp": [0.2, 0.92], "skim": [0.2, 1.04], "hand": [0.0, 0.5], "take": [0.8, 1.84]},
 	"queen": {"rake": [0.1, 1.07], "gust": [0.1, 1.07], "drop": [0.95, 3.2]},
 	"stag": {"gore": [0.1, 0.9], "charge": [0.2, 1.0], "close": [0.0, 1.4]},
 	"ratking": {"string": [0.0, 0.66], "shake": [0.0, 0.6], "roll": [0.0, 1.0], "tower": [0.0, 1.65], "river": [0.0, 1.0], "star": [1.0, 2.95]},
 	"princess": {"spear": [0.0, 0.3], "lash": [0.0, 0.8], "burst": [0.1, 1.0], "arrow": [1.0, 2.6], "carry": [0.3, 1.6], "gone": [0.5, 1.4], "leap": [0.2, 1.2], "ride": [0.2, 1.2]},
-	"gking": {"charge": [0.0, 0.8], "decree": [0.2, 1.4], "weight": [0.6, 2.9], "curtains": [0.1, 1.1]},
+	"gking": {"charge": [0.0, 0.8], "decree": [1.33, 2.6], "weight": [0.6, 2.9], "curtains": [0.1, 1.1]},
 	"moth": {"stab": [0.0, 0.55], "gstab": [0.0, 0.55], "over": [0.2, 1.2], "legs": [0.0, 0.3], "pass": [0.0, 0.8], "cling": [0.1, 1.0], "coil": [0.1, 0.5], "tongue": [0.0, 0.4], "swarm": [0.5, 1.5], "rush": [0.0, 0.6], "eyes": [0.3, 1.4], "shake": [0.2, 1.0], "burstout": [0.0, 0.4]},
 }
 ## The threat-readers the fights' own checks have: [the check, how many seconds ahead it is asked].
