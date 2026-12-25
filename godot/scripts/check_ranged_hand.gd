@@ -400,7 +400,18 @@ func _signed(p: Vector2) -> bool:
 	var S = M._perils.get_meta("room_signs")
 	for key in S._zones:
 		var z: Dictionary = S._zones[key]
-		if z["what"] == "stones" and float(z["left"]) > 0.95 and key != "blade" and S.off(z["shape"], p) < 0.45:
+		# (between his bars there is room for one who stands still)
+		if z["what"] == "stones" and float(z["left"]) > 0.95 and key != "blade" and S.off(z["shape"], p) < (0.12 if str(key).begins_with("warden bar") else 0.45):
+			return true
+	# (what flies at him)
+	for a in M._monsters._arrows:
+		var to: Vector2 = p - (a["pos"] as Vector2)
+		var on: float = to.dot(a["dir"])
+		if on > -0.3 and on < minf(float(a["left"]), float(a["speed"]) * 0.8) and absf(to.cross(a["dir"])) < float(a["r"]) + 0.42:
+			return true
+	if kind == "warden" and R.get("chain") != null and is_instance_valid(R.chain) and R.chain.phase == "fly":
+		var to: Vector2 = p - (R.chain.at as Vector2)
+		if to.dot(R.chain.way) > -0.3 and absf(to.cross(R.chain.way)) < 1.0:
 			return true
 	return false
 
@@ -411,7 +422,7 @@ func _hot(p: Vector2) -> bool:
 	if kind == "warden" and _red(p):
 		return true
 	if P != null:
-		return dangers.any(func(x): return t >= float(x["born"]) and P._inside(boss, x, p))
+		return dangers.any(func(x): return t >= float(x["born"]) and not (M._arg("eyes") == "signs" and str(x.get("label", "")) in ["irons", "fling"]) and P._inside(boss, x, p))
 	if kind == "chained":
 		return dangers.any(func(x): return bool(x["fn"].call(p)) if x["shape"] == "fn" else p.distance_to(x["c"]) <= float(x["r"]))
 	if kind == "ratking" and (R.heap == null or not is_instance_valid(R.heap)):
@@ -578,13 +589,15 @@ func _dodges(dt: float) -> bool:
 	var cost := INF
 	var far := 0.0
 	var from: float = p.distance_to(boss.world)
+	var inside := _in_hall(p)
 	for i in 16:
 		var w := Vector2.from_angle(i * TAU / 16.0)
 		for k in range(1, 18):
 			var q := p + w * 0.35 * k
-			if not _clear(q) or not _in_hall(q):
+			# (one who stands close against a wall is not shut in by it: the first steps may graze it)
+			if not _clear(q, 0.3 if k > 2 else 0.12) or inside and k > 2 and not _in_hall(q):
 				break
-			if not _hot(q):
+			if not _hot(q) and _clear(q) and (_in_hall(q) or not inside):
 				# (rather the way that leads off from him)
 				var c: float = 0.35 * k - 0.35 * clampf(q.distance_to(boss.world) - from, -2.0, 1.5)
 				if c < cost:
