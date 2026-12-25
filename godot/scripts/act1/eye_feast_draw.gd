@@ -260,7 +260,7 @@ static func _rings_now(mid: Vector2) -> PackedVector4Array:
 		if t < 0.0 or out.size() >= RINGS:
 			continue
 		var at: Vector3 = q["at"]
-		out.append(Vector4(mid.x + at.x * DOT, mid.y + (at.z * 0.5 - SEA * C30) * DOT, (float(q["r"]) + 250.0 * (1.0 - exp(-1.15 * t))) * DOT, float(q["k"]) * sm(0.0, 0.08, t) * exp(-1.25 * t) * (1.0 - sm(2.0, 2.6, t))))
+		out.append(Vector4(mid.x + at.x * DOT, mid.y + (at.z * 0.5 - SEA * C30) * DOT, (float(q["r"]) + 250.0 * (1.0 - exp(-1.15 * t))) * DOT, float(q["k"]) * sm(0.0, 0.08, t) * exp(-1.25 * t) * (1.0 - sm(2.0, 2.6, t)) + (2.0 if q.get("soft", false) else 0.0)))
 	out.resize(RINGS)
 	return out
 
@@ -367,6 +367,7 @@ static func open(m, S: Vector2, f) -> void:
 	close()
 	ask()
 	_meshes()
+	preload("res://scripts/shadows.gd").own_shades = true
 	var mid := Iso.to_screen(S.x, S.y)
 	G = {"f": f, "boss": m, "S": S, "mid": mid, "stands": m.mgr.stands, "t": 0.0, "pics": {}, "limbs": {}, "fly": [], "splash": [], "rings": [], "drops": [], "heave": {}, "drips": [], "eye": Vector3(0, 60, -300), "eye_v": Vector3.ZERO, "tip": 0.0, "tip_v": 0.0,
 		"place": m.mgr.main.prison_anew, "shown": {}, "end": -1.0, "sett": 0.0, "bed": null, "frame": 0}
@@ -404,6 +405,7 @@ static func close() -> void:
 	if G.is_empty():
 		return
 	_clear(false)
+	preload("res://scripts/shadows.gd").own_shades = false
 	for k in ["low", "air", "bed", "bl", "ba", "black", "sheet"]:
 		if G.get(k) != null and is_instance_valid(G[k]):
 			G[k].queue_free()
@@ -768,8 +770,17 @@ static func _tongue(e: Vector3, root: Vector3, slack: float, t: float, arch := 1
 	P.resize(N)
 	R.resize(N)
 	U.resize(N)
+	var far := PackedFloat32Array([0.0])
+	for i in last:
+		far.append(far[i] + (Q[i] as Vector3).distance_to(Q[i + 1]))
 	for i in N:
 		var g := i / 32.0 * last
+		if limp > 0.0:
+			# (lying, its joints are evenly apart)
+			var q := 0
+			while q < last - 1 and far[q + 1] < far[last] * i / 32.0:
+				q += 1
+			g = q + clampf((far[last] * i / 32.0 - far[q]) / maxf(1.0, far[q + 1] - far[q]), 0.0, 1.0)
 		var k := mini(last - 1, int(g))
 		var x := g - k
 		var a: Vector3 = Q[maxi(0, k - 1)]
@@ -1311,34 +1322,31 @@ static func _rolls(f, mid: Vector2) -> void:
 		var v: float = f.wave_v(n)
 		if v > -6.9 and v < 14.6:
 			var k := 0
+			# (as its lip falls it runs slower; what is left of it runs on from where it lay down, over whoever stands there)
+			var lag := 0.0
+			var front := v
 			if n == 1 and v < FALLS_AT:
 				k = clampi(int((v + 6.6) / (FALLS_AT + 6.6) * 9.0), 0, 8)
+				lag = 2.5 * sm(-3.0, FALLS_AT, v)
+			elif n == 1:
+				# (THE SAME WAVE goes on falling: the hollow shuts, its crest at half its height, at a third; that heap is the front that runs on)
+				var x := (v - FALLS_AT) / (14.6 - FALLS_AT)
+				k = 9 + int(x / 0.42 * 3.0) if x < 0.42 else 12 + clampi(int((x - 0.42) / 0.58 * 5.0), 0, 4)
+				var at_ := FALLS_AT + 5.8 + 7.8 * x
+				lag = v - (at_ - ([9.4, 10.4, 11.4][k - 9] if k < 12 else 1.6))
+				front = at_ - (2.0 if k < 12 else 1.6)
 			else:
-				var from := -1.0 if n == 0 else FALLS_AT
-				k = 9 + clampi(int((v - from) / (14.6 - from) * 5.0), 0, 4)
-				# (the lesser one is low and torn from the first)
-				if n == 0:
-					k = maxi(11, k)
+				k = 14 + clampi(int((v + 1.0) / 15.6 * 3.0), 0, 2)
 			# (over the stone it lies on the stone)
 			var y := 24.0 * sm(-1.2, 0.4, v)
-			# (while its mass is torn up there is no other front)
-			if n == 0 or float(G.get("strikes", -1.0)) < 0.0 or float(G["strikes"]) > 0.27:
-				put("wave%d" % n, "surge", k, W(8.5, v, y), W(8.5, v).z + 30.0)
-		# (it strikes: its own dark mass is torn upward in sheets, and falls behind the front that runs on)
-		if n == 1 and G.get("strikes", -1.0) >= 0.0:
-			G["strikes"] += float(G.get("dt", 0.016))
-			var q_: float = G["strikes"]
-			if q_ < 0.40:
-				put("strike", "surge", 14 + int(q_ / 0.134), W(8.5, FALLS_AT + 0.3 + 6.0 * q_, 24.0 - 26.0 * sm(0.27, 0.40, q_)), W(8.5, FALLS_AT + 0.3 + 6.0 * q_).z + (30.0 if q_ < 0.27 else -10.0))
-			else:
-				G["strikes"] = -1.0
+			put("wave%d" % n, "surge", k, W(8.5, v - lag, y), W(8.5, front).z + 30.0)
+			G["under"] = n == 1 and k >= 9 and k < 12
 		if n == 0 and float(was[n]) < -0.7 and v >= -0.7:
 			for i in 4:
 				splash(W(1.6 + 4.6 * i + randf_range(-0.7, 0.7), -0.7), false, 0.03 * i)
 			G["tip_v"] = float(G["tip_v"]) + 60.0
 		if n == 1 and float(was[n]) < FALLS_AT and v >= FALLS_AT:
 			# (its lip strikes the stone)
-			G["strikes"] = 0.0
 			drops(W(8.5, 2.0, 30.0), 40, 300.0, 260.0)
 			G["tip_v"] = float(G["tip_v"]) + 210.0
 		was[n] = v
@@ -1360,8 +1368,9 @@ static func burst(at: Vector3, n: int, fast: float, kinds: Array, up := 1.0) -> 
 
 ## WATER STIRRED at a place, `r` round what stirs it: RINGS OF LIGHT run out from it over the dark water (fen_water.gd `rings`): strong and close at first, then wide and thin.
 const RINGS := 12
-static func ring(at: Vector3, r: float, strong := 1.0, late := 0.0) -> void:
-	G["rings"].append({"at": at, "r": r, "k": strong, "t": -late})
+## `soft`: a broad crest besides, as round his arm's foot, where his light lies.
+static func ring(at: Vector3, r: float, strong := 1.0, late := 0.0, soft := false) -> void:
+	G["rings"].append({"at": at, "r": r, "k": strong, "t": -late, "soft": soft})
 	if G["rings"].size() > 26:
 		G["rings"].pop_front()
 
@@ -1377,7 +1386,7 @@ static func drops(at: Vector3, n: int, wide: float, fast: float, tint := 0) -> v
 
 static func splash(at: Vector3, big := true, late := 0.0) -> void:
 	for i in 5 if big else 4:
-		ring(at, 150.0 if big else 44.0, 1.0 - 0.14 * i, late + 0.13 * i)
+		ring(at, 150.0 if big else 44.0, 1.0 - 0.14 * i, late + [0.0, 0.10, 0.27, 0.36, 0.60][i], not big)
 	drops(at + Vector3(0, 6, 0), 14 if big else 6, 150.0 if big else 44.0, 210.0 if big else 150.0)
 
 
@@ -1394,7 +1403,7 @@ static func _splashes(dt: float) -> void:
 			var at: Vector3 = him.own.get_shader_parameter("at")
 			ring(Vector3(at.x, 0.0, at.z), float(WIDE[G["him_g"]]) * 0.96, 0.62)
 		if G["f"].mv.get("k", "") == "arm":
-			ring(W(G["f"].mv["root"].x, G["f"].mv["root"].y), 44.0, 0.62)
+			ring(W(G["f"].mv["root"].x, G["f"].mv["root"].y), 44.0, 0.62, 0.0, true)
 	for q in G["drops"]:
 		q["t"] += dt
 		q["v"].y -= 620.0 * dt
@@ -1430,8 +1439,8 @@ static func _heaves(dt: float) -> void:
 		if x > 1.08 and not H.has("broke"):
 			H["broke"] = true
 			# (he is through)
-			for i in 6:
-				ring(at, 176.0 * w, 1.15 - 0.10 * i, 0.11 * i + 0.012 * i * i)
+			for i in 5:
+				ring(at, [204.0, 186.0, 178.0, 176.0, 176.0][i] * w, [1.0, 1.15, 0.8, 1.1, 0.9][i], [0.0, 0.0, 0.05, 0.17, 0.38][i])
 			if w > 0.8:
 				drops(at + Vector3(0, 40, 0), 22, 150.0, 230.0)
 		if w > 0.8:
@@ -1452,8 +1461,8 @@ static func _heaves(dt: float) -> void:
 		lit = 0.55 * (1.0 - sm(0.0, 0.42, t))
 		if t > 0.30 and not H.has("broke"):
 			H["broke"] = true
-			for i in 5:
-				ring(at, 30.0 * w, 1.05 - 0.12 * i, 0.15 * i)
+			for i in 4:
+				ring(at, 30.0 * w, 1.05 - 0.12 * i, [0.0, 0.12, 0.33, 0.45][i])
 		if t > 1.1:
 			G["heave"] = {}
 	G["hill"] = Vector4(at.x, at.z, high, lit)
@@ -2109,6 +2118,7 @@ static func _tells(m: ShaderMaterial, b) -> void:
 		m.set_shader_parameter("spilt", _spilt())
 		m.set_shader_parameter("strokes", FenWater.strokes())
 		m.set_shader_parameter("fall", _strikes())
+		m.set_shader_parameter("lip", _lip())
 		m.set_shader_parameter("t", G["t"])
 	else:
 		m.set_shader_parameter("spilt", Vector4.ZERO)
@@ -2178,6 +2188,8 @@ static func end(_m, _S: Vector2, _f, _was: String, _hero) -> void:
 ## he runs down into the water like wax; the light under it goes out; and the stone he held under comes up again, but for what he bit off.
 ## (the wound from end to end; what is in it falls; it floods his stomach; it is dark)
 const TEARS := 0.36
+## (what slides out of it lands)
+const LANDS := 0.74
 const BURSTS := 0.80
 const OUT := 2.5
 static func ending(dt: float, hero) -> void:
@@ -2206,7 +2218,7 @@ static func ending(dt: float, hero) -> void:
 		# (it takes the hero off their feet)
 		hero.ride_lift = maxf(0.0, 2.0 * sin(e * 7.0)) * sm(1.0, 1.4, e)
 		# (and carries the hero off, clear of what hangs there, so that they are seen in it)
-		var gone_ := 4.4 * sm(BURSTS - 0.1, BURSTS + 0.3, e) * (1.0 - sm(OUT - 0.7, OUT, e)) * dt
+		var gone_ := 8.0 * sm(TEARS + 0.05, LANDS - 0.1, e) * (1.0 - sm(OUT - 0.7, OUT, e)) * dt
 		if gone_ > 0.0:
 			var now_: Vector2 = F.world_to_stone(G["S"], hero.world.x, hero.world.y)
 			if not G.has("carried"):
@@ -2302,20 +2314,22 @@ static func _bursts(_f) -> void:
 	# (it is torn back and up as it bursts; empty, it falls onto the slab)
 	var low := 96.0 * pow(clampf((e - BURSTS - 0.05) / 0.5, 0.0, 1.0), 1.8)
 	at.y = maxf(at.y - low, tide() * K + 6.0)
-	_tongue(at + Vector3(0, 6, -30), root, 0.5 - 0.3 * sm(BURSTS, BURSTS + 0.5, e), 0.0, 1.0, -300.0)
+	_tongue(at + Vector3(0, 6.0 - 40.0 * sm(BURSTS - 0.12, BURSTS + 0.1, e), -30), root, 0.5 - 0.3 * sm(BURSTS, BURSTS + 0.5, e), 0.0, 1.0, -300.0)
 	put("great", "peel", mini(11, k), at, 2000.0)
-	# WHAT WAS IN IT, pressed out of the wound: over the slab, and off it on every side
-	if e >= TEARS and e < 1.75:
+	# WHAT WAS IN IT: one thick lobe slides out of the wound, sags, tears, lands; from there it runs out over all his floor (`_lip`)
+	if e >= TEARS and e < 1.9:
 		var n: Flat = _flat("gush", "eye_feast_gush")
-		var fall: float = (at.y - _last_floor() * K) * C30 * DOT + 26.0 - 20.0 * sm(0.55, 1.0, e)
-		n.box = Rect2(-230, -40, 460, fall + 150.0)
-		n.position = G["mid"] + Vector2(0, G["tip"]) + on(at) + Vector2(2.0, 6.0 + 20.0 * sm(0.55, 1.0, e))
+		var fall: float = (at.y - _last_floor() * K) * C30 * DOT + 30.0
+		var x := clampf((e - TEARS) / (LANDS - TEARS), 0.0, 2.0)
+		n.position = G["mid"] + Vector2(0, G["tip"]) + on(at) + Vector2(2.0, 8.0)
 		n.position = Vector2(n.position.x, n.position.y).round()
-		n.z_index = 1
-		for q in [["t", e], ["mid", Inside.middle(G["S"]) * 2.0 + Vector2(0, G["tip"]) - n.position], ["wide", (24.0 + 9.0 * sm(TEARS, 0.6, e)) * (1.0 - 0.45 * sm(0.8, 1.5, e))], ["fall", fall], ["press", sm(TEARS, TEARS + 0.14, e) * (1.0 - 0.9 * sm(BURSTS + 0.05, 1.6, e))], ["head", 1.1 * pow(clampf((e - TEARS) / 0.20, 0.0, 1.0), 1.5)], ["tail", 1.05 * sm(1.25, 1.7, e)]]:
+		n.box = Rect2(-190, -20, 380, fall + 110.0)
+		# (at first before all that stands there; the bag, as it falls, lies on what has run out of it)
+		n.z_index = 1 if e < BURSTS + 0.24 else 0
+		for q in [["t", e], ["wide", (44.0 + 14.0 * sm(0.0, 0.6, x)) * (1.0 - 0.25 * sm(1.0, 1.8, e))], ["fall", fall], ["head", 1.1 * pow(x, 2.1) if x < 1.0 else 1.1], ["thin", sm(LANDS + 0.14, BURSTS + 0.6, e)], ["tail", 1.1 * sm(BURSTS + 0.26, BURSTS + 0.62, e)], ["gone", sm(1.5, 1.88, e)], ["open", sm(0.45, 1.25, x)], ["lies", 172.0 * sm(LANDS - 0.03, LANDS + 0.28, e)], ["hard", _strikes()], ["rim", 1.0 - sm(0.92, 1.15, e)], ["mid", Inside.middle(G["S"]) * 2.0 + Vector2(0, G["tip"]) - n.position]]:
 			n.material.set_shader_parameter(q[0], q[1])
-		if e < 1.2 and randf() < 0.7:
-			drops(at + Vector3(0, 6.0 - (fall - 20.0) / (C30 * DOT) * float(e > TEARS + 0.2), 30.0), 2, 60.0, 190.0, 1)
+		if e > LANDS and e < 1.2 and randf() < 0.5:
+			drops(at + Vector3(0, 14.0 - fall / (C30 * DOT), 30.0), 1, 70.0, 150.0, 1)
 	_shins(K)
 
 
@@ -2413,12 +2427,23 @@ static func _shins(K: float) -> void:
 
 ## How hard the gush still strikes what it made.
 static func _strikes() -> float:
-	return 0.15 + 1.1 * sm(TEARS + 0.1, 0.7, float(G["end"])) * (1.0 - sm(1.1, 2.0, float(G["end"])))
+	return 0.15 + 1.1 * sm(LANDS - 0.05, LANDS + 0.1, float(G["end"])) * (1.0 - sm(1.1, 2.0, float(G["end"])))
+
+
+## How far it has run over his floor, 0 to 1: fast where it lands, slower and slower.
+static func _runs() -> float:
+	return 1.0 - pow(1.0 - clampf((float(G["end"]) - LANDS) / 1.25, 0.0, 1.0), 1.7)
+
+
+## How high its front stands: knee-high to the hero; at his walls it lies down.
+static func _lip() -> float:
+	var e: float = G["end"]
+	return 17.0 * sm(LANDS, LANDS + 0.10, e) * (1.0 - sm(LANDS + 0.45, LANDS + 1.15, e))
 
 
 static func _spilt() -> Vector4:
 	var at: Vector3 = _last_at() / (UNIT / B.TILE)
-	return Vector4(at.x, at.z, 760.0 * sm(TEARS + 0.16, 1.7, float(G["end"])), tide())
+	return Vector4(at.x, at.z, 760.0 * _runs(), tide())
 
 
 static func _melts(f, dt: float) -> void:
@@ -2437,7 +2462,9 @@ static func _melts(f, dt: float) -> void:
 		var edge := W(f.isle["u"], float(f.isle["v"]) - float(f.isle["rv"]))
 		var slides := sm(1.5, 3.4, e)
 		var limp := 3.0 * sin(e * 7.0) * exp(-e * 2.0)
-		var way: Array = [root, at + Vector3(-4.0, 128.0, 66.0), at + Vector3(-52.0, 34.0, 142.0), at + Vector3(-92.0, -14.0, 200.0), Vector3(at.x + 74.0, -12.0, edge.z - 48.0), edge + Vector3(22.0, 13.0 + limp, 22.0), edge + Vector3(122.0, 11.0, 70.0)]
+		var bag := edge + Vector3(122.0, 11.0, 70.0)
+		# (one tongue, one bend: down over his lip, over the water, up on the stone's edge, that carries it, and along it to the bag)
+		var way: Array = [root, at + Vector3(-6.0, 128.0, 62.0), at + Vector3(-34.0, 40.0, 118.0), Vector3(at.x - 50.0, -8.0, lerpf(at.z + 130.0, edge.z, 0.5)), edge + Vector3(-22.0, 17.0 + limp, 2.0), edge + Vector3(46.0, 13.0 + limp * 0.5, 40.0), bag]
 		for i in 7:
 			var p: Vector3 = way[i]
 			p += Vector3(-70.0 * pow(i / 6.0, 1.5), 0.0, -250.0 * pow(i / 6.0, 1.3)) * slides

@@ -20,6 +20,7 @@ uniform vec4 hides[3];
 uniform float beat = 0.0;
 uniform vec4 clench;   // where its ring is (across), how hard, from which side it came, how near it is (before it runs)
 uniform float fall = 0.0;   // how hard the gush still strikes it
+uniform float lip = 0.0;    // how high the front of it stands as it runs out: a roll with a thick round lip, the flood behind it
 uniform vec4 spilt;    // what was in his eye: where it falls (across, toward us), how far it has run, how high it stands
 varying vec2 at;
 const vec2 SIZE = vec2(1880.0, 1160.0);
@@ -29,6 +30,11 @@ const vec3 BILE[7] = vec3[](vec3(0.047, 0.040, 0.078), vec3(0.094, 0.082, 0.118)
 
 
 
+/** The roll's height, so far in from its edge. */
+float rolls(float e) {
+	float w = 1.5 * lip, a = (e - w) / w;
+	return e <= 0.0 ? 0.0 : e < w ? lip * sqrt(max(0.0, 1.0 - a * a)) : lip * (1.0 - smoothstep(w, 5.0 * w, e));
+}
 float high(vec2 p) { return texture(land, ((p + vec2(380.0, 268.0)) / 4.0 + 0.5) / vec2(190.0, 134.0)).r * 63.75 - 20.0; }
 float lit(vec3 p) {
 	float d = length(p.xz - lamp.xy) / max(1.0, lamp.z);
@@ -94,7 +100,17 @@ void fragment() {
 			// THE AMBER: level, at the height it stands; what of him rises before it hides it, what lies under it is under it
 			vec2 p = vec2(x, 2.0 * (spilt.w * C30 - S));
 			float e = flood(p, spilt, t);
-			if (e > 0.0 && !(p.y > 150.0 && y > spilt.w + 3.0)) {
+			float up_ = 0.0;
+			if (lip > 0.4 && e > -90.0 && e < 9.0 * lip) {
+				// (what of the roll is seen here: the highest of it that stands before this place)
+				for (int i = 12; i > 0; i--) {
+					float j = lip * float(i) / 12.0;
+					vec2 p_ = vec2(x, 2.0 * ((spilt.w + j) * C30 - S));
+					float e_ = flood(p_, spilt, t);
+					if (rolls(e_) >= j) { p = p_; e = e_; up_ = j; break; }
+				}
+			}
+			if (e > 0.0 && !(p.y > 150.0 && y > spilt.w + up_ + 3.0)) {
 				float o;
 				vec3 a = amber(p, e, t, vec3(spilt.xy, fall), o);
 				// (his far wall, upside down in it, torn by its lines, less and less toward us)
@@ -106,6 +122,14 @@ void fragment() {
 					if (m > 0) a = mix(a, texelFetch(ink, ivec2(m, int(row)), 0).rgb * vec3(0.60, 0.40, 0.34) + a * 0.18, (o > 0.62 ? 0.12 : 0.58) * (1.0 - under / 190.0));
 				}
 				// (its rim is thin: one sees through it)
+				if (lip > 0.4 && e < 5.0 * lip) {
+					// (its lip: dark under it, thin and yellow where it touches his floor, a broad light along its back)
+					float w = 1.5 * lip, s = e / w, line = o - 1.5 * swells(p, vec3(spilt.xy, fall), t).y;
+					float along = slow(p * 0.045 + 40.0);
+					float k = s < 2.6 ? 0.24 + 0.24 * smoothstep(0.10, 0.6, s) + (0.34 + 0.14 * line) * exp(-pow((s - 0.66 - 0.5 * along) / 0.36, 2.0)) * smoothstep(0.40, 0.62, along) + 0.20 * line - 0.20 * smoothstep(1.0, 1.6, s) : 0.0;
+					if (s < 0.10) k = 0.70 + 0.1 * line;
+					a = mix(AMBER[clamp(int(k * 9.0), 0, 8)], a, step(1.55, s + 0.45 * line + 1.1 * (along - 0.5)));
+				}
 				c = e < 1.0 ? mix(c, AMBER[7], 0.55) : e < 4.0 ? mix(c, a, 0.62) : a;
 			}
 			else if (e > -7.0 && y > spilt.w) c *= vec3(0.70, 0.52, 0.50);

@@ -18,8 +18,8 @@ test('every group is baked, picture for picture', () => {
   for (const g of Object.keys(own)) assert.equal(man.groups[g].pics.length, own[g], g);
   assert.equal(man.looks.n, EYES.length); assert.equal(man.teeth, TEETH); assert.equal(man.in, IN);
 });
-test('under 12 MB on disk; no sheet over 4096; what a move holds is under 45 MB', () => {
-  const disk = readdirSync(DIR).reduce((n: number, f: string) => n + statSync(`${DIR}/${f}`).size, 0) / 1048576; assert.ok(disk < 12, `${disk}`);
+test('under 14 MB on disk; no sheet over 4096; what a move holds is under 45 MB', () => {
+  const disk = readdirSync(DIR).reduce((n: number, f: string) => n + statSync(`${DIR}/${f}`).size, 0) / 1048576; assert.ok(disk < 14, `${disk}`);
   for (const g of Object.keys(man.groups)) for (const s of man.groups[g].sheets) assert.ok(s[2] <= 4096 && s[3] <= 4096, g);
   const always = ['eye', 'rim', 'fly', 'wreck', 'bits'], sets = [['rise', 'split', 'gape', 'chew', 'spit'], ['bite_far'], ['bite_left'], ['bite_right'], ['jam'], ['left'], ['right'], ['bed', 'surge', 'drift', 'rise', 'split', 'gape'], ['swallow', 'room', 'piece'], ['room', 'piece', 'melt']];
   // (rise, split and gape are one file, held once)

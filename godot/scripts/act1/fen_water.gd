@@ -137,19 +137,31 @@ vec3 sheet(vec2 q0) {
 		}
 		if (d > 0.0 && c.w < 1.5) ripple += 0.42 * c.w * sin(d * 0.165 - t * 2.6) * exp(-d * 0.0125);
 	}
-	// (each ring one crest with a hollow behind it, torn by the strokes, broken here and there; wider and thinner the further it has run)
-	float ring = 0.0;
+	// (each ring a thin broken line made of the water's own short level dashes, one or two dots high, gone in places, stronger near and far than at its sides;
+	// round his arm's foot a broad crest besides)
+	float ring = 0.0, dash = 0.0, hollow = 0.0;
 	for (int i = 0; i < 12; i++) {
 		vec4 c = rings[i];
+		bool soft = c.w > 1.99;
+		if (soft) c.w -= 2.0;
 		if (c.w <= 0.02) continue;
 		vec2 e = (q0 - c.xy) * vec2(1.0, 2.15);
 		if (abs(e.x) > c.z + 30.0 || abs(e.y) > c.z + 30.0) continue;
 		float wide = 7.0 + c.z * 0.020, a = atan(e.y, e.x), d = length(e) - c.z - 5.0 * sin(a * 3.0 + float(i)) - 3.0 * sin(a * 7.0 - float(i) * 2.0) - (T.r - 0.5) * 16.0;
+		{
+			float long_ = 9.0 + 13.0 * hh(vec2(q0.y, float(i) + 3.0)), cell = floor((q0.x + 40.0 * hh(vec2(q0.y, float(i)))) / long_);
+			vec2 m = vec2((cell + 0.5) * long_ - 40.0 * hh(vec2(q0.y, float(i))) - c.x, e.y);
+			float b = atan(m.y, m.x), from = length(m) - c.z - 5.0 * sin(b * 3.0 + float(i)) - 3.0 * sin(b * 7.0 - float(i) * 2.0), id = hh(vec2(cell, q0.y + float(i) * 17.0));
+			float there = smoothstep(0.24, 0.50, texture(net, vec2(b * 0.55 + float(i) * 0.37, float(i) * 0.21)).r) * (0.30 + 0.70 * abs(sin(b)));
+			if (abs(from) < (c.w > 0.45 ? 2.1 : 1.25) && id < 1.35 * there) dash = max(dash, c.w * (0.65 + 0.5 * id));
+			else if (from < -2.0 && from > -8.0) hollow = max(hollow, c.w * there);
+		}
+		if (!soft) continue;
 		if (abs(d) > wide * 2.4) continue;
 		float here = smoothstep(0.20, 0.52, texture(net, vec2(a * 0.42 + float(i) * 0.37, c.z * 0.0011 + float(i) * 0.21)).r);
 		ring += c.w * here * (exp(-d * d / (wide * wide)) - 0.55 * exp(-(d + wide * 1.7) * (d + wide * 1.7) / (wide * wide)));
 	}
-	float o = T.r * 2.0 - 1.0 + ripple + slope + 1.15 * ring;
+	float o = T.r * 2.0 - 1.0 + ripple + slope + 1.15 * ring - 0.42 * hollow;
 	float tear = (T.b - 0.5) * 6.0;
 	int k = clamp(int((0.41 + 0.48 * o) * 9.0), 1, 8);
 	vec3 c = DUSK[k];
@@ -172,6 +184,10 @@ vec3 sheet(vec2 q0) {
 		float lo = band == 2 ? 0.72 : band == 1 ? 0.52 : 0.31, base = band == 2 ? 0.50 : band == 1 ? 0.36 : 0.24;
 		c = GOLD[band * 9 + clamp(int((base + 0.72 * o + 0.70 * (gg - lo) / 0.5) * 9.0), 0, 8)];
 	} else if (T.g > 0.72) c = mix(c, WEED[clamp(int((0.26 + 0.50 * o) * 9.0 + 1.0), 0, 8)], 0.78);
+	if (dash > 0.05) {
+		int l = clamp(int(4.9 + 4.6 * dash), 5, 8);
+		c = mix(c, g > 0.10 ? GOLD[(g > 0.34 ? 18 : 9) + min(8, l + 1)] : (l > 6 ? vec3(0.655, 0.627, 0.784) : DUSK[8]), 0.55 + 0.45 * smoothstep(0.1, 0.5, dash));
+	}
 	if (glow.w > 0.03 && r < 1.0) {
 		// (his arms: dark, they trail behind him and wave, seen against his own light)
 		float rr = length(e / vec2(88.0, 46.0)), a = atan(e.y * 1.9, e.x);

@@ -125,7 +125,11 @@ func hero_up() -> float:
 
 
 ## (`p`: its place on the floor, picture pixels: _floor_at)
+## THE DROWNED EYE'S FIGHT (act1/eye_feast_draw.gd): what stands there throws its own shade, on the stone and in his stomach; no soft oval besides.
+static var own_shades := false
 func _shadow(tex: Texture2D, p: Vector2, r: float, alpha: float) -> void:
+	if own_shades:
+		return
 	var w := r * 22.6 * 1.5 * 2.0
 	var hh := r * 11.3 * 1.5 * 2.0
 	draw_texture_rect_region(tex, Rect2(p.x - w, p.y - hh, w * 2.0, hh * 2.0), BLOT, Color(1, 1, 1, clampf(alpha, 0.0, 1.0)))
