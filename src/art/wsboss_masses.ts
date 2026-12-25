@@ -42,13 +42,13 @@ export function puff(v: number, u: number, ramp: readonly RGB[] = STEAM7): Px {
 }
 /** THE HEAD OF AN AVALANCHE: a wall of snow as high as a man and a half, its crest thrown forward and rolling down its own face, blue shade under it, its foot blown to dust. */
 export function crest(v: number, u: number): Px {
-  const W = 128, H = 104, L: Lobe[] = [];
+  const W = 164, H = 118, L: Lobe[] = [];
   for (let i = 0; i < 10; i++) { const x = -40 + i * 8.9, e = 1 - 0.45 * (x / 46) ** 4; L.push({ x, y: -26 * e - 9 * hash(i, v, 121), z: -22, r: (22 + 5 * hash(i, v, 122)) * e }); }
   // (the lobes of its crest go over the top and down before it, one after another)
   for (let i = 0; i < 15; i++) { const w = (i / 15 + u / 3 + hash(i, v, 123) * 0.12) % 1, x = -46 + ((i * 37 + v * 13) % 93), up = 64 - 9 * hash(i, v, 124) - Math.abs(x) * 0.3; L.push({ x, y: -up + 54 * w * w, z: 2 + 26 * Math.sin(Math.min(1, w * 1.5) * Math.PI * 0.5) - 8 * w, r: (15 + 7 * hash(i, v, 125)) * (0.85 + 0.35 * Math.sin(w * Math.PI)) }); }
-  const px = heap(W, H, W / 2, H - 12, L, { ramp: SNOW7, seed: v * 5 + 3, stir: 5, rag: 2.2, base: 2.9, gain: 3.6, rim: 0.8, low: (_x, y) => 2.6 * Math.max(0, Math.min(1, (y + 40) / 30)) - 0.8 * Math.max(0, (y + 9) / 9) });
+  const px = heap(W, H, W / 2, H - 20, L, { ramp: SNOW7, seed: v * 5 + 3, stir: 5, rag: 2.2, base: 2.9, gain: 3.6, rim: 0.8, low: (_x, y) => 2.6 * Math.max(0, Math.min(1, (y + 40) / 30)) - 0.8 * Math.max(0, (y + 9) / 9) });
   // (clods and dust thrown before it)
-  for (let i = 0; i < 40; i++) { const w = (hash(i, v, 126) + u * (1 + (i % 2))) % 1, x = Math.round(W / 2 + (hash(i, v, 127) - 0.5) * 118), y = Math.round(H - 12 - 66 + 72 * w * w - 16 * Math.sin(w * Math.PI) * hash(i, 1, 128)), s = 1 + Math.floor(3 * hash(i, v, 129)); for (let a = 0; a < s; a++) for (let b = 0; b < s; b++) put(px, x + a, y + b, SNOW7[a + b === 0 ? 6 : 4]); }
+  for (let i = 0; i < 40; i++) { const w = (hash(i, v, 126) + u * (1 + (i % 2))) % 1, x = Math.round(W / 2 + (hash(i, v, 127) - 0.5) * 118), y = Math.round(H - 20 - 66 + 72 * w * w - 16 * Math.sin(w * Math.PI) * hash(i, 1, 128)), s = 1 + Math.floor(3 * hash(i, v, 129)); for (let a = 0; a < s; a++) for (let b = 0; b < s; b++) put(px, x + a, y + b, SNOW7[a + b === 0 ? 6 : 4]); }
   return px;
 }
 /** A DRIFT, knee high: smooth, its lee side blue, its edge run out thin over the stones. */

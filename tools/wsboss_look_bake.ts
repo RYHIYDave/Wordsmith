@@ -53,7 +53,7 @@ for (const [id, a, b] of [['eruption', 'power', 'flame'], ['hailstorm', 'frost',
 for (let i = 0; i < 8; i++) { const R = 80, p = paintCloud(R, (i + 0.7) / 8, 1, undefined, 0.88); flat('pcloud', i, p, p.w / 2, p.h - R * 0.3); }
 // (what his words heap up: puffs of steam, the head of an avalanche, drifts, a storm's towers)
 for (let q = 0; q < 6; q++) for (let i = 0; i < 4; i++) { const p = puff(q, i / 4); flat('puff' + q, i, p, p.w / 2, p.h * 0.89); }
-for (let q = 0; q < 2; q++) for (let i = 0; i < 6; i++) { const p = crest(q, i / 6); flat('crest' + q, i, p, p.w / 2, p.h - 12); }
+for (let q = 0; q < 2; q++) for (let i = 0; i < 6; i++) { const p = crest(q, i / 6); flat('crest' + q, i, p, p.w / 2, p.h - 20); }
 for (let i = 0; i < 3; i++) { const p = bank(i), t = tower(i); flat('bank', i, p, p.w / 2, p.h - 9); flat('tower', i, t, t.w / 2, t.h - 14); }
 // (the dead boar as ash, from each of his eight sides, its tusks by themselves: the wind takes it)
 ['front', 'back', 'toward', 'frontL', 'sideL', 'backL', 'away', 'side'].forEach((side, i) => { for (const part of [1, 2]) { ASH.part = part; const m = WN_MOVES.fall, p = paintWn(frameOf(m, Math.round(ASH_AT * m.fps)), EIGHT_VIEW[side as 'front']); flat(part === 1 ? 'ash' : 'ashtusk', i, p.px, p.ax, p.ay); } ASH.part = 0; });

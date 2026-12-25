@@ -96,7 +96,7 @@ class Set:
 	## One of those clouds of a few great lobes: round `o` on the floor, `r` wide; `kind` 0 gas, 1 fire, 2 smoke, `u` how far it is through.
 	func lobes(kind: int, o: Vector2, r: float, seed: float, g: float, u := 0.0, a := 1.0) -> void:
 		var name := "lobe_%d" % kind
-		var s := patch(name, o + Vector2(0, -0.36 * r), Vector2(r, r) * 1.5, Color(fposmod(seed * 0.137 + 0.11, 1.0), g, u, a), 0, o.y + r * 0.16)
+		var s := patch(name, o + Vector2(0, (-1.2 if kind == 2 else -0.41) * r), Vector2(1.6, 2.0) * r if kind == 2 else Vector2(r, r) * 1.7, Color(fposmod(seed * 0.137 + 0.11, 1.0), g, u, a), 0, o.y + r * 0.16)
 		if s != null and P.hero != null and is_instance_valid(P.hero):
 			var h: Vector2 = B.at(P.hero.world)
 			# (one material to a kind: the hole is where the hero is, and only in what stands before the hero)

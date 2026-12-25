@@ -707,7 +707,7 @@ static func _wisps(g, o: Vector2, r: float, t: float, a: float, seed: float, n :
 	for i in n:
 		var u := fposmod(t * (0.42 + 0.16 * _h(i, seed)) + _h(i, seed + 1.0), 1.0)
 		var b := o + Vector2((_h(i, seed + 2.0) - 0.5) * 1.5 * r, (_h(i, seed + 3.0) - 0.5) * 0.62 * r)
-		var high := 30.0 + 18.0 * _h(i, seed + 4.0)
+		var high := 38.0 + 16.0 * _h(i, seed + 4.0)
 		var p := b
 		var k := a * c01(u * 5.0) * c01((1.0 - u) * 2.2)
 		for j in 14:
@@ -716,8 +716,8 @@ static func _wisps(g, o: Vector2, r: float, t: float, a: float, seed: float, n :
 				break
 			var curl := maxf(0.0, v - 0.62) / 0.38
 			var q := b + Vector2(13.0 * v * v + 3.0 * sin(v * 6.0 + t * 2.4 + i) + 9.0 * sin(curl * 3.6), -high * (v - 0.30 * curl * curl) - 5.0 * u)
-			g.line(p, q, lerpf(4.0, 2.2, v), lerpf(4.0, 2.0, v), Color(0.42, 0.53, 0.20, 0.42 * k * (1.0 - 0.5 * v)))
-			g.line(p + Vector2(-0.8, 0), q + Vector2(-0.8, 0), lerpf(1.8, 1.0, v), 1.0, Color(0.80, 0.89, 0.48, 0.66 * k * (1.0 - 0.45 * v)))
+			g.line(p, q, lerpf(4.6, 2.8, v), lerpf(4.6, 2.6, v), Color(0.30, 0.42, 0.12, 0.62 * k * (1.0 - 0.4 * v)))
+			g.line(p + Vector2(-0.8, 0), q + Vector2(-0.8, 0), lerpf(1.8, 1.0, v), 1.0, Color(0.80, 0.89, 0.48, 0.92 * k * (1.0 - 0.35 * v)))
 			p = q
 
 
@@ -1117,8 +1117,8 @@ static func _meld_stand(P, S, p: Dictionary, name: String, t: float, o: Vector2,
 				if u > -0.3:
 					S.light(q, 130.0, "poison", 0.9 * c01(1.0 - u / 2.5))
 					S.soak(q, 64.0 * c01((u + 0.3) / 0.3), ROTTEN, 0.9 * c01((3.0 - u) / 0.8))
-				if u > -0.05 and u < 1.1:
-					_gas(S, q, 74.0, c01(u * 2.4), c01((u - 0.5) / 0.6), float(s["x"]))
+				if u > -0.05 and u < 0.6:
+					_gas(S, q, 60.0, c01(u * 3.4), c01((u - 0.2) / 0.4), float(s["x"]))
 		"scald":
 			var SC: Dictionary = WS.A("SCALD")
 			var flash := float(SC["flash"])
@@ -1187,7 +1187,7 @@ static func _meld_stand(P, S, p: Dictionary, name: String, t: float, o: Vector2,
 				var r := float(s.get("r", 1.5)) * WM.fumes_spread_at(s, t) * 45.0
 				var boom := t - float(s.get("done", 99.0))
 				var g_: float = WM.fumes_spread_at(s, t)
-				var whole := float(s.get("r", 1.5)) * 45.0
+				var whole := float(s.get("r", 1.5)) * 45.0 * 1.12
 				# (THE CLOUD, low and broad; it goes up WHOLE as one rolling fireball; black smoke rolls up off it and thins over scorched stones)
 				if boom < 0.0 and r > 2.0:
 					S.soak(q, r, ROTTEN, 0.6)
@@ -1506,7 +1506,7 @@ static func _avalanche(P, S, p: Dictionary, lay: Dictionary, t: float, f: Vector
 			for i in 16:
 				var q := -R * 0.96 + i * (R * 0.96 + edge - 0.55) / 15.0
 				var half := sqrt(maxf(0.0, R * R - q * q)) - 0.3
-				var s := front - 0.35 * _h(i, 8.0)
+				var s := front - 1.1 * _h(i, 8.0)
 				if s > half or s < -half - 0.6:
 					continue
 				var b := C + side * q + f * s
@@ -1717,6 +1717,7 @@ static func air(P, c: CanvasItem, p: Dictionary) -> void:
 					g.bolt(a, K.at(Vector2(L[i]["x"], L[i]["y"])), 4.0, _tick(P, 20.0), 4, 1.0, [K.ROT[0], K.ROT[1], K.ROT[2], K.ROT[3], K.ROT[4]])
 			for s in L:
 				g.sparks(K.at(Vector2(s["x"], s["y"])), (t - float(s["t"])) / 0.6, 22, 90.0, K.ROT, float(s["x"]))
+			_leaps(g, p.get("lay", {}), t, _tick(P, 30.0))
 		"wildfire":
 			var L: Array = p.get("lay", {}).get("spots", [])
 			var boom := WM.wild_boom()
@@ -1739,6 +1740,13 @@ static func air(P, c: CanvasItem, p: Dictionary) -> void:
 					g.sparks(K.at(Vector2(s["x"], s["y"])) + Vector2(0, -20), u / 0.8, 34, 170.0, K.FIRE, float(s["k"]), 1.0)
 		"scald":
 			g.sparks(o + Vector2(0, -20), (t - float(WS.A("SCALD")["flash"])) / 0.6, 40, 170.0, K.FROST, 3.0)
+			for kind in ["fire", "frost"]:
+				var B := WM.scald_beam_at(t, kind)
+				if B.is_empty() or float(B["on"]) <= 0.0:
+					continue
+				var w := Vector2(p["x"], p["y"])
+				var d := _beam_way(Vector2(p["fx"], p["fy"]), float(B["ang"]))
+				_off_beam(g, kind, K.at(w + d * 0.35) + Vector2(0, -34), K.at(w + d * WS.to_edge(w.x, w.y, d.x, d.y, 0.0)) + Vector2(0, -20), t, float(B["on"]))
 	g.flush(c)
 
 
@@ -1896,6 +1904,61 @@ static func _meld_air(P, g, m, t: float, o: Vector2, tk: int) -> void:
 		g.sparks(stone(m, list, 2.12), (t - float(M["melded"])) / 0.5, 40, 170.0, K.OF[its], 4.0)
 		g.sparks(stone(m, list, float(M["slam"])), (t - float(M["slam"])) / 0.55, 50, 220.0, K.OF[mine], 5.0, 0.7)
 		g.chips(stone(m, list, float(M["slam"])), (t - float(M["slam"])) / 0.7, 34, 190.0, 50.0, 7.0)
+
+
+## CONTAGION leaps from flag to flag: an arc of real lightning out of a sick one onto the next, all along its front (`tk`: thirtieths of a second).
+static func _leaps(g, lay: Dictionary, t: float, tk: int) -> void:
+	var G: Dictionary = lay.get("grid", {})
+	if G.is_empty():
+		return
+	var n := int(G["n"])
+	var z := float(G["size"])
+	var x0 := float(G["x0"])
+	var y0 := float(G["y0"])
+	for k in n * n:
+		var u := t - float(G["at"][k])
+		if u < -0.10 or u > 0.16 or int(G["from"][k]) < 0 or _h(k, 91.0) > 0.12:
+			continue
+		var b := Vector2(k % n + 0.5, k / n + 0.5)
+		var f := int(G["from"][k])
+		var way := (b - Vector2(f % n + 0.5, f / n + 0.5)).normalized().rotated((_h(k, 92.0) - 0.5) * 1.3)
+		var A := K.at(Vector2(x0, y0) + (b * z) - way * 0.75)
+		var Z := K.at(Vector2(x0, y0) + (b * z) + way * 0.75)
+		if not AF.inside(Z, 7.9) or not AF.inside(A, 7.9):
+			continue
+		var seed := k * 3 + tk / 2
+		# (out of the one, up, and down onto the other)
+		var top := A.lerp(Z, 0.5) + Vector2(0, -16.0 - 14.0 * _h(k, 93.0))
+		var L := PackedVector2Array([A])
+		for i in range(1, 7):
+			var v := (i + (_h(seed, i + 20.0) - 0.5) * 1.1) / 7.0
+			var q := A.lerp(top, v * 2.0) if v < 0.5 else top.lerp(Z, v * 2.0 - 1.0)
+			L.append(q + (Z - A).orthogonal().normalized() * 22.0 * (_h(seed, i) - 0.5) + Vector2((_h(seed, i + 9.0) - 0.5) * 7.0, 0))
+		L.append(Z)
+		for pass_ in [[8.0, Color(0.45, 1.0, 0.25, 0.30)], [3.6, Color(0.72, 1.0, 0.36, 0.95)], [1.9, Color(0.98, 1.0, 0.90, 1.0)]]:
+			for i in L.size() - 1:
+				g.line(L[i], L[i + 1], pass_[0], pass_[0], pass_[1])
+
+
+## What flies out of the two beams: embers and smoke off the fire, splinters of ice and frost off the cold.
+static func _off_beam(g, kind: String, a: Vector2, b: Vector2, t: float, on: float) -> void:
+	for i in 34:
+		var u := fposmod(t * (1.5 + _h(i, 81.0)) + _h(i, 82.0), 1.0)
+		var life := floorf(t * (1.5 + _h(i, 81.0)) + _h(i, 82.0))
+		var side := (_h(i, 83.0 + life) - 0.5) * 2.0
+		var v := lerpf(0.08, 0.92, _h(i, 84.0 + life))
+		var p := a.lerp(b, v) + (b - a).normalized() * 70.0 * u
+		if not AF.inside(p, 8.0):
+			continue
+		if kind == "fire":
+			p += Vector2(side * 14.0, -46.0 * u - 8.0 * absf(side) - 6.0)
+			var q := p - (b - a).normalized() * 6.0 + Vector2(0, 4.0)
+			g.line(q, p, 1.2, 2.8 * (1.0 - 0.5 * u), Color(K.FIRE[4 if u < 0.3 else 3 if u < 0.65 else 2], on * (1.0 - u * u)))
+		else:
+			p += (b - a).normalized().orthogonal() * side * (14.0 + 26.0 * u) + Vector2(0, -8.0 * u)
+			var d := (b - a).normalized() * (5.0 + 6.0 * _h(i, 85.0)) + Vector2(0, -2.0)
+			g.line(p - d, p + d * 0.4, 0.8, 3.6, Color(K.FROST[2], on * (1.0 - u)))
+			g.line(p - d * 0.6, p + d * 0.4, 0.8, 1.8, Color(1, 1, 1, on * (1.0 - u)))
 
 
 ## This frame's lights are given with the light on the floor (ws_anew_kit.gd light).
