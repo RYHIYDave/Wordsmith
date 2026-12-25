@@ -190,12 +190,14 @@ func _swung(p0: Vector2) -> void:
 	boss.life = boss.max_life * 0.85
 	B.fell = -1.0
 	boss.state = "chase"
-	_at(p0 + Vector2(6.0, 1.4), p0 + Vector2(1.6, 0.6))
+	_at(p0 + Vector2(6.4, -0.6), p0 + Vector2(1.6, 0.6))
 	await _wait_on(0.4)
 	B._start(boss, "tear", h)
 	var n := 0
 	var t := 0.0
 	while B.act != null and t < 4.0:
+		h.world = p0 + Vector2(6.4, -0.6)
+		h._place()
 		_eye(p0 + Vector2(1.6, 0.0), 1.0, 60.0)
 		await M.get_tree().process_frame
 		t += M.get_process_delta_time()
@@ -306,7 +308,7 @@ func _mobs() -> void:
 	put.call("figurehead_l", Vector2(45.6, 36.4))
 	put.call("eel_r", Vector2(37.2, 43.4))
 	put.call("eel_l", Vector2(42.0, 45.8))
-	put.call("gull_r", Vector2(45.4, 46.4))
+	put.call("gull_r", Vector2(48.4, 45.2))
 	put.call("gull_l", Vector2(34.4, 40.6))
 	h.world = Vector2(41.2, 43.0)
 	h._place()
