@@ -81,7 +81,7 @@ func draw() -> void:
 	var held: bool = H.get_tree().paused
 	var toast_up: bool = loot != null and not loot.toast.is_empty() and not held and not card_up
 	H._skip_button = Rect2()
-	var b: Dictionary = main.guide.banner(not boss_up and not toast_up) if main != null and not card_up else {}
+	var b: Dictionary = main.guide.banner(not boss_up and not toast_up) if main != null and not card_up and not H.boss_ends() else {}
 	H.shown_banner = b
 	if card_up and main != null:
 		main.guide.gesture = {}
@@ -101,9 +101,10 @@ func draw() -> void:
 		_banner(b)
 	_dots()
 	# ---- the quests, then what has just happened ----
-	if main != null and main.quest_talk_on() and H.card.is_empty() and H.floor_card.is_empty():
+	if main != null and not H.boss_ends() and main.quest_talk_on() and H.card.is_empty() and H.floor_card.is_empty():
 		log_end = _quests(log_end + 12.0)
-	_said(log_end + 10.0, W)
+	if not H.boss_ends():
+		_said(log_end + 10.0, W)
 	_game()
 	if H.words != "":
 		_dots()
@@ -197,7 +198,10 @@ func _corner(pulse: bool) -> float:
 	H._talent_button = Rect2()
 	H._level_button = Rect2()
 	var ask := ""
-	if loot != null and loot.points > 0:
+	if H.boss_ends():
+		# (a boss's end plays: nothing over it, boss_end.gd)
+		pass
+	elif loot != null and loot.points > 0:
 		ask = "LEVEL UP"
 	elif loot != null and Talents.points(loot.talent_level()) > Talents.spent(hero.cls, hero.talents):
 		ask = "NEW TALENT"

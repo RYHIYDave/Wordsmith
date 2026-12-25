@@ -59,10 +59,10 @@ const OF := {
 		"skills": [
 			{"id": "cnshot", "name": "Cannon Shot", "kind": "projectile", "icon": "cshot", "dmg": 0.9, "even": 1.75, "range": 8, "radius": 0.35, "speed": 12, "verb": "FIRE", "windup": 0.33, "follow": 0.4,
 				"desc": "Fire a cannonball for 90% damage. It bursts where it hits, for 54% damage to enemies within 1.6 tiles."},
-			{"id": "cnkeg", "name": "Powder Keg", "kind": "sixspot", "icon": "keg", "dmg": 1, "even": 1.75, "cooldown": 4, "mana": 16, "range": 3, "radius": 1.6, "verb": "SET DOWN A BARREL", "windup": 0.24, "follow": 0.36,
-				"desc": "Set down a full barrel of powder, up to 3 tiles away. It explodes after 3 seconds, or when your cannonball hits it, for 100% damage within 1.6 tiles. Holds 3 charges."},
+			{"id": "cnkeg", "name": "Powder Barrel", "kind": "sixspot", "icon": "keg", "dmg": 1, "even": 1.75, "cooldown": 4, "mana": 16, "range": 3, "radius": 1.6, "verb": "SET DOWN A BARREL", "windup": 0.24, "follow": 0.36,
+				"desc": "Set down a barrel of powder, up to 3 tiles away. It explodes after 3 seconds, or when your cannonball hits it, for 100% damage within 1.6 tiles. Holds 3 charges."},
 			{"id": "cnbig", "name": "The Big One", "kind": "sixbig", "icon": "cbig", "dmg": 1, "even": 1.75, "cooldown": 15, "mana": 14, "range": 9, "radius": 4, "verb": "FIRE THE BIG ONE",
-				"desc": "Hold to charge, 3 steps, and aim a ring up to 9 tiles away. Let go: 200%, 330% or 520% damage within 2, 3 or 4 tiles. Kegs in the ring explode too. The shot throws you back."}]},
+				"desc": "Hold to charge, 3 steps, and aim a ring up to 9 tiles away. Let go: 200%, 330% or 520% damage within 2, 3 or 4 tiles. Barrels in the ring explode too. The shot throws you back."}]},
 	"gladiator": {
 		"class": {"name": "Gladiator", "blurb": "Fight in style. The crowd pays you back.", "primary": "str", "two": ["str", "dex"], "attrs": {"str": 11, "dex": 11, "int": 6}, "starts": "greatsword"},
 		"body": ["warrior", "dungeon", "town", "warrior", "warrior"], "word": {"word": "power", "skill": 0},
@@ -95,7 +95,7 @@ const OF := {
 		"skills": [
 			{"id": "ssshot", "name": "Shot", "kind": "projectile", "icon": "wandshot", "dmg": 1, "even": 1.65, "range": 11, "radius": 0.25, "speed": 22, "verb": "SHOOT", "windup": 0.16, "follow": 0.3,
 				"desc": "Shoot one enemy for 100% damage. After 6 shots you reload for 1.5 seconds, then a ring bursts within 2.5 tiles for 90% damage."},
-			{"id": "ssfan", "name": "The Fan", "kind": "sixfan", "icon": "wandfan", "dmg": 0.7, "even": 1.65, "cooldown": 5, "mana": 14, "range": 8, "radius": 0.25, "speed": 22, "verb": "FAN THE WAND", "windup": 0.2, "follow": 0.4,
+			{"id": "ssfan", "name": "The Fan", "kind": "sixfan", "icon": "wandfan", "dmg": 0.7, "even": 1.65, "cooldown": 5, "mana": 14, "range": 8, "radius": 0.25, "speed": 22, "verb": "FAN THE WANDS", "windup": 0.2, "follow": 0.4,
 				"desc": "Fire every shot you have left, one after another, for 70% damage each. Then you reload."},
 			{"id": "ssdance", "name": "The Gunslinger's Dance", "kind": "sixbig", "icon": "dance", "dmg": 0.45, "even": 1.65, "cooldown": 15, "mana": 14, "range": 6, "radius": 0.25, "speed": 16, "verb": "DANCE",
 				"desc": "Hold up to 3 seconds: you spin where your thumb leads and fire 8 shots a second at enemies within 6 tiles, for 45% damage each. Whoever you hit hangs in the air until you stop. Nothing can grab or push you. You end reloaded."}]},

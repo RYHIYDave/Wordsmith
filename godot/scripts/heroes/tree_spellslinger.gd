@@ -17,7 +17,7 @@ const NODES := {
 		["XX.XX.X", "XXXXXXX", ".XX.XX.", "XXXXXXX", "X.XX.XX"]],
 	"ssstorm": ["Bullet Storm", "rico", [3.15, 0.06], ["sswall"], true, "The ring after you reload also fires 8 shots for 60% damage each.",
 		["o.....o", ".X...X.", "..XXX..", ".X...X.", "o.....o"]],
-	"ssboth": ["Both Hands", "rico", [9.28, 1.51], ["ssjump"], false, "Fan fires 2 more shots.",
+	"ssboth": ["Both Hands", "rico", [9.28, 1.51], ["ssjump"], false, "The Fan fires 2 more shots.",
 		["X.X.X..", "X.X.X.X", "XXXXX.X", "XXXXXXX", ".XXXX.."]],
 	"ssring": ["Dance of Rings", "rico", [8.92, 0.64], ["ssboth"], true, "The Dance fires 8 shots in every direction twice a second instead, for 60% damage each.",
 		["o..o..o", ".......", "o..o..o", ".......", "o..o..o"]],

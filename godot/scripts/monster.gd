@@ -71,6 +71,7 @@ const BakedFigure := preload("res://scripts/baked_figure.gd")
 const NEAR_SHOW := 30.0
 const MM := preload("res://scripts/monster_moves.gd")
 const GolemHurl := preload("res://scripts/act1/golem_hurl.gd")
+const BossEnd := preload("res://scripts/boss_end.gd")
 const Words := preload("res://scripts/words.gd")
 const ClassWords := preload("res://scripts/class_words.gd")
 const ReapRules := preload("res://scripts/meldsreap_rules.gd")
@@ -3034,18 +3035,9 @@ func _die() -> void:
 		mgr.hero.killed(self)
 		# (and his word on a big kill: game.ts quip, speech.gd)
 		if mgr.main != null and mgr.main._speech != null:
-			# (one painted again whose fall is long: the hero holds his tongue till it is over, or his line stands over the whole of it)
-			var hush := Anew.quiet(self)
-			if art != null and art.name == WardenAnew.DRAWN:
-				hush = h2.death_secs() + 0.7
-			elif art != null and art.name in [FleshAnew.DRAWN, FleshFight.DRAWN]:
-				# (till the pit has closed)
-				hush = FleshAnew.QUIET
-			if hush > 0.0:
-				var talk = mgr.main._speech
-				get_tree().create_timer(hush).timeout.connect(func() -> void:
-					if is_instance_valid(self) and is_instance_valid(mgr):
-						talk.killed(self))
+			# (a boss: nothing said, nothing written over his end till it has played: boss_end.gd)
+			if BossEnd.is_one(self):
+				mgr.main._speech.boss_ends(self)
 			else:
 				mgr.main._speech.killed(self)
 	# (THE WARLOCK: a cursed one dying spreads every burn on it to those near it: game.ts kill, spreadBurns)
