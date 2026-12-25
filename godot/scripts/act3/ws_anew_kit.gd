@@ -514,13 +514,17 @@ class Geo:
 					var g := TAU * (z + 0.6 * B.hh(seed + z, 14.0)) / 9.0
 					var e := Vector2(cos(g), sin(g) * 0.5) * (70.0 + 90.0 * B.hh(seed + z, 15.0))
 					ways.append([_broken(to, to + e, seed + z * 3, 12.0), 0.7, 0.1])
+		# (where it goes into the stones it runs out in short roots)
+		for z in 7 if kind != 6 and (kind != 3 or u > 0.07) else 0:
+			var g := TAU * (z + 0.7 * B.hh(seed + z, 16.0)) / 7.0
+			ways.append([_broken(to, to + Vector2(cos(g), sin(g) * 0.5) * (22.0 + 34.0 * B.hh(seed + z, 17.0)), seed + z * 3, 6.0), 0.62, 0.1])
 		_glare(ways, w, k)
 
 	## One arm of a bolt and what branches off it: `thick`, `many` branches, `long` how long they are.
 	func _branch(ways: Array, a: Vector2, b: Vector2, seed: int, thick: float, many: int, long: float) -> void:
 		var L := a.distance_to(b)
 		var main := _broken(a, b, seed * 7 + 1, L * 0.12)
-		ways.append([main, thick, 0.85])
+		ways.append([main, thick, 0.55])
 		for f in many:
 			var i := 1 + int((0.06 + 0.8 * (f + B.hh(seed + f, 72.0)) / many) * (main.size() - 2))
 			var g := (b - a).angle() + (0.45 + 0.6 * B.hh(seed + f, 73.0)) * (1.0 if f % 2 else -1.0)
