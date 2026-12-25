@@ -43,7 +43,7 @@ if (arg('worker')) {
       const e = p.at([fr.head.c[0] + fr.head.r[0][0] * 7, fr.head.c[1] + fr.head.r[0][1] * 7, fr.head.c[2] + fr.head.r[0][2] * 7]);
       if (!fr.fall && fr.eyes > 0.5 && !['back', 'away', 'backL'].includes(side)) L.push({ x: r2(e[0] - x0), y: r2(e[1] - y0), r: 2.6, color: '#ff4f8a', a: 0.4 });
       // (and his lantern)
-      if (fr.lamp && fr.lamp.k > 0.08) { const q = p.at(fr.lamp.c); L.push({ x: r2(q[0] - x0), y: r2(q[1] - y0), r: 13, color: '#ff9a48', a: +(0.42 * fr.lamp.k).toFixed(2) }); }
+      if (fr.lamp && fr.lamp.k > 0.08) { const q = p.at(fr.lamp.c); L.push({ x: r2(q[0] - x0), y: r2(q[1] - y0), r: 5, color: '#ffb050', a: +(0.5 * fr.lamp.k).toFixed(2) }); }
       // (each long key of his mantle: from its bow to its tip, dots from his feet, and how much of it is to be seen: one of them glows while it holds a lock shut)
       const keys = fr.fall ? [] : fr.mantle.slice(0, 9).map((k, q) => { const a = p.at(k.c), z = p.at([k.c[0] + k.d[0] * k.L, k.c[1] + k.d[1] * k.L, k.c[2] + k.d[2] * k.L]); return [Math.round(a[0]) - p.ax, Math.round(a[1]) - p.ay, Math.round(z[0]) - p.ax, Math.round(z[1]) - p.ay, p.seen(q)]; });
       metas.push({ list, i, w, h, ax: p.ax - x0, ay: p.ay - y0, at, lights: L, keys });
@@ -63,12 +63,14 @@ const AT = Object.fromEntries(ORDER.map((s) => { const w = shrunk(stage(EIGHT_VI
 const hand = Object.fromEntries((['haul', 'miss'] as const).map((l) => [l, ORDER.map((s) => handOf(s, l))]));
 // --- how high the top of his cap is, a move at a time (as bars_by_figure.gd counts it: half dots, and room for the bar): his name stands over it, never on it
 const tops = Object.fromEntries((['wake', 'right', 'left', 'cut', 'haul', 'lock', 'hold'] as const).map((l) => [l, Array.from({ length: TA_MOVES[l].n }, (_, i) => { const h = stoodAt(TA_MOVES[l], i / TA_MOVES[l].fps).head, c = h.c, u = h.r[2]; return Math.max(44, Math.round(-AT.side([c[0] + u[0] * 8, c[1] + u[1] * 8, c[2] + u[2] * 8])[1] / 2 + 8)); })]));
+// --- HIS LANTERN in the room, picture by picture: tiles ahead of him, to his left, up (a unit of height 39.2 dots: solid_place.gd ZPX), how bright: its light on the floor is the game's (turnkey_lantern.gd)
+const lamps = Object.fromEntries(TA_LISTS.map((l) => [l, Array.from({ length: TA_MOVES[l].n }, (_, i) => { const q = frameOf(TA_MOVES[l], i).lamp!, c = q.c, up = (AT.side([c[0], c[1], 0])[1] - AT.side(c)[1]) / 39.2; return [c[0] / TILE3, c[1] / TILE3, up, q.k].map((v) => +v.toFixed(3)); })]));
 const path1 = (list: string, a: number, b: number): number[][] => Array.from({ length: Math.round((b - a) * 60) + 1 }, (_, i) => { const p = keyAt(stoodAt(TA_MOVES[list], a + i / 60).key, (KEY.bit0 + KEY.bit1) / 2); return p.map((v) => +(v / TILE3).toFixed(3)); });
 const paths = Object.fromEntries((['right', 'left', 'cut', 'haul', 'lock'] as const).map((l) => [l, (TA_MOVES[l].sheet ?? []).map(([a, b]) => ({ from: a, to: b, every: 1 / 60, bit: path1(l, a, b) }))]));
 if (process.argv.includes('numbers')) {
   // (`numbers`: only these written again, his pictures left as they are)
   const f = path.join(dir, `${NAME}.json`);
-  writeFileSync(f, JSON.stringify({ ...JSON.parse(readFileSync(f, 'utf8')), hand, tops, paths }));
+  writeFileSync(f, JSON.stringify({ ...JSON.parse(readFileSync(f, 'utf8')), hand, tops, paths, lamps }));
   process.exit(0);
 }
 
@@ -144,7 +146,7 @@ for (const g of got) {
 // --- the glowing key: from each side the one of them that is best seen from there, in every picture
 const lit = got.map((g) => { const best = Array.from({ length: 9 }, (_, q) => q).reduce((p, q) => { const n = (k: number): number => g.m.reduce((s, m) => s + (m.keys.length ? Math.min(30, m.keys[k][4]) : 0), 0); return n(q) > n(p) ? q : p; }, 0); return Object.fromEntries(lists.map((l) => [l, g.m.filter((m) => m.list === l && m.keys.length).sort((a, b) => a.i - b.i).map((m) => m.keys[best].slice(0, 4))])); });
 writeFileSync(path.join(dir, `${NAME}_lit.json`), JSON.stringify(ORDER.map((s) => lit[got.findIndex((g) => g.s === s)] ?? {})));
-writeFileSync(path.join(dir, `${NAME}.json`), JSON.stringify({ mark: 'anew', figure: NAME, sheets, frames, parts, lens, at, groups, hand, tops, paths, cell_row: { plain: PLAIN, cut: CUT, haul: HAUL, lock: LOCK, padlock: PADLOCK, wake: WAKE, fall: FALL } }));
+writeFileSync(path.join(dir, `${NAME}.json`), JSON.stringify({ mark: 'anew', figure: NAME, sheets, frames, parts, lens, at, groups, hand, tops, paths, lamps, cell_row: { plain: PLAIN, cut: CUT, haul: HAUL, lock: LOCK, padlock: PADLOCK, wake: WAKE, fall: FALL } }));
 const ink = new Uint8Array(256 * 4);
 INK.forEach((c, i) => { ink[(i + 1) * 4] = c & 255; ink[(i + 1) * 4 + 1] = (c >> 8) & 255; ink[(i + 1) * 4 + 2] = (c >> 16) & 255; ink[(i + 1) * 4 + 3] = c >>> 24; });
 writeFileSync(path.join(dir, `${NAME}_ink.png`), encodePng(256, 1, Buffer.from(ink)));

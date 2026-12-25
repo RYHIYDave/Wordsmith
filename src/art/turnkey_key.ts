@@ -20,15 +20,27 @@ export const TK_BODY: Build = buildOf(90, 0.8, { shoulders: 0.86, chest: 0.8, wa
 export const TK_K = 0.81;
 export const TK_CANVAS = { w: 460, h: 380, ax: 230, ay: 250 };
 
-const COAT = ramp7('#070818', '#0c0f28', '#131a3c', '#1d2852', '#2d3d6c', '#465c8a', '#6c86ac');
+/** HIS COLOURS ARE HIS PAGE'S (docs/audit/2026-12-23/turnkey-anew/look.png): a warm coat, brass gold, that stays its colour in the shade (rust, then wine); */
+const COAT = ramp7('#3a1836', '#6a2e3a', '#96503a', '#c07c38', '#e2a640', '#f8d070', '#fff2bc');
+/** its lining and the leather apron down his front: orange; */
+const LINING = ramp7('#2a0e2a', '#521a34', '#86303c', '#b44c40', '#d8744c', '#f0a272', '#ffdab0');
+/** his cap and his keys: iron, grey with the night's blue in it; among the keys brass ones and rusty ones. */
+const CAP = ramp7('#12122c', '#24274a', '#383f66', '#56648a', '#7c8eac', '#a8bccc', '#dcecee');
+const KEYS = ramp7('#12102c', '#232446', '#3a4268', '#5a6a8c', '#849ab0', '#bcd0d6', '#f4fcf6');
+const BRASS7 = ramp7('#2a1230', '#54263c', '#8a4c38', '#c08434', '#e8b448', '#fce084', '#fffbd6');
+const RUST7 = ramp7('#200e2a', '#40203a', '#6a323e', '#944c40', '#bc744c', '#e0a46e', '#ffe2ac');
 /** Black iron: nearly none of the light, and then all of it on an edge. */
 const IRON = ramp7('#06060f', '#0c0c1a', '#161828', '#242a3e', '#3d485e', '#74889c', '#d8ecf0');
 const TIP = ramp7('#1a1e34', '#2e3850', '#50627a', '#7e96a8', '#b0c8d0', '#dcf0f0', '#ffffff');
 /** What his great key and his irons are of; the long keys of his mantle; the tips of those that catch the light. (tools/turnkey_key_things_bake.ts: the same, off him) */
 export const GREAT: Parameters<Solid7['stuff']>[0] = { ramp: IRON, gain: 1.6, lift: 0.03, edge: true, whole: 3, bold: 1.5, gloss: 0.955, shine: 1, steps: [0, 1, 2, 3, 4, 5, 5], takes: 0.9 };
-const FEATHER: Parameters<Solid7['stuff']>[0] = { ramp: IRON, gain: 1.5, lift: 0.0, whole: 2, bold: 1.4, seam: 0.5, steps: [0, 1, 2, 3, 3, 4, 4], takes: 0.5 };
+const FEATHER: Parameters<Solid7['stuff']>[0] = { ramp: KEYS, gain: 1.5, lift: 0.02, whole: 3, bold: 1.4, seam: 0.5, steps: [0, 1, 2, 3, 4, 5, 5], takes: 0.7 };
 export const LITTIP: Parameters<Solid7['stuff']>[0] = { ramp: TIP, gain: 1.3, lift: 0.1, edge: true, bold: 2, takes: 0.4 };
 const BONE = ramp7('#241c3c', '#4a3c5c', '#7c6c78', '#b0a294', '#dccfb4', '#f4ecd6', '#fffef6');
+/** THE LANTERN: half its width, how far it hangs under the ring; what its horn is of; its light, the furthest first. */
+export const LAMP = { w: 4.3, hang: 16.5 } as const;
+const HORN = ramp7('#5a2430', '#a04a2c', '#e07a2c', '#f8a83c', '#ffd060', '#ffec9c', '#fffce0');
+const LAMP5 = ramp7('#8a3a34', '#c0602e', '#e88c36', '#fcb850', '#ffe08c');
 const COAL = ramp7('#5a0c38', '#a0184c', '#e83c5c', '#ff7a4c', '#ffb454', '#ffe08c', '#fff8dc');
 
 export interface GreatKey { /** Driven into the floor: nothing of it below. */ sunk?: boolean;  /** The middle of its shaft's grip. */ g: V3; /** From the ring to the bit. */ way: V3; /** The way the bit stands out. */ bit: V3 }
@@ -76,6 +88,8 @@ export function greatKey(b: Solid7, m: number, k: GreatKey): void {
   const N = 12, R = (r: number, t: number): V3[] => Array.from({ length: N }, (_, j) => { const a = ((j + 0.5) / N) * Math.PI * 2; return P(KEY.ring + Math.cos(a) * r, Math.sin(a) * r * 1.06, t); });
   b.loft('kring', m, [R(KEY.R - 4, 1.7), R(KEY.R - 1, 2.2), R(KEY.R, 0.6), R(KEY.R, -0.6), R(KEY.R - 1, -2.2), R(KEY.R - 4, -1.7), R(KEY.R - 4, 1.7)], { dk: (_i, j) => (j % 3 === 0 ? 0.05 : 0) });
   if (k.sunk) return;
+  // (on its bow, on the bit's side, a lug for his lantern)
+  if (!k.sunk) b.block('kring', m, P(KEY.ring, KEY.R + 1.2, 0), mul(w, 1.5), mul(u, 1.6), mul(n, 1.2), 0.05);
   // (the bit: an axe's blade, its edge flared, two wards cut into it from the edge)
   const { bit0: a, bit1: z, wide: W } = KEY, q = (z - a) / 5;
   const plate = (h0: number, h1: number, o0: number, o1: number, f0: number, f1: number): void => {
@@ -109,12 +123,13 @@ function hand(b: Solid7, name: string, m: number, g: V3, ax: V3, from: V3, r: nu
 export function solidOf(fr: TkFrame, more?: (b: Solid7) => void): Solid7 {
   const { s } = fr, b = new Solid7();
   b.fire = COAL;
-  const coat = b.stuff({ ramp: COAT, gain: 1.4, lift: -0.08, whole: 6, takes: 0.7 });
-  const coatIn = b.stuff({ ramp: COAT, gain: 0.7, lift: -0.2, takes: 0.4 });
-  const iron = b.stuff(FEATHER);
+  const coat = b.stuff({ ramp: COAT, gain: 1.35, lift: 0.05, least: 1, whole: 10, takes: 0.8 });
+  const coatIn = b.stuff({ ramp: LINING, gain: 1.0, lift: -0.02, least: 1, whole: 6, takes: 0.9 });
+  const legs = b.stuff({ ramp: ramp7('#180e26', '#2a1a36', '#422a42', '#604450', '#84645e', '#ac8c78', '#d8bc98'), gain: 1.2, lift: 0, whole: 4, takes: 0.8 });
+  const iron = b.stuff(FEATHER), brass = b.stuff({ ...FEATHER, ramp: BRASS7 }), rust = b.stuff({ ...FEATHER, ramp: RUST7 });
   const great = b.stuff(GREAT);
   const tip = b.stuff(LITTIP);
-  const cap = b.stuff({ ramp: IRON, gain: 1.4, lift: -0.08, edge: true, whole: 4, glows: true, takes: 0.6 });
+  const cap = b.stuff({ ramp: CAP, gain: 1.5, lift: -0.08, edge: true, whole: 4, glows: true, takes: 0.7 });
   const bone = b.stuff({ ramp: BONE, gain: 1.4, lift: 0.14, least: 1, edge: true, bold: 1.8, whole: 2, takes: 0.4 });
   const face = b.stuff({ ramp: BONE, gain: 1.2, lift: 0.22, least: 2, bold: 1.8, whole: 2, takes: 0.25 });
   const black = b.stuff({ ramp: ramp7('#05040e', '#05040e', '#05040e', '#07060f', '#07060f', '#07060f', '#07060f'), takes: 0, bold: 1.2 });
@@ -125,14 +140,20 @@ export function solidOf(fr: TkFrame, more?: (b: Solid7) => void): Solid7 {
   if (!fr.fall) for (const S of ['L', 'R'] as const) {
     const left = S === 'L', hip = left ? s.hipL : s.hipR, knee = left ? s.kneeL : s.kneeR, ank = left ? s.ankleL : s.ankleR, heel = left ? s.heelL : s.heelR, toe = left ? s.toeL : s.toeR;
     const fw = norm(sub(toe, heel)), sh = norm(sub(ank, knee)), kf = norm(add(sq(fw, norm(sub(knee, hip))), sq(fw, sh)));
-    b.loft(`leg${S}`, coatIn, along([{ p: hip, x: 3.4, y: 3.2 }, { p: at3(knee, kf, 0.5), x: 3.0, y: 2.8 }, { p: ank, x: 2.2, y: 2.1 }], kf, 6, 30), { cap: [true, true] });
+    b.loft(`leg${S}`, legs, along([{ p: hip, x: 3.4, y: 3.2 }, { p: at3(knee, kf, 0.5), x: 3.0, y: 2.8 }, { p: ank, x: 2.2, y: 2.1 }], kf, 6, 30), { cap: [true, true] });
     const up = sq(mul(sh, -1), fw), sd = cross(up, fw), R = (p: V3, w: number, h: number): V3[] => [at3(p, sd, -w, up, -0.4), at3(p, sd, -w * 0.8, up, h), at3(p, sd, w * 0.8, up, h), at3(p, sd, w, up, -0.4)];
-    b.loft(`foot${S}`, iron, [R(at3(heel, fw, -0.8), 2.0, 3.2), R(at3(heel, fw, 3), 2.5, 4.2), R(lerp3(heel, toe, 0.65), 2.7, 2.8), R(at3(toe, fw, 2.6), 1.3, 1.4)], { cap: [true, true] });
+    b.loft(`foot${S}`, legs, [R(at3(heel, fw, -0.8), 2.0, 3.2), R(at3(heel, fw, 3), 2.5, 4.2), R(lerp3(heel, toe, 0.65), 2.7, 2.8), R(at3(toe, fw, 2.6), 1.3, 1.4)], { cap: [true, true] });
   }
   // --- THE COAT, one piece: narrow from the neck to the belt, then few long folds to the ankles --------------------------------------------------------------
   {
     const rows = fr.fall ? fr.fall.rows : [...coatTop(s, fr.coat.length), ...fr.coat[0].map((_, i) => fr.coat.map((c) => c[i]))];
     b.loft('coat', coat, rows, { cap: [true, false], back: coatIn, dk: (i, j) => (i > 2 ? (j % 2 ? -0.07 : 0.06) : 0) });
+    // (open down his front: there the leather of his apron, laid on the folds that hang there, from his breast to a hand above the hem)
+    if (!fr.fall) {
+      const N = rows[0].length, nr = rows.length, up = [N - 2, N - 1, 0, 1, 2], mid = (r: V3[]): V3 => mul(r.reduce((q, p) => add(q, p), [0, 0, 0] as V3), 1 / N);
+      const lay = rows.slice(1, nr - 1).map((r, i) => { const c = mid(r), k = i === 0 ? 0.45 : i === 1 ? 0.8 : 1; return up.map((j, n) => { const q = n < 2 ? lerp3(r[0], r[j], k) : n > 2 ? lerp3(r[0], r[j], k) : r[0]; return at3(q, norm(sub(q, c)), 0.9); }); });
+      b.loft('apron', coatIn, lay, { open: true, back: coatIn, dk: (_i, j) => (j === 0 ? 0.06 : j === 2 ? -0.03 : j === 3 ? -0.08 : 0) });
+    }
     if (fr.fall) fr.fall.sleeves.forEach((q, i) => b.loft(`sleeve${'LR'[i]}`, coat, along(q.map((p, k) => ({ p, x: [3.4, 2.6, 2.4, 2.8][k], y: [3.4, 2.6, 2.4, 2.8][k] })), [0, 0, 1], 6, 30), { cap: [true, true] }));
     else for (const S of ['L', 'R'] as const) {
       const left = S === 'L', sd = left ? s.shoulderL : s.shoulderR, el = left ? s.elbowL : s.elbowR, h = left ? s.handL : s.handR, fa = norm(sub(h, el)), wr = at3(h, fa, -4.6);
@@ -144,7 +165,7 @@ export function solidOf(fr: TkFrame, more?: (b: Solid7) => void): Solid7 {
   }
   // --- THE MANTLE ---------------------------------------------------------------------------------------------------------------------------------------------------
   const spark = b.stuff({ ramp: TIP, gain: 1.6, lift: 0.5, least: 5, bold: 3, takes: 0 });
-  fr.mantle.forEach((k, i) => plume(b, `plume${i}`, iron, i === fr.glint ? spark : tip, i === fr.glint ? { ...k, tip: true } : k));
+  fr.mantle.forEach((k, i) => plume(b, `plume${i}`, i % 5 === 1 ? brass : i % 5 === 3 ? rust : iron, i === fr.glint ? spark : i % 5 === 1 ? brass : i % 5 === 3 ? rust : tip, i === fr.glint ? { ...k, tip: true } : k));
   greatKey(b, great, fr.key);
   if (fr.hot) {
     const { k } = fr.hot, burn = b.stuff({ ramp: COAL, takes: 0, glows: true, bold: 1.6, paint: (_u, _v, tn) => Math.round(3 + 2.6 * k) - tn });
@@ -183,14 +204,20 @@ export function solidOf(fr: TkFrame, more?: (b: Solid7) => void): Solid7 {
     b.loft('peak', cap, [[H(4.4, 4.7, 2.9), H(6.0, 2.6, 2.9), H(6.4, 0, 2.9), H(6.0, -2.6, 2.9), H(4.4, -4.7, 2.9)], [H(6.4, 4.9, 2.2), H(9.0, 2.6, 2.0), H(9.7, 0, 2.0), H(9.0, -2.6, 2.0), H(6.4, -4.9, 2.2)]], { open: true });
   }
   if (fr.lamp) {
-    // THE LANTERN: a square of horn in an iron cage, a cap, a ring; its light warms the coat, the face and the key it hangs by
-    const { at, c, k } = fr.lamp, up = norm(sub(at, c), [0, 0, 1]), f = sq([1, 0, 0], up), l = cross(up, f);
-    const horn = b.stuff({ ramp: COAL, takes: 0, glows: true, bold: 3, paint: (_u, _v, tn) => Math.round(1 + 4.6 * k) - tn }), R = (h: number, w: number): V3[] => [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([x, y]) => at3(c, up, h, f, x * w, l, y * w));
-    b.loft('lamp', k > 0.05 ? horn : great, [R(-4, 2.7), R(2.6, 3.1)], { cap: [true, true] });
-    b.loft('lampcap', great, [R(2.6, 4.1), R(4.2, 3.6), R(6.8, 0.8)], { cap: [true, true] });
-    b.loft('lampfoot', great, [R(-5.6, 3.6), R(-4, 3.6)], { cap: [true, true] });
-    b.loft('lampring', great, along([{ p: at3(c, up, 6.4), x: 0.7, y: 0.7 }, { p: at, x: 0.7, y: 0.7 }], f, 4), { cap: [true, true] });
-    if (k > 0.05) b.glows.push({ a: at3(c, up, -3), b: at3(c, up, 3), r: 34 * k, k: 0.75 * k });
+    // THE LANTERN of a gaoler, iron: a foot, four posts and a bar round them, panes of horn with the flame behind them, a peaked cap with its
+    // smoke holes, a bail. Its light falls on him, on his coat's edge, his keys and the key it hangs by, and he throws his own shade in it.
+    const { at, c, k } = fr.lamp, up = norm(sub(at, c), [0, 0, 1]), f = sq([1, 0, 0], up), l = cross(up, f), W = LAMP.w, lit = k > 0.05;
+    const R = (h: number, w: number): V3[] => [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([x, y]) => at3(c, up, h, f, x * w, l, y * w));
+    const horn = b.stuff({ ramp: lit ? HORN : IRON, takes: 0, glows: true, bold: 1.2, paint: (u, v, tn) => { if (!lit) return 0; const q = Math.abs((v * 4) % 1 - 0.5) * 2; return Math.round(1.6 + 3.2 * k + (q < 0.45 && u > 0.12 && u < 0.78 ? 1.4 : 0) - (q > 0.8 ? 1 : 0)) - tn; } });
+    const cage = b.stuff({ ramp: IRON, gain: 1.5, lift: 0.02, edge: true, bold: 2.2, takes: 0, glows: true });
+    b.loft('lamp', horn, [R(-6.4, W * 0.86), R(4.4, W)], { cap: [true, true] });
+    for (const [x, y] of [[1, 1], [-1, 1], [-1, -1], [1, -1]]) b.loft(`lamppost${x}${y}`, cage, along([{ p: at3(c, up, -6.6, f, x * W * 0.9, l, y * W * 0.9), x: 0.75, y: 0.75 }, { p: at3(c, up, 4.6, f, x * W * 1.03, l, y * W * 1.03), x: 0.75, y: 0.75 }], f, 4, 45), { cap: [true, true] });
+    b.loft('lampbar', cage, [R(-1.4, W * 0.97), R(-0.3, W * 0.98)], {});
+    b.loft('lampfoot', cage, [R(-8.6, W * 1.22), R(-7.4, W * 1.26), R(-6.2, W * 0.98)], { cap: [true, true] });
+    b.loft('lampcap', cage, [R(4.2, W * 1.4), R(5.6, W * 1.3), R(9.0, W * 0.55), R(11.4, W * 0.5), R(12.6, W * 0.2)], { cap: [true, true], dk: (i) => (i === 2 ? -0.1 : 0) });
+    const N = 7, bail = Array.from({ length: N }, (_, i) => { const a = (i / (N - 1)) * Math.PI; return at3(at3(c, up, 11.2), up, Math.sin(a) * (LAMP.hang - 11.4), l, Math.cos(a) * 2.8); });
+    b.loft('lampbail', cage, along(bail.map((p) => ({ p, x: 0.75, y: 0.75 })), f, 4), { cap: [true, true] });
+    if (lit) b.bulb = { at: c, r: 25 * (0.75 + 0.25 * k), k: 1.32 * k, ramp: LAMP5, skip: /^(lamp|kring|sheet)/ };
   }
   if (fr.irons) {
     const { path, c, ax } = fr.irons;
@@ -211,9 +238,10 @@ export function paintTk(fr: TkFrame, view: PaintView, more?: (b: Solid7) => void
 }
 /** HIS TWO EDGES OF LIGHT: the cold of the moon down the left of the picture, the warm of the torches down the right: a hard line where he ends, a dimmer one inside it;
  * and the same, dimmer, where his hat, his sleeve or his key stands before the rest of him. */
-const MOON = [[176, 214, 246], [84, 122, 176]], TORCH = [[255, 188, 104], [176, 92, 52]];
+const MOON = [[176, 214, 246], [84, 122, 176]];
 function twoLights(dr: ReturnType<typeof paint7>, w: number, h: number): void {
   const { px, stuff, piece, z, names } = dr, d = px.d, skip = names.map((n) => /^(sheet|eye|mouth|socket|lamp$|link|iron|plume)/.test(n)), over = names.map((n) => /^(k(shaft|bit|ring|collar)|lid|band|sleeve|skull|cheek|chin)/.test(n));
+  const lampOn = names.some((n) => n === 'lamp'); void lampOn;
   const put = (k: number, c: number[]): void => { d[k * 4] = c[0]; d[k * 4 + 1] = c[1]; d[k * 4 + 2] = c[2]; }, thin = (k: number): boolean => stuff[k - 1] < 0 && stuff[k + 1] < 0;
   const mark = new Int8Array(w * h);
   for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) {
@@ -228,7 +256,8 @@ function twoLights(dr: ReturnType<typeof paint7>, w: number, h: number): void {
     else if (over[q] && piece[k - 1] !== q && z[k] - z[k - 1] > 4) mark[k] = 2;
     else if (over[q] && piece[k + 1] !== q && z[k] - z[k + 1] > 4) mark[k] = 4;
   }
-  for (let k = 0; k < mark.length; k++) if (mark[k]) put(k, mark[k] < 3 ? MOON[mark[k] - 1] : TORCH[mark[k] - 3]);
+  // (his coat is seen by its own colour and his lantern now: the moon only runs down the very edge of his iron and his cap)
+  for (let k = 0; k < mark.length; k++) if (mark[k] === 1 && /^(k(shaft|bit|ring|collar)|lid|band)/.test(names[piece[k]] ?? '')) put(k, MOON[0]);
 }
 /** A key catching the light: four short rays off the brightest of its tip. */
 function star(dr: ReturnType<typeof paint7>, w: number, h: number, name: string): void {

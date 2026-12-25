@@ -4,7 +4,7 @@
 // THE IRONS: thrown from his left hand at 1.05 s as today's; they close on the hero's foot, and he hauls him in by the chain, a foot against his key.
 // THE LOCK: he leaps, drives the key into the floor to the ring, and turns it with his whole weight.
 // HIS CLOTH AND HIS MANTLE are stepped 240 times a second against his own bones: the coat strings from his belt, the mantle keys on pins.
-import { KEY, TK_BODY, TK_K, coatTop } from './turnkey_key';
+import { KEY, LAMP, TK_BODY, TK_K, coatTop } from './turnkey_key';
 import type { GreatKey, MantleKey, TkFrame } from './turnkey_key';
 import { at3, clamp, sm, sq } from './turnkey_anew';
 import { hash } from './kit';
@@ -392,19 +392,19 @@ function fallen(m: TkMove, t: number): Pick<TkFrame, 'fall' | 'mantle' | 'head' 
 }
 /** THE LANTERN at his key's bow, a weight on a short ring, swinging after it. */
 const LAMPS = new Map<TkMove, { at: V3; c: V3 }[]>();
-const HANG = 10.5;
+const HANG = LAMP.hang;
 function lampOf(m: TkMove): { at: V3; c: V3 }[] {
   const have = LAMPS.get(m);
   if (have) return have;
   const dt = 1 / 240, out: { at: V3; c: V3 }[] = [], lead = m.loop ? Math.ceil(1.6 / m.long) * m.long : 0.5, memo = new Map<number, V3>();
-  // (hung from the lowest of the bow, wherever that is as the key turns)
-  const hook = (k0: number): V3 => { const u = m.loop ? (((k0 / 60) % m.long) + m.long) % m.long : clamp(k0 / 60, 0, m.long), k = Math.round(u * 6000); let g = memo.get(k); if (!g) { const q = stoodAt(m, u).key, n = cross(q.way, q.bit), d = sub([0, 0, -1], mul(n, -n[2])), l = len(d); memo.set(k, (g = at3(at3(q.g, q.way, KEY.ring), l > 0.05 ? mul(d, 1 / l) : q.way, KEY.R - 2))); } return g; };
+  // (hung from the lug on the key's bow, on the side its bit stands out: so it swings free of the shaft and of his hands; the key driven in, it stands beside the ring)
+  const hook = (k0: number): V3 => { const u = m.loop ? (((k0 / 60) % m.long) + m.long) % m.long : clamp(k0 / 60, 0, m.long), k = Math.round(u * 6000); let g = memo.get(k); if (!g) { const q = stoodAt(m, u).key; memo.set(k, (g = at3(q.g, q.way, KEY.ring, q.bit, KEY.R + 2.4))); } return g; };
   let q = add(hook(-lead * 60), [0, 0, -HANG]), v: V3 = [0, 0, 0], next = 0;
   for (let n = 0; out.length < m.n && n < 1e5; n++) {
     const t = -lead + n * dt, k = Math.floor(t * 60 + 1e-9), a = lerp3(hook(k), hook(k + 1), t * 60 - k), was = q;
     v = [v[0] * (1 - 3.5 * dt), v[1] * (1 - 3.5 * dt), v[2] * (1 - 3.5 * dt) - 700 * dt];
     q = add(q, mul(v, dt)); q = add(a, mul(norm(sub(q, a), [0, 0, -1]), HANG));
-    if (q[2] < 5.8) q = add(a, mul(norm([q[0] - a[0] + 0.01, q[1] - a[1], 0]), HANG)).map((c, i) => (i === 2 ? 5.8 : c)) as unknown as V3;
+    if (q[2] < 8.8) q = add(a, mul(norm([q[0] - a[0] + 0.01, q[1] - a[1], 0]), Math.sqrt(Math.max(0, HANG * HANG - (a[2] - 8.8) ** 2)))).map((c, i) => (i === 2 ? 8.8 : c)) as unknown as V3;
     v = mul(sub(q, was), 1 / dt); const l = len(v); if (l > 420) v = mul(v, 420 / l);
     if (t >= next / m.fps - 1e-9 && t >= -1e-9) { out.push({ at: a, c: q }); next++; }
   }
