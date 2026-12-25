@@ -20,11 +20,11 @@ type P = Partial<Bones>;
 type Iron = { az: number; r: number; z: number } | { fwd: number; left: number; long: number; about: number };
 /** `long`: how much chain is out. `h`: which way the haft points (forward, left, up), and `hw` how much it does so (0: toward the ball). `s`, `grown`, `flare`,
  * `facets`: the shield (cleric_anew.ts `Pose.pane`). */
-interface Extra { open?: number; long?: number; h?: V3; hw?: number; heat?: number; loose?: number; s?: number; grown?: number; flare?: number; facets?: number }
+interface Extra { open?: number; long?: number; h?: V3; hw?: number; heat?: number; loose?: number; s?: number; grown?: number; flare?: number; facets?: number; /** Wind from before her: her veil and her skirt blown back by so many dots. */ gust?: number }
 interface Key extends Extra { f: number; p: P; c: Iron }
 /** A move of hers. `frames`: how many pictures; `loop`: it goes round. `hit`: the picture its blow lands in. */
 export interface Move { name: string; frames: number; loop?: boolean; hit?: number; at(t: number): Raw; how: string; held?: boolean }
-interface Raw { q: Bones; iron: V3; open: number; long: number; h: V3; hw: number; heat: number; loose: number; s: number; grown: number; flare: number; facets: number }
+interface Raw { q: Bones; iron: V3; open: number; long: number; h: V3; hw: number; heat: number; loose: number; s: number; grown: number; flare: number; facets: number; gust?: number }
 
 const L = (x: number, y: number, z = 0, toes = 0, turn = 14, knee = 12): P => ({ lfx: x, lfy: y, lfz: z + onToes(toes), lfp: toes, lft: turn, lk: knee });
 const Rf = (x: number, y: number, z = 0, toes = 0, turn = -30, knee = -24): P => ({ rfx: x, rfy: y, rfz: z + onToes(toes), rfp: toes, rft: turn, rk: knee });
@@ -86,7 +86,7 @@ function keyed(name: string, how: string, keys: Key[], more: Partial<Move> = {})
   const fs = new Map(FIELDS.map((f) => [f, curve(T, W.map((w) => w.q[f] ?? 0))]));
   const cs = [0, 1, 2].map((i) => curve(T, W.map((w) => w.c[i])));
   const of = (g: (k: Key) => number): ((t: number) => number) => curve(T, keys.map(g)), hand = (k: Key): number => k.hw ?? ('az' in k.c ? 0 : 1);
-  const long = of((k) => k.long ?? LONG), heat = of((k) => k.heat ?? 1.4), loose = of((k) => k.loose ?? 0), hw = of(hand), hx = [0, 1, 2].map((i) => of((k) => (k.h ?? CARRY)[i])), sh = of((k) => k.s ?? 1), grown = of((k) => k.grown ?? 0), flare = of((k) => k.flare ?? 0);
+  const long = of((k) => k.long ?? LONG), heat = of((k) => k.heat ?? 1.4), loose = of((k) => k.loose ?? 0), hw = of(hand), hx = [0, 1, 2].map((i) => of((k) => (k.h ?? CARRY)[i])), sh = of((k) => k.s ?? 1), grown = of((k) => k.grown ?? 0), flare = of((k) => k.flare ?? 0), gust = of((k) => k.gust ?? 0);
   return {
     name, how, frames: Math.round(T[T.length - 1]) + (more.loop ? 0 : 1), ...more,
     at(t) {
@@ -106,7 +106,7 @@ function keyed(name: string, how: string, keys: Key[], more: Partial<Move> = {})
         });
       }
       const az = cs[0](f), r = cs[1](f);
-      return { q: q as unknown as Bones, iron: [cosd(az) * r, sind(az) * r, cs[2](f)], open: keys[i].open ?? 1, long: long(f), h: [hx[0](f), hx[1](f), hx[2](f)], hw: hw(f), heat: heat(f), loose: loose(f), s: sh(f), grown: grown(f), flare: flare(f), facets: keys[i].facets ?? 4 };
+      return { q: q as unknown as Bones, iron: [cosd(az) * r, sind(az) * r, cs[2](f)], open: keys[i].open ?? 1, long: long(f), h: [hx[0](f), hx[1](f), hx[2](f)], hw: hw(f), heat: heat(f), loose: loose(f), s: sh(f), grown: grown(f), flare: flare(f), facets: keys[i].facets ?? 4, gust: gust(f) };
     },
   };
 }
@@ -121,7 +121,7 @@ export function poseOf(m: Move, t: number): Pose {
   let turned = now.q.yaw - p2.q.yaw;
   if (m.loop) turned -= Math.round(turned / 360) * 360;
   const lag = mul(sub(s.pelvis, s2.pelvis), -0.62);
-  const head = mul(sub(s.head, s2.head), -0.75);
+  const gust = now.gust ?? 0, head = add(mul(sub(s.head, s2.head), -0.75), [-gust, 0, gust * 0.3]);
   const b1 = was(1), v = sub(now.iron, b1.iron);
   // THE FLAIL: the haft points where the ball is about to be (or as she carries it); from its end the chain, straight when it is taut, bellied when it is not
   const soon = m.at(wrap(t + 0.5 * FR)).iron, to = norm(sub(lerp3(now.iron, soon, 0.6), s.handR), [1, 0, 0]), hw = clamp(now.hw);
@@ -139,8 +139,8 @@ export function poseOf(m: Move, t: number): Pose {
   for (let i = 0; i <= N; i++) { const u = i / N, q = add(lerp3(tip, ringAt, u), mul(belly, 4 * u * (1 - u))); chain.push(q[2] < 0.8 ? [q[0], q[1], 0.8] : q); }
   return {
     s, tip, chain, iron, up, turn: 24, open: now.open, heat: now.heat, pane: { s: clamp(now.s), grown: clamp(now.grown), flare: clamp(now.flare), facets: now.facets },
-    lag: [lag[0], lag[1], clamp(lag[2], -2.5, 3.5)], spun: clamp(-turned * 0.5, -30, 30), fling: clamp(Math.abs(turned) * 0.06 + Math.max(0, s2.pelvis[2] - s.pelvis[2]) * 0.3, 0, 3.6),
-    veil: len(head) > 8 ? mul(head, 8 / len(head)) : head,
+    lag: [lag[0] - gust * 0.5, lag[1], clamp(lag[2], -2.5, 3.5)], spun: clamp(-turned * 0.5, -30, 30), fling: clamp(Math.abs(turned) * 0.06 + Math.max(0, s2.pelvis[2] - s.pelvis[2]) * 0.3, 0, 3.6),
+    veil: len(head) > 8 + gust ? mul(head, (8 + gust) / len(head)) : head,
   };
 }
 void bonesAt; void cross; void dot;
@@ -153,7 +153,7 @@ const fn = (name: string, how: string, frames: number, g: (f: number) => { p: P;
   const N = more.loop ? frames : frames - 1;
   const at = (t: number): Raw => {
     const f = t / FR, k = g(more.loop ? f : Math.min(f, N)), w = whole({ f, ...k });
-    return { q: w.q as unknown as Bones, iron: [cosd(w.c[0]) * w.c[1], sind(w.c[0]) * w.c[1], w.c[2]], open: k.open ?? 1, long: k.long ?? LONG, h: k.h ?? CARRY, hw: k.hw ?? ('az' in k.c ? 0 : 1), heat: k.heat ?? 1.4, loose: k.loose ?? 0, s: k.s ?? 1, grown: k.grown ?? 0, flare: k.flare ?? 0, facets: k.facets ?? 4 };
+    return { q: w.q as unknown as Bones, iron: [cosd(w.c[0]) * w.c[1], sind(w.c[0]) * w.c[1], w.c[2]], open: k.open ?? 1, long: k.long ?? LONG, h: k.h ?? CARRY, hw: k.hw ?? ('az' in k.c ? 0 : 1), heat: k.heat ?? 1.4, loose: k.loose ?? 0, s: k.s ?? 1, grown: k.grown ?? 0, flare: k.flare ?? 0, facets: k.facets ?? 4, gust: k.gust ?? 0 };
   };
   return { name, how, frames, at, ...more };
 };
@@ -171,8 +171,8 @@ const standCoals = keyed('stand_coals', 'lifts the haft before her and looks the
 /** Now and then: the ball once round beside her. */
 const standChain = keyed('stand_chain', 'swings the ball forward and back and lets it hang', [
   { f: 0, p: {}, c: hang(5, -5, LONG, -25) },
-  { f: 7, p: { side: 2, yaw: -10, ...lh(14, 0.8, -9.5, 6) }, c: hang(-34, -4, LONG, -40) },
-  { f: 15, p: { side: -2, yaw: -6, ...lh(14, 0.8, -9.5, 6) }, c: hang(50, 0, LONG, -15) },
+  { f: 7, p: { side: 2, yaw: -10, ...lh(14, 0.8, -9.5, 9) }, c: hang(-34, -4, LONG, -40) },
+  { f: 15, p: { side: -2, yaw: -6, ...lh(14, 0.8, -9.5, 9) }, c: hang(50, 0, LONG, -15) },
   { f: 24, p: {}, c: hang(-18, -3, LONG, -30) },
   { f: 32, p: {}, c: hang(10, -3, LONG, -25) }, { f: 38, p: {}, c: hang(5, -5, LONG, -25) },
 ]);
@@ -197,7 +197,7 @@ function going(g: { reach: number; push: number; kick: number; lean: number; hun
 }
 const run = fn('run', 'leans into it; the iron streams at her side on a short chain', 16, (f) => {
   const ph = f / 16, sw = Math.cos(ph * Math.PI * 2);
-  return { p: { ...going({ reach: 11.5, push: 15, kick: 7.5, lean: 17, hunch: 8, sink: 3, bob: 1.5, hips: 11 }, ph), ...rh(7 + 1.4 * sw, -4.5, -9.5 + 0.6 * sw, 4), ...lh(14 - 1.2 * sw, 2.8, -9 - 0.6 * sw, 8) }, c: hang(-16 - 8 * Math.cos(ph * Math.PI * 2 - 0.9), -6, LONG, -40), h: [0.8, -0.2, 0.58], heat: 1.6 };
+  return { p: { ...going({ reach: 11.5, push: 15, kick: 7.5, lean: 17, hunch: 8, sink: 3, bob: 1.5, hips: 11 }, ph), ...rh(7 + 1.4 * sw, -4.5, -9.5 + 0.6 * sw, 4), ...lh(14 - 1.2 * sw, 2.8, -9 - 0.6 * sw, 20) }, c: hang(-16 - 8 * Math.cos(ph * Math.PI * 2 - 0.9), -6, LONG, -40), h: [0.8, -0.2, 0.58], heat: 1.6 };
 }, { loop: true });
 const walk = fn('town_walk', 'an even, heavy walk, the iron going like a bell', 24, (f) => {
   const ph = f / 24, sw = Math.cos(ph * Math.PI * 2);
@@ -266,8 +266,9 @@ const WARD: P = { ...L(17, 4, 0, 0, 6, 10), ...Rf(-17, -5, 0, 0, -58, -42), px: 
 const ward = keyed('hold', 'the back foot planted, the palm thrown forward: the shield she carries grows to twice her height', [
   REST0,
   { f: 2, p: { ...L(9, 3.5, 3, 0, 8, 10), ...Rf(-13, -4.4, 1.5, 0, -50, -38), px: -5, pz: -5, yaw: 24, twist: 14, bend: -3, faceTurn: -20, ...lh(11, 6, -4), ...rh(5, -4, -11) }, c: hang(-20, -5, LONG, -40), flare: 0.3 },
-  { f: 4, p: WARD, c: hang(-29, -3, LONG, -30), grown: 0.9, flare: 0.8, heat: 1.8 },
-  { f: 5, p: { ...WARD, px: -1, pz: -9, pitch: 12 }, c: hang(-24, -3, LONG, -30), grown: 1.06, flare: 0.4, heat: 1.8 },
+  // (from here on it is also what is shown when a blow is caught: driven back over her back leg, and into it again with her shoulder)
+  { f: 4, p: { ...WARD, px: -9, pz: -8.6, pitch: 1, bend: 1, yaw: 22, ...lh(17, 4, 1, 0) }, c: hang(-29, -3, LONG, -30), grown: 0.9, flare: 0.8, heat: 1.8, gust: 5 },
+  { f: 6, p: { ...WARD, px: 1.5, pz: -9.6, pitch: 15, bend: 8 }, c: hang(-20, -3, LONG, -30), grown: 1, flare: 0.4, heat: 1.8 },
   { f: 8, p: WARD, c: hang(-4, -3, LONG, -30), grown: 1, heat: 1.8 },
 ]);
 const wardOn = fn('hold_on', 'leans into it, trembling with what it takes', 20, (f) => {
@@ -277,11 +278,13 @@ const wardOn = fn('hold_on', 'leans into it, trembling with what it takes', 20, 
 const wardEnd = keyed('hold_end', 'she shoves it out from her whole back and it bursts forward with all it took', [
   { f: 0, p: WARD, c: hang(-4, -3, LONG, -30), grown: 1, heat: 1.8 },
   { f: 3, p: { ...WARD, px: -10, pz: -11, yaw: 34, twist: 20, bend: -2, pitch: -4, faceTurn: -30, ...lh(12, 2, 0), ...rh(4, -3, -11) }, c: hang(-16, -3, LONG, -30), grown: 1, flare: 0.7, heat: 1.8 },
-  { f: 4, p: { ...WARD, ...L(27, 5, 1, 0, 8, 10), ...Rf(-16, -5, 0, 48, -30, -22), px: 11, pz: -8, yaw: -14, twist: -16, pitch: 20, bend: 9, faceTurn: 16, ...lh(22, 0, 0), ...rh(3, -4, -10) }, c: hang(-36, -3, LONG, -30), grown: 1, flare: 1, s: 1, heat: 1.8 },
-  { f: 5, p: { ...WARD, ...L(27, 5, 0, 0, 8, 10), ...Rf(-16, -5, 0, 54, -30, -22), px: 14, pz: -10, yaw: -20, twist: -20, pitch: 23, bend: 11, faceTurn: 20, ...lh(22, 0, 1), ...rh(3, -4, -10) }, c: hang(-30, -3, LONG, -30), s: 0, heat: 1.8 },
-  { f: 7, p: { ...WARD, ...L(27, 5, 0, 0, 8, 10), ...Rf(-16, -5, 0, 52, -30, -22), px: 14, pz: -10, yaw: -20, twist: -18, pitch: 22, bend: 11, faceTurn: 20, ...lh(21, 1, 1), ...rh(4, -3, -10) }, c: hang(-14, -3, LONG, -30), s: 0, heat: 1.8 },
-  { f: 11, p: { ...L(20, 4, 0, 0, 8, 10), ...Rf(-12, -4, 0, 20, -40, -30), px: 6, pz: -6, yaw: -10, twist: -6, pitch: 8, bend: 5, ...lh(14, 3, -6), ...rh(7, -2, -12) }, c: hang(8, -3, LONG, -30), s: 0.2 },
-  { f: 16, p: {}, c: hang(5, -5, LONG, -25) },
+  // (it goes out of her hand: all her weight over the front foot, the arm at its full length, the palm open, the back leg one line with her back, and what bursts from her blows her veil out behind her)
+  { f: 4, p: { ...WARD, ...L(31, 5, 1, 0, 8, 10), ...Rf(-18, -5, 0, 52, -30, -22), px: 17, pz: -9, yaw: -18, twist: -18, pitch: 23, bend: 9, faceTurn: 18, ...lh(22, 0, 0), ...rh(-1, -5, -10) }, c: hang(-40, -3, LONG, -30), grown: 1, flare: 1, s: 1, heat: 1.8, gust: 7 },
+  { f: 5.5, p: { ...WARD, ...L(32, 5, 0, 0, 8, 10), ...Rf(-18, -5, 0, 62, -30, -22), px: 22, pz: -11, yaw: -26, twist: -24, pitch: 28, bend: 12, faceTurn: 24, ...lh(22, -1, 2), ...rh(-3, -5, -9) }, c: hang(-46, -3, LONG, -30), s: 0, heat: 1.8, gust: 15 },
+  { f: 8, p: { ...WARD, ...L(32, 5, 0, 0, 8, 10), ...Rf(-18, -5, 0, 63, -30, -22), px: 23.5, pz: -11.6, yaw: -27, twist: -23, pitch: 28, bend: 12, faceTurn: 24, ...lh(22, 0, 1), ...rh(-1, -4, -10) }, c: hang(-18, -3, LONG, -30), s: 0, heat: 1.8, gust: 15 },
+  { f: 12, p: { ...WARD, ...L(32, 5, 0, 0, 8, 10), ...Rf(-18, -5, 0, 58, -30, -22), px: 20, pz: -10.4, yaw: -22, twist: -17, pitch: 22, bend: 10, faceTurn: 20, ...lh(20, 1, -1), ...rh(3, -3, -10) }, c: hang(12, -3, LONG, -30), s: 0, heat: 1.6, gust: 7 },
+  { f: 17, p: { ...L(20, 4, 0, 0, 8, 10), ...Rf(-12, -4, 0, 20, -40, -30), px: 6, pz: -6, yaw: -10, twist: -6, pitch: 8, bend: 5, ...lh(14, 3, -6), ...rh(7, -2, -12) }, c: hang(10, -3, LONG, -30), s: 0.3 },
+  { f: 22, p: {}, c: hang(5, -5, LONG, -25) },
 ], { hit: 4 });
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
@@ -290,9 +293,9 @@ const roll = ((): Move => {
   const hipH = B.ankle + B.shank + B.thigh;
   const ball = (theta: number, more: P = {}): P => {
     const a = theta * D, at = (f: number, u: number): [number, number] => [Math.cos(a) * f + Math.sin(a) * u, -Math.sin(a) * f + Math.cos(a) * u];
-    const [hx, hz] = at(-4.5, -7.5), [fx, fz] = at(6.5, -7.5), [kx, kz] = at(8, 3.5), z = 14.6 + hz, tip = Math.sin(a) * 16;
-    return { px: hx, py: 0, pz: z - hipH, pitch: theta, yaw: -14, roll: tip, twist: -8, bend: 70, faceTurn: 0, faceUp: -theta - 100, lfx: hx + fx, lfy: 1, lfz: Math.max(0, z + fz - B.ankle), lfp: theta + 30, lk: 0, lkUp: 52 - theta,
-      rfx: hx + fx - 2, rfy: -1, rfz: Math.max(0, z + fz - B.ankle), rfp: theta + 30, rk: 0, rkUp: 52 - theta, lhIn: 2, lhx: hx + kx, lhy: 4, lhz: z + kz, rhIn: 2, rhx: hx + kx, rhy: -4, rhz: z + kz, ...more } as P;
+    const [hx, hz] = at(-4.5, -7.5), [fx, fz] = at(6.5, -7.5), [kx, kz] = at(8, 3.5), z = 14.6 + hz, tip = Math.sin(a) * 16, down = ((theta + 30) % 360 + 360) % 360, low = down < 90 ? onToes(down) + 0.6 : 0;
+    return { px: hx, py: 0, pz: z - hipH, pitch: theta, yaw: -14, roll: tip, twist: -8, bend: 70, faceTurn: 0, faceUp: -theta - 100, lfx: hx + fx, lfy: 1, lfz: Math.max(low, z + fz - B.ankle), lfp: theta + 30, lk: 0, lkUp: 52 - theta,
+      rfx: hx + fx - 2, rfy: -1, rfz: Math.max(low, z + fz - B.ankle), rfp: theta + 30, rk: 0, rkUp: 52 - theta, lhIn: 2, lhx: hx + kx, lhy: 4, lhz: z + kz, rhIn: 2, rhx: hx + kx, rhy: -4, rhz: z + kz, ...more } as P;
   };
   // (the ball hugged to her right side)
   const tucked = (theta: number): Iron => { const a = theta * D, f = 5, u = 0, x = -4.5 * Math.cos(a) - 7.5 * Math.sin(a) + 4 + Math.cos(a) * f + Math.sin(a) * u; return { az: Math.atan2(-14, x) / D, r: Math.hypot(14, x), z: Math.max(8, 14.6 - Math.sin(a) * f + Math.cos(a) * u) }; };

@@ -1,10 +1,18 @@
-## THE CLERIC, THE WARRIOR NUN, IN THE RUNNING GAME (`--only=nunfilm --shots=<dir>`, with --write-movie; tools/nun_film.sh makes it): about 24 seconds. She stands and turns; three blows at those
-## who come; the ward under their blows, and let go; the roll out of the way; Judgement at a pack; Judgement at one big one. The phone's whole picture, its buttons and bars where they are.
-## `--floor=floor6`; `--spot=x,y`; `--every=<n>`: pictures as well; `--el=flame`: a word on her flail; `--big=<kind>`. FILM <second> <what> is told on the log.
+## THE CLERIC, THE WARRIOR NUN, IN THE RUNNING GAME (`--only=nunfilm --shots=<dir>`, with --write-movie; tools/nun_film.sh makes it): 20 to 25 seconds, the picture bare (no buttons, no names,
+## no map). She stands, seen from the front; three taps; the ward held under blows, those who strike it standing clear before it, and let go; Judgement charged and brought down among them; the
+## roll; struck once. `--floor=floor13`; `--spot=x,y`; `--spots=<n>`: places to choose from; `--el=flame`: a word on her flail; `--arm=star`: another flail; `--kinds=a,b`; `--big=<kind>`;
+## `--short=1`: taps and Judgement alone. FILM <second> <what> is told on the log.
 extends "res://scripts/film_twelve.gd"
 
 const NewFloor := preload("res://scripts/new_floor.gd")
+const Hud_ := preload("res://scripts/hud.gd")
+## How they stand: [how far, degrees from the way they come, how near they come].
+const PAIRS := [[2.5, -14.0, 1.5], [3.0, 24.0, 1.6], [5.0, -20.0, 1.5], [5.5, 18.0, 1.6], [7.6, -10.0, 1.6], [8.2, 14.0, 1.7]]
+const FAN := [[4.6, -40.0, 2.5], [5.0, -14.0, 2.9], [5.0, 14.0, 2.9], [4.6, 40.0, 2.5]]
+const HEAP_ := [[6.0, 0.0, 5.7], [5.2, -15.0, 5.0], [5.2, 15.0, 5.0], [6.8, -13.0, 6.5], [6.9, 13.0, 6.6]]
 var _held_blows := 0
+var _ends := {}
+var _black: ColorRect
 
 
 ## They come from the lower right: she looks at them the way his page shows her.
@@ -22,21 +30,49 @@ func _still() -> void:
 	M.loot.points = 0
 	M.loot.level = 1
 	M.loot.xp = 0.0
-	h.lean = Vector2(70.0, 24.0)
+	h.lean = Vector2(90.0, 60.0)
+	h.bar_off = true
+	for n in M.get_children():
+		if n is CanvasLayer and n.layer < 120 and n != M._veil.get_parent():
+			n.visible = false
+	for n in ["_hud", "_mini", "_touch"]:
+		var o = M.get(n)
+		if o != null and is_instance_valid(o) and "visible" in o:
+			o.visible = false
 	var one = _nearest()
-	h.touch_aim = {} if one == null else {0: one.world, 1: one.world}
+	h.touch_aim = {0: h.world + side * 3.0, 1: h.world + side * 3.0} if one == null or what == "ward" else {0: one.world, 1: one.world}
 	for q in M.loot._drops:
 		if is_instance_valid(q["node"]):
 			q["node"].queue_free()
 	M.loot._drops.clear()
+	# (each stops at his own distance and stands there: never one heap)
+	for m in _ends.keys():
+		if not is_instance_valid(m) or m.dead:
+			_ends.erase(m)
+		elif m.world.distance_to(h.world) <= float(_ends[m][0]):
+			m.speed = 0.0
+		else:
+			m.speed = _ends[m][1]
+
+
+func _come(how: Array, pace: float, life := 1.0) -> void:
+	for q in how:
+		var n := foes_.size()
+		_call(h.world + side.rotated(deg_to_rad(float(q[1]))) * float(q[0]), pace)
+		if foes_.size() > n:
+			var m = foes_[-1]
+			m.max_life = life
+			m.life = life
+			_ends[m] = [float(q[2]), pace]
 
 
 func _gone_all() -> void:
-	for m in foes_:
+	for m in M._monsters.list.duplicate():
 		if is_instance_valid(m):
 			M._monsters.list.erase(m)
 			m.queue_free()
 	foes_ = []
+	_ends = {}
 
 
 func _told(s: String, f0: int) -> void:
@@ -44,22 +80,11 @@ func _told(s: String, f0: int) -> void:
 	print("FILM %.2f %s" % [(Engine.get_process_frames() - f0) / 30.0, s])
 
 
-func _judge(secs: float) -> void:
-	h.aim_hold.start(side, "test")
-	await _play(0.05)
-	await _play(secs, func(_t: float) -> void:
-		if h.big.held():
-			var mid := _middle()
-			if mid.distance_to(h.world) > 0.3:
-				h.aim_hold.aim(mid - h.world, -1.0, mid.distance_to(h.world)))
-	h.aim_hold.let_go()
-
-
 func run(main, hero, d: String) -> void:
 	await start(main, hero, d)
 	# (the floor's first laying, each time the same)
 	NewFloor.on = false
-	M.go_to(M._arg("floor") if M._arg("floor") != "" else "floor6", "start")
+	M.go_to(M._arg("floor") if M._arg("floor") != "" else "floor13", "start")
 	await M._wait(1.4)
 	if M.sight != null:
 		M.sight.see_all()
@@ -69,14 +94,25 @@ func run(main, hero, d: String) -> void:
 	M.trial = 1
 	M._hud.lesson_t = -1.0
 	M.loot.words = {}
-	_kinds = Array(M._arg("kinds").split(",")) if M._arg("kinds") != "" else ["dagger"]
-	for m in M._monsters.list.duplicate():
-		if is_instance_valid(m):
-			M._monsters.list.erase(m)
-			m.queue_free()
+	Hud_.filmed = true
+	print("KINDS ", M._monsters._defs.keys())
+	_kinds = Array(M._arg("kinds").split(",")) if M._arg("kinds") != "" else [M._monsters._defs.keys()[0]]
+	_gone_all()
+	var layer := CanvasLayer.new()
+	layer.layer = 120
+	M.add_child(layer)
+	_black = ColorRect.new()
+	_black.color = Color.BLACK
+	_black.size = Vector2(4000, 4000)
+	layer.add_child(_black)
 	var room := _place()
 	who = "cleric"
 	await ready("cleric", [])
+	if M._arg("arm") != "":
+		var A := preload("res://scripts/heroes/six_arms.gd")
+		A._as(M.loot.gear["mainhand"], {"star": "Morning Star", "flanges": "Flanged Mace", "bones": "Bone Flail"}.get(M._arg("arm"), M._arg("arm")))
+		M.loot.derive()
+		h.dress(M.loot.gear["mainhand"])
 	M._kit_look()
 	for i in 3:
 		for s_ in ["front", "behind"]:
@@ -86,115 +122,119 @@ func run(main, hero, d: String) -> void:
 		h.loadout.put(0, "front", M._arg("el"))
 	h.talents_changed()
 	h.arm()
-	M.loot.points = 0
+	h.unhurt = true
+	M._touch.set_process(false)
+	if M._arg("spots") != "":
+		M.get_tree().process_frame.connect(_still)
+		_black.visible = false
+		await _look_round(int(M._arg("spots")))
+		return
 	h.world = room
 	h._place()
-	M._touch.set_process(false)
-	h.unhurt = true
-	h._turn(side)
-	M.loot.points = 0
-	print("KINDS ", M._monsters._defs.keys())
+	h._turn(Vector2(1.0, 1.0).normalized())
 	M.get_tree().process_frame.connect(_still)
 	await M._wait(4.0)
+	if h.props != null:
+		h.props.set_process(false)
+	h.props = null
 	var f0 := Engine.get_process_frames()
 	h.sfx.told = []
+	_black.visible = false
+	var short: bool = M._arg("short") == "1"
 
-	_told("stands", f0)
-	for a in [0.785, 1.571, 3.142, 3.927, 5.498, 6.283]:
-		h._turn(Vector2(1.0, 0.0).rotated(a))
-		await _play(0.6)
+	_told("stands, from the front", f0)
+	await _play(0.4 if short else 2.3)
+
 	h._turn(side)
-
 	_told("taps", f0)
-	_wave([[2.3, -0.4], [2.6, 0.5], [4.7, -0.5], [5.0, 0.4], [7.0, -0.3], [7.4, 0.5], [7.8, 0.0]], 2.0)
-	await _play(0.3)
-	await _play(3.8, func(t: float) -> void:
+	_come(PAIRS, 2.0)
+	await _play(0.5)
+	await _play(3.3, func(t: float) -> void:
 		# (pressed again and again, as a thumb does: the three blows one after another)
-		if t < 3.0 and h._act == "":
+		if t < 2.9 and h._act == "":
 			_to_near()
-		h.auto_attack = t > 0.1 and t < 3.0 and fmod(t, 0.2) < 0.1)
+		h.auto_attack = t > 0.1 and t < 2.9 and fmod(t, 0.2) < 0.1)
 	h.auto_attack = false
 	_gone_all()
-
-	_told("ward", f0)
-	for q in [[2.6, 0.0], [3.0, 0.9], [3.0, -0.9], [4.0, 0.3], [4.2, -0.6]]:
-		var m = M._monsters.call_up(_kinds[0], M._free_near(h.world + side * float(q[0]) + side.orthogonal() * float(q[1])), 950 + _n, -side)
-		_n += 1
-		if m != null:
-			m.seen = true
-			m.state = "chase"
-			m.max_life = 1.0e6
-			m.life = 1.0e6
-			m.speed = 2.6
-			m._cd = 1e9
-			m.def = m.def.duplicate()
-			m.def["ranged"] = false
-			m.def["range"] = 1.1
-			foes_.append(m)
-	h.unhurt = false
-	_held_blows = 0
-	h.kit.hold_auto = true
-	await _play(3.1, func(t: float) -> void:
-		h.auto_whirl = t < 0.2
-		h._turn(side)
-		# (a blow from the nearest every half second, a fifth of what the ward takes: it holds, cracked, till she lets it go)
-		for m in foes_:
-			if is_instance_valid(m) and m.world.distance_to(h.world) < 1.8:
-				m.speed = 0.0
-		if t > 0.8 + _held_blows * 0.45 and _held_blows < 4:
-			_held_blows += 1
-			var m = _nearest()
-			if m != null and h.kit.warding():
-				h._invuln = 0.0
-				h.hurt_by(h.kit.holds_most() * 0.19, "phys", [], {}, m)
-		if t > 2.95:
-			for m in foes_:
-				if is_instance_valid(m) and not m.dead:
-					m.life = 1.0)
-	h.auto_whirl = false
-	h.kit.hold_auto = false
-	await _play(1.0)
-	h.unhurt = true
-	print("WARD left %d of %d" % [foes_.filter(func(m): return is_instance_valid(m) and not m.dead).size(), foes_.size()])
-	_gone_all()
-	_clear_waits()
-
-	_told("roll", f0)
-	h.auto_roll = h.world + side * 2.0
-	await _play(0.65)
-	h.auto_roll = h.world - side * 2.0
-	_clear_waits()
-	await _play(0.75)
-	_clear_waits()
-
-	_told("judgement, a pack", f0)
 	h._turn(side)
-	_wave(HEAP, 0.25)
-	await _judge(2.55)
-	await _play(1.7)
-	_gone_all()
+
+	if not short:
+		_told("ward", f0)
+		_come(FAN, 3.0, 1.0e6)
+		h.unhurt = false
+		_held_blows = 0
+		h.kit.hold_auto = true
+		await _play(3.0, func(t: float) -> void:
+			h.auto_whirl = t < 0.2
+			h._turn(side)
+			# (a blow every half second, a fifth of what the ward takes: it holds, cracked, till she lets it go)
+			if t > 0.95 + _held_blows * 0.48 and _held_blows < 4:
+				var m = foes_[[1, 2, 0, 3][_held_blows]] if foes_.size() > 3 else _nearest()
+				_held_blows += 1
+				if m != null and is_instance_valid(m) and h.kit.warding():
+					h._invuln = 0.0
+					h.hurt_by(h.kit.holds_most() * 0.19, "phys", [], {}, m)
+			if t > 2.85:
+				for m in foes_:
+					if is_instance_valid(m) and not m.dead:
+						m.life = 1.0)
+		h.auto_whirl = false
+		h.kit.hold_auto = false
+		await _play(1.5)
+		h.unhurt = true
+		print("WARD left %d of %d" % [foes_.filter(func(m): return is_instance_valid(m) and not m.dead).size(), foes_.size()])
+		_gone_all()
 	_clear_waits()
 
-	_told("judgement, a big one", f0)
-	var big_ = M._monsters.call_up(M._arg("big") if M._arg("big") != "" else "qgolem", M._free_near(h.world + side * 6.0), 990, -side)
-	print("BIG ", big_)
+	_told("judgement", f0)
+	h._turn(side)
+	_come(HEAP_.slice(1), 0.6)
+	var big_ = M._monsters.call_up(M._arg("big"), M._free_near(h.world + side * 6.0), 990, -side) if M._arg("big") != "" else null
 	if big_ != null:
 		big_.seen = true
 		big_.state = "chase"
-		big_.max_life = 30.0 * h.avg_hit(2, 1.0)
+		big_.max_life = 8.0 * h.avg_hit(2, 1.0)
 		big_.life = big_.max_life
-		big_.speed = 0.0
 		big_._cd = 1e9
 		foes_.append(big_)
-	await _judge(2.55)
-	await _play(2.0)
-	if big_ != null and is_instance_valid(big_):
-		print("BIG ONE took %.1f of her plain blows" % ((big_.max_life - big_.life) / h.avg_hit(2, 1.0)))
+		_ends[big_] = [9.0, 0.0]
+	else:
+		_come(HEAP_.slice(0, 1), 0.6)
+	h.aim_hold.start(side, "test")
+	await _play(0.05)
+	await _play(2.55, func(_t: float) -> void:
+		if h.big.held():
+			var mid := _middle()
+			if mid.distance_to(h.world) > 0.3:
+				h.aim_hold.aim(mid - h.world, -1.0, mid.distance_to(h.world)))
+	h.aim_hold.let_go()
+	await _play(2.3)
+	print("JUDGED left %d of %d" % [foes_.filter(func(m): return is_instance_valid(m) and not m.dead).size(), foes_.size()])
+	_clear_waits()
+
+	if not short:
+		_gone_all()
+		_told("roll", f0)
+		h.auto_roll = h.world + side * 2.0
+		await _play(1.1)
+		_clear_waits()
+		_told("struck", f0)
+		_come([[1.6, 0.0, 1.5]], 1.0, 1.0e6)
+		await _play(0.35)
+		h.unhurt = false
+		h._invuln = 0.0
+		h.hurt_by(h.max_life * 0.3, "phys", [], {"knock": 1.0}, foes_[0] if foes_.size() > 0 else null)
+		h.unhurt = true
+		await _play(0.9)
+		_to_near()
+		if foes_.size() > 0 and is_instance_valid(foes_[0]):
+			foes_[0].life = 1.0
+		h.kit.blow = 0
+		await _play(1.6, func(t: float) -> void: h.auto_attack = t > 0.05 and t < 0.2)
 	_told("end", f0)
 	var heard_ := {}
 	for q in h.sfx.told:
-		var a: Array = heard_.get(q[2], [0, 0.0])
-		heard_[q[2]] = [a[0] + 1, a[1] + db_to_linear(q[3]) ** 2]
+		heard_[q[2]] = int(heard_.get(q[2], 0)) + 1
 	h.sfx.told = null
 	print("SOUNDS %s" % JSON.stringify(heard_))
 	h.aim_hold.clear()

@@ -29,7 +29,7 @@ export const LISTS: Record<string, List> = {
   run: { of: all('run'), loop: 0, stride: 1.69 },
   tap1: { of: all('tap1', late), hit: 8 }, tap2: { of: all('tap2', late), hit: 8 }, tap3: { of: all('tap3', late), hit: 8 },
   hold: { of: all('hold'), hit: 4 }, hold_on: { of: [...all('hold', as, 8), ...all('hold_on', (i) => slow(i <= 10 ? i : 20 - i))], loop: 8 }, // (her ward does its harm as the thumb lets go: so what is shown then is the shove itself, not the drawing back before it)
-  hold_end: { of: all('hold_end').slice(4), hit: 0 },
+  hold_end: { of: all('hold_end', (i) => (i < 9 ? i : 9 + (spare ? slow : twice)(i - 9))).slice(4), hit: 0 },
   roll: { of: all('roll', as, 13) },
   big_in: { of: all('big_in', spare ? twice : as, 24), pack: 'big' }, big_1: { of: all('big_1'), loop: 0, pack: 'big' }, big_2: { of: [...all('big_2in', spare ? twice : as), ...all('big_2')], loop: 12, pack: 'big' }, big_3: { of: [...all('big_3in', spare ? twice : as), ...all('big_3')], loop: 12, pack: 'big' },
   big_go: { of: all('big_go', (i) => (i < 12 ? i : 12)), hit: 9, pack: 'big' }, big_end: { of: all('big_end', twice), pack: 'big' },

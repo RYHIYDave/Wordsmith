@@ -202,20 +202,20 @@ export function paintCleric(p: Pose, side: Side, o: Options = {}, lit?: Pose | n
 export { steady };
 
 /**
- * HER HEAD HELD STILL: her face is a handful of dots, and the least turn or half a dot's shift changed which of them were seen (an eye came and went as she
- * breathed). So her head goes by steps of 8 degrees only, and always lies the same way on the dots: the same turn is the same face, dot for dot, in every picture.
+ * HER HEAD IS ONE OF EIGHT: her face is a handful of dots, and the least turn or half a dot's shift made another face of them. So as long as she is upright her
+ * head is the head she stands with, seen from one of the eight sides, dot for dot, lying the same way on the dots, whatever the rest of her does (`STAND`: her
+ * face and her head's place in the first picture of the stand, cleric_moves.ts). Thrown back or bowed low it goes by steps of 20 degrees; upside down, as it is.
  */
-export const HEAD_STEP = 8, PHASE = { x: 0.5, y: 0.5 };
+const STAND = { yaw: -2, tilt: 2, at: [1.591663159037679, 0.11981849313593634, 52.03201712434459] as V3 };
 function heldHead(s: Skeleton, st: Stage): { HC: V3; ff: V3; fl: V3; fu: V3 } {
-  const [f0, l0] = s.face, by = (v: number): number => Math.round(v / HEAD_STEP) * HEAD_STEP;
-  const tall = Math.asin(clamp(f0[2], -1, 1)) / D, flat = Math.hypot(f0[0], f0[1]) > 0.2 ? Math.atan2(f0[1], f0[0]) / D : Math.atan2(-l0[0], l0[1]) / D;
-  // (upside down in the roll: as it is)
-  if (s.face[2][2] < 0.3) return { HC: s.head, ff: f0, fl: l0, fu: s.face[2] };
-  const az = by(flat) * D, el = by(tall) * D, tip = by(Math.asin(clamp(l0[2], -1, 1)) / D) * D;
-  const ff: V3 = [Math.cos(el) * Math.cos(az), Math.cos(el) * Math.sin(az), Math.sin(el)], l1: V3 = [-Math.sin(az), Math.cos(az), 0], u1 = norm(cross(ff, l1));
-  const fl = norm(add(mul(l1, Math.cos(tip)), mul(u1, Math.sin(tip)))), fu = norm(cross(ff, fl));
-  const [x, y] = st.at(s.head), [x0, y0] = st.at([0, 0, 0]), right = norm([st.at([1, 0, 0])[0] - x0, st.at([0, 1, 0])[0] - x0, 0]), wide = st.at(right)[0] - x0, high = st.at([0, 0, 1])[1] - y0;
-  const dx = Math.round(x - PHASE.x) + PHASE.x - x, dy = Math.round(y - PHASE.y) + PHASE.y - y;
+  const [f0, l0, u0] = s.face;
+  if (u0[2] < 0.3) return { HC: s.head, ff: f0, fl: l0, fu: u0 };
+  const yaw = (Math.hypot(f0[0], f0[1]) > 0.2 ? Math.atan2(f0[1], f0[0]) : Math.atan2(-l0[0], l0[1])) / D - STAND.yaw, turned = ((yaw + 540) % 360) - 180, tilt = Math.asin(clamp(f0[2], -1, 1)) / D - STAND.tilt;
+  const az = (STAND.yaw + (Math.abs(turned) < 40 ? 0 : Math.round(turned / 45) * 45)) * D, el = (STAND.tilt + (Math.abs(tilt) < 17 ? 0 : Math.round(tilt / 20) * 20)) * D;
+  const ff: V3 = [Math.cos(el) * Math.cos(az), Math.cos(el) * Math.sin(az), Math.sin(el)], fl: V3 = [-Math.sin(az), Math.cos(az), 0], fu = norm(cross(ff, fl));
+  const part = (v: number): number => v - Math.floor(v), [x, y] = st.at(s.head), [xs, ys] = st.at(STAND.at), [x0, y0] = st.at([0, 0, 0]);
+  const right = norm([st.at([1, 0, 0])[0] - x0, st.at([0, 1, 0])[0] - x0, 0]), wide = st.at(right)[0] - x0, high = st.at([0, 0, 1])[1] - y0;
+  const dx = Math.round(x - part(xs)) + part(xs) - x, dy = Math.round(y - part(ys)) + part(ys) - y;
   return { HC: add(add(s.head, mul(right, dx / wide)), [0, 0, dy / high]), ff, fl, fu };
 }
 function build(p: Pose, st: Stage, o: Options): Solid7 {
@@ -398,7 +398,7 @@ const open = clamp((len(sub(s.ankleL, s.ankleR)) - 11) / 16), wide = clamp((len(
   // --- THE HEAD ------------------------------------------------------------------------------------------------------------------------------
   const R: V3 = [B.headR[0] * 1.04, B.headR[1] * 1.16, B.headR[2] * 1.12], { HC, ff, fl, fu } = heldHead(s, st);
   // (her face a little toward whoever looks, as every hero's)
-  const side0 = dot(eye, fl), fwd0 = dot(eye, ff), seenAt = Math.atan2(side0, fwd0) / D, look = seenAt * 0.27 * clamp((135 - Math.abs(seenAt)) / 40) * D;
+  const side0 = dot(eye, fl), fwd0 = dot(eye, ff), seenAt = Math.atan2(side0, fwd0) / D, look = Math.abs(seenAt) < 100 ? clamp(seenAt, -95, 95) * 0.27 * D : 0;
   const F = norm(add(mul(ff, Math.cos(look)), mul(fl, Math.sin(look)))), Lf = norm(cross(fu, F));
   const h3 = (f: number, l: number, u: number): V3 => sum(HC, mul(F, f * R[0]), mul(Lf, l * R[1]), mul(fu, u * R[2]));
   b.loft('neck', throat, along([{ p: add(s.neck, mul(cu, -0.6)), x: 2.7, y: 2.8 }, { p: h3(-0.05, 0, -0.55), x: 2.5, y: 2.6 }], cf, 8, 22.5), { dk: () => -0.34 });

@@ -13,7 +13,7 @@ var _embers: Array = []
 ## (the ward let go, and the shield's shove: {t, at, side}, where she stood)
 var _splinters := {}
 var _shove := {}
-## Her flail over the sheet of light it tears (it is what throws the light): the strip of her own picture from fist to ball, drawn once more above it.
+## Her flail over the light it leaves (it is what throws the light): the strip of her own picture from fist to ball, drawn once more above it.
 var _over: Node2D
 
 
@@ -34,8 +34,9 @@ func _ready() -> void:
 	super()
 	# (after her: the iron is where this picture has it, not where the last one had)
 	process_priority = 50
-	_sheet = Sheet.new()
-	add_child(_sheet)
+	_wisps = _Trail.new()
+	_wisps.z_index = 40
+	add_child(_wisps)
 	_over = _Flail.new()
 	_over.look = self
 	_over.z_index = 41
@@ -47,30 +48,53 @@ func _ready() -> void:
 	D = _files.get("", {})
 
 
-## THE SHEET HER IRON TEARS (torn_sheet.gd): one, broad at the iron and tattered behind, along the way it went in the last pictures, in the colour of her word; with the new paint (attack_kit.gd clean).
-const Sheet := preload("res://scripts/torn_sheet.gd")
+## WHAT HER IRON LEAVES IN THE AIR: a few thin wisps of its light, each of its own length, torn, the longest right behind the ball, gone in three pictures;
+## drawn dot by dot, as she is (a broad sheet of light with a square end stood here before).
 const Art := preload("res://scripts/heroes/six_art.gd")
+## [how far outside the ball's way, how broad at the ball, how long (a part of the whole)]
+const WISPS := [[-1.0, 5.0, 1.0], [6.0, 3.0, 0.72], [-8.0, 3.0, 0.8], [11.0, 2.0, 0.45], [-13.0, 2.0, 0.5]]
+## (white, light, middle, deep: her word's own)
+const TRAIL := {"light": ["#f0ffff", "#8cf6f4", "#22c4dc", "#167a9c"], "ember": ["#fff6d0", "#ffc24c", "#f0781c", "#a83418"],
+	"frost": ["#ffffff", "#c4e8ff", "#6cb0f0", "#3c68b8"], "storm": ["#ffffff", "#fff6a0", "#f4d430", "#a8801c"]}
 var _torn_now := false
-const ROW := {"light": "cyan", "ember": "fire", "frost": "frost", "storm": "lightning"}
-var _sheet
+var _wisps: Node2D
+
+
+class _Trail extends Node2D:
+	## {a dot of the screen, two wide: which of the four colours}
+	var dots := {}
+	var cols := [Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE]
+
+	func _draw() -> void:
+		for q in dots:
+			draw_rect(Rect2(Vector2(q) * 2.0, Vector2(2, 2)), cols[dots[q]])
+
+
+static func _rag(x: int, y: int) -> float:
+	var n := (x * 374761393 + y * 668265263) & 0xffffffff
+	n = ((n ^ (n >> 13)) * 1274126177) & 0xffffffff
+	return float((n ^ (n >> 16)) & 0xffff) / 65535.0
 
 
 func _torn() -> void:
-	_sheet.begin()
 	_torn_now = false
+	_wisps.dots.clear()
+	_wisps.queue_redraw()
 	var n_: String = kit._shown[0]
 	var L: Dictionary = kit.h.art.lists.get(n_, {})
 	# (the second blow is the shield's: the ball only goes round behind her)
 	var tap: bool = n_ in ["tap1", "tap3"]
 	if L.is_empty() or L.get("tip") == null or not (tap or n_ in ["big_1", "big_2", "big_3", "big_go"]) or not kit.h.alive:
-		_sheet.end()
 		return
 	var i: int = kit._shown[1]
-	var from := i - 4
+	var hit := roundi(float(L["hit"]) * float(L["fps"])) if L.get("hit") != null else 0
+	var from := i - 3
 	if tap:
-		from = maxi(from, roundi(float(L["hit"]) * float(L["fps"])) - 2)
+		from = maxi(from, hit - 2)
 	elif n_ == "big_go":
 		from = maxi(from, 0)
+	if (tap or n_ == "big_go") and i > hit + 3:
+		return
 	var foot := at(kit.h.world, kit.h._lift)
 	var mid := foot - Vector2(0.0, 40.0)
 	# (round over her head: the middle of that circle, not she, is what it goes round)
@@ -78,10 +102,6 @@ func _torn() -> void:
 	if n_ in ["big_1", "big_2", "big_3"]:
 		mid = foot + _middle_of(n_, L)
 		flat = 2.0
-	var hit := roundi(float(L["hit"]) * float(L["fps"])) if L.get("hit") != null else 0
-	if tap and i > hit + 5:
-		_sheet.end()
-		return
 	# (where the iron was: [round her, how far off]; one that is much nearer her than both beside it, the chain slack for a picture, is led past)
 	var round_ := PackedFloat32Array()
 	var off := PackedFloat32Array()
@@ -94,25 +114,40 @@ func _torn() -> void:
 		off.append(v.length())
 	for j in range(1, off.size() - 1):
 		off[j] = maxf(off[j], minf(off[j - 1], off[j + 1]) * 0.9)
-	var tips := PackedVector2Array()
-	for j in off.size():
-		var steps := maxi(1, int(absf(round_[j] - round_[j - 1]) / 0.14)) if j > 0 else 1
-		for q in range(1, steps + 1):
-			var u := q / float(steps)
-			var was := maxi(0, j - 1)
-			tips.append(mid + Vector2.from_angle(lerpf(round_[was], round_[j], u)) * lerpf(off[was], off[j], u) / Vector2(1.0, flat))
-	var ages := PackedFloat32Array()
-	ages.resize(tips.size())
-	var back := 0.0
-	for j in range(tips.size() - 1, -1, -1):
-		if j < tips.size() - 1:
-			back += tips[j].distance_to(tips[j + 1])
-		ages[j] = 0.06 + back / 330.0 + (maxf(0.0, i - hit - 2) * 0.2 if tap else 0.0)
-	if back > 60.0:
-		var way: Array = Sheet.smooth(tips, ages)
-		_sheet.lay(way[0], way[1], mid, 24.0, 16.0, ROW.get(kit.fire_of(), "cyan"))
-		_torn_now = true
-	_sheet.end()
+	# (the way, from the ball back, in steps of two dots)
+	var way := PackedVector2Array()
+	for j in range(off.size() - 1, 0, -1):
+		var near := maxi(2, int(absf(round_[j] - round_[j - 1]) * maxf(off[j], off[j - 1]) / 1.6))
+		for q in near:
+			var u := 1.0 - q / float(near)
+			way.append(mid + Vector2.from_angle(lerpf(round_[j - 1], round_[j], u)) * lerpf(off[j - 1], off[j], u) / Vector2(1.0, flat))
+	# (it dies from its far end once the blow is struck)
+	var whole := way.size() * (1.0 if not tap and n_ != "big_go" else clampf(1.0 - maxf(0.0, i - hit) / 4.0, 0.0, 1.0))
+	if whole < 24.0:
+		return
+	for w in WISPS.size():
+		var long: float = whole * float(WISPS[w][2])
+		for k in int(long):
+			var u := k / long
+			# (torn: whole behind the ball, holes in it toward its end)
+			if u > 0.35 and _rag(k / 7 + i * 3, w * 5) < (u - 0.35) * 0.85:
+				continue
+			var on: Vector2 = way[maxi(0, k - 2)] - way[mini(way.size() - 1, k + 2)]
+			var n := on.normalized().orthogonal() if on.length() > 0.5 else Vector2.UP
+			if n.dot(way[k] - mid) < 0.0:
+				n = -n
+			var broad: float = float(WISPS[w][1]) * (1.0 - u) * minf(1.0, 0.4 + k / 14.0)
+			var tone := (0 if u < 0.22 and w == 0 else 1 if u < 0.42 else 2 if u < 0.72 else 3)
+			var o := -broad
+			while o <= broad:
+				var dot := Vector2i(((way[k] + n * (float(WISPS[w][0]) * (1.0 - 0.35 * u) + o)) / 2.0).round())
+				_wisps.dots[dot] = mini(tone, int(_wisps.dots.get(dot, 9)))
+				o += 1.6
+			if broad < 0.8 and k % 2 == 0:
+				var dot := Vector2i((way[k] / 2.0).round())
+				_wisps.dots[dot] = mini(tone, int(_wisps.dots.get(dot, 9)))
+	_wisps.cols = (TRAIL.get(kit.fire_of(), TRAIL["light"]) as Array).map(func(q): return Color(q))
+	_torn_now = true
 
 
 var _mids := {}
