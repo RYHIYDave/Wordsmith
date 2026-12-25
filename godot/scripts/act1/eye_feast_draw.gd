@@ -1359,7 +1359,6 @@ static func _rolls(f, mid: Vector2) -> void:
 			G["tip_v"] = float(G["tip_v"]) + 60.0
 		if n == 1 and float(was[n]) < FALLS_AT and v >= FALLS_AT:
 			# (its lip strikes the stone)
-			drops(W(8.5, 2.0, 30.0), 40, 300.0, 260.0)
 			G["tip_v"] = float(G["tip_v"]) + 210.0
 		was[n] = v
 	G["wave_was"] = was

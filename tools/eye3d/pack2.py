@@ -13,10 +13,15 @@ def own(man,out,raw,g,names,fps=0):
         for i,x,y in s['it']: a=pics[i]; h,w=a['k'].shape; k[y:y+h,x:x+w]=a['k']; l[:,y//2:y//2+h//2,x//2:x//2+w//2]=a['lay']
         for a,L in ((k,sh),(calm(l).reshape(-1,l.shape[2]),ly)): b=br(a); parts.append(b); L.append([at,len(b),a.shape[1],a.shape[0]]); at+=len(b)
     open(f'{out}/{g}.bin','wb').write(b''.join(parts)); man['groups'][g]=dict(file=f'{g}.bin',br=1,sheets=sh,lays=ly,pics=[c['at']+[c['ox'],c['oy']+SHY,0,0] for c in pics],fps=fps,ink=14,n=126); print(f'  {g}: {len(pics)} painted, {at/1048576:.2f} MB',flush=True)
+def shaded(z):
+    """HIS ARMS IN THE DRY BED are round in the shade too: what light there is comes from the open sky, from the upper left; and one row of suckers on the great arm, no third under two"""
+    i=z['id']; b=z['box']; yy,xx=np.mgrid[:i.shape[0],:i.shape[1]]; X,Y=xx+b[0],yy+b[1]; m=(X>280)&(X<410)&(Y>-235)&(Y<-150)&np.isin(i,(18,19)); i[m]=17; z['off']=np.where(m,-.2,z['off']); z['ao']=np.where(m,np.maximum(z['ao'],.7),z['ao'])
+    n=np.nan_to_num(z['n'].astype(float)); n/=np.maximum(np.linalg.norm(n,axis=2,keepdims=True),1e-6); f=np.array([-.55,-.45,.70]); f/=np.linalg.norm(f); arm=np.isin(i,(16,17,18,19))&(z['ao']>0)&(z['off']>-2); arm&=(n[...,2]<.97)|(i!=19); dark=np.clip(1-np.nan_to_num(z['key'].astype(float))/.30,0,1); g=np.random.default_rng(6).normal(size=i.shape)
+    z['key']=np.where(arm,np.nan_to_num(z['key'])+dark*(.50*np.clip(n@f,0,1)**1.2),z['key']); z['off']=np.where(arm,np.clip(z['off']+dark*(.55*(n@f)-.25+.16*g),-1,1),z['off']); return z
 def flat(man,out,raw,g,names,fps=0,lit=.8,shift=SHY,edge=True,own_light=True,after=None):
     P=[]
     for n in names:
-        ink.MERGE.pop(15,0); ink.MERGE.pop(8,0); z=load(raw,n); k,q=paint(z,ROW,edge=edge); E=z['eye'] if own_light and np.isfinite(z['eye']).all() else None; a=np.zeros((*k.shape,4),np.uint8); a[...,:3]=show(k,q,z['box'],E,table(ROW),lit,rows=ROW,smooth=g=='bed'); a[...,3]=np.where(k>0,255,0); a=after(a,z['box']) if after else a; P.append((a,int(z['box'][0]),int(z['box'][1])+shift))
+        ink.MERGE.pop(15,0); ink.MERGE.pop(8,0); z=load(raw,n); z=shaded(z) if g=='bed' else z; k,q=paint(z,ROW,edge=edge); E=z['eye'] if own_light and np.isfinite(z['eye']).all() else None; a=np.zeros((*k.shape,4),np.uint8); a[...,:3]=show(k,q,z['box'],E,table(ROW),lit,rows=ROW,smooth=g=='bed'); a[...,3]=np.where(k>0,255,0); a=after(a,z['box']) if after else a; P.append((a,int(z['box'][0]),int(z['box'][1])+shift))
     plain(man,out,g,P,fps); return P
 def deep(a,box):
     """the further out, the darker, in steps whose borders run with his folds: at the picture's edges it is nearly black"""

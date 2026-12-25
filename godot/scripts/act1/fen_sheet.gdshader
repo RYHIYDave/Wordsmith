@@ -1,4 +1,4 @@
-// THE THIN WATER ON THE STONE behind a wave's front (act1/fen_wave.gd): it lies on the stone alone, as far as `front` and no further; a white rim, torn; then it
+// THE THIN WATER ON THE STONE behind a wave's front (act1/fen_wave.gd): it lies on the stone alone, as far as `front` and no further; then it
 // runs off in streams, and what was wet stays dark a while.
 shader_type canvas_item;
 render_mode unshaded;
@@ -30,11 +30,15 @@ void fragment() {
 	// (the streams it runs off in)
 	float lane = vn(x * 0.055 + z * 0.012 + seed, 22.0) * 0.7 + vn(x * 0.16 + z * 0.02, 23.0) * 0.3;
 	bool here = lane < thick * 1.25 - 0.12;
-	// (a film of water one sees the joints through, and foam on it: a torn thick edge, then lace that thins out and goes)
-	float q1 = vn(x * 0.030 + 2.0 * vn(z * 0.05, 31.0) + seed, 30.0 + floor(z / 12.0)), q2 = vn(x * 0.075 + 1.6 * vn(z * 0.09 + 4.0, 33.0), 40.0 + floor(z / 7.0));
-	float web = min(abs(q1 - 0.5), abs(q2 - 0.5) * 1.3), age = smoothstep(10.0, 300.0, back);
+	// (a film of water one sees the joints through; its streaks are long and run with it, the way the wave runs, and lean where it is thrown aside; no foam)
+	float lean_ = 0.10 * d.x / 320.0 + 0.05 * (vn(z * 0.011 + 3.0, 51.0) - 0.5), along = x - lean_ * z;
+	float w1 = vn(along * 0.21 + seed, 52.0 + floor((z + 60.0 * hh(vec2(floor(along * 0.21), 4.0)) - t * 190.0) / 74.0)), w2 = vn(along * 0.055 + 9.0, 53.0);
+	float age = smoothstep(0.0, 330.0, back);
 	if (!here) { if (wet <= 0.0) discard; COLOR = vec4(0.094, 0.082, 0.184, 0.50 * wet); }
-	else if (back < 26.0 && q2 > 0.16 + back * 0.018) COLOR = vec4(q1 > 0.55 ? vec3(0.816, 0.839, 0.753) : vec3(0.588, 0.651, 0.612), 1.0);
-	else if (web < 0.085 * (1.0 - age) * thick) COLOR = vec4(web < 0.035 * (1.0 - age) ? vec3(0.698, 0.745, 0.675) : vec3(0.486, 0.557, 0.557), 0.95);
-	else COLOR = vec4(0.150, 0.235, 0.290, 0.52);
+	else {
+		// (deep and dark at the front, thinner and thinner behind it)
+		float k = w1 * 0.75 + w2 * 0.35;
+		vec3 c = k > 0.86 - 0.05 * (1.0 - age) ? vec3(0.255, 0.376, 0.400) : k > 0.70 ? vec3(0.184, 0.282, 0.337) : vec3(0.118, 0.176, 0.259);
+		COLOR = vec4(c, mix(0.74, 0.40, age));
+	}
 }

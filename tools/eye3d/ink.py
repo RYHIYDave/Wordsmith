@@ -18,7 +18,7 @@ def table(rows):
     return np.array(out)          # stuff, light, tone, rgb
 HEAD=[1,2,4,5,15,6,7,8,20,12,13,21,22,23]          # what the head is made of: 14 x 9 inks, and those lined: 1 to 126, 127 to 252; 253 his slit, 254 a cold wet light, 255 the pink edge
 MERGE={3:1}
-SMOOTHS={29:1.0,32:1.0,30:1.9,31:1.0,26:1.25,27:1.1,24:.9,21:.8,22:.8,23:.9,25:.6,8:.4,7:.4,6:.4,1:.9,16:.9,2:.85,17:.7,5:.8,9:.75,10:.75,4:.8,3:.85,18:.7,19:.7,11:.7}
+SMOOTHS={29:1.0,32:1.0,30:1.9,31:.32,26:1.25,27:1.1,24:.9,21:.8,22:.8,23:.9,25:.6,8:.4,7:.4,6:.4,1:.9,16:.9,2:.85,17:.7,5:.8,9:.75,10:.75,4:.8,3:.85,18:.7,19:.7,11:.7}
 sm=lambda a,s: ni.gaussian_filter(a,s)
 def paint(z,rows=HEAD,dpu=DPU,edge=True):
     ID=z['id'].astype(int).copy(); al=z['al']; ID[~al]=0; OFF=z['off'].astype(float).copy(); D=z['dep'].astype(float); H,W=ID.shape; f=lambda k: np.nan_to_num(z[k].astype(float)); K=np.clip(f('key'),0,1.4); AO=f('ao'); AO=np.where(al,AO,1); AO=sm(np.where(AO<=0,1,AO),.9); N=f('n'); N/=np.maximum(np.linalg.norm(N,axis=2,keepdims=True),1e-6); N[~al]=-V_
