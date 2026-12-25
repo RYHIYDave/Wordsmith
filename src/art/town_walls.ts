@@ -85,13 +85,20 @@ const BITES: [number, number, number, number][] = [
   [5.6, 5.6, 0.7, -0.34], [7.3, 5.5, 0.5, 0.36], [9.7, 5.5, 0.4, 0.2], [11.6, 3.4, 0.8, 0.4], [12.6, 3.6, 0.5, -0.2], [5.5, 7.8, 0.5, 0.4], [3.4, 8.5, 0.7, 0.3],
   [2.5, 14.9, 0.9, 0.34], [5.5, 15.5, 0.4, 0.2], [2.5, 18.6, 0.9, 0.34], [2.5, 20.4, 0.6, -0.3], [4.8, 20.5, 0.7, 0.36],
 ];
-/** How high the walls' heads stand at a place, before the single stones: `h` as they were laid. */
+/** How high the walls' heads stand at a place, before the single stones: `h` as they were laid. (Reckoned once for each sixteenth of a tile, even between.) */
+const KN = 16, KW = 44 * KN;
+let knots: Float32Array | null = null;
+const knot = (i: number, j: number): number => { const k = j * KW + i; let v = knots![k]; if (v !== v) knots![k] = v = broken(i / KN, j / KN); return v; };
 function ruin(x: number, y: number, h: number): number {
-  // (the near ones are cut low for the eye: there only a stone more or less)
   if (h < 1) return h + (noise(x * 0.5, y * 0.5, 420) - 0.5) * 0.24;
+  if (!knots) knots = new Float32Array(KW * KW).fill(NaN);
+  const u = mn(KW - 2, mx(0, x * KN)), v = mn(KW - 2, mx(0, y * KN)), i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j;
+  return h + (knot(i, j) * (1 - a) + knot(i + 1, j) * a) * (1 - b) + (knot(i, j + 1) * (1 - a) + knot(i + 1, j + 1) * a) * b;
+}
+function broken(x: number, y: number): number {
   let d = (noise(x * 0.5, y * 0.5, 421) - 0.5) * 0.26;
   for (const [a, b, r, k] of BITES) { const q = Math.hypot(x - a, y - b) / r; if (q < 1.5) d -= k * 1.1 * (1 - ease(q / 1.5)); }
-  return h + d;
+  return d;
 }
 /** The facing's depth. */
 const DEEP = 0.37, FINE = 64;
@@ -119,6 +126,9 @@ function lay(side: 0 | 1 | 2 | 3, p: number): Line {
   lines.set(key, L);
   return L;
 }
+
+/** How high a side's head stands at `u` (`side` 1 looks to +x, 2 to +y; below 0: there is none). */
+export const heightOf = (side: 1 | 2, p: number, u: number): number => lay(side, p).h[mn(40 * FINE - 1, mx(0, Math.floor(u * FINE)))];
 
 // --- a place on a wall's head ---
 /** What is there: how high its stone stands, that of its neighbours and how far off they are; the snow. */
@@ -173,6 +183,8 @@ function snowOn(t: Tile, x: number, y: number): number {
   // (`much`: for stretches it lies deep over everything, and for stretches the wind has taken it)
   const [a, b] = wind(x, y), low = t.h < 1, much = noise(x * 0.42 + 3, y * 0.42, 430), deep = ease((much - 0.36) * 3.4);
   let z = ruin(x, y, t.h) + (low ? 0.6 : 1) * (0.13 * drift(b * 0.5 + 1.3 * noise(a * 0.5, b * 0.2, 432)) * (0.4 + 0.9 * much) - 0.03) + (low ? 0.17 : 0.13) * deep - (low ? 0.05 : 0);
+  // (it does not hold on a slope: there the stones' own steps come out of it)
+  if (!low) { const g = ruin(x, y, t.h), q = Math.hypot(ruin(x + 0.12, y, t.h) - g, ruin(x, y + 0.12, t.h) - g) / 0.12; z -= 0.17 * ease((q - 0.34) * 2.2); }
   // (at an open edge it thins to nothing; where it lies deep it comes out to it, round)
   if (C.out < 0.3) { const q = 1 - C.out / 0.3; z -= 0.2 * q * q * (1 - 0.72 * deep); }
   if (C.line && C.z > z - 0.03) {
@@ -224,8 +236,8 @@ const tone = (s: number): number => (s < 0.09 ? -0.85 : s < 0.2 ? -0.45 : s > 0.
 /** Where small dark stones of another kind have been put in: which side, where along it, how high, how wide and high the hole was. */
 export type Mend = { line: number; u: number; z: number; ru: number; rz: number };
 /** What is told of the walls: mended places; how dark soot lies at a place; how much moss; how much frost. */
-export type Tale = { mends: Mend[]; soot: (line: number, u: number, z: number) => number; moss: (line: number, u: number, z: number) => number; rime: (line: number, u: number, z: number) => number };
-let tale: Tale = { mends: [], soot: () => 0, moss: () => 0, rime: () => 0 };
+export type Tale = { mends: Mend[]; soot: (line: number, u: number, z: number) => number; moss: (line: number, u: number, z: number) => number; rime: (line: number, u: number, z: number) => number; /** (a blow it has had: how light that leaves a dot; 9 nothing) */ wound: (line: number, u: number, z: number) => number };
+let tale: Tale = { mends: [], soot: () => 0, moss: () => 0, rime: () => 0, wound: () => 9 };
 export const tell = (t: Tale): void => { tale = t; };
 /** The face of a wall at (u, z) on side `line`: sets the stuff, gives how much lighter or darker. `left`: it looks to the lower left. */
 export function faceSkin(u: number, z: number, line: number, e: Ends, left: boolean, other: number, snow: number, leaf: number): number {
@@ -248,9 +260,10 @@ export function faceSkin(u: number, z: number, line: number, e: Ends, left: bool
     const g = h2(s.id, line, 446), hu = s.u0 + (0.25 + 0.5 * h2(s.id, line, 447)) * (s.u1 - s.u0), hz = s.z0 + (0.35 + 0.35 * h2(s.id, line, 448)) * (s.z1 - s.z0), q = Math.hypot((u - hu) * 0.8, (z - hz) * 1.25);
     if (g > 0.8 && q < 0.035 + 0.03 * noise(u * 14, z * 14, 449)) v -= 0.75; else if (g > 0.8 && q < 0.07 && z < hz) v += 0.4;
   }
+  const hurt = tale.wound(line, u, z); if (hurt < 9) return hurt;
   const soot = tale.soot(line, u, z), moss = tale.moss(line, u, z), rime = tale.rime(line, u, z);
   if (soot > 0) v -= soot * (0.75 + 0.5 * noise(u * 5, z * 2.2, 450));
-  if (moss > 0 && noise(u * 5, z * 5, 451) * 0.6 + (near < 0.045 ? 0.45 : 0) + 0.2 * noise(u * 14, z * 14, 452) > 1.12 - moss * 0.55) { S.m = leaf; return -0.1 + (noise(u * 11, z * 11, 453) > 0.55 ? 0.7 : -0.5); }
+  if (moss > 0 && noise(u * 5, z * 5, 451) * 0.6 + (near < 0.045 ? 0.45 : 0) + 0.2 * noise(u * 14, z * 14, 452) > 1.12 - moss * 0.55) { S.m = leaf; return -1.0 + (noise(u * 11, z * 11, 453) > 0.55 ? 0.7 : -0.5); }
   if (rime > 0 && noise(u * 3.4 + z, z * 3.4 - u, 454) * 0.7 + (near < 0.04 ? 0.3 : 0) + 0.25 * noise(u * 16, z * 16, 455) > 1.15 - rime * 0.75) { S.m = snow; return -0.5 + (near < 0.04 ? 0.7 : 0); }
   return v;
 }

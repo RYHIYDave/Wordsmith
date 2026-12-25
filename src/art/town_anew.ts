@@ -15,7 +15,9 @@ import type { F3 } from './solid/shapes';
 import { gate } from './solid/openings';
 import { CANVAS, EMBER, FIRES, FLAG, HIDDEN, IRON, KERB as UP, LEAF, PURPLE, SLEEPERS, SNOW, STONE, TEAL, WOOD, bedroll, cage, caravan, fallen, flame, gateBar, gateLeaves, hatch, horse, hotIron, portalOn, setSmith, take, thing, washing } from './town_things';
 import type { Rest, Step } from './town_things';
-import { faceSkin, headAt, headSkin, layWalls, lineOf, onHead, sideOf, tell } from './town_walls';
+import { GAP, icicles, tales, wound } from './town_made';
+import { faceSkin, headAt, headSkin, layWalls, lineOf, onHead, sideOf, stoneAt, tell } from './town_walls';
+import type { Stone } from './town_walls';
 
 const { S } = A;
 const mx = Math.max, mn = Math.min, ab = Math.abs;
@@ -140,19 +142,27 @@ export function stoneSkin(px: number, py: number, pz: number, u: number, nx: num
   if (Number.isNaN(u)) { S.v = (noise(px * 3 + pz * 2, py * 3 - pz * 2, 19) - 0.5) * 0.5; return; }
   const side = wall ? sideOf(px, py, nx, ny) : null;
   if (!side) { S.v = course(what === 3 ? px + py : u, pz, ny > 0.5); return; }
-  if (nx > 0.8) S.gloss = -0.8; // (the moon's own side of a wall: no brighter than the snow)
+  if (nx > 0.8) S.gloss = -1.6; // (the moon's own side of a wall: no brighter than the snow)
   S.v = faceSkin(side[1], pz, side[0], side[2], ny > 0.5, FLAG, SNOW, LEAF);
   if (px < 6.1 && py < 9) S.v += leanDark(py - 7.5, pz);
   // (outside, snow that has caught on a course here and there)
   if (pz < 0) { const k = noise(px * 1.3 + py * 1.3, pz * 2, 23); if (k > 0.8) (S.m = SNOW), (S.v = 0.5); }
 }
+/** The dressed stones round the window's two lancets, long and short by turns. */
+function frame(u: number, z: number): number {
+  const q = ab(u - WINDOW.c) - 0.47, over = mx(0, z - WINDOW.z1 + 0.5), a = ab(q) - 0.36 + over * 0.7, n = over > 0 ? 20 + Math.floor(over / 0.17) : Math.floor(z / 0.24), w = over > 0 ? 0.13 : n & 1 ? 0.09 : 0.17, f = over > 0 ? (over / 0.17) % 1 : (z / 0.24) % 1;
+  if (z < WINDOW.z0 - 0.02 || z > WINDOW.z1 + 0.16 || a < -0.02 || a > w) return 9;
+  return f < 0.09 || a > w - 0.018 ? -1.1 : 0.35 + (h2(n, q > 0 ? 1 : u > WINDOW.c ? 2 : 3, 463) - 0.5) * 0.7 + (a < 0.03 ? 0.5 : 0);
+}
 /** WHAT HAS COME OVER THE WALLS: soot, moss where the warm air goes up, frost from the window and from outside; two places mended. */
 const at0 = lineOf(2, 6), ax0 = lineOf(1, 6);
+let out: Stone | null = null;
 tell({
   mends: [{ line: at0, u: 7.0, z: 0.75, ru: 0.75, rz: 0.55 }, { line: at0, u: 19.1, z: 2.1, ru: 0.7, rz: 0.42 }, { line: lineOf(1, 23), u: 6.6, z: 1.4, ru: 0.9, rz: 0.6 }],
   soot: (l, u, z) => (l === at0 && u > 18 ? 1.7 * mx(0, 1 - ab(u - 20.5) / (0.55 + 0.34 * z)) * mn(1, z / 1.4) : 0),
-  moss: (l, u, z) => (l === at0 && u > 18 ? 0.8 * mx(0, 1 - ab(z - 2.5) / 0.6) * mx(0, 1 - ab(u - 18.8) / 0.7) : 0),
+  moss: (l, u, z) => (l === at0 && u > 18 ? 0.62 * mx(0, 1 - ab(z - 2.55) / 0.5) * mx(0, 1 - ab(u - 19.3) / 0.6) : 0),
   rime: (l, u, z) => (l === at0 && u < 10 ? 0.95 - Math.hypot(mx(0, ab(u - 8.6) - 0.9), mx(0, 1.05 - z, z - 2.55)) * 1.5 : l === ax0 && u < 7 ? 0.7 - (u - 6) * 0.6 - ab(z - 2.6) * 0.5 : 0),
+  wound: (l, u, z) => (l !== at0 ? 9 : u > 20.6 && u < 22 ? wound(u, z, (out ??= stoneAt(GAP[0], GAP[1], at0, { lo: -99, hi: 23 }))) : u > 7.5 && u < 9.7 ? frame(u, z) : 9),
 });
 export const SKIN: Skin = {
   water: SNOW, mist: MIST, head: headAt, worked: [STONE, FLAG], crisp: true, fineRim: true, oneGlow: true, pool: [[2.7, 3.4], [1.9, 2.5], [1.1, 1.6], [0.42, 0.6]], floor: (x, y) => floorSkin(x, y), stone: stoneSkin, kerb: true, footLies: true,
@@ -179,14 +189,16 @@ function moon(): Opening {
   return { x0: 0, y0: 0, x1: A.W, y1: A.H, f: () => true, hull: () => false, to: (x, y, z) => (out(x, y, z) ? 30 : g.f(x + A.AX * z, y + A.AY * z) ? g.to!(x, y, z) : -1) };
 }
 
+/** A timber hewn with an axe: `w` across it, `u` along it. */
+const hewn = (w: number, u: number, s: number): number => { const n = noise(w * 26 + s, u * 1.7, 464), k = Math.floor(u / 0.31 + h2(s, 1, 465)); return (h2(k, s, 466) - 0.5) * 0.7 + (n > 0.68 ? -0.8 : n < 0.26 ? 0.5 : 0) + (Math.hypot(w - 0.04 * (h2(s, 2, 465) - 0.5), ((u + s * 0.37) % 1.1) - 0.5) < 0.026 ? -1.6 : 0); };
 /** Timber at the mouth of each bay: two posts and a beam, as the hall has today; a cell has its barred door, thrown open. */
 function mouths(): void {
   for (const b of BAYS) {
     const left = b.i1 === 6, face = left ? 'x' : 'y', a = left ? b.j0 : b.i0, e = left ? b.j1 : b.i1, T = A.onFace(face, 6), cell = b.cell;
     const put = (f: F3, m: number, u0: number, w0: number, z0: number, u1: number, w1: number, z1: number, v?: F3): void => { A.add({ f: T(f), m, box: A.faceBox(face, 6, u0, w0, z0, u1, w1, z1), v }); };
     const H = 2.42;
-    put((u, w, z) => mx(mn(mx(ab(u - a) - 0.1, ab(w + 0.02) - 0.1), mx(ab(u - e) - 0.1, ab(w + 0.02) - 0.1)), z - H), WOOD, a - 0.12, -0.14, 0, e + 0.12, 0.1, H);
-    put((u, w, z) => mn(mx(u - e - 0.3, a - 0.3 - u, ab(w + 0.02) - 0.13, ab(z - H - 0.12) - 0.12), mx(ab(ab(u - (a + e) / 2) - (e - a) / 2 + 0.28 + (z - H) * 0.8) - 0.05, ab(w + 0.02) - 0.05, ab(z - H + 0.2) - 0.24)), WOOD, a - 0.32, -0.16, H - 0.5, e + 0.32, 0.12, H + 0.25);
+    put((u, w, z) => mx(mn(mx(ab(u - a) - 0.1, ab(w + 0.02) - 0.1), mx(ab(u - e) - 0.1, ab(w + 0.02) - 0.1)), z - H), WOOD, a - 0.12, -0.14, 0, e + 0.12, 0.1, H, (u, w, z) => { const p = ab(u - a) < ab(u - e) ? u - a : u - e, s = b.i0 * 3 + (p === u - a ? 1 : 2); return hewn(p, z, s) + (ab(p) > 0.078 ? 0.8 : 0) + (z < 0.16 ? -0.7 : 0) + (w > 0 ? 0 : -0.3); });
+    put((u, w, z) => mn(mx(u - e - 0.3, a - 0.3 - u, ab(w + 0.02) - 0.13, ab(z - H - 0.12) - 0.12), mx(ab(ab(u - (a + e) / 2) - (e - a) / 2 + 0.28 + (z - H) * 0.8) - 0.05, ab(w + 0.02) - 0.05, ab(z - H + 0.2) - 0.24)), WOOD, a - 0.32, -0.16, H - 0.5, e + 0.32, 0.12, H + 0.25, (u, w, z) => { if (z < H) return -0.2; const q = mn(ab(u - a), ab(u - e)); return ab(q) < 0.055 && ab(z - H - 0.12) < 0.1 && w > 0.08 ? (Math.hypot(q, ab(z - H - 0.12) - 0.055) < 0.022 ? ((S.m = IRON), 2.2) : ((S.m = IRON), 0.2)) : hewn(z - H - 0.12, u, b.j0 * 5) + (z > H + 0.2 || z < H + 0.035 ? 0.7 : 0) + (ab(z - H - 0.13 - 0.03 * Math.sin(u * 2.3)) < 0.01 && u > a + 0.4 ? -1.8 : 0); });
     if (!cell) continue;
     // (its door: bars two dots thick, swung out against the wall)
     const s = left ? a : e, d = left ? -1 : 1, W = 0.9, g = (u: number, z: number): number => mn(ab((((u - s) / 0.16 + 40.5) % 1) - 0.5) * 0.16 - 0.022, ab(ab(z - 1.0) - 0.85) - 0.035, ab(ab(u - s - (d * W) / 2) - W / 2) - 0.03);
@@ -226,6 +238,9 @@ export function layTown(layout: Layout, step = 0): Laid {
   A.open({ ...g, f: () => false, hull: g.f, to: undefined });
   for (const p of layout.props) thing(p.kind, p.x, p.y);
   caravan();
+  tales();
+  // (what hangs from the walls' heads where a fire is under them)
+  icicles(2, 6, 19.5, 0.42, 1); icicles(2, 6, 20.95, 0.2, 2, 0.22); icicles(1, 6, 12.7, 0.3, 3, 0.26);
   // (the fire out in the lower ward, at its brazier: town_grounds.ts)
   FIRES.push({ x: WARM.x, y: WARM.y, z: WARM.z, r: 0.17, h: 0.5, d: 0, lies: false });
   // THE RING'S LIGHT, round it, and out of the slab
