@@ -19,7 +19,7 @@ def bare(keep=()):
     for i, (x, y) in enumerate(BODIES):
         if i in keep: continue
         dx, dy = [(-96, 32), (-128, 32), (96, 48), (96, 32), (-96, -16), (-128, 32)][i]; yy, xx = np.mgrid[-26:28, -46:48]; e = np.hypot(xx / 46, yy / 26) + 0.1 * (nz(xx / 3, yy / 2, i) - 0.5); q = PAN[y - 26 + dy:y + 28 + dy, x - 46 + dx:x + 48 + dx]; o = PAN[y - 26:y + 28, x - 46:x + 48]; ring = (e > 0.95) & (e < 1.25); g = np.median(o[ring], 0) / np.maximum(1, np.median(q[ring], 0)); m = e < 1
-        p[y - 26:y + 28, x - 46:x + 48][m] = (q * np.clip(g, 0.7, 1.4))[m]
+        p[y - 26:y + 28, x - 46:x + 48][m] = (q * np.clip(g, 0.9, 1.05))[m]
     return p
 HERO = 'godot/assets/heroes/'; HJ = json.load(open(HERO + 'warrior.json')); HS = [Image.open(HERO + n).convert('RGBA') for n in HJ['sheets']]
 GL, GR, DL, DR, CL, CR, RUNR, BACK = 1924, 2176, 1100, 1140, 1210, 1166, 1386, 1756
@@ -91,7 +91,7 @@ class Scene:
         for i, j, cx, cy, e in p.cells(x, y, rx, ry):
             if e < 1.02 + 0.14 * (R.random() - 0.5): X, Y = p.P(cx, cy); d.polygon([(X, Y - 9), (X + 17, Y), (X, Y + 9), (X - 17, Y)], fill=255)
         m = np.asarray(m) > 0; X, Y = p.P(x, y); dn = np.zeros_like(m); dn[7:] = m[:-7]; wall = m & ~dn; far = np.hypot((p.xx - X) / rx, (p.yy - Y - 6) / ry); t = np.clip(1.1 - far, 0, 1)
-        q = np.floor(t * 5 + 0.5 * ((p.xx + p.yy) % 2)) / 5; c = np.array([20, 8, 30]) + q[..., None] * (np.array([70, 12, 44]) + glow * np.array(col) * 0.6); p.bg[m] = c[m]; p.bg[wall] = (np.array([70, 56, 92]) * (0.8 + 0.3 * nz(p.xx / 9, 0 * p.yy, 2)[..., None]))[wall]; p.pitm = m
+        q = np.floor(t * 4 + 0.5 * ((p.xx + p.yy) % 2) + 1.6 * (nz(p.xx / 13, p.yy / 5, 8) - 0.5)) / 4; c = np.array([20, 8, 30]) + q[..., None] * (np.array([64, 12, 44]) + 0.5 * glow * np.array(col) * 0.6); c = np.maximum(c, 6); p.bg[m] = c[m]; p.under = m; p.bg[wall] = (np.array([70, 56, 92]) * (0.8 + 0.3 * nz(p.xx / 9, 0 * p.yy, 2)[..., None]))[wall]; p.pitm = m
     # --- what stands and lies in it
     def lay(p, name, x, y, tone=None, a=1.0, d='op', sheet=None, crop=None):
         im = Image.open(f'{S}/{d}/{name}.png').convert('RGBA') if sheet is None else sheet; ax, ay = (700, 480) if d == 'op' else (450, 480); X, Y = p.P(x, y)
@@ -108,17 +108,17 @@ class Scene:
         if crop is not None: m &= crop(p.xx + p.x0, p.yy + p.y0)
         p.shad |= m
     def him(p, name, x, y, tone=None): p.shade(name, x, y); p.over.append((y, p.lay(name, x, y, tone, d='oa')))
-    def hero(p, i, x, y, flip=False, up=0):
+    def hero(p, i, x, y, flip=False, up=0, y_=None):
         f = HJ['frames'][i]; q = HJ['parts'][f[5]]; im = HS[f[0]].crop((f[1], f[2], f[1] + f[3], f[2] + f[4])); ax, ay = round(q['ax'] * 2), round(q['ay'] * 2)
         if flip: im = im.transpose(Image.FLIP_LEFT_RIGHT); ax = im.width - ax
         X, Y = p.P(x, y); t = Image.new('RGBA', (W, H)); t.paste(im, (int(X - ax), int(Y - ay - up))); a = np.asarray(t)[..., 3] > 60; ys, xs = np.nonzero(a); zz = np.maximum(0, Y - ys)
-        sx = np.clip((xs + zz * 0.62).astype(int), 0, W - 1); sy = np.clip((Y - zz * 0.24 + 0 * ys).astype(int), 0, H - 1); p.shad[sy, sx] = True; p.shad[np.clip(sy + 1, 0, H - 1), sx] = True; p.over.append((y, t)); p.light(x, y, 60, 0.35, (90, 210, 235))
+        sx = np.clip((xs + zz * 0.62).astype(int), 0, W - 1); sy = np.clip((Y - zz * 0.24 + 0 * ys).astype(int), 0, H - 1); p.shad[sy, sx] = True; p.shad[np.clip(sy + 1, 0, H - 1), sx] = True; p.over.append((y_ or y, t)); p.light(x, y, 60, 0.35, (90, 210, 235))
     def put(p, y, t): p.over.append((y, t))
     def draw(p, y, f): t = Image.new('RGBA', (W, H)); f(ImageDraw.Draw(t)); p.over.append((y, t))
     # --- dust, stones thrown, sparks
-    def dust(p, x, y, rx, ry, seed=0, k=1.0):
+    def dust(p, x, y, rx, ry, seed=0, k=1.0, y_=None):
         X, Y = p.P(x, y); d = np.hypot((p.xx - X) / rx, (p.yy - Y) / ry); v = 0.6 * nz(p.xx / 11, p.yy / 4, seed) + 0.4 * nz(p.xx / 4, p.yy / 2, seed + 1); f = (1 - np.abs(d - 0.75) * 1.9) * 0.8 + (v - 0.62) * 1.0
-        a = np.zeros((H, W, 4), np.uint8); a[f > 0.12] = (112, 96, 124, int(70 * k)); a[f > 0.4] = (150, 132, 152, int(110 * k)); p.over.append((y + 2, Image.fromarray(a)))
+        a = np.zeros((H, W, 4), np.uint8); a[f > 0.12] = (112, 96, 124, int(46 * k)); a[f > 0.4] = (150, 132, 152, int(78 * k)); p.over.append((y_ or y + 2, Image.fromarray(a)))
     def bits(p, x, y, n, r, up, col=STONE, y_=None, big=4):
         def f(d):
             X, Y = p.P(x, y)
@@ -143,15 +143,18 @@ class Scene:
         """Fire streaming out of an open end: one torn sheet, its tongues running forward and falling."""
         def f(d):
             X, Y = p.P(x, y); R = random.Random(seed); c, s = math.cos(way), math.sin(way)
-            for k, col in ((1.0, 1), (0.82, 2), (0.6, 3), (0.34, 4)):
-                a, b = [], []
-                for i in range(15):
-                    u = i / 14; q = L * u * k; fall = 0.55 * L * (u * k) ** 2.2; r = w * k * (1 - u) ** 0.55 * (0.8 + 0.45 * abs(math.sin(i * 1.7 + seed))) ; cx, cy = X + c * q, Y + s * q + fall; a.append((cx - s * r, cy + c * r)); b.append((cx + s * r * 0.9, cy - c * r * 0.9))
-                d.polygon(a + b[::-1], fill=FIRE[col] + (255,))
+            # (four tongues of it, no two of a length, each torn along its edges; they part as they fall)
+            T = [(0.0, 1.0, 1.0), (0.26, 0.74, 0.6), (-0.24, 0.62, 0.55), (0.5, 0.5, 0.42)]
+            for k, col in ((1.0, 1), (0.8, 2), (0.56, 3), (0.3, 4)):
+                for n, (da, l, fat) in enumerate(T):
+                    a, b, c2, s2 = [], [], math.cos(way + da * 0.8), math.sin(way + da * 0.8)
+                    for i in range(19):
+                        u = i / 18; q = L * l * u * (0.45 + 0.55 * k); fall = 0.62 * L * l * (u * (0.45 + 0.55 * k)) ** 2.1; r = w * fat * k * (1 - u) ** 0.7 * (0.55 + 0.75 * nz(i, n, seed)) * (1 + 0.4 * math.sin(u * 9 + n)); cx, cy = X + c2 * q + 2.5 * math.sin(u * 11 + n * 2), Y + s2 * q + fall + da * w * 0.7 * (1 - u); a.append((cx - s2 * r, cy + c2 * r)); b.append((cx + s2 * r, cy - c2 * r))
+                    d.polygon(a + b[::-1], fill=FIRE[col] + (255,))
             for _ in range(26): u = R.random(); q = L * (0.4 + u); d.line([(X + c * q + R.uniform(-9, 9), Y + s * q + 0.55 * L * u ** 2 + R.uniform(-8, 14)), (X + c * (q + 5) + 0, Y + s * (q + 5) + 0.55 * L * u ** 2 + 6)], fill=FIRE[R.choice([2, 3, 4])] + (255,), width=R.choice([1, 2]))
         p.draw(y_ or y + 90, f)
     def done(p):
-        b = p.bg * np.where(p.shad, 0.5, 1)[..., None]; b = b * (1 + p.gain) + p.gain * 16 * np.where(p.shad, 0.6, 1)[..., None]; b = np.where(b > 150, 150 + 90 * (1 - np.exp(-(b - 150) / 110)), b)
+        u = getattr(p, 'under', None); p.gain = p.gain if u is None else np.where(u[..., None], np.minimum(p.gain, 0.7), p.gain); b = p.bg * np.where(p.shad, 0.5, 1)[..., None]; b = b * (1 + p.gain) + p.gain * 16 * np.where(p.shad, 0.6, 1)[..., None]; b = np.where(b > 150, 150 + 90 * (1 - np.exp(-(b - 150) / 110)), b)
         o = Image.fromarray(np.clip(b, 0, 255).astype(np.uint8)).convert('RGBA')
         for _, t in sorted(p.over, key=lambda v: v[0]):
             if t is None: continue
@@ -165,7 +168,7 @@ SC = {}
 def scene(name, text, zoom):
     def f(g): SC[name] = (text, zoom, g); return g
     return f
-A1 = bare(keep=(1, 2, 3, 4, 5))
+A1 = bare(keep=(1, 3, 4, 5))
 # --- ONE ARM -------------------------------------------------------------------------------------------------------------------------------------------
 CX, CY = 900, 505
 def one(name, side, x, y, hero, **k):
@@ -174,23 +177,23 @@ scene('stand', 'He stands: on two feet and the great hand, leaning away from its
 # (he comes on: each moment where he then is)
 WX, WY = 830, 440
 for i, (t, h) in enumerate([('The knuckles go down ahead of him, and he leans on them.', 0), ('He swings himself past them. Both feet are off the floor; the arm carries him.', 0), ('Down on both feet, wide, knees bent. The arm is behind him now.', 0), ('Hip and shoulder wrench it off the floor, and it nearly pulls him over: the staff holds.', 0), ('It swings round to the front. He hangs back from it on the staff and one foot.', 0)], 1):
-    scene(f'walk{i}', t, None)((lambda i: lambda: one(f'walk{i}', 'toward', WX, WY, (GL, 1010, 590)).done())(i))
+    scene(f'walk{i}', t, (WX + [30, 60, 40, 40, 60][i - 1], WY + [0, 25, 55, 60, 60][i - 1]))((lambda i: lambda: one(f'walk{i}', 'toward', WX, WY, (GL, 1010, 590)).done())(i))
 BX, BY = 800, 500
 def b1(): return one('blow1', 'side', BX, BY, (GL, 968, 508)).done()
 def b2(): p = one('blow2', 'side', BX, BY, (GL, 968, 508)); return p.done()
 def b3(): p = one('blow3', 'side', BX, BY, (RUNR, 1005, 545), lx=60); return p.done()
 def b4():
-    p = one('blow4', 'side', BX, BY, (CL, BX + 188, BY + 62), lx=80); hx, hy = BX + 172, BY + 2
+    p = one('blow4', 'side', BX, BY, (CL, BX + 222, BY + 56), lx=80); hx, hy = BX + 172, BY + 2
     for cy, t in p.heave(hx, hy, 62, 30, lambda d, a, r: None if d < 0.35 or d > 1.15 or r() < 0.3 else (4 + 9 * r() * (1.3 - d), 7 * math.cos(a) * r(), 6 * r() * math.sin(a))): p.put(cy - 30, t)
-    p.dust(hx + 20, hy - 34, 96, 26, 3, 0.7); p.bits(hx + 14, hy, 16, 80, 46); p.cut(hx + 8, hy + 24, 34, 2.4); p.sparks(hx - 6, hy + 8, 16, 26); return p.done()
-for n, t, f in [('blow1', 'He turns right away, low. The hand lies behind him; he is about to throw himself round.', b1), ('blow2', 'Round: it climbs behind him, and bends him back like a bow.', b2), ('blow3', 'Over the top it takes him off his feet.', b3), ('blow4', 'Down flat. It has flung him after it: stretched out behind his own hand. Now cut it.', b4)]: scene(n, t, (BX + 60, BY - 40))(f)
+    p.dust(hx + 20, hy - 34, 96, 26, 3, 0.7); p.bits(hx + 14, hy, 16, 80, 46); p.cut(hx + 24, hy + 20, 34, 2.4); p.sparks(hx + 12, hy + 6, 16, 26); return p.done()
+for n, t, f in [('blow1', 'He turns right away, low. The hand lies behind him; he is about to throw himself round.', b1), ('blow2', 'Round: it climbs behind him, and bends him back like a bow.', b2), ('blow3', 'Over the top it takes him off his feet.', b3), ('blow4', 'Down flat. It has flung him after it: stretched out behind his own hand. Now cut it.', b4)]: scene(n, t, (BX + 60, BY + {'blow1': -20, 'blow2': -80, 'blow3': -70, 'blow4': 10}[n], {'blow2': 290, 'blow3': 280}.get(n, 220)))(f)
 # --- ONE HAND LEFT ------------------------------------------------------------------------------------------------------------------------------------
 A2 = bare(); UX, UY = 780, 440
 def c(i, dust=None):
-    p = one(f'crutch{i}', 'front', UX, UY, (GL, 1040, 575), hall=A2, l=1.05)
+    p = one(f'crutch{i}', 'toward', UX, UY, (GL, 990, 600), hall=A2, l=1.05)
     if dust: p.dust(*dust, 40, 12, 3, 0.7)
     return p.done()
-for i, t in enumerate(['His last great hand is a crutch. He crouches on it; the staff and his feet hold the empty side.', 'The elbow opens, and up he goes.', 'He swings through past the hand, legs first.', 'Down on his feet and the staff, and he wobbles. The arm is still behind him.'], 1): scene(f'crutch{i}', t, None)((lambda i: lambda: c(i))(i))
+for i, t in enumerate(['His last great hand is a crutch. He crouches on it; the staff and his feet hold the empty side.', 'The elbow opens, and up he goes.', 'He swings through past the hand, legs first.', 'Down on his feet and the staff, and he wobbles. The arm is still behind him.'], 1): scene(f'crutch{i}', t, (UX + 20, UY + [0, -10, 30, 60][i - 1], 270))((lambda i: lambda: c(i))(i))
 LX, LY = 760, 480
 def l(i):
     p = one(f'leap{i}', 'side', LX, LY, (GL, 1055, 520) if i < 3 else (RUNR, 1080, 560) if i == 3 else (CL, LX + 286, LY + 74), hall=A2, lx=[0, 30, 90, 120][i - 1], l=1.05)
@@ -200,7 +203,7 @@ def l(i):
         for cy, t in p.heave(hx, hy, 78, 38, lambda d, a, r: None if d < 0.3 or d > 1.2 or r() < 0.25 else (5 + 12 * r() * (1.35 - d), 8 * math.cos(a) * r(), 7 * r() * math.sin(a))): p.put(cy - 40, t)
         p.dust(hx + 24, hy - 40, 124, 32, 3, 0.7); p.bits(hx + 16, hy, 24, 100, 62); p.cut(hx + 14, hy + 30, 34, 2.4); p.sparks(hx, hy + 12, 16, 26)
     return p.done()
-for i, t in enumerate(['Its blow is a leap. First right down on it, the elbow high.', 'The arm throws him up: it is still straight under him.', 'Over: the whole man in the air behind the hand. Its shade lies where it will land.', 'Down flat, and he after it. This is the moment to strike.'], 1): scene(f'leap{i}', t, (LX + 100, LY - 60))((lambda i: lambda: l(i))(i))
+for i, t in enumerate(['Its blow is a leap. First right down on it, the elbow high.', 'The arm throws him up: it is still straight under him.', 'Over: the whole man in the air behind the hand. Its shade lies where it will land.', 'Down flat, and he after it. This is the moment to strike.'], 1): scene(f'leap{i}', t, (LX + [30, 40, 120, 170][i - 1], LY + [-30, -110, -70, 0][i - 1], [230, 330, 340, 230][i - 1]))((lambda i: lambda: l(i))(i))
 
 # --- THE HEART IN THE OPEN ----------------------------------------------------------------------------------------------------------------------------
 HX, HY = 905, 520; ROSE = (255, 96, 88); GOLD = (255, 150, 90); PRX, PRY = 80, 42
@@ -232,8 +235,8 @@ def rise1():
     for cy, t in L: p.put(cy, t)
     p.dust(HX, HY + 6, 128, 56, 5, 0.6); p.bits(HX, HY - 20, 18, 100, 50); p.hero(GL, HX + 190, HY + 70); return p.done()
 def rise2():
-    p = hall3(dusk=0.45); p.pit(HX, HY + 6, PRX, PRY, glow=1.3); p.light(HX, HY, 230, 1.4, ROSE); heart(p, 'heart_full', 78, (0.6, 0.5, 0.66)); rim(p, 1.5, up=13)
-    p.dust(HX, HY + 34, 170, 52, 6, 0.55); p.bits(HX, HY - 50, 30, 130, 90, big=6); p.hero(GL, HX + 200, HY + 74); return p.done()
+    p = hall3(dusk=0.45); p.pit(HX, HY + 6, PRX, PRY, glow=1.3); p.light(HX, HY, 230, 1.4, ROSE); heart(p, 'heart_full', 78, (0.6, 0.5, 0.66), shade=False); rim(p, 1.5, up=13)
+    p.dust(HX, HY + 20, 190, 70, 6, 0.6, y_=HY - 60); p.bits(HX, HY - 50, 30, 130, 90, big=6); p.hero(GL, HX + 200, HY + 74); return p.done()
 def rise3():
     p = hall3(dusk=0.15); base(p, 'floor_first', 1.4, (0.64, 0.55, 0.66), crop=lambda X, Y: np.hypot(X - HX, (Y - HY) * 2) < 420 + 40 * nz(X / 9, Y / 5, 2)); p.light(HX, HY, 760, 1.35, ROSE, steps=8); p.light(HX, HY, 260, 1.3, GOLD); heart(p, 'heart_clench', -4, (1.12, 1.05, 1.0)); rim(p)
     for w in WAYS[:4]:
@@ -258,10 +261,10 @@ def out():
 def rear():
     p = hall3((HX - 130, HY - 40)); base(p, 'floor_loose', 0.8); A, B = REAR['foot'], REAR['to']
     # (its shade lies on the floor first, along the line where it will come down)
-    n = 16; [p.dark(HX + A[0] + (B[0] - A[0]) * i / n, HY + A[1] + (B[1] - A[1]) * i / n, 32, 16, 0.17) for i in range(3, n + 1)]
+    n = 16; [p.dark(HX + A[0] + (B[0] - A[0]) * i / n, HY + A[1] + (B[1] - A[1]) * i / n, 34, 17, 0.24) for i in range(3, n + 1)]
     p.light(HX, HY, 320, 1.2, ROSE); heart(p, 'heart_full'); rim(p); x, y = HX + A[0], HY + A[1]; torn(p)
     for cy, t in p.heave(x, y, 46, 24, lambda d, a, r: None if d > 1.3 or r() < 0.15 else (4 + 12 * (1.3 - d), -10 * math.cos(a) * r(), -8 * math.sin(a) * r())): p.put(cy if cy < y else cy + 30, t)
-    p.put(y + 8, p.lay('reared', HX, HY)); e = REAR['end']; p.pour(HX + e[0], HY + e[1], math.pi + 0.35, 112, 18, y_=y + 9); p.light(HX + e[0] - 60, y + 50, 200, 1.2, GOLD); p.bits(x, y - 20, 14, 60, 80, y_=y + 30); p.hero(CL, HX + B[0] + 74, HY + B[1] + 52); return p.done()
+    p.put(y + 8, p.lay('reared', HX, HY)); e = REAR['end']; p.pour(HX + e[0], HY + e[1], math.pi + 0.35, 112, 18, y_=y + 9); p.light(HX + e[0] - 60, y + 50, 200, 1.2, GOLD); p.bits(x, y + 6, 14, 70, 26, y_=y - 2); p.hero(CL, HX + B[0] + 74, HY + B[1] + 52); return p.done()
 def torn(p):
     '''The bed it lay in, open.'''
     w = WAYS[0]
@@ -274,20 +277,40 @@ def down():
     p.shade('felled', HX, HY, 'op'); p.put(HY + 66, p.lay('felled', HX, HY)); e = REAR['down']
     for i in range(1, 6):
         x, y = HX + A[0] + (B[0] - A[0]) * i / 5, HY + A[1] + (B[1] - A[1]) * i / 5
-        for cy, t in p.heave(x, y, 44, 22, lambda d, a, r: None if d < 0.95 or d > 1.45 or r() < 0.5 else (3 + 9 * r(), 7 * math.cos(a) * r(), 6 * math.sin(a) * r()), 0.4): p.put(HY + 65 if cy < y else HY + 67, t)
+        for cy, t in p.heave(x, y, 44, 22, lambda d, a, r: None if d < 1.1 or d > 1.5 or r() < 0.72 else (3 + 9 * r(), 7 * math.cos(a) * r(), 6 * math.sin(a) * r()), 0.4): p.put(HY + 65 if cy < y else HY + 67, t)
     p.pour(HX + e[0], HY + e[1], math.pi - 0.5, 46, 11, y_=HY + 130); p.light(HX + e[0], HY + e[1], 130, 1.4, GOLD); x, y = HX + 250, HY - 22; p.him('doubled_14_toward', x, y); p.light(x, y, 110, 0.9, RED)
-    p.hero(CL, HX + 34, HY + 84); p.cut(HX + 8, HY + 40, 40, 2.2, HY + 190); p.sparks(HX - 8, HY + 30, 34, 40, y_=HY + 200); return p.done()
+    p.hero(CL, HX + 6, HY + 104, y_=HY + 180); p.cut(HX - 26, HY + 62, 40, 2.2, HY + 190); p.sparks(HX - 34, HY + 44, 34, 40, y_=HY + 200); return p.done()
 def last1():
     p = hall3(dusk=1.0); base(p, 'floor_still', 0.05); p.light(HX, HY, 210, 0.35, (210, 120, 150)); heart(p, 'heart_still', 0, (0.82, 0.78, 0.86)); rim(p); x, y = HX - 190, HY + 60; p.him('end14_frontL', x, y); skull(p, x, y, 1.0); p.hero(CL, HX - 60, HY + 100); return p.done()
 def last2():
     p = hall3(dusk=1.0); base(p, 'floor_grey', 0.0); p.light(HX, HY, 190, 0.5, (170, 150, 200)); p.shade('heart_sack', HX, HY + 6, 'op'); p.put(HY + 1, p.lay('heart_sack', HX, HY + 14)); rim(p, 0.9); x, y = HX - 190, HY + 60; p.him('end52_frontL', x, y); skull(p, x, y, 1.1); p.hero(GL, HX - 60, HY + 110); return p.done()
 for n, t, f in [('heart1', 'His heart has gone down into the floor. One beat, deep under the stone, and the paving heaves.', rise1), ('heart2', 'It breaks up through the middle of the hall, dark and wet.', rise2), ('heart3', 'It is out, and beats. The light of it runs over the whole hall.', rise3),
     ('rest', 'The heart, three times your height. Five vessels run from it to his dead along the walls. Everything between is open floor.', rest), ('beat', 'The beat: the hall goes dark, the light runs out along the vessels, and the floor leaps where it passes. Stand between them.', beat), ('out', 'He swims in the vessels, and comes up out of one.', out),
-    ('rear', 'A vessel tears loose and rears up. Its shade lies where it will come down.', rear), ('down', 'Down, and stuck. It has dragged the heart over to you: strike it, and he doubles over wherever he is.', down), ('last1', 'The one beat that does not come.', last1), ('last2', 'The heart sinks into itself, grey, an empty sack. His dead come for him, and his staff is left standing.', last2)]: scene(n, t, (HX, HY - 60))(f)
+    ('rear', 'A vessel tears loose and rears up. Its shade lies where it will come down.', rear), ('down', 'Down, and stuck. It has dragged the heart over to you: strike it, and he doubles over wherever he is.', down), ('last1', 'The one beat that does not come.', last1), ('last2', 'The heart sinks into itself, grey, an empty sack. His dead come for him, and his staff is left standing.', last2)]: scene(n, t, {'heart1': (HX - 60, HY - 20, 230), 'beat': (HX + 95, HY, 330), 'rear': (HX - 185, HY - 60, 340), 'down': (HX - 60, HY - 20, 340), 'out': (HX - 90, HY - 40, 340), 'last1': (HX - 70, HY - 20, 320), 'last2': (HX - 70, HY + 10, 250)}.get(n, (HX + 40, HY - 50, 320)))(f)
 
+PAGES = [('1_he_stands_and_walks', 'ONE GREAT ARM: HE STANDS, AND HE WALKS', ['stand'] + [f'walk{i}' for i in range(1, 6)]), ('2_his_everyday_blow', 'ONE GREAT ARM: HIS EVERYDAY BLOW', [f'blow{i}' for i in range(1, 5)]),
+    ('3_on_one_hand', 'ACT TWO, ONE HAND GONE: THE ARM IS HIS CRUTCH', [f'crutch{i}' for i in range(1, 5)]), ('4_the_leap', 'ACT TWO, ONE HAND GONE: ITS BLOW IS A LEAP', [f'leap{i}' for i in range(1, 5)]),
+    ('5_the_heart_comes_up', 'THE LAST ACT: THE HEART IN THE OPEN', ['heart1', 'heart2', 'heart3', 'rest']), ('6_the_heart_is_fought', 'THE LAST ACT: ITS MOVES', ['beat', 'out', 'rear', 'down']), ('7_the_last_beat', 'THE LAST ACT: THE LAST BEAT', ['last1', 'last2'])]
+FN = lambda n: ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', n)
+BG, INK = (236, 235, 240), (30, 24, 44)
+def page(name, title, L, pics):
+    rows = [(n, max(H, SC[n][1][2] * 3 if len(SC[n][1]) > 2 else 660)) for n in L]; im = Image.new('RGB', (2 * W + 60, 84 + sum(h + 66 for _, h in rows)), BG); d = ImageDraw.Draw(im); d.text((20, 18), title, INK, FN(38)); y = 84
+    for k, (n, h) in enumerate(rows, 1):
+        d.text((20, y + 8), f'{k}  {SC[n][0]}', INK, FN(27)); q, P = pics[n]; im.paste(q, (20, y + 48)); z = SC[n][1]; w, hh = W // 3, h // 3
+        x0 = int(min(max(0, z[0] - P[0] - w // 2), W - w)); y0 = int(min(max(0, z[1] - P[1] - hh // 2), H - hh)); im.paste(q.crop((x0, y0, x0 + w, y0 + hh)).resize((w * 3, hh * 3), 0), (W + 40, y + 48)); y += h + 66
+    im.save(f'{OUT}/{name}.jpg', quality=92, subsampling=0)
 if __name__ == '__main__':
     import os
-    os.makedirs(OUT, exist_ok=True)
+    os.makedirs(OUT, exist_ok=True); origin = {}; old = Scene.done
+    def done(p): origin['at'] = (p.x0, p.y0); return old(p)
+    Scene.done = done; pics = {}
     for n, (text, zoom, g) in SC.items():
         if ONLY and n not in ONLY: continue
-        g().save(f'{OUT}/{n}.png')
+        q = g(); pics[n] = (q, origin['at'])
+        if ONLY: q.save(f'{OUT}/{n}.png')
+    if not ONLY:
+        for a in PAGES: page(*a, pics)
+        # (all of it at one look, small)
+        L = [n for a in PAGES for n in a[2]]; w, h, c = 633, 292, 4; im = Image.new('RGB', (c * (w + 8) + 8, ((len(L) + c - 1) // c) * (h + 8) + 8), BG)
+        for i, n in enumerate(L): im.paste(pics[n][0].resize((w, h), Image.BOX), (8 + i % c * (w + 8), 8 + i // c * (h + 8)))
+        im.save(f'{OUT}/all_small.jpg', quality=90)

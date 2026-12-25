@@ -31,15 +31,20 @@ put('floor_grey', (b) => openFloor(b, openStuffs(b, 0.9), null, { flat: 1 }));
 put('floor_first', (b) => openFloor(b, openStuffs(b), 0.16));
 put('floor_still', (b) => openFloor(b, openStuffs(b, 0.45), null, { flat: 0.4 }));
 { // (where they run, and where the torn one stands and lies, in the picture's dots from the heart's place: for whoever lays the picture together)
-  const st = stage(EIGHT_VIEW.toward, 0, 0, C), at = (p: V3): number[] => (st.at as unknown as (p: V3) => number[])(p).slice(0, 2).map((v) => Math.round(v * 10) / 10), b = new Solid7(), m = openStuffs(b), A = ru(-3.5, -1.3), B = ru(-8.2, -6.6);
+  const st = stage(EIGHT_VIEW.toward, 0, 0, C), at = (p: V3): number[] => (st.at as unknown as (p: V3) => number[])(p).slice(0, 2).map((v) => Math.round(v * 10) / 10), b = new Solid7(), m = openStuffs(b), A = ru(-5.0, -1.8), B = ru(-9.0, -6.8);
   writeFileSync(`${out}/ways.json`, JSON.stringify(WAYS.map((w) => wayOf(w).map(at)))); writeFileSync(`${out}/rear.json`, JSON.stringify({ foot: at(A), to: at(B), end: at(reared(b, m, A, B, 0, 225, 20).end), lies: at(ru(-2.5, -1.6)), falls: at(ru(-7.9, -7.0)), down: at(reared(b, m, ru(-2.5, -1.6), ru(-7.9, -7.0), 1, 205, 20).end) }));
 }
 put('floor_loose', (b) => openFloor(b, openStuffs(b), null, { skip: 0 }));
-put('reared', (b) => { reared(b, openStuffs(b), ru(-3.5, -1.3), ru(-8.2, -6.6), 0, 225, 20); });
+put('reared', (b) => { reared(b, openStuffs(b), ru(-5.0, -1.8), ru(-9.0, -6.8), 0, 225, 20); });
 put('felled', (b) => { reared(b, openStuffs(b), ru(-2.5, -1.6), ru(-7.9, -7.0), 1, 205, 20); });
 // (it leans, dragged toward the eye and to the left; and at the end it sinks into itself, an empty sack)
 const lean = (a: number, y0: number, x0: number) => ([x, y, z]: V3): V3 => { const c = Math.cos(a), q = Math.sin(a), Y = y * c - (z - 10) * q; return [x + x0 + z * 0.12, Y + y0, y * q * 0.8 + (z - 10) * c + 10]; };
 put('heart_pulled', (b) => H(b, 0.8, 0, 0.5), HEART_LIGHT, lean(0.36, -44, 24));
-const sack = ([x, y, z]: V3): V3 => { const h = Math.max(0, z) / 190, w = 1 + 0.5 * Math.max(0, 1 - h) ** 1.5 - 0.1 * h, a = Math.atan2(y, x), fold = 1 + 0.07 * Math.sin(a * 5 + h * 5) * (1 - h); return [x * w * fold + 22 * h * h, y * w * fold + 62 * h * h, Math.max(0, z * (0.6 - 0.3 * h * h) - 14 * h * h)]; };
+const sack = ([x, y, z]: V3): V3 => {
+  // (its body: broad, low, in folds; its great vessels fallen over to the side as they were, not pressed flat)
+  const h = Math.min(1, Math.max(0, z) / 118), w = 1 + 0.42 * (1 - h) ** 1.5, a = Math.atan2(y, x), fold = 1 + 0.06 * Math.sin(a * 5 + h * 4) * (1 - h), Z0 = 118 * 0.6, up = z - 118;
+  if (up <= 0) return [x * w * fold + 6 * h, y * w * fold + 10 * h * h, Math.max(0, z) * 0.6];
+  const g = 1.25 * Math.min(1, up / 30), Y = y + 10 - 20, c = Math.cos(g), q = Math.sin(g); return [x + 6 + up * 0.25, 20 + Y * (0.35 + 0.65 * c) + up * q * 0.95, Math.max(3, Z0 + up * c * 0.8 - (Y > 0 ? Y * q * 0.55 : Y * q * 0.12) - 12 * q)];
+};
 put('heart_sack', (b) => heart(b, heartStuffs(b), [0, 0, STANDS + 8], GREAT, 0.2, 0, 0), [-0.5, 0.75, 0.62], sack, 0.72);
 put('heart_still', (b) => H(b, 1.2, 0, 0.1), HEART_LIGHT, undefined, 0.35);
