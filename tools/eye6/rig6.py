@@ -98,9 +98,10 @@ class Pose:
         for j,t in enumerate(TEETH):
             m=D['i']==j; i,e=t['i'],t['e']; c=q.morph(i,t['c'][None])[0]; o=v[m]-t['c']; k=1-float(sm(6,30,q.open[i]))
             if k>0:      # (shut they lie over the seam, on the front of the other half, those of the two halves between each other)
-                d0=t['d']; d1=np.array([-1.,.55*np.sin(j*2.4),.16*e]); d1/=np.linalg.norm(d1); d2=d0*(1-k)+d1*k; d2/=np.linalg.norm(d2); ax_=np.cross(d0,d2); sn=np.linalg.norm(ax_); an=np.arctan2(sn,d0@d2)
+                d0=t['d']; d1=np.array([-1.,.50*np.sin(j*2.4),(.36 if t['l']>60 else .46)*e]); d1/=np.linalg.norm(d1); d2=d0*(1-k)+d1*k; d2/=np.linalg.norm(d2); ax_=np.cross(d0,d2); sn=np.linalg.norm(ax_); an=np.arctan2(sn,d0@d2)
                 if sn>1e-6: ax_/=sn; o=o*np.cos(an)+np.cross(np.broadcast_to(ax_,o.shape),o)*np.sin(an)+ax_*(o@ax_)[:,None]*(1-np.cos(an))
-                o=o*(1+(.10 if t['l']>60 else -.1)*k)*(1 if e>0 else 1-.75*k); c=c+np.array([(16 if t['l']>60 else 4)*k,0,e*(30 if t['l']>60 else 22)*k])
+                o=o*(1+(.10 if t['l']>60 else -.1)*k)*(1 if e>0 else 1-.75*k); c=c+np.array([(4 if e>0 else 0)*k,0,e*13*k])
+            if q.world(i,c)[2]<.22: o=o*0.          # (what grows under the water is not seen: no tooth without its gum)
             out[m]=q.world(i,c+o)
         return out
     def drips(q,D):
