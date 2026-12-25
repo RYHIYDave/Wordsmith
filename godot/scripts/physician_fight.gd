@@ -52,32 +52,41 @@ static func ink(juice: String) -> String:
 	return "res://assets/monsters/%s_ink%s.png" % [DRAWN, "" if juice == "" else "_" + juice]
 
 
-## HIS COLOURS LOOKED UP, AND THE LAMP ON HIM: one warm edge on his hat, his beak and his shoulders, on the side the lamp hangs (`way`, from him to it),
-## `lamp` strong; under `foot` less `high` (screen up from his floor point) none.
+## HIS COLOURS LOOKED UP, AND THE TWO LIGHTS ON HIM: what is in his glass; and the lamp: a warm edge on his hat, his beak and his shoulders, on the side it
+## hangs (`way`, from him to it), `lamp` strong; under `foot` less `high` (screen up from his floor point) none. No line is drawn round him.
 const LIT := """
 uniform sampler2D ink : filter_nearest, repeat_disable;
 uniform vec2 way = vec2(0.7, -0.7);
 uniform float lamp = 0.0;
 uniform float foot = 0.0;
 uniform float high = 44.0;
-uniform float cold = 0.85;
+// (what is in his glass: where it is, how far it reaches; its colour; how strong)
+uniform vec3 glass = vec3(0.0, 0.0, 1.0);
+uniform vec3 glass_hot = vec3(0.75, 0.9, 0.51);
+uniform float glass_k = 0.0;
 bool none(sampler2D t, vec2 at) { return texelFetch(ink, ivec2(int(texture(t, at).r * 255.0 + 0.5), 0), 0).a < 0.5; }
 void fragment() {
 	if (cut_off(world)) {
 		discard;
 	}
 	vec4 c = texelFetch(ink, ivec2(int(texture(TEXTURE, UV).r * 255.0 + 0.5), 0), 0);
-	c.rgb = min(c.rgb * 1.16 + 0.015, vec3(1.0));
+	c.rgb = min(c.rgb * 1.08 + 0.01, vec3(1.0));
+	// WHAT IS IN THE GLASS ON HIM: his near side, his beak, the brim: strongest close by, and along every edge that is turned to it; none on what is far or
+	// turned away; in five hard steps
+	if (glass_k > 0.0 && c.a > 0.5) {
+		vec2 g = glass.xy - world;
+		float r = length(g) / glass.z;
+		vec2 d = normalize(g + vec2(0.01)) * TEXTURE_PIXEL_SIZE;
+		float e = none(TEXTURE, UV + d * 1.4) ? 1.0 : (none(TEXTURE, UV + d * 3.2) ? 0.7 : 0.0);
+		float f = clamp(1.1 - r, 0.0, 1.0) * 0.55 + e * clamp(1.5 - r, 0.0, 1.0) * 0.8;
+		f = min(0.9, floor(f * 5.0) / 5.0 * glass_k) * step(0.2, r);
+		c.rgb = c.rgb * (1.0 - 0.6 * f) + f * glass_hot * (0.12 + 0.8 * max(c.r, max(c.g, c.b)));
+	}
+	// (the lamp over him: only what is turned up to it)
 	if (lamp > 0.0 && c.a > 0.5 && world.y < foot - high) {
 		vec2 d = way * TEXTURE_PIXEL_SIZE;
-		float k = none(TEXTURE, UV + d * 1.2) ? 0.95 : (none(TEXTURE, UV + d * 2.4) ? 0.85 : (none(TEXTURE, UV + d * 3.6) ? 0.45 : 0.0));
-		c.rgb = mix(c.rgb, k > 0.9 ? vec3(1.0, 0.72, 0.34) : vec3(1.0, 0.86, 0.55), k * lamp);
-	}
-	// (and one cold edge of his own on the other side, wherever he stands: the light of the glass)
-	if (cold > 0.0 && c.a > 0.5) {
-		vec2 e = vec2(-sign(way.x + 0.001) * 0.92, -0.38) * TEXTURE_PIXEL_SIZE;
-		float k = none(TEXTURE, UV + e * 1.2) ? 1.0 : (none(TEXTURE, UV + e * 2.4) ? 0.6 : 0.0);
-		c.rgb = mix(c.rgb, vec3(0.56, 0.78, 0.94), k * cold);
+		float k = none(TEXTURE, UV + d * 1.2) ? 0.7 : (none(TEXTURE, UV + d * 2.4) ? 0.45 : 0.0);
+		c.rgb = mix(c.rgb, vec3(1.0, 0.8, 0.5) * (0.35 + 0.65 * max(c.r, max(c.g, c.b))), k * lamp);
 	}
 	c.rgb *= mix(vec3(1.0), 1.0 / max(tint.rgb, vec3(0.3)), 0.6);
 	c *= tint;

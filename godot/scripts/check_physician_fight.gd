@@ -3,6 +3,8 @@
 ##   `--what=fight`  a whole fight, the Warrior of floor 14's test hero, by a player who finds each clever answer once (`--secs=`, `--life=` his life's share as
 ##                 it begins, `--seed=`, `--soundlog=<json>`: sfx_log.gd); filmed with --write-movie (tools/physician_fight_film.sh)
 ##   `--what=hall`   his theatre with nobody in it, by the lamp's light, in his dark, and once the lamp is out
+##   `--what=page`   the moments of his drawn page (docs/audit/2026-12-23/physician-fight/fight_drawn.png), staged as they stand there, nothing on the glass
+##                 (`--barefilm=1`): <shots>/<moment>.png, and every blow at half its warning, <shots>/sign_<move>.png; `--pose=look,rap` some alone
 ##   `--what=alone`  his own pictures by themselves, clear round them, in the colours of the game's list (tools/physician_line_up.py)
 ##   `--what=burn`   burning, poisoned, chilled
 extends RefCounted
@@ -31,6 +33,8 @@ func run(main, hero, d: String) -> void:
 	M.loot.meld_taught = true
 	M.loot.points = 0
 	h.walked = 9999.0
+	if M._arg("cls") != "" and M._arg("what") != "fight":
+		M.set_class(M._arg("cls"), true)
 	seed(int(M._arg("seed")) if M._arg("seed") != "" else 4)
 	await M.go_to("floor14", "down")
 	await M._wait(1.0)
@@ -62,6 +66,8 @@ func run(main, hero, d: String) -> void:
 			await _alone()
 		"hall":
 			await _empty()
+		"page":
+			await _page()
 		_:
 			await _poses()
 	print("PHFIGHT done")
@@ -231,6 +237,211 @@ func _poses() -> void:
 			await M.get_tree().process_frame
 			t2 += M.get_process_delta_time()
 		await _snap("die_%d" % roundi(T * 10))
+
+
+# --- his page, moment by moment ---------------------------------------------------------------------------------------------------------------
+
+## So many seconds of the game: the hero where he is put, looking at him; nothing of his begins by itself.
+func _still(secs: float, off := Vector2.INF) -> void:
+	var t := 0.0
+	while t < secs:
+		if off != Vector2.INF:
+			h.world = boss.world + off
+			h._place()
+			h._turn((boss.world - h.world).normalized())
+		_quiet()
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+
+
+## His move `i` begun with the hero at `off`, a picture at each of `at` ([seconds into it, name]); left when it is over.
+func _staged(i: int, off: Vector2, at: Array, strikes := []) -> void:
+	h.world = boss.world + off
+	h._place()
+	h.held = 0.0
+	h.life = h.max_life
+	boss.face = off.normalized()
+	boss.h2.act = null
+	boss.h2.start_act(boss, F.ACTS, i, h)
+	var n := 0
+	var t := 0.0
+	while boss.h2.act != null and n < at.size() and t < 7.0:
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+		boss._cd = 99.0
+		h._turn((boss.world - h.world).normalized())
+		if not strikes.is_empty() and t > float(strikes[0]):
+			h.auto_attack = true
+		if boss.h2.act != null and float(boss.h2.act["t"]) >= float(at[n][0]):
+			await _snap(at[n][1])
+			n += 1
+	h.auto_attack = false
+
+
+func _dosed(c: String) -> void:
+	boss.h2.act = null
+	boss.h2.dose = c
+	boss.h2.juice = c
+	boss.h2.dose_t = 0.0
+	boss.h2._dart = {}
+	boss.h2._still = 0.0
+
+
+func _fresh() -> void:
+	boss.h2.act = null
+	boss.h2.dose = ""
+	boss.h2.juice = ""
+	boss.h2._dart = {}
+	boss.life = boss.max_life
+	boss.world = boss.h2.hall.home
+	boss.h2.hall.needle_at = Vector2.INF
+	h.held = 0.0
+	boss._set_list("idle", true)
+
+
+func _page() -> void:
+	var R := Vector2(1, -1).normalized()
+	var hall = boss.h2.hall
+	var one: PackedStringArray = M._arg("pose").split(",", false)
+	var asked := func(k: String) -> bool: return one.is_empty() or k in one
+	h.unhurt = true
+	for i in 3:
+		h.loadout.front[i] = []
+	M.loot.derive()
+	if M._touch != null:
+		M._touch.set_process(false)
+	_fresh()
+	await _still(2.4, R * 2.5)
+	if asked.call("look"):
+		await _snap("look")
+		boss.face = R
+	if asked.call("rap"):
+		_fresh()
+		await _still(0.4, R * 2.45)
+		await _staged(0, R * 2.45, [[0.5, "sign_rap"], [0.7, "rap_up"], [1.03, "rap_down"], [1.12, "rap_down2"]])
+	if asked.call("lens"):
+		# (the hero to his left, the ward's row behind the hero)
+		_fresh()
+		var off := Vector2(-4.4, 0.35)
+		await _still(1.2, off)
+		await _staged(3, off, [[1.0, "sign_lens"], [1.7, "lens"], [2.3, "lens2"]])
+		await _still(0.6, Vector2(37.5, 177.5) + Vector2(1.6, 1.0) - boss.world)
+		await _snap("lens_heart")
+	if asked.call("red"):
+		_fresh()
+		hall.lens_off(99.0)
+		boss.h2.last_colour = "green"
+		await _still(0.6, -R * 2.6)
+		await _staged(2, -R * 2.6, [[0.95, "red_fills"], [1.5, "red"]])
+		_dosed("red")
+		await _still(0.9, R * 2.6)
+		await _staged(1, R * 2.6, [[0.38, "sign_club"], [0.6, "club_up"], [0.79, "club_down"], [0.95, "club_down2"]])
+	if asked.call("green"):
+		_fresh()
+		_dosed("green")
+		await _still(0.05, R * 4.2)
+		var got := 0
+		var t := 0.0
+		while got < 2 and t < 4.0:
+			await M.get_tree().process_frame
+			t += M.get_process_delta_time()
+			var r = boss.h2
+			r.dose_t = 0.1
+			if got == 0 and t > 0.7 and r._dart.is_empty() and r._still > float(F.DART["crouch"]) * 0.5:
+				await _snap("sign_dart")
+				got = 1
+			elif got == 1 and not r._dart.is_empty() and float(r._dart["gone"]) > 2.2:
+				await _snap("green")
+				got = 2
+	if asked.call("blue"):
+		_fresh()
+		_dosed("blue")
+		await _still(0.9, -R * 1.45)
+		var t2 := 0.0
+		while t2 < 0.62:
+			boss.h2.dose_t = 0.5
+			h.auto_attack = true
+			await M.get_tree().process_frame
+			t2 += M.get_process_delta_time()
+			if t2 > 0.3 and t2 < 0.34:
+				await _snap("blue")
+		await _snap("blue2")
+		h.auto_attack = false
+	if asked.call("leeches") or asked.call("bed") or asked.call("end"):
+		_fresh()
+		boss.h2.half = true
+		hall.darken()
+		await _still(1.9, R * 3.4)
+	if asked.call("leeches"):
+		await _still(0.5, R * 3.4)
+		await _staged(4, R * 3.4, [[0.6, "jar"], [0.92, "leeches_fly"]])
+		h.unhurt = false
+		var t3 := 0.0
+		var seen := false
+		while t3 < 6.0 and not seen:
+			_quiet()
+			h.world = boss.world + R * 3.6
+			h._place()
+			await M.get_tree().process_frame
+			t3 += M.get_process_delta_time()
+			var out := 0
+			for q in hall._leeches:
+				if q["do"] == "home" and float(q["t"]) > 0.8:
+					out += 1
+				# (each keeps its place in the row: they are let go one after another)
+				if q["do"] == "crawl" and q.has("way"):
+					q["do"] = "home"
+			if out >= 3:
+				seen = true
+				await _snap("leeches")
+		h.unhurt = true
+		for q in hall._leeches:
+			q["n"].queue_free()
+		hall._leeches = []
+	if asked.call("bed"):
+		_fresh()
+		var off2 := R * 5.0
+		h.world = boss.world + off2
+		h._place()
+		boss.h2.start_act(boss, F.ACTS, 5, h)
+		var said := ""
+		var t4 := 0.0
+		while boss.h2.act != null and t4 < 12.0:
+			await M.get_tree().process_frame
+			t4 += M.get_process_delta_time()
+			boss._cd = 99.0
+			if boss.h2.act == null:
+				break
+			var ph: String = boss.h2.act["ph"]
+			var pt: float = boss.h2.act["pt"]
+			for q in [["aim", 0.4, "sign_bed"], ["run", 0.22, "bed_run"], ["carry", 0.7, "bed_carry"], ["op", 0.45, "op_up"], ["op", 0.96, "op_down"], ["op", 1.3, "op"]]:
+				if ph == q[0] and pt >= float(q[1]) and not said.contains(q[2] + ";"):
+					said += q[2] + ";"
+					await _snap(q[2])
+					if q[2] == "bed_carry":
+						# (off in time: he works on over an empty bed)
+						h.auto_roll = h.world + R
+			if ph == "op":
+				var b: Vector2 = hall.beds[3]["at"]
+				h.world = boss.world - boss.face * 1.35 + boss.face.orthogonal() * 0.35
+				h._place()
+				h._turn((boss.world - h.world).normalized())
+				h.auto_attack = pt > 0.9
+				if b == Vector2.INF:
+					break
+		h.auto_attack = false
+	if asked.call("end"):
+		_fresh()
+		await _still(0.6, -R * 2.6 + Vector2(0.5, 0.5))
+		M._speech = null
+		boss.h2._freed = 2
+		boss.hurt(1e9)
+		var t5 := 0.0
+		for q in [[0.75, "end_held"], [1.4, "end_held2"], [2.1, "end_pulled"], [3.3, "end_bed"], [4.3, "end_sheet"], [6.2, "end_day"], [8.0, "end_day2"]]:
+			while t5 < float(q[0]):
+				await M.get_tree().process_frame
+				t5 += M.get_process_delta_time()
+			await _snap(q[1])
 
 
 # --- a whole fight ---------------------------------------------------------------------------------------------------------------------------

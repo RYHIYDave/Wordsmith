@@ -187,11 +187,8 @@ func _run_rat(m, dt: float, dist: float, hero) -> void:
 		if _still < float(DART["crouch"]):
 			return
 		_dart_heard = false
-		# (where the hero will be, not where he stood)
-		var at: Vector2 = hero.world + _hero_going(hero) * minf(0.4, dist / float(PACE["green"]))
-		var way: Vector2 = at - m.world
-		way = way.normalized() if way.length() > 0.05 else m.face
-		_dart = {"way": way, "far": minf(9.0, m.world.distance_to(at) + float(DART["past"])), "gone": 0.0, "hit": false}
+		var way := dart_way(m, hero)
+		_dart = {"way": way, "far": dart_far(m, hero), "gone": 0.0, "hit": false}
 		m.face = way
 		_count("dart")
 		return
@@ -207,6 +204,20 @@ func _run_rat(m, dt: float, dist: float, hero) -> void:
 	if float(_dart["gone"]) >= float(_dart["far"]) or m.world.distance_to(was) < step * 0.2:
 		_dart = {}
 		_still = float(DART["crouch"]) - float(DART["rest"])
+
+
+## Where he would be gone to this moment: where the hero will be, not where he stood; and how far. (And told before he goes: ph_hall.gd `_signs`)
+func dart_at(m, hero) -> Vector2:
+	return hero.world + _hero_going(hero) * minf(0.4, m.world.distance_to(hero.world) / float(PACE["green"]))
+
+
+func dart_way(m, hero) -> Vector2:
+	var way: Vector2 = dart_at(m, hero) - m.world
+	return way.normalized() if way.length() > 0.05 else m.face
+
+
+func dart_far(m, hero) -> float:
+	return minf(9.0, m.world.distance_to(dart_at(m, hero)) + float(DART["past"]))
 
 
 var _dart_show := false

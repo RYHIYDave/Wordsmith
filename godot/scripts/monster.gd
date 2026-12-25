@@ -3492,7 +3492,7 @@ func _draw() -> void:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	# (a boss's life over him for a while after he is struck; any other's is drawn over the dark as the game draws it: _Over)
 	_bar_drawn = false
-	if _bar <= 0.0 or dead or not boss:
+	if _bar <= 0.0 or dead or not boss or preload("res://scripts/bare_film.gd").ON:
 		return
 	var w := 80.0
 	draw_rect(Rect2(-w / 2 - 1, top - 1, w + 2, 6), Color(0.04, 0.04, 0.1, 0.85))
@@ -3676,7 +3676,7 @@ func _crest() -> bool:
 ##   THE RUNE OF THE WORD IT CARRIES, over an elite's or a boss's head: each word's stone on a dark square, a line of its
 ##     colour under it, bobbing; what you see is what its death will leave on the floor.
 func _draw_over(c: CanvasItem) -> void:
-	if not _shows_over():
+	if not _shows_over() or preload("res://scripts/bare_film.gd").ON:
 		return
 	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
 	var lift := _lift / 2.0

@@ -81,10 +81,10 @@ export function bed(b: Solid7, c: V3, q: Bed): void {
     const g = (m: number, s: number): number => Math.exp(-(((x - m) / s) ** 2));
     const body = q.sheet === 'made' || q.sheet === 'flat' ? 0 : 9 * Math.max(g(-26, 7) * 1.05, g(-14, 12) * 0.6, g(4, 12) * 0.85, g(16, 8) * 0.95);
     const w = Math.max(0, 1 - Math.abs(v / 0.62) ** 2.6), head = 0;
-    return Math.max(body * w, head) + 0.9 * (hash(Math.round(x / 3), Math.round(v * 5), 9) - 0.5);
+    return Math.max(body * w, head) + 0.55 * Math.sin(x * 0.33 + v * 2.2) * Math.sin(x * 0.11 + 1.3);
   };
   const rows = Array.from({ length: N }, (_, i) => { const x = x0 + (x1 - x0) * (i / (N - 1)); return Array.from({ length: M }, (_, j) => { const v = (j / (M - 1)) * 2 - 1, a = Math.abs(v), side = a > 0.74; const y = Math.sign(v) * (side ? W + 1.2 + 0.8 * Math.sin(i * 1.7) : (a / 0.74) * W); const z = side ? T + 1 - ((a - 0.74) / 0.26) * (13 + 3 * Math.sin(i * 0.9 + (v > 0 ? 2 : 0))) : T + 2 + over(x, a / 0.74); return P(x, y, z); }); });
-  b.loft('Bsheet', lin, rows, { open: true, dk: (i, j) => (hash(i >> 1, j, 6) - 0.5) * 0.16 });
+  b.loft('Bsheet', lin, rows, { open: true, dk: (i, j) => (j <= 1 || j >= M - 2 ? 0.09 * Math.sin(i * 1.7 + (j > 6 ? 2 : 0)) : 0.03 * Math.sin(i * 0.9 + j * 0.5)) });
   const lea = b.stuff({ ramp: ramp7('#180c1e', '#2e1826', '#4c2a30', '#70443c', '#986850', '#c89a74', '#f2d8ac'), gain: 1.2, lift: 0 });
   if (q.straps) for (const x of [-14, 4]) { const pt = (v: number): V3 => P(x, v * W * 1.09, T + 3.2 + over(x, v)); const vs = q.cut ? [-1, -0.7, -0.45] : [-1, -0.6, -0.3, 0, 0.3, 0.6, 1]; b.loft(`Bstrap${x}`, lea, vs.map((v) => [add(pt(v), [-2, 0, 0]), add(pt(v), [2, 0, 0])]), { open: true, back: lea }); }
 }

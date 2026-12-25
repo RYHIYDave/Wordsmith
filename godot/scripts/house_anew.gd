@@ -70,18 +70,50 @@ int wet_dot(int n, vec2 f, float z) {
 	}
 	return n;
 }
-// (HIS FIGHT, the ward gone dark: what is lit by itself, the panes behind his jars, the glass, the lamps, goes on burning; what the street lamp's light lies
-// on goes down by half; round his own lamp it is as it was, and a little warmer)
-uniform float low = 0.0;
-uniform vec3 pool = vec3(0.0, 0.0, 1.0);
+// HIS FIGHT'S OWN LIGHT, as his page has it (act2/ph_hall.gd tells it each frame; `on` 0: nothing of this): every dot of the hall is as bright as the ward is
+// (`amb`), and brighter by what falls on it: the lamp's pool, what is in his glass, the cone of his lens. Light only ever makes the hall's own boards
+// brighter, in hard steps, over their joints; nothing is laid over them. What is lit by itself (his jars, the panes, the lamps) burns on in the dark.
+uniform float on = 0.0;
+uniform vec3 amb = vec3(1.0);
+uniform vec4 pool = vec4(0.0, 0.0, 1.0, 0.0);
+uniform vec4 glass = vec4(0.0, 0.0, 1.0, 0.0);
+uniform vec3 glass_deep = vec3(0.0);
+uniform vec3 glass_hot = vec3(0.0);
+// (his lens: from where, which way, how far, on the floor in tiles; how strong and how wide)
+uniform vec4 cone = vec4(0.0, 0.0, 0.0, 1.0);
+uniform vec2 cone2 = vec2(0.0, 0.2);
+float g1(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 vec3 dusked(int n, vec3 c, vec2 w) {
-	if (low > 0.0 && n < rows.y) {
-		float q = length((w - pool.xy) * vec2(1.0, 1.9)) / pool.z;
-		// (no rim: it goes down in steps that lie raggedly over each other)
-		vec2 g = floor(w / 4.0);
-		float in_ = floor(smoothstep(0.42, 1.08, q + (fract(sin(dot(g, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.2) * 7.0 + 0.5) / 7.0;
-		bool lit = n > 0 && n < rows.x && ((n - 1) / 9) % 3 == 2;
-		c = mix(c, c * mix(vec3(1.0, 0.96, 0.86), lit ? vec3(0.62, 0.58, 0.72) : vec3(0.46, 0.48, 0.74), in_), low);
+	if (on > 0.0) {
+		vec2 g = floor(w / 2.0);
+		// (its edge ragged: long flat splinters of it, as light lies on boards)
+		float rag = 0.13 * (g1(floor(w / vec2(9.0, 3.0))) - 0.5) + 0.1 * (g1(floor(w / vec2(26.0, 9.0)) + 7.0) - 0.5);
+		vec3 l = amb;
+		if (n >= rows.y || n < 1) l = mix(vec3(1.0), amb, 0.25);
+		float q = length((w - pool.xy) * vec2(1.0, 2.0)) / pool.z + rag;
+		l += clamp(floor((1.06 - q) * 5.4), 0.0, 5.0) / 5.0 * pool.w * vec3(1.85, 1.57, 1.02);
+		if (glass.w > 0.0) {
+			vec2 d = (w - glass.xy) * vec2(1.0, 2.0) / glass.z;
+			float r = length(d);
+			// (between the bars of its cage it goes out in blades)
+			float an = atan(d.y, d.x) / 6.2831853 * 23.0 + 40.0 + 0.7 * g1(floor(w / vec2(17.0, 5.0)));
+			float v = clamp(1.32 / (1.0 + 3.6 * r * r) - 0.17, 0.0, 1.0) * mix(0.74, 1.0, step(0.36, g1(vec2(floor(an), 17.0))));
+			v = floor(v * 7.0 + g1(g + 3.0) * 0.9) / 7.0 * glass.w;
+			l += v * mix(glass_deep, glass_hot, min(v, 1.0)) * 2.3;
+		}
+		vec3 more = vec3(0.0);
+		if (cone2.x > 0.0) {
+			vec2 f = vec2(w.y / 16.0 + w.x / 32.0, w.y / 16.0 - w.x / 32.0) * 0.5 - cone.xy;
+			float far = length(f), a = atan(f.y, f.x) - cone.z;
+			a = (a - 6.2831853 * floor(a / 6.2831853 + 0.5)) / cone2.y;
+			float blade = step(0.32, g1(vec2(floor((a + 3.0) * 7.0), 21.0)));
+			float in_ = step(abs(a), 1.0) * step(far, cone.w - 0.5 * g1(vec2(floor(a * 9.0), 4.0))) * (0.45 + 0.55 * blade) * cone2.x;
+			l += in_ * vec3(1.42, 1.18, 0.86);
+			more = in_ * vec3(0.12, 0.1, 0.07);
+		}
+		vec3 b = c * l + more;
+		// (never burnt out: over the middle it goes up ever more slowly)
+		c = mix(c, mix(b, 0.51 + 0.44 * (1.0 - exp(-(b - 0.51) / 0.51)), step(0.51, b)), on);
 	}
 	if (dusk <= 0.0) return c;
 	float r = length((w - lamp.xy) * vec2(1.0, 2.0)) / lamp.z;
@@ -505,11 +537,56 @@ func _draw_bulb() -> void:
 			n.draw_rect(Rect2(o + Vector2(-w + 4, y), Vector2(3, 2)), Color(0.93, 0.97, 1.0, a))
 
 
-## HIS FIGHT (act2/ph_hall.gd): the ward so dark (0 to 1), his lamp's light round `at`, so wide.
-func ward_dark(k: float, at: Vector2, wide: float) -> void:
+## HIS FIGHT (act2/ph_hall.gd): the hall's light as it is now. `L`: {on, amb: Color, pool: Vector4 (where, how wide, how strong), glass: Vector4,
+## deep, hot: Color, cone: Vector4 (tiles: where; which way; how far), cone2: Vector2 (how strong, how wide)}. {}: the hall as it always is.
+var _fight := {}
+func fight_light(L: Dictionary) -> void:
+	if L.is_empty() and _fight.is_empty():
+		return
+	_fight = L
 	for m in _mats:
-		m.set_shader_parameter("low", k)
-		m.set_shader_parameter("pool", Vector3(at.x, at.y, wide))
+		m.set_shader_parameter("on", float(L.get("on", 0.0)))
+		if L.is_empty():
+			continue
+		m.set_shader_parameter("amb", Vector3(L["amb"].r, L["amb"].g, L["amb"].b))
+		m.set_shader_parameter("pool", L["pool"])
+		m.set_shader_parameter("glass", L["glass"])
+		m.set_shader_parameter("glass_deep", Vector3(L["deep"].r, L["deep"].g, L["deep"].b))
+		m.set_shader_parameter("glass_hot", Vector3(L["hot"].r, L["hot"].g, L["hot"].b))
+		m.set_shader_parameter("cone", L["cone"])
+		m.set_shader_parameter("cone2", L["cone2"])
+
+
+## The same light on whoever stands at `at` (dots): what his own colours are taken times.
+func light_on(at: Vector2, glass := true) -> Color:
+	if _fight.is_empty() or float(_fight["on"]) <= 0.0:
+		return Color.WHITE
+	var L: Dictionary = _fight
+	var P: Vector4 = L["pool"]
+	var c: Color = L["amb"]
+	# (nobody is as dark as the boards he stands on)
+	c = c.lerp(Color.WHITE, 0.42)
+	var q: float = ((at - Vector2(P.x, P.y)) * Vector2(1, 2)).length() / P.z
+	c += Color(1.0, 0.88, 0.66) * clampf((1.1 - q) * 1.3, 0.0, 1.0) * P.w * 0.5
+	var G: Vector4 = L["glass"]
+	if glass and G.w > 0.0:
+		var r: float = ((at - Vector2(G.x, G.y)) * Vector2(1, 2)).length() / G.z
+		c += (L["hot"] as Color) * clampf(1.32 / (1.0 + 3.6 * r * r) - 0.17, 0.0, 1.0) * G.w * 0.5
+	return Color(minf(c.r, 1.5), minf(c.g, 1.5), minf(c.b, 1.5), 1.0).lerp(Color.WHITE, 1.0 - float(L["on"]))
+
+
+func _light_one(m, dt: float, seen: Dictionary) -> void:
+	super(m, dt, seen)
+	if not _fight.is_empty() and m._sprite != null and m._sprite.visible and _lit.has(m.get_instance_id()):
+		var k := light_on(m.position, m != _boss)
+		var c: Color = _lit[m.get_instance_id()]
+		m._sprite.modulate = Color(c.r * k.r, c.g * k.g, c.b * k.b, m._sprite.modulate.a)
+
+
+## Three beds of the Theatre's row make way for his own three.
+func make_way(away: bool) -> void:
+	for i in 3:
+		_show("wardbed%d" % i, 1 if away else 0)
 
 
 # --- the dark of his entrance (boss_cines/physician.gd): everything but round his lamp ---

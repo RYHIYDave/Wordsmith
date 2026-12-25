@@ -1720,6 +1720,8 @@ func _word(at: Vector2, w: String, just_there := false) -> void:
 		if map == null or not map.walkable(floori(p.x), floori(p.y)):
 			p = at
 	p = _off_pits(p, at)
+	if preload("res://scripts/bare_film.gd").ON:
+		return
 	var n := _WordDrop.new()
 	n.sheet = sheet
 	n.src = pics["word:" + w]["rect"]
@@ -1756,6 +1758,8 @@ func _drop(kind: String, at: Vector2, pic: String, extra: Dictionary) -> void:
 		var it: Dictionary = for_him(extra["item"])
 		s.texture = _pic_tex(it["icon"])
 		s.offset = -pics[it["icon"]]["anchor"]
+	if preload("res://scripts/bare_film.gd").ON:
+		return
 		tag.text = it["kind"]
 		tag.color = RARITY_COLOR[int(it["rarity"])]
 		tag.z_index = 60

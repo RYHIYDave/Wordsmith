@@ -1890,7 +1890,7 @@ func _strike(i: int, from: Vector2, way: Vector2, frac: float, n := 0, echo := f
 				smashed(o, way)
 	_landed_on(i)
 	if front.has("power"):
-		sfx.play("power", -6.0)
+		sfx.play("power", -80.0 if preload("res://scripts/bare_film.gd").ON else -6.0)
 	else:
 		sfx.play("hit", -4.0)
 	if front.has("heavy"):
@@ -1918,7 +1918,7 @@ func _blast(i: int, at: Vector2, rad: float, frac: float, style: String, leaves:
 	var front: Array = loadout.wfronts(i)
 	_tell(_vast_edge(r, rad, {"t": "burst", "x": at.x, "y": at.y, "r": rad, "el": r["element"], "style": style, "words": front, "n": n, "echo": echo}))
 	if front.has("power"):
-		sfx.play("power", -4.0)
+		sfx.play("power", -80.0 if preload("res://scripts/bare_film.gd").ON else -4.0)
 	# (Heavy lands out to the blast's edge; a whirlwind's turns are too many for that, its stuns show it)
 	if front.has("heavy") and style != "whirl":
 		_tell({"t": "heavy", "x": at.x, "y": at.y, "r": rad, "big": true})
@@ -4414,7 +4414,7 @@ func _draw() -> void:
 	if max_barrier > 0.0 and barrier > max_life:
 		_barrier_glow(barrier / maxf(1.0, max_life))
 	# (put away in every boss's entrance: boss_cine.gd HERO_BAR_OFF)
-	if bar_off:
+	if bar_off or preload("res://scripts/bare_film.gd").ON:
 		return
 	var fighting: bool = monsters != null and monsters.nearest(world, 9.0) != null
 	if not fighting and life >= max_life - 0.01 and (max_barrier <= 0.0 or barrier >= max_barrier - 0.01):
