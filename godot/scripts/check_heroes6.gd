@@ -9,6 +9,7 @@
 ##   stills   what he does, for us: a sheet a hero
 ##   film     twenty seconds of him on a floor (--floor=1 to 5) among its own monsters: frames in <dir>/film/, thirty a second
 ##   talents  each talent of his tree alone: what its card says and what the game does
+##   hits     which of his pictures is shown as each blow does its harm, against the picture the blow is painted in (his bake's `hit`): within two of them
 ##   voices   each of the six in turn, his shout, his grunt, his line and his death asked for as the game asks (sfx.gd voice): which file was played, all of them his own
 ##   strength how strong he is, beside any other hero (check_heroes6_strength.gd)
 extends RefCounted
@@ -264,6 +265,51 @@ func _near(a: float, b: float, by := 0.14) -> bool:
 
 
 # --- the rules, each hero's ---
+
+func _hits() -> void:
+	await _at(M._arg("cls"))
+	for q in ["tap1", "tap2", "tap3", "hold_end", "big_go 1", "big_go 3"]:
+		if q in ["tap1", "hold_end", "big_go 1", "big_go 3"]:
+			await _fresh()
+		var name_: String = q.get_slice(" ", 0)
+		var far := 1.8 if name_ != "big_go" else (3.0 if q.ends_with("1") else 6.0)
+		var a = null
+		for m in M._monsters.list:
+			if is_instance_valid(m) and not m.dead and name_.begins_with("tap") and q != "tap1":
+				a = m
+		if a == null:
+			a = _foe(Vector2(far, 0))
+		var was: float = a.life
+		var said := {"got": ""}
+		var see := func() -> void:
+			if said["got"] == "" and is_instance_valid(a) and a.life < was - 0.5 and (name_ != "big_go" or was - a.life > 0.0):
+				if name_ == "big_go" and str(K._shown[0]) != "big_go" and str(K._shown[0]) != "big_end":
+					was = a.life
+					return
+				said["got"] = "%s %d" % [K._shown[0], K._shown[1]]
+		if name_.begins_with("tap"):
+			while K.swing_t > 0.0 or not K.windup.is_empty() or not K.attack.is_empty():
+				await M.get_tree().process_frame
+			await _press(0, a.world)
+			h.auto_attack = false
+			await _go(0.55, see)
+		elif name_ == "hold_end":
+			K.hold_auto = true
+			await _press(1, a.world)
+			h.auto_whirl = false
+			await _go(0.7)
+			was = a.life
+			K.hold_auto = false
+			await _go(0.6, see)
+		else:
+			K.hold_for = 0.85 if q.ends_with("1") else 2.45
+			await _press(2, a.world)
+			await _go(K.hold_for + 1.4, see)
+		var L: Dictionary = h.art.lists[name_]
+		var want := roundi(float(L["hit"]) * float(L["fps"]))
+		var got: String = said["got"]
+		_line(got.get_slice(" ", 0) == name_ and absi(int(got.get_slice(" ", 1)) - want) <= 2, "%s: the harm is done in picture %s, the blow is painted in %d" % [q, got, want])
+
 
 func _rules() -> void:
 	var c := str(M._arg("cls"))

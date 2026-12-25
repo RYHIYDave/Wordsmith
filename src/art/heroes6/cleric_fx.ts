@@ -1,7 +1,8 @@
 // WHAT THE CLERIC'S IRON LEAVES IN THE AIR AND ON THE FLOOR, of one hand with her (cleric_anew.ts): flat torn pieces, a few tones, no soft edges.
 //   THE TRAIL  a sail of fire along the way the iron ran (from its places, two hundred and more a second): white and broad at the iron, its outer edge torn into
 //           tongues, gone in a quarter of a second; after it smoke, in rags
-//   WARD    a tall pane of pale light standing before her open hand; every blow it takes stays in it as a crack full of light; at last it goes to splinters
+//   THE SHIELD  the pane itself is part of her picture (cleric_anew.ts `pane`); here is what leaves it: the torn sheet of light it flings as she shoves it, and
+//           the great pieces it goes to when the ward is let go
 //   JUDGEMENT  where the iron comes down: the floor breaks up, and a wall of fire walks on from it along the aim
 // Everything is painted in her light's own colours (cyan); `COALS` of cleric_anew.ts has the other elements'. Points are the figure's own (x the way she
 // faces, y to her left, z up), seen through her side's stage.
@@ -11,8 +12,8 @@ import { add, len, lerp3, mul, sub } from '../skeleton';
 import type { V3 } from '../skeleton';
 import type { RGB } from '../anew_solid';
 import { ramp7 } from '../anew_solid';
-import { COALS } from './cleric_anew';
-import type { Element } from './cleric_anew';
+import { COALS, PANE7, paneAt } from './cleric_anew';
+import type { Element, Pose } from './cleric_anew';
 import { FR, poseOf } from './cleric_moves';
 import type { Move } from './cleric_moves';
 
@@ -131,6 +132,7 @@ export function smoke(m: Move, t: number, st: Stage, W: number, H: number, o: { 
     for (const [src, dst, d] of [[lb, back, 1], [lf, front, 0]] as const) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const j = (y * W + x) * 4; if (src.d[j + 3] && (o.path || d || (Math.hypot(x - ix, y - iy) >= 9.5 && Math.hypot((x - fx) * 0.9, y - fy) >= 10))) put(dst, x, y, [src.d[j], src.d[j + 1], src.d[j + 2]]); }
     return { back, front };
   }
+  const line1: number[] = [];
   for (let i = line3.length - 2; i >= 0; i--) {
     const A = line3[i + 1], B = line3[i], n = Math.max(1, Math.ceil(Math.hypot(A.x - B.x, A.y - B.y) * 1.7));
     if (B.a > FIRE || B.d > REACH) continue;
@@ -153,6 +155,12 @@ export function smoke(m: Move, t: number, st: Stage, W: number, H: number, o: { 
       }
     }
   }
+  // (no holes of one dot in it, where it runs round a tight bend)
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+    const q = y * W + x, n = [q - 1, q + 1, q - W, q + W].filter((k) => age[k] < 8);
+    if (age[q] > 8 && n.length > 2) { hot[q] = n.reduce((v, k) => v + hot[k], 0) / n.length; deep[q] = deep[n[0]]; line1.push(q); }
+  }
+  for (const q of line1) age[q] = 0;
   // (never over the iron itself, nor over her face)
   const now = poseOf(m, t), [ix, iy] = st.at(now.iron), [fx, fy] = st.at(now.s.head);
   const hidden = (x: number, y: number, d: number): boolean => !o.path && !d && (Math.hypot(x - ix, y - iy) < 10.5 || Math.hypot((x - fx) * 0.9, y - fy) < 9 + 3 * patch(x, y, 5, 5, 4));
@@ -195,49 +203,80 @@ export function coalsFlung(p: Px, m: Move, from: number, t: number, st: Stage, e
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
-/** THE WARD: `s` how much of it stands (0 to 1), `hits` how many blows it holds (each its own place on it). Square to the way she faces. */
-export const PANE = { x: 27, half: 17, foot: 2, waist: 40, top: 64 } as const;
-const OUT = [[-0.72, 0], [0.72, 0], [1, 0.2], [1, 0.66], [0, 1], [-1, 0.66], [-1, 0.2]] as const;
-export function ward(p: Px, st: Stage, s: number, hits: number, x0: number = PANE.x, el: Element = 'light', t = 0): void {
-  if (s <= 0) return;
-  const C = COALS[el], hi = PANE.foot + (PANE.top - PANE.foot) * s, P3 = (u: number, v: number, x = x0): V3 => [x - 2.5 * u * u, u * PANE.half, PANE.foot + (hi - PANE.foot) * v];
-  const at = (u: number, v: number, x = x0): [number, number] => { const q = st.at(P3(u, v, x)); return [q[0], q[1]]; };
-  const shape = OUT.map(([u, v]) => at(u, v));
-  const lit = new Px(p.w, p.h);
-  poly(lit, shape, C[3], 0.3);
-  // (blades of light in it, slanting, with dark between)
-  for (const [a, b, c, al] of [[-0.86, -0.5, 4, 0.5], [-0.36, -0.22, 5, 0.6], [0.1, 0.5, 4, 0.42], [0.62, 0.72, 5, 0.5]] as const) {
-    const clip = (u: number, v: number): [number, number] => at(clamp(u, -1, 1), v);
-    const tall = (u: number): number => 1 - 0.34 * Math.abs(clamp(u, -1, 1));
-    poly(lit, [clip(a - 0.12, 0.08), clip(b - 0.12, 0.08), clip(b + 0.18, tall(b + 0.18) - 0.05), clip(a + 0.18, tall(a + 0.18) - 0.05)], C[c], al);
+/** THE LIGHT THAT LEAVES THE SHIELD, `a` seconds after she has shoved it (`p`: she as it lands): the pane's own shape flung on before her as one torn sheet,
+ * white at its front, tattered behind. Grown to the ward it is as high as two of her, and the more it held (`hits`), the more of it there is and the further. */
+export function flung(o: Px, st: Stage, p: Pose, a: number, hits = 0): void {
+  const g = p.pane.grown, life = 0.16 + 0.2 * g + 0.012 * hits;
+  if (a < 0 || a > life) return;
+  const F = paneAt({ ...p, pane: { ...p.pane, s: 1 } }), C = PANE7, k = a / life, far = (30 + (70 + 12 * hits) * g) * (1 - (1 - k) ** 2) + 5, N = Math.round(F.half * 1.7), M = Math.round(F.tall * 1.4);
+  const rows: { z: number; a: [number, number]; b: [number, number]; t: number }[] = [];
+  for (let i = -N; i <= N; i++) for (let j = 0; j <= M; j++) {
+    const u = i / N, v = j / M, side = v < 0.4 ? 0.2 + 1.65 * v : v < 0.78 ? 0.86 + 0.37 * (v - 0.4) : 1 - 0.5 * (v - 0.78);
+    if (Math.abs(u) > side) continue;
+    const n = patch(i + 60, j + 40, 7 + 3 * g, 5 + 3 * g, 210), n2 = patch(i + 60, j + 40, 3, 2.5, 211), edge = Math.max(Math.abs(u) / side, Math.abs(v - 0.55) / 0.5);
+    if (n * 0.65 + n2 * 0.35 < 0.16 + 0.62 * k * (0.5 + 0.6 * edge)) continue;
+    const tail = (6 + 26 * n * n * (1 + 1.3 * g)) * (0.4 + 0.9 * k), wide = 1 + 0.35 * k, x = far - 9 * u * u * (1 + g) + 9 * (n - 0.5);
+    const A = F.at(u * wide, 0.02 + v * (1 + 0.08 * k), x), B = F.at(u * wide, 0.02 + v * (1 + 0.08 * k), Math.max(1, x - tail)), P = st.at(A), Q = st.at(B);
+    rows.push({ z: st.near(A), a: [P[0], P[1]], b: [Q[0], Q[1]], t: 6 - 2.6 * k - 1.4 * (1 - n) });
   }
-  // (every blow it has taken: a star of cracks, full of light)
-  for (let h = 0; h < hits; h++) {
-    const [u, v] = [[0.15, 0.55], [-0.5, 0.36], [0.55, 0.3], [-0.25, 0.75], [0.35, 0.8]][h % 5], a = at(u, v), n = 6;
-    for (let i = 0; i < n; i++) {
-      const g = (i / n) * 6.283 + h * 1.3 + 0.4 * h2(i, h), r = 0.2 + 0.26 * h2(i, h, 3), b = at(clamp(u + Math.cos(g) * r * 1.5, -0.97, 0.97), clamp(v + Math.sin(g) * r, 0.03, 0.97 - 0.34 * Math.abs(u + Math.cos(g) * r * 1.5))), e: [number, number] = [(a[0] + b[0]) / 2 + (h2(i, h, 4) - 0.5) * 5, (a[1] + b[1]) / 2 + (h2(i, h, 5) - 0.5) * 5];
-      line(lit, a, e, C[6], 2); line(lit, e, b, C[5], 1);
-    }
-    for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) if (x * x + y * y < 6) put(lit, Math.round(a[0]) + x, Math.round(a[1]) + y, C[6]);
-  }
-  shape.forEach((a, i) => { const b = shape[(i + 1) % shape.length]; line(lit, a, b, C[i > 2 && i < 5 ? 5 : 4], 2); });
-  for (let i = 0; i < p.w * p.h; i++) if (lit.d[i * 4 + 3]) put(p, i % p.w, Math.floor(i / p.w), [lit.d[i * 4], lit.d[i * 4 + 1], lit.d[i * 4 + 2]], lit.d[i * 4 + 3] / 255);
-  void t;
+  rows.sort((q, r) => q.z - r.z);
+  for (const r of rows) { const m: [number, number] = [(r.a[0] * 2 + r.b[0]) / 3, (r.a[1] * 2 + r.b[1]) / 3]; line(o, r.b, m, C[clamp(Math.round(r.t - 2), 3, 6)]); }
+  for (const r of rows) { const m: [number, number] = [(r.a[0] * 2 + r.b[0]) / 3, (r.a[1] * 2 + r.b[1]) / 3]; line(o, m, r.a, C[clamp(Math.round(r.t), 3, 6)]); }
 }
-/** ... and gone to splinters: `a` seconds since she shoved it out. They fly on before her in a widening fan, the more of them the more it held. */
-export function splinters(p: Px, st: Stage, a: number, hits: number, el: Element = 'light'): void {
-  if (a < 0 || a > 0.5) return;
-  const C = COALS[el], n = 26 + hits * 7;
-  for (let i = 0; i < n; i++) {
-    const r = (k: number): number => h2(i, k, 31), life = 0.26 + 0.24 * r(1);
-    if (a > life) continue;
-    const u = r(2) * 2 - 1, v = r(3), sp = 190 + 230 * r(4), go = sp * a * (1 - a * 0.8), wide = u * (PANE.half + go * 0.42);
-    const c: V3 = [PANE.x + go, wide, Math.max(1, 6 + v * 46 + (30 * (r(5) - 0.3)) * a - 110 * a * a)], L = (3 + 6 * r(6)) * (1 - 0.4 * (a / life)), g = r(7) * 6.28 + a * 14 * (r(8) - 0.5);
-    const [x, y] = st.at(c), d = (k: number, l: number): [number, number] => [x + Math.cos(g + k) * l, y + Math.sin(g + k) * l * 0.8];
-    const k = a / life, tone = k < 0.35 ? 6 : k < 0.7 ? 5 : 4;
-    poly(p, [d(0, L), d(2.3, L * 0.45), d(3.6, L * 0.6)], C[tone]);
-    poly(p, [d(0, L), d(3.6, L * 0.6), d(4.4, L * 0.3)], C[tone - 2]);
+/** THE WARD'S BURST, `a` seconds after it is let go: a wave of light with weight. Its front is the ward's own shape, bent forward in its middle, and of it only the LEADING EDGE is drawn: thin,
+ * bright, now broad now fine; behind the edge long streaks along its way, thinning out, and between them the room is seen. As high as `flung` and as far. */
+export function surge(o: Px, st: Stage, p: Pose, a: number, hits: number): void {
+  const life = 0.36 + 0.012 * hits;
+  if (a < 0 || a > life) return;
+  const F = paneAt({ ...p, pane: { ...p.pane, s: 1 } }), C = PANE7, k = a / life, far = (100 + 12 * hits) * (1 - (1 - k) ** 2) + 11, wide = 1 + 0.35 * k, bow = 13 + 21 * k, W = o.w, H = o.h;
+  const half = (v: number): number => (v < 0.4 ? 0.2 + 1.65 * v : v < 0.78 ? 0.86 + 0.37 * (v - 0.4) : 1 - 0.5 * (v - 0.78));
+  const place = (u: number, v: number, back = 0): [number, number] => {
+    const r = Math.min(1.3, (u / Math.max(0.2, half(v))) ** 2 * 0.55 + ((v - 0.52) / 0.5) ** 2 * (v < 0.52 ? 0.42 : 0.75)), x = far - bow * r + (7 + 9 * k) * (patch(u * 24 + 60, v * 60 + 40, 11, 8, 231) - 0.5) + 5 * (patch(u * 24 + 60, v * 60 + 40, 4, 3, 236) - 0.5);
+    const q = st.at(F.at(u * wide * 1.04, 0.01 + v * (1.05 + 0.13 * k), Math.max(1, x - back))); return [q[0], q[1]];
+  };
+  const f0 = st.at(F.at(0, 0.5, 0)), f1 = st.at(F.at(0, 0.5, 40)), fl = Math.hypot(f1[0] - f0[0], f1[1] - f0[1]) || 1, d: [number, number] = [(f1[0] - f0[0]) / fl, (f1[1] - f0[1]) / fl];
+  // (where its front covers the picture)
+  const on = new Uint8Array(W * H), N = 60, M = 110;
+  for (let j = 0; j <= M; j++) for (let i = -N; i <= N; i++) { const v = j / M, u = (i / N) * half(v), [x, y] = place(u, v); for (let e = 0; e < 2; e++) for (let g = 0; g < 2; g++) { const X = Math.round(x) + e, Y = Math.round(y) + g; if (X >= 0 && Y >= 0 && X < W && Y < H) on[Y * W + X] = 1; } }
+  const seen = (x: number, y: number): boolean => { const X = Math.round(x), Y = Math.round(y); return X >= 0 && Y >= 0 && X < W && Y < H && on[Y * W + X] === 1; };
+  // the streaks: torn out of the back of the crest, broad there and run out to nothing, in bunches with room between them; the longest behind its middle
+  const S = 30;
+  for (let n = 0; n < S; n++) {
+    if (h2(n, 1, 232) < 0.7 * k) continue;
+    const knot = Math.floor(n / 3), v = clamp(0.08 + 0.84 * ((knot + 0.15 + 0.7 * h2(knot, 2, 232)) / (S / 3)) + 0.07 * (h2(n, 7, 232) - 0.5), 0.04, 0.97), u = (h2(knot, 3, 232) * 1.5 - 0.75 + 0.3 * (h2(n, 8, 232) - 0.5)) * half(v);
+    const long = (8 + 74 * h2(n, 5, 232) ** 2 * (1 - 1.2 * Math.abs(v - 0.5))) * (0.5 + 0.8 * Math.min(1, k * 1.8)) * (k > 0.6 ? 1.6 - k : 1), w = (1 + 5 * h2(n, 6, 232) ** 1.5) * (1 - 0.55 * k);
+    const A = place(u, v, 1), M = place(u, v, long * 0.45), B = place(u, v, long), nx = -d[1], ny = d[0];
+    poly(o, [[A[0] + nx * w * 0.5, A[1] + ny * w * 0.5], [M[0] + nx * w * 0.3, M[1] + ny * w * 0.3], B, [M[0] - nx * w * 0.3, M[1] - ny * w * 0.3], [A[0] - nx * w * 0.5, A[1] - ny * w * 0.5]], C[4]);
+    line(o, B, M, C[3]); if (w > 2.4 && k < 0.6) line(o, M, A, C[5]);
   }
+  // the edge: heavy in its middle, fine toward its ends, its back torn
+  const mid = place(0, 0.5), top = place(0, 1), low = place(0, 0.02), tallest = Math.max(20, Math.hypot(top[0] - low[0], top[1] - low[1]) / 2);
+  for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
+    if (!on[Y * W + X]) continue;
+    const across = X * d[1] - Y * d[0], q = patch(across + 300, 40, 9, 9, 233) * 0.65 + patch(across + 300, 40, 3.5, 9, 234) * 0.35, from = Math.hypot(X - mid[0], Y - mid[1]) / tallest, body = clamp(1.15 - from * 1.15), thick = 1 + (2.5 + 21 * body * (0.25 + 1.5 * q * q)) * (1 - 0.78 * k);
+    let t = 0; while (t < 22 && seen(X + d[0] * (t + 1), Y + d[1] * (t + 1))) t++;
+    if (t > thick) continue;
+    // (late, it breaks up)
+    if (k > 0.45 && patch(across + 300, 77, 6, 9, 235) < (k - 0.45) * 1.25) continue;
+    put(o, X, Y, C[t < 1 + 2 * body ? (k < 0.75 ? 6 : 5) : t < thick * 0.62 ? 5 : 4]);
+  }
+}
+/** THE WARD LET GO: the pane itself broken into great pieces that fly out before her, turning, after the light. */
+export function splinters(o: Px, st: Stage, p: Pose, a: number, hits: number): void {
+  if (a < 0 || a > 0.5) return;
+  const F = paneAt({ ...p, pane: { ...p.pane, s: 1, grown: 1 } }), C = PANE7, NU = 4, NV = 7;
+  const list: { z: number; draw: () => void }[] = [];
+  const at = (i: number, j: number): [number, number] => [(-1 + (2 * (i + (i % NU ? 0.5 * (h2(i, j, 221) - 0.5) : 0))) / NU) * (j < 3 ? 0.3 + 0.25 * j : 1), (j + (j % NV ? 0.6 * (h2(i, j, 222) - 0.5) : 0)) / NV];
+  for (let i = 0; i < NU; i++) for (let j = 0; j < NV; j++) for (const half of [0, 1]) {
+    const q = half ? [at(i, j), at(i + 1, j + 1), at(i, j + 1)] : [at(i, j), at(i + 1, j), at(i + 1, j + 1)], r = (k: number): number => h2(i * 9 + j * 2 + half, k, 223), life = 0.3 + 0.2 * r(1), k = a / life;
+    if (k > 1) continue;
+    // (one in five is thrown out before the light)
+    const go = (170 + 170 * r(2) + 14 * hits) * a * (1 - 0.7 * a) + (r(9) < 0.22 ? (120 + 330 * r(10)) * a * (1 - 1.1 * a) : 0), c: [number, number] = [(q[0][0] + q[1][0] + q[2][0]) / 3, (q[0][1] + q[1][1] + q[2][1]) / 3], s = 1 - 0.55 * k * k, turn = a * 16 * (r(3) - 0.5), wide = 1 + go * 0.006;
+    const P = q.map(([u, v]) => { const du = (u - c[0]) * F.half * s, dv = (v - c[1]) * F.tall * s, x = du * Math.cos(turn) - dv * Math.sin(turn), y = du * Math.sin(turn) + dv * Math.cos(turn); const w = F.at((c[0] * wide * F.half + x) / F.half, 0, go + x * 0.5 * Math.sin(turn * 2)); return [w[0], w[1], Math.max(1, F.at(0, c[1])[2] * (1 + 0.2 * k) + y + 26 * a * (r(4) - 0.2) - 120 * a * a)] as V3; });
+    const S3 = P.map((w) => { const e = st.at(w); return [e[0], e[1]] as [number, number]; }), t = Math.floor(3 + 3 * r(5));
+    list.push({ z: st.near(P[0]), draw: () => { poly(o, S3, C[Math.max(2, t - (k > 0.6 ? 1 : 0))], 0.9 - 0.35 * k); line(o, S3[0], S3[1], C[6]); line(o, S3[1], S3[2], C[k < 0.5 ? 6 : 5]); line(o, S3[2], S3[0], C[4]); } });
+  }
+  list.sort((x, y) => x.z - y.z).forEach((l) => l.draw());
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
@@ -270,7 +309,7 @@ function sheet(p: Px, foot: (u: number) => readonly [number, number], hi: number
 }
 /** THE WALL OF FIRE by itself, its middle at `at`, `wide` to each side across the way she faces, at a share `hi` of its height; `f`: which picture of it. */
 export function wall(p: Px, st: Stage, at: V3, wide: number, hi: number, f: number, el: Element = 'light'): void {
-  const two = [[4, 112, 1, 1], [-7, 78, 0, 0.94]] as const, order = st.near([1, 0, 0]) > st.near([0, 0, 0]) ? [1, 0] : [0, 1];
+  const two = [[4, 132, 1, 1], [-7, 92, 0, 0.94]] as const, order = st.near([1, 0, 0]) > st.near([0, 0, 0]) ? [1, 0] : [0, 1];
   for (const i of order) { const [back, h, dim, w] = two[i]; sheet(p, (u) => { const r = st.at([at[0] + back - 13 * u * u, at[1] + u * wide * w, 0]); return [r[0], r[1]]; }, h * hi, COALS[el], f * 3 + back, dim); }
 }
 /** ICE: one slab broken up out of the floor at `c`, `h` high, `w` to each side, turned by `yaw`, leaning the way the blow walks. `s`: how much of it is out. */
@@ -348,27 +387,25 @@ export function ember(p: Px, x: number, y: number, size: number, f: number, dim:
 }
 /** JUDGEMENT on the floor, `a` seconds after the iron has come down at `at`: cracks and slabs, the burst, and the wall of fire going on along her aim.
  * `under`: what lies on the floor; `over`: what stands up from it. Lengths are hers; the wall goes 190 of them in 0.8 s. */
-export function judgement(under: Px, over: Px, st: Stage, at: V3, a: number, el: Element = 'light', what: 'all' | 'down' = 'all', kind: Element = el): void {
+export function judgement(under: Px, over: Px, st: Stage, at: V3, a: number, el: Element = 'light', what: 'all' | 'down' = 'all', kind: Element = el, stone = true): void {
   if (a < 0) return;
   const C = COALS[el], s2 = (q: V3): [number, number] => { const r = st.at(q); return [r[0], r[1]]; };
-  const DARK: RGB = [16, 14, 34], fade = clamp(1 - (a - 1.1) / 0.6), open = clamp(a / 0.09);
-  // the floor: a bed of black, cracks that run out from it with light in them, slabs that stand up round it
-  if (fade > 0) {
-    const bed = Array.from({ length: 13 }, (_, i) => { const g = (i / 13) * 6.283, r = (25 + 12 * h2(i, 1, 8)) * open; return s2([at[0] + Math.cos(g) * r, at[1] + Math.sin(g) * r, 0]); });
-    poly(under, bed, DARK, 0.62 * fade);
-    for (let i = 0; i < 9; i++) {
-      const g = (i / 9) * 6.283 + 0.3 * h2(i, 2, 8), L = (44 + 46 * h2(i, 3, 8)) * open * (Math.cos(g) > 0.3 && what === 'all' ? 1.5 : 1);
-      let q: V3 = [at[0], at[1], 0];
-      for (let k = 1; k <= 4; k++) { const w = g + (h2(i, k, 9) - 0.5) * 0.9, n: V3 = [q[0] + (Math.cos(w) * L) / 4, q[1] + (Math.sin(w) * L) / 4, 0], A = s2(q), B = s2(n); line(under, [A[0], A[1] + 1], [B[0], B[1] + 1], DARK, k < 3 ? 3 : 2, fade); if (a < 0.9 && k < 4) line(under, A, B, C[a < 0.2 ? 6 : a < 0.5 ? 4 : 3], k < 2 ? 2 : 1); q = n; }
-    }
-    // (slabs broken loose, tipped up toward the hole, each with its broken edge)
-    for (const i of [0, 1, 2, 3, 4, 5, 6, 7, 8].sort((a0, b0) => st.near([Math.cos(a0 * 0.698 + 0.2), Math.sin(a0 * 0.698 + 0.2), 0]) - st.near([Math.cos(b0 * 0.698 + 0.2), Math.sin(b0 * 0.698 + 0.2), 0]))) {
-      if (i === 4 || i === 7) continue;
-      const g = i * 0.698 + 0.55 * h2(i, 14, 8), r = 19 + 12 * h2(i, 4, 8), up = (4 + 13 * h2(i, 5, 8)) * clamp(a / 0.06) * (0.4 + 0.6 * fade), w = 0.14 + 0.24 * h2(i, 6, 8), deep = 6 + 13 * h2(i, 15, 8);
-      const b = (k: number, l: number, z: number): [number, number] => s2([at[0] + Math.cos(g + k) * l, at[1] + Math.sin(g + k) * l, z]);
-      const il = b(-w, r, up), ir = b(w * 0.7, r + 2, up * 0.8);
-      poly(over, [il, ir, b(w * 0.8, r + deep * 0.8, 0), b(0.05, r + deep, 0), b(-w * 0.7, r + deep * 0.7, 0)], SMOKE[i % 3 ? 3 : 4], fade);
-      poly(over, [il, ir, [ir[0], ir[1] + 4], [il[0], il[1] + 5]], SMOKE[1], fade);
+  const DARK: RGB = [16, 14, 34], fade = clamp(1 - (a - 0.8) / 0.5), open = clamp(a / 0.09);
+  // the floor: four great slabs of its paving broken loose and tipped up toward where the ball went in, each thick, its top in two dark tones along one break and
+  // its raised edge lit from below, over its own hole; no lines run out from them (thin black ones round the ball read as a spider's legs)
+  // (`stone` off, in the bake: the game breaks the floor's own stone there, attack_pile.gd broken)
+  if (stone && fade > 0) {
+    const four = [[0.75, 1], [2.4, 0.78], [3.7, 0.95], [5.5, 0.8]] as const, depth = (g: number): number => st.near([Math.cos(g), Math.sin(g), 0]);
+    const bed = Array.from({ length: 11 }, (_, i) => { const g = (i / 11) * 6.283, r = (24 + 9 * h2(i, 1, 8)) * open; return s2([at[0] + Math.cos(g) * r, at[1] + Math.sin(g) * r, 0]); });
+    poly(under, bed, DARK, 0.7 * fade);
+    if (a < 0.6) poly(under, bed.map(([x, y]) => { const m = s2([at[0], at[1], 0]); return [m[0] + (x - m[0]) * 0.55, m[1] + (y - m[1]) * 0.55] as [number, number]; }), C[a < 0.2 ? 5 : 2], a < 0.2 ? 0.9 : 0.6);
+    for (const [g, big] of [...four].sort((p, q) => depth(p[0]) - depth(q[0]))) {
+      const x: V3 = [Math.cos(g), Math.sin(g), 0], y: V3 = [-Math.sin(g), Math.cos(g), 0], up = (7 + 7 * big) * clamp(a / 0.07) * (0.35 + 0.65 * fade), wide = 13 * big, near = 11, far2 = 11 + 17 * big, thick = 5;
+      const q = (r: number, l: number, z: number): [number, number] => s2([at[0] + x[0] * r + y[0] * l, at[1] + x[1] * r + y[1] * l, z]), drop = (p: readonly [number, number]): [number, number] => [p[0], p[1] + thick];
+      const A = q(near, -wide * 0.8, up), B = q(near - 2, wide * 0.15, up * 1.08), E = q(near + 1, wide * 0.9, up * 0.9), F = q(far2, wide, 1), G = q(far2 + 2, -wide * 0.1, 0), H = q(far2 - 1, -wide * 0.95, 1);
+      poly(over, [A, B, E, F, G, H].map(drop), SMOKE[0], fade); poly(over, [A, B, E, drop(E), drop(B), drop(A)], SMOKE[0], fade);
+      poly(over, [A, B, G, H], SMOKE[2], fade); poly(over, [B, E, F, G], SMOKE[1], fade);
+      line(over, H, A, SMOKE[3], 1, fade); line(over, A, B, a < 0.6 ? C[4] : SMOKE[3], a < 0.3 ? 2 : 1, fade); line(over, B, E, a < 0.6 ? C[3] : SMOKE[2], a < 0.3 ? 2 : 1, fade);
     }
   }
   // the burst: two pictures of white fire torn upward, then stones and dust thrown out
