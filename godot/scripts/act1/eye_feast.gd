@@ -38,7 +38,7 @@ const EYE := {"rise": 0.5, "split": 0.45, "climb": 0.45, "sway": 0.85, "aim": 0.
 const LASER := {"rise": 0.5, "split": 0.45, "climb": 0.45, "load": 1.2, "set": 0.4, "burn": 3.6, "slow": 3.2, "fast": 4.1, "r": 0.8, "tick": 0.36, "fall": 0.44, "lies": 1.5, "back": 0.4}
 ## (he comes up to it behind one end of the stone, by its far corner: tiles, the left end)
 const RAKES_AT := Vector2(-5.8, 0.5)
-const RAKE := {"rise": 0.5, "reach": 0.75, "next": 0.13, "sweep": 1.55, "lag": 0.42, "shut": 0.36, "rest": 1.1, "deep": 2.7, "drag": 4.2}
+const RAKE := {"rise": 0.5, "reach": 0.75, "next": 0.13, "holds": 0.2, "sweep": 1.55, "lag": 0.42, "shut": 0.36, "rest": 1.1, "deep": 2.7, "drag": 4.2}
 static var DRINK := {"split": 0.9, "sink": 2.3, "lie": 5.2, "back": 6.3, "cross": 1.6, "gap": 0.9, "first": 5.85, "second": 6.25, "long": 9.3, "pull": 1.5}
 const CLOSE := {"shake": 1.35, "fall": 0.7, "rise": 0.55, "shut": 1.55, "black": 0.35}
 const DIVE := 0.42
@@ -452,7 +452,7 @@ func start(k: String, p: Vector2, ev: Array) -> void:
 				mv["what"] = next
 		"rake":
 			side = -1 if light.x < 8.5 else 1
-			mv["shuts"] = float(RAKE["rise"]) + float(RAKE["reach"]) + float(RAKE["sweep"]) + float(RAKE["lag"])
+			mv["shuts"] = float(RAKE["rise"]) + float(RAKE["reach"]) + float(RAKE["holds"]) + float(RAKE["sweep"]) + float(RAKE["lag"])
 			ev.append({"t": "rises2"})
 		"drink":
 			ev.append({"t": "drinks"})
@@ -854,7 +854,7 @@ func _laser(dt: float, p: Vector2, dodging: bool, ev: Array) -> void:
 
 ## Where the front of an arm is along the stone (0 the far one, 1 the near one); INF: not sweeping.
 func rake_front(which: int) -> float:
-	var s: float = float(mv["t"]) - float(RAKE["rise"]) - float(RAKE["reach"]) - which * float(RAKE["lag"])
+	var s: float = float(mv["t"]) - float(RAKE["rise"]) - float(RAKE["reach"]) - float(RAKE["holds"]) - which * float(RAKE["lag"])
 	if s < 0.0 or s > float(RAKE["sweep"]):
 		return INF
 	var k := s / float(RAKE["sweep"])
@@ -871,7 +871,7 @@ func _rake(dt: float, p: Vector2, dodging: bool, ev: Array) -> void:
 		if t >= float(RAKE["rise"]) + float(RAKE["reach"]) + i * float(RAKE["next"]) and int(mv.get("slams", 0)) == i:
 			mv["slams"] = i + 1
 			ev.append({"t": "rakeSlams", "i": i})
-	if t > float(RAKE["rise"]) + float(RAKE["reach"]) + 0.12 and not mv.get("goes", false):
+	if t > float(RAKE["rise"]) + float(RAKE["reach"]) + float(RAKE["holds"]) and not mv.get("goes", false):
 		mv["goes"] = true
 		ev.append({"t": "rakes"})
 	var s := -1.0 if side < 0 else 1.0

@@ -1206,7 +1206,7 @@ static func _light(dt: float) -> void:
 	var hill_: Vector4 = G.get("hill", Vector4.ZERO)
 	hill_ = Vector4(hill_.x, hill_.y, hill_.z / (C30 * DOT), float(G.get("hill_r", 1.0)))
 	# (his eye lies on the stone: that has his light; a little of it comes up on him and on what he holds, none to the water beside and under it)
-	var lies_: bool = G["f"].mode == "fight" and G["f"].mv.get("k", "") == "jam"
+	var lies_: bool = G["f"].mode == "fight" and (G["f"].mv.get("k", "") == "jam" or G["f"].mv.get("k", "") == "rake" and G["f"].mv.get("jam", false) and float(G["f"].mv["t"]) > float(G["f"].mv["shuts"]) + 0.25)
 	var lie := 1.0 if lies_ else 0.0
 	if G["f"].mode == "fight" and G["f"].mv.get("k", "") == "eye":
 		var h_: float = G["f"].mv["hit"]
@@ -2262,10 +2262,10 @@ static func _rakes(f, M: Dictionary, t: float, dt: float) -> void:
 		# (they pull, and he with them, hand over hand)
 		k = [6, 5, 7, 5][int((t - slam) / 0.13) % 4] if t < shuts - 0.40 else 8
 		aside = 2.4 * sin(t * 71.0)
-		into = 34.0 * sm(shuts - 0.45, shuts - 0.05, t)
+		into = 20.0 * sm(shuts - 0.45, shuts - 0.05, t)
 	elif t < shuts:
 		k = 9 if t < shuts - 0.034 else 10
-		into = 40.0
+		into = 24.0
 	elif t < over:
 		# (what came with it holds his jaws open)
 		var x := t - shuts
@@ -2274,12 +2274,12 @@ static func _rakes(f, M: Dictionary, t: float, dt: float) -> void:
 			hard = 1.0
 		k = 14 if hard < 0.3 else (15 if int(x / 0.16) % 2 == 0 else 16)
 		aside = 9.0 * sin(x * 88.0) * exp(-x * 9.0) + 2.8 * hard * sin(t * 83.0)
-		into = 20.0
+		into = 12.0
 	elif t < gone:
 		var x := t - over
 		k = 11 if x < 0.10 else ((12 if int(x / 0.10) % 2 == 0 else 13) if x < 0.62 else 0)
 		aside = 8.0 * sin(t * 96.0) * exp(-x * 11.0) + 2.0 * sin(t * 2.9)
-		into = 40.0 * (1.0 - sm(0.3, 0.9, x))
+		into = 24.0 * (1.0 - sm(0.3, 0.9, x))
 		lift = -13.0 * f.struck * absf(sin(f.struck * 7.0))
 	else:
 		lift = -440.0 * pow((t - gone) / Feast.DIVE, 1.5)
@@ -2300,7 +2300,8 @@ static func _rakes(f, M: Dictionary, t: float, dt: float) -> void:
 	var hero := W(G["hero"].x, G["hero"].y, 34.0)
 	if jam and t >= shuts and t < over:
 		var w := {"wagon": 0, "ram": 1, "mast": 2}
-		put("beam", "wreck", 3 + int(w[M["w"]]), o + Vector3(e_ * 74.0, 120.0 + 3.0 * sin(t * 19.0), 78.0), o.z + 60.0)
+		G["paler"] = 2
+		put("wreck_held", "wreck", 3 + int(w[M["w"]]), o + Vector3(e_ * 52.0, 208.0 + 3.0 * sin(t * 19.0), 44.0), o.z + 60.0)
 		var way := 1.0 - (1.0 - sm(0.05, 0.40, t - shuts)) - sm(over - 0.30, over - 0.05, t)
 		var e := (o + Vector3(e_ * 60.0, 90.0, 60.0)).lerp(W(2.3 if f.side < 0 else 14.7, 4.9, 46.0) + Vector3(9.0 * sin(t * 9.0) * exp(-3.0 * fposmod(t, 0.9)), 0.0, 0.0), way)
 		if f.struck > 0.02:
@@ -2371,7 +2372,7 @@ static func _along_way(Q: Array, long: float, in_: float, e_: float) -> PackedVe
 static func _rakes_arm(f, M: Dictionary, i: int, t: float, e_: float) -> void:
 	var K: Dictionary = Feast.RAKE
 	var slam: float = float(K["rise"]) + float(K["reach"]) + i * float(K["next"])
-	var sets_off: float = float(K["rise"]) + float(K["reach"]) + i * float(K["lag"])
+	var sets_off: float = float(K["rise"]) + float(K["reach"]) + float(K["holds"]) + i * float(K["lag"])
 	var done: float = sets_off + float(K["sweep"])
 	var up_: float = float(K["rise"]) - 0.20 + 0.08 * i
 	if t < up_ or t > done + 0.50:
@@ -2382,7 +2383,7 @@ static func _rakes_arm(f, M: Dictionary, i: int, t: float, e_: float) -> void:
 	const FALLS := 0.135
 	const LONG := 930.0
 	var P := PackedVector3Array()
-	var fall := clampf((t - slam + FALLS) / FALLS, 0.0, 1.0)
+	var fall := clampf((t - slam + 0.022 + FALLS) / FALLS, 0.0, 1.0)
 	var R := PackedFloat32Array()
 	var U := PackedVector3Array()
 	R.resize(N)
@@ -2466,9 +2467,9 @@ static func _rakes_arm(f, M: Dictionary, i: int, t: float, e_: float) -> void:
 			var key := "g%d" % n
 			if A.get(key, INF) != cell:
 				A[key] = cell
-				if h(cell + n * 13.0, 3.0 + i) < 0.42 and row.size() < 160:
+				if h(cell + n * 13.0, 3.0 + i) < 0.15 and row.size() < 90:
 					var from := p + Vector2(0.0, 0.5 * (h(cell, n * 5.0 + i) - 0.5))
-					var to := from + Vector2(go * lerpf(0.35, 1.25, h(cell * 3.0, n + 1.0)), 0.42 * (h(cell * 7.0, n + 4.0) - 0.5))
+					var to := from + Vector2(go * lerpf(0.7, 1.9, h(cell * 3.0, n + 1.0)), 0.42 * (h(cell * 7.0, n + 4.0) - 0.5))
 					if Stone.sett(from) and Stone.sett(to) and minf(from.x, to.x) > 0.2 and maxf(from.x, to.x) < 16.8:
 						row.append([from, to, G["t"], h(from.x * 3.1, from.y * 7.7)])
 
