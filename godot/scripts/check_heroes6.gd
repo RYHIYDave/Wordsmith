@@ -228,7 +228,7 @@ func _hold(at: Vector2, wait := 0.9) -> void:
 
 ## His big move toward `at`, let go at step `s` (1 to 3).
 func _big(at: Vector2, s: int, wait := 1.2) -> void:
-	K.hold_for = [0.0, 0.85, 1.65, 2.45][s]
+	K.hold_for = ([0.0, 0.85, 1.4, 2.45] if h.cls == "cannoneer" else [0.0, 0.85, 1.65, 2.45])[s]
 	await _press(2, at)
 	# (`wait` counts from when his blow leaves him: with his own pictures a moment after he lets go)
 	await _go(K.hold_for + wait + (h.big.lands() if h.big != null else 0.0))
@@ -327,7 +327,9 @@ func _rules() -> void:
 		var t := 0.0
 		var was := 0
 		var longest := -1.0
-		while t < 5.0 and longest < 0.0:
+		# (when each step is reached, and when it goes by itself: every charge's own, the Cannoneer's quicker: heroes/big/cannoneer.gd)
+		var own_: Array = {"cannoneer": [0.6, 1.7, 5.0]}.get(c, [0.8, 2.4, 4.0])
+		while t < 6.0 and longest < 0.0:
 			await M.get_tree().process_frame
 			t += M.get_process_delta_time()
 			var s: int = int(K.big.get("step", was)) if K.holding() else was
@@ -336,7 +338,7 @@ func _rules() -> void:
 				was = s
 			if not K.holding():
 				longest = t
-		_line(at.size() == 3 and _near(at[0], 0.8, 0.08) and _near(at[2], 2.4, 0.05) and _near(longest, 4.0, 0.04), "SWIPE AND HOLD: steps at %s s, goes by itself at %.2f s" % [at, longest])
+		_line(at.size() == 3 and _near(at[0], own_[0], 0.08) and _near(at[2], own_[1], 0.05) and _near(longest, own_[2], 0.04), "SWIPE AND HOLD: steps at %s s, goes by itself at %.2f s" % [at, longest])
 		_line(_near(K.cd[2], float(h.loadout.r(2)["cooldown"]), 0.12) and K.charges[2] == 0 and _near(float(K._def(2)["cooldown"]), 15.0, 0.001), "its wait counts from there: %.1f s" % K.cd[2])
 		await _fresh()
 		K.hold_for = 99.0
@@ -346,6 +348,87 @@ func _rules() -> void:
 		await _go(0.2)
 		_line(K.big.is_empty() and K.charges[2] == 0, "grabbed, he loses it, and it is spent")
 	await call("_rules_" + c)
+
+
+## THE CANNONEER LOADS WHILE HE WALKS, AND STOPS TO FIRE (`--cls=cannoneer --part=walks`).
+func _walks() -> void:
+	await _at("cannoneer")
+	var P: float = h.walk_pace()
+	var ring := Vector2(4.5, 1.5)
+	for way_ in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+		await _fresh()
+		K.hold_for = 99.0
+		# (so that he walks through the middle of the room, and neither he nor his ring comes to a wall)
+		h.world = home - Vector2(way_.x + way_.y, way_.y - way_.x).normalized() * 3.0
+		h._place()
+		h._turn(ring.normalized())
+		h.aim_hold.start(ring, "test", ring.length())
+		var seen := {"off": 0.0, "ring": 0.0, "sides": {}, "far": 0.0, "secs": 0.0, "pics": {}}
+		await _go(0.1, func() -> void: h.auto_dir = way_)
+		var last := {"p": h.world}
+		await _go(1.85, func() -> void:
+			h.auto_dir = way_
+			var went: Vector2 = h.world - last["p"]
+			last["p"] = h.world
+			seen["far"] += went.length()
+			seen["secs"] += M.get_process_delta_time() if went.length() > 0.0 else 0.0
+			if went.length() > 0.001:
+				seen["off"] = maxf(seen["off"], absf(rad_to_deg(h.face.angle_to(went))))
+			seen["ring"] = maxf(seen["ring"], (h.big.spot() - h.world).distance_to(ring))
+			seen["pics"][str(K._shown[0])] = true)
+		_line(_near(seen["far"] / maxf(0.01, seen["secs"]), P * 2.0 / 3.0, 0.05) and h.big.steps == 3, "loading he walks %.2f tiles a second, two thirds of %.2f; loaded" % [seen["far"] / maxf(0.01, seen["secs"]), P])
+		_line(seen["off"] < 1.0 and seen["ring"] < 0.16, "his body goes the way he walks (%.1f degrees off at most), the ring lies where the thumb has it (%.2f tiles off at most); he is seen in %s" % [seen["off"], seen["ring"], " ".join(seen["pics"].keys())])
+		# (let go of, the stick still pushed)
+		var spot: Vector2 = h.big.spot()
+		var stood: Vector2 = h.world
+		h.aim_hold.let_go()
+		var secs := 0.0
+		var sides := [h._side]
+		while secs < 1.0 and h.big.st != "go":
+			h.auto_dir = way_
+			await M.get_tree().process_frame
+			secs += M.get_process_delta_time()
+			if sides[-1] != h._side:
+				sides.append(h._side)
+		var turned: float = absf(rad_to_deg(h.face.angle_to(spot - h.world)))
+		var stayed: float = h.world.distance_to(stood)
+		while h.big.st == "go":
+			h.auto_dir = way_
+			await M.get_tree().process_frame
+			if not K.balls.is_empty():
+				spot = spot if K.balls[0]["to"].distance_to(spot) < 0.05 else Vector2.INF
+		var back: Vector2 = h.world - stood
+		_line(secs < 0.2 and stayed < 0.12 and turned < 1.0 and spot != Vector2.INF, "let go he stands (%.2f tiles), is round to the ring after %.2f s through %d sides, and it goes where the ring lay" % [stayed, secs, sides.size()])
+		_line(_near(back.length(), 3.0, 0.08) and absf(back.angle_to(-ring)) < 0.06, "thrown back %.2f tiles, straight, whatever the stick says" % back.length())
+		h.auto_dir = Vector2.ZERO
+		await _go(0.5)
+	# (what breaks it)
+	for when in ["as he walks", "as he swings round"]:
+		await _fresh()
+		K.hold_for = 99.0
+		h.aim_hold.start(ring, "test", ring.length())
+		await _go(1.2, func() -> void: h.auto_dir = Vector2.LEFT)
+		if when != "as he walks":
+			h.aim_hold.let_go()
+			await _go(0.05)
+		h.held = 0.5
+		await _go(0.3)
+		_line(not h.big.active() and K.balls.is_empty() and K.charges[2] == 0, "grabbed %s, he loses it, and it is spent" % when)
+		h.auto_dir = Vector2.ZERO
+	# (standing, as it always was)
+	await _fresh()
+	K.hold_for = 99.0
+	h._turn(ring.normalized())
+	h.aim_hold.start(ring, "test", ring.length())
+	await _go(1.3)
+	h.aim_hold.let_go()
+	var t := 0.0
+	var plants_ := false
+	while t < 0.5 and h.big.st != "go":
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+		plants_ = plants_ or h.big.st == "plant"
+	_line(t < 0.08 and not plants_, "standing and looking at it, let go it goes at once (%.2f s)" % t)
 
 
 func _rules_necromancer() -> void:
@@ -474,7 +557,7 @@ func _rules_cannoneer() -> void:
 		a = _foe(Vector2(5.0, 0))
 		b = _foe(Vector2(5.0, [2.0, 3.0, 4.0][s] - 0.2))
 		var c = _foe(Vector2(5.0, -[2.0, 3.0, 4.0][s] - 1.8))
-		K.hold_for = [0.85, 1.65, 2.45][s]
+		K.hold_for = [0.85, 1.4, 2.45][s]
 		await _press(2, home + Vector2(5, 0))
 		await _go(K.hold_for + 1.2)
 		var want: float = [2.0, 3.3, 5.2][s]

@@ -30,7 +30,7 @@ func began() -> void:
 	_on = false
 	_set = ""
 	_s0 = -1.0
-	_at = Vector2.INF
+	_there = Vector2.INF
 	# (he was running: whichever foot was before him goes on)
 	var was: Array = h.kit._shown
 	_ran = int(was[1]) if was.size() > 1 and str(was[0]) == "run" else -1
@@ -56,7 +56,7 @@ func _aim(hold, dt: float) -> void:
 # --- he stops, swings round and plants himself ---
 
 ## (where the ring lay as he let go, and the way he looked)
-var _at := Vector2.INF
+var _there := Vector2.INF
 var _from := 0.0
 
 
@@ -65,9 +65,9 @@ func plants() -> bool:
 		return false
 	if not walking() and absf(h.face.angle_to(dir)) < ROUND:
 		return false
-	_at = spot()
+	_there = spot()
 	_from = h.face.angle()
-	_foot_now()
+	_which_foot()
 	st = "plant"
 	t = 0.0
 	return true
@@ -80,17 +80,17 @@ func planted(_dt: float) -> bool:
 
 
 func spot() -> Vector2:
-	return _at if _at != Vector2.INF else super()
+	return _there if _there != Vector2.INF else super()
 
 
 func _let_go() -> void:
 	super()
-	_at = Vector2.INF
+	_there = Vector2.INF
 
 
 func ended(broken: bool) -> void:
 	super(broken)
-	_at = Vector2.INF
+	_there = Vector2.INF
 
 
 func go(n: int, at: Vector2) -> void:
@@ -137,7 +137,7 @@ func _nth() -> int:
 
 
 ## Which foot is before him now: 0 the left, 12 the right.
-func _foot_now() -> void:
+func _which_foot() -> void:
 	if _on:
 		var u := posmod(_f0 + _nth(), ROUNDS)
 		_foot = 0 if u < 6 or u >= 18 else 12
@@ -157,7 +157,7 @@ func picture(side: int) -> Array:
 	if goes and not _on:
 		_starts()
 	elif _on and not goes:
-		_foot_now()
+		_which_foot()
 		_on = false
 		_set = ("big_set_3_%d" if steps >= 3 else "big_set_%d") % _foot
 		_s0 = t

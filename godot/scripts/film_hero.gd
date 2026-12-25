@@ -375,39 +375,40 @@ func _crowd_at(back := 0.0) -> Vector2:
 
 
 func _cannoneer_walks() -> void:
-	zoom = 1.8
-	lean_ = Vector2(90.0, 0.0)
+	zoom = 1.6
+	lean_ = Vector2(120.0, 0.0)
 	_lean = lean_
 	h._turn(way)
 	_told("stands")
-	_send([[9.6, -3.0, 0.6], [10.0, 9.0, 0.6], [10.4, -13.0, 0.6], [11.0, 3.0, 0.6], [11.4, -8.0, 0.6], [11.8, 12.0, 0.6], [12.4, -1.0, 0.6]], 2.75, 1e6)
-	await _play(1.3)
+	_send([[9.6, -3.0, 0.6], [10.0, 9.0, 0.6], [10.4, -13.0, 0.6], [11.0, 3.0, 0.6], [11.4, -8.0, 0.6], [11.8, 12.0, 0.6], [12.4, -1.0, 0.6]], 3.0, 1e6)
+	await _play(1.5)
 	_told("walks off")
 	var at := {"t": 0.0}
 	# (the way he goes, on the screen: away from them, a wide curve down and round)
 	var go := func(t: float) -> void:
-		h.auto_dir = Vector2.LEFT.rotated(lerpf(-0.75, 0.95, clampf(t / 2.5, 0.0, 1.0)))
+		h.auto_dir = Vector2.LEFT.rotated(lerpf(-1.15, 1.25, clampf(t / 2.6, 0.0, 1.0)))
 		if h.big.held():
 			var to: Vector2 = _crowd_at() - h.world
 			h.aim_hold.aim(to, -1.0, to.length())
 	h.aim_hold.start(way, "test")
-	lean_ = Vector2(120.0, 0.0)
-	await _play(2.45, go)
+	lean_ = Vector2(150.0, 0.0)
+	await _play(2.6, go)
 	h.aim_hold.let_go()
 	_told("let go")
+	lean_ = Vector2(250.0, 0.0)
 	for m in _living():
 		m.life = 1.0
 		_stops[m] = [99.0, 0.0]
 	await _play(0.35, func(_t: float) -> void: h.auto_dir = Vector2.LEFT)
 	h.auto_dir = Vector2.ZERO
-	await _play(2.0)
+	await _play(2.3)
 	print("NOTE %d still live" % _living().size())
 	_clear_waits()
 	_no_habit()
 	_told("again")
-	lean_ = Vector2(110.0, 0.0)
+	lean_ = Vector2(170.0, 0.0)
 	h._turn(way)
-	_send([[10.6, -6.0, 0.6], [11.0, 6.0, 0.6], [11.8, 0.0, 0.6], [12.2, -11.0, 0.6]], 2.4, 1e6)
+	_send([[12.0, -6.0, 0.6], [12.4, 6.0, 0.6], [13.0, 0.0, 0.6], [13.6, -10.0, 0.6]], 2.6, 1e6)
 	await _play(0.7)
 	h.aim_hold.start(way, "test")
 	await _play(1.45, func(t: float) -> void:
