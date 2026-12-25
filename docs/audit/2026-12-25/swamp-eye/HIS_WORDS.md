@@ -12,3 +12,4 @@ In this chat:
 - The look beside the newly painted level (the_look_2.jpg), asked "Is this how he should look?": his pick "Yes, that's him (Recommended)"
   Read as: HIS YES TO THE LOOK. the_look_2.jpg is from now on the measure of him, shape and paint, and the hall's water is the painted level's own
   (src/art/fen_anew.ts, godot/scripts/solid_place.gd `open_water`). Next: sequence 1, he comes up.
+  (The clock: his yes came between 07:44 and 07:45 Eastern; the commit that records it says "about 08:00", which is wrong.)
