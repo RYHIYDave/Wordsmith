@@ -536,11 +536,27 @@ func _play_new(_t: float) -> void:
 			elif D.hem["state"] == "sews" and absf(out) < 0.75 and (h.world - first).dot(u) > 0.0:
 				_go(D.left(u) * float(D.hem["side"]))
 			return
+		elif D.hem["state"] == "sews":
+			# (a film: he stays beside the row she sews, and strikes at whoever is near)
+			var in_: Vector2 = first + u * clampf((h.world - first).dot(u), 2.2, 3.8) + D.left(u) * float(D.hem["side"]) * 1.0
+			if h.world.distance_to(in_) > 0.35:
+				_go(in_ - h.world)
+			elif b != null and h.world.distance_to(b.world) < 2.4:
+				h._turn((b.world - h.world).normalized())
+				h.auto_attack = true
+			return
 		elif D.hem["state"] == "slack":
 			var mid: Vector2 = (first + D.hem["holes"].back()) / 2.0 + D.left(u) * float(D.hem["side"]) * 0.8
 			if h.world.distance_to(mid) > 0.4:
 				_go(mid - h.world)
 			return
+	if Bare.ON and D._to_hem != Vector2.INF and D.at == "":
+		# (a film: he keeps his ground as she comes round, and strikes at whoever is in reach)
+		_stepping = true
+		if b != null and h.world.distance_to(b.world) < 2.5:
+			h._turn((b.world - h.world).normalized())
+			h.auto_attack = true
+		return
 	if quill != null and is_instance_valid(quill) and not quill.dead and (D._to_pin != Vector2.INF or quill.h2.doing() == "quill:pin") and D.pin.is_empty():
 		if not _pin_mind:
 			_pin_mind = true
@@ -606,6 +622,12 @@ func _play_new(_t: float) -> void:
 				return
 			if _now == "off" and D.at == "falls" and D.t > 0.33:
 				_go(p - D._target if p.distance_to(D._target) > 0.05 else Vector2(1, 0))
+				return
+			if _now == "on" and q != null:
+				# (clear of her, that it comes down on him alone; and there he waits for it)
+				if p.distance_to(q.world) < 3.2:
+					_go((p - q.world).normalized() + (_middle(D) - p).limit_length(1.0) * 0.8)
+				_stepping = true
 				return
 			if D.at == "falls":
 				# (it is to come down on him alone)
@@ -693,7 +715,7 @@ func _never_idle() -> void:
 
 ## (a film: the middle he leads them round, a little farther from the near rim than the hall's own)
 func _middle(D) -> Vector2:
-	return D._mid + (Vector2.ONE * -float(_arg_or("up", 0.9)) + Vector2(1, -1) * float(_arg_or("right", 0.0)) if Bare.ON and D.alone else Vector2.ZERO)
+	return D._mid + (Vector2.ONE * -float(_arg_or("up", 0.9)) + Vector2(1, -1) * float(_arg_or("right", 0.0)) if Bare.ON else Vector2.ZERO)
 
 
 ## (a film) She is worn down, and has not yet sewn his shadow or darned the ground: he goes for the other one till she has.

@@ -103,7 +103,7 @@ void fragment() {
 		for (int q = 0; q < 4; q++) { if (gaps[q] > -8.0) { u *= clamp((off(g, gaps[q]) - gap) * r * 1.6, 0.0, 1.0); } }
 		float lit = floor(u * (0.62 + 0.38 * clamp(1.0 - r / 9.0, 0.0, 1.0)) * k * 5.0 + 0.35 * h1(floor(p / 2.0))) / 5.0 * on;
 		if (lit < 0.05) { discard; }
-		COLOR = vec4(1.0, 0.42, 0.36, lit * 0.42);
+		COLOR = vec4(1.0, 0.50, 0.45, lit * 0.62);
 	} else if (mode == 8) {
 		// (while he fights the rock round his ground stands a tone deeper: he and what glows are read before it)
 		vec2 far = (tile(p) - c) / a.x;
@@ -840,7 +840,8 @@ func _chord(q: Dictionary, dt: float, h: Vector2) -> void:
 	_ask("within", WITHIN, at, minf(r, float(A["r"])) + 0.6, {"a": Vector4(minf(r, float(A["r"])), 0, 0, 0), "k": clampf((float(q["dur"]) - float(q["t"])) * 1.6, 0.0, 1.0), "gaps": gaps, "gap": float(A["gap"])})
 	if r > float(A["r"]):
 		return
-	var n := maxi(12, ceili(r * TAU / 0.62))
+	# (close enough that it is whole to its last step: a slit in it would look like a way through)
+	var n := maxi(12, ceili(r * TAU / 0.5))
 	for i in n:
 		var g := TAU * i / n
 		var slot := roundi(g * 14.0)
@@ -862,7 +863,7 @@ func _chord(q: Dictionary, dt: float, h: Vector2) -> void:
 		var ends := in_gap(at, p, gone, -minf(0.3, 0.75 / maxf(1.0, r)))
 		if ends and in_gap(at, p, gone, -minf(0.22, 0.4 / maxf(1.0, r))):
 			continue
-		_wall(p, Vector2.from_angle(g), i, clampf(0.55 + r * 0.2, 0.6, 1.0) * maxf(0.45, k) * (0.66 if ends else 1.0))
+		_wall(p, Vector2.from_angle(g), i, clampf(0.55 + r * 0.2, 0.6, 1.0) * maxf(0.82, k) * (0.66 if ends else 1.0))
 	_lights.append([at, 90.0 + r * 40.0, 0.7 * k, 0.0, 0.001])
 	var d := h.distance_to(at)
 	if d >= was - 0.4 and d <= r + 0.35 and in_chord_true(h, at, gone):

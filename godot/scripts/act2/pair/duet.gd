@@ -86,6 +86,10 @@ var hem := {}
 var pin := {}
 var _pinned_off := -9.0
 var _to_pin := Vector2.INF
+## Where she is going to begin her hem, and by when.
+var _to_hem := Vector2.INF
+var _hem_by := 0.0
+var _hem_tries := 0
 ## THE CUT IN THE GROUND: {a, b (its ends), t, open (0 to 1), shut (0 to 1: how much of it is darned), side}.
 var seam := {}
 var _rip_from := Vector2.ZERO
@@ -865,17 +869,46 @@ func hole(p: Vector2) -> void:
 
 
 func begin_hem(m) -> bool:
-	var to: Vector2 = hero.world - m.world
-	var u: Vector2 = Pair.Facings.axis(m.art, to).normalized()
-	var far := clear_run(m.world, u, 7.6)
-	# (a long row of it, five or six tiles)
-	if to.length() > 5.5 or far < 6.0:
+	# (she sews ACROSS THE PICTURE: from straight before or behind, her stitches would stand edge on, and she before them. So she goes to his one side first)
+	var best := Vector2.INF
+	var least := INF
+	for e in [1.0, -1.0]:
+		var u: Vector2 = Pair.Facings.axis(m.art, Vector2(0.7071, -0.7071) * e)
+		for d in [3.2, 2.8, 3.8, 2.4]:
+			var p: Vector2 = hero.world - u * d
+			if not mgr.clear(p.x, p.y, 0.4) or not mgr.sees(p, hero.world) or clear_run(p, u, 7.0) < 6.3:
+				continue
+			# (out over the open middle of the yard, not off its edge)
+			var cost: float = p.distance_to(m.world) + absf(d - 3.2) + 1.2 * (p + u * 3.6).distance_to(_mid)
+			if cost < least:
+				least = cost
+				best = p
+	if best == Vector2.INF or best.distance_to(m.world) > 7.0:
 		return false
 	again["hem"] = AGAIN
-	var s: float = signf((hero.world - m.world).dot(left(u)))
+	_to_hem = best
+	_hem_by = clock + 2.6
+	m.h2.go(m, best, RUN)
+	return true
+
+
+## (come to where she begins it: down goes the needle; he is gone from there: she lets it be)
+func _at_the_hem(m) -> void:
+	var to: Vector2 = hero.world - m.world
+	var u: Vector2 = Pair.Facings.axis(m.art, Vector2(0.7071, -0.7071) * (1.0 if to.x - to.y > 0.0 else -1.0))
+	_to_hem = Vector2.INF
+	if to.dot(u) < 0.6 or absf(to.dot(left(u))) > 1.9 or clear_run(m.world, u, 7.0) < 6.0:
+		# (he has moved: after him, twice; then she lets it be)
+		_hem_tries += 1
+		if _hem_tries > 2 or not begin_hem(m):
+			_hem_tries = 0
+			again["hem"] = 2.0
+			told.append("no hem: he is gone from there")
+		return
+	_hem_tries = 0
+	var s: float = signf(to.dot(left(u)))
 	hem = {"holes": [], "u": u, "side": s if s != 0.0 else 1.0, "t": 0.0, "state": "sews"}
 	m.h2.begin(m, "quill:hem", hero, u)
-	return true
 
 
 func stitch(p: Vector2) -> void:
@@ -940,6 +973,12 @@ func hauling(m, t0: float, t1: float) -> void:
 
 
 func _step_hem(dt: float) -> void:
+	if _to_hem != Vector2.INF and (not up(ql) or clock > _hem_by or not ql.h2.going()):
+		if up(ql) and ready(ql) and at == "" and clock <= _hem_by and ql.world.distance_to(_to_hem) < 0.8:
+			if may_wind("quill"):
+				_at_the_hem(ql)
+		else:
+			_to_hem = Vector2.INF
 	if hem.is_empty():
 		return
 	hem["t"] = float(hem["t"]) + dt
@@ -1034,7 +1073,7 @@ func _sew_shade() -> void:
 		return
 	var s: Sprite2D = from.duplicate()
 	var mat: ShaderMaterial = from.material.duplicate()
-	mat.set_shader_parameter("shade", Vector3(0.035, 0.015, 0.11))
+	mat.set_shader_parameter("shade", Vector3(0.09, 0.05, 0.23))
 	mat.set_shader_parameter("every", 1.0)
 	s.material = mat
 	s.visible = true
@@ -1136,7 +1175,7 @@ const RIP_SECS := 1.25
 const RIP_ROOM := 3.0
 const GAPES := 6.5
 ## (half of how wide it gapes, tiles: three quarters of the hero's height as one sees it)
-const SEAM_HALF := 0.92
+const SEAM_HALF := 1.14
 
 ## How far from its middle line it is open now.
 func seam_half() -> float:
@@ -1807,11 +1846,10 @@ class _Marks extends Node2D:
 				var p: Vector2 = (inv * E[i]).round()
 				var out := (E[i] - m).normalized()
 				var along := Vector2(-out.y, out.x)
-				_oval(p + out * 5.0, 3.0, 2.0, STONE)
-				_oval(p - out * 5.0, 3.0, 2.0, Color(STONE, 0.5))
+				_oval(p + out * 8.0, 3.0, 2.0, STONE)
 				for s in [1.0, -1.0]:
-					draw_line(p - out * 6.0 - along * 4.0 * s, p + out * 6.0 + along * 4.0 * s, BLACK, 3.0)
-				draw_line(p - out * 6.0 - along * 4.0 - Vector2(0, 1), p + out * 6.0 + along * 4.0 - Vector2(0, 1), Color("8a86b0"), 1.0)
+					draw_line(p - out * 7.0 - along * 5.0 * s, p + out * 9.0 + along * 5.0 * s, BLACK, 3.0)
+				draw_line(p - out * 7.0 - along * 5.0 - Vector2(0, 1), p + out * 9.0 + along * 5.0 - Vector2(0, 1), Color("9a96c4"), 1.0)
 			return
 		draw_colored_polygon(pts, Color(0.06, 0.03, 0.2, 0.78))
 		for i in pts.size():
