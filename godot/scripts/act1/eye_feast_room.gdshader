@@ -55,13 +55,15 @@ void fragment() {
 	vec2 q = floor(UV * SIZE);
 	// THE CLENCH: ONE FOLD runs through wall and floor, its line that of the rings he is ribbed with: far out it bows round his middle, in the middle it is straight. What it
 	// passes is drawn a little toward it. At every dot there is one state of him, never two laid over each other
-	float x0 = (q.x + 0.5 - MID.x) * 0.5, ring = 0.0;
+	// HE SQUEEZES: under the crest his floor is lifted, six dots, and sinks again; his walls come in from both sides while it runs, and give way after it
+	float x0 = (q.x + 0.5 - MID.x) * 0.5;
 	if (clench.y > 0.0) {
-		float z_ = clamp((q.y + 0.5 - MID.y) / 350.0, -0.90, 0.90);
-		x0 = x0 / sqrt(1.0 - z_ * z_ * 0.72) + 34.0 * (gn(vec2(q.y * 0.030, 5.0)) - 0.5) + 6.0 * sin(q.y * 0.043) - 34.0 * z_ * z_ * clench.z;
-		float far = (x0 - clench.x) / 70.0;
-		ring = clench.y * exp(-far * far);
-		q = clamp(floor(q - vec2(-clench.z * 30.0, 0.0) * ring), vec2(0.0), SIZE - 1.0);
+		vec2 c_ = (q + 0.5 - MID) / vec2(744.0, 440.0);
+		float z_ = clamp((q.y + 0.5 - MID.y) / 350.0, -0.90, 0.90), out_ = length(c_);
+		x0 = x0 / sqrt(1.0 - z_ * z_ * 0.72) + 62.0 * (gn(vec2(q.y * 0.019, 5.0)) - 0.5) + 9.0 * sin(q.y * 0.043) - 58.0 * z_ * z_ * clench.z;
+		float far = (x0 - clench.x) / 34.0, ring = clench.y * exp(-far * far), press = max(0.0, 1.0 - pow(clench.x / 400.0, 2.0));
+		vec2 way = c_ / max(0.01, out_) * vec2(1.0, 0.55) * (11.0 * press + 9.0 * ring) * smoothstep(0.80, 1.04, out_);
+		q = clamp(floor(q + way + vec2(clench.z * 5.0, 7.0) * ring * (1.0 - smoothstep(0.80, 1.04, out_)) + 0.5), vec2(0.0), SIZE - 1.0);
 	}
 	int n = int(texelFetch(TEXTURE, ivec2(q), 0).r * 255.0 + 0.5);
 	if (n == 0) discard;
@@ -96,11 +98,12 @@ void fragment() {
 		// (the wall it starts from goes dark and swells before it runs; the ring's own edge is lit)
 		if (clench.w > 0.0) { float near = clamp(1.0 - abs(x - clench.z * 372.0) / (90.0 + 130.0 * clench.w), 0.0, 1.0); c = mix(c, c * vec3(1.7, 0.62, 0.72) + vec3(0.10, 0.0, 0.02), floor(near * clench.w * 4.0 + 0.5) / 4.0); }
 		if (clench.y > 0.0) {
-			// (its crest lit, in steps torn by his skin's grain; before it he swells a little, behind it lies its hollow)
-			float d = (x0 - clench.x) * clench.z + 13.0 * (gn(q * 0.16) - 0.5) + 5.0 * (gn(q * 0.5) - 0.5);      // under 0: where it goes
-			float crest = 1.0 - smoothstep(6.0, 24.0, abs(d + 4.0)), swell_ = smoothstep(-78.0, -18.0, d) * (1.0 - smoothstep(-18.0, 4.0, d)), hollow = smoothstep(8.0, 26.0, d) * (1.0 - smoothstep(34.0, 104.0, d));
-			float k = 1.0 + 0.20 * floor(swell_ * 3.0 + 0.5) / 3.0 + 0.44 * floor(crest * 4.0 + 0.5) / 4.0 - 0.46 * floor(hollow * 4.0 + 0.5) / 4.0;
-			c = c * k + vec3(0.080, 0.030, 0.014) * floor(crest * 4.0 + 0.5) / 4.0;
+			// (IT IS A FOLD, no light: the evening falls on its left flank, its right lies in its own shade, darkest at its foot; its line runs along the folds it lifts)
+			float rel = y < 40.0 ? clamp(y - high(vec2(x, z)), -7.0, 7.0) : 6.0 * (gn(q * 0.05) - 0.5);
+			float d = (x0 - clench.x + 5.0 * rel + 9.0 * (gn(q * 0.10) - 0.5) + 4.0 * (gn(q * 0.45) - 0.5)) / 24.0, g = exp(-d * d);
+			float flank = -d * g * 2.33, foot = exp(-pow((d - 1.9) / 0.75, 2.0)) + 0.5 * exp(-pow((d + 2.1) / 0.6, 2.0));
+			float k = 1.0 + floor((0.46 * max(flank, 0.0) - 0.52 * max(-flank, 0.0) + 0.14 * g - 0.34 * foot) * 9.0 + 0.5) / 9.0;
+			c = c * k + vec3(0.050, 0.016, 0.010) * floor(max(flank, 0.0) * 3.0 + 0.5) / 3.0;
 		}
 		if (spilt.z > 0.0) {
 			// THE AMBER: level, at the height it stands; what of him rises before it hides it, what lies under it is under it

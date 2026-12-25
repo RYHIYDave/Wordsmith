@@ -66,10 +66,10 @@ const ENTRANCE := {
 		{"t": RINGS[1], "do": "own", "fn": "drip"},
 		{"t": LIGHT, "do": "own", "fn": "sound", "name": "eyf_glide", "db": -2.0, "pitch": 0.8},
 		{"t": OPEN[0], "do": "own", "fn": "sound", "name": "colossus_slime", "db": -9.0, "pitch": 0.7},
-		{"t": JERK[0], "do": "own", "fn": "sound", "name": "colossus_snap", "db": -11.0, "pitch": 0.7},
-		{"t": SLIT[0], "do": "own", "fn": "sound", "name": "colossus_water_slam", "db": -5.0, "pitch": 0.42},
+		{"t": OPEN[1] - 0.07, "do": "own", "fn": "sound", "name": "eyf_under", "db": 0.0, "pitch": 1.0},
+		{"t": SAY - 0.93, "do": "own", "fn": "sound", "name": "eyf_seen", "db": 0.0, "pitch": 1.0},
 		{"t": SAY, "do": "own", "fn": "his_line", "says": true},
-		{"t": LIFT, "do": "own", "fn": "sound", "name": "colossus_pour", "db": -4.0, "pitch": 1.0},
+		{"t": LIFT - 0.12, "do": "own", "fn": "sound", "name": "eyf_rises", "db": 0.0, "pitch": 1.0},
 		{"t": LOOM, "do": "own", "fn": "sound", "name": "eyf_loom", "db": 0.0, "pitch": 1.0},
 		{"t": ARMS, "do": "own", "fn": "sound", "name": "eyf_armup", "db": -2.0, "pitch": 0.9},
 		{"t": LOOMED - 1.0, "do": "own", "fn": "his_name"},
@@ -157,12 +157,13 @@ static func snaps(c, _b) -> void:
 
 
 ## Its slip stands in the water under his eye, before it is lifted.
-## (SPOKEN: monster.gd call_line plays one of today's two takes of it, assets/voices/eye_0_*.ogg, 1.19 s; a new take goes in their place)
+## (SPOKEN: eyf_seen, begun before it, so that its last word falls on the lids as they open; it stands in till his voice is picked: today's two takes are kept,
+## assets/voices/eye_0_*.ogg, monster.gd call_line plays them)
 static func his_line(c, _b) -> void:
 	var sc = scene_of(c.m)
 	if sc == null:
 		return
-	c.m.call_line(LINE, SAY_LONG)
+	c.m.say(LINE, SAY_LONG)
 	var at: Vector2 = (sc.base + Show.uv(EYE_AT.x, EYE_AT.y) - c.m.position) / 2.0 + Vector2(0.0, 40.0)
 	c._line_at = at
 	c.m._say_kept = {"frame": c.m._said_frame, "at": {"x": at.x, "y": at.y, "tail": false}}

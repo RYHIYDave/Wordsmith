@@ -2069,7 +2069,7 @@ static func _stomach(f, _dt: float) -> void:
 			at.x = clampf(at.x, -290.0, 290.0)
 			float_ = maxf(float_, tide() - 5.0) + 5.0 * sin(clampf(e_ / 0.5, 0.0, 1.0) * PI)
 			kind_ += 3 if e_ > 0.16 else 0
-		put("ate%d" % i, "wreck", kind_, Vector3(at.x, float_ + 1.4 * sin(t * 1.3 + i * 2.0), at.y) * K, (at.y - 12.0) * K)
+		put("ate%d" % i, "wreck", kind_, Vector3(at.x, float_ + 1.4 * sin(t * 1.3 + i * 2.0) + rides(at), at.y) * K, (at.y - 12.0) * K)
 	var L: Dictionary = Inside.L
 	put("gullet", "gullet", roundi(float(L.get("gape", 0.0)) * 4.0) if f.mode != "won" else 4, (Inside.GULLET as Vector3) * K, -470.0)
 	for m in f.belly.men:
@@ -2102,6 +2102,20 @@ static func _stomach(f, _dt: float) -> void:
 	_great(e, see, how, "great", e.z + (74.0 if f.belly.eye in ["stuck", "strike"] else 420.0))
 
 
+## THE FOLD OF THE CLENCH LIFTS WHAT IT PASSES, and sets it down again: how high what lies at this place rides on it now, his own measure (the line of it is the shader's,
+## eye_feast_room.gdshader; a picture only, no rule asks it).
+static func rides(p: Vector2, high := 4.2) -> float:
+	var b = G["f"].belly
+	if b == null or G["f"].mode != "belly":
+		return 0.0
+	var x: float = b.clench_x()
+	if x == INF:
+		return 0.0
+	var z_ := clampf(p.y / 350.0, -0.9, 0.9)
+	var far: float = (p.x / sqrt(1.0 - z_ * z_ * 0.72) - 58.0 * z_ * z_ * float(b.clench_side) - x) / 40.0
+	return high * exp(-far * far)
+
+
 ## One of the drowned (src/art/eye_feast_more.ts `drowned`, as eye_belly_draw.gd DOES counts them).
 static func _man(m, b, K: float) -> void:
 	var a := atan2(m.face.x, m.face.y)
@@ -2125,7 +2139,7 @@ static func _man(m, b, K: float) -> void:
 			D = Inside.DOES["fall"]
 			k = clampi(int(m.t / float(B.MEN["fall"]) * 5.0), 0, 4)
 	var hop := 16.0 * maxf(0.0, sin(clampf(m.t / 0.4, 0.0, 1.0) * PI)) if m.state == "reel" else 0.0
-	put("man%d" % m.id, "drowned", (125 if m.id % 2 == 0 else 0) + int(D[0]) + turn * int(D[1]) + k, Vector3(m.p.x, maxf(B.ground(m.p), minf(b.level - 9.0, 40.0)) + hop, m.p.y) * K, INF, false, 1.0, a < 0.0)
+	put("man%d" % m.id, "drowned", (125 if m.id % 2 == 0 else 0) + int(D[0]) + turn * int(D[1]) + k, Vector3(m.p.x, maxf(B.ground(m.p), minf(b.level - 9.0, 40.0)) + hop + rides(m.p), m.p.y) * K, INF, false, 1.0, a < 0.0)
 
 
 ## (his stomach's own shader: his heart, the clench, what his eye spills)
@@ -2157,7 +2171,7 @@ static func _belly_low(c: CanvasItem) -> void:
 	var dry_: bool = f.mode != "won" or float(G["end"]) < BURSTS
 	for i in G["fed"]["pieces"].size():
 		var q: Array = G["fed"]["pieces"][i]
-		var at := mid + Inside.on(q[0], float(q[2])) * 2.0
+		var at := mid + (Inside.on(q[0], float(q[2]) + rides(q[0])) * 2.0).round()
 		if dry_:
 			_blot(c, at + Vector2(6, 26), Vector2(126, 58), 0.7)
 		_pic_on(c, "piece", i, at)
@@ -2280,7 +2294,7 @@ static func tells_end(sfx) -> void:
 	if G.is_empty():
 		return
 	var e: float = maxf(0.0, float(G["end"]))
-	for q in [[BURSTS - 0.2, "eyf_burst"], [OUT + 0.75, "eyf_melt"], [OUT + 4.4, "eyf_stoneup"]]:
+	for q in [[LANDS - 0.26, "eyf_flood"], [BURSTS - 0.2, "eyf_burst"], [OUT + 0.06, "eyf_thrown"], [OUT + 0.30, "eyf_limp"], [OUT + 0.75, "eyf_melt"], [OUT + 4.4, "eyf_stoneup"]]:
 		if q[0] >= e:
 			G["says"] = G.get("says", []) + [q]
 	G["sfx"] = sfx

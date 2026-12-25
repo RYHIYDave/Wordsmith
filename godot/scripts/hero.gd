@@ -1022,6 +1022,9 @@ const STEP_DB := {"bog_step": -3.5, "step_gravel": -1.5, "step_earth": -1.0}
 func step_sound() -> String:
 	if sfx == null or not sfx.new_on() or map == null or practice:
 		return "step_stone"
+	# (in a beast's belly: act1/eye_feast_boss.gd)
+	if has_meta("treads"):
+		return str(get_meta("treads"))
 	if map.walkways != null:
 		var tx := floori(world.x)
 		var ty := floori(world.y)

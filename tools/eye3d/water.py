@@ -45,13 +45,13 @@ def _strokes():
 STROKES=_strokes(); LINES={}
 def stroke(down,along): return STROKES[np.floor(down).astype(int)%512,np.floor(along).astype(int)%1024]
 def gaps(x,sd,f=.62): return (fbm(np.stack([x*f+sd,0*x,0*x+sd*.7],-1).astype(F),2)+.35*noise(np.stack([x*f*3.7,0*x+sd,0*x],-1).astype(F)))>.045
-BREAKS=((-12.6,2.6,1.2,.22),(-5.2,1.1,2.9,.0),(3.1,3.9,1.6,.10),(11.4,1.3,2.8,.34))          # where, how far to its left and right, how much later
+BREAKS=((-13.4,1.9,1.2,.30,.62),(-6.9,1.5,2.1,.16,.80),(.4,5.4,4.6,.0,1.),(8.3,1.3,1.8,.24,.68),(13.6,1.2,2.0,.40,.55))          # where, how far to its left and right, how much later, how far down: ONE LEADS, over the hero, a third of the lip
 KEYS=np.concatenate([np.stack([SWELL,CURL,FALLS_]),HEAPS])
 def stage(i,x):
     """how far it has fallen at each place: 0 a steep swell, 1 its lip thrown forward, 2 the lip on the ground, 3 to 5 lower and lower; furthest where it breaks"""
     q=i/(WAVES-1); nz=lambda f,sd,o=3: fbm(np.stack([x*f+sd,0*x,0*x],-1).astype(F),o); xx=x+1.5*nz(.45,3)+.5*nz(1.6,9); go=np.zeros_like(x); b=np.zeros_like(x)
-    for c,wl,wr,late in BREAKS:
-        d=np.abs(xx-c)/np.where(xx<c,wl,wr); m=np.exp(-d**2.1); b=np.maximum(b,m); go=np.maximum(go,m*np.interp(i/(WAVES-1)-late*.62,[.36,.62,1,1.40],[0,.45,1.15,1.35]))
+    for c,wl,wr,late,far in BREAKS:
+        d=np.abs(xx-c)/np.where(xx<c,wl,wr); m=np.exp(-d**2.1); b=np.maximum(b,m); go=np.maximum(go,m*np.interp(i/(WAVES-1)-late*.62,[.36,.62,1,1.40],[0,.45,1.15,1.35])*far)
     k=[1.34,2.45,3.95][i-WAVES] if i>=WAVES else np.interp(q,[0,.25,.62,1],[0,.5,.86,1.06]); lay=-.40*bow(x-.8)+.55*nz(.28,3); return np.clip(k+go*([1.,.85,.6][i-WAVES] if i>=WAVES else 1)+lay*min(1,.35+q),0,5),b*np.clip(go*2,0,1),np.clip(k+.4*lay,0,5)
 def skin(i,nx=1000,nu=760,H0=6.6):
     q=i/(WAVES-1); x=np.linspace(-XW,XW,nx); e=bow(x-.8); line=lambda f,sd: fbm(np.stack([x*f+sd,0*x,0*x+min(q,1)*1.3],-1).astype(F),3); H=H0*np.interp(q,[0,.35,1],[.52,.98,1.0])*(1-.50*e)*(1+.12*line(.10,3)+.035*line(.6,8))*([.95,.90,.95][i-WAVES] if i>=WAVES else 1); c,b,c0=stage(i,x)
@@ -75,16 +75,17 @@ def wave(i):
         run=fbm(np.stack([xx*3.4+.5*np.sin(U*.8+xx*.3),U*.32+q*3,0*xx],-1).astype(F),3); old=np.interp(w*(1+.42*np.clip(c,0,1)[:,None]),[0,.10,.32,.55,.74,.84,.90,1],[-.90,-.72,-.30,.08,.80,.82,.55,.40])+.55*run-(1-np.clip(c,0,1.2)[:,None]/1.2)*np.clip(w-.45,0,1)*.7-.12+.12*o; tone=np.where(U>=6.4,old,tone)
     # THE LINE OF LIGHT: one or two dots, broken, on the crest or the lip's edge; a fainter one where its foot runs
     th=.027+.014*(noise(np.stack([x*2.3,0*x+i,0*x],-1).astype(F))>.1)[:,None]; g1=gaps(x,3.+i*.13)[:,None]; at_=np.where(fallen,sc+.02,st_-.09); tone=np.where((np.abs(s-at_)<th)&g1,1.,tone); g2=gaps(x,23.+i*.21,.45)[:,None]; ft=np.where(fallen,st_-.10,sf); tone=np.where((np.abs(s-ft)<.021)&g2,.52,tone); g3=gaps(x,41.+i*.21,.5)[:,None]; tone=np.where((np.abs(s-st_)<.028)&(bb>.45)&g3&~fallen,.92,tone)
-    keep=np.ones_like(U,bool); cut=.75*np.clip(.15+1.5*fbm(np.stack([x*1.1,0*x,0*x+5],-1).astype(F),3)+.7*noise(np.stack([x*4.1,0*x,0*x+2],-1).astype(F)),0,1)*bb[:,0]*(c<2.6); keep=np.abs(s-st_)>cut[:,None]; rim=(np.abs(s-st_)<cut[:,None]+.075)&(cut[:,None]>.02); tone=np.where(rim,.80,tone)
+    keep=np.ones_like(U,bool); cut=.75*np.clip(.15+1.5*fbm(np.stack([x*1.1,0*x,0*x+5],-1).astype(F),3)+.7*noise(np.stack([x*4.1,0*x,0*x+2],-1).astype(F)),0,1)*bb[:,0]*(c<2.6); pts=np.abs(((x*.27+.10+.30*fbm(np.stack([x*.35,0*x,0*x+8],-1).astype(F),2))%1)*2-1); cut=cut*.6+(1.9*pts**1.5*(.6+.8*(noise(np.stack([x*.31,0*x+4,0*x],-1).astype(F))+.5)))*bb[:,0]*np.clip(c-1.0,0,1)*(c<2.6); keep=np.abs(s-st_)>cut[:,None]          # (each end torn into two or three points)
+    rim=(np.abs(s-st_)<cut[:,None]+.075)&(cut[:,None]>.02); tone=np.where(rim,.80,tone)
     k,v,t,a=surf(X,'glass',False); a['tone']=tone.reshape(-1); kp=keep.reshape(-1)[t].all(1); Q.put([(k,v,t[kp],a)])
     # A HANDFUL OF DROPS thrown forward from where it breaks
     r=np.random.default_rng(40+i); D=[]
-    for cx,w0_,w1_,_ in BREAKS:
+    for cx,w0_,w1_,_,_ in BREAKS:
         wd=.5*(w0_+w1_)
         j=int((cx+XW)/(2*XW)*(nx-1)); 
-        if not 1.35<c[j]<4.2: continue
-        for _ in range(7): b0=X[j,tip]+np.array([wd*r.uniform(-1,1),-.25-1.7*r.random()**1.3,.15+1.3*r.random()*min(1,H[j]*.2)]); s0=r.uniform(.022,.055); D.append(('glass',)+T.wood([b0,b0+np.array([.2*r.normal()*s0,-s0*2.2,s0*2.4])],[s0,s0*.35],1.,7,7,split=0.)[1:])
-    if D: o_=np.cumsum([0]+[len(d[1]) for d in D]); Q.put([('glass',np.vstack([d[1] for d in D]),np.vstack([d[2]+o_[k] for k,d in enumerate(D)]),dict(pt=np.full(o_[-1],.5),tone=np.full(o_[-1],.35)))])
+        if not 1.10<c[j]<4.2: continue
+        for _ in range(7 if wd>4 else 2): b0=X[j,tip]+np.array([wd*r.uniform(-1,1),-.7-2.2*r.random(),-.2+1.2*r.random()*min(1,H[j]*.2)]); s0=r.uniform(.034,.060); w_=.35*np.sign(b0[0]-cx)+.2*r.normal(); l_=r.uniform(.30,.62); D.append(('glass',)+T.wood([b0,b0+np.array([-w_*l_,l_*.55,l_*.75])],[s0,s0*.30],1.,7,7,split=0.)[1:])          # (short strokes, slanting the way they fly)
+    if D: o_=np.cumsum([0]+[len(d[1]) for d in D]); Q.put([('glass',np.vstack([d[1] for d in D]),np.vstack([d[2]+o_[k] for k,d in enumerate(D)]),dict(pt=np.full(o_[-1],.5),tone=np.full(o_[-1],.62)))])
     # WHAT IT CARRIES, half sunk in its face, higher and higher, and over
     for j,(x0,kd) in enumerate(((-9.4,'plank'),(-6.2,'wheel'),(-3.6,'spear'),(-1.0,'shield'),(2.1,'plank'),(4.4,'plank2'),(7.3,'shield'),(10.2,'spear'),(12.6,'plank')) if i<WAVES else ()):
         ii=int((x0+XW)/(2*XW)*(nx-1)); w0=np.clip(.10+.12*(j%4)+.62*q,0,.86); iu=int((12-w0*5.4)/12*(nu-1)); c0=X[ii,iu]; tu=X[ii,iu-13]-X[ii,iu+13]; tu/=np.linalg.norm(tu); ax=X[ii+4,iu]-X[ii-4,iu]; ax/=np.linalg.norm(ax); nn=np.cross(tu,ax); nn=nn if nn[1]<0 else -nn; M=np.stack([ax,tu,nn],1)@turn((0,0,1),.9*np.sin(j*2.3+q*2.))@turn((1,0,0),.5*np.sin(j*1.7+q*3)); 
@@ -102,7 +103,8 @@ def roll(i):
     # (its section: up steep from its front edge, over, and long down behind it)
     ys=np.interp(u,[0,.06,.16,.30,.42,.60,1],[0,-.10,-.02,.30,.75,1.7,4.2]); zs=np.interp(u,[0,.06,.16,.30,.42,.60,1],[0,.22,.66,1.0,.86,.40,0]); zs=ni.gaussian_filter1d(zs,3,mode='nearest'); X=np.stack([np.repeat(x[:,None],na,1),lag[:,None]+ys[None]*h[:,None]*1.1,zs[None]*h[:,None]],-1); xx=X[...,0]
     s=np.concatenate([np.zeros((nx,1)),np.cumsum(np.linalg.norm(np.diff(X[...,1:],axis=1),axis=2),1)],1); top=X[...,2].argmax(1); st_=s[np.arange(nx),top][:,None]; o=stroke(s*DOTS*.8+90*i+20*fbm(np.stack([xx*.3,0*xx,0*xx+i],-1).astype(F),2),xx*DOTS*.95+211*i)
-    tone=np.interp(u,[0,.08,.20,.28,.36,.6,1],[-.74,-.66,-.40,-.12,-.30,-.44,-.52])[None]+.34*o; th=.028+.014*(noise(np.stack([x*2.1,0*x+i,0*x],-1).astype(F))>.05)[:,None]; tone=np.where((np.abs(s-st_+.03)<th)&gaps(x,5.+i*.17,.55)[:,None],1.,tone); k,v,t,a=surf(X,'glass',False); a['tone']=tone.reshape(-1); keep=u[None]+.45*fbm(np.stack([xx*.55,0*xx,0*xx+i],-1).astype(F),3)+.10*o<.74; Q=Things(); Q.put([(k,v,t[keep.reshape(-1)[t].all(1)],a)]); return Q
+    tone=np.interp(u,[0,.08,.20,.28,.36,.6,1],[-.74,-.66,-.40,-.12,-.30,-.44,-.52])[None]+.34*o; th=.028+.014*(noise(np.stack([x*2.1,0*x+i,0*x],-1).astype(F))>.05)[:,None]; tone=np.where((np.abs(s-st_+.03)<th)&gaps(x,5.+i*.17,.55)[:,None],1.,tone); k,v,t,a=surf(X,'glass',False); a['tone']=tone.reshape(-1); away=np.clip((u[None]-.36-.05*fbm(np.stack([xx*.25,0*xx,0*xx+i],-1).astype(F),2))/.36,0,1); tone=np.where((away>0)&(tone<.9),np.maximum(tone,-.46+.10*away),tone); a['tone']=tone.reshape(-1); keep=(away<=0)|((o>.15+2.0*away)&(away<1))          # (behind the line it only gets thinner: long streaks lying flat along it, the paving seen between them)
+    Q=Things(); Q.put([(k,v,t[keep.reshape(-1)[t].all(1)],a)]); return Q
 def rolls(out):
     for i in range(ROLLS):
         if not have(out,f'roll{i}'): Q=roll(i); save(out,f'roll{i}',Q,(-972,-250,972,130),-.02); Q.away()

@@ -253,6 +253,10 @@ func _out(P, i: int, _m) -> void:
 		P.struck(Vector2(P.pillars[i]["x"], P.pillars[i]["y"]), 0.1)
 
 
+func _rides(q: Vector2) -> float:
+	return Show.rides(q, 4.5) * 0.8660254 if a1["fight"].mode == "belly" and not Show.G.is_empty() else 0.0
+
+
 ## (the hero carried; lifted by the folds of his stomach; the drowned where the fight has them: as colossus.gd, his stone here)
 func _inside(m, S: Vector2, f, hero) -> void:
 	if f.mode == "belly" or a1.get("men", {}).size() > 0:
@@ -328,13 +332,15 @@ func _handle(m, S: Vector2, ev: Array) -> void:
 const SAYS := {"armUp2": [["eyf_armup", 0.0, 0.0]], "armHit": [["eyf_armfall", 0.0, 0.0]], "armSweeps": [["eyf_drag", 0.0, 0.0]], "biteWarn": [["eyf_knock", 0.0, 0.0]], "teeth": [["eyf_bite", 0.0, 0.0]],
 	"falls": [["eyf_fallback", 0.0, 0.0]], "jams": [["eyf_bite", -4.2, 0.0], ["eyf_jam", 0.0, 0.12]], "cracks": [["eyf_snap", 0.0, 0.23]], "chews": [["eyf_chew", 0.0, 0.0]], "spits": [["eyf_spit", 0.0, 0.0]],
 	"wreck": [["eyf_wreck", 0.0, 0.0]], "eyeStrikes": [["eyf_strike", 0.0, 0.0]], "rakes": [["eyf_rake", 0.0, 0.0]], "drinks": [["eyf_drink", 0.0, 0.0]], "waveComes": [["eyf_wavelow", 0.0, 0.0]],
-	"waveComes2": [["eyf_wave", 0.0, 0.0]], "breaksUp": [["eyf_knock", 0.0, 0.0]], "sinks": [["eyf_breakup", 0.0, 0.0]], "swallow": [["eyf_loom", 0.0, 0.0], ["eyf_shut", 0.0, 1.12]],
+	"waveComes2": [["eyf_wave", 0.0, 0.0]], "breaksUp": [["eyf_knock", 0.0, 0.0]], "sinks": [["eyf_breakup", 0.0, 0.0]], "swallow": [["eyf_loom", 0.0, 0.0], ["eyf_swallow", 0.0, 1.12]],
 	"beats": [["eyf_stomach", 0.0, 0.0]], "clenches": [["eyf_clench", 0.0, 0.0]], "eyeWarn": [["eyf_aim", 0.0, 0.42]], "eyeHit": [["eyf_strike", 0.0, 0.0]]}
 ## The hero's own noise and the hall's air stand back while he fights.
 var _mixed := {}
 ## (sfx.gd mix)
-const SOFTER := {"step_stone": ["", -4.0], "dodge": ["", -3.0], "lunge": ["", -3.0], "swing": ["", -3.0], "slam": ["", -6.0], "hit": ["", -2.0], "crit": ["", -3.0], "bleed_open": ["", -1.0], "monster_die": ["", -5.0], "amb_f10": ["", -5.0], "amb_f10_bog": ["", -5.0]}
+const SOFTER := {"step_stone": ["", -4.0], "step_water": ["", -4.0], "dodge": ["", -3.0], "lunge": ["", -3.0], "swing": ["", -3.0], "slam": ["", -6.0], "hit": ["", -2.0], "crit": ["", -3.0], "bleed_open": ["", -1.0], "monster_die": ["", -5.0], "amb_f10": ["", -5.0], "amb_f10_bog": ["", -5.0]}
 static var _late: Array = []
+## (when in his drinking the great wave's lip begins to fall)
+const CREST := 7.5
 
 
 static func says(sfx, name: String, db := 0.0, after := 0.0) -> void:
@@ -374,6 +380,23 @@ func _goes(m, f, dt: float) -> void:
 	if jams and float(a1["groan"]) <= 0.0:
 		a1["groan"] = 2.0
 		sfx.play("eyf_jamloop", 0.0)
+	# (his heart is heard with the first light in him: its first beat was before it, so it is begun as far in, and goes on with every fourth beat)
+	if f.mode == "belly" and f.belly != null and not a1.get("heart", false) and f.ph_t >= 0.36:
+		a1["heart"] = true
+		sfx.play("eyf_stomach", 0.0)
+		if sfx.last_player != null and sfx.last_player.playing:
+			sfx.last_player.seek(fmod(f.belly.t, 6.0))
+	if f.mode != "belly":
+		a1["heart"] = false
+	# (and walks on wet flesh)
+	if f.mode == "belly" and not m.mgr.hero.has_meta("treads"):
+		m.mgr.hero.set_meta("treads", "step_water")
+	elif f.mode != "belly" and m.mgr.hero.has_meta("treads"):
+		m.mgr.hero.remove_meta("treads")
+	# (the great wave's crest comes down)
+	if k == "drink" and t >= CREST and not f.mv.get("falls_", false):
+		f.mv["falls_"] = true
+		sfx.play("eyf_wavefall", 0.0)
 	if k == "eye" and t >= float(f.mv["hit"]) - 0.44 and not f.mv.get("drawn", false):
 		f.mv["drawn"] = true
 		sfx.play("eyf_aim", 0.0)
@@ -412,6 +435,9 @@ func died(m) -> void:
 	for q in a1.get("men", {}).values():
 		if is_instance_valid(q) and not q.dead:
 			q.hurt(q.life + 1.0)
+	# (the hero says nothing till his end has played)
+	if m.mgr.main != null and m.mgr.main.get("_speech") != null:
+		m.mgr.main._speech.hushed(dies_for() + 1.0)
 	Show.end(m, stone_of(m), f, was, m.mgr.hero)
 	Show.tells_end(m.mgr.sfx)
 	# (what he leaves lies on the island he hangs before, not where his eye was in him)

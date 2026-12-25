@@ -109,10 +109,17 @@ static func line_time(text: String) -> float:
 	return maxf(2.6, 1.3 + text.length() * 0.065)
 
 
+## Not a word of the hero's for so long (act1/eye_feast_boss.gd: a boss's end is seen and heard alone).
+var _hush := -1.0
+func hushed(secs: float) -> void:
+	_hush = _run + secs
+	quip = {}
+
+
 ## The hero says a line: over his head (render/fx.ts say), and in his voice.
 func say(text: String, secs := QUIP_TIME) -> void:
 	var h = _hero()
-	if h == null or text == "":
+	if h == null or text == "" or _run < _hush:
 		return
 	quip = {"text": text, "t": 0.0, "long": secs}
 	var f = V.get("hero", {}).get(h.cls, {}).get(text)

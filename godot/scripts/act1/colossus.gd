@@ -295,6 +295,11 @@ func life_floor(m) -> float:
 	return m.max_life * (F.Belly.GIVES if f.mode in ["belly", "retch"] else F.Belly.TAKES)
 
 
+## (how high the fold of his stomach's clench lifts who stands there: act1/eye_feast_boss.gd)
+func _rides(_q: Vector2) -> float:
+	return 0.0
+
+
 ## HIS THIRD ACT, what it does to the game: the hero carried where it carries him, nothing hurting him the while; lifted by the folds he stands on; the drowned
 ## soldiers' monsters where the fight has them.
 func _inside(m, S: Vector2, f, hero) -> void:
@@ -310,7 +315,7 @@ func _inside(m, S: Vector2, f, hero) -> void:
 		var q := F.Belly.to_px(F.world_to_stone(S, hero.world.x, hero.world.y))
 		up += maxf(0.0, F.Belly.ground(q)) * 0.8660254 + (17.0 if F.Belly.on_cart(q) and f.belly.fly.is_empty() else 0.0)
 		a1["lifted"] = lerpf(float(a1.get("lifted", up)), up, 0.4) if f.belly.fly.is_empty() else up
-		up = a1["lifted"]
+		up = a1["lifted"] + _rides(q)
 	if up > 0.0 or a1.get("rode", false):
 		hero.ride_lift = up * 2.0
 		a1["rode"] = up > 0.0
