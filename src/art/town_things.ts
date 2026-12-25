@@ -140,7 +140,7 @@ function rack(X: number, Y: number): void {
   put((u, w, z) => mx(Math.hypot(u - 0.3, z - 0.66) - 0.24, ab(w + 0.06) - 0.025 - mx(0, 0.06 - Math.hypot(u - 0.3, z - 0.66)) * 0.8), TEAL, 0.6, 0.95, { ry: 0.45, d: 0.04, v: (u, _w, z) => { const q = Math.hypot(u - 0.3, z - 0.66); return q > 0.2 || q < 0.06 ? ((S.m = IRON), 1) : 0.5; } });
 }
 /** THE CHILD'S CHALK, over the bar: a wagon and its horse, five hand in hand, the last one small, snow. How far from a stroke (0.017 thick) at half its size. */
-function chalk(u: number, v: number): number {
+export function chalk(u: number, v: number): number {
     let q = 9;
     q = mn(q, seg(u, v, -1.34, -0.05, -0.86, -0.05), seg(u, v, -1.34, -0.05, -1.34, 0.02), seg(u, v, -0.86, -0.05, -0.86, 0.02), ab(Math.hypot((u + 1.1) * 0.62, v - 0.0) - 0.125) + (v < 0 ? 1 : 0), ab(Math.hypot(u + 1.24, v + 0.09) - 0.045), ab(Math.hypot(u + 0.96, v + 0.09) - 0.045));
     q = mn(q, seg(u, v, -0.7, 0.0, -0.46, 0.0), seg(u, v, -0.7, 0, -0.72, -0.13), seg(u, v, -0.64, 0, -0.63, -0.13), seg(u, v, -0.5, 0, -0.5, -0.13), seg(u, v, -0.46, 0, -0.43, -0.13), seg(u, v, -0.46, 0, -0.38, 0.1), seg(u, v, -0.38, 0.1, -0.28, 0.06));
@@ -190,6 +190,7 @@ export let smithShade = 0;
 export const setSmith = (n: number): void => { smithShade = n; };
 export function thing(kind: string, X: number, Y: number): void {
   const put = at(X, Y);
+  if (portalHere && kind === 'piece' && X === 12.45 && Y === 6.45) return; // (the bush by the gate lies in the rubble then)
   if (kind === 'armourer') {
     // (HIS SHADOW goes with him: the wall behind him is baked once for each of these; 0 at rest, 1 the hammer up, 2 down, 3 turned to the coals)
     const TRUNK: [number[], number[], number] = [[0, 0, 0.85], [0, 0, 1.1], 0.27], tongs: [number[], number[], number] = [[0.22, 0.05, 1.15], [0.26, 0.25, 0.86], 0.08];
@@ -330,10 +331,13 @@ export function washing(x: number, y0: number, y1: number, z: number, sway = 0):
 export function waypoint(X: number, Y: number, asleep = false): void {
   at(X, Y)((a, b, z) => mn(mx(oct(a, b, 0.78), z - 0.05), mx(oct(a, b, 0.62), z - 0.1)), STONE, 0.82, 0.12, { lies: true, v: (a, b, z) => { const q = Math.hypot(a, b); if (z > 0.08 && (ab(q - 0.5) < 0.026 || (q < 0.44 && ab(Math.sin(Math.atan2(b, a) * 3)) * q < 0.03) || q < 0.08)) { if (asleep) return -1.6; S.m = FLAG; S.row = 4; S.glow = 7; return 0; } return 0.3; } });
 }
+/** THE PORTAL IN PLACE OF THE GATE (portal_anew.ts; for its own pictures alone, tools/godot_portal.ts): what stands there then, and no round pad. */
+let portalHere: (() => void) | null = null;
+export const setPortal = (f: (() => void) | null): void => { portalHere = f; };
+export const portalOn = (): boolean => portalHere !== null;
 export function caravan(): void {
   const K = 0.14;
-  gate();
-  waypoint(9.5, 7.5);
+  if (portalHere) portalHere(); else { gate(); waypoint(9.5, 7.5); }
   // THE STAIRS' KERB; THE CAGE
   add({ f: (x, y, z) => mx(ab(x - 15.55) - 1.57, ab(y - 18) - 1.14, z - 0.13, -mx(13 - x, x - 17, ab(y - 18) - 1)), m: STONE, box: [13.96, 16.84, 0, 17.14, 19.16, 0.14], v: (x, y) => (ab((((ab(y - 18) > 1 ? x : y) / 0.55 + 20) % 1) - 0.5) > 0.46 ? -1 : 0.4) });
   // (the shaft's kerb; what stands in it: `hatch`, `cage`)

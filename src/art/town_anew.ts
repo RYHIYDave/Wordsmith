@@ -13,7 +13,7 @@ import { closeWalls } from './solid/corners';
 import type { Tiles } from './solid/corners';
 import type { F3 } from './solid/shapes';
 import { gate } from './solid/openings';
-import { CANVAS, EMBER, FIRES, FLAG, HIDDEN, IRON, KERB as UP, LEAF, PURPLE, SLEEPERS, SNOW, STONE, TEAL, WOOD, bedroll, cage, caravan, fallen, flame, gateBar, gateLeaves, hatch, horse, hotIron, setSmith, take, thing, washing } from './town_things';
+import { CANVAS, EMBER, FIRES, FLAG, HIDDEN, IRON, KERB as UP, LEAF, PURPLE, SLEEPERS, SNOW, STONE, TEAL, WOOD, bedroll, cage, caravan, fallen, flame, gateBar, gateLeaves, hatch, horse, hotIron, portalOn, setSmith, take, thing, washing } from './town_things';
 import type { Rest, Step } from './town_things';
 
 const { S } = A;
@@ -93,7 +93,16 @@ export function paving(x: number, y: number): [number, number] {
 }
 /** Straw: short stalks, some along, some across. */
 export const straw = (x: number, y: number): number => (h2(Math.floor(x * 2), Math.floor(y * 2), 32) < 0.5 ? h2(Math.floor(x * 5.5), Math.floor(y * 22), 31) : h2(Math.floor(x * 22), Math.floor(y * 5.5), 33));
+/** The joints of the row at y: where it ends above, and the upright one nearest to a place. */
+export function jointsAt(y: number): { top: number; at: (near: number) => number } {
+  const j = Math.floor(y), two = h2(j, 7, 3) < 0.36, half = two && y - j >= 0.5 ? 1 : 0, o = h2(j, half, 5) < 0.5 ? 0.25 : 0.75;
+  return { top: j + half * 0.5, at: (near) => { let q = 9, x = near; for (let c = Math.floor(near) - 1; c < near + 3; c++) for (const p of h2(c, j * 2 + half, 6) < 0.42 ? [0, 0.5] : [0]) if (ab(c - o + p - near) < q) (q = ab(c - o + p - near)), (x = c - o + p); return x; } };
+}
+/** What a portal's own floor has over this one's (portal_anew.ts): it sets the dot itself, or not. */
+let overFloor: ((x: number, y: number) => boolean) | null = null;
+export const setOverFloor = (f: typeof overFloor): void => { overFloor = f; };
 function floorSkin(px: number, py: number): void {
+  if (overFloor && overFloor(px, py)) return;
   const [v, joint] = paving(px, py), dx = px - RING.x, dy = py - RING.y, q = Math.hypot(dx, dy);
   S.m = FLAG; S.v = v;
   if (q < 2.8) {
@@ -186,7 +195,7 @@ export type Laid = { movers: Mover[]; more: Record<string, unknown>; stair: NonN
 /** (`step`: the smith's shadow, `smithShade`: the wall behind him is laid anew for each) */
 export function layTown(layout: Layout, step = 0): Laid {
   setSmith(step);
-  A.setLight(-0.62, 1.15, 5.3, -5.2, 4.7);
+  A.setLight(-0.62, 1.15, portalOn() ? 6.1 : 5.3, -5.2, 4.7); // (the portal stands higher than anything else in it)
   A.colours(STUFFS, TORCH, day, { second: CYAN, secondMix: [0.6, 0.88] });
   FIRES.length = 0;
   const n = layout.w * layout.h, L = { ...layout, tiles: layout.tiles.slice(), cut: new Array(n).fill(0), height: new Array(n).fill(0), stair: new Array(n).fill(0) } as Layout;
