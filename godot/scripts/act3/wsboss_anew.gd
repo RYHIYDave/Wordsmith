@@ -19,7 +19,7 @@ const MELDING := 142.0
 const HIGH := {"stomp": 14.0, "power": 28.0, "flame": 26.0, "frost": 26.0, "lightning": 30.0, "poison": 6.0}
 const ON_FOOT := ["foot", "hailstorm", "meldhigh", "spent", "death"]
 ## How long his sheets are held after they were last shown or asked for (baked_figure.gd keep_ms).
-const KEEP_MS := 700
+const KEEP_MS := 300
 static var _lists = null
 static var _inks := {}
 
@@ -66,7 +66,7 @@ static func shows(m, list: String, i: int) -> void:
 	var to: float = FOOT if list in ON_FOOT or (list == "fall" and i > 40) else SADDLE + float(HIGH.get(list, 0.0))
 	if list == "hailstorm" or list == "meldhigh":
 		to = MELDING
-	s.set_meta("top", lerpf(top(s), to, 0.16))
+	s.set_meta("top", to if to == MELDING else lerpf(top(s), to, 0.16))
 	# (crushed to a point he throws no shadow any more: the game's round one put off the floor)
 	if list == "death" and i > 81:
 		m.set_meta("drawn_on", Vector2(-99, -99))
@@ -341,16 +341,21 @@ static func hold(m) -> void:
 		if m.life < m.max_life * 0.12:
 			m.art.want("death", here)
 		return
-	for v in beside:
-		m.art.want("idle", v)
 	var id: String = m.h2._id() if m.h2 != null else ""
+	var act = m.h2.act if m.h2 != null else null
+	# (what is not wanted any more is let go of four times a second, not once: he and his shade with his words' pictures hold at most 45 MB)
+	m.art._trimmed = mini(m.art._trimmed, Time.get_ticks_msec() - 750)
+	for v in (beside if act == null else [here]):
+		m.art.want("idle", v)
 	if id == "wsboss:charge" or id == "wsboss:wheel":
 		# (it wheels right round: its next run is seen from the other side)
 		var back: int = m.art.side_of(-m.face.x, -m.face.y, true)[0]
 		for l in ["charge", "wheel", "winded"]:
 			m.art.want(l, here)
-			m.art.want(l, back)
-	else:
+			# (the other side only once what he held before is gone)
+			if act != null and float(act["t"]) > 0.7:
+				m.art.want(l, back)
+	elif act == null or float(act["t"]) > float(m.h2.acts()[act["i"]]["long"]) - 0.9:
 		for l in ["charge", "gore", "stomp", "power", "flame", "frost", "lightning", "poison"]:
 			m.art.want(l, here)
 	if m.life < m.max_life * 0.6:

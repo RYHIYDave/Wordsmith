@@ -67,7 +67,7 @@ class Set:
 		var q: Array = B.pic(name, i)
 		var s := _next(layer)
 		s.texture = B.tex()
-		s.material = null
+		s.material = B.mat("ink")
 		s.region_enabled = true
 		var foot := float(q[5])
 		var shown: float = float(q[3]) if up >= 1.0 else minf(float(q[3]), foot * up + (float(q[3]) - foot) * up)

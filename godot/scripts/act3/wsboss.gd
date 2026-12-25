@@ -190,6 +190,11 @@ func hammer_at(m) -> Vector2:
 	return Vector2(float(a1.get("hx", m.world.x)), float(a1.get("hy", m.world.y)))
 
 
+## (him painted anew, on foot: his line stands over his shade's head and the word in its hand, not behind them: monster.gd say)
+func line_lift(m) -> float:
+	return 150.0 if AR.on() and not in_saddle() else m.SAY_LIFT
+
+
 ## His words' floors still lying (the meteors' burning, the traps).
 static func floor_lying(m) -> bool:
 	for p in m.mgr.perils.list:

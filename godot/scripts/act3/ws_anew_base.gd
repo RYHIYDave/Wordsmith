@@ -53,7 +53,9 @@ void fragment() { float u = UV.x, b = (UV.y - 0.5) * 2.0; vec2 p = vec2(u * long
 	"tone": """uniform vec4 row[8] : source_color;
 void fragment() { int t = int(texture(TEXTURE, UV).r * 255.0 / 24.9 + 0.5); if (t < 1) discard; COLOR = vec4(row[t - 1].rgb, COLOR.a); }""",
 	# a flat shadow of a picture
-	"dark": "void fragment() { COLOR = vec4(0.02, 0.01, 0.05, COLOR.a * step(0.4, texture(TEXTURE, UV).a)); }",
+	"dark": "void fragment() { COLOR = vec4(0.02, 0.01, 0.05, COLOR.a * step(0.002, texture(TEXTURE, UV).r)); }",
+	# a picture of his things: one byte a dot, its place in their list of colours
+	"ink": "uniform sampler2D ink : filter_nearest, repeat_disable; void fragment() { vec4 c = texelFetch(ink, ivec2(int(texture(TEXTURE, UV).r * 255.0 + 0.5), 0), 0); COLOR = vec4(c.rgb, c.a * COLOR.a); }",
 }
 
 static var _mats := {}
@@ -72,6 +74,8 @@ static func mat(name: String) -> ShaderMaterial:
 		if base == "tone":
 			var Mats = load("res://scripts/act3/ws_anew_mats.gd")
 			m.set_shader_parameter("row", (Mats.TONES[Mats.OF[name.get_slice("_", 1)][5]] as Array).map(func(c): var q := Color(c); return Vector4(q.r, q.g, q.b, 1.0)))
+		if base == "ink":
+			m.set_shader_parameter("ink", load("res://assets/act3/ws_look_ink.png"))
 		match name:
 			"jet_fire", "jet_frost":
 				var L: Array = FIRE if name == "jet_fire" else FROST

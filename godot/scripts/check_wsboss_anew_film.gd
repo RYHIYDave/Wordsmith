@@ -10,7 +10,7 @@ const AR := preload("res://scripts/act3/ws_anew_rules.gd")
 const SfxLog := preload("res://scripts/sfx_log.gd")
 ## WHICH FILM (`--film=words|melds|fight`): his moves in the saddle in their order, `!`: the hero leads what it makes onto him; his melds, `!`: the hero strikes it out of his hands.
 const FILMS := {
-	"fight": [["charge", "power", "gore", "frost", "stomp", "flame", "lightning", "poison"], ["eruption", "hailstorm", "avalanche", "scald", "thunder"], 0.94],
+	"fight": [["charge", "power", "gore", "frost", "stomp", "flame", "lightning", "poison"], ["eruption", "hailstorm", "avalanche", "scald", "frostbite"], 0.94],
 	"words": [["power!", "flame!", "frost", "charge!", "lightning!", "poison", "charge!"], [], 0.96],
 	"melds": [[], ["eruption", "contagion", "scald!", "avalanche", "wildfire"], 0.53],
 }
@@ -58,6 +58,13 @@ func _trial(cls: String, f: int) -> void:
 				break
 		if not took:
 			break
+	# (`--bare=1`: his weapon plain but for one word: what burns or rots in him would lie over how he is painted)
+	if M._arg("bare") != "":
+		for i in 2:
+			for side in ["front", "behind"]:
+				while not h.loadout.slots(i, side).filter(func(w): return w != null and str(w) != "").is_empty() and h.loadout.take(i, side, 0) != "":
+					pass
+		h.loadout.put(0, "front", "power")
 	h.talents_changed()
 	M.open_endless(20)
 	M.final_open = true
@@ -77,11 +84,22 @@ func _trial(cls: String, f: int) -> void:
 		_log.boss = _b
 	M.loot.msgs.clear()
 	M.get_tree().process_frame.connect(_direct)
+	if M._arg("bare") != "":
+		RenderingServer.frame_pre_draw.connect(_wiped)
 	if M._arg("frames") != "":
 		RenderingServer.frame_post_draw.connect(_keep)
 	while _b.waits or _b.cine != null or _b.state == "sleep":
 		await M.get_tree().process_frame
 	_stood = h.world
+
+
+## (what would lie over him in a film: his life's bar, the numbers, and the colour of a poison or a burn the hero's gear puts on him: none of it kept)
+func _wiped() -> void:
+	M.fx.floaters.clear()
+	if is_instance_valid(_b):
+		_b._bar = 0.0
+		for k in ["poison_t", "burn_t", "chill_t"]:
+			_b.set(k, 0.0)
 
 
 func _keep() -> void:
@@ -105,7 +123,7 @@ func _hands() -> void:
 				c.visible = false
 		h.bar_off = true
 		preload("res://scripts/shadows.gd").NO_RING = true
-		M.fx.floaters.clear()
+		_wiped()
 	if M._touch != null:
 		M._touch.on = true
 	M.loot.msgs.clear()
@@ -134,6 +152,8 @@ func _hands() -> void:
 	# (the melds the film shows whole are not struck out of his hands: he holds his sword while the words hang)
 	if _b.h2._id() == "wsboss:meld" and float(_b.h2.act["t"]) > 0.7 and float(_b.h2.act["t"]) < 2.0:
 		h.auto_attack = false
+		if M._arg("bare") != "" and _lead != "meld":
+			_b.h2.act["lost"] = -9.0
 	if not h.auto_attack:
 		return
 	var off: Vector2 = h.world - _b.world
@@ -251,6 +271,8 @@ func _walk(way: Vector2, near: float) -> void:
 
 func _direct() -> void:
 	_hands.call_deferred()
+	if M._arg("bare") != "":
+		(func() -> void: _wiped.call_deferred()).call_deferred()
 	var now := Time.get_ticks_usec()
 	if _last > 0:
 		_slow = maxf(_slow, (now - _last) / 1000.0)
@@ -266,6 +288,8 @@ func _direct() -> void:
 	if M._arg("at") != "" and floori(_t * 2.0) != floori((_t - M.get_process_delta_time()) * 2.0) and _t > 9.0:
 		M.get_viewport().get_texture().get_image().save_jpg("%s/t_%05.1f.jpg" % [dir, _t], 0.9)
 	if _b.cine == null and not _b.waits:
+		if held > _most + 1.0:
+			print("WSHELD %.1f MB at %.1f in %s" % [held, _t, _b._list])
 		_most = maxf(_most, held)
 	else:
 		return
@@ -294,7 +318,7 @@ func _direct() -> void:
 			var P := WX.place()
 			var mid: Vector2 = Vector2(float(P["cx"]), float(P["cy"])) - _b.world
 			_lure = true
-			_spot = _b.world + mid.normalized() * clampf(mid.length() * 0.9, 2.6, 3.6)
+			_spot = _b.world + mid.normalized() * clampf(mid.length() * 0.4, 1.5, 2.0)
 		if _lure and int(A.get("fallDue", 0)) == 0:
 			_waited += M.get_process_delta_time()
 			done = h.world.distance_to(_spot) < 0.6 or _waited > 1.3

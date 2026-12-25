@@ -472,8 +472,8 @@ static func standing(P, p: Dictionary) -> void:
 			S.light(o, 330.0, "pink" if name == "deathring" else "fire", 0.9 * c01(1.0 - t / dur))
 		"scorch":
 			var b := K.at(Vector2(p["b"], p["c"]))
-			S.soak(o, 84.0, Color("#77727e"), 0.8 * c01((dur - t) / 4.0))
-			S.soak(b, 90.0, BURNT, 0.9 * c01((dur - t) / 4.0))
+			S.soak(o, 84.0, Color("#77727e"), 0.8 * c01((minf(dur, 6.0) - t) / 4.0))
+			S.soak(b, 90.0, BURNT, 0.9 * c01((minf(dur, 6.0) - t) / 4.0))
 		"burst":
 			# (the meld gone off in his own hands)
 			var L: Array = WS.D()["melds"][str(p["meld"])]["words"]
@@ -747,7 +747,7 @@ static func _meld_made(P, S, m, t: float, o: Vector2) -> void:
 	var L: Array = WS.D()["melds"][id]["words"]
 	var list := "meldhigh" if int(m.h2.a1.get("high", 0)) != 0 else "hailstorm"
 	var q := _held(m, list, t)
-	var s := shade_hand(m, t)
+	var s := shade_hand(m, t) + Vector2(26, -44)
 	var dy := o.y + 46.0
 	if t < float(M["melded"]):
 		# (hers comes first: Power is held by the shade, whoever's it is written as: a hammer is for the one who can lift it)
@@ -1432,7 +1432,7 @@ static func _meld_air(P, g, m, t: float, o: Vector2, tk: int) -> void:
 	var L: Array = WS.D()["melds"][id]["words"]
 	var list := "meldhigh" if int(m.h2.a1.get("high", 0)) != 0 else "hailstorm"
 	var q := _held(m, list, t)
-	var s := shade_hand(m, t)
+	var s := shade_hand(m, t) + Vector2(26, -44)
 	var mine := str(L[1] if str(L[0]) == "power" else L[0])
 	var its := "power" if str(L[0]) == "power" else str(L[1])
 	if t < float(M["meet"]):

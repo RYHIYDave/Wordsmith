@@ -14,6 +14,7 @@ import { RUNE_WORDS, burningSign, paintBall, paintCloud, paintRune, paintStone, 
 import { MELD_GLYPH } from '../src/render/melds3';
 import { SIGN_NAMES } from '../src/art/wsboss_signs';
 import { encodePng } from './png.mjs';
+import { encodeGrey } from './png_grey';
 const TAU = Math.PI * 2, T: Record<string, ((b: Solid7) => void)[]> = {}, view = EIGHT_VIEW.side;
 const seq = (n: number, f: (b: Solid7, i: number, u: number) => void): ((b: Solid7) => void)[] => Array.from({ length: n }, (_, i) => (b: Solid7) => f(b, i, i / n));
 // (Power's hammer, upright: its haft straight up, the top of its head first: hung in the air, falling, down, each glowing more)
@@ -56,5 +57,12 @@ SIGN_NAMES.forEach((n, k) => SIGN_SIZES.forEach((z, s) => SIGN_HEATS.forEach((q,
 const SW = 2048, out: Record<string, number[][]> = { left: LEFT.map((q) => q.map((v) => Math.round(v * 1000) / 1000)) }, at: [Pic, number, number][] = []; let x = 0, y = 0, row = 0;
 for (const p of [...pics].sort((a, b) => b.h - a.h)) { if (x + p.w > SW) { x = 0; y += row + 1; row = 0; } at.push([p, x, y]); (out[p.name] ??= [])[p.i] = [x, y, p.w, p.h, p.ax, p.ay]; x += p.w + 1; row = Math.max(row, p.h); }
 const SH = y + row, s = Buffer.alloc(SW * SH * 4); for (const [p, X, Y] of at) for (let j = 0; j < p.h; j++) p.d.copy(s, ((Y + j) * SW + X) * 4, j * p.w * 4, (j + 1) * p.w * 4);
-const png = encodePng(SW, SH, s); writeFileSync('godot/assets/act3/ws_look.png', png); writeFileSync('godot/assets/act3/ws_look.json', `${JSON.stringify(out)}\n`);
-console.log(`${pics.length} pictures on ${SW} x ${SH}: ${((SW * SH * 4) / 1e6).toFixed(1)} MB held, ${(png.length / 1e6).toFixed(2)} MB on disk`);
+// (one byte a dot, each a place in a list of 255 colours, as he is himself: the commonest, then those furthest from any that is in)
+const v = new Uint32Array(s.buffer, s.byteOffset, SW * SH), many = new Map<number, number>(); for (const c of v) if (c >>> 24) many.set(c, (many.get(c) ?? 0) + 1);
+const far = (p: number, q: number): number => ((p & 255) - (q & 255)) ** 2 + (((p >> 8) & 255) - ((q >> 8) & 255)) ** 2 * 1.4 + (((p >> 16) & 255) - ((q >> 16) & 255)) ** 2 + ((p >>> 24) - (q >>> 24)) ** 2;
+const cols = [...many].sort((p, q) => q[1] - p[1]).map(([c]) => c), INK = cols.slice(0, 180), near = new Map<number, number>(); for (const c of cols.slice(180)) { if (INK.length >= 255) break; if (Math.min(...INK.map((q) => far(c, q))) > 260) INK.push(c); }
+for (const c of cols) near.set(c, INK.reduce((p, q, i) => (far(c, q) < far(c, INK[p]) ? i : p), 0) + 1);
+const g8 = new Uint8Array(SW * SH); v.forEach((c, i) => { if (c >>> 24) g8[i] = near.get(c)!; });
+const ink = Buffer.alloc(256 * 4); INK.forEach((c, i) => ink.writeUInt32LE(c, (i + 1) * 4));
+const png = encodeGrey(SW, SH, g8); writeFileSync('godot/assets/act3/ws_look_ink.png', encodePng(256, 1, ink)); writeFileSync('godot/assets/act3/ws_look.png', png); writeFileSync('godot/assets/act3/ws_look.json', `${JSON.stringify(out)}\n`);
+console.log(`${pics.length} pictures on ${SW} x ${SH}, ${cols.length} colours: ${((SW * SH) / 1e6).toFixed(1)} MB held, ${(png.length / 1e6).toFixed(2)} MB on disk`);
