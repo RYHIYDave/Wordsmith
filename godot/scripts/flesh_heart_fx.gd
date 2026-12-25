@@ -301,7 +301,8 @@ func rib(i: int, k: float, to := Vector2.INF, down := 0.0) -> Vector3:
 			Q[j] = Vector3(w.x, w.y, Q[j].z - (1.0 - k) * 185.0)
 	var C := curve(Q, N)
 	_lay_rib(key, i, r, C, 0.0, 0.0, LEFT[i])
-	if k >= 1.0:
+	# (never a bent one: it would be kept so)
+	if k >= 1.0 and to == Vector2.INF:
 		_lain[i] = C
 	# (the floor heaves as the bone comes through it; its flesh is seen only once it stands in it)
 	stones(i, clampf((k - 0.06) * 2.6, 0.0, 1.0), k < 0.45)

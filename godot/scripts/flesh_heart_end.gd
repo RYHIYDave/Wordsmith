@@ -25,6 +25,8 @@ var E: Dictionary
 var _done := {}
 var _way: Array = []
 var _yaw: Array = []
+## (the rib that was biting as he fell: which, where, how far)
+var _bit := {}
 var _staff: Sprite2D = null
 
 
@@ -37,6 +39,8 @@ func begin(rules, who) -> void:
 	high = ai.heart_at.z
 	from = Vector2(ai.heart_at.x, ai.heart_at.y)
 	to = from
+	if not ai.bite.is_empty():
+		_bit = {"i": ai.bite["i"], "to": ai.bite["to"], "down": ai.bite["down"]}
 	# (its last string swings it aside, off the spine, clear of him and of his staff: there it falls)
 	var far := -1.0
 	for q in [Vector2(-2.0, -0.3), Vector2(2.1, -0.2), Vector2(-2.0, 1.0), Vector2(2.1, 1.1), Vector2(-1.9, -1.4)]:
@@ -173,7 +177,14 @@ func _rib(r: int, u: float, gone: float, hero) -> void:
 		for k in ["far%d" % r, "near%d" % r]:
 			fx._all[k].modulate = col
 	if u < 0.0:
-		fx.rib(r, 1.0)
+		# (one that was biting lets go, and stands up again before it falls)
+		var let_go: float = float(_bit["down"]) * (1.0 - ai.smooth(t / 0.7)) if not _bit.is_empty() and int(_bit["i"]) == r else 0.0
+		if let_go > 0.002:
+			fx.rib(r, 1.0, _bit["to"], let_go)
+		else:
+			fx.rib(r, 1.0)
+		for k in ["far%d" % r, "near%d" % r]:
+			fx._all[k].modulate = col
 		if r >= 10:
 			# (the stumps stay, and go grey)
 			fx._all["rib%d" % r].material.set_shader_parameter("grey", 0.55 * clampf((t - 1.2) / 1.4, 0.0, 1.0))
