@@ -137,6 +137,11 @@ func enter(where: String) -> void:
 	if not on() or main.is_home(where) or main.map == null:
 		return
 	var depth: int = main.map.depth
+	# (THE PORTAL RUN, its quests off: portal_run.gd QUESTS)
+	if main.PortalRun.mute(main):
+		if depth == 19 and main.look != null and main.look.data.get("variants", {}).has("bird"):
+			main.look.show_variant("bird", 1.0)
+		return
 	if depth == 12 and main.map.captain_jar != null:
 		# (in the side chamber nearest the Rat King's cistern; once taken, not there again: the look's state of its jar)
 		var cj: Dictionary = main.map.captain_jar

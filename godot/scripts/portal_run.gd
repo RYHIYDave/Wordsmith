@@ -3,15 +3,21 @@
 ##   LEVEL N. A hero goes 1, 2, 3 ... One level is one run: portal, horde, boss, the way home, town. The number never goes back; a new hero
 ##     begins at 1. It is his own deepest too: main.gd way_depth and loot.gd cleared count levels while the switch is on, `endless` those past 20.
 ##   LEVEL 1 is the prison's first floor, with its lesson. EVERY FIFTH is a big boss's place (BIG), round and round: 5 the Fleshmancer, 10 the
-##     Drowned Eye, 15 the Censor, 20 the Moth, 25 the last hall (`final`), 30 the Fleshmancer again ...
-##   ALL OTHERS ARE DEALT, out of the sixteen ordinary places (PLACES), like cards: `deck`, the hero's own, shuffled, kept in his save. None
-##     comes back before all have been seen (level 1 is the first of them, so the first deck is the other fifteen, just enough to level 19);
-##     a new shuffle never begins with the place he was in last. A place too hard for a beginner waits for level LATE_FROM (LATE).
+##     Drowned Eye, 15 the Censor, 20 the Moth, 25 the last hall, 30 the Fleshmancer again ...
+##   ALL OTHERS ARE DEALT, like cards. A CARD IS ONE LINE IN CARDS: a floor to lay, one of its layings if only one will do, its boss, its name.
+##     (A new land: its floor's files, and one line.) `deck` is the hero's own, shuffled, kept in his save. No card comes back before all have
+##     been seen (level 1 is the first of them); a new shuffle never begins with the one he had last. A card too hard for a beginner waits for
+##     level LATE_FROM (`late`).
 ##   DEALT AS HE COMES HOME (`home`), not as he walks up: an app closed and opened again does not deal anew.
+##   ONE LEVEL HAS ONE BOSS (`one_boss`), the card's: the others who fought beside him on the way (SIDE) are not there, and nothing waits for
+##     them: the Pinewood's hunt is none (its glade and its camp hold a crowd each: CROWDS), floor 2's gate and vault stand open (cell_row.gd), floor
+##     5's temple too, floor 3's furnace is out from the start. A card whose boss was one of them (THE GREAT FURNACE, the Stoker) makes him the
+##     floor's: its own boss is not there, and the fire bars the way to that hall for good (furnace.gd). Past 20 as well.
 ##   AS STRONG AS ITS NUMBER, not as the floor it is laid as: `power`, `strength`, `suit`, and who asks loot.gd power(). Past 20 it is RUN's own:
 ##     10% harder a level, 3% past the twentieth step (main.gd endless_tough).
-##   main.portal: {level: the one he goes to next, or is on; floor: the place it is (LAST_HALL the last hall); deck: the places still to
-##     come, the next first; last: the ordinary place he was in last}. {} with the switch off: nothing of it is then asked, made or saved.
+##   QUESTS: the one-floor quests go on as they are, told on arrival (quests_one_floor.gd); false, there are none. Nobody asks in town.
+##   main.portal: {level: the one he goes to next, or is on; card: which; deck: the cards still to come, the next first; last: the ordinary card
+##     he had last}. {} with the switch off: nothing of it is then asked, made or saved.
 ##   A SAVE from before it (`restore`): the level his floor was, and a deck of the places he has not been to. A floor left halfway he goes on on.
 ##     Switched off again he stands on the floor of his level, as RUN would have him; a level left halfway in another place is not opened then
 ##     (floor_keep.gd `level`), for the floor would be as strong as itself again: he is in his town.
@@ -19,32 +25,65 @@
 extends RefCounted
 
 static var PORTAL_RUN := false
+## (the one-floor quests: the muster roll, the feather, the Crier's jar, the city seals, the songbird, the knight-captain)
+static var QUESTS := true
 
-const PLACES := [1, 2, 3, 4, 6, 7, 8, 9, 11, 12, 13, 14, 16, 17, 18, 19]
+## THE DECK. `laying`: "", any of the floor's (new_floor.gd). `boss`: his kind. `name`: "", the floor's own. `late`: not before LATE_FROM.
+const CARDS := {
+	"prison": {"floor": 1, "laying": "", "boss": "warden", "name": ""},
+	"yard": {"floor": 2, "laying": "", "boss": "headsman", "name": ""},
+	"pit": {"floor": 3, "laying": "", "boss": "chained", "name": ""},
+	"furnace": {"floor": 3, "laying": "", "boss": "stoker", "name": "The Great Furnace"},
+	"ossuary": {"floor": 4, "laying": "", "boss": "amalgam", "name": ""},
+	"quarry": {"floor": 6, "laying": "", "boss": "unfinished", "name": ""},
+	"ledge": {"floor": 7, "laying": "", "boss": "queen", "name": ""},
+	"canyon": {"floor": 8, "laying": "", "boss": "cantor", "name": ""},
+	"pinewood": {"floor": 9, "laying": "", "boss": "stag", "name": ""},
+	"gate": {"floor": 11, "laying": "", "boss": "crier", "name": ""},
+	"sewers": {"floor": 12, "laying": "", "boss": "ratking", "name": ""},
+	"millrace": {"floor": 13, "laying": "", "boss": "scraper", "name": ""},
+	"ward": {"floor": 14, "laying": "", "boss": "physician", "name": ""},
+	"garden": {"floor": 16, "laying": "", "boss": "princess", "name": ""},
+	"masque": {"floor": 17, "laying": "", "boss": "prince", "name": ""},
+	"gallery": {"floor": 18, "laying": "", "boss": "gqueen", "name": ""},
+	"keep": {"floor": 19, "laying": "", "boss": "gking", "name": ""},
+}
+## EVERY FIFTH LEVEL, in turn. (LAST_HALL: the last hall is no floor of the twenty: assets/final, main.gd go_final)
 const LAST_HALL := 21
-const BIG := [5, 10, 15, 20, LAST_HALL]
-## (in the deck only from level LATE_FROM on)
-const LATE: Array = []
+const BIG := {
+	"lair": {"floor": 5, "laying": "", "boss": "fleshmancer", "name": ""},
+	"fen": {"floor": 10, "laying": "", "boss": "eye", "name": ""},
+	"archive": {"floor": 15, "laying": "", "boss": "censor", "name": ""},
+	"tower": {"floor": 20, "laying": "", "boss": "moth", "name": ""},
+	"last": {"floor": LAST_HALL, "laying": "", "boss": "wsboss", "name": ""},
+}
 const LATE_FROM := 6
 ## (as deep as the game's tables go: past it, RUN's own)
 const DEEPEST := 20
+## (who was fought beside a floor's boss, on the way to him; floor 2's Turnkey is a champion skeleton by his kind: `row`)
+const SIDE := ["stoker", "warchief", "mistwolf", "keyblade", "keyflame"]
 
 ## (the level he is on, or was on last: main.gd last_floor)
 static var played := 1
 ## (the checks: the decks dealt by this number; less, by luck)
 static var dice := -1
 static var _rng: RandomNumberGenerator = null
-## (the checks, WS_LEVEL=3: whatever floor is built, and the test hero made for it, as level 3: check_portal_fair.gd)
+## (the checks, WS_LEVEL=3, WS_CARD=furnace: whatever floor is built, and the test hero made for it, as level 3 of this card, or of the
+## floor's own: check_portal_fair.gd)
 static var as_level := 0
+static var as_card := ""
 
 
 ## (main.gd _ready, before one_run.gd begin)
 static func begin(main) -> void:
 	if main._arg("portalrun") != "":
 		PORTAL_RUN = main._arg("portalrun") == "1"
+	if main._arg("portalquests") != "":
+		QUESTS = main._arg("portalquests") == "1"
 	if PORTAL_RUN:
 		load("res://scripts/one_run.gd").RUN = true
 	as_level = int(preload("res://scripts/test_switches.gd").env("WS_LEVEL"))
+	as_card = preload("res://scripts/test_switches.gd").env("WS_CARD")
 
 
 static func on() -> bool:
@@ -53,18 +92,49 @@ static func on() -> bool:
 
 ## Whether what floor he is on, and leads to, goes by his level: a hero of the run's own, not yet past 20 (then `endless` counts).
 static func counts(main) -> bool:
-	return PORTAL_RUN and int(main.endless) <= 0 and int(main.trial) <= 0 and main.daily == null and not main.practice
+	return PORTAL_RUN and int(main.endless) <= 0 and _his(main)
+
+
+## Whether the floor he is on is a level of the portal's, past 20 too.
+static func active(main) -> bool:
+	return (PORTAL_RUN and _his(main)) or as_level > 0
+
+
+static func _his(main) -> bool:
+	return int(main.trial) <= 0 and main.daily == null and not main.practice
+
+
+## Whether a floor's own quest is not told, laid or won here: the one switch, QUESTS.
+static func mute(main) -> bool:
+	return not QUESTS and active(main)
+
+
+static func card(id: String) -> Dictionary:
+	return CARDS[id] if CARDS.has(id) else BIG[id]
+
+
+## The card of the floor he is on.
+static func here(main) -> Dictionary:
+	if as_level > 0:
+		if as_card != "":
+			return card(as_card)
+		var f := int(main.map.depth) if main.map != null else 1
+		for D in [CARDS, BIG]:
+			for id in D:
+				if int(D[id]["floor"]) == f:
+					return D[id]
+	return card(str(of(main)["card"]))
 
 
 # --- the deal ---
 
-static func is_big(level: int) -> bool:
-	return level % 5 == 0
+static func is_big(lv: int) -> bool:
+	return lv % 5 == 0
 
 
-## The big boss's place at level `level` (a fifth).
-static func big_at(level: int) -> int:
-	return BIG[(level / 5 - 1) % BIG.size()]
+## The big boss's card at level `lv` (a fifth).
+static func big_at(lv: int) -> String:
+	return BIG.keys()[(lv / 5 - 1) % BIG.size()]
 
 
 static func _shuffled(from: Array) -> Array:
@@ -86,7 +156,7 @@ static func _shuffled(from: Array) -> Array:
 
 ## A new hero's: level 1.
 static func fresh() -> Dictionary:
-	return {"level": 1, "floor": 1, "deck": _shuffled(PLACES.filter(func(f): return f != 1)), "last": 1}
+	return {"level": 1, "card": "prison", "deck": _shuffled(CARDS.keys().filter(func(c): return c != "prison")), "last": "prison"}
 
 
 ## The hero's own, made if he has none yet (a new hero, a test hero).
@@ -96,37 +166,37 @@ static func of(main) -> Dictionary:
 	return main.portal
 
 
-## Level `level` dealt into `p`: a fifth its big boss's place, any other the next of his deck.
-static func deal(p: Dictionary, level: int) -> void:
-	p["level"] = level
-	if level == 1:
-		p["floor"] = 1
-		p["last"] = 1
-		p["deck"] = (p["deck"] as Array).filter(func(f): return f != 1)
+## Level `lv` dealt into `p`: a fifth its big boss's card, any other the next of his deck.
+static func deal(p: Dictionary, lv: int) -> void:
+	p["level"] = lv
+	if lv == 1:
+		p["card"] = "prison"
+		p["last"] = "prison"
+		p["deck"] = (p["deck"] as Array).filter(func(c): return c != "prison")
 		return
-	if is_big(level):
-		p["floor"] = big_at(level)
+	if is_big(lv):
+		p["card"] = big_at(lv)
 		return
 	var deck: Array = p["deck"]
 	if deck.is_empty():
-		deck = _shuffled(PLACES)
-		# (never first the place he was in last)
-		if int(deck[0]) == int(p["last"]):
+		deck = _shuffled(CARDS.keys())
+		# (never first the one he had last)
+		if str(deck[0]) == str(p["last"]):
 			deck.append(deck.pop_front())
 	var k := 0
-	if level < LATE_FROM:
-		while k < deck.size() - 1 and LATE.has(int(deck[k])):
+	if lv < LATE_FROM:
+		while k < deck.size() - 1 and CARDS[deck[k]].get("late", false):
 			k += 1
-	p["floor"] = int(deck.pop_at(k))
-	p["last"] = int(p["floor"])
+	p["card"] = str(deck.pop_at(k))
+	p["last"] = p["card"]
 	p["deck"] = deck
 
 
-## Home, level `level` won: the next one dealt.
-static func home(main, level: int) -> void:
+## Home, level `lv` won: the next one dealt.
+static func home(main, lv: int) -> void:
 	var p := of(main)
-	if int(p["level"]) == level:
-		deal(p, level + 1)
+	if int(p["level"]) == lv:
+		deal(p, lv + 1)
 
 
 # --- asked ---
@@ -135,9 +205,9 @@ static func level(main) -> int:
 	return int(of(main)["level"])
 
 
-## The place his next level is, or the level he is on; LAST_HALL the last hall.
+## The floor his next level is laid as, or the level he is on; LAST_HALL the last hall.
 static func floor_of(main) -> int:
-	return int(of(main)["floor"])
+	return int(card(str(of(main)["card"]))["floor"])
 
 
 static func last_hall(main) -> bool:
@@ -148,34 +218,135 @@ static func last_hall(main) -> bool:
 static func next(main) -> Dictionary:
 	var p := of(main)
 	var n := int(p["level"])
-	var f := int(p["floor"])
-	var T: Dictionary = title_of(f)
-	return {"level": n, "floor": f, "name": str(T.get("name", "")).to_upper(), "big": is_big(n), "boss": BIG_BOSS[f] if is_big(n) else ""}
+	var c := str(p["card"])
+	return {"level": n, "floor": int(card(c)["floor"]), "name": name_of(c).to_upper(), "big": is_big(n), "boss": BIG_BOSS[c] if BIG.has(c) else ""}
 
 
-const BIG_BOSS := {5: "THE FLESHMANCER", 10: "THE DROWNED EYE", 15: "THE CENSOR", 20: "THE MOTH", LAST_HALL: "THE WARPED WORDSMITH"}
+const BIG_BOSS := {"lair": "THE FLESHMANCER", "fen": "THE DROWNED EYE", "archive": "THE CENSOR", "tower": "THE MOTH", "last": "THE WARPED WORDSMITH"}
 static var _titles := {}
 
 
-## A place's own card (its files' `title`).
-static func title_of(f: int) -> Dictionary:
+## A card's name: its own, or its floor's (its files' `title`).
+static func name_of(id: String) -> String:
+	var c := card(id)
+	if str(c["name"]) != "":
+		return str(c["name"])
+	var f := int(c["floor"])
 	if not _titles.has(f):
-		var dir := "res://assets/final" if f == LAST_HALL else "res://assets/floor%d" % f
-		var d = JSON.parse_string(preload("res://scripts/packed.gd").text(dir + "/layout.json"))
-		_titles[f] = d.get("title", {}) if d is Dictionary and d.get("title") is Dictionary else {}
+		var d = JSON.parse_string(preload("res://scripts/packed.gd").text(("res://assets/final" if f == LAST_HALL else "res://assets/floor%d" % f) + "/layout.json"))
+		_titles[f] = str(d["title"].get("name", "")) if d is Dictionary and d.get("title") is Dictionary else ""
 	return _titles[f]
 
 
-## Floor `f`'s place is behind him: he has been there and will not be again before he is past 20 (one_run.gd lost: a quest left undone there).
+## Floor `f` is behind him: no card of it is still to come (one_run.gd lost: a quest left undone there).
 static func past(main, f: int) -> bool:
 	var p := of(main)
 	if int(p["level"]) > DEEPEST:
 		return true
-	if int(p["floor"]) == f:
+	if floor_of(main) == f:
 		return false
 	if f % 5 == 0:
 		return int(p["level"]) > f
-	return not (p["deck"] as Array).has(f)
+	return not (p["deck"] as Array).any(func(c): return int(CARDS[c]["floor"]) == f)
+
+
+# --- the floor laid as the card has it ---
+
+## (main.gd _build, the map read) Its name on the way in; which of its layings, if the card says (asked by new_floor.gd too).
+static func on_map(main, map) -> void:
+	if active(main) and str(here(main)["name"]) != "":
+		map.title = map.title.duplicate()
+		map.title["name"] = str(here(main)["name"])
+
+
+static func laying(main) -> String:
+	return str(here(main)["laying"]) if active(main) else ""
+
+
+## THE CROWDS in place of a floor's other bosses, where each stood: by the boss's kind, [the kind, how many beside their leader]. Yellow
+## packs, so that the horde leaves them whole (horde.gd TURNED).
+const CROWDS := {"warchief": [["brute", 6]], "mistwolf": [["wolf", 10], ["wolf", 8]]}
+
+
+## ONE BOSS: `data` (the floor's monsters.json as read) with nobody of SIDE and no Turnkey in it, a crowd where the Pinewood's two stood; the
+## card's own boss the floor's boss, if he was one of them.
+static func one_boss(main, data: Dictionary, map) -> void:
+	var boss := str(here(main)["boss"])
+	var own = null
+	var out: Array = []
+	var stood: Array = []
+	for m in data["monsters"]:
+		if str(m["kind"]) == boss and not bool(m["boss"]):
+			own = m
+		elif SIDE.has(str(m["kind"])) or str(m.get("row", "")) == "turnkey":
+			stood.append(m)
+			continue
+		out.append(m)
+	if own != null:
+		out = out.filter(func(m): return not bool(m["boss"]))
+		own["boss"] = true
+		own["elite"] = false
+		own["champion"] = false
+		own["packId"] = -2
+		# (two words of his own, and one he gives up, as every floor's boss: made his by `suit`)
+		own["words"] = ["power", "swift"]
+		own["carries"] = ["power"]
+		var W := preload("res://scripts/words.gd")
+		var SV := preload("res://scripts/shuffle_visit.gd")
+		own["name"] = "The %s %s %s" % [W.word("power")["front"], W.word("swift")["front"], str(own["name"]).trim_prefix("The ")]
+		for k in ["life", "maxLife"]:
+			own[k] = roundf(float(own[k]) * (1.0 + SV.POWER_LIFE))
+		for k in ["dmgMin", "dmgMax"]:
+			own[k] = float(own[k]) * (1.0 + SV.POWER_DMG)
+		own["speed"] = float(own["speed"]) * (1.0 + SV.SWIFT_PACE)
+	data["monsters"] = out
+	for m in stood:
+		for c in CROWDS.get(str(m["kind"]), []):
+			_crowd(data, map, str(c[0]), int(c[1]), Vector2(float(m["x"]), float(m["y"])))
+
+
+## A yellow pack of the floor's own `kind` at `at`: a leader and `n` with him, as strong as this floor's (game.ts spawn).
+static func _crowd(data: Dictionary, map, kind: String, n: int, at: Vector2) -> void:
+	var D: Dictionary = data["defs"].get(kind, {})
+	var like = null
+	var top := 0
+	var pack: int = map.packs.size()
+	for m in data["monsters"]:
+		top = maxi(top, int(m["id"]))
+		pack = maxi(pack, int(m["packId"]) + 1)
+		# (one of its own for his looks and what else a record holds; a plain one before any other)
+		if str(m["kind"]) == kind and (like == null or bool(like["champion"]) or bool(like["elite"])):
+			like = m
+	if D.is_empty() or like == null:
+		return
+	var SV := preload("res://scripts/shuffle_visit.gd")
+	var deep := float(map.depth) - 1.0
+	var taken: Array = data["monsters"].map(func(m): return Vector2(float(m["x"]), float(m["y"])))
+	for i in n + 1:
+		var lead := i == 0
+		var d: Dictionary = like.duplicate(true)
+		var p := _place(map, at, taken)
+		taken.append(p)
+		var life := roundf(float(D["life"]) * (1.0 + SV.DEPTH_LIFE * deep) * (SV.LEADER_LIFE if lead else 1.0))
+		var blow := (1.0 + SV.DEPTH_DMG * deep) * (1.4 if lead else 1.0)
+		d.merge({"id": top + 1 + i, "x": p.x, "y": p.y, "packId": pack, "name": str(D["name"]), "champion": false, "elite": lead, "rarity": "leader" if lead else "minion",
+			"r": float(D["radius"]) * (1.12 if lead else 1.0), "life": life, "maxLife": life, "dmgMin": float(D["dmgMin"]) * blow, "dmgMax": float(D["dmgMax"]) * blow,
+			"speed": float(D["speed"]), "shield": 0, "xp": roundf(float(D["xp"]) * (1.0 + 0.25 * deep) * (4.0 if lead else 1.0)), "words": [], "half": [], "carries": [],
+			"seed": fposmod(float(like.get("seed", 0.5)) + 0.137 * i, 1.0), "animT": 0.31 * i}, true)
+		# (two words, as a leader has them this deep: swapped for the level's own by `suit`)
+		_reword(d, ["swift", "frenzied"], SV)
+		if not lead:
+			d["half"] = d["words"].duplicate()
+		data["monsters"].append(d)
+
+
+static func _place(map, at: Vector2, taken: Array) -> Vector2:
+	for r in range(0, 9):
+		for a in maxi(1, r * 6):
+			var p := at + Vector2.from_angle(TAU * a / maxf(1.0, r * 6.0) + r * 0.7) * r * 0.95
+			if map.fits(p.x, p.y, 0.55) and taken.all(func(q): return q.distance_to(p) > 0.95):
+				return p
+	return at
 
 
 # --- as strong as its number ---
@@ -209,26 +380,26 @@ static func strength(main, f: int, n: int) -> Dictionary:
 	var S: Dictionary = main.strength_at(f, float(n), 1.0, float(n))
 	S["words"] = main.loot.words_found_at(n)
 	S["portal"] = n
-	var e := ease_of(f, n)
+	var e := ease_of(here(main), f, n)
+	S["boss_dmg"] = float(S["dmg"]) * float(e[3])
 	S["life"] *= float(e[0])
 	S["dmg"] *= float(e[1])
 	S["boss"] *= float(e[2])
-	S["boss_dmg"] = float(S["dmg"]) / float(e[1]) * float(e[3])
 	return S
 
 
-## WHAT THE RULE ALONE DOES NOT MAKE FAIR, by place, measured at levels 2 to 4 (tools/portal_fair.sh): [its foes' life, their blows, its boss's
-## life, his blows], times what the rule gives. Whole up to level EASE_TO, and less and less from there to the place's own number, where it is
-## nothing (a place above its number has none).
+## WHAT THE RULE ALONE DOES NOT MAKE FAIR, by its boss, measured at levels 2 to 4 (tools/portal_fair.sh): [its foes' life, their blows, its
+## boss's life, his blows], times what the rule gives. Whole up to level EASE_TO, and less and less from there to the place's own number, where
+## it is nothing (a place above its number has none).
 const EASE_TO := 4
 const EASE := {}
 
 
-static func ease_of(f: int, n: int) -> Array:
-	var e: Array = EASE.get(f, [1.0, 1.0, 1.0, 1.0])
-	if n >= f:
+static func ease_of(c: Dictionary, f: int, n: int) -> Array:
+	var e: Array = EASE.get(str(c["boss"]), [1.0, 1.0, 1.0, 1.0])
+	if n >= f and f > EASE_TO:
 		return [1.0, 1.0, 1.0, 1.0]
-	var k := clampf(float(f - n) / maxf(1.0, float(f - EASE_TO)), 0.0, 1.0)
+	var k := clampf(float(f - n) / maxf(1.0, float(f - EASE_TO)), 0.0, 1.0) if f > EASE_TO else 1.0
 	return e.map(func(v): return pow(float(v), k))
 
 
@@ -365,21 +536,24 @@ static func restore(main, s: Dictionary) -> void:
 		kept = int(str(k["place"]).trim_prefix("floor"))
 	var p = s.get("portal")
 	if p is Dictionary and _whole(p) and int(p["level"]) in [at, at - 1]:
-		main.portal = {"level": int(p["level"]), "floor": int(p["floor"]), "deck": (p["deck"] as Array).map(func(f): return int(f)), "last": int(p.get("last", 0))}
-		if int(p["level"]) < at and kept != int(p["floor"]):
+		main.portal = {"level": int(p["level"]), "card": str(p["card"]), "deck": (p["deck"] as Array).map(func(c): return str(c)), "last": str(p.get("last", ""))}
+		if int(p["level"]) < at and kept != floor_of(main):
 			home(main, at - 1)
 	else:
 		# (the places he has not been to: past 20, all)
-		var deck: Array = PLACES.duplicate() if past20 else PLACES.filter(func(f): return f >= at)
-		var q := {"level": at, "floor": 1, "deck": _shuffled(deck), "last": int(main.endless_floor) if past20 else at - 1}
+		var q := {"level": at, "card": "prison", "deck": _shuffled(CARDS.keys().filter(func(c): return past20 or int(CARDS[c]["floor"]) >= at)), "last": ""}
+		if not past20 and at > 1:
+			q["last"] = own_card(at - 1)
+		elif past20:
+			q["last"] = own_card(int(main.endless_floor))
 		if kept >= 1 and kept <= DEEPEST and (past20 or kept in [at, at - 1]):
-			# (he goes on on it, and it is this level)
+			# (he goes on on it, and it is this level: the floor's own card)
 			if not past20:
 				q["level"] = kept
-			q["floor"] = kept
-			q["deck"] = (q["deck"] as Array).filter(func(f): return f != kept)
-			if PLACES.has(kept):
-				q["last"] = kept
+			q["card"] = own_card(kept)
+			q["deck"] = (q["deck"] as Array).filter(func(c): return c != q["card"])
+			if CARDS.has(q["card"]):
+				q["last"] = q["card"]
 		else:
 			deal(q, at)
 		main.portal = q
@@ -387,9 +561,18 @@ static func restore(main, s: Dictionary) -> void:
 		main.endless_floor = floor_of(main)
 
 
+## The card of floor `f` with its own boss.
+static func own_card(f: int) -> String:
+	for D in [CARDS, BIG]:
+		for id in D:
+			if int(D[id]["floor"]) == f:
+				return id
+	return ""
+
+
 static func _whole(p: Dictionary) -> bool:
 	var num := func(v) -> bool: return v is float or v is int
-	if not num.call(p.get("level")) or not num.call(p.get("floor")) or not (p.get("deck") is Array):
+	if not num.call(p.get("level")) or not (p.get("deck") is Array):
 		return false
-	var f := int(p["floor"])
-	return (PLACES.has(f) or BIG.has(f)) and (p["deck"] as Array).all(func(v): return num.call(v) and PLACES.has(int(v)))
+	var c := str(p.get("card", ""))
+	return (CARDS.has(c) or BIG.has(c)) and BIG.has(c) == is_big(int(p["level"])) and (p["deck"] as Array).all(func(v): return CARDS.has(str(v)))

@@ -3,15 +3,16 @@
 #   way   from the first step till the boss is awake (check_portal_fair.gd)
 #   boss  his fight to its end, by his own check: the finished new fights (anew.gd DONE), today's for the rest (OLD=1: today's for all; and the Turnkey, the
 #         Stoker, the Chieftain and the Wolf by the way)
+# GAME: another copy of godot/ to run (a frozen one, so that work can go on beside it: tools/freeze.sh <dir>).
 # LEVELS ("2 3 4"), CLS ("warrior mage ranger"), HANDS ("middling careless"), JOBS at once (4), TURN (another throw of the dice). A log each; then tools/portal_fair.py <dir>.
 OUT=$(realpath -m "$1"); PH=$2; shift 2; cd "$(dirname "$0")/.."; mkdir -p "$OUT"
 N=${*:-1 2 3 4 6 7 8 9 11 12 13 14 16 17 18 19}
-export OUT PH OLD TURN=${TURN:-0} MORE
+export GAME=${GAME:-$PWD/godot} OUT PH OLD TURN=${TURN:-0} MORE
 one() {
   f=$1; n=$2; c=$3; hand=$4; L="$OUT/${PH}_f${f}_n${n}_${c}_${hand}_${TURN}.log"
   export XDG_DATA_HOME="$OUT/data_${PH}_${f}_${n}_${c}_${hand}"
   F="--shots=$OUT --phone=1266x585 --touch=1 $([ -n "$OLD" ] || echo --newfights=done) $MORE"
-  G="timeout ${SECS:-900} godot --headless --path godot --fixed-fps 30 --"
+  G="timeout ${SECS:-900} godot --headless --path $GAME --fixed-fps 30 --"
   if [ "$PH" = way ]; then $G --only=portalfair --portalrun=1 --fair=$n:$f --cls=$c --hand=$hand --till=boss --turn=$TURN $F > "$L" 2>&1
   else
     P=$([ $hand = middling ] && echo good || echo careless); Q=$([ $hand = middling ] && echo middling || echo never)

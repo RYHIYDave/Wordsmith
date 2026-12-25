@@ -106,8 +106,11 @@ func enter(where: String) -> void:
 	if main.look != null:
 		for k in main.look.data.get("variants", {}):
 			var v: Dictionary = main.look.data["variants"][k]
-			if str(v.get("kind", "")) == "jar" and int(v.get("at", {}).get("variant", 0)) != 0:
+			if str(v.get("kind", "")) == "jar" and (int(v.get("at", {}).get("variant", 0)) != 0 or main.PortalRun.mute(main)):
 				main.look.show_variant(k, 1.0)
+	# (THE PORTAL RUN, its quests off: portal_run.gd QUESTS)
+	if main.PortalRun.mute(main):
+		return
 	if depth == 12 and jar != "got" and jar != "given" and main.map.jar != null:
 		_jar = main.map.jar
 		_jar_name = JarSeen.name_jar(main, _jar, _t("jarLabel"))

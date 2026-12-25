@@ -2870,6 +2870,8 @@ func _build(where: String, arrive: String) -> void:
 	if NewFloor.on and where.begins_with("floor"):
 		_visit_early = _visit_seed_for(where)
 		var kept := str(_visit_kept.get("layout", "")) if str(_visit_kept.get("place", "")) == where else ""
+		if kept == "" and PortalRun.laying(self) != "":
+			kept = PortalRun.laying(self)
 		NewFloor.enter(where, _files_today(where), _visit_early, kept)
 	# (ONE FLOOR IS ONE RUN: everything random as this floor is laid goes by its visit's number, so that one left halfway is laid the
 	# same when it is picked up again: floor_keep.gd)
@@ -2905,6 +2907,9 @@ func _build(where: String, arrive: String) -> void:
 		if PortalRun.counts(self):
 			last_floor = PortalRun.played
 	map = FloorMap.new(dir + "/layout.json")
+	# (THE PORTAL RUN: a level's own name, where its floor's is another's: portal_run.gd)
+	if where.begins_with("floor"):
+		PortalRun.on_map(self, map)
 	# (ROOM TO FIGHT, floors painted anew: what stood in the way of a boss's fight stands by the wall: room_to_fight.gd)
 	preload("res://scripts/room_to_fight.gd").lay(map, where, files_of(where))
 	# (THE HEADSMAN'S YARD, ROOM TO FIGHT: floor 2 painted anew, his room laid wider: headsman_yard.gd)
@@ -3167,6 +3172,9 @@ func _build(where: String, arrive: String) -> void:
 		var mdata: Dictionary = JSON.parse_string(preload("res://scripts/packed.gd").text(dir + "/monsters.json"))
 		if where == "floor2":
 			preload("res://scripts/headsman_yard.gd").his_place(mdata, files_of(where))
+		# (THE PORTAL RUN: one level has one boss: portal_run.gd one_boss)
+		if where.begins_with("floor") and PortalRun.active(self):
+			PortalRun.one_boss(self, mdata, map)
 		# (the kinds of which the floor's file itself lays a plain one, before this visit's rolls: monsters.gd CRIER_CALLS)
 		monsters.file_plain = Monsters.plain_kinds(mdata)
 		# (A FLOOR'S PACKS LAID ANEW EACH VISIT: its ordinary packs dealt out afresh by the visit's number, before any grows: shuffle_visit.gd)
@@ -3358,7 +3366,8 @@ func _build(where: String, arrive: String) -> void:
 		# (with both keybearers at the door, the door's first line says its keepers hold the keys: key_gate.gd)
 		temple.keepers = key_holders_on() and key_holder_lines_on()
 		_place.add_child(temple)
-		if not story_here():
+		# (THE PORTAL RUN: no keybearers, and nothing between him and the boss)
+		if not story_here() or PortalRun.active(self):
 			temple.open_now()
 	# (floor 5 in story mode, KEY_HOLDERS_AT_GATE on: both keybearers before the temple door, fought together: key_gate.gd)
 	key_gate = null
@@ -3382,7 +3391,8 @@ func _build(where: String, arrive: String) -> void:
 		if fire_gate >= 0 and fire_gate < map.doors.size():
 			for t in map.doors[fire_gate]["tiles"]:
 				map.walk[int(t)] = 1
-	if map.furnace != null and story_here():
+	# (THE PORTAL RUN: out from the start, or burning for good: past 20 too, and furnace.gd knows which)
+	if map.furnace != null and (story_here() or PortalRun.active(self)):
 		furnace = Furnace.new()
 		furnace.main = self
 		furnace.map = map
@@ -4324,6 +4334,8 @@ const FURNACE_STEPS := true
 
 
 func furnace_steps_on() -> bool:
+	if PortalRun.active(self):
+		return false
 	if _arg("furnacesteps") != "":
 		return _arg("furnacesteps") == "1"
 	return FURNACE_STEPS
@@ -4359,7 +4371,7 @@ const KEY_HOLDERS_LINES := true
 
 
 func key_holders_on() -> bool:
-	if not story_here() or map == null or map.temple == null:
+	if not story_here() or map == null or map.temple == null or PortalRun.active(self):
 		return false
 	if _arg("keyholders") != "":
 		return _arg("keyholders") == "1"

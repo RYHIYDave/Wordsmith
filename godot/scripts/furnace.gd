@@ -86,6 +86,18 @@ func _ready() -> void:
 	var held := ""
 	if main != null and main.loot != null:
 		held = str(main.loot.furnace)
+	# (THE PORTAL RUN, portal_run.gd: no errand here. The level with the Chained One: the furnace out from the start; the Stoker's own, the
+	# floor's boss: it burns, and bars the way to that hall, for good. No crank and no gear in either)
+	if main != null and main.PortalRun.active(main):
+		_no_crank()
+		for_good = str(main.PortalRun.here(main)["boss"]) == "stoker"
+		if for_good:
+			if look != null:
+				look.show_variant("crank_set", 1.0)
+				_crank_away()
+			_bar(true)
+			return
+		held = "out"
 	if held == "gear":
 		step = "gear"
 		if look != null:
@@ -104,6 +116,25 @@ func _ready() -> void:
 	_bar(true)
 	if monsters != null:
 		monsters.quest_item.connect(_taken)
+
+
+## (THE PORTAL RUN: the fire is no errand)
+var for_good := false
+
+
+## The crank's picture taken out of the look's states (the wall behind it stays), or put away where the place is made solid.
+func _no_crank() -> void:
+	if look == null or _crank.is_empty() or look.anew != null:
+		return
+	var at := Vector2((float(_crank["x"]) - float(_crank["y"])) * 16.0, (float(_crank["x"]) + float(_crank["y"])) * 8.0)
+	for v in ["crank_set", "furnace"]:
+		for f in look.data.get("variants", {}).get(v, {}).get("frames", []):
+			f["s"] = (f["s"] as Array).filter(func(it): return Vector2(float(it.get("x", 0)), float(it.get("y", 0))).distance_to(at) > 10.0)
+
+
+func _crank_away() -> void:
+	if look != null and look.anew != null:
+		look.anew._show("crank0", -1)
 
 
 ## The Chained One's gateway barred by the furnace's fire, or open again (furnaceBar): not to be walked through.
@@ -147,6 +178,9 @@ func _taken(what: String, _at: Vector2) -> void:
 func _process(dt: float) -> void:
 	if map == null or hero == null:
 		return
+	if for_good:
+		_bar(true)
+		return
 	_keeper_step()
 	# (what is heard of the crank, each at its moment)
 	for q in _sounds.duplicate():
@@ -158,6 +192,8 @@ func _process(dt: float) -> void:
 		turned += dt
 		if look != null:
 			look.show_variant("furnace", clampf(turned / (TURN + maxf(FURNACE_OUT, FIRE_OUT)), 0.0, 1.0))
+			if main != null and main.PortalRun.active(main):
+				_crank_away()
 		# (the fire gone: the way open, once)
 		# (and in the place made solid not before the last of it is seen to die, iron_anew.gd: so the words never come while it burns)
 		if not gone and turned >= FIRE_GONE and (look == null or look.anew == null or not look.anew.has_method("fire_is_out") or look.anew.fire_is_out()):

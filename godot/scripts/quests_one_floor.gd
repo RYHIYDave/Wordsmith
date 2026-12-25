@@ -85,6 +85,9 @@ static func can(main, n: int) -> bool:
 
 ## In town, the way down leading to floor `n`: its quest may be asked.
 static func ask(main, n: int) -> bool:
+	# (THE PORTAL RUN: nobody knows beforehand where it leads: told on arrival)
+	if main.PortalRun.on():
+		return false
 	return main.is_home(main.place) and not main.in_endless and int(main.endless) <= 0 and int(main.trial) <= 0 and not main.practice and can(main, n)
 
 

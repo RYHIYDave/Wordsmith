@@ -1,6 +1,6 @@
 ## THE PORTAL RUN, ITS CHECK (portal_run.gd): `--only=portalrun --portalrun=1 --what=<one of these> --shots=<dir>`; a line each, OK or WRONG.
 ##   deal    two hundred heroes dealt sixty levels each: 1 the first floor, every fifth the right big boss, 25 the last hall, no place again
-##           before all sixteen have been seen, no new shuffle beginning with the last place, none of LATE before LATE_FROM
+##           before all cards have been seen, no new shuffle beginning with the last one, none marked late before LATE_FROM
 ##   saves   a run written and read back at levels 1 to 45, dealt nothing anew; a run saved before the portal, from floors 1, 7, 12, 20 and
 ##           past it, in town and halfway; the switch off again: where the old way has him
 ##   chain   one hero through levels 1 to 27 by the game's own ways: out of his town, the place laid as strong as its number, home
@@ -33,44 +33,44 @@ func run(main, hero, dir: String) -> void:
 func _deal() -> void:
 	var wrong := {"first": 0, "fifth": 0, "again": 0, "shuffle": 0, "late": 0, "whole": 0}
 	var at2 := {}
+	var cards: Array = PR.CARDS.keys()
 	for one in 200:
 		var p: Dictionary = PR.fresh()
-		if p["level"] != 1 or p["floor"] != 1:
+		if p["level"] != 1 or PR.card(p["card"])["floor"] != 1:
 			wrong["first"] += 1
-		var seen: Array = [1]
-		var last := 1
+		var seen: Array = [p["card"]]
+		var last: String = p["card"]
 		for lv in range(2, 61):
 			PR.deal(p, lv)
-			var f := int(p["floor"])
+			var c: String = p["card"]
 			if lv == 2:
-				at2[f] = int(at2.get(f, 0)) + 1
+				at2[c] = int(at2.get(c, 0)) + 1
 			if lv % 5 == 0:
-				if f != [5, 10, 15, 20, PR.LAST_HALL][(lv / 5 - 1) % 5]:
+				if PR.card(c)["floor"] != [5, 10, 15, 20, PR.LAST_HALL][(lv / 5 - 1) % 5]:
 					wrong["fifth"] += 1
 				continue
-			if not PR.PLACES.has(f):
+			if not cards.has(c):
 				wrong["whole"] += 1
-			if seen.size() == PR.PLACES.size():
+			if seen.size() == cards.size():
 				seen = []
-				if f == last:
+				if c == last:
 					wrong["shuffle"] += 1
-			if seen.has(f):
+			if seen.has(c):
 				wrong["again"] += 1
-			if lv < PR.LATE_FROM and PR.LATE.has(f):
+			if lv < PR.LATE_FROM and PR.CARDS[c].get("late", false):
 				wrong["late"] += 1
-			seen.append(f)
-			last = f
-		if one == 0:
-			print("PORTALRUN    one hero's places: %s" % str(range(1, 41).map(func(l): return l)))
+			seen.append(c)
+			last = c
 	for k in wrong:
 		_line(wrong[k] == 0, "the deal, %s: %d wrong in 200 heroes of 60 levels" % [k, wrong[k]])
-	_line(at2.size() == PR.PLACES.size() - 1 - PR.LATE.size(), "level 2 may be any of %d places: %s" % [at2.size(), at2])
+	var late: int = cards.filter(func(c): return PR.CARDS[c].get("late", false)).size()
+	_line(at2.size() == cards.size() - 1 - late, "%d cards; level 2 may be any of %d: %s" % [cards.size(), at2.size(), at2])
 	var q: Dictionary = PR.fresh()
-	var row: Array = ["1:1"]
+	var row: Array = ["1:prison"]
 	for lv in range(2, 41):
 		PR.deal(q, lv)
-		row.append("%d:%s" % [lv, "last hall" if q["floor"] == PR.LAST_HALL else str(q["floor"])])
-	print("PORTALRUN    one hero's forty levels (level:place) %s" % " ".join(PackedStringArray(row)))
+		row.append("%d:%s" % [lv, q["card"]])
+	print("PORTALRUN    one hero's forty levels %s" % " ".join(PackedStringArray(row)))
 
 
 ## A run as the file holds it: written, read back.
@@ -99,7 +99,7 @@ func _saves() -> void:
 			M.endless_floor = PR.floor_of(M)
 			M.loot.cleared = lv - 1
 		_put(_file(Save.run_of(M)))
-		if M.portal != was or (lv > 20 and M.endless_floor != int(was["floor"])):
+		if M.portal != was or (lv > 20 and M.endless_floor != PR.card(was["card"])["floor"]):
 			wrong.append([lv, was, M.portal.duplicate(true)])
 		# (its boss down, the game closed before he was home, his floor not to be opened: the next level is his)
 		if lv < 20:
@@ -121,7 +121,7 @@ func _saves() -> void:
 		var deck: Array = M.portal["deck"].duplicate()
 		deck.sort()
 		var f := PR.floor_of(M)
-		var ok: bool = PR.level(M) == want and (PR.is_big(want) or PR.PLACES.has(f)) and not deck.has(f) and (q[1] > 0 or deck.all(func(x): return x >= q[0]))
+		var ok: bool = PR.level(M) == want and (PR.is_big(want) or PR.CARDS.has(M.portal["card"])) and not deck.has(M.portal["card"]) and (q[1] > 0 or deck.all(func(x): return PR.CARDS[x]["floor"] >= q[0]))
 		var town: String = M.home_place()
 		ok = ok and town == ("rim" if q[1] > 0 else ("camp" if q[0] >= 11 else "town")) and M.loot.gold == 77
 		_line(ok, "an old save on floor %s: level %d, place %d, town %s, still to come %s" % [str(q[0]) if q[1] == 0 else "20 + %d" % q[1], PR.level(M), f, town, deck])
@@ -141,7 +141,7 @@ func _saves() -> void:
 	# (switched off again: level 9 at place 17, halfway)
 	M.endless = 0
 	_put({"cls": "ranger", "level": 9, "way": 9, "cleared": 8, "depth": 8})
-	M.portal = {"level": 9, "floor": 17, "deck": [3, 4], "last": 17}
+	M.portal = {"level": 9, "card": "masque", "deck": ["pit", "ossuary"], "last": "masque"}
 	var file := _file(Save.run_of(M))
 	file["keep"] = {"place": "floor17", "x": 1.0, "y": 1.0, "foes": [], "level": 9}
 	var K := preload("res://scripts/floor_keep.gd")
@@ -162,7 +162,12 @@ func _chain() -> void:
 	M._arrived()
 	h.unhurt = true
 	var seen: Array = []
-	for lv in range(1, 28):
+	var to := int(M._arg("to")) if M._arg("to") != "" else 27
+	# (`--deck=pit,furnace`: these come first)
+	if M._arg("deck") != "":
+		var first: Array = Array(M._arg("deck").split(","))
+		M.portal["deck"] = first + (M.portal["deck"] as Array).filter(func(c): return not first.has(c))
+	for lv in range(1, to + 1):
 		var nx: Dictionary = PR.next(M)
 		var f := int(nx["floor"])
 		if lv == 1:
@@ -178,15 +183,21 @@ func _chain() -> void:
 		await M._wait(0.3)
 		var S: Dictionary = M._monsters.strength
 		var boss = null
+		var bosses := 0
+		var side: Array = []
 		for m in M._monsters.list:
 			if is_instance_valid(m) and m.boss:
 				boss = m
+				bosses += 1
+			elif is_instance_valid(m) and (PR.SIDE.has(str(m.kind)) or str(m.title) == "THE TURNKEY"):
+				side.append(m.kind)
+		var card: String = M.portal["card"]
 		var ws := 0
 		for m in M._monsters.list:
 			if is_instance_valid(m) and not m.boss:
 				ws = maxi(ws, m.words.size())
 		var pw: int = M.loot.power()
-		var ok: bool = M.place == want and nx["level"] == lv and boss != null and pw == lv and int(PR.level(M)) == lv
+		var ok: bool = M.place == want and nx["level"] == lv and boss != null and pw == lv and int(PR.level(M)) == lv and side.is_empty() and bosses == (2 if card == "millrace" else 1) and (boss.kind == PR.card(card)["boss"] or card == "millrace") and str(M.map.title.get("name", "")).to_upper() == nx["name"]
 		_line(ok, "level %d, %s (%s%s): there at %s, found as at %d, foes %d, strength %s, most words %d, %s %d life" % [lv, nx["name"], want, ", BIG: " + nx["boss"] if nx["big"] else "", M.place, pw, M._monsters.list.size(),
 			"its own" if S.is_empty() else "life x%.2f blows x%.2f boss x%.2f" % [S["life"], S["dmg"], S["boss"]], ws, boss.kind if boss != null else "NO BOSS", boss.max_life if boss != null else 0])
 		if f != PR.LAST_HALL:
@@ -194,7 +205,11 @@ func _chain() -> void:
 			var kept: Dictionary = preload("res://scripts/floor_keep.gd").of(M)
 			if int(kept.get("level", lv)) != lv:
 				_line(false, "kept as level %s" % kept.get("level"))
-		seen.append(f)
+		# (nothing between him and the boss: from his first step he can walk to him, but for doors, a room's bars, a lever's gate)
+		var way := _reach(boss)
+		if way != "":
+			_line(false, "level %d, %s: %s" % [lv, nx["name"], way])
+		seen.append(card)
 		for m in M._monsters.list.duplicate():
 			if is_instance_valid(m):
 				M._monsters.take_off(m)
@@ -210,4 +225,38 @@ func _chain() -> void:
 		var town: String = "rim" if lv >= 20 else ("camp" if lv >= 10 else "town")
 		if M.place != town or PR.level(M) != lv + 1:
 			_line(false, "home from level %d: in %s, not %s; the next level %d" % [lv, M.place, town, PR.level(M)])
-	_line(seen.slice(0, 20).filter(func(f): return f % 5 != 0).size() == 16, "the places as they came: %s" % str(seen))
+	print("PORTALRUN    the levels as they came: %s" % str(seen))
+
+
+## "" if the boss's hall can be come to by foot, doors, bars and gates counted open; else what is wrong.
+func _reach(boss) -> String:
+	if M.place == "final" or boss == null or M.map.landing is Dictionary or (M.map.land is Dictionary and M.map.land.get("tower") is Dictionary):
+		return ""
+	var map = M.map
+	var open := {}
+	for d in map.doors:
+		if d["kind"] != "worddoor":
+			for i in d.get("way", []) + d.get("tiles", []):
+				open[int(i)] = true
+	var fire: Array = map.doors[int(map.furnace["gate"])]["tiles"].map(func(i): return int(i)) if map.furnace is Dictionary and int(map.furnace.get("gate", -1)) >= 0 else []
+	if M.furnace != null and M.furnace.for_good:
+		for i in fire:
+			open.erase(i)
+			if map.walk[i] != 0:
+				return "the fire does not bar the other hall"
+	elif not fire.is_empty() and fire.any(func(i): return map.walk[i] == 0 or map.shut[i] != 0):
+		return "the way into the hall is not open"
+	var w: int = map.w
+	var seen := {}
+	var q: Array = [int(h.world.y) * w + int(h.world.x)]
+	seen[q[0]] = true
+	var end := int(boss.world.y) * w + int(boss.world.x)
+	while not q.is_empty():
+		var i: int = q.pop_back()
+		if Vector2(i % w, i / w).distance_to(Vector2(end % w, end / w)) < 2.5:
+			return ""
+		for o in [i - 1, i + 1, i - w, i + w]:
+			if o >= 0 and o < map.walk.size() and not seen.has(o) and (map.walk[o] != 0 or open.has(o)):
+				seen[o] = true
+				q.append(o)
+	return "no way to %s on foot" % boss.kind
