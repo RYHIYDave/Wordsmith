@@ -27,20 +27,34 @@ def one(raw,n,S):
         fr=np.nan_to_num(y,nan=99)<part-(0 if 'part' in S else 0); near=ni.binary_dilation(fr)&~z['al']; back=ni.binary_dilation(z['al']&~fr)&~z['al']; L=[np.where((z['al']&~fr)|(back&~near),k,0),np.where(fr|near,k,0)]
     return [crop(a,half(q,a>0),z['box']) for a in L]
 def under(z):
-    """HIS JAWS COMING UP ROUND THE LAST OF THE STONE are seen from above: the same beast, not a paler one. Little evening on him, his hide wet, bottle green, deep folds running down
-    it, few rags of moss, his small eyes sunk under their lids"""
-    i=z['id'].astype(int); H,W=i.shape; b=z['box']; yy,xx=np.mgrid[:H,:W]; r=np.random.default_rng(31)
-    def cloud(sy,sx,k): q=np.random.default_rng(k).normal(size=(1300,1700)); q=ni.gaussian_filter(q,(sy,sx),mode='wrap'); q/=q.std(); return q[(yy+int(b[1])+900)%1300,(xx+int(b[0])+850)%1700]
-    skin=np.isin(i,(1,2,3)); bend=(7*cloud(40,20,1)).astype(int); f=np.random.default_rng(2).normal(size=(1300,1700)); f=ni.gaussian_filter(f,(26,5.2),mode='wrap'); f/=f.std(); col=(xx+bend+int(b[0])+850)%1700; row_=(yy+int(b[1])+900)%1300; f=f[row_,col]
-    clump=.55*cloud(4.5,3.4,11)+.45*cloud(11,8,12)+.30*cloud(1.6,1.4,13); there=np.clip(.55+.9*cloud(24,15,14),0,1); groove=np.clip((-f-.35)/.8,0,1)*there; ridge=np.clip((f-.5)/.8,0,1)*there; rag=cloud(5,3.2,7)+.8*cloud(16,12,8); i=np.where((i==2)&(rag<1.15),1,np.where(i==3,1,i))
+    """HIS JAWS COMING UP ROUND THE LAST OF THE STONE are seen from above, his crown toward us: the same hide as his front has, drawn as densely. Its light and dark come from its
+    folds alone: deep creases run down from the crown and fan out over him, warts sit in clusters between them, moss and slime lie in the creases; his eyes under heavy lids"""
+    i=z['id'].astype(int); H,W=i.shape; b=z['box']; yy,xx=np.mgrid[:H,:W].astype(float); skin=np.isin(i,(1,2,3)); body=np.isin(i,(1,2,3,4,12,13,14))
+    def cloud(sy,sx,k): q=np.random.default_rng(k).normal(size=(1300,1700)); q=ni.gaussian_filter(q,(sy,sx),mode='wrap'); q/=q.std(); return q[(yy.astype(int)+int(b[1])+900)%1300,(xx.astype(int)+int(b[0])+850)%1700]
+    # how far round him each dot lies, from the seam to his side: the creases are the lines of this
+    seam=-b[0]; own=np.arange(H); half=np.array([[max(12,seam-np.nonzero(r)[0].min()),max(12,np.nonzero(r)[0].max()-seam)] if r.any() else [60,60] for r in body]); half=np.maximum.accumulate(half,0); half=ni.gaussian_filter1d(half.astype(float),9,axis=0,mode='nearest'); top=np.nonzero(body.any(1))[0].min(); lft=xx<seam; wd=np.where(lft,half[:,:1],half[:,1:]); u=np.clip((xx-seam)/wd,-.999,.999); th=np.arcsin(u); dn=(yy-top)
+    h=np.zeros((H,W))
+    for n_,amp,k,w_ in ((4.6,8.5,21,.80),(10.5,3.4,22,1.0),(23.,1.2,23,1.3)):          # (few deep ones, more shallow ones between, the grain between those)
+        s_=np.abs(np.sin(th*n_+w_*(.8*cloud(46,34,k)+.45*cloud(15,13,k+10))+k)); there=np.clip(.85+.55*cloud(38,24,k+20),.15,1.4); h+=amp*there*(np.sqrt(s_+.004)-.7)
+    lap=cloud(7,30,41)+.5*cloud(3.4,13,42); h+=1.5*np.clip(1-np.abs(lap)/.55,0,1)*np.clip(cloud(30,30,43)-.1,0,1)*-1.          # (some lie across: his skin is heavy and hangs)
+    # warts, in clusters
+    r=np.random.default_rng(5); C=cloud(17,13,51); hw=np.zeros((H,W)); tip=np.zeros((H,W),bool)
+    for _ in range(4200):
+        x0,y0=int(r.integers(W)),int(r.integers(H))
+        if not skin[y0,x0] or C[y0,x0]<.75+.5*r.random(): continue
+        R=r.choice([1.6,2.2,3.0,4.0],p=[.42,.32,.18,.08]); m=int(R+2); ys,xs=slice(max(0,y0-m),y0+m+1),slice(max(0,x0-m),x0+m+1); d2=((yy[ys,xs]-y0)/.86)**2+(xx[ys,xs]-x0)**2; bump=np.sqrt(np.clip(R*R-d2,0,None))*1.15; hw[ys,xs]=np.maximum(hw[ys,xs],bump); 
+        if R>2: tip[max(0,int(y0-R*.45)),max(0,int(x0-R*.45))]=True
+    h=h+hw; gy,gx=np.gradient(ni.gaussian_filter(h,.55)); N=np.nan_to_num(z['n'].astype(float)); N/=np.maximum(np.linalg.norm(N,axis=2,keepdims=True),1e-6); X_=np.array([1.,0,0]); U_=np.array([0,.5,C30]); N2=N-1.15*gx[...,None]*X_+1.15*gy[...,None]*U_; N2/=np.linalg.norm(N2,axis=2,keepdims=True)
+    lid0=ni.binary_dilation(np.isin(i,(12,13,14)),iterations=2); on=(skin&~lid0)[...,None]; a0,a1=(N@SUN),(N2@SUN); K=np.nan_to_num(z['key'].astype(float)); shade=np.clip(K/np.maximum(a0,.18),0,1.2); K2=np.clip(shade,.22,1)*np.clip(a1,0,1)*1.15; low=ni.gaussian_filter(h,4.5)-h          # (how deep in a crease)
+    z['n']=np.where(on,N2,N); z['key']=np.where(on[...,0],.78*K2,K*.70); rag=cloud(5,3.4,7)+.5*cloud(14,9,8)+.55*np.clip(low,-1,2.5); drip=(cloud(16,1.1,61)+.45*np.clip(low,-1,2))>2.75
+    j=np.where((i==2)|(i==3),1,i); j=np.where(on[...,0]&(rag>2.05),2,j); j=np.where(on[...,0]&drip,20,j); i=j; z['off']=np.where(on[...,0],np.clip(-.42*np.clip(low,-.8,2.4)+.10*z['off']+np.where(ni.binary_dilation(tip,structure=np.ones((1,2)))&(a1>.35),.9,0),-1,1),z['off'])
     # (his small eyes: the upper third of each is lid, and the lid's shade under it)
     e,n_=ni.label(np.isin(i,(12,13,14)))
     for k,sl in enumerate(ni.find_objects(e)):
-        h=sl[0].stop-sl[0].start
-        if h<4 or h>60: continue
-        m=e[sl]==k+1; y=np.arange(h)[:,None]; w=m.shape[1]; arch=h*(.44-.16*np.abs((np.arange(w)[None]+.5)/w*2-1)); lid=m&(y<arch); sh=m&(y>=arch)&(y<arch+max(2,h*.20)); q=i[sl]; q[lid]=1; z['off'][sl]=np.where(lid,np.where(y>arch-2,-1.,.35),np.where(sh,z['off'][sl]-.9,z['off'][sl]-.22)); 
-    lidded=ni.binary_dilation(np.isin(i,(12,13,14)),iterations=3)
-    skin=np.isin(i,(1,2)); z['key']=np.where(skin,z['key']*.78,z['key']*.62); z['off']=np.where(skin&~lidded,np.clip(z['off']*1.25-1.0*groove+.40*ridge+.26*clump-.13,-1,1),z['off']); z['id']=i
+        h_=sl[0].stop-sl[0].start
+        if h_<4 or h_>60: continue
+        m=e[sl]==k+1; y=np.arange(h_)[:,None]; w=m.shape[1]; arch=h_*(.44-.16*np.abs((np.arange(w)[None]+.5)/w*2-1)); lid=m&(y<arch); sh=m&(y>=arch)&(y<arch+max(2,h_*.20)); q=i[sl]; q[lid]=1; z['off'][sl]=np.where(lid,np.where(y>arch-2,-1.,.35),np.where(sh,z['off'][sl]-.9,z['off'][sl]-.22))
+    z['id']=i
 def goo(z,n):
     """the more he melts the more of his hide is slime and wet moss"""
     g=(int(n[1:])/15)**1.1; H,W=z['id'].shape; r=np.random.default_rng(5); a=ni.gaussian_filter(r.normal(size=(700,1100)),(9,3)); a/=a.std(); b=z['box']; a=np.roll(a,(300+0*b[1],550+0*b[0]),(0,1)); a=a[(np.arange(H)+b[1]+600)%700][:,(np.arange(W)+b[0]+500)%1100]; m=np.isin(z['id'],(1,3,4,5)); t=2.6-1.75*g; z['id']=np.where(m&(a>t),20,np.where(m&(a>t-.8),2,z['id']))

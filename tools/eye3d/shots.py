@@ -36,6 +36,6 @@ def side(s):
     for o,fw,x in ((62,-.02,-10),(34,.12,-8),(9,.2,4),(6,.18,2),(6,.15,0)): out.append((q(o,fw,x),0,0))
     return out
 GROUPS['left']=(12,side(1)); GROUPS['right']=(12,side(-1))
-GROUPS['swallow']=(10,[(shot(f's{o}',pose=dict(al=AL(o)+4*(o>20),swell=SW(o)*.8,wide=1.25,neck=.0,eye=None),low=-1,part=.15),y-29,0) for y,o in zip((-430,-330,-240,-178,-150,-146,-142,-140,-138,-134,-130,-128),(48,54,54,54,54,52,48,42,33,22,12,5))])
+GROUPS['swallow']=(10,[(shot(f's{o}',pose=dict(al=AL(o)+4*(o>20),swell=SW(o)*.8,wide=1.25,neck=.0,eye=None,lock=1),low=-1,part=.15),y-29,0) for y,o in zip((-430,-330,-240,-178,-150,-146,-142,-140,-138,-134,-130,-128),(48,54,54,54,54,52,48,42,33,22,12,5))])
 GROUPS['melt']=(8,[(shot(f'm{(i:=[0,0,2,2,4,4,6,7,8,9,10,11,12,13,14,14][j])}',pose=dict(al=AL(56+26*min(1,i/11)),melt=round((i/15)**1.15,3),eye=None),melts=1),-90 if j==15 else 0,0) for j in range(16)])
 if __name__=='__main__': print(len(SHOTS),'pictures of him,',{g:(len(v[1]),len({q[0] for q in v[1]})) for g,v in GROUPS.items()})

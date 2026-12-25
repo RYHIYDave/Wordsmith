@@ -27,7 +27,7 @@ def rot(p,o,ax,a):
 class Pose:
     """al: how far each half leans from upright, degrees (35 the approved picture's, 3 shut); swell: how round he is shut; lean (to the right, toward us) and yaw, radians;
     neck: 1 he has come up out of a hole (his trunk narrower below); melt 0 to 1; eye: where his eye is (units), None: under water or shut"""
-    def __init__(s,al=(35,35),swell=0.,lean=(0,0),yaw=0.,neck=0.,melt=0.,eye=(0,-3.4,8.2),twist=0.,slime=1.,wide=1.,at=(0,0,0)): s.__dict__.update({k:v for k,v in locals().items() if k!='s'}); s.al=(al,al) if np.isscalar(al) else al
+    def __init__(s,al=(35,35),swell=0.,lean=(0,0),yaw=0.,neck=0.,melt=0.,eye=(0,-3.4,8.2),twist=0.,slime=1.,wide=1.,at=(0,0,0),lock=0): s.__dict__.update({k:v for k,v in locals().items() if k!='s'}); s.al=(al,al) if np.isscalar(al) else al
     def hinge(s,p,side=None):
         p=np.asarray(p,float); sg=np.where(p[:,0]<0,-1.,1.) if side is None else np.broadcast_to(np.asarray(side,float),(len(p),)); a=np.radians(REST); u=np.stack([sg*np.sin(a),0*sg,np.cos(a)+0*sg],1); q=p-A; h=(q*u).sum(1)
         nn=np.stack([sg*np.cos(a),0*sg,-np.sin(a)+0*sg],1); w=sst(-.5,1.8,h)*(sst(0,.55,np.abs(p[:,0]))*(1-sst(1.75,3.3,(q*nn).sum(1))*(1-sst(2.2,3.6,h))) if side is None else 1.); al=np.where(sg<0,s.al[0],s.al[1]); d=np.radians(al-REST)*w*sg; r=rot(p,A,[0,1,0],d)
@@ -61,7 +61,12 @@ class Pose:
         """each goes with its place on the lip; shut, those before turn outward over the lip and none goes through the other half"""
         b=T['p'][T['i']]; d=T['d'][T['i']]; sg=np.where(b[:,0]<0,-1.,1.); al=np.where(sg<0,s.al[0],s.al[1]); k=1-sst(6,24,al); v=T['v'].astype(float)
         if k.max()>0:
-            f=np.where(b[:,1]<.4,-1.,1.); q=v-b; a=np.radians(REST); u=np.stack([sg*np.sin(a),0*sg,np.cos(a)+0*sg],1); ang=-k*np.radians(58)*f*sg; c,si=np.cos(ang)[:,None],np.sin(ang)[:,None]; q=q*c+np.cross(u,q)*si+u*(q*u).sum(1)[:,None]*(1-c); v=b+q*(1-.30*k)[:,None]+np.stack([0*sg,f*.16*k,0*sg],1)
+            f=np.where(b[:,1]<.4,-1.,1.); q=v-b; a=np.radians(REST); u=np.stack([sg*np.sin(a),0*sg,np.cos(a)+0*sg],1); ang=-k*np.radians(36 if s.lock else 58)*f*sg; c,si=np.cos(ang)[:,None],np.sin(ang)[:,None]; q=q*c+np.cross(u,q)*si+u*(q*u).sum(1)[:,None]*(1-c); v=b+q*(1-.30*k)[:,None]+np.stack([sg*(.23 if s.lock else 0)*k,f*(.24 if s.lock else .16)*k,(.05 if s.lock else 0)*k],1)
+            if s.lock:          # (seen from above: long ones and short ones, each side's between the other's: a trap, no zip)
+                P=T['p']; n=len(P); way=np.arctan2(P[:,2]-5.,P[:,1]+.5); mv=np.zeros((n,3)); long=np.ones(n)
+                for sd in (-1,1):
+                    o_=np.nonzero((P[:,0]<0)==(sd<0))[0]; o_=o_[np.argsort(way[o_])]; nx=np.r_[o_[1:],o_[-1:]]; j=np.arange(len(o_)); mv[o_]=(P[nx]-P[o_])*(.55 if sd>0 else .22*np.sin(j*2.4)[:,None]); mv[o_,0]*=0; long[o_]=np.choose((j*5+(2 if sd>0 else 0))%7,[1.30,.85,1.15,1.0,1.40,.75,1.25])
+                g=(1+(long[T['i']]-1)*k)[:,None]; v=b+(v-b)*g*np.array([1.,1.,1.])+mv[T['i']]*k[:,None]
         return s.go(v,sg)
     def strings(s,v):
         v=np.asarray(v,float).reshape(27,40,8,3); c=v.mean(2); out=np.zeros_like(v)
