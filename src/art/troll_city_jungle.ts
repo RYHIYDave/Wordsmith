@@ -58,9 +58,9 @@ export function shrub(seed: number, wide: number, high: number): { d: Uint8Clamp
   return { d: s.px.d as Uint8ClampedArray, w: s.px.w, h: s.px.h, ax: s.ax, ay: s.ay };
 }
 /** Where they stand: at the clearing's edge, some lower, some broader; he lies down among them. */
-export const SHRUBS: [number, number, number, number, number][] = [[178, -206, 1, 1.0, 0.95], [-196, -178, 2, 0.8, 0.85], [-520, 128, 3, 1.0, 0.8], [506, -92, 4, 0.95, 0.95], [366, 186, 5, 0.8, 0.42]];
+export const SHRUBS: [number, number, number, number, number][] = [[178, -206, 1, 1.0, 0.95], [-186, -212, 2, 0.8, 0.9], [-520, 128, 3, 1.0, 0.8], [506, -92, 4, 0.95, 0.95], [366, 186, 5, 0.8, 0.42]];
 /** WHERE NOTHING GROWS UP before what is built: [middle, how far to each side, up and down]. */
-const CLEAR: [number, number, number, number][] = [[-34, -226, 124, 42], [-424, -40, 90, 46], [-494, 66, 84, 44], [-400, 150, 60, 30], [448, 92, 60, 30], [-418, -176, 74, 26], [396, -166, 78, 26], [-158, -196, 30, 22], [324, -138, 34, 22], [-270, -130, 34, 20], [258, -136, 34, 20], [404, 14, 34, 20], [104, -150, 100, 40]];
+const CLEAR: [number, number, number, number][] = [[-34, -226, 124, 42], [-424, -40, 90, 46], [-494, 66, 84, 44], [-400, 150, 60, 30], [448, 92, 60, 30], [-418, -176, 74, 26], [396, -166, 78, 26], [-158, -196, 30, 22], [324, -138, 34, 22], [-270, -130, 34, 20], [-186, -196, 50, 22], [258, -136, 34, 20], [404, 14, 34, 20], [104, -150, 100, 40]];
 const clearOf = (x: number, y: number): boolean => CLEAR.some(([a, b, p, q]) => hy((x - a) / p, (y - b) / q) < 1);
 
 export interface Painted { rgb: Uint8ClampedArray; near: Float32Array }
