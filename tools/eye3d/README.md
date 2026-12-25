@@ -26,6 +26,8 @@ The approved head is bent into his poses, not built again. `raw` is a directory 
     python bake.py <raw> <part> <of> [shot ...]     his body's 97 pictures (shots.py has them, rig.py bends him, mats.py his stuffs); about 4 s and more each
     python belongs.py <raw> [group ...]             the great wrecks, what he spits, the rim of a bite, the bed, what floats in the swamp (`drift`)
     python belly.py / men.py / eyes.py <raw> ...    his stomach and gullet; the 250 pictures of the drowned; the 42 looks of his eye
+    python belly.py <raw> room lain                 his stomach bare, and with the pieces of the platform in it, sunk in his flesh (`slab`, `swell`); pack2.py `room` makes the game's two of them: with
+                                                   four pieces and with three. In its data 0 is stone, which no fold of his bends
     python water.py <raw> wave|roll                 his great wave in nine moments and, falling on, three more; the churning front after it, five
     python limbs.py <raw>                           arm and tongue, each ONE skin (act1/eye_feast_limb.gdshader bends it along 33 joints)
     python sea.py <assets/eye_feast>                the water's strokes (sea.bin)

@@ -1,0 +1,95 @@
+
+THE FORCE CARD: the swamp eye's eye strikes in his belly, into flesh
+class BOSS; its measure: the Foreman's roughing-out smash, third sweep; the figure's height 302.9; the struck one 62; read in the view: as the game shows it
+the points: from the game: tools/eye6/belly_force.py on a film's tells; made: new
+the beats the tool found: the wind-up begins at frame 0; TOP is frame 17 (the frame the strike sets off from); CONTACT is frame 20; the move ends at frame 100
+ PART 1, THE BODY ALONE (every effect and the game's answer left out):
+  PASS               1.53  >= 0.5   the wind-up moves the weapon: its path from READY to TOP, of its height [standard]
+  PASS               5.67  >= 3     the wind-up is this many times as long as the strike [standard]
+  PASS                yes  yes      it lands at speed: the weapon's last step before CONTACT is a strike's step, not a creep [standard]
+  PASS                  3  <= 4     the strike: frames from TOP to CONTACT [measure]
+  PASS               1.75  >= 1.34  THE STRIKE'S PATH: how far the weapon travels from TOP to CONTACT, of its height [measure]
+  PASS               0.68  >= 0.46  THE STRIKE'S FASTEST STEP: the furthest the weapon moves in one frame, of its height [measure]
+  PASS                yes  yes      no stutter: no step inside the strike is under half of both the step before and the step after [standard]
+  PASS                yes  yes      the weapon's fastest step of the whole move is inside the strike [standard]
+  PASS               0.81  >= 0.24  THE BODY GOES WITH THE BLOW: the furthest the chest travels between READY and the hit, of its height [measure]
+  PASS                  0  <= 0.5   at CONTACT the weapon is on the target (distance, of the struck one's height) [standard]
+  PASS                yes  yes      the game lands the hit on the CONTACT frame (one frame either way) [standard]
+  PASS                 64  >= 5     buried: frames the weapon stays where it landed (within a tenth of its height) [standard]
+  PASS               0.15  <= 0.5   nothing after the hit is fast: the fastest step after CONTACT, as a share of the strike's fastest (no snap back, no one-frame heave) [standard]
+  PASS                 80  >= 8     the blow is given time: frames from CONTACT to the end of the move [standard]
+  told, not judged: at TOP the weapon is 0.03 of its height behind his chest (away from the target); it is held at TOP 0 frames; in the strike the chest goes 0.24 toward the target; the wind-up is 17 frames
+  told, not judged: a stop part-way through the wind-up, away from TOP: 5 frames (the warning is a pose and may hold; the checker judges whether the held pose is fully wound)
+ PART 2, THE SHOW AND THE GAME'S ANSWER:
+  PASS               0.95  >= 0.75  smear or trail along the strike, of its height [film]
+  PASS               2.34  >= 1.55  burst where it lands, of its height [film]
+  PASS                0.1  >= 0.1   the hold at the hit, seconds [game]
+  PASS                 17  >= 5     the screen's kick [game]
+  PASS                 28  >= 12    the struck one thrown, game px [game]
+  PASS                yes  yes      the struck one flashes [standard]
+FORCE CARD: the swamp eye's eye strikes in his belly, into flesh: BOSS: PASS (20 of 20); the body alone: PASS; at the line: 0; exceptions: 0
+This is the arithmetic only. The eye lines of ATTACK_STANDARD.md section 5 belong to a checker who did not draw it.
+
+THE FORCE CARD: the swamp eye's eye strikes in his belly, into stone
+class BOSS; its measure: the Foreman's roughing-out smash, third sweep; the figure's height 302.9; the struck one 62; read in the view: as the game shows it
+the points: from the game: tools/eye6/belly_force.py on a film's tells; made: new
+the beats the tool found: the wind-up begins at frame 1; TOP is frame 16 (the frame the strike sets off from); CONTACT is frame 20; the move ends at frame 100
+ PART 1, THE BODY ALONE (every effect and the game's answer left out):
+  PASS               1.39  >= 0.5   the wind-up moves the weapon: its path from READY to TOP, of its height [standard]
+  PASS               3.75  >= 3     the wind-up is this many times as long as the strike [standard]
+  PASS                yes  yes      it lands at speed: the weapon's last step before CONTACT is a strike's step, not a creep [standard]
+  PASS                  4  <= 4     the strike: frames from TOP to CONTACT [measure]
+  PASS               1.73  >= 1.34  THE STRIKE'S PATH: how far the weapon travels from TOP to CONTACT, of its height [measure]
+  PASS               0.59  >= 0.46  THE STRIKE'S FASTEST STEP: the furthest the weapon moves in one frame, of its height [measure]
+  PASS                yes  yes      no stutter: no step inside the strike is under half of both the step before and the step after [standard]
+  PASS                yes  yes      the weapon's fastest step of the whole move is inside the strike [standard]
+  PASS               0.81  >= 0.24  THE BODY GOES WITH THE BLOW: the furthest the chest travels between READY and the hit, of its height [measure]
+  PASS                  0  <= 0.5   at CONTACT the weapon is on the target (distance, of the struck one's height) [standard]
+  PASS                yes  yes      the game lands the hit on the CONTACT frame (one frame either way) [standard]
+  PASS                 64  >= 5     buried: frames the weapon stays where it landed (within a tenth of its height) [standard]
+  PASS               0.11  <= 0.5   nothing after the hit is fast: the fastest step after CONTACT, as a share of the strike's fastest (no snap back, no one-frame heave) [standard]
+  PASS                 80  >= 8     the blow is given time: frames from CONTACT to the end of the move [standard]
+  told, not judged: at TOP the weapon is 0.48 of its height behind his chest (away from the target); it is held at TOP 5 frames; in the strike the chest goes -0.31 toward the target; the wind-up is 15 frames
+  told, not judged: a stop part-way through the wind-up, away from TOP: 0 frames (the warning is a pose and may hold; the checker judges whether the held pose is fully wound)
+ PART 2, THE SHOW AND THE GAME'S ANSWER:
+  PASS                0.9  >= 0.75  smear or trail along the strike, of its height [film]
+  PASS               2.48  >= 1.55  burst where it lands, of its height [film]
+  PASS                0.1  >= 0.1   the hold at the hit, seconds [game]
+  PASS                 17  >= 5     the screen's kick [game]
+  PASS                 28  >= 12    the struck one thrown, game px [game]
+  PASS                yes  yes      the struck one flashes [standard]
+FORCE CARD: the swamp eye's eye strikes in his belly, into stone: BOSS: PASS (20 of 20); the body alone: PASS; at the line: 0; exceptions: 0
+This is the arithmetic only. The eye lines of ATTACK_STANDARD.md section 5 belong to a checker who did not draw it.
+
+THE FORCE CARD: the swamp eye's eye strikes in his belly, into wood
+class BOSS; its measure: the Foreman's roughing-out smash, third sweep; the figure's height 302.9; the struck one 62; read in the view: as the game shows it
+the points: from the game: tools/eye6/belly_force.py on a film's tells; made: new
+the beats the tool found: the wind-up begins at frame 0; TOP is frame 16 (the frame the strike sets off from); CONTACT is frame 20; the move ends at frame 60
+ PART 1, THE BODY ALONE (every effect and the game's answer left out):
+  PASS               1.44  >= 0.5   the wind-up moves the weapon: its path from READY to TOP, of its height [standard]
+  PASS                  4  >= 3     the wind-up is this many times as long as the strike [standard]
+  PASS                yes  yes      it lands at speed: the weapon's last step before CONTACT is a strike's step, not a creep [standard]
+  PASS                  4  <= 4     the strike: frames from TOP to CONTACT [measure]
+  PASS               1.75  >= 1.34  THE STRIKE'S PATH: how far the weapon travels from TOP to CONTACT, of its height [measure]
+  PASS               0.58  >= 0.46  THE STRIKE'S FASTEST STEP: the furthest the weapon moves in one frame, of its height [measure]
+  PASS                yes  yes      no stutter: no step inside the strike is under half of both the step before and the step after [standard]
+  PASS                yes  yes      the weapon's fastest step of the whole move is inside the strike [standard]
+  PASS               0.86  >= 0.24  THE BODY GOES WITH THE BLOW: the furthest the chest travels between READY and the hit, of its height [measure]
+  PASS                  0  <= 0.5   at CONTACT the weapon is on the target (distance, of the struck one's height) [standard]
+  PASS                yes  yes      the game lands the hit on the CONTACT frame (one frame either way) [standard]
+  PASS                 40  >= 5     buried: frames the weapon stays where it landed (within a tenth of its height) [standard]
+  PASS               0.06  <= 0.5   nothing after the hit is fast: the fastest step after CONTACT, as a share of the strike's fastest (no snap back, no one-frame heave) [standard]
+  PASS                 40  >= 8     the blow is given time: frames from CONTACT to the end of the move [standard]
+  told, not judged: at TOP the weapon is 0.59 of its height behind his chest (away from the target); it is held at TOP 5 frames; in the strike the chest goes -0.25 toward the target; the wind-up is 16 frames
+  told, not judged: a stop part-way through the wind-up, away from TOP: 1 frame (the warning is a pose and may hold; the checker judges whether the held pose is fully wound)
+ PART 2, THE SHOW AND THE GAME'S ANSWER:
+  PASS               0.88  >= 0.75  smear or trail along the strike, of its height [film]
+  PASS               2.48  >= 1.55  burst where it lands, of its height [film]
+  PASS                0.1  >= 0.1   the hold at the hit, seconds [game]
+  PASS                 17  >= 5     the screen's kick [game]
+  PASS                 28  >= 12    the struck one thrown, game px [game]
+  PASS                yes  yes      the struck one flashes [standard]
+FORCE CARD: the swamp eye's eye strikes in his belly, into wood: BOSS: PASS (20 of 20); the body alone: PASS; at the line: 0; exceptions: 0
+This is the arithmetic only. The eye lines of ATTACK_STANDARD.md section 5 belong to a checker who did not draw it.
+
+FORCE CARDS: 3 of 3 pass

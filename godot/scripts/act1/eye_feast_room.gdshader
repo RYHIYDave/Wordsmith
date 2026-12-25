@@ -115,7 +115,9 @@ void fragment() {
 		if (D.y > 2.5) c *= vec3(0.78, 0.72, 0.80) + vec3(0.42, 0.20, 0.18) * glow;
 		else if (D.y > 1.5) {
 			c *= vec3(0.86, 0.72, 0.92) + vec3(0.62, 0.17, 0.20) * glow;
-			float vein = abs(gn(vec2(x * 0.055 + 3.0, S * 0.052 + 0.02 * y + t * 0.12)) - 0.5);
+// (his veins: they fork and wander, what runs in them runs down)
+			vec2 v_ = vec2(x, S * 1.15) * 0.032 + 1.3 * vec2(gn(vec2(x, S) * 0.021 + 7.0), gn(vec2(S, x) * 0.024 + 19.0));
+			float vein = abs(0.66 * gn(v_ * vec2(1.0, 0.72) + 3.0) + 0.34 * gn(v_ * 2.3 + vec2(0.0, t * 0.10)) - 0.5) + 0.10 * gn(q * 0.09);
 			c += vec3(0.30, 0.055, 0.085) * glow * (vein < 0.045 ? 1.0 : 0.32);
 		} else c *= vec3(0.76, 0.64, 0.80) + vec3(0.46, 0.28, 0.24) * glow;
 		c *= mix(0.8, 1.0, day);
