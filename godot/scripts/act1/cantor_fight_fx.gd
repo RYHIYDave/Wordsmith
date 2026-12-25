@@ -44,6 +44,7 @@ uniform float k = 1.0;       // how much of it is there
 uniform float t = 0.0;
 uniform vec4 gaps = vec4(-9.0);
 uniform float gap = 0.0;
+uniform float broad = 0.0;    // (arcs: no farther to either side of their way than this, tiles)
 uniform vec4 lee[6];         // behind a stone: which way, from how far, how far to either side
 uniform vec3 sand[7] : source_color;
 uniform int shape = 0;       // the sign's: 0 round, 1 a lane, 2 a wedge, 3 a pattern's bare ground, 4 all round him
@@ -67,7 +68,7 @@ float high(vec2 p) {
 		return 4.2 * k * jumps(p) * clamp((a.x - abs(q) + 0.3 * n2(p / 11.0)) * 4.0, 0.0, 1.0) * clamp(s * 2.0, 0.0, 1.0) * clamp((a.y - s) * 1.0, 0.0, 1.0);
 	}
 	float g = atan(d.y, d.x), base = atan(way.y, way.x);
-	if (mode == 2) { return 4.0 * k * jumps(p) * clamp((a.x - off(g, base) + 0.06 * n2(p / 11.0)) * r * 3.0, 0.0, 1.0) * clamp((r - 0.6) * 2.0, 0.0, 1.0) * clamp(a.y - r, 0.0, 1.0); }
+	if (mode == 2) { return 4.0 * k * jumps(p) * clamp((a.w - abs(dot(d, vec2(-way.y, way.x)))) * 3.0, 0.0, 1.0) * clamp((a.x - off(g, base) + 0.06 * n2(p / 11.0)) * r * 3.0, 0.0, 1.0) * clamp((r - 0.6) * 2.0, 0.0, 1.0) * clamp(a.y - r, 0.0, 1.0); }
 	if (mode == 3) {
 		// (it runs together: from all over, to where it will lie)
 		vec2 u = d + (vec2(n2(w * 1.7), n2(w * 1.7 + 40.0)) - 0.5) * 3.0 * (1.0 - a.y) * (1.0 - a.y);
@@ -82,6 +83,7 @@ float high(vec2 p) {
 		if (i < 0.0 || i >= a.z || r < 0.7) { return 0.0; }
 		float in_it = a.w > 3.1 ? 1.0 : clamp((a.w - off(g, base)) * r * 3.0 + 0.5 * h1(floor(p / 3.0)), 0.0, 1.0);
 		for (int q = 0; q < 4; q++) { if (gaps[q] > -8.0) { in_it *= clamp((off(g, gaps[q]) - gap) * r * 2.5, 0.0, 1.0); } }
+		if (broad > 0.0) { in_it *= clamp((broad - abs(dot(d, vec2(-way.y, way.x)))) * 3.0 + 0.5 * h1(floor(p / 3.0)), 0.0, 1.0); }
 		return 6.5 * k * clamp(1.0 - at / 0.19, 0.0, 1.0) * in_it * (1.0 - 0.6 * i / a.z);
 	}
 	if (mode == 7) {
@@ -109,7 +111,7 @@ float within(vec2 w) {
 	if (shape == 0) { return a.x - r; }
 	if (shape == 1) { float s = dot(d, way); return min(a.x - abs(dot(d, vec2(-way.y, way.x))), min(s - a.z, a.y - s)); }
 	float g = atan(d.y, d.x);
-	if (shape == 2) { return min((a.x - off(g, atan(way.y, way.x))) * r + 0.2, min(r - a.z, a.y - r)); }
+	if (shape == 2) { return min(min((a.x - off(g, atan(way.y, way.x))) * r + 0.2, a.w - abs(dot(d, vec2(-way.y, way.x)))), min(r - a.z, a.y - r)); }
 	if (shape == 3) {
 		float h = drawn(d), hx = drawn(d + vec2(0.12, 0.0)) - h, hy = drawn(d + vec2(0.0, 0.12)) - h;
 		return min((0.2 - h) / max(0.25, length(vec2(hx, hy)) / 0.12), 0.5 * a.x - max(abs(d.x), abs(d.y)));
@@ -368,7 +370,7 @@ func near(p: Vector2, c: Vector2, r: float) -> bool:
 
 func in_cone(p: Vector2, at: Vector2, f: Vector2, half: float, far: float) -> bool:
 	var d := p - at
-	return d.length() < far and absf(angle_difference(d.angle(), f.angle())) < half + 0.3 / maxf(0.5, d.length())
+	return d.length() < far and absf(angle_difference(d.angle(), f.angle())) < half + 0.3 / maxf(0.5, d.length()) and absf(d.cross(f)) < float(rules.BROAD) + 0.35
 
 
 func in_lane(p: Vector2, o: Vector2, way: Vector2, half: float) -> bool:
@@ -433,9 +435,11 @@ func lane(o: Vector2, way: Vector2, half: float, k: float, hot := 0.0) -> void:
 
 
 func breath(at: Vector2, f: Vector2, half: float, k: float, hot := 0.0) -> void:
-	_sign("cone", 2, at, 10.7, Vector4(half, _reach(at, f), 0.3, 0), hot, {"way": f})
-	_ask("cone", CONE, at, 8.4, {"way": f, "a": Vector4(half, 8.0, 0, 0), "k": k})
-	_jump(k, 54, func(i): return at + f.rotated(half * (2.0 * _h(i, 1.0) - 1.0)) * (0.8 + 7.0 * sqrt(_h(i, 2.0))))
+	_sign("cone", 2, at, 10.7, Vector4(half, _reach(at, f), 0.3, float(rules.BROAD) + 0.2), hot, {"way": f})
+	_ask("cone", CONE, at, 8.4, {"way": f, "a": Vector4(half, 8.0, 0, float(rules.BROAD)), "k": k})
+	_jump(k, 54, func(i):
+		var p := at + f.rotated(half * (2.0 * _h(i, 1.0) - 1.0)) * (0.8 + 7.0 * sqrt(_h(i, 2.0)))
+		return p if absf((p - at).cross(f)) < float(rules.BROAD) else Vector2.INF)
 
 
 ## (how far his shout strikes, from where he stands)
@@ -448,7 +452,38 @@ func _sign(key: String, shape: int, at: Vector2, r: float, a: Vector4, hot: floa
 		return
 	var u := {"shape": shape, "a": a, "heat": clampf(hot, 0.0, 1.0), "k": 1.0, "dusk": sun}
 	u.merge(more)
+	marked[key] = [at, u]
 	_ask("sign_" + key, SIGN, at, r + 0.3, u)
+
+
+## (what is marked just now, for a check; and whether `p` lies in it, as the shader reckons it)
+var marked := {}
+func in_mark(p: Vector2, q: Array) -> bool:
+	var u: Dictionary = q[1]
+	var a: Vector4 = u["a"]
+	var d: Vector2 = p - q[0]
+	var r := d.length()
+	var g := d.angle()
+	match int(u["shape"]):
+		0:
+			return r < a.x
+		1:
+			var s := d.dot(u["way"])
+			return absf(d.cross(u["way"])) < a.x and s > a.z and s < a.y
+		2:
+			return (a.x - absf(angle_difference(g, (u["way"] as Vector2).angle()))) * r + 0.2 > 0.0 and absf(d.cross(u["way"])) < a.w and r > a.z and r < a.y
+		3:
+			return lies(p, int(a.z) + 3 * int(a.w), q[0], a.x / float(_data["span"])) < 0.2
+	if r < maxf(0.9, a.z) or r > a.y:
+		return false
+	for i in 4:
+		if u["gaps"][i] > -8.0 and absf(angle_difference(g, u["gaps"][i])) < float(u["gap"]):
+			return false
+	for l: Vector4 in u["lee"]:
+		var o := absf(angle_difference(g, l.x))
+		if l.w > 0.5 and o < 1.5 and sin(o) * r < l.z and r * cos(o) > l.y and r * cos(o) < l.y + 2.6:
+			return false
+	return true
 
 
 ## The chord's: all round him, from `r` outward, but toward a voice that is gone and behind a stone.
@@ -809,13 +844,13 @@ func _voice(q: Dictionary, dt: float, h: Vector2) -> void:
 		q["r"] = was + float(V["speed"]) * dt
 		var r: float = q["r"]
 		var half: float = V["half"]
-		_sign("voice", 2, at - f * 0.7, 10.7, Vector4(half, minf(wall, 9.5) + 1.05, r + 0.7, 0), 1.0, {"way": f})
+		_sign("voice", 2, at - f * 0.7, 10.7, Vector4(half, minf(wall, 9.5) + 1.05, r + 0.7, float(rules.BROAD) + 0.2), 1.0, {"way": f})
 		var n := maxi(3, ceili(r * half * 2.0 / 0.4))
 		for i in n + 1:
 			var g := half * (2.0 * i / n - 1.0)
 			var p := at + f.rotated(g) * r
 			var slot := roundi(g * 20.0)
-			if q["ends"].has(slot):
+			if q["ends"].has(slot) or absf((p - at).cross(f)) > float(rules.BROAD):
 				continue
 			if not bare_rock(p):
 				q["ends"][slot] = r
@@ -825,9 +860,9 @@ func _voice(q: Dictionary, dt: float, h: Vector2) -> void:
 		# (from where he stands, not from his mouth: one close against him is struck too)
 		var d := h - (at - f * 0.7)
 		var l := d.length() - 0.7
-		if absf(angle_difference(d.angle(), base)) <= half + 0.2 / maxf(0.5, d.length()) and (l >= was - 0.35 or was < 0.5) and l <= r + 0.35:
+		if absf(angle_difference(d.angle(), base)) <= half + 0.2 / maxf(0.5, d.length()) and absf(d.cross(f)) <= float(rules.BROAD) + 0.2 and (l >= was - 0.35 or was < 0.5) and l <= r + 0.35:
 			_strike(q, "bellow", q["dmg"], at, 1)
-		_ask("voice", ARCS, at, r + 0.6, {"way": f, "a": Vector4(r - 0.4, 0.62, 9.0, half), "k": 1.0})
+		_ask("voice", ARCS, at, r + 0.6, {"way": f, "a": Vector4(r - 0.4, 0.62, 9.0, half), "k": 1.0, "broad": float(rules.BROAD)})
 		# (heard rising from a little before the wall gives it back; from a wall that is near, so that it ends as it strikes him)
 		if wall < INF and r >= out - 1.0 and not q.has("rises") and rules.own("shout_back"):
 			q["rises"] = true
@@ -846,7 +881,7 @@ func _voice(q: Dictionary, dt: float, h: Vector2) -> void:
 	q["back"] = float(q["back"]) + dt
 	var u: float = q["back"]
 	# (the ridges it left on its way out sink)
-	_ask("voice", ARCS, at, out + 0.6, {"way": f, "a": Vector4(out - 0.4, 0.62, 9.0, float(V["half"])), "k": clampf(1.0 - u * 1.3, 0.0, 1.0)})
+	_ask("voice", ARCS, at, out + 0.6, {"way": f, "broad": float(rules.BROAD), "a": Vector4(out - 0.4, 0.62, 9.0, float(V["half"])), "k": clampf(1.0 - u * 1.3, 0.0, 1.0)})
 	if wall == INF or u < 0.08:
 		return
 	# BACK: from the wall, as strong as it is near
@@ -873,7 +908,7 @@ func _voice(q: Dictionary, dt: float, h: Vector2) -> void:
 		q["spent"] = true
 		for i in 4:
 			burst(m.world + Vector2.from_angle(i * 1.6) * 0.7, 0.03 * i, 0.8, Vector2.from_angle(i * 1.6))
-		rules.thrown_down(m, P.hero, o)
+		rules.thrown_down(m, P.hero, o, float(rules.SWOLLEN) if wall > float(rules.NEAR) else float(rules.OWN_FACE))
 
 
 ## The wall gives: dust, pieces, and two blocks that stay.

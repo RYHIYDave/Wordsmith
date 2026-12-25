@@ -167,6 +167,9 @@ func _watch() -> void:
 	if _life_was > now:
 		_harm += _life_was - now if _life_was - now < 9000.0 else 0.0
 	_life_was = now
+	if M._arg("trace") == "harm" and int(_clock / 5.0) != int((_clock - dt) / 5.0):
+		var b0 = them[0]
+		print("HARM %.0f s: his life %d%%, shots %d, nearest %.1f, singers up %s, struck_n %s, he at %s, hero at %s, kit range %s" % [_clock, roundi(100.0 * b0.life / b0.max_life), _shots, h.world.distance_to(b0.world), b0.h2.singers.filter(func(o): return is_instance_valid(o) and not o.dead).map(func(o): return roundi(100.0 * o.life / o.max_life)) if b0.h2 != null and "singers" in b0.h2 else "", b0.get_meta("struck_n", 0), (b0.world - _hall()).snapped(Vector2(0.1, 0.1)), (h.world - _hall()).snapped(Vector2(0.1, 0.1)), h._act])
 	var u: int = int(h.uses[0]) + int(h.uses[1])
 	_shots += maxi(0, u - _uses) if _uses >= 0 else 0
 	_uses = u
@@ -363,6 +366,11 @@ func _away(lead) -> Vector2:
 	if D != null and not D.hem.is_empty() and D.hem["state"] == "slack" and float(D.hem["t"]) >= REACT * 0.8 and D.in_loop(p, 0.3):
 		return -D.left(D.hem["u"]) * float(D.hem["side"])
 	var sees: bool = lead.mgr.sees(p, who.world)
+	# (the Cantor about to shout: he goes and stands before a wall of the gorge, off to one side of him; and it comes back in his face)
+	if kind == "cantor" and who.h2 != null and "cds" in who.h2 and who.h2.cds.size() > 2:
+		var w := _before_a_wall(who)
+		if w != Vector2.ZERO:
+			return w
 	RUNS = false
 	var must := _falls_on(p)
 	# (he has spent himself: a player turns and shoots now, near as he is, and does not run)
@@ -413,6 +421,34 @@ func _open(m) -> bool:
 		return m.h2.stands_open()
 	var a = _act(m)
 	return a != null and OPEN.has(_id_of(m, a)) and float(a["t"]) >= float(OPEN[_id_of(m, a)])
+
+
+var _wall := Vector2.INF
+func _before_a_wall(b) -> Vector2:
+	var R = b.h2
+	var due: bool = R.act == null and float(R.cds[2]) < 1.6 or R.act != null and int(R.act["i"]) != 2 and float(R.cds[2]) < 0.6
+	var aims_now: bool = R.act != null and int(R.act["i"]) == 2 and float(R.act["t"]) < 0.72
+	if not due and not aims_now or h.world.distance_to(b.world) < 3.4:
+		_wall = Vector2.INF
+		return Vector2.ZERO
+	if _wall == Vector2.INF and due:
+		var F = load("res://scripts/act1/cantor_fight_fx.gd").of(b)
+		var best := INF
+		for i in 32:
+			var f := Vector2.from_angle(TAU * i / 32.0)
+			var gives: float = F.wall_from(b.world + f * 0.7, f, 9.5)
+			if gives == INF or gives < 4.6:
+				continue
+			var at: Vector2 = b.world + f * (gives - 0.3)
+			if not b.mgr.clear(at.x, at.y, 0.35) or not b.mgr.sees(at, b.world) or not b.mgr.sees(at, h.world):
+				continue
+			var cost: float = at.distance_to(h.world) + 1.5 * (1.0 - absf(f.x - f.y) / 1.4143)
+			if cost < best and cost < 5.5:
+				best = cost
+				_wall = at
+	if _wall == Vector2.INF:
+		return Vector2.ZERO
+	return _wall - h.world if h.world.distance_to(_wall) > 0.35 else Vector2.INF
 
 
 var _to := Vector2.INF

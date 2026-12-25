@@ -2,6 +2,7 @@
 ##   `--what=poses [--at=toll,sand] [--lay=floor8v3_n2]`  each of his moves begun, pictured at the seconds POSES says, the hero before him
 ##   `--what=film [--only_acts=sand,toll] [--secs=75] [--start=0.6] [--react=0.35] [--first=2]`  (with --write-movie <file>.avi for its sound) one played fight: every picture as the
 ##                   phone shows it in <shots>/frames/, named by its frame; sounds.json; lines CANTORFILM for the cut
+##   `--what=signs [--tries=30]`  the ground each move marks against the ground it strikes: the hero set down at random, held there, the move played (--headless is quicker)
 ##   `--what=walls`  in this laying: from how much of his ground a hero has a wall of the canyon near enough behind him that the shout comes back in his face
 extends "res://scripts/check_boss_shapes.gd"
 
@@ -45,6 +46,9 @@ func run(main, hero, d: String, _w := "") -> void:
 	M.loot.points = 0
 	print("CANTORFIGHT laid %s, he is %s by %s" % [load("res://scripts/new_floor.gd").pick, boss.art.name, boss.h2.get_script().resource_path])
 	if M._arg("what") == "film":
+		return
+	if M._arg("what") == "signs":
+		await _signs()
 		return
 	if M._arg("what") == "walls":
 		_walls()
@@ -327,6 +331,75 @@ func _held() -> int:
 			if s != null:
 				n += s.get_width() * s.get_height()
 	return n
+
+
+func _signs() -> void:
+	var home: Vector2 = hold
+	var area = M.map.area("boss")
+	if area != null:
+		home = M._free_near(Vector2(float(area["blob"]["x"]), float(area["blob"]["y"])))
+	h.practice = true
+	h.unhurt = false
+	var F = Fx.of(boss)
+	var R := RandomNumberGenerator.new()
+	R.seed = 4
+	for q in [["toll", 0, 1.0, 0.86], ["sand", 3, 1.0, 2.15], ["shout", 2, 1.0, 0.97], ["point", 1, 0.49, 1.0], ["chord", 4, 0.3, 1.97]]:
+		boss.life = boss.max_life * float(q[2])
+		if q[0] == "point":
+			for i in 90:
+				_quiet()
+				await M.get_tree().process_frame
+		if q[0] == "chord" and not boss.h2.singers.is_empty():
+			boss.h2.singers[1].hurt(1e9)
+			await M._wait(0.6)
+		var n := {"in_hit": 0, "in_missed": 0, "out_hit": 0, "out_missed": 0}
+		for i in int(M._arg("tries")) if M._arg("tries") != "" else 30:
+			_quiet()
+			h.stats["dodge"] = 0.0
+			h.stats["block_chance"] = 0.0
+			boss.h2.act = null
+			boss.h2._next = -1
+			boss.world = home
+			h.barrier = h.max_barrier
+			F.things = []
+			var spot := Vector2.INF
+			while spot == Vector2.INF or not F.bare_rock(spot):
+				spot = home + Vector2.from_angle(R.randf() * TAU) * R.randf_range(1.6, 7.0)
+			# (he aims at where the hero is: aimed first, then the hero is set down near the mark's edge)
+			var aim: Vector2 = spot
+			h.world = aim
+			h._place()
+			await M.get_tree().process_frame
+			boss.h2.start_act(boss, boss.h2.ACTS, int(q[1]), h)
+			var from: Vector2 = Vector2.INF
+			var inside := false
+			var struck := false
+			h.blow_log = []
+			var w := 0.0
+			var locked: float = {"toll": 0.45, "shout": 0.74, "point": 0.82}.get(q[0], 0.0)
+			while w < float(q[3]) + 1.7 and boss.h2 != null:
+				var t: float = boss.h2.act["t"] if boss.h2.act != null else 9.0
+				if t >= locked and from == Vector2.INF:
+					var side := Vector2.from_angle(R.randf() * TAU) * R.randf_range(0.2, 2.6)
+					from = aim + (side if q[0] in ["toll", "shout", "point"] else Vector2.ZERO)
+				h.world = aim if from == Vector2.INF else from
+				h._invuln = 0.0
+				h._knock_t = 0.0
+				F.marked = {}
+				await M.get_tree().process_frame
+				w += M.get_process_delta_time()
+				if boss.h2.act != null and float(boss.h2.act["t"]) >= float(q[3]) - 0.05 and float(boss.h2.act["t"]) < float(q[3]) and from != Vector2.INF:
+					for k in F.marked:
+						if F.marked[k][1]["shape"] == [0, 3, 2, 1, 4][["toll", "sand", "shout", "point", "chord"].find(q[0])]:
+							inside = inside or F.in_mark(from, F.marked[k])
+				# (his shout's way back, and his echo, are blows of their own)
+				if not h.blow_log.is_empty() and (q[0] != "shout" or w < 1.95):
+					struck = true
+			n[("in_" if inside else "out_") + ("hit" if struck else "missed")] += 1
+			if inside != struck:
+				print("SIGNS   %s: %s though %s it, he %s from him" % [q[0], "struck" if struck else "not struck", "in" if inside else "out of", (from - boss.world).snapped(Vector2(0.01, 0.01))])
+		print("SIGNS cantor %-6s stood in the mark: struck %d, not %d; stood out of it: struck %d, not %d" % [q[0], n["in_hit"], n["in_missed"], n["out_hit"], n["out_missed"]])
+	print("SIGNS done")
 
 
 func _walls() -> void:

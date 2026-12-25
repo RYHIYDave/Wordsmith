@@ -10,7 +10,7 @@
 ##     comes back. From a wall near by (NEAR) it is still so strong that it throws him down: 2.5 s, his own doing. So it is, however far off the wall, if it stood close behind the hero as he
 ##     took his aim (BEHIND): one who keeps his distance has the same answer as one beside him, and what is drawn is "stand with the wall close behind you".
 ##   THE CHOIR: at half his life the sun goes in the dust he has sung up, and four singers climb onto the stones under the wall, low voice to high. HE LEADS THEM (point): his hand
-##     goes out at one of them, and 0.7 s after a ridge of sand rolls from there at the hero. One struck down is two of his pipes dark for good.
+##     goes out at one of them, and 0.7 s after a ridge of sand rolls from there at the hero. One struck down is two of his pipes dark for good, and as much of his life gone as it had.
 ##   THE CHORD (chord): once below a third of his life, then no sooner than after 28 s: 2.0 s he fills himself, and draws the hero in, slower than one runs; then all that still sings,
 ##     at once, over the whole ground, with a hole for each voice gone, toward where it stood; or behind a stone. After it he is empty for 3 s (empty).
 ##   Never the same great move twice within 14 s; after a great one a toll, if the hero is in its reach.
@@ -46,6 +46,11 @@ const SONG := {"runs": 1.0, "bursts": 2.2, "again": 3.55, "seen": 0.5, "first": 
 const VOICE := {"aim": 0.7, "speed": 10.0, "half": 0.6, "back_half": 0.5, "back_dmg": 0.5, "far": 9.5}
 const NEAR := 4.3
 const BEHIND := 2.0
+## (from four tiles on the wall of sand grows no broader: a column, as drawn; so far to either side of its middle)
+const BROAD := 2.4
+## (what it costs him, of all his life: his own voice in his face; and swollen by the whole gorge, lured from far)
+const OWN_FACE := 0.02
+const SWOLLEN := 0.06
 const STONES := 6
 const LEADS := {"out": 0.34, "aim": 0.78, "rolls": 1.04, "speed": 11.5, "half": 1.9, "long": 16.0}
 const ALL := {"from": 0.25, "to": 1.95, "pull": 2.9, "speed": 9.5, "r": 13.0, "gap": 0.34, "hops": 1.05}
@@ -201,6 +206,8 @@ func tick(m, dt: float, _dist: float, hero) -> bool:
 		if not (gone_voices() >> i) & 1 and (not is_instance_valid(o) or o.dead):
 			a1["gone"] = gone_voices() | (1 << i)
 			heard(m, "voice_gone", NOTES[i])
+			# (two of his pipes dark for good: it costs him what that voice had of life. The arrows of one who stands far off find the singers before him: they are not lost)
+			m.life = maxf(1.0, m.life - m.max_life * VOICE_LIFE)
 	return _homeward(m, dt, hero)
 
 
@@ -487,7 +494,7 @@ func broken(_m, _a: Dictionary, _hero) -> void:
 
 
 ## His own voice in his face: thrown down, whatever he was at.
-func thrown_down(m, hero, from: Vector2) -> void:
+func thrown_down(m, hero, from: Vector2, share := OWN_FACE) -> void:
 	if m.dead or (act != null and int(act["i"]) == DOWN):
 		return
 	_keep = (from - m.world).normalized() if from.distance_to(m.world) > 0.05 else m.face
@@ -495,7 +502,7 @@ func thrown_down(m, hero, from: Vector2) -> void:
 	act = null
 	m.state = "chase"
 	start_act(m, ACTS, DOWN, hero)
-	m.life = maxf(1.0, m.life - m.max_life * 0.02)
+	m.life = maxf(1.0, m.life - m.max_life * share)
 	heard(m, "face")
 	preload("res://scripts/boss_voices.gd").cry(m, "hurt")
 	count("own_face", false)
