@@ -509,7 +509,7 @@ func _process(dt: float) -> void:
 		if Anew.IN_LIGHT and m.mgr.loot != null:
 			for d in m.mgr.loot._drops:
 				var n = d.get("node")
-				if n != null and is_instance_valid(n) and (float(L.over) < 7.0) == n.visible and (not n.visible or d["at"].distance_to(m.world) < 7.0):
+				if n != null and is_instance_valid(n) and not n.has_meta("film") and (float(L.over) < 7.0) == n.visible and (not n.visible or d["at"].distance_to(m.world) < 7.0):
 					if not n.visible and not n.has_meta("censor_end"):
 						continue
 					n.visible = float(L.over) >= 7.0

@@ -630,6 +630,7 @@ func _bare() -> void:
 	var F = M.get("fx")
 	if F != null and is_instance_valid(F):
 		F.floaters.clear()
+		F.set_meta("bare", true)
 	if M._touch != null and is_instance_valid(M._touch):
 		for q in [M._touch] + M._touch.get_children():
 			if q is CanvasItem:
@@ -637,10 +638,14 @@ func _bare() -> void:
 	for d in M.loot._drops:
 		if d.get("node") != null and is_instance_valid(d["node"]):
 			d["node"].visible = false
+			d["node"].set_meta("film", true)
 	if is_instance_valid(boss):
 		boss.carries = []
 		boss.words = []
 		boss._bar = 0.0
+		boss.set_meta("no_bar", true)
+	# (no blow of his in gold)
+	h.stats["crit_chance"] = 0.0
 
 
 func _fight() -> void:
@@ -715,8 +720,14 @@ func _fight() -> void:
 				a0 = b0
 			boss.life = minf(boss.life, maxf(most * boss.max_life, boss.life - 0.1 * boss.max_life * M.get_process_delta_time()))
 		# (for the film: his end in the middle of the hall)
-		if M._arg("barefilm") == "1" and boss.world.distance_to(MID) > 5.0:
-			boss.life = maxf(boss.life, 0.05 * boss.max_life)
+		# (after the flood, blind, struck double: the third blow of it is his last)
+		if M._arg("barefilm") == "1" and not boss.dead:
+			var A = boss.h2.act
+			if _last or boss.world.distance_to(MID) < 6.0 and M._monsters.used.has("cens_flood") and A != null and str(boss.h2.acts()[A["i"]]["id"]) == "cens:blind" and float(A["t"]) > 0.7 and h.world.distance_to(boss.world) < 2.6:
+				_last = true
+				boss.life = minf(boss.life, 0.004 * boss.max_life)
+			else:
+				boss.life = maxf(boss.life, 0.05 * boss.max_life)
 		if M._arg("where") != "" and int(t * 30.0) % 30 == 0:
 			print("WHERE %d %s he %s hero %s %s %d looks" % [t, boss.state if boss.h2.act == null else str(boss.h2.acts()[boss.h2.act["i"]]["id"]), boss.world, h.world, "in the ink" if h.has_meta("in_ink_at") and Time.get_ticks_msec() - int(h.get_meta("in_ink_at")) < 100 else "", boss.h2.light.beams.size()])
 		var now := 0
@@ -833,6 +844,7 @@ const MID := Vector2(33.0, 32.0)
 ## (for the film: the faces he strikes, one after another: at our sides of the hall, their looks across it)
 const STRIKES := [5, 4, 3, 2]
 var _struck := 0
+var _last := false
 
 func _acts_of_three(p: Vector2) -> bool:
 	var film: bool = M._arg("barefilm") == "1"
@@ -842,9 +854,17 @@ func _acts_of_three(p: Vector2) -> bool:
 	var waves: Array = M._monsters.perils.list.filter(func(q): return q.get("a1") in ["cens:hush", "cens:flood"] and int(q["done"]) == 0)
 	_open_wait -= M.get_process_delta_time()
 	# (for the film: he sees it coming, and is behind a bust on our side of the hall, where he is seen)
-	if film and ((boss.h2.act == null and int(boss.h2.next) == 3) or (id == "cens:hush" and t < 1.1) or waves.any(func(q): return q["a1"] == "cens:hush")):
+	if film and ((boss.h2.phase == 1 and not M._monsters.used.has("cens_hush") and boss.h2.cds[3] < 2.4 and boss.h2.held != null) or (boss.h2.act == null and int(boss.h2.next) == 3) or (id == "cens:hush" and t < 1.1) or waves.any(func(q): return q["a1"] == "cens:hush")):
 		var g: Vector2 = L.GROUPS[7][0]
-		var q: Vector2 = g + (g - boss.world).normalized() * 1.3
+		for i in [5, 9]:
+			if L.GROUPS[i][0].distance_to(p) < g.distance_to(p):
+				g = L.GROUPS[i][0]
+		var q: Vector2 = g + (g - boss.world).normalized() * 1.35
+		# (round the bust, not against it)
+		var off: Vector2 = p - g
+		if off.dot((boss.world - g).normalized()) > -0.6 and off.length() < 3.2:
+			var sd: Vector2 = (g - boss.world).normalized().orthogonal()
+			q = g + sd * (1.7 if off.dot(sd) >= 0.0 else -1.7) - (boss.world - g).normalized() * 0.9
 		if q.distance_to(p) > 0.2:
 			_go(q - p)
 		else:
@@ -889,14 +909,28 @@ func _acts_of_three(p: Vector2) -> bool:
 		if p.distance_to(to) > 0.2 and int(boss.h2.act["ph"]) < 2:
 			_go(to - p)
 		return true
-	if film and boss.h2.hid and not _hot(p, 0.6):
+	# (for the film: while the flood lies he keeps to the look, in the middle of its lane, and goes up it to him)
+	if film and not L.flood.is_empty() and float(L.flood["k"]) > 0.2 and not L.beams.is_empty():
+		var b: Dictionary = L.beams[0]
+		var o: Vector2 = L.GROUPS[int(b["g"])][0]
+		var at: Vector2 = o + b["dir"] * clampf((p - o).dot(b["dir"]), 2.0, 14.0)
+		h._turn((boss.world - p).normalized())
+		if at.distance_to(p) > 0.3:
+			_go(at - p)
+		elif absf((boss.world - o).cross(b["dir"])) < 1.3:
+			if p.distance_to(boss.world) > 1.6:
+				_go(b["dir"] * signf((boss.world - p).dot(b["dir"])))
+			else:
+				h.auto_attack = true
+		return true
+	if film and boss.h2.hid and (p.distance_to(MID) > 3.5 or not _hot(p, 0.6)):
 		# (he does not stand and wait: round the middle, on his guard)
 		var c := p - MID
 		_go(c.orthogonal().normalized() + c.normalized() * (2.2 - c.length()))
 		return true
 	if film and boss.h2.phase == 3 and id != "cens:blind" and not _hot(p, 0.5):
 		if L.beams.is_empty() and _open_wait <= 0.0:
-			return _to_bust(p)
+			return _to_bust(p) if boss.world.distance_to(MID) < 5.5 or p.distance_to(L.GROUPS[STRIKES[_struck % 4]][0]) < 4.0 else false
 		# (a face looks: he leads him out into it, to the middle)
 		if boss.world.distance_to(MID) > 4.0 and p.distance_to(MID) > 1.2:
 			_go(MID - p)
@@ -908,7 +942,7 @@ func _acts_of_three(p: Vector2) -> bool:
 			h._turn((boss.world - p).normalized())
 			h.auto_attack = true
 		return true
-	if boss.h2.phase == 3 and id != "cens:blind" and L.beams.is_empty() and _open_wait <= 0.0 and not _hot(p, 0.5):
+	if not film and boss.h2.phase == 3 and id != "cens:blind" and L.beams.is_empty() and _open_wait <= 0.0 and not _hot(p, 0.5):
 		return _to_bust(p)
 	return false
 
@@ -960,6 +994,8 @@ func _play() -> void:
 				if not _hot(q, 0.7):
 					# (the shortest way out, but round him and not away from him)
 					var cost := 0.3 * k + 0.55 * q.distance_to(boss.world)
+					if M._arg("barefilm") == "1":
+						cost += 0.8 * q.distance_to(MID)
 					if cost < best_d:
 						best_d = cost
 						best = w
@@ -987,6 +1023,8 @@ func _play() -> void:
 			_up = low > (0.5 if _up else 3.0) and not boss.h2.has_method("caught")
 			if _up:
 				spot = boss.world - Vector2(1, 1).normalized() * 3.0
+	if M._arg("barefilm") == "1" and boss.h2.act == null and boss.world.distance_to(MID) > 3.2:
+		spot = boss.world + way * 2.6
 	if not M.map.walkable(floori(spot.x), floori(spot.y)):
 		spot = boss.world + Vector2(1, 1).normalized() * 1.35
 	if boss.waits:

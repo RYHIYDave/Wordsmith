@@ -788,6 +788,9 @@ func float_text(x: float, y: float, text: String, color: Color, big := false, z 
 	for f: Dictionary in floaters:
 		if f["t"] < 0.3 and absf(f["x"] - x) < 0.45 and absf(f["y"] - y) < 0.45:
 			lift += 10.0 if f["big"] else 7.0
+	# (a film without numbers: check_censor_anew.gd _bare)
+	if has_meta("bare"):
+		return
 	floaters.append({"x": x, "y": y, "z": z + minf(lift, 42.0), "text": text, "color": color, "t": 0.0, "big": big,
 		"drift": L.rnd(-3, 3) if lift > 0.0 else L.rnd(-6, 6)})
 	if floaters.size() > 60:

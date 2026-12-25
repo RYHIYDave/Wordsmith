@@ -4,7 +4,6 @@ extends Node2D
 
 const InkArt := preload("res://scripts/ink.gd")
 const DEEP := Color("#05060e")
-const LIT := Color("#a4bcd4")
 const HIGH := 8.0
 const LONG := 0.12
 const CODE := """
@@ -18,7 +17,9 @@ void fragment() {
 	vec4 c = texture(TEXTURE, UV);
 	vec2 q = floor(at);
 	float up = foot - q.y + 1.2 * sin(q.x * 0.9) - 1.0 * step(0.6, fract(sin(floor(q.x / 3.0) * 91.7) * 437.5));
-	COLOR = vec4(up > high - 2.0 ? vec3(0.063, 0.094, 0.157) : vec3(0.02, 0.024, 0.055), step(0.5, c.a) * step(up, high) * (c.g > 0.62 && c.g > c.r + 0.2 ? 0.0 : 1.0));
+	// (one wet light, on the edge of each boot, over the ink's own line)
+	bool lit = up > high - 5.0 && up < high - 2.0 && texture(TEXTURE, UV - vec2(TEXTURE_PIXEL_SIZE.x * 2.0, 0.0)).a < 0.5;
+	COLOR = vec4(lit ? vec3(0.64, 0.74, 0.83) : up > high - 2.0 ? vec3(0.063, 0.094, 0.157) : vec3(0.02, 0.024, 0.055), step(0.5, c.a) * step(up, high) * (c.g > 0.62 && c.g > c.r + 0.2 ? 0.0 : 1.0));
 }
 """
 static var _shader: Shader = null
@@ -76,8 +77,8 @@ func _process(dt: float) -> void:
 		_over.scale = sp.scale
 		_over.position = sp.position
 		_over.centered = sp.centered
-		(_over.material as ShaderMaterial).set_shader_parameter("foot", hero.global_position.y + 4.0)
-		(_over.material as ShaderMaterial).set_shader_parameter("high", HIGH * _k + 4.0)
+		(_over.material as ShaderMaterial).set_shader_parameter("foot", hero.global_position.y + 10.0)
+		(_over.material as ShaderMaterial).set_shader_parameter("high", HIGH * _k)
 	for q in _drops:
 		q[2] += dt
 		q[0] += q[1] * dt
@@ -87,9 +88,6 @@ func _process(dt: float) -> void:
 
 
 func _draw() -> void:
-	if _over.visible and _k > 0.6:
-		# (one wet light, where his nearer boot goes in)
-		draw_rect(Rect2(Vector2(-7, -3), Vector2(4, 1)), LIT)
 	for q in _drops:
 		var at: Vector2 = (to_local(q[0])).round()
 		draw_rect(Rect2(at, Vector2(1.0 + q[3], 2.0 + q[3])), DEEP)
