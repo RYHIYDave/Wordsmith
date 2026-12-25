@@ -314,7 +314,7 @@ func _stills() -> void:
 		match q:
 			"m1":
 				# (she comes over the floor into the window's light, her train drawn after her: he stands before her)
-				await _led(mid + Vector2(0.3, -0.4))
+				await _led(mid + Vector2(1.7, -1.3))
 				await _keep(q)
 			"m2":
 				h.world = boss.world + right * 1.9
@@ -327,9 +327,17 @@ func _stills() -> void:
 				await _at_act(1, {0.54: "s_line", 0.84: "m4"})
 			"fly":
 				h.world = Vector2(FT.square(boss.world)) + Vector2(0.5, 0.5) + Vector2(4, -4)
-				await _at_act(1, {}, 0.0, {0.1: "m4b"})
+				await _at_act(1, {}, 0.0, {1.02: "m4b"})
 			"m5":
-				await _at_act(5, {}, 0.0, {0.75: "m5", 1.35: "s_pawn"})
+				await _at_act(5, {}, 0.0, {0.75: "m5"})
+				# (they come on till one leans over him: half way through its lean)
+				var t := 0.0
+				while t < 9.0:
+					await _bare_frame()
+					t += M.get_process_delta_time()
+					if M._monsters.perils.list.any(func(p): return str(p.get("a1", "")) == "gqueen:f_pawn" and p["st"] == "lean" and float(p["s"]) >= 0.27):
+						await _keep("s_pawn")
+						break
 			"m6":
 				await _at_act(6, {}, 0.0, {3.2: "m6"})
 			"aim":

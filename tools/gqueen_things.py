@@ -48,7 +48,7 @@ def glass(tag, W, H, slope, seed):
     def cracks(n, far, holes=0):
         def f(d):
             # (struck twice, two or three pieces are out of it already)
-            for i in range(holes): a = 0.5 + i * 2.2 + R.uniform(-0.2, 0.2); e = a + R.uniform(0.4, 0.7); l = R.uniform(18, 30); d.polygon([c, (c[0] + math.cos(a) * l, c[1] + math.sin(a) * l * 1.2), (c[0] + math.cos(e) * l * 0.8, c[1] + math.sin(e) * l)], fill=HOLE + (255,))
+            for i in range(holes): a = 0.5 + i * 2.2 + R.uniform(-0.2, 0.2); e = a + R.uniform(0.4, 0.7); l = R.uniform(18, 30) * (2.1 if W > 80 else 1.0); d.polygon([c, (c[0] + math.cos(a) * l, c[1] + math.sin(a) * l * 1.2), (c[0] + math.cos(e) * l * 0.8, c[1] + math.sin(e) * l)], fill=HOLE + (255,))
             for q, k, z in rays[:n]:
                 for p in (q[:far + 1], z[:max(0, far - k)]):
                     if len(p) < 2: continue
@@ -72,7 +72,7 @@ def glass(tag, W, H, slope, seed):
         x, y = c[0] + R.uniform(-8, 8), c[1] + 24; d.polygon([(x - 5, y - 9), (x + 6, y - 4), (x + 1, y + 11)], fill=PANE[1] + (255,)); d.line([(x - 5, y - 9), (x + 6, y - 4)], fill=PANE[4] + (255,))
         return np.asarray(im)[..., :3]
     mk = np.zeros((h, w, 4), np.uint8); mk[m] = 255
-    for n, im in (('frame', framed(pic)), ('pane', Image.fromarray(z)), ('mask', Image.fromarray(mk)), ('crack1', only(cracks(3, 3))), ('crack2', only(cracks(4, 11, 3))), ('gone', framed(broken()))):
+    for n, im in (('frame', framed(pic)), ('pane', Image.fromarray(z)), ('mask', Image.fromarray(mk)), ('crack1', only(cracks(3, 3))), ('crack2', only(cracks(4, 11, 4 if W > 80 else 3))), ('gone', framed(broken()))):
         s = shear(im, slope); PIC[f'{n}_{tag}'] = (s, s.width // 2, round(s.height - 3 - abs(slope) * s.width / 2))
 glass('p', 62, 106, 0.5, 3); glass('n', 62, 106, -0.5, 4); glass('f', 98, 146, 0.0, 2); glass('g', 98, 146, -0.5, 6)
 at = json.load(open(f'{D}/at.json'))

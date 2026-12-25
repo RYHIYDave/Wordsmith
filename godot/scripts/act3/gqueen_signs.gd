@@ -4,12 +4,13 @@
 ## What it covers is the strike's own reach, by the strike's own numbers: who stands outside it is safe.
 ##   comb    a fan before her, and in it the five lines its teeth will plough
 ##   lash    half a ring behind her, as far as her train is long; it fills the way the train will come
-##   way     a way along the floor: her line on the board, and out of her glass at him
+##   way     a way along the floor: out of her glass at him
+##   line    her line on the board: its squares freeze by themselves (act3/gqueen_fight_marks.gd Ice), and the rime beside them says how far she strikes
 ##   spot    where one of her pieces will come down
 ##   sun     the way the light will take: gold dust on the paving instead of glass
 extends Node2D
 
-const KINDS := {"comb": 0, "lash": 1, "way": 2, "spot": 3, "sun": 4}
+const KINDS := {"comb": 0, "lash": 1, "way": 2, "spot": 3, "sun": 4, "line": 5}
 ## (how long it takes to be gone once the blow has fallen, seconds)
 const GONE := 0.16
 
@@ -42,8 +43,8 @@ func lay(at: Vector2, to: Vector2, half: float, k: float, burn: float) -> void:
 	material.set_shader_parameter("burn", clampf(burn, 0.0, 1.0))
 	var r := to.length() + 1.0
 	var kind: int = material.get_shader_parameter("kind")
-	var mid := at + (to * 0.5 if kind in [2, 4] else Vector2.ZERO)
-	if kind in [2, 4]:
+	var mid := at + (to * 0.5 if kind in [2, 4, 5] else Vector2.ZERO)
+	if kind in [2, 4, 5]:
 		r = to.length() * 0.5 + half + 0.3
 	_box = Rect2(preload("res://scripts/iso.gd").to_screen(mid.x, mid.y) - Vector2(45.3, 22.7) * r, Vector2(90.6, 45.4) * r)
 	queue_redraw()
@@ -134,6 +135,10 @@ void fragment() {
 		float r = h(q + tick * 0.37);
 		c = vec4(0.925, 0.698, 0.33, 0.16 + 0.22 * full);
 		if (r < 0.05 + 0.22 * full + 0.2 * burn) c = vec4(r < 0.09 ? vec3(1.0, 1.0, 0.98) : vec3(1.0, 0.91, 0.63), 0.95);
+	} else if (kind == 5) {
+		// (fine rime, thicker as she comes)
+		c = vec4(0.72, 0.80, 0.98, 0.16 + 0.14 * full);
+		if (h(floor(q / vec2(2.0, 1.0)) * 0.37) < 0.015 + 0.04 * full + 0.05 * burn) c = vec4(0.93, 0.96, 1.0, 0.9);
 	} else {
 		c = vec4(0.72, 0.80, 0.98, 0.24);
 		if (has) {

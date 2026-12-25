@@ -182,6 +182,13 @@ static func _ice(P, p: Dictionary) -> void:
 		P.move_child(n, 0)
 		p["node"] = n
 	n.queue_redraw()
+	var sp = p.get("spikes")
+	if sp == null or not is_instance_valid(sp):
+		sp = Spikes.new()
+		sp.p = p
+		n.add_child(sp)
+		p["spikes"] = sp
+	sp.queue_redraw()
 	# (whoever a frozen square touches is struck: her sign is as wide as that, half a tile past the middle of him who stands beside it)
 	var L: Array = p["line"]
 	if L.size() < 2:
@@ -191,7 +198,7 @@ static func _ice(P, p: Dictionary) -> void:
 		var t: float = p["t"]
 		var a := _mid(L[0])
 		var long: float = float(F.LN["go"]) - float(F.LN["turn"])
-		_sign(P, p, 0, "way").lay(a, _mid(L[-1]) - a, float(F.LN["half"]), t / (long * 0.8), (t - long * 0.62) / (long * 0.38))
+		_sign(P, p, 0, "line").lay(a, _mid(L[-1]) - a, float(F.LN["half"]), t / (long * 0.8), (t - long * 0.62) / (long * 0.38))
 	else:
 		_signs_go(p)
 
@@ -286,6 +293,29 @@ void fragment() {
 			var pts := PackedVector2Array([Iso.to_screen(s.x, s.y), Iso.to_screen(s.x + 1, s.y), Iso.to_screen(s.x + 1, s.y + 1), Iso.to_screen(s.x, s.y + 1)])
 			var c := Color(k, GP.hash(s.x, s.y, 9), 0, 1)
 			draw_primitive(pts, PackedColorArray([c, c, c, c]), PackedVector2Array([Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]))
+
+
+## The points of ice that stand along a frozen square's edges, over it.
+class Spikes extends Node2D:
+	var p: Dictionary
+
+	func _draw() -> void:
+		var FM = load("res://scripts/act3/gqueen_fight_marks.gd")
+		var L: Array = p["line"]
+		for i in range(1, L.size()):
+			var k: float = FM.frozen(p, i)
+			if k < 0.6:
+				continue
+			var s: Vector2i = L[i]
+			for j in 7:
+				var u := GP.hash(i * 7 + j, s.x, 13)
+				var e := j % 4
+				var q: Vector2 = [Vector2(u, 0), Vector2(1, u), Vector2(u, 1), Vector2(0, u)][e]
+				var at := Iso.to_screen(s.x + q.x, s.y + q.y).round()
+				var high := (4.0 + 9.0 * GP.hash(s.y, i * 5 + j, 14)) * (k - 0.6) / 0.4
+				var lean := (GP.hash(j, i, 15) - 0.5) * 5.0
+				draw_colored_polygon(PackedVector2Array([at + Vector2(-2, 0), at + Vector2(lean, -high), at + Vector2(2, 0)]), ICE[3 if j % 2 else 2])
+				draw_line(at + Vector2(-2, 0), at + Vector2(lean, -high), ICE[4], 1.0)
 
 
 # --- HER PIECES ---
@@ -781,9 +811,12 @@ static func _sun_light(P, p: Dictionary, on: bool, legs: int) -> void:
 	var n = p.get("light")
 	if n == null or not is_instance_valid(n):
 		n = SunFloor.new()
-		n.material = ShaderMaterial.new()
-		n.material.shader = Shader.new()
-		n.material.shader.code = _fx().Train._glow_shader().code.replace("vec3(0.24, 0.26, 0.32)", "vec3(0.62, 0.50, 0.28)")
+		# (the shader whole before it is worn: one given its words afterwards is not taken)
+		var sh := Shader.new()
+		sh.code = _fx().Train._glow_shader().code.replace("vec3(0.24, 0.26, 0.32)", "vec3(0.62, 0.50, 0.28)")
+		var mat := ShaderMaterial.new()
+		mat.shader = sh
+		n.material = mat
 		n.material.set_shader_parameter("gives", 1.5)
 		P.add_child(n)
 		P.move_child(n, 0)
@@ -840,7 +873,7 @@ void fragment() {
 	float bar = h(vec2(floor((uv.x - tick * 7.0 + uv.y * 1.5) / 5.0), 8.0));
 	vec3 c = vec3(0.925, 0.698, 0.33); float al = 0.62;
 	if (a < w * 0.66) { c = bar < 0.24 ? vec3(0.925, 0.698, 0.33) : vec3(1.0, 0.91, 0.63); al = 0.9; }
-	if (a < w * 0.36) { c = bar < 0.1 ? vec3(1.0, 0.91, 0.63) : vec3(1.0, 1.0, 0.98); al = 1.0; }
+	if (a < w * 0.42) { c = bar < 0.1 ? vec3(1.0, 0.91, 0.63) : vec3(1.0, 1.0, 0.98); al = 1.0; }
 	COLOR = vec4(c, al * COLOR.r);
 }
 """
@@ -913,13 +946,13 @@ static func _end(P, p: Dictionary) -> void:
 		_last_glass(P, p, src, at)
 	var g = p["panes"][0]
 	# (she turns to it as she sinks)
-	if is_instance_valid(src) and src is Node and t < 0.6:
+	if is_instance_valid(src) and src is Node and t < 1.0:
 		var was: float = p["from"]
-		src.face = Vector2.from_angle(was + wrapf((p["way"] as Vector2).angle() - was, -PI, PI) * A1.smooth(t / 0.45))
+		src.face = Vector2.from_angle(was + wrapf((p["way"] as Vector2).angle() - was, -PI, PI) * A1.smooth(t / 0.8))
 	# (her own lines run from 1.3 to 3.0, and she comes apart from 3.42 on: src/art/gqueen_fight_end.ts END; her sound is of the same length)
-	if t >= END["parts"] and not g.gone:
-		g.gone = true
-		shards(P, g.w, 26, 1.7, 110.0)
+	# (the glass goes on standing, cracked as she was: for once it has told the truth)
+	if t >= END["parts"] and not p.has("fell"):
+		p["fell"] = 1
 		P.hero.kick(3.0)
 	if t >= END["crack"] and int(p["done"]) == 0:
 		p["done"] = 1
@@ -945,7 +978,7 @@ static func _end(P, p: Dictionary) -> void:
 
 ## Her last glass, one she can look into from where she kneels: at the side of the picture he does not stand on, or before her if she is turned from the eye.
 ## [the way to it, how it stands, how far off]
-const LAST := [[Vector2(1, -1), "f", 1.75], [Vector2(-1, 1), "f", 1.75], [Vector2(-1, -1), "f", 1.5], [Vector2(-1, 0), "g", 1.5]]
+const LAST := [[Vector2(1, -1), "f", 2.1], [Vector2(-1, 1), "f", 2.1], [Vector2(-1, -1), "f", 1.5], [Vector2(-1, 0), "g", 1.5]]
 static func _last_glass(P, p: Dictionary, src, at: Vector2) -> void:
 	var face: Vector2 = src.face if is_instance_valid(src) and src is Node else Vector2(1, 1)
 	var best: Array = LAST[0]
@@ -953,7 +986,7 @@ static func _last_glass(P, p: Dictionary, src, at: Vector2) -> void:
 	for q in LAST:
 		var d := (q[0] as Vector2).normalized()
 		var spot := at + d * float(q[2])
-		var cost := absf(face.angle_to(d))
+		var cost := absf(face.angle_to(d)) * 0.5 + (0.0 if (q[0] as Vector2).x * (q[0] as Vector2).y < 0.0 else 1.4)
 		if P.hero.world.distance_to(spot) < 1.6 or (P.hero.world - at).normalized().dot(d) > 0.6:
 			cost += 3.0
 		if not P.hero.monsters.clear(spot.x, spot.y, 0.5, false):
@@ -1055,11 +1088,13 @@ static func _furrows(P, at: Vector2, f: Vector2, t: float, a: float) -> void:
 			pts.append(Iso.to_screen(q.x, q.y))
 		for k in 9:
 			var w: float = WIDE[k]
-			var up := Vector2(0, -1)
-			P.draw_line(pts[k] + up, pts[k + 1] + up, Color(0.03, 0.01, 0.08, a), w + 1.0)
-			if w > 2.0:
-				P.draw_line(pts[k] - up, pts[k + 1] - up, Color(VENOM[1].lerp(Color(0.10, 0.08, 0.22), 1.0 - wet), a), w - 2.0)
-				P.draw_line(pts[k] - up, pts[k + 1] - up, Color(VENOM[2].lerp(VENOM[4], flare).lerp(Color(0.15, 0.12, 0.30), 1.0 - wet), a), maxf(1.0, w - 4.0))
+			var up := Vector2(0, -2)
+			P.draw_line(pts[k] + up, pts[k + 1] + up, Color(0.03, 0.01, 0.08, a), w)
+			if w > 1.0:
+				P.draw_line(pts[k], pts[k + 1], Color(VENOM[1].lerp(Color(0.10, 0.08, 0.22), 1.0 - wet), a), w)
+				P.draw_line(pts[k] + Vector2(0, 1), pts[k + 1] + Vector2(0, 1), Color(VENOM[2].lerp(VENOM[4], flare).lerp(Color(0.15, 0.12, 0.30), 1.0 - wet), a), maxf(1.0, w - 2.0))
+				if w > 4.0:
+					P.draw_line(pts[k] + Vector2(0, 1), pts[k + 1] + Vector2(0, 1), Color(VENOM[3].lerp(VENOM[4], flare), a * wet), 1.0)
 			# (the lip of the stone, broken up on the near side)
 			P.draw_line(pts[k] + Vector2(0, w * 0.5 + 1.0), pts[k + 1] + Vector2(0, w * 0.5 + 1.0), Color(0.53, 0.55, 0.74, 0.75 * a), 1.0)
 		if wet > 0.0:
