@@ -784,9 +784,9 @@ static func _falling(P, at: Vector2, aim: float, t: float, hit: float) -> void:
 
 const Signs := preload("res://scripts/boss_signs.gd")
 ## (from above, as broad as a vulture is: the wings deep, the fingers of their ends apart, the tail a fan; and between which of its points the light comes through)
-const BROAD := [[1.0, 0.0], [0.93, 0.06], [0.80, 0.055], [0.66, 0.045], [0.45, 0.085], [0.36, 0.20], [0.43, 0.36], [0.47, 0.52], [0.43, 0.68], [0.50, 0.90], [0.31, 0.75], [0.33, 1.04], [0.15, 0.77], [0.09, 1.07], [0.0, 0.74], [-0.13, 0.96], [-0.15, 0.62],
-	[-0.29, 0.50], [-0.33, 0.32], [-0.28, 0.15], [-0.60, 0.24], [-0.68, 0.14], [-0.63, 0.06], [-0.74, 0.0]]
-const SLITS := [9, 11, 13, 15]
+const BROAD := [[0.74, 0.0], [0.66, 0.05], [0.55, 0.06], [0.47, 0.05], [0.38, 0.13], [0.42, 0.28], [0.49, 0.46], [0.50, 0.62], [0.46, 0.78], [0.44, 0.98], [0.39, 1.02], [0.33, 0.97], [0.29, 0.72], [0.23, 1.04], [0.17, 1.09], [0.11, 1.04], [0.12, 0.70],
+	[0.00, 1.03], [-0.07, 1.06], [-0.11, 1.00], [-0.04, 0.66], [-0.22, 0.93], [-0.29, 0.94], [-0.31, 0.88], [-0.17, 0.58], [-0.36, 0.74], [-0.42, 0.73], [-0.42, 0.66], [-0.27, 0.46], [-0.34, 0.30], [-0.28, 0.13], [-0.58, 0.21], [-0.69, 0.17], [-0.66, 0.07], [-0.75, 0.0]]
+const SLITS := [12, 16, 20, 24, 28]
 
 
 ## THE SAME, FOR ONE WHO STANDS FAR OFF (boss_signs.gd, off): her own shade with her wings spread, at the last as wide as what she strikes: small and soft while she is high, then large and
@@ -800,7 +800,7 @@ static func _falling_wide(P, at: Vector2, aim: float, t: float, hit: float) -> v
 	var beat := 0.07 * sin(t * 4.2) * (1.0 - k)
 	# THE DUST, going round: it fills all she will break, thin in the middle, a wall of it at the rim
 	var blow_ := Signs.eased(0.05, 0.75, k)
-	for i in 250:
+	for i in 330:
 		var h := GP.hash(i, 1, 341)
 		var h2 := GP.hash(i, 2, 341)
 		var r := R * (0.22 + 0.80 * sqrt(h)) * lerpf(0.75, 1.0, k)
@@ -841,21 +841,24 @@ static func _falling_wide(P, at: Vector2, aim: float, t: float, hit: float) -> v
 	if near > 0.0:
 		for side in [1.0, -1.0]:
 			for i in SLITS:
+				# (a seam between two feathers, from the notch in toward the wing's bone: narrow at both its ends)
 				var A: Array = BROAD[i]
-				var tip := Vector2(float(A[0]), float(A[1]) * side) * half
-				var in_ := tip * Vector2(0.80, 0.62)
-				var w := tip.normalized().orthogonal() * 0.026 * half * near
-				_poly4(P, at, aim, tip, in_ - w * 0.6, in_ + w * 0.6, Signs.hot(near * 0.95 - 0.12 + 0.12 * sin(t * 30.0 + i)))
+				var out := Vector2(float(A[0]), float(A[1]) * side) * half
+				var in_ := out.lerp(Vector2(0.34, float(A[1]) * 0.62 * side) * half, 0.35 + 0.45 * near)
+				var w := (in_ - out).normalized().orthogonal() * (0.008 + 0.018 * near) * half
+				var mid := out.lerp(in_, 0.35)
+				var c := Signs.hot(near * 0.95 - 0.12 + 0.12 * sin(t * 30.0 + i))
+				var o := PackedVector2Array()
+				for v: Vector2 in [out, mid + w, mid - w, in_]:
+					o.append(_floor(at, _from(aim, v.x, v.y)))
+				P.draw_primitive(PackedVector2Array([o[0], o[1], o[2]]), PackedColorArray([c, c, c]), PackedVector2Array())
+				P.draw_primitive(PackedVector2Array([o[3], o[2], o[1]]), PackedColorArray([c, c, c]), PackedVector2Array())
 	# (what lies there, hopping, more and more)
 	for i in int(30.0 * near):
 		var h := GP.hash(i, 1, 312)
 		var q := _floor(at, Vector2.from_angle(i * 2.4) * R * (0.35 + 0.68 * h)) - Vector2(0, 9.0 * near * absf(sin(t * 34.0 + i * 1.7)))
 		var w := 2.0 + 2.5 * GP.hash(i, 2, 312)
 		_quad(P, q + Vector2(-w, 0), q + Vector2(0, -w), q + Vector2(w, 0), q + Vector2(0, w * 0.7), ROCK[3] if i % 3 else Signs.hot(near * 0.8))
-
-
-static func _poly4(P, at: Vector2, aim: float, a: Vector2, b: Vector2, c: Vector2, col: Color) -> void:
-	P.draw_colored_polygon(PackedVector2Array([_floor(at, _from(aim, a.x, a.y)), _floor(at, _from(aim, b.x, b.y)), _floor(at, _from(aim, c.x, c.y))]), col)
 
 
 ## WHERE SHE CAME DOWN: the ground stove in round her, cracks out of it to the edge of all she struck, slabs of it stood up on end; `t` since. Drawn on the floor; its near half over her

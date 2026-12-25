@@ -316,6 +316,8 @@ func _picture(id: String, at: float, c: float) -> void:
 	for n in M.find_children("*", "Node2D", true, false):
 		if n.get_script() != null and str(n.get_script().resource_path).ends_with("shadows.gd"):
 			n.queue_redraw()
+	# (the floor drawn again without them: a hidden rat still lay on it with its own small shadow, and the measure took that for the sign)
+	Signs.redraw(M._monsters.perils)
 	var b: Image = await _shot()
 	b.save_png(name + "_b.png")
 	Signs.mute = true

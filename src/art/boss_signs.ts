@@ -96,17 +96,21 @@ export function paintTuft(w: number, kind: number, f: number): Pic {
   return { px, ax: cx, ay: cy };
 }
 
-/** A HOOF'S PRINT OF PALE LIGHT, open behind, the frog in it; what light has fallen out of it lies about. `f` 0: new; 1: going out. */
+/** A HOOF'S PRINT OF PALE LIGHT: the whole sole of it alight, brightest at the toe, cloven from behind by the dark wedge of its frog, its heels breaking up into the grass (no bow
+ * with an open middle: from far that was a ring). `f` 0: new; 1: going out. */
 export function paintHoof(w: number, f: number): Pic {
   const C = f ? [hex('#4a6a8c'), hex('#7fa6c8'), hex('#b4d2e6')] : [hex('#6c9cc4'), hex('#b8dcf4'), hex('#f4fbff')];
-  return lie(0.8, w, (x, y, X, Y) => {
-    // (the wall of it: a horseshoe's bow, thick at the toe, its two heels apart; the frog a wedge between them; the grass pressed dark inside)
-    const long = x > 0 ? 0.36 : 0.40, r = Math.hypot(x / long, y / 0.31), an = Math.abs(Math.atan2(y / 0.31, x / long)), n = hash(Math.floor(X / 3), Math.floor(Y / 3), 6);
-    const thick = 0.36 - 0.10 * (an / 2.4);
-    if (r < 1 && r > 1 - thick && an < 2.42) return f && n < 0.4 ? null : [r > 1 - thick * 0.45 ? C[2] : C[1], 255];
-    if (x < 0.1 && x > -0.3 && Math.abs(y) < 0.06 * ((0.12 - x) / 0.42) + 0.01) return f && n < 0.5 ? null : [C[1], 255];
-    if (r < 1 - thick && an < 2.6) return [hex('#24404c'), f ? 90 : 165];
-void Y;
+  return lie(0.9, w, (x, y, X, Y) => {
+    const n = hash(Math.floor(X / 2), Math.floor(Y / 2), 6), a = Math.abs(y);
+    // (the sole: broad and blunt before, straight sides drawn in a little to the heels)
+    const wide = x > 0.1 ? 0.31 * Math.sqrt(Math.max(0, 1 - ((x - 0.1) / 0.32) ** 2)) : 0.31 - 0.10 * ((0.1 - x) / 0.5), heel = -0.40 - 0.12 * n;
+    if (a < wide && x > heel) {
+      if (a < 0.17 * ((0.10 - x) / 0.5)) return [hex('#24404c'), f ? 90 : 190];
+      if (n < (f ? 0.42 : 0) + 0.75 * Math.max(0, (-0.12 - x) / 0.4)) return null;
+      return [x + 0.4 * n > 0.16 ? C[2] : x + 0.3 * n > -0.12 ? C[1] : C[0], 255];
+    }
+    // (what light it kicked out behind it)
+    if (x < -0.42 && x > -0.8 && a < 0.2 && n > 0.86) return f ? null : [C[1], 255];
     return null;
   }, 1);
 }
