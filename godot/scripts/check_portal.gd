@@ -76,7 +76,8 @@ func run(M, hero, dir: String) -> void:
 			await _shot("fifth" if p["big"] else "place_%d" % p["floor"])
 	if part == "all":
 		# (every place there is, and the great ones: all_<floor>.png)
-		for f in range(1, 21):
+		# (`--floors=6,11`: only these)
+		for f in (Array(_m._arg("floors").split(",")).map(func(a): return int(a)) if _m._arg("floors") != "" else range(1, 21)):
 			await _open_now(P, {"level": f, "floor": f, "name": "", "big": f % 5 == 0, "boss": ""})
 			await _shot("all_%d" % f)
 	if part == "spin" or part == "stills":

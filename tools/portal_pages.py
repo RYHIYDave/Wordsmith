@@ -40,11 +40,22 @@ def chooses():
     word(p, 24, 80 + h, 'as large as on the phone; below, twice', N(16), GREY); W = (p.width - 48 - 24) // 4
     for i, (q, (t, s)) in enumerate(zip(c, M)): x = 24 + (i % 4) * (w * 2 + 16); y = 112 + h + (i // 4) * (h * 2 + 38); p.paste(big(q, 2), (x, y)); word(p, x, y + h * 2 + 6, '%.1f s   %s' % (t, s))
     save(p, 'it_chooses.jpg')
+NAMES = {1: 'the prison', 2: "the headsman's yard", 3: "the Stoker's fire", 4: 'the bone chapel', 5: 'THE FLESHMANCER', 6: 'the quarry', 7: "the Queen's eyrie", 8: 'the canyon', 9: 'the Hollow Wood', 10: 'THE DROWNED EYE',
+         11: 'the gate ward', 12: 'the undercity', 13: 'the millrace', 14: 'the house of quiet', 15: 'THE CENSOR', 16: 'the swan gardens', 17: 'the masque', 18: 'the glass gallery', 19: 'the keep', 20: 'THE MOTH'}
+def every(L, title, name, k=2, cols=4):
+    c = [big(pic('all_%d' % f).crop((500, 14, 800, 330)), k) for f in L]; w, h = c[0].size; rows = (len(L) + cols - 1) // cols
+    p = page(w * cols + 24 * (cols + 1), (h + 44) * rows + 80, title)
+    for i, (q, f) in enumerate(zip(c, L)): x, y = 24 + (i % cols) * (w + 24), 74 + (i // cols) * (h + 44); p.paste(q, (x, y)); word(p, x, y + h + 8, NAMES[f])
+    save(p, name)
 def places():
-    L = [(9, 'THE HOLLOW WOOD'), (10, 'THE SUNKEN FEN'), (16, 'THE SWAN GARDENS'), (3, 'THE FOUNDRY')]; c = [big(pic('place_%d' % n).crop((420, 10, 900, 450)), 2) for n, _ in L]; w, h = c[0].size
-    p = page(w * 2 + 72, (h + 44) * 2 + 80, 'FOUR PLACES IN THE LIGHT')
-    for i, (q, (_, t)) in enumerate(zip(c, L)): x, y = 24 + (i % 2) * (w + 24), 74 + (i // 2) * (h + 44); p.paste(q, (x, y)); word(p, x, y + h + 8, t)
-    save(p, 'four_places.jpg')
+    every([f for f in range(1, 21) if f % 5], 'WHERE IT LEADS: SIXTEEN PLACES', 'all_places.jpg')
+def great():
+    every([5, 10, 15, 20], 'WHO LOOKS OUT OF A FIFTH', 'the_great_four.jpg', 3, 4)
+def small():
+    # (as large as on the phone, all twenty: is it one glance?)
+    c = [pic('all_%d' % f).crop((602, 60, 780, 262)) for f in range(1, 21)]; w, h = c[0].size; p = page(w * 10 + 24 * 2 + 9 * 8, (h + 34) * 2 + 80, 'ALL TWENTY, AS LARGE AS ON THE PHONE')
+    for i, q in enumerate(c): x, y = 24 + (i % 10) * (w + 8), 74 + (i // 10) * (h + 34); p.paste(q, (x, y)); word(p, x, y + h + 6, '%d %s' % (i + 1, NAMES[i + 1].lower()), N(13))
+    save(p, 'all_small.jpg')
 def fifth():
     a = pic('fifth'); b = big(cut(a, -120, -150, 120, 130), 3); p = page(a.width + 48, a.height + b.height + 150, 'EVERY FIFTH LEVEL'); p.paste(a, (24, 74)); y = 74 + a.height + 24
     p.paste(b, (24, y)); word(p, 24, y + b.height + 8, 'One of the black stones. All others go out; the Moth looks back.'); d = big(a.crop((570, 6, 570 + (a.width - b.width - 24) // 2, 6 + b.height // 2)), 2); p.paste(d, (48 + b.width, y)); save(p, 'the_fifth.jpg')
@@ -80,4 +91,4 @@ def flat():
         if len(bit) < 400:
             for q in bit: o[q] = (206, 204, 214)
     o[d] = (28, 24, 48); Image.fromarray(o).save(f'{O}/flat.png'); print('flat.png')
-for f in (sys.argv[3].split(',') if len(sys.argv) > 3 else ['hall', 'wheel', 'chooses', 'places', 'fifth', 'inout', 'towns', 'flat']): globals()[f]()
+for f in (sys.argv[3].split(',') if len(sys.argv) > 3 else ['hall', 'wheel', 'chooses', 'places', 'great', 'small', 'fifth', 'inout', 'towns', 'flat']): globals()[f]()
