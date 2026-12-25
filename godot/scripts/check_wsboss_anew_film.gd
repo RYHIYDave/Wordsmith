@@ -275,6 +275,10 @@ func _storm(rings := [1.9, 2.8, 3.8, 5.0], struck := 1) -> bool:
 			if q.distance_to(Vector2(12, 12)) > 6.9 or near.any(func(z): return z.distance_to(q) < 2.25):
 				continue
 			var c: float = q.distance_to(h.world) + (0.25 * q.distance_to(_b.world) if struck >= 0 else 0.0)
+			# (room for the step a clap pushes him: not out of one and into the next)
+			if struck >= 0:
+				for z in near:
+					c += 2.5 * maxf(0.0, 3.3 - z.distance_to(q))
 			if c < least:
 				least = c
 				best = q
