@@ -729,7 +729,7 @@ func _drops() -> Array:
 	var L = fx.monsters.main.loot if fx.monsters != null and is_instance_valid(fx.monsters) and fx.monsters.main != null else null
 	if L == null:
 		return []
-	return L._drops.filter(func(d): return d["kind"] == "gear" and int(d["item"].get("rarity", 0)) == 3)
+	return L._drops.filter(func(d): return d["kind"] == "gear" and int(d["item"].get("rarity", 0)) == 3 and (d.get("node") == null or not is_instance_valid(d["node"]) or d["node"].visible))
 
 
 ## WHAT IS OVER EVERYTHING (fx.gd's air pass): the beam over each unique lying on the floor; the burst of the risen one's blow.

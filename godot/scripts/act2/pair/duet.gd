@@ -8,6 +8,7 @@
 ##   THE NET: each takes an end of a sheet and they run at him with it. It is patched in one place, and there it is thin: through there he goes free, and
 ##     they run into each other and lie tied up in it. Anywhere else it takes him along, wraps him and throws him.
 ##   After every second blow they change places round him. No great move again within 14 s.
+##   THE ONE WHO KEEPS HIS DISTANCE (`_comes_after`): neither walks after him for long: the Scraper runs at him and snips, the Quill comes over with a few wingbeats, one after the other.
 extends RefCounted
 
 const Iso := preload("res://scripts/iso.gd")
@@ -15,6 +16,7 @@ const Cloth := preload("res://scripts/act2/pair/cloth.gd")
 const At := preload("res://scripts/pair_anew_at.gd")
 const A1 := preload("res://scripts/act1/act1.gd")
 const Pair := preload("res://scripts/pair_anew.gd")
+const BothSeen := preload("res://scripts/both_seen.gd")
 
 const AGAIN := 14.0
 ## (after a great move, so long of plain blows)
@@ -162,6 +164,9 @@ func step(dt: float, h) -> void:
 	_step_seam(dt)
 	if alone:
 		_alone_step()
+	_comes_after(dt)
+	if clock - _left_at > GRIEF + 1.0 or not alone:
+		BothSeen.step(hero, [sa, ql].filter(up))
 	if _marks != null:
 		_marks.queue_redraw()
 	match at:
@@ -263,6 +268,67 @@ func _draw_out() -> void:
 		if _free_at(p):
 			x[0].h2.go(x[0], p, RUN)
 	_be("draw")
+
+
+## A HERO FAR OFF. So many tiles from one of them for so long (`FAR_FOR`), and it no longer walks after him: the Scraper runs at him, to where his shears reach, and they are drawn back as he comes
+## to a stand; the Quill is there in a few wingbeats, on another side of him. One of them at a time, and so long between two of them. Their blows, their wind-ups and what they weigh are as ever.
+const FAR := 4.6
+const FAR_FOR := {"scraper": 0.8, "quill": 1.5}
+const COMES_EACH := 1.3
+## (how far from him they stop: he with his shears, she with her needle; with the other's tool in it)
+const COMES_TO := {"scraper": 2.7, "quill": 2.3}
+var _far_t := {"scraper": 0.0, "quill": 0.0}
+var _came := -9.0
+var _him_was := Vector2.INF
+var _him_goes := Vector2.ZERO
+
+## Whether he keeps his distance just now: neither is near him.
+func far_off() -> bool:
+	return minf(hero.world.distance_to(sa.world) if up(sa) else INF, hero.world.distance_to(ql.world) if up(ql) else INF) > FAR - 0.6
+
+
+func _comes_after(dt: float) -> void:
+	if _him_was != Vector2.INF and dt > 0.0:
+		_him_goes = _him_goes.lerp((hero.world - _him_was).limit_length(6.0 * dt) / dt, clampf(dt * 8.0, 0.0, 1.0))
+	_him_was = hero.world
+	for m in [sa, ql]:
+		if m == null or not is_instance_valid(m):
+			continue
+		if not ready(m) or m.h2.going() or hero.world.distance_to(m.world) < FAR:
+			_far_t[m.kind] = 0.0
+			continue
+		_far_t[m.kind] = float(_far_t[m.kind]) + dt
+	if not hero.alive or not at in ["", "to_darn", "darn"] or not pin.is_empty() or _to_pin != Vector2.INF or _to_hem != Vector2.INF or not hem.is_empty() and hem["state"] != "gone" or clock - _came < COMES_EACH:
+		return
+	for m in [sa, ql]:
+		if not up(m) or float(_far_t[m.kind]) < float(FAR_FOR[m.kind]) or not mgr.sees(m.world, hero.world):
+			continue
+		if alone and not m.h2.armed:
+			continue
+		# (ahead of him, the way he runs)
+		var him: Vector2 = hero.world + _him_goes * clampf(hero.world.distance_to(m.world) / RUN, 0.0, 1.0) * 0.5
+		var off: Vector2 = (m.world - him).normalized()
+		var stop: float = COMES_TO[m.kind] + (1.0 if m == sa and alone else 0.0)
+		var best := Vector2.INF
+		var least := INF
+		for a in [0.0, 0.4, -0.4, 0.8, -0.8]:
+			var p: Vector2 = him + off.rotated(a) * stop
+			if not mgr.clear(p.x, p.y, 0.42) or not mgr.sees(p, hero.world) or not gap().is_empty() and Geometry2D.segment_intersects_segment(m.world, p, gap()[0], gap()[1]) != null and m == sa:
+				continue
+			# (she on another side of him than he is)
+			var o = sa if m == ql else ql
+			var cost: float = absf(a) + (2.0 * maxf(0.0, off.rotated(a).dot((o.world - him).normalized())) if up(o) and m == ql else 0.0)
+			if cost < least:
+				least = cost
+				best = p
+		if best == Vector2.INF:
+			continue
+		_came = clock
+		_far_t[m.kind] = 0.0
+		m._cd = minf(m._cd, 0.0)
+		m.h2.go(m, best, RUN + (0.6 if m == ql else 0.4))
+		told.append("the %s comes after him" % m.kind)
+		return
 
 
 ## NEVER BOTH WOUND UP AT ONCE (but in the net): who is drawing back now, and until when.
@@ -883,13 +949,14 @@ func begin_hem(m) -> bool:
 			if not mgr.clear(p.x, p.y, 0.4) or not mgr.sees(p, hero.world) or clear_run(p, u, 7.0) < 6.3:
 				continue
 			# (out over the open middle of the yard, not off its edge)
-			if (p + u * 3.6).distance_to(_mid) > 3.4:
+			if (p + u * 3.6).distance_to(_mid) > (5.4 if far_off() else 3.4):
 				continue
 			var cost: float = p.distance_to(m.world) + absf(d - 3.2) + 1.2 * (p + u * 3.6).distance_to(_mid)
 			if cost < least:
 				least = cost
 				best = p
-	if best == Vector2.INF or best.distance_to(m.world) > 7.0:
+	# (however far off he is: she is there in a few wingbeats)
+	if best == Vector2.INF or best.distance_to(m.world) > (12.0 if far_off() else 7.0):
 		return false
 	again["hem"] = AGAIN
 	_to_hem = best
@@ -1070,7 +1137,7 @@ func begin_pin(m) -> bool:
 		if cost < least:
 			least = cost
 			best = p
-	if best == Vector2.INF or best.distance_to(m.world) > 6.0:
+	if best == Vector2.INF or best.distance_to(m.world) > (12.0 if far_off() else 6.0):
 		return false
 	again["pin"] = AGAIN
 	_to_pin = best

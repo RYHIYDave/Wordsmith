@@ -178,6 +178,8 @@ var KEEP := 0.0
 ## (the Cantor's fight done over, for his film: so many of his singers struck down before himself; and the laying he is fought in)
 var SINGERS_FIRST := 0
 var lay := ""
+## (steered, he uses his second move too: the one who keeps away, check_from_far.gd)
+var SECONDS := false
 const PACE := 4.6
 ## (WS_PROFILE_EVADE: seconds between his evades at most; "0", he never evades, and walks out of all, as the Brawler: part y2)
 var EVADE_EVERY := 4.0
@@ -773,7 +775,7 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 			if sw != Vector2.ZERO:
 				h.auto_dir = Iso.to_screen(sw.x, sw.y).normalized() if sw != Vector2.INF else Vector2.ZERO
 				h.auto_attack = dl <= reach + tr + 2.0
-				h.auto_whirl = false
+				h.auto_whirl = SECONDS and dl <= reach + tr + 1.0 and Engine.get_process_frames() % 120 < 24
 				continue
 		var go := dl > reach + tr
 		var held_off := false

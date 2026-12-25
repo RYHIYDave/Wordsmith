@@ -1,0 +1,411 @@
+## A BOSS FOUGHT FROM FAR (the owner's word of 25 Dec 2026: every boss once up close, once with one who keeps his distance), in the running game:
+##   `--only=fromfar --boss=scraper|cantor|crier --cls=ranger|mage|spellslinger|cannoneer --shots=<ABS dir> --phone=1266x585 --touch=1 --newfights=1 --placesanew=all`
+##   `--what=measure [--fights=2] [--react=0.6]`  whole fights, both sides' lives and harm the game's own: for each move how often begun, how often it came to where he was, how often it struck,
+##        how much nearer it brought the boss; how long he was walked after in vain, stood about, was out of the picture; falls, flasks, the worst blow. One line FROMFAR {json} a fight, and a table.
+##        `--near=1`: the same with one who fights up close, for the two side by side (then `--cls=warrior`)
+##   `--what=film`  one fight from the entrance to two seconds after the end (tools/clean_film.sh <boss>-far)
+##   `--signs=1`    besides: a picture of every move that strikes a place, at half its warning (<shots>/sign_<move>.png, the first of each)
+## THE HERO WHO KEEPS AWAY (`_away`): six to eight tiles from whoever is nearest; he stands and shoots while there is room, goes when they come, round the hall and not into its corners; what is
+## marked he leaves as check_boss_profile.gd's good player does (he sees it `--react` seconds after it shows), at a walk or with his roll.
+extends "res://scripts/check_boss_profile.gd"
+
+const Bare := preload("res://scripts/bare_film.gd")
+
+var far := true
+var _acts_on := {}
+var _table_of := {}
+var _born_now: Array = []
+var _vain := {}
+var _vains: Array = []
+var _idle := {}
+var _idles: Array = []
+var _frames := 0
+var _seen := {"both": 0, "hero": 0, "gone": 0.0, "gone_most": 0.0, "cut": 0}
+var _dists: Array = []
+var _hero_was := Vector2.INF
+var _was := {}
+var _signs := {}
+var _on := false
+var _clock := 0.0
+var _way_now := Vector2.ZERO
+var _go_until := 0.0
+var _fled := 0
+var _shot_n := 0
+
+
+func run(main, hero, d: String) -> void:
+	M = main
+	h = hero
+	dir = d
+	kind = M._arg("boss") if M._arg("boss") != "" else "scraper"
+	far = M._arg("near") != "1"
+	var f: int = FLOOR_OF[kind]
+	HeroS.BOSS_HIT_HARDER = false
+	REACT = float(M._arg("react")) if M._arg("react") != "" else (0.35 if M._arg("what") == "film" else 0.6)
+	KEEP = 7.0 if far else 0.0
+	M.get_tree().process_frame.connect(_watch)
+	if far:
+		steer = _away
+		SECONDS = true
+	if M._arg("what") == "film":
+		await _film(f)
+		return
+	var sum := {}
+	for cls in (M._arg("cls") if M._arg("cls") != "" else "ranger,mage").split(","):
+		for n in (int(M._arg("fights")) if M._arg("fights") != "" else 2):
+			seed(9000 + 1000 * n + 31 * cls.length() + int(M._arg("seed") if M._arg("seed") != "" else "0"))
+			_fresh()
+			_on = true
+			var r: Dictionary = await _fight(cls, f, "good", float(M._arg("secs")) if M._arg("secs") != "" else 200.0)
+			_on = false
+			_say(cls, n, r)
+			for k in _table_of:
+				var a: Array = sum.get_or_add(k, [0, 0, 0, 0.0, 0.0])
+				for i in 5:
+					a[i] += _table_of[k][i]
+	print("FROMFAR MOVES, all fights together: move | begun | came to where he was | struck him | the boss nearer by (mean, tiles) | he went (mean, tiles)")
+	for k in sum:
+		var a: Array = sum[k]
+		print("FROMFAR   %-22s %3d | %3d | %3d | %5.1f | %4.1f" % [k, a[0], a[1], a[2], a[3] / maxi(1, a[0]), a[4] / maxi(1, a[0])])
+	print("FROMFAR done")
+
+
+func _fresh() -> void:
+	_acts_on = {}
+	_table_of = {}
+	_born_now = []
+	_vain = {}
+	_vains = []
+	_idle = {}
+	_idles = []
+	_frames = 0
+	_seen = {"both": 0, "hero": 0, "gone": 0.0, "gone_most": 0.0, "cut": 0}
+	_dists = []
+	_was = {}
+	_hero_was = Vector2.INF
+	_clock = 0.0
+	_fled = 0
+
+
+func _say(cls: String, n: int, r: Dictionary) -> void:
+	_dists.sort()
+	var worst := 0.0
+	var all: Array = r.get("blows", []) + (r["mate"]["blows"] if r.has("mate") and r["mate"].has("blows") else [])
+	for b in all:
+		worst = maxf(worst, float(b["share"]))
+		if int(b["idx"]) == 1:
+			(_table_of.get_or_add(str(b["mv"]), [0, 0, 0, 0.0, 0.0]) as Array)[2] += 1
+	_vains.sort()
+	_idles.sort()
+	print("FROMFAR %s" % JSON.stringify({"cls": cls, "n": n, "far": far, "won": r.get("won"), "secs": roundi(float(r.get("t", 0))), "falls": r.get("falls"), "flasks": r.get("flasks"), "rolls": r.get("evades"),
+		"blows": all.size(), "worst": snappedf(worst, 0.01), "off_mid": snappedf(_dists[_dists.size() / 2], 0.1) if not _dists.is_empty() else 0, "off_low": snappedf(_dists[_dists.size() / 10], 0.1) if not _dists.is_empty() else 0,
+		"walked_after_most": _vains.slice(-3), "stood_most": _idles.slice(-3), "both_seen": snappedf(float(_seen["both"]) / maxi(1, _frames), 0.01), "hero_seen": snappedf(float(_seen["hero"]) / maxi(1, _frames), 0.01),
+		"out_of_it_most": snappedf(float(_seen["gone_most"]), 0.1), "moves": _table_of}))
+	var by := {}
+	for b in all:
+		by[b["mv"]] = int(by.get(b["mv"], 0)) + 1
+	print("FROMFAR   struck by %s" % by)
+	if is_instance_valid(_boss) and _boss.h2 != null and _boss.h2.get("duet") != null or is_instance_valid(_partner) and _partner.h2 != null and _partner.h2.get("duet") != null:
+		var D = _boss.h2.duet if is_instance_valid(_boss) else _partner.h2.duet
+		var told := {}
+		for x in D.told:
+			var k := str(x)
+			for cut in [" after ", ", "]:
+				k = k.get_slice(cut, 0)
+			told[k] = int(told.get(k, 0)) + 1
+		print("FROMFAR   told %s" % told)
+
+
+func _them() -> Array:
+	return [_boss, _partner].filter(func(m): return m != null and is_instance_valid(m) and not m.dead)
+
+
+## Each move of theirs, from its beginning to its end; how the two stand to one another; what the picture shows.
+func _watch() -> void:
+	if not _on or _boss == null or h == null:
+		return
+	var dt: float = M.get_process_delta_time()
+	_clock += dt
+	var them := _them()
+	if them.is_empty() or h.scene_on:
+		return
+	_frames += 1
+	var near := INF
+	for m in them:
+		near = minf(near, h.world.distance_to(m.world))
+		_step_of(m, dt)
+	_dists.append(near)
+	for b in _born_now:
+		if not b["in"] and _clock >= float(b["from"]) and _inside(b["d"].get("b", _boss) if is_instance_valid(b["d"].get("b", _boss)) else them[0], b["d"], h.world):
+			b["in"] = true
+			var r = b["rec"]
+			if r != null:
+				r["came"] = true
+	_born_now = _born_now.filter(func(b): return _clock < float(b["till"]))
+	_glass(them, dt)
+	_hero_was = h.world
+
+
+func _step_of(m, dt: float) -> void:
+	var id: int = m.get_instance_id()
+	var a = _act(m)
+	var o = _acts_on.get(id)
+	if o != null and not is_same(o["act"], a):
+		_close(o, m)
+		_acts_on.erase(id)
+		o = null
+	if a != null and o == null:
+		o = {"act": a, "name": _id_of(m, a), "d0": h.world.distance_to(m.world), "at": h.world, "came": false, "life": h.life + h.barrier, "from": _clock}
+		_acts_on[id] = o
+	var went: float = (m.world - (_was.get(id, m.world) as Vector2)).length() / maxf(dt, 0.001)
+	_was[id] = m.world
+	var d: float = h.world.distance_to(m.world)
+	# (walked after him: it goes, does nothing, and he is out of its reach)
+	if a == null and went > 0.8 and went < 4.2 and d > 4.4:
+		_vain[id] = float(_vain.get(id, 0.0)) + dt
+	elif float(_vain.get(id, 0.0)) > 0.0 and (a != null or d < 3.6 or went >= 4.2):
+		_vains.append(snappedf(_vain[id], 0.1))
+		_vain[id] = 0.0
+	if a == null and went < 0.3 and m.stun_t <= 0.0 and m.frozen_t <= 0.0:
+		_idle[id] = float(_idle.get(id, 0.0)) + dt
+	elif float(_idle.get(id, 0.0)) > 0.0:
+		_idles.append(snappedf(_idle[id], 0.1))
+		_idle[id] = 0.0
+	if M._arg("signs") == "1" and a != null:
+		var A := _acts(m)
+		var hit := float(A[int(a["i"])].get("hit", 0.0))
+		var name: String = str(o["name"]).replace(":", "_")
+		if hit > 0.1 and not _signs.has(name) and float(a["t"]) >= hit * 0.5 and float(a["t"]) < hit * 0.8:
+			_signs[name] = true
+			_picture("sign_" + name)
+
+
+func _picture(name: String) -> void:
+	await RenderingServer.frame_post_draw
+	M.get_viewport().get_texture().get_image().save_png("%s/%s.png" % [dir, name])
+
+
+func _close(o: Dictionary, m) -> void:
+	var r: Array = _table_of.get_or_add(o["name"], [0, 0, 0, 0.0, 0.0])
+	r[0] += 1
+	r[1] += 1 if o["came"] else 0
+	r[3] += float(o["d0"]) - h.world.distance_to(m.world)
+	r[4] += h.world.distance_to(o["at"])
+
+
+## (whose move it is that strikes him: read as the blow lands)
+func _born(boss, d: Dictionary, t: float, dangers: Array, warned: Array) -> void:
+	super(boss, d, t, dangers, warned)
+	if not d.has("len"):
+		return
+	var m = d.get("b", boss)
+	_born_now.append({"d": d, "from": _clock + float(d.get("show", 0.0)), "till": _clock + maxf(float(d["until"]) - t, 0.1), "in": false, "rec": _acts_on.get(m.get_instance_id()) if is_instance_valid(m) else null})
+
+
+## BOTH IN THE PICTURE: all of the hero, and of him or of the nearer of them (feet to head, and as broad as it is).
+func _glass(them: Array, dt: float) -> void:
+	var T: Transform2D = M.get_viewport().get_canvas_transform()
+	var glass: Rect2 = Rect2(Vector2.ZERO, h.get_viewport_rect().size)
+	var hr := T * Rect2(h.position - Vector2(24, 78), Vector2(48, 84))
+	var one := false
+	var whole := true
+	for m in them:
+		var br := T * Rect2(m.position - Vector2(80, 104), Vector2(160, 118))
+		if glass.encloses(br):
+			one = true
+		else:
+			whole = false
+	if glass.encloses(hr):
+		_seen["hero"] += 1
+	if one and glass.encloses(hr):
+		_seen["both"] += 1
+		_seen["gone"] = 0.0
+	else:
+		_seen["gone"] = float(_seen["gone"]) + dt
+		_seen["gone_most"] = maxf(float(_seen["gone_most"]), float(_seen["gone"]))
+
+
+# --- HE KEEPS AWAY ---
+
+func _hall() -> Vector2:
+	if is_instance_valid(_boss) and _boss.h2 != null and _boss.h2.get("duet") != null:
+		return _boss.h2.duet._mid
+	if is_instance_valid(_partner) and _partner.h2 != null and _partner.h2.get("duet") != null:
+		return _partner.h2.duet._mid
+	var a = M.map.area("boss")
+	if a != null and a.has("blob"):
+		return Vector2(float(a["blob"]["x"]), float(a["blob"]["y"]))
+	for r in M.map.rooms:
+		if r["kind"] == "boss":
+			return Vector2(float(r["x"]) + float(r["w"]) / 2.0, float(r["y"]) + float(r["h"]) / 2.0)
+	return h.world
+
+
+## What else is coming that is no act of theirs: the sheet that falls.
+func _falls_on(p: Vector2) -> bool:
+	for m in _them():
+		var D = m.h2.get("duet") if m.h2 != null else null
+		if D != null and D.at == "falls" and D.t > D.SHEET_FOLLOWS + 0.5 * REACT and p.distance_to(D._target) < D.SHEET_R + 0.35:
+			return true
+	return false
+
+
+## Which way he goes now (INF: he stands and shoots; ZERO: he is left to the good player's own ways).
+func _away(lead) -> Vector2:
+	var them := _them()
+	if them.is_empty():
+		return Vector2.INF
+	var p: Vector2 = h.world
+	var near := INF
+	var who = lead
+	for m in them:
+		if p.distance_to(m.world) < near:
+			near = p.distance_to(m.world)
+			who = m
+	var D = who.h2.get("duet") if who.h2 != null else null
+	# (sewn down, or under the sheet: he shoots where he stands)
+	if D != null and (not D.pin.is_empty() or D.at == "under"):
+		return Vector2.INF
+	# (the thread lies round him: across it)
+	if D != null and not D.hem.is_empty() and D.hem["state"] in ["sews", "slack"] and D.hem["holes"].size() > 2 and D.in_loop(p, 0.3):
+		return -D.left(D.hem["u"]) * float(D.hem["side"])
+	var sees: bool = lead.mgr.sees(p, who.world)
+	var must := _falls_on(p)
+	if must or near < 5.2:
+		_go_until = maxf(_go_until, _clock + 0.35)
+	elif near > 6.6:
+		_go_until = 0.0 if near > 6.6 and sees else _go_until
+	if not must and _clock >= _go_until and sees and near < 8.4 and p.distance_to(_hall()) < 8.5:
+		_way_now = Vector2.ZERO
+		return Vector2.INF
+	var mid := _hall()
+	var best := Vector2.ZERO
+	var most := -INF
+	for i in 24:
+		var w := Vector2.from_angle(TAU * i / 24.0)
+		var run_ := 0.0
+		while run_ < 3.2 and lead.mgr.clear(p.x + w.x * (run_ + 0.4), p.y + w.y * (run_ + 0.4), 0.32):
+			run_ += 0.4
+		if run_ < 0.8:
+			continue
+		var q := p + w * run_
+		var good := 0.0
+		for m in them:
+			# (where it will be by then, coming on; and never close by it on the way)
+			var there: float = q.distance_to(m.world)
+			good -= maxf(0.0, 6.6 - there) * 1.5 + maxf(0.0, there - 8.0) * 0.5
+			good -= maxf(0.0, 3.4 - Geometry2D.get_closest_point_to_segment(m.world, p, q).distance_to(m.world)) * 2.5
+		good -= maxf(0.0, q.distance_to(mid) - 5.5) * 0.8
+		good += 0.5 * run_
+		good += 1.0 if lead.mgr.sees(q, who.world) else -1.0
+		good += 1.1 * w.dot(_way_now)
+		# (seen from the side, he and it, rather than one above the other)
+		var off: Vector2 = q - who.world
+		good += 0.5 * absf(off.x - off.y) / maxf(1.0, off.length())
+		if _falls_on(q):
+			good -= 6.0
+		if good > most:
+			most = good
+			best = w
+	_way_now = best
+	_fled += 1
+	return best if best != Vector2.ZERO else Vector2.INF
+
+
+# --- THE FILM ---
+
+func _film(f: int) -> void:
+	lay = M._arg("lay")
+	var cls: String = M._arg("cls") if M._arg("cls") != "" else "ranger"
+	before_fight = func():
+		M.loot.taught = true
+		M.loot.meld_taught = true
+		M.loot.points = 0
+		h.walked = 9999.0
+		if Bare.ON:
+			Bare.plain(h, Array(M._arg("words").split(",")) if M._arg("words") != "" else ["power"], [], ["power"])
+			Bare.wordless(M)
+		_lives()
+	walk_in = _walks_in
+	_fresh()
+	if M._touch != null:
+		var off := func(): M._touch.on = false
+		M.get_tree().process_frame.connect(off)
+		var late := _Late.new()
+		late.touch = M._touch
+		late.process_priority = 100000
+		M.add_child(late)
+	M.get_tree().process_frame.connect(func(): M.loot.points = 0)
+	seed(int(M._arg("seed")) if M._arg("seed") != "" else 8)
+	var rec: Dictionary = await _fight(cls, f, "good", float(M._arg("secs")) if M._arg("secs") != "" else 130.0)
+	_on = false
+	h.auto_attack = false
+	h.auto_whirl = false
+	h.auto_dir = Vector2.ZERO
+	var w := 0.0
+	var long := float(M._arg("after")) if M._arg("after") != "" else 5.4
+	while w < long and rec.get("won"):
+		await M.get_tree().process_frame
+		w += M.get_process_delta_time()
+	Bare.mark("end")
+	if Bare.ON:
+		Bare.heard(dir)
+	_say(cls, 0, rec)
+	print("FROMFAR FILM over, won %s" % rec.get("won"))
+
+
+## (`--life=0.6 --hislife=0.7`: they begin with so much of it, for a film)
+func _lives() -> void:
+	for m in M._monsters.list:
+		if is_instance_valid(m) and m.boss and not m.has_meta("filmed"):
+			m.set_meta("filmed", true)
+			var k: String = M._arg("life")
+			if m.kind == "scraper" and M._arg("hislife") != "":
+				k = M._arg("hislife")
+			if k != "":
+				m.life = m.max_life * float(k)
+
+
+func _walks_in(b) -> void:
+	var from: Vector2 = M._spot_near(b.world, 8.2, b.world)
+	var area = M.map.area("boss")
+	if kind != "scraper" and area != null and area.has("blob"):
+		var mid := Vector2(float(area["blob"]["x"]), float(area["blob"]["y"]))
+		from = M._free_near(mid + (mid - b.world).limit_length(6.0))
+	h.world = from
+	h._place()
+	if kind != "scraper":
+		await M._wait(1.2)
+	if Bare.ON:
+		Bare.hears(M, b)
+	Bare.mark("begin")
+	var w := 0.0
+	while w < 40.0 and (b.waits or b.cine != null):
+		h.auto_dir = Vector2.ZERO
+		h.unhurt = true
+		if b.cine == null or b.cine.waiting:
+			var way: Vector2 = b.world - h.world
+			h.auto_dir = Iso.to_screen(way.x, way.y).normalized()
+		await M.get_tree().process_frame
+		w += M.get_process_delta_time()
+	h.auto_dir = Vector2.ZERO
+	h.unhurt = false
+	h.life = h.max_life
+	h.barrier = h.max_barrier
+	_on = true
+	M.get_tree().process_frame.connect(_marks_falls)
+	Bare.mark("fight")
+
+
+var _down := 0
+func _marks_falls() -> void:
+	var down: int = [_boss, _partner if _partner != null or kind != "scraper" else null].filter(func(m): return not is_instance_valid(m) or m.dead).size() - (0 if kind == "scraper" else 1)
+	if down > _down:
+		_down = down
+		Bare.mark("falls" if kind != "scraper" or down == 2 else "first falls")
+
+
+class _Late extends Node:
+	var touch
+	func _process(_dt: float) -> void:
+		touch.on = true
