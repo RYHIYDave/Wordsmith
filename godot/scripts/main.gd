@@ -3496,7 +3496,7 @@ func _build(where: String, arrive: String) -> void:
 	if where.begins_with("floor") and _hud != null and not _hud.floor_card.is_empty() and PortalRun.active(self):
 		PortalRun.arrive(self, _hud.floor_card)
 	# (XP_BY_LEVEL_SHOWN: the floor's hero level on its card, the endless level's too, by the depth loot counts it at: loot.gd)
-	if _hud != null and not _hud.floor_card.is_empty() and Loot.xp_by_level_shown():
+	if _hud != null and not _hud.floor_card.is_empty() and Loot.xp_by_level_shown() and not PortalRun.active(self):
 		_hud.floor_card["hero"] = str(Loot.XP_BY_LEVEL_SHOWN["line"]) % Loot.level_target(loot.power())
 	# (THE CHAINED RARE: floors 2 to 5 once words fall, and an endless level that is one of floors 1 to 5: chained_rare.gd)
 	chained_rare = null

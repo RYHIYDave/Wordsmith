@@ -457,7 +457,8 @@ func _go_out(dt: float) -> void:
 	if _went >= ALL:
 		return
 	if _went < 0.0:
-		_showing = true
+		# (THE PORTAL RUN: it dies with the Stoker, the floor's boss, and the hall is nobody's: he stays where he is, by what fell)
+		_showing = not main.PortalRun.active(main)
 		var far := hall.position
 		for c in [Vector2(hall.end.x, hall.position.y), Vector2(hall.position.x, hall.end.y), hall.end]:
 			if c.distance_to(_gate_at) > far.distance_to(_gate_at):

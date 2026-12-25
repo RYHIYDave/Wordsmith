@@ -11,8 +11,8 @@
 ##   DEALT AS HE COMES HOME (`home`), not as he walks up: an app closed and opened again does not deal anew.
 ##   ONE LEVEL HAS ONE BOSS (`one_boss`), the card's: the others who fought beside him on the way (SIDE) are not there, and nothing waits for
 ##     them: the Pinewood's hunt is none (its glade and its camp hold a crowd each: CROWDS), floor 2's gate and vault stand open (cell_row.gd), floor
-##     5's temple too, floor 3's furnace is out from the start. A card whose boss was one of them (THE GREAT FURNACE, the Stoker) makes him the
-##     floor's: its own boss is not there, and the fire bars the way to that hall for good (furnace.gd). Past 20 as well.
+##     5's temple too. A card whose boss was one of them (THE GREAT FURNACE, the Stoker) makes him the floor's: its own boss is not there, and his
+##     fire bars the way to that hall till he falls (furnace.gd). Past 20 as well.
 ##   AS STRONG AS ITS NUMBER, not as the floor it is laid as: `power`, `strength`, `suit`, and who asks loot.gd power(). Past 20 it is RUN's own:
 ##     10% harder a level, 3% past the twentieth step (main.gd endless_tough).
 ##   NO QUESTS (QUESTS; `--portalquests=1` has the one-floor quests back, told on arrival: quests_one_floor.gd): no line, no log, no mark, no thing

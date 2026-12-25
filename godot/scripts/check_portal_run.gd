@@ -248,7 +248,7 @@ func _reach(boss) -> String:
 			for i in d.get("way", []) + d.get("tiles", []):
 				open[int(i)] = true
 	var fire: Array = map.doors[int(map.furnace["gate"])]["tiles"].map(func(i): return int(i)) if map.furnace is Dictionary and int(map.furnace.get("gate", -1)) >= 0 else []
-	if M.furnace != null and M.furnace.for_good:
+	if M.furnace != null and M.furnace.his:
 		for i in fire:
 			open.erase(i)
 			if map.walk[i] != 0:
@@ -327,6 +327,19 @@ func _look() -> void:
 		await M._snap("%s/look_%s_%s.png" % [M._arg("shots"), card, k])
 		var cc = M._place.get_node_or_null("CampChest")
 		print("PORTALRUN    %s: he at %s, sent to %s%s" % [k, h.world, spots[k], "" if cc == null else "; the camp's chest at %s, %d and %d pictures" % [PR.chest_at, cc._shut.size(), cc._open.size()]])
+	if card == "furnace" and boss != null:
+		var C = load("res://scripts/check_one_run.gd").new()
+		C.M = M
+		C.h = h
+		await C._beat_boss()
+		for k in [0.5, 1.5, 2.0]:
+			await M._wait(k)
+			await M._snap("%s/look_%s_fallen_%.1f.png" % [M._arg("shots"), card, k])
+		h.world = M._free_near(spots["hall_gate"])
+		h._place()
+		M.sight.see_all()
+		await M._wait(1.0)
+		await M._snap("%s/look_%s_gate_after.png" % [M._arg("shots"), card])
 
 
 ## `--what=trip --deck=furnace,pinewood,pit,yard`: each a level from its boss's last blow to town: he falls by the hero's own blows, the way
@@ -360,6 +373,10 @@ func _trip() -> void:
 		for g in M._monsters.perils.get_children():
 			if g is Stoker.Gear:
 				gear += 1
+		if M.furnace != null:
+			await M._wait(3.5)
+			var gate: Dictionary = M.map.doors[int(M.map.furnace["gate"])]
+			_line(M.furnace.gone and gate["tiles"].all(func(i): return M.map.walk[int(i)] == 1), "the furnace out, and the wall of fire with it (%s)" % M.furnace.gone)
 		var home: bool = await C._walk_home()
 		_line(down and up and home and gear == 0 and PR.level(M) == lv + 1 and int(M.loot.cleared) == lv, "level %d, %s: its %d boss down (%s), the way home %.1f tiles from where he stood (%s), no gear (%d), home (%s, %s), next level %d, %s; cleared %d" % [
 			lv, card, had, down, way.distance_to(at), up, gear, home, M.place, PR.level(M), M.portal["card"], M.loot.cleared])

@@ -86,18 +86,16 @@ func _ready() -> void:
 	var held := ""
 	if main != null and main.loot != null:
 		held = str(main.loot.furnace)
-	# (THE PORTAL RUN, portal_run.gd: no errand here. The level with the Chained One: the furnace out from the start; the Stoker's own, the
-	# floor's boss: it burns, and bars the way to that hall, for good. No crank and no gear in either)
+	# (THE PORTAL RUN, portal_run.gd: no errand here: the Stoker is the floor's boss, and as long as he stands it burns, and bars the way to the
+	# hall that is not his. No crank and no gear)
 	if main != null and main.PortalRun.active(main):
 		_no_crank()
-		for_good = str(main.PortalRun.here(main)["boss"]) == "stoker"
-		if for_good:
-			if look != null:
-				look.show_variant("crank_set", 1.0)
-				_crank_away()
-			_bar(true)
-			return
-		held = "out"
+		his = true
+		if look != null:
+			look.show_variant("crank_set", 1.0)
+			_crank_away()
+		_bar(true)
+		return
 	if held == "gear":
 		step = "gear"
 		if look != null:
@@ -118,8 +116,37 @@ func _ready() -> void:
 		monsters.quest_item.connect(_taken)
 
 
-## (THE PORTAL RUN: the fire is no errand)
-var for_good := false
+## (THE PORTAL RUN: the fire is the Stoker's, the floor's boss, and goes out as he falls: AFTER seconds later, or at once where he lay already)
+var his := false
+var _he = null
+var _since := 0.0
+const AFTER := 0.9
+
+
+func _his(dt: float) -> void:
+	_bar(true)
+	_since += dt
+	if is_instance_valid(_he) and not _he.dead:
+		_since = 0.0
+		return
+	for m in monsters.list if _he == null and monsters != null else []:
+		if is_instance_valid(m) and m.kind == "stoker" and not m.dead:
+			_he = m
+			return
+	if _since < AFTER:
+		return
+	his = false
+	told = true
+	told_crank = true
+	step = "out"
+	# (no crank to turn first)
+	turned = TURN if _he != null else TURN + maxf(FURNACE_OUT, FIRE_OUT) + FIRE_GONE
+	if _he != null:
+		sfx.play("furnace_out")
+		_sounds.append([GATE_SOUND_AFTER, "gate_fire_out", GATE_SOUND_FAR])
+	if look != null:
+		look.clear_variant("crank_set")
+		look.show_variant("furnace", 0.0)
 
 
 ## The crank's picture taken out of the look's states (the wall behind it stays), or put away where the place is made solid.
@@ -178,8 +205,8 @@ func _taken(what: String, _at: Vector2) -> void:
 func _process(dt: float) -> void:
 	if map == null or hero == null:
 		return
-	if for_good:
-		_bar(true)
+	if his:
+		_his(dt)
 		return
 	_keeper_step()
 	# (what is heard of the crank, each at its moment)
