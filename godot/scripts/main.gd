@@ -6828,6 +6828,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_services.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	# (THE STRANGER'S CARDS PAGE AND THE BRAWLER'S NAME, by touch: check_friday_mends.gd)
+	if _arg("only") == "fridaymends":
+		await preload("res://scripts/check_friday_mends.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (THE VENDORS' NEW STOCK, loot.gd VENDOR_REFRESH: check_vendors.gd)
 	if _arg("only") == "vendors":
 		await preload("res://scripts/check_vendors.gd").new().run(self, hero, dir)
