@@ -579,7 +579,7 @@ static func told_at(p: Dictionary, r: Vector2) -> bool:
 
 ## HIS WAY WHILE HE IS NOT TO BE SEEN: a wet brush pulled over the floor in one go. `p.pts`: [where, when], a step apart (censor_fight.gd _trail). Full and shining where it begins, its
 ## breadth swells and shrinks, on the bends it splits into its strands, and the further he goes the fewer of them still have ink; it dries from the old end toward the new.
-const WAY_DRIES := 2.4
+const WAY_DRIES := 2.7
 const WAY_STEP := 0.17
 const STRANDS := 11
 static func _way(P, p: Dictionary, t: float) -> void:
@@ -610,10 +610,11 @@ static func _way(P, p: Dictionary, t: float) -> void:
 			bend = clampf(absf((q[i] - q[i - 2]).angle_to(q[i + 2] - q[i])) / 0.7, 0.0, 1.0)
 		var side := (f + f0).normalized().orthogonal()
 		var far := i * WAY_STEP
-		var w := 0.37 * (1.0 + 0.24 * sin(far * 1.7 + s) + 0.13 * sin(far * 4.3 + s * 2.0)) * (0.45 + 0.55 * New._e(-0.1, 0.45, far)) * (1.0 + 0.4 * bend)
-		w *= 0.5 + 0.5 * New._e(0.0, 0.7, (n - 1 - i) * WAY_STEP)
+		var w := 0.37 * (1.0 + 0.24 * sin(far * 1.7 + s) + 0.13 * sin(far * 4.3 + s * 2.0)) * (0.62 + 0.38 * New._e(-0.1, 0.4, far)) * (1.0 + 0.4 * bend)
+		w *= 0.62 + 0.38 * New._e(0.0, 0.6, (n - 1 - i) * WAY_STEP)
 		var old := (t - float(pts[i][1])) / WAY_DRIES
-		var ink := lerpf(1.4, 0.62, clampf(far / 7.0, 0.0, 1.0)) - 0.24 * bend - 1.2 * New._e(0.12, 1.0, old)
+		# (where he is now it is wet for a moment, however far he has come: there one strikes at him)
+		var ink := lerpf(1.4, 0.72, clampf(far / 8.0, 0.0, 1.0)) + 0.4 * (1.0 - New._e(0.06, 0.24, old)) - 0.2 * bend - 1.25 * New._e(0.16, 1.0, old)
 		var now: Array = []
 		for j in STRANDS:
 			var m := (j + 0.5) / STRANDS * 2.0 - 1.0
@@ -622,8 +623,10 @@ static func _way(P, p: Dictionary, t: float) -> void:
 			var e := x - floorf(x)
 			var need := lerpf(_h(int(floorf(x)), s + 71), _h(int(floorf(x)) + 1, s + 71), e * e * (3.0 - 2.0 * e)) * 0.86 + 0.14 * absf(m)
 			var has := clampf((ink - need) * 4.0, 0.0, 1.0)
+			# (its end is no edge: each strand leaves off where it will)
+			has *= clampf(((n - 1 - i) * WAY_STEP - 0.6 * _h(j, s + 75)) * 3.5, 0.0, 1.0)
 			var at := q[i] + side * (m * w + 0.02 * sin(far * 3.1 + j * 1.9))
-			now.append([at, side * (w / STRANDS) * lerpf(1.45, 1.1, New._e(0.3, 3.0, far)) * (0.25 + 0.75 * has) * (1.0 - 0.35 * bend), has])
+			now.append([at, side * (w / STRANDS) * maxf(lerpf(1.45, 1.1, New._e(0.3, 3.0, far)), 1.35 - 2.0 * old) * (0.25 + 0.75 * has) * (1.0 - 0.35 * bend), has])
 		if i > 0:
 			var col := New.DEEP.lerp(Color("#1b2238"), New._e(0.35, 0.95, old))
 			for j in STRANDS:
