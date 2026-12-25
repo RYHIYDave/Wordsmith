@@ -28,7 +28,7 @@ const EMBER: Array[Color] = [Color("#be2412"), Color("#f0541a"), Color("#ff9c36"
 const SOUND := {
 	"tap": ["ph_tap", 0.0, 1.0], "rap": ["ph_rap", 0.0, 1.0], "club": ["ph_redarm", 0.0, 1.0], "fill": ["ph_fills", 0.0, 1.0], "push": ["ph_pushed", 0.0, 1.0], "wrong": ["ph_wrong", -11.0, 0.8],
 	"lens": ["ph_lens", 0.0, 1.0], "found": ["ph_found", -11.0, 0.8], "dart": ["ph_dart", 0.0, 1.0], "nip": ["ph_peck", 0.0, 1.0], "jar": ["ph_jar", -11.0, 0.8], "fling": ["swing", -5.0, 0.7],
-	"wheels": ["ph_bedwheels", 0.0, 1.0], "run": ["ph_bedruns", 0.0, 1.0], "caught": ["stagger_hit", -5.0, 0.8], "bump": ["slam", -8.0, 0.8], "cut": ["ph_operation", 0.0, 1.0], "off": ["roll_tumble", -4.0, 1.0],
+	"wheels": ["ph_bedwheels", 0.0, 1.0], "run": ["ph_bedruns", 0.0, 1.0], "caught": ["stagger_hit", -5.0, 0.8], "bump": ["slam", -8.0, 0.8], "wall": ["ph_bedwall", 0.0, 1.0], "cut": ["ph_operation", 0.0, 1.0], "off": ["roll_tumble", -4.0, 1.0],
 	"latch": ["ph_latch", -12.0, 1.0], "tread": ["ph_tread", -14.0, 1.3], "fed": ["ph_fed", -14.0, 0.7], "strap": ["ph_strap", -9.0, 0.9], "wake": ["ph_wake", -8.0, 1.0],
 	"dark": ["ph_dark", -10.0, 0.8], "hiss": ["ph_hiss", -9.0, 0.8], "held": ["ph_held", -13.0, 0.7], "bedded": ["ph_fallsin", 0.0, 1.0], "sheet": ["ph_sheet", -13.0, 0.6], "out": ["ph_out", -11.0, 0.6]}
 ## (two takes, always in turn)
@@ -393,6 +393,8 @@ func _lamp_goes(dt: float) -> void:
 		quick = 5.5
 	lamp.works = work
 	lamp.position = lamp.position.move_toward(to(at), dt * 60.0 * quick)
+	# (however far below him on the screen the hero draws it: it hangs over what he says, never before it)
+	lamp.up = move_toward(lamp.up, maxf(_high, lamp.position.y - m.position.y + 205.0), dt * 190.0)
 
 
 func darken() -> void:
@@ -1578,10 +1580,10 @@ func _grooves(n, S: Dictionary, over: float, from: Vector2, f: Vector2, tip: flo
 			var b: Vector2 = P[j][0] + Vector2(0, 1.2)
 			var z: int = P[j][1]
 			var near := exp(-float(P[j][2]) * 1.4) * (1.0 - last)
-			var on0: float = clampf(0.35 + 0.8 * _h(z - 1, w, 66) + near, 0.0, 1.0) * over
-			var on1: float = clampf(0.35 + 0.8 * _h(z, w, 66) + near, 0.0, 1.0) * over
-			var w0: float = (2.2 + 2.6 * _h(z - 1, w, 67)) * (0.65 + 0.35 * k) + 2.4 * near
-			var w1: float = (2.2 + 2.6 * _h(z, w, 67)) * (0.65 + 0.35 * k) + 2.4 * near
+			var on0: float = clampf(0.35 + 0.8 * _h(z - 1, w, 66) + near + 0.4 * last, 0.0, 1.0) * over
+			var on1: float = clampf(0.35 + 0.8 * _h(z, w, 66) + near + 0.4 * last, 0.0, 1.0) * over
+			var w0: float = (2.2 + 2.6 * _h(z - 1, w, 67)) * (0.65 + 0.35 * k + 0.5 * last) + 2.4 * near
+			var w1: float = (2.2 + 2.6 * _h(z, w, 67)) * (0.65 + 0.35 * k + 0.5 * last) + 2.4 * near
 			n._stroke(a, b, w0, Color(rim, on0), w1, Color(rim, on1))
 			n._stroke(a, b, w0 * 0.42, Color(hot, on0), w1 * 0.42, Color(hot, on1))
 		# (and what it tears up along both sides: long slivers of these boards, thrown the way it will go, no two alike)

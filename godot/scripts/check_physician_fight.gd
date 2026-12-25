@@ -91,14 +91,15 @@ func _snap(name: String) -> void:
 		print("PAGE %s him %s hero %s zoom %.2f" % [name, T * boss.position if is_instance_valid(boss) else Vector2.ZERO, T * h.position, T.get_scale().x])
 		# (a sign: with neither of them in the picture; and how much of what will be struck lies under boards that are at it)
 		if name.begins_with("sign_"):
-			boss._sprite.visibility_layer = 0
-			h._sprite.visibility_layer = 0
+			var off: Array = [boss._sprite, h._sprite, h.get("_tails_back"), h.get("_tails_front")].filter(func(c): return c != null)
+			for c in off:
+				c.visibility_layer = 0
 			await RenderingServer.frame_post_draw
 			_share(name)
 			await RenderingServer.frame_post_draw
 			M.get_viewport().get_texture().get_image().save_png("%s/%s_bare.png" % [dir, name])
-			boss._sprite.visibility_layer = 1
-			h._sprite.visibility_layer = 1
+			for c in off:
+				c.visibility_layer = 1
 			return
 		for q in [[boss, "him"], [h, "hero"]]:
 			if not is_instance_valid(q[0]):
@@ -386,7 +387,7 @@ func _page() -> void:
 	if asked.call("rap"):
 		_fresh()
 		await _still(0.4, R * 3.5)
-		await _staged(0, R * 3.5, [[0.4, "sign_rap"], [0.7, "rap_up"], [0.9, "sign_rap2"], [1.0, "rap_hit"], [1.06, "rap_down"], [1.2, "rap_down2"]])
+		await _staged(0, R * 3.5, [[0.4, "sign_rap"], [0.7, "rap_up"], [0.85, "sign_rap2"], [1.0, "rap_hit"], [1.06, "rap_down"], [1.2, "rap_down2"]])
 	if asked.call("lens"):
 		# (the hero to his left, the ward's row behind the hero)
 		_fresh()
@@ -404,7 +405,7 @@ func _page() -> void:
 			await _staged(2, -R * 2.6, [[0.95, "red_fills"], [1.5, "red"]])
 		_dosed("red")
 		await _still(0.9, R * 3.3)
-		await _staged(1, R * 3.3, [[0.3, "sign_club"], [0.5, "club_up"], [0.66, "sign_club2"], [0.79, "club_down"], [0.95, "club_down2"]])
+		await _staged(1, R * 3.3, [[0.3, "sign_club"], [0.5, "club_up"], [0.62, "sign_club2"], [0.79, "club_down"], [0.95, "club_down2"]])
 	if asked.call("green"):
 		_fresh()
 		_dosed("green")
@@ -450,7 +451,18 @@ func _page() -> void:
 		hall.darken()
 		await _still(1.9, R * 3.4)
 	if asked.call("leeches"):
-		await _still(0.5, R * 3.4)
+		# (thrown at one who keeps his distance: where that one stands)
+		await _still(0.6, R * 6.4)
+		await _staged(4, R * 6.4, [[0.95, "sign_leeches"]])
+		await _still(0.12)
+		await _snap("sign_leeches2")
+		for q in hall._leeches:
+			q["n"].queue_free()
+		hall._leeches = []
+		if M._arg("signs") == "1":
+			return
+		_fresh()
+		await _still(0.9, R * 3.4)
 		await _staged(4, R * 3.4, [[0.6, "jar"], [0.92, "leeches_fly"]])
 		await _still(0.6, R * 4.9)
 		# (they have drunk, and are let go one after another, as they are in the fight: full, all on the way to him)
@@ -648,9 +660,20 @@ func _play(_dt: float) -> void:
 			if _raps % 3 != 2 and t > 0.3 and t < 1.0:
 				return
 		"club":
-			if t < 0.8:
-				_go(off)
+			# (under the arm with a roll, round behind him; and at his back while it is still down)
+			var back: Vector2 = boss.world - boss.face * 1.25 + boss.face.orthogonal() * 0.5 * _side
+			if t < 0.8 and t > 0.34 and _roll_in <= 0.0:
+				h.auto_roll = h.world + (back - h.world).normalized() * 2.6
+				_roll_in = 1.5
 				return
+			if t < 0.34:
+				return
+			if off.normalized().dot(boss.face) < 0.2 or t >= 0.8:
+				if off.length() < 1.6 or _to(back, 0.4):
+					_hit_him()
+				return
+			_to(back, 0.3)
+			return
 		"lens":
 			if t < 1.5 or off.length() < 1.7:
 				if off.length() > 3.0:
@@ -699,9 +722,6 @@ func _play(_dt: float) -> void:
 	if not boss.mgr.clear(spot.x, spot.y, 0.3):
 		_side = -_side
 		spot = boss.world + across * _side * 1.4
-	if r.dose == "red" and a == null and off.length() < 2.4 and boss._cd <= 0.1:
-		_go(off)
-		return
 	if _to(spot, 0.4) or off.length() < 1.55:
 		_hit_him()
 
@@ -717,6 +737,8 @@ var _brought := {}
 var _out_pic := 0.0
 var _way := Vector2.ZERO
 var _way_t := 0.0
+var _shoot_t := 0.0
+var _dists: Array = []
 
 ## Whether he can get from `a` the way `w` for `far` tiles.
 func _goes(a: Vector2, w: Vector2, far: float) -> float:
@@ -726,11 +748,32 @@ func _goes(a: Vector2, w: Vector2, far: float) -> float:
 	return d - 0.4
 
 
+## Whether `a` is in the theatre with him (from outside its door nothing reaches him: monsters.gd shut_in).
+func _inside(a: Vector2) -> bool:
+	for e in boss.mgr._shut_doors():
+		if not (e[1] as Dictionary).is_empty() and preload("res://scripts/floor_map.gd").in_room(e[1], boss.world) and not preload("res://scripts/floor_map.gd").in_room(e[1], a):
+			return false
+	return true
+
+
+## Whether what he lets fly at `a` gets to the boss: no table and no stand between.
+func _line(a: Vector2) -> bool:
+	if not _inside(a):
+		return false
+	var n := int(a.distance_to(boss.world) / 0.25)
+	for i in range(1, n - 1):
+		var p := a.lerp(boss.world, float(i) / n)
+		if not h.shot_clear(p.x, p.y):
+			return false
+	return true
+
+
 ## Six to eight tiles from him: he stands and shoots while there is room, goes as he comes, round the hall and never into a corner; what is marked he leaves a third of a second
 ## after it shows, at a run or with his roll; he never walks in.
 func _far(dt: float) -> void:
 	h.auto_dir = Vector2.ZERO
 	h.auto_attack = false
+	h.auto_whirl = false
 	var r = boss.h2
 	var hall = r.hall
 	if hall == null or not h.alive:
@@ -745,6 +788,7 @@ func _far(dt: float) -> void:
 		_tell = {"id": id, "d": d}
 		_tell_t = 0.0
 	_tell_t += dt
+	_dists.append(d)
 	# (walked after, and nothing comes of it)
 	if r.act == null and r.dose != "green" and d > 3.0:
 		_vain += dt
@@ -780,28 +824,44 @@ func _far(dt: float) -> void:
 	elif seen and id == "lens" and float(r.act["t"]) < 2.4:
 		side = off.orthogonal().normalized() * _side
 	if side != Vector2.ZERO:
+		# (and further off, if he is nearer than he likes)
+		if d < 6.4 and id == "lens":
+			side = (side + off.normalized() * 0.8).normalized()
+		if _goes(h.world, side, 1.2) < 0.8:
+			side = -side if id != "lens" else (-off.orthogonal().normalized() * _side)
 		h.auto_dir = Iso.to_screen(side.x, side.y).normalized()
 		return
 	_way_t -= dt
-	if d < 5.6 or (_way_t > 0.0 and d < 7.2):
+	# (once he stands he shoots, three or four in a row; he does not begin one to run from it)
+	_shoot_t -= dt
+	var open := _line(h.world)
+	if _shoot_t > 0.0 and d > 5.6 and open:
+		_hit_him()
+		return
+	# (on all fours he is where the hero stood, and gone again: out of his lane there is time for an arrow)
+	if r.dose == "green" and open and d > 1.3 and r._dart.is_empty() and r._still < float(F.DART["crouch"]) * 0.7:
+		_hit_him()
+		return
+	if d < 6.2 or not open or (_way_t > 0.0 and d < 7.7):
 		if _way_t <= 0.0:
 			var most := -INF
 			for k in 16:
 				var w := Vector2.from_angle(k * TAU / 16.0)
 				var to_: Vector2 = h.world + w * 2.5
-				var good := _goes(h.world, w, 3.0) * 1.2 + (to_.distance_to(boss.world) - d) * 1.3 - 0.35 * maxf(0.0, to_.distance_to(hall.home) - 5.5)
+				var good := _goes(h.world, w, 3.0) * 1.2 + minf(2.0, to_.distance_to(boss.world) - d) * (2.2 if d < 7.4 else -0.4) - 0.35 * maxf(0.0, to_.distance_to(hall.home) - 7.5) + (2.2 if _line(to_) else 0.0)
 				if good > most:
 					most = good
 					_way = w
-			_way_t = 0.5
+			_way_t = 0.6
 		h.auto_dir = Iso.to_screen(_way.x, _way.y).normalized()
 		if d < 2.4 and _roll_in <= 0.0:
 			h.auto_roll = h.world + _way * 2.4
 			_roll_in = 1.6
 		return
 	if d > 8.2:
-		_to(boss.world + off.normalized() * 7.0, 0.3)
+		_to(boss.world + off.normalized() * 7.2, 0.3)
 		return
+	_shoot_t = 1.1
 	_hit_him()
 
 
@@ -811,10 +871,16 @@ func _film() -> void:
 	M.loot.taught = true
 	Bare.plain(h, Array(M._arg("words").split(",", false)), [], Array(M._arg("behind").split(",", false)))
 	Bare.wordless(M)
+	# (and without what a word of the floor's had already laid round him: its shield)
+	print("PHFIGHT a shield of %d taken off him" % boss.shield)
+	boss.shield = 0.0
 	if M._touch != null:
 		M._touch.on = false
 		M._touch.set_process(false)
-	h.world = M._free_near(boss.world + Vector2(1, -1).normalized() * 7.6 + Vector2(1, 1).normalized() * 1.2)
+	for far in [7.6, 6.8, 6.0, 5.2]:
+		h.world = M._free_near(boss.world + Vector2(1, -1).normalized() * far + Vector2(1, 1).normalized() * 1.2)
+		if _inside(h.world):
+			break
 	h._place()
 	h._turn((boss.world - h.world).normalized())
 	await M._wait(1.2)
@@ -913,13 +979,17 @@ func _fight() -> void:
 		else:
 			_play(dt)
 		if M._arg("trace") != "" and int(t * 30.0) % 20 == 0:
-			print("PHFIGHT trace %.1f: %.2f off, act '%s', attack %s, dir %s, uses %s, his life %d, waits %s" % [t, h.world.distance_to(boss.world), h._act, h.auto_attack, h.auto_dir, h.uses, boss.life, boss.waits])
+			print("PHFIGHT trace %.1f: at %s in %s, %.2f off, act '%s', attack %s, dir %s, uses %s, his life %d, waits %s" % [t, h.world, _inside(h.world), h.world.distance_to(boss.world), h._act, h.auto_attack, h.auto_dir, h.uses, boss.life, boss.waits])
 	print("PHFIGHT T %6.1f END %s; tally %s; flasks %d; least %d%%; his pictures held at most %.1f MB; longest frame %.0f ms" % [t, "HE IS DEAD" if boss.dead else "time", JSON.stringify(boss.h2.tally), flasks, roundi(100 * low), held / 1e6, slow])
 	print("PHFIGHT FRAMES WITH A BUTTON FOR A POINT: %d" % _buttons)
-	print("PHFIGHT DEAD AT %d" % Engine.get_process_frames())
+	print("PHFIGHT DEAD AT %d; the hero's moves %s" % [Engine.get_process_frames(), h.uses])
 	if M._arg("hand") == "far":
+		_dists.sort()
+		if not _dists.is_empty():
+			print("PHFIGHT FAR: tiles off, a tenth of the time under %.1f, half under %.1f, nine tenths under %.1f" % [_dists[_dists.size() / 10], _dists[_dists.size() / 2], _dists[_dists.size() * 9 / 10]])
 		print("PHFIGHT FAR: longest after the hero in vain %.1f s; out of the picture %.1f s; nearer by each (tiles, all together) %s" % [_vain_most, _out_pic, JSON.stringify(_brought)])
 	h.auto_attack = false
+	h.auto_whirl = false
 	if M._arg("asfilm") == "1":
 		Bare.mark("falls")
 	var u := 0.0

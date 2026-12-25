@@ -11,7 +11,7 @@
 ##   5 THE BED ON WHEELS: heard first; then straight down the ward behind it. Caught, the hero lies in it and is wheeled to the lamp: a swipe rolls him
 ##     off; else he is operated on. Off in time, the Physician works on over an empty bed, his back open.
 ##   6 HIS END: he hauls off for the last one and it does not come down: those cut loose are holding it. They put him to bed. There is nobody under the sheet.
-## No great move of his twice within 14 s (the lens 20). Every reach is told from the way he truly faces (he is painted from all eight sides).
+## No great move of his twice within 14 s (the lens 15). Every reach is told from the way he truly faces (he is painted from all eight sides).
 extends "res://scripts/act1/act1.gd"
 
 const Fight := preload("res://scripts/physician_fight.gd")
@@ -44,7 +44,7 @@ const ACTS := [
 	{"id": "physician:rap", "clip": "rap", "long": 1.6, "hit": 1.0, "dmg": 0.44, "cooldown": 0.0, "first": 0.0, "after": 0.22, "near": 0.0, "far": 2.5},
 	{"id": "physician:club", "clip": "clubhit", "long": 1.35, "hit": 0.75, "dmg": 0.78, "cooldown": 0.0, "first": 0.0, "after": 0.2, "near": 0.0, "far": 2.6, "forced": true},
 	{"id": "physician:needle", "clip": "needle", "long": 2.1, "hit": 1.62, "dmg": 0.0, "cooldown": 14.0, "first": 7.0, "after": 0.05, "near": 0.0, "far": 14.0, "great": true},
-	{"id": "physician:lens", "clip": "lens", "long": 22.0 / 12.0 + 1.2, "hit": 0.45, "dmg": 0.0, "cooldown": 20.0, "first": 3.0, "after": 0.25, "near": 0.0, "far": 14.0, "great": true,
+	{"id": "physician:lens", "clip": "lens", "long": 22.0 / 12.0 + 1.2, "hit": 0.45, "dmg": 0.0, "cooldown": 15.0, "first": 3.0, "after": 0.25, "near": 0.0, "far": 14.0, "great": true,
 		"loop": {"at": 0.5, "span": 1.0, "extra": 1.2}},
 	{"id": "physician:leeches", "clip": "fling", "long": 1.2, "hit": 0.66, "dmg": 0.0, "cooldown": 16.0, "first": 4.0, "after": 0.25, "near": 0.0, "far": 10.0, "great": true},
 	{"id": "physician:bed", "clip": "push", "long": 1.0e9, "hit": 1.0e9, "dmg": 1.8, "cooldown": 16.0, "first": 0.5, "after": 0.3, "near": 0.0, "far": 14.0, "great": true},
@@ -255,12 +255,12 @@ func can(m, a: Dictionary, dist: float, _los: bool) -> bool:
 	if not a.get("great", false):
 		return true
 	# (his everyday blow twice between two great ones; one who keeps off is not waited for long)
-	if _raps < 2 and _since < (3.2 if dist > 3.0 else 7.0):
+	if _raps < 2 and _since < (2.4 if dist > 3.0 else 7.0):
 		return false
 	match str(a["id"]):
 		"physician:leeches":
 			# (and from the first on, at whoever keeps his distance: his jar reaches them where his beak does not)
-			return (half or dist > FAR_OFF) and hall != null and _healed < float(LEECH["most"]) * m.max_life
+			return hall != null and (dist > FAR_OFF or (half and _healed < float(LEECH["most"]) * m.max_life))
 		"physician:bed":
 			return half and hall != null
 	return true
@@ -277,7 +277,9 @@ func _pick(m, A: Array, dist: float, los: bool) -> int:
 	var most := -INF
 	for i in A.size():
 		var a: Dictionary = A[i]
-		if a.get("forced", false) or cds[i] > 0.0 or not los or dist > float(a["far"]) or not can(m, a, dist, los):
+		# (his jar goes over whatever stands between, and for his needle he has to see nobody)
+		var blind: bool = not los and not str(a["id"]) in ["physician:leeches", "physician:needle"]
+		if a.get("forced", false) or cds[i] > 0.0 or blind or dist > float(a["far"]) or not can(m, a, dist, los):
 			continue
 		var w: float = -float(cds[i]) + 100.0 if a.get("great", false) else 0.0
 		if _owed and str(a["id"]) == "physician:needle":
@@ -526,7 +528,8 @@ func _bed(m, dt: float, hero) -> void:
 			if float(act["run"]) >= float(BED["far"]) or m.world.distance_to(was) < stp * 0.35 or not m.mgr.clear(ahead.x, ahead.y, 0.2, false):
 				_phase("miss")
 				hero.kick(3.0)
-				Hall.snd(m, "bump")
+				# (into something, or only out of breath)
+				Hall.snd(m, "bump" if m.mgr.clear(ahead.x, ahead.y, 0.2, false) else "wall")
 		"carry":
 			var spot: Vector2 = act["to"]
 			var c2: Vector2 = m.world + m.face * float(BED["off"])
