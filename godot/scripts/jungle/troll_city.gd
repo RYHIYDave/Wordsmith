@@ -13,7 +13,7 @@ const FILES := "trollcity"
 static var ON := false
 
 ## [where it lands (dots from the middle), how wide there, how long, how strong]
-const SHAFTS := [[Vector2(-140, -186), 84.0, 640.0, 0.36], [Vector2(190, -196), 56.0, 640.0, 0.28], [Vector2(420, -110), 96.0, 660.0, 0.34], [Vector2(-490, 100), 92.0, 700.0, 0.32]]
+const SHAFTS := [[Vector2(-140, -186), 84.0, 640.0, 0.36], [Vector2(190, -196), 56.0, 640.0, 0.28], [Vector2(420, -110), 96.0, 660.0, 0.34], [Vector2(-590, 176), 92.0, 720.0, 0.32]]
 ## A shaft as the logging camp paints them (jungle_camp.ts shafts): bars of light side by side, dark between them, in the picture's own dots; it frays out over the ground, no edge anywhere.
 const SHAFT := """
 shader_type canvas_item;

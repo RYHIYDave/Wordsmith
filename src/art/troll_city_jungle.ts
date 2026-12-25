@@ -36,7 +36,7 @@ const GIANTS: [number, number, number, number][] = [
   [-322, -262, 56, 0], [330, -266, 58, 0], [-548, -168, 80, 0], [560, -160, 84, 0], [-760, 30, 94, 0], [775, 50, 96, 0], [-1010, 150, 96, 0], [1030, 170, 98, 0], [-900, 400, 104, 0], [930, 420, 106, 0], [-1210, 360, 90, 0], [1220, 380, 90, 0],
 ];
 /** THE HOST OF THE FIG: it stands on the great head, and its roots hang over it (troll_city_things.ts). */
-const HOST: [number, number, number, number] = [-22, -300, 40, 0];
+const HOST: [number, number, number, number] = [-26, -334, 40, 0];
 
 /** A SHRUB WITH HIS LEAVES: the same tufts, the same clumps, the same gold, orange and red as lie on his back (chief_anew_things.ts hillSolid), on a low dome over a few woody stems. */
 export function shrub(seed: number, wide: number, high: number): { d: Uint8ClampedArray | Uint8Array; w: number; h: number; ax: number; ay: number } {

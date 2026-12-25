@@ -7,9 +7,11 @@
 //   WHAT HIDES NO GROUND lies in the ground's picture, however tall; what he can break or tear out is a piece of its own (`movers`).
 import * as A from './solid/world';
 import type { Layout, RGB, Skin, Stuff } from './solid/world';
-import { h2, noise } from './solid/shapes';
 import type { Laid, Mover } from './king_tomb';
 import { OX, OY, PH, PW, SHRUBS, STREET, open } from './troll_city_jungle';
+import { h2 } from './solid/shapes';
+import { GH, GW, GX, GY, paintGround } from './troll_city_ground';
+import type { Ground } from './troll_city_ground';
 import * as T from './troll_city_things';
 import type { Put } from './troll_city_things';
 
@@ -19,7 +21,7 @@ const R9 = (q: string): RGB[] => q.split(' ').map((h) => [0, 2, 4].map((k) => pa
 const nine = (q: string): RGB[] => { const c = R9(q); return Array.from({ length: 9 }, (_, i) => { const t = (i * 6) / 8, a = Math.floor(t), b = mn(6, a + 1); return [0, 1, 2].map((k) => Math.round(c[a][k] + (c[b][k] - c[a][k]) * (t - a))) as RGB; }); };
 const RAMPS: RGB[][] = [];
 RAMPS[GRASS] = R9('18262c 26382e 3a5034 546a3a 6e843e 869848 9cac54 b4c068 d6d892');
-RAMPS[EARTH] = R9('2a1e28 3c2a2c 52382e 6a4a34 80603c 947646 a88c54 c0a870 dccc98');
+RAMPS[EARTH] = R9('2a1c26 3e2a2c 56382e 6e4832 865c3a 9a6e44 b08654 c8a472 e2c69c');
 RAMPS[PAVE] = R9('2a2c38 3c404a 545a5e 70766e 8a8e7c a2a48a b8b89a cecab0 e6e0ca');
 RAMPS[STONE] = R9('1e2036 2c3048 42485c 5c646e 767e7e 90968c a8aa98 c0beaa dcd6c4');
 RAMPS[MOSS] = R9('12222a 1a322e 284832 3c6034 547a36 70943a 90ae42 b4c654 dade7e');
@@ -43,7 +45,7 @@ export const ownColours = (): RGB[] => RAMPS.flat();
 export const leafColours = (): RGB[] => ownColours().slice(STRAW * 9, STRAW * 9 + 27);
 
 /** The hall's name as the corner of the screen has it. */
-export const NAME = 'The Rooted City';
+export const NAME = 'The Broken Tusk';
 /** The middle of the clearing, where his fire burns (tiles of its map); how wide the map is. */
 export const MID = 46, WIDE = 88;
 /** A place told in the picture's dots from the middle, as tiles. */
@@ -67,16 +69,17 @@ function standing(): Stood {
   P(-34, -262, (x, y) => { const h = T.head(x, y, -0.16, 1.04, 0.1, 0.03, 0.24, 11, 1); still.push(...h.puts); hold(x, y, 2.0); });
   P(-408, 134, (x, y) => { const h = T.head(x, y, 0.55, 0.46, 1.1, -0.3, 0.3, 23, 0.8, { broken: -1, crack: -1, horns: false, lids: -0.12 }); still.push(...stands(h.puts)); hold(x, y, 0.9); });
   P(448, 78, (x, y) => { const h = T.head(x, y, -0.6, 0.45, 1.45, 0.36, 0.26, 31, 0.8, { broken: 1, crack: 1, horns: false, ears: 0, lids: -0.2 }); still.push(...stands(h.puts)); hold(x, y, 0.85); });
-  // what else is left of the city: a gateway behind on the left, a wall on the right, columns, drums, blocks
-  P(-418, -196, (x, y) => still.push(T.gateway(x, y, -Math.PI / 4 + 0.16, 41, [1.5, 2.4], 2.7)));
+  // (its broken tusk, as it fell: before it, in the grass)
+  P(-150, -146, (x, y) => { still.push(T.fallenTusk(x, y, Math.PI - 0.62, 3)); for (const u of [-0.8, 0, 0.8]) hold(x + Math.cos(Math.PI - 0.62) * u, y + Math.sin(Math.PI - 0.62) * u, 0.42); });
+  // what else is left of the city: a gateway behind on the right, columns, drums, blocks
   P(396, -186, (x, y) => still.push(T.gateway(x, y, -Math.PI / 4 - 0.2, 57, [2.2, 1.6], 2.5)));
   for (const [sx, sy, r, h, s] of [[-158, -210, 0.44, 2.7, 3], [96, -236, 0.42, 1.7, 4], [324, -150, 0.46, 3.2, 5], [-222, -186, 0.44, 1.1, 6], [470, -40, 0.42, 1.5, 8], [-262, 192, 0.4, 0.5, 9], [276, 184, 0.4, 0.42, 10], [-58, 236, 0.42, 0.62, 12], [-150, 226, 0.4, 0.44, 13]] as const) P(sx, sy, (x, y) => { still.push(T.column(x, y, r, h, s, sy > 0)); hold(x, y, r * 0.9); });
   for (const [sx, sy, t, n, s] of [[372, 132, 2.4, 3, 22], [44, -218, 0.9, 1, 23], [-316, 152, 0.3, 2, 21]] as const) P(sx, sy, (x, y) => { still.push(T.drums(x, y, t, 0.38, n, s, sy > 0)); for (let i = 0; i < n; i++) hold(x + Math.cos(t) * (i - (n - 1) / 2) * 0.74, y + Math.sin(t) * (i - (n - 1) / 2) * 0.74, 0.36); });
   for (const [sx, sy, k, s] of [[-112, -206, 1, 31], [46, -200, 0.7, 32], [470, 118, 1, 34], [372, -146, 0.9, 36], [150, 232, 0.9, 37], [-520, 236, 1.1, 38], [-300, -168, 0.9, 39]] as const) P(sx, sy, (x, y) => still.push(T.rubble(x, y, k, s)));
-  // HIS CAMP, on the side of the street: two huts, a hide, bones; the fire in the middle
-  P(-424, -66, (x, y) => { still.push(...T.hut(x, y, 0.12, 51, 1.0)); hold(x, y, 1.45); });
-  P(-494, 38, (x, y) => { still.push(...T.hut(x, y, -0.22, 52, 0.94)); hold(x, y, 1.4); });
-  P(-344, -104, (x, y) => still.push(...T.hideRack(x, y, -Math.PI / 4 + 0.2, 62)));
+  // HIS CAMP, on the side of the street: the great lair and a lesser one, a hide, bones; the fire in the middle
+  P(-416, -84, (x, y) => { still.push(...T.lair(x, y, 0.42, 5, 1.3, 3.3, 2.9, true)); hold(x - 1.0, y - 0.5, 1.7); });
+  P(-500, 62, (x, y) => { still.push(...T.lair(x, y, 0.2, 9, 1.25, 2.05, 2.3, false)); hold(x - 0.8, y - 0.2, 1.5); });
+  P(-330, -128, (x, y) => still.push(...T.hideRack(x, y, -Math.PI / 4 + 0.2, 62)));
   P(-384, 56, (x, y) => still.push(...T.boneHeap(x, y, 61)));
   for (const [sx, sy, s] of [[-128, 40, 71], [196, -52, 72], [262, 104, 73], [-70, -118, 74]] as const) P(sx, sy, (x, y) => still.push(T.bones(x, y, s)));
   still.push(...T.hearth(MID, MID));
@@ -101,43 +104,13 @@ export function cityMap(): { w: number; h: number; tiles: number[]; walk: number
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------- the ground
-/** Where he goes about: from the street to the fire, from there to the head's foot, to and fro along his things. */
-const WAYS: number[][][] = [[[0.4, 21], [0.3, 12], [-0.2, 7.0], [0.9, 3.4]], [[2.3, -2.2], [0.4, -4.6], [-1.6, -6.8]], [[3.2, -3.4], [5.2, -4.8]], [[-5.2, 4.2], [-3.4, 4.6]]];
-const off = (x: number, y: number): number => { let d = 9; for (const L of WAYS) for (let i = 1; i < L.length; i++) { const [ax, ay] = L[i - 1], ux = L[i][0] - ax, uy = L[i][1] - ay, t = mn(1, mx(0, ((x - ax) * ux + (y - ay) * uy) / (ux * ux + uy * uy))); d = mn(d, hy(x - ax - ux * t, y - ay - uy * t)); } return d; };
-/** How near a place is to a shrub, or to where he lies: their leaves lie there. */
-const underLeaf = (sx: number, sy: number): number => { let b = 0; for (const [x, y] of SHRUBS) b = mx(b, 1 - hy(sx - x, (sy - y - 26) * 1.7) / 150); return mx(b, 1.05 - hy(sx - 104, (sy + 130) * 1.8) / 170); };
+/** (painted once, troll_city_ground.ts) */
+let painted: Ground | null = null;
 function floorSkin(px: number, py: number): void {
-  const x = px - MID, y = py - MID, o = open(x, y), r = hy(x, y), sx = (x - y) * 32, sy = (x + y) * 16;
-  const n1 = noise(px * 0.24, py * 0.24, 25), n2 = noise(px * 0.7, py * 0.7, 26), n3 = noise(px * 1.9, py * 1.9, 38), rag = (n2 - 0.5) * 0.9 + (n3 - 0.5) * 0.45;
-  S.m = GRASS;
-  // THE LEAVES THAT HAVE FALLEN: his and the shrubs'
-  { const cx = Math.floor(sx / 13), cy = Math.floor(sy / 8), q = h2(cx, cy, 91), near = underLeaf(sx, sy); if (o > 0 && q > 0.993 - 0.2 * near * near - 0.012 * mx(0, near)) { const u = sx - cx * 13 - 3 - 6 * h2(cx, cy, 92), v = sy - cy * 8 - 2 - 3 * h2(cx, cy, 93), way = h2(cx, cy, 94) > 0.5 ? 1 : -1, a = u * 0.8 + v * way * 1.1, b = v * 0.9 - u * way * 0.55; if (hy(a / 3.6, b / 1.7) < 1) { const c = h2(cx, cy, 95); S.m = c > 0.62 ? STRAW : c > 0.24 ? FLAME : CRIMSON; S.v = b < -0.2 ? 0.7 : -0.5; return; } } }
-  // (the fire's light on the ground, in three torn steps)
-  const hot = r + (noise(px * 0.9, py * 0.9, 41) - 0.5) * 1.0 + (noise(px * 3.1, py * 3.1, 44) - 0.5) * 0.35;
-  if (hot < 2.3) { S.m = EMBER; S.v = hot < 1.1 ? -0.3 : hot < 1.7 ? -1.3 : -2.3; return; }
-  // THE OLD PAVING: up to the head and down the street it lies closer; else a few stones here and there, sunk, moss round each
-  const road = mx(0, 1 - ab(y > 5 ? x - 0.35 * Math.sin(y * 0.45) : (x - y) * 0.7 - 0.5) / 1.7) * (y > 5 || x + y < -7 ? 1 : 0.35), old = noise(px * 0.3 + 9, py * 0.3 + 2, 61) + 0.34 * road + (n2 - 0.5) * 0.16;
-  if (old > 0.69 && o > -0.4) {
-    const gx = px / 0.66, gy = py / 0.66, ci = Math.floor(gx), cj = Math.floor(gy); let d1 = 9, d2 = 9, k = 0, row = 0;
-    for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const e = hy(ci + a + 0.18 + 0.64 * h2(ci + a, cj + b, 64) - gx, cj + b + 0.18 + 0.64 * h2(ci + a, cj + b, 65) - gy); if (e < d1) (d2 = d1), (d1 = e), (k = ci + a), (row = cj + b); else if (e < d2) d2 = e; }
-    if (h2(k, row, 63) > 0.46 - (old - 0.69) * 1.5) {
-      // (each lies a little deeper on one side: there the moss has come over it)
-      const in1 = (d2 - d1) * 0.33 + (noise(px * 5, py * 5, 66) - 0.5) * 0.09 - 0.05 * h2(k, row, 69);
-      if (in1 > 0.052) { S.m = PAVE; S.v = -0.95 + (h2(k, row, 67) - 0.5) * 0.9 + (in1 < 0.085 ? 0.35 : 0) + (noise(px * 2.6, py * 2.6, 68) > 0.72 ? -0.5 : 0); return; }
-      if (in1 > 0) { S.m = MOSS; S.v = -1.0; return; }
-    }
-  }
-  // the red earth where he walks, broad and frayed, gone here and there
-  const way = off(x, y) + rag * 1.5 + (noise(px * 4.2, py * 4.2, 34) - 0.5) * 0.3;
-  if (way < (y > 7 ? 0.95 : 0.55) && noise(px * 0.45, py * 0.45, 32) > (y > 7 ? 0.2 : 0.34)) { S.m = EARTH; S.v = -1.75 + (noise(px * 1.3 + 7, py * 1.3, 46) > 0.52 ? 0.6 : 0) + (h2(Math.floor(sx / 5), Math.floor(sy / 3), 33) > 0.95 ? -1.0 : 0); const rim = (y > 7 ? 0.95 : 0.55) - way; if (rim > 0.2 || h2(Math.floor(sx / 4), Math.floor(sy / 2.5), 47) < 0.25 + rim * 3.4) return; S.m = GRASS; }
-  // MOSS AND GRASS: broad soft shapes that lie near one another; at the edge deeper, in rags
-  const big = n1 + (n3 - 0.5) * 0.2, edge = o + rag;
-  if (edge < 0.55) { S.m = MOSS; S.v = -1.2 + (big > 0.55 ? 0.5 : 0) - (edge < 0 ? 0.9 : 0); return; }
-  S.v = -1.5 + (big > 0.58 ? 0.85 : 0) - (edge < 1.5 ? 0.6 : 0);
-  if (noise(px * 0.5 + 4, py * 0.5, 45) + (n3 - 0.5) * 0.2 > 0.76) { S.m = MOSS; S.v = -1.3; }
-  // (a tuft: four blades that lean from one root)
-  const X = sx + 4000, Y = sy + 4000, cx = Math.floor(X / 18), cy = Math.floor(Y / 12), q = h2(cx, cy, 35);
-  if (q > (edge < 1.8 ? 0.86 : 0.972)) { const u = X - cx * 18 - 5 - 7 * h2(cx, cy, 36), v = Y - cy * 12 - 9; for (let b = 0; b < 4; b++) { const e = u - (b - 1.5) * 2 - (b - 1.5) * -v * 0.34, tall = 5 + 3 * h2(cx + b, cy, 37); if (v <= 0 && v > -tall && ab(e) < 1) { S.v += b < 2 ? 0.95 : -0.5; return; } } }
+  const x = px - MID, y = py - MID, i = Math.floor((x - y) * 32) + GX, j = Math.floor((x + y) * 16) + GY;
+  S.m = GRASS; S.v = -2.4;
+  if (!painted || i < 0 || j < 0 || i >= GW || j >= GH) return;
+  S.m = painted.m[j * GW + i]; S.v = painted.v[j * GW + i];
 }
 /** The way of the light over the floor for each unit it falls: high noon; to the right, and a little away from the eye. */
 export const SUN: [number, number] = [0.16, -0.5];
@@ -197,6 +170,7 @@ const built = (sx: number, sy: number): boolean => boxes.some((b) => sx > b[0] &
 /** The city laid. */
 export function layCity(layout: Layout, J: Jungle): Laid {
   jungle = J;
+  painted ??= paintGround(SHRUBS, [104, -146]);
   A.setLight(SUN[0], SUN[1], 6.2, -0.6, 5.8);
   A.colours([...RAMPS, ...J.rows].map((tones, m): Stuff => ({ tones, steady: m === FIRE || m >= OWN_ROWS })), RAMPS[FIRE], (c) => c);
   A.begin({ ...layout, cut: layout.tiles.map(() => 0), height: null as any, stair: null as any }, SKIN, 0, undefined, () => [0, true]);

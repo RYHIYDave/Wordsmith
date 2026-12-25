@@ -85,6 +85,14 @@ static func _poly(c: CanvasItem, pts: PackedVector2Array, col: Color) -> void:
 		c.draw_colored_polygon(pts, col)
 
 
+## Three corners or four, as they are given round it: drawn straight away, nothing asked of them.
+static func _flat(c: CanvasItem, v: Array, col: Color) -> void:
+	var cs := PackedColorArray()
+	cs.resize(v.size())
+	cs.fill(col)
+	c.draw_primitive(PackedVector2Array(v), cs, PackedVector2Array())
+
+
 ## A crack through his lengths' points `ps`: dark, as wide as `w` at its root and nothing at its end; `glow` of pink in it (0 to 1).
 static func _crack(c: CanvasItem, p: Dictionary, ps: Array, w: float, glow: float, al := 1.0) -> void:
 	if al <= 0.03:
@@ -322,29 +330,69 @@ static func _lies_down(c: CanvasItem, p: Dictionary, f0: float, f1: float, l: fl
 			var b := TAU * (z + 0.6 * h(id, z, 4.0)) / 6.0
 			var w := r * (0.7 + 0.6 * h(z, id, 5.0))
 			v.append(_pt(p, q[0] + cos(b) * w * 1.25, q[1] + sin(b) * w))
-		_poly(c, v, Color(TURF[0] if h(id, 6.0) > 0.3 else SOIL[1], 0.78))
+		_poly(c, v, Color(TURF[0] if h(id, 6.0) > 0.52 else SOIL[1] if h(id, 6.0) > 0.2 else SOIL[2], 0.82))
 	for q in tufts:
 		var id: float = q[3]
 		var a: float = q[2]
-		# (two broad blades of it from one root: up, and over, and flat)
-		for z in 2:
-			var turn: float = (h(id, z, 7.0) - 0.5) * 0.9 + 0.22 * (float(q[1]) - l) / half + (0.5 * signf(float(q[1]) - l) if float(q[4]) > 0.0 else 0.0)
-			var long := d * (1.25 + 0.7 * h(id, z, 8.0))
-			var up := (1.0 - a) * 17.0
-			var root := Vector2(float(q[0]) - long * 0.45, float(q[1]) + (z - 0.5) * d * 0.55)
-			var tip := root + Vector2(cos(turn), sin(turn)) * long * (0.35 + 0.65 * a)
-			var o := Vector2(-sin(turn), cos(turn)) * d * 0.2
-			var half_way := (root + tip) * 0.5
-			var col: Color = PRESSED[int(h(id, z, 9.0) * 2.99)]
-			_poly(c, PackedVector2Array([_pt(p, root.x, root.y), _pt(p, half_way.x + o.x, half_way.y + o.y, up * 0.7), _pt(p, tip.x, tip.y, up), _pt(p, half_way.x - o.x, half_way.y - o.y, up * 0.7)]), col.lerp(TURF[1], 0.25 if z == 0 else 0.0))
+		# (four blades out of one root, each a bow: they stand up high as the wave comes under them, go over with it, away from him and out to the lane's sides, and stay bent)
+		var out_: float = (float(q[1]) - l) / half
+		for z in 4:
+			var turn: float = (h(id, z, 7.0) - 0.5) * 0.5 + (z - 1.5) * 0.16 + 0.8 * out_ + (0.4 * signf(out_) if float(q[4]) > 0.0 else 0.0)
+			var long := d * (1.35 + 0.8 * h(id, z, 8.0)) * (1.0 + 0.3 * sin(a * PI))
+			var way := Vector2(cos(turn), sin(turn))
+			var o := Vector2(-way.y, way.x) * d * 0.105
+			var root := Vector2(float(q[0]) - long * 0.4, float(q[1]) + (z - 1.5) * d * 0.27 + (h(id, z, 21.0) - 0.5) * d * 0.4)
+			var high := lerpf(9.0, 5.0 + 3.0 * h(id, z, 18.0), a) + 5.0 * sin(a * PI)
+			var knee := root + way * long * lerpf(0.10, 0.52, a)
+			var tip := root + way * long * lerpf(0.30, 1.0, a) + Vector2(way.y, -way.x) * d * 0.3 * (h(id, z, 19.0) - 0.5)
+			var tip_up := lerpf(15.0, 0.0, a * a) + 5.0 * sin(a * PI)
+			var col: Color = PRESSED[int(h(id, z, 9.0) * 2.99)].lerp(TURF[1], 0.55 if z == 0 else 0.3 if z == 2 else 0.0)
+			var r0 := _pt(p, root.x - o.x, root.y - o.y)
+			var r1 := _pt(p, root.x + o.x, root.y + o.y)
+			var k0 := _pt(p, knee.x - o.x, knee.y - o.y, high)
+			var k1 := _pt(p, knee.x + o.x, knee.y + o.y, high)
+			var top := _pt(p, tip.x, tip.y, tip_up)
+			_flat(c, [r0, r1, k1, k0], col.lerp(TURF[1], 0.3))
+			_flat(c, [k0, k1, top], col)
 			# (the tips of a few of them burn)
 			if hot.a > 0.02 and h(id, z, 10.0) > 0.6 and float(q[4]) <= 0.0:
-				_poly(c, PackedVector2Array([_pt(p, tip.x, tip.y, up), _pt(p, lerpf(half_way.x, tip.x, 0.35) + o.x, lerpf(half_way.y, tip.y, 0.35) + o.y, up), _pt(p, lerpf(half_way.x, tip.x, 0.35) - o.x, lerpf(half_way.y, tip.y, 0.35) - o.y, up)]), hot)
+				_flat(c, [k0.lerp(top, 0.35), k1.lerp(top, 0.35), top], hot)
+	# (between them the earth is open: roots, drawn tight the way it goes)
+	for i in int((f1 - f0) * half / 640.0):
+		var f := lerpf(f0, f1, h(i, seed_, 40.0))
+		if f > front - 20.0:
+			continue
+		var side := l + half * (h(i, seed_, 41.0) - 0.5) * 1.8
+		var bend := (h(i, seed_, 42.0) - 0.5) * 14.0
+		var from := _pt(p, f, side, 1.0)
+		var over_ := _pt(p, f + 9.0, side + bend, 5.0 + 4.0 * h(i, seed_, 43.0))
+		var to := _pt(p, f + 17.0 + 10.0 * h(i, seed_, 44.0), side + bend * 0.4, 0.0)
+		for w in [[SOIL[0], Vector2(0, 1), 2.0], [SOIL[3], Vector2.ZERO, 1.5]]:
+			c.draw_line(from + w[1], over_ + w[1], w[0], w[2])
+			c.draw_line(over_ + w[1], to + w[1], w[0], w[2] - 0.5)
 	# (and it tears: more of it the nearer he is to coming)
 	for i in int((f1 - f0) * half / 260.0):
 		var f := lerpf(f0, f1, h(i, seed_, 12.0))
 		var rise := clampf(k * 1.7 - 0.5 - 0.5 * h(i, seed_, 16.0), 0.0, 1.0) * clampf((front - f) / 30.0, 0.0, 1.0)
 		_slab(c, p, f, l + half * (h(i, seed_, 13.0) - 0.5) * 1.8, 5.0 + 5.0 * h(i, seed_, 14.0), (6.0 + 15.0 * h(i, seed_, 15.0)) * rise * (1.0 + 0.12 * sin(k * 60.0 + i * 2.1)), PI + (h(i, seed_, 17.0) - 0.5) * 2.0, i + seed_ + 60.0, hot)
+	# (and a few stones hop, higher and higher, each with its bit of a shade)
+	for i in 9:
+		var f := lerpf(f0, f1, (i + 0.3 + 0.4 * h(i, seed_, 50.0)) / 9.0)
+		if f > front - 10.0:
+			continue
+		var side := l + half * (h(i, seed_, 51.0) - 0.5) * 1.7
+		var up := absf(sin(k * 24.0 + i * 1.7)) * (5.0 + 17.0 * k) * (0.6 + 0.6 * h(i, seed_, 52.0))
+		var big := 3.0 + 3.0 * h(i, seed_, 53.0)
+		var g := _pt(p, f, side)
+		var at_ := _pt(p, f, side, up + 2.0)
+		_flat(c, [g + Vector2(-big, 1), g + Vector2(0, -1), g + Vector2(big, 1), g + Vector2(0, 3)], Color(DEEP, 0.4))
+		var turn := k * 13.0 * (1.0 if i % 2 == 0 else -1.0) + i
+		var v: Array = []
+		for z in 4:
+			v.append(at_ + Vector2(cos(turn + z * TAU / 4.0), sin(turn + z * TAU / 4.0) * 0.8) * big * (0.8 + 0.4 * h(i, z, 54.0)))
+		_flat(c, v, STONE[1])
+		_flat(c, [v[0], v[1], at_], STONE[2])
+		_flat(c, [v[2], v[3], at_], STONE[0])
 
 
 ## THE TURF TEARS where he will come down on it, into a few great plates, no two of a size: from under his fall outward, one after the other, as his shade grows, they part, tilt
