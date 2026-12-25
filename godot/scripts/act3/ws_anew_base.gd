@@ -184,8 +184,8 @@ void fragment() { vec2 p = (UV - vec2(0.5, 0.677)) * 3.5; int kind = int(COLOR.r
 	// (thick on the stones, thinner with every foot it rises, torn to rags)
 	float a = mix(0.97, 0.44, hi_) * smoothstep(0.0, 0.42 - 0.20 * k, d) * mix(1.0, 0.45 + 0.75 * v, max(hi_, 0.25)); a = clamp(floor(a * 7.0 + 0.6) / 7.0, 0.0, 0.96); if (a < 0.08) discard;
 	float hd = length((at - hero) / vec2(30.0, 44.0)) + 0.25 * (v - 0.5); COLOR = vec4(col, a * COLOR.a * (hd < 1.0 ? 0.36 : hd < 1.2 ? 0.6 : hd < 1.4 ? 0.8 : 1.0)); }""",
-	# THE LIGHT OF A BOLT ON ONE SIDE OF SOMEBODY: his own picture in one colour, a little to that side, behind him
-	"rimlit": "void fragment() { COLOR = vec4(COLOR.rgb, COLOR.a * step(0.3, texture(TEXTURE, UV).a)); }",
+	# THE LIGHT OF A BOLT ON ONE SIDE OF SOMEBODY: the dots of his own picture that lie at his edge toward it (`side`) or under the open sky, and a paler shine a little further in
+	"rimlit": "uniform float side = 1.0; void fragment() { vec4 c = texture(TEXTURE, UV); if (c.a < 0.5) discard; vec2 px = TEXTURE_PIXEL_SIZE; float open_ = 0.0; for (int i = 1; i < 7; i++) if (texture(TEXTURE, UV + vec2(side * float(i) * px.x, -0.5 * float(i) * px.y)).a < 0.5) { open_ = i < 4 ? 1.0 : 0.45; break; } if (open_ == 0.0) discard; COLOR = vec4(0.97, 0.96, 1.0, COLOR.a * open_ * 0.92); }",
 	# HIS TWO BEAMS, dead straight from `p0` to `p1` (canvas), read dot by dot of the picture: fire a jet that widens, tongues licking up off it; cold a blast streaked along its length, mist off its lower edge
 	"beam": NOISE + """
 uniform vec2 p0 = vec2(0.0); uniform vec2 p1 = vec2(1.0); uniform float cold = 0.0; uniform float on = 1.0;
@@ -237,6 +237,8 @@ static func mat(name: String) -> ShaderMaterial:
 			m.set_shader_parameter("row", (Mats.TONES[Mats.OF[name.get_slice("_", 1)][5]] as Array).map(func(c): var q := Color(c); return Vector4(q.r, q.g, q.b, 1.0)))
 		if name.ends_with("_floor") or base in ["river", "driven", "veil", "shade", "sick", "swept", "flood"]:
 			m.set_shader_parameter("rim", 8.12)
+		if base == "rimlit":
+			m.set_shader_parameter("side", 1.0 if name.ends_with("_r") else -1.0)
 		if base == "lobe":
 			m.set_shader_parameter("kind", int(name.get_slice("_", 1)))
 		if base == "beam":

@@ -1413,27 +1413,38 @@ static func void_(_x) -> void:
 	pass
 
 
-## THE HERO in a bolt's light: the side of him that looks at `q`, two dots of it.
+## THE HERO in a bolt's light: the side of him that looks at `q`. It hangs on his own picture and takes his frame right before each picture is drawn, so that it never trails behind him.
+static var _rim: Sprite2D = null
+static var _rim_till := -1
+
+
 static func _rimmed(S, q: Vector2, k: float) -> void:
 	var hero = S.P.hero
-	if hero == null or not is_instance_valid(hero) or hero._sprite == null or hero._sprite.texture == null:
+	if hero == null or not is_instance_valid(hero) or hero._sprite == null:
 		return
-	var h: Sprite2D = hero._sprite
-	var o := K.at(hero.world)
-	var s = S._next(0)
-	var on: Transform2D = (s.get_parent() as CanvasItem).get_global_transform().affine_inverse() * h.get_global_transform()
-	s.texture = h.texture
-	s.material = K.mat("rimlit")
-	s.region_enabled = h.region_enabled
-	s.region_rect = h.region_rect
-	s.flip_h = h.flip_h
-	s.scale = on.get_scale()
-	var d := (q - o).normalized()
-	# (behind him: its depth a dot above his)
-	var at := on.origin + Vector2(signf(d.x) * 3.0, -1.0 if d.y < 0.0 else 1.0)
-	s.position = Vector2(at.x, o.y - 1.0)
-	s.offset = h.offset + Vector2(0, (at.y - (o.y - 1.0)) / maxf(0.01, s.scale.y))
-	s.modulate = Color(0.96, 0.95, 1.0, k)
+	if _rim == null or not is_instance_valid(_rim) or _rim.get_parent() != hero._sprite:
+		_rim = Sprite2D.new()
+		_rim.centered = false
+		hero._sprite.add_child(_rim)
+		if not RenderingServer.frame_pre_draw.is_connected(_rim_on):
+			RenderingServer.frame_pre_draw.connect(_rim_on)
+	_rim.material = K.mat("rimlit_r" if q.x >= K.at(hero.world).x else "rimlit_l")
+	_rim.modulate = Color(1.0, 1.0, 1.0, k)
+	_rim_till = Engine.get_process_frames() + 1
+
+
+static func _rim_on() -> void:
+	if _rim == null or not is_instance_valid(_rim):
+		RenderingServer.frame_pre_draw.disconnect(_rim_on)
+		return
+	_rim.visible = Engine.get_process_frames() <= _rim_till
+	var h := _rim.get_parent() as Sprite2D
+	if _rim.visible and h != null:
+		_rim.texture = h.texture
+		_rim.offset = h.offset
+		_rim.flip_h = h.flip_h
+		_rim.region_enabled = h.region_enabled
+		_rim.region_rect = h.region_rect
 
 
 ## Whether a stroke has just come down (0 to 1): [how strongly, where on the screen's width].
