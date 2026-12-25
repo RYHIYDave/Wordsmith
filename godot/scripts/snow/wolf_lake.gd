@@ -86,6 +86,7 @@ func _init() -> void:
 func lay(floor_layer: Node2D, _map) -> void:
 	middle = Vector2(land["middle"][0], land["middle"][1])
 	mid = Iso.to_screen(middle.x, middle.y)
+	hero.step_of = _step
 	block = Vector2(land["block"][0], land["block"][1])
 	for q in land["lees"]:
 		lees.append([q[0], q[1], 1])
@@ -126,6 +127,25 @@ func spot(_at: Vector2, _r: float, _a: float) -> void:
 	pass
 
 
+## THE LAKE'S OWN SOUNDS (docs/audit/2026-12-25/wolf-ice/SOUNDS.md): each has its moment here; one whose file is not made yet is silent, and noted in `wished`.
+static var wished: Array = []
+
+
+func sound(what: String, db := 0.0) -> void:
+	if hero == null or not is_instance_valid(hero) or hero.sfx == null:
+		return
+	if ResourceLoader.exists("res://assets/sound/%s_1.mp3" % what):
+		hero.sfx.play(what, db)
+	else:
+		wished.append(what)
+
+
+## What his foot falls on: snow, or ice; till there are steps of both, the nearest the game has.
+func _step(p: Vector2) -> String:
+	var on := "step_snow" if snowy(p) else "step_ice"
+	return on if ResourceLoader.exists("res://assets/sound/%s_1.mp3" % on) else ("step_gravel" if on == "step_snow" else "step_stone")
+
+
 ## Where the hall's picture begins on the screen.
 func pic_at() -> Vector2:
 	return mid - Vector2(land["pic"]["x"], land["pic"]["y"])
@@ -151,6 +171,7 @@ func snowy(p: Vector2) -> bool:
 ## He howls: a light runs up the frozen fall; and as his cry goes over the lake the snow slides off the firs, the near ones first.
 func howl() -> void:
 	_run = 0.0
+	sound("wolfn_ice")
 	for i in firs.size():
 		var s: Sprite2D = firs[i][0]
 		var far := s.position.distance_to(Iso.to_screen(block.x, block.y))
@@ -160,6 +181,8 @@ func howl() -> void:
 
 ## The snow on fir `i` lets go, `after` seconds from now.
 func slides(i: int, after: float) -> void:
+	if after > 0.0 and i % 4 == 0:
+		get_tree().create_timer(after, false).timeout.connect(func(): sound("wolfn_slide", -4.0))
 	if _slides == null or not is_instance_valid(_slides):
 		_slides = Slides.new()
 		_slides.lake = self

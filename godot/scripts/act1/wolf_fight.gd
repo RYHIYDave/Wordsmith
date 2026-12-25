@@ -932,7 +932,17 @@ func _count(what: String, i: int) -> void:
 func _ring_begins(m, hero) -> bool:
 	# (round where he stands, but not past the glade's middle by more than lets the wall lie on open ground)
 	mid = hero.world
-	if mid.distance_to(ground.home) > 3.2:
+	if ground.icy:
+		# (his lake is wide: always round him, drawn in from the bank only as far as four of the six need ground, and never so far that he stands outside it)
+		for k in 9:
+			mid = hero.world + (ground.home - hero.world).limit_length(0.2 * k)
+			var on := 0
+			for i in 6:
+				if ok(m, mid + Vector2.from_angle(PI * 0.25 + TAU * (0.13 + 0.74 * (i + 0.5) / 6.0)) * (float(RING["r"]) - 0.5)):
+					on += 1
+			if on >= 4:
+				break
+	elif mid.distance_to(ground.home) > 3.2:
 		mid = ground.home + (mid - ground.home).normalized() * 3.2
 	var fit: Array = []
 	eyes.clear()

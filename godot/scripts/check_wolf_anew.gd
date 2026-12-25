@@ -38,10 +38,7 @@ func run(main, hero, d: String) -> void:
 	seed(int(M._arg("seed")) if M._arg("seed") != "" else 7)
 	var what: String = M._arg("what") if M._arg("what") != "" else "poses"
 	_season()
-	if load("res://scripts/snow/wolf_lake.gd").WOLF_ICE:
-		M.go_to("wolf_lake", "down")
-	else:
-		M.go_to("floor9", "down")
+	M.go_to(_where(), "down")
 	await M._wait(1.5)
 	h = M.hero
 	for m in M._monsters.list:
@@ -81,6 +78,11 @@ func run(main, hero, d: String) -> void:
 			await _arrives()
 		_:
 			await _poses()
+
+
+## Its floor: the glade, or its frozen lake.
+func _where() -> String:
+	return "wolf_lake" if load("res://scripts/snow/wolf_lake.gd").WOLF_ICE else "floor9"
 
 
 func _snap(name: String) -> void:
@@ -233,7 +235,7 @@ func _as(cls: String) -> void:
 		M.set_class(cls, true)
 		Save.restore_run(M, M.trial_run(cls, 9))
 		M.loot.derive()
-		M.go_to("floor9", "down")
+		M.go_to(_where(), "down")
 		await M._wait(1.0)
 		h = M.hero
 	boss = null
@@ -320,7 +322,7 @@ func _begin(cls: String) -> void:
 		M.set_class(cls, true)
 		Save.restore_run(M, M.trial_run(cls, 9))
 		M.loot.derive()
-		M.go_to("floor9", "down")
+		M.go_to(_where(), "down")
 		await M._wait(1.0)
 		h = M.hero
 		boss = null
@@ -357,6 +359,9 @@ func _begin(cls: String) -> void:
 
 
 var _hand := "mid"
+var _plainly := false
+var _spins := 0
+var _spun := 0.0
 var _most := 0.0
 var _flasks := 0
 var _least := 1.0
@@ -421,6 +426,15 @@ func _one(secs: float, says: bool) -> Dictionary:
 			_think_never(t, far)
 		else:
 			_think(t, far)
+		# (in a film his everyday swing, and his whirl twice, no more)
+		if _plainly and h.auto_whirl:
+			_spun += M.get_process_delta_time()
+			if _spins >= 2 or _spun > 1.5 or W.ph != "tumble":
+				h.auto_whirl = false
+				h.auto_attack = true
+		elif _plainly:
+			_spins += 1 if _spun > 0.0 else 0
+			_spun = 0.0
 		# (she whistles for her Golem, and now and then for its big shot: without a stop, it would cut off every throw of hers)
 		if h.cls == "tinkerer":
 			h.auto_whirl = fmod(t, 5.0) < 0.1 and W.ph != "haul"
@@ -444,7 +458,7 @@ func _held_still() -> void:
 	for cls in str(M._arg("cls")).split(","):
 		await _begin(cls)
 		h.unhurt = true
-		for off in [1.3, 1.9, 2.4, 3.4, 4.6]:
+		for off in ([1.3, 1.9, 2.4, 3.4, 4.6] if M._arg("offs") == "" else Array(str(M._arg("offs")).split(",")).map(func(q): return float(q))):
 			for both in [false, true]:
 				var stand: Vector2 = boss.h2.ground.home
 				boss.life = boss.max_life
@@ -521,17 +535,21 @@ func _think_never(t: float, far: bool) -> void:
 
 
 func _keep_off(d: Vector2) -> void:
-	# (six tiles off, whatever comes; round the glade, not into the trees)
-	if d.length() >= 5.6:
+	# (six tiles off, whatever comes; round the glade, not into the trees: as far as his arrows go)
+	var ice: bool = boss.h2.ground.icy
+	if d.length() >= (minf(5.6, _near) if ice else 5.6):
 		return
 	var best := Vector2.ZERO
 	var worth := -INF
 	for i in 16:
 		var w := Vector2.from_angle(i * TAU / 16.0)
 		var p: Vector2 = h.world + w * 1.2
-		if not M.map.walkable(floori(p.x), floori(p.y)) or p.distance_to(boss.h2.ground.home) > 7.5:
+		if not M.map.walkable(floori(p.x), floori(p.y)) or p.distance_to(boss.h2.ground.home) > (8.5 if ice else 7.5):
 			continue
-		var v := p.distance_to(boss.world) - 0.3 * p.distance_to(boss.h2.ground.home)
+		var v := p.distance_to(boss.world) - (0.55 if ice else 0.3) * p.distance_to(boss.h2.ground.home)
+		# (nor behind what stands on the ice)
+		for q in (boss.h2.ground.stands_at if ice else []):
+			v -= 2.5 * maxf(0.0, 2.2 - p.distance_to(Vector2(q[0], q[1])))
 		if v > worth:
 			worth = v
 			best = w
@@ -559,10 +577,10 @@ func _think(t: float, far: bool) -> void:
 	match W.ph:
 		"prowl", "rise":
 			h._turn(d.normalized())
-			if _hand == "far" and d.length() < 5.6 and fmod(t, 1.6) < 1.0:
+			if _hand == "far" and d.length() < (minf(5.6, _near) - 0.5 if W.ground.icy else 5.6) and (fmod(t, 1.6) < 1.0 or W.ground.icy and d.length() < 3.4):
 				_keep_off(d)
 			else:
-				if d.length() > _near and _hand != "far":
+				if d.length() > _near and (_hand != "far" or W.ground.icy):
 					_go(d)
 				h.auto_attack = d.length() < _near + 0.4 or _hand == "far"
 				h.auto_whirl = h.auto_attack and h.cls == "warrior"
@@ -622,7 +640,11 @@ func _think(t: float, far: bool) -> void:
 			h.auto_attack = _mind != "late" or W.pt > 0.4
 		"tumble", "sink":
 			h._turn(d.normalized())
-			if d.length() > _near and _hand != "far":
+			# (it lies: first away from it, then shoot)
+			if _hand == "far" and W.ground.icy and d.length() < 4.4 and W.pt < 1.3:
+				_keep_off(d)
+				return
+			if d.length() > _near and (_hand != "far" or W.ground.icy):
 				_go(d)
 			h.auto_attack = d.length() < _near + 0.6 or _hand == "far"
 			h.auto_whirl = h.auto_attack and W.ph == "tumble" and h.cls == "warrior"
@@ -648,7 +670,7 @@ func _cuts() -> void:
 		M.set_class(cls, true)
 		Save.restore_run(M, M.trial_run(cls, 9))
 		M.loot.derive()
-		M.go_to("floor9", "down")
+		M.go_to(_where(), "down")
 		await M._wait(1.2)
 		h = M.hero
 		boss = null
@@ -1071,18 +1093,39 @@ const ITS := ["gust", "smoke_puff", "surge_wave", "atkBite", "slam"]
 
 ## What is heard this frame: {t, name, file, pitch, db, who}.
 func _listen() -> void:
-	_clock += M.get_process_delta_time()
+	# (by the film's own pictures: a blow that holds the game still holds no film)
+	_clock = _shot / 30.0 if M._arg("frames") != "" else _clock + M.get_process_delta_time()
 	var S = M.sfx
 	var n: int = mini(S.heard.size(), S.VOICES)
 	for i in n:
 		var e: Array = S.heard[S.heard.size() - n + i]
 		var p = S._voices[posmod(S._next - n + i, S.VOICES)]
 		var name: String = e[0]
-		_list_of.append({"t": snappedf(_clock, 0.01), "name": name, "file": e[1], "pitch": snappedf(p.pitch_scale, 0.01), "db": snappedf(p.volume_db, 0.1), "who": "the wolf" if name.begins_with("wolf_") or name in ITS else "the hero and the game"})
+		_list_of.append({"t": snappedf(_clock, 0.01), "name": name, "file": e[1], "pitch": snappedf(p.pitch_scale, 0.01), "db": snappedf(p.volume_db, 0.1), "who": "the wolf" if name.begins_with("wolf_") or name.begins_with("wolfn_") or name in ITS else "the hero and the game"})
 	S.heard.clear()
+	# (and what the lake has no sound for yet: when it would be heard)
+	var L = load("res://scripts/snow/wolf_lake.gd")
+	for q in L.wished:
+		_list_of.append({"t": snappedf(_clock, 0.01), "name": q, "file": "", "pitch": 1.0, "db": 0.0, "who": "the wolf", "missing": true})
+	L.wished.clear()
+
+
+## Last of all in each frame, after whatever the frame has laid over the picture.
+class Bare extends Node:
+	var of
+
+	func _init() -> void:
+		process_priority = 4096
+
+	func _process(_dt: float) -> void:
+		of._nothing_over()
 
 
 func _film() -> void:
+	if M._arg("barefilm") == "1":
+		var b := Bare.new()
+		b.of = self
+		M.add_child(b)
 	var cls: String = M._arg("cls") if M._arg("cls") != "" else "warrior"
 	await _as(cls)
 	if M._arg("music") == "1":
@@ -1115,9 +1158,18 @@ func _film() -> void:
 	h.life = h.max_life
 	h.barrier = h.max_barrier
 	h.unhurt = false
-	_hand = "mid"
-	_to_mid = true
+	_hand = M._arg("hands") if M._arg("hands") != "" else "mid"
+	_to_mid = _hand != "far"
+	_plainly = true
 	boss.h2.plan = ["snap", "ring", "snap", "leg", "snap", "howl"]
+	# (`--share=0.55`: he has only so much of his life, for a film that is to last a minute; its half is the half of that)
+	if M._arg("share") != "":
+		boss.max_life *= float(M._arg("share"))
+		boss.life = boss.max_life
+	# (no drops over its end: held back for the film)
+	boss.summoned = true
+	boss.carries = []
+	boss.xp = 0.0
 	print("WOLFFILM THE FIGHT FROM %.1f s" % w)
 	await _one(110.0, true)
 	if M._arg("sounds") != "":
@@ -1134,7 +1186,9 @@ func _nothing_over() -> void:
 	for c in [M._hud, M._mini, M._touch, M._speech]:
 		if c != null and is_instance_valid(c) and "visible" in c:
 			c.visible = false
-	h.bar_off = true
+	if not h.bar_off:
+		h.bar_off = true
+		h.queue_redraw()
 	if M._monsters.fx != null:
 		M._monsters.fx.floaters.clear()
 	for m in M._monsters.list:

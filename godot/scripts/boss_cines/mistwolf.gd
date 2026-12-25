@@ -232,6 +232,11 @@ void fragment() {
 			mt.set_shader_parameter("ink", load(WolfAnew.INK))
 		thick = maxf(thick, 0.6)
 
+	## (cut short before it began, its fog or its snow lies whole all the same)
+	func let_go() -> void:
+		if G != null and is_instance_valid(G):
+			G.amount = 1.0
+
 	## (its wake, in the fog it will fight in: the furrow behind it, its two lips; and what it throws up as it comes out of it)
 	func _in_its_fog(foot: Vector2, gone: float) -> void:
 		var w := Iso.to_world(foot)
@@ -320,6 +325,8 @@ void fragment() {
 		if due("up", RISE):
 			if not its:
 				sound("surge_wave", 1.0, 0.95)
+			elif G != null and G.icy:
+				G.lake.sound("wolfn_burst")
 			# (painted anew it makes no roar of it: only the mist coming off it)
 			if not WolfAnew.mine(m.art):
 				sound("wolf_aggro", 5.0, 0.6)

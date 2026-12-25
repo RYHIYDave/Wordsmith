@@ -67,6 +67,7 @@ var _face := Vector2(1, 0)
 var _away := Vector2(0, -1)
 var _at := Vector2.ZERO
 var m_at := Vector2.ZERO
+var _from := Vector2.ZERO
 var _gait := 0.0
 
 
@@ -217,19 +218,28 @@ func _process(dt: float) -> void:
 	ground.dusk = move_toward(ground.dusk, 0.0, dt * 2.0)
 	lake.stars = smoothstep(1.5, 3.1, t)
 	if was < FALLS and t >= FALLS:
-		m.mgr.sfx.play("wolfn_hush", 0.0)
+		lake.sound("wolfn_hush")
 		for i in lake.firs.size():
 			lake.slides(i, 0.05 + 0.25 * randf())
 	if was < SWEPT[0] and t >= SWEPT[0]:
 		_twins()
 		_mir.visible = true
-		_mat.set_shader_parameter("from", Iso.to_screen(m.world.x, m.world.y) if is_instance_valid(m) else hero.position)
-		m.mgr.sfx.play("wolfn_wind", -3.0)
+		_from = Iso.to_screen(m.world.x, m.world.y) if is_instance_valid(m) else hero.position
+		_mat.set_shader_parameter("from", _from)
+		lake.sound("wolfn_sweep")
+		if not ResourceLoader.exists("res://assets/sound/wolfn_sweep_1.mp3"):
+			m.mgr.sfx.play("wolfn_wind", -3.0)
 	if _mir.visible:
 		_mat.set_shader_parameter("k", smoothstep(SWEPT[0], SWEPT[1], t))
 		_mat.set_shader_parameter("clock", t)
+	if was < TROTS and t >= TROTS:
+		lake.sound("wolfn_under")
 	if _it != null and is_instance_valid(_it):
 		_in_the_ice(dt)
+	# (seen in it as soon as the ice under them is swept)
+	if _he != null and is_instance_valid(_he) and is_instance_valid(m):
+		var far: float = (hero.position - _from).length() / 520.0
+		_he.modulate.a = smoothstep(0.35 + 0.35 * far, 0.7 + 0.35 * far, t - SWEPT[0])
 	if is_instance_valid(m) and t < 1.6:
 		_with_the_snow(was)
 	if is_instance_valid(m) and m._sprite != null and t < GONE + 0.2:
@@ -297,7 +307,7 @@ func _in_the_ice(dt: float) -> void:
 			m.art.want("walk", m.art.side_of(f.x, f.y)[0])
 			m.art.want("idle", m.art.side_of(_face.x, _face.y)[0])
 	var dark := smoothstep(TROTS + 2.2, OVER - 0.1, t)
-	_it.modulate = Color.WHITE.lerp(Color(0.16, 0.24, 0.40, 0.0), dark)
+	_it.modulate = Color(1, 1, 1, smoothstep(SWEPT[0] + 0.30, SWEPT[0] + 0.75, t)).lerp(Color(0.16, 0.24, 0.40, 0.0), dark)
 	if t > OVER:
 		_it.queue_free()
 		_it = null
@@ -309,11 +319,11 @@ func _look() -> void:
 		return
 	hero.look_pace = 1.7
 	if t < GONE - 0.1 or _it == null:
-		hero.look_zoom_want = 0.69
-		var want := Vector2(lake.mid.x + clampf(hero.position.x - lake.mid.x, -190.0, 190.0), lake.mid.y - 230.0)
-		# (he stays in it)
-		want.y = maxf(want.y, hero.position.y - 330.0)
-		hero.look_want = want - hero.position
+		# (from the moon over the fall down to the moon in the ice, and he in it wherever he stands)
+		var top: float = lake.mid.y - 644.0
+		var low: float = maxf(lake.mid.y + 192.0, hero.position.y + 40.0)
+		hero.look_zoom_want = clampf(hero.get_viewport_rect().size.y / (low - top), 0.62, 0.72)
+		hero.look_want = Vector2(lake.mid.x + clampf(hero.position.x - lake.mid.x, -190.0, 190.0), (top + low) / 2.0) - hero.position
 	else:
 		hero.look_zoom_want = 1.16
 		hero.look_pace = 2.0

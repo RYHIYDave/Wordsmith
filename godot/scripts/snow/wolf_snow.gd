@@ -52,8 +52,12 @@ void fragment() {
 		if (o > 0.5) {
 			int b = int(texelFetch(bare, ivec2(p - bare_at), 0).r * 255.0 + 0.5) - 1;
 			c = vec4(open_at(p - vec2(0.0, 4.0)) < 0.5 ? tone(SNOW + 2) : tone(max(b, 0)), 1.0);
-		} else if (open_at(p - vec2(0.0, 2.0)) > 0.5) { c = vec4(tone(SNOW + 7), 1.0); }
-		else if (open_at(p + vec2(0.0, 2.0)) > 0.5) { c = vec4(tone(SNOW + 6), 1.0); }
+		} else {
+			// (its lip is broken: here it takes the light, there it has crumbled in)
+			float lip = texture(grain, p * vec2(2.6, 4.4) / TILE).r;
+			if (lip > 0.55 && open_at(p - vec2(0.0, 1.0 + floor(lip * 3.0))) > 0.5) { c = vec4(tone(SNOW + 6 + int(step(0.70, lip))), 1.0); }
+			else if (lip > 0.68 && open_at(p + vec2(0.0, 1.0)) > 0.5) { c = vec4(tone(SNOW + 6), 1.0); }
+		}
 	}
 	// ITS SIGN: the snow breaks to clods there and sinks, the cracks between them glow
 	if (m.b > 0.05 && heat > 0.0) {
@@ -117,12 +121,15 @@ uniform float fine = 1.0;
 uniform float deep_foot = 0.0;
 // (a wave that breaks: its crest hangs over and falls, under the crest it is hollow and blue, at its foot it boils)
 uniform float curl = 0.0;
+// (the hero: it blows round him, and he is always seen: where he stands on the screen, how wide it opens, how much)
+uniform vec4 he = vec4(0.0);
+varying vec2 w;
 const vec2 TILE = vec2(1024.0, 512.0);
 const int SNOW = 8;
 varying float ends;
 // (how much of the moon lies on it there)
 varying float moon;
-void vertex() { ends = COLOR.a; moon = 1.0 - COLOR.g; }
+void vertex() { ends = COLOR.a; moon = 1.0 - COLOR.g; w = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
 void fragment() {
 	// (along it, and up it, in dots)
 	vec2 q = floor(UV) + 0.5;
@@ -154,6 +161,11 @@ void fragment() {
 	body += (texture(grain, vec2(seed * 210.0 - clock * 16.0, v * 2.1 + seed * 60.0) / TILE).r - 0.55) * 17.0 * ends * (1.0 - ends);
 	// (its foot torn too: lumps and threads that run ahead over the floor)
 	body -= (1.0 - curl) * (1.0 - smoothstep(0.0, 14.0, v)) * (0.9 - 1.8 * (n1 - 0.4));
+	if (he.w > 0.0) {
+		// (open to the lee of him, as behind a post)
+		vec2 d = (w - he.xy + vec2(0.0, 34.0)) / vec2(he.z * (w.x > he.x ? 1.7 : 1.0), he.z * 0.82);
+		body -= he.w * 4.2 * (1.0 - smoothstep(0.62, 1.15, length(d) + (n1 - 0.5) * 0.7));
+	}
 	float a = body > 0.86 ? 1.0 : body > 0.60 ? 0.70 : body > 0.36 ? 0.34 : 0.0;
 	if (a <= 0.0) { discard; }
 	float t = 4.1 + 2.0 * smoothstep(0.10, 0.95, u) + (big - 0.55) * 6.4 / fine + (n1 - 0.5) * (1.2 + 1.6 * fine) + (n2 - 0.5) * 1.3 + light;
@@ -188,6 +200,7 @@ var _ring_n: Array = []
 var _wave_n: Array = []
 var _cover: Array = []
 ## How far the moon looks down into the ring, 0 to 1.
+var _heat := 0.0
 var well := 0.0
 ## THE BANK he comes under and rises out of (boss_cines/mistwolf.gd, set each frame while it plays): where (screen), how high its front and its back stand, 0 to 1.
 var bank := {}
@@ -319,6 +332,9 @@ func _process(dt: float) -> void:
 	_low_mat.set_shader_parameter("gust", _gust + 1.4 * smoothstep(1.0, 2.2, deep))
 	_low_mat.set_shader_parameter("dusk", dusk)
 	_low_mat.set_shader_parameter("heat", heat)
+	if heat > 0.05 and _heat <= 0.05:
+		lake.sound("wolfn_crust")
+	_heat = heat
 	_low_mat.set_shader_parameter("much", amount)
 	_squall(dt)
 	_ring_walls()
@@ -343,6 +359,8 @@ func _process(dt: float) -> void:
 
 ## In from the edge, up to where he is; and thinned out again by its own wind.
 func _squall(dt: float) -> void:
+	if squall_to > 0.5 and squall < 0.02:
+		lake.sound("wolfn_squall")
 	squall = move_toward(squall, squall_to, dt * (2.6 if squall_to > squall else 1.1))
 	if squall <= 0.01:
 		for n in _squall_n:
@@ -369,6 +387,7 @@ func _squall(dt: float) -> void:
 		n.material.set_shader_parameter("clock", t)
 		n.material.set_shader_parameter("dusk", dusk * 0.6)
 		n.material.set_shader_parameter("up", 0.55 + 0.45 * in_)
+		n.material.set_shader_parameter("he", Vector4(hero.position.x, hero.position.y, 86.0, 1.0))
 
 
 ## A bank of driven snow right round one who is in it: two sheets before him, one behind; it runs with him, and sinks together. As he comes up out of it, it is
@@ -530,6 +549,7 @@ func press(p: Vector2, way: Vector2, side: float, quick: float) -> void:
 	var s := Iso.to_screen(way.x, way.y).normalized()
 	var at_ := Iso.to_screen(p.x, p.y) + Vector2(-s.y, s.x * 0.5) * 12.0 * side
 	var on_snow: bool = lake.snowy(p)
+	lake.sound("wolfn_print" if on_snow else "wolfn_claw", -9.0 + 9.0 * quick)
 	prints.append([at_.round(), s, side, 0.0, on_snow])
 	for i in (7 if on_snow else 3):
 		var a := s.rotated(randf_range(-1.1, 1.1)) * randf_range(30.0, 95.0) * (0.6 + 0.6 * quick)

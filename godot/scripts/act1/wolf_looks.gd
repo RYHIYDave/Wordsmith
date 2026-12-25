@@ -84,7 +84,7 @@ class Eye extends Node2D:
 				if u > out_ + 0.02:
 					break
 				# (up in one slow S, and then round and round, closer and closer)
-				th += 0.12 * cos(u * [10.5, 6.6][r] + [1.9, 1.0][r] + life * 0.9) * way + (0.20 + 0.42 * smoothstep(0.66, 1.0, u)) * smoothstep(0.60, 0.72, u) * way
+				th += 0.19 * cos(u * [10.0, 7.4][r] + [2.2, 1.2][r] + life * 0.9) * way + (0.20 + 0.42 * smoothstep(0.66, 1.0, u)) * smoothstep(0.60, 0.72, u) * way
 				at += Vector2.from_angle(th) * (3.0 if r == 0 else 2.7) * (1.0 - 0.45 * u)
 				mid_.append(at)
 				wide.append((1.6 + 7.4 * pow(sin(PI * clampf(0.06 + 0.86 * u, 0.0, 1.0)), 0.8)) * (0.8 + 0.7 * smoothstep(0.7, 1.8, life)))

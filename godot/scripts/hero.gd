@@ -1018,8 +1018,14 @@ const STEP_GROUND := {6: "step_gravel", 7: "step_gravel", 8: "step_gravel", 9: "
 const STEP_DB := {"bog_step": -3.5, "step_gravel": -1.5, "step_earth": -1.0}
 
 
+## (a place that says itself what lies under his foot: snow/wolf_lake.gd)
+var step_of := Callable()
+
+
 ## The step's sound where he stands now.
 func step_sound() -> String:
+	if step_of.is_valid():
+		return step_of.call(world)
 	if sfx == null or not sfx.new_on() or map == null or practice:
 		return "step_stone"
 	if map.walkways != null:
