@@ -485,7 +485,7 @@ static func _drops(p: Dictionary, k: float) -> Array:
 				continue
 			var full := ((0.3 + 0.13 * _h(id, s + 1)) * lerpf(1.0, 0.72, dry) if not small else 0.06 + 0.13 * _h(id, s + 1) * _h(id, s + 2)) * big
 			var v := ((j - 1.5) / 1.5 * (wide - full * 0.86) + 0.1 * (_h(id, s + 5) - 0.5)) if not small else (_h(id, s + 5) * 2.0 - 1.0) * (wide - full * 0.4)
-			out.append([clampf(u, a0 + full * 0.9, a1 - full * (0.95 - 0.35 * dry)), clampf(v, -(wide - full * 0.93), wide - full * 0.93), full * (0.16 + 0.84 * g), _h(id, s + 13)])
+			out.append([clampf(u, a0 + full * 0.92, a1 - full * (0.96 - 0.28 * dry)), clampf(v, -(wide - full * 0.92), wide - full * 0.92), full * (0.16 + 0.84 * g), _h(id, s + 13)])
 	return out
 
 

@@ -68,6 +68,8 @@ func run(main, hero, d: String) -> void:
 			print("CENSMAP he %s, props %s" % [boss.world, M.map.props.filter(func(q): return Vector2(q["x"], q["y"]).distance_to(boss.world) < 18.0)])
 		"sides":
 			await _sides()
+		"told":
+			_forty()
 		"mask":
 			await _mask()
 		"acts":
@@ -761,6 +763,35 @@ func _signs() -> void:
 	print("CENSSIGN done")
 
 
+## The same for forty strokes of every length, by the numbers of their drops alone (no picture): --what=told.
+func _forty() -> void:
+	var MK = preload("res://scripts/act2/censor_fight_marks.gd")
+	var least := 1.0
+	var worst := 0.0
+	var mid := Vector2.ZERO
+	for no in 40:
+		var p := {"no": no * 5 + 1, "a": 4.6 + 1.35 * (no % 9), "w": 0.62}
+		var ds: Array = MK._drops(p, 0.97)
+		var wide: float = float(p["w"]) + MK.A1.HERO_R * 0.5
+		var both := 0
+		var bare := 0
+		var more := 0
+		for i in 120:
+			for j in 60:
+				var r := Vector2(lerpf(-1.5, float(p["a"]) + 1.2, i / 119.0), lerpf(-1.5, 1.5, j / 59.0))
+				var hit: bool = r.x > -0.5 and r.x < float(p["a"]) + 0.2 and absf(r.y) < wide
+				var told: bool = ds.any(func(b): return (r - Vector2(b[0], b[1])).length() < float(b[2]))
+				both += int(hit and told)
+				bare += int(hit and not told)
+				more += int(told and not hit)
+		var part := float(both) / (both + bare)
+		var over := float(more) / (both + more)
+		least = minf(least, part)
+		worst = maxf(worst, over)
+		mid += Vector2(part, over) / 40.0
+	print("CENSSIGN %s forty strokes: covered %.1f%% (the least %.1f), beside %.1f%% (the most %.1f)" % ["ok   " if least > 0.94 and worst < 0.05 else "WRONG", mid.x * 100.0, least * 100.0, mid.y * 100.0, worst * 100.0])
+
+
 ## THE SIGN AGAINST THE BLOW: on a fine grid round each stroke told, where a hero's middle would be struck (censor_fight_marks.gd _stroke_step) and where its rim runs.
 func _measured(name: String) -> void:
 	var MK = preload("res://scripts/act2/censor_fight_marks.gd")
@@ -988,6 +1019,7 @@ func _fight() -> void:
 	print("CENSFIGHT BOTH IN THE PICTURE: %.1f s of %.1f not (hero or he cut or out)" % [_unseen, t])
 	print("CENSFIGHT REACHED %s" % JSON.stringify(boss.h2.hits))
 	print("CENSSOUNDS " + JSON.stringify(boss.h2.get("heard") if boss.h2 != null else []))
+	print("CENSFIGHT HIS END %.1f tiles off the middle" % boss.world.distance_to(MID))
 	print("CENSFIGHT %.1f s: %s; his life %d%% left; moves %s; flasks %d; the most of his pictures held %.1f MB; the longest frame %.0f ms" % [t, "HE IS DEAD" if boss.dead else "time", roundi(100.0 * maxf(0.0, boss.life) / boss.max_life), M._monsters.used, flasks, held / 1e6, slow])
 	var u := 0.0
 	var fell: Vector2 = boss.world
