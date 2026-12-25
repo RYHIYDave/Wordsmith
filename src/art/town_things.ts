@@ -189,7 +189,15 @@ export const setRing = (x: number, y: number): void => { ringAt = [x, y]; };
 const stoneNo = (X: number, Y: number): number => STONES.findIndex(([a, b]) => ab(X - ringAt[0] - a) < 0.1 && ab(Y - ringAt[1] - b) < 0.1);
 export let smithShade = 0;
 export const setSmith = (n: number): void => { smithShade = n; };
-export function thing(kind: string, X: number, Y: number): void {
+/** (what is made of many parts and stands on one square is one piece to godot: each piece more is dearer to draw) */
+const ONE_PIECE = ['barrel', 'stash', 'piece', 'pillar', 'anvil', 'rack', 'trough', 'tentTable'];
+export function asOne(f: () => void): void {
+  const n = A.objsNow().length; f();
+  const mine = A.objsNow().slice(n).filter((o) => o.stand && !o.ghost && !o.tag);
+  for (const o of mine) (o.id = mine[0].id), (o.d = mine[0].d);
+}
+export function thing(kind: string, X: number, Y: number): void { if (into || !ONE_PIECE.includes(kind)) stood(kind, X, Y); else asOne(() => stood(kind, X, Y)); }
+function stood(kind: string, X: number, Y: number): void {
   const put = at(X, Y);
   if (portalHere && kind === 'piece' && X === 12.45 && Y === 6.45) return; // (the bush by the gate: the wheel stands there then)
   if (kind === 'armourer') {
@@ -255,7 +263,7 @@ export function thing(kind: string, X: number, Y: number): void {
   } else if (kind === 'stranger') shade(X - 0.27, Y, 1.5, true, []);
   else if (kind === 'piece') {
     // (two of them plants; the others what people who camp here have set down)
-    if (X === 17.35) { HIDDEN.length || HIDDEN.push([X, Y]); stock(X, Y); } else if (Y === 19.45) boots(X - 0.02, Y - 0.34); else if (X === 8.7) potted(X, Y, 1); else if (X === 21.55) firewood(X, Y);
+    if (X === 17.35) { HIDDEN.length || HIDDEN.push([X, Y]); stock(X, Y); } else if (Y === 19.45) boots(X - 0.05, Y - 0.2); else if (X === 8.7) potted(X, Y, 1); else if (X === 21.55) firewood(X, Y);
     else if (Y === 13) washtub(X, Y); else if (Y === 16) bucket(X, Y); else if (Y === 10) potted(X, Y, 0); else staved(X, Y, 0.82);
   }
 }

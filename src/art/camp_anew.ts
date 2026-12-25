@@ -62,7 +62,7 @@ function floorSkin(px: number, py: number): void {
 /** (under its edge the terrace and the arches are the grounds': camp_grounds.ts `mass`) */
 const SKIN: Skin = { ...TOWN, head: copedAt, floor: (x, y) => floorSkin(x, y), foot: (_k, _x, _y, z) => (z < -0.26 ? -1 : 9), air: () => false,
   // (heads of the terrace's low walls: worn stone, no snow here)
-  stone: (px, py, pz, u, nx, ny, nz, what) => { if (nz > 0.45 && what === 2) { S.v = copeSkin(px, py, LEAF) * 0.9 + 0.1; if (S.m === STONE) S.lit = 4.5 + S.v * 0.85; S.cx = NaN; return; } TOWN.stone(px, py, pz, u, nx, ny, nz, what); if (S.m === SNOW) (S.m = STONE), (S.v = 0.2); } };
+  stone: (px, py, pz, u, nx, ny, nz, what) => { if (nz > 0.45 && what === 2) { S.v = copeSkin(px, py, LEAF) * 0.9 + 0.1; if (S.m === STONE) S.lit = 4.5 + S.v * 0.85; else (S.v = -1.2), (S.lit = 1.6); S.cx = NaN; return; } TOWN.stone(px, py, pz, u, nx, ny, nz, what); if (S.m === SNOW) (S.m = STONE), (S.v = 0.2); } };
 
 const ridgeTent = tented;
 /** One who sits on a log at the fire, `to` where he looks; `what`: 0 a bowl, 1 a lute, 2 a cup and a wide hat. */

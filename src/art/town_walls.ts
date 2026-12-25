@@ -282,7 +282,7 @@ export function headSkin(x: number, y: number, z: number, nx: number, ny: number
   if (!w) return false;
   if (w.snow) {
     // (blue where it turns from the light, white only where it faces it; under a crest the dark of its own fall)
-    S.m = snow; S.v = 0.5 + mn(1.2, mx(-1.5, (sun - 0.6) * 3.2)); S.gloss = -1.7;
+    S.m = snow; S.v = 0.72 + mn(1.2, mx(-1.5, (sun - 0.6) * 3.2)); S.gloss = -1.45;
     return true;
   }
   if (nz < 0.55 && w.id !== -1) return false;
