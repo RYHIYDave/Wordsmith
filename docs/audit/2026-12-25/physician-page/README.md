@@ -18,10 +18,39 @@ is struck; no line round it. Measured: how much of what the rule strikes lies un
 | the leeches | drops out of the jar burst on the boards where each will come down, pink in them, gold at the last; its own small shade grows | not measured (a leech lands on a point) | 0.6 to 0.85 s |
 | the operation, tied to the bed | the boards round the bed bend up in the lamp's gold | not measured (he who is struck lies in the bed) | 0.9 s |
 
+## The operation
+
+He lets go of the bed and steps back: his feet 2.35 tiles from its middle (was 1.44), both wings of the coat open, a long knife straight up in his left hand, the fan of steel out over the sheet in his
+right; down with it, up again, round after round for 2.5 s, feathers whirling up round the lamp's light. The lamp takes his edges, the coat stays dark; the ward round it a quarter darker. The bed stands
+clear of his table, his needle on its far rail. `three_shapes.jpg`: from left to right the hero, he, the bed; only his hands reach over its foot rail.
+
+## From far
+
+Green when the hero is over 4.5 tiles away as he plants the needle. The jar, from the first on, at whoever is over 4.5 tiles away: the five come down where that one stands (one on the very spot), and over
+whatever stands between. An arm nobody comes near he has off again after 2.6 s. While he is on all fours the time to his next great moves runs on (it stood still: that was the walking after the hero).
+
+| move | up close (Warrior, 2 fights): begun / struck | from far (Ranger, 4 fights): begun / struck | from far it |
+|---|---|---|---|
+| the rap | 30 / 17 | 9 / 3 | only if he is let come near |
+| the red arm | 10 / 0 (rolled under each time) | 0 / 0 | is thrown off again |
+| on all fours, each dash | 14 / 8 | 32 / 2 | makes the hero run, every time; brings him to the hero's heels |
+| the lens | 5 / 4 found the hero | 9 / 9 found the hero | reaches; the next blow is double |
+| the leeches | 2 throws / 5 of 10 had hold of the hero | 10 throws / 45 of 50 had hold of the hero | reaches; makes the hero move and come for them |
+| the bed | 2 / 2 caught, both rolled off in time | 6 / 3 caught, all rolled off in time | reaches; brings him 5.8 tiles nearer a run |
+
+Longest he went after the far hero in vain: 2.5 to 3.3 s in the four (it was up to 14 s). Out of the picture: 0.0 s. The far hero stood 5.5 to 5.8 tiles off in the middle of all the time, a tenth of it under 2.1 to 2.4
+(on all fours he is at one's heels), a tenth over 7.6. Nobody fell.
+
+## Length and strength
+
+By the hand of tools/physician_deadly.sh ("middling", Warrior, Ranger, Mage, two fights each), his life in who_comes.gd left as it was: 46 to 60 s, middle 52; the same on the commit before all this: 41 to 55,
+middle 50. That hand is quicker than the table's own (64 s for him): by the table he is then at about 68 s. Not measured with the table's own six heroes. The worst blow 29 % of a whole life (tied to the
+bed, not rolled off). Nobody fell. The films' heroes wear no words and no talents, as in all the clean films, and strike far less: for the films he has 66 % (close) and 30 % (far) of that life.
+
 # THE STILLS
 
 His page: `docs/audit/2026-12-23/physician-fight/fight_drawn.png` (71106c3e9). `NN_<moment>.jpg`: the page, the game before (c2b706119), the game now, each at the phone's own size.
-`sheet.jpg` all of them; `grey.jpg` small and grey; `signs.jpg` every move at half its warning. All out of the running game, staged as the page stands: `--only=physicianfight --newfights=physician
+`sheet.jpg` all of them; `grey.jpg` small and grey. All out of the running game, staged as the page stands: `--only=physicianfight --newfights=physician
 --placesanew=14 --barefilm=1 --what=page --shots=<ABS dir> --phone=1266x585 --touch=1` (check_physician_fight.gd), put together by tools/physician_page_sheet.py.
 
 ## What was not the page's, in numbers, and what it is now
@@ -55,7 +84,7 @@ Heights are dots of the pictures at the phone's size, crown of his hat to his he
 | blue | 74 / 142 / 9 % | 61 / 157 / 9 % | 73 / 151 / 20 % |
 | leeches | 44 / 131 / 48 % | 36 / 117 / 58 % | 59 / 130 / 25 % |
 | bed | 35 / 93 / 60 % | 36 / 117 / 58 % | 59 / 130 / 23 % |
-| operation | 28 / 153 / 58 % | 35 / 114 / 61 % | 59 / 130 / 22 % |
+| operation | 28 / 153 / 58 % | 35 / 114 / 61 % | 44 / 109 / 32 % |
 | end_held | 44 / 151 / 46 % | 38 / 120 / 52 % | 59 / 135 / 22 % |
 | end_bed | 44 / 158 / 46 % | 39 / 120 / 51 % | 59 / 131 / 22 % |
 | end_day | 128 / 206 / 2 % | 56 / 128 / 11 % | 122 / 197 / 3 % |
