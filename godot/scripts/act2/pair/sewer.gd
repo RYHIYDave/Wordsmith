@@ -117,6 +117,13 @@ func tick(m, dt: float, _dist: float, hero) -> bool:
 	return _hers(m, hero)
 
 
+## Dizzy after her whirl, alone with his shears: against one who has kept off that is his moment, as the Scraper's empty claw was (snipper.gd SOFT). For one beside her it is as it was.
+const REELS := 3.0
+
+func weighs(m, dmg: float, _skill: int, over_time: bool) -> float:
+	return dmg * REELS if not over_time and not m.dead and act != null and doing() == "quill:dizzy" and duet.keeps_off() else dmg
+
+
 func with_tool() -> Dictionary:
 	return {"idle": "sidle", "walk": "swalk"}
 

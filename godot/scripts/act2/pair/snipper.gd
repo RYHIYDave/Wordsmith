@@ -102,7 +102,7 @@ func with_tool() -> Dictionary:
 
 
 ## His claw empty, his soft side is open to whoever shoots at him: every blow counts so many times, and his dye runs out of him where he goes.
-const SOFT := 4.0
+const SOFT := 5.0
 var _drip := 0.0
 
 func weighs(m, dmg: float, _skill: int, over_time: bool) -> float:

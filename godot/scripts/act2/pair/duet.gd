@@ -421,8 +421,6 @@ func _comes_after(dt: float) -> void:
 	if _ran_at >= 0.0 and clock - _ran_at > 1.5:
 		if float(_hurt_at.get("scraper", -9.0)) < _ran_at - 0.2:
 			in_vain += 1
-		else:
-			in_vain = 0
 		_ran_at = -1.0
 	_off_k = lerpf(_off_k, 1.0 if _near() > 3.3 else 0.0, clampf(dt / 4.0, 0.0, 1.0))
 	# (one is on its way: after him till he is within its reach)
