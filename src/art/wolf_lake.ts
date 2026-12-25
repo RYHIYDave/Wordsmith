@@ -44,7 +44,7 @@ export const PIC = { w: 2816, h: 1472, x: 1408, y: 800 } as const;
 /** The fall: its middle, half its width, its lip. The moon behind it. The block of ice before it. */
 export const FALL = { x: 24, half: 236, lip: 292 } as const;
 export const MOON = { x: 104, h: 306, r: 47 } as const;
-export const BLOCK = { x: 0, g: -196, h: 30 } as const;
+export const BLOCK = { x: 0, g: -190, h: 44 } as const;
 /** The rock's foot: how far up the picture the bowl stands, at `x`. */
 export const footOf = (x: number): number => { const u = Math.abs(x - 10) / 1000; return -262 + 250 * u ** 3.1 + 16 * (fbm(x / 170, 3, 5, 2) - 0.5) * step(200, 420, Math.abs(x - 24)) * 2; };
 /** The lake's near bank. */
@@ -96,11 +96,11 @@ function fallAt(x: number, h: number): Ice {
   ICE_AT.f = f + 20 * step(30, 0, h); ICE_AT.t = t;
   return ICE_AT;
 }
-const inFall = (x: number, h: number): boolean => Math.abs(x - FALL.x + 12 * (vn(h / 40, 2, 26) - 0.5)) < FALL.half - 26 * step(120, 300, h) * vn(h / 60, 4, 27);
+const inFall = (x: number, h: number): boolean => { const s = x < FALL.x ? 0 : 9; return Math.abs(x - FALL.x) < FALL.half + 16 * step(70, 0, h) - 46 * vn(h / 58, 4 + s, 27) - 15 * vn(h / 15, 2 + s, 26) + 12; };
 export const fallTone = (x: number, h: number): number => (inFall(x, h) && h < FALL.lip ? fallAt(x, h).t : -1);
 
 // ------------------------------------------------------------------------------------------------ THE ROCK
-const topOf = (x: number): number => { const near = Math.abs(x - FALL.x) - FALL.half, up = 278 + 120 * (fbm(x / 210, 1, 31, 3) - 0.4) + 14 * (vn(x / 23, 2, 31) - 0.5) + 60 * Math.exp(-(((near - 110) / 70) ** 2)); return mix(FALL.lip + 12 + 10 * vn(x / 9, 4, 31), up, step(0, 96, near + 14 * (vn(x / 12, 5, 31) - 0.5))); };
+const topOf = (x: number): number => { const near = Math.abs(x - FALL.x) - FALL.half, up = 278 + 120 * (fbm(x / 210, 1, 31, 3) - 0.4) + 14 * (vn(x / 23, 2, 31) - 0.5) + 60 * Math.exp(-(((near - 110) / 70) ** 2)); return mix(FALL.lip + 4 + 8 * vn(x / 9, 4, 31), up, step(14, 120, near + 14 * (vn(x / 12, 5, 31) - 0.5))); };
 /** (noise of flat faces: three corners to a face) */
 function crag(x: number, y: number, s: number): number {
   const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, b = rnd(i + 1, j, s), c = rnd(i, j + 1, s);
@@ -113,7 +113,7 @@ function rockAt(x: number, h: number): number {
   // (its steps: each runs only so far, and no two are as deep)
   let back = 0; for (let k = 0; k < 6; k++) back += (8 + 26 * rnd(k, 3, 29)) * step(0, 9, st - 34 - k * 57 - 40 * rnd(k, 1, 29)) * step(0.40, 0.62, fbm(x / 150, k * 5.3, 37, 2));
   const by = 1 - step(-10, 84, Math.abs(x - FALL.x) - FALL.half);
-  return by * (26 + 16 * (crag(sk / 30, h / 52, 28) - 0.5) - back * 0.4) + (1 - by) * (104 * (crag(sk / 158, h / 210, 32) - 0.5) + 54 * (crag(sk / 61, h / 88, 33) - 0.5) + 17 * (crag(sk / 23, h / 36, 34) - 0.5) - 0.16 * h - back + 22);
+  return by * (26 - 44 * step(150, 290, h) + 16 * (crag(sk / 30, h / 52, 28) - 0.5) - back * 0.4) + (1 - by) * (104 * (crag(sk / 158, h / 210, 32) - 0.5) + 54 * (crag(sk / 61, h / 88, 33) - 0.5) + 17 * (crag(sk / 23, h / 36, 34) - 0.5) - 0.16 * h - back + 22);
 }
 
 export interface Painted { ink: Uint8Array; /** the ice alone, as if no snow lay on it */ bare: Uint8Array; /** how deep the snow lies, dots times 8 */ deep: Uint8Array }
@@ -121,10 +121,12 @@ export interface Painted { ink: Uint8Array; /** the ice alone, as if no snow lay
 // ------------------------------------------------------------------------------------------------ THE GROUND
 /** What throws a shade on it, toward us: [x, g, half its width, how long]. */
 export type Shade = readonly [number, number, number, number];
+/** What has drifted up against the fall's foot, in a few broad heaps. */
+const heap = (x: number, g: number): number => { const f = footOf(x) + 34 - g, near = Math.abs(x - FALL.x); return f <= 0 ? 0 : (8 + 24 * step(330, 200, near) * sm(vn(x / 74, 8, 76))) * (clamp(f / 34) ** 1.4) * (0.7 + 0.5 * vn(x / 60, 5, 76)); };
 /** How deep the snow lies: along the wind, which goes to the right and a little down the picture. */
 export function snowAt(x: number, g: number): number {
   const y = g * 2, a = x + y * 0.22, b = y - x * 0.24, wa = 70 * (fbm(a / 330, b / 170, 41, 2) - 0.5), wb = 60 * (fbm(a / 260, b / 210, 42, 2) - 0.5);
-  const n = 0.72 * fbm((a + wa) / 620, (b + wb) / 250, 43, 2) + 0.20 * fbm((a + wa) / 240, (b + wb) / 96, 44, 2) + 0.08 * fbm(a / 90, b / 15, 45, 2);
+  const n = 0.72 * fbm((a + wa) / 620, (b + wb) / 250, 43, 2) + 0.20 * fbm((a + wa) / 240, (b + wb) / 96, 44, 2) + 0.08 * fbm(a / 120, b / 34, 45, 2);
   // (more where they fight, less before the fall and in one long swath; all of it toward the banks)
   const r = Math.hypot((x - 20) / 470, (g - 6) / 158), rim = step(footOf(x) + 74, footOf(x) + 8, g) + step(bankOf(x) - 60, bankOf(x) + 6, g) + step(700, 860, Math.abs(x));
   const less = 0.16 * Math.exp(-(((x - 20) / 250) ** 2) - ((g + 170) / 74) ** 2) + 0.10 * Math.exp(-(((b - 90 - 60 * Math.sin(a / 300)) / 62) ** 2));
@@ -163,7 +165,7 @@ export function paint(shades: readonly Shade[]): Painted {
       lay(i, y, v);
     }
     // THE WALL, from its foot to its brow
-    let y0 = Math.round(foot + PIC.y) + 1;
+    let y0 = Math.round(foot + PIC.y) + 1, brow = near >= FALL.half;
     const fell = near < FALL.half + 30, shine = step(640, 230, near), way = x < FALL.x ? 1 : -1;
     for (let H = 0; H < Math.max(top, fell ? FALL.lip + 20 : 0); H += 0.5) {
       if (fell && H < FALL.lip && inFall(x, H)) {
@@ -180,6 +182,7 @@ export function paint(shades: readonly Shade[]): Painted {
       if (H >= top) continue;
       const f = rockAt(x, H), y = Math.round(foot + f * step(0, 40, H) - H + PIC.y);
       if (y >= y0) continue;
+      if (y < foot + PIC.y - FALL.lip - 14 - 6 * vn(x / 13, 6, 31) - 190 * step(4, 190, near - FALL.half)) { brow = true; break; }
       const nx = (rockAt(x + 1.5, H) - rockAt(x - 1.5, H)) / 3, nh = (rockAt(x, H + 1.5) - rockAt(x, H - 1.5)) / 3;
       // (where it lies back snow stays; where it is steep there is rock, its faces that look at the fall in the fall's light)
       const lies = -nh + 0.16 * (fbm(x / 17, H / 13, 72, 2) - 0.5) * 2;
@@ -190,14 +193,14 @@ export function paint(shades: readonly Shade[]): Painted {
       y0 = y;
     }
     // (snow on its brow)
-    if (near >= FALL.half) for (let q = 0, n = 5 + 6 * vn(x / 30, 1, 75); q < n; q++) lay(i, y0 - 1 - q, ink('snow', 3.4 + q * 0.3 + 1.3 * step(620, 200, near)));
+    if (brow) for (let q = 0, n = 5 + 6 * vn(x / 30, 1, 75); q < n; q++) lay(i, y0 - 1 - q, ink('snow', 3.4 + q * 0.3 + 1.3 * step(620, 200, near)));
     // THE GROUND: the lake and the snow on it, from the wall's foot down to the picture's edge
     surf.fill(-1e9);
     const from = foot - 2;
     for (let G = from; G < h - PIC.y + 30; G += 0.5) {
-      const s = snowAt(x, G), e = G - bankOf(x), f = footOf(x) + 30 - G;
+      const s = snowAt(x, G), e = G - bankOf(x);
       // (drifts against the rock; the near bank a slope that rises, then falls away)
-      const H = Math.max(0, s) + (f > 0 ? (9 + 13 * step(300, 200, near) * vn(x / 34, 8, 76)) * (f / 30) ** 1.5 * (0.5 + vn(x / 60, 5, 76)) : 0) + (e > -20 ? 24 * step(-20, 70, e) * (0.7 + 0.6 * vn(x / 110, 6, 77)) + 10 * (fbm(x / 90, G / 34, 78, 2) - 0.5) * step(0, 80, e) : 0);
+      const H = Math.max(0, s) + heap(x, G) + (e > -20 ? 24 * step(-20, 70, e) * (0.7 + 0.6 * vn(x / 110, 6, 77)) + 10 * (fbm(x / 90, G / 34, 78, 2) - 0.5) * step(0, 80, e) : 0);
       const y = Math.round(G - H + PIC.y), y1 = Math.min(h - 1, Math.round(G + PIC.y));
       for (let Y = Math.max(0, y); Y <= y1; Y++) { surf[Y] = G; dep[Y] = s; nor[Y] = H; }
     }
@@ -206,7 +209,7 @@ export function paint(shades: readonly Shade[]): Painted {
       const G = surf[y];
       nox[y] = G;
     }
-    for (let y = Math.max(1, Math.round(from + PIC.y) - 4); y < h - 1; y++) {
+    for (let y = Math.max(1, Math.round(from + PIC.y) - 90); y < h - 1; y++) {
       const G = surf[y]; if (G < -1e8) continue;
       // the ice
       const y2 = G * 2, dist = G + 250, up = dist * 1.12, wob = 7 * (vn(x / 30, G / 9, 81) - 0.5);
@@ -230,9 +233,9 @@ export function paint(shades: readonly Shade[]): Painted {
         continue;
       }
       // THE SNOW: bright where it looks at the moon behind the fall, blue where it falls away toward us
-      const q = 3, fx = Math.max(0, snowAt(x + q, G)) - Math.max(0, snowAt(x - q, G)), fg = Math.max(0, snowAt(x, G + q)) - Math.max(0, snowAt(x, G - q));
+      const q = 3, fx = Math.max(0, snowAt(x + q, G)) - Math.max(0, snowAt(x - q, G)) + 1.6 * (heap(x + q, G) - heap(x - q, G)), fg = Math.max(0, snowAt(x, G + q)) - Math.max(0, snowAt(x, G - q)) + 0.5 * (heap(x, G + q) - heap(x, G - q));
       const e = G - bankOf(x), ridges = (fbm((x + y2 * 0.22) / 120, (y2 - x * 0.24) / 13, 88, 2) - 0.5) * step(0.45, 0.7, vn(x / 160, y2 / 120, 89));
-      let t = 4.2 + clamp(fg * 0.75 - fx * 0.12, -1.9, 1.6) + 1.7 * ridges + 1.0 * (fbm(x / 360, y2 / 330, 90, 2) - 0.5) * 2 + 0.7 * Math.exp(-((x / 420) ** 2) - (((G + 120) / 200) ** 2)) - 1.9 * step(20, 170, e) - 0.9 * step(560, 900, Math.abs(x)) - 1.7 * shade;
+      let t = 4.2 + clamp(fg * 0.75 - fx * 0.12, -1.9, 1.6) + 0.9 * ridges + 1.0 * (fbm(x / 360, y2 / 330, 90, 2) - 0.5) * 2 + 0.7 * Math.exp(-((x / 420) ** 2) - (((G + 120) / 200) ** 2)) - 1.9 * step(20, 170, e) - 0.9 * step(560, 900, Math.abs(x)) - 1.7 * shade;
       if (s < 1.1) t += 1.3 * (fg > -0.6 ? 1 : -0.4);
       out[y * w + i] = ink('snow', t) + 1;
     }
@@ -273,6 +276,20 @@ export function boulder(seed: number, wide: number, tall: number, ice = false): 
     const t = 2.2 - Math.abs(f.b) * 0.22 * (f.b < 0 ? 1 : -1) + (f.id - 0.5) * 1.5 + (edge ? 1.3 : 0) + 0.6 * (crag(x / 9, (h + g) / 13, seed + 2) - 0.5) * 2;
     if (low > 0.35 + 0.4 * vn(x / 11, 1, seed + 3)) return ink('snow', 3.2 - 0.9 * low);
     return ice ? ink('fall', t * 1.25 + 1.4 + (edge ? 1.6 : 0) + 1.2 * clamp(h / tall)) : ink('rock', t + lift);
+  });
+}
+/** THE BLOCK HE HOWLS ON, broken off the fall: broad and flat, its front face clear ice, snow on its back. */
+export function slab(): Thing {
+  const H = BLOCK.h, half = (g: number): number => 92 + 9 * (vn(g / 7, 1, 95) - 0.5) * 2 - (g > 12 ? (g - 12) * 1.5 : 0) - (g < -14 ? (-14 - g) * 2.3 + 8 * (crag(g / 5, 2, 94) - 0.5) : 0) - (g > -14 ? 7 * crag(g / 9, 3, 94) : 0);
+  const front = (x: number): number => 25 - 0.0016 * (x - 14) ** 2 + 5 * (crag(x / 27, 1, 96) - 0.5) * 2, high = (x: number, g: number): number => {
+    if (g < -36 || g > front(x) || Math.abs(x) > half(g)) return 0;
+    return H; };
+  return relief(230, 86, 40, high, (x, g, h, _sx, _sg, face) => {
+    if (face <= 1) return g < 3 + 8 * vn(x / 19, 2, 99) ? ink('snow', 5.4 + 0.5 * (vn(x / 90, g / 20, 100) - 0.5) * 2) : ink('fall', 8.4);
+    // (its face: great flat panes, light from the fall coming through, deep in the middle; its foot in the snow)
+    const up = h - face, X = x + up * 0.24, c = crag(X / 25, up / 130, 101), edge = Math.floor(X / 25 + up / 130) !== Math.floor((X + 1) / 25 + up / 130) && vn(up / 8, X / 25, 104) > 0.3;
+    if (up < 5 + 6 * vn(x / 14, 3, 102)) return ink('snow', 2.8 + 0.5 * vn(x / 9, up, 103));
+    return ink('fall', 2.6 + 2.6 * c + 0.05 * up + 1.3 * step(H - 12, H, up) + (edge ? 1.2 : 0) + 1.3 * step(60, 92, Math.abs(x)));
   });
 }
 /** THE OLD ROWING BOAT, frozen in up to its rim, its oars still out. */

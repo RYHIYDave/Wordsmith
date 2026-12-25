@@ -1232,6 +1232,27 @@ func _page() -> void:
 				boss.world = G.home + Vector2(-3.4, -0.6)
 				h._turn(Vector2(-0.94, 0.34))
 				await _till(func(): return false, 1.6, func(): boss.face = Vector2(0.7071, -0.7071))
+			"hall":
+				# (his lake: the hall whole, he walking, far off)
+				await _again(Vector2(3.9, 3.1))
+				boss.world = G.home + Vector2(-3.6, 0.2)
+				h._turn(Vector2(-0.9, -0.4))
+				await _till(func(): return false, 2.2, func():
+					boss.world = G.home + Vector2(-3.6, 0.2) + Vector2(0.7071, -0.7071) * (W.pt * 1.5 - 1.6)
+					boss.face = Vector2(0.7071, -0.7071))
+			"squall":
+				# (the squall over him, his eyes in it, his prints on their way)
+				await _again(Vector2(2.4, -1.4))
+				boss.world = G.home + Vector2(-4.2, 2.6)
+				boss.face = Vector2(0.7071, -0.7071)
+				W.to("sink")
+				await _till(func(): return W.pt > 0.34 or W.ph != "sink", 2.0)
+				W.now = "snap"
+				var o_: Vector2 = boss.world - h.world
+				W.to("under", 1.7)
+				W.hump_t = 0.0
+				W.path = [o_.length(), o_.angle(), o_.length() - 1.2, o_.angle() + 0.10, 2.2]
+				await _till(func(): return W.pt > 1.27 or W.ph != "under")
 			"blown":
 				# (a great blow of his, moment by moment; and the fog going by)
 				await _again(Vector2(2.2, -0.6))
@@ -1287,7 +1308,8 @@ func _page() -> void:
 				else:
 					await _till(func(): return W.ph == "leap" or W.pt > 3.97)
 			"howl", "wave", "sign_wave", "lee":
-				var at := Vector2(1.6, 0.4)
+				# (on his lake where he looks to the right, as on his page)
+				var at := Vector2(1.6, 0.4) if not G.icy else Vector2(0.4, 3.2)
 				if what == "lee":
 					var least := INF
 					for x in G.stands_at:

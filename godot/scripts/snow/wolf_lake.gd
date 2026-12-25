@@ -25,8 +25,8 @@ void fragment() {
 	int d = int(texture(TEXTURE, UV).r * 255.0 + 0.5) - 1;
 	if (d < 0) discard;
 	if (run.y > 0.0 && d >= fall.x && d <= fall.y) {
-		float h = run.w - w.y;
-		float k = run.y * (exp(-pow((h - run.x) / 46.0, 2.0)) * 3.4 + 1.2 * step(h, run.x));
+		float h = run.w - w.y + 22.0 * sin(w.x * 0.11) + 13.0 * sin(w.x * 0.37) + 9.0 * sin(w.x * 0.83);
+		float k = run.y * (exp(-pow((h - run.x) / 46.0, 2.0)) * 2.6 + 2.4 * step(h, run.x));
 		d = min(fall.y, d + int(k + 0.5));
 	}
 	vec3 c = texelFetch(tones, ivec2(d, 0), 0).rgb;
@@ -131,8 +131,8 @@ func _process(dt: float) -> void:
 		mat.set_shader_parameter("dusk", snow.dusk)
 	if _run >= 0.0:
 		_run += dt
-		var k := smoothstep(0.0, 0.25, _run) * (1.0 - smoothstep(1.9, 3.0, _run))
-		mat.set_shader_parameter("run", Vector4(330.0 * smoothstep(0.0, 1.3, _run), k, 0.0, mid.y - 258.0))
-		if _run > 3.0:
+		var k := smoothstep(0.0, 0.2, _run) * (1.0 - smoothstep(2.3, 3.4, _run))
+		mat.set_shader_parameter("run", Vector4(340.0 * smoothstep(0.0, 0.75, _run), k, 0.0, mid.y - 258.0))
+		if _run > 3.4:
 			_run = -1.0
 			mat.set_shader_parameter("run", Vector4.ZERO)

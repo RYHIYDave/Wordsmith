@@ -210,7 +210,8 @@ const LEAPS: Key<WaPose>[] = [
 export const CRY = { from: 0.75, to: 2.5, long: 3.1 } as const;
 const STAND1: Partial<WaPose> = { whole: 1, gather: 1, root: [0, 0, 0], pitch: 0, neckUp: 2, headUp: 0, jaw: 0, snarl: 0.4, ears: 0.1, bristle: 0.2, claws: 0.3, tailUp: -8, pawFL: [24, 13, 0], pawFR: [28, -13, 0], pawHL: [-24, 14, 0], pawHR: [-17, -14, 0] };
 const CRIES: Key<WaPose>[] = [
-  [0, { ...STAND1 }],
+  // (its hind half is weather, as on its drawn page: its coat streams off it, back and down behind the rock)
+  [0, { ...STAND1, whole: 0, wind: [-20, 0, -5] }],
   [0.4, { root: [-3, 0, -4], pitch: 5, neckUp: -26, headUp: -12, eyes: 0.8 }],
   [CRY.from, { root: [-6, 0, -1], pitch: -24, neckUp: 40, headUp: 44, jaw: 0.6, snarl: 0.2, ears: 1, bristle: 0.8, eyes: 1.4, tailUp: -22, pawFL: [22, 13, 0], pawFR: [26, -13, 0] }, 'out'],
   [1.2, { pitch: -26, headUp: 48, jaw: 0.75, headTurn: 5 }],

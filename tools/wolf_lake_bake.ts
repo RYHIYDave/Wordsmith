@@ -5,7 +5,7 @@
 //   node --import tsx tools/wolf_lake_bake.ts      (about 20 seconds)
 import fs from 'node:fs';
 import zlib from 'node:zlib';
-import { BLOCK, FALL, INKS, AT, KINDS, LEES, MOON, PIC, SHADES, THINGS, boulder, onLake, paint } from '../src/art/wolf_lake';
+import { BLOCK, FALL, INKS, AT, KINDS, LEES, MOON, PIC, SHADES, THINGS, onLake, paint, slab } from '../src/art/wolf_lake';
 import type { Thing } from '../src/art/wolf_lake';
 
 const OUT = 'godot/assets/wolf_lake', t0 = Date.now();
@@ -19,7 +19,7 @@ function grey(name: string, w: number, h: number, d: Uint8Array): void {
 }
 // ---- the hall; the block of ice he howls on is part of it (nobody goes behind it)
 const P = paint(SHADES), blit = (t: Thing, x: number, g: number): void => { for (let j = 0; j < t.h; j++) for (let i = 0; i < t.w; i++) { const v = t.ink[j * t.w + i]; if (v) P.ink[(g + PIC.y - t.ay + j) * PIC.w + x + PIC.x - t.ax + i] = v; } };
-blit(boulder(12, 138, BLOCK.h, true), BLOCK.x, BLOCK.g);
+blit(slab(), BLOCK.x, BLOCK.g);
 grey('ground', PIC.w, PIC.h, P.ink);
 const B = { x: -920, y: -260, w: 1840, h: 640 }, b = new Uint8Array(B.w * B.h);
 for (let y = 0; y < B.h; y++) for (let x = 0; x < B.w; x++) b[y * B.w + x] = P.bare[(y + B.y + PIC.y) * PIC.w + x + B.x + PIC.x];
@@ -38,7 +38,7 @@ grey('things', SW, SH, sheet);
 const N = 48, C = 24, tiles: number[] = [], scr = (x: number, y: number): [number, number] => [(x - y) * 32, (x + y - 2 * C) * 16], tile = (px: number, g: number): [number, number] => [C + (px / 32 + g / 16) / 2, C + (g / 16 - px / 32) / 2];
 const solid = [...LEES.map((p) => ({ x: p.x, g: p.g - 6, r: 0.95 })), ...THINGS.filter((p) => p.k === 'boat').flatMap((p) => [-46, 0, 46].map((d) => ({ x: p.x + d, g: p.g - d * 0.18, r: 0.75 }))), ...THINGS.filter((p) => p.k.startsWith('small')).map((p) => ({ x: p.x, g: p.g - 3, r: 0.6 }))];
 for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-  const [px, g] = scr(x + 0.5, y + 0.5), hit = solid.some((s) => Math.hypot(px - s.x, (g - s.g) * 2) / 45.25 < s.r) || Math.hypot(px - BLOCK.x, (g - BLOCK.g + 8) * 2) / 45.25 < 1.5;
+  const [px, g] = scr(x + 0.5, y + 0.5), hit = solid.some((s) => Math.hypot(px - s.x, (g - s.g) * 2) / 45.25 < s.r) || Math.hypot(px - BLOCK.x, (g - BLOCK.g + 6) * 2) / 45.25 < 1.9;
   tiles.push(onLake(px, g, 6) ? (hit ? 2 : 1) : 0);
 }
 const walk = tiles.map((t) => (t === 1 ? 1 : 0)), zero = tiles.map(() => 0), r2 = (v: number): number => Math.round(v * 100) / 100, start = tile(70, 196).map(r2), den = tile(0, -60).map(r2);
@@ -50,6 +50,6 @@ const src = JSON.parse(fs.readFileSync('godot/assets/floor9/monsters.json', 'utf
 fs.writeFileSync(`${OUT}/monsters.json`, JSON.stringify({ hero: { x: start[0], y: start[1] }, monsters: [{ ...wolf, id: 1, x: den[0], y: den[1] }], defs: { mistwolf: src.defs.mistwolf } }));
 fs.writeFileSync(`${OUT}/lake.json`, JSON.stringify({
   inks: INKS.map((c) => `#${c.map((v) => v.toString(16).padStart(2, '0')).join('')}`), at: AT, pic: PIC, bare: B, snow: { w: M.w, h: M.h, d: Buffer.from(m).toString('base64') }, middle: [C, C], cuts, things: THINGS.map((p) => [p.k, p.x, p.g]), lees: LEES.map((p) => tile(p.x, p.g).map(r2)),
-  block: [...tile(BLOCK.x, BLOCK.g - 4).map(r2), BLOCK.h], fall: FALL, moon: MOON,
+  block: [...tile(BLOCK.x, BLOCK.g - BLOCK.h + 2).map(r2), BLOCK.h], fall: FALL, moon: MOON,
 }));
 console.log(`the lake: ${walk.filter((v) => v).length} tiles to walk on, ${THINGS.length} things of ${made.length} kinds, sheet ${SW} by ${SH}, ${INKS.length} inks; ${Math.round((Date.now() - t0) / 1000)} s`);

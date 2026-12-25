@@ -57,17 +57,29 @@ void fragment() {
 	}
 	// ITS SIGN: the snow breaks to clods there and sinks, the cracks between them glow
 	if (m.b > 0.05 && heat > 0.0) {
-		vec2 q = p + vec2(sin(clock * 47.0 + p.y), 0.0) * heat * 0.8;
-		vec2 cell = floor(vec2(q.x / 11.0 + 0.5 * mod(floor(q.y / 6.0), 2.0), q.y / 6.0));
-		float r = hash(cell);
+		// (the crust in shards, each its own shape: the nearest of strewn points, and how near the next is)
+		vec2 q = (p + vec2(sin(clock * 47.0 + p.y * 0.7), 0.0) * heat * 0.8) / vec2(26.0, 11.0);
+		float f1 = 9.0;
+		float f2 = 9.0;
+		vec2 cell = vec2(0.0);
+		for (int j = -1; j < 2; j++) for (int i = -1; i < 2; i++) {
+			vec2 g = floor(q) + vec2(float(i), float(j));
+			vec2 o = g + 0.12 + 0.76 * vec2(hash(g), hash(g + 37.0)) - q;
+			float e = dot(o, o);
+			if (e < f1) { f2 = f1; f1 = e; cell = g; } else if (e < f2) { f2 = e; }
+		}
+		float r = hash(cell + 11.0);
 		float k = m.b + (r - 0.5) * 0.9;
 		if (k > 0.42) {
-			vec2 in_ = fract(vec2(q.x / 11.0 + 0.5 * mod(floor(q.y / 6.0), 2.0), q.y / 6.0));
 			float sunk = clamp(heat * 1.4 - r * 0.5, 0.0, 1.0);
-			bool crack = in_.y > 0.80 - 0.25 * sunk || in_.x < 0.16 * sunk + 0.05 * r;
+			float gape = sqrt(f2) - sqrt(f1);
+			// (it does not break everywhere at once: here a crack, there none yet)
+			bool crack = gape < (0.03 + 0.17 * sunk) * smoothstep(0.42, 0.66, texture(grain, (p * 3.1 + 40.0) / TILE).r + 0.42 * heat);
 			int base = snowy ? lies : SNOW + 3;
 			c = vec4(tone(clamp(base - int(1.0 + 2.6 * sunk * (0.4 + r)), SNOW, SNOW + 7)), snowy ? 1.0 : 0.6);
-			if (crack && r < 0.25 + heat * 0.7) { c = vec4(mix(vec3(0.94, 0.16, 0.42), vec3(1.0, 0.62, 0.40), smoothstep(0.55, 1.0, heat + 0.3 * r)), 1.0); }
+			if (crack) { c = vec4(tone(SNOW), 0.9); }
+			// (it burns up out of the widest of them, more and more)
+			if (gape < 0.09 * sunk + 0.02 && texture(grain, p * 2.3 / TILE + vec2(clock * 0.05, 0.0)).r > 1.02 - 0.62 * heat) { c = vec4(mix(vec3(0.94, 0.16, 0.42), vec3(1.0, 0.62, 0.40), smoothstep(0.6, 1.0, heat + 0.3 * r)), 1.0); }
 		}
 	}
 	// THE SNOW SMOKE, long torn threads of it along the wind, in troops
@@ -75,9 +87,9 @@ void fragment() {
 	float troop = texture(grain, vec2(a.x * 0.36 - clock * 95.0, a.y * 0.55) / TILE).r;
 	float n = texture(drift, vec2(a.x * 0.42 - clock * 150.0, a.y * 0.62) / TILE).g * 0.62 + texture(drift, vec2(a.x * 1.1 - clock * 330.0, a.y * 1.5 + 90.0) / TILE).g * 0.38;
 	float d = n + (troop - 0.58) * 0.62 + gust * 0.10 - (1.0 - m.r) * 0.5 - (1.0 - much);
-	float v = d > 0.80 ? 0.60 : d > 0.70 ? 0.34 : d > 0.62 ? 0.16 : 0.0;
+	float v = d > 0.80 ? 0.66 : d > 0.70 ? 0.46 : d > 0.62 ? 0.26 : 0.0;
 	if (v > 0.0) {
-		vec3 s = tone(d > 0.78 ? SNOW + 7 : SNOW + 6);
+		vec3 s = tone(d > 0.80 ? SNOW + 6 : d > 0.70 ? SNOW + 5 : SNOW + 4);
 		float o = v + c.a * (1.0 - v);
 		c = vec4((s * v + c.rgb * c.a * (1.0 - v)) / o, o);
 	}
@@ -99,6 +111,8 @@ uniform float seed = 0.0;
 uniform float light = 0.0;
 uniform float dusk = 0.0;
 uniform float up = 1.0;
+// (how thready it is: 1 broad, 2 fine)
+uniform float fine = 1.0;
 const vec2 TILE = vec2(1024.0, 512.0);
 const int SNOW = 8;
 varying float ends;
@@ -112,16 +126,18 @@ void fragment() {
 	float top = high * up * (0.60 + 0.62 * brow);
 	float u = v / max(top, 1.0);
 	// (lumps of it that roll along, long threads that fly faster, finer ones faster still; they rise a little as they go)
-	float big = texture(grain, vec2(s * 0.62 - clock * fast * 0.42 + seed * 31.0, v * 1.15 + s * 0.10 + seed * 130.0) / TILE).r;
-	float n1 = texture(drift, vec2(s * 0.55 - clock * fast * 0.8 + seed * 57.0, v * 1.5 + s * 0.16 + seed * 77.0) / TILE).g;
-	float n2 = texture(drift, vec2(s * 1.5 - clock * fast * 1.7, v * 3.4 + s * 0.4 + seed * 19.0) / TILE).g;
-	float body = (1.08 - u) * 1.9 + (big - 0.55) * 1.3 + (n1 - 0.5) * (1.6 + 1.7 * u);
-	body -= (1.0 - ends) * 2.4;
+	float big = texture(grain, vec2(s * 0.70 - clock * fast * 0.42 + seed * 31.0, v * 1.05 + s * 0.06 + seed * 130.0) / TILE).r;
+	float n1 = texture(drift, vec2(s * 0.62 - clock * fast * 0.8 + seed * 57.0, v * 0.95 * fine + s * 0.07 + seed * 77.0) / TILE).g;
+	float n2 = texture(drift, vec2(s * 1.6 - clock * fast * 1.7, v * 2.3 + s * 0.12 + seed * 19.0) / TILE).g;
+	float body = (1.08 - u) * 2.3 + (big - 0.55) * 1.7 + (n1 - 0.5) * (1.2 + 1.5 * u);
+	body += 0.35 - (1.0 - ends) * 4.6 + (n1 - 0.5) * 9.0 * ends * (1.0 - ends) * 2.0 + (big - 0.55) * 5.0 * ends * (1.0 - ends) * 2.0;
+	// (its open end is torn at every height, here far out, there far back)
+	body += (texture(grain, vec2(seed * 210.0 - clock * 16.0, v * 2.1 + seed * 60.0) / TILE).r - 0.55) * 17.0 * ends * (1.0 - ends);
 	// (its foot torn too: lumps and threads that run ahead over the floor)
 	body -= (1.0 - smoothstep(0.0, 14.0, v)) * (0.9 - 1.8 * (n1 - 0.4));
 	float a = body > 0.86 ? 1.0 : body > 0.60 ? 0.70 : body > 0.36 ? 0.34 : 0.0;
 	if (a <= 0.0) { discard; }
-	float t = 3.5 + 2.1 * smoothstep(0.15, 1.05, u) + (big - 0.55) * 4.6 + (n1 - 0.5) * 3.4 + (n2 - 0.5) * 1.8 + light;
+	float t = 4.1 + 2.0 * smoothstep(0.10, 0.95, u) + (big - 0.55) * 6.4 / fine + (n1 - 0.5) * (1.2 + 1.6 * fine) + (n2 - 0.5) * 1.3 + light;
 	t -= 1.5 * (1.0 - smoothstep(0.0, 0.30, u));
 	if (body < 1.05) { t += 0.9; }
 	t -= dusk * 2.2;
@@ -201,7 +217,7 @@ func _wall_mat(high: float, fast: float, seed_: float, light: float) -> ShaderMa
 
 
 ## A SHEET OF IT standing on the floor along `line` (each [screen, how far along, how whole there]), `high`; its node stands at `foot`, among what stands.
-func _sheet_on(n: Polygon2D, line: Array, high: float, foot: Vector2) -> void:
+func _sheet_on(n: Polygon2D, line: Array, high: float, foot: Vector2, lean := 0.0) -> void:
 	var pts := PackedVector2Array()
 	var uv := PackedVector2Array()
 	var col := PackedColorArray()
@@ -209,7 +225,7 @@ func _sheet_on(n: Polygon2D, line: Array, high: float, foot: Vector2) -> void:
 	for q in line:
 		var p: Vector2 = (q[0] as Vector2) - foot
 		pts.append(p + Vector2(0, 8))
-		pts.append(p - Vector2(0, high))
+		pts.append(p + Vector2(lean, -high))
 		uv.append(Vector2(q[1], -8.0))
 		uv.append(Vector2(q[1], high))
 		col.append(Color(1, 1, 1, q[2]))
@@ -295,7 +311,7 @@ func _squall(dt: float) -> void:
 			n.visible = false
 		return
 	if _squall_n.is_empty():
-		for q in [[236.0, 210.0, 1.0, 0.5], [214.0, 290.0, 2.3, 0.0], [176.0, 380.0, 3.7, 0.4]]:
+		for q in [[286.0, 210.0, 1.0, 0.7], [250.0, 280.0, 2.3, 0.3], [196.0, 360.0, 3.7, 0.5]]:
 			_squall_n.append(_new_wall(q[0], q[1], q[2], q[3]))
 	var in_ := 1.0 - pow(1.0 - squall, 2.0)
 	for k in 3:
@@ -307,10 +323,10 @@ func _squall(dt: float) -> void:
 		var line: Array = []
 		for i in 11:
 			var x: float = end + squall_side * (-150.0 + i * 115.0)
-			line.append([Vector2(x, foot.y + (x - foot.x) * 0.10 * -squall_side + 9.0 * sin(x / 70.0 + k * 2.0)).round(), x, smoothstep(-150.0, 90.0, (x - end) * squall_side) * smoothstep(0.0, 0.45, squall)])
+			line.append([Vector2(x, foot.y + (x - foot.x) * 0.10 * -squall_side + 9.0 * sin(x / 70.0 + k * 2.0)).round(), x, smoothstep(-150.0, 40.0, (x - end) * squall_side) * smoothstep(0.0, 0.45, squall)])
 		if squall_side > 0.0:
 			line.reverse()
-		_sheet_on(n, line, 330.0, foot.round())
+		_sheet_on(n, line, 380.0, foot.round(), 120.0)
 		n.material.set_shader_parameter("clock", t)
 		n.material.set_shader_parameter("dusk", dusk * 0.6)
 		n.material.set_shader_parameter("up", 0.55 + 0.45 * in_)
@@ -325,6 +341,7 @@ func _ring_walls() -> void:
 	if _ring_n.is_empty():
 		for q in [[1.0, 200.0, 5.0, -0.2], [0.86, 300.0, 6.4, 0.3], [0.34, 300.0, 7.9, 0.0], [0.26, 390.0, 9.1, 0.4]]:
 			_ring_n.append(_new_wall(float(q[0]) * 170.0, q[1], q[2], q[3]))
+			_ring_n[-1].material.set_shader_parameter("fine", 1.9)
 	var c := Iso.to_screen(ring["mid"].x, ring["mid"].y)
 	var k: float = float(ring["high"]) / 142.0
 	for i in 4:
@@ -335,10 +352,10 @@ func _ring_walls() -> void:
 		var line: Array = []
 		for j in 33:
 			var u := j / 32.0
-			var a := (PI * 0.92 + u * PI * 1.16) if back else (PI * 1.06 - u * PI * 1.12)
+			var a := (PI * 0.86 + u * PI * 1.28) if back else (PI * 1.12 - u * PI * 1.24)
 			var p := c + Vector2(cos(a), sin(a) * 0.5) * R
-			line.append([p.round(), (a if back else -a) * R, smoothstep(0.0, 0.10, u) * smoothstep(0.0, 0.10, 1.0 - u)])
-		_sheet_on(n, line, 280.0 if back else 110.0, (c + Vector2(0, -R * 0.36 if back else R * 0.5)).round())
+			line.append([p.round(), (a if back else -a) * R, smoothstep(0.0, 0.24, u) * smoothstep(0.0, 0.24, 1.0 - u)])
+		_sheet_on(n, line, 280.0 if back else 110.0, (c + Vector2(0, -R * 0.5 - 10.0 if back else R * 0.5)).round())
 		n.material.set_shader_parameter("clock", t)
 		n.material.set_shader_parameter("dusk", dusk)
 		n.material.set_shader_parameter("up", k)
@@ -384,7 +401,7 @@ func _wave_walls() -> void:
 ## One paw pressed into it at `p`, going `way` (world).
 func press(p: Vector2, way: Vector2, side: float, quick: float) -> void:
 	var s := Iso.to_screen(way.x, way.y).normalized()
-	var at_ := Iso.to_screen(p.x, p.y) + Vector2(-s.y, s.x * 0.5) * 9.0 * side
+	var at_ := Iso.to_screen(p.x, p.y) + Vector2(-s.y, s.x * 0.5) * 12.0 * side
 	var on_snow: bool = lake.snowy(p)
 	prints.append([at_.round(), s, side, 0.0, on_snow])
 	for i in (7 if on_snow else 3):
@@ -430,7 +447,7 @@ func _paw(at_: Vector2, s: Vector2, k: float) -> void:
 			for i in 10:
 				var a := i * TAU / 10.0
 				var v: Vector2 = s * (float(q[0]) + cos(a) * float(q[2]) * sz) + o * (float(q[1]) + sin(a) * float(q[3]) * sz)
-				pts.append((at_ + Vector2(v.x, v.y * 0.62) * 1.15 + by).round())
+				pts.append((at_ + Vector2(v.x, v.y * 0.62) * 1.55 + by).round())
 			if not Geometry2D.triangulate_polygon(pts).is_empty():
 				draw_colored_polygon(pts, c)
 

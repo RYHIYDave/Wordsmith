@@ -203,6 +203,9 @@ func lift(m) -> float:
 			return -float(HIGH["down"]) * high() * smoothstep(0.35, 0.8, fog_at(m.world))
 		"cry":
 			var up := smoothstep(0.0, 0.35, pt)
+			if ground.icy:
+				# (one leap up onto the block)
+				return 46.0 * sin(PI * up) * (1.0 - 0.5 * up)
 			return (20.0 if ground.rock != Vector2.INF else 0.0) * up - 40.0 * (1.0 - up)
 	return 0.0
 
@@ -459,20 +462,20 @@ func _eye(m, hero) -> void:
 	if not hero.alive or ph == "cry" or ph == "away" or not wave.is_empty():
 		return
 	var far: float = m.world.distance_to(hero.world)
-	var k: float = NEAR["ring"] if ph == "ring" else lerpf(NEAR["fight"], 1.0, smoothstep(float(NEAR["at"]), float(NEAR["off"]), far))
+	var k: float = (1.18 if ground.icy else float(NEAR["ring"])) if ph == "ring" else lerpf(NEAR["fight"], 1.0, smoothstep(float(NEAR["at"]), float(NEAR["off"]), far))
 	if ground.icy and ph != "ring":
 		# (on his lake the hall is seen when he is far, the frozen fall and all; and always a little of it over them)
 		var off_ := smoothstep(5.0, 8.6, far)
-		hero.look_zoom_want = lerpf(1.16, 0.84, off_)
+		hero.look_zoom_want = lerpf(1.16, 0.76, off_)
 		var way_: Vector2 = Iso.to_screen(m.world.x, m.world.y) - Vector2(0, 46) - hero.position
 		hero.look_pace = 1.8
-		hero.look_want = Vector2(clampf(way_.x * 0.36, -150.0, 150.0), clampf(way_.y * 0.34, -92.0, 40.0) * (1.0 - off_) - lerpf(44.0, 0.0, off_) + off_ * clampf(ground.mid.y - 246.0 - hero.position.y, -300.0, 0.0))
+		hero.look_want = Vector2(clampf(way_.x * 0.36, -150.0, 150.0), clampf(way_.y * 0.34, -92.0, 40.0) * (1.0 - off_) - lerpf(44.0, 0.0, off_) + off_ * clampf(ground.mid.y - 186.0 - hero.position.y, -330.0, 0.0))
 		return
 	hero.look_zoom_want = k
 	if ph == "ring":
 		var q: Vector2 = Iso.to_screen(mid.x, mid.y) - hero.position
 		hero.look_pace = 2.2
-		hero.look_want = (q + Vector2(0, -34)).limit_length(110.0)
+		hero.look_want = (q + Vector2(0, -52 if ground.icy else -34)).limit_length(110.0)
 		return
 	var to_: Vector2 = Iso.to_screen(m.world.x, m.world.y) - Vector2(0, 46) - hero.position
 	hero.look_pace = 2.2
@@ -505,10 +508,10 @@ func _stare(m, on_: bool) -> void:
 		for i in 2:
 			var e = stare[i]
 			if is_instance_valid(e):
-				e.position = (s + Vector2((-16.0 if i == 0 else 16.0) - ground.squall_side * 22.0, 48.0)).round()
+				e.position = (s + Vector2((-17.0 if i == 0 else 17.0) + ground.squall_side * 44.0, 56.0)).round()
 				e.up = 124.0
 				e.k = 2.4
-				e.want = 1.0 if pt < lasts * 0.5 else 0.0
+				e.want = 1.0 if pt < lasts * 0.78 else 0.0
 		return
 	var f := Iso.to_screen(m.face.x, m.face.y).normalized()
 	var apart := Vector2(-14.0, -2.0 * f.x)
@@ -521,23 +524,27 @@ func _stare(m, on_: bool) -> void:
 
 ## ON HIS FROZEN LAKE (snow/wolf_snow.gd): the squall comes in from the edge, over him, and he is gone in it; his eyes burn there. Then his prints come running,
 ## one after the other, quicker and quicker, from its foot to where he bursts out.
-const STRIDE := 0.62
+const STRIDE := 0.5
 var _hid := Vector2.INF
+var _hid_at := Vector2.ZERO
 var _paws := 0.0
 var _foot := 1.0
 
 
 func _ice(m, hero) -> void:
-	var hides: bool = ph == "sink" and now != "ring" or ph == "under" and pt < lasts * 0.62 or ph == "away" and pt < lasts * 0.7
+	var hides: bool = ph == "sink" and now != "ring" or ph == "under" and pt < lasts * 0.84 or ph == "away" and pt < lasts * 0.7
 	if ph in ["sink", "under", "away"] and _hid == Vector2.INF:
 		_hid = m.world
 		_paws = 0.0
 		var s := Iso.to_screen(m.world.x, m.world.y)
 		ground.squall_side = -1.0 if s.x <= hero.position.x else 1.0
-		ground.squall_at = s + Vector2(-ground.squall_side * 96.0, 26.0)
+		_hid_at = s
 	elif ph != "sink" and ph != "under" and ph != "away":
 		_hid = Vector2.INF
 	ground.squall_to = 1.0 if hides else 0.0
+	# (over him and past him; gone from there, it draws back a little, and the floor he runs over lies open)
+	if _hid != Vector2.INF:
+		ground.squall_at = _hid_at + Vector2(-ground.squall_side * (165.0 - (120.0 * smoothstep(0.0, 0.4, pt / maxf(0.1, lasts)) if ph != "sink" else 0.0)), 30.0)
 	if ph == "under" and trail.size() > 1:
 		# (each paw where he has just come by)
 		var d: float = (trail[-1][0] as Vector2).distance_to(trail[-2][0])
@@ -966,7 +973,7 @@ func _ring(m, was: float, dt: float, hero) -> void:
 			var s := Iso.to_screen(q["at"].x, q["at"].y)
 			var south: float = ((q["at"] - mid) as Vector2).normalized().dot(Vector2(1, 1).normalized())
 			e.position = s.round() + Vector2(0, 4)
-			e.up = lerpf(64.0, 24.0, smoothstep(-0.2, 0.7, south))
+			e.up = lerpf(64.0, 24.0 if not ground.icy else 58.0, smoothstep(-0.2, 0.7, south))
 			e.right = s.x < Iso.to_screen(mid.x, mid.y).x
 			e.wolf = i == it_is
 			m.mgr.stands.add_child(e)
@@ -1102,7 +1109,7 @@ func _look_up(at_: Vector2, hero) -> void:
 	var p := Iso.to_screen(at_.x, at_.y)
 	var see: Vector2 = hero.get_viewport_rect().size
 	# (on his lake with the frozen fall behind him, up to its lip and the moon)
-	var box := Rect2(p - (Vector2(270, 398) if ground.icy else Vector2(190, 238)), Vector2(540, 440) if ground.icy else Vector2(380, 280)).merge(Rect2(hero.position - Vector2(60, 80), Vector2(120, 98)))
+	var box := Rect2(p - (Vector2(270, 398) if ground.icy else Vector2(190, 238)), Vector2(540, 440) if ground.icy else Vector2(380, 280)).merge(Rect2(hero.position - Vector2(60, 80), Vector2(120, 112)))
 	hero.look_zoom_want = clampf(minf(see.x / box.size.x, see.y / box.size.y), 0.68, 1.28)
 	hero.look_pace = 3.0
 	hero.look_want = box.get_center() - hero.position + Vector2(0, 24)
@@ -1118,12 +1125,13 @@ func _cry(m, was: float, _dt: float, hero) -> void:
 		ground.hump(m.world + Vector2(i - 3, 3 - i) * 0.62 + Vector2(0.5, 0.5), 0.8, 0.6, 44.0 * k * (0.8 + 0.3 * sin(i * 2.6 + pt * 6.0)), Vector2(1, -1).normalized())
 	if crossed(was, pt, 0.35):
 		hear(m, "leap")
+		# (as his head goes back a light runs up the frozen fall behind him)
+		if ground.icy:
+			ground.lake.howl()
 	if crossed(was, pt, CRY["from"]):
 		# (it calls its fog: all that was cut open closes; only what is cut from now on is bare as the wave comes)
 		ground.heal()
 		hear(m, "howl")
-		if ground.icy:
-			ground.lake.howl()
 	if crossed(was, pt, CRY["wave"]):
 		_wave_begins(m)
 	if pt >= float(CRY["long"]):
