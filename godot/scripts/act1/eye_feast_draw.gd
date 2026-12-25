@@ -448,6 +448,12 @@ static func open(m, S: Vector2, f) -> void:
 	pits.position = mid
 	pits.set_meta("mon", true)
 	G["pits_"] = pits
+	var swipe := Sheet.new()
+	swipe.paint = _swipes
+	m.mgr.stands.add_child(swipe)
+	swipe.position = mid
+	swipe.set_meta("mon", true)
+	G["swipe_"] = swipe
 	var runs := Sheet.new()
 	runs.paint = _runs_out
 	runs.show_behind_parent = true
@@ -478,7 +484,7 @@ static func close() -> void:
 		return
 	_clear(false)
 	preload("res://scripts/shadows.gd").own_shades = false
-	for k in ["low", "shades", "blur", "air", "spill", "pits_", "runs_", "bed", "bl", "ba", "black", "sheet"]:
+	for k in ["low", "shades", "blur", "air", "spill", "pits_", "swipe_", "runs_", "bed", "bl", "ba", "black", "sheet"]:
 		if G.get(k) != null and is_instance_valid(G[k]):
 			G[k].queue_free()
 	for k in G["pics"]:
@@ -749,6 +755,8 @@ static func _step(f, dt: float) -> void:
 	G["spill"].queue_redraw()
 	G["pits_"].visible = not inside and not G.get("pits", []).is_empty()
 	G["pits_"].queue_redraw()
+	G["swipe_"].visible = f.mode == "fight" and f.mv.get("k", "") == "eye"
+	G["swipe_"].queue_redraw()
 
 
 ## The pictures his next moves need (fetched behind the game, so that none is waited for).
@@ -1348,7 +1356,7 @@ static func _lashes(f, M: Dictionary, t: float, dt: float) -> void:
 			_ripples(at, open_, 1.0 if t < a + 0.1 or t >= goes and t < hit + 0.3 or pull > 0.5 else 0.62)
 	# --- the eye, and the tongue it is on ---
 	var from_ := a + 0.14
-	if t < from_ or t > home + 0.05:
+	if t < from_ or t >= home and open_ <= 12.0:
 		return
 	var foot := Vector3(x_of(M) + 10.0, 0.0, -382.0)
 	var hero := W(G["hero"].x, G["hero"].y, 34.0)
@@ -1396,9 +1404,10 @@ static func _lashes(f, M: Dictionary, t: float, dt: float) -> void:
 		Q = _mixed(_whip_by(foot, _lash_top(foot, s), e, 1.0, s), _taut_by(foot + Vector3(aside, 0.0, -16.0 * pull), e), pull)
 	else:
 		# DRAWN HOME
-		var q := (t - free) / (home - free)
+		var q := minf(1.0, (t - free) / (home - free))
 		var w := sm(-0.12, 1.0, q)
-		var in_ := foot + Vector3(0.0, 98.0, 6.0)
+		# (his jaws shut over it as he goes under)
+		var in_ := foot + Vector3(0.0, 98.0 + (lift if t >= home else 0.0), 6.0)
 		var over := spot.lerp(in_, 0.55) + Vector3(0.0, 200.0, 0.0)
 		e = spot.lerp(over, w).lerp(over.lerp(in_, w), w)
 		how = "hurt" if q < 0.22 else ("half" if q < 0.6 else "shut")
@@ -1428,18 +1437,8 @@ static func _lashes(f, M: Dictionary, t: float, dt: float) -> void:
 				if v.length() > 260.0 and G["drops"].size() < 220 and randf() < 0.4 + 0.6 * i / 32.0:
 					G["drops"].append({"p": was_[i].lerp(P[i], randf()) + Vector3(randf_range(-26, 26), randf_range(-10, 26), randf_range(-20, 20)), "v": v * randf_range(0.05, 0.17) + Vector3(randf_range(-60, 60), randf_range(20, 190), randf_range(-50, 50)), "r": 1.0 + 2.6 * pow(randf(), 2.0), "t": 0.0, "c": 0})
 	M["was"] = G["tongue"]
-	if t > draws and t < hit + 0.045:
-		# (what is drawn out behind it as it comes down: the tongue, and at its end the eye from side to side)
-		var P: PackedVector3Array = G["tongue"]
-		var L := PackedVector3Array()
-		for i in 18:
-			L.append(P[14 + i])
-		for i in 15:
-			L.append(e + Vector3((i - 7) * 8.6, 6.0 - 0.09 * (i - 7) * (i - 7) * 4.0, 6.0))
-		var past_: Array = M.get("past", [])
-		if past_.is_empty() or float(past_[-1][0]) < t - 0.004:
-			past_.append([t, L])
-		M["past"] = past_.slice(-8)
+	if t >= goes and not M.has("swipe"):
+		M["swipe"] = [_lash_top(foot, s), spot]
 	if G["drips"].size() < 60 and randf() < (0.7 if t < c + 0.3 else 0.22):
 		var T: PackedVector3Array = G["tongue"]
 		var i := randi_range(8, 32)
@@ -1452,13 +1451,11 @@ static func _lash_top(foot: Vector3, s: float) -> Vector3:
 	return foot + Vector3(-8.0 - s * 14.0, 312.0, -96.0)
 
 
-## (the eye's way down, 0 to 1: over, and then down, fastest at the last)
+## (the eye's way down, 0 to 1: up and over to the side he strikes at, wide of it, and down on it from above, fastest at the last)
 static func _lash_way(top: Vector3, spot: Vector3, q: float) -> Vector3:
-	var w := pow(clampf(q, 0.0, 1.0), 1.6)
-	# (in a hook: out to the side he does not strike at, over, and in on it)
-	var out_ := -118.0 if spot.x >= top.x else 118.0
-	var over := Vector3(lerpf(top.x, spot.x, 0.40) + out_, 352.0, lerpf(top.z, spot.z, 0.46))
-	return top.lerp(over, w).lerp(over.lerp(spot, w), w)
+	var w := pow(clampf(q, 0.0, 1.0), 1.4)
+	var s := 1.0 if spot.x >= top.x else -1.0
+	return top.bezier_interpolate(Vector3(top.x + s * 170.0, 400.0, lerpf(top.z, spot.z, 0.20)), Vector3(spot.x + s * 150.0, 300.0, lerpf(top.z, spot.z, 0.85)), spot, w)
 
 
 ## THE TONGUE'S SHAPES, eight places of it each from its foot in his throat to the eye. As in the approved picture: up out of the water, thick, in one bow to the left, the eye on its end.
@@ -2875,9 +2872,7 @@ static func _blur(c: CanvasItem) -> void:
 	c.position = G["mid"] + Vector2(0, G["tip"])
 	var M: Dictionary = G["f"].mv
 	if M.get("k", "") == "arm":
-		_swept(c, M.get("past", []), float(M["t"]), float(Feast.ARM["up"]) + 0.05, float(Feast.ARM["hit"]))
-	elif M.get("k", "") == "eye":
-		_swept(c, M.get("past", []), float(M["t"]), float(M["hit"]) - float(Feast.EYE["strike"]) + 0.02, float(M["hit"]) + 0.022, 0.0, OF_EYE)
+		_swept(c, M, float(M["t"]))
 
 
 ## THE SHADES ON THE STONE (eye_on_stone.gdshader): on its paving and nowhere else.
@@ -3324,15 +3319,15 @@ static func _gilt(c: Color, z: int) -> Color:
 	return Color(minf(1.0, c.r * 1.08), minf(1.0, c.g * 1.08), minf(1.0, c.b * 1.08)).lerp(HIS[z * 9 + k], [0.40, 0.54, 0.62][z])
 
 
-## Stones out of it: whole slabs, setts, crumbs, to all sides.
+## Stones out of it: whole slabs, setts, crumbs. To both sides and toward us: what flew back would fly over his tongue, and he pulls that way.
 static func _stones(at: Vector3, strong: float) -> void:
-	for i in int(6 * strong):
-		var a := (i + randf()) / (6.0 * strong) * TAU
+	for i in int(7 * strong):
+		var a := lerpf(-0.10, 1.10, (i + randf()) / (7.0 * strong)) * PI
 		if G["fly"].size() < 90:
-			G["fly"].append({"p": at + Vector3(cos(a) * 62.0, randf_range(4, 26), sin(a) * 52.0), "v": Vector3(cos(a) * randf_range(130, 420), randf_range(230.0, 560.0), sin(a) * randf_range(110, 340)), "k": 0, "slab": i % 5, "z": randf_range(0.17, 0.30), "spin": randf_range(3.0, 8.0) * (1.0 if cos(a) > 0.0 else -1.0), "t": 0.0, "s": randf(), "b": 0})
-	for i in int(20 * strong):
-		var a := randf() * TAU
-		_block(at + Vector3(cos(a) * 60.0, randf_range(0, 24), sin(a) * 50.0), Vector3(cos(a) * randf_range(60, 460), randf_range(170.0, 620.0), sin(a) * randf_range(60, 380)))
+			G["fly"].append({"p": at + Vector3(cos(a) * 62.0, randf_range(4, 26), sin(a) * 52.0), "v": Vector3(cos(a) * randf_range(170, 460), randf_range(230.0, 560.0), sin(a) * randf_range(90, 300)), "k": 0, "slab": i % 5, "z": randf_range(0.17, 0.30), "spin": randf_range(3.0, 8.0) * (1.0 if cos(a) > 0.0 else -1.0), "t": 0.0, "s": randf(), "b": 0})
+	for i in int(22 * strong):
+		var a := randf_range(-0.16, 1.16) * PI
+		_block(at + Vector3(cos(a) * 60.0, randf_range(0, 24), sin(a) * 50.0), Vector3(cos(a) * randf_range(90, 500), randf_range(170.0, 620.0), sin(a) * randf_range(60, 340)))
 	for i in int(64 * strong):
 		var a := randf() * TAU
 		_crumb(at + Vector3(cos(a) * 66.0, 2.0, sin(a) * 54.0), Vector3(cos(a) * randf_range(80, 560), randf_range(90.0, 520.0), sin(a) * randf_range(70, 440)), 1.8 + 7.0 * pow(randf(), 2.3))
@@ -3366,21 +3361,47 @@ static func _pit(c: CanvasItem, _f, q: Dictionary, front: bool) -> void:
 		var p: Vector2 = g[0]
 		var d: float = g[1]
 		var s: float = g[2]
+		# (torn out, it took some of those round it with it: they lie in pieces too)
+		var gone := d < DEEP or not before and d < 1.5 and h(s * 19.0, 5.0) < 0.42
 		if (before and p.y > at.y + 0.30 and d >= DEEP and d < ROUND) != front or d >= ROUND and s > 0.55 or not Stone.sett(p):
 			continue
 		var o := uv(p.x, p.y).round()
 		var lit := _shone(p)
 		var a := h(s * 57.0, 9.0)
-		c.draw_colored_polygon(PackedVector2Array([o - X, o - Y, o + X, o + Y]), _gilt(Color(0.063, 0.055, 0.129), lit))
+		c.draw_colored_polygon(PackedVector2Array([o - X, o - Y, o + X, o + Y]), _gilt(Color("#211e38") if gone else Color(0.063, 0.055, 0.129), lit))
 		var n := (p - at).normalized()
 		var P := PackedVector2Array()
 		var low := PackedVector2Array()
-		if d < DEEP:
-			# (crushed under it: sunk, each a little askew)
-			for e in [-X, -Y, X, Y]:
-				P.append((o + (e as Vector2) * 0.86 + Vector2((s - 0.5) * 6.0, 3.0 + 4.0 * s + (a - 0.5) * 7.0 * (1.0 if e == -X or e == Y else -1.0))).round())
-			c.draw_colored_polygon(P, _gilt(Color("#3b3957") if a < 0.5 else Color("#333250"), lit))
-			c.draw_line(P[0], P[1], _gilt(Color("#5f5f7d"), lit), 1.0)
+		if gone:
+			# (crushed under it: sunk, and in pieces, each askew; the nearer its middle the deeper and the smaller)
+			var deep := maxf(0.0, 1.0 - d / DEEP)
+			var K := [-X, -Y, X, Y]
+			var z0 := int(s * 4.0)
+			var m0: Vector2 = (K[z0] as Vector2).lerp(K[(z0 + 1) % 4], 0.28 + 0.44 * a)
+			var m1: Vector2 = (K[(z0 + 2) % 4] as Vector2).lerp(K[(z0 + 3) % 4], 0.28 + 0.44 * h(s * 31.0, 3.0))
+			var bits := [[K[z0], m0, m1, K[(z0 + 3) % 4]], [m0, K[(z0 + 1) % 4], K[(z0 + 2) % 4], m1]]
+			if a > 0.35:
+				var m2: Vector2 = m0.lerp(m1, 0.35 + 0.3 * s)
+				bits[1] = [m0, K[(z0 + 1) % 4], m2]
+				bits.append([m2, K[(z0 + 1) % 4], K[(z0 + 2) % 4], m1])
+			for n_ in bits.size():
+				var s1 := h(s * 71.0 + n_ * 5.0, 2.0)
+				var s2 := h(s * 43.0 + n_ * 9.0, 6.0)
+				var mid_ := Vector2.ZERO
+				for q_ in bits[n_]:
+					mid_ += (q_ as Vector2) / bits[n_].size()
+				var P1 := PackedVector2Array()
+				var by_ := Vector2((s1 - 0.5) * 9.0, 1.0 + 7.0 * deep + 4.0 * s2)
+				for q_ in bits[n_]:
+					var v_: Vector2 = (q_ - mid_) * (1.0 - 0.10 * deep)
+					P1.append((o + mid_ + by_ + v_ + Vector2(0, v_.x * (s1 - 0.5) * 0.34)).round())
+				var side_ := PackedVector2Array()
+				for v_ in P1:
+					side_.append(v_ + Vector2(0, 3))
+				c.draw_colored_polygon(side_, _gilt(Color("#1f1c38"), mini(lit, 0)))
+				c.draw_colored_polygon(P1, _gilt([Color("#2f2d4a"), Color("#3b3957"), Color("#444361"), Color("#4d4c6c")][int(s2 * 2.99) + (1 if deep < 0.35 else 0)], lit))
+				if s1 > 0.35:
+					c.draw_line(P1[0], P1[1], _gilt(Color("#6a6987"), lit), 1.0)
 			continue
 		var high: float = (lerpf(24.0, 12.0, (d - DEEP) / (ROUND - DEEP)) if d < ROUND else lerpf(7.0, 2.5, (d - ROUND) / (2.8 - ROUND))) * (0.62 + 0.72 * s) * up_
 		# (their inner edge is pressed down, their outer one is up)
@@ -3412,16 +3433,12 @@ static func _pit_front(c: CanvasItem) -> void:
 ## IT COMES OVER FASTER THAN THE EYE FOLLOWS: its own hide is drawn out behind it, whole at the arm, torn into tongues where it was; streaks of its dark and its flesh in it. Paint,
 ## not light: nothing of it shines, nothing shows through it, and it is gone the moment it lands.
 const BLUR := 0.060
-## (`past`: where its places were, picture by picture, 33 each; `from_` and `hit`: when it sets off, when it lands; `inks`: three of its broad strokes, three of its thin ones)
-const OF_ARM := [Color("#54475f"), Color("#3f3249"), Color("#6b4350"), Color("#261c32"), Color("#75687f"), Color("#8a5a5e")]
-const OF_EYE := [Color("#7d4246"), Color("#552a36"), Color("#9a5a52"), Color("#2c1420"), Color("#6b343c"), Color("#a8685a")]
-## (from side to side of his eye: its lids, its white, its gold, the slit)
-const ACROSS := [Color("#40202c"), Color("#6b343c"), Color("#8a474a"), Color("#552a36"), Color("#7d4246"), Color("#a8685a"), Color("#b0875c"), Color("#4a2430"), Color("#a9743a"), Color("#a8685a"), Color("#7d4246"), Color("#552a36"), Color("#8a474a"), Color("#6b343c"), Color("#40202c")]
-static func _swept(c: CanvasItem, past: Array, t: float, from_: float, hit: float, first := 9.0, inks := OF_ARM) -> void:
-	if past.size() < 3 or t < from_ or t > hit - 0.020:
+static func _swept(c: CanvasItem, M: Dictionary, t: float) -> void:
+	var past: Array = M.get("past", [])
+	if past.size() < 3 or t < float(Feast.ARM["up"]) + 0.05 or t > float(Feast.ARM["hit"]) - 0.020:
 		return
 	# (the nearer it is to the stone the shorter they are: at the last a torn fringe, no spikes)
-	var blur := BLUR * clampf((hit - t) / 0.05, 0.24, 1.0)
+	var blur := BLUR * clampf((float(Feast.ARM["hit"]) - t) / 0.05, 0.24, 1.0)
 	# (where every edge of a stroke was, picture by picture; between two pictures its way is rounded)
 	const TONGUES := 24
 	const ALL := 3 * TONGUES
@@ -3433,7 +3450,7 @@ static func _swept(c: CanvasItem, past: Array, t: float, from_: float, hit: floa
 		var P: PackedVector3Array = q[1]
 		var R_ := PackedVector2Array()
 		for k in ALL + 1:
-			var i := lerpf(first, 31.95, by[k] / by[ALL])
+			var i := lerpf(9.0, 31.95, by[k] / by[ALL])
 			R_.append(on(P[int(i)].lerp(P[int(i) + 1], fmod(i, 1.0))))
 		row.append(R_)
 	var place := func(n: int, at_: float) -> Vector2:
@@ -3476,20 +3493,98 @@ static func _swept(c: CanvasItem, past: Array, t: float, from_: float, hit: floa
 			return
 		for m in range(from, at.size() - 2, 2):
 			ix.append_array([m, m + 1, m + 2, m + 1, m + 3, m + 2])
-	var ink_of := func(n: int, plain: Color) -> Color:
-		if first > 0.5:
-			return plain
-		var i: float = lerpf(first, 31.95, by[n] / by[ALL]) - 18.0
-		return plain if i < 0.0 else ACROSS[clampi(int(i), 0, 14)]
 	for k in TONGUES:
 		var a := h(k * 3.7, 1.3)
 		var b := h(k * 1.9, 7.7)
-		stroke.call(k * 3, k * 3 + 3, 0.0, 0.42 + 0.58 * a, ink_of.call(k * 3 + 1, inks[0] if b < 0.55 else (inks[1] if b < 0.85 else inks[2])), false)
+		stroke.call(k * 3, k * 3 + 3, 0.0, 0.42 + 0.58 * a, Color("#54475f") if b < 0.55 else (Color("#3f3249") if b < 0.85 else Color("#6b4350")), false)
 	for k in ALL:
 		var a := h(k * 4.1, 6.3)
 		if a < 0.42:
 			var b := h(k * 2.3, 8.8)
-			stroke.call(k, k + 1, 0.02 + 0.3 * b, 0.40 + 0.55 * h(k * 6.1, 1.7), inks[3] if b < 0.62 else (inks[4] if b < 0.84 else inks[5]), true)
+			stroke.call(k, k + 1, 0.02 + 0.3 * b, 0.40 + 0.55 * h(k * 6.1, 1.7), Color("#261c32") if b < 0.62 else (Color("#75687f") if b < 0.84 else Color("#8a5a5e")), true)
+	if ix.size() > 0:
+		RenderingServer.canvas_item_add_triangle_array(c.get_canvas_item(), ix, at, of)
+
+
+## HIS EYE COMES DOWN FASTER THAN ONE FOLLOWS: one stroke of a broad brush behind it, along the way it came, laid on in its own colours from side to side: the dark of its lids, their red, the
+## dull gold of the eye and the dark of its slit; whole where the eye is, dry and torn at its tail. As the eye goes into the stone the tail comes in after it. Paint, not light.
+static func _swipes(c: CanvasItem) -> void:
+	if G.is_empty():
+		return
+	var M: Dictionary = G["f"].mv
+	var L: Limb = G["limbs"].get("tongue")
+	if M.get("k", "") != "eye" or not M.has("swipe") or L == null:
+		return
+	# (before his jaws, behind his tongue)
+	var o: Vector2 = G["mid"] + Vector2(0, G["tip"])
+	c.position = Vector2(o.x, L.rims[0].position.y - 1.0).round()
+	c.draw_set_transform((o - c.position).round())
+	_swiped(c, M["swipe"], float(M["t"]), float(M["hit"]))
+
+
+const HAIRS := 52
+const FLESH := [Color("#2a0f1c"), Color("#45192a"), Color("#632a38"), Color("#7f3c46"), Color("#96494f"), Color("#ab5f5a"), Color("#c08068")]
+static func _swiped(c: CanvasItem, way: Array, t: float, hit: float) -> void:
+	var long: float = Feast.EYE["strike"]
+	var goes := hit - long
+	if t < goes + 0.02 or t > hit + 0.05:
+		return
+	const STEPS := 18
+	var q0 := clampf((t - BLUR - goes) / long, 0.0, 1.0)
+	var q1 := clampf((t - goes) / long, 0.0, 1.0)
+	# (its middle line on the picture, how far along it each place is, and how wide the eye is across it there)
+	var P := PackedVector2Array()
+	for i in STEPS + 1:
+		P.append(on(_lash_way(way[0], way[1], lerpf(q1, q0, i / float(STEPS)))))
+	var far := PackedFloat32Array([0.0])
+	for i in STEPS:
+		far.append(far[i] + P[i].distance_to(P[i + 1]))
+	if far[-1] < 40.0:
+		return
+	var N_ := PackedVector2Array()
+	for i in STEPS + 1:
+		var d := (P[maxi(0, i - 1)] - P[mini(STEPS, i + 1)]).normalized()
+		var n := Vector2(-d.y, d.x)
+		N_.append(n * Vector2(64.0 * n.x, 38.0 * n.y).length() * (1.0 - 0.62 * pow(i / float(STEPS), 1.3)))
+	var at := PackedVector2Array()
+	var of := PackedColorArray()
+	var ix := PackedInt32Array()
+	var soft := func(x: float, z: float) -> float:
+		return lerpf(h(floorf(x), z), h(floorf(x) + 1.0, z), sm(0.0, 1.0, x - floorf(x)))
+	for k in HAIRS:
+		var v0 := k / float(HAIRS) * 2.0 - 1.0
+		var v1 := (k + 1) / float(HAIRS) * 2.0 - 1.0
+		var v := (v0 + v1) * 0.5
+		# (how long it is: the middle longest, in five or six tongues, and a little ragged)
+		var most: float = clampf((1.0 - 0.60 * v * v) * (0.50 + 0.62 * float(soft.call((v + 1.0) * 2.9, 5.1))) - 0.13 * h(k * 3.1, 2.2), 0.0, 1.0)
+		var tone := 4.3 - 3.6 * pow(absf(v), 1.6) + 2.6 * (float(soft.call((v + 1.0) * 8.0, 9.7)) - 0.5) + 1.2 * (h(k * 1.7, 4.4) - 0.5) + (0.8 if v < 0.0 else 0.0)
+		if absf(v) < 0.045:
+			tone = 0.4
+		elif absf(v) > 0.93:
+			tone = 0.0
+		var from := at.size()
+		var last := 0
+		for i in STEPS + 1:
+			var u := far[i] / far[-1]
+			# (drier toward its tail, by steps)
+			var dry := 0.0 if u < 0.30 + 0.30 * h(k * 2.3, 1.1) else (0.8 if u < 0.62 + 0.3 * h(k * 5.3, 6.1) else 1.7)
+			var col: Color = FLESH[clampi(int(roundf(tone - dry)), 0, 6)]
+			var p := P[i]
+			var n := N_[i]
+			if u > most:
+				var w := (most - far[i - 1] / far[-1]) / maxf(0.001, u - far[i - 1] / far[-1]) if i > 0 else 0.0
+				p = P[maxi(0, i - 1)].lerp(p, w)
+				n = N_[maxi(0, i - 1)].lerp(n, w)
+			at.append(p + n * v0)
+			at.append(p + n * v1)
+			of.append(col)
+			of.append(col)
+			last = i
+			if u > most:
+				break
+		for i in last:
+			var m := from + i * 2
+			ix.append_array([m, m + 1, m + 2, m + 1, m + 3, m + 2])
 	if ix.size() > 0:
 		RenderingServer.canvas_item_add_triangle_array(c.get_canvas_item(), ix, at, of)
 

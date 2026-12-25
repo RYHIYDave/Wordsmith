@@ -767,8 +767,7 @@ func _eye(dt: float, p: Vector2, dodging: bool, ev: Array) -> void:
 		mv["spot"] = (mv["spot"] as Vector2).lerp(p + hero_v.limit_length(5.0) * 0.3, minf(1.0, dt * 9.0))
 	elif not mv.has("held"):
 		mv["held"] = true
-		# (it strikes stone, never the water in a hole or past a broken edge)
-		mv["spot"] = whole(Vector2(clampf(mv["spot"].x, 0.6, 16.4), clampf(mv["spot"].y, 0.6, 10.4)), 0.5)
+		mv["spot"] = goes_in(mv["spot"])
 	if t > hit - float(EYE["strike"]) - float(EYE["aim"]) and not mv.get("aims", false):
 		mv["aims"] = true
 		ev.append({"t": "eyeAims"})
@@ -779,6 +778,24 @@ func _eye(dt: float, p: Vector2, dodging: bool, ev: Array) -> void:
 			_hurt(ev, "eye", (p - (mv["spot"] as Vector2)).normalized() * 1.4, 0.25)
 	if t >= hit + float(EYE["stuck"]) + float(EYE["back"]) + DIVE:
 		_done(0.4)
+
+
+## Where his eye goes into the stone when it strikes at `p`: the nearest place that holds all of it: stone all round, no wreck, clear of the edges, of the holes and of the obelisk at the near
+## edge (which would stand before it). Never so far off that who stands at `p` is not struck.
+func goes_in(p: Vector2) -> Vector2:
+	var best := p
+	for room in [1.0, 0.7, 0.4]:
+		var least := 1.3
+		for i in 21:
+			for j in 21:
+				var c := Vector2(clampf(p.x, 1.5, 15.5), clampf(p.y, 1.2, 9.6)) + Vector2(i - 10, j - 10) * 0.13
+				var d := c.distance_to(p) + (0.45 if c.y > 4.6 and absf(c.x - 8.5) < 1.15 else 0.0)
+				if d < least and c.x > 1.4 and c.x < 15.6 and c.y > 1.1 and c.y < 9.7 and Stone.past(c) < -room and holds(c, 2.0 * room - 0.44):
+					least = d
+					best = c
+		if best != p:
+			return best
+	return whole(Vector2(clampf(p.x, 0.6, 16.4), clampf(p.y, 0.6, 10.4)), 0.5)
 
 
 # --- both arms rake ---

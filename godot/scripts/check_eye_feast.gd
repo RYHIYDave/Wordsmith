@@ -551,6 +551,12 @@ func _tells() -> void:
 		var T: Transform2D = M.get_viewport().canvas_transform
 		var size: Vector2 = M.get_viewport().get_visible_rect().size
 		line["cam"] = [T.x.x, T.origin.x, T.origin.y, size.x, size.y]
+		# (how far what is thrown up reaches on the picture, dots: from, to; the crumbs too)
+		var wide := Rect2()
+		for q in G["fly"] + G.get("crumbs", []):
+			var p_: Vector2 = Show.on(q["p"])
+			wide = Rect2(p_, Vector2.ZERO) if wide.size == Vector2.ZERO and wide.position == Vector2.ZERO else wide.expand(p_)
+		line["flown"] = [snappedf(wide.position.x, 0.1), snappedf(wide.position.y, 0.1), snappedf(wide.end.x, 0.1), snappedf(wide.end.y, 0.1)]
 		for k in G["pics"]:
 			var n = G["pics"][k]
 			if is_instance_valid(n) and n.visible:
