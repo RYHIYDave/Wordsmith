@@ -81,6 +81,7 @@ float lies(vec2 q, float l, float d) {
 // (the drifts: how high they stand, and how broad light and shade lie on them. A second, lower lot goes by a little quicker in their hollows)
 vec2 drifts(vec2 q) {
 	vec2 a = texture(drift, (q + vec2(clock * 9.0, 0.0)) / TILE).rb;
+	if (a.x > 0.29 || full < 0.5) { return a; }
 	float b = texture(drift, (q * vec2(1.3, 1.25) + vec2(clock * 17.0 + 417.0, 203.0)) / TILE).r;
 	return vec2(max(a.x, b * 0.30), a.y);
 }
@@ -135,7 +136,7 @@ void fragment() {
 	float low_ = deep * 1.05;
 	float z = -1.0;
 	// (never so far that a crest is stepped over)
-	float gap = full > 0.5 ? 2.6 * max(1.0, deep / 34.0) : 6.0;
+	float gap = full > 0.5 ? 4.4 * max(1.0, deep / 38.0) : 7.4;
 	float at = top;
 	float step_ = 0.0;
 	// (how far over the fog the step before was, how far under it this one is: where between them it is met)
