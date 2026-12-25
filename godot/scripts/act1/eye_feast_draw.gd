@@ -131,6 +131,13 @@ class Pic extends Node2D:
 	## (painted, its light laid on in the game: its material its own; how much its frame is wider than its picture)
 	var own: ShaderMaterial = null
 	const ROOM := 14.0
+	## (drawn so many times as big, about its own place: told after `put`, every time)
+	var big := 1.0
+	var heart := Vector2.ZERO
+	func sized(v: float) -> void:
+		if absf(v - big) > 0.004 or v != 1.0:
+			big = v
+			queue_redraw()
 	func put(p: Array, where: Vector2, deep: float, alpha := 1.0, place := Vector3.ZERO, sway := 0.0) -> void:
 		var m: Array = p[1]
 		if p[2].has("lays"):
@@ -154,6 +161,10 @@ class Pic extends Node2D:
 		var s := Rect2(m[1], m[2], m[3], m[4])
 		var c: Color = Anew.tint(p[2], alpha)
 		var to := Vector2(where.x, deep).round()
+		heart = where.round() - to
+		if big != 1.0:
+			big = 1.0
+			queue_redraw()
 		var a := (where + Vector2(m[5], m[6])).round() - to
 		visible = true
 		position = to
@@ -171,7 +182,7 @@ class Pic extends Node2D:
 			var b := src.size + Vector2(ROOM, deeper)
 			draw_polygon(PackedVector2Array([at + a, at + Vector2(b.x, a.y), at + b, at + Vector2(a.x, b.y)]), PackedColorArray([Color.WHITE]), PackedVector2Array([a, Vector2(b.x, a.y), b, Vector2(a.x, b.y)]), tex)
 		elif tex != null:
-			draw_texture_rect_region(tex, Rect2(at, src.size), src, tint)
+			draw_texture_rect_region(tex, Rect2(heart + (at - heart) * big, src.size * big), src, tint)
 
 
 ## What stands in the water, once more upside down in it (act1/fen_water.gd): `n` the picture, `line` where the water is, in the world.
@@ -1516,12 +1527,20 @@ static func _jammed(f, M: Dictionary, t: float, dt: float) -> void:
 	if t > 0.12 and t < over + 0.1:
 		_sheds(o, 99.0, 3 if t < 0.7 else (1 if randf() < 0.4 else 0), "maw")
 	if t > a and t < over:
-		_eye_out(f, M, at, t, a, over, hard)
+		# (how far his mouth has moved, low in it where his tongue comes out: eye_painted.gdshader `sway`)
+		_eye_out(f, M, at, t, a, over, hard, Vector3(aside + wrench * 44.0, float(p[1]), 0.0))
 
 
-## HIS EYE ON THE PAVING: his tongue lolls out low between his front teeth, over the lip of the hole and along the stone to where it lies; from the near corners round the foot of his jaw,
-## for there the stone is behind him. It runs out along that way and is drawn back along it, eye and all: nowhere through him.
-static func _eye_out(f, M: Dictionary, at: Vector3, t: float, a: float, over: float, hard := 0.0) -> void:
+## HIS EYE ON THE PAVING. His tongue lolls out over his lip between his teeth, down the outside of him and along the stone to where it lies; it runs out along that way and is drawn back
+## along it. At each of his five places a way of its own, for his two halves are not alike: found and measured on his own skin (tools/eye6/tongue_way.py), nowhere nearer to his jaws than five
+## lengths (the owner, 25 December 2026: "sometimes the tongue is clipping through the mouth"). Lengths, from where he stands; from there on to where his eye lies.
+const TONGUE_WAY := [
+	[Vector3(0, 30, 0), Vector3(-11, 100, 52), Vector3(-14, 90, 108), Vector3(35, 19, 136), Vector3(85, 20, 145)],
+	[Vector3(0, 30, 0), Vector3(0, 100, 65), Vector3(-10, 91, 110), Vector3(15, 22, 137), Vector3(30, 15, 164)],
+	[Vector3(0, 30, 0), Vector3(-8, 80, 43), Vector3(-28, 98, 102), Vector3(-55, 80, 130), Vector3(-93, 43, 124)],
+	[Vector3(0, 30, 0), Vector3(-14, 102, 78), Vector3(-30, 83, 140), Vector3(5, 31, 141), Vector3(139, 15, 65)],
+	[Vector3(0, 30, 0), Vector3(-13, 90, 62), Vector3(-40, 93, 121), Vector3(-78, 57, 123), Vector3(-164, 16, 47)]]
+static func _eye_out(f, M: Dictionary, at: Vector3, t: float, a: float, over: float, hard := 0.0, moved := Vector3.ZERO) -> void:
 	var j: Vector2 = f.jam_eye()
 	var tw := sin(G["t"] * 9.0) * exp(-3.0 * fposmod(float(G["t"]), 0.9))
 	var e := W(j.x, j.y, 46.0) + Vector3(9.0 * tw, 4.0 * absf(tw), 0.0)
@@ -1534,22 +1553,29 @@ static func _eye_out(f, M: Dictionary, at: Vector3, t: float, a: float, over: fl
 		e += Vector3(d_.x, 0.35, d_.y) * 13.0 * float(f.struck) * absf(sin(f.struck * 7.0))
 	var d := e - at
 	var s := signf(d.x)
-	var way: Array
+	var way: Array = []
+	for i in 5:
+		# (what of it lies in his mouth goes with his mouth)
+		way.append(at + (TONGUE_WAY[M["site"]][i] as Vector3) + moved * [1.0, 1.0, 1.0, 0.4, 0.0][i])
 	if M["site"] < 3:
-		way = [at + Vector3(0, 40, 4), at + Vector3(s * 14.0, 82, 62), at + Vector3(s * 34.0, 40, 116), at + Vector3(lerpf(s * 34.0, d.x, 0.30), 19, maxf(d.z, 116.0) + 26.0), at + Vector3(lerpf(s * 34.0, d.x, 0.62), 18, lerpf(116.0, d.z, 0.55) + 16.0), e + Vector3(-s * 34.0, -20.0, -6.0), e + Vector3(0, -6, -14)]
+		way.append(e + Vector3(-s * 34.0, -20.0, -6.0))
+		way.append(e + Vector3(0, -6, -14))
 	else:
-		way = [at + Vector3(0, 40, 4), at + Vector3(s * 20.0, 71, 58), at + Vector3(s * 64.0, 30, 116), at + Vector3(s * 130.0, 14, 98), at + Vector3(s * 172.0, 20, 28), at + Vector3(lerpf(s * 172.0, d.x, 0.58), 18, lerpf(28.0, d.z, 0.62)), e + Vector3(-s * 12.0, -14, 6)]
+		way.append(at + Vector3(lerpf(s * 150.0, d.x, 0.62), 18.0, lerpf(62.0, d.z, 0.62)))
+		way.append(e + Vector3(-s * 12.0, -14, 6))
 	var out := sm(0.0, 1.0, (t - a) / 0.35) * (1.0 - sm(over - 0.14, over - 0.01, t))
+	way = _part_of(way, out)
 	if out < 1.0:
-		way = _part_of(way, out)
-		way[6] = (way[6] as Vector3) + Vector3(0, 26.0 * sin(PI * out), 0)
-		e = (way[6] as Vector3) + Vector3(0, 6, 14)
+		e = (way[-1] as Vector3) + Vector3(0, 6, 14)
 	G["eye"] = e
-	_tongue(e, way[0], 0.0, 0.0, 0.0, -30.0, "tongue", false, way, 0.80)
-	var lids := "half" if fposmod(float(G["t"]), 1.7) < 0.10 or out < 0.35 else ""
+	_tongue(e, way[0], 0.0, 0.0, 0.0, 0.0, "tongue", false, way, 0.78)
+	var lids := "half" if fposmod(float(G["t"]), 1.7) < 0.10 or out < 0.5 else ""
 	# (what hangs from its lids ends on the stone it lies on, or on the water)
 	var floor_ := 0.0 if absf(e.x) < 320.0 and absf(e.z) < 207.0 and f.holds_stone(Vector2(e.x / UNIT + 8.5, e.z / UNIT + 5.5), 0.0) else SEA
 	_great(e, hero + Vector3((hero.x - e.x) * 0.6, 0, 40.0), "hurt" if f.struck > 0.3 else lids, "great", e.z + 8.0, 1.0, maxf(24.0, ((e.y - floor_) * C30 + 13.0) * DOT))
+	# (it is wider than the gap between his teeth: it is squeezed through, and swells as it comes free)
+	if out < 1.0 and G["pics"].has("great"):
+		G["pics"]["great"].sized(lerpf(0.42, 1.0, sm(0.34, 0.86, out)))
 	# (its light comes out with it, and goes in with it)
 	G["lamp"] = (G["lamp"] as Vector4) * Vector4(1, 1, 1, sm(0.45, 0.95, out))
 	# (gold runs out of it where it is struck)
@@ -1561,18 +1587,24 @@ static func _eye_out(f, M: Dictionary, at: Vector3, t: float, a: float, over: fl
 				G["drops"].append({"p": e + Vector3(randf_range(-46, 46), randf_range(-14, 20), 30.0), "v": v, "r": 1.0 + 3.0 * pow(randf(), 2.0), "t": 0.0, "c": 1})
 
 
-## So much of a way, 0 to 1, in as many places evenly apart.
+## So much of a way, 0 to 1, rounded, in eleven places evenly apart.
 static func _part_of(way: Array, k: float) -> Array:
-	var far := [0.0]
-	for i in way.size() - 1:
-		far.append(far[i] + (way[i] as Vector3).distance_to(way[i + 1]))
+	var P := PackedVector3Array()
+	var far := PackedFloat32Array([0.0])
+	var last := way.size() - 1
+	for i in 61:
+		var g := i / 60.0 * last
+		var n := mini(last - 1, int(g))
+		P.append((way[n] as Vector3).cubic_interpolate(way[n + 1], way[maxi(0, n - 1)], way[mini(last, n + 2)], g - n))
+		if i > 0:
+			far.append(far[i - 1] + P[i].distance_to(P[i - 1]))
 	var out := []
-	for i in way.size():
-		var l: float = maxf(k, 0.02) * float(far[-1]) * i / (way.size() - 1.0)
-		var q := 0
-		while q < way.size() - 2 and float(far[q + 1]) < l:
+	var q := 0
+	for i in 11:
+		var l: float = maxf(k, 0.02) * far[60] * i / 10.0
+		while q < 59 and far[q + 1] < l:
 			q += 1
-		out.append((way[q] as Vector3).lerp(way[q + 1], (l - float(far[q])) / maxf(0.01, float(far[q + 1]) - float(far[q]))))
+		out.append(P[q].lerp(P[q + 1], clampf((l - far[q]) / maxf(0.01, far[q + 1] - far[q]), 0.0, 1.0)))
 	return out
 
 

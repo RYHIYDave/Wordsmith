@@ -45,3 +45,7 @@ In this chat:
 - By 13:09, to the film of sequence 3 (4_he_spits_a_wagon.mp4 at e522ddc7), asked "Is this how the swamp eye spits the wagon?": his pick "Yes, that's it (Recommended)"
   Read as: HIS YES TO SEQUENCE 3, he spits a wagon, as filmed: shut up out of the water, three crunches, reared back, thrown forward, the wagon up on a jet of the swamp lit by his gold,
   the crash, his jaws to and gone. Next: sequence 4, his jaws jam and one strikes the eye.
+- By 14:14, to the film of sequence 4 (5_his_jaws_jam.mp4 at a5111b0c), asked "Is this how the swamp eye's jaws jam?", in his own words: "It’s good, but sometimes the tongue is clipping through the mouth.  But maybe it’s fine.  Use your best judgement.  Fix it if you want, otherwise move on"
+  Read as: HIS YES TO SEQUENCE 4, his jaws jam on a wreck and one strikes the eye, with one mend left to this chat: the tongue through the mouth. It was so: at the near corners it lay up to 17 lengths deep
+  in his jaw. Mended: at each of his five places it has a way of its own over his lip and down the outside of him, measured nowhere nearer to his jaws than five lengths; the eye is squeezed out between
+  his teeth and swells as it comes free. No second film asked for. Next: sequence 5, he bites a piece out of the floor and the hole stays.
