@@ -162,6 +162,15 @@ func _start(b) -> void:
 	_seen_n = 0
 	_left = 1.0
 	_b_was = b.world
+	if how == "still":
+		# (some checks still what only paints, where nothing is looked at: here it is)
+		if M.look != null:
+			M.look.process_mode = Node.PROCESS_MODE_INHERIT
+			M.look.visible = true
+		for q in M.find_children("*", "Control", true, false):
+			if q.get_script() != null and str(q.get_script().resource_path).ends_with("hud.gd"):
+				q.process_mode = Node.PROCESS_MODE_INHERIT
+				q.visible = true
 	print("RANGEDHAND %s begins: %s against %s, his hall %s, he at %s, the hero %.1f off, his life %d" % [how, h.cls, kind, _room, b.world, h.world.distance_to(b.world), b.max_life])
 
 
@@ -983,7 +992,7 @@ func _drawn() -> bool:
 	if R != null and R.has_method("seen_by"):
 		return R.seen_by(boss)
 	# (a floor without the dark over what is not seen yet shows all: main.gd)
-	if M.look == null or not M.looked or not M.look._fogged:
+	if M.look == null or not M.look._fogged:
 		return true
 	var to: Vector2 = boss.world - h.world
 	var d := to.length()
