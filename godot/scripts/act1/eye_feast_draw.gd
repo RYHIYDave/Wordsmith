@@ -409,7 +409,6 @@ static func open(m, S: Vector2, f) -> void:
 	G["air"] = air
 	var spill := Sheet.new()
 	spill.paint = _gushes
-	spill.z_index = 3
 	spill.material = ShaderMaterial.new()
 	spill.material.shader = preload("res://scripts/act1/eye_gush.gdshader")
 	m.mgr.stands.add_child(spill)
@@ -2217,16 +2216,24 @@ static func _arc(g: Dictionary, e: float, side: float, near: float) -> Vector3:
 	var reach := lerpf(1.0, 0.46, late)
 	# (its head is right behind what he throws; its foot, as long as it comes, in the water of his throat)
 	var up_ := lerpf(from.y, 2.0, sm(0.0, 1.0, e / maxf(0.001, minf(float(g["t"]), GIVES * 0.4))))
-	return Vector3(lerpf(from.x, to.x, u * reach) + side * (46.0 + 34.0 * exp(-u * 26.0) + 150.0 * u * u), lerpf(up_, 0.0, u) + 4.0 * 320.0 * lerpf(1.0, 0.58, late) * (1.0 - 0.16 * absf(side)) * u * (1.0 - u), lerpf(from.z, to.z, u * reach) + near * (8.0 + 60.0 * u))
+	return Vector3(lerpf(from.x, to.x, u * reach) + side * ((46.0 + 58.0 * exp(-u * 24.0)) * (1.0 + 0.09 * sin(e * 74.0 + side * 1.7 + float(g.get("seed", 0.0))) + 0.07 * sin(e * 171.0 - side * 2.3)) + 26.0 * exp(-e * 40.0) + 118.0 * u * u), lerpf(up_, 0.0, u) + 4.0 * 320.0 * lerpf(1.0, 0.58, late) * (1.0 - 0.16 * absf(side)) * u * (1.0 - u), lerpf(from.z, to.z, u * reach) + near * (8.0 + 60.0 * u))
 
 
 static func _gushes(c: CanvasItem) -> void:
 	if G.is_empty():
 		return
-	c.position = G["mid"] + Vector2(0, G["tip"])
 	var L: Array = G.get("gush", [])
 	if L.is_empty():
 		return
+	# (behind what he threw, which it carries; before him and all that stands further back)
+	var row := 0.0
+	var W_: Array = G["f"].wrecks
+	if not W_.is_empty():
+		var w_: Dictionary = W_[-1]
+		var u_ := float(w_["t"]) / float(Feast.SPIT["fly"])
+		var z_ := (float(w_["at"].y) - 5.5) * UNIT
+		row = (z_ if u_ >= 1.0 else lerpf((w_["mouth"] as Vector3).z if w_.has("mouth") else z_, z_, u_) + 30.0) * 0.5 * DOT - 2.0
+	c.position = (G["mid"] + Vector2(0, G["tip"] + row)).round()
 	const A := 18
 	const B := 8
 	for g in L:
@@ -2260,13 +2267,20 @@ static func _gushes(c: CanvasItem) -> void:
 						old = clampf(t / 0.52, 0.0, 1.0)
 						var up_ := 128.0 * sin(PI * minf(1.0, 0.10 + 0.90 * pow(old, 0.72)))
 						p = (g["from"] as Vector3) + Vector3(side * 132.0 + (side * 0.55 + float(g["side"]) * 0.45) * high * 150.0 * old, high * up_, 14.0 * high)
-					at.append(on(p))
+					at.append(on(p) - Vector2(0, row))
 					uvs.append(Vector2(minf(e, t / GIVES) if out_ else e, j / float(B)))
 					of.append(Color(minf(1.0, old), 0.45 * clampf(1.0 - (p.y + 4.0) / 30.0, 0.0, 1.0) * (1.0 if p.z < -207.0 else 0.0) if out_ else 1.0, gold * (1.0 if out_ else 0.25 + 0.75 * e), no))
 					if k > 0 and j > 0:
 						var i := at.size() - 1
 						ix.append_array([i, i - 1, i - B - 1, i - 1, i - B - 2, i - B - 1])
 			RenderingServer.canvas_item_add_triangle_array(c.get_canvas_item(), ix, at, of, uvs)
+		if out_ and t < 0.30:
+			# (spray, out of its sides, in his light)
+			for i in 9:
+				var e := randf() * minf(GIVES, t)
+				var p := _arc(g, e, 1.05 if i % 2 == 0 else -1.05, randf_range(-0.6, 0.8))
+				if G["drops"].size() < 300 and p.y > -10.0:
+					G["drops"].append({"p": p, "v": Vector3((1.0 if i % 2 == 0 else -1.0) * randf_range(30, 330), randf_range(160, 760), randf_range(-40, 120)), "r": 1.0 + 2.2 * pow(randf(), 2.0), "t": 0.0, "c": 1 if t < 0.16 else 0})
 		if t > 0.05 and randf() < 0.9:
 			# (all along it drops tear off; where it comes down on the stone it is thrown on over it)
 			for i in (7 if out_ else 3):
@@ -2486,17 +2500,17 @@ static func _wet_by(c: CanvasItem, f, w: Dictionary) -> void:
 			var r: float = [1.0, 0.66][z] * (0.80 + (0.62 * h(i, seed_) if i % 3 == 0 else 0.16 * h(i, seed_ + 2.0))) * sm(-0.05, 0.12, t)
 			var p := o
 			for j in 9:
-				var x := o + Vector2(cos(a) * 3.0, sin(a) * (2.0 if sin(a) > 0.0 else 3.6)) * r * (j + 1) / 9.0
+				var x := o + Vector2(cos(a) * 2.5, sin(a) * (1.7 if sin(a) > 0.0 else 3.2)) * r * (j + 1) / 9.0
 				if x.x < 0.05 or x.x > 16.95 or x.y < 0.05 or x.y > 10.95 or not f.holds_stone(x, 0.05):
 					break
 				p = x
 			P.append(uv(p.x, p.y))
 		if not Geometry2D.triangulate_polygon(P).is_empty():
-			c.draw_colored_polygon(P, Color(0.047, 0.043, 0.125, [0.34, 0.24][z] * k))
+			c.draw_colored_polygon(P, Color(0.047, 0.043, 0.125, [0.40, 0.30][z] * k))
 	for i in 34:
 		var a := h(i, seed_ + 5.0) * TAU
 		var r := 0.95 * sqrt(h(i, seed_ + 6.0))
-		var p := o + Vector2(cos(a) * 3.0, sin(a) * (2.0 if sin(a) > 0.0 else 3.6)) * r
+		var p := o + Vector2(cos(a) * 2.5, sin(a) * (1.7 if sin(a) > 0.0 else 3.2)) * r
 		if h(i, 8.0) < k and p.x > 0.1 and p.x < 16.9 and p.y > 0.1 and p.y < 10.9 and f.holds_stone(p, 0.1):
 			c.draw_rect(Rect2(uv(p.x, p.y).round(), Vector2(3.0 + floorf(5.0 * h(i, 9.0)), 1.0)), Color(0.46, 0.45, 0.62, 0.62 * k))
 

@@ -25,9 +25,13 @@ void fragment() {
 	if (it.g < 0.5) {
 		// (drawn out along its way: strands, and strands in the strands)
 		float a = 0.46 * n(vec2(s * 5.0 + no, e * 2.6 + no)) + 0.32 * n(vec2(s * 15.0 + no * 2.0, e * 4.5)) + 0.22 * n(vec2(s * 38.0 + no, e * 11.0 + 4.0));
+		// (as it shoots up it is one swirling body, as the water it comes out of; falling it is drawn out into strands)
+		float w_ = s + 0.35 * (n(vec2(e * 9.0 + no, s * 1.5)) - 0.5);
+		float b = 0.52 * n(vec2(w_ * 2.6 + no, e * 9.0 + no)) + 0.31 * n(vec2(w_ * 6.0 + no * 2.0, e * 21.0)) + 0.17 * n(vec2(w_ * 13.0 + no, e * 44.0 + 4.0));
+		a = mix(b, a, smoothstep(0.30, 0.62, u));
 		float low = it.g * 2.2;          // (how near it is to where it breaks out of the water: there it is torn into it)
 		float body = (1.0 - pow(abs(s), 2.6)) * smoothstep(0.0, 0.16, e) * smoothstep(1.0, 0.58, e);
-		m = body * (1.05 - 0.46 * u) + (a - 0.5) * (0.80 + 1.7 * u) - 0.16 - 0.36 * u * u - low * (0.25 + 1.6 * n(vec2(s * 9.0 + no, e * 30.0)));
+		m = body * (1.05 - 0.46 * u) + (a - 0.5) * (0.80 + 1.7 * u) - 0.55 * smoothstep(0.45, 1.0, abs(s)) * n(vec2(s * 5.0 + no, e * 27.0 - no)) * smoothstep(0.6, 0.2, u) - 0.16 - 0.36 * u * u - low * (0.25 + 1.6 * n(vec2(s * 9.0 + no, e * 30.0)));
 		float thin = 1.0 - smoothstep(0.0, 0.30, m);
 		l = 0.06 + 0.42 * thin * thin + 1.25 * (a - 0.47) + 0.12 * smoothstep(0.1, -0.9, s);
 	} else {
@@ -42,6 +46,6 @@ void fragment() {
 	int k = clamp(int(floor(l * 7.0)), 0, 5);
 	if (m < 0.026 && l > 0.16) k = 6;
 	float g = it.b * (it.g < 0.5 ? 0.42 + 1.05 * l + 0.40 * smoothstep(0.35, 0.0, u) + 0.35 * (1.0 - smoothstep(0.0, 0.3, m)) : 0.24 + 0.9 * l);
-	if (it.g < 0.5 && it.b > 0.35) k = clamp(k + int(it.b * 1.7 * smoothstep(0.30, 0.02, u) + 0.3), 0, 6);
+	if (it.g < 0.5) k = clamp(k + int(it.b * 1.7 * smoothstep(0.30, 0.02, u) + 0.9 * n(vec2(s * 21.0 + no, e * 40.0)) * smoothstep(0.0, 0.3, it.b)), 0, 6);
 	COLOR = vec4(g > 0.62 ? GOLD[min(6, k + 1)] : g > 0.40 ? mix(DUSK[k], GOLD[k], 0.62) : g > 0.22 ? mix(DUSK[k], GOLD[k], 0.28) : DUSK[k], 1.0);
 }
