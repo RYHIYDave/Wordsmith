@@ -41,7 +41,7 @@ function bake(k: string): void {
       const v0 = c.one ? 0 : v, key = `${m},${v0},${i0}`;
       let n = got.get(key);
       if (n === undefined) {
-        const p = crop(paint(c.draw(i0, v0), v0)), s = `${p.w},${p.x},${p.y},${Buffer.from(p.d).toString('latin1')}`;
+        const p = crop(c.pic ? c.pic(i0, v0) : paint(c.draw(i0, v0), v0)), s = `${p.w},${p.x},${p.y},${Buffer.from(p.d).toString('latin1')}`;
         n = had.get(s);
         if (n === undefined) { n = pics.length; had.set(s, n); pics.push(p); by[m] = (by[m] ?? 0) + p.w * p.h; }
         got.set(key, n);
