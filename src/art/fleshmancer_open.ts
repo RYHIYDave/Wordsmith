@@ -34,6 +34,8 @@ export const WAYS: readonly Way[] = [
 ];
 /** A way as places three lengths apart. */
 export const wayOf = (w: Way, deep = false): V3[] => { const Q = (deep ? w.deep ?? [] : w.q).map(([r, u]) => ru(r, u)); if (Q.length < 2) return []; const L = Q.reduce((s, p, i) => s + (i ? Math.hypot(...sub(p, Q[i - 1])) : 0), 0); return through(Q, Math.round(L / 3)); };
+/** What is left of them when the heart has stopped: the skin of a vessel, ashen, violet in the shade. */
+const ASH = ramp7('#14101f', '#272036', '#3d344c', '#574b62', '#74677c', '#93869a', '#b6aab8');
 const ART = ramp7('#17041f', '#35082c', '#5c0c34', '#861438', '#ab223c', '#c93f45', '#e8776a');
 const VEIN = ramp7('#0c0624', '#1a0d3c', '#2c1654', '#41216a', '#593280', '#785196', '#a684b8');
 const HOT = ramp7('#7a1a54', '#a82a5c', '#d64468', '#f86a74', '#ff947c', '#ffc08c', '#fff0bc');
@@ -43,7 +45,7 @@ export interface OpenStuffs { art: number; vein: number; hot: number; warm: numb
 /** `grey`: how far it has died. */
 export const openStuffs = (b: Solid7, grey = 0): OpenStuffs => {
   const g = (r: ReturnType<typeof ramp7>, dim = 0.35): ReturnType<typeof ramp7> => r.map((q) => { const l = q[0] * 0.4 + q[1] * 0.45 + q[2] * 0.15; return [0, 1, 2].map((i) => Math.round((q[i] + (l * [0.96, 0.92, 1.12][i] - q[i]) * 0.86 * grey) * (1 - dim * grey))); }) as never;
-  const flesh = (ramp: ReturnType<typeof ramp7>, lift = 0, gain = 1.45): number => b.stuff({ ramp: g(ramp), gain, lift, whole: 6, takes: 0.3, least: 1 });
+  const flesh = (ramp: ReturnType<typeof ramp7>, lift = 0, gain = 1.45): number => b.stuff({ ramp: grey ? (ramp.map((q, j) => [0, 1, 2].map((i) => Math.round(q[i] + (ASH[j][i] - q[i]) * grey))) as never) : ramp, gain, lift, whole: 6, takes: 0.3, least: 1 });
   const wet = (c: string, d: string): number => b.stuff({ ramp: g(ramp7(d, d, d, c, c, c, c), 0.55), takes: 0, glows: true, bold: 1.5, paint: (u, _v, tn) => (u > 0.5 ? 4 : 1) - tn });
   return { gush: b.stuff({ ramp: FIRE7, takes: 0, glows: true, bold: 1.2 }), art: flesh(ART, -0.02), vein: flesh(VEIN, 0.0), thinv: flesh(VEIN, 0.05, 1.2), thina: flesh(ART, 0.06, 1.2), wet: wet('#ffcfc0', '#ef8a7c'), wetv: wet('#d9c8f4', '#8f6cba'),
     warm: b.stuff({ ramp: WARMFL, gain: 1.4, lift: 0.04, whole: 4, takes: 0 }), hot: b.stuff({ ramp: HOT, gain: 1.3, lift: 0.14, whole: 4, takes: 0 }), hole: b.stuff({ ramp: HOLE, gain: 0.8, takes: 0 }), lip: flesh(ramp7('#4a1230', '#7a2040', '#b04858', '#d8807a', '#f0aa98', '#fccfbc', '#fff0e4'), 0.12),
@@ -51,7 +53,7 @@ export const openStuffs = (b: Solid7, grey = 0): OpenStuffs => {
 };
 /** Where the light sits on a wet thing here, seen by the phone: between the hall's light and the eye. */
 const SHINE: V3 = norm([1.286, -0.62, 1.2]);
-export interface Vessel { P: readonly V3[]; R: (i: number) => number; st: 'art' | 'vein'; seed: number; hot?: (i: number) => number; up?: V3; lift?: number; wet?: number; small?: boolean; rings?: number }
+export interface Vessel { P: readonly V3[]; R: (i: number) => number; st: 'art' | 'vein'; seed: number; hot?: (i: number) => number; up?: V3; lift?: number; wet?: number; small?: boolean; rings?: number; flat?: number }
 /** A VESSEL along `P` (places about three lengths apart). Gives back its rings of points. */
 export function vessel(b: Solid7, m: OpenStuffs, nm: string, v: Vessel): V3[][] {
   const { P, R, seed: sd } = v, n = P.length - 1, C = 20, hot = v.hot ?? (() => 0), wall = v.st === 'art' ? m.art : m.vein, shine = v.st === 'art' ? m.wet : m.wetv, thin = v.st === 'art' ? m.thinv : m.thina;
@@ -68,7 +70,8 @@ export function vessel(b: Solid7, m: OpenStuffs, nm: string, v: Vessel): V3[][] 
     return 1 + (0.02 + 0.045 * Math.min(3.4, gap / 2)) * (0.4 + 1.2 * hash(q, sd, 14)) * Math.sin(Math.PI * clamp(u) ** (0.7 + 0.8 * hash(q, sd, 15))) - 0.17 * dip(a) - 0.17 * dip(c) + 0.03 * Math.sin(g * 2 + S[i] * 0.05 + sd);
   };
   const crease = (i: number): number => { const [q] = near(S[i]); return Math.max(...[cut[q], cut[q + 1]].map((r) => r.k * Math.exp(-(((S[i] - r.s) / (0.2 * R(i) + 1)) ** 2)))); };
-  const at = (i: number, g: number, o = 0): V3 => { const y = cross(T[i], X[i]), r = R(i) * swell(i, g) * (1 + 0.42 * hot(i) ** 1.4) + o; return at3(at3(at3(P[i], v.up && !v.small ? X[i] : [0, 0, 1], R(i) * (v.lift ?? 0)), X[i], Math.cos(g) * r * 0.94), y, Math.sin(g) * r); };
+  // (`flat`: empty: it lies like a stocking, its top sunk in between two soft edges)
+  const at = (i: number, g: number, o = 0): V3 => { const e = ((((g + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) - Math.PI, sunk = (v.flat ?? 0) * Math.exp(-((e / 0.75) ** 2)), y = cross(T[i], X[i]), r = R(i) * swell(i, g) * (1 + 0.42 * hot(i) ** 1.4) + o; return at3(at3(at3(P[i], v.up && !v.small ? X[i] : [0, 0, 1], R(i) * (v.lift ?? 0)), X[i], Math.cos(g) * r * 0.94 * (1 - 0.42 * (v.flat ?? 0) - 0.5 * sunk)), y, Math.sin(g) * r); };
   const rings = P.map((_, i) => Array.from({ length: C }, (_q, k) => at(i, (k / C) * Math.PI * 2)));
   for (let i = 0; i < n; i++) { const h = hot(i + 0.5), c = crease(i); b.loft(nm, h > 0.62 ? m.hot : h > 0.2 ? m.warm : wall, [rings[i], rings[i + 1]], { dk: () => -0.13 * c + (h > 0.62 ? (h - 0.8) * 0.4 : h > 0.2 ? (h - 0.4) * 0.35 : 0) }); }
   // its fire, where the beat is: long dry splits in its wall, along it
@@ -137,16 +140,16 @@ export function openFloor(b: Solid7, m: OpenStuffs, beat: number | null, o: { sk
     if (k === o.skip) return;
     const D = wayOf(w, true), d0 = D.length, P0 = wayOf(w), n0 = P0.length - 1, far = (i: number): number => ((d0 + i) * 3) / T3, n = Math.min(n0, Math.round(((o.reach ?? 99) * T3) / 3) - d0);
     const heat = (u: number): number => (beat === null ? 0 : Math.exp(-(((u - beat) / (u > beat ? 0.75 : 2.3)) ** 2))), hot = (i: number): number => heat(far(i));
-    const R = (i: number): number => mixn(w.r0, w.r1, (i / n0) ** 0.8) * (1 + 0.1 * Math.sin(i * 0.052 + k * 2) + 0.06 * Math.sin(i * 0.13 + k)) * (1 - 0.3 * fl);
-    if (d0) { const N = Math.min(d0 - 1, Math.round(((o.reach ?? 99) * T3) / 3)); if (N > 3) vessel(b, m, `dp${k}`, { P: D.slice(0, N + 1).map((p) => at3(p, [0, 0, 1], -0.62 * w.r0)), R: () => w.r0 * 0.92 * (1 - 0.3 * fl), st: w.st, seed: k * 7 + 5, hot: (i) => heat((i * 3) / T3), wet: 1 - 0.8 * fl }); }
+    const R = (i: number): number => mixn(w.r0, w.r1, (i / n0) ** 0.8) * (1 + 0.1 * Math.sin(i * 0.052 + k * 2) + 0.06 * Math.sin(i * 0.13 + k)) * (1 + 0.08 * fl);
+    if (d0) { const N = Math.min(d0 - 1, Math.round(((o.reach ?? 99) * T3) / 3)); if (N > 3) vessel(b, m, `dp${k}`, { P: D.slice(0, N + 1).map((p) => at3(p, [0, 0, 1], -0.62 * w.r0)), R: () => w.r0 * 0.92, flat: fl, st: w.st, seed: k * 7 + 5, hot: (i) => heat((i * 3) / T3), wet: 1 - 0.8 * fl }); }
     if (n < 4) return;
     // (where it comes up out of the floor its first stretch climbs; where it leaves the hole it comes over the edge)
-    const P = P0.slice(0, n + 1), Q = P.map((p, i) => at3(p, [0, 0, 1], R(i) * ((d0 ? -1.9 * clamp(1 - i / 16) ** 1.5 : -1.2 * clamp(1 - i / 7)) - 0.35 * fl)));
-    vessel(b, m, `vs${k}`, { P: Q, R, st: w.st, seed: k * 7 + 3, hot, lift: 0.32, wet: 1 - 0.8 * fl });
+    const P = P0.slice(0, n + 1), Q = P.map((p, i) => at3(p, [0, 0, 1], R(i) * ((d0 ? -1.9 * clamp(1 - i / 16) ** 1.5 : -1.2 * clamp(1 - i / 7)) - 0.16 * fl)));
+    vessel(b, m, `vs${k}`, { P: Q, R, flat: fl, st: w.st, seed: k * 7 + 3, hot, lift: 0.32, wet: 1 - 0.8 * fl });
     // (its branches: off at a slant, thinner, down between two flags)
     for (const [q, [u, S, L, r]] of (w.forks ?? []).entries()) {
       const i0 = Math.round(u * n0); if (i0 >= n - 2) continue; const t = norm(sub(P[i0 + 1], P[i0 - 1])), s: V3 = [-t[1] * S, t[0] * S, 0], N = Math.round((L * T3) / 3), Z = through([at3(P[i0], s, R(i0) * 0.3), at3(P[i0], t, 0.45 * T3, s, R(i0) + 4), at3(P[i0], t, 0.62 * L * T3, s, 0.62 * L * T3), at3(P[i0], t, 0.8 * L * T3, s, 1.05 * L * T3)], N);
-      vessel(b, m, `fk${k}${q}`, { P: Z.map((p, i) => at3(p, [0, 0, 1], -2.6 * r * clamp((i / N - 0.72) / 0.28) - 0.3 * r * fl)), R: (i) => mixn(r * 1.25, r * 0.7, i / N), st: w.st, seed: k * 5 + q + 40, small: true, lift: 0.3, wet: 1 - 0.8 * fl, hot: () => 0.55 * hot(i0) });
+      vessel(b, m, `fk${k}${q}`, { P: Z.map((p, i) => at3(p, [0, 0, 1], -2.6 * r * clamp((i / N - 0.72) / 0.28) - 0.3 * r * fl)), R: (i) => mixn(r * 1.25, r * 0.7, i / N), st: w.st, flat: fl, seed: k * 5 + q + 40, small: true, lift: 0.3, wet: 1 - 0.8 * fl, hot: () => 0.55 * hot(i0) });
     }
   });
 }
@@ -161,8 +164,8 @@ export function reared(b: Solid7, m: OpenStuffs, foot: V3, to: V3, lies: boolean
   const rings = vessel(b, m, 'rear', { P, R, st: 'art', seed: 4, up: lies ? undefined : [0, 0, 1], lift: lies ? 0.4 : 0 }), way = norm(sub(P[n], P[n - 3]));
   const c = tornEnd(b, m, 'rend', rings[n], way, 9, { fall: lies ? norm(at3(d, [0, 0, -1], 0.6)) : [0, 0, -1], glow: true, rags: lies ? [[40, 1.3, 0.24]] : [[95, 2.6, 0.26], [170, 1.7, 0.2], [310, 1.1, 0.22]] });
   // (the stumps of two lesser vessels that left it, cut short, open like it)
-  for (const [q, [u, g, L, r]] of (lies ? [[0.34, 0.5, 0.75, 6]] as const : [[0.42, -0.9, 0.8, 7], [0.63, 0.7, 0.65, 5.5]] as const).entries()) {
-    const i = Math.round(n * u), t = norm(sub(P[i + 1], P[i - 1])), x = sq(lies ? [0, 0, 1] : EYE, t), y = cross(t, x), ot = norm(at3(at3(mul(x, Math.cos(g)), y, Math.sin(g)), t, 0.55)), lo = at3(P[i], [0, 0, 1], lies ? R(i) * 0.4 : 0), Z = [0.55, 0.85, 1.1, 1 + L].map((v) => at3(lo, ot, R(i) * v));
+  for (const [q, [u, g, L, r]] of (lies ? [] : [[0.42, -0.9, 0.8, 7], [0.63, 0.7, 0.65, 5.5]] as const).entries()) {
+    const i = Math.round(n * u), t = norm(sub(P[i + 1], P[i - 1])), x = sq(EYE, t), y = cross(t, x), ot = norm(at3(at3(mul(x, Math.cos(g)), y, Math.sin(g)), t, 0.55)), Z = [0.55, 0.85, 1.1, 1 + L].map((v) => at3(P[i], ot, R(i) * v));
     const rr = vessel(b, m, `sb${q}`, { P: Z, R: (j) => r * [1.5, 1.15, 1, 1.02][j], st: 'art', seed: 60 + q, small: true, up: [0.4, 0.2, 1], wet: 0 }); tornEnd(b, m, `se${q}`, rr[3], ot, 21 + q, { tear: 0.7 });
   }
   const V = lies ? at3(mul(d, 70), [0, 0, 1], 66) : at3(mul(way, 168), [0, 0, 1], 10), wet = spurt(b, m, at3(c, way, r0 * 0.5), V, lies ? [0.05, 0.2, 0.36, 0.5] : [0.09, 0.2, 0.5, 0.8, 1.08, 1.34], r0 * (lies ? 0.32 : 0.44), 5);

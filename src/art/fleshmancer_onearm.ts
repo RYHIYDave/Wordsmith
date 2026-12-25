@@ -29,8 +29,6 @@ export interface Moment {
   staff: { foot: V3; way: V3; high: number; left?: boolean; up?: boolean } | null;
   /** What the cloth does: where its hem has gone from hanging, how short it is drawn up, how wide. */
   blown?: V3; short?: number; wide?: number;
-  /** How far his staff's fire carries on him, how strong. */
-  fire?: { r?: number; k?: number };
   /** The second body: carried by the right one of his two great arms, the left one gone. */
   second?: boolean;
 }
@@ -85,6 +83,8 @@ function two(b: Solid7, m: Mats, s: Skeleton, q: Great): V3 {
   handNow(b, 'twoh', { w, d: q.d, n: q.n, big: 27, side: S, how: q.on ?? q.c, thumb: 0.1, spread: q.spread ?? 1.2, skins: [1, 0, 3] });
   return w;
 }
+/** Any picture of him in his own fire's light, his face to be seen in the hood: what the staff's skull throws on him goes with its heat. */
+export const inHisLight = (fr: FaFrame, o: FaMore, f: { r?: number; k?: number } = {}): FaMore => ({ ...o, face: true, add: (b, m, s) => { o.add?.(b, m, s); const t = staffOfAnew(s, fr.x), h = fr.x.heat * (1 - (fr.out ?? 0)); if (h > 0.05) litByFire(b, [{ at: at3(t.skull, t.way, 7), r: f.r ?? 50 + 15 * h, k: f.k ?? 1.02 + 0.08 * h, skip: HOLDS }]); } });
 export function moment(q: Moment): { fr: FaFrame; o: FaMore; wrist: () => V3 } {
   const st = q.staff, P: Pose = { ...REST, palm: 0, yaw: 0, ...q.pose, ...(st ? (st.left ? { rw: 1, rl: 1, lp: 1, lg: st.high } : { rw: 1, rg: st.high }) : {}) };
   const mv: FaMove = { long: 1, fps: 1, n: 1, pose: () => P, ...(st ? { plant: { foot: st.foot, way: norm(st.way) } } : {}) };
@@ -96,10 +96,10 @@ export function moment(q: Moment): { fr: FaFrame; o: FaMore; wrist: () => V3 } {
   const n = fr.hang.c.length, L = 5.2 * (1 - (q.short ?? 0.12)), bl = q.blown ?? [0, 0, 0], dn = norm(add(mul(s.hips[2], -0.45), [0, 0, -0.55])); let c = s.pelvis;
   fr.hang = { ...fr.hang, c: fr.hang.c.map((_, i) => { const k = (i + 1) / n; c = add(c, mul(norm(add(dn, mul(bl, k ** 1.2))), L)); return [c[0], c[1], Math.max(c[2], 5)] as V3; }), flare: fr.hang.flare.map((w, i) => w * (1 + (q.wide ?? 0.12) * ((i + 1) / n))), turn: fr.hang.turn.map(() => (P.yaw ?? 0) * 0.8) };
   let wr: V3 = [0, 0, 0];
-  return { fr, o: { k: BIG, again: true, face: true, noLeft: !q.second, gone: q.second ? [] : [], add: (b, m, sk) => { legs(b, m as Mats, sk, q.feet, q.blown ?? [0, 0, 0]); wr = (q.second ? two : one)(b, m as Mats, sk, q.arm); const f = staffOfAnew(sk, fr.x); litByFire(b, [{ at: at3(f.skull, f.way, 7), r: q.fire?.r ?? 50 + 15 * fr.x.heat, k: q.fire?.k ?? 1.02 + 0.08 * fr.x.heat, skip: HOLDS }]); } }, wrist: () => wr };
+  return { fr, o: inHisLight(fr, { k: BIG, again: true, noLeft: !q.second, gone: [], add: (b, m, sk) => { legs(b, m as Mats, sk, q.feet, q.blown ?? [0, 0, 0]); wr = (q.second ? two : one)(b, m as Mats, sk, q.arm); } }), wrist: () => wr };
 }
 // --- HOW A GREAT HAND LIES ------------------------------------------------------------------------------------------------------------------------------
-/** Stood on its spread fingers, its wrist over (x, y): the picked way, for act one as for act two (a child names it at once; the fist of tools/flesh_hands_look.ts he does not). `lean`: where
+/** Stood on its spread fingers, its wrist over (x, y): the picked way, for act one as for act two (a child names it at once; the fist, `hand_fist` below, he does not). `lean`: where
  * its way goes from straight ahead; `up`: how high the wrist. */
 const OPEN = (x: number, y: number, up = 17, lean: V3 = [0, 0, 0]): Pick<Great, 'w' | 'd' | 'n' | 'c' | 'on'> => ({ w: [x, y, up], d: norm(add([0.95, 0.16, -0.24], lean)), n: [0.25, 0, 1], c: 0, on: 'open' });
 export const MOMENTS: Readonly<Record<string, Moment>> = {
@@ -143,8 +143,8 @@ export const MOMENTS: Readonly<Record<string, Moment>> = {
   leap2: { second: true, pose: { px: 26, py: -8, pz: 72, pitch: 8, bend: -12, roll: -2, side: 0, twist: -8, faceUp: -4, heat: 2, jaw: 1, eyes: 2 }, arm: { w: [20, -24, 23], d: [0.35, -0.05, -1], n: [1, 0, 0.3], c: 0.12, p: [-1, -0.4, 0.1] }, feet: [{ at: [-4, 6, 72], heel: 78, knee: [1, 0.2, -0.3] }, { at: [2, -12, 64], heel: 76, knee: [1, -0.1, -0.1] }], staff: { foot: [30, 32, 62], way: [-0.5, 0.22, 0.8], high: 40, left: true , up: true }, blown: [-0.15, 0, -0.5], short: 0 },
   // 3 over: the whole man in the air behind the hand
   leap3: { second: true, pose: { px: 46, py: 0, pz: 92, pitch: 62, bend: 6, roll: 0, side: 0, twist: 12, faceUp: 30, heat: 2.2, jaw: 1, eyes: 2 }, arm: { w: [158, -16, 172], d: [0.9, 0, 0.12], n: [-0.1, 0, 1], c: 0.03, p: [-0.3, -0.6, 1] }, feet: [{ at: [-4, 12, 122], heel: 100, knee: [0.4, 0.3, -1] }, { at: [2, -8, 108], heel: 92, knee: [0.6, -0.2, -1] }], staff: { foot: [30, 38, 74], way: [-0.82, 0.3, 0.42], high: 40, left: true, up: true }, blown: [-0.7, 0, 0.75], short: 0 },
-  // 4 flat down, and he after it
-  leap4: { second: true, pose: { px: 74, py: 0, pz: -18, pitch: 62, bend: 12, roll: 0, side: 0, twist: 14, faceUp: 32, heat: 2.2, jaw: 1, eyes: 2 }, arm: { w: [184, -12, 13], d: [0.98, 0, -0.12], n: [0.1, 0, 1], c: 0, on: 'open', spread: 1.3, p: [-0.1, -0.5, 1] }, feet: [{ at: [30, 12, 12], heel: 78, to: 14, knee: [0.4, 0.3, -1] }, { at: [38, -10, 9], heel: 74, to: -14, knee: [0.4, -0.3, -1] }], staff: { foot: [72, 36, 5], way: [0.86, 0.36, 0.12], high: 36, left: true }, blown: [-0.9, 0, 0.1], short: 0.05 },
+  // 4 flat down, and he after it: on his side under his own shoulder, his face to us
+  leap4: { second: true, pose: { px: 74, py: 0, pz: -18, yaw: -30, pitch: 62, bend: 12, roll: 0, side: 0, twist: -50, faceTurn: -80, faceUp: 22, heat: 2.2, jaw: 1, eyes: 2 }, arm: { w: [184, -12, 13], d: [0.98, 0, -0.12], n: [0.1, 0, 1], c: 0, on: 'open', spread: 1.3, p: [-0.1, -0.5, 1] }, feet: [{ at: [30, 12, 12], heel: 78, to: 14, knee: [0.4, 0.3, -1] }, { at: [38, -10, 9], heel: 74, to: -14, knee: [0.4, -0.3, -1] }], staff: { foot: [72, 36, 5], way: [0.86, 0.36, 0.12], high: 36, left: true }, blown: [-0.9, 0, 0.1], short: 0.05 },
 };
 /** The great hand both ways, in the same stand: which one does a child name? (the open one) */
 export const HANDS: Readonly<Record<string, Moment>> = { hand_open: MOMENTS.stand, hand_fist: { ...MOMENTS.stand, arm: { w: [16, 33, 29], d: [0.35, 0.05, -0.9], n: [0.9, 0.1, 0.35], c: 0, p: [-0.7, 1, 0.4], on: 'fist' } } };
