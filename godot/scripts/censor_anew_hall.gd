@@ -506,14 +506,15 @@ func _process(dt: float) -> void:
 		L.over += dt
 		# (dying he turns to us, all the faces about him: an eighth at a time, no whirl; from then on he stays so)
 		# (what he leaves is not seen before his end has played)
-		if Anew.IN_LIGHT and m.mgr.loot != null:
+		if Anew.IN_LIGHT and float(L.over) < 0.3 and m.mgr.loot != null:
+			# (held as the loot holds it itself, loot.gd boss_drops, but for as long as his end is)
 			for d in m.mgr.loot._drops:
 				var n = d.get("node")
-				if n != null and is_instance_valid(n) and not n.has_meta("film") and (float(L.over) < 7.5) == n.visible and (not n.visible or d["at"].distance_to(m.world) < 7.0):
-					if not n.visible and not n.has_meta("censor_end"):
-						continue
-					n.visible = float(L.over) >= 7.5
+				if n != null and is_instance_valid(n) and not n.has_meta("censor_end") and d["at"].distance_to(m.world) < 7.0:
 					n.set_meta("censor_end", true)
+					n.visible = false
+					d["held"] = true
+					d["age"] = float(L.over) - m.h2.quiet()
 		if Anew.IN_LIGHT and float(L.over) < 0.75:
 			m.face = m.face.rotated(clampf(m.face.angle_to(Vector2(1, 1)), -5.0 * dt, 5.0 * dt)).normalized()
 		L.step(dt, m.world, false)

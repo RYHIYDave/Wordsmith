@@ -639,7 +639,8 @@ func _bare() -> void:
 	for d in M.loot._drops:
 		if d.get("node") != null and is_instance_valid(d["node"]):
 			d["node"].visible = false
-			d["node"].set_meta("film", true)
+			d["held"] = true
+			d["age"] = -99.0
 	if is_instance_valid(boss):
 		boss.carries = []
 		boss.words = []
@@ -854,8 +855,17 @@ func _acts_of_three(p: Vector2) -> bool:
 	var t: float = boss.h2.act["t"] if boss.h2.act != null else 0.0
 	var waves: Array = M._monsters.perils.list.filter(func(q): return q.get("a1") in ["cens:hush", "cens:flood"] and int(q["done"]) == 0)
 	_open_wait -= M.get_process_delta_time()
+	# (for the film: his word in the brush, and it glows: he goes for it, three blows, before all else)
+	var H = boss.h2.held
+	var hush_soon: bool = boss.h2.phase == 1 and not M._monsters.used.has("cens_hush") and boss.h2.cds[3] < 2.4
+	if film and not hush_soon and H != null and float(H["glow"]) > 0.0 and float(H["in"]) <= 0.0 and not boss.h2.hid and not id in ["cens:light", "cens:hush", "cens:flood"] and int(boss.h2.next) != 3 and waves.is_empty():
+		h._turn((boss.world - p).normalized())
+		if p.distance_to(boss.world) > 1.45:
+			_go(boss.world - p)
+		h.auto_attack = p.distance_to(boss.world) < 1.7
+		return true
 	# (for the film: he sees it coming, and is behind a bust on our side of the hall, where he is seen)
-	if film and ((boss.h2.phase == 1 and not M._monsters.used.has("cens_hush") and boss.h2.cds[3] < 2.4 and boss.h2.held != null) or (boss.h2.act == null and int(boss.h2.next) == 3) or (id == "cens:hush" and t < 1.1) or waves.any(func(q): return q["a1"] == "cens:hush")):
+	if film and ((boss.h2.phase == 1 and not M._monsters.used.has("cens_hush") and boss.h2.cds[3] < 2.4 and M._monsters.used.has("censor_word")) or (boss.h2.act == null and int(boss.h2.next) == 3) or (id == "cens:hush" and t < 1.1) or waves.any(func(q): return q["a1"] == "cens:hush")):
 		var g: Vector2 = L.GROUPS[7][0]
 		for i in [5, 9]:
 			if L.GROUPS[i][0].distance_to(p) < g.distance_to(p):

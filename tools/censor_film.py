@@ -10,7 +10,7 @@ level = lambda src, f: [float(re.findall(p, sh(['ffmpeg', '-hide_banner', '-i', 
 loud, peak = level(run + '/f.avi', snd + ',')
 gain = -17.0 - loud
 sh(['ffmpeg', '-y', '-loglevel', 'error', '-framerate', '30', '-i', run + '/f/f_%05d.jpg', '-i', run + '/f.avi', '-filter_complex',
-    f'[1:a]{snd},volume={gain}dB,alimiter=limit=0.8:level=false:attack=2:release=60[a];[0:v]crop=1266:584:0:0,format=yuv420p[v]', '-map', '[v]', '-map', '[a]',
+    f'[1:a]{snd},volume={gain}dB,alimiter=limit=0.72:level=false:attack=2:release=60[a];[0:v]crop=1266:584:0:0,format=yuv420p[v]', '-map', '[v]', '-map', '[a]',
     '-c:v', 'libx264', '-preset', 'slow', '-b:v', f'{int(10.6 * 8192 / (n / 30) - 150)}k', '-maxrate', '2400k', '-bufsize', '4800k', '-c:a', 'aac', '-b:a', '144k', '-movflags', '+faststart', '-shortest', out + '/he_fights.mp4'])
 S = json.load(open(run + '/sounds.json'))
 who = lambda e: 'the hero' if any(b.startswith('hero') for b in e['by'][:3]) else 'the Censor' if any('censor' in b or 'monster' in b or 'boss' in b for b in e['by']) else (e['by'][0].split(':')[0] if e['by'] else '')
