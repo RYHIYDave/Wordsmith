@@ -1037,9 +1037,12 @@ func _draw_shade() -> void:
 
 ## HIS END, five seconds of it. They tear apart in every direction, the tails draw tight, the knot stretches and TEARS; they tumble over, get up, and each runs off its own
 ## way, to the walls and away; the jars roll and lie there, shining; the little king is thrown up out of it, falls on his back, looks for his crown, and runs after them.
-## The crown rolls round once, and lies still.
+## The crown rolls round once, and lies still. Meanwhile the hall goes to dusk, and only the jars shine: act2/ratking_dusk.gd.
+const Dusk := preload("res://scripts/act2/ratking_dusk.gd")
 const TEARS := 0.95
 const CROWN := Vector2(2.5, 2.3)
+## (so long after the tear the little king goes)
+const GOES := 3.7
 
 
 func ends(who) -> void:
@@ -1052,6 +1055,9 @@ func ends(who) -> void:
 	squeeze = 0.0
 	knot_on = 1.0
 	torn_at = clock + TEARS
+	var dusk := Dusk.new()
+	dusk.heap = self
+	add_child(dusk)
 	var c := at
 	var map = who.mgr.map
 	var here: Array = rats.filter(func(r): return not r.gone)
@@ -1142,9 +1148,10 @@ func ends(who) -> void:
 			return {"p": Vector3(lerpf(k0.x, sat.x, q), lerpf(k0.y, sat.y, q), maxf(0.0, k0.z * (1.0 - q) + 5.2 * q * (1.0 - q))), "f": Vector3(0.7, 0.7, 0), "do": "back", "hard": true}
 		if u < 1.15:
 			return {"p": Vector3(sat.x, sat.y, 0), "f": Vector3(0.7, 0.7, 0), "do": "back", "hard": true}
-		if u < 2.5:
-			return {"p": Vector3(sat.x, sat.y, 0), "f": Vector3(1.0, 0.1, 0) if u < 1.8 else Vector3(0.1, 1.0, 0), "do": "bare", "hard": true, "still": true}
-		var v := u - 2.5
+		if u < GOES:
+			# (up; he looks left; he looks right)
+			return {"p": Vector3(sat.x, sat.y, 0), "f": Vector3(0.8, 0.6, 0) if u < 1.9 else (Vector3(0.1, 1.0, 0) if u < 2.8 else Vector3(1.0, 0.1, 0)), "do": "bare", "hard": true, "still": true}
+		var v := u - GOES
 		var p := sat - off * v * 5.6
 		if v > 3.5 or not _free_at(map, p.x, p.y):
 			king.gone = true
@@ -1347,7 +1354,7 @@ func _camera(dt: float) -> void:
 	var cam: Camera2D = hero._cam
 	if cam == null:
 		return
-	var on: bool = not m.waits and seen and not (m.dead and m._anim_t > 4.6) and hero.world.distance_to(at) < float(VIEW["near"])
+	var on: bool = not m.waits and seen and not (m.dead and m._anim_t > 11.0) and hero.world.distance_to(at) < float(VIEW["near"])
 	var want: float = VIEW["zoom"] if on else 1.0
 	if not on and zoom == 1.0 and absf(lean) < 0.5:
 		return

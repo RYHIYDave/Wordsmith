@@ -12,7 +12,7 @@ const MOVES := {
 	"roll": ["roll", [0.3, 0.8, 1.15, 1.4, 1.8, 2.2, 2.8, 3.6], Vector2(5.0, 0.6)], "tower": ["tower", [0.3, 0.8, 1.2, 1.6, 1.8, 1.96, 2.2], Vector2(5.0, 0.2)],
 	"star": ["star", [0.15, 0.4, 1.0, 2.0, 2.8, 3.05, 3.3], Vector2(3.2, 1.4)], "river": ["river", [0.4, 0.9, 1.6, 2.6, 3.6, 4.6, 5.4], Vector2(4.4, 0.0)],
 	"dart": ["dart", [0.15, 0.4, 0.7, 1.2], Vector2(3.6, 0.0)],
-	"end": ["end", [0.2, 0.5, 0.85, 1.05, 1.3, 1.7, 2.2, 2.8, 3.4, 4.2, 5.0, 6.0], Vector2(3.8, 1.4)],
+	"end": ["end", [0.2, 0.5, 0.85, 1.05, 1.3, 1.7, 2.2, 2.8, 3.4, 4.2, 5.0, 6.0, 7.0, 8.0, 8.8, 9.4, 10.2, 11.6], Vector2(3.8, 1.4)],
 }
 
 var boss
@@ -464,7 +464,12 @@ func _play(dt: float) -> void:
 	if sees and F.move == "string":
 		# (over it as it comes, towards him)
 		var s: float = F.string_in(boss, p)
-		if s < 0.17 and h._lunge_cd <= 0.0:
+		if M._arg("frames") != "":
+			# (a film: the plain roll, or on foot)
+			if s < 0.2 and h.roll != null and h.roll.cd <= 0.0:
+				h.auto_roll = p + (to.normalized() + to.normalized().orthogonal() * float(F.K["s"]) * -1.2).normalized() * 3.0
+				return
+		elif s < 0.17 and h._lunge_cd <= 0.0:
 			h.auto_lunge = p + (to.normalized() * 1.2 + to.normalized().orthogonal() * float(F.K["s"]) * -1.6)
 			return
 	elif sees and F.move == "river" and F.heap.P.has("c") and not F.K.has("down") and F.t > 0.5:
@@ -500,7 +505,10 @@ func _play(dt: float) -> void:
 					break
 		if best != Vector2.ZERO:
 			_go(best)
-			if best_d > 1.4 and h._lunge_cd <= 0.0:
+			if M._arg("frames") != "":
+				if best_d > 1.0 and h.roll != null and h.roll.cd <= 0.0:
+					h.auto_roll = p + best * 3.0
+			elif best_d > 1.4 and h._lunge_cd <= 0.0:
 				h.auto_lunge = p + best * 3.0
 			return
 	if hand == "far" or self.reach > 3.0:

@@ -907,7 +907,7 @@ func _go_home(dt: float) -> void:
 					_homing.append(j[0])
 		_homing.sort_custom(func(a, b): return at.distance_squared_to(a) < at.distance_squared_to(b))
 		for i in _homing.size():
-			_gone[_homing[i]] = 2.2 + i * HOME_ONE
+			_gone[_homing[i]] = RK.voices_at + i * HOME_ONE
 
 
 func _draw_home(see: Rect2) -> void:
@@ -920,6 +920,9 @@ func _draw_home(see: Rect2) -> void:
 		if t > HOME_UP:
 			continue
 		var u := t / HOME_UP
+		if RK.voices_painted:
+			_flame(at, u)
+			continue
 		for q in 9:
 			var v := u - q * 0.028
 			if v < 0.0:
@@ -930,6 +933,25 @@ func _draw_home(see: Rect2) -> void:
 			if q == 0:
 				_air.draw_rect(Rect2(((at + Vector2(x, -up)) / 2.0).round() * 2.0 - Vector2(8, 10), Vector2(16, 20)), Color(1.0, 0.72, 0.3, 0.3 * (1.0 - u * u)))
 			_air.draw_rect(Rect2(((at + Vector2(x, -up) - Vector2(s, s) / 2.0) / 2.0).round() * 2.0, Vector2(s, s)), Color(1.0, 0.95 - 0.04 * q, 0.72 - 0.05 * q, (1.0 - u * u) * (1.0 - 0.1 * q)))
+
+
+## (one small gold flame with a light heart, as it goes up, and three dots behind it: each letter a dot)
+const FLAME := [["..o..", "..o..", ".ob..", ".obo.", "obhbo", "obhbo", "obhbo", ".obo."], ["...o.", "..o..", "..bo.", ".obo.", "obhbo", "obhbo", ".obbo", "..o.."]]
+const FLAME_INK := {"o": Color("#c8742c"), "b": Color("#ffc25a"), "h": Color("#fff4cc")}
+func _flame(at: Vector2, u: float) -> void:
+	var a := clampf(ceilf((1.0 - u) * 5.0) / 4.0, 0.0, 1.0)
+	var where := func(v: float) -> Vector2: return ((at + Vector2(sin(v * 9.0 + at.x) * 13.0 * v, -300.0 * v * v - 70.0 * v)) / 2.0).round() * 2.0
+	for q in 3:
+		var v := u - 0.045 - 0.035 * q
+		if v > 0.0:
+			_air.draw_rect(Rect2((where.call(v) as Vector2) + Vector2([0.0, -4.0, 2.0][q], 8.0), Vector2(2, 2)), Color(FLAME_INK["b" if q == 0 else "o"], a * (0.9 - 0.25 * q)))
+	var o: Vector2 = where.call(u) - Vector2(5, 10)
+	var rows: Array = FLAME[int(_t * 7.0 + at.x) % 2]
+	for y in rows.size():
+		for x in 5:
+			var ink: String = rows[y][x]
+			if ink != ".":
+				_air.draw_rect(Rect2(o + Vector2(x, y) * 2.0, Vector2(2, 2)), Color(FLAME_INK[ink], a))
 
 
 # --- the light on whoever moves ---

@@ -136,6 +136,9 @@ static func sluice_at(fight: float):
 
 ## (how fast the flood's front runs, tiles a second; the new fight's own is slower: ratking_fight.gd)
 static var front := float(FLOOD["front"])
+## (when the first voice goes home after his end, seconds: undercity_anew.gd; his new end is longer, and its flames are painted)
+static var voices_at := 2.2
+static var voices_painted := false
 ## (how long each runs, seconds: ratking_fight.gd has its own)
 static var runs := float(FLOOD["runs"])
 

@@ -89,6 +89,9 @@ func begun(m) -> void:
 	preload("res://scripts/act2/rk_paint.gd").told_by_water = true
 	front = FRONT
 	runs = RUNS
+	# (over his end nothing goes up out of the hall's jars: act2/ratking_dusk.gd)
+	voices_at = 10.6
+	voices_painted = true
 	m.r = BODY[0]
 	m.speed = GAIT2["pace"]
 	m.set_meta("own_ring", true)

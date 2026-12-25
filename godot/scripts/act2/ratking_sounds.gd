@@ -105,8 +105,8 @@ func ends(tears: float) -> void:
 	soon(tears, "end_tears")
 	soon(tears + 0.5, "end_run")
 	soon(tears + 0.65, "crown")
-	soon(tears + 2.5, "last")
-	soon(tears + 3.17, "last", 0.5)
+	soon(tears + 3.7, "last")
+	soon(tears + 4.37, "last", 0.5)
 	_ends = clock + tears + 0.75 + LIES_STILL
 
 
