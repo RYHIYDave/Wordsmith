@@ -69,3 +69,7 @@ In this chat:
 - By 18:29, to 7_to_11_in_one.mp4, asked "Are sequences 7 to 11 right as they are in the one-minute film?": "No.  Why wouldn't you give them to me one at a time?"
   Read as: no yes to any of the five, and nothing said yet against any of them. Each is shown to him alone, its film right above its own question, the next only when he has answered. Never several
   sequences in one question again.
+- By 18:30, to the film of sequence 7 (8_the_pink_laser.mp4 at 6768d17c), asked "is this how the swamp eye's pink laser should chase you?": his pick "Yes, that's it (Recommended)"
+  Read as: HIS YES TO SEQUENCE 7, the big pink laser out of his eye that follows the hero, as filmed. Next: sequence 8, both arms rake the platform into his mouth, shown alone.
+- By 18:30, beside it, of the five films in one question: "Why didn't you?"
+  Read as: why they were not shown one at a time. Answered: each was sent as it was done but with no question, and the five were then put in one, which was wrong.
