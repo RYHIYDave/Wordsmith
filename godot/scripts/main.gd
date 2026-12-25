@@ -1130,6 +1130,8 @@ static func files_of(where: String) -> String:
 
 ## The name a place's files go by as the floors are laid today (files_of, the laying of this visit aside).
 static func _files_today(where: String) -> String:
+	if where == "floor3" and ChainedShore.on():
+		return ChainedShore.NAME
 	if where == "camp" and not city_town_clear_off and (CITY_TOWN_CLEAR or city_town_clear_arg) and FileAccess.file_exists("res://assets/campclear/layout.json"):
 		return "campclear"
 	if where.begins_with("floor") and where.substr(5).is_valid_int() and open_rooms_on(int(where.substr(5))):
@@ -1654,6 +1656,12 @@ func _ready() -> void:
 		preload("res://scripts/chained_anew.gd").CHAINED_FIGHT = _arg("chainedfight") == "1"
 		if _arg("chainedfight") == "1":
 			preload("res://scripts/chained_anew.gd").CHAINED_ANEW = true
+	# (HIS SHORE, a graveyard of ships, off: `--chainedshore=1`, which puts his new fight on too: shore/ship_shore.gd)
+	if _arg("chainedshore") != "":
+		ChainedShore.SHORE = _arg("chainedshore") == "1"
+		if _arg("chainedshore") == "1":
+			preload("res://scripts/chained_anew.gd").CHAINED_ANEW = true
+			preload("res://scripts/chained_anew.gd").CHAINED_FIGHT = true
 	# (THE UNFINISHED'S OPENING MENDED, on since 21 Dec 2026 at his yes to its film: `--unfintro=0` sets it off for a run: act1/unfinished.gd UNF_INTRO_MENDS)
 	if _arg("unfintro") != "":
 		preload("res://scripts/act1/unfinished.gd").UNF_INTRO_MENDS = _arg("unfintro") == "1"
@@ -2794,6 +2802,7 @@ const PrisonWhole := preload("res://scripts/prison_whole.gd")
 const TownAnew := preload("res://scripts/town_anew.gd")
 const CampAnew := preload("res://scripts/camp_anew.gd")
 const RimAnew := preload("res://scripts/rim_anew.gd")
+const ChainedShore := preload("res://scripts/shore/ship_shore.gd")
 var prison_anew = null
 
 
@@ -2992,6 +3001,8 @@ func _build(where: String, arrive: String) -> void:
 			prison_anew = CampAnew.new()
 		if RimAnew.here(where, look.place):
 			prison_anew = RimAnew.new()
+		if ChainedShore.here(where, look.place):
+			prison_anew = ChainedShore.new()
 		if prison_anew != null:
 			prison_anew.main = self
 			prison_anew.hero = hero

@@ -1,0 +1,546 @@
+## WHAT IS SEEN OF THE CHAINED ONE'S FIGHT ON HIS SHORE BUT HIMSELF (ship_shore.gd SHORE; chained_fight.gd's rules, times and places, not one of them changed, read as
+## chained_fight_fx.gd reads them, whose chains these are too). What was the prison's is the shore's:
+##   THE POST is a ship's great ANCHOR, its crown in the sand, his chain in the ring at its head: each time it gives it slides half a tile, ploughs a furrow and leans further.
+##     Torn out it is his flail: crown and two flukes full of wet sand and weed; what each mast and rib knocks off it: the sand, a fluke, the arms, till he has the ring.
+##   THE COLUMNS are two stumps of masts and two frames of a hull: whole, sprung, broken off, and pieces of four sizes fly.
+##   THE FIRES are driftwood in iron baskets on poles. As his roar puts them out the clouds close: dusk, not night (ship_shore.gd `dusk`).
+##   HIS NOSE: THE HERO'S OWN PRINTS stand in the wet sand, left and right, and he goes along them (chained_fight.gd `trail`: what is seen is what he smells). They shine in the
+##     dusk. A swipe leaves none. His own are long, bare and clawed, and hold no light.
+##   HIS END: the sand's edge. The anchor goes over it, and his chain after it.
+## Its pictures: src/art/shore_things.ts, in the place's own numbers.
+extends "res://scripts/chained_fight_fx.gd"
+
+const Shore := preload("res://scripts/shore/ship_shore.gd")
+const LEAN := 0.095
+## (src/art/shore_things.ts ANCHOR: from its middle to the bow of its ring, tiles; how deep its foot stands)
+const TO_RING := 2.3
+const RING_UP := 3.62
+var place
+var _T := {}
+var _tex: Texture2D
+var _cast: Node2D
+var _shades := {}
+var _shaded := {}
+## (which way it leans, and how far: each give adds to it)
+var _lean := Vector2.ZERO
+var _gave := 0
+var _post_was := Vector2.INF
+var _furrows_old: Array = []
+
+
+func begin(who, brain) -> void:
+	place = who.mgr.main.prison_anew
+	_T = place.things()
+	_tex = place.things_sheet()
+	_cast = place._cast
+	super(who, brain)
+	_marks.material = place.things_mat()
+
+
+func _clear() -> void:
+	super()
+	for s in _shades.values():
+		if is_instance_valid(s):
+			s.queue_free()
+	_shades.clear()
+
+
+# --- pictures among the figures, and what each throws ---
+
+func _put(key: String, film: String, i: int, at: Vector2, high := 0.0, deeper := 0.0, a := 1.0, old := false) -> void:
+	if old or not _T["films"].has(film):
+		super(key, film, i, at, high, deeper, a, old)
+		return
+	var f: Array = _T["films"][film]
+	if i < 0 or i >= int(f[1]) or a <= 0.01 or perils.stands == null:
+		return
+	var s = _spr.get(key)
+	if s == null or not is_instance_valid(s):
+		s = Sprite2D.new()
+		s.centered = false
+		s.region_enabled = true
+		perils.stands.add_child(s)
+		_spr[key] = s
+	_used[key] = true
+	var q: Array = _T["pics"][int(f[0]) + i]
+	var scr := Iso.to_screen(at.x, at.y).round()
+	var y := (at.x + at.y + deeper) * 16.0
+	s.visible = true
+	s.material = place.things_mat()
+	s.texture = _tex
+	s.region_rect = Rect2(q[0], q[1], q[2], q[3])
+	s.position = Vector2(scr.x, y)
+	s.offset = Vector2(float(q[4]), float(q[5]) + scr.y - y - roundf(high))
+	s.self_modulate = Color(1, 1, 1, a)
+
+
+## The shade of a picture on the sand, and itself in the wet of it.
+func _shade(key: String, film: String, i: int, at: Vector2, high := 0.0) -> void:
+	var f: Array = _T["films"][film]
+	var q: Array = _T["pics"][int(f[0]) + i]
+	var foot := Iso.to_screen(at.x, at.y).round()
+	for w in 2:
+		var k := key + ("w" if w else "")
+		var s = _shades.get(k)
+		if s == null or not is_instance_valid(s):
+			s = Sprite2D.new()
+			s.centered = false
+			s.region_enabled = true
+			_cast.add_child(s)
+			_shades[k] = s
+		_shaded[k] = true
+		s.visible = true
+		s.texture = _tex
+		s.region_rect = Rect2(q[0], q[1], q[2], q[3])
+		s.offset = Vector2(float(q[4]), float(q[5]) - high)
+		s.material = place.thing_cast(w == 1)
+		s.self_modulate = Color(0.5, 1, 1)
+		s.transform = place._laid(foot, w == 1, at)
+
+
+func _process(dt: float) -> void:
+	_shaded.clear()
+	super(dt)
+	if not is_instance_valid(place):
+		return
+	for k in _shades:
+		if not _shaded.has(k) and is_instance_valid(_shades[k]):
+			_shades[k].visible = false
+	place.dusk = _dim
+	for i in 4:
+		var on: bool = i < h.baskets.size()
+		var at: Vector2 = h.baskets[i]["at"] if on else Vector2(-99, -99)
+		var f := 0.0
+		if on and h.baskets[i]["lit"]:
+			f = 1.0
+		place.fires[i] = Vector4(at.x, at.y, f, 4.4 + 0.25 * sin(_t * 7.0 + i * 2.0) + 0.15 * sin(_t * 17.0 + i))
+
+
+## (his arm up with an anchor on it is higher than with a stone)
+func _look(dt: float) -> void:
+	super(dt)
+
+
+# --- what stands ---
+
+func _stands(dt: float) -> void:
+	for i in h.columns.size():
+		var c: Dictionary = h.columns[i]
+		var since: float = h._clock - float(c["since"])
+		var shake := 1.6 * sin(_t * 70.0) * exp(-since * 9.0) if since < 0.6 else 0.0
+		var at: Vector2 = c["at"] + Vector2(shake, -shake) * 0.02
+		_put("col%d" % i, "stake%d" % (i % 4), 2 - int(c["hp"]), at)
+		_shade("col%d" % i, "stake%d" % (i % 4), 2 - int(c["hp"]), at)
+		if int(c["hp"]) < int(c.get("was", 2)):
+			_splinter(c["at"], int(c["hp"]) == 0)
+		c["was"] = c["hp"]
+	for i in h.baskets.size():
+		var b: Dictionary = h.baskets[i]
+		var at: Vector2 = b["at"]
+		var tip: Vector2 = at + (Vector2(0.05, -0.05) if i % 2 else Vector2(-0.06, 0.04)) * 1.62
+		_put("bas%d" % i, "basket", i % 2, at)
+		_shade("bas%d" % i, "basket", i % 2, at)
+		var r := _t - _roar
+		if r >= 0.0 and r < 0.45 and _dim < 0.9:
+			var side := Iso.to_screen(at.x, at.y).x - Iso.to_screen(m.world.x, m.world.y).x
+			_put("fla%d" % i, "flameR" if side > 0.0 else "flameL", int(_t * 18.0 + i) % 3, tip, 66.0, at.x + at.y - tip.x - tip.y + 0.05)
+		elif b["lit"]:
+			_put("fla%d" % i, "flame", int(_t * 13.0 + i * 3) % 10, tip, 62.0, at.x + at.y - tip.x - tip.y + 0.05)
+	_anchor(dt)
+	for b in _bits:
+		b["t"] = float(b["t"]) + dt
+		b["at"] = (b["at"] as Vector2) + (b["v"] as Vector2) * dt * (1.0 if float(b["z"]) > 0.0 else 0.0)
+		b["u"] = float(b["u"]) - 520.0 * dt
+		b["z"] = maxf(0.0, float(b["z"]) + float(b["u"]) * dt)
+	for i in _bits.size():
+		var b: Dictionary = _bits[i]
+		# (what the chains and the anchor throw is sand; what a mast throws is wood, told by `w`, its size)
+		var film := "bit%d" % (int(b["w"]) if b.has("w") else 4 + int(b["k"]) % 2)
+		_put("bit%d" % i, film, posmod(int(minf(float(b["t"]), 0.7) * 16.0) + i, 8), b["at"], maxf(2.0, b["z"]), 0.0, clampf((2.4 - float(b["t"])) / 0.4, 0.0, 1.0))
+	_bits = _bits.filter(func(b): return float(b["t"]) < 2.4)
+
+
+## Pieces of a mast, of four sizes, thrown the way the blow went.
+func _splinter(at: Vector2, great: bool) -> void:
+	var way: Vector2 = (at - m.world).normalized() if at.distance_to(m.world) > 0.1 else Vector2(1, 0)
+	for i in (18 if great else 7):
+		var r := CoFx._hash(i, int(_t * 60.0) % 97)
+		var a := way.angle() + (r - 0.5) * 2.4
+		_bits.append({"at": at + Vector2.from_angle(a) * 0.3, "v": Vector2.from_angle(a) * (1.2 + 3.6 * CoFx._hash(i, 4)), "z": 20.0 + 70.0 * CoFx._hash(i, 5), "u": 90.0 + 130.0 * CoFx._hash(i, 6), "k": i, "w": [3, 2, 3, 1, 2, 3, 0, 2, 1][i % 9] if great else 2 + i % 2, "t": 0.0})
+
+
+## THE ANCHOR while it stands.
+func _anchor(_dt: float) -> void:
+	if h.fell >= 0.0 or h.post == Vector2.INF:
+		return
+	if _post_was == Vector2.INF:
+		_post_was = h.post
+	if h.given > _gave:
+		_gave = h.given
+		_lean += h.given_way.normalized() * LEAN
+		if h.post.distance_to(_post_was) > 0.05:
+			# (the half tile it has slid: a furrow in the sand, for good)
+			_furrows_old.append([_post_was, h.post])
+		_post_was = h.post
+		for i in 9:
+			var a: float = h.given_way.angle() + (CoFx._hash(i, _gave) - 0.5) * 2.0
+			_bits.append({"at": h.post + Vector2.from_angle(a) * 0.5, "v": Vector2.from_angle(a) * (0.8 + 1.8 * CoFx._hash(i, 2)), "z": 4.0, "u": 80.0 + 110.0 * CoFx._hash(i, 3), "k": i, "t": 0.0})
+	var l := _lean
+	var j := exp(-(_t - _jerk) * 6.0) if _t > _jerk else 0.0
+	l += h.given_way * 0.24 * j * cos((_t - _jerk) * 26.0)
+	if h.act != null and str(h.act["id"]) == "tear":
+		# (three jerks: at each it comes over toward him, and half of it back)
+		var t: float = h.act["t"]
+		var way: Vector2 = (m.world - h.post).normalized() if m.world.distance_to(h.post) > 0.1 else m.face
+		for q in [0.5, 0.9, 1.4]:
+			if t > q:
+				l += way * (0.06 + 0.12 * exp(-(t - q) * 8.0))
+			if t > q and t - q < 0.05 and _jerk < _t - 0.2:
+				_jerk = _t
+				m.mgr.hero.kick(3.0)
+				for i in 8:
+					var a := i * 0.8 + q
+					_bits.append({"at": h.post + Vector2.from_angle(a) * 0.7, "v": Vector2.from_angle(a) * 1.5, "z": 4.0, "u": 90.0 + 25.0 * i, "k": i, "t": 0.0})
+	var n := clampi(roundi(l.length() / LEAN), 0, int(_T["leans"]))
+	var film := "anchor"
+	var i := 0
+	if n > 0:
+		film = "leans"
+		i = (n - 1) * 8 + posmod(roundi(l.angle() / TAU * 8.0), 8)
+	_put("post", film, i, h.post)
+	_shade("post", film, i, h.post)
+	_ring = _ring_of(n, posmod(roundi(l.angle() / TAU * 8.0), 8))
+
+
+## Where its ring is as it stands, leaning `n` steps the way `k` of eight: [tiles, tiles, dots up].
+var _ring := Vector3.ZERO
+func _ring_of(n: int, k: int) -> Vector3:
+	var a := n * LEAN
+	var w := Vector2.from_angle(k * TAU / 8.0)
+	var u := Vector3(sin(a) * w.x + 0.0495, sin(a) * w.y - 0.0495, cos(a)).normalized()
+	var up := RING_UP + 0.35 * a
+	return Vector3(h.post.x + u.x * up, h.post.y + u.y * up, u.z * up * UP)
+
+
+# --- the sand ---
+
+func _furnish() -> void:
+	pass
+
+
+func _draw_ground() -> void:
+	pass
+
+
+## (what lies in the sand: old furrows, fresh ones, the hole, where the anchor came down, his prints and the hero's)
+func _draw_marks() -> void:
+	var now := _t - maxf(0.0, _dying)
+	for q in _furrows_old:
+		_plough(q[0], q[1], 1.0)
+	_furrow = _furrow.filter(func(q): return now - float(q["t"]) < FRESH)
+	for q in _furrow:
+		var d := Iso.to_screen(q["b"].x, q["b"].y) - Iso.to_screen(q["a"].x, q["a"].y)
+		_pic(_marks, "furrow%d" % (int(q["k"]) % 3), posmod(roundi(d.angle() / PI * 16.0), 16), q["b"], clampf((FRESH - (now - float(q["t"]))) / 3.0, 0.0, 1.0))
+	if h.fell >= 0.0 and h.post != Vector2.INF:
+		_pic(_marks, "hole", 0, h.post)
+	_craters = _craters.filter(func(q): return now - float(q["t"]) < FRESH)
+	for q in _craters:
+		_pic(_marks, "crater" if int(q["k"]) == 0 else "scar", int(q["n"]) % 3, q["at"], clampf((FRESH - (now - float(q["t"]))) / 2.0, 0.0, 1.0))
+	_prints()
+
+
+func _plough(a: Vector2, b: Vector2, alpha: float) -> void:
+	var d := Iso.to_screen(b.x, b.y) - Iso.to_screen(a.x, a.y)
+	var w := posmod(roundi(d.angle() / PI * 16.0), 16)
+	var n := maxi(1, ceili(a.distance_to(b) / 0.2))
+	for i in n:
+		_pic(_marks, "furrow%d" % (i % 3), w, a.lerp(b, (i + 0.5) / n), alpha)
+
+
+func crater(at: Vector2, great: bool) -> void:
+	_craters.append({"at": at, "t": _t, "k": 0 if great else 1, "n": _craters.size() + int(at.x * 3.0)})
+	if _craters.size() > 5:
+		_craters.pop_front()
+
+
+func _pic(on: Node2D, film: String, i: int, at: Vector2, a := 1.0) -> void:
+	var q: Array = _T["pics"][int(_T["films"][film][0]) + i]
+	var o := Iso.to_screen(at.x, at.y).round()
+	on.draw_texture_rect_region(_tex, Rect2(o + Vector2(q[4], q[5]), Vector2(q[2], q[3])), Rect2(q[0], q[1], q[2], q[3]), Color(1, 1, 1, a))
+
+
+## PRINTS. The hero's: one to each step he walks, left and right of his way, none where he swiped; what he smells is six seconds old at most (chained_fight.gd), and so long
+## they stand clear; then the wet sand closes over them. His own: longer, bare, clawed.
+const CLEAR := 6.0
+const CLOSES := 2.5
+var _steps: Array = []
+var _his: Array = []
+var _hero_at := Vector2.INF
+var _he_at := Vector2.INF
+var _foot := 1
+var _his_foot := 1
+func _prints() -> void:
+	var hero = m.mgr.hero
+	if hero != null and hero.alive:
+		var at: Vector2 = hero.world
+		var swift: bool = _hero_at == Vector2.INF or at.distance_to(_hero_at) > 1.4 or hero._act == "lunge" or h._swiped > 0.0
+		if swift:
+			_hero_at = at
+		elif at.distance_to(_hero_at) > 0.42:
+			var d := (at - _hero_at).normalized()
+			_foot = -_foot
+			_steps.append({"at": at - d * 0.1 + d.orthogonal() * 0.115 * _foot, "a": d.angle(), "f": _foot, "t": h._clock})
+			_hero_at = at
+	if not _hidden() and _dying < 0.0:
+		var at: Vector2 = m.world
+		if _he_at == Vector2.INF or at.distance_to(_he_at) > 3.0:
+			_he_at = at
+		elif at.distance_to(_he_at) > 0.95:
+			var d := (at - _he_at).normalized()
+			_his_foot = -_his_foot
+			_his.append({"at": at - d * 0.3 + d.orthogonal() * 0.2 * _his_foot, "a": d.angle(), "f": _his_foot, "t": h._clock})
+			_he_at = at
+	_steps = _steps.filter(func(q): return h._clock - float(q["t"]) < CLEAR + CLOSES)
+	_his = _his.filter(func(q): return h._clock - float(q["t"]) < 9.0)
+	for q in _his:
+		_pic(_marks, "clawL" if int(q["f"]) > 0 else "clawR", posmod(roundi(float(q["a"]) / TAU * 16.0), 16), q["at"], clampf((9.0 - (h._clock - float(q["t"]))) / 3.0, 0.0, 1.0))
+	for q in _steps:
+		_pic(_marks, "bootL" if int(q["f"]) > 0 else "bootR", posmod(roundi(float(q["a"]) / TAU * 16.0), 16), q["at"], clampf((CLEAR + CLOSES - (h._clock - float(q["t"]))) / CLOSES, 0.0, 1.0))
+
+
+func _draw_floor() -> void:
+	pass
+
+
+func _draw_night() -> void:
+	pass
+
+
+## What gives light: the sparks of the sweep, the torn link on his wrist; the sky in the hero's prints, once it is dusk.
+func _draw_glow() -> void:
+	_glints = _glints.filter(func(q): return _t - float(q[1]) < 0.22)
+	for b in h.baskets:
+		if b["lit"]:
+			var o := Iso.to_screen(b["at"].x, b["at"].y) - Vector2(0, 74)
+			var f := 0.94 + 0.06 * sin(_t * 9.0 + o.x)
+			_glow.draw_texture_rect(Glow.tex(), Rect2(o - Vector2(46, 46) * f, Vector2(92, 92) * f), false, Color(1.0, 0.5, 0.18, 0.16 + 0.16 * _dim))
+	if _dim > 0.0:
+		for q in _steps:
+			var a := clampf(1.0 - (h._clock - float(q["t"])) / CLEAR, 0.0, 1.0) * _dim
+			var o := Iso.to_screen(q["at"].x, q["at"].y).round()
+			var d := Iso.to_screen(cos(float(q["a"])), sin(float(q["a"]))).normalized()
+			for k in 3:
+				_glow.draw_rect(Rect2((o + d * (k - 1) * 3.0).round() - Vector2(2, 1), Vector2(4, 2)), Color(0.42, 0.74, 0.8, 0.85 * a))
+			_glow.draw_texture_rect(Glow.tex(), Rect2(o - Vector2(15, 8), Vector2(30, 16)), false, Color(0.2, 0.5, 0.6, 0.45 * a))
+
+
+# --- what flies off the sand: wet, heavy, in lumps; no dust ---
+
+func _dust() -> void:
+	for q in _puffs:
+		if q.get("told", false):
+			continue
+		q["told"] = true
+		for i in 3:
+			var a := CoFx._hash(i, int(float(q["t"]) * 60.0) % 89) * TAU
+			_bits.append({"at": q["at"], "v": Vector2.from_angle(a) * (0.5 + 1.1 * CoFx._hash(i, 3)), "z": 3.0, "u": 55.0 + 70.0 * CoFx._hash(i, 4), "k": 1, "t": 1.0})
+	_puffs = _puffs.filter(func(q): return _t - float(q["t"]) < 0.4)
+	while _bits.size() > 90:
+		_bits.pop_front()
+	for p in perils.list:
+		if p["kind"] != "co_snap":
+			continue
+		var t: float = p["t"]
+		for i in 9:
+			var a := (i + 0.7 * CoFx._hash(i, 1)) / 9.0 * TAU
+			var up := 150.0 + 190.0 * CoFx._hash(i, 3)
+			var q := minf(t, 2.0 * up / 700.0 + 0.12)
+			_put("sn%d" % i, "loose" + ("a" if i % 2 else "b"), posmod(floori(q * (20.0 + 30.0 * CoFx._hash(i, 5))) + i * 5, 24) + 24 * (i % 5), Vector2(p["x"], p["y"]) + Vector2.from_angle(a) * (2.2 + 3.2 * CoFx._hash(i, 2)) * q, maxf(1.5, 58.0 + up * q - 350.0 * q * q) * 0.8, 0.0, clampf((1.5 - t) / 0.35, 0.0, 1.0))
+
+
+# --- the chains ---
+
+## THE GREAT CHAIN: from his collar to the ring at the anchor's head; what of it is over hangs down the shank and lies in coils.
+func _chain(dt: float) -> void:
+	if _dying > 0.5:
+		_end_chain(dt)
+		return
+	var neck: Array = h.held_at(m, 0)
+	var a := Vector3(neck[0].x, neck[0].y, float(neck[1]) * 2.0)
+	if h.fell >= 0.0:
+		_laden(a, dt)
+		return
+	var p: Vector2 = h.post
+	var hot := clampi(roundi(5.0 * (1.0 - (_t - _jerk) / 0.7)), 0, 4)
+	if absf(h.wound) > PI * 0.7:
+		_wound(a, p, hot)
+		return
+	if _ring == Vector3.ZERO:
+		_ring = _ring_of(0, 0)
+	var long: float = float(h.CHAIN[mini(h.form, 1)]) + 1.6
+	var away := Vector2(a.x - _ring.x, a.y - _ring.y).length()
+	_hang(a, _ring, maxf(long, sqrt(away * away + pow((a.z - _ring.z) / UP, 2.0)) + 0.04), dt)
+	if _jerk > _tight + 0.3 and not _p.is_empty():
+		_tight = _jerk
+	_links("g", _pts(), true, hot, 0.0, true)
+
+
+func _wound(a: Vector3, p: Vector2, hot: int) -> void:
+	var s := signf(h.wound)
+	var turns := (absf(h.wound) - PI * 0.4) / TAU
+	var from := (Vector2(a.x, a.y) - p).angle() - s * 0.9
+	var pts: Array = [[Vector2(a.x, a.y), a.z]]
+	var n := maxi(3, roundi(turns * 12.0))
+	for i in n + 1:
+		var u := float(i) / n
+		pts.append([p + Vector2.from_angle(from - s * u * turns * TAU) * 0.34, lerpf(96.0, 34.0, u)])
+	_links("g", pts, true, hot, 0.0)
+	_p.resize(0)
+
+
+## THE ANCHOR HE HAS. It lies in the sand and nowhere else, but while he has it in the air with all he is; its ring always to whoever pulls.
+const TRAILS := 4.5
+const HEEL := 2.95
+var _state := ""
+func _laden(neck: Vector3, dt: float) -> void:
+	var fists: Array = h.held_at(m, 2)
+	var back: Array = h.held_at(m, 3)
+	var f: Vector2 = h.snap(m.face)
+	var fist := Vector3(fists[0].x, fists[0].y, float(fists[1]) * 2.0)
+	var on := 0.25 if f.x + f.y < 0.3 else -0.1
+	var over := Vector3(back[0].x + f.x * on + f.y * 0.28, back[0].y + f.y * on - f.x * 0.28, float(back[1]) * 2.0 + (16.0 if f.x + f.y < 0.3 else -8.0))
+	var act = h.act
+	var id := str(act["id"]) if act != null else ""
+	var me := m.world as Vector2
+	if _stone == Vector3.ZERO:
+		_stone = Vector3(h.post.x, h.post.y, 48.0)
+		_stone_u = Vector3(f.x * 0.3, f.y * 0.3, 1.0)
+	var was := _stone
+	var lies := Vector2(_stone.x, _stone.y)
+	var tight := 0.0
+	var by := over
+	if id == "tear":
+		var t: float = act["t"]
+		# (it comes: over toward him, out in one lurch, its crown last, streaming; and lies)
+		var k := clampf((t - 1.5) / 0.45, 0.0, 1.0)
+		var way: Vector2 = (me - h.post).normalized() if me.distance_to(h.post) > 0.1 else f
+		var to: Vector2 = h.post + way * 0.9
+		lies = h.post.lerp(to, 1.0 - (1.0 - k) * (1.0 - k))
+		_stone = Vector3(lies.x, lies.y, lerpf(48.0, REST, k * k) + 74.0 * k * (1.0 - k) * 1.6)
+		tight = 1.0 if t > 0.3 and t < 1.8 else 0.0
+	elif id == "slam":
+		var t: float = act["t"]
+		var to: Vector2 = act["at"]
+		by = fist
+		if not act.has("lay"):
+			act["lay"] = lies
+		if t < 0.56:
+			# (tight at 0.2; then it grates up to his heels)
+			tight = clampf((t - 0.1) / 0.1, 0.0, 1.0)
+			lies = (act["lay"] as Vector2).lerp(me - f * HEEL, smoothstep(0.22, 0.56, t))
+			_stone = Vector3(lies.x, lies.y, REST)
+		elif t < 0.98:
+			# (off the sand, slowly, he coming up under it; over his head; and down, all of it at once)
+			tight = 1.0
+			var up := clampf((t - 0.56) / 0.28, 0.0, 1.0)
+			var g := lerpf(PI, 1.85, up * up * (3.0 - 2.0 * up))
+			var r := HEEL
+			if t > 0.84:
+				var k := (t - 0.84) / 0.14
+				g = lerpf(1.85, 0.0, k * k)
+				r = lerpf(HEEL, me.distance_to(to), k * k)
+			var from := lerpf(REST, 96.0, clampf(up * 1.6, 0.0, 1.0)) if t < 0.84 else lerpf(96.0, REST, pow((t - 0.84) / 0.14, 3.0))
+			_stone = Vector3(me.x + f.x * r * cos(g), me.y + f.y * r * cos(g), maxf(REST, from + 2.3 * UP * sin(g)))
+		else:
+			_stone = Vector3(to.x, to.y, REST)
+			tight = 1.0 if t < 1.7 else 0.0
+	elif id == "towed":
+		by = fist
+		tight = 1.0 if float(act["t"]) > 0.16 else 0.0
+		var way := Vector2.from_angle(float(act["a"]))
+		if act["clip"] == "towed":
+			var out: float = float(act.get("r", 4.0))
+			var done: float = float(act.get("done", 0.0))
+			var up := smoothstep(PI * 0.5, PI * 1.6, done)
+			_stone = Vector3(me.x + way.x * out, me.y + way.y * out, REST + 34.0 * up + 9.0 * up * sin(done * 2.0))
+		else:
+			if not act.has("lay"):
+				act["lay"] = lies
+			lies = (act["lay"] as Vector2).lerp(me + way * 4.0, smoothstep(0.3, 0.8, float(act["t"])))
+			_stone = Vector3(lies.x, lies.y, REST)
+	else:
+		# (it lies; and comes after him when the chain is out, a jerk to each step)
+		var off := me - lies
+		if off.length() > TRAILS and _dying < 0.0:
+			tight = 1.0
+			_step += dt
+			var pull := clampf((off.length() - TRAILS) * 5.0, 0.0, 5.5) * (1.7 if fmod(_step, 0.42) < 0.2 else 0.25)
+			lies += off.normalized() * pull * dt
+		elif off.length() > TRAILS - 0.35:
+			tight = 0.8
+		_stone = Vector3(lies.x, lies.y, maxf(REST, _stone.z - 420.0 * dt))
+	var low := _stone.z < REST + 3.0
+	var went := Vector2(_stone.x - was.x, _stone.y - was.y)
+	var to_him := Vector3(by.x - _stone.x, by.y - _stone.y, (by.z - _stone.z) / UP)
+	if tight > 0.5 or not low:
+		var u := to_him.normalized()
+		if low:
+			u = Vector3(u.x, u.y, 0.0).normalized()
+		_stone_u = u if _stone_u.length() < 0.1 else _stone_u.lerp(u, 1.0 - exp(-30.0 * dt)).normalized()
+	elif low:
+		_stone_u = Vector3(_stone_u.x, _stone_u.y, 0.0).normalized() if Vector2(_stone_u.x, _stone_u.y).length() > 0.05 else Vector3(f.x, f.y, 0)
+	var flat := Vector2(_stone_u.x, _stone_u.y)
+	# (its crown, which ploughs)
+	var crown := Vector2(_stone.x, _stone.y) - flat * 1.75
+	if low and went.length() > 0.004:
+		var c0: Vector2 = _crown if _crown != Vector2.INF else crown
+		_scrape(c0, crown)
+	_crown = crown
+	if low and not _was_low:
+		crater(crown, true)
+		_since_mark = Vector2.INF
+		for i in 22:
+			var a := i / 22.0 * TAU + 0.3 * CoFx._hash(i, 5)
+			_bits.append({"at": crown + Vector2.from_angle(a) * 0.8, "v": Vector2.from_angle(a) * (1.0 + 2.4 * CoFx._hash(i, 6)), "z": 3.0, "u": 110.0 + 150.0 * CoFx._hash(i, 7), "k": i, "t": 0.0})
+	_was_low = low
+	var az := posmod(roundi(flat.angle() / TAU * 16.0), 16)
+	var film := "flail0"
+	var i := az
+	var z := _stone.z
+	if h.stone > 0:
+		if low:
+			film = "lies%d" % h.stone
+			z = 0.0
+		else:
+			var el := rad_to_deg(atan2(_stone_u.z, flat.length()))
+			film = "flail%d" % h.stone
+			i += 16 * (0 if el < -21.0 else 1 if el < 24.0 else 2 if el < 60.0 else 3)
+	var jolt := 1.0 if low and went.length() > 0.004 and int(_t * 30.0) % 2 else 0.0
+	_lay = [film, i, z]
+	_put("stone", film, i, Vector2(_stone.x, _stone.y), z + jolt * 2.0, -0.6 if id == "slam" and not low and float(act["t"]) < 0.9 and f.x + f.y > -0.4 else 0.0)
+	_shade("stone", film, i, Vector2(_stone.x, _stone.y), z)
+	var ring := _stone + Vector3(_stone_u.x, _stone_u.y, _stone_u.z * UP) * (TO_RING if h.stone > 0 else 0.3)
+	ring.z = maxf(ring.z, 8.0)
+	var gap := Vector2(ring.x - by.x, ring.y - by.y).length()
+	var long := sqrt(gap * gap + pow((ring.z - by.z) / UP, 2.0))
+	if tight > 0.5:
+		_p.resize(0)
+		_links("g", [[Vector2(ring.x, ring.y), ring.z], [Vector2(by.x, by.y), by.z]], true, 0, 0.05, by == over)
+		_slack = false
+	else:
+		_hang(by, ring, maxf(long + 0.25, 3.1), dt)
+		_links("g", _pts(), true, 0, 0.02, true)
+		_slack = true
+	if by == fist:
+		var mid := fist.lerp(neck, 0.5) - Vector3(0, 0, 26.0)
+		_links("n", [[Vector2(fist.x, fist.y), fist.z], [Vector2(mid.x, mid.y), maxf(6.0, mid.z)], [Vector2(neck.x, neck.y), neck.z]], true, 0, 0.05, true)
+
+
+var _crown := Vector2.INF
+
+
+## (what holds him at the last is in his pictures; the anchor lies where it lay)
+func _end_chain(_dt: float) -> void:
+	if not _lay.is_empty():
+		_put("stone", _lay[0], _lay[1], Vector2(_stone.x, _stone.y), _lay[2])
+		_shade("stone", _lay[0], _lay[1], Vector2(_stone.x, _stone.y), _lay[2])

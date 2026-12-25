@@ -1,0 +1,239 @@
+// WHAT THE CHAINED ONE'S FIGHT USES ON HIS SHORE, in the shore's own stuffs and light (ship_shore.ts; art/solid/world.ts), each a picture of its own, a byte a dot, in the
+// place's own numbers: what closes the clouds over the sand closes them over these. Baked by tools/shore_things_bake.ts, laid by godot/scripts/shore/shore_fight.gd.
+//   THE ANCHOR (`anchor`): standing in the sand, leaning a little more each time he runs its chain out; torn out, the crown and both flukes full of wet sand and weed; that
+//     knocked off, a fluke gone, the bare shank, at last only its ring.
+//   FOUR THINGS HIS CHAIN WINDS ROUND (`stake`): two stumps of masts, two frames of a hull; whole, sprung, broken off.
+//   THE WRECKERS' FIRES: an iron basket on a pole. AND THE SAND'S OWN (`sandPic`): the hole, the furrow, the crater, prints: heights, lit as sand is.
+import * as A from './solid/world';
+import { capsule, h2, noise } from './solid/shapes';
+import { FALL, IRON, LAMP, PAINT, PLANK, ROCK, ROPE, SAND, SHELL, TIMBER, WEED, WET, frame, grain } from './ship_shore';
+import type { Put } from './ship_shore';
+
+const { S } = A;
+const mx = Math.max, mn = Math.min, ab = Math.abs, hy = Math.hypot, sin = Math.sin, cos = Math.cos;
+export type V = [number, number, number];
+const dot = (a: V, b: V): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a: V, b: V): V => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const norm = (a: V): V => { const l = hy(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+/** Toward the eye. */
+export const EYE: V = norm([A.K, A.K, 1]);
+const round = (c: V, r: number): number[] => [c[0] - r, c[1] - r, c[2] - r, c[0] + r, c[1] + r, c[2] + r];
+
+// --- THE ANCHOR ---
+/** Along its shank from the crown (0): where its ring is, where its stock goes through, how far its arms' round is; the middle it swings about. */
+export const ANCHOR = { ring: 3.86, stock: 3.2, arm: 1.62, mid: 1.75 };
+/** The anchor with `at` its middle, `u` the way its shank points, its arms always broad to the eye. `size` 4 all of it, sand and weed and all; 3 bare; 2 one fluke gone; 1 the
+ *  shank; 0 its ring. `cut`: nothing of it below the ground (it stands in the sand). */
+export function anchor(at: V, u0: V, size: number, cut = false, broad?: V): Put[] {
+  const u = norm(u0);
+  let w = broad ?? cross(u, EYE);
+  w = hy(...w) < 0.2 ? [0.7071, -0.7071, 0] : norm(w);
+  if (w[0] - w[1] < 0) w = [-w[0], -w[1], -w[2]];
+  if (!broad) { const q = cross(u, w), t = 0.4; w = norm([0, 1, 2].map((i) => w[i] * cos(t) + q[i] * sin(t)) as V); } // (a little out of the broad: so its stock is seen beside it)
+  const n = cross(u, w), to = (x: number, y: number, z: number): V => { const p: V = [x - at[0], y - at[1], z - at[2]]; return [dot(p, u) + ANCHOR.mid, dot(p, w), dot(p, n)]; };
+  const box = round(at, 2.95), down: V = [-u[2], -w[2], -n[2]], over = (z: number): number => (cut ? -z - 0.02 : -9), id = { box, stand: true, d: at[0] + at[1] };
+  const R = ANCHOR.arm, arm = (a: number, b: number): [number, number] => [hy(b, a - R) - R, Math.atan2(ab(b), R - a)];
+  const iron = (a: number, b: number, d: number): number => {
+    let q = 9;
+    if (size > 0) {
+      const r = 0.2 - 0.02 * a, top = size === 1 ? 0.55 + 0.5 * h2(Math.floor(b * 14), Math.floor(d * 14), 701) : -0.1;
+      q = mx(ab(b) - r, ab(d) - r, (ab(b) + ab(d)) * 0.7071 - r * 1.08, top - a, a - 3.72);
+      q = mn(q, mx(hy(b, a - 3.66) - 0.2, ab(d) - 0.13)); // (its eye)
+    }
+    if (size > 1) {
+      const [rho, th] = arm(a, b), off = size === 2 && b < 0, end = off ? 0.42 + 0.12 * h2(Math.floor(d * 13), Math.floor(rho * 13), 702) : 1.16, thick = 0.21 - 0.075 * th;
+      if (a < R + 0.4) {
+        q = mn(q, mx(ab(rho) - thick, ab(d) - thick * 0.92, (th - end) * R));
+        // (the palm: a shield of iron on the inner side of the arm, broad where it begins, a point where it ends)
+        if (!off) { const t = (th - 0.56) / 0.56; q = mn(q, mx(ab(rho + 0.15) - 0.05, ab(d) - 0.56 * (t < 0.18 ? 0.55 + t * 2.5 : mx(0.02, 1 - ((t - 0.18) / 0.86) ** 1.7)), -t * 0.9, (th - 1.13) * R)); }
+      }
+      q = mn(q, mx(ab(a + 0.02) - 0.24, ab(b) - 0.3 + a * 0.2, ab(d) - 0.24)); // (the crown)
+    }
+    // (its ring, through the eye)
+    const rr = hy(a - (size ? ANCHOR.ring : ANCHOR.mid) - 0.12, b) - 0.34;
+    return mn(q, hy(rr, d) - 0.078);
+  };
+  const things: Put[] = [{ f: (x, y, z) => { const [a, b, d] = to(x, y, z); return mx(iron(a, b, d) * 0.85, over(z)); }, m: IRON, ...id, paint: (x, y, z) => {
+    const [a, b, d] = to(x, y, z), long = noise(a * 0.9 + 9, (b + d) * 7, 711), g = noise(a * 5, (b - d) * 5, 712);
+    // (black under tar; rust where it has run, in long streaks down from ring and stock; a chipped edge)
+    S.m = long > 0.63 ? IRON : ROCK;
+    S.v = S.m === IRON ? (g > 0.6 ? -0.6 : -1.5) : g > 0.72 ? -1.5 : -2.5;
+    if (size > 1 && a < 0.5 && noise(a * 3 + 2, b * 2.2 + d, 713) > 0.68) { S.m = WEED; S.v = noise(a * 9, b * 9, 714) > 0.5 ? 0 : -1; }
+  } }];
+  if (size > 1) {
+    // THE STOCK: two oak timbers laid together and hooped, through the shank's head; one end of it broken short
+    things.push({ f: (x, y, z) => { const [a, b, d] = to(x, y, z), l = d < 0 ? 1.32 : 0.62 + 0.3 * h2(Math.floor(a * 17), Math.floor(b * 17), 721), r = 0.2 - 0.055 * ab(d); return mx(mx(ab(a - ANCHOR.stock) - r, ab(b) - r, (ab(a - ANCHOR.stock) + ab(b)) * 0.7071 - r * 1.1, ab(d) - l) * 0.85, over(z)); }, m: PLANK, ...id, paint: (x, y, z) => {
+      const [a, b, d] = to(x, y, z);
+      if (ab(ab(d) - 0.36) < 0.055 || ab(ab(d) - 0.92) < 0.05) { S.m = IRON; S.v = 0.6; } else S.v = grain(d, a + b, 3) + (ab(b) < 0.02 ? -1.6 : 0) + (d > 0.55 ? 1.3 : 0);
+    } });
+  }
+  if (size > 3) {
+    // WHAT CAME UP WITH IT: wet sand packed about the crown and in both palms, slumping, a cask's hoop and a shell in it
+    const lump = (a: number, b: number, d: number): number => {
+      const k = 0.16 * (noise(a * 2.6 + 3, b * 2.6 + d * 2, 731) - 0.5) + 0.1 * (noise(a * 6, b * 6 - d * 5, 732) - 0.5);
+      let q = hy((a - 0.02) / 0.8, b / 1.15, d / 0.95) * 0.8 - 0.62 - k * 1.4;
+      for (const s of [-1, 1]) q = mn(q, hy((a - 0.86) / 0.85, (b - s * 1.2) / 0.62, d / 0.86) * 0.62 - 0.33 - k);
+      // (and more of it on what is lower)
+      return q - 0.13 * mx(0, (a - 0.4) * down[0] + b * down[1] + d * down[2]);
+    };
+    things.push({ f: (x, y, z) => { const [a, b, d] = to(x, y, z); return mx(lump(a, b, d) * 0.6, over(z)); }, m: SAND, ...id, paint: (x, y, z) => {
+      const [a, b, d] = to(x, y, z), g = noise(a * 4, b * 4 + d * 3, 733), c = h2(Math.floor((a + d) * 12), Math.floor((b - d) * 12), 734);
+      S.v = (g > 0.62 ? 0.4 : g < 0.36 ? -1.3 : -0.5) - 0.5; if (c > 0.985) { S.m = SHELL; S.v = 0.6; } else if (noise(a * 2.2 + 7, b * 2.2, 735) > 0.72) { S.m = WET; S.v = -0.2; }
+    } });
+  }
+  if (size > 2) {
+    // WEED, in long flat ribbons that hang straight down from arms and crown
+    const from: [number, number, number, number][] = [[0.75, 1.25, 0.2, 0.95], [0.5, 0.95, -0.25, 0.7], [0.1, 0.35, 0.3, 1.0], [0.05, -0.3, 0.3, 0.75], [0.55, -1.0, 0.25, 1.05], [0.85, -1.3, -0.1, 0.8], [1.0, 1.36, -0.2, 0.55]].slice(0, size > 3 ? 7 : 4) as [number, number, number, number][];
+    const P = from.map(([a, b, d, l]) => ({ p: [0, 1, 2].map((i) => at[i] + u[i] * (a - ANCHOR.mid) + w[i] * b + n[i] * d) as V, l: l * (0.8 + 0.5 * h2(Math.round(a * 20), Math.round(b * 20), 741)) }));
+    things.push({ f: (x, y, z) => { let q = 9; P.forEach(({ p, l }, i) => { const t = p[2] - z, X = x - p[0] - 0.05 * sin(t * 5 + i), Y = y - p[1] - 0.05 * cos(t * 4 + i * 2), g = 0.085 * (1 - 0.55 * mx(0, t / l)); q = mn(q, mx(ab(X - Y) * 0.7071 - g - 0.025 * sin(t * 17 + i), ab(X + Y) * 0.7071 - 0.03, -t - 0.12, t - l)); }); return mx(q * 0.8, over(z)); }, m: WEED, ...id, paint: (x, y, z) => { S.v = noise((x - y) * 14, z * 2, 742) > 0.5 ? 0.3 : -0.9; } });
+  }
+  return things;
+}
+/** THE ANCHOR IN THE SAND, its foot at `at`: leaning `lean` (radians) toward `az`; the sand it has heaved up on the other side. */
+export function planted(at: V, lean: number, az: number): Put[] {
+  const t = 0.07 + 0, u = norm([sin(lean) * cos(az) + t * 0.7071, sin(lean) * sin(az) - t * 0.7071, cos(lean)]), sunk = 0.52 - 0.35 * lean, m: V = [0, 1, 2].map((i) => at[i] + u[i] * (ANCHOR.mid - sunk)) as V;
+  const heave = 0.16 + lean * 0.75, hx = at[0] - cos(az) * 0.4 * mn(1, lean * 5), hy1 = at[1] - sin(az) * 0.4 * mn(1, lean * 5);
+  return [...anchor(m, u, 3, true, norm([0.82, -0.57, 0])), { f: (x, y, z) => {
+    const X = x - hx, Y = y - hy1, a = Math.atan2(Y, X), r = hy(X, Y) / (1.12 + 0.16 * sin(a * 3 + 1) + 0.09 * sin(a * 7));
+    return (z - heave * mx(0, 1 - r * r) * (1 + 0.4 * (noise(x * 4, y * 4, 751) - 0.5)) + 0.03 * mx(0, r - 0.92) * 9) * 0.62;
+  }, m: SAND, box: [at[0] - 1.8, at[1] - 1.8, -0.03, at[0] + 1.8, at[1] + 1.8, 0.6], stand: true, d: at[0] + at[1] + 0.02, paint: (x, y) => {
+    const X = x - at[0], Y = y - at[1], a = Math.atan2(Y, X), r = hy(X, Y), k = (((a * 1.4 + noise(r * 3, a * 2, 752)) % 1) + 1) % 1;
+    S.v = -0.35 + (lean > 0.05 && k < 0.05 * mn(3, lean * 12) && r > 0.35 && r < 1.05 ? -2.2 : 0) + (noise(x * 5, y * 5, 753) - 0.5) * 0.8;
+  } }];
+}
+
+/** THE ANCHOR AS IT LIES where it fell: its shank along `az`, ring down on the sand, one fluke dug in, the other up; the sand it has pushed before it. */
+export function lying(at: V, az: number, size: number): Put[] {
+  const e = -0.1, u: V = [cos(az) * cos(e), sin(az) * cos(e), sin(e)], q = cross(u, [0, 0, 1]), side: V = norm(q), up = cross(side, u), s = side[0] - side[1] < 0 ? -1 : 1, w = norm([0, 1, 2].map((i) => side[i] * s * 0.62 + up[i] * 0.78) as V);
+  const c: V = [at[0], at[1], 0.4], foot: V = [at[0] - u[0] * 1.6 - w[0] * 0.5, at[1] - u[1] * 1.6 - w[1] * 0.5, 0], T = anchor(c, u, size, true, w);
+  if (size > 1) T.push({ f: (x, y, z) => { const X = x - foot[0], Y = y - foot[1], a = Math.atan2(Y, X), r = hy(X, Y) / (0.8 + 0.12 * sin(a * 3 + az) + 0.06 * sin(a * 7)); return (z - 0.26 * mx(0, 1 - r * r) * (0.8 + 0.5 * noise(x * 4, y * 4, 754)) + 0.03 * mx(0, r - 0.9) * 9) * 0.62; }, m: SAND, box: [foot[0] - 1, foot[1] - 1, -0.03, foot[0] + 1, foot[1] + 1, 0.45], stand: true, d: at[0] + at[1] + 0.03, paint: (x, y) => { S.v = -0.5 + (noise(x * 5, y * 5, 755) - 0.5); } });
+  return T;
+}
+
+// --- WHAT HIS CHAIN WINDS ROUND ---
+/** `kind` 0 and 1 stumps of masts, 2 and 3 the frames of a hull; `state` 0 whole, 1 sprung, 2 broken off. Its foot at `at`. */
+export function stake(at: V, kind: number, state: number): Put[] {
+  const [X0, Y0] = at, id = { box: [X0 - 1.7, Y0 - 1.7, -0.05, X0 + 1.7, Y0 + 1.7, 4.4], stand: true, d: X0 + Y0 }, out: Put[] = [];
+  const pale = (s: number): void => { S.m = PLANK; S.v = 1.5 + s; };
+  if (kind < 2) {
+    // A MAST: staves round a heart, hooped with iron, wound with rope; its head torn to long splinters; it leans
+    const high = kind ? 2.95 : 3.35, lx = kind ? 0.1 : -0.07, ly = kind ? 0.05 : 0.1, r0 = kind ? 0.36 : 0.42, bend = state === 1 ? 0.34 : 0;
+    const local = (x: number, y: number, z: number): V => { const b = bend * mx(0, z - 1.35); return [x - X0 - lx * z - b, y - Y0 - ly * z + b * 0.4, z]; };
+    const top = (a: number): number => { const n = Math.floor(((a + Math.PI) / 6.2832) * 11), k = h2(n, kind, 761); return state === 2 ? 0.32 + 0.75 * k * k + (n % 4 === 1 ? 0.35 : 0) : high - 0.75 + 1.05 * k; };
+    out.push({ f: (x, y, z) => { const [a, b] = local(x, y, z), q = hy(a, b), an = Math.atan2(b, a), n = Math.floor(((an + Math.PI) / 6.2832) * 11), f = ((an + Math.PI) / 6.2832) * 11 - n, r = r0 - 0.035 * z, tp = top(an) - ab(f - 0.45) * 0.55, gap = state === 1 ? mx(0, 0.3 - ab(z - 1.35 - 0.3 * sin(an * 2))) * (n % 3 === 0 ? 0.5 : 0.12) : 0; return mx(q - r + (f < 0.08 ? 0.02 : 0) + gap, z - tp, z > tp - 0.7 && f < 0.12 ? 0.02 : -9, -z - 0.05) * 0.7; }, m: TIMBER, ...id, paint: (x, y, z) => {
+      const [a, b] = local(x, y, z), an = Math.atan2(b, a), n = Math.floor(((an + Math.PI) / 6.2832) * 11), f = ((an + Math.PI) / 6.2832) * 11 - n, tp = top(an);
+      S.v = (h2(n, 2, 762) - 0.5) * 0.9 + (f < 0.1 ? -1.2 : 0.3) + grain(z, an * 1.6, n & 7);
+      if (z > tp - 0.55 - 0.3 * h2(n, 5, 763) || (state === 1 && ab(z - 1.35 - 0.3 * sin(an * 2)) < 0.24 + 0.2 * h2(n, 6, 763)) || hy(a, b) < (r0 - 0.035 * z) * 0.72) pale((f < 0.2 ? -1.6 : 0) + (state === 2 ? 0.3 : 0));
+      if (z < 0.42 + 0.3 * noise(an * 2, 3, 764)) { S.m = WEED; S.v = (noise(an * 6, z * 5, 765) - 0.5) * 1.6 - 0.5; }
+    } });
+    out.push({ f: (x, y, z) => { const [a, b] = local(x, y, z), q = hy(a, b) - r0 + 0.035 * z; let d = 9; for (const k of kind ? [0.62, 2.0] : [0.7, 1.75, 2.45]) if (state < 2 || k < 0.75) d = mn(d, mx(ab(q - 0.02) - 0.045, ab(z - k) - 0.065)); return d * 0.8; }, m: IRON, ...id, paint: () => { S.v = 0.5; } });
+    if (state < 2) out.push({ f: (x, y, z) => { const [a, b] = local(x, y, z), an = Math.atan2(b, a) / 6.2832, q = hy(a, b) - r0 + 0.035 * z - 0.02, p = 0.105, zz = (((z / p + an) % 1) + 1) % 1; return mx(hy(q, (zz - 0.5) * p) - 0.05, ab(z - 1.2) - 0.24) * 0.7; }, m: ROPE, ...id });
+    // (a cleat and an end of rope on the first)
+    if (!kind && state < 2) out.push({ f: (x, y, z) => mn(capsule(x - X0, y - Y0, z, [0.05, 0.52, 1.8], [-0.02, 0.56, 1.0], 0.04, 0.04), mx(ab(x - X0 - 0.02) - 0.2, ab(y - Y0 - 0.55) - 0.07, ab(z - 1.86) - 0.06)), m: ROPE, ...id });
+  } else {
+    // A FRAME of a hull: two great futtocks bolted side by side, bowed as she was; a plank or two still on them
+    const flip = kind === 3 ? -1 : 1, high = kind === 3 ? 3.3 : 3.75, bow = (z: number): number => flip * (0.5 * sin(mn(1, z / 3.9) * 2.35) - 0.12), sag = state === 1 ? 0.3 : 0;
+    const local = (x: number, y: number, z: number): V => { const p = x - X0, q = y - Y0, s = (p - q) * 0.7071, t = (p + q) * 0.7071; return [s + bow(z) - flip * sag * mx(0, z - 1.5), t, z]; };
+    const tops = state === 2 ? [0.95, 0.55] : [high, high - 0.75];
+    out.push({ f: (x, y, z) => { const [a, b] = local(x, y, z); let d = 9; for (const k of [0, 1]) { const tk = tops[k] + 0.35 * h2(Math.floor((a + 2) * 9), k, 771) - ab(a) * 0.4, w = 0.27 - 0.03 * z, gap = state === 1 && !k ? mx(0, 0.22 - ab(z - 1.5 - a * 0.7)) : 0; d = mn(d, mx(ab(a) - w + gap, ab(b - (k ? 0.17 : -0.17)) - 0.155, z - tk, -z - 0.05)); } return d * 0.7; }, m: TIMBER, ...id, paint: (x, y, z) => {
+      const [a, b] = local(x, y, z), k = b > 0 ? 1 : 0; S.v = grain(z, a * 1.3 + k * 3, 4 + k) + (k ? 0.1 : 0.35);
+      if (z > tops[k] - 0.4 * h2(Math.floor((a + 2) * 9), k + 3, 772) || (state === 1 && !k && ab(z - 1.5 - a * 0.7) < 0.34)) pale(((((a * 9) % 1) + 1) % 1 < 0.22 ? -1.5 : 0));
+      if (ab(ab(a) - 0.1) < 0.035 && ab((((z / 0.62) % 1) + 1) % 1 - 0.5) < 0.05) { S.m = IRON; S.v = 0.9; }
+      if (z < 0.4 + 0.35 * noise(a * 4, 2, 773)) { S.m = WEED; S.v = (noise(a * 9, z * 5, 774) - 0.5) * 1.6 - 0.5; }
+    } });
+    if (state < 2) out.push({ f: (x, y, z) => { const [a, b] = local(x, y, z); let d = 9; for (const [zz, b0, b1, tip] of kind === 3 ? [[1.95, -0.75, 0.55, 0.1], [2.35, -0.4, 0.9, -0.08]] : [[0.95, -0.5, 1.0, 0.06], [2.5, -0.85, 0.5, -0.12]]) d = mn(d, mx(ab(a + flip * 0.33) - 0.05, ab(z - zz - tip * b) - 0.13, b0 + 0.12 * h2(Math.floor(z * 16), 1, 775) - b, b - b1 + 0.2 * h2(Math.floor(z * 16), 2, 775))); return d * 0.8; }, m: PLANK, ...id, paint: (x, y, z) => { const [, b] = local(x, y, z); S.v = grain(b, z, 2) - 0.2; } });
+  }
+  if (state === 2) {
+    // (what has come off it: long torn pieces of four lengths, half in the sand)
+    const bits: [number, number, number, number][] = [[0.75, 0.35, 0.4, 0.95], [-0.7, 0.55, 2.3, 0.6], [0.35, -0.75, 1.3, 0.4], [-0.45, -0.5, 0.2, 0.26]];
+    out.push({ f: (x, y, z) => { let d = 9; bits.forEach(([a, b, yaw, l], i) => { const c = frame(X0 + a + 0.2 * kind * (i & 1 ? -0.4 : 0.4), Y0 + b, 0.07, yaw + kind, 0.4 * i, 0.06), [s, u, h] = c(x, y, z); d = mn(d, mx(ab(s) - l * (0.75 + 0.4 * h2(Math.floor(u * 22), i, 781)), ab(u) - 0.1 + 0.03 * i * 0.5, ab(h) - 0.065)); }); return d * 0.8; }, m: PLANK, ...id, paint: (x, y, z) => { S.v = grain((x - y) * 0.7, (x + y) + z, 5) + 0.9; } });
+  }
+  out.push({ f: (x, y, z) => { const X = x - X0, Y = y - Y0, a = Math.atan2(Y, X), r = hy(X, Y) / (0.78 + 0.1 * sin(a * 3 + kind)); return (z - 0.15 * mx(0, 1 - r * r) + 0.03 * mx(0, r - 0.9) * 9) * 0.65; }, m: SAND, box: [X0 - 1, Y0 - 1, -0.03, X0 + 1, Y0 + 1, 0.2], stand: true, d: X0 + Y0 + 0.02, paint: () => { S.v = -0.3; } });
+  return out;
+}
+
+/** A WRECKERS' FIRE: an iron basket on a pole that leans in the sand, driftwood in it, a stay to it. `kind`: which way it leans. */
+export const BASKET_Z = 1.62;
+export function basket(at: V, kind: number): Put[] {
+  const [X0, Y0] = at, lx = kind ? 0.05 : -0.06, ly = kind ? -0.05 : 0.04, id = { box: [X0 - 0.7, Y0 - 0.7, -0.05, X0 + 0.7, Y0 + 0.7, 2.4], stand: true, d: X0 + Y0 };
+  const c = (x: number, y: number, z: number): V => [x - X0 - lx * z, y - Y0 - ly * z, z - BASKET_Z];
+  return [
+    { f: (x, y, z) => { const [a, b, h] = c(x, y, z); return mn(mx(hy(a, b) - 0.085 + 0.012 * z, h + 0.18, -z - 0.05), capsule(x, y, z, [X0 + 0.42, Y0 + 0.1, 0], [X0 + lx, Y0 + ly, 0.95], 0.055, 0.045)) * 0.9; }, m: TIMBER, ...id, paint: (_x, _y, z) => { S.v = 0.3 + (z < 0.35 ? -0.6 : 0); if (ab(z - 0.95) < 0.09) { S.m = ROPE; S.v = 0.2; } } },
+    // (the basket: hoops and straps, wider at its mouth)
+    { f: (x, y, z) => { const [a, b, h] = c(x, y, z), r = 0.17 + mx(0, h + 0.2) * 0.42, q = hy(a, b), an = Math.atan2(b, a), k = ab((((an / 6.2832) * 8 + 8.5) % 1) - 0.5) * (6.2832 / 8) * q; return mn(mx(ab(q - r) - 0.025, k - 0.035, ab(h - 0.03) - 0.24), mx(ab(q - r) - 0.032, mn(ab(h + 0.18), ab(h - 0.05), ab(h - 0.27)) - 0.03), mx(q - 0.2, ab(h + 0.22) - 0.03)) * 0.8; }, m: IRON, ...id, paint: () => { S.v = -1.2; } },
+    { f: (x, y, z) => { const [a, b, h] = c(x, y, z); let d = 9; for (let i = 0; i < 5; i++) { const an = i * 1.26 + kind, l = 0.3 + 0.12 * h2(i, kind, 791); d = mn(d, capsule(a, b, h, [cos(an) * 0.1, sin(an) * 0.1, -0.14], [cos(an + 0.5) * l * 0.8, sin(an + 0.5) * l * 0.8, 0.2 + 0.2 * h2(i, kind + 3, 791)], 0.055, 0.035)); } return d; }, m: PLANK, ...id, paint: (_x, _y, z) => { if (z < BASKET_Z + 0.16) { S.m = LAMP; S.glow = 2.5 + 2 * h2(Math.floor(z * 20), 3, 792); } else S.v = 0.2; } },
+  ];
+}
+/** A piece of wood that flies, `k` of four sizes, `i` of eight ways it lies; and a lump of wet sand (`k` 4, 5). */
+export function bit(at: V, k: number, i: number): Put[] {
+  const a = (i / 8) * 6.2832;
+  if (k > 3) return [{ f: (x, y, z) => { const c = frame(at[0], at[1], at[2], a, a, 0), [s, u, h] = c(x, y, z), r = k === 4 ? 0.17 : 0.11; return (hy(s, u * 1.25, h * 1.1) - r * (0.75 + 0.6 * noise(s * 7 + 5, u * 7 + h * 6 + 5, 795))) * 0.6; }, m: SAND, box: round(at, 0.35), stand: true, d: at[0] + at[1], paint: () => { S.v = -0.9; } }];
+  const l = [0.78, 0.5, 0.32, 0.19][k], r = [0.1, 0.085, 0.07, 0.055][k], c = frame(at[0], at[1], at[2], a * 0.5, a * 1.5, 0.9 * sin(a));
+  return [{ f: (x, y, z) => { const [s, u, h] = c(x, y, z); return mx(ab(s) - l * (0.7 + 0.45 * h2(Math.floor(u * 25 + 9), Math.floor(h * 25 + 9), 796 + k)), ab(u) - r, ab(h) - r * 0.6) * 0.8; }, m: PLANK, box: round(at, l * 1.25 + 0.1), stand: true, d: at[0] + at[1], paint: (x, y, z) => { const [s, u] = c(x, y, z); S.v = grain(s * 2, u * 2, k) + (ab(s) > l * 0.55 ? 1.5 : 0.2); if (ab(s) < l * 0.3 && k < 2) { S.m = TIMBER; S.v = 0.4; } } }];
+}
+
+// --- THE SAND'S OWN MARKS: heights over so many tiles, lit as sand is; numbers of the place ---
+const LS = hy(FALL[0], FALL[1], 1), LX = -FALL[0] / LS, LY = -FALL[1] / LS, LZ = 1 / LS;
+/** `h(x, y)`: how high the sand is (tiles; NaN: nothing of it is there); below `water` the sky lies in it (`sky`: its tone). As wide as `r` tiles each way. */
+export function sandPic(r: number, h: (x: number, y: number) => number, water = -9, sky = 4.4, wet = 0): { w: number; h: number; ax: number; ay: number; c: Uint8Array } {
+  const ax = Math.ceil(r * 45.3) + 2, ay = Math.ceil(r * 22.7) + 12, w = ax * 2 + 1, H = ay * 2 + 1, c = new Uint8Array(w * H), sand = A.rowOf(SAND, 2), shade = A.rowOf(SAND, 0), pool = A.rowOf(WET, 2);
+  for (let j = 0; j < H; j++) for (let i = 0; i < w; i++) {
+    // (the eye's line down onto the heights)
+    let x = 0, y = 0, z = 0;
+    let met = false;
+    for (z = 0.32; z > -0.8; z -= 0.012) { const s = (j - ay + 0.5 + z * A.ZPX) / 16, d = (i - ax + 0.5) / 32; x = (s + d) / 2; y = (s - d) / 2; const v = h(x, y); if (!Number.isNaN(v) && z <= mx(v, water)) { met = true; break; } }
+    if (!met) continue;
+    const here = h(x, y);
+    if (here < water) { const lit = noise(x * 6 + 3, y * 3, 801) > 0.62 ? 1.6 : 0; c[j * w + i] = pool + Math.round(mx(0, mn(8, sky + lit - (here > water - 0.02 ? 1.2 : 0)))); continue; }
+    const e = 0.02, gx = (h(x + e, y) - h(x - e, y)) / (2 * e) || 0, gy = (h(x, y + e) - h(x, y - e)) / (2 * e) || 0, l = hy(gx, gy, 1), face = (-gx * LX - gy * LY + LZ) / l;
+    // (its own shade)
+    let dark = face < 0.03;
+    for (let t = 0.05; t < 0.9 && !dark; t += 0.05) { const q = h(x - FALL[0] * t * 0.45, y - FALL[1] * t * 0.45); if (q > z + t * 0.45 + 0.01) dark = true; }
+    const v = dark ? 2.1 + 0.6 * (1 / l) : 0.25 + 2.0 + 2 + 2.85 * Math.sqrt(mx(0, face)) - wet;
+    c[j * w + i] = (dark ? shade : sand) + mx(0, mn(8, Math.floor(v + 0.5)));
+  }
+  return { w, h: H, ax, ay, c };
+}
+/** THE HOLE the anchor leaves: torn open to one side, slumping, water already standing in it. */
+export const hole = (): ReturnType<typeof sandPic> => sandPic(2.1, (x, y) => {
+  const a = Math.atan2(y, x), r = hy(x, y), R = 0.86 + 0.13 * sin(a * 3 + 1) + 0.08 * sin(a * 7 + 2), k = r / R, rim = 0.2 * (0.6 + 0.8 * noise(a * 2 + 9, 1, 811)), out = 1.55 + 0.35 * noise(a * 3 + 9, 5, 812);
+  if (k > out) return NaN;
+  return k < 1 ? -0.62 * (1 - k ** 3) + rim * k ** 3 + 0.05 * (noise(x * 6, y * 6, 813) - 0.5) : rim * (1 - (k - 1) / (out - 1)) ** 1.6 * (0.7 + 0.6 * noise(x * 5, y * 5, 814));
+}, -0.3, 3.4);
+/** Where it comes down: a wide splash of sand thrown out from the middle in tongues. */
+export const crater = (great: boolean, seed: number): ReturnType<typeof sandPic> => { const G = great ? 1 : 0.62; return sandPic(2.4 * G, (x0, y0) => {
+  const x = x0 / G, y = y0 / G, a = Math.atan2(y, x), r = hy(x, y), n = Math.floor(((a + Math.PI) / 6.2832) * 13), f = ((a + Math.PI) / 6.2832) * 13 - n, long = 1.25 + 0.95 * h2(n, seed, 821) * (1 - (2 * f - 1) ** 2), R = 0.8 + 0.12 * sin(a * 3 + seed) + 0.07 * sin(a * 8);
+  if (r > long) return NaN;
+  const v = r < R ? -0.26 * (1 - (r / R) ** 2.4) + 0.13 * (r / R) ** 4 : 0.13 * (1 - (r - R) / (long - R + 0.01)) * (0.5 + noise(x * 5 + seed, y * 5, 822));
+  return (r > long - 0.25 && noise(x * 9, y * 9, 823) < 0.45 ? NaN : v) * G;
+}, -0.19 * G, 4.2); };
+/** A stretch of furrow, `w` of 16 ways: a bed that fills, a lip on both sides, the higher one now here, now there. */
+export const furrow = (w: number, k: number): ReturnType<typeof sandPic> => { const an = (w / 16) * Math.PI, sx = cos(an), sy = sin(an), l = hy(sx / 32 + sy / 16, sy / 16 - sx / 32), dx = (sx / 32 + sy / 16) / l, dy = (sy / 16 - sx / 32) / l; return sandPic(0.62, (x, y) => {
+  const s = x * dx + y * dy, t = -x * dy + y * dx, wd = 0.2 + 0.05 * noise(s * 4 + k * 9, 1, 831), q = ab(t) / wd;
+  if (ab(s) > 0.2 || q > 2.1 + 0.5 * noise(s * 7 + k * 5, t > 0 ? 1 : 2, 832)) return NaN;
+  return q < 1 ? -0.13 * (1 - q * q) + 0.02 : 0.11 * mx(0, 1 - (q - 1) / 1.3) * (0.55 + 0.9 * noise(s * 6 + k * 7, t > 0 ? 3 : 4, 833));
+}, -0.085, 4.6); };
+/** A print in wet sand, `w` of 16 ways it points, `side` -1 the left foot, 1 the right. `kind` 0 a boot: sole and heel; 1 his: long, bare, five claws. The sky stands in it. */
+export const print = (w: number, side: number, kind: number): ReturnType<typeof sandPic> => { const a = (w / 16) * 6.2832, dx = cos(a), dy = sin(a), G = kind ? 1.55 : 1; return sandPic(kind ? 0.62 : 0.36, (x0, y0) => {
+  const x = x0 / G, y = y0 / G, s = x * dx + y * dy, t = (-x * dy + y * dx) * side, foot = kind ? mn(hy(s / 0.17, (t + 0.0) / 0.07), hy((s - 0.13) / 0.11, t / 0.095), ...[0, 1, 2, 3, 4].map((i) => hy((s - 0.26 + 0.02 * ab(i - 1.5)) / 0.075, (t - (i - 2) * 0.052) / 0.024))) : mn(hy((s - 0.07) / 0.135, (t - 0.012) / 0.082), hy((s + 0.14) / 0.075, t / 0.066));
+  if (foot > 1.75) return NaN;
+  return (foot < 1 ? -0.07 * (1 - foot ** 4) : 0.026 * (1.75 - foot) / 0.75) * G;
+}, -0.028 * G, kind ? 3.2 : 6.6); };
+export { LAMP, PAINT };
+
+// --- FIRE: driftwood in the wind off the sea; `FLAMES` of it make a round; `lay` 0 as it burns, -1 or 1 blown flat that way by his roar ---
+export const FLAMES = 10;
+export function flame(i: number, lay: number): ReturnType<typeof sandPic> {
+  const W = lay ? 131 : 71, H = lay ? 47 : 81, ax = 65 - (lay ? 0 : 30), ay = H - 9, c = new Uint8Array(W * H), row = A.rowOf(LAMP), P = 6, up = (i / FLAMES) * P;
+  const pn = (x: number, y: number, s: number): number => { const a = Math.floor(x), b = Math.floor(y), f = x - a, g = y - b, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g), h = (p: number, q: number): number => h2(p, ((q % P) + P) % P, s); return (h(a, b) * (1 - u) + h(a + 1, b) * u) * (1 - v) + (h(a, b + 1) * (1 - u) + h(a + 1, b + 1) * u) * v; };
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const X = x - ax + 0.5, Y = ay - y - 0.5, along = lay ? (X * lay) / 58 : Y / 62, across = lay ? (Y - 7 - along * 5) / 9 : (X - 13 * along * along) / 15;
+    if (along < -0.12 || along > 1) continue;
+    const n = pn(across * 2.2 + 9, along * 4.6 - up, 841) * 0.62 + pn(across * 4.6 + 3, along * 8 - up * 2, 842) * 0.38, wide = along < 0 ? 0.75 + along * 3 : (0.8 + 0.5 * along) * (1 - along) ** 0.62;
+    const f = wide - ab(across) + (n - 0.52) * (0.45 + 1.9 * mx(0, along));
+    if (f < 0.02) continue;
+    const hot = f * 1.5 + (1 - along) * 0.32 - 0.14;
+    c[y * W + x] = row + (hot > 1.42 ? 8 : hot > 1.12 ? 7 : hot > 0.82 ? 6 : hot > 0.52 ? 5 : hot > 0.26 ? 4 : 3);
+  }
+  return { w: W, h: H, ax, ay, c };
+}

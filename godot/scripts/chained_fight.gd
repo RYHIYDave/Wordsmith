@@ -25,6 +25,7 @@ const Anew := preload("res://scripts/chained_anew.gd")
 const Marks := preload("res://scripts/chained_fight_marks.gd")
 const BakedFigure := preload("res://scripts/baked_figure.gd")
 const HERO_R := 0.3
+const SHORE := preload("res://scripts/shore/ship_shore.gd")
 
 ## His life against today's (450 at floor 3, before the floor's own scale), and how hard each of his blows is against his roll (boss_fear.gd's "hit" on top).
 const LIFE := 2.1
@@ -157,7 +158,8 @@ func lay(m) -> void:
 		var at: Vector2 = mid + d * Vector2(half.x, half.y) / 12.0
 		if map.walkable(int(at.x), int(at.y)):
 			baskets.append({"at": at, "lit": true})
-	fx = load("res://scripts/chained_fight_fx.gd").new()
+	# (on his shore what is seen of it is the shore's: shore/shore_fight.gd)
+	fx = load("res://scripts/shore/shore_fight.gd" if m.mgr.main != null and m.mgr.main.prison_anew is SHORE else "res://scripts/chained_fight_fx.gd").new()
 	fx.begin(m, self)
 
 

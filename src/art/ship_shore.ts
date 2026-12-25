@@ -18,6 +18,8 @@ type Put = Parameters<typeof A.add>[0];
 
 export const HALL = { x0: 28, y0: 28, x1: 52, y1: 53 };
 export const MID: [number, number] = [40, 40.5];
+/** Where chained_fight.gd stands its four fire baskets in a hall of this size. */
+export const FIRES: [number, number][] = [[-9.5, 2], [5, -9], [9, 5], [-5, 9]].map(([a, b]) => [MID[0] + a * ((HALL.x1 - HALL.x0) / 24), MID[1] + b * ((HALL.y1 - HALL.y0) / 24)]);
 /** The light's way over the floor for each unit it falls (ship_shore.gd FALL). */
 export const FALL: [number, number] = [1.95, -0.81];
 
@@ -172,7 +174,7 @@ export function frame(cx: number, cy: number, cz: number, yaw: number, heel = 0,
   };
 }
 /** Grain along a timber: `u` along, `v` across; a split here and there. */
-const grain = (u: number, v: number, s: number): number => { const g = noise(u * 1.3 + s * 7, v * 13, 441 + s); return g > 0.72 ? -0.75 : g < 0.26 ? 0.45 : 0; };
+export const grain = (u: number, v: number, s: number): number => { const g = noise(u * 1.3 + s * 7, v * 13, 441 + s); return g > 0.72 ? -0.75 : g < 0.26 ? 0.45 : 0; };
 const SKIN: Skin = {
   water: WET, mist: ROCK, worked: [ROCK, SAND], floor: floorSkin, gold: true, fineRim: true, crisp: true, openGround: true, fine: true, deepMirror: true,
   sky: () => 4,
@@ -374,7 +376,7 @@ function ram(): void {
     return mn(neck, skull, nose, jaw) * 0.85 * BIG;
   }, m: PLANK, box: HB, paint: (x, y, z) => {
     const [s, u, h] = q(x, y, z);
-    S.v = 0.7;
+    S.v = 2.1; // (its near side looks away from the light: lifted, or it is lost before the dark hull behind)
     if (s < 0.1 - h * 0.12 && h < 0.2) { const row = Math.floor(h * 5), k = (((s * 4 + u * 2.4 + (row & 1) * 0.5) % 1) + 1) % 1, f = h * 5 - row; S.v = f < 0.22 || k < 0.2 ? -1.4 : 0.6; if (noise(s * 3 + 5, h * 3, 531) > 0.55) { S.m = PAINT; S.v += 2.4; } }
     // (the eye under its brow; nostril; the line of the mouth)
     if (hy((s - 0.47) * 0.8, h - 0.13) < 0.055) S.v = -5; else if (hy(s - 0.45, h - 0.22) < 0.1 && h > 0.2) S.v = 1.9; else if (hy(s - 0.48, h - 0.06) < 0.09) S.v = -1;
@@ -452,6 +454,9 @@ function tangle(cx: number, cy: number): void {
 /** Which tiles of the hall are shut, by what lies on them. */
 export const SHUT: [number, number, number, number][] = [];
 
+/** The shore's light, colours and skin with nothing stood in it: what a thing of its fight is painted in by itself (shore_things.ts). */
+export function bareShore(L: Layout): void { A.setLight(FALL[0], FALL[1], 9.4, -1.2, 9.2); paintColours(); A.begin(L, SKIN); A.seal(); }
+
 export function layShore(_name: string, L: Layout): Laid {
   A.setLight(FALL[0], FALL[1], 9.4, -1.2, 9.2);
   paintColours();
@@ -462,6 +467,8 @@ export function layShore(_name: string, L: Layout): Laid {
   cask(46.2, 51.6, 0.5, 0.36, true, 1); cask(47.2, 52.1, 1.2, 0.33, false, 2, 0.3); cask(45.4, 29.0, 2.2, 0.36, true, 3); cask(50.7, 36.4, 0.2, 0.34, false, 4, 0.22);
   gun(50.6, 49.3, 2.7); gun(43.9, 52.4, 3.9);
   rock(27.6, 35.2, 0.9, 0.75, 1); rock(26.5, 36.4, 0.6, 0.5, 2); rock(26.9, 46.6, 0.7, 0.55, 3);
+  // (the fire baskets of his fight: where chained_fight.gd stands them)
+  for (const [a, b] of FIRES) A.lamp(a, b, 1.95, 5.6, 1.1, { fall: 2.6, dark: true });
   A.seal();
   const edge: number[] = [];
   for (let i = 0; i <= 90 * 8; i++) edge.push(Math.round(shoreAt(i / 8) * 1000) / 1000);
