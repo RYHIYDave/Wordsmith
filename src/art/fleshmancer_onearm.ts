@@ -25,10 +25,12 @@ export interface Great {
   /** In the air it is turned to whoever looks: its back to the eye, half tipped up; or, raised to strike, its palm to who stands before him and its back to who stands behind. A hand seen on
    * its edge is a club, and as a flat shape a trunk: so `n` is not its own there, it goes with the side he is painted from. */
   air?: 'back' | 'palm';
+  /** (moving, art/fleshmancer_onearm_moves.ts) How much it still stands on its fingers, 1 to 0, on its way off the floor or down to it; how much of `palm` there is in how it is turned to the eye. */
+  stands?: number; palm?: number;
 }
 /** Where the eye is, as he himself stands (x before him, y to his left), for each side he is painted from (art/facings_turn.ts EIGHT_VIEW). */
 export const EYES: Readonly<Record<string, V3>> = (([['toward', 0], ['frontL', 45], ['sideL', 90], ['backL', 135], ['away', 180], ['back', -135], ['side', -90], ['front', -45]] as const).reduce((o, [k, a]) => ({ ...o, [k]: [Math.cos((a * Math.PI) / 180), Math.sin((a * Math.PI) / 180), 0] as V3 }), {}));
-const turned = (g: Great, eye: V3): Pick<Great, 'd' | 'n'> => {
+export const turned = (g: Great, eye: V3): Pick<Great, 'd' | 'n'> => {
   // (over his head and pointing straight at the eye it would hide behind its own fingers: there it stands up, its palm coming at you)
   if (g.air === 'back' && g.d[2] > 0 && dot(norm(g.d), eye) > 0.75) return { d: norm(at3([0, 0, 0.95], g.d, 0.3)), n: norm(at3([0, 0, 0.3], eye, -1)) };
   const s = g.air === 'palm' && eye[0] > -0.1 ? -1 : 1, d = norm(g.d), v = at3([0, 0, g.air === 'palm' ? 0.12 : 0.7], eye, 0.72 * s); return { d: g.d, n: norm(at3(v, d, -dot(v, d)), [0, 0, 1]) };
@@ -48,7 +50,7 @@ export interface Moment {
 const HOLDS = /^(skull|staff|crook|neckbone|ferrule|spur|rib|spine|handR|fringe)/;
 const SHIN = 18.5, THIGH = 18.5;
 /** HIS OWN LEGS: grey skin on bone, wound in strips of robe from the ankle up, bare long toes: what one sees under the torn hem. */
-function legs(b: Solid7, m: Mats, s: Skeleton, F: readonly [Foot, Foot], air: V3): void {
+export function legs(b: Solid7, m: Mats, s: Skeleton, F: readonly [Foot, Foot], air: V3): void {
   const [hf, hl, hu] = s.hips;
   F.forEach((f, k) => {
     const S = k ? -1 : 1, a = ((f.to ?? S * 18) * Math.PI) / 180, up = ((f.heel ?? 0) * Math.PI) / 180, fw: V3 = [Math.cos(a), Math.sin(a), 0], sd: V3 = [-Math.sin(a), Math.cos(a), 0];
@@ -75,7 +77,7 @@ function one(b: Solid7, m: Mats, s: Skeleton, q: Great): V3 {
   const S = s.shoulderL, P = (v: V3): V3 => add(S, v), root = P([-3, 4, -3.5]), R = 11;
   const r = reach(root, q.w, UP1, FORE1, q.p), e = r.mid, w = r.end;
   fleshLimb(b, 'great', [P([-5, -4, -6]), root, add(lerp3(root, e, 0.5), [0, 1, 1.5]), e, add(lerp3(e, w, 0.45), [0, 0, 0.5]), w], [R * 0.8, R * 1.1, R, R * 0.84, R * 1.05, R * 0.66], [0, 0, 1], 2, 14, { elbow: 0.6, whose: [3, 1, 2, 0] });
-  handNow(b, 'ghand', { w, d: q.d, n: q.n, big: 26, side: 1, how: q.on ?? q.c, spread: q.spread ?? 1.1 });
+  handNow(b, 'ghand', { w, d: q.d, n: q.n, big: 26, side: 1, how: q.stands !== undefined ? { stands: q.stands, c: q.c } : q.on ?? q.c, spread: q.spread ?? 1.1 });
   return w;
 }
 const UP2 = 42, FORE2 = 77;
@@ -88,13 +90,14 @@ function two(b: Solid7, m: Mats, s: Skeleton, q: Great): V3 {
   const ref: V3 = Math.abs(norm(sub(e, root))[2]) > 0.9 ? [1, 0, 0.2] : [0.2, 0, 1], L = fleshLimb(b, 'two', [root, mid(root, e, 0.5, 3), e, mid(e, w, 0.42, 1), w], [10, 15, 9.5, 14.5, 7.4], ref, 4, 18, { elbow: 0.5, whose: [3, 1, 2, 0], ribs: RIBBED });
   boneOf(b, 'ulna', m.bone, at3(e, norm(sub(e, lerp3(root, w, 0.5))), 9), at3(L[13], norm(sub(e, lerp3(root, w, 0.5))), 13), 2.6, 1.7);
   skullSolid(b, 'sk', { bone: m.old, black: m.black, fire: m.fire }, at(-7, S * 25, 12), cf, cl, cu, 0.5, 0.02, 0.95);
-  handNow(b, 'twoh', { w, d: q.d, n: q.n, big: 27, side: S, how: q.on ?? q.c, thumb: 0.1, spread: q.spread ?? 1.2, skins: [1, 0, 3] });
+  handNow(b, 'twoh', { w, d: q.d, n: q.n, big: 27, side: S, how: q.stands !== undefined ? { stands: q.stands, c: q.c } : q.on ?? q.c, thumb: 0.1, spread: q.spread ?? 1.2, skins: [1, 0, 3] });
   return w;
 }
 /** Any picture of him in his own fire's light, his face to be seen in the hood: what the staff's skull throws on him goes with its heat. */
 export const inHisLight = (fr: FaFrame, o: FaMore, f: { r?: number; k?: number } = {}): FaMore => ({ ...o, embers: true, add: (b, m, s) => { asFlesh(b); o.add?.(b, m, s); const t = staffOfAnew(s, fr.x), h = fr.x.heat * (1 - (fr.out ?? 0)); if (h > 0.05) litByFire(b, [{ at: at3(t.skull, t.way, 7), r: f.r ?? 50 + 15 * h, k: f.k ?? 1.02 + 0.08 * h, skip: HOLDS }], fireOnFlesh(b)); } });
 /** `side`: the side he is painted from: a hand in the air turns with it. */
-export function moment(q0: Moment, side?: string): { fr: FaFrame; o: FaMore; wrist: () => V3 } {
+/** (`now`: a moment out of a move: its cloth as it hangs then, how the skull goes, the clock: art/fleshmancer_onearm_moves.ts) */
+export function moment(q0: Moment, side?: string, now?: { hang: FaFrame['hang']; skullV: V3; t: number }): { fr: FaFrame; o: FaMore; wrist: () => V3 } {
   const q = q0.arm.air && side && EYES[side] ? { ...q0, arm: { ...q0.arm, ...turned(q0.arm, EYES[side]) } } : q0;
   const st = q.staff, P: Pose = { ...REST, palm: 0, yaw: 0, ...q.pose, ...(st ? (st.left ? { rw: 1, rl: 1, lp: 1, lg: st.high } : { rw: 1, rg: st.high }) : {}) };
   const mv: FaMove = { long: 1, fps: 1, n: 1, pose: () => P, ...(st ? { plant: { foot: st.foot, way: norm(st.way) } } : {}) };
@@ -105,6 +108,7 @@ export function moment(q0: Moment, side?: string): { fr: FaFrame; o: FaMore; wri
   // THE CLOTH, hung for this one moment: from his hips down, its hem gone where the air and the last step have taken it
   const n = fr.hang.c.length, L = 5.2 * (1 - (q.short ?? 0.12)), bl = q.blown ?? [0, 0, 0], dn = norm(add(mul(s.hips[2], -0.45), [0, 0, -0.55])); let c = s.pelvis;
   fr.hang = { ...fr.hang, c: fr.hang.c.map((_, i) => { const k = (i + 1) / n; c = add(c, mul(norm(add(dn, mul(bl, k ** 1.2))), L)); return [c[0], c[1], Math.max(c[2], 5)] as V3; }), flare: fr.hang.flare.map((w, i) => w * (1 + (q.wide ?? 0.12) * ((i + 1) / n))), turn: fr.hang.turn.map(() => (P.yaw ?? 0) * 0.8) };
+  if (now) fr = { ...fr, ...now };
   let wr: V3 = [0, 0, 0];
   return { fr, o: inHisLight(fr, { k: BIG, again: true, noLeft: !q.second, gone: [], add: (b, m, sk) => { legs(b, m as Mats, sk, q.feet, q.blown ?? [0, 0, 0]); wr = (q.second ? two : one)(b, m as Mats, sk, q.arm); } }), wrist: () => wr };
 }

@@ -19,7 +19,9 @@ const at = (p: V3, ...a: (V3 | number)[]): V3 => { let q = p; for (let i = 0; i 
 const flat = (v: V3, or: V3 = [1, 0, 0]): V3 => norm([v[0], v[1], 0], or);
 export interface HandLies {
   /** The wrist, the hand's way (wrist to knuckles), the way its back looks; how long from wrist to knuckles; whose: 1 his left. */
-  w: V3; d: V3; n: V3; big: number; side: 1 | -1; how: 'open' | 'fist' | number;
+  w: V3; d: V3; n: V3; big: number; side: 1 | -1;
+  /** (`stands`: on its way off the floor or down to it: 1 as 'open', 0 as the number `c`) */
+  how: 'open' | 'fist' | number | { stands: number; c: number };
   /** How far the fingers stand apart (1), and the four fingers' own shutting in the air, first to last. */
   spread?: number; each?: readonly number[]; thumb?: number;
   /** Which of the four men's skins: its back, its last finger, its thumb. */
@@ -91,20 +93,25 @@ export function handNow(b: Solid7, name: string, h: HandLies): V3[] {
     }
   };
   const LONG = [0.96, 1.08, 1.03, 0.84], R = [0.17, 0.178, 0.172, 0.152], F = flat(at(d, n, d[2] < -0.75 ? 0.9 : 0)), side: V3 = [-F[1], F[0], 0], toThumb = Math.sign(dot(side, a) * T) || 1;
+  /** Its points and its hinge as it lies `how`; between two ways, between the two. */
+  type Lies = { Q: V3[]; hinge: V3 }; type How = 'open' | 'fist' | number;
+  const between = (one: (how: How) => Lies): Lies => { const w = h.how; if (typeof w !== 'object') return one(w); if (w.stands >= 0.999) return one('open'); if (w.stands <= 0.001) return one(w.c); const A = one(w.c), O = one('open'); return { Q: A.Q.map((q, j) => lerp3(q, O.Q[j], w.stands)), hinge: norm(lerp3(A.hinge, O.hinge, w.stands), A.hinge) }; };
   for (let i = 0; i < 4; i++) {
-    const v = 0.4 - 0.27 * i, K = P(1.0 - 0.05 * Math.abs(i - 1.2), v, 0.03), L = [0.5, 0.35, 0.27].map((q) => q * LONG[i] * B), r = R[i], sk = i === 3 ? s1 : s0; let Q: V3[], hinge = mul(a, 1);
-    if (h.how === 'open') {
+    const v = 0.4 - 0.27 * i, K = P(1.0 - 0.05 * Math.abs(i - 1.2), v, 0.03), L = [0.5, 0.35, 0.27].map((q) => q * LONG[i] * B), r = R[i], sk = i === 3 ? s1 : s0;
+    const { Q, hinge } = between((how) => { let Q: V3[], hinge = mul(a, 1);
+    if (how === 'open') {
       // (its tip on the floor; the last bone pressed flat; the two before it bow up, as they must who carry him)
       const g = ((16 - 17 * i) * sp * Math.PI) / 180, way = at(mul(F, Math.cos(g)), side, Math.sin(g) * toThumb), z = r * B * 0.8, far = Math.min(0.93 * (L[0] + L[1]), 0.7 * (L[0] + L[1]) + 0.35 * K[2]), J2: V3 = at([K[0], K[1], z * 1.25], way, far), k = reach(K, J2, L[0], L[1], [0, 0, 1]);
       Q = [K, k.mid, k.end, at([k.end[0], k.end[1], Math.max(z * 0.9, k.end[2] - L[2] * 0.45)], way, L[2] * 0.95)]; hinge = norm(cross([0, 0, 1], way));
-    } else if (h.how === 'fist') {
+    } else if (how === 'fist') {
       // (the first bone goes down onto its far end: that knuckle carries him; the other two are folded back under)
       const way = at(F, side, toThumb * (0.16 - 0.11 * i) * sp), z = r * B * 0.92, drop = Math.min(L[0] * 0.98, Math.max(2, K[2] - z)), run = Math.sqrt(Math.max(1, L[0] ** 2 - drop ** 2)), J1 = at([K[0], K[1], K[2] - drop], way, run); hinge = norm(cross([0, 0, 1], way));
       Q = [K, J1, at(J1, way, -L[1] * 0.96, [0, 0, 1], 0.4), at(J1, way, -L[1] * 0.75 - L[2] * 0.3, [0, 0, 1], L[2] * 0.7)];
     } else {
-      const c = h.each?.[i] ?? h.how, dir = norm(at(d, a, T * (0.34 - 0.225 * i) * sp * (1 - 0.75 * c), n, 0.1 * (1 - c))), ax = norm(cross(norm(sub(n, mul(dir, dot(n, dir)))), dir)), q1 = turn(dir, ax, mixn(4, 74, c)), q2 = turn(q1, ax, mixn(12, 92, c)), q3 = turn(q2, ax, mixn(10, 66, c)), J1 = at(K, q1, L[0]), J2 = at(J1, q2, L[1]);
+      const c = h.each?.[i] ?? how, dir = norm(at(d, a, T * (0.34 - 0.225 * i) * sp * (1 - 0.75 * c), n, 0.1 * (1 - c))), ax = norm(cross(norm(sub(n, mul(dir, dot(n, dir)))), dir)), q1 = turn(dir, ax, mixn(4, 74, c)), q2 = turn(q1, ax, mixn(12, 92, c)), q3 = turn(q2, ax, mixn(10, 66, c)), J1 = at(K, q1, L[0]), J2 = at(J1, q2, L[1]);
       Q = [K, J1, J2, at(J2, q3, L[2])]; hinge = ax;
     }
+    return { Q, hinge }; });
     finger(`${name}f${i}`, Q, hinge, r, sk);
     // (THE KNUCKLE: a thick boss of bone under tight skin, and the one short sinew that runs to it, gone by the middle of the hand)
     const kr = r * B * 1.12, u0 = norm(sub(Q[1], K)), kn = norm(at(n, sub(d, u0), 0.5)); if (fl) b.ball(all, s0, at(K, kn, r * B * 0.16, d, -0.02 * B), mul(d, kr * 1.12), mul(a, kr * 0.98), mul(n, kr * 0.98), 5, 8, 0.03); else b.ball(`${name}kn${i}`, s0, at(K, kn, r * B * 0.28), mul(d, kr * 0.98), mul(a, kr * 0.9), mul(n, kr * 0.92), 5, 8, 0.03);
@@ -113,17 +120,19 @@ export function handNow(b: Solid7, name: string, h: HandLies): V3[] {
   }
   // --- THE THUMB: two long bones out of its ball, thick, its own way
   const tr = 0.185, K = P(0.42, 0.48, -0.03), TL = [0.46, 0.36, 0.28].map((q) => q * B);
-  if (h.how === 'open') {
-    const g = (62 * sp * Math.PI) / 180, way = at(mul(F, Math.cos(g)), side, Math.sin(g) * toThumb), z = tr * B * 0.8, J2 = at([K[0], K[1], z * 1.2], way, Math.min(0.9 * (TL[0] + TL[1]), 0.72 * (TL[0] + TL[1]) + 0.3 * K[2])), k = reach(K, J2, TL[0], TL[1], [0, 0, 1]);
-    finger(`${name}th`, [K, k.mid, k.end, at([k.end[0], k.end[1], z * 0.85], way, TL[2])], norm(cross([0, 0, 1], way)), tr, s2);
-  } else if (h.how === 'fist') {
-    // (beside them: down along the first finger, its tip on the floor before it)
-    const way = norm(at(mul(F, 0.75), side, toThumb * 0.5)), J2 = at([K[0], K[1], tr * B * 0.95], way, 0.42 * B, side, toThumb * 0.16 * B), k = reach(K, J2, TL[0], TL[1], at(mul(side, toThumb), [0, 0, 1], 0.5));
-    finger(`${name}th`, [K, k.mid, k.end, at(k.end, norm(at(F, side, -toThumb * 0.35, [0, 0, 1], -0.12)), TL[2])], norm(cross([0, 0, 1], way)), tr, s2);
-  } else {
-    const c = h.thumb ?? h.how * 0.8, dir = norm(at(mul(d, mixn(0.62, 0.75, c)), a, T * mixn(0.95, 0.2, c), n, mixn(-0.08, -0.6, c))), nn = norm(sub(at(n, a, T * 0.5), mul(dir, dot(at(n, a, T * 0.5), dir)))), ax = norm(cross(nn, dir)), q2 = turn(dir, ax, mixn(8, 38, c)), q3 = turn(q2, ax, mixn(6, 44, c)), J1 = at(K, dir, TL[0]), J2 = at(J1, q2, TL[1]);
-    finger(`${name}th`, [K, J1, J2, at(J2, q3, TL[2])], ax, tr, s2);
-  }
-  void lerp3; void down;
+  { const { Q, hinge } = between((how) => {
+    if (how === 'open') {
+      const g = (62 * sp * Math.PI) / 180, way = at(mul(F, Math.cos(g)), side, Math.sin(g) * toThumb), z = tr * B * 0.8, J2 = at([K[0], K[1], z * 1.2], way, Math.min(0.9 * (TL[0] + TL[1]), 0.72 * (TL[0] + TL[1]) + 0.3 * K[2])), k = reach(K, J2, TL[0], TL[1], [0, 0, 1]);
+      return { Q: [K, k.mid, k.end, at([k.end[0], k.end[1], z * 0.85], way, TL[2])], hinge: norm(cross([0, 0, 1], way)) };
+    }
+    if (how === 'fist') {
+      // (beside them: down along the first finger, its tip on the floor before it)
+      const way = norm(at(mul(F, 0.75), side, toThumb * 0.5)), J2 = at([K[0], K[1], tr * B * 0.95], way, 0.42 * B, side, toThumb * 0.16 * B), k = reach(K, J2, TL[0], TL[1], at(mul(side, toThumb), [0, 0, 1], 0.5));
+      return { Q: [K, k.mid, k.end, at(k.end, norm(at(F, side, -toThumb * 0.35, [0, 0, 1], -0.12)), TL[2])], hinge: norm(cross([0, 0, 1], way)) };
+    }
+    const c = h.thumb ?? how * 0.8, dir = norm(at(mul(d, mixn(0.62, 0.75, c)), a, T * mixn(0.95, 0.2, c), n, mixn(-0.08, -0.6, c))), nn = norm(sub(at(n, a, T * 0.5), mul(dir, dot(at(n, a, T * 0.5), dir)))), ax = norm(cross(nn, dir)), q2 = turn(dir, ax, mixn(8, 38, c)), q3 = turn(q2, ax, mixn(6, 44, c)), J1 = at(K, dir, TL[0]), J2 = at(J1, q2, TL[1]);
+    return { Q: [K, J1, J2, at(J2, q3, TL[2])], hinge: ax };
+  }); finger(`${name}th`, Q, hinge, tr, s2); }
+  void down;
   return tips;
 }
