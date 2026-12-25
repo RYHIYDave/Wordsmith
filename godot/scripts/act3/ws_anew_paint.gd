@@ -6,6 +6,8 @@
 ##   air      over all: bolts, sparks, stones flung, the wind's near half
 extends RefCounted
 
+## (his hammer as high as November's, 2.5 of the hero's heights: painted 136 dots high, there 146)
+const HAMMER_BIG := 1.1
 const K := preload("res://scripts/act3/ws_anew_kit.gd")
 const WS := preload("res://scripts/act3/wsboss.gd")
 const WM := preload("res://scripts/act3/ws_marks.gd")
@@ -955,7 +957,7 @@ static func _moves_stand(P, S, p: Dictionary) -> void:
 			if born > 0.0:
 				S.dim(q, (40.0 + 26.0 * low) * born, (0.3 + 0.35 * low) * (1.0 - gone))
 				S.light(q, 110.0, "fire", (0.3 + 0.5 * low) * (1.0 - gone))
-				S.thing("ham", 1 if up < 60.0 or pic == 3 else 0, q + Vector2(1.6 * sin(t * 61.0) if up > 120.0 else 0.0, -up + (6.0 if up < 1.0 else 0.0)), q.y + 9.0, 1.0 - gone, 1.0, 0.35 + 0.65 * born)
+				S.thing("ham", 1 if up < 60.0 or pic == 3 else 0, q + Vector2(1.6 * sin(t * 61.0) if up > 120.0 else 0.0, -up + (6.0 if up < 1.0 else 0.0)), q.y + 9.0, 1.0 - gone, 1.0, (0.35 + 0.65 * born) * HAMMER_BIG)
 			if t < 3.0:
 				S.light(o, 150.0, "power", 0.4)
 		"flame":

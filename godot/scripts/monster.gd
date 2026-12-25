@@ -2729,7 +2729,21 @@ const SAY_BESIDE := 44.0
 ## the screen's top asks), no tail; else under his feet.
 func _say_place() -> Dictionary:
 	var at := _say_near()
+	if kind == "wsboss" and not _in_entrance() and load("res://scripts/act3/ws_anew_rules.gd").on():
+		return _say_kept_in(at)
 	return _say_inside(at) if _say_clear and not _in_opening() and _in_entrance() else at
+
+
+## (THE WARPED WORDSMITH AS PICKED, in the fight, the hero far off: what he says over his head is moved in from the picture's edge the least it can be)
+func _say_kept_in(at: Dictionary) -> Dictionary:
+	var w := PF.width(_said) + 10.0
+	var xf := _to_view()
+	var r: Rect2 = xf * say_grown(Rect2(float(at["x"]) - w / 2.0, float(at["y"]) - 7.0, w, 21.0), at, say_big())
+	var room := _over.get_viewport_rect().grow(-SLIP_EDGE * xf.get_scale().y)
+	if room.encloses(r):
+		return at
+	var by: Vector2 = xf.affine_inverse().basis_xform(_pushed(r, room).position - r.position)
+	return {"x": float(at["x"]) + by.x, "y": float(at["y"]) + by.y, "tail": false}
 
 
 ## (BOSS INTROS, every boss's entrance) HIS LINE NEVER LEAVES THE PICTURE: where the place found for it is off the screen or on a bar (a

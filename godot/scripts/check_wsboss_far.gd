@@ -93,6 +93,17 @@ func _place_far(far: float) -> Vector2:
 	return best
 
 
+var _round := 0.0
+var _side := 0.0
+
+
+func _bolts(p: Dictionary) -> bool:
+	for s in p["lay"].get("spots", []):
+		if float(p["t"]) > float(s["t"]) - 0.5 and float(p["t"]) < float(s["t"]) + float(s.get("r", 0.6)) + 0.4:
+			return true
+	return false
+
+
 ## (`--swipehold=1`: out of the way with the plain roll, no trap left where he stood)
 func _roll_it() -> void:
 	if M._arg("swipehold") == "1" and h.auto_lunge != Vector2.INF:
@@ -155,18 +166,32 @@ func _far_hands() -> void:
 				_walk(goal - h.world, 0.15)
 			return
 	if gale or (id == "wsboss:meld" and _b.h2.meld_of() == "frostbite" and t > 1.0):
-		var by: Vector2 = off.normalized() if off.length() > 0.3 else Vector2(1, 0)
-		var goal: Vector2 = _b.world + by.slerp(Vector2(1.0, -0.25).normalized(), 0.25) * 1.3
+		# (beside him on the picture, on the side he comes from, so that both are seen)
+		if _side == 0.0:
+			_side = 1.0 if Iso.to_screen(off.x, off.y).x >= 0.0 else -1.0
+		var goal: Vector2 = _b.world + Vector2(1.0, -0.8).normalized() * 1.45 * _side
 		if h.world.distance_to(goal) > (0.55 if off.length() < 1.6 else 0.2):
 			_walk(goal - h.world, 0.1)
 			# (the last of the way he throws himself, if it is late)
 			if gale and off.length() > 2.6:
 				h.auto_lunge = goal
+				_roll_it()
 		else:
 			h.auto_dir = Vector2.ZERO
 			h._turn((_b.world - h.world).normalized())
 			h.auto_attack = true
 		return
+	# (THUNDER: every ring hangs over where he stands, and its clap rolls out from it: he keeps running round the floor, and the bolts fall behind him)
+	for p in M._monsters.perils.list:
+		if str(p.get("a1", "")) == "wsboss:thunder" and _bolts(p):
+			var on: Vector2 = h.world - MID
+			if _round == 0.0:
+				_round = 1.0 if h.world.y >= h.world.x else -1.0
+			h.auto_attack = false
+			_walk(MID + (on.normalized() if on.length() > 0.4 else Vector2(0.7, 0.7)).rotated(0.5 * _round) * 5.6 - h.world, 0.05)
+			return
+	_round = 0.0
+	_side = 0.0
 	# (what the good player does to get out of a blow stands)
 	if not h.auto_attack and h.auto_dir != Vector2.ZERO and AF.marked(h.world, 0.35):
 		_goal_at = Vector2.INF

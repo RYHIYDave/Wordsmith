@@ -21,11 +21,17 @@ for e in began['log']:
     S.append({'t': round(t, 2), 'name': e['name'], 'file': e['file'], 'pitch': e.get('pitch', 1.0), 'db': round(e['db'], 1), 'who': who})
 json.dump(S, open(out + '/sounds.json', 'w'), ensure_ascii=False, indent=1)
 k = int(mb * 8000 / n - 100); film = out + '/he_fights.mp4'
+# (his loudness: -17 LUFS over the whole film, no peak over -1.5 dB; measured first, then one gain and a limiter for the peaks)
+sound = ['ffmpeg', '-v', 'info', '-nostats', '-ss', f'{a + first:.3f}', '-t', f'{n:.3f}', '-i', run + '/film.avi', '-vn', '-af']
+def loud(chain): return float(re.findall(r'I:\s+(-?[\d.]+) LUFS', subprocess.run(sound + [chain + 'ebur128=peak=true', '-f', 'null', '-'], capture_output=True, text=True).stderr)[-1])
+gain = -17 - loud('')
+for _ in range(3): gain += -17 - loud(f'volume={gain:.2f}dB,alimiter=limit=0.8:level=false:attack=2:release=60,')
+af = ['-af', f'volume={gain:.2f}dB,alimiter=limit=0.8:level=false:attack=2:release=60']; print(f'louder by {gain:.1f} dB')
 v = ['-vf', 'scale=1266:584:flags=neighbor,format=yuv420p', '-c:v', 'libx264', '-preset', 'slow', '-b:v', f'{k}k']
 at = ['ffmpeg', '-v', 'error', '-y', '-ss', f'{a + first:.3f}', '-t', f'{n:.3f}', '-i', run + '/film.avi']
 subprocess.check_call(at + v + ['-pass', '1', '-passlogfile', run + '/pass', '-an', '-f', 'mp4', '/dev/null'])
-subprocess.check_call(at + v + ['-pass', '2', '-passlogfile', run + '/pass', '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart', film])
-subprocess.check_call(at + ['-vn', '-ac', '1', '-ar', '44100', run + '/film.wav'])
+subprocess.check_call(at + v + ['-pass', '2', '-passlogfile', run + '/pass', *af, '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart', film])
+subprocess.check_call(at + ['-vn', *af, '-ac', '1', '-ar', '44100', run + '/film.wav'])
 subprocess.check_call(['ffmpeg', '-v', 'error', '-y', '-ss', f'{a + first:.3f}', '-t', f'{n:.3f}', '-i', 'godot/assets/music/music_title.ogg', '-c:a', 'aac', '-b:a', '128k', out + '/fight_music.m4a'])
 his = [s for s in S if s['who'].startswith(('he', 'his'))]
 print(f'{n:.1f} s; his sounds {len(his) / n:.2f} a second, all {len(S) / n:.2f}; the most often:', collections.Counter(s['name'] for s in S).most_common(5))

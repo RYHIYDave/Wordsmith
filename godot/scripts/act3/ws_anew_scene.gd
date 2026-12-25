@@ -98,9 +98,10 @@ static func eye(m, hero, dt: float) -> void:
 				hero.lean = Vector2.ZERO
 				hero._cam.zoom = Vector2.ONE)
 	var k := 1.0 - exp(-dt * 2.2)
-	var z := lerpf(cam.zoom.x, NEAR if m.h2.in_saddle() else NEAR_FOOT, k)
-	cam.zoom = Vector2(z, z)
 	var d: Vector2 = m.global_position - hero.global_position
+	# (on foot, the hero far under him on the picture: a little further off, that the shade over him keeps its head)
+	var z := lerpf(cam.zoom.x, NEAR if m.h2.in_saddle() else lerpf(NEAR_FOOT, 1.0, clampf((-d.y - 50.0) / 50.0, 0.0, 1.0)), k)
+	cam.zoom = Vector2(z, z)
 	var to := Vector2(clampf(d.x * 0.36, -150.0, 150.0), clampf(d.y * 0.36 - 16.0, -130.0, 60.0) if m.h2.in_saddle() else clampf(d.y * 0.55 - 74.0, -156.0, 30.0))
 	# (however far off he fights, the hero stays in the picture whole: his feet a hand over its lower edge, his head under its upper; game pixels, two of the picture's dots each)
 	var half: Vector2 = hero.get_viewport_rect().size / (4.0 * z)

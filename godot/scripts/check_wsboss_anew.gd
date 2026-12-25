@@ -45,7 +45,7 @@ const STILLS := [
 	["frostbite", "meld", [2.6, 3.2, 4.5, 6.0], Vector2(3.6, 1.4), true, "frostbite"], ["frost", "frost", [0.85, 1.5, 2.5, 3.5], Vector2(4.4, 0.6), false, ""], ["flame", "flame", [1.5, 2.5, 3.5, 5.0], Vector2(3.4, 2.0), false, ""],
 	["lightning", "lightning", [1.5, 2.5, 3.0, 4.05], Vector2(3.8, 1.8), false, ""], ["poison", "poison", [1.5, 2.2, 2.7, 3.5], Vector2(1.6, 1.4), false, ""],
 ]
-## (HIS SIZE BESIDE NOVEMBER'S: every move at its greatest moment, once, for tools/wsboss_beside.py; line WSSCALE how many of the screen's dots one of the hero's is)
+## (HIS SIZE BESIDE NOVEMBER'S: every move at its greatest moment, once, for tools/wsboss_beside.py; lines WSSCALE <move> how many of the screen's dots one of the hero's is)
 const BESIDE := [
 	["charge", "charge", [0.95], Vector2(5.0, 0.6), false, ""], ["gore", "gore", [0.8], Vector2(2.6, 0.4), false, ""], ["stomp", "stomp", [0.95], Vector2(3.0, 1.2), false, ""], ["power", "power", [2.72], Vector2(3.6, 1.6), false, ""],
 	["flame", "flame", [2.5], Vector2(3.4, 2.0), false, ""], ["frost", "frost", [1.5], Vector2(4.4, 0.6), false, ""], ["lightning", "lightning", [3.0], Vector2(3.8, 1.8), false, ""], ["poison", "poison", [2.7], Vector2(1.6, 1.4), false, ""],
@@ -116,7 +116,6 @@ func run(main, hero, d: String) -> void:
 			if cam != null and M._arg("zoom") != "":
 				cam.zoom *= float(M._arg("zoom"))
 			await _poses(TODAY if M._arg("what") == "today" else ({"stills": STILLS, "beside": BESIDE}.get(M._arg("what"), NEW)))
-			print("WSSCALE %.4f" % (h.get_global_transform_with_canvas().get_scale().x * M.get_viewport().get_texture().get_width() / M.get_viewport().get_visible_rect().size.x))
 		"ailing":
 			await _ailing()
 		"sides":
@@ -284,6 +283,8 @@ func _poses(list := POSES) -> void:
 			last = at
 			if at >= float(q[2][i]) - 0.001:
 				await _snap("%s_%d" % [q[0], i])
+				if M._arg("what") == "beside":
+					print("WSSCALE %s %.4f" % [q[0], h.get_global_transform_with_canvas().get_scale().x * M.get_viewport().get_texture().get_width() / M.get_viewport().get_visible_rect().size.x])
 				i += 1
 		print("WSANEW %s: %d pictures, the last at %.2f" % [q[0], i, last])
 		# (and what stands there once he is gone: nothing of him)
