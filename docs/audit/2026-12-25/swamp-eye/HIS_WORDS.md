@@ -7,3 +7,5 @@ Handed over by the main chat this morning:
   Read as: the look first, in one picture; then the sequences one after another, each with his yes before the next.
 
 In this chat:
+- 07:15 or a little later, to the look in two waters (the_look_1.jpg), asked "Is this him?": "It needs to be whatever color the water is in the rest of the level.  Very simple"
+  Read as: no choice of waters; the hall's water is the water of floor 10 itself, same color. He said nothing against him; that is not yet a yes to him.

@@ -2,7 +2,7 @@
 import numpy as np, sys
 from PIL import Image
 from scipy import ndimage as ni
-KIND=sys.argv[1]; z=np.load(f'passes_{KIND}.npz'); H,W=585,1266; A=lambda *q: np.array(q,float)
+KIND=sys.argv[1]; LVL=KIND=='lvl'; z=np.load('passes_nov.npz' if LVL else f'passes_{KIND}.npz'); H,W=585,1266; A=lambda *q: np.array(q,float)
 PEAT=A([24,18,40],[34,26,53],[46,36,66],[60,48,79],[76,62,90],[95,79,102],[121,102,118],[155,134,140],[198,178,172]); MOSS=A([20,26,44],[26,38,55],[33,53,65],[43,69,73],[57,88,80],[77,109,90],[106,134,108],[144,161,140],[192,200,172])
 WOOD=A([26,20,40],[39,30,54],[55,43,67],[74,59,80],[96,78,94],[122,101,110],[152,130,131],[186,165,158],[224,206,190]); STONE=A([25,23,46],[37,35,63],[51,50,80],[68,67,97],[88,87,114],[111,110,131],[141,139,151],[178,174,176],[220,213,206])
 HIDE=A([29,18,40],[44,27,54],[62,39,67],[83,54,80],[106,73,93],[132,97,109],[161,127,131],[193,164,160],[226,206,196]); REED=A([27,25,41],[40,37,52],[56,51,62],[75,69,72],[97,90,83],[122,114,97],[152,143,117],[187,177,146],[222,212,182])
@@ -17,7 +17,7 @@ SKIN=A([20,22,40],[27,33,53],[36,47,63],[49,63,71],[67,82,80],[92,104,92],[126,1
 RAMP={1:SKIN,2:A([18,28,42],[24,42,52],[32,60,60],[44,80,66],[70,98,68],[100,120,74],[136,148,86],[166,180,108],[214,214,154]),3:SKIN,16:PEAT,4:GUM,5:FLESH,6:ROOT,7:BONE,8:MID,9:LID,10:FLESH,11:GUM,12:WHITE,13:LAMP,14:A([10,6,20]),15:FLESH[1:5],17:(HIDE+GUM)/2,18:GUM,19:PEAT,20:SLIME,21:WOOD,22:IRON,23:RED,24:PAD,25:REED,26:STONE,27:MOSS,28:SEA,30:A([70,16,52],[104,20,66],[140,28,78],[176,38,92],[206,50,104],[232,68,118],[250,96,136],[255,130,158],[255,170,184])}
 idr=z['id']; ID=np.rint(idr[...,0]*32).astype(int); OFF=(idr[...,1]-.5)*2; DEP=idr[...,2]*100; wat=np.rint(z['wat'][...,0]*32).astype(int)==29; shore=z['wat'][...,1]*8
 sm=lambda a,s: ni.gaussian_filter(a,s); K=np.clip(z['key'].mean(2),0,1.4); G=sm(z['glow'].mean(2),.9); WG=sm(z['wglow'].mean(2),1.6)
-if KIND=='nov':
+if KIND in ('nov','lvl'):
     q0=np.rint(z['wat'][...,0]*32).astype(int)==29; q1=q0.astype(float); WG=np.where(q0,sm(z['wglow'].mean(2)*q1,(4.5,13))/np.maximum(sm(q1,(4.5,13)),1e-3),0)
 AO=z['ao'].mean(2); AO=sm(np.where(AO<=0,1,AO),.9); N=z['n']*2-1; N/=np.maximum(np.linalg.norm(N,axis=2,keepdims=True),1e-6)
 yy,xx=np.mgrid[:H,:W]; s=27.97*1.16/1266; cam=np.array([0,-51.96,30+4.004/.8660]); R_,U_,V_=np.array([1,0,0.]),np.array([0,.5,.8660]),np.array([0,.8660,-.5]); P=cam+((xx-632.5)*s)[...,None]*R_-((yy-292)*s)[...,None]*U_+DEP[...,None]*V_; E=np.array([-.15+.03*2.2,7.25-.99*2.2,3.72+.12*2.2-.30])
@@ -60,18 +60,22 @@ for dy,dx in ((0,1),(1,0)): chg|=(ID!=ro(ID,dy,dx))&np.isin(ID,(4,5,1,9,10))&np.
 for dy,dx in ((0,1),(1,0),(0,-1),(-1,0)):
     j=d-ro(d,dy,dx); j0=np.abs(ro(d,-dy,-dx)-d); j1=np.abs(ro(d,dy,dx)-ro(d,2*dy,2*dx)); st_=(j>.10)&(j>2.4*np.maximum(j0,j1)+.03)&np.isin(ID,(1,2,3,16,9,5,10))&np.isin(ro(ID,dy,dx),(1,2,3,16,9,5,10)); same&=~(st_&(ID!=ro(ID,dy,dx))); far|=st_&(ID!=9)
 ink=(far&~wat&(ID!=28))|(chg&~wat); a_=np.where(same&far&~chg,.62,.28)[ink][:,None]; out[ink]=out[ink]*a_+np.array([14,8,28])*(1-a_)
-NOV=KIND=='nov'
-if NOV: SEA=A([7,12,18],[9,16,21],[12,21,25],[16,27,29],[21,34,34],[28,43,40],[38,55,49],[55,74,64],[82,102,88]); RAMP[2]=A([12,20,24],[16,28,28],[22,38,32],[31,51,37],[43,66,42],[60,84,49],[84,106,60],[118,134,80],[156,166,110])
+NOV=KIND in ('nov','lvl')
+if NOV and not LVL: SEA=A([7,12,18],[9,16,21],[12,21,25],[16,27,29],[21,34,34],[28,43,40],[38,55,49],[55,74,64],[82,102,88]); RAMP[2]=A([12,20,24],[16,28,28],[22,38,32],[31,51,37],[43,66,42],[60,84,49],[84,106,60],[118,134,80],[156,166,110])
 # THE WATER: the dusk in it, whatever stands in it upside down and sunk, and his light: clear green at its rim, gold at its heart, torn at its edge
 sh=np.rint((.35 if NOV else 1)*(2.4*np.sin(np.arange(H)*1.75)+1.7*np.sin(np.arange(H)*.61+1))).astype(int); xs=np.clip(xx+sh[:,None],0,W-1); ok=wat&wat[yy,xs]; o2=out[yy,xs]; out=np.where(ok[...,None],o2,out); ID=np.where(ok,ID[yy,xs],ID); OFF=np.where(ok,OFF[yy,xs],OFF)
-b=wat&(ID!=28); lum=out@np.array([.3,.59,.11]); out[b]=out[b]*.46+SEA[np.clip((lum[b]/255*6).astype(int),0,8)]*.54
+b=wat&(ID!=28); lum=out@np.array([.3,.59,.11]); out[b]=out[b]*.46+(A([31,29,59],[37,35,67],[45,43,77],[56,54,89],[72,69,104],[93,89,122],[93,89,122],[93,89,122],[93,89,122]) if LVL else SEA)[np.clip((lum[b]/255*6).astype(int),0,8)]*.54
 sky=wat&(ID==28)
 if NOV:
     yn=ni.gaussian_filter(np.random.default_rng(5).normal(size=(H,W)),(7,40)); yn/=yn.std(); out[sky]=SEA[np.clip(((.22+.05*yn[sky]+.10*(1-yy[sky]/H))*9).astype(int),0,8)]
+    if LVL:      # THE LEVEL'S OWN WATER (godot/scripts/solid_place.gd open_water, the tones of src/art/fen_anew.ts): the evening in broad still lengths, a bright thread here and there
+        nz=lambda k,a_,b_: (lambda q:.5+q/q.std()*.17)(ni.gaussian_filter(np.random.default_rng(k).normal(size=(H,W)),(a_,b_))); vy=yy+9*np.sin(xx*.011); f_=nz(41,60,150); s_=.5*(nz(42,4.5,48)+nz(43,3.0,34)); s_=.5+(s_-.5)*1.45; s_=ni.map_coordinates(s_,[vy,xx],order=1,mode='reflect'); a_=f_*.55+s_*.8
+        TN=A([40,37,70],[46,43,78],[60,56,94],[70,66,106]); out[sky]=TN[np.where((s_>.80)&(f_>.4),3,np.where(a_>.80,2,np.where(a_>.62,1,0)))][sky]
 #
 sky=wat&(ID==28);  band=(not NOV)&(np.sin(yy*.9+7*np.sin(xx*.011+yy*.05))>.72)&sky; o_=np.where(sky,OFF,0.); al0=ni.gaussian_filter(np.random.default_rng(8).normal(size=(H,W)),(1.6,9)); al0/=al0.std(); gg=gw+.20*o_+.10*al0
 if NOV:
-    a3=ni.gaussian_filter(np.random.default_rng(23).normal(size=(H,W)),(1.0,13)); a3/=a3.std(); a4=ni.gaussian_filter(np.random.default_rng(24).normal(size=(H,W)),(4,30)); a4/=a4.std(); wv=lambda k,a_,b_: (lambda q:q/q.std())(ni.gaussian_filter(np.random.default_rng(k).normal(size=(H,W)),(a_,b_))); wy=yy+3.2*wv(31,5,20)+1.5*np.sin(ni.gaussian_filter(shore,1)*5.2); wx=xx+0.; a3=ni.map_coordinates(a3,[wy,wx],order=1,mode='nearest'); a4=ni.map_coordinates(a4,[wy,wx],order=1,mode='nearest'); a3=a3*np.clip(.75+.45*wv(32,3,9),.1,1.5); gg=np.where(gw>.05,gw*.80+.085*a3+.07*a4-.04,0); al0=a3; o_=o_*.3+.16*a3*sky; LIT[0]=A([10,20,22],[13,26,26],[18,34,31],[25,44,36],[35,57,42],[50,73,50],[72,94,60],[102,116,74],[140,142,96]); LIT[1]=A([22,34,28],[32,46,32],[48,60,36],[70,78,40],[98,96,46],[132,118,54],[170,144,66],[206,174,86],[236,206,128])
+    a3=ni.gaussian_filter(np.random.default_rng(23).normal(size=(H,W)),(1.0,13)); a3/=a3.std(); a4=ni.gaussian_filter(np.random.default_rng(24).normal(size=(H,W)),(4,30)); a4/=a4.std(); wv=lambda k,a_,b_: (lambda q:q/q.std())(ni.gaussian_filter(np.random.default_rng(k).normal(size=(H,W)),(a_,b_))); wy=yy+3.2*wv(31,5,20)+1.5*np.sin(ni.gaussian_filter(shore,1)*5.2); wx=xx+0.; a3=ni.map_coordinates(a3,[wy,wx],order=1,mode='nearest'); a4=ni.map_coordinates(a4,[wy,wx],order=1,mode='nearest'); a3=a3*np.clip(.75+.45*wv(32,3,9),.1,1.5); gg=np.where(gw>.05,gw*.80+.085*a3+.07*a4-.04,0); al0=a3; o_=o_*.3+.16*a3*sky; L0=[LIT[0],LIT[1]]; LIT[0]=A([10,20,22],[13,26,26],[18,34,31],[25,44,36],[35,57,42],[50,73,50],[72,94,60],[102,116,74],[140,142,96]); LIT[1]=A([22,34,28],[32,46,32],[48,60,36],[70,78,40],[98,96,46],[132,118,54],[170,144,66],[206,174,86],[236,206,128])
+    if LVL: LIT[0],LIT[1]=L0
 #
 gg=np.where(b,np.minimum(gg-.12,.62),gg)
 for lo,row in ((.30,0),(.50,1),(.70,2)):
@@ -81,7 +85,7 @@ rg=np.random.default_rng(3); al=ni.gaussian_filter(rg.normal(size=(H,W)),(5,24))
 if NOV:      # still water: broken pale rings round all that stands in it
     br=ni.gaussian_filter(np.random.default_rng(14).normal(size=(H,W)),(3,11)); br/=br.std(); b2=ni.gaussian_filter(np.random.default_rng(15).normal(size=(H,W)),(9,26)); b2/=b2.std(); ds=ni.gaussian_filter(shore,.6)+.05*b2; gy,gx=np.gradient(ds); wd=np.hypot(gx,gy)
     for r0,cut in ((.20,-.9),(.52,-.25),(.95,.05),(1.55,.30),(2.35,.65)):
-        ln=wat&(np.abs(ds-r0)<np.maximum(wd*.55,.004))&(br>cut)&(wd<.2); lit=gg>.45; c=np.where(lit[...,None],np.array([255,214,120]),np.where((gg>.28)[...,None],np.array([150,150,92]),np.array([128,150,142]))); a_=(.95-.12*r0)*np.where(br>cut+.5,1,.62); out[ln]=(out*(1-a_[...,None])+c*a_[...,None])[ln]
+        ln=wat&(np.abs(ds-r0)<np.maximum(wd*.55,.004))&(br>cut)&(wd<.2); lit=gg>.45; c=np.where(lit[...,None],np.array([255,214,120]),np.where((gg>.28)[...,None],np.array([150,150,92]),(np.array([138,132,166]) if LVL else np.array([128,150,142])))); a_=(.95-.12*r0)*np.where(br>cut+.5,1,.62); out[ln]=(out*(1-a_[...,None])+c*a_[...,None])[ln]
 foam=wat&(shore<.034)&(not NOV); out[foam]=out[foam]*.35+np.where((gw[foam]>.4)[:,None],np.array([255,232,170]),np.array([112,106,146]))*.65
 fig=(~wat)&~np.isin(ID,(26,27,24,25,28,0,21,22,23,30)); fg2=fig&(ID!=20); lf,_=ni.label(fg2,np.ones((3,3))); fg2&=np.bincount(lf.ravel())[lf]>90; ed=ni.binary_dilation(fg2,iterations=1)&~fig&~np.isin(ID,(24,25)); out[ed]=out[ed]*(1-120/255)+np.array([255,79,138])*120/255
 import hero; HX,HY=636,452; h_=hero.fr(2219); hw,hh_=h_.size; sx,sy=HX-30,HY-hh_
