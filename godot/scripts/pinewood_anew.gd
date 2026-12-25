@@ -196,6 +196,19 @@ func _materials() -> void:
 	var more: Dictionary = head["more"]
 	_flows = more["flows"]
 	_region = Image.create_from_data(int(more["rw"]), int(more["rh"]), false, Image.FORMAT_RGBA8, Marshalls.base64_to_raw(more["region"]))
+	# (and the wood behind its rock stands in the same night, further back than the glade's own reaches: the eye goes up there as it howls)
+	if load("res://scripts/act1/wolf_fight.gd").WOLF_FIGHT:
+		var mid := Vector2(more["glade"][0], more["glade"][1])
+		for y in _region.get_height():
+			for x in _region.get_width():
+				var d := Vector2(x + 0.5, y + 0.5) - mid
+				var off := d.length()
+				if off > 34.0 or off < 1.0:
+					continue
+				var k := (1.0 - smoothstep(24.0, 33.0, off)) * smoothstep(0.25, 0.6, -(d.x + d.y) / off / sqrt(2.0))
+				var c := _region.get_pixel(x, y)
+				if k > c.b:
+					_region.set_pixel(x, y, Color(c.r, c.g, k, c.a * (1.0 - k)))
 	_region_tex = ImageTexture.create_from_image(_region)
 	head["more"].erase("region")
 	# (five rows: in the sun; under the roof; the live things' own; by night; in the evening)

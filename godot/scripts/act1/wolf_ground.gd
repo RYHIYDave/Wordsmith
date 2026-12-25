@@ -177,7 +177,7 @@ void fragment() {
 		float streak = texture(drift, (p * vec2(1.0, 1.15) + vec2(clock * 11.0, 0.0)) / TILE).g - 0.5;
 		// (from its crest down its face into the hollow before the next; the moon lies broad on the glade's middle)
 		float pool = smoothstep(1.0, 0.1, length((q - (org + span * vec2(0.47, 0.46))) / (span * vec2(0.42, 0.40))));
-		float t = -0.5 + 6.7 * dr.y + 1.9 * streak + 2.0 * (pool - 0.55);
+		float t = -0.4 + 6.7 * dr.y + 1.8 * streak + 2.0 * (pool - 0.55) + 0.5 * clamp(deep / 21.0 - 1.0, 0.0, 1.2);
 		// (what is thrown up stands in more light)
 		t += 1.6 * smoothstep(0.04, 0.2, m.g);
 		// (its crest, two or three dots deep, torn)
@@ -189,7 +189,7 @@ void fragment() {
 			vec2 g = p * vec2(0.75, 0.62) + vec2(clock * 8.0, 0.0);
 			float s0 = texture(drift, g / TILE).g;
 			float s1 = texture(drift, (g - vec2(0.0, 1.25)) / TILE).g;
-			if (s0 > 0.62 && s1 <= 0.62) { t = max(t + 1.2, min(6.4, t + 2.6)); } else if (s0 > 0.62) { t += 0.55; }
+			if (s0 > 0.66 && s1 <= 0.66) { t = max(t + 1.0, min(6.4, t + 2.4)); } else if (s0 > 0.66) { t += 0.55; }
 		}
 		// (its thin ends are pale, and seen through)
 		t = mix(max(t, 2.6), t, smoothstep(0.15, 0.6, lie));

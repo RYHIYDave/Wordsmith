@@ -730,18 +730,18 @@ func _wake(dt: float) -> void:
 		return
 	for i in range(trail.size() - 1, -1, -1):
 		trail[i][1] += dt
-		if float(trail[i][1]) > 1.1:
+		if float(trail[i][1]) > 1.6:
 			trail.remove_at(i)
 	for i in range(1, trail.size()):
 		var p: Vector2 = trail[i][0]
 		var w: Vector2 = (p - (trail[i - 1][0] as Vector2)).normalized()
-		var old: float = float(trail[i][1]) / 1.1
-		var s := w.orthogonal() * (0.42 + 0.8 * old)
+		var old: float = float(trail[i][1]) / 1.6
+		var s := w.orthogonal() * (0.5 + 0.7 * old)
 		# (open only once it has gone by: what it heaps before it stays whole)
-		var k := (1.0 - old) * smoothstep(0.9, 2.1, p.distance_to(trail[-1][0]))
-		ground.part(p, 0.55 + 0.4 * old, 0.95 * k)
-		ground.hump(p + s, 1.0, 0.7, 11.0 * k, w)
-		ground.hump(p - s, 1.0, 0.7, 11.0 * k, w)
+		var k := (1.0 - old * old) * smoothstep(0.8, 1.7, p.distance_to(trail[-1][0]))
+		ground.part(p, 0.58 + 0.3 * old, 0.5 * k)
+		ground.hump(p + s, 1.0, 0.6, 8.0 * k, w)
+		ground.hump(p - s, 1.0, 0.6, 8.0 * k, w)
 
 
 func _up(m) -> void:
