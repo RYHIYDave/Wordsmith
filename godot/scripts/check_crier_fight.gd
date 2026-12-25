@@ -252,6 +252,7 @@ func _film() -> void:
 		await _frame()
 		var dt: float = M.get_process_delta_time()
 		t += dt
+		preload("res://scripts/pair_signs_log.gd").one(boss, h)
 		_hear(t)
 		tex = maxf(tex, Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED))
 		var kept := 0.0

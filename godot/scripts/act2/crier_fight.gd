@@ -17,6 +17,7 @@ static var CRIER_FIGHT := false
 
 const Fx := preload("res://scripts/act2/crier_fight_fx.gd")
 const At := preload("res://scripts/act2/crier_fight_at.gd")
+const BothSeen := preload("res://scripts/both_seen.gd")
 const FIGURE := "crier_fight"
 
 ## His march: calm, heavy, a round a second.
@@ -34,6 +35,9 @@ const BEND := [0.0, 28.0, 56.0, 180.0]
 const EARS := 2.5
 ## THE DENT: near before him, from the moment his trumpet is up (an arrow from afar only rings on it).
 const DENT := {"from": 0.42, "near": 2.7, "blows": 1}
+## (AGAINST ONE WHO KEEPS OFF, farther than `far` tiles: the toll that has come up runs on once more, to where he stands then; and his shot bends the trumpet too, but only into its very mouth, in
+## the last of the breath, `late`, from within so many degrees of where it points: he has stood in the way of the silence for it)
+const OFF := {"far": 4.5, "runs": 6.0, "late": 0.62, "mouth": 16.0}
 const STILL := 3.0
 const BELL := {"shade": 0.55, "gone": 1.0, "falls": 0.45, "half": 1.5, "in": 1.3, "rings": 2.6, "stays": 0.34, "blows": 5, "holed": 3, "spot": 55.0, "gape": 1.5, "far": 9.0, "hole": 1.5}
 const CARPET := {"lines": 0.9, "steps": 4.6, "fold": 15.0, "kick": 0.5, "off": 0.95, "long": 11.0, "half": 1.15, "roll": 12.0, "pace": [4.6, 7.0], "reach": 1.05, "end": 2.0, "tail": 1.4, "down": 3.0, "lies": 2.0}
@@ -166,6 +170,7 @@ func step(m, dt: float, hero) -> void:
 	clock += dt
 	_vel = _vel.lerp((hero.world - _was) / maxf(dt, 0.001) if _was != Vector2.ZERO and hero.world.distance_to(_was) < 0.6 else Vector2.ZERO, 0.25)
 	_was = hero.world
+	BothSeen.step(hero, [m], [100.0, 150.0, 34.0])
 	_strokes(m, hero)
 	_tolls(m, dt, hero)
 	if shut:
@@ -361,7 +366,9 @@ func weighs(m, dmg: float, skill: int, over_time: bool) -> float:
 		if move == "shout" and t >= float(SILENCE["breath"]) and t < _silence_ends():
 			_torn(m, hero)
 		return dmg * (float(BELL["hole"]) if hole else 1.0)
-	if ahead > 0.25 and move == "shout" and t >= float(DENT["from"]) and t < float(SILENCE["breath"]) and not K.has("dented") and hero.world.distance_to(m.world) <= float(DENT["near"]):
+	var d: float = hero.world.distance_to(m.world)
+	var struck: bool = d <= float(DENT["near"]) and ahead > 0.25 or d > float(OFF["far"]) and t >= float(OFF["late"]) and ahead > cos(deg_to_rad(float(OFF["mouth"])))
+	if struck and move == "shout" and t >= float(DENT["from"]) and t < float(SILENCE["breath"]) and not K.has("dented"):
 		K["knocks"] = int(K.get("knocks", 0)) + 1
 		if K["knocks"] < int(DENT["blows"]):
 			return dmg
@@ -407,7 +414,7 @@ func _toll(m, dt: float, hero) -> void:
 		var ang := absf(rad_to_deg(m.face.angle_to(to))) if d > 0.05 else 0.0
 		var behind: bool = ang > float(STROKE["arc"])
 		var where: Vector2 = m.world + to.limit_length(float(STROKE["far"]))
-		tolls.append({"from": m.world + m.face * 1.7, "to": where, "t": 0.0, "boots": behind and d <= float(STROKE["boots"])})
+		tolls.append({"from": m.world + m.face * 1.7, "to": where, "t": 0.0, "boots": behind and d <= float(STROKE["boots"]), "on": d > float(OFF["far"])})
 		snd(m, "cf_club")
 		hero.kick(4.0)
 		fx.clubbed(m.world + m.face * 1.75)
@@ -428,6 +435,8 @@ func _tolls(m, dt: float, hero) -> void:
 		if not shut and hero.world.distance_to(q["to"]) <= float(STROKE["r"]):
 			strike(m, hero, "toll", q["to"], 0.3)
 			hero.kick(3.0)
+		elif q["on"] and not shut and hero.alive and hero.world.distance_to(m.world) > float(OFF["far"]) and move in ["", "toll"]:
+			tolls.append({"from": q["to"], "to": q["to"] + (hero.world - (q["to"] as Vector2)).limit_length(float(OFF["runs"])), "t": 0.0, "boots": false, "on": false, "second": true})
 		if q["boots"] and m.world.distance_to(q["to"]) <= float(STROKE["boots"]) + 0.2 and move in ["", "toll"] and clock - _tossed_at > float(STROKE["again"]):
 			_tossed_at = clock
 			go(m, "tossed")
@@ -852,6 +861,145 @@ func died(m) -> void:
 		fx.end(bell == null)
 	# (his end is looked at: near enough to see him, far enough to see the windows light)
 	preload("res://scripts/end_look.gd").on(m, m.mgr.hero, 1.3, 6.2, 62.0)
+
+
+# --- WHERE IT WILL STRIKE ---
+
+## The very ground his blows will strike (a hero whose middle stands outside it is not touched), as outlines on the floor's plane, each with how far on its wind-up is, 0 to 1:
+## [{key, out, k, hurts: s until it strikes}, ...]. Made of the numbers the blows themselves are reckoned with (_toll, _tolls, fx `fell_on`, _lands, _kick, _stride). Drawn by the fx; read by the checks.
+func signs() -> Array:
+	var out: Array = []
+	var m = fx.m if fx != null and is_instance_valid(fx) else null
+	if m == null or not is_instance_valid(m) or m.dead:
+		return out
+	var H := float(STROKE["hit"])
+	var L := float(STROKE["later"])
+	match move:
+		"toll":
+			if t < H:
+				out.append({"key": "club", "out": _wedge(m, m.world, m.face, float(STROKE["arc"]), float(STROKE["reach"]), 0.0), "k": t / H, "hurts": H - t})
+				# (where the toll will come up it is as yet wherever the hero goes: it stays where he is at the stroke)
+				var hero = m.mgr.hero
+				if t > 0.1 and hero != null:
+					out.append({"key": "toll", "out": _round(m.world + (hero.world - m.world).limit_length(float(STROKE["far"])), float(STROKE["r"])), "k": (t - 0.1) / (H + L - 0.1), "hurts": H + L - t})
+		"shout":
+			var B := float(SILENCE["breath"])
+			var E := _silence_ends() + float(SILENCE["falls"])
+			if bent < 3 and t < E:
+				var way: Vector2 = out_way(m) if t < _silence_ends() or fx == null or not fx._sil.has("way") else fx._sil["way"]
+				out.append({"key": "shout", "out": _wedge(m, m.world, way, float(SILENCE["half"]), float(SILENCE["long"]), 0.35), "k": t / B if t < B else 0.4 + 0.6 * (t - B) / (E - B), "hurts": maxf(0.0, B - t)})
+		"heave":
+			var lands: float = float(BELL["gone"]) + float(BELL["falls"])
+			if K.has("to") and t < lands:
+				out.append({"key": "bell", "out": _round(K["to"], float(BELL["in"])), "k": (t - float(BELL["shade"])) / (lands - float(BELL["shade"])), "hurts": lands - t})
+		"lines", "kick":
+			if K.has("f"):
+				var f: Vector2 = K["f"]
+				var long: float = minf(float(CARPET["long"]), open_run(m, m.world, f) - 0.4) if not K.has("end") else (K["end"] as Vector2).distance_to(m.world)
+				var k: float = 0.4 * t / float(CARPET["lines"]) if move == "lines" else (0.4 + 0.6 * t / float(CARPET["kick"]) if t < float(CARPET["kick"]) else 1.0)
+				out.append({"key": "carpet", "out": _strip(m.world, f, 0.3, long + 0.4, float(CARPET["reach"]) + 0.2), "k": minf(k, 1.0), "hurts": maxf(0.0, float(CARPET["kick"]) - t) if move == "kick" else 1.0})
+		"stride":
+			if K.has("end") and not K.has("fold") and not K.has("trod"):
+				var f: Vector2 = m.face
+				out.append({"key": "carpet", "out": _strip(m.world, f, -0.4, maxf(0.4, ((K["end"] as Vector2) - m.world).dot(f) + 0.8), float(CARPET["reach"]) + 0.2), "k": 1.0, "hurts": 0.2})
+	for q in tolls:
+		var second: bool = q.get("second", false)
+		out.append({"key": "toll on" if second else "toll", "out": _round(q["to"], float(STROKE["r"])), "k": 0.1 + 0.9 * float(q["t"]) / L if second else (H - 0.1 + float(q["t"])) / (H + L - 0.1), "hurts": L - float(q["t"])})
+	return out
+
+
+static func _round(c: Vector2, r: float) -> PackedVector2Array:
+	var P := PackedVector2Array()
+	for i in 28:
+		P.append(c + Vector2.from_angle(TAU * i / 28.0) * r)
+	return P
+
+
+static func _strip(o: Vector2, f: Vector2, from: float, to: float, half: float) -> PackedVector2Array:
+	var n := f.orthogonal() * half
+	return PackedVector2Array([o + f * from + n, o + f * to + n, o + f * to - n, o + f * from - n])
+
+
+var _rays := {}
+
+## (`deg` to either side of `way`, and `body` tiles broader all along; no farther out than there is ground to stand on: no mark lies over a house)
+func _wedge(m, o: Vector2, way: Vector2, deg: float, long: float, body: float) -> PackedVector2Array:
+	var n := 12
+	if _rays.get("long", 0.0) != long or (_rays["way"] as Vector2).dot(way) < 0.9994 or (_rays["o"] as Vector2).distance_to(o) > 0.1:
+		var ends := PackedFloat32Array()
+		for i in n + 1:
+			var u := way.rotated(deg_to_rad(deg) * (2.0 * i / n - 1.0))
+			var d := 1.0
+			var last := 1.0
+			while d < long and d - last < 1.3:
+				d += 0.4
+				if m.mgr.map.fits(o.x + u.x * d, o.y + u.y * d, 0.1):
+					last = d
+			ends.append(long if long - last < 0.5 else last)
+		_rays = {"long": long, "way": way, "o": o, "ends": ends}
+	var P := PackedVector2Array()
+	var side := way.orthogonal()
+	P.append(o + way.rotated(-deg_to_rad(deg)) * 0.4 + side * (body if side.dot(way.rotated(-deg_to_rad(deg))) > 0.0 else -body))
+	for i in n + 1:
+		var u := way.rotated(deg_to_rad(deg) * (2.0 * i / n - 1.0))
+		P.append(o + u * float(_rays["ends"][i]) + side * body * (signf(side.dot(u)) if i in [0, n] else 0.0))
+	P.append(o + way.rotated(deg_to_rad(deg)) * 0.4 + side * (body if side.dot(way.rotated(deg_to_rad(deg))) > 0.0 else -body))
+	return P
+
+
+# --- read by the checks (check_boss_profile.gd): what he is at, and what is coming ---
+
+const READ := ["toll", "shout", "bell", "carpet", "open", "beat"]
+const AS := {"toll": "toll", "shout": "shout", "heave": "bell", "grab": "bell", "stalk": "bell", "ringing": "bell", "take": "bell", "lines": "carpet", "kick": "carpet", "stride": "carpet",
+	"tossed": "open", "ears": "open", "still": "open", "gape": "open", "slip": "open", "onback": "open", "getup": "open", "beat": "beat"}
+var _reads = null
+var _marked := {}
+
+func read_acts() -> Array:
+	return READ.map(func(q): return {"id": "crier:" + q, "hit": 0.0})
+
+
+func read_act():
+	if not AS.has(move):
+		# (his toll is still under the stones)
+		if move == "" and not tolls.is_empty() and _reads != null:
+			return _reads
+		_reads = null
+		return null
+	var i := READ.find(AS[move])
+	if _reads == null or int(_reads["i"]) != i or i <= 1 and t < float(_reads["t"]):
+		_reads = {"i": i, "t": t}
+	_reads["t"] = t
+	return _reads
+
+
+func stands_open() -> bool:
+	return AS.get(move, "") in ["open", "beat"] or move in ["grab", "take"] or move == "stalk" and not shut
+
+
+## The dangers that show since the last asking, as a player reads them: each lives on in `signs` till it has struck.
+func told_now() -> Array:
+	var now := {}
+	var out: Array = []
+	for s in signs():
+		var key: String = s["key"]
+		now[key] = true
+		if _marked.has(key):
+			continue
+		var fn := func(p: Vector2) -> bool:
+			for q in signs():
+				# (the toll is nowhere yet before the stroke)
+				if q["key"] == key and not (key == "toll" and move == "toll" and t < float(STROKE["hit"])):
+					if Geometry2D.is_point_in_polygon(p, q["out"]):
+						return true
+					var O: PackedVector2Array = q["out"]
+					for i in O.size():
+						if Geometry2D.get_closest_point_to_segment(p, O[i], O[(i + 1) % O.size()]).distance_to(p) < 0.3:
+							return true
+			return false
+		out.append({"shape": "fn", "fn": fn, "len": float(s["hurts"]), "lasts": {"club": 0.8, "toll": 1.45, "toll on": 0.72, "shout": 3.2, "bell": 0.95, "carpet": 4.5}[key], "label": "crier:" + key})
+	_marked = now
+	return out
 
 
 # --- for the hand that plays (check_crier_fight.gd): whether `p` will be struck within `soon` seconds ---

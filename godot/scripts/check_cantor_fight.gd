@@ -95,6 +95,7 @@ func _film_it() -> void:
 		var b = Pf._boss
 		if b == null or not is_instance_valid(b):
 			return
+		preload("res://scripts/pair_signs_log.gd").one(b, h)
 		if not acts.is_empty() and b.h2 != null and "ACTS" in b.h2:
 			for i in b.h2.cds.size():
 				if not acts.has(str(b.h2.ACTS[i]["id"]).trim_prefix("cantor:")):

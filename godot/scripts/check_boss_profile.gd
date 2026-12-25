@@ -263,6 +263,8 @@ static func _acts(boss) -> Array:
 	if ai == null:
 		# (a boss of the old kind, the Warden: his moves, monster_moves.gd)
 		return boss.get("_moves") if boss.get("_moves") is Array else []
+	if ai.has_method("read_acts"):
+		return ai.read_acts()
 	if ai.has_method("acts"):
 		return ai.acts()
 	return ai.get("ACTS") if ai.get("ACTS") is Array else []
@@ -280,6 +282,8 @@ static func _act(boss):
 		if boss.has_meta("prof_act"):
 			boss.remove_meta("prof_act")
 		return null
+	if ai.has_method("read_act"):
+		return ai.read_act()
 	var a = ai.get("act")
 	return a if a is Dictionary else null
 
@@ -692,6 +696,10 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 				d["until"] = t + float(d["lasts"])
 				_born(boss, d, t, dangers, warned)
 			boss.h2.told.clear()
+		elif b_on and boss.h2 != null and boss.h2.has_method("told_now"):
+			for d in boss.h2.told_now():
+				d["until"] = t + float(d["lasts"])
+				_born(boss, d, t, dangers, warned)
 		elif kind == "cantor":
 			_cantor_copies(boss, t, dangers, warned)
 		if kind == "ratking":

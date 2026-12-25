@@ -90,6 +90,7 @@ func _fresh() -> void:
 	_acts_on = {}
 	_table_of = {}
 	_born_now = []
+	_dares = {}
 	_vain = {}
 	_vains = []
 	_idle = {}
@@ -175,6 +176,8 @@ func _watch() -> void:
 	_uses = u
 	if them[0].h2 != null and them[0].h2.get("duet") != null:
 		preload("res://scripts/pair_signs_log.gd").step(them[0].h2.duet, h)
+	else:
+		preload("res://scripts/pair_signs_log.gd").one(them[0], h)
 	_frames += 1
 	var near := INF
 	for m in them:
@@ -330,7 +333,20 @@ func _lets(D) -> bool:
 	return not "shadow sewn down" in D.told and (D._to_pin != Vector2.INF or D.ql != null and is_instance_valid(D.ql) and D.ql.h2.doing() == "quill:pin")
 
 
+## (every second time he shouts he stands his ground before the trumpet, and shoots into its mouth; and has only then to go)
+var _dares := {}
+func _dare(boss) -> bool:
+	if kind != "crier" or not far or boss.h2 == null or boss.h2.get("move") != "shout" or float(boss.h2.t) > float(boss.h2.SILENCE["breath"]) - 0.04 or boss.h2.K.has("dented") or boss.h2.bent >= 3 or h.world.distance_to(boss.world) < 4.6:
+		return false
+	var n: int = boss.h2.told["shout"][0]
+	if not _dares.has(n):
+		_dares[n] = randf() < 0.5
+	return _dares[n]
+
+
 func _escape(boss, dangers: Array, t: float) -> Dictionary:
+	if _dare(boss):
+		return {}
 	for m in _them():
 		if m.h2 != null and _lets(m.h2.get("duet")):
 			return {}
@@ -359,6 +375,8 @@ func _away(lead) -> Vector2:
 			near = p.distance_to(m.world)
 			who = m
 	var D = who.h2.get("duet") if who.h2 != null else null
+	if _dare(who):
+		return Vector2.INF
 	# (sewn down, or under the sheet: he shoots where he stands)
 	if D != null and (not D.pin.is_empty() or D.at == "under"):
 		return Vector2.INF
@@ -372,9 +390,23 @@ func _away(lead) -> Vector2:
 		if w != Vector2.ZERO:
 			return w
 	RUNS = false
+	# (the Crier's carpet lies: to its end, beside it, and pulled from under him)
+	if kind == "crier" and who.h2 != null and who.h2.get("move") in ["kick", "stride"] and who.h2.K.has("end") and not who.h2.K.has("fold") and not who.h2.K.has("trod"):
+		var end: Vector2 = who.h2.K["end"]
+		var n: Vector2 = (end - (who.h2.K["from"] as Vector2)).normalized().orthogonal() * 1.7
+		var at := INF
+		var to := Vector2.INF
+		for s in [n, -n]:
+			if who.mgr.clear(end.x + s.x, end.y + s.y, 0.3) and p.distance_to(end + s) < at:
+				at = p.distance_to(end + s)
+				to = end + s
+		if to != Vector2.INF and at < 9.0 and who.world.distance_to(end) > 2.2:
+			return to - p if at > 0.3 else Vector2.INF
 	var must := _falls_on(p)
 	# (he has spent himself: a player turns and shoots now, near as he is, and does not run)
-	if not must and near > 1.8 and sees and them.any(func(m): return _open(m)):
+	# (his bell lies four tiles before him: from as near as that he goes on, shooting as he goes)
+	var room := 4.9 if kind == "cantor" and who.h2 != null and who.h2.act != null and int(who.h2.act["i"]) == 0 else 1.8
+	if not must and near > room and sees and them.any(func(m): return _open(m)):
 		_go_until = 0.0
 		return Vector2.INF
 	if _lets(D):
@@ -428,7 +460,7 @@ func _before_a_wall(b) -> Vector2:
 	var R = b.h2
 	var due: bool = R.act == null and float(R.cds[2]) < 1.6 or R.act != null and int(R.act["i"]) != 2 and float(R.cds[2]) < 0.6
 	var aims_now: bool = R.act != null and int(R.act["i"]) == 2 and float(R.act["t"]) < 0.72
-	if not due and not aims_now or h.world.distance_to(b.world) < 3.4:
+	if not due and not aims_now or h.world.distance_to(b.world) < 4.6:
 		_wall = Vector2.INF
 		return Vector2.ZERO
 	if _wall == Vector2.INF and due:

@@ -114,7 +114,7 @@ float within(vec2 w) {
 	if (shape == 2) { return min(min((a.x - off(g, atan(way.y, way.x))) * r + 0.2, a.w - abs(dot(d, vec2(-way.y, way.x)))), min(r - a.z, a.y - r)); }
 	if (shape == 3) {
 		float h = drawn(d), hx = drawn(d + vec2(0.12, 0.0)) - h, hy = drawn(d + vec2(0.0, 0.12)) - h;
-		return min((0.2 - h) / max(0.25, length(vec2(hx, hy)) / 0.12), 0.5 * a.x - max(abs(d.x), abs(d.y)));
+		return min((0.2 - h) / max(0.25, length(vec2(hx, hy)) / 0.12), 10.6 - r);
 	}
 	float e = min(r - max(0.9, a.z), a.y - r);
 	for (int q = 0; q < 4; q++) { if (gaps[q] > -8.0) { e = min(e, (off(g, gaps[q]) - gap) * r); } }
@@ -325,7 +325,13 @@ func bare_rock(p: Vector2) -> bool:
 # --- what strikes where (as the rules strike, and as the check that plays him reads it) ---
 
 ## (`k`: which of the three, and turned how many quarters: k + 3 * quarters)
+## (as far round its middle as the sand answers him, tiles; the shader's `within` has it too)
+const SINGS := 10.6
+
 func lies(p: Vector2, k: int, c := heart, w := wide) -> float:
+	# (no farther than his pattern is drawn: the ground beyond is not his)
+	if p.distance_to(c) > SINGS:
+		return 1.0
 	var s: float = float(_data["span"]) * w
 	var u := (p - c).rotated(-PI / 2.0 * floorf(k / 3.0)) / s + Vector2(0.5, 0.5)
 	var n := _plates.get_width()

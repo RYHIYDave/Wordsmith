@@ -669,6 +669,11 @@ func _step_water(dt: float) -> void:
 		var L := _toll_way()
 		if randf() < dt * 42.0:
 			_bead(L[0].lerp(L[1], randf()) + Vector2(randf_range(-0.4, 0.4), randf_range(-0.4, 0.4)), 60.0 + 70.0 * F.t, 2, 0.5)
+	for q in F.signs():
+		if randf() < dt * 34.0 * float(q["k"]):
+			var O: PackedVector2Array = q["out"]
+			var i := randi() % O.size()
+			_bead(O[i].lerp(O[(i + 1) % O.size()], randf()).lerp(O[randi() % O.size()], randf() * 0.5), 60.0 + 90.0 * float(q["k"]), 2, 0.4)
 	for q in F.tolls:
 		var s: float = q["t"] / float(F.STROKE["later"])
 		var n := _slabs(q["from"], q["to"])
@@ -940,6 +945,8 @@ func _draw() -> void:
 				var at: Vector2 = q["to"] + Vector2.from_angle(an) * 0.95
 				_stone(self, px(at, 2.0 + 5.0 * s * absf(sin(q["t"] * 38.0 + i * 2.0))), 13.0 + 5.0 * h(i, 9), (h(i, 4) - 0.5) * 9.0 * s, 4.0, 2 + i % 2)
 	_draw_rug()
+	for q in F.signs():
+		_sign(q["out"], clampf(q["k"], 0.0, 1.0))
 	_aimed()
 	# (his bell's shadow, where it will come down)
 	if F.move == "heave" and F.K.has("to") and _bell == null:
@@ -958,6 +965,32 @@ func _draw() -> void:
 	for q in _stones:
 		if q["z"] < 30.0:
 			_stone(self, px(q["at"], q["z"]), q["r"], 5.0 * sin(q["w"] + q["t"] * 14.0), 5.0, q["c"])
+
+
+## THE GROUND THAT WILL BE STRUCK (crier_fight.gd `signs`): the wet stones go dark there, just there, and its edge glows as his trumpet does: pink from the first moment, brighter, gold in the last
+## quarter; the rain jumps on it, more and more (`_step_water`).
+const HOT := Color("ff4f8a")
+func _sign(on: PackedVector2Array, k: float) -> void:
+	var pts := PackedVector2Array()
+	for p in on:
+		pts.append(Iso.to_screen(p.x, p.y))
+	if Geometry2D.triangulate_polygon(pts).is_empty():
+		return
+	draw_colored_polygon(pts, Color(0.05, 0.02, 0.14, 0.2 + 0.32 * smoothstep(0.0, 0.7, k)))
+	var P := PackedVector2Array()
+	for i in pts.size():
+		var a := pts[i]
+		var b := pts[(i + 1) % pts.size()]
+		var n := maxi(1, int(a.distance_to(b) / 10.0))
+		for j in n:
+			# (as an edge of wet is: no ruler's line)
+			P.append(a.lerp(b, float(j) / n) + Vector2(h(P.size(), 51) - 0.5, h(P.size(), 53) - 0.5) * 3.0)
+	P.append(P[0])
+	var show := 0.35 + 0.65 * smoothstep(0.05, 0.55, k)
+	var w := 2.0 + 2.0 * smoothstep(0.2, 0.75, k)
+	var rim := Color(HOT.lerp(GOLD[3], clampf((k - 0.75) / 0.2, 0.0, 1.0)), show)
+	draw_polyline(P, Color(rim, 0.22 * show), w + 6.0)
+	draw_polyline(P, rim, w)
 
 
 ## The gold ring of whoever is aimed at, under him, as broad as he stands.
@@ -1008,30 +1041,32 @@ func _draw_wet() -> void:
 			C.append(Color(1.0, 0.66, 0.28, 0.3 * b * (1.0 - u)))
 	if P.size() > 1:
 		_wet.draw_multiline_colors(P, C, 7.0)
-	# (and the clang itself, running out over the wet stones: the water on them is pushed up in three thin broken rings that lie on the ground, the first the brightest)
+	# (and the clang itself, running out over the wet stones: one soft swell of light on the water, steep before and long behind, thin here and gone there: no line, no dots, nothing one would
+	# take for a mark)
 	for q in _waves:
 		var r: float = q["t"] * WAVE
-		if r > 15.0:
+		if r > 15.0 or r < 0.8:
 			continue
-		for ring in 3:
-			var rr := r - 0.55 * ring
-			if rr < 0.6:
-				continue
-			var Q := PackedVector2Array()
-			var n := int(10.0 + rr * 5.0)
-			for i in n:
-				if h(i, int(q["k"]) + ring * 17) < 0.42:
-					continue
-				var a0 := TAU * (i + 0.7 * h(i, 3 + ring)) / n
-				var a1 := a0 + TAU / n * (0.45 + 0.5 * h(i, 9 + ring))
-				var am := (a0 + a1) / 2.0
-				var on: float = rr + 0.12 * (h(i, 81) - 0.5)
-				var p0 := px(q["at"] + Vector2.from_angle(a0) * on)
-				var pm := px(q["at"] + Vector2.from_angle(am) * on)
-				var p1 := px(q["at"] + Vector2.from_angle(a1) * on)
-				Q.append_array(PackedVector2Array([p0, pm, pm, p1]))
-			if Q.size() > 1:
-				_wet.draw_multiline(Q, Color(0.72, 0.8, 0.95, (0.62 - 0.18 * ring) * float(q["bright"]) * clampf((15.0 - r) / 5.0, 0.0, 1.0)), 2.0)
+		var V := PackedVector2Array()
+		var K := PackedColorArray()
+		var I := PackedInt32Array()
+		var n := 72
+		var fade: float = 0.3 * float(q["bright"]) * clampf((15.0 - r) / 9.0, 0.0, 1.0)
+		for i in n + 1:
+			var way := Vector2.from_angle(TAU * i / n)
+			var u := i / float(n) * 9.0
+			var e := int(u)
+			var b := lerpf(h(e % 9, int(q["k"]) % 97), h((e + 1) % 9, int(q["k"]) % 97), smoothstep(0.0, 1.0, u - e))
+			var on: float = r + 0.5 * (b - 0.5)
+			var a := fade * smoothstep(0.15, 0.8, b)
+			for w in [[-1.5, 0.0], [-0.3, 0.55], [0.0, 1.0], [0.22, 0.0]]:
+				V.append(px(q["at"] + way * maxf(0.0, on + float(w[0]))))
+				K.append(Color(0.62, 0.72, 0.92, a * float(w[1])))
+			if i < n:
+				for w in 3:
+					var c := i * 4 + w
+					I.append_array(PackedInt32Array([c, c + 1, c + 5, c, c + 5, c + 4]))
+		RenderingServer.canvas_item_add_triangle_array(_wet.get_canvas_item(), I, V, K)
 
 
 func _crest(q: Dictionary) -> void:
