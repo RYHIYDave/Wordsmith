@@ -90,7 +90,7 @@ function hardAt(x: number, y: number, z: number): boolean {
  *  halves, those of the next between them, so that every joint ends in a T and none runs on through a slab. */
 type Bed = { x0: number; x1: number; y0: number; y1: number; r: number };
 const beds = new Map<number, Bed>(), DEEP = 1, RUN = 12;
-function bedAt(x: number, y: number): Bed {
+export function bedAt(x: number, y: number): Bed {
   const j = Math.floor(y / DEEP), o = (j & 1) * 0.25 + Math.floor(h2(j, 3, 41) * RUN) / 2, u = (x + o) * 2, c = Math.floor(u / RUN), s = Math.floor(u - c * RUN), key = (j * 512 + c) * RUN + s, was = beds.get(key);
   if (was) return was;
   let a = 0, n = 0;
@@ -237,7 +237,7 @@ function stripOf(i: number): number[][] {
 }
 /** His hall and the way's last bend before it: all in the shade of his cliff, to a cut edge. */
 const inHall = (x: number, y: number): boolean => Math.hypot((x - hallAt[0]) * 0.94, y - hallAt[1]) < 16.2 + h2(Math.floor(across(x, y) / 2.2), 7, 144) * 2.4 || near2(x, y, perch) < 11;
-function sunny(x0: number, y0: number, z: number): boolean {
+export function sunny(x0: number, y0: number, z: number): boolean {
   const x = x0 + A.AX * z, y = y0 + A.AY * z, h = Math.hypot((x - hallAt[0]) * 0.94, y - hallAt[1]);
   // (his hall and the way's last bend before it: all in the shade of his cliff, to a cut edge)
   if (h < 16.2 + h2(Math.floor((across(x, y)) / 2.2), 7, 144) * 2.4 || near2(x0, y0, perch) < 11) return false;

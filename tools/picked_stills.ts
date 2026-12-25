@@ -7,19 +7,22 @@ import type { Picture } from '../src/art/dead_solid';
 import { paintChampion } from '../src/art/champion_picked';
 import { CHAMPION, canvasOf, paintMobOn } from '../src/art/new_mobs3';
 import type { Mob } from '../src/art/new_mobs3';
+import { HURL_GOLEM } from '../src/art/action_f4_fx';
+import { paintGolem } from '../src/art/golem_picked';
 import { stage } from '../src/art/skin';
 import { encodePng } from './png.mjs';
 
 type Paint = (move: string, t: number, v: number) => Picture & { flat: Uint8Array };
-interface Him { mob: Mob; paint: Paint; box: readonly [left: number, up: number, right: number, down: number]; top: number }
-/** `top`: the seconds at which his wind-up is at its highest. */
-const WHO: Record<string, Him> = { champion: { mob: CHAMPION, paint: paintChampion, box: [66, 92, 66, 26], top: 0.6 } };
+interface Him { mob: Mob; paint: Paint; box: readonly [left: number, up: number, right: number, down: number]; rows: readonly (readonly [move: string, t: number, title: string])[] }
+/** `rows`: which moments are shown, each from his four sides. */
+const WHO: Record<string, Him> = { champion: { mob: CHAMPION, paint: paintChampion, box: [66, 92, 66, 26], rows: [['stand', 0, 'STANDING, his four sides'], ['attack', 0.6, 'THE TOP OF THE WIND-UP'], ['attack', CHAMPION.hit, 'THE BLOW']] },
+  golem: { mob: HURL_GOLEM, paint: paintGolem, box: [84, 140, 84, 30], rows: [['stand', 0, 'STANDING, his four sides'], ['walk', 0.25, 'A STEP'], ['attack', 0.7, 'THE TOP OF THE BLOW'], ['attack', HURL_GOLEM.hit, 'THE BLOW'], ['throw', 1.2, 'THE THROW: a whole skeleton hauled out of the floor, held up']] } };
 const VIEWS = ['front', 'rear', 'frontL', 'rearL'] as const;
 const [who, dir] = process.argv.slice(2), H = WHO[who], [L, U, R, B] = H.box, w = L + R, h = U + B, can = canvasOf(H.mob);
 fs.mkdirSync(dir, { recursive: true });
 const said: object[] = [];
 let n = 0;
-for (const [move, t] of [['stand', 0], ['attack', H.top], ['attack', H.mob.hit]] as const) for (let v = 0; v < 4; v++, n++) {
+for (const [move, t] of H.rows) for (let v = 0; v < 4; v++, n++) {
   const st = stage(VIEWS[v], can.ax, can.ay, can), old = paintMobOn(H.mob, move, t, st).px, [ax, ay] = st.at([0, 0, 0]).map(Math.round), p = H.paint(move, t, v);
   const a = Buffer.alloc(w * h * 4), b = Buffer.alloc(w * h * 4), f = Buffer.alloc(w * h * 4, 255);
   let both = 0, oldOnly = 0, newOnly = 0;
@@ -36,4 +39,4 @@ for (const [move, t] of [['stand', 0], ['attack', H.top], ['attack', H.mob.hit]]
   said.push({ n, move, t, side: VIEWS[v], octoberCovered: both / (both + oldOnly), newInside: both / (both + newOnly) });
   console.log(`${move} ${t} ${VIEWS[v]}: new covers ${((100 * both) / (both + oldOnly)).toFixed(1)}% of October's, ${((100 * both) / (both + newOnly)).toFixed(1)}% of the new lies in October's`);
 }
-fs.writeFileSync(`${dir}/stills.json`, JSON.stringify({ w, h, said }));
+fs.writeFileSync(`${dir}/stills.json`, JSON.stringify({ w, h, said, rows: H.rows.map((r) => r[2]) }));

@@ -47,8 +47,25 @@ const DUST: RGB[] = [[28, 34, 66], [38, 47, 80], [44, 58, 94], [58, 76, 109], [8
 const BREAK: RGB[] = [[30, 32, 60], [44, 48, 80], [62, 68, 100], [84, 88, 118], [118, 112, 136], [156, 144, 150], [192, 178, 172], [222, 208, 194], [246, 236, 218]];
 const WOOD: RGB[] = [[32, 26, 56], [50, 38, 72], [74, 52, 80], [102, 70, 80], [132, 92, 84], [164, 118, 90], [194, 148, 106], [220, 180, 134], [240, 212, 170]];
 const IRON: RGB[] = [[22, 22, 46], [32, 34, 64], [46, 50, 84], [64, 70, 104], [88, 94, 124], [118, 122, 144], [154, 154, 166], [196, 194, 192], [238, 234, 222]];
-const EYE: RGB[] = [[255, 120, 70], [255, 176, 96], [255, 236, 190]];
-const RAMP: RGB[][] = [HARD, HARD, POL, DUST, BREAK, EYE, HARD, WOOD, IRON, HARD];
+/** The light in him: the quarry's own FIRE (quarry_anew.ts), the same the cult's runes burn with: plum at its rim, hot pink, gold at its heart. */
+const EYE: RGB[] = [[246, 106, 112], [255, 200, 140], [255, 250, 228]], CUT_IN: RGB = [255, 200, 140], CUT: RGB = [226, 34, 98], GLOW: RGB = [226, 44, 104];
+/** THE SHADE SIDE HAS ITS OWN TONES, as many as the lit one: 0 the deep of a crack, 1 to 4 the stone in blue shade; and three more where the floor's sun strikes up from
+ *  below (`BOUNCE`). In each ramp they stand behind the nine lit ones: SH + 0 to 4, BO + 0 to 2. */
+const SH = 9, BO = 14;
+const dusk = (r: RGB[], k: number, cool: number): RGB[] => [...r, ...([[27, 28, 56], [44, 48, 82], [60, 66, 102], [79, 84, 120], [103, 106, 140]] as RGB[]).map((c, i): RGB => [c[0] + k * i - cool, c[1] + k * i - cool, c[2] + k * i]), ...([[96, 80, 110], [128, 100, 116], [164, 128, 122]] as RGB[]).map((c): RGB => [c[0] + k * 2, c[1] + k * 2, c[2] + k * 2])];
+const HARD2 = dusk(HARD, 0, 0), POL2 = dusk(POL, 1, 3), BREAK2 = dusk(BREAK, 3, 0), WOOD2 = [...WOOD, WOOD[0], WOOD[1], WOOD[2], WOOD[3], WOOD[4], WOOD[3], WOOD[4], WOOD[5]] as RGB[], IRON2 = dusk(IRON, 2, 2);
+const RAMP: RGB[][] = [HARD2, HARD2, POL2, dusk(DUST, 1, 1), BREAK2, EYE, HARD2, WOOD2, IRON2, HARD2];
+/** THE SAME DOTS IN THE HALL'S SUN AND IN ITS SHADE: what each tone of a ramp is there. In the sun he is honey and rose, his far side the quarry's blue shade with the floor's
+ *  warmth on it; in the shade what looks up has a cold clear light of the sky. */
+const IN_SUN: RGB[] = [[40, 32, 64], [58, 50, 86], [84, 70, 102], [112, 88, 108], [146, 110, 116], [188, 150, 132], [222, 188, 148], [244, 218, 178], [255, 246, 222], [30, 27, 60], [50, 50, 92], [68, 72, 116], [88, 95, 138], [116, 120, 158], [104, 80, 112], [138, 100, 112], [180, 134, 116]];
+const IN_SHADE: RGB[] = [[28, 30, 58], [40, 46, 80], [58, 68, 106], [76, 90, 130], [96, 114, 154], [122, 144, 184], [152, 176, 212], [184, 206, 234], [218, 232, 246], [22, 24, 50], [38, 43, 78], [52, 60, 98], [68, 78, 118], [90, 103, 143], [70, 66, 102], [90, 80, 112], [112, 96, 120]];
+const lean = (r: RGB[], m: number): RGB[] => r.map((c, i): RGB => (m === Mat.Polish ? (i > 4 && i < SH ? [c[0], c[1] - 2, c[2] + 6] : [c[0] - 2, c[1] - 4, c[2] + 4]) : m === Mat.Break ? [Math.min(255, c[0] + 7), Math.min(255, c[1] + 7), Math.min(255, c[2] + 5)] : c));
+/** Every colour of his own there is (its glow on it too), and what it is in the sun and in the shade: `dress()` for the bake. */
+export function dress(): Map<number, [RGB, RGB]> {
+  const o = new Map<number, [RGB, RGB]>(), key = (c: number[]): number => (Math.floor(c[0]) & 255) | ((Math.floor(c[1]) & 255) << 8) | ((Math.floor(c[2]) & 255) << 16), glow = (c: number[], b: number): RGB => c.map((q, i) => Math.floor(Math.min(255, q * (1 - b) + GLOW[i] * b))) as RGB;
+  for (const m of [Mat.Raw, Mat.Break, Mat.Polish]) RAMP[m].forEach((c, i) => { for (const b of [0, 0.55, 0.4, 0.16]) { const k = key(glow(c, b)); if (!o.has(k)) o.set(k, [glow(lean(IN_SUN, m)[i], b), glow(lean(IN_SHADE, m)[i], b)]); } });
+  return o;
+}
 export const RAMPS = { HARD, POL, DUST, BREAK };
 
 /** One flat face: its corners, its piece's number, the bone it hangs on (its marks and lines are in the bone's measure). */
@@ -190,7 +207,7 @@ export function paint(s: Solid, v: View): Uint8Array {
   };
   const shaded = (p: V): boolean => { const q = castSees(p), i = Math.floor(q[1]) * SW + Math.floor(q[0]); return q[0] >= 0 && q[1] >= 0 && q[0] < SW && q[1] < SW && cz[i] > q[2] + 1.6; };
   const set = (i: number, c: RGB, a = 255): void => { out[i * 4] = c[0]; out[i * 4 + 1] = c[1]; out[i * 4 + 2] = c[2]; out[i * 4 + 3] = a; };
-  const isLit = v.lit ?? (() => true), hot = new Uint8Array(N), pos: (V | null)[] = v.glow || (v.lines ?? 1) > 0 ? new Array(N).fill(null) : [];
+  const isLit = v.lit ?? (() => true), hot = new Uint8Array(N), tone = new Int8Array(N).fill(-1), pos: (V | null)[] = v.glow || (v.lines ?? 1) > 0 ? new Array(N).fill(null) : [];
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const i = y * w + x, up = cy - (y + 0.5);
     // the ground: where the eye's way meets y = 0
@@ -205,17 +222,18 @@ export function paint(s: Solid, v: View): Uint8Array {
     if (v.black) { set(i, [22, 20, 34]); continue; }
     const f = s.faces[id[i] - 1], p = place(x, y, z[i]);
     pos[i] = p;
-    if (f.mat === Mat.Eye) { set(i, EYE[f.jit > 0.1 ? 2 : 1]); hot[i] = 2; continue; }
+    if (f.mat === Mat.Eye) { set(i, EYE[f.jit > 0.28 ? 2 : 1]); hot[i] = 2; continue; }
     const nl = dot(f.n, L), lit = nl > 0.03 && (f.piece <= (v.own ?? 0) || isLit(p)) && !dark(p, f.n, f.piece), F = s.frames[f.frame], r = sub(p, F.o), q: V = [dot(r, F.m[0]), dot(r, F.m[1]), dot(r, F.m[2])];
     if (v.wall && f.mat === Mat.Raw) { const c = v.wall(x, y), g = f.n[1] > 0.6 ? 1.2 : f.n[0] > 0.3 ? 0.72 : f.n[0] < -0.85 ? 1.1 : 1; let e = g * (1 + 0.1 * f.jit); if (f.frame === 0) e = 1; set(i, [Math.min(255, c[0] * e), Math.min(255, c[1] * e), Math.min(255, c[2] * e)]); hot[i] = 3; continue; }
-    let t = lit ? 4.35 + (f.mat === Mat.Polish ? 2.5 : 3.75) * nl : 0.9 + 1.5 * Math.max(0, f.n[1]) + 1.05 * Math.max(0, f.n[2]) + 0.75 * Math.max(0, f.n[0]) + 0.4 * Math.max(0, -f.n[0]) + (v.amb ?? 0);
-    t += f.jit * (f.mat === Mat.Polish ? 0.22 : f.mat === Mat.Raw ? 1.0 : 0.75);
+    let t = lit ? 4.35 + (f.mat === Mat.Polish ? 2.5 : 3.75) * nl : 1.5 + 1.5 * Math.max(0, f.n[1]) + 0.95 * Math.max(0, f.n[2]) + 0.25 * Math.max(0, f.n[0]) + 0.7 * Math.max(0, -f.n[0]) + (v.amb ?? 0);
+    const t0 = t;
+    t += (lit ? 1 : 1.35) * f.jit * (f.mat === Mat.Polish ? 0.22 : f.mat === Mat.Raw ? 1.0 : 0.75);
     if (f.mat === Mat.Dark) t = lit ? 2.2 : 0.4;
     // the surface: which way across the face
     const an = f.n, U = Math.abs(dot(an, F.m[1])) > 0.58 ? q[0] : q[1], W2 = Math.abs(dot(an, F.m[0])) > 0.58 ? q[2] : Math.abs(dot(an, F.m[1])) > 0.58 ? q[2] : q[0];
     if (f.mat === Mat.Raw || f.mat === Mat.Break || f.mat === Mat.Floor) {
       const g = fbm(W2 / 15 + f.piece * 3.1, U / 6, 4);
-      if (g > 0.66) t -= 0.85; else if (g < 0.27) t += 0.7;
+      if (g > 0.66) t -= lit && f.mat === Mat.Break ? 0.5 : 0.85; else if (g < 0.27) t += 0.7;
       if (f.mat === Mat.Raw && Math.abs(dot(an, F.m[1])) < 0.5) {
         // (the wall's own courses go on through him)
         const cy2 = Math.floor(q[1] / 8.6), jy = q[1] / 8.6 - cy2, jx = W2 / 23 + hash(cy2, 3) * 0.9;
@@ -232,7 +250,7 @@ export function paint(s: Solid, v: View): Uint8Array {
       const ra = app(F.m, [q[0], 0, q[2]]), sm = norm(add(mul(f.n, 0.42), norm(ra), 0.58)), gl = dot(sm, GL);
       if (lit) t += gl > 0.968 ? 2.7 : gl > 0.93 ? 1.6 : gl > 0.87 ? 0.7 : 0; else if (gl > 0.72) t += 0.6;
       const sl = f.piece % 2 ? 0.7 : -0.7, a = U + W2 * sl, b = W2 - U * sl, row = Math.floor(b / 11);
-      if (((a / 4.5 + hash(row, f.piece, 1) * 9) % 1 + 1) % 1 < 0.26 && hash(Math.floor(a / 4.5 + hash(row, f.piece, 1) * 9), row, f.piece) > 0.84) t -= 0.55;
+      if (((a / 4.5 + hash(row, f.piece, 1) * 9) % 1 + 1) % 1 < 0.26 && hash(Math.floor(a / 4.5 + hash(row, f.piece, 1) * 9), row, f.piece) > (lit ? 0.84 : 0.66)) t -= lit ? 0.55 : 0.8;
       if (v.vein) { const e = sub(p, v.vein.o), P2: V = [dot(e, v.vein.m[0]), dot(e, v.vein.m[1]), dot(e, v.vein.m[2])]; for (const [n, d, w] of VEINS) { const s0 = dot(n, P2) - d + 15 * (fbm(P2[1] / 34, (P2[0] + P2[2]) / 34, 7) - 0.5) + 5 * (noise(P2[1] / 7, P2[0] / 7, 3) - 0.5); if (Math.abs(s0) < w) { t += lit ? 0 : 1.05; dim = lit ? 2 : 0; } else if (Math.abs(s0 - 2) < w * 0.6) t += 0.5; } }
     }
     if (f.trim && (f.mat === Mat.Polish || f.mat === Mat.Hewn) && Math.abs(dot(an, F.m[1])) < 0.6) {
@@ -241,9 +259,16 @@ export function paint(s: Solid, v: View): Uint8Array {
     }
     const RR = RAMP[f.mat];
     let k = Math.floor(t);
-    k = lit ? Math.max(4, Math.min(8, k)) : Math.max(0, Math.min(3 + Math.ceil(v.amb ?? 0), k));
-    let c = RR[Math.max(1, k - dim)];
-    if ((f.mat === Mat.Raw || f.mat === Mat.Break) && (v.lines ?? 1) > 0) for (const u of s.cuts) if (u.frame === f.frame && Math.abs(dot(u.n, q) - u.d) < (u.w ?? 0.85) * Math.sqrt(Math.max(0.08, 1 - dot(app(F.m, u.n), f.n) ** 2)) && (!u.in || dot(u.in[0], q) < u.in[1])) { c = lit ? [255, 116, 62] : [255, 146, 74]; hot[i] = 1; }
+    if (lit) k = Math.max(4, Math.min(8, k)) - dim;
+    else {
+      // (his shade: black only where a mark is cut into the deepest of it; and the sunny floor's warmth from below, on what looks down and on what stands near it)
+      const cut = t < t0 - 0.7, up = p[1] / TALL, w = 1.5 * Math.max(0, 0.12 - f.n[1]) + (f.n[1] < 0.35 ? 1.15 * Math.exp(-up / 85) * (0.35 + 0.65 * Math.max(0, f.n[0] + 0.3 * f.n[2])) : 0) + 0.55 * f.jit - (f.mat === Mat.Break ? 0.3 : 0) + 0.3 * (fbm(p[0] / 13, p[1] / 9, 21) - 0.5);
+      k = SH + Math.max(cut ? 0 : 1, Math.min(4, k));
+      if (w > 0.42 && !v.amb) { const e = (w > 0.98 ? 2 : w > 0.66 ? 1 : 0) - (cut ? 1 : 0); k = e < 0 ? SH + 2 : BO + e; }
+    }
+    tone[i] = k;
+    let c = RR[k];
+    if ((f.mat === Mat.Raw || f.mat === Mat.Break) && (v.lines ?? 1) > 0) for (const u of s.cuts) if (u.frame === f.frame && Math.abs(dot(u.n, q) - u.d) < (u.w ?? 0.85) * Math.sqrt(Math.max(0.08, 1 - dot(app(F.m, u.n), f.n) ** 2)) && (!u.in || dot(u.in[0], q) < u.in[1])) { c = Math.abs(dot(u.n, q) - u.d) < 0.34 * (u.w ?? 0.85) * Math.sqrt(Math.max(0.08, 1 - dot(app(F.m, u.n), f.n) ** 2)) ? CUT_IN : CUT; hot[i] = 1; }
     set(i, c);
   }
   // edges: a light one where a piece's plane turns to the sun, a dark one where something nearer stands before it
@@ -253,13 +278,13 @@ export function paint(s: Solid, v: View): Uint8Array {
     for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
       const i = y * w + x;
       if (!id[i] || hot[i]) continue;
-      const f = s.faces[id[i] - 1], R = RAMP[f.mat], c: RGB = [was[i * 4], was[i * 4 + 1], was[i * 4 + 2]], k = R.findIndex((q) => q[0] === c[0] && q[1] === c[1] && q[2] === c[2]);
-      if (k < 0 || f.mat === Mat.Dark) continue;
+      const f = s.faces[id[i] - 1], R = RAMP[f.mat], k0 = tone[i], shade = k0 >= SH, warm = k0 >= BO, k = shade ? (warm ? 2 : k0 - SH) : k0;
+      if (k0 < 0 || f.mat === Mat.Dark) continue;
       const lf = i - 1, tp = i - w, rt = i + 1, bt = i + w;
       let d = 0;
-      for (const o of [lf, tp]) if (id[o] !== id[i] && z[o] < z[i] + 2.5 && !(same(o, i) && dot(s.faces[id[o] - 1].n, f.n) > 0.86)) { if (k >= 4 && (!same(o, i) || lum(o) <= lum(i))) d = f.mat === Mat.Polish ? Math.max(d, hash(x >> 2, y >> 2, 3) > 0.45 ? 1 : 0) : Math.max(d, 1); else if (k < 4 && z[o] < z[i] - 3) d = Math.max(d, 1); }
-      for (const o of [lf, tp, rt, bt]) if (id[o] !== id[i] && z[o] > z[i] + 2.5 && !same(o, i)) d = -1 - (k >= 5 ? 1 : 0);
-      if (d) { const j = Math.max(0, Math.min(8, k + d)); set(i, R[k < 4 && d > 0 ? Math.min(3, j) : j]); }
+      for (const o of [lf, tp]) if (id[o] !== id[i] && z[o] < z[i] + 2.5 && !(same(o, i) && dot(s.faces[id[o] - 1].n, f.n) > 0.86)) { if (!shade && (!same(o, i) || lum(o) <= lum(i))) d = f.mat === Mat.Polish ? Math.max(d, hash(x >> 2, y >> 2, 3) > 0.45 ? 1 : 0) : Math.max(d, 1); else if (shade && (z[o] < z[i] - 3 || (same(o, i) && dot(s.faces[id[o] - 1].n, f.n) < 0.8 && f.n[1] >= s.faces[id[o] - 1].n[1]))) d = Math.max(d, 1); }
+      for (const o of [lf, tp, rt, bt]) if (id[o] !== id[i] && z[o] > z[i] + 2.5 && !same(o, i)) d = -1 - (!shade && k >= 5 ? 1 : 0);
+      if (d) set(i, R[!shade ? Math.max(4, Math.min(8, k + d)) : warm ? (d > 0 ? Math.min(BO + 2, k0 + 1) : SH + 1) : SH + Math.max(0, Math.min(4, k + d))]);
     }
     // the ragged dark line round all of him, thin, a breath of the enemy's red in it
     for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
@@ -275,7 +300,7 @@ export function paint(s: Solid, v: View): Uint8Array {
     let b = 0;
     for (const o of [i - 1, i + 1, i - w, i + w]) if (hot[o] && hot[o] < 3) b = Math.max(b, hot[o] === 2 ? 0.55 : 0.4);
     if (!b) for (const o of [i - 2, i + 2, i - 2 * w, i + 2 * w]) if (hot[o] && hot[o] < 3) b = Math.max(b, 0.16);
-    if (b) for (let c = 0; c < 3; c++) out[i * 4 + c] = Math.min(255, out[i * 4 + c] * (1 - b) + [196, 62, 52][c] * b);
+    if (b) for (let c = 0; c < 3; c++) out[i * 4 + c] = Math.min(255, out[i * 4 + c] * (1 - b) + GLOW[c] * b);
   }
   // what stands on the ground besides him: the hero
   const sprite = (q: { s: Sprite; p: V }): void => {

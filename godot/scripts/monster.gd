@@ -70,6 +70,7 @@ const BakedFigure := preload("res://scripts/baked_figure.gd")
 ## NEAR_FETCH asks for them well before)
 const NEAR_SHOW := 30.0
 const MM := preload("res://scripts/monster_moves.gd")
+const GolemHurl := preload("res://scripts/act1/golem_hurl.gd")
 const Words := preload("res://scripts/words.gd")
 const ClassWords := preload("res://scripts/class_words.gd")
 const ReapRules := preload("res://scripts/meldsreap_rules.gd")
@@ -695,6 +696,7 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 		MountainTwo.dress(self)
 	if Dead2.DEAD_ANEW:
 		Dead2.dress(self)
+		GolemHurl.given(self)
 
 
 ## Called up out of the ground (the Warden's dead): `secs` till it is out, its pictures `list` (the breach's: its golem's "heapRise",
@@ -976,10 +978,12 @@ func step(dt: float, hero) -> void:
 				_turn_to(to, dist)
 		"windup":
 			var doing: String = _moves[_move]["id"] if _move >= 0 else ""
-			if doing != "pierce" and not doing in ["charge", "lockdown", "rampage", "frenzy", "throw", "censer", "bash"]:
+			if doing != "pierce" and not doing in ["charge", "lockdown", "rampage", "frenzy", "throw", "hurl", "censer", "bash"]:
 				_turn_to(to, dist)
 			# (chilled, it winds up slower, by two fifths of the chill: game.ts updateMonsters; CHILL_FEET_ONLY, not at all)
 			_t -= dt * wind_chill()
+			if doing == "hurl":
+				GolemHurl.winding(self, hero, float(_moves[_move]["windup"]) - _t - dt * wind_chill(), float(_moves[_move]["windup"]) - _t)
 			# (the line a charge will run along fills as his wind-up runs out; the marksman's line of aim runs out as he draws)
 			if doing == "charge":
 				for p in mgr.perils.list:
@@ -1201,6 +1205,9 @@ func _land_move(mv: Dictionary, hero, dist: float) -> void:
 			if _blow(hero, dist, _far(), mv["dmg"]):
 				hero.knock((hero.world - world).normalized() if dist > 0.01 else face, MM.SPEAR["knock"])
 			_twice(hero, func() -> bool: return hero.world.distance_to(world) <= _far() + 0.45 + HERO_R, mv["dmg"])
+		"hurl":
+			# (the Ossuary Golem's skeleton, let go at its mark: act1/golem_hurl.gd)
+			GolemHurl.loose(self)
 		"throw":
 			# (its spear, from its hand, at where the hero stands; its hand is empty till it picks the spear up again)
 			var hand := world + face * MM.SPEAR["hand"]

@@ -1412,6 +1412,9 @@ func _ready() -> void:
 		preload("res://scripts/hold_list.gd").ON = _arg("holdlist") == "1"
 	if _arg("deadanew") != "":
 		preload("res://scripts/act1/dead2.gd").DEAD_ANEW = _arg("deadanew") == "1"
+	# (THE OSSUARY GOLEM'S SKELETON HURL, act1/golem_hurl.gd GOLEM_HURL, off: `--golemhurl=1` for a run, with `--deadanew=1`)
+	if _arg("golemhurl") != "":
+		preload("res://scripts/act1/golem_hurl.gd").GOLEM_HURL = _arg("golemhurl") == "1"
 	# (FLOOR 6'S UNFINISHED MADE AGAIN, act1/unfinished.gd UF2: `--uf2=1` for its films, set before any floor is laid)
 	if _arg("uf2") == "1":
 		preload("res://scripts/act1/unfinished.gd").UF2 = true
@@ -5971,6 +5974,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "pagesgame":
 		await load("res://scripts/film_pages.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "gunslingerfilm":
+		await load("res://scripts/film_gunslinger.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "queenfilm":

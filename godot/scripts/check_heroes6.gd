@@ -9,6 +9,7 @@
 ##   stills   what he does, for us: a sheet a hero
 ##   film     twenty seconds of him on a floor (--floor=1 to 5) among its own monsters: frames in <dir>/film/, thirty a second
 ##   talents  each talent of his tree alone: what its card says and what the game does
+##   voices   each of the six in turn, his shout, his grunt, his line and his death asked for as the game asks (sfx.gd voice): which file was played, all of them his own
 ##   strength how strong he is, beside any other hero (check_heroes6_strength.gd)
 extends RefCounted
 
@@ -47,6 +48,9 @@ func run(main, hero, d: String) -> void:
 	if M._touch != null and str(M._arg("part")) != "hands":
 		M._touch.set_process(false)
 	var part := str(M._arg("part"))
+	if part == "voices":
+		await _heard_voices()
+		return
 	if part == "strength":
 		await load("res://scripts/check_heroes6_strength.gd").new().run(main, hero, d)
 		return
@@ -736,7 +740,7 @@ func _rules_spellslinger() -> void:
 	for m in ring:
 		sum += _share(m, 2)
 		least = minf(least, _share(m, 2))
-	_line(_near(sum, K.last_big["shots"] * 0.45, 0.1) and K.last_big["shots"] >= 24 and least > 0.0 and K.loaded == 6 and h.world.distance_to(home) < 0.6 and K.big.is_empty(), "BIG: 3 s, %d shots (8 a second and his attack speed), %.0f%% in all over six of them, none left out; not pushed, not held; six again" % [K.last_big["shots"], sum * 100])
+	_line(_near(sum, 24.0 * 0.45 * K.h_pace(), 0.1) and K.last_big["shots"] >= 36 and least > 0.0 and K.loaded == 6 and h.world.distance_to(home) < 0.6 and K.big.is_empty(), "BIG: 3 s, %d shots, worth eight of 45%% a second and his attack speed: %.0f%% in all over six of them, none left out; not pushed, not held; six again" % [K.last_big["shots"], sum * 100])
 	await _fresh()
 	h.talents = ["ssload"]
 	K.loaded = 2
@@ -2200,3 +2204,49 @@ func _hold_now(c: String) -> void:
 		await _go(0.8 if c != "cleric" else 1.4)
 		K.hold_auto = false
 	await _go(0.4)
+
+
+## `--part=whirl`: what the whirl does to one, five and ten round him in its three seconds, how many shots, and whether each left where a wand pointed.
+func _whirl() -> void:
+	await _at("spellslinger")
+	for many in ([1, 5, 10] if str(M._arg("round")) == "" else Array(str(M._arg("round")).split(",")).map(func(x): return int(x))):
+		await _fresh()
+		K.hold_for = 9.0
+		var ring: Array = []
+		for i in many:
+			ring.append(_foe(Vector2.from_angle(i * TAU / many + 0.3) * (2.6 if i % 2 == 0 else 3.8)))
+		var paces: Array = []
+		var worth := _one(2)
+		await _press(2, home + Vector2(5, 0))
+		await _go(3.8, func() -> void: paces.append([snappedf(K.h_pace(), 0.01), K._round_him().size(), snappedf(_one(2) / worth, 0.01)]))
+		print("HEROES6    pace, whom he can reach, what 100% is: ", paces[12], paces[40], paces[80])
+		var sum := 0.0
+		var least := INF
+		var most := 0.0
+		for m in ring:
+			var s := _share(m, 2)
+			sum += s
+			least = minf(least, s)
+			most = maxf(most, s)
+		_line(_near(sum, 24.0 * 0.45 * K.h_pace(), 0.1), "WHIRL at %d: %.0f%% in all (was %.0f%%), %d shots, the least struck %.0f%%, the most %.0f%%; loaded %d" % [many, sum * 100, 24.0 * 45.0 * K.h_pace(), K.last_big["shots"], least * 100, most * 100, K.loaded])
+
+
+func _heard_voices() -> void:
+	var S = h.sfx
+	for c in Six.seats():
+		await _at(c, 6)
+		for kind_ in ["attack", "grunt", "line", "death"]:
+			var files := {}
+			for i in 6000:
+				# (as if long since the last: how often they speak is not what is asked here)
+				for q in S._cried:
+					S._cried[q] = -1e9
+				if kind_ == "grunt":
+					S._cried["line"] = S._clock
+				S.last_cry = []
+				S.voice(str(h.cls), "hurt" if kind_ in ["grunt", "line"] else kind_)
+				if S.last_cry.size() == 2 and S.last_cry[1] == kind_:
+					files[str(S.last_player.stream.resource_path).get_file()] = true
+			var want := 6 if kind_ == "attack" else (4 if kind_ == "grunt" else 2)
+			_line(files.size() == want and files.keys().all(func(f): return str(f).begins_with(c + "_")), "%s, his %s: %s" % [c, kind_, " ".join(files.keys())])
+	print("HEROES6 VOICES: %d checks, wrong %s" % [n, bad])

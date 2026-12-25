@@ -77,6 +77,8 @@ var dusty := Color(0, 0, 0, 0)
 var beam: Image = null
 var beam_at := Vector4.ZERO
 var beam_in := 1.0
+## (its colours, if a place gives them itself: one row for each number of the picture from 1 up; else the one row it was baked with, and the picture knows only 1)
+var beam_rows: Array = []
 ## (a flame's four tones, outermost first)
 var burns: Array = LIVE.slice(0, 4)
 var _clouds: Image
@@ -167,13 +169,16 @@ bool beamed(vec2 w) {
 	vec2 b = (vec2(w.x / 32.0 + w.y / 16.0, w.y / 16.0 - w.x / 32.0) * 0.5 - beam_at.xy) / beam_at.zw;
 	return b.x > 0.0 && b.y > 0.0 && b.x < 1.0 && b.y < beam_in && texture(beam, b).r > 0.001;
 }
+int beam_row(vec2 w) {
+	return int(texture(beam, (vec2(w.x / 32.0 + w.y / 16.0, w.y / 16.0 - w.x / 32.0) * 0.5 - beam_at.xy) / beam_at.zw).r * 255.0 + 0.5);
+}
 bool under(vec2 w) {
 	if (beamed(w)) return false;
 	return texture(clouds, (floor(w / 2.0) * 2.0 - run) / vec2(2300.0, 1150.0)).r > cloudy;
 }
 """
 ## (which row of colours a dot of an open place is in)
-const OPEN_ROW := "beamed(at) ? 3 : under(at) ? 1 : 0"
+const OPEN_ROW := "beamed(at) ? 2 + beam_row(at) : under(at) ? 1 : 0"
 const NUMBERS_OPEN := """
 shader_type canvas_item;
 render_mode unshaded;
@@ -621,7 +626,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	# (its rows: its colours; under an open sky, a cloud's shade; the live things' own; a light's of a shape of its own, where the place has one)
 	var first: Array = sh[0]["day" if by_day else "night"]
 	var live_row: Array = [[0, 0, 0]] + (burns + LIVE.slice(4)).map(func(c): return [c.r8, c.g8, c.b8])
-	_tones = _colours([first, sh[0]["cloud_day" if by_day else "cloud"] if open_sky else first, live_row] + ([sh[0]["beam"]] if sh[0].has("beam") else []))
+	_tones = _colours([first, sh[0]["cloud_day" if by_day else "cloud"] if open_sky else first, live_row] + ((beam_rows if not beam_rows.is_empty() else [sh[0]["beam"]]) if sh[0].has("beam") else []))
 	if sh[0].has("sea"):
 		# (four rows of its own, by how far off the light is; the live things' after them)
 		_tones = _colours(sh[0]["rows"].slice(0, 4) + [live_row])
