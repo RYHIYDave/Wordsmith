@@ -359,8 +359,8 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 			if t1 < float(act["aim_to"]):
 				_turn(m, hero, dt, 6.0)
 			for k in 2:
-				# (both heard at the first after a great move; then the first alone: he is not to rattle)
-				if crossed(t0, t1, float(RAP["taps"][k])) and (k == 0 or _raps <= 1):
+				# (tap, tap, at his first two; then once, and from the third in a row on not at all: he is not to rattle)
+				if crossed(t0, t1, float(RAP["taps"][k])) and (_raps <= 2 if k == 0 else int(tally["rap"][0]) <= 2):
 					Hall.snd(m, "tap")
 			# (whoever hugs him: he goes back a step on to his one leg, as he must to bring it down)
 			# (and keeps the hero at the needle's length till he lets it fall: to be under it is to run in at the last moment, not to stand there)

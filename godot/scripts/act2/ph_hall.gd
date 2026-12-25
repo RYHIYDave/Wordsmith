@@ -63,6 +63,7 @@ var _cracks: Array = []
 var _splinters: Array = []
 var _feathers: Array = []
 var _leeches: Array = []
+var _latched := -9.0
 var _runners: Array = []
 var _puddles: Array = []
 var _beam := {}
@@ -394,7 +395,7 @@ func _lamp_goes(dt: float) -> void:
 	lamp.works = work
 	lamp.position = lamp.position.move_toward(to(at), dt * 60.0 * quick)
 	# (however far below him on the screen the hero draws it: it hangs over what he says, never before it)
-	lamp.up = move_toward(lamp.up, maxf(_high, lamp.position.y - m.position.y + 205.0), dt * 190.0)
+	lamp.up = move_toward(lamp.up, maxf(_high, lamp.position.y - m.position.y + 235.0), dt * 320.0)
 
 
 func darken() -> void:
@@ -689,7 +690,10 @@ func _step_leech(q: Dictionary, dt: float) -> bool:
 			if d.length() < 0.42 and h.alive and h._invuln <= 0.0 and not carried:
 				q["do"] = "drink"
 				q["t"] = 0.0
-				snd(m, "latch")
+				# (of one throw the first is heard)
+				if _t - _latched > 3.0:
+					snd(m, "latch")
+				_latched = _t
 				rules._count("leeches", true)
 			elif float(q["t"]) > 6.5 or not h.alive:
 				return false
@@ -837,6 +841,11 @@ func _process(dt: float) -> void:
 	# (his entrance draws him at his own size over himself: a tenth taller only once it lets go of him)
 	m.look = 1.0 if m.get("cine") != null else Fight.BIG
 	_lamp_hung()
+	# (what he says stands before his lamp, whatever way the two go: drawn on a slip of its own over it, not with his figure under it)
+	if not m.dead and m.get("cine") == null and m._said_t > 0.0:
+		m.say_over = true
+		if m._say_node != null:
+			m._say_node.z_index = 52
 	dark = move_toward(dark, _dark_to, dt / (0.9 if _dark_to > dark else 0.6))
 	_dark_seen()
 	_lamp_goes(dt)

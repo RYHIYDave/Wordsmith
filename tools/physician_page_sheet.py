@@ -1,6 +1,6 @@
 # HIS PAGE BESIDE THE GAME (docs/audit/2026-12-25/physician-page): python3 tools/physician_page_sheet.py <page dir> <before dir> <now dir> <out dir>
 #   the pictures of check_physician_fight.gd --what=page (before: the same staging run on the commit he was before; page: the panels cut out of his drawn page)
-#   <out>/NN_<moment>.jpg: page | before | now, each at the phone's own size, one under the other; sheet.jpg: all of them; grey.jpg: the same four times smaller, grey; signs.jpg
+#   <out>/NN_<moment>.jpg: page | before | now, each at the phone's own size, one under the other; sheet.jpg: all of them; grey.jpg: the same four times smaller, grey (his signs: tools/physician_signs_sheet.py)
 import sys, os
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -29,11 +29,6 @@ def sheet(k, grey, name):
             q = im.resize((w, h), Image.LANCZOS); q = q.convert('L').convert('RGB') if grey else q; o.paste(q, (6 + i * (w + 6), 24 + j * (h + 6)))
     o.save(f'{OUT}/{name}', quality=90)
 sheet(0.5, False, 'sheet.jpg'); sheet(0.25, True, 'grey.jpg')
-S = [n for n in ('sign_rap', 'sign_lens', 'red_fills', 'sign_club', 'sign_dart', 'leeches_fly', 'sign_bed', 'op_up') if os.path.exists(f'{NEW}/{n}.png')]
-o = Image.new('RGB', (2 * (W + 6) + 6, ((len(S) + 1) // 2) * (H + 28) + 6), (20, 18, 28)); d = ImageDraw.Draw(o)
-T = {'sign_rap': 'THE RAP', 'sign_lens': 'THE LENS: ITS LIGHT IS THE SIGN', 'red_fills': 'THE NEEDLE: THE WHOLE FLOOR SAYS WHICH', 'sign_club': 'THE RED ARM', 'sign_dart': 'ON ALL FOURS: THE LANE', 'leeches_fly': 'LEECHES: WHERE THEY COME DOWN', 'sign_bed': 'THE BED: ITS LANE', 'op_up': 'THE OPERATION'}
-for i, n in enumerate(S): x, y = 6 + i % 2 * (W + 6), 6 + i // 2 * (H + 28); d.text((x + 2, y), T[n], font=F(16), fill=(240, 230, 200)); o.paste(shot(NEW, n), (x, y + 22))
-o.save(f'{OUT}/signs.jpg', quality=88)
 def num(im): g = np.asarray(im.convert('L')).astype(float); return f'{np.median(g):.0f} / {np.percentile(g, 90):.0f} / {100 * (g < 40).mean():.0f} %'
 print('| moment | page | before | now |\n|---|---|---|---|')
 for (n, p, _), (_, (a, b, c)) in zip(M, rows):

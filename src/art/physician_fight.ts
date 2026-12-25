@@ -14,7 +14,7 @@ import { stage } from './skin';
 import type { PaintView } from './skin';
 import { TILE3 } from './new_mobs3';
 import { add, cross, lerp3, mul, norm, sub } from './skeleton';
-import type { Bones, V3 } from './skeleton';
+import type { Bones, Skeleton, V3 } from './skeleton';
 
 const at3 = (c: V3, x: V3, a: number, y?: V3, b = 0, z?: V3, d = 0): V3 => { let p = add(c, mul(x, a)); if (y) p = add(p, mul(y, b)); if (z) p = add(p, mul(z, d)); return p; };
 export const JUICE = {
@@ -173,7 +173,7 @@ const STEEL_IN: Partial<Pose> = {
   ...STEEL_UP, px: 8, pz: -16, yaw: 14, pitch: 32, bend: 30, twist: 30, nz: 5, fu: -10, rhx: 2, rhy: -14, rhz: 22, ro: 1, ru: 0.7, rb: 0.2, ca: -14, ce: 128, lhx: 30, lhy: 12, lhz: -9, lo: 0.7, lu: 0, lb: 0,
 };
 /** The long knife in his left hand: up when that is up, down into the bed when it is down. */
-function knife(b: Solid7, s: Bones, p: Pose, L = 37): void {
+function knife(b: Solid7, s: Skeleton, p: Pose, L = 37): void {
   const u = Math.max(0, Math.min(1, (p.lhz + 10) / 44)), a = ((-58 + 146 * u) * Math.PI) / 180, w = norm([Math.cos(a), 0.1, Math.sin(a)]), o = sq([Math.sin(a), 0, -Math.cos(a)], w), n = cross(w, o), c = s.handL;
   const steel = b.stuff({ ramp: STEEL, gain: 1.7, lift: 0.22, least: 2, gloss: 0.8, shine: 1, bold: 2.4 }), brass = b.stuff({ ramp: BRASS, gain: 1.7, lift: 0.04, gloss: 0.9, shine: 1, bold: 1.5 });
   const P = (h: number, x: number, t = 0): V3 => add(add(add(c, mul(w, h)), mul(o, x)), mul(n, t));
