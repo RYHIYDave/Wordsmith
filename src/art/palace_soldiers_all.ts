@@ -9,6 +9,8 @@ import { add, mul, norm } from './skeleton';
 import type { V3 } from './skeleton';
 import { AT_REST } from './hushed_head';
 import type { Px } from '../engine/px';
+import { XBOW_CLIPS, xbowFrame } from './xbow_picked';
+import { onCityCanvas } from './city_picked';
 
 export interface SolPic { px: Px; C: Canvas; eyes: readonly (readonly [number, number])[]; fires: readonly (readonly [number, number])[]; dead: boolean }
 /** WHICH FRAMES SHOW THE SHEET A BLADE SWEEPS: the frame, whose hand, over how many frames back. */
@@ -31,6 +33,12 @@ const draw = (who: Soldier, side: number, q: SolPose, sweep: ReturnType<typeof s
   return { px: d.px, C: canvasOfSoldier(who), eyes: d.eyes, fires: d.fires, dead: q.dead > 0.5 };
 };
 export { SOLDIERS };
+/** THE CROSSBOWMAN AS HE WAS PICKED (xbow_picked.ts), on a canvas of the set's size; his sides in the set's order are the same four. */
+export const isPickedSoldier = (who: string): boolean => who === 'bowman';
+const pickedBow = (list: string, f: number, side: number): SolPic => {
+  const C = canvasOfSoldier('bowman'), p = xbowFrame(list, f, side), c = XBOW_CLIPS[list];
+  return { px: onCityCanvas(p, C.w, C.h, C.ax, C.ay), C, eyes: (p.eyes ?? []).map(([x, y]) => [x + C.ax, y + C.ay] as const), fires: [], dead: c.of === 'dying' && c.at(f) > 1.0 };
+};
 export const restDraw = (who: Soldier, side: number): SolPic => draw(who, side, { ...restOfSoldier(who), ...(who === 'footman' || isGuard(who) ? AT_REST : {}) });
-export const listsOf = (who: Soldier): Record<string, CityClip<SolPose>> => soldierLists(who);
-export const drawList = (who: Soldier, list: string, f: number, side: number): SolPic => draw(who, side, soldierPose(who, list, f), sweepOf(who, list, f));
+export const listsOf = (who: Soldier): Record<string, CityClip<SolPose>> => (isPickedSoldier(who) ? (XBOW_CLIPS as unknown as Record<string, CityClip<SolPose>>) : soldierLists(who));
+export const drawList = (who: Soldier, list: string, f: number, side: number): SolPic => isPickedSoldier(who) ? pickedBow(list, f, side) : draw(who, side, soldierPose(who, list, f), sweepOf(who, list, f));

@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
-import { TWO_ALL, YAWS, drawTwo, listsOfTwo } from '../src/art/city_two_small';
+import { TWO_ALL, YAWS, drawTwo, isPicked, listsOfTwo } from '../src/art/city_two_small';
 import { CT, TWO_COLOURS } from '../src/art/city_two';
 import type { Two } from '../src/art/city_two';
 import { HOUND_COLOURS, HT } from '../src/art/hound_picked';
@@ -19,7 +19,7 @@ import { encodePng } from './png.mjs';
 const who = process.argv[2];
 const dir = path.resolve('godot/assets/city_two');
 fs.mkdirSync(dir, { recursive: true });
-const swapsOf = (w: string): readonly Record<string, string>[] => (w === 'hound' ? HOUND_COLOURS : w === 'orderly' ? [{ canvas: 'canvas' }] : TWO_COLOURS[w as Two]) as readonly Record<string, string>[];
+const swapsOf = (w: string): readonly Record<string, string>[] => (w === 'hound' ? HOUND_COLOURS : isPicked(w) ? [{ [w === 'orderly' ? 'canvas' : 'lacquer']: w === 'orderly' ? 'canvas' : 'lacquer' }] : TWO_COLOURS[w as Two]) as readonly Record<string, string>[];
 if (who === 'lists') {
   const o: Record<string, object> = {};
   for (const w of TWO_ALL) o[`city2_${w}`] = { sides: 4, colours: swapsOf(w).length, lists: Object.entries(listsOfTwo(w)).map(([name, c]) => ({ name, fps: c.fps })) };
@@ -104,7 +104,7 @@ const file = `city2_${who}`;
 for (const f of fs.readdirSync(dir)) if (new RegExp(`^${file}-.*\\.png$`).test(f)) fs.rmSync(path.join(dir, f));
 // (what stuff each colour is a tone of, so that it can be another stuff's, or a tone darker and colder as one lies dead)
 const from = new Map<number, readonly [string, number]>();
-const RAMPS: Record<string, readonly string[]> = who === 'hound' ? { ...CT, ...HT } : who === 'orderly' ? CITY_RAMPS : CT;
+const RAMPS: Record<string, readonly string[]> = who === 'hound' ? { ...CT, ...HT } : isPicked(who) ? CITY_RAMPS : CT;
 const swaps = swapsOf(who);
 const first = [...new Set([...swaps.flatMap((s) => Object.keys(s)), ...Object.keys(RAMPS)])];
 for (const n of first) RAMPS[n].forEach((c, i) => { const w = word3(rgb(c)); if (!from.has(w)) from.set(w, [n, i]); });

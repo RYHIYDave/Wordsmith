@@ -10,10 +10,12 @@ const SHOWN := {
 	"golem": [["idle", 0.0, Vector2(1, 0)], ["idle", 0.8, Vector2(0, -1)], ["walk", 0.2, Vector2(0, 1)], ["attack", 0.5, Vector2(1, 0)], ["attack", 0.6, Vector2(1, 0)]],
 	"firepot": [["idle", 0.3, Vector2(1, 0)], ["idle", 0.3, Vector2(0, -1)], ["walk", 0.25, Vector2(0, 1)], ["idle", 1.1, Vector2(-1, 0)], ["attack", 0.9, Vector2(1, 0)], ["attack", 1.0, Vector2(0, 1)]],
 	"orderly": [["idle", 0.0, Vector2(1, 0)], ["idle", 0.0, Vector2(0, -1)], ["walk", 0.25, Vector2(0, 1)], ["idle", 0.8, Vector2(-1, 0)], ["attack", 0.7, Vector2(1, 0)], ["attack", 0.867, Vector2(0, 1)]],
+	"bookwarden": [["idle", 0.0, Vector2(1, 0)], ["idle", 0.0, Vector2(0, -1)], ["walk", 0.25, Vector2(0, 1)], ["idle", 0.8, Vector2(-1, 0)], ["attack", 0.5, Vector2(1, 0)], ["attack", 0.867, Vector2(0, 1)]],
+	"xbow": [["idle", 0.0, Vector2(1, 0)], ["idle", 0.0, Vector2(0, -1)], ["walk", 0.15, Vector2(0, 1)], ["idle", 0.8, Vector2(-1, 0)], ["attack", 1.1, Vector2(1, 0)], ["attack", 1.1, Vector2(0, 1)]],
 	"minifm": [["idle", 0.3, Vector2(1, 0)], ["idle", 1.6, Vector2(0, -1)], ["walk", 0.25, Vector2(0, 1)], ["raise", 1.1, Vector2(1, 0)], ["attack", 0.6, Vector2(1, 0)], ["attack", 0.9, Vector2(0, 1)]],
 }
 ## The switch each kind's new pictures stand behind, where it is not the prison's dead's.
-const SWITCH := {"orderly": ["res://scripts/city_two.gd", "CITY_TWO_ANEW"], "firepot": ["res://scripts/small_trolls.gd", "SMALL_TROLLS_ANEW"], "minifm": ["res://scripts/fleshmancer_anew.gd", "FLESH_ANEW"]}
+const SWITCH := {"xbow": ["res://scripts/palace_guards.gd", "PALACE_GUARDS_ANEW"], "bookwarden": ["res://scripts/city_two.gd", "CITY_TWO_ANEW"], "orderly": ["res://scripts/city_two.gd", "CITY_TWO_ANEW"], "firepot": ["res://scripts/small_trolls.gd", "SMALL_TROLLS_ANEW"], "minifm": ["res://scripts/fleshmancer_anew.gd", "FLESH_ANEW"]}
 ## Where they stand about him, one of them much bigger than another.
 const AT_OF := {"golem": [Vector2(-2.6, 1.2), Vector2(-0.4, -3.2), Vector2(-0.6, 3.9), Vector2(3.6, 1.2), Vector2(3.9, -2.6)]}
 const AT := [Vector2(-3.4, 2.4), Vector2(-1.7, 0.7), Vector2(-4.6, 0.2), Vector2(-2.9, -1.5), Vector2(3.4, 3.0), Vector2(3.1, -1.1), Vector2(-0.4, 3.9)]
@@ -35,7 +37,7 @@ func _show_it(f: int, at: Vector2, _tag: String) -> void:
 	var C = load("res://scripts/check_dead2.gd").new()
 	C.M = _m
 	C.h = _h
-	for fl in ["floor1v4", "floor3v4", "floor4v4", "floor1", "floor1v2", "floor3", "floor4v3", "floor6v3", "floor14", "floor15"]:
+	for fl in ["floor1v4", "floor3v4", "floor4v4", "floor1", "floor1v2", "floor3", "floor4v3", "floor6v3", "floor14", "floor15", "floor19"]:
 		# (the old floors are not in every copy)
 		var said = JSON.parse_string(FileAccess.get_file_as_string("res://assets/%s/monsters.json" % fl)) if FileAccess.file_exists("res://assets/%s/monsters.json" % fl) else null
 		if said is Dictionary:
@@ -50,7 +52,7 @@ func _show_it(f: int, at: Vector2, _tag: String) -> void:
 	if _m._arg("film") != "":
 		await _film_of(C, kind, f)
 		return
-	if kind == "minifm" and f == 5:
+	if (kind == "minifm" and f == 5) or kind in ["bookwarden", "xbow"]:
 		_h.world = C._wide()
 		_h._place()
 	for on in [false, true]:
@@ -98,6 +100,12 @@ func _film_of(C, kind: String, f: int) -> void:
 		return
 	if kind == "orderly":
 		await _orderly_film(C, f)
+		return
+	if kind == "bookwarden":
+		await _warden_film(C, f)
+		return
+	if kind == "xbow":
+		await _xbow_film(C, f)
 		return
 	Dead2.DEAD_ANEW = true
 	var F = load("res://scripts/check_dead2_film.gd").new()
@@ -359,6 +367,170 @@ func _orderly_film(C, f: int) -> void:
 	F._stop()
 	_switch("orderly", false)
 	print("PICKED FILM DONE orderly, floor %d, %.1f s, he fell at %.1f" % [f, t, fell])
+
+
+## THE BOOKWARDEN'S FILM, on the widest open floor of his hall: he stands whole and near; the marble head goes round over him and comes down where the hero stood; he drags the broken
+## marble up and flings it, the hero runs across the stream; then he is struck down, the chain parts, the head rolls away. The screen bare.
+func _warden_film(C, f: int) -> void:
+	_switch("bookwarden", true)
+	var F = load("res://scripts/check_dead2_film.gd").new()
+	F.C = C
+	F.M = _m
+	F.h = _h
+	F.dir = _dir
+	F.no_ring = true
+	# (a little on, clear of what stands about there)
+	_h.world = _m._free_near(C._wide() + Vector2(1.7, -1.5))
+	_h._place()
+	F.home = _h.world
+	_h.unhurt = false
+	_h.max_life = 4000.0
+	_h.life = 4000.0
+	F._fresh()
+	await F._for(9.0)
+	F._fresh()
+	_bare()
+	var a = F._one("bookwarden", _m._free_near(_h.world + Vector2(-2.3, 0.3)) - _h.world, 200.0, 611)
+	a.set_meta("row_out", true)
+	a.held_in = true
+	a._cd = 99.0
+	await F._for(2.6)
+	F._mark("floor%d" % f)
+	var iso := preload("res://scripts/iso.gd")
+	var t := 0.0
+	var fell := -1.0
+	var did := 0
+	while t < 13.0 and (fell < 0.0 or t < fell + 2.7):
+		await F._for(1.0 / 30.0)
+		t += 1.0 / 30.0
+		F._stop()
+		# (nothing dropped over what is shown)
+		for d in _m.loot._drops:
+			if is_instance_valid(d["node"]):
+				d["node"].queue_free()
+		_m.loot._drops.clear()
+		if fell >= 0.0:
+			# (off to one side, so that he lies seen)
+			if t < fell + 0.6:
+				F._go(Vector2(0.75, -0.65))
+			continue
+		if a.dead:
+			fell = t
+			continue
+		var acting: bool = a.h2.act != null
+		var which: int = int(a.h2.act["i"]) if acting else -1
+		var since: float = float(a.h2.act["t"]) if acting else 0.0
+		var to: Vector2 = a.world - _h.world
+		var side := Vector2(-to.y, to.x).normalized()
+		if did < 2:
+			a.life = a.max_life
+		if did == 0 and t > 1.0:
+			did = 1
+			a.held_in = false
+			a.h2.start_act(a, a.h2.acts(), 0, _h)
+		elif did == 1:
+			if which == 0 and since > 0.45 and since < 1.15:
+				var off := -to.normalized() * 0.9 + side * 0.5
+				F._go(iso.to_screen(off.x, off.y).normalized())
+			elif which == 0 and since > 1.75:
+				# (his weapon hauled back: the marble next)
+				did = 2
+				a.h2._end(a, a.h2.acts()[0], _h)
+				a.h2.start_act(a, a.h2.acts(), 1, _h)
+		elif did == 2:
+			if which == 1 and since > 0.95 and since < 2.1:
+				F._go(iso.to_screen(side.x, side.y).normalized())
+			elif which != 1 or since > 2.25:
+				did = 3
+		elif did == 3:
+			a._cd = 9.0
+			if to.length() > 1.4:
+				F._go(iso.to_screen(to.x, to.y).normalized())
+			else:
+				a.life = minf(a.life, 4.0)
+				_h._turn(to.normalized())
+				_h.auto_attack = true
+	F._mark("end")
+	F._stop()
+	_switch("bookwarden", false)
+	print("PICKED FILM DONE bookwarden, floor %d, %.1f s, he fell at %.1f" % [f, t, fell])
+
+
+## THE CROSSBOWMAN'S FILM, in the hall's own light, clear of its near wall: he stands whole behind his shield, his bow on his shoulder; two turns of the crank, the red line, the bolt
+## down the lane the hero has just left; then the reload, and in the middle of it the hero is at him, and he falls. The screen bare; cut close (picked_film.sh CLOSE).
+func _xbow_film(C, f: int) -> void:
+	_switch("xbow", true)
+	# (no ring round the one aimed at, no sign over the songbird)
+	_m._touch.mode = "tap"
+	load("res://scripts/act3/quest1620.gd").signs_off = true
+	var F = load("res://scripts/check_dead2_film.gd").new()
+	F.C = C
+	F.M = _m
+	F.h = _h
+	F.dir = _dir
+	F.no_ring = true
+	_h.world = _m._free_near(C._wide() + Vector2(5.4, -5.0))
+	_h._place()
+	F.home = _h.world
+	_h.unhurt = false
+	_h.max_life = 4000.0
+	_h.life = 4000.0
+	F._fresh()
+	await F._for(9.0)
+	F._fresh()
+	_bare()
+	var a = F._one("xbow", _m._free_near(_h.world + Vector2(-3.8, -0.1)) - _h.world, 200.0, 621)
+	a.set_meta("row_out", true)
+	a.held_in = true
+	a._cd = 99.0
+	await F._for(2.6)
+	F._mark("floor%d" % f)
+	var iso := preload("res://scripts/iso.gd")
+	var t := 0.0
+	var fell := -1.0
+	var did := 0
+	while t < 13.0 and (fell < 0.0 or t < fell + 2.7):
+		await F._for(1.0 / 30.0)
+		t += 1.0 / 30.0
+		F._stop()
+		for d in _m.loot._drops:
+			if is_instance_valid(d["node"]):
+				d["node"].queue_free()
+		_m.loot._drops.clear()
+		if fell >= 0.0:
+			if t < fell + 0.45:
+				F._go(Vector2(1.0, 0.1))
+			continue
+		if a.dead:
+			fell = t
+			continue
+		var acting: bool = a.h2.act != null
+		var which: int = int(a.h2.act["i"]) if acting else -1
+		var since: float = float(a.h2.act["t"]) if acting else 0.0
+		a._cd = 99.0
+		if did == 0 and t > 1.5:
+			did = 1
+			a.held_in = false
+			a.h2.start_act(a, a.h2.acts(), 0, _h)
+		elif did == 1:
+			# (out of the lane once the line is held)
+			if which == 0 and since > 0.95 and since < 1.4:
+				F._go(Vector2(0.5, -1.0))
+			elif which == 1 and since > 1.35:
+				did = 2
+		elif did == 2:
+			# (to the right of him on the picture, never before him)
+			var to: Vector2 = a.world + Vector2(0.85, -0.85) - _h.world
+			if to.length() > 0.3 and a.world.distance_to(_h.world) > 1.3:
+				F._go(iso.to_screen(to.x, to.y).normalized())
+			elif which != 1 or since > 1.9:
+				a.life = minf(a.life, 4.0)
+				_h._turn((a.world - _h.world).normalized())
+				_h.auto_attack = true
+	F._mark("end")
+	F._stop()
+	_switch("xbow", false)
+	print("PICKED FILM DONE xbow, floor %d, %.1f s, he fell at %.1f" % [f, t, fell])
 
 
 ## THE GOLEM'S FILM: floor 4, he comes in out of the light with two of the dead, hauls one up and hurls it at a hero who sees the mark and runs: it bursts beside him;

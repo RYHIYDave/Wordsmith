@@ -10,11 +10,14 @@ import { YAWS } from './city_small';
 import type { Drawn } from './city_small';
 import { AT_REST } from './hushed_head';
 import { ORDERLY_CLIPS, orderlyFrame } from './orderly_picked';
+import { WARDEN_CLIPS, wardenFrame } from './bookwarden_picked';
 import { onCityCanvas } from './city_picked';
 export { YAWS };
-/** THE ORDERLY AS HE WAS PICKED (orderly_picked.ts), on a canvas of the set's size. */
-const picked = (list: string, f: number, side: number): TwoDrawnOne => {
-  const C = TWO_CANVAS, p = orderlyFrame(list, f, side), c = ORDERLY_CLIPS[list];
+/** THOSE PAINTED AS THEY WERE PICKED (orderly_picked.ts, bookwarden_picked.ts), on a canvas of the set's size. */
+const PICKED = { orderly: { clips: ORDERLY_CLIPS, frame: orderlyFrame }, keeper: { clips: WARDEN_CLIPS, frame: wardenFrame } } as const;
+export const isPicked = (who: string): who is keyof typeof PICKED => who in PICKED;
+const picked = (who: keyof typeof PICKED, list: string, f: number, side: number): TwoDrawnOne => {
+  const C = TWO_CANVAS, p = PICKED[who].frame(list, f, side), c = PICKED[who].clips[list];
   return { px: onCityCanvas(p, C.w, C.h, C.ax, C.ay), C, eyes: (p.eyes ?? []).map(([x, y]) => [x + C.ax, y + C.ay]), dead: c.of === 'dying' && c.at(f) > 1.5, lamp: null };
 };
 export const TWO_ALL = ['hound', ...TWOS] as const;
@@ -29,9 +32,9 @@ export const restTwo = (who: string, side: number): TwoDrawnOne => {
   if (who === 'hound') { const r = paintHoundPicked(houndPickedLists.idle.pose(0), side); return { px: r.px, C: HOUND_CANVAS, eyes: r.eyes, dead: false, lamp: null }; }
   return draw(who as Two, side, { ...TREST[who as Two], ...(who === 'watchman' || who === 'sergeant' ? AT_REST : {}) });
 };
-export const listsOfTwo = (who: string): Record<string, CityClip<unknown>> => (who === 'hound' ? houndPickedLists : who === 'orderly' ? ORDERLY_CLIPS : twoLists(who as Two)) as Record<string, CityClip<unknown>>;
+export const listsOfTwo = (who: string): Record<string, CityClip<unknown>> => (who === 'hound' ? houndPickedLists : isPicked(who) ? PICKED[who].clips : twoLists(who as Two)) as Record<string, CityClip<unknown>>;
 export const drawTwo = (who: string, list: string, f: number, side: number): TwoDrawnOne => {
   if (who === 'hound') { const q: HoundMoment = houndPickedLists[list].pose(f), r = paintHoundPicked(q, side); return { px: r.px, C: HOUND_CANVAS, eyes: r.eyes, dead: !q.P.alive, lamp: null }; }
-  if (who === 'orderly') return picked(list, f, side);
+  if (isPicked(who)) return picked(who, list, f, side);
   return draw(who as Two, side, twoPose(who as Two, list, f), twoPath(who as Two, list, f));
 };
