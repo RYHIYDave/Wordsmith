@@ -16,7 +16,7 @@ import { dot, solve } from './skeleton';
 import type { Bones, V3 } from './skeleton';
 
 /** she comes up behind his image; her hand comes down on its shoulder; her line, and how long it may be */
-export const COMES = 2.05, HAND = 2.55, SAY = 2.6, SAY_LONG = 1.8;
+export const COMES = 2.05, HAND = 2.55, SAY = 2.6, SAY_LONG = 1.5;
 /** her face to us; her hand off him, round him, to the glass; the first of her through it */
 export const TURN = SAY + SAY_LONG - 0.15, ROUND = TURN + 0.5, FACE = ROUND + 0.8;
 /** the glass bursts; the great moment; she comes down; her fight's own stand */

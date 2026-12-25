@@ -300,43 +300,89 @@ func _go_out(dt: float) -> void:
 			m.set_shader_parameter("siz", L[1])
 
 
-## HER HALL WHILE SHE FIGHTS IN IT (her new fight only: act3/gqueen_fight.gd): as on its drawn page a step quieter than the gallery, and quieter again with each window
-## that goes out: only what lies in no light goes darker, so that the windows' light on the floor, her glasses and she stand out from it. Her end is seen in it; then it
-## is as it was. And as her train goes up to throw the sun she takes the light out of the hall: also the windows' light on the floor sinks, till she has thrown it.
-const QUIET := [0.86, 0.78, 0.70]
+## HER HALL WHILE SHE FIGHTS IN IT, and as she comes (her new fight only: act3/gqueen_fight.gd): the light of its drawn page (docs/audit/2026-12-23/gqueen-fight/). What lies in
+## no light is a step quieter than in the gallery, and quieter again with each window that goes out; THE WINDOWS' LIGHT ON THE FLOOR IS A DIM WARM CREAM, never the brightest thing
+## there: that is her face, and her train; and over each of its patches pale beams of it stand in the air (`_draw_beams`). As her train goes up to throw the sun she takes the
+## light out of the hall, till she has thrown it. Her end is seen in it; then it is as it was.
+const QUIET := [0.86, 0.80, 0.74]
+const CREAM := Color(0.82, 0.785, 0.735)
 var _quiet := 1.0
 var _lit_k := 1.0
+var _cream := 0.0
 var _day: Image
 var _over := 0.0
+var _beams: Node2D
 func _quieter(dt: float) -> void:
 	if not load("res://scripts/act3/gqueen_fight.gd").GQUEEN_FIGHT or monsters == null or not (_tones is ImageTexture):
 		return
 	var want := 1.0
 	var lit := 1.0
+	var cream := 0.0
 	for m in monsters.list:
-		if is_instance_valid(m) and m.boss and m.kind == "gqueen" and m.world.distance_squared_to(hero.world) < 400.0:
+		if is_instance_valid(m) and m.boss and m.kind == "gqueen" and m.world.distance_squared_to(hero.world) < 500.0:
 			if m.dead:
 				_over += dt
-			if not m.dead and m.state != "sleep" or m.dead and _over < 9.0:
+			if not m.dead or _over < 9.0:
 				want = QUIET[2 if m.dead else QN.phase_of(m)]
+				cream = 1.0
 				if m.dead:
-					lit = 0.8
+					lit = 0.85
 				elif m.h2 != null and m.h2.has_method("_id") and m.h2._id() == "gqueen:sail":
-					want = 0.72
-					lit = 0.68
-	if absf(_quiet - want) < 0.001 and absf(_lit_k - lit) < 0.001:
+					want = 0.70
+					lit = 0.72
+	if _beams == null and cream > 0.0:
+		_beams = Node2D.new()
+		_beams.draw.connect(_draw_beams)
+		_cast.get_parent().add_child(_beams)
+		_beams.get_parent().move_child(_beams, _cast.get_index())
+	if absf(_quiet - want) < 0.001 and absf(_lit_k - lit) < 0.001 and absf(_cream - cream) < 0.001 and not _panes.any(func(q): return q["k"] > 0.0 and q["k"] < 1.0):
 		return
 	_quiet = move_toward(_quiet, want, dt * (0.25 if lit == 1.0 and _lit_k == 1.0 else 0.6))
 	_lit_k = move_toward(_lit_k, lit, dt * 0.7)
+	_cream = move_toward(_cream, cream, dt * 1.2)
+	if _beams != null:
+		_beams.queue_redraw()
 	if _day == null:
 		_day = (_tones as ImageTexture).get_image()
+		# (what lies out there in the snow keeps its own light)
+		var its := ImageTexture.create_from_image(_day)
+		for n in _deep:
+			if n.material is ShaderMaterial:
+				n.material.set_shader_parameter("tones", its)
 	var i: Image = _day.duplicate()
+	var warm := Color.WHITE.lerp(CREAM, _cream) * _lit_k
+	var pane: int = int(head["more"]["rows"]["pane"])
 	for x in range(1, i.get_width()):
+		if x >= pane and x < pane + 9:
+			continue
 		# (of each stuff's nine tones the first five are those out of the light)
-		var k := _quiet if (x - 1) % 9 < 5 else _lit_k
 		var c: Color = i.get_pixel(x, 0)
-		i.set_pixel(x, 0, Color(c.r * k, c.g * k, c.b * lerpf(1.0, k, 0.85)))
+		i.set_pixel(x, 0, Color(c.r * _quiet, c.g * _quiet, c.b * lerpf(1.0, _quiet, 0.85)) if (x - 1) % 9 < 5 else Color(c.r * warm.r, c.g * warm.g, c.b * warm.b))
 	(_tones as ImageTexture).update(i)
+
+
+## Four pale beams over each patch of a window that is not out, slanting up from it, each a pane's breadth: brighter at their foot, in three hard steps.
+func _draw_beams() -> void:
+	for q in _panes:
+		if int(q["who"]) < 1000:
+			continue
+		var a: float = (1.0 - float(q["k"])) * _cream * lerpf(0.6, 1.0, clampf((_lit_k - 0.7) / 0.3, 0.0, 1.0))
+		if a <= 0.02:
+			continue
+		var n: Array = q["q"]
+		var mid: Vector2 = q["mid"]
+		var wide := float(n[4])
+		for i in 3:
+			var u := (i / 3.0 - 0.42) * wide
+			var foot := mid + Vector2(u, 0) + Vector2(AX, AY) * float(n[5]) * (0.10 * (i - 1.0))
+			var f0 := Iso.to_screen(foot.x, foot.y)
+			var f1 := Iso.to_screen(foot.x + wide * 0.17, foot.y)
+			var up := Vector2(0.40, -1.0)
+			var was := 0.0
+			for step_ in [[52.0, 0.17], [112.0, 0.12], [176.0, 0.08], [232.0, 0.04]]:
+				var to: float = step_[0]
+				_beams.draw_colored_polygon(PackedVector2Array([f0 + up * was, f1 + up * was, f1 + up * to, f0 + up * to]), Color(1.0, 0.965, 0.84, float(step_[1]) * a))
+				was = to
 
 
 ## The patch of light `who` (a mirror's number; 1000 to 1002 the hall's) goes out.

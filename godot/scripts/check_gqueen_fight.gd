@@ -149,11 +149,11 @@ func _moves() -> void:
 				await _act(6, func(_t): return _find())
 				await _for(0.5)
 			"sail":
-				await _act(9)
+				await _act(12)
 				await _for(0.6)
 			"sent":
 				h.world = boss.world + right * 2.4
-				await _act(9, func(t): return _send() if t > 1.1 else Vector2.ZERO)
+				await _act(12, func(t): return _send() if t > 2.4 else Vector2.ZERO)
 				await _for(0.6)
 			"die":
 				boss.hurt(1e9)
@@ -344,7 +344,14 @@ func _stills() -> void:
 			"aim":
 				await _at_act(6, {}, 0.0, {7.13: "s_ring"})
 			"m7":
-				await _at_act(9, {1.1: "s_sun", 1.72: "m7a", 2.75: "m7"})
+				await _at_act(12, {}, 0.0, {0.5: "m7p"})
+				var S := {1.1: "s_sun", 2.75: "m7"}
+				while boss.h2.act != null and not S.is_empty():
+					await _bare_frame()
+					for k in S.keys():
+						if boss.h2._id() == "gqueen:sail" and float(boss.h2.act["t"]) >= k:
+							await _keep(S[k])
+							S.erase(k)
 			"lash":
 				h.world = boss.world + right * 1.9
 				await _at_act(11, {0.28: "s_lash", 0.7: "m9"})
@@ -388,6 +395,17 @@ func _keep(name: String) -> void:
 	await RenderingServer.frame_post_draw
 	var im: Image = M.get_viewport().get_texture().get_image()
 	im.save_png("%s/%s.png" % [dir, name])
+	if name.begins_with("s_"):
+		# (and once more with nobody in it: is something going on in the room, or has somebody drawn a shape?)
+		var all: Array = [h] + M._monsters.list + (M._monsters.perils.list.map(func(p): return p.get("node")).filter(func(n): return n is Sprite2D and is_instance_valid(n)))
+		all = all.filter(func(n): return is_instance_valid(n) and n.visible)
+		for n in all:
+			n.visible = false
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		M.get_viewport().get_texture().get_image().save_png("%s/bare_%s.png" % [dir, name.trim_prefix("s_")])
+		for n in all:
+			n.visible = true
 	var X: Transform2D = M.get_viewport().get_canvas_transform()
 	print("GQSTILL %s her %s him %s" % [name, X * Iso.to_screen(boss.world.x, boss.world.y), X * Iso.to_screen(h.world.x, h.world.y)])
 
@@ -617,7 +635,7 @@ func _hot(p: Vector2, soon: float) -> bool:
 						return true
 			"gqueen:f_sun":
 				if float(q["left"]) < 0.0 and float(q["t"]) > 1.7 - soon and not q.has("back"):
-					for i in 4:
+					for i in q["way"].size() - 1:
 						if FT._near(p, q["way"][i], q["way"][i + 1]) < 0.75:
 							return true
 	if boss.h2.act == null or not boss.h2._id() in ["gqueen:rake", "gqueen:lash"]:

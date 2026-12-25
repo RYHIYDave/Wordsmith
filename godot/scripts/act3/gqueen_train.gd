@@ -210,7 +210,7 @@ void fragment() {
 	k += 0.14 * (sn(q / vec2(13.0, 6.0)) - 0.5) + 0.08 * (sn(q / vec2(5.0, 2.0) + 7.0) - 0.5);
 	float n = floor(clamp(k, 0.0, 0.999) * 4.0);
 	if (n < 1.0) discard;
-	COLOR = vec4(vec3(0.24, 0.26, 0.32) * n * 0.25, 1.0);
+	COLOR = vec4(vec3(0.27, 0.27, 0.29) * n * 0.25, 1.0);
 }
 """
 	return s

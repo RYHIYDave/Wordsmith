@@ -11,7 +11,7 @@
 ##   gqueen:f_splinters  the glass of one that was not hers, flying at him who broke it.
 ##   gqueen:f_sun      three glasses, the dust that shines along the light's way, and the light, leg by leg.
 ##   gqueen:f_end      her last glass, that cracks as she does.
-## WHERE EACH WILL STRIKE is told by one sign, the floor gone to mirror: act3/gqueen_signs.gd.
+## WHERE EACH WILL STRIKE: something goes on in the room there before it does, never a shape drawn on the floor: act3/gqueen_signs.gd.
 ## Every standing glass (also those of her hall, `stand_hall`): act3/gqueen_things.gd.
 extends RefCounted
 
@@ -30,12 +30,11 @@ const MELT := 0.7
 const BITE := {"every": 0.7, "half": 0.7}
 const Things := preload("res://scripts/act3/gqueen_things.gd")
 const Sign := preload("res://scripts/act3/gqueen_signs.gd")
-const PAWN := {"life": 3, "hop": 0.34, "high": 30.0, "idle": 0.35, "lean": 0.55, "fall": 0.17, "r": 1.0, "steps": 7, "most": 17.0, "gap": 0.45}
+const PAWN := {"life": 3, "hop": 0.34, "high": 30.0, "idle": 0.35, "lean": 0.55, "fall": 0.17, "r": 0.78, "steps": 7, "most": 17.0, "gap": 0.45}
 const SECOND := {"rise": 0.55, "hit": 1.29, "long": 1.85, "reach": 2.3}
 ## (the owner of her ring: “It’s good.  But let’s spread it into a big circle maybe 1/2 the arena in diameter and give each mirror a HP bar”: nine tiles across, as he then saw it)
 const RING := {"r": 4.5, "n": 6, "rise": 0.4, "long": 6.4, "shake": 1.3, "aim": 0.55, "life": 2, "hit": 0.8, "wrong": 0.5, "flies": 0.3}
-## (`r`: how far round him its glasses stand, tiles: the page's)
-const SUN := {"r": 4.1, "rise": 0.45, "from": 0.45, "throws": 1.75, "leg": 0.25, "over": 3.4, "half": 0.5, "every": 1.2, "hit": 0.3, "gone": 0.5}
+const SUN := {"rise": 0.45, "from": 0.45, "throws": 1.75, "leg": 0.25, "over": 3.4, "half": 0.5, "every": 1.2, "hit": 0.3, "gone": 0.5}
 const END := {"crack": 1.3, "parts": 3.42}
 const GOLD: Array[Color] = [Color("#46283c"), Color("#966046"), Color("#ecb254"), Color("#ffe8a0"), Color("#fffffa")]
 
@@ -189,18 +188,12 @@ static func _ice(P, p: Dictionary) -> void:
 		n.add_child(sp)
 		p["spikes"] = sp
 	sp.queue_redraw()
-	# (whoever a frozen square touches is struck: her sign is as wide as that, half a tile past the middle of him who stands beside it)
-	var L: Array = p["line"]
-	if L.size() < 2:
-		return
-	if float(p["left"]) < 0.0 and not p.has("gone_at"):
-		var F: GDScript = _fx()
-		var t: float = p["t"]
-		var a := _mid(L[0])
-		var long: float = float(F.LN["go"]) - float(F.LN["turn"])
-		_sign(P, p, 0, "line").lay(a, _mid(L[-1]) - a, float(F.LN["half"]), t / (long * 0.8), (t - long * 0.62) / (long * 0.38))
-	else:
-		_signs_go(p)
+	# (the rime is pink where it grows as she is about to come, and gold at the very last)
+	var F: GDScript = _fx()
+	var due: float = float(F.LN["go"]) - float(F.LN["turn"])
+	var burn := clampf((float(p["t"]) / due - 0.45) / 0.55, 0.0, 1.0) if float(p["left"]) < 0.0 and not p.has("gone_at") else 0.0
+	(n.material as ShaderMaterial).set_shader_parameter("burn", burn)
+	sp.burn = burn
 
 
 ## Sign `i` of mark `p`, made when first wanted.
@@ -219,7 +212,8 @@ static func _signs_go(p: Dictionary) -> void:
 	p["signs"] = []
 
 
-## THE COMB: its sign till it is down (where she will be by then: it carries her on), and for a moment after it the way its teeth went.
+## THE COMB: shards come up before her, from her outward, over all it will strike (RK: 2.6 tiles and 0.7 of a turn's way to either side; close by nearly all round
+## her), where she will be by then, for it carries her on; and for a moment after it the way its teeth went.
 static func _rake(P, p: Dictionary) -> bool:
 	var F: GDScript = _fx()
 	var src = p.get("src")
@@ -228,9 +222,18 @@ static func _rake(P, p: Dictionary) -> bool:
 		p["last"] = t
 		if t < float(F.RK["hit"]):
 			var on: float = float(F.RK["lunge"]) * A1.smooth((float(F.RK["hit"]) - float(F.RK["go"])) / float(F.RK["over"]))
-			var from: Vector2 = src.h2.a1.get("from", src.world)
-			p["way"] = src.face
-			_sign(P, p, 0, "comb").lay(from + src.face * on, src.face * float(F.RK["reach"]), float(F.RK["half"]), (t - 0.05) / 0.5, (t - 0.5) / 0.22)
+			var n = _sign(P, p, 0, "comb")
+			if not p.has("way"):
+				p["way"] = src.face
+				var f: Vector2 = src.face
+				var far: float = float(F.RK["reach"]) + 0.12
+				var wide: float = float(F.RK["half"]) + 0.03
+				n.strew(far, func(q: Vector2) -> float:
+					var r := q.length()
+					if r > far or r < 0.3 or absf(f.angle_to(q)) > (wide if r > 1.15 else wide * 2.4):
+						return -1.0
+					return clampf((r - 0.3) / 2.4, 0.0, 1.0), floori(p["x"] * 7.0) + floori(p["y"] * 13.0))
+			n.rise(src.h2.a1.get("from", src.world) + (p["way"] as Vector2) * on, (t - 0.04) / 0.56, (t - 0.5) / 0.22)
 		else:
 			_signs_go(p)
 		return t < 1.05
@@ -238,6 +241,8 @@ static func _rake(P, p: Dictionary) -> bool:
 	return false
 
 
+## THE LASH: the shards come up the way her train will come, from her one side round behind her to the other. She goes nearer to him as she turns: they are where she will
+## stand by then.
 static func _lash_sign(P, p: Dictionary) -> void:
 	var F: GDScript = _fx()
 	var LS: Dictionary = F.LS
@@ -246,26 +251,37 @@ static func _lash_sign(P, p: Dictionary) -> void:
 	if is_instance_valid(src) and not src.dead and t < float(LS["stop"]):
 		p["x"] = src.world.x
 		p["y"] = src.world.y
-	if t < float(LS["go"]) + 0.12:
-		# (she goes nearer to him as she turns: her sign goes with her)
-		var back := -Vector2(p["fx"], p["fy"]).normalized()
-		_sign(P, p, 0, "lash").lay(Vector2(p["x"], p["y"]), back * (float(p["long"]) + 0.35), float(LS["a"]) + 4.0, (t - 0.02) / 0.42, (t - 0.36) / 0.2)
+	if t < float(LS["go"]) + 0.1:
+		var n = _sign(P, p, 0, "lash")
+		if not p.has("ends"):
+			p["ends"] = src.world + (src.h2.a1["him"] as Vector2) * float(src.h2.a1["gap"])
+			var back := -Vector2(p["fx"], p["fy"]).normalized()
+			var far: float = float(p["long"]) + 0.35
+			var a: float = float(LS["a"]) + 3.0
+			n.strew(far, func(q: Vector2) -> float:
+				var r := q.length()
+				var g := rad_to_deg(back.angle_to(q))
+				if r > far or r < 0.5 or absf(g) > a:
+					return -1.0
+				return clampf((a - g) / (2.0 * a), 0.0, 1.0), floori(p["x"] * 7.0) + floori(p["y"] * 13.0), 0.42)
+		n.rise(p["ends"], (t - 0.02) / 0.44, (t - 0.38) / 0.18)
 	else:
 		_signs_go(p)
 
 
 class Ice extends Node2D:
 	var p: Dictionary
-	static var _mat: ShaderMaterial
+	static var _code: Shader
 
 	func _init() -> void:
-		if _mat == null:
-			_mat = ShaderMaterial.new()
-			_mat.shader = Shader.new()
-			_mat.shader.code = """
+		if _code == null:
+			_code = Shader.new()
+			_code.code = """
 shader_type canvas_item;
 render_mode unshaded;
-// a square of her floor gone to ice: white rime at its edge, clear and streaked in its middle. UV: in it, -1 to 1 either way; COLOR: r how far, g which.
+// a square of her floor gone to ice: white rime at its edge, clear and streaked in its middle. UV: in it, -1 to 1 either way; COLOR: r how far, g which, b and a the way
+// it creeps, from the square before it to the one after. burn: the rime's own edge pink, then gold, as she is about to come.
+uniform float burn = 0.0;
 varying vec2 wp;
 float h(vec2 q) { return fract(sin(dot(q, vec2(12.9898, 78.233))) * 43758.5453); }
 float sn(vec2 q) { vec2 i = floor(q), f = fract(q); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
@@ -274,13 +290,21 @@ void fragment() {
 	vec2 q = floor(wp) + 0.5;
 	float u = max(abs(UV.x), abs(UV.y));
 	float rime = u + 0.24 * (sn(q / vec2(6.0, 3.0) + COLOR.g * 90.0) - 0.5);
-	if (rime <= 1.0 - COLOR.r * 1.06) discard;
+	vec2 w = COLOR.ba * 2.0 - 1.0;
+	float on = 0.5 + 0.5 * dot(UV, w) / max(abs(w.x) + abs(w.y), 0.01) + 0.34 * (sn(q / vec2(9.0, 4.0) + COLOR.g * 50.0) - 0.5);
+	float come = COLOR.r * 1.5 - on;
+	if (come <= 0.0 || rime <= 1.0 - COLOR.r * 1.4) discard;
 	float s = mod(floor((q.x + 2.0 * q.y) / 6.0), 4.0);
 	vec3 c = rime > 0.86 ? vec3(0.98, 0.992, 1.0) : rime > 0.66 ? vec3(0.77, 0.863, 0.988) : s < 1.5 ? vec3(0.70, 0.80, 0.96) : vec3(0.44, 0.57, 0.85);
-	COLOR = vec4(c, rime > 0.66 ? 0.94 : 0.72);
+	float al = rime > 0.66 || come < 0.12 ? 0.94 : 0.72;
+	if (come < 0.12) c = vec3(0.98, 0.992, 1.0);
+	float r = h(floor(q / 2.0) * 0.731);
+	if (burn > 0.0 && rime > 0.80 && r < burn * 1.5) c = burn > 0.62 ? vec3(1.0, 0.91, 0.63) : vec3(1.0, 0.42, 0.62);
+	COLOR = vec4(c, al);
 }
 """
-		material = _mat
+		material = ShaderMaterial.new()
+		material.shader = _code
 
 	func _draw() -> void:
 		var FM = load("res://scripts/act3/gqueen_fight_marks.gd")
@@ -291,13 +315,15 @@ void fragment() {
 				continue
 			var s: Vector2i = L[i]
 			var pts := PackedVector2Array([Iso.to_screen(s.x, s.y), Iso.to_screen(s.x + 1, s.y), Iso.to_screen(s.x + 1, s.y + 1), Iso.to_screen(s.x, s.y + 1)])
-			var c := Color(k, GP.hash(s.x, s.y, 9), 0, 1)
+			var w: Vector2i = s - (L[i - 1] as Vector2i)
+			var c := Color(k, GP.hash(s.x, s.y, 9), 0.5 + 0.5 * w.x, 0.5 + 0.5 * w.y)
 			draw_primitive(pts, PackedColorArray([c, c, c, c]), PackedVector2Array([Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]))
 
 
 ## The points of ice that stand along a frozen square's edges, over it.
 class Spikes extends Node2D:
 	var p: Dictionary
+	var burn := 0.0
 
 	func _draw() -> void:
 		var FM = load("res://scripts/act3/gqueen_fight_marks.gd")
@@ -315,7 +341,7 @@ class Spikes extends Node2D:
 				var high := (4.0 + 9.0 * GP.hash(s.y, i * 5 + j, 14)) * (k - 0.6) / 0.4
 				var lean := (GP.hash(j, i, 15) - 0.5) * 5.0
 				draw_colored_polygon(PackedVector2Array([at + Vector2(-2, 0), at + Vector2(lean, -high), at + Vector2(2, 0)]), ICE[3 if j % 2 else 2])
-				draw_line(at + Vector2(-2, 0), at + Vector2(lean, -high), ICE[4], 1.0)
+				draw_line(at + Vector2(-2, 0), at + Vector2(lean, -high), ICE[4] if burn < 0.2 or j % 3 == 0 else (Color("#ff6b9e") if burn < 0.62 else GOLD[3]), 1.0)
 
 
 # --- HER PIECES ---
@@ -429,7 +455,8 @@ static func _pawn(P, p: Dictionary, dt: float) -> bool:
 	if st == "lean" or st == "fall":
 		var on := _mid(s + f + Vector2i(-f.y, f.x) * int(p["side"]))
 		var k := 1.0 if st == "fall" else u / float(PAWN["lean"])
-		_sign(P, p, 0, "spot").lay(on, Vector2(float(PAWN["r"]), 0), 0.0, k * 1.15, (k - 0.6) / 0.4)
+		p["on"] = on
+		p["near"] = k
 	var n = p.get("node")
 	if n == null or not is_instance_valid(n):
 		n = Things.sprite(P.stands)
@@ -439,6 +466,10 @@ static func _pawn(P, p: Dictionary, dt: float) -> bool:
 	n.position = scr + Vector2(roundf(shake * sin(u * 70.0)), 0)
 	n.offset.y -= roundf(up)
 	n.modulate = Color(2.2, 2.2, 2.4) if float(p["t"]) - float(p["struck"]) < 0.08 else Color.WHITE
+	# (he behind it is seen through it)
+	var off := Iso.to_screen(hero.world.x - at.x, hero.world.y - at.y)
+	p["thin"] = move_toward(float(p.get("thin", 1.0)), 0.5 if absf(off.x) < 24.0 and off.y < -2.0 and off.y > -58.0 else 1.0, dt * 6.0)
+	n.modulate.a = p["thin"]
 	p["x"] = at.x
 	p["y"] = at.y
 	p["up"] = up
@@ -571,12 +602,22 @@ static func _ring(P, p: Dictionary, dt: float) -> bool:
 		p["left"] = float(p["left"]) + dt
 	var left: float = p["left"]
 	if p.has("aim") and left < 0.0:
-		# (where she will come over the floor, if hers is not found)
+		# (hers is not found: shards spring up one after another from her glass toward him, the way she will come over the floor)
 		var from: Vector2 = spots[int(p["true"])]
 		var d: Vector2 = (p["aim"] as Vector2) - from
 		var k := (t - float(RING["long"]) + float(RING["aim"])) / float(RING["aim"])
 		if d.length() > 0.2:
-			_sign(P, p, 0, "way").lay(from, d + d.normalized() * 1.6, float(_fx().LN["half"]), k * 1.5, (k - 0.5) / 0.45)
+			var n = _sign(P, p, 0, "way")
+			if n._sites.is_empty():
+				var f := d.normalized()
+				var far := d.length() + 1.6
+				var half: float = float(_fx().FLY_HALF)
+				n.strew(far, func(q: Vector2) -> float:
+					var ahead := q.dot(f)
+					if ahead < 0.35 or ahead > far or absf(q.x * f.y - q.y * f.x) > half:
+						return -1.0
+					return ahead / far, floori(from.x * 7.0) + floori(from.y * 13.0), 0.33)
+			n.rise(from, k * 1.25, (k - 0.5) / 0.4)
 	elif left >= 0.0:
 		_signs_go(p)
 	for i in spots.size():
@@ -695,41 +736,70 @@ static func stand_hall(P, p: Dictionary, F: Dictionary) -> void:
 
 # --- THE SUN THROWN ---
 
-## The way it will take: from her over three glasses that stand far round him, as on the page, to the floor. Its first leg and its third go through where he stands.
+## THE WAY IT WILL TAKE, the page's greatest picture: from her at one end of the hall over where he stands to a glass at the other end; from it to one far out on the side that has
+## the more room; and from that back across her own beam to a third: a triangle as large as the hall. {way, left, last, lit}
 static func sun_way(m, hero) -> Dictionary:
-	var h: Vector2 = hero.world + (m.h2.a1.get("hv", Vector2.ZERO) as Vector2) * 0.25
-	var d: Vector2 = (h - m.world).normalized() if h.distance_to(m.world) > 0.2 else m.face
-	var n := Vector2(-d.y, d.x) * (1.0 if randf() < 0.5 else -1.0)
-	var fit := func(q: Vector2, from: Vector2) -> Vector2:
-		for k in 12:
-			if m.mgr.clear(q.x, q.y, 0.35, false):
-				break
-			q = q.lerp(from, 0.1)
-		return q
-	# (each turned a little about him, if it would stand before him or before her on the screen)
-	var free := func(off: Vector2, had: Array) -> Vector2:
-		var best: Vector2 = fit.call(h + off, h)
+	var open := func(q: Vector2) -> bool: return m.mgr.clear(q.x, q.y, 0.4, false)
+	var out := func(from: Vector2, d: Vector2, most: float) -> float:
 		var far := 0.0
-		for turn in [0.0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9]:
-			var q: Vector2 = fit.call(h + off.rotated(turn), h)
-			var hides := had.any(func(o): return q.distance_to(o) < 1.6)
-			for who in [h, m.world]:
-				var e: Vector2 = Iso.to_screen(q.x - who.x, q.y - who.y)
-				hides = hides or (absf(e.x) < 62.0 and e.y > 0.0 and e.y < 120.0)
-			if not hides and q.distance_to(h) > far + 0.4:
-				best = q
-				far = q.distance_to(h)
-		return best
-	var a: Vector2 = free.call(d * float(SUN["r"]) + n * 0.5, [])
-	var b: Vector2 = free.call(n * float(SUN["r"]) - d * 0.5, [a])
-	var c: Vector2 = free.call(d * 0.4 - n * float(SUN["r"]), [a, b])
-	return {"way": [m.world, a, b, c, fit.call(h - d * 0.9 - n * 1.0, h)], "left": -1.0, "last": -9.0, "lit": 0}
+		while far < most and open.call(from + d * (far + 0.25)):
+			far += 0.25
+		return far
+	var s: Vector2 = m.world
+	var h: Vector2 = hero.world + (m.h2.a1.get("hv", Vector2.ZERO) as Vector2) * 0.3
+	# (through him; but never so steep that it would not go down the length of the hall)
+	var F: Dictionary = _fx().hall_frame(m.mgr.main)
+	var mid: Vector2 = Vector2(F["x"], F["y"]) if not F.is_empty() else h
+	var axis: Vector2 = (mid - s).normalized() if mid.distance_to(s) > 1.5 else m.face
+	var d: Vector2 = (h - s).normalized() if h.distance_to(s) > 0.5 else axis
+	d = axis.rotated(clampf(axis.angle_to(d), -0.55, 0.55))
+	var long: float = maxf(2.0, out.call(s, d, 15.0) - 0.3)
+	var a := s + d * long
+	var n := Vector2(-d.y, d.x)
+	var best := 0.0
+	var b := s + d * long * 0.6
+	for side in [1.0, -1.0]:
+		for u in [0.72, 0.6, 0.48]:
+			var foot := s + d * long * float(u)
+			var room: float = out.call(foot, n * side, 7.5)
+			# (rather toward the eye, as on the page, and never right before him)
+			var q: Vector2 = foot + n * side * maxf(0.8, room - 0.3)
+			var e: Vector2 = Iso.to_screen(q.x - h.x, q.y - h.y)
+			var is_worth := room + (0.8 if (n * side).x + (n * side).y > 0.0 else 0.0) - (3.0 if absf(e.x) < 60.0 and e.y > 0.0 and e.y < 120.0 else 0.0)
+			if is_worth > best:
+				best = is_worth
+				b = q
+	var beyond := -n * signf((b - s).dot(n))
+	var c0 := s + d * long * 0.27
+	var c := c0 + beyond * clampf(out.call(c0, beyond, 1.5) - 0.2, 0.3, 1.3)
+	return {"way": [s, a, b, c], "left": -1.0, "last": -9.0, "lit": 0}
+
+
+## Where she goes to throw it from: that end of the hall, on the picture's left or its right, that he is farther from.
+static func sun_spot(m, hero) -> Vector2:
+	var F: Dictionary = _fx().hall_frame(m.mgr.main)
+	if F.is_empty():
+		return m.world
+	var mid := Vector2(F["x"], F["y"])
+	var best: Vector2 = m.world
+	var most := -INF
+	for w in [Vector2(-1.0, 0.86), Vector2(1.0, -0.86), Vector2(-1.0, 0.55), Vector2(1.0, -0.55)]:
+		var d := (w as Vector2).normalized()
+		var far := 0.0
+		while far < 8.6 and m.mgr.clear((mid + d * (far + 0.3)).x, (mid + d * (far + 0.3)).y, 0.45, false):
+			far += 0.3
+		var q := mid + d * maxf(0.0, far - 0.7)
+		var worth: float = q.distance_to(hero.world) - 0.45 * q.distance_to(m.world) + far * 0.3
+		if worth > most:
+			most = worth
+			best = q
+	return best
 
 
 ## Its corners on the screen: her sail's middle, the middle of each glass, the floor.
 static func _corner(p: Dictionary, i: int) -> Vector2:
 	var w: Vector2 = p["way"][i]
-	return Iso.to_screen(w.x, w.y) - Vector2(0, [104.0, 62.0, 62.0, 62.0, 0.0][i])
+	return Iso.to_screen(w.x, w.y) - Vector2(0, [104.0, 62.0, 62.0, 62.0][i])
 
 
 ## How far leg `i` has run, 0 to 1.
@@ -742,31 +812,27 @@ static func _sun(P, p: Dictionary, dt: float) -> bool:
 	var t: float = p["t"]
 	var hero = P.hero
 	if (p.get("panes", []) as Array).is_empty():
-		p["panes"] = [1, 2, 3].map(func(i): return Things.Pane.new().set_up(P, p["way"][i], _tag(p["way"][i], hero.world)))
+		var c: Vector2 = ((p["way"][0] as Vector2) + p["way"][1] + p["way"][2]) / 3.0
+		p["panes"] = [1, 2, 3].map(func(i): return Things.Pane.new().set_up(P, p["way"][i], _tag(p["way"][i], c)))
 	var on: bool = is_instance_valid(src) and not src.dead and src.h2._id() == "gqueen:sail" and t < float(SUN["over"]) and not p.get("over", false)
 	if not on and float(p["left"]) < 0.0:
 		p["left"] = 0.0
 	if float(p["left"]) >= 0.0:
 		p["left"] = float(p["left"]) + dt
-	var legs := 4
+	var legs := 3
 	if p.has("back"):
 		legs = int(p["back"]) + 1
 	# (where it will burn: each leg's own way over the floor, from the first of the dust till it runs it)
-	for i in 4:
+	for i in 3:
 		var A: Vector2 = p["way"][i]
 		var B: Vector2 = p["way"][i + 1]
 		var from := A.lerp(B, 0.12)
 		if on and i < legs and _run_of(p, i) <= 0.0:
 			var due: float = float(SUN["throws"]) + i * float(SUN["leg"])
 			var k := (t - float(SUN["from"])) / (due - float(SUN["from"]))
-			_sign(P, p, i, "sun").lay(from, B - from, float(SUN["half"]), k, (k - 0.75) / 0.25)
-			if i == 3:
-				# (where it comes down it burns wider)
-				_sign(P, p, 4, "sun").lay(B, Vector2(0.01, 0), 0.8, k, (k - 0.75) / 0.25)
-		else:
-			for j in ([i, 4] if i == 3 else [i]):
-				if (p.get("signs", []) as Array).size() > j and is_instance_valid(p["signs"][j]):
-					p["signs"][j].go()
+			_sign(P, p, i, "sun").gather(from, B - from, float(SUN["half"]), k, (k - 0.7) / 0.3)
+		elif (p.get("signs", []) as Array).size() > i and is_instance_valid(p["signs"][i]):
+			p["signs"][i].go()
 	for i in legs:
 		if on and _run_of(p, i) > 0.0 and int(p["lit"]) <= i:
 			p["lit"] = i + 1
@@ -774,8 +840,8 @@ static func _sun(P, p: Dictionary, dt: float) -> bool:
 			if i == 0:
 				_fx().hear(P.sfx, "gqueen_beam")
 				src.h2.cries(src, "gqueen_roar_1")
-			if i == 3:
-				hero.kick(1.5)
+			if i == 0:
+				hero.kick(2.5)
 	if on and p.has("back") and _run_of(p, int(p["back"])) >= 1.0:
 		# (it swings round, and she has it herself)
 		p["back_at"] = t
@@ -788,7 +854,7 @@ static func _sun(P, p: Dictionary, dt: float) -> bool:
 			var a: Vector2 = p["way"][i]
 			var b: Vector2 = p["way"][i + 1]
 			# (not at her own feet, nor at a glass's: there it is over him)
-			if _fx()._near(hero.world, a.lerp(b, 0.12), b) <= float(SUN["half"]) + (0.3 if i == 3 and hero.world.distance_to(b) < 0.8 else 0.0):
+			if _fx()._near(hero.world, a.lerp(b, 0.12), b) <= float(SUN["half"]):
 				p["last"] = t
 				P._hurt(p, p["dmg"], a)
 				break
@@ -818,7 +884,7 @@ static func _sun_light(P, p: Dictionary, on: bool, legs: int) -> void:
 		n = SunFloor.new()
 		# (the shader whole before it is worn: one given its words afterwards is not taken)
 		var sh := Shader.new()
-		sh.code = _fx().Train._glow_shader().code.replace("vec3(0.24, 0.26, 0.32)", "vec3(0.62, 0.50, 0.28)")
+		sh.code = _fx().Train._glow_shader().code.replace("vec3(0.27, 0.27, 0.29)", "vec3(0.62, 0.50, 0.28)")
 		var mat := ShaderMaterial.new()
 		mat.shader = sh
 		n.material = mat
@@ -828,7 +894,7 @@ static func _sun_light(P, p: Dictionary, on: bool, legs: int) -> void:
 		p["light"] = n
 	var st := PackedVector4Array()
 	var k := 1.0 if on else clampf(1.0 - float(p["left"]) / 0.25, 0.0, 1.0)
-	for i in 5:
+	for i in p["way"].size():
 		var w: Vector2 = p["way"][i]
 		var lit: bool = i <= legs and (i == 0 or _run_of(p, i - 1) > 0.0) and _run_of(p, 0) > 0.0
 		st.append(Vector4(w.x, w.y, 0.12, (0.86 if lit else 0.0) * k))
@@ -905,12 +971,12 @@ void fragment() {
 			return
 		if float(p["left"]) >= 0.0:
 			return
-		for i in (int(p["back"]) + 1 if p.has("back") else 4):
+		for i in (int(p["back"]) + 1 if p.has("back") else 3):
 			var r: float = FM._run_of(p, i)
 			if r > 0.0:
 				var since: float = t - float(FM.SUN["throws"]) - i * float(FM.SUN["leg"])
 				var a: Vector2 = FM._corner(p, i)
-				leg(a, a.lerp(FM._corner(p, i + 1), r), 1.0, 10.0 + 6.0 * maxf(0.0, 1.0 - since / 0.15))
+				leg(a, a.lerp(FM._corner(p, i + 1), r), 1.0, 12.0 + 7.0 * maxf(0.0, 1.0 - since / 0.15))
 
 
 ## The dust along its way: a good second of it before the light, thicker and brighter as it comes.
@@ -920,7 +986,7 @@ static func _dust(P, c: CanvasItem, p: Dictionary) -> void:
 	if t < from or float(p["left"]) >= 0.0:
 		return
 	var k := clampf((t - from) / (float(SUN["throws"]) - from), 0.0, 1.0)
-	for i in 4:
+	for i in 3:
 		if _run_of(p, i) > 0.0:
 			continue
 		var a := _corner(p, i)
@@ -1008,12 +1074,17 @@ static func _last_glass(P, p: Dictionary, src, at: Vector2) -> void:
 
 static func draw(P, p: Dictionary) -> void:
 	match str(p["a1"]):
+		"gqueen:f_rake":
+			if _rake_behind(p):
+				_claws(P, p)
 		"gqueen:f_furrow":
 			var t: float = p["t"]
 			_furrows(P, Vector2(p["x"], p["y"]), Vector2(p["fx"], p["fy"]), t, clampf((float(p["dur"]) - t) / 0.6, 0.0, 1.0))
 		"gqueen:f_pawn":
 			for q in p["cracks"]:
 				_crack(P, q[0], float(p["t"]) - float(q[1]))
+			if p["st"] in ["lean", "fall"] and p.has("on"):
+				_tips(P, Vector2(p["x"], p["y"]), p["on"], float(p["near"]))
 			if float(p.get("up", 0.0)) > 0.0:
 				# (its shade under it as it hops)
 				_shade(P, Vector2(p["x"], p["y"]), 0.3 + 0.55 * 0.7, 0.42)
@@ -1026,9 +1097,6 @@ static func draw(P, p: Dictionary) -> void:
 				var h := GP.hash(i + int(p["seed"]), 6, 61)
 				var q := _shard(p, i, _lies(p, i))
 				slab(P, q, 5.5 + 7.0 * GP.hash(i + int(p["seed"]), 2, 61), h * TAU + _lies(p, i) * 5.0, 0.0, i + int(p["seed"]), a)
-		"gqueen:f_sun":
-			if float(p["left"]) < 0.0:
-				_sun_floor(P, p)
 
 
 ## Where a piece came down: its square jumps in its joints, their edges white for a moment, and dust is pressed out from under it. No cracks: they lay there like spiders.
@@ -1050,6 +1118,82 @@ static func _crack(P, at: Vector2, t: float) -> void:
 			P.draw_rect(Rect2((c + Vector2(cos(w) * d, sin(w) * d * 0.5)).floor(), Vector2(3, 2)), Color(0.72, 0.74, 0.88, 1.0 - t / 0.3))
 
 
+## WHERE ONE OF HER PIECES WILL COME DOWN: its own shade tips over the floor before it, longer and darker as it leans, and the square under it gives: it breaks into four slabs
+## of that very square, each as thick as the paving is, that tilt and stand apart; what is in the gaps is pink, then gold.
+const SHAPE := [[0.0, 0.36], [0.10, 0.37], [0.18, 0.27], [0.36, 0.15], [0.56, 0.12], [0.60, 0.21], [0.66, 0.21], [0.69, 0.12], [0.76, 0.2], [0.86, 0.23], [0.95, 0.16], [1.0, 0.03]]
+static func _tips(P, at: Vector2, on: Vector2, k: float) -> void:
+	var s := Vector2(floorf(on.x), floorf(on.y))
+	var seed_ := int(s.x) * 7 + int(s.y) * 13
+	# (the square and a third of a tile of those round it, its rim as it broke: six slabs, no two alike)
+	var mid_ := s + Vector2(0.5, 0.5)
+	var rim: Array = []
+	for i in 10:
+		var w := (i + 0.5 * GP.hash(i, seed_, 81)) * TAU / 10.0
+		var d := Vector2.from_angle(w)
+		rim.append(mid_ + d * minf(0.88, 0.62 / maxf(absf(d.x), absf(d.y))) * (0.92 + 0.3 * GP.hash(i, seed_, 84)))
+	var m1 := mid_ + Vector2(-0.16 + 0.12 * GP.hash(1, seed_, 85), -0.20)
+	var m2 := mid_ + Vector2(0.14, 0.10 + 0.14 * GP.hash(2, seed_, 85))
+	var plates := [[rim[8], rim[9], rim[0], m2, m1], [rim[0], rim[1], rim[2], m2], [rim[2], rim[3], m2], [rim[3], rim[4], rim[5], m1, m2], [rim[5], rim[6], m1], [rim[6], rim[7], rim[8], m1]]
+	var give := clampf((k - 0.05) / 0.35, 0.0, 1.0)
+	if give > 0.0:
+		var top := _square_colour(P, s)
+		var hot := Color("#ff4f8a") if k < 0.72 else GOLD[3]
+		var S := PackedVector2Array(rim.map(func(q): return Iso.to_screen(q.x, q.y)))
+		P.draw_colored_polygon(S, Color(0.04, 0.03, 0.13).lerp(hot, clampf((k - 0.12) / 0.3, 0.0, 1.0)))
+		var order := range(6)
+		order.sort_custom(func(a, b): return plates[a].reduce(func(t, q): return t + q.x + q.y, 0.0) / plates[a].size() < plates[b].reduce(func(t, q): return t + q.x + q.y, 0.0) / plates[b].size())
+		for i in order:
+			var pts: Array = plates[i]
+			var mid := Vector2.ZERO
+			for q in pts:
+				mid += q / float(pts.size())
+			var lean := Vector2.from_angle(GP.hash(i, seed_, 83) * TAU)
+			var high := (5.0 + 9.0 * GP.hash(i, seed_, 82)) * give * (0.7 + 0.5 * k)
+			var o := PackedVector2Array()
+			for q in pts:
+				# (a little smaller than its place, so that the gaps are seen; one side of it up in the air)
+				var w: Vector2 = mid + ((q as Vector2) - mid) * (1.0 - 0.17 * give)
+				o.append(Iso.to_screen(w.x, w.y) - Vector2(0, high * clampf(0.5 + ((q as Vector2) - mid).dot(lean) * 1.4, 0.05, 1.2)))
+			var tone: float = [0.16, -0.10, 0.24, 0.02, 0.20, -0.04][i]
+			var col := top.lightened(tone) if tone > 0.0 else top.darkened(-tone)
+			var under := PackedVector2Array()
+			for q in o:
+				under.append(q + Vector2(0, 7))
+			P.draw_colored_polygon(under, top.darkened(0.55))
+			P.draw_colored_polygon(o, col)
+			for n in o.size():
+				var e := o[(n + 1) % o.size()] - o[n]
+				# (its upper edges take the light)
+				if e.x > 0.0 or e.y < 0.0:
+					P.draw_line(o[n], o[(n + 1) % o.size()], Color("#e6ecff"), 1.0)
+	# (its shade, over them)
+	var way := (on - at)
+	var n := Vector2(-way.y, way.x).normalized()
+	var long := lerpf(0.3, 1.45, minf(1.0, k * 1.1)) / maxf(0.01, way.length())
+	var o := PackedVector2Array()
+	for q in SHAPE:
+		var w: Vector2 = at + way * float(q[0]) * long + n * float(q[1])
+		o.append(Iso.to_screen(w.x, w.y))
+	for i in range(SHAPE.size() - 1, -1, -1):
+		var w: Vector2 = at + way * float(SHAPE[i][0]) * long - n * float(SHAPE[i][1])
+		o.append(Iso.to_screen(w.x, w.y))
+	P.draw_colored_polygon(o, Color(0.03, 0.03, 0.13, 0.26 + 0.24 * k))
+
+
+## What a square of her floor looks like: light or dark, or the carpet, in a window's light or out of it.
+static func _square_colour(P, s: Vector2) -> Color:
+	var main = P.hero.monsters.main
+	var F: Dictionary = _fx().hall_frame(main)
+	var mid := s + Vector2(0.5, 0.5)
+	var red: bool = not F.is_empty() and absf((mid - Vector2(F["x"], F["y"])).dot(F["v"])) < 1.4
+	var light: bool = (int(s.x) + int(s.y)) % 2 == 0
+	var place = main.look.anew if main.look != null else null
+	var lit: bool = place != null and is_instance_valid(place) and place.has_method("at_floor") and place.at_floor(mid).r > 0.5
+	if lit:
+		return Color("#9b93a0") if red else (Color("#b5b2a5") if light else Color("#a4a29a"))
+	return Color("#45306e") if red else (Color("#5d6184") if light else Color("#434768"))
+
+
 static func _shade(P, at: Vector2, r: float, a: float) -> void:
 	var c := Iso.to_screen(at.x, at.y)
 	var o := PackedVector2Array()
@@ -1058,20 +1202,6 @@ static func _shade(P, at: Vector2, r: float, a: float) -> void:
 		var k := 1.0 if i % 2 == 0 else 0.93
 		o.append(c + Vector2(cos(w) * 45.0, sin(w) * 22.5) * r * k)
 	P.draw_colored_polygon(o, Color(0.03, 0.03, 0.12, a))
-
-
-## Where its last leg comes down on the floor and burns: a torn white-gold blaze on the stones.
-static func _sun_floor(P, p: Dictionary) -> void:
-	if (p.has("back") and int(p["back"]) < 3) or _run_of(p, 3) <= 0.0:
-		return
-	var b: Vector2 = p["way"][4]
-	var c := Iso.to_screen(b.x, b.y)
-	for r in 3:
-		var o := PackedVector2Array()
-		for k in 14:
-			var w := k * TAU / 14.0
-			o.append(c + Vector2(cos(w) * 34.0, sin(w) * 17.0) * (1.0 - r * 0.28) * (0.75 + 0.4 * GP.hash(k, r + floori(P._clock * 14.0), 95)))
-		P.draw_colored_polygon(o, Color(GOLD[2 + r], 0.75))
 
 
 ## WHAT THE COMB'S TEETH LEAVE, the page's: five torn furrows, thin where a tooth went in, deep, thin again where it came out, black along their far side, and her
@@ -1120,8 +1250,10 @@ static func _furrows(P, at: Vector2, f: Vector2, t: float, a: float) -> void:
 				P.draw_colored_polygon(PackedVector2Array([c + Vector2(-r, 0), c + Vector2(-r * 0.2, -r * 0.8), c + Vector2(r, -r * 0.2), c + Vector2(r * 0.4, r * 0.7)]), Color(Color("#a4a9d0"), 1.0 - k * k))
 
 
-## THE FIVE TEETH IN THE AIR: thin torn streaks along the way each of them really went (gqueen_fight.json `teeth`), violet behind, white at the tooth; gone in a
-## fifth of a second. Never a ribbon.
+## THE FIVE TEETH IN THE AIR, the page's: a round bow BEFORE her, from over her head down to where the comb has come down, five thin torn streaks one in another, violet where
+## they began, white at the teeth; gone in a quarter of a second. Its foot is where the teeth are (gqueen_fight.json `teeth`), its middle her breast. Turned from the eye she
+## stands before it (`_rake_behind`): then it is drawn on the floor's side of her.
+const BOW := {"from": 122.0, "mid": [5.0, 58.0], "gone": 0.24}
 static func _claws(c: CanvasItem, p: Dictionary) -> void:
 	var F: GDScript = _fx()
 	var D: Dictionary = F.teeth()
@@ -1131,28 +1263,43 @@ static func _claws(c: CanvasItem, p: Dictionary) -> void:
 	if not is_instance_valid(src):
 		return
 	var now: float = p["last"]
-	var at: Array = D["at"]
+	var go: float = F.RK["go"]
+	var hit: float = F.RK["hit"]
+	var fade := clampf(1.0 - (now - hit) / float(BOW["gone"]), 0.0, 1.0)
+	if now < go + 0.01 or fade <= 0.0:
+		return
 	var f: Vector2 = F.side_way(p["way"])
 	var from: Vector2 = src.h2.a1.get("from", src.world)
-	var head := minf(now, float(F.RK["hit"]) + 0.02)
-	var tail := maxf(float(F.RK["go"]) - 0.02, now - 0.2 if now > float(F.RK["hit"]) else 0.0)
+	var at := from + (p["way"] as Vector2) * float(F.RK["lunge"]) * A1.smooth((now - go) / float(F.RK["over"]))
+	# (the middle tooth as it lands: how far before her, how high)
+	var q: Array = D["at"][clampi(roundi((hit + 0.015 - float(D["from"])) * float(D["fps"])), 0, D["at"].size() - 1)]
+	var tip := Vector2(float(q[6]) - float(BOW["mid"][0]), float(q[8]) - float(BOW["mid"][1]))
+	var side: float = float(q[7])
+	var r := tip.length()
+	var end := rad_to_deg(tip.angle())
+	var done := clampf((now - go) / (hit - go), 0.0, 1.0)
+	# (its tail lets go as it fades)
+	var tail := lerpf(float(BOW["from"]), 40.0, 1.0 - fade)
 	for i in 5:
+		var v := i / 2.0 - 1.0
+		var head := lerpf(float(BOW["from"]), end, done)
+		var first := tail - 7.0 * absf(v)
 		var was := Vector2.INF
-		for j in at.size():
-			var t: float = float(D["from"]) + j / float(D["fps"])
-			if t < tail + 0.012 * absi(i - 2) or t > head:
-				was = Vector2.INF
-				continue
-			var q: Array = at[j]
-			var on: float = float(F.RK["lunge"]) * A1.smooth((t - float(F.RK["go"])) / float(F.RK["over"]))
-			var w: Vector2 = A1.beside(from + (p["way"] as Vector2) * on, f, 1, float(q[i * 3]) * F.Train.LEN, float(q[i * 3 + 1]) * F.Train.LEN)
-			var s := Iso.to_screen(w.x, w.y) - Vector2(0, maxf(0.0, float(q[i * 3 + 2])) * F.Train.HIGH)
-			if was != Vector2.INF:
-				# (many steps between two of them: it is an arc, not a string of rods)
-				var u := (t - tail) / maxf(0.01, head - tail)
-				if u > 0.75 or GP.hash(j, i, 77) > 0.12:
-					c.draw_line(was, s, Color(VENOM[2 if u < 0.35 else (3 if u < 0.7 else 4)], minf(1.0, 0.35 + u) * clampf(1.0 - (now - float(F.RK["hit"])) / 0.2, 0.0, 1.0)), 1.0 if u < 0.3 or i % 2 else 2.0)
+		for j in 33:
+			var u := j / 32.0
+			var g := deg_to_rad(lerpf(first, head, u))
+			var x := float(BOW["mid"][0]) + cos(g) * (r + v * 10.0)
+			var z := float(BOW["mid"][1]) + sin(g) * (r + v * 10.0)
+			var w: Vector2 = A1.beside(at, f, 1, x * F.Train.LEN, (side + v * 9.0) * F.Train.LEN)
+			var s := Iso.to_screen(w.x, w.y) - Vector2(0, maxf(0.0, z) * F.Train.HIGH)
+			if was != Vector2.INF and (u > 0.8 or GP.hash(j, i, 77) > 0.14):
+				var tone := 2 if u < 0.38 else (3 if u < 0.72 else 4)
+				c.draw_line(was, s, Color(VENOM[tone], minf(1.0, 0.25 + 1.1 * u) * minf(1.0, fade * 1.5)), 1.0 if u < 0.3 else (2.0 if i % 2 == 0 or u > 0.7 else 1.0))
 			was = s
+
+
+static func _rake_behind(p: Dictionary) -> bool:
+	return p.has("way") and (p["way"] as Vector2).x + (p["way"] as Vector2).y < -0.25
 
 
 ## A broad flat piece of mirror, four or five cornered, as it turns over: white along the edge that takes the light, dark along the other.
@@ -1226,7 +1373,8 @@ static func air(P, c: CanvasItem, p: Dictionary) -> void:
 		_sparks(c, p)
 		return
 	if str(p["a1"]) == "gqueen:f_rake":
-		_claws(c, p)
+		if not _rake_behind(p):
+			_claws(c, p)
 		return
 	if str(p["a1"]) == "gqueen:f_ring":
 		_bars(c, p)

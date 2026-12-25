@@ -7,7 +7,8 @@
 ##   SHE COMES DOWN: her glass and every glass after it down the row, white, then black. The train pours over the sill and lies down where her fight has it.
 ## THE TRAIN is her fight's cloth (act3/gqueen_train.gd) from its first picture to its last: one in the glass, cut to it; one on the hall's floor, whose
 ## stations her fight's own takes over (`_give_back`). The glasses close again in the fight's first second: they are whole when she fights.
-## SHE SAYS ONE LINE: `LINE`, the working text till the owner picks it; no voice yet: a take up to T.SAY_LONG seconds long is laid in at `her_line`.
+## SHE SAYS NOTHING FOR NOW: from T.SAY on a second and a half stand still, her hand on his shoulder, for one short line (`LINE`), when the owner has given it; its voice, a take up
+## to T.SAY_LONG seconds long, is laid in at `her_line`.
 extends RefCounted
 
 static var GQUEEN_ANEW_INTRO := false
@@ -23,7 +24,7 @@ const Anew := preload("res://scripts/gqueen_anew.gd")
 const T := preload("res://scripts/gqueen_fight_entrance_times.gd")
 const DIR := "res://assets/monsters"
 const FIGURE := "gqueen_fight_entrance"
-const LINE := "Look behind you."
+const LINE := ""
 ## (her voice for it, when there is one: assets/sound/<this>.mp3)
 const VOICE := "gqueen_comes"
 const RUN := 0.095
@@ -79,6 +80,8 @@ static func hand_down(c, _b) -> void:
 
 
 static func her_line(c, b) -> void:
+	if LINE == "":
+		return
 	c.m.call_line(LINE, float(b["secs"]))
 	if ResourceLoader.exists("res://assets/sound/%s.mp3" % VOICE):
 		c.m.mgr.sfx.play_file(VOICE, 0.0)

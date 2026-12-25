@@ -15,8 +15,8 @@
 ##     he is safe and it is stuck. Two blows break one; so does she, if she flies through it. One that gets across becomes a second queen, once a fight.
 ##   THE RING OF MIRRORS (`into`, `inring`, `falls`): she walks into a glass; six rise round him, she in each. A mirror shows him as well: where he is
 ##     missing, it is she. That one broken, she comes out on her face and lies there. Not found, she comes out of it over the floor at him.
-##   SHE THROWS THE SUN (`sail`, `burnt`): three glasses rise; her train goes up like a sail; dust shines along the whole way first, then the light runs it
-##     leg by leg. A glass he strikes swings round, and she has it herself.
+##   SHE THROWS THE SUN (`place`, `sail`, `burnt`): she glides to the end of the hall he is farther from; three glasses rise far apart; her train goes up like a sail; dust gathers
+##     along the whole way first, then the light runs it leg by leg, a triangle as large as the hall. A glass he strikes swings round, and she has it herself.
 ##   Glasses broken stay broken in her hall (`broken_glass`). Nobody says a word: LINE_AS_SHE_COMES is the one empty place for one.
 ## After a great move at least one comb before the next, unless he keeps away; the same great move never twice within 14 seconds.
 ## Her numbers here are her own; boss_fear.gd's entry gives her life (`life`), and what it says of today's moves does not touch these.
@@ -46,9 +46,10 @@ const FACTS := [
 	{"id": "gqueen:into", "clip": "into", "long": 0.95, "hit": 0.4, "dmg": 0.0, "cooldown": 34.0, "first": 24.0, "after": 0.0, "near": 0.0, "far": 11.0},
 	{"id": "gqueen:inring", "clip": "into", "long": 6.4, "hit": 6.0, "dmg": 0.0, "cooldown": 0.0, "first": 0.0, "after": 0.0, "near": 0.0, "far": 999.0, "forced": true},
 	{"id": "gqueen:falls", "clip": "falls", "long": 3.1, "hit": 0.3, "dmg": 0.0, "cooldown": 0.0, "first": 0.0, "after": 0.1, "near": 0.0, "far": 999.0, "forced": true},
-	{"id": "gqueen:sail", "clip": "sail", "long": 4.0, "hit": 1.75, "dmg": 0.45, "cooldown": 26.0, "first": 15.0, "after": 0.1, "near": 0.0, "far": 11.0},
+	{"id": "gqueen:sail", "clip": "sail", "long": 4.0, "hit": 1.75, "dmg": 0.45, "cooldown": 0.0, "first": 0.0, "after": 0.1, "near": 0.0, "far": 999.0, "forced": true},
 	{"id": "gqueen:burnt", "clip": "burnt", "long": 2.4, "hit": 0.1, "dmg": 0.0, "cooldown": 0.0, "first": 0.0, "after": 0.1, "near": 0.0, "far": 999.0, "forced": true},
 	{"id": "gqueen:lash", "clip": "lash", "long": 1.3, "hit": 0.74, "dmg": 0.42, "cooldown": 0.0, "first": 0.0, "after": 0.34, "near": 0.0, "far": 3.5},
+	{"id": "gqueen:place", "clip": "walk", "long": 1.6, "hit": 9.0, "dmg": 0.0, "cooldown": 26.0, "first": 15.0, "after": 0.0, "near": 0.0, "far": 13.0},
 ]
 ## (her life in this fight, on top of boss_fear.gd's: long enough for all she does)
 const LIFE := 5.2
@@ -57,8 +58,12 @@ const LAND_I := 3
 const TUG_I := 4
 const RING_I := 7
 const FALLS_I := 8
+const SAIL_I := 9
 const BURNT_I := 10
-const GREAT := ["gqueen:line", "gqueen:point", "gqueen:into", "gqueen:sail"]
+const PLACE_I := 12
+const GREAT := ["gqueen:line", "gqueen:point", "gqueen:into", "gqueen:place"]
+## (how fast she sweeps to her place for it, tiles a second)
+const SWEEP := 7.5
 ## (THE ONE LINE SHE MAY SAY, as she comes: empty till the owner gives one; doors.gd lines_of)
 const LINE_AS_SHE_COMES := ""
 ## HER SOUNDS: [what is borrowed till hers is made, its loudness]; hers (assets/sound/<name>_1.mp3) is played as it is, 0 dB.
@@ -192,6 +197,11 @@ func _eye_on(m, hero) -> void:
 	var mid := Iso.to_screen(F["x"], F["y"]) + Vector2(0, -46)
 	var off: Vector2 = mid - Iso.to_screen(hero.world.x, hero.world.y)
 	hero.look_pace = 2.6
+	if _id() in ["gqueen:place", "gqueen:sail"]:
+		# (the whole of its way in the picture)
+		var c := Iso.to_screen(F["x"], F["y"]) + Vector2(0, -34) - Iso.to_screen(hero.world.x, hero.world.y)
+		hero.look_want = Vector2(clampf(c.x, -330.0, 330.0), clampf(c.y, -200.0, 170.0))
+		return
 	hero.look_want = Vector2(clampf(off.x * 0.34 + 40.0, -120.0, 140.0), clampf(off.y * 0.75 - 44.0, -172.0, 20.0))
 
 
@@ -204,9 +214,24 @@ func broken_glass(m, n := 1) -> void:
 
 # --- the train ---
 
+## ONE MUST ALWAYS FIND HIM: while he stands behind her, as the eye sees it, she is half seen through.
+var _seen_a := 1.0
+func _let_him_be_seen(m) -> void:
+	if m._sprite == null or m.dead:
+		return
+	var h = m.mgr.hero
+	var d := Iso.to_screen(h.world.x - m.world.x, h.world.y - m.world.y)
+	var over: bool = h.alive and absf(d.x) < 34.0 and d.y < -2.0 and d.y > -92.0
+	_seen_a = move_toward(_seen_a, 0.46 if over else 1.0, m.get_process_delta_time() * 5.0)
+	if _seen_a < 1.0 or m._sprite.modulate.a < 1.0 and m._sprite.modulate.a > 0.4:
+		m._sprite.modulate.a = _seen_a
+
+
 ## (every frame she is shown: where it hangs on her in this very picture)
 func shown(m) -> Dictionary:
 	_hall(m)
+	if m.mgr != null and m.art != null and m.art.name == Glass.DRAWN:
+		_let_him_be_seen(m)
 	if m.mgr == null or m.mgr.perils == null or m.art == null or m.art.name != Glass.DRAWN:
 		return {}
 	if train == null or not is_instance_valid(train):
@@ -320,7 +345,7 @@ func can(m, a: Dictionary, _dist: float, _los: bool) -> bool:
 			return not got.is_empty() and _lay_line(m, got[0], got[1]).size() > 2
 		"gqueen:point":
 			return FM.rows(m, m.mgr.hero.world).size() >= 2 and not FM.any(m, "gqueen:f_pawn")
-		"gqueen:into", "gqueen:sail":
+		"gqueen:into", "gqueen:place":
 			return not FM.any(m, "gqueen:f_ring") and not FM.any(m, "gqueen:f_sun")
 	return true
 
@@ -453,9 +478,16 @@ func start(m, a: Dictionary, hero) -> void:
 			train.burst_out(m.world, -side_way(m.face))
 			cries(m, "gqueen_hurt")
 			heard(m, "gqueen_fall")
+		"gqueen:place":
+			a1["from"] = m.world
+			a1["spot"] = _marks().sun_spot(m, hero)
+			m.face = ((a1["spot"] as Vector2) - m.world).normalized() if m.world.distance_to(a1["spot"]) > 0.2 else m.face
+			heard(m, "gqueen_flight", 0.5)
 		"gqueen:sail":
-			# (she turns to the eye with it: the whole sail is seen)
-			var turn := clampf(wrapf(m.face.angle() - PI / 4.0, -PI, PI), -PI / 4.0, PI / 4.0) + PI / 4.0
+			# (down the hall; and turned to the eye with it, so that the whole sail is seen)
+			var F := hall_frame(m.mgr.main)
+			var down: Vector2 = Vector2(F["x"], F["y"]) - m.world if not F.is_empty() else m.face
+			var turn := clampf(wrapf(down.angle() - PI / 4.0, -PI, PI), -PI / 4.0, PI / 4.0) + PI / 4.0
 			m.face = Vector2.from_angle(turn)
 			peril(m, "gqueen:f_sun", m.world, hers(m, "beam", _marks().sun_way(m, hero).merged({"dur": 1e9, "act": act, "dmg": m._roll() * float(a_dmg("gqueen:sail"))})))
 			heard(m, "gqueen_glass_in")
@@ -525,6 +557,8 @@ func end(m, a: Dictionary, hero) -> void:
 			m.face = (a1.get("him", m.face) as Vector2)
 		"gqueen:into":
 			start_act(m, FACTS, RING_I, hero)
+		"gqueen:place":
+			start_act(m, FACTS, SAIL_I, hero)
 		"gqueen:inring":
 			_onto_floor(m, hero)
 			if int(a1.get("found", 0)) == 1:
@@ -615,13 +649,24 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			var go: Vector2 = to - was
 			var step_ := float(LN["speed"]) * (t1 - t0)
 			m.world = to if go.length() <= step_ else was + go.normalized() * step_
-			if int(a1["struck"]) == 0 and open_to(hero) and _near(hero.world, was, m.world) <= float(LN["half"]):
+			if int(a1["struck"]) == 0 and open_to(hero) and _over(hero.world, was, m.world):
 				a1["struck"] = 1
 				blow(m, hero, float(a["dmg"]))
 				knock(hero, _beside_way(hero.world, was, m.face), 1.4)
 			if m.world == to:
 				a1.erase("to")
 				act["t"] = float(a["long"])
+		"gqueen:place":
+			# (she sweeps there, quick and still, her train after her)
+			var to: Vector2 = a1["spot"]
+			var go: Vector2 = to - m.world
+			var most: float = maxf(SWEEP, (a1["from"] as Vector2).distance_to(to) / 1.35) * smooth(minf(1.0, t1 / 0.22 + 0.15)) * (t1 - t0)
+			if go.length() <= most:
+				m.world = to
+				act["t"] = float(a["long"])
+			else:
+				m.world += go.normalized() * most
+				m.face = go.normalized()
 		"gqueen:into":
 			_carry(m, 1.2 * (smooth((t1 - 0.3) / 0.6) - smooth((t0 - 0.3) / 0.6)))
 		"gqueen:falls":
@@ -640,6 +685,15 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 func _carry(m, d: float) -> void:
 	if absf(d) > 1e-5:
 		slide(m, m.face * d)
+
+
+## Whether she goes over whoever stands at `p` on her way from `a` to `b`: on the board, if he stands on one of the squares that froze; out of a glass, if he stands where
+## the shards came up. (What one sees is what is struck: before, it was a strip nine tenths of a tile to either side of her.)
+const FLY_HALF := 0.62
+func _over(p: Vector2, a: Vector2, b: Vector2) -> bool:
+	if a1.has("to"):
+		return _near(p, a, b) <= FLY_HALF
+	return _near(p, a, b) <= 1.0 and (a1["line"] as Array).slice(1).any(func(s): return absf(p.x - s.x - 0.5) <= 0.56 and absf(p.y - s.y - 0.5) <= 0.56)
 
 
 static func _near(q: Vector2, a: Vector2, b: Vector2) -> float:

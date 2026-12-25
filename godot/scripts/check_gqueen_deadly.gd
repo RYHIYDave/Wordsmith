@@ -78,7 +78,7 @@ func _mark_danger(boss, p: Dictionary, t: float, dangers: Array, warned: Array) 
 			_dgr(boss, t, dangers, fan, 0.45, float(FK.SECOND["hit"]), float(FK.SECOND["hit"]) + 0.05, "second")
 		"gqueen:f_sun":
 			var W: Array = p["way"]
-			for i in 4:
+			for i in W.size() - 1:
 				var a: Vector2 = W[i]
 				var b: Vector2 = W[i + 1]
 				var near := func(q: Vector2) -> bool: return not p.has("back") and FF._near(q, a.lerp(b, 0.12), b) < float(FK.SUN["half"]) + PAD * 0.7
