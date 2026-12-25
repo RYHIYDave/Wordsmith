@@ -596,3 +596,22 @@ Two fights to look at beside your own: A = the final boss, `docs/audit/2026-12-2
 15. A GREAT END IS ONE THING and nothing else: the light runs out through the floor's joints as one ring, the small signs blink out one after another, what he held topples and lies still. No petals (= a flower), no coloured crumbs (= sushi), nothing left hanging.
 16. STAGING. The hero is hunted: he moves out from under what threatens him and is never seen standing six seconds under a deadly thing. The boss's great moments are seen from the front or the side, in the middle third of the hall; one charge goes ACROSS the picture. No second and a half without anything happening, but for the pause in which he is tired and may be struck. No life bar, no number, no button, no word of ours in a film; the boss's name and lines only.
 17. WHAT IS NEW IN A FIGHT HAS ITS OWN SOUND in the film: look in docs/audit/2026-12-2x/sounds/<boss>/HOW.md on claude/happy-shannon-jfjx0w before you film; write down the moments that have none.
+
+## 38. The night of 25 December, part two (what the last eight films taught)
+
+THREE FILMS HOLD UP WHOLE AND ARE THE MEASURE FOR THE FOUR GREAT BOSSES: the swamp eye `docs/audit/2026-12-25/eye-painted/he_fights.mp4` on 9505bc1d6d28807f9fa76e8f505484f187eb0c61, the final boss `docs/audit/2026-12-24/wsboss-as-picked/he_fights_3.mp4` on 4628dc1835abc782195da67002f66492daa7f293, the Fleshmancer on 74a3498689f88b3751a3dc767f20fb1a0f5a941c.
+
+1. COUNT AND MEASURE THE DRAWN PAGE before you build a move, in hero's heights: how many stitches, how long a cut, how wide a river, how far it runs out of the picture. "The hall is cut in two" goes from one edge of the floor to the other. A small copy of a great drawing is not that move.
+2. WATER OVER A FLOOR is one broad river, or two; never parallel stripes (= a striped carpet). How it is made: `docs/audit/2026-12-25/eye-painted/WATER.md` on art/eye-painted. Its edge is never straight for longer than a tile, it goes round what stands in it, it carries things, and when it goes it ends exactly where the dry ground begins.
+3. A POISON CLOUD STANDS: five modelled lobes, higher than the hero, its edge half see-through. (An earlier line of ours, "low and flat", was wrong.) No puddle with upright threads (= weeds). Fog that pours out of somebody is a tall torn column of lobes in three sizes, never a flat two-tone ribbon (= a scarf).
+4. LIGHTNING: ten to twelve sharp uneven kinks, a hard narrow rim in his colour, many fine branches, out of a cloud whose belly lights up. No soft bends (= a neon tube), no arcs of one thickness (= a line chart).
+5. A GREAT BELL is seen from the side with its mouth to the ground, gold side toward us, the clapper swinging; never straight into its mouth (= a black disc in a gold ring).
+6. SAND, DUST, EARTH THROWN UP: a thick root out of a lit ring, the head rolls over in lobes of three sizes; three different ones, turned both ways. Not one fan twenty times (= folded paper).
+7. WHO IS INSIDE SOMETHING DARK (bell, belly, cage) is drawn whole and lit by his own light; the way out is a crack that grows.
+8. A CLOTH OR CARPET has one colour in three reds and a narrow border; no salmon and cream (= bacon).
+9. AN EYE THAT BREAKS: the iris tears in fibres round one round dark hole, one drop runs over; half shut, the lower half stays a round bowl; shut, a smooth lid over a ball, the line bowed down, threads as lashes.
+10. NOTHING IS CUT BY A STRAIGHT EDGE: every effect's sheet has room round it. A dry world, a snow field, a flood never ends at a ruler's line.
+11. A HERO'S RING IS THE BIGGEST SHAPE IN THE PICTURE: in a boss's film he strikes with his everyday swing, his whirl once or twice at most. And he must stand out from the floor: the Warrior nearly everywhere, the Ranger on sand, never the dark blue Cleric on blue stone.
+12. THE FIGHT STANDS IN THE MIDDLE of its hall and the hero leads it back there: near rock, near corn, near wall never fill more than a fifth of the picture. The film is bare (`--barefilm=1`): no name, no life bar, no number, no button, no map, nothing laid over an end.
+13. ONE PICTURE A SECOND HIDES THE FAULTS. Look at whole frames at full size and at five pictures of every stretch: that is where water ends in a ruler's line, a block stands in an eye, a sheet is cut.
+14. LOUDNESS OF A FILM: about -17 LUFS (`ebur128`), its highest peak under -1 dB.
