@@ -32,3 +32,9 @@ Pages: melds_1.jpg, melds_2.jpg (four moments each, November above, the running 
 Held: his words' pictures 2.7 (2.5 before). He and his shade 33.3 at the most in a run cut off at half his life (32.5 in the whole run before). His fire 2.4; the heroes' materials 6.3 (his melds need the steam no more, 0.5). Added up, not measured in one: 44.7 of 45. The whole fight has not been measured since.
 
 Not measured: what the moving floor costs a phone. Its shader looks at up to thirty places a dot, but only where a blow or a wave goes through the floor.
+
+# He fights (2): numbers
+
+he_fights_2.mp4: 119.9 s, 11.3 MB, one run, uncut. he_fights_2_two_more_melds.mp4: 15.6 s, another run. sounds.json and fight_music.m4a belong to he_fights_2.mp4.
+
+Held at the most: he and his shade 21.9 MB in this run (measured). In an earlier take with the same code 32.8, for a moment, as he wheels: that is the one to reckon with. His words' pictures 2.8, his fire 2.4, the heroes' materials 6.3: 44.3 of 45, added up. A side he only turns through is not fetched whole any more: without that one take held 39.4.
