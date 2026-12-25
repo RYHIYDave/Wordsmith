@@ -86,9 +86,9 @@ export function heart(b: Solid7, m: HeartStuffs, c: V3, R: number, swell: number
   pipe('lung', m.deep, [[0.3, -0.22, 0.4], [0.32, -0.06, 0.66], [0.22, 0.18, 0.88 + j * 0.6], [0.02, 0.44, 0.94 + j * 0.6], [-0.12, 0.66, 0.9 + j * 0.6]], [0.23, 0.215, 0.19, 0.15, 0.12], 9);
   pipe('cava', m.vein, [[-0.06, -0.62, 0.56], [-0.08, -0.58, 0.9], [-0.1, -0.5, 1.26 + j]], [0.17, 0.165, 0.15], 6);
   // (what grows out of their tops and holds it: three stumps up)
-  pipe('st1', m.tube, [[-0.14, 0.0, 1.22 + j], [-0.14, -0.06, 1.46 + j], [-0.14, -0.16, 1.68 + j]], [0.105, 0.09, 0.07], 5);
-  pipe('st2', m.tube, [[-0.2, 0.26, 1.34 + j], [-0.2, 0.3, 1.52 + j], [-0.2, 0.42, 1.7 + j]], [0.1, 0.085, 0.066], 5);
-  pipe('st3', m.vein, [[-0.1, -0.5, 1.2 + j], [-0.1, -0.5, 1.45 + j], [-0.1, -0.62, 1.66 + j]], [0.12, 0.1, 0.07], 5);
+  pipe('st1', m.tube, [[-0.14, 0.0, 1.22 + j], [-0.14, -0.05, 1.36 + j], [-0.14, -0.1, 1.5 + j]], [0.105, 0.09, 0.07], 5);
+  pipe('st2', m.tube, [[-0.2, 0.26, 1.34 + j], [-0.2, 0.29, 1.44 + j], [-0.2, 0.35, 1.56 + j]], [0.1, 0.085, 0.066], 5);
+  pipe('st3', m.vein, [[-0.1, -0.5, 1.2 + j], [-0.1, -0.5, 1.34 + j], [-0.1, -0.54, 1.46 + j]], [0.12, 0.1, 0.07], 5);
   // (fat where they leave it)
   for (let k = 0; k < 5; k++) { const p = add(c, mul([0.34 - 0.03 * k, -0.42 + k * 0.17, 0.5 + 0.05 * Math.sin(k * 2.3)] as V3, R)), w = (0.11 + 0.05 * hash(k, 9, 1)) * R; b.ball(`fb${k}`, m.fat, p, [w * 0.7, 0, 0], [0, w * 1.2, 0], [0, 0, w * 0.72], 4, 7); }
   // --- ITS CRACKS: dry seams that gape as it clenches; pink, then gold in the deepest place of them. Forked, thin at the ends; never two beside each other.

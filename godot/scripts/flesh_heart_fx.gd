@@ -5,20 +5,29 @@
 ## and by the heart; so that a rib that stands, bites or falls is one rib. THE LIGHT is the heart's: stone by stone on the floor, coming and going with it.
 extends "res://scripts/flesh_fight_fx.gd"
 
-## (where each rib stands, tiles to the picture's right and up it from the middle; how far in its tip reaches; how much of it is height)
-const FEET := [Vector2(-3.55, 3.5), Vector2(3.55, 3.5), Vector2(-4.35, 0.75), Vector2(4.35, 0.75), Vector2(-4.95, -2.35), Vector2(4.95, -2.35)]
-const REACH := [131.0, 129.0, 152.0, 149.0, 146.0, 151.0]
-const TALL := [0.98, 1.0, 1.05, 1.03, 0.94, 0.95]
-const THICK := 11.5
+## (where each rib stands, tiles to the picture's right and up it from the middle; how far in its tip reaches; how much of it is height; how broad.
+## THE FIRST SIX BITE. Behind them two smaller pairs, before them two pairs of stumps: they are only seen: they stop no step and no shot)
+const FEET := [Vector2(-3.55, 3.5), Vector2(3.55, 3.5), Vector2(-4.35, 0.75), Vector2(4.35, 0.75), Vector2(-4.95, -2.35), Vector2(4.95, -2.35),
+	Vector2(-3.0, 4.85), Vector2(3.0, 4.85), Vector2(-2.4, 5.95), Vector2(2.4, 5.95), Vector2(-4.9, -3.75), Vector2(4.9, -3.75), Vector2(-4.5, -4.95), Vector2(4.5, -4.95)]
+const BITERS := 6
+const REACH := [128.0, 126.0, 134.0, 131.0, 128.0, 132.0, 112.0, 110.0, 90.0, 92.0, 130.0, 130.0, 130.0, 130.0]
+const TALL := [0.98, 1.0, 1.05, 1.03, 0.94, 0.95, 0.94, 0.92, 0.82, 0.84, 0.9, 0.9, 0.86, 0.86]
+const BROAD := [15.0, 15.0, 16.0, 16.0, 16.0, 16.0, 12.5, 12.5, 10.0, 10.0, 15.5, 15.0, 14.0, 14.5]
+## (a stump: how much of its length still stands)
+const LEFT := [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.2, 0.24, 0.23, 0.17]
 const N := 36
-## (the middle of the heart, dots over its place; which ribs it hangs from, and by which vessel's head: to the right of its place, over it, how thick)
-const MID := 36.0
-const HANGS := [[0, -17.0, 80.0, 4.0], [1, 12.0, 81.0, 3.6], [2, -5.0, 80.0, 4.6], [3, 13.0, 80.0, 4.4]]
+## (the middle of the heart, dots over its place)
+const MID := 53.0
+## THE FOUR IT HANGS BY, to either side, never up: which rib, how far along it, where on the heart (dots to the right of its place, over it), how thick,
+## how slack.
+const HANGS := [[2, 0.82, -36.0, 82.0, 5.6, 0.3], [3, 0.8, 38.0, 80.0, 5.2, 0.34], [4, 0.9, -42.0, 54.0, 5.0, 0.42], [5, 0.88, 40.0, 50.0, 5.4, 0.38]]
 
 
 ## So many dots to the picture's right, as a place on the floor.
 static func aside(dots: float) -> Vector3:
 	return Vector3(dots / 64.0, -dots / 64.0, 0.0)
+
+
 static var _heart = null
 static var _sheet: Texture2D = null
 static var _chest: Texture2D = null
@@ -26,7 +35,9 @@ static var _rib: Texture2D = null
 
 var _hink: ShaderMaterial
 var _chest_ink: ShaderMaterial
-var _strips := {}
+## (the ribs as they stood last: what has not moved is not laid again)
+var _lain := {}
+var lines: Array = []
 ## (the heart's light: how strong, 0 to 1 and over; where its middle is on the screen; how far the vessels are still alive, 0 to 1; how dim all of it is)
 var glows := 0.5
 var heart_scr := Vector2.ZERO
@@ -99,6 +110,7 @@ uniform vec3 meat[7];
 uniform vec2 heart = vec2(0.0);
 uniform float hk = 0.0;
 uniform float grey = 0.0;
+uniform float stop = 1.0;
 varying vec2 px;
 varying flat vec4 how;
 const vec3 ROSE[7] = vec3[](vec3(0.24, 0.04, 0.22), vec3(0.42, 0.08, 0.28), vec3(0.63, 0.13, 0.32), vec3(0.82, 0.22, 0.38), vec3(0.95, 0.38, 0.45), vec3(1.0, 0.59, 0.54), vec3(1.0, 0.82, 0.70));
@@ -113,6 +125,8 @@ void fragment() {
 	vec2 n = how.gb * 2.0 - 1.0;
 	float v = UV.y;
 	vec3 col;
+	// (a broken end: splinters, long and short)
+	if (stop < 0.999 && UV.x > stop - 0.055 * h(vec2(floor(clamp(v, 0.0, 0.99) * 6.0), stop * 40.0))) { discard; }
 	if (v < 0.0 || v > 1.0 || UV.x > 1.0) {
 		vec2 o = v < 0.5 ? n : -n;
 		if (dot(o, vec2(0.6, 0.7)) < -0.15) { discard; }
@@ -120,14 +134,16 @@ void fragment() {
 	} else {
 		vec4 t = texelFetch(laid, ivec2(int(clamp(UV.x, 0.0, 0.999) * 256.0), int(row) * 32 + int(clamp(v, 0.0, 0.999) * 32.0)), 0);
 		if (t.g > 0.88) { discard; }
-		// (its planes: a narrow one outward, two broad ones, a narrow one inward)
-		float a = v < 0.2 ? 1.0 : (v < 0.55 ? 0.38 : (v < 0.82 ? -0.3 : -1.0));
+		// (a rib is a blade, flat, its broad side to the eye: a thin upper edge that takes the light, one broad plane, a thin dark edge. a vessel is round)
+		bool blade = row < 2.5;
+		float a = blade ? (v < 0.13 ? 1.0 : (v < 0.84 ? 0.10 : -1.0)) : (v < 0.2 ? 1.0 : (v < 0.55 ? 0.38 : (v < 0.82 ? -0.3 : -1.0)));
 		vec3 f = normalize(vec3(n * a, abs(a) > 0.9 ? 0.45 : 0.9));
 		float l = dot(f, normalize(vec3(-0.62, -0.66, 0.42)));
 		float tone = 2.85 + 3.1 * l + (t.r * 255.0 - 128.0) / 24.0 + 0.55 * (h(vec2(floor(UV.x * 17.0), a + row)) - 0.5) - (v > 0.82 ? 0.5 : 0.0);
+		if (blade) { tone += v < 0.13 ? 1.3 : (v < 0.84 ? 0.5 - 0.9 * v : -0.6); }
 		// (the heart's own light on what faces it)
 		vec2 d = heart - px;
-		float e = hk * clamp(dot(f.xy, normalize(d)) * 0.95 + 0.22, 0.0, 1.0) / (1.0 + pow(length(d) / 150.0, 2.0));
+		float e = hk * clamp(dot(f.xy, normalize(d)) * 0.95 + 0.26, 0.0, 1.0) / (1.0 + pow(length(d) / 150.0, 2.0));
 		int q = int(clamp(floor(tone), 0.0, 6.0));
 		col = t.g > 0.55 ? ramp[0] * 1.35 : (t.g > 0.2 ? meat[q] : ramp[q]);
 		int r = int(clamp(floor(tone + (e > 0.42 ? 1.6 : 0.8)), 0.0, 6.0));
@@ -179,6 +195,7 @@ func strip(key, at: Vector2, deeper: float, P: PackedVector3Array, W: PackedFloa
 	s.material.set_shader_parameter("heart", heart_scr)
 	s.material.set_shader_parameter("hk", glows)
 	s.material.set_shader_parameter("grey", grey)
+	s.material.set_shader_parameter("stop", u1)
 	var n := P.size() - 1
 	var S := PackedVector2Array()
 	for p in P:
@@ -241,7 +258,7 @@ static func _side(S: PackedVector2Array, i: int, o: Vector2) -> Vector2:
 func _stands(i: int) -> Array:
 	var L: float = REACH[i]
 	var z: float = TALL[i]
-	var f: float = [0.35, 0.3, 0.42, 0.36, 0.3, 0.38][i]
+	var f: float = [0.35, 0.3, 0.42, 0.36, 0.3, 0.38, 0.3, 0.26, 0.2, 0.24, 0.3, 0.3, 0.3, 0.3][i]
 	return [Vector3(8, 0, -26 * z), Vector3(-9, 0.0, 22 * z), Vector3(-13, 0.0, 66 * z), Vector3(4, f * 0.1, 112 * z), Vector3(L * 0.36, f * 0.35, 146 * z), Vector3(L * 0.72, f * 0.75, 158 * z), Vector3(L, f * 1.1, 145 * z)]
 
 
@@ -250,6 +267,15 @@ func rib(i: int, k: float, to := Vector2.INF, down := 0.0) -> Vector3:
 	var r := root(i)
 	var inward := RIGHT * (-signf(FEET[i].x))
 	var near := -UP
+	var key := "rib%d" % i
+	if k >= 1.0 and to == Vector2.INF and _lain.has(i) and is_instance_valid(_all.get(key)):
+		_seen[key] = true
+		_all[key].visible = true
+		_all[key].material.set_shader_parameter("heart", heart_scr)
+		_all[key].material.set_shader_parameter("hk", glows)
+		stones(i, 1.0)
+		return _lain[i][N]
+	_lain.erase(i)
 	var Q: Array = []
 	var rear := smoothstep(0.0, 0.25, down) if to != Vector2.INF else 0.0
 	for q in _stands(i):
@@ -273,7 +299,9 @@ func rib(i: int, k: float, to := Vector2.INF, down := 0.0) -> Vector3:
 			var w: Vector2 = r + inward * (o * cos(an) - Q[j].z * sin(an) * 0.5) / T3 + near * (Vector2(Q[j].x, Q[j].y) - r).dot(near)
 			Q[j] = Vector3(w.x, w.y, Q[j].z - (1.0 - k) * 185.0)
 	var C := curve(Q, N)
-	_lay_rib("rib%d" % i, i, r, C, 0.0)
+	_lay_rib(key, i, r, C, 0.0, 0.0, LEFT[i])
+	if k >= 1.0:
+		_lain[i] = C
 	# (the floor heaves as the bone comes through it; its flesh is seen only once it stands in it)
 	stones(i, clampf((k - 0.06) * 2.6, 0.0, 1.0), k < 0.45)
 	return C[N]
@@ -283,15 +311,28 @@ func _lay_rib(key: String, i: int, at: Vector2, C: Array, grey: float, u0 := 0.0
 	var P := PackedVector3Array()
 	var W := PackedFloat32Array()
 	var O := PackedVector2Array()
-	var out := Vector2(signf(FEET[i].x), 0.0)
+	while lines.size() <= i:
+		lines.append(null)
+	if u0 < 0.3:
+		lines[i] = C
 	for j in N + 1:
 		var q := float(j) / N
 		P.append(C[j])
-		W.append(THICK * (1.0 + 0.3 * exp(-pow(q / 0.09, 2.0)) + 0.16 * exp(-pow((q - 0.5) / 0.2, 2.0))) * lerpf(1.0, 0.2, pow(clampf((q - 0.52) / 0.48, 0.0, 1.0), 1.7)))
+		# (broad nearly to its end, then drawn to a point; a little broader at its foot)
+		W.append(BROAD[i] * (1.0 + 0.16 * exp(-pow(q / 0.1, 2.0)) + 0.05 * sin(q * 9.0 + i)) * lerpf(1.0, 0.16, pow(clampf((q - 0.66) / 0.34, 0.0, 1.0), 1.9)))
 		# (its outer edge: away from the chest at the foot, up over the bow)
 		var d := scr(C[mini(N, j + 1)]) - scr(C[maxi(0, j - 1)])
 		O.append(Vector2(d.y, -d.x) if signf(FEET[i].x) < 0.0 else Vector2(-d.y, d.x))
 	strip(key, at, 0.02, P, W, i % 3, O, grey, u0, u1, cut)
+
+
+## A place on rib `i` as it is now, `q` of its length along.
+func on_rib(i: int, q: float) -> Vector3:
+	var L = lines[i] if i < lines.size() and lines[i] != null else null
+	if L == null:
+		return Vector3(root(i).x, root(i).y, 0.0)
+	var u := q * N
+	return (L[int(u)] as Vector3).lerp(L[mini(N, int(u) + 1)], u - int(u))
 
 
 ## The stones about its foot: those behind it, those before it.
@@ -304,23 +345,58 @@ func stones(i: int, k: float, bare := false) -> void:
 	set_up("near%d" % i, ("bare%d" if bare else "near%d") % ((i + 1) % 3), 0, r, up, 0.3)
 
 
-## What the heart hangs by: from `a` (a rib's tip) down to `b` (the head of one of its vessels, on the screen from the heart's own place): it sags a little,
-## thick where it leaves the bone, and jumps as the heart clenches.
-func sinew(key: String, a: Vector3, b: Vector3, thick: float, jump := 0.0, grey := 0.0) -> void:
-	var P := PackedVector3Array()
-	var W := PackedFloat32Array()
-	var O := PackedVector2Array()
-	var n := 14
+## What the heart hangs by: from `b`, on its side, where it is thick, in a long slack curve to `a`, on a rib, where it frays; `slack`: how far it sags, of
+## its length; it swings, and at a beat (`jump`) it is drawn up and falls back.
+func sinew(key: String, a: Vector3, b: Vector3, thick: float, slack: float, jump := 0.0, grey := 0.0) -> void:
 	var L := scr(a).distance_to(scr(b))
-	for j in n + 1:
-		var q := float(j) / n
-		var p := a.lerp(b, q)
-		p.z -= sin(PI * q) * L * 0.07 * (1.0 - jump)
-		p += aside((sin(q * 5.0 + a.x * 3.0) * 3.0 + sin(q * 11.0 + a.y) * 1.2) * sin(PI * q) * minf(1.0, L / 60.0))
-		P.append(p)
-		W.append(thick * (0.72 + 0.9 * exp(-q * 7.0) + 0.45 * exp(-(1.0 - q) * 6.0) + 0.1 * sin(q * 17.0 + a.x)) * (1.0 + 0.45 * jump * exp(-pow((q - 0.8) / 0.25, 2.0))))
-		O.append(Vector2(-1.0, -0.4))
-	strip(key, Vector2(b.x, b.y), 0.06, P, W, 3, O, grey, 0.0, 1.0, false, clampf(L / 200.0, 0.1, 1.0))
+	var way := signf(scr(a).x - scr(b).x)
+	var sag := L * slack * (1.0 - 0.7 * jump) + 6.0 * sin(t * 1.9 + a.x)
+	var n := 16
+	for strand in 3:
+		var P := PackedVector3Array()
+		var W := PackedFloat32Array()
+		var O := PackedVector2Array()
+		for j in n + 1:
+			var q := float(j) / n
+			var p := b.lerp(a, q)
+			p.z -= 4.0 * q * (1.0 - q) * sag * (1.0 + 0.1 * strand)
+			p += aside(way * 5.0 * sin(PI * q) * sin(t * 1.5 + a.y + strand * 0.4))
+			# (toward the bone it parts into threads, each taking hold of its own place)
+			var part := pow(clampf((q - 0.55) / 0.45, 0.0, 1.0), 1.4)
+			p += aside([0.0, -15.0, 13.0][strand] * part * way)
+			p.z += [0.0, 3.0, -4.0][strand] * part
+			P.append(p)
+			W.append(maxf(0.9, thick * (1.25 * exp(-q * 5.0) + 0.55) * (1.0 - 0.62 * part) * [1.0, 0.6, 0.5][strand] * (1.0 + 0.6 * jump * exp(-pow((q - 0.2) / 0.2, 2.0)))))
+			O.append(Vector2(-0.3, -1.0))
+		strip(key + "abc"[strand], Vector2(b.x, b.y), 0.06 + 0.01 * strand, P, W, 3, O, grey, 0.0, 1.0, false, clampf(L / 200.0, 0.1, 1.0))
+
+
+## Who stands behind it is seen through it: how much of `s` is left (0.42 to 1). `r`: how wide it is there.
+func thin(at: Vector2, up: float, r: float, who: Array) -> float:
+	var out := 1.0
+	for w in who:
+		if w.x + w.y >= at.x + at.y - 0.15:
+			continue
+		var d := (scr(Vector3(w.x, w.y, 30.0)) - scr(Vector3(at.x, at.y, up))) / Vector2(r + 14.0, r + 30.0)
+		out = minf(out, lerpf(0.42, 1.0, smoothstep(0.75, 1.15, d.length())))
+	return out
+
+
+## The ribs before somebody thin as the heart does.
+func thin_ribs(who: Array) -> void:
+	for i in FEET.size():
+		var s = _all.get("rib%d" % i)
+		if s == null or not is_instance_valid(s) or i >= lines.size() or lines[i] == null:
+			continue
+		var a := 1.0
+		for w in who:
+			var r := root(i)
+			if w.x + w.y >= r.x + r.y - 0.1:
+				continue
+			var me := scr(Vector3(w.x, w.y, 30.0))
+			for j in range(0, int(N * LEFT[i]) + 1, 3):
+				a = minf(a, lerpf(0.42, 1.0, smoothstep(16.0, 40.0, scr(lines[i][j]).distance_to(me))))
+		s.modulate.a = move_toward(s.modulate.a, a, 0.12)
 
 
 # --- the floor ------------------------------------------------------------------------------------------------------------------------------------------
@@ -500,7 +576,7 @@ func _light_up() -> void:
 		# (under the vessels and the spine: they take the light for themselves)
 		move_child(rose, 0)
 		var f := PackedVector2Array()
-		for i in FEET.size():
+		for i in BITERS:
 			f.append(root(i))
 		M.set_shader_parameter("feet", f)
 	var M: ShaderMaterial = rose.material
@@ -557,7 +633,7 @@ func shut_out(spots: Array) -> void:
 	# (as far as its light goes the hall is not dusk: broad, and coming and going with it; and itself always whole)
 	spots = spots.duplicate()
 	spots.append([light_at, 30.0, 560.0, clampf(0.35 + 0.6 * glows, 0.0, 0.96) if glows > 0.02 else 0.0])
-	spots.append([light_at, heart_scr.y * -1.0 + Iso.to_screen(light_at.x, light_at.y).y, 105.0, clampf(0.3 + glows, 0.0, 1.0)])
+	spots.append([light_at, heart_scr.y * -1.0 + Iso.to_screen(light_at.x, light_at.y).y, 170.0, clampf(0.6 + glows, 0.0, 1.0)])
 	super(spots)
 
 

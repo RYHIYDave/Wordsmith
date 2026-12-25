@@ -7,11 +7,11 @@ extends Node
 const Iso := preload("res://scripts/iso.gd")
 const HeartFx := preload("res://scripts/flesh_heart_fx.gd")
 ## (when each rib gives, and how long it falls)
-const GIVES := [1.2, 1.46, 1.98, 1.72, 2.4, 2.2]
+const GIVES := [1.42, 1.6, 2.02, 1.82, 2.42, 2.22, 1.3, 1.5, 1.2, 1.36, 99.0, 99.0, 99.0, 99.0]
 const FALLS := 0.46
 const SHUDDER := 0.14
 ## (no two of them fall the same way round)
-const YAW := [0.34, 0.12, -0.42, 0.3, 0.5, -0.36]
+const YAW := [0.34, 0.12, -0.42, 0.3, 0.5, -0.36, -0.3, 0.5, 0.4, -0.2, 0.0, 0.0, 0.0, 0.0]
 
 var ai
 var fx
@@ -38,7 +38,7 @@ func begin(rules, who) -> void:
 	to = from
 	# (its last string swings it aside, off the spine, clear of him and of his staff: there it falls)
 	var far := -1.0
-	for q in [Vector2(-1.75, -0.3), Vector2(1.9, -0.2), Vector2(-1.8, 1.0), Vector2(1.9, 1.1), Vector2(-1.7, -1.4)]:
+	for q in [Vector2(-2.0, -0.3), Vector2(2.1, -0.2), Vector2(-2.0, 1.0), Vector2(2.1, 1.1), Vector2(-1.9, -1.4)]:
 		var p: Vector2 = from + HeartFx.on_floor(q)
 		var d: float = minf(p.distance_to(at), 3.0) - 0.1 * absf(q.y)
 		if ai._open(p, 0.4) and d > far:
@@ -130,20 +130,12 @@ func _heart(gone: float, hero) -> void:
 			fx.puff(to, 1.1, 11)
 		var s: float = t - drop - sqrt(high / 340.0)
 		fx.set_up("heart", "lies", 0 if s < 0.09 else (1 if s < 0.2 else 2), to, 0.0 if s > 0.2 or s < 0.09 else 3.0, 0.1, Color(1, 1, 1, 1.0 - gone))
-	# (what it hung by tears, one after another, and whips up to the bone it grew from)
+	# (what it hung by tears, one after another; the last swings it aside)
 	for n in HeartFx.HANGS.size():
 		var q: Array = HeartFx.HANGS[n]
 		var r := int(q[0])
-		if t > float(GIVES[r]) + SHUDDER and t < drop - 0.4 + n * 0.1:
-			continue
-		if t < drop - 0.42 + n * 0.1 and t < float(GIVES[r]) + SHUDDER:
-			fx.sinew("hang%d" % r, _tip(r), Vector3(from.x, from.y, high + float(q[2])) + HeartFx.aside(float(q[1])), float(q[3]), 0.0, clampf(t - 1.2, 0.0, 1.0) * 0.7)
-
-
-func _tip(r: int) -> Vector3:
-	var q: Vector3 = fx._stands(r)[6]
-	var w: Vector2 = fx.root(r) + fx.RIGHT * (-signf(HeartFx.FEET[r].x)) * q.x / fx.T3 - fx.UP * q.y
-	return Vector3(w.x, w.y, q.z)
+		if t < minf(drop - 0.42 + n * 0.1, float(GIVES[r]) + SHUDDER):
+			fx.sinew("hang%d" % r, fx.on_rib(r, float(q[1])), Vector3(from.x, from.y, high + float(q[3])) + HeartFx.aside(float(q[2])), float(q[4]), float(q[5]), 0.0, clampf(t - 1.2, 0.0, 1.0) * 0.7)
 
 
 func _rib(r: int, u: float, gone: float, hero) -> void:
@@ -155,6 +147,10 @@ func _rib(r: int, u: float, gone: float, hero) -> void:
 			fx._all[k].modulate = col
 	if u < 0.0:
 		fx.rib(r, 1.0)
+		if r >= 10:
+			# (the stumps stay, and go grey)
+			fx._all["rib%d" % r].material.set_shader_parameter("grey", 0.55 * clampf((t - 1.2) / 1.4, 0.0, 1.0))
+			fx._all["rib%d" % r].modulate = col
 		return
 	if _once("crack%d" % r, 0.0):
 		ai.snd("rib_off")

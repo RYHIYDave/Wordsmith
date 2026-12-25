@@ -1212,7 +1212,7 @@ func _crush(m) -> void:
 
 # --- THE SECOND CHANGE: HE GIVES THE HALL HIS HEART -----------------------------------------------------------------------------------------------------
 
-const HEART_UP := 56.0
+const HEART_UP := 30.0
 func _gives(m, A: Dictionary, t0: float, t1: float, hero) -> void:
 	if t0 <= 0.0001:
 		if hand_ != null:
@@ -1336,7 +1336,7 @@ func _comes_up(m, hero) -> void:
 ## THE HALL BITES: the rib nearest the hero bends over him.
 func _bite(hero) -> void:
 	var i := 0
-	for k in HeartFx.FEET.size():
+	for k in HeartFx.BITERS:
 		if fx.root(k).distance_to(hero.world) < fx.root(i).distance_to(hero.world):
 			i = k
 	var to: Vector2 = hero.world
@@ -1444,23 +1444,23 @@ func _hall(m, dt: float, hero) -> void:
 	fx.foots = ribs_up
 	fx.heart_scr = Fx.scr(Vector3(heart_at.x, heart_at.y, heart_at.z + HeartFx.MID))
 	var hs: Sprite2D = fx.set_up("heart", film, fr, Vector2(heart_at.x, heart_at.y), heart_at.z, 0.1)
-	hs.self_modulate = Color(1.9, 1.75, 1.75) if heart_in > 0.0 else Color(1, 1, 1)
+	# (the brightest thing there is on the clench; between two beats still brighter than bone and cloth)
+	var lit := 1.2 + 0.4 * jump
+	hs.self_modulate = Color(2.1, 1.95, 1.95) if heart_in > 0.0 else Color(lit, lit * 0.96, lit * 0.96)
+	var who: Array = [hero.world] if under else [hero.world, m.world]
+	hs.modulate.a = fx.thin(Vector2(heart_at.x, heart_at.y), heart_at.z + HeartFx.MID, 44.0, who)
 	fx.dark_to = 0.86 + 0.14 * clench
-	# --- the ribs; and what it hangs by: from the nearest tips down into its three great vessels, two and two crossed by a third from the neck
-	var tips: Array = []
+	# --- the ribs; and what it hangs by: four slack sinews, to the middle pair and the near one; bitten by another, that one's own holds it down
 	for i in HeartFx.FEET.size():
-		tips.append(fx.rib(i, ribs_up, bite["to"] if i == bitten else Vector2.INF, bite["down"] if i == bitten else 0.0))
+		fx.rib(i, clampf(ribs_up * 1.35 - 0.05 * (i % 7), 0.0, 1.0) if ribs_up < 1.0 else 1.0, bite["to"] if i == bitten else Vector2.INF, bite["down"] if i == bitten else 0.0)
+	fx.thin_ribs(who)
 	if ribs_up > 0.9:
+		var heart3 := Vector3(heart_at.x, heart_at.y, heart_at.z)
 		for q in HeartFx.HANGS:
-			var i := int(q[0])
-			var top := Vector3(heart_at.x, heart_at.y, heart_at.z + float(q[2]) + 5.0 * jump) + HeartFx.aside(float(q[1]))
-			if i == bitten and low > 0.02:
-				# (the bitten one holds it: it was dragged down by this)
-				var c: Vector3 = tips[i]
-				c.z = maxf(c.z, 4.0)
-				fx.sinew("hang%d" % i, c, top, float(q[3]), jump)
-			elif bitten < 0 or low < 0.02 or i != bitten:
-				fx.sinew("hang%d" % i, tips[i], top, float(q[3]) * (1.0 - 0.3 * low), jump)
+			var tight: float = low if int(q[0]) == bitten else 0.0
+			fx.sinew("hang%d" % q[0], fx.on_rib(int(q[0]), float(q[1])), heart3 + Vector3(0, 0, q[3]) + HeartFx.aside(float(q[2])), float(q[4]), float(q[5]) * (1.0 - tight), jump)
+		if bitten in [0, 1] and low > 0.02:
+			fx.sinew("hang%d" % bitten, fx.on_rib(bitten, 0.86), heart3 + Vector3(0, 0, 84.0) + HeartFx.aside(-30.0 if bitten == 0 else 30.0), 5.0, 0.05, jump)
 	fx.shut_out(spots)
 
 

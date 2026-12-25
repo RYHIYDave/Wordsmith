@@ -23,7 +23,7 @@ import { encodeGrey } from './png_grey';
 const D = 'godot/assets/fx/';
 type Pic = { px: Px; ax: number; ay: number };
 const films: Record<string, Pic[]> = {};
-const C = { w: 260, h: 260, ax: 130, ay: 190 };
+const C = { w: 300, h: 300, ax: 150, ay: 220 };
 const solid = (make: (b: Solid7) => void, from?: V3, turned?: (v: V3) => V3, rim: string | null = null): Pic => {
   const b = new Solid7(); b.fire = WARM; make(b);
   if (turned) for (const t of b.tris) { t.p = t.p.map(turned) as never; const o = turned([0, 0, 0]); t.n = turned(t.n).map((v, i) => v - o[i]) as never; }
@@ -31,7 +31,7 @@ const solid = (make: (b: Solid7) => void, from?: V3, turned?: (v: V3) => V3, rim
 };
 const smooth = (k: number): number => { const v = Math.max(0, Math.min(1, k)); return v * v * (3 - 2 * v); };
 /** Its measure, and how high its middle is painted over the floor under it. */
-export const R = 27, MID = 36;
+export const R = 40, MID = 53;
 const beat = (s: number, c: number, h: number, dead = 0): Pic => {
   const p = solid((b) => { const m = heartStuffs(b); if (dead) for (const st of b.stuffs) (st as { ramp: unknown }).ramp = st.ramp.map((q) => { const l = q[0] * 0.4 + q[1] * 0.45 + q[2] * 0.15; return [0, 1, 2].map((i) => Math.round((q[i] + (l * [0.96, 0.92, 1.12][i] - q[i]) * 0.62 * dead) * (1 - 0.3 * dead))); }) as never; cage(b, m, [0, 0, MID], R, s - c); heart(b, m, [0, 0, MID], R, s, c, h); }, HEART_LIGHT, undefined, dead ? null : ENEMY_RIM);
   return p;
@@ -42,7 +42,7 @@ films.idle = Array.from({ length: 16 }, (_, k) => { const u = k / 16, c = u < 0.
 films.hard = [[0.2, 0, 0.1], [0.45, 0, 0.15], [0.7, 0, 0.2], [0.95, 0, 0.3], [1.2, 0, 0.4], [1.4, 0, 0.5], [1.55, 0, 0.6], [0, 0.8, 1], [0, 1.25, 1], [0, 1, 0.9], [0, 0.65, 0.6], [0, 0.3, 0.3]].map(([s, c, h]) => beat(s, c, h));
 // (it has stopped: full, and nothing; then cold, on the floor on its side, burst flatter as it strikes)
 films.still = [beat(1.3, 0, 0.12), beat(1.1, 0, 0, 0.45)];
-const down = (deg: number, flat: number, dead: number): Pic => { const a = (deg * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a); return solid((b) => { const m = heartStuffs(b); for (const st of b.stuffs) (st as { ramp: unknown }).ramp = st.ramp.map((q) => { const l = q[0] * 0.4 + q[1] * 0.45 + q[2] * 0.15; return [0, 1, 2].map((i) => Math.round((q[i] + (l * [0.96, 0.92, 1.12][i] - q[i]) * 0.62 * dead) * (1 - 0.3 * dead))); }) as never; heart(b, m, [0, 0, 0], R, 0.7, 0, 0); }, [-0.5, 0.75, 0.62], ([x, y, z]) => { const Y = y * c - z * s, Z = y * s + z * c; return [x, Y * (1 + 0.25 * (1 - flat)), Math.max(0.2, Z * flat + 21 * flat)]; }); };
+const down = (deg: number, flat: number, dead: number): Pic => { const a = (deg * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a); return solid((b) => { const m = heartStuffs(b); for (const st of b.stuffs) (st as { ramp: unknown }).ramp = st.ramp.map((q) => { const l = q[0] * 0.4 + q[1] * 0.45 + q[2] * 0.15; return [0, 1, 2].map((i) => Math.round((q[i] + (l * [0.96, 0.92, 1.12][i] - q[i]) * 0.62 * dead) * (1 - 0.3 * dead))); }) as never; heart(b, m, [0, 0, 0], R, 0.7, 0, 0); }, [-0.5, 0.75, 0.62], ([x, y, z]) => { const Y = y * c - z * s, Z = y * s + z * c; return [x, Y * (1 + 0.25 * (1 - flat)), Math.max(0.2, Z * flat + 31 * flat)]; }); };
 films.lies = [down(-46, 0.62, 0.25), down(-54, 0.96, 0.35), down(-58, 0.84, 0.45)];
 for (let n = 0; n < 3; n++) { films[`far${n}`] = [solid((b) => burst(b, n, true))]; films[`near${n}`] = [solid((b) => burst(b, n, false))]; films[`bare${n}`] = [solid((b) => burst(b, n, false, true))]; }
 // --- HIS END, from the one side it is seen from
@@ -83,7 +83,7 @@ for (const end of [false, true]) {
 inkPng(`${D}fleshheart_ink.png`, ink);
 
 // --- THE FLOOR
-const F = { w: 700, h: 360, ax: 350, ay: 185 }, L = paths(), lay = (hot: boolean): Px => { const b = new Solid7(); chestFloor(b, hot, L); return paint7(b, stage(EIGHT_VIEW.toward, F.ax, F.ay, F), [], F.w, F.h, null).px; };
+const F = { w: 700, h: 400, ax: 350, ay: 205 }, L = paths(), lay = (hot: boolean): Px => { const b = new Solid7(); chestFloor(b, hot, L); return paint7(b, stage(EIGHT_VIEW.toward, F.ax, F.ay, F), [], F.w, F.h, null).px; };
 const calm = new Uint32Array(lay(false).d.buffer.slice(0)), hot = new Uint32Array(lay(true).d.buffer.slice(0)), fc = new Map<number, number>();
 for (const v of [calm, hot]) for (const c of v) if (c >>> 24) fc.set(c, (fc.get(c) ?? 0) + 1);
 const fi = inks(fc), st = stage(EIGHT_VIEW.toward, F.ax, F.ay, F), Q: [number, number, number, number, number][] = [];
@@ -110,7 +110,7 @@ for (let n = 0; n < 4; n++) {
     // (stains: old, yellow and brown, long along it, ragged)
     for (let q = 0; q < 11; q++) { const cx = 20 + 225 * hash(q, n, 70), cy = 5 + 22 * hash(q, n, 71), rx = 8 + 20 * hash(q, n, 72), ry = 2 + 4 * hash(q, n, 73), dn = q % 3 === 0 ? 1 : -1; for (let Y = 0; Y < RH; Y++) for (let X = 0; X < RW; X++) if (((X - cx) / rx) ** 2 + ((Y - cy) / ry) ** 2 < 0.75 + 0.5 * hash(X >> 3, Y >> 1, q + n * 20)) T[Y * RW + X] += dn; }
     // (grooves worn along it, each a dark line with a pale lip under it, that stop and begin again; the deep one near its inner edge)
-    for (const [y0_, deep, sd] of [[9, 1, 1], [15, 1, 2], [23, 2, 3]] as const) for (let X = 22; X < 236; X++) { if (hash(X >> 4, sd, n + 80) < (deep > 1 ? 0.12 : 0.36)) continue; const Y = y0_ + 2.2 * Math.sin(X * 0.035 + sd * 2 + n); put(X, Y, (k) => (T[k] -= deep)); put(X, Y + 1, (k) => (T[k] -= deep > 1 ? 1 : 0)); put(X, Y - 1, (k) => (T[k] += 0.8)); }
+    for (const [y0_, deep, sd] of [[8, 1, 1], [25, 1, 3]] as const) for (let X = 22; X < 236; X++) { if (hash(X >> 4, sd, n + 80) < (deep > 1 ? 0.12 : 0.36)) continue; const Y = y0_ + 2.2 * Math.sin(X * 0.035 + sd * 2 + n); put(X, Y, (k) => (T[k] -= deep)); put(X, Y + 1, (k) => (T[k] -= deep > 1 ? 1 : 0)); put(X, Y - 1, (k) => (T[k] += 0.8)); }
     // (cracks: down across it from an edge, forked, hair thin at the end; the light catches their far lip)
     for (let q = 0; q < 5; q++) { let X = 34 + 40 * q + 26 * hash(q, n, 90), Y = hash(q, n, 91) < 0.7 ? 1 : 30; const S = Y < 9 ? 1 : -1, len = 9 + 15 * hash(q, n, 92); let dx = (hash(q, n, 93) - 0.5) * 2.4; for (let k = 0; k < len; k++) { put(X, Y, (i) => (M[i] = 160)); if (k < len * 0.5) put(X + 1, Y, (i) => (M[i] = 160)); put(X + (k < len * 0.5 ? 2 : 1), Y, (i) => (T[i] += 1)); if (hash(k, q, n + 94) < 0.3) dx = (hash(k, q, n + 95) - 0.5) * 3.4; X += dx; Y += S; if (k === Math.floor(len * 0.45)) { let fx = X, fy = Y; const fd = dx > 0 ? -1.3 : 1.3; for (let j = 0; j < 6; j++) { put(fx, fy, (i) => (M[i] = 160)); fx += fd; fy += S * 0.6; } } } }
     // (pits)

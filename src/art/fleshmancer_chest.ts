@@ -14,7 +14,9 @@ import { DEEP, TUBE } from './fleshmancer_heart';
 export const T3 = 39.19;
 const Q2 = Math.SQRT1_2;
 /** Where each rib stands: [r, u], by twos from the far end: neck, breast, and the open end toward the eye, whose tips stand apart. */
-export const ROOTS: readonly (readonly [number, number])[] = [[-3.55, 3.5], [3.55, 3.5], [-4.35, 0.75], [4.35, 0.75], [-4.95, -2.35], [4.95, -2.35]];
+export const ROOTS: readonly (readonly [number, number])[] = [[-3.55, 3.5], [3.55, 3.5], [-4.35, 0.75], [4.35, 0.75], [-4.95, -2.35], [4.95, -2.35],
+  // (two smaller pairs behind the far one; two pairs of stumps at the near end: they are only seen, they bite nobody and stop nobody)
+  [-3.0, 4.85], [3.0, 4.85], [-2.4, 5.95], [2.4, 5.95], [-4.9, -3.75], [4.9, -3.75], [-4.5, -4.95], [4.5, -4.95]];
 /** Its beat runs out by the way from the heart, as before: whole at this many tiles. */
 export const OUT = 7.3;
 
@@ -50,7 +52,7 @@ export function paths(): Path[] {
   };
   const near = (i: number, k: number): [number, number] => { const P = out[i], j = Math.min(P.p.length - 1, Math.round(k * (P.p.length - 1))), [x, y] = P.p[j]; return [(x - y) * Q2, (-x - y) * Q2]; };
   // ONE TREE, not legs: no two leave the trunk at one height; each goes with the trunk a way, then off, and forks, and forks again
-  const up = lay([0.1, 0], [[0.55, 2.2], [0.3, 4.0], [0.9, 6.3]], 8.6, 3.4, 1, -1, true), down = lay([0.1, 0], [[-0.4, -1.6], [0.3, -3.5]], 9.6, 7.0, 2, -1, true);
+  const up = lay([0.1, 0], [[0.95, 1.9], [0.75, 4.0], [1.1, 6.0]], 8.0, 3.4, 1, -1, true), down = lay([0.1, 0], [[0.6, -1.6], [0.75, -3.5]], 9.0, 6.6, 2, -1, true);
   type Way = readonly (readonly [number, number])[];
   const tree = (i: number, k: number, via: Way, r0: number, r1: number, sd: number): number => lay(near(i, k), via, r0, r1, sd, i);
   // left: one great one, that serves the whole of that side above; a lesser one low
@@ -116,10 +118,10 @@ export function chestFloor(b: Solid7, beat: boolean, L = paths()): void {
 }
 /** THE SPINE: vertebrae through the paving, no two as high or as straight; at each rib's height the neck of that rib, going down into the floor. */
 function spine(b: Solid7, m: ChestStuffs): void {
-  const U = [5.35, 4.72, 4.1, 3.46, 2.84, 2.2, 1.56, 0.9, 0.22, -0.46, -1.14, -1.84, -2.54, -3.24, -3.9];
+  const U = Array.from({ length: 20 }, (_, i) => 6.55 - i * 0.625);
   const mid = (u: number): number => -0.32 - 0.1 * Math.sin(u * 0.8);
   U.forEach((u, i) => {
-    const h = 0.72 + 0.5 * hash(i, 1, 41), tw = 0.3 * (hash(i, 2, 41) - 0.5), c = ru(mid(u), u, 0), B = 1 - 0.22 * clamp((u - 0.5) / 5), f = norm([Math.cos(tw), Math.sin(tw), 0]), s: V3 = [-f[1], f[0], 0], P = (x: number, y: number, z: number): V3 => at3(at3(c, f, x * B, s, y * B), [0, 0, 1], z * h * B);
+    const h = 0.72 + 0.5 * hash(i, 1, 41), tw = 0.3 * (hash(i, 2, 41) - 0.5), c = ru(mid(u), u, 0), B = 1.3 * (1 - 0.34 * clamp((u - 0.5) / 6) - 0.12 * clamp((-u - 3) / 3)), f = norm([Math.cos(tw), Math.sin(tw), 0]), s: V3 = [-f[1], f[0], 0], P = (x: number, y: number, z: number): V3 => at3(at3(c, f, x * B, s, y * B), [0, 0, 1], z * h * B);
     // (the hole it came out of, with its stones)
     b.loft(`vh${i}`, m.hole, [ring(at3(c, [0, 0, 1], 0.12), [11.5 * B, 0, 0], [0, 23 * B, 0], 11, (_g, j) => 0.8 + 0.42 * hash(j, i, 42)), ring(at3(c, [0, 0, 1], 0.12), [0.1, 0, 0], [0, 0.1, 0], 11)], {});
     for (const S of [1, -1]) if (hash(i, S + 2, 43) < 0.72) slab(b, m.stone, `vs_${i}${S}`, at3(c, [0, S, 0], (21 + 5 * hash(i, S + 2, 44)) * B), [0.3 * (hash(i, S + 2, 45) - 0.5), S, 0], 6 + 4 * hash(i, S + 2, 46), 6 + 6 * hash(i, S + 2, 47), 0.7 + 0.45 * hash(i, S + 2, 48), i * 3 + S);
@@ -128,21 +130,27 @@ function spine(b: Solid7, m: ChestStuffs): void {
     // (its wings, broad and flat, one lower, a tip gone here and there)
     for (const S of [1, -1]) { const L = 17 * (hash(i, S + 3, 49) < 0.25 ? 0.66 : 1), e = 6 + 3 * hash(i, S + 3, 50); b.loft(`wg${i}${S}`, m.bone, [[4, 5.2, 6.5, 3.2], [10, 4.4, 8.5, 2.5], [L * 0.86, 3.6, e + 3, 2.4], [L, 2.2, e + 1.5, 1.2]].map(([y, x, z, t]) => ring(P(-1, S * y, z), mul(f, x * B), [0, 0, t * B], 7)), { cap: [true, true], dk: (_q, j) => (j % 2 ? 0.02 : -0.05) }); }
     // (its thorn: up out of the middle, leaning down the row, worn blunt or broken)
-    const T = hash(i, 5, 51) < 0.3 ? 8 : 14; b.loft(`th${i}`, m.bone, [[-3, 7, 4.6, 2.6], [0, 7 + T * 0.45, 3.8, 2.0], [3.5, 7 + T * 0.85, 3.4, 1.9], [4.6, 7 + T, 2.2, 1.2]].map(([x, z, a, w]) => ring(P(x, 0, z), mul(f, a * B), mul(s, w * B), 6)), { cap: [true, true], dk: (_q, j) => (j % 2 ? -0.05 : 0.03) });
+    const T = hash(i, 5, 51) < 0.2 ? 11 : 17; b.loft(`th${i}`, m.bone, [[-3, 7, 4.6, 2.6], [0, 7 + T * 0.45, 3.8, 2.0], [3.5, 7 + T * 0.85, 3.4, 1.9], [4.6, 7 + T, 2.2, 1.2]].map(([x, z, a, w]) => ring(P(x, 0, z), mul(f, a * B), mul(s, w * B), 6)), { cap: [true, true], dk: (_q, j) => (j % 2 ? -0.05 : 0.03) });
     b.loft(`dd${i}`, m.dried, along([{ p: P(5, -7, 6), x: 1.4, y: 1.2 }, { p: P(8, -9, 1.5), x: 1.6, y: 1.2 }], [0, 0, 1], 5), { cap: [true, true] });
   });
   // (the necks of the ribs: out of the spine to either side and down under the stones again, on their way to where they stand)
-  for (const [r, u] of ROOTS) { const S = Math.sign(r), c = ru(mid(u), u + 0.1, 0), Q: V3[] = [at3(c, [0, S, 0], 13, [0, 0, 1], 6), at3(c, [0, S, 0], 27, [0, 0, 1], 9), at3(c, [0, S, 0], 42, [0, 0, 1], 6), at3(c, [0, S, 0], 58, [0, 0, 1], -6)]; b.loft(`nk${r}${u}`, m.bone, along(Q.map((p, i) => ({ p, x: [5.6, 4.6, 5.2, 5.2][i], y: [5, 4.4, 5, 5][i] })), [0, 0, 1], 8, 20), { cap: [true, false], dk: (i, j) => (j % 2 ? 0.02 : -0.05) - 0.02 * i }); for (const [q, d] of [[-1, 0.4], [1, 0.9]] as const) slab(b, m.stone, `ns${r}${u}${q}`, at3(at3(c, [0, S, 0], 47 + 5 * q), [1, 0, 0], q * 8), [q * 0.7, S * 0.7, 0], 7, 8, d, 5 + q); }
+  ROOTS.forEach(([r, u], q) => {
+    const S = Math.sign(r), i = U.reduce((p, v, k) => (Math.abs(v - u - 0.35) < Math.abs(U[p] - u - 0.35) ? k : p), 0), c = ru(mid(U[i]), U[i], 0), e = ru(r, u, 0), w = (q < 6 ? 8.4 : q < 8 ? 7 : q < 10 ? 5.6 : 7.4);
+    const P = Array.from({ length: 15 }, (_, k) => { const v = k / 14, far = 0.08 + v * 0.86; return [mixn(c[0], e[0], far) - 9 * Math.sin(Math.PI * far), mixn(c[1], e[1], far), 6.5 * Math.sin(Math.PI * Math.min(1, v * 1.25)) + 1.2 * Math.sin(v * 9 + q) - (v > 0.8 ? 26 * (v - 0.8) : 0)] as V3; });
+    b.loft(`ngash${q}`, m.hole, P.map((p, k) => { const x = w * (1.3 + 0.6 * hash(k, q, 80)), y = w * (1.3 + 0.6 * hash(k, q, 81)), t = k === 14 ? 0.3 : 1; return [[p[0] - x * t, p[1], 0.08], [p[0] + y * t, p[1], 0.08]] as V3[]; }), { open: true });
+    b.loft(`nk${q}`, m.bone, along(P.map((p, k) => ({ p, x: 2.6, y: w * (1 - 0.12 * Math.sin(k * 0.6)) * (k === 0 ? 0.7 : 1) })), [0, 0, 1], 8, 22), { cap: [true, false], dk: (k, j) => (j % 4 === 0 ? -0.12 : -0.04) + 0.05 * (hash(k, q, 82) - 0.5) });
+    for (let k = 1; k < 14; k++) if (hash(k, q, 83) < 0.42) { const d = hash(k, q, 84) < 0.5 ? 1 : -1; slab(b, m.stone, `ns${q}_${k}`, [P[k][0] + d * (w + 5), P[k][1], 0], [d, 0.3 * (hash(k, q, 85) - 0.5), 0], 5 + 6 * hash(k, q, 86), 4 + 6 * hash(k, q, 87), 0.7 + 0.5 * hash(k, q, 88), k * 5 + q); }
+  });
 }
 /** THE STONES A RIB BROKE, round its foot; `far`: those behind it, or those before it. `n`: which of three; `bare`: the rib has fallen, nothing grows up it. */
 export function burst(b: Solid7, n: number, far: boolean, bare = false): void {
   const m = chestStuffs(b, false);
-  if (far) b.loft('bh', m.hole, [ring([0, 0, 0.1], [15, 0, 0], [0, 21, 0], 13, (_g, j) => 0.8 + 0.4 * hash(j, n, 60)), ring([0, 0, 0.1], [0.1, 0, 0], [0, 0.1, 0], 13)], {});
-  for (let i = 0; i < 13; i++) {
-    const a = (i / 13) * Math.PI * 2 + 0.3 * hash(i, n, 61), o: V3 = [Math.cos(a), Math.sin(a), 0]; if (o[0] < 0 !== far) continue;
-    const big = hash(i, n, 62), d = 16 + 7 * hash(i, n, 63);
-    slab(b, m.stone, `b${i}`, [o[0] * d, o[1] * d * 1.15, 0], o, 6 + 5 * big, (far ? 10 : 6) + (far ? 11 : 6) * hash(i, n, 64), 0.35 + 0.6 * hash(i, n, 65), i + n * 20);
-    if (i % 2) b.block(`c${i}`, m.stone, [o[0] * (d + 12), o[1] * (d + 12), 1.4], mul(o, 2.6), [-o[1] * 2, o[0] * 2, 0], [0, 0, 1.6]);
+  if (far) b.loft('bh', m.hole, [ring([0, 0, 0.1], [21, 0, 0], [0, 15, 0], 11, (_g, j) => 0.62 + 0.62 * hash(j, n, 60)), ring([0, 0, 0.1], [0.1, 0, 0], [0, 0.1, 0], 11)], {});
+  for (let i = 0; i < 9; i++) {
+    const a = i * 2.4 + 0.9 * hash(i, n, 61), o: V3 = [Math.cos(a), Math.sin(a), 0]; if (o[0] < 0 !== far) continue;
+    const big = hash(i, n, 62), d = 13 + 17 * hash(i, n, 63);
+    slab(b, m.stone, `b${i}`, [o[0] * d * 1.35, o[1] * d, 0], norm([o[0] + 0.9 * (hash(i, n, 72) - 0.5), o[1], 0]), 4 + 9 * big, (far ? 7 : 4) + (far ? 9 : 5) * hash(i, n, 64), 0.55 + 0.75 * hash(i, n, 65), i + n * 20);
+    b.block(`c${i}`, m.stone, [o[0] * (d + 14), o[1] * (d + 9), 1.4], mul(o, 1.4 + 2 * big), [-o[1] * 2, o[0] * 2, 0], [0, 0, 1.6]);
   }
   // (dried flesh about its foot, on the near side: strings of it from bone to stone)
   if (!far && !bare) for (let i = 0; i < 4; i++) { const a = -1.15 + i * 0.7 + 0.55 * hash(i, n, 66), o: V3 = [Math.cos(a), Math.sin(a), 0], h = 8 + 17 * hash(i, n, 67) ** 1.5; b.loft(`fl${i}`, i % 2 ? m.dried : m.deep, along([{ p: at3([0, 0, h], o, 9), x: 1.3, y: 1 + 2.6 * hash(i, n, 69) }, { p: at3([0, 0, h * 0.5], o, 10.5), x: 1.2, y: 1 + 1.4 * hash(i, n, 70) }, { p: at3([0, 0, 1], o, 15 + 9 * hash(i, n, 68)), x: 1.0, y: 1.6 + 1.6 * hash(i, n, 71) }], [0, 0, 1], 5), { cap: [true, true] }); }
