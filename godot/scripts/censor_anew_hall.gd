@@ -121,7 +121,7 @@ vec3 c_look(vec3 c, vec2 f, float day, float beam, float floor_) {
 		}
 	}
 	if (under_) return c;
-	if (cwarn.z > 0.0 && floor_ > 0.5 && c_in(f)) {
+	if (cwarn.z > 0.0 && floor_ > 0.5 && c_in(f) && (cwarn.w < 1.5 || cgrey.w <= 0.0 || distance(f, cgrey.xy) > cgrey.z)) {
 		// (the ground it will take darkens stone by stone, ink standing in the joints; round what stays dry, or in the lee, burns a rim: dull, pink, gold at the last)
 		float safe_ = cwarn.w > 1.5 ? c_lee(f) : max(beam, day), k = cwarn.z, out_ = 0.0;
 		for (int i = 0; i < 4 && safe_ > 0.5; i++) {
@@ -442,7 +442,14 @@ func _tell(L) -> void:
 ## Which of his great waves is coming, how far on its warning is.
 func _warns() -> Vector4:
 	var A = m.h2.act
-	if not Anew.IN_LIGHT or m.dead or A == null or m.state != "act":
+	if not Anew.IN_LIGHT or m.dead:
+		return Vector4.ZERO
+	# (the wave runs: before it the ground stays as it was told, till it is there)
+	var L = m.h2.light
+	for q in [[L.flood, 1.0], [L.grey, 2.0]]:
+		if not q[0].is_empty() and float(q[0]["k"]) >= 1.0 and float(q[0]["r"]) < 17.0:
+			return Vector4(q[0]["at"].x, q[0]["at"].y, 1.0, q[1])
+	if A == null or m.state != "act":
 		return Vector4.ZERO
 	var a: Dictionary = m.h2.acts()[A["i"]]
 	var which: float = {"cens:flood": 1.0, "cens:hush": 2.0}.get(str(a["id"]), 0.0)

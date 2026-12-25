@@ -896,7 +896,7 @@ func _fight() -> void:
 		# (after the flood, blind, struck double: the third blow of it is his last)
 		if M._arg("barefilm") == "1" and not boss.dead:
 			var A = boss.h2.act
-			if _last or boss.world.distance_to(MID) < 6.0 and M._monsters.used.has("cens_flood") and A != null and str(boss.h2.acts()[A["i"]]["id"]) == "cens:blind" and float(A["t"]) > 0.7 and h.world.distance_to(boss.world) < 2.6:
+			if _last or boss.world.distance_to(MID) < 6.0 and M._monsters.used.has("cens_flood") and A != null and str(boss.h2.acts()[A["i"]]["id"]) == "cens:blind" and float(A["t"]) > 0.7 and (M._arg("far") == "1" or h.world.distance_to(boss.world) < 2.6):
 				_last = true
 				boss.life = minf(boss.life, 0.004 * boss.max_life)
 			else:
@@ -1078,6 +1078,10 @@ func _play_far() -> void:
 				_go(best - p)
 			return
 	var flood: bool = (id == "cens:flood" and at < 2.2) or waves.any(func(q): return q["a1"] == "cens:flood") or (not L.flood.is_empty() and float(L.flood["k"]) > 0.2)
+	if flood and L.beams.is_empty() and boss.h2.phase == 3 and L.flood.is_empty():
+		# (no face looks: he strikes the nearest open, from where he is)
+		_wake_near(p)
+		return
 	if flood and not L.beams.is_empty():
 		var b: Dictionary = L.beams[0]
 		var o: Vector2 = L.GROUPS[int(b["g"])][0]
@@ -1108,14 +1112,7 @@ func _play_far() -> void:
 			return
 	# (from one third: a face, struck from where he stands, looks at him)
 	if boss.h2.phase == 3 and L.beams.is_empty() and _open_wait <= 0.0 and not boss.h2.hid:
-		var g := Vector2.INF
-		for q in L.GROUPS:
-			if q[0].distance_to(p) < g.distance_to(p) and q[0].distance_to(boss.world) > 2.5:
-				g = q[0]
-		h._turn((g - p).normalized())
-		if g.distance_to(p) > 4.0:
-			_go(g - p)
-		h.auto_attack = true
+		_wake_near(p)
 		return
 	if not L.beams.is_empty():
 		_open_wait = 2.5
@@ -1125,29 +1122,43 @@ func _play_far() -> void:
 		var c := p - MID
 		_go(c.orthogonal().normalized() * _way + c.normalized() * (4.5 - c.length()) * 0.5)
 		return
-	# (WHERE TO: the best of the places about him: seven tiles from him, not in a corner, not behind a bust, and not far to go)
-	if d < 5.6 or d > 8.2 or not M._monsters.sees(p, boss.world):
-		var best := Vector2.ZERO
+	# (WHERE TO: round the middle of the hall, seven tiles from him, on the side away from him, where the picture is his hall's and no corner; he stands to shoot and goes on)
+	if d < 5.4 or d > 8.6 or p.distance_to(MID) > 7.4 or not M._monsters.sees(p, boss.world) or _last_way != Vector2.ZERO:
+		var best := Vector2.INF
 		var cost := INF
-		for i in 16:
-			var w := Vector2.from_angle(i * TAU / 16.0)
-			var q := p + w * 1.8
-			if not M.map.walkable(floori(q.x), floori(q.y)) or not M.map.walkable(floori((p + w * 0.8).x), floori((p + w * 0.8).y)) or _hot(q, 0.7):
-				continue
-			var c := absf(q.distance_to(boss.world) - 7.0) + 0.32 * maxf(0.0, q.distance_to(MID) - 5.5) - 0.5 * w.dot(_last_way)
-			if c < cost:
-				cost = c
-				best = w
-		if best != Vector2.ZERO:
+		for i in 24:
+			for rad in [4.4, 5.6, 6.6]:
+				var q: Vector2 = MID + Vector2.from_angle(i * TAU / 24.0) * rad
+				if not M.map.walkable(floori(q.x), floori(q.y)) or _hot(q, 0.7) or not M._monsters.sees(q, boss.world):
+					continue
+				# (not past him, not far; and rather at our right hand than at our left, where the wall of the next room stands)
+				var c := 1.3 * absf(q.distance_to(boss.world) - 7.0) + 0.45 * q.distance_to(p) + 0.12 * maxf(0.0, (q.y - q.x) + 3.0)
+				if (boss.world - p).normalized().dot((q - p).normalized()) > 0.5 and d < 7.5:
+					c += 3.0
+				if c < cost:
+					cost = c
+					best = q
+		if best != Vector2.INF and best.distance_to(p) > 0.5:
 			_last_way = best
-			_go(best)
-			# (he shoots over his shoulder no faster than anybody: a stop now and then)
+			_go(best - p)
+			# (a stop now and then to shoot, if he is not at his heels)
 			if posmod(_n, 48) > 33 and d > 4.2:
 				h.auto_dir = Vector2.ZERO
 				_shoot()
 			return
 	_last_way = Vector2.ZERO
 	_shoot()
+
+
+func _wake_near(p: Vector2) -> void:
+	var g := Vector2.INF
+	for q in boss.h2.light.GROUPS:
+		if q[0].distance_to(p) < g.distance_to(p) and q[0].distance_to(boss.world) > 2.5:
+			g = q[0]
+	h._turn((g - p).normalized())
+	if g.distance_to(p) > 4.0:
+		_go(g - p)
+	h.auto_attack = true
 
 
 var _last_way := Vector2.ZERO
