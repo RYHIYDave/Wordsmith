@@ -12,13 +12,28 @@ uniform float clock = 0.0;
 uniform int caps = 0;
 uniform vec4 cap[14];
 uniform vec2 thick[14];
+// (the floor alone gives, the shade is painted by another: act1/queen_signs.gd, stoker_signs.gd)
+uniform bool bare = false;
+// (not round but long: which way, how far out each way along it and across; none: round)
+uniform vec4 ext = vec4(1.0, 0.0, 0.0, 0.0);
+uniform float deep_ = 1.0;
+// (how many of them stay where they lie, only stirred: all of them sunk, each its own way, would make a net of dark joints)
+uniform float still = 0.0;
+// (the Stoker's own ember in the joints)
+uniform bool ember = false;
 varying vec2 at;
 void vertex() { at = VERTEX; }
 float sunk(vec3 s) {
 	float d = distance(s.xy, c) / (side * 1.12);
+	if (ext.z > 0.0) {
+		vec2 q_ = abs(vec2(dot(s.xy - c, ext.xy), dot(s.xy - c, vec2(-ext.y, ext.x)))) - ext.zw;
+		d = 0.62 + max(q_.x, q_.y) / 0.62;
+		d = max(d, 0.0);
+	}
 	float q = clamp(1.3 - d, 0.0, 1.0) * step(d, 1.1);
 	float jump = sin(clock * 38.0 + s.z * 40.0) * 1.3 * step(0.55, k) * step(0.001, q);
-	return floor(k * q * (7.0 + 8.0 * s.z) + jump + 0.5) * step(0.001, q);
+	if (h1(s.xy + 31.0) < still) return floor(max(0.0, jump) * 0.8 + 0.5) * step(0.001, q);
+	return floor(k * q * (7.0 + 8.0 * s.z) * deep_ + jump + 0.5) * step(0.001, q);
 }
 void fragment() {
 	vec2 per = vec2(dFdx(SCREEN_UV.x) / dFdx(at.x), dFdy(SCREEN_UV.y) / dFdy(at.y));
@@ -48,7 +63,7 @@ void fragment() {
 	float corner = max(0.0, abs(r.x) + abs(r.y) - half_ * (1.66 + 0.2 * h1(vec2(sign(r.x), sign(r.y)))));
 	float dist = max(abs(r.x), abs(r.y)) + bite + corner - half_;
 	float soft = mix(0.75, 0.07, k);
-	float shade = clamp(0.5 - dist / soft, 0.0, 1.0);
+	float shade = bare ? 0.0 : clamp(0.5 - dist / soft, 0.0, 1.0);
 	for (int i = 0; i < caps; i++) {
 		vec2 a = cap[i].xy, b = cap[i].zw, q = to_w(g) - a, ba = b - a;
 		float u = clamp(dot(q, ba) / max(dot(ba, ba), 1e-4), 0.0, 1.0);
@@ -60,14 +75,19 @@ void fragment() {
 	col = mix(col, col * vec3(0.20, 0.17, 0.32), deep);
 	// (the joints that open)
 	float heat = clamp((k - 0.3) / 0.7, 0.0, 1.0);
-	float lit = heat * clamp(1.25 - distance(on, c) / (side * 1.1), 0.0, 1.0) * (0.72 + 0.28 * sin(clock * 17.0 + s.z * 30.0));
+	float lit = heat * (ext.z > 0.0 ? 0.9 : clamp(1.25 - distance(on, c) / (side * 1.1), 0.0, 1.0)) * (0.72 + 0.28 * sin(clock * 17.0 + s.z * 30.0));
 	if (riser > 0.5) {
 		// (it does not burn in every one: where the most weight will come)
 		float in_ = lit - 0.34 * h1(s.xy + 2.0) - 0.10 * h1(floor(g / 6.0));
-		col = in_ > 0.16 ? hot(in_ * 1.12) : vec3(0.035, 0.02, 0.055);
+		col = in_ > 0.16 ? hot(in_ * 1.12) : bare && !ember ? texture(scr, SCREEN_UV).rgb * vec3(0.40, 0.36, 0.46) : vec3(0.035, 0.02, 0.055);
+		if (ember && in_ > 0.16) { col = in_ > 0.62 ? vec3(1.0, 0.84, 0.42) : in_ > 0.38 ? vec3(0.98, 0.46, 0.12) : vec3(0.80, 0.16, 0.10); }
 	} else if (from_joint(on) < 0.028 && low > 0.0) {
 		col *= 0.40;
 	}
 	COLOR = vec4(col, 1.0);
-	if (low < 0.5 && dark < 0.5 && riser < 0.5) { discard; }
+	if (low < 0.5 && dark < 0.5 && riser < 0.5) {
+		// (one that stays: dust shaken over it, paler or darker than it lay)
+		if (still <= 0.0 || distance(s.xy, c) > side * 1.2 || from_joint(w) < 0.03) { discard; }
+		COLOR.rgb = col * (1.0 + (s.z - 0.42) * 0.46 * min(1.0, k * 2.5));
+	}
 }

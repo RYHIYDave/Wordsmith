@@ -1865,6 +1865,8 @@ func _ready() -> void:
 	# (THE SIGNS OF THE FINISHED BOSSES, for one who stands far off, off: `--farsigns=1`: boss_signs.gd)
 	if _arg("farsigns") != "":
 		preload("res://scripts/boss_signs.gd").FAR_SIGNS = _arg("farsigns") == "1"
+	if _arg("laying") != "":
+		preload("res://scripts/boss_signs.gd").LAID = int(_arg("laying"))
 	# (THE NEW FIGHTS, all of them by one switch, off: `--newfights=1`, or a list of names: anew.gd FIGHTS)
 	preload("res://scripts/anew.gd").fights_flag(_arg)
 	# (THE DROWNED EYE, HE EATS THE FLOOR, alone for a run: `--eyefight=1`, and floor 10 painted anew under it: act1/eye_feast.gd)

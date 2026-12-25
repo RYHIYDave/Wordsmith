@@ -363,7 +363,7 @@ static func _shade_hot(n: CanvasItem, o: Vector2, f: Vector2, side: Vector2, hee
 	if Signs.mute:
 		return
 	# (its shape twice, torn, ember and gold, wider than the shade; it licks, and at the last it stands out far)
-	for ring in [[0.36, Color(0.80, 0.16, 0.10)], [0.19, Color(0.98, 0.46, 0.12)], [0.04, Color(1.0, 0.84, 0.42)]]:
+	for ring in [[0.20, Color(0.80, 0.16, 0.10)], [0.09, Color(0.98, 0.46, 0.12)]]:
 		var g: float = float(ring[0]) * (0.55 + 0.75 * u)
 		var pts: Array = []
 		var out := [[heel - 1.10, -0.30], [heel - 0.55, -0.36], [heel - 0.16, -0.36], [heel - 0.04, -0.50], [heel + 0.2, -0.52], [heel + 0.45, -0.52], [lip - 0.2, -0.52], [lip, -0.52], [lip, -0.16], [lip, 0.16], [lip, 0.52], [lip - 0.2, 0.52], [heel + 0.45, 0.52], [heel + 0.2, 0.52], [heel - 0.04, 0.50], [heel - 0.16, 0.36], [heel - 0.55, 0.36], [heel - 1.10, 0.30]]

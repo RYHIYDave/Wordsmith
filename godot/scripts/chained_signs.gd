@@ -64,7 +64,7 @@ func _slam() -> void:
 		cap.append(Vector4(q[0].x, q[0].y, q[1].x, q[1].y))
 		thick.append(Vector2(q[2], q[3]))
 	var box := round_box(c, 3.4).merge(round_box(o, 1.4))
-	_sag.show_on(box, {"c": c, "k": k, "side": 2.2, "turn": 0.35 + 0.5 * (1.0 - k), "clock": clock, "caps": cap.size(), "cap": cap, "thick": thick})
+	_sag.show_on(box, {"still": 0.4 if laying_of(m.mgr.map) == 1 else 0.0, "c": c, "k": k, "side": 2.2, "turn": 0.35 + 0.5 * (1.0 - k), "clock": clock, "caps": cap.size(), "cap": cap, "thick": thick})
 	# (grit hops out of the joints)
 	if k > 0.35 and _since > 0.03:
 		_since = 0.0

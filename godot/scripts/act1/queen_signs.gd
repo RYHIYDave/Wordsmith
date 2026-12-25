@@ -6,10 +6,14 @@ const QA := preload("res://scripts/act1/queen_anew.gd")
 
 var _on: Node2D
 var _shade: Node2D
+var _flags: Works
 var _o := Vector2(1e9, 0)
 
 
 func _ready() -> void:
+	# (the ledge under it: its flags give and hop as she comes, from under her outward)
+	_flags = Works.new("res://scripts/signs_sag.gdshader")
+	add_child(_flags)
 	# (what is drawn on `_shade` is seen only where `_on` has laid the open floor)
 	_on = Node2D.new()
 	_on.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
@@ -33,7 +37,10 @@ func goes(_dt: float) -> void:
 	var d := _drop()
 	_on.visible = not d.is_empty() and float(d["t"]) >= float(QA.SHADE_AT) and float(d["t"]) < float(d["hit"])
 	if not _on.visible:
+		_flags.gone()
 		return
+	var k := clampf((float(d["t"]) - float(QA.SHADE_AT)) / (float(d["hit"]) - float(QA.SHADE_AT)), 0.0, 1.0)
+	_flags.show_on(round_box(m.world, 3.7), {"c": m.world, "k": clampf(0.16 + 0.84 * k * k, 0.0, 1.0) * eased(0.0, 0.15, k), "side": 2.6, "bare": true, "deep_": 0.8, "still": 0.62, "clock": clock})
 	if _o.distance_to(m.world) > 0.5:
 		_o = m.world
 		_on.queue_redraw()
