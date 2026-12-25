@@ -3,6 +3,11 @@ import numpy as np
 SHOTS={}; TAU=2*np.pi; sm=lambda a,b,v:(lambda u:u*u*(3-2*u))(np.clip((v-a)/(b-a),0,1))
 def front(o,ln=.06,x=0.):
     n=f'o{int(round(o*10)):03d}'+(f'_{int(round(ln*100))}' if ln!=.06 else '')+(f'x{int(round(x*100))}' if x else ''); k=float(sm(5,50,o)); SHOTS.setdefault(n,dict(pose=dict(open=o if o>9 else (o,o),face=40-8*k,p=(0,-140+12*k,-12+12*k),lean=(.02*(1-k)+x,.04+(ln-.04)*k),eye=(0,-1.6,4.2) if o>24 else None),split=o>12)); return n
+def pose(n,o,ln,x=0.,hill=None):
+    """a pose of its own: how far each half is open, how far he leans toward us (under 0: back) and across, how much he is a shut dome"""
+    m=float(np.mean(o)); k=float(sm(5,50,m)); q=dict(open=o if np.iterable(o) else (o,o-4 if o>9 else o),face=40-8*k,p=(0,-140+12*k,-12+12*k),lean=(.02*(1-k)+x,ln),eye=(0,-1.6,4.2) if m>24 else None)
+    if hill is not None: q['hill']=hill
+    SHOTS[n]=dict(pose=q,split=m>12); return n
 s8=lambda i,n=8,p=0: float(np.sin(i/n*TAU+p))
 OPEN=[5,6,8,11,15,20,26,33,41,49,56,62,66,67,65,62,60,58]
 if __name__=='__main__': print(len(SHOTS))
@@ -11,7 +16,14 @@ F=lambda o,**k: front(o,**k)
 GROUPS={}
 GROUPS['rise']=(14,[(F(8),y,0) for y in (-440,-350,-262,-186,-122,-76,-30,0)])
 GROUPS['shut']=(8,[(F(8),6*s8(i),.02*s8(i,8,1)) for i in range(8)])
-GROUPS['chew']=(10,[(F([5,8,11,8][i%4]),3*s8(i),.03*s8(i,8,.6)) for i in range(8)])
+# HE CHEWS (sequence 3): three crunches, one half after the other: ajar, wide, down on it, shut; from a mouth that stays a mouth
+CHEW=[pose('c1l',(5,5),.05,-.045,1.),pose('c2l',(15,8),.03,-.055,1.),pose('c3l',(25,12),.01,-.070,.95),pose('c4l',(12,8),.07,-.055,1.),pose('c1r',(5,5),.05,.045,1.),pose('c2r',(8,15),.03,.055,1.),pose('c3r',(12,25),.01,.070,.95),pose('c4r',(8,12),.07,.055,1.)]
+GROUPS['chew']=(15,[(n,0,0) for n in CHEW])
+# HE SPITS: drawn back, what he swallowed comes up in him; straining, his jaws give; thrown forward and flat open; and back to how he stands open
+BACK=[pose(f'g{i}',6+.5*i,l,0.,1.) for i,l in enumerate((-.02,-.10,-.18,-.25,-.30))]+[pose('g5',13,-.32,0.,.92),pose('g6',20,-.33,0.,.74),pose('g7',28,-.32,0.,.50)]
+THROW=[pose('t0',42,-.17,0.,.20),pose('t1',58,.03,0.,.06),pose('t2',73,.21,0.,0.),pose('t3',83,.35,0.,0.),pose('t4',87,.42,0.,0.)]
+AFTER=[pose('u0',82,.37,0.,0.),pose('u1',74,.27,0.,0.),pose('u2',67,.17,0.,0.),pose('u3',61,.10,0.,0.)]
+GROUPS['spit']=(30,[(n,0,0) for n in BACK+THROW+AFTER])
 GROUPS['split']=(15,[(F(o),0,0) for o in (8,11,20,33,49,66,66,62)])
 GROUPS['gape']=(8,[(F([58,60,58,56][i%4]),5*s8(i,8,1),.010*s8(i,8,2)) for i in range(8)])
 # he comes up SHUT, slowly, then faster; stands; clenches; and TEARS (`COME` pictures till the first of it; thirty a second)
