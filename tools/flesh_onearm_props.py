@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# THE DUST OF THE ONE ARM'S FIGHT, BAKED (tools/flesh_onearm_page.py `burst`: the stills the owner passed): one lump of ground stone after another, scalloped like a cloud, no two alike, three
+# THE DUST OF THE ONE ARM'S FIGHT, BAKED (tools/flesh_onearm_page.py `burst`: the stills that were passed): one lump of ground stone after another, scalloped like a cloud, no two alike, three
 # flat tones, the lit one a smaller cloud on its shoulder. White where it is lightest, so that the game can lay the floor's own light on it: godot/assets/fx/flesharm.png, .json ({r: [[x, y, w, h] ...]}).
 #   python3 tools/flesh_onearm_props.py
 import json, os

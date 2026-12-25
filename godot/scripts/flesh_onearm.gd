@@ -1,5 +1,5 @@
-## THE FLESHMANCER WITH ONE GREAT ARM (the owner's yes to its stills: docs/audit/2026-12-25/flesh-one-arm-3/): THE SWITCH, his pictures, what is held of them.
-## OFF till the owner's yes to it in motion; `--onearm=1` turns it on for a run (main.gd), with his new fight (flesh_fight.gd FLESH_FIGHT); off, that fight is as it was, to the dot.
+## THE FLESHMANCER WITH ONE GREAT ARM (as its stills have him: docs/audit/2026-12-25/flesh-one-arm-3/): THE SWITCH, his pictures, what is held of them.
+## OFF; `--onearm=1` turns it on for a run (main.gd), with his new fight (flesh_fight.gd FLESH_FIGHT); off, that fight is as it was, to the dot.
 ## THE ARM IS THE HEAVIEST THING IN THE ROOM: it starts late, it cannot be stopped, it goes on after he wants it to stop. How he moves: src/art/fleshmancer_onearm_moves.ts (baked by
 ## tools/flesh_onearm_bake.ts); his rules: flesh_onearm_rules.gd; what his blows do to the floor, and his light on it: flesh_onearm_fx.gd.
 extends RefCounted

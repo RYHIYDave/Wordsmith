@@ -1,4 +1,4 @@
-## WHAT THE ONE GREAT ARM DOES TO THE FLOOR, AND HIS LIGHT ON IT (flesh_onearm.gd ONE_ARM, off): as the stills the owner passed have it (tools/flesh_onearm_page.py). It decides
+## WHAT THE ONE GREAT ARM DOES TO THE FLOOR, AND HIS LIGHT ON IT (flesh_onearm.gd ONE_ARM, off): as the stills that were passed have it (tools/flesh_onearm_page.py). It decides
 ## nothing: flesh_onearm_rules.gd says what lands where, this draws it.
 ##   THE FLOOR THAT BREAKS IS THIS FLOOR: its flags (half a tile each) are cut out of the hall's own ground along its joints, each with its thickness, lifted, tipped, thrown; what lay under is dark.
 ##   HIS SHADE is painted with him, as it truly falls. HIS LIGHT lies on the paving flag by flag, each stone with its own step; it is what is there made lighter, no paint.

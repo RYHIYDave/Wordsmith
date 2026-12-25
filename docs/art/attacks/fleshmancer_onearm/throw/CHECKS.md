@@ -2,7 +2,7 @@
 
 The card (`CARD.txt`): BOSS, PASS (20 of 20), the body alone PASS (14 of 14), at the line 0, exceptions 0. Behind `--onearm=1` (flesh_onearm.gd ONE_ARM), off.
 
-2.1 The move: the owner's yes of 25 December to the stills (docs/audit/2026-12-25/flesh-one-arm-3/, 11 to 14); one in three or four of his blows, and two seconds flat: the order to build it.
+2.1 The move: passed as stills on 25 December (docs/audit/2026-12-25/flesh-one-arm-3/, 11 to 14); one in three or four of his blows, and two seconds flat: the brief.
 2.2 The real action: a man who throws an anchor and does not let go. READY as he stands. WIND-UP he hauls the hand back along the floor and bows under it. TOP it hangs straight up over him for a moment,
     he bent back like a bow. STRIKE over the top; it takes him off his feet. CONTACT the flat hand on the floor, 4.4 tiles ahead. FOLLOW-THROUGH the whole man comes down flat behind it. RECOVERY none for
     1.95 s: he lies in the crater, tries once and drops back; then he climbs up along the arm. The target: the floor where a hero stands, 4.4 tiles off.

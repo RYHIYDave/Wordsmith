@@ -1,4 +1,4 @@
-// HOW THE FLESHMANCER MOVES WITH ONE GREAT ARM (godot/scripts/flesh_onearm.gd ONE_ARM, off): between the moments the owner has passed (art/fleshmancer_onearm.ts MOMENTS) the arm stays
+// HOW THE FLESHMANCER MOVES WITH ONE GREAT ARM (godot/scripts/flesh_onearm.gd ONE_ARM, off): between the moments passed as stills (art/fleshmancer_onearm.ts MOMENTS) the arm stays
 // the heaviest thing in the room. It starts late, it cannot be stopped, it goes on after he wants it to stop.
 //   WHAT STANDS, STANDS: the hand on its knuckles, a foot on its ball, the staff on its foot are said by where they ARE on the floor, and while they are planted nothing of them slides.
 //   WHAT IS HEAVY HANGS AFTER: hips, then chest, then the arm; the robe is a chain hung from his hips, stepped 120 times a second.

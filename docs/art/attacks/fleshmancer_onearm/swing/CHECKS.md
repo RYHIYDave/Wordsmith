@@ -2,7 +2,7 @@
 
 The card (`CARD.txt`): BOSS, PASS (21 of 21), the body alone PASS (15 of 15), at the line 0, exceptions 0. Behind `--onearm=1` (flesh_onearm.gd ONE_ARM), off.
 
-2.1 The move: the owner's yes of 25 December to the stills (docs/audit/2026-12-25/flesh-one-arm-3/, 07 to 10); how often and how it ends: the order to build it.
+2.1 The move: passed as stills on 25 December (docs/audit/2026-12-25/flesh-one-arm-3/, 07 to 10); how often it comes and how it ends: the brief.
 2.2 The real action: a man slinging a sack of wet sand that weighs more than he does, all the way round himself, at the height of his hip. READY he stands on two feet, the hand on its fingers to
     his left. WIND-UP he hauls it back behind him over the floor, hip and shoulder last. TOP it hangs behind his right, he is wound up under it. STRIKE it breaks loose and comes round level.
     CONTACT dead ahead, 3.6 tiles from him. FOLLOW-THROUGH it pulls him round and off his feet, an eighth to his right. RECOVERY staff and knee catch him; he is up at 1.56 s, the move ends at 2.1 s.
