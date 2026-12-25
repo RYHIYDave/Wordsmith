@@ -34,6 +34,7 @@ var _way_now := Vector2.ZERO
 var _go_until := 0.0
 var _fled := 0
 var _leapt := -9.0
+var _pace: Array = []
 var _shots := 0
 var _uses := -1
 var _harm := 0.0
@@ -60,6 +61,7 @@ func run(main, hero, d: String) -> void:
 	var sum := {}
 	for cls in (M._arg("cls") if M._arg("cls") != "" else "ranger,mage").split(","):
 		for n in (int(M._arg("fights")) if M._arg("fights") != "" else 2):
+			_range_of(cls)
 			seed(9000 + 1000 * n + 31 * cls.length() + int(M._arg("seed") if M._arg("seed") != "" else "0"))
 			_fresh()
 			_on = true
@@ -77,6 +79,12 @@ func run(main, hero, d: String) -> void:
 	print("FROMFAR done")
 
 
+## (whose shot carries eight tiles only keeps a little nearer)
+func _range_of(cls: String) -> void:
+	if far:
+		KEEP = 6.0 if cls == "cannoneer" else 5.0 if cls == "mage" else 7.0
+
+
 func _fresh() -> void:
 	_acts_on = {}
 	_table_of = {}
@@ -92,6 +100,7 @@ func _fresh() -> void:
 	_hero_was = Vector2.INF
 	_clock = 0.0
 	_leapt = -9.0
+	_pace = []
 	_fled = 0
 	_shots = 0
 	_uses = -1
@@ -107,6 +116,9 @@ func _say(cls: String, n: int, r: Dictionary) -> void:
 		worst = maxf(worst, float(b["share"]))
 		if int(b["idx"]) == 1:
 			(_table_of.get_or_add(str(b["mv"]), [0, 0, 0, 0.0, 0.0]) as Array)[2] += 1
+	_pace.sort()
+	if not _pace.is_empty():
+		print("FROMFAR   as he runs he makes %.1f tiles a second (the slowest tenth %.1f); he runs %d of 100 pictures; nobody nearer than 5.5 tiles in %d of 100" % [_pace[_pace.size() / 2], _pace[_pace.size() / 10], 100 * _pace.size() / maxi(1, _frames), 100 * _dists.filter(func(x): return x > 5.5).size() / maxi(1, _dists.size())])
 	_vains.sort()
 	_idles.sort()
 	print("FROMFAR %s" % JSON.stringify({"cls": cls, "n": n, "far": far, "won": r.get("won"), "secs": roundi(float(r.get("t", 0))), "falls": r.get("falls"), "flasks": r.get("flasks"), "rolls": r.get("evades"),
@@ -163,7 +175,11 @@ func _watch() -> void:
 			if r != null:
 				r["came"] = true
 	_born_now = _born_now.filter(func(b): return _clock < float(b["till"]))
+	if M._arg("trace") == "way" and int(_clock * 2.0) != int((_clock - dt) * 2.0):
+		print("WAY %.1f near %.1f him %s %s to %s runs %s | %s" % [_clock, near, (h.world - _hall()).snapped(Vector2(0.1, 0.1)), h._act, (_to - _hall()).snapped(Vector2(0.1, 0.1)) if h.auto_dir != Vector2.ZERO else "stands", RUNS, " ".join(them.map(func(m): return "%s %s %s" % [m.kind[0], (m.world - _hall()).snapped(Vector2(0.1, 0.1)), _id_of(m, _act(m)).get_slice(":", 1) if _act(m) != null else ("goes" if m.h2.has_method("going") and m.h2.going() else m.h2.mode)]))])
 	_glass(them, dt)
+	if _hero_was != Vector2.INF and h.auto_dir != Vector2.ZERO and h._act != "lunge":
+		_pace.append(h.world.distance_to(_hero_was) / maxf(dt, 0.001))
 	_hero_was = h.world
 
 
@@ -187,6 +203,9 @@ func _step_of(m, dt: float) -> void:
 	elif float(_vain.get(id, 0.0)) > 0.0 and (a != null or d < 3.6 or went >= 4.2):
 		_vains.append(snappedf(_vain[id], 0.1))
 		_vain[id] = 0.0
+	if M._arg("trace") != "" and a == null and went < 0.3 and int(_clock * 2.0) != int((_clock - dt) * 2.0) and float(_idle.get(id, 0.0)) > 1.0:
+		var W = m.h2.get("duet")
+		print("FROMFAR trace %s %.1f at %s clear %s mode %s far_t %s" % [m.kind, _clock, m.world, m.mgr.clear(m.world.x, m.world.y, 0.42), m.h2.mode, W._far_t if W != null else ""])
 	if a == null and went < 0.3 and m.stun_t <= 0.0 and m.frozen_t <= 0.0:
 		_idle[id] = float(_idle.get(id, 0.0)) + dt
 		var Q = m.h2.get("duet") if m.h2 != null else null
@@ -311,55 +330,82 @@ func _away(lead) -> Vector2:
 	if D != null and not D.hem.is_empty() and D.hem["state"] == "slack" and float(D.hem["t"]) >= REACT * 0.8 and D.in_loop(p, 0.3):
 		return -D.left(D.hem["u"]) * float(D.hem["side"])
 	var sees: bool = lead.mgr.sees(p, who.world)
+	RUNS = false
 	var must := _falls_on(p)
-	if must or near < 5.2:
-		_go_until = maxf(_go_until, _clock + 0.35)
-	elif near > 6.6:
-		_go_until = 0.0 if near > 6.6 and sees else _go_until
-	if not must and _clock >= _go_until and sees and near < 8.4 and p.distance_to(_hall()) < 8.5:
+	# (near: he runs till there is room again, and only then turns and shoots)
+	if must or near < KEEP - 1.8:
+		_go_until = maxf(_go_until, _clock + 2.2)
+	elif near > minf(6.6, KEEP) and sees:
+		_go_until = 0.0
+	if not must and _clock >= _go_until and sees and near < KEEP + 1.4 and p.distance_to(_hall()) < 8.5:
 		_way_now = Vector2.ZERO
 		return Vector2.INF
-	var mid := _hall()
-	var best := Vector2.ZERO
-	var most := -INF
-	# (one of them close by him: his roll, his warp, to have the room again)
+	# (a way chosen is kept for a moment; what is marked is left by _escape, before this is asked)
 	var leaps: bool = near < 3.0 and _clock - _leapt > EVADE_EVERY + 1.0 and h.held <= 0.0
-	for i in 24:
-		var w := Vector2.from_angle(TAU * i / 24.0)
-		var run_ := 0.0
-		# (never out of their ground, though this run has no gate to it)
-		while run_ < 3.2 and maxf(absf(p.x + w.x * (run_ + 0.4) - mid.x), absf(p.y + w.y * (run_ + 0.4) - mid.y)) < maxf(HALF, maxf(absf(p.x - mid.x), absf(p.y - mid.y))) and lead.mgr.clear(p.x + w.x * (run_ + 0.4), p.y + w.y * (run_ + 0.4), 0.32):
-			run_ += 0.4
-		if run_ < 0.8:
-			continue
-		var q := p + w * run_
-		var good := 0.0
-		for m in them:
-			# (where it will be by then, coming on; and never close by it on the way)
-			var there: float = q.distance_to(m.world)
-			good -= maxf(0.0, 6.6 - there) * 1.5 + maxf(0.0, there - 8.0) * 0.5
-			good -= maxf(0.0, 3.4 - Geometry2D.get_closest_point_to_segment(m.world, p, q).distance_to(m.world)) * 2.5
-		good -= maxf(0.0, q.distance_to(mid) - 5.5) * 0.8
-		good += 0.5 * run_
-		good += 1.0 if lead.mgr.sees(q, who.world) else -1.0
-		good += 1.1 * w.dot(_way_now)
-		# (seen from the side, he and it, rather than one above the other)
-		var off: Vector2 = q - who.world
-		good += 0.5 * absf(off.x - off.y) / maxf(1.0, off.length())
-		if _falls_on(q):
-			good -= 6.0
-		if good > most:
-			most = good
-			best = w
-	_way_now = best
-	_fled += 1
-	if leaps and best != Vector2.ZERO:
+	if must or leaps or _clock >= _plan_next or p.distance_to(_to) < 0.4 or not lead.mgr.clear(p.x + _way_now.x * 0.6, p.y + _way_now.y * 0.6, 0.3):
+		_to = _where_to(p, them, who, lead)
+		_plan_next = _clock + 0.4
+	if p.distance_to(_to) < 0.3:
+		return Vector2.INF
+	_way_now = (_to - p).normalized()
+	# (shooting on the run he makes half his pace: first the room, then the shot)
+	RUNS = near < 4.4
+	if leaps:
 		_leapt = _clock
 		if Bare.ON and h.roll != null:
-			h.auto_roll = p + best * 4.0
+			h.auto_roll = p + _way_now * 4.0
 		else:
-			h.auto_lunge = p + best * 4.0
-	return best if best != Vector2.ZERO else Vector2.INF
+			h.auto_lunge = p + _way_now * 4.0
+	return _way_now
+
+
+var _to := Vector2.INF
+var _plan_next := 0.0
+
+## The place of their ground he runs to: every place he can go straight to is tried, they coming after him meanwhile at a walk; the one that keeps them farthest from him on the way, and leaves
+## him six to eight tiles off at its end, in sight of the one he shoots at.
+func _where_to(p: Vector2, them: Array, who, lead) -> Vector2:
+	var mid := _hall()
+	var best := p
+	var most := -INF
+	for y in range(-6, 7):
+		for x in range(-6, 7):
+			var q: Vector2 = mid + Vector2(x, y) * (HALF / 6.0)
+			var way := q - p
+			var long := way.length()
+			if long < 1.2 or not lead.mgr.clear(q.x, q.y, 0.35):
+				continue
+			var n := maxi(2, ceili(long / 0.6))
+			var ok := true
+			var least := INF
+			var at: Array = them.map(func(m): return m.world)
+			for i in range(1, n + 1):
+				var c := p + way * (float(i) / n)
+				if not lead.mgr.clear(c.x, c.y, 0.32):
+					ok = false
+					break
+				for j in at.size():
+					at[j] = (at[j] as Vector2).move_toward(c, 3.2 * long / n / 4.7)
+					# (one he is running away from already is no nearer for it)
+					least = minf(least, (at[j] as Vector2).distance_to(c))
+			if not ok:
+				continue
+			var end := INF
+			for a in at:
+				end = minf(end, (a as Vector2).distance_to(q))
+			var good := 1.6 * minf(end, KEEP + 0.4) + 2.2 * minf(least, 3.6) - 0.12 * long
+			good += 0.8 * way.normalized().dot(_way_now)
+			good += 1.2 if lead.mgr.sees(q, who.world) else 0.0
+			# (seen from the side, he and it, rather than one above the other; and off the near rim)
+			var off: Vector2 = q - who.world
+			good += 0.7 * absf(off.x - off.y) / maxf(1.0, off.length()) - 0.12 * maxf(0.0, (q - mid).x + (q - mid).y - 5.0)
+			if _falls_on(q):
+				good -= 8.0
+			if good > most:
+				most = good
+				best = q
+	_fled += 1
+	return best
 
 
 # --- THE FILM ---
@@ -378,6 +424,7 @@ func _film(f: int) -> void:
 		_lives()
 	walk_in = _walks_in
 	_fresh()
+	_range_of(cls)
 	if M._touch != null:
 		var off := func(): M._touch.on = false
 		M.get_tree().process_frame.connect(off)

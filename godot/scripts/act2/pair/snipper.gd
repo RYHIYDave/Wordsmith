@@ -35,8 +35,11 @@ var _ran := 0.0
 var _run := 0
 
 
+## (after one who keeps his distance he comes on at a calm walk, and then all at once he runs: duet.gd `_comes_after`)
+static var _calm := GAIT.merged({"pace": 1.4}, true)
+
 func gait() -> Dictionary:
-	return GAIT
+	return _calm if duet != null and duet.keeps_off() else GAIT
 
 
 func acts() -> Array:

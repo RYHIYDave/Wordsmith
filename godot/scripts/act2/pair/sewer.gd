@@ -43,7 +43,12 @@ var _last_own := "pin"
 ## (while he is under the sheet she keeps off, a shadow at its edge)
 static var _off := GAIT.merged({"stopAt": 3.4, "slack": 0.8}, true)
 
+## (one who keeps his distance: he goes after him on foot; she stays a little way off, and comes in a few wingbeats: duet.gd `_comes_after`)
+static var _wide := GAIT.merged({"stopAt": 5.0, "slack": 0.7}, true)
+
 func gait() -> Dictionary:
+	if duet != null and duet.at != "under" and duet.keeps_off():
+		return _wide
 	return _off if duet != null and duet.at == "under" else GAIT
 
 

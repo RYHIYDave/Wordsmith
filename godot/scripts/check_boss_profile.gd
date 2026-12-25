@@ -180,6 +180,8 @@ var SINGERS_FIRST := 0
 var lay := ""
 ## (steered, he uses his second move too: the one who keeps away, check_from_far.gd)
 var SECONDS := false
+## (steered, and only running now: he does not shoot)
+var RUNS := false
 const PACE := 4.6
 ## (WS_PROFILE_EVADE: seconds between his evades at most; "0", he never evades, and walks out of all, as the Brawler: part y2)
 var EVADE_EVERY := 4.0
@@ -774,8 +776,8 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 			var sw: Vector2 = steer.call(lead)
 			if sw != Vector2.ZERO:
 				h.auto_dir = Iso.to_screen(sw.x, sw.y).normalized() if sw != Vector2.INF else Vector2.ZERO
-				h.auto_attack = dl <= reach + tr + 2.0
-				h.auto_whirl = SECONDS and dl <= reach + tr + 1.0 and Engine.get_process_frames() % 120 < 24
+				h.auto_attack = dl <= reach + tr + 2.0 and not RUNS
+				h.auto_whirl = SECONDS and not RUNS and dl <= reach + tr + 1.0 and Engine.get_process_frames() % 120 < 24
 				continue
 		var go := dl > reach + tr
 		var held_off := false

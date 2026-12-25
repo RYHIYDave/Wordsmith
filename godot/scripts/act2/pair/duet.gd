@@ -259,7 +259,8 @@ func _next() -> void:
 			_great += 1
 			return
 	# (what is due has no room where he stands, in a corner or by the wall: they break off to the middle of the hall, and he has to come out to them)
-	if float(again["draw"]) <= 0.0 and (maxf(again["net"], again["rip"]) < -1.0 or minf(again["net"], again["rip"]) < -5.0):
+	# (one who keeps his distance does not come: they go after him instead)
+	if float(again["draw"]) <= 0.0 and not keeps_off() and (maxf(again["net"], again["rip"]) < -1.0 or minf(again["net"], again["rip"]) < -5.0):
 		_draw_out()
 
 
@@ -277,8 +278,8 @@ func _draw_out() -> void:
 ## Scraper runs at him till his shears reach where he is running to, and they are drawn back; the Quill is there in a few wingbeats, on another side of him. One of them at a time, and so long
 ## between two of them. Their blows, their wind-ups and what they weigh are as ever. What he works out: his roll, or past the side the shears come from, and he is rid of them for a while.
 const FAR := 4.6
-const FAR_FOR := {"scraper": 1.4, "quill": 2.2}
-const COMES_EACH := 3.0
+const FAR_FOR := {"scraper": 2.4, "quill": 3.2}
+const COMES_EACH := 5.0
 const COMES_MOST := 1.8
 ## (from how far off he is at the blow it is begun: he with his shears, she with her needle; he with her needle)
 const COMES_TO := {"scraper": 2.8, "quill": 2.5}
@@ -361,17 +362,30 @@ func _comes_after(dt: float) -> void:
 		return
 
 
-## ROUND WHAT STANDS IN THE WAY: a tub, a heap, a post is seen over but not walked through; one of them that walks and does not get on for a third of a second goes round it.
+## ROUND WHAT STANDS IN THE WAY: a tub, a heap, a post is seen over but not walked through; one of them that walks and does not get on for half a second goes round it.
 var _held := {}
+## (one wedged where it does not fit: out of there to the nearest open ground, whatever is between)
+var _wedged := {}
 func _goes_round(dt: float) -> void:
 	for m in [sa, ql]:
 		if m == null or not is_instance_valid(m):
 			continue
+		if _wedged.has(m.kind):
+			m.world = m.world.move_toward(_wedged[m.kind], 5.0 * dt)
+			if m.world.distance_to(_wedged[m.kind]) < 0.05 or m.dead:
+				_wedged.erase(m.kind)
+			continue
 		var was: Array = _held.get(m.kind, [m.world, 0.0])
-		var on: bool = ready(m) and not m.h2.going() and m.h2.mode == "walk" and hero.alive and at != "draw"
-		var t_: float = float(was[1]) + dt if on and m.world.distance_to(was[0]) < 0.8 * dt else 0.0
-		_held[m.kind] = [m.world, t_]
-		if t_ < 0.34:
+		# (it would go on, and is still where it was half a second ago)
+		var G: Dictionary = m.h2.gait()
+		# (the cut between him and the hero is no thing to go round: he waits on his side of it, or goes round its end)
+		if m == sa and not gap().is_empty() and seam.has("cut") and Geometry2D.segment_intersects_segment(m.world, hero.world, gap()[0], gap()[1]) != null:
+			_held.erase(m.kind)
+			continue
+		var on: bool = ready(m) and hero.alive and not at in ["draw", "sew", "under"] and hero.world.distance_to(m.world) > float(G["stopAt"]) + float(G["slack"]) + 0.3 and m.world.distance_to(was[0]) < 0.4
+		var t_: float = float(was[1]) + dt if on else 0.0
+		_held[m.kind] = [was[0] if on else m.world, t_]
+		if t_ < 0.45:
 			continue
 		_held[m.kind] = [m.world, 0.0]
 		var to: Vector2 = (hero.world - m.world).normalized()
@@ -380,7 +394,7 @@ func _goes_round(dt: float) -> void:
 		for i in 16:
 			var w := Vector2.from_angle(i * TAU / 16.0)
 			for d in [1.2, 2.0, 3.0]:
-				if clear_run(m.world, w, d) < d - 0.05:
+				if not _fits_through(m.world, w, d):
 					break
 				var p: Vector2 = m.world + w * d
 				# (from there on a clear way toward him)
@@ -391,6 +405,24 @@ func _goes_round(dt: float) -> void:
 					best = p
 		if best != Vector2.INF:
 			m.h2.go(m, best, 4.4)
+			continue
+		for r in [0.5, 0.8, 1.1, 1.5, 2.0, 2.6]:
+			for i in 16:
+				var p: Vector2 = m.world + Vector2.from_angle(i * TAU / 16.0) * r
+				if mgr.clear(p.x, p.y, 0.45) and mgr.sees(p, hero.world) and (not _wedged.has(m.kind) or p.distance_to(hero.world) < (_wedged[m.kind] as Vector2).distance_to(hero.world)):
+					_wedged[m.kind] = p
+			if _wedged.has(m.kind):
+				break
+
+
+## (as broad as they are: act1.gd `slide`)
+func _fits_through(a: Vector2, w: Vector2, far: float) -> bool:
+	var d := 0.0
+	while d < far:
+		d += 0.2
+		if not mgr.clear(a.x + w.x * d, a.y + w.y * d, 0.42) or not mgr.clear(a.x + w.x * d, a.y + w.y * (d - 0.2), 0.42):
+			return false
+	return true
 
 
 ## A place `stop` from him where `m` can stand: on its own side of him; she on another side than the Scraper. INF: none it can get to.
@@ -446,6 +478,9 @@ func weight(m) -> float:
 
 ## After every second blow each is somewhere else: he a third of the way round the hero, she over to the other side.
 func change_places() -> void:
+	# (nor round one who keeps his distance: there they come after him, one at a time: `_comes_after`)
+	if keeps_off():
+		return
 	# (not while she has his shadow fast, or is sewing: she stands, and it is seen)
 	if not ready(sa) or not hero.alive or at != "" or not pin.is_empty() or _to_pin != Vector2.INF or _to_hem != Vector2.INF or not hem.is_empty() and hem["state"] != "gone":
 		return
@@ -671,7 +706,7 @@ func _draw_apart() -> void:
 ## She does not stand between us and him: her place is over there, on his far side.
 func _tidy(dt: float) -> void:
 	# (she holds his shadow, or sews: she stands where she is)
-	if not pin.is_empty() or _to_pin != Vector2.INF or _to_hem != Vector2.INF:
+	if not pin.is_empty() or _to_pin != Vector2.INF or _to_hem != Vector2.INF or keeps_off():
 		return
 	_tidied -= dt
 	if _tidied > 0.0 or at != "" or not ready(ql) or ql.h2.going():
