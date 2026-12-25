@@ -48,7 +48,8 @@ void fragment() {
 			int own = n == 253 ? 1 : 0, t = int(clamp(2.5 + f * 6.0, 0.0, 8.0));
 			COLOR = vec4(f > 0.08 ? texelFetch(lights, ivec2(t, own), 0).rgb : texelFetch(tones, ivec2(rs + (n == 253 ? 3 : 0), 0), 0).rgb, 1.0);
 		} else {
-			if (f > 0.3) { if (f * 5.0 > q) h = hue == 1 ? 1 : 0; q = max(q, f * 5.0); }
+			// (the stone whose sign burns is lit by it, but never so that the sign is lost)
+			if (f > 0.3 && f * 3.4 > q) { h = hue == 1 ? 1 : 0; q = f * 3.4; }
 			COLOR = vec4(under(n, q, h), 1.0);
 		}
 	} else if (who > 0 && who < 31) {
@@ -88,15 +89,17 @@ void fragment() {
 		vec2 m = texelFetch(map, p, 0).rg;
 		vec3 c = ink(n);
 		if (spin > 0.01) {
-			// (five rags of the swirl, every other one a place gone by; and its picture is dragged round with it)
-			float a = fract(m.g + spun) * 7.0;
-			int which = int(floor(a)), k = (which * 3 + int(floor(spun * 1.7))) % many;
-			float r = length((vec2(p) - vec2(mouth) * 0.5) / vec2(mouth) * 2.0), an = (0.5 + 1.4 * (1.0 - r)) * spin;
-			vec2 q = vec2(p) - vec2(mouth) * 0.5;
-			q = vec2(q.x * cos(an) - q.y * sin(an) * 0.8, q.x * sin(an) * 1.25 + q.y * cos(an)) + vec2(mouth) * 0.5;
-			if (which % 2 == 0 && fract(a) < 0.35 + 0.4 * spin && m.r > 0.16) {
-				vec4 s = texelFetch(places, clamp(ivec2(q), ivec2(0), mouth - 1) + ivec2(k * mouth.x, 0), 0);
-				c = fract(a) < 0.07 ? ink(7) : s.rgb;
+			// (THE PLACES FLY PAST: each comes up out of the depth and rushes out over the rim in a torn ring, the next one on its heels; its picture dragged round with it)
+			for (int e = 0; e < 2; e++) {
+				float gone = spun + float(e) * 0.5, u = fract(gone);
+				int k = (int(floor(gone)) * 3 + e * 2) % many;
+				float outer = u * 1.7, inner = outer - 0.42 - 0.2 * spin;
+				if (m.g < outer * spin && m.g > inner) {
+					vec2 q = vec2(p) - vec2(mouth) * 0.5;
+					float an = (1.1 - m.g) * 0.8 * spin, big = 0.55 + 0.6 * u;
+					q = vec2(q.x * cos(an) - q.y * sin(an) * 0.8, q.x * sin(an) * 1.25 + q.y * cos(an)) / big + vec2(mouth) * 0.5;
+					c = m.g > outer - 0.035 ? ink(7) : m.g < inner + 0.03 ? ink(5) : texelFetch(places, clamp(ivec2(q), ivec2(0), mouth - 1) + ivec2(k * mouth.x, 0), 0).rgb;
+				}
 			}
 		}
 		if (shows >= 0 && open > 0.0) {
@@ -129,6 +132,8 @@ var big := false
 var spin := 0.0
 var spun := 0.0
 var flash := 0.0
+var drinks := 0.0         # how much of the ring's light it has taken (town_anew.gd); whether the fires in the room duck before what looks out of it
+var ducked := false
 var push := 0.0           # the tongue: how far a peg has it aside
 var state := "still"      # still, turning, open, taking, throwing
 var pick := {}
@@ -141,9 +146,9 @@ var _pics := {}
 var _lit_ground: ShaderMaterial
 var _lit_wheel: ShaderMaterial
 var _deep: ShaderMaterial
-var _wheel: Sprite2D
-var _tongue: Sprite2D
-var _mouth: Sprite2D
+var _wheel: Array = []    # its sprites: one, or, where he can walk round it, one to each slice a tile wide
+var _tongue: Array = []
+var _mouth: Array = []
 var _turns: Array = []
 var _tongues: Array = []
 var _sheet: ImageTexture
@@ -155,7 +160,13 @@ var _to := 0.0
 var _was := 0
 var _order: Array = []
 var _taken: Node2D
+var _shadow: Sprite2D      # his, which this light throws
 var _taking := -1.0
+## (how long he flies, in the pictures of his being struck back, off his feet, and coming down out of it)
+const FLIES := 0.42
+const LOW := 0.6            # (and how long he is down on one knee as he has landed, and rises)
+const REEL := preload("res://scripts/boss_cine.gd").REEL
+const FALL := preload("res://scripts/boss_cine.gd").FALL
 var _thrown := -1.0
 
 
@@ -231,9 +242,14 @@ func lay(T, name: String) -> void:
 	_live.z_index = 2
 	_live.draw.connect(_draw_live)
 	place.add_child(_live)
+	_shadow = Sprite2D.new()
+	_shadow.centered = false
+	_under.add_child(_shadow)
 	_taken = Node2D.new()
 	_taken.draw.connect(_draw_taken)
-	_under.add_child(_taken)
+	# (over all that stands: he flies before it)
+	_taken.z_index = 1
+	place.add_child(_taken)
 	_order_now()
 
 
@@ -278,7 +294,8 @@ func _lay_mouth() -> void:
 	_deep = ShaderMaterial.new()
 	_deep.shader = Shader.new()
 	_deep.shader.code = DEEP
-	_mouth = _put(p, _deep, _under)
+	_mouth = _slices(ImageTexture.create_from_image(_image(_head, p)), _deep, 0.02)
+	_show_slices(_mouth, Rect2(0, 0, p["w"], p["h"]), Vector2(p["x"], p["y"]))
 	var W := int(_shared["mouth"][0])
 	var H := int(_shared["mouth"][1])
 	var mid := middle()
@@ -324,22 +341,45 @@ func _lay_wheel() -> void:
 	_turns.sort_custom(by)
 	_tongues = L.filter(func(p): return str(p["key"]).begins_with("tongue"))
 	_tongues.sort_custom(by)
-	for i in 2:
+	_wheel = _slices(_sheet, _lit_wheel, 0.03)
+	_tongue = _slices(_sheet, _lit_wheel, 0.04)
+
+
+## The sprites a picture of the wheel is shown on: one on the ground; or, where he can walk round it (the camp), one to each tile along it, among all that stands, each as deep as it is.
+func _slices(tex: Texture2D, m: Material, over := 0.0) -> Array:
+	var out: Array = []
+	var from = _head.get("from")
+	for k in 7 if from != null else 1:
 		var s := Sprite2D.new()
-		s.texture = _sheet
+		s.texture = tex
 		s.centered = false
 		s.region_enabled = true
-		s.material = _lit_wheel
-		_under.add_child(s)
-		if i == 0:
-			_wheel = s
+		s.material = m
+		if from != null:
+			s.position.y = (float(from) + k + 0.5 + at.y + over) * Iso.HH
+			s.set_meta("cut", (float(from) + k - at.y) * Iso.HW)
+			town.anew.stands.add_child(s)
 		else:
-			_tongue = s
+			_under.add_child(s)
+		out.append(s)
+	return out
 
 
-func _shown(s: Sprite2D, p: Dictionary) -> void:
-	s.region_rect = Rect2(p["sx"], p["sy"], p["w"], p["h"])
-	s.offset = Vector2(p["x"], p["y"])
+func _show_slices(L: Array, r: Rect2, corner: Vector2) -> void:
+	for s in L:
+		if not s.has_meta("cut"):
+			s.region_rect = r
+			s.offset = corner
+			continue
+		var a := maxf(corner.x, s.get_meta("cut"))
+		var b := minf(corner.x + r.size.x, float(s.get_meta("cut")) + Iso.HW)
+		s.visible = b > a
+		s.region_rect = Rect2(r.position.x + a - corner.x, r.position.y, maxf(1.0, b - a), r.size.y)
+		s.offset = Vector2(a, corner.y) - s.position
+
+
+func _shown(L: Array, p: Dictionary) -> void:
+	_show_slices(L, Rect2(p["sx"], p["sy"], p["w"], p["h"]), Vector2(p["x"], p["y"]))
 
 
 ## Its middle on the screen; what it holds in the picture memory, for the checks.
@@ -349,9 +389,9 @@ func middle() -> Vector2:
 
 func held() -> float:
 	var n := _sheet.get_width() * _sheet.get_height() * 2.0
-	for s in _under.get_children():
-		if s is Sprite2D and s.texture != _sheet:
-			n += s.texture.get_width() * s.texture.get_height() * 2.0
+	for p in _head["pics"]:
+		if not p.has("sx"):
+			n += float(p["whole"])
 	for p in _shared["pics"]:
 		n += float(p["whole"])
 	return n / 1048576.0
@@ -421,7 +461,7 @@ func at_time(s: float) -> void:
 	_push()
 	var a: float = clampf((s - 0.1) / 0.3, 0.0, 1.0) * (1.0 - clampf((s - 1.2) / 0.32, 0.0, 1.0))
 	spin = a
-	spun = pos * 0.062
+	spun = 1.0 + pos * 0.24
 	# (each stone flares as the blade slaps it, and dies away behind it; a black one stays dead)
 	for k in STONES:
 		var last := pos - fposmod(pos + float(k) + 0.5, float(STONES)) + 0.0   # (when that stone last came under the blade)
@@ -438,13 +478,14 @@ func at_time(s: float) -> void:
 		open = clampf(u, 0.0, 1.0)
 		open = 1.0 - pow(1.0 - open, 2.0)
 		flash = clampf(0.42 * (1.0 - u * 1.6), 0.0, 1.0)
-	level = 0.8 + 0.2 * spin
+	level = 0.95 + 0.25 * spin
 	hue = 0
 	shows = -1
 	_deep.set_shader_parameter("row", 0)
 	if s >= T["clunk"]:
 		_look_of(pick)
-		level = 1.15 if s < T["clunk"] + 0.12 else 1.0
+		# (the light tears open: for a moment far brighter than ever, then steady, and still brighter than at rest)
+		level = 2.1 - 0.9 * clampf((s - T["clunk"] - 0.1) / 0.5, 0.0, 1.0)
 	_order_now()
 
 
@@ -488,7 +529,7 @@ func rest() -> void:
 	flash = 0.0
 	shows = -1
 	hue = 0
-	level = 0.8
+	level = 0.95
 	_deep.set_shader_parameter("row", 0)
 	for k in STONES:
 		fire[k] = 0.0
@@ -541,10 +582,13 @@ func _process(dt: float) -> void:
 		return
 	_clock += dt
 	t += dt
+	drinks = move_toward(drinks, 0.52 if state in ["turning", "open", "taking"] else 0.0, dt / 0.5)
+	ducked = big and shows >= 0 and state != "still"
 	match state:
 		"still":
 			rest()
-			level = 0.78 + 0.05 * sin(_clock * 1.7)
+			level = 0.95 + 0.06 * sin(_clock * 1.7)
+			_breath(dt)
 		"turning":
 			at_time(t)
 			_slaps()
@@ -558,7 +602,8 @@ func _process(dt: float) -> void:
 			if t >= T["stay"] and not holds:
 				state = "taking"
 				t = 0.0
-				_snap("struck_b", 3)
+				_snap(-1, 0.0)
+				hero.visible = false
 		"taking":
 			at_time(T["open"] + T["stay"] + t)
 			_wind(dt, 0.5)
@@ -570,6 +615,7 @@ func _process(dt: float) -> void:
 		"throwing":
 			_throw_step(dt)
 	_fly(dt)
+	_throw_shadow()
 	_live.queue_redraw()
 	_taken.queue_redraw()
 
@@ -578,17 +624,41 @@ func _process(dt: float) -> void:
 var holds := false
 
 
+## HE STANDS IN ITS LIGHT, and throws his own picture's shadow behind him, long, away from the wheel, shorter and fainter the further off he is.
+func _throw_shadow() -> void:
+	var w: Vector2 = hero.world
+	var d := Vector2(w.x - at.x, w.y - at.y)
+	var spr: Sprite2D = hero._sprite
+	var k := clampf(1.3 - d.length() / 5.2, 0.0, 1.0) * level
+	_shadow.visible = spr.visible and hero.visible and d.y > 0.5 and k > 0.12 and state != "taking"
+	if not _shadow.visible:
+		return
+	_shadow.texture = spr.texture
+	_shadow.region_enabled = spr.region_enabled
+	_shadow.region_rect = spr.region_rect
+	_shadow.offset = spr.offset
+	_shadow.scale = Vector2.ONE
+	_shadow.modulate = Color(0.03, 0.04, 0.16, minf(0.62, 0.55 * k + 0.12))
+	_shadow.self_modulate = Color(0, 0, 0, 1)
+	# (a dot of his height lies so far over the floor as the light's own fall makes it: from its middle, over his head)
+	var long := clampf(d.length() / (at.z - 0.5) * 0.9, 0.7, 2.4) / 39.2
+	var away := d.normalized() * long
+	var up := -Vector2((away.x - away.y) * Iso.HW, (away.x + away.y) * Iso.HH)
+	var z: float = spr.scale.x
+	_shadow.transform = Transform2D(Vector2(z, 0), up * z, Iso.to_screen(w.x, w.y))
+
+
 # --- what flies about it ---
 
 const STONE := [Color("#5e6096"), Color("#8288b6"), Color("#aeb4d0")]
 const SPARK := [Color("#fffbe0"), Color("#ffc062"), Color("#e07030")]
 ## What the wind of a place brings over the floor: [colours, how large, how fast it falls, how much it is blown about]
 const WIND := {
-	"needles": {"c": [Color("#1c5a52"), Color("#2c7a5e"), Color("#5a9a5c"), Color("#a8c8c8")], "s": Vector2(4, 2), "g": 26.0},
-	"drops": {"c": [Color("#c8a848"), Color("#f0d878"), Color("#6a7a40"), Color("#fff0b8")], "s": Vector2(2, 2), "g": -6.0},
-	"petals": {"c": [Color("#d8405c"), Color("#f07880"), Color("#f6d8d4"), Color("#fff6ee")], "s": Vector2(4, 3), "g": 20.0},
+	"needles": {"c": [Color("#62b088"), Color("#9cd0a0"), Color("#dcecd0"), Color("#a8dcf0")], "s": Vector2(5, 3), "g": 26.0},
+	"drops": {"c": [Color("#c8a848"), Color("#f0d878"), Color("#6a7a40"), Color("#fff0b8")], "s": Vector2(3, 3), "g": -6.0},
+	"petals": {"c": [Color("#d8405c"), Color("#f07880"), Color("#f6d8d4"), Color("#fff6ee")], "s": Vector2(5, 3), "g": 20.0},
 	"sparks": {"c": [Color("#fff2c0"), Color("#ffc060"), Color("#f07830"), Color("#b84028")], "s": Vector2(3, 1), "g": -14.0},
-	"scales": {"c": [Color("#ff6880"), Color("#e0367c"), Color("#ffb06c"), Color("#64124e")], "s": Vector2(3, 2), "g": 10.0},
+	"scales": {"c": [Color("#ff6880"), Color("#e0367c"), Color("#ffb06c"), Color("#64124e")], "s": Vector2(4, 3), "g": 10.0},
 }
 
 
@@ -598,7 +668,7 @@ func _r(a: float, b: float) -> float:
 
 ## A bit thrown: from a place on the screen `p`, `z` dots over the floor there.
 func _bit(p: Vector2, z: float, v: Vector2, vz: float, lives: float, c: Color, size: Vector2, sort: String) -> void:
-	if _bits.size() < 260:
+	if _bits.size() < 320:
 		_bits.append({"p": p, "z": z, "v": v, "vz": vz, "born": _clock, "lives": lives, "c": c, "s": size, "sort": sort, "k": randf()})
 
 
@@ -638,7 +708,7 @@ var _due := 0.0
 ## The place's own wind, out of the light and over the floor.
 func _wind(dt: float, k: float) -> void:
 	var W: Dictionary = WIND[gives if gives != "" else "needles"]
-	_due += dt * 95.0 * k
+	_due += dt * 120.0 * k * (1.5 if gives == "sparks" else 1.0)
 	while _due > 1.0:
 		_due -= 1.0
 		var a := _r(-PI, PI)
@@ -646,6 +716,21 @@ func _wind(dt: float, k: float) -> void:
 		var fast := _r(90, 210)
 		var v := Vector2(-2.0, 1.0).normalized() * fast + Vector2(_r(-40, 40), _r(-12, 26))
 		_bit(Iso.to_screen(at.x + sin(a) * r, at.y + 0.2), (at.z + cos(a) * r) * 39.2, v, _r(-20, 26), _r(0.9, 1.9), W["c"][randi() % 4], W["s"], gives)
+
+
+## At rest it breathes: now and then a rag of its light comes off the rim and goes out over the floor.
+func _breath(dt: float) -> void:
+	_due += dt * 9.0
+	while _due > 1.0:
+		_due -= 1.0
+		var a := _r(-PI, PI)
+		var q := _rim(a, _r(1.1, 1.5))
+		_bit(q[0], q[1], Vector2(-2.0, 1.0).normalized() * _r(14, 46) + Vector2(_r(-8, 8), _r(-6, 6)), _r(-4, 16), _r(0.8, 1.8), _light_of(6 if randf() < 0.6 else 7), Vector2(2, 2), "mote")
+
+
+func _light_of(n: int) -> Color:
+	var c: Array = _shared["lights"][hue][n]
+	return Color8(int(c[0]), int(c[1]), int(c[2]))
 
 
 func _fly(dt: float) -> void:
@@ -673,64 +758,88 @@ func _fly(dt: float) -> void:
 
 
 func _draw_live() -> void:
+	_draw_smoke()
 	for b in _bits:
 		var u: float = (_clock - float(b["born"])) / float(b["lives"])
-		var q: Vector2 = b["p"] - Vector2(0, b["z"])
+		var q: Vector2 = (b["p"] - Vector2(0, b["z"])).round()
 		var c: Color = b["c"]
 		var z: Vector2 = b["s"]
-		match str(b["sort"]):
-			"needles", "petals", "scales":
-				# (it turns over as it goes: broad, on edge, broad)
-				var turn := int(_clock * 9.0 + b["k"] * 8.0) % 4
-				_live.draw_rect(Rect2(q.round(), [z, Vector2(z.x - 1, 1), Vector2(z.y, z.x - 1), Vector2(2, 1)][turn]), c)
-				if turn == 0:
-					_live.draw_rect(Rect2(q.round() + Vector2(0, z.y - 1), Vector2(z.x - 1, 1)), c.darkened(0.3))
-			"spark", "sparks":
-				if u > 0.85:
-					continue
-				var back: Vector2 = (b["v"] - Vector2(0, b["vz"])) * 0.02
-				_live.draw_rect(Rect2(q.round(), Vector2(2, 2)), c)
-				_live.draw_rect(Rect2((q - back).round(), Vector2(2, 1)), c.darkened(0.25))
-			"loot":
-				_draw_loot(q.round(), int(b["k"] * 99.0) % 5)
-			_:
-				_live.draw_rect(Rect2(q.round(), z), c)
-				if z.x > 2:
-					_live.draw_rect(Rect2(q.round() + Vector2(0, z.y - 1), Vector2(z.x, 1)), c.darkened(0.35))
-	for p in _puffs:
-		_draw_puff(p)
+		var sort: String = b["sort"]
+		if SHAPES.has(sort):
+			# (it turns over as it goes; the last of it is only a speck)
+			var L: Array = NEAR[sort] if NEAR.has(sort) and float(b["k"]) > 0.62 else SHAPES[sort]
+			var turn := int(_clock * (9.0 if sort != "drops" else 6.0) + b["k"] * 8.0) % L.size()
+			if u > 0.86:
+				_live.draw_rect(Rect2(q, Vector2(2, 1)), c)
+			else:
+				_shape(L[turn], q, {"l": c.lightened(0.28), "L": c, "m": c.darkened(0.34), "k": Color("#2a0a28"), "w": Color.WHITE, "b": Color("#4a3a50")})
+		elif sort == "mote":
+			if u < 0.75 or int(_clock * 20.0) % 2 == 0:
+				_live.draw_rect(Rect2(q, z if u < 0.5 else Vector2.ONE), c)
+		elif sort == "spark" or sort == "sparks":
+			if u < 0.85:
+				# (a stroke the way it flies, white at its head)
+				var back: Vector2 = (b["v"] - Vector2(0, b["vz"])) * (0.02 if sort == "spark" else 0.045)
+				_live.draw_line(q - back.round(), q, c.darkened(0.2), 1.0)
+				_live.draw_rect(Rect2(q, Vector2(2, 2)), c)
+		elif sort == "loot":
+			_shape(LOOT[b["what"]], q, LOOT_INK)
+		else:
+			_live.draw_rect(Rect2(q, z), c)
+			if z.x > 2:
+				_live.draw_rect(Rect2(q + Vector2(0, z.y - 1), Vector2(z.x, 1)), c.darkened(0.35))
 
 
-## WHAT FALLS OUT AFTER HIM: coins, a boot, a ring, a flask, a helm. Small, each its plain self.
-const LOOT := [
-	["..yyy..", ".yYYYo.", ".yYyYo.", ".yYYYo.", "..ooo.."],
-	["bBB....", "bBB....", "bBB....", "bBBBB..", "bBBBBBB", "ddddddd"],
-	["..gGg..", ".g...g.", ".G...g.", ".g...g.", "..ggg.."],
-	["..ww...", "..cc...", ".cRRc..", "cRRRRc.", "cRrrRc.", ".cccc.."],
-	["..sSSs...", ".sSSSSs..", "sSSsSSSs.", "skkskkSs.", "sSSsSSss.", ".sS.SSs.."],
-]
-const LOOT_INK := {"y": Color("#f0b848"), "Y": Color("#ffe08c"), "o": Color("#a86428"), "b": Color("#4a2c3c"), "B": Color("#8a5644"), "d": Color("#2a1a30"), "g": Color("#c08a40"), "G": Color("#ffe8a0"), "w": Color("#c89868"), "c": Color("#9ab4cc"), "R": Color("#d8405c"), "r": Color("#8c2448"), "s": Color("#5a6488"), "S": Color("#a4b4cc"), "k": Color("#16142c")}
-func _draw_loot(q: Vector2, n: int) -> void:
-	var L: Array = LOOT[n]
+## WHAT FALLS OUT AFTER HIM, each its plain self, as large as in life beside him: coins, a purse, a helm, a boot, a flask, a short sword.
+const LOOT := {
+	"coin": ["..ooo..", ".oYYYo.", "oYyyYyo", "oYyYyyo", "oyyyyyo", ".ooooo.", "..ddd.."],
+	"purse": ["...bb.bb...", "....bBb....", "...gGGGg...", "..bBBBbbb..", ".bBBBBBbbb.", "bBBBYBBBbbd", "bBBYyYBBbbd", "bBBBYBBbbbd", ".bbBBbbbdd.", "..ddddddd.."],
+	"helm": ["...RRRRr....", "..RRRRRRrr..", ".RR.SSSs.Rr.", "...SwSSss.R.", "..SwSSSSss..", "..SSSSSSss..", ".ggggggggggg", ".kkkkkkSSss.", ".SSSSkSSSss.", "..SSSkSSss..", "...dddddddd."],
+	"boot": [".bBBBb.....", ".gggggg....", ".bBBbb.....", ".bBBbb.....", ".bBBbb.....", ".bBBBbb....", ".bBBBBBbb..", ".bBBBBBBBbb", ".dddddddddd"],
+	"flask": ["...ww...", "...ww...", "..cccc..", "...cC...", "..cRRc..", ".cRrRRc.", "cRpRRRRc", "cRRRRrRc", ".cRRRRc.", "..cccc.."],
+	"sword": [".............Sw", "...........Sws.", "..........Sws..", "........Sws....", ".g.....Sws.....", ".gg..Sws.......", "..gGSws........", "...gGg.........", "..bBggg........", ".bB...gg.......", "gG.............", "g.............."],
+}
+const HAUL := [["coin", 150.0, -30.0], ["helm", 176.0, 34.0], ["coin", 120.0, 22.0], ["purse", 128.0, -52.0], ["coin", 196.0, -8.0], ["boot", 104.0, 58.0], ["sword", 188.0, -64.0], ["coin", 108.0, -20.0], ["flask", 150.0, 74.0], ["coin", 170.0, 52.0], ["coin", 90.0, 34.0]]
+const LOOT_INK := {"y": Color("#e0a040"), "Y": Color("#ffe08c"), "o": Color("#a86428"), "b": Color("#54303c"), "B": Color("#94604a"), "d": Color("#1e1834"), "g": Color("#b8843c"), "G": Color("#ffe49a"), "w": Color("#f0f4f8"), "c": Color("#7c98b8"), "C": Color("#c0d4e4"), "R": Color("#d8405c"), "r": Color("#8c2448"), "p": Color("#ff98a4"), "s": Color("#5a6488"), "S": Color("#a4b4cc"), "k": Color("#16142c")}
+## THE WIND'S OWN SHAPES, as they turn over: a leaf broad, half on edge, on edge, seen from beneath; a petal so; a small moth, its wings up, out, down.
+const SHAPES := {
+	"needles": [["...lL", ".lLLm", "lLmm.", "mm..."], ["..lL.", "lLmm.", "m...."], ["...l", ".lm.", "m..."], [".mm..", "mmlm.", ".mlLl", "...l."]],
+	"petals": [[".lL.", "lLLm", "lLmm", ".mm."], ["lLL.", ".mmm"], ["lLm."], [".mm.", "mmlm", ".lL."]],
+	"scales": [["l...l", "Ll.lL", ".LkL.", "..k.."], ["Ll.lL", "LLkLL", ".mkm."], [".LkL.", "LmkmL", "m...m"], ["LLkLL", ".mkm."]],
+	"drops": [[".l.", "lLl", ".l."], [".L.", "LwL", ".L."], [".l.", "lLl", ".l."], [".m."]],
+}
+## (the near ones, one in three)
+const NEAR := {
+	"needles": [["....lLL.", "..lLLLLm", ".lLLlLmm", "lLllLmm.", "bmmmm...", "b......."], ["..lLL..", ".lLLLm.", "bLmmm..", "b......"], ["....lL", "..lmm.", "bmm..."], ["b..mmm..", ".mmmllm.", ".mmlLLm.", "..mLLl..", "...ll..."]],
+	"petals": [["..lLL.", ".lLLLL", "lLLLmm", "lLLmm.", ".mmm.."], [".lLLl.", "lLLLmm", ".mmmm."], ["lLLlm.", ".mmmm."], ["..mm..", ".mmlm.", "mmlLLm", ".mLLl.", "..ll.."]],
+	"scales": [["lL...Ll", "LLl.lLL", "LkLlLkL", ".LLkLL.", "..mkm.."], [".......", "lLL.LLl", "LkLkLkL", ".mLkLm.", "...k..."], ["..lkl..", ".LLkLL.", "LkLkLkL", "mL...Lm"], ["lLLkLLl", ".mLkLm.", "...k..."]],
+}
+func _shape(L: Array, q: Vector2, inks: Dictionary) -> void:
 	for y in L.size():
-		for x in str(L[y]).length():
-			var c: String = str(L[y])[x]
+		var row: String = L[y]
+		var x := 0
+		while x < row.length():
+			var c := row[x]
+			var n := 1
+			while x + n < row.length() and row[x + n] == c:
+				n += 1
 			if c != ".":
-				_live.draw_rect(Rect2(q + Vector2(x - 4, y - L.size()), Vector2.ONE), LOOT_INK[c])
+				_live.draw_rect(Rect2(q.x + x - row.length() / 2, q.y + y - L.size(), n, 1), inks[c])
+			x += n
 
 
 # --- he goes in, he comes out ---
 
-## His picture as he is drawn away or thrown: [texture, its corner from his feet, how large].
+## His picture as he is drawn away or thrown: [texture, its corner from his feet, how large]. `list`: which of his moves, `k` how far through it (0 to 1).
 var _pic: Array = []
-func _snap(list: String, i: int, side := -1) -> void:
-	var art = hero.art
-	var sd: int = hero._side if side < 0 else side
-	var l: int = art.named(list)
-	if l < 0 or art.count(sd, l) == 0:
-		_pic = [hero._sprite.texture, hero._sprite.offset, hero._sprite.scale.x]
+func _snap(list: int, k: float) -> void:
+	var side: int = hero._side
+	var art = hero._town_moves(side, list) if list >= 0 else null
+	if art == null or art.count(side, list) == 0:
+		_pic = [hero._sprite.texture, hero._sprite.offset, absf(hero._sprite.scale.x)]
 		return
-	var g: Dictionary = art.frame(sd, l, clampi(i, 0, art.count(sd, l) - 1))
+	var n: int = art.count(side, list)
+	var g: Dictionary = art.frame(side, list, clampi(int(k * n), 0, n - 1))
 	_pic = [g["tex"], g["offset"], float(g["scale"])]
 
 
@@ -757,91 +866,123 @@ func _long(foot: Vector2, to: Vector2, way: Callable) -> void:
 		var thin := 1.0 - 0.72 * q * q
 		for k in n:
 			var p := a.lerp(b, float(k) / n)
-			var w := size.x * z * thin
-			var x := p.x + (_pic[1].x * z + size.x * z * 0.5) * thin - w * 0.5
+			var w: float = size.x * z * thin
+			var x: float = p.x + (_pic[1].x * z + size.x * z * 0.5) * thin - w * 0.5
 			_taken.draw_texture_rect_region(tex, Rect2(roundf(x), roundf(a.y) + (k if b.y >= a.y else -k), w, 1), Rect2(0, r, size.x, 1), Color.WHITE.lerp(Color(1.0 + bright.r * 1.6, 1.0 + bright.g * 1.6, 1.0 + bright.b * 1.6), q))
 
 
 func _draw_taken() -> void:
 	if _taking >= 0.0:
-		hero._sprite.visible = false
 		var u := _taking
 		var foot := Iso.to_screen(hero.world.x, hero.world.y)
 		_long(foot, middle() + Vector2(6, 2), func(r: float) -> float: return pow(clampf(u * 1.75 - r * 0.75, 0.0, 1.0), 1.8))
 		# (the light takes hold of him: threads of it that run from him into the middle)
 		var c: Array = _shared["lights"][hue][7]
-		for i in 9:
+		for i in 14:
 			var a := fposmod(u * 1.6 + i * 0.37, 1.0)
 			var p := (foot - Vector2(8 - (i * 7) % 24, 8 + (i * 13) % 44)).lerp(middle(), a * a)
 			var q := (foot - Vector2(8 - (i * 7) % 24, 8 + (i * 13) % 44)).lerp(middle(), minf(1.0, a * a + 0.07))
-			_taken.draw_line(p.round(), q.round(), Color8(int(c[0]), int(c[1]), int(c[2]), 220), 1.0)
-	elif state == "throwing" and _thrown < 0.36:
-		hero._sprite.visible = false
-		var u := _thrown / 0.36
+			_taken.draw_line(p.round(), q.round(), Color8(int(c[0]), int(c[1]), int(c[2])), 2.0 if i % 3 == 0 else 1.0)
+	elif state == "throwing" and _thrown >= FLIES and _thrown < FLIES + LOW and not _pic.is_empty():
+		var w: Vector2 = _pic[0].get_size() * float(_pic[2])
+		_taken.draw_texture_rect(_pic[0], Rect2(Iso.to_screen(hero.world.x, hero.world.y) + _pic[1] * float(_pic[2]), w), false)
+	elif state == "throwing" and _thrown < FLIES:
+		var u := _thrown / FLIES
 		var foot := _throw_foot(u)
-		_long(foot, middle(), func(r: float) -> float: return clampf(1.0 - u * 2.6 + (1.0 - r) * 0.55, 0.0, 1.0) * (1.0 - u))
+		_long(foot, middle(), func(r: float) -> float: return pow(clampf(1.0 - u * 2.3 + (1.0 - r) * 0.8, 0.0, 1.0), 1.4))
 
 
 # --- THROWN HOME ---
 
-const LANDS := Vector2(0.0, 3.0)   # (how far before the wheel he comes down)
+const LANDS := Vector2(-0.1, 2.9)   # (how far before the wheel he comes down)
 var _puffs: Array = []
 func _throw_foot(u: float) -> Vector2:
-	var a := Iso.to_screen(at.x, at.y + 0.3) - Vector2(0, 58)
+	var a := Iso.to_screen(at.x, at.y + 0.3) - Vector2(0, 50)
 	var b := Iso.to_screen(at.x + LANDS.x, at.y + LANDS.y)
-	return a.lerp(b, u) - Vector2(0, 46.0 * sin(u * PI))
+	return a.lerp(b, u) - Vector2(0, 40.0 * sin(u * PI))
 
 
 func _throw_step(dt: float) -> void:
+	var before := _thrown
 	_thrown += dt
 	pos += dt * 7.0 * maxf(0.0, 1.0 - _thrown / 1.2)
-	spin = maxf(0.0, 0.7 - _thrown)
-	spun = pos * 0.05
-	flash = clampf(0.9 - _thrown * 4.0, 0.0, 1.0)
+	spin = 0.0
+	flash = clampf(1.1 - _thrown * 4.5, 0.0, 1.0)
 	open = 0.0
+	shows = -1
 	hue = 0
-	level = maxf(0.6, 1.25 - _thrown * 0.8)
+	_deep.set_shader_parameter("row", 0)
+	level = maxf(0.55, 1.7 - _thrown * 1.4)
 	for k in STONES:
 		fire[k] = maxf(0.0, fire[k] - dt * 2.0)
 	_push()
 	_order_now()
-	var before := _thrown - dt
 	if before <= 0.0:
-		_snap("struck_f", 4, 0)
+		hero.visible = false
 		hero.world = Vector2(at.x + LANDS.x, at.y + LANDS.y)
+		hero.home = hero.world
+		hero.face = Vector2(0, 1)
+		hero._turn(hero.face)
 		hero._place()
-	if before < 0.36 and _thrown >= 0.36:
-		# (he is down, on his feet: the floor's dust goes out from under him)
-		hero._sprite.visible = true
+	if _thrown < FLIES:
+		_snap(REEL, 0.04 + 0.3 * _thrown / FLIES)
+	elif _thrown < FLIES + LOW:
+		_snap(FALL, 0.47 if _thrown < FLIES + LOW * 0.5 else lerpf(0.42, 0.12, (_thrown - FLIES - LOW * 0.5) / (LOW * 0.5)))
+	elif not hero.visible:
+		hero.visible = true
+		_pic = []
+	if before < FLIES and _thrown >= FLIES:
+		# (he is down, on his feet, low: the floor's dust goes out from under him)
 		if hero.has_method("kick"):
 			hero.kick(4.0)
 		var f := Iso.to_screen(hero.world.x, hero.world.y)
-		for i in 18:
-			var a := TAU * i / 18.0
-			_bit(f, 2.0, Vector2(cos(a) * 95.0, sin(a) * 46.0), _r(10, 60), _r(0.3, 0.6), STONE[randi() % 3], Vector2(3, 2), "stone")
+		for i in 26:
+			var a := TAU * i / 26.0
+			_bit(f + Vector2(cos(a) * 9.0, sin(a) * 4.0), 1.0, Vector2(cos(a) * _r(70, 130), sin(a) * _r(34, 62)), _r(16, 74), _r(0.35, 0.65), STONE[randi() % 3], Vector2(3, 3) if i % 3 else Vector2(4, 3), "stone")
 	# (what he won comes after him, one thing after another, and hops on the flags)
-	for i in 9:
-		var due := 0.2 + i * 0.075
+	for i in HAUL.size():
+		var due := 0.24 + i * 0.09
 		if before < due and _thrown >= due:
-			_bit(Iso.to_screen(at.x, at.y + 0.3), 84.0, Vector2(-2.0, 1.0).normalized() * _r(110, 190) + Vector2(_r(-46, 60), _r(-22, 24)), _r(30, 110), 6.0, Color.WHITE, Vector2.ONE, "loot")
-			_bits[-1]["k"] = float([0, 4, 0, 1, 0, 3, 2, 0, 0][i]) / 99.0 + 0.001
-	# (and the wheel smokes)
-	if _thrown > 0.3 and _thrown < 3.2 and int(before * 11.0) != int(_thrown * 11.0):
-		var a := _r(-1.4, 1.4)
-		_puffs.append({"p": middle() + Vector2(sin(a) * 58.0, -cos(a) * 74.0 + sin(a) * 28.0), "born": _clock, "lives": _r(1.0, 1.7), "r": _r(5, 11), "k": randf()})
+			_bit(Iso.to_screen(at.x, at.y + 0.3), 74.0, Vector2(-2.0, 1.0).normalized() * HAUL[i][1] + Vector2(HAUL[i][2], HAUL[i][2] * 0.5), _r(60, 130), 9.0, Color.WHITE, Vector2.ONE, "loot")
+			_bits[-1]["what"] = HAUL[i][0]
+	# (and the wheel smokes: out of three of its joints, each a column that climbs, swells and leans over)
+	if _thrown > 0.2 and _thrown < 3.6 and int(before * 15.0) != int(_thrown * 15.0):
+		var n := int(_thrown * 15.0)
+		var a: float = [-0.8, 0.45, 1.2][n % 3]
+		var most := clampf(1.5 - _thrown / 3.2, 0.35, 1.0)
+		_puffs.append({"p": middle() + Vector2(sin(a) * 68.0, -cos(a) * 85.0 + sin(a) * 34.0) + Vector2(_r(-2, 2), 0), "born": _clock, "lives": _r(1.3, 1.9), "r": _r(8, 13) * most * (1.15 if n % 3 == 1 else 0.85), "k": int(_r(0, 900))})
 	_puffs = _puffs.filter(func(p): return _clock - p["born"] < p["lives"])
 
 
-## A puff of its smoke: a torn heap, light on its left, its shade to the right, that rises, leans over and thins from below.
-func _draw_puff(p: Dictionary) -> void:
-	var u: float = (_clock - p["born"]) / p["lives"]
-	var o: Vector2 = p["p"] + Vector2(10.0 * u * (p["k"] - 0.2) * 3.0, -58.0 * u)
-	var r: float = p["r"] * (0.55 + 1.1 * u)
-	for y in range(-int(r), int(r) + 1, 2):
-		var w := sqrt(maxf(0.0, r * r - y * y)) * (0.78 + 0.44 * fposmod(sin(y * 12.7 + p["k"] * 91.0) * 43.7, 1.0))
-		if u > 0.35 and fposmod(sin(y * 7.1 + p["k"] * 57.0) * 91.3, 1.0) < (u - 0.35) * 1.5:
-			continue
-		var x := roundf(o.x - w)
-		_live.draw_rect(Rect2(x, roundf(o.y + y), roundf(w * 2.0), 2), Color("#4a4676") if y > r * 0.2 else Color("#6c6a9c"))
-		if y < r * 0.4:
-			_live.draw_rect(Rect2(x, roundf(o.y + y), roundf(w * 0.8), 2), Color("#9a9cc4"))
+## ITS SMOKE: puff after puff, each of three lobes, grown into one torn column: all their shade first, then all their bodies, then the light on their upper left; so none is a ball by itself.
+const LOBES := [Vector3(0, 0, 1.0), Vector3(-0.8, 0.3, 0.66), Vector3(0.62, -0.5, 0.72)]
+func _draw_smoke() -> void:
+	var L: Array = []
+	for p in _puffs:
+		var u: float = (_clock - p["born"]) / p["lives"]
+		var o: Vector2 = p["p"] + Vector2(22.0 * u * u + 5.0 * sin(u * 4.0 + p["k"]), -64.0 * u)
+		var grown: float = p["r"] * (0.3 + 0.8 * minf(1.0, u * 1.7)) * clampf(2.3 - u * 2.0, 0.0, 1.0)
+		for i in 3:
+			var q: Vector3 = LOBES[i]
+			var turn: float = p["k"] * 0.7 + u * 1.4
+			var r := grown * q.z
+			if r > 1.6:
+				L.append([o + Vector2(q.x * cos(turn) - q.y * sin(turn), (q.x * sin(turn) + q.y * cos(turn)) * 0.8) * grown, r])
+	for q in L:
+		_disc(q[0] + Vector2(1, 2), q[1] + 0.5, Color("#38376a"))
+	for q in L:
+		_disc(q[0], q[1] - 0.6, Color("#5a5a92"))
+	for q in L:
+		if q[1] > 3.0:
+			_disc(q[0] - Vector2(q[1] * 0.3, q[1] * 0.34), q[1] * 0.52, Color("#7e7eb0"))
+	for i in range(0, L.size(), 3):
+		if L[i][1] > 6.0:
+			_disc(L[i][0] - Vector2(L[i][1] * 0.42, L[i][1] * 0.5), L[i][1] * 0.24, Color("#a8a8cc"))
+
+
+func _disc(o: Vector2, r: float, c: Color) -> void:
+	for y in range(-int(r), int(r) + 1):
+		# (its edge a little uneven: no ball)
+		var w := roundf(sqrt(maxf(0.0, r * r - y * y)) + 1.2 * sin(y * 1.9 + r * 3.0 + o.x * 0.35))
+		if w > 0.0:
+			_live.draw_rect(Rect2(roundf(o.x) - w, roundf(o.y) + y, w * 2.0, 1), c)

@@ -3,6 +3,7 @@
 ##   --part=spin   the turn, a picture every other frame: spin_<frame>.png, and its moments told (`PORTAL AT <frame> <seconds> <stones gone by>`)
 ##   --part=places the four places in the light, and the fifth: place_<floor>.png, fifth.png
 ##   --part=inout  he goes in, he is thrown out: in_<frame>.png, out_<frame>.png
+##   --part=floors --floor=9 --at=x,y --placesanew=all   a floor as the light in it shows it: nobody about, not even him: <floor>.png (tools/portal_shared.ts cuts it out)
 ##   --part=stills all of these in one run     --town=camp, --town=rim   the wheel in the other two towns, at rest and open
 extends RefCounted
 
@@ -11,6 +12,7 @@ const PICKS := [
 	{"level": 9, "floor": 16, "name": "THE SWAN GARDENS", "big": false, "boss": ""}, {"level": 11, "floor": 3, "name": "THE FOUNDRY", "big": false, "boss": ""},
 	{"level": 20, "floor": 20, "name": "THE QUIET TOWER", "big": true, "boss": "moth"},
 ]
+const NewFloor := preload("res://scripts/new_floor.gd")
 var _m
 var _h
 var _dir := ""
@@ -24,6 +26,9 @@ func run(M, hero, dir: String) -> void:
 	M.loot.taught = true
 	M.loot.quest_given = true
 	M.loot.ring_lit = true
+	if M._arg("part") == "floors":
+		await _floor(int(M._arg("floor")))
+		return
 	var where: String = {"camp": "camp", "rim": "rim"}.get(M._arg("town"), "town")
 	await M.go_to(where, "gate" if where == "town" else "start")
 	var P = M.town.portal
@@ -39,12 +44,17 @@ func run(M, hero, dir: String) -> void:
 		await _shot("%s_open" % where)
 		await _put(Vector2(float(M.town.data["start"]["x"]), float(M.town.data["start"]["y"])), Vector2(0.7, 0.7), 0.6)
 		P.rest()
+		P._bits.clear()
 		await _shot("%s_come_in" % where)
 		print("PORTAL DONE")
 		return
 	var part: String = M._arg("part")
 	if part == "" or part == "stills":
 		await _shot("hall_rest")
+		# (and without him: his own shape, for flat.png)
+		_h.visible = false
+		await _shot("hall_nobody")
+		_h.visible = true
 		await _put(Vector2(12.9, 11.8), Vector2(0.7071, 0.7071), 0.8)
 		await _shot("hall_come_in")
 		await _put(before, Vector2(0, -1), 0.6)
@@ -65,6 +75,20 @@ func run(M, hero, dir: String) -> void:
 			print("PORTAL AT %d %.3f %.2f" % [f, P.t, P.pos])
 			await _shot("spin_%03d" % f)
 			f += 1
+	if part == "poses":
+		# (his own pictures these moments are made of, side by side)
+		for side in [0, 2, 4]:
+			for l in [46, 57]:
+				var a = _h._town_moves(side, l)
+				var n: int = a.count(side, l)
+				var row := Image.create(12 * 130, 130, false, Image.FORMAT_RGBA8)
+				for k in 12 if n > 0 else 0:
+					var g: Dictionary = a.frame(side, l, k * (n - 1) / 11)
+					var im: Image = g["tex"].get_image()
+					im.convert(Image.FORMAT_RGBA8)
+					row.blend_rect(im, Rect2i(Vector2i.ZERO, im.get_size()), Vector2i(k * 130 + 60 + int(g["offset"].x), 110 + int(g["offset"].y)))
+				row.save_png(_dir + "/pose_%d_%d.png" % [side, l])
+				print("PORTAL POSE side %d list %d: %d" % [side, l, n])
 	if part == "inout" or part == "stills":
 		await _put(before, Vector2(0, -1), 0.4)
 		await _open_now(P, PICKS[0], false)
@@ -81,6 +105,44 @@ func run(M, hero, dir: String) -> void:
 		for k in 75:
 			await _shot("out_%03d" % k, k < 40 or k % 5 == 0)
 	print("PORTAL DONE")
+
+
+## A floor, bare.
+func _floor(f: int) -> void:
+	var All := load("res://scripts/check_all_places.gd")
+	var look: Array = All.LOOK[f]
+	NewFloor.on = true
+	_h.unhurt = true
+	_m.visit_keep = {"place": "floor%d" % f, "seed": 4242, "layout": look[0]}
+	await _m.go_to("floor%d" % f, "down")
+	await _m._wait(1.0)
+	if _m.sight != null:
+		_m.sight.see_all()
+	var at: Vector2 = look[1]
+	if _m._arg("at") != "":
+		at = Vector2(float(_m._arg("at").get_slice(",", 0)), float(_m._arg("at").get_slice(",", 1)))
+	_h.world = at
+	_h._place()
+	_m._monsters.process_mode = Node.PROCESS_MODE_DISABLED
+	for m in _m._monsters.list.duplicate():
+		if is_instance_valid(m):
+			m.queue_free()
+	_m._monsters.list.clear()
+	await _m._wait(1.5)
+	_h.visible = false
+	await _bare_shot("%d" % f)
+	print("PORTAL DONE")
+
+
+func _bare_shot(name: String) -> void:
+	for n in _m.get_children():
+		if n is CanvasLayer:
+			n.visible = false
+	if _m._touch != null:
+		_m._touch.modulate.a = 0.0
+	await _m.get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	_m.get_viewport().get_texture().get_image().save_png(_dir + "/" + name + ".png")
 
 
 ## At the lock: the turn begun and gone through to where the light is open, and held there with its wind blowing.
@@ -110,7 +172,7 @@ func _bare() -> void:
 func _put(at: Vector2, face: Vector2, secs := 0.4) -> void:
 	_h.world = at
 	_h.home = at
-	_h._sprite.visible = true
+	_h.visible = true
 	_h.face = face
 	_h._turn(face)
 	_h._place()

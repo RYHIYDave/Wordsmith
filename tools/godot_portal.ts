@@ -9,9 +9,12 @@ import zlib from 'node:zlib';
 import { TOWNS } from './portal_towns';
 import * as A from '../src/art/solid/world';
 import * as P from '../src/art/portal_anew';
+import { EMBER } from '../src/art/town_things';
 
 const TMP = process.env.WS_TMP ?? 'node_modules/.cache/solid', OUT = 'godot/assets/portal', HANDS = 4, EVERY = Number(process.env.WS_EVERY ?? 1);
 const args = process.argv.slice(2), town = args[0];
+/** Which hand paints a row of dots. */
+const comb = (y: number): number => ((y >> 3) + 4000) % HANDS;
 type Pic = { key: string; x: number; y: number; w: number; h: number; d?: number; b: Buffer };
 /** Dots put together into the smallest picture that holds them. */
 class Dots {
@@ -37,25 +40,29 @@ export function pack(file: string, more: object, pics: Pic[]): void {
 if (args[1] === 'hand') {
   const k = Number(args[2]), T = TOWNS[town], at = T.at, pics: Pic[] = [];
   const [X0, Y0, X1, Y1] = T.box, w = X1 - X0, rows: number[] = [];
-  for (let y = Y0; y < Y1; y++) if ((y >> 3) % HANDS === k) rows.push(y);
+  for (let y = Y0; y < Y1; y++) if (comb(y) === k) rows.push(y);
   // (the place as it is, then with the portal in it, dot by dot: its ground, what stands and whose it is, how the light falls on both, the mouth)
   const both = [false, true].map((on) => {
     T.lay(on);
     if (on) A.stood(P.gather(() => P.well(at)));
     const n = w * rows.length, g = new Uint8Array(n), s = new Uint8Array(n), gl = new Uint8Array(n), sl = new Uint8Array(n), id = new Int32Array(n), d = new Float32Array(n), m = new Uint16Array(n);
     rows.forEach((y, r) => { for (let i = 0; i < w; i++) {
-      const x = X0 + i, c = r * w + i;
+      // (as tools/godot_solid.ts reads a dot: what is seen; and where that stands, the ground behind it too)
+      const x = X0 + i, c = r * w + i, light = (): number => {
+        if (A.AT.y < -8) return 0;
+        if (A.AT.flat && A.AT.what === 1 && T.line) { const [t, e] = P.lineAt(A.AT.x, A.AT.y); if (e < 0.075) return (1 + Math.min(29, Math.floor(t * 30))) * 8 + (e < 0.017 ? 7 : e < 0.034 ? 5 : 2); }
+        return P.strength(at);
+      };
       P.LIT.well = false; A.AT.y = -9;
-      const o = A.look(x, y, true); g[c] = o.c;
-      if (on && P.LIT.well) m[c] = Math.round((P.LIT.u + 1.2) * 100) * 256 + Math.round((P.LIT.v + 1.2) * 100); else if (on && o.c) {
-        gl[c] = A.AT.y > -9 ? P.strength(at) : 0;
-        if (A.AT.flat && A.AT.what === 1 && T.line) { const [t, e] = P.lineAt(A.AT.x, A.AT.y); if (e < 0.075) gl[c] = (1 + Math.min(29, Math.floor(t * 30))) * 8 + (e < 0.017 ? 7 : e < 0.034 ? 5 : 2); }
+      let q = A.look(x, y, false);
+      if (q.stand) {
+        s[c] = q.c; id[c] = q.id; d[c] = q.d;
+        if (on && A.AT.y > -9 && !q.tag) sl[c] = P.strength(at);
+        P.LIT.well = false; A.AT.y = -9;
+        q = A.look(x, y, true);
       }
-      A.AT.y = -9;
-      const q = A.look(x, y, false);
-      if (!q.stand) continue;
-      s[c] = q.c; id[c] = q.id; d[c] = q.d;
-      if (on && A.AT.y > -9 && !q.tag) sl[c] = P.strength(at);
+      g[c] = q.c;
+      if (on && P.LIT.well) m[c] = Math.round((P.LIT.u + 1.2) * 100) * 256 + Math.round((P.LIT.v + 1.2) * 100); else if (on && q.c) gl[c] = light();
     } });
     return { g, s, gl, sl, id, d, m };
   });
@@ -90,19 +97,19 @@ if (town === 'shared') {
   type Whole = { g: Uint8Array; s: Uint8Array; gl: Uint8Array; sl: Uint8Array; id: Int32Array; d: Float32Array; m: Uint16Array };
   const [a, b] = [0, 1].map((z) => {
     const o: any = { g: new Uint8Array(n), s: new Uint8Array(n), gl: new Uint8Array(n), sl: new Uint8Array(n), id: new Int32Array(n), d: new Float32Array(n), m: new Uint16Array(n) };
-    H.forEach((q, k) => { for (const f of Object.keys(o)) { const raw = Buffer.from(q.combs[z][f], 'base64'), v = new o[f].constructor(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length)); let r = 0; for (let y = Y0; y < Y1; y++) if ((y >> 3) % HANDS === k) { o[f].set(v.subarray(r * w, r * w + w), (y - Y0) * w); r++; } } });
+    H.forEach((q, k) => { for (const f of Object.keys(o)) { const raw = Buffer.from(q.combs[z][f], 'base64'), v = new o[f].constructor(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length)); let r = 0; for (let y = Y0; y < Y1; y++) if (comb(y) === k) { o[f].set(v.subarray(r * w, r * w + w), (y - Y0) * w); r++; } } });
     return o as Whole;
   });
-  // WHAT STANDS THERE NO MORE: a piece of the town's own that none of the new is (as deep, and in the same box): its box is told, godot puts it by
-  type Box = { x0: number; y0: number; x1: number; y1: number; d: number; n: number };
-  const boxes = (q: Whole): Map<number, Box> => { const M = new Map<number, Box>(); for (let c = 0; c < n; c++) if (q.id[c]) { const x = X0 + (c % w), y = Y0 + Math.floor(c / w); let e = M.get(q.id[c]); if (!e) M.set(q.id[c], (e = { x0: x, y0: y, x1: x, y1: y, d: q.d[c], n: 0 })); e.x0 = Math.min(e.x0, x); e.x1 = Math.max(e.x1, x); e.y0 = Math.min(e.y0, y); e.y1 = Math.max(e.y1, y); e.n++; } return M; };
-  const was = boxes(a), now = [...boxes(b).values()], gone = new Set<number>(), told: number[][] = [];
-  for (const [id, e] of was) {
-    if (now.some((q) => Math.abs(q.d - e.d) < 0.002 && Math.min(q.x1, e.x1) - Math.max(q.x0, e.x0) > 0.6 * (e.x1 - e.x0) - 1 && Math.min(q.y1, e.y1) - Math.max(q.y0, e.y0) > 0.4 * (e.y1 - e.y0) - 1)) continue;
-    gone.add(id); told.push([e.x0, e.y0, e.x1, e.y1, Math.round(e.d * 1000) / 1000]);
-  }
-  for (let c = 0; c < n; c++) if (gone.has(a.id[c])) a.s[c] = 0;
+  // WHAT STANDS THERE NO MORE: a thing of the town's own that the new one has not, in the same box and as deep: its piece's box on the screen is told, godot puts it by
+  const things = [false, true].map((on) => { T.lay(on); return A.objsNow().filter((q) => q.stand && !q.ghost).map((q) => ({ id: q.id, d: q.d, box: [q.x0, q.y0, q.z0, q.x1, q.y1, q.z1].join() })); });
+  const kept = new Set(things[1].map((q) => `${q.d} ${q.box}`)), gone = new Set(things[0].filter((q) => !kept.has(`${q.d} ${q.box}`)).map((q) => q.id)), told: number[][] = [], M = new Map<number, number[]>();
+  for (let c = 0; c < n; c++) if (gone.has(a.id[c] % 1e6)) { const x = X0 + (c % w), y = Y0 + Math.floor(c / w), e = M.get(a.id[c]); if (!e) M.set(a.id[c], [x, y, x, y, Math.round(a.d[c] * 1000) / 1000]); else (e[0] = Math.min(e[0], x)), (e[1] = Math.min(e[1], y)), (e[2] = Math.max(e[2], x)), (e[3] = Math.max(e[3], y)); }
+  for (const e of M.values()) told.push(e);
+  for (let c = 0; c < n; c++) if (gone.has(a.id[c] % 1e6)) a.s[c] = 0;
   const R: number[][] = H[0].rows, burns = new Set(R.flatMap((q) => (q[3] !== q[0] ? [q[3], q[4]] : []))), ringRow = (v: number): boolean => burns.has(v - ((v - 1) % 9));
+  // (where a lamp's or a fire's own light lies the wheel's takes hold less; what burns by itself takes none)
+  const lessOn = R.map((q) => (q[1] !== q[0] ? [q[1], q[2]] : [])), lone = R[EMBER][0], less = (v: number, g: number): number => { if (g > 7) return g; const at = v - ((v - 1) % 9); return at === lone ? 0 : Math.max(0, g - (lessOn.some((q) => q[1] === at) ? 2 : lessOn.some((q) => q[0] === at) ? 1 : 0)); };
+  for (let c = 0; c < n; c++) (b.gl[c] = less(b.g[c], b.gl[c])), (b.sl[c] = less(b.s[c], b.sl[c]));
   const ground = new Dots(), mouth = new Dots(), stand = new Map<number, Dots>(), deep = new Map<number, number>();
   for (let c = 0; c < n; c++) {
     const x = X0 + (c % w), y = Y0 + Math.floor(c / w), v = b.g[c], s = b.s[c];
@@ -112,5 +119,5 @@ if (town === 'shared') {
   }
   const pics = [ground.out('ground')!, mouth.out('mouth')!, ...[...stand].map(([id, D]) => D.out(`stand${id}`, deep.get(id))!), ...all];
   console.log(told.length, 'pieces of the town put by:', told.map((q) => q.join(' ')).join(' | '));
-  pack(town, { steps: P.STEPS, every: EVERY, at: [T.at.x, T.at.y, T.at.z], places: P.PLACE_OF, gone: told }, pics);
+  pack(town, { steps: P.STEPS, every: EVERY, at: [T.at.x, T.at.y, T.at.z], places: P.PLACE_OF, gone: told, from: T.from ?? null }, pics);
 }

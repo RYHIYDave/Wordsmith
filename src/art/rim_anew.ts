@@ -82,10 +82,10 @@ const OPEN = [221, 254];
 /** A rail of iron round the outside, low, posts at every other step; toward the eye too: it hides nobody. */
 function rail(): void {
   const add = (o: Parameters<typeof A.add>[0]): ReturnType<typeof A.add> => A.add(o);
-  // (open where the portal hangs over the edge)
-  if (portalOn()) arc(DECK - 0.17, DECK - 0.11, 0.3, 0.62, OPEN[1], OPEN[0] + 360, IRON, { off: 0, add, cut: 7.5, stand: true, clear: true, f: (_u, _r, z) => mn(ab(z - 0.33), ab(z - 0.59)) - 0.024, v: () => -1.6 });
-  else arc(DECK - 0.17, DECK - 0.11, 0.3, 0.62, 0, 360, IRON, { off: 0, add, cut: 7.5, stand: true, clear: true, f: (_u, _r, z) => mn(ab(z - 0.33), ab(z - 0.59)) - 0.024, v: () => -1.6 });
-  for (let i = 0; i < 48; i++) { const t = ((i + 0.5) / 48) * PI2; if (portalOn() && t * 57.2958 > OPEN[0] && t * 57.2958 < OPEN[1]) continue; const X = C + Math.cos(t) * (DECK - 0.14), Y = C + Math.sin(t) * (DECK - 0.14); at(X, Y)((a, b, z) => mn(mx(oct(a, b, 0.045), z - 0.62), Math.hypot(a, b, z - 0.66) - 0.07), IRON, 0.1, 0.74, { d: 0.02, clear: true }); }
+  // (away where the portal hangs over the edge)
+  const away = (x: number, y: number): boolean => { const t = (Math.atan2(y - C, x - C) * 57.2958 + 360) % 360; return t > OPEN[0] && t < OPEN[1]; };
+  arc(DECK - 0.17, DECK - 0.11, 0.3, 0.62, 0, 360, IRON, { off: 0, add: (o) => (portalOn() && away((o.box[0] + o.box[3]) / 2, (o.box[1] + o.box[4]) / 2) ? (o as never) : add(o)), cut: 7.5, stand: true, clear: true, f: (_u, _r, z) => mn(ab(z - 0.33), ab(z - 0.59)) - 0.024, v: () => -1.6 });
+  for (let i = 0; i < 48; i++) { const t = ((i + 0.5) / 48) * PI2; const X = C + Math.cos(t) * (DECK - 0.14), Y = C + Math.sin(t) * (DECK - 0.14); if (portalOn() && away(X, Y)) continue; at(X, Y)((a, b, z) => mn(mx(oct(a, b, 0.045), z - 0.62), Math.hypot(a, b, z - 0.66) - 0.07), IRON, 0.1, 0.74, { d: 0.02, clear: true }); }
 }
 /** The kerb round the pit: short posts of iron with a chain between, open where the tongue goes out. */
 function kerb(): void {

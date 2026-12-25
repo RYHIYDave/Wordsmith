@@ -171,6 +171,9 @@ func show_ring(pw: Dictionary, P: Dictionary, caught: Array) -> void:
 			_own_light(2 + 2 * i, 0.0 if g < c else (1.4 if g < c + 0.4 or (g >= float(P["flare"]) and g < float(P["flare"]) + 0.6) else 0.95))
 		_level = clampf((g - slab) / (float(P["round"]) - slab), 0.0, 1.0)
 	else:
+		# (THE PORTAL drinks of it while it turns and while it stands open)
+		var left: float = 1.0 if portal == null else 1.0 - portal.drinks
+		burn *= left
 		_tell("ring", burn)
 		_tell("run", 10.0)
 		_own_light(14, burn + 0.05)
@@ -178,7 +181,7 @@ func show_ring(pw: Dictionary, P: Dictionary, caught: Array) -> void:
 		var u := fposmod(_t * 1.1, 6.0)
 		for i in 6:
 			var since := fposmod(u - float([0, 1, 2, 5, 3, 4][i]), 6.0)
-			_own_light(2 + 2 * i, 0.72 + 0.7 * maxf(0.0, 1.0 - since * 0.75))
+			_own_light(2 + 2 * i, (0.72 + 0.7 * maxf(0.0, 1.0 - since * 0.75)) * left)
 		_level = 1.0
 	in_light = in_shade.lerp(CYAN_LIT, _level)
 	dust.a = _level
@@ -282,6 +285,9 @@ func _process(dt: float) -> void:
 func _lives(dt: float) -> void:
 	for i in 6:
 		# (none in step with another: each its own pace, and that one uneven)
+		if portal != null and portal.ducked:
+			_show("fire%d" % i, 99)
+			continue
 		_show("fire%d" % i, int(_t * (8.2 + 0.7 * i) + 1.3 * sin(_t * (0.7 + 0.13 * i) + i) + i * 3) % 8)
 	# THE WASHING: hangs almost still; the draught of the gate takes it, and it swings itself out
 	_stir = maxf(0.0, _stir - dt / 7.0)

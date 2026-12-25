@@ -1,5 +1,5 @@
 // THE LIGHT IN THE PORTAL, the same in every town: godot/assets/portal/shared.solid (npx tsx tools/godot_portal.ts shared <dir>; godot/scripts/portal.gd draws it).
-//   `well`: its round, one picture under another, a byte a dot: 0 nothing, 1 to 13 its inks;  `map`: how early each dot tears open (1 to 255), and where it lies in the swirl;
+//   `well`: its round, one picture under another, a byte a dot: 0 nothing, 1 to 13 its inks;  `map`: how early each dot tears open (1 to 255), and how far out it lies, torn;
 //   `place<floor>`: what is seen when it has torn open, out of a picture of that floor as the game shows it (<dir>/<floor>.png, 1266 x 584, bare), half as large: it is far down;  `big<floor>`: the shape in every fifth.
 import * as P from '../src/art/portal_anew';
 import { capsule, h2, noise } from '../src/art/solid/shapes';
@@ -17,11 +17,12 @@ function at(px: number, py: number): [number, number] | null {
   return u * u + v * v < 1 ? [u, v] : null;
 }
 /** THE PLACES: which floor, the middle of what is cut out of its picture, and nine tones of its own light, dark to bright. */
-export const PLACES: { floor: number; x: number; y: number; light: RGB[] }[] = [
-  { floor: 9, x: 250, y: 330, light: [[10, 20, 48], [16, 36, 76], [24, 58, 104], [36, 86, 132], [58, 118, 156], [94, 154, 180], [140, 190, 204], [190, 222, 226], [234, 248, 246]] },
-  { floor: 10, x: 600, y: 230, light: [[18, 20, 40], [32, 38, 46], [52, 62, 50], [82, 92, 52], [122, 122, 56], [166, 150, 62], [210, 184, 80], [242, 218, 124], [255, 246, 196]] },
-  { floor: 16, x: 690, y: 170, light: [[26, 20, 58], [48, 36, 88], [78, 56, 112], [114, 82, 126], [154, 112, 136], [196, 148, 144], [226, 186, 156], [246, 220, 184], [255, 248, 226]] },
-  { floor: 3, x: 600, y: 240, light: [[32, 12, 38], [66, 20, 42], [110, 32, 42], [158, 48, 40], [206, 76, 42], [240, 114, 54], [254, 160, 78], [255, 208, 126], [255, 246, 204]] },
+/** (`mid`, `hard`, `rich`, `up`: about which lightness it is drawn apart, how much; its colour; its light) */
+export const PLACES: { floor: number; x: number; y: number; mid: number; hard: number; rich: number; up: number; light: RGB[] }[] = [
+  { floor: 9, x: 828, y: 446, mid: 74, hard: 1.5, rich: 1.22, up: 1.14, light: [[10, 18, 54], [16, 32, 88], [26, 52, 124], [40, 78, 160], [64, 112, 190], [100, 150, 214], [146, 188, 232], [196, 222, 244], [238, 248, 255]] },
+  { floor: 10, x: 572, y: 168, mid: 80, hard: 1.3, rich: 1.2, up: 1.12, light: [[18, 20, 40], [32, 38, 46], [52, 62, 50], [82, 92, 52], [122, 122, 56], [166, 150, 62], [210, 184, 80], [242, 218, 124], [255, 246, 196]] },
+  { floor: 16, x: 690, y: 160, mid: 130, hard: 1.12, rich: 1.35, up: 1.02, light: [[26, 20, 58], [48, 36, 88], [78, 56, 112], [114, 82, 126], [154, 112, 136], [196, 148, 144], [226, 186, 156], [246, 220, 184], [255, 248, 226]] },
+  { floor: 3, x: 606, y: 224, mid: 80, hard: 1.35, rich: 1.1, up: 1.15, light: [[32, 12, 38], [66, 20, 42], [110, 32, 42], [158, 48, 40], [206, 76, 42], [240, 114, 54], [254, 160, 78], [255, 208, 126], [255, 246, 204]] },
 ];
 const CYAN = P.CYAN_LIGHT, FIFTH = P.FIFTH_INK.slice(0, 9);
 
@@ -60,12 +61,15 @@ export async function bake(pack: (file: string, more: object, pics: any[]) => vo
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const q = at(x - HX, y - HY);
     if (!q) continue;
-    const [u, v] = q, r = Math.hypot(u, v), a = Math.atan2(u, v);
+    const [u, v] = q;
     for (let n = 0; n < ROUND; n++) well[((Math.floor(n / cols) * H + y) * cols + (n % cols)) * W + x] = 1 + P.wellDot(u, v, n / ROUND);
-    // (it tears open from the middle out, in long rags that run with the swirl; the last of it stays on the stones)
-    const swirl = ((a + 2.2 * r) / PI2 + 4) % 1, rag = noise(swirl * 9, r * 2.2, 411) * 0.6 + noise(swirl * 23, r * 4, 412) * 0.4, seam = mn(swirl, 1 - swirl) < 0.03 ? 0.5 : rag;
-    map[(y * W + x) * 2] = mx(1, mn(255, Math.round((r * 0.8 + (seam - 0.5) * 0.5 + 0.12) * 232)));
-    map[(y * W + x) * 2 + 1] = Math.floor(swirl * 255.99);
+    // (IT TEARS OPEN along one rip down its length, crooked, no two bends alike, which gapes to both sides; the last of the light hangs on the stones. Never from the middle in arms:
+    //  whatever turns about a point with arms is a sign none of ours may be)
+    const K = [[-1.05, 0.1], [-0.78, -0.09], [-0.5, 0.16], [-0.31, -0.02], [-0.04, 0.12], [0.2, -0.17], [0.38, -0.04], [0.7, -0.2], [1.05, 0.02]], k = K.findIndex((e, n) => n + 1 < K.length && v < K[n + 1][0]), A = K[mx(0, k)], B = K[mx(0, k) + 1], mid = A[1] + ((B[1] - A[1]) * (v - A[0])) / (B[0] - A[0]);
+    const off = ab(u - mid), rag = noise(v * 7 + (u > mid ? 40 : 0), off * 2.2, 411) * 0.55 + noise(v * 19 + (u > mid ? 40 : 0), off * 5, 412) * 0.45;
+    map[(y * W + x) * 2] = mx(1, mn(255, Math.round((off * 0.78 + ab(v) * ab(v) * 0.22 + (rag - 0.5) * 0.3 + 0.06) * 250)));
+    // (and, for the places that fly past as it spins: how far out it is, torn)
+    map[(y * W + x) * 2 + 1] = mx(1, mn(255, Math.round((Math.hypot(u - 0.06, v - 0.05) * 0.82 + (noise(u * 4.2 + 9, v * 4.2, 413) - 0.5) * 0.42 + (noise(u * 11, v * 11 + 5, 414) - 0.5) * 0.16 + 0.08) * 240)));
   }
   pics.push({ key: 'well', x: -HX, y: -HY, w: W * cols, h: H * rows, b: well }, { key: 'map', x: -HX, y: -HY, w: W, h: H, b: map });
   for (const p of PLACES) {
@@ -74,7 +78,9 @@ export async function bake(pack: (file: string, more: object, pics: any[]) => vo
       // (far down in the light: half as large as he will walk through it, dot for dot the one most of the four are of)
       const q = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([a, c]) => i.at(p.x + (x - HX) * 2 + a, p.y + (y - HY) * 2 + c)), mid = [0, 1, 2].map((k) => (q[0][k] + q[1][k] + q[2][k] + q[3][k]) / 4);
       const worth = (c: number[]): number => q.filter((e) => e[0] === c[0] && e[1] === c[1] && e[2] === c[2]).length * 1000 - ab(c[0] - mid[0]) - ab(c[1] - mid[1]) - ab(c[2] - mid[2]);
-      const c = q.reduce((z, e) => (worth(e) > worth(z) ? e : z)); b.set([c[0], c[1], c[2], 255], (y * W + x) * 4);
+      const c0 = q.reduce((z, e) => (worth(e) > worth(z) ? e : z));
+      // (its own light, stronger: one looks out of a dim hall into it)
+      const g = c0[0] * 0.3 + c0[1] * 0.55 + c0[2] * 0.15, c = c0.map((e) => mx(0, mn(255, Math.round((p.mid + (g + (e - g) * p.rich - p.mid) * p.hard) * p.up)))); b.set([c[0], c[1], c[2], 255], (y * W + x) * 4);
     }
     pics.push({ key: `place${p.floor}`, x: -HX, y: -HY, w: W, h: H, b });
   }

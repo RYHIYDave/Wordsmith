@@ -190,7 +190,7 @@ export let smithShade = 0;
 export const setSmith = (n: number): void => { smithShade = n; };
 export function thing(kind: string, X: number, Y: number): void {
   const put = at(X, Y);
-  if (portalHere && kind === 'piece' && X === 12.45 && Y === 6.45) return; // (the bush by the gate lies in the rubble then)
+  if (portalHere && kind === 'piece' && X === 12.45 && Y === 6.45) return; // (the bush by the gate: the wheel stands there then)
   if (kind === 'armourer') {
     // (HIS SHADOW goes with him: the wall behind him is baked once for each of these; 0 at rest, 1 the hammer up, 2 down, 3 turned to the coals)
     const TRUNK: [number[], number[], number] = [[0, 0, 0.85], [0, 0, 1.1], 0.27], tongs: [number[], number[], number] = [[0.22, 0.05, 1.15], [0.26, 0.25, 0.86], 0.08];

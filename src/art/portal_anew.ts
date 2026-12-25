@@ -7,7 +7,7 @@
 import * as A from './solid/world';
 import { capsule, h2, noise, oct } from './solid/shapes';
 import type { F3 } from './solid/shapes';
-import { CANVAS, EMBER, IRON, LEAF, SNOW, STONE, TEAL, WOOD, light, take } from './town_things';
+import { CANVAS, EMBER, IRON, SNOW, STONE, TEAL, WOOD, light, take } from './town_things';
 import type { Step } from './town_things';
 
 const { S } = A;
@@ -63,14 +63,22 @@ export function signAt(place: number, x: number, y: number): number {
 // --- the wheel ---
 /** How large a sign is cut (half its width, half its height), how thick its strokes. */
 export const SU = 0.212, SV = 0.262, CUT = 0.145;
-/** What the light in it and its stones' own fire need to know of a dot: whose stone it is (0 to 19; 31 none), 1 a cut that burns. Set by `wheel`'s own paint. */
-export const TOLD = { stone: 31, cut: 0 };
+/** What the light in it and its stones' own fire need to know of a dot: whose stone it is (0 to 19; 31 none), 1 a cut that burns; whether it lies in the joint between two stones, where the light presses through. Set by `wheel`'s own paint. */
+export const TOLD = { stone: 31, cut: 0, joint: false };
 type Put = (f: F3, m: number | F3, box: number[], v?: F3, o?: Partial<Step>) => void;
 const put: Put = (f, m, b, v, o) => { A.add({ f, m, box: b, v, stand: false, ...o }); };
 let adding: Step[] | null = null;
 /** (as `town_things.take`, for what is told straight to the place) */
 export function gather(f: () => void): Step[] { const was = adding, mine: Step[] = (adding = []); f(); adding = was; return mine; }
-const add: Put = (f, m, b, v, o) => { const q: Step = { f, m, box: b, v, stand: false, ...o }; if (adding) adding.push(q); else A.add(q); };
+/** All that is of the portal, by its shape (tools/portal_look.ts `flat`). */
+export const MINE = new Set<F3>();
+/** WHERE ONE CAN WALK ROUND IT (the camp): all of it stands, cut into slices a tile wide, each at its own depth (`from` along the wall, `y` its plane). Elsewhere it lies in the ground's picture. */
+export let ROUND_IT: { from: number; y: number } | null = null;
+export const setRoundIt = (q: typeof ROUND_IT): void => { ROUND_IT = q; };
+const add: Put = (f, m, b, v, o) => {
+  const cut: Partial<Step> = ROUND_IT && o?.stand === undefined && !o?.ghost ? { stand: true, d: ROUND_IT.from + 0.5 + ROUND_IT.y, slice: (x) => Math.max(0, Math.floor(x - ROUND_IT!.from)) } : {};
+  const q: Step = { f, m, box: b, v, stand: false, ...cut, ...o }; MINE.add(f); if (adding) adding.push(q); else A.add(q);
+};
 
 /** Where the wheel stands: its middle along the wall, its face's own plane (its middle), its foot's height. */
 export type At = { x: number; y: number; z: number };
@@ -96,7 +104,7 @@ export function wheel(P: At, turn: number): Step[] {
   };
   add(stone, (x, _y, z) => (Math.floor(polar(x, z)[1] / PITCH + 0.5) % STONES === OAK ? WOOD : STONE), box, (x, y, z) => {
     const [r, a] = polar(x, z), k = Math.floor(a / PITCH + 0.5) % STONES, da = mod(a + PITCH / 2, PITCH) - PITCH / 2, t = r * Math.sin(da), face = y - P.y > THICK - 0.07 + own[k].w, m = (r - (RO + RI) / 2), black = isBlack(k);
-    TOLD.stone = k; TOLD.cut = 0;
+    TOLD.stone = k; TOLD.cut = 0; TOLD.joint = face && ab(da) * r > (PITCH / 2) * r - own[k].g - 0.026;
     const cr = (h2(k, 6, 301) - 0.5) * 0.3, bend = t - cr - 0.12 * (noise(r * 6, k, 305) - 0.5) * 2 - (r - MID) * (h2(k, 7, 301) - 0.5) * 0.9;
     let v: number;
     if (k === OAK) {
@@ -130,7 +138,7 @@ export function wheel(P: At, turn: number): Step[] {
     d = mn(d, capsule(j, y - P.y, r, [0, 0.2, RO + 0.065], [0, 0.42, RO + 0.07], 0.05, 0.045), Math.hypot(j, (y - P.y - 0.44) * 1.2, r - RO - 0.07) - 0.066);
     return d * 0.9;
   }, IRON, box, (x, y, z) => {
-    TOLD.stone = 31; TOLD.cut = 0;
+    TOLD.stone = 31; TOLD.cut = 0; TOLD.joint = false;
     const [r, a] = polar(x, z), j = (mod(a / PITCH, 1) - 0.5) * PITCH * r, w = y - P.y, c = mod(a / PITCH + 0.5, 1) - 0.5;
     if (w > 0.33) return 2.6;
     if (lap(a) < 0.12) return Math.hypot((lap(a) - 0.06) * r, r - RO - 0.07) < 0.035 ? 3 : lap(a) > 0.1 ? -1.6 : 1.2;
@@ -140,9 +148,9 @@ export function wheel(P: At, turn: number): Step[] {
   // WHAT HOLDS IT TOGETHER: two iron cramps over a split stone; rope round the rim where another is in two; oak wedges knocked into the loose joints
   const near = (x: number, z: number, at: number): [number, number] => { const [r, a] = polar(x, z), d = mod(a - at + Math.PI, PI2) - Math.PI; return [r * Math.sin(d), r * Math.cos(d)]; };
   const face = P.y + THICK;
-  for (const [k, at] of [[6, 0.13], [6, -0.12], [13, 0.02]]) add((x, y, z) => { const [t, r] = near(x, z, k * PITCH + 0.1 * (k === 13 ? 1.55 : 0)), s = t + (r - MID) * 0.25; return mx(ab(s) - 0.16, ab(r - MID - at) - 0.03, ab(y - face - 0.02) - 0.035); }, IRON, box, (x, _y, z) => { TOLD.stone = 31; TOLD.cut = 0; const [t] = near(x, z, k * PITCH); return ab(ab(t) - 0.115) < 0.03 ? 2.6 : 1.2; });
-  add((x, y, z) => { const [t, r] = near(x, z, 10.5 * PITCH), w = y - P.y, c = mx(ab(r - MID - 0.05) - 0.43, ab(w) - 0.25), n = mod(t / 0.075 + r * 1.2, 1) - 0.5; return mx(ab(c) - 0.03 + ab(n) * 0.022, ab(t + r * 0.0) - 0.155) * 0.8; }, CANVAS, box, (x, _y, z) => { TOLD.stone = 31; TOLD.cut = 0; const [t, r] = near(x, z, 10.5 * PITCH), n = mod(t / 0.075 + r * 1.2, 1) - 0.5; return ab(n) > 0.36 ? -2 : (mod(r * 11 + t * 9, 1) < 0.3 ? -0.5 : 0.7); });
-  for (const [j, big] of [[2.5, 1], [15.5, 1.2], [18.5, 0.9]]) add((x, y, z) => { const [t, r] = near(x, z, j * PITCH), q = (r - RI - 0.08) / 0.3; return mx(ab(t - 0.01) - 0.05 * big * mn(1, 0.55 + q * 0.6), ab(r - RI - 0.22) - 0.17, y - face - 0.05 - 0.09 * q * big, P.y - y) * 0.9; }, WOOD, box, (x, _y, z) => { TOLD.stone = 31; TOLD.cut = 0; const [, r] = near(x, z, j * PITCH); return r > RI + 0.35 ? 2.4 : 1.4; });
+  for (const [k, at] of [[6, 0.13], [6, -0.12], [13, 0.02]]) add((x, y, z) => { const [t, r] = near(x, z, k * PITCH + 0.1 * (k === 13 ? 1.55 : 0)), s = t + (r - MID) * 0.25; return mx(ab(s) - 0.16, ab(r - MID - at) - 0.03, ab(y - face - 0.02) - 0.035); }, IRON, box, (x, _y, z) => { TOLD.stone = 31; TOLD.cut = 0; TOLD.joint = false; const [t] = near(x, z, k * PITCH); return ab(ab(t) - 0.115) < 0.03 ? 2.6 : 1.2; });
+  add((x, y, z) => { const [t, r] = near(x, z, 10.5 * PITCH), w = y - P.y, c = mx(ab(r - MID - 0.05) - 0.43, ab(w) - 0.25), n = mod(t / 0.075 + r * 1.2, 1) - 0.5; return mx(ab(c) - 0.03 + ab(n) * 0.022, ab(t + r * 0.0) - 0.155) * 0.8; }, CANVAS, box, (x, _y, z) => { TOLD.stone = 31; TOLD.cut = 0; TOLD.joint = false; const [t, r] = near(x, z, 10.5 * PITCH), n = mod(t / 0.075 + r * 1.2, 1) - 0.5; return ab(n) > 0.36 ? -2 : (mod(r * 11 + t * 9, 1) < 0.3 ? -0.5 : 0.7); });
+  for (const [j, big] of [[2.5, 1], [15.5, 1.2], [18.5, 0.9]]) add((x, y, z) => { const [t, r] = near(x, z, j * PITCH), q = (r - RI - 0.08) / 0.3; return mx(ab(t - 0.01) - 0.05 * big * mn(1, 0.55 + q * 0.6), ab(r - RI - 0.22) - 0.17, y - face - 0.05 - 0.09 * q * big, P.y - y) * 0.9; }, WOOD, box, (x, _y, z) => { TOLD.stone = 31; TOLD.cut = 0; TOLD.joint = false; const [, r] = near(x, z, j * PITCH); return r > RI + 0.35 ? 2.4 : 1.4; });
   return [];
 }
 /** The two wagon wheels it rolls on, turned as it turns them. `side`: -1 the left one, 1 the right. */
@@ -150,7 +158,7 @@ export const ROLL = 0.39, ROLL_AT = (R + ROLL) * Math.SQRT1_2;
 export function roller(P: At, side: number, turn: number): void {
   const X = P.x + side * ROLL_AT, Z = P.z - ROLL_AT, an = -turn * (R / ROLL) + side * 0.4;
   add((x, y, z) => { const u = x - X, v = z - Z, q = Math.hypot(u, v), a = Math.atan2(u, v) - an; return mx(mn(ab(q - ROLL + 0.045) - 0.045, q - 0.1, mx(ab(Math.sin(a * 5)) * q * 0.2 - 0.022, q - ROLL)), ab(y - P.y) - (q < 0.1 ? 0.17 : 0.06)); }, (x, _y, z) => (Math.hypot(x - X, z - Z) > ROLL - 0.035 || Math.hypot(x - X, z - Z) < 0.06 ? IRON : WOOD),
-    [X - ROLL - 0.02, P.y - 0.2, Z - ROLL - 0.02, X + ROLL + 0.02, P.y + 0.2, Z + ROLL + 0.02], (x, _y, z) => { TOLD.stone = 31; TOLD.cut = 0; const q = Math.hypot(x - X, z - Z); return q > ROLL - 0.035 ? 1.4 : q < 0.1 ? 1.6 : q > ROLL - 0.09 ? 0.2 : 0.9; });
+    [X - ROLL - 0.02, P.y - 0.2, Z - ROLL - 0.02, X + ROLL + 0.02, P.y + 0.2, Z + ROLL + 0.02], (x, _y, z) => { TOLD.stone = 31; TOLD.cut = 0; TOLD.joint = false; const q = Math.hypot(x - X, z - Z); return q > ROLL - 0.035 ? 1.4 : q < 0.1 ? 1.6 : q > ROLL - 0.09 ? 0.2 : 0.9; });
 }
 /** WHERE THE RING'S LIGHT RUNS TO IT, through the floor's own joints (town_anew.ts `paving` is asked where they are): places one after another, x, y. */
 export let LINE: [number, number][] = [];
@@ -193,12 +201,11 @@ function lashing(c: number[], rx: number, ry: number, rz: number, along: 'x' | '
     return mx(d - 0.045 + ab(n) * 0.045, (along === 'x' ? ab(a) - rx : ab(q) - rz)) * 0.75;
   }, CANVAS, [c[0] - rx - 0.08, c[1] - ry - 0.08, c[2] - rz - 0.08, c[0] + rx + 0.08, c[1] + ry + 0.08, c[2] + rz + 0.08], (x, _y, z) => { const u = along === 'x' ? x - c[0] : z - c[2], n = mod(u / 0.07 + 0.25 * (along === 'x' ? z - c[2] : x - c[0]) * 4, 1) - 0.5; return ab(n) > 0.36 ? -2.2 : 0.2; });
 }
-/** A rope pulled tight from a to b. */
-function rope(a: number[], b: number[], r = 0.026): void {
-  const l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), m = [0, 1, 2].map((q) => (a[q] + b[q]) / 2), sag = 0.03 * l;
-  add((x, y, z) => { const t = mn(1, mx(0, ((x - a[0]) * (b[0] - a[0]) + (y - a[1]) * (b[1] - a[1]) + (z - a[2]) * (b[2] - a[2])) / (l * l))); return Math.hypot(x - a[0] - (b[0] - a[0]) * t, y - a[1] - (b[1] - a[1]) * t, z - a[2] - (b[2] - a[2]) * t + sag * 4 * t * (1 - t)) - r; }, CANVAS,
-    [mn(a[0], b[0]) - 0.05, mn(a[1], b[1]) - 0.05, mn(a[2], b[2]) - 0.05 - sag, mx(a[0], b[0]) + 0.05, mx(a[1], b[1]) + 0.05, mx(a[2], b[2]) + 0.05], (x, _y, z) => (mod((x * 9 + z * 11), 1) < 0.35 ? 1.4 : 3), { clear: true });
-  void m;
+/** A rope pulled tight from a to b, sagging a little. */
+function rope(a: number[], b: number[], r = 0.028): void {
+  const l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), sag = 0.025 * l, N = 6, K = Array.from({ length: N + 1 }, (_, i) => { const t = i / N; return [0, 1, 2].map((q) => a[q] + (b[q] - a[q]) * t - (q === 2 ? sag * 4 * t * (1 - t) : 0)); });
+  add((x, y, z) => { let q = 9; for (let i = 0; i < N; i++) q = mn(q, capsule(x, y, z, K[i], K[i + 1], r, r)); return q; }, CANVAS,
+    [mn(a[0], b[0]) - 0.05, mn(a[1], b[1]) - 0.05, mn(a[2], b[2]) - 0.05 - sag, mx(a[0], b[0]) + 0.05, mx(a[1], b[1]) + 0.05, mx(a[2], b[2]) + 0.05], (x, _y, z) => (mod(x * 9 + z * 11, 1) < 0.35 ? 1.4 : 3), { clear: true });
 }
 /** The pictures of the tongue: sprung back past its rest, at rest, pushed aside further and further. */
 export const TONGUE = [-0.35, 0, 0.25, 0.5, 0.75, 1];
@@ -211,8 +218,8 @@ export function shadow(P: At): void {
 /** THE TONGUE: a bent old sword, two nails through it into the beam; `k` how far the peg has pushed its point aside (-1 to 1; it springs back). */
 export function tongue(P: At, beam: number, k = 0): void {
   // (its line from the pommel down to the point, bowed by its own spring; w out of the wall)
-  const X = P.x, y0 = P.y + 0.36, zt = P.z + RO - 0.1, top = beam + 0.66, guard = beam + 0.3, box = [X - 0.75, y0 - 0.14, zt - 0.04, X + 0.95, y0 + 0.45, top + 0.12];
-  const line = (z: number): [number, number] => { const t = mn(1, mx(0, (top - z) / (top - zt))); return [X + 0.2 - 0.2 * t + 0.12 * Math.sin(t * 3.14) + k * 0.34 * t * t * t, y0 + 0.17 * mx(0, t - 0.35)]; };
+  const X = P.x, y0 = P.y + 0.36, zt = P.z + RO - 0.1, top = beam + 0.66, guard = beam + 0.3, box = [X - 0.85, y0 - 0.14, zt - 0.04, X + 1.0, y0 + 0.45, top + 0.12];
+  const line = (z: number): [number, number] => { const t = mn(1, mx(0, (top - z) / (top - zt))); return [X + 0.2 - 0.2 * t + 0.12 * Math.sin(t * 3.14) + k * 0.52 * Math.pow(t, 2.4), y0 + 0.17 * mx(0, t - 0.35)]; };
   const wide = (z: number): number => { const t = (guard - z) / (guard - zt); return 0.14 - 0.02 * t - mx(0, t - 0.76) * 0.5; };
   add((x, y, z) => { const [cx, cy] = line(z), u = x - cx, w = y - cy, nick = noise(z * 9, u > 0 ? 1 : 0, 330) > 0.7 ? 0.022 : 0; return mx(ab(u) * 0.95 + ab(w) * 1.6 - wide(z) + nick, z - guard, zt - z) * 0.7; }, IRON, box, (x, _y, z) => { const u = x - line(z)[0], e = wide(z) - ab(u); return light(IRON, e < 0.026 ? 1 : ab(u - 0.012) < 0.016 ? 5 : u < 0 ? (e < 0.062 ? 8 : 7) : 6); });
   add((x, y, z) => { const [cx, cy] = line(z), g = line(guard); return mn(mx(ab(x - g[0]) - 0.29, ab(y - g[1]) - 0.05, ab(z - guard + 0.22 * ab(x - g[0])) - 0.05), mx(oct(x - cx, y - cy, 0.05 + 0.008 * Math.sin(z * 80)), guard - z, z - top), Math.hypot(x - line(top)[0], y - line(top)[1], z - top - 0.02) - 0.085) * 0.85; }, (_x, _y, z) => (z > guard + 0.06 && z < top - 0.05 ? WOOD : IRON), box, (_x, _y, z) => (z > guard + 0.06 && z < top - 0.05 ? (mod(z * 13, 1) < 0.4 ? -1.4 : 0.4) : 2.8));
@@ -271,10 +278,6 @@ export function hallThings(): void {
     [16.17, 7.57, 0.135, 0.25, 0], [16.77, 7.52, 0.135, -0.35, 0], [16.37, 8.00, 0.135, 1.2, 0.03], [16.97, 7.97, 0.135, 0.5, 0], [15.87, 7.94, 0.135, -0.5, 0], [16.50, 7.60, 0.4, 0.1, 0.12], [16.82, 7.82, 0.41, 0.95, -0.1], [16.30, 7.84, 0.4, -0.45, 0.05], [16.57, 7.72, 0.67, 0.55, 0.16], [16.62, 8.42, 0.135, 0.2, 0], [17.24, 7.57, 0.16, 1.3, 0.35], [16.14, 8.34, 0.2, 0.8, 0.5],
     [12.2, 7.4, 0.135, 0.15, 0], [11.7, 7.55, 0.135, -0.5, 0], [12.35, 7.8, 0.135, 0.9, 0], [11.9, 7.95, 0.135, 0.35, 0], [11.98, 7.55, 0.4, 0.5, 0.1], [12.32, 7.6, 0.42, -0.25, -0.12], [12.08, 7.62, 0.68, 0.9, 0.2], [11.4, 7.95, 0.135, 1.1, 0], [12.8, 7.62, 0.2, 0.3, 0.55], [12.15, 8.35, 0.135, -0.2, 0]];
   HEAP.forEach(([x, y, z, t, q], i) => block(x, y, z, t, q, i + 1, { stand: true, d: x > 14 ? 24.1 + z * 0.02 : 19.9 + z * 0.02 }));
-  // (the bush that stood by the gate: its pot on its side before the heap)
-  const BX = 12.35, BY = 8.42;
-  add((x, y, z) => { const u = x - BX, w = y - BY, q = z - 0.17; return mx(oct(w, q, 0.115 + 0.16 * mx(0, u + 0.2) + (u > 0.13 ? 0.025 : 0)), ab(u) - 0.2) * 0.8; }, WOOD, [BX - 0.24, BY - 0.24, 0, BX + 0.24, BY + 0.24, 0.42], (x) => (x - BX > 0.13 ? 2.6 : 1.7), { stand: true, d: BX + BY });
-  add((x, y, z) => { const u = x - BX - 0.42, w = y - BY; return (Math.hypot(u * 0.8, w * 1.05, z - 0.24) - 0.21 - 0.09 * noise(x * 13, y * 13 + z * 13, 353)) * 0.7; }, LEAF, [BX + 0.1, BY - 0.35, 0, BX + 0.82, BY + 0.35, 0.6], (x, y, z) => (h2(Math.floor(x * 20), Math.floor(y * 20 + z * 20), 354) - 0.4) * 1.8, { stand: true, d: BX + BY + 0.05 });
 }
 /** THE CAMP IN THE CITY: it travels with them. The same two beams and rollers; no wall to lean on, so its beam lies in the fork of a post they have wedged between
  *  stones on the left, and on the right on a mast lashed to a wagon; ropes to pegs in the joints. */
@@ -293,7 +296,8 @@ export function campThings(): void {
   // (stones wedged round the post's foot)
   [[L - 0.28, y + 0.2, 0.2], [L + 0.22, y + 0.3, 0.9], [L - 0.12, y - 0.3, 1.7], [L + 0.3, y - 0.18, -0.4], [L - 0.05, y + 0.42, -0.2]].forEach(([a, b, t], i) => block(a, b, 0.13, t, 0.12 * (i % 3 - 1), 60 + i, { stand: true, d: a + b }));
   // THE ROPES: from both its ends down to iron pegs in the paving, and to the cart
-  for (const [a, b, c] of [[L - 0.36, L - 1.5, y + 1.35], [L - 0.36, L - 1.15, y - 1.3], [Q + 0.36, Q + 1.7, y + 1.2]]) {
+  // (none of them before the stranger's corner)
+  for (const [a, b, c] of [[L - 0.36, L + 0.35, y + 1.75], [L - 0.36, L - 0.9, y - 1.7], [Q + 0.36, Q + 1.7, y + 1.2]]) {
     rope([a, y + 0.04, top + 0.05], [b, c, 0.1]);
     add((x, w, z) => capsule(x, w, z, [b, c, 0], [b + (b < X ? -0.07 : 0.07), c, 0.26], 0.034, 0.045), IRON, [b - 0.14, c - 0.08, 0, b + 0.14, c + 0.08, 0.32], () => 1.6);
   }
@@ -347,11 +351,11 @@ export function planked(x0: number, y0: number, x1: number, y1: number): void {
       const v = y - (y0 + y1) / 2 - sh, u = x - c - a * v, n = noise(v * 1.5, u * 17 + i * 9, 364);
       if (i === 5 && ab(ab(v) - 0.62) < 0.07) return (S.m = IRON), ab(ab(u) - 0.1) < 0.025 ? 2.4 : 0.6;
       if (ab(ab(v) - (y1 - y0) / 2 - 0.05) < 0.03 && ab(ab(u) - 0.07) < 0.022) return -2.4; // (its nails)
-      return 0.4 + (h2(i, 365) - 0.5) * 1.3 + (n > 0.66 ? -1 : n < 0.25 ? 0.6 : 0) + (half - ab(u) < 0.022 ? 0.7 : 0);
+      return -0.9 + (h2(i, 365) - 0.5) * 1.1 + (n > 0.66 ? -0.8 : n < 0.25 ? 0.5 : 0) + (half - ab(u) < 0.022 ? 0.6 : 0);
     });
   }
   // (two battens over them the other way, one split)
-  for (const [y, k] of [[y0 + 0.36, 0], [y1 - 0.42, 1]]) add((a, b, z) => mx(ab(a - (x0 + x1) / 2 - 0.1 * k) - (x1 - x0) / 2 - 0.1, ab(b - y - 0.03 * (a - x0) * (k ? 1 : -0.6)) - 0.075, ab(z - 0.235) - 0.03), WOOD, [x0 - 0.1, y - 0.25, 0.19, x1 + 0.25, y + 0.25, 0.28], (a, b) => (mod(a * 2.7, 1) < 0.07 ? -2 : 1.4 + (noise(a * 2, b * 20, 366) - 0.5) * 1.4));
+  for (const [y, k] of [[y0 + 0.36, 0], [y1 - 0.42, 1]]) add((a, b, z) => mx(ab(a - (x0 + x1) / 2 - 0.1 * k) - (x1 - x0) / 2 - 0.1, ab(b - y - 0.03 * (a - x0) * (k ? 1 : -0.6)) - 0.075, ab(z - 0.235) - 0.03), WOOD, [x0 - 0.1, y - 0.25, 0.19, x1 + 0.25, y + 0.25, 0.28], (a, b) => (mod(a * 2.7, 1) < 0.07 ? -2 : -0.1 + (noise(a * 2, b * 20, 366) - 0.5) * 1.4));
 }
 
 // --- the light in it ---
@@ -359,7 +363,7 @@ export function planked(x0: number, y0: number, x1: number, y1: number): void {
 export const WELL_R = 1.66, WELL_Y = -0.12;
 export const LIT = { well: false, u: 0, v: 0 };
 export function well(P: At): void {
-  add((x, y, z) => mx(Math.hypot(x - P.x, z - P.z) - WELL_R, ab(y - P.y - WELL_Y) - 0.02), TEAL, [P.x - WELL_R, P.y + WELL_Y - 0.03, P.z - WELL_R, P.x + WELL_R, P.y + WELL_Y + 0.03, P.z + WELL_R], (x, _y, z) => { LIT.well = true; LIT.u = (x - P.x) / WELL_R; LIT.v = (z - P.z) / WELL_R; return 0; }, { clear: true });
+  add((x, y, z) => mx(Math.hypot(x - P.x, z - P.z) - WELL_R, ab(y - P.y - WELL_Y) - 0.02), TEAL, [P.x - WELL_R, P.y + WELL_Y - 0.03, P.z - WELL_R, P.x + WELL_R, P.y + WELL_Y + 0.03, P.z + WELL_R], (x, _y, z) => { LIT.well = true; LIT.u = (x - P.x) / WELL_R; LIT.v = (z - P.z) / WELL_R; return 0; }, { clear: true, stand: false });
 }
 /** Its inks, from the bottom up to the torn rim: violet, night, the friend's cyan; and those of every fifth: dark, pink, gold. */
 export const DEEP_INK: RGB[] = [[12, 9, 34], [26, 16, 60], [46, 26, 94], [48, 44, 132], [32, 74, 160], [24, 116, 180], [44, 172, 200], [118, 226, 232], [222, 253, 248], [226, 142, 62], [255, 214, 128], [112, 74, 50], [196, 144, 74]];
@@ -401,10 +405,10 @@ export function wellDot(u: number, v: number, t: number, empty = false): number 
   const [d, a] = down(u, v), q = -Math.log(1 - d + 0.02), w = a + q * 1.9;
   // (sheets of torn light that run round and down: broad ones, and fine threads in them. Every one comes round whole: `ring` closes on itself)
   const broad = ring(w - t * PI2, 7, q * 1.35 + 6 - t * 0, 372), fine = ring(w * 1 + q * 0.7 - t * PI2, 22, q * 2.1, 373), tear = ring(w - q * 0.6 - t * PI2, 13, q * 3.4, 374);
-  let k = 6.7 - 6.4 * Math.pow(d, 0.66) + (broad - 0.5) * 4.6 + (fine - 0.5) * 1.8;
+  let k = 7.1 - 6.7 * Math.pow(d, 0.7) + (broad - 0.5) * 4.6 + (fine - 0.5) * 1.8;
   if (tear > 0.78 && d < 0.72) k += 1.9;
   if (tear < 0.2) k -= 1.5;
-  if (d < 0.09) k = mx(k, 6.2 + (fine > 0.5 ? 1.2 : 0) + (tear > 0.62 ? 1 : 0)); // (its rim, where it tears on the stones)
+  if (d < 0.05 + 0.13 * mx(0, broad - 0.3)) k = mx(k, 6.4 + (fine > 0.5 ? 1.2 : 0) + (tear > 0.62 ? 1 : 0)); // (its rim, where it tears on the stones)
   if (d > 0.86) k = mn(k, 0.6 + (broad > 0.6 ? 0.8 : 0)); else if (d > 0.4) k = mx(k, 1.6);
   if (!empty) for (let i = 0; i < 4; i++) {
     const [far, at, big, tilt] = FLOAT[i], an = at + t * PI2, X = 0.06 + Math.sin(an) * far * 0.86, Y = 0.04 + Math.cos(an) * far * 0.9, s = big * (1.02 - 0.18 * Math.sin(an + 0.7)), th = tilt + 0.5 * Math.sin(an + i), dx = (u - X) / s, dy = (v - Y) / s, x = dx * Math.cos(th) - dy * Math.sin(th), y = dx * Math.sin(th) + dy * Math.cos(th), e = PIECES[i].at(x, y);
@@ -436,15 +440,16 @@ export function strength(P: At, turning = false): number {
   if (turning) {
     const r = Math.hypot(x - P.x, z - P.z), inward = -((x - P.x) * nx + (z - P.z) * nz) / r;
     if (r < RI + 0.25 && inward > 0.35) return y - P.y > 0.12 ? 7 : 6;
+    if (TOLD.joint && r < RI + 0.52) return r < RI + 0.2 ? 7 : r < RI + 0.38 ? 5 : 3;
     if (r < RI + 0.2 && ny > 0.5) return r < RI + 0.07 ? 4 : r < RI + 0.13 ? 2 : 1;
     return 0;
   }
   if (y < yw + 0.02) return 0;
   if (flat && !Number.isNaN(cx)) {
-    const whole = seen(cx, cy, 0, false), lit = seen(x, y, 0, true) / (seen(x, y, 0, false) + 1e-6), k = whole * 13 * (lit > 0.75 ? 1 : lit > 0.4 ? 0.66 : lit > 0.12 ? 0.33 : 0);
+    const whole = seen(cx, cy, 0, false), lit = seen(x, y, 0, true) / (seen(x, y, 0, false) + 1e-6), k = whole * 17 * (lit > 0.75 ? 1 : lit > 0.4 ? 0.66 : lit > 0.12 ? 0.33 : 0);
     return mn(7, Math.floor(k + 0.35));
   }
-  return mn(7, Math.floor(seen(x, y, z, true) * 15 + 0.4));
+  return mn(7, Math.floor(seen(x, y, z, true) * 17 + 0.4));
 }
 /** ITS COLOUR: nine tones from its shade to its brightest. */
 export const CYAN_LIGHT: RGB[] = [[10, 24, 56], [12, 42, 80], [14, 64, 104], [18, 92, 130], [24, 126, 158], [40, 168, 190], [90, 212, 222], [168, 242, 240], [234, 255, 252]];
