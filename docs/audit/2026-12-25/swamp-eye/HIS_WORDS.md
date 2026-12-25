@@ -25,3 +25,6 @@ In this chat:
 - To the second film of sequence 1 (2_he_comes_up.mp4 at ec3afc39), asked "Is this how the swamp eye comes up?": "Great job.  Killer work."
   Read as: HIS YES TO SEQUENCE 1, he comes up, as filmed: its order, its length, his shut head as a maw, the way he sits in the water, the arms, the end. From now on this film is the
   measure for how he meets the water and the stone in every other sequence. Next: sequence 2, an arm slams.
+- By 12:09, to the film of sequence 2 (3_an_arm_slams.mp4 at 6137139c), asked "Is this how the swamp eye's arm slams?": "It’s very good but it’s coming out of the eye.  The tentacles don’t come out of the eye, you know what I mean?  They can pop up randomly anywhere.  Easy quick fix, don’t need video, just move on after"
+  Read as: HIS YES TO SEQUENCE 2 with one thing to mend, no second film: his eye under the water and his arms are apart. An arm comes up anywhere in the water round the stone, at random,
+  another place each time, never out of the eye's glow; the eye stays where it is and looks on. Holds for every arm in every sequence. Then on to sequence 3 without asking again.

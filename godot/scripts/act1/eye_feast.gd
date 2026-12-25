@@ -286,6 +286,11 @@ func step(dt: float, p: Vector2, dodging: bool) -> Array:
 		lit = move_toward(lit, 1.0, dt * 2.2)
 		if next_ == "" and rest <= HILL:
 			next_ = _picks(p)
+			if next_ == "arm":
+				# (his eye stops and looks; the water boils where the arm will come)
+				to = light
+				stirs = _arm_place(p)
+				ev.append({"t": "armStirs", "u": stirs.x, "v": stirs.y, "way": (p - stirs).angle()})
 		if next_ != "" and (rest <= 0.0 or next_ in SWELLS):
 			var k_ := next_
 			next_ = ""
@@ -391,9 +396,10 @@ func start(k: String, p: Vector2, ev: Array) -> void:
 	mv = {"k": k, "t": -HILL if k in SWELLS else 0.0}
 	match k:
 		"arm":
-			# (out of the water on the side his light is; across the hero, and on)
-			var R := _from_round(_round(light))
-			mv["root"] = _root(R)
+			# (out of the water anywhere but by his eye; across the hero, and on)
+			mv["root"] = stirs if stirs != Vector2.INF else _arm_place(p)
+			arm_was = mv["root"]
+			stirs = Vector2.INF
 			mv["s"] = 1.0 if randf() < 0.5 else -1.0
 			mv["end"] = float(ARM["hit"]) + float(ARM["lie"]) + (float(ARM["sweep"]) if ph > 1 and randf() < 0.55 else 0.0)
 			mv["sweeps"] = float(mv["end"]) > float(ARM["hit"]) + float(ARM["lie"]) + 0.1
@@ -422,7 +428,37 @@ func start(k: String, p: Vector2, ev: Array) -> void:
 			ev.append({"t": "drinks"})
 
 
-## Where an arm comes up: 2 tiles off the stone, on the side of `R`; not out of the corner of the picture's foot.
+## WHERE HIS ARM COMES UP: anywhere in the water round the stone, another place each time, and never where his eye is (the owner, 25 December: "The tentacles don’t come out
+## of the eye, you know what I mean?  They can pop up randomly anywhere."). From where it reaches whom he wants, and so that it does not lie over his eye.
+static var ways: Array = []          # (told by a check: shares of the way round)
+var stirs := Vector2.INF
+var arm_was := Vector2.INF
+func _arm_place(p: Vector2) -> Vector2:
+	if not ways.is_empty():
+		return _root(_from_round(float(ways.pop_front())))
+	var best := Vector2.INF
+	var most := -INF
+	for i in 60:
+		var r := _root(_from_round(randf_range(0.43, 1.07)))
+		var d := r.distance_to(p)
+		# (how far from his eye it LOOKS: what lies further back is seen nearer together)
+		var good := 10.0 * minf(((r - light) * Vector2(1.0, 0.6)).length() - 7.4, 0.0) + minf(11.8 - d, 0.0) + minf(d - 5.0, 0.0)
+		for a: float in ([0.0] if ph < 2 else [-0.62, -0.3, 0.0, 0.3, 0.62]):
+			var e := r + (p - r).normalized().rotated(a) * float(ARM["long"])
+			# (as the picture shows it: what lies high on the stone is seen further back)
+			var see := light + Vector2(0.0, 1.8)
+			good += (3.0 if a == 0.0 else 1.0) * minf(Geometry2D.get_closest_point_to_segment(see, r, e).distance_to(see) - 4.0, 0.0)
+		if arm_was != Vector2.INF:
+			good += 0.5 * minf(r.distance_to(arm_was) - 4.0, 0.0)
+		if good >= 0.0:
+			return r
+		if good > most:
+			most = good
+			best = r
+	return best
+
+
+## (2 tiles off the stone, on the side of `R`; not out of the corner of the picture's foot)
 static func _root(R: Vector2) -> Vector2:
 	var q := R
 	q.x = clampf(q.x, -2.1, 19.1)
@@ -468,8 +504,6 @@ func _carry(dt: float) -> void:
 
 func _arm(dt: float, p: Vector2, dodging: bool, ev: Array) -> void:
 	var t: float = mv["t"]
-	light = light.lerp((mv["root"] as Vector2), minf(1.0, dt * 8.0))
-	mv["eye"] = light
 	if t < ARM["up"]:
 		# (it follows him while it rears, ahead of the way he runs; then its line holds)
 		var ahead := p + hero_v.limit_length(5.0) * 0.26

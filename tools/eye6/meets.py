@@ -3,6 +3,7 @@
 #  1 dots of him, of his arms and his tongue IN the stone: none.   2 dots of him over the water that the stone would hide (he would look sliced by its edge): none.
 #  3 how much open water is seen between him and the stone, in the picture's own dots: never under 12.   4 the lowest of what hangs from his eye: over the water.
 #  8 the three obelisks (they stand beside the two ends and before the near side): how near his arm or his tongue comes to one, lengths; under 0 it is in it. (The end of an arm that takes hold of one is wound round it.)
+#  9 his arms never come out of his eye: how far his light in the water is from where the arm comes up, tiles, and how near the arm's own picture comes to the heart of it, dots.
 #  5 what floats: never on the stone, never over him.   7 his eye never before his shut jaws (it lies between his far and his near ones, or is not there).   6 nothing of him past the edge of the picture (the bars of the entrance).
 import sys,json,numpy as np,brotli,os
 C30=.8660254; DOT=1.202; SEA=-24.; LEN=44.; ROOT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../godot/assets/eye_feast')
@@ -39,7 +40,7 @@ def limb(J,D):
         for q in range(4):
             k=q/4.; c=J[i]*(1-k)+J[i+1]*k; w=J[i+1,:3]-J[i,:3]; w/=max(np.linalg.norm(w),1e-6); d=D[i]*(1-k)+D[i+1]*k; d=d-w*(d@w); d/=max(np.linalg.norm(d),1e-6); x=np.cross(w,d); g=np.arange(16)/16*2*np.pi; P.append(c[:3]+(np.outer(np.cos(g),d)+np.outer(np.sin(g),x))*c[3]); C.append(np.repeat(c[None,:3],16,0))
     P,C=np.vstack(P),np.vstack(C); return pressed(P,C)
-A=float(sys.argv[2]) if len(sys.argv)>2 else 0; B=float(sys.argv[3]) if len(sys.argv)>3 else 99; W=dict(stone=0,sliced=0,limb=0); low=[]; gaps=[]; eyes=[]; fl=[]; tops=[]; sides=[]; tg=[]; over_=[]; posts=[]; n=0; POSTS=[(-353.9,20.7),(353.9,20.7),(0.,240.9)]
+A=float(sys.argv[2]) if len(sys.argv)>2 else 0; B=float(sys.argv[3]) if len(sys.argv)>3 else 99; W=dict(stone=0,sliced=0,limb=0); low=[]; gaps=[]; eyes=[]; fl=[]; tops=[]; sides=[]; tg=[]; over_=[]; posts=[]; eyed=[]; eyep=[]; n=0; POSTS=[(-353.9,20.7),(353.9,20.7),(0.,240.9)]
 for s in open(sys.argv[1]):
     L=json.loads(s)
     if not A<=L['t']<=B: continue
@@ -61,6 +62,9 @@ for s in open(sys.argv[1]):
         # (what lies on the stone is pressed flat by the shader; what stands beside it must be clear of it)
         W['limb']+=int(m.sum()); v=P[:,1]>SEA; near=(np.abs(P[:,1]-SEA)<8)
         if v.any(): tops.append((oy+(my+((P[v,2]*.5-P[v,1]*C30)*DOT).min())*z,L['t'],k))
+        if k=='arm' and 'root' in L and L.get('light'):
+            lx,lz=(L['light'][0]-8.5)*640/17,(L['light'][1]-5.5)*640/17; eyed.append((float(np.hypot(L['light'][0]-L['root'][0],L['light'][1]-L['root'][1])),L['t'],k)); q_=P[P[:,1]>SEA]
+            if len(q_): eyep.append((float(np.hypot((q_[:,0]-lx)*DOT,((q_[:,2]-lz)*.5-(q_[:,1]-SEA)*C30)*DOT).min()),L['t'],k))
         for i,(px,pz) in enumerate(POSTS):
             # (its foot 18 half wide, its shaft 11; 140 high)
             y=P[:,1]; hw=np.where(y<8,18.,11.); m8=(y<140)&(y>SEA); dx,dz=np.abs(P[:,0]-px)-hw,np.abs(P[:,2]-pz)-hw
@@ -81,3 +85,4 @@ mn=lambda a: 'none seen' if not a else '%.1f at %.2f s'%min((q[0],q[1]) for q in
 print(f'{n} pictures'); print('1 dots in the stone: him %d, arms and tongue %d'%(W['stone'],W['limb'])); print('2 dots of him over the water that the stone would hide: %d'%W['sliced'], 'worst',max(low)[:2] if low else ''); print('3 open water between him and the stone, dots of the picture: him %s; an arm %s; his tongue %s'%(mn(gaps),mn(sides),mn(tg)))
 print('4 the lowest of his eye over the water, lengths: %s'%mn(eyes)); print('5 what floats: %d times on the stone, %d times over him'%(sum(f[0] for f in fl),sum(f[1]>0 for f in fl)),sorted({(f[3],) for f in fl if f[0] or f[1]})); t=min(tops) if tops else None; print('6 the highest of him in the picture (0 its top): %s'%(t,)); print('7 his eye before his shut jaws: %d pictures %s'%(len(over_),['%.2f'%v for v in over_[:4]]))
 print('8 his arm and the obelisks, lengths: %s'%' | '.join('%s %s'%(w,mn([q for q in posts if q[2]==i])) for i,w in enumerate(['left','right','near'])))
+print('9 his light and the arm: tiles from where it comes up %s; dots from the heart of it to the arm %s'%(mn(eyed),mn(eyep)))

@@ -1322,23 +1322,6 @@ static func _slid(P: PackedVector3Array, by: float) -> PackedVector3Array:
 	return out
 
 
-## Where his eye is, under the water beside his arm: tiles of the stone.
-static func _beside(M: Dictionary) -> Vector2:
-	var r: Vector2 = M["root"]
-	var t: float = M["t"]
-	var k := sm(0.02, 0.44, t) * (1.0 - sm(float(M["end"]) + 0.05, float(M["end"]) + float(Feast.ARM["pull"]), t))
-	# (on open water, clear of his arm, of its likeness in the water and of the wrecks that lie farther out)
-	var o := Vector2(1.5, -5.8) if r.y > 5.0 else Vector2(2.3, 6.2)
-	o.x *= signf(r.x - 8.5)
-	if r.y < 0.0 and r.x > -0.4 and r.x < 17.4:
-		# (behind the stone: on the side his arm does not fall to, so that it never lies over him)
-		if not M.has("aside"):
-			var w := cos(float(M["way"]))
-			M["aside"] = -signf(w) if absf(w) > 0.12 else signf(r.x - 8.5)
-		o = Vector2(clampf(r.x + 3.6 * float(M["aside"]), -0.6, 17.6) - r.x, -1.1)
-	return (M.get("eye", r) as Vector2) + o * k
-
-
 ## Where it stands in the water.
 static func _foot_of(M: Dictionary) -> Vector3:
 	var o: Vector2 = arm_foot(M)[0]
@@ -1670,6 +1653,18 @@ static func _splashes(dt: float) -> void:
 			ring(Vector3(at.x, 0.0, at.z), float(WIDE[G["him_g"]]) * 0.96, 0.62)
 		if G["f"].mv.get("k", "") == "arm":
 			ring(_foot_of(G["f"].mv), 50.0, 0.62)
+	# (THE WATER BOILS where an arm is about to come: small rings, closer and harder, drops thrown out of it)
+	var boils: Dictionary = G.get("boils", {})
+	if not boils.is_empty():
+		boils["t"] += dt
+		while float(boils["t"]) > float(boils["n"]) * 0.055 and int(boils["n"]) < 8:
+			boils["n"] += 1
+			var hot: float = float(boils["n"]) / 8.0
+			var by := Vector3(randf_range(-38, 38), 0, randf_range(-30, 30)) * (1.15 - hot)
+			ring(boils["at"] + by, 9.0 + 20.0 * hot, 0.55 + 0.45 * hot, 0.0, true)
+			drops(boils["at"] + by, 3, 7.0, 70.0 + 110.0 * hot)
+		if int(boils["n"]) >= 8:
+			G["boils"] = {}
 	for q in G.get("trails", []):
 		q["t"] += dt
 	G["trails"] = (G.get("trails", []) as Array).filter(func(q): return q["t"] < 3.0)
@@ -1891,24 +1886,23 @@ static func _place(f, dt: float, inside: bool) -> void:
 			power *= maxf(0.55 * (1.0 - sm(0.0, 0.5, since)), sm(0.7, 1.4, since))
 		if f.mode == "won" or inside:
 			power = 0.0
-	# (WHILE HIS ARM IS OUT HE WATCHES FROM BESIDE IT, under the water: his light is his eye's, and goes where that goes; it is back at the arm's foot as the arm goes in)
-	if k == "arm":
-		var o_ := _beside(f.mv)
-		l = G["mid"] + uv(o_.x, o_.y)
 	P.feast_light = {"at": l, "reach": reach, "power": power, "wide": 0.0 if inside else (86.0 if k in ["", "arm"] and f.mode == "fight" else 0.0)}
 	# (it is his eye that looks up out of the water, at the hero; it blinks, and shuts before he comes)
 	var beat := fposmod(float(G["t"]), 2.7)
-	P.feast_light["open"] = minf(sm(0.0, 0.22, float(f.rest)), 1.0 - sm(2.44, 2.54, beat) + sm(2.6, 2.7, beat)) * sm(0.9, 1.15, float(G["t"]) - float(G.get("went", -9.0))) if k == "" else 0.0
-	if k == "arm" and not inside:
-		# (it looks at him all the while; struck on his arm, it winces)
-		P.feast_light["open"] = (1.0 - 0.85 * f.struck) * sm(0.10, 0.40, float(f.mv["t"]))
+	var blink := 1.0 - sm(2.44, 2.54, beat) + sm(2.6, 2.7, beat)
+	if k == "arm" or f.next_ == "arm":
+		# (HIS ARMS COME UP ELSEWHERE: his eye stays where it is, and looks on all the while; struck on his arm, it winces)
+		blink *= 1.0 - 0.85 * (f.struck if k == "arm" else 0.0)
+	else:
+		blink = minf(blink, sm(0.0, 0.22, float(f.rest))) if k == "" else 0.0
+	P.feast_light["open"] = blink * sm(0.9, 1.15, float(G["t"]) - float(G.get("went", -9.0)))
 	P.feast_light["slit"] = 0.17 - 0.07 * sm(0.7, 0.3, float(f.rest))
 	if P.get("glow") is Vector4:
 		# (in the very same frame: the water is not left to hear of it in the next)
 		P.glow = Vector4(l.x, l.y, P.glow.z, P.glow.w)
 		for m in P._seas:
 			m.set_shader_parameter("glow", P.glow)
-	P.feast_light["look"] = clampf((G["hero"].x - (f.light.x if k != "arm" else _beside(f.mv).x)) / 7.0, -1.0, 1.0)
+	P.feast_light["look"] = clampf((G["hero"].x - f.light.x) / 7.0, -1.0, 1.0)
 	# THE SWAMP WITHOUT ITS WATER: one picture under the stone, laid bare from him outward
 	var dry: float = G.get("dry", 0.0) if k == "drink" else 0.0
 	if k != "drink" and G.get("takes", 0.0) > 0.0:
@@ -2501,6 +2495,8 @@ static func told(_m, _S: Vector2, f, e: Dictionary) -> void:
 	match str(e["t"]):
 		"drinks":
 			heave(W(8.5, FRONT_V), "up", 1.0, -0.8)
+		"armStirs":
+			G["boils"] = {"at": _foot_of({"root": Vector2(e["u"], e["v"]), "way": e["way"]}), "t": 0.0, "n": 0}
 		"armUp2":
 			var foot_ := _foot_of(M)
 			heave(foot_, "up", 0.42)

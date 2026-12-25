@@ -411,28 +411,16 @@ func _film() -> void:
 	var quick := float(M._arg("quick")) if M._arg("quick") != "" else 1.0
 	var life_was: float = b.life
 	t = 0.0
-	# (`--ways=0.47,0.75`: from where he comes for each of his moves, a share of the way round the stone; his light swims there first)
-	var ways: Array = Array(M._arg("ways").split(",", false)).map(func(q): return float(q))
-	var moved := true
+	# (`--ways=0.47,0.75`: where his arms come up, one after another, a share of the way round the stone; without it anywhere, as he does)
+	Feast.ways = Array(M._arg("ways").split(",", false)).map(func(q): return float(q))
 	# (`--drags=3`: which arms of the film, counted from 1, drag on across the stone after they have fallen, as they do from his second act on)
 	var drags: PackedStringArray = M._arg("drags").split(",", false)
 	var arms := 0
 	var had_arm := false
-	if not ways.is_empty():
-		f.light = Feast._from_round(float(ways[0]) - 0.17)
 	while is_instance_valid(b) and not b.dead and t < secs:
 		await tree.process_frame
 		var dt: float = M.get_process_delta_time()
 		t += dt
-		if not ways.is_empty() and f.mode == "fight":
-			if f.mv.is_empty() and moved:
-				moved = false
-				f.to = Feast._from_round(float(ways[0]))
-				var far_ := absf(fposmod(float(ways[0]) - Feast._round(f.light) + 0.5, 1.0) - 0.5)
-				f.rest = maxf(0.5, far_ * 66.0 / float(Feast.SWIM) + 0.22)
-			elif not f.mv.is_empty() and not moved:
-				moved = true
-				ways.pop_front()
 		var is_arm: bool = f.mode == "fight" and f.mv.get("k", "") == "arm"
 		if is_arm and not had_arm:
 			arms += 1
@@ -532,6 +520,11 @@ func _tells() -> void:
 		var hill = G.get("hill", Vector4.ZERO)
 		line["eye"] = v3.call(G.get("eye", Vector3.ZERO))
 		line["hero"] = [snappedf(G["hero"].x, 0.01), snappedf(G["hero"].y, 0.01)]
+		var fg = fight()
+		if fg != null:
+			line["light"] = [snappedf(fg.light.x, 0.01), snappedf(fg.light.y, 0.01)]
+			if fg.mv.get("k", "") == "arm":
+				line["root"] = [snappedf(fg.mv["root"].x, 0.01), snappedf(fg.mv["root"].y, 0.01)]
 		line["hill"] = [hill.x, hill.y, hill.z, G.get("hill_r", 1.0)]
 		var T: Transform2D = M.get_viewport().canvas_transform
 		var size: Vector2 = M.get_viewport().get_visible_rect().size
