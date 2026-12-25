@@ -64,7 +64,7 @@ func goes(dt: float) -> void:
 			var b: Vector2 = s.h2.o["to"]
 			var gone: float = float(PSwan.SPEAR["speed"]) * maxf(0.0, s.h2.t - 0.08)
 			# (it lies from the bird to the end of its way; the wave runs far ahead of it)
-			_press("spear%d" % s.h2.slot, a, b, float(PSwan.SPEAR["half"]) + 0.2, gone - 0.3, 3.0 + 60.0 * s.h2.t, clampf(0.30 + s.h2.t * 1.7, 0.0, 1.0))
+			_press("spear%d" % s.h2.slot, a, b + (b - a).normalized() * 0.5, float(PSwan.SPEAR["half"]) + 0.36, gone - 0.9, 3.0 + 60.0 * s.h2.t, clampf(0.45 + s.h2.t * 1.6, 0.0, 1.0))
 			_feathers(a.lerp(b, 0.15), b, 3)
 		elif s.h2.doing == "rear" and brain.plan == "burst":
 			var t: float = brain.plan_t
@@ -170,7 +170,7 @@ func _spear_comes() -> void:
 	var to: Vector2 = (hero.world - m.world).normalized().rotated(-0.25)
 	var from: Vector2 = m.world + to * float(brain.R)
 	var b: Vector2 = hero.world + (hero.world - from).normalized() * float(PSwan.SPEAR["over"])
-	_press("will", from, b, float(PSwan.SPEAR["half"]) + 0.2, 0.2, from.distance_to(b) * eased(0.0, 0.15, t), 0.3 * t / float(brain.SPEAR_GO))
+	_press("will", from, b, float(PSwan.SPEAR["half"]) + 0.36, 0.2, from.distance_to(b) * eased(0.0, 0.15, t), 0.45 * t / float(brain.SPEAR_GO))
 	_feathers(from, b, 2)
 
 
@@ -244,8 +244,9 @@ func _wedge() -> void:
 		var p: Vector2 = A["at"] + w * (on - 0.9 * n) + side * off
 		if k > 0:
 			_shades.append([p, Pieces.way_of(w), k, clampf(0.62 + 0.3 * (1.0 - lead / 11.5), 0.0, 1.0)])
-			# (what it passed over lies down)
-			_press("wedge%d" % k, p - w * 15.0, p - w * 0.4, 0.72, 0.0, 15.0, clampf(0.35 + since * 0.3, 0.0, 0.85), 0.10)
+			# (the wind of them goes before their shades: each one's way lies flat from end to end when six tenths of the warning are over)
+			var a: Vector2 = A["at"] + side * off
+			_press("wedge%d" % k, a, a + w * (float(brain.ARROW["back"]) + float(brain.ARROW["far"])), 0.80, maxf(0.0, float(brain.ARROW["speed"]) * flown - 0.9 * n - 6.0), 27.0 * eased(0.0, 0.78, since), clampf(since / 1.33, 0.0, 1.0), 0.10)
 
 
 # --- how it is drawn ---
@@ -277,10 +278,14 @@ func _draw_over() -> void:
 				_over.draw_rect(Rect2(e + Vector2(2, -2), Vector2(2, 2)), h.lightened(0.25))
 	for q in _shades:
 		Pieces.lay(_over, "swan", int(q[1]) * 3 + int(clock * 7.0 + int(q[2])) % 3, at(q[0]), Color(2.5, 6.0, 3.3, q[3]))
-	for q in _prints:
+	for i in _prints.size():
+		var q: Dictionary = _prints[i]
 		var age: float = clock - float(q["seen"])
-		if age < 0.9:
-			Pieces.lay(_over, "hoof", int(q["w"]) * 2 + (1 if age > 0.35 else 0), at(q["at"]), Color(1, 1, 1, 1.0 - eased(0.5, 0.9, age)), 2.0 if int(q["id"]) >= 0 else 1.0)
+		# (each goes out as the next ones are trodden; where it comes down the two great ones stay)
+		var on := _prints.slice(i + 1).filter(func(e): return int(e["id"]) < 0).size() if int(q["id"]) < 0 else 0
+		var a := (1.0 - eased(0.5, 0.9, age)) * maxf(0.0, 1.0 - 0.17 * on)
+		if a > 0.05:
+			Pieces.lay(_over, "hoof", int(q["w"]) * 2 + (1 if age > 0.35 or on > 2 else 0), at(q["at"]), Color(1, 1, 1, a), 2.0 if int(q["id"]) >= 0 else 1.15)
 	for q in _blown:
 		var f: int = posmod(int(q["w"]) + int(sin(float(q["t"]) * 14.0 + float(q["z"])) * 2.0), 16)
 		Pieces.lay(_over, "feather", f * 3 + int(q["k"]), at(q["at"]) - Vector2(0, q["z"]), tint)

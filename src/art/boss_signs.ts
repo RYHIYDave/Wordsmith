@@ -96,21 +96,23 @@ export function paintTuft(w: number, kind: number, f: number): Pic {
   return { px, ax: cx, ay: cy };
 }
 
-/** A HOOF'S PRINT OF PALE LIGHT: the whole sole of it alight, brightest at the toe, cloven from behind by the dark wedge of its frog, its heels breaking up into the grass (no bow
- * with an open middle: from far that was a ring). `f` 0: new; 1: going out. */
+/** A HOOF'S PRINT OF PALE LIGHT: a horseshoe's bend sunk into the grass, thick at the toe, open wide behind, broken where a blade stands up in it; the grass in it pressed down and dark,
+ * and rime on the blades about it, all lying the way of the wind. No whiter than the lawn's own flowers. `f` 0: new; 1: going out. */
 export function paintHoof(w: number, f: number): Pic {
-  const C = f ? [hex('#4a6a8c'), hex('#7fa6c8'), hex('#b4d2e6')] : [hex('#6c9cc4'), hex('#b8dcf4'), hex('#f4fbff')];
+  const C = f ? [hex('#3c5a64'), hex('#5d8088'), hex('#86a8a8')] : [hex('#4f7884'), hex('#86aeb4'), hex('#bcd8d4')], a0 = (w / WAYS) * TAU, wind: V = [Math.cos(0.5 - a0), Math.sin(0.5 - a0)];
   return lie(0.9, w, (x, y, X, Y) => {
-    const n = hash(Math.floor(X / 2), Math.floor(Y / 2), 6), a = Math.abs(y);
-    // (the sole: broad and blunt before, straight sides drawn in a little to the heels)
-    const wide = x > 0.1 ? 0.31 * Math.sqrt(Math.max(0, 1 - ((x - 0.1) / 0.32) ** 2)) : 0.31 - 0.10 * ((0.1 - x) / 0.5), heel = -0.40 - 0.12 * n;
-    if (a < wide && x > heel) {
-      if (a < 0.17 * ((0.10 - x) / 0.5)) return [hex('#24404c'), f ? 90 : 190];
-      if (n < (f ? 0.42 : 0) + 0.75 * Math.max(0, (-0.12 - x) / 0.4)) return null;
-      return [x + 0.4 * n > 0.16 ? C[2] : x + 0.3 * n > -0.12 ? C[1] : C[0], 255];
+    const n = hash(Math.floor(X / 2), Math.floor(Y / 2), 6), u = (x + 0.05) / 0.42, v = y / 0.33, r = Math.hypot(u, v), an = Math.abs(Math.atan2(v, u));
+    // (the bend: two arms that run back nearly straight, as a hoof's do, the heels a little in)
+    const back = x < -0.05, wall = back ? Math.abs(Math.abs(y) - (0.27 + 0.10 * x)) : Math.abs(r - 0.82) * 0.36, thick = back ? 0.052 : 0.055 + 0.045 * Math.cos(an);
+    const on = back ? x > -0.36 - 0.05 * n : an < 1.75;
+    if (on && wall < thick) {
+      if (n < (f ? 0.45 : 0.13)) return [hex('#2f4a48'), 200];
+      return [wall < thick * 0.42 && x > -0.2 ? C[2] : n > 0.45 ? C[1] : C[0], 255];
     }
-    // (what light it kicked out behind it)
-    if (x < -0.42 && x > -0.8 && a < 0.2 && n > 0.86) return f ? null : [C[1], 255];
+    if (back ? Math.abs(y) < 0.25 + 0.10 * x && x > -0.34 : r < 0.72) return [hex('#25403c'), f ? 80 : 170];
+    // (rime, on a blade here and there, each a stroke the way the wind lays them)
+    const s = x * wind[0] + y * wind[1], q = -x * wind[1] + y * wind[0], row = Math.floor(q / 0.055), h = hash(row, Math.floor((s + 0.3 * hash(row, 1, 8)) / 0.22), 9);
+    if (!f && r > 1.0 && r < 1.75 && h > 0.72 + 0.16 * (r - 1.0) && ((s + 0.3 * hash(row, 1, 8)) / 0.22) % 1 < 0.7) return [h > 0.93 ? C[1] : C[0], 210];
     return null;
   }, 1);
 }

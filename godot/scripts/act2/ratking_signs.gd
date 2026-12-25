@@ -69,8 +69,8 @@ func goes(_dt: float) -> void:
 			var out: float = brain.STRING["out"]
 			var reach: float = brain.STRING["reach"][brain.size]
 			if brain.K.has("a0") and t < out + float(brain.STRING["round"]) + 0.25:
-				# (all round before the string itself is a quarter of its way)
-				var u := clampf((t - 0.03) / (out - 0.18), 0.0, 1.0)
+				# (all round when six tenths of the warning are over)
+				var u := clampf((t - 0.02) / (0.6 * (out + 0.14) - 0.04), 0.0, 1.0)
 				_wet.show_on(round_box(o, reach + 1.3), {"hall": hall, "c": o, "way": 1.0, "a0": brain.K["a0"], "s": brain.K["s"], "went": (TAU + 0.7) * u, "near": 1.3, "far": reach + 0.35, "k": u,
 					"heat": clampf((t - 0.25) / (out - 0.1), 0.0, 1.0), "clock": clock, "lane_half": 0.0})
 				return
@@ -105,7 +105,7 @@ func _over(c: Node2D) -> void:
 
 
 ## THE WATER THAT FLIES: where the tails are now it is flung up and out, in lumps with a tail of drops, as far as they will reach; or, drawn in, it hops toward him.
-const WATER: Array[Color] = [Color("#154d45"), Color("#33755d"), Color("#5fa379"), Color("#c7e6a8")]
+const WATER: Array[Color] = [Color("#2a2440"), Color("#4a4468"), Color("#8f86a6"), Color("#ffd98a")]
 func _flies(c: Node2D) -> void:
 	var t: float = brain.t
 	var o: Vector2 = m.world
@@ -127,7 +127,7 @@ func _flies(c: Node2D) -> void:
 		var r := lerpf(1.6, reach - 0.4, sqrt(own(n, 42)))
 		var a: float = own(n, 43) * TAU
 		if not in_:
-			var went := (TAU + 0.7) * clampf((born - 0.03) / (float(brain.STRING["out"]) - 0.18), 0.0, 1.0)
+			var went := (TAU + 0.7) * clampf((born - 0.02) / (0.6 * (float(brain.STRING["out"]) + 0.14) - 0.04), 0.0, 1.0)
 			a = float(brain.K["a0"]) + float(brain.K["s"]) * (went - 0.09 * r - 0.35 * own(n, 44))
 		var way := Vector2.from_angle(a)
 		var v: Vector2 = -way * 1.5 if in_ else (way * 1.3 + way.orthogonal() * float(brain.K["s"]) * 1.5)

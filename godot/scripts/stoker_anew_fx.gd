@@ -350,7 +350,8 @@ static func _shade(n: CanvasItem, R, p: Dictionary, t: float, o: Vector2, gone: 
 	var wide := lerpf(1.55, 1.0, u)
 	var half := 0.4 * wide
 	if Signs.FAR_SIGNS:
-		_shade_hot(n, o, f, side, heel, lip, u, t, gone)
+		_shade_long(n, o, f, side, heel, lip, u, gone)
+		return
 	for q in ([[1.3, Color(0.74, 0.12, 0.2, (0.22 + 0.6 * u) * gone)], [1.0, Color(0.02, 0.01, 0.05, (0.55 + 0.4 * u) * gone)]] as Array):
 		var k: float = q[0]
 		var g: float = (k - 1.0) * 0.3
@@ -358,25 +359,24 @@ static func _shade(n: CanvasItem, R, p: Dictionary, t: float, o: Vector2, gone: 
 		_floor_poly(n, o, f, side, [[heel - 1.05 - g, -0.07 * k], [heel - 0.12, -0.07 * k], [heel - 0.02 - g, -half * 0.86 - g], [lip + g, -half - g], [lip + g, half + g], [heel - 0.02 - g, half * 0.86 + g], [heel - 0.12, 0.07 * k], [heel - 1.05 - g, 0.07 * k]], q[1])
 
 
-## (seen from far, boss_signs.gd, off: the stones about it are hot already: his own ember, as before his run, breaks out along the shade's edge, torn, brightest at the lip)
-static func _shade_hot(n: CanvasItem, o: Vector2, f: Vector2, side: Vector2, heel: float, lip: float, u: float, t: float, gone: float) -> void:
+## (seen from far, boss_signs.gd, off) THE WHOLE SHOVEL'S SHADE, shaft and blade, as he has it up: it falls long over the floor from his feet out, thin and wide at first, then black where
+## the blade will come down. What the stones under it do, and the ember that comes up in their joints: stoker_signs.gd.
+static func _shade_long(n: CanvasItem, o: Vector2, f: Vector2, side: Vector2, heel: float, lip: float, u: float, gone: float) -> void:
 	if Signs.mute:
 		return
-	# (its shape twice, torn, ember and gold, wider than the shade; it licks, and at the last it stands out far)
-	for ring in [[0.20, Color(0.80, 0.16, 0.10)], [0.09, Color(0.98, 0.46, 0.12)]]:
-		var g: float = float(ring[0]) * (0.55 + 0.75 * u)
-		var pts: Array = []
-		var out := [[heel - 1.10, -0.30], [heel - 0.55, -0.36], [heel - 0.16, -0.36], [heel - 0.04, -0.50], [heel + 0.2, -0.52], [heel + 0.45, -0.52], [lip - 0.2, -0.52], [lip, -0.52], [lip, -0.16], [lip, 0.16], [lip, 0.52], [lip - 0.2, 0.52], [heel + 0.45, 0.52], [heel + 0.2, 0.52], [heel - 0.04, 0.50], [heel - 0.16, 0.36], [heel - 0.55, 0.36], [heel - 1.10, 0.30]]
-		var c := Vector2((heel + lip) / 2.0 - 0.3, 0.0)
-		for j in out.size() * 2:
-			var a := Vector2(out[j / 2][0], out[j / 2][1])
-			var b := Vector2(out[(j / 2 + 1) % out.size()][0], out[(j / 2 + 1) % out.size()][1])
-			var p := a if j % 2 == 0 else a.lerp(b, 0.5)
-			var n_ := Vector2(signf(p.x - c.x) if absf(p.y) < 0.3 and absf(p.x - c.x) > 0.9 else 0.0, signf(p.y)).normalized()
-			var lick := 0.35 + 1.05 * _own(j, 77) * (0.75 + 0.25 * sin(t * 23.0 + j * 2.1))
-			pts.append([p.x + n_.x * g * lick, p.y + n_.y * g * (lick if j % 2 else 0.45)])
+	var tip := lerpf(1.1, lip, Signs.eased(0.0, 0.5, u))
+	var neck := tip - (lip - heel)
+	var soft := 0.24 * (1.0 - Signs.eased(0.1, 0.8, u))
+	var dark := lerpf(0.42, 0.88, u) * gone
+	var rings := 4 if soft > 0.02 else 1
+	for q in rings:
+		var g := soft * (1.0 - 2.0 * q / maxf(1.0, rings - 1.0)) if rings > 1 else 0.0
+		var s := 0.075 + maxf(0.0, g) * 0.35
+		var w := 0.40 + g
+		var pts: Array = [[0.35, -s], [neck - 0.16, -s], [neck - 0.05, -w * 0.62], [neck + 0.05, -w * 0.94], [neck + 0.24, -w], [tip - 0.20, -w * 0.93], [tip - 0.06 + g * 0.5, -w * 0.62], [tip + 0.05 + g * 0.5, -w * 0.22], [tip + 0.05 + g * 0.5, w * 0.22],
+			[tip - 0.06 + g * 0.5, w * 0.62], [tip - 0.20, w * 0.93], [neck + 0.24, w], [neck + 0.05, w * 0.94], [neck - 0.05, w * 0.62], [neck - 0.16, s], [0.35, s]]
 		if Geometry2D.triangulate_polygon(PackedVector2Array(pts.map(func(e): return Vector2(e[0], e[1])))).size() > 0:
-			_floor_poly(n, o, f, side, pts, Color(ring[1], gone * clampf(u * 5.0, 0.0, 1.0)))
+			_floor_poly(n, o, f, side, pts, Color(0.02, 0.01, 0.05, 1.0 - pow(1.0 - dark, 1.0 / rings)))
 
 
 static func _floor_poly(n: CanvasItem, o: Vector2, f: Vector2, side: Vector2, at: Array, col: Color) -> void:

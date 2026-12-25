@@ -22,4 +22,5 @@ func goes(_dt: float) -> void:
 	var to := float(B[2]) + float(brain.HERO_R) * 0.6
 	var c: Vector2 = m.world + f * (from + to) * 0.5
 	_plates.show_on(round_box(c, 2.6), {"c": c, "k": clampf(0.30 + 0.70 * k, 0.0, 1.0) * eased(0.0, 0.18, k), "side": 1.2, "bare": true, "deep_": 0.8, "ember": true, "clock": clock,
+		"along_": Vector4(m.world.x, m.world.y, f.x, f.y), "glow": Vector4(0.5, 0.5 + (to - 0.4) * eased(0.0, 0.55, k), float(B[1]) - 0.1, k),
 		"ext": Vector4(f.x, f.y, (to - from) * 0.5, float(brain.FLAT) + float(brain.HERO_R) * 0.6)})

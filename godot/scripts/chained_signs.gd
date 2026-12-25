@@ -107,13 +107,13 @@ func _way() -> Dictionary:
 		if t >= hv:
 			r = float(_gone.get("far", r))
 		_gone["far"] = r
-		# (at the hero well before the stone sets out; all round as it comes to him)
-		return {"a0": a0, "went": TAU * 1.02 * eased(0.0, 1.0, (t - 0.05) / (hv - 0.02)), "s": s, "near": 1.25, "far": r, "k": clampf(t / hv, 0.0, 1.0), "gone": eased(hv + 0.5, hv + 1.4, t), "o": m.world}
+		# (all round when six tenths of the warning are over)
+		return {"a0": a0, "went": TAU * 1.02 * eased(0.0, 1.0, (t - 0.02) / (hv * 0.6 - 0.02)), "s": s, "near": 1.25, "far": r, "k": clampf(t / hv, 0.0, 1.0), "gone": eased(hv + 0.5, hv + 1.4, t), "o": m.world}
 	var w: float = brain.SWEEP["wind"]
 	var a1: float = to.angle() - s * TAU * float(brain.SWEEP["lead"]) if t < w else float(brain.act["a"])
 	if t < w:
 		_gone["o"] = m.world
-	return {"a0": a1, "went": TAU * 1.02 * clampf((t - 0.10) / 1.20, 0.0, 1.0), "s": s, "near": 0.95, "far": 15.0, "k": clampf(t / (w + 0.5), 0.0, 1.0), "gone": eased(w + 1.2, w + 1.9, t), "o": _gone.get("o", m.world)}
+	return {"a0": a1, "went": TAU * 1.02 * clampf((t - 0.06) / 0.76, 0.0, 1.0), "s": s, "near": 0.7, "far": 15.0, "k": clampf(t / (w + 0.5), 0.0, 1.0), "gone": eased(w + 1.2, w + 1.9, t), "o": _gone.get("o", m.world)}
 
 
 func _round() -> void:

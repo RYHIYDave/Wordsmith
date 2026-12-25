@@ -31,6 +31,6 @@ void fragment() {
 	if (u < 0.07) { col = was * vec3(0.55, 0.62, 0.78); }
 	// (deep between them, the enemy's light, as the bird comes)
 	float heat = say.x;
-	if (heat > 0.55 && side < 0.45 && h1(vec2(lane, floor(run * 1.6))) < 0.22 * heat) { col = hot(clamp(heat * 1.02 - 0.25 * b, 0.0, 1.0)); }
+	if (heat > 0.60 && side < 0.40 && h1(vec2(lane, floor(run * 1.6))) < 0.26 * (heat - 0.55)) { col = hot(clamp(heat * 1.02 - 0.25 * b, 0.0, 1.0)); }
 	COLOR = vec4(col, 1.0);
 }

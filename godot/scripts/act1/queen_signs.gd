@@ -7,6 +7,7 @@ const QA := preload("res://scripts/act1/queen_anew.gd")
 var _on: Node2D
 var _shade: Node2D
 var _flags: Works
+var _aim := PI / 4.0
 var _o := Vector2(1e9, 0)
 
 
@@ -38,9 +39,11 @@ func goes(_dt: float) -> void:
 	_on.visible = not d.is_empty() and float(d["t"]) >= float(QA.SHADE_AT) and float(d["t"]) < float(d["hit"])
 	if not _on.visible:
 		_flags.gone()
+		# (her wings lie left and right in the picture: she comes up it or down it, by the way she flies, and keeps to it)
+		_aim = PI / 4.0 if m.face.x + m.face.y > 0.0 else -PI * 0.75
 		return
 	var k := clampf((float(d["t"]) - float(QA.SHADE_AT)) / (float(d["hit"]) - float(QA.SHADE_AT)), 0.0, 1.0)
-	_flags.show_on(round_box(m.world, 3.7), {"c": m.world, "k": clampf(0.16 + 0.84 * k * k, 0.0, 1.0) * eased(0.0, 0.15, k), "side": 2.6, "bare": true, "deep_": 0.8, "still": 0.62, "clock": clock})
+	_flags.show_on(round_box(m.world, 3.7), {"c": m.world, "k": clampf(0.16 + 0.84 * k * k, 0.0, 1.0) * eased(0.0, 0.15, k), "side": 2.6, "bare": true, "deep_": 0.8, "still": 0.76, "clock": clock})
 	if _o.distance_to(m.world) > 0.5:
 		_o = m.world
 		_on.queue_redraw()
@@ -58,4 +61,4 @@ func _lay_floor() -> void:
 func _paint() -> void:
 	var d := _drop()
 	if not d.is_empty() and not mute:
-		QA._falling_wide(_shade, m.world, m.face.angle(), d["t"], d["hit"])
+		QA._falling_wide(_shade, m.world, _aim, d["t"], d["hit"])

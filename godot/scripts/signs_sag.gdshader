@@ -21,6 +21,9 @@ uniform float deep_ = 1.0;
 uniform float still = 0.0;
 // (the Stoker's own ember in the joints)
 uniform bool ember = false;
+// (a long thin thing's shade, along which the joints glow: from where, which way; from how far to how far, where it grows broad, how near the blow is)
+uniform vec4 along_ = vec4(0.0);
+uniform vec4 glow = vec4(0.0);
 varying vec2 at;
 void vertex() { at = VERTEX; }
 float sunk(vec3 s) {
@@ -80,12 +83,25 @@ void fragment() {
 		// (it does not burn in every one: where the most weight will come)
 		float in_ = lit - 0.34 * h1(s.xy + 2.0) - 0.10 * h1(floor(g / 6.0));
 		col = in_ > 0.16 ? hot(in_ * 1.12) : bare && !ember ? texture(scr, SCREEN_UV).rgb * vec3(0.40, 0.36, 0.46) : vec3(0.035, 0.02, 0.055);
-		if (ember && in_ > 0.16) { col = in_ > 0.62 ? vec3(1.0, 0.84, 0.42) : in_ > 0.38 ? vec3(0.98, 0.46, 0.12) : vec3(0.80, 0.16, 0.10); }
+		if (ember && in_ > 0.16) { col = h1(floor(g / 3.0) + s.xy) > 0.30 + 0.5 * k ? vec3(0.035, 0.02, 0.055) : in_ > 0.72 ? vec3(1.0, 0.80, 0.40) : in_ > 0.38 ? vec3(0.98, 0.46, 0.12) : vec3(0.80, 0.16, 0.10); }
 	} else if (from_joint(on) < 0.028 && low > 0.0) {
 		col *= 0.40;
 	}
+	// THE EMBER in the joints along it: crooked as the joints run, a piece here, a piece there, more and more of them, from his feet outward
+	float lit_ = 0.0;
+	if (glow.y > 0.0) {
+		vec2 v = on - along_.xy;
+		float far_ = dot(v, along_.zw), aside = abs(v.x * along_.w - v.y * along_.z), broad = far_ > glow.z ? 0.80 : 0.36;
+		if (far_ > glow.x && far_ < glow.y && aside < broad * (0.65 + 0.6 * h1(s.xy + 5.0)) && from_joint(on) < 0.034) {
+			float piece = h1(floor(on * 3.3) + 7.0) - 0.9 * glow.w + 0.35 * clamp((far_ - glow.x) / (glow.y - glow.x), 0.0, 1.0);
+			if (piece < 0.12) {
+				lit_ = clamp(0.35 + 0.65 * glow.w - 0.5 * h1(floor(on * 7.0)) + 0.08 * sin(clock * 21.0 + s.z * 30.0), 0.05, 1.0);
+				col = lit_ > 0.72 ? vec3(1.0, 0.80, 0.40) : lit_ > 0.42 ? vec3(0.98, 0.46, 0.12) : vec3(0.72, 0.15, 0.10);
+			}
+		}
+	}
 	COLOR = vec4(col, 1.0);
-	if (low < 0.5 && dark < 0.5 && riser < 0.5) {
+	if (lit_ <= 0.0 && low < 0.5 && dark < 0.5 && riser < 0.5) {
 		// (one that stays: dust shaken over it, paler or darker than it lay)
 		if (still <= 0.0 || distance(s.xy, c) > side * 1.2 || from_joint(w) < 0.03) { discard; }
 		COLOR.rgb = col * (1.0 + (s.z - 0.42) * 0.46 * min(1.0, k * 2.5));

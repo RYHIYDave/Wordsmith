@@ -783,45 +783,57 @@ static func _falling(P, at: Vector2, aim: float, t: float, hit: float) -> void:
 
 
 const Signs := preload("res://scripts/boss_signs.gd")
-## (from above, as broad as a vulture is: the wings deep, the fingers of their ends apart, the tail a fan; and between which of its points the light comes through)
-const BROAD := [[0.74, 0.0], [0.66, 0.05], [0.55, 0.06], [0.47, 0.05], [0.38, 0.13], [0.42, 0.28], [0.49, 0.46], [0.50, 0.62], [0.46, 0.78], [0.44, 0.98], [0.39, 1.02], [0.33, 0.97], [0.29, 0.72], [0.23, 1.04], [0.17, 1.09], [0.11, 1.04], [0.12, 0.70],
-	[0.00, 1.03], [-0.07, 1.06], [-0.11, 1.00], [-0.04, 0.66], [-0.22, 0.93], [-0.29, 0.94], [-0.31, 0.88], [-0.17, 0.58], [-0.36, 0.74], [-0.42, 0.73], [-0.42, 0.66], [-0.27, 0.46], [-0.34, 0.30], [-0.28, 0.13], [-0.58, 0.21], [-0.69, 0.17], [-0.66, 0.07], [-0.75, 0.0]]
-const SLITS := [12, 16, 20, 24, 28]
+## (from below, as one sees a great bird: a neck, two wings with an arm and a hand, five fingers at each hand spread apart, the tail a wedge; and between which of its points light comes through)
+const BROAD := [[1.02, 0.0], [0.93, 0.035], [0.90, 0.085], [0.80, 0.09], [0.72, 0.06], [0.50, 0.075], [0.40, 0.17], [0.44, 0.32], [0.56, 0.48], [0.62, 0.60], [0.60, 0.72], [0.70, 0.90], [0.66, 0.95], [0.58, 0.93], [0.43, 0.77], [0.47, 1.02], [0.41, 1.06], [0.33, 1.02],
+	[0.27, 0.80], [0.20, 1.09], [0.12, 1.11], [0.06, 1.06], [0.11, 0.79], [-0.08, 1.04], [-0.16, 1.03], [-0.19, 0.96], [-0.04, 0.73], [-0.28, 0.90], [-0.35, 0.86], [-0.34, 0.79], [-0.13, 0.62], [-0.20, 0.50], [-0.15, 0.44], [-0.24, 0.32], [-0.20, 0.26], [-0.28, 0.12], [-0.72, 0.27], [-0.80, 0.20], [-0.76, 0.12], [-0.86, 0.06], [-0.82, 0.0]]
+const SLITS := [14, 18, 22, 26]
+const BEATS := [0.16, 0.44]
 
 
-## THE SAME, FOR ONE WHO STANDS FAR OFF (boss_signs.gd, off): her own shade with her wings spread, at the last as wide as what she strikes: small and soft while she is high, then large and
-## sharp. The wind of her coming goes round under it: dust off the rock, torn, faster and faster, thickest at its rim; and through the fingers of her wings her fire is seen.
+## THE SAME, FOR ONE WHO STANDS FAR OFF (boss_signs.gd, off): her own shade, her wings to the left and the right of the picture whichever way she flies (`aim`: act1/queen_signs.gd), small and
+## soft while she is high, at the last as wide as what she strikes, and sharp. Twice her wings beat as it grows, and each beat drives the dust off the rock outward from under her; through
+## the fingers of her wings her fire is seen.
 static func _falling_wide(P, at: Vector2, aim: float, t: float, hit: float) -> void:
 	var k := clampf((t - SHADE_AT) / (hit - STILL * 0.5 - SHADE_AT), 0.0, 1.0)
 	var near := clampf((t - hit + 0.9) / 0.85, 0.0, 1.0)
-	var half := lerpf(0.85, R * 1.05, k * (1.35 - 0.35 * k))
-	var soft := lerpf(0.30, 0.0, minf(1.0, k * 1.25))
-	var dark := lerpf(0.42, 0.86, k)
-	var beat := 0.07 * sin(t * 4.2) * (1.0 - k)
-	# THE DUST, going round: it fills all she will break, thin in the middle, a wall of it at the rim
-	var blow_ := Signs.eased(0.05, 0.75, k)
-	for i in 330:
-		var h := GP.hash(i, 1, 341)
-		var h2 := GP.hash(i, 2, 341)
-		var r := R * (0.22 + 0.80 * sqrt(h)) * lerpf(0.75, 1.0, k)
-		if h2 > 0.25 + 0.9 * blow_:
+	var half := lerpf(1.15, R * 1.06, k * (1.6 - 0.6 * k))
+	var soft := lerpf(0.22, 0.0, minf(1.0, k * 1.5))
+	var dark := lerpf(0.46, 0.86, k)
+	# (down and up again, at a fifth and at half of the way; then held wide)
+	var beat := 0.0
+	for b in BEATS:
+		var u: float = (k - float(b)) / 0.20
+		if u > -0.5 and u < 0.5:
+			beat = maxf(beat, pow(cos(u * PI), 2.0))
+	# THE DUST each beat blows out: in tongues, one far, the next short, bare rock between; long torn streaks that lie the way they fly
+	for w in BEATS.size():
+		var since: float = (k - float(BEATS[w])) * (hit - STILL * 0.5 - SHADE_AT)
+		if since < 0.0 or since > 1.15:
 			continue
-		# (in gusts, not in a round: three or four tongues of it, one far out, the next hardly, bare rock between)
-		var gust := int(GP.hash(i, 3, 341) * 5.0)
-		var a := (gust + pow(GP.hash(i, 7, 341), 1.7) * 0.86) * TAU / 5.0 + 0.7 * GP.hash(gust, 8, 341) + t * (1.7 + 2.6 * k)
-		r *= 0.84 + 0.30 * GP.hash(gust, 9, 341) + 0.10 * sin(a * 3.0 + t * 4.0)
-		var long := (0.03 + 0.13 * pow(GP.hash(i, 4, 341), 2.0)) * (0.7 + 0.8 * k)
-		var wide := (1.5 + 7.0 * pow(GP.hash(i, 5, 341), 3.0)) * (0.6 + 0.6 * blow_)
-		var up := (2.0 + 13.0 * GP.hash(i, 6, 341) * near) * absf(sin(t * 5.0 + i))
-		var o: Array = []
-		for q in 4:
-			o.append(_floor(at, Vector2.from_angle(a - long * q) * r * (1.0 - 0.035 * q)) - Vector2(0, up * (1.0 - 0.2 * q)))
-		# (torn: thick before, a rag behind)
-		var way: Vector2 = (o[0] - o[3]).normalized().orthogonal() * wide * 0.5
-		var c := Color([ROCK[3], PALE[1], PALE[2], ROCK[2]][i % 4], 0.5 + 0.45 * blow_)
-		for tri in [[o[0], o[1] + way, o[1] - way], [o[1] + way, o[1] - way, o[2] + way * 0.4], [o[1] - way * 0.6, o[2] + way * 0.3, o[3]]]:
-			P.draw_primitive(PackedVector2Array(tri), PackedColorArray([c, c, c]), PackedVector2Array())
+		var out := 1.0 - pow(1.0 - since / 1.15, 2.6)
+		for i in 150:
+			var one := i + 200 * w
+			var tongue := int(GP.hash(one, 3, 341) * 11.0)
+			var a := (tongue + 0.5 + 0.62 * (GP.hash(one, 7, 341) - 0.5)) * TAU / 11.0 + 0.5 * (GP.hash(tongue, 8, 341 + w) - 0.5)
+			var goes := (0.45 + 0.75 * GP.hash(tongue, 9, 341 + w)) * (0.55 + 0.45 * GP.hash(one, 1, 341))
+			var r := half * 0.35 + (R * 1.18 - half * 0.35) * out * goes
+			var long := (0.18 + 0.75 * GP.hash(one, 4, 341)) * (1.0 - out) + 0.10
+			var wide := (2.0 + 8.0 * pow(GP.hash(one, 5, 341), 2.0)) * (0.7 + 0.6 * out)
+			var up := (3.0 + 15.0 * GP.hash(one, 6, 341)) * sin(PI * minf(1.0, out * 0.9 + 0.05))
+			var d := Vector2.from_angle(a)
+			var o0: Vector2 = _floor(at, d * r) - Vector2(0, up)
+			var o1: Vector2 = _floor(at, d * maxf(0.2, r - long * 0.45)) - Vector2(0, up * 0.8)
+			var o2: Vector2 = _floor(at, d * maxf(0.1, r - long)) - Vector2(0, up * 0.5)
+			var side := (o0 - o2).normalized().orthogonal() * wide * 0.5
+			var c := Color([ROCK[3], PALE[1], PALE[2], ROCK[2]][i % 4], (1.0 - pow(since / 1.15, 3.0)) * 0.9)
+			for tri in [[o0, o1 + side, o1 - side], [o1 + side, o1 - side, o2]]:
+				P.draw_primitive(PackedVector2Array(tri), PackedColorArray([c, c, c]), PackedVector2Array())
 	# HER SHADE
+	var of := func(n: int, side: float) -> Vector2:
+		var A: Array = BROAD[n]
+		var s: float = A[1]
+		# (the arm comes in and the hand sweeps back as they beat; the neck and the tail keep still)
+		return Vector2(float(A[0]) - beat * 0.42 * s * s, s * (1.0 - beat * 0.30 * s) * side) * half
 	var rings := 5 if soft > 0.02 else 1
 	for q in rings:
 		var u := float(q) / maxf(1.0, rings - 1.0)
@@ -832,20 +844,17 @@ static func _falling_wide(P, at: Vector2, aim: float, t: float, hit: float) -> v
 				var n: int = i if side > 0.0 else BROAD.size() - 1 - i
 				if side < 0.0 and (n == 0 or n == BROAD.size() - 1):
 					continue
-				var A: Array = BROAD[n]
-				var v := Vector2(float(A[0]) - beat * float(A[1]), float(A[1]) * (1.0 - absf(beat) * 0.6) * side) * half * grow
+				var v: Vector2 = of.call(n, side) * grow
 				pts.append(_floor(at, _from(aim, v.x, v.y)))
 		if Geometry2D.triangulate_polygon(pts).size() > 0:
 			P.draw_colored_polygon(pts, Color(DEEP, 1.0 - pow(1.0 - dark, 1.0 / rings)))
-	# (her fire, through the fingers of her wings, and off her crown)
+	# (her fire, through the fingers of her wings: a seam from each notch in toward the wing's bone, narrow at both its ends)
 	if near > 0.0:
 		for side in [1.0, -1.0]:
 			for i in SLITS:
-				# (a seam between two feathers, from the notch in toward the wing's bone: narrow at both its ends)
-				var A: Array = BROAD[i]
-				var out := Vector2(float(A[0]), float(A[1]) * side) * half
-				var in_ := out.lerp(Vector2(0.34, float(A[1]) * 0.62 * side) * half, 0.35 + 0.45 * near)
-				var w := (in_ - out).normalized().orthogonal() * (0.008 + 0.018 * near) * half
+				var out: Vector2 = of.call(i, side)
+				var in_ := out.lerp(Vector2(0.36, 0.52 * side) * half, 0.30 + 0.40 * near)
+				var w := (in_ - out).normalized().orthogonal() * (0.008 + 0.016 * near) * half
 				var mid := out.lerp(in_, 0.35)
 				var c := Signs.hot(near * 0.95 - 0.12 + 0.12 * sin(t * 30.0 + i))
 				var o := PackedVector2Array()

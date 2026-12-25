@@ -38,7 +38,7 @@ void fragment() {
 	if (way != 0.0) {
 		float ph = mod(s * (an - a0), TAU), back = way > 0.0 ? went - ph - 0.09 * r : 1.0;
 		// (its outer edge: thrown drops and tongues, never a line)
-		float edge = far - 0.95 * vn(vec2(an * 9.0, 3.0)) * (way > 0.0 ? 1.0 : 0.6) + 0.55 * vn(vec2(an * 31.0, floor(clock * 9.0))) + 0.25;
+		float edge = far - 0.95 * vn(vec2(an * 9.0, 3.0)) * (way > 0.0 ? 0.8 : 0.6) - 0.35 * vn(vec2(an * 2.6 + 8.0, 7.0)) + 0.55 * vn(vec2(an * 31.0, floor(clock * 9.0))) + 0.25;
 		if (back > 0.0 && r > near && r < edge) {
 			float fresh = way > 0.0 ? exp(-back * 0.7) : 0.5 + 0.5 * k;
 			// STONE BY STONE: this one stands under water, that one is only dark with it, one here and there is dry; the water lies in patches over many, and the joints are full.
@@ -51,19 +51,30 @@ void fragment() {
 			float shake = sin(clock * 47.0 + g.y * 50.0) * (way < 0.0 ? 1.0 + 3.0 * k : 2.0 * fresh);
 			vec2 q = p + vec2(shake, 0.0);
 			float line = floor(q.y / 4.0), dash = vn(vec2(q.x * 0.045 + line * 3.7 + (way > 0.0 ? 0.0 : clock * 1.5), line * 0.9 + g.y * 20.0));
-			if (lies > 0.42 && g.x > 0.03) {
-				col = mix(was * vec3(0.42, 0.64, 0.64), INK[2], lies > 0.56 ? 0.62 : 0.34);
-				if (dash > 0.70) { col = INK[3]; }
-				if (dash > 0.79 && mod(q.y, 4.0) < 2.1) { col = lies > 0.5 ? INK[4] : INK[3]; }
-				if (dash > 0.86 && mod(q.y, 4.0) < 2.1) { col = heat > 0.2 && g.y < 0.25 + 0.6 * heat ? hot(clamp(heat * 0.95 + 0.1 * (g.y - 0.5), 0.0, 1.0)) : INK[5]; }
+			// (whose light it gives back: the hall's lamps where the stone is lit, and his jars' about himself)
+			float jars = exp(-max(0.0, r - 1.6) * 0.55), lamps = smoothstep(0.02, 0.24, was.r - was.b), shine = max(0.75 * jars, lamps);
+			if (lies > 0.30) {
+				// A THIN FILM: the paving is seen through it, darker and bluer than it lay dry, every slab still its own
+				col = was * vec3(0.74, 0.78, 0.98) + vec3(0.006, 0.016, 0.034);
+				// (only where it stands deep is it green: a few hollows, their edges by the dot)
+				float deep = smoothstep(0.64, 0.76, 0.72 * vn(w * 1.15 + 21.0) + 0.28 * g.y);
+				if (deep > grain(at)) { col = mix(was * vec3(0.50, 0.66, 0.68), INK[2], 0.55); }
+				if (dash > 0.70) { col *= 1.30; }
+				// (the lamps and the jars stand in it, long and broken, as they do in the basins)
+				float pool = vn(vec2(q.x * 0.020 + 40.0, q.y * 0.011 + 3.0));
+				if (shine * pool > 0.30 && mod(q.y, 6.0) < 4.1 && vn(vec2(q.x * 0.07, line * 2.3 + clock * 1.3)) > 0.42) { col = mix(col, vec3(0.92, 0.58, 0.24), 0.42); }
+				float here = 0.92 - 0.17 * shine;
+				if (dash > here - 0.05 && mod(q.y, 4.0) < 2.1) { col = mix(col, vec3(0.86, 0.55, 0.27), 0.25 + 0.6 * shine); }
+				if (dash > here && mod(q.y, 4.0) < 2.1) { col = heat > 0.2 && g.y < 0.25 + 0.6 * heat ? hot(clamp(heat * 0.95 + 0.1 * (g.y - 0.5), 0.0, 1.0)) : mix(vec3(0.62, 0.62, 0.78), vec3(1.0, 0.85, 0.52), shine); }
 			} else if (done) {
-				col = was * vec3(0.55, 0.66, 0.72);
+				col = was * vec3(0.62, 0.66, 0.78);
 			}
 			if (g.x < 0.034) {
-				col = lies > 0.42 ? INK[1] : was * 0.45;
+				col *= 0.86;
 			}
-		} else if (back > -0.25 && r > near + 1.0 && r < far + 1.1 && h1(floor(p / 4.0) + floor(clock * 14.0)) < 0.035) {
-			col = INK[4]; done = true;
+		} else if (back > -0.25 && r > near + 1.0 && r < far + 1.1 && h1(floor(p / 4.0) + floor(clock * 14.0)) < 0.045) {
+			// (drops, thrown out over its edge: dark, some with a light on them)
+			col = h1(floor(p / 4.0) + 9.0) < 0.35 ? vec3(0.93, 0.74, 0.46) : was * vec3(0.52, 0.56, 0.72); done = true;
 		}
 	}
 	if (lane_half > 0.0 && heat > 0.0) {
