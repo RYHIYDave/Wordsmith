@@ -41,7 +41,7 @@ Sheets with a number are held all the time; the named packs are taken in, one si
 
 | what she throws | one sheet, held once it is shown | lists |
 |---|---|---|
-| `cleric_anew_fx` | 1.13 MB | `ward` 5 a side, `splinters` 7 a side, `shove` 5 a side |
+| `cleric_anew_fx` | 1.19 MB | `ward` 5 a side, `splinters` 7 a side, `shove` 5 a side |
 | `cleric_anew_fx_fire` | 1.73 MB | `crater` 12, `wall_in` 2 a side, `wall` 5 a side, `wall_out` 3 a side, `ember` 12 |
 | `cleric_anew_fx_frost` | 1.26 MB | `row0` 8 a side, `row1` 8 a side, `crater` 12 |
 | `cleric_anew_fx_storm` | 0.40 MB | `leg` 12, `crater` 12 |
@@ -52,6 +52,8 @@ Sheets with a number are held all the time; the named packs are taken in, one si
 - HER HEAD is one of the page's eight in every upright picture (`heldHead` in `src/art/heroes6/cleric_anew.ts`; `page_heads.json` beside the page's pictures;
   `tools/heroes6_cleric_heads.ts` compares, dot for dot).
 - JUDGEMENT'S BROKEN FLOOR is the floor's own stone, the attack kit's (`attack_pile.gd broken`), not a picture of hers.
+- THE FIRE ALONG HER CHAIN after Judgement is no picture: `godot/scripts/heroes/fire_line.gd` paints it in a shader, any way she aims, in her fire's two colours (cyan, or the fire word's).
+- THE WARD'S BURST (`splinters`) is `surge` and the pane's pieces, src/art/heroes6/cleric_fx.ts.
 - THE TRAIL of her ball is drawn by the game, dot by dot, from `lists.<name>.tip` (`cleric_look.gd _torn`).
 
 ## Made again with

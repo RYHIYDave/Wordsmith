@@ -9,7 +9,7 @@ import { crc32, deflateSync } from 'node:zlib';
 import { Px } from '../src/engine/px';
 import { COALS, ELEMENTS, PANE7, SIDES, cracks, paneAt } from '../src/art/heroes6/cleric_anew';
 import type { Drawn7 } from '../src/art/anew_solid';
-import { SMOKE, ember, flung, iceRow, judgement, leg, splinters, wall } from '../src/art/heroes6/cleric_fx';
+import { SMOKE, ember, flung, iceRow, judgement, leg, splinters, surge, wall } from '../src/art/heroes6/cleric_fx';
 import { FR, MOVES, poseOf } from '../src/art/heroes6/cleric_moves';
 import { stage } from '../src/art/skin';
 import type { Stage } from '../src/art/skin';
@@ -49,7 +49,7 @@ const LISTS: Record<string, { pics: Pic[][]; fps: number; loop?: number; times?:
   // the ward is in her pictures; here is what its blows leave in it: one, two ... five of them, laid over it
   ward: { fps: 0, pics: cyan(() => eight(5, (p, st, i) => cracks(bare(p, st), st, paneAt(HELD), i + 1, W, H))) },
   // it let go: the sheet of light, and after it the great pieces of the pane
-  splinters: { fps: 20, pics: cyan(() => eight(7, (p, st, i) => { flung(p, st, GOES, 0.02 + i / 20, 5); splinters(p, st, GOES, 0.02 + i / 20, 5); })) },
+  splinters: { fps: 20, pics: cyan(() => eight(7, (p, st, i) => { surge(p, st, GOES, 0.02 + i / 20, 5); splinters(p, st, GOES, 0.02 + i / 20, 5); })) },
   // the shove (tap two): the sheet of light that leaves the shield
   shove: { fps: 30, pics: cyan(() => eight(5, (p, st, i) => flung(p, st, SHOVE, 0.02 + i / 30))) },
   crater: { fps: 30, times: CRATER, pics: [CRATER.map((a) => pic((p) => judgement(new Px(W, H), p, on('front'), [0, 0, 0], a, 'light', 'down', 'light', false)))] },

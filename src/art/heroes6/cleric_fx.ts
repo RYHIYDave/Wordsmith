@@ -223,6 +223,44 @@ export function flung(o: Px, st: Stage, p: Pose, a: number, hits = 0): void {
   for (const r of rows) { const m: [number, number] = [(r.a[0] * 2 + r.b[0]) / 3, (r.a[1] * 2 + r.b[1]) / 3]; line(o, r.b, m, C[clamp(Math.round(r.t - 2), 3, 6)]); }
   for (const r of rows) { const m: [number, number] = [(r.a[0] * 2 + r.b[0]) / 3, (r.a[1] * 2 + r.b[1]) / 3]; line(o, m, r.a, C[clamp(Math.round(r.t), 3, 6)]); }
 }
+/** THE WARD'S BURST, `a` seconds after it is let go: a wave of light with weight. Its front is the ward's own shape, bent forward in its middle, and of it only the LEADING EDGE is drawn: thin,
+ * bright, now broad now fine; behind the edge long streaks along its way, thinning out, and between them the room is seen. As high as `flung` and as far. */
+export function surge(o: Px, st: Stage, p: Pose, a: number, hits: number): void {
+  const life = 0.36 + 0.012 * hits;
+  if (a < 0 || a > life) return;
+  const F = paneAt({ ...p, pane: { ...p.pane, s: 1 } }), C = PANE7, k = a / life, far = (100 + 12 * hits) * (1 - (1 - k) ** 2) + 11, wide = 1 + 0.35 * k, bow = 13 + 21 * k, W = o.w, H = o.h;
+  const half = (v: number): number => (v < 0.4 ? 0.2 + 1.65 * v : v < 0.78 ? 0.86 + 0.37 * (v - 0.4) : 1 - 0.5 * (v - 0.78));
+  const place = (u: number, v: number, back = 0): [number, number] => {
+    const r = Math.min(1.3, (u / Math.max(0.2, half(v))) ** 2 * 0.55 + ((v - 0.52) / 0.5) ** 2 * (v < 0.52 ? 0.42 : 0.75)), x = far - bow * r + (7 + 9 * k) * (patch(u * 24 + 60, v * 60 + 40, 11, 8, 231) - 0.5) + 5 * (patch(u * 24 + 60, v * 60 + 40, 4, 3, 236) - 0.5);
+    const q = st.at(F.at(u * wide * 1.04, 0.01 + v * (1.05 + 0.13 * k), Math.max(1, x - back))); return [q[0], q[1]];
+  };
+  const f0 = st.at(F.at(0, 0.5, 0)), f1 = st.at(F.at(0, 0.5, 40)), fl = Math.hypot(f1[0] - f0[0], f1[1] - f0[1]) || 1, d: [number, number] = [(f1[0] - f0[0]) / fl, (f1[1] - f0[1]) / fl];
+  // (where its front covers the picture)
+  const on = new Uint8Array(W * H), N = 60, M = 110;
+  for (let j = 0; j <= M; j++) for (let i = -N; i <= N; i++) { const v = j / M, u = (i / N) * half(v), [x, y] = place(u, v); for (let e = 0; e < 2; e++) for (let g = 0; g < 2; g++) { const X = Math.round(x) + e, Y = Math.round(y) + g; if (X >= 0 && Y >= 0 && X < W && Y < H) on[Y * W + X] = 1; } }
+  const seen = (x: number, y: number): boolean => { const X = Math.round(x), Y = Math.round(y); return X >= 0 && Y >= 0 && X < W && Y < H && on[Y * W + X] === 1; };
+  // the streaks: torn out of the back of the crest, broad there and run out to nothing, in bunches with room between them; the longest behind its middle
+  const S = 30;
+  for (let n = 0; n < S; n++) {
+    if (h2(n, 1, 232) < 0.7 * k) continue;
+    const knot = Math.floor(n / 3), v = clamp(0.08 + 0.84 * ((knot + 0.15 + 0.7 * h2(knot, 2, 232)) / (S / 3)) + 0.07 * (h2(n, 7, 232) - 0.5), 0.04, 0.97), u = (h2(knot, 3, 232) * 1.5 - 0.75 + 0.3 * (h2(n, 8, 232) - 0.5)) * half(v);
+    const long = (8 + 74 * h2(n, 5, 232) ** 2 * (1 - 1.2 * Math.abs(v - 0.5))) * (0.5 + 0.8 * Math.min(1, k * 1.8)) * (k > 0.6 ? 1.6 - k : 1), w = (1 + 5 * h2(n, 6, 232) ** 1.5) * (1 - 0.55 * k);
+    const A = place(u, v, 1), M = place(u, v, long * 0.45), B = place(u, v, long), nx = -d[1], ny = d[0];
+    poly(o, [[A[0] + nx * w * 0.5, A[1] + ny * w * 0.5], [M[0] + nx * w * 0.3, M[1] + ny * w * 0.3], B, [M[0] - nx * w * 0.3, M[1] - ny * w * 0.3], [A[0] - nx * w * 0.5, A[1] - ny * w * 0.5]], C[4]);
+    line(o, B, M, C[3]); if (w > 2.4 && k < 0.6) line(o, M, A, C[5]);
+  }
+  // the edge: heavy in its middle, fine toward its ends, its back torn
+  const mid = place(0, 0.5), top = place(0, 1), low = place(0, 0.02), tallest = Math.max(20, Math.hypot(top[0] - low[0], top[1] - low[1]) / 2);
+  for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
+    if (!on[Y * W + X]) continue;
+    const across = X * d[1] - Y * d[0], q = patch(across + 300, 40, 9, 9, 233) * 0.65 + patch(across + 300, 40, 3.5, 9, 234) * 0.35, from = Math.hypot(X - mid[0], Y - mid[1]) / tallest, body = clamp(1.15 - from * 1.15), thick = 1 + (2.5 + 21 * body * (0.25 + 1.5 * q * q)) * (1 - 0.78 * k);
+    let t = 0; while (t < 22 && seen(X + d[0] * (t + 1), Y + d[1] * (t + 1))) t++;
+    if (t > thick) continue;
+    // (late, it breaks up)
+    if (k > 0.45 && patch(across + 300, 77, 6, 9, 235) < (k - 0.45) * 1.25) continue;
+    put(o, X, Y, C[t < 1 + 2 * body ? (k < 0.75 ? 6 : 5) : t < thick * 0.62 ? 5 : 4]);
+  }
+}
 /** THE WARD LET GO: the pane itself broken into great pieces that fly out before her, turning, after the light. */
 export function splinters(o: Px, st: Stage, p: Pose, a: number, hits: number): void {
   if (a < 0 || a > 0.5) return;
@@ -232,7 +270,8 @@ export function splinters(o: Px, st: Stage, p: Pose, a: number, hits: number): v
   for (let i = 0; i < NU; i++) for (let j = 0; j < NV; j++) for (const half of [0, 1]) {
     const q = half ? [at(i, j), at(i + 1, j + 1), at(i, j + 1)] : [at(i, j), at(i + 1, j), at(i + 1, j + 1)], r = (k: number): number => h2(i * 9 + j * 2 + half, k, 223), life = 0.3 + 0.2 * r(1), k = a / life;
     if (k > 1) continue;
-    const go = (170 + 170 * r(2) + 14 * hits) * a * (1 - 0.7 * a), c: [number, number] = [(q[0][0] + q[1][0] + q[2][0]) / 3, (q[0][1] + q[1][1] + q[2][1]) / 3], s = 1 - 0.55 * k * k, turn = a * 16 * (r(3) - 0.5), wide = 1 + go * 0.006;
+    // (one in five is thrown out before the light)
+    const go = (170 + 170 * r(2) + 14 * hits) * a * (1 - 0.7 * a) + (r(9) < 0.22 ? (120 + 330 * r(10)) * a * (1 - 1.1 * a) : 0), c: [number, number] = [(q[0][0] + q[1][0] + q[2][0]) / 3, (q[0][1] + q[1][1] + q[2][1]) / 3], s = 1 - 0.55 * k * k, turn = a * 16 * (r(3) - 0.5), wide = 1 + go * 0.006;
     const P = q.map(([u, v]) => { const du = (u - c[0]) * F.half * s, dv = (v - c[1]) * F.tall * s, x = du * Math.cos(turn) - dv * Math.sin(turn), y = du * Math.sin(turn) + dv * Math.cos(turn); const w = F.at((c[0] * wide * F.half + x) / F.half, 0, go + x * 0.5 * Math.sin(turn * 2)); return [w[0], w[1], Math.max(1, F.at(0, c[1])[2] * (1 + 0.2 * k) + y + 26 * a * (r(4) - 0.2) - 120 * a * a)] as V3; });
     const S3 = P.map((w) => { const e = st.at(w); return [e[0], e[1]] as [number, number]; }), t = Math.floor(3 + 3 * r(5));
     list.push({ z: st.near(P[0]), draw: () => { poly(o, S3, C[Math.max(2, t - (k > 0.6 ? 1 : 0))], 0.9 - 0.35 * k); line(o, S3[0], S3[1], C[6]); line(o, S3[1], S3[2], C[k < 0.5 ? 6 : 5]); line(o, S3[2], S3[0], C[4]); } });

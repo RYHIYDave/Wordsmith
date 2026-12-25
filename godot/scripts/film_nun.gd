@@ -1,7 +1,7 @@
 ## THE CLERIC, THE WARRIOR NUN, IN THE RUNNING GAME (`--only=nunfilm --shots=<dir>`, with --write-movie; tools/nun_film.sh makes it): 20 to 25 seconds, the picture bare (no buttons, no names,
 ## no map). She stands, seen from the front; three taps; the ward held under blows, those who strike it standing clear before it, and let go; Judgement charged and brought down among them; the
 ## roll; struck once. `--floor=floor13`; `--spot=x,y`; `--spots=<n>`: places to choose from; `--el=fire`: a word on her flail; `--arm=star`: another flail; `--kinds=a,b`; `--big=<kind>`;
-## `--short=1`: taps and Judgement alone. FILM <second> <what> is told on the log.
+## `--side=<degrees>`: whence they come; `--short=1`: taps and Judgement alone. FILM <second> <what> is told on the log.
 extends "res://scripts/film_twelve.gd"
 
 const NewFloor := preload("res://scripts/new_floor.gd")
@@ -109,6 +109,8 @@ func _told(s: String, f0: int) -> void:
 
 func run(main, hero, d: String) -> void:
 	await start(main, hero, d)
+	if M._arg("side") != "":
+		side = Vector2.from_angle(deg_to_rad(float(M._arg("side"))))
 	if M._arg("town") == "1":
 		await _town(d)
 		return

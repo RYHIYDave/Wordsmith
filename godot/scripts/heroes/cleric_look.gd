@@ -11,6 +11,10 @@ var _inks := {}
 var _files := {}
 var _rows: Array = []
 var _embers: Array = []
+## the fire along her chain after Judgement (fire_line.gd), and its colours: her coals', src/art/heroes6/cleric_anew.ts COALS
+const FireLine := preload("res://scripts/heroes/fire_line.gd")
+const COALS := {"light": ["#0a2c50", "#0c5478", "#128aa8", "#22c4da", "#6cf0f0", "#c8fff8", "#ffffff"], "ember": ["#3c0c18", "#7c1c14", "#bc3a10", "#f06a14", "#ffa030", "#ffd868", "#fff8d0"]}
+var _line: Node2D
 ## (the ward let go, and the shield's shove: {t, at, side}, where she stood)
 var _splinters := {}
 var _shove := {}
@@ -35,6 +39,8 @@ func _ready() -> void:
 	super()
 	# (after her: the iron is where this picture has it, not where the last one had)
 	process_priority = 50
+	_line = FireLine.new()
+	add_child(_line)
 	_wisps = _Trail.new()
 	_wisps.z_index = 40
 	add_child(_wisps)
@@ -334,6 +340,7 @@ func stands_now(dt: float) -> void:
 	_rows = _rows.filter(func(q): return float(q["t"]) < 1.5)
 	for q in _embers:
 		q["t"] = float(q["t"]) + dt
+	_line.tick(dt)
 	_embers = _embers.filter(func(q): return float(q["t"]) < 1.3)
 
 const EL := {"fire": [Color("#fff0c0"), Color("#ff9a3c"), Color("#c83c1c")], "frost": [Color("#ffffff"), Color("#a8dcff"), Color("#4888d8")],
@@ -366,8 +373,8 @@ func told(e: Dictionary, fx) -> void:
 				# (from where her iron came down the fire runs along the floor to where the ground breaks)
 				var from: Vector2 = kit.h.world + (kit.h.face as Vector2) * 1.9
 				var to := Vector2(e["x"], e["y"])
-				for i in (int(from.distance_to(to) / 0.45) if kit.fire_of() in ["ember", "light"] else 0):
-					_embers.append({"at": from.move_toward(to, i * 0.45), "t": 0.1 * randf(), "off": randf()})
+				if _line != null and kit.fire_of() in ["ember", "light"]:
+					_line.light(at(from), at(to), COALS[kit.fire_of()], randi() % 997)
 				# (the floor's own stone breaks there, as under every hero's great blow)
 				if fx != null and fx.Kit.ON:
 					fx.kit.pile("stone").broken(to, float(e["r"]) * 0.9, true)
