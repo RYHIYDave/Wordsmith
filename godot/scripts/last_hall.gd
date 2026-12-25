@@ -155,6 +155,7 @@ void fragment() {
 ## front side and the hole it leaves; the light runs in the joints. `cell` is src/art/last_hall.ts floorSkin's own count of rings and stones.
 const MOVES := """
 const float OFFS[7] = float[7](15.5251, 3.5462, 11.3961, 12.5413, 13.8229, 12.7913, 15.1145);
+uniform int n_signs = 0;
 uniform int n_waves = 0;
 uniform vec4 waves[8];
 uniform int n_bowls = 0;
@@ -210,7 +211,7 @@ vec4 lift(vec2 f, vec4 c) {
 // (the light in the joints: how much, and of which word)
 vec2 shine(vec2 f) {
 	float k = 0.0, of = 0.0;
-	for (int i = 0; i < n_waves; i++) { float d = length(f - waves[i].xy), g = waves[i].z - d; if (g > -0.3 && g < 1.8) { float v = waves[i].w * (1.0 - g / 1.8) * 1.15; if (v > k) { k = v; of = 0.0; } } }
+	for (int i = 0; i < n_waves; i++) { float d = length(f - waves[i].xy), g = waves[i].z - d; if (g > -0.3 && g < 1.8) { float v = waves[i].w * (1.0 - g / 1.8) * (n_signs > 0 ? 0.40 : 1.15); if (v > k) { k = v; of = 0.0; } } }
 	for (int i = 0; i < n_bowls; i++) { float d = length(f - bowls[i].xy) / bowls[i].z; float v = bowls[i].w * (1.25 - d); if (d < 1.1 && v > k) { k = v; of = 0.0; } }
 	for (int i = 0; i < n_seams; i++) {
 		vec2 a = seams[i].xy, b = seams[i].zw - a;
@@ -228,7 +229,6 @@ vec3 glow_of(float of, float k) {
 // HIS SIGNS: where a blow will fall. The paving there darkens stone by stone, its joints burn in his word's colour, a stroke of his pink runs round it, all of the place and nothing more; the nearer the blow
 // the stronger, and in the last quarter it burns, gold round its rim.
 const int SIGNS = 48;
-uniform int n_signs = 0;
 uniform vec4 signs[SIGNS];
 uniform vec4 signs2[SIGNS];
 uniform float flat_ = 0.0;
@@ -263,7 +263,8 @@ vec3 written(vec3 c, vec2 f, vec2 s, vec4 here, float gap) {
 		if (e < 0.0 && signs2[i].y > k) { k = signs2[i].y; of = signs2[i].z; }
 		d = min(d, e);
 	}
-	if (rot_k.y > 0.0) { float e = rot_d(f); if (e < 0.0 && rot_k.y > k) { k = rot_k.y; of = 4.0; } d = min(d, e); }
+	bool rots = false;
+	if (rot_k.y > 0.0) { float e = rot_d(f); if (e < 0.0 && rot_k.y > k) { k = rot_k.y; of = 4.0; rots = true; } d = min(d, e); }
 	if (flat_ > 0.5) { bool on = d < 0.0; if (snow_k.y > 0.0 && dot(f, snow.zw) < snow_k.x) on = true; return on ? vec3(1.0, 0.0, 1.0) : vec3(0.0); }
 	if (snow_k.y > 0.0 && dot(f, snow.xy) > snow_k.z) {
 		float e = dot(f, snow.zw) - snow_k.x;
@@ -277,6 +278,7 @@ vec3 written(vec3 c, vec2 f, vec2 s, vec4 here, float gap) {
 		float l = dot(c, vec3(0.3, 0.55, 0.15));
 		vec3 deep = glow_of(of, 0.0);
 		vec3 on = l > 0.30 ? c * 0.56 + deep * 0.10 : c * 1.35 + deep * 0.22;
+		if (rots) { took = 1.0; on = mix(c * 0.52, vec3(0.86, 0.20, 0.42), 0.36 + 0.10 * sin(t * 9.0)); }
 		c = mix(c, on, (0.35 + 0.65 * clear_) * took);
 		// (it burns up from below: patches of light that run together)
 		float g = n2(s / vec2(17.0, 8.0) + vec2(t * 1.1, -t * 0.7)) * 0.6 + n2(s / vec2(6.0, 3.0) + vec2(-t * 1.9, t)) * 0.4;
@@ -404,6 +406,7 @@ void fragment() {
 		float k = since < 0.0 ? 0.0 : floor(exp(-since * 9.0) * bolt_k * 4.0 + 0.4) / 4.0;
 		c = mix(c, ink(stuff, tone + (top ? 0.8 : 2.4) * high + 0.3) * vec3(0.96, 0.98, 1.1), k);
 	}
+	if (flat_ > 0.5 && r < 8.02) c = written(vec3(0.0), f, s, here, 0.0);
 	COLOR = vec4(c, 1.0);
 }
 """

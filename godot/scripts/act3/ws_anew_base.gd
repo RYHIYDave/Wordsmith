@@ -77,7 +77,7 @@ void fragment() { if (off()) discard; vec2 q = (UV - 0.5) * 2.0; float sd2 = COL
 	vec3 c = t < 0.24 ? vec3(0.31, 0.36, 0.13) : t < 0.5 ? vec3(0.50, 0.57, 0.20) : t < 0.86 ? vec3(0.70, 0.77, 0.33) : vec3(0.88, 0.92, 0.56); float in_ = 1.0 - r * 2.6 + (body - 0.5); if (in_ > 0.12) c = mix(c, t < 0.5 ? vec3(0.55, 0.16, 0.36) : vec3(0.92, 0.42, 0.62), 0.75);
 	COLOR = vec4(c, k < 0.24 ? 0.34 : k < 0.45 ? 0.52 : 0.66); }""",
 	# WHAT A SICKNESS HAS TAKEN OF THE FLOOR: `when` it came to each place (seconds, a dot to a cell); a rag of pink where it is about to come, then a low heaving carpet of rot, thick at its front, then a dark film
-	"sick": """uniform sampler2D when : filter_nearest, repeat_disable; uniform vec3 grid = vec3(0.0); uniform float now = 0.0; uniform float lasts = 0.55; uniform float left = 1.0;""" + NOISE + """
+	"sick": """uniform sampler2D when : filter_nearest, repeat_disable; uniform vec3 grid = vec3(0.0); uniform float now = 0.0; uniform float lasts = 0.55; uniform float left = 1.0; uniform float flat_ = 0.0;""" + NOISE + """
 const float OFFS[7] = float[7](15.5251, 3.5462, 11.3961, 12.5413, 13.8229, 12.7913, 15.1145);
 // (the flag a place lies on: its middle, how far to its edge, its number: last_hall.gd cell)
 vec4 cell(vec2 f) { float r = length(f); if (r < 0.85) return vec4(0.0, 0.0, 0.85 - r, 3.0); float r0 = 0.85, w = 0.7, n_ = 8.0, off_ = 0.0, k = -2.0; if (r >= 2.3) { k = min(6.0, floor((r - 2.3) / 0.9)); r0 = 2.3 + k * 0.9; w = k > 5.5 ? 0.42 : 0.9; n_ = 16.0 + 5.0 * k; off_ = OFFS[int(k)]; } else if (r >= 1.55) { r0 = 1.55; w = 0.75; n_ = 12.0; k = -1.0; }
@@ -87,9 +87,10 @@ float age(vec4 c) { return now - texture(when, (c.xy - grid.xy) / grid.z).r; }
 float swell(float u, float d) { return u < 0.0 || u > lasts + 0.25 ? 0.0 : 5.0 * smoothstep(0.0, 0.12, u) * (1.0 - smoothstep(lasts, lasts + 0.25, u)) * (0.45 + 0.55 * smoothstep(0.0, 0.26, d)); }
 void fragment() { vec2 a0 = floor(at); vec2 f = floor_at(); if (off()) discard; vec4 c = cell(f); float u = age(c); float front = 0.0;
 	for (int i = 11; i >= 0; i--) { vec2 b = a0 + vec2(0.0, float(i)); vec2 g = vec2(b.x / 32.0 + (b.y - 384.0) / 16.0, (b.y - 384.0) / 16.0 - b.x / 32.0) * 0.5; if (length(g) > 8.05) continue; vec4 cc = cell(g); float uu = age(cc); float z = swell(uu, cc.z); if (z < float(i) - 0.5) continue; f = g; c = cc; u = uu; front = i > 0 || z < 1.0 ? (z - float(i) < 1.0 ? 0.0 : 0.0) : 1.0; if (i == 0 && z > 1.5 && cc.z < 0.16) front = 1.0; break; }
+	if (flat_ > 0.5 && !(u < 0.0 && u > -0.70)) discard;
 	if (u < -0.70 || u > lasts + 2.4) discard; float num = c.w; vec2 e = f - c.xy; float joint = c.z;
 	// (WHERE IT WILL BE in a moment: pink on the flag, stronger and stronger, its joints lit; in the last quarter it burns, gold in its joints)
-	if (u < 0.0) { float w = 1.0 + u / 0.70; bool hot = w > 0.75; if (joint < 0.05) COLOR = vec4(hot ? vec3(1.0, 0.90, 0.56) : vec3(1.0, 0.42, 0.60), (0.35 + 0.65 * w) * left); else COLOR = vec4(hot ? vec3(1.0, 0.50, 0.56) : vec3(0.92, 0.22, 0.46), (hot ? 0.80 : 0.16 + 0.60 * w) * left); }
+	if (u < 0.0) { float w = 1.0 + u / 0.70; bool hot = w > 0.75; if (joint < 0.05) COLOR = vec4(hot ? vec3(1.0, 0.90, 0.56) : vec3(1.0, 0.42, 0.60), (0.35 + 0.65 * w) * left); else COLOR = vec4(hot ? vec3(1.0, 0.50, 0.56) : vec3(0.92, 0.22, 0.46), (hot ? 0.80 : 0.16 + 0.60 * w) * left); if (flat_ > 0.5) COLOR = vec4(1.0, 0.0, 1.0, 1.0); }
 	else if (u < lasts + 0.12) { vec3 col; vec2 sc = vec2(e.x - e.y, e.x + e.y); float lit = 0.5 - 0.55 * sc.x - 0.75 * sc.y;
 		// (THE STONE ITSELF SHINES, lit from inside: acid green, brightest in its middle, its joints dark)
 		float glow = joint / 0.30 + 0.16 * (fract(num * 0.377) - 0.5) + 0.12 * sin(TIME * 6.0 + num * 2.1); col = glow > 0.86 ? vec3(0.89, 1.0, 0.44) : glow > 0.46 ? vec3(0.66, 0.96, 0.22) : vec3(0.43, 0.80, 0.14);
@@ -175,6 +176,12 @@ uniform sampler2D ink : filter_nearest, repeat_disable; uniform vec2 floor_foot 
 void fragment() { float g = texture(TEXTURE, UV).r; vec4 c = texelFetch(ink, ivec2(int(g * 255.0 + 0.5), 0), 0); if (g < 0.002) discard; vec2 e = at - floor_foot; float w = COLOR.r / max(g, 0.003) > 0.5 ? 1.0 : -1.0; float u = COLOR.g / max(g, 0.003);
 	float stay = 0.42 * clamp(0.5 - w * e.x / 190.0, 0.0, 1.0) + 0.26 * clamp(1.0 + e.y / 120.0, 0.0, 1.0) + 0.32 * n(at / vec2(13.0, 8.0)) + 0.06 * h(at / 2.0); if (stay < u) discard; float edge = stay - u;
 	COLOR = vec4(edge < 0.05 && u > 0.01 ? c.rgb * 0.62 + 0.26 : c.rgb, 1.0); }""",
+	# BLIGHT'S DEAD WOOD (tools/ws_dead_wood.py): a tree that stands before the hero, or before him, opens round the one it would hide
+	"wood": NOISE + """
+uniform sampler2D ink : filter_nearest, repeat_disable; uniform vec2 hero = vec2(-9999.0); uniform vec2 him = vec2(-9999.0);
+void fragment() { float g = texture(TEXTURE, UV).r; if (g < 0.002) discard; vec4 c = texelFetch(ink, ivec2(int(g * 255.0 + 0.5), 0), 0); float a = c.a * COLOR.a;
+	for (int i = 0; i < 2; i++) { vec2 w = i == 0 ? hero : him; if (base_y < w.y + 2.0) continue; float d = length((at - w + vec2(0.0, 27.0)) / vec2(27.0, 42.0)) + 0.18 * (n(at / vec2(5.0, 4.0)) - 0.5); a *= d < 1.0 ? 0.16 : d < 1.22 ? 0.5 : 1.0; }
+	COLOR = vec4(c.rgb * COLOR.rgb / max(g, 0.003), a); }""",
 	# a picture of his things: one byte a dot, its place in their list of colours
 	"ink": "uniform sampler2D ink : filter_nearest, repeat_disable; void fragment() { float g = texture(TEXTURE, UV).r; vec4 c = texelFetch(ink, ivec2(int(g * 255.0 + 0.5), 0), 0); COLOR = vec4(c.rgb * COLOR.rgb / max(g, 0.003), c.a * COLOR.a); }",
 }
@@ -208,6 +215,8 @@ static func mat(name: String) -> ShaderMaterial:
 				m.set_shader_parameter("lo", Color(q[1]))
 				m.set_shader_parameter("mid", Color(q[2]))
 				m.set_shader_parameter("hi", Color(q[3]))
+		if base == "wood":
+			m.set_shader_parameter("ink", load("res://assets/act3/ws_wood_ink.png"))
 		if base in ["ink", "ash", "cloud"]:
 			m.set_shader_parameter("ink", load("res://assets/act3/ws_look_ink.png"))
 		match name:
@@ -238,6 +247,18 @@ static func pic(name: String, i := 0) -> Array:
 	tex()
 	var L: Array = _pics[name]
 	return L[clampi(i, 0, L.size() - 1)]
+
+
+## Blight's trees: their sheet, and where in it each is.
+static var _wood: Texture2D = null
+static var _woods := {}
+
+
+static func wood() -> Texture2D:
+	if _wood == null:
+		_wood = load("res://assets/act3/ws_wood.png")
+		_woods = JSON.parse_string(FileAccess.get_file_as_string("res://assets/act3/ws_wood.json"))
+	return _wood
 
 
 static func pic_list(name: String) -> Array:

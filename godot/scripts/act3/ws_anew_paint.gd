@@ -371,15 +371,19 @@ static func rot_map() -> ImageTexture:
 		b.resize((n / 2) * (h / 2))
 		for j in h / 2:
 			for i in n / 2:
-				var d := float(L[j * 2 * n + i * 2])
-				b[j * (n / 2) + i] = 255 if d < 0.0 else mini(252, int(d / far * 252.0))
+				var d := 999.0 * far
+				for z in 4:
+					var e := float(L[(j * 2 + z / 2) * n + i * 2 + z % 2])
+					if e >= 0.0:
+						d = minf(d, e)
+				b[j * (n / 2) + i] = 255 if d > far else mini(252, int(d / far * 252.0))
 		_rot_map = ImageTexture.create_from_image(Image.create_from_data(n / 2, h / 2, false, Image.FORMAT_L8, b))
 	return _rot_map
 
 
 static func _rot_box() -> Vector4:
 	var F: Dictionary = WS.A("BLIGHT_FIELD")
-	return Vector4(float(F["x0"]), float(F["y0"]), float(F["w"]), float(F["h"])) / WS.tile()
+	return Vector4(float(F["x0"]) - 0.5, float(F["y0"]) - 0.5, float(F["w"]), float(F["h"])) / WS.tile()
 
 
 static func _meld_ground(P, g, p: Dictionary, name: String, t: float, o: Vector2) -> void:
@@ -411,7 +415,7 @@ static func _meld_ground(P, g, p: Dictionary, name: String, t: float, o: Vector2
 				var u := t - float(v["t"])
 				var begun: float = float(AR.ERUPT["again"]) if float(v["k"]) >= 30.0 else 0.0
 				if u < 0.0:
-					AF.round_(Vector2(v["x"], v["y"]), float(WS.TU2("eruption")["reach"]), (t - begun) / maxf(0.1, float(v["t"]) - begun), "fire")
+					AF.round_(Vector2(v["x"], v["y"]), float(WS.TU2("eruption")["reach"]), 0.25 + 0.75 * (t - begun) / maxf(0.1, float(v["t"]) - begun), "fire")
 				AF.bowl(Vector2(v["x"], v["y"]), 0.85, u, 1.0)
 				# (molten in its joints till it is cold)
 				if u > 0.0:
@@ -536,7 +540,7 @@ static func _meld_ground(P, g, p: Dictionary, name: String, t: float, o: Vector2
 				for d in cuts[i][1]:
 					if float(d) <= k * float(WS.A("BLIGHT_FIELD")["far"]):
 						come += 1
-				g.fissure(cuts[i][0], 11.0, K.ROT, 0.85 * end, float(come) / maxf(1.0, cuts[i][1].size()), end, i)
+				g.fissure(cuts[i][0], 6.0 if AF.own() and t < float(B["heave"]) else 11.0, K.ROT, 0.85 * end, float(come) / maxf(1.0, cuts[i][1].size()), end, i)
 			for tr in spots:
 				var u := t - float(tr["t"])
 				if u > 0.0 and u < 0.3 and not AF.own():
@@ -564,6 +568,8 @@ static func _meld_ground(P, g, p: Dictionary, name: String, t: float, o: Vector2
 			if t < float(FB["gale"][0]):
 				_calm(w, lerpf(0.92, 1.0, t / float(FB["gale"][0])))
 			elif t < float(FB["gale"][1]):
+				# (dark stones, ice in their joints, under the driven snow; the calm is bare paving within its gold edge)
+				AF.about(w, float(WS.TU2("frostbite")["eye"]), 24.0, 0.6 * c01((float(FB["gale"][1]) - t) / 0.4), "frost")
 				AF.safe(w, float(WS.TU2("frostbite")["eye"]), 1.0)
 		"fumes":
 			for s in spots:
@@ -1254,9 +1260,10 @@ static func _meld_stand(P, S, p: Dictionary, name: String, t: float, o: Vector2,
 			var B: Dictionary = WS.A("BLIGHT")
 			var k := c01(t / float(B["spread"][1]))
 			var at := WS.own(w.x, w.y, f.x, f.y, float(WS.A("BLIGHT_AT")[0]), 0.0)
-			S.soak(K.at(at), 330.0 * maxf(0.12, k), ROTTEN, 0.8 * end)
-			S.light(K.at(at), 330.0 * maxf(0.2, k), "poison", 0.55 * end)
-			var life := float(WS.D()["fig"]["TREE_LIFE"]) if WS.D()["fig"].has("TREE_LIFE") else 3.0
+			# (nothing green beside the rot itself while it warns; the stain comes with the trees)
+			var up_ := c01((t - float(B["heave"])) / 0.3) if AF.own() else 1.0
+			S.soak(K.at(at), 330.0 * maxf(0.12, k), ROTTEN, 0.8 * end * up_)
+			S.light(K.at(at), 330.0 * maxf(0.2, k), "poison", 0.55 * end * up_)
 			var n := 0
 			for tr in spots:
 				n += 1
@@ -1267,11 +1274,17 @@ static func _meld_stand(P, S, p: Dictionary, name: String, t: float, o: Vector2,
 				var q := K.at(Vector2(tr["x"], tr["y"]))
 				if not AF.inside(q, 7.8):
 					continue
-				var small := 0.78 if n % 2 == 0 else 1.0
-				var up := (minf(1.0, u / 0.16) + 0.0) * c01((dur - 0.2 - t) / 0.7)
-				S.thing("tree%d" % (int(tr["k"]) % 4), n / 2 % 2, q, q.y, 0.38 if _before(S, q) else 1.0, up, small * (1.35 + 0.16 * c01(1.0 - absf(u - 0.16) / 0.12)) * (0.62 if _before(S, q) else 1.0))
+				# (ALL OF THEM, as tall as he picked them: they punch up in a wave out from the rune, stand, go grey and lose their limbs, and sink back into the rot)
+				var dies := t - WOOD_DIES - 0.45 * _h(n, 5.0)
+				var up := minf(1.0, u / 0.16) * (1.0 - smoothstep(0.45, 1.25, dies))
+				var big := (0.86 + 0.16 * _h(n, 9.0)) * (1.0 + 0.10 * c01(1.0 - absf(u - 0.17) / 0.10))
+				S.dim(q + Vector2(16, 5), 34.0, 0.5 * up)
+				S.tree("tree" if dies < 0.0 else "gone", (int(tr["k"]) * 3 + n) % 8, q, up, big)
 				S.light(q, 60.0, "poison", 0.5 * up)
-			void_(life)
+			var wood: ShaderMaterial = K.mat("wood")
+			if S.P.hero != null and is_instance_valid(S.P.hero):
+				wood.set_shader_parameter("hero", K.at(S.P.hero.world))
+			wood.set_shader_parameter("him", K.at(p["src"].world) if p.get("src") != null and is_instance_valid(p["src"]) else Vector2(-9999, -9999))
 		"fumes":
 			for s in spots:
 				var q := K.at(Vector2(s["x"], s["y"]))
@@ -1413,6 +1426,11 @@ static func _sky_y(P) -> float:
 	return y
 
 
+## When Blight's trees begin to die (seconds from the slam): they have stood two seconds.
+const WOOD_DIES := 3.7
+const WOOD_GREY := [Color("#383742"), Color("#504f58"), Color("#88878a")]
+
+
 ## Out of which place of the storm a stroke comes that falls on `q`.
 static func _belly(P, q: Vector2) -> Vector2:
 	return Vector2(clampf(q.x * 0.86 + 26.0, -300.0, 300.0), _sky_y(P) - 32.0)
@@ -1474,7 +1492,7 @@ static func _steam(P, S, o: Vector2, w: Vector2, f: Vector2, t: float, a: float)
 			ways.append([(K.at(w + d) - o).normalized(), Color(1.28, 0.80, 0.42) if kind == "fire" else Color(0.62, 0.90, 1.22), 0.45 + 0.55 * float(B["on"])])
 	# (great heads and small, no two rows alike, leaning to one side; the lowest in their own shade; the front ones before him and his shade)
 	var i := 0
-	for row in [[13, 120.0, 0.0, 0.9], [11, 106.0, 20.0, 0.92], [9, 88.0, 44.0, 0.92], [7, 66.0, 66.0, 0.9], [4, 40.0, 84.0, 0.8]]:
+	for row in [[13, 128.0, 0.0, 0.95], [12, 126.0, 26.0, 1.0], [11, 124.0, 54.0, 1.0], [10, 118.0, 82.0, 1.0], [9, 106.0, 108.0, 1.0], [7, 84.0, 130.0, 0.96], [5, 54.0, 146.0, 0.9]]:
 		for j in int(row[0]):
 			i += 1
 			var g := TAU * (j + 0.8 * _h(i, 3.0)) / float(row[0]) + float(row[2])
@@ -1485,10 +1503,10 @@ static func _steam(P, S, o: Vector2, w: Vector2, f: Vector2, t: float, a: float)
 				continue
 			var up := (float(row[2]) + 22.0 * (_h(i, 7.0) - 0.4) * c01(float(row[2]) / 20.0)) * (0.3 + 0.7 * a) + 5.0 * sin(P._clock * 1.6 + i)
 			var great := _h(i, 8.0) < 0.3
-			var c := Color(0.74, 0.79, 0.88).lerp(Color(1.0, 1.0, 1.0), c01(up / 90.0 + 0.3 * _h(i, 5.0)))
+			var c := Color(0.74, 0.79, 0.88).lerp(Color(1.0, 1.0, 1.0), c01(up / 120.0 + 0.3 * _h(i, 5.0)))
 			# (each beam lights its own side of it, as deep as it goes)
 			for v in ways:
-				var near: float = c01(Vector2(e.x, e.y * 2.0).normalized().dot(v[0]) * 0.9 + 0.12) * float(v[2]) * c01(1.1 - up / 120.0) * (0.72 + 0.4 * _h(i, 9.0))
+				var near: float = c01(Vector2(e.x, e.y * 2.0).normalized().dot(v[0]) * 0.9 + 0.12) * float(v[2]) * c01(1.1 - up / 185.0) * (0.72 + 0.4 * _h(i, 9.0))
 				c = c.lerp(v[1], 0.95 * near)
 			var name := "puff%d" % (4 + i % 2 if great else i % 4)
 			S.thing(name, floori(P._clock * 3.2 + i * 1.3) % 4, foot + Vector2(0, -up), maxf(foot.y, o.y + 3.0) if e.y > -20.0 else foot.y, a * _veiled(S, foot, up, 36.0), 1.0, float(row[3]) * (0.8 + 0.35 * _h(i, 6.0)), 0, c)
@@ -1500,26 +1518,23 @@ static func _steam(P, S, o: Vector2, w: Vector2, f: Vector2, t: float, a: float)
 
 ## FROSTBITE: a gale out of him over the whole floor to its curb; round him the calm, a broken wall of whirling snow about it, clear paving within.
 static func _gale(P, S, o: Vector2, w: Vector2, mid: Vector2, R: float, E: float, on: float, ck: float) -> void:
-	S.soak(mid, R * 47.0, RIME, 0.4 * on)
+	if not AF.own():
+		S.soak(mid, R * 47.0, RIME, 0.4 * on)
 	var s = S.patch("driven", mid, Vector2(R * 46.0, R * 23.0), Color(1, 1, 1, on))
 	if s != null:
 		s.material.set_shader_parameter("him", w - Vector2(12, 12))
 		s.material.set_shader_parameter("eye", E + 0.05)
 	S.light(o, E * 44.0, "fire", 0.5 * on)
-	# (the wall: snow whirling round, knee high here, chest high there, torn open between)
-	for i in 34:
-		var g := TAU * (i + 0.6 * _h(i, 22.0)) / 34.0 + ck * 0.95
-		var r := E * 45.25 * (1.04 + 0.2 * _h(i, 23.0))
+	# (THE WREATH, as November's: a closed bank of whirling snow round the calm, just outside it, higher behind him than before; within it the paving is bare and dark)
+	for i in 30:
+		var g := TAU * (i + 0.35 * _h(i, 22.0)) / 30.0 + ck * 0.8
+		var r := E * 45.25 * (1.12 + 0.07 * _h(i, 23.0))
 		var q := o + Vector2(cos(g) * r, sin(g) * r * 0.5)
-		var part := _h(i, 21.0)
-		if part < 0.2 or not AF.inside(q, 7.9):
+		if not AF.inside(q, 7.9):
 			continue
-		var before := sin(g) > 0.2
-		if part < 0.62:
-			S.smoke(q + Vector2(0, -9.0 - 16.0 * _h(i, 25.0)), Vector2(46 + 20 * part, 15 + 10 * _h(i, 26.0)), SNOW, on, q.y)
-		else:
-			var z := 0.36 + 0.55 * _h(i, 24.0) * (0.45 if before else 1.0)
-			S.thing("puff%d" % (i % 4), floori(ck * 6.0 + i) % 4, q + Vector2(0, 4), q.y, on, 1.0, z, 0, Color(0.84, 0.94, 1.0))
+		var before := sin(g) > 0.15
+		var z := 0.50 + 0.26 * _h(i, 24.0) if not before else 0.30 + 0.14 * _h(i, 24.0)
+		S.thing("puff%d" % (i % 4), floori(ck * 6.0 + i) % 4, q + Vector2(0, 5), q.y, on, 1.0, z, 0, Color(0.93, 0.98, 1.0) if i % 3 else Color(0.80, 0.90, 1.0))
 	# (against the curb drifts of unequal height, here and there, the curb seen between)
 	for i in 26:
 		var tall := _h(i, 61.0)
@@ -1787,6 +1802,26 @@ static func air(P, c: CanvasItem, p: Dictionary) -> void:
 					g.line(e + Vector2(9, -58), e + Vector2(0, -4), 1.0, 3.0, Color(K.FROST[4], 0.9))
 				elif u >= 0.0 and u < 0.35:
 					g.chips(q, u / 0.35, 11, 52.0, 20.0, float(s["k"]), [K.FROST[1], K.FROST[2], K.FROST[3], K.FROST[4], K.FROST[4]])
+		"blight":
+			# (broken stone and splinters as each breaks out; and as its limbs come off)
+			var n := 0
+			for tr in p.get("lay", {}).get("spots", []):
+				n += 1
+				var q := K.at(Vector2(tr["x"], tr["y"]))
+				if not AF.inside(q, 7.8):
+					continue
+				var u := t - float(tr["t"])
+				if u > 0.0 and u < 0.7:
+					g.chips(q, u / 0.7, 9, 60.0, 54.0, float(tr["k"]))
+				var d := t - WOOD_DIES - 0.45 * _h(n, 5.0)
+				if d > 0.0 and d < 0.8:
+					for i in 9:
+						var x := (_h(i, n + 3.0) - 0.5) * 120.0
+						var from := -100.0 - 110.0 * _h(i, n + 4.0)
+						var y := minf(4.0 * _h(i, n + 6.0), from + 420.0 * d * d)
+						var at := q + Vector2(x + 20.0 * d, y)
+						var e := Vector2.from_angle(d * 9.0 * (_h(i, 7.0) - 0.5) + i * 2.0) * (5.0 + 9.0 * _h(i, n + 5.0))
+						g.line(at - e, at + e, 2.4, 1.2, Color(WOOD_GREY[i % 3], c01((0.8 - d) / 0.2)))
 		"thunder":
 			var wet := c01((t - 0.5) / 0.5) * c01((float(p["dur"]) - t) / 0.8)
 			for i in 90:
@@ -1843,6 +1878,22 @@ static func air(P, c: CanvasItem, p: Dictionary) -> void:
 				var u := t - float(s.get("done", 99.0))
 				if u > 0.0 and u < 0.9:
 					g.sparks(K.at(Vector2(s["x"], s["y"])) + Vector2(0, -20), u / 0.8, 34, 170.0, K.FIRE, float(s["k"]), 1.0)
+		"frostbite":
+			# (splinters of ice and drops of his pink venom hurled along with it, from the calm to the curb)
+			var on := c01(t / 0.5) * c01((float(WS.A("FROSTBITE")["gale"][1]) - t) / 0.4)
+			var w := Vector2(p["x"], p["y"])
+			for i in 84 if on > 0.0 else 0:
+				var u := fposmod(P._clock * (0.8 + 0.5 * _h(i, 31.0)) + _h(i, 32.0), 1.0)
+				var a := TAU * _h(i, 33.0)
+				var r := lerpf(2.3, 12.0, u)
+				var a1 := a + 0.05 * r
+				var q := w + Vector2.from_angle(a1) * r
+				if q.distance_to(Vector2(12, 12)) > 7.8:
+					continue
+				var at := K.at(q) + Vector2(0, -8.0 - 26.0 * _h(i, 34.0))
+				var d := (K.at(w + Vector2.from_angle(a1 + 0.06) * (r + 0.55)) - K.at(q)) * (0.7 + 0.5 * _h(i, 35.0))
+				g.line(at - d, at, 0.8, 3.2, Color(K.PINK[2] if i % 4 == 0 else K.FROST[3], 0.95 * on))
+				g.line(at - d * 0.3, at, 0.8, 1.6, Color(1, 1, 1, on))
 		"scald":
 			g.sparks(o + Vector2(0, -20), (t - float(WS.A("SCALD")["flash"])) / 0.6, 40, 170.0, K.FROST, 3.0)
 			for kind in ["fire", "frost"]:

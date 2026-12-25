@@ -82,7 +82,9 @@ static func shows(m, list: String, i: int) -> void:
 	var all := bones("stone_" + list)
 	var q: Array = all[mini(i, all.size() - 1)] if not all.is_empty() else [40, 0, 80]
 	var L := Scene.lamps(m, spun(Vector3(q[0], q[1], q[2]), m))
-	Scene.light(s.material, s.global_position, L)
+	# (where a blow lands on him: the side of him the hero stands on)
+	var to_hero: Vector2 = (m.mgr.hero.global_position - m.global_position).normalized() if m.mgr != null and m.mgr.hero != null and is_instance_valid(m.mgr.hero) else Vector2.DOWN
+	Scene.light(s.material, s.global_position, L, s.global_position + (Vector2(0, -40) + to_hero * Vector2(46, 26) if m.h2 != null and m.h2.in_saddle() else Vector2(0, -32) + to_hero * Vector2(12, 10)))
 	Scene.shaft(m, 0.07)
 	_shadow(s)
 	_pool(m, s, list, i)

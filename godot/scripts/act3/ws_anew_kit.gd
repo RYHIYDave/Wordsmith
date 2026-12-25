@@ -80,6 +80,24 @@ class Set:
 		s.modulate = Color(tint, a)
 		return s
 
+	## One of Blight's dead trees, `up` how much of it is out of the floor; `name` "tree" as it stands, "gone" withered.
+	func tree(name: String, i: int, o: Vector2, up: float, k := 1.0, tint := Color.WHITE) -> void:
+		if up <= 0.02:
+			return
+		var t := B.wood()
+		var q: Array = B._woods[name][i]
+		var s := _next(0)
+		s.texture = t
+		s.material = B.mat("wood")
+		s.region_enabled = true
+		var foot := float(q[5])
+		var shown: float = float(q[3]) if up >= 1.0 else foot * up
+		s.region_rect = Rect2(q[0], q[1], q[2], shown)
+		s.position = o.round()
+		s.scale = Vector2(k, k)
+		s.offset = Vector2(-float(q[4]), -foot + (0.0 if up >= 1.0 else foot - shown))
+		s.modulate = tint
+
 	## A puff of cloud in two colours (`of`: "fumes", "fire", "own"), that opens round the hero where it stands before the hero.
 	func cloud(of: String, name: String, i: int, o: Vector2, dy: float, a := 1.0, k := 1.0, light := 1.0) -> void:
 		var s := thing(name, i, o, dy, a, 1.0, k)
@@ -98,7 +116,9 @@ class Set:
 		# (before the hero or behind: two materials, for only what is before him thins where he stands)
 		var before: bool = P.hero != null and is_instance_valid(P.hero) and o.y + r * 0.16 > (B.at(P.hero.world) as Vector2).y
 		var name := "lobe_%d%s" % [kind, "_f" if before else ""]
-		var s := patch(name, o + Vector2(0, (-1.2 if kind == 2 else -1.02 if kind == 3 else -0.41) * r), Vector2(1.6, 2.0) * r if kind == 2 else Vector2(r, r) * 1.7, Color(fposmod(seed * 0.137 + 0.11, 1.0), g, u, a), 0, o.y + r * 0.16)
+		# (the gas stands as high as November's, twice the hero; its fire a little higher)
+		var tall := 1.38 if kind == 0 else 1.14 if kind == 1 else 1.0
+		var s := patch(name, o + Vector2(0, (-1.2 if kind == 2 else -1.02 if kind == 3 else -0.41 * tall) * r), Vector2(1.6, 2.0) * r if kind == 2 else Vector2(r, r * tall) * 1.7, Color(fposmod(seed * 0.137 + 0.11, 1.0), g, u, a), 0, o.y + r * 0.16)
 		if s != null and before:
 			var h: Vector2 = B.at(P.hero.world)
 			# (one material to a kind: the hole is where the hero is, and only in what stands before the hero)

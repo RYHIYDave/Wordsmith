@@ -1,7 +1,7 @@
 // HIS SIZE AND HIS LIGHT BESIDE NOVEMBER'S, every move of his at its greatest moments, in the hero's heights (58 dots), out of both painters:  npx tsx tools/wsboss_sizes.ts <out.json>
 import { writeFileSync } from 'node:fs';
 import { paintMob, skeletonAt } from '../src/art/new_mobs3';
-import { SHADE_CANVAS, paintShade, wsMob } from '../src/art/endless_boss';
+import { SHADE_CANVAS, WS_CANVAS, paintShade, wsMob } from '../src/art/endless_boss';
 import { paintWn } from '../src/art/wsboss_anew';
 import { paintShade2 } from '../src/art/wsboss_shade';
 import { WN_MOVES, frameOf } from '../src/art/wsboss_anew_moves';
@@ -25,7 +25,7 @@ const T: [string, string, number, string, number][] = [['stands', 'stand', 0.4, 
 for (const [name, a, ta, b, tb] of T) for (const v of ['front', 'back'] as const) {
   try {
     const o = paintMob(mob, a, ta, v), m = WN_MOVES[b], n = paintWn(frameOf(m, Math.min(m.n - 1, Math.round(tb * m.fps))), EIGHT_VIEW[v]);
-    out[`${name}, ${v}`] = { november: seen(o.px, 0, o.ay), today: seen(n.px, 0, n.ay) };
+    out[`${name}, ${v}`] = { november: seen(o.px, 0, WS_CANVAS.ay), today: seen(n.px, 0, n.ay) };
   } catch (e) { out[`${name}, ${v}`] = String(e).slice(0, 90); }
 }
 for (const [name, mv, t] of [['his shade', 'foot', 0.6], ['his shade, calling', 'meld', 0.9], ['his shade, the slam', 'meld', 2.6]] as const) {

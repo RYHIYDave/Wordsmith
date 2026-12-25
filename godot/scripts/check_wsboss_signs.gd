@@ -9,10 +9,10 @@ const AF := preload("res://scripts/act3/ws_anew_floor.gd")
 
 ## [name, act, meld, when half its warning is over (the act's clock; a meld's own from its slam), a moment before the blow, the hero from him]
 const SIGNS := [
-	["charge", "charge", "", 0.53, 1.02, Vector2(6.6, 0.4)], ["gore", "gore", "", 0.37, 0.7, Vector2(2.4, 0.4)], ["stomp", "stomp", "", 0.53, 1.03, Vector2(5.6, 0.6)], ["power", "power", "", 1.07, 1.37, Vector2(6.0, 1.0)],
+	["charge", "charge", "", 0.53, 1.02, Vector2(6.6, 0.4)], ["gore", "gore", "", 0.37, 0.7, Vector2(2.4, 0.4)], ["stomp", "stomp", "", 0.53, 1.03, Vector2(5.6, 0.6)], ["power", "power", "", 1.07, 1.28, Vector2(6.0, 1.0)],
 	["flame", "flame", "", 1.62, 0.0, Vector2(6.0, 1.0)], ["frost", "frost", "", 0.47, 0.9, Vector2(6.6, 0.6)], ["lightning", "lightning", "", 6.6, 7.31, Vector2(5.0, 1.0)], ["poison", "poison", "", 2.4, 2.9, Vector2(5.0, 1.0)],
 	["eruption", "meld", "eruption", 0.4, 0.58, Vector2(6.6, 0.6)], ["hailstorm", "meld", "hailstorm", 1.9, 2.0, Vector2(6.0, 1.0)], ["thunder", "meld", "thunder", 1.2, 1.62, Vector2(6.0, 1.0)], ["avalanche", "meld", "avalanche", 1.1, 1.9, Vector2(5.0, 1.0)],
-	["contagion", "meld", "contagion", 1.6, 2.2, Vector2(6.0, 1.0)], ["scald", "meld", "scald", 0.6, 1.17, Vector2(6.0, 1.0)], ["scaldbeams", "meld", "scald", 2.05, 2.27, Vector2(6.0, 1.0)], ["blight", "meld", "blight", 0.95, 1.62, Vector2(6.0, 1.0)],
+	["contagion", "meld", "contagion", 1.6, 2.2, Vector2(6.0, 1.0)], ["scald", "meld", "scald", 0.6, 1.17, Vector2(6.0, 1.0)], ["scaldbeams", "meld", "scald", 2.05, 2.2, Vector2(6.0, 1.0)], ["blight", "meld", "blight", 0.95, 1.62, Vector2(6.0, 1.0)],
 	["fumes", "meld", "fumes", 1.2, 1.85, Vector2(5.0, 1.0)], ["wildfire", "meld", "wildfire", 3.45, 4.05, Vector2(6.0, 1.0)], ["frostbite", "meld", "frostbite", -0.75, 0.2, Vector2(6.6, 0.6)],
 ]
 
@@ -91,6 +91,8 @@ func _one(q: Array) -> void:
 ## The sign alone, and the same places by his rules.
 func _measure(q: Array, _clear) -> void:
 	var P = boss.mgr.perils
+	M.get_tree().paused = true
+	AF.hall._moves()
 	var hit := {}
 	for i in 82:
 		for j in 82:
@@ -107,18 +109,29 @@ func _measure(q: Array, _clear) -> void:
 	for c in [P._air, P._glow if "_glow" in P else null]:
 		if c != null:
 			off.append(c)
+	# (the sickness is laid over the floor by its own patch: that alone stays)
+	var sick: ShaderMaterial = null
+	if q[0] == "contagion":
+		off.erase(P)
+		sick = load("res://scripts/act3/ws_anew_kit.gd").mat("sick")
+		sick.set_shader_parameter("flat_", 1.0)
+		for p in P.list:
+			for c in (p["laid"] as Array) + (p["overs"] as Array) if p.has("laid") else []:
+				if is_instance_valid(c) and c.material != sick:
+					off.append(c)
 	var was := off.map(func(c): return c.visible if is_instance_valid(c) else false)
 	for c in off:
 		if is_instance_valid(c):
 			c.visible = false
 	mat.set_shader_parameter("flat_", 1.0)
-	M.get_tree().paused = true
 	await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw
 	var im: Image = M.get_viewport().get_texture().get_image()
 	im.save_png("%s/%s_flat.png" % [dir, q[0]])
 	M.get_tree().paused = false
 	mat.set_shader_parameter("flat_", 0.0)
+	if sick != null:
+		sick.set_shader_parameter("flat_", 0.0)
 	for i in off.size():
 		if is_instance_valid(off[i]):
 			off[i].visible = was[i]
@@ -135,7 +148,8 @@ func _measure(q: Array, _clear) -> void:
 			continue
 		places += 1
 		var c := im.get_pixel(int(s.x), int(s.y))
-		var on := c.r > 0.5 and c.b > 0.5 and c.g < 0.4
+		# (a shadow may lie on it)
+		var on := c.r > 0.12 and c.b > 0.12 and c.g < 0.45 * minf(c.r, c.b)
 		if hit[w]:
 			struck += 1
 			covered += 1 if on else 0

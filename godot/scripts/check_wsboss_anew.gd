@@ -45,6 +45,15 @@ const STILLS := [
 	["frostbite", "meld", [2.6, 3.2, 4.5, 6.0], Vector2(3.6, 1.4), true, "frostbite"], ["frost", "frost", [0.85, 1.5, 2.5, 3.5], Vector2(4.4, 0.6), false, ""], ["flame", "flame", [1.5, 2.5, 3.5, 5.0], Vector2(3.4, 2.0), false, ""],
 	["lightning", "lightning", [1.5, 2.5, 3.0, 4.05], Vector2(3.8, 1.8), false, ""], ["poison", "poison", [1.5, 2.2, 2.7, 3.5], Vector2(1.6, 1.4), false, ""],
 ]
+## (HIS SIZE BESIDE NOVEMBER'S: every move at its greatest moment, once, for tools/wsboss_beside.py; line WSSCALE how many of the screen's dots one of the hero's is)
+const BESIDE := [
+	["charge", "charge", [0.95], Vector2(5.0, 0.6), false, ""], ["gore", "gore", [0.8], Vector2(2.6, 0.4), false, ""], ["stomp", "stomp", [0.95], Vector2(3.0, 1.2), false, ""], ["power", "power", [2.72], Vector2(3.6, 1.6), false, ""],
+	["flame", "flame", [2.5], Vector2(3.4, 2.0), false, ""], ["frost", "frost", [1.5], Vector2(4.4, 0.6), false, ""], ["lightning", "lightning", [3.0], Vector2(3.8, 1.8), false, ""], ["poison", "poison", [2.7], Vector2(1.6, 1.4), false, ""],
+	["fall", "fall", [2.0], Vector2(6.0, 2.0), false, ""], ["shade", "meld", [1.2], Vector2(4.2, 0.8), true, "eruption"], ["eruption", "meld", [3.5], Vector2(4.2, 0.8), true, "eruption"], ["hailstorm", "meld", [5.0], Vector2(4.2, 0.8), true, "hailstorm"],
+	["thunder", "meld", [4.05], Vector2(4.4, 0.6), true, "thunder"], ["avalanche", "meld", [5.5], Vector2(2.6, -2.2), true, "avalanche"], ["contagion", "meld", [4.6], Vector2(4.2, 0.8), true, "contagion"], ["scald", "meld", [6.0], Vector2(4.2, 0.8), true, "scald"],
+	["blight", "meld", [4.6], Vector2(5.2, 0.6), true, "blight"], ["fumes", "meld", [4.7], Vector2(3.4, 1.4), true, "fumes"], ["wildfire", "meld", [6.58], Vector2(4.2, 0.8), true, "wildfire"], ["frostbite", "meld", [4.5], Vector2(3.6, 1.4), true, "frostbite"],
+	["death", "death", [1.6], Vector2(2.8, 1.8), true, ""],
+]
 ## Today's moves at their greatest moments (seconds from the act's beginning; a meld's own begins at his slam, 1.27 s in).
 const TODAY := [
 	["charge", "charge", [1.0, 1.25, 1.45], Vector2(5.0, 0.6), false, ""], ["gore", "gore", [0.7, 0.767, 0.85], Vector2(2.6, 0.4), false, ""], ["stomp", "stomp", [0.95, 1.2, 1.4], Vector2(3.0, 1.2), false, ""],
@@ -99,14 +108,15 @@ func run(main, hero, d: String) -> void:
 			await _look()
 		"hall":
 			await _hall()
-		"today", "new", "stills":
+		"today", "new", "stills", "beside":
 			for c in M.get_children():
 				if c is CanvasLayer:
 					c.visible = false
 			var cam: Camera2D = M.get_viewport().get_camera_2d()
 			if cam != null and M._arg("zoom") != "":
 				cam.zoom *= float(M._arg("zoom"))
-			await _poses(TODAY if M._arg("what") == "today" else (STILLS if M._arg("what") == "stills" else NEW))
+			await _poses(TODAY if M._arg("what") == "today" else ({"stills": STILLS, "beside": BESIDE}.get(M._arg("what"), NEW)))
+			print("WSSCALE %.4f" % (h.get_global_transform_with_canvas().get_scale().x * M.get_viewport().get_texture().get_width() / M.get_viewport().get_visible_rect().size.x))
 		"ailing":
 			await _ailing()
 		"sides":
@@ -249,11 +259,17 @@ func _poses(list := POSES) -> void:
 		while i < q[2].size() and since < 12.0 and is_instance_valid(boss):
 			await M.get_tree().process_frame
 			since += M.get_process_delta_time()
+			if M._arg("what") == "beside":
+				M.fx.floaters.clear()
+				if M.fx._text != null:
+					M.fx._text.visible = false
+				h.bar_off = true
+				boss._bar = 0.0
 			if q[0] == "broken" and since > 1.2 and not broke:
 				broke = true
 				preload("res://scripts/act3/ws_anew_rules.gd").broken(boss.h2, boss, h)
 			# (the hero has read the warning, and stands in the strip that is spared)
-			if q[0] == "avalanche" and M._arg("what") == "stills":
+			if q[0] == "avalanche" and M._arg("what") in ["stills", "beside"]:
 				for p in boss.mgr.perils.list:
 					if str(p.get("a1", "")) == "wsboss:avalanche" and float(p["t"]) > 0.9:
 						var f := Vector2(p["fx"], p["fy"])

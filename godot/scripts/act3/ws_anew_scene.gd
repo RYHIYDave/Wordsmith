@@ -18,6 +18,7 @@ uniform vec2 lamp2 = vec2(0.0);
 uniform vec4 key2 = vec4(0.0);
 uniform vec4 cold = vec4(0.44, 0.55, 0.95, 0.0);
 uniform float far = 165.0;
+uniform vec2 struck_at = vec2(-9999.0);
 void fragment() {
 	if (cut_off(world)) {
 		discard;
@@ -39,7 +40,8 @@ void fragment() {
 			if (e) c.rgb = mix(c.rgb, k.rgb * 0.95 + 0.05, min(0.8, l * 1.2));
 		}
 	}
-	COLOR = vec4(mix(c.rgb, struck.rgb, struck.a), c.a);
+	// (struck, he flashes where the blow lands, a third of him at most: not all his wool at every arrow)
+	COLOR = vec4(mix(c.rgb, struck.rgb, struck.a * (1.0 - smoothstep(0.7, 1.0, length((world - struck_at) / vec2(27.0, 30.0))))), c.a);
 }
 """
 const ACT := {"power": "power", "flame": "fire", "frost": "frost", "lightning": "lightning", "poison": "poison"}
@@ -73,7 +75,8 @@ static func lamps(m, at: Vector2) -> Array:
 	return [one, null]
 
 
-static func light(mat: ShaderMaterial, foot: Vector2, L: Array) -> void:
+static func light(mat: ShaderMaterial, foot: Vector2, L: Array, struck_at := Vector2(-9999, -9999)) -> void:
+	mat.set_shader_parameter("struck_at", struck_at)
 	mat.set_shader_parameter("lamp", foot + L[0][0])
 	mat.set_shader_parameter("key", L[0][1])
 	mat.set_shader_parameter("lamp2", foot + (L[1][0] if L[1] != null else Vector2.ZERO))
