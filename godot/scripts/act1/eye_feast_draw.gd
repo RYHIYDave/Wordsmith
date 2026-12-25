@@ -2337,8 +2337,8 @@ static func _bursts(_f) -> void:
 	var K := UNIT / B.TILE
 	var root := (Inside.GULLET + Vector3(0, 0, -16)) * K
 	var at := _last_at()
-	# (ONE WOUND: the slit tears on down through the white; then one heavy fall out of it; the ball sinks in, the lids come down over it; it hangs there, empty)
-	var k := int(e / TEARS * 3.0) if e < TEARS else (3 + int((e - TEARS) / (BURSTS - TEARS) * 3.0) if e < BURSTS else 6 + int((e - BURSTS) / 0.11))
+	# (ONE WOUND: the slit tears on down through the white; then his iris is gone, a round torn hole, and one heavy fall out of it; the lids sink to half over it)
+	var k := int(e / TEARS * 3.0) if e < TEARS else (3 + int((e - TEARS) / (BURSTS - TEARS) * 3.0) if e < BURSTS else 6 + int((e - BURSTS) / 0.17))
 	# (it is torn back and up as it bursts; empty, it falls onto the slab)
 	var low := 96.0 * pow(clampf((e - BURSTS - 0.05) / 0.5, 0.0, 1.0), 1.8)
 	at.y = maxf(at.y - low, tide() * K + 6.0)
@@ -2354,7 +2354,7 @@ static func _bursts(_f) -> void:
 		n.box = Rect2(-190, -20, 380, fall + 110.0)
 		# (at first before all that stands there; the bag, as it falls, lies on what has run out of it)
 		n.z_index = 1 if e < BURSTS + 0.24 else 0
-		for q in [["t", e], ["wide", (44.0 + 14.0 * sm(0.0, 0.6, x)) * (1.0 - 0.25 * sm(1.0, 1.8, e))], ["fall", fall], ["head", 1.1 * pow(x, 2.1) if x < 1.0 else 1.1], ["thin", sm(LANDS + 0.14, BURSTS + 0.6, e)], ["tail", 1.1 * sm(BURSTS + 0.26, BURSTS + 0.62, e)], ["gone", sm(2.2, 2.58, e)], ["open", sm(0.45, 1.25, x)], ["lies", (62.0 if _last_floor() > 3.0 else 0.0) * sm(LANDS - 0.03, LANDS + 0.20, e)], ["hard", _strikes()], ["rim", 1.0 - sm(1.2, 1.6, e)], ["mid", Inside.middle(G["S"]) * 2.0 + Vector2(0, G["tip"]) - n.position]]:
+		for q in [["t", e], ["wide", (25.0 + 5.0 * sm(0.0, 0.6, x)) * (1.0 - 0.25 * sm(1.0, 1.8, e))], ["fall", fall], ["head", 1.1 * pow(x, 2.1) if x < 1.0 else 1.1], ["thin", sm(LANDS + 0.14, BURSTS + 0.6, e)], ["tail", 1.1 * sm(BURSTS + 0.26, BURSTS + 0.62, e)], ["gone", sm(2.2, 2.58, e)], ["open", sm(0.45, 1.25, x)], ["lies", (62.0 if _last_floor() > 3.0 else 0.0) * sm(LANDS - 0.03, LANDS + 0.20, e)], ["hard", _strikes()], ["rim", 1.0 - sm(1.2, 1.6, e)], ["mid", Inside.middle(G["S"]) * 2.0 + Vector2(0, G["tip"]) - n.position]]:
 			n.material.set_shader_parameter(q[0], q[1])
 		if e > LANDS and e < 1.2 and randf() < 0.5:
 			drops(at + Vector3(0, 14.0 - fall / (C30 * DOT), 30.0), 1, 70.0, 150.0, 1)
@@ -2494,7 +2494,7 @@ static func _melts(f, dt: float) -> void:
 		var edge := W(f.isle["u"], float(f.isle["v"]) - float(f.isle["rv"]))
 		var slides := sm(1.5, 3.4, e)
 		var limp := 3.0 * sin(e * 7.0) * exp(-e * 2.0)
-		var bag := edge + Vector3(122.0, 11.0, 70.0)
+		var bag := edge + Vector3(104.0, 11.0, 58.0)
 		# (one tongue, one bend: down over his lip, over the water, up on the stone's edge, that carries it, and along it to the bag)
 		var way: Array = [root, at + Vector3(-6.0, 128.0, 62.0), at + Vector3(-34.0, 40.0, 118.0), Vector3(at.x - 50.0, -8.0, lerpf(at.z + 130.0, edge.z, 0.5)), edge + Vector3(-22.0, 17.0 + limp, 2.0), edge + Vector3(46.0, 13.0 + limp * 0.5, 40.0), bag]
 		for i in 7:
@@ -2505,6 +2505,6 @@ static func _melts(f, dt: float) -> void:
 			way[i] = p
 		root = way[0]
 		_tongue(way[6], root, 0.0, 0.0, 0.0, 26.0, "tongue", false, way, 0.70, 1.0)
-		var eye_: Vector3 = way[6] + Vector3(4.0, 30.0, 12.0)
+		var eye_: Vector3 = way[6] + Vector3(0.0, 13.0, 12.0)
 		if eye_.y > SEA - 40.0:
-			put("great", "peel", 11, eye_, eye_.z + 60.0)
+			put("great", "peel", 11 if e < 0.42 else 12, eye_, eye_.z + 60.0)

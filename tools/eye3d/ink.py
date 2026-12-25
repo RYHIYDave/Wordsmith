@@ -39,7 +39,7 @@ def paint(z,rows=HEAD,dpu=DPU,edge=True):
         if i==12: tt=.46+.42*OFF[m]+.22*K[m]
         if i in (6,7,8): tt=tt+.05
         if i==29: tt=tt*.8+.20
-        if i==32: tt=(-.04+.50*np.clip(-(Ns@V_),0,1)**1.5*(.35+.65*AO)+.14*K+.55*np.clip(spd-.93,0,.07)/.07)[m]
+        if i==32: tt=(-.04+.50*np.clip(-(Ns@V_),0,1)**1.5*(.35+.65*AO)+.14*K+.55*np.clip(spd-.93,0,.07)/.07+.8*np.minimum(OFF+.55,0))[m]
         if i==31: tt=.5+.5*OFF[m]+.16*(K[m]-.45)*AO[m]
         if i==30: tt=.10+.60*K[m]*(.35+.65*AO[m])+.16*AO[m]+.14*OFF[m]
         if i==20: tt=.30+.55*spd[m]**6

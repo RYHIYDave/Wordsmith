@@ -61,31 +61,46 @@ def gullets(out):
         for j in range(11): g=(j+.4*r.random())/11*2*np.pi; l=(24+20*r.random())*L_*1.25; d=np.array([-np.cos(g),-.28,-np.sin(g)]); b=np.array([np.cos(g)*(hole+.34),-.18,np.sin(g)*(hole+.34)*.86]); v,t,k=geo.tooth(dict(seed=j+3,d=d/np.linalg.norm(d),c=np.array([0,-.3,0]),len=l,r=.12,broken=j%5==2,p=b,old=.5)); P.append(('bone',v@AX().T,t,dict(pt=np.full(len(v),.5))))
         for j in range(5): b=np.array([(j-2)*.55,-.35,-(hole+.55)*.80]); P.append(('slime',)+wood([b,b+(0,0,-.5-.5*r.random())],[.05,.03,.03,.06,.01],1.,j,8,split=0.)[1:])
         Q=Things().put(P); save(out,f'gullet{i}',Q,None); Q.away()
-PEELS=12
+PEELS=13
+def wellm(): N,P=base('we'); return fin(N,32.,N.m2('ADD',N.m2('MULTIPLY',ce(N,N.noise(P,2.2,4)),.35),-1.0))
+KIND['well']=wellm
 def ends(out):
-    """HIS EYE TEARS: one wound. 0 to 2 the slit gapes and tears on down through the white; 3 to 6 what is in it runs out (act1/eye_feast_gush.gdshader pours it); from 5 on
-    there is nothing in it: the same eye, its lids slack, sinking half shut over the empty hole, its skin fallen into folds; one thread of honey hangs from it; 11 what is left"""
-    LM={}
+    """HIS EYE TEARS: 0 to 2 the slit gapes and tears on down through the white; then THE IRIS IS GONE: a round torn hole where it was, a few fibres of its gold round the rim, the
+    white standing left and right of it, brown gold within, what is in it brimming over its lower edge (act1/eye_feast_gush.gdshader pours it). 6 to 11 its lids, slack, sink to half.
+    12 is for the dead tongue: THE LIDS ARE SHUT, one long line bowed down, sunken, for nothing is behind it; a thread out of its corner. Never a black slit: that is a mouth"""
     for i in range(PEELS):
         if have(out,f'peel{i:02d}'): continue
-        gape=[.12,.17,.22,.34,.48,.58,.60,.54,.42,.30,.22,.18][i]; down=[.10,.45,1.,1.,1.,1.,1.,1.,1.,1.,1.,1.][i]; sag=[0,0,.04,.10,.20,.34,.50,.66,.80,.92,1.,1.][i]; bag=[0,0,0,0,.03,.07,.12,.18,.24,.29,.33,.35][i]; L=[1.22,1.25,1.25,1.22,1.20,1.17,1.12,1.05,.98,.92,.87,.85][i]
-        if L not in LM: v0,t0,e0=EY.lids(L); LM[L]=(v0,t0,e0,pointy(v0,t0)[0])
-        v0,t0,e0,pt0=LM[L]; M=EY.facing(0,.2); Q=Things(); sk=meat(); em=eyem(); R3=np.array([1.62,1.0,1.02]); r=np.random.default_rng(6)
-        def fall(P):          # (nothing holds it up: it lies down on itself, sways in the middle, creases, and hangs over what it lies on at one side)
-            P=P.copy(); x,y,z=P[...,0].copy(),P[...,1].copy(),P[...,2].copy(); w=fbm(np.stack([x*1.5,z*1.5,0*x+2],-1).astype(F),3); cr=ridge(np.stack([x*.8+.6*w,y*2.6+.5*x*x,0*x],-1).astype(F),2); up=np.clip(y+.3,0,1.6)
-            low=np.clip(-y/.5,0,1)*np.clip((z-.1)/.5,0,1); P[...,1]=y*(1-.74*bag)-.62*bag-bag*np.clip(up,0,1)*(.42*np.exp(-((x-.35)/.62)**2)-.26*w)+.62*bag*(cr-.45)*np.clip(up,.35,1)-bag*.42*np.clip(x-.80,0,2)**1.2-.16*bag*np.clip(-x-.9,0,2)**1.2-.42*bag*low*(1-.25*np.abs(x)); P[...,2]=z*(1+.10*bag)+bag*.34*np.clip(-y,0,1.2)*np.clip(z+.4,0,1.5); P[...,0]=x*(1+.10*bag)+.10*bag*w; return P
-        def sack(P):          # (the ball without what held it round)
-            P=P.copy(); x,y,z=P[...,0],P[...,1],P[...,2]; w=fbm((np.stack([x*1.7,y*2.6,0*x],-1)).astype(F),3); P[...,2]=z*(1-.62*sag)+.30*sag*w*2; P[...,1]=y*(1-.34*sag)-.42*sag*(1-.3*x*x)+.10*sag*w; P[...,0]=x*(1+.05*sag); return P
-        for sd in (-1,1) if i<5 else ():          # (its skin, two halves of one: the wound runs down between them, crooked)
-            U,V=np.meshgrid(np.linspace(0,1,90)**1.4,np.linspace(-.995,.995,150),indexing='ij'); ang=U*np.pi*.62; S0=np.stack([sd*np.sin(ang)*np.sqrt(1-V**2),V,np.cos(ang)*np.sqrt(1-V**2)],-1); rest=S0*R3; y=rest[...,1]; top=np.clip((.62-y)/.16,0,1); low=np.clip((y+.10+ .95*down)/.22,0,1); wide=gape*np.sqrt(np.clip(top,0,1))*np.clip(low,0,1)**.7*(1+.32*np.sin(y*7.+1.)*down)*(1+.35*down*np.exp(-((y+.45)/.35)**2)); crook=.10*down*np.sin(y*5.2+.6)
-            P=rest.copy(); f=np.exp(-np.abs(rest[...,0])/.62); P[...,0]+=sd*wide*f+crook*f; P[...,2]+=.10*wide*np.exp(-np.abs(rest[...,0])/.12); P[...,2]=np.where(np.abs(P[...,0])<1.6,P[...,2],P[...,2]); k=np.arange(90*150).reshape(90,150); T_=np.array([q for a in range(89) for b_ in range(149) for q in ((k[a,b_],k[a+1,b_+1],k[a+1,b_]),(k[a,b_],k[a,b_+1],k[a+1,b_+1]))]); P=fall(sack(P)); Q.o.append(rested(add_mesh('half',P.reshape(-1,3)@M.T,T_,em,dict(slit=np.full(90*150,.10*(1-down)))),rest.reshape(-1,3)))
-            lip=np.array([P[1,j]+(0,0,.012) for j in range(6,146,3) if wide[0,j]>.05]); 
-            if len(lip)>4: Q.put([('raw',)+wood(lip@M.T,[.03,.05,.055,.05,.03],1.,3,7,split=0.)[1:]])
-        A,B_=np.meshgrid(np.linspace(0,2*np.pi,90),np.linspace(0,np.pi*.60,50),indexing='ij'); S1=np.stack([np.sin(B_)*np.cos(A),np.sin(B_)*np.sin(A),np.cos(B_)],-1); lum=fbm((S1*2.2+3).astype(F),4); In=fall(sack(S1*R3*((.70+.10*lum)*(1 if i<5 else .90))[...,None])); Q.put([surf(In@M.T,'dark')])
-        if i>4: gx,gy=np.meshgrid(np.linspace(-1.75,1.75,80),np.linspace(-1.,1.,60),indexing='ij'); gz=.80*np.sqrt(np.clip(1-(gx/1.80)**2-(gy/.95)**2,0,1)); Q.put([surf(fall(np.stack([gx*.95,gy*.70,gz],-1))@M.T,'dark')])          # (within it there is nothing: black)
-        if i>5:                # (one thread of what was in it still hangs from the lower lid, longer and thinner, a drop at its end)
-            y_=fall(np.array([[.10,-.46*L/1.2,1.12]]))[0]+(0,-.06,.05); l_=[.35,.60,.85,1.0,1.1,1.15][i-6]; g_=np.linspace(0,1,14)[:,None]; sw=np.sin(g_*2.6)*np.array([.05,0,.02]); Q.put([('amber',)+wood((y_+g_*np.array([.03,-l_,.06])+sw)@M.T,[.085,.045,.030,.024,.024,.030,.075,.040],1.,3,9,split=0.)[1:]])
-        s=rested(add_mesh('lids',fall(v0*(1,1-.05*sag,1-.10*sag))@M.T,t0,sk,dict(lid=np.ones(len(v0)),edge=e0,pt=pt0)),v0+(0,1.2,8.7)); Q.o.append(s); sv,st_=EY.stub(); sv=sv-np.array([0,0,.0])+np.clip(-sv[:,2:3]/1.75,0,1)*0+(np.array([.25,-1.05,-.3])*bag)*(1-np.clip(-sv[:,2:3]/1.75,0,1)); q=rested(add_mesh('stub',sv,st_,sk,dict(lid=np.zeros(len(sv)),edge=np.zeros(len(sv)),pt=np.full(len(sv),.5))),sv+(3,0,0)); Q.o.append(q); (av,at_),(bv,bt)=EY.hung(lambda p:M@fall(np.asarray(p,float).reshape(1,3))[0],7); Q.put([('raw',av,at_,dict(pt=np.full(len(av),.5)))]) if bag<.5 else None; save(out,f'peel{i:02d}',Q,(M[:,2]*2.6+(0,0,-.35))*np.array([1,1,1.])); Q.away()
+        L=[1.22,1.25,1.25,1.25,1.25,1.25,1.22,1.15,1.05,.93,.79,.66,.10][i]; slack=[0,0,0,.05,.10,.16,.26,.38,.50,.62,.72,.80,1.][i]; v0,t0,e0=EY.lids(L); pt0=pointy(v0,t0)[0]; M=EY.facing(0,.2); Q=Things(); sk=meat(); em=eyem(); R3=np.array([1.62,1.0,1.02]); shut=i==12
+        def fall(P):          # (nothing holds it up: its upper lid hangs heavier in the middle, its outer ends sink, it creases; shut, it has sunk in)
+            P=P.copy(); x,y,z=P[...,0].copy(),P[...,1].copy(),P[...,2].copy(); up=np.clip((y+.1)/.9,0,1); w=fbm(np.stack([x*1.2,z*1.2,0*x+2],-1).astype(F),2); cr=ridge(np.stack([x*.45+.4*w,y*2.7+.55*x*x,0*x],-1).astype(F),2); front=np.clip((z+.1)/.6,0,1)
+            P[...,1]=y-slack*(.10*np.abs(x)**1.3*.55+up*(.10*np.exp(-((x-.3)/.8)**2)+.10*w))+.0; P[...,2]=z+(0. if shut else slack)*front*(.34*(cr-.5)*np.clip(np.abs(y)-.12,0,.5)*2)
+            if shut: P[...,1]=(y-.02)*.96-.46*(1-(x/1.75)**2)*np.clip(1-np.where(y>0,y/1.4,-y/.95),0,1); P[...,2]=z-.30*np.exp(-((x/1.2)**2+((y-.30)/.30)**2))*front
+            return P
+        if i<3:
+            gape=[.12,.17,.24][i]; down=[.10,.45,1.][i]
+            for sd in (-1,1):          # (its skin, two halves of one: the wound runs down between them, crooked)
+                U,V=np.meshgrid(np.linspace(0,1,90)**1.4,np.linspace(-.995,.995,150),indexing='ij'); ang=U*np.pi*.62; S0=np.stack([sd*np.sin(ang)*np.sqrt(1-V**2),V,np.cos(ang)*np.sqrt(1-V**2)],-1); rest=S0*R3; y=rest[...,1]; top=np.clip((.62-y)/.16,0,1); low=np.clip((y+.10+ .95*down)/.22,0,1); wide=gape*np.sqrt(np.clip(top,0,1))*np.clip(low,0,1)**.7*(1+.32*np.sin(y*7.+1.)*down)*(1+.35*down*np.exp(-((y+.45)/.35)**2)); crook=.10*down*np.sin(y*5.2+.6)
+                P=rest.copy(); f=np.exp(-np.abs(rest[...,0])/.62); P[...,0]+=sd*wide*f+crook*f; P[...,2]+=.10*wide*np.exp(-np.abs(rest[...,0])/.12); k=np.arange(90*150).reshape(90,150); T_=np.array([q for a in range(89) for b_ in range(149) for q in ((k[a,b_],k[a+1,b_+1],k[a+1,b_]),(k[a,b_],k[a,b_+1],k[a+1,b_+1]))]); Q.o.append(rested(add_mesh('half',P.reshape(-1,3)@M.T,T_,em,dict(slit=np.full(90*150,.10*(1-down)))),rest.reshape(-1,3)))
+                lip=np.array([P[1,j]+(0,0,.012) for j in range(6,146,3) if wide[0,j]>.05]); 
+                if len(lip)>4: Q.put([('raw',)+wood(lip@M.T,[.03,.05,.055,.05,.03],1.,3,7,split=0.)[1:]])
+        elif not shut:          # (the white, whole, and in its middle the hole)
+            g_=np.linspace(0,2*np.pi,720,endpoint=False); c2=np.stack([np.cos(g_)*3,np.sin(g_)*3,0*g_+4],-1).astype(F); tuft=np.zeros_like(g_)
+            for a0,wd,ln in ((.35,.07,.20),(.95,.05,.13),(1.75,.09,.24),(2.35,.05,.15),(2.95,.08,.19),(3.75,.06,.12),(5.55,.07,.16),(6.05,.05,.11)): d=np.abs((g_-a0+np.pi)%(2*np.pi)-np.pi); tuft=np.maximum(tuft,ln*np.clip(1-d/wd,0,1)**1.3)
+            rh=[.44,.50,.53,.54,.54,.54,.54,.54,.54][i-3]+.11*fbm(c2,3)+.05*np.clip(-np.sin(g_),0,1)**4-tuft; nr=90; u=np.linspace(0,1,nr); rr=rh[:,None]+(1.60-rh[:,None])*u[None]**1.5; gg=np.repeat(g_[:,None],nr,1); X_=np.cos(gg)*rr; Y_=np.sin(gg)*rr; el=np.minimum((X_/R3[0])**2+(Y_/R3[1])**2,.998); over=np.maximum(np.sqrt((X_/R3[0])**2+(Y_/R3[1])**2)/.999,1); X_,Y_=X_/over,Y_/over; Z_=R3[2]*np.sqrt(1-el); rest=np.stack([X_,Y_,Z_],-1)
+            P=rest.copy(); near=np.exp(-(rr-rh[:,None])/.09); curl=near*(-.16-.10*np.sin(gg*5+1)+.9*tuft[:,None]*np.sin(gg*9)); P[...,2]+=curl; P[...,2]*=1-.06*slack; P[...,1]-=.05*slack
+            k=np.arange(720*nr).reshape(720,nr); k2=np.roll(k,-1,0); q=np.stack([k[:,:-1],k[:,1:],k2[:,1:],k2[:,:-1]],-1).reshape(-1,4); T_=np.vstack([q[:,[0,1,2]],q[:,[0,2,3]]]); Q.o.append(rested(add_mesh('white',P.reshape(-1,3)@M.T,T_,em,dict(slit=np.zeros(720*nr))),rest.reshape(-1,3)))
+            A,B_=np.meshgrid(np.linspace(0,2*np.pi,120),np.linspace(0,1,50),indexing='ij'); r_=.74*B_; deep=.80*np.sqrt(np.clip(1-B_**2.2,0,1)); In=np.stack([np.cos(A)*r_,np.sin(A)*r_,.86*np.sqrt(np.clip(1-(r_/1.25)**2,0,1))-deep],-1)+.05*fbm(np.stack([np.cos(A)*r_*4,np.sin(A)*r_*4,0*A+3],-1).astype(F),3)[...,None]; Q.put([surf(In@M.T,'well')])
+            lv=[-.02,.02,-.02,-.12,-.22,-.30,-.38,-.44,-.48][i-3]; gx,gz=np.meshgrid(np.linspace(-.66,.66,60),np.linspace(-.2,.98,40),indexing='ij'); hh=np.sqrt(np.clip(.66**2-lv*lv,0,1)); Q.put([surf(np.stack([gx*hh/.66,lv+.02*np.sin(gx*9+gz*5)-.05*np.clip(gz-.6,0,1),gz],-1)@M.T,'amber')])          # (it still stands in it, level, and brims over)
+            if i>=6: l_=[.45,.60,.75,.9,1.0,1.05][i-6]; ro_=[.20,.15,.115,.09,.07,.055][i-6]; y0=np.array([.04,-.50,1.0+.22*slack]); y1=np.array([.05,-.98,1.13+.32*slack]); Q.put([('amber',)+wood(np.array([(.03,lv,.72),y0,(y0+y1)/2+(0,.03,.10),y1,y1+(.02,-.4*l_,.02),y1+(.0,-.8*l_,.03),y1+(.03,-l_,.03)])@M.T,[ro_*1.3,ro_*1.15,ro_,ro_*.8,ro_*.55,ro_*.5,ro_*.9,ro_*.4],1.,3,10,split=0.)[1:]])
+        lv_=v0*(1,1,1-.06*slack)
+        if shut:          # (the folds of the heavy upper lid follow the line)
+            al=lv_[:,1]+.02; fold=sum(a_*np.exp(-((al-c_-.05*lv_[:,0]**2*0)/s_)**2) for c_,s_,a_ in ((.20,.10,.10),(.50,.10,.10)))-sum(a_*np.exp(-((al-c_)/.035)**2) for c_,a_ in ((.345,.12),(.66,.08))); lv_=lv_+np.stack([0*al,0*al,fold*np.clip(1-(lv_[:,0]/1.9)**2,0,1)*(lv_[:,2]>.1)],1)
+        P=fall(lv_); sl_=EY.slit(v0[:,0],v0[:,1],L); wall_=(np.abs(v0[:,0])<.95)&((sl_<-.06)|(v0[:,2]<.55)&(sl_<.02))&(not shut and i>2); tk=t0[~wall_[t0].any(1)]          # (what the lids have behind the ball)
+        s_=rested(add_mesh('lids',P@M.T,tk,sk,dict(lid=np.ones(len(v0)),edge=np.clip(1-np.abs(sl_-.03)/.075,0,1)*(v0[:,2]>.2)*(v0[:,1]<-.03) if shut else e0,pt=pointy(P,t0)[0] if shut else pt0)),v0+(0,1.2,8.7)); Q.o.append(s_)
+        if shut:          # (one line, dark, wet; and out of its corner the last of it)
+            x=np.linspace(-1.62,1.62,60); from scipy.spatial import cKDTree; f_=P[(P[:,2]>.0)]; K=cKDTree(f_[:,:2]); yl=(-.02)*.96-.46*(1-(x/1.75)**2); zl=np.array([f_[j,2].max() for j in K.query_ball_point(np.stack([x,yl],1),.07)]); from scipy import ndimage as ni; ln_=np.stack([x,yl,ni.gaussian_filter1d(zl,2)+.012],1); Q.put([('dark',)+wood(ln_@M.T,[.010,.026,.034,.034,.026,.010],1.,3,7,split=0.)[1:]])
+            c_=ln_[52]; g=np.linspace(0,1,12)[:,None]; Q.put([('amber',)+wood((c_+(0,-.01,.03)+g*np.array([.05,-1.05,.12])+np.sin(g*2.6)*np.array([.04,0,.10]))@M.T,[.050,.045,.034,.028,.026,.032,.070,.035],1.,3,9,split=0.)[1:]])
+        sv,st_=EY.stub(); st_=st_[(sv[st_][:,:,2]<-.45).all(1)]; shut or Q.o.append(rested(add_mesh('stub',sv,st_,sk,dict(lid=np.zeros(len(sv)),edge=np.zeros(len(sv)),pt=np.full(len(sv),.5))),sv+(3,0,0))); (av,at_),(bv,bt)=EY.hung(lambda p:M@fall(np.asarray(p,float).reshape(1,3))[0],7); shut or Q.put([('raw',av,at_,dict(pt=np.full(len(av),.5)))]); save(out,f'peel{i:02d}',Q,None if shut else (M[:,2]*2.6+(0,0,-.35))*np.array([1,1,1.])); Q.away()
 W=dict(room=room,gullet=gullets,ends=ends)
 if __name__=='__main__':
     for g in sys.argv[2:] or W: W[g](sys.argv[1])
