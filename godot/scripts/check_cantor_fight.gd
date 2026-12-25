@@ -69,7 +69,7 @@ func _film_it() -> void:
 	Pf.before_fight = func():
 		_seasoned()
 		if Bare.ON:
-			Bare.plain(h)
+			Bare.plain(h, ["power"])
 			Bare.wordless(M)
 		var b = Pf._boss_of()
 		if M._arg("start") != "" and b != null:

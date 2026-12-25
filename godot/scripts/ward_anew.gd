@@ -469,6 +469,9 @@ func _draw_shine() -> void:
 		var z: float = float(w["z"]) * ZPX
 		# (a soft long smear, and in it a few bright pieces where a stone lies flat: no two alike, fewer and wider the nearer to the eye)
 		var seed := int(w["at"].x * 7.0 + w["at"].y * 3.0 + z)
+		# (only on the square's own stones: a window at its rim threw its light on the roofs below it)
+		if not _hall.has_point(Iso.to_world(foot + Vector2(0, z + 8.0))):
+			continue
 		_shine.draw_texture_rect(_spot, Rect2(foot + Vector2(-15, z - 34.0), Vector2(30, 104)), false, Color(1.0, 0.6, 0.26, 0.42 * k))
 		for i in 6:
 			var b := _rand(i, seed)
@@ -477,6 +480,8 @@ func _draw_shine() -> void:
 			var y := z - 15.0 + i * 9.0 + 7.0 * _rand(i, seed + 1)
 			var x := sin(_t * 1.3 + i * 1.9 + seed) * 1.5 + 5.0 * (_rand(i, seed + 2) - 0.5)
 			var wide := 5.0 + 9.0 * b
+			if not _hall.has_point(Iso.to_world(foot + Vector2(0, y + 4.0))):
+				continue
 			_shine.draw_rect(Rect2((foot + Vector2(x - wide * 0.5, y)).round(), Vector2(roundf(wide), 2 if b < 0.6 else 4)), Color(1.0, 0.7, 0.36, (0.5 - 0.06 * i) * k))
 
 

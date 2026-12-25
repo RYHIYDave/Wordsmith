@@ -228,7 +228,7 @@ func _film() -> void:
 	h.barrier = h.max_barrier
 	if M._arg("life") != "":
 		boss.life = boss.max_life * float(M._arg("life"))
-	var order: Array = Array(M._arg("order").split(",")) if M._arg("order") != "" else []
+	order = Array(M._arg("order").split(",")) if M._arg("order") != "" else []
 	var jumps: Array = Array(M._arg("jumps").split(",")) if M._arg("jumps") != "" else []
 	var secs := float(M._arg("secs")) if M._arg("secs") != "" else 90.0
 	var full: float = h.max_life + h.max_barrier
@@ -327,6 +327,7 @@ func _film() -> void:
 		f.close()
 
 
+var order: Array = []
 var _parts := {}
 var _calls_at := 0
 var _called := 0
@@ -452,6 +453,10 @@ func _play(dt: float) -> void:
 		elif F.move != "shout":
 			_in_shout = false
 		# (`--dents=2,3`: at which of his shouts the hand strikes the trumpet as he breathes in; else it goes round behind him)
+		# (a film: the next is a shout he means to answer so: he waits for it where the trumpet comes up)
+		if Bare.ON and F.move in ["", "toll"] and F.tolls_since >= 1 and not order.is_empty() and order[0] == "shout" and str(_shouts + 1) in M._arg("dents").split(",") and (F.move == "" or F.t > 0.95):
+			_round(boss.face, 1.6, false)
+			return
 		if F.move == "shout" and F.t < 0.9 and str(_shouts) in M._arg("dents").split(","):
 			_round(boss.face, 1.6, F.t > 0.24)
 			return

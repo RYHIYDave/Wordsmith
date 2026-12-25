@@ -307,7 +307,7 @@ func _fight() -> void:
 	M.loot.derive()
 	_taught()
 	if Bare.ON:
-		Bare.plain(h, true)
+		Bare.plain(h, ["power", "swift"], true)
 		Bare.wordless(M)
 	print("PAIRFIGHT WALKS IN %d" % Engine.get_process_frames())
 	if Bare.ON:

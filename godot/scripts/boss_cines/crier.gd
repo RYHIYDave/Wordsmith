@@ -721,9 +721,14 @@ class Scene extends Node:
 	func _sheet(on: Node2D, p: Vector2, f: Vector2, l: Vector2, d: float, side: float, size: float, id: int, fresh: float) -> void:
 		var way: Vector2 = (f * maxf(d, 0.4) + l * side).normalized()
 		var run := Iso.to_screen(way.x, way.y).normalized()
-		var long := (44.0 + 32.0 * size) * (0.75 + 0.5 * _h(id, 90))
+		# (side by side, not all out of one point; and no tail longer than the way it has come: they would meet in a star before the brass)
+		var beside := l * 2.6 * (_h(id, 96) - 0.5)
+		p += Iso.to_screen(beside.x, beside.y)
+		var long := minf((36.0 + 24.0 * size) * (0.75 + 0.5 * _h(id, 90)), (d - 0.9) * 34.0)
+		if long < 14.0:
+			return
 		# (highest near the brass, lower and rarer the further it has run)
-		var high := (7.0 + 5.0 * size) * (0.7 + 0.5 * _h(id, 91)) * clampf(1.25 - d / 16.0, 0.35, 1.0) * (0.35 + 0.65 * fresh)
+		var high := (9.0 + 6.0 * size) * (0.7 + 0.5 * _h(id, 91)) * clampf(1.25 - d / 16.0, 0.35, 1.0) * (0.35 + 0.65 * fresh)
 		var torn := 0.05 + 0.22 * clampf(d / 13.0, 0.0, 1.0) + 0.6 * (1.0 - fresh)
 		var n := int(long / 4.0)
 		var off := on.position
@@ -739,10 +744,10 @@ class Scene extends Node:
 			var q := ((p - run * long * (1.0 - u) - off) / 2.0).floor() * 2.0
 			up = maxf(2.0, floorf(up / 2.0) * 2.0)
 			var foot := 2.0 * floorf(3.0 * w)
-			var tone := (id + q0) % 2
+			var tone := 1 if (id + q0) % 3 else 0
 			on.draw_rect(Rect2(q - Vector2(0, up - foot), Vector2(4.0, up)), Color(PAVING[tone]))
 			if up > 6.0:
-				on.draw_rect(Rect2(q - Vector2(0, up - foot), Vector2(4.0, floorf(up / 5.0) * 2.0)), Color(PAVING[tone + 1]))
+				on.draw_rect(Rect2(q - Vector2(0, up - foot), Vector2(4.0, floorf(up / 3.4) * 2.0)), Color(PAVING[2]))
 			if up > 4.0:
 				on.draw_rect(Rect2(q - Vector2(0, up - foot), Vector2(4.0, 2.0)), Color(PAVING[3 if u > 0.35 and fresh > 0.3 else 2]))
 
