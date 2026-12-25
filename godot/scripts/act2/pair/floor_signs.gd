@@ -94,7 +94,7 @@ func _stones(q: Array, i: int, dt: float) -> void:
 			# (folds of whole stones run ahead of him to where he will stop, dust out of the joints)
 			var a: float = D["from"]
 			var b: float = D["to"]
-			_room.stones("lance", {"kind": Room.BOX, "at": o, "way": u, "size": [a, b, D["half"]], "from": o + u * a, "run": [0.0, b - a]}, 0.45 + 0.55 * k, {"sink": -2.5, "hop": 10.0 + 8.0 * k, "tilt": 5.0, "open": 0.027 + 0.014 * k, "wave": 2.4, "warm": 1.6 - 0.5 * k, "dust": 90.0})
+			_room.stones("lance", {"kind": Room.BOX, "at": o, "way": u, "size": [a, b, D["half"]], "from": o + u * a, "run": [0.0, b - a]}, 0.45 + 0.55 * k, {"sink": -4.0, "hop": 13.0 + 7.0 * k, "tilt": 6.0, "open": 0.034 + 0.01 * k, "wave": 2.4, "warm": 2.0 - 0.9 * k, "dust": 130.0})
 		"rip":
 			var a: float = D["from"]
 			var b: float = D["to"]
