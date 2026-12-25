@@ -665,3 +665,20 @@ And of a whole move he had called very cool: "What is applicable to the fight wh
 ## 43. THE PAGE IS THE PROMISE, ALSO FOR SKIN AND COLOUR
 
 The Fleshmancer's drawn page, which has the owner's yes, shows arms of pink flesh; the game's had become brown boards tied with straps, and through three rounds of moves nobody had laid the two beside each other. So for every boss, once per round: cut the figure out of the page with his yes, cut the same moment out of the game, both at one size, side by side: skin, cloth, metal, head, colours. What has become wood, stone, plastic or paper that was flesh, cloth, bone or iron goes back.
+
+## 44. A SIGN IS SOMETHING THAT HAPPENS IN THE ROOM, NOT A SHAPE DRAWN ON THE FLOOR (25 December)
+
+Five bosses at once came back with the same fault: the exact outline of the blow, filled with something of the boss's own (ink, mirror, light, boards), and a pink line drawn round it: a pill, an ellipse, a
+lane with clean edges. That is the red hitbox in new clothes. The owner was told that these fights are built so that no such shapes are needed. So:
+
+- NO LINE ROUND ANYTHING, no pill, no ellipse, no box with clean edges.
+- The sign is the boss's thing at work on the room BEFORE the blow: boards bend up and their nails jump; ink beads out of the stone; a window's light swings across; rime creeps from square to square; a shade
+  grows; dust trickles out of the joints; the fog draws back.
+- ITS EDGE IS THAT THING'S OWN EDGE: single drops, splintered board ends, single shards, torn light. Uneven, broken, never a curve.
+- The pink and at the last quarter the gold go INTO the thing: the rims of the drops, the joints between the boards, the edges of the shards.
+- It grows or runs from the boss toward where the blow will land, so that the eye goes with it, and it is at its strongest the moment before the blow.
+- It covers at least 90 of 100 of what is struck. A little beside it does no harm. Where the two disagree the picture is right: the blow is made to fit the thing one sees.
+- From far away too: a blow that finds the hero eight tiles off has its sign where it lands, not only at the boss.
+- The boss's own body is the first sign: his whole wind-up says which blow it is.
+
+THE TEST: take boss and hero out of the still. Does one see a shape somebody drew, or something going on in the room?
