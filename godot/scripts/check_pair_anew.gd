@@ -307,7 +307,7 @@ func _fight() -> void:
 	M.loot.derive()
 	_taught()
 	if Bare.ON:
-		Bare.plain(h, ["power", "swift"], true)
+		Bare.plain(h, ["power"], true, ["power"])
 		Bare.wordless(M)
 	print("PAIRFIGHT WALKS IN %d" % Engine.get_process_frames())
 	if Bare.ON:
@@ -378,6 +378,7 @@ func _fight() -> void:
 			continue
 		if boss.h2.get("duet") != null:
 			_play_new(t)
+			_never_idle()
 		else:
 			_play()
 	h.auto_dir = Vector2.ZERO
@@ -556,6 +557,14 @@ func _play_new(_t: float) -> void:
 		var b0: Vector2 = D.seam["b"]
 		var n0: Vector2 = D.left((b0 - a0).normalized())
 		var spot: Vector2 = (a0 + b0) / 2.0 + n0 * (1.7 if (h.world - a0).dot(n0) >= 0.0 else -1.7)
+		var near_ := INF
+		for m in [b, q]:
+			if Bare.ON and m != null and (m.world - a0).dot(n0) * (h.world - a0).dot(n0) > 0.0:
+				near_ = minf(near_, h.world.distance_to(m.world))
+				if near_ < 5.0 and near_ > 1.6:
+					_go(m.world - h.world)
+		if near_ < 5.0:
+			return
 		if h.world.distance_to(spot) > 0.4:
 			_go(spot - h.world)
 		else:
@@ -644,6 +653,21 @@ func _play_new(_t: float) -> void:
 	_strike(b, q)
 
 
+## (a film: whatever else he is at, who stands in his reach is struck; not while he steps out, nor under the sheet)
+func _never_idle() -> void:
+	if not Bare.ON or h.auto_attack or h.auto_whirl or _out_for > 0.0:
+		return
+	var D = boss.h2.duet if is_instance_valid(boss) else quill.h2.duet
+	if D.alone or D.at == "under":
+		return
+	for m in [quill, boss]:
+		if is_instance_valid(m) and not m.dead and h.world.distance_to(m.world) < 2.5 + (0.4 if m == boss else 0.0):
+			if h.auto_dir == Vector2.ZERO:
+				h._turn((m.world - h.world).normalized())
+			_strike(boss if is_instance_valid(boss) and not boss.dead else null, quill if is_instance_valid(quill) and not quill.dead else null)
+			return
+
+
 ## At him: his hold where it has two of them to go through, or is ready; else his tap.
 var _spin := 0.0
 
@@ -680,7 +704,7 @@ func _steps_out(D, b, q, dt: float) -> bool:
 	if p.distance_to(b.world) < 3.2 or p.distance_to(q.world) < 2.4:
 		_in_for += dt
 	# (sooner when both are on him)
-	if _in_for < (1.7 if maxf(p.distance_to(b.world), p.distance_to(q.world)) < 2.6 else 3.0):
+	if _in_for < (2.4 if maxf(p.distance_to(b.world), p.distance_to(q.world)) < 2.6 else 4.5):
 		return false
 	var best := -INF
 	for i in 16:

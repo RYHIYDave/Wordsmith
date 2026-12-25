@@ -15,7 +15,7 @@ for p in (1, 2):
 if os.path.exists(f'{raw}/sounds.json'):
     q = json.load(open(f'{raw}/sounds.json'))['log']
     who = lambda s: 'the fight' if any(k in ' '.join(s.get('by', [])) for k in ('crier', 'cantor', 'pair/', 'duet', 'sewer', 'snipper', 'hand.gd', 'boss_cine', 'boss_voices', 'scraper', 'quill')) else 'the hero and the rest'
-    q = [{'t': round(s['at'] - A / 30, 2), 'name': s['name'], 'file': s['file'], 'db': round(s['db'], 1), 'pitch': s.get('pitch', 1), 'who': who(s)} for s in q if A / 30 <= s['at'] <= B / 30]
+    q = [{'t': round(s['at'] - A / 30, 2), 'name': s['name'], 'file': s['file'], 'db': round(s['db'], 1), 'pitch': s.get('pitch', 1), 'who': who(s)} for s in q if A / 30 <= s['at'] <= B / 30 and s['db'] > -60]
     json.dump(q, open(f'{out}/sounds.json', 'w'), indent=0)
     his = [s for s in q if s['who'] == 'the fight']
     print(f'{len(q)} sounds, {len(q) * 30 / (B - A):.1f} a second; of the fight itself {len(his) * 30 / (B - A):.2f} a second')
