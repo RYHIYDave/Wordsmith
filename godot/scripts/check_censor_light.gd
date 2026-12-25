@@ -111,18 +111,18 @@ func run(main, _hero, d: String) -> void:
 			"flood":
 				_faces()
 				L.wake(3, Vector2(30, 33))
-				_put(Vector2(32.0, 31.0), Vector2(37.6, 36.4))
+				_put(Vector2(31.6, 30.6), Vector2(35.4, 34.0))
 				await _act(8, [2.36, 2.62, 2.9], "flood")
 			"lies":
 				_faces()
 				L.wake(1, Vector2(33.2, 34.0))
-				_put(Vector2(29.8, 31.6), Vector2(34.6, 32.4))
+				_put(Vector2(31.0, 30.4), Vector2(34.4, 32.6))
 				await _act(8, [2.3], "", false)
 				await M._wait(2.2)
 				await _take("lies")
 			"end":
 				_faces()
-				_put(Vector2(32.0, 31.0), Vector2(35.6, 33.2))
+				_put(Vector2(31.6, 30.8), Vector2(35.8, 31.8))
 				await M._wait(1.4)
 				boss.life = 1.0
 				_hold = false
@@ -260,6 +260,7 @@ func _bare() -> void:
 		if q != null and is_instance_valid(q) and q.visible:
 			q.visible = false
 	h.bar_off = true
+	h._invuln = 9.0
 	boss.carries = []
 	boss.words = []
 	var fx_ = M.get("fx")

@@ -50,6 +50,7 @@ uniform vec4 cgrey = vec4(0.0);
 uniform vec3 clee[4];
 uniform vec4 cflood = vec4(0.0);
 uniform float cwet = 0.0;
+uniform float cday = 0.0;
 float c_h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float c_n(vec2 p) {
 	vec2 i = floor(p), f = fract(p);
@@ -64,6 +65,8 @@ float c_lit(vec2 f) {
 		vec2 d = f - cbeam[i].xy;
 		float u = dot(d, cbeam[i].zw);
 		float v = abs(d.x * cbeam[i].w - d.y * cbeam[i].z);
+		// (a look ends torn, stone by stone, no ruler's line)
+		if (cwet > 0.0 && (u - 12.6) * 0.24 > c_n(f * 1.5 + 11.0)) continue;
 		if (u > 0.2 && u < 17.0 && v < mix(cwide[i].x, cwide[i].y, u / 17.0) * cwide[i].z) o = 1.0;
 	}
 	return o;
@@ -116,6 +119,8 @@ vec3 c_look(vec3 c, vec2 f, float day, float beam, float floor_) {
 	if (cwet > 0.0 && beam > 0.5) c = max(c, vec3(0.3, 0.3, 0.3)) * vec3(1.06, 1.0, 0.84);
 	c *= mix(vec3(1.0), cnight, cdark * (1.0 - max(beam, day * 0.8)));
 	if (beam > 0.5 && cwet <= 0.0) c *= vec3(1.12, 1.04, 0.86);
+	// (HE IS DEAD, AND IT IS DAY IN THE HALL: all of it lighter, and warm; on the floor widest where the window's day lies)
+	if (cday > 0.0) c = mix(c, min(c * (floor_ > 0.5 ? vec3(1.62, 1.55, 1.36) : vec3(1.3, 1.26, 1.16)), max(c, vec3(0.8, 0.8, 0.76))), cday * (1.0 - 0.8 * day));
 	if (cgrey.w > 0.0) {
 		vec2 d = f - cgrey.xy;
 		float r = length(d);
@@ -338,6 +343,7 @@ func _tell(L) -> void:
 		M.set_shader_parameter("cflood", fl)
 		if Anew.IN_LIGHT:
 			M.set_shader_parameter("cwet", 1.0)
+			M.set_shader_parameter("cday", smoothstep(1.7, 2.8, float(L.over)))
 			M.set_shader_parameter("cnight", Vector3(SLATE.r, SLATE.g, SLATE.b))
 
 
@@ -346,6 +352,7 @@ func _wet(P, L) -> void:
 	var fl := 0.0
 	if not L.flood.is_empty():
 		fl = float(L.flood["k"]) if m.mgr.hero.world.distance_to(L.flood["at"]) < float(L.flood["r"]) or m.world.distance_to(L.flood["at"]) < float(L.flood["r"]) else 0.0
+	P.on_hero = Color(0.55, 0.5, 0.42, 0.0) * L.dark
 	P.whet = L.dark * lerpf(0.62, 1.0, fl)
 	for c in P._cast_mats.values():
 		c.set_shader_parameter("whet", P.whet)
@@ -415,6 +422,9 @@ func _process(dt: float) -> void:
 	P.in_shade = (_shade0 as Color).lerp((_shade0 as Color) * (STANDS_IN if Anew.IN_LIGHT else NIGHT.lerp(Color.WHITE, 0.45)), L.dark)
 	if Anew.IN_LIGHT:
 		_wet(P, L)
+		# (the pool of ink he stands in is his ring: shadows.gd draws none)
+		if not m.has_meta("own_ring"):
+			m.set_meta("own_ring", true)
 	_tell(L)
 	if m.dead:
 		_day(P, L, dt)
@@ -494,6 +504,9 @@ func _day(P, L, dt: float) -> void:
 			var o := Vector2(float(f[0]), float(f[1]))
 			P._falls.append({"a": Vector3(o.x + 0.2, o.y + 0.2, float(f[2])), "b": Vector3(o.x + 0.8, o.y + 0.8, 0.0), "t": -0.03 * i, "n": 9})
 	_clean(P, smoothstep(0.55, 1.7, t))
+	# (and stands in the air of it, shaft beside shaft)
+	if Anew.IN_LIGHT:
+		L.shown = smoothstep(1.9, 2.8, t) * (1.0 - smoothstep(6.0, 9.0, t)) * 0.8
 	if t > 1.7 and _gone.any(func(g): return g > 0.0):
 		for i in Light.SHAFTS:
 			_gone[i] = maxf(0.0, _gone[i] - dt / 0.8)

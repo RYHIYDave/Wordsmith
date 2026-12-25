@@ -36,7 +36,7 @@ const WET = ramp7('#080a16', '#0e1424', '#172136', '#243450', '#4a6284', '#9db4c
 const LINING = ramp7('#070812', '#0b0e1c', '#111728', '#1a2338', '#28364e', '#40526c', '#7088a0');
 /** THE SHINE THAT RUNS ALONG A FOLD IN THE SHADE: by day no more than the cloth's own tones, but a colour by itself each (one step of blue off them), so that his list of
  *  colours by night (tools/censor_anew_night.ts) can make them white without a picture painted twice. */
-export const SHEEN = ramp7('#080a17', '#0e1425', '#172137', '#243451', '#4a6285', '#9db4cd', '#f4f8fb');
+export const SHEEN = ramp7('#080a17', '#0e1425', '#172137', '#243451', '#243452', '#9db4cd', '#f4f8fb');
 /** The backs of the faces, bossed through the collar: by day the lining's tones, again each a colour by itself; by night old bone. */
 export const BONES = ramp7('#070813', '#0b0e1d', '#111729', '#1a2339', '#28364f', '#40526d', '#7088a1');
 /** Ink itself: on the floor, on the brush, in the air. */
@@ -214,7 +214,8 @@ export function solidOf(fr: CaFrame, yaw = 0): Solid7 {
       const mid = 0.46 + 0.16 * Math.sin(u * 5 + n);
       if (u > from && u < from + long && Math.abs(q - mid) < w) on = true;
     }
-    if (cloth && on && tone < 3) return [sheen, tone > 0 ? 3 : 0];
+    // (in the shade every other fold only, and shorter: from far off he is a black bell, not a striped one)
+    if (cloth && on && tone < 3) return hash(n, seed, 59) > 0.52 && Math.abs(((v * cols) % 1) - 0.46) < 0.17 ? [sheen, tone > 0 ? 3 : 0] : tone > 0 ? [sheen, 4] : 0;
     return tone < 3 ? (on && tone > 0 ? 3 - tone : 0) : on ? (tone >= 5 ? 6 : 5) - tone : Math.min(0, 3 - tone);
   };
   const sheen = b.stuff({ ramp: SHEEN, gain: 1.75, lift: -0.06, whole: 3 });

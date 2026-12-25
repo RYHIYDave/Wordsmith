@@ -213,6 +213,12 @@ func _process(dt: float) -> void:
 ## (what his fight adds, censor_anew_hall.gd: how wet his hall's floor is, 0 to 1; whether one of the faces' looks lies at a place)
 var whet := 0.0
 var looked := Callable()
+## (and how much more light than the hall there is on the hero, in its dark: he carries his own)
+var on_hero := Color(0, 0, 0, 0)
+
+
+func more_light(m) -> Color:
+	return on_hero if m == hero else super(m)
 
 
 ## How the floor is lit at a place, the hall's going day with it.

@@ -104,7 +104,8 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 				p["end"] = t
 			return true
 		"cens:hall":
-			return _here(p) and not p["src"].dead
+			# (IN THE LIGHT the day's shafts stand in the hall as he is gone)
+			return _here(p) and (not p["src"].dead or (Anew.IN_LIGHT and p["src"].h2 != null and float(p["src"].h2.light.over) < 9.5))
 		"cens:hush":
 			return _hush_step(P, p, t)
 		"cens:flood":
@@ -234,6 +235,8 @@ static func draw(P, p: Dictionary) -> void:
 	match str(p["a1"]):
 		"cens:hall":
 			var L = p["src"].h2.light
+			if p["src"].dead:
+				return
 			if L.dark > 0.0 and P.hero.alive:
 				# (the brightest thing in the hall is he)
 				_glow_at(P, New._at(P.hero.world), 210.0 if not Anew.IN_LIGHT else 130.0, Color("#2c9cb4"), (0.34 if not Anew.IN_LIGHT else 0.2) * L.dark, 0.5)
@@ -974,6 +977,11 @@ static func _hall_air(P, c: CanvasItem, p: Dictionary) -> void:
 	if L.shown > 0.0:
 		var S: Vector2 = h2.sun(p["src"])
 		for i in Light.SHAFTS:
+			# (he is dead: all five are there again)
+			if p["src"].dead:
+				var q5 := _shaft(i, S, 0.0, SHAFT_Z)
+				_quad(c, q5, [Color(1.0, 0.98, 0.9, 0.05 * L.shown), Color(1.0, 0.98, 0.9, 0.05 * L.shown), Color(1.0, 0.98, 0.9, 0.2 * L.shown), Color(1.0, 0.98, 0.9, 0.2 * L.shown)])
+				continue
 			# (struck out, it goes from where the stroke is, down)
 			var left: float = L.shafts[i]
 			if left <= 0.0:
@@ -1073,6 +1081,9 @@ static func _shaft_cut(c: CanvasItem, p: Dictionary, t: float) -> void:
 
 ## THE END: from every group its beam, up to his breast; what is left of him comes off (censor_anew_hall.gd cuts it out of him), blows a little way, and lies.
 static func _end_air(P, c: CanvasItem, p: Dictionary, t: float) -> void:
+	if Anew.IN_LIGHT:
+		_end_light(P, c, p, t)
+		return
 	var m := New._at(Vector2(p["x"], p["y"]))
 	var out := 1.0 - New._e(2.3, 3.4, t)
 	if out > 0.0:
@@ -1120,6 +1131,88 @@ static func _end_air(P, c: CanvasItem, p: Dictionary, t: float) -> void:
 			if v > 0.0:
 				_glow_at(c, at.call(v), 17.0 - j, col, 0.5 * (1.0 - j / 12.0) * (1.0 - u * u), 1.0)
 		_sign(c, FREED[i], at.call(u), 1.0 + minf(1.0, u * 5.0), 1.0 - u * u * 0.6)
+## THE END, IN THE LIGHT. Every face looks at him: from each its blade of light, up to his breast, one after another. He dries (censor_anew_hall.gd FLAKED), cracks, and comes off
+## like old paint, from the head down: plates, chips and dust, each with its light side and its dark one, that turn over as they fall and lie there. Then out of what is
+## left the words he took, one by one, each a way of its own, in its colour, home.
+static func _end_light(P, c: CanvasItem, p: Dictionary, t: float) -> void:
+	var m := New._at(Vector2(p["x"], p["y"]))
+	var out := 1.0 - New._e(2.7, 3.5, t)
+	if out > 0.0:
+		for g in Light.GROUPS.size():
+			var k := New._e(0.05 + 0.09 * g, 0.3 + 0.09 * g, t) * out
+			if k <= 0.0:
+				continue
+			_eyes(c, g, k, t)
+			var from := New._at(Light.GROUPS[g][0], 1.3 * 39.2)
+			var to := from.lerp(m - Vector2(0, 78.0 + 9.0 * sin(g * 2.3)), minf(1.0, k * 1.1))
+			var w := (to - from).orthogonal().normalized()
+			_blades(c, from, to + w * 19.0, to - w * 19.0, k * 1.25, t + g)
+		# (where they meet, torn points of it round his breast, no round disc)
+		var hot := New._e(0.7, 1.3, t) * out
+		for i in 16:
+			var a := TAU * (i + 0.4 * _h(i, 91)) / 16.0
+			var f := Vector2(cos(a), sin(a) * 0.8)
+			var l := (34.0 + 62.0 * _h(i, 92)) * hot * (0.9 + 0.1 * sin(t * 13.0 + i * 2.0))
+			var s := f.orthogonal() * (4.0 + 5.0 * _h(i, 93))
+			var h := m - Vector2(0, 80)
+			c.draw_primitive(PackedVector2Array([h + s, h - s, h + f * l]), PackedColorArray([Color(1, 0.95, 0.78, 0.5 * hot), Color(1, 0.95, 0.78, 0.5 * hot), Color(1, 0.9, 0.66, 0.0)]), PackedVector2Array())
+	# (what comes off him: [its light side, its dark side])
+	var cols := [[Color("#4a474b"), Color("#1b1a21")], [Color("#625e60"), Color("#28272e")], [Color("#e6dcc6"), Color("#9c958a")], [Color("#d2c8b4"), Color("#78726e")], [Color("#38363c"), Color("#141319")], [Color("#ccbea4"), Color("#746a62")], [Color("#28272e"), Color("#0e0d12")]]
+	for i in 300:
+		var high := 146.0 * (0.02 + 0.98 * _h(i, 61))
+		var u := t - FLAKES[0] - (FLAKES[1] - FLAKES[0]) * (1.0 - high / 146.0) - 0.34 * _h(i, 62)
+		if u < 0.0:
+			continue
+		var wide := 24.0 + 18.0 * (1.0 - high / 146.0) + (22.0 if high > 100.0 else 0.0)
+		var big := _h(i, 67)
+		var dust := i % 3 == 0
+		var fall := (0.5 + 0.7 * _h(i, 63)) * (1.5 if dust else 1.0)
+		var v := minf(u, fall)
+		var way := (_h(i, 64) * 2.0 - 1.0)
+		# (the wind of the light takes them to one side, the small ones furthest)
+		var at := m + Vector2(way * wide + (18.0 + (110.0 if dust else 46.0) * _h(i, 65)) * v + 9.0 * sin(v * 8.0 + i), -high + high * pow(v / fall, 1.8) - 26.0 * sin(PI * minf(1.0, v / fall)) * _h(i, 68) + 22.0 * (_h(i, 66) - 0.35))
+		var col: Array = cols[(i * 5 + (2 if high > 108.0 else 0)) % cols.size()] if high < 108.0 or _h(i, 69) > 0.4 else cols[2 + i % 2]
+		if dust:
+			if u < fall:
+				var r := 1.0 + roundf(2.0 * big)
+				c.draw_rect(Rect2(at.round(), Vector2(r + 1.0, r)), col[0])
+			continue
+		var s := 3.0 + 8.0 * big * big
+		var spin := i * 1.7 + v * (5.0 + 5.0 * _h(i, 70))
+		var flat := absf(cos(spin)) if u < fall else 0.42
+		var e := Vector2(cos(spin * 0.45), sin(spin * 0.45))
+		var o := Vector2(-e.y, e.x)
+		var side: Color = col[0] if cos(spin) > 0.0 or u >= fall else col[1]
+		var q := PackedVector2Array()
+		# (a plate: five uneven corners)
+		for k in 5:
+			var a := TAU * k / 5.0
+			var r := s * (0.62 + 0.55 * _h(i, 100 + k))
+			var d := e * cos(a) * r + o * sin(a) * r * 0.75
+			q.append(at + Vector2(d.x, d.y * (0.25 + 0.75 * flat)))
+		for k in range(1, 4):
+			New._tri(c, q[0] + Vector2(1, 2), q[k] + Vector2(1, 2), q[k + 1] + Vector2(1, 2), col[1])
+			New._tri(c, q[0], q[k], q[k + 1], side)
+	# (the words: up out of the heap, a moment over it, wide apart; then each its own way, the last of them past the hero)
+	for i in FREED.size():
+		var u := (t - 3.9 - 0.2 * i) / 2.1
+		if u <= 0.0 or u >= 1.0:
+			continue
+		var away := Vector2.from_angle(-PI * (0.06 + 0.88 * (i + 0.5) / FREED.size()))
+		var hop := New._e(0.0, 0.42, u)
+		var go := pow(maxf(0.0, u - 0.4) / 0.6, 2.0)
+		var at := func(v: float) -> Vector2:
+			var h1 := New._e(0.0, 0.42, v)
+			var g1 := pow(maxf(0.0, v - 0.4) / 0.6, 2.0)
+			return m + Vector2(0, -14) + Vector2(away.x * 118.0, away.y * 84.0 - 18.0) * h1 + Vector2(away.x * 560.0, away.y * 420.0 - 60.0) * g1 + Vector2(0, 4.0 * sin(t * 4.0 + i))
+		var col := Word.colour(FREED[i])
+		for j in 16:
+			var v := u - 0.018 * (j + 1)
+			if v > 0.0:
+				_glow_at(c, at.call(v), 20.0 - j, col, 0.55 * (1.0 - j / 16.0), 1.0)
+		_sign(c, FREED[i], at.call(u), 0.6 + 1.4 * hop, 1.0 - 0.5 * go)
+
+
 const FREED := ["fire", "frost", "lightning", "poison", "power", "swift"]
 
 
