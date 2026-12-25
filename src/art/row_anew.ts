@@ -13,11 +13,15 @@ import { opening } from './solid/openings';
 import type { Laid, Mover } from './king_tomb';
 import { BONE, CLOTH, COBBLE, FIRE, IRON, MIST, MOSS, SLATE, STONE, STRAW, TORCH, WATER, WOOD, area, cresset, day, lantern, noYard, otherSkin, planks, put, rowGate, skeleton, stoneSkin, stuffs, toned, torch, turn } from './yard_anew';
 
+import { ROOM, board, bunk, corner, stove, widerRoom } from './turnkey_room';
+
 const { S } = A;
 type Put = Parameters<typeof A.add>[0];
 type Rect = { x: number; y: number; w: number; h: number };
 const mx = Math.max, mn = Math.min, ab = Math.abs;
 const AX = 0.9, AY = -1.5, FULL = 2.6;
+/** The turnkey's room, where it is laid wide (turnkey_room.ts). */
+let his: Rect | null = null;
 let front = 0; // (the line of the outer wall's inner face)
 let inn: Uint8Array;
 let lined: { face: 'x' | 'y'; p: number; u: number; z: number; n: number; s: number }[] = []; // (tallies scratched in a wall)
@@ -206,7 +210,7 @@ function floorOf(px: number, py: number, i: number, j: number): void {
     const far = m / 7.5 + (noise(px * 1.6, py * 1.6, 8) - 0.5) * 0.7;
     S.m = far > 0.86 ? MIST : COBBLE;
     S.v = toned(h2(I, J, 9)) - (mn(fu, fv, 1 - fu, 1 - fv) < 0.09 ? 0.9 : 0);
-    S.lit = far > 0.86 ? (far > 1.0 ? 0 : 1) : mx(1, 7.2 - far * 5.6 + S.v);
+    S.lit = far > 0.86 ? (far > 1.0 ? 3 : 4) : mx(1, 7.2 - far * 5.6 + S.v);
     return;
   }
   // FLAGS, worn hollow where they walked, no two alike
@@ -233,10 +237,12 @@ function floorOf(px: number, py: number, i: number, j: number): void {
     const u = px / G + n * 0.37 - I - 0.5, q = py / G + n * 0.61 - J - 0.5;
     if (ab(u * Math.sin(a) - q * Math.cos(a)) < 0.075 && ab(u * Math.cos(a) + q * Math.sin(a)) < 0.47) { S.m = STRAW; v = 0.1 + r; S.gloss = 0; }
   }
+  // (his room: the moon stands in it through every grating, and no corner of its floor is black)
+  if (his && px >= his.x) { S.lit = 5.75 + v * 0.55; v = v * 0.95 + 1.05; }
   S.v = v;
 }
 function stoneOf(px: number, py: number, pz: number, u: number, nx: number, ny: number, nz: number, what: number): void {
-  if (what === 1 && py > front + 4) { S.m = MIST; S.v = -3; S.lit = 0; return; }
+  if (what === 1 && py > front + 4) { S.m = MIST; S.v = -3; S.lit = 3; return; }
   if (what === 2 && nz > 0.6) {
     // (where a wall is cut off: its core, dark, its two skins of stone a little lighter)
     S.m = STONE;
@@ -245,6 +251,8 @@ function stoneOf(px: number, py: number, pz: number, u: number, nx: number, ny: 
     const g = h2(Math.floor(px * 3.1), Math.floor(py * 3.1), 71);
     S.v = e ? -2.3 + (g - 0.5) * 0.8 : -1.2 + (((px + py) * 1.7) % 1 < 0.06 ? -1 : 0);
     S.lit = e ? 1.7 + g * 0.6 : 3.1;
+    // (his room's walls: a walk along their heads, flagged, the moon on it)
+    if (his && px > his.x - 1.2 && py < front + 1.1) { const q = mn(((px * 1.6) % 1 + 1) % 1, ((py * 1.6) % 1 + 1) % 1); S.v = e ? (g - 0.5) * 0.7 - (q < 0.09 ? 1 : 0) : 0.8; S.lit = 4.1 + S.v; }
     return;
   }
   stoneSkin(px, py, pz, u, nx, ny, nz, what);
@@ -274,9 +282,11 @@ const skinOf = (): Skin => ({
 });
 
 /** The row of one laying, its roof off. */
-export function layRow(layout: Layout): Laid {
+export function layRow(layout0: Layout, name = ''): Laid {
+  const layout = widerRoom(layout0, name);
   const cr = (layout as any).cellRow, [x0, y0, x1, y1] = cr.rect as number[], room = (id: number): Rect => layout.rooms.find((r) => r.id === id)!;
   const ha = room(cr.hallA), hb = room(cr.hallB), g = room(cr.guard), tk = room(cr.turnkey), cells = (cr.cells as { room: number; door: number[]; hall: string; what: string }[]).map((c) => ({ ...c, r: room(c.room) }));
+  his = ROOM.rooms[name] ? tk : null;
   A.setLight(AX, AY, 5.3, -5.2);
   A.colours(stuffs(), TORCH, day);
   const w = layout.w, n = w * layout.h, L: Layout = { ...layout, tiles: new Array(n).fill(0), cut: new Array(n).fill(0), height: new Array(n).fill(0), stair: new Array(n).fill(0), rooms: [], doors: [], props: [], stairs: [] };
@@ -314,11 +324,12 @@ export function layRow(layout: Layout): Laid {
   A.open({ x0: x0 - 2, x1: x1 + 4, y0: front + 1, y1: front + 9, f: () => true, hull: () => false });
   const slabs = (a: number, b: number, step: number): void => { const m = mx(1, Math.round((b - a) / step)); for (let i = 0; i < m; i++) { const c = a + ((i + 0.5) * (b - a)) / m - 1.4; if (!ways.some((q) => c > q[0] - 1.4 && c < q[2] + 2.4)) slab(c, front, 1.22, 0.75, 3.35); } };
   slabs(ha.x, ha.x + ha.w, 3.5); slabs(hb.x, hb.x + hb.w, 3.5);
-  slabs(g.x, g.x + g.w, 4); slabs(tk.x, tk.x + tk.w, 4);
+  slabs(g.x, g.x + g.w, 4); slabs(tk.x, tk.x + tk.w, his ? 5 : 4);
   endWindow(ha.x, ha.y + 2.75, 0.95, 0.85, 2.2);
   if (g.y + 2 < ha.y) endWindow(g.x, g.y + 3, 0.85, 1.0, 2.3);
-  endWindow(tk.x, tk.y + 3, 0.85, 1.0, 2.3);
-  grating(g.x + g.w * 0.72, g.y + 3.6, 2.3, 3); grating(g.x + g.w * 0.22, g.y + 3.6, 2.0, 5); grating(tk.x + tk.w * 0.66, tk.y + 4.2, 2.0, 7);
+  if (!his) endWindow(tk.x, tk.y + 3, 0.85, 1.0, 2.3);
+  grating(g.x + g.w * 0.72, g.y + 3.6, 2.3, 3); grating(g.x + g.w * 0.22, g.y + 3.6, 2.0, 5);
+  if (his) { grating(tk.x + 4.6, tk.y + 4.6, 2.3, 7); grating(tk.x + 11.2, tk.y + 5.0, 2.3, 9); } else grating(tk.x + tk.w * 0.66, tk.y + 4.2, 2.0, 7);
   for (const [a, , c, d] of ways) {
     const m = (a + c + 1) / 2, P = d + 1, r = 1.5, sp = 1.25;
     wayOut(m, P);
@@ -358,15 +369,28 @@ export function layRow(layout: Layout): Laid {
   for (const q of [-4.6, -1.6, 1.6, 4.6]) rib('y', gy, mid + q, Math.round(q * 3) + 40, FULL);
   shackled('y', gy, g.x + g.w - 3, 77);
   // THE TURNKEY'S
-  desk(tk.x + 6.7, tk.y + 1.3); stool(tk.x + 8.1, tk.y + 2.2, false); cresset(tk.x + 5, tk.y + 6); barrel(tk.x + 9.9, tk.y + 7.9);
-  pegs(tk.y, tk.x + 1.5); flare(tk.x + 2.65, tk.y, 1.75); flare(tk.x + 10.4, tk.y, 1.75);
-  cloth(tk.y, tk.x + 4.6); rib('y', tk.y, tk.x + 3.5, 51, FULL); rib('y', tk.y, tk.x + 8.2, 52, FULL);
-  shackled('y', tk.y, tk.x + 9.3, 78);
+  // (wider now, and free in the middle: all that is his along its two far walls, turnkey_room.ts)
+  if (his) {
+    const X = tk.x, Q = tk.y;
+    ROOM.bunks.forEach(([a, b], i) => bunk(X + a, Q + b, 31 + i * 7));
+    stove(X + ROOM.stove[0], Q + ROOM.stove[1], Q);
+    board(Q, X + ROOM.keys);
+    desk(X + ROOM.desk[0], Q + ROOM.desk[1]);
+    corner(X + 14.45, Q + 0.5);
+    flare(X + 3.75, Q, 1.75); flare(X + 9.45, Q, 1.75);
+    cloth(Q, X + 13.0);
+    for (const q of [4.05, 9.15, 12.0]) rib('y', Q, X + q + (q > 9.1 && q < 9.2 ? 0.75 : 0), Math.round(q * 3) + 51, FULL);
+  } else {
+    desk(tk.x + 6.7, tk.y + 1.3); stool(tk.x + 8.1, tk.y + 2.2, false); cresset(tk.x + 5, tk.y + 6); barrel(tk.x + 9.9, tk.y + 7.9);
+    pegs(tk.y, tk.x + 1.5); flare(tk.x + 2.65, tk.y, 1.75); flare(tk.x + 10.4, tk.y, 1.75);
+    cloth(tk.y, tk.x + 4.6); rib('y', tk.y, tk.x + 3.5, 51, FULL); rib('y', tk.y, tk.x + 8.2, 52, FULL);
+    shackled('y', tk.y, tk.x + 9.3, 78);
+  }
 
   const movers: Mover[] = cells.map((c, i) => ({ kind: 'cell', i, x: c.door[0] + 0.5, y: c.door[1] + 1, steps: DOOR.map(([t, up]) => cellDoor(c.door, t, up)) }));
   movers.push({ kind: 'gate', i: 0, x: cr.gate.x + 1.5, y: cr.gate.y + 1, steps: Array.from({ length: 9 }, (_, k) => rowGate(cr.gate.x + 1.5, cr.gate.y + 1, (k / 8) * 2.6)) });
   A.seal();
-  return { movers, more: { rect: [x0, y0, x1 - x0 + 1, front + 4 - y0] } };
+  return { movers, more: { rect: [x0, y0, x1 - x0 + 1, front + 4 - y0], rows: A.rowsNow(), ...(his ? { his: [tk.x, tk.y, tk.w, tk.h] } : {}) } };
 }
 function barrel(X: number, Y: number): void {
   put((x, y, z) => mx(oct(x - X, y - Y, 0.25 + 0.055 * (1 - ((z - 0.36) / 0.36) ** 2)), z - 0.74, -mx(oct(x - X, y - Y, 0.22), 0.7 - z)) * 0.9, (_x, _y, z) => (ab(ab(z - 0.36) - 0.2) < 0.035 ? IRON : WOOD), [X - 0.31, Y - 0.31, 0, X + 0.31, Y + 0.31, 0.74]);

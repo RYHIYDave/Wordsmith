@@ -136,6 +136,22 @@ static func axis(m) -> Vector2:
 	return Facings.axis(m.art, m.face)
 
 
+## HIS LANTERN where it hangs now: x, y in tiles, how high, how bright (turnkey_anew.json `lamps`, tools/turnkey_key_bake.ts): its light on the floor and on whoever
+## stands in it is row_anew.gd's. (On him it is painted.)
+static var _lamps := {}
+static func lamp_of(m) -> Vector4:
+	if _lamps.is_empty():
+		_lamps = JSON.parse_string(preload("res://scripts/ink.gd").words("%s/%s.json" % [DIR, DRAWN]))["lamps"]
+	var L: Array = _lamps.get(m._list, [])
+	if L.is_empty():
+		return Vector4.ZERO
+	var i := int(m._anim_t * m.art.fps(m._list))
+	var q: Array = L[i % L.size() if m._list in ["idle", "walk"] else clampi(i, 0, L.size() - 1)]
+	var f := axis(m)
+	var at: Vector2 = m.world + f * float(q[0]) + Vector2(f.y, -f.x) * float(q[1])
+	return Vector4(at.x, at.y, float(q[2]), float(q[3]))
+
+
 ## The vault's key, his great key's own small sister (as he falls: turnkey.gd died).
 static func vault_key() -> Node2D:
 	return load("res://scripts/turnkey_vault_key.gd").new()

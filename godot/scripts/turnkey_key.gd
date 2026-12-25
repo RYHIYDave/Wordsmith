@@ -342,12 +342,26 @@ func _start(m, all: Array, i: int, hero) -> void:
 	if i == KEY:
 		all[KEY]["clip"] = ["right", "left"][_side]
 	super._start(m, all, i, hero)
+	_say_how(m)
 	tally[all[i]["id"]] = [int(tally.get(all[i]["id"], [0, 0])[0]) + 1, int(tally.get(all[i]["id"], [0, 0])[1])]
 	_took = 0.0
 	if i != WAKE:
 		made.append(i)
 		_side = 1 - _side if i == KEY else _side
 		_off = Vector2.INF
+
+
+## (where his key will come down, told on the stones: turnkey_sign.gd)
+var _sign: Node2D = null
+func _say_how(m) -> void:
+	var r = _row(m)
+	if _sign != null and is_instance_valid(_sign) or r == null or r.get("floor_node") == null:
+		return
+	_sign = preload("res://scripts/turnkey_sign.gd").new()
+	_sign.m = m
+	_sign.rules = self
+	_sign.reach = KEY_REACH
+	r.floor_node.add_child(_sign)
 
 
 func _begin(m, a: Dictionary, _dist: float) -> void:

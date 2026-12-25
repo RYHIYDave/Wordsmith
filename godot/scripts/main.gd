@@ -2883,6 +2883,8 @@ func _build(where: String, arrive: String) -> void:
 	# (THE HEADSMAN'S YARD, ROOM TO FIGHT: floor 2 painted anew, his room laid wider: headsman_yard.gd)
 	if where == "floor2":
 		preload("res://scripts/headsman_yard.gd").lay(map, files_of(where))
+		# (and the Turnkey's room, the last of its cell row: turnkey_room.gd)
+		preload("res://scripts/turnkey_room.gd").lay(map, files_of(where))
 	# (STRONGHOLDS ON ANY ENDLESS LEVEL, THE CULT'S GATES AT THE MAP'S EDGE: rows past its south edge for the halls beyond them,
 	# before anything sizes itself by the floor: act1/altar_rooms.gd)
 	var gates: int = AltarRooms.gates_for(self, where)
@@ -3136,6 +3138,7 @@ func _build(where: String, arrive: String) -> void:
 		var mdata: Dictionary = JSON.parse_string(preload("res://scripts/packed.gd").text(dir + "/monsters.json"))
 		if where == "floor2":
 			preload("res://scripts/headsman_yard.gd").his_place(mdata, files_of(where))
+			preload("res://scripts/turnkey_room.gd").his_place(mdata, files_of(where))
 		# (the kinds of which the floor's file itself lays a plain one, before this visit's rolls: monsters.gd CRIER_CALLS)
 		monsters.file_plain = Monsters.plain_kinds(mdata)
 		# (A FLOOR'S PACKS LAID ANEW EACH VISIT: its ordinary packs dealt out afresh by the visit's number, before any grows: shuffle_visit.gd)
@@ -3301,7 +3304,7 @@ func _build(where: String, arrive: String) -> void:
 			cell_row = CellRow.new()
 			cell_row.name = "CellRow"
 			_place.add_child(cell_row)
-			cell_row.lay_floor(self, lj["cellRow"])
+			cell_row.lay_floor(self, preload("res://scripts/turnkey_room.gd").row_of(lj["cellRow"], files_of(where)))
 	# (FLOOR 4 LONGER, THE DIGGERS' BREACH: on floor 4 laid longer with it, the breach laid on the floor, the lesser fleshmancer at his
 	# heap, the tide, the strongbox: diggers_breach.gd lay_floor)
 	breach = null

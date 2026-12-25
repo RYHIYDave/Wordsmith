@@ -128,7 +128,7 @@ export const PLACES: Record<string, Place> = {
     out: 'godot/assets/yard_anew', layings: ['', '_n1', '_n2', '_n3'].flatMap((n) => [`floor2v3${n}`, `floor2v3${n}_row`]), mist: YARD_MIST,
     // (the moon through a rent in the clouds, on the two of them: every tone a step brighter)
     beam: () => NIGHT.map((c, i) => { const m = (i - 1) % 9, k = m < 8 ? 0.85 : 0, d = NIGHT[Math.min(NIGHT.length - 1, i + 1)]; return i === 0 ? c : (c.map((v, q) => Math.round(v + (d[q] - v) * k)) as typeof c); }),
-    lay: (name, n) => name.endsWith('_row') ? layRow(read(`godot/assets/${name.slice(0, -4)}/layout.json`) as Layout) : layYard({ layout: widened(read(`godot/assets/${name}/layout.json`) as Layout, name), things: once(read(`godot/assets/looks/${name}.json`).items) }, n),
+    lay: (name, n) => name.endsWith('_row') ? layRow(read(`godot/assets/${name.slice(0, -4)}/layout.json`) as Layout, name.slice(0, -4)) : layYard({ layout: widened(read(`godot/assets/${name}/layout.json`) as Layout, name), things: once(read(`godot/assets/looks/${name}.json`).items) }, n),
     sky: {
       pictures: [['far', YD.PW, YD.PH, (x, y) => { YD.ready(); return YD.dot(x, y); }], ['clouds', YD.CW, YD.CH, (x, y) => Math.round(YD.cloud(x, y) * 255)]],
       tones: YD.tones, more: { moon: [YD.MOON.x, YD.MOON.y], skies: YD.SKY, bridge: [YD.BRIDGE.x0, YD.BRIDGE.x1, YD.BRIDGE.y] },

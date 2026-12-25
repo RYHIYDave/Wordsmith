@@ -1,0 +1,8 @@
+{"about": "THE TURNKEY'S ROOM, room to fight: the last room of floor 2's cell row in its four layings, wider than the map-maker laid it (fifteen tiles by thirteen for eleven by nine; it grows away from the halls, over the rock); read by src/art/turnkey_room.ts (which paints it) and godot/scripts/turnkey_room.gd (which lays it on the map), only where the floor is painted anew. All but `rooms` in tiles from the room's far corner.",
+"rooms": {"floor2v3": [108, 11, 15, 13], "floor2v3_n1": [123, 24, 15, 13], "floor2v3_n2": [125, 27, 15, 13], "floor2v3_n3": [120, 21, 15, 13]},
+"blocked": [[0, 0, 1, 7], [1, 0, 2, 1], [10, 0, 2, 1], [14, 0, 1, 1]],
+"bunks": [[0.0, 1.0], [0.0, 3.9]],
+"stove": [2.3, 0.62],
+"keys": 6.6,
+"desk": [11.0, 0.62],
+"boss": [7.5, 6.0]}
