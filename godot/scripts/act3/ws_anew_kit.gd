@@ -372,7 +372,7 @@ class Geo:
 			seed += 1
 		var L := from.distance_to(to)
 		var main := _broken(from, to, seed, L * 0.115)
-		var ways := [[main, 2.0, 0.8]]
+		var ways := [[main, 2.4, 0.8]]
 		var many := 6 + int(5.0 * B.hh(seed, 71.0))
 		for f in many:
 			var i := 1 + int((0.08 + 0.78 * (f + B.hh(seed + f, 72.0)) / many) * (main.size() - 2))
@@ -391,7 +391,9 @@ class Geo:
 				var P_: PackedVector2Array = q[0]
 				var n := P_.size() - 1
 				for i in n:
-					line(P_[i], P_[i + 1], maxf(0.8, float(pass_[0]) * w * float(q[1]) * lerpf(1.0, q[2], float(i) / n)), maxf(0.6, float(pass_[0]) * w * float(q[1]) * lerpf(1.0, q[2], float(i + 1) / n)), pass_[1])
+					# (each piece runs a little into the next: no gap at a corner)
+					var on := (P_[i + 1] - P_[i]).normalized() * float(pass_[0]) * w * float(q[1]) * 0.3
+					line(P_[i] - on, P_[i + 1] + on, maxf(0.8, float(pass_[0]) * w * float(q[1]) * lerpf(1.0, q[2], float(i) / n)), maxf(0.6, float(pass_[0]) * w * float(q[1]) * lerpf(1.0, q[2], float(i + 1) / n)), pass_[1])
 
 	## A line broken in two, and each half again, till its pieces are short: sharp angles, no waves.
 	func _broken(a: Vector2, b: Vector2, seed: int, off: float) -> PackedVector2Array:
