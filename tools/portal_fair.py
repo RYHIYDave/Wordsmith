@@ -7,11 +7,11 @@ CARDS = {"prison": "Gate Ward, 1", "yard": "Headsman, 2", "pit": "Chained One, 3
          "masque": "Prince, 17", "gallery": "Queen of Glass, 18", "keep": "King, 19"}
 OF = {1: "prison", 2: "yard", 3: "pit", 4: "ossuary", 6: "quarry", 7: "ledge", 8: "canyon", 9: "pinewood", 11: "gate", 12: "sewers", 13: "millrace", 14: "ward", 16: "garden", 17: "masque", 18: "gallery", 19: "keep"}
 def read(path):
-    m = re.match(r"(way|boss)_f?([a-z]+|\d+)_n(\d+)_([a-z]+)_([a-z]+)_(\d+)\.log", os.path.basename(path))
+    m = re.match(r"(way|boss)_(f\d+|[a-z]+)_n(\d+)_([a-z]+)_([a-z]+)_(\d+)\.log", os.path.basename(path))
     if not m: return None
     ph, f, n, cls, hand, turn = m.groups()
     t = open(path, errors="replace").read()
-    r = {"ph": ph, "f": OF[int(f)] if f.isdigit() else f, "n": int(n), "cls": cls, "hand": hand, "turn": int(turn), "ok": False, "err": t.count("SCRIPT ERROR")}
+    r = {"ph": ph, "f": OF[int(f[1:])] if f[1:].isdigit() else f, "n": int(n), "cls": cls, "hand": hand, "turn": int(turn), "ok": False, "err": t.count("SCRIPT ERROR")}
     def put(falls, top, by, secs, end): r.update(ok=True, falls=falls, top=top, by=by, t=secs, end=end)
     j = re.findall(r"^(?:PORTALFAIR|RKDEADLY|AMDEADLY|PFDEADLY) (\{\".*\})$", t, re.M)
     if j:

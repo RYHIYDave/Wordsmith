@@ -41,7 +41,7 @@ const CARDS := {
 	"pinewood": {"floor": 9, "laying": "", "boss": "stag", "name": ""},
 	"gate": {"floor": 11, "laying": "", "boss": "crier", "name": ""},
 	"sewers": {"floor": 12, "laying": "", "boss": "ratking", "name": ""},
-	"millrace": {"floor": 13, "laying": "", "boss": "scraper", "name": ""},
+	"millrace": {"floor": 13, "laying": "", "boss": "scraper", "name": "", "late": true},
 	"ward": {"floor": 14, "laying": "", "boss": "physician", "name": ""},
 	"garden": {"floor": 16, "laying": "", "boss": "princess", "name": ""},
 	"masque": {"floor": 17, "laying": "", "boss": "prince", "name": ""},
@@ -269,6 +269,8 @@ const CROWDS := {"warchief": [["brute", 6]], "mistwolf": [["wolf", 10], ["wolf",
 ## (the glade has its chests; the camp has none: one where he stood, camp_chest.gd)
 const CHEST := ["warchief"]
 static var chest_at := Vector2.INF
+## (the floor's gate is another boss's hall's, not his: doors.gd leaves it, and him, alone)
+static var gateless := false
 
 
 ## ONE BOSS: `data` (the floor's monsters.json as read) with nobody of SIDE and no Turnkey in it, a crowd where the Pinewood's two stood; the
@@ -303,6 +305,7 @@ static func one_boss(main, data: Dictionary, map) -> void:
 			own[k] = float(own[k]) * (1.0 + SV.POWER_DMG)
 		own["speed"] = float(own["speed"]) * (1.0 + SV.SWIFT_PACE)
 	data["monsters"] = out
+	gateless = own != null and not map.doors.any(func(d): return str(d["kind"]) == "bossgate" and map.in_room(map.room(int(d["room"])), Vector2(float(own["x"]), float(own["y"]))))
 	chest_at = Vector2.INF
 	for m in stood:
 		if CHEST.has(str(m["kind"])):
@@ -369,7 +372,7 @@ static func other_level(main, floor_n: int) -> int:
 	if n > DEEPEST or floor_n < 1 or floor_n > DEEPEST:
 		return 0
 	# (its own number: only what is eased there too: EASE)
-	return n if n != floor_n or (n <= EASE_TO and EASE.has(str(here(main)["boss"]))) else 0
+	return n if n != floor_n or (floor_n <= EASE_TO and EASE.has(str(here(main)["boss"]))) else 0
 
 
 ## (loot.gd power) What is found on the floor he is on, and what the town sells after it, goes by; 0: as without the portal.
@@ -403,10 +406,11 @@ static func strength(main, f: int, n: int) -> Dictionary:
 ## boss's life, his blows], times what the rule gives. Whole up to level EASE_TO, and less and less from there to the place's own number, where
 ## it is nothing (a place above its number has none).
 const EASE_TO := 4
+const EASED := 8
 const EASE := {
-	"unfinished": [1.0, 1.0, 0.7, 0.55], "queen": [1.0, 1.0, 0.65, 0.5], "cantor": [1.0, 1.0, 1.0, 0.52], "stag": [1.0, 1.0, 0.55, 0.42], "crier": [1.0, 1.0, 0.85, 0.48],
-	"ratking": [1.0, 1.0, 0.85, 0.43], "scraper": [1.0, 1.0, 1.0, 0.43], "physician": [1.0, 1.0, 0.9, 0.52], "princess": [1.0, 1.0, 0.42, 0.6], "prince": [1.0, 1.0, 1.0, 0.45],
-	"gqueen": [1.0, 1.0, 0.75, 0.47], "gking": [1.0, 1.0, 0.35, 0.55],
+	"stoker": [1.0, 1.0, 0.65, 0.55], "unfinished": [1.0, 1.0, 0.7, 0.42], "queen": [1.0, 1.0, 0.6, 0.4], "cantor": [1.0, 1.0, 1.0, 0.38], "stag": [1.0, 1.0, 0.55, 0.33],
+	"crier": [1.0, 1.0, 0.85, 0.36], "ratking": [1.0, 1.0, 0.8, 0.26], "scraper": [1.0, 1.0, 1.0, 0.3], "physician": [1.0, 1.0, 0.9, 0.48], "princess": [1.0, 1.0, 0.36, 0.6],
+	"prince": [1.0, 1.0, 0.9, 0.27], "gqueen": [1.0, 0.8, 0.75, 0.36], "gking": [1.0, 0.62, 0.3, 0.46],
 }
 
 
@@ -414,7 +418,9 @@ static func ease_of(c: Dictionary, f: int, n: int) -> Array:
 	var e: Array = EASE.get(str(c["boss"]), [1.0, 1.0, 1.0, 1.0])
 	if n >= f and f > EASE_TO:
 		return [1.0, 1.0, 1.0, 1.0]
-	var k := clampf(float(f - n) / maxf(1.0, float(f - EASE_TO)), 0.0, 1.0) if f > EASE_TO else 1.0
+	# (a floor no deeper than that: gone by level EASED)
+	var to := f if f > EASE_TO else EASED
+	var k := clampf(float(to - n) / maxf(1.0, float(to - EASE_TO)), 0.0, 1.0)
 	return e.map(func(v): return pow(float(v), k))
 
 
