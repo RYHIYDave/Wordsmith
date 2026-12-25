@@ -209,6 +209,12 @@ func _chain() -> void:
 		var way := _reach(boss)
 		if way != "":
 			_line(false, "level %d, %s: %s" % [lv, nx["name"], way])
+		if M.cell_row != null:
+			var R: Rect2i = M.cell_row.rooms["turnkey"]
+			var g: bool = range(M.cell_row.gate_x, M.cell_row.gate_x + 3).all(func(x): return M.map.walk[M.cell_row.gate_wall_y * M.map.w + x] == 1)
+			var v: Dictionary = M.cell_row.vault
+			_line(g and not v.is_empty() and v["way"].all(func(i): return M.map.walk[int(i)] == 1 and M.map.shut[int(i)] == 0), "the Turnkey's gate up (%s), the vault open (word %s); %d warders in his room" % [g, v.get("word"),
+				M._monsters.list.filter(func(m): return is_instance_valid(m) and R.has_point(Vector2i(m.world))).size()])
 		seen.append(card)
 		for m in M._monsters.list.duplicate():
 			if is_instance_valid(m):
@@ -260,3 +266,61 @@ func _reach(boss) -> String:
 				seen[o] = true
 				q.append(o)
 	return "no way to %s on foot" % boss.kind
+
+
+## `--what=look --card=pinewood --lv=2`: what the card changed, as the phone shows it, a picture a place: <shots>/look_<card>_<place>.png
+## (with a screen: xvfb-run, --rendering-driver opengl3)
+func _look() -> void:
+	var card: String = M._arg("card")
+	var lv := int(M._arg("lv")) if M._arg("lv") != "" else 2
+	_put({"cls": "warrior", "level": 2, "way": lv, "cleared": lv - 1, "depth": lv, "oneLife": true, "ring": true, "asked": true})
+	M.portal = {"level": lv, "card": card, "deck": [], "last": card}
+	M.loot.taught = true
+	h.walked = 1000.0
+	M._build("town", "start")
+	M._arrived()
+	await M._wait(0.3)
+	M.go_warp("floor%d" % PR.floor_of(M))
+	h.unhurt = true
+	await M._wait(1.2)
+	await M._snap("%s/look_%s_in.png" % [M._arg("shots"), card])
+	var map = M.map
+	var spots := {}
+	var boss = null
+	for m in M._monsters.list:
+		if is_instance_valid(m) and m.boss:
+			boss = m
+	if map.land is Dictionary:
+		for a in map.land["areas"]:
+			if card == "pinewood" and a["role"] in ["side", "lair"]:
+				spots[{"side": "glade", "lair": "camp"}[a["role"]]] = Vector2(a["blob"]["x"], a["blob"]["y"]) + Vector2(2, 2)
+	if M.cell_row != null:
+		spots["row_gate"] = Vector2(M.cell_row.gate_x + 1.5, M.cell_row.gate_wall_y + 4.0)
+		spots["warders"] = Vector2(M.cell_row.gate_x + 1.5, M.cell_row.gate_wall_y - 2.5)
+		if not M.cell_row.vault.is_empty():
+			var v: Dictionary = M.cell_row.vault
+			spots["vault"] = Vector2(v["middle"]["x"], v["middle"]["y"]) + (Vector2(0, 1) if v["alongX"] else Vector2(1, 0)) * float(v["out"]) * 2.5
+	if map.furnace is Dictionary:
+		var d: Dictionary = map.doors[int(map.furnace["gate"])]
+		spots["hall_gate"] = Vector2(d["middle"]["x"], d["middle"]["y"]) + (Vector2(0, 1) if d["alongX"] else Vector2(1, 0)) * float(d["out"]) * 3.0
+		spots["crank"] = Vector2(map.arena["crank"]["x"], map.arena["crank"]["y"]) + Vector2(2.5, 1.0)
+	if PR.chest_at != Vector2.INF and card == "pinewood":
+		spots["camp"] = PR.chest_at + Vector2(0.0, 2.2)
+		spots["opened"] = PR.chest_at + Vector2(0.0, 1.3)
+		if M._arg("alone") == "1":
+			for m in M._monsters.list.duplicate():
+				if is_instance_valid(m) and not m.boss and m.world.distance_to(PR.chest_at) < 14.0:
+					M._monsters.take_off(m)
+	if boss != null:
+		spots["boss"] = boss.world + Vector2(3.5, 3.5)
+	for k in spots:
+		M.sight.see_all()
+		h.world = M._free_near(spots[k])
+		h._place()
+		h.life = h.max_life
+		await M._wait(0.5)
+		M.sight.see_all()
+		await M._wait(2.0 if k != "boss" else 9.0)
+		await M._snap("%s/look_%s_%s.png" % [M._arg("shots"), card, k])
+		var cc = M._place.get_node_or_null("CampChest")
+		print("PORTALRUN    %s: he at %s, sent to %s%s" % [k, h.world, spots[k], "" if cc == null else "; the camp's chest at %s, %d and %d pictures" % [PR.chest_at, cc._shut.size(), cc._open.size()]])

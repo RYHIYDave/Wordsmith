@@ -2853,6 +2853,9 @@ func meld_words(a: String, b: String, quiet := false) -> String:
 
 ## Floor 3's furnace still burns for this hero (game.ts furnaceBurns): one who has been down past floor 3 has it out.
 func furnace_burns() -> bool:
+	# (THE PORTAL RUN: no errand to it: portal_run.gd)
+	if main != null and main.PortalRun.on():
+		return false
 	return furnace != "out" and furnace != "done" and cleared < 3 and (main == null or int(main.way_depth) < 4)
 
 

@@ -3403,6 +3403,9 @@ func _build(where: String, arrive: String) -> void:
 		_place.add_child(furnace)
 	# (the side bosses' arrivals, each with its switch on: arrival.gd)
 	preload("res://scripts/arrival.gd").setup(self, _place)
+	# (THE PORTAL RUN: the troll camp's chest, one of the floor's from here on: camp_chest.gd)
+	if where.begins_with("floor") and PortalRun.active(self) and PortalRun.chest_at != Vector2.INF:
+		preload("res://scripts/camp_chest.gd").lay(self, PortalRun.chest_at)
 	# (the floor's chests, barrels and urns: props.gd)
 	hero.props = null
 	if not map.props.is_empty():
@@ -3473,6 +3476,9 @@ func _build(where: String, arrive: String) -> void:
 	# (none in the practice room: game.ts, FLOOR_NAMES `!this.practice`)
 	if not is_home(where) and _hud != null and not practice:
 		_hud.floor_card_for(where)
+		# (THE PORTAL RUN: a level's own name, where its floor's is another's)
+		if where.begins_with("floor") and PortalRun.active(self) and str(PortalRun.here(self)["name"]) != "" and not _hud.floor_card.is_empty():
+			_hud.floor_card["name"] = str(map.title["name"])
 		# (ENDLESS MODE: the floor's own name, the level under it, and the warning: his pick, a death here is the hero's end)
 		if in_endless and not _hud.floor_card.is_empty():
 			if where == "final":

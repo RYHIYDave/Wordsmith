@@ -267,7 +267,7 @@ func _log_now() -> Array:
 		out.append(QUEST_LOG["furnace_" + fs])
 	elif str(loot.furnace) == "out":
 		out.append(QUEST_LOG["furnaceOut"])
-	elif n == 3 and str(loot.furnace) in ["asked", "gear"]:
+	elif n == 3 and str(loot.furnace) in ["asked", "gear"] and not main.PortalRun.on():
 		out.append(QUEST_LOG["furnace" if str(loot.furnace) == "asked" else "furnaceGear"])
 	if loot.meld == "stone":
 		out.append(QUEST_LOG["meldCarried"])

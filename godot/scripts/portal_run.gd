@@ -266,6 +266,9 @@ static func laying(main) -> String:
 ## THE CROWDS in place of a floor's other bosses, where each stood: by the boss's kind, [the kind, how many beside their leader]. Yellow
 ## packs, so that the horde leaves them whole (horde.gd TURNED).
 const CROWDS := {"warchief": [["brute", 6]], "mistwolf": [["wolf", 10], ["wolf", 8]]}
+## (the glade has its chests; the camp has none: one where he stood, camp_chest.gd)
+const CHEST := ["warchief"]
+static var chest_at := Vector2.INF
 
 
 ## ONE BOSS: `data` (the floor's monsters.json as read) with nobody of SIDE and no Turnkey in it, a crowd where the Pinewood's two stood; the
@@ -300,7 +303,10 @@ static func one_boss(main, data: Dictionary, map) -> void:
 			own[k] = float(own[k]) * (1.0 + SV.POWER_DMG)
 		own["speed"] = float(own["speed"]) * (1.0 + SV.SWIFT_PACE)
 	data["monsters"] = out
+	chest_at = Vector2.INF
 	for m in stood:
+		if CHEST.has(str(m["kind"])):
+			chest_at = Vector2(floorf(float(m["x"])) + 0.5, floorf(float(m["y"])) + 0.5)
 		for c in CROWDS.get(str(m["kind"]), []):
 			_crowd(data, map, str(c[0]), int(c[1]), Vector2(float(m["x"]), float(m["y"])))
 
@@ -322,6 +328,8 @@ static func _crowd(data: Dictionary, map, kind: String, n: int, at: Vector2) -> 
 	var SV := preload("res://scripts/shuffle_visit.gd")
 	var deep := float(map.depth) - 1.0
 	var taken: Array = data["monsters"].map(func(m): return Vector2(float(m["x"]), float(m["y"])))
+	if chest_at != Vector2.INF:
+		taken.append(chest_at)
 	for i in n + 1:
 		var lead := i == 0
 		var d: Dictionary = like.duplicate(true)
@@ -358,7 +366,10 @@ static func other_level(main, floor_n: int) -> int:
 		if not counts(main) or main.in_endless:
 			return 0
 		n = level(main)
-	return n if n != floor_n and n <= DEEPEST and floor_n >= 1 and floor_n <= DEEPEST else 0
+	if n > DEEPEST or floor_n < 1 or floor_n > DEEPEST:
+		return 0
+	# (its own number: only what is eased there too: EASE)
+	return n if n != floor_n or (n <= EASE_TO and EASE.has(str(here(main)["boss"]))) else 0
 
 
 ## (loot.gd power) What is found on the floor he is on, and what the town sells after it, goes by; 0: as without the portal.
@@ -392,7 +403,11 @@ static func strength(main, f: int, n: int) -> Dictionary:
 ## boss's life, his blows], times what the rule gives. Whole up to level EASE_TO, and less and less from there to the place's own number, where
 ## it is nothing (a place above its number has none).
 const EASE_TO := 4
-const EASE := {}
+const EASE := {
+	"unfinished": [1.0, 1.0, 0.7, 0.55], "queen": [1.0, 1.0, 0.65, 0.5], "cantor": [1.0, 1.0, 1.0, 0.52], "stag": [1.0, 1.0, 0.55, 0.42], "crier": [1.0, 1.0, 0.85, 0.48],
+	"ratking": [1.0, 1.0, 0.85, 0.43], "scraper": [1.0, 1.0, 1.0, 0.43], "physician": [1.0, 1.0, 0.9, 0.52], "princess": [1.0, 1.0, 0.42, 0.6], "prince": [1.0, 1.0, 1.0, 0.45],
+	"gqueen": [1.0, 1.0, 0.75, 0.47], "gking": [1.0, 1.0, 0.35, 0.55],
+}
 
 
 static func ease_of(c: Dictionary, f: int, n: int) -> Array:
