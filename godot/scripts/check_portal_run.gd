@@ -8,6 +8,7 @@ extends RefCounted
 
 const Save := preload("res://scripts/save.gd")
 const PR := preload("res://scripts/portal_run.gd")
+const Stoker := preload("res://scripts/stoker.gd")
 var M
 var h
 var n := 0
@@ -229,8 +230,8 @@ func _chain() -> void:
 			M._inv.toggle()
 		M.get_tree().paused = false
 		var town: String = "rim" if lv >= 20 else ("camp" if lv >= 10 else "town")
-		if M.place != town or PR.level(M) != lv + 1:
-			_line(false, "home from level %d: in %s, not %s; the next level %d" % [lv, M.place, town, PR.level(M)])
+		if M.place != town or PR.level(M) != lv + 1 or int(M.loot.cleared) != lv or (lv < 20 and M.last_floor != lv) or (lv >= 6 and lv < 20 and M.loot.power() != lv):
+			_line(false, "home from level %d: in %s, not %s; the next level %d; cleared %d, the town sells as after level %d" % [lv, M.place, town, PR.level(M), M.loot.cleared, M.last_floor])
 	print("PORTALRUN    the levels as they came: %s" % str(seen))
 
 
@@ -324,3 +325,40 @@ func _look() -> void:
 		await M._snap("%s/look_%s_%s.png" % [M._arg("shots"), card, k])
 		var cc = M._place.get_node_or_null("CampChest")
 		print("PORTALRUN    %s: he at %s, sent to %s%s" % [k, h.world, spots[k], "" if cc == null else "; the camp's chest at %s, %d and %d pictures" % [PR.chest_at, cc._shut.size(), cc._open.size()]])
+
+
+## `--what=trip --deck=furnace,pinewood,pit,yard`: each a level from its boss's last blow to town: he falls by the hero's own blows, the way
+## home rises where he fell, he walks onto it, he is home, the next level dealt.
+func _trip() -> void:
+	_put({"cls": "warrior", "level": 6, "way": 2, "cleared": 1, "depth": 1, "oneLife": true, "ring": true, "asked": true})
+	M.loot.taught = true
+	h.walked = 1000.0
+	var C = load("res://scripts/check_one_run.gd").new()
+	C.M = M
+	C.h = h
+	var lv := 2
+	for card in M._arg("deck").split(","):
+		M.portal = {"level": lv, "card": card, "deck": ["ward", "gate"], "last": card}
+		M.way_depth = lv
+		M.loot.cleared = lv - 1
+		M._build(M.home_place(), "start")
+		M._arrived()
+		await M._wait(0.3)
+		M.go_warp("floor%d" % PR.floor_of(M))
+		await M._wait(1.0)
+		var b = C._boss()
+		var at: Vector2 = b.world
+		var had: int = M._monsters.list.filter(func(m): return is_instance_valid(m) and m.boss).size()
+		var down: bool = await C._beat_boss()
+		if card == "millrace" and down:
+			down = await C._beat_boss()
+		var up: bool = await C._go(14.0, func() -> bool: C._tidy(); return M.home_way != null and M.home_way.open())
+		var way: Vector2 = M.home_way.at if M.home_way != null else Vector2.INF
+		var gear := 0
+		for g in M._monsters.perils.get_children():
+			if g is Stoker.Gear:
+				gear += 1
+		var home: bool = await C._walk_home()
+		_line(down and up and home and gear == 0 and PR.level(M) == lv + 1 and int(M.loot.cleared) == lv, "level %d, %s: its %d boss down (%s), the way home %.1f tiles from where he stood (%s), no gear (%d), home (%s, %s), next level %d, %s; cleared %d" % [
+			lv, card, had, down, way.distance_to(at), up, gear, home, M.place, PR.level(M), M.portal["card"], M.loot.cleared])
+		lv = PR.level(M)

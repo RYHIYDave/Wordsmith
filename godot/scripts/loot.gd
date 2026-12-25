@@ -2249,7 +2249,8 @@ func enter_place(m, st: Node2D, mons, is_floor1: bool) -> void:
 	if m == null or int(m.depth) < 1 or stands == null or m.rooms.size() <= 1:
 		return
 	var first: bool = is_floor1 and cleared == 0
-	cleared = maxi(cleared, int(m.depth) - 1)
+	# (THE PORTAL RUN: by the level's number, whichever floor it is laid as: portal_run.gd)
+	cleared = maxi(cleared, (main.PortalRun.level(main) if main != null and main.PortalRun.counts(main) else int(m.depth)) - 1)
 	# (ENDLESS MODE, NO STORY: no fallen wordsmith on an endless level: game.ts storyHere)
 	if main != null and not main.story_here():
 		return
