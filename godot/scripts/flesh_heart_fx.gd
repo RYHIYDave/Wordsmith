@@ -192,13 +192,13 @@ func strip(key, at: Vector2, deeper: float, P: PackedVector3Array, W: PackedFloa
 		var ub := float(i + 1) / n
 		if ub <= u0 or ua >= u1:
 			continue
-		var za := P[i].z
-		var zb := P[i + 1].z
+		var za = P[i].z
+		var zb = P[i + 1].z
 		if cut and za <= 0.0 and zb <= 0.0:
 			continue
 		# (cut at the floor)
-		var ka := 0.0 if za > 0.0 or not cut else za / (za - zb)
-		var kb := 1.0 if zb > 0.0 or not cut else za / (za - zb)
+		var ka: float = 0.0 if za > 0.0 or not cut else za / (za - zb)
+		var kb: float = 1.0 if zb > 0.0 or not cut else za / (za - zb)
 		var A := S[i].lerp(S[i + 1], ka)
 		var B := S[i].lerp(S[i + 1], kb)
 		var na := _side(S, i, outer[i])
@@ -269,7 +269,7 @@ func rib(i: int, k: float, to := Vector2.INF, down := 0.0) -> Vector3:
 		for j in Q.size():
 			var o: float = ((Vector2(Q[j].x, Q[j].y) - r).dot(inward)) * T3
 			var an := (1.0 - k) * 0.7
-			var w := r + inward * (o * cos(an) - Q[j].z * sin(an) * 0.5) / T3 + near * (Vector2(Q[j].x, Q[j].y) - r).dot(near)
+			var w: Vector2 = r + inward * (o * cos(an) - Q[j].z * sin(an) * 0.5) / T3 + near * (Vector2(Q[j].x, Q[j].y) - r).dot(near)
 			Q[j] = Vector3(w.x, w.y, Q[j].z - (1.0 - k) * 185.0)
 	var C := curve(Q, N)
 	_lay_rib("rib%d" % i, i, r, C, 0.0)

@@ -648,9 +648,9 @@ func _draw_dust(q: Dictionary) -> void:
 	var u: float = q["t"] / q["dur"]
 	var c := Iso.to_screen(q["a"].x, q["a"].y)
 	for j in int(q["n"]):
-		var an := TAU * (j + 0.7 * h1(j, q["s"])) / q["n"]
+		var an: float = TAU * (j + 0.7 * h1(j, q["s"])) / q["n"]
 		var far: float = q["r"] * 45.0 * (0.35 + 0.75 * h1(j, q["s"] + 1.0)) * (1.0 - pow(1.0 - u, 2.5))
-		var p := c + Vector2(cos(an), sin(an) * 0.5) * far + Vector2(0, -7.0 * u)
+		var p: Vector2 = c + Vector2(cos(an), sin(an) * 0.5) * far + Vector2(0, -7.0 * u)
 		var w: float = (9.0 + 11.0 * h1(j, q["s"] + 2.0)) * (0.5 + 0.7 * u) * minf(1.0, q["r"] + 0.35)
 		if u < 0.96:
 			for l in [[1.0, "3b3452"], [0.62, "5b5270"], [0.3, "7f7690"]]:
@@ -661,7 +661,7 @@ func _draw_dust(q: Dictionary) -> void:
 				draw_colored_polygon(P, Color(Color(l[1]), 0.62 * (1.0 - u) * (1.0 - u) + 0.0))
 		if j % 2 == 0:
 			var z: float = 52.0 * u * (1.0 - u * 1.2) * (0.6 + h1(j, q["s"] + 6.0))
-			var o := (c + Vector2(cos(an), sin(an) * 0.5) * far * 1.5 + Vector2(0, -maxf(0.0, z))).round()
+			var o: Vector2 = (c + Vector2(cos(an), sin(an) * 0.5) * far * 1.5 + Vector2(0, -maxf(0.0, z))).round()
 			draw_rect(Rect2(o, Vector2(3, 2)), Color(Color(STONE[2]), 1.0 - u * u))
 			draw_rect(Rect2(o, Vector2(2, 1)), Color(Color(STONE[3]), 1.0 - u * u))
 
@@ -672,7 +672,7 @@ func _draw_stain(q: Dictionary) -> void:
 	var al := 0.62 * clampf(q["t"] / 0.8, 0.0, 1.0) * clampf((q["dur"] - q["t"]) / 2.0, 0.0, 1.0)
 	var c: Vector2 = ((q["a"] as Vector2) / JOINT).round()
 	for way in 5:
-		var p := c + Vector2([0, 1, 0, -1, 0][way], [0, 0, 1, 0, -1][way])
+		var p: Vector2 = c + Vector2([0, 1, 0, -1, 0][way], [0, 0, 1, 0, -1][way])
 		var d := way % 4
 		var P := PackedVector2Array([Iso.to_screen(p.x * JOINT, p.y * JOINT)])
 		var L := 2 + int(3.0 * h1(way + c.x, c.y))
@@ -695,21 +695,21 @@ func _draw_hole(q: Dictionary) -> void:
 	var P := PackedVector2Array()
 	var I := PackedVector2Array()
 	for j in 13:
-		var an := TAU * j / 13.0
+		var an: float = TAU * j / 13.0
 		var k := 0.72 + 0.4 * h1(j, s)
 		P.append((c + Vector2(cos(an), sin(an) * 0.5) * R * k).round())
 		I.append((c + Vector2(cos(an), sin(an) * 0.5) * R * k * 0.8 + Vector2(0, 2)).round())
 	for j in range(0, 13, 2):
-		var an := TAU * j / 13.0
+		var an: float = TAU * j / 13.0
 		var e := P[j] + Vector2(cos(an + 0.5), sin(an + 0.5) * 0.5) * R * (0.2 + 0.4 * h1(j, s + 1.0))
 		draw_polyline(PackedVector2Array([P[j], e, e + Vector2(cos(an - 0.4), sin(an - 0.4) * 0.5) * R * 0.3]), Color(DARK, al), 2.0)
 	draw_colored_polygon(P, Color(0.07, 0.05, 0.13, al))
 	draw_colored_polygon(I, Color(0.125, 0.095, 0.19, al))
 	var hop := 1.0 + 1.6 * maxf(0.0, 1.0 - q["t"] / 0.16)
 	for j in 11:
-		var an := TAU * h1(j, s + 2.0)
+		var an: float = TAU * h1(j, s + 2.0)
 		var rr := R * (0.55 + 0.6 * h1(j, s + 3.0))
-		var o := (c + Vector2(cos(an), sin(an) * 0.5) * rr).round()
+		var o: Vector2 = (c + Vector2(cos(an), sin(an) * 0.5) * rr).round()
 		var w := (4.0 + 8.0 * h1(j, s + 4.0)) * (0.6 + R / 110.0)
 		var u := (2.0 + 9.0 * h1(j, s + 5.0)) * hop
 		var tl := h1(j, s + 6.0) - 0.5

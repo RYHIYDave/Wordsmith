@@ -177,8 +177,8 @@ func _rib(r: int, u: float, gone: float, hero) -> void:
 	# (it strikes, and is in two: the piece with the point leaps and turns, and lies)
 	for half in ([0] if since < 0.0 else [1, 2]):
 		var C: Array = []
-		var turn := 0.0 if half < 2 else 0.2 * s * (1.0 if r % 2 == 0 else -1.0) * ai.smooth(since / 0.22)
-		var hop := 0.0 if half == 0 else (absf(sin(clampf(since / 0.3, 0.0, 1.0) * PI)) * (15.0 if half == 2 else 5.0))
+		var turn: float = 0.0 if half < 2 else 0.2 * s * (1.0 if r % 2 == 0 else -1.0) * ai.smooth(since / 0.22)
+		var hop: float = 0.0 if half == 0 else (absf(sin(clampf(since / 0.3, 0.0, 1.0) * PI)) * (15.0 if half == 2 else 5.0))
 		var mid: Vector3 = P[4]
 		for q in P:
 			var x: float = q.x
