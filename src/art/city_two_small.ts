@@ -1,8 +1,10 @@
 // THE CITY'S SECOND HALF ANEW, all of them under their names: what the bake and the pictures ask (tools/godot_bake_city_two.ts, city_two_look.ts).
 import { TREST, TWOS, TWO_CANVAS, paintTwo } from './city_two';
 import type { Path, Two, TwoPose } from './city_two';
-import { HOUND_CANVAS, HOUND_REST, paintHound } from './city_hound';
-import { houndLists, twoLists, twoPath, twoPose } from './city_two_moves';
+import { HOUND_CANVAS, paintHoundPicked } from './hound_picked';
+import type { HoundMoment } from './hound_picked';
+import { houndPickedLists } from './hound_picked_art';
+import { twoLists, twoPath, twoPose } from './city_two_moves';
 import type { CityClip } from './city_moves';
 import { YAWS } from './city_small';
 import type { Drawn } from './city_small';
@@ -16,11 +18,11 @@ const draw = (who: Two, side: number, q: TwoPose, trail: Path = []): TwoDrawnOne
   return { px: d.px, C: TWO_CANVAS, eyes: d.eyes, dead: q.dead > 0.5, lamp: d.lamp };
 };
 export const restTwo = (who: string, side: number): TwoDrawnOne => {
-  if (who === 'hound') { const r = paintHound(YAWS[side], HOUND_REST); return { px: r.px, C: HOUND_CANVAS, eyes: r.eyes, dead: false, lamp: null }; }
+  if (who === 'hound') { const r = paintHoundPicked(houndPickedLists.idle.pose(0), side); return { px: r.px, C: HOUND_CANVAS, eyes: r.eyes, dead: false, lamp: null }; }
   return draw(who as Two, side, TREST[who as Two]);
 };
-export const listsOfTwo = (who: string): Record<string, CityClip<unknown>> => (who === 'hound' ? houndLists() : twoLists(who as Two)) as Record<string, CityClip<unknown>>;
+export const listsOfTwo = (who: string): Record<string, CityClip<unknown>> => (who === 'hound' ? houndPickedLists : twoLists(who as Two)) as Record<string, CityClip<unknown>>;
 export const drawTwo = (who: string, list: string, f: number, side: number): TwoDrawnOne => {
-  if (who === 'hound') { const q = houndLists()[list].pose(f); const r = paintHound(YAWS[side], q); return { px: r.px, C: HOUND_CANVAS, eyes: r.eyes, dead: q.dead > 0.5, lamp: null }; }
+  if (who === 'hound') { const q: HoundMoment = houndPickedLists[list].pose(f), r = paintHoundPicked(q, side); return { px: r.px, C: HOUND_CANVAS, eyes: r.eyes, dead: !q.P.alive, lamp: null }; }
   return draw(who as Two, side, twoPose(who as Two, list, f), twoPath(who as Two, list, f));
 };

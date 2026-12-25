@@ -35,7 +35,7 @@ export const TURNS = [0, 90, -90, 180] as const;
 const SMALL = { w: 210, h: 160, ax: 105, ay: 112 }, WIDE = { w: 460, h: 320, ax: 230, ay: 190 }, D = Math.PI / 180;
 
 /** Noise that streams: `s` runs on with the fog's churning and comes round whole every turn of it. */
-function pour(s: number, a: number, b: number, churn: number, seed: number): number {
+export function pour(s: number, a: number, b: number, churn: number, seed: number): number {
   const P = 6, q = (((s - churn * P) % P) + P) % P, k = step(P - 1.5, P, q), n = noise(q, a, b + seed * 7.3);
   return n * (1 - k) + noise(q - P, a, b + seed * 7.3) * k;
 }
