@@ -688,37 +688,12 @@ static func _thorn(P, S, p: Dictionary, t: float, o: Vector2, w: Vector2) -> voi
 	var a := c01((1.0 - v) * 3.0)
 	S.thing("pstone", 6, o, o.y - 30.0, a)
 	var R := float(WS.TU("spore")["cloud"]["r"]) * 44.0
-	# (the stone cracks, light comes up from under it, and gas is pushed out flat over the paving in torn tongues)
+	# (the stone cracks, light comes up from under it, and the cloud swells up out of it: the hand that made the fumes, Poison's own green)
 	S.light(o, 62.0, "poison", 1.0 * c01(1.0 - v * 1.4))
 	S.patch("light", o + Vector2(0, -8), Vector2(26, 34) * (1.0 - 0.5 * v), Color(0.72, 1.0, 0.35, 0.9 * c01(1.0 - v * 2.2)), 0, o.y + 2.0)
-	_gas(S, o, R, c01(1.0 - pow(1.0 - c01(v * 2.6), 2.4)), c01((v - 0.45) / 0.55), w.x * 3.0 + w.y)
-
-
-## GAS OVER THE PAVING out of `o`, `r` wide (canvas): how far it has `run`, how far it is `gone`; the joints are seen through it. Two sheets, the upper one knee high.
-static func _gas(S, o: Vector2, r: float, run: float, gone: float, seed: float) -> void:
-	if gone >= 1.0:
-		return
-	S.patch("flood", o, Vector2(r, r * 0.5) * 1.6, Color(fposmod(seed * 0.37, 1.0), run, gone, 1.0))
-	S.patch("flood", o + Vector2(r * 0.05, -9.0), Vector2(r, r * 0.46) * 1.15, Color(fposmod(seed * 0.71 + 0.4, 1.0), run, gone, 0.85), 0, o.y - r * 0.2)
-
-
-## Its wisps: long and thin, up to the hero's shoulders, all leaning one way, curling over at the tip and gone.
-static func _wisps(g, o: Vector2, r: float, t: float, a: float, seed: float, n := 8) -> void:
-	for i in n:
-		var u := fposmod(t * (0.42 + 0.16 * _h(i, seed)) + _h(i, seed + 1.0), 1.0)
-		var b := o + Vector2((_h(i, seed + 2.0) - 0.5) * 1.5 * r, (_h(i, seed + 3.0) - 0.5) * 0.62 * r)
-		var high := 38.0 + 16.0 * _h(i, seed + 4.0)
-		var p := b
-		var k := a * c01(u * 5.0) * c01((1.0 - u) * 2.2)
-		for j in 14:
-			var v := (j + 1.0) / 14.0
-			if v > u * 2.2:
-				break
-			var curl := maxf(0.0, v - 0.62) / 0.38
-			var q := b + Vector2(13.0 * v * v + 3.0 * sin(v * 6.0 + t * 2.4 + i) + 9.0 * sin(curl * 3.6), -high * (v - 0.30 * curl * curl) - 5.0 * u)
-			g.line(p, q, lerpf(4.6, 2.8, v), lerpf(4.6, 2.6, v), Color(0.30, 0.42, 0.12, 0.62 * k * (1.0 - 0.4 * v)))
-			g.line(p + Vector2(-0.8, 0), q + Vector2(-0.8, 0), lerpf(1.8, 1.0, v), 1.0, Color(0.80, 0.89, 0.48, 0.92 * k * (1.0 - 0.35 * v)))
-			p = q
+	S.soak(o, R * 0.9, ROTTEN, 0.6 * a)
+	# (103 dots by 87 in his pick)
+	S.lobes(3, o + Vector2(0, 6), 62.0, w.x * 3.0 + w.y, c01(1.0 - pow(1.0 - c01(v * 3.4), 2.4)), c01((v - 0.45) / 0.55))
 
 
 ## CONTAGION'S CARPET: the sickness itself, over every place it has come to, by the very times its harm goes by.
@@ -1117,8 +1092,6 @@ static func _meld_stand(P, S, p: Dictionary, name: String, t: float, o: Vector2,
 				if u > -0.3:
 					S.light(q, 130.0, "poison", 0.9 * c01(1.0 - u / 2.5))
 					S.soak(q, 64.0 * c01((u + 0.3) / 0.3), ROTTEN, 0.9 * c01((3.0 - u) / 0.8))
-				if u > -0.05 and u < 0.6:
-					_gas(S, q, 60.0, c01(u * 3.4), c01((u - 0.2) / 0.4), float(s["x"]))
 		"scald":
 			var SC: Dictionary = WS.A("SCALD")
 			var flash := float(SC["flash"])
@@ -1158,7 +1131,9 @@ static func _meld_stand(P, S, p: Dictionary, name: String, t: float, o: Vector2,
 					S.light(a.lerp(b, 0.25 + 0.3 * i), 120.0, kind, 0.7 * maxf(0.25, float(B["on"])))
 				if float(B["on"]) <= 0.0:
 					continue
-				S.beam(kind, K.at(w + d * 0.35) + Vector2(0, -34), K.at(w + d * minf(far, WS.to_edge(w.x, w.y, d.x, d.y, 0.0))) + Vector2(0, -20), float(B["on"]))
+				var hit := K.at(w + d * WS.to_edge(w.x, w.y, d.x, d.y, CURB))
+				S.beam(kind, K.at(w + d * 0.35) + Vector2(0, -34), hit + Vector2(0, -16), float(B["on"]))
+				_at_curb(S, kind, hit, (hit - K.at(w)).normalized(), t, float(B["on"]))
 		"blight":
 			var B: Dictionary = WS.A("BLIGHT")
 			var k := c01(t / float(B["spread"][1]))
@@ -1191,7 +1166,7 @@ static func _meld_stand(P, S, p: Dictionary, name: String, t: float, o: Vector2,
 				# (THE CLOUD, low and broad; it goes up WHOLE as one rolling fireball; black smoke rolls up off it and thins over scorched stones)
 				if boom < 0.0 and r > 2.0:
 					S.soak(q, r, ROTTEN, 0.6)
-					S.dim(q, r * 1.1, 0.4)
+					S.dim(q, r * 1.1, 0.2)
 					S.lobes(0, q, whole, float(s["k"]), g_)
 				elif boom >= 0.0:
 					S.soak(q, whole * 1.05, Color("#1a1214"), 1.0 * c01((2.4 - boom) / 1.0))
@@ -1303,6 +1278,10 @@ static func _storm(P, S, mid: Vector2, t: float, a: float, hit: Array) -> void:
 		S.thing("tower", q[0], o, mid.y - 214.0 + float(q[4]), a, 1.0, q[3], 0, Color(1.0 + 1.1 * near, 1.0 + 1.0 * near, 1.0 + 1.25 * near))
 		if near > 0.05:
 			S.patch("light", o + Vector2(0, -44.0 * float(q[3])), Vector2(120, 74) * float(q[3]), Color(0.78, 0.74, 1.0, 1.1 * near), 0, mid.y - 208.0)
+	# (the belly the stroke comes out of lights up round its top)
+	if float(hit[0]) > 0.05:
+		for z in [[92.0, 30.0, Color(0.80, 0.66, 1.0, 0.8)], [44.0, 17.0, Color(1.0, 0.90, 0.78, 1.0)]]:
+			S.patch("light", Vector2(float(hit[1]), y - 26.0), Vector2(z[0], z[1]), Color(z[2], (z[2] as Color).a * float(hit[0])), 0, mid.y - 200.0)
 	# (its shade rolls over the paving)
 	for i in 4:
 		var u := fposmod(t * 0.055 + 0.25 * i, 1.0)
@@ -1320,7 +1299,7 @@ static func _sky_y(P) -> float:
 
 ## Out of which place of the storm a stroke comes that falls on `q`.
 static func _belly(P, q: Vector2) -> Vector2:
-	return Vector2(clampf(q.x * 0.86 + 26.0, -300.0, 300.0), _sky_y(P) - 18.0)
+	return Vector2(clampf(q.x * 0.86 + 26.0, -300.0, 300.0), _sky_y(P) - 32.0)
 
 
 ## ONE OF THE FUMES' CLOUDS round `o`, `r` wide: a few great billows of unequal size, small ones only at its rim, sulphur in the light, olive in its folds; its lee side torn to wisps that creep over the floor.
@@ -1490,6 +1469,9 @@ static func _avalanche(P, S, p: Dictionary, lay: Dictionary, t: float, f: Vector
 	var fade := c01((float(p["dur"]) - t) / 1.0)
 	if tail >= R:
 		S.light(K.at(C), R * 44.0, "frost", 0.4 * fade)
+	# (what is left when it has gone by: rags of it, melting)
+	if front >= R:
+		S.soak(K.at(C - side * safe * 0.5), (R - safe * 0.5) * 44.0, RIME, 0.75 * fade)
 	if tail < R:
 		var s = S.patch("river", K.at(C), Vector2(R * 46.0, R * 23.0), Color.WHITE)
 		if s != null:
@@ -1497,9 +1479,6 @@ static func _avalanche(P, S, p: Dictionary, lay: Dictionary, t: float, f: Vector
 			s.material.set_shader_parameter("side", side)
 			s.material.set_shader_parameter("ends", Vector4(front, tail if tail > -R + 0.05 else -R - 4.0, edge, 0.0))
 			s.material.set_shader_parameter("him", hw - C)
-	# (what is left when it has gone by: rags of it, melting)
-	if front >= R:
-		S.soak(K.at(C - side * safe * 0.5), (R - safe * 0.5) * 44.0, RIME, 0.75 * fade)
 	if tail < R:
 		# THE HEAD
 		if front < R - 0.1:
@@ -1526,8 +1505,21 @@ static func _avalanche(P, S, p: Dictionary, lay: Dictionary, t: float, f: Vector
 			var o := K.at(b)
 			S.thing("crest%d" % (i % 2), floori(ck * 13.0 + i * 2) % 6, o + Vector2(0, 6), o.y, 1.0, 1.0, 0.62 + 0.2 * _h(i, 52.0))
 			S.streak(K.at(b + f * 1.1) + Vector2(0, -3), way, 150.0, 34.0)
+		# TEN ROLLING MASSES, each as long as the hero or twice, light on top and blue behind, tumbling down it as long as it runs
+		for i in 11:
+			var q := -R * 0.92 + (i + 0.25 + 0.5 * _h(i, 61.0)) * (R * 0.92 + edge - 0.8) / 11.0
+			var half := sqrt(maxf(0.0, R * R - q * q)) - 0.7
+			var s := -half + fposmod((t - out) * (7.5 + 2.5 * _h(i, 62.0)) + 2.0 * half * _h(i * 3.0, 63.0), 2.0 * half)
+			var b := C + side * q + f * s
+			var e := b - hw
+			if s > front - 1.0 or s < tail + 0.3 or e.length() < 1.9 or (e.dot(f) > 0.0 and e.dot(f) < 3.0 and absf(e.dot(side)) < 1.5):
+				continue
+			var k := 0.50 + 0.42 * _h(i, 64.0)
+			var o := K.at(b)
+			S.thing("crest%d" % (i % 2), floori(ck * 15.0 + i * 5) % 6, o + Vector2(0, 5.0 - 7.0 * absf(sin(t * 6.0 + i * 2.0))), o.y, 1.0, 0.72, k)
+			S.streak(o - way * 74.0 * k + Vector2(0, -8), way, 170.0 * k + 40.0, 40.0 * k)
 		# LONG MASSES OF POWDER hurled along it, and lines of speed
-		for i in 34:
+		for i in 52:
 			var q := -R + (R + edge - 0.7) * _h(i, 17.0)
 			var half := sqrt(maxf(0.0, R * R - q * q)) - 0.9
 			var s := -half + fposmod((t - out) * (9.0 + 4.0 * _h(i, 18.0)) + 2.0 * half * _h(i, 19.0), 2.0 * half)
@@ -1648,9 +1640,6 @@ static func air(P, c: CanvasItem, p: Dictionary) -> void:
 			if sp != 0.0:
 				var since := t - sp - float(WS.TU("spore")["swell"])
 				g.chips(o, since / 0.45, 12, 40.0, 26.0, float(p["x"]))
-				var v := since / float(WS.TU("spore")["long"])
-				if v > 0.06 and v < 1.0:
-					_wisps(g, o, float(WS.TU("spore")["cloud"]["r"]) * 44.0, since, c01((v - 0.06) * 8.0) * c01((1.0 - v) * 3.0), float(p["x"]) + float(p["y"]))
 		"burst":
 			var L: Array = WS.D()["melds"][str(p["meld"])]["words"]
 			g.sparks(o + Vector2(0, -34), t / 0.6, 50, 230.0, K.OF[str(L[0])], 2.0, 0.9)
@@ -1746,7 +1735,10 @@ static func air(P, c: CanvasItem, p: Dictionary) -> void:
 					continue
 				var w := Vector2(p["x"], p["y"])
 				var d := _beam_way(Vector2(p["fx"], p["fy"]), float(B["ang"]))
-				_off_beam(g, kind, K.at(w + d * 0.35) + Vector2(0, -34), K.at(w + d * WS.to_edge(w.x, w.y, d.x, d.y, 0.0)) + Vector2(0, -20), t, float(B["on"]))
+				_off_beam(g, kind, K.at(w + d * 0.35) + Vector2(0, -34), K.at(w + d * WS.to_edge(w.x, w.y, d.x, d.y, CURB)) + Vector2(0, -16), t, float(B["on"]))
+				var hit := K.at(w + d * WS.to_edge(w.x, w.y, d.x, d.y, CURB)) + Vector2(0, -14)
+				for i in 3:
+					g.sparks(hit, fposmod(t * 2.6 + i / 3.0, 1.0), 14, 78.0, K.FIRE if kind == "fire" else K.FROST, floorf(t * 2.6 + i / 3.0) + i * 7.0, 0.9, -PI / 2.0, 1.3)
 	g.flush(c)
 
 
@@ -1922,22 +1914,57 @@ static func _leaps(g, lay: Dictionary, t: float, tk: int) -> void:
 		var b := Vector2(k % n + 0.5, k / n + 0.5)
 		var f := int(G["from"][k])
 		var way := (b - Vector2(f % n + 0.5, f / n + 0.5)).normalized().rotated((_h(k, 92.0) - 0.5) * 1.3)
-		var A := K.at(Vector2(x0, y0) + (b * z) - way * 0.75)
-		var Z := K.at(Vector2(x0, y0) + (b * z) + way * 0.75)
+		var long := 0.55 + 0.5 * _h(k, 93.0)
+		var A := K.at(Vector2(x0, y0) + (b * z) - way * long)
+		var Z := K.at(Vector2(x0, y0) + (b * z) + way * long)
 		if not AF.inside(Z, 7.9) or not AF.inside(A, 7.9):
 			continue
 		var seed := k * 3 + tk / 2
-		# (out of the one, up, and down onto the other)
-		var top := A.lerp(Z, 0.5) + Vector2(0, -16.0 - 14.0 * _h(k, 93.0))
-		var L := PackedVector2Array([A])
-		for i in range(1, 7):
-			var v := (i + (_h(seed, i + 20.0) - 0.5) * 1.1) / 7.0
-			var q := A.lerp(top, v * 2.0) if v < 0.5 else top.lerp(Z, v * 2.0 - 1.0)
-			L.append(q + (Z - A).orthogonal().normalized() * 22.0 * (_h(seed, i) - 0.5) + Vector2((_h(seed, i + 9.0) - 0.5) * 7.0, 0))
-		L.append(Z)
-		for pass_ in [[8.0, Color(0.45, 1.0, 0.25, 0.30)], [3.6, Color(0.72, 1.0, 0.36, 0.95)], [1.9, Color(0.98, 1.0, 0.90, 1.0)]]:
-			for i in L.size() - 1:
-				g.line(L[i], L[i + 1], pass_[0], pass_[0], pass_[1])
+		# (close over the paving, never upright: what goes to the side goes along the floor)
+		var L := _low(g._broken(A, Z, seed, A.distance_to(Z) * 0.16), A, Z)
+		var ways := [[L, 1.0]]
+		for i in 2 + int(_h(seed, 94.0) * 2.0):
+			var from: Vector2 = L[1 + int((L.size() - 2) * _h(seed + i, 95.0))]
+			var e := Vector2.from_angle((Z - A).angle() + (0.5 + 0.6 * _h(seed + i, 96.0)) * (1.0 if i % 2 else -1.0)) * (15.0 + 17.0 * _h(seed + i, 97.0))
+			e.y *= 0.55
+			ways.append([_low(g._broken(from, from + e, seed * 3 + i, 4.0), from, from + e), 0.5])
+		for pass_ in [[6.4, Color(0.36, 0.86, 0.16, 0.85)], [3.9, Color(0.84, 1.0, 0.42, 1.0)], [2.1, Color(1.0, 1.0, 0.96, 1.0)]]:
+			for q in ways:
+				var W: PackedVector2Array = q[0]
+				for i in W.size() - 1:
+					var thin := float(q[1]) * (1.0 - 0.75 * absf(float(i) / (W.size() - 1) - (0.45 if q[1] == 1.0 else 0.0)))
+					var on := (W[i + 1] - W[i]).normalized() * float(pass_[0]) * thin * 0.3
+					g.line(W[i] - on, W[i + 1] + on, float(pass_[0]) * thin, float(pass_[0]) * thin, pass_[1])
+
+
+## A broken line laid down on the floor: how far it strays up or down the picture halved.
+static func _low(L: PackedVector2Array, a: Vector2, b: Vector2) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for q in L:
+		var on := Geometry2D.get_closest_point_to_segment(q, a, b)
+		out.append(Vector2(q.x, lerpf(on.y, q.y, 0.6) - 3.0))
+	return out
+
+
+## Where the two beams strike: the curb (so far beyond the paving's edge, tiles, to_edge).
+const CURB := -0.42
+
+
+## A beam bursts on the curb: flame up the stone, or frost.
+static func _at_curb(S, kind: String, hit: Vector2, way: Vector2, t: float, on: float) -> void:
+	S.light(hit, 130.0, kind, 1.2 * on)
+	var along := way.orthogonal()
+	if kind == "fire":
+		for i in 5:
+			var o := hit + Vector2(along.x, along.y * 0.6) * (i - 2) * 13.0
+			S.flame("flame1", t + i * 0.13, o + Vector2(0, 6), hit.y + 16.0 + i % 2, on * (1.0 - 0.16 * absi(i - 2)) * (0.95 + 0.2 * _h(floorf(t * 9.0), i)))
+	else:
+		for i in 5:
+			var o := hit + Vector2(along.x, along.y * 0.6) * (i - 2) * 12.0
+			S.thing("spike%d" % (3 - absi(i - 2)), i % 4, o + Vector2(0, 6), hit.y + 15.0, on, 0.75 + 0.25 * _h(floorf(t * 12.0), i))
+		for i in 4:
+			var u := fposmod(t * 1.9 + i * 0.25, 1.0)
+			S.thing("puff%d" % (i % 4), floori(t * 12.0 + i) % 4, hit + Vector2((_h(i, 71.0) - 0.5) * 54.0, 4.0 - 34.0 * u), hit.y + 17.0, on * (1.0 - u), 1.0, 0.45 + 0.4 * u, 0, Color(0.92, 0.98, 1.06))
 
 
 ## What flies out of the two beams: embers and smoke off the fire, splinters of ice and frost off the cold.

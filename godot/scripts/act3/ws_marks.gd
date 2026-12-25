@@ -400,6 +400,8 @@ static func _meld(P, p: Dictionary, dt: float, id: String) -> void:
 				var bolt := r == 2
 				if bolt:
 					hero.kick(4.0)
+					if AR.on():
+						Snd.bolt(P, not (lay["spots"] as Array).any(func(z): return int(z.get("r", 0)) == 2 and float(z["t"]) > float(s["t"])))
 				var q := Vector2(s["x"], s["y"])
 				var reach := float(T2["hail"]["bolt"]["reach"]) if bolt else float(T2["hail"]["reach"])
 				if h.distance_to(q) <= reach and _hurt(P, p, float(T2["hail"]["bolt"]["dmg"]) if bolt else float(T2["hail"]["dmg"]), q) and not bolt:
@@ -416,7 +418,10 @@ static func _meld(P, p: Dictionary, dt: float, id: String) -> void:
 				var q := Vector2(s["x"], s["y"])
 				if t0 < bolt and t >= bolt:
 					hero.kick(6.0)
-					_snd(P, "wsn_bolt", "thunder", 0.9)
+					if AR.on():
+						Snd.bolt(P, is_same(s, lay["spots"][-1]))
+					else:
+						_snd(P, "wsn_bolt", "thunder", 0.9)
 					if h.distance_to(q) <= float(T2["thunder"]["reach"]):
 						_hurt(P, p, float(T2["thunder"]["dmg"]), q)
 				var u := t - bolt - float(TH["clapAfter"])
@@ -490,7 +495,10 @@ static func _meld(P, p: Dictionary, dt: float, id: String) -> void:
 					_tick(P, p, dt, float(T2["fumes"]["every"]), float(T2["fumes"]["dmg"]))
 				if t0 < boom and t >= boom:
 					hero.kick(4.0)
-					_snd(P, "wsn_fumes_burn", "explode", 0.8)
+					if AR.on():
+						Snd.burn(P, p, (lay["spots"] as Array).size())
+					else:
+						_snd(P, "wsn_fumes_burn", "explode", 0.8)
 					if in_it:
 						_hurt(P, p, float(T2["fumes"]["boom"]), q)
 		"wildfire":

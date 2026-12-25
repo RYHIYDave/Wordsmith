@@ -12,7 +12,7 @@ const AN := preload("res://scripts/act3/wsboss_anew.gd")
 ## (as long as src/art/wsboss_anew_moves.ts MELD_N)
 const MELD := {"write": [0.1, 0.62], "up": 0.62, "its": [0.4, 0.95], "hold": [0.95, 1.95], "meet": 2.12, "melded": 2.16, "raise": [1.83, 2.12], "slam": 68.0 / 30.0, "long": 3.3}
 ## (his end as long as it is painted, src/art/wsboss_anew_moves.ts END: struck; the runes run up out of him; his shade drawn in; crushed; dark; the burst; the signs out one by one; the staff falls last)
-const DEATH := {"struck": 0.3, "over": [0.3, 2.2], "shade": [1.35, 2.45], "implode": [2.45, 2.72], "dark": [2.6, 3.1], "burst": 3.1, "runes": 150, "long": 5.9}
+const DEATH := {"struck": 0.3, "over": [0.3, 2.2], "shade": [1.35, 2.45], "implode": [2.45, 2.72], "dark": [2.6, 3.1], "burst": 3.1, "runes": 150, "staff": 4.85, "long": 5.9}
 const ART := {"MELD": MELD, "DEATH": DEATH}
 const TURNED := {"secs": 2.0, "life": 0.03}
 const BROKEN := {"secs": 2.5, "life": 0.03, "share": 1.7, "least": 0.0105, "most": 0.03, "quick": 1.35}

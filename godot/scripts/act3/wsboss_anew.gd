@@ -126,6 +126,10 @@ static func _line_clear(m, list: String, i: int) -> void:
 			best = x
 	m.set_meta("line_x", best)
 	# (said afresh, it stands there at once; after that it goes there)
+	# (and drawn over all that stands or hangs: no hammer and no cloud covers a word of his)
+	m.say_over = true
+	if m._say_node != null:
+		m._say_node.z_index = 52
 	m.say_off.x = best if m._said_secs - m._said_t < 0.08 else roundf(lerpf(m.say_off.x, best, 0.2))
 
 
@@ -369,6 +373,8 @@ static func pics() -> Dictionary:
 ## side he is seen from; his fall once he is low; on foot his stand, his blow, his rest, and his shade's.
 static func hold(m) -> void:
 	m.art.keep_ms = KEEP_MS
+	if m.cine == null and not m.waits:
+		preload("res://scripts/act3/ws_anew_sounds.gd").softer(m.mgr.sfx)
 	var here: int = m.art.side_of(m.face.x, m.face.y, true)[0]
 	var foot: bool = m.h2 != null and not m.h2.in_saddle()
 	var beside: Array = [here]

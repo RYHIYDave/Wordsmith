@@ -95,9 +95,11 @@ class Set:
 
 	## One of those clouds of a few great lobes: round `o` on the floor, `r` wide; `kind` 0 gas, 1 fire, 2 smoke, `u` how far it is through.
 	func lobes(kind: int, o: Vector2, r: float, seed: float, g: float, u := 0.0, a := 1.0) -> void:
-		var name := "lobe_%d" % kind
-		var s := patch(name, o + Vector2(0, (-1.2 if kind == 2 else -0.41) * r), Vector2(1.6, 2.0) * r if kind == 2 else Vector2(r, r) * 1.7, Color(fposmod(seed * 0.137 + 0.11, 1.0), g, u, a), 0, o.y + r * 0.16)
-		if s != null and P.hero != null and is_instance_valid(P.hero):
+		# (before the hero or behind: two materials, for only what is before him thins where he stands)
+		var before: bool = P.hero != null and is_instance_valid(P.hero) and o.y + r * 0.16 > (B.at(P.hero.world) as Vector2).y
+		var name := "lobe_%d%s" % [kind, "_f" if before else ""]
+		var s := patch(name, o + Vector2(0, (-1.2 if kind == 2 else -1.02 if kind == 3 else -0.41) * r), Vector2(1.6, 2.0) * r if kind == 2 else Vector2(r, r) * 1.7, Color(fposmod(seed * 0.137 + 0.11, 1.0), g, u, a), 0, o.y + r * 0.16)
+		if s != null and before:
 			var h: Vector2 = B.at(P.hero.world)
 			# (one material to a kind: the hole is where the hero is, and only in what stands before the hero)
 			s.material.set_shader_parameter("hero", h + Vector2(0, -26))
@@ -371,12 +373,26 @@ class Geo:
 		if i0 >= 4:
 			seed += 1
 		var L := from.distance_to(to)
-		var main := _broken(from, to, seed, L * 0.115)
-		var ways := [[main, 2.4, 0.8]]
+		# (its channel: eleven sharp kinks, no two alike)
+		var main := PackedVector2Array([from])
+		var over := (to - from).orthogonal().normalized()
+		var off := 0.0
+		for i in range(1, 12):
+			var v := (i + (B.hh(seed + i, 81.0) - 0.5) * 0.95) / 12.0
+			# (it wanders, now a long way, now hardly: a kink, not a saw)
+			var step := (0.012 + 0.050 * pow(B.hh(seed + i, 82.0), 1.6)) * (1.0 if B.hh(seed + i, 83.0) > 0.5 + 9.0 * off else -1.0)
+			off = clampf(off + step, -0.055, 0.055)
+			var q := from.lerp(to, v) + over * L * off * minf(1.0, (1.0 - v) * 4.0)
+			# (and a small tooth on the longer pieces)
+			if main[-1].distance_to(q) > 24.0:
+				main.append(main[-1].lerp(q, 0.35 + 0.3 * B.hh(seed + i, 84.0)) + over * (B.hh(seed + i, 85.0) - 0.5) * 9.0)
+			main.append(q)
+		main.append(to)
+		var ways := [[main, 2.1, 0.8]]
 		var many := 6 + int(5.0 * B.hh(seed, 71.0))
 		for f in many:
-			var i := 1 + int((0.08 + 0.78 * (f + B.hh(seed + f, 72.0)) / many) * (main.size() - 2))
-			var way := (main[mini(i + 4, main.size() - 1)] - main[i]).angle()
+			var i := 1 + int((0.04 + 0.86 * (f + B.hh(seed + f, 72.0)) / many) * (main.size() - 2))
+			var way := (main[mini(i + 2, main.size() - 1)] - main[i]).angle()
 			var g := way + (0.45 + 0.6 * B.hh(seed + f, 73.0)) * (1.0 if f % 2 else -1.0)
 			var ln := 60.0 + 130.0 * B.hh(seed + f, 74.0)
 			var q := _broken(main[i], main[i] + Vector2.from_angle(g) * ln, seed * 3 + f, ln * 0.2)
@@ -386,7 +402,7 @@ class Geo:
 					var j := int(q.size() * (0.3 + 0.35 * z))
 					var l2 := ln * (0.25 + 0.3 * B.hh(seed + f, 77.0 + z))
 					ways.append([_broken(q[j], q[j] + Vector2.from_angle(g + (0.7 if (f + z) % 2 else -0.7)) * l2, seed * 5 + f + z, l2 * 0.2), 0.3, 0.1])
-		for pass_ in [[17.0, Color(1.0, 0.31, 0.56, 0.20 * k)], [9.5, Color(1.0, 0.45, 0.56, 0.30 * k)], [5.6, Color(1.0, 0.90, 0.36, 0.95 * k)], [3.6, Color(1.0, 1.0, 0.97, k)]]:
+		for pass_ in [[8.0, Color(1.0, 0.33, 0.58, k)], [5.6, Color(1.0, 0.90, 0.36, 0.95 * k)], [3.6, Color(1.0, 1.0, 0.97, k)]]:
 			for q in ways:
 				var P_: PackedVector2Array = q[0]
 				var n := P_.size() - 1

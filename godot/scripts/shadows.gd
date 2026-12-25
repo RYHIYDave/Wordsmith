@@ -92,7 +92,7 @@ func _draw() -> void:
 				continue
 			# (BOSS INTROS: an entrance that says so (`no_ring`, boss_cine.gd) is played with no ring under him, his wait before it too)
 			var asks: Dictionary = m.cine.spec if m.cine != null and is_instance_valid(m.cine) else {}
-			var bare: bool = bool(asks.get("no_ring", false)) or m.has_meta("ws_scene") or m.has_meta("own_ring") \
+			var bare: bool = bool(asks.get("no_ring", false)) or m.has_meta("ws_scene") or m.has_meta("own_ring") or (m.kind == "wsboss" and m.h2 != null and int(m.h2.a1.get("dying", 0)) != 0 and preload("res://scripts/act3/wsboss_anew.gd").WSBOSS_ANEW) \
 					or (not asks.is_empty() and m.kind == "headsman" and preload("res://scripts/headsman_anew.gd").HEADSMAN_ANEW)
 			if (m.named() or m.boss) and not bare and not NO_RING:
 				Looks.ready_up()

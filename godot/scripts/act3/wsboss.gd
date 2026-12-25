@@ -599,6 +599,8 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				hero.kick(6.0)
 				# (his word for it, aloud from the moment it is killed; the slam's line waits until it is done)
 				a1["quietAt"] = float(F["kill"]) + say_aloud(m, str(D()["lines"]["fall"]), 3.0)
+			if AR.on() and at.call(float(F["slam"]) + 0.2):
+				Snd.play(m.mgr.sfx, "wsn_ash")
 			if at.call(float(F["slam"])):
 				sound(m, "slam", 1.0)
 				hero.kick(9.0)
@@ -642,9 +644,17 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			a1["floorUntil"] = now + float(D()["melds"][mi]["end"])
 		"wsboss:death":
 			var DE: Dictionary = A("DEATH")
-			if AR.on() and int(a1.get("endHeard", 0)) == 0:
-				a1["endHeard"] = 1
-				Snd.falls_in(m.mgr.sfx, (float(DE["burst"]) - t1) / maxf(0.1, (t1 - t0) / maxf(_dt, 0.0001)))
+			if AR.on():
+				# (the light is drawn into him, its blow as he is crushed; then the ring, the small runes, the staff, and nothing else)
+				if Snd.ends(act, "wsn_falls_in", float(DE["implode"][1]), t1, (t1 - t0) / maxf(_dt, 0.0001)):
+					Snd.play(m.mgr.sfx, "wsn_falls_in")
+				if at.call(float(DE["burst"])):
+					Snd.softer(m.mgr.sfx, true, float(DE["long"]) - float(DE["burst"]) + 0.2)
+					Snd.play(m.mgr.sfx, "wsn_end_ring")
+				if at.call(float(DE["burst"]) + 0.5):
+					Snd.play(m.mgr.sfx, "wsn_runes_out")
+				if at.call(float(AR.DEATH["staff"])):
+					Snd.play(m.mgr.sfx, "wsn_staff_falls")
 			if at.call(float(DE["struck"])):
 				# (a scream, cut short as he implodes: his pick, “A scream cut short”; his roar where he has no voice)
 				var voiced: bool = float(m.mgr.speak("wsboss", "~death")) > 0.0
@@ -661,6 +671,8 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				peril(m, "wsboss:deathring", m.world, {"dur": 0.8})
 		"wsboss:gore":
 			var G: Dictionary = A("GORE")
+			if AR.on() and Snd.ends(act, "wsn_boar_gore", float(G["hit"]), t1, (t1 - t0) / maxf(_dt, 0.0001)):
+				Snd.play(m.mgr.sfx, "wsn_boar_gore")
 			if not at.call(float(G["hit"])):
 				return
 			hero.kick(4.0)
@@ -689,6 +701,12 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 		"wsboss:power":
 			var PW: Dictionary = A("POWER")
 			var slams: Array = D()["slams"]
+			if AR.on():
+				# (it hangs over the hero, trembling, till it falls)
+				if at.call(float(PW["cast"]) + 0.12):
+					Snd.keep(m.mgr.sfx, "wsn_hammer_hangs")
+				if at.call(float(slams[0]) - 0.16):
+					Snd.let_go(m.mgr.sfx, "wsn_hammer_hangs", 0.05)
 			var lock := false
 			for s in slams:
 				if t1 > float(s) - (float(AR.HAMMER["lock"]) if AR.on() else float(TU("power")["lock"])) and t1 <= float(s) + 0.25:
