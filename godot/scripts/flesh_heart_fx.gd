@@ -274,7 +274,8 @@ func rib(i: int, k: float, to := Vector2.INF, down := 0.0) -> Vector3:
 			Q[j] = Vector3(w.x, w.y, Q[j].z - (1.0 - k) * 185.0)
 	var C := curve(Q, N)
 	_lay_rib("rib%d" % i, i, r, C, 0.0)
-	stones(i, minf(1.0, k * 2.4))
+	# (the floor heaves as the bone comes through it; its flesh is seen only once it stands in it)
+	stones(i, clampf((k - 0.06) * 2.6, 0.0, 1.0), k < 0.45)
 	return C[N]
 
 
@@ -294,13 +295,13 @@ func _lay_rib(key: String, i: int, at: Vector2, C: Array, grey: float, u0 := 0.0
 
 
 ## The stones about its foot: those behind it, those before it.
-func stones(i: int, k: float) -> void:
+func stones(i: int, k: float, bare := false) -> void:
 	if k < 0.05:
 		return
 	var r := root(i)
 	var up := (1.0 - k) * -14.0
 	set_up("far%d" % i, "far%d" % (i % 3), 0, r, up, -0.45)
-	set_up("near%d" % i, "near%d" % ((i + 1) % 3), 0, r, up, 0.3)
+	set_up("near%d" % i, ("bare%d" if bare else "near%d") % ((i + 1) % 3), 0, r, up, 0.3)
 
 
 ## What the heart hangs by: from `a` (a rib's tip) down to `b` (the head of one of its vessels, on the screen from the heart's own place): it sags a little,
@@ -356,7 +357,7 @@ void fragment() {
 	// (before and behind the swelling the skin is flushed)
 	if (e > 0.0 && e <= 0.38) { c.rgb *= 1.0 + 0.5 * e; }
 	float l = dot(c.rgb, vec3(0.34, 0.48, 0.18));
-	c.rgb = mix(c.rgb, vec3(0.86, 0.84, 1.0) * l * 0.72, floor(d * 4.0 + 0.5 * z) / 4.0);
+	c.rgb = mix(c.rgb, vec3(0.86, 0.79, 1.06) * (l * 0.92 + 0.05), floor(d * 4.0 + 0.5 * z) / 4.0);
 	// (the heart's light on it: nearer, brighter, a little rose)
 	float o = hk / (1.0 + k * k * 4.5);
 	c.rgb = mix(c.rgb * (0.72 + 0.42 * o), vec3(1.0, 0.45, 0.5) * l * 1.5, clamp(0.34 * o, 0.0, 0.45) * (1.0 - d));
@@ -455,7 +456,7 @@ void fragment() {
 	float own = h(id + 0.7);
 	vec2 d = m - at;
 	float r = length(d);
-	float e = k * (0.86 + 0.34 * own) / pow(1.0 + r * r / 13.0, 1.15);
+	float e = k * (0.86 + 0.34 * own) / pow(1.0 + r * r / 19.0, 1.15);
 	// (each stone's far edge toward the light catches it, its near one does not)
 	vec2 in_ = (w - m) * 2.0;
 	e *= 1.0 - 0.16 * dot(in_, d / max(r, 0.4));
@@ -538,7 +539,7 @@ void fragment() {
 		a *= 1.0 - spots[i].w * (1.0 - smoothstep(0.15, 1.0, length(q)));
 	}
 	a = floor(a * 14.0 + 0.8 * h(g)) / 14.0;
-	COLOR = vec4(mix(vec3(1.0), vec3(0.50, 0.40, 0.78), clamp(a * dark, 0.0, 1.0)), 1.0);
+	COLOR = vec4(mix(vec3(1.0), vec3(0.60, 0.47, 0.84), clamp(a * dark, 0.0, 1.0)), 1.0);
 }
 """
 func shut_out(spots: Array) -> void:

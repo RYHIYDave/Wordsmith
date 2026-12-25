@@ -36,13 +36,14 @@ func begin(rules, who) -> void:
 	high = ai.heart_at.z
 	from = Vector2(ai.heart_at.x, ai.heart_at.y)
 	to = from
-	# (it falls clear of him and of his staff: to the side it hangs on)
-	if from.distance_to(at) < 2.3:
-		var sd: float = 1.0 if (from - at).dot(fx.RIGHT) >= 0.0 else -1.0
-		for q in [fx.RIGHT * 2.2 * sd, fx.RIGHT * -2.2 * sd, fx.UP * 2.0]:
-			if ai._open(at + q, 0.4):
-				to = at + q
-				break
+	# (its last string swings it aside, off the spine, clear of him and of his staff: there it falls)
+	var far := -1.0
+	for q in [Vector2(-1.75, -0.3), Vector2(1.9, -0.2), Vector2(-1.8, 1.0), Vector2(1.9, 1.1), Vector2(-1.7, -1.4)]:
+		var p: Vector2 = from + HeartFx.on_floor(q)
+		var d: float = minf(p.distance_to(at), 3.0) - 0.1 * absf(q.y)
+		if ai._open(p, 0.4) and d > far:
+			far = d
+			to = p
 	for i in HeartFx.FEET.size():
 		# (away from him, whichever side of it he is on)
 		var up: float = (at - fx.root(i)).dot(fx.UP)
@@ -85,7 +86,7 @@ func _process(dt: float) -> void:
 	var fire := clampf((float(E["out"]) - t) / 0.4, 0.0, 1.0)
 	if fire > 0.0 and t > 0.8:
 		var k: float = ai.smooth((t - 0.8) / 0.7)
-		fx.lights.append({"at": at, "r": 260.0, "col": Color("ff5a78"), "k": (1.15 + 0.12 * sin(t * 9.0) + 0.08 * sin(t * 23.0)) * k * fire})
+		fx.lights.append({"at": at, "r": 330.0, "col": Color("ff5a78"), "k": (1.35 + 0.12 * sin(t * 9.0) + 0.08 * sin(t * 23.0)) * k * fire})
 	# --- him
 	var k0 := int(E["step"][i])
 	_staff = fx.set_up("end", "end", k0, at, 0.0, 0.05)
@@ -149,7 +150,7 @@ func _rib(r: int, u: float, gone: float, hero) -> void:
 	var foot: Vector2 = fx.root(r)
 	var col := Color(1, 1, 1, 1.0 - gone)
 	if gone < 1.0:
-		fx.stones(r, 1.0)
+		fx.stones(r, 1.0, u > SHUDDER + 0.12)
 		for k in ["far%d" % r, "near%d" % r]:
 			fx._all[k].modulate = col
 	if u < 0.0:
@@ -200,5 +201,5 @@ func _rib(r: int, u: float, gone: float, hero) -> void:
 			for q in line:
 				if q.x + q.y < back.x + back.y:
 					back = Vector2(q.x, q.y)
-		fx._lay_rib(key, r, back, line, grey, 0.0 if half < 2 else 0.5, 0.485 if half == 1 else 1.0, false)
+		fx._lay_rib(key, r, back, line, grey, (0.1 * clampf(f * 2.0 - 1.0, 0.0, 1.0)) if half < 2 else 0.5, 0.485 if half == 1 else 1.0, false)
 		fx._all[key].modulate = col

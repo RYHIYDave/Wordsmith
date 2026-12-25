@@ -1421,7 +1421,7 @@ func _hall(m, dt: float, hero) -> void:
 	# --- THE HEART: a quiet beat; when he bids it, it swells, holds full, and clenches on the very moment the floor is struck
 	var film := "idle"
 	var fr := int(fposmod(_clock * 0.8, 1.0) * 16.0)
-	var hot := 0.42 + 0.5 * Workshop._bump(fposmod(_clock * 0.8, 1.0), 0.12)
+	var hot := 0.5 + 0.5 * Workshop._bump(fposmod(_clock * 0.8, 1.0), 0.12)
 	var jump := Workshop._bump(fposmod(_clock * 0.8, 1.0), 0.12) * 0.6
 	if not beats.is_empty():
 		var t: float = beats["t"]

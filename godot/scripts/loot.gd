@@ -998,7 +998,7 @@ func on_kill(m) -> void:
 		_orb(at)
 		# (FLESH_DUST: the Fleshmancer's runedust where he fell, held under the floor while his pit closes; the minifm none)
 		if FLESH_DUST and str(m.kind) == "fleshmancer" and main != null and main.quest610 != null:
-			main.quest610.drop_dust(at, int(Words.data()["melds"]["tune"]["fleshmancerDust"]), DUST_WAIT)
+			main.quest610.drop_dust(at, int(Words.data()["melds"]["tune"]["fleshmancerDust"]), DUST_WAIT if m.h2 == null or not m.h2.has_method("end_secs") else m.h2.end_secs() + 0.4)
 	elif m.champion:
 		potions = POTIONS
 		_gold(at, randi_range(15, 25) * p)

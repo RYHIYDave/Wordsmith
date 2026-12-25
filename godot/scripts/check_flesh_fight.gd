@@ -258,8 +258,12 @@ func _heart() -> void:
 				n.visible = false
 	RenderingServer.frame_pre_draw.connect(bare)
 	h.unhurt = true
+	h.bar_off = true
 	boss.waits = false
+	await _calm(5.0)
 	await _still(2)
+	# (none of his dead about: only he, the hero and the hall)
+	_alone()
 	var ai = boss.h2
 	var only: String = M._arg("pose")
 	boss.world = M._free_near(ai.hall + Vector2(2.2, 1.0))
@@ -272,15 +276,15 @@ func _heart() -> void:
 	print("HEART bare stone")
 	var best := 0.0
 	var bare_at := Vector2.ZERO
-	for x in range(-24, 25):
-		for y in range(-24, 25):
+	for x in range(-32, 33):
+		for y in range(-32, 33):
 			var p: Vector2 = ai.hall + Vector2(x, y) * 0.25
-			if p.distance_to(ai.hall) < 6.0 and ai._open(p, 0.4):
+			if p.distance_to(ai.hall) < 8.0 and ai._open(p, 0.4):
 				var d: float = ai.fx.on_cord(p)["d"]
 				if d > best:
 					best = d
 					bare_at = p
-	print("HEART the widest bare stone within six tiles: %.2f tiles from a vessel, at %s" % [best, bare_at - ai.hall])
+	print("HEART the widest bare stone within eight tiles: %.2f tiles from a vessel, at %s" % [best, bare_at - ai.hall])
 	for q in [["swims", 3.4, Vector2(2.9, 1.5)], ["stuck", 4.2, bare_at - ai.hall], ["beat", 6.4, Vector2(3.4, 1.2)], ["bite", 8.0, Vector2(2.0, 2.6)], ["bite2", 2.6, Vector2(-1.5, 2.8)]]:
 		if only != "" and not str(q[0]) in only.split(","):
 			continue
@@ -311,13 +315,23 @@ func _heart() -> void:
 	for k in 12:
 		boss._cd = 99.0
 		await M.get_tree().process_frame
+	h.world = M._free_near(boss.world + Vector2(-1.3, 1.9))
+	h._place()
+	h._turn((boss.world - h.world).normalized())
 	boss.life = 1.0
 	boss._die()
 	await _roll("end", 9.6)
 	RenderingServer.frame_pre_draw.disconnect(bare)
 
 
+func _alone() -> void:
+	for o in M._monsters.list.duplicate():
+		if is_instance_valid(o) and o != boss and o.kind == "skeleton":
+			boss.h2.gone(o)
+
+
 func _roll(name: String, secs: float) -> void:
+	_alone()
 	var t := 0.0
 	var i := 0
 	while t < secs:

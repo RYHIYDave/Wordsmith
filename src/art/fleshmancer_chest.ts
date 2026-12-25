@@ -54,18 +54,17 @@ export function paths(): Path[] {
   type Way = readonly (readonly [number, number])[];
   const tree = (i: number, k: number, via: Way, r0: number, r1: number, sd: number): number => lay(near(i, k), via, r0, r1, sd, i);
   // left: one great one, that serves the whole of that side above; a lesser one low
-  const A = tree(up, 0.2, [[-1.5, 2.1], [-3.0, 1.7], [-4.6, 2.5], [-7.0, 2.2]], 7.4, 2.2, 3);
-  const A1 = tree(A, 0.24, [[-2.3, 3.4], [-3.0, 4.4], [-5.2, 4.9]], 5.0, 1.8, 4), A2 = tree(A, 0.42, [[-3.8, 0.5], [-5.2, 0.6], [-7.1, -0.6]], 5.2, 1.8, 5);
-  tree(A1, 0.42, [[-1.4, 4.7], [-1.7, 6.0]], 3.2, 1.2, 6); tree(A2, 0.36, [[-3.6, -0.9], [-4.6, -1.5]], 3.2, 1.2, 7); tree(A, 0.72, [[-5.7, 3.4], [-6.2, 3.7]], 2.8, 1.1, 8); tree(A1, 0.7, [[-4.4, 3.6]], 2.4, 1.1, 9);
-  const F = tree(down, 0.62, [[-1.4, -2.9], [-3.1, -2.6], [-4.8, -3.5], [-6.3, -3.2]], 6.2, 2.0, 10), F1 = tree(F, 0.3, [[-1.9, -4.6], [-3.4, -5.3], [-3.6, -6.3]], 4.4, 1.6, 11);
-  tree(F, 0.62, [[-5.0, -4.9], [-5.6, -4.8]], 2.8, 1.1, 12); tree(F1, 0.4, [[-0.8, -5.6], [-1.0, -6.7]], 3.0, 1.2, 13); tree(F, 0.45, [[-3.0, -1.4]], 2.6, 1.1, 14);
+  const A = tree(up, 0.2, [[-1.5, 2.1], [-3.0, 1.7], [-4.6, 2.5], [-6.3, 2.3]], 7.4, 2.2, 3);
+  const A1 = tree(A, 0.24, [[-2.3, 3.4], [-3.0, 4.4], [-5.2, 4.9]], 5.0, 1.8, 4), A2 = tree(A, 0.42, [[-3.8, 0.5], [-5.0, 0.6], [-6.4, -0.1]], 5.2, 1.8, 5);
+  tree(A1, 0.42, [[-1.4, 4.7], [-1.7, 6.0]], 3.2, 1.2, 6); tree(A2, 0.36, [[-3.6, -0.9], [-4.6, -1.5]], 3.2, 1.2, 7);
+  const F = tree(down, 0.62, [[-1.4, -2.9], [-3.1, -2.6], [-4.6, -3.4], [-5.8, -3.2]], 6.2, 2.0, 10), F1 = tree(F, 0.3, [[-1.9, -4.6], [-3.0, -5.1]], 4.4, 1.6, 11);
+  tree(F, 0.62, [[-5.0, -4.9], [-5.6, -4.8]], 2.8, 1.1, 12);
   // right: two, one high, one at the heart itself, that goes low
-  const B = tree(up, 0.55, [[1.7, 3.1], [2.6, 4.0], [4.2, 3.5], [6.2, 3.9]], 6.0, 2.0, 15), B1 = tree(B, 0.45, [[3.2, 5.0], [3.0, 6.1]], 3.6, 1.3, 16);
-  tree(B1, 0.4, [[4.4, 5.6]], 2.5, 1.1, 17); tree(B, 0.6, [[4.8, 2.3], [5.9, 2.2]], 3.0, 1.2, 18);
-  const G = tree(down, 0.1, [[1.7, -0.7], [2.9, 0.2], [4.6, 0.3], [5.5, -0.5], [7.2, -0.1]], 7.0, 2.0, 19);
-  const G1 = tree(G, 0.2, [[2.3, -2.0], [4.1, -2.2], [5.0, -3.2], [6.4, -3.1]], 5.4, 1.9, 20);
-  tree(G, 0.38, [[3.0, 1.6], [3.7, 1.9]], 3.2, 1.2, 21); tree(G, 0.66, [[6.1, 1.0], [6.7, 1.2]], 2.6, 1.1, 22); tree(G1, 0.5, [[5.4, -1.6], [6.3, -1.5]], 2.8, 1.1, 23);
-  const I = tree(down, 1, [[1.2, -4.5], [2.4, -5.0], [2.7, -6.6]], 5.6, 1.8, 24); tree(I, 0.45, [[3.9, -4.6], [4.6, -5.3]], 3.4, 1.2, 25); tree(G1, 0.32, [[2.6, -3.3], [3.4, -3.7]], 2.8, 1.1, 26);
+  const B = tree(up, 0.55, [[1.7, 3.1], [2.6, 4.0], [4.2, 3.5], [5.7, 3.7]], 6.0, 2.0, 15), B1 = tree(B, 0.45, [[3.2, 5.0], [3.0, 6.1]], 3.6, 1.3, 16);
+  tree(B1, 0.4, [[4.4, 5.6]], 2.5, 1.1, 17);
+  const G = tree(down, 0.1, [[1.7, -0.7], [2.9, 0.2], [4.6, 0.3], [5.5, -0.3], [6.6, 0.1]], 7.0, 2.0, 19);
+  const G1 = tree(G, 0.2, [[2.3, -2.0], [4.1, -2.2], [5.0, -3.1], [5.9, -2.9]], 5.4, 1.9, 20);
+  const I = tree(down, 1, [[1.2, -4.5], [2.2, -5.0], [2.4, -5.7]], 5.6, 1.8, 24); tree(I, 0.45, [[3.9, -4.6], [4.2, -4.9]], 3.4, 1.2, 25);
   return out;
 }
 /** A place on the floor (its x, y from the middle), as the solids have it. */
@@ -135,8 +134,8 @@ function spine(b: Solid7, m: ChestStuffs): void {
   // (the necks of the ribs: out of the spine to either side and down under the stones again, on their way to where they stand)
   for (const [r, u] of ROOTS) { const S = Math.sign(r), c = ru(mid(u), u + 0.1, 0), Q: V3[] = [at3(c, [0, S, 0], 13, [0, 0, 1], 6), at3(c, [0, S, 0], 27, [0, 0, 1], 9), at3(c, [0, S, 0], 42, [0, 0, 1], 6), at3(c, [0, S, 0], 58, [0, 0, 1], -6)]; b.loft(`nk${r}${u}`, m.bone, along(Q.map((p, i) => ({ p, x: [5.6, 4.6, 5.2, 5.2][i], y: [5, 4.4, 5, 5][i] })), [0, 0, 1], 8, 20), { cap: [true, false], dk: (i, j) => (j % 2 ? 0.02 : -0.05) - 0.02 * i }); for (const [q, d] of [[-1, 0.4], [1, 0.9]] as const) slab(b, m.stone, `ns${r}${u}${q}`, at3(at3(c, [0, S, 0], 47 + 5 * q), [1, 0, 0], q * 8), [q * 0.7, S * 0.7, 0], 7, 8, d, 5 + q); }
 }
-/** THE STONES A RIB BROKE, round its foot; `far`: those behind it, or those before it. `n`: which of three. */
-export function burst(b: Solid7, n: number, far: boolean): void {
+/** THE STONES A RIB BROKE, round its foot; `far`: those behind it, or those before it. `n`: which of three; `bare`: the rib has fallen, nothing grows up it. */
+export function burst(b: Solid7, n: number, far: boolean, bare = false): void {
   const m = chestStuffs(b, false);
   if (far) b.loft('bh', m.hole, [ring([0, 0, 0.1], [15, 0, 0], [0, 21, 0], 13, (_g, j) => 0.8 + 0.4 * hash(j, n, 60)), ring([0, 0, 0.1], [0.1, 0, 0], [0, 0.1, 0], 13)], {});
   for (let i = 0; i < 13; i++) {
@@ -146,6 +145,6 @@ export function burst(b: Solid7, n: number, far: boolean): void {
     if (i % 2) b.block(`c${i}`, m.stone, [o[0] * (d + 12), o[1] * (d + 12), 1.4], mul(o, 2.6), [-o[1] * 2, o[0] * 2, 0], [0, 0, 1.6]);
   }
   // (dried flesh about its foot, on the near side: strings of it from bone to stone)
-  if (!far) for (let i = 0; i < 4; i++) { const a = -1.15 + i * 0.7 + 0.55 * hash(i, n, 66), o: V3 = [Math.cos(a), Math.sin(a), 0], h = 8 + 17 * hash(i, n, 67) ** 1.5; b.loft(`fl${i}`, i % 2 ? m.dried : m.deep, along([{ p: at3([0, 0, h], o, 9), x: 1.3, y: 1 + 2.6 * hash(i, n, 69) }, { p: at3([0, 0, h * 0.5], o, 10.5), x: 1.2, y: 1 + 1.4 * hash(i, n, 70) }, { p: at3([0, 0, 1], o, 15 + 9 * hash(i, n, 68)), x: 1.0, y: 1.6 + 1.6 * hash(i, n, 71) }], [0, 0, 1], 5), { cap: [true, true] }); }
+  if (!far && !bare) for (let i = 0; i < 4; i++) { const a = -1.15 + i * 0.7 + 0.55 * hash(i, n, 66), o: V3 = [Math.cos(a), Math.sin(a), 0], h = 8 + 17 * hash(i, n, 67) ** 1.5; b.loft(`fl${i}`, i % 2 ? m.dried : m.deep, along([{ p: at3([0, 0, h], o, 9), x: 1.3, y: 1 + 2.6 * hash(i, n, 69) }, { p: at3([0, 0, h * 0.5], o, 10.5), x: 1.2, y: 1 + 1.4 * hash(i, n, 70) }, { p: at3([0, 0, 1], o, 15 + 9 * hash(i, n, 68)), x: 1.0, y: 1.6 + 1.6 * hash(i, n, 71) }], [0, 0, 1], 5), { cap: [true, true] }); }
 }
 void add;

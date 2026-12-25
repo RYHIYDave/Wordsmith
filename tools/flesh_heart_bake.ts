@@ -42,9 +42,9 @@ films.idle = Array.from({ length: 16 }, (_, k) => { const u = k / 16, c = u < 0.
 films.hard = [[0.2, 0, 0.1], [0.45, 0, 0.15], [0.7, 0, 0.2], [0.95, 0, 0.3], [1.2, 0, 0.4], [1.4, 0, 0.5], [1.55, 0, 0.6], [0, 0.8, 1], [0, 1.25, 1], [0, 1, 0.9], [0, 0.65, 0.6], [0, 0.3, 0.3]].map(([s, c, h]) => beat(s, c, h));
 // (it has stopped: full, and nothing; then cold, on the floor on its side, burst flatter as it strikes)
 films.still = [beat(1.3, 0, 0.12), beat(1.1, 0, 0, 0.45)];
-const down = (deg: number, flat: number, dead: number): Pic => { const a = (deg * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a); return solid((b) => { const m = heartStuffs(b); for (const st of b.stuffs) (st as { ramp: unknown }).ramp = st.ramp.map((q) => { const l = q[0] * 0.4 + q[1] * 0.45 + q[2] * 0.15; return [0, 1, 2].map((i) => Math.round((q[i] + (l * [0.96, 0.92, 1.12][i] - q[i]) * 0.62 * dead) * (1 - 0.3 * dead))); }) as never; cage(b, m, [0, 0, 0], R, 0); heart(b, m, [0, 0, 0], R, 0.4, 0.1, 0); }, [-0.55, 0.6, 0.66], ([x, y, z]) => { const Y = y * c - z * s, Z = y * s + z * c; return [x, Y * (1 + 0.25 * (1 - flat)), Math.max(0.2, Z * flat + 21 * flat)]; }); };
-films.lies = [down(-62, 0.62, 0.45), down(-70, 0.95, 0.6), down(-74, 0.82, 0.7)];
-for (let n = 0; n < 3; n++) { films[`far${n}`] = [solid((b) => burst(b, n, true))]; films[`near${n}`] = [solid((b) => burst(b, n, false))]; }
+const down = (deg: number, flat: number, dead: number): Pic => { const a = (deg * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a); return solid((b) => { const m = heartStuffs(b); for (const st of b.stuffs) (st as { ramp: unknown }).ramp = st.ramp.map((q) => { const l = q[0] * 0.4 + q[1] * 0.45 + q[2] * 0.15; return [0, 1, 2].map((i) => Math.round((q[i] + (l * [0.96, 0.92, 1.12][i] - q[i]) * 0.62 * dead) * (1 - 0.3 * dead))); }) as never; heart(b, m, [0, 0, 0], R, 0.7, 0, 0); }, [-0.5, 0.75, 0.62], ([x, y, z]) => { const Y = y * c - z * s, Z = y * s + z * c; return [x, Y * (1 + 0.25 * (1 - flat)), Math.max(0.2, Z * flat + 21 * flat)]; }); };
+films.lies = [down(-46, 0.62, 0.25), down(-54, 0.96, 0.35), down(-58, 0.84, 0.45)];
+for (let n = 0; n < 3; n++) { films[`far${n}`] = [solid((b) => burst(b, n, true))]; films[`near${n}`] = [solid((b) => burst(b, n, false))]; films[`bare${n}`] = [solid((b) => burst(b, n, false, true))]; }
 // --- HIS END, from the one side it is seen from
 const E = { w: 640, h: 600, ax: 320, ay: 420 }, step: number[] = [], skull: [number, number][] = [];
 films.end = [];
@@ -125,7 +125,7 @@ for (let n = 0; n < 4; n++) {
     for (let X = 226; X < RW; X++) { const Y = 16 + 2 * Math.sin(X * 0.3); put(X, Y, (k) => (M[k] = 160)); if (X > 244) for (let j = 0; j < (X - 244) * 0.7; j++) put(X, 31 - j, (k) => (M[k] = 240)); }
   } else for (let Y = 0; Y < RH; Y++) for (let X = 0; X < RW; X++) {
     // (a vessel stretched: three strands wound about each other, a thin violet vein on it, a wet light here and there)
-    const k = Y * RW + X, s = (Y / RH) * 3 + X * 0.045 + 0.4 * Math.sin(X * 0.05), f = s - Math.floor(s); M[k] = 80; T[k] = f < 0.14 ? -2 : f < 0.4 ? 1 : f > 0.8 ? -1 : 0; if (hash(X >> 3, Math.floor(s), 130) < 0.16 && f > 0.25 && f < 0.42) B[k] = 255;
+    const k = Y * RW + X, s = (Y / RH) * 1.9 + X * 0.017 + 0.25 * Math.sin(X * 0.06), f = s - Math.floor(s); M[k] = 80; T[k] = f < 0.1 ? -1.6 : f < 0.42 ? 0.7 : f > 0.8 ? -0.7 : 0; if (hash(X >> 3, Math.floor(s), 130) < 0.16 && f > 0.25 && f < 0.42) B[k] = 255;
   }
   for (let k = 0; k < RW * RH; k++) { const o = (n * RW * RH + k) * 4; rib[o] = Math.max(0, Math.min(255, Math.round(128 + 24 * T[k]))); rib[o + 1] = M[k]; rib[o + 2] = B[k]; rib[o + 3] = 255; }
 }
