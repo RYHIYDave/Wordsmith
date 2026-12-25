@@ -36,6 +36,8 @@ vec2 reach(float y) {
 """
 ## A dot of the place: its colour now.
 const TONE := """
+// (the last water runs over what lies on the sand, not over what stands on it or flies)
+uniform float lies = 1.0;
 vec3 tone(int n, vec2 w) {
 	vec2 p = tile(w);
 	int c = int(texelFetch(cold, ivec2(n, 0), 0).r * 255.0 + 0.5);
@@ -54,7 +56,7 @@ vec3 tone(int n, vec2 w) {
 		if (wet) o += flash * vec3(0.3, 0.32, 0.38);
 		else o += flash * vec3(0.09, 0.09, 0.12);
 		float e = p.x - shore(p.y);
-		if (e < 2.0) {
+		if (e < 2.0 && lies > 0.5) {
 			vec2 r = reach(p.y);
 			float in_ = r.x - e;
 			if (in_ > 0.0) {
@@ -75,12 +77,15 @@ shader_type canvas_item;
 render_mode unshaded;
 varying vec2 at;
 varying flat float strong;
+// (of what goes under, nothing below the water's line is seen: COLOR.g 0)
+varying flat float cut_;
+varying flat float deep;
 //COMMON
-void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; strong = COLOR.a; }
+void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; strong = COLOR.a; cut_ = COLOR.g < 0.5 ? 1.0 : 0.0; deep = MODEL_MATRIX[3].y; }
 void fragment() {
 	int n = int(texture(TEXTURE, UV).r * 255.0 + 0.5);
 	vec2 c = floor(at);
-	if (n == 0 || strong < 0.99 && strong <= fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453)) discard;
+	if (n == 0 || cut_ > 0.5 && c.y > deep + 1.5 * sin(c.x * 0.4) || strong < 0.99 && strong <= fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453)) discard;
 	COLOR = vec4(tone(n, c + 0.5), 1.0);
 }
 """
@@ -154,6 +159,7 @@ var _mine: Array = []
 var _casts: Array = []
 var _things := {}
 var _things_tex: Texture2D
+var _thing_mat: ShaderMaterial
 var _light0 := Color(1.12, 1.09, 1.0)
 var _shade0 := Color(0.86, 0.84, 0.99)
 
@@ -213,6 +219,9 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	var line := Image.create(more["edge"].size(), 1, false, Image.FORMAT_RF)
 	for i in more["edge"].size():
 		line.set_pixel(i, 0, Color(float(more["edge"][i]), 0, 0))
+	_thing_mat = _mat(NUMBERS)
+	for q in [_thing_mat, _stand_mat]:
+		q.set_shader_parameter("lies", 0.0)
 	# (the far picture's place is the sea's)
 	sea_mat = ShaderMaterial.new()
 	sea_mat.shader = Shader.new()
@@ -251,6 +260,11 @@ func things_sheet() -> Texture2D:
 
 
 func things_mat() -> ShaderMaterial:
+	return _thing_mat
+
+
+## (what lies in the sand: prints, furrows, the hole)
+func marks_mat() -> ShaderMaterial:
 	return _ground_mat
 
 

@@ -109,7 +109,7 @@ func _chain_ends(p0: Vector2) -> void:
 		B.act = null
 		B.wound = 0.0
 		boss.state = "chase"
-		var way := Vector2(1.0, -0.12 * go).normalized()
+		var way := Vector2(0.8, -0.62 + 0.04 * go).normalized()
 		_at(B.post + way * 7.3 + Vector2(0, 0.4), B.post - way * 2.6)
 		await _wait_on(0.5)
 		B._start(boss, "charge", h)
@@ -117,14 +117,16 @@ func _chain_ends(p0: Vector2) -> void:
 		var got := false
 		var n := 0
 		while t < 3.6 and (B.act != null):
-			_eye(B.post + way * 3.4, 1.0, 34.0)
+			_eye(B.post + way * 2.6, 1.0, 40.0)
 			await M.get_tree().process_frame
 			t += M.get_process_delta_time()
+			if M._arg("trace") == "1" and Engine.get_process_frames() % 5 == 0:
+				print("SHORE go %d t %.2f act %s his %s post %s d %.2f leash %.2f wound %.2f state %s" % [go, t, B.act["id"] if B.act != null else "-", boss.world, B.post, boss.world.distance_to(B.post), B.leash(), B.wound, boss.state])
 			if go == 2:
 				if B.act != null and B.act["id"] == "charge" and t > 0.85 and n == 0:
 					n = 1
 					await _snap("2_runs")
-				if B.act != null and B.act["id"] == "yank" and float(B.act["t"]) > [0.0, 0.06, 0.2, 0.42, 1.0][mini(n, 4)] and n < 5:
+				if B.act != null and B.act["id"] == "yank" and float(B.act["t"]) > [0.0, 0.0, 0.1, 0.24, 1.0][mini(n, 4)] and n < 5:
 					n += 1
 					await _snap("2_held_%d" % n)
 	h.lean = Vector2.ZERO
@@ -228,12 +230,13 @@ func _ends(p0: Vector2) -> void:
 	_at(p0 + Vector2(-2.0, 3.4), p0 + Vector2(-3.6, 1.0))
 	B.fx._stone = Vector3(p0.x - 6.0, p0.y - 0.4, 13.0)
 	await _wait_on(0.8)
+	B.fx.lean_ = M._arg("eye") == ""
 	boss.life = 1.0
 	boss.hurt(9999.0)
 	var t := 0.0
 	var n := 0
 	while t < 12.5:
-		if is_instance_valid(boss):
+		if is_instance_valid(boss) and not B.fx.lean_:
 			_eye(Vector2(maxf(boss.world.x, 27.0), boss.world.y) + Vector2(0.8, 0.0), 1.0, 40.0)
 		for d in M.loot._drops:
 			d["node"].visible = false

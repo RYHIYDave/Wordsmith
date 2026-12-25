@@ -245,8 +245,8 @@ export function splash(i: number): ReturnType<typeof sandPic> {
   const put = (x: number, y: number, n: number): void => { const X = Math.round(x) + ax, Y = Math.round(y) + ay; if (X >= 0 && Y >= 0 && X < W && Y < H) c[Y * W + X] = n; };
   const order = Array.from({ length: N }, (_, n) => n).sort((a, b) => sin((a / N) * 6.2832) - sin((b / N) * 6.2832));
   for (const n of order) {
-    const a = (n / N) * 6.2832, k = h2(n, 1, 851), high = 104 * up * (0.42 + 0.58 * k * k + (n % 7 === 2 ? 0.25 : 0)), bx = cos(a) * rx, by = sin(a) * rx * 0.5, out = cos(a) * (10 + 26 * p), wide = (8.5 - 3 * p) * (0.75 + 0.5 * h2(n, 2, 851)), hole = mx(0, (p - 0.28) / 0.72);
-    for (let y = 0; y < high; y += 1) {
+    const a = (n / N) * 6.2832, k = h2(n, 1, 851), high = 104 * up * (0.42 + 0.58 * k * k + (n % 7 === 2 ? 0.25 : 0)), bx = cos(a) * rx, by = sin(a) * rx * 0.5, out = cos(a) * (10 + 26 * p), wide = (8.5 - 3 * p) * (0.75 + 0.5 * h2(n, 2, 851)), hole = mx(0, (p - 0.28) / 0.5);
+    if (p < 0.64) for (let y = 0; y < high; y += 1) {
       const t = y / high, w = wide * (1 - t * t * 0.75), x0 = bx + out * t * t, bend = 2.4 * sin(t * 5 + n);
       for (let x = -w; x <= w; x += 1) {
         const tear = noise((x + n * 17) * 0.22, y * 0.075 + p * 2, 852) * 0.6 + noise((x + n * 9) * 0.5, y * 0.2, 853) * 0.4;

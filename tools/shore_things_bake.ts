@@ -28,7 +28,7 @@ const ALL: [string, () => Pic][] = [];
 const film = (name: string, n: number, f: (i: number) => Pic): void => { for (let i = 0; i < n; i++) ALL.push([name, () => f(i)]); };
 export const LEANS = 5, AZ = 16, EL = [-48, 6, 42, 78];
 film('anchor', 1, () => pic(T.planted(O, 0, 0)));
-film('leans', LEANS * 8, (i) => pic(T.planted(O, 0.095 * (1 + Math.floor(i / 8)), ((i % 8) / 8) * Math.PI * 2)));
+film('leans', LEANS * 8, (i) => pic(T.planted(O, 0.13 * (1 + Math.floor(i / 8)), ((i % 8) / 8) * Math.PI * 2)));
 for (const s of [4, 3, 2, 1]) film(`flail${s}`, AZ * EL.length, (i) => { const a = ((i % AZ) / AZ) * Math.PI * 2, e = (EL[Math.floor(i / AZ)] * Math.PI) / 180; return pic(T.anchor(M, [Math.cos(a) * Math.cos(e), Math.sin(a) * Math.cos(e), Math.sin(e)], s), 3); });
 for (const s of [4, 3, 2, 1]) film(`lies${s}`, AZ, (i) => pic(T.lying(O, (i / AZ) * Math.PI * 2, s)));
 film('flame', T.FLAMES, (i) => T.flame(i, 0)); film('flameL', 3, (i) => T.flame(i * 3, -1)); film('flameR', 3, (i) => T.flame(i * 3, 1));

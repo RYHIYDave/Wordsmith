@@ -11,7 +11,7 @@
 extends "res://scripts/chained_fight_fx.gd"
 
 const Shore := preload("res://scripts/shore/ship_shore.gd")
-const LEAN := 0.095
+const LEAN := 0.13
 ## (which stump or frame stands at each of his four places: the lowest nearest to us, that it hides nothing)
 const KIND := [0, 3, 1, 2]
 ## (src/art/shore_things.ts ANCHOR: from its middle to the bow of its ring, tiles; how deep its foot stands)
@@ -36,7 +36,7 @@ func begin(who, brain) -> void:
 	_tex = place.things_sheet()
 	_cast = place._cast
 	super(who, brain)
-	_marks.material = place.things_mat()
+	_marks.material = place.marks_mat()
 
 
 func _clear() -> void:
@@ -347,7 +347,7 @@ func _dust() -> void:
 		if q.get("told", false):
 			continue
 		q["told"] = true
-		for i in 3:
+		for i in 1:
 			var a := CoFx._hash(i, int(float(q["t"]) * 60.0) % 89) * TAU
 			_bits.append({"at": q["at"], "v": Vector2.from_angle(a) * (0.5 + 1.1 * CoFx._hash(i, 3)), "z": 3.0, "u": 55.0 + 70.0 * CoFx._hash(i, 4), "k": 1, "t": 1.0})
 	_puffs = _puffs.filter(func(q): return _t - float(q["t"]) < 0.4)
@@ -553,12 +553,13 @@ const GOES := 4.6
 var _act_of := "turn"
 var _since := 0.0
 var _way_out: Array = []
-var _sea_over: Array = []
 var _sunk: Sprite2D
 var _run := 0.0
 var _pull := 0.0
 var _anchor_z := 0.0
 var _gt := 0.0
+## (the camera leans to him while it lasts; a check that has the camera itself says no)
+var lean_ := true
 
 
 func _next(what: String) -> void:
@@ -575,7 +576,8 @@ func _end(dt: float) -> void:
 	_dying += dt
 	_since += dt
 	if _way_out.is_empty():
-		var y: float = clampf(m.world.y - 0.35 * (m.world.x - 28.0), 37.5, 46.5)
+		# (between the rocks and the fire, where the water is widest)
+		var y: float = 47.0
 		_way_out = [Vector2(_shore_at(y) + 1.15, y), Vector2(_shore_at(y + 0.3) - 2.5, y + 0.3)]
 	var to_sea: Vector2 = (_way_out[1] - _way_out[0]).normalized()
 	match _act_of:
@@ -612,7 +614,7 @@ func _end(dt: float) -> void:
 				_next("looks")
 		"looks":
 			# (first at the chain; then round, up, at whoever is there)
-			var round_ := clampf((_since - 0.55) / 0.35, 0.0, 1.0)
+			var round_ := clampf((_since - 0.75) / 0.35, 0.0, 1.0)
 			m.face = Vector2.from_angle(to_sea.angle() + PI * 0.93 * round_)
 			m._set_list("idle")
 			if _run >= 1.0:
@@ -620,6 +622,7 @@ func _end(dt: float) -> void:
 		"taken":
 			# (his own pictures: the arm out, every chain at his back; and away with him)
 			var t := 2.75 + _since
+			m.face = -to_sea
 			m._set_list("die")
 			m._anim_t = t
 			if _since > 0.5:
@@ -640,6 +643,12 @@ func _end(dt: float) -> void:
 	if _act_of != "gone":
 		m._place()
 	_under(dt)
+	# (the eye goes with him, as far as the hero stays in the picture)
+	var hero = m.mgr.hero
+	if hero != null and hero._cam != null and lean_:
+		var on: Vector2 = Iso.to_screen(_way_out[0].x, _way_out[0].y) - Vector2(0, 70) if _act_of != "turn" else hero.position
+		var want: Vector2 = (on - hero.position).clamp(Vector2(-430, -170), Vector2(430, 170)) if _act_of != "gone" or _since < 2.6 else Vector2.ZERO
+		hero.lean = hero.lean.move_toward(want, 420.0 * dt)
 
 
 ## Something heavy goes under there: the crown of water, the rings.
@@ -654,16 +663,20 @@ func _last() -> Vector2:
 	return _way_out[1] + (_way_out[1] - _way_out[0]).normalized() * 0.6
 
 
-## What is under water is not seen: the sea itself, laid again before what sinks, from the water's own line down.
-func _over(i: int, at: Vector2) -> void:
-	while _sea_over.size() <= i:
-		var p := Polygon2D.new()
-		p.polygon = PackedVector2Array([Vector2(-240, 0), Vector2(240, 0), Vector2(240, 330), Vector2(-240, 330)])
-		p.material = place.sea_mat
-		perils.stands.add_child(p)
-		_sea_over.append(p)
-	_sea_over[i].visible = true
-	_sea_over[i].position = Iso.to_screen(at.x, at.y).round() + Vector2(0, 1)
+## What is under water is not seen: his own material, but nothing of him below the water's line (`under_`, a line of the picture).
+var _wet_mat: ShaderMaterial
+static func _cut_at_water(from: ShaderMaterial) -> ShaderMaterial:
+	var q: ShaderMaterial = from.duplicate()
+	var code: String = from.shader.code
+	var put := "\n	uw_ = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;\n"
+	if code.contains("void vertex() {"):
+		code = code.replace("void vertex() {", "uniform float under_ = 1000000.0;\nvarying vec2 uw_;\nvoid vertex() {" + put)
+	else:
+		code = code.replace("void fragment() {", "uniform float under_ = 1000000.0;\nvarying vec2 uw_;\nvoid vertex() {" + put + "}\nvoid fragment() {")
+	code = code.replace("void fragment() {", "void fragment() {\n	if (uw_.y > under_ + 1.5 * sin(floor(uw_.x) * 0.35)) discard;\n")
+	q.shader = Shader.new()
+	q.shader.code = code
+	return q
 
 
 func _under(dt: float) -> void:
@@ -676,14 +689,15 @@ func _under(dt: float) -> void:
 		if i < 11:
 			_put("splash%d" % _splashes.find(q), "splash", i, q[0], 0.0, 0.6)
 	if _anchor_z != 0.0 and _anchor_z > -260.0:
-		_anchor_z -= 330.0 * dt
-		_over(0, _way_out[1])
+		_anchor_z -= 260.0 * dt
 	if _sunk != null:
 		var s: Sprite2D = m._sprite
 		var out: float = _shore_at(m.world.y) - m.world.x
 		var deep := 34.0 * maxf(0.0, out - 0.1)
 		_sunk.texture = s.texture
-		_sunk.material = s.material
+		if _wet_mat == null and s.material is ShaderMaterial:
+			_wet_mat = _cut_at_water(s.material)
+		_sunk.material = _wet_mat if _wet_mat != null else s.material
 		_sunk.centered = s.centered
 		_sunk.region_enabled = s.region_enabled
 		_sunk.region_rect = s.region_rect
@@ -693,13 +707,12 @@ func _under(dt: float) -> void:
 		_sunk.position = m.position + s.position + Vector2(0, roundf(deep))
 		_sunk.visible = _act_of != "gone"
 		m.modulate.a = 0.0
-		# (his feet's place on the water, not the picture's as it goes down)
-		_over(1, m.world)
-		_sea_over[1].position.y = m.position.y + 1.0
+		if _wet_mat != null:
+			_wet_mat.set_shader_parameter("under_", m.position.y + 1.0)
 
 
 func _exit_tree() -> void:
-	for q in _sea_over + [_sunk]:
+	for q in [_sunk]:
 		if q != null and is_instance_valid(q):
 			q.queue_free()
 
@@ -714,14 +727,15 @@ func _end_chain(dt: float) -> void:
 	var into: Vector2 = _way_out[1]
 	if _anchor_z > -255.0 and _anchor_z != 0.0:
 		var az := posmod(roundi((_way_out[0] - into).angle() / TAU * 16.0), 16)
-		_put("stone", "flail%d" % maxi(1, h.stone) if h.stone > 0 else "flail0", az + (48 if h.stone > 0 else 0), into, _anchor_z, -0.2)
+		_put("stone", "flail%d" % maxi(1, h.stone) if h.stone > 0 else "flail0", az + (48 if h.stone > 0 else 0), into, _anchor_z)
+		_spr["stone"].self_modulate.g = 0.0
 	if _act_of in ["taken", "gone"]:
 		return
 	# (it runs: slowly at first, then all of it at once; what lies in coils beside him goes round by round)
-	_run = minf(1.0, _run + dt * (0.22 + 1.5 * _run))
+	_run = minf(1.0, _run + dt * (0.09 + 1.15 * _run))
 	_slid += dt * (1.2 + 16.0 * _run)
-	var side := (into - _way_out[0]).normalized().orthogonal()
-	var heap: Vector2 = _way_out[0] + side * 1.15 + Vector2(0.35, 0.0)
+	var side: Vector2 = (into - _way_out[0]).normalized().orthogonal()
+	var heap: Vector2 = (_way_out[0] as Vector2) + side * 1.15 + Vector2(0.35, 0.0)
 	var left := 1.0 - _run
 	var rim := Vector2(_shore_at(heap.y) + 0.1, heap.y).lerp(into, 0.12)
 	var pts: Array = [[Vector2(a.x, a.y), a.z]]
