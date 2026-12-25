@@ -149,7 +149,7 @@ for (let v = 0; v < SIDES; v++) {
         i = same.get(key);
         if (i === undefined) {
           i = pics.length; same.set(key, i);
-          const lights = p.dead ? [] : p.eyes.map(([a, b]) => ({ x: R((a - r.x) / 2), y: R((b - r.y) / 2), r: 1.7, color: '#ff4f8a', a: 0.3 }));
+          const lights = p.dead ? [] : p.eyes.map(([a, b]) => ({ x: R((a - r.x) / 2), y: R((b - r.y) / 2), ...(who === 'rime' ? { r: 1.4, color: '#ff4f8a', a: 0.14 } : { r: 1.7, color: '#ff4f8a', a: 0.3 }) }));
           pics.push({ d, ...r, ax: C.ax, ay: C.ay, lights, sheet: 0, sx: 0, sy: 0 });
           count[c.name] = (count[c.name] ?? 0) + 1;
         }
