@@ -22,3 +22,6 @@ In this chat:
   Read as: a standing rule for every sequence. Nothing of him passes through the stone or lies over its edge where it should be behind it; a strip of water is seen between him and
   the stone; every part of him that goes into the water is cut off exactly where the water is in that very picture (also where it is lifted or hollowed), with its line of light and
   its wet edge there; nothing hangs into the water uncut; what floats never lies on him. Measured in every picture of the move, then looked at, before he sees it.
+- To the second film of sequence 1 (2_he_comes_up.mp4 at ec3afc39), asked "Is this how the swamp eye comes up?": "Great job.  Killer work."
+  Read as: HIS YES TO SEQUENCE 1, he comes up, as filmed: its order, its length, his shut head as a maw, the way he sits in the water, the arms, the end. From now on this film is the
+  measure for how he meets the water and the stone in every other sequence. Next: sequence 2, an arm slams.
