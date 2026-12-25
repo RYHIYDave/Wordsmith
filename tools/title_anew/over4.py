@@ -4,7 +4,7 @@ from draw import *
 FAR, NEAR, OUT = sys.argv[1:4]
 r = take(FAR); H, W = r['z'].shape; ox, oy = 35, 132; y, x = np.mgrid[0:H, 0:W].astype(np.float32); px, py = x - ox, y - oy
 im = np.zeros((H, W, 3), np.float32); C = lambda h: np.array(rgb(h), np.float32)
-MX, MY, MR = 402, 74, 37
+MX, MY, MR = 432, 62, 37
 # --- THE SKY: night in five flat depths round the moon, their edges like torn paper, a little darker each ---
 n1 = noise(W, H, 60, 3) * .6 + noise(W, H, 23, 4) * .3 + noise(W, H, 9, 5) * .1; d = np.hypot(px - MX, (py - MY) * 1.15) + (n1 - .5) * 90
 im[:] = C('090b26')
