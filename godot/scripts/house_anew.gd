@@ -85,25 +85,21 @@ uniform vec2 cone2 = vec2(0.0, 0.2);
 float g1(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 vec3 dusked(int n, vec3 c, vec2 w) {
 	if (on > 0.0) {
-		vec2 g = floor(w / 2.0);
-		// (its edge ragged: long flat splinters of it, as light lies on boards)
-		float rag = 0.13 * (g1(floor(w / vec2(9.0, 3.0))) - 0.5) + 0.1 * (g1(floor(w / vec2(26.0, 9.0)) + 7.0) - 0.5);
+		// (board by board: each is lit a little further or less far than the next, in hard steps; no haze, no rim)
+		vec2 f0 = vec2(w.y / 16.0 + w.x / 32.0, w.y / 16.0 - w.x / 32.0) * 0.5;
+		float row = floor(f0.y / 0.25);
 		vec3 l = amb;
 		if (n >= rows.y || n < 1) l = mix(vec3(1.0), amb, 0.25);
-		float q = length((w - pool.xy) * vec2(1.0, 2.0)) / pool.z + rag;
+		float q = length((w - pool.xy) * vec2(1.0, 2.0)) / pool.z + 0.17 * (g1(vec2(row + 1.0, floor(f0.x / 0.85 + 5.0 * g1(vec2(row, 1.0))))) - 0.5);
 		l += clamp(floor((1.06 - q) * 5.4), 0.0, 5.0) / 5.0 * pool.w * vec3(1.85, 1.57, 1.02);
 		if (glass.w > 0.0) {
-			vec2 d = (w - glass.xy) * vec2(1.0, 2.0) / glass.z;
-			float r = length(d);
-			// (between the bars of its cage it goes out in blades)
-			float an = atan(d.y, d.x) / 6.2831853 * 23.0 + 40.0 + 0.7 * g1(floor(w / vec2(17.0, 5.0)));
-			float v = clamp(1.32 / (1.0 + 3.6 * r * r) - 0.17, 0.0, 1.0) * mix(0.74, 1.0, step(0.36, g1(vec2(floor(an), 17.0))));
-			v = floor(v * 7.0 + g1(g + 3.0) * 0.9) / 7.0 * glass.w;
-			l += v * mix(glass_deep, glass_hot, min(v, 1.0)) * 2.3;
+			float r = length((w - glass.xy) * vec2(1.0, 2.0)) / glass.z + 0.2 * (g1(vec2(row + 4.0, floor(f0.x / 0.85 + 5.0 * g1(vec2(row, 4.0))))) - 0.5);
+			float v = floor(clamp(1.32 / (1.0 + 3.6 * r * abs(r)) - 0.17, 0.0, 1.0) * 6.0 + 0.5) / 6.0 * glass.w;
+			l += v * mix(glass_deep, glass_hot, min(v * v, 1.0) * 0.75) * 2.3;
 		}
 		vec3 more = vec3(0.0);
 		if (cone2.x > 0.0) {
-			vec2 f = vec2(w.y / 16.0 + w.x / 32.0, w.y / 16.0 - w.x / 32.0) * 0.5 - cone.xy;
+			vec2 f = f0 - cone.xy;
 			float far = length(f), a = atan(f.y, f.x) - cone.z;
 			a = (a - 6.2831853 * floor(a / 6.2831853 + 0.5)) / cone2.y;
 			float blade = step(0.32, g1(vec2(floor((a + 3.0) * 7.0), 21.0)));
@@ -538,12 +534,16 @@ func _draw_bulb() -> void:
 
 
 ## HIS FIGHT (act2/ph_hall.gd): the hall's light as it is now. `L`: {on, amb: Color, pool: Vector4 (where, how wide, how strong), glass: Vector4,
-## deep, hot: Color, cone: Vector4 (tiles: where; which way; how far), cone2: Vector2 (how strong, how wide)}. {}: the hall as it always is.
+## deep, hot: Color, cone: Vector4 (tiles: where; which way; how far), cone2: Vector2 (how strong, how wide); shade: how dark the shadows are; under: 1, his
+## lamp throws them}. {}: the hall as it always is.
 var _fight := {}
 func fight_light(L: Dictionary) -> void:
 	if L.is_empty() and _fight.is_empty():
 		return
 	_fight = L
+	if L.is_empty():
+		for m in _cast_mats.values():
+			m.set_shader_parameter("every", 0.0)
 	for m in _mats:
 		m.set_shader_parameter("on", float(L.get("on", 0.0)))
 		if L.is_empty():
@@ -581,6 +581,21 @@ func _light_one(m, dt: float, seen: Dictionary) -> void:
 		var k := light_on(m.position, m != _boss)
 		var c: Color = _lit[m.get_instance_id()]
 		m._sprite.modulate = Color(c.r * k.r, c.g * k.g, c.b * k.b, m._sprite.modulate.a)
+		# (and each throws his shadow wherever he stands: by day as the street lamp's light falls; under his lamp, away from it, longer the further off)
+		if _shades.has(m.get_instance_id()):
+			var s: Sprite2D = _shades[m.get_instance_id()][1]
+			if s.visible and s.material != null:
+				s.material.set_shader_parameter("every", 1.0)
+				s.self_modulate.g = float(_fight.get("shade", 0.5))
+
+
+func _laid(foot: Vector2, water: bool, w: Vector2) -> Transform2D:
+	if water or _fight.is_empty() or float(_fight.get("under", 0.0)) < 0.5:
+		return super(foot, water, w)
+	var P: Vector4 = _fight["pool"]
+	var f: Vector2 = Iso.to_world(Vector2(P.x, P.y)) - w
+	f = f.normalized() * clampf(f.length() * 0.24, 0.22, 1.25) if f.length() > 0.05 else Vector2(0.2, -0.1)
+	return Transform2D(_breadth_at(w, f), Vector2(-(f.x - f.y) * 32.0, -(f.x + f.y) * 16.0) / ZPX, foot)
 
 
 ## Three beds of the Theatre's row make way for his own three.

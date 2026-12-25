@@ -832,7 +832,7 @@ func _process(dt: float) -> void:
 const NEAR := 1.25
 ## In his theatre as near as his page has it, as long as the two are near each other; whoever keeps his distance has them both in the picture all the same:
 ## it stands between them, and goes back as far as they are apart. It looks up a little, to his lamp.
-const NEAR_ANEW := 1.42
+const NEAR_ANEW := 1.5
 const FAR_ANEW := 1.08
 const UP_ANEW := 40.0
 
@@ -895,7 +895,7 @@ func _lamp_on_him() -> void:
 
 
 ## WHAT IS IN HIS GLASS LIGHTS HIM AND THE FLOOR (his page): [the deep of its light, the heart of it].
-const LIGHT := {"": [Color("#60964e"), Color("#bee682")], "red": [Color("#c82624"), Color("#ff784c")], "green": [Color("#3cbe32"), Color("#a0fa5a")], "blue": [Color("#5042dc"), Color("#968cff")]}
+const LIGHT := {"": [Color("#4f9a30"), Color("#a6ee4a")], "red": [Color("#d0242a"), Color("#ff6a44")], "green": [Color("#2cb428"), Color("#86f03c")], "blue": [Color("#4a3ce0"), Color("#8478ff")]}
 var _glass_at := Vector2.ZERO
 var _glass_foot := Vector2.ZERO
 var _glass_k := 0.0
@@ -953,7 +953,8 @@ func _lights(dt: float) -> void:
 		cone = Vector4(L.x, L.y, _beam["a"], minf(float(_beam["far"]), 14.0))
 		cone2 = Vector2(_beam_a, rules.LENS["half"])
 	house.fight_light({"on": _on, "amb": amb, "pool": Vector4(foot.x, foot.y, lerpf(lerpf(330.0, 200.0, dark), 420.0, _day), strong),
-		"glass": Vector4(_glass_foot.x, _glass_foot.y, wide, _glass_k * (1.0 - _day)), "deep": J[0], "hot": J[1], "cone": cone, "cone2": cone2})
+		"glass": Vector4(_glass_foot.x, _glass_foot.y, wide, _glass_k * (1.0 - _day)), "deep": J[0], "hot": J[1], "cone": cone, "cone2": cone2,
+		"shade": lerpf(0.42, 0.62, dark) * _on, "under": 1.0 if dark > 0.5 and lamp.glow > 0.3 else 0.0})
 	# (and on all that is his own in it)
 	for b in beds:
 		var a: float = b["n"].modulate.a
