@@ -4,7 +4,7 @@
 //   WHAT IS HEAVY HANGS AFTER: hips, then chest, then the arm; the robe is a chain hung from his hips, stepped 120 times a second.
 //   NO MOMENT IS A STOP: a value goes through a moment that lies on its way and rests only where it turns; what lands comes in ever faster and stops dead (`!`).
 // Everything is told on the floor of the place where the move began (x before him, y to his left, z up; 29.92 of these are a tile); how far that place itself goes is `root`.
-import { EYES, MOMENTS, moment, turned } from './fleshmancer_onearm';
+import { EYES, LONG2, MOMENTS, moment, rootTwo, turned } from './fleshmancer_onearm';
 import type { Foot, Great, Moment } from './fleshmancer_onearm';
 import { FA_BODY, clamp, staffOfAnew } from './fleshmancer_anew';
 import type { FaFrame, FaMore, Hang } from './fleshmancer_anew';
@@ -74,6 +74,10 @@ export interface OneMove {
   on?: number;
   /** His place on the floor: how far it has gone (x, y), and how far he is turned to his left (degrees), as the pictures of what follows will have him. */
   root: (t: number) => readonly [number, number, number];
+  /** How much flesh is on the arm; the rib in its fist; how much there is of each rib over his hood; the hole in the floor under him. */
+  fat?: (t: number) => number; goes?: (t: number) => number; bone?: (t: number) => Great['bone']; ribs?: (t: number) => readonly number[] | undefined; pit?: (t: number) => NonNullable<FaFrame['pit']>;
+  /** It is the right one of the two that carried him, the left one gone, and his staff is in his left hand (till then: from there on in his right). */
+  second?: boolean; right?: number;
   /** What he comes out of and what he goes over into: how he stands (turned so far to his left on this move's floor), or a moment of another move. */
   from?: number | readonly [string, number]; to?: number | readonly [string, number];
 }
@@ -106,17 +110,19 @@ function run(m: OneMove): Ran {
   const all = K.map(([t, q, g]) => { const v = isDown(q) ? downAt(q) : { w: q.w, d: norm(q.d) }; return [t, { ...v, c: isDown(q) ? 0 : q.c ?? 0.05, p: q.p, spread: q.spread, palm: q.palm }, g] as const; });
   const ch = (f: (q: (typeof all)[number][1]) => number | undefined, or: number): ((t: number) => number) => { const k = all.filter((q) => f(q[1]) !== undefined).map((q) => [q[0], f(q[1]) as number, q[2]] as Key1); return k.length ? through(k) : () => or; };
   const w = [0, 1, 2].map((i) => ch((q) => q.w[i], 0)), d = [0, 1, 2].map((i) => ch((q) => q.d[i], 0)), p = [0, 1, 2].map((i) => ch((q) => q.p?.[i], [-0.5, 1, 0.5][i])), c = ch((q) => q.c, 0), spread = ch((q) => q.spread ?? undefined, 1.1), palm = ch((q) => q.palm ?? (0 as number), 0);
+  // (through a hole in the floor all of him goes under it)
+  const fat = m.fat, low = m.pit ? -999 : 0;
   const arm = (t: number): Great => {
     // (off the floor heel first, its fingers last; and down on them)
     let st = 0, r = runs[0], near = Infinity;
     for (const q of runs) { const k = t < q.a ? 1 - (q.a - t) / 0.05 : t > q.b ? 1 - (t - q.b) / 0.085 : 1, off = t < q.a ? q.a - t : t > q.b ? t - q.b : 0; st = Math.max(st, clamp(k)); if (off < near) { near = off; r = q; } }
     st = st * st * (3 - 2 * st);
     const air = { w: w.map((f) => f(t)) as unknown as V3, d: norm(d.map((f) => f(t)) as unknown as V3) }, pole = norm(p.map((f) => f(t)) as unknown as V3), u = Math.min(r.b, Math.max(r.a, t)), g = downAt({ k: [r.k0(u), r.k1(u)], az: r.az(u), tl: r.tl(u) });
-    return { w: lerp3(air.w, g.w, st), d: norm(lerp3(air.d, g.d, st)), n: g.n, c: c(t), p: pole, spread: spread(t), stands: st, palm: palm(t) };
+    return { w: lerp3(air.w, g.w, st), d: norm(lerp3(air.d, g.d, st)), n: g.n, c: c(t), p: pole, spread: spread(t), stands: st, palm: palm(t), ...(fat ? { fat: fat(t) } : {}), ...(m.goes ? { goes: m.goes(t) } : {}), ...(m.bone ? { bone: m.bone(t) } : {}) };
   };
-  const step = (k: readonly FootKey[]): ((t: number) => Step) => { const f = many<Record<string, number>>(k.map(([t, q, g]) => { const n = q.knee ?? kneeOf(q.to); return [t, { x: q.b[0], y: q.b[1], z: q.b[2], to: q.to, heel: q.heel, kx: n[0], ky: n[1], kz: n[2] }, g]; }), { x: 0, y: 0, z: 0, to: 0, heel: 0, kx: 1, ky: 0, kz: 0 }, T, { x: S }); return (t) => { const q = f(t); return { b: [q.x, q.y, Math.max(0, q.z)], to: q.to, heel: q.heel, knee: [q.kx, q.ky, q.kz] }; }; };
+  const step = (k: readonly FootKey[]): ((t: number) => Step) => { const f = many<Record<string, number>>(k.map(([t, q, g]) => { const n = q.knee ?? kneeOf(q.to); return [t, { x: q.b[0], y: q.b[1], z: q.b[2], to: q.to, heel: q.heel, kx: n[0], ky: n[1], kz: n[2] }, g]; }), { x: 0, y: 0, z: 0, to: 0, heel: 0, kx: 1, ky: 0, kz: 0 }, T, { x: S }); return (t) => { const q = f(t); return { b: [q.x, q.y, Math.max(low, q.z)], to: q.to, heel: q.heel, knee: [q.kx, q.ky, q.kz] }; }; };
   const pole = many<Record<string, number>>(m.staff.map(([t, q, g]) => { const v = norm([q.way[0], q.way[1], q.way[2] ?? 1]); return [t, { x: q.foot[0], y: q.foot[1], z: q.foot[2], a: v[0], b: v[1], c: v[2], h: q.high }, g]; }), { x: 0, y: 0, z: 0, a: 0, b: 0, c: 1, h: 40 }, T, { x: S });
-  const out: Ran = { body, arm, feet: m.feet.map(step), staff: (t) => { const q = pole(t); return { foot: [q.x, q.y, Math.max(0, q.z)], way: norm([q.a, q.b, q.c]), high: q.h, up: q.z > 0.4 }; } };
+  const out: Ran = { body, arm, feet: m.feet.map(step), staff: (t) => { const q = pole(t); return { foot: [q.x, q.y, Math.max(low, q.z)], way: norm([q.a, q.b, q.c]), high: q.h, up: q.z > 0.4 || q.z < -0.4 }; } };
   RAN.set(m, out); return out;
 }
 /** Which way, in degrees to his left, whoever looks at a side of him stands. */
@@ -130,10 +136,10 @@ export function momentOf(m: OneMove, t: number, side = 'toward'): Moment {
     const back = turned({ ...a, air: 'back' }, eye), pm = (a.palm ?? 0) > 0.001 ? turned({ ...a, air: 'palm' }, eye) : back, n = norm(lerp3(back.n, pm.n, a.palm ?? 0));
     arm = { ...a, d: norm(lerp3(back.d, a.d, st)), n: norm(lerp3(n, a.n, st), a.n) };
   }
-  const { seen, short, wide, ...pose } = b, q: Moment = { pose: { ...pose, faceTurn: pose.faceTurn + seen * LOOKS[side] }, arm, feet: [footAt(R.feet[0](t)), footAt(R.feet[1](t))], staff: { foot: w.foot, way: w.way, high: w.high, up: w.up }, short, wide };
+  const { seen, short, wide, ...pose } = b, q: Moment = { pose: { ...pose, faceTurn: pose.faceTurn + seen * LOOKS[side] }, arm, feet: [footAt(R.feet[0](t)), footAt(R.feet[1](t))], staff: { foot: w.foot, way: w.way, high: w.high, up: w.up, ...(m.second && t < (m.right ?? Infinity) ? { left: true } : {}) }, short, wide, ...(m.second ? { second: true } : {}), ...(m.ribs ? { ribs: m.ribs(t) } : {}) };
   // THE ARM IS THE STRONGER: what it is too far off for, he is dragged after
-  const s = solve(FA_BODY, boned(q.pose as Pose) as never), S = add(s.shoulderL, [-3, 4, -3.5]), to = sub(arm.w, S), far = len(to);
-  if (far > ARM_LONG) { const k = mul(to, (far - ARM_LONG) / far); q.pose.px = (q.pose.px ?? 0) + k[0]; q.pose.py = (q.pose.py ?? 0) + k[1]; q.pose.pz = (q.pose.pz ?? 0) + k[2] * 0.6; }
+  const s = solve(FA_BODY, boned(q.pose as Pose) as never), S = m.second ? rootTwo(s) : add(s.shoulderL, [-3, 4, -3.5]), to = sub(arm.w, S), far = len(to), long = m.second ? LONG2 : ARM_LONG;
+  if (far > long) { const k = mul(to, (far - long) / far); q.pose.px = (q.pose.px ?? 0) + k[0]; q.pose.py = (q.pose.py ?? 0) + k[1]; q.pose.pz = (q.pose.pz ?? 0) + k[2] * 0.6; }
   return q;
 }
 
@@ -142,7 +148,7 @@ const LINKS = 5, WIDE = [8.6, 9.4, 10.5, 11.6, 12.8], HANGS = new Map<OneMove, H
 /** The robe through all of a move, hung as in the stills: a chain from his hips (art/fleshmancer_anew_moves.ts hangsOf). */
 export function clothOf(m: OneMove): Hang[] {
   const have = HANGS.get(m); if (have) return have;
-  const dt = 1 / 120, lead = m.loop ? m.long * 2 : 1, R = run(m), S = m.on ?? 0, out: Hang[] = [], end = m.long + 0.05;
+  const dt = 1 / 120, lead = m.loop ? m.long * 2 : 1, R = run(m), S = m.on ?? 0, out: Hang[] = [], end = m.long + 0.05, open = (t: number): boolean => !!m.pit && m.pit(Math.max(0, t) + 0.05).r > 0;
   const at = (t: number): { s: Skeleton; b: Body } => { const T = m.loop ? t : Math.max(0, Math.min(m.long, t)), u = m.loop ? ((T % m.long) + m.long) % m.long : T, k = m.loop ? Math.round((T - u) / m.long) * S : 0, q = momentOf(m, u); return { s: solve(FA_BODY, boned({ ...(q.pose as Pose), px: (q.pose.px ?? 0) + k }) as never), b: R.body(u) }; };
   const g0 = at(-lead), L0 = 5.2 * (1 - g0.b.short); let P: V3[] = Array.from({ length: LINKS }, (_, i) => add(g0.s.pelvis, [0, 0, -L0 * (i + 1)])), V: V3[] = P.map(() => [0, 0, 0]), A = P.map(() => g0.b.yaw), W = P.map(() => 0), past = g0.s.pelvis, vz = 0, next = 0;
   for (let n = 0; n * dt - lead <= end && next < m.times.length; n++) {
@@ -153,13 +159,13 @@ export function clothOf(m: OneMove): Hang[] {
     for (let it = 0; it < 6; it++) { let up = hip; for (let i = 0; i < LINKS; i++) {
       const want = add(up, mul(i === 0 ? down : norm(sub(up, i > 1 ? Q[i - 2] : pel)), LINK)); Q[i] = lerp3(Q[i], want, i === 0 ? 0.12 : 0.012);
       const d = sub(Q[i], up), l = len(d) || 1; if (l > LINK || l < LINK * 0.5) Q[i] = add(up, mul(d, (l > LINK ? LINK : LINK * 0.5) / l));
-      const low = 4.6 + (LINKS - 1 - i) * 0.9; if (Q[i][2] < low) Q[i] = [Q[i][0], Q[i][1], low]; up = Q[i];
+      const low = open(t) ? -999 : 4.6 + (LINKS - 1 - i) * 0.9; if (Q[i][2] < low) Q[i] = [Q[i][0], Q[i][1], low]; up = Q[i];
     } }
     V = Q.map((q, i) => { const v = mul(sub(q, P[i]), 1 / dt), l = len(v); return l > 900 ? mul(v, 900 / l) : v; }); P = Q;
     for (let i = 0; i < LINKS; i++) { const to = i ? A[i - 1] : b.yaw * 0.8, k = 260 - i * 26; W[i] += ((to - A[i]) * k - W[i] * 15) * dt; A[i] += W[i] * dt; }
     if (t >= m.times[next] - dt * 0.51) {
       const fall = clamp(-vz * 0.02, -2.5, 6), whirl = (i: number): number => clamp(Math.abs(W[i]) * 0.011, 0, 6), sp = V[LINKS - 1];
-      out.push({ c: P.map((p) => [p[0], p[1], Math.max(p[2], 4.6)] as V3), turn: [...A], flare: WIDE.map((w, i) => w * (1 + b.wide * ((i + 1) / LINKS)) + fall * ((i + 1) / LINKS) ** 1.3 + whirl(i) * ((i + 1) / LINKS)),
+      out.push({ c: P.map((p) => [p[0], p[1], Math.max(p[2], open(t) ? -999 : 4.6)] as V3), turn: [...A], flare: WIDE.map((w, i) => w * (1 + b.wide * ((i + 1) / LINKS)) + fall * ((i + 1) / LINKS) ** 1.3 + whirl(i) * ((i + 1) / LINKS)),
         flap: Array.from({ length: 7 }, (_, j) => 0.9 * Math.sin((m.loop ? (t / m.long) * Math.PI * 4 : t * 7.5) + j * 1.9) + clamp(Math.hypot(sp[0] - vx, sp[1] - vy) * 0.012, 0, 2.2) + 0.5 * fall + 0.6 * hash(j, 2, 7)) }); next++;
     }
   }
@@ -170,7 +176,7 @@ export function clothOf(m: OneMove): Hang[] {
 export function pictureOf(m: OneMove, i: number, side: string, staff?: (q: Moment, t: number) => Moment): { fr: FaFrame; o: FaMore; wrist: () => V3; q: Moment } {
   const t = m.times[i], fix = staff ?? ((q: Moment): Moment => q), q = fix(momentOf(m, t, side), t), hang = clothOf(m)[i], h = 1 / 90, at = (u: number): V3 => { const v = m.loop ? ((u % m.long) + m.long) % m.long : clamp(u, 0, m.long), g = moment(fix(momentOf(m, v, side), v), side), k = m.loop ? Math.round((u - v) / m.long) * (m.on ?? 0) : 0; return add(staffOfAnew(g.fr.s, g.fr.x).skull, [k, 0, 0]); };
   const v = t > h || m.loop ? mul(sub(at(t), at(t - h)), 1 / h) : ([0, 0, 0] as V3), l = len(v), skullV = l > 420 ? mul(v, 420 / l) : v;
-  return { ...moment(q, side, { hang, skullV, t }), q };
+  return { ...moment(q, side, { hang, skullV, t, ...(m.pit ? { pit: m.pit(t) } : {}) }), q };
 }
 
 // --- HOW HE STANDS ----------------------------------------------------------------------------------------------------------------------------------------------
@@ -363,4 +369,203 @@ const turnBy = (S: 1 | -1): OneMove => {
     staff: [[0, A.staff], [0.03, A.staff], [0.17, { foot: [(A.staff.foot[0] + Z.staff.foot[0]) / 2, (A.staff.foot[1] + Z.staff.foot[1]) / 2, 9], way: M.staff.way, high: 42 }], [0.3, Z.staff, '!']],
   };
 };
-export const ONE_MOVES: Readonly<Record<string, OneMove>> = { idle, walk, swing, throw: throw_, off, halt, turnL: turnBy(1), turnR: turnBy(-1) };
+// --- ACT ONE'S OTHER MOVES -----------------------------------------------------------------------------------------------------------------------------------------
+/** Where he stands again without moving the hand that lies at `k`: turned an eighth to his right behind it. */
+const behindIt = (k: readonly [number, number]): Spot => ({ x: k[0] - 59.89, y: k[1] + 3.04, deg: -45 });
+const smooth = (k: number): number => { const v = clamp(k); return v * v * (3 - 2 * v); };
+const vee = (keys: readonly (readonly [number, V3])[]): ((t: number) => V3) => { const f = [0, 1, 2].map((d) => through(keys.map(([t, v]) => [t, v[d]] as Key1))); return (t) => norm(f.map((g) => g(t)) as unknown as V3); };
+/** THE RIB: the arm goes up over him (it all but presses him down), the hand closes on the widest of the ribs over his hood, breaks it off and draws it out of his back, longer and longer; flung, it
+ * takes the arm with it, and the arm him. Off; out; it leaves his hand; the hand is down again; and he stands. */
+export const RIB = { off: 0.5, out: 0.72, goes: 1.0, down: 1.2, long: 2.0 };
+const KR: readonly [number, number] = [96, -3], E4 = behindIt(KR), Z4 = stoodAt(E4), LRib = F([16, 9, 0], 0, -14), LRibF = F([16, 9, 0], -8);
+const ribWay = vee([[0.5, [-0.2, 0.4, 0.9]], [0.66, [0.35, 0.2, 0.9]], [0.78, [0.95, -0.05, 0.3]], [0.9, [1, -0.08, 0.06]], [1.0, [1, 0, -0.08]]]), ribLong = through([[0.5, 0.42], [0.58, 0.6], [0.72, 1]]);
+const rib: OneMove = {
+  long: RIB.long, from: 0, to: E4.deg, times: [...hold(0, 0.9, 1 / 18), 0.9167, 0.95, 0.975, 1.0, 1.0333, 1.0667, 1.1, 1.15, 1.2, 1.25, 1.32, 1.4, 1.5, ...hold(1.58, RIB.long - 0.01, 1 / 16)],
+  root: (t) => { const k = clamp((t - 0.98) / 0.24), v = clamp((t - 1.5) / 0.4); return [E4.x * (0.6 * smooth(k) + 0.4 * v), E4.y * v, t >= RIB.long - 1e-6 ? E4.deg : 0]; },
+  body: [[0, { ...STAND, seen: 0 }], [0.1, { px: 1, py: -9, pz: -8.5, pitch: 7, bend: 15, roll: -7, side: 12, twist: 4, faceTurn: 8, heat: 1.1 }], [0.22, { px: 0, py: -12, pz: -5, pitch: -2, bend: 4, roll: -14, side: 8, twist: 10, heat: 1.2 }],
+    [0.38, { px: -1, py: -13, pz: -9, pitch: 3, bend: 11, roll: -13, side: 17, twist: 14, faceUp: 8, faceTilt: -12, heat: 1.3, jaw: 0.4, seen: 0.2 }], [0.49, { px: -1, py: -13.5, pz: -11, pitch: 5, bend: 15, side: 20, roll: -13, faceTilt: -20, heat: 1.4, jaw: 0.6 }],
+    [0.57, { px: -3, py: -13, pz: -4, pitch: -4, bend: -3, side: 5, roll: -17, faceTilt: 5, twist: 16, jaw: 1, heat: 1.8 }, '<'], [0.72, { px: -7, py: -12, pz: -5, pitch: -14, bend: -14, roll: -13, side: -3, twist: 28, yaw: 8, faceTurn: -6, faceTilt: 0, seen: 0.45 }],
+    [0.92, { px: -10, py: -11, pz: -8, pitch: -19, bend: -22, roll: -12, side: -4, twist: 36, yaw: 12, faceTurn: -14, seen: 0.5, heat: 1.95, jaw: 0.8, eyes: 2 }], [1.0, { px: 5, py: -7, pz: -4, pitch: 14, bend: 6, roll: -5, side: 0, twist: -20, yaw: -6, faceTurn: 0, seen: 0.4, heat: 2, jaw: 1 }],
+    [1.1, { px: 19, py: -4, pz: -7, pitch: 33, bend: 17, roll: 2, side: 2, twist: -36, yaw: -18, faceUp: 14, seen: 0.2 }], [1.22, { px: 27, py: -3, pz: -16, pitch: 36, bend: 29, twist: -24, yaw: -26, seen: 0, heat: 1.4, jaw: 0.8 }, '!'], [1.36, { px: 27, py: -3, pz: -13.5, pitch: 31, bend: 23, heat: 1.1, jaw: 0.5, eyes: 1.4 }],
+    [1.62, { px: E4.x - 12, py: E4.y - 7, pz: -12.5, pitch: 25, bend: 23, yaw: -33, faceTurn: -24, twist: -8, roll: 4, side: 9, faceUp: 8 }], [1.8, { px: E4.x - 8, py: E4.y - 8, pz: -7, pitch: 11, bend: 16, yaw: -41, faceTurn: -33, twist: 4, roll: -5, side: 13, faceUp: 5 }], [RIB.long, { ...Z4.body, eyes: REST.eyes, faceTilt: 0, seen: 0 }]],
+  more: (t, p) => { const k = within(t, 0.36, 0.5) + within(t, 0.78, 0.95); return { pz: p.pz + shiver(t, 0.6, 3) * k, bend: p.bend + shiver(t, 1.1, 5) * k, roll: p.roll + shiver(t, 0.8, 1) * k }; },
+  arm: [[0, { ...HAND, p: P0 }], [0.1, { ...HAND, tl: 24, p: P0 }], [0.2, { w: [24, 31, 36], d: [0.2, -0.2, -0.9], c: 0.12, p: [-0.3, 1, 0.4], spread: 1.15 }], [0.32, { w: [9, 28, 56], d: [-0.1, -0.5, 0.8], c: 0.35, p: [0.1, 1, 0.5] }], [0.4, { w: [8, 23, 54], d: [-0.3, -0.75, 0.55], c: 0.7, p: [0.1, 1, 0.6] }], [0.49, { w: [7, 23, 51], d: [-0.3, -0.75, 0.5], c: 1, p: [0.1, 1, 0.7] }],
+    [0.57, { w: [2, 34, 68], d: [-0.35, -0.2, 1], c: 1, p: [0, 1, 0.3] }], [0.68, { w: [-6, 40, 82], d: [-0.4, 0.05, 0.9], c: 1, p: [-0.2, 1, 0.1] }], [0.78, { w: [-34, 40, 64], d: [-0.3, 0.1, 0.95], c: 1, p: [-0.5, 1, -0.2] }], [0.92, { w: [-47, 34, 47], d: [-0.25, 0.05, 0.95], c: 1, p: [-0.6, 1, -0.1] }], [0.965, { w: [-22, 30, 72], d: [0.1, 0, 1], c: 1, p: [-0.4, 1, -0.1] }],
+    [1.0, { w: [54, 6, 64], d: [0.95, -0.05, 0.05], c: 0.35, p: [0, 1, 0.2] }], [1.05, { w: [70, -2, 46], d: [0.9, -0.15, -0.35], c: 0, p: [0.1, 0.9, 0.5], spread: 1.35 }], [1.2, { k: KR, az: -26, tl: 10, p: [0, 0.8, 0.9], spread: 1.3 }, '!'], [1.5, { k: KR, az: -28, tl: 9, p: [-0.1, 0.7, 1], spread: 1.2 }], [RIB.long, { ...Z4.hand, p: put({ x: 0, y: 0, deg: -45 }, P0), spread: 1.1 }]],
+  feet: [[[0, FL], [0.56, FL], [0.63, F([6, 8, 7], 14, 6)], [0.7, LRib, '!'], [0.95, LRib], [1.02, LRibF], [1.44, LRibF], [1.54, F([24, 7, 5], -24, 14)], [1.64, Z4.feet[0], '!']], [[0, FR], [0.95, FR], [1.06, heeled(FR, 52)], [1.14, F([8, -22, 6], -36, 30)], [1.21, Z4.feet[1], '!']]],
+  staff: [[0, POLE], [0.4, { ...POLE, way: [-0.12, 0.2], high: 40 }], [0.9, { ...POLE, way: [-0.3, 0.16], high: 42 }], [1.06, { ...POLE, way: [0.3, 0.24], high: 44 }], [1.22, { ...POLE, way: [0.55, 0.34], high: 42 }], [1.5, { ...POLE, way: [0.42, 0.24], high: 43 }], [1.62, { foot: [15, -37, 5], way: [0.2, 0.1], high: 43 }], [1.72, Z4.staff, '!']],
+  bone: (t) => (t >= RIB.off - 0.001 && t < RIB.goes - 0.001 ? { way: ribWay(t), k: ribLong(t), at: 0.4, rooted: 1 - smooth((t - 0.62) / 0.12) } : null),
+  // (and a new one grows)
+  ribs: (t) => (t < RIB.off ? undefined : [t < 1.4 ? 0 : (t - 1.4) / 0.5, 1, 1, 1, 1, 1]),
+};
+/** HE CALLS IT HOME: he leans back against the arm with all he has, staff behind him, and holds it out; caught, it knocks the arm round, and the hand drinks it. The rib is torn loose out there; here he
+ * waits for it (the rules hold him so till it is there); it is in his hand; the hand is down. */
+export const CALL = { tears: 0.9, grabs: 1.0, down: 1.36, long: 1.9 };
+const calledWay = vee([[1.0, [-0.8, -0.55, 0.2]], [1.1, [-0.95, 0.1, 0.35]], [1.3, [-0.6, -0.3, 0.8]]]);
+const call: OneMove = {
+  long: CALL.long, from: 0, to: 0, root: still, times: [...hold(0, 0.42, 1 / 18), ...hold(0.42, 0.95, 1 / 12), 0.95, 1.0, 1.0333, 1.0667, 1.1, 1.15, 1.2, 1.25, 1.3, 1.36, 1.43, 1.52, 1.6, 1.68, 1.76, 1.84],
+  body: [[0, { ...STAND, seen: 0 }], [0.1, { px: 1, py: -9, pz: -8.5, pitch: 7, bend: 15, roll: -7, side: 12, twist: 4, heat: 1.1 }], [0.24, { px: -3, py: -13, pz: -7, pitch: -6, bend: 0, roll: -15, side: 6, twist: -8, heat: 1.3 }], [0.42, { px: -7, py: -14, pz: -5, pitch: -14, bend: -11, roll: -16, side: 6, twist: -18, faceUp: 4, faceTurn: 6, heat: 1.5, eyes: 2, jaw: 0.4 }],
+    [0.68, { px: -8, py: -14, pz: -7.5, pitch: -13, bend: -7, roll: -18, side: 9, twist: -15, heat: 1.6 }], [0.88, { px: -8, py: -14, pz: -5.5, pitch: -15, bend: -11, roll: -16, side: 6, twist: -17, heat: 1.8 }], [1.0, { px: -10, py: -14, pz: -6, pitch: -17, bend: -14, twist: -8, jaw: 0.9, heat: 2 }],
+    [1.1, { px: -13, py: -15, pz: -7, pitch: -13, bend: -11, roll: -14, side: 0, twist: 28, yaw: 10, faceTurn: -4, jaw: 1 }], [1.36, { px: -3, py: -9, pz: -11, pitch: 7, bend: 20, roll: -8, side: 12, twist: 14, yaw: 5, faceTurn: 6, heat: 1.3, jaw: 0.5 }, '!'], [1.55, { px: -1, py: -9, pz: -8.5, pitch: 5, bend: 15, roll: -9, side: 14, twist: 9, yaw: 1 }], [CALL.long, { ...STAND, yaw: 0, eyes: REST.eyes, seen: 0 }]],
+  more: (t, p) => { const k = within(t, 0.4, 1.0); return { pz: p.pz + shiver(t, 0.6, 3) * k, bend: p.bend + shiver(t, 1.1, 5) * k }; },
+  arm: [[0, { ...HAND, p: P0 }], [0.1, { ...HAND, tl: 24, p: P0 }], [0.24, { w: [46, 30, 31], d: [0.75, 0, -0.5], c: 0.05, p: [-0.2, 1, -0.2], spread: 1.2 }], [0.42, { w: [49, 16, 52], d: [1, -0.05, 0.2], c: 0.02, p: [0, 0.9, -0.6], spread: 1.45, palm: 0.25 }], [0.68, { w: [50, 16, 46], d: [1, -0.05, 0.08], c: 0.05, p: [0, 0.9, -0.6], spread: 1.4 }], [0.88, { w: [49, 16, 51], d: [1, -0.05, 0.2], c: 0.1 }], [0.95, { w: [48, 16, 51], d: [1, -0.05, 0.2], c: 0.3 }],
+    [1.0, { w: [46, 17, 51], d: [1, 0, 0.1], c: 1, p: [-0.1, 0.9, -0.4] }], [1.1, { w: [12, 58, 54], d: [0.2, 1, 0.1], c: 1, p: [-0.8, 0.4, 0.4] }], [1.2, { w: [6, 60, 42], d: [0.4, 0.9, -0.35], c: 0.9, p: [-0.9, 0.5, 0.4], palm: 0 }], [CALL.down, { ...HAND, tl: 10, p: [-0.7, 1, 0.3], spread: 1.25 }, '!'], [CALL.long, { ...HAND, p: P0, spread: 1.1 }]],
+  feet: [[[0, FL], [0.2, FL], [0.28, F([8, 8, 6], 20, 4)], [0.36, F([15, 9, 0], 14, -20), '!'], [1.42, F([15, 9, 0], 14, -20)], [1.52, F([6, 7, 5], 22, 8)], [1.62, FL, '!']], [[0, FR]]],
+  staff: [[0, POLE], [0.16, POLE], [0.25, { foot: [-6, -38, 7], way: [0.1, 0.12], high: 43 }], [0.35, { foot: [-27, -36, 0], way: [0.24, 0.1], high: 44 }, '!'], [1.1, { foot: [-27, -36, 0], way: [0.18, 0.08], high: 43 }], [1.5, { foot: [-27, -36, 0], way: [0.34, 0.14], high: 45 }], [1.6, { foot: [-6, -38, 7], way: [0.14, 0.14], high: 43 }], [1.72, POLE, '!']],
+  bone: (t) => (t >= CALL.grabs && t < 1.42 ? { way: calledWay(t), k: 1 - 0.95 * smooth((t - 1.14) / 0.26), at: 0.45 } : null),
+};
+/** HE TAKES THE FLESH: the hand flung out over the floor toward one of his dead, and drinking: the arm swells till it lifts him; torn loose, up, and down. From here to there it drinks: */
+export const TAKES = { from: 0.45, till: 2.1, down: 2.7, long: 3.05 };
+const KD: Down = { k: [72, 22], az: 0, tl: 8 }, LD = F([19, 7, 0], 8);
+const takes: OneMove = {
+  long: TAKES.long, from: 0, to: 0, root: still, times: [...hold(0, 0.42, 1 / 18), ...hold(0.42, 2.1, 1 / 10), ...hold(2.1, TAKES.long - 0.01, 1 / 18)],
+  body: [[0, { ...STAND, seen: 0 }], [0.1, { px: 0, py: -10, pz: -8.5, pitch: 4, bend: 12, roll: -10, side: 12, twist: 6 }], [0.24, { px: 0, py: -11, pz: -5, pitch: -2, bend: 2, roll: -12, side: 5, twist: -4, heat: 1.3 }], [0.37, { px: 11, py: -7, pz: -13, pitch: 20, bend: 23, roll: 0, side: 9, twist: -20, faceUp: 14, faceTurn: 6, heat: 1.6, jaw: 0.5, eyes: 2 }, '!'], [0.6, { px: 10, py: -7, pz: -12, pitch: 17, bend: 21, jaw: 0.8, heat: 1.7 }],
+    [1.35, { px: 7, py: -10, pz: -7, pitch: 6, bend: 9, roll: -6, side: 7, twist: -14, heat: 2, jaw: 0.9 }], [2.02, { px: 3, py: -13, pz: -1, pitch: -7, bend: -6, roll: -12, side: 4, twist: -8, faceUp: 10, heat: 2.2, jaw: 1 }], [2.2, { px: -4, py: -13, pz: -4, pitch: -12, bend: -13, roll: -15, side: 0, twist: 8, heat: 2.3 }], [2.46, { px: -5, py: -14, pz: -2, pitch: -12, bend: -15, roll: -17, side: -2, twist: 13, faceTurn: 4, heat: 2.3, jaw: 1 }],
+    [TAKES.down, { px: 1, py: -8, pz: -11, pitch: 10, bend: 20, roll: -6, side: 12, twist: 1, faceUp: 6, heat: 1.5, jaw: 0.6 }, '!'], [TAKES.long, { ...STAND, eyes: REST.eyes, seen: 0 }]],
+  more: (t, p) => { const k = within(t, 0.44, 2.1), b = Math.sin(t * 8.6) * k; return { rhz: p.rhz + shiver(t, 0.7, 2) * k, pz: p.pz + 1.1 * b, bend: p.bend - 1.6 * b, roll: p.roll + shiver(t, 0.7, 1) * k }; },
+  arm: [[0, { ...HAND, p: P0 }], [0.09, { ...HAND, tl: 26, p: P0 }], [0.22, { w: [40, 37, 34], d: [0.8, 0.05, -0.6], c: 0.02, p: [-0.4, 1, 0.2], spread: 1.3 }], [0.37, { ...KD, p: [-0.2, 1, 0.4], spread: 1.45 }, '!'], [2.1, { ...KD, tl: 14, p: [-0.4, 1, 0.7], spread: 1.3 }],
+    [2.2, { w: [36, 36, 32], d: [0.75, 0.15, -0.5], c: 0.6, p: [-0.5, 1, 0.3] }], [2.46, { w: [14, 42, 74], d: [0.05, 0.25, 1], c: 1, p: [-0.3, 1, -0.2] }], [TAKES.down, { ...HAND, tl: 8, p: [-0.7, 1, 0.3], spread: 1.35 }, '!'], [TAKES.long, { ...HAND, p: P0, spread: 1.1 }]],
+  feet: [[[0, FL], [0.2, FL], [0.29, F([10, 7, 6], 16, 10)], [0.37, LD, '!'], [2.3, LD], [2.42, F([8, 7, 6], 18, 12)], [2.54, FL, '!']], [[0, FR], [0.32, FR], [0.4, heeled(FR, 22)], [1.4, heeled(FR, 16)], [1.9, FR]]],
+  staff: [[0, POLE], [0.37, { ...POLE, way: [0.2, 0.2], high: 41 }], [1.3, { ...POLE, way: [0.1, 0.18], high: 41 }], [2.1, { ...POLE, way: [-0.02, 0.14], high: 43 }], [2.5, { ...POLE, way: [-0.2, 0.12], high: 42 }], [TAKES.long, POLE]],
+  fat: (() => { const f = through([[0, 1], [0.45, 0.94], [1.0, 1.08], [2.06, 1.4], [2.6, 1.3], [TAKES.long, 1]]); return (t: number) => f(t) + 0.05 * Math.sin(t * 17.2) * clamp((t - 0.45) / 0.1) * clamp((2.1 - t) / 0.1); })(),
+};
+/** STRUCK OUT OF IT: what he had drunk goes out of the arm, it whips back empty, and he goes down on a knee over what is left of it; slowly it fills. `reelS`: the same out of his stand. */
+export const REEL = { down: 0.4, up: 1.3, long: 1.8 };
+const KNEELS: Partial<Body> = { px: 3, py: -9, pz: -17, pitch: 21, bend: 42, roll: 3, side: 8, twist: 10, faceUp: -22, faceTilt: 10, heat: 0.15, jaw: 0.7, eyes: 0.4 }, KNEE = F([-15, 7, 5], 30, 72, [0.5, 0.1, -1]);
+const reelOf = (out: Down, l0: Step): OneMove => ({
+  long: REEL.long, to: 0, root: still, times: [...hold(0, 0.44, 1 / 18), ...hold(0.44, 1.3, 1 / 8), ...hold(1.3, REEL.long - 0.01, 1 / 16)],
+  body: [[0, { px: 6, py: -8, pz: -9, pitch: 10, bend: 13, roll: -6, side: 6, twist: -12, faceUp: 10, heat: 1.8, jaw: 1, eyes: 2, seen: 0 }], [0.1, { px: -9, py: -12, pz: -4, pitch: -19, bend: -23, roll: -12, side: 0, twist: 18, faceUp: 20, faceTilt: 0, heat: 0.7, jaw: 1, eyes: 1 }, '<'], [0.22, { px: -8, py: -12, pz: -7, pitch: -6, bend: 0, roll: -8, side: 4, twist: 16, faceUp: 0, heat: 0.4 }], [REEL.down, KNEELS, '!'], [1.25, { ...KNEELS, bend: 38, pz: -17.5 }], [1.5, { px: 1, py: -10, pz: -13, pitch: 12, bend: 26, roll: -5, side: 12, twist: 8, faceUp: -6, faceTilt: 4, heat: 0.7, jaw: 0.4, eyes: 1 }], [REEL.long, { ...STAND, faceTilt: 0, eyes: REST.eyes, seen: 0 }]],
+  more: (t, p) => ({ bend: p.bend + 3.2 * Math.sin(t * 7.4) * within(t, 0.42, 1.32), pz: p.pz - 0.8 * Math.sin(t * 7.4 + 0.5) * within(t, 0.42, 1.32) }),
+  arm: [[0, { ...out, p: [-0.4, 1, 0.6], spread: 1.3 }], [0.04, { ...out, tl: 24, p: [-0.4, 1, 0.6] }], [0.12, { w: [30, 44, 48], d: [0.3, 0.3, 0.8], c: 0.5, p: [-0.5, 1, -0.2] }], [0.21, { w: [18, 50, 36], d: [0.5, 0.5, -0.3], c: 0.6, p: [-0.6, 1, 0] }], [0.34, { k: [40, 42], az: 26, tl: 8, p: [-0.7, 1, 0.1], spread: 0.95 }, '!'], [1.3, { k: [40, 42], az: 26, tl: 8, p: [-0.7, 1, 0.1], spread: 0.95 }], [1.55, { ...HAND, tl: 24, p: [-0.7, 1, 0.5] }], [REEL.long, { ...HAND, p: P0, spread: 1.1 }]],
+  feet: [[[0, l0], [0.06, l0], [0.16, F([-2, 7, 6], 24, 10)], [0.25, F([-14, 7, 8], 30, 40)], [REEL.down, KNEE, '!'], [1.34, KNEE], [1.46, F([-8, 6, 6], 30, 30)], [1.57, FL, '!']], [[0, FR]]],
+  staff: [[0, { ...POLE, way: [0.04, 0.17], high: 42 }], [0.12, { ...POLE, way: [-0.3, 0.14], high: 42 }], [REEL.down, { ...POLE, way: [0.0, 0.36], high: 33 }], [1.3, { ...POLE, way: [0.0, 0.36], high: 34 }], [REEL.long, POLE]],
+  fat: through([[0, 1.2], [0.1, 0.92], [0.32, 0.42], [1.2, 0.36], [REEL.long, 1]]),
+});
+/** DOWN INTO THE FLOOR: the hand goes up over him and in through the stones like a spade, and hauls him in after it, head first, his staff last. */
+export const SINK = { through: 0.4, long: 0.9 };
+const DOWN_IN: readonly [number, number] = [17, 1], sinkPit = (t: number): NonNullable<FaFrame['pit']> => ({ r: 29 * smooth((t - 0.355) / 0.09), seed: 7, lit: 1, at: DOWN_IN });
+const sink: OneMove = {
+  long: SINK.long, from: 0, root: still, times: [...hold(0, 0.34, 1 / 18), ...hold(0.34, 0.9, 1 / 24)],
+  body: [[0, { ...STAND, seen: 0 }], [0.09, { px: 1, py: -8, pz: -10, pitch: 8, bend: 17, roll: -6, side: 12, twist: 4, heat: 1.2 }], [0.27, { px: -4, py: -8, pz: 1, pitch: -15, bend: -19, roll: -10, side: -5, twist: 8, faceUp: 8, heat: 1.8, jaw: 0.9, eyes: 2 }], [0.4, { px: 6, py: -4, pz: -11, pitch: 40, bend: 30, roll: 0, side: 2, twist: -16, faceUp: 16 }, '!'],
+    [0.5, { px: 13, py: -1, pz: -15, pitch: 66, bend: 22, twist: -8, heat: 1.6 }], [0.62, { px: 17, py: 1, pz: -40, pitch: 100, bend: 10, twist: 0 }], [0.76, { px: 17, py: 1, pz: -104, pitch: 112, bend: 4 }], [0.9, { px: 17, py: 1, pz: -190, pitch: 112 }]],
+  arm: [[0, { ...HAND, p: P0 }], [0.09, { ...HAND, tl: 26, p: P0 }], [0.17, { w: [27, 34, 42], d: [0.5, 0, -0.5], c: 0.1, p: [-0.3, 1, 0.1] }], [0.27, { w: [2, 16, 102], d: [-0.2, -0.1, 1], c: 0.1, p: [-0.4, 1, -0.2], spread: 1 }], [0.34, { w: [22, 8, 74], d: [0.5, -0.1, -0.7], c: 0, p: [-0.2, 1, 0.4], spread: 0.7 }], [0.4, { w: [18, 2, 22], d: [0.06, 0, -1], c: 0, p: [-0.4, 0.8, 0.6] }], [0.5, { w: [17, 1, -20], d: [0, 0, -1], c: 0, p: [-0.4, 0.8, 0.4] }], [0.62, { w: [17, 1, -64], d: [0, 0, -1] }], [0.9, { w: [17, 1, -230], d: [0, 0, -1] }]],
+  feet: [[[0, FL], [0.4, FL], [0.47, heeled(FL, 60)], [0.55, F([-10, 6, 22], 20, 96, [0.3, 0.3, -1])], [0.64, F([4, 5, 34], 10, 120, [0.3, 0.3, -1])], [0.76, F([14, 4, -30], 6, 130, [0.3, 0.3, -1])], [0.9, F([17, 4, -130], 6, 130, [0.3, 0.3, -1])]], [[0, FR], [0.42, FR], [0.5, heeled(FR, 64)], [0.6, F([-2, -10, 20], -10, 96, [0.3, -0.3, -1])], [0.68, F([10, -5, 26], -10, 124, [0.3, -0.3, -1])], [0.8, F([15, -3, -40], -8, 130, [0.3, -0.3, -1])], [0.9, F([17, -3, -120], -6, 130, [0.3, -0.3, -1])]]],
+  staff: [[0, POLE], [0.38, { ...POLE, way: [0.06, 0.18], high: 41 }], [0.46, { foot: [2, -30, 9], way: [0.4, 0.2], high: 42 }], [0.6, { foot: [-14, -18, 26], way: [0.62, 0.3, 0.5], high: 36 }], [0.76, { foot: [8, -6, 16], way: [0.16, 0.08], high: 26 }], [0.9, { foot: [14, -2, -92], way: [0.06, 0.02], high: 26 }]],
+  pit: sinkPit,
+};
+/** OUT OF ONE OF HIS DEAD: the arm first, straight up like a tower; it stands there, and topples, and its fall hauls him out over the edge after it. It is out; it falls here; and he stands. */
+export const BURST = { out: 0.14, falls: 0.6, up: 1.05, long: 1.75 };
+const KB: readonly [number, number] = [86, 0], E5 = behindIt(KB), Z5 = stoodAt(E5), TOWER: readonly ArmKey[] = [[0, { w: [6, 6, -46], d: [0.05, 0, 1], c: 0.5, p: [-0.2, 1, -0.2], spread: 1.2 }], [0.06, { w: [6, 6, 6], d: [0.05, 0, 1], c: 0.35, p: [-0.2, 1, -0.2] }], [BURST.out, { w: [5, 8, 62], d: [0.1, 0.05, 1], c: 0, p: [-0.2, 1, -0.2], spread: 1.55 }]];
+const burst: OneMove = {
+  long: BURST.long, to: E5.deg, times: [0, 0.035, 0.07, 0.105, 0.14, 0.18, 0.22, 0.27, 0.32, 0.37, 0.42, 0.46, 0.5, 0.5333, 0.5667, 0.6, 0.6333, 0.6667, 0.71, 0.77, 0.85, 0.95, ...hold(1.05, BURST.long - 0.01, 1 / 16)],
+  root: (t) => { const k = clamp((t - 0.48) / 0.14), v = clamp((t - 1.1) / 0.5); return [E5.x * (0.5 * smooth(k) + 0.5 * smooth(v)), E5.y * v, t >= BURST.long - 1e-6 ? E5.deg : 0]; },
+  body: [[0, { px: -4, py: 0, pz: -96, pitch: 4, bend: 0, roll: 0, side: 0, twist: 0, yaw: 0, faceTurn: 0, faceUp: 10, heat: 1.6, jaw: 1, eyes: 2, seen: 0.2, short: 0.05 }], [BURST.out, { px: -4, py: 0, pz: -50, pitch: -4, bend: -12, heat: 2 }], [0.28, { px: -5, py: -1, pz: -7, pitch: -14, bend: -22, roll: -6, side: -4, twist: 14, faceUp: 14, heat: 2.2 }, '<'], [0.4, { px: -4, py: -2, pz: -8, pitch: -10, bend: -16, roll: -9, side: -4, twist: 12, heat: 2.1 }],
+    [0.5, { px: 5, py: -1, pz: -9, pitch: 18, bend: 2, roll: -3, side: 0, twist: -20, faceUp: 16 }], [0.61, { px: 26, py: -1, pz: -20, pitch: 56, bend: 16, roll: 0, side: 0, twist: -26, yaw: -5, faceUp: 26, heat: 1.8, seen: 0 }, '!'], [0.68, { px: 27, pz: -15.5, pitch: 50, bend: 9 }], [0.77, { px: 27, pz: -20.5, pitch: 56, bend: 18, faceUp: 10, heat: 1.1, jaw: 0.7, eyes: 1.4 }, '!'], [1.0, { px: 27, py: -2, pz: -19.5, pitch: 53, bend: 18, twist: -22, yaw: -8, faceUp: 10, heat: 1, jaw: 0.5 }],
+    [1.22, { px: E5.x - 14, py: E5.y - 6, pz: -16, pitch: 38, bend: 25, yaw: -20, faceTurn: -12, twist: -14, roll: 5, side: 6, faceUp: 14, heat: 1.1 }], [1.46, { px: E5.x - 9, py: E5.y - 8, pz: -8.5, pitch: 14, bend: 18, yaw: -39, faceTurn: -31, twist: 3, roll: -3, side: 12, faceUp: 6 }], [BURST.long, { ...Z5.body, eyes: REST.eyes, seen: 0, short: 0.12 }]],
+  more: (t, p) => { const k = within(t, 0.22, 0.44); return { bend: p.bend + shiver(t, 1.2, 5) * k, roll: p.roll + shiver(t, 1, 1) * k }; },
+  arm: [...TOWER, [0.28, { w: [-5, 18, 106], d: [-0.1, 0.1, 1], c: 0.02, p: [-0.3, 1, -0.2], spread: 1.5 }], [0.42, { w: [-3, 17, 106], d: [0, 0.05, 1], c: 0.05, p: [-0.3, 1, -0.2], spread: 1.45 }], [0.5, { w: [38, 9, 92], d: [0.65, 0, 0.6], c: 0, p: [-0.3, 1, 0.1], spread: 1.4 }], [0.56, { w: [68, 5, 52], d: [0.95, 0, -0.25], c: 0, p: [-0.2, 1, 0.3], spread: 1.4 }],
+    [BURST.falls, { k: KB, az: -10, tl: 7, p: [0, 0.8, 0.9], spread: 1.4 }, '!'], [1.05, { k: KB, az: -18, tl: 8, p: [0, 0.8, 1], spread: 1.25 }], [1.4, { k: KB, az: -29, tl: 12, p: [-0.25, 0.6, 1], spread: 1.15 }], [BURST.long, { ...Z5.hand, p: put({ x: 0, y: 0, deg: -45 }, P0), spread: 1.1 }]],
+  feet: [[[0, F([-10, 7, -92], 10, 40)], [BURST.out, F([-10, 7, -56], 10, 40)], [0.28, F([-9, 8, -12], 20, 30)], [0.46, F([-9, 8, -13], 20, 30)], [0.6, F([-9, 9, 6], 14, 74, [0.4, 0.3, -1])], [1.08, F([-9, 9, 6], 14, 74, [0.4, 0.3, -1])], [1.2, F([8, 9, 8], -10, 44, [0.8, 0, -0.3])], [1.33, Z5.feet[0], '!']], [[0, F([-6, -10, -92], -10, 40)], [BURST.out, F([-6, -10, -56], -10, 40)], [0.28, F([4, -13, -10], -20, 30)], [0.46, F([4, -13, -11], -20, 30)], [0.62, F([-2, -12, 5], -14, 72, [0.4, -0.3, -1])], [1.22, F([-2, -12, 5], -14, 72, [0.4, -0.3, -1])], [1.36, F([6, -16, 7], -44, 34, [0.8, -0.4, -0.2])], [1.5, Z5.feet[1], '!']]],
+  staff: [[0, { foot: [0, -6, -130], way: [0.02, 0], high: 40 }], [BURST.out, { foot: [0, -10, -72], way: [0.02, -0.02], high: 40 }], [0.28, { foot: [2, -24, -10], way: [0.0, -0.22], high: 40 }], [0.42, { foot: [4, -25, -6], way: [0.02, -0.2], high: 40 }], [0.52, { foot: [2, -28, 8], way: [0.2, -0.3], high: 41 }], [0.62, { foot: [12, -24, 5], way: [0.52, -0.84, 0.14], high: 34 }, '!'], [1.05, { foot: [12, -24, 5], way: [0.52, -0.84, 0.14], high: 34 }], [1.24, { foot: [12, -34, 6], way: [0.4, -0.5], high: 40 }], [1.38, { ...Z5.staff, way: [0.2, -0.12], high: 41 }, '!'], [BURST.long, Z5.staff]],
+  pit: (t) => ({ r: 27 * smooth(t / 0.09) * (1 - smooth((t - 1.0) / 0.4)), seed: 11, lit: 1 - 0.8 * smooth((t - 0.6) / 0.5) }),
+};
+/** THE HERO THERE FIRST: he falls out of it backward, and the arm last, across himself: under it he lies on his back like a beetle and cannot get up. It lies on him; twice he tries; he gets it over. */
+export const ONBACK = { falls: 0.5, over: 2.1, long: 2.75 };
+const BACKED: Partial<Body> = { px: -10, py: -4, pz: -22.5, pitch: -74, bend: -6, roll: 0, side: 0, twist: 4, faceUp: 34, faceTilt: 0, heat: 0.45, jaw: 0.9, eyes: 0.7, short: 0.1 }, LIES1: Partial<ArmKey[1]> = {};
+void LIES1;
+const kicks = (y: number, k0: number): readonly FootKey[] => [0.62, 0.8, 0.98, 1.16, 1.34, 1.52, 1.7, 1.88].map((t, i) => [t, F([20 + (i % 2 === k0 ? 5 : -3), y, i % 2 === k0 ? 24 : 6], y > 0 ? 14 : -14, i % 2 === k0 ? -30 : -8, [0.4, y > 0 ? 0.3 : -0.3, 1])] as FootKey);
+const onback: OneMove = {
+  long: ONBACK.long, to: 0, root: still, times: [0, 0.035, 0.07, 0.105, 0.14, 0.18, 0.22, 0.26, 0.3, 0.34, 0.38, 0.42, 0.46, 0.5, 0.54, 0.6, ...hold(0.68, 2.0, 1 / 11), ...hold(2.0, ONBACK.long - 0.01, 1 / 16)],
+  body: [[0, { px: -4, py: 0, pz: -96, pitch: 4, bend: 0, roll: 0, side: 0, twist: 0, yaw: 0, faceTurn: 0, faceUp: 10, heat: 1.6, jaw: 1, eyes: 2, seen: 0, short: 0.05 }], [0.14, { px: -4, pz: -48, pitch: -6, bend: -14, heat: 1.8 }], [0.26, { px: -7, py: -1, pz: 6, pitch: -26, bend: -26, twist: 10, faceUp: 20 }], [0.42, { ...BACKED, pz: -22 }, '!'], [0.5, { ...BACKED, pz: -24, bend: 8, heat: 0.3 }], [0.6, { ...BACKED }],
+    [1.0, { ...BACKED, bend: 6, pitch: -68, side: 5, heat: 0.6 }], [1.12, BACKED], [1.52, { ...BACKED, bend: 9, pitch: -64, side: -5, heat: 0.8 }], [1.64, BACKED], [1.92, { ...BACKED, bend: 12, pitch: -62, roll: 8, heat: 0.8 }], [2.1, { px: -6, py: -3, pz: -19, pitch: -30, bend: 22, roll: 16, side: 8, twist: 22, faceUp: 14, heat: 0.9 }], [2.36, { px: 2, py: -7, pz: -14, pitch: 16, bend: 27, roll: 2, side: 12, twist: 12, faceUp: 2, heat: 1, jaw: 0.5, eyes: 1 }], [ONBACK.long, { ...STAND, faceTilt: 0, eyes: REST.eyes, seen: 0, short: 0.12 }]],
+  more: (t, p) => ({ side: p.side + 6 * Math.sin(t * 9) * within(t, 0.6, 1.95) }),
+  arm: [...TOWER, [0.26, { w: [2, 20, 98], d: [0.1, 0.1, 1], c: 0, p: [-0.2, 1, -0.2], spread: 1.5 }], [0.38, { w: [8, 14, 78], d: [0.4, -0.3, 0.9], c: 0.1, p: [0.1, 1, 0.3], spread: 1.35 }], [ONBACK.falls, { w: [6, -13, 25], d: [0.62, -0.72, -0.22], c: 0.12, p: [0.1, 1, 0.5], spread: 1.25 }, '!'], [0.68, { w: [6, -13, 24], d: [0.62, -0.72, -0.22], c: 0.16, p: [0.1, 1, 0.5], spread: 1.2 }],
+    [1.0, { w: [8, -8, 38], d: [0.7, -0.6, 0.1], c: 0.3, p: [0.1, 1, 0.4] }], [1.12, { w: [6, -13, 24], d: [0.62, -0.72, -0.22], c: 0.12, p: [0.1, 1, 0.5] }, '!'], [1.52, { w: [9, -4, 43], d: [0.75, -0.5, 0.2], c: 0.35, p: [0.1, 1, 0.4] }], [1.64, { w: [6, -12, 24], d: [0.62, -0.72, -0.22], c: 0.1, p: [0.1, 1, 0.5] }, '!'], [1.78, { w: [6, -12, 24], d: [0.62, -0.72, -0.22], c: 0.2, p: [0.1, 1, 0.5] }], [1.98, { w: [16, 22, 46], d: [0.8, 0.3, 0.1], c: 0.2, p: [-0.4, 1, 0.3], spread: 1.25 }],
+    [ONBACK.over, { ...HAND, tl: 8, p: [-0.7, 1, 0.4], spread: 1.3 }, '!'], [2.4, { ...HAND, tl: 18, p: [-0.7, 1, 0.6], spread: 1.15 }], [ONBACK.long, { ...HAND, p: P0, spread: 1.1 }]],
+  feet: [[[0, F([-10, 7, -92], 10, 40)], [0.14, F([-8, 7, -50], 10, 20)], [0.28, F([10, 8, 4], 14, -10)], [0.42, F([22, 8, 26], 14, -40, [0.4, 0.3, 1])], ...kicks(8, 0), [2.06, F([8, 7, 6], 24, 10)], [2.22, FL, '!']], [[0, F([-6, -10, -92], -10, 40)], [0.14, F([-4, -10, -50], -10, 20)], [0.28, F([12, -10, 2], -14, -10)], [0.42, F([24, -9, 20], -14, -36, [0.4, -0.3, 1])], ...kicks(-9, 1), [2.12, F([10, -16, 6], -24, 10)], [2.3, FR, '!']]],
+  staff: [[0, { foot: [0, -6, -130], way: [0.02, 0], high: 40 }], [0.14, { foot: [0, -10, -72], way: [0.0, -0.02], high: 40 }], [0.28, { foot: [6, -26, 2], way: [-0.3, -0.3], high: 38 }], [0.44, { foot: [6, -38, 6], way: [-0.92, -0.22, 0.2], high: 38 }, '!'], [1.9, { foot: [6, -38, 6], way: [-0.92, -0.22, 0.2], high: 38 }], [2.1, { foot: [10, -40, 6], way: [-0.5, 0, 0.8], high: 40 }], [2.26, { ...POLE, way: [-0.14, 0.2], high: 38 }, '!'], [ONBACK.long, POLE]],
+  pit: (t) => ({ r: 25 * smooth(t / 0.09) * (1 - smooth((t - 0.45) / 0.45)), seed: 11, lit: 1 - smooth((t - 0.25) / 0.4), at: [2, 0] }),
+};
+/** HE PUTS THE DEAD ON, till they are all in: the arm flung up, and everything there is dragged into it; it can hold it no longer, and comes down (from there on: art/fleshmancer_fight_moves.ts puts). */
+export const PUTS = { up: 0.56, on: 1.5 };
+const puts: OneMove = {
+  long: PUTS.on, from: 0, root: still, times: hold(0, PUTS.on - 0.01, 1 / 16),
+  body: [[0, { ...STAND, seen: 0 }], [0.12, { px: 1, py: -8, pz: -10.5, pitch: 8, bend: 18, roll: -6, side: 12, twist: 4, heat: 1.2 }], [0.36, { px: -2, py: -11, pz: -4, pitch: -6, bend: -6, roll: -14, side: 2, twist: 8, heat: 1.6, jaw: 0.7 }], [0.56, { px: -4, py: -11, pz: 0, pitch: -13, bend: -20, roll: -13, side: -4, twist: 8, faceUp: 16, faceTurn: 4, heat: 2, jaw: 1, eyes: 2 }], [1.36, { px: -3, py: -12, pz: -7, pitch: -9, bend: -10, roll: -14, side: 3, twist: 6, faceUp: 14, heat: 2.3 }], [PUTS.on, { px: 5, py: -4, pz: -15, pitch: 27, bend: 36, roll: 0, side: 4, twist: -8, faceUp: 6, heat: 2.2 }, '!']],
+  more: (t, p) => { const k = within(t, 0.5, 1.4) * (0.5 + t); return { pz: p.pz + shiver(t, 0.9, 3) * k, bend: p.bend + shiver(t, 1.3, 5) * k, roll: p.roll + shiver(t, 1, 1) * k }; },
+  arm: [[0, { ...HAND, p: P0 }], [0.12, { ...HAND, tl: 26, p: P0 }], [0.3, { w: [22, 34, 56], d: [0.4, 0, 0.3], c: 0.1, p: [-0.3, 1, 0] }], [PUTS.up, { w: [-6, 15, 103], d: [0, 0.05, 1], c: 0, p: [-0.3, 1, -0.2], spread: 1.6 }], [1.38, { w: [-4, 15, 96], d: [0.05, 0, 1], c: 0.25, p: [-0.3, 1, -0.2], spread: 1.5 }], [PUTS.on, { w: [30, 12, 20], d: [0.5, -0.1, -0.9], c: 0.5, p: [-0.2, 1, 0.5] }, '!']],
+  feet: [[[0, FL]], [[0, FR]]], staff: [[0, POLE], [0.56, { ...POLE, way: [-0.18, 0.14], high: 43 }], [1.38, { ...POLE, way: [-0.15, 0.16], high: 40 }], [PUTS.on, { ...POLE, way: [0.12, 0.3], high: 37 }]],
+  fat: (() => { const f = through([[0, 1], [0.6, 1], [1.38, 1.55], [PUTS.on, 1.5]]); return (t: number) => f(t) + 0.04 * Math.sin(t * 21) * clamp((t - 0.6) / 0.1); })(),
+};
+// --- ACT TWO, ONE HAND LEFT: IT IS HIS CRUTCH ------------------------------------------------------------------------------------------------------------------------
+const C1 = MOMENTS.crutch1, CROUCH: Partial<Body> = { ...C1.pose, short: 0.12, wide: 0.12, seen: 0, yaw: 0 }, HAND2: Down = { k: [68.6, -29.5], az: -12.5, tl: 14.6 }, P2: V3 = [-0.8, -0.8, 0.9], POLE2: Pole = { foot: [4, 26, 0], way: [-0.2, 0.05], high: 38 }, FL2 = F([-10, 14, 2], 18, 26), FR2 = F([2, -6, 1], -18, 20);
+const IDLE2 = 2.2;
+/** He crouches on its bent elbow, feet and staff just holding the side where nothing is; it gives under him, and he wobbles. */
+const idle1: OneMove = {
+  long: IDLE2, loop: true, second: true, times: hold(0, IDLE2, 0.1), root: still,
+  body: [[0, { ...CROUCH }], [0.7, { ...CROUCH, pz: -5.5, roll: 13, side: 7, bend: 19, pitch: 21, twist: 9 }], [1.05, { ...CROUCH, pz: -6, roll: 13.6, side: 7.6, bend: 19.6 }], [1.35, { ...CROUCH, pz: 0.6, roll: 5.5, side: 1, bend: 13, pitch: 18, twist: 6 }], [1.6, { ...CROUCH, pz: -1.2, roll: 11, side: 4.6 }]],
+  more: (t, p) => { const a = (t / IDLE2) * LOOP; return { heat: p.heat + 0.12 * Math.sin(2 * a), jaw: 0.42 + 0.1 * Math.sin(a), faceTurn: 7 * Math.sin(a + 0.6) }; },
+  arm: [[0, { ...HAND2, p: P2 }], [0.95, { ...HAND2, tl: 11, p: [-0.76, -0.86, 0.8] }], [1.35, { ...HAND2, tl: 18, p: [-0.84, -0.74, 1] }]],
+  feet: [[[0, FL2], [1.05, FL2], [1.35, { ...FL2, heel: 34 }], [1.6, FL2]], [[0, FR2]]], staff: [[0, POLE2], [1.05, { ...POLE2, way: [-0.23, 0.0], high: 37 }], [1.35, { ...POLE2, way: [-0.16, 0.14], high: 39 }]],
+};
+/** HE GOES ON IT: he crouches, it throws him up, he swings through past it, legs first, and is down on his feet and the staff, wobbling; and it is hauled after him, round his right. */
+export const STRIDE2 = 104, ROUND2 = STRIDE2 / (2.4 * TILE), HOPS = { hand: 0, off: 0.3, feet: 0.8, drags: 1.0, swings: 1.24 };
+const M2 = MOMENTS, K2: Down = { k: [68.6, -29.5], az: -12.5, tl: 14.6 }, L4 = F([104, 22, 0], 28), R4 = F([112, -8, 0], -14), back2 = (s: Step): Step => ({ ...s, b: [s.b[0] - STRIDE2, s.b[1], s.b[2]] });
+const walk1: OneMove = {
+  long: ROUND2, loop: true, on: STRIDE2, second: true, root: (t) => [(STRIDE2 * t) / ROUND2, 0, 0], times: [...hold(0, 0.28, 1 / 18), ...hold(0.28, 0.86, 1 / 24), ...hold(0.86, ROUND2 - 0.015, 1 / 20)],
+  body: [[0, { px: 2, py: 5, pz: -3, pitch: 14, bend: 14, roll: 2, side: 2, twist: -8, faceUp: 8, faceTurn: 0, heat: 1.5, jaw: 0.5, eyes: 2, seen: 0 }], [0.15, { ...M2.crutch1.pose, px: 4, py: 1, pz: -8, bend: 21, pitch: 23, roll: 9 }], [0.3, { ...M2.crutch2.pose, px: 21, pz: 24 }], [0.44, { px: 44, py: -2, pz: 37, pitch: 6, bend: 4, roll: -7, side: 2, twist: -4, faceUp: 4 }], [0.62, { ...M2.crutch3.pose, px: 76, pz: 22 }],
+    [0.73, { px: 94, py: 3, pz: 6, pitch: -8, bend: 9, roll: 0, side: 6, twist: -14, faceUp: 4 }], [0.8, { px: 101, py: 6, pz: -4, pitch: 6, bend: 14, roll: 10, side: 8, twist: -18 }], [0.9, { ...M2.crutch4.pose, pz: -13, bend: 23 }, '!'], [1.02, { ...M2.crutch4.pose, py: 10, pz: -8, bend: 14, roll: 20, side: 12, faceTurn: 6 }], [1.14, { px: 103, py: 11, pz: -7, pitch: 4, bend: 6, roll: 17, side: 10, twist: -4 }], [1.3, { px: 104, py: 8, pz: -5, pitch: 6, bend: 6, roll: 10, side: 4, twist: 4, faceTurn: 0 }]],
+  arm: [[0, { ...K2, p: P2, spread: 1.3 }, '!'], [0.15, { ...K2, tl: 10, p: [-0.8, -0.8, 0.8], spread: 1.15 }], [0.44, { ...K2, tl: 18, p: [-0.6, -0.8, 0.6] }], [0.7, { ...K2, az: -15, tl: 34, p: [-0.4, -0.9, 0.8] }], [0.98, { ...K2, az: -18, tl: 46, p: [-0.3, -0.6, 1] }], [1.06, { w: [58, -50, 36], d: [0.35, -0.7, -0.6], c: 0.05, p: [-0.4, -0.4, 1], spread: 1.35 }], [1.18, { w: [96, -70, 44], d: [0.6, -0.65, -0.45], c: 0.08, p: [-0.4, -0.7, 0.6], spread: 1.4 }], [1.33, { w: [140, -44, 38], d: [0.88, -0.25, -0.4], c: 0.04, p: [-0.5, -0.9, 0.5], spread: 1.4 }]],
+  feet: [[[0, back2(L4)], [0.17, back2(L4)], [0.26, F([-4, 20, 6], 20, 56)], [0.33, F([2, 12, 34], 8, 70, [0.9, 0.2, -0.4])], [0.46, F([50, 9, 34], 4, 10, [0.9, 0.2, 0.4])], [0.62, F([106, 9, 20], 8, -26, [0.7, 0.2, 1])], [0.72, F([110, 16, 9], 20, -18, [0.8, 0.2, 0.7])], [0.8, L4, '!'], [1.3, L4]], [[0, back2(R4)], [0.2, back2(R4)], [0.27, F([10, -8, 8], -14, 56)], [0.34, F([14, -7, 30], -10, 60, [1, 0, -0.2])], [0.47, F([54, -8, 30], -6, 6, [1, 0, 0.4])], [0.62, F([103, -8, 16], -8, -22, [0.7, -0.1, 1])], [0.74, F([114, -8, 7], -12, -16, [0.8, -0.1, 0.6])], [0.83, R4, '!'], [1.3, R4]]],
+  staff: [[0, { foot: [14, 40, 0], way: [-0.1, -0.2], high: 40 }], [0.16, { foot: [14, 40, 0], way: [0, -0.3], high: 38 }], [0.24, { foot: [10, 40, 8], way: [0.1, 0.1], high: 34 }], [0.34, { foot: [22, 34, 24], way: [0.1, 0.5, 0.8], high: 26 }], [0.62, { foot: [88, 36, 18], way: [0.05, 0.45, 0.86], high: 34 }], [0.74, { foot: [112, 38, 9], way: [-0.1, 0], high: 38 }], [0.83, { foot: [118, 40, 0], way: [-0.18, -0.2], high: 40 }, '!'], [1.05, { foot: [118, 40, 0], way: [-0.2, -0.14], high: 40 }]],
+};
+/** ITS BLOW IS A LEAP OFF IT: the hand comes in beside him, right down on it; it throws him up, the whole man in the air behind it, over, and flat down after it. It leaves the floor; it strikes; he after
+ * it; he begins to pull it in; and he is on it again. */
+export const LEAP = { down: 0.32, goes: 0.6, off: 0.73, hit: 1.0, falls: 1.06, lies: 1.95, long: 2.7 };
+const KL: Down = { k: [25.1, -68.4], az: -40.6, tl: 14.6 }, KF: Down = { k: [198.9, -33.3], az: -42.5, tl: 10.4 }, KE: Down = { k: [152, -33.3], az: -12.5, tl: 14.6 }, E6: Spot = { x: KE.k[0] - HAND2.k[0], y: KE.k[1] - HAND2.k[1], deg: 0 };
+const crouchAt = (o: Spot): { body: Partial<Body>; hand: Down; feet: [Step, Step]; staff: Pole } => { const p = put(o, [C1.pose.px ?? 0, C1.pose.py ?? 0]), k = put(o, HAND2.k), f = (s: Step): Step => ({ b: put(o, s.b), to: s.to + o.deg, heel: s.heel, knee: s.knee }), v = put({ x: 0, y: 0, deg: o.deg }, POLE2.way); return { body: { ...CROUCH, px: p[0], py: p[1], yaw: o.deg, faceTurn: o.deg }, hand: { k: [k[0], k[1]], az: HAND2.az + o.deg, tl: HAND2.tl }, feet: [f(FL2), f(FR2)], staff: { foot: put(o, POLE2.foot), way: [v[0], v[1]], high: POLE2.high } }; };
+const Z6 = crouchAt(E6), up1 = (v: V3): V3 => v;
+const leap: OneMove = {
+  long: LEAP.long, second: true, from: 0, to: 0, times: [...hold(0, 0.6, 1 / 15), 0.6, 0.6333, 0.6667, 0.7, 0.7333, 0.7667, 0.8, 0.8333, 0.8667, 0.9, 0.9333, 0.9667, 1.0, 1.0333, 1.0667, 1.1, 1.15, 1.2, 1.26, ...hold(1.36, 1.9, 0.12), ...hold(1.95, LEAP.long - 0.01, 1 / 16)],
+  root: (t) => { const k = clamp((t - 0.64) / 0.42), v = clamp((t - 2.0) / 0.55); return [E6.x * (0.86 * k + 0.14 * v), E6.y * v, 0]; },
+  body: [[0, { ...CROUCH }], [0.12, { px: -3, py: 6, pz: -5, pitch: 14, bend: 18, roll: 13, side: 8, twist: 6, faceTurn: 0, seen: 0.1 }], [0.24, { px: 4, py: 5, pz: -7, pitch: 18, bend: 20, roll: 8, side: 4, twist: -8, yaw: -18, seen: 0.4, heat: 1.6 }], [0.42, { ...M2.leap1.pose, faceTurn: 0, seen: 0.87, short: 0.25 }], [0.59, { px: 13, py: 3, pz: -19.5, yaw: -42, pitch: 27, bend: 31, roll: 7, side: 3, twist: -20, faceTurn: 0, faceUp: 6, seen: 0.87, heat: 1.95, jaw: 0.7 }],
+    [0.6667, { px: 19, py: -3, pz: 26, yaw: -26, pitch: 14, bend: 2, roll: 0, twist: -26, faceUp: 0 }], [0.7333, { ...M2.leap2.pose, pz: 80, faceTurn: 0, seen: 0.89, short: 0 }], [0.8, { px: 34, py: -4, pz: 106, yaw: -14, pitch: 34, bend: -6, roll: 0, twist: -46, faceUp: 6, seen: 0.9 }], [0.8667, { ...M2.leap3.pose, faceTurn: 0, seen: 0.93 }], [0.9333, { px: 60, pz: 60, pitch: 78, bend: 8, twist: -58, seen: 0.9 }], [1.0, { px: 71, pz: 6, yaw: -26, pitch: 68, bend: 10, twist: -52, faceUp: 20, seen: 0.89 }],
+    [LEAP.falls, { ...M2.leap4.pose, faceTurn: 0, seen: 0.89, short: 0.05 }, '!'], [1.13, { px: 75, pz: -12.5, pitch: 57, bend: 6, seen: 0.6, heat: 1.6 }], [1.23, { px: 76, pz: -19.5, pitch: 64, bend: 14, faceUp: 14, twist: -44, seen: 0.4, heat: 0.9, jaw: 0.7 }, '!'], [1.55, { px: 76, pz: -18.6, bend: 11, faceUp: 6, heat: 0.7, jaw: 0.4, eyes: 1.1 }], [1.9, { px: 76, pz: -19.4, pitch: 64, bend: 14, faceUp: 10, yaw: -28, twist: -42, seen: 0.3, heat: 0.8 }],
+    [2.14, { px: 78, py: 0, pz: -16, pitch: 46, bend: 24, yaw: -20, twist: -26, roll: 4, side: 2, faceUp: 14, seen: 0.1, heat: 1.2, jaw: 0.6, eyes: 1.6 }], [2.42, { px: E6.x - 2, py: 3, pz: -10, pitch: 28, bend: 24, yaw: -6, twist: -2, roll: 9, side: 4, faceUp: 10, seen: 0, heat: 1.4 }], [LEAP.long, { ...Z6.body, seen: 0 }]],
+  more: (t, p) => { const k = within(t, 0.38, 0.6); return { pz: p.pz + shiver(t, 0.7, 3) * k, roll: p.roll + shiver(t, 1, 1) * k, bend: p.bend + shiver(t, 1, 5) * k + 1.4 * Math.sin(t * 8) * within(t, 1.3, 1.95) }; },
+  arm: [[0, { ...HAND2, p: P2 }], [0.09, { ...HAND2, tl: 24, p: P2 }], [0.2, { w: [28, -46, 34], d: [0.55, -0.45, -0.7], c: 0.06, p: [-0.9, -0.5, 0.8], spread: 1.3 }], [LEAP.down, { ...KL, p: [-1, -0.1, 0.9], spread: 1.35 }, '!'], [0.6, { ...KL, tl: 9, p: [-1, 0, 0.9], spread: 1.2 }], [0.68, { ...KL, tl: 30, p: [-1, -0.2, 0.4] }], [LEAP.off, { ...KL, tl: 50, p: [-1, -0.4, 0.1] }],
+    [0.8, { w: [64, -46, 116], d: [0.45, -0.3, 0.6], c: 0, p: [-0.6, -0.8, 0.4], spread: 1.4 }], [0.8667, { w: [176, -16, 134], d: [0.95, -0.05, 0.0], c: 0, p: [-0.3, -0.6, 1], spread: 1.45 }], [0.9333, { w: [184, -15, 92], d: [0.92, -0.2, -0.35], c: 0, p: [-0.2, -0.5, 1], spread: 1.45 }], [LEAP.hit, { ...KF, p: [-0.1, -0.5, 1], spread: 1.4 }, '!'], [1.12, { ...KF, tl: 7, p: [-0.1, -0.5, 1], spread: 1.45 }], [LEAP.lies, { ...KF, p: [-0.1, -0.5, 1], spread: 1.25 }],
+    [2.2, { k: [184, -33.3], az: -30, tl: 30, p: [-0.3, -0.7, 1], spread: 1.1 }], [2.52, { ...KE, tl: 24, p: [-0.7, -0.8, 1] }], [LEAP.long, { ...Z6.hand, p: P2, spread: 1.1 }]],
+  feet: [[[0, FL2], [0.26, FL2], [0.33, F([-8, 18, 6], 0, 30)], [0.4, F([-6, 20, 3], -10, 36), '!'], [0.63, F([-6, 20, 3], -10, 44)], [0.7333, F([-4, 6, 78], -4, 78, up1([1, 0.2, -0.3]))], [0.8667, F([-4, 12, 124], 6, 100, [0.4, 0.3, -1])], [0.9333, F([16, 12, 92], 10, 96, [0.4, 0.3, -1])], [1.0, F([28, 12, 40], 14, 84, [0.4, 0.3, -1])], [1.08, F([33, 12, 10], 14, 76, [0.4, 0.3, -1]), '!'], [1.14, F([33, 12, 13], 14, 70, [0.4, 0.3, -1])], [1.2, F([33, 12, 10], 14, 76, [0.4, 0.3, -1]), '!'], [2.04, F([33, 12, 10], 14, 76, [0.4, 0.3, -1])], [2.2, F([54, 14, 8], 14, 60, [0.8, 0.2, -0.4])], [2.36, Z6.feet[0], '!']],
+    [[0, FR2], [0.3, FR2], [0.38, F([7, -3, 5], -30, 26)], [0.44, F([10, -2, 2], -40, 26), '!'], [0.62, F([10, -2, 2], -40, 34)], [0.7333, F([2, -12, 70], -20, 76, up1([1, -0.1, -0.1]))], [0.8667, F([2, -8, 110], -10, 92, [0.6, -0.2, -1])], [0.9333, F([22, -9, 78], -12, 88, [0.6, -0.2, -1])], [1.0, F([34, -10, 30], -14, 80, [0.4, -0.3, -1])], [1.1, F([41, -10, 8], -14, 74, [0.4, -0.3, -1]), '!'], [2.16, F([41, -10, 8], -14, 74, [0.4, -0.3, -1])], [2.34, F([66, -8, 7], -16, 50, [0.8, -0.2, -0.4])], [2.5, Z6.feet[1], '!']]],
+  staff: [[0, POLE2], [0.18, POLE2], [0.28, { foot: [20, 28, 8], way: [-0.05, -0.04], high: 35 }], [0.4, { foot: [34, 26, 0], way: [0.06, -0.12], high: 32 }, '!'], [0.6, { foot: [34, 26, 0], way: [0.08, -0.14], high: 30 }], [0.7333, { foot: [30, 32, 68], way: [0.22, 0.84, 0.5], high: 20 }], [0.8667, { foot: [30, 38, 76], way: [-0.24, 0.91, 0.34], high: 12 }], [1.0, { foot: [64, 30, 26], way: [-0.26, 0.95, 0.16], high: 18 }], [1.09, { foot: [76, 26, 5], way: [-0.26, 0.97, 0.09], high: 20 }, '!'], [2.0, { foot: [76, 26, 5], way: [-0.26, 0.97, 0.09], high: 20 }], [2.22, { foot: [84, 30, 6], way: [-0.2, 0.5, 0.8], high: 32 }], [2.38, Z6.staff, '!']],
+};
+/** THE HAND HE STANDS ON STRUCK AWAY: it goes out sideways from under him, and he goes down on his face; and up on it again. */
+export const FALLS1 = { down: 0.4, up: 1.75, long: 2.7 };
+const E7: Spot = { x: 12, y: -7, deg: 0 }, Z7 = crouchAt(E7), FACE: Partial<Body> = { px: 20, py: -6, pz: -21.5, yaw: -14, pitch: 65, bend: 10, roll: -4, side: 0, twist: 12, faceUp: 30, heat: 0.5, jaw: 0.9, eyes: 0.6, short: 0.05 };
+const falls1: OneMove = {
+  long: FALLS1.long, second: true, from: 0, to: 0, times: [...hold(0, 0.5, 1 / 24), 0.5, 0.56, 0.64, ...hold(0.74, 1.75, 1 / 8), ...hold(1.75, FALLS1.long - 0.01, 1 / 16)], root: (t) => { const v = clamp((t - 0.2) / 0.2), u = clamp((t - 1.9) / 0.5); return [E7.x * (0.6 * v + 0.4 * u), E7.y * (0.5 * v + 0.5 * u), 0]; },
+  body: [[0, { ...CROUCH }], [0.08, { px: 1, py: 2, pz: 2, pitch: 14, bend: 6, roll: 16, side: 8, twist: 12, faceUp: 16, jaw: 1, heat: 0.9 }], [0.24, { px: 11, py: -5, pz: -5, pitch: 38, bend: 8, roll: 14, side: 2, twist: 16, faceUp: 24 }], [FALLS1.down, FACE, '!'], [0.47, { ...FACE, pz: -16.5, pitch: 58, bend: 3 }], [0.56, { ...FACE, bend: 15, faceUp: 10 }, '!'], [1.1, { ...FACE, pz: -20.4, pitch: 63, bend: 13, faceUp: 0 }], [1.35, { ...FACE, pz: -19, pitch: 58, bend: 3, faceUp: 24, heat: 0.8, jaw: 0.6 }], [1.55, { ...FACE, pz: -21.5, pitch: 65, bend: 13, faceUp: 2 }, '!'], [1.78, { ...FACE, bend: 14, faceUp: 6, heat: 0.7 }],
+    [2.04, { px: 18, py: -5, pz: -17, yaw: -8, pitch: 44, bend: 26, roll: 6, side: 2, twist: 6, faceUp: 12, heat: 1.1, eyes: 1.4, short: 0.1 }], [2.36, { px: 12, py: -3, pz: -11, yaw: -2, pitch: 28, bend: 25, roll: 11, side: 5, twist: 8, faceUp: 10, heat: 1.4 }], [FALLS1.long, { ...Z7.body, eyes: C1.pose.eyes }]],
+  more: (t, p) => ({ roll: p.roll + 3 * Math.sin(t * 8) * within(t, 0.6, 1.8) }),
+  arm: [[0, { ...HAND2, p: P2 }], [0.03, { ...HAND2, p: P2 }], [0.1, { w: [44, -42, 24], d: [0.6, -0.78, -0.1], c: 0.25, p: [-0.7, -0.4, 1] }], [0.24, { w: [38, -76, 30], d: [0.25, -0.95, 0.1], c: 0.4, p: [-0.8, -0.2, 0.7] }], [FALLS1.down, { k: [66, -106], az: -52, tl: 5, p: [-1, -0.25, 0.12], spread: 0.95 }, '!'], [1.8, { k: [66, -106], az: -52, tl: 5, p: [-1, -0.25, 0.12], spread: 0.95 }], [1.92, { w: [54, -78, 34], d: [0.6, -0.6, -0.5], c: 0.1, p: [-0.9, -0.5, 0.7], spread: 1.3 }], [2.08, { ...Z7.hand, tl: 9, p: [-0.7, -0.7, 0.9], spread: 1.35 }, '!'], [2.4, { ...Z7.hand, tl: 20, p: [-0.8, -0.8, 1] }], [FALLS1.long, { ...Z7.hand, p: P2, spread: 1.1 }]],
+  feet: [[[0, FL2], [0.12, FL2], [0.26, F([-14, 12, 14], 16, 60, [0.4, 0.3, -1])], [0.44, F([-22, 12, 9], 14, 76, [0.4, 0.3, -1]), '!'], [1.98, F([-22, 12, 9], 14, 76, [0.4, 0.3, -1])], [2.14, F([-8, 12, 8], 16, 50, [0.8, 0.2, -0.4])], [2.26, Z7.feet[0], '!']], [[0, FR2], [0.16, FR2], [0.3, F([-4, -12, 12], -14, 60, [0.4, -0.3, -1])], [0.46, F([-15, -12, 8], -14, 74, [0.4, -0.3, -1]), '!'], [2.1, F([-15, -12, 8], -14, 74, [0.4, -0.3, -1])], [2.26, F([2, -12, 8], -16, 44, [0.8, -0.2, -0.4])], [2.4, Z7.feet[1], '!']]],
+  staff: [[0, POLE2], [0.14, { ...POLE2, way: [0.05, 0.2] }], [0.28, { foot: [12, 34, 8], way: [0.4, 0.7, 0.5], high: 32 }], [0.42, { foot: [20, 30, 5], way: [0.4, 0.9, 0.1], high: 26 }, '!'], [1.95, { foot: [20, 30, 5], way: [0.4, 0.9, 0.1], high: 26 }], [2.16, { foot: [16, 30, 7], way: [0, 0.4, 0.9], high: 34 }], [2.3, Z7.staff, '!']],
+};
+/** THE LEFT HAND SHAKEN OFF: that side drops at once, he topples, tears the staff off his back, and it catches him; the hand that is left comes in under him (after art/fleshmancer_fight_moves.ts shakes). */
+export const DROPS = { caught: 0.34, long: 1.15 };
+const drops: OneMove = {
+  long: DROPS.long, second: true, to: 0, times: [...hold(0, 0.44, 1 / 24), ...hold(0.46, DROPS.long - 0.01, 1 / 14)], root: still,
+  body: [[0, { px: 16, py: 0, pz: 25, yaw: 0, pitch: 13, bend: 18, roll: -12, side: 0, twist: -26, faceUp: 0, faceTurn: 0, heat: 2, jaw: 1, eyes: 2, seen: 0, short: 0.05, wide: 0.12 }], [0.1, { px: 14, py: 6, pz: 17, pitch: 12, bend: 10, roll: -24, side: -6, twist: -12 }], [0.26, { px: 8, py: 18, pz: -6, pitch: 8, bend: 14, roll: -32, side: -10, twist: 8, faceUp: 10 }], [0.36, { px: 6, py: 21, pz: -14, pitch: 8, bend: 22, roll: -30, side: -6, twist: 12, faceUp: 6 }, '!'], [0.46, { px: 6, py: 20, pz: -10, pitch: 8, bend: 16, roll: -24, side: -2, twist: 12, heat: 1.4, jaw: 0.7 }], [0.72, { px: 4, py: 13, pz: -9, pitch: 13, bend: 18, roll: -4, side: 6, twist: 10, faceUp: 8 }], [DROPS.long, { ...CROUCH }]],
+  arm: [[0, { k: [32.3, -54], az: -18, tl: 12, p: [-0.25, -0.7, 1], spread: 1.25 }], [0.3, { k: [32.3, -54], az: -18, tl: 20, p: [-0.5, -0.6, 1] }], [0.5, { k: [32.3, -54], az: -20, tl: 34, p: [-0.6, -0.6, 1] }], [0.6, { w: [30, -40, 34], d: [0.75, -0.25, -0.6], c: 0.06, p: [-0.7, -0.7, 1], spread: 1.3 }], [0.76, { ...HAND2, tl: 9, p: P2, spread: 1.3 }, '!'], [DROPS.long, { ...HAND2, p: P2, spread: 1.1 }]],
+  feet: [[[0, F([-6, 12, 20], 18, 50)], [0.24, F([-2, 20, 4], 20, 10)], [0.32, F([-2, 22, 0], 24), '!'], [0.62, F([-2, 22, 0], 24)], [0.72, F([-8, 17, 6], 20, 24)], [0.82, FL2, '!']], [[0, F([4, -8, 18], -18, 50)], [0.28, F([4, -2, 4], -16, 20)], [0.36, F([4, -2, 0], -18), '!'], [0.74, F([4, -2, 0], -18)], [0.92, FR2]]],
+  staff: [[0, { foot: [-24, 20, 30], way: [0.3, -0.5, 0.8], high: 34 }], [0.14, { foot: [0, 38, 26], way: [0, -0.1], high: 30 }], [0.28, { foot: [10, 56, 6], way: [-0.05, -0.46], high: 36 }], [DROPS.caught, { foot: [10, 58, 0], way: [-0.05, -0.5], high: 40 }, '!'], [0.6, { foot: [10, 58, 0], way: [-0.1, -0.55], high: 42 }], [0.72, { foot: [8, 44, 7], way: [-0.14, -0.2], high: 39 }], [0.86, POLE2, '!']],
+};
+/** HE GIVES THE HALL HIS HEART, off the crutch: the last arm goes from him sideways, and into the floor; and he is down on his knees (from .62 on: art/fleshmancer_fight_moves.ts gives). */
+const gives1: OneMove = {
+  long: 0.62, second: true, right: 0.36, from: 0, times: hold(0, 0.61, 1 / 16), root: still,
+  body: [[0, { ...CROUCH }], [0.1, { px: 1, py: 3, pz: 0, pitch: 16, bend: 8, roll: 6, side: 2, faceUp: 14, jaw: 1, heat: 1.2 }], [0.34, { px: 0, py: 0, pz: -12, pitch: 11, bend: 36, roll: 0, side: 0, twist: 0, faceUp: -14, heat: 0.4, eyes: 0.7 }, '!'], [0.62, { px: 0, py: 0, pz: -9, pitch: 9, bend: 40, faceUp: -18, twist: 3, heat: 0.4, eyes: 0.6 }]],
+  arm: [[0, { ...HAND2, p: P2 }], [0.06, { ...HAND2, tl: 20, p: P2 }], [0.16, { w: [36, -56, 30], d: [0.5, -0.8, 0], c: 0.3, p: [-0.5, -0.4, 1] }], [0.32, { w: [30, -88, 13], d: [0.4, -0.9, -0.1], c: 0.5, p: [-0.8, -0.2, 0.5] }], [0.62, { w: [28, -100, -90], d: [0.3, -0.9, -0.4], c: 0.9, p: [-0.8, -0.2, 0.3] }]], goes: (t) => smooth((t - 0.26) / 0.34) ** 1.5,
+  feet: [[[0, FL2], [0.2, F([-10, 12, 5], 20, 50)], [0.32, F([-14, 9, 5], 20, 72, [0.5, 0.1, -1]), '!']], [[0, FR2], [0.24, F([-4, -9, 5], -20, 50)], [0.36, F([-12, -9, 5], -20, 72, [0.5, -0.1, -1]), '!']]],
+  staff: [[0, POLE2], [0.3, { foot: [16, 6, 0], way: [0, 0.05], high: 38 }], [0.62, { foot: [10, -14, 0], way: [-0.05, 0], high: 38 }]],
+};
+export const ONE_MOVES: Readonly<Record<string, OneMove>> = { idle, walk, swing, throw: throw_, off, halt, turnL: turnBy(1), turnR: turnBy(-1), rib, call, takes, reel: reelOf(KD, LD), reelS: reelOf(HAND, FL), sink, burst, onback, puts, idle1, walk1, leap, falls1, drops, gives1 };

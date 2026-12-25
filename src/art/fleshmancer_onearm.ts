@@ -6,7 +6,7 @@ import type { FaFrame, FaMore } from './fleshmancer_anew';
 import { boneOf, skullSolid, staffOfAnew } from './fleshmancer_anew';
 import { REST, frameOf } from './fleshmancer_anew_moves';
 import type { FaMove, Pose } from './fleshmancer_anew_moves';
-import { limb } from './fleshmancer_fight';
+import { greatRib, limb } from './fleshmancer_fight';
 import { fireOnFlesh, fleshLimb } from './fleshmancer_flesh';
 import { RIBBED, asFlesh, handNow } from './fleshmancer_hand';
 import { litByFire } from './fleshmancer_lit';
@@ -27,6 +27,12 @@ export interface Great {
   air?: 'back' | 'palm';
   /** (moving, art/fleshmancer_onearm_moves.ts) How much it still stands on its fingers, 1 to 0, on its way off the floor or down to it; how much of `palm` there is in how it is turned to the eye. */
   stands?: number; palm?: number;
+  /** How much flesh is on it: 1 as he has it, over it swollen with what he drinks, under it withered. */
+  fat?: number;
+  /** (act two's) How far it has slid off him, down into the floor: 0 to 1. */
+  goes?: number;
+  /** A rib in his fist: which way it points, how much of it is out (0 to 1), where along it he has it (0 its root, 1 its tip); `rooted`: how much it still sits in his back (1 to 0). */
+  bone?: { way: V3; k: number; at: number; rooted?: number } | null;
 }
 /** Where the eye is, as he himself stands (x before him, y to his left), for each side he is painted from (art/facings_turn.ts EIGHT_VIEW). */
 export const EYES: Readonly<Record<string, V3>> = (([['toward', 0], ['frontL', 45], ['sideL', 90], ['backL', 135], ['away', 180], ['back', -135], ['side', -90], ['front', -45]] as const).reduce((o, [k, a]) => ({ ...o, [k]: [Math.cos((a * Math.PI) / 180), Math.sin((a * Math.PI) / 180), 0] as V3 }), {}));
@@ -45,6 +51,8 @@ export interface Moment {
   blown?: V3; short?: number; wide?: number;
   /** The second body: carried by the right one of his two great arms, the left one gone. */
   second?: boolean;
+  /** How much there is of each rib over his hood (art/fleshmancer_anew.ts FaMore). */
+  ribs?: readonly number[];
 }
 /** What throws no shadow from the staff's fire: what holds it, and the thin bones round his hood. */
 const HOLDS = /^(skull|staff|crook|neckbone|ferrule|spur|rib|spine|handR|fringe)/;
@@ -74,16 +82,26 @@ export function legs(b: Solid7, m: Mats, s: Skeleton, F: readonly [Foot, Foot], 
 const UP1 = 31, FORE1 = 38;
 /** ACT ONE'S ARM, at his left shoulder, as it is in the game: only its hand is said by where it is on the floor. */
 function one(b: Solid7, m: Mats, s: Skeleton, q: Great): V3 {
-  const S = s.shoulderL, P = (v: V3): V3 => add(S, v), root = P([-3, 4, -3.5]), R = 11;
+  const S = s.shoulderL, P = (v: V3): V3 => add(S, v), root = P([-3, 4, -3.5]), fat = q.fat ?? 1, R = 11 * (0.25 + 0.75 * fat);
   const r = reach(root, q.w, UP1, FORE1, q.p), e = r.mid, w = r.end;
   fleshLimb(b, 'great', [P([-5, -4, -6]), root, add(lerp3(root, e, 0.5), [0, 1, 1.5]), e, add(lerp3(e, w, 0.45), [0, 0, 0.5]), w], [R * 0.8, R * 1.1, R, R * 0.84, R * 1.05, R * 0.66], [0, 0, 1], 2, 14, { elbow: 0.6, whose: [3, 1, 2, 0] });
-  handNow(b, 'ghand', { w, d: q.d, n: q.n, big: 26, side: 1, how: q.stands !== undefined ? { stands: q.stands, c: q.c } : q.on ?? q.c, spread: q.spread ?? 1.1 });
+  handNow(b, 'ghand', { w, d: q.d, n: q.n, big: 26 * (fat < 1 ? 0.62 + 0.38 * fat : 1 + 0.3 * (fat - 1)), side: 1, how: q.stands !== undefined ? { stands: q.stands, c: q.c } : q.on ?? q.c, spread: q.spread ?? 1.1 });
+  if (q.bone && q.bone.k > 0.05) {
+    // (as it flies: tools/flesh_fight_props.ts spear; bowed upward)
+    const { way, k, at, rooted = 0 } = q.bone, L = 94 * k, v = norm(way), up = norm(sub([0, 0, 1], mul(v, v[2])), [1, 0, 0]), c = at3(w, norm(q.d), 12), P0 = (u: number, h: number): V3 => at3(c, v, (u - at) * L, up, (h - Math.sin(Math.PI * at) * 0.17) * L);
+    // (while it sits in his back it stands bent between there and the fist)
+    const N = at3(s.neck, s.chest[0], -4), on = sub(c, N), out = norm(cross(norm(on), s.chest[0]), [0, 1, 0]), S0 = [N, at3(lerp3(N, c, 0.4), out, 7), at3(lerp3(N, c, 0.8), out, 5), at3(c, norm(on), 16)];
+    const Q = [P0(0, 0), P0(0.24, 0.14), P0(0.58, 0.17), P0(1, 0.02)].map((p, i) => lerp3(p, S0[i], rooted));
+    greatRib(b, 'grib', m.bone, Q, 4.6 * Math.min(1, 0.55 + 0.45 * k), up);
+  }
   return w;
 }
 const UP2 = 42, FORE2 = 77;
+/** Where its shoulder sits on him, and how far it reaches from there. */
+export const rootTwo = (s: Skeleton): V3 => at3(s.neck, s.chest[0], -13, s.chest[1], -21, s.chest[2], 3), LONG2 = UP2 + FORE2 - 0.8;
 /** ACT TWO'S, the right one of the two; where the left one was, a stump bound with a strip. */
 function two(b: Solid7, m: Mats, s: Skeleton, q: Great): V3 {
-  const [cf, cl, cu] = s.chest, N = s.neck, at = (x: number, y: number, z: number): V3 => at3(N, cf, x, cl, y, cu, z);
+  const [cf, cl, cu] = s.chest, N = add(s.neck, mul([0, -26, -118], q.goes ?? 0)), at = (x: number, y: number, z: number): V3 => at3(N, cf, x, cl, y, cu, z);
   limb(b, 'yoke', 0, [at(-13, -23, 3), at(-17, -11, 7), at(-17, 0, 7), at(-15, 11, 5), at(-12, 19, 1)], [10, 11, 9.5, 9, 7.5], [0, 0, 1], 4, 12);
   fleshLimb(b, 'stump', [at(-13, 15, 3), at(-12, 24, 2), at(-10, 30, -3)], [9.4, 8.6, 5.2], [0, 0, 1], 9, 7, { cuts: [], whose: [1], shut: true, veins: false });
   const S = -1, root = at(-13, S * 21, 3), k = reach(root, q.w, UP2, FORE2, q.p), e = k.mid, w = k.end, mid = (a: V3, c: V3, u: number, up: number): V3 => add(lerp3(a, c, u), [0, 0, up]);
@@ -97,7 +115,7 @@ function two(b: Solid7, m: Mats, s: Skeleton, q: Great): V3 {
 export const inHisLight = (fr: FaFrame, o: FaMore, f: { r?: number; k?: number } = {}): FaMore => ({ ...o, embers: true, add: (b, m, s) => { asFlesh(b); o.add?.(b, m, s); const t = staffOfAnew(s, fr.x), h = fr.x.heat * (1 - (fr.out ?? 0)); if (h > 0.05) litByFire(b, [{ at: at3(t.skull, t.way, 7), r: f.r ?? 50 + 15 * h, k: f.k ?? 1.02 + 0.08 * h, skip: HOLDS }], fireOnFlesh(b)); } });
 /** `side`: the side he is painted from: a hand in the air turns with it. */
 /** (`now`: a moment out of a move: its cloth as it hangs then, how the skull goes, the clock: art/fleshmancer_onearm_moves.ts) */
-export function moment(q0: Moment, side?: string, now?: { hang: FaFrame['hang']; skullV: V3; t: number }): { fr: FaFrame; o: FaMore; wrist: () => V3 } {
+export function moment(q0: Moment, side?: string, now?: { hang: FaFrame['hang']; skullV: V3; t: number; pit?: FaFrame['pit'] }): { fr: FaFrame; o: FaMore; wrist: () => V3 } {
   const q = q0.arm.air && side && EYES[side] ? { ...q0, arm: { ...q0.arm, ...turned(q0.arm, EYES[side]) } } : q0;
   const st = q.staff, P: Pose = { ...REST, palm: 0, yaw: 0, ...q.pose, ...(st ? (st.left ? { rw: 1, rl: 1, lp: 1, lg: st.high } : { rw: 1, rg: st.high }) : {}) };
   const mv: FaMove = { long: 1, fps: 1, n: 1, pose: () => P, ...(st ? { plant: { foot: st.foot, way: norm(st.way) } } : {}) };
@@ -110,7 +128,7 @@ export function moment(q0: Moment, side?: string, now?: { hang: FaFrame['hang'];
   fr.hang = { ...fr.hang, c: fr.hang.c.map((_, i) => { const k = (i + 1) / n; c = add(c, mul(norm(add(dn, mul(bl, k ** 1.2))), L)); return [c[0], c[1], Math.max(c[2], 5)] as V3; }), flare: fr.hang.flare.map((w, i) => w * (1 + (q.wide ?? 0.12) * ((i + 1) / n))), turn: fr.hang.turn.map(() => (P.yaw ?? 0) * 0.8) };
   if (now) fr = { ...fr, ...now };
   let wr: V3 = [0, 0, 0];
-  return { fr, o: inHisLight(fr, { k: BIG, again: true, noLeft: !q.second, gone: [], add: (b, m, sk) => { legs(b, m as Mats, sk, q.feet, q.blown ?? [0, 0, 0]); wr = (q.second ? two : one)(b, m as Mats, sk, q.arm); } }), wrist: () => wr };
+  return { fr, o: inHisLight(fr, { k: BIG, again: true, noLeft: !q.second, gone: [], ribs: q.ribs, add: (b, m, sk) => { legs(b, m as Mats, sk, q.feet, q.blown ?? [0, 0, 0]); wr = (q.second ? two : one)(b, m as Mats, sk, q.arm); } }), wrist: () => wr };
 }
 // --- HOW A GREAT HAND LIES ------------------------------------------------------------------------------------------------------------------------------
 /** Stood on its spread fingers, its wrist over (x, y): the picked way, for act one as for act two (a child names it at once; the fist, `hand_fist` below, he does not). `lean`: where

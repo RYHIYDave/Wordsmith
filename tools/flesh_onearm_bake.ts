@@ -11,23 +11,23 @@ import type { Solid7 } from '../src/art/anew_solid';
 import { paintFa, staffOfAnew } from '../src/art/fleshmancer_anew';
 import { BIG } from '../src/art/fleshmancer_fight_moves';
 import { EIGHT_VIEW } from '../src/art/facings_turn';
-import { HALTS, ONE_MOVES, SETS_OFF, SWING, THROW, TILE, TURNS, WALKS, momentOf, pictureOf } from '../src/art/fleshmancer_onearm_moves';
-import { staffClear } from '../src/art/fleshmancer_onearm_staff';
+import { BURST, CALL, DROPS, FALLS1, HALTS, HOPS, LEAP, ONBACK, PUTS, REEL, RIB, SETS_OFF, SINK, SWING, TAKES, THROW, TILE, TURNS, WALKS } from '../src/art/fleshmancer_onearm_moves';
+import { LISTED } from '../src/art/fleshmancer_onearm_lists';
 import { stage } from '../src/art/skin';
+import type { V3 } from '../src/art/skeleton';
 import { shade } from './flesh_shade';
 import { encodePng } from './png.mjs';
 import { encodeGrey } from './png_grey';
 
-const ORDER = ['front', 'back', 'toward', 'frontL', 'sideL', 'backL', 'away', 'side'] as const, NAME = 'flesh_onearm', C = { w: 1240, h: 800, ax: 620, ay: 480 };
+const ORDER = ['front', 'back', 'toward', 'frontL', 'sideL', 'backL', 'away', 'side'] as const, NAME = 'flesh_onearm', C = { w: 1360, h: 860, ax: 680, ay: 520 };
 const arg = (k: string): string | undefined => process.argv.find((a) => a.startsWith(`${k}=`))?.slice(k.length + 1);
-const lists = arg('lists')?.split(',') ?? Object.keys(ONE_MOVES), sides = arg('sides')?.split(',') ?? [...ORDER];
-const ARM = /^(great|ghand|stitch)/;
+const lists = arg('lists')?.split(',') ?? Object.keys(LISTED), sides = arg('sides')?.split(',') ?? [...ORDER];
 interface Meta { list: string; i: number; what: 0 | 1 | 2; w: number; h: number; ax: number; ay: number; at: number; lights: unknown[]; skull?: number[] }
 if (arg('worker')) {
   // --- one side's lists painted, their pictures cut to size, into one file: `what` 0 he, 1 his great arm, 2 his shade (a byte a dot here)
-  const [side, out] = (arg('worker') as string).split('|'), metas: Meta[] = [], bufs: Buffer[] = [], view = EIGHT_VIEW[side as 'front'], at3 = stage(view, 0, 0).at;
+  const [side, out] = (arg('worker') as string).split('|'), metas: Meta[] = [], bufs: Buffer[] = [];
   let at = 0;
-  const keep = (list: string, i: number, what: 0 | 1 | 2, has: (k: number) => boolean, px: Uint8Array | Uint8ClampedArray, root: readonly number[], lights: (x0: number, y0: number) => unknown[], skull?: number[]): void => {
+  const keep = (at3: (p: V3) => readonly number[], list: string, i: number, what: 0 | 1 | 2, has: (k: number) => boolean, px: Uint8Array | Uint8ClampedArray, root: readonly number[], lights: (x0: number, y0: number) => unknown[], skull?: number[]): void => {
     let x0 = C.w, x1 = -1, y0 = C.h, y1 = -1;
     for (let y = 0; y < C.h; y++) for (let x = 0; x < C.w; x++) if (has(y * C.w + x)) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
     if (x1 < 0) { x0 = x1 = C.ax; y0 = y1 = C.ay; }
@@ -39,19 +39,21 @@ if (arg('worker')) {
     metas.push({ list, i, what, w, h, ax: C.ax - x0 + rx, ay: C.ay - y0 + ry, at, lights: lights(x0, y0), skull }); bufs.push(b); at += b.length;
   };
   for (const list of lists) {
-    const m = ONE_MOVES[list], fix = staffClear(m, side);
+    // (a list seen from in front only is laid as the front's, whichever way he faces: baked_figure.gd)
+    const m = LISTED[list]; if (m.only && side !== 'front') continue;
+    const view = EIGHT_VIEW[(m.only ?? side) as 'front'], at3 = stage(view, 0, 0).at;
     for (let i = 0; i < m.times.length; i++) {
-      const { fr, o } = pictureOf(m, i, side, fix); let b: Solid7 | null = null, mine: Uint8Array | null = null; const add = o.add;
+      const { fr, o } = m.frame(i, m.only ?? side); let b: Solid7 | null = null, mine: Uint8Array | null = null; const add = o.add;
       const p = paintFa(fr, view, { ...o, canvas: C, add: (q, k, s) => { b = q; add?.(q, k, s); }, tell: (names, piece, stuff) => {
-        mine = new Uint8Array(C.w * C.h); const arm = names.map((n) => ARM.test(n));
+        mine = new Uint8Array(C.w * C.h); const arm = names.map((n) => !!m.arm?.test(n));
         for (let k = 0; k < mine.length; k++) mine[k] = stuff[k] >= 0 && stuff[k] < 1000 && piece[k] >= 0 ? (arm[piece[k]] ? 2 : 1) : 0;
       } }), d = p.px.d, M = mine as unknown as Uint8Array, W = C.w;
       // (the line round them belongs to whom it runs along)
       for (let r = 0; r < 3; r++) { const was = M.slice(); for (let k = W; k < M.length - W; k++) if (!was[k] && d[k * 4 + 3]) M[k] = Math.max(was[k - 1], was[k + 1], was[k - W], was[k + W]); }
       const root = m.root(m.times[i]), t = staffOfAnew(fr.s, fr.x), heat = p.heat;
-      keep(list, i, 0, (k) => d[k * 4 + 3] > 0 && M[k] !== 2, d, root, () => [], [...t.skull.map((v) => +(v / TILE).toFixed(3)), +heat.toFixed(2)]);
-      keep(list, i, 1, (k) => d[k * 4 + 3] > 0 && M[k] === 2, d, root, () => []);
-      const sh = shade(b!, stage(view, C.ax, C.ay, C).at as never, C, BIG); keep(list, i, 2, (k) => sh[k * 4 + 3] > 0, sh, root, () => []);
+      keep(at3, list, i, 0, (k) => d[k * 4 + 3] > 0 && M[k] !== 2, d, root, () => [], [...t.skull.map((v) => +(v / TILE).toFixed(3)), +heat.toFixed(2)]);
+      if (m.arm) keep(at3, list, i, 1, (k) => d[k * 4 + 3] > 0 && M[k] === 2, d, root, () => []);
+      const sh = shade(b!, stage(view, C.ax, C.ay, C).at as never, C, BIG); keep(at3, list, i, 2, (k) => sh[k * 4 + 3] > 0, sh, root, () => []);
     }
   }
   writeFileSync(`${out}.bin`, Buffer.concat(bufs)); writeFileSync(`${out}.json`, JSON.stringify(metas)); process.exit(0);
@@ -74,7 +76,7 @@ const inks = ([0, 1] as const).map((what) => {
 });
 // --- the sheets
 const dir = 'godot/assets/monsters'; for (const f of readdirSync(dir)) if (new RegExp(`^${NAME}-\\d+\\.png$`).test(f)) rmSync(path.join(dir, f));
-const LISTS = lists.flatMap((l) => [l, `${l}+`]), frames: number[][] = [], parts: unknown[] = [], at: number[] = [], sheets: string[] = [], groups: Record<string, number[]> = {}, lens = ORDER.map(() => LISTS.map(() => 0)), partOf = new Map<string, number>(), SHADE: Record<string, unknown> = {};
+const LISTS = lists.flatMap((l) => (LISTED[l].arm ? [l, `${l}+`] : [l])), frames: number[][] = [], parts: unknown[] = [], at: number[] = [], sheets: string[] = [], groups: Record<string, number[]> = {}, lens = ORDER.map(() => LISTS.map(() => 0)), partOf = new Map<string, number>(), SHADE: Record<string, unknown> = {};
 let mem = 0, disk = 0;
 /** Boxes of these sizes laid in rows, as tight as rows go. */
 const pack = (q: readonly { w: number; h: number }[]): { w: number; h: number; pos: number[][] } => {
@@ -84,8 +86,9 @@ const pack = (q: readonly { w: number; h: number }[]): { w: number; h: number; p
 };
 const put = (d: Uint8Array, w: number, h: number): number => { const n = sheets.length, png = encodeGrey(w, h, d); sheets.push(`${NAME}-${n}.png`); writeFileSync(path.join(dir, `${NAME}-${n}.png`), png); mem += w * h; disk += png.length; return n; };
 for (const g of got) for (const list of lists) {
+  if (LISTED[list].only && g.s !== 'front') continue;
   const si = ORDER.indexOf(g.s as 'front'), key = (l: string): string => `${si}:${LISTS.indexOf(l)}`, mine: number[] = [];
-  for (const what of [0, 1] as const) {
+  for (const what of LISTED[list].arm ? ([0, 1] as const) : ([0] as const)) {
     const ms = g.m.filter((m) => m.list === list && m.what === what), box = pack(ms), d = new Uint8Array(box.w * box.h), li = LISTS.indexOf(what ? `${list}+` : list), n = sheets.length;
     lens[si][li] = ms.length;
     ms.forEach((m, j) => {
@@ -98,18 +101,18 @@ for (const g of got) for (const list of lists) {
   // (his shade: eight pictures one over the other, a bit each)
   const sh = g.m.filter((m) => m.list === list && m.what === 2), eights = Array.from({ length: Math.ceil(sh.length / 8) }, (_, k) => sh.slice(k * 8, k * 8 + 8)), box = eights.map((q) => ({ w: Math.max(...q.map((m) => m.w)), h: Math.max(...q.map((m) => m.h)) })), all = pack(box), d = new Uint8Array(all.w * all.h);
   const rows = sh.map((m, j) => { const e = Math.floor(j / 8), bit = j % 8, [X, Y] = all.pos[e]; for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) if (g.v[m.at / 4 + y * m.w + x] >>> 24) d[(Y + y) * all.w + X + x] |= 1 << bit; return [X, Y, m.w, m.h, +m.ax.toFixed(3), +m.ay.toFixed(3), bit]; });
-  mine.push(put(d, all.w, all.h)); SHADE[`${si}:${list}`] = { sheet: mine[2], at: rows };
-  groups[key(list)] = groups[key(`${list}+`)] = mine;
+  mine.push(put(d, all.w, all.h)); SHADE[`${si}:${list}`] = { sheet: mine[mine.length - 1], at: rows };
+  groups[key(list)] = mine; if (LISTED[list].arm) groups[key(`${list}+`)] = mine;
 }
 const r3 = (v: number): number => +v.toFixed(4);
 writeFileSync(path.join(dir, `${NAME}.json`), JSON.stringify({ mark: 'anew', figure: NAME, sheets, frames, parts, lens, at, groups }));
 inks.forEach((q, i) => { const ink = new Uint8Array(256 * 4); q.INK.forEach((c, k) => { ink.set([c & 255, (c >> 8) & 255, (c >> 16) & 255, c >>> 24], (k + 1) * 4); }); writeFileSync(path.join(dir, `${NAME}_${i ? 'arm' : 'ink'}.png`), encodePng(256, 1, Buffer.from(ink))); });
-writeFileSync(path.join(dir, `${NAME}_lists.json`), JSON.stringify({ [NAME]: { sides: 8, lists: LISTS.map((l) => ({ name: l, fps: l.startsWith('idle') ? 10 : 1 })) } }));
+writeFileSync(path.join(dir, `${NAME}_lists.json`), JSON.stringify({ [NAME]: { sides: 8, lists: LISTS.map((l) => { const f = LISTED[l.replace('+', '')].fps; return { name: l, fps: f > 1 ? f : l.startsWith('idle') ? 10 : 1 }; }) } }));
 writeFileSync(path.join(dir, `${NAME}_moves.json`), JSON.stringify({
-  moments: { WALKS, SETS_OFF, HALTS, TURNS, SWING, THROW }, shade: SHADE,
-  moves: Object.fromEntries(lists.map((l) => { const m = ONE_MOVES[l]; return [l, { long: r3(m.long), loop: !!m.loop, on: r3((m.on ?? 0) / TILE), times: m.times.map(r3), root: [...m.times, m.long].map((t) => { const [x, y, a] = m.root(t); return [r3(x / TILE), r3(y / TILE), a]; }),
+  moments: { WALKS, SETS_OFF, HALTS, TURNS, SWING, THROW, RIB, CALL, TAKES, REEL, SINK, BURST, ONBACK, PUTS, HOPS, LEAP, FALLS1, DROPS }, shade: SHADE,
+  moves: Object.fromEntries(lists.map((l) => { const m = LISTED[l]; return [l, { long: r3(m.long), loop: m.loop, on: r3(m.on / TILE), times: m.times.map(r3), root: [...m.times, m.long].map((t) => { const [x, y, a] = m.root(t); return [r3(x / TILE), r3(y / TILE), a]; }),
     // (the great hand's knuckles over the floor, how high; and how much it stands)
-    hand: m.times.map((t) => { const a = momentOf(m, t).arm; return [r3((a.w[0] + 26 * a.d[0]) / TILE), r3((a.w[1] + 26 * a.d[1]) / TILE), r3((a.w[2] + 26 * a.d[2]) / TILE), +(a.stands ?? 1).toFixed(2)]; }),
+    ...(m.hand ? { hand: m.times.map(m.hand) } : {}),
     skull: Object.fromEntries(got.map((g) => [ORDER.indexOf(g.s as 'front'), g.m.filter((q) => q.list === l && q.what === 0).map((q) => q.skull)])) }]; })),
 }));
 rmSync(tmp, { recursive: true });
