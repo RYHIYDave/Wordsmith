@@ -1365,6 +1365,9 @@ func hit_monster(m, i: int, frac: float, quiet: bool, sure := false) -> void:
 		# (nor whoever he stands on: heroes/gladiator.gd, over their heads)
 		if (str(cls) == "ranger" and i == 1) or (i == 2 and kit != null and kit.has_method("treads") and kit.treads()):
 			m.flung_by(goes, 0.25, 5.0)
+		# (THE LAST ONE: he holds him by the shoulder till every cut has opened, and lets him drop: heroes/assassin.gd)
+		if str(cls) == "assassin" and i == 1:
+			m.flung_by(goes, 0.45, 10.0, 0.2)
 		# (WHAT BURSTS THROWS THEM OUT OF ITS OWN MIDDLE, to all sides: heroes/cannoneer.gd, a keg and the Big One; the nearer, the higher)
 		if burst_from.size() == 3:
 			var out: Vector2 = m.world - (burst_from[0] as Vector2)

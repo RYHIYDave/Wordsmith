@@ -75,6 +75,14 @@ func _no_habit() -> void:
 		super()
 
 
+## Each of them who has none yet gets a place of his own to come to: [tiles, degrees] from the hero.
+func _stand(spots: Array) -> void:
+	for m in _living():
+		if not _goals.has(m) and not spots.is_empty():
+			var q: Array = spots.pop_front()
+			_goals[m] = h.world + way.rotated(deg_to_rad(float(q[1]))) * float(q[0])
+
+
 func _living() -> Array:
 	return foes_.filter(func(m): return is_instance_valid(m) and not m.dead)
 
@@ -200,9 +208,14 @@ func _one_blow(kind := "", from := [3.8, -30.0]) -> void:
 		_kinds = [kind]
 	_send([[from[0], from[1], 1.05]], 4.2, 1e6)
 	_kinds = kinds
-	if foes_.is_empty():
-		return
-	var m = foes_[-1]
+	if not foes_.is_empty():
+		await _blow_of(foes_[-1])
+
+
+func _blow_of(m) -> void:
+	_stops[m] = [1.05, 4.2]
+	_goals.erase(m)
+	m.def["ranged"] = false
 	_striker = m
 	h.unhurt = false
 	h._invuln = 0.0
@@ -341,51 +354,95 @@ func _cannoneer() -> void:
 
 
 # =====================================================================================================================
-## THE ASSASSIN: three stabs into one, and again, so that he carries six cuts; THE LAST ONE; the cat's roll; struck; JUGGLING, nine knives let go into seven, they stick, he snaps his fingers.
+## THE ASSASSIN: three stabs, and three more, into one who carries every cut; THE LAST ONE; the cat's roll; one strikes him and is paid for it, and the next; JUGGLING, nine knives, looking at us:
+## they fly, they stick, he snaps his fingers, they tear out and come home.
 func _first_assassin() -> void:
-	_send([[9.6, 0.0, 1.2], [10.6, -18.0, 3.4], [10.8, 16.0, 3.6], [12.0, -5.0, 5.0], [12.4, 7.0, 5.4]], 5.2, 1e6)
+	# (from straight across the picture, so that one sees his mask as he stabs, and as he stands behind them)
+	_send([[9.6, -51.0, 1.5]], 5.6, 1e6)
 
 
 func _assassin() -> void:
-	lean_ = Vector2(60.0, 0.0)
-	h._turn(way)
-	await _play(0.75)
+	lean_ = Vector2(70.0, 16.0)
+	h._turn(way.rotated(deg_to_rad(-51.0)))
+	await _play(0.6)
 	_told("taps")
 	var n := {"taps": 0, "was": ""}
-	await _play(3.0, func(_t: float) -> void:
+	var his = _nearest()
+	await _play(2.9, func(t: float) -> void:
+		# (each stab drives him back as far as the stabber comes after him)
+		if his != null and is_instance_valid(his):
+			var off: Vector2 = his.world - h.world
+			if off.length() < 1.5:
+				his.world += off.normalized() * minf(1.5 - off.length(), 2.6 * M.get_process_delta_time())
 		var on := str(h.kit._shown[0])
 		if on != n["was"] and on.begins_with("tap"):
 			n["taps"] += 1
 		n["was"] = on
-		h.auto_attack = n["taps"] < 6 if _t < 2.9 else false)
+		if h.kit.attack.is_empty() and h.kit.windup.is_empty():
+			_to_near()
+		h.auto_attack = n["taps"] < 6 and t < 2.8)
 	h.auto_attack = false
 	_no_habit()
-	await _play(0.25)
+	await _play(0.3)
 	_told("hold")
 	var one = _nearest()
 	if one != null:
 		one.life = 1.0
+	# (the next two: the one with the blade comes nearer)
+	_n = 0
+	_send([[10.6, -14.0, 2.6], [11.6, -30.0, 3.6]], 4.6, 1e6)
 	_to_near()
 	await _play(1.5, func(t: float) -> void: h.auto_whirl = t < 0.1)
 	h.auto_whirl = false
 	_told("roll")
-	h.auto_roll = h.world - way.rotated(0.35) * 2.4
+	h.auto_roll = h.world - way.rotated(0.5) * 2.4
 	await _play(0.75)
-	await _one_blow("dagger")
-	await _play(0.35)
-	_off()
+	h._turn(way)
+	var two = _nearest()
+	if two != null:
+		await _blow_of(two)
+		# (he pays them both: a stab each)
+		for k in 2:
+			var m = _nearest()
+			if m == null:
+				break
+			m.life = 1.0
+			_stops[m] = [1.2, 5.0]
+			var was: int = _living().size()
+			var t := 0.0
+			while _living().size() == was and t < 1.2:
+				await _play(0.001, func(_t: float) -> void:
+					if h.kit.attack.is_empty() and h.kit.windup.is_empty():
+						_to_near()
+					h.auto_attack = m.world.distance_to(h.world) < 1.9)
+				t += M.get_process_delta_time()
+			h.auto_attack = false
+			await _play(0.12)
 	_clear_waits()
+	_no_habit()
 	_told("juggling")
 	zoom = 1.8
-	lean_ = Vector2(150.0, -26.0)
+	lean_ = Vector2(130.0, 26.0)
 	h._turn(way)
-	_send([[11.4, -15.0, 4.3], [11.6, 0.0, 4.6], [11.4, 15.0, 4.3], [13.0, -8.0, 5.7], [13.0, 8.0, 5.7], [14.0, -18.0, 6.4], [14.0, 18.0, 6.4]], 4.6, 0.6)
-	await _play(0.35)
-	await _great(2.55, func() -> Vector2: return h.world + way * 5.0)
+	# (nine knives fly 3.5 degrees apart and each stays in the first it meets: they stand where each has a knife or more to himself)
+	_send([[11.4, -12.0, 0.0], [11.6, -3.0, 0.0], [11.4, 8.0, 0.0]], 5.0, 1e6)
+	_stand([[4.3, -22.0], [5.3, -9.0], [4.5, 22.0]])
+	await _play(0.3)
+	var late := {"on": false}
+	await _great(2.55, func() -> Vector2:
+		if h.big.t > 0.6 and not late["on"]:
+			late["on"] = true
+			_send([[12.2, 2.0, 0.0], [12.6, 11.0, 0.0]], 5.2, 1e6)
+			_stand([[6.7, 3.0], [7.4, 12.5]])
+		return h.world + way * 5.0)
 	_told("let go")
-	await _play(2.4)
+	await _play(2.4, func(_t: float) -> void:
+		# (they stand with the knives in them till he snaps his fingers; as those tear loose they fall)
+		if h.kit.knives.any(func(q): return q["st"] == "home"):
+			for m in _living():
+				m.life = minf(m.life, 1.0))
 	zoom = 2.0
-	lean_ = Vector2(60.0, 10.0)
+	lean_ = Vector2(40.0, 20.0)
 	await _play(1.4)
 
 

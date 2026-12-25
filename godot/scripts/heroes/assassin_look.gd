@@ -115,7 +115,7 @@ func _painted(c: CanvasItem) -> void:
 		if not is_instance_valid(e["m"]) or e["m"].dead:
 			continue
 		var f: Array = T["marks"]["at"][clampi(int(e["n"]), 1, 8) - 1]
-		thing(c, f, at(e["m"].world, 30.0), [f[4], f[5]], Color(1, 1, 1, clampf(float(e["t"]) * 2.0, 0.0, 1.0)))
+		thing(c, f, at(e["m"].world, 32.0), [f[4], f[5]], Color(1, 1, 1, clampf(float(e["t"]) * 2.0, 0.0, 1.0)), 1.0)
 
 
 func told(e: Dictionary, fx) -> void:
