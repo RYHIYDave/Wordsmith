@@ -618,7 +618,7 @@ func _poses() -> void:
 
 # --- the signs ---
 
-const OF := [["stroke", 0], ["cross", 1], ["hush", 3], ["out", 5], ["flood", 8]]
+const OF := [["stroke", 0], ["cross", 1], ["take", 2], ["hush", 3], ["shaft", 4], ["out", 5], ["flood", 8]]
 
 ## (his gate would have him wait for the hero to walk in)
 func _awake() -> void:
@@ -647,13 +647,13 @@ func _signs() -> void:
 			L.shafts = [0.0, 0.0, 0.0, 0.0, 0.0]
 			await _wait_calm(2.2)
 		for q in OF:
-			if (only != "" and only != q[0]) or (q[1] in [5, 8]) and not dark:
+			if (only != "" and only != q[0]) or (q[1] in [5, 8]) and not dark or (q[1] in [2, 4]) and dark:
 				continue
 			for p in M._monsters.perils.list:
 				if p.get("a1") == "cens:stroke":
 					p["dur"] = -9.0
-			boss.world = {0: Vector2(31.2, 31.0), 1: Vector2(31.2, 31.0), 3: Vector2(33.0, 30.5), 5: Vector2(30.5, 30.5), 8: Vector2(33.0, 32.0)}[int(q[1])]
-			h.world = {0: Vector2(34.0, 32.2), 1: Vector2(34.0, 32.2), 3: L.GROUPS[7][0] + (L.GROUPS[7][0] - boss.world).normalized() * 1.35, 5: Vector2(33.4, 32.6), 8: Vector2(37.0, 33.6)}[int(q[1])]
+			boss.world = {0: Vector2(31.2, 31.0), 1: Vector2(31.2, 31.0), 2: Vector2(31.0, 31.6), 3: Vector2(33.0, 30.5), 4: Vector2(27.0, 31.6), 5: Vector2(30.5, 30.5), 8: Vector2(33.0, 32.0)}[int(q[1])]
+			h.world = {0: Vector2(34.0, 32.2), 1: Vector2(34.0, 32.2), 2: Vector2(35.6, 33.0), 4: Vector2(26.4, 34.2), 3: L.GROUPS[7][0] + (L.GROUPS[7][0] - boss.world).normalized() * 1.35, 5: Vector2(33.4, 32.6), 8: Vector2(37.0, 33.6)}[int(q[1])]
 			h._place()
 			if q[0] == "flood":
 				L.wake(5, boss.world)
@@ -662,10 +662,12 @@ func _signs() -> void:
 			boss.face = (h.world - boss.world).normalized()
 			# (its pictures in hand first: this check runs faster than the clock they are loaded by)
 			var list: String = boss.h2.acts()[int(q[1])]["clip"]
+			if q[0] == "take":
+				h.loadout.put(0, "front", "power")
 			var t0 := Time.get_ticks_msec()
-			while (not boss.art.ready(list) or (int(q[1]) in [1, 5] and not boss.art.ready("attack"))) and Time.get_ticks_msec() - t0 < 6000:
+			while (not boss.art.ready(list) or (int(q[1]) in [1, 4, 5] and not boss.art.ready("attack"))) and Time.get_ticks_msec() - t0 < 6000:
 				boss.art.want(list)
-				if int(q[1]) in [1, 5]:
+				if int(q[1]) in [1, 4, 5]:
 					boss.art.want("attack")
 				_calm()
 				await M.get_tree().process_frame
@@ -683,7 +685,7 @@ func _signs() -> void:
 				_rests()
 				# (how far on its warning is: the youngest stroke told; the great waves by their own clock)
 				var k := -1.0
-				if q[0] in ["flood", "hush"]:
+				if q[0] in ["flood", "hush", "take"]:
 					k = float(boss.h2.act["t"]) / float(boss.h2.acts()[int(q[1])]["hit"])
 				else:
 					for p in M._monsters.perils.list:
@@ -700,7 +702,7 @@ func _signs() -> void:
 						_measured(q[0])
 					shot += 1
 				elif shot == 3 and k >= 1.0:
-					for i in (9 if q[0] == "flood" else 2):
+					for i in {"flood": 9, "take": 5, "hush": 12}.get(q[0], 2):
 						await M.get_tree().process_frame
 					await _snap("%s_%s_struck" % ["dark" if dark else "light", q[0]])
 					shot += 1
@@ -837,8 +839,8 @@ func _fight() -> void:
 	if M._arg("frames") != "":
 		for i in 60:
 			h.talents.append("(film %d)" % i)
-	# (a word set in his moves, for the Hush to darken)
-	print("CENSFIGHT his word set: '%s'" % h.loadout.put(0, "front", M._arg("word") if M._arg("word") != "" else "power"))
+	# (a word set in his moves, for the Hush to darken; `--wordin=1` in his second, so that his everyday blows are plain steel and nothing of the word lies on the Censor's robe)
+	print("CENSFIGHT his word set: '%s'" % h.loadout.put(int(M._arg("wordin")) if M._arg("wordin") != "" else 0, "front", M._arg("word") if M._arg("word") != "" else "power"))
 	# (with his entrance's switch on: walked in to it, and the fight from its end)
 	print("CENSFIGHT WALKS IN %d" % Engine.get_process_frames())
 	var w := 0.0
