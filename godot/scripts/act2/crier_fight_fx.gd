@@ -575,6 +575,7 @@ func _process(dt: float) -> void:
 			if _rug["off"] <= -0.45:
 				_rug = {}
 	_step_windows(dt)
+	_step_signs(dt)
 	_step_water(dt)
 	queue_redraw()
 	_grey.queue_redraw()
@@ -669,11 +670,6 @@ func _step_water(dt: float) -> void:
 		var L := _toll_way()
 		if randf() < dt * 42.0:
 			_bead(L[0].lerp(L[1], randf()) + Vector2(randf_range(-0.4, 0.4), randf_range(-0.4, 0.4)), 60.0 + 70.0 * F.t, 2, 0.5)
-	for q in F.signs():
-		if randf() < dt * 34.0 * float(q["k"]):
-			var O: PackedVector2Array = q["out"]
-			var i := randi() % O.size()
-			_bead(O[i].lerp(O[(i + 1) % O.size()], randf()).lerp(O[randi() % O.size()], randf() * 0.5), 60.0 + 90.0 * float(q["k"]), 2, 0.4)
 	for q in F.tolls:
 		var s: float = q["t"] / float(F.STROKE["later"])
 		var n := _slabs(q["from"], q["to"])
@@ -945,8 +941,7 @@ func _draw() -> void:
 				var at: Vector2 = q["to"] + Vector2.from_angle(an) * 0.95
 				_stone(self, px(at, 2.0 + 5.0 * s * absf(sin(q["t"] * 38.0 + i * 2.0))), 13.0 + 5.0 * h(i, 9), (h(i, 4) - 0.5) * 9.0 * s, 4.0, 2 + i % 2)
 	_draw_rug()
-	for q in F.signs():
-		_sign(q["out"], clampf(q["k"], 0.0, 1.0))
+	_draw_signs()
 	_aimed()
 	# (his bell's shadow, where it will come down)
 	if F.move == "heave" and F.K.has("to") and _bell == null:
@@ -967,30 +962,256 @@ func _draw() -> void:
 			_stone(self, px(q["at"], q["z"]), q["r"], 5.0 * sin(q["w"] + q["t"] * 14.0), 5.0, q["c"])
 
 
-## THE GROUND THAT WILL BE STRUCK (crier_fight.gd `signs`): the wet stones go dark there, just there, and its edge glows as his trumpet does: pink from the first moment, brighter, gold in the last
-## quarter; the rain jumps on it, more and more (`_step_water`).
-const HOT := Color("ff4f8a")
-func _sign(on: PackedVector2Array, k: float) -> void:
-	var pts := PackedVector2Array()
+# --- WHERE HE WILL STRIKE, SAID BY RAIN, WET STONES AND A BELL (crier_fight.gd `signs`: its ground, how far on it is). No line and no shape: what one sees is the square itself. ---
+
+const Room := preload("res://scripts/room_signs.gd")
+const PINK := Color("ff5a92")
+const HOTTEST := Color("ffd25e")
+## (a check wants the square without them)
+var mute := false
+var _room = null
+var _now: Array = []       # the signs of this frame, by what they are: [key, outline, k]
+var _dry := {}             # key -> {"stones": [[Rect2, how near its middle], ...], "at": outline's first corner}
+var _curtain: Array = []
+
+## Its light: pink from early on, gold in the last quarter.
+static func heat(k: float) -> Color:
+	return PINK.lerp(HOTTEST, clampf((k - 0.74) / 0.18, 0.0, 1.0))
+
+
+## The stones a blow will find: those whose middle it has, and here and there one more at its rim (its edge is as the floor is laid).
+func _flags(key: String, on: PackedVector2Array) -> Array:
+	var D: Dictionary = _dry.get(key, {})
+	if not D.is_empty() and (D["at"] as Vector2).distance_to(on[0]) < 0.04 and (D["far"] as Vector2).distance_to(on[on.size() / 2]) < 0.04:
+		return D["stones"]
+	var box := Rect2(on[0], Vector2.ZERO)
 	for p in on:
-		pts.append(Iso.to_screen(p.x, p.y))
-	if Geometry2D.triangulate_polygon(pts).is_empty():
+		box = box.expand(p)
+	var out: Array = []
+	for r: Rect2 in Room.Paving.within("square", box.grow(0.3)):
+		var c := r.get_center()
+		if m.mgr.map != null and not m.mgr.map.walkable(floori(c.x), floori(c.y)):
+			continue
+		var n := 0
+		for q in [c, r.position + r.size * Vector2(0.2, 0.25), r.position + r.size * Vector2(0.8, 0.25), r.position + r.size * Vector2(0.2, 0.75), r.position + r.size * Vector2(0.8, 0.75)]:
+			n += 1 if Geometry2D.is_point_in_polygon(q, on) else 0
+		if n >= 3 or n >= 1 and Room.Paving.h2(int(c.x * 10.0), int(c.y * 10.0), 3) < 0.62:
+			out.append(r)
+	_dry[key] = {"stones": out, "at": on[0], "far": on[on.size() / 2]}
+	return out
+
+
+func _step_signs(dt: float) -> void:
+	_now = []
+	if mute or not is_instance_valid(m) or m.dead:
 		return
-	draw_colored_polygon(pts, Color(0.05, 0.02, 0.14, 0.2 + 0.32 * smoothstep(0.0, 0.7, k)))
+	if _room == null:
+		_room = Room.of(m.mgr.perils, "square")
+		if _room != null:
+			_room._lay()
+	for q in F.signs():
+		var key: String = q["key"]
+		var k := clampf(float(q["k"]), 0.0, 1.0)
+		var on: PackedVector2Array = q["out"]
+		_now.append([key, on, k])
+		match key:
+			"toll", "toll on":
+				# (the stones swell like the lid of a pot and rattle, quicker and quicker, light in their joints; the water runs off them on every side)
+				var c := Vector2.ZERO
+				for p in on:
+					c += p / on.size()
+				var r: float = F.STROKE["r"]
+				if _room != null and k > 0.12:
+					_room.stones(key, {"kind": Room.DISC, "at": c, "size": [r], "from": c, "run": [0.0, r * 2.4]}, 0.2 + 0.8 * k, {"sink": -4.0 - 7.0 * k * k, "hop": 1.5 + 7.0 * k, "tilt": 2.0 + 5.0 * k, "open": 0.03 + 0.045 * k, "beat": 16.0, "warm": 1.0, "dust": 8.0})
+				if randf() < dt * (14.0 + 60.0 * k):
+					var w := Vector2.from_angle(randf() * TAU)
+					_beads.append([c + w * r * randf_range(0.5, 1.05), 3.0, randf_range(20.0, 60.0 + 60.0 * k), w * randf_range(1.0, 3.2), 0.0, heat(k) if randf() < k * 0.8 else Color(0.86, 0.92, 1.0)])
+			"club":
+				if randf() < dt * 60.0 * k:
+					var c := on[randi() % on.size()].lerp(on[randi() % on.size()], randf() * 0.6)
+					_beads.append([c, 3.0, randf_range(20.0, 70.0), (c - m.world).normalized() * randf_range(1.0, 3.5), 0.0, heat(k) if randf() < k * 0.7 else Color(0.86, 0.92, 1.0)])
+			"bell":
+				# (no rain falls there; round it what runs off the bell's lip comes down)
+				var c := Vector2.ZERO
+				for p in on:
+					c += p / on.size()
+				for i in int(dt * (70.0 + 190.0 * k) + randf()):
+					_curtain.append([c + Vector2.from_angle(randf() * TAU) * (float(F.BELL["in"]) + 0.1 + 0.32 * randf() * randf()), randf_range(90.0, 150.0), 0.0, k, randf() < 0.25 + 0.7 * k])
+			"carpet":
+				if _room != null and F.move != "stride":
+					var f: Vector2 = F.K["f"]
+					var long: float = (on[0] - m.world).dot(f)
+					_room.stones(key, {"kind": Room.BOX, "at": m.world, "way": f, "size": [0.2, long, float(F.CARPET["reach"]) + 0.2], "from": m.world, "run": [0.0, long]}, k, {"sink": 0.5, "hop": 2.0 * k, "tilt": 1.5 * k, "open": 0.035 + 0.02 * k, "beat": 12.0, "warm": 1.0, "dust": 6.0})
+				# (before the roll a bow wave of what stood on the stones)
+				if F.K.has("end") and F.move == "kick":
+					var gone: float = 1.0 + (F.t - float(F.CARPET["kick"])) * float(F.CARPET["roll"])
+					var f: Vector2 = F.K["f"]
+					for i in 5:
+						_beads.append([(F.K["from"] as Vector2) + f * (gone + 0.5) + f.orthogonal() * randf_range(-1.2, 1.2), 3.0, randf_range(50.0, 130.0), f * randf_range(3.0, 8.0) + f.orthogonal() * randf_range(-1.5, 1.5), 0.0, HOTTEST if randf() < 0.3 else Color(0.86, 0.92, 1.0)])
+	for key in _dry.keys():
+		if not _now.any(func(q): return q[0] == key):
+			_dry.erase(key)
+	for q in _curtain:
+		q[2] = float(q[2]) + dt * 560.0
+		q[1] = float(q[1]) - float(q[2]) * dt
+		if q[1] <= 0.0:
+			_crowns.append([px(q[0]), 0.0, 0.62])
+	_curtain = _curtain.filter(func(q): return q[1] > 0.0)
+
+
+## On the floor: what the rain does there, stone by stone.
+func _draw_signs() -> void:
+	for q in _now:
+		var key: String = q[0]
+		var on: PackedVector2Array = q[1]
+		var k: float = q[2]
+		match key:
+			"shout":
+				# (his breath draws the water off them: dry, dark, from him outward)
+				_dry_stones(key, on, minf(1.0, 0.15 + 1.1 * (F.t / float(F.SILENCE["breath"]))), m.world, float(F.SILENCE["long"]), 0.5)
+			"bell":
+				_dry_stones(key, on, 0.35 + 0.65 * k, F.K["to"], 0.01, 0.42)
+			"club":
+				_dry_stones(key, on, k, m.world, float(F.STROKE["reach"]), 0.3)
+				_his_shade(k)
+			"carpet":
+				if F.move != "stride":
+					_joints_run(key, on, k)
+
+
+func _dry_stones(key: String, on: PackedVector2Array, k: float, from: Vector2, far: float, deep: float) -> void:
 	var P := PackedVector2Array()
-	for i in pts.size():
-		var a := pts[i]
-		var b := pts[(i + 1) % pts.size()]
-		var n := maxi(1, int(a.distance_to(b) / 10.0))
-		for j in n:
-			# (as an edge of wet is: no ruler's line)
-			P.append(a.lerp(b, float(j) / n) + Vector2(h(P.size(), 51) - 0.5, h(P.size(), 53) - 0.5) * 3.0)
-	P.append(P[0])
-	var show := 0.35 + 0.65 * smoothstep(0.05, 0.55, k)
-	var w := 2.0 + 2.0 * smoothstep(0.2, 0.75, k)
-	var rim := Color(HOT.lerp(GOLD[3], clampf((k - 0.75) / 0.2, 0.0, 1.0)), show)
-	draw_polyline(P, Color(rim, 0.22 * show), w + 6.0)
-	draw_polyline(P, rim, w)
+	var C := PackedColorArray()
+	var I := PackedInt32Array()
+	for r: Rect2 in _flags(key, on):
+		var c := r.get_center()
+		var g := clampf(k * 1.7 - 0.6 * minf(1.0, c.distance_to(from) / maxf(far, 0.01)) - 0.25 * h(int(c.x * 9.0), int(c.y * 9.0)), 0.0, 1.0)
+		if g <= 0.0:
+			continue
+		var n := P.size()
+		var R := r.grow(-0.02)
+		P.append_array(PackedVector2Array([px(R.position), px(Vector2(R.end.x, R.position.y)), px(R.end), px(Vector2(R.position.x, R.end.y))]))
+		var col := Color(0.07, 0.06, 0.15, deep * g * (0.72 + 0.5 * h(int(c.y * 11.0), int(c.x * 7.0))))
+		C.append_array(PackedColorArray([col, col, col, col]))
+		I.append_array(PackedInt32Array([n, n + 1, n + 2, n, n + 2, n + 3]))
+	if not I.is_empty():
+		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), I, P, C)
+
+
+## THE CLUB: his own shade, the bell high in its hand, falls over the stones before him and comes round with his arm.
+func _his_shade(k: float) -> void:
+	var f: Vector2 = m.face
+	var arc := deg_to_rad(float(F.STROKE["arc"]))
+	var swing := lerpf(-arc * 0.95, arc * 0.35, k * k * (3.0 - 2.0 * k))
+	var far: float = float(F.STROKE["reach"])
+	var col := Color(0.04, 0.03, 0.12, 0.2 + 0.36 * minf(1.0, k * 1.6))
+	var grow := 0.55 + 0.45 * minf(1.0, k * 1.8)
+	# (hat, shoulders, belly; the arm; the bell)
+	var u := f.rotated(swing * 0.35)
+	var l := u.orthogonal()
+	var body := []
+	for q in [[0.0, -0.45], [0.35, -0.62], [0.9, -0.66], [1.15, -0.4], [1.2, -0.2], [1.32, -0.52], [1.46, -0.3], [1.62, 0.0], [1.46, 0.3], [1.32, 0.52], [1.2, 0.2], [1.15, 0.4], [0.9, 0.66], [0.35, 0.62], [0.0, 0.45]]:
+		body.append(px(m.world + (u * float(q[0]) + l * float(q[1])) * grow))
+	_quad(self, body, col)
+	var a := f.rotated(swing)
+	var b := a.orthogonal()
+	var bell := []
+	for q in [[0.9, -0.13], [1.55, -0.12], [1.62, -0.26], [2.0, -0.34], [2.36, -0.62], [2.46, -0.5], [2.5, 0.0], [2.46, 0.5], [2.36, 0.62], [2.0, 0.34], [1.62, 0.26], [1.55, 0.12], [0.9, 0.13]]:
+		bell.append(px(m.world + (a * float(q[0]) * far / 2.5 + b * float(q[1])) * lerpf(0.75, 1.0, grow)))
+	_quad(self, bell, col)
+	# (the edge of it catches the glow of his trumpet)
+	var E := PackedVector2Array(bell.slice(3, 10))
+	for i in E.size() - 1:
+		if h(i, int(t * 9.0)) < 0.35 + 0.6 * k:
+			draw_line(E[i], E[i + 1].lerp(E[i], 0.25), Color(heat(k), 0.25 + 0.75 * k), 2.0)
+
+
+## THE CARPET'S LANE: the water in the joints begins to run, ahead of the roll, the whole length of it, glittering.
+func _joints_run(key: String, on: PackedVector2Array, k: float) -> void:
+	var f: Vector2 = F.K["f"]
+	var x := absf(f.x) > 0.5
+	var P := PackedVector2Array()
+	var C := PackedColorArray()
+	var W := PackedVector2Array()
+	var WC := PackedColorArray()
+	for r: Rect2 in _flags(key, on):
+		var c := r.get_center()
+		var s: float = (c - m.world).dot(f)
+		var there := clampf(k * 3.2 - s / 11.0 * 1.4, 0.0, 1.0)
+		if there <= 0.0:
+			continue
+		# (two of its sides: what runs, runs with the lane; across it, it only stands and winks)
+		var a := r.position
+		var b := Vector2(r.end.x, r.position.y)
+		var d := Vector2(r.position.x, r.end.y)
+		for e in [[a, b, x], [a, d, not x]]:
+			var p0: Vector2 = e[0]
+			var p1: Vector2 = e[1]
+			if (p1 - p0).dot(f) < 0.0:
+				p0 = e[1]
+				p1 = e[0]
+			var n := h(int(c.x * 13.0) + (1 if e[2] else 0), int(c.y * 17.0))
+			WC.append(Color(0.72, 0.84, 1.0, 0.34 * there))
+			W.append(px(p0))
+			W.append(px(p1))
+			if e[2]:
+				var at := fposmod(t * (2.4 + 2.2 * k) - s * 0.45 + n * 0.8, 1.0)
+				var u0 := clampf(at * 1.5 - 0.45, 0.0, 1.0)
+				var u1 := clampf(at * 1.5, 0.0, 1.0)
+				if u1 > u0:
+					P.append(px(p0.lerp(p1, u0)))
+					P.append(px(p0.lerp(p1, u1)))
+					C.append(Color(Color(0.9, 0.96, 1.0).lerp(heat(k), smoothstep(0.1, 0.45, k)), 0.95 * there))
+			elif fposmod(n * 7.0 + t * 3.0, 1.0) < 0.22 + 0.3 * k:
+				P.append(px(p0.lerp(p1, 0.2)))
+				P.append(px(p0.lerp(p1, 0.75)))
+				C.append(Color(heat(k), 0.8 * there))
+	if W.size() > 1:
+		draw_multiline_colors(W, WC, 1.5)
+	if P.size() > 1:
+		draw_multiline_colors(P, C, 2.5)
+
+
+## In the air: what his breath draws in; the curtain round the bell.
+func _draw_sign_air() -> void:
+	for q in _now:
+		if q[0] != "shout" or F.t >= float(F.SILENCE["breath"]):
+			continue
+		# (rain, spray and scraps in the wedge fly to the trumpet, from the stones up)
+		var L: Array = F.At.RIM["shout"]
+		var r: Vector3 = L[mini(L.size() - 1, int(F.t * 20.0))]
+		var rim := px(A1.beside(m.world, m.face, 1, r.x, r.y), r.z)
+		var u: float = F.t / float(F.SILENCE["breath"])
+		var way: Vector2 = F.out_way(m)
+		var half := deg_to_rad(float(F.SILENCE["half"]))
+		var P := [PackedVector2Array(), PackedVector2Array()]
+		for i in 230:
+			if h(i, 91) > 0.25 + 1.1 * u:
+				continue
+			var run := fposmod(t * (0.55 + 0.6 * h(i, 92)) + h(i, 93), 1.0)
+			var turn := floorf(t * (0.55 + 0.6 * h(i, 92)) + h(i, 93))
+			var d0 := 1.0 + (float(F.SILENCE["long"]) - 1.0) * sqrt(h(i + int(turn) * 7, 94))
+			var p: Vector2 = m.world + way.rotated(half * (2.0 * h(i + int(turn) * 5, 95) - 1.0)) * d0
+			if m.mgr.map != null and not m.mgr.map.walkable(floori(p.x), floori(p.y)):
+				continue
+			var a := px(p, 2.0 + 10.0 * h(i, 96))
+			var e := run * run
+			var at := a.lerp(rim, e)
+			var on := a.lerp(rim, minf(1.0, e + 0.025 + 0.06 * e))
+			P[1 if h(i, 97) < 0.15 + 0.7 * u else 0].append_array(PackedVector2Array([at, on + (on - at).normalized() * 5.0]))
+		if P[0].size() > 1:
+			_air.draw_multiline(P[0], Color(0.8, 0.88, 1.0, 0.85), 2.0)
+		if P[1].size() > 1:
+			_air.draw_multiline(P[1], Color(PINK, 0.95), 2.0)
+	if not _curtain.is_empty():
+		var P := PackedVector2Array()
+		var C := PackedColorArray()
+		for q in _curtain:
+			var a := px(q[0], q[1])
+			P.append(a)
+			P.append(a - Vector2(0, 7.0 + float(q[2]) * 0.05))
+			C.append(Color(heat(q[3]), 0.95) if q[4] else Color(0.8, 0.88, 1.0, 0.85))
+		_air.draw_multiline_colors(P, C, 2.0)
 
 
 ## The gold ring of whoever is aimed at, under him, as broad as he stands.
@@ -1279,6 +1500,7 @@ func _draw_air() -> void:
 	_draw_leaves()
 	_draw_drops()
 	_draw_water()
+	_draw_sign_air()
 	if RAINS:
 		_draw_rain(V)
 	for b in _birds:
@@ -1364,9 +1586,14 @@ func _draw_drops() -> void:
 		var C := PackedColorArray()
 		var I := PackedInt32Array()
 		var one := PackedColorArray()
+		var kk := 0.0
+		for q in _now:
+			if q[0] == "shout":
+				kk = q[2]
+		var hot := smoothstep(0.42, 0.72, kk)
 		for k in 3:
 			for i in 4:
-				one.append(DROP_C[k])
+				one.append((DROP_C[k] as Color).lerp([Color("7a1f4c"), PINK, Color("ffd0dc")][k], hot * 0.85).lerp([Color("8a4a1c"), HOTTEST, Color("fff2c0")][k], clampf((kk - 0.78) / 0.12, 0.0, 1.0)))
 		for d in _drops:
 			if not d["hung"]:
 				continue
@@ -1410,12 +1637,14 @@ func _draw_leaves() -> void:
 ## (beads as they jump, short and bright; crowns, five spokes and a broken ring of wet)
 func _draw_water() -> void:
 	var P := PackedVector2Array()
+	var PC := PackedColorArray()
 	for q in _beads:
 		var p := px(q[0], q[1])
 		P.append(p)
 		P.append(p + Vector2(0, clampf(q[2] * 0.035, -7.0, 7.0) + 2.0))
+		PC.append(q[5] if q.size() > 5 else Color(0.86, 0.92, 1.0, 0.95))
 	if P.size() > 1:
-		_air.draw_multiline(P, Color(0.86, 0.92, 1.0, 0.95), 2.0)
+		_air.draw_multiline_colors(P, PC, 2.0)
 	if _crowns.is_empty():
 		return
 	var early := PackedVector2Array()
@@ -1449,6 +1678,10 @@ func _draw_rain(V: Rect2) -> void:
 		var L: Array = F.At.RIM["shout"]
 		var q: Vector3 = L[mini(L.size() - 1, int(F.t * 20.0))]
 		rim = px(A1.beside(m.world, m.face, 1, q.x, q.y), q.z)
+	var dry := PackedVector2Array()
+	for q in _now:
+		if q[0] in ["bell", "club"]:
+			dry = q[1]
 	var still: bool = not _end.is_empty() and m._dead_for > 0.1 and m._dead_for < 2.0
 	var thin := 1.0 if _end.is_empty() else clampf(1.0 - (m._dead_for - 2.0) / 4.0, 0.0, 1.0)
 	for i in _rain.size():
@@ -1465,6 +1698,8 @@ func _draw_rain(V: Rect2) -> void:
 		p.x -= (q.y - 0.5) * 90.0
 		var foot := p + Vector2(-q.z * 0.2, q.z)
 		if not _sil.is_empty() and not _sil.has("off") and hung(Iso.to_world(foot + Vector2(0, lift(m.world)))):
+			continue
+		if not dry.is_empty() and Geometry2D.is_point_in_polygon(Iso.to_world(foot + Vector2(0, lift(m.world))), dry):
 			continue
 		var to := Vector2(-5.0, 26.0) * (0.7 + 0.6 * h(i, 4))
 		if breath > 0.0:

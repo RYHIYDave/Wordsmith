@@ -52,10 +52,11 @@ export function great(b: Solid7, top: V3, dn: V3, fw: V3, o: Tell = {}): { mouth
   return { mouth: at3(top, dn, H), hole, mid: at3(top, dn, H * 0.55) };
 }
 /** Slung on his back: an oak yoke behind his neck, two broad straps over his shoulders to his chain of office. */
-export function slung(b: Solid7, fr: CnFrame, o: Tell & { swing?: number } = {}): Record<string, V3> {
+export function slung(b: Solid7, fr: CnFrame, o: Tell & { swing?: number; breaks?: number } = {}): Record<string, V3> {
   const s = fr.s, [cf, cl, cu] = s.chest, wood = b.stuff({ ramp: ramp7('#180c1e', '#2e1826', '#4c2a30', '#70443c', '#986850', '#c89a74', '#f2d8ac'), gain: 1.5, lift: 0.04 }), hide = b.stuff({ ramp: ramp7('#120a1c', '#24142a', '#3c2230', '#5a3638', '#7e5044', '#a87258', '#d8a884'), gain: 1.4, lift: 0.05, bold: 1.4 });
-  const back = -1, yk = at3(s.neck, cf, back * 21, cu, -1), dn = norm(at3(mul(cu, -1), cf, -0.24 + (o.swing ?? 0))), top = at3(yk, dn, 5, cf, -3);
-  b.loft('yoke', wood, along([{ p: at3(yk, cl, -25), x: 3.0, y: 2.8 }, { p: at3(yk, cl, -20), x: 3.8, y: 3.4 }, { p: yk, x: 4.4, y: 4.0 }, { p: at3(yk, cl, 20), x: 3.8, y: 3.4 }, { p: at3(yk, cl, 25), x: 3.0, y: 2.8 }], cu, 8), { cap: [true, true] });
+  // (`breaks`: the yoke gone at its left end: that end sinks, and the bell slides out along it and hangs askew)
+  const back = -1, q0 = o.breaks ?? 0, yk = at3(s.neck, cf, back * 21, cu, -1), dn = norm(at3(mul(cu, -1), cf, -0.24 + (o.swing ?? 0), cl, 0.55 * q0)), top = at3(yk, dn, 5, cf, -3, cl, 19 * q0, cu, -13 * q0), sink = (y: number): V3 => at3(yk, cl, y, cu, -(y + 25) * 0.42 * q0);
+  b.loft('yoke', wood, along([{ p: sink(-25), x: 3.0, y: 2.8 }, { p: sink(-20), x: 3.8, y: 3.4 }, { p: sink(0), x: 4.4, y: 4.0 }, { p: sink(20), x: 3.8, y: 3.4 }, { p: sink(25), x: 3.0, y: 2.8 }], cu, 8), { cap: [true, true] });
   for (const q of [1, -1]) { const sh = at3(s.neck, cl, q * 13.5, cu, 0.5), fr0 = at3(s.ribs, cf, 25, cl, q * 13, cu, 5); b.loft(`strap${q}`, hide, along([{ p: at3(yk, cl, q * 14, cu, 2.5), x: 1.4, y: 3.2 }, { p: at3(sh, cf, -7, cu, 5.5), x: 1.4, y: 3.2 }, { p: at3(sh, cf, 7, cu, 3), x: 1.4, y: 3.2 }, { p: at3(sh, cf, 19, cu, -7), x: 1.4, y: 3.0 }, { p: fr0, x: 1.3, y: 2.8 }], cl, 6), { cap: [true, true] }); }
   const g = great(b, top, dn, mul(cf, -1), o);
   return { gbell: g.mid, ghole: g.hole, gmouth: g.mouth };
@@ -90,6 +91,8 @@ export interface CfMove extends CnMove {
   bent?: (t: number) => readonly [number, V3, number] | null;
   tilt?: (t: number) => number;
   swing?: (t: number) => number;
+  /** (how far the yoke has broken down at its left end) */
+  breaks?: (t: number) => number;
   /** (its layers: which bends it is baked with) */
   layers?: readonly number[];
 }
@@ -210,20 +213,34 @@ const LAID = (a: number): Partial<Pose> => ({ px: 0, pz: 2, pitch: -26, bend: -1
 const onback: CfMove = { long: 1.2, fps: 15, n: 18, loop: true, drift: (t) => t, layers: [], back: yes, brass: no, tilt: (t) => -46 + 9 * Math.sin((t / 1.2) * TAU + 0.6), pose: (t) => ({ ...Rr, ...LAID((t / 1.2) * TAU) }) };
 const getup = make(0.9, 20, [[0.25, { ...LAID(0), pitch: -10, bend: 20, lfx: 30, lfz: 8, lfp: 0, rfx: 30, rfz: 4, rfp: 0 }], [0.5, { ...SQUAT, lp: 0 }], [0.66, { px: 14, pz: -26, pitch: 32, bend: 32, fu: -18, nx: 11, nz: 8, rhx: 28, rhy: -10, rhz: -36, lift: 0, twist: 0 }]], {}, { start: { ...LAID(0) } }, { brass: no, layers: [], tilt: (t) => -46 * (1 - ramp(t, 0.02, 0.42)) });
 
-/** HIS END: the Hush pours out of him; his knees go; the great bell slides from his back (`END.bell`) and rings by itself; he hears his own voice (`END.voice`); he lies down. */
-export const END = { trumpet: 0.45, bell: 1.55, hat: 1.9, voice: 3.0, down: 3.9, long: 5.0 } as const;
-const KNEEL: Partial<Pose> = { px: -4, pz: -27.5, pitch: 0, bend: -4, lfx: -30, lfz: 1.5, lfp: 74, rfx: -30, rfz: 1.5, rfp: 74, gd: 0, roll: 0 };
-const LIES: Partial<Pose> = { px: -14, pz: -39.5, py: 0, yaw: 0, pitch: 82, roll: 0, twist: 0, bend: 6, side: 0, shrug: 0, nx: 8, ny: 0, nz: 8, ft: 62, fu: 6, fr: 0, lhx: 22, lhy: 15, lhz: -9, lo: 1, lu: 0.5, lb: 0.2, rhx: 10, rhy: -20, rhz: -9, ro: 1, ru: 0.5, rb: 0.2, lfx: -62, lfy: 4, lfz: 1.5, lfp: 78, rfx: -60, rfy: -5, rfz: 1.5, rfp: 78, lft: 8, rft: -8, lk: 4, rk: -4, air: -0.7, jaw: 0.35, burn: 0, smoke: 0, gd: 0, red: 0, lift: 0, gale: 0 };
-const VOICE: Partial<Pose> = { ...KNEEL, pitch: -8, bend: -12, fu: 24, nx: 3, nz: 15, lhx: 17, lhy: -15, lhz: -3, rhx: 12, rhy: -4, rhz: -33, lo: 1, lu: -0.3, lb: 0, ro: 1, ru: 0, rb: 0.2, air: 0.15, jaw: 0.6, smoke: 0, burn: 0 };
+/** HIS END: the Hush pours out of him, his hands at his throat; the yoke breaks at its left end, the great bell tips off that side and stands askew (`END.bell`: from then on a thing of its own, `p.tip`);
+ * he slides off it to the other side, on his knees; his hat rolls away over the stones, turns once more and falls over (`END.hat`); he hears his own voice (`END.voice`); he lies down beside the bell, one
+ * sleeve in the mouth of his trumpet. */
+export const END = { trumpet: 0.45, breaks: 1.05, bell: 1.55, hat: 1.7, rolls: 1.7, voice: 3.0, down: 3.9, long: 5.0 } as const;
+const KNEEL: Partial<Pose> = { px: -2, py: -9, pz: -27.5, pitch: 0, bend: -4, lfx: -30, lfz: 1.5, lfp: 74, rfx: -30, rfz: 1.5, rfp: 74, gd: 0, roll: 0 };
+const LIES: Partial<Pose> = { px: -6, pz: -39.5, py: -20, yaw: -24, pitch: 82, roll: 0, twist: 0, bend: 6, side: 0, shrug: 0, nx: 8, ny: 0, nz: 8, ft: 62, fu: 6, fr: 0, lhx: 12, lhy: 17, lhz: -9, lo: 1, lu: 0.5, lb: 0.2, rhx: 36, rhy: -8, rhz: -8, ro: 1, ru: 0.5, rb: 0.2, lfx: -62, lfy: 4, lfz: 1.5, lfp: 78, rfx: -60, rfy: -5, rfz: 1.5, rfp: 78, lft: 8, rft: -8, lk: 4, rk: -4, air: -0.7, jaw: 0.35, burn: 0, smoke: 0, gd: 0 };
+const VOICE: Partial<Pose> = { ...KNEEL, pitch: -6, bend: -10, fu: 22, nx: 3, nz: 15, lhx: 17, lhy: -9, lhz: 0, rhx: 14, rhy: -6, rhz: -30, lo: 1, lu: -0.3, lb: 0, ro: 1, ru: 0, rb: 0.2, air: 0.15, jaw: 0.6, smoke: 0, burn: 0 };
 const die = make(END.long, 12, [
-  [0.12, { px: -9, pz: 2, pitch: -15, bend: -14, twist: 10, fu: 34, fr: -8, nx: 2, lhx: 26, lhy: 14, lhz: 4, air: 0.3, jaw: 1, burn: 1.2, lift: 0.9, gd: 0, ca: -80, ce: 66, smoke: 0.3 }, 'lin'], [0.45, { px: -7, pz: 3, pitch: -12, bend: -22, twist: 0, fu: 60, fr: 0, nx: 1, nz: 14, lhx: 20, lhy: 20, lhz: 6, air: 0.95, lift: 0.5, rhx: 20, rhy: -20, rhz: 6, burn: 0.8 }, 'out'],
-  [1.0, { px: -5, pz: -3, bend: -18, fu: 56, air: 0.2, burn: 0 }], [1.25, { px: -4, pz: -24, pitch: 2, bend: -8, roll: 6, rfx: -30, rfp: 74, rfz: 1.5, fu: 44, air: 0 }, 'in'], [1.5, { ...KNEEL, fu: 34, air: -0.35 }, 'in'], [1.8, { ...KNEEL, pitch: 10, bend: 16, fu: -10, nx: 9, nz: 11, air: -0.75, lhx: 8, lhy: 7, lhz: -30, rhx: 8, rhy: -7, rhz: -30, smoke: 0 }],
-  [2.6, { ...KNEEL, pitch: 8, bend: 12, fu: -4, nx: 8, nz: 12, air: -0.4 }], [END.voice, VOICE], [3.35, { ...VOICE, jaw: 0.95, air: 0.3, fu: 28 }], [3.7, { ...VOICE, jaw: 0.4, air: -0.1, fu: 18 }], [END.down, { ...VOICE, jaw: 0.3, fu: 6, bend: 4 }], [4.5, { ...LIES, pz: -36 }, 'in'], [4.62, { ...LIES, pz: -37.6 }, 'out'], [4.75, LIES, 'in'],
+  [0.12, { px: -9, pz: 2, pitch: -15, bend: -14, twist: 10, fu: 34, fr: -8, nx: 2, lhx: 22, lhy: 6, lhz: 4, air: 0.3, jaw: 1, burn: 1.2, lift: 0.9, gd: 0, ca: -80, ce: 66, smoke: 0.3 }, 'lin'],
+  [0.45, { px: -7, pz: 3, pitch: -12, bend: -22, twist: 0, fu: 60, fr: 0, nx: 1, nz: 14, lhx: 17, lhy: 3, lhz: 7, air: 0.95, lift: 0.5, rhx: 18, rhy: -5, rhz: 2, burn: 0.8 }, 'out'],
+  [1.0, { px: -5, pz: -3, bend: -18, fu: 56, air: 0.2, burn: 0, lhx: 16, lhy: 2, lhz: 5, rhx: 17, rhy: -5, rhz: 0 }], [END.breaks + 0.1, { px: -5, py: 5, pz: -8, pitch: -4, bend: -10, side: 9, roll: 9, fu: 44 }, 'in'],
+  [1.3, { px: -4, py: 3, pz: -24, pitch: 2, bend: -4, side: 8, roll: 8, rfx: -30, rfp: 74, rfz: 1.5, fu: 40, air: 0 }, 'in'], [END.bell, { ...KNEEL, py: -4, side: -4, roll: -5, fu: 30, air: -0.35, lhx: 14, lhy: 9, lhz: -12 }, 'in'],
+  [1.85, { ...KNEEL, pitch: 10, bend: 16, side: -6, roll: -3, fu: -10, nx: 9, nz: 11, air: -0.75, lhx: 12, lhy: 5, lhz: -28, rhx: 14, rhy: -10, rhz: -30, smoke: 0 }],
+  [2.6, { ...KNEEL, pitch: 8, bend: 12, side: 0, fu: -4, nx: 8, nz: 12, air: -0.4 }], [END.voice, VOICE], [3.35, { ...VOICE, jaw: 0.95, air: 0.3, fu: 28 }], [3.7, { ...VOICE, jaw: 0.4, air: -0.1, fu: 18 }], [END.down, { ...VOICE, jaw: 0.3, fu: 6, bend: 4 }],
+  [4.5, { ...LIES, pz: -36 }, 'in'], [4.62, { ...LIES, pz: -37.6 }, 'out'], [4.75, LIES, 'in'],
 ], {}, { end: LIES }, {
-  layers: [0, 1, 2], brass: (t) => t < END.trumpet, back: (t) => t < END.bell,
+  layers: [0, 1, 2], brass: (t) => t < END.trumpet, back: (t) => t < END.bell, breaks: (t) => sm((t - END.breaks) / 0.3),
   say: (t, g) => {
     const o: Partial<Extra> = { hot: clamp(1 - (t - 0.5) / 0.9) };
-    if (t >= END.hat - 1e-6) { const k = clamp((t - END.hat) / 0.45), u = g.head.r, c0 = add(g.head.c, mul(u[2], 6)), c1: V3 = [36, -18, 3]; o.hat = { c: [mixn(c0[0], c1[0], k), mixn(c0[1], c1[1], k), mixn(c0[2], c1[2], k * k) + 6 * Math.sin(k * Math.PI)], up: norm(lerp3(u[2], [0.1, 0.1, 1], k)), fwd: [1, 0.4, 0] }; }
+    if (t >= END.hat - 1e-6) {
+      // (off his head to the stones; on its brim away from him and round in a bow; it leans, turns once more on the spot and falls over)
+      const u = g.head.r, c0 = add(g.head.c, mul(u[2], 6)), k = clamp((t - END.hat) / 0.32), R = 13, w = clamp((t - END.hat - 0.32) / 1.25), e = 1 - (1 - w) ** 1.7, a = -1.15 + 2.5 * e, on: V3 = [50 + 32 * Math.sin(a), -16 + 32 * Math.cos(a), R], from: V3 = [50 + 32 * Math.sin(-1.15), -16 + 32 * Math.cos(-1.15), R];
+      const go: V3 = norm([Math.cos(a), -Math.sin(a), 0]), side: V3 = [go[1], -go[0], 0], spin = -(e * 75) / R, f = clamp((t - END.hat - 1.57) / 0.62), lean = 0.12 * Math.sin(w * 9) + 1.42 * f ** 2.2, tw = f * 5.2;
+      const ax: V3 = norm([side[0] * Math.cos(tw) - side[1] * Math.sin(tw), side[0] * Math.sin(tw) + side[1] * Math.cos(tw), 0]), up: V3 = norm(add(mul(ax, Math.cos(lean)), [0, 0, Math.sin(lean)])), e1 = sq([0, 0, 1], up), e2 = cross(up, e1);
+      const fwd = add(mul(e1, Math.cos(spin)), mul(e2, Math.sin(spin)));
+      if (k < 1) o.hat = { c: [mixn(c0[0], from[0], k), mixn(c0[1], from[1], k), mixn(c0[2], from[2], k * k) + 8 * Math.sin(k * Math.PI)], up: norm(lerp3(u[2], up, k)), fwd: norm(lerp3([1, 0.2, 0], fwd, k)) };
+      else o.hat = { c: [on[0], on[1], mixn(R, 3, clamp(lean / 1.42) ** 2)], up, fwd };
+    }
     return o;
   },
 });

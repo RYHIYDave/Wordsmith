@@ -26,8 +26,10 @@ const ROWS := 6
 const ALL := 7
 const WALL := 8
 const WITHIN := 9
-## THE GROUND THAT WILL BE STRUCK (`_sign`): under the hopping sand it goes dark, just that place, and glows along its edge as his pipes do: pink from the first moment, brighter, gold in the last
-## quarter. Its shape is the blow's own, to the numbers it is reckoned with: whoever stands outside is safe. Behind a fallen stone, toward a voice that is gone, on a ridge: open ground.
+## HIS SIGN IS SOUND IN SAND (`_sign`): the gorge's floor is a drum's skin with sand on it, and where the blow will fall THE SAND JUMPS: single grains first, then the whole skin of it in quick little
+## fountains, knee-high, thickest in the middle, ragged at the edge; the bare darker rock shows between. The grains catch pink as they rise, gold in the last quarter. No line, no patch. Its ground is the
+## blow's own, to the numbers it is reckoned with (`within`). The bell: rings of it close in, and the bell's shade grows. The shout: low ripples race ahead of it to the wall. The song: all between the
+## ridges boils, they lie still. A singer: the ridge before it trembles and crumbles away down its lane. All at once: everything, but the path of a voice that is gone, and the lee of a fallen stone.
 const SIGN := 10
 const DARK := 0.86
 
@@ -121,6 +123,44 @@ float within(vec2 w) {
 	for (int q = 0; q < 6; q++) { if (lee[q].w > 0.5) { float o = off(g, lee[q].x); if (o < 1.5) { e = min(e, -min(lee[q].z - sin(o) * r, min(r * cos(o) - lee[q].y, lee[q].y + 2.6 - r))); } } }
 	return e;
 }
+// (how much of a kept path is here: toward a voice that is gone, or behind a stone)
+float paths(vec2 w) {
+	vec2 d = w - c;
+	float r = length(d), g = atan(d.y, d.x), e = 0.0;
+	if (r < 0.9 || r > a.y) { return 0.0; }
+	for (int q = 0; q < 4; q++) { if (gaps[q] > -8.0) { e = max(e, clamp((gap - off(g, gaps[q])) * r * 2.5, 0.0, 1.0)); } }
+	return e * clamp((a.y - r) * 0.5, 0.0, 1.0);
+}
+// how much the sand jumps at a dot of the picture, 0 to 1
+// (the bell is there in half a second: under it the sand is up at once)
+float full() { return shape == 0 ? pow(clamp(heat, 0.0, 1.0), 0.45) : heat; }
+float leaps_at(vec2 p) {
+	vec2 w = tile(p), d = w - c;
+	if (floor_at(w) < 0.3) { return 0.0; }
+	float e = within(w), torn = 0.55 * (n2(p / vec2(11.0, 6.0)) - 0.5) + 0.25 * (n2(p / vec2(4.0, 3.0) + 9.0) - 0.5);
+	float wider = shape == 1 || shape == 2 ? 0.2 : 0.0, j = smoothstep(-0.16 - wider, 0.34 - wider, e + torn);
+	float s = dot(d, way);
+	if (shape == 0) {
+		// (rings of it come in from outside, as a drum's skin hums under a bell, and are thickest under it)
+		float r = length(d) / a.x, ring = pow(0.5 + 0.5 * cos(6.28318 * (r * 1.7 + t * 2.0)), 2.0);
+		return max(j * (0.75 + 0.25 * ring), ring * 0.5 * smoothstep(1.9, 1.2, r + torn * 0.5) * smoothstep(1.0, 0.45, heat) * smoothstep(0.0, 0.2, heat));
+	}
+	if (j <= 0.0) { return 0.0; }
+	j *= 0.72 + 0.28 * clamp(e, 0.0, 1.0);
+	// (it runs ahead of the blow, from him to where it ends)
+	if (shape == 1 || shape == 2) { return j * smoothstep(0.0, 1.1, a.y * smoothstep(0.0, 0.28, heat) + 1.0 - s + 0.8 * torn); }
+	return j * (0.7 + 0.3 * n2(w * 1.3 + t * 0.6));
+}
+float skin(vec2 p, float j) {
+	if (j <= 0.0) { return 0.0; }
+	float low = (shape == 0 ? 7.5 : 5.5) * (0.3 + 0.7 * full()) * j * jumps(p);
+	vec2 d = tile(p) - c;
+	float s = dot(d, way), q = dot(d, vec2(-way.y, way.x));
+	if (shape == 2) { return 0.4 * low + 5.0 * j * clamp(1.0 - abs(fract(s * 1.15 - t * 2.4 + 0.10 * q * q + 0.35 * n2(p / vec2(19.0, 10.0))) - 0.5) / 0.2, 0.0, 1.0) * step(0.22, n2(p / vec2(15.0, 7.0) + 50.0)); }
+	// (the ridge before the singer: it shakes, and is less and less)
+	if (shape == 1) { return 0.7 * low + 11.0 * (1.0 - 0.65 * heat) * clamp(1.0 - abs(s - 1.0 - 0.05 * sin(t * 60.0 + q * 5.0)) / (0.3 + 0.3 * heat), 0.0, 1.0) * clamp((a.x - abs(q)) * 3.0, 0.0, 1.0) * (0.6 + 0.6 * n2(p / vec2(8.0, 5.0))); }
+	return low;
+}
 void vertex() { px = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
 void fragment() {
 	vec2 p = floor(px) + 0.5;
@@ -142,15 +182,57 @@ void fragment() {
 		COLOR = vec4(0.13, 0.04, 0.16, deep * 0.4);
 	} else if (on < 0.05 || k <= 0.0) { discard; }
 	else if (mode == 10) {
-		vec2 b = floor(p / 2.0) * 2.0 + 1.0;
-		float e = within(tile(b)) + 0.07 * (n2(b / vec2(7.0, 4.0)) - 0.5);
-		if (e < 0.0) { discard; }
-		// (a rim as thick as it is hot, then a glow that sinks into the dark in two steps)
-		float w = 0.09 + 0.07 * smoothstep(0.2, 0.75, heat), show = 0.4 + 0.6 * smoothstep(0.05, 0.55, heat), last = clamp((heat - 0.75) * 4.0, 0.0, 1.0);
-		vec3 pink = mix(vec3(1.0, 0.31, 0.54), vec3(1.0, 0.52, 0.68), dusk), gold = vec3(1.0, 0.85, 0.52);
-		if (e < w) { COLOR = vec4(mix(pink, gold, last), show * on * k); }
-		else if (e < w * 2.2) { COLOR = vec4(mix(vec3(0.70, 0.13, 0.34), pink, last * 0.6), 0.75 * show * on * k); }
-		else { COLOR = vec4(0.17, 0.04, 0.15, (0.16 + 0.32 * smoothstep(0.0, 0.7, heat)) * on * k); }
+		float last = clamp((heat - 0.75) * 5.0, 0.0, 1.0), warm = smoothstep(0.06, 0.5, heat);
+		vec2 wp = tile(p), run = way.x == 0.0 && way.y == 0.0 ? vec2(0.0) : normalize(vec2((way.x - way.y) * 32.0, (way.x + way.y) * 16.0));
+		// (what the shout and the crumbling ridge carry along)
+		vec2 slip = shape == 2 ? run * t * 150.0 : (shape == 1 ? run * t * 90.0 : vec2(0.0));
+		// how it jumps here, and under what stands up to a knee lower down
+		float j0 = leaps_at(p), j1 = leaps_at(p + vec2(0.0, 11.0)), j2 = leaps_at(p + vec2(0.0, 22.0));
+		vec4 seen = vec4(0.0);
+		float grow = 0.35 + 0.65 * full();
+		if (j0 > 0.02) {
+			// the bare rock, where the sand has left it: torn, more and more of it
+			float bare = smoothstep(0.62 - 0.34 * full(), 0.8 - 0.3 * full(), 0.55 * n2(p / vec2(13.0, 7.0)) + 0.45 * n2(p / vec2(5.0, 3.0) + 30.0)) * min(1.0, j0 * 1.4);
+			seen = vec4(0.24, 0.10, 0.17, 0.62 * bare * smoothstep(0.0, 0.35, heat));
+			if (shape == 0) {
+				// (the bell's own shade, its lip and its crown)
+				vec2 d = wp - c;
+				float r = length(d) / a.x, lip = 0.8 * smoothstep(0.0, 0.7, heat) + 0.05 * sin(atan(d.y, d.x) * 3.0 + 1.0) + 0.16 * (n2(p / vec2(9.0, 5.0)) - 0.5);
+				float shade = smoothstep(lip + 0.05, lip - 0.12, r) * 0.66;
+				seen = vec4(mix(seen.rgb, vec3(0.10, 0.04, 0.16), shade), max(seen.a, shade));
+			}
+		} else if (shape == 4) {
+			// (the path that is left: smooth pale sand)
+			float path = paths(wp) * smoothstep(0.05, 0.5, heat);
+			if (path > 0.05) { seen = vec4(sand[5], 0.42 * path * (0.8 + 0.2 * n2(p / vec2(30.0, 14.0)))); }
+		}
+		// the skin of it, hopping in torn heaps
+		float h = skin(p, j0), l = skin(p - vec2(2.0, 0.0), j0), u = skin(p - vec2(0.0, 2.0), j0), v = clamp(h / 1.6, 0.0, 1.0);
+		if (v > 0.12) {
+			int q = int(clamp(floor(4.3 + (h - l) * 0.75 + (h - u) * 0.9 + 0.5 * (h1(p) - 0.5)), 1.0, 6.0));
+			vec3 lit = mix(vec3(1.0, 0.42, 0.62), vec3(1.0, 0.84, 0.45), last);
+			vec3 g = q > 4 ? mix(sand[q], lit, warm * (0.55 + 0.25 * last)) : sand[q];
+			seen = vec4(mix(seen.rgb, g, v), max(seen.a, 0.3 + 0.65 * v));
+		}
+		// and the grains over it, each up and down by itself: the nearer before the farther
+		for (int k_ = 0; k_ < 9; k_++) {
+			vec2 at_ = vec2(p.x, p.y + float(k_) * 3.0) - slip;
+			vec2 cell = floor(at_ / vec2(5.0, 3.0));
+			float r1 = h1(cell), r2 = h1(cell + 17.3), r3 = h1(cell + 41.9), jj = k_ < 4 ? mix(j0, j1, float(k_) / 4.0) : mix(j1, j2, float(k_ - 4) / 4.0);
+			if (r1 > jj * (0.10 + (shape == 0 ? 0.88 : 0.62) * full())) { continue; }
+			float ph = fract(t * (1.7 + 1.5 * r2) + r3), up = (5.0 + (shape == 0 ? 34.0 : 21.0) * grow * r2 * jj) * 4.0 * ph * (1.0 - ph);
+			vec2 g = (cell + vec2(0.3 + 0.4 * r3, 0.5)) * vec2(5.0, 3.0) + slip - vec2(0.0, up);
+			vec2 off_ = abs(p - g);
+			float big = r3 > (shape == 0 ? 0.45 : 0.72) ? (shape == 0 ? 2.05 : 1.6) : 1.05;
+			if (off_.x <= big && off_.y <= big + abs(1.0 - 2.0 * ph) * 0.9) {
+				// (pink as it rises, gold at the last)
+				float hot = warm * smoothstep(0.1, 0.55, up / 20.0 + 0.35 * r2);
+				vec3 lit = mix(vec3(1.0, 0.36, 0.60), vec3(1.0, 0.86, 0.42), last);
+				seen = vec4(mix(sand[r2 > 0.5 ? 6 : 5], lit, hot * (r1 * 9.0 - floor(r1 * 9.0) < 0.75 ? 1.0 : 0.2)), 1.0);
+			}
+		}
+		if (seen.a < 0.03) { discard; }
+		COLOR = vec4(seen.rgb, seen.a * k * min(1.0, on * 1.4));
 	}
 	else if (mode == 5) {
 		vec2 s = vec2(p.x - (c.x - c.y) * 32.0, (p.y - (c.x + c.y) * 16.0) / 0.5);
@@ -428,7 +510,9 @@ func wall_from(o: Vector2, f: Vector2, far: float) -> float:
 
 ## The sand hops at `at`, now: told every frame it does.
 func hops(at: Vector2, r: float, k: float, hot := 0.0) -> void:
-	_sign("hop", 0, at, r + 0.15, Vector4(r + 0.15, 0, 0, 0), hot)
+	_sign("hop", 0, at, 2.0 * r + 0.3, Vector4(r + 0.15, 0, 0, 0), hot)
+	if hot > 0.0:
+		return
 	_ask("hop", HOPS, at, r + 0.2, {"a": Vector4(r + 0.1, 0, 0, 0), "k": k})
 	_jump(k, 26, func(i): return at + Vector2.from_angle(TAU * _h(i, 1.0)) * r * sqrt(_h(i, 2.0)))
 
@@ -436,12 +520,16 @@ func hops(at: Vector2, r: float, k: float, hot := 0.0) -> void:
 func lane(o: Vector2, way: Vector2, half: float, k: float, hot := 0.0) -> void:
 	var far := _runs(o, way, 16.0)
 	_sign("lane", 1, o, far + half, Vector4(half + 0.1, far + 0.3, 0.2, 0), hot, {"way": way})
+	if hot > 0.0:
+		return
 	_ask("lane", LANE, o, far + half, {"way": way, "a": Vector4(half, far, 0, 0), "k": k})
 	_jump(k, 60, func(i): return o + way * (0.6 + (far - 0.6) * _h(i, 1.0)) + way.orthogonal() * half * (2.0 * _h(i, 2.0) - 1.0))
 
 
 func breath(at: Vector2, f: Vector2, half: float, k: float, hot := 0.0) -> void:
 	_sign("cone", 2, at, 10.7, Vector4(half, _reach(at, f), 0.3, float(rules.BROAD) + 0.2), hot, {"way": f})
+	if hot > 0.0:
+		return
 	_ask("cone", CONE, at, 8.4, {"way": f, "a": Vector4(half, 8.0, 0, float(rules.BROAD)), "k": k})
 	_jump(k, 54, func(i):
 		var p := at + f.rotated(half * (2.0 * _h(i, 1.0) - 1.0)) * (0.8 + 7.0 * sqrt(_h(i, 2.0)))
@@ -459,11 +547,15 @@ func _sign(key: String, shape: int, at: Vector2, r: float, a: Vector4, hot: floa
 	var u := {"shape": shape, "a": a, "heat": clampf(hot, 0.0, 1.0), "k": 1.0, "dusk": sun}
 	u.merge(more)
 	marked[key] = [at, u]
+	if mute:
+		return
 	_ask("sign_" + key, SIGN, at, r + 0.3, u)
 
 
 ## (what is marked just now, for a check; and whether `p` lies in it, as the shader reckons it)
 var marked := {}
+## (a check wants the room without them)
+var mute := false
 func in_mark(p: Vector2, q: Array) -> bool:
 	var u: Dictionary = q[1]
 	var a: Vector4 = u["a"]
@@ -637,6 +729,8 @@ func all_hops(o: Vector2, gone: int, k: float) -> void:
 		lee.append(Vector4(d.angle(), d.length(), 0.75, 1.0))
 	while lee.size() < 6:
 		lee.append(Vector4.ZERO)
+	if marked.has("all"):
+		return
 	_ask("all", ALL, o, 10.6, {"a": Vector4(10.5, 0, 0, 0), "k": k, "gaps": gaps, "gap": float(rules.ALL["gap"]), "lee": lee})
 	_jump(k, 90, func(i):
 		var p := o + Vector2.from_angle(TAU * _h(i, 1.0)) * (1.0 + 8.5 * sqrt(_h(i, 2.0)))

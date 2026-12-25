@@ -22,6 +22,8 @@ const POSES := {
 	"shout": [2, Vector2(-1, -0.35), 3.4, 1.0, [0.5, 0.92, 1.06, 1.2, 1.35, 1.5, 1.7, 1.9, 2.3, 3.0]],
 	"point": [1, Vector2(-1, 0.3), 4.0, 0.49, [0.2, 0.5, 0.9, 1.1, 1.3, 1.5, 1.7, 2.0]],
 	"chord": [4, Vector2(-1, 0.3), 4.6, 0.3, [0.6, 1.2, 1.5, 1.9, 2.05, 2.2, 2.4, 2.7, 3.1, 4.2]],
+	"stoll": [0, Vector2(-1, 0.25), 4.6, 1.0, [0.34, 0.5, 0.8]], "ssand": [3, Vector2(-1, 0.5), 4.0, 1.0, [0.85, 1.3, 1.95]], "sshout": [2, Vector2(-1, -0.35), 3.4, 1.0, [0.25, 0.5, 0.86]],
+	"spoint": [1, Vector2(-1, 0.3), 4.0, 0.49, [0.52, 0.7, 0.93]], "schord": [4, Vector2(-1, 0.3), 4.6, 0.3, [0.7, 1.12, 1.8]],
 	"behind": [0, Vector2(0.3, -1), 4.0, 0.45, [0.2, 0.7, 1.4]],
 	"chordall": [4, Vector2(1, 0.3), 4.6, 0.3, [2.2, 2.5]],
 }
@@ -287,7 +289,7 @@ func _poses() -> void:
 			boss.world = home
 			await M.get_tree().process_frame
 			w += M.get_process_delta_time()
-		if name == "chord":
+		if name in ["chord", "schord"]:
 			boss.h2.singers[0].hurt(1e9)
 			await M._wait(0.8)
 		boss.world = home
@@ -301,6 +303,15 @@ func _poses() -> void:
 				await M.get_tree().process_frame
 				t += M.get_process_delta_time()
 			await M._snap("%s/%s_%02d.png" % [dir, name, i])
+			# (`--room=1`: and the room alone, without him and the hero)
+			if M._arg("room") == "1":
+				for it in [boss, h]:
+					RenderingServer.canvas_item_set_visible(it.get_canvas_item(), false)
+				await M._snap("%s/%s_%02d_room.png" % [dir, name, i])
+				if name.begins_with("s"):
+					await _covers(name, i)
+				for it in [boss, h]:
+					RenderingServer.canvas_item_set_visible(it.get_canvas_item(), true)
 		while boss.h2.act != null or boss.h2._next >= 0:
 			h.life = h.max_life
 			await M.get_tree().process_frame
@@ -319,6 +330,32 @@ func _poses() -> void:
 			await M._snap("%s/die_%d.png" % [dir, roundi(T * 10)])
 	print("CANTORFIGHT the hero lies low still: %s" % [not boss.mgr.sfx.mix.is_empty() if is_instance_valid(boss) else "he is gone"])
 	print("CANTORFIGHT POSES done")
+
+
+## How much of what is struck is covered by the sign (tools/sign_covers.py reads it): the room once more without the signs, and the places on the picture that lie in the mark.
+func _covers(name: String, i: int) -> void:
+	var F = Fx.of(boss)
+	var T: Transform2D = M.get_viewport().get_canvas_transform()
+	var pts: Array = []
+	for key in F.marked:
+		if not F._asked.has("sign_" + key) and not (F._quads.has("sign_" + key) and F._quads["sign_" + key].visible):
+			continue
+		for y in range(-70, 71):
+			for x in range(-70, 71):
+				var p: Vector2 = (F.marked[key][0] as Vector2) + Vector2(x, y) * 0.17
+				if F.bare_rock(p) and F.in_mark(p, F.marked[key]):
+					var q: Vector2 = T * Iso.to_screen(p.x, p.y)
+					pts.append([roundi(q.x), roundi(q.y)])
+	F.mute = true
+	await M.get_tree().process_frame
+	await M.get_tree().process_frame
+	for key in F._quads:
+		if str(key).begins_with("sign_"):
+			F._quads[key].visible = false
+	await M._snap("%s/%s_%02d_none.png" % [dir, name, i])
+	F.mute = false
+	var f := FileAccess.open("%s/%s_%02d_in.json" % [dir, name, i], FileAccess.WRITE)
+	f.store_string(JSON.stringify(pts))
 
 
 func _held() -> int:
