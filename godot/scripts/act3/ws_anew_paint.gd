@@ -928,8 +928,10 @@ static func _meld_stand(P, S, p: Dictionary, name: String, t: float, o: Vector2,
 					var rr := 60.0 + 52.0 * _h(i, 6.0)
 					var q := o + Vector2(cos(g) * rr, sin(g) * rr * 0.5)
 					var at := fposmod(ck * (0.5 + 0.3 * _h(i, 7.0)) + _h(i, 8.0), 1.0)
-					S.part("steam", "puff%d" % (i % 5), at, q + Vector2(26.0 * at, 0), q.y, 1.0, a * c01(at * 5.0), false, 0, 14.0)
-				S.smoke(o + Vector2(0, -20), Vector2(120, 50), STEAM, 0.55 * a, o.y - 4.0)
+					S.part("steam", "puff%d" % (i % 4), at, q + Vector2(26.0 * at, 0), q.y, 1.0, a * c01(at * 5.0), false, 0, 14.0)
+				# (a great cloud of it, that hides him)
+				for i in 7:
+					S.smoke(o + Vector2((i - 3.0) * 34.0, -26.0 - 22.0 * (i % 3) + 6.0 * sin(ck * 1.3 + i)), Vector2(96.0 + 20.0 * (i % 2), 62.0), STEAM, 1.0 * a, o.y + 8.0 + (i - 3) * 2.0)
 			for kind in ["fire", "frost"]:
 				var B := WM.scald_beam_at(t, kind)
 				if B.is_empty():
@@ -974,7 +976,7 @@ static func _meld_stand(P, S, p: Dictionary, name: String, t: float, o: Vector2,
 					continue
 				var q := K.at(Vector2(tr["x"], tr["y"]))
 				var up := (minf(1.0, u / 0.16) + 0.0) * c01((dur - 0.2 - t) / 0.7)
-				S.thing("tree%d" % (int(tr["k"]) % 4), n / 2 % 2, q, q.y, 1.0, up, 1.0 + 0.16 * c01(1.0 - absf(u - 0.16) / 0.12))
+				S.thing("tree%d" % (int(tr["k"]) % 4), n / 2 % 2, q, q.y, 1.0, up, 1.4 + 0.16 * c01(1.0 - absf(u - 0.16) / 0.12))
 				S.light(q, 60.0, "poison", 0.5 * up)
 			void_(life)
 		"fumes":
@@ -1040,6 +1042,12 @@ static func _meld_stand(P, S, p: Dictionary, name: String, t: float, o: Vector2,
 			# (one sheet of wind: its far half under the figures, its near half over them)
 			S.patch("gale_frost", o, Vector2(1.0, 0.5) * E * 45.0 / 0.27, Color(0.0, 0, 0, on))
 			S.patch("gale_frost", o, Vector2(1.0, 0.5) * E * 45.0 / 0.27, Color(1.0, 0, 0, on * 0.9), 2)
+			# (torn snow driven round him, thick outside the calm; within it the floor is bare and lit)
+			for i in 34:
+				var g := TAU * _h(i, 11.0) + ck * (1.5 + 0.7 * _h(i, 12.0))
+				var r := E * 45.0 * (1.28 + 2.3 * _h(i, 13.0))
+				var q := o + Vector2(cos(g) * r, sin(g) * r * 0.5)
+				S.smoke(q + Vector2(0, -14.0 - 30.0 * _h(i, 14.0)), Vector2(58.0 + 40.0 * _h(i, 15.0), 13.0 + 12.0 * _h(i, 16.0)), SNOW, 0.8 * on, q.y)
 			for i in 14:
 				var g := TAU * _h(i, 1.0) + ck * (1.6 + _h(i, 2.0))
 				var r := E * 45.0 * (1.35 + 2.0 * _h(i, 3.0))

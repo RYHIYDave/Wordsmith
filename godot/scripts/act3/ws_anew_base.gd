@@ -78,7 +78,7 @@ static func mat(name: String) -> ShaderMaterial:
 				for i in 5:
 					m.set_shader_parameter("c%d" % (i + 1), L[i])
 			"gale_frost", "gale_pink":
-				var L: Array = [Color("#346e74"), Color("#68aaa0"), Color("#b0e2c8"), Color("#f0fff4")] if name == "gale_frost" else PINK.slice(1)
+				var L: Array = [Color("#7fa6c8"), Color("#a9c8e0"), Color("#d6e8f4"), Color("#ffffff")] if name == "gale_frost" else PINK.slice(1)
 				for i in 4:
 					m.set_shader_parameter("c%d" % (i + 1), L[i])
 				m.set_shader_parameter("eye", 0.225 if name == "gale_frost" else 0.05)

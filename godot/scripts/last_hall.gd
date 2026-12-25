@@ -97,7 +97,7 @@ void fragment() {
 	// THE POISON runs down between the stones, in some places over them
 	if (poison > 0.0) {
 		// (few and of every width: where the wall lets it through it wells out under a gallery, runs, forks, thins, stops; the joints fill round it)
-		float gone = step(poison_goes, 0.08 + 0.9 * h(vec2(floor(along / 0.12), floor(z / 0.27))));
+		float gone = step(poison_goes, 0.08 + 0.9 * n2(vec2(along * 1.9, z * 1.3)));
 		float wet = 0.0;
 		for (int i = 0; i < 2; i++) {
 			float w = i == 0 ? 2.3 : 1.3;
@@ -108,12 +108,17 @@ void fragment() {
 			float down = from_z - z;
 			float head = min(long, max(0.0, poison * 1.5 - 0.35 * h(vec2(col, 8.0)) - 0.012 * abs(along - from_sick)) * long);
 			if (down > 0.0 && down < head) {
-				float row = floor(z / 0.27);
-				float mid = (0.3 + 0.4 * h(vec2(col, 6.0))) * w + (h(vec2(col * 7.0, floor(row / 2.0))) - 0.5) * 0.42 + (h(vec2(col * 3.0, row)) - 0.5) * 0.12;
-				float thick = (i == 0 ? 0.17 : 0.09) * (1.0 - 0.6 * down / long) * (0.7 + 0.7 * h(vec2(col, row)));
+				// (it runs smoothly, thins to a neck, and hangs in a round drop)
+				float sway = (n2(vec2(col * 7.0, z * 0.7)) - 0.5) * 0.5;
+				float mid = (0.3 + 0.4 * h(vec2(col, 6.0))) * w + sway;
+				float left = head - down;
+				float round_ = (i == 0 ? 0.24 : 0.16) * (0.8 + 0.4 * h(vec2(col, 9.0)));
+				float thick = (i == 0 ? 0.15 : 0.08) * (1.0 - 0.72 * down / long) * (0.8 + 0.4 * n2(vec2(col, z * 1.4)));
 				float side = mod(along, w) - mid;
-				float fork = side - (h(vec2(col, 7.0)) > 0.5 ? 1.0 : -1.0) * max(0.0, down - long * 0.35) * 0.3 * h(vec2(row, col));
-				if (abs(side) < thick || (down > long * 0.35 && abs(fork) < thick * 0.6)) wet = max(wet, head - down < 0.35 ? 3.0 : side < -thick * 0.3 ? 2.0 : 1.0);
+				float fork = side - (h(vec2(col, 7.0)) > 0.5 ? 1.0 : -1.0) * max(0.0, down - long * 0.35) * 0.22;
+				float drop_ = length(vec2(side, left - round_)) / round_;
+				if (drop_ < 1.0) wet = max(wet, length(vec2(side + round_ * 0.35, left - round_ * 1.3)) < round_ * 0.45 ? 3.0 : side < 0.0 ? 2.0 : 1.0);
+				else if (left > round_ && (abs(side) < thick || (down > long * 0.35 && down < long * 0.8 && abs(fork) < thick * 0.6))) wet = max(wet, side < -thick * 0.2 ? 2.0 : 1.0);
 				else if (abs(side) < thick + 0.9) wet = max(wet, 0.5);
 			}
 		}
@@ -149,6 +154,10 @@ void fragment() {
 const FLOOR := COMMON + """
 uniform float rune = 0.2;
 uniform vec2 pool;
+// (the field of his seal whose word he writes, and his shade's: which of the five, how strongly)
+uniform vec2 field = vec2(-1.0);
+uniform vec2 field_k = vec2(0.0);
+const vec3 WORDS5[5] = vec3[5](vec3(0.96, 0.24, 0.27), vec3(1.0, 0.49, 0.06), vec3(0.62, 0.84, 1.0), vec3(1.0, 0.89, 0.2), vec3(0.56, 0.78, 0.13));
 void fragment() {
 	ivec2 p = ivec2(floor(q));
 	int n = int(texelFetch(TEXTURE, p, 0).r * 255.0 + 0.5) - 1;
@@ -184,6 +193,10 @@ void fragment() {
 	}
 	// THE IRON IN THE FLOOR: quiet; as he fights, his pink in it, never as bright as a warning
 	if (stuff == RUNE) c = mix(c, r < 0.9 ? vec3(0.86, 0.26, 0.50) : vec3(0.70, 0.15, 0.40), rune * (0.86 + 0.14 * sin(t * 2.1 + r * 2.0)));
+	if (r < 2.08 && stuff == SEAL) {
+		float which = floor(mod((atan(f.y, f.x) / 6.2831853 + 1.05) * 5.0 + 0.5, 5.0));
+		for (int i = 0; i < 2; i++) if (abs(which - field[i]) < 0.5) c = mix(c, WORDS5[int(which)] * (0.5 + 0.09 * tone), 0.62 * field_k[i] * (0.9 + 0.1 * sin(t * 13.0 + r * 4.0)));
+	}
 	if (stuff == JOINT && poison > 0.0 && top) {
 		float in_ = 8.2 - poison * 4.6 * (0.6 + 0.6 * n2(f * 1.7));
 		if (r > in_ && poison_goes < 0.1 + 0.85 * n2(f * 5.0)) c = tone > 4.0 ? vec3(0.27, 0.47, 0.24) : vec3(0.18, 0.36, 0.20);
@@ -378,6 +391,26 @@ func _goes(word: String) -> float:
 
 
 ## His moves, read as they strike.
+## THE FIELD OF HIS SEAL whose word he is writing glows while he writes it; at a meld his word's and his shade's.
+const FIELD := {"power": 0, "flame": 1, "fire": 1, "frost": 2, "lightning": 3, "poison": 4}
+func _fields() -> void:
+	var on := Vector2(-1, -1)
+	var k := Vector2.ZERO
+	if _boss != null and is_instance_valid(_boss) and _boss.h2 != null and _boss.h2.act != null:
+		var id: String = str(_boss.h2.acts()[_boss.h2.act["i"]]["id"]).trim_prefix("wsboss:")
+		var at := float(_boss.h2.act["t"])
+		if FIELD.has(id):
+			on.x = FIELD[id]
+			k.x = smoothstep(0.1, 0.4, at) * (1.0 - smoothstep(1.0, 1.6, at))
+		elif id == "meld":
+			var L: Array = _boss.h2.D()["melds"].get(_boss.h2.meld_of(), {"words": []})["words"]
+			if L.size() == 2:
+				on = Vector2(FIELD[str(L[0])], FIELD[str(L[1])])
+				k = Vector2(smoothstep(0.1, 0.4, at), smoothstep(0.4, 0.8, at)) * (1.0 - smoothstep(2.3, 2.9, at))
+	_floor_mat.set_shader_parameter("field", on)
+	_floor_mat.set_shader_parameter("field_k", k)
+
+
 func _listen() -> void:
 	if _boss == null or not is_instance_valid(_boss):
 		_boss = null
@@ -424,6 +457,7 @@ func _process(dt: float) -> void:
 	day = move_toward(day, 0.0 if fights else 1.0, dt / (0.45 if fights else 1.6))
 	rune = move_toward(rune, 0.44 if fights else 0.16, dt / 1.2)
 	var flame := _level("flame")
+	_fields()
 	for m in [_wall_mat, _floor_mat]:
 		m.set_shader_parameter("t", fposmod(_t, 600.0))
 		m.set_shader_parameter("day", day)
