@@ -22,7 +22,7 @@ signal gone_in(pick: Dictionary)
 ##  `tear`: how long the light takes to tear open; at a big boss's stone it waits `dread` first)
 const T := {"away": 0.28, "slow": 0.75, "last": [1.4, 1.64, 1.98], "hang": 2.32, "tip": 2.58, "clunk": 2.68, "tear": 0.4, "dread": 0.5, "stay": 0.75, "in": 0.5}
 const LETS_GO := 0.62       # (how far a stone has come under the blade when its peg lets the blade go: there it claps)
-const STONES := 20
+var STONES := 20           # (as many as the wheel was baked with: its list of places, src/art/portal_anew.ts PLACE_OF)
 
 const LIT := """
 shader_type canvas_item;
@@ -32,7 +32,7 @@ uniform sampler2D lights : filter_nearest;
 uniform float level = 1.0;
 uniform int hue = 0;
 uniform bool turns = false;
-uniform float fire[20];
+uniform float fire[31];
 uniform float line = 1.0;
 uniform float beat = -1.0;
 uniform int rs = 46;
@@ -48,7 +48,7 @@ void fragment() {
 	int n = int(c.r * 255.0 + 0.5), g = int(c.g * 255.0 + 0.5), who = g / 8, s = g - who * 8;
 	if (n == 0) COLOR = vec4(0.0);
 	else if (turns) {
-		float f = who < 20 ? fire[who] : 0.0, q = float(s) * level;
+		float f = who < 31 ? fire[who] : 0.0, q = float(s) * level;
 		int h = hue;
 		// (2 and more: this one burns the enemy's pink, whatever the light is)
 		bool pink = f >= 2.0;
@@ -130,6 +130,11 @@ void fragment() {
 			if (e > 0.045) c = s.rgb;
 			else if (e > 0.0) c = ink(e > 0.02 ? 7 : 8);
 			else if (e > -0.03) c = ink(6);
+		}
+		// (something that moves in the place itself: the eye between the firs)
+		if (shows >= 0 && open > 0.9 && large[4].w > 0.5) {
+			ivec2 q = p - ivec2(lies[4].xy), z = ivec2(large[4].xy);
+			if (q.x >= 0 && q.y >= 0 && q.x < z.x && q.y < z.y) { int k = int(texelFetch(hand, q + ivec2(lies[4].zw), 0).r * 255.0 + 0.5); if (k > 0) c = texelFetch(own, ivec2(k - 1, 1), 0).rgb; }
 		}
 		if (flash > 0.0 && m.r < flash) c = ink(m.r < flash * 0.72 ? 8 : 7);
 		COLOR = vec4(c, 1.0);
@@ -243,7 +248,8 @@ func lay(T, name: String) -> void:
 	_head = _open(HOME + name + ".solid")
 	_shared = _open(HOME + "shared.solid")
 	at = Vector3(_head["at"][0], _head["at"][1], _head["at"][2])
-	fire.resize(STONES)
+	STONES = _head["places"].size()
+	fire.resize(31)
 	for k in _head["places"].size():
 		_order.append(int(_head["places"][k]))
 	var place = T.anew
@@ -435,7 +441,14 @@ func held() -> float:
 
 ## Which of its stones (0 to 19) leads to that floor.
 func stone_of(floor_no: int) -> int:
-	return maxi(0, _order.find((floor_no - 1) % 20 + 1))
+	return maxi(0, _order.find(place_of(floor_no)))
+
+
+## Which place that floor is: its own, or, past the last there is, round again from the first.
+func place_of(floor_no: int) -> int:
+	if _order.has(floor_no) or _shared["places"].any(func(q): return int(q) == floor_no):
+		return floor_no
+	return (floor_no - 1) % int(_order.max()) + 1
 
 
 ## The stone under the blade at `pos`.
@@ -460,7 +473,7 @@ func begin(p: Dictionary) -> void:
 	_rolls = false
 	warped = int(p.get("level", 0)) == 25
 	if warped:
-		_to = _from - 21.0
+		_to = _from - STONES - 1.0
 	_end_great()
 	_clear_spoils()
 	_say("pt_go")
@@ -534,7 +547,7 @@ var warped := false
 func _warped(s: float) -> void:
 	var a: float = WARPS["away"]
 	var b: float = WARPS["jumps"]
-	var fast := 20.4 / (WARPS["all"] - a * 0.5)
+	var fast := (STONES + 0.4) / (WARPS["all"] - a * 0.5)
 	var slow: float = WARPS["creep"]
 	if s < a:
 		pos = _from - fast * s * s / (2.0 * a)
@@ -674,12 +687,12 @@ func _push() -> void:
 
 
 func _black(k: int) -> bool:
-	return _order[k] % 5 == 0
+	return Great.STAYS.has(_order[k])
 
 
 ## The light goes over into the place's own; every fifth: dark, pink and gold, a shape in it, and all the other stones out.
 func _look_of(p: Dictionary) -> void:
-	var f := (int(p["floor"]) - 1) % 20 + 1
+	var f := place_of(int(p["floor"]))
 	big = bool(p.get("big", false))
 	if big:
 		hue = 1
@@ -942,12 +955,15 @@ const WIND := {
 	"threads": {"c": [Color("#c02c44"), Color("#e85860"), Color("#8c1c3c"), Color("#f0c8a8")], "g": 10.0, "n": 1.0},
 	"tears": {"c": [Color("#f0c860"), Color("#fff0b0"), Color("#c08c34"), Color("#a86850")], "g": 40.0, "n": 0.8},
 	"pages": {"c": [Color("#f4f0e4"), Color("#dcd6cc"), Color("#c4bcb8"), Color("#ffffff")], "g": 16.0, "n": 0.4, "lives": 1.4},
+	"mist": {"c": [Color("#a8d4b0"), Color("#d8f0cc"), Color("#5c9890"), Color("#e8c060")], "g": 14.0, "n": 0.9},
+	"leaves": {"c": [Color("#e88a34"), Color("#8cb83c"), Color("#c8d85c"), Color("#c0502c")], "g": 18.0, "n": 1.0},
+	"squall": {"c": [Color("#ffffff"), Color("#cfe0f0"), Color("#a4c4dc"), Color("#e8f4f8")], "g": 26.0, "n": 1.7, "long": 0.055, "fast": 1.5},
 	"embers": {"c": [Color("#fff0b0"), Color("#ff8c7a"), Color("#ff4f8a"), Color("#cc246e")], "g": -20.0, "n": 0.9, "long": 0.04, "fast": 0.7},
 	"blots": {"c": [Color("#101828"), Color("#1b2940"), Color("#05060e"), Color("#40587a")], "s": Vector2(3, 3), "g": 70.0, "n": 0.4, "fast": 0.6},
 	"scales": {"c": [Color("#c4c2c8"), Color("#a6a5b2"), Color("#dcd8d0"), Color("#8e8d9c")], "g": 2.0, "n": 0.24, "lives": 1.5},
 }
 ## Which of them each floor has.
-const WINDS := {1: "dust", 2: "feathers", 3: "sparks", 4: "flames", 5: "threads", 6: "grit", 7: "snow", 8: "sand", 9: "needles", 10: "drops", 11: "rain", 12: "water", 13: "inks", 14: "gauze", 15: "pages", 16: "petals", 17: "scraps", 18: "glass", 19: "gold", 20: "scales"}
+const WINDS := {1: "dust", 2: "feathers", 3: "sparks", 4: "flames", 5: "threads", 6: "grit", 7: "snow", 8: "sand", 9: "mist", 10: "drops", 11: "rain", 12: "water", 13: "inks", 14: "gauze", 15: "pages", 16: "petals", 17: "scraps", 18: "glass", 19: "gold", 20: "scales", 21: "leaves", 22: "squall"}
 
 
 func _r(a: float, b: float) -> float:
@@ -1011,6 +1027,7 @@ func _clunk() -> void:
 ## as large, that come up out of the blue and are swallowed again by the rags of light. And seldom, once in a minute or so, somebody's gloved hand. When it turns, all of it is flung out.
 const ROUNDS := 3.0         # (seconds one takes to turn over)
 const HAND_FPS := 10.0
+const EYE_AT := Vector2(83, 112)
 var _things: Array = []
 var _hand_in := 22.0
 var _hand_at := -1.0
@@ -1086,6 +1103,15 @@ func _drifts(dt: float) -> void:
 			var c: Array = F[int(_hand_at)]
 			lies[4] = Vector4(mid.x + c[4], mid.y + c[5], c[0], c[1])
 			large[4] = Vector4(c[2], c[3], 99.0, 0.0)
+	# (THE HOLLOW WOOD: between the firs one gold eye opens, finds him, and there are only the firs again)
+	if state in ["open", "taking"] and shows >= 0 and int(_shared["places"][shows]) == 9:
+		var s := (t if state == "open" else stays() + t) if not holds else 0.6
+		var wide := smoothstep(0.12, 0.3, s) * (1.0 - smoothstep(0.86, 0.96, s))
+		if wide > 0.02:
+			var n := 0 if wide < 0.3 else 1 if wide < 0.6 else 2 if wide < 0.9 else 3 if s < 0.42 else 4 if Iso.to_screen(hero.world.x, hero.world.y).x < middle().x + 10.0 else 5
+			var c: Array = _shared["hand"]["eye"][n]
+			lies[4] = Vector4(EYE_AT.x + c[4], EYE_AT.y + c[5], c[0], c[1])
+			large[4] = Vector4(c[2], c[3], 99.0, 1.0)
 	_deep.set_shader_parameter("lies", lies)
 	_deep.set_shader_parameter("large", large)
 
@@ -1182,6 +1208,8 @@ func _draw_live() -> void:
 ## THE WIND'S OWN SHAPES, as they turn over: a leaf broad, half on edge, on edge, seen from beneath; a petal so; a small moth, pale grey, its wings open, closing, shut, opening.
 const SHAPES := {
 	"needles": [["...lL", ".lLLm", "lLmm.", "mm..."], ["..lL.", "lLmm.", "m...."], ["...l", ".lm.", "m..."], [".mm..", "mmlm.", ".mlLl", "...l."]],
+	"mist": [["...lL", ".lLLm", "lLmm.", "mm..."], ["..lL.", "lLmm.", "m...."], ["...l", ".lm.", "m..."], [".mm..", "mmlm.", ".mlLl", "...l."]],
+	"leaves": [["...lL.", ".lLLLm", "lLLLm.", ".mLm..", "b....."], ["..lLL.", "bLLLLm", ".mmm.."], ["...lL", ".lLm.", "bm..."], [".mmm..", "mmlLm.", ".mLLLb", "..lL.."]],
 	"petals": [[".lL.", "lLLm", "lLmm", ".mm."], ["lLL.", ".mmm"], ["lLm."], [".mm.", "mmlm", ".lL."]],
 	"scales": [["lLl.k.lLl", "LLmLkLmLL", ".LLLkLLL.", ".mLL.LLm."], [".lL.k.Ll.", ".LmLkLmL.", "..LLkLL..", "..m...m.."], ["...l.l...", "...LkL...", "...mkm...", "....k...."], [".lL.k.Ll.", ".LmLkLmL.", "..LLkLL..", "..m...m.."]],
 	"drops": [[".l.", "lLl", ".l."], [".L.", "LwL", ".L."], [".l.", "lLl", ".l."], [".m."]],
@@ -1204,6 +1232,7 @@ const NEAR := {
 	"scraps": [["lLL.", "LLLm", ".LLm", "..mm"], ["lLLm", ".mm."], ["..mm", ".mLl", "mLl.", "ll.."], ["LLm", "LLm"]],
 	"inks": [[".lL.", "lLLL", "LLLm", ".mm."], ["lLLLL", ".mmm."], ["..mm", ".mLl", "mLL.", ".m.."], ["LLm", "LLm"]],
 	"glass": [["...l", "..lw", ".lLL", "lLLm", "LLm.", "m..."], [".l", "lw", "LL", "Lm", "m."], ["lL....", ".LwLL.", "..LLmm"], ["wl", "Lm"]],
+	"leaves": [["....lLL..", "..lLLLLm.", ".lLLlLLLm", "lLLlLLmm.", ".mLLmm...", "bbm......"], ["...lLLL..", ".lLLLLLm.", "bLlmmmm..", "b........"], ["....lLL", "..lLLm.", ".bmm...", "b......"], [".mmm.....", "mmlLLm...", ".mLLLLLm.", "..mmLLLbb", "....lL..."]],
 	"needles": [["....lLL.", "..lLLLLm", ".lLLlLmm", "lLllLmm.", "bmmmm...", "b......."], ["..lLL..", ".lLLLm.", "bLmmm..", "b......"], ["....lL", "..lmm.", "bmm..."], ["b..mmm..", ".mmmllm.", ".mmlLLm.", "..mLLl..", "...ll..."]],
 	"petals": [["..lLL.", ".lLLLL", "lLLLmm", "lLLmm.", ".mmm.."], [".lLLl.", "lLLLmm", ".mmmm."], ["lLLlm.", ".mmmm."], ["..mm..", ".mmlm.", "mmlLLm", ".mLLl.", "..ll.."]],
 	"scales": [[".lLl.k.k.lLl.", "lLLLl.k.lLLLl", "LLmLLlkLLLmLL", ".LLLLLkLLLLL.", "..mLLLkLLLm..", ".mLLL.k.LLLm.", "..mm.....mm.."], ["...lL.k.Ll...", "..lLLl.lLLl..", "..LmLLkLLmL..", "...LLLkLLL...", "...mLLkLLm...", "....m.k.m...."], [".....k.k.....", "....lL.Ll....", "....LLkLL....", "....mLkLm....", ".....mkm.....", "......k......"], ["...lL.k.Ll...", "..lLLl.lLLl..", "..LmLLkLLmL..", "...LLLkLLL...", "...mLLkLLm...", "....m.k.m...."]],

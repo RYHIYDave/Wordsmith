@@ -51,6 +51,12 @@ func run(M, hero, dir: String) -> void:
 		P.rest()
 		P._bits.clear()
 		await _shot("%s_come_in" % where)
+		# (`--floors=5,25`: and who looks out here; then he is thrown home)
+		if M._arg("floors") != "":
+			await _greats(P, before)
+			P.come_out()
+			for k in 108:
+				await _shot("%s_home_%03d" % [where, k], k % 6 == 0)
 		print("PORTAL DONE")
 		return
 	var part: String = M._arg("part")
@@ -78,7 +84,7 @@ func run(M, hero, dir: String) -> void:
 	if part == "all":
 		# (every place there is, and the great ones: all_<floor>.png)
 		# (`--floors=6,11`: only these)
-		for f in (Array(_m._arg("floors").split(",")).map(func(a): return int(a)) if _m._arg("floors") != "" else range(1, 21)):
+		for f in (Array(_m._arg("floors").split(",")).map(func(a): return int(a)) if _m._arg("floors") != "" else range(1, 23)):
 			await _open_now(P, {"level": f, "floor": f, "name": "", "big": f % 5 == 0, "boss": ""})
 			await _shot("all_%d" % f)
 	if part == "home":
@@ -89,24 +95,7 @@ func run(M, hero, dir: String) -> void:
 			await _shot("home_%03d" % k, k % 3 == 0)
 	if part == "greats":
 		# (WHO LOOKS OUT, one after another, `--floors=5,25`: a picture every `--each` (5) frames: great<floor>_<frame>.png; he walks to the left and to the right before the eye)
-		var each := maxi(1, int(_m._arg("each")))
-		for f in (Array(_m._arg("floors").split(",")).map(func(a): return int(a)) if _m._arg("floors") != "" else [5, 10, 15, 20, 25]):
-			await _put(before, Vector2(0, -1), 0.5)
-			P.rest()
-			P._bits.clear()
-			P.begin({"level": f, "floor": f, "name": "", "big": true, "boss": ""})
-			var n := 0
-			while P.state != "gone":
-				if f == 10 and P.state == "open" and P.t > 2.0:
-					# (as he walks: along the front of it)
-					var w := Vector2(-1.9 * sin((P.t - 2.0) * 1.9), 0.0) + Vector2(P.at.x + 0.7, P.at.y + 2.7)
-					_h.world = w
-					_h._place()
-				await _shot("great%d_%03d" % [f, n], n % each == 0 and (P.state != "turning" or P.t > (1.9 if f < 25 else 0.0)))
-				n += 1
-			print("PORTAL GREAT %d: %d frames" % [f, n])
-			await _m._wait(0.2)
-			_h.visible = true
+		await _greats(P, before)
 	if part == "drift":
 		# (what drifts in it at rest, a picture every tenth frame, and the hand)
 		P.rest()
@@ -202,6 +191,27 @@ func run(M, hero, dir: String) -> void:
 		for k in 75:
 			await _shot("out_%03d" % k, k < 60 or k % 5 == 0)
 	print("PORTAL DONE")
+
+
+func _greats(P, before: Vector2) -> void:
+	var each := maxi(1, int(_m._arg("each")))
+	for f in (Array(_m._arg("floors").split(",")).map(func(a): return int(a)) if _m._arg("floors") != "" else [5, 10, 15, 20, 25]):
+		await _put(before, Vector2(0, -1), 0.5)
+		P.rest()
+		P._bits.clear()
+		P.begin({"level": f, "floor": f, "name": "", "big": true, "boss": ""})
+		var n := 0
+		while P.state != "gone":
+			if f == 10 and P.state == "open" and P.t > 2.0:
+				# (as he walks: along the front of it)
+				var w := Vector2(-1.9 * sin((P.t - 2.0) * 1.9), 0.0) + Vector2(P.at.x + 0.7, P.at.y + 2.7)
+				_h.world = w
+				_h._place()
+			await _shot("great%d_%03d" % [f, n], n % each == 0 and (P.state != "turning" or P.t > (1.9 if f < 25 else 0.0)))
+			n += 1
+		print("PORTAL GREAT %d: %d frames" % [f, n])
+		await _m._wait(0.2)
+		_h.visible = true
 
 
 ## (the stills are the phone's whole picture, the camera where it always is)

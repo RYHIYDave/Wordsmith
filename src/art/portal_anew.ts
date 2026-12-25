@@ -12,11 +12,13 @@ import type { Step } from './town_things';
 
 const { S } = A;
 const mx = Math.max, mn = Math.min, ab = Math.abs, PI2 = Math.PI * 2;
-export const STONES = 20, PITCH = PI2 / STONES, STEPS = 160;
+/** Which place each stone leads to, round the wheel; every fifth place's stone is black. No two black ones face each other, or are a quarter apart.
+ *  THIS LIST IS THE WHEEL: a new level is its number put in here, its sign in SIGNS, its view and its light in tools/portal_shared.ts, its wind in godot/scripts/portal.gd WINDS; then the three towns and
+ *  `shared` baked again. How many stones there are, how broad each is, how far one step turns, all follow from its length (30 at the most: a dot has five bits for whose stone it is). */
+export const PLACE_OF = [9, 5, 1, 13, 10, 7, 16, 3, 12, 18, 2, 15, 8, 11, 6, 20, 19, 4, 14, 17];
+export const STONES = PLACE_OF.length, PITCH = PI2 / STONES, STEPS = STONES * 8;
 /** Its hoop, the stones' outer end, their inner one (each a little its own), half its thickness, how high its middle stands. */
 export const R = 2.3, RO = 2.16, RI = 1.47, THICK = 0.21, HIGH = 2.42;
-/** Which place each stone leads to (1 to 20), round the wheel; every fifth place's stone is black. No two black ones face each other, or are a quarter apart. */
-export const PLACE_OF = [9, 5, 1, 13, 10, 7, 16, 3, 12, 18, 2, 15, 8, 11, 6, 20, 19, 4, 14, 17];
 export const isBlack = (k: number): boolean => PLACE_OF[k] % 5 === 0;
 /** (one wedge is of oak: he had run out of stone) */
 export const OAK = 17;

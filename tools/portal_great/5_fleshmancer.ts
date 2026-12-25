@@ -1,5 +1,5 @@
 // LEVEL 5, WHO LOOKS OUT: THE FLESHMANCER. A hand much too large for the wheel comes out of the light, feels its way round the rim, taps the burning stone twice with one finger, goes back in.
-// By his own painters (src/art/fleshmancer_hand.ts, fleshmancer_flesh.ts), as they stand on art/flesh-one-arm at 2cf50e932: this file is run there:
+// By his own painters (src/art/fleshmancer_hand.ts, fleshmancer_flesh.ts), as they stand on art/flesh-one-arm at 50011db30, his newest body's one great arm of pink flesh: this file is run there:
 //   copy it into <a checkout of that commit>/tools/portal_great/ ;  npx tsx tools/portal_great/5_fleshmancer.ts <out.png>      a strip of FRAMES pictures, each BOX x BOX, the wheel's middle in its middle; alpha 128 where he is still behind the stones
 import { writeFileSync } from 'node:fs';
 import { Solid7, paint7, ramp7 } from '../../src/art/anew_solid';
@@ -12,6 +12,8 @@ import { paintWithoutCanvas } from '../../tests/helpers';
 paintWithoutCanvas();
 const FRAMES = 54, BOX = 264, COLS = 9;
 type N = [number, number, number];
+/** That arm's own pink, as his light shows it there (docs/audit/2026-12-25/flesh-one-arm-4/sign_swing_front.png). */
+const PINK = ramp7('#240a1a', '#50182e', '#8a3244', '#c05a58', '#e88a74', '#f8b896', '#ffdcbc');
 /** The wheel's own light on him from behind: pink, gold where it is strongest. */
 const HOT = ramp7('#200820', '#3e0c34', '#701448', '#b0245c', '#ec4a70', '#ff9070', '#ffe0a0');
 const smooth = (t: number): number => { const u = Math.max(0, Math.min(1, t)); return u * u * (3 - 2 * u); };
@@ -37,7 +39,7 @@ for (let n = 0; n < FRAMES; n++) {
   // (the arm: down into the light, thinner the further off)
   const mid: N = [w[0] - d[0] * 26 * k.near, w[1] - d[1] * 28 * k.near, w[2] * 0.7 + deep[2] * 0.3];
   fleshLimb(b, 'arm', [v(deep), v(mid), v([w[0] + d[0] * 2, w[1] + d[1] * 2, w[2]])] as never, [5, 17 * k.near + 2, 14 * k.near] as never, v([0, 1, 0.3]) as never, 7, 10 as never, { cuts: [], whose: [1], shut: true, veins: true } as never);
-  for (const q of b.stuffs) { q.low = q.ramp.map((r, i) => [0, 1, 2].map((j) => Math.round(r[j] * 0.35 + HOT[i][j] * 0.65)) as never); q.lows = 1; }
+  for (const q of b.stuffs) { q.ramp = q.ramp.map((r, i) => [0, 1, 2].map((j) => Math.round(r[j] * 0.35 + PINK[i][j] * 0.65))) as never; q.low = q.ramp.map((r, i) => [0, 1, 2].map((j) => Math.round(r[j] * 0.35 + HOT[i][j] * 0.65)) as never); q.lows = 1; }
   const { px, z } = paint7(b, bench(1, BOX / 2, BOX / 2, BOX), [], BOX, BOX, null, null, undefined, [-0.6, 0.66, 0.44]);
   for (let y = 0; y < BOX; y++) for (let x = 0; x < BOX; x++) {
     const i = (y * BOX + x) * 4; if (!px.d[i + 3]) continue;
