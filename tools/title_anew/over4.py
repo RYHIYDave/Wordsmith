@@ -71,6 +71,24 @@ if NEAR != '-':
     # --- THE BRAWLER's face: brows up, eyes wide, his mouth wide open in the white of the beard ---
     F = {**dict(zip('abcdefg', map(rgb, ['ffe6bc', 'f7c48c', 'e0935f', 'c67048', 'a85440', '843a3a', '582238']))), **dict(zip('12345', map(rgb, ['5c5874', '8a8498', 'aeacb0', 'd8d5cc', 'fafaf4']))), **dict(zip('rstu', map(rgb, ['7e1c2e', 'c6332a', 'e6563a', 'f8784e']))), 'k': rgb('1e1024'), 'w': rgb('fffaf0'), 'm': rgb('9c2434')}
     put(278, 143, ['.....2344432...', '...23444344322.', '..2344444333221', '..2344433322211', '.uuuttttsssssrr', '.uuutttttssssrr', '.uutttttsssssrr', '..4434bc4344efg', '..bcbbbcbbcdefg', '..wkcbbcwkwdefg', '.awwcbccwwcdeef', 'aabbcbccdccdff.', 'aaabccdccdddff.', '.bc343333cddeg.', '..3kkkkkk3dee..', '..bkkmmkkcdef..', '..bdkkkk3cdeg..', '...c3443cdef...', '....3443def....', '....2333e......', '.....223.......'], F, 4, 8.8)
+    # --- THE NECROMANCER's wheel of bone, half a one, seen from behind and a little from the side: warm toward the fire, white toward the moon ---
+    WX, WY = 351, 124
+    def bone(x, y, c): P.dot(x, y, c); X, Y = P.at(x, y); WHO[Y, X] = 5; Z[Y, X] = 8.6
+    def tone(a): return ('f2ecdc', 'c8bcb8') if a < 62 else ('e6dcd0', 'a89a9c') if a < 104 else ('dcc4a4', '9a7c74') if a < 142 else ('e8bc88', 'a4745c')
+    ring = [(a, 13.0 - 1.5 * abs(np.sin(np.radians(a * 6)))) for a in range(-18, 199, 3)]; at_ = lambda a, r_: (WX + r_ * .70 * np.cos(np.radians(a)), WY - r_ * np.sin(np.radians(a)))
+    dots = []
+    for (a0, r0), (a1, r1) in zip(ring, ring[1:]):
+        (x0, y0), (x1, y1) = at_(a0, r0), at_(a1, r1)
+        for i in range(5): dots.append((round(x0 + (x1 - x0) * i / 4), round(y0 + (y1 - y0) * i / 4), a0, 0))
+    for k in range(7):
+        a_ = k * 30; end = 21 if k == 3 else 18.5
+        for i in range(60): r_ = 4.5 + (end - 4.5) * i / 59; x_, y_ = at_(a_, r_); dots.append((round(x_), round(y_), a_, r_))
+    for x_, y_, a_, r_ in dots: bone(x_ + (0 if a_ == 90 else 1 if a_ < 90 else -1) * 0, y_ + 1, tone(a_)[1])
+    for x_, y_, a_, r_ in dots: bone(x_, y_, tone(a_)[0])
+    for a_ in (-18, 198): x_, y_ = at_(a_, 13); [bone(round(x_) + i, round(y_) + j, tone(a_)[0 if j < 1 else 1]) for i in (0, 1) for j in (0, 1)]
+    for j, row in enumerate(('.c.', 'cwc', 'cwc', '.c.')):
+        for i, ch in enumerate(row):
+            if ch != '.': bone(WX - 1 + i, WY - 25 + j, '5ce8ee' if ch == 'c' else 'ffffff')
     # --- the washing: three odd socks on strings from the scythe, by the warmth (well apart, no two alike, or they read as a flag) ---
     K = dict(zip('aAsScCgGvVph', map(rgb, ['e0a83c', 'a06a28', '7a4a2c', '54301f', 'f0e6d0', 'b8a8a0', '4ea276', '27604e', '9a80cc', '5c4a94', 'e8c890', '141a44']))); K['k'] = rgb('c8bcc0')
     put(369, 95, ['.k.....', '.k.....', 'aaaA...', 'sssS...', 'aaaA...', 'sssS...', 'aaaA...', 'sssSA..', '.aaaaA.', '.aaaaaA', '..AAAA.'], K, 0, 8.7)
