@@ -661,3 +661,7 @@ Film: `docs/audit/2026-12-25/swamp-eye/2_he_comes_up.mp4` on art/swamp-eye, 15 s
 4. HE IS BIG. The camera goes back until he is in the picture whole, arms and all; the hero stays in it, small.
 5. THE PLACE KEEPS STILL, so that he is the only thing that moves.
 And of a whole move he had called very cool: "What is applicable to the fight when the swamp is drained?  Cause if it doesn't do anything then let's just skip that." A move that does nothing in the fight goes, however beautiful. Before you draw one, write down what it makes the player do.
+
+## 43. THE PAGE IS THE PROMISE, ALSO FOR SKIN AND COLOUR
+
+The Fleshmancer's drawn page, which has the owner's yes, shows arms of pink flesh; the game's had become brown boards tied with straps, and through three rounds of moves nobody had laid the two beside each other. So for every boss, once per round: cut the figure out of the page with his yes, cut the same moment out of the game, both at one size, side by side: skin, cloth, metal, head, colours. What has become wood, stone, plastic or paper that was flesh, cloth, bone or iron goes back.
