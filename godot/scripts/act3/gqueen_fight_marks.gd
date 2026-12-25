@@ -1025,9 +1025,11 @@ static func _end(P, p: Dictionary) -> void:
 	var t: float = p["t"]
 	var src = p.get("src")
 	var at := Vector2(p["x"], p["y"])
-	# (the picture is still kept in her hall)
-	if t < 14.0 and is_instance_valid(src) and src is Node and src.h2 != null and src.h2.has_method("_eye_on"):
-		src.h2._eye_on(src, P.hero)
+	# (the picture goes to her: she and her glass near its middle, he still in it)
+	if t < 14.0:
+		var off := Iso.to_screen(at.x - P.hero.world.x, at.y - P.hero.world.y) + Vector2(0, -44)
+		P.hero.look_pace = 2.2
+		P.hero.look_want = Vector2(clampf(off.x * 0.8, -300.0, 300.0), clampf(off.y * 0.9, -170.0, 170.0))
 	if (p.get("panes", []) as Array).is_empty():
 		_last_glass(P, p, src, at)
 	var g = p["panes"][0]
