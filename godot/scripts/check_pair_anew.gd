@@ -530,6 +530,7 @@ func _signs() -> void:
 			var inside := marked.any(func(x): return Geometry2D.is_point_in_polygon(spot, x[0]))
 			var struck := false
 			var shot := false
+			var was_marked: Array = []
 			h.blow_log = []
 			var w := 0.0
 			while w < 4.0 and (m.h2.act != null and m.h2.doing() == q[0] or D.thrown.get("state", "") == "flies"):
@@ -539,6 +540,14 @@ func _signs() -> void:
 				_calm()
 				await M.get_tree().process_frame
 				w += M.get_process_delta_time()
+				# (her whirl goes on toward him, and its mark with her: what counts is whether he stood in it as it struck, or ever)
+				if q[0] == "quill:whirl":
+					if w <= 0.06:
+						inside = false
+					# (the first half second is its warning)
+					if m.h2.act != null and float(m.h2.act["t"]) >= hit - 0.05:
+						inside = inside or was_marked.any(func(x): return Geometry2D.is_point_in_polygon(spot, x[0])) or D.signs().any(func(x): return Geometry2D.is_point_in_polygon(spot, x[0]))
+					was_marked = D.signs()
 				struck = struck or not h.blow_log.is_empty()
 				if q[0] == "quill:pin" and D.told.size() > 0 and str(D.told.back()) == "shadow sewn down":
 					struck = true
