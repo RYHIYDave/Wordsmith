@@ -4,7 +4,7 @@
 import * as A from './solid/world';
 import { capsule, h2, noise, oct } from './solid/shapes';
 import type { F3 } from './solid/shapes';
-import { CANVAS, EMBER, FLAG, IRON, LEAF, PURPLE, SNOW, STONE, TEAL, WOOD, at, light } from './town_things';
+import { CANVAS, EMBER, FLAG, IRON, LEAF, PURPLE, SNOW, STONE, TEAL, WOOD, asOne, at, light } from './town_things';
 import { heightOf } from './town_walls';
 
 const { S } = A;
@@ -313,12 +313,12 @@ export function boarded(x0: number, y0: number, x1: number, y1: number): void {
 
 // --- what a caravan carries ---
 /** A SACK, tied at its neck: it sits as what is in it lets it, folds run up to the string, its mouth stands up out of it in two ears; one is patched, one bears its owner's mark. */
-export function sacking(X: number, Y: number, g: number, k: number, d = 0): void {
+export function sacking(X: number, Y: number, g: number, k: number, d = 0, lies = true): void {
   const s = Math.round(X * 31 + Y * 17 + k * 40), lx = (h2(s, 1, 700) - 0.5) * 0.22, ly = (h2(s, 2, 700) - 0.5) * 0.22, t0 = h2(s, 3, 700) * PI2, N = 7;
   const r = (z: number): number => (z < 0.08 ? 0.2 + z * 0.75 : z < 0.26 ? 0.26 + 0.02 * Math.sin((z - 0.08) * 17) : z < 0.43 ? 0.26 - ((z - 0.26) / 0.17) ** 1.5 * 0.185 : 0.075 + (z - 0.43) * 0.75);
   const turn = (a: number, b: number): number => Math.atan2(b, a) + t0;
   const shape: F3 = (a0, b0, z0) => { const z = (z0 - g) / k, a = a0 / k - lx * z, b = b0 / k - ly * z, w = turn(a, b), up = mn(1, mx(0, (z - 0.12) / 0.3)), q = Math.hypot(a, b); return mx(q - r(z) * (1 + 0.1 * up * Math.sin(w * N) + 0.05 * Math.sin(w * 2 + s)), z - 0.53 - 0.03 * Math.sin(w * 2), -z) * k * 0.72; };
-  at(X, Y)((a, b, z) => mn(shape(a, b, z), mx(Math.hypot(a / k - lx * 0.43, b / k - ly * 0.43) - 0.098, ab((z - g) / k - 0.43) - 0.022) * k * 0.8), CANVAS, 0.36 * k, g + 0.58 * k, { z0: g, d, lies: true, v: (a0, b0, z0) => {
+  at(X, Y)((a, b, z) => mn(shape(a, b, z), mx(Math.hypot(a / k - lx * 0.43, b / k - ly * 0.43) - 0.098, ab((z - g) / k - 0.43) - 0.022) * k * 0.8), CANVAS, 0.36 * k, g + 0.58 * k, { z0: g, d, lies, v: (a0, b0, z0) => {
     const z = (z0 - g) / k, a = a0 / k - lx * z, b = b0 / k - ly * z, w = turn(a, b), u = b > a ? a : b;
     if (ab(z - 0.43) < 0.024) return of(WOOD, 1.4);
     if (h2(s, 5, 700) > 0.62 && ab(u - 0.02) < 0.06 && ab(z - 0.2) < 0.055 && mx(a, b) > 0) return ab(ab(u - 0.02) - 0.05) < 0.012 || ab(ab(z - 0.2) - 0.045) < 0.012 ? -1.8 : of([TEAL, PURPLE, WOOD][s % 3], 0.2);
@@ -328,14 +328,14 @@ export function sacking(X: number, Y: number, g: number, k: number, d = 0): void
   } });
 }
 /** A CRATE knocked together from boards: four posts, three boards to a side with gaps one looks through, nails, its lid of three, one of them sprung. */
-export function boxed(X: number, Y: number, g: number, s: number, d = 0): void {
+export function boxed(X: number, Y: number, g: number, s: number, d = 0, lies = true): void {
   const id = Math.round(X * 23 + Y * 41), n = 3, H = 2 * s, sprung = h2(id, 1, 710) > 0.5 ? 1 : -1, lost = Math.floor(h2(id, 2, 710) * 7);
   at(X, Y)((a, b, z0) => {
     const z = z0 - g, q = mx(ab(a), ab(b)), row = mn(n - 1, mx(0, Math.floor((z / (H - 0.02)) * n))), f = z - ((row + 0.5) * (H - 0.02)) / n, side = b > a ? 0 : 1, gone = side * 3 + row === lost ? 0.05 : 0, tip = 0.01 * (h2(id, row + side * 3, 711) - 0.5);
     const boards = mx(q - s + 0.014 + gone + tip, ab(f) - (H - 0.02) / n / 2 + 0.008, s - 0.05 - q), core = mx(q - s + 0.06, z - H + 0.03, 0.02 - z), posts = mx(ab(ab(a) - s + 0.028) - 0.028, ab(ab(b) - s + 0.028) - 0.028, z - H + 0.01, -z);
     const l = mn(1, mx(-1, Math.round(b / ((2 * s) / 3)))), lid = mx(ab(a) - s - 0.012, ab(b - (l * 2 * s) / 3) - s / 3 + 0.007, ab(z - H - 0.004 - (l === sprung ? mx(0, a * sprung + s * 0.2) * 0.13 : 0)) - 0.016);
     return mn(boards, core, posts, lid) * 0.88;
-  }, WOOD, s + 0.05, g + H + 0.07, { z0: g, d, lies: true, v: (a, b, z0) => {
+  }, WOOD, s + 0.05, g + H + 0.07, { z0: g, d, lies, v: (a, b, z0) => {
     const z = z0 - g, q = mx(ab(a), ab(b)), u = b > a ? a : b;
     if (z > H - 0.014) { const l = Math.round(b / ((2 * s) / 3)); return ab(ab(a) - s + 0.05) < 0.014 && ab(b - (l * 2 * s) / 3) < s * 0.17 && ab(ab(b - (l * 2 * s) / 3) - s * 0.13) < 0.016 ? of(IRON, 1.4) : grain(a, b, l + id) + (l === sprung ? 0.5 : 0); }
     if (q < s - 0.045) return -2.6;
@@ -358,7 +358,8 @@ export function bale(X: number, Y: number, z0: number, alongY: boolean): void {
   } });
 }
 /** A TENT ON TWO POLES that has been slept in for a long time: its cloth hangs between them, creased from the poles outward, sewn from lengths, mended with what there was; pegged, and stones on its hem where a peg is lost. `lit`: a light in it. */
-export function tented(X: number, Y: number, alongY: boolean, m: number, lit: boolean, long = 1.15): void {
+export const tented = (X: number, Y: number, alongY: boolean, m: number, lit: boolean, long = 1.15): void => asOne(() => pitched(X, Y, alongY, m, lit, long));
+function pitched(X: number, Y: number, alongY: boolean, m: number, lit: boolean, long: number): void {
   const T = (f: F3): F3 => (alongY ? (a, b, z) => f(b, a, z) : f), put = (f: F3, k: number | F3, o: Parameters<ReturnType<typeof at>>[4] = {}): void => at(X, Y)(T(f), typeof k === 'number' ? k : T(k), long + 0.45, 1.98, { ry: long + 0.45, ...o, v: o.v && T(o.v) }), s = Math.round(X * 3 + Y);
   // (`crease`: folds that begin at the two poles' heads and run down and in)
   const crease = (u: number, z: number): number => { const e = u > 0 ? long - u : long + u, q = Math.atan2(e + 0.05, 1.72 - z); return Math.sin(q * 17 + (u > 0 ? 2 : 4) + s) * mn(1, mx(0, 1.1 - e)) * 0.9; };
@@ -385,7 +386,8 @@ export function tented(X: number, Y: number, alongY: boolean, m: number, lit: bo
   if (lit) A.lamp(X + (alongY ? 0 : long * 0.35), Y + (alongY ? long * 0.35 : 0), 0.7, 2.4, 0.9, { fall: 1.6, dark: true });
 }
 /** A HANDCART: two wheels in iron tyres, a bed of boards between stakes, a tailboard on two hooks, its shafts worn pale where hands hold them; loaded or not. `turn`: how far its wheels have gone round. */
-export function handcart(X: number, Y: number, way: number, load: number, turn = 0): void {
+export const handcart = (X: number, Y: number, way: number, load: number, turn = 0): void => asOne(() => carted(X, Y, way, load, turn));
+function carted(X: number, Y: number, way: number, load: number, turn: number): void {
   const c = Math.cos(way), s = Math.sin(way), T = (f: F3): F3 => (a, b, z) => f(a * c + b * s, b * c - a * s, z), id = Math.round(X * 5 + Y * 3), put = (f: F3, m: number, v?: F3): void => at(X, Y)(T(f), m, 1.9, 1.7, { v: v && T(v) });
   const wheel = (u: number, w: number, z: number): [number, number, number] => { const q = Math.hypot(u, z - 0.42), an = Math.atan2(z - 0.42, u) + turn / 4; return [q, an, ab(w)]; };
   const wf = (u: number, w0: number, z: number): number => { const [q, an, w] = wheel(u, w0, z); return mx(mn(ab(q - 0.36) - 0.05, mx(ab(Math.sin(an * 4)) * q * 0.27 - 0.018 - q * 0.02, q - 0.36), mx(q - 0.095, ab(w - 0.57) - 0.09)), ab(w - 0.57) - (q < 0.1 ? 0.09 : 0.036)); };
@@ -402,6 +404,6 @@ export function handcart(X: number, Y: number, way: number, load: number, turn =
   });
   for (let i = 0; i < load; i++) {
     const u0 = -0.47 + (i % 3) * 0.46, z0 = 0.62 + Math.floor(i / 3) * 0.36, w0 = i % 2 ? 0.06 : -0.05, px = X + u0 * c - w0 * s, py = Y + u0 * s + w0 * c;
-    if (i % 2) boxed(px, py, z0, 0.18, X + Y - px - py + 0.03 + i * 0.01); else sacking(px, py, z0, 0.86, X + Y - px - py + 0.03 + i * 0.01);
+    if (i % 2) boxed(px, py, z0, 0.18, X + Y - px - py + 0.03 + i * 0.01, false); else sacking(px, py, z0, 0.86, X + Y - px - py + 0.03 + i * 0.01, false);
   }
 }

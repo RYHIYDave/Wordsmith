@@ -190,13 +190,14 @@ const stoneNo = (X: number, Y: number): number => STONES.findIndex(([a, b]) => a
 export let smithShade = 0;
 export const setSmith = (n: number): void => { smithShade = n; };
 /** (what is made of many parts and stands on one square is one piece to godot: each piece more is dearer to draw) */
-const ONE_PIECE = ['barrel', 'stash', 'piece', 'pillar', 'anvil', 'rack', 'trough', 'tentTable'];
+const ONE_PIECE = ['barrel', 'stash', 'piece', 'pillar', 'anvil', 'rack', 'trough', 'tentTable', 'forge', 'brazier'];
+let pieces = 0;
 export function asOne(f: () => void): void {
-  const n = A.objsNow().length; f();
-  const mine = A.objsNow().slice(n).filter((o) => o.stand && !o.ghost && !o.tag);
-  for (const o of mine) (o.id = mine[0].id), (o.d = mine[0].d);
+  const n = A.objsNow().length, m = into?.length ?? 0, id = 900000 + (pieces++ % 90000); f();
+  const mine: { stand?: boolean; ghost?: boolean; tag?: number; id?: number; d?: number; box?: number[] }[] = (into ? into.slice(m) : A.objsNow().slice(n)).filter((o) => o.stand && !o.ghost && !o.tag);
+  const d = mine[0]?.d; for (const o of mine) (o.id = id), (o.d = d);
 }
-export function thing(kind: string, X: number, Y: number): void { if (into || !ONE_PIECE.includes(kind)) stood(kind, X, Y); else asOne(() => stood(kind, X, Y)); }
+export function thing(kind: string, X: number, Y: number): void { if (!ONE_PIECE.includes(kind)) stood(kind, X, Y); else asOne(() => stood(kind, X, Y)); }
 function stood(kind: string, X: number, Y: number): void {
   const put = at(X, Y);
   if (portalHere && kind === 'piece' && X === 12.45 && Y === 6.45) return; // (the bush by the gate: the wheel stands there then)

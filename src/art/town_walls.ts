@@ -56,7 +56,7 @@ export function stoneAt(u: number, z: number, line: number, e: Ends = FREE): Sto
 }
 
 // --- the house as it was laid: which sides of each wall's tile are open, where its corners are ---
-type Tile = { h: number; /** (its four corners, where only the tile across is open) */ q: number; n: boolean; e: boolean; s: boolean; w: boolean; N: Ends; E: Ends; S: Ends; W: Ends };
+type Tile = { h: number; /** (which of the eight round it are open, a bit each) */ q: number; n: boolean; e: boolean; s: boolean; w: boolean; N: Ends; E: Ends; S: Ends; W: Ends };
 let tiles: (Tile | null | undefined)[] = [], lines = new Map<number, Line>(), plainAt: (i: number, j: number) => boolean = () => false;
 /** (`flat`: tiles that are no wall but raised ground: the bays' floors) */
 export function layWalls(flat: (i: number, j: number) => boolean): void { tiles = []; lines = new Map(); plainAt = flat; }
@@ -72,7 +72,8 @@ function tileOf(c: number): Tile | null {
   // (along a side: the corner is where the wall ends in the air; not where another wall comes out to meet it)
   const ends = (di: number, dj: number, lo: number): Ends => { const o = { ...FREE }; if (open(i - di, j - dj)) o.lo = lo; if (open(i + di, j + dj)) o.hi = lo + 1; return o; };
   const X = ends(1, 0, i), Y = ends(0, 1, j);
-  const q = (!n && !w && open(i - 1, j - 1) ? 1 : 0) | (!n && !e && open(i + 1, j - 1) ? 2 : 0) | (!s && !w && open(i - 1, j + 1) ? 4 : 0) | (!s && !e && open(i + 1, j + 1) ? 8 : 0);
+  // (all eight round it: how near the open is must be the same number seen from two tiles that meet)
+  let q = 0; for (let k = 0; k < 9; k++) if (k !== 4 && open(i + (k % 3) - 1, j + Math.floor(k / 3) - 1)) q |= 1 << k;
   return (tiles[c] = { h, q, n, e, s, w, N: X, S: X, E: Y, W: Y });
 }
 /** Every side has a number of its own: which way it looks, and on which line. */
@@ -82,8 +83,8 @@ export const lineOf = (side: 0 | 1 | 2 | 3, p: number): number => p * 4 + side; 
 /** The great bites, by hand: where, how wide, how deep (below 0: it stands higher there). */
 const BITES: [number, number, number, number][] = [
   [19.2, 5.5, 0.7, 0.5], [22.2, 5.4, 0.6, -0.46], [20.6, 5.5, 0.5, -0.14], [18.6, 3.3, 0.8, 0.42], [16.4, 2.6, 0.8, -0.2], [18.3, 5.4, 0.3, -0.2],
-  [5.6, 5.6, 0.7, -0.34], [7.3, 5.5, 0.5, 0.36], [9.7, 5.5, 0.4, 0.2], [11.6, 3.4, 0.8, 0.4], [12.6, 3.6, 0.5, -0.2], [5.5, 7.8, 0.5, 0.4], [3.4, 8.5, 0.7, 0.3],
-  [2.5, 14.9, 0.9, 0.34], [5.5, 15.5, 0.4, 0.2], [2.5, 18.6, 0.9, 0.34], [2.5, 20.4, 0.6, -0.3], [4.8, 20.5, 0.7, 0.36],
+  [5.6, 5.6, 0.7, -0.34], [7.4, 5.5, 0.9, 0.24], [9.7, 5.5, 0.4, 0.2], [11.6, 3.4, 0.8, 0.4], [12.6, 3.6, 0.5, -0.2], [5.5, 7.8, 0.8, 0.32], [3.4, 8.5, 0.9, 0.22],
+  [5.5, 15.5, 0.4, 0.2], [2.5, 18.4, 1.3, 0.26], [2.5, 20.4, 0.6, -0.3], [4.8, 20.5, 0.7, 0.36],
 ];
 /** How high the walls' heads stand at a place, before the single stones: `h` as they were laid. (Reckoned once for each sixteenth of a tile, even between.) */
 const KN = 16, KW = 44 * KN;
@@ -154,8 +155,7 @@ function heightAt(t: Tile, i: number, j: number, x: number, y: number): number {
 function read(t: Tile, i: number, j: number, x: number, y: number): void {
   C.k = 0; C.line = null; C.core = false; C.edge = 9;
   const fx = x - i, fy = y - j;
-  C.out = mn(t.n ? fy : 9, t.s ? 1 - fy : 9, t.w ? fx : 9, t.e ? 1 - fx : 9);
-  if (t.q) { if (t.q & 1) C.out = mn(C.out, Math.hypot(fx, fy)); if (t.q & 2) C.out = mn(C.out, Math.hypot(1 - fx, fy)); if (t.q & 4) C.out = mn(C.out, Math.hypot(fx, 1 - fy)); if (t.q & 8) C.out = mn(C.out, Math.hypot(1 - fx, 1 - fy)); }
+  C.out = 9; for (let k = 0; k < 9; k++) if (t.q >> k & 1) { const a = k % 3, b = Math.floor(k / 3); C.out = mn(C.out, Math.hypot(mx(0, a ? (a > 1 ? 1 - fx : 0) : fx), mx(0, b ? (b > 1 ? 1 - fy : 0) : fy))); }
   if (!facing(t, i, j, x, y)) {
     C.core = true; C.z = rubble(x, y, t.h);
     if (t.s) put(1 - fy - DEEP, heightAt(t, i, j, x, j + 1 - DEEP * 0.5));
@@ -203,7 +203,8 @@ export function headAt(c: number, x: number, y: number, z: number, p: number, h:
   if (z < h - (h < 1 ? 0.62 : 1.3)) return p;
   const far = mx(p - 0.07, z - h - 0.78);
   if (far > 0.1) return far;
-  const i = c % A.W, j = Math.floor(c / A.W), qx = mn(i + 0.9999, mx(i + 0.0001, x)), qy = mn(j + 0.9999, mx(j + 0.0001, y));
+  // (at an open side as at its very edge; where the wall goes on, what is really there)
+  const i = c % A.W, j = Math.floor(c / A.W), qx = mn(i + (t.e ? 0.9999 : 1.06), mx(i + (t.w ? 0.0001 : -0.06), x)), qy = mn(j + (t.s ? 0.9999 : 1.06), mx(j + (t.n ? 0.0001 : -0.06), y));
   read(t, i, j, qx, qy);
   // (the stone: a stair of flat heads; how far to the next step)
   const up = z - C.z, chamfer = C.line && C.edge < 0.035 ? (0.035 - C.edge) * 0.8 : 0;

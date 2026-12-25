@@ -13,7 +13,7 @@ import { HOUSES } from './camp_grounds';
 import { BELL, bell, loaf, OVEN, oven, ovenFire, spout, water } from './camp_moments';
 import { bale, handcart, tented } from './town_made';
 import { UNTOLD, copeSkin, copedAt, layWalls, tell } from './town_walls';
-import { CANVAS, EMBER, FIRES, FLAG, IRON, LEAF, PURPLE, SNOW, STONE, TEAL, WOOD, at, portalOn, standPortal, bedroll, coals, crate, flames, lantern, light, sack, setRing, thing, wagon, waypoint, flame, hotIron, take, table } from './town_things';
+import { CANVAS, EMBER, FIRES, FLAG, IRON, LEAF, PURPLE, SNOW, STONE, TEAL, WOOD, asOne, at, portalOn, standPortal, bedroll, coals, crate, flames, lantern, light, sack, setRing, thing, wagon, waypoint, flame, hotIron, take, table } from './town_things';
 
 const { S } = A;
 const mx = Math.max, mn = Math.min, ab = Math.abs, LOW = 0.32, RING = { x: 21.5, y: 28.5, r0: 1.92, r1: 2.62 };
@@ -115,7 +115,7 @@ export function layCamp(layout: Layout, step = 0): CampLaid {
   thing('forge', 31.6, 15.1); thing('anvil', 32.1, 17.5); thing('armourer', 32.1, 16.5); thing('rack', 33.9, 14.5); thing('trough', 33.1, 16.4);
   // THE MYSTIC: his green wagon, its lamps, his table before it
   wagon(26.4, 15.5, false, 0, 1.55, false, LEAF); lantern(25.0, 16.24, 1.0, 1.2); lantern(27.7, 16.24, 1.0, 1.2); A.lamp(25.0, 16.6, 1.15, 3.2, 0.9, { fall: 2.2, dark: true }); A.lamp(27.7, 16.6, 1.15, 3.2, 0.9, { fall: 2.2, dark: true });
-  thing('rug', 26.4, 18.0); table(26.4, 18.6, 0.82);
+  thing('rug', 26.4, 18.0); asOne(() => table(26.4, 18.6, 0.82));
   // (before it a basket of roots; by the forge his bin of coal and a bucket)
   at(26.55, 19.5)((a, b, z) => mn(mx(ab(oct(a, b, 0.25 + z * 0.16)) - 0.03, z - 0.3), mx(oct(a, b, 0.27), z - 0.2 - 0.1 * noise(a * 9, b * 9, 218))), (a, b, z) => (oct(a, b, 0.21 + z * 0.16) < 0 && z > 0.12 ? (h2(Math.floor(a * 9), Math.floor(b * 9), 219) > 0.5 ? PURPLE : LEAF) : WOOD), 0.36, 0.34, { v: (a, b, z) => (S.m === WOOD ? (((z * 14 + Math.floor(Math.atan2(b, a) * 4) * 0.5 + 9) % 1) < 0.3 ? -1.2 : 0.6) : 0.4) });
   at(30.42, 15.0)((a, b, z) => mn(mx(ab(ab(a) - 0.33) - 0.035, ab(b) - 0.72, z - 0.42), mx(ab(ab(b) - 0.69) - 0.035, ab(a) - 0.36, z - 0.42), mx(ab(a) - 0.3, ab(b) - 0.66, z - 0.3 - 0.22 * mx(0, 1 - Math.hypot(a * 2.2, b * 1.2)) - 0.05 * h2(Math.floor(a * 9), Math.floor(b * 9), 220))), (a, b) => (ab(a) > 0.3 || ab(b) > 0.655 ? WOOD : IRON), 0.4, 0.6, { ry: 0.76, v: (a, b) => (S.m === IRON ? (h2(Math.floor(a * 9), Math.floor(b * 9), 221) - 0.5) * 3 - 1.4 : 0) });
