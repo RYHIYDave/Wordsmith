@@ -372,7 +372,7 @@ class Geo:
 			seed += 1
 		var L := from.distance_to(to)
 		var main := _broken(from, to, seed, L * 0.115)
-		var ways := [[main, 1.0, 0.85]]
+		var ways := [[main, 2.0, 0.8]]
 		var many := 6 + int(5.0 * B.hh(seed, 71.0))
 		for f in many:
 			var i := 1 + int((0.08 + 0.78 * (f + B.hh(seed + f, 72.0)) / many) * (main.size() - 2))

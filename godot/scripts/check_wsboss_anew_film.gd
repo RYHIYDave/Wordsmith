@@ -10,7 +10,7 @@ const AR := preload("res://scripts/act3/ws_anew_rules.gd")
 const SfxLog := preload("res://scripts/sfx_log.gd")
 ## WHICH FILM (`--film=words|melds|fight`): his moves in the saddle in their order, `!`: the hero leads what it makes onto him; his melds, `!`: the hero strikes it out of his hands.
 const FILMS := {
-	"fight": [["power", "gore", "poison", "stomp", "flame", "frost", "lightning", "charge"], ["eruption", "hailstorm", "scald", "thunder", "avalanche", "contagion", "fumes", "frostbite"], 0.94],
+	"fight": [["charge:in", "power", "gore", "frost", "poison", "stomp", "flame", "lightning", "charge:left", "charge:over"], ["eruption", "hailstorm", "scald", "thunder", "avalanche", "contagion", "fumes", "frostbite"], 0.94],
 	"rest": [[], ["blight", "wildfire"], 0.53],
 	"words": [["power!", "flame!", "frost", "charge!", "lightning!", "poison", "charge!"], [], 0.96],
 	"melds": [[], ["eruption", "contagion", "scald!", "avalanche", "wildfire"], 0.53],
@@ -39,7 +39,21 @@ var _waited := 0.0
 var _t := 0.0
 var _from := 0
 var _held := Vector2.ZERO
+var _sat := Vector2.ZERO
+var _trod := false
 var _late := 0.0
+## Where the run he is on is staged to (`charge:in` to the middle of the floor, `charge:left` to the rim at the left of the picture, `charge:over` from there right across it).
+var _run := ""
+const RUNS := {"in": Vector2(11.2, 11.0), "left": Vector2(6.6, 17.4), "over": Vector2(17.6, 6.4)}
+const NEAR := {"in": 1.0, "left": 0.4, "over": 0.4}
+
+
+## (the last of all nodes in a frame: what was put over him in it is off again before it is drawn)
+class Wiper extends Node:
+	var f: Callable
+	func _process(_dt: float) -> void:
+		f.call()
+
 
 
 func _trial(cls: String, f: int) -> void:
@@ -88,6 +102,10 @@ func _trial(cls: String, f: int) -> void:
 	M.get_tree().process_frame.connect(_direct)
 	if M._arg("bare") != "":
 		RenderingServer.frame_pre_draw.connect(_wiped)
+		var w := Wiper.new()
+		w.f = _wiped
+		w.process_priority = 100000
+		M.add_child(w)
 	if M._arg("frames") != "":
 		RenderingServer.frame_post_draw.connect(_keep)
 	while _b.waits or _b.cine != null or _b.state == "sleep":
@@ -150,14 +168,41 @@ func _hands() -> void:
 		return
 	if _leads():
 		return
-	# (`--bare=1`: his charges go through the middle of the floor: the hero stands between him and it till the boar's mind is made up, and only then steps out of its way)
+	# (`--bare=1`: out of the way of a run the film has aimed, across it, and no further)
 	if M._arg("bare") != "" and _b.h2.in_saddle():
-		var act = _b.h2.act
-		var soon: bool = act == null and (_lure or _next < SADDLE.size() and str(SADDLE[_next]) == "charge" or int(_b.h2.a1.get("fallDue", 0)) != 0)
-		if soon or act != null and _b.h2._id() == "wsboss:charge" and float(act["t"]) < float(AR.LOCK["charge"]) + 0.03:
-			h.auto_attack = false
-			_walk(_b.world + (Vector2(12, 12) - _b.world).normalized() * 3.0 - h.world, 0.2)
+		if _b.h2._id() == "wsboss:charge":
+			var f := Vector2(float(_b.h2.a1.get("fx", 1.0)), float(_b.h2.a1.get("fy", 0.0)))
+			var e: Vector2 = h.world - _b.world
+			if e.dot(f) > -1.0 and absf(e.cross(f)) < 2.3:
+				# (to the side of it nearer the middle of the floor or, near that, nearer the one who watches)
+				var n := f.orthogonal() * (1.0 if Iso.to_screen(f.orthogonal().x, f.orthogonal().y).y > 0.0 else -1.0)
+				h.auto_attack = false
+				_walk(n * (2.6 - e.dot(n)), 0.1)
 			return
+		if _from_ball():
+			return
+		# (all three blows of his hammer are seen: the hero does not stand so near him that the third comes down on its own master)
+		if _b.h2._id() == "wsboss:power" and float(_b.h2.act["t"]) > 0.9:
+			var e: Vector2 = h.world - _b.world
+			if e.length() < 3.0:
+				h.auto_attack = false
+				_walk((e.normalized() if e.length() > 0.1 else Vector2(0.7, 0.7)).rotated(0.35) * 3.6 - e, 0.1)
+				return
+		# (one of his stones is trodden on, and its gas seen)
+		if not _trod:
+			var near = null
+			for p in M._monsters.perils.list:
+				if str(p.get("a1", "")) == "wsboss:trap" and float(p["t"]) > 0.4:
+					if float(p["a"]) != 0.0:
+						_trod = true
+						return
+					var q := Vector2(p["x"], p["y"])
+					if near == null or q.distance_to(h.world) < near.distance_to(h.world):
+						near = q
+			if near != null:
+				h.auto_attack = false
+				_walk(near - h.world, 0.05)
+				return
 	# (his last charge: he waits for it with the middle of the floor behind him)
 	if _lure:
 		if h.auto_attack or h.auto_dir == Vector2.ZERO:
@@ -182,6 +227,28 @@ func _hands() -> void:
 			_walk(way, 0.0)
 
 
+## THE BALL HUNTS HIM: he runs before it round the floor while it is young, and comes back in when it has zapped its fill.
+func _from_ball() -> bool:
+	for p in M._monsters.perils.list:
+		if str(p.get("a1", "")) != "wsboss:orb" or float(p["t"]) < 0.1 or float(p["t"]) > 3.4:
+			continue
+		var mid := Vector2(12, 12)
+		var on: Vector2 = h.world - mid
+		var from: Vector2 = Vector2(p["x"], p["y"]) - mid
+		# (one way round, the one that leads away from it)
+		if _turn == 0.0:
+			_turn = 1.0 if from.cross(on) >= 0.0 else -1.0
+		var goal: Vector2 = mid + (on.normalized() if on.length() > 0.4 else Vector2(0.7, 0.7)).rotated(0.55 * _turn) * 4.6
+		h.auto_attack = false
+		_walk(goal - h.world, 0.1)
+		return true
+	_turn = 0.0
+	return false
+
+
+var _turn := 0.0
+
+
 func _middle() -> bool:
 	var mid := Vector2(12, 12)
 	var id: String = _b.h2._id()
@@ -202,7 +269,7 @@ func _middle() -> bool:
 			h.auto_attack = false
 			return true
 	# (while the two words hang, and between his moves: beside him, to the right of the picture, the middle within three tiles)
-	if id == "wsboss:meld" and t < 1.9 or _b.h2.act == null:
+	if id == "wsboss:meld" and t < 1.9:
 		var best: Vector2 = h.world
 		var least := INF
 		for i in 24:
@@ -378,10 +445,22 @@ func _direct() -> void:
 				_melds += 1
 	# (`--bare=1`: STAGED: till the boar's mind is made up it is aimed through the middle of the floor, not at the hero)
 	if M._arg("bare") != "" and _b.h2._id() == "wsboss:charge" and float(_b.h2.act["t"]) < float(AR.LOCK["charge"]) + 0.03:
-		var to: Vector2 = (Vector2(10.9, 11.7) - _b.world).normalized()
+		var end: Vector2 = RUNS.get(_run if int(A.get("fallDue", 0)) == 0 else "", Vector2(10.9, 11.7))
+		var to: Vector2 = (end - _b.world).normalized()
 		_b.face = to
 		A["fx"] = to.x
 		A["fy"] = to.y
+		if RUNS.has(_run) and int(A.get("fallDue", 0)) == 0:
+			var k := clampf(_b.world.distance_to(end) / WX.carry_all(), 0.15, 1.0)
+			A["scale"] = minf(k, clampf(_b.h2._room(_b) / WX.carry_all(), 0.15, 1.0))
+			A["lane"] = WX.carry_all() * float(A["scale"])
+	# (`--bare=1`: his ice goes over the middle of the floor, so that all five lines of it stand)
+	if M._arg("bare") != "" and _b.h2._id() == "wsboss:frost" and float(_b.h2.act["t"]) < 0.8:
+		var c: Vector2 = Vector2(12.6, 12.6) - _b.world
+		if c.length() > 0.6:
+			_b.face = c.normalized()
+			A["fx"] = _b.face.x
+			A["fy"] = _b.face.y
 	# (`--bare=1`: his boar's last run ends so far on that he, thrown clear of it, lands nearest the middle of the floor: his run is only made shorter, as by a wall; and the hero does not fall in a film)
 	if M._arg("bare") != "":
 		h.life = maxf(h.life, h.max_life * 0.45)
@@ -406,6 +485,14 @@ func _direct() -> void:
 		if _held == Vector2.ZERO:
 			_held = _b.world
 		_b.world = _held
+	# (nor in the saddle, while he says a word)
+	if M._arg("bare") != "" and _b.h2.in_saddle() and int(_b.h2.a1.get("fallDue", 0)) == 0:
+		if _b.h2.act == null or _b.h2._id() in ["wsboss:power", "wsboss:flame", "wsboss:frost", "wsboss:lightning", "wsboss:poison"]:
+			if _sat == Vector2.ZERO:
+				_sat = _b.world
+			_b.world = _sat
+		else:
+			_sat = Vector2.ZERO
 	# --- his life, no lower than his order has come
 	var before: float = _b.life
 	var foot: bool = not _b.h2.in_saddle()
@@ -420,7 +507,7 @@ func _direct() -> void:
 			_spot = _b.world + mid.normalized() * clampf(mid.length() * 0.4, 1.5, 2.0)
 		if _lure and int(A.get("fallDue", 0)) == 0:
 			_waited += M.get_process_delta_time()
-			done = h.world.distance_to(_spot) < 0.6 or _waited > 1.3
+			done = M._arg("bare") != "" or h.world.distance_to(_spot) < 0.6 or _waited > 1.3
 		elif act != null:
 			_lure = false
 		if int(A.get("fallDue", 0)) == 0:
@@ -452,7 +539,12 @@ func _direct() -> void:
 			return
 		if foot and act == null:
 			# (spent once, after the second meld: it is seen; no more of it, a film has no time to wait)
-			A["spentNext"] = 1 if M._arg("bare") != "" and _melds == 2 and not _tired else 0
+			A["spentNext"] = 0
+			# (the sickness has run over the whole floor: the film does not wait for the last of its mist)
+			if M._arg("bare") != "" and _melds > 0 and str(MELDS[_melds - 1]) == "contagion":
+				for p in M._monsters.perils.list:
+					if str(p.get("a1", "")) == "wsboss:contagion" and float(p["t"]) > 5.0:
+						A["meldUntil"] = minf(float(A.get("meldUntil", 0.0)), float(A.get("clock", 0.0)))
 			A["floorUntil"] = minf(float(A.get("floorUntil", 0.0)), float(A.get("meldUntil", 0.0)) + (3.0 if M._arg("film") == "rest" else (0.5 if M._arg("bare") != "" else 1.0)))
 			A["want"] = (WX.D()["meldIds"] as Array).find(str(MELDS[_melds]).trim_suffix("!")) + 1
 		if M._arg("film") == "rest" and foot and act == null and _melds == 1 and float(A.get("clock", 0.0)) < float(A.get("meldUntil", 0.0)) + 1.5:
@@ -470,11 +562,9 @@ func _direct() -> void:
 		return
 	if int(A.get("windNext", 0)) != 0 or _next >= SADDLE.size() or float(A["wait"]) > 0.12:
 		return
-	if M._arg("bare") != "" and str(SADDLE[_next]) == "charge" and h.world.distance_to(_b.world + (Vector2(12, 12) - _b.world).normalized() * 3.0) > 0.8 and _late < 2.0:
-		_late += M.get_process_delta_time()
-		A["wait"] = 0.1
-		return
-	var id: String = str(SADDLE[_next]).trim_suffix("!")
+	var id: String = str(SADDLE[_next]).trim_suffix("!").get_slice(":", 0)
+	_run = str(SADDLE[_next]).get_slice(":", 1) if ":" in str(SADDLE[_next]) else ""
+	print("WSFIGHT %.1f he stands at %.1f, %.1f before %s" % [_t, _b.world.x, _b.world.y, SADDLE[_next]])
 	var led: bool = str(SADDLE[_next]).ends_with("!")
 	# (the hammer is led by one who stands by him already)
 	if led and id == "power" and h.world.distance_to(_b.world) > 2.4 and _t < 12.0:

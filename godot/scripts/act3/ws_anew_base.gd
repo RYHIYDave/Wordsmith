@@ -127,7 +127,7 @@ void fragment() { if (off()) discard; vec2 q = (UV - 0.5) * 2.0; float s7 = COLO
 	# A CLOUD OF FEW GREAT SMOOTH LOBES that run into one another, more than twice as wide as high (red its seed, green how far it has spread; `kind` 0 gas, 1 fire, 2 smoke, blue how far that is through)
 	"lobe": NOISE + """
 uniform int kind = 0; uniform vec2 hero = vec2(-9999.0);
-void fragment() { vec2 q = kind == 2 ? (UV - vec2(0.5, 0.80)) * vec2(3.2, 4.0) : (UV - vec2(0.5, 0.62)) * 3.4; float s7 = floor(COLOR.r * 97.0) * 1.7 + 0.5, g = COLOR.g, u = COLOR.b; float top = -9.0, sum = 0.0001, edge = 0.0; vec3 N = vec3(0.0);
+void fragment() { vec2 q = kind == 2 ? (UV - vec2(0.5, 0.80)) * vec2(3.2, 4.0) : (UV - vec2(0.5, 0.62)) * vec2(3.4, kind == 0 ? 4.3 : 3.7); float s7 = floor(COLOR.r * 97.0) * 1.7 + 0.5, g = COLOR.g, u = COLOR.b; float top = -9.0, sum = 0.0001, edge = 0.0; vec3 N = vec3(0.0);
 	// (its rim billows slowly; a flame's quickly)
 	float qk = kind == 1 ? 3.0 : 0.7; q += (kind == 1 ? 0.10 : 0.07) * (vec2(n(q * 3.4 + vec2(s7, TIME * qk)), n(q * 3.4 + vec2(TIME * qk, s7 + 9.0))) - 0.5) + (kind == 1 ? 0.07 : 0.035) * (vec2(n(q * 9.0 + vec2(s7, TIME * qk)), n(q * 9.0 + vec2(TIME * qk, s7))) - 0.5);
 	for (int i = 0; i < 7; i++) { float f = float(i); float h1 = fract(sin(f * 12.7 + s7) * 4375.5), h2 = fract(sin(f * 31.3 + s7 * 2.1) * 2375.3), h3 = fract(sin(f * 7.9 + s7 * 3.3) * 5375.1);
