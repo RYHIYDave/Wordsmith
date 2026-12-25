@@ -89,3 +89,18 @@ export function paintScar(way: number): Px {
   cut(p, SCAR.ax, SCAR.ay, (way / SLIT.ways) * 180, 25, 2.6, 5);
   return p;
 }
+
+export const TALLY = { w: 72, h: 24, ay: 20, most: 10 };
+/**
+ * THE COUNT OVER THE HEAD OF ONE OF A CROWD (they are too small to carry eight cuts on the breast, and too many to look for them there): a cut for each mark, side by side, leaning as a
+ * blade falls, a gap after the fourth and the eighth. `lit`: as it comes down on somebody new, white. Eight and more are all as bright as the newest: he may pay.
+ */
+export function paintTally(n: number, lit = false): Px {
+  const p = new Px(TALLY.w, TALLY.h), at = (i: number): number => i * 5 + Math.floor(i / 4) * 4, wide = at(n - 1), full = n >= 8;
+  for (let i = 0; i < n; i++) {
+    const x = TALLY.w / 2 - wide / 2 + at(i), up = i % 2 ? 0.6 : -0.4, last = i === n - 1;
+    // (slim as a cut, never broad: broad ones side by side are a row of teeth)
+    cut(p, x, 11 + up, -62, last && !full ? 20 : 17, lit ? 3.2 : 2.4, lit || full ? 5 : last ? 5 : 3);
+  }
+  return p;
+}

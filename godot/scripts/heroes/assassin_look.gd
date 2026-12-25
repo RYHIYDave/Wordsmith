@@ -75,6 +75,8 @@ func _process(dt: float) -> void:
 	for q in _shades:
 		q["t"] = float(q["t"]) + dt
 	_shades = _shades.filter(func(q): return float(q["t"]) < SHADE_FOR + 0.034)
+	if kit.marks.is_empty():
+		_counted.clear()
 	super(dt)
 	for q in _paid:
 		q["t"] = float(q["t"]) + dt
@@ -175,27 +177,49 @@ func _painted(c: CanvasItem) -> void:
 		for q in _slits:
 			var f: Array = T["slit"]["at"][int(q["w"])][clampi(floori(float(q["t"]) * 30.0 + 0.01), 0, 4)]
 			thing(c, f, at(q["at"], q["z"]), [f[4], f[5]], Color.WHITE, 1.0)
-	# (MARKS ON THEIR WAY from the fallen to the next: over their heads in a bow, two pictures of themselves behind them)
+	# (MARKS ON THEIR WAY from the fallen to the next: the whole count goes in a bow from head to head, three pictures of itself behind it)
 	for q in kit.leaps:
-		var f: Array = T["marks"]["at"][clampi(int(q["n"]), 1, 8) - 1]
-		for i in [2, 1, 0]:
-			var k := clampf(float(q["t"]) / kit.LEAP_FOR - i * 0.16, 0.0, 1.0)
+		var f: Array = T["tally"]["at"][clampi(int(q["n"]), 1, 10) - 1] if T.has("tally") else T["marks"]["at"][clampi(int(q["n"]), 1, 8) - 1]
+		var up: float = over_head(q["m"])
+		for i in [3, 2, 1, 0]:
+			var k := clampf(float(q["t"]) / kit.LEAP_FOR - i * 0.14, 0.0, 1.0)
 			if i > 0 and k <= 0.0:
 				continue
 			var e := k * k * (3.0 - 2.0 * k)
-			thing(c, f, at((q["from"] as Vector2).lerp(q["m"].world, e), 32.0 + 30.0 * sin(PI * e)), [f[4], f[5]], Color(1, 1, 1, [1.0, 0.5, 0.22][i]), 1.0)
+			thing(c, f, at((q["from"] as Vector2).lerp(q["m"].world, e), up + 34.0 * sin(PI * e)), [f[4], f[5]], Color(1, 1, 1, [1.0, 0.55, 0.32, 0.15][i]), 1.0)
 	for q in kit.loose:
-		var f: Array = T["marks"]["at"][clampi(int(q["n"]), 1, 8) - 1]
-		thing(c, f, at(q["at"], 32.0 + 3.0 * sin(_t * 4.0)), [f[4], f[5]], Color(1, 1, 1, clampf(float(q["t"]) * 2.0, 0.0, 0.8)), 1.0)
+		var f: Array = T["tally"]["at"][clampi(int(q["n"]), 1, 10) - 1] if T.has("tally") else T["marks"]["at"][clampi(int(q["n"]), 1, 8) - 1]
+		thing(c, f, at(q["at"], 44.0 + 3.0 * sin(_t * 4.0)), [f[4], f[5]], Color(1, 1, 1, clampf(float(q["t"]) * 2.0, 0.0, 0.8)), 1.0)
 	for id in kit.marks:
 		var e: Dictionary = kit.marks[id]
 		if not is_instance_valid(e["m"]) or e["m"].dead:
 			continue
 		var on: int = kit.seen_on(e["m"])
 		if on <= 0:
+			_counted.erase(id)
+			continue
+		var al := clampf(float(e["t"]) * 2.0, 0.0, 1.0)
+		if e["m"].rabble and T.has("tally"):
+			# (one of a crowd: over its head, where it can be counted; white for a moment as another comes)
+			var had: Array = _counted.get(id, [0, -9.0])
+			if int(had[0]) != on:
+				had = [on, _t]
+				_counted[id] = had
+			var new_: float = _t - float(had[1])
+			var f: Array = T["tally"]["lit" if new_ < 0.1 else "at"][clampi(on, 1, 10) - 1]
+			thing(c, f, at(e["m"].world, over_head(e["m"]) + maxf(0.0, 5.0 - new_ * 40.0)), [f[4], f[5]], Color(1, 1, 1, al), 1.0)
 			continue
 		var f: Array = T["marks"]["at"][clampi(on, 1, 8) - 1]
-		thing(c, f, at(e["m"].world, 32.0), [f[4], f[5]], Color(1, 1, 1, clampf(float(e["t"]) * 2.0, 0.0, 1.0)), 1.0)
+		thing(c, f, at(e["m"].world, 32.0), [f[4], f[5]], Color(1, 1, 1, al), 1.0)
+
+
+## {id: [how many were last seen on it, when that came]}
+var _counted := {}
+
+
+func over_head(m) -> float:
+	var fx = kit.h.fx
+	return clampf(float(fx._monster_top(m)) - 4.0, 24.0, 90.0) if fx != null and fx.has_method("_monster_top") else 60.0
 
 
 func told(e: Dictionary, fx) -> void:

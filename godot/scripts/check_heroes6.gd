@@ -2062,6 +2062,71 @@ func _tree() -> void:
 	await _snap("tree")
 
 
+## `--part=chaintalents --hordes=1`: what each of the talents that touch THE LAST ONE does when it goes on through a crowd.
+func _chaintalents() -> void:
+	await _at("assassin")
+	M._monsters.horde.crowds.clear()
+	# (a chain of eight through a crowd, he with `t` alone; `at`: called as it is over)
+	var go := func(t: Array, extra := Callable()) -> Array:
+		await _fresh()
+		h.talents = t
+		h.talents_changed()
+		if h.roll != null:
+			h.roll.cd = 5.0
+		var them := _crowd_of(30, 1.3, 5.4)
+		if extra.is_valid():
+			extra.call(them)
+		var first = them[0]
+		for m in them:
+			if m.world.distance_to(h.world) < first.world.distance_to(h.world):
+				first = m
+		K.mark(first, 12)
+		await _press(1, home + Vector2(3, 0))
+		h.auto_whirl = false
+		await _go(0.15)
+		while not K.move.is_empty():
+			await M.get_tree().process_frame
+		return them
+	var down := func(them: Array) -> int: return them.filter(func(m): return not is_instance_valid(m) or m.dead).size()
+	var them: Array = await go.call([])
+	await _go(1.0)
+	var plain: int = down.call(them)
+	_line(plain == 8, "nothing: %d fall" % plain)
+	them = await go.call(["asburst"])
+	await _go(1.0)
+	_line(down.call(them) > 8, "PARTING CUT: the ring opens at the last of the eight: %d fall" % down.call(them))
+	them = await go.call(["asvanish"])
+	await _go(0.35)
+	var ready_: bool = h.roll == null or h.roll.cd <= 0.0
+	var safe: float = h._invuln
+	await _go(0.9)
+	_line(ready_ and safe > 0.8 and h._invuln <= 0.05, "VANISH: the roll ready, %.2f s from the first that falls, and not again with each of the eight (%.2f left after them)" % [safe, h._invuln])
+	them = await go.call(["asten"])
+	await _go(1.2)
+	_line(down.call(them) == 10 and K.chains[-1][0] == 10, "TEN: %d steps, %d fall" % [K.chains[-1][0], down.call(them)])
+	them = await go.call(["asbehind"])
+	_line(K._sharp == 3, "BEHIND YOU: his next %d stabs are the harder" % K._sharp)
+	them = await go.call(["asvenom", "asnumb", "asspread"], func(all: Array) -> void:
+		for m in all:
+			m.dose(0.4, 4.0))
+	await _go(1.0)
+	var spread: int = them.filter(func(m): return is_instance_valid(m) and not m.dead and m.poison_dps > 0.45).size()
+	_line(spread > 0, "CATCHING: what the fallen had in them goes on to %d who stand" % spread)
+	await _fresh()
+	h.talents = ["aslong"]
+	var a = _rabble_at(Vector2(1.5, 0))
+	K.mark(a, 2)
+	await _tap(a.world, 0.3)
+	_line(K.loose.size() == 1 and float(K.loose[0]["t"]) > 6.0, "LONG MEMORY: marks with nobody to go to hang there %.1f s" % (float(K.loose[0]["t"]) if not K.loose.is_empty() else 0.0))
+	await _fresh()
+	h.talents = ["asslip", "asagain"]
+	var big = _foe(Vector2(3.0, 0))
+	a = _rabble_at(Vector2(1.5, 0))
+	K.mark(a, 4)
+	await _hold(a.world, 0.6)
+	_line(K.marks_on(big) == 3 and K.move.is_empty(), "ONCE MORE: a big one that lives through the last of them keeps %d, and he stops there" % K.marks_on(big))
+
+
 ## `--part=juggle --hordes=1`: three, six and nine knives into forty of the rabble before him: how many fall, what marks are left, and on how many. Then VANISH: his hold pressed
 ## as often as a quick thumb can (every 0.35 s) in a crowd that does not end, for ten seconds: how long of them nothing could have hurt him.
 func _juggle() -> void:

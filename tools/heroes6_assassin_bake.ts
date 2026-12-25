@@ -11,7 +11,7 @@ import { crc32, deflateSync, inflateSync } from 'node:zlib';
 import type { RGB } from '../src/art/anew_solid';
 import { ARMS, AS_CANVAS, AS_SPIN, LONE, PAIR, armOf, armed, paintAssassin, paintDagger, paintPair } from '../src/art/heroes6/assassin';
 import type { AsSide } from '../src/art/heroes6/assassin';
-import { MARK, PAID, SCAR, SLIT, paintMarks, paintPaid, paintScar, paintSlit } from '../src/art/heroes6/assassin_fx';
+import { MARK, PAID, SCAR, SLIT, TALLY, paintMarks, paintPaid, paintScar, paintSlit, paintTally } from '../src/art/heroes6/assassin_fx';
 import { MOVES, frameOf, posed } from '../src/art/heroes6/assassin_moves';
 import type { AsMove } from '../src/art/heroes6/assassin_moves';
 import { heading } from '../src/art/skeleton';
@@ -185,6 +185,8 @@ if (what === 'paint') {
   things.marks = { what: 'one to eight cuts on somebody; its middle on his breast', at: Array.from({ length: 8 }, (_, i) => put(paintMarks(i + 1), MARK.ax, MARK.ay)) };
   things.slit = { what: 'one thin cut, a hair at both ends: [way i/12 of a half round from straight across, turning down to the right][picture]; its middle on the middle of the struck', fps: 30, at: Array.from({ length: SLIT.ways }, (_, w) => Array.from({ length: SLIT.frames }, (_2, i) => put(paintSlit(w, i), SLIT.ax, SLIT.ay))) };
   things.scar = { what: 'what stays of it on whoever stands there struck', at: Array.from({ length: SLIT.ways }, (_, w) => put(paintScar(w), SCAR.ax, SCAR.ay)) };
+  const tally = (lit: boolean): number[][] => Array.from({ length: TALLY.most }, (_, i) => put(paintTally(i + 1, lit), TALLY.w / 2, TALLY.ay));
+  things.tally = { what: 'the count over the head of one of a crowd, one to ten; its foot over the head', at: tally(false), lit: tally(true) };
   const tp = png(T.w, ty + tr, 6, new Uint8Array(T.d.buffer, 0, T.w * (ty + tr) * 4));
   writeFileSync(`${DIR}${G}-things.png`, tp); disk += tp.length;
   const key = { cls: 'assassin', vet: false };
