@@ -714,7 +714,7 @@ func _measured(name: String) -> void:
 		for i in 80:
 			for j in 60:
 				var r := Vector2(lerpf(-2.0, long + 2.0, i / 79.0), lerpf(-2.0, 2.0, j / 59.0))
-				var hit := r.x > -0.5 and r.x < long + 0.2 and absf(r.y) < w + MK.A1.HERO_R * 0.5
+				var hit: bool = r.x > -0.5 and r.x < long + 0.2 and absf(r.y) < w + MK.A1.HERO_R * 0.5
 				var told: bool = MK.told_at(p, r)
 				both += int(hit and told)
 				bare += int(hit and not told)
@@ -925,7 +925,8 @@ func _fight() -> void:
 	print("CENSFIGHT %.1f s: %s; his life %d%% left; moves %s; flasks %d; the most of his pictures held %.1f MB; the longest frame %.0f ms" % [t, "HE IS DEAD" if boss.dead else "time", roundi(100.0 * maxf(0.0, boss.life) / boss.max_life), M._monsters.used, flasks, held / 1e6, slow])
 	var u := 0.0
 	var fell: Vector2 = boss.world
-	while u < (9.0 if M._arg("barefilm") == "1" else 5.0):
+	# (the last word he took leaves the picture 7 s after; the film ends a second later)
+	while u < (8.0 if M._arg("barefilm") == "1" else 5.0):
 		# (what he drops held back out of the picture, for the film: it would lie over his death)
 		for d in M.loot._drops:
 			if d.get("node") != null and is_instance_valid(d["node"]):
