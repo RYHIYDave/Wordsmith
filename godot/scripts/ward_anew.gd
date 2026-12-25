@@ -9,7 +9,7 @@
 ##   THE WINDOWS ROUND THE SQUARE are his fight's to light: `light_windows(n, from)` lights the `n` dark ones nearest to `from`, one after another; `lit_windows()` how
 ##     many are; `window_places()` where they are; `put_out()` all dark again. A lit one lies long and warm on the wet stones.
 ##   A HOUSE ONE GOES INTO fades whole, front and roof, while he is in it (`_houses`). PIGEONS burst off a roof by the way (`_pigeons`).
-##   THE GLASS OF THE DOME hangs over the roofs in pieces as large as houses, turning (`SHARDS`), one of them right over the square.
+##   THE GLASS OF THE DOME hangs over the roofs in pieces as large as houses, turning (`SHARDS`); none is seen from the square.
 extends "res://scripts/solid_place.gd"
 
 const HERE := "res://assets/ward_anew/"
@@ -24,8 +24,9 @@ const FOLK := 3
 ## (how far before him the windows go out, tiles; how long between two of them)
 const PUTS_OUT := 13.0
 const EACH := 0.09
-## What hangs over the roofs: where on the floor's plane its middle is, how high, how large, how it is turned. None of them ever over a place one can walk to.
-const SHARDS := [[27.0, 70.5, 3.2, 1.0, 0.3], [70.0, 41.0, 3.4, 1.15, 1.4], [38.0, 27.0, 3.2, 0.95, 2.2], [92.5, 34.0, 4.4, 1.55, 0.8], [68.0, 78.0, 3.0, 1.1, 2.9], [14.0, 45.0, 3.6, 1.0, 1.9]]
+## What hangs over the roofs: where on the floor's plane its middle is, how high, how large, how it is turned. None of them ever over a place one can walk to,
+## and none where one sees it from the Crier's square: a pink edge there is the enemy's.
+const SHARDS := [[27.0, 70.5, 3.2, 1.0, 0.3], [66.0, 37.0, 3.4, 1.15, 1.4], [38.0, 27.0, 3.2, 0.95, 2.2], [66.0, 80.0, 3.0, 1.1, 2.9], [14.0, 45.0, 3.6, 1.0, 1.9]]
 
 const PANE := """
 uniform sampler2D panes : filter_linear;

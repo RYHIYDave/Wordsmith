@@ -243,6 +243,8 @@ var look_pace := 0.0
 ## (and how far off the picture stands for it, 1 as ever)
 var look_zoom := 1.0
 var look_zoom_want := 1.0
+## (how quickly it comes near and goes back, 0: as ever; said once, it holds till it is back)
+var look_zoom_pace := 0.0
 var world := Vector2.ZERO
 var home := Vector2.ZERO
 ## (render.ts: his picture's side is read from fx, fy as he is drawn, so it follows his facing however it is set: on coming into
@@ -2023,9 +2025,11 @@ func _process(dt: float) -> void:
 		look_pace = 0.0 if look_want == Vector2.ZERO else look_pace
 	look_want = Vector2.ZERO
 	if look_zoom != 1.0 or look_zoom_want != 1.0:
-		look_zoom = lerpf(look_zoom, look_zoom_want, 1.0 - exp(-dt * 2.5))
+		look_zoom = lerpf(look_zoom, look_zoom_want, 1.0 - exp(-dt * (look_zoom_pace if look_zoom_pace > 0.0 else 2.5)))
 		if absf(look_zoom - look_zoom_want) < 0.004:
 			look_zoom = look_zoom_want
+			if look_zoom == 1.0:
+				look_zoom_pace = 0.0
 		if not scene_on:
 			_cam.zoom = Vector2.ONE * look_zoom
 		look_zoom_want = 1.0

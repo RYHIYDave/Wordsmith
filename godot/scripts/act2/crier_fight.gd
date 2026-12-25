@@ -607,6 +607,10 @@ func _shut_in(m, dt: float, hero) -> void:
 	hero.world = stands + (hero.world - stands).limit_length(maxf(0.05, 0.42 - shut_t * 1.6))
 	if not hero.alive:
 		_let_out()
+		return
+	# (the picture comes a third nearer while he is in it, within three tenths of a second; and out again as its side breaks: what is on the glass stays where it is)
+	hero.look_zoom_pace = 12.0
+	hero.look_zoom_want = 1.35
 
 
 func _let_out() -> void:
