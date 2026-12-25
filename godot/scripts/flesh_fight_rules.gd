@@ -1354,14 +1354,16 @@ func _bite(hero) -> void:
 
 const BITE_AT := 0.85
 const BITE_HOLDS := 5.4
-const CHEST_AT := 0.5
+const CHEST_AT := 0.52
+var chest_up := false
 func _hall(m, dt: float, hero) -> void:
 	var grow := clampf((in_act - 0.35) / 0.9, 0.0, 1.0)
 	fx.grown = grow
 	if in_act > 4.0 and hand_dead < 0.0 and hand_ == null and fx._tex2 != null:
 		fx.spare()
 	# (heard as the first stone lifts; the ribs shut two thirds of a second later)
-	if in_act >= CHEST_AT and in_act - dt < CHEST_AT:
+	if in_act >= CHEST_AT and not chest_up:
+		chest_up = true
 		snd("chest")
 	ribs_up = smooth((in_act - 0.4) / 0.8)
 	var spots: Array = [[hero.world, 30.0, 150.0, 1.0], [Vector2(heart_at.x, heart_at.y), heart_at.z, 250.0, 0.9]]
