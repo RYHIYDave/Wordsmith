@@ -153,7 +153,7 @@ const ROLL: CnMove = {
 
 // ---------------------------------------------------------------------------------------------
 // THE BIG ONE. The butt stamped down, a ball in, and all of him on the rammer: once, twice, three times. Then he crouches behind it and holds on.
-const POST = GF(21.5, -1, 6.2, 0, 86, 0);
+const POST: Pose = { ...GF(21.5, -1, 6.2, 0, 86, 0), gs: 1 };
 const OVER_GUN: Pose = { ...POST, l: 'gun', lu: 30, lv: 6.4, ...L(9, 3, 0, 0, 24, 24), ...R(-7, -3, 0, 0, -30, -28), yaw: 0, twist: 0, faceTurn: 0 };
 /** On the rammer: how deep its head is, and he with it. */
 const down = (dd: number, pz: number, more: Pose = {}): Pose => ({ ...OVER_GUN, px: -0.6, pz, pitch: 13, bend: 20, faceUp: -20, d: 1, dd, l: 'rod', r: 'rod', rh: 29.6, ...more });
@@ -188,7 +188,7 @@ const ram = (name: string, wild: number, em: number): CnMove => ({
 });
 const BIG_1 = ram('big_1', 0, 0.5), BIG_2 = ram('big_2', 1, 0.7);
 /** Behind it, down on his haunches, his cheek turned away, both hands holding it to the floor. */
-const LAID: Pose = { ...GF(5.5, -17, 5.6, 0, 56, 0), ...L(5, 5, 0, 0, 34, 40), ...R(-19, -3, 0, 44, -24, -22), px: -11, pz: -13, yaw: -16, twist: -6, pitch: 6, bend: 14, side: -6, faceTurn: 24, faceUp: -10, faceTilt: -10, ...lh(3, 10, 12, [0, -1, 0]), r: 'gun', ru: 11, rv: 4, rw: 5, em: 1, shut: 1 };
+const LAID: Pose = { ...GF(5.5, -17, 5.6, 0, 56, 0), gs: 1, ...L(5, 5, 0, 0, 34, 40), ...R(-19, -3, 0, 44, -24, -22), px: -11, pz: -13, yaw: -16, twist: -6, pitch: 6, bend: 14, side: -6, faceTurn: 24, faceUp: -10, faceTilt: -10, ...lh(3, 10, 12, [0, -1, 0]), r: 'gun', ru: 11, rv: 4, rw: 5, em: 1, shut: 1 };
 const BIG_3: CnMove = {
   name: 'big_3', n: 16, loop: true, keys: [
     at(0, LAID), at(2, LAID, { px: -11.6, pz: -13.6, bend: 15 }), at(4, LAID, { px: -10.8, pz: -13 }), at(6, LAID, { px: -11.8, pz: -14, bend: 16, faceTurn: 30 }), at(8, LAID, { px: -11, pz: -13.2 }), at(10, LAID, { px: -11.7, pz: -14, bend: 16 }), at(12, LAID, { px: -10.9, pz: -13.1, faceTurn: 27 }), at(14, LAID, { px: -11.6, pz: -13.7 }), at(16, LAID),

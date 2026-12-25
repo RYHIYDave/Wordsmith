@@ -9,8 +9,10 @@ declare const process: { argv: string[]; exitCode?: number };
 /** Which pictures of each list are rest: its beginning, its end, or all of it. */
 const REST_IN: Record<string, [number, number][]> = {
   stand: [[0, 23]], stand_tilt: [[0, 23]], stand_look: [[0, 23]], stand_toss: [[0, 23]], run: [[0, 15]], struck_f: [[0, 9]], struck_b: [[0, 9]], roll: [[0, 12]],
-  tap1: [[0, 0], [9, 14]], tap2: [[0, 0], [10, 14]], tap3: [[0, 0], [12, 17]], hold: [[0, 0]], hold_end: [[17, 21]], big_in: [[0, 1]], big_end: [[17, 23]], fall: [[0, 3]],
+  tap1: [[0, 0], [9, 14]], tap2: [[0, 0], [10, 14]], tap3: [[0, 0], [12, 17]], hold: [[0, 0]], hold_end: [[18, 21]], big_in: [[0, 1]], big_end: [[17, 23]], fall: [[0, 3]],
 };
+/** At least so many degrees back from straight down. */
+const TILT: Record<string, number> = { stand: 19, stand_tilt: 19, stand_look: 19, run: 36 };
 const HAND = 4.4, only = process.argv.slice(2);
 let seen = 0, broke = 0;
 for (const [k, spans] of Object.entries(REST_IN)) {
@@ -25,6 +27,9 @@ for (const [k, spans] of Object.entries(REST_IN)) {
       if (point > 1) why.push(`${side} point ${point.toFixed(1)} out`);
       if (hand > HAND) why.push(`${side} hand ${hand.toFixed(1)} out`);
       if (!rolled && w[2] > -0.6) why.push(`${side} blade not down`);
+      // (down and BACK, along the forearm: never beside his shins like a stick)
+      const back = (Math.atan2(-w[0], -w[2]) * 180) / Math.PI;
+      if (!rolled && TILT[k] !== undefined && back < TILT[k]) why.push(`${side} blade only ${back.toFixed(0)} back`);
     }
     if (why.length) { broke++; bad.push(`   ${i}: ${why.join(', ')}`); }
   }

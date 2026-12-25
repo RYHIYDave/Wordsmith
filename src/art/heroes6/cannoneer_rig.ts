@@ -208,7 +208,7 @@ export function poseCannoneer(m: CnMove, rest: Pose, f: number, blown = true): C
   let lag: V3 = [0, 0, 0];
   if (blown && (loop || f > 0)) { const was = poseCannoneer(m, rest, loop ? f - 1.5 : Math.max(0, f - 1.5), false).s.head; const v = sub(was, s.head); lag = v.map((x) => Math.max(-9, Math.min(9, x * 1.3))) as unknown as V3; }
   const off = (p: V3, h: V3): number => Math.hypot(p[0] - h[0], p[1] - h[1], p[2] - h[2]);
-  const out: CnPosed = { s, q, gun, gripL: grip(true), gripR: grip(false), keg: a.key.k ? keg : null, rod: a.key.d ? rod : null, ball: a.key.b ? gunAt(gun, GUN.mouth + 3.4 - n.bd) : null, ember: n.em, shut: !!a.key.shut, foot: !!a.key.gs && gun.p[2] < 6.9 && gun.u[2] > 0.985, lag, less: a.key.less ?? 0, miss: Math.max(off(L, s.handL), off(R, s.handR)) };
+  const out: CnPosed = { s, q, gun, gripL: grip(true), gripR: grip(false), keg: a.key.k ? keg : null, rod: a.key.d ? rod : null, ball: a.key.b ? gunAt(gun, GUN.mouth + 3.4 - n.bd) : null, ember: n.em, shut: !!a.key.shut, foot: !!a.key.gs && gunAt(gun, -6)[2] < 0.95 && gun.u[2] > 0.7, lag, less: a.key.less ?? 0, miss: Math.max(off(L, s.handL), off(R, s.handR)) };
   if (!m.ground || !blown) return out;
   let low = 1e9;
   for (const t of buildCannoneer({ ...out, worn: 3 }).tris) for (const p of t.p) low = Math.min(low, p[2]);

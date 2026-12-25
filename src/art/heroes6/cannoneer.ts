@@ -156,9 +156,14 @@ export function layGun(b: Solid7, m0: Stuffs, g: Gun, ember = 0.35, nm = 'gun', 
   b.loft(`${nm}bore`, m.bore, [R(34.1, 4.7), R(31.4, 4.3)], { cap: [false, false] });
   b.loft(`${nm}match`, m.glow, [R(31.6, 4.3), R(31.5, 0.1)]);
   // (THE FOOT it stands on when he sets it down: a broad iron shoe, flat under, brass round its edge, drawn in to the tiller above)
-  if (foot) {
+  if (foot && g.u[2] > 0.985) {
     b.loft(`${nm}shoe`, m.brass, [R(-6.15, 6.6), R(-6.1, 7.9), R(-4.4, 7.9), R(-4.2, 6.9)], { cap: [true, false] });
     b.loft(`${nm}shank`, m.iron, [R(-4.3, 7.1), R(-3.0, 5.6), R(0.4, 3.9), R(4.4, 4.2)], { cap: [true, false] });
+  } else if (foot) {
+    // (the gun tipped back in it: the foot stays flat on the floor, its cup round the tiller's end)
+    const e = gunAt(g, -4.6), F = (z: number, r: number, k = 0): V3[] => ring([e[0] + g.u[0] * k, e[1] + g.u[1] * k, z], [r, 0, 0], [0, r, 0], N, undefined, 18);
+    b.loft(`${nm}shoe`, m.brass, [F(0.05, 6.6), F(0.1, 7.9), F(1.8, 7.9), F(2.0, 6.9)], { cap: [true, false] });
+    b.loft(`${nm}shank`, m.iron, [F(1.9, 7.1), F(3.2, 5.6, 0.6), F(5.6, 4.0, 2.6)], { cap: [true, true] });
   }
   const pin = (s: number, y: number, r: number): V3[] => ring(gunAt(g, GUN.trunnion, y * s), mul(g.u, r), mul(g.up, r), 8, undefined, 22.5);
   b.loft(`${nm}pin1`, m.rope, [pin(1, 4.6, 2.2), pin(1, 9.2, 2.2), pin(1, 9.8, 1.5)], { cap: [false, true] });
