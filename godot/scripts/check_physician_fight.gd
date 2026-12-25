@@ -6,7 +6,8 @@
 ##                 for each move at the end: how often made, how often it struck, how much nearer it brought him, how long he went after the hero in vain
 ##   `--what=hall`   his theatre with nobody in it, by the lamp's light, in his dark, and once the lamp is out
 ##   `--what=page`   the moments of his drawn page (docs/audit/2026-12-23/physician-fight/fight_drawn.png), staged as they stand there, nothing on the glass
-##                 (`--barefilm=1`): <shots>/<moment>.png, and every blow at half its warning, <shots>/sign_<move>.png; `--pose=look,rap` some alone
+##                 (`--barefilm=1`): <shots>/<moment>.png, and every blow's sign, begun and at its last, <shots>/sign_<move>.png, sign_<move>2.png (`--masks=1`: and
+##                 _bare, with neither of them in it; `--signs=1` those alone); `--pose=look,rap` some alone
 ##   `--what=alone`  his own pictures by themselves, clear round them, in the colours of the game's list (tools/physician_line_up.py)
 ##   `--what=burn`   burning, poisoned, chilled
 extends RefCounted
@@ -14,6 +15,7 @@ extends RefCounted
 const Iso := preload("res://scripts/iso.gd")
 const Save := preload("res://scripts/save.gd")
 const F := preload("res://scripts/act2/ph_fight.gd")
+const Bare := preload("res://scripts/bare_film.gd")
 var M
 var h
 var dir := ""
@@ -49,6 +51,10 @@ func run(main, hero, d: String) -> void:
 	for m in M._monsters.list:
 		if is_instance_valid(m) and m != boss:
 			m.queue_free()
+	if M._arg("asfilm") == "1":
+		await _film()
+		print("PHFIGHT done")
+		return
 	h.world = boss.world + Vector2(3, 1)
 	h._place()
 	boss.waits = false
@@ -83,6 +89,17 @@ func _snap(name: String) -> void:
 	if M._arg("masks") == "1":
 		var T: Transform2D = M.get_viewport().get_canvas_transform()
 		print("PAGE %s him %s hero %s zoom %.2f" % [name, T * boss.position if is_instance_valid(boss) else Vector2.ZERO, T * h.position, T.get_scale().x])
+		# (a sign: with neither of them in the picture; and how much of what will be struck lies under boards that are at it)
+		if name.begins_with("sign_"):
+			boss._sprite.visibility_layer = 0
+			h._sprite.visibility_layer = 0
+			await RenderingServer.frame_post_draw
+			_share(name)
+			await RenderingServer.frame_post_draw
+			M.get_viewport().get_texture().get_image().save_png("%s/%s_bare.png" % [dir, name])
+			boss._sprite.visibility_layer = 1
+			h._sprite.visibility_layer = 1
+			return
 		for q in [[boss, "him"], [h, "hero"]]:
 			if not is_instance_valid(q[0]):
 				continue
@@ -92,6 +109,32 @@ func _snap(name: String) -> void:
 			await RenderingServer.frame_post_draw
 			M.get_viewport().get_texture().get_image().save_png("%s/%s_%s.png" % [dir, name, q[1]])
 			q[0]._sprite.self_modulate = was
+
+
+## How much of what the rule strikes is under the boards his sign has got hold of, this moment.
+func _share(name: String) -> void:
+	var r = boss.h2
+	for S in r.hall._boards.now:
+		var at: Vector2 = boss.world
+		var f: Vector2 = boss.face
+		var struck: Callable
+		match str(S["id"]):
+			"rap":
+				struck = func(p: Vector2) -> bool: return F.rap_strikes((p - at).dot(f), (p - at).dot(f.orthogonal()))
+			"club":
+				var o: Vector2 = r.beside(at, f, 1, float(F.CLUB["at"]), -0.15)
+				struck = func(p: Vector2) -> bool: return p.distance_to(o) <= float(F.CLUB["r"])
+			"dart":
+				var way: Vector2 = r.dart_way(boss, h)
+				var far: float = r.dart_far(boss, h) + 0.35
+				struck = func(p: Vector2) -> bool: return absf((p - at).dot(way.orthogonal())) < float(F.DART["r"]) and (p - at).dot(way) > 0.2 and (p - at).dot(way) < far
+			"bed":
+				var from: Vector2 = at + f * float(F.BED["off"])
+				var long: float = (S["box"] as Rect2).size.length()
+				struck = func(p: Vector2) -> bool: return absf((p - from).dot(f.orthogonal())) < float(F.BED["half"]) and (p - from).dot(f) > 0.9 and (p - from).dot(f) < long - 1.6
+			_:
+				continue
+		print("SIGN %s %s k %.2f boards %d covers %.0f %%" % [name, S["id"], S["k"], r.hall._boards.boards(S).size(), 100.0 * r.hall._boards.covered(S, struck)])
 
 
 func _quiet() -> void:
@@ -274,6 +317,9 @@ func _still(secs: float, off := Vector2.INF) -> void:
 
 ## His move `i` begun with the hero at `off`, a picture at each of `at` ([seconds into it, name]); left when it is over.
 func _staged(i: int, off: Vector2, at: Array, strikes := []) -> void:
+	# (`--signs=1`: the signs alone)
+	if M._arg("signs") == "1":
+		at = at.filter(func(q): return str(q[1]).begins_with("sign_"))
 	h.world = boss.world + off
 	h._place()
 	h.held = 0.0
@@ -340,7 +386,7 @@ func _page() -> void:
 	if asked.call("rap"):
 		_fresh()
 		await _still(0.4, R * 3.5)
-		await _staged(0, R * 3.5, [[0.5, "sign_rap"], [0.7, "rap_up"], [1.0, "rap_hit"], [1.06, "rap_down"], [1.2, "rap_down2"]])
+		await _staged(0, R * 3.5, [[0.4, "sign_rap"], [0.7, "rap_up"], [0.9, "sign_rap2"], [1.0, "rap_hit"], [1.06, "rap_down"], [1.2, "rap_down2"]])
 	if asked.call("lens"):
 		# (the hero to his left, the ward's row behind the hero)
 		_fresh()
@@ -353,18 +399,20 @@ func _page() -> void:
 		_fresh()
 		hall.lens_off(99.0)
 		boss.h2.last_colour = "green"
-		await _still(0.6, -R * 2.6)
-		await _staged(2, -R * 2.6, [[0.95, "red_fills"], [1.5, "red"]])
+		if M._arg("signs") != "1":
+			await _still(0.6, -R * 2.6)
+			await _staged(2, -R * 2.6, [[0.95, "red_fills"], [1.5, "red"]])
 		_dosed("red")
 		await _still(0.9, R * 3.3)
-		await _staged(1, R * 3.3, [[0.38, "sign_club"], [0.6, "club_up"], [0.79, "club_down"], [0.95, "club_down2"]])
+		await _staged(1, R * 3.3, [[0.3, "sign_club"], [0.5, "club_up"], [0.66, "sign_club2"], [0.79, "club_down"], [0.95, "club_down2"]])
 	if asked.call("green"):
 		_fresh()
 		_dosed("green")
 		await _still(0.05, R * 4.2)
 		var got := 0
+		var early := false
 		var t := 0.0
-		while got < 2 and t < 4.0:
+		while got < (1 if M._arg("signs") == "1" else 2) and t < 4.0:
 			await M.get_tree().process_frame
 			t += M.get_process_delta_time()
 			var r = boss.h2
@@ -372,8 +420,11 @@ func _page() -> void:
 			if got == 0:
 				h.world = boss.world + R * 4.2
 				h._place()
-			if got == 0 and r._dart.is_empty() and r._still > float(F.DART["crouch"]) * 0.5:
+			if got == 0 and r._dart.is_empty() and r._still > float(F.DART["crouch"]) * 0.4 and not early:
+				early = true
 				await _snap("sign_dart")
+			if got == 0 and r._dart.is_empty() and r._still > float(F.DART["crouch"]) * 0.88:
+				await _snap("sign_dart2")
 				got = 1
 			elif got == 1 and not r._dart.is_empty() and float(r._dart["gone"]) > 2.2:
 				await _snap("green")
@@ -429,7 +480,7 @@ func _page() -> void:
 		boss.h2.start_act(boss, F.ACTS, 5, h)
 		var said := ""
 		var t4 := 0.0
-		while boss.h2.act != null and t4 < 12.0:
+		while boss.h2.act != null and t4 < 12.0 and not (M._arg("signs") == "1" and said.contains("sign_bed2")):
 			await M.get_tree().process_frame
 			t4 += M.get_process_delta_time()
 			boss._cd = 99.0
@@ -437,7 +488,7 @@ func _page() -> void:
 				break
 			var ph: String = boss.h2.act["ph"]
 			var pt: float = boss.h2.act["pt"]
-			for q in [["aim", 0.4, "sign_bed"], ["run", 0.22, "bed_run"], ["carry", 0.7, "bed_carry"], ["op", 0.45, "op_up"], ["op", 0.96, "op_down"], ["op", 1.3, "op"]]:
+			for q in [["aim", 0.32, "sign_bed"], ["aim", 0.7, "sign_bed2"], ["run", 0.22, "bed_run"], ["carry", 0.7, "bed_carry"], ["op", 0.6, "op_up"], ["op", 0.95, "op_down"], ["op", 1.36, "op"], ["op", 1.96, "op2"]]:
 				if ph == q[0] and pt >= float(q[1]) and not said.contains(q[2] + ";"):
 					said += q[2] + ";"
 					await _snap(q[2])
@@ -754,17 +805,51 @@ func _far(dt: float) -> void:
 	_hit_him()
 
 
-func _fight() -> void:
-	boss.world = boss.h2.hall.home if boss.h2.hall != null else boss.world
-	h.world = M._free_near(boss.world + Vector2(1, -1).normalized() * 5.6)
+## THE WHOLE OF IT ON FILM (`--what=fight --asfilm=1 --barefilm=1 --bossintros=1`; tools/physician_clean_film.sh): in at his door, his entrance, the fight from
+## where the two then stand, his end, and a second of quiet. `--words=power,power`: what the film's hero has on both his blows (bare_film.gd plain).
+func _film() -> void:
+	M.loot.taught = true
+	Bare.plain(h, Array(M._arg("words").split(",", false)), [], Array(M._arg("behind").split(",", false)))
+	Bare.wordless(M)
+	if M._touch != null:
+		M._touch.on = false
+		M._touch.set_process(false)
+	h.world = M._free_near(boss.world + Vector2(1, -1).normalized() * 7.6 + Vector2(1, 1).normalized() * 1.2)
 	h._place()
+	h._turn((boss.world - h.world).normalized())
+	await M._wait(1.2)
+	Bare.hears(M, boss)
+	Bare.mark("begin")
+	var w := 0.0
+	while w < 40.0 and (boss.waits or boss.cine != null):
+		M.loot.points = 0
+		h.auto_dir = Vector2.ZERO
+		if boss.cine == null or boss.cine.waiting:
+			var way: Vector2 = boss.world - h.world
+			h.auto_dir = Iso.to_screen(way.x, way.y).normalized()
+		await M.get_tree().process_frame
+		w += M.get_process_delta_time()
+	h.auto_dir = Vector2.ZERO
+	Bare.mark("fight")
+	print("PHFIGHT his entrance %.1f s; his figure %s, his rules %s" % [w, boss.art.name, boss.h2.get_script().resource_path])
+	await _fight()
+	Bare.mark("end")
+	Bare.heard(dir)
+
+
+func _fight() -> void:
+	if M._arg("asfilm") != "1":
+		boss.world = boss.h2.hall.home if boss.h2.hall != null else boss.world
+		h.world = M._free_near(boss.world + Vector2(1, -1).normalized() * 5.6)
+		h._place()
 	h.life = h.max_life
 	h.barrier = h.max_barrier
 	M.loot.potions = M.loot.POTIONS
 	h.unhurt = false
 	# (no word on his moves: fire on the Physician, or the black cracks Power leaves in the floor, would be taken for his own)
-	h.loadout.front[0] = []
-	h.loadout.front[1] = []
+	if M._arg("asfilm") != "1":
+		h.loadout.front[0] = []
+		h.loadout.front[1] = []
 	M.loot.derive()
 	# (the thumb's stick, untouched, would hold him still: this player's hands are the check's; the buttons stay on the glass)
 	if M._touch != null:
@@ -835,9 +920,11 @@ func _fight() -> void:
 	if M._arg("hand") == "far":
 		print("PHFIGHT FAR: longest after the hero in vain %.1f s; out of the picture %.1f s; nearer by each (tiles, all together) %s" % [_vain_most, _out_pic, JSON.stringify(_brought)])
 	h.auto_attack = false
+	if M._arg("asfilm") == "1":
+		Bare.mark("falls")
 	var u := 0.0
 	var fell: Vector2 = boss.world
-	while u < 7.0:
+	while u < (float(M._arg("after")) if M._arg("after") != "" else 7.0):
 		M.loot.points = 0
 		# (he steps back, to the side he is on, and looks on)
 		var off: Vector2 = h.world - fell

@@ -92,12 +92,15 @@ void fragment() {
 		for (int i = 0; i < 4; i++) open += none(TEXTURE, UV + d * (1.2 + 4.0 * float(i))) ? 0.25 : 0.0;
 		float high_up = clamp((foot - world.y) / high, 0.0, 1.0);
 		float k = floor(min(1.0, open * 0.75 + high_up * 0.35) * 4.0 + 0.5) / 4.0 * lamp;
-		c.rgb = min(c.rgb * (vec3(1.0) + k * vec3(0.95, 0.8, 0.5)), vec3(1.0));
+		// (never burnt white: what is brighter than can be shown keeps its own hue)
+		c.rgb *= vec3(1.0) + k * vec3(0.95, 0.8, 0.5);
+		c.rgb /= max(1.0, max(c.r, max(c.g, c.b)));
 		if (none(TEXTURE, UV + d * 1.2) && world.y < foot - high * 0.4) c.rgb = mix(c.rgb, vec3(1.0, 0.8, 0.5) * (0.35 + 0.65 * max(c.r, max(c.g, c.b))), 0.55 * lamp);
 	}
 	// (the hall's light on him counts by half, and never burns him out: he keeps his own colours)
 	vec3 T = min(tint.rgb, vec3(1.45));
 	c.rgb *= mix(vec3(1.0), 1.0 / max(T, vec3(0.3)), 0.6) * T;
+	c.rgb /= max(1.0, max(c.r, max(c.g, c.b)));
 	c.a *= tint.a;
 	COLOR = vec4(mix(c.rgb, struck.rgb, struck.a), c.a);
 }

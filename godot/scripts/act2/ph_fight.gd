@@ -31,11 +31,13 @@ const CLUB := {"hit": 0.75, "long": 1.35, "aim": 0.5, "at": 1.35, "r": 1.55}
 const LENS := {"up": 0.45, "look": 2.2, "long": 22.0 / 12.0 + 1.2, "half": 0.24, "reach": 15.0, "turn": 0.85, "find": 0.16, "double": 9.0, "wake": 7.0}
 const NEEDLE := {"from": 0.35, "to": 1.55, "in": 1.62, "long": 2.1, "near": 2.6, "far": 8.0}
 const MODE_FOR := {"red": 8.0, "green": 7.0, "blue": 3.0}
-const DART := {"crouch": 0.42, "past": 2.4, "r": 0.72, "rest": 0.34, "dmg": 0.42}
+const DART := {"crouch": 0.62, "past": 2.4, "r": 0.72, "rest": 0.52, "dmg": 0.42}
 const FLING := {"hit": 0.66, "long": 1.2, "n": 5}
-const BED := {"off": 1.44, "fetch": 0.9, "aim": 0.8, "run": 8.6, "far": 12.0, "half": 0.72, "carry": 1.6, "hold": 0.3, "op_from": 0.5, "op_hit": 1.4, "work": 1.6, "round": 0.6, "open": 2.5, "miss": 0.9}
+const BED := {"off": 1.44, "clear": 2.35, "fetch": 0.9, "aim": 0.8, "run": 8.6, "far": 12.0, "half": 0.72, "carry": 1.6, "hold": 0.3, "op_from": 0.5, "op_hit": 1.4, "work": 1.6, "round": 0.6, "open": 2.5, "miss": 0.9}
 const LEECH := {"share": 0.04, "heals": 0.02, "most": 0.08}
 const GREAT := 14.0
+## (further off than this the hero is one who keeps his distance: green is what he takes then, for he must run; and the jar comes out)
+const FAR_OFF := 4.5
 const FOE := Color("#ff8a3a")
 
 const ACTS := [
@@ -45,7 +47,7 @@ const ACTS := [
 	{"id": "physician:lens", "clip": "lens", "long": 22.0 / 12.0 + 1.2, "hit": 0.45, "dmg": 0.0, "cooldown": 20.0, "first": 3.0, "after": 0.25, "near": 0.0, "far": 14.0, "great": true,
 		"loop": {"at": 0.5, "span": 1.0, "extra": 1.2}},
 	{"id": "physician:leeches", "clip": "fling", "long": 1.2, "hit": 0.66, "dmg": 0.0, "cooldown": 16.0, "first": 4.0, "after": 0.25, "near": 0.0, "far": 10.0, "great": true},
-	{"id": "physician:bed", "clip": "push", "long": 1.0e9, "hit": 1.0e9, "dmg": 2.0, "cooldown": 16.0, "first": 0.5, "after": 0.3, "near": 0.0, "far": 14.0, "great": true},
+	{"id": "physician:bed", "clip": "push", "long": 1.0e9, "hit": 1.0e9, "dmg": 1.8, "cooldown": 16.0, "first": 0.5, "after": 0.3, "near": 0.0, "far": 14.0, "great": true},
 ]
 const I_CLUB := 1
 
@@ -206,7 +208,7 @@ func _run_rat(m, dt: float, dist: float, hero) -> void:
 		_still = float(DART["crouch"]) - float(DART["rest"])
 
 
-## Where he would be gone to this moment: where the hero will be, not where he stood; and how far. (And told before he goes: ph_hall.gd `_signs`)
+## Where he would be gone to this moment: where the hero will be, not where he stood; and how far. (And told before he goes: ph_hall.gd `_dart_sign`)
 func dart_at(m, hero) -> Vector2:
 	return hero.world + _hero_going(hero) * minf(0.4, m.world.distance_to(hero.world) / float(PACE["green"]))
 
@@ -257,7 +259,8 @@ func can(m, a: Dictionary, dist: float, _los: bool) -> bool:
 		return false
 	match str(a["id"]):
 		"physician:leeches":
-			return half and hall != null and _healed < float(LEECH["most"]) * m.max_life
+			# (and from the first on, at whoever keeps his distance: his jar reaches them where his beak does not)
+			return (half or dist > FAR_OFF) and hall != null and _healed < float(LEECH["most"]) * m.max_life
 		"physician:bed":
 			return half and hall != null
 	return true
@@ -301,6 +304,8 @@ func start(m, a: Dictionary, hero) -> void:
 		"needle":
 			_owed = false
 			var next: String = "green" if last_colour == "red" else ("red" if last_colour == "green" else ("red" if randf() < 0.5 else "green"))
+			if hero != null and hero.world.distance_to(m.world) > FAR_OFF:
+				next = "green"
 			act["colour"] = next
 			juice = next
 			# (HE HIDES IT WITH HIS BACK: turned away from the hero as he plants it, to the side that is nearer us: who wants his hand must run round him)
@@ -474,7 +479,9 @@ func _bed(m, dt: float, hero) -> void:
 			if pt < float(BED["aim"]) - 0.12:
 				var lead: Vector2 = hero.world + _hv * 0.28
 				var a := atan2(m.face.y, m.face.x)
-				a += clampf(wrapf(atan2(lead.y - m.world.y, lead.x - m.world.x) - a, -PI, PI), -6.5 * dt, 6.5 * dt)
+				# (round with it at once; then after him)
+				var quick: float = 13.0 if pt < 0.25 else 6.5
+				a += clampf(wrapf(atan2(lead.y - m.world.y, lead.x - m.world.x) - a, -PI, PI), -quick * dt, quick * dt)
 				m.face = Vector2.from_angle(a)
 			var rock := 0.09 * sin(pt * 22.0) * minf(1.0, pt * 3.0)
 			hall.push_bed(m.world + m.face * (float(BED["off"]) + rock), m.face)
@@ -540,12 +547,27 @@ func _bed(m, dt: float, hero) -> void:
 				_phase("op")
 		"op":
 			var t: float = float(BED["op_from"]) + pt
-			# (he swings the bed round till one sees him from the side at it: his work is not hidden by his own back)
-			var across := Vector2(1, -1).normalized() * (1.0 if m.face.x - m.face.y >= 0.0 else -1.0)
+			# (he swings it round till one sees him from the side at it, lets go of it and steps back: he stands CLEAR of it, his coat thrown open; down with the
+			# knife he is over it, and away from it again: man, bed and hero are three things)
+			if not act.has("bed_at"):
+				act["bed_at"] = m.world + m.face * float(BED["off"])
+			var c3: Vector2 = act["bed_at"]
+			var across := Vector2(1, -1).normalized()
 			if t < float(BED["op_hit"]) - 0.1:
 				var a5 := atan2(m.face.y, m.face.x)
-				m.face = Vector2.from_angle(a5 + clampf(wrapf(across.angle() - a5, -PI, PI), -4.5 * dt, 4.5 * dt))
-			var c3: Vector2 = m.world + m.face * float(BED["off"])
+				m.face = Vector2.from_angle(a5 + clampf(wrapf(across.angle() - a5, -PI, PI), -7.0 * dt, 7.0 * dt))
+			var off: float = lerpf(float(BED["off"]), float(BED["clear"]), smoothstep(0.5, 1.0, t))
+			var deep := smoothstep(float(BED["op_hit"]) - 0.12, float(BED["op_hit"]), t) if t < float(BED["work"]) else 1.0
+			if t >= float(BED["work"]):
+				# (each round: up and away, down and in)
+				var u := fmod(t - float(BED["work"]), float(BED["round"])) / float(BED["round"])
+				deep = 1.0 - smoothstep(0.0, 0.35, u) + smoothstep(0.5, 0.7, u)
+				if u < 0.72 and u + dt / float(BED["round"]) >= 0.72 and hall != null:
+					hall.whirl(c3, 14)
+			off -= 0.5 * deep
+			var stand: Vector2 = c3 - m.face * off
+			if m.mgr.clear(stand.x, stand.y, 0.2, true):
+				m.world = stand
 			hall.push_bed(c3, m.face)
 			if t < float(BED["work"]):
 				_as(m, "op", t)
@@ -560,6 +582,7 @@ func _bed(m, dt: float, hero) -> void:
 				Hall.snd(m, "cut")
 				preload("res://scripts/boss_voices.gd").cry(m, "roar")
 				hall.stuck(c3)
+				hall.whirl(c3, 26)
 				if hall.carried:
 					hall.carry(hero, false)
 					hero.held = 0.0

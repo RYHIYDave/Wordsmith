@@ -9,6 +9,7 @@ extends Node2D
 const Iso := preload("res://scripts/iso.gd")
 const BF := preload("res://scripts/baked_figure.gd")
 const Fight := preload("res://scripts/physician_fight.gd")
+const Boards := preload("res://scripts/act2/ph_boards.gd")
 const THINGS := "res://assets/fx/physician_fight_things"
 const BED_TOP := 22.0
 const CitySmall := preload("res://scripts/city_small.gd")
@@ -50,6 +51,7 @@ var lamp = null
 var _dark_to := 0.0
 var _floor: Node2D
 var _air: Node2D
+var _boards = null
 var _dark_node: ColorRect
 var _needle: Node2D
 var _hero = null
@@ -159,6 +161,8 @@ func begin(of, by, at: Vector2) -> void:
 	_floor = _Paint.new()
 	_floor.draws = _draw_floor
 	m.mgr.perils.add_child(_floor)
+	_boards = Boards.new(self, house)
+	m.mgr.perils.add_child(_boards)
 	_air = _Paint.new()
 	_air.draws = _draw_air
 	_air.z_index = 41
@@ -278,24 +282,25 @@ func push_bed(at: Vector2, f: Vector2) -> void:
 	if ph == "op":
 		b["n"].position.y -= 10.0
 		b["s"].position.y = 10.0
-	_sling(b, ph in ["back", "aim", "run", "carry", "op", "miss"])
+	_sling(b, ph in ["back", "aim", "run", "carry", "op", "miss"], ph == "op")
 	if carried:
 		_carry_seen = _t
 
 
 ## HIS NEEDLE HUNG ALONG THE BED'S RIGHT RAIL while both his hands are on it (his page: none on him then; on his back it hid his head): before the bed or behind it, as it
-## is turned to us.
+## is turned to us; `away`: on whichever rail is away from us, while he operates.
 var _slung: Sprite2D = null
 
-func _sling(b: Dictionary, on: bool) -> void:
+func _sling(b: Dictionary, on: bool, away := false) -> void:
 	if _slung == null:
 		_slung = Sprite2D.new()
 		b["s"].add_child(_slung)
 	_slung.visible = on
 	if on:
 		var f: Vector2 = b["f"]
-		_slung.show_behind_parent = f.x - f.y < 0.0
-		put(_slung, "slung", f)
+		var back := f.x - f.y < 0.0
+		_slung.show_behind_parent = back or away
+		put(_slung, "slung2" if away and not back else "slung", f)
 
 
 func rest_bed() -> void:
@@ -342,9 +347,9 @@ func let_go() -> void:
 
 ## Where he wheels the hero to: before his table, in the lamp's light.
 func lamp_at() -> Vector2:
-	# (his theatre: the open boards right before his table; the lamp comes there after them)
+	# (his theatre: the open boards well before his table, nothing behind the bed but the floor; the lamp comes there after them)
 	if theatre:
-		return MIDDLE + Vector2(-0.6, -0.9)
+		return MIDDLE + Vector2(1.0, 0.4)
 	var p := Iso.to_world(lamp.position) if _table_found else home
 	for q in [Vector2(1.7, 1.7), Vector2(1.4, 1.4), Vector2(1.9, 0.6), Vector2(0.6, 1.9), Vector2.ZERO]:
 		if m.mgr.map.fits(p.x + q.x, p.y + q.y, 0.3):
@@ -420,8 +425,14 @@ func hole(at: Vector2) -> void:
 
 
 func stuck(at: Vector2) -> void:
-	for i in 34:
+	for i in 30:
 		_feathers.append({"p": to(at) + Vector2(randf_range(-26, 26), -BED_TOP), "v": Vector2(randf_range(-95, 95), randf_range(-190, -40)), "t": 0.0, "a": randf() * TAU, "l": randf_range(4, 8)})
+
+
+## THE PILLOW'S FEATHERS, WHIRLING UP under his lamp, round and round over the bed, wider and wider, as long as he cuts into it.
+func whirl(at: Vector2, n: int) -> void:
+	for i in n:
+		_feathers.append({"c": to(at) + Vector2(randf_range(-12, 12), -BED_TOP), "w": randf() * TAU, "spin": randf_range(2.6, 4.4), "r": randf_range(30, 88), "up": randf_range(46, 124), "t": 0.0, "a": randf() * TAU, "l": randf_range(5, 9)})
 
 
 ## Where a blow of the hero's lands on him.
@@ -638,16 +649,20 @@ func take_needle() -> void:
 # --- the leeches ---
 
 func throw_leeches(n: int, hero) -> void:
+	# (near by they come down round the hero; at one who keeps his distance they are thrown where that one STANDS: whoever stays there has them on at once)
+	var away: float = hero.world.distance_to(m.world)
+	var far: bool = away > float(rules.FAR_OFF)
+	var long := 0.55 if not far else clampf(0.55 + 0.05 * (away - 4.0), 0.6, 0.85)
 	for i in n:
 		var a := i * TAU / n + randf() * 0.7
-		var land: Vector2 = hero.world + Vector2.from_angle(a) * randf_range(1.1, 2.3)
+		var land: Vector2 = hero.world + Vector2.from_angle(a) * (randf_range(1.1, 2.3) if not far else (0.0 if i == 0 else randf_range(0.5, 1.25)))
 		if not m.mgr.map.fits(land.x, land.y, 0.2):
 			land = hero.world
 		var nd := Node2D.new()
 		var s := Sprite2D.new()
 		nd.add_child(s)
 		m.mgr.stands.add_child(nd)
-		_leeches.append({"n": nd, "s": s, "at": m.world + m.face * 0.7, "from": m.world + m.face * 0.7, "land": land, "t": -0.55 - 0.05 * i, "do": "fly", "f": m.face, "got": 0.0, "i": i})
+		_leeches.append({"n": nd, "s": s, "at": m.world + m.face * 0.7, "from": m.world + m.face * 0.7, "land": land, "t": -long - 0.05 * i, "long": long, "do": "fly", "f": m.face, "got": 0.0, "i": i})
 
 
 func _step_leech(q: Dictionary, dt: float) -> bool:
@@ -657,7 +672,7 @@ func _step_leech(q: Dictionary, dt: float) -> bool:
 	var h = _hero
 	match str(q["do"]):
 		"fly":
-			var u := clampf(1.0 + float(q["t"]) / 0.55, 0.0, 1.0)
+			var u := clampf(1.0 + float(q["t"]) / float(q["long"]), 0.0, 1.0)
 			q["at"] = Vector2(q["from"]).lerp(q["land"], u)
 			up = 62.0 * (1.0 - u) + 70.0 * u * (1.0 - u)
 			q["s"].rotation = float(q["t"]) * 13.0
@@ -874,6 +889,7 @@ func _process(dt: float) -> void:
 		q["t"] = float(q["t"]) + dt
 		q["p"] = Vector2(q["p"]) + Vector2(q["v"]) * dt
 	_puffs = _puffs.filter(func(q): return float(q["t"]) < 0.7)
+	_boards.step(dt, _signs_now())
 	_camera(dt)
 	_lamp_on_him()
 	for list in [_splinters, _feathers]:
@@ -942,9 +958,11 @@ func _lamp_on_him() -> void:
 	var way := Vector2(clampf(d.x / 60.0, -1.0, 1.0), -0.8).normalized()
 	var near: float = clampf(1.5 - (d * Vector2(1, 2)).length() / 190.0, 0.0, 1.0)
 	M.set_shader_parameter("way", way)
-	M.set_shader_parameter("lamp", (lamp.glow * dark * near if house != null else lamp.glow) if lamp.visible else 0.0)
+	# (at his work he stands beside its light, not in it: it takes his edges and what is turned to it, the coat stays dark)
+	var beside: float = 0.45 if m._list == "op" else 1.0
+	M.set_shader_parameter("lamp", (lamp.glow * dark * near * beside if house != null else lamp.glow) if lamp.visible else 0.0)
 	M.set_shader_parameter("foot", m._sprite.global_position.y)
-	M.set_shader_parameter("high", 40.0 if m._list in ["ratrun", "ratidle"] else (78.0 if m._list in ["op", "push"] else 116.0))
+	M.set_shader_parameter("high", 40.0 if m._list in ["ratrun", "ratidle"] else (78.0 if m._list == "push" else (150.0 if m._list == "op" else 116.0)))
 	# (and what is in his glass, from where it is in this picture of him)
 	var J: Array = LIGHT[_glow if _glow_a > 0.05 else ""]
 	M.set_shader_parameter("glass", Vector3(_glass_at.x, _glass_at.y, 128.0 if _glow_a > 0.05 else 84.0))
@@ -960,6 +978,7 @@ var _glass_foot := Vector2.ZERO
 var _glass_k := 0.0
 var _lens_k := 0.0
 var _day := 0.0
+var _work_k := 0.0
 var _on := 0.0
 
 ## Where it is now: the middle of the glass in this very picture of him, and the boards under it.
@@ -1006,6 +1025,9 @@ func _lights(dt: float) -> void:
 	var amb := Color(0.92, 0.91, 0.94).lerp(Color(0.58, 0.59, 0.79), dark)
 	var juice: float = _glow_a if _glow != "" and not m.dead else 0.0
 	amb = amb * lerpf(1.0, lerpf(0.75, 0.88, dark), maxf(_lens_k, juice))
+	# (and while he operates all of it goes to the bed)
+	_work_k = move_toward(_work_k, 1.0 if lamp.works and _end < 0.0 else 0.0, dt * 2.5)
+	amb = amb * lerpf(1.0, 0.76, _work_k)
 	amb = amb.lerp(Color(1.3, 1.17, 1.06), _day)
 	var foot: Vector2 = lamp.foot() if dark > 0.0 or lamp.down else to(home)
 	var strong: float = lerpf(0.3 * (1.0 - 0.8 * maxf(_lens_k, juice)), 0.98 * lamp.glow, dark)
@@ -1075,6 +1097,8 @@ func _all_gone() -> void:
 		_needle.queue_free()
 	if _floor != null and is_instance_valid(_floor):
 		_floor.queue_free()
+	if _boards != null and is_instance_valid(_boards):
+		_boards.queue_free()
 	queue_free()
 
 
@@ -1292,7 +1316,7 @@ func _draw_floor(c: CanvasItem) -> void:
 	if house == null:
 		_glass_light(c)
 	_draw_beam(c)
-	_signs(c)
+	_drips(c)
 
 
 ## The way the boards of his hall run.
@@ -1397,139 +1421,221 @@ static func _by(col: Color, l: Color, a: float) -> Color:
 
 const RIM := Color("#ff4f8a")
 const GOLD := Color("#ffdf8e")
-const INKED := Color("#260a20")
 
-## WHERE A BLOW WILL LAND, AND NOTHING ELSE: what is in his glass comes up through the boards there: `P` the very outline of what is struck (tiles); faint,
-## clear, burning (`k`, 0 to 1); its rim the enemy's pink, gold at the very last. Whoever stands off these boards is safe.
-func _marked(c: CanvasItem, P: PackedVector2Array, k: float, hot: Color) -> void:
-	var last := smoothstep(0.76, 0.86, k)
-	var fill := hot.lerp(Color("#fffbe0"), last * 0.8)
-	var a := 0.16 + 0.34 * k + 0.3 * last
-	var S := PackedVector2Array()
-	for p in P:
-		S.append(to(p))
-	_pg(c, S, Color(fill, a))
-	# (board by board: every other one a shade brighter, the joints between them dark)
-	var y0 := INF
-	var y1 := -INF
-	for p in P:
-		y0 = minf(y0, p.y)
-		y1 = maxf(y1, p.y)
-	var y := floorf(y0 / 0.25) * 0.25
-	while y < y1:
-		var n := int(roundf(y * 4.0))
-		var A := _across(P, y)
-		if y > y0 and A.y > A.x:
-			c.draw_line(to(Vector2(A.x, y)), to(Vector2(A.y, y)), Color(INKED, 0.34 * (0.5 + 0.5 * k)), 1.5)
-		var B := _across(P, y + 0.125)
-		if posmod(n, 2) == 0 and B.y > B.x:
-			c.draw_line(to(Vector2(B.x, y + 0.125)), to(Vector2(B.y, y + 0.125)), Color(fill, 0.22 * a + 0.06), 5.0)
-		y += 0.25
-	S.append(S[0])
-	var u := clampf(0.45 + k, 0.0, 1.0)
-	c.draw_polyline(S, Color(INKED, 0.75 * u), 5.0 + 2.0 * k)
-	c.draw_polyline(S, Color(RIM.lerp(GOLD, last), u), 2.2 + 1.6 * k)
-
-
-## From where to where the outline `P` is crossed at `y` (x and y: its two ends; none: the second less than the first).
-static func _across(P: PackedVector2Array, y: float) -> Vector2:
-	var lo := INF
-	var hi := -INF
-	for i in P.size():
-		var a := P[i]
-		var b := P[(i + 1) % P.size()]
-		if (a.y <= y) != (b.y <= y):
-			var x := a.x + (b.x - a.x) * (y - a.y) / (b.y - a.y)
-			lo = minf(lo, x)
-			hi = maxf(hi, x)
-	return Vector2(lo, hi)
-
-
-static func _round_of(o: Vector2, r: float) -> PackedVector2Array:
-	var P := PackedVector2Array()
-	for i in 40:
-		P.append(o + Vector2.from_angle(i * TAU / 40.0) * r)
-	return P
-
-
-static func _lane_of(a: Vector2, way: Vector2, from: float, to_: float, half: float) -> PackedVector2Array:
-	var n := way.orthogonal() * half
-	return PackedVector2Array([a + way * from - n, a + way * to_ - n, a + way * to_ + n, a + way * from + n])
-
-
-## The outline of what his needle strikes: asked of the rule itself, all round its middle.
-func _rap_of(at: Vector2, f: Vector2) -> PackedVector2Array:
-	var P := PackedVector2Array()
-	var o := 1.95
-	for i in 48:
-		var w := Vector2.from_angle(i * TAU / 48.0)
-		var r := 0.2
-		while r < 2.0 and rules.rap_strikes(o + w.x * (r + 0.03), w.y * (r + 0.03)):
-			r += 0.03
-		P.append(at + f * (o + w.x * r) + f.orthogonal() * w.y * r)
-	return P
-
-
-func _signs(c: CanvasItem) -> void:
+## WHERE A BLOW WILL LAND, SAID BY THE ROOM (ph_boards.gd): each sign is what his thing does to these old boards before it falls, and runs from him to where
+## that is. There is nothing drawn round it. {id, box, env, lift, k, deep, hot, ...}: which boards are at it, how far up or down they go, what comes up there.
+func _signs_now() -> Array:
+	var out: Array = []
 	if rules == null or m.dead or m.get("cine") != null:
-		return
+		return out
 	var at: Vector2 = m.world
 	var f: Vector2 = m.face
-	var hot: Color = LIGHT[rules.dose if rules.dose != "" else ""][1]
+	var J: Array = LIGHT[rules.dose if rules.dose != "" else ""]
 	if rules.act == null:
-		# (on all fours, crouched: the lane he will be gone along)
 		if rules.dose == "green":
-			var k := clampf(float(rules._still) / float(rules.DART["crouch"]), 0.0, 1.0)
-			var way: Vector2 = rules.dart_way(m, _hero) if rules._dart.is_empty() else rules._dart["way"]
-			var from: Vector2 = at
-			var long: float = rules.dart_far(m, _hero) if rules._dart.is_empty() else float(rules._dart["far"]) - float(rules._dart["gone"])
-			if not rules._dart.is_empty() and float(rules._dart["gone"]) > 0.7:
-				return
-			if rules._dart.is_empty() and (rules._dart_show or rules.dose_t >= float(rules.MODE_FOR["green"])):
-				return
-			var r: float = rules.DART["r"]
-			_marked(c, _lane_of(from, way, 0.25, long + 0.35, r), k if rules._dart.is_empty() else 1.0, hot)
-		return
+			_dart_sign(out, J)
+		return out
 	var t: float = rules.act["t"]
 	match str(rules.ACTS[rules.act["i"]]["id"]):
 		"physician:rap":
+			# (THE RAP: the boards bend up where it will come down, from his foot outwards; each tap makes them jump)
 			var hit: float = rules.RAP["hit"]
-			if t < hit + 0.04:
-				var k := clampf((t - 0.05) / (hit - 0.05), 0.0, 1.0)
-				_marked(c, _rap_of(at, f), k, hot)
+			if t < hit:
+				var k := clampf((t - 0.04) / (hit - 0.04), 0.0, 1.0)
+				var jump := 0.0
+				for z in rules.RAP["taps"]:
+					if t >= float(z):
+						jump += exp(-(t - float(z)) * 9.0)
+				var side := f.orthogonal()
+				var mid: float = (float(rules.RAP["at"]) + float(rules.RAP["to"]) + float(rules.RAP["over"])) / 3.0
+				var env := func(p: Vector2) -> float:
+					var v := p - at
+					var fwd := v.dot(f)
+					var d := Vector2(fwd - mid, v.dot(side)).length() / 1.06
+					return clampf((1.2 - d) / 0.62, 0.0, 1.0) * clampf((t - 0.03 - 0.07 * fwd) / 0.16, 0.0, 1.0)
+				out.append({"id": "rap", "box": Rect2(at + f * mid, Vector2.ZERO).grow(1.35), "env": env, "lift": 4.0 + 17.0 * k * k + 6.0 * jump, "k": k, "wash": 0.08, "sheets": 0.8, "deep": J[0], "hot": J[1], "nails": true, "sand": true})
 		"physician:club":
+			# (THE RED ARM: its great shade falls on them and grows darker; under it they give, and the joints burn)
 			var hit2: float = rules.CLUB["hit"]
-			if t < hit2 + 0.04:
+			if t < hit2:
 				var o: Vector2 = rules.beside(at, f, 1, float(rules.CLUB["at"]), -0.15)
-				var r2: float = rules.CLUB["r"]
-				_marked(c, _round_of(o, r2), clampf(t / hit2, 0.0, 1.0), hot)
+				var r: float = rules.CLUB["r"]
+				var k2 := clampf(t / hit2, 0.0, 1.0)
+				var on := clampf(t / 0.12, 0.0, 1.0)
+				var way := (o - at).normalized()
+				# (a fist, its knuckles outward, and the arm it hangs on)
+				var fist := func(p: Vector2) -> float:
+					var v := p - o
+					var w := v.angle() - way.angle()
+					return v.length() / (r * (1.0 + 0.07 * cos(w * 4.0) + 0.04 * cos(w)))
+				var arm := func(p: Vector2) -> float:
+					var v := p - at
+					var s := v.dot(way)
+					return 1.0 if s > -1.1 and s < 1.4 and absf(v.dot(way.orthogonal())) < 0.34 + 0.1 * s else 0.0
+				var env2 := func(p: Vector2) -> float:
+					return maxf(clampf((1.2 - float(fist.call(p))) / 0.7, 0.0, 1.0), 0.07 * float(arm.call(p))) * on
+				var shade := func(p: Vector2) -> float:
+					var d: float = fist.call(p)
+					return maxf(clampf((1.16 - d) / 0.16, 0.0, 1.0) * (1.0 if d < 0.8 else 0.8), 0.7 * float(arm.call(p))) * on * (0.4 + 0.6 * k2)
+				out.append({"id": "club", "box": Rect2(at, Vector2.ZERO).expand(o).grow(1.95), "env": env2, "lift": -1.5 - 10.0 * pow(k2, 1.5), "k": k2, "deep": J[0], "hot": J[1], "shade": shade, "sheets": 0.3 * k2, "sand": true})
 		"physician:bed":
-			var ph: String = rules.act["ph"]
-			if ph == "aim" or ph == "run":
-				var k3 := clampf(float(rules.act["pt"]) / float(rules.BED["aim"]), 0.0, 1.0) if ph == "aim" else 1.0
-				var from2: Vector2 = at + f * float(rules.BED["off"])
-				var far: float = float(rules.BED["far"]) - (float(rules.act.get("run", 0.0)) if ph == "run" else 0.0)
-				var n := 0.9
-				while n < far and m.mgr.map.fits(from2.x + f.x * n, from2.y + f.y * n, 0.2):
-					n += 0.3
-				var wide: float = rules.BED["half"]
-				if ph == "aim" or float(rules.act["pt"]) < 0.12:
-					_marked(c, _lane_of(from2, f, 0.9, maxf(1.0, n), wide), k3, Color("#ffd68c"))
-			elif ph == "op" and not rules.act.has("cut"):
-				var b: Vector2 = beds[3]["at"]
-				var t4: float = float(rules.BED["op_from"]) + float(rules.act["pt"])
-				if carried:
-					_marked(c, _round_of(b, 1.0), clampf(t4 / float(rules.BED["op_hit"]), 0.0, 1.0), Color("#ffd68c"))
-	# (where a leech will come down: its own small shadow, the rim pink)
+			_bed_sign(out, at, f)
+	return out
+
+
+## ON ALL FOURS: the green runs ahead of him along the joints, board after board and ever faster, to where he will end; and is put out behind him.
+func _dart_sign(out: Array, J: Array) -> void:
+	var goes: bool = not rules._dart.is_empty()
+	if not goes and (rules._dart_show or rules.dose_t >= float(rules.MODE_FOR["green"])):
+		return
+	var crouch: float = rules.DART["crouch"]
+	var q: float = 1.0 if goes else clampf(float(rules._still) / crouch, 0.0, 1.0)
+	var way: Vector2 = rules._dart["way"] if goes else rules.dart_way(m, _hero)
+	var at: Vector2 = m.world
+	var far: float = (float(rules._dart["far"]) - float(rules._dart["gone"]) if goes else rules.dart_far(m, _hero)) + 0.45
+	var half: float = rules.DART["r"]
+	var side := way.orthogonal()
+	# (how long since it came by there: below 0, not yet)
+	var front := func(p: Vector2) -> float:
+		var s := (p - at).dot(way)
+		if goes:
+			return 1.0 if s > 0.1 else -1.0
+		return (q - 0.82 * pow(clampf(s / far, 0.0, 1.0), 0.55)) * crouch
+	var env := func(p: Vector2) -> float:
+		var v := p - at
+		var s := v.dot(way)
+		if s < -0.1 or s > far:
+			return 0.0
+		var by: float = front.call(p)
+		if by < 0.0:
+			return 0.0
+		return clampf((half + 0.17 - absf(v.dot(side))) / 0.26, 0.0, 1.0) * (0.42 + 0.58 * exp(-by * 9.0))
+	out.append({"id": "dart", "box": Rect2(at, Vector2.ZERO).expand(at + way * far).grow(half + 0.2), "env": env, "front": front, "lift": 9.0, "k": q, "wash": 0.2, "deep": J[0], "hot": J[1], "scraps": true, "sand": true, "sheets": 0.75})
+
+
+## THE BED: its two wheels draw their tracks ahead of it, two grooves of light in the wood, splinters standing up along them; its own shade leans into the lane, and
+## the boards between them rattle. Down the ward with it; and on it, under the lamp, the boards it stands on burn till the knife comes down.
+func _bed_sign(out: Array, at: Vector2, f: Vector2) -> void:
+	var ph: String = rules.act["ph"]
+	var pt: float = rules.act["pt"]
+	if ph == "aim" or ph == "run":
+		var k := clampf(pt / float(rules.BED["aim"]), 0.0, 1.0) if ph == "aim" else 1.0
+		var from: Vector2 = at + f * float(rules.BED["off"])
+		var far: float = float(rules.BED["far"]) - (float(rules.act.get("run", 0.0)) if ph == "run" else 0.0)
+		var n := 0.9
+		while n < far and m.mgr.map.fits(from.x + f.x * n, from.y + f.y * n, 0.2):
+			n += 0.3
+		n = maxf(1.2, n)
+		var half: float = rules.BED["half"]
+		var side := f.orthogonal()
+		var tip: float = 0.6 + (n - 0.6) * pow(minf(1.0, k / 0.85), 1.7)
+		var front := func(p: Vector2) -> float:
+			var s := (p - from).dot(f)
+			return (k - 0.85 * pow(clampf((s - 0.6) / maxf(0.1, n - 0.6), 0.0, 1.0), 0.59)) * 0.8 if k < 1.0 else 1.0
+		var env := func(p: Vector2) -> float:
+			var v := p - from
+			var s := v.dot(f)
+			if s < 0.4 or s > n:
+				return 0.0
+			var by: float = front.call(p)
+			return 0.0 if by < 0.0 else clampf((half + 0.17 - absf(v.dot(side))) / 0.3, 0.0, 1.0) * (0.45 + 0.55 * exp(-by * 8.0))
+		var shade := func(p: Vector2) -> float:
+			var v := p - from
+			return clampf(1.25 - (v.dot(f) - 0.4) / 3.8, 0.0, 1.0) * (1.0 if absf(v.dot(side)) < half + 0.05 else 0.0) * minf(1.0, k * 2.5)
+		out.append({"id": "bed", "box": Rect2(from, Vector2.ZERO).expand(from + f * n).grow(half + 0.2), "env": env, "front": front, "lift": 6.0, "k": k, "deep": LAMPLIT[1], "hot": LAMPLIT[2], "shade": shade, "sheets": 0.12, "wash": 0.0,
+			"over_all": _grooves.bind(from, f, tip)})
+	elif ph == "op" and not rules.act.has("cut") and carried:
+		var b: Vector2 = beds[3]["at"]
+		var k4 := clampf((float(rules.BED["op_from"]) + pt) / float(rules.BED["op_hit"]), 0.0, 1.0)
+		var env4 := func(p: Vector2) -> float:
+			return clampf((1.25 - (p - b).length() / 1.05) / 0.6, 0.0, 1.0)
+		out.append({"id": "op", "box": Rect2(b, Vector2.ZERO).grow(1.4), "env": env4, "lift": 2.0 + 6.0 * k4 * k4, "k": k4, "deep": LAMPLIT[1], "hot": LAMPLIT[2], "nails": true})
+
+
+## The two grooves, ahead of its wheels as far as `tip`: torn wood, light in them, splinters along both.
+func _grooves(n, S: Dictionary, over: float, from: Vector2, f: Vector2, tip: float) -> void:
+	var side := f.orthogonal()
+	var k: float = S["k"]
+	var last := smoothstep(0.72, 0.84, k)
+	var hot: Color = LAMPLIT[2].lerp(LAMPLIT[3], last)
+	var rim := RIM.lerp(GOLD, last)
+	for w in [-1, 1]:
+		var P: Array = []
+		var i := int(floorf(from.dot(f) / 0.24)) + 3
+		while i * 0.24 - from.dot(f) < tip:
+			P.append([to(from + f * (i * 0.24 - from.dot(f)) + side * (0.37 * w + 0.1 * (_h(i, w, 61) - 0.5))), i, tip - (i * 0.24 - from.dot(f))])
+			i += 1
+		# (the wood ploughed open: deep and dark, its edges torn)
+		for j in range(1, P.size()):
+			var a: Vector2 = P[j - 1][0]
+			var b: Vector2 = P[j][0]
+			var z: int = P[j][1]
+			var way := (b - a).normalized()
+			n._stroke(a - way, b + way, 6.5 + 4.0 * _h(z - 1, w, 62), Color(n.DARK, 0.95 * over), 6.5 + 4.0 * _h(z, w, 62))
+		# (down in it the light, on its nearer side, here strong and there almost out)
+		for j in range(1, P.size()):
+			var a: Vector2 = P[j - 1][0] + Vector2(0, 1.2)
+			var b: Vector2 = P[j][0] + Vector2(0, 1.2)
+			var z: int = P[j][1]
+			var near := exp(-float(P[j][2]) * 1.4) * (1.0 - last)
+			var on0: float = clampf(0.35 + 0.8 * _h(z - 1, w, 66) + near, 0.0, 1.0) * over
+			var on1: float = clampf(0.35 + 0.8 * _h(z, w, 66) + near, 0.0, 1.0) * over
+			var w0: float = (2.2 + 2.6 * _h(z - 1, w, 67)) * (0.65 + 0.35 * k) + 2.4 * near
+			var w1: float = (2.2 + 2.6 * _h(z, w, 67)) * (0.65 + 0.35 * k) + 2.4 * near
+			n._stroke(a, b, w0, Color(rim, on0), w1, Color(rim, on1))
+			n._stroke(a, b, w0 * 0.42, Color(hot, on0), w1 * 0.42, Color(hot, on1))
+		# (and what it tears up along both sides: long slivers of these boards, thrown the way it will go, no two alike)
+		for j in range(1, P.size()):
+			var a: Vector2 = P[j - 1][0]
+			var b: Vector2 = P[j][0]
+			var z: int = P[j][1]
+			for d in [-1.0, 1.0]:
+				var g: int = w * 3 + int(d)
+				var r := _h(z, g, 63)
+				if r < 0.42:
+					continue
+				var big := _h(z, g, 64)
+				var o := a.lerp(b, r) + to(side * 0.1 * d)
+				var up := o + to(side * (0.05 + 0.2 * _h(z, g, 65)) * d) + to(f * (0.1 + 0.34 * big)) - Vector2(0, 4.0 + 13.0 * big * big)
+				var foot := (to(f * 0.09)) * (0.6 + big)
+				n._flat(o - foot * 1.25 + Vector2(0, 1), o + foot * 1.25 + Vector2(0, 1), up, up, Color(n.DARK, 0.85 * over))
+				n._flat(o - foot, o + foot * 0.35, up, up, Color(_by(SAND[1], _light(o), over)))
+				n._flat(o + foot * 0.35, o + foot, up, up, Color(n.RAW[2], over))
+
+
+## WHERE A LEECH WILL COME DOWN: what drips from it is there before it: drop after drop out of the jar bursts on the boards, dark and wet, the enemy's pink in
+## them, gold at the last; and its own small shade, that grows.
+func _drips(c: CanvasItem) -> void:
 	for q in _leeches:
-		if q["do"] == "fly":
-			var o2 := to(q["land"])
-			var u := clampf(1.0 + float(q["t"]) / 0.55, 0.15, 1.0)
-			for z in [[13.0, Color(RIM, 0.9 * u)], [10.5, Color(INKED, 0.75)]]:
-				var e := PackedVector2Array()
-				for i in 12:
-					e.append(o2 + Vector2(cos(i * TAU / 12.0) * float(z[0]) * (0.6 + 0.4 * u), sin(i * TAU / 12.0) * float(z[0]) * 0.5 * (0.6 + 0.4 * u)))
-				_pg(c, e, z[1])
+		if q["do"] != "fly":
+			continue
+		var o := to(q["land"])
+		var u := clampf(1.0 + float(q["t"]) / float(q["long"]), 0.0, 1.0)
+		var last := smoothstep(0.72, 0.84, u)
+		var id := int(o.x * 3.0) + int(o.y)
+		for i in 9:
+			var on := 0.07 * i
+			var d := Vector2.from_angle(_h(id, i, 71) * TAU) * (5.0 + 19.0 * _h(id, i, 72)) * Vector2(1.0, 0.5)
+			var v := (u - on) / 0.16
+			if v < 0.0:
+				continue
+			if v < 1.0:
+				_pg(c, PackedVector2Array([o + d + Vector2(-0.9, -46.0 * (1.0 - v) - 7.0), o + d + Vector2(0.9, -46.0 * (1.0 - v) - 7.0), o + d + Vector2(0.0, -46.0 * (1.0 - v))]), Color(LIFE[2], 0.9))
+				continue
+			var big := (2.6 + 3.6 * _h(id, i, 73)) * minf(1.0, 0.5 + (v - 1.0) * 0.5)
+			var e := PackedVector2Array()
+			for z in 9:
+				var w := Vector2.from_angle(z * TAU / 9.0) * big * (0.7 + 0.6 * _h(id + i, z, 74))
+				e.append(o + d + Vector2(w.x * 1.35, w.y * 0.62))
+			_pg(c, e, Color("#150a1e", 0.88))
+			c.draw_line(e[1], e[2], Color(RIM.lerp(GOLD, last), 0.95), 1.6)
+			c.draw_line(e[2], e[3], Color(RIM.lerp(GOLD, last), 0.95), 1.6)
+			c.draw_line(e[6], e[7], Color(LIFE[2], 0.7), 1.0)
+		var body := PackedVector2Array()
+		for z in 10:
+			var w := Vector2.from_angle(z * TAU / 10.0) * (0.85 + 0.3 * _h(id, z, 75)) * (0.35 + 0.65 * u)
+			body.append(o + Vector2(w.x * 11.0, w.y * 4.6))
+		_pg(c, body, Color("#0d0616", 0.3 + 0.45 * u))
 
 
 ## THE WAY EACH FULL ONE HAS CRAWLED, from where it let go of the hero: a wet thread of his light on the boards; it shows whose life that is, and where it goes.
@@ -1662,11 +1768,20 @@ func _draw_air(c: CanvasItem) -> void:
 		c.draw_line(p + w * 0.5 - n * 1.1, p + w * 1.35, _by(WOOD[4], lw, a), 1.4)
 	for q in _feathers:
 		var t2: float = q["t"]
-		var p4: Vector2 = Vector2(q["p"]) + Vector2(q["v"]) * (1.0 - exp(-3.0 * t2)) / 3.0 * 2.2 + Vector2(9.0 * sin(t2 * 4.0 + float(q["a"])), 34.0 * t2)
+		var p4 := Vector2.ZERO
+		if q.has("c"):
+			var out := 1.0 - exp(-2.2 * t2)
+			var w4: float = float(q["w"]) + float(q["spin"]) * t2
+			p4 = Vector2(q["c"]) + Vector2(cos(w4) * float(q["r"]) * out, sin(w4) * float(q["r"]) * out * 0.42 - float(q["up"]) * out + 16.0 * t2 * t2)
+		else:
+			p4 = Vector2(q["p"]) + Vector2(q["v"]) * (1.0 - exp(-3.0 * t2)) / 3.0 * 2.2 + Vector2(9.0 * sin(t2 * 4.0 + float(q["a"])), 34.0 * t2)
 		var w3 := Vector2.from_angle(float(q["a"]) + 1.3 * sin(t2 * 3.0)) * float(q["l"])
 		var n2 := w3.orthogonal() * 0.32
 		var a4 := clampf((2.4 - t2) / 0.6, 0.0, 1.0)
-		_pg(c, PackedVector2Array([p4 - w3, p4 + n2, p4 + w3, p4 - n2]), Color(0.93, 0.91, 0.84, a4))
+		# (its one half in the light, its other in its own shade; the quill)
+		_pg(c, PackedVector2Array([p4 - w3 * 1.15, p4 + n2 * 1.5, p4 + w3 * 1.15, p4 - n2 * 1.5]), Color(0.16, 0.12, 0.28, a4 * 0.75))
+		_pg(c, PackedVector2Array([p4 - w3, p4 + n2, p4 + w3]), Color(0.72, 0.72, 0.8, a4))
+		_pg(c, PackedVector2Array([p4 - w3, p4 - n2, p4 + w3]), Color(1.0, 0.98, 0.92, a4))
 	# (the light in the glass itself)
 	if not _beam.is_empty() and _beam_a > 0.05 and m._list == "lens":
 		var K0 := Fight.keys_of("lens", side_of(m.face), clampi(int(m._anim_t * 12.0), 0, 21))
