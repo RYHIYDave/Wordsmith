@@ -683,6 +683,8 @@ func _signs() -> void:
 				if boss.h2.act == null:
 					break
 				_rests()
+				if M._arg("talk") == "1":
+					_seen(t)
 				# (how far on its warning is: the youngest stroke told; the great waves by their own clock)
 				var k := -1.0
 				if q[0] in ["flood", "hush", "take"]:
@@ -697,6 +699,8 @@ func _signs() -> void:
 				if shot < 3 and k >= AT[shot] and k < 1.0:
 					await _snap("%s_%s_%d" % ["dark" if dark else "light", q[0], roundi(AT[shot] * 100)])
 					if M._arg("talk") == "1":
+						var sm = boss._sprite.material
+						print("CENSSIGN draws at %s off %s z %s scale %s atlas %s region %s mat %s n %s; hero vis %s; parent %s mod %s; boss %s pos %s on screen %s" % [boss._sprite.global_position, boss._sprite.offset, boss._sprite.z_index, boss._sprite.global_scale, boss._sprite.texture.atlas, boss._sprite.texture.region, sm, sm.get_shader_parameter("n") if sm != null else -1, h.visible, boss.get_parent(), boss.modulate, boss.z_index, boss.position, boss._sprite.get_global_transform_with_canvas().origin])
 						print("CENSSIGN his picture: %s, list %s at %.2f, side %s, in hand %s, tex %s, seen %s %s" % [boss.state, boss._list, boss._anim_t, boss.art.side_of(boss.face.x, boss.face.y), boss.art.ready(boss._list), boss._sprite.texture, boss._sprite.visible, boss._sprite.modulate])
 					if shot == 1:
 						_measured(q[0])
@@ -987,6 +991,11 @@ func _seen(t: float) -> void:
 		bad = "hero"
 	if is_instance_valid(boss) and not boss.dead and not boss.h2.hid and not V.encloses(T * Rect2(boss.position + Vector2(-40, -146.0 - float(boss.h2.high) * 2.0), Vector2(80, 150))):
 		bad += " he"
+	# (and that his picture is drawn at all)
+	if is_instance_valid(boss) and not boss.dead and not boss.h2.hid:
+		var sp: Sprite2D = boss._sprite
+		if not sp.is_visible_in_tree() or sp.texture == null or sp.modulate.a * boss.modulate.a * sp.self_modulate.a < 0.9:
+			bad += " he is NOT DRAWN (list %s, boss %s, his picture %s, in the tree %s, tex %s, %s %s)" % [boss._list, boss.visible, sp.visible, sp.is_visible_in_tree(), sp.texture != null, sp.modulate, boss.modulate]
 	if bad != "":
 		_unseen += M.get_process_delta_time()
 		if M._arg("talk") == "1" and int(t * 30.0) % 15 == 0:

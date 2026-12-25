@@ -653,6 +653,18 @@ func lift(_m) -> float:
 	return high
 
 
+## HE IS SEEN ALL THE WHILE HE FIGHTS (IN THE LIGHT; sight.gd asks): who hides from the Hush behind a bust no longer sees his tile, and he was gone from the picture, his pool and
+## the word in his brush alone in the hall. Else as everybody: the tile he stands on in sight, or he dead where the hero has been.
+func seen_by(m) -> bool:
+	if Anew.IN_LIGHT and not m.waits:
+		return true
+	var S = m.mgr.main.get("sight") if m.mgr.main != null else null
+	var i: int = floori(m.world.y) * m.mgr.map.w + floori(m.world.x)
+	if S == null or not is_instance_valid(S) or i < 0 or i >= S.visible_now.size():
+		return m.seen
+	return S.visible_now[i] == 1 or (m.dead and S.explored[i] == 1)
+
+
 func _open(m, g: int, toward: Vector2) -> void:
 	if light.open_at(g) != null:
 		return
