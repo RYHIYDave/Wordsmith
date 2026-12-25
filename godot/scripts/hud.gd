@@ -2174,6 +2174,8 @@ func card_scale(name: String, W: float) -> int:
 func _boss_card(W: float, H: float) -> void:
 	var n: String = card["name"]
 	var name := n.to_upper() if n.to_lower().begins_with("the ") else "THE " + n.to_upper()
+	if preload("res://scripts/bare_film.gd").ON:
+		name = preload("res://scripts/bare_film.gd").card(n)
 	var scale := card_scale(name, W)
 	var w := _width(name) * scale
 	var h := 9.0 * scale

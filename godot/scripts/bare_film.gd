@@ -103,3 +103,10 @@ static func heard(dir: String) -> void:
 ## For the cutting (tools/clean_film.sh): `what` and which picture of Godot's own film it is.
 static func mark(what: String) -> void:
 	print("FILM %d %s" % [Engine.get_frames_drawn(), what])
+
+
+## The name across the screen as he comes: the plain name, no word before it.
+static func card(name: String) -> String:
+	if name.to_lower() == "the quill and the scraper":
+		return "SCRAPER AND QUILL"
+	return name.to_upper().trim_prefix("THE ")

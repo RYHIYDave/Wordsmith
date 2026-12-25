@@ -511,6 +511,9 @@ func _play_new(_t: float) -> void:
 		_was_at = D.at
 	_swing -= dt
 	_spin -= dt
+	# (his step out runs down whatever else comes between)
+	_out_for -= dt
+	_stepping = false
 	h.auto_dir = Vector2.ZERO
 	h.auto_attack = false
 	h.auto_whirl = false
@@ -541,6 +544,8 @@ func _play_new(_t: float) -> void:
 			_pin_mind = true
 			_pin_now = _pins.pop_front() if not _pins.is_empty() else "off"
 		if _pin_now == "cut":
+			# (a film: he stands for the needle; a blow of his would carry him off from it)
+			_stepping = true
 			return
 		if _pin_now == "shade":
 			for L in D.lines:
@@ -552,6 +557,14 @@ func _play_new(_t: float) -> void:
 		if quill.h2.doing() == "quill:pin" and float(quill.h2.act["t"]) > 0.3:
 			_go(Vector2(-0.7, 0.7))
 			return
+	elif Bare.ON and not D.pin.is_empty() and _pin_now == "cut":
+		# (sewn down: he turns to the one that comes and whirls where he stands, till the shears shut on the thread)
+		_stepping = true
+		if b != null:
+			h._turn((b.world - h.world).normalized())
+			if h.world.distance_to(b.world) < 2.6 and float(h.readiness()["whirl"]) >= 1.0:
+				h.auto_whirl = true
+		return
 	else:
 		_pin_mind = false
 	# (the ground open: he waits on his side of it, off its edge, for her who must come to it)
@@ -661,7 +674,7 @@ func _play_new(_t: float) -> void:
 
 ## (a film: whatever else he is at, who stands in his reach is struck; not while he steps out, nor under the sheet)
 func _never_idle() -> void:
-	if not Bare.ON or h.auto_attack or h.auto_whirl or _out_for > 0.0:
+	if not Bare.ON or h.auto_attack or h.auto_whirl or _stepping:
 		return
 	var D = boss.h2.duet if is_instance_valid(boss) else quill.h2.duet
 	if D.alone or D.at == "under":
@@ -722,18 +735,19 @@ func _beside(D, b) -> void:
 var _in_for := 0.0
 var _out_for := 0.0
 var _out_to := Vector2.ZERO
+var _stepping := false
 
 func _steps_out(D, b, q, dt: float) -> bool:
 	if b == null or q == null:
 		return false
 	var p: Vector2 = h.world
 	if _out_for > 0.0:
-		_out_for -= dt
-		if p.distance_to(_out_to) < 0.4 or _out_for <= 0.0:
+		_in_for = 0.0
+		if p.distance_to(_out_to) < 0.4:
 			_out_for = 0.0
-			_in_for = 0.0
 			return false
 		_go(_out_to - p)
+		_stepping = true
 		return true
 	if p.distance_to(b.world) < 3.2 or p.distance_to(q.world) < 2.4:
 		_in_for += dt
@@ -743,6 +757,7 @@ func _steps_out(D, b, q, dt: float) -> bool:
 		_in_for = 0.0
 		_out_to = on
 		_out_for = 1.8
+		_stepping = true
 		return true
 	# (sooner when both are on him)
 	if _in_for < (1.8 if maxf(p.distance_to(b.world), p.distance_to(q.world)) < 2.8 else 4.4):
@@ -766,6 +781,7 @@ func _steps_out(D, b, q, dt: float) -> bool:
 	if best == -INF:
 		return false
 	_out_for = 0.9
+	_stepping = true
 	return true
 
 
@@ -807,7 +823,14 @@ func _alone_play(D) -> void:
 			_go(d.normalized() + (D._mid - h.world).limit_length(1.0) * 0.7)
 		return
 	var least: float = m.r * 0.8 + 0.6
-	if d.length() > least + 0.7:
+	# (a film: he keeps to the side of it toward the middle of the yard, so that it comes after him there and not out of the picture)
+	var in_: Vector2 = D._mid - m.world
+	if Bare.ON and in_.length() > 2.2 and d.length() < least + 2.0 and d.normalized().dot(in_.normalized()) < 0.5:
+		var round_ := d.orthogonal().normalized()
+		_go(round_ * (1.0 if round_.dot(in_) >= 0.0 else -1.0) + d.normalized() * clampf(least + 0.3 - d.length(), -1.0, 1.0))
+		if d.length() < least + 0.7:
+			_strike(m, null)
+	elif d.length() > least + 0.7:
 		_go(-d)
 	else:
 		_strike(m, null)
