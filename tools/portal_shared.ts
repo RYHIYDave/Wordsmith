@@ -8,7 +8,7 @@ import fs from 'node:fs';
 
 type RGB = [number, number, number];
 const mx = Math.max, mn = Math.min, ab = Math.abs, PI2 = Math.PI * 2;
-export const ROUND = 40;
+export const ROUND = 72;
 /** The mouth on the screen, its middle at (0, 0): every dot of it, and where it lies on the disc (-1 to 1). */
 const HX = Math.ceil(P.WELL_R * 32) + 1, HY = Math.ceil(P.WELL_R * Math.hypot(16, 39.2)) + 1, W = HX * 2, H = HY * 2;
 function at(px: number, py: number): [number, number] | null {
@@ -26,7 +26,9 @@ export const PLACES: { floor: number; x: number; y: number; mid: number; hard: n
 ];
 const CYAN = P.CYAN_LIGHT, FIFTH = P.FIFTH_INK.slice(0, 9);
 
-/** THE MOTH in the light of a twentieth level: her head with its two feathers, and behind it her wings from edge to edge, an eye open on each. -1: none of her. x to the right, y up, both from the middle in dots. */
+/** HER OWN COLOURS: grey fog and bone white, no colour on her at all. What burns pink and gold in a fifth is the wheel; whoever looks out of it stands before that as he is. */
+export const MOTH_INK: RGB[] = [[10, 10, 15], [37, 37, 47], [62, 62, 75], [94, 93, 106], [112, 111, 123], [160, 157, 163], [196, 192, 191], [226, 221, 211], [252, 249, 238]];
+/** THE MOTH in the light of a twentieth level: her head, dark, with its two feathers of bone and two pale eyes, and behind it her wings from edge to edge, an eye open on each. -1: none of her. x to the right, y up, both from the middle in dots. */
 export function moth(px: number, py: number): number {
   const s = px < 0 ? -1 : 1, x = ab(px), y = py + 12;
   // (her head: small, round, furred; two round eyes that burn; the light behind catches its edge)
@@ -57,7 +59,7 @@ export function moth(px: number, py: number): number {
 }
 
 export async function bake(pack: (file: string, more: object, pics: any[]) => void, dir: string): Promise<void> {
-  const cols = 10, rows = ROUND / cols, well = Buffer.alloc(W * cols * H * rows), map = Buffer.alloc(W * H * 2), pics: any[] = [];
+  const cols = 9, rows = ROUND / cols, well = Buffer.alloc(W * cols * H * rows), map = Buffer.alloc(W * H * 2), pics: any[] = [];
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const q = at(x - HX, y - HY);
     if (!q) continue;
@@ -85,7 +87,7 @@ export async function bake(pack: (file: string, more: object, pics: any[]) => vo
     pics.push({ key: `place${p.floor}`, x: -HX, y: -HY, w: W, h: H, b });
   }
   const big = Buffer.alloc(W * H * 4);
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const n = at(x - HX, y - HY) ? moth(x - HX, HY - y) : -1; if (n >= 0) big.set([...P.FIFTH_INK[n], 255], (y * W + x) * 4); }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const n = at(x - HX, y - HY) ? moth(x - HX, HY - y) : -1; if (n >= 0) big.set([...MOTH_INK[n], 255], (y * W + x) * 4); }
   pics.push({ key: 'big20', x: -HX, y: -HY, w: W, h: H, b: big });
   pack('shared', { round: ROUND, cols, mouth: [W, H], inks: [P.DEEP_INK, [...P.FIFTH_INK, ...P.DEEP_INK.slice(9)]], lights: [CYAN, FIFTH, ...PLACES.map((p) => p.light)], places: PLACES.map((p) => p.floor) }, pics);
   void fs;

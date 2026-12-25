@@ -4,6 +4,7 @@
 ##   --part=places the four places in the light, and the fifth: place_<floor>.png, fifth.png
 ##   --part=inout  he goes in, he is thrown out: in_<frame>.png, out_<frame>.png
 ##   --part=sounds no picture: he comes from afar, an ordinary choice, in, out, a fifth; what sounded and when: `PORTAL SOUND <seconds> <name>`, moments: `PORTAL MOMENT` (tools/portal_ears.py measures the run's own wav)
+##   --part=film   the film (check_portal_film.gd, tools/portal_film.sh)
 ##   --part=floors --floor=9 --at=x,y --placesanew=all   a floor as the light in it shows it: nobody about, not even him: <floor>.png (tools/portal_shared.ts cuts it out)
 ##   --part=stills all of these in one run     --town=camp, --town=rim   the wheel in the other two towns, at rest and open
 extends RefCounted
@@ -36,6 +37,7 @@ func run(M, hero, dir: String) -> void:
 	if P == null:
 		print("PORTAL: none here")
 		return
+	P.nearer = part_moves()
 	print("PORTAL holds %.1f MB in the picture memory" % P.held())
 	var before := Vector2(P.at.x + 0.7, P.at.y + 2.7)
 	await _put(before, Vector2(0, -1), 1.2)
@@ -104,6 +106,8 @@ func run(M, hero, dir: String) -> void:
 			await _m._wait(2.4)
 		for q in P.told:
 			print("PORTAL SOUND %.3f %s" % q)
+	if part == "film":
+		await load("res://scripts/check_portal_film.gd").new().portal(_m, _h, _dir, P, PICKS)
 	if part == "poses":
 		# (his own pictures these moments are made of, side by side)
 		for side in [0, 2, 4]:
@@ -132,8 +136,13 @@ func run(M, hero, dir: String) -> void:
 		await _m._wait(0.3)
 		P.come_out()
 		for k in 75:
-			await _shot("out_%03d" % k, k < 40 or k % 5 == 0)
+			await _shot("out_%03d" % k, k < 60 or k % 5 == 0)
 	print("PORTAL DONE")
+
+
+## (the stills are the phone's whole picture, the camera where it always is)
+func part_moves() -> bool:
+	return _m._arg("part") == "film"
 
 
 ## A floor, bare.

@@ -85,7 +85,7 @@ uniform float spin = 0.0;
 uniform float spun = 0.0;
 uniform float flash = 0.0;
 uniform vec2 slid = vec2(0.0);
-vec3 ink(int n) { return texelFetch(inks, ivec2(clamp(n, 0, 12), row), 0).rgb; }
+vec3 ink(int n) { return texelFetch(inks, ivec2(clamp(n, 0, 15), row), 0).rgb; }
 void fragment() {
 	ivec2 p = ivec2(floor(UV / TEXTURE_PIXEL_SIZE));
 	if (texelFetch(TEXTURE, p, 0).r < 0.001) { COLOR = vec4(0.0); }
@@ -170,7 +170,8 @@ var _shadow: Sprite2D      # his, which this light throws
 var _taking := -1.0
 ## (how long he flies, in the pictures of his being struck back, off his feet, and coming down out of it)
 const FLIES := 0.52
-const LOW := 0.6            # (and how long he is down on one knee as he has landed, and rises)
+const ROLLS := 0.44         # (and how long he rolls on from there, the Warrior, whose own pictures of it are drawn: tools/portal_flight.ts)
+const LOW := 0.6            # (anyone else: how long he is down on one knee as he has landed, and rises)
 const REEL := preload("res://scripts/boss_cine.gd").REEL
 const FALL := preload("res://scripts/boss_cine.gd").FALL
 var _thrown := -1.0
@@ -311,7 +312,7 @@ func _lay_mouth() -> void:
 	_deep.set_shader_parameter("from", Vector2i(int(p["x"]) - int(mid.x) + W / 2, int(p["y"]) - int(mid.y) + H / 2))
 	for k in ["well", "map"]:
 		_deep.set_shader_parameter(k, ImageTexture.create_from_image(_image(_shared, _shared["by"][k])))
-	_deep.set_shader_parameter("inks", _rows(_shared["inks"], 13))
+	_deep.set_shader_parameter("inks", _rows(_shared["inks"], 16))
 	# (the places side by side, and after them the great ones' shapes)
 	var keys: Array = _shared["places"].map(func(f): return "place%d" % int(f)) + _shared["pics"].map(func(q): return str(q["key"])).filter(func(q): return q.begins_with("big"))
 	var all := Image.create(W * keys.size(), H, false, Image.FORMAT_RGBA8)
@@ -593,7 +594,7 @@ func _order_now() -> void:
 		m.set_shader_parameter("hue", hue)
 	_lit_wheel.set_shader_parameter("fire", fire)
 	_lit_ground.set_shader_parameter("beat", fposmod(_clock * 0.55, 1.4) if state != "turning" else fposmod(_clock * 1.8, 1.1))
-	_deep.set_shader_parameter("frame", posmod(int(_clock * (7.0 if state == "still" else 24.0)), int(_shared["round"])))
+	_deep.set_shader_parameter("frame", posmod(int(_clock * (8.0 if state == "still" else 43.0)), int(_shared["round"])))
 	_deep.set_shader_parameter("open", open)
 	_deep.set_shader_parameter("shows", shows)
 	_deep.set_shader_parameter("spin", spin)
@@ -619,6 +620,11 @@ func _process(dt: float) -> void:
 	_clock += dt
 	t += dt
 	_hum()
+	# (THE CAMERA comes nearer by a third while it is at work, slowly, and up, so that he and all of the wheel are in it; and goes back as slowly)
+	if nearer and state != "still" and _thrown < 2.8:
+		hero.look_zoom_want = 4.0 / 3.0
+		hero.look_pace = 2.5
+		hero.look_want = middle() + Vector2(-34, 59) - Iso.to_screen(hero.world.x, hero.world.y)
 	drinks = move_toward(drinks, 0.52 if state in ["turning", "open", "taking"] else 0.0, dt / 0.5)
 	ducked = big and shows >= 0 and state != "still"
 	match state:
@@ -652,14 +658,18 @@ func _process(dt: float) -> void:
 				gone_in.emit(pick)
 		"throwing":
 			_throw_step(dt)
+			if _thrown > 4.6:
+				state = "still"
+				_thrown = -1.0
 	_fly(dt)
 	_throw_shadow()
 	_live.queue_redraw()
 	_taken.queue_redraw()
 
 
-## (for a picture: the light stays open)
+## (for a picture: the light stays open; the camera stays where it is)
 var holds := false
+var nearer := true
 
 
 # --- what one hears (assets/sound/pt_*, HOW.md of 25 December: docs/audit/2026-12-25/sounds/portal) ---
@@ -751,7 +761,7 @@ const WIND := {
 	"drops": {"c": [Color("#c8a848"), Color("#f0d878"), Color("#6a7a40"), Color("#fff0b8")], "s": Vector2(3, 3), "g": -6.0},
 	"petals": {"c": [Color("#d8405c"), Color("#f07880"), Color("#f6d8d4"), Color("#fff6ee")], "s": Vector2(5, 3), "g": 20.0},
 	"sparks": {"c": [Color("#fff2c0"), Color("#ffc060"), Color("#f07830"), Color("#b84028")], "s": Vector2(3, 1), "g": -14.0},
-	"scales": {"c": [Color("#ff6880"), Color("#e0367c"), Color("#ffb06c"), Color("#64124e")], "s": Vector2(4, 3), "g": 10.0},
+	"scales": {"c": [Color("#c4c2c8"), Color("#a6a5b2"), Color("#dcd8d0"), Color("#8e8d9c")], "s": Vector2(4, 3), "g": 2.0},
 }
 
 
@@ -815,14 +825,14 @@ var _due := 0.0
 ## The place's own wind, out of the light and over the floor.
 func _wind(dt: float, k: float) -> void:
 	var W: Dictionary = WIND[gives if gives != "" else "needles"]
-	_due += dt * 120.0 * k * (1.5 if gives == "sparks" else 1.0)
+	_due += dt * 120.0 * k * float({"sparks": 1.5, "scales": 0.24}.get(gives, 1.0))
 	while _due > 1.0:
 		_due -= 1.0
 		var a := _r(-PI, PI)
 		var r := sqrt(randf()) * 1.35
 		var fast := _r(90, 210)
 		var v := Vector2(-2.0, 1.0).normalized() * fast + Vector2(_r(-40, 40), _r(-12, 26))
-		_bit(Iso.to_screen(at.x + sin(a) * r, at.y + 0.2), (at.z + cos(a) * r) * 39.2, v, _r(-20, 26), _r(0.9, 1.9), W["c"][randi() % 4], W["s"], gives)
+		_bit(Iso.to_screen(at.x + sin(a) * r, at.y + 0.2), (at.z + cos(a) * r) * 39.2, v, _r(-20, 26), _r(0.9, 1.9) * (1.5 if gives == "scales" else 1.0), W["c"][randi() % 4], W["s"], gives)
 
 
 ## At rest it breathes: now and then a rag of its light comes off the rim and goes out over the floor.
@@ -875,7 +885,7 @@ func _draw_live() -> void:
 		if SHAPES.has(sort):
 			# (it turns over as it goes; the last of it is only a speck)
 			var L: Array = NEAR[sort] if NEAR.has(sort) and float(b["k"]) > 0.62 else SHAPES[sort]
-			var turn := int(_clock * (9.0 if sort != "drops" else 6.0) + b["k"] * 8.0) % L.size()
+			var turn := int(_clock * float({"drops": 6.0, "scales": 14.0}.get(sort, 9.0)) + b["k"] * 8.0) % L.size()
 			if u > 0.86:
 				_live.draw_rect(Rect2(q, Vector2(2, 1)), c)
 			else:
@@ -908,18 +918,18 @@ const LOOT := {
 }
 const HAUL := [["coin", 150.0, -30.0], ["helm", 176.0, 34.0], ["coin", 120.0, 22.0], ["purse", 128.0, -52.0], ["coin", 196.0, -8.0], ["boot", 104.0, 58.0], ["sword", 188.0, -64.0], ["coin", 108.0, -20.0], ["flask", 150.0, 74.0], ["coin", 170.0, 52.0], ["coin", 90.0, 34.0]]
 const LOOT_INK := {"y": Color("#e0a040"), "Y": Color("#ffe08c"), "o": Color("#a86428"), "b": Color("#54303c"), "B": Color("#94604a"), "d": Color("#1e1834"), "g": Color("#b8843c"), "G": Color("#ffe49a"), "w": Color("#f0f4f8"), "c": Color("#7c98b8"), "C": Color("#c0d4e4"), "R": Color("#d8405c"), "r": Color("#8c2448"), "p": Color("#ff98a4"), "s": Color("#5a6488"), "S": Color("#a4b4cc"), "k": Color("#16142c")}
-## THE WIND'S OWN SHAPES, as they turn over: a leaf broad, half on edge, on edge, seen from beneath; a petal so; a small moth, its wings up, out, down.
+## THE WIND'S OWN SHAPES, as they turn over: a leaf broad, half on edge, on edge, seen from beneath; a petal so; a small moth, pale grey, its wings open, closing, shut, opening.
 const SHAPES := {
 	"needles": [["...lL", ".lLLm", "lLmm.", "mm..."], ["..lL.", "lLmm.", "m...."], ["...l", ".lm.", "m..."], [".mm..", "mmlm.", ".mlLl", "...l."]],
 	"petals": [[".lL.", "lLLm", "lLmm", ".mm."], ["lLL.", ".mmm"], ["lLm."], [".mm.", "mmlm", ".lL."]],
-	"scales": [["l...l", "Ll.lL", ".LkL.", "..k.."], ["Ll.lL", "LLkLL", ".mkm."], [".LkL.", "LmkmL", "m...m"], ["LLkLL", ".mkm."]],
+	"scales": [["lLl.k.lLl", "LLmLkLmLL", ".LLLkLLL.", ".mLL.LLm."], [".lL.k.Ll.", ".LmLkLmL.", "..LLkLL..", "..m...m.."], ["...l.l...", "...LkL...", "...mkm...", "....k...."], [".lL.k.Ll.", ".LmLkLmL.", "..LLkLL..", "..m...m.."]],
 	"drops": [[".l.", "lLl", ".l."], [".L.", "LwL", ".L."], [".l.", "lLl", ".l."], [".m."]],
 }
 ## (the near ones, one in three)
 const NEAR := {
 	"needles": [["....lLL.", "..lLLLLm", ".lLLlLmm", "lLllLmm.", "bmmmm...", "b......."], ["..lLL..", ".lLLLm.", "bLmmm..", "b......"], ["....lL", "..lmm.", "bmm..."], ["b..mmm..", ".mmmllm.", ".mmlLLm.", "..mLLl..", "...ll..."]],
 	"petals": [["..lLL.", ".lLLLL", "lLLLmm", "lLLmm.", ".mmm.."], [".lLLl.", "lLLLmm", ".mmmm."], ["lLLlm.", ".mmmm."], ["..mm..", ".mmlm.", "mmlLLm", ".mLLl.", "..ll.."]],
-	"scales": [["lL...Ll", "LLl.lLL", "LkLlLkL", ".LLkLL.", "..mkm.."], [".......", "lLL.LLl", "LkLkLkL", ".mLkLm.", "...k..."], ["..lkl..", ".LLkLL.", "LkLkLkL", "mL...Lm"], ["lLLkLLl", ".mLkLm.", "...k..."]],
+	"scales": [[".lLl.k.k.lLl.", "lLLLl.k.lLLLl", "LLmLLlkLLLmLL", ".LLLLLkLLLLL.", "..mLLLkLLLm..", ".mLLL.k.LLLm.", "..mm.....mm.."], ["...lL.k.Ll...", "..lLLl.lLLl..", "..LmLLkLLmL..", "...LLLkLLL...", "...mLLkLLm...", "....m.k.m...."], [".....k.k.....", "....lL.Ll....", "....LLkLL....", "....mLkLm....", ".....mkm.....", "......k......"], ["...lL.k.Ll...", "..lLLl.lLLl..", "..LmLLkLLmL..", "...LLLkLLL...", "...mLLkLLm...", "....m.k.m...."]],
 }
 func _shape(L: Array, q: Vector2, inks: Dictionary) -> void:
 	for y in L.size():
@@ -990,6 +1000,14 @@ func _draw_taken() -> void:
 			var p := (foot - Vector2(8 - (i * 7) % 24, 8 + (i * 13) % 44)).lerp(middle(), a * a)
 			var q := (foot - Vector2(8 - (i * 7) % 24, 8 + (i * 13) % 44)).lerp(middle(), minf(1.0, a * a + 0.07))
 			_taken.draw_line(p.round(), q.round(), Color8(int(c[0]), int(c[1]), int(c[2])), 2.0 if i % 3 == 0 else 1.0)
+	elif state == "throwing" and not _own.is_empty():
+		if _thrown < FLIES + ROLLS:
+			var now := _own_now(_thrown)
+			var w := int(_own["w"])
+			var h := int(_own["h"])
+			# (white as he leaves the light, his own colours before he is half way)
+			var glare := clampf(1.0 - _thrown / 0.14, 0.0, 1.0)
+			_taken.draw_texture_rect_region(_own["tex"], Rect2((now[1] + Vector2(_own["off"][0], _own["off"][1])).round(), Vector2(w, h)), Rect2(int(now[0]) * w, int(_own["row"]) * h, w, h), Color.WHITE.lerp(Color(2.6, 3.0, 3.0), glare))
 	elif state == "throwing" and _thrown >= FLIES and _thrown < FLIES + LOW and not _pic.is_empty():
 		var w: Vector2 = _pic[0].get_size() * float(_pic[2])
 		_taken.draw_texture_rect(_pic[0], Rect2(Iso.to_screen(hero.world.x, hero.world.y) + _pic[1] * float(_pic[2]), w), false)
@@ -1001,11 +1019,32 @@ func _draw_taken() -> void:
 
 # --- THROWN HOME ---
 
-const LANDS := Vector2(0.7, 2.7)   # (how far before the wheel he comes down)
+const LANDS := Vector2(-0.4, 2.9)  # (how far before the wheel he stands at last; and where he first comes down, if he rolls from there)
+const DOWN := Vector2(-0.05, 1.55)
+var _own := {}                      # (his own pictures of it: {tex, w, h, off, row}; empty: the one he has, drawn out long)
+func _own_flight() -> Dictionary:
+	if hero.cls != "warrior" or hero.arms() != "" or not ResourceLoader.exists(HOME + "flight_warrior.png"):
+		return {}
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(HOME + "flight_warrior.json"))
+	d["tex"] = load(HOME + "flight_warrior.png")
+	# (painted anew, or as today)
+	d["row"] = 1 if preload("res://scripts/warrior_moves.gd").ON or preload("res://scripts/warrior_anew.gd").group("warrior", "") != "warrior" else 0
+	return d
+
+
+## Which of them he is in, `s` seconds after it threw him, and where his feet's place is on the screen.
+func _own_now(s: float) -> Array:
+	if s < FLIES:
+		return [0 if s < FLIES * 0.5 else 1, _throw_foot(s / FLIES)]
+	var u := clampf((s - FLIES) / ROLLS, 0.0, 1.0)
+	var a := Iso.to_screen(at.x + DOWN.x, at.y + DOWN.y)
+	return [2 + mini(int(u * int(_own["rolls"])), int(_own["rolls"]) - 1), a.lerp(Iso.to_screen(at.x + LANDS.x, at.y + LANDS.y), 1.0 - (1.0 - u) * (1.0 - u))]
+
+
 var _puffs: Array = []
 func _throw_foot(u: float) -> Vector2:
 	var a := Iso.to_screen(at.x, at.y + 0.3) - Vector2(0, 50)
-	var b := Iso.to_screen(at.x + LANDS.x, at.y + LANDS.y)
+	var b := Iso.to_screen(at.x + DOWN.x, at.y + DOWN.y) if not _own.is_empty() else Iso.to_screen(at.x + LANDS.x, at.y + LANDS.y)
 	return a.lerp(b, u) - Vector2(0, 40.0 * sin(u * PI))
 
 
@@ -1027,13 +1066,17 @@ func _throw_step(dt: float) -> void:
 	_slaps()
 	_order_now()
 	if before <= 0.0:
+		_own = _own_flight()
 		hero.visible = false
 		hero.world = Vector2(at.x + LANDS.x, at.y + LANDS.y)
 		hero.home = hero.world
 		hero.face = Vector2(0, 1)
 		hero._turn(hero.face)
 		hero._place()
-	if _thrown < FLIES:
+	if not _own.is_empty():
+		if _thrown >= FLIES + ROLLS and not hero.visible:
+			hero.visible = true
+	elif _thrown < FLIES:
 		_snap(REEL, 0.04 + 0.3 * _thrown / FLIES)
 	elif _thrown < FLIES + LOW:
 		_snap(FALL, 0.47 if _thrown < FLIES + LOW * 0.5 else lerpf(0.42, 0.12, (_thrown - FLIES - LOW * 0.5) / (LOW * 0.5)))
@@ -1044,7 +1087,7 @@ func _throw_step(dt: float) -> void:
 		# (he is down, on his feet, low: the floor's dust goes out from under him)
 		if hero.has_method("kick"):
 			hero.kick(4.0)
-		var f := Iso.to_screen(hero.world.x, hero.world.y)
+		var f := _throw_foot(1.0)
 		for i in 26:
 			var a := TAU * i / 26.0
 			_bit(f + Vector2(cos(a) * 9.0, sin(a) * 4.0), 1.0, Vector2(cos(a) * _r(70, 130), sin(a) * _r(34, 62)), _r(16, 74), _r(0.35, 0.65), STONE[randi() % 3], Vector2(3, 3) if i % 3 else Vector2(4, 3), "stone")
