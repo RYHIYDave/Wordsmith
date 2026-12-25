@@ -7,6 +7,8 @@
 ##           of the quest, once; a stronghold and the bells won: no roll, no clapper; an old save with things in his hand: paid, nobody in town asks
 ##   leave, back   (`--only=portalsave`, the app closed between them, the save kept in XDG_DATA_HOME: tools/portal_save_check.sh) a floor left halfway
 ##           by the way before (`--floor=3 --down=stoker`: that one fallen), opened with the portal on: he is on it or in his town, and can go on
+##   way     (with a screen) a place as he walks it, its foes put away: `--card=furnace --lv=3 --every=30`: a picture every so many tiles of the way
+##           from where he comes out to the boss, as much of it seen as he would see: way_<card>_<n>.png; WS_LAYING for one laying
 ##   chain   one hero through levels 1 to 27 by the game's own ways: out of his town, the place laid as strong as its number, home
 extends RefCounted
 
@@ -550,3 +552,48 @@ func _back() -> void:
 		ok = down and home and PR.level(M) == f + 1
 		then = "its boss %s, %s; home (%s), level %d next" % [who, "down" if down else "NOT DOWN", home, PR.level(M)]
 	_line(ok and _of_quests().is_empty(), "a floor %d left halfway by the way before, opened with the portal on: in %s, %d foes; %s; of quests: %s" % [f, where, foes, then, _of_quests()])
+
+
+func _way() -> void:
+	var card: String = M._arg("card")
+	var lv := int(M._arg("lv")) if M._arg("lv") != "" else 3
+	var every := int(M._arg("every")) if M._arg("every") != "" else 30
+	_put({"cls": "warrior", "level": 3, "way": lv, "cleared": lv - 1, "depth": lv, "oneLife": true, "ring": true, "asked": true})
+	M.portal = {"level": lv, "card": card, "deck": [], "last": card}
+	M.loot.taught = true
+	h.walked = 1000.0
+	M._build("town", "start")
+	M._arrived()
+	await M._wait(0.3)
+	M.go_warp("floor%d" % PR.floor_of(M))
+	h.unhurt = true
+	var t0 := Time.get_ticks_msec()
+	while (M.place != "floor%d" % PR.floor_of(M) or M._going) and Time.get_ticks_msec() - t0 < 60000:
+		await M.get_tree().process_frame
+	# (the first seconds, as they come)
+	for i in 9:
+		await M._snap("%s/way_%s_in%d.png" % [M._arg("shots"), card, i])
+		await M._wait(0.27)
+	var road: PackedInt32Array = M._monsters.horde.road if M._monsters.horde != null else PackedInt32Array()
+	print("PORTALRUN    %s: laid as %s, he comes out at %s, %d tiles to its boss; turned round: %s" % [card, M.files_of(M.place), M.map.start, road.size(), PR.Furnace.turned])
+	for m in M._monsters.list.duplicate():
+		if is_instance_valid(m) and not m.boss:
+			M._monsters.take_off(m)
+	if M._monsters.horde != null:
+		M._monsters.horde.crowds = []
+	var n0 := 0
+	for k in range(0, road.size(), 4):
+		h.world = Vector2(road[k] % M.map.w + 0.5, road[k] / M.map.w + 0.5)
+		if k + 4 < road.size():
+			h._turn((Vector2(road[k + 4] % M.map.w + 0.5, road[k + 4] / M.map.w + 0.5) - h.world).normalized())
+		h._place()
+		await M._wait(0.1)
+		if k % every < 4 and k > 0:
+			await M._wait(0.7)
+			n0 += 1
+			await M._snap("%s/way_%s_%02d.png" % [M._arg("shots"), card, n0])
+	if not PR.Furnace.fire.is_empty():
+		h.world = M._free_near(PR.Furnace.fire["at"] + PR.Furnace.fire["way"] * 7.0)
+		h._place()
+		await M._wait(1.0)
+		await M._snap("%s/way_%s_fire.png" % [M._arg("shots"), card])

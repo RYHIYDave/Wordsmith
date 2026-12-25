@@ -28,6 +28,8 @@
 ## Its check: check_portal_run.gd. How hard the places are at levels 2 to 4: check_portal_fair.gd, tools/portal_fair.sh.
 extends RefCounted
 
+const Furnace := preload("res://scripts/portal_furnace.gd")
+
 static var PORTAL_RUN := false
 ## (the one-floor quests: the muster roll, the feather, the Crier's jar, the city seals, the songbird, the knight-captain)
 static var QUESTS := false
@@ -265,6 +267,11 @@ static func on_map(main, map) -> void:
 	if active(main) and str(here(main)["name"]) != "":
 		map.title = map.title.duplicate()
 		map.title["name"] = str(here(main)["name"])
+	Furnace.fire = {}
+	Furnace.turned = false
+	Furnace.chill = null
+	if active(main) and str(here(main)["boss"]) == "stoker":
+		Furnace.lay(map)
 
 
 static func laying(main) -> String:
@@ -293,6 +300,8 @@ static func one_boss(main, data: Dictionary, map) -> void:
 			own = m
 		elif SIDE.has(str(m["kind"])) or str(m.get("row", "")) == "turnkey":
 			stood.append(m)
+			continue
+		if Furnace.cleared(map, int(m["packId"])):
 			continue
 		out.append(m)
 	if own != null:

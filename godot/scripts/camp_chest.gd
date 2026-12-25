@@ -32,6 +32,30 @@ static func lay(main_, at: Vector2) -> Node2D:
 	return c
 
 
+## (portal_furnace.gd) A chest of the floor's own, `p_`, moved to `at`: the same one, no more of them than there were.
+static func move(main_, p_: Dictionary, at: Vector2) -> Node2D:
+	var map = main_.map
+	var L = main_.look
+	var was := p_.duplicate()
+	map.walk[int(p_["ty"]) * map.w + int(p_["tx"])] = 1
+	p_.merge({"i": 9001, "x": floorf(at.x) + 0.5, "y": floorf(at.y) + 0.5, "tx": floori(at.x), "ty": floori(at.y)}, true)
+	map.walk[int(p_["ty"]) * map.w + int(p_["tx"])] = 0
+	var c = new()
+	c.main = main_
+	c.name = "MovedChest"
+	c.p = p_
+	c._pictures(was)
+	if L.anew != null:
+		L.anew._show("prop%d" % int(was["i"]), -1)
+		var m = L.anew._movers.get("prop%d" % int(was["i"]))
+		if m != null and m["shadow"] != null:
+			m["shadow"].visible = false
+	else:
+		L.hide_stands_at(Vector2((float(was["x"]) - float(was["y"])) * 16.0, (float(was["x"]) + float(was["y"])) * 8.0), 6.0, true)
+	main_._place.add_child(c)
+	return c
+
+
 func _pictures(like: Dictionary) -> void:
 	var L = main.look
 	var key := "prop%d" % int(like["i"])

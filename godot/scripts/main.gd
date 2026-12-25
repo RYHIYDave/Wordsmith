@@ -3406,6 +3406,7 @@ func _build(where: String, arrive: String) -> void:
 	# (THE PORTAL RUN: the troll camp's chest, one of the floor's from here on: camp_chest.gd)
 	if where.begins_with("floor") and PortalRun.active(self) and PortalRun.chest_at != Vector2.INF:
 		preload("res://scripts/camp_chest.gd").lay(self, PortalRun.chest_at)
+	PortalRun.Furnace.furnish(self)
 	# (the floor's chests, barrels and urns: props.gd)
 	hero.props = null
 	if not map.props.is_empty():
