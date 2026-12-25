@@ -293,6 +293,7 @@ function stoneSkin(px: number, py: number, pz: number, u: number, nx: number, ny
   S.v = v;
 }
 export const SKIN: Skin = {
+  kerb: true,
   water: INK, mist: MIST, worked: [WALL, STONE], floor: floorSkin, stone: stoneSkin, fineRim: true, airStep: 0.045, well: (v) => v,
   other: (m, x, y, z, nz) => {
     if (m === INK) { S.gloss = 0.8; S.v = -0.35; }

@@ -11,6 +11,19 @@ const Iso := preload("res://scripts/iso.gd")
 const GP := preload("res://scripts/act2/gp.gd")
 const CE := preload("res://scripts/act2/censor.gd")
 const INK := preload("res://assets/fx/censor_anew_ink.png")
+const Anew := preload("res://scripts/censor_anew.gd")
+## (IN THE LIGHT, censor_anew.gd: the same strokes, swelling, drier at their ends, and wet: tools/censor_anew_fx_bake.ts light)
+static var _wetter: Texture2D = null
+
+
+static func ink() -> Texture2D:
+	if not Anew.IN_LIGHT:
+		return INK
+	if _wetter == null:
+		_wetter = load("res://assets/fx/censor_ink_light.png")
+	return _wetter
+
+
 const ROWS := 12.0
 ## (a row holds its stroke and the drops beside it: so many times the stroke's own width)
 const ROOM := 1.6
@@ -48,8 +61,8 @@ static func _tri(c: CanvasItem, a: Vector2, b: Vector2, d: Vector2, col: Color) 
 static func _piece(c: CanvasItem, a: Vector2, b: Vector2, d: Vector2, e: Vector2, u0: float, u1: float, row: int, col: Color) -> void:
 	var v0 := (row + 0.01) / ROWS
 	var v1 := (row + 0.99) / ROWS
-	c.draw_primitive(PackedVector2Array([a, b, d]), PackedColorArray([col, col, col]), PackedVector2Array([Vector2(u0, v0), Vector2(u1, v0), Vector2(u1, v1)]), INK)
-	c.draw_primitive(PackedVector2Array([a, d, e]), PackedColorArray([col, col, col]), PackedVector2Array([Vector2(u0, v0), Vector2(u1, v1), Vector2(u0, v1)]), INK)
+	c.draw_primitive(PackedVector2Array([a, b, d]), PackedColorArray([col, col, col]), PackedVector2Array([Vector2(u0, v0), Vector2(u1, v0), Vector2(u1, v1)]), ink())
+	c.draw_primitive(PackedVector2Array([a, d, e]), PackedColorArray([col, col, col]), PackedVector2Array([Vector2(u0, v0), Vector2(u1, v1), Vector2(u0, v1)]), ink())
 
 
 ## A straight stroke from `o` along `u` (its length `long`), `half` to either side, shown from `s0` to `s1` of it (0 to 1), `z` dots over the floor.

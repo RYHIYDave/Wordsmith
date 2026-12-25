@@ -345,8 +345,8 @@ static func _cell(P, a: Vector2, b: Vector2, c: Vector2, d: Vector2, u0: float, 
 	var B := New._at(b)
 	var C := New._at(c)
 	var D := New._at(d)
-	P.draw_primitive(PackedVector2Array([A, B, C]), PackedColorArray([col, col, col]), PackedVector2Array([Vector2(u0, y0), Vector2(u1, y0), Vector2(u1, y1)]), New.INK)
-	P.draw_primitive(PackedVector2Array([A, C, D]), PackedColorArray([col, col, col]), PackedVector2Array([Vector2(u0, y0), Vector2(u1, y1), Vector2(u0, y1)]), New.INK)
+	P.draw_primitive(PackedVector2Array([A, B, C]), PackedColorArray([col, col, col]), PackedVector2Array([Vector2(u0, y0), Vector2(u1, y0), Vector2(u1, y1)]), New.ink())
+	P.draw_primitive(PackedVector2Array([A, C, D]), PackedColorArray([col, col, col]), PackedVector2Array([Vector2(u0, y0), Vector2(u1, y1), Vector2(u0, y1)]), New.ink())
 
 
 ## Ink out of the stone: beads, few and small, then more, then running together; those at the edge burn.
