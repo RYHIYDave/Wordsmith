@@ -48,7 +48,7 @@ func stands_now(_dt_: float) -> void:
 		t.region = Rect2(f[0], f[1], f[2], f[3])
 		# (its lowest dot on the floor; it quivers a moment as it goes in)
 		var quiver := roundf(sin(float(q["t"]) * 70.0) * 2.0 * maxf(0.0, 1.0 - float(q["t"]) * 7.0))
-		stand("knife%d" % i, {"tex": t, "offset": Vector2(-float(f[2]) / 2.0 + quiver * 0.5, -float(f[3]) + 1.0), "scale": 2.0}, Vector2(q["x"], q["y"]))
+		stand("knife%d" % i, {"tex": t, "offset": Vector2(-float(f[2]) / 2.0 + quiver, -float(f[3]) + 1.0), "scale": 1.0}, Vector2(q["x"], q["y"]))
 
 
 func floor_things() -> void:
@@ -57,10 +57,11 @@ func floor_things() -> void:
 	for q in kit.knives:
 		if q["st"] == "in" and q["m"] == null:
 			var o := at(Vector2(q["x"], q["y"]))
-			piece(self, o, [[-6, 1], [0, -3], [12, 0], [2, 4]], Color(0.05, 0.04, 0.1, 0.5))
+			piece(self, o, [[-4, 1], [0, -2], [8, 0], [2, 3]], Color(0.05, 0.04, 0.1, 0.5))
 	for q in _paid:
 		var f: Array = kit.h.art.more["things"]["paid_behind"]["at"][_paid_pic(q["t"])]
-		thing(self, f, at(q["at"], 34.0), [f[4], f[5]])
+		# (in his own grain, as on his page: one dot of it as large as one of his)
+		thing(self, f, at(q["at"], 34.0), [f[4], f[5]], Color.WHITE, 1.0)
 
 
 ## THE FAN AS HIS PAGE SHOWS IT, one blade beside the other from the moment they leave him: how far aside of its own line a knife is seen (so many dots of the screen between blade and blade). By the rules it flies where it flew; as the lines part, it
@@ -72,7 +73,7 @@ func _aside(q: Dictionary) -> Vector2:
 	var way: Vector2 = q["way"]
 	var gone := Vector2(q["x"], q["y"]) - (q["from"] as Vector2)
 	var lies := gone.dot(way.orthogonal())
-	var should := -j * 16.0 / maxf(8.0, Iso.to_screen(way.orthogonal().x, way.orthogonal().y).length())
+	var should := -j * 13.0 / maxf(8.0, Iso.to_screen(way.orthogonal().x, way.orthogonal().y).length())
 	var add := (should - lies) if absf(should) > absf(lies) and signf(should) != -signf(lies) else 0.0
 	var k := 1.0
 	if q["st"] == "in":
@@ -100,7 +101,15 @@ func _painted(c: CanvasItem) -> void:
 			# (and down with them)
 			if q["m"].dead:
 				on.y += 22.0
-		thing(c, f, at(Vector2(q["x"], q["y"]) + _aside(q), 36.0) + on, [f[4], f[5]])
+		# (one size from his hand to them and back: as large as the ones he juggled, each with the three pictures of itself it has just left, fading, as on his page)
+		var o := at(Vector2(q["x"], q["y"]) + _aside(q), 36.0) + on
+		if q["st"] != "in":
+			var back: Vector2 = (Iso.to_screen(0, 0) - Iso.to_screen(u.x, u.y)).normalized()
+			var room := o.distance_to(at(q.get("from", kit.h.world) if q["st"] == "out" else kit.h.world, 36.0))
+			for i in [3, 2, 1]:
+				if q["st"] == "home" or room > 9.0 * i + 24.0:
+					thing(c, f, o + back * 9.0 * i, [f[4], f[5]], Color(1, 1, 1, [0.5, 0.3, 0.15][i - 1]), 1.0)
+		thing(c, f, o, [f[4], f[5]], Color.WHITE, 1.0)
 	for id in kit.marks:
 		var e: Dictionary = kit.marks[id]
 		if not is_instance_valid(e["m"]) or e["m"].dead:

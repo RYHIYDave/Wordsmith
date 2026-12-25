@@ -58,6 +58,11 @@ func _send(how: Array, pace: float, life := 0.0) -> void:
 			_stops[m] = [float(q[2]), pace]
 
 
+func _no_habit() -> void:
+	if "_habit" in h.kit:
+		super()
+
+
 func _living() -> Array:
 	return foes_.filter(func(m): return is_instance_valid(m) and not m.dead)
 
@@ -115,7 +120,8 @@ func run(main, hero, d: String) -> void:
 		h.props.set_process(false)
 	h.props = null
 	h.big.stop()
-	h.kit._clear_own()
+	if h.kit.has_method("_clear_own"):
+		h.kit._clear_own()
 	h.fx.kit.clear()
 	h.fx.clear()
 	h.talents = []
@@ -156,13 +162,16 @@ func _one_blow() -> void:
 	_told("struck")
 	var by_ = _nearest()
 	h._turn((by_.world - h.world).normalized() if by_ != null else US)
-	var n: Dictionary = h.art.lists["struck_f"]
-	var long: float = float(n["n"]) / float(n["fps"])
+	var n: Dictionary = h.art.lists.get("struck_f", {})
+	var long: float = float(n["n"]) / float(n["fps"]) if not n.is_empty() else 0.45
 	h.unhurt = false
 	h._invuln = 0.0
 	h.hurt_by(h.max_life * 0.12, "phys", [], {"knock": 0.6}, by_)
 	h.unhurt = true
-	await _play(long, func(t: float) -> void: h.fling_pic = [46, clampf(t / long, 0.0, 0.999)])
+	# (the Tinkerer's own is among her painted moves: painted_moves.gd shows it by itself)
+	await _play(long, func(t: float) -> void:
+		if not n.is_empty():
+			h.fling_pic = [46, clampf(t / long, 0.0, 0.999)])
 	h.fling_pic = []
 	_no_habit()
 
@@ -222,6 +231,158 @@ func _cannoneer() -> void:
 	await _great(2.5, _middle)
 	_told("let go")
 	await _play(1.7)
+	zoom = 2.0
+	lean_ = Vector2(60.0, 10.0)
+	await _play(1.5)
+
+
+# =====================================================================================================================
+## THE ASSASSIN: three stabs into one, and again, so that he carries six cuts; THE LAST ONE; the cat's roll; struck; JUGGLING, nine knives let go into seven, they stick, he snaps his fingers.
+func _assassin() -> void:
+	lean_ = Vector2(60.0, 0.0)
+	_send([[3.4, 0.0, 1.25], [5.4, -30.0, 3.2], [5.6, 28.0, 3.4], [7.2, -8.0, 4.8], [7.6, 12.0, 5.2]], 2.6, 1e6)
+	h._turn(way)
+	await _play(0.75)
+	_told("taps")
+	var n := {"taps": 0, "was": ""}
+	await _play(3.0, func(_t: float) -> void:
+		var on := str(h.kit._shown[0])
+		if on != n["was"] and on.begins_with("tap"):
+			n["taps"] += 1
+		n["was"] = on
+		h.auto_attack = n["taps"] < 6 if _t < 2.9 else false)
+	h.auto_attack = false
+	_no_habit()
+	await _play(0.25)
+	_told("hold")
+	var one = _nearest()
+	if one != null:
+		one.life = 1.0
+	_to_near()
+	await _play(1.5, func(t: float) -> void: h.auto_whirl = t < 0.1)
+	h.auto_whirl = false
+	_told("roll")
+	h.auto_roll = h.world - way.rotated(0.35) * 2.4
+	await _play(0.75)
+	var by_ = _nearest()
+	if by_ != null:
+		_stops[by_] = [1.3, 3.2]
+	await _play(0.9)
+	await _one_blow()
+	await _play(0.35)
+	_off()
+	_clear_waits()
+	_told("juggling")
+	zoom = 1.8
+	lean_ = Vector2(150.0, -26.0)
+	h._turn(way)
+	_send([[6.4, -17.0, 4.3], [6.6, 0.0, 4.6], [6.4, 17.0, 4.3], [8.0, -9.0, 5.7], [8.0, 9.0, 5.7], [9.0, -20.0, 6.4], [9.0, 20.0, 6.4]], 1.1, 0.6)
+	await _play(0.35)
+	await _great(2.55, func() -> Vector2: return h.world + way * 5.0)
+	_told("let go")
+	await _play(2.4)
+	zoom = 2.0
+	lean_ = Vector2(60.0, 10.0)
+	await _play(1.4)
+
+
+# =====================================================================================================================
+## THE NECROMANCER: three reaps into those who come two and two: whoever falls gets up as hers; her hand flung forward, they run and burst; the roll; struck; and THE HARVEST, her five round
+## her, bone after bone up the blade, the scythe thrown through seven and back into her hand.
+func _necromancer() -> void:
+	lean_ = Vector2(60.0, 0.0)
+	_send([[3.6, -10.0, 1.7], [4.0, 14.0, 1.8], [6.0, -14.0, 1.8], [6.4, 12.0, 1.8], [8.2, 0.0, 1.8]], 3.0, 0.4)
+	h._turn(way)
+	await _play(0.55)
+	_told("taps")
+	var n := {"taps": 0, "was": ""}
+	await _play(2.6, func(t: float) -> void:
+		var on := str(h.kit._shown[0])
+		if on != n["was"] and on.begins_with("tap"):
+			n["taps"] += 1
+		n["was"] = on
+		if h.kit.attack.is_empty() and h.kit.windup.is_empty():
+			_to_near()
+		h.auto_attack = n["taps"] < 3 and t < 2.4)
+	h.auto_attack = false
+	_no_habit()
+	print("NOTE %d of hers stand" % h.kit.dead.size())
+	for m in _living():
+		m.life = 1.0
+	_told("hold")
+	_send([[6.4, 0.0, 5.0], [6.8, 11.0, 5.4], [6.8, -11.0, 5.4]], 2.0, 0.4)
+	h._turn(way)
+	await _play(0.7)
+	await _play(1.7, func(t: float) -> void:
+		h.touch_aim = {0: _middle(), 1: _middle()}
+		h.auto_whirl = t < 0.25)
+	h.auto_whirl = false
+	_told("roll")
+	h.auto_roll = h.world - way.rotated(0.3) * 2.4
+	await _play(0.75)
+	_off()
+	_send([[2.6, 0.0, 1.3]], 2.6, 1e6)
+	await _play(0.6)
+	await _one_blow()
+	_off()
+	_clear_waits()
+	_told("the harvest")
+	zoom = 1.6
+	lean_ = Vector2(190.0, -30.0)
+	h._turn(way)
+	for k in 5:
+		h.kit.raise_at(h.world + h.kit.by_her(k, 5))
+	_send([[7.0, 0.0, 4.8], [7.6, 6.0, 5.6], [7.8, -6.0, 5.8], [8.8, 2.0, 6.7], [9.2, -5.0, 7.2], [9.6, 5.0, 7.7], [10.2, 0.0, 8.4]], 0.9, 0.4)
+	await _play(1.0)
+	await _great(2.55, func() -> Vector2: return h.world + way * 6.0)
+	_told("let go")
+	await _play(2.2)
+	zoom = 2.0
+	lean_ = Vector2(60.0, 10.0)
+	await _play(1.5)
+
+
+# =====================================================================================================================
+## THE TINKERER: two turrets thrown, they unfold and shoot; two fingers in her mouth, and the Roller goes in; the roll; struck; SALVO, the rack climbing out of her pack, a rocket for every mark.
+func _tinkerer() -> void:
+	lean_ = Vector2(90.0, 0.0)
+	_told("taps")
+	h._turn(way)
+	_send([[7.6, 0.0, 5.4], [8.2, -18.0, 5.8], [8.2, 18.0, 5.8], [9.2, -8.0, 6.8], [9.4, 9.0, 7.0]], 1.8, 1e6)
+	await _play(0.3)
+	await _play(3.6, func(t: float) -> void:
+		var to: Vector2 = h.world + way.rotated(deg_to_rad(-34.0 if t < 0.8 else 34.0 if t < 1.7 else 0.0)) * (2.6 if t < 1.7 else 4.6)
+		h.touch_aim = {0: to, 1: to}
+		h.auto_attack = t < 0.15 or (t > 0.9 and t < 1.05) or (t > 1.8 and t < 1.95))
+	h.auto_attack = false
+	_told("hold")
+	for m in _living():
+		m.max_life = h.avg_hit(0, 1.0) * 2.0
+		m.life = m.max_life
+	_to_near()
+	await _play(3.0, func(t: float) -> void: h.auto_whirl = t < 0.1)
+	h.auto_whirl = false
+	_told("roll")
+	h.auto_roll = h.world - way.rotated(0.35) * 2.4
+	await _play(0.75)
+	_off()
+	_send([[2.6, 0.0, 1.3]], 2.6, 1e6)
+	await _play(0.6)
+	await _one_blow()
+	_off()
+	_clear_waits()
+	_told("salvo")
+	zoom = 1.6
+	lean_ = Vector2(180.0, -20.0)
+	h._turn(way)
+	_send([[6.6, -22.0, 5.0], [7.2, -5.0, 5.6], [6.8, 14.0, 5.2], [8.6, 6.0, 7.0], [8.4, -14.0, 6.8]], 1.0, 0.6)
+	await _play(0.4)
+	var at := {"i": 0}
+	await _great(2.6, func() -> Vector2:
+		var on := _living()
+		return h.world + way * 5.0 if on.is_empty() else on[mini(on.size() - 1, int(h.big.marks.size()))].world)
+	_told("let go")
+	await _play(2.0)
 	zoom = 2.0
 	lean_ = Vector2(60.0, 10.0)
 	await _play(1.5)
