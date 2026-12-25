@@ -322,14 +322,14 @@ func _stills() -> void:
 				await _keep(q)
 			"m2":
 				h.world = boss.world + right * 1.9
-				await _at_act(0, {0.37: "s_comb", 0.62: "m2"})
+				await _at_act(0, {0.37: "s_comb", 0.62: "m2", 0.65: "e_comb"})
 			"m3":
 				# (he has stepped back out of it: her blow is to be seen)
 				h.world = boss.world + right * 4.9
 				await _at_act(0, {0.78: "m3", 1.12: "m3b"})
 			"m4":
 				h.world = Vector2(FT.square(boss.world)) + Vector2(0.5, 0.5) + Vector2(4, -4)
-				await _at_act(1, {0.54: "s_line", 0.84: "m4"})
+				await _at_act(1, {0.54: "s_line", 0.8: "e_line", 0.84: "m4"})
 			"fly":
 				h.world = Vector2(FT.square(boss.world)) + Vector2(0.5, 0.5) + Vector2(4, -4)
 				await _at_act(1, {}, 0.0, {1.02: "m4b"})
@@ -342,14 +342,17 @@ func _stills() -> void:
 					t += M.get_process_delta_time()
 					if M._monsters.perils.list.any(func(p): return str(p.get("a1", "")) == "gqueen:f_pawn" and p["st"] == "lean" and float(p["s"]) >= 0.27):
 						await _keep("s_pawn")
+						for i in 5:
+							await _bare_frame()
+						await _keep("e_pawn")
 						break
 			"m6":
 				await _at_act(6, {}, 0.0, {3.2: "m6"})
 			"aim":
-				await _at_act(6, {}, 0.0, {7.13: "s_ring"})
+				await _at_act(6, {}, 0.0, {7.13: "s_ring", 7.32: "e_ring"})
 			"m7":
 				await _at_act(12, {}, 0.0, {0.5: "m7p"})
-				var S := {1.1: "s_sun", 2.75: "m7"}
+				var S := {1.1: "s_sun", 1.7: "e_sun", 2.75: "m7"}
 				while boss.h2.act != null and not S.is_empty():
 					await _bare_frame()
 					for k in S.keys():
@@ -358,7 +361,7 @@ func _stills() -> void:
 							S.erase(k)
 			"lash":
 				h.world = boss.world + right * 1.9
-				await _at_act(11, {0.28: "s_lash", 0.7: "m9"})
+				await _at_act(11, {0.28: "s_lash", 0.5: "e_lash", 0.7: "m9"})
 			"into":
 				await _at_act(6, {0.74: "m10"})
 			"falls":
@@ -399,7 +402,9 @@ func _keep(name: String) -> void:
 	await RenderingServer.frame_post_draw
 	var im: Image = M.get_viewport().get_texture().get_image()
 	im.save_png("%s/%s.png" % [dir, name])
-	if name.begins_with("s_"):
+	if name.begins_with("s_") or name.begins_with("e_"):
+		# (`e_`: just before the blow)
+		var key := name.trim_prefix("s_") if name.begins_with("s_") else name.trim_prefix("e_") + "2"
 		# (and once more with nobody in it: is something going on in the room, or has somebody drawn a shape?)
 		var all: Array = [h] + M._monsters.list + (M._monsters.perils.list.map(func(p): return p.get("node")).filter(func(n): return n is Sprite2D and is_instance_valid(n)))
 		all = all.filter(func(n): return is_instance_valid(n) and n.visible)
@@ -411,12 +416,67 @@ func _keep(name: String) -> void:
 			n.visible = false
 		await RenderingServer.frame_post_draw
 		await RenderingServer.frame_post_draw
-		M.get_viewport().get_texture().get_image().save_png("%s/bare_%s.png" % [dir, name.trim_prefix("s_")])
+		M.get_viewport().get_texture().get_image().save_png("%s/bare_%s.png" % [dir, key])
+		# (and the bare floor under it, and where on the screen the blow will be: how much of what is struck does the sign cover? tools/gqueen_signs_cover.py)
+		M._monsters.perils.visible = false
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		M.get_viewport().get_texture().get_image().save_png("%s/floor_%s.png" % [dir, key])
+		M._monsters.perils.visible = true
 		for n in all:
 			n.visible = true
 		M.get_tree().paused = false
+		var hits: Callable = _struck(name)
+		var C: Transform2D = M.get_viewport().get_canvas_transform()
+		var pts := []
+		for i in 440:
+			for j in 380:
+				var q := Vector2(132.0 + i * 0.05, 35.0 + j * 0.05)
+				if hits.is_valid() and hits.call(q) and M.map.open_at(floori(q.x), floori(q.y)):
+					var s: Vector2 = C * Iso.to_screen(q.x, q.y)
+					pts.append([roundi(s.x), roundi(s.y)])
+		var f := FileAccess.open("%s/struck_%s.json" % [dir, key], FileAccess.WRITE)
+		f.store_string(JSON.stringify(pts))
+		f.close()
 	var X: Transform2D = M.get_viewport().get_canvas_transform()
 	print("GQSTILL %s her %s him %s" % [name, X * Iso.to_screen(boss.world.x, boss.world.y), X * Iso.to_screen(h.world.x, h.world.y)])
+
+
+## Where the blow whose sign is shown will strike him: its own numbers (act3/gqueen_fight.gd, gqueen_fight_marks.gd), nothing added.
+func _struck(name: String) -> Callable:
+	var w: Vector2 = boss.world
+	var f: Vector2 = boss.face
+	match "s_" + name.substr(2):
+		"s_comb":
+			# (she has gone this far when it lands)
+			var c: Vector2 = (boss.h2.a1["from"] as Vector2) + f * float(FT.RK["lunge"]) * FT.smooth((float(FT.RK["hit"]) - float(FT.RK["go"])) / float(FT.RK["over"]))
+			return func(q: Vector2) -> bool:
+				var d := q - c
+				return d.length() <= float(FT.RK["reach"]) and absf(f.angle_to(d)) <= float(FT.RK["half"]) * (1.0 if d.length() > 1.2 else 2.7)
+		"s_lash":
+			var p := _mark("gqueen:f_lash")
+			var far: float = boss.h2.train.left * FT.Train.LINK + 0.35
+			var c: Vector2 = p["ends"]
+			return func(q: Vector2) -> bool:
+				var d := q - c
+				return d.length() <= far and d.length() > 0.4 and absf((-f).angle_to(d)) <= deg_to_rad(float(FT.LS["a"]))
+		"s_line":
+			var L: Array = _mark("gqueen:f_line")["line"]
+			return func(q: Vector2) -> bool: return L.slice(1).any(func(s): return absf(q.x - s.x - 0.5) <= FT.SQUARE_HALF and absf(q.y - s.y - 0.5) <= FT.SQUARE_HALF)
+		"s_pawn":
+			for p in M._monsters.perils.list:
+				if str(p.get("a1", "")) == "gqueen:f_pawn" and p["st"] in ["lean", "fall"]:
+					var on: Vector2 = p["on"]
+					return func(q: Vector2) -> bool: return absf(q.x - on.x) <= float(FK.PAWN["half"]) and absf(q.y - on.y) <= float(FK.PAWN["half"])
+		"s_ring":
+			var p := _mark("gqueen:f_ring")
+			var a: Vector2 = p["spots"][int(p["true"])]
+			var b: Vector2 = p["aim"] + ((p["aim"] as Vector2) - a).normalized() * 1.6
+			return func(q: Vector2) -> bool: return FT._near(q, a, b) <= FT.FLY_HALF
+		"s_sun":
+			var W: Array = _mark("gqueen:f_sun")["way"]
+			return func(q: Vector2) -> bool: return range(3).any(func(i): return FT._near(q, (W[i] as Vector2).lerp(W[i + 1], 0.12), W[i + 1]) <= float(FK.SUN["half"]))
+	return Callable()
 
 
 ## (all that lies about gone, she whole and still, her train behind her, he before her)
@@ -661,7 +721,7 @@ func _film() -> void:
 	var after := 0.0
 	var most := float(M._arg("secs")) if M._arg("secs") != "" else 130.0
 	var falls := false
-	while _now < most and after < 9.6:
+	while _now < most and after < 7.8:
 		await _frame()
 		var dt: float = M.get_process_delta_time()
 		_now += dt
@@ -784,11 +844,11 @@ func _play() -> void:
 		h.auto_attack = false
 		var d: Vector2 = h.world - boss.world
 		var F := QN.hall_frame(M)
-		var mid := Vector2(F["x"], F["y"]) + Vector2(-0.8, -1.6)
+		var mid := Vector2(F["x"], F["y"]) + (Vector2(-1.2, -2.2) if film else Vector2(-0.8, -1.6))
 		var side := Vector2(-d.y, d.x).normalized()
 		if side.dot(mid - h.world) < 0.0:
 			side = -side
-		var way: Vector2 = side * 0.7 + d.normalized() * clampf((3.3 if film else 4.6) - d.length(), -1.0, 1.0) * 1.7 + (mid - h.world) * 0.24
+		var way: Vector2 = side * 0.7 + d.normalized() * clampf((3.3 if film else 4.6) - d.length(), -1.0, 1.0) * 1.7 + (mid - h.world) * (0.5 if film else 0.24)
 		h._turn(-d.normalized())
 		_go(way if not _hot(h.world + way.normalized() * 0.5, 0.3) else Vector2.ZERO)
 		return

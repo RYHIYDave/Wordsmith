@@ -107,9 +107,10 @@ class Pane extends Node2D:
 		visible = k > 0.02
 		T.wear(frame, ("gone_" if gone else "frame_") + tag, k)
 		mask.visible = not gone and k >= 0.98
-		crack.visible = cr > 0 and mask.visible
+		# (a cracked one sinks cracked)
+		crack.visible = cr > 0 and not gone and k > 0.02
 		if cr > 0:
-			T.wear(crack, "crack%d_%s" % [mini(cr, 2), tag])
+			T.wear(crack, "crack%d_%s" % [mini(cr, 2), tag], clampf(k, 0.0, 1.0))
 		var b := 1.0 + lit
 		# (he behind it is seen through it)
 		var over := false

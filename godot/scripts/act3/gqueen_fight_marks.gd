@@ -30,11 +30,11 @@ const MELT := 0.7
 const BITE := {"every": 0.7, "half": 0.7}
 const Things := preload("res://scripts/act3/gqueen_things.gd")
 const Sign := preload("res://scripts/act3/gqueen_signs.gd")
-const PAWN := {"life": 3, "hop": 0.34, "high": 30.0, "idle": 0.35, "lean": 0.55, "fall": 0.17, "half": 0.66, "steps": 7, "most": 17.0, "gap": 0.45}
+const PAWN := {"life": 3, "hop": 0.34, "high": 30.0, "idle": 0.35, "lean": 0.55, "fall": 0.17, "half": 0.62, "steps": 7, "most": 17.0, "gap": 0.45}
 const SECOND := {"rise": 0.55, "hit": 1.29, "long": 1.85, "reach": 2.3}
 ## (the owner of her ring: “It’s good.  But let’s spread it into a big circle maybe 1/2 the arena in diameter and give each mirror a HP bar”: nine tiles across, as he then saw it)
 const RING := {"r": 4.5, "n": 6, "rise": 0.4, "long": 6.4, "shake": 1.3, "aim": 0.55, "life": 2, "hit": 0.8, "wrong": 0.5, "flies": 0.3}
-const SUN := {"rise": 0.45, "from": 0.45, "throws": 1.75, "leg": 0.25, "over": 3.4, "half": 0.5, "every": 1.2, "hit": 0.3, "gone": 0.5}
+const SUN := {"rise": 0.45, "from": 0.45, "throws": 1.75, "leg": 0.25, "over": 3.4, "half": 0.4, "every": 1.2, "hit": 0.3, "gone": 0.5}
 const END := {"crack": 1.3, "parts": 3.42}
 const GOLD: Array[Color] = [Color("#46283c"), Color("#966046"), Color("#ecb254"), Color("#ffe8a0"), Color("#fffffa")]
 
@@ -263,7 +263,7 @@ static func _lash_sign(P, p: Dictionary) -> void:
 				var g := rad_to_deg(back.angle_to(q))
 				if r > far or r < 0.5 or absf(g) > a:
 					return -1.0
-				return clampf((a - g) / (2.0 * a), 0.0, 1.0), floori(p["x"] * 7.0) + floori(p["y"] * 13.0), 0.42)
+				return clampf((a - g) / (2.0 * a), 0.0, 1.0), floori(p["x"] * 7.0) + floori(p["y"] * 13.0), 0.38)
 		n.rise(p["ends"], (t - 0.02) / 0.44, (t - 0.38) / 0.18)
 	else:
 		_signs_go(p)
@@ -613,12 +613,12 @@ static func _ring(P, p: Dictionary, dt: float) -> bool:
 			if n._sites.is_empty():
 				var f := d.normalized()
 				var far := d.length() + 1.6
-				var half: float = float(_fx().FLY_HALF)
+				var half: float = float(_fx().FLY_HALF) + 0.05
 				n.strew(far, func(q: Vector2) -> float:
 					var ahead := q.dot(f)
 					if ahead < 0.35 or ahead > far or absf(q.x * f.y - q.y * f.x) > half:
 						return -1.0
-					return ahead / far, floori(from.x * 7.0) + floori(from.y * 13.0), 0.33)
+					return ahead / far, floori(from.x * 7.0) + floori(from.y * 13.0), 0.29)
 			n.rise(from, k * 1.25, (k - 0.5) / 0.4)
 	elif left >= 0.0:
 		_signs_go(p)
@@ -832,7 +832,7 @@ static func _sun(P, p: Dictionary, dt: float) -> bool:
 		if on and i < legs and _run_of(p, i) <= 0.0:
 			var due: float = float(SUN["throws"]) + i * float(SUN["leg"])
 			var k := (t - float(SUN["from"])) / (due - float(SUN["from"]))
-			_sign(P, p, i, "sun").gather(from, B - from, float(SUN["half"]), k, (k - 0.7) / 0.3)
+			_sign(P, p, i, "sun").gather(from, B - from, float(SUN["half"]) + 0.08, k, (k - 0.7) / 0.3)
 		elif (p.get("signs", []) as Array).size() > i and is_instance_valid(p["signs"][i]):
 			p["signs"][i].go()
 	for i in legs:
@@ -1013,7 +1013,7 @@ static func _end(P, p: Dictionary) -> void:
 	var src = p.get("src")
 	var at := Vector2(p["x"], p["y"])
 	# (the picture is still kept in her hall)
-	if t < 8.0 and is_instance_valid(src) and src is Node and src.h2 != null and src.h2.has_method("_eye_on"):
+	if t < 14.0 and is_instance_valid(src) and src is Node and src.h2 != null and src.h2.has_method("_eye_on"):
 		src.h2._eye_on(src, P.hero)
 	if (p.get("panes", []) as Array).is_empty():
 		_last_glass(P, p, src, at)
@@ -1032,7 +1032,7 @@ static func _end(P, p: Dictionary) -> void:
 		_fx().hear(P.sfx, "gqueen_end")
 		if is_instance_valid(src) and src is Node and src.h2 != null:
 			src.h2.cries(src, "gqueen_death")
-	g.show_it(minf(t / 0.5, 1.0) if t < 7.6 else 1.0 - (t - 7.6) / 0.8, 0 if t < END["crack"] else (1 if t < 2.0 else 2), 0.25 if t < END["crack"] else 0.0)
+	g.show_it(minf(t / 0.5, 1.0) if t < 15.0 else 1.0 - (t - 15.0) / 0.8, 0 if t < END["crack"] else (1 if t < 2.0 else 2), 0.25 if t < END["crack"] else 0.0)
 	# (it gives her back as she kneels, and the crack runs through both)
 	if is_instance_valid(src) and src is Node and t < float(END["parts"]):
 		g.kneels(src, p["way"])
@@ -1149,13 +1149,15 @@ static func _tips(P, at: Vector2, on: Vector2, k: float) -> void:
 			var mid := Vector2.ZERO
 			for q in pts:
 				mid += q / float(pts.size())
-			var lean := Vector2.from_angle(GP.hash(i, seed_, 83) * TAU)
-			var high := (7.0 + 12.0 * GP.hash(i, seed_, 82)) * give * (0.7 + 0.5 * k)
+			# (tipped so that its upper side is seen: its far edge goes up, never past edge on)
+			var lean := Vector2.from_angle(-0.75 * PI + (GP.hash(i, seed_, 83) - 0.5) * 2.4)
+			var high := (3.0 + 5.0 * GP.hash(i, seed_, 82)) * give * (0.7 + 0.5 * k)
+			var steep := (12.0 + 12.0 * GP.hash(i, seed_, 86)) * give * (0.6 + 0.5 * k)
 			var o := PackedVector2Array()
 			for q in pts:
 				# (a little smaller than its place, so that the gaps are seen; one side of it up in the air)
-				var w: Vector2 = mid + ((q as Vector2) - mid) * (1.0 - 0.24 * give)
-				o.append(Iso.to_screen(w.x, w.y) - Vector2(0, high * clampf(0.5 + ((q as Vector2) - mid).dot(lean) * 1.4, 0.05, 1.2)))
+				var w: Vector2 = mid + ((q as Vector2) - mid) * (1.0 - 0.25 * give)
+				o.append(Iso.to_screen(w.x, w.y) - Vector2(0, maxf(0.0, high + steep * ((q as Vector2) - mid).dot(lean))))
 			var tone: float = [0.10, -0.24, 0.22, -0.10, 0.16, -0.18][i]
 			var col := top.lightened(tone) if tone > 0.0 else top.darkened(-tone)
 			var under := PackedVector2Array()
@@ -1166,8 +1168,11 @@ static func _tips(P, at: Vector2, on: Vector2, k: float) -> void:
 			for n in o.size():
 				var e := o[(n + 1) % o.size()] - o[n]
 				# (its upper edges take the light)
-				if e.x > 0.0 or e.y < 0.0:
+				if e.x >= 0.0:
 					P.draw_line(o[n], o[(n + 1) % o.size()], Color("#e6ecff"), 1.0)
+				else:
+					# (and what burns under them runs along the edges on the eye's side)
+					P.draw_line(o[n] + Vector2(0, 1), o[(n + 1) % o.size()] + Vector2(0, 1), hot, 2.0)
 	# (its shade, over them)
 	var way := (on - at)
 	var n := Vector2(-way.y, way.x).normalized()
@@ -1187,8 +1192,15 @@ static func _fan(P, o: PackedVector2Array, col: Color) -> void:
 	var c := Vector2.ZERO
 	for q in o:
 		c += q / float(o.size())
+	var pts := PackedVector2Array(o)
+	pts.append(c)
+	var of := PackedInt32Array()
 	for n in o.size():
-		P.draw_primitive(PackedVector2Array([c, o[n], o[(n + 1) % o.size()]]), PackedColorArray([col, col, col]), PackedVector2Array())
+		of.append_array([o.size(), n, (n + 1) % o.size()])
+	var cols := PackedColorArray()
+	cols.resize(pts.size())
+	cols.fill(col)
+	RenderingServer.canvas_item_add_triangle_array(P.get_canvas_item(), of, pts, cols)
 
 
 ## What a square of her floor looks like: light or dark, or the carpet, in a window's light or out of it.

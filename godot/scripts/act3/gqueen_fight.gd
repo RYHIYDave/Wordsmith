@@ -741,10 +741,11 @@ func _carry(m, d: float) -> void:
 ## Whether she goes over whoever stands at `p` on her way from `a` to `b`: on the board, if he stands on one of the squares that froze; out of a glass, if he stands where
 ## the shards came up. (What one sees is what is struck: before, it was a strip nine tenths of a tile to either side of her.)
 const FLY_HALF := 0.62
+const SQUARE_HALF := 0.53
 func _over(p: Vector2, a: Vector2, b: Vector2) -> bool:
 	if a1.has("to"):
 		return _near(p, a, b) <= FLY_HALF
-	return _near(p, a, b) <= 1.0 and (a1["line"] as Array).slice(1).any(func(s): return absf(p.x - s.x - 0.5) <= 0.56 and absf(p.y - s.y - 0.5) <= 0.56)
+	return _near(p, a, b) <= 1.0 and (a1["line"] as Array).slice(1).any(func(s): return absf(p.x - s.x - 0.5) <= SQUARE_HALF and absf(p.y - s.y - 0.5) <= SQUARE_HALF)
 
 
 static func _near(q: Vector2, a: Vector2, b: Vector2) -> float:
@@ -765,5 +766,5 @@ func died(m) -> void:
 	for p in m.mgr.perils.list:
 		if str(p.get("a1", "")).begins_with("gqueen:f_") and str(p["a1"]) != "gqueen:f_end":
 			p["over"] = true
-	peril(m, "gqueen:f_end", m.world, {"dur": 9.0, "dmg": 0.0})
+	peril(m, "gqueen:f_end", m.world, {"dur": 16.0, "dmg": 0.0})
 	broken_glass(m, 12)

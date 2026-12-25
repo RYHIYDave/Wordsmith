@@ -204,7 +204,7 @@ void fragment() {
 	float drift = sn(vec2(on * 2.3, side * 7.0) + 11.0) * 0.6 + sn(vec2(on * 6.0, side * 13.0)) * 0.4;
 	// (it has come so far along by now)
 	float come = clamp((k * 1.3 - on / R) / 0.3, 0.0, 1.0);
-	float thick = come * (1.0 - out_ * (0.72 + 0.5 * drift)) * (0.30 + 0.75 * k);
+	float thick = come * (1.0 - out_ * out_ * (0.62 + 0.5 * drift)) * (0.30 + 0.85 * k);
 	float r = h(q + floor(TIME * 9.0) * 0.371 * step(0.72, h(q * 1.7)));
 	if (thick <= 0.0 || r > thick) discard;
 	float b = r / max(thick, 0.001);
