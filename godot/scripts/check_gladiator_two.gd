@@ -19,6 +19,9 @@ func run(main, hero, d: String) -> void:
 	if M._arg("part") == "eight":
 		await _eight()
 		return
+	if M._arg("part") == "close":
+		await _close()
+		return
 	var rounds := int(M._arg("rounds")) if M._arg("rounds") != "" else 3
 	var all := {}
 	for w in [["shield", "Sword and Shield"], ["two", "Twin Swords"]]:
@@ -107,3 +110,21 @@ func _eight() -> void:
 			print("EIGHT %s %d %.0f %.0f %s %.2f %s" % [w[0], i, to.x, to.y, preload("res://scripts/baked_hero.gd").SIDES[h._side], (tip - root).normalized().dot(to.normalized()) if tip != Vector2.INF and root != Vector2.INF else -9.0, name_])
 			h.auto_dir = Vector2.ZERO
 			await _go(0.1)
+
+
+## His face, fist and hilt as they are on the phone, at rest, from four sides, both ways: <dir>/close_<way>_<side>.png (tools/gladiator_close.py lays them out, four times enlarged).
+func _close() -> void:
+	const Baked := preload("res://scripts/baked_hero.gd")
+	for w in [["shield", "Sword and Shield"], ["two", "Twin Swords"]]:
+		_arm(w[1])
+		for q in [["front", Vector2(1, 0)], ["frontL", Vector2(0, 1)], ["side", Vector2(1, -1)], ["back", Vector2(0, -1)]]:
+			await _fresh()
+			h.world = home
+			h._place()
+			h._turn((q[1] as Vector2).normalized())
+			await _go(0.5)
+			await RenderingServer.frame_post_draw
+			var img: Image = M.get_viewport().get_texture().get_image()
+			var at_: Vector2 = h.get_viewport_transform() * h.position
+			img.get_region(Rect2i(int(at_.x) - 48, int(at_.y) - 78, 96, 84)).save_png("%s/close_%s_%s.png" % [dir, w[0], q[0]])
+			print("CLOSE %s asked %s, shown %s" % [w[0], q[0], Baked.SIDES[h._side]])

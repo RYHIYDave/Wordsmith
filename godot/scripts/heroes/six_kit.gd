@@ -438,6 +438,10 @@ func named(n: String, t: float, loop := false, wind := -1.0) -> Array:
 	var f := 0
 	if wind >= 0.0 and L["hit"] != null:
 		f = attack_frame({"fps": L["fps"], "hit": L["hit"]}, t, wind, float(attack.get("pace", 1.0)))
+		# (THE GLADIATOR'S TWO SWORDS: wound up in under a tenth of a second, three pictures of a slow screen: the nearest of his five, not the last one gone by, or he is seen in his guard and then all
+		# wound up, with nothing between. The blow lands when it landed.)
+		if str(h.cls) == "gladiator" and wind > 0.0 and wind < 0.12 and t < wind:
+			f = mini(roundi(t / wind * float(L["hit"]) * float(L["fps"])), roundi(float(L["hit"]) * float(L["fps"])) - 1)
 	elif L["loop"] != null and loop:
 		var from := clampi(roundi(float(L["loop"]) * float(L["fps"])), 0, count - 1)
 		f = floori(maxf(0.0, t) * float(L["fps"]) + 1e-6)

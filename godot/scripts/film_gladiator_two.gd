@@ -219,8 +219,9 @@ func _finish(told: Callable, way: String) -> void:
 var _near := false
 
 
-## HOW HE HOLDS HIS SWORD (`--part=hold`; tools/gladiator_hold_film.sh), twice enlarged: he rests facing us, straight and from the front corner; runs toward us and away; the three taps at whoever stands there.
-func _hold_film(way: String, told: Callable, black: ColorRect, name_) -> void:
+## HOW HE HOLDS HIS SWORD (`--part=hold`; tools/gladiator_hold_film.sh), twice enlarged, nothing written: he rests facing us four seconds, straight and from the front corner; runs toward us, across,
+## away and across again, home; two taps at one who stands there; is struck once; stands. (Struck, he is shown so in the game where a boss's entrance throws him; a plain blow has no picture of its own.)
+func _hold_film(way: String, told: Callable, black: ColorRect, _name) -> void:
 	const US := Vector2(0.7071, 0.7071)
 	const CORNER := Vector2(1.0, 0.0)
 	var room: Vector2 = h.world
@@ -233,32 +234,28 @@ func _hold_film(way: String, told: Callable, black: ColorRect, name_) -> void:
 			h.lean = Vector2(0.0, 26.0))
 	# (they stand about, apart from one another and out of his way, and look on)
 	_pace = 0.0
-	for q in [[3.6, -100.0], [7.6, -28.0], [3.9, 122.0], [6.4, 78.0], [4.6, -150.0], [7.0, 6.0]]:
+	for q in [[3.6, -100.0], [7.6, -28.0], [5.2, 135.0], [7.5, 60.0], [4.6, -150.0], [7.0, 6.0]]:
 		_call(room + CORNER.rotated(deg_to_rad(float(q[1]))) * float(q[0]), 0.0)
 	h._turn(US)
 	await M._wait(1.6)
 	# (he rests: no salute now)
 	h.kit._habit = {"t": h.kit._anim_t, "wait": 99.0, "n": ""}
-	_wide(way)
-	name_.visible = true
-	name_.queue_redraw()
 	black.visible = false
 	told.call(way + " taps")
-	await _play(1.4)
+	await _play(2.0)
 	h._turn(CORNER)
-	await _play(1.6)
+	await _play(2.0)
 	told.call(way + " run")
-	# (the way he runs is the screen's: down to the right, down, up, up to the left)
-	for leg in [[US, 0.75], [Vector2.DOWN, 0.75], [Vector2.UP, 0.75], [-US, 0.75]]:
+	# (the way he runs is the screen's)
+	for leg in [[Vector2.DOWN, 0.75], [Vector2.LEFT, 0.42], [Vector2.UP, 0.75], [Vector2.RIGHT, 0.42]]:
 		await _play(float(leg[1]), func(_t: float) -> void: h.auto_dir = leg[0])
 	h.auto_dir = Vector2.ZERO
-	# the three taps, at one who stands there and does not fall
+	# two taps, at one of his own size (the last kind named) who stands there and does not fall
 	for m in foes_:
 		if is_instance_valid(m) and m.world.distance_to(h.world + CORNER * 1.7) < 2.4:
 			m.queue_free()
 			M._monsters.list.erase(m)
 	foes_ = foes_.filter(func(m): return is_instance_valid(m) and M._monsters.list.has(m))
-	# (one of his own size, the last kind named)
 	_n += _kinds.size() - 1 - _n % _kinds.size()
 	_call(h.world + CORNER.rotated(-0.36) * 2.3, 0.0)
 	var one = foes_[-1]
@@ -266,11 +263,25 @@ func _hold_film(way: String, told: Callable, black: ColorRect, name_) -> void:
 	one.life = one.max_life
 	var at_: Vector2 = one.world
 	h._turn(CORNER)
-	await _play(0.35)
+	await _play(0.2)
 	told.call(way + " strikes")
-	await _play(2.5 if way == "shield" else 2.0, func(t: float) -> void:
+	await _play(1.6 if way == "shield" else 1.45, func(_t: float) -> void:
 		one.world = at_
-		h.auto_attack = t > 0.15 and h.kit._shown[0] != "tap3")
+		h.auto_attack = h.kit._shown[0] != "tap2" and not _two_done
+		_two_done = _two_done or h.kit._shown[0] == "tap2")
 	h.auto_attack = false
-	await _play(0.5)
+	_two_done = false
+	told.call(way + " struck")
+	var n: Dictionary = h.art.lists["struck_f"]
+	var long: float = float(n["n"]) / float(n["fps"])
+	h.hurt_by(6.0, "phys", [], {}, one)
+	await _play(long, func(t: float) -> void:
+		one.world = at_
+		h.fling_pic = [46, clampf(t / long, 0.0, 0.999)])
+	h.fling_pic = []
+	h.kit._habit = {"t": h.kit._anim_t, "wait": 99.0, "n": ""}
+	await _play(0.9)
 	told.call(way + " ends")
+
+
+var _two_done := false
