@@ -210,8 +210,12 @@ func _feast(dt: float) -> void:
 				want = 0.63 if not comes else 0.70
 				pull = 0.1
 			elif k == "rake":
-				at = Vector2(110.0 * f2.side, -84.0)
-				want = 0.76
+				# (all of him behind the one end, and all of the stone to the other)
+				var rears_ := 1.0 - smoothstep(float(Feast.RAKE["rise"]) + float(Feast.RAKE["reach"]) - 0.02, float(Feast.RAKE["rise"]) + float(Feast.RAKE["reach"]) + 0.4, float(f2.mv.get("t", 0.0)))
+				at = Vector2(128.0 * f2.side, -138.0 - 44.0 * rears_)
+				want = 0.72 - 0.03 * rears_
+				pull = 0.10
+				fast = 5.0
 			elif k in ["bite", "jam"]:
 				var q: Dictionary = Feast.bite_at(f2.mv["site"])
 				# (all of him under his bar: the further back he comes up, the higher it looks)

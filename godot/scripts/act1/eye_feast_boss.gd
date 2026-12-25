@@ -328,11 +328,11 @@ func _handle(m, S: Vector2, ev: Array) -> void:
 		Show.told(m, S, f, e)
 		_heard(m, e)
 		var by2 := {"armHit": 11.0, "bites": 18.0, "falls": 12.0, "wreck": 12.0, "spits": 5.0, "jams": 15.0, "clamps": 10.0, "cracks": 5.0, "eyeStrikes": 17.0, "laserBurns": 15.0, "eyeFalls": 5.0, "sinks": 14.0, "biteWarn": 4.0, "drinks": 5.0, "waveRolls": 12.0,
-			"gulp": 14.0, "eyeHit": 9.0, "clenches": 9.0, "rakes": 6.0, "breaksUp": 7.0, "swallow": 6.0}
+			"gulp": 14.0, "eyeHit": 9.0, "clenches": 9.0, "rakeSlams": 13.0, "breaksUp": 7.0, "swallow": 6.0}
 		if by2.has(t):
 			hero.kick(by2[t])
 		# (his arm, and what he spat, come down, his teeth meet, on the floor or on what holds them: the game holds its breath for a tenth of a second)
-		if t in ["armHit", "wreck", "bites", "clamps", "eyeStrikes"] and m.mgr.fx != null and is_instance_valid(m.mgr.fx):
+		if (t in ["armHit", "wreck", "bites", "clamps", "eyeStrikes"] or t == "rakeSlams" and int(e["i"]) == 1) and m.mgr.fx != null and is_instance_valid(m.mgr.fx):
 			m.mgr.fx.hold_for(0.1)
 
 
@@ -340,7 +340,7 @@ func _handle(m, S: Vector2, ev: Array) -> void:
 ## their own level. Loops, and what must begin before it is told: `_goes`.
 const SAYS := {"armUp2": [["eyf_armup", 0.0, 0.0]], "armHit": [["eyf_armfall", 0.0, 0.0]], "armSweeps": [["eyf_drag", 0.0, 0.0]], "biteWarn": [["eyf_knock", 0.0, 0.0]], "teeth": [["eyf_bite", 0.0, 0.0]],
 	"falls": [["eyf_fallback", 0.0, 0.0]], "jams": [["eyf_bite", -4.2, 0.0], ["eyf_jam", 0.0, 0.12]], "cracks": [["eyf_snap", 0.0, 0.23]], "chews": [["eyf_chew", 0.0, 0.0]], "throws": [["eyf_spit", 0.0, 0.0]],
-	"wreck": [["eyf_wreck", 0.0, 0.0], ["eyf_timber", -5.0, 0.10]], "eyeStrikes": [["eyf_strike", 0.0, 0.0]], "rakes": [["eyf_rake", 0.0, 0.0]], "drinks": [["eyf_drink", 0.0, 0.0]], "waveComes": [["eyf_wavelow", 0.0, 0.0]],
+	"wreck": [["eyf_wreck", 0.0, 0.0], ["eyf_timber", -5.0, 0.10]], "eyeStrikes": [["eyf_strike", 0.0, 0.0]], "rakes": [["eyf_rake", 0.0, 0.0]], "rakeSlams": [["eyf_armfall", -2.0, 0.0]], "drinks": [["eyf_drink", 0.0, 0.0]], "waveComes": [["eyf_wavelow", 0.0, 0.0]],
 	"waveComes2": [["eyf_wave", 0.0, 0.0]], "breaksUp": [["eyf_knock", 0.0, 0.0]], "sinks": [["eyf_breakup", 0.0, 0.0]], "swallow": [["eyf_loom", 0.0, 0.0], ["eyf_swallow", 0.0, 1.12]],
 	"beats": [["eyf_stomach", 0.0, 0.0]], "clenches": [["eyf_clench", 0.0, 0.0]], "eyeWarn": [["eyf_aim", 0.0, 0.42]], "eyeHit": [["eyf_strike", 0.0, 0.0]],
 	"laserLoads": [["colossus_gaze_charge", 1.0, 0.18]], "laserBurns": [["eyf_laser", 0.0, 0.0]], "laserEnds": [["eyf_limp", -2.0, 0.10]], "eyeFalls": [["eyf_strike", -9.0, 0.0]]}

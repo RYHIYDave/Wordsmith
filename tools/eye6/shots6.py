@@ -44,3 +44,12 @@ GROUPS['gape']=(8,[(F([58,60,58,56][i%4]),5*s8(i,8,1),.010*s8(i,8,2)) for i in r
 # he comes up SHUT, slowly, then faster; stands; clenches; and TEARS (`COME` pictures till the first of it; thirty a second)
 COME=54; TEAR=[6,8,11,15,20,26,33,41,49,56,62,66,67,65,62,60,58,58]
 GROUPS['looms']=(30,[(F(8 if i<COME-9 else (6 if i%3 else 5)),-440*(1-float(sm(0,COME-14,i))**.9),.02*np.sin(i*.25)*(1-i/COME)) for i in range(COME)]+[(F(o),0,0) for o in TEAR])
+# BOTH HIS ARMS RAKE THE STONE INTO HIS MOUTH (sequence 8): he comes up behind one of its two ends, turned to it, his mouth open over it: `rakel` behind the left end, `raker` behind the right one.
+# The half nearer to us stands lower, so that one looks into him. 0 shut; 1 to 4 he tears; 5 6 7 open, he strains as his arms pull; 8 he leans to what comes; 9 10 11 to; 12 13 he grinds;
+# 14 15 16 held open by what came with it
+def rake(k,near,far,ln,x=0.,hill=None,left=True):
+    n=('rl' if left else 'rr')+str(k); e=1 if left else -1; m=(near+far)/2; h=float(sm(5,50,m)); q=dict(open=(near,far) if left else (far,near),face=40-8*h,p=(0,-140+12*h,-12+12*h),lean=(e*(.02+x),ln),yaw=.62*e,eye=(.9*e,-1.4,3.6) if m>24 else None)
+    if hill is not None: q['hill']=hill
+    SHOTS[n]=dict(pose=q,split=m>12,dark=1); return n
+RAKE=[(8,8,.04),(13,15,.04),(22,27,.05),(31,39,.08),(37,48,.14),(34,44,.10),(32,42,.15,.02),(35,45,.05,-.02),(38,50,.22,.05),(24,30,.21,.05,.45),(9,10,.17,.04,.95),(6,6,.09,.02,1.),(10,6,.07,-.02,1.),(6,10,.10,.04,1.),(27,31,.10),(28,25,.13,.03),(22,30,.06,-.03)]
+for _g,_l in (('rakel',True),('raker',False)): GROUPS[_g]=(15,[(rake(i,*q,left=_l),0,0) for i,q in enumerate(RAKE)])

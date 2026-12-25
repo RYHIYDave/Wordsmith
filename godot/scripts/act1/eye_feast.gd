@@ -36,7 +36,9 @@ const EYE := {"rise": 0.5, "split": 0.45, "climb": 0.45, "sway": 0.85, "aim": 0.
 ## before his eye strikes; `load`: his light turns pink and is drawn into his eye, a thin line shows where it will begin (it holds still for the last `set`); `burn`: it follows the hero over the
 ## stone, slower than he runs (from `slow` to `fast` tiles a second; he 4.6), and burns who is within `r`; then the eye falls on the stone, spent, and lies there: one strikes it.
 const LASER := {"rise": 0.5, "split": 0.45, "climb": 0.45, "load": 1.2, "set": 0.4, "burn": 3.6, "slow": 3.2, "fast": 4.1, "r": 0.8, "tick": 0.36, "fall": 0.44, "lies": 1.5, "back": 0.4}
-const RAKE := {"rise": 0.5, "reach": 0.75, "sweep": 1.55, "lag": 0.42, "shut": 0.36, "rest": 1.1, "deep": 2.7, "drag": 4.2}
+## (he comes up to it behind one end of the stone, by its far corner: tiles, the left end)
+const RAKES_AT := Vector2(-5.8, 0.5)
+const RAKE := {"rise": 0.5, "reach": 0.75, "next": 0.13, "sweep": 1.55, "lag": 0.42, "shut": 0.36, "rest": 1.1, "deep": 2.7, "drag": 4.2}
 static var DRINK := {"split": 0.9, "sink": 2.3, "lie": 5.2, "back": 6.3, "cross": 1.6, "gap": 0.9, "first": 5.85, "second": 6.25, "long": 9.3, "pull": 1.5}
 const CLOSE := {"shake": 1.35, "fall": 0.7, "rise": 0.55, "shut": 1.55, "black": 0.35}
 const DIVE := 0.42
@@ -219,9 +221,9 @@ func body_struck() -> Dictionary:
 				return {"at": jam_eye(), "r": 1.9}
 		"rake":
 			if mv.get("jam", false) and t >= float(mv["shuts"]) and t < float(mv["shuts"]) + float(JAM["stay"]):
-				return {"at": Vector2(1.5 if side < 0 else 15.5, 5.6), "r": 1.9}
+				return {"at": Vector2(2.3 if side < 0 else 14.7, 4.9), "r": 1.9}
 			if t >= float(mv["shuts"]) + float(RAKE["shut"]) and t < float(mv["shuts"]) + float(RAKE["shut"]) + float(RAKE["rest"]):
-				return {"at": Vector2(0.4 if side < 0 else 16.6, 5.4), "r": 2.2}
+				return {"at": Vector2(0.2 if side < 0 else 16.8, 4.0), "r": 2.4}
 	return {}
 
 
@@ -863,8 +865,13 @@ func rake_front(which: int) -> float:
 
 func _rake(dt: float, p: Vector2, dodging: bool, ev: Array) -> void:
 	var t: float = mv["t"]
-	light = light.lerp(Vector2(-3.0 if side < 0 else 20.0, 5.4), minf(1.0, dt * 7.0))
-	if t > float(RAKE["rise"]) + float(RAKE["reach"]) and not mv.get("goes", false):
+	light = light.lerp(Vector2(RAKES_AT.x if side < 0 else 17.0 - RAKES_AT.x, RAKES_AT.y - 1.0), minf(1.0, dt * 7.0))
+	# (they come down along the far edge and the near one, the near one a moment later; and drag)
+	for i in 2:
+		if t >= float(RAKE["rise"]) + float(RAKE["reach"]) + i * float(RAKE["next"]) and int(mv.get("slams", 0)) == i:
+			mv["slams"] = i + 1
+			ev.append({"t": "rakeSlams", "i": i})
+	if t > float(RAKE["rise"]) + float(RAKE["reach"]) + 0.12 and not mv.get("goes", false):
 		mv["goes"] = true
 		ev.append({"t": "rakes"})
 	var s := -1.0 if side < 0 else 1.0
@@ -883,7 +890,7 @@ func _rake(dt: float, p: Vector2, dodging: bool, ev: Array) -> void:
 		for w in wrecks:
 			if w["t"] > SPIT["fly"] and mine.call(w["at"].y) and minf(was, u) - 1.0 < w["at"].x and w["at"].x < maxf(was, u) + 1.0:
 				# (what lies there goes along)
-				w["at"] = Vector2(u + s * 1.0, lerpf(w["at"].y, 5.4, minf(1.0, dt * 2.0)))
+				w["at"] = Vector2(u + s * 1.0, lerpf(w["at"].y, 4.0, minf(1.0, dt * 2.0)))
 				w["dragged"] = true
 	if t >= float(mv["shuts"]) and not mv.has("done"):
 		mv["done"] = true
@@ -899,9 +906,9 @@ func _rake(dt: float, p: Vector2, dodging: bool, ev: Array) -> void:
 		if mv.get("jam", false):
 			ev.append({"t": "jams"})
 		else:
-			ev.append({"t": "bites", "u": 0.0 if side < 0 else 17.0, "v": 5.4})
+			ev.append({"t": "bites", "u": -1.6 if side < 0 else 18.6, "v": 3.2})
 			var into := p.x if side < 0 else 17.0 - p.x
-			if into < float(RAKE["deep"]) and absf(p.y - 5.4) < 3.6 and not dodging:
+			if into < float(RAKE["deep"]) and absf(p.y - 4.0) < 3.6 and not dodging:
 				_hurt(ev, "jaws", Vector2(-s * 3.0, 0.0), 0.3)
 	var over: float = float(mv["shuts"]) + (float(JAM["stay"]) if mv.get("jam", false) else 0.0)
 	if mv.get("jam", false) and t > over - float(JAM["cracks"]) and not mv.get("cracks", false):

@@ -450,6 +450,10 @@ func _film() -> void:
 		# (his acts end where the plan says so: "half", "close"; till then his life stands over their marks)
 		if not spots.is_empty() and f.mode == "fight":
 			var next: String = Feast.plan.front() if not Feast.plan.is_empty() else ""
+			# (`--side=left`: behind which end he comes up to rake)
+			if next == "rake" and f.mv.is_empty() and M._arg("side") != "":
+				f.light = Vector2(-2.6 if M._arg("side") == "left" else 19.6, 1.0)
+				f.to = f.light
 			if f.mv.is_empty() or f.mv["k"] == "close":
 				_rest = spots[spots.size() - Feast.plan.size()] if not Feast.plan.is_empty() else Vector2(8.5, 6.4)
 			if next in ["half", "close"] and f.mv.is_empty() and f.ph_t > 4.0:
