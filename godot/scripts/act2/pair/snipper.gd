@@ -96,6 +96,9 @@ func forced(m) -> int:
 		if _lance <= 0.0 and hero.world.distance_to(m.world) > 1.5:
 			return ACTS.size() - 2
 		return ACTS.size() - 3
+	# (one who keeps his distance and runs from him: not at the air behind him)
+	if duet.keeps_off() and duet.ahead(HIT / RATE * 0.9).distance_to(m.world) > 4.0:
+		return -1
 	var s := -_last
 	if _run < 1 and randf() < 0.22:
 		s = _last
@@ -119,6 +122,7 @@ func start(m, a: Dictionary, _hero) -> void:
 		_run = _run + 1 if s == _last else 0
 		_last = s
 		act["rate"] = RATE
+		m.face = duet.aims(m, HIT / RATE)
 		m.face = Pair.Facings.axis(m.art, m.face) if absf(m.face.angle_to(Pair.Facings.axis(m.art, m.face))) < 0.2 else m.face
 	elif id == "scraper:cut":
 		if not a1.has("cried"):

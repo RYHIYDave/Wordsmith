@@ -190,7 +190,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 		_mats2.append(m)
 
 
-## THE CLOUDS: torn heaps in five sizes. (The yard's own, that this place borrowed, are laid on a grid: their rims ran straight for half a screen.) As much of the
+## THE CLOUDS: few and large, their rims torn. (The yard's own, that this place borrowed, are laid on a grid: their rims ran straight for half a screen.) As much of the
 ## ground lies under them as did.
 func _lay_sky(place: Node2D, back: Node2D, sh: Array) -> void:
 	super(place, back, sh)
@@ -198,11 +198,11 @@ func _lay_sky(place: Node2D, back: Node2D, sh: Array) -> void:
 	var n := FastNoiseLite.new()
 	n.seed = 13
 	n.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-	n.frequency = 0.0085
-	n.fractal_octaves = 5
-	n.fractal_gain = 0.52
+	n.frequency = 0.0042
+	n.fractal_octaves = 4
+	n.fractal_gain = 0.4
 	n.domain_warp_enabled = true
-	n.domain_warp_amplitude = 34.0
+	n.domain_warp_amplitude = 46.0
 	n.domain_warp_frequency = 0.012
 	# (twice as wide as high on the picture, as what lies on the ground is)
 	var i := n.get_seamless_image(512, 512, false, false, 0.2)
@@ -218,6 +218,7 @@ func _lay_sky(place: Node2D, back: Node2D, sh: Array) -> void:
 		if sum >= share:
 			cloudy = float(k) / 255.0
 			break
+	print_verbose("floor 13's clouds: %.2f of the ground under them, from %.3f on" % [sum, cloudy])
 	_clouds = i
 	_clouds_tex = ImageTexture.create_from_image(i)
 
@@ -226,9 +227,8 @@ func _lay_sky(place: Node2D, back: Node2D, sh: Array) -> void:
 static func _spread(i: Image) -> PackedFloat32Array:
 	var out := PackedFloat32Array()
 	out.resize(256)
-	var c := i.duplicate() as Image
-	c.convert(Image.FORMAT_L8)
-	var d := c.get_data()
+	# (one byte a dot, R8 or L8)
+	var d := i.get_data()
 	for k in range(0, d.size(), 7):
 		out[d[k]] += 7.0 / d.size()
 	return out

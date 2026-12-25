@@ -133,6 +133,10 @@ func _hers(m, hero) -> bool:
 			return true
 		return false
 	var near := d < 3.1 and d > 1.1
+	if duet.keeps_off():
+		# (one who keeps his distance: by where he will be)
+		var d2: float = duet.ahead(0.5).distance_to(m.world)
+		near = d2 < 3.2 and d2 > 1.5
 	if not duet.may_wind("quill"):
 		if _stab <= -0.5 and near:
 			duet._asks = duet.clock
@@ -149,7 +153,7 @@ func _hers(m, hero) -> bool:
 	# (on her way to where she can reach his shadow she does not fall into her everyday stab: it was lost so nearly every time)
 	if _stab <= 0.0 and near and duet._to_pin == Vector2.INF and duet._to_hem == Vector2.INF:
 		_stab = 2.4
-		begin(m, "quill:stab", hero, hero.world - m.world)
+		begin(m, "quill:stab", hero, duet.aims(m, 0.55))
 		return true
 	return false
 

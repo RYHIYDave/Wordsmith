@@ -4,6 +4,7 @@
 ##   `--what=sides`  blade and torn cloth side by side: `--pose=snap|scour|stab` from six ways it may face (two of them midway between two of its painted
 ##     sides, the worst there is), some ten pictures a second round the blow; cut to what is round it: sides_<move>_<way>_<n>.png
 ##   `--what=bare`   the hall with nobody in it, from nine places (tools/pair_fight_drawn.ts paints over them)
+##   `--what=fields` the clouds' shade elsewhere on this floor: five places of the way, a cloud's rim over the middle of the picture (fields_<n>.png)
 ##   `--what=signs`  the ground each move marks, against the ground it strikes: a picture at half its warning (sign_<move>.png), and the hero set down at random within a tile of the mark's rim, in
 ##     and out of it, `--tries=40` times a move, the move played: is he struck where it is marked, and only there (faster with --headless and `--pictures=0`)
 ##   `--what=fight`  a real fight, all three lives real, the hero played by `_play`: `--secs=70`. Prints PAIRFIGHT lines. For a film: `--frames=<dir>` keeps
@@ -81,6 +82,8 @@ func run(main, hero, d: String) -> void:
 			await _cuts()
 		"signs":
 			await _signs()
+		"fields":
+			await _fields()
 		"fight":
 			await _fight()
 		_:
@@ -419,6 +422,42 @@ func _cuts() -> void:
 	print("CUTS dropped into it %d: %d lie in it" % [n2, bad])
 
 
+func _fields() -> void:
+	h.unhurt = true
+	_taught()
+	for m in M._monsters.list.duplicate():
+		M._monsters.list.erase(m)
+		m.queue_free()
+	for c in M.get_children():
+		if c is CanvasLayer: c.visible = false
+	M._hud.visible = false
+	var place = M.prison_anew
+	var n := 0
+	for at in [Vector2(31.5, 108.5), Vector2(40, 92), Vector2(36, 60), Vector2(60, 45), Vector2(74, 34)]:
+		h.world = M._free_near(at)
+		h._place()
+		await M._wait(0.6)
+		# (the wind waits till a rim of a cloud lies over him)
+		var was: Vector2 = place.run
+		var best := INF
+		var pick := was
+		for i in 400:
+			place.run = was + Vector2(i * 11.0, i * 5.0)
+			var c := 0
+			for x in 9:
+				for y in 5:
+					c += 1 if place.under_cloud(h.position + Vector2(x - 4, y - 2) * Vector2(130, 110)) else 0
+			if absf(c - 20.0) < best:
+				best = absf(c - 20.0)
+				pick = place.run
+		place.run = pick
+		for i in 4:
+			await M.get_tree().process_frame
+		await _snap("fields_%d" % n)
+		print("FIELDS %d at %s, %d of 45 in shade" % [n, h.world, 20 - best])
+		n += 1
+
+
 ## [move, whose, how far before it the hero stands for the picture, armed with the other's tool]
 const SIGNED := [["scraper:snipl", "scraper", 2.6, false], ["scraper:snipr", "scraper", 2.6, false], ["scraper:rip", "scraper", 5.0, false], ["scraper:jab", "scraper", 3.2, true], ["scraper:lance", "scraper", 6.0, true],
 	["quill:stab", "quill", 2.4, false], ["quill:pin", "quill", 2.0, false], ["quill:hem", "quill", 3.4, false], ["quill:swing", "quill", 2.4, true], ["quill:whirl", "quill", 2.2, true]]
@@ -428,6 +467,9 @@ func _signs() -> void:
 	var D = boss.h2.duet
 	h.unhurt = false
 	h.practice = true
+	# (no luck in it: nothing of his blocks or slips a blow here)
+	h.stats["dodge"] = 0.0
+	h.stats["block_chance"] = 0.0
 	var pictures: bool = M._arg("pictures") != "0"
 	var R := RandomNumberGenerator.new()
 	R.seed = 11

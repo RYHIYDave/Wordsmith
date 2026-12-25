@@ -167,6 +167,7 @@ func step(dt: float, h) -> void:
 	if alone:
 		_alone_step()
 	_comes_after(dt)
+	_goes_round(dt)
 	if clock - _left_at > GRIEF + 1.0 or not alone:
 		BothSeen.step(hero, [sa, ql].filter(up))
 	if _marks != null:
@@ -272,27 +273,66 @@ func _draw_out() -> void:
 	_be("draw")
 
 
-## A HERO FAR OFF. So many tiles from one of them for so long (`FAR_FOR`), and it no longer walks after him: the Scraper runs at him, to where his shears reach, and they are drawn back as he comes
-## to a stand; the Quill is there in a few wingbeats, on another side of him. One of them at a time, and so long between two of them. Their blows, their wind-ups and what they weigh are as ever.
+## ONE WHO KEEPS HIS DISTANCE (`keeps_off`: for some seconds now neither of them has been near him). So many tiles from one of them for so long (`FAR_FOR`), and it no longer walks after him: the
+## Scraper runs at him till his shears reach where he is running to, and they are drawn back; the Quill is there in a few wingbeats, on another side of him. One of them at a time, and so long
+## between two of them. Their blows, their wind-ups and what they weigh are as ever. What he works out: his roll, or past the side the shears come from, and he is rid of them for a while.
 const FAR := 4.6
-const FAR_FOR := {"scraper": 0.8, "quill": 1.5}
-const COMES_EACH := 1.3
-## (how far from him they stop: he with his shears, she with her needle; with the other's tool in it)
-const COMES_TO := {"scraper": 2.7, "quill": 2.3}
+const FAR_FOR := {"scraper": 1.4, "quill": 2.2}
+const COMES_EACH := 3.0
+const COMES_MOST := 1.8
+## (from how far off he is at the blow it is begun: he with his shears, she with her needle; he with her needle)
+const COMES_TO := {"scraper": 2.8, "quill": 2.5}
 var _far_t := {"scraper": 0.0, "quill": 0.0}
 var _came := -9.0
+var _comes = null
+var _come_t := 0.0
 var _him_was := Vector2.INF
 var _him_goes := Vector2.ZERO
+var _off_k := 0.0
+var _ahead := false
 
-## Whether he keeps his distance just now: neither is near him.
+
+func _near() -> float:
+	return minf(hero.world.distance_to(sa.world) if up(sa) else INF, hero.world.distance_to(ql.world) if up(ql) else INF)
+
+
+func keeps_off() -> bool:
+	return _off_k > 0.5
+
+
 func far_off() -> bool:
-	return minf(hero.world.distance_to(sa.world) if up(sa) else INF, hero.world.distance_to(ql.world) if up(ql) else INF) > FAR - 0.6
+	return keeps_off() or _near() > FAR - 0.6
+
+
+## Where he will be in `secs`.
+func ahead(secs: float) -> Vector2:
+	return hero.world + _him_goes * secs
 
 
 func _comes_after(dt: float) -> void:
 	if _him_was != Vector2.INF and dt > 0.0:
-		_him_goes = _him_goes.lerp((hero.world - _him_was).limit_length(6.0 * dt) / dt, clampf(dt * 8.0, 0.0, 1.0))
+		_him_goes = _him_goes.lerp((hero.world - _him_was).limit_length(5.0 * dt) / dt, clampf(dt * 8.0, 0.0, 1.0))
 	_him_was = hero.world
+	_off_k = lerpf(_off_k, 1.0 if _near() > 3.3 else 0.0, clampf(dt / 4.0, 0.0, 1.0))
+	# (one is on its way: after him till he is within its reach)
+	if _comes != null:
+		_come_t += dt
+		if not up(_comes) or not _comes.h2.going() or not at in ["", "to_darn", "darn"]:
+			_comes = null
+		else:
+			var stop: float = COMES_TO[_comes.kind] + (0.9 if _comes == sa and alone else 0.0)
+			var him := ahead(0.42)
+			if _comes.world.distance_to(him) < stop + 0.15 or _come_t > COMES_MOST:
+				_comes.h2.stop_going()
+				_comes._cd = 0.0
+				if _comes == ql:
+					ql.h2._stab = 0.0
+				_comes = null
+			else:
+				var p := _beside_him(_comes, him, stop)
+				if p != Vector2.INF:
+					_comes.h2._go["to"] = p
+		return
 	for m in [sa, ql]:
 		if m == null or not is_instance_valid(m):
 			continue
@@ -303,34 +343,80 @@ func _comes_after(dt: float) -> void:
 	if not hero.alive or not at in ["", "to_darn", "darn"] or not pin.is_empty() or _to_pin != Vector2.INF or _to_hem != Vector2.INF or not hem.is_empty() and hem["state"] != "gone" or clock - _came < COMES_EACH:
 		return
 	for m in [sa, ql]:
-		if not up(m) or float(_far_t[m.kind]) < float(FAR_FOR[m.kind]) or not mgr.sees(m.world, hero.world):
+		if not up(m) or float(_far_t[m.kind]) < float(FAR_FOR[m.kind]) or alone and not m.h2.armed:
 			continue
-		if alone and not m.h2.armed:
+		# (the lance is the longer way to him)
+		if alone and m == sa and m.h2._lance < 0.8 and hero.world.distance_to(m.world) < 7.5:
 			continue
-		# (ahead of him, the way he runs)
-		var him: Vector2 = hero.world + _him_goes * clampf(hero.world.distance_to(m.world) / RUN, 0.0, 1.0) * 0.5
-		var off: Vector2 = (m.world - him).normalized()
-		var stop: float = COMES_TO[m.kind] + (1.0 if m == sa and alone else 0.0)
-		var best := Vector2.INF
-		var least := INF
-		for a in [0.0, 0.4, -0.4, 0.8, -0.8]:
-			var p: Vector2 = him + off.rotated(a) * stop
-			if not mgr.clear(p.x, p.y, 0.42) or not mgr.sees(p, hero.world) or not gap().is_empty() and Geometry2D.segment_intersects_segment(m.world, p, gap()[0], gap()[1]) != null and m == sa:
-				continue
-			# (she on another side of him than he is)
-			var o = sa if m == ql else ql
-			var cost: float = absf(a) + (2.0 * maxf(0.0, off.rotated(a).dot((o.world - him).normalized())) if up(o) and m == ql else 0.0)
-			if cost < least:
-				least = cost
-				best = p
+		var stop: float = COMES_TO[m.kind] + (0.9 if m == sa and alone else 0.0)
+		var best := _beside_him(m, ahead(0.42), stop)
 		if best == Vector2.INF:
 			continue
 		_came = clock
 		_far_t[m.kind] = 0.0
-		m._cd = minf(m._cd, 0.0)
-		m.h2.go(m, best, RUN + (0.6 if m == ql else 0.4))
+		_comes = m
+		_come_t = 0.0
+		m.h2.go(m, best, RUN + (0.8 if m == ql else 0.5))
 		told.append("the %s comes after him" % m.kind)
 		return
+
+
+## ROUND WHAT STANDS IN THE WAY: a tub, a heap, a post is seen over but not walked through; one of them that walks and does not get on for a third of a second goes round it.
+var _held := {}
+func _goes_round(dt: float) -> void:
+	for m in [sa, ql]:
+		if m == null or not is_instance_valid(m):
+			continue
+		var was: Array = _held.get(m.kind, [m.world, 0.0])
+		var on: bool = ready(m) and not m.h2.going() and m.h2.mode == "walk" and hero.alive and at != "draw"
+		var t_: float = float(was[1]) + dt if on and m.world.distance_to(was[0]) < 0.8 * dt else 0.0
+		_held[m.kind] = [m.world, t_]
+		if t_ < 0.34:
+			continue
+		_held[m.kind] = [m.world, 0.0]
+		var to: Vector2 = (hero.world - m.world).normalized()
+		var best := Vector2.INF
+		var most := -INF
+		for i in 16:
+			var w := Vector2.from_angle(i * TAU / 16.0)
+			for d in [1.2, 2.0, 3.0]:
+				if clear_run(m.world, w, d) < d - 0.05:
+					break
+				var p: Vector2 = m.world + w * d
+				# (from there on a clear way toward him)
+				var on_: Vector2 = (hero.world - p).normalized()
+				var good: float = minf(4.0, clear_run(p, on_, 4.0)) - 0.5 * d + 0.6 * w.dot(to)
+				if good > most:
+					most = good
+					best = p
+		if best != Vector2.INF:
+			m.h2.go(m, best, 4.4)
+
+
+## A place `stop` from him where `m` can stand: on its own side of him; she on another side than the Scraper. INF: none it can get to.
+func _beside_him(m, him: Vector2, stop: float) -> Vector2:
+	var off: Vector2 = (m.world - him).normalized()
+	var best := Vector2.INF
+	var least := INF
+	var g := gap()
+	var o = sa if m == ql else ql
+	for a in [0.0, 0.4, -0.4, 0.8, -0.8, 1.3, -1.3]:
+		var p: Vector2 = him + off.rotated(a) * stop
+		if not mgr.clear(p.x, p.y, 0.42) or not mgr.sees(p, hero.world):
+			continue
+		if m == sa and not g.is_empty() and Geometry2D.segment_intersects_segment(m.world, p, g[0], g[1]) != null:
+			continue
+		var cost: float = absf(a) + (2.0 * maxf(0.0, off.rotated(a).dot((o.world - him).normalized())) if up(o) and m == ql else 0.0)
+		if cost < least:
+			least = cost
+			best = p
+	return best
+
+
+## Which way a blow of `m`'s goes: at him, as ever; at one who keeps his distance and runs, to where he will be as it falls, `secs` on.
+func aims(m, secs: float) -> Vector2:
+	var him: Vector2 = ahead(secs * 0.9) if keeps_off() and _him_goes.length() > 1.5 else hero.world
+	return (him - m.world).normalized() if him.distance_to(m.world) > 0.5 else (hero.world - m.world).normalized()
 
 
 ## NEVER BOTH WOUND UP AT ONCE (but in the net): who is drawing back now, and until when.
@@ -519,13 +605,15 @@ func cut_through() -> void:
 	_sheet.fps = 30.0
 	_from = _sheet.pts.duplicate()
 	_target = hero.world
+	_ahead = far_off()
 	_be("falls")
 
 
 func _falls(dt: float) -> void:
 	# (its shadow goes after him a third of a second; then it comes down where it comes down)
+	# (one who keeps his distance and is running: ahead of him by some of what is left of its fall)
 	if t < SHEET_FOLLOWS:
-		_target = _target.lerp(hero.world, clampf(dt * 14.0, 0.0, 1.0))
+		_target = _target.lerp(hero.world + (_him_goes * 0.4 if _ahead else Vector2.ZERO), clampf(dt * 14.0, 0.0, 1.0))
 	var k := clampf(t / SHEET_FLIES, 0.0, 1.0)
 	_lay_flying(_sheet, k, _target)
 	if k < 1.0:
@@ -1729,7 +1817,7 @@ func signs() -> Array:
 	if at == "to_rip" and _net.has("a"):
 		# (he runs to where he begins it: the ground is scored already)
 		var u: Vector2 = _net["u"]
-		out.append([_lane(_net["a"], u, 0.6, 3.9 + float(_net["far"]), 0.62 + HR), clampf(0.12 + 0.2 * t, 0.0, 0.42), "cut"])
+		out.append([_lane(_net["a"], u, 0.55, 3.95 + float(_net["far"]), 0.66 + HR), clampf(0.12 + 0.2 * t, 0.0, 0.42), "cut"])
 	for m in [sa, ql]:
 		if not up(m) or m.h2.act == null:
 			continue
@@ -1751,7 +1839,7 @@ func signs() -> Array:
 				out.append([_lane(o, u, -0.6, 4.0 + float(m.h2._far) - float(m.h2._ran), 0.55 + HR), minf(1.0, a / 0.7), "sewn"])
 			"scraper:rip":
 				if _net.has("far"):
-					out.append([_lane(o, u, 0.6, 3.9 + float(_net["far"]) - float(_net["gone"]), 0.62 + HR), minf(1.0, 0.42 + 0.58 * a / 0.5), "cut"])
+					out.append([_lane(o, u, 0.55, 3.95 + float(_net["far"]) - float(_net["gone"]), 0.66 + HR), minf(1.0, 0.42 + 0.58 * a / 0.5), "cut"])
 			"quill:stab":
 				if a < 0.6:
 					out.append([_round(o + u * m.h2.STAB_AT, m.h2.STAB_R + HR * 0.5), a / 0.6, "sewn"])
@@ -1763,9 +1851,9 @@ func signs() -> Array:
 				# (the holes to come, one after another along the row)
 				for i in m.h2.STITCHES:
 					var at_: float = 0.45 + m.h2.EACH * i + 0.14
-					if a < at_ and at_ - a < 1.1:
+					if a < at_:
 						var go: float = m.h2.HEM_PACE * (at_ - maxf(a, 0.45))
-						out.append([_round(o + u * (m.h2.HEM_AHEAD + go), 0.42 + HR), clampf(1.0 - (at_ - a) / 1.1, 0.0, 1.0), "sewn"])
+						out.append([_round(o + u * (m.h2.HEM_AHEAD + go), 0.42 + HR), clampf(1.0 - (at_ - a) / 1.1, 0.14, 1.0), "sewn"])
 			"quill:swing":
 				if a < 0.5:
 					out.append([_fan(o, u, l, -1.45, 1.5, m.h2.SWING_FAR + HR), a / 0.5, "cut"])
@@ -1831,13 +1919,14 @@ static func _rod(a: Vector2, b: Vector2, r: float) -> PackedVector2Array:
 
 
 static func _lane(o: Vector2, u: Vector2, from: float, to: float, half: float) -> PackedVector2Array:
+	# (its corners worn round, as a slit's are)
 	var l := left(u)
 	var P := PackedVector2Array()
-	var n := maxi(2, int((to - from) / 0.5))
-	for i in n + 1:
-		P.append(o + u * lerpf(from, to, float(i) / n) + l * half)
-	for i in n + 1:
-		P.append(o + u * lerpf(to, from, float(i) / n) - l * half)
+	var r := minf(half * 0.45, (to - from) * 0.4)
+	for c in [[to - r, half - r, 0.0], [from + r, half - r, PI / 2.0], [from + r, r - half, PI], [to - r, r - half, PI * 1.5]]:
+		for i in 6:
+			var an: float = PI / 2.0 + float(c[2]) - PI / 2.0 * (1.0 - i / 5.0)
+			P.append(o + u * (float(c[0]) + cos(an) * r) + l * (float(c[1]) + sin(an) * r))
 	return P
 
 
@@ -2146,11 +2235,14 @@ class _Marks extends Node2D:
 			mid += p / n
 		var show := 0.3 + 0.7 * smoothstep(0.05, 0.6, k)
 		var pink := Color(HOT, show)
-		# (torn a dot or two in and out, as cloth is; hers a thread laid down, in long easy bends)
+		# (torn in and out, as cloth is; hers a thread laid down, in long easy bends)
 		var P := PackedVector2Array()
 		for i in n:
-			var out := (walk[i] - mid).normalized()
-			P.append(walk[i] + (out * (3.0 * _h(i, 31) - 1.0) if hand == "cut" else out * (0.5 + 0.8 * sin(i * 0.9))))
+			var way := walk[(i + 1) % n] - walk[posmod(i - 1, n)]
+			var out := Vector2(-way.y, way.x).normalized()
+			if out.dot(walk[i] - mid) < 0.0:
+				out = -out
+			P.append(walk[i] + out * ((5.0 * _h(i, 31) - 1.5) if hand == "cut" else (1.6 * sin(i * 0.55 + 1.0) + 0.6)))
 		P.append(P[0])
 		var w := 2.0 + 2.0 * smoothstep(0.2, 0.75, k)
 		var under := P.duplicate()
@@ -2161,18 +2253,25 @@ class _Marks extends Node2D:
 		if hand == "cut":
 			# (threads of it stand out over the rim)
 			var L := PackedVector2Array()
-			for i in range(0, n, 2):
-				var out := (walk[i] - mid).normalized()
+			for i in n:
+				if _h(i, 5) < 0.45:
+					continue
+				var way := walk[(i + 1) % n] - walk[posmod(i - 1, n)]
+				var out := Vector2(-way.y, way.x).normalized()
+				if out.dot(walk[i] - mid) < 0.0:
+					out = -out
+				var long := 4.0 + 9.0 * _h(i, 7)
 				L.append(P[i])
-				L.append(P[i] + Vector2(out.x * (4.0 + 6.0 * _h(i, 7)), out.y * 4.0 - 2.0 - 4.0 * _h(i, 8)))
-			draw_multiline(L, Color(pink, 0.8 * show), 2.0)
+				L.append(P[i] + out * long * (1.0 if i % 3 else -0.8) + way.normalized() * (6.0 * _h(i, 8) - 3.0))
+			if L.size() > 1:
+				draw_multiline(L, Color(pink, 0.75 * show), 2.0)
 		elif hand == "sewn":
 			# (stitches over it, hers: sewn on one after another as the time runs)
 			for i in range(0, n, 5):
 				if float(i) / n > k * 1.3:
 					break
-				var out := (walk[i] - mid).normalized()
-				var side := Vector2(-out.y, out.x)
+				var side := (walk[(i + 1) % n] - walk[posmod(i - 1, n)]).normalized()
+				var out := Vector2(-side.y, side.x)
 				draw_line(walk[i] - out * 5.0 - side * 3.0, walk[i] + out * 6.0 + side * 3.0, pink, 3.0)
 		if last > 0.0:
 			draw_polyline(P, Color(GOLD, last), maxf(2.0, w - 1.0))

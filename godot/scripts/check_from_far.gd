@@ -11,6 +11,8 @@ extends "res://scripts/check_boss_profile.gd"
 
 const Bare := preload("res://scripts/bare_film.gd")
 
+## (how far to either side of the middle of their ground he goes)
+const HALF := 8.6
 var far := true
 var _acts_on := {}
 var _table_of := {}
@@ -18,6 +20,7 @@ var _born_now: Array = []
 var _vain := {}
 var _vains: Array = []
 var _idle := {}
+var _idle_why := {}
 var _idles: Array = []
 var _frames := 0
 var _seen := {"both": 0, "hero": 0, "gone": 0.0, "gone_most": 0.0, "cut": 0}
@@ -30,7 +33,11 @@ var _clock := 0.0
 var _way_now := Vector2.ZERO
 var _go_until := 0.0
 var _fled := 0
-var _shot_n := 0
+var _leapt := -9.0
+var _shots := 0
+var _uses := -1
+var _harm := 0.0
+var _life_was := 0.0
 
 
 func run(main, hero, d: String) -> void:
@@ -84,7 +91,12 @@ func _fresh() -> void:
 	_was = {}
 	_hero_was = Vector2.INF
 	_clock = 0.0
+	_leapt = -9.0
 	_fled = 0
+	_shots = 0
+	_uses = -1
+	_harm = 0.0
+	_life_was = 0.0
 
 
 func _say(cls: String, n: int, r: Dictionary) -> void:
@@ -100,7 +112,7 @@ func _say(cls: String, n: int, r: Dictionary) -> void:
 	print("FROMFAR %s" % JSON.stringify({"cls": cls, "n": n, "far": far, "won": r.get("won"), "secs": roundi(float(r.get("t", 0))), "falls": r.get("falls"), "flasks": r.get("flasks"), "rolls": r.get("evades"),
 		"blows": all.size(), "worst": snappedf(worst, 0.01), "off_mid": snappedf(_dists[_dists.size() / 2], 0.1) if not _dists.is_empty() else 0, "off_low": snappedf(_dists[_dists.size() / 10], 0.1) if not _dists.is_empty() else 0,
 		"walked_after_most": _vains.slice(-3), "stood_most": _idles.slice(-3), "both_seen": snappedf(float(_seen["both"]) / maxi(1, _frames), 0.01), "hero_seen": snappedf(float(_seen["hero"]) / maxi(1, _frames), 0.01),
-		"out_of_it_most": snappedf(float(_seen["gone_most"]), 0.1), "moves": _table_of}))
+		"shots": _shots, "harm_a_second": roundi(_harm / maxf(1.0, float(r.get("t", 1)))), "out_of_it_most": snappedf(float(_seen["gone_most"]), 0.1), "moves": _table_of}))
 	var by := {}
 	for b in all:
 		by[b["mv"]] = int(by.get(b["mv"], 0)) + 1
@@ -129,6 +141,15 @@ func _watch() -> void:
 	var them := _them()
 	if them.is_empty() or h.scene_on:
 		return
+	var now := 0.0
+	for m in them:
+		now += m.life
+	if _life_was > now:
+		_harm += _life_was - now if _life_was - now < 9000.0 else 0.0
+	_life_was = now
+	var u: int = int(h.uses[0]) + int(h.uses[1])
+	_shots += maxi(0, u - _uses) if _uses >= 0 else 0
+	_uses = u
 	_frames += 1
 	var near := INF
 	for m in them:
@@ -168,8 +189,19 @@ func _step_of(m, dt: float) -> void:
 		_vain[id] = 0.0
 	if a == null and went < 0.3 and m.stun_t <= 0.0 and m.frozen_t <= 0.0:
 		_idle[id] = float(_idle.get(id, 0.0)) + dt
+		var Q = m.h2.get("duet") if m.h2 != null else null
+		var now := "%s/%s/%s" % ["" if Q == null else Q.at, m.h2.mode if m.h2 != null and "mode" in m.h2 else "", "goes" if m.h2 != null and m.h2.has_method("going") and m.h2.going() else "cd" if m._cd > 0.0 else "sees" if m.mgr.sees(m.world, h.world) else "blind"]
+		var L: Dictionary = _idle_why.get_or_add(id, {})
+		L[now] = float(L.get(now, 0.0)) + dt
 	elif float(_idle.get(id, 0.0)) > 0.0:
 		_idles.append(snappedf(_idle[id], 0.1))
+		if float(_idle[id]) > 2.5:
+			var D = m.h2.get("duet") if m.h2 != null else null
+			print("FROMFAR   the %s stood %.1f s till %.1f s, %.1f from him%s" % [m.kind, _idle[id], _clock, h.world.distance_to(m.world), "" if D == null else "; at '%s', the cut %s, pin %s, hem %s, alone %s, it at %s (the middle %s), acts %s, ready %s, sees him %s, dash waits %.1f, reel %.1f" % [D.at, "open" if not D.seam.is_empty() else "-",
+				"on" if not D.pin.is_empty() else "-", D.hem.get("state", "-"), D.alone, m.world - D._mid, D._mid, m.state, D.ready(m), m.mgr.sees(m.world, h.world), float(D._far_t[m.kind]), m.stagger_t]])
+			var W: Dictionary = _idle_why.get(id)
+			print("FROMFAR      meanwhile %s" % ", ".join(W.keys().filter(func(k): return W[k] > 0.3).map(func(k): return "%s %.1f" % [k, W[k]])))
+		_idle_why.erase(id)
 		_idle[id] = 0.0
 	if M._arg("signs") == "1" and a != null:
 		var A := _acts(m)
@@ -227,6 +259,15 @@ func _glass(them: Array, dt: float) -> void:
 
 # --- HE KEEPS AWAY ---
 
+## (she sews the Scraper up on his back: off him with her first, from wherever he stands)
+func _target(boss) -> Dictionary:
+	for m in _them():
+		var D = m.h2.get("duet") if m.h2 != null else null
+		if D != null and far and D.at in ["sew", "darn"] and D.ql != null and is_instance_valid(D.ql) and not D.ql.dead and h.world.distance_to(D.ql.world) < 9.0:
+			return {"at": D.ql.world, "r": float(D.ql.r), "real": true}
+	return super(boss)
+
+
 func _hall() -> Vector2:
 	if is_instance_valid(_boss) and _boss.h2 != null and _boss.h2.get("duet") != null:
 		return _boss.h2.duet._mid
@@ -267,7 +308,7 @@ func _away(lead) -> Vector2:
 	if D != null and (not D.pin.is_empty() or D.at == "under"):
 		return Vector2.INF
 	# (the thread lies round him: across it)
-	if D != null and not D.hem.is_empty() and D.hem["state"] in ["sews", "slack"] and D.hem["holes"].size() > 2 and D.in_loop(p, 0.3):
+	if D != null and not D.hem.is_empty() and D.hem["state"] == "slack" and float(D.hem["t"]) >= REACT * 0.8 and D.in_loop(p, 0.3):
 		return -D.left(D.hem["u"]) * float(D.hem["side"])
 	var sees: bool = lead.mgr.sees(p, who.world)
 	var must := _falls_on(p)
@@ -281,10 +322,13 @@ func _away(lead) -> Vector2:
 	var mid := _hall()
 	var best := Vector2.ZERO
 	var most := -INF
+	# (one of them close by him: his roll, his warp, to have the room again)
+	var leaps: bool = near < 3.0 and _clock - _leapt > EVADE_EVERY + 1.0 and h.held <= 0.0
 	for i in 24:
 		var w := Vector2.from_angle(TAU * i / 24.0)
 		var run_ := 0.0
-		while run_ < 3.2 and lead.mgr.clear(p.x + w.x * (run_ + 0.4), p.y + w.y * (run_ + 0.4), 0.32):
+		# (never out of their ground, though this run has no gate to it)
+		while run_ < 3.2 and maxf(absf(p.x + w.x * (run_ + 0.4) - mid.x), absf(p.y + w.y * (run_ + 0.4) - mid.y)) < maxf(HALF, maxf(absf(p.x - mid.x), absf(p.y - mid.y))) and lead.mgr.clear(p.x + w.x * (run_ + 0.4), p.y + w.y * (run_ + 0.4), 0.32):
 			run_ += 0.4
 		if run_ < 0.8:
 			continue
@@ -309,6 +353,12 @@ func _away(lead) -> Vector2:
 			best = w
 	_way_now = best
 	_fled += 1
+	if leaps and best != Vector2.ZERO:
+		_leapt = _clock
+		if Bare.ON and h.roll != null:
+			h.auto_roll = p + best * 4.0
+		else:
+			h.auto_lunge = p + best * 4.0
 	return best if best != Vector2.ZERO else Vector2.INF
 
 
