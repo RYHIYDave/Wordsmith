@@ -75,6 +75,7 @@ class Pane extends Node2D:
 	var _rings := -1.0
 	var gone := false
 	var brk := 0
+	var dusk := 0.88
 	var heap: Sprite2D
 	var hero = null
 	var _thin := 1.0
@@ -121,7 +122,8 @@ class Pane extends Node2D:
 		crack.visible = cr > 0 and not gone and k > 0.02
 		if cr > 0:
 			T.wear(crack, "crack%d_%s" % [mini(cr, 2), tag], clampf(k, 0.0, 1.0))
-		var b := 1.0 + lit
+		# (a broken one gives no light back, and stands in the hall's own dusk: its board a shade darker than the wall)
+		var b := 1.0 + lit if not gone else dusk
 		# (he behind it is seen through it)
 		var over := false
 		if hero != null and is_instance_valid(hero):

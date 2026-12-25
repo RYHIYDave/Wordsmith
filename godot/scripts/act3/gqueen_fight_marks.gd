@@ -30,7 +30,7 @@ const MELT := 0.7
 const BITE := {"every": 0.7, "half": 0.7}
 const Things := preload("res://scripts/act3/gqueen_things.gd")
 const Sign := preload("res://scripts/act3/gqueen_signs.gd")
-const PAWN := {"life": 3, "hop": 0.34, "high": 30.0, "idle": 0.35, "lean": 0.45, "fall": 0.17, "half": 0.62, "steps": 7, "most": 17.0, "gap": 0.45}
+const PAWN := {"life": 3, "hop": 0.34, "high": 30.0, "idle": 0.35, "lean": 0.45, "fall": 0.17, "half": 0.62, "steps": 7, "most": 13.0, "gap": 0.45}
 const SECOND := {"rise": 0.55, "hit": 1.29, "long": 1.85, "reach": 2.3}
 ## (the owner of her ring: “It’s good.  But let’s spread it into a big circle maybe 1/2 the arena in diameter and give each mirror a HP bar”: nine tiles across, as he then saw it)
 const RING := {"r": 4.5, "n": 6, "rise": 0.4, "long": 6.4, "shake": 1.3, "aim": 0.55, "life": 2, "hit": 0.8, "wrong": 0.5, "flies": 0.3}
@@ -522,7 +522,14 @@ static func _lands(P, p: Dictionary, at: Vector2) -> void:
 	p["cracks"].append([at, float(p["t"])])
 	if at.distance_to(P.hero.world) < 5.0:
 		P.hero.kick(1.2)
-	_fx().hear(P.sfx, "gqueen_pawn")
+	# (five of them come down one after another: one is heard for two that fall close together, every second one softer, and those far from him hardly)
+	var a1: Dictionary = p["src"].h2.a1
+	var since: float = P._clock - float(a1.get("knock_at", -9.0))
+	if since < 0.42:
+		return
+	a1["knock_at"] = P._clock
+	a1["knock_soft"] = since < 1.0 and not a1.get("knock_soft", false)
+	_fx().hear(P.sfx, "gqueen_pawn", (0.7 if a1["knock_soft"] else 1.0) * (1.0 if at.distance_to(P.hero.world) < 5.0 else 0.6))
 
 
 static func _burst(P, p: Dictionary, at: Vector2) -> void:
@@ -765,6 +772,8 @@ static func stand_hall(P, p: Dictionary, F: Dictionary) -> void:
 			g.mirrors(p.get("src"), P.hero, F["v"] if i < 5 else F["u"])
 	# (each that goes takes its light with it: gallery_anew.gd _quieter)
 	p["dark"] = (p["panes"] as Array).reduce(func(n, g): return n + (1 if g.gone else 0), 0)
+	for g in p["panes"]:
+		g.dusk = 0.90 - 0.017 * int(p["dark"])
 	var great = p["panes"][HALL.size()]
 	if broke >= 12:
 		if not p.has("great"):
