@@ -15,6 +15,7 @@ import type { F3 } from './solid/shapes';
 import { gate } from './solid/openings';
 import { CANVAS, EMBER, FIRES, FLAG, HIDDEN, IRON, KERB as UP, LEAF, PURPLE, SLEEPERS, SNOW, STONE, TEAL, WOOD, bedroll, cage, caravan, fallen, flame, gateBar, gateLeaves, hatch, horse, hotIron, portalOn, setSmith, take, thing, washing } from './town_things';
 import type { Rest, Step } from './town_things';
+import { faceSkin, headAt, headSkin, layWalls, lineOf, onHead, sideOf, tell } from './town_walls';
 
 const { S } = A;
 const mx = Math.max, mn = Math.min, ab = Math.abs;
@@ -127,25 +128,34 @@ export function course(u: number, z: number, left: boolean): number {
   const fu = (q - b) * len, fv = z - c * ch, j = 0.02 + 0.04 * mx(0, noise(u * 3, z * 3, 14) - 0.66) * 3, v = tone(h2(b, c, 13));
   return v + (mn(fu, len - fu, fv, ch - fv) < j ? -1.0 : ch - fv < j + 0.03 ? 0.55 : fv < j + 0.02 ? -0.3 : (left ? fu : len - fu) < j + 0.03 ? 0.35 : 0);
 }
-export function stoneSkin(px: number, py: number, pz: number, u: number, _nx: number, ny: number, nz: number, what: number): void {
+export function stoneSkin(px: number, py: number, pz: number, u: number, nx: number, ny: number, nz: number, what: number): void {
+  const wall = what === 2;
+  if (wall && headSkin(px, py, pz, nx, ny, nz, (nx * 0.62 - ny * 1.15 + nz) / 1.645, STONE, SNOW)) return;
   if (nz > 0.6) {
-    // (heads of walls: under snow where they are out in the night; the bays' own floor: worn boards of stone, straw)
-    if (what === 2 && (pz > 2.9 || px > HALL.x1 || py > HALL.y1)) { S.m = SNOW; const n = noise(px * 1.4, py * 1.4, 22); S.v = -1.15 + (n > 0.72 ? 1.1 : n < 0.24 ? -0.9 : 0); return; }
-    S.v = what === 2 ? paving(px, py)[0] : 0.2;
-    if (what === 2 && pz < 1 && straw(px, py) > 0.86) (S.m = WOOD), (S.v = 0.9);
+    // (the bays' own floor: worn boards of stone, straw)
+    S.v = wall ? paving(px, py)[0] : 0.2;
+    if (wall && pz < 1 && straw(px, py) > 0.86) (S.m = WOOD), (S.v = 0.9);
     return;
   }
   if (Number.isNaN(u)) { S.v = (noise(px * 3 + pz * 2, py * 3 - pz * 2, 19) - 0.5) * 0.5; return; }
-  S.v = course(what === 3 ? px + py : u, pz, ny > 0.5);
-  if (what !== 2) return;
+  const side = wall ? sideOf(px, py, nx, ny) : null;
+  if (!side) { S.v = course(what === 3 ? px + py : u, pz, ny > 0.5); return; }
+  if (nx > 0.8) S.gloss = -0.8; // (the moon's own side of a wall: no brighter than the snow)
+  S.v = faceSkin(side[1], pz, side[0], side[2], ny > 0.5, FLAG, SNOW, LEAF);
   if (px < 6.1 && py < 9) S.v += leanDark(py - 7.5, pz);
-  // (soot over the braziers and the forge; damp in the corner)
-  const damp = noise(u * 2.6, 3.3, 16) * 0.75 + noise(u * 8, pz * 0.4, 17) * 0.25;
-  if (damp > 0.68) S.v -= 0.5;
+  // (outside, snow that has caught on a course here and there)
   if (pz < 0) { const k = noise(px * 1.3 + py * 1.3, pz * 2, 23); if (k > 0.8) (S.m = SNOW), (S.v = 0.5); }
 }
+/** WHAT HAS COME OVER THE WALLS: soot, moss where the warm air goes up, frost from the window and from outside; two places mended. */
+const at0 = lineOf(2, 6), ax0 = lineOf(1, 6);
+tell({
+  mends: [{ line: at0, u: 7.0, z: 0.75, ru: 0.75, rz: 0.55 }, { line: at0, u: 19.1, z: 2.1, ru: 0.7, rz: 0.42 }, { line: lineOf(1, 23), u: 6.6, z: 1.4, ru: 0.9, rz: 0.6 }],
+  soot: (l, u, z) => (l === at0 && u > 18 ? 1.7 * mx(0, 1 - ab(u - 20.5) / (0.55 + 0.34 * z)) * mn(1, z / 1.4) : 0),
+  moss: (l, u, z) => (l === at0 && u > 18 ? 0.8 * mx(0, 1 - ab(z - 2.5) / 0.6) * mx(0, 1 - ab(u - 18.8) / 0.7) : 0),
+  rime: (l, u, z) => (l === at0 && u < 10 ? 0.95 - Math.hypot(mx(0, ab(u - 8.6) - 0.9), mx(0, 1.05 - z, z - 2.55)) * 1.5 : l === ax0 && u < 7 ? 0.7 - (u - 6) * 0.6 - ab(z - 2.6) * 0.5 : 0),
+});
 export const SKIN: Skin = {
-  water: SNOW, mist: MIST, worked: [STONE, FLAG], crisp: true, fineRim: true, oneGlow: true, pool: [[2.7, 3.4], [1.9, 2.5], [1.1, 1.6], [0.42, 0.6]], floor: (x, y) => floorSkin(x, y), stone: stoneSkin, kerb: true, footLies: true,
+  water: SNOW, mist: MIST, head: headAt, worked: [STONE, FLAG], crisp: true, fineRim: true, oneGlow: true, pool: [[2.7, 3.4], [1.9, 2.5], [1.1, 1.6], [0.42, 0.6]], floor: (x, y) => floorSkin(x, y), stone: stoneSkin, kerb: true, footLies: true,
   other: (m, x, y, z, nz) => {
     if (m === WOOD) S.v = (noise((x - y) * 13 + noise(z * 2, x, 27) * 2, z * 2.4 + (x + y) * 2, 23) - 0.5) * 1.1;
     else if (m === IRON) (S.gloss = 0.4), (S.v = -0.3);
@@ -165,7 +175,7 @@ const lancets: (u: number, z: number) => boolean = (u, z) => {
 /** THE MOON: outside everywhere; within by the one window. */
 function moon(): Opening {
   const g = gate('y', WINDOW.p, WINDOW.c - WINDOW.r, WINDOW.c + WINDOW.r, WINDOW.z0, WINDOW.z1, lancets);
-  const out = (x: number, y: number, z: number): boolean => (y < 4.98 && !(z < 2.95 && bay(Math.floor(x), Math.floor(y)))) || x > HALL.x1 + 0.02 || y > HALL.y1 + 0.02 || z > 2.95 || ((x > HALL.x1 - 0.02 || y > HALL.y1 - 0.02) && z < 0);
+  const out = (x: number, y: number, z: number): boolean => (y < 4.98 && !(z < 2.95 && bay(Math.floor(x), Math.floor(y)))) || x > HALL.x1 + 0.02 || y > HALL.y1 + 0.02 || z > 2.95 || onHead(x, y, z) || ((x > HALL.x1 - 0.02 || y > HALL.y1 - 0.02) && z < 0);
   return { x0: 0, y0: 0, x1: A.W, y1: A.H, f: () => true, hull: () => false, to: (x, y, z) => (out(x, y, z) ? 30 : g.f(x + A.AX * z, y + A.AY * z) ? g.to!(x, y, z) : -1) };
 }
 
@@ -203,6 +213,7 @@ export function layTown(layout: Layout, step = 0): Laid {
   }
   hallWalls(L);
   A.begin(L, SKIN, LOW, undefined, (_k, i, j) => (bay(i, j) ? [KERB, true] : [highAt(i, j), true]));
+  layWalls(bay);
   mouths();
   // THE WINDOW: two lancets, their frame of stone
   A.carve((x, y, z) => mx(ab(ab(x - WINDOW.c) - 0.47) - 0.36 + (z > WINDOW.z1 - 0.5 ? (z - WINDOW.z1 + 0.5) * 0.7 : 0), WINDOW.z0 - z, z - WINDOW.z1, ab(y - 5.5) - 0.8), [WINDOW.c - 0.95, 4.6, 0, WINDOW.c + 0.95, 6.3, 3]);
