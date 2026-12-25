@@ -95,6 +95,9 @@ class Set:
 
 	## A streak of snow, `long` by `wide`, along `way` (canvas).
 	func streak(o: Vector2, way: Vector2, long: float, wide: float, a := 1.0) -> void:
+		# (never over the rim)
+		if not AF.inside(o + way * long * 0.42, 8.0) or not AF.inside(o - way * long * 0.42, 8.0):
+			return
 		B.tex()
 		var s := _next(0)
 		s.texture = B._white

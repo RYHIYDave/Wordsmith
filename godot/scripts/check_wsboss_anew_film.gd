@@ -210,7 +210,7 @@ func _middle() -> bool:
 			var d: Vector2 = q - _b.world
 			var on := Iso.to_screen(d.x, d.y)
 			# (three tiles from him, at his side on the picture; the nearest such place)
-			var cost: float = absf(d.length() - 2.9) * 2.0 + absf(on.y - 14.0) * 0.045 + q.distance_to(h.world) * 0.4
+			var cost: float = absf(d.length() - 2.9) * 2.0 + absf(on.y - 14.0) * 0.045 + (3.0 if on.x < 0.0 else 0.0) + q.distance_to(h.world) * 0.4
 			if cost < least:
 				least = cost
 				best = q
@@ -376,6 +376,12 @@ func _direct() -> void:
 					_lead_t = 0.0
 					_had = int(A.get("turnedN", 0)) + int(A.get("brokeN", 0))
 				_melds += 1
+	# (`--bare=1`: STAGED: till the boar's mind is made up it is aimed through the middle of the floor, not at the hero)
+	if M._arg("bare") != "" and _b.h2._id() == "wsboss:charge" and float(_b.h2.act["t"]) < float(AR.LOCK["charge"]) + 0.03:
+		var to: Vector2 = (Vector2(10.9, 11.7) - _b.world).normalized()
+		_b.face = to
+		A["fx"] = to.x
+		A["fy"] = to.y
 	# (`--bare=1`: his boar's last run ends so far on that he, thrown clear of it, lands nearest the middle of the floor: his run is only made shorter, as by a wall; and the hero does not fall in a film)
 	if M._arg("bare") != "":
 		h.life = maxf(h.life, h.max_life * 0.45)
@@ -389,7 +395,7 @@ func _direct() -> void:
 			for i in 40:
 				var k := lerpf(0.15, had, i / 39.0)
 				var q: Vector2 = _b.world + f * all * k
-				var d := WX.fall_landing(q.x, q.y, f.x, f.y).distance_to(Vector2(11.4, 11.4))
+				var d := WX.fall_landing(q.x, q.y, f.x, f.y).distance_to(Vector2(10.9, 11.7))
 				if d < least:
 					least = d
 					best = k
