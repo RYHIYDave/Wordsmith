@@ -704,7 +704,7 @@ func _fight(cls: String, hand: String) -> Dictionary:
 	print("PF GREAT %s %s: %s; longest with nothing %.1f s" % [cls, hand, ", ".join(great), longest])
 	print("PF FILM his end at picture %d" % Engine.get_frames_drawn())
 	var u := 0.0
-	while boss.dead and u < (7.5 if M._arg("film") == "1" else 0.3):
+	while boss.dead and u < (6.15 if M._arg("film") == "1" else 0.3):
 		u += await _frame()
 		if M._arg("film") == "1":
 			_quiet()

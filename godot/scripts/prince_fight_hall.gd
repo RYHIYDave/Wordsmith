@@ -13,8 +13,7 @@ const ROOM := Rect2(114.0, 24.0, 21.0, 18.0)
 ## The room's windows as masque_anew.ts lays them: [the wall (1 the clock's, along y; 0 the far one), where along it].
 const WINDOWS := [Vector2(114.0, 26.0), Vector2(114.0, 39.5), Vector2(116.1, 24.0), Vector2(120.3, 24.0), Vector2(124.5, 24.0), Vector2(128.7, 24.0), Vector2(132.9, 24.0)]
 const CLOCK_AT := Vector2(114.7, 33.5)
-const LOOKS := ["guest_0", "guest_1", "guest_2", "guest_3"]
-const GUESTS := 5
+const GUESTS := 8
 ## The names his fight's sounds go by, and the game's own files they borrow till they have their own: [file, how loud against what is asked, dB].
 const SOUNDS := {"prince_cut": ["swing", -4.0], "prince_turn": ["gust", -3.0], "prince_lunge": ["foe_lunge", 3.0], "prince_ring": ["gust", -1.0], "prince_take": ["prince_turn", 0.0], "prince_beat": ["step_wood", 1.0],
 	"prince_guests": ["atkSpear", -1.0], "prince_stuck": ["stagger_hit", 0.0], "prince_parry": ["atkSteel", -7.0], "prince_climb": ["crank_gear", -3.0], "prince_clock": ["clock_chime", 0.0], "prince_hand": ["slam", -1.0], "prince_down": ["heavyKick", -4.0],
@@ -396,31 +395,74 @@ static func _area(v: PackedVector2Array) -> float:
 
 # --- the guests ---
 
+## THE BALL: four couples of floor 17's own dancers (dancers_anew.gd: the Hare and the Heron, the Moon and the Bull), pictures and not monsters. They waltz in from the walls two and two;
+## two couples part and come at the pair from the one side, a turn nearer with every beat, and whirl into it on the fourth; the other two dance on beyond. They dance after whoever has his face
+## on, and drop where they are at midnight. [which body, which of its colours: a couple is two rows]
+const Ball := preload("res://scripts/dancers_anew.gd")
+const BallInk := preload("res://scripts/dunefolk/ink.gd")
+const CAST := [["dance_hare", 3], ["dance_heron", 0], ["dance_moon", 3], ["dance_bull", 0], ["dance_hare", 6], ["dance_heron", 3], ["dance_moon", 6], ["dance_bull", 3]]
+## (a turn of the waltz is sixteen pictures, one second; how far the two stand from the middle between them; the whirl of theirs: its first picture, the one that strikes)
+const TURN := 16.0
+const HOLD := 0.36
+const WHIRL := [2, 25]
+static var _bodies := {}
+
+
+static func _body(key: String):
+	if not _bodies.has(key):
+		_bodies[key] = load("res://scripts/baked_figure.gd").new(Ball.DIR, key, Ball.info())
+	return _bodies[key]
+
+
+## Their colours in his hall: silk by firelight, deeper than in their own bright rooms (his drawn page: green, blue, ochre, violet, silver); what is white on them, mask and glove and cuff, as it was.
+static var _silks := {}
+static func _silk(colours: String) -> ShaderMaterial:
+	if not _silks.has(colours):
+		var M: ShaderMaterial = BallInk.ink(Ball.DIR, colours).duplicate()
+		var pal: Image = (M.get_shader_parameter("pal") as Texture2D).get_image()
+		if pal.is_compressed():
+			pal.decompress()
+		pal.convert(Image.FORMAT_RGBA8)
+		for x in pal.get_width():
+			var c := pal.get_pixel(x, 0)
+			if c.a > 0.0 and c.s > 0.11:
+				pal.set_pixel(x, 0, Color.from_hsv(c.h, minf(0.92, c.s * 1.75), c.v * 0.86, c.a))
+		M.set_shader_parameter("pal", ImageTexture.create_from_image(pal))
+		_silks[colours] = M
+	return _silks[colours]
+
+
 func _guest(i: int) -> Dictionary:
+	var who: Array = CAST[i % CAST.size()]
+	var colours := "%s-c%d" % [who[0], who[1]]
 	var s := Sprite2D.new()
-	s.material = Show.ink(Show.FX)
+	s.material = _silk(colours)
+	s.centered = false
 	m.mgr.stands.add_child(s)
 	# (and the guest upside down in the polished floor)
 	var low: Sprite2D = null
 	if place != null and is_instance_valid(place) and place.has_method("told"):
 		low = Sprite2D.new()
-		low.material = place._cast_of(1, Show._inks[Show.FX], true)
+		low.material = place._cast_of(1, _silk(colours).get_shader_parameter("pal"), true)
+		low.centered = false
 		place._cast.add_child(low)
 		s.tree_exiting.connect(func() -> void:
 			if is_instance_valid(low):
 				low.queue_free())
-	return {"s": s, "low": low, "at": Vector2.ZERO, "look": LOOKS[i % 4], "f": randf() * 12.0, "face": Vector2(1, 0), "do": "turn", "t": 0.0}
+	return {"s": s, "low": low, "at": Vector2.ZERO, "to": Vector2.ZERO, "body": _body(who[0]), "colours": colours, "f": i / 2 * 5.0, "face": Vector2(1, 0), "t": 0.0, "mid": Vector2.ZERO}
 
 
-## They leave the walls: five of them, from as far off as the hall lets them.
+## They leave the walls, two and two, from as far off as the hall lets them.
 func call_guests(at: Vector2) -> void:
 	send_guests(true)
 	_g_state = "come"
 	_g_t = 0.0
 	for i in GUESTS:
 		var g := _guest(i)
-		g["at"] = within(at + Vector2.from_angle(TAU * i / GUESTS + 0.4) * 7.5, 0.6)
-		g["to"] = within(at + Vector2.from_angle(TAU * i / GUESTS + 0.4) * 5.0, 0.6)
+		var way := Vector2.from_angle(TAU * (i / 2) / (GUESTS / 2) + 0.4)
+		g["mid"] = within(at + way * 8.0, 1.0)
+		g["to"] = within(at + way * 4.9, 1.0)
+		g["at"] = g["mid"]
 		_guests.append(g)
 
 
@@ -428,11 +470,14 @@ func close_guests(way: float) -> void:
 	_g_state = "ring"
 	_g_way = way
 	_g_beat = 0
+	_g_t = 0.0
 	gather(r._mid)
 
 
 func guests_step(n: int) -> void:
 	_g_beat = n
+	if n >= 3:
+		_g_wind = 0.0
 
 
 func guests_thrust() -> void:
@@ -441,6 +486,7 @@ func guests_thrust() -> void:
 
 
 func send_guests(now := false) -> void:
+	_g_wind = -1.0
 	if now:
 		for g in _guests:
 			g["s"].queue_free()
@@ -450,65 +496,111 @@ func send_guests(now := false) -> void:
 		_g_t = 0.0
 
 
+## (since the third beat: they wind themselves up)
+var _g_wind := -1.0
+
+## One of the two of couple `c` (0 the lady, 1 the gentleman) in the waltz: round the place between them, face to face.
+func _waltz(g: Dictionary, i: int) -> void:
+	var f := Vector2.from_angle(i / 2 * 1.3 + (PI if i % 2 == 1 else 0.0))
+	var turned_: float = floorf(float(g["f"])) / TURN * TAU
+	g["at"] = (g["mid"] as Vector2) - f.rotated(turned_) * HOLD
+	g["face"] = f
+
+
 func _step_guests(dt: float) -> void:
 	_g_t += dt
-	var hero = m.mgr.hero
+	if _g_wind >= 0.0:
+		_g_wind += dt
 	var still := grey > 0.4
+	var go := 0.0 if still else dt
 	for i in _guests.size():
 		var g: Dictionary = _guests[i]
-		var pace := 3.4
-		match _g_state:
-			"ring":
-				# (an arc of them on the one side, a step nearer each beat, their blades out from the second on)
-				var far: float = [5.2, 4.4, 3.5, 2.75][mini(3, _g_beat)]
-				g["to"] = within(r._mid + Vector2.from_angle(_g_way + (i - 2) * 0.5) * far, 0.5)
-				pace = 6.5
-			"thrust":
-				g["to"] = within(r._mid + Vector2.from_angle(_g_way + (i - 2) * 0.5) * (1.9 if _g_t < 0.45 else 2.4), 0.5)
-				pace = 14.0 if _g_t < 0.45 else 3.0
-				if _g_t > 0.7:
-					_g_state = "go"
-					_g_t = 0.0
-			"train":
-				var k := mini(_path.size() - 1, 9 + i * 8)
-				if k > 0:
-					g["to"] = _path[_path.size() - 1 - k] + Vector2(0.45, -0.45) * (1 if i % 2 == 0 else -1)
-				pace = 6.0
-			"go":
-				g["to"] = within(g["at"] + (g["at"] - middle()).normalized() * 2.0, 0.4)
-				(g["s"] as Sprite2D).modulate.a = clampf(1.4 - _g_t * 1.2, 0.0, 1.0)
-		var to: Vector2 = g["to"] - g["at"]
-		if not still and to.length() > 0.05:
-			g["at"] += to.limit_length(pace * dt)
-		var look_at: Vector2 = (r._mid if _g_state in ["ring", "thrust"] else hero.world) - g["at"]
-		if look_at.length() > 0.1:
-			g["face"] = look_at.normalized()
-		var s: Sprite2D = g["s"]
-		var out_: bool = _g_state in ["ring", "thrust"]
-		if _end >= 0.0:
-			g["t"] = float(g["t"]) + dt
-			Show.put(s, g["look"] + ":fall:0", mini(7, int(maxf(0.0, float(g["t"]) - 0.25 * i) * 7.0)))
-		elif out_:
-			Show.put(s, "%s:thrust:%d" % [g["look"], posmod(roundi((g["face"] as Vector2).angle() / (PI / 4.0)) + 1, 8)], (1 if _g_t < 0.45 else 2) if _g_state == "thrust" else 0)
+		var list := "waltz"
+		var pic := -1
+		# (the first two couples are those who strike)
+		var strikes: bool = i < 4 and _g_state in ["ring", "thrust"]
+		var pace := 3.6
+		if _end < 0.0:
+			g["f"] = float(g["f"]) + go * TURN
+			match _g_state:
+				"ring", "thrust":
+					if strikes:
+						# (an arc of them on the one side, a turn nearer with every beat)
+						var far: float = [5.0, 4.3, 3.5, 2.9][mini(3, _g_beat)]
+						if _g_state == "thrust":
+							far = 1.75 if _g_t < 0.4 else 2.5
+						var to: Vector2 = within(r._mid + Vector2.from_angle(_g_way + (i - 1.5) * 0.52) * far, 0.5) - g["at"]
+						g["at"] += to.limit_length((6.5 if _g_state == "ring" else 12.0 if _g_t < 0.4 else 3.0) * go)
+						g["mid"] = g["at"]
+						g["face"] = (r._mid - g["at"] as Vector2).normalized()
+						if _g_wind >= 0.0:
+							list = "spin"
+							pic = int(WHIRL[0]) + int(_g_wind / 0.8 * (int(WHIRL[1]) - int(WHIRL[0]))) if _g_state == "ring" else int(WHIRL[1]) + int(_g_t * 30.0)
+						if _g_state == "thrust" and _g_t > 0.75 and i == 3:
+							_g_state = "go"
+							_g_t = 0.0
+					else:
+						# (the other two dance on, round behind it all: along the ring and never through it, so that nobody comes between the pair and the player's eye)
+						var goal: float = _g_way + PI + (0.85 if i < 6 else -0.85) + 0.25 * sin(_t * 0.9 + i / 2)
+						var from: Vector2 = g["mid"] - r._mid
+						var a: float = from.angle() + clampf(angle_difference(from.angle(), goal), -0.5, 0.5)
+						g["to"] = within(r._mid + Vector2.from_angle(a) * maxf(5.2, minf(from.length(), 6.0)), 1.0)
+				"train":
+					# (couple behind couple, the way he went, turning)
+					var k := mini(_path.size() - 1, 9 + (i / 2) * 11)
+					if k > 0:
+						g["to"] = _path[_path.size() - 1 - k]
+					pace = 6.2
+				"go":
+					g["to"] = within(g["mid"] + (g["mid"] - middle()).normalized() * 2.0, 0.6)
+					(g["s"] as Sprite2D).modulate.a = clampf(1.4 - _g_t * 1.2, 0.0, 1.0)
+			if not strikes:
+				g["mid"] += (g["to"] - g["mid"] as Vector2).limit_length(pace * go)
+				_waltz(g, i)
+			if pic < 0:
+				pic = int(g["f"]) % int(TURN)
 		else:
-			if not still:
-				g["f"] = float(g["f"]) + dt * 11.0
-			Show.put(s, g["look"] + ":turn:0", int(g["f"]))
-		s.position = Iso.to_screen(g["at"].x, g["at"].y)
-		var low := 1.0 - 0.55 * gloom
-		s.self_modulate = Color(low, low, low).lerp(Color(0.62, 0.62, 0.70), grey * 0.8)
-		if g["low"] != null and is_instance_valid(g["low"]):
-			var u: Sprite2D = g["low"]
-			u.texture = s.texture
-			u.centered = false
-			u.region_enabled = true
-			u.region_rect = s.region_rect
-			u.offset = s.offset
-			u.visible = s.modulate.a > 0.5 and _end < 0.0
-			u.self_modulate = Color(0.5, 1, 1)
-			u.transform = Transform2D(Vector2(1, 0), Vector2(0, -1), s.position)
+			# (midnight: one after another they let go, turn once more by themselves, and lie there as what they came as)
+			var late: float = 0.35 + 0.14 * ((i * 5) % GUESTS)
+			g["t"] = float(g["t"]) + dt
+			if g["t"] < late:
+				g["f"] = float(g["f"]) + dt * TURN * 0.6
+				_waltz(g, i)
+				pic = int(g["f"]) % int(TURN)
+			else:
+				list = "die"
+				pic = int((float(g["t"]) - late) * 24.0) + 4
+		_show_guest(g, list, pic)
 	if _g_state == "go" and _g_t > 1.2:
 		send_guests(true)
+
+
+func _show_guest(g: Dictionary, list: String, i: int) -> void:
+	var body = g["body"]
+	var face: Vector2 = g["face"]
+	var n: int = body.count(0, list)
+	var q: Dictionary = body.frame(face.x, face.y, list, mini(i, n - 1), true)
+	var s: Sprite2D = g["s"]
+	s.texture = q["tex"]
+	s.offset = q["offset"]
+	s.flip_h = q["flip"]
+	s.position = Iso.to_screen(g["at"].x, g["at"].y).round()
+	# (lying there, a tone darker and colder, then two)
+	var lain: float = (i - n) / 24.0 if list == "die" else -1.0
+	var colours: String = g["colours"] + ("-d2" if lain > 0.7 else "-d1" if lain > 0.0 else "")
+	if not g.has("worn") or g["worn"] != colours:
+		g["worn"] = colours
+		s.material = _silk(colours)
+	var low := 1.0 - 0.42 * gloom
+	s.self_modulate = Color(low, low, low).lerp(Color(0.62, 0.62, 0.70), grey * 0.8)
+	if g["low"] != null and is_instance_valid(g["low"]):
+		var u: Sprite2D = g["low"]
+		u.texture = s.texture
+		u.offset = s.offset
+		u.flip_h = s.flip_h
+		u.visible = s.modulate.a > 0.5 and _end < 0.0
+		u.self_modulate = Color(0.5, 1, 1)
+		u.transform = Transform2D(Vector2(1, 0), Vector2(0, -1), s.position)
 
 
 # --- the mask on another's face ---
@@ -517,15 +609,19 @@ func fling_mask(him, hero) -> void:
 	_fly = {"t": 0.0, "from": Iso.to_screen(him.world.x, him.world.y) + Vector2(0, -92), "to": hero.world}
 
 
+var _trod := 0
+
 func wear(hero) -> void:
 	_path.clear()
+	_trod = 0
 	send_guests(true)
 	_g_state = "train"
 	_g_t = 0.0
 	for i in GUESTS:
 		var g := _guest(i)
-		g["at"] = within(hero.world + Vector2.from_angle(TAU * i / GUESTS) * 5.5, 0.6)
-		g["to"] = g["at"]
+		g["mid"] = within(hero.world + Vector2.from_angle(TAU * (i / 2) / (GUESTS / 2)) * 5.5, 0.8)
+		g["to"] = g["mid"]
+		g["at"] = g["mid"]
 		g["trod"] = false
 		_guests.append(g)
 
@@ -541,8 +637,10 @@ func trample(him) -> int:
 	if _g_state != "train":
 		return 0
 	for g in _guests:
-		if not g.get("trod", false) and _g_t > 0.9 and g["at"].distance_to(him.world) < 0.95:
+		# (no more than five of them count, however many dance)
+		if _trod < 5 and not g.get("trod", false) and _g_t > 0.9 and g["at"].distance_to(him.world) < 0.95:
 			g["trod"] = true
+			_trod += 1
 			n += 1
 	return n
 
@@ -626,27 +724,36 @@ func _look(dt: float, away := false) -> void:
 		off.y = minf(0.0, d.y - 192.0 + 292.0) + maxf(0.0, d.y + 46.0 - 292.0)
 		off = off.clamp(Vector2(-430, -190), Vector2(430, 170))
 	# (his end is the picture's middle, however far off he was shot down; then the eye goes back)
-	elif not away and m.dead and hero.alive and _end >= 0.0 and _end < 7.5:
+	elif not away and m.dead and hero.alive and _end >= 0.0 and _end < 6.6:
 		off = ((Iso.to_screen(m.world.x, m.world.y) - hero.position + Vector2(0, -30)) * 0.72).clamp(Vector2(-430, -190), Vector2(430, 170))
+		# (and as he lies there the eye goes back till the clock is in it, standing still)
+		if _end > 1.9:
+			off = _all_of(hero).get_center() - hero.position
 	_lean = _lean.lerp(off, 1.0 - exp(-dt * (3.5 if not m.dead else 2.2))) if not away else Vector2.ZERO
 	if not away and _lean.length() > 0.5:
 		hero._cam.offset += _lean.round()
 	var was := _near + _far
 	_near = move_toward(_near, 1.0 if r.doing() == "hold" and not m.dead and hero.alive and m.cine == null else 0.0, dt * 3.4) if not away else 0.0
-	_far = move_toward(_far, 1.0 if r.clock > 0 and not m.dead and hero.alive and m.cine == null else 0.0, dt * 1.5) if not away else 0.0
+	_far = move_toward(_far, 1.0 if hero.alive and m.cine == null and (r.clock > 0 and not m.dead or m.dead and _end > 1.9 and _end < 6.6) else 0.0, dt * (1.5 if not m.dead else 0.8)) if not away else 0.0
 	if _near + _far <= 0.0 and was <= 0.0 and not away:
 		return
 	var k := _near * _near * (3.0 - 2.0 * _near)
 	var j := _far * _far * (3.0 - 2.0 * _far)
-	var clock: Vector2 = Iso.to_screen(CLOCK_AT.x, CLOCK_AT.y)
-	var him: Vector2 = Iso.to_screen(m.world.x, m.world.y)
-	var box := Rect2(hero.position, Vector2.ZERO).expand(hero.position - Vector2(0, 80)).expand(him).expand(him - Vector2(0, 120)).expand(clock).expand(clock - Vector2(0, 176)).grow(26.0)
+	var box := _all_of(hero)
 	var z := clampf(minf(1266.0 / box.size.x, 584.0 / box.size.y), 0.78, 1.0)
 	hero._cam.zoom = Vector2.ONE * (1.0 + k / 3.0) * lerpf(1.0, z, j)
 	if not away:
 		hero._cam.offset += (Iso.to_screen(r._mid.x, r._mid.y) + Vector2(0, -22) - hero.position) * k
 		var half := Vector2(633.0, 292.0) / z - Vector2(70.0, 90.0)
-		hero._cam.offset += (box.get_center() - hero.position).clamp(-half, half) * j
+		if not m.dead:
+			hero._cam.offset += (box.get_center() - hero.position).clamp(-half, half) * j
+
+
+## What holds the hero, him and the clock on the wall, on the screen's own floor.
+func _all_of(hero) -> Rect2:
+	var clock: Vector2 = Iso.to_screen(CLOCK_AT.x, CLOCK_AT.y)
+	var him: Vector2 = Iso.to_screen(m.world.x, m.world.y)
+	return Rect2(hero.position, Vector2.ZERO).expand(hero.position - Vector2(0, 80)).expand(him).expand(him - Vector2(0, 120)).expand(clock).expand(clock - Vector2(0, 176)).grow(26.0)
 
 
 ## THE HERO IS NEVER LOST AMONG THE SIX: whichever of them stands between him and the player's eye is seen through, he himself no less than the others (it tells nobody anything).
@@ -710,7 +817,7 @@ func _sweep(dt: float) -> void:
 		_swept.pop_front()
 
 
-const SWEPT_ENDS := [0.62, 0.5, 0.78, 0.58, 0.9, 0.66, 0.8, 0.98, 0.7, 0.94, 0.82, 1.0]
+const SWEPT_ENDS := [0.55, 0.8, 0.6, 0.92, 0.75, 1.0]
 const SWEPT := [Color(1.0, 0.98, 0.91), Color(1.0, 0.80, 0.40), Color(0.92, 0.34, 0.14), Color(0.46, 0.07, 0.13)]
 
 func _draw_sheet() -> void:
@@ -734,14 +841,14 @@ func _draw_sheet() -> void:
 			var v1 := Vector2.from_angle(va.angle() + turn * k1) * lerpf(va.length(), vb.length(), k1)
 			var age: float = lerpf(a[2], b[2], k1) / 0.17
 			for j in SWEPT_ENDS.size():
-				var u := 0.28 + 0.06 * j
-				# (hottest and longest at its edge; its old end is drawn out in streaks along the round, as of a dry brush: each strip of it ends at a place of its own)
-				var old := age + (0.34 - 0.34 * j / 11.0)
+				var u := 0.76 + 0.04 * j
+				# (a rapier leaves a line: only its last hand's breadth, white at the point; behind him it frays out, each hair of it to a length of its own)
+				var old := age + (0.42 - 0.42 * j / 5.0)
 				if old >= SWEPT_ENDS[j]:
 					continue
 				var c: Color = SWEPT[mini(3, int(old * 4.0))]
 				c.a = 0.94 - 0.5 * old
-				var p := PackedVector2Array([r0 + v0 * u, r0 + v0 * (u + 0.06), r1 + v1 * (u + 0.06), r1 + v1 * u])
+				var p := PackedVector2Array([r0 + v0 * u, r0 + v0 * (u + 0.04), r1 + v1 * (u + 0.04), r1 + v1 * u])
 				if absf(_area(p)) > 0.2:
 					_sheet.draw_primitive(p, PackedColorArray([c, c, c, c]), PackedVector2Array())
 	for q in _sparks:
@@ -775,13 +882,15 @@ func midnight(him) -> void:
 	if _guests.is_empty():
 		for i in GUESTS:
 			var g := _guest(i)
-			g["at"] = within(him.world + Vector2.from_angle(TAU * i / GUESTS + 0.7) * 4.6, 0.6)
-			g["to"] = g["at"]
+			g["mid"] = within(him.world + Vector2.from_angle(TAU * (i / 2) / (GUESTS / 2) + 0.12) * 4.4, 1.0)
+			g["to"] = g["mid"]
+			g["at"] = g["mid"]
 			g["new"] = true
 			_guests.append(g)
 	_g_state = "end"
 	for g in _guests:
-		g["to"] = g["at"]
+		g["mid"] = g["at"] if _g_state in ["ring", "thrust"] else g["mid"]
+		g["to"] = g["mid"]
 		g["t"] = 0.0
 		(g["s"] as Sprite2D).modulate.a = 0.0 if g.has("new") else 1.0
 
@@ -895,10 +1004,11 @@ func _process(dt: float) -> void:
 		if was < 3.1 and _end >= 3.1:
 			_lies = 0.0
 		gloom = clampf((_end - 0.3) / 1.6, 0.0, 1.0)
-		if _end > 6.5:
-			gloom = maxf(0.0, gloom - (_end - 6.5) * 0.5)
+		# (three seconds of it as he lies there; then the hall has its light again)
+		if _end > 6.2:
+			gloom = maxf(0.0, gloom - (_end - 6.2) * 0.6)
 			for g in _guests:
-				(g["s"] as Sprite2D).modulate.a = clampf(7.6 - _end, 0.0, 1.0)
+				(g["s"] as Sprite2D).modulate.a = clampf(7.4 - _end, 0.0, 1.0)
 	# --- the floor's light
 	var on := [Vector4.ZERO, Vector4.ZERO, Vector4.ZERO]
 	var hard := Vector3.ZERO
@@ -925,7 +1035,7 @@ func _process(dt: float) -> void:
 	_mat.set_shader_parameter("lamp", dark)
 	if place != null and is_instance_valid(place) and place.has_method("fought"):
 		if not m.has_meta("prince_scene"):
-			place.fought(1.0 if m.cine == null and not m.waits and _end < 9.0 else 0.0)
+			place.fought(1.0 if m.cine == null and not m.waits and _end < 6.4 else 0.0)
 	_mat.set_shader_parameter("hero", Vector3(hero.world.x, hero.world.y, 0.45 + 0.55 * maxf(dark, gloom)))
 	_hand.queue_redraw()
 	_step_guests(dt)

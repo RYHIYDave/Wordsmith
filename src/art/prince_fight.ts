@@ -53,7 +53,7 @@ function stuffs(b: Solid7): { burn: number; lining: number; glow: number } {
   };
 }
 /** Which rent a place on it belongs to, 1 to 6 (0: none), and whether it is that rent's smouldering edge. */
-const FINE = 2, NR = 13 * FINE, NC = 36 * FINE;
+const FINE = 2, NR = 13 * FINE, NC = 36 * FINE, FOLDS = 13;
 function rentAt(i0: number, j0: number, lie = 0): [number, boolean] {
   // (down on the floor the cloth has fallen together: none of them gapes)
   if (lie > 0.1) return [0, false];
@@ -71,9 +71,11 @@ export function cloak(b: Solid7, s: Skeleton, c: Cloak, view: View): void {
   // (which way its middle points: behind him; or behind him as he is seen, on the side his back is on)
   const yaw = Math.atan2(f0[1], f0[0]) / D, up = upOf(view), side = turned((ab(turned(yaw)) < 60 ? 0 : yaw) + 180 - up) > 2 ? 1 : -1, seen = turned(up + side * 78 - (yaw + 180)), aside = c.aside > 0.2 && c.aside < 1 ? Math.max(c.aside, SHOWN[view] ?? 0) : c.aside, to = seen * aside, lag = c.lag * (c.aside > 0 ? side * -1 : 1);
   const cols: V3[][] = [];
-  // (lying: it fell to one side of him, in folds of uneven width; its hem runs out far here and is drawn in there: no wheel, no flower)
-  const heap = (u: number): number => 1 + lie * (0.15 * Math.sin(u * 5.1 + 2.9) + 0.13 * Math.sin(u * 14.3 + 2.1) + 0.08 * Math.sin(u * 33 + 0.4));
+  // (lying, as on his drawn page: a dozen folds of uneven width run out from the middle, each a lit flank and a dark one, each to a length of its own: the hem is all steps and points)
   const bent = (u: number): number => u + lie * Math.sin(Math.PI * u) * (0.035 * Math.sin(u * 9.0 + 1.0) + 0.018 * Math.sin(u * 23 + 0.5));
+  const plait = (u: number): [number, number] => { const q = Math.min(FOLDS - 1e-4, u * FOLDS + 0.32 * Math.sin(u * 19 + 0.7) * Math.sin(Math.PI * u)); return [Math.floor(q), q - Math.floor(q)]; };
+  const ridge = (u: number): number => { const [k, x] = plait(u), at = 0.34 + 0.34 * hash(k, 7, 5); return x < at ? x / at : (1 - x) / (1 - at); };
+  const heap = (u: number): number => { const [k, x] = plait(u); return 1 + lie * (0.40 * (hash(k, 3, 5) - 0.5) + 0.13 * Math.sin(u * 5.1 + 2.9) + 0.12 * (hash(k, 9, 5) - 0.4) * (x - 0.5) * 2 + 0.15 * (hash(Math.floor(u * 47), 2, 5) - 0.5)); };
   for (let j = 0; j <= NC; j++) {
     const u = j / NC, a = (180 - c.wide + 2 * c.wide * bent(u) + to) * D, fold = Math.cos(u * Math.PI * 13 + lie * 2.4 * Math.sin(u * 7.3)), step = (c.long * heap(u) * (0.8 + 0.2 * Math.sin(Math.PI * u))) / NR;
     let p = at3(at3(neck, cu, -3.4 - 2.4 * Math.abs(Math.cos(a))), cf, Math.cos(a) * 8.6 - 0.5, cl, Math.sin(a) * 13.2);
@@ -86,11 +88,13 @@ export function cloak(b: Solid7, s: Skeleton, c: Cloak, view: View): void {
       p = n; col.push(n);
     }
     for (let i = 1; i <= NR; i++) { const v = i / NR, q = a + lag * D * v, amp = (1.2 + 5.2 * v) * fold * (0.95 - 0.45 * c.open); col[i] = add(col[i], [(Math.cos(q) * f0[0] + Math.sin(q) * l0[0]) * amp, (Math.cos(q) * f0[1] + Math.sin(q) * l0[1]) * amp, c.open * amp * 0.8]); if (col[i][2] < 0.8) col[i] = [col[i][0], col[i][1], 0.8];
-      if (lie > 0) { const rise = lie * (1 - 0.4 * v) * (3.2 * Math.max(0, Math.cos(u * 41 + 3 * Math.sin(u * 7) + v * 1.7)) + 1.5 * Math.max(0, Math.cos(u * 97 + v * 4))), wave = lie * 5 * v * Math.sin(v * 7 + u * 17); col[i] = [col[i][0] - f0[1] * wave, col[i][1] + f0[0] * wave, col[i][2] + rise]; } }
+      if (lie > 0) { const rise = lie * Math.min(1, v * 3.2) * (1 - 0.35 * v) * (4 + 5 * hash(plait(u)[0], 4, 5)) * ridge(u); col[i] = [col[i][0], col[i][1], col[i][2] * (1 - lie) + 0.8 * lie + rise]; } }
     cols.push(col);
   }
   for (let j = 0; j < NC; j++) for (let i = 0; i < NR; i++) {
-    const u = ((j / FINE) % 5.54) / 5.54, dk = (u < 0.5 ? 0.06 : -0.07) + (i === 0 ? -0.05 : 0), rim = j < FINE || j >= NC - FINE, [r, e] = rentAt(i, j, lie), name = r ? `${e ? 'edge' : 'rent'}${r}` : 'cloak';
+    // (down on the floor the light no longer tells the folds: each has its lit flank, its dark one, and here and there a streak along it)
+    const uu = (j + 0.5) / NC, [k, x] = plait(uu), at = 0.34 + 0.34 * hash(k, 7, 5), told = x < at ? 0.02 + 0.2 * hash(k, 11, 5) : -0.34 - 0.12 * hash(k, 13, 5), streak = hash(j, 17, 5) > 0.72 && i > NR * (0.2 + 0.5 * hash(j, 19, 5)) ? (x < at ? -0.24 : 0.2) : 0;
+    const u = ((j / FINE) % 5.54) / 5.54, dk = ((u < 0.5 ? 0.06 : -0.07) + (i === 0 ? -0.05 : 0)) * (1 - lie) + lie * (told + streak), rim = j < FINE || j >= NC - FINE, [r, e] = rentAt(i, j, lie), name = r ? `${e ? 'edge' : 'rent'}${r}` : 'cloak';
     b.quad(name, st.lining, cols[j][i], cols[j + 1][i], cols[j + 1][i + 1], cols[j][i + 1], rim ? dk - 0.12 : dk, st.burn, [j / NC, i / NR, (j + 1) / NC, (i + 1) / NR]);
   }
   void st.glow;
@@ -172,7 +176,7 @@ export const PF_MOVES: Record<string, PfMove> = {
   cut: move('pf_cut', 12, 1.7, [[0, TIP], [0.1, HURT], [0.3, { ...HURT, px: -26, pz: -13 }], [0.55, KNEEL], [0.8, { ...KNEEL, bend: 30 }], [1.05, { ...KNEEL, bend: 24, faceTurn: 16 }], [1.2, { ...KNEEL, bend: 28, faceTurn: -14 }], [1.7, {}]], [[0, { open: 0.8, wind: [-14, 0, 8], wide: 62 }], [0.1, { ...FLY, open: 0.8, lag: 20 }], [0.4, { open: 0.3, wind: [10, 0, 0] }], [0.7, { open: 0.08, wind: [-10, 0, 0], long: 90 }], [1.7, {}]]),
   give: move('pf_give', 15, 1.2, [[0, {}], [0.24, TOFACE], [0.36, TOFACE], [0.56, GIVE], [0.8, { ...GIVE, bend: 0, pz: -2 }], [0.94, WOUND], [1.02, FLING], [1.2, { ...FLING, twist: -46 }]], [[0, {}], [0.6, { wind: [-24, 0, 0] }], [0.94, { open: 0.3, lag: -30, wind: [-20, 0, 0] }], [1.04, { open: 0.5, lag: 50, wind: [-20, 0, 3], wide: 90 }], [1.2, { open: 0.36, lag: 30, wind: [-20, 0, 0] }]], { mask: [0.34, 1.0] }),
   // (his end: his own (art/prince_anew_moves.ts), and the cloak comes down with the coat)
-  die: { ...die0, name: 'pf_die', fps: 10, n: 37, cloak: cloakKeys([[0, {}], [0.1, { open: 0.5, wind: [14, 0, 4], wide: 90 }], [0.4, { open: 0.1, wind: [-16, 0, 0] }], [1.3, { open: 0.08, wind: [-10, 0, 0], long: 88 }], [1.6, { open: 0.16, wind: [-10, 0, 0], long: 84 }], [2.1, { open: 0.5, lag: -50, wide: 130, long: 78 }], [2.55, { open: 0.3, wide: 150, long: 78, lie: 0.3 }], [3.1, { open: 0.5, wide: 182, long: 73, lie: 1, wind: [-10, 4, 0] }], [3.7, { open: 0.5, wide: 182, long: 73, lie: 1, wind: [-10, 4, 0] }]]) },
+  die: { ...die0, name: 'pf_die', fps: 10, n: 37, cloak: cloakKeys([[0, {}], [0.1, { open: 0.5, wind: [14, 0, 4], wide: 90 }], [0.4, { open: 0.1, wind: [-16, 0, 0] }], [1.3, { open: 0.08, wind: [-10, 0, 0], long: 88 }], [1.6, { open: 0.16, wind: [-10, 0, 0], long: 84 }], [2.1, { open: 0.5, lag: -50, wide: 130, long: 78 }], [2.55, { open: 0.3, wide: 150, long: 78, lie: 0.3 }], [3.1, { open: 0.5, wide: 166, long: 76, lie: 1, wind: [-10, 4, 0] }], [3.7, { open: 0.5, wide: 166, long: 76, lie: 1, wind: [-10, 4, 0] }]]) },
 };
 export const PF_LISTS = Object.keys(PF_MOVES);
 void L0; void R0; void feetOf; void plant; void clamp;
@@ -187,7 +191,7 @@ export function paintPf(mv: string, i: number, view: View): PaintedPf {
   // (the coat's skirts fly less under the cloak, or they would come through it)
   if (c.aside > 0) { const nm = b.partNames(), o = s.pelvis, wh = s.waist[2], q = 1 - 0.38 * c.aside, dn = 9 * c.aside; for (const q0 of b.tris) if (/^skirt/.test(nm[q0.g])) (q0 as { p: unknown }).p = q0.p.map((p) => { const u = Math.max(0, Math.min(1, (wh - p[2] + 26) / 40)); return [o[0] + (p[0] - o[0]) * q, o[1] + (p[1] - o[1]) * q, Math.max(1, p[2] - dn * (1 - u * 0.4))] as V3; }); }
   // (his things lie on the cloth, not in it)
-  if (c.lie > 0) { const nm = b.partNames(), up = b.tris.map((q) => (/^(blade|grip|pommel|hilt|quillon|shell)/.test(nm[q.g]) ? 6.4 : 4.2) * c.lie); b.tris.forEach((q0, i) => { (q0 as { p: unknown }).p = q0.p.map((p) => [p[0], p[1], p[2] + up[i]] as V3); }); for (const q of b.dots) q.p = [q.p[0], q.p[1], q.p[2] + 4.2 * c.lie]; }
+  if (c.lie > 0) { const nm = b.partNames(), up = b.tris.map((q) => (/^(blade|grip|pommel|hilt|quillon|shell)/.test(nm[q.g]) ? 11.5 : 9.5) * c.lie); b.tris.forEach((q0, i) => { (q0 as { p: unknown }).p = q0.p.map((p) => [p[0], p[1], p[2] + up[i]] as V3); }); for (const q of b.dots) q.p = [q.p[0], q.p[1], q.p[2] + 9.5 * c.lie]; }
   cloak(b, s, c, view);
   for (const q of b.tris) (q as { p: unknown }).p = q.p.map((p) => mul(p, PF_K));
   for (const q of b.dots) q.p = mul(q.p, PF_K);

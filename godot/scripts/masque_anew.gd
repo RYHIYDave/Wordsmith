@@ -160,7 +160,8 @@ vec3 black_room(int t, vec2 f, vec2 w) {
 	}
 	// THE HERO'S OWN, cool and small
 	float h = length(mix(mid, f, 0.2) - feet.zw) + 0.3 * (s - 0.5);
-	h /= 1.0 + 0.55 * night;
+	// (at his end it is the only light there is: it reaches the mask and the hem)
+	h /= 1.0 + 1.0 * night;
 	float cool = h < 0.75 ? 1.0 : h < 1.2 ? 0.66 : h < 1.65 ? 0.33 : 0.0;
 	if (red <= 0.0) c = mix(c, vec3(0.13, 0.20, 0.40) * (joint ? 0.60 : t <= 2 ? 0.8 : 1.0), cool * (0.62 + 0.28 * night) * (warm > 1.5 ? 0.35 : 1.0));
 	// (all colour out of it: grey, but for the windows and what is of them)
@@ -503,12 +504,31 @@ func windows_out(which: Array) -> void:
 	_dark_to = which.duplicate()
 
 
+## The little stair room beside the hall while he fights: the ring of candles that hangs in it, and what rises from its pad, are not to be seen; they come back when he is gone.
+var _hung: Array = []
+func _rooms_dark(on: bool) -> void:
+	if _hung.is_empty():
+		var hall: Array = head["more"]["hall"]
+		var mid := Iso.to_screen((float(hall[0]) + float(hall[2])) / 2.0, (float(hall[1]) + float(hall[3])) / 2.0)
+		for s in _own:
+			if s is Sprite2D and s.region_enabled and s.region_rect.size == Vector2(46, 82):
+				var at: Vector2 = s.position + s.offset + Vector2(23, 60)
+				if absf(at.x - mid.x) < 1500.0 and absf(at.y - mid.y) < 800.0:
+					_hung.append(s)
+	for s in _hung:
+		if is_instance_valid(s):
+			s.visible = not on
+	if _dais != null and is_instance_valid(_dais):
+		_dais.visible = not on
+
+
 func _darken(dt: float) -> void:
 	var was := _dark.duplicate()
 	for i in 7:
 		_dark[i] = move_toward(_dark[i], 1.0 if _dark_to.has(i) else 0.0, dt / 0.6)
 	if _fought != _fought_to:
 		_fought = move_toward(_fought, _fought_to, dt / 0.8)
+		_rooms_dark(_fought > 0.5)
 		for m in _fires:
 			m.set_shader_parameter("fought", _fought)
 	if was != _dark:
@@ -616,9 +636,13 @@ func _colour() -> void:
 				c = c.lerp(Color(g * 0.98, g * 0.98, g * 1.08), _grey[t])
 		# (the other rooms of the palace, seen over its walls, lie in the dark while he fights)
 		if _fought > 0.0 and room != 6 and at != flame:
-			c = c.lerp(Color(c.r * 0.34, c.g * 0.32, c.b * 0.42), _fought)
+			# (their lamps out: nothing in them is brighter than their own shade)
+			var shade := _as_baked[at + mini(t, 2)]
+			c = c.lerp(Color(shade.r * 0.36, shade.g * 0.33, shade.b * 0.42) if t > 2 else Color(c.r * 0.34, c.g * 0.32, c.b * 0.42), _fought)
 		if _night > 0.0 and (room == 6 or at == flame):
-			c = c.lerp(Color(c.r * 0.34, c.g * 0.34, c.b * 0.40), _night)
+			# (the clock's face a little more than the rest: one sees that it stands still)
+			var left := 0.34 if at != flame else 0.6
+			c = c.lerp(Color(c.r * left, c.g * left, c.b * left * 1.15), _night)
 		_now_img.set_pixel(n, 0, c)
 		_now_img.set_pixel(n, 1, c)
 	(_tones as ImageTexture).update(_now_img)
