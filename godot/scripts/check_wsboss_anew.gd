@@ -24,7 +24,7 @@ const POSES := [
 
 ## The new look's, each move at six moments (`--what=new`).
 const NEW := [
-	["ash", "fall", [3.2, 3.7, 4.05, 4.4, 4.9, 5.35], Vector2(-3.0, 2.0), false, ""], ["wave", "stomp", [1.1, 1.18, 1.28, 1.42, 1.62, 3.2], Vector2(3.4, 1.8), false, ""], ["hammer", "power", [1.42, 1.5, 1.7, 2.85, 3.1, 5.2], Vector2(3.6, 1.6), false, ""],
+	["ash", "fall", [3.2, 3.8, 4.2, 4.6, 5.0, 5.35], Vector2(6.0, 2.0), false, ""], ["wave", "stomp", [1.1, 1.18, 1.28, 1.42, 1.62, 3.2], Vector2(3.4, 1.8), false, ""], ["hammer", "power", [1.42, 1.5, 1.7, 2.85, 3.1, 5.2], Vector2(3.6, 1.6), false, ""],
 	["charge", "charge", [0.5, 0.9, 1.15, 1.35, 1.6, 1.95], Vector2(5.0, 0.6), false, ""], ["gore", "gore", [0.45, 0.67, 0.7, 0.74, 0.8, 0.95], Vector2(2.6, 0.4), false, ""], ["stomp", "stomp", [0.6, 0.95, 1.1, 1.2, 1.4, 1.65], Vector2(3.0, 1.2), false, ""],
 	["power", "power", [0.7, 1.27, 1.35, 1.45, 2.0, 2.85], Vector2(3.6, 1.6), false, ""], ["flame", "flame", [0.6, 0.88, 1.0, 1.2, 2.2, 2.9], Vector2(3.4, 2.0), false, ""], ["frost", "frost", [0.6, 0.85, 0.95, 1.15, 1.5, 2.6], Vector2(4.4, 0.6), false, ""],
 	["lightning", "lightning", [0.55, 0.85, 1.1, 1.9, 2.6, 3.6], Vector2(3.8, 1.8), false, ""], ["poison", "poison", [0.6, 0.95, 1.1, 1.8, 3.0, 3.6], Vector2(1.6, 1.4), false, ""],
@@ -253,6 +253,8 @@ func _poses(list := POSES) -> void:
 					if str(p.get("a1", "")) == "wsboss:avalanche" and float(p["t"]) > 0.9:
 						var f := Vector2(p["fx"], p["fy"])
 						h.world = Vector2(12, 12) + Vector2(f.y, -f.x) * float(p["lay"].get("side", 1)) * 7.15
+			if q[0] == "ash" and since > 0.5:
+				h.world = Vector2(15.0, 7.5)
 			if q[0] == "high":
 				boss.h2.a1["high"] = 1
 				if boss._list == "hailstorm":

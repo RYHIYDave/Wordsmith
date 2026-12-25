@@ -24,3 +24,11 @@ Held in the film's run: he and his shade 32.5 MB at most (measured, `WSFIGHT the
 His end's clock is his pictures' own now: 5.9 s (3.9 before). It is told after he is dead and takes nothing from the hero. No other time, reach or harm was changed.
 
 A correction to the report in a4e841dd5: `tsc --noEmit` prints 39 errors, not 0 (the file was read before the check had ended). None of them is in his files or in the hall's, as in the rounds before.
+
+# The melds, stills: numbers
+
+Pages: melds_1.jpg, melds_2.jpg (four moments each, November above, the running game below; the game's words hang a second longer, so a meld's game picture is a second later in its move; Flame's fourth is 5.0 s beside November's 4.4), melds_3_floor_boar_ash.jpg.
+
+Held: his words' pictures 2.7 (2.5 before). He and his shade 33.3 at the most in a run cut off at half his life (32.5 in the whole run before). His fire 2.4; the heroes' materials 6.3 (his melds need the steam no more, 0.5). Added up, not measured in one: 44.7 of 45. The whole fight has not been measured since.
+
+Not measured: what the moving floor costs a phone. Its shader looks at up to thirty places a dot, but only where a blow or a wave goes through the floor.

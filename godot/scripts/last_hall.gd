@@ -249,7 +249,8 @@ void fragment() {
 				vec4 c = cell(g), l = lift(g, c);
 				if (l.x < d - 0.5) continue;
 				float under = l.x - d;
-				side = under < 1.0 ? 0.0 : under < 8.0 ? 1.0 : 2.0;
+				float steep = max(0.0, -(l.y + l.z) / 32.0);
+				side = under < 1.0 + steep ? 0.0 : under < 8.0 + steep ? 1.0 : 2.0;
 				here = c; up = l; moved = max(abs(l.x), length(l.yz) * 0.4);
 				p.y += i;
 				s.y += d;

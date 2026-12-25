@@ -211,7 +211,8 @@ static func ground(P, p: Dictionary) -> void:
 					_old(g, K.shards(z, "c", zo, 34.0, float(z["x"]) * 5.0), K.BOLT, 0.8, u)
 				else:
 					var since := t - float(z["at"])
-					for c in K.fork(z, "f", zo, 92.0, float(z["x"]) * 5.0 + float(z["y"])):
+					AF.seam(Vector2(z["x"], z["y"]), Vector2(z["x"], z["y"]), 1.1, 1.1 * c01(1.0 - since / 0.9), "lightning")
+					for c in [] if AF.own() else K.fork(z, "f", zo, 92.0, float(z["x"]) * 5.0 + float(z["y"])):
 						g.fissure(c, 9.0, K.BOLT, c01(1.0 - since / 0.5), 1.0, c01((2.2 - since) / 0.8))
 			var sw := WS.orb_swell(t, float(p.get("bs", -1.0)))
 			if sw > 0.0 and t < float(WS.TU("bolt")["life"]) + 0.5:
@@ -339,7 +340,8 @@ static func _meld_ground(P, g, p: Dictionary, name: String, t: float, o: Vector2
 						AF.seam(Vector2(s["x"], s["y"]), Vector2(s["x"], s["y"]), 1.0, 0.3 + 0.8 * u, "lightning")
 						_old(g, K.shards(s, "c", so, 40.0, float(s["k"])), K.BOLT, 0.8, u)
 					else:
-						for c in K.fork(s, "f", so, 92.0, float(s["k"])):
+						AF.seam(Vector2(s["x"], s["y"]), Vector2(s["x"], s["y"]), 1.2, 1.1 * c01((2.4 - u) / 1.4), "lightning")
+						for c in [] if AF.own() else K.fork(s, "f", so, 92.0, float(s["k"])):
 							g.fissure(c, 9.0, K.BOLT, c01(1.6 - u * 0.6), 1.0, c01((2.4 - u) / 1.0))
 		"thunder":
 			for s in spots:
@@ -1060,10 +1062,7 @@ static func _meld_stand(P, S, p: Dictionary, name: String, t: float, o: Vector2,
 					S.smoke(o + Vector2(cos(g) * 96.0 * _h(i, 43.0), sin(g) * 46.0 * _h(i, 43.0) - 40.0 * v), Vector2(15 + 12 * v, 20 + 14 * v), STEAM, 0.9 * (1.0 - v) * c01((t - float(SC["heat"][0])) / 0.3), o.y + sin(g) * 46.0)
 			if t > flash - 0.1 and t < hang:
 				var a := c01((t - flash + 0.1) / 0.25) * c01((hang - t) / 0.6)
-				# (the ice he laid goes up as steam: splinters flung, and clouds that roll up off the stones, no two alike)
-				if t < flash + 0.8:
-					S.part("steam", "burst0", t - flash, o + Vector2(-54, 24), o.y + 30.0)
-					S.part("steam", "burst1", t - flash - 0.05, o + Vector2(60, 14), o.y + 20.0)
+				# (the ice he laid goes up as steam)
 				_steam(P, S, o, w, f, t, a)
 			for kind in ["fire", "frost"]:
 				var B := WM.scald_beam_at(t, kind)
@@ -1139,7 +1138,7 @@ static func _meld_stand(P, S, p: Dictionary, name: String, t: float, o: Vector2,
 					S.light(q, 320.0, "fire", 1.15 * c01(1.0 - boom / 0.7))
 					# (the whole cloud is one ball of fire for a blink, and then smoke that goes up)
 					if boom < 0.34:
-						_heap(P, S, q, r * (1.0 + 0.5 * boom), 0.8 + boom, Color(1.6, 1.02 - 1.2 * boom, 0.42 - 0.6 * boom), 1.0, float(s["k"]), t)
+						_heap(P, S, q, r * (1.0 + 0.5 * boom), 0.8 + boom, Color(1.6, 1.0, 0.4), 1.0, float(s["k"]), t)
 					else:
 						for i in 6:
 							var v := boom - 0.34
@@ -1263,7 +1262,13 @@ static func _heap(P, S, o: Vector2, r: float, high: float, tint: Color, a: float
 		var up := (1.0 - e) * r * high * 1.25
 		var q := o + Vector2(cos(g) * e * r * 0.66, sin(g) * e * r * 0.33 + 8.0)
 		var dark := 0.62 + 0.46 * c01(up / maxf(1.0, r * high * 0.9) + 0.35 * _h(i, seed)) if tint.g > tint.b * 1.2 else 0.9 + 0.1 * _h(i, seed)
-		S.thing("puff%d" % (i % 4), floori(P._clock * 3.5 + i * 1.7) % 4, q + Vector2(0, -up), q.y, a * _veiled(S, q, up, r * 0.4), 1.0, clampf(r / 62.0, 0.4, 1.25) * (0.85 + 0.35 * _h(i, seed + 2.0)), 0, Color(tint.r * dark, tint.g * dark, tint.b * dark))
+		var c := tint
+		if tint.r > 1.5:
+			# (fire: white-hot in its heart, dark red where it cools)
+			var hot := _h(i, seed + 5.0)
+			c = Color(1.6, 1.36, 0.62) if hot > 0.66 else (Color(1.5, 0.86, 0.26) if hot > 0.3 else Color(1.05, 0.42, 0.2))
+			dark = 1.0
+		S.thing("puff%d" % (i % 4), floori(P._clock * (3.5 if tint.r < 1.5 else 12.0) + i * 1.7) % 4, q + Vector2(0, -up), q.y, a * _veiled(S, q, up, r * 0.4), 1.0, clampf(r / 62.0, 0.4, 1.25) * (0.85 + 0.35 * _h(i, seed + 2.0)), 0, Color(c.r * dark, c.g * dark, c.b * dark))
 
 
 ## Whether what stands at `q` would hide the hero.
@@ -1420,27 +1425,26 @@ static func _avalanche(P, S, p: Dictionary, lay: Dictionary, t: float, f: Vector
 				S.smoke(K.at(b + f * 0.6) + Vector2(0, -8), Vector2(74, 22), SNOW, 0.95, o.y + 9.0)
 				if i % 2 == 0:
 					S.smoke(K.at(b + f * (1.3 + 0.5 * _h(i, 10.0))) + Vector2(0, -4), Vector2(56, 13), SNOW, 0.7, o.y + 6.0)
-		# SURGES of it, one behind another, each a torn low wall of tumbling snow; between them the drifts stream and the dust stands
-		for k in 3:
-			var at := front - 3.4 - 5.2 * k if front < R - 0.1 else -R + fposmod((t - out) * 9.5 + 5.6 * k + 0.7, 2.0 * R + 1.0)
-			for i in 17:
-				var n := i + 17 * k
-				var q := -R * 0.96 + i * (R * 0.96 + edge - 0.5) / 16.0 + 0.5 * (_h(n, 17.0) - 0.5)
-				var half := sqrt(maxf(0.0, R * R - q * q)) - 0.5
-				var s := at + 0.7 * (_h(n, 18.0) - 0.5) + 0.5 * sin(i * 0.9 + k * 2.0)
-				if _h(n, 19.0) < 0.1 or s > front - 0.8 or s < tail or absf(s) > half or q > edge - 0.5:
-					continue
-				var b := C + side * q + f * s
-				var e := b - hw
-				if e.length() < 1.7 or (e.dot(f) > 0.0 and e.dot(f) < 3.6 and absf(e.dot(side)) < 1.3):
-					continue
-				var o := K.at(b)
-				var low := c01((s - tail) / 1.5)
-				S.thing("crest%d" % (n % 2), floori(ck * 14.0 + n * 2) % 6, o + Vector2(0, 5), o.y, low, 1.0, 0.46 + 0.22 * _h(n, 20.0))
-				# (its foot is lost in the snow it throws up)
-				S.smoke(o + Vector2(0, 1), Vector2(66, 17), SNOW, 1.0 * low, o.y + 5.0)
-				if n % 2 == 0:
-					S.smoke(K.at(b - f * 1.2) + Vector2(0, -8.0), Vector2(86, 17), SNOW, 0.7 * low, o.y - 6.0)
+		# WHERE IT COMES IN, over the far rim: the same tumbling head stands there and goes on pouring as long as it streams
+		for i in 13:
+			var q := -R * 0.94 + i * (R * 0.94 + edge - 0.7) / 12.0
+			var b := C + side * q - f * (sqrt(maxf(0.0, R * R - q * q)) * 0.97 - 0.35 * _h(i, 51.0))
+			if front < -R + 2.5 or tail > -R + 1.5 or (b - hw).length() < 1.6:
+				continue
+			var o := K.at(b)
+			S.thing("crest%d" % (i % 2), floori(ck * 13.0 + i * 2) % 6, o + Vector2(0, 6), o.y, 1.0, 1.0, 0.62 + 0.2 * _h(i, 52.0))
+			S.smoke(K.at(b + f * 0.8) + Vector2(0, -6), Vector2(78, 20), SNOW, 1.0, o.y + 8.0)
+		# BILLOWS in it, sunk to the half in what streams, tumbling along its run
+		for i in 26:
+			var q := -R + (R + edge - 0.7) * _h(i, 17.0)
+			var half := sqrt(maxf(0.0, R * R - q * q)) - 0.8
+			var s := -half + fposmod((t - out) * (8.0 + 2.5 * _h(i, 18.0)) + 2.0 * half * _h(i, 19.0), 2.0 * half)
+			var b := C + side * q + f * s
+			var e := b - hw
+			if s > front - 0.8 or s < tail or e.length() < 1.7 or (e.dot(f) > 0.0 and e.dot(f) < 3.8 and absf(e.dot(side)) < 1.3):
+				continue
+			var o := K.at(b)
+			S.thing("crest%d" % (i % 2), floori(ck * 13.0 + i * 2) % 6, o + Vector2(0, 6), o.y, 1.0, (0.36 + 0.2 * _h(i, 20.0)) * c01((s - tail) / 1.5), 0.66 + 0.4 * _h(i, 21.0))
 		# FIVE BOULDERS, sunk to the half, snow on them, each pushing a wake before it
 		for i in 5:
 			var q := -R * 0.8 + i * (R * 0.8 + edge - 1.0) / 4.0
@@ -1450,8 +1454,8 @@ static func _avalanche(P, S, p: Dictionary, lay: Dictionary, t: float, f: Vector
 			if s > front - 0.8 or s < tail + 0.4 or (b - hw).length() < 2.0:
 				continue
 			var o := K.at(b)
-			S.thing("rock%d" % [3, 1, 3, 0, 1][i], floori(t * 6.0 + i) % 5, o + Vector2(0, 3.0 - 5.0 * absf(sin(t * 7.0 + i))), o.y, 1.0, 1.0, 1.0, 0, Color(2.2, 2.3, 2.5))
-			S.thing("bank", i % 3, o + Vector2(0, 11), o.y + 8.0, 1.0, 1.0, 0.85)
+			S.thing("rock%d" % [3, 1, 3, 0, 1][i], floori(t * 6.0 + i) % 5, o + Vector2(0, 2.0 - 3.0 * absf(sin(t * 7.0 + i))), o.y, 1.0, 0.62, 1.0, 0, Color(2.2, 2.3, 2.5))
+			S.thing("bank", i % 3, o + Vector2(0, 9), o.y + 8.0, 1.0, 1.0, 0.8)
 			S.smoke(K.at(b - f * 0.9) + Vector2(0, -6), Vector2(54, 15), SNOW, 0.95, o.y + 4.0)
 	# THE BANK along the strip that is spared: knee high, there as soon as the snow has come so far
 	var L := sqrt(maxf(0.0, R * R - edge * edge)) - 0.3
