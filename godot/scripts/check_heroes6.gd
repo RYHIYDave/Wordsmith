@@ -55,6 +55,10 @@ func run(main, hero, d: String) -> void:
 	if part == "strength":
 		await load("res://scripts/check_heroes6_strength.gd").new().run(main, hero, d)
 		return
+	# (one crowd of a floor's horde against one hero: check_six_crowd.gd)
+	if part == "crowd":
+		await load("res://scripts/check_six_crowd.gd").new().run(main, hero, d)
+		return
 	if has_method("_" + part):
 		await call("_" + part)
 	print("HEROES6 %s %s DONE: %d lines, %d WRONG %s" % [part, h.cls, n, bad.size(), str(bad) if not bad.is_empty() else ""])
