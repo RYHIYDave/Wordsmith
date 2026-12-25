@@ -28,7 +28,7 @@ func _show(m) -> void:
 		m._set_list(CRIES[m.kind][0])
 		m._anim_t = _cry_at
 		return
-	if armed and m.state != "act":
+	if (armed or get("bare") == true) and m.state != "act":
 		m._set_list(with_tool()["walk" if mode == "walk" else "idle"])
 		m._anim_t = gt
 		return
@@ -89,7 +89,7 @@ func let_go(m) -> void:
 	act = null
 	m.state = "chase"
 	_to("stand")
-	m._set_list(with_tool()["idle"] if armed else "idle", true)
+	m._set_list(with_tool()["idle"] if armed or get("bare") == true else "idle", true)
 	m._cd = maxf(m._cd, 0.45)
 
 

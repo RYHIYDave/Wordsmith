@@ -297,6 +297,28 @@ const lanceOf = (P: SaPose): Worn => (b, W): void => {
   b.loft('tail', th, along([at(-40), add(at(-54), [0, 0, -8]), add(at(-70), [0, 6, -20]), add(at(-92), [0, 2, -22])].map((p) => ({ p: [p[0], p[1], Math.max(1, p[2])] as V3, x: 1.1, y: 1.1 })), [0, 0, 1], 4), { cap: [true, true] });
 };
 
+/** HE THROWS HIS SHEARS after one who will not come: the right ones, far back and low, and out along the ground; the claw is empty after (`bare`). */
+export const TOSS = { long: 1.06, go: 0.6 } as const;
+function saToss(t: number): SaPose {
+  const P = saSnip(-1)(t < TOSS.go ? (t / TOSS.go) * SNIP.hit : SNIP.hit + (t - TOSS.go) * 0.94), out = KN(t, [[0, 0], [TOSS.go - 0.02, 0], [TOSS.go, 1], [0.84, 1], [TOSS.long, 0]]);
+  P.hands[1] = add(P.hands[1], [6 * out, 0, -4 * out]); P.open = [P.open[0], t < TOSS.go ? 0.42 : 0];
+  if (t >= TOSS.go) P.bare = 1;
+  P.eyes += 0.3 * out;
+  return P;
+}
+/** Without them: the empty claw held in before him. */
+const saB = (f: (t: number) => SaPose) => (t: number): SaPose => { const P = f(t); P.bare = 1; P.hands = [P.hands[0], add(P.hands[1], [-16, 9, -3])]; P.roll -= 3; return P; };
+/** He digs the claw down over them, and has them again. */
+export const TAKE = { long: 0.8, has: 0.4 } as const;
+function saTake(t: number): SaPose {
+  const P = saFresh(), k = KN(t, [[0, 0], [0.26, 1, 'out'], [TAKE.has, 1.05], [TAKE.long, 0]]);
+  P.pitch = 13 * k; P.x = 8 * k; P.z = SR_BODY_Z - 2 * k; P.yaw = -7 * k; P.hands = [lerp3(S0.hands[0], [56, 34, 24], k), lerp3(add(S0.hands[1], [-16 * (1 - sm(t / 0.2)), 0, 0]), [66, -14, 6], clamp(k))];
+  P.way = [AHEAD, lerp3([1, 0.06, -0.16], [0.9, 0.1, -0.42], clamp(k))]; P.open = [0.2, KN(t, [[0, 0.9], [TAKE.has, 0.9], [0.5, 0], [0.62, 0.8], [TAKE.long, S0.open[1]]])];
+  if (t < TAKE.has) P.bare = 1;
+  P.abd = REST.map((d) => d - 8 * k); whips(P, 12 * k, -8 * k);
+  return P;
+}
+
 export const SA_MOVES: Record<string, Move & { pose: (t: number) => SaPose }> = {
   idle: { n: SR_STAND.frames, fps: SR_STAND.fps, loop: SR_STAND.period, pose: saStand },
   walk: { n: SR_WALK.frames, fps: SR_WALK.fps, loop: SR_WALK.period, pose: saWalk, carried: () => SR_PACE * STRIDE.sa * T3 },
@@ -317,6 +339,11 @@ export const SA_MOVES: Record<string, Move & { pose: (t: number) => SaPose }> = 
   jab: { n: 30, fps: 30, pose: saJab, fine: [[0.36, 0.52]] },
   lance: { n: 34, fps: 30, pose: saLance, carried: (t) => (t > LANCE.taut ? 7 * T3 : 0), fine: [[0.6, 0.76]] },
   nstuck: { n: 12, fps: 15, loop: STUCK.loop, pose: saStuck },
+  toss: { n: 32, fps: 30, pose: saToss, fine: [[0.3, 0.72]] },
+  bidle: { n: SR_STAND.frames, fps: SR_STAND.fps, loop: SR_STAND.period, pose: saB(saStand) },
+  bwalk: { n: SR_WALK.frames, fps: SR_WALK.fps, loop: SR_WALK.period, pose: saB(saWalk), carried: () => SR_PACE * STRIDE.sa * T3 },
+  btake: { n: 24, fps: 30, pose: saTake, fine: [[0.2, 0.5]] },
+  spun: { n: 16, fps: 30, loop: 16 / 30, pose: () => saFresh() },
 };
 /** The lowest of its shears and its tail kept on the floor. */
 function onFloor(P: SaPose, solid: (P: SaPose) => { p: V3; name: string }[]): SaPose {
@@ -653,7 +680,7 @@ export const QA_MOVES: Record<string, Move & { pose: (t: number) => QaPose }> = 
 // ================================================================ THEIR PICTURES ================================================================
 export type Who = 'sa' | 'ql';
 export const MOVES_OF = { sa: SA_MOVES, ql: QA_MOVES } as const;
-export const LISTS_OF = { sa: ['idle', 'walk', 'die', 'reel', 'snipl', 'snipr', 'cut', 'net', 'tied', 'rip', 'nidle', 'nwalk', 'jab', 'lance', 'nstuck'], ql: ['idle', 'walk', 'attack', 'die', 'reel', 'takeoff', 'fly', 'land', 'write', 'net', 'tied', 'blind', 'hem', 'haul', 'qstuck', 'sidle', 'swalk', 'swing'] } as const;
+export const LISTS_OF = { sa: ['idle', 'walk', 'die', 'reel', 'snipl', 'snipr', 'cut', 'net', 'tied', 'rip', 'nidle', 'nwalk', 'jab', 'lance', 'nstuck', 'toss', 'bidle', 'bwalk', 'btake', 'spun'], ql: ['idle', 'walk', 'attack', 'die', 'reel', 'takeoff', 'fly', 'land', 'write', 'net', 'tied', 'blind', 'hem', 'haul', 'qstuck', 'sidle', 'swalk', 'swing'] } as const;
 /** The picture shown for the `i`th of a move: itself, or (nothing quick going on) the one before it. */
 export function shownFor(m: Move, i: number): number {
   if (m.loop && !m.fine) return i;
@@ -667,6 +694,7 @@ export function saFrames(m: Move & { pose: (t: number) => SaPose }, name: string
   const from = m.loop ? -Math.ceil(3 / m.loop) * m.loop : -1.5, dying = name === 'die';
   const cloth = hangs(STRIPS.map((s, i) => ({ seg: s.seg, n: s.n, way: [-0.8, i % 2 ? -0.6 : 0.6, 0.1] as V3, heavy: 1.7, root: (t: number): V3 => rootOf(at(t), i) })), ts, from,
     (t) => [-(m.carried?.(m.loop ? t : Math.max(0, t)) ?? 0) + 9 * Math.sin(t * 2.6), 7 * Math.sin(t * 2.1), 0], (t, p) => saKeep(at(t), p));
+  if (name === 'spun') return (only ?? ts.map((_, i) => i)).map((i) => ({ P: at(0), cloth: [], pale: 0, pool: 0, chew: 0, loose: (Math.PI * 2 * i) / m.n }));
   return (only ?? ts.map((_, i) => i)).map((i) => ({ P: onFloor(at(ts[i]), saNamed), cloth: cloth[i], worn: name === 'tied' ? saBands(ts[i]) : ['nidle', 'nwalk', 'jab', 'lance', 'nstuck'].includes(name) ? lanceOf(at(ts[i])) : undefined, pale: dying ? sm((ts[i] - 0.62) / 1.9) : 0, pool: dying ? sm((ts[i] - 0.8) / 2.1) : 0, chew: m.loop ? (ts[i] / m.loop) * 2 : ts[i] * 2 }));
 }
 /** Cloth kept out of its trunk, its tail and the floor. */

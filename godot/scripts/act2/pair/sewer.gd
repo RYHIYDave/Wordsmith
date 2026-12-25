@@ -105,8 +105,8 @@ func tick(m, dt: float, _dist: float, hero) -> bool:
 		gt += dt
 		_show(m)
 		return true
-	# (back in the middle, till he comes out of his corner)
-	if duet.at == "draw":
+	# (back in the middle, till he comes out of his corner; and while the Scraper goes for his shears she looks after him, and does nothing: it is the archer's moment)
+	if duet.at == "draw" or duet.up(duet.sa) and duet.sa.h2.bare and duet.at == "":
 		m.face = (hero.world - m.world).normalized()
 		m.state = "chase"
 		if mode != "stand":

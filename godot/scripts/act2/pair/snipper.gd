@@ -16,8 +16,15 @@ const ACTS := [
 	# (she fallen: with her needle)
 	{"id": "scraper:jab", "clip": "jab", "long": 1.0, "hit": JAB_HIT, "dmg": 0.48, "after": 0.55, "far": 4.4, "forced": true},
 	{"id": "scraper:lance", "clip": "lance", "long": 60.0, "hit": 0.7, "dmg": 0.8, "after": 0.2, "far": 99.0, "forced": true, "loop": {"at": 0.7, "span": 0.4, "extra": 99.0}},
+	# (his shears sent after one who keeps off, and taken up again: duet.gd `throws`)
+	{"id": "scraper:toss", "clip": "toss", "long": 1.06, "hit": TOSS_GO, "dmg": 0.8, "after": 0.1, "far": 9.0, "forced": true},
+	{"id": "scraper:fetch", "clip": "btake", "long": 0.8 + TUGS, "hit": 0.0, "dmg": 0.0, "after": 0.5, "far": 99.0, "forced": true, "loop": {"at": 0.2, "span": 0.2, "extra": TUGS}},
 	{"id": "scraper:stuck", "clip": "nstuck", "long": 1.9, "hit": 0.0, "dmg": 0.0, "after": 0.3, "far": 99.0, "forced": true, "loop": {"at": 0.0, "span": 0.8, "extra": 99.0}},
 ]
+const TOSS_GO := 0.6
+## (they stick fast: so long he tugs at them)
+const TUGS := 1.4
+const TOSS_AIMS := 0.3
 const JAB_HIT := 14.0 / 30.0
 const JAB_BLADE := [Vector2(1.6, -0.05), Vector2(4.4, -0.05)]
 const RIP_PACE := 5.6
@@ -33,6 +40,11 @@ var _lance := 3.0
 var _far := 0.0
 var _ran := 0.0
 var _run := 0
+## (his right claw empty: thrown; and where to)
+var bare := false
+var toss_to := {}
+var _held_up := 0.0
+var _stood := Vector2.INF
 
 
 ## (after one who keeps his distance he comes on at a calm walk, and then all at once he runs: duet.gd `_comes_after`)
@@ -61,6 +73,9 @@ func tick(m, dt: float, _dist: float, hero) -> bool:
 		return true
 	if _goes(m, dt):
 		return true
+	if bare and duet.at != "sew":
+		_fetches(m, dt, hero)
+		return true
 	# (she is on his back, sewing: he holds his ground, and snips from where he stands)
 	if duet.at in ["sew", "draw"]:
 		if duet.at == "draw":
@@ -83,12 +98,62 @@ func tick(m, dt: float, _dist: float, hero) -> bool:
 
 
 func with_tool() -> Dictionary:
-	return {"idle": "nidle", "walk": "nwalk"}
+	return {"idle": "nidle", "walk": "nwalk"} if armed else {"idle": "bidle", "walk": "bwalk"}
+
+
+## His claw empty, his soft side is open to whoever shoots at him: every blow counts so many times, and his dye runs out of him where he goes.
+const SOFT := 4.0
+var _drip := 0.0
+
+func weighs(m, dmg: float, _skill: int, over_time: bool) -> float:
+	if not bare or over_time or m.dead:
+		return dmg
+	for i in 2:
+		duet.bleeds(m.world + Vector2.from_angle(randf() * TAU) * randf_range(0.5, 1.3), randf_range(0.8, 1.6))
+	return dmg * SOFT
+
+
+## Without his shears he strikes nobody: he goes for them, by the way they went, digs them out and has them again.
+func _fetches(m, _dt: float, hero) -> void:
+	m.state = "chase"
+	_drip -= _dt
+	if _drip <= 0.0:
+		_drip = 0.16
+		duet.bleeds(m.world + m.face * 1.1 - Duet.left(m.face) * 0.6 + Vector2(randf(), randf()) * 0.24, randf_range(0.4, 0.9))
+	var T: Dictionary = duet.thrown
+	if T.is_empty():
+		bare = false
+		return
+	if T["state"] == "flies":
+		m.face = T["u"]
+		if mode != "stand":
+			_to("stand")
+		_show(m)
+		return
+	var to: Vector2 = (T["at"] as Vector2) - m.world
+	# (somebody stands in his way: he shoulders him aside; and whatever else holds him, he does not hang there)
+	_held_up = _held_up + _dt if m.world.distance_to(_stood) < 0.05 and m._cd <= 0.0 else 0.0
+	_stood = m.world
+	if _held_up > 0.25 and to.length() > 1.75:
+		var off: Vector2 = hero.world - m.world
+		if off.length() < 1.6 and off.dot(to) > 0.0:
+			hero.knock(Duet.left(to.normalized()) * (1.0 if off.dot(Duet.left(to)) >= 0.0 else -1.0), 1.1)
+		m.world = m.world.move_toward(T["at"], duet.FETCH_PACE * _dt)
+	if to.length() > 1.75 and m._cd <= 0.0:
+		go(m, (T["at"] as Vector2) - to.normalized() * 1.6, duet.FETCH_PACE)
+	elif m._cd <= 0.0:
+		begin(m, "scraper:fetch", hero, to)
+	else:
+		_show(m)
 
 
 ## The snip, he in reach of it: by turns, and now and then twice the same.
 func forced(m) -> int:
 	var hero = m.mgr.hero
+	if bare:
+		return -1
+	if m._cd <= 0.0 and hero.alive and not going() and duet.may_wind("scraper") and m.sees_hero(hero) and duet.throws(m):
+		return _index("scraper:toss")
 	if m._cd > 0.0 or not hero.alive or duet.at in ["to_line", "to_net", "net", "tied", "to_rip", "rip"] or going() or not duet.may_wind("scraper"):
 		return -1
 	if hero.world.distance_to(m.world) > (7.5 if armed and _lance <= 0.0 else (4.2 if armed else float(ACTS[0]["far"]))) or not m.sees_hero(hero):
@@ -97,8 +162,8 @@ func forced(m) -> int:
 		if not armed:
 			return -1
 		if _lance <= 0.0 and hero.world.distance_to(m.world) > 1.5:
-			return ACTS.size() - 2
-		return ACTS.size() - 3
+			return _index("scraper:lance")
+		return _index("scraper:jab")
 	# (one who keeps his distance and runs from him: not at the air behind him)
 	if duet.keeps_off() and duet.ahead(HIT / RATE * 0.9).distance_to(m.world) > 4.0:
 		return -1
@@ -108,6 +173,13 @@ func forced(m) -> int:
 	return 0 if s > 0 else 1
 
 
+static func _index(id: String) -> int:
+	for i in ACTS.size():
+		if ACTS[i]["id"] == id:
+			return i
+	return -1
+
+
 func start(m, a: Dictionary, _hero) -> void:
 	act["a"] = 0
 	var id := str(a["id"])
@@ -115,6 +187,10 @@ func start(m, a: Dictionary, _hero) -> void:
 		m.face = Pair.Facings.axis(m.art, m.face)
 	if id == "scraper:jab":
 		duet.wind("scraper", 0.5)
+	elif id == "scraper:toss":
+		duet.wind("scraper", 0.7)
+		toss_to = duet.toss_way(m)
+		m.face = toss_to["u"]
 	elif id == "scraper:lance":
 		_lance = LANCE_EVERY
 		_ran = 0.0
@@ -148,6 +224,25 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			if crossed(t0, t1, float(a["hit"])):
 				duet._sound("pair_line")
 				duet.cut_through()
+		"scraper:toss":
+			# (he takes his aim as he draws them back; then it stands)
+			if t1 < TOSS_AIMS:
+				toss_to = duet.toss_way(m)
+				m.face = toss_to["u"]
+				act["hand"] = hand_of(gait()["trueBack"], m.face, m.art)
+			if crossed(t0, t1, TOSS_GO):
+				duet._sound("pair_snip", 2.0)
+				duet._sound("pair_rip")
+				bare = true
+				hero.kick(2.0)
+				duet.toss(m, toss_to)
+		"scraper:fetch":
+			if t1 < TUGS + 0.4 and int(t1 / 0.4) != int(t0 / 0.4):
+				duet._sound("pair_stuck", -4.0)
+			if crossed(t0, t1, TUGS + 0.4):
+				bare = false
+				duet.has_shears()
+				duet._sound("pair_snip")
 		"scraper:rip":
 			duet.ripping(m, t1, _dt)
 		"scraper:jab":
@@ -201,6 +296,9 @@ func _in_blades(m, p: Vector2) -> bool:
 
 func end(_m, a: Dictionary, _hero) -> void:
 	if str(a["id"]).begins_with("scraper:snip"):
+		# (at the air behind one who keeps off: in vain too)
+		if duet.keeps_off() and duet.clock - float(duet._hurt_at.get("scraper", -9.0)) > 1.2:
+			duet.in_vain += 1
 		duet.blows += 1
 		if duet.blows >= 2 and duet.at == "":
 			duet.blows = 0
