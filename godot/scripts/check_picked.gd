@@ -23,8 +23,11 @@ func _show_it(f: int, at: Vector2, _tag: String) -> void:
 	var C = load("res://scripts/check_dead2.gd").new()
 	C.M = _m
 	C.h = _h
-	for fl in ["floor1", "floor1v2", "floor3", "floor4v3"]:
-		C._d1.merge(JSON.parse_string(FileAccess.get_file_as_string("res://assets/%s/monsters.json" % fl))["defs"])
+	for fl in ["floor1v4", "floor3v4", "floor4v4", "floor1", "floor1v2", "floor3", "floor4v3"]:
+		# (the old floors are not in every copy)
+		var said = JSON.parse_string(FileAccess.get_file_as_string("res://assets/%s/monsters.json" % fl)) if FileAccess.file_exists("res://assets/%s/monsters.json" % fl) else null
+		if said is Dictionary:
+			C._d1.merge(said["defs"])
 	if _m._arg("hurl") != "":
 		var H = load("res://scripts/check_golem_hurl.gd").new()
 		H.C = C

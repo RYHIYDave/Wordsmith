@@ -5,8 +5,8 @@ the city's second half). `tools/how_big.py <a .pck>` counts it: the Windows pack
 
 | | Friday | everything in, as merged | without the middle bodies (1a5d51417) | with round three, before 5 | now | aim | limit |
 |---|---|---|---|---|---|---|---|
-| Windows | 1,234 MB | 1,893 MB | 1,700 MB | 1,777 MB | **1,550 MB** | 1,850 | 2,000 |
-| Google's data pack | 1,002 MB | about 1,600 MB | 1,416 MB | 1,489 MB | **1,459 MB** (everything of 24 December in, the Headsman's yard, the Rim, the Gladiator's two ways, the Unfinished's fight, the menus, the items and the town too; the figures' sheets reckoned at a release's packing) | 1,430 | 1,500 |
+| Windows | 1,234 MB | 1,893 MB | 1,700 MB | 1,777 MB | **1,555 MB** | 1,850 | 2,000 |
+| Google's data pack | 1,002 MB | about 1,600 MB | 1,416 MB | 1,489 MB | **1,465 MB** (everything of 24 December in, the Unfinished whole with his sounds, the Gunslinger, six voices, the Headsman's yard, the Rim, the Gladiator's two ways, the Unfinished's fight, the menus, the items and the town too; the figures' sheets reckoned at a release's packing) | 1,430 | 1,500 |
 
 ## What was done
 1. THE MIDDLE BODIES OUT (77 MB): warden2, headsman_anew, fleshmancer_anew, chained_anew0 to 2, cantor_anew, crier_anew, physician_anew, princess_anew, prince_anew: their sheets only,
