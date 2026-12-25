@@ -1,7 +1,7 @@
 # The Fleshmancer: one great arm, his two blows, and the heart in the open: stills in his own hall. Nothing of it is built. The layers come from tools/flesh_onearm_look.ts and
 # tools/flesh_open_look.ts; the hall is the running game's own, nobody in it (docs/audit/2026-12-25/flesh-one-arm-2/hall.png: `--only=fleshfight --what=hall`, twenty phone pictures laid together).
 #   python3 tools/flesh_onearm_page.py <scratch> <out dir> [still,still]      <scratch>/oa: him;  /op: the heart, the floor's layers;  /flat: what this leaves for `pages`
-#   python3 tools/flesh_onearm_page.py <scratch> <out dir> pages              afterwards: all of them small, and the flat shapes
+#   python3 tools/flesh_onearm_page.py <scratch> <out dir> pages              afterwards: all of them small, and the flat shapes; `sides`: his great moments flat, from all eight sides
 # Every still: <n>_<name>.png, the phone's whole picture (1266 x 584), and <n>_<name>_close.png, a piece of it three times enlarged.
 import json, math, os, random, sys
 import numpy as np
@@ -396,7 +396,7 @@ def down():
 def last1():
     p = hall3(dusk=1.0); base(p, 'floor_still', 0.05); p.light(HX, HY, 230, 0.4, (210, 120, 150)); heart(p, 'heart_still', 0, (0.82, 0.78, 0.86)); rim(p); x, y = HX - 190, HY + 60; p.him('end_14_frontL', x, y); skull(p, x, y, 0.95, 0.9); p.hero(CL, HX - 60, HY + 100); return p.done()
 def last2():
-    p = hall3(dusk=1.0); base(p, 'floor_grey', 0.0, high=7); p.light(HX, HY, 210, 0.55, (170, 150, 200)); p.shade('heart_sack', HX, HY + 6, 'op'); p.put(HY + 1, p.lay('heart_sack', HX, HY + 14)); rim(p, 0.9); x, y = HX - 190, HY + 60; p.him('end_52_frontL', x, y); skull(p, x, y, 1.0, 0.9); p.hero(GL, HX - 60, HY + 110); return p.done()
+    p = hall3(dusk=1.0); base(p, 'floor_grey', 0.0, (0.5, 0.44, 0.58), high=7); p.light(HX, HY, 210, 0.55, (170, 150, 200)); p.shade('heart_sack', HX, HY + 6, 'op'); p.put(HY + 1, p.lay('heart_sack', HX, HY + 14)); rim(p, 0.9); x, y = HX - 190, HY + 60; p.him('end_52_frontL', x, y); skull(p, x, y, 1.0, 0.9); p.hero(GL, HX - 60, HY + 110); return p.done()
 for n, z, f in [('heart1', (HX - 68, HY - 26, 230), rise1), ('heart2', (HX + 40, HY - 50, 270), rise2), ('heart3', (HX + 30, HY - 50, 310), rise3), ('rest', (HX + 30, HY - 50, 310), rest), ('beat', (HX + 40, HY - 40, 330), beat), ('out', (HX - 90, HY - 30, 320), out), ('rear', (HX - 215, HY - 46, 330), rear), ('down', (HX - 70, HY - 10, 330), down), ('last1', (HX - 70, HY - 20, 310), last1), ('last2', (HX - 70, HY + 10, 250), last2)]: scene(n, z)(f)
 # --- WHICH HAND: the two, on his floor, one beside the other (for us)
 def hands():
@@ -426,7 +426,15 @@ def pages(out):
     g.save(f'{out}/flat_him.png'); L = ['heart3', 'rest', 'beat', 'rear', 'down', 'last2']; g = Image.new('RGB', (W * 2 + 6, (H + 6) * 3 - 6), (8, 6, 12))
     for i, n in enumerate(L): g.paste(Image.fromarray(INK[F[n]]), ((W + 6) * (i % 2), (H + 6) * (i // 2)))
     g.save(f'{out}/flat_heart.png')
+def sides(out):
+    """His great moments from all eight sides, flat and black, at the game's own size (<scratch>/eight: tools/flesh_onearm_look.ts <scratch>/eight <the eight> <these>): what is it, from there?"""
+    M, V = ['wind', 'swing2', 'swing3', 'throw2', 'throw3', 'leap1', 'leap2', 'leap3'], ['front', 'toward', 'frontL', 'sideL', 'backL', 'away', 'back', 'side']; w, h = 400, 330; g = Image.new('RGB', (w * 8, h * 8), (118, 108, 134))
+    for j, m in enumerate(M):
+        for i, v in enumerate(V):
+            a = Image.fromarray(np.where(np.asarray(Image.open(f'{S}/eight/{m}_{v}.png').convert('RGBA'))[..., 3] > 60, 255, 0).astype(np.uint8)); x0, y0, x1, y1 = a.getbbox(); a = a.crop((x0, y0, x1, y1)); g.paste((14, 10, 20), (w * i + (w - a.width) // 2, h * j + (h - a.height) // 2), a)
+    g.save(f'{out}/flat_eight_sides.png')
 if __name__ == '__main__':
     S, OUT = sys.argv[1:3]; ONLY = sys.argv[3].split(',') if len(sys.argv) > 3 else ORDER; os.makedirs(OUT, exist_ok=True); WAYS = json.load(open(f'{S}/op/ways.json')); REAR = json.load(open(f'{S}/op/rear.json'))
     if ONLY == ['pages']: pages(OUT); sys.exit()
+    if ONLY == ['sides']: sides(OUT); sys.exit()
     for n in ONLY: make(n, OUT, f'{ORDER.index(n) + 1:02d}_{n}' if n in ORDER else n); print(n, flush=True)

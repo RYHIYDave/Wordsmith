@@ -15,7 +15,7 @@ mkdirSync(out, { recursive: true });
 const ALL = { ...MOMENTS, ...EARLIER, ...HANDS };
 for (const n of only ? only.split(',') : Object.keys(ALL)) for (const side of sides.split(',')) {
   // (`list:picture`: one of the lists his fight has already, the same way; `end:picture`: his end)
-  const [l, i] = n.split(':'), old = !i ? null : l === 'end' ? endFrame(Number(i)) : fightFrame(FF_MOVES[l], Number(i)), { fr, o } = old ? { fr: old.fr, o: inHisLight(old.fr, old.o) } : moment(ALL[n]); let b: Solid7 | null = null; const add = o.add;
+  const [l, i] = n.split(':'), old = !i ? null : l === 'end' ? endFrame(Number(i)) : fightFrame(FF_MOVES[l], Number(i)), { fr, o } = old ? { fr: old.fr, o: inHisLight(old.fr, old.o) } : moment(ALL[n], side); let b: Solid7 | null = null; const add = o.add;
   const p = paintFa(fr, EIGHT_VIEW[side as 'front'], { ...o, canvas: C, add: (q, m, s) => { b = q; add?.(q, m, s); } }).px, f = `${out}/${n.replace(':', '_')}_${side}`;
   writeFileSync(`${f}.png`, encodePng(C.w, C.h, Buffer.from(p.d.buffer, p.d.byteOffset, p.d.length)));
   writeFileSync(`${f}_sh.png`, encodePng(C.w, C.h, shade(b!, stage(EIGHT_VIEW[side as 'front'], C.ax, C.ay, C).at as never, C, BIG)));
