@@ -53,3 +53,8 @@ def rake(k,near,far,ln,x=0.,hill=None,left=True):
     SHOTS[n]=dict(pose=q,split=m>12,dark=1); return n
 RAKE=[(8,8,.04),(13,15,.04),(22,27,.05),(31,39,.08),(37,48,.14),(34,44,.10),(32,42,.15,.02),(35,45,.05,-.02),(38,50,.22,.05),(24,30,.21,.05,.45),(9,10,.17,.04,.95),(6,6,.09,.02,1.),(10,6,.07,-.02,1.),(6,10,.10,.04,1.),(27,31,.10),(28,25,.13,.03),(22,30,.06,-.03)]
 for _g,_l in (('rakel',True),('raker',False)): GROUPS[_g]=(15,[(rake(i,*q,left=_l),0,0) for i,q in enumerate(RAKE)])
+# HE SWALLOWS THE HERO, and the last of the stone with him (sequence 9): his two halves come up out of the water on both sides of it, his root deep under it, and close over it; what of him is on our
+# side of it is drawn over it (`part`). 0 to 7 shutting by steps, 8 all but shut, 9 to, 10 clenched, 11 grinding
+def gulp(k,o,face,py,slim,hill=0.,ln=.05):
+    n=f'sw{k}'; SHOTS[n]=dict(pose=dict(open=(float(o),float(max(5,o-2) if o>9 else o)),face=face,p=(0,py,-6),lean=(.001,ln),slim=slim,hill=hill,eye=(0,3.0,4.6) if o>12 else None,floor=.05),split=True,part=-.3,dark=1); return n
+GROUPS['swallow']=(12,[(gulp(i,*q),0,0) for i,q in enumerate([(64,34,-150,1.05),(56,34,-190,1.05),(48,34,-215,1.05),(41,34,-230,1.06),(35,36,-235,1.08),(28,38,-232,1.10,.05),(22,39,-216,1.11,.2),(17,40,-200,1.12,.4),(12,40,-172,1.11,.75),(7,40,-146,1.10,.97),(5,40,-140,1.10,1.,.03),(6,40,-142,1.10,1.,.07)])])

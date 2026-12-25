@@ -82,6 +82,57 @@ static func bitten(H: Array) -> void:
 	tex.update(there)
 
 
+## ALL OF IT BUT AN ISLAND GOES DOWN (`at` its middle, `r` its half widths, tiles): sett by sett, each in its own time, those furthest off first. `k`: how far on it is, 0 to 1. Back come the
+## setts that went since it was last asked. And with a smaller `r` and k 1 more of the island goes.
+static func sinks(at: Vector2, r: Vector2, k: float) -> PackedVector2Array:
+	var went := PackedVector2Array()
+	if there == null:
+		return went
+	for n in _at.size():
+		var c := there.get_pixel(n % MANY, n / MANY)
+		if c.r < 0.5:
+			continue
+		var p := _at[n]
+		if when(p, at, r) <= k:
+			there.set_pixel(n % MANY, n / MANY, Color(0.0, c.g, 1.0))
+			went.append(p)
+	if not went.is_empty():
+		tex.update(there)
+	return went
+
+
+## When a sett goes, 0 to 1; 2: it stays, it is of the island.
+static func when(p: Vector2, at: Vector2, r: Vector2) -> float:
+	var q := (p - at) / r
+	var d := q.length() + 0.10 * sin(atan2(q.y, q.x) * 5.0 + at.x) + 0.07 * sin(atan2(q.y, q.x) * 11.0)
+	return 2.0 if d < 1.0 else clampf(0.62 * (1.0 - (d - 1.0) / 2.6) + 0.38 * _of(p), 0.0, 1.0)
+
+
+static func _of(p: Vector2) -> float:
+	var v := sin(p.x * 127.1 + p.y * 311.7) * 43758.5453
+	return v - floorf(v)
+
+
+## And it comes up again out of the water, `k` 0 to 1, from the island outward: the setts that came since it was last asked.
+static func returns(at: Vector2, k: float) -> PackedVector2Array:
+	var came := PackedVector2Array()
+	if there == null:
+		return came
+	for n in _at.size():
+		var c := there.get_pixel(n % MANY, n / MANY)
+		if c.r > 0.5 or c.g < 0.5:
+			continue
+		var p := _at[n]
+		if clampf(p.distance_to(at) / 12.0 * 0.72 + 0.28 * _of(p), 0.0, 1.0) <= k:
+			there.set_pixel(n % MANY, n / MANY, Color(1.0, c.g, 0.0))
+			came.append(p)
+	if not came.is_empty():
+		tex.update(there)
+	if k >= 1.0:
+		_out = []
+	return came
+
+
 ## (as eye_feast.gd `out_of`: the scallops of his teeth)
 static func out_of(h: Vector4, p: Vector2) -> float:
 	var q := (p - Vector2(h.x, h.y)) / Vector2(h.z, h.w)

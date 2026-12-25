@@ -167,7 +167,7 @@ func holds_stone(p: Vector2, r: float) -> bool:
 		var b := bite_at(i)
 		if out_of(b, p.x, p.y) * minf(float(b["ru"]), float(b["rv"])) < r * 0.5 + (0.22 if r > 0.0 and Stone.there != null else 0.0):
 			return false
-	if not isle.is_empty() and float(isle["k"]) >= 1.0 and -out_of(isle, p.x, p.y) * minf(float(isle["ru"]), float(isle["rv"])) < r * 0.5:
+	if not isle.is_empty() and (float(isle["k"]) >= 1.0 or mv.get("k", "") == "close" and float(mv.get("t", 0.0)) > 0.4 and r > 0.0) and -out_of(isle, p.x, p.y) * minf(float(isle["ru"]), float(isle["rv"])) < r * 0.5:
 		return false
 	return true
 
@@ -509,6 +509,11 @@ func _done(after := -1.0) -> void:
 
 func _hurt(ev: Array, by: String, push := Vector2.ZERO, secs := 0.0) -> void:
 	ev.append({"t": "hurt", "by": by, "mult": HURTS[by], "du": push.x, "dv": push.y, "secs": secs})
+
+
+## How far on it is that the stone goes down round the island, 0 to 1: a sett here and there while it shakes, then faster and faster.
+static func goes_down(t: float) -> float:
+	return pow(clampf((t - 0.45) / (float(CLOSE["shake"]) + float(CLOSE["fall"]) - 0.45), 0.0, 1.0), 1.7)
 
 
 ## The hero thrown through the air to the nearest whole stone.
@@ -936,7 +941,8 @@ func turn_over(what: String, p: Vector2, ev: Array) -> void:
 	start(what, p, ev)
 	if what == "close":
 		ev.append({"t": "breaksUp"})
-		isle = {"u": clampf(p.x, 3.7, 13.3), "v": 6.0, "ru": 3.3, "rv": 2.7, "k": 0.0}
+		# (in the middle: there his jaws come up clear of the obelisks at its two ends)
+		isle = {"u": 8.5, "v": 6.0, "ru": 3.3, "rv": 2.7, "k": 0.0}
 
 
 ## Which of his three gulps it is (0 to 2; 3: all of it is drunk) and how far on in it, 0 to 1.
@@ -1023,6 +1029,10 @@ func _close(dt: float, p: Vector2, _dodging: bool, ev: Array) -> void:
 					wrecks.erase(w)
 					fed.append(w["k"])
 		isle["k"] = minf(1.0, (t - float(CLOSE["shake"])) / float(CLOSE["fall"]))
+	# (as his stone is painted, each sett goes in its own time: who stands on one that goes is thrown to what stays)
+	if Stone.there != null and t > 0.4 and not mv.has("thrown") and _fly.is_empty() and not Stone.sett(p) and p.x > 0.0 and p.x < 17.0 and p.y > 0.0 and p.y < 11.0:
+		mv["thrown"] = true
+		_throw(p, ev)
 		if float(isle["k"]) >= 1.0 and not mv.has("thrown"):
 			mv["thrown"] = true
 			if not holds(p, HERO_R):

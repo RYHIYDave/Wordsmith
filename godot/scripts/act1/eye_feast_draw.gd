@@ -268,7 +268,7 @@ static func water_told(P, touch: Array, mid: Vector2, drinks := Vector4.ZERO) ->
 		m.set_shader_parameter("rings", _rings_now(mid))
 		m.set_shader_parameter("hill", Vector4(mid.x + hl.x * DOT, mid.y + (hl.y * 0.5 - SEA * C30) * DOT, hl.z, hl.w))
 		m.set_shader_parameter("hill_r", Vector2(212.0, 88.0) * DOT * hr)
-		m.set_shader_parameter("whole", 0.0 if not G.is_empty() and not G["f"].isle.is_empty() and float(G["f"].isle["k"]) > 0.3 and float(G["f"].isle.get("up", 0.0)) < 0.9 else 1.0)
+		m.set_shader_parameter("whole", 0.0 if not G.is_empty() and not G["f"].isle.is_empty() and float(G["f"].isle["k"]) > 0.3 and float(G["f"].isle.get("up", 0.0)) < 0.9 and Stone.there == null else 1.0)
 		m.set_shader_parameter("sunk", float(G.get("sunk", 0.0)))
 		m.set_shader_parameter("cut", int(G.get("cut_n", 0)))
 		m.set_shader_parameter("cuts", G.get("cuts", PackedVector4Array([Vector4.ONE, Vector4.ONE, Vector4.ONE, Vector4.ONE])))
@@ -408,7 +408,7 @@ static func open(m, S: Vector2, f) -> void:
 	_meshes()
 	preload("res://scripts/shadows.gd").own_shades = true
 	var mid := Iso.to_screen(S.x, S.y)
-	G = {"f": f, "boss": m, "S": S, "mid": mid, "stands": m.mgr.stands, "t": 0.0, "pics": {}, "limbs": {}, "fly": [], "hot": {}, "grooves": [], "motes": [], "wisps": [], "splash": [], "rings": [], "drops": [], "heave": {}, "drips": [], "eye": Vector3(0, 60, -300), "eye_v": Vector3.ZERO, "tip": 0.0, "tip_v": 0.0,
+	G = {"f": f, "boss": m, "S": S, "mid": mid, "stands": m.mgr.stands, "t": 0.0, "pics": {}, "limbs": {}, "fly": [], "hot": {}, "down": [], "grooves": [], "motes": [], "wisps": [], "splash": [], "rings": [], "drops": [], "heave": {}, "drips": [], "eye": Vector3(0, 60, -300), "eye_v": Vector3.ZERO, "tip": 0.0, "tip_v": 0.0,
 		"place": m.mgr.main.prison_anew, "shown": {}, "end": -1.0, "sett": 0.0, "bed": null, "frame": 0}
 	var low := Sheet.new()
 	low.paint = _low
@@ -491,6 +491,7 @@ static func open(m, S: Vector2, f) -> void:
 
 
 static func close() -> void:
+	_unseen(false)
 	if G.is_empty():
 		return
 	_clear(false)
@@ -734,6 +735,8 @@ static func _step(f, dt: float) -> void:
 	want(_wants(f))
 	G["inside"] = inside
 	_heaves(dt)
+	if G.get("unseen_", false) and f.mode != "swallow" and _black(f) < 0.97:
+		_unseen(false)
 	if inside:
 		_stomach(f, dt)
 	else:
@@ -815,10 +818,7 @@ static func _body(f, dt: float) -> void:
 		M["scene"].draw_him(dt)
 		return
 	if f.mode == "swallow":
-		var k := int(maxf(0.0, f.ph_t - 0.1) * 12.0 / (float(Feast.CLOSE["rise"]) + float(Feast.CLOSE["shut"])))
-		var at := W(f.isle["u"], f.isle["v"])
-		put("him", "swallow", mini(11, k), at, at.z - 150.0)
-		put("over", "swallow", mini(11, k), at, at.z + 190.0, true)
+		_swallows(f, dt)
 		return
 	if f.mode == "won":
 		_melts(f, dt)
@@ -1186,12 +1186,9 @@ static func _light(dt: float) -> void:
 	if G.get("lamp_n", -1) != G["frame"]:
 		var him: Pic = G["pics"].get("him")
 		var w := 0.0
-		if G["f"].mode == "swallow" and not G["f"].isle.is_empty():
-			# (his jaws come up round the last of the stone: the light out of his throat on teeth, stone and hero, till they shut)
-			var shuts_ := float(Feast.CLOSE["rise"]) + float(Feast.CLOSE["shut"])
-			w = 0.48 * sm(0.0, 0.5, G["f"].ph_t) * (1.0 - sm(shuts_ * 0.74, shuts_ * 0.96, G["f"].ph_t))
-			var c_ := W(G["f"].isle["u"], G["f"].isle["v"])
-			L = Vector4(c_.x, 74.0, c_.z - 26.0, L.w)
+		if G["f"].mode == "swallow":
+			# (his light is his eye's alone: none before it is seen)
+			w = 0.0
 		elif him != null and him.visible and him.own != null and not G.get("inside", false):
 			# (in his entrance his light is his eye's alone: none before it is seen, none when his jaws have shut over it)
 			w = float(THROAT.get(G.get("him_g", ""), 0.0)) if G["f"].mode != "comes" else 0.0
@@ -3291,6 +3288,8 @@ static func _place(f, dt: float, inside: bool) -> void:
 		# (his stone as it is painted: what he bites out of it is gone by whole setts, and every shader knows them)
 		Stone.bitten(H)
 		H = []
+		_goes_down(f)
+		isle = Vector4.ZERO
 	P.holes(H, isle, G["mid"] + (Vector2(0, G["tip"]) if Stone.there == null else Vector2.ZERO))
 	var four := PackedVector4Array(H)
 	G["cut_n"] = four.size()
@@ -3416,6 +3415,7 @@ static func _low(c: CanvasItem) -> void:
 				_knocked(c, f, Feast.bite_at(M["site"]), t)
 		"close":
 			_falls(c, f, t)
+	_dropping(c)
 	for q in G.get("pits", []):
 		_pit(c, f, q, false)
 	_seared(c)
@@ -4473,22 +4473,184 @@ static func _sett(c: CanvasItem, p: Vector2, s: float, k: float, big: float) -> 
 	c.draw_line(top[0], top[1], Color("#8d8b97"), 1.0)
 
 
-## All of the stone but an island breaking up: its setts hop and tilt over his light, from the water's edges inward.
+## ALL OF THE STONE BUT AN ISLAND BREAKS UP: every sett hops on its place, higher and higher, till its own time comes (eye_stone.gd `when`): then it drops, a hole with a broken wall where it was,
+## the water closes over it. No light under it: he is far down.
 static func _falls(c: CanvasItem, f, t: float) -> void:
-	var k := clampf(t / float(Feast.CLOSE["shake"]), 0.0, 1.0)
-	if t > float(Feast.CLOSE["shake"]) + 0.25:
+	if Stone.there == null or f.isle.is_empty():
 		return
-	for j in range(0, 22):
-		for i in range(0, 20):
-			var u := 0.45 + i * 0.88 + (0.44 if j & 1 else 0.0)
-			var v := 0.4 + j * 0.44 * 1.13
-			if u > 16.8 or v > 10.8:
-				continue
-			var s := h(i * 3.1 + 7.0, j * 1.7)
-			var o := Feast.out_of(f.isle, u, v)
-			if o < 0.06 or k < 0.75 * s + 0.12 * maxf(0.0, 2.2 - o) or not f.holds(Vector2(u, v), 0.0):
-				continue
-			_sett(c, uv(u, v), s, k, 1.0)
+	var k := Feast.goes_down(t)
+	var at := Vector2(f.isle["u"], f.isle["v"])
+	var r := Vector2(f.isle["ru"], f.isle["rv"])
+	var strong := sm(0.0, 0.5, t)
+	var all: Array = []
+	for j in Stone.MANY:
+		for i in Stone.MANY:
+			var q: Array = Stone.one(i, j)
+			if q[1]:
+				all.append(q[0])
+	all.sort_custom(func(a, b): return a.y < b.y)
+	for p: Vector2 in all:
+		var w := Stone.when(p, at, r)
+		var s := h(p.x * 7.1, p.y * 3.3)
+		var near := w - k
+		if near > 0.55 and s > 0.35 * strong or w > 1.5 and s > 0.16 * strong:
+			continue
+		var x := fposmod(t * (3.4 + 2.2 * s) + s * 9.0, 1.0)
+		if x > 0.62:
+			continue
+		var up := 4.0 * (x / 0.62) * (1.0 - x / 0.62) * strong * (lerpf(17.0, 4.0, sm(0.0, 0.5, near)) if w < 1.5 else 3.5)
+		if up > 1.5:
+			_hop(c, uv(p.x, p.y).round(), up, s)
+
+
+## The setts that have just gone, dropping; and what stood on them goes too.
+static func _goes_down(f) -> void:
+	if f.isle.is_empty():
+		return
+	var at := Vector2(f.isle["u"], f.isle["v"])
+	var r := Vector2(f.isle["ru"], f.isle["rv"])
+	var went := PackedVector2Array()
+	if f.mode == "fight" and f.mv.get("k", "") == "close":
+		went = Stone.sinks(at, r, Feast.goes_down(float(f.mv["t"])))
+	elif f.mode == "swallow":
+		# (his jaws take its rim, more and more of it)
+		went = Stone.sinks(at, r * GULP_LEAVES[_gulp_pic(f.ph_t)], 1.0)
+	elif f.isle.has("up"):
+		if float(f.isle["up"]) > 0.0:
+			for p in Stone.returns(at, float(f.isle["up"])):
+				if randf() < 0.22:
+					ring(W(p.x, p.y), 14.0, 0.8)
+					drops(W(p.x, p.y, SEA + 4.0), 3, 16.0, 170.0)
+			_props(true)
+		return
+	for p in went:
+		(G["down"] as Array).append([p, float(G["t"]), h(p.x * 7.1, p.y * 3.3)])
+	if not went.is_empty():
+		_props(false)
+
+
+## (what is painted standing on the stone, the low posts at its near edge: gone with the sett it stood on; its obelisks stand beside it)
+static func _props(back: bool) -> void:
+	var P = G["place"]
+	if P == null or not is_instance_valid(P):
+		return
+	for n in P._own:
+		if not is_instance_valid(n) or n.region_rect.size.y > 130.0:
+			continue
+		var foot: Vector2 = Vector2(n.offset.x + n.region_rect.size.x * 0.5, 0.0) + n.position - (G["mid"] as Vector2)
+		var p := Vector2(foot.x / 45.2548 + 8.5, foot.y / 22.6274 + 5.5)
+		if p.x < 0.0 or p.x > 17.0 or p.y < 0.0 or p.y > 11.0:
+			continue
+		if back and Stone.sett(p):
+			n.visible = true
+		elif not back and not Stone.sett(p) and n.visible:
+			n.visible = false
+			for i in 10:
+				_crumb(W(p.x, p.y, randf_range(4, 30)), Vector3(randf_range(-150, 150), randf_range(40, 260), randf_range(-90, 120)), 1.6 + 3.0 * randf())
+
+
+## A sett on its way down: it drops, turns a little, the water takes it.
+static func _dropping(c: CanvasItem) -> void:
+	const LONG := 0.26
+	for q in G["down"]:
+		var x := (float(G["t"]) - float(q[1])) / LONG
+		if x < 0.0 or x >= 1.0:
+			continue
+		var o := uv(q[0].x, q[0].y) + Vector2(8.0 * (q[2] - 0.5) * x, 21.0 * x * x)
+		var a := Vector2(19.0, 0.0).rotated((q[2] - 0.5) * 1.3 * x)
+		var b := Vector2(0.0, 9.5).rotated((q[2] - 0.5) * 0.9 * x)
+		# (the nearer to the water the less of it is seen)
+		var left := 1.0 - sm(0.62, 1.0, x)
+		var top := PackedVector2Array([(o - a).round(), (o - b * left).round(), (o + a).round(), (o + b * left).round()])
+		var th := Vector2(0, roundf(9.0 * left))
+		if th.y >= 1.0:
+			c.draw_colored_polygon(PackedVector2Array([top[0], top[3], top[3] + th, top[0] + th]), Color("#33325a"))
+			c.draw_colored_polygon(PackedVector2Array([top[3], top[2], top[2] + th, top[3] + th]), Color("#25233f"))
+		if left > 0.06:
+			var tone: float = (0.78 + 0.26 * q[2]) * (1.0 - 0.45 * x)
+			c.draw_colored_polygon(top, SETT * Color(tone, tone, tone, 1.0))
+	for q in G["down"]:
+		if float(G["t"]) - float(q[1]) >= LONG and randf() < 0.30:
+			var p := W(q[0].x, q[0].y)
+			if G["rings"].size() < 11:
+				ring(p, 12.0 + 16.0 * randf(), 0.95)
+			if G["drops"].size() < 300:
+				drops(Vector3(p.x, SEA + 4.0, p.z), 3, 14.0, 210.0)
+	G["down"] = (G["down"] as Array).filter(func(q): return float(G["t"]) - float(q[1]) < LONG)
+
+
+## HE SWALLOWS THE HERO, and the last of the stone with him (tools/eye6/shots6.py `swallow`): his two halves burst up on both sides of it, the water pouring off them; his eye comes up behind it and
+## looks down on him; they close over him, slow, slower; and all at once. When each picture begins, seconds; how much of the island is left in it; how far open he is.
+const GULP_AT := [0.0, 0.26, 0.40, 0.62, 0.95, 1.30, 1.56, 1.76, 1.90, 1.98, 2.03, 2.10]
+const GULP_LEAVES := [1.0, 1.0, 1.0, 1.0, 0.96, 0.84, 0.70, 0.60, 0.52, 0.46, 0.46, 0.46]
+const GULP_OPEN := [64.0, 56.0, 48.0, 41.0, 35.0, 28.0, 22.0, 17.0, 12.0, 7.0, 5.0, 6.0]
+static func _gulp_pic(t: float) -> int:
+	var k := 0
+	while k < 11 and t >= float(GULP_AT[k + 1]):
+		k += 1
+	return k
+
+
+## (the hero within: not to be seen from without, nor in the black)
+static func _unseen(yes: bool) -> void:
+	var hero = G["boss"].mgr.hero if G.has("boss") and is_instance_valid(G["boss"]) else null
+	if hero == null or yes == bool(G.get("unseen_", false)):
+		return
+	G["unseen_"] = yes
+	hero.visible = not yes
+
+
+static func _swallows(f, dt: float) -> void:
+	var t: float = f.ph_t
+	var k := _gulp_pic(t)
+	var at := W(f.isle["u"], f.isle["v"])
+	var lift := -330.0 * pow(1.0 - minf(1.0, t / 0.30), 1.6) + 10.0 * sm(0.30, 0.42, t) * (1.0 - sm(0.45, 0.8, t))
+	var hard := sm(0.8, 1.7, t)
+	var o := at + Vector3((1.4 + 2.2 * hard) * sin(t * 77.0), lift + 3.0 * sin(t * 3.0), 0.0)
+	put("him", "swallow", k, o, at.z - 150.0)
+	put("over", "swallow", k, o, at.z + 190.0, true)
+	var open_: float = GULP_OPEN[k]
+	# (the water that came up on them pours off, inside and out)
+	for n in 5 if t < 0.8 else 2:
+		var s_ := 1.0 if randf() < 0.5 else -1.0
+		if G["drips"].size() < 90:
+			G["drips"].append({"p": Vector3(at.x + s_ * randf_range(130.0, 270.0) * (0.5 + open_ / 90.0), o.y + randf_range(30.0, 170.0), at.z + randf_range(-60.0, 70.0)), "l": randf_range(14.0, 46.0), "t": 0.0, "v": 0.0})
+	f.isle["stir"] = float(f.isle.get("stir", 0.0)) - dt
+	if f.isle["stir"] <= 0.0:
+		f.isle["stir"] = 0.10 if t < 0.6 else 0.26
+		for s_ in [-1.0, 1.0]:
+			ring(Vector3(at.x + s_ * 200.0, 0.0, at.z - 20.0), 120.0 + 60.0 * randf(), 1.1 if t < 0.6 else 0.7)
+	if t < 0.34:
+		for n in 9:
+			var s_ := 1.0 if randf() < 0.5 else -1.0
+			if G["drops"].size() < 340:
+				G["drops"].append({"p": Vector3(at.x + s_ * randf_range(150, 330), SEA + 4.0, at.z + randf_range(-140, 90)), "v": Vector3(s_ * randf_range(-60, 260), randf_range(220, 640), randf_range(-90, 160)), "r": 1.0 + 3.4 * pow(randf(), 2.0), "t": 0.0, "c": 0})
+	# --- his eye: up out of the water behind the island with them, and down at him ---
+	if t > 0.10 and t < 1.93:
+		var up_ := sm(0.10, 0.80, t)
+		var past := sin(clampf((t - 0.60) / 0.45, 0.0, 1.0) * PI)
+		var e := at + Vector3(4.0 + 9.0 * sin(t * 2.4) - 26.0 * sin(up_ * PI), lerpf(-70.0, 190.0, up_) + 15.0 * past - 26.0 * sm(1.3, 1.95, t), -146.0 + 16.0 * sm(1.0, 1.8, t))
+		var hero := W(G["hero"].x, G["hero"].y, 34.0)
+		G["eye"] = e
+		_neck(e, sm(0.0, 1.0, up_), 26.0, t)
+		if e.y > SEA - 34.0:
+			_great(e, e + Vector3(clampf(hero.x - e.x, -60.0, 60.0), -52.0, 90.0), "shut" if t < 0.66 else ("half" if t < 0.76 else ("" if t < 1.5 else "narrow")), "great", e.z + 60.0, 1.0, (e.y - SEA) * C30 * DOT if e.y < 60.0 else INF)
+		G["lamp"].w *= sm(0.66, 0.9, t)
+	# (his teeth take the island's rim)
+	if k >= 8:
+		# (they are shut: nothing of what is in there is seen through them, nor he)
+		G["crumbs"] = []
+		G["fly"] = []
+	_unseen(k >= 9)
+	if k >= 5 and k < 8 and k != int(f.isle.get("took", 4)):
+		f.isle["took"] = k
+		G["tip_v"] = float(G["tip_v"]) + 60.0
+		for n in 60:
+			var a := randf() * TAU
+			var e: float = GULP_LEAVES[k]
+			_crumb(at + Vector3(cos(a) * float(f.isle["ru"]) * e * UNIT, 4.0, sin(a) * float(f.isle["rv"]) * e * UNIT), Vector3(cos(a) * randf_range(-160, 120), randf_range(90.0, 420.0), sin(a) * randf_range(-120, 120)), 1.6 + 5.5 * pow(randf(), 2.3))
+			if n % 10 == 0:
+				_block(at + Vector3(cos(a) * float(f.isle["ru"]) * e * UNIT, 8.0, sin(a) * float(f.isle["rv"]) * e * UNIT), Vector3(cos(a) * randf_range(-120, 120), randf_range(120, 380), randf_range(-60, 120)))
 
 
 ## THE WATER HE THROWS UP AS HE FALLS BACK runs out over what is left of the stone (eye_run.gdshader): as far and as fast as it strikes (eye_feast.gd `_surge`); then it lies, tears open and
@@ -4839,6 +5001,9 @@ static func told(_m, _S: Vector2, f, e: Dictionary) -> void:
 				burst(W(f.light.x, f.light.y, 170.0), 12, 220.0, [2])
 		"sinks":
 			G["tip_v"] = float(G["tip_v"]) + 260.0
+			if Stone.there != null:
+				# (setts go down one by one: each has its own ring, and no more)
+				return
 			for i in 4:
 				splash(W(1.5 + 4.6 * i + randf(), [0.6, 9.4, 1.4, 8.8][i]))
 			for i in 9:

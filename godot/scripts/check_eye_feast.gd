@@ -415,6 +415,15 @@ func _film() -> void:
 	for w in M._arg("lies").split(",", false):
 		var q: PackedStringArray = w.split("@")
 		f.wrecks.append({"k": q[0], "at": Vector2(float(q[1]), float(q[2])), "t": 5.0, "id": 90 + f.wrecks.size(), "from": 8.5, "skids": 0.0, "hit": true})
+	# (`--closes=1`: his third act at once: the stone breaks up, he swallows the hero, and so on to his end)
+	if M._arg("closes") == "1":
+		for i in 24:
+			_go(F.stone_to_world(S, _rest_at("closeat", Vector2(9.4, 6.0)).x, _rest_at("closeat", Vector2(9.4, 6.0)).y) - h.world)
+			await tree.process_frame
+		f.ph = 2
+		f.ph_t = 9.0
+		f.mv = {}
+		b.life = b.max_life * Feast.CLOSES
 	var dangers: Array = []
 	var warned: Array = []
 	var last := -9.0
@@ -534,6 +543,11 @@ func _runs(f) -> Vector2:
 	if p.distance_to(ROUND_[_next % ROUND_.size()]) < 0.9:
 		_next += 1
 	return f.whole(ROUND_[_next % ROUND_.size()], 0.6)
+
+
+func _rest_at(flag: String, plain: Vector2) -> Vector2:
+	var q: PackedStringArray = M._arg(flag).split("@", false)
+	return Vector2(float(q[0]), float(q[1])) if q.size() > 1 else plain
 
 
 var _heard = null

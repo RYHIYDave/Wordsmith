@@ -410,6 +410,12 @@ func _goes(m, f, dt: float) -> void:
 	if k == "eye" and t >= float(f.mv["hit"]) - 0.44 and not f.mv.get("drawn", false):
 		f.mv["drawn"] = true
 		sfx.play("eyf_aim", 0.0)
+	# (the stone breaks up under one: a rumble, harder and harder; and as his jaws come up round what is left)
+	if k == "close" or f.mode == "swallow":
+		a1["shakes"] = float(a1.get("shakes", 0.0)) - dt
+		if a1["shakes"] <= 0.0:
+			a1["shakes"] = 0.09
+			m.mgr.hero.kick(1.2 + 2.6 * smoothstep(0.2, 2.0, t) if k == "close" else (6.0 if f.ph_t < 0.35 else 1.8))
 	# (while his laser burns the ground trembles under it)
 	if k == "laser" and t >= float(f.mv["fires"]) + 0.1 and t < float(f.mv["ends"]):
 		a1["shakes"] = float(a1.get("shakes", 0.0)) - dt
