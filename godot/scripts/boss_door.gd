@@ -33,22 +33,22 @@ const BOSS_DOOR := true
 const AT := Vector2(13.0, 7.0)
 const USE := 1.7
 
-## THE LIST, by the floors' parts of the way down (title.gd FLOOR_ROWS): [kind, floor, name]. Floor 9's side bosses after its
-## boss; floor 13's pair one fight (the Scraper the floor's boss, the Quill with him).
+## THE LIST (24 Dec 2026): the eleven whose fights the owner has said yes to first, by their floors, then the others under "not finished yet": [what stands
+## beside the row ("": it goes on with the one above), [kind, floor, name], ...]. Floor 3's Stoker and two of floor 9's are side bosses; floor 13's pair is one
+## fight (the Scraper the floor's boss, the Quill with him). Whoever gets his yes goes up.
 const ROWS := [
-	["THE PRISON", [["warden", 1, "The Warden"], ["headsman", 2, "The Headsman"], ["chained", 3, "The Chained One"],
-		["amalgam", 4, "The Ossuary Amalgamation"], ["fleshmancer", 5, "The Fleshmancer"]]],
-	["DOWN THE MOUNTAIN", [["unfinished", 6, "The Unfinished"], ["queen", 7, "The Carrion Queen"], ["cantor", 8, "The Cantor"],
-		["stag", 9, "The Hollow Stag"], ["warchief", 9, "The Troll Chieftain"], ["mistwolf", 9, "The Mist Wolf"], ["eye", 10, "The Drowned Eye"]]],
-	["THE CITY OF VELLUM", [["crier", 11, "The Crier"], ["ratking", 12, "The Rat King"], ["scraper", 13, "The Scraper and the Quill"],
-		["physician", 14, "The Physician"], ["censor", 15, "The Censor"]]],
-	["THE HIGH CITY", [["princess", 16, "The Princess"], ["prince", 17, "The Prince"], ["gqueen", 18, "The Queen"], ["gking", 19, "The King"],
-		["moth", 20, "The Moth"]]],
+	["FINISHED", [["warden", 1, "The Warden"], ["headsman", 2, "The Headsman"], ["stoker", 3, "The Stoker"], ["chained", 3, "The Chained One"],
+		["amalgam", 4, "The Ossuary Amalgamation"], ["unfinished", 6, "The Unfinished"]]],
+	["", [["queen", 7, "The Carrion Queen"], ["stag", 9, "The Hollow Stag"], ["princess", 16, "The Princess"], ["gking", 19, "The King"], ["moth", 20, "The Moth"]]],
+	["NOT FINISHED YET", [["fleshmancer", 5, "The Fleshmancer"], ["cantor", 8, "The Cantor"], ["warchief", 9, "The Troll Chieftain"], ["mistwolf", 9, "The Mist Wolf"],
+		["eye", 10, "The Drowned Eye"], ["crier", 11, "The Crier"]]],
+	["", [["ratking", 12, "The Rat King"], ["scraper", 13, "The Scraper and the Quill"], ["physician", 14, "The Physician"], ["censor", 15, "The Censor"],
+		["prince", 17, "The Prince"], ["gqueen", 18, "The Queen"]]],
 ]
 ## THE FINALE, last and marked: the Warped Wordsmith at the bottom of the shaft (final_arena.gd), fought by floor 20's hero.
 const FINALE := ["wsboss", 0, "The Warped Wordsmith"]
-## (side bosses: elites of floor 9, not its boss; the pair: one fight of two)
-const SIDE := ["warchief", "mistwolf"]
+## (side bosses, not their floor's own; the pair: one fight of two)
+const SIDE := ["stoker", "warchief", "mistwolf"]
 const PAIR := {"scraper": "quill", "quill": "scraper"}
 const LAST_FLOOR := 20
 
@@ -104,9 +104,8 @@ static func entry(kind: String) -> Array:
 static func heroes() -> Array:
 	var out := ["warrior", "ranger", "mage", "brawler", "tinkerer", "demon" if preload("res://scripts/heroes/demon.gd").on() else "warlock"]
 	var Six = preload("res://scripts/heroes/six.gd")
-	if Six.on():
-		out.append_array(Six.seats())
-	return out
+	# (the new ones first)
+	return Six.seats() + out if Six.on() else out
 
 
 ## Where his fight is: his floor, or the bottom of the shaft.
