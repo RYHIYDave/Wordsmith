@@ -26,13 +26,18 @@ const LEAVES := [Color("#e3b254"), Color("#f9d67c"), Color("#e17b40"), Color("#c
 
 
 ## (`jungle`: the trolls' city, troll_city.ts: red earth, a warmer green, bamboo)
+static var _of := "old"
 static func of_place(anew: bool, jungle := false) -> void:
+	var now := "jungle" if jungle else "anew" if anew else "old"
+	if now == _of:
+		return
+	_of = now
 	MEADOW = _all(["#74883c", "#94a64c", "#b4c062"] if jungle else ["#7c8e4e", "#94a45c", "#a4b468"])
 	PRESSED = _all(["#d2d89a", "#bcc878", "#e6ecb8"] if jungle else ["#cbd894", "#b4c478", "#dde6b0"])
 	if jungle:
 		DEEP = Color("#1a1028")
-		SOIL = _all(["#331a22", "#5c3230", "#945a40", "#c89468"])
-		TURF = _all(["#33482e", "#6a803a", "#b0be5e"])
+		SOIL = _all(["#331a22", "#5c3230", "#8c583e", "#bc9062"])
+		TURF = _all(["#33482e", "#6a803a", "#a8b65a"])
 		DUST = _all(["#94744e", "#b8946a", "#d8b88c", "#ecd8b0"])
 		STONE = _all(["#3c404a", "#8a8e7c", "#cecab0"])
 		PLANK = _all(["#968c48", "#5a5438", "#c0b468", "#403c34"])

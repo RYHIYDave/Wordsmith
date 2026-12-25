@@ -13,8 +13,34 @@ const FILES := "trollcity"
 static var ON := false
 
 ## [where it lands (dots from the middle), how wide there, how long, how strong]
-const SHAFTS := [[Vector2(-150, -170), 74.0, 620.0, 0.24], [Vector2(150, -190), 48.0, 620.0, 0.17], [Vector2(400, -96), 86.0, 640.0, 0.22], [Vector2(-470, 110), 80.0, 640.0, 0.2]]
-const WARM := Color(1.0, 0.86, 0.46)
+const SHAFTS := [[Vector2(-140, -186), 84.0, 640.0, 0.36], [Vector2(190, -196), 56.0, 640.0, 0.28], [Vector2(420, -110), 96.0, 660.0, 0.34], [Vector2(-490, 100), 92.0, 700.0, 0.32]]
+## A shaft as the logging camp paints them (jungle_camp.ts shafts): bars of light side by side, dark between them, in the picture's own dots; it frays out over the ground, no edge anywhere.
+const SHAFT := """
+shader_type canvas_item;
+render_mode unshaded, blend_add;
+uniform sampler2D cloth : filter_linear, repeat_enable;
+uniform float broad = 60.0;
+uniform float reach = 600.0;
+uniform float strong = 0.3;
+uniform float own = 0.0;
+uniform float t = 0.0;
+varying vec2 at;
+float two(vec2 a) { return mod(2.0 * a.x + 3.0 * a.y, 4.0); }
+void vertex() { at = VERTEX; }
+void fragment() {
+	vec2 g = floor(at);
+	float up = -g.y / reach;
+	float w = broad * (1.0 - 0.3 * clamp(up, 0.0, 1.0));
+	float u = (g.x - 0.54 * g.y) / w;
+	float bar = texture(cloth, vec2(u * 46.0 + own, own * 3.0 + t * 0.9) / 320.0).r;
+	float torn = texture(cloth, vec2(g.x * 1.3 + own, g.y * 2.4) / 320.0).r;
+	float foot = smoothstep(-0.05, 0.10, up + (torn - 0.5) * 0.14);
+	float p = (0.35 + 1.1 * smoothstep(0.30, 0.72, bar)) * (1.0 - abs(u * u * u)) * foot * (1.0 - 0.35 * up) * (0.9 + 0.1 * sin(t * 0.5 + own));
+	float grid = (4.0 * two(mod(g, 2.0)) + two(floor(mod(g, 4.0) / 2.0)) + 0.5) / 16.0;
+	float q = floor(p * 5.0 + grid) / 5.0;
+	COLOR = vec4(vec3(1.0, 0.84, 0.44) * strong * q, step(abs(u), 1.0));
+}
+"""
 const SMOKE := """
 shader_type canvas_item;
 render_mode unshaded;
@@ -38,7 +64,7 @@ void fragment() {
 
 var _trees: Array = []     # {node, shade, at, gone, thin}
 var _smoke: Polygon2D
-var _shafts: Node2D
+var _shafts: Array = []
 var _mid_at := Vector2.ZERO
 
 
@@ -77,12 +103,23 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	_smoke.position = _mid_at - Vector2(0, 34)
 	_smoke.z_index = 2
 	place.add_child(_smoke)
-	_shafts = Node2D.new()
-	_shafts.z_index = 2
-	_shafts.material = CanvasItemMaterial.new()
-	_shafts.material.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	_shafts.draw.connect(_draw_shafts)
-	place.add_child(_shafts)
+	for i in SHAFTS.size():
+		var q: Array = SHAFTS[i]
+		var p := Polygon2D.new()
+		var w: float = float(q[1]) * 1.1
+		var up := Vector2(-0.54, -1.0) * float(q[2])
+		p.polygon = PackedVector2Array([Vector2(-w, w * 0.5), Vector2(w, w * 0.5), Vector2(w, 0), Vector2(w, 0) + up, Vector2(-w, 0) + up, Vector2(-w, 0)])
+		var b := ShaderMaterial.new()
+		var code := Shader.new()
+		code.code = SHAFT
+		b.shader = code
+		for v in [["cloth", m.get_shader_parameter("cloth")], ["broad", float(q[1])], ["reach", float(q[2])], ["strong", float(q[3])], ["own", i * 37.0]]:
+			b.set_shader_parameter(v[0], v[1])
+		p.material = b
+		p.position = _mid_at + q[0]
+		p.z_index = 2
+		place.add_child(p)
+		_shafts.append(p)
 	for i in more["camps"].size():
 		_prop_shadow(_movers["camp%d" % i])
 	for i in more["pulls"].size():
@@ -117,7 +154,8 @@ func _process(dt: float) -> void:
 	if hero == null or not is_instance_valid(hero) or _under == null or rests:
 		return
 	_smoke.material.set_shader_parameter("t", _t)
-	_shafts.queue_redraw()
+	for p in _shafts:
+		p.material.set_shader_parameter("t", _t)
 	for q in _trees:
 		if q["gone"] or not is_instance_valid(q["node"]):
 			continue
@@ -130,31 +168,6 @@ func _process(dt: float) -> void:
 
 
 # --- the air ---
-
-## The shafts, laid over all that stands in them as light is: blades side by side, out of the roof where the sun is; where they land, a warm torn pool.
-func _draw_shafts() -> void:
-	var mid := _mid()
-	for i in SHAFTS.size():
-		var q: Array = SHAFTS[i]
-		var at: Vector2 = _mid_at + q[0]
-		if absf(at.x - mid.x) > 1100.0 or absf(at.y - mid.y) > 900.0:
-			continue
-		var up := Vector2(-0.54, -1.0) * float(q[2])
-		var breath := 0.88 + 0.12 * sin(_t * 0.5 + i * 1.9)
-		var w: float = q[1]
-		for y in range(-int(w * 0.4), int(w * 0.4) + 1, 2):
-			var half := roundf(sqrt(maxf(0.0, 1.0 - pow(y / (w * 0.42), 2.0))) * w * 0.5 + 2.0 * sin(y * 0.9 + i)) * 2.0
-			_shafts.draw_rect(Rect2(at + Vector2(-half, y), Vector2(half * 2.0, 2)), Color(WARM, float(q[3]) * 0.5 * breath))
-		for b in [[-1.0, 0.34, 1.0], [0.46, 1.0, 0.6]]:
-			var l := Vector2(float(b[0]) * w, 0.0)
-			var r := Vector2(float(b[1]) * w, 0.0)
-			var a: float = float(q[3]) * float(b[2]) * breath
-			_shafts.draw_polygon(PackedVector2Array([at + l, at + r, at + r * 0.8 + up, at + l * 0.8 + up]), PackedColorArray([Color(WARM, a * 0.7), Color(WARM, a * 0.7), Color(WARM, a), Color(WARM, a)]))
-		for k in 12:
-			var u := fposmod(_t * 0.025 * (0.6 + _rand(k, i)) + _rand(k, i + 9), 1.0)
-			var p := at + up * (0.02 + 0.5 * u) + Vector2((_rand(k, i + 20) - 0.5) * w * 1.6 + 6.0 * sin(_t + k), 0)
-			_shafts.draw_rect(Rect2(p.round(), Vector2(2, 2)), Color(1.0, 0.97, 0.78, 0.8 * sin(u * PI)))
-
 
 func _draw_air() -> void:
 	super()
@@ -207,4 +220,4 @@ func camp_down(mover: String) -> void:
 
 ## The top of the great head, on the screen's own dots (chief_anew.gd look_up).
 func great_head() -> Vector2:
-	return _mid_at + Vector2(-34, -478)
+	return _mid_at + Vector2(-34, -500)

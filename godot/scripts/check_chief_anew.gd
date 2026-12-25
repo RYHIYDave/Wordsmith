@@ -3,6 +3,7 @@
 ##   `--what=page`   the moments of his drawn page (docs/audit/2026-12-23/chieftain-anew/his_fight_drawn.png), each pictured as the running game comes to it, and every move's
 ##     sign at half its warning (`sign_*`); with each picture where he and the hero are on it, and he alone, cut out (`*_him.png`): tools/chief_page_sheet.py. `--pose=hill,meal`
 ##   `--what=city`   (with `--chiefjungle=1`) the trolls' city as he first comes into it: he lies there, a hill at the foot of the great head; the hero in the clearing
+##     `--tree=1`: only that one of his trees; `--fine=1`: of the uprooting eight pictures, from the ground to over his head
 ##   `--barefilm=1`  with any of them: no buttons, no map, no names and no life bars in the picture
 ##   `--what=look`   him and the hero side by side, standing (with `--chiefanew=0` for today's)
 ##   `--what=ails`   burning, poisoned, chilled, tinted by a word: each pictured, and laid only where there is something of him
@@ -180,6 +181,13 @@ func _page() -> void:
 		["rush", 2, Vector2(5.4, 0.8), [["sign_rush", act.call(0.72)], ["late_rush", act.call(1.09)], ["8_rush", act.call(1.36)]]],
 		["fury", 6, Vector2(4.6, 0.6), [["sign_fury", at.call("up", 0.28)], ["late_fury", at.call("up", 0.46)], ["fury_runs", at.call("run", 0.2)]]],
 	]
+	# (`--tree=1`: the second of the trees he can tear out, and no other)
+	if M._arg("tree") != "" and boss.h2.fight != null:
+		for i in boss.h2.fight.edge.size():
+			boss.h2.fight.edge[i]["gone"] = i != int(M._arg("tree"))
+	# (`--fine=1`: the tree's way out of the ground and over his head, picture by picture)
+	if M._arg("fine") == "1":
+		all[2][3] = [1.36, 1.44, 1.52, 1.6, 1.68, 1.76, 1.92, 2.08].map(func(t): return ["5_at_%d" % int(t * 100.0), at.call("up", t)])
 	for q in all:
 		if M._arg("pose") != "" and not (q[0] in M._arg("pose").split(",")):
 			continue

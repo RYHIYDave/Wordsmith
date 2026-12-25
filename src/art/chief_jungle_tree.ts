@@ -12,7 +12,7 @@ import type { V3 } from './skeleton';
 const at3 = (c: V3, x: V3, a: number, y?: V3, b = 0, z?: V3, d = 0): V3 => { let p = add(c, mul(x, a)); if (y) p = add(p, mul(y, b)); if (z) p = add(p, mul(z, d)); return p; };
 /** `standing`: in the ground, no ball of earth to be seen; `snapped`: broken off over it. */
 export type How = 'torn' | 'standing' | 'snapped';
-const HEAPS: [along: number, side: number, turn: number, wide: number, thick: number, leaves: number][] = [[0.93, 3, 0.5, 33, 15, 165], [0.77, 27, 0.2, 23, 11, 92], [0.8, 26, 2.5, 24, 11, 92], [0.72, 23, 4.4, 21, 10, 76]];
+const HEAPS: [along: number, side: number, turn: number, wide: number, thick: number, leaves: number][] = [[0.93, 3, 0.5, 33, 15, 190], [0.77, 27, 0.2, 23, 11, 106], [0.8, 26, 2.5, 24, 11, 106], [0.72, 23, 4.4, 21, 10, 88]];
 export function treeInto(b: Solid7, _M: Mats | null, base: V3, d0: V3, L = 118, shed = 0, how: How = 'torn', seed = 0): void {
   const d = norm(d0), x0 = norm(cross(d, Math.abs(d[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0])), y0 = cross(d, x0), sp = seed * 1.9, x = at3(mul(x0, Math.cos(sp)), y0, Math.sin(sp)), y = cross(d, x);
   const bend = (k: number): V3 => at3(at3(base, d, k), x, 5.5 * Math.sin((k / L) * 3.1) * (seed % 2 ? -1 : 1)), P = (a: number, r: number, k: number): V3 => at3(bend(k), x, Math.cos(a) * r, y, Math.sin(a) * r);
@@ -47,12 +47,12 @@ export function treeInto(b: Solid7, _M: Mats | null, base: V3, d0: V3, L = 118, 
   HEAPS.forEach(([k, off, turn, wide, thick, n], h) => {
     const a0 = turn + 0.5 * (hash(h, 1, 293 + seed) - 0.5), c = P(a0, off, k * L), R = wide * (0.92 + 0.16 * hash(h, 2, 293 + seed));
     if (h) b.loft(`bough${h}`, bark, along([row(P(a0, 2, (k - 0.26) * L), 2.3), row(at3(at3(P(a0, off * 0.55, (k - 0.13) * L), d, -2), d, 0), 1.9), row(at3(c, d, -2), 1.2)], d, 5), { cap: [true, true] });
-    b.ball(`heap${h}`, leaf, at3(c, d, -1), mul(x, R * 0.74), mul(y, R * 0.74), mul(d, thick * 0.7), 4, 9, -0.3);
+    b.ball(`heap${h}`, leaf, at3(c, d, -1), mul(x, R * 0.74), mul(y, R * 0.74), mul(d, thick * 0.7), 4, 9, -0.4);
     for (let i = 0; i < n; i++) {
       if (hash(i, h, 194) < shed) continue;
-      const v = 1 - 1.42 * ((i + 0.5) / n), a = i * 2.39996 + h, s = Math.sqrt(Math.max(0, 1 - v * v)), o: V3 = norm(at3(mul(x, Math.cos(a) * s), y, Math.sin(a) * s, d, v * 0.8 + 0.25)), lump = 0.86 + 0.24 * hash(Math.floor(a % 6.283 * 1.2), Math.floor(v * 3), 295 + h);
+      const v = 1 - 1.72 * ((i + 0.5) / n), a = i * 2.39996 + h, s = Math.sqrt(Math.max(0, 1 - v * v)), o: V3 = norm(at3(mul(x, Math.cos(a) * s), y, Math.sin(a) * s, d, v * 0.8 + 0.25)), lump = 0.86 + 0.24 * hash(Math.floor(a % 6.283 * 1.2), Math.floor(v * 3), 295 + h);
       const p = at3(at3(at3(c, x, Math.cos(a) * s * R * 0.84 * lump), y, Math.sin(a) * s * R * 0.84 * lump), d, v * thick * lump), out = norm(at3(mul(x, Math.cos(a)), y, Math.sin(a)));
-      const way = norm(at3(at3(mul(out, 1), d, -0.34 - 0.5 * hash(i, 3, 296)), cross(d, out), (hash(i, 4, 296) - 0.5) * 1.3)), side = norm(cross(way, o)), len = 9.5 + 5 * hash(i, 5, 296), w = 2.9 + 1.0 * hash(i, 6, 296), dk = (hash(i, 7, 296) - 0.55) * 0.34 - (v < -0.12 ? 0.3 : 0);
+      const way = norm(at3(at3(mul(out, 1), d, -0.34 - 0.5 * hash(i, 3, 296)), cross(d, out), (hash(i, 4, 296) - 0.5) * 1.3)), side = norm(cross(way, o)), len = 9.5 + 5 * hash(i, 5, 296), w = 2.9 + 1.0 * hash(i, 6, 296), dk = (hash(i, 7, 296) - 0.55) * 0.34 - (v < -0.12 ? 0.14 : 0);
       const m = at3(p, way, len * 0.45, o, 1.5), tip = at3(p, way, len, o, -2.2), l = at3(m, side, w, o, -1), r = at3(m, side, -w, o, -1), at = `lf${h}${i % 6}`, face = norm(at3(o, d, 0.35));
       b.tri(at, leaf, p, l, tip, dk + 0.1, -1, [0, 0, 1, 0, 0, 1], norm(at3(face, side, 0.3))); b.tri(at, leaf, p, tip, r, dk - 0.12, -1, [0, 0, 1, 0, 0, 1], norm(at3(face, side, -0.3)));
       void m;

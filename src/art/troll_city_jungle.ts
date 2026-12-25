@@ -124,7 +124,7 @@ export function paintJungle(only?: { giants?: boolean }): Painted {
   for (let q = 0; q < 60; q++) {
     const x = -1240 + q * 42 + (hash(q, 1, 91) - 0.5) * 40, y = 430 + 150 * hash(q, 2, 91) + Math.abs(x) * 0.02, a = -Math.PI * (0.18 + 0.64 * hash(q, 3, 91)), l = 90 + 80 * hash(q, 4, 91);
     if (openAt(x, y - l * 0.9) > -1.2) continue;
-    if (q % 3) C.frond(S, X(x), Y(y), a, l * 1.2, 1.3 + hash(q, 5, 91), 1.5 * Y(y) + 40, 0.9, 90 + q, 0.34); else C.leaf(S, X(x), Y(y), a, l, l * 0.24, 1.6 + hash(q, 5, 91), 1.5 * Y(y) + 40, 0.7, 90 + q, q % 2 ? 7 : 0);
+    if (q % 3) C.frond(S, X(x), Y(y), a, l * 1.2, 1.3 + hash(q, 5, 91), 1.5 * Y(y) + 40, 0.9, 90 + q, 0.34); else C.leaf(S, X(x), Y(y), a, l, l * 0.24, 1.2 + 0.9 * hash(q, 5, 91), 1.5 * Y(y) + 40, 0.7, 90 + q, 0);
   }
   // --- the shrubs
   for (const [x, y, seed, wide, high] of SHRUBS) {

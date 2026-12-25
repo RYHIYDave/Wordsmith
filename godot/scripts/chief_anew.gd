@@ -246,6 +246,10 @@ const TALL := {"slam": [0.36, 0.98, 400.0], "rush": [1.5, 1.8, 282.0]}
 ## never down to the buttons: LIFT), and where that is not enough it goes back (never more than BACK), and gently home. Nothing while he sleeps, and for one far from him.
 const LIFT := 190.0
 const BACK := 0.76
+## (the trolls' city, before he is up: so far back does the picture stand)
+const SEES := 0.8
+## (and as he fights it goes up by so much for the face of the great head)
+const LOOKS_ON := 96.0
 static func look_up(h, dt: float) -> float:
 	if not CHIEF_ANEW:
 		return 0.0
@@ -268,15 +272,17 @@ static func look_up(h, dt: float) -> float:
 				pace = 760.0
 		need = clampf(low + tall, 0.0, LIFT)
 		var over: float = maxf(low + tall - LIFT, 0.0)
+		# (THE TROLLS' CITY: the head of stone looks on, its face in the picture, while he is not below the hero)
+		var place = _him.mgr.perils.look.anew if _him.mgr.perils != null and _him.mgr.perils.look != null else null
+		if place != null and place.has_method("great_head") and _him.global_position.y < h.global_position.y + 30.0:
+			need = maxf(need, clampf(h.global_position.y - 24.0 - half.y - place.great_head().y - 70.0, 0.0, LOOKS_ON))
 		var beside: float = maxf(absf(_him.global_position.x - h.global_position.x) + 150.0 - half.x, 0.0)
 		if over > 0.0 or beside > 0.0:
 			h.look_zoom_want = maxf(BACK, minf(half.y / (half.y + over), half.x / (half.x + beside)))
 	elif _him != null and is_instance_valid(_him) and not _him.dead and _him.state == "sleep" and h.world.distance_to(_him.world) < 13.0 and _him.mgr.perils.look != null and _him.mgr.perils.look.anew != null and _him.mgr.perils.look.anew.has_method("great_head"):
 		# (THE TROLLS' CITY, the first sight of it: he lies there as a hill, and over him the head of stone, whole)
 		var half: Vector2 = h.get_viewport_rect().size / 2.0
-		var low: float = (h.global_position.y - 24.0 - half.y) - _him.mgr.perils.look.anew.great_head().y + 10.0
-		need = clampf(low, 0.0, LIFT)
-		if low > LIFT:
-			h.look_zoom_want = maxf(BACK, half.y / (half.y + low - LIFT))
+		h.look_zoom_want = SEES
+		need = clampf((h.global_position.y - 24.0 - half.y / SEES) - _him.mgr.perils.look.anew.great_head().y, 0.0, LIFT)
 	_up = move_toward(_up, need, dt * pace)
 	return _up

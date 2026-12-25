@@ -18,7 +18,7 @@ const R9 = (q: string): RGB[] => q.split(' ').map((h) => [0, 2, 4].map((k) => pa
 /** (his seven tones of leaf, as nine) */
 const nine = (q: string): RGB[] => { const c = R9(q); return Array.from({ length: 9 }, (_, i) => { const t = (i * 6) / 8, a = Math.floor(t), b = mn(6, a + 1); return [0, 1, 2].map((k) => Math.round(c[a][k] + (c[b][k] - c[a][k]) * (t - a))) as RGB; }); };
 const RAMPS: RGB[][] = [];
-RAMPS[GRASS] = R9('18262c 26382e 3a5034 566c3a 72883e 8c9e46 a4b252 bcc668 dcdc92');
+RAMPS[GRASS] = R9('18262c 26382e 3a5034 546a3a 6e843e 869848 9cac54 b4c068 d6d892');
 RAMPS[EARTH] = R9('2a1e28 3c2a2c 52382e 6a4a34 80603c 947646 a88c54 c0a870 dccc98');
 RAMPS[PAVE] = R9('2a2c38 3c404a 545a5e 70766e 8a8e7c a2a48a b8b89a cecab0 e6e0ca');
 RAMPS[STONE] = R9('1e2036 2c3048 42485c 5c646e 767e7e 90968c a8aa98 c0beaa dcd6c4');
@@ -43,7 +43,7 @@ export const ownColours = (): RGB[] => RAMPS.flat();
 export const leafColours = (): RGB[] => ownColours().slice(STRAW * 9, STRAW * 9 + 27);
 
 /** The hall's name as the corner of the screen has it. */
-export const NAME = 'The Trolls\u2019 Seat';
+export const NAME = 'The Rooted City';
 /** The middle of the clearing, where his fire burns (tiles of its map); how wide the map is. */
 export const MID = 46, WIDE = 88;
 /** A place told in the picture's dots from the middle, as tiles. */
@@ -129,7 +129,7 @@ function floorSkin(px: number, py: number): void {
   }
   // the red earth where he walks, broad and frayed, gone here and there
   const way = off(x, y) + rag * 1.5 + (noise(px * 4.2, py * 4.2, 34) - 0.5) * 0.3;
-  if (way < (y > 7 ? 0.95 : 0.55) && noise(px * 0.45, py * 0.45, 32) > (y > 7 ? 0.2 : 0.34)) { S.m = EARTH; S.v = -1.6 + (n3 - 0.5) * 1.2; const rim = (y > 7 ? 0.95 : 0.55) - way; if (rim > 0.2 || h2(Math.floor(sx / 4), Math.floor(sy / 2.5), 47) < 0.25 + rim * 3.4) return; S.m = GRASS; }
+  if (way < (y > 7 ? 0.95 : 0.55) && noise(px * 0.45, py * 0.45, 32) > (y > 7 ? 0.2 : 0.34)) { S.m = EARTH; S.v = -1.75 + (noise(px * 1.3 + 7, py * 1.3, 46) > 0.52 ? 0.6 : 0) + (h2(Math.floor(sx / 5), Math.floor(sy / 3), 33) > 0.95 ? -1.0 : 0); const rim = (y > 7 ? 0.95 : 0.55) - way; if (rim > 0.2 || h2(Math.floor(sx / 4), Math.floor(sy / 2.5), 47) < 0.25 + rim * 3.4) return; S.m = GRASS; }
   // MOSS AND GRASS: broad soft shapes that lie near one another; at the edge deeper, in rags
   const big = n1 + (n3 - 0.5) * 0.2, edge = o + rag;
   if (edge < 0.55) { S.m = MOSS; S.v = -1.2 + (big > 0.55 ? 0.5 : 0) - (edge < 0 ? 0.9 : 0); return; }
