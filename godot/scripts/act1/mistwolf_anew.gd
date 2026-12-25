@@ -67,6 +67,23 @@ static func ink() -> ShaderMaterial:
 static var _pale: ImageTexture = null
 
 
+static var _breaths := {}
+
+
+## THIN AS BREATH: its colours, `k` of the way to pale fog (its end: act1/wolf_looks.gd Ending), in twelve steps.
+static func breath(k: float) -> ImageTexture:
+	var n := roundi(clampf(k, 0.0, 1.0) * 12.0)
+	if not _breaths.has(n):
+		var im: Image = (load(INK) as Texture2D).get_image()
+		im.convert(Image.FORMAT_RGBA8)
+		for x in im.get_width():
+			var c := im.get_pixel(x, 0)
+			var q := c.lerp(Color(0.88, 0.92, 0.99), n / 12.0)
+			im.set_pixel(x, 0, Color(q.r, q.g, q.b, c.a))
+		_breaths[n] = ImageTexture.create_from_image(im)
+	return _breaths[n]
+
+
 ## THE WOLVES THAT RUN IN ITS WAVE are of its fog: the same pictures by another list of colours, violet in the shade to white in the light; their mouths and teeth stay.
 static func pale() -> ShaderMaterial:
 	if _pale == null:

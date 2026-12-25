@@ -1216,7 +1216,7 @@ func _page() -> void:
 					h._turn(Vector2(-1, 0.0))
 					await _till(func(): return false, 0.35, func(): h.auto_attack = true)
 					h.auto_attack = false
-				await _till(func(): return false, 0.45)
+				await _till(func(): return false, 0.2, func(): boss.face = Vector2(0.7071, -0.7071))
 			"wake", "sign_snap", "sign_leg":
 				await _again(mid)
 				W.now = "leg" if what == "sign_leg" else "snap"
@@ -1234,6 +1234,9 @@ func _page() -> void:
 					await _till(func(): return W.pt > 0.2)
 				elif what == "leg":
 					await _till(func(): return W.ph == "haul" and W.pt > 1.0)
+					for i in 12:
+						var w := Vector2.from_angle(i * TAU / 12.0)
+						print("WOLFPAGE   way %s: %s" % [Iso.to_screen(w.x, w.y).snapped(Vector2(1, 1)), [6.0, 7.5, 9.0, 10.5].map(func(L): return snappedf(M.prison_anew.region_at(G.home + w * L).r, 0.01))])
 				else:
 					await _till(func(): return W.pt > 0.12)
 					h.auto_attack = true
@@ -1274,7 +1277,7 @@ func _page() -> void:
 				boss.face = Vector2(0.7071, -0.7071)
 				W.turn = 1.0
 				if what == "deep":
-					await _till(func(): return false, 0.6)
+					await _till(func(): return false, 0.5, func(): boss.face = Vector2(0.7071, -0.7071))
 				else:
 					G.lane(h.world, h.world + Vector2(-4.5, 1.6), 1.0)
 					W.to("under", 1.5)
@@ -1286,8 +1289,13 @@ func _page() -> void:
 				_before_him(3.4, Vector2(-0.94, 0.34))
 				W.to("rise")
 				await _till(func(): return W.ph == "prowl")
-				W.to("snap", 0.75)
+				W.turn = 1.0
+				boss.life = 1.0
+				W.to("tumble", 1.6)
+				W.life_at = -1.0
+				await _till(func(): return W.pt > 0.5)
 				boss.hurt(1e9)
+				print("WOLFPAGE dead: %s" % boss.dead)
 				var i := 0
 				var u := 0.0
 				for T in [0.9, 1.7, 2.7, 3.6, 4.75, 6.5, 9.0]:

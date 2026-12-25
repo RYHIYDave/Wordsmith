@@ -684,7 +684,8 @@ func _process(dt: float) -> void:
 		_moonlight(near)
 	elif place.has_method("hushed"):
 		place.hushed(dusk)
-		place.beam_on = amount < 0.3
+		place.beam_on = false
+		place.uncast = [hero] if amount > 0.4 and hero.world.distance_to(home) < 9.0 else []
 	_over.queue_redraw()
 	_paint.queue_redraw()
 
@@ -753,6 +754,7 @@ func _leave() -> void:
 			if place.has_method("hushed"):
 				place.hushed(0.0)
 				place.beam_on = true
+				place.uncast = []
 		return
 	if look != null and is_instance_valid(look) and look.floor_layer != null:
 		look.floor_layer.modulate = Color.WHITE
@@ -767,13 +769,13 @@ func _skirt(who, p: Vector2, wide: float, top: float) -> void:
 	var s := Iso.to_screen(p.x, p.y).round()
 	var g = _skirts.get(who)
 	if g == null:
-		var q := _poly(Rect2(-wide, -top - 8.0, wide * 2.0, top + 60.0))
+		var q := _poly(Rect2(-wide, -top - 8.0, wide * 2.0, top + 22.0))
 		mgr.stands.add_child(q)
 		g = [q, 0, top]
 		_skirts[who] = g
 	g[1] = Engine.get_process_frames()
 	if absf(float(g[2]) - top) > 1.0:
 		g[2] = top
-		g[0].polygon = PackedVector2Array([Vector2(-wide, -top - 8.0), Vector2(wide, -top - 8.0), Vector2(wide, 52), Vector2(-wide, 52)])
+		g[0].polygon = PackedVector2Array([Vector2(-wide, -top - 8.0), Vector2(wide, -top - 8.0), Vector2(wide, 14), Vector2(-wide, 14)])
 	g[0].position = s + Vector2(0, 0.6)
 	_give(g[0].material, s.y, top)

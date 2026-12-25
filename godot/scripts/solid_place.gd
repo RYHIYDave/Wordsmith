@@ -1248,7 +1248,7 @@ func _light_one(m, dt: float, seen: Dictionary) -> void:
 	var lift: float = main.map.lift_at(m.world.x, m.world.y) if main != null and main.map != null else 0.0
 	var foot := Iso.to_screen(m.world.x, m.world.y) - Vector2(0, lift)
 	var home: Transform2D = Transform2D(0.0, -foot) * (_cast.global_transform.affine_inverse() * spr.global_transform)
-	var up: bool = m != hero and _aloft(m) and not _sat(m)
+	var up: bool = m != hero and _aloft(m) and not _sat(m) or uncast.has(m)
 	for i in 2:
 		var s: Sprite2D = _shades[id][i]
 		s.visible = spr.modulate.a > 0.5 and not up
@@ -1275,6 +1275,10 @@ func _light_one(m, dt: float, seen: Dictionary) -> void:
 ## What else lights a figure in this place.
 func more_light(_m) -> Color:
 	return Color(0, 0, 0, 0)
+
+
+## (those who throw no shadow now: act1/wolf_ground.gd, whoever stands in its fog)
+var uncast: Array = []
 
 
 ## A chest's, an urn's shadow: once, till it is broken.

@@ -63,12 +63,13 @@ class Eye extends Node2D:
 
 	## (its breath: three thin ribbons, each its own height, that go up side by side and curl over)
 	func _breath(much: float) -> void:
+		# (all of them the one way, as a draught takes them, each from its own place and to its own height)
 		var s := 1.0 if right else -1.0
 		for r in 3:
-			var at := Vector2((6.0 + r * 9.0) * s, -up - 5.0 - r * 2.0)
-			var th: float = -PI / 2.0 + [0.22, -0.05, 0.12][r] * s
-			var turn: float = [0.55, 0.42, -0.5][r] * s
-			var n: int = [30, 21, 26][r]
+			var at := Vector2((2.0 + r * 13.0) * s, -up - 4.0 - r * 3.0)
+			var th: float = -PI / 2.0 + [0.42, 0.30, 0.50][r] * s
+			var turn: float = [0.62, 0.34, 0.50][r] * s
+			var n: int = [32, 18, 25][r]
 			for j in n:
 				var u := j / float(n)
 				if u > much:
@@ -94,11 +95,19 @@ class Trail extends Node2D:
 				bits.remove_at(i)
 		queue_redraw()
 
+	## (one thin ribbon of it, from the eye up and back, broadest at its middle)
 	func _draw() -> void:
-		for b in bits:
-			var u: float = float(b[1]) / 0.9
-			var w := maxf(2.0, roundf(float(b[2]) * sin(PI * minf(1.0, 0.25 + u * 0.8))) * 2.0)
-			draw_rect(Rect2(((b[0] as Vector2) - position - Vector2(w, w) / 2.0).snapped(Vector2(2, 2)), Vector2(w, w)), Color("#ff8a2c") if b[3] and u < 0.16 else FOG[4 if u < 0.6 else 3])
+		for i in range(1, bits.size()):
+			var a: Vector2 = bits[i - 1][0]
+			var b: Vector2 = bits[i][0]
+			if a.distance_to(b) > 26.0:
+				continue
+			var n := maxi(1, ceili(a.distance_to(b) / 2.0))
+			for j in n:
+				var k := j / float(n)
+				var u: float = lerpf(bits[i - 1][1], bits[i][1], k) / 0.9
+				var w := maxf(2.0, roundf(2.4 * sin(PI * clampf(0.1 + u, 0.0, 1.0))) * 2.0)
+				draw_rect(Rect2((a.lerp(b, k) - position - Vector2(w, w) / 2.0).snapped(Vector2(2, 2)), Vector2(w, w)), Color("#ff8a2c") if u < 0.06 else FOG[4 if u < 0.5 else 3])
 
 
 ## THE WIND: long shreds of the fog, lens after lens, all one way; as many as `much` says.
@@ -196,6 +205,7 @@ class Ending extends Node:
 	var view = null
 	var t := 0.0
 	const GONE := 5.0
+	const FAR := 0.93
 
 	func _ready() -> void:
 		wind = Wind.new()
@@ -224,13 +234,19 @@ class Ending extends Node:
 		# (the eye goes up to it, and comes down again)
 		if t > 0.5 and t < 6.2 and hero.alive:
 			hero.look_pace = 2.4
-			hero.look_want = Vector2(0, clampf(ground.mid.y - 185.0 - hero.position.y, -195.0, -90.0))
+			# (as far as the moon is whole in it, and he still in it at its foot; a little further off)
+			var high_: float = (view.position.y - 404.0 if view != null and is_instance_valid(view) else ground.mid.y - 480.0) + 292.0 / FAR
+			hero.look_zoom_want = FAR
+			hero.look_want = Vector2(0, clampf(high_ + 24.0 - hero.position.y, -258.0, -90.0))
 		if is_instance_valid(m) and m._sprite != null:
 			var thin := lerpf(0.94, 0.5, smoothstep(0.6, 3.0, t)) * (1.0 - smoothstep(3.7, GONE, t))
 			m._sprite.modulate.a = thin
-			# (paler and paler: it is only its fog now, and the wood behind it is dark)
-			var pale := smoothstep(0.5, 2.2, t)
-			m.modulate = Color(1.0 + 0.75 * pale, 1.0 + 0.8 * pale, 1.0 + 0.7 * pale)
+			# (paler and paler: it is only its fog now. Its own colours, not the night's blue)
+			var pale := smoothstep(0.5, 3.0, t)
+			var c: Color = m._sprite.modulate
+			m.modulate = Color(1.0 / maxf(0.3, c.r), 1.0 / maxf(0.3, c.g), 1.0 / maxf(0.3, c.b))
+			if m._sprite.material is ShaderMaterial:
+				m._sprite.material.set_shader_parameter("ink", preload("res://scripts/act1/mistwolf_anew.gd").breath(0.10 + 0.55 * pale))
 			# (the wind has carried it back from him a little: it stands in the open)
 			var off: Vector2 = m.world - hero.world
 			if t < 1.4 and off.length() < 3.6:

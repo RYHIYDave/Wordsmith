@@ -28,10 +28,10 @@ static var WOLF_FIGHT := false
 const PROWL := {"pace": 1.5, "round": 1.0, "near": 3.4, "far": 4.8, "least": 1.2, "most": 2.3}
 const SINK := 0.4
 ## Under the fog: how fast, how long at least; how far before him it comes up (tiles); the hump before the snap, seconds.
-const UNDER := {"pace": 6.5, "least": 1.05, "off": 2.2, "hump": 0.24, "sign": 0.5}
+const UNDER := {"pace": 6.5, "least": 1.05, "off": 3.45, "hump": 0.24, "sign": 0.5}
 ## (its picture's: src/art/mist_wolf_anew_moves.ts SNAP, TUMBLE) When its jaws shut, when it is gone; between which it can be struck; how far before it, and
 ## how far to either side, they reach (tiles).
-const SNAP := {"shut": 0.24, "gone": 0.75, "from": 0.06, "to": 0.56, "far": 2.7, "back": 0.5, "wide": 0.68, "again": 0.45}
+const SNAP := {"shut": 0.24, "gone": 0.75, "from": 0.06, "to": 0.56, "far": 4.25, "back": -0.6, "wide": 0.68, "again": 0.45, "body": 1.5}
 const TUMBLE := {"kick": 0.45, "up": 1.25, "long": 2.15, "lies": 0.35, "bare": 1.5, "thrown": 0.8}
 ## Fog thinner than this is bare ground to it.
 const BARE := 0.42
@@ -41,15 +41,15 @@ const LIFE := 0.74
 const BITE := 0.75
 ## THE RING: how far off the wall stands, in how long it is up; when the first eye opens, and each after it; when it springs, and how long its eye flares
 ## before that; how near his blow must cut to it. THE LEAP out of it (its picture's LEAP): off, down, gone; how near it strikes; so hard.
-const RING := {"r": 3.9, "high": 116.0, "up": 0.9, "first": 0.5, "each": 0.17, "spring": 4.0, "flare": 0.4, "near": 0.55, "bare": 0.7}
+const RING := {"r": 3.9, "high": 142.0, "up": 0.9, "first": 0.5, "each": 0.17, "spring": 4.0, "flare": 0.4, "near": 0.55, "bare": 0.7}
 const LEAP := {"off": 0.12, "down": 0.44, "gone": 0.95, "near": 1.15, "blow": 0.9}
 ## THE HOWL (its picture's CRY): when it cries; when the wave starts; how fast it comes, tiles a second; how high; how far it goes; so hard, and shoves so far.
-const CRY := {"from": 0.75, "long": 3.1, "wave": 1.0, "pace": 6.6, "high": 86.0, "off": 8.8, "far": 21.0, "wide": 11.5, "blow": 0.85, "shove": 1.6, "lee": 3.2}
+const CRY := {"from": 0.75, "long": 3.1, "wave": 1.0, "pace": 6.6, "high": 106.0, "off": 8.8, "far": 21.0, "wide": 11.5, "blow": 0.85, "shove": 1.6, "lee": 3.2}
 ## BY THE LEG: the bite of it; how far before it he lies; its pace as it begins and as it ends; blows on the muzzle that free him; how far at most; what
 ## the dark does; how long he is thrown back out of it.
 const LEG := {"bite": 0.3, "off": 2.72, "from": 1.3, "to": 4.6, "in": 1.7, "blows": 2, "far": 8.0, "blow": 0.95, "toss": 0.45}
 ## FROM HALF ITS LIFE: how deep the fog lies, times; how far its body is down in it, game px; how much farther off it comes up, tiles; its pace over a trench.
-const HIGH := {"deep": 2.2, "down": 24.0, "off": 0.75, "cross": 4.4}
+const HIGH := {"deep": 2.2, "down": 24.0, "off": 0.45, "cross": 4.4}
 
 ## Hurt enough it does not stay to be hurt: so much of its life lost and it lies down in its fog (as it walks; as it lies there, on fog and on bare ground).
 const ENOUGH := {"prowl": 0.025, "tumble": 0.05, "bare": 0.062}
@@ -210,10 +210,10 @@ func lift(m) -> float:
 ## It is never drawn over him: standing before him on the screen, it is drawn behind him all the same.
 func over(m) -> float:
 	var hero = m.mgr.hero
-	if hero == null or m.dead or ph in ["cry", "leap", "snap"]:
+	if hero == null or m.dead or ph in ["cry", "leap"]:
 		return 0.0
 	var d := Iso.to_screen(m.world.x - hero.world.x, m.world.y - hero.world.y)
-	if d.y > 0.0 and d.y < 120.0 and absf(d.x) < 100.0:
+	if d.y > -10.0 and d.y < 120.0 and absf(d.x) < (170.0 if ph == "snap" else 120.0):
 		return -(d.y + 2.0) / 16.0
 	return 0.0
 
@@ -357,6 +357,10 @@ func ok(m, p: Vector2) -> bool:
 func step(m, dt: float, hero) -> void:
 	_struck = m.struck_t
 	m._cd = 0.5
+	# (its head and its neck are far out before it as it snaps, and as it drags him: a blow finds it there)
+	if own_r < 0.0:
+		own_r = m.r
+	m.r = own_r + (float(SNAP["body"]) if ph in ["snap", "haul", "leap"] else 0.0)
 	m.state = "chase"
 	act = null
 	_fog(m)
@@ -376,7 +380,7 @@ func step(m, dt: float, hero) -> void:
 				_next(m, hero)
 		"rise":
 			if pt >= SINK:
-				turn = 1.0 if randf() < 0.5 else -1.0
+				turn = _toward_us(m, hero)
 				to("prowl", randf_range(PROWL["least"], PROWL["most"]))
 		"under":
 			_under(m, dt, hero)
@@ -432,6 +436,9 @@ func _open(m, dt: float) -> void:
 			to_ = 1.0
 		"cry":
 			to_ = 0.5
+	# (down in the deep: it goes through it like a fin, the fog heaped before its breast and falling away behind)
+	if ph == "prowl" and high() > 0.05:
+		ground.hump(m.world + Vector2(0.55, 0.55) + m.face * 0.5, 1.6, 0.7, 24.0 * high(), Vector2(0.7071, -0.7071))
 	open_ = move_toward(open_, to_, dt * (6.0 if ph in ["snap", "leap", "tumble"] else 2.6))
 	if open_ > 0.01:
 		ground.part(m.world, 2.75, open_)
@@ -480,14 +487,10 @@ func _stare(m, on_: bool) -> void:
 			e.right = i == 1
 			m.mgr.stands.add_child(e)
 			stare.append(e)
-	# (they look where it goes: the nearer one before the other)
+	# (side by side, as it looks at him)
 	var s := Iso.to_screen(m.world.x, m.world.y)
 	var f := Iso.to_screen(m.face.x, m.face.y).normalized()
-	var apart := Vector2(-f.y, f.x * 0.5) * 15.0
-	if apart.x > 0.0:
-		apart = -apart
-	if absf(apart.x) < 9.0:
-		apart.x = -9.0
+	var apart := Vector2(-14.0, -2.0 * f.x)
 	for i in 2:
 		var e = stare[i]
 		if is_instance_valid(e):
@@ -518,6 +521,7 @@ static func _under_it(at: Vector2, f: Vector2) -> Array:
 
 
 var _puff := 0.0
+var own_r := -1.0
 
 
 ## Its one eye smokes as it goes round him, down in the deep.
@@ -529,14 +533,21 @@ func _smoke(m, dt: float) -> void:
 		trail_.z_index = 1
 		m.mgr.stands.add_child(trail_)
 	_puff -= dt
-	if _puff <= 0.0:
-		_puff = 0.05
-		var f := Iso.to_screen(m.face.x, m.face.y)
-		var s := Iso.to_screen(m.world.x, m.world.y)
-		trail_.puff(s + f * 1.6 + Vector2(0, -94.0 - 2.0 * lift(m)), false)
+	# (where its eye is in the picture it shows now)
+	var ls: Array = m._lit_f.get("lights", [])
+	if _puff <= 0.0 and not ls.is_empty():
+		_puff = 0.045
+		trail_.puff(m.position + m._sprite.position + Vector2(float(ls[0]["dx"]), float(ls[0]["dy"])) * 2.0 * float(m.look) + Vector2(0, -3), false)
 
 
 # --- it walks ---
+
+## Which way round him it goes: the way that brings its face round to us, not its back.
+func _toward_us(m, hero) -> float:
+	var o: Vector2 = (hero.world - m.world).orthogonal()
+	var y := (o.x + o.y) / maxf(0.1, o.length())
+	return (1.0 if y > 0.0 else -1.0) if absf(y) > 0.35 else (1.0 if randf() < 0.5 else -1.0)
+
 
 func _prowl(m, dt: float, hero, d: Vector2) -> void:
 	var far := d.length()
@@ -699,7 +710,7 @@ func _under(m, dt: float, hero) -> void:
 	if pt >= lasts:
 		var d: Vector2 = hero.world - m.world
 		# (he has gone, or has cut all round him away: it goes off, and walks again)
-		if not hero.alive or d.length() > 4.2 + float(HIGH["off"]) * high() or fog_at(m.world) < BARE * 0.7 or not ok(m, m.world):
+		if not hero.alive or d.length() > 5.7 + float(HIGH["off"]) * high() or fog_at(m.world) < BARE * 0.7 or not ok(m, m.world):
 			_up(m)
 			return
 		m.face = d.normalized()
@@ -759,6 +770,10 @@ func _snap(m, was: float, dt: float, hero) -> void:
 	# (what it comes up through: torn open round it, thrown up behind)
 	var k := clampf(pt / 0.12, 0.0, 1.0) * (1.0 - clampf((pt - 0.45) / 0.3, 0.0, 1.0))
 	ground.part(m.world + m.face * 0.9, 1.0, 0.8 * k)
+	# (open along all its length, as far as its jaws)
+	var open := smoothstep(0.0, 0.1, pt) * (1.0 - smoothstep(0.55, 0.75, pt))
+	ground.part(m.world + m.face * 1.7, 1.9, open)
+	ground.part(m.world + m.face * 3.2, 1.7, open)
 	ground.hump(m.world - m.face * 0.9, 1.1, 0.8, 30.0 * k * (1.0 - k), m.face)
 	if pt < float(SNAP["shut"]):
 		var j := _jaws(m.world, m.face)
@@ -897,7 +912,7 @@ func _ring(m, was: float, dt: float, hero) -> void:
 			var s := Iso.to_screen(q["at"].x, q["at"].y)
 			var south: float = ((q["at"] - mid) as Vector2).normalized().dot(Vector2(1, 1).normalized())
 			e.position = s.round() + Vector2(0, 4)
-			e.up = lerpf(54.0, 22.0, smoothstep(-0.2, 0.7, south))
+			e.up = lerpf(64.0, 24.0, smoothstep(-0.2, 0.7, south))
 			e.right = s.x < Iso.to_screen(mid.x, mid.y).x
 			e.wolf = i == it_is
 			m.mgr.stands.add_child(e)
@@ -1209,6 +1224,10 @@ func _grab(m, hero) -> bool:
 			fog += fog_at(m.world + w * L) * 0.5
 		var sc := Iso.to_screen(w.x, w.y).normalized()
 		var v := absf(sc.x) * 3.0 + minf(L, 6.5) * 0.8 + fog * 0.15 - (2.0 if L < 3.5 else 0.0) + w.dot(-m.face) * 1.6
+		# (and where the trees stand thick: the dark it drags him to)
+		if ground.place != null and ground.place.has_method("region_at"):
+			for q in [0.8, 1.8]:
+				v += 1.6 * float(ground.place.region_at(m.world + w * (L + q)).r)
 		if v > best:
 			best = v
 			drag = w
