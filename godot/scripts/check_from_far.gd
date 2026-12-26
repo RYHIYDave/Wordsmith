@@ -146,6 +146,8 @@ func _say(cls: String, n: int, r: Dictionary) -> void:
 				k = k.get_slice(cut, 0)
 			told[k] = int(told.get(k, 0)) + 1
 		print("FROMFAR   told %s" % told)
+		if D.get("took") != null:
+			print("FROMFAR   his harm went to %s" % [D.took])
 
 
 func _them() -> Array:

@@ -93,8 +93,11 @@ func life_floor(_m) -> float:
 
 
 ## Its soft side: thrown on its back, stuck fast, dizzy in its crater, every blow counts for more (duet.gd OPEN).
-func weighs(m, dmg: float, _skill: int, _over_time: bool) -> float:
-	return dmg * duet.open_k(m) if duet != null else dmg
+func weighs(m, dmg: float, _skill: int, over_time: bool) -> float:
+	if duet == null:
+		return dmg
+	duet.weighed(m, dmg, over_time)
+	return dmg * duet.open_k(m)
 
 
 func died(m) -> void:
@@ -146,6 +149,11 @@ func read_act():
 
 func told_now() -> Array:
 	return duet.born_now(kind_) if duet != null else []
+
+
+## (stuck, on his back, dizzy: a hand that shoots stands and shoots now: check_from_far.gd)
+func stands_open() -> bool:
+	return duet != null and duet.open_k(duet.sa if kind_ == "scraper" else duet.ql) > 1.0
 
 
 func asks_swipe(_hero, react: float) -> bool:

@@ -16,7 +16,7 @@ const WHO := {
 
 ## (where the common row does not fit one fight, its own number for that hero)
 const HIS_OWN := {"headsman": {"warrior": 0.92, "mage": 0.95, "warlock": 1.1, "ranger": 0.75, "tinkerer": 0.52, "brawler": 0.85, "gladiator": 1.05}, "censor": {"assassin": 0.45, "gladiator": 0.36}, "unfinished": {"warrior": 0.93, "brawler": 1.2, "mage": 0.98, "warlock": 0.98, "ranger": 0.58, "tinkerer": 0.54}, "eye": {"warrior": 1.6, "mage": 1.33, "warlock": 0.53, "ranger": 0.95, "tinkerer": 0.45, "brawler": 0.8}, "princess": {"tinkerer": 0.36},
-	"cantor": {"warrior": 1.15}}
+	"cantor": {"warrior": 1.15}, "pair": {"ranger": 0.6, "mage": 0.98, "brawler": 0.88}}
 
 
 ## HOW LONG THEY LAST: one number of life a fight (anew.gd FIGHTS' names), laid on with the row above, over the life its maker gave it; and where a fight made for
@@ -27,7 +27,7 @@ static var LIFE_FOR_LENGTH := true
 const FIGHT := {
 	"warden": [0.95, 1.0], "headsman": [1.05, 1.0], "turnkey": [11.0, 1.0], "chained": [0.68, 1.0], "stoker": [1.7, 1.0], "amalgam": [1.7, 1.0],
 	"fleshmancer": [0.67, 1.0], "queen": [3.1, 0.6], "cantor": [0.54, 1.0], "stag": [2.3, 0.6], "wolf": [4.5, 1.0], "chieftain": [1.5, 1.0],
-	"eye": [0.92, 1.0], "crier": [0.78, 1.0], "pair": [2.7, 1.0], "physician": [0.78, 1.0], "censor": [0.88, 1.0], "princess": [0.58, 1.0],
+	"eye": [0.92, 1.0], "crier": [0.78, 1.0], "pair": [1.35, 1.0], "physician": [0.78, 1.0], "censor": [0.88, 1.0], "princess": [0.58, 1.0],
 	"prince": [0.8, 0.8], "gqueen": [0.71, 1.0], "king": [1.4, 1.0], "moth": [0.72, 1.0], "wordsmith": [1.36, 1.0],
 }
 static var _tried = null
