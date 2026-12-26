@@ -420,15 +420,15 @@ func _in_reach(p: Vector2) -> Vector2:
 	return mid + (p - mid).limit_length(8.8)
 
 
-## The nearest place to `p` where one of them can come down: in the yard, or not far out of it, and clear.
+## The nearest place to `p` where he can come down: on the paving, where nothing stands about, and clear (who has gone further out is still under him, or as good as out of the yard).
 func _room_for(p: Vector2) -> Vector2:
-	var q: Vector2 = mid + (p - mid).limit_length(8.4)
+	var q: Vector2 = mid + (p - mid).limit_length(6.9)
 	if mgr.clear(q.x, q.y, 0.45):
 		return q
 	for r in [0.25, 0.5, 0.8, 1.1, 1.5, 2.0]:
 		for i in 12:
 			var o := q + Vector2.from_angle(TAU * i / 12.0) * float(r)
-			if o.distance_to(mid) < 8.6 and mgr.clear(o.x, o.y, 0.45):
+			if o.distance_to(mid) < 7.4 and mgr.clear(o.x, o.y, 0.45):
 				return o
 	return q
 
@@ -505,10 +505,19 @@ func _turn(m, want: Vector2, dt: float, rate := 9.0) -> void:
 func _keeps_out(dt: float) -> void:
 	if not hero.alive or hero.scene_on or not _him.is_empty() or hero._act == "lunge" or hero.fling_lift > 0.0 or hero.roll != null and hero.roll.active():
 		return
-	for m in [sa, ql]:
-		var by := _out_of(m, hero.world)
+	for by in [_out_of(sa, hero.world), _out_of(ql, hero.world), _off_the_dead(hero.world)]:
 		if by != Vector2.ZERO:
 			hero.world = mgr.map.slide(hero.world, 0.3, by.limit_length(4.6 * dt))
+
+
+## (nor through the lobster as he lies there: he is as long as a cart, dead too)
+func _off_the_dead(p: Vector2) -> Vector2:
+	if not alone or not up(ql) or sa == null or not is_instance_valid(sa) or clock - _left_at < 0.5:
+		return Vector2.ZERO
+	var on := Geometry2D.get_closest_point_to_segment(p, _lies - _lay * 2.6, _lies + _lay * 2.2)
+	var out := p - on
+	var n: Vector2 = out.normalized() if out.length() > 0.02 else left(_lay) * (1.0 if left(_lay).x + left(_lay).y >= 0.0 else -1.0)
+	return n * maxf(0.0, 0.85 + 0.35 * maxf(0.0, -(n.x + n.y) * 0.7071) - out.length())
 
 
 ## How far, and which way, one at `p` must go to stand no longer in `m`.
