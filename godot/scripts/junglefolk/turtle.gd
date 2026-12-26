@@ -37,6 +37,11 @@ func spawned(m) -> void:
 	a1 = {"how": "lies", "t": 0.0, "home": m.world, "turn": 0.0, "v": Vector2.ZERO, "hit": {}, "lane": false}
 
 
+## (monster.gd _show: one as large as she is does not go white from her feet to the tree on her)
+func flash_k(_m) -> float:
+	return 0.2
+
+
 ## (asleep she is a stone: nothing over her, nobody's foe till he is near)
 func still(m) -> bool:
 	return str(a1.get("how", "")) == "lies" and not m.dead

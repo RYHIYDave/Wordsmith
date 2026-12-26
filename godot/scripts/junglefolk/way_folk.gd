@@ -24,14 +24,15 @@ const SEATS := [
 	[Vector2(-920, 1710), 120.0, 1], [Vector2(-1072, 1665), 56.0, 1], [Vector2(-837, 1765), 66.0, 8], [Vector2(-567, 1878), 120.0, 1], [Vector2(-482, 1950), 66.0, 5],
 ]
 ## THE CROWDS: where he comes upon it; who, and who else among them (every third); how many at once, at the first levels and at the last; how many times that come in all; its shape (horde.gd); out of
-## what; the ways in, if it has its own: [where it steps out, which way it comes from].
+## what; the ways in, if it has its own: [where it steps out, which way it comes from]. `near`: this near to it he is on its ground, and it comes, whoever is after him yet: nobody runs through the
+## high grass and meets no fin.
 const CROWDS := [
-	{"at": Vector2(60.0, 133.4), "kind": "crawler", "most": [18, 28], "whole": 2.4, "shape": "stream", "how": "wood"},
-	{"at": Vector2(84.2, 134.2), "kind": "jungle_finback", "most": [24, 40], "whole": 2.8, "shape": "ring", "how": "grass"},
-	{"at": Vector2(78.4, 105.4), "kind": "crawler", "most": [20, 34], "whole": 2.6, "shape": "waves", "how": "wood", "gates": [[Vector2(68.6, 102.4), Vector2(-1, 0)], [Vector2(70.2, 97.4), Vector2(-0.7, -0.7)], [Vector2(87.6, 107.6), Vector2(1, 0.3)]]},
-	{"at": Vector2(52.6, 100.0), "kind": "crawler", "also": "jungle_finback", "most": [20, 34], "whole": 2.6, "shape": "waves", "how": "wood", "gates": [[Vector2(42.4, 102.6), Vector2(-1, 0.2)], [Vector2(61.0, 101.4), Vector2(1, 0)], [Vector2(47.4, 97.0), Vector2(0, -1)]]},
-	{"at": Vector2(49.4, 85.2), "kind": "jungle_finback", "most": [20, 32], "whole": 2.2, "shape": "stream", "how": "wood", "gates": [[Vector2(39.6, 86.2), Vector2(-1, 0)], [Vector2(60.2, 86.0), Vector2(1, 0)]]},
-	{"at": Vector2(48.6, 75.2), "kind": "crawler", "also": "jungle_finback", "most": [28, 40], "whole": 3.0, "shape": "ring", "how": "wood", "gates": [[Vector2(39.6, 74.4), Vector2(-1, 0)], [Vector2(56.6, 74.0), Vector2(1, 0)], [Vector2(47.0, 81.0), Vector2(0, 1)], [Vector2(46.2, 68.4), Vector2(0, -1)]]},
+	{"at": Vector2(60.0, 133.4), "near": 5.5, "kind": "crawler", "most": [18, 28], "whole": 2.4, "shape": "stream", "how": "wood"},
+	{"at": Vector2(84.2, 134.2), "near": 8.6, "kind": "jungle_finback", "most": [24, 40], "whole": 2.8, "shape": "ring", "how": "grass"},
+	{"at": Vector2(78.4, 105.4), "near": 5.0, "kind": "crawler", "most": [20, 34], "whole": 2.6, "shape": "waves", "how": "wood", "gates": [[Vector2(68.6, 102.4), Vector2(-1, 0)], [Vector2(70.2, 97.4), Vector2(-0.7, -0.7)], [Vector2(87.6, 107.6), Vector2(1, 0.3)]]},
+	{"at": Vector2(52.6, 100.0), "near": 6.4, "kind": "crawler", "also": "jungle_finback", "most": [20, 34], "whole": 2.6, "shape": "waves", "how": "wood", "gates": [[Vector2(42.4, 102.6), Vector2(-1, 0.2)], [Vector2(61.0, 101.4), Vector2(1, 0)], [Vector2(47.4, 97.0), Vector2(0, -1)]]},
+	{"at": Vector2(49.4, 85.2), "near": 5.6, "kind": "jungle_finback", "most": [20, 32], "whole": 2.2, "shape": "stream", "how": "wood", "gates": [[Vector2(39.6, 86.2), Vector2(-1, 0)], [Vector2(60.2, 86.0), Vector2(1, 0)]]},
+	{"at": Vector2(48.6, 75.2), "near": 5.6, "kind": "crawler", "also": "jungle_finback", "most": [28, 40], "whole": 3.0, "shape": "ring", "how": "wood", "gates": [[Vector2(39.6, 74.4), Vector2(-1, 0)], [Vector2(56.6, 74.0), Vector2(1, 0)], [Vector2(47.0, 81.0), Vector2(0, 1)], [Vector2(46.2, 68.4), Vector2(0, -1)]]},
 ]
 ## (a crowd's own measure of a kind that is larger elsewhere: the centipede is a small thing here)
 const SMALL := {"crawler": 0.62}

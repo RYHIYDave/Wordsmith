@@ -517,7 +517,11 @@ func tick(dt: float) -> void:
 		return
 	for c in crowds:
 		if c["state"] == "wait" and not _over:
-			if beat == 1 and hero.alive and clock > _quiet - QUIET + 2.5 and not _busy() and not _named(hero):
+			# (one whose ground this is, `near`: he has set foot on it, and it is its turn, whoever is after him yet: those run)
+			if beat == 1 and c.has("near") and hero.alive and hero.world.distance_to(c["at"]) < float(c["near"]) and (_busy() or clock > _quiet - QUIET + 2.5) and not _named(hero):
+				_gives_way(hero)
+				_begin(c, hero)
+			elif beat == 1 and hero.alive and clock > _quiet - QUIET + 2.5 and not _busy() and not _named(hero):
 				var d: float = hero.world.distance_to(c["at"])
 				if d < 20.0:
 					_figure(c["kind"])
@@ -1460,6 +1464,18 @@ func _last_of(c: Dictionary, hero) -> void:
 		for m in stand:
 			if dice.randf() < 0.65 and m.state == "chase":
 				m.runs = 4.0
+
+
+## Whoever is on him leaves him to the next: no more of them come, and those who are there run.
+func _gives_way(hero) -> void:
+	for c in crowds:
+		if c["state"] == "on":
+			c["births"] = []
+			for m in mgr.list:
+				if is_instance_valid(m) and m.rabble and not m.dead and is_same(m.crowd, c):
+					m.wake_up()
+					m.runs = maxf(m.runs, 4.0)
+			_end(c, hero)
 
 
 func _end(c: Dictionary, hero) -> void:
