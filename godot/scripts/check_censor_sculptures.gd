@@ -12,6 +12,7 @@ extends "res://scripts/check_censor_anew.gd"
 const Busts := preload("res://scripts/act2/censor_busts.gd")
 const Bodies := preload("res://scripts/act2/censor_bodies.gd")
 const Light := preload("res://scripts/act2/censor_light.gd")
+const Sculp := preload("res://scripts/act2/censor_sculptures.gd")
 
 
 func run(main, hero, d: String) -> void:
@@ -314,6 +315,7 @@ func _counts() -> void:
 			gap = maxf(gap, float(q[0]) - was)
 			was = float(q[0])
 		print("CENSCULP HIS GREAT BLOWS %s" % JSON.stringify(H.blows_))
+	print("CENSCULP ACTS " + ", ".join(boss.h2.log_.map(func(q): return "%s %s-%s" % [str(q[1]).trim_prefix("cens:"), q[0], q[5] if q.size() > 5 else "?"])))
 	print("CENSCULP COUNTS: plain strokes %d, great moves %d (%s), words taken %d, blind %d, painted shut %d; busts broken %s; bodies %s; longest between two great blows %.1f s" % [plain, great, U, int(U.get("cens_take", 0)), int(U.get("cens_blind", 0)), int(U.get("cens_paint", 0)), Busts.broken, Bodies.counted, gap])
 
 
@@ -424,6 +426,27 @@ func _rules() -> void:
 
 # --- THE FIGHT AS IT IS, AND FOR THE FILMS (`--barefilm=1`): his true life, the hero's own blows, nothing staged; it ends when one of them is down ---
 
+## (THE SAME FIGHT DRAWN AND NOT DRAWN: a film's pictures are kept as each is drawn, beside the run; awaited in it, as check_censor_anew.gd does, everything the hero did came a frame later than in a run that is not
+## drawn, and a seed chosen there was another fight in the film)
+## (and thrown anew every frame of the fight, out of `--seed` and its number: which of the hero's and the boss's cries is heard hangs on the machine's own clock, monsters.gd voice, and each takes from the same dice)
+var _dice := -1
+var _clock0 := 0.0
+var _at_was := Vector2.INF
+var _idled := 0.0
+var _stood_still := 0.0
+func _frame() -> void:
+	await M.get_tree().process_frame
+	if _dice >= 0:
+		_dice += 1
+		seed(hash("%s %d" % [M._arg("seed"), _dice]))
+
+
+func _keep() -> void:
+	_shot += 1
+	if _shot >= 0:
+		M.get_viewport().get_texture().get_image().save_jpg("%s/f_%05d.jpg" % [M._arg("frames"), _shot], 0.95)
+
+
 func _fight() -> void:
 	var bare: bool = M._arg("barefilm") == "1"
 	if bare:
@@ -454,10 +477,17 @@ func _fight() -> void:
 		var d0: float = h.loadout.r(0)["dmg_mult"]
 		h.loadout.put(0, "front", M._arg("strength"))
 		var k: float = float(h.loadout.r(0)["dmg_mult"]) / maxf(0.01, d0)
+		# (`--harder=1.2`: and so much more, for the whirl the measured hands spin all the time and he does not: so he brings him down in about their time)
+		if M._arg("harder") != "":
+			k *= float(M._arg("harder"))
 		h.loadout.take(0, "front", 0)
 		h.stats["dmg_pct"] = (100.0 + h.stats["dmg_pct"]) * k - 100.0
 		print("CENSFIGHT he strikes %.2f as hard, as with the word %s; in his hand: %s" % [k, M._arg("strength"), h.loadout.fronts(0)])
 	print("CENSFIGHT WALKS IN %d" % Engine.get_process_frames())
+	if M._arg("frames") != "":
+		# (the first of them the picture after this one)
+		_shot = -2
+		RenderingServer.frame_post_draw.connect(_keep)
 	var w := 0.0
 	while w < 24.0 and (boss.waits or boss.cine != null):
 		h.unhurt = true
@@ -471,6 +501,11 @@ func _fight() -> void:
 	M.loot.potions = int(M._arg("flasks")) if M._arg("flasks") != "" else M.loot.POTIONS
 	h.unhurt = false
 	M._monsters.used = {}
+	# (his sheets come in as fast as the machine reads them, so the scene before is some frames longer or shorter each time: from here on the dice are the seed's own, and the fight is the same one every time)
+	_dice = 0
+	_clock0 = boss.h2.clock
+	if h.fx != null:
+		h.fx.film_step = 1.0 / 30.0
 	var secs := float(M._arg("secs")) if M._arg("secs") != "" else 130.0
 	print("CENSFIGHT FROM %d: his life %d, the hero's %d and %d" % [Engine.get_process_frames(), boss.life, h.life, h.max_barrier])
 	var t := 0.0
@@ -485,6 +520,9 @@ func _fight() -> void:
 	while t < secs and is_instance_valid(boss) and not boss.dead:
 		await _frame()
 		t += M.get_process_delta_time()
+		if M._arg("trail") == "1":
+			# (to find where two runs of one seed part: tools/censor_film.sh)
+			print("TRAIL %d %s %s %s %.3f %.2f %.3f %d %s" % [_dice, h.world, boss.world, boss.h2.acts()[boss.h2.act["i"]]["id"] if boss.h2.act != null else "-", boss.h2.rest, h.life + h.barrier, boss.h2.clock - _clock0, boss.life, h.face])
 		if boss.h2.hid:
 			away += M.get_process_delta_time()
 		elif boss.h2.act != null and str(boss.h2.acts()[boss.h2.act["i"]]["id"]) == "cens:blind":
@@ -507,16 +545,26 @@ func _fight() -> void:
 		_why = 0
 		_playing(M._arg("far") == "1")
 		if M._arg("talk") == "1" and int(t * 30.0) % 6 == 0:
-			print("WHY %.1f %d at %s he at %s his %d; act %s d %.1f hot %s atk %s dir %s root %.1f hid %s state %s" % [t, _why, h.world.snapped(Vector2(0.1, 0.1)), boss.world.snapped(Vector2(0.1, 0.1)), boss.life, boss.h2.acts()[boss.h2.act["i"]]["id"] if boss.h2.act != null else "-", h.world.distance_to(boss.world), _hot(h.world, 0.4), h.auto_attack, h.auto_dir.snapped(Vector2(0.1, 0.1)), h.root_t, boss.h2.hid, boss.state])
+			print("WHY %.1f %d at %s he at %s (%s, breath %.1f) his %d; act %s d %.1f hot %s atk %s dir %s root %.1f hid %s state %s" % [t, _why, h.world.snapped(Vector2(0.1, 0.1)), boss.world.snapped(Vector2(0.1, 0.1)), boss.h2.mode, boss.h2._breath, boss.life, boss.h2.acts()[boss.h2.act["i"]]["id"] if boss.h2.act != null else "-", h.world.distance_to(boss.world), _hot(h.world, 0.4), h.auto_attack, h.auto_dir.snapped(Vector2(0.1, 0.1)), h.root_t, boss.h2.hid, boss.state])
 		_seen(t)
+		# (and he does not stand there: longer than a second and a half in one place without a blow)
+		if h.world.distance_to(_at_was) > 0.3 or h.auto_attack or h.root_t > 0.0:
+			_at_was = h.world
+			_idled = 0.0
+		else:
+			_idled += M.get_process_delta_time()
+			if _idled > 1.5:
+				_stood_still += M.get_process_delta_time()
+				if _idled < 1.5 + 0.04:
+					print("CENSFIGHT   %.1f s: he stands there at %s, why %d, %s" % [t, h.world.snapped(Vector2(0.1, 0.1)), _why, str(boss.h2.acts()[boss.h2.act["i"]]["id"]) if boss.h2.act != null else "-"])
 	h.auto_dir = Vector2.ZERO
 	h.auto_attack = false
 	h.auto_whirl = false
 	print("CENSFIGHT BOTH IN THE PICTURE: %.1f s of %.1f not (hero or he cut or out)" % [_unseen, t])
-	print("CENSFIGHT REACHED %s" % JSON.stringify(boss.h2.hits))
+	print("CENSFIGHT REACHED %s; the hero stood about %.1f s" % [JSON.stringify(boss.h2.hits), _stood_still])
 	print("CENSFIGHT HE IS SEEN, whole and on his feet, %.0f of 100 of it; gone %.1f s, blind %.1f s" % [100.0 * (t - away) / t, away, opened])
 	print("CENSSOUNDS " + JSON.stringify(boss.h2.get("heard") if boss.h2 != null else []))
-	print("CENSFIGHT %.1f s: %s; his life %d%% left, the hero's %d%%; struck %d times, the worst blow %d%%; flasks %d; he %.1f tiles off the middle" % [t, "HE IS DEAD" if boss.dead else "time", roundi(100.0 * maxf(0.0, boss.life) / boss.max_life), roundi(100.0 * h.life / h.max_life), blows, roundi(100.0 * worst), flasks, boss.world.distance_to(MID)])
+	print("CENSFIGHT %.1f s: %s; his life %d%% left, the hero's %d%%; struck %d times, the worst blow %d%%; flasks %d; he %.1f tiles off the middle, at %s, his last %s" % [t, "HE IS DEAD" if boss.dead else "time", roundi(100.0 * maxf(0.0, boss.life) / boss.max_life), roundi(100.0 * h.life / h.max_life), blows, roundi(100.0 * worst), flasks, boss.world.distance_to(MID), boss.world.snapped(Vector2(0.1, 0.1)), boss.h2.log_.slice(-3).map(func(q): return "%s %s" % [q[1], q[0]])])
 	var u := 0.0
 	var fell: Vector2 = boss.world
 	while u < (8.0 if bare else 4.0):
@@ -529,6 +577,8 @@ func _fight() -> void:
 			h._turn((boss.world - h.world).normalized())
 		await _frame()
 		u += M.get_process_delta_time()
+	if RenderingServer.frame_post_draw.is_connected(_keep):
+		RenderingServer.frame_post_draw.disconnect(_keep)
 	await _snap("end")
 	if ears != null:
 		ears.write(M._arg("soundlog"))
@@ -546,7 +596,7 @@ func _go(way: Vector2) -> void:
 ## HE IS NO MACHINE: of what is told he minds most, not all (from far more of it; with little life left everything).
 func _minds(q: Dictionary) -> bool:
 	if not q.has("mind"):
-		q["mind"] = randf() < (0.6 if M._arg("far") == "1" else 0.5)
+		q["mind"] = randf() < (0.6 if M._arg("far") == "1" else 0.66)
 	return q["mind"] or h.life < h.max_life * 0.45
 
 
@@ -626,7 +676,7 @@ func _rolls(gap: float) -> bool:
 		var half: float = 0.6 if a1 == "sculp:lane" else float(q["w"]) + 0.22
 		if u < -0.5 or u > float(q["a"]) + 0.3 or absf(v) > half:
 			continue
-		var left: float = -float(q["t"]) + (u / 9.6 if a1 == "sculp:lane" else (maxf(0.0, u - float(q.get("front", 0.0))) / 17.0 if a1 == "sculp:ride" else 0.0))
+		var left: float = -float(q["t"]) + (u / float(Sculp.ROLL["speed"]) if a1 == "sculp:lane" else (maxf(0.0, u - float(q.get("front", 0.0))) / float(Sculp.RIDE["fast"]) if a1 == "sculp:ride" else 0.0))
 		if left > 0.3 or left < 0.02:
 			continue
 		var best := Vector2.ZERO
@@ -683,7 +733,7 @@ func _face_near(p: Vector2) -> Vector2:
 		if not Light.whole(g):
 			continue
 		for b in Busts.live.standing(g + 1, Busts.WHOLE):
-			var c: float = p.distance_to(b["at"]) + (2.5 if (b["at"] as Vector2).distance_to(boss.world) < 2.0 else 0.0)
+			var c: float = p.distance_to(b["at"]) + (2.5 if (b["at"] as Vector2).distance_to(boss.world) < 2.0 else 0.0) + 0.6 * maxf(0.0, (b["at"] as Vector2).distance_to(MID) - 6.0)
 			if c < cost:
 				cost = c
 				best = b["at"]
@@ -709,7 +759,7 @@ func _playing(far: bool) -> void:
 	var id: String = str(boss.h2.acts()[A["i"]]["id"]) if A != null else ""
 	var at: float = A["t"] if A != null else 0.0
 	var waves: Array = M._monsters.perils.list.filter(func(q): return q.get("a1") in ["cens:hush", "cens:flood"] and int(q["done"]) == 0).map(func(q): return q["a1"])
-	if _rolls(1.4 if far else 2.4):
+	if _rolls(1.4 if far else 2.0):
 		_why = 1
 		return
 	# (one of them has him, or is at him: struck on the head)

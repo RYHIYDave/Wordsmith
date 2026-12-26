@@ -24,6 +24,9 @@ var _hits = {}
 var _acts_log: Array = []
 var _great_log: Array = []
 var _stuck := 0
+var _stood_at := Vector2.INF
+var _stood_t := 0.0
+var _stood_all := 0.0
 func _watch() -> void:
 	if _boss != null and is_instance_valid(_boss) and _boss.h2 != null and _boss.h2.get("hits") != null:
 		_hits = _boss.h2.hits
@@ -33,6 +36,16 @@ func _watch() -> void:
 			if int(_boss.h2.stuck_) > _stuck:
 				_stuck = _boss.h2.stuck_
 				print("RKSTUCK he hung in a move: %s at %s" % [_acts_log[-1], _boss.world])
+			# (and between two moves, far from the hero, he goes; he does not stand about)
+			if _boss.h2.act == null and not _boss.h2.hid and not _boss.dead and _boss.state == "chase" and _boss.world.distance_to(h.world) > 3.4:
+				if _boss.world.distance_to(_stood_at) > 0.35:
+					_stood_at = _boss.world
+					_stood_t = 0.0
+				_stood_t += M.get_process_delta_time()
+				if _stood_t > 0.7:
+					_stood_all += M.get_process_delta_time()
+			else:
+				_stood_t = 0.0
 	if _boss == null or not is_instance_valid(_boss) or _boss.dead:
 		_last = null
 		_since = -1.0
@@ -55,6 +68,8 @@ func _watch() -> void:
 # --- THE CENSOR PAINTED ANEW (act2/censor_fight.gd): what the middling hand sees of his marks, and what he has worked out ---
 
 const CensBusts := preload("res://scripts/act2/censor_busts.gd")
+const CensSculp := preload("res://scripts/act2/censor_sculptures.gd")
+const CensBodies := preload("res://scripts/act2/censor_bodies.gd")
 const CensLight := preload("res://scripts/act2/censor_light.gd")
 const CensMarks := preload("res://scripts/act2/censor_fight_marks.gd")
 
@@ -75,9 +90,11 @@ func _sculp_danger(boss, p: Dictionary, t: float, dangers: Array, warned: Array)
 			if A != null and A.has("roll") and A["roll"].has("lanes") and not A["roll"]["lanes"].is_empty() and is_same(A["roll"]["lanes"][0], p):
 				# (and his brush, round before him, for who stands near)
 				_born(boss, {"shape": "sector", "at": boss.world, "face": A["roll"]["f"], "hand": 1, "r": 3.3 + PAD, "b0": -1.75, "b1": 1.75, "len": warn, "until": t + warn + 0.1, "label": "sweep"}, t, dangers, warned)
-			_born(boss, {"shape": "lane", "at": o, "face": f, "hand": 1, "f0": -0.3, "f1": float(p["a"]) + 0.4, "l0": -0.62 - PAD, "l1": 0.62 + PAD, "len": warn + u / 9.6, "until": t + warn + 1.5, "label": "head"}, t, dangers, warned)
+				# (that he saw as the brush went back)
+				dangers[-1]["born"] = t - float(A["s"])
+			_born(boss, {"shape": "lane", "at": o, "face": f, "hand": 1, "f0": -0.3, "f1": float(p["a"]) + 0.4, "l0": -0.62 - PAD, "l1": 0.62 + PAD, "len": warn + u / float(CensSculp.ROLL["speed"]), "until": t + warn + 1.5, "label": "head"}, t, dangers, warned)
 		"sculp:ride":
-			_born(boss, {"shape": "lane", "at": o, "face": f, "hand": 1, "f0": -0.6 - PAD, "f1": float(p["a"]) + 0.5, "l0": -float(p["w"]) - 0.25 - PAD, "l1": float(p["w"]) + 0.25 + PAD, "len": warn + u / 17.0, "until": t + warn + float(p["a"]) / 17.0 + 0.2, "label": "ride"}, t, dangers, warned)
+			_born(boss, {"shape": "lane", "at": o, "face": f, "hand": 1, "f0": -0.6 - PAD, "f1": float(p["a"]) + 0.5, "l0": -float(p["w"]) - 0.25 - PAD, "l1": float(p["w"]) + 0.25 + PAD, "len": warn + u / float(CensSculp.RIDE["fast"]), "until": t + warn + float(p["a"]) / float(CensSculp.RIDE["fast"]) + 0.2, "label": "ride"}, t, dangers, warned)
 
 
 ## (one of his ink bodies near enough to be struck)
@@ -256,6 +273,8 @@ func run(main, hero, d: String) -> void:
 							n_ += 1
 							over = float(q[5]) if q.size() > 5 else float(q[0])
 					print("RKIDLE %s %s: from the end of a great move to the beginning of the next %.1f s on the average, %.1f at most" % [cls, hand, all_ / maxf(1.0, n_), idle])
+					print("RKBODIES %s %s %s; he stood about, far from the hero, %.1f s" % [cls, hand, JSON.stringify(CensBodies.counted), _stood_all])
+					_stood_all = 0.0
 					_acts_log = []
 				print("RKDEADLY " + JSON.stringify({"used": used, "made": made, "hit": Tally.tally if kind == "cantor" else _hits, "cls": cls, "hand": hand, "n": n, "won": r["won"], "t": roundi(r["t"]), "falls": r["falls"], "flasks": r["flasks"], "whole": r["whole"],
 					"blows": r["blows"].map(func(b): return [str(b["mv"]).trim_prefix(kind + ":"), snappedf(float(b["share"]), 0.001), snappedf(float(b["top"]), 0.001)]), "warned": least, "stood": gaps,

@@ -135,8 +135,8 @@ var lanes: Array = []
 ## Where the heads struck the floor, ink on them: [at, f, r, no, t].
 var blots: Array = []
 var _rounder_was := Callable()
-## The hand he goes round a crook of them by, while map.rounder_held.
-var _hand := 1.0
+## (how the hero is led: `lead`)
+var _led := {"held": false, "hand": 1.0}
 var _cast: Array = []
 var _air: Node2D
 
@@ -326,6 +326,14 @@ func may(x: float, y: float, r: float) -> bool:
 
 ## WHO WALKS STRAIGHT AT ONE IS NOT HELD: a step it refuses is taken along its side, on the side he is on already (hero.gd _slide; map.rounder). Null: nothing of ours stands there.
 func rounds(w: Vector2, r: float, step: Vector2):
+	_led["held"] = map.rounder_held
+	var to = lead(w, r, step, _led, func(q: Vector2) -> bool: return map.fits(q.x, q.y, r))
+	map.rounder_held = _led["held"]
+	return _rounder_was.call(w, r, step) if to == null and _rounder_was.is_valid() else to
+
+
+## The same for anybody who goes: `L`, his own, {held: led out of a crook by one hand till he is out of it, hand}; `free`: whether he can be there. Null: nothing of ours stands before him, or no way.
+func lead(w: Vector2, r: float, step: Vector2, L: Dictionary, free: Callable):
 	var len := step.length()
 	var best = null
 	var near := INF
@@ -335,25 +343,25 @@ func rounds(w: Vector2, r: float, step: Vector2):
 			near = d - float(b["r"])
 			best = b
 	if best == null or len < 1e-6:
-		map.rounder_held = false
-		return _rounder_was.call(w, r, step) if _rounder_was.is_valid() else null
+		L["held"] = false
+		return null
 	var off: Vector2 = w - best["at"]
 	var t := off.orthogonal().normalized()
-	if map.rounder_held and step.dot(off) >= 0.0 and map.fits(w.x + step.x, w.y + step.y, r):
-		map.rounder_held = false
+	if L["held"] and step.dot(off) >= 0.0 and free.call(w + step):
+		L["held"] = false
 		return w + step
 	# (in the crook between two of them he turns about, and keeps to that hand till he is out of it)
-	var hand := _hand if map.rounder_held else (1.0 if t.dot(step) >= 0.0 else -1.0)
+	var hand: float = L["hand"] if L["held"] else (1.0 if t.dot(step) >= 0.0 else -1.0)
 	for tried in [[hand, 0.0], [hand, 0.35], [-hand, 0.0], [-hand, 0.35], [-hand, 0.7], [hand, 0.7], [-hand, 1.1], [hand, 1.1]]:
 		var way: Vector2 = t * tried[0]
 		way = way.rotated(tried[1] if way.rotated(0.1).dot(off) > way.dot(off) else -tried[1])
 		var to: Vector2 = w + way * len * 0.85
-		if map.fits(to.x, to.y, r):
+		if free.call(to):
 			if tried[0] != hand:
-				_hand = tried[0]
-				map.rounder_held = true
+				L["hand"] = tried[0]
+				L["held"] = true
 			return to
-	map.rounder_held = false
+	L["held"] = false
 	return null
 
 
@@ -495,7 +503,8 @@ func smash(b: Dictionary, way: Vector2, hard := 1.0, by := "stroke", quiet := fa
 		return false
 	way = way.normalized() if way.length() > 0.01 else Vector2.from_angle(randf() * TAU)
 	var at: Vector2 = b["at"]
-	b["hit"] = 1.0
+	# (a great one shines up a little where it is met; it was one white shape for a moment)
+	b["hit"] = 0.4 if b["great"] else 1.0
 	if b["great"]:
 		b["shake"] = 0.3
 		_splinters(at - way * 0.5, 0.5 + randf() * 0.6, -way, 5)

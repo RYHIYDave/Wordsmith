@@ -197,6 +197,8 @@ var freeze := 0.0
 var _since_hold := 1.0
 var _held := false
 var _held_tick := 0
+## (the checks that film: how long one of their pictures is; a hold lasts so many of them, however long the machine draws at one. 0, the game: the clock's own time)
+var film_step := 0.0
 
 var wild: Wild
 ## (big and wild, the Mage's: her crystal's crackle, the Wave, the Orb, the Warp: fx_wild_mage.gd)
@@ -435,7 +437,7 @@ func advance(dt: float, lights := true) -> void:
 	var real := dt
 	if _held:
 		var now := Time.get_ticks_usec()
-		real = minf(0.1, (now - _held_tick) / 1000000.0)
+		real = minf(0.1, (now - _held_tick) / 1000000.0) if film_step <= 0.0 else film_step
 		_held_tick = now
 	if freeze > 0.0:
 		freeze = maxf(0.0, freeze - real)
