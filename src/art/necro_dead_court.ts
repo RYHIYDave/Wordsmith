@@ -163,7 +163,7 @@ function skull(o: Court, S: Fr, J: Fr, H: Face): void {
 
 /** THE CAGE: five ribs a side, out of the backbone, round and down to the breastbone, the lowest short of it; the cold light low inside, on their inner sides. */
 const RIBS: readonly (readonly [z: number, half: number, deep: number, gap: number, drop: number])[] = [[13.0, 3.9, 2.7, 0.3, 1.2], [10.5, 5.5, 3.8, 0.28, 1.9], [7.4, 6.3, 4.4, 0.32, 2.3], [4.3, 6.0, 4.3, 0.66, 2.4], [1.6, 5.0, 3.6, 1.35, 1.7]];
-interface Cage { life: number; broken?: readonly [rib: number, side: number, from: number]; t?: number }
+interface Cage { life: number; far?: number; broken?: readonly [rib: number, side: number, from: number]; t?: number }
 function cage(o: Figure, Cf: Fr, Pf: Fr, H: Cage): void {
   const F = f3(Cf), K = (a: number, b: number, c: number): V3 => at(Cf, [a, b, c]);
   // THE BACKBONE: each joint a drum with its spur behind; a sound curve from the hips up to the neck
@@ -205,7 +205,7 @@ function cage(o: Figure, Cf: Fr, Pf: Fr, H: Cage): void {
   // THE COLD LIGHT, low in the cage: a small flame standing on nothing; what faces it takes its colour
   if (H.life > 0.05) {
     const g = H.life, t = (H.t ?? 0) * TAU, c = K(0.9, 0, 3.7);
-    o.fires.push({ p: K(0.8, 0, 4.6), r: 11.5, k: 0.92 * g });
+    o.fires.push({ p: K(0.8, 0, 4.6), r: H.far ?? 11.5, k: 0.92 * g });
     for (const [dx, dy, tall, r, hot] of [[-0.5, 0.9, 3.6, 1.15, 2], [-0.4, -1.0, 3.0, 1.05, 2], [0.5, 0, 5.2, 1.35, 4]] as const) {
       const f = o.piece(C.Light, 'fire', { glow: true, noShade: true, paint: (u, a) => { const k = u / tall, e = noise(u * 0.7 - t + dy * 3, a * 4, 71); return { tone: Math.round(clamp(hot + (0.42 - k) * 3 + (e - 0.5) * 1.2, 1, 6)) }; } });
       const pts = Array.from({ length: 5 }, (_, i) => { const k = i / 4; return add(c, plus([0, 0, 0], F, dx, dy * (1 - 0.6 * k) + Math.sin(t + k * 3 + dy) * 0.4 * k, -1.4 + k * tall)); });
@@ -305,10 +305,11 @@ function arm(o: Figure, F: Places, side: 'L' | 'R', seed: number, grip?: Grip, c
 
 // --- WHAT THEY WEAR ----------------------------------------------------------------------------------------------------------------------------------
 /** ONE GREAT SCALE of the dragon, as it lay on its back: a broad hard leaf, a keel down it, the rings it grew by, its rim worn pale; `on(u, v, out)`: where a place of it lies (u: across, -1 to 1; v: down). */
-function scute(o: Figure, group: string, on: (u: number, v: number, out: number) => V3, dk: number, keel = 1.5, point = 0.42): void {
+function scute(o: Figure, group: string, on: (u: number, v: number, out: number) => V3, dk: number, keel = 1.5, point = 0.42, m: number = C.Scale): void {
   const U = [-1, -0.82, -0.55, -0.28, -0.08, 0.08, 0.28, 0.55, 0.82, 1], V = [0, 0.2, 0.4, 0.58, 0.74, 0.88, 1], end = (u: number): number => 1 - point * Math.abs(u) ** 1.35;
-  const s = o.piece(C.Scale, group, { dk, paint: (u, v) => {
+  const s = o.piece(m, group, { dk, paint: (u, v) => {
     const A = Math.abs(u), q = v / end(u);
+    if (m === C.Silver) return q > 0.84 || A > 0.94 ? { dk: 0.2 } : q > 0.7 ? { dk: -0.22 } : { dk: (v < 0.16 ? -0.1 : 0) + tarnish(u * 2, v * 2, point * 40) };
     if (q > 0.86 || A > 0.93) return { dk: 0.24 };
     if (Math.abs(q - 0.72) < 0.075 && A > 0.12) return { dk: -0.14 };
     if (Math.abs(q - 0.44) < 0.07 && A > 0.14) return { dk: -0.1 };
@@ -423,6 +424,222 @@ function ribSword(o: Figure, h: V3, p: V3, e: V3): void {
   o.lump(kn2, add(add(h, mul(p, -4.3)), mul(e, -1.0)), [e, p, t], [1.1, 1.1, 1.05], { nu: 12, nv: 8 });
 }
 
+/** A STRIP of torn cloth, from `top` down: `w` across, `long`; hangs, blows with the wind, its end torn to a point or two; black without, wine within. */
+function strip(o: Figure, group: string, top: V3, across: V3, out: V3, w: number, long: number, seed: number, wind: V3, on?: (p: V3) => V3, m: number = C.Cloth, inside: number = C.Wine): void {
+  const R = 9, U = [-1, -0.5, 0, 0.5, 1], rows: V3[][] = [];
+  for (let i = 0; i <= R; i++) {
+    const k = i / R, sway = Math.sin(k * 3.4 + seed * 1.7) * 1.1 * k, wide = w * (0.8 + 0.28 * Math.sin(k * 2.4 + seed)) * (1 - 0.28 * k * k);
+    rows.push(U.map((u) => { const p = add(add(add(top, mul(across, u * wide + sway)), mul(out, 0.5 + 1.9 * k * (1 + 0.5 * hash(seed, 1)) + 0.7 * (1 - u * u) + 0.5 * Math.sin(k * 5 + u * 1.5 + seed))), add([0, 0, -k * long], mul(wind, k * k * long * 0.5))), q = on ? on(p) : p; return [q[0], q[1], Math.max(0.6, q[2])] as V3; }));
+  }
+  const end = (u: number): number => 1 - 0.34 * Math.abs(Math.sin(u * 2.6 + seed * 2.1)) - 0.1 * hash(seed, Math.floor(u * 2 + 5));
+  const s = o.piece(m, group, { inside, insideDk: 0.06, paint: (u, k) => (k > end(u) ? { gone: true } : k > end(u) - 0.13 && m === C.Cloth ? { m: C.Wine, dk: 0.06 } : { dk: (k > end(u) - 0.08 ? 0.12 : 0) + (Math.abs(u - 0.3) < 0.18 ? 0.06 : 0) - (k < 0.12 ? 0.1 : 0) }) });
+  o.net(s, rows, (i, j) => [U[j], i / R]);
+}
+/** A TALON OF THE DRAGON: black horn, ringed where it grew, paler to its point, a groove along it; out of the fist at `h` the way `p`, bending toward `b`. */
+function talon(o: Figure, h: V3, p: V3, b: V3, long: number, r: number, side: 'L' | 'R'): void {
+  const bw = norm(sub(b, mul(p, dot(b, p)))), at0 = (k: number): V3 => add(add(h, mul(p, -2.4 + (long + 2.4) * k * (1 - 0.13 * k * k))), mul(bw, long * 0.42 * k ** 2.1 - 0.5));
+  o.part = `hand${side}`;
+  const s = o.piece(C.Horn, `talon${side}`, { bold: 1.15, paint: (u, v) => {
+    const k = clamp(u / long), ring = Math.abs(((u + 0.3) % 1.9) - 0.95) < 0.3 && k < 0.42;
+    return { dk: -0.1 + 0.52 * k ** 1.6 + (ring ? -0.16 : 0) + (v > 0.55 && v < 0.68 && k < 0.8 ? -0.14 : 0) };
+  } });
+  const N = 12;
+  o.tube(s, Array.from({ length: N + 1 }, (_, i) => at0(i / N)), Array.from({ length: N + 1 }, (_, i) => { const k = i / N; return r * (k < 0.16 ? 0.78 + 1.4 * k : 1 - ((k - 0.16) / 0.84) ** 1.35) + 0.12; }), { n: 9, flat: [cross(p, bw), 0.72] });
+}
+/** CORD wound round something, `n` turns of it from `a` to `b`, its loose end hanging. */
+function binding(o: Figure, group: string, a: V3, b: V3, r: number, m: number = C.Wine, tail = 0): void {
+  const s = o.piece(m, group, { paint: (u, v) => { const k = (((u * 0.72 + v) % 1) + 1) % 1; return { dk: k < 0.36 ? -0.24 : 0.08 }; } });
+  o.tube(s, [a, lerp3(a, b, 0.5), b], [r, r * 1.06, r], { n: 9 });
+  if (tail > 0) { const t = o.piece(m, group, { bold: 1.4, dk: 0.04 }); o.tube(t, [a, add(a, [0.4, 0.3, -tail * 0.6]), add(a, [0.2, -0.2, -tail])], [0.5, 0.45, 0.35], { n: 5 }); }
+}
+/** THE IRON COLLAR: a flat band round his neck, riveted, rubbed bright below. */
+function ironCollar(o: Figure, C0: Fr, z: number, r = 3.5): void {
+  o.part = 'cage';
+  const N = 24, W = [-1.6, -1.2, 1.2, 1.6], s = o.piece(C.Iron, 'neckring', { dk: 0.08, paint: (a, v) => (v < 0.3 ? { dk: 0.16 } : noise(a * 0.09, v * 2, 3) > 0.7 ? { dk: -0.16 } : null) }), P = (a: number, h: number, f: number): V3 => at(C0, [0.4 + Math.cos(a * D) * r * f, Math.sin(a * D) * r * 1.12 * f, z + h - (0.6 + 0.24 * r) * Math.cos(a * D)]);
+  o.net(s, W.map((h, i) => Array.from({ length: N + 1 }, (_, j) => P((360 * j) / N - 180, h, i === 1 || i === 2 ? 1.08 : 0.96))), (i, j) => [(360 * j) / N - 180, i / 3], { closed: true });
+  for (const a of [-120, -60, 0, 60, 120, 180]) o.mark(s, P(a, 0, 1.1), C.Iron, 6, { n: norm(add(mul(C0.x, Math.cos(a * D)), mul(C0.y, Math.sin(a * D)))) });
+}
+/** THE HOOD, fallen back off the crown: its rim lies behind the ears and over the back of the skull, its point hangs on his shoulders; the wine of its lining stands round the bone. */
+function hood(o: Figure, S: Fr, back: number, wind: V3, R = 7.5): void {
+  const Q = turned(S, [-1.6, 0, 3.4], -back, 0, 0), cols = 22, n = 9, rows: V3[][] = [];
+  o.part = 'hood';
+  for (let i = 0; i <= n; i++) {
+    const k = i / n, x = 4.6 - k * 15.4, r = k < 0.14 ? R - 0.4 + k * 3 : k < 0.62 ? R : R * Math.max(0, 1 - ((k - 0.62) / 0.38) ** 1.5) + 0.3, drop = Math.max(0, k - 0.45) * 11;
+    rows.push(Array.from({ length: cols + 1 }, (_, j) => {
+      const a = (j / cols - 0.5) * Math.PI * 1.62, crease = 0.45 * Math.cos(j * 1.35 + i * 0.5) * k;
+      return add(at(Q, [x - Math.abs(Math.sin(a)) ** 3 * 1.8 * (1 - k), Math.sin(a) * (r + crease), 4.6 + Math.cos(a) * (r + crease) * 1.04 - drop]), mul(wind, k * k * 5));
+    }));
+  }
+  const s = o.piece(C.Cloth, 'hood', { inside: C.Wine, insideDk: 0.02, dk: 0.04, paint: (u, k) => ({ dk: (k < 0.07 ? 0.14 : 0) + (noise(u * 9, k * 5, 23) > 0.72 ? 0.06 : 0) }) });
+  o.net(s, rows, (i, j) => [j / cols, i / n]);
+  // (the roll of its rim)
+  const rim = o.piece(C.Cloth, 'hood', { dk: 0.12 });
+  o.tube(rim, rows[0].filter((_, j) => j % 2 === 0), Array(cols / 2 + 1).fill(0.72), { n: 6 });
+}
+/** A MANTLE over both shoulders, open before, torn at its hem; `long` before and behind. */
+function mantle(o: Figure, Ch: Fr, F: Places, long: readonly [number, number], wind: V3, seed: number, open = 38, m: number = C.Cloth, inside: number = C.Wine, reach2 = 1): void {
+  const N = 40, R = 9, rows: V3[][] = [], lie = lyingOn(F, 0.3);
+  for (let i = 0; i <= R; i++) {
+    const k = i / R;
+    rows.push(Array.from({ length: N + 1 }, (_, j) => {
+      const a = -(open + ((360 - 2 * open) * j) / N) * D, bk = (1 - Math.cos(a)) / 2, L = long[0] + (long[1] - long[0]) * bk ** 1.3, r = 3.6 + 7.0 * Math.min(1, k * 2.1) ** 0.62 * reach2, fold = (0.15 + 0.9 * k) * Math.cos(j * 0.92 + seed);
+      const p = at(Ch, [Math.cos(a) * (r * 0.74 + fold) - 0.9 - bk * k * 1.2, Math.sin(a) * (r * 1.12 + fold), 15.6 - 2.0 * Math.min(1, k * 1.7) ** 2.2]), q = add(add(p, [0, 0, -k * k * L]), mul(wind, k * k * L * 0.4));
+      return bk > 0.5 ? lie(q) : q;
+    }));
+  }
+  o.part = 'cape';
+  const s = o.piece(m, 'mantle', { inside, insideDk: 0.04, paint: (x, k) => { const e = 1 - 0.36 * Math.abs(Math.sin(x * 31 + seed)) * hash(Math.floor(x * 17), seed) - 0.05; return k > e ? { gone: true } : { dk: (k > e - 0.09 ? 0.12 : 0) + (noise(x * 15, k * 4, seed) > 0.72 ? 0.05 : 0) }; } });
+  o.net(s, rows, (i, j) => [j / N, i / R]);
+}
+/** A SPEAR'S HAFT, from the floor up: dark old wood with its grain and a crook in it, a foot of silver, rings of it where it was mended. */
+function haft(o: Figure, a: V3, b: V3, r: number, group = 'haft'): void {
+  const L = len(sub(b, a)), t = norm(sub(b, a)), x = norm(cross(t, [0.3, 0.9, 0.1])), N = 14;
+  o.part = 'sword';
+  const s = o.piece(C.Wood, group, { bold: 1.15, paint: (u, v) => ({ dk: noise(u * 0.3, v * 5, 13) > 0.6 ? -0.14 : 0.03 }) });
+  o.tube(s, Array.from({ length: N + 1 }, (_, i) => add(lerp3(a, b, i / N), mul(x, 0.45 * Math.sin((i / N) * 7)))), Array.from({ length: N + 1 }, (_, i) => r * (1 + 0.07 * Math.sin(i * 2.1))), { n: 8 });
+  const f = o.piece(C.Silver, group, {});
+  o.tube(f, [add(a, mul(t, 0.1)), add(a, mul(t, 1.4)), add(a, mul(t, 3.2))], [r * 0.75, r * 1.45, r * 1.2], { n: 9 });
+  for (const k of [0.46, 0.93]) { const g = o.piece(C.Silver, group, { dk: 0.02 }); o.tube(g, [add(a, mul(t, L * k - 0.7)), add(a, mul(t, L * k + 0.7))], [r * 1.38, r * 1.38], { n: 9 }); }
+}
+/** THE FANG: one of the dragon's, broad at the root where the haft goes in, crooked as an eye tooth is, stained below and white to its point. */
+function fang(o: Figure, h: V3, p: V3, b: V3, long: number, r: number): void {
+  o.part = 'sword';
+  const N = 12, bw = norm(sub(b, mul(p, dot(b, p)))), s = o.piece(C.Dragon, 'fang', { bold: 1.15, dk: 0.06, paint: (u, v) => { const k = clamp(u / long); return { dk: (k < 0.14 ? -0.1 : 0.06 + 0.2 * k) + (v > 0.48 && v < 0.6 && k < 0.7 ? -0.2 : 0) }; } });
+  o.tube(s, Array.from({ length: N + 1 }, (_, i) => { const k = i / N; return add(add(h, mul(p, long * k * (1 - 0.14 * k * k))), mul(bw, long * (0.52 * k ** 2.2 - 0.3 * k))); }), Array.from({ length: N + 1 }, (_, i) => { const k = i / N; return r * (k < 0.14 ? 0.86 + 1.0 * k : 1 - ((k - 0.14) / 0.86) ** 1.45) + 0.08; }), { n: 10, flat: [cross(p, bw), 0.78] });
+}
+/** THE SHIELD: one great scale of the dragon, round, domed, the rings it grew by round a boss of its own, nicked; a rim of old silver riveted on. `n`: the way it looks, `u`: its top. */
+function scaleShield(o: Figure, c: V3, n: V3, u0: V3, R: number): void {
+  const u = norm(sub(u0, mul(n, dot(u0, n)))), l = cross(u, n), K = [0, 0.12, 0.26, 0.42, 0.58, 0.74, 0.88, 1], N = 32;
+  o.part = 'shield';
+  const on = (a: number, k: number, lift = 0): V3 => add(add(c, mul(n, 2.7 * (1 - k * k) + lift)), add(mul(u, Math.cos(a) * k * R), mul(l, Math.sin(a) * k * R)));
+  const s = o.piece(C.Scale, 'shield', { inside: C.Cord, insideDk: -0.1, dk: 0.06, paint: (a, k) => {
+    // (it grew from a place above its middle, ring round ring; a keel runs down from there; an old cut across it, pale)
+    const x = Math.sin(a) * k, y = Math.cos(a) * k, q = Math.hypot(x * 1.1, (y - 0.3) * (y > 0.3 ? 1.5 : 0.92)), cut = y + 0.02 + x * 0.55;
+    if (Math.abs(cut) < 0.05 && x > -0.62 && x < 0.12) return { dk: 0.36 };
+    if (cut < -0.04 && cut > -0.14 && x > -0.62 && x < 0.12) return { dk: -0.3 };
+    if (q < 0.17) return { dk: 0.2 };
+    if (Math.abs(q - 0.42) < 0.06 || Math.abs(q - 0.74) < 0.055 || Math.abs(q - 1.04) < 0.05) return { dk: -0.24 };
+    return { dk: (Math.abs(x) < 0.07 && y < 0.3 ? 0.16 : 0) + (q > 0.74 ? -0.05 : q > 0.42 ? 0.0 : 0.06) };
+  } });
+  o.net(s, K.map((k) => Array.from({ length: N + 1 }, (_, j) => on((j / N) * TAU, k * 0.94))), (i, j) => [(j / N) * TAU, K[i]], { closed: true });
+  const rim = o.piece(C.Silver, 'shieldrim', { dk: 0.0, paint: (v) => (noise(v * 0.4 + 2, 1, 8) > 0.72 ? { dk: -0.2 } : null) });
+  o.tube(rim, Array.from({ length: N + 1 }, (_, j) => on((j / N) * TAU, 1, 0.25)), Array(N + 1).fill(0.95), { n: 7, caps: false });
+  for (let i = 0; i < 6; i++) o.mark(rim, on(((i + 0.35) / 6) * TAU, 1, 1.1), C.Silver, 6, { n });
+}
+
+/** OLD SILVER: tarnished in its hollows and in blooms, rubbed bright on its ridges. */
+const tarnish = (x: number, y: number, seed: number): number => (noise(x + seed, y, 11) > 0.7 ? -0.2 : noise(x * 2.3, y * 2.3 + seed, 12) > 0.8 ? -0.1 : 0);
+/** HALF A BREASTPLATE, on his left side only: fluted, a ridge down it, its cut edge turned and riveted, riding on the ribs; two straps from it round the bare side. */
+function halfPlate(o: Figure, Ch: Fr): void {
+  o.part = 'cage';
+  const Z = [[-0.4, 5.0, 7.4], [0.6, 5.0, 6.9], [2.6, 5.4, 7.0], [5.4, 5.9, 7.5], [8.4, 6.0, 7.9], [11.0, 5.4, 7.7], [12.8, 4.2, 6.6], [13.7, 3.3, 5.0]] as const, N = 22, A0 = 2, A1 = 176;
+  const P = (a: number, i: number, lift = 0): V3 => { const [z, d, h] = Z[i], keel = 0.9 * Math.max(0, 1 - Math.abs(a - 34) / 26); return at(Ch, [Math.cos(a * D) * (d + keel + lift), Math.sin(a * D) * (h + keel * 0.6 + lift), z - 0.9 * Math.max(0, Math.cos(a * D))]); };
+  const s = o.piece(C.Silver, 'plate', { inside: C.Iron, insideDk: -0.2, paint: (a, z) => {
+    if (a < 9) return { dk: 0.2 };
+    if (a < 14) return { dk: -0.24 };
+    if (z < 0.5) return { dk: 0.14 };
+    if (Math.abs(z - 2.0 - 0.012 * (a - 60)) < 0.34) return { dk: -0.26 };
+    // (its flutes fan up from the waist)
+    const f = Math.abs((((a - 34) / (15 + z * 0.5)) % 1 + 1) % 1 - 0.5);
+    return { dk: (z > 2.6 && z < 10.6 && f > 0.44 ? -0.18 : 0) + (Math.abs(a - 34) < 5 ? 0.14 : 0) + tarnish(a * 0.05, z * 0.35, 2) };
+  } });
+  o.net(s, Z.map((_, i) => Array.from({ length: N + 1 }, (_2, j) => P(A0 + ((A1 - A0) * j) / N, i))), (i, j) => [A0 + ((A1 - A0) * j) / N, Z[i][0]], {});
+  for (const i of [2, 3, 4, 5]) o.mark(s, P(6, i, 0.3), C.Silver, 6, { n: Ch.x });
+  for (const z of [9.6, 3.6]) {
+    const st = o.piece(C.Cord, 'strap', { dk: 0.02 });
+    o.tube(st, Array.from({ length: 11 }, (_, i) => { const a = (-2 - (i / 10) * 176) * D; return at(Ch, [Math.cos(a) * 5.0 + 0.1, Math.sin(a) * 6.9, z - 1.2 * Math.cos(a)]); }), Array(11).fill(0.72), { n: 6, flat: [Ch.z, 1.2] });
+  }
+}
+/** A SHOULDER OF OLD SILVER: a high cap, a flange that stands up beside the neck, two lames under it. */
+function silverShoulder(o: Figure, F: Places, side: 'L' | 'R', k = 1): void {
+  const y = side === 'L' ? 1 : -1, A = F[`arm${side}`], Ch = F.chest, down = norm(add(mul(A.z, 0.45), [0, 0, -0.7])), out = norm(sub(mul(Ch.y, y), mul(down, dot(mul(Ch.y, y), down)))), fr = norm(cross(out, down)), fwd = dot(fr, Ch.x) > 0 ? fr : mul(fr, -1), c = add(add(A.o, mul(out, 0.4 * k)), mul(down, 0.5 * k));
+  o.part = `plate${side}`;
+  const on = (R: number, t0: number, t1: number, wide: number) => (u: number, v: number, lift: number): V3 => {
+    const g = u * y * wide * D, t = (t0 + (t1 - t0) * v) * D, n0 = add(mul(out, Math.cos(g)), mul(fwd, Math.sin(g) * y)), r = R + lift, over = Math.max(0, t - Math.PI / 2);
+    return t < Math.PI / 2 ? add(c, add(mul(n0, r * Math.sin(t)), mul(down, -r * 0.94 * Math.cos(t)))) : add(c, add(mul(n0, r * (1 + 0.1 * over)), mul(down, r * over)));
+  };
+  scute(o, `plate${side}a`, on(3.9 * k, 88, 158, 80), -0.04, 0.5, 0.1, C.Silver);
+  scute(o, `plate${side}b`, on(4.3 * k, 58, 122, 94), 0.0, 0.5, 0.1, C.Silver);
+  scute(o, `plate${side}c`, on(4.7 * k, 2, 88, 112), 0.05, 0.9, 0.12, C.Silver);
+  // (the flange beside his neck)
+  const fl = o.piece(C.Silver, `plate${side}f`, { inside: C.Silver, insideDk: -0.16, paint: (u, v) => (v > 0.74 ? { dk: 0.2 } : { dk: tarnish(u, v * 2, 5) }) }), U = [-1, -0.6, -0.2, 0.2, 0.6, 1];
+  o.net(fl, [0, 0.5, 1].map((v) => U.map((u) => add(c, add(add(mul(fwd, u * 3.9 * k), mul(down, (-4.0 - v * 3.0 * (1 - 0.55 * u * u)) * k)), mul(out, (-2.0 - v * 0.9 - 0.6 * u * u) * k))))), (i, j) => [U[j], i / 2], {});
+}
+/** SILVER ON A LIMB from `a` to `b`: a tube of plate with a turned rim at each end and an engraved line; `half`: only before it, a greave. */
+function limbPlate(o: Figure, group: string, a: V3, b: V3, r0: number, r1: number, face: V3, half = false): void {
+  const t = norm(sub(b, a)), f = norm(sub(face, mul(t, dot(face, t)))), l = cross(t, f), N = 14, K = [0, 0.07, 0.14, 0.5, 0.88, 0.95, 1], L = len(sub(b, a)), span = half ? 118 : 180;
+  const s = o.piece(C.Silver, group, { inside: C.Iron, insideDk: -0.24, paint: (g, k) => (k < 0.1 || k > 0.92 ? { dk: 0.14 } : Math.abs(k - 0.17) < 0.03 || Math.abs(k - 0.85) < 0.03 ? { dk: -0.24 } : Math.abs(g) < 9 ? { dk: 0.16 } : { dk: tarnish(g * 0.02, k * 2.4, r0) }) });
+  o.net(s, K.map((k) => Array.from({ length: N + 1 }, (_, j) => { const g = (-span + (2 * span * j) / N) * D, r = r0 + (r1 - r0) * k + (k < 0.1 || k > 0.92 ? 0.22 : 0) + (half ? 0.35 : 0.2) * Math.max(0, 1 - Math.abs(g) * 1.6); return add(add(a, mul(t, k * L)), add(mul(f, Math.cos(g) * r), mul(l, Math.sin(g) * r))); })), (i, j) => [-span + (2 * span * j) / N, K[i]], {});
+}
+/** A cop of silver over an elbow or a knee: a shell with a point to it, a rim. */
+function cop(o: Figure, group: string, c: V3, f: V3, up: V3, r: number): void {
+  const F = norm(f), l = norm(cross(up, F)), u = cross(F, l), s = o.piece(C.Silver, group, { dk: 0.05, paint: (_, v) => (v < 0.28 ? { dk: 0.18 } : v < 0.42 ? { dk: -0.2 } : null) });
+  o.lump(s, c, [u, l, F], [r, r, r * 0.95], { from: 0.05, nu: 14, nv: 7 });
+  const p = o.piece(C.Silver, group, { dk: 0.12 });
+  o.tube(p, [add(c, mul(F, r * 0.8)), add(c, mul(F, r * 1.45))], [r * 0.34, 0.12], { n: 6 });
+}
+/** THE CLOSED HELM of her court: a beaked visor with one slit falling to the nose, a low comb over the crown, two short horns of the dragon set in silver at its temples. */
+const HELM: readonly (readonly [z: number, front: number, back: number, half: number, mid: number, square: number])[] = [
+  [14.6, -0.2, -1.8, 0.5, -1, 1], [14.1, 2.1, -4.1, 2.6, -1, 1], [12.6, 4.9, -6.5, 4.9, -1, 1], [10.4, 7.0, -7.7, 6.3, -0.9, 0.95], [8.4, 8.3, -8.0, 6.9, -0.7, 0.88], [7.3, 8.6, -8.0, 7.0, -0.5, 0.84], [5.6, 9.3, -7.8, 6.95, -0.3, 0.8], [3.6, 9.2, -7.3, 6.75, 0, 0.78],
+  [0.8, 8.0, -6.3, 6.3, 0.2, 0.8], [-1.8, 6.6, -5.2, 5.7, 0.2, 0.84], [-3.2, 6.0, -4.9, 5.6, 0.2, 0.86], [-3.8, 6.2, -5.1, 5.8, 0.2, 0.86],
+];
+function closedHelm(o: Court, S: Fr, glow: number): void {
+  const P = (a: number, b: number, c: number): V3 => at(S, [a, b, c]), N = 48;
+  o.part = 'skull';
+  const skin = (a: number, i: number, lift = 0): V3 => { const [z, f, b, half, mid, sq] = HELM[i], c = Math.cos(a * D), n = Math.sin(a * D), e = c > 0 ? sq : 1; return P(mid + Math.sign(c) * Math.abs(c) ** e * (c > 0 ? f - mid + lift : mid - b + lift), Math.sign(n) * Math.abs(n) ** e * (half + lift), z); };
+  const s = o.piece(C.Silver, 'helm', { paint: (a, z) => {
+    const A = Math.abs(a), slit = 6.0 + 0.017 * A;
+    if (A < 64 && A > 4.6 && Math.abs(z - slit) < 0.8) return { m: C.Void, tone: 0 };
+    if (A < 76 && z > slit && z < slit + 1.75) return { dk: 0.2 };
+    if (A < 72 && z < slit && z > slit - 1.7) return { dk: 0.12 };
+    // (the visor's lower edge, where it turns up on its pins; the rim; the ridge down its beak)
+    if (z < -2.9) return { dk: 0.16 };
+    if (Math.abs(z - 9.0 - 0.006 * A) < 0.36 && A < 100) return { dk: -0.3 };
+    if (A > 74 && A < 81 && z > -2.6 && z < 8.6) return { dk: -0.28 };
+    if (A < 5.5 && z < 5.2) return { dk: 0.2 };
+    // (three long flutes down each cheek, plumes engraved on the crown)
+    if (z < 3.6 && z > -1.8 && [19, 33, 47].some((q) => Math.abs(A - q - (z - 1) * 2.4) < 2.6)) return { dk: -0.2 };
+    if (z > 9.6 && Math.abs((((A + (z - 9) * 7) / 26) % 1) - 0.5) < 0.1) return { dk: -0.13 };
+    return { dk: tarnish(a * 0.04, z * 0.3, 7) };
+  } });
+  o.net(s, [...HELM].reverse().map((_, i) => Array.from({ length: N + 1 }, (_2, j) => skin(-180 + (360 * j) / N, HELM.length - 1 - i))), (i, j) => [-180 + (360 * j) / N, HELM[HELM.length - 1 - i][0]], { closed: true });
+  const cb = o.piece(C.Silver, 'helm', { dk: 0.12 });
+  o.tube(cb, [P(7.4, 0, 9.4), P(5.4, 0, 12.6), P(1.8, 0, 15.0), P(-2.8, 0, 15.1), P(-6.8, 0, 12.6), P(-8.2, 0, 8.6)], [0.45, 0.75, 0.95, 0.95, 0.75, 0.45], { n: 7, flat: [S.y, 0.8] });
+  if (glow > 0.05) for (const y of [1, -1]) {
+    const n = norm(add(S.x, mul(S.y, y * 0.4))), p = P(8.6, y * 2.9, 6.25);
+    o.mark(s, p, C.Light, glow > 0.5 ? 3 : 1, { n, w: glow > 1.4 ? 4 : 3, h: 1, eye: 2.4, through: 2.6, on: C.Void });
+    if (glow > 0.5) o.mark(s, add(p, mul(S.y, -y * 0.5)), C.Light, 5, { n, through: 2.8, on: C.Void });
+  }
+  for (const y of [1, -1]) {
+    const pin = o.piece(C.Silver, 'pin', { dk: 0.1 });
+    o.lump(pin, P(0.6, y * 7.0, 5.8), [S.x, S.z, mul(S.y, y)], [1.15, 1.15, 0.8], { nu: 10, nv: 5 });
+    const cup = o.piece(C.Silver, 'horncup', { dk: 0.02 });
+    o.tube(cup, [P(-1.4, y * 5.2, 9.6), P(-1.2, y * 6.9, 10.3), P(-1.0, y * 7.8, 10.7)], [2.0, 2.15, 2.3], { n: 10 });
+    const h = o.piece(C.Dragon, 'horn', { dk: -0.04, paint: (u) => ({ dk: (Math.abs(((u + 0.2) % 1.7) - 0.85) < 0.26 && u < 6 ? -0.2 : 0) + clamp((u - 2.5) / 9) * 0.3 }) });
+    o.tube(h, [P(-1.1, y * 7.4, 10.5), P(-0.6, y * 9.6, 11.6), P(0.3, y * 11.0, 13.8), P(0.9, y * 11.3, 16.4), P(0.9, y * 10.7, 18.8)], [1.75, 1.65, 1.35, 0.85, 0.12], { n: 9 });
+  }
+}
+/** THE GLAIVE: a tall haft, a socket of silver, a broad blade cut out of the dragon's shoulder bone, its edge ground white, a spur at its back. `e`: the way its edge looks. */
+function glaive(o: Figure, top: V3, p: V3, e: V3): void {
+  const t = cross(p, e), L = 21;
+  o.part = 'sword';
+  const sk = o.piece(C.Silver, 'socket', { dk: 0.02, paint: (u) => (Math.abs(u - 1.2) < 0.4 || Math.abs(u - 3.4) < 0.4 ? { dk: -0.28 } : null) });
+  o.tube(sk, [add(top, mul(p, -3.6)), add(top, mul(p, -2.6)), add(top, mul(p, 0.4)), add(top, mul(p, 1.6))], [1.2, 1.5, 1.55, 1.95], { n: 10 });
+  // (from the socket up: how far the edge and the back stand out)
+  const ROW: readonly (readonly [u: number, edge: number, back: number, thick: number])[] = [[0.6, 1.1, -1.1, 0.95], [2.2, 1.6, -1.3, 1.0], [3.6, 2.8, -1.4, 1.0], [6, 3.9, -1.5, 0.95], [9, 4.5, -1.4, 0.9], [12, 4.5, -1.0, 0.8], [15, 3.7, -0.3, 0.65], [18, 2.1, 0.0, 0.45], [L, -0.1, -0.3, 0.12]];
+  const s = o.piece(C.Dragon, 'blade', { bold: 1.1, dk: -0.08, paint: (u, v) => {
+    const a = v < 0.5 ? v * 2 : 2 - v * 2;
+    for (const [n, d] of [[7.6, 1.0], [13.2, 0.8]] as const) if (a < 0.34 && Math.abs(u - n - a * 1.2) < d * (1 - a * 2.6)) return { gone: true };
+    if (a < 0.2) return { tone: 6 };
+    if (a < 0.3) return { dk: 0.14 };
+    return { dk: (noise(u * 0.24 + 3, a * 7, 21) > 0.64 ? -0.12 : 0) + (Math.abs(a - 0.62 + 0.012 * u) < 0.05 && u > 3 && u < 15 ? -0.24 : 0) - (u < 3 ? 0.14 : 0) + 0.006 * u };
+  } });
+  const SEC = (r: readonly [number, number, number, number]): V3[] => { const [u, a, b, k] = r, m = b + (a - b) * 0.42, q = (w: number, h: number): V3 => add(add(top, mul(p, u)), add(mul(e, w), mul(t, h))); return [q(a, 0), q(b + (a - b) * 0.72, k * 0.7), q(m, k), q(b, k * 0.4), q(b, -k * 0.4), q(m, -k), q(b + (a - b) * 0.72, -k * 0.7), q(a, 0)]; };
+  o.net(s, ROW.map(SEC), (i, j) => [ROW[i][0], j / 7], { flat: true });
+  const sp = o.piece(C.Dragon, 'spur2', { dk: -0.02 });
+  o.tube(sp, [add(top, add(mul(p, 4.6), mul(e, -1.0))), add(top, add(mul(p, 5.8), mul(e, -2.6))), add(top, add(mul(p, 8.2), mul(e, -3.4)))], [1.1, 0.85, 0.12], { n: 7 });
+}
+
 /** WHERE HIS JOINTS ARE: the enemy's own bones and sums (dead_bones.ts `solve`: the hips, the chest on them, the skull on that; elbows and knees found from where hand and foot are put), and
  * what of them is his alone: a longer waist, a neck that carries the skull ahead, broader shoulders, longer arms and legs. */
 interface Frame { waist: number; neck: readonly [ahead: number, up: number]; wide: number; arm: number }
@@ -451,7 +668,71 @@ export const BLADE: Pose = {
   handR: [6.2, -13.2, 20.2], handL: [0.2, 16.4, 21.4], elbowR: [-1, -0.5, 0.1], elbowL: [-1, 0.15, 0], footR: [3.4, -5.6, LONG.ankle], footL: [-3.6, 5.6, LONG.ankle], outR: -14, outL: 30, toeR: 0,
   sword: LOW, edge: flat(LOW),
 };
-export const STANDS: Record<Kind, Pose> = { blade: BLADE, claws: BLADE, spear: BLADE, guard: BLADE, giant: BLADE };
+/** THE CLAWS, STANDING: coiled: his right foot far ahead, the left far behind, his back a bow, the skull thrust out before it, jaw hanging; one talon low before him, the other out behind his side. */
+export const CLAWS: Pose = {
+  ...STAND, hip: [-1.8, 0.6, -7.8], hips: [11, 5, 14], chest: [11, 8, 13], head: [-38, -11, -13], jaw: 26,
+  handR: [11.5, -14.0, 13.6], handL: [-1.0, 19.6, 17.0], elbowR: [-0.6, -1, 0.5], elbowL: [-0.8, 0.8, 0.7], footR: [6.4, -6.6, LONG.ankle], footL: [-7.6, 7.8, LONG.ankle + 0.4], outR: -16, outL: 34, toeL: 14, kneeR: [1, -0.6, 0.3], kneeL: [1, 0.9, 0.2],
+};
+/** THE SPEAR, STANDING: his weight on his right leg and a little on the spear, its foot on the floor beside him; the shield low on his other arm; his head tilted, looking out of the fallen hood. */
+export const SPEAR: Pose = {
+  ...STAND, hip: [-0.4, -1.6, -1.0], hips: [4, -4, 2], chest: [9, 7, 8], head: [-27, -10, -4], jaw: 12,
+  handR: [1.6, -16.6, 28.0], handL: [1.4, 15.6, 21.5], elbowR: [-1, -0.5, -0.5], elbowL: [-1, 0.6, 0.1], footR: [0.6, -5.8, LONG.ankle], footL: [2.6, 6.6, LONG.ankle], outR: -24, outL: 30, sword: norm([0.01, -0.05, 1]), edge: [1, 0, 0],
+};
+/** THE GUARD, STANDING: straight as one who has stood at her door since she came to it, square on his feet, both hands on the glaive before him, his helm a little bowed. */
+export const GUARD: Pose = {
+  ...STAND, hip: [-0.6, 0, -0.7], hips: [2, 1, 8], chest: [6, 1, 10], head: [-15, -2, -12], jaw: 0,
+  handR: [10.4, -3.4, 32.0], handL: [10.6, -2.4, 25.4], elbowR: [-0.5, -1, -0.5], elbowL: [-0.6, 1, -0.4], footR: [2.2, -6.2, LONG.ankle], footL: [-1.6, 6.4, LONG.ankle], outR: -24, outL: 30, sword: norm([0.02, -0.03, 1]), edge: [0, -1, 0],
+};
+export const STANDS: Record<Kind, Pose> = { blade: BLADE, claws: CLAWS, spear: SPEAR, guard: GUARD, giant: GUARD };
+
+function theClaws(o: Court, P: Pose, t: number): void {
+  const F = joints(P, { waist: 2.0, neck: [2.0, 3.2], wide: 8.0, arm: 1.08 }), Pf = F.pelvis, lie = lyingOn(F, 0.2);
+  leg(o, F, 'L', 5); leg(o, F, 'R', 14);
+  hips(o, Pf);
+  cage(o, F.chest, Pf, { life: P.glow, broken: [1, 1, 3], t, far: 8.6 });
+  skull(o, F.skull, F.jaw, { glow: P.glow, stained: 4 });
+  ironCollar(o, F.chest, 14.2, 5.0);
+  for (const s of ['L', 'R'] as const) {
+    const y = s === 'L' ? 1 : -1, w = norm(s === 'L' ? [0.72, 0.16, -0.46] : [0.8, -0.1, -0.44]), hand = at(F[`fore${s}`], [0, 0, LONG.armFore * 1.08 + 1.2]);
+    arm(o, F, s, s === 'L' ? 31 : 37, { p: hand, way: w }, 0.5, 55, 0.7, 1.08);
+    talon(o, hand, w, [0.1, -y * 0.25, -1], 17, 2.15, s);
+    const A = F[`fore${s}`];
+    // (black cloth wound up the forearm, the cord over it that holds the talon)
+    binding(o, `wrap${s}`, at(A, [0, 0, 3.4]), at(A, [0, 0, 8.4]), 1.62, C.Cloth);
+    binding(o, `bind${s}`, at(A, [0, 0, 7.6]), at(A, [0, 0, 10.6]), 2.0, C.Cord);
+  }
+  // THE STRIPS from his hips, three a side: none before him and none behind, so that nothing hangs between his legs
+  o.part = 'rags';
+  const belt = o.piece(C.Cloth, 'belt', { dk: 0.12 });
+  o.tube(belt, Array.from({ length: 17 }, (_, i) => { const a = (i / 16) * TAU; return at(Pf, [Math.cos(a) * 3.6 - 0.3, Math.sin(a) * 5.7, 2.4 + 0.5 * Math.sin(a * 2)]); }), Array(17).fill(0.85), { n: 6, caps: false });
+  for (const [a, w, long, seed] of [[66, 1.9, 11, 1], [92, 2.3, 15.5, 2], [118, 2.1, 13, 3], [242, 2.1, 13.5, 6], [268, 2.3, 15.5, 7], [294, 1.9, 11, 8]] as const) {
+    const c = Math.cos(a * D), n = Math.sin(a * D), out = norm(add(mul(Pf.x, c), mul(Pf.y, n))), flatOut = norm([out[0], out[1], 0]);
+    strip(o, `strip${seed % 2}`, at(Pf, [c * 4.6 - 0.6, n * 6.9, 2.6]), norm(cross(flatOut, [0, 0, 1])), norm(add(flatOut, mul(norm([Pf.y[0], Pf.y[1], 0]), n * 0.9))), w, long, seed, P.wind, lie, C.Cloth, C.Cloth);
+  }
+}
+
+function theSpear(o: Court, P: Pose, t: number): void {
+  const F = joints(P, { waist: 2.0, neck: [0.4, 2.4], wide: 7.9, arm: 1.06 }), Ch = F.chest;
+  leg(o, F, 'L', 7); leg(o, F, 'R', 17);
+  hips(o, F.pelvis);
+  cage(o, Ch, F.pelvis, { life: P.glow, t });
+  skull(o, F.skull, F.jaw, { glow: P.glow, stained: 9 });
+  hood(o, F.skull, 46, P.wind);
+  mantle(o, Ch, F, [3.2, 9.5], P.wind, 2, 52);
+  // THE SPEAR: his fist round it, its foot on the floor
+  const h = F.arms.o, w = F.arms.z, low = add(h, mul(w, -(h[2] - 0.3) / w[2])), top = add(h, mul(w, 27));
+  arm(o, F, 'R', 41, { p: h, way: w });
+  haft(o, low, top, 0.86);
+  fang(o, add(top, mul(w, 0.4)), w, [0.15, -1, 0], 15.5, 2.35);
+  const sk = o.piece(C.Silver, 'socket', { dk: 0.02, paint: (u) => (Math.abs(u - 1.1) < 0.4 ? { dk: -0.3 } : null) });
+  o.tube(sk, [add(top, mul(w, -2.6)), add(top, mul(w, -1.4)), add(top, mul(w, 0.4)), add(top, mul(w, 1.3))], [1.25, 1.5, 2.35, 2.5], { n: 11 });
+  o.part = 'rags';
+  strip(o, 'rag', add(add(top, mul(w, -3.0)), [0, -0.9, 0]), norm([1, 0.1, 0]), norm([0.05, -1, 0]), 1.9, 11.5, 4, P.wind, undefined, C.Wine, C.Wine);
+  // THE SHIELD on his other arm
+  arm(o, F, 'L', 47, { p: at(F.foreL, [0, 0, LONG.armFore * 1.06 + 1.2]), way: norm([0.1, 0.2, 1]) });
+  const A = F.foreL, n = norm([0.66, 0.74, 0.12]);
+  scaleShield(o, add(at(A, [0, 0, 8.6]), mul(n, 2.6)), n, [0, 0, 1], 7.6);
+}
 
 function theBlade(o: Court, P: Pose, t: number): void {
   const F = joints(P, { waist: 2.0, neck: [1.0, 2.7], wide: 8.2, arm: 1.06 }), Ch = F.chest, Pf = F.pelvis;
@@ -472,6 +753,39 @@ function theBlade(o: Court, P: Pose, t: number): void {
     hem: [0.55, 0.78, 0.66, 0.88, 0.74, 0.93, 0.81, 1, 0.86, 0.96, 0.79, 0.9, 0.72], holes: [[0.3, 0.62, 0.045, 0.055], [0.7, 0.8, 0.035, 0.05]] });
 }
 
+function theGuard(o: Court, P: Pose, t: number): void {
+  const F = joints(P, { waist: 2.2, neck: [0.4, 2.2], wide: 8.5, arm: 1.1 }), Ch = F.chest, Pf = F.pelvis;
+  leg(o, F, 'L', 9); leg(o, F, 'R', 19);
+  hips(o, Pf);
+  cage(o, Ch, Pf, { life: P.glow, t });
+  closedHelm(o, F.skull, P.glow);
+  // THE GLAIVE before him, its foot on the floor, both his hands on it
+  const h = F.arms.o, w = F.arms.z, low = add(h, mul(w, -(h[2] - 0.3) / w[2])), top = add(h, mul(w, 31)), hl = add(h, mul(w, -6.8));
+  haft(o, low, top, 0.9);
+  glaive(o, top, w, norm([0.25, -1, 0]));
+  arm(o, F, 'R', 51, { p: h, way: w }, 0.5, 55, 0.7, 1.1);
+  arm(o, F, 'L', 57, { p: hl, way: w }, 0.5, 55, 0.7, 1.1);
+  // THE SILVER, all on his left
+  halfPlate(o, Ch);
+  const A = F.armL, E = F.foreL, T = F.thighL, N = F.shinL, fw = F.footL.x;
+  o.part = 'armL';
+  limbPlate(o, 'armplate', at(A, [0, 0, 5.2]), at(A, [0, 0, 9.2]), 2.05, 1.95, Ch.y);
+  cop(o, 'elbow', add(E.o, mul(norm(sub(A.z, E.z)), 0.7)), norm(add(sub(A.z, E.z), mul(Ch.y, 0.7))), Ch.z, 2.25);
+  o.part = 'foreL';
+  limbPlate(o, 'foreplate', at(E, [0, 0, 1.6]), at(E, [0, 0, 8.6]), 2.35, 1.85, Ch.y);
+  silverShoulder(o, F, 'L', 1.02);
+  o.part = 'thighL';
+  limbPlate(o, 'tasset', add(at(T, [0, 0, 0.6]), mul(Pf.y, 0.6)), add(at(T, [0, 0, 6.4]), mul(Pf.y, 0.9)), 3.1, 3.5, norm(add(fw, mul(Pf.y, 0.8))), true);
+  o.part = 'shinL';
+  cop(o, 'kneecop', add(N.o, mul(fw, 0.9)), fw, N.z, 2.4);
+  limbPlate(o, 'greave', at(N, [0, 0, 2.4]), at(N, [0, 0, 10.0]), 2.45, 1.95, fw, true);
+  // HIS CAPE, wine, in rags, from both shoulders
+  const K = (a: number, b: number, c: number): V3 => at(Ch, [a, b, c]);
+  o.part = 'cape';
+  hang(o, { group: 'cape', m: C.Wine, inside: C.Wine, insideDk: -0.12, top: [K(-1.0, -9.6, 12.2), K(-4.2, -7.0, 13.4), K(-5.8, -2.6, 14.4), K(-5.8, 2.6, 14.4), K(-4.2, 7.0, 13.4), K(-1.0, 9.6, 12.2)], long: 36, out: (q) => norm(add(mul(Ch.y, (q - 0.5) * 1.5), mul(Ch.x, -1))), spread: -9, folds: 3.4, phase: 0.8, deep: 2.6, wind: P.wind, seed: 6, floor: 1.2, on: lyingOn(F, 0.3),
+    hem: [0.66, 0.9, 0.58, 0.96, 0.8, 1, 0.52, 0.9, 0.98, 0.7, 1, 0.84, 0.6, 0.95, 0.86, 0.55, 0.9, 0.7], holes: [[0.27, 0.6, 0.035, 0.05], [0.62, 0.7, 0.04, 0.06], [0.8, 0.52, 0.03, 0.045]] });
+}
+
 const grow = (o: Figure, k: number): Figure => {
   if (k === 1) return o;
   for (const t of o.tris) t.p = t.p.map((p) => mul(p, k)) as [V3, V3, V3];
@@ -483,7 +797,7 @@ const grow = (o: Figure, k: number): Figure => {
 /** One of them, at a pose, for side `v`; `t`: seconds, for what never stands still. */
 export function court(kind: Kind, v: number, P: Pose = STANDS[kind], t = 0): Figure {
   const o = new Court(v, GROW[kind]);
-  theBlade(o, P, t);
+  ({ blade: theBlade, claws: theClaws, spear: theSpear, guard: theGuard, giant: theGuard })[kind](o, P, t);
   return grow(o, GROW[kind]);
 }
 /** One of them seen from side `v` (dead_solid.ts SIDES: 0 front right, 1 back right, 2 front left, 3 back left, then the four between). */
