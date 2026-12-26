@@ -20,6 +20,9 @@ uniform vec2 pool_mid = vec2(-99.0);
 uniform float ring = 5.85;
 // (how far the chain hangs back behind its own hand, radians: so much a tile, so much a tile a tile)
 uniform vec2 lag = vec2(0.05, 0.0);
+// (where the hero stands from him, radians; whether it is still to come)
+uniform float to = 0.0;
+uniform float hits = 0.0;
 varying vec2 at;
 float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }
 void vertex() { at = VERTEX; }
@@ -39,20 +42,25 @@ void fragment() {
 		// Over the water in his ring the same as one wave: a trough, a crest with foam on it.
 		float since = back / spd + rest, life = 1.0 - since / 0.5;
 		if (life <= 0.0) { discard; }
-		float x = back * r + 0.10 * (vn(w * 2.6) - 0.5), W = (0.42 + 0.03 * r) * smoothstep(0.0, 0.5, r - near), lump = vn(w * 1.5 + 7.0);
+		float x = back * r + 0.10 * (vn(w * 2.6) - 0.5), W = (0.52 + 0.035 * r) * smoothstep(0.0, 0.5, r - near), lump = vn(w * 1.5 + 7.0);
 		bool pool = length(w - pool_mid) < ring;
 		float end_ = far - r;
-		if (x < W || end_ < 0.34 && end_ > 0.0 && x < 4.0 * life) {
-			float deep = x < W ? x / W : 0.5;
+		W *= smoothstep(-0.1, 0.9, end_);
+		if (x < W) {
+			float deep = x / W;
 			col = pool ? was * vec3(0.50, 0.56, 0.66) : was * (deep > 0.18 && deep < 0.72 ? 0.44 : 0.60);
-		} else if (x < W + 0.17 || end_ <= 0.0 && x < 4.0 * life) {
+		} else if (x < W + 0.21 * min(1.0, W * 3.0)) {
+			// (pink and gold only in the one part that comes to him next)
+			float next_ = smoothstep(0.55, 0.20, abs(mod(atan(d.y, d.x) - to + PI, TAU) - PI)) * step(0.0, spd) * hits;
 			col = pool ? (vn(w * 5.0 + 3.0) > 0.36 ? vec3(0.88, 0.90, 0.86) : was * 1.4) : mix(was * 1.55 + vec3(0.06, 0.05, 0.05), vec3(0.94, 0.80, 0.70), 0.18 + 0.16 * k);
-		} else if (x < W + 0.34) {
+			if (next_ > 0.45) { col = x < W + 0.10 ? vec3(1.0, 0.84, 0.52) : vec3(0.98, 0.40, 0.60); }
+		} else if (x < W + 0.38) {
 			col = was * (pool ? 0.82 : 0.66);
 		} else {
-			// (what is still slumping: large soft heaps, fewer and fewer)
-			if (lump > 0.25 + 0.6 * life) { discard; }
-			col = was * (pool ? 1.10 : 0.80);
+			// (what is still slumping: a low edge behind the wall, broken up and soon gone; nothing beyond it)
+			float back_ = (x - W - 0.38) / 1.3;
+			if (back_ > 1.0 || lump < 0.30 + 0.70 * back_) { discard; }
+			col = was * (pool ? 1.10 : 0.86);
 		}
 		if (gone > grain(at)) { discard; }
 		COLOR = vec4(col, 1.0);

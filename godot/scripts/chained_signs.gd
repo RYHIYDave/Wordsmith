@@ -147,7 +147,10 @@ func _round() -> void:
 	var view: Transform2D = get_viewport_transform().affine_inverse()
 	var seen := (view * Rect2(Vector2.ZERO, get_viewport_rect().size)).grow(8.0)
 	var box := round_box(q["o"], float(q["far"]) + 0.5).intersection(seen)
-	_scour.show_on(box, {"c": q["o"], "a0": q["a0"], "s": q["s"], "went": q["went"], "near": q["near"], "far": q["far"], "k": q["k"], "clock": clock, "gone": q["gone"], "spd": q["spd"], "rest": q["rest"], "lag": q.get("lag", Vector2(0.05, 0.0)), "pool_mid": brain.mid if brain.fell < 0.0 or laying_of(m.mgr.map, m.mgr.main) == 3 else Vector2(-99, -99)})
+	# (on the sand no longer than the chain itself is that way)
+	if _id() == "sweep" and laying_of(m.mgr.map, m.mgr.main) == 3:
+		q["far"] = minf(13.0, _ends_at(float(q["a0"]) + float(q["s"]) * float(q["went"]))) + 0.3
+	_scour.show_on(box, {"c": q["o"], "a0": q["a0"], "s": q["s"], "went": q["went"], "near": q["near"], "far": q["far"], "k": q["k"], "clock": clock, "gone": q["gone"], "spd": q["spd"], "rest": q["rest"], "lag": q.get("lag", Vector2(0.05, 0.0)), "to": (m.mgr.hero.world - (q["o"] as Vector2)).angle(), "hits": 0.0 if brain.act.get("hit", false) else 1.0, "pool_mid": brain.mid if brain.fell < 0.0 or laying_of(m.mgr.map, m.mgr.main) == 3 else Vector2(-99, -99)})
 
 
 ## THE CHAIN ITSELF, on the stones (chained_fight_fx.gd asks, as it lays his others): from his hand out to where it scrapes, bent back as a thing is that is dragged.
