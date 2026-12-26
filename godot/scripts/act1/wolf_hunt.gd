@@ -1524,6 +1524,7 @@ func _down(m, was: float, hero) -> void:
 			# (it gives under him, and holds)
 			if is_instance_valid(b[2]):
 				b[2].trodden()
+				lacks(m, "lands")
 		else:
 			hear(m, "claw", 0.0)
 			if ice != null:
