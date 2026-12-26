@@ -154,6 +154,8 @@ export type Skin = {
   air?: (x: number, y: number) => boolean;
   /** How finely the air is asked after along the eye's line (0.09 if not told): finer where a shaft lies nearly along it. */
   airStep?: number;
+  /** How high up the air is asked after (4.6 if not told), and its flat steps in place of the common two: [so much of it on the eye's line, so many tones], the thickest first. */
+  airTop?: number; airSteps?: [number, number][];
   /** The shafts in one flat step, not two. */
   airOne?: boolean;
   /** Where its light may fall at all (not on what is outside such a place, nor on the heads of walls cut off for the eye). */
@@ -220,7 +222,9 @@ export type Opening = { x0: number; y0: number; x1: number; y1: number; f: (x: n
   /** A window's own line on a wall (face, p): its light begins there, nothing behind that wall is asked of; the least of its patch's height is on the floor. */
   from?: ['x' | 'y', number];
   /** AN OPENING IN A WALL (openings.ts `gate`): how far along the light's way it is from a place: the light is followed no further, below 0 it does not fall there. */
-  to?: (x: number, y: number, z: number) => number };
+  to?: (x: number, y: number, z: number) => number;
+  /** The air in its light is one body as wide as the opening, not cut into blades. */
+  whole?: boolean };
 
 export let W = 0, H = 0;
 let CANAL = 0, rowsToo = false;
@@ -372,7 +376,7 @@ export function seal(): void {
   {
     const x = (i + 0.5) / MG, y = (j + 0.5) / MG;
     if (!(mask[j * mw + i] & 1) && h.f(x, y)) { mask[j * mw + i] |= 1; if (owner) owner[j * mw + i] = n; }
-    if (!(mask[j * mw + i] & 2) && h.hull(x, y) && blade(x, y, h)) mask[j * mw + i] |= 2;
+    if (!(mask[j * mw + i] & 2) && h.hull(x, y) && (h.whole || blade(x, y, h))) mask[j * mw + i] |= 2;
   }
 }
 /** The shaft in the air is cut into broad blades that run the way it falls on the screen, dark between them: straight edges, whatever stands there. */
@@ -844,9 +848,10 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
     let air = 0;
     const st = skin.airStep ?? 0.09;
     const fx = px + WX * pz, fy = py + WY * pz; // (its place on the mask, and how that goes as the eye's line rises)
-    for (let h = 0.15; h < 4.6 - pz; h += st) if (!skin.air || skin.air(px + K * h, py + K * h)) air += within(fx + (K + WX) * h, fy + (K + WY) * h);
+    for (let h = 0.15; h < (skin.airTop ?? 4.6) - pz; h += st) if (!skin.air || skin.air(px + K * h, py + K * h)) air += within(fx + (K + WX) * h, fy + (K + WY) * h);
     const thick = air * st;
-    if (!lit) v += thick > 1.7 && !skin.airOne ? 1.7 : thick > 0.35 ? 1.0 : 0;
+    if (!lit && skin.airSteps) v += skin.airSteps.find((q) => thick > q[0])?.[1] ?? 0;
+    else if (!lit) v += thick > 1.7 && !skin.airOne ? 1.7 : thick > 0.35 ? 1.0 : 0;
   }
   const pinker = glow > warm, wk = pinker ? glow : warm, wf = wk / (wk + (lit ? (within0 ? 0.55 + 2.2 * lk : 3) : 0.55) + cold)
     + (unders.length ? 0 : skin.fineRim ? (h2(sx, sy, 33) - 0.5) * (skin.clean ? 0.012 : 0.05) : (noise(px * 3.5 + pz * 2, py * 3.5 - pz * 2, 34) - 0.5) * 0.22 + (h2(sx >> 1, sy >> 1, 33) - 0.5) * 0.07);
