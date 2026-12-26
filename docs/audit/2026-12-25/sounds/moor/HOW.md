@@ -63,3 +63,24 @@ All loudness is the loudest 50 ms. HELPERS 14 holds: a boss at most 1.2 sounds a
 | moor_step_1..4 | the hero's step on wet sand | 0.15 s | -23 dB |
 
 Made with the kit's own building blocks (wood, link, blow, slap, sand, water); nobody has heard them on a phone yet.
+
+## The way to him, room by room (added in the night of 26 December)
+| name | when (shore_way.gd) | how loud |
+|---|---|---|
+| `moor_jerk_1`, `_2`, `_3` (0.64 s) | THE CHAIN JERKS: 1 in the first two rooms, 2 in the hold, 3 at the wreckers' fires and before his hall (they are made louder and nearer from 1 to 3: play all at 0 dB) | 0 dB |
+| `moor_links_1`, `_2` (0.55 s) | the wave of it runs past his feet, 0.5 to 1.2 s after | 0 dB |
+| `moor_boat_1` (0.8 s) | the ship's boat turned over | 0 dB |
+| `moor_tide_in_1` (2.2 s), `moor_wade_1` to `_4` (0.3 s), `moor_tide_out_1` (3 s) | the tide comes; his steps while it stands (instead of a sound that goes round: there is none); it goes | 0 dB |
+| `moor_ship_groan_1` to `_3` (1 s) | the hull leans, 1.05 s before the casks: the warning | 0 dB |
+| `moor_lamp_1`, `_2` (0.4 s) | the lamp swings over, with it | as they are, very soft |
+| `moor_cask_roll_1`, `_2` (1.45 s) | the casks go across; two at once at most, the second at -4 dB | 0 dB |
+| `moor_cask_hit_1` to `_3` (0.33 s) | a cask against her side | 0 dB |
+| `moor_capstan_1` (1.6 s) | the capstan goes round by itself, slower and slower, the stern door is up at the end | 0 dB |
+| `moor_boards_1` (0.48 s) | the three boards before the captain's cabin | 0 dB |
+| `moor_head_turn_1` to `_4` (0.36 s) | THE HEADS TURN behind his back; never two at once | as they are: hardly to be heard |
+| `moor_head_wakes_1` (0.6 s) | one of them is alive | 0 dB |
+| `moor_chain_shuts_1` (0.72 s) | the chain shuts his hall behind the hero | 0 dB |
+| `moor_chain_slack_1` (1.1 s) | it falls slack when the sea has him | 0 dB |
+| `moor_rats_1` to `_3` (0.78 s) | a crowd of rats comes out of the wrecks: one a surge | 0 dB |
+
+The signal fire, the wind, the standing tide: NO sound that goes round and round. Only the music goes on without end.
