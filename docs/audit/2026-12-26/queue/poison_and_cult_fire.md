@@ -20,16 +20,23 @@ THE RULES STAY: the glob's flight, its splash 1.2 tiles, the pool 1.4 tiles for 
    the firepot's burning floor, the troll's cracks, what else there is: list them in the report). What stands up (a splash, a flame) is sorted as before.
    Show it in the running game: at the foot of a back wall, of a side wall, at the gorge's rim, in the open; at the phone's size.
 
-## B. THE CULTISTS' FIRE
-Now (cult_fire_now.jpg): monster_moves.gd "cultist" `sigil` (1.2 s, x1.2, again after 3.2 s, up to 7.5 tiles), SIGIL (1.75 tiles, a pillar, then the floor burns 3 s);
-perils.gd 255, 728, 1128, 1785; the film fx "sigil". A magic circle with letters in it and a cage of white and pink spikes as high as a house; in a crowd a dozen
-cultists lay one each, one on the other. The new idea is being put to him in words right now; I send you his pick as a message. What holds for any idea:
-- One sees it begin in the cultist's own hands and body, and it belongs to a cult of fire and flesh. Painted new, cast included, sounds too (by script, no credits).
-- SMALL: at most as high as the hero, about half as wide as today. No magic circle, no letters, no ring, no floor left burning, nothing white over the figures.
-- WEAKER: x0.8 instead of x1.2, one hit. In a crowd only a few at a time: hold the number that can be under way round the hero so that he always has a way out.
+## B. THE CULTISTS' FIRE: THE SAME IDEA, DRAWN FROM ZERO
+HIS WORD ON IT (this replaces everything said before): “Reimagine means take the idea and redraw it without using the previous attack as a template.  I want a circle that
+explodes, but I don’t want any of the old animation influenecing the new one.”
+THE IDEA STAYS: the cultist makes a circle under where the hero stands, and it explodes. Everything one sees of it is new: do not open the old film (fx "sigil", art/action_f2_fx.ts)
+as a model, take no shape, no order of events, no colour ramp from it. (cult_fire_now.jpg is there only so that you know what must NOT come back: a ring traced round, a wheel of
+letters and spokes, a cage of white and pink spikes, a floor that burns on.)
+How I see it, yours to better: THE FLOOR ITSELF IS THE CIRCLE. The cultist presses the fire down into the ground with both hands and drags it up again, slowly, his whole body in it.
+Under the hero the paving in a round patch grows hot from below: the joints glow first, smoke squeezes out of them, the stones darken, redden, begin to stir and lift, the patch
+bulges like a lid on a boiling pot. He rips his hands up: IT BURSTS: the stones are thrown, a low heavy ball of fire rolls up and out and turns to black smoke within half a second,
+embers and grit rain down, a scorched dent with a few hot cracks stays a moment and goes cold. The circle is read from the ground that gives way, not from a line drawn on it.
+On sand, snow, planks or bones what is thrown is that ground's own stuff. If the cultist falls while he pulls, the patch sinks back and goes cold.
+- TUNED DOWN: 1.4 tiles instead of 1.75, x0.8 instead of x1.2, one hit, no floor left burning. In a crowd only so many under way round the hero that he always has a way out.
   Measure what a crowd of twenty takes off the Warrior and the Ranger in a minute by this attack, now and new: about half is right.
-- It can be dodged by a player who is looking at the crowd and not at the floor: warned at least 0.8 s, one kind of answer.
-- The Flame keybearer's great one (`kb_sigil`) uses the same film: if he is still met anywhere in the game, he keeps his; else leave it.
+- Warned at least 0.8 s; two circles side by side can be told apart; at most as high as one and a half heroes; nothing white over the figures; no letters, no signs of any kind.
+- His cast is new as well, in all three looks and all directions; the sounds too (by script, no credits): a low grumble under the stones, then a short deep thump with rubble.
+- Rules: monster_moves.gd "cultist" (`sigil`), SIGIL; perils.gd 255, 728, 1128, 1785; cult_anew.gd, src/art/cult_anew.ts, cult_moves.ts.
+- The Flame keybearer's great one (`kb_sigil`) uses the old film: if he is still met anywhere in the game, he gets the new one at his own size; the old film leaves the build.
 
 ## Reports
 Commit messages, first line in capitals, eight lines or more: "THE POISON: READY" (sha, one page with the old beside the new and the four places, a film of 10 s under
