@@ -180,6 +180,8 @@ func takes(m, _dmg: float, _skill: int, over_time: bool) -> float:
 
 
 func step(m, dt: float, hero) -> void:
+	if Busts.here() and Busts.live.m != null and is_instance_valid(Busts.live.m) and Busts.live.m.h2 != null and Busts.live.m.h2.film_dice.is_valid():
+		Busts.live.m.h2.film_dice.call()
 	at_t += dt
 	m._bar = 0.0
 	var live: bool = boss != null and is_instance_valid(boss) and not boss.dead

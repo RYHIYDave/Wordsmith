@@ -456,7 +456,8 @@ class Dice:
 
 func _own_dice() -> void:
 	var n := 0
-	for who in [h, M._monsters, Busts.live if Busts.here() else null, M.get("fx")]:
+	Sculp.film_dice = func(): seed(hash("%s %d his" % [M._arg("seed"), _dice]))
+	for who in [h, M._monsters, Busts.live if Busts.here() else null, M.get("fx"), M._monsters.perils]:
 		n += 1
 		if who == null or not who is Node or who.get_parent() == null:
 			continue
@@ -530,6 +531,9 @@ func _fight() -> void:
 		h.loadout.take(0, "front", 0)
 		h.stats["dmg_pct"] = (100.0 + h.stats["dmg_pct"]) * k - 100.0
 		print("CENSFIGHT he strikes %.2f as hard, as with the word %s; in his hand: %s" % [k, M._arg("strength"), h.loadout.fronts(0)])
+	# (`--late=4`: so many frames later, to see whether it is the same fight all the same)
+	for i in (int(M._arg("late")) if M._arg("late") != "" else 0):
+		await M.get_tree().process_frame
 	print("CENSFIGHT WALKS IN %d" % Engine.get_process_frames())
 	_walked_in = Engine.get_process_frames()
 	if M._arg("frames") != "":
@@ -553,6 +557,11 @@ func _fight() -> void:
 	_dice = 0
 	_own_dice()
 	h.blow_log = []
+	# (and their clocks set to one and the same time: a hair's breadth between them, and what is due in exactly three tenths of a second falls a frame later)
+	for q in [[boss.h2, "clock"], [Busts.live if Busts.here() else null, "clock"], [M.get("sfx"), "_clock"], [M._monsters.perils, "_clock"], [h, "_clock"]]:
+		if q[0] != null and q[0].get(q[1]) != null:
+			q[0].set(q[1], 64.0)
+	boss.h2._elbow = 64.0
 	_clock0 = boss.h2.clock
 	for b in (Busts.live.list if Busts.here() else []):
 		_was_is[b["i"]] = int(b["is"])

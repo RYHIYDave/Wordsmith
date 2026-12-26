@@ -111,7 +111,11 @@ func later(sec: float, what: Callable) -> void:
 	_late.append([clock + sec, what])
 
 
+## (a check that films: called before each step of his, his dice thrown anew there: the monsters of the floor before him in the list take from the same ones, asleep, each by a clock of its own)
+static var film_dice := Callable()
 func step(m, dt: float, hero) -> void:
+	if film_dice.is_valid():
+		film_dice.call()
 	if Busts.here() and Busts.live.m != m:
 		Busts.live.m = m
 	jolt = maxf(0.0, jolt - dt)
