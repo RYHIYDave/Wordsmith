@@ -316,7 +316,7 @@ func _treads(m, t0: float) -> void:
 			if at.call(0.17):
 				_hand_lands(m, 0.7)
 		"turnL", "turnR":
-			_rakes(m, at_ > 0.05 and at_ < 0.36)
+			_rakes(m, at_ > 0.05 and at_ < 0.36, false)
 		"walk1":
 			if at.call(0.0) and at_ < 0.2:
 				_hand_lands(m, 0.8)
@@ -352,11 +352,12 @@ func _hand_lands(m, k: float) -> void:
 func _feet_land(m) -> void:
 	fx.burst(m.world + w8 * 0.2, 50.0, 20.0, 0.5, -1.2, _ahead(), 1.4)
 	hero_.kick(0.8)
-	snd("feet")
+	if gait in ["walk", "walk1"]:
+		snd("feet")
 
 
 ## The fingers dragged over the stones: each its own furrow, begun and ended where it likes.
-func _rakes(_m, on: bool) -> void:
+func _rakes(_m, on: bool, heard := true) -> void:
 	if not on:
 		if not _raked.is_empty():
 			_raked[0]["open"] = false
@@ -366,7 +367,8 @@ func _rakes(_m, on: bool) -> void:
 	var c := Iso.to_screen(h.x, h.y)
 	if _raked.is_empty():
 		_raked = [fx.rake_begins(), c, 0.0]
-		snd("drag")
+		if heard:
+			snd("drag")
 		return
 	var way_: Vector2 = c - _raked[1]
 	if way_.length() < 6.0:
@@ -503,10 +505,13 @@ func _throws_now(d: float) -> bool:
 
 ## HE TURNS an eighth, round the hand that stands. (Who stands by that hand is never before him, however often he turns: after three of them he strikes at him as he is, or goes off.)
 var turns_ := 0
+var _turned := -9.0
 func _turn_by(m, by: int) -> void:
 	turns_ += 1
 	play(m, ("turn%sR" if by > 0 else "turn%sL") % ("1" if phase == 2 else ""), 0.0, w8.rotated(by * PI / 4.0))
-	snd("turns")
+	if _clock - _turned > 0.9:
+		_turned = _clock
+		snd("turns")
 
 
 ## (since when he is about his rib or his food; till when he lets it be)
@@ -723,8 +728,6 @@ func _do(m, id: String, more := {}) -> void:
 			_path = _struck_by(id)
 			_warn(_sign_of(_path), 0.12, K["LEAP"]["hit"], 1.45, 0.75)
 			snd("flags")
-	if id in ["swing", "throw", "leap"]:
-		snd("arm_up")
 
 
 ## HE COMES OUT OF THE FLOOR so that the arm, as it topples, falls where the hero will be then: that one of his eight ways, and up to half a tile to a side in the hole.
@@ -1195,8 +1198,6 @@ func _bursts(m, A: Dictionary, _t0: float, t1: float, hero, at: Callable) -> voi
 		if not A.get("hit", false) and _under(hero.world, P, true) < 0.12:
 			A["hit"] = true
 			_finds(m, hero, "burst", hero.world - P[3] if hero.world.distance_to(P[3]) > 0.1 else w8)
-	if t1 > 0.7 and t1 < 0.72:
-		snd("falls")
 
 
 func _on_back(m, _A: Dictionary, _t0: float, _t1: float, hero, at: Callable) -> void:
@@ -1248,7 +1249,6 @@ func _leaps_(m, A: Dictionary, _t0: float, t1: float, hero, at: Callable) -> voi
 	if at.call(K["LEAP"]["falls"]):
 		fx.burst(m.world, 78.0, 32.0, 0.7, -1.2)
 		hero.kick(3.4)
-		snd("falls")
 	_rakes(m, t1 > float(K["LEAP"]["lies"]) + 0.08 and t1 < 2.5)
 
 
@@ -1357,7 +1357,8 @@ func _ribs(m, dt: float, hero) -> void:
 
 ## (both begin alike: the hand dragged round behind him)
 func _winds(m, hit: float, goes: float, t1: float, at: Callable) -> void:
-	_rakes(m, t1 > 0.12 and t1 < 0.53)
+	if t1 < 0.6:
+		_rakes(m, t1 > 0.12 and t1 < 0.53)
 	for T in [0.2, 0.33, 0.46]:
 		if at.call(T):
 			var h := hand_at()
@@ -1412,14 +1413,15 @@ func _swings(m, A: Dictionary, t0: float, t1: float, hero, at: Callable) -> void
 		hero.kick(4.0)
 		fx.press(p, 60.0, 1.0, 1.5)
 		# (thrown on ahead of it, the way it came; and out to all sides but his)
-		fx.burst(p, 150.0, 66.0, 1.4, _behind(m, p), atan2(c.y * 2.0, c.x) + 0.8, 1.15)
+		fx.burst(p, 176.0, 77.0, 1.4, _behind(m, p), atan2(c.y * 2.0, c.x) + 0.8, 1.15)
 		fx.bits(p, 14, 76.0, 32.0, _behind(m, p))
 		fx.cracks(p, 26.0, 74.0, 5, 1.4)
 	if at.call(K["SWING"]["caught"]):
 		fx.burst(m.world, 40.0, 16.0, 0.5, -0.8)
 		hero.kick(1.6)
 		snd("catch")
-	_rakes(m, t1 > 1.66 and t1 < 1.95)
+	if t1 >= 0.6:
+		_rakes(m, t1 > 1.66 and t1 < 1.95)
 
 
 func _throws(m, A: Dictionary, _t0: float, t1: float, hero, at: Callable) -> void:

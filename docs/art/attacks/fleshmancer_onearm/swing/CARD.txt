@@ -23,7 +23,7 @@ the beats the tool found: the wind-up begins at frame 4; TOP is frame 22 (the fr
   told, not judged: a stop part-way through the wind-up, away from TOP: 0 frames (the warning is a pose and may hold; the checker judges whether the held pose is fully wound)
  PART 2, THE SHOW AND THE GAME'S ANSWER:
   PASS               4.19  >= 0.75  smear or trail along the strike, of its height [film]
-  PASS                1.7  >= 1.55  burst where it lands, of its height [film]
+  PASS               1.61  >= 1.55  burst where it lands, of its height [film]
   PASS                0.1  >= 0.1   the hold at the hit, seconds [game]
   PASS                  6  >= 5     the screen's kick [game]
   PASS                 28  >= 12    the struck one thrown, game px [game]

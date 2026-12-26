@@ -89,8 +89,8 @@ void fragment() {
 		else if (h > 0.2) c = WARM[clamp(tone, 0, 6)];
 		else c = art[T];
 		if (st > 0 && h <= 0.2) c = min(vec3(1.0), c * (st == 1 ? vec3(1.0, 0.83, 0.86) : (st == 2 ? vec3(1.07, 0.88, 0.76) : (st == 3 ? vec3(1.12, 0.96, 0.74) : vec3(1.1, 1.0, 0.8)))) + (st == 1 ? vec3(0.035, 0.004, 0.031) : (st == 2 ? vec3(0.067, 0.024, 0.02) : (st == 3 ? vec3(0.102, 0.055, 0.016) : vec3(0.133, 0.094, 0.039)))));
-		if (shine && !small && h <= 0.2) c = lum > 0.5 ? vec3(1.0, 0.81, 0.75) : vec3(0.94, 0.54, 0.49);
-		c = mix(c, vec3(0.86, 0.79, 1.06) * dot(c, vec3(0.36, 0.48, 0.16)), grey);
+		if (shine && !small && h <= 0.2 && grey < 0.45) c = lum > 0.5 ? vec3(1.0, 0.81, 0.75) : vec3(0.94, 0.54, 0.49);
+		c = mix(c, vec3(0.5, 0.45, 0.62) * dot(c, vec3(0.36, 0.48, 0.16)), grey);
 		COLOR = vec4(c, 1.0);
 	}
 }
@@ -300,7 +300,7 @@ func show_(dt: float, heart_at: Vector3) -> void:
 		var r := thick * lerpf(1.16, 0.74, pow(u, 0.8)) * (1.0 + 1.6 * maxf(0.0, u - 0.93)) * (1.0 + 0.05 * sin(i * 0.33) + 0.03 * sin(i * 0.6 + 1.0))
 		r = lerpf(from_r, r, smooth(u / 0.16))
 		# (what it pumps goes through it, a swelling at a time)
-		r *= 1.0 + 0.11 * pow(maxf(0.0, sin(t * 9.0 - u * 9.0)), 3.0) + 0.42 * exp(-pow((i - hot) / 6.0, 2.0))
+		r *= 1.0 + 0.11 * (1.0 - grey) * pow(maxf(0.0, sin(t * 9.0 - u * 9.0)), 3.0) + 0.42 * exp(-pow((i - hot) / 6.0, 2.0)) - 0.32 * grey
 		var crease := 0.0
 		for j in _rings.size() - 1:
 			var a: float = _rings[j][0]
@@ -401,11 +401,18 @@ func _draw_end() -> void:
 			var tear := e.w * (0.18 + 0.16 * sin(g + _seed) + 0.08 * sin(g * 2.0 + _seed * 2.0) + 0.06 * h1(j, _seed))
 			L.append((o + scr(Vector3(e.x, e.y, e.z) + (X * cos(g) + Y * sin(g)) * e.w * k + T * (tear * out_))).round())
 		return L
+	# (seen from so far aside that nothing of its mouth shows: no more than its rim)
+	var seen_ := 0.0
+	var R0: PackedVector2Array = ring.call(0.5, 0.4)
+	for j in R0.size():
+		seen_ += R0[j].cross(R0[(j + 1) % R0.size()]) * 0.5
+	if absf(seen_) < 12.0:
+		toward = -1.0
 	# (its wall turned out and torn, pale; inside dark, and deep in it what it pumps)
 	var glow: float = 0.65 + 0.35 * sin(t * 23.0)
 	if toward > 0.0:
-		marks.draw_colored_polygon(ring.call(1.24, 1.0), Color(LIP[2]).lerp(Color(ASH[3]), grey))
-		marks.draw_colored_polygon(ring.call(1.16, 1.05), Color(LIP[4]).lerp(Color(ASH[5]), grey))
+		marks.draw_colored_polygon(ring.call(1.24, 1.0), Color(LIP[2]).lerp(Color(ASH[2]), grey))
+		marks.draw_colored_polygon(ring.call(1.16, 1.05), Color(LIP[4]).lerp(Color(ASH[3]), grey))
 		marks.draw_colored_polygon(ring.call(0.86, 0.9), Color("1c0830"))
 		if grey < 0.5:
 			marks.draw_colored_polygon(ring.call(0.66, 0.4), Color(FIRE[1]))
@@ -413,7 +420,7 @@ func _draw_end() -> void:
 	else:
 		var L: PackedVector2Array = ring.call(1.2, 1.0)
 		L.append(L[0])
-		marks.draw_polyline(L, Color(LIP[4]).lerp(Color(ASH[5]), grey), 2.0)
+		marks.draw_polyline(L, Color(LIP[4]).lerp(Color(ASH[3]), grey), 2.0)
 	# --- the drops, the far ones first: round, heavy, burning pink at the rim and gold within
 	for q in drops:
 		if q["t"] < 0.0:

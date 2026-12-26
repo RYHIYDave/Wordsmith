@@ -34,6 +34,8 @@ const LINE := 0.62
 const LIES_ := 4.3
 ## (against one who keeps away something comes at least so often, seconds)
 const ANSWERS := 9.0
+## (how far the hall's own light is down while the heart is there: 0 as ever, 1 all of it)
+const DUSK := 0.32
 
 var H = null
 var given := -1.0
@@ -287,7 +289,7 @@ func _comes(m, dt: float, hero) -> void:
 		_beat_lamps(H.beat, k)
 	var dusk_ := lerpf(0.0, 0.42, smooth(t / 1.2))
 	if t > FIRST:
-		dusk_ = lerpf(0.12, 0.5, smooth((t - FIRST) / 0.9))
+		dusk_ = lerpf(0.12, DUSK, smooth((t - FIRST) / 0.9))
 	fx.dusk = dusk_
 	_push(m, hero, 2.35 if t > HEAVES and t < BREAKS else (Open.HOLE + 0.32 if t >= BREAKS else 0.0), dt)
 
@@ -664,7 +666,7 @@ func heart_struck(dmg: float, over_time: bool) -> void:
 		if under or act == null:
 			var at: Vector2 = swim["at"] if not swim.is_empty() else m.world
 			# (where he is seen: not behind the heart, nor under the hero)
-			if at.distance_to(hero_.world) < 1.5 or _hidden(at) or at.distance_to(hall) < Open.HOLE + 0.7:
+			if at.distance_to(hero_.world) < 1.5 or _hidden(at) or _under_it(at) or at.distance_to(hall) < Open.HOLE + 0.7:
 				at = _in_sight(hero_.world, 2.2)
 			m.world = at
 			under = false
@@ -691,6 +693,17 @@ func _hidden(p: Vector2) -> bool:
 	return absf(r) < 2.5 and u > 0.0 and u < 6.5
 
 
+## Would that which has torn loose hide him there, lying before him?
+func _under_it(p: Vector2) -> bool:
+	if tube == null or not bite.has("line"):
+		return false
+	for q in bite["line"]:
+		var on := Iso.to_screen(q.x - p.x, q.y - p.y)
+		if absf(on.x) < 36.0 and on.y > -6.0 and on.y < 58.0:
+			return true
+	return false
+
+
 ## A place on a vessel, `off` from the hero, where he is seen.
 func _in_sight(p: Vector2, off: float) -> Vector2:
 	var best := Vector2.INF
@@ -703,7 +716,7 @@ func _in_sight(p: Vector2, off: float) -> Vector2:
 				continue
 			# (nor behind who stands at `p`)
 			var on := Iso.to_screen(o.x - p.x, o.y - p.y)
-			var k := o.distance_to(p) + (3.0 if absf(on.x) < 62.0 and on.y < 8.0 and on.y > -130.0 else 0.0)
+			var k := o.distance_to(p) + (3.0 if absf(on.x) < 62.0 and on.y < 8.0 and on.y > -130.0 else 0.0) + (6.0 if _under_it(o) else 0.0)
 			if k < v:
 				v = k
 				best = o
@@ -742,12 +755,12 @@ func _hall(m, dt: float, hero) -> void:
 	H.sunk = 0.0
 	H.glow = 0.6 + 0.5 * jump
 	H.lit = Color(1, 1, 1) * (1.0 + 0.1 * jump)
-	var dusk_ := 0.5
+	var dusk_ := DUSK
 	shine = 0.85 + 0.25 * jump
 	# --- the hard one
 	if not beats.is_empty():
 		_beats(m, dt, hero)
-		dusk_ = 0.5 + 0.5 * float(beats.get("dark", 0.0))
+		dusk_ = DUSK + 0.55 * float(beats.get("dark", 0.0))
 	else:
 		if act != null and act["id"] == "bids" and act.get("what", "") == "beat" and float(act["t"]) > BIDS - 0.55 and not act.has("swells"):
 			act["swells"] = true
@@ -871,7 +884,7 @@ func died(m) -> void:
 	_note("dead")
 	act = null
 	var on := Iso.to_screen(m.world.x - hero_.world.x, m.world.y - hero_.world.y)
-	if under or _hidden(m.world) or m.world.distance_to(hall) < Open.HOLE + 1.0 or absf(on.x) < 48.0 and on.y < 6.0 and on.y > -110.0:
+	if under or _hidden(m.world) or _under_it(m.world) or m.world.distance_to(hall) < Open.HOLE + 1.0 or absf(on.x) < 48.0 and on.y < 6.0 and on.y > -110.0:
 		m.world = _in_sight(hero_.world, 1.6)
 	under = false
 	m.modulate.a = 1.0

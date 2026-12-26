@@ -60,14 +60,14 @@ func _process(dt: float) -> void:
 		ai.soften(m.mgr.sfx, ai.STEAD_END)
 	var hero = ai.hero_ if is_instance_valid(ai.hero_) else null
 	var c: Vector2 = Iso.to_screen(H.at.x, H.at.y)
-	if hero != null and t < 5.0:
+	if hero != null and t < 9.0:
 		ai._looks(hero)
 	H.behind = [at] + ([hero.world] if hero != null else [])
 	fx.begin(dt)
 	fx.lights.clear()
 	# --- the light: it stands full, and waits; then there is only his skull's
 	var live: float = 1.0 - ai.smooth((t - 1.0) / 0.5)
-	fx.dusk = move_toward(fx.dusk, lerpf(0.6, 1.0, ai.smooth((t - 0.9) / 0.6)) - 0.62 * ai.smooth((t - 6.4) / 1.4), dt * 2.0)
+	fx.dusk = move_toward(fx.dusk, lerpf(0.45, 0.94, ai.smooth((t - 0.9) / 0.6)) - 0.66 * ai.smooth((t - 5.6) / 1.4), dt * 2.0)
 	fx.lamp(c, 420.0, 0.95 * live, Open.ROSE)
 	fx.lamp(c, 240.0, 0.4 * (1.0 - live), Color8(170, 150, 200))
 	# --- the vessels, grey from the walls in

@@ -61,6 +61,7 @@ func _fight(hands: String) -> Dictionary:
 	_quiet = [0.0, 0.0, 0.0]
 	_last_answer = -1.0
 	_gaps = {}
+	_ms = {}
 	_far_t = 0.0
 	_last_spot = Vector2.INF
 	if _film():
@@ -72,7 +73,20 @@ func _fight(hands: String) -> Dictionary:
 	r["far"] = snappedf(_far_t, 0.1)
 	r["moves"] = _counted()
 	r["lost"] = _lost
+	r["ms a picture"] = _ms.keys().map(func(k): return "act %d: %.2f, one of a hundred over %.2f" % [k, _mean(_ms[k]), _over(_ms[k])])
 	return r
+
+
+## (what the whole of the game's scripts take a picture, thousandths of a second: run it headless)
+var _ms := {}
+func _mean(L: Array) -> float:
+	return L.reduce(func(a, b): return a + b, 0.0) / maxf(1.0, L.size())
+
+
+func _over(L: Array) -> float:
+	var q := L.duplicate()
+	q.sort()
+	return q[int(q.size() * 0.99)] if not q.is_empty() else 0.0
 
 
 # --- what he did -------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -155,6 +169,9 @@ func _frame() -> void:
 	if not is_instance_valid(boss) or boss.h2 == null:
 		return
 	var ai = boss.h2
+	if not _ms.has(ai.phase):
+		_ms[ai.phase] = []
+	_ms[ai.phase].append(Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0)
 	# (`--hold=2`: he stays in that act, and nobody dies: to count by)
 	if M._arg("hold") != "" and ai.phase >= int(M._arg("hold")):
 		boss.life = maxf(boss.life, boss.max_life * [0.9, 0.9, 0.5, 0.15][ai.phase])
@@ -570,6 +587,9 @@ func _far_place(p: Vector2, from: Vector2, ai) -> Vector2:
 			var way := q.distance_to(p)
 			# (both in the picture: rather to a side of him than straight above or below)
 			var k: float = -1.5 * absf(q.distance_to(from) - 6.8) - 0.35 * way - (3.0 * maxf(0.0, 3.6 - by) if by < p.distance_to(from) - 0.3 else 0.0) - 0.012 * maxf(0.0, absf(on.y) - 90.0) - (3.0 if not M._monsters.sees(q, from) else 0.0)
+			if ai.phase < 3:
+				# (the two of them either side of the middle: he is seen on the open floor, not before his giants)
+				k -= 0.7 * ((q + from) * 0.5).distance_to(ai.hall + Vector2(-1.0, -1.0))
 			if ai.phase >= 3 and ai.H != null and ai.given > Last.FIRST:
 				k += 0.6 * minf(float(ai.H.near(q)["d"]), 2.6) - (5.0 if ai._hidden(q) else 0.0)
 				var round_ := deg_to_rad(ROUND_IT[_swam % ROUND_IT.size()])
