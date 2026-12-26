@@ -259,6 +259,7 @@ func again() -> void:
 		for q in ["ink", "ink_to", "eyes", "eyes_to", "shake", "hit"]:
 			b[q] = 0.0
 		b["r"] = float(R["great"]) if b["great"] else float(R["post"])
+		b.erase("till")
 		b["node"].visible = true
 		_pic(b)
 	_tiles()
@@ -509,6 +510,8 @@ func smash(b: Dictionary, way: Vector2, hard := 1.0, by := "stroke", quiet := fa
 	b["hit"] = 0.4 if b["great"] else 1.0
 	if b["great"]:
 		b["shake"] = 0.3
+		if by.begins_with("cens:") or by == "great":
+			_washes(b, 1.0 if by == "cens:paint" else 0.7, 7.0 if by == "cens:paint" else 4.6)
 		_splinters(at - way * 0.5, 0.5 + randf() * 0.6, -way, 5)
 		if not quiet:
 			heard("great", at)
@@ -531,6 +534,16 @@ func smash(b: Dictionary, way: Vector2, hard := 1.0, by := "stroke", quiet := fa
 	if not quiet:
 		heard("breaks", at)
 	return true
+
+
+## HIS BLOW IS SEEN ON ONE THAT DOES NOT BREAK: his ink runs down over its face, `far` (1: all of it), and after `secs` it has run off. (The brush met it full in the face, and a moment later it stood
+## there as clean as before: as if it was not there.)
+func _washes(b: Dictionary, far: float, secs: float) -> void:
+	b["ink_in"] = 0.45
+	# (from the points of a tall crown it has further to go to the eyes)
+	b["ink_to"] = maxf(minf(1.0, far + (0.22 if int(b["who"]) in CROWNED else 0.0)), float(b["ink_to"]))
+	b["washed"] = clock
+	b["till"] = maxf(clock + secs, float(b.get("till", 0.0)))
 
 
 ## ITS HEAD IS TORN OFF, and is another's now (thrown, or on black shoulders); the breast stays on its column.
@@ -643,6 +656,8 @@ func _step_head(h: Dictionary, dt: float) -> bool:
 		if d.length() < float(b["r"]) * (1.15 if b["great"] else 1.0) + HEAD_R + (-0.04 if b["great"] else 0.1) and float(h["z"]) < float(b["z"]) + 0.3 and v.dot(d) > 0.0:
 			h["at"] = was
 			smash(b, v, clampf(v.length() / 8.0, 0.5, 1.1), str(h.get("by", "head")))
+			if b["great"] and h.get("ink", false):
+				_washes(b, 0.62, 3.6)
 			_crack(h, v.normalized() * 0.25)
 			return false
 	h["at"] = to
@@ -667,7 +682,9 @@ func _step_head(h: Dictionary, dt: float) -> bool:
 			if h.get("ink", false):
 				# (HEAVY, AND WET: where it strikes the floor it leaves its mark there, each smaller than the one before)
 				if n < 4:
-					blots.append({"at": to + v.normalized() * 0.1, "f": v.normalized(), "r": [0.46, 0.34, 0.25, 0.18][n], "no": randi() % 997, "t": 0.0})
+					blots.append({"at": to + v.normalized() * 0.1, "f": v.normalized(), "r": [0.46, 0.34, 0.25, 0.18][n], "no": randi() % 997, "t": 0.0, "nth": n})
+					if h.has("lane") and not h["lane"].has("shut"):
+						h["lane"]["came"].append([(to + v.normalized() * 0.1 - h["lane"]["o"]).dot(h["lane"]["f"]), blots[-1]["r"]])
 				_drops(to, v.normalized(), 7 - n * 2)
 				heard("hit", to, -4.0 * n)
 			else:
@@ -705,6 +722,8 @@ func _crack(h: Dictionary, on := Vector2.ZERO) -> void:
 	# (its lane is over with it, a whole head's and a piece's: what was told beyond it stayed there for seconds)
 	if h.get("broke") is Callable:
 		(h["broke"] as Callable).call(h)
+	if h.has("lane"):
+		h["lane"]["shut"] = true
 	var a := randf() * TAU
 	if h.has("q"):
 		_bit(int(h["who"]), int(h["q"]), at, maxf(0.15, float(h["z"]) - 0.1), on * randf_range(1.5, 2.6) + Vector2.from_angle(a) * 0.7, randf_range(0.8, 1.8))
@@ -844,7 +863,7 @@ func _lane(h: Dictionary) -> void:
 	var down: bool = float(h["z"]) < HEAD_R + 0.16
 	var L = h.get("lane")
 	if down and (L == null or L.has("shut") or (L["f"] as Vector2).angle_to(h["v"]) > 0.1):
-		L = {"o": h["at"], "f": (h["v"] as Vector2).normalized(), "a": 0.0, "t": 0.0, "no": randi() % 997, "w": randf_range(0.15, 0.2)}
+		L = {"o": h["at"], "f": (h["v"] as Vector2).normalized(), "a": 0.0, "t": 0.0, "no": randi() % 997, "w": randf_range(0.15, 0.2), "came": []}
 		h["lane"] = L
 		lanes.append(L)
 	if L != null and not L.has("shut"):
@@ -996,6 +1015,11 @@ func _process(dt: float) -> void:
 	for b in list:
 		b["eyes_to"] = float(open.get(b["g"], 0.0)) if int(b["is"]) == WHOLE else 0.0
 		var s: Sprite2D = b["node"]
+		# (the ink of a blow has run off a great one; at once when it opens its eyes)
+		if b.has("till") and (clock >= float(b["till"]) or (float(b["eyes_to"]) > 0.9 and clock - float(b["washed"]) > 0.6)):
+			b["ink_in"] = 2.4 if clock >= float(b["till"]) else 0.6
+			b["ink_to"] = 0.0
+			b.erase("till")
 		b["ink"] = move_toward(float(b["ink"]), float(b["ink_to"]), dt / maxf(0.05, float(b["ink_in"])))
 		b["eyes"] = move_toward(float(b["eyes"]), float(b["eyes_to"]), dt / 0.3)
 		b["hit"] = move_toward(float(b["hit"]), 0.0, dt / 0.09)

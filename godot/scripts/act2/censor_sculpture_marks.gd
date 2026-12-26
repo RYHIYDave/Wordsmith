@@ -190,19 +190,89 @@ static func _told_left(P, p: Dictionary, o: Vector2, f: Vector2, from: float) ->
 		RenderingServer.canvas_item_add_triangle_array(P.get_canvas_item(), PackedInt32Array(), T[0], T[1])
 
 
-## A rolled head's lane of ink: one narrow stroke, dry at its end; it soaks in at the end.
+## WHAT A HEAVY WET HEAD LEAVES WHERE IT ROLLS: a smear. Wide where it came down and thrown on the way it went, narrower and narrower; a little wider each time its wet side comes round; ragged to either
+## hand, and further on in pieces. (It was a straight band with a round blot across it: a sword's hilt, and where it ran up the picture the cross on a grave.)
+const BIT := 0.1
+const TURN := 1.75
 static func _lane(P, L: Dictionary) -> void:
-	var t: float = L["t"]
-	var a := 1.0 - New._e(Busts.INK_LIES - 0.8, Busts.INK_LIES, t)
-	if float(L["a"]) < 0.15 or a <= 0.0:
+	var a := 1.0 - New._e(Busts.INK_LIES - 0.8, Busts.INK_LIES, L["t"])
+	var came: Array = L["came"]
+	if a <= 0.0 or (came.is_empty() and float(L["a"]) < 0.9):
 		return
-	var row: int = int(L["no"]) % 4
-	New._straight(P, L["o"], L["f"], L["a"], L["w"], 0.0, 1.0, New.WET + row, Color(1, 1, 1, a))
+	if not L.has("i"):
+		L.merge({"i": 0, "from": float(came[0][0]) - 0.16 if not came.is_empty() else 0.0, "pts": PackedVector2Array(), "dim": PackedVector2Array(), "lit": PackedVector2Array()})
+		# (its side that is turned to the window)
+		var g: Vector2 = (L["f"] as Vector2).orthogonal()
+		var q := New._at(g)
+		L["g"] = g if q.x * 0.5 + q.y < 0.0 else -g
+	# (it grows with the head that rolls; what is there stays as it is)
+	var o: Vector2 = L["o"]
+	var f: Vector2 = L["f"]
+	var g: Vector2 = L["g"]
+	var n := int((float(L["a"]) - float(L["from"])) / BIT)
+	var no: int = int(L["no"])
+	while int(L["i"]) < n:
+		var i: int = L["i"]
+		var s: float = float(L["from"]) + i * BIT
+		var A := _wide(L, s, i)
+		var B := _wide(L, s + BIT, i + 1)
+		if A.x + A.y > 0.012 or B.x + B.y > 0.012:
+			var at := [New._at(o + f * s + g * A.x), New._at(o + f * s - g * A.y), New._at(o + f * (s + BIT) + g * B.x), New._at(o + f * (s + BIT) - g * B.y)]
+			L["pts"].append_array(PackedVector2Array([at[0], at[1], at[2], at[1], at[3], at[2]]))
+			# (light on its wet rim, here and there; brighter where most of it lies)
+			if A.x > 0.07 and B.x > 0.07 and _n(s * 2.6, no + 41) > 0.52:
+				(L["lit"] if s < float(L["from"]) + 1.6 and _h(i, no + 43) > 0.4 else L["dim"]).append_array(PackedVector2Array([(at[0] as Vector2).lerp(at[1], 0.12), (at[2] as Vector2).lerp(at[3], 0.12)]))
+		L["i"] = i + 1
+	# (the head is off the floor again, or broken: torn off there, in tongues of unequal length)
+	if L.has("shut") and not L.has("torn") and int(L["i"]) > 0:
+		L["torn"] = true
+		var s: float = float(L["from"]) + int(L["i"]) * BIT
+		var W := _wide(L, s, int(L["i"]))
+		var all := W.x + W.y
+		for j in (5 if all > 0.16 else 2) if all > 0.03 else 0:
+			var c: float = -W.y + all * (j + 0.5) / (5.0 if all > 0.16 else 2.0)
+			var half: float = all * (0.15 if all > 0.16 else 0.3)
+			var at: Vector2 = o + f * (s - 0.04) + g * c
+			L["pts"].append_array(PackedVector2Array([New._at(at + g * half), New._at(at - g * half), New._at(at + f * (0.08 + 0.62 * pow(_h(j, no + 71), 1.5)) + g * (_h(j, no + 73) - 0.5) * 0.1)]))
+	if (L["pts"] as PackedVector2Array).is_empty():
+		return
+	var C := PackedColorArray()
+	C.resize((L["pts"] as PackedVector2Array).size())
+	C.fill(Color(New.DEEP, a))
+	RenderingServer.canvas_item_add_triangle_array(P.get_canvas_item(), PackedInt32Array(), L["pts"], C)
 	if a >= 1.0:
-		New._straight(P, L["o"], L["f"], L["a"], L["w"], 0.0, 1.0, New.LIGHT + row, Color.WHITE)
+		if not (L["dim"] as PackedVector2Array).is_empty():
+			P.draw_multiline(L["dim"], Color("#40587a"), 1.0)
+		if not (L["lit"] as PackedVector2Array).is_empty():
+			P.draw_multiline(L["lit"], New.LIT, 1.0)
 
 
-## WHERE A HEAD STRUCK THE FLOOR: a blot, driven out the way it went, in a few long tongues of unequal length.
+## (how wide it is `s` tiles on, to either hand)
+static func _wide(L: Dictionary, s: float, i: int) -> Vector2:
+	var no: int = int(L["no"])
+	var on: float = s - float(L["from"])
+	var out := [0.0, 0.0]
+	for sd in 2:
+		var h: float = float(L["w"]) * (0.5 + 0.62 * _n(s * 1.7, no + sd * 31))
+		for c in L["came"].size():
+			var x: float = s - float(L["came"][c][0]) + (0.16 if c == 0 else 0.0)
+			var r: float = L["came"][c][1]
+			if x > 0.0:
+				h += r * 0.46 * New._e(0.0, 0.2, x) * exp(-maxf(0.0, x - 0.2) / (r * 2.3)) * (0.6 + 0.75 * _n(s * 3.3, no + sd * 57 + 7))
+		h += 0.05 * exp(-on / 5.0) * pow(maxf(0.0, cos(TAU * on / TURN)), 3.0) + 0.045 * (_h(i, no + sd * 13 + 5) - 0.5)
+		out[sd] = maxf(0.0, h) * sqrt(clampf(on / 0.22, 0.0, 1.0))
+	# (the ink on it gives out: it tears)
+	var dry := clampf((on - 2.6) / 7.5, 0.0, 0.62)
+	var k := smoothstep(dry - 0.02, dry + 0.13, _n(s * 2.3, no + 99)) if dry > 0.0 else 1.0
+	return Vector2(out[0], out[1]) * k
+
+
+static func _n(x: float, j: int) -> float:
+	var i := floori(x)
+	return lerpf(_h(i, j), _h(i + 1, j), smoothstep(0.0, 1.0, x - i))
+
+
+## WHERE A HEAD STRUCK THE FLOOR: ink thrown out of the smear, on the way it went, in long tongues of unequal length, drops flown on from their tips. Never across.
 static func _blot(P, B: Dictionary) -> void:
 	var t: float = B["t"]
 	var a := 1.0 - New._e(Busts.INK_LIES - 0.8, Busts.INK_LIES, t)
@@ -213,13 +283,16 @@ static func _blot(P, B: Dictionary) -> void:
 	var f: Vector2 = B["f"]
 	var r: float = float(B["r"]) * k
 	var g := f.orthogonal()
-	for i in 5:
-		var v := (i - 2) / 2.0
-		var long := r * (1.1 + 1.3 * _h(i, no)) * (1.0 - 0.35 * absf(v))
-		var o: Vector2 = B["at"] + g * v * r * 0.62
-		var way := f.rotated(v * 0.34)
-		New._tri(P, New._at(o + way.orthogonal() * r * 0.24), New._at(o - way.orthogonal() * r * 0.24), New._at(o + way * long), Color(New.DEEP, a))
-	pool(P, B["at"], r, no, a, false)
+	for i in [8, 5, 3, 2][int(B.get("nth", 0))]:
+		var v := (_h(i, no) - 0.5) * 2.0
+		var way := f.rotated(v * 0.42 + (_h(i, no + 3) - 0.5) * 0.24)
+		var o: Vector2 = B["at"] + g * v * r * 0.36 + f * r * 0.3 * _h(i, no + 4)
+		var long := r * (0.7 + 2.3 * pow(_h(i, no + 5), 1.6)) * (1.0 - 0.4 * absf(v))
+		New._tri(P, New._at(o + way.orthogonal() * r * 0.15), New._at(o - way.orthogonal() * r * 0.15), New._at(o + way * long), Color(New.DEEP, a))
+		if _h(i, no + 9) > 0.35:
+			P.draw_set_transform(New._at(o + way * (long + r * (0.25 + 0.9 * _h(i, no + 10)))).round(), 0.0, Vector2(1.0, 0.5))
+			P.draw_circle(Vector2.ZERO, (1.6 + 2.6 * _h(i, no + 11)) * (0.6 + r), Color(New.DEEP, a))
+	P.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 ## A POOL OF INK, `r` tiles, no circle: lobes, a hard light on the rim that is turned to the window, a few drops beside it.
