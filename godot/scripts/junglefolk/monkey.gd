@@ -11,7 +11,7 @@ const ACTS := [{"id": "jungle:throw", "clip": "attack", "long": 40.0 / 30.0, "hi
 const FAR := 8.0
 const FINDS := [41, 9]
 ## (seconds it squats before it throws again; so many throw at once, so long between two of them)
-const WAITS := [0.9, 2.3]
+const WAITS := [1.7, 3.3]
 const AT_ONCE := 2
 const GAP := 0.55
 ## (in the air; how wide what lands strikes, tiles)
@@ -29,7 +29,7 @@ const WAITS_FOR := 1.5
 const OVER_HIM := 4.5
 ## (and one who is seen up there all through a fight a little further off does not sit it out: so long in the picture, he no further than this)
 const BORED := 4.0
-const BORED_AT := 10.5
+const BORED_AT := 12.5
 const NOT_ON_HIM := 3.2
 ## (where it likes to be, tiles from him; how long it runs at the most)
 const KEEPS := [4.2, 5.9]

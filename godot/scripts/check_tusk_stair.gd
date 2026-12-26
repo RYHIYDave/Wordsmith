@@ -17,6 +17,11 @@ func _spots(_kept: Dictionary) -> Array:
 	return []
 
 
+## (the Chieftain in his hall above is not of the stair: he does not go up to him in the middle of it)
+func _held_chain(m):
+	return m if m.kind == "warchief" else super._held_chain(m)
+
+
 func go(main, hero, d: String) -> void:
 	M = main
 	h = hero
