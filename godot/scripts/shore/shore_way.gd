@@ -13,9 +13,9 @@ const Folk := preload("res://scripts/shorefolk/folk.gd")
 const BakedFigure := preload("res://scripts/baked_figure.gd")
 const Ink := preload("res://scripts/dunefolk/ink.gd")
 ## (the chain's wave: links a second; how long one is in the air; how high, picture dots, by how far along the way he is; how long between two)
-const RUNS := 46.0
+const RUNS := 30.0
 const LIFTS := 0.42
-const HIGH := [13.0, 34.0]
+const HIGH := [26.0, 44.0]
 const EVERY := [24.0, 11.0]
 ## (the tide: how long it comes, stands, goes; how much slower he is in it, how hard it drags, tiles a second; what it does to him, a share of his life, how often)
 const COMES := 2.2
@@ -38,6 +38,7 @@ var _links: Array = []
 var _waves: Array = []
 var _next_pull := 1e9
 var _met := false
+var _shades: Shades = null
 var _was_shut := false
 var _fought := false
 var _tide := -1.0
@@ -129,6 +130,17 @@ func along(at: Vector2) -> float:
 	return best / maxf(1.0, _links.size() - 1.0)
 
 
+## (what a lifted link leaves on the sand under it: its shade, smaller and paler the higher it is)
+class Shades extends Node2D:
+	var at: Array = []
+	func _draw() -> void:
+		for q in at:
+			var k: float = q[1]
+			for y in range(-6, 7, 2):
+				var w := roundf((19.0 - 5.0 * k) * sqrt(1.0 - y * y / 49.0) / 2.0) * 2.0
+				draw_rect(Rect2((q[0] as Vector2).round() + Vector2(-w, y), Vector2(2.0 * w, 2.0)), Color(0.13, 0.1, 0.22, 0.62 - 0.2 * k))
+
+
 func _chain(dt: float, h) -> void:
 	if _links.is_empty():
 		return
@@ -150,6 +162,13 @@ func _chain(dt: float, h) -> void:
 			l["up"] = false
 			for j in l["s"].size():
 				l["s"][j].position.y = l["y"][j]
+	if _shades == null and not _waves.is_empty():
+		_shades = Shades.new()
+		main._perils.get_parent().add_child(_shades)
+		main._perils.get_parent().move_child(_shades, main._perils.get_index())
+	if _shades != null and (not _waves.is_empty() or not _shades.at.is_empty()):
+		_shades.at.clear()
+		_shades.queue_redraw()
 	for w in _waves.duplicate():
 		var was: float = w["t"]
 		w["t"] = was + dt
@@ -168,10 +187,12 @@ func _chain(dt: float, h) -> void:
 				continue
 			var up := roundf(high * sin(u * PI) * (1.0 if i % 2 else 0.8) / 2.0) * 2.0
 			l["up"] = true
+			if up >= 4.0:
+				_shades.at.append([Iso.to_screen(l["at"].x, l["at"].y), up / HIGH[1]])
 			for j in l["s"].size():
 				l["s"][j].position.y = l["y"][j] - up
 			if i % 3 == 0 and u * LIFTS < dt * 1.01:
-				_mark("shore:puff", l["at"], {"a": 6.0 + 10.0 * float(w["k"])})
+				_mark("shore:puff", l["at"], {"a": 13.0 + 11.0 * float(w["k"])})
 				if (l["at"] as Vector2).distance_to(h.world) < 2.5:
 					h.kick(1.0 + 3.0 * float(w["k"]))
 					_sound("chained_sweep", 0.2 + 0.4 * float(w["k"]))

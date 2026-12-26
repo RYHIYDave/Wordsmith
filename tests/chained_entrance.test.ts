@@ -41,11 +41,14 @@ const none = (faults: string[]): void => assert.equal(faults.length, 0, `${fault
 
 test('1. nothing of the game imports it', () => {
   // (the Chained One painted anew plays this scene, art/chained_anew_entrance.ts: baked by tools/chained_anew_entrance_bake.ts, and itself used by nothing of the game: action_f3_chained.test.ts)
-  const users = fs.readdirSync('src', { recursive: true }).filter((f) => f.endsWith('.ts') && !/chained_(scene|pillars|anew_entrance|fight_entrance)\.ts$/.test(f) && /from ['"][^'"]*chained_(scene|pillars)['"]/.test(fs.readFileSync(`src/${f}`, 'utf8')));
+  const users = fs.readdirSync('src', { recursive: true }).filter((f) => f.endsWith('.ts') && !/chained_(scene|pillars|anew_entrance|fight_entrance)\.ts$/.test(f) && !/shore_entrance\.ts$/.test(f) && /from ['"][^'"]*chained_(scene|pillars)['"]/.test(fs.readFileSync(`src/${f}`, 'utf8')));
   assert.equal(users.join(' '), '');
   // (and as his new fight has him, art/chained_fight_entrance.ts: baked by tools/chained_fight_entrance_bake.ts, itself used by nothing of the game)
   const fight = fs.readdirSync('src', { recursive: true }).filter((f) => f.endsWith('.ts') && /from ['"][^'"]*chained_fight_entrance['"]/.test(fs.readFileSync(`src/${f}`, 'utf8')));
   assert.equal(fight.join(' '), '');
+  // (and what stands round him as he comes on his shore, art/shore_entrance.ts: baked by tools/shore_things_bake.ts, itself used by nothing of the game)
+  const shore = fs.readdirSync('src', { recursive: true }).filter((f) => f.endsWith('.ts') && /from ['"][^'"]*shore_entrance['"]/.test(fs.readFileSync(`src/${f}`, 'utf8')));
+  assert.equal(shore.join(' '), '');
 });
 
 test('2. his bones true, nothing of him in the floor, a planted foot still', () => {

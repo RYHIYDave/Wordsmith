@@ -100,3 +100,27 @@ The moment is counted from the beginning of the move, at 30 pictures a second; e
 | dies: its legs give way one by one | 0.47, 0.67, 0.83, 1.0, 1.13, 1.23 s | 0.2 s each | joints, not shots | 0.02 | `break_bone` |
 | the ship comes down | 1.37 s | 1.6 s | timber, a pane of glass, sand | - | `chief_slam`, `chief_wood_breaks` |
 | the lamp goes out, last | 2.93 s | 0.3 s | small: a wick drawing its breath | - | `fire_pop`, soft |
+
+## The way to him, room by room (godot/scripts/shore/shore_way.gd)
+
+| what happens | when | how long | how it should feel | at most | stands in now |
+|---|---|---|---|---|---|
+| THE CHAIN JERKS: somebody far off has pulled at the other end | as he first comes near it, then every 24 s, near the hall every 11 s | 0.7 s, three of them | iron coming tight a long way off, louder each time he hears it; the sound the whole way hangs on | one at a time | `chained_taut` |
+| the wave of it runs past his feet | 0.5 to 1.2 s after | 0.5 s | heavy links lifted and dropped on wet sand, one after another | with it | `chained_sweep` |
+| the ship's boat turned over | 0.0 s after his blow | 0.9 s | a hull that has lain there for years rocks, goes over, a dull wooden slap | once | `eyf_timber` |
+| THE TIDE COMES over the sandbank | the chest there opened | 2.2 s | broad, low, no splash: water that takes its time and is already behind him | once | `wave` |
+| stands and drags at him | after it | 8 s, round | knee-deep, sucking, two eels in it | once | nothing |
+| goes | after that | 3.0 s | drawn back over sand, thinner and thinner | once | nothing |
+| his step in it | each step | 0.25 s, four of them | shins against water | as he walks | `step_water` |
+| the hull groans, she is about to roll | 1.05 s before the casks | 1.0 s, three of them | the whole ship leaning; the warning, it must be heard over a fight | every 8 to 10.5 s | `stag_creak` |
+| the lamp on its chain swings over | with it | 0.4 s, soft | a ring on a hook | - | nothing |
+| THE CASKS go across | 1.05 s | 1.45 s, round | full barrels on old planks; it goes from one side to the other | two at once | nothing of its own |
+| a cask against her side | 2.5 s | 0.4 s, three of them | staves, a hoop | two at once | `slam` |
+| THE CAPSTAN goes round by itself, the stern door goes up on its chain | the lever drawn | 1.6 s | pawls knocking, slower and slower, a wet gate behind it | once | `stag_creak`, `eyf_timber` |
+| the boards before the captain's cabin | at his blow | 0.5 s | three nailed planks, one after another | once | `chief_wood_breaks` |
+| THE HEADS TURN: the wreckers' row of figureheads looks after him | whenever he has looked away | 0.35 s, very soft, four of them | wood turning in a dry socket, behind his back; he should not be sure he heard it | 0.8 s | nothing (on purpose, till it is the right one) |
+| one of them is alive | he is within 3 tiles | 0.6 s | the others were quiet; this one is not | 0.2 | `break_wood` |
+| the signal fire | near it | round, 12 s | a big fire of wet wood in wind | - | the prison's fires |
+| THE CHAIN SHUTS HIS HALL behind him | he is well inside | 0.8 s | the same iron as the jerk, now right behind him, and no end to it | once | `chained_taut`, `chained_sweep` |
+| falls slack | the sea has him | 1.2 s | link on link into sand, then nothing | once | `chained_sweep` |
+| rats out of the wrecks | a crowd comes | 0.8 s, three of them | very many small claws on wood, then on sand | one a surge | the crowd's own |

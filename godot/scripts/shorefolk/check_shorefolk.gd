@@ -26,7 +26,7 @@ func _shots() -> void:
 	_taught()
 	M.loot.taught = true
 	h.walked = 9999.0
-	if M._arg("what") in ["strip", "keys", "line", "film", "see", "moves"]:
+	if M._arg("what") in ["strip", "keys", "line", "film", "see", "moves", "map"]:
 		_bare()
 	boss.visible = false
 	boss.h2.fx.visible = false
@@ -45,8 +45,10 @@ func _shots() -> void:
 		"line": await _line_up()
 		"see": await _see()
 		"moves": await _way_moves()
+		"map": await _map()
 		"film": await _film()
 		_: await _rules()
+	print("SHOREFOLK memory: %.1f MB of pictures, %.1f MB beside" % [Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0, Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0])
 	print("SHOREFOLK DONE%s" % ("" if _wrong == 0 else ": %d WRONG" % _wrong))
 
 
@@ -253,6 +255,8 @@ func _reel(name: String, secs: float, each: int, each_frame := Callable()) -> vo
 		if n % each == 0:
 			await RenderingServer.frame_post_draw
 			var im: Image = M.get_viewport().get_texture().get_image()
+			if M._arg("whole") == "1":
+				im.save_png(dir + "/%s_%02d.png" % [name, _pics.size()])
 			if M._arg("near") == "1":
 				im = im.get_region(Rect2i(im.get_width() / 4, im.get_height() / 4 - 20, im.get_width() / 2, im.get_height() / 2))
 			else:
@@ -283,6 +287,15 @@ func _way_moves() -> void:
 		h._turn(f)
 	var go := func(name: String) -> bool: return of.is_empty() or of.has(name)
 	var prop := func(i: int) -> Dictionary: return W._prop(i)
+	if go.call("card"):
+		# (dealt as a card, ship_shore.gd `called`: the shore where its card is on, the prison where another card of floor 3 is)
+		var C := preload("res://scripts/shore/ship_shore.gd")
+		C.called(true, "")
+		_is(not C.on() and M._files_today("floor3") != "mooring", "another card of floor 3: the prison (%s)" % M._files_today("floor3"))
+		C.called(true, "mooring")
+		_is(C.on() and M._files_today("floor3") == "mooring", "its own card: the whole way (%s)" % M._files_today("floor3"))
+		C.called(false, "")
+		_is(C.on() and C.asked == "", "nobody deals: the switch alone says")
 	if go.call("chain"):
 		at.call(Vector2(41.0, 116.0))
 		await _reel("chain", 2.4, 6)
@@ -340,6 +353,28 @@ func _way_moves() -> void:
 			if is_instance_valid(m):
 				S.take_off(m)
 		await _reel("gate_slack", 2.0, 8)
+
+
+## (the whole of it, a piece at a time, everybody asleep where he is laid: map_<x>_<y>.png, named by the dot each piece's middle stands at)
+func _map() -> void:
+	h.unhurt = true
+	h.visible = false
+	for m in S.list:
+		if is_instance_valid(m):
+			m.set_process(false)
+	for y in range(440, 3480, 340):
+		for x in range(-4000, 2700, 780):
+			RenderingServer.render_loop_enabled = false
+			h.world = Iso.to_world(Vector2(x, y))
+			h._place()
+			# (one and the same moment of the sea in every piece)
+			M.prison_anew._t = 20.0
+			await M._wait(0.5)
+			RenderingServer.render_loop_enabled = true
+			await M.get_tree().process_frame
+			await M.get_tree().process_frame
+			var mid: Vector2 = M.prison_anew._mid()
+			await _snap("map_%d_%d" % [int(mid.x), int(mid.y)])
 
 
 ## (the place itself, he standing at each of `--at=x,y;x,y`)

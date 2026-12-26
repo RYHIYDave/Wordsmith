@@ -1,7 +1,7 @@
 ## THE WHOLE WAY TO THE LAST MOORING, WALKED (`--only=shorewalk --chainedshore=1 --lastmooring=1 --hordes=1 --cls=warrior`): the middling hand of
 ## check_run_time.gd (he can be hurt, falls and rises, drinks, gets out of the way of every other blow) goes from where he is set down to the end
 ## of the Chained One. `--whole=1`: he looks into everything: all five chests, the boat, the boards, whoever sleeps within 22 steps. `--turn=2`: another luck. `--hand=careless`. Prints how long each room had him, what he met there, the chests, the falls
-## (WALK lines, and RUNTIME's own). `--each=4`: a picture every so many seconds (needs a screen and --fixed-fps); `--from=x,y`: begun there.
+## (WALK lines, and RUNTIME's own). `--each=4`: a picture every so many seconds (needs a screen and --fixed-fps), `--bare=1` without the glass's words; `--from=x,y`: begun there.
 extends "res://scripts/check_run_time.gd"
 
 ## The rooms by where they lie (src/art/shore_way.ts ROOMS).
@@ -116,10 +116,15 @@ func _first(kept: Dictionary) -> Array:
 func _picture(t: float) -> void:
 	if _each <= 0.0:
 		return
+	# (`--bare=1`: the place and who is in it alone, no words and no numbers over them)
+	if M._arg("bare") == "1":
+		for c in M.get_tree().root.find_children("*", "CanvasLayer", true, false):
+			c.visible = false
+		h.bar_off = true
 	RenderingServer.render_loop_enabled = t > _next_pic - 0.11
 	if t >= _next_pic:
 		_next_pic = t + _each
 		await RenderingServer.frame_post_draw
 		var im: Image = M.get_viewport().get_texture().get_image()
-		im.save_png(dir + "/walk_%04d.png" % int(t))
+		im.save_png(dir + "/walk_%05d.png" % int(t * 10.0))
 		_n += 1
