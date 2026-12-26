@@ -37,6 +37,11 @@ func aloft(m) -> bool:
 	return not m.dead and float(a1["lift"]) > 9.0
 
 
+## (shadows.gd: nothing on the floor under one that sits up on a wall)
+func shadowless(m) -> bool:
+	return aloft(m)
+
+
 ## (sight.gd: from above the wall it sits on its foot is out of sight, and it is not)
 func seen_by(m) -> bool:
 	if aloft(m) and m.mgr.hero != null and m.mgr.hero.world.distance_to(m.world) < 15.0:

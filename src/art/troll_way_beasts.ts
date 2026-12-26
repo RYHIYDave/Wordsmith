@@ -444,5 +444,8 @@ const meshed = (R: number, up: (r: number) => number, spokes: number, rings: num
 /** Flying, open wide, its middle a little behind its hem; over somebody, down to the ground all round him (its near half); torn, two rags of it on the ground. */
 export const NET_WIDE = 1.2;
 export const netFlies = (turn: number): Part[] => tipped(meshed(NET_WIDE, (r) => 0.36 * (1 - (r / NET_WIDE) ** 2), 10, 4, 0.034), 0.1 * cos(turn), 0.1 * sin(turn), [0, 0, 0.1]).map((q) => q);
-export const netOver = (): Part[] => meshed(0.72, (r) => 1.72 * Math.pow(mx(0, 1 - Math.pow(r / 0.72, 1.7)), 0.8), 9, 5, 0.03, (s, u, h) => s + u < -0.16 && h < 1.5);
+/** (it lies on his head and his shoulders and falls from there, wide meshes, so that he is seen in it) */
+const LIES_ON: [number, number][] = [[0, 1.66], [0.1, 1.62], [0.2, 1.42], [0.32, 1.22], [0.42, 0.86], [0.55, 0.36], [0.68, 0.06], [0.74, 0.02]];
+const drape = (r: number): number => { for (let i = 1; i < LIES_ON.length; i++) if (r <= LIES_ON[i][0]) { const [a, b] = [LIES_ON[i - 1], LIES_ON[i]]; return a[1] + ((b[1] - a[1]) * (r - a[0])) / (b[0] - a[0]); } return 0.02; };
+export const netOver = (): Part[] => meshed(0.74, drape, 7, 4, 0.021, (s, u, h) => s + u < -0.1 && h < 1.56, 1.6);
 export const netTorn = (): Part[] => [...tipped(meshed(0.95, (r) => 0.05 + 0.05 * sin(r * 9), 9, 4, 0.032, (s, u) => s * 0.8 + u * 0.6 < 0.08 + 0.12 * sin((s - u) * 7)), 0, 0, [0, 0, 0], [0.22, 0.16, 0]), ...tipped(meshed(0.9, (r) => 0.05 + 0.06 * sin(r * 8 + 1), 9, 4, 0.032, (s, u) => s * 0.7 + u * 0.7 > -0.1 + 0.12 * sin((s - u) * 6)), 0, 0, [0, 0, 0], [-0.2, -0.24, 0])];

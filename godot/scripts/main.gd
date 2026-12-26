@@ -1923,6 +1923,11 @@ func _ready() -> void:
 				preload("res://scripts/chief_anew.gd").CHIEF_ANEW = true
 			if _arg("chiefarrives") == "":
 				load("res://scripts/boss_cines/warchief.gd").CHIEF_ARRIVES = true
+			# (nothing old beside what is new: his trolls and the centipedes in the paint made for them)
+			if _arg("smalltrolls") == "":
+				preload("res://scripts/small_trolls.gd").SMALL_TROLLS_ANEW = true
+			if _arg("mountaintwo") == "":
+				preload("res://scripts/act1/mountain_two.gd").MOUNTAIN_TWO_ANEW = true
 	# (THE QUEEN OF GLASS'S NEW FIGHT, off: `--gqueenfight=1`: act3/gqueen_fight.gd)
 	if _arg("gqueenfight") == "1":
 		preload("res://scripts/gqueen_anew.gd").fight_on()

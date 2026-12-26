@@ -26,7 +26,7 @@ function shots(m: string): { all: Shot[]; at: [number, number, number, Shot][]; 
   return { all, at, lists };
 }
 function paint(s: Shot): void {
-  const C = CLIPS[s.m][s.l], p = beast(C.at(s.f, s.v), YAWS[s.v] + (C.turn ? C.turn(s.f) : 0), true, 0.012, s.m === 'turtle' ? (n) => !TOP.test(n) : undefined); let l = p.w, r = -1, t = p.h, b = -1;
+  const C = CLIPS[s.m][s.l], p = beast(C.at(s.f, s.v), YAWS[s.v] + (C.turn ? C.turn(s.f) : 0), !(s.m === 'things' && /over|torn/.test(s.l)), 0.012, s.m === 'turtle' ? (n) => !TOP.test(n) : undefined); let l = p.w, r = -1, t = p.h, b = -1;
   for (let j = 0; j < p.h; j++) for (let i = 0; i < p.w; i++) if (p.c[j * p.w + i]) { if (i < l) l = i; if (i > r) r = i; if (j < t) t = j; b = j; }
   if (r < 0) (l = r = t = b = 0);
   // (what is thrown hangs by its middle: 0.4 over the ground as it is painted; the net by its own, 0.4 up)

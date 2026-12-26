@@ -297,6 +297,7 @@ func step(dt: float) -> void:
 	_step_far()
 	_step_top(dt)
 	_step_wade(dt)
+	_step_others(_wade.get_parent())
 	_low.queue_redraw()
 
 
@@ -451,6 +452,81 @@ func _step_wade(dt: float) -> void:
 	if _was.distance_to(h.world) > 0.85:
 		_was = h.world
 		_rings.append([Iso.to_screen(h.world.x, h.world.y), _t, 24.0])
+
+
+## (whoever else is in the river: its feet are under water, the water parts before them; one lip to each, sorted with it)
+const LIPS := 16
+var _lips: Array = []      # [node, whose]
+
+
+func _step_others(stands: Node2D) -> void:
+	var n := 0
+	if way.monsters != null and way.hero.world.y > 104.0 and way.hero.world.x < 74.0:
+		for m in way.monsters.list:
+			if n >= LIPS:
+				break
+			if not is_instance_valid(m) or m.dead or not m.visible or m.world.x > 64.0 or m.world.y < 108.0 or m.pop > 2.0 or way.wet(m.world) < 0.25:
+				continue
+			if m.h2 != null and m.h2.has_method("aloft") and m.h2.aloft(m):
+				continue
+			if n >= _lips.size():
+				var q := Node2D.new()
+				q.set_meta("anew", true)
+				stands.add_child(q)
+				_lips.append([q, null])
+				q.draw.connect(_draw_lip.bind(n))
+			_lips[n][1] = m
+			_lips[n][0].visible = true
+			_lips[n][0].position = Iso.to_screen(m.world.x, m.world.y).round() + Vector2(0, 1)
+			_lips[n][0].queue_redraw()
+			n += 1
+	for i in range(n, _lips.size()):
+		_lips[i][0].visible = false
+		_lips[i][1] = null
+
+
+func _draw_lip(i: int) -> void:
+	var m = _lips[i][1]
+	var on: Node2D = _lips[i][0]
+	if m == null or not is_instance_valid(m):
+		return
+	var T: Array = way.head["river"]["tones"]
+	var deep: float = way.wet(m.world)
+	var wide: float = clampf(m.r * 44.0 * m.look, 11.0, 58.0) if m.kind != "crawler" else 27.0
+	var own: int = m.id % 97
+	# (the old turtle on her feet: round each of the four; else, a stone, round all of her)
+	if m.kind == "jungle_turtle" and not m.dead and str(m.h2.a1.get("how", "")) == "up" and m.h2._spin_t() < -0.4:
+		var f: Vector2 = [Vector2(1, 0), Vector2(0, -1), Vector2(0, 1), Vector2(-1, 0)][int(m.art.side_of(m.face.x, m.face.y)[0])]
+		for q in [Vector2(0.98, 1.0), Vector2(0.82, -1.02), Vector2(-1.0, 1.0), Vector2(-1.1, -0.98)]:
+			var o: Vector2 = f * q.x + Vector2(-f.y, f.x) * q.y
+			_lip(on, Iso.to_screen(o.x, o.y).round() + Vector2(0, 2), 17.0, own + int(q.x * 40.0), deep, T)
+		return
+	_lip(on, Vector2.ZERO, wide, own, deep, T)
+
+
+## One lip of water, its middle at `mid`.
+func _lip(on: Node2D, mid: Vector2, wide: float, own: int, deep: float, T: Array) -> void:
+	on.draw_set_transform(mid)
+	# (the water over its feet: a crescent before it, its edge broken)
+	var up := PackedVector2Array()
+	var low := PackedVector2Array()
+	for k in 13:
+		var a := PI * (0.04 + 0.92 * k / 12.0)
+		var r := wide * (1.0 + 0.05 * sin(k * 2.3 + own + _t * 3.0))
+		up.append(Vector2(cos(a) * r, sin(a) * r * 0.40 - minf(9.0, wide * 0.3)))
+		low.append(Vector2(cos(a) * (r + 3.0), sin(a) * (r + 3.0) * 0.42 + 2.0))
+	var three := PackedInt32Array()
+	for k in 12:
+		three.append_array([k, k + 1, k + 13, k + 1, k + 14, k + 13])
+	RenderingServer.canvas_item_add_triangle_array(on.get_canvas_item(), three, up + low, PackedColorArray([Color(Color("#" + str(T[3])), 0.86 * minf(1.0, deep * 1.6))]))
+	for k in 2:
+		var w := wide + 2.0 + (5.0 + wide * 0.12) * k + 1.5 * sin(_t * 3.0 + k + own)
+		var many := int(clampf(w * 1.1, 16.0, 60.0))
+		for z in many:
+			if _r(z + 50 * k + own, int(_t * 4.0 + z * 0.3)) < 0.30 + 0.25 * k:
+				continue
+			var a := PI * (-0.12 + 1.24 * z / float(many))
+			on.draw_rect(Rect2(Vector2(cos(a) * w, sin(a) * w * 0.40 - (minf(8.0, wide * 0.26) if k == 0 else 0.0)).round(), Vector2(3, 1)), Color("#" + str(T[7 if k == 0 else 5])))
 
 
 func _draw_wade() -> void:

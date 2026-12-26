@@ -400,7 +400,8 @@ func _life() -> void:
 
 # --- who lives there ---
 
-const FOLK := {"turtle": [Vector2(48.2, 133.0), Vector2(1, -0.6)], "hunter": [Vector2(80.4, 100.8), Vector2(1, -0.4)], "monkey": [Vector2(50.0, 101.0), Vector2(0, -1)], "finback": [Vector2(84.0, 134.0), Vector2(1, 0)]}
+const FOLK := {"turtle": [Vector2(48.2, 133.0), Vector2(1, -0.6)], "hunter": [Vector2(80.4, 100.8), Vector2(1, -0.4)], "monkey": [Vector2(50.0, 101.0), Vector2(0, -1)], "finback": [Vector2(84.0, 134.0), Vector2(1, 0)],
+	"ford": [Vector2(57.6, 133.6), Vector2(1, 0)], "camp": [Vector2(76.4, 104.6), Vector2(0, -1)], "stair": [Vector2(48.4, 75.6), Vector2(0, -1)], "landing": [Vector2(52.6, 100.2), Vector2(0, -1)]}
 
 
 func _folk() -> void:
