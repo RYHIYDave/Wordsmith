@@ -871,8 +871,8 @@ class Block extends Node2D:
 	var _owed := 0.0
 	const COMES := 1.2
 	const STILL := 0.5
-	## (so long it tears loose; from then on it falls)
-	const TEARS := 0.26
+	## (so long it hangs there torn loose, tipping out; from then on it falls)
+	const TEARS := 0.46
 
 	func _ready() -> void:
 		var c: Array = ice.lake.land["ice"][kind]
@@ -956,14 +956,17 @@ class Block extends Node2D:
 		var p := from
 		var turned := -_lean
 		if s < TEARS:
-			var k := pow(s / TEARS, 2.0)
-			p += Vector2(_by * 5.0, 9.0) * k
-			turned += _by * 0.13 * k
+			# (a jolt: it is loose; a gap opens over it; it tips out)
+			var jolt := minf(1.0, s / 0.05)
+			var k := pow(s / TEARS, 2.4)
+			p += Vector2(_by * 7.0 * k + roundf(2.0 * sin(s * 95.0) * exp(-9.0 * s)), 4.0 * jolt + 9.0 * k)
+			turned += _by * (0.02 * jolt + 0.15 * k)
 		else:
+			# (and nothing holds it any more)
 			var k := minf(1.0, (s - TEARS) / (COMES - TEARS))
-			var off := from + Vector2(_by * 5.0, 9.0)
-			p = Vector2(lerpf(off.x, to.x, 1.0 - pow(1.0 - k, 1.4)), lerpf(off.y, to.y, 0.14 * k + 0.86 * k * k))
-			turned = lerpf(-_lean + _by * 0.13, 0.0, smoothstep(0.0, 1.0, k)) + _by * 0.17 * sin(PI * k)
+			var off := from + Vector2(_by * 7.0, 13.0)
+			p = Vector2(lerpf(off.x, to.x, pow(k, 1.35)), lerpf(off.y, to.y, 0.08 * k + 0.92 * k * k))
+			turned = lerpf(-_lean + _by * 0.17, 0.0, smoothstep(0.0, 1.0, k)) + _by * 0.15 * sin(PI * k)
 		if pic.get_parent() == ice and p.y > he.y + 4.0:
 			ice.remove_child(pic)
 			add_child(pic)
