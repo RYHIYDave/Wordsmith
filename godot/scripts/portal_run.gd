@@ -683,6 +683,9 @@ static func restore(main, s: Dictionary) -> void:
 		else:
 			deal(q, at)
 		main.portal = q
+	# (what he has been told in town: town_talk.gd)
+	if p is Dictionary and p.get("talk") is Dictionary:
+		main.portal["talk"] = p["talk"].duplicate(true)
 	if past20:
 		main.endless_floor = floor_of(main)
 	if not QUESTS and s.get("oneFloorQuests") != true:

@@ -172,7 +172,7 @@ func _process(dt: float) -> void:
 		_still = 0.0
 		return
 	_still += dt
-	if _still < GAP or town.given_at >= 0.0 and town._t - town.given_at < 9.0:
+	if _still < GAP or town.given_at >= 0.0 and town._word_due > 0.0:
 		return
 	var T := told(main)
 	var wait := due()

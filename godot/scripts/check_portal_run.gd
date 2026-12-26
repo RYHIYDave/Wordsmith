@@ -544,7 +544,9 @@ func _back() -> void:
 	var ok := false
 	var then := ""
 	if M.is_home(where):
-		var there: bool = await C._down(f)
+		M.go_portal()
+		await C._go(8.0, func() -> bool: return not M.is_home(M.place) and not M._going)
+		var there: bool = M.place == "floor%d" % f
 		b = C._boss()
 		ok = there and b != null and PR.level(M) == f
 		then = "level %d, and out again: on floor %d, its boss %s" % [PR.level(M), f, b.kind if b != null else "NONE"]
@@ -1042,3 +1044,164 @@ func _wakes() -> void:
 		await M._wait(1.5)
 		print("PORTALRUN    %.1f s: he %.1f tiles off, state %s, waits %s, life %.0f of %.0f, sees %s" % [k * 1.5 + 1.5, h.world.distance_to(b.world), b.state, b.waits, b.life, was, M.sees(h.world, b.world)])
 	h.auto_attack = false
+
+
+# --- THE APP TRULY CLOSED between (`--only=portalsave --what=app1` to `app6`, tools/portal_life_check.sh): the save alone goes from one to the next ---
+
+func _hand():
+	var C = load("res://scripts/check_one_run.gd").new()
+	C.M = M
+	C.h = h
+	C.R = M._revive
+	if M._touch != null:
+		M._touch.on = false
+	h.walked = 1000.0
+	return C
+
+
+func _title_says() -> String:
+	return M._title.get_child(0).resume if M._title != null else "no start screen"
+
+
+## A new hero from the start screen: level 1; closed in the middle of it.
+func _app1() -> void:
+	var C = _hand()
+	M._title_picked("warrior", "normal", "town")
+	await C._go(1.5)
+	_line(M.place == "floor1" and PR.level(M) == 1 and M._hud._place_name() == "Level 1, the Warden's Tomb", "a new hero picked: at once on level 1, %s" % M._hud._place_name())
+	var dead: int = await C._fight(12.0)
+	await C._close()
+	var r: Dictionary = C._run_kept()
+	_line(dead > 0 and r["keep"]["place"] == "floor1" and int(r["portal"]["level"]) == 1, "THE APP CLOSED on it, %d slain: kept" % dead)
+
+
+## Opened again there; its boss, its stone; home; closed in town before a word is said.
+func _app2() -> void:
+	var C = _hand()
+	var says := _title_says()
+	await C._opened(1, "he stood")
+	_line(says.ends_with("Level 1, the Warden's Tomb") and M.place == "floor1", "the start screen: %s" % says)
+	h.unhurt = true
+	var b = M.loot._body
+	if b != null and not b["searched"]:
+		h.world = M._free_near(b["at"] + Vector2(0.4, 0.4))
+		h._place()
+		await C._go(0.5)
+	var won: bool = await _win(C)
+	_line(won and M.place == "town" and PR.level(M) == 2 and M.town.talker.due() == "met" and M.loot.quest == "heart", "level 1 won, thrown home; the first talk waits, the stone in his hand (%s)" % M.loot.quest)
+	await C._close()
+	var r: Dictionary = C._run_kept()
+	_line(int(r["portal"]["level"]) == 2 and str(r["portal"]["card"]) == str(M.portal["card"]), "THE APP CLOSED in town: level 2 is %s" % r["portal"]["card"])
+
+
+## Opened in town: the same card; the talk; the word; through; closed in the boss's fight.
+func _app3() -> void:
+	var C = _hand()
+	var was: Dictionary = C._run_kept()["portal"]
+	var says := _title_says()
+	M._resume()
+	await C._go(1.0)
+	_line(M.place == "town" and PR.level(M) == 2 and M.portal["card"] == was["card"] and M.portal["deck"] == was["deck"], "opened in town (%s): level 2 is still %s, his deck as it was" % [says, M.portal["card"]])
+	_line(says.ends_with(", Level 2"), "where it leads the start screen does not say: %s" % says)
+	var L: Array = await _hear_him()
+	_line(L.size() == 5, "the first talk, after the app was closed: %d lines" % L.size())
+	await C._go(9.0, func() -> bool: return M._inv.visible)
+	C._tidy()
+	_line(M.loot.ring_lit and M.talk_said.size() >= 6, "the word given; what was said is remembered (%s)" % [M.talk_said.keys()])
+	h.unhurt = true
+	var there: bool = await _through()
+	var b = C._boss()
+	h.world = M._free_near(b.world + b.face * 3.0)
+	h._place()
+	b.waits = false
+	b.wake_up()
+	b.life = b.max_life * 0.6
+	await C._go(2.0)
+	await C._close()
+	var r: Dictionary = C._run_kept()
+	_line(there and int(r["portal"]["level"]) == 2 and r["keep"]["place"] == M.place and r["portal"]["talk"].get("met", false), "THE APP CLOSED in its boss's fight: %s, %s" % [r["keep"]["place"], PR.name_in(r)])
+
+
+## Opened in it: he falls to him, rises, wins; the talk after the first trip; level 3; falls and falls again: lost.
+func _app4() -> void:
+	var C = _hand()
+	var says := _title_says()
+	var f := int(str(C._run_kept()["keep"]["place"]).trim_prefix("floor"))
+	await C._opened(f, "he stood")
+	_line(C._boss() != null and PR.level(M) == 2, "opened in the boss's fight (%s): he is there" % says)
+	_line(await C._falls(true) and await C._asked(), "he falls: the question")
+	await C._go(1.2)
+	C.R.press("yes")
+	await C._go(6.0, func() -> bool: return h.alive)
+	_line(h.alive and absf(h.life / h.max_life - 0.5) < 0.05, "he rises, %d%% of his life" % roundi(100.0 * h.life / h.max_life))
+	h.unhurt = true
+	var won: bool = await _win(C)
+	_line(won and PR.level(M) == 3 and M.risen_on == "", "level 2 won all the same, home; the rise his again")
+	C._tidy()
+	var L: Array = await _hear_him()
+	_line(L.size() == 3, "after the first trip: %s" % [L])
+	# (a piece for the next one)
+	if M.loot.bag.is_empty():
+		M.loot.bag.append(null)
+	for s in M.loot.gear:
+		if M.loot.gear[s] is Dictionary:
+			M.loot.bag[0] = M.loot.gear[s].duplicate(true)
+	M.loot.stash_item(0)
+	_line(await _through(), "level 3, %s" % PR.name_here(M))
+	h.unhurt = false
+	_line(await C._falls() and await C._asked(), "he falls")
+	await C._go(1.2)
+	C.R.press("yes")
+	await C._go(6.0, func() -> bool: return h.alive)
+	await C._go(2.4)
+	_line(await C._falls() and await C._lost(), "he falls again, for good: %s" % [M.death_info()["rows"]])
+	var file: Dictionary = Save.read()
+	_line(file.get("run") == null and file["meta"].has("townTalk") and int(file["meta"]["deaths"]) == 1, "the save: no run, %d fallen, what was said in town kept" % int(file["meta"]["deaths"]))
+
+
+## The next hero: level 1, and the first words to him.
+func _app5() -> void:
+	var C = _hand()
+	M._title_picked("mage", "normal", "town")
+	await C._go(1.5)
+	_line(M.place == "floor1" and PR.level(M) == 1 and M.portal["talk"].get("after", false), "the next hero: on level 1")
+	h.unhurt = true
+	var won: bool = await _win(C)
+	C._tidy()
+	var L: Array = await _hear_him()
+	_line(won and L.size() == 5 and TownTalk.list_of("wordsmith.next").any(func(e): return e["say"] == L[0]), "his first talk: %s" % [L])
+	await C._close()
+
+
+## The switch off, that save opened: he stands where the way before has him. (`--run=1` without `--portalrun=1`.)
+func _app6() -> void:
+	var C = _hand()
+	var says := _title_says()
+	M._resume()
+	await C._go(1.0)
+	_line(not PR.on() and M.is_home(M.place) and M.way_down() == 2 and M.town.way_out == null and M.town.portal == null and M._way != null, "the switch off: \"%s\"; in %s, the way down leads to floor %d, no wheel" % [says, M.place, M.way_down()])
+
+
+## An old save (`--old=<file>`: docs/audit/2026-12-26/portal-run/old_saves), opened with the portal on: his level, his town, the talk, and through.
+func _app7() -> void:
+	var C = _hand()
+	var r: Dictionary = C._run_kept()
+	var says := _title_says()
+	M._resume()
+	await C._go(1.0)
+	if M._mini.open != "":
+		print("PORTALRUN    he is told: %s" % M._mini.open)
+		M.one_life_told()
+		M._mini.show_panel("")
+	h.unhurt = true
+	var n: int = 20 + int(r.get("endless", 0)) if int(r.get("endless", 0)) > 0 else clampi(maxi(int(r.get("way", 1)), int(r.get("cleared", 0)) + 1), 1, 20)
+	var there := true
+	var L: Array = []
+	if n == 1:
+		there = M.place == "floor1"
+	else:
+		C._tidy()
+		L = await _hear_him()
+		C._tidy()
+		there = await _through()
+	_line(PR.level(M) == n and there and (n == 1 or L.size() == 5), "an old save, way %s cleared %s endless %s (%s): level %d, %s; the first talk %d lines" % [r.get("way"), r.get("cleared"), r.get("endless", 0), says, PR.level(M), M.place, L.size()])

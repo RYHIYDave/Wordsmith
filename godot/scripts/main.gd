@@ -6852,7 +6852,7 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	# (THE TEST PAGE: --only=testpage --testpage=1 --step=<name>, tools/test_page_check.py: check_test_page.gd)
 	if _arg("only") == "playfilm":
-		await load("res://scripts/check_play_film.gd").new().go(self, hero, dir)
+		await load("res://scripts/%s.gd" % ("check_portal_play_film" if PortalRun.on() else "check_play_film")).new().go(self, hero, dir)
 		return
 	if _arg("only") == "testpage":
 		await load("res://scripts/check_test_page.gd").new().run(self, hero, dir)
