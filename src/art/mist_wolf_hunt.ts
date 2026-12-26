@@ -74,7 +74,7 @@ function stand(t: number): WaPose {
 // ------------------------------------------------------------------------------------------------ THE POUNCE, half of all he does
 const y2 = (v: V3): V3 => [v[0], -v[1], v[2]];
 /** The same turned over across his own length, painted so and never flipped: what he did to his left he does to his right. */
-const over = (p: WaPose): WaPose => ({ ...p, root: y2(p.root), turn: -p.turn, bend: -p.bend, roll: -p.roll, headTurn: -p.headTurn, headTilt: -p.headTilt, tailSide: -(p.tailSide ?? 0), pawFL: y2(p.pawFR), pawFR: y2(p.pawFL), pawHL: y2(p.pawHR), pawHR: y2(p.pawHL), lag: y2(p.lag), tailLag: y2(p.tailLag), wind: y2(p.wind) });
+const over = (p: WaPose): WaPose => ({ ...p, root: y2(p.root), turn: -p.turn, bend: -p.bend, roll: -p.roll, headTurn: -p.headTurn, headTilt: -p.headTilt, tailSide: -(p.tailSide ?? 0), neckSide: -(p.neckSide ?? 0), pawFL: y2(p.pawFR), pawFR: y2(p.pawFL), pawHL: y2(p.pawHR), pawHR: y2(p.pawHL), lag: y2(p.lag), tailLag: y2(p.tailLag), wind: y2(p.wind) });
 const LOW: Partial<WaPose> = { whole: 0.38, gather: 0.95, floor: 0, snarl: 1, ears: 1, claws: 0.6, wind: [-15, 0, 2] };
 /** HE SINKS ON HIS HAUNCHES: stops, his eyes on you; down, his head between his shoulders, his mane up; his hind feet tread, his hips swing; and lower still. Then he goes. */
 export const CROUCH = { secs: 0.7 } as const;
@@ -172,24 +172,35 @@ function slash(t: number, way: number, side: string): WaPose {
 const over8 = (side: string): string => ({ side: 'sideL', sideL: 'side', front: 'frontL', frontL: 'front', back: 'backL', backL: 'back' } as Record<string, string>)[side] ?? side;
 
 // ------------------------------------------------------------------------------------------------ FOUND IN THE RING
-/** HE CRASHES OUT ON HIS SIDE, the one time he lies: struck in the mist, his head flung up; over, his legs swung out from under him; down on his flank, his legs stretched away from him;
- *  he kicks once; rolls up onto his breast, onto his feet, and shakes his head. `lies` to `up`: he is down. Written lying on his right, his legs to his left; as he slides he comes round with his head toward us. */
-export const FALL = { lies: 0.2, up: 1.26, secs: 1.8 } as const;
+/** HE CRASHES OUT ON HIS SIDE, the one time he lies: struck in the mist, his head flung up; over, his legs swung out from under him; down on his flank, once up off it and down again,
+ *  and he comes round with his head toward us. There he lies: his head flat on the ice, his jaws open, his tongue out, his eye half shut, his legs limp beside him as they fell, his sides
+ *  going fast. His eye opens; he rolls up onto his breast, onto his feet, and shakes his head. `lies` to `up`: he is down. Written lying on his right, his legs to his left. */
+export const FALL = { lies: 0.2, still: 0.5, wakes: 1.04, up: 1.3, secs: 1.8, /** one breath */ pant: 0.27 } as const;
 const FALLS: Key<WaPose>[] = [
-  [0, { ...LOW, whole: 1, gather: 1, claws: 1, pawsTurn: 1, root: [0, 0, 2], pitch: -20, roll: 10, neckUp: 30, headUp: 34, headTurn: 18, headTilt: 16, jaw: 1, bristle: 1, eyes: 1.6, pawFL: [34, 20, 26], pawFR: [38, -14, 34], pawHL: [-26, 18, 0], pawHR: [-18, -8, 6], tailUp: 14 }],
-  [0.11, { root: [0, -3, -10], pitch: -6, roll: 52, turn: 6, neckUp: 16, headUp: 20, headTurn: 4, pawFL: [52, 44, 36], pawFR: [58, 26, 20], pawHL: [-48, 40, 30], pawHR: [-42, 26, 10] }, 'in'],
-  // (flat on his flank, his fore legs stretched out before him, his hind legs behind him: as long as he is; and so he slides, turning slowly)
-  [FALL.lies, { root: [0, -6, -42], pitch: 0, roll: 95, turn: 12, bend: -12, neckUp: -2, headUp: -4, headTurn: -16, headTilt: 0, jaw: 0.7, pawFL: [84, 30, 24], pawFR: [76, 44, 2], pawHL: [-82, 26, 22], pawHR: [-72, 42, 2], tailUp: 30, tailSide: 20, eyes: 0.9 }, 'in'],
-  [0.29, { root: [0, -6, -38], roll: 88, turn: 20, bend: -4, headTurn: -6 }, 'out'], [0.37, { root: [0, -6, -43], roll: 95, turn: 27, bend: -10, headTurn: -14, jaw: 0.5 }, 'in'],
-  // (he kicks, once)
-  [0.60, { pawFL: [46, 40, 20], pawFR: [42, 44, 2], pawHL: [-36, 40, 18], pawHR: [-30, 46, 2], turn: 38, bend: 14, neckUp: 6, headTurn: 8 }, 'io'],
-  [0.71, { pawFL: [88, 34, 26], pawFR: [80, 48, 2], pawHL: [-88, 30, 24], pawHR: [-78, 46, 2], turn: 46, bend: -18, neckUp: -4, headTurn: -18, jaw: 0.85 }, 'in'],
-  [0.90, { turn: 50, bend: -10, headTurn: -10, jaw: 0.4 }],
-  [1.08, { root: [0, -3, -38], roll: 46, turn: 50, bend: 6, neckUp: 14, headUp: 6, headTurn: 0, pawFL: [44, 30, 8], pawFR: [38, 8, 0], pawHL: [-24, 34, 6], pawHR: [-16, 18, 0], eyes: 1.2, tailUp: 4, tailSide: 0 }, 'io'],
-  [FALL.up, { root: [0, 0, -31], roll: 8, turn: 46, pitch: -4, bend: 4, neckUp: -4, headUp: 8, pawFL: [38, 20, 0], pawFR: [42, -20, 0], pawHL: [-14, 23, 0], pawHR: [-6, -22, 0], tailUp: -6 }, 'out'],
-  [1.40, { root: [0, 0, -22], roll: 0, turn: 45, pitch: 2, neckUp: -20, headUp: 2, headTurn: 24, headTilt: 28, jaw: 0.25 }], [1.52, { headTurn: -18, headTilt: -26, root: [0, 0, -17] }],
-  [FALL.secs, { root: [0, 0, -14], pitch: 4, bend: 0, neckUp: -26, headUp: 4, headTurn: 6, headTilt: 0, jaw: 0.12, whole: 0.5, bristle: 0.5, claws: 0.4, eyes: 1.6, tailUp: -4, pawFL: [30, 11, 0], pawFR: [36, -11, 0], pawHL: [-28, 11, 0], pawHR: [-18, -11, 0] }],
+  [0, { ...LOW, whole: 1, gather: 1, claws: 1, pawsTurn: 1, limp: 0, lid: 0, tongue: 0, neckSide: 0, root: [0, 0, 2], pitch: -20, roll: 10, neckUp: 30, headUp: 34, headTurn: 18, headTilt: 16, jaw: 1, bristle: 1, eyes: 1.6, pawFL: [34, 20, 26], pawFR: [38, -14, 34], pawHL: [-26, 18, 0], pawHR: [-18, -8, 6], tailUp: 14 }],
+  [0.11, { root: [0, -3, -10], pitch: -6, roll: 52, turn: 8, neckUp: 16, headUp: 20, headTurn: 4, pawFL: [52, 44, 36], pawFR: [58, 26, 20], pawHL: [-48, 40, 30], pawHR: [-42, 26, 10] }, 'in'],
+  // (flat on his flank, his legs flung out from him; off it again, his head last; and down)
+  [FALL.lies, { root: [0, -6, -42], pitch: 0, roll: 96, turn: 20, bend: -10, neckUp: 10, headUp: 8, headTurn: 0, headTilt: -30, neckSide: -14, jaw: 0.9, limp: 0.35, pawFL: [50, 50, 24], pawFR: [64, 44, 8], pawHL: [-44, 46, 24], pawHR: [-58, 38, 6], tailUp: 30, tailSide: 0, eyes: 1, bristle: 0.5 }, 'in'],
+  [0.29, { root: [0, -6, -37], roll: 86, turn: 31, bend: 2, neckSide: 2, headTilt: -44, pawFL: [38, 50, 30], pawFR: [58, 46, 12], pawHL: [-32, 48, 28], pawHR: [-52, 40, 10], limp: 0.6 }, 'out'],
+  [0.40, { root: [0, -6, -42], roll: 94, turn: 42, bend: -8, neckSide: -26, neckUp: 14, headUp: 15, headTilt: -52, jaw: 0.55, limp: 0.9, lid: 0.35, pawFL: [28, 51, 9], pawFR: [52, 46, 3], pawHL: [-22, 46, 10], pawHR: [-49, 38, 3], tongue: 0.3, claws: 0.4, bristle: 0.1, tailUp: 34 }, 'in'],
+  [FALL.still, { roll: 91, turn: 46, bend: -4, neckSide: -24, neckUp: 16, headUp: 18, headTilt: -54, jaw: 0.78, limp: 1, lid: 0.6, tongue: 0.8, pawFL: [24, 50, 6], pawFR: [50, 46, 2], pawHL: [-20, 46, 7], pawHR: [-48, 38, 2], bristle: 0, claws: 0.3, eyes: 0.9 }, 'out'],
+  // (his hind leg gives a twitch, no more)
+  [0.72, { pawHL: [-20, 46, 7], tongue: 0.9 }], [0.78, { pawHL: [-14, 41, 10] }, 'out'], [0.90, { pawHL: [-21, 47, 6], tongue: 1 }, 'io'],
+  [FALL.wakes, { roll: 90, turn: 47, lid: 0.6, tongue: 0.9, neckSide: -24, root: [0, -6, -42], limp: 1 }],
+  // (his eye opens, his head comes up; he gets his fore legs under him)
+  [1.12, { lid: 0, eyes: 1.4, tongue: 0, jaw: 0.5, neckSide: -8, neckUp: 20, headUp: 14, headTilt: -46, roll: 78, limp: 0.55, root: [0, -5, -41] }, 'io'],
+  [1.21, { root: [0, -2, -36], roll: 34, turn: 47, bend: 6, neckSide: 0, neckUp: 14, headUp: 6, headTilt: -14, limp: 0, pawFL: [42, 28, 4], pawFR: [38, 0, 0], pawHL: [-20, 32, 5], pawHR: [-12, 8, 0], claws: 0.8, tailUp: 6, snarl: 0.8, bristle: 0.4 }, 'lin'],
+  [FALL.up, { root: [0, 0, -30], roll: 4, turn: 46, pitch: -4, bend: 4, neckUp: -4, headUp: 8, headTilt: 0, pawFL: [38, 20, 0], pawFR: [42, -20, 0], pawHL: [-14, 23, 0], pawHR: [-6, -22, 0], tailUp: -6 }, 'out'],
+  [1.42, { root: [0, 0, -22], roll: 0, turn: 45, pitch: 2, neckUp: -20, headUp: 2, headTurn: 24, headTilt: 28, jaw: 0.25 }], [1.54, { headTurn: -18, headTilt: -26, root: [0, 0, -17] }],
+  [FALL.secs, { root: [0, 0, -14], pitch: 4, bend: 0, neckUp: -26, headUp: 4, headTurn: 6, headTilt: 0, jaw: 0.12, whole: 0.5, snarl: 1, bristle: 0.5, claws: 0.4, eyes: 1.6, tailUp: -4, pawFL: [30, 11, 0], pawFR: [36, -11, 0], pawHL: [-28, 11, 0], pawHR: [-18, -11, 0] }],
 ];
+/** (as he lies: his sides go, his jaws and his tongue with them) */
+function pants(p: WaPose, t: number): WaPose {
+  const k = sm(clamp((t - 0.40) / 0.1)) * (1 - sm(clamp((t - FALL.wakes) / 0.1)));
+  if (k <= 0) return p;
+  const b = Math.sin(((t - 0.40) / FALL.pant) * TAU - 0.6);
+  return { ...p, swell: k * (0.04 + 0.27 * b), root: [p.root[0], p.root[1], p.root[2] + 1.6 * k * b], roll: p.roll - 3 * k * b, jaw: p.jaw + 0.13 * k * b, headUp: p.headUp + 3 * k * b, neckUp: p.neckUp + 2 * k * b, tongue: Math.max(0, (p.tongue ?? 0) - 0.25 * k * b) };
+}
 
 // ------------------------------------------------------------------------------------------------ UP ON THE ICE, AND DOWN OVER IT
 /** THE HOWL on the plates before the fall: he stands there whole; his head sinks; it goes back and back till his throat is bare to the moon, his breast working; and down, his eyes on you. */
@@ -274,8 +285,8 @@ export const HUNT: Readonly<Record<HuntList, { n: number; fps: number }>> = {
   crouch: { n: 15, fps: 20 }, pounce: { n: 14, fps: 30 }, skidL: { n: 31, fps: 20 }, skidR: { n: 31, fps: 20 }, round: { n: 31, fps: 20 }, slamL: { n: 31, fps: 20 }, slamR: { n: 31, fps: 20 }, slashL: { n: 14, fps: 30 }, slashR: { n: 14, fps: 30 }, fall: { n: 37, fps: 20 },
   cry: { n: 63, fps: 20 }, bound: { n: 15, fps: 30 }, haul: { n: 16, fps: 20 }, heave: { n: 12, fps: 12 }, goes: { n: 45, fps: 20 },
 };
-/** The sides each is painted from: all eight; the howl from the two he stands to; his end from the four that show his face. */
-export const seenFrom = (list: string, side: string): boolean => (list === 'cry' ? ['front', 'frontL'].includes(side) : list === 'goes' || list === 'heave' ? ['front', 'frontL', 'side', 'sideL'].includes(side) : true);
+/** The sides each is painted from: all eight; the howl from the two he stands to; his fall from the two that lay his legs toward us; his end from the four that show his face. */
+export const seenFrom = (list: string, side: string): boolean => (list === 'cry' ? ['front', 'frontL'].includes(side) : list === 'fall' ? ['side', 'sideL'].includes(side) : list === 'goes' || list === 'heave' ? ['front', 'frontL', 'side', 'sideL'].includes(side) : true);
 export function huntAt(list: string, t: number, side = 'front'): WaPose {
   const aside = (p: WaPose): WaPose => {
     // (from straight behind and before: his mist and his tail blown a little to one side, never between his legs)
@@ -301,7 +312,7 @@ export function huntAt(list: string, t: number, side = 'front'): WaPose {
     case 'slashL': return slash(t, 1, side);
     case 'slashR': return slash(t, -1, side);
     // (his legs are always toward us)
-    case 'fall': { const p = move('fall', FALLS, FALL.secs, t); return LEFT_NEAR.includes(side) || side === 'toward' ? p : over(p); }
+    case 'fall': { const p = pants(move('fall', FALLS, FALL.secs, t), t); return LEFT_NEAR.includes(side) || side === 'toward' ? p : over(p); }
     case 'cry': return { ...move('cry', CRIES, CRY.secs, t), wind: [-18, 0, -3] };
     case 'haul': return aside(haul(t));
     case 'heave': return heave(t);

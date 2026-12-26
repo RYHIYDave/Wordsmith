@@ -1,5 +1,6 @@
 // THE MIST WOLF AS HE HUNTS ON HIS LAKE, BAKED FOR GODOT (src/art/mist_wolf_hunt.ts, painted by mist_wolf_anew.ts), as tools/mist_wolf_anew_bake.ts bakes him in his glade:
 //   npx tsx tools/mist_wolf_hunt_bake.ts            all of it (some minutes); `lists=run,crouch` or `sides=front` only for a look (the rest as it stands is lost)
+//   npx tsx tools/mist_wolf_hunt_bake.ts keep=1 lists=fall     these lists painted again and put in the place of what they were: every other sheet and his list of colours stay as they are
 // Makes godot/assets/monsters/mistwolf_hunt.json and its sheets, held a move and a side at a time (`groups`), ONE BYTE A DOT, its list of colours beside it (mistwolf_hunt_ink.png);
 // and mistwolf_hunt_paws.json: where each of his four paws is in every picture of a move that scores the ice (tiles forward, to his left; dots up): the furrows are drawn from that.
 import { spawn } from 'node:child_process';
@@ -12,11 +13,14 @@ import type { HuntList } from '../src/art/mist_wolf_hunt';
 import { EIGHT_VIEW } from '../src/art/facings_turn';
 import { encodePng } from './png.mjs';
 import { encodeGrey } from './png_grey';
+import { decodePng } from './png_read';
 
 const ORDER = ['front', 'back', 'toward', 'frontL', 'sideL', 'backL', 'away', 'side'] as const;
 const arg = (k: string): string | undefined => process.argv.find((a) => a.startsWith(`${k}=`))?.slice(k.length + 1);
 const SIZE = { w: 680, h: 440, ax: 340, ay: 310 } as const;
 const seen = (list: string, side: string): boolean => (list === 'walk' ? ['front', 'frontL', 'toward'].includes(side) : seenFrom(list, side));
+/** (the side whose pictures another shows: he lies only the two ways that have his legs toward us) */
+const standsFor = (list: string, side: string): string => (list === 'fall' ? (['frontL', 'sideL', 'backL', 'toward'].includes(side) ? 'sideL' : 'side') : side);
 const frameOf = (l: HuntList, i: number, side: string): ReturnType<typeof huntAt> => huntAt(l, i / WA_MOVES[l].fps, side), pictureOf = (_l: HuntList, i: number): number => i;
 // --- where his paws are, as he scores the ice with them (seen from his left and from his right they may differ: his fall); and the way his forepaw takes through the air as he slashes by,
 // 120 to a second (`swipeL`, `swipeR`): what it leaves behind is drawn along it (snow/wolf_ice.gd Swipe). `only=paws`: this alone.
@@ -90,19 +94,34 @@ for (const g of got) {
 }
 const clear = (c: number): boolean => c >>> 24 === 0;
 const cols = [...count].filter(([c]) => !clear(c)).sort((a, b) => b[1] - a[1]).map(([c]) => c);
-const INK = cols.slice(0, 255);
+const KEEP = !!arg('keep'), OUT = 'godot/assets/monsters/mistwolf_hunt', was = KEEP ? JSON.parse(readFileSync(`${OUT}.json`, 'utf8')) as { sheets: string[]; frames: number[][]; parts: unknown[]; lens: number[][]; at: number[]; groups: Record<string, number[]> } : null;
+/** (the colours he has now, as they stand: to them what is painted again is put) */
+const inkNow = (): number[] => { const { rgba: d } = decodePng(readFileSync(`${OUT}_ink.png`)); return Array.from({ length: 255 }, (_, i) => (d[(i + 1) * 4] | (d[(i + 1) * 4 + 1] << 8) | (d[(i + 1) * 4 + 2] << 16) | (d[(i + 1) * 4 + 3] << 24)) >>> 0).filter((c) => c >>> 24); };
+const INK = was ? inkNow() : cols.slice(0, 255);
 const near = new Map<number, number>();
 const dist = (a: number, b: number): number => ((a & 255) - (b & 255)) ** 2 + (((a >> 8) & 255) - ((b >> 8) & 255)) ** 2 * 1.4 + (((a >> 16) & 255) - ((b >> 16) & 255)) ** 2 + ((a >>> 24) - (b >>> 24)) ** 2 * 4;
 INK.forEach((c, i) => near.set(c, i + 1));
-for (const c of cols.slice(255)) near.set(c, INK.reduce((p, q, i) => (dist(c, q) < dist(c, INK[p]) ? i : p), 0) + 1);
+for (const c of was ? cols.filter((q) => !near.has(q)) : cols.slice(255)) near.set(c, INK.reduce((p, q, i) => (dist(c, q) < dist(c, INK[p]) ? i : p), 0) + 1);
+if (was) console.log(`${cols.length} colours in what is painted again, ${cols.filter((c) => !INK.includes(c)).length} of them not among his ${INK.length}: put to the nearest`);
 // --- the sheets: a side's quiet lists together, each of its moves by itself
 const dir = 'godot/assets/monsters', NAME = 'mistwolf_hunt';
-for (const f of readdirSync(dir)) if (new RegExp(`^${NAME}-\\d+\\.png`).test(f)) rmSync(path.join(dir, f));
+if (!was) for (const f of readdirSync(dir)) if (new RegExp(`^${NAME}-\\d+\\.png`).test(f)) rmSync(path.join(dir, f));
 const QUIET = ['idle', 'stalkL', 'stalkR'], FOGGED = ['runL', 'runR', 'run'];
 const frames: number[][] = [], parts: unknown[] = [], at: number[] = [], sheets: string[] = [], groups: Record<string, number[]> = {};
-const lens = sides.length === 8 ? ORDER.map((s) => WA_LISTS.map((l) => (lists.includes(l) && seen(l, s) ? WA_MOVES[l].n : 0))) : ORDER.map(() => WA_LISTS.map((l) => WA_MOVES[l].n));
+// (the sheets that stay: all but those of the lists painted again, whose files go; the new ones take the next free numbers)
+if (was) {
+  const gone = (l: number): boolean => lists.includes(WA_LISTS[l]), out = new Set(Object.entries(was.groups).filter(([k]) => gone(Number(k.split(':')[1]))).flatMap(([, v]) => v)), to = new Map<number, number>();
+  for (const [k, v] of Object.entries(was.groups)) if (!gone(Number(k.split(':')[1])) && v.some((n) => out.has(n))) throw new Error(`${k} shares a sheet with what is painted again: name its lists too`);
+  was.sheets.forEach((f, n) => { if (out.has(n)) rmSync(path.join(dir, f), { force: true }); else { to.set(n, sheets.length); sheets.push(f); } });
+  for (const [k, v] of Object.entries(was.groups)) if (!gone(Number(k.split(':')[1]))) groups[k] = v.map((n) => to.get(n)!);
+  parts.push(...was.parts);
+  const seenF = new Map<number, number>();
+  for (let i = 0; i < was.at.length; i += 4) { const [s, l, k, f] = was.at.slice(i, i + 4); if (gone(l)) continue; if (!seenF.has(f)) { seenF.set(f, frames.length); frames.push([to.get(was.frames[f][0])!, ...was.frames[f].slice(1)]); } at.push(s, l, k, seenF.get(f)!); }
+}
+const free = (): string => { const have = new Set(sheets); let n = 0; while (have.has(`${NAME}-${n}.png`)) n++; return `${NAME}-${n}.png`; };
+const lens = sides.length === 8 ? ORDER.map((s) => WA_LISTS.map((l) => ((was || lists.includes(l)) && seen(l, standsFor(l, s)) ? WA_MOVES[l].n : 0))) : ORDER.map(() => WA_LISTS.map((l) => WA_MOVES[l].n));
 let mem = 0, disk = 0;
-const partOf = new Map<string, number>(), where = new Map<string, number>();
+const partOf = new Map<string, number>(parts.map((q, i) => [JSON.stringify(q), i])), where = new Map<string, number>();
 for (const g of got) {
   const si = ORDER.indexOf(g.s as 'front'), v = new Uint32Array(g.b.buffer.slice(g.b.byteOffset, g.b.byteOffset + g.b.length));
   const heaps = [QUIET.filter((l) => lists.includes(l)), FOGGED.filter((l) => lists.includes(l as 'run')), ...lists.filter((l) => !QUIET.includes(l) && !FOGGED.includes(l)).map((l) => [l])].filter((h) => h.length);
@@ -130,17 +149,21 @@ for (const g of got) {
       frames.push([n, X, Y, m.w, m.h, partOf.get(key)!]);
     });
     const png = encodeGrey(best.w, best.h, d);
-    sheets.push(`${NAME}-${n}.png`);
-    writeFileSync(path.join(dir, `${NAME}-${n}.png`), png);
+    sheets.push(was ? free() : `${NAME}-${n}.png`);
+    writeFileSync(path.join(dir, sheets[n]), png);
     for (const l of heap) (groups[`${si}:${WA_LISTS.indexOf(l as 'idle')}`] ??= []).push(n);
     mem += best.w * best.h; disk += png.length;
   }
 }
-ORDER.forEach((_, si) => WA_LISTS.forEach((l, li) => { for (let i = 0; i < lens[si][li]; i++) { const f = where.get(`${si}:${li}:${pictureOf(l, i)}`); if (f !== undefined) at.push(si, li, i, f); } }));
+ORDER.forEach((s, si) => WA_LISTS.forEach((l, li) => {
+  const from = ORDER.indexOf(standsFor(l, s) as 'front');
+  for (let i = 0; i < lens[si][li]; i++) { const f = where.get(`${from}:${li}:${pictureOf(l, i)}`); if (f !== undefined) at.push(si, li, i, f); }
+  if (from !== si && lists.includes(l) && groups[`${from}:${li}`]) groups[`${si}:${li}`] = groups[`${from}:${li}`];
+}));
 writeFileSync(path.join(dir, `${NAME}.json`), JSON.stringify({ mark: 'anew', figure: NAME, sheets, frames, parts, lens, at, groups }));
 const ink = new Uint8Array(256 * 4);
 INK.forEach((c, i) => { ink[(i + 1) * 4] = c & 255; ink[(i + 1) * 4 + 1] = (c >> 8) & 255; ink[(i + 1) * 4 + 2] = (c >> 16) & 255; ink[(i + 1) * 4 + 3] = c >>> 24; });
-writeFileSync(path.join(dir, `${NAME}_ink.png`), encodePng(256, 1, Buffer.from(ink)));
+if (!was) writeFileSync(path.join(dir, `${NAME}_ink.png`), encodePng(256, 1, Buffer.from(ink)));
 // --- its lists' names and paces
 writeFileSync(path.join(dir, `${NAME}_lists.json`), JSON.stringify({ [NAME]: { sides: 8, lists: WA_LISTS.map((l) => ({ name: l, fps: WA_MOVES[l].fps })) } }));
 writePaws();

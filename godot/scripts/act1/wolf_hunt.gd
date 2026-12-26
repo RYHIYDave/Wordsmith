@@ -47,7 +47,9 @@ const BY := {"off": 5.0, "near": 1.25, "hits": 0.215, "long": 0.46, "reach": 1.4
 const MIST := {"goes": 0.42, "pace": 5.4, "from": 3.3, "least": 0.75, "most": 1.3}
 ## THE RING: how far off; the banks closed so soon, he gone in them; the eyes from then, each so long after the other; when the true one shows itself, when his back goes through; when he leaps.
 const RING := {"r": 3.05, "shut": 0.85, "eyes": 0.8, "each": 0.09, "tells": 1.45, "fin": 2.28, "sinks": 2.95, "leaps": 3.85, "round": 0.42, "near": 0.85, "tall": 1.15, "rise": 13.0, "line": 25.0}
-const FALL := {"lies": 0.2, "up": 1.26, "long": 1.8, "thrown": 1.5, "off": 2.3}
+const FALL := {"lies": 0.2, "up": 1.3, "long": 1.8, "thrown": 1.5, "off": 2.3}
+## How he lies there (dots from where he is, his head to the left; the other way turned over), and how much each counts to be seen: his face, his muzzle, his breast, his belly, his haunch, his paws.
+const LAID := [[Vector2(-102, -2), 1.6], [Vector2(-126, 16), 1.2], [Vector2(-52, -26), 0.6], [Vector2(0, -34), 0.4], [Vector2(56, -48), 0.3], [Vector2(20, 48), 0.3]]
 ## THE HOWL: up on the plates; when he cries, how long in all; the ice from then: how many pieces, the first so long after his cry begins, each so long after the other.
 const CRY := {"from": 0.75, "long": 3.1, "breaks": 1.75, "each": 0.42, "many": 5}
 const BOUND := {"long": 0.5, "off": 0.1, "down": 0.42}
@@ -360,7 +362,8 @@ func holds(m) -> void:
 		for a in [0.0, 0.785, -0.785]:
 			m.art.want("slashL" if _side > 0.0 else "slashR", side.call(m.face.rotated(a)))
 	if ph == "ring":
-		m.art.want("fall", side.call(-(m.world - mid)))
+		for f in [Vector2(1, -1), Vector2(-1, 1)]:
+			m.art.want("fall", side.call(f))
 	if now == "howl" or not plan.is_empty() and plan[0] == "howl":
 		for f in [Vector2(1, 0), Vector2(0, 1)]:
 			m.art.want("cry", side.call(f))
@@ -1295,42 +1298,72 @@ func _shut() -> void:
 	two.clear()
 
 
-## THERE HE IS: out of it on his side, his legs stretched away from him.
+## THERE HE IS: out of it on his side, his head flat on the ice toward us and away from the hero, his legs limp beside him.
 func _found(m, hero) -> void:
 	_count("found", 1)
 	_shut()
 	ground.let_go()
 	ground.lake.cloud(false)
-	# (thrown inward along the ice, past the hero and beside him, never over him: he is to be seen lying there, and the hero too)
-	var out_: Vector2 = (mid - m.world).normalized()
-	# (so that he is seen from the side as he lies, his legs stretched away from him along the ice)
-	m.face = Vector2(1, -1).normalized() if out_.x - out_.y >= 0.0 else Vector2(-1, 1).normalized()
 	from = m.world
-	_way = out_
 	at_him = from
+	_way = (mid - from).normalized()
+	m.face = Vector2(1, -1).normalized()
+	# (thrown along the ice to where he is best seen: beside the hero, his face clear of him and of whatever stands there)
 	var worth := -INF
-	for a in [0.0, 0.5, -0.5, 0.9, -0.9, 1.3, -1.3]:
-		for L in [float(FALL["thrown"]), 1.0, 0.6]:
-			var p: Vector2 = from + out_.rotated(a) * L
+	for k in 12:
+		var way := Vector2.from_angle(k * TAU / 12.0)
+		for L in [float(FALL["thrown"]), 1.0, 0.5]:
+			var p: Vector2 = from + way * L
 			if not ok(m, p, 0.5):
 				continue
-			var v: float = -absf(p.distance_to(hero.world) - float(FALL["off"])) * 2.0 + L * 0.3 - absf(a) * 0.2
-			if v > worth:
-				worth = v
-				at_him = p
-				_way = out_.rotated(a)
+			for f in [Vector2(1, -1).normalized(), Vector2(-1, 1).normalized()]:
+				var v: float = _laid_well(m, p, f, hero) + L * 0.2
+				if v > worth:
+					worth = v
+					at_him = p
+					_way = way
+					m.face = f
 	to("fall", FALL["long"])
 	# (he crashes out of it: it is torn open all along him where he will lie, and before him toward us, and closes again when he is long up)
 	ground.lane(from, at_him, 0.9, 1.2)
+	var along: Vector2 = (m.face + Vector2(1, 1).normalized()).normalized()
 	for s in [0.0, 1.0]:
 		var c: Vector2 = at_him + Vector2(s, s)
-		ground.lane(c - m.face * 2.5, c + m.face * 2.8, 0.95, 1.5)
+		ground.lane(c - along * 2.2, c + along * 2.8, 0.95, 1.5)
 	hear(m, "tumble")
 	hero.kick(6.0)
 	if ice != null:
-		ice.burst(m.world, out_)
+		ice.burst(m.world, _way)
 	if m.mgr.fx != null:
 		m.mgr.fx.hold(0.10)
+
+
+## How well he is seen lying at `p`, his head to the side `f` looks to: as near to the hero as he is to be, his face clear of the hero and turned from him, nothing before him.
+func _laid_well(m, p: Vector2, f: Vector2, hero) -> float:
+	var at_ := Iso.to_screen(p.x, p.y)
+	var over: float = -1.0 if f.x - f.y > 0.0 else 1.0
+	var v: float = -absf(p.distance_to(hero.world) - float(FALL["off"])) * 1.2
+	var head: Vector2 = at_ + Vector2(LAID[0][0].x * over, LAID[0][0].y)
+	var d: Vector2 = head - Iso.to_screen(hero.world.x, hero.world.y)
+	var gap: float = maxf(absf(d.x) - 62.0, maxf(d.y - 32.0, -112.0 - d.y))
+	v -= 3.0 - gap * 0.05 if gap < 0.0 else 0.8 * (1.0 - minf(gap / 40.0, 1.0))
+	v += 0.7 * clampf((head.x - at_.x) * (at_.x - Iso.to_screen(hero.world.x, hero.world.y).x) / 8000.0, -1.0, 1.0)
+	var there: Vector2 = Iso.to_world(head)
+	if not ok(m, there, 0.15):
+		v -= 0.8
+	# (nothing that stands on the lake rises before his face)
+	var face := Rect2(at_ + Vector2(-118.0 + 118.0 * (1.0 - over) - 34.0, -30.0), Vector2(68.0, 72.0))
+	var L: Dictionary = ground.lake.land
+	for q in L["things"]:
+		var c: Array = L["cuts"][q[0]]
+		var foot: Vector2 = ground.lake.mid + Vector2(q[1], q[2])
+		if foot.y > at_.y - 10.0 and face.intersects(Rect2(foot - Vector2(c[4], c[5]), Vector2(c[2], c[5]))):
+			v -= 1.6
+	for b in (ice.blocks if ice != null else []):
+		if is_instance_valid(b) and b.state != "goes" and b.world.x + b.world.y > p.x + p.y - 0.6:
+			for q in LAID:
+				v -= 1.5 * float(q[1]) if b.covers(at_ + Vector2(q[0].x * over, q[0].y)) else 0.0
+	return v
 
 
 func _fall(m, was: float, hero) -> void:
@@ -1339,6 +1372,13 @@ func _fall(m, was: float, hero) -> void:
 		_off_him(m, hero, pt - was)
 	m.world = from.lerp(at_him, 1.0 - pow(1.0 - u, 2.4))
 	m._place()
+	# (no mist over his face while he lies: it keeps off his head and off the ice before it)
+	var bare: float = smoothstep(0.05, 0.2, pt) * (1.0 - smoothstep(1.3, 1.7, pt))
+	var over: float = -1.0 if m.face.x - m.face.y > 0.0 else 1.0
+	for q in [LAID[0][0], LAID[1][0], LAID[2][0]]:
+		var there: Vector2 = Iso.to_world(m.position + Vector2(q.x * over, q.y))
+		ground.part(there, 0.85, bare)
+		ground.part(there + Vector2(0.75, 0.75), 0.85, bare)
 	if crossed(was, pt, FALL["lies"]):
 		hero.kick(5.0)
 		if ice != null:
