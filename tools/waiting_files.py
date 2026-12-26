@@ -14,6 +14,8 @@ SHEETS = {
     "turnkey": ["monsters/turnkey_anew-*"],
 }
 NEVER = ["title_anew/2_*", "title_anew/3_*", "title_anew/4_*"]
+# (the Drowned Eye painted again on his OLD fight, `--eyeanew=1` alone: his body there. His new fight asks this folder for giant.json, belly.bin, room.bin, drowned.bin, eye.bin and teeth.bin)
+NEVER += ["eye_giant/%s.bin" % g for g in "end retch gape last heave stand droop rise split haul burst dive snap down".split()]
 FROM, TO = "assets/waiting_from", "assets/waiting_to"
 
 
