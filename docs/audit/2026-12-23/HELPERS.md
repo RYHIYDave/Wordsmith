@@ -198,6 +198,12 @@ Start close on what he does, then pull back; the hero small in the same picture.
 | a great wave with even upright stripes | a pleated curtain | | a bell or a ball hung before a head | a bell with legs |
 | a dashed yellow ring on the floor | a game board (no drawn rings) | | a helmet drawn up to a point | an onion |
 | short fat ribbons of wind | feathers | | a face or an anchor drawn into sand by thin lines | a stamp (let its own shade lie there) |
+| round helmet with a rim | a World War soldier (never) | | mail drawn as dots | a knitted poncho |
+| bones in a rip of the cloth | a crab in his belly | | sword that widens to its end | a paddle |
+| standing collar, red lining, beside a skull | a red ear | | iron band round a skull | a sweatband |
+| skull dome over half the head on a tall body | a balloon | | breath out of round puffs | popcorn, a cartoon's cloud |
+| a fallen body with one leg up, no shade under it | a doll somebody dropped | | body behind the thing that killed it | hung over it, impaled |
+| light as large smooth blobs in four flat tones | a plug-hole in a cartoon | | a round sign that grows with a straight dark cut | a slice of cake |
 
 ## 15. The measures: look at ONE that is like your job, large, before you begin
 
