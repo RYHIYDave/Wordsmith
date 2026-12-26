@@ -159,8 +159,9 @@ if (mode === 'paint') {
   // HIS SHOTS AND SPARKS, one byte a dot too: <name>_fx.json {inks, at: {name: [x, y, w, h, ax, ay]}}
   const put: [string, FxPicture][] = [];
   for (let a = 0; a < 360; a += 15) { for (let i = 0; i < 3; i++) put.push([`shot_${a}_${i}`, shot(a, i)]); if (a % 30 === 0) for (let i = 0; i < 5; i++) put.push([`strike_${a}_${i}`, strike(a, i)]); }
-  // (flashes, the whirl's line and what hangs behind it: by a finer turn, as they lie along what is seen)
-  for (let a = 0; a < 360; a += 15) { for (let i = 0; i < 3; i++) for (let v = 0; v < 2; v++) put.push([`flash${v}_${a}_${i}`, flash(a, i, v)]); for (let i = 0; i < 5; i++) put.push([`spent_${a}_${i}`, spent(a, i)]); }
+  for (let a = 0; a < 360; a += 15) for (let i = 0; i < 5; i++) put.push([`spent_${a}_${i}`, spent(a, i)]);
+  // (the flashes and the whirl's line by a finer turn, told in tenths of a degree: the one lies along the other)
+  for (let a = 0; a < 360; a += 7.5) for (let i = 0; i < 3; i++) for (let v = 0; v < 2; v++) put.push([`flash${v}_${Math.round(a * 10)}_${i}`, flash(a, i, v)]);
   for (let a = 0; a < 360; a += 7.5) for (let v = 0; v < 3; v++) put.push([`dash_${Math.round(a * 10)}_${v}`, dash(a, v, DASH(a))]);
   for (let i = 0; i < 9; i++) put.push([`sparks_${i}`, ring(i, 2.5 * TILE * ACROSS)]);
   // (the cylinder over his head: of six and of seven, turning in ten steps from one chamber to the next; a loaded chamber)

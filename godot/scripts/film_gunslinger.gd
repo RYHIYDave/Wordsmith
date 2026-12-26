@@ -440,6 +440,7 @@ var _mid := Vector2.ZERO
 var _path: Array = []
 var _haste := 1.0
 var _fires := false
+var _aims = null
 ## how near each of them comes, tiles, how fast far off and near, and when it sets out: there it stands, so that they never are one heap; how long each of the fallen has lain
 var _halts := {}
 var _lain := {}
@@ -449,6 +450,7 @@ var _lain := {}
 var _due: Array = []
 var _clock := -1.0
 var _great = null
+var _faces: Array = []
 const RIGHT := Vector2(0.70711, -0.70711)
 const DOWN := Vector2(0.70711, 0.70711)
 
@@ -492,6 +494,12 @@ func _crowd() -> void:
 		var fars: Array = _halts.keys().filter(func(m): return is_instance_valid(m) and not m.dead).map(func(m): return snappedf(m.world.distance_to(h.world), 0.1))
 		fars.sort()
 		print("HE %.1f at %.1f, %.1f; they %s" % [_clock, off_.dot(RIGHT), off_.dot(DOWN), fars])
+	# (his side to and fro within three pictures, but in the whirl: FLICKER on the log)
+	_faces.append(h.face)
+	if _faces.size() > 4:
+		_faces.pop_front()
+	if _clock >= 0.0 and _faces.size() == 4 and not h.big.active() and absf(_faces[3].angle_to(_faces[2])) > 0.7 and (absf(_faces[3].angle_to(_faces[1])) < 0.3 or absf(_faces[3].angle_to(_faces[0])) < 0.3):
+		print("FLICKER %.2f" % _clock)
 	while _clock >= 0.0 and not _due.is_empty() and float(_due[0][0]) <= _clock:
 		var q: Array = _due.pop_front()
 		var m = _one_of(q[2], q[3], q[4], q[6], q[7], q[8], q[9])
@@ -543,16 +551,23 @@ func _hand(_t := 0.0) -> void:
 	if not _path.is_empty():
 		var d: Vector2 = Iso.to_screen(_path[0].x, _path[0].y) - Iso.to_screen(h.world.x, h.world.y)
 		h.auto_dir = d.normalized() * _haste
-	if _fires and h.kit.reload_t <= 0.0 and _nearest() != null:
-		_to_near()
-		h.auto_attack = true
+	# (one of them for the whole of a shot, and he looks at him till it is spent: the nearest anew each picture, and he looked to and fro between two that were as near)
+	if _fires and h.kit.reload_t <= 0.0:
+		if not is_instance_valid(_aims) or _aims.dead:
+			_aims = _nearest() if _aims == null else _aims
+		if is_instance_valid(_aims) and h.world.distance_to(_aims.world) > 0.1:
+			h._turn((_aims.world - h.world).normalized())
+			h.touch_aim = {0: _aims.world}
+			h.auto_attack = not _aims.dead
 
 
 func _runs(secs: float, way: Array, fires := false) -> void:
 	_path = way
 	_fires = fires
+	_aims = null
 	await _play(secs, _hand)
 	_fires = false
+	h.touch_aim = {}
 
 
 ## He dances `secs` long, along `way`.

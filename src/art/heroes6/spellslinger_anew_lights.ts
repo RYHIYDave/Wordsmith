@@ -199,8 +199,26 @@ export function strike(deg: number, i: number): FxPicture {
   } else ps.push(tongue(...from(deg, 21, 0.8), deg + 4, 8.5, 3.4, 1, 0.4), tongue(...from(deg + 27, 19, 0), deg + 32, 6, 2.8, 1, 0.4));
   return pictured(ps.map((p) => (i < 3 ? p : { ...p, at: p.at.map(([x, y]) => [x, y + (i - 2) * 0.8] as const) })));
 }
-/** A FLASH at a wand's end, told from the wand's light: three pictures; `v`: two that differ, turn about. */
-export const flash = (deg: number, i: number, v: number): FxPicture => pictured(flashed(deg, i, 3 + v * 4 + (Math.round(deg / 15) % 3) * 2, 1.12, 1));
+/** A FLASH at a wand's end (the Fan's, the Dance's), told from the wand's light: three pictures; `v`: two that differ, turn about. IT GOES WHERE IT POINTS, as his bullets do: narrow at
+ * the wand and broader as it goes, its white heat at the far end, its edges torn; then it has left the wand, its tail in two rags; then two slim rags further on. (Thick and white at the wand, its
+ * tongues spread beyond it and the Dance's line hanging on them, it was a comet that flew at him.) */
+export function flash(deg: number, i: number, v: number): FxPicture {
+  const seed = 3 + v * 4 + (((Math.round(deg / 7.5) % 3) + 3) % 3) * 2, turn = v ? 1 : -1, r = (n: number): number => hash(n, seed, 31) - 0.5, k = 1 + 0.1 * r(9);
+  const sheetOf = (t: number, ps: readonly P2[]): Piece => ({ at: ps.map(([a, b]) => from(deg, a * k, b * turn)), t });
+  if (i === 0) {
+    return pictured([
+      sheetOf(2, [[-2.2, -1.2], [6, -2.8], [12.6, -3.6], [9 + 2 * r(1), -5.5], [19, -5.5], [27, -4.5], [32.6, -2.2], [35 + r(2), 0.3], [32.2, 2.4], [26.6, 4.4], [20, 5.0], [14.2 + 2 * r(4), 5.8], [15.8, 3.6], [7, 2.7], [-2.2, 1.2]]),
+      sheetOf(3, [[-1.6, -0.8], [7, -1.9], [15, -2.9], [24, -3.2], [30.4, -1.5], [32.2, 0.1], [30, 1.7], [24, 3.2], [16, 2.8], [7, 1.8], [-1.6, 0.8]]),
+      sheetOf(4, [[1, -0.7], [10, -1.4], [18, -2.0], [25.6, -1.9], [29.4, 0], [25.6, 1.9], [18, 2.0], [10, 1.3], [1, 0.7]]), sheetOf(6, [[9, -0.6], [17, -1.2], [24.4, -1.2], [27.6, 0], [24.4, 1.2], [17, 1.2], [9, 0.6]])]);
+  }
+  if (i === 1) {
+    return pictured([
+      sheetOf(2, [[42.4 + r(2), 0.2], [40.4, 1.8], [36, 3.1], [30, 3.3], [24.6, 2.1], [18.4 + 2 * r(4), 3.0], [21.6, 1.0], [14 + 3 * r(5), -0.3], [21.6, -1.2], [26, -2.5], [31, -3.2], [36.6, -2.8], [41, -1.4]]),
+      sheetOf(3, [[40, 0.1], [37, 1.8], [31, 2.1], [24, 0.8], [20.4, 0], [24.6, -0.9], [31, -2.0], [37.4, -1.6]]), sheetOf(4, [[38, 0], [35, 1.1], [30, 1.1], [26, 0], [30, -1.1], [35, -1.1]])]);
+  }
+  const [ax, ay] = from(deg, 29, -turn * 0.6), [bx, by] = from(deg, 21.5, turn * 2.2);
+  return pictured([tongue(ax, ay, deg - turn * 3, 15 + 2 * r(6), 3.6, 2, 0.62), tongue(bx, by, deg + turn * 6, 9.5 + 2 * r(7), 2.8, 2, 0.62), tongue(ax, ay, deg - turn * 3, 12, 2.2, 3, 0.62)]);
+}
 /** WHAT IS LEFT OF ONE, hanging in the air where it was: five pictures, one rag that curls, rises a little and goes out while it is still a rag, never a crumb. */
 export function spent(deg: number, i: number): FxPicture {
   const ps: Piece[] = [], turn = Math.round(deg / 15) % 2 ? 1 : -1, [x, y] = from(deg, 0.5 + i * 1.2, turn * 0.5 * i), way = deg + turn * 8 * i, up = -1.1 * i;
