@@ -713,11 +713,13 @@ func _unseen(c: String) -> void:
 	var stood: Array = foes_.map(func(m): return m.world)
 	var life0: float = h.life
 	# (off five tiles, the way that is clear)
+	# (and of those the furthest from him: past him he would only be met on the way)
+	var best := -1.0
 	for i in 16:
 		var off := Vector2.from_angle(TAU * i / 16.0 + 1.6) * 5.0
-		if h.roll._end_of(at, off.normalized(), 5.0).distance_to(at) > 4.6:
+		if h.roll._end_of(at, off.normalized(), 5.0).distance_to(at) > 4.6 and (at + off).distance_to(boss.world) > best:
+			best = (at + off).distance_to(boss.world)
 			h.world = at + off
-			break
 	var near_at := 99.0
 	var near_him := 99.0
 	var acts := {}
