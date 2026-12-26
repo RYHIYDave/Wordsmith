@@ -1,0 +1,50 @@
+THE WAY THROUGH: NUMBERS, 26 Dec 2026
+All on the machine it was built on, which has no picture card and draws with its processor. A phone was not measured.
+
+WHAT A FRAME OF IT COSTS (the light alone on the glass, everything else hidden; the middle frame of 40, two runs)
+  nothing drawn         8 to 10 ms
+  the old light        17 to 18 ms
+  the fall             31 to 36 ms
+So here it costs about 15 ms a frame more than the old light, and the rule "no more time a frame than now" is NOT kept on this machine. The well has a quarter of the
+dots of the old light (634 x 293), but every dot does more. The script's own part is about 2 ms, most of it the painted scarf, feather and cloak. The rest is drawing,
+which a phone's picture card does and this machine's processor does here.
+
+THE LONGEST STILL PICTURE ON THE TRIP, ms, with a screen, real clock (a plain frame of the town is 40 here, of the garden 60)
+                           before      now
+  into   2 ossuary       60 to 81       79
+         7 keep          55 to 71       71
+        10 fen           64 to 66       78
+        16 garden        95 to 103      99
+        25 last hall     52 to 109     130   the Warped Wordsmith wakes in that frame, after the landing
+  home from 2            60 to 63       64
+            7            63 to 65       75
+           10            60 to 68       73
+           16            64 to 71       77
+           25                  63       67
+Without a screen: into 2, 7, 10, 16, 25, 5: 24, 34, 20, 41, 92 (the same waking), 42. Home: 13, 11, 54, 15, 11, 12.
+
+THE WHOLE TRIP, s, from the light to his first step
+                           before      now
+  into 2, 7, 10, 16, 25  1.7 to 2.7    3.0, 2.4, 2.9, 3.4, 2.2
+  home                   1.2 to 1.9    2.4, 1.7, 1.8, 1.8, 1.6
+Without a screen 1.5 to 2.1 in and 1.1 to 1.7 home (before 1.4 to 1.9 and 0.8 to 1.9). The trip is longer here because each of its frames is dearer here.
+
+EVERY FRAME LOOKED AT BY COUNT: into 2, into 5 and home, 236 frames
+  the most of one colour in any frame   33 %
+  the most white in any frame           13 %   (allowed: 25)
+  frames of one empty colour             0
+
+THE TOWN WHILE IT FETCHES: the middle frame 39 to 42 ms, the longest 52 to 58. Pictures in memory at most 1.23 times the level's own, on these five.
+NEW FILES: assets/portal/fall.solid 437 KB (the painted strands, the signs' shapes, the inks) and the sounds.
+
+CHECKS
+  portalrun chain 28, plays 31, home 39, wheel 7, music 11: 0 wrong. hands: 0 wrong. The same floor laid in pieces or in one go on 2, 5, 16 and 25: the same.
+  chain, plays, hands and the four floors were run before the last change, which was only to the light on the falling hero; home, wheel and music after it.
+  home was wrong once before that, on level 26: the check's own hand had not finished the King in its time. Three runs of that level alone since, and home as a whole: 0 wrong.
+  All twelve heroes were looked at while they fall: the_twelve.jpg (his part of the phone's picture, six moments each).
+
+THE FILMS
+  the_way_through_warrior.mp4   town, level 2 the Great Furnace, home. 13.2 s
+  the_way_through_mage.mp4      town, level 5 the Fleshmancer's Lair (a great boss: his light and his sign in pink), home. 14.2 s
+  30 pictures a second by the game's own clock, so they show the speed a phone that keeps up would show, not this machine's. In a film the laying is held to at least
+  1.1 s, a length chosen for the film: how long a phone takes is not known. One cut in each, inside the level: the fight is left out.

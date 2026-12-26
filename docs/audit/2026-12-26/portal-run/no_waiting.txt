@@ -45,3 +45,5 @@ Laid in pieces or in one go, from the same number: the same walls, foes and thin
 
 NOT MEASURED: a real phone. There the files are read more slowly, a picture takes longer to go to the picture card (one at a time, while he walks about in town),
 and the memory is smaller. How long level 1 stands still as the very first trip is the number to look at there first.
+
+SINCE THEN the turning light has become THE WAY THROUGH (he falls down a well of light): its own numbers are in ../the-way-through/numbers.txt.
