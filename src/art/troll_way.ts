@@ -75,7 +75,8 @@ export function wayStands(): WayStood {
 export type Prop = { kind: 'chest' | 'barrel' | 'urn'; what: string; x: number; y: number; z: number; state: number; t: number };
 const G2 = LAND_R[1].z, G3 = LAND_R[2].z;
 export const PROPS: Prop[] = [
-  { kind: 'chest', what: 'chest', x: 55.0, y: 127.25, z: LOW, state: 0, t: 0.9 }, { kind: 'chest', what: 'chest', x: 77.4, y: 129.4, z: LOW, state: 0, t: 0.5 },
+  { kind: 'chest', what: 'chest', x: 58.5, y: 128.6, z: LOW, state: 0, t: 0.5 }, { kind: 'chest', what: 'chest', x: 77.4, y: 129.4, z: LOW, state: 0, t: 0.5 },
+  // (the first lay between the fallen head's teeth till 26 Dec 2026: nobody can stand nearer to that than 2.1 tiles, and a chest opens at 1.5)
   // (shut in the cage, 2: it does not open to anybody who only stands there)
   { kind: 'chest', what: 'chest', x: 87.5, y: 101.35, z: LOW, state: 2, t: -0.785 }, { kind: 'chest', what: 'chest', x: 46.35, y: 98.25, z: LOW, state: 0, t: 0.35 },
   { kind: 'barrel', what: 'cage', x: 86.4, y: 102.0, z: LOW, state: 0, t: 0.12 }, { kind: 'barrel', what: 'stake0', x: 76.5, y: 96.5, z: LOW, state: 0, t: 0 }, { kind: 'barrel', what: 'stake1', x: 80.5, y: 119.5, z: LOW, state: 0, t: 0 },

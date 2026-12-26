@@ -57,10 +57,11 @@ func run(main, hero, dir: String) -> void:
 	await _back()
 	_line(not inv.visible and mini.open == "", "the gear screen: back closes it (open %s, panel '%s')" % [inv.visible, mini.open])
 	await _frames(4)
-	mini.show_panel("map")
+	mini.toggle_map()
 	await _frames(4)
+	var up: bool = mini.plain.large
 	await _back()
-	_line(mini.open == "", "the large map: back closes it (panel '%s')" % mini.open)
+	_line(up and not mini.plain.large and mini.open == "", "the large map: back closes it (was up %s, up now %s, panel '%s')" % [up, mini.plain.large, mini.open])
 	await _frames(4)
 	_line(M.get_tree().paused == false and h.alive and not M._beginning_again, "after all of it the run goes on: held %s, alive %s, begun again %s" % [M.get_tree().paused, h.alive, M._beginning_again])
 	# IN TOWN

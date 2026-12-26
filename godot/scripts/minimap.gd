@@ -1,24 +1,17 @@
-## THE SMALL MAP, top right, and what it opens (ui/hud.ts minimap, wayMarks, drawMap; ui/panels.ts drawPause; main.ts), in
-## game pixels (two picture pixels to one), in the HUD's own colours and letters (hud.gd):
-##   THE SMALL MAP: the floor round him, a tile a pixel (a tile to the right is one pixel right and half a pixel down, as the
-##     floor lies on the screen), what he has seen (sight.gd): floor in sight bright, floor seen before dim, wall dark; and on
-##     it the waypoint (bright once awake), the town's gate, floor 1's gate home, the stairwell once it opens, chests seen and
-##     not yet opened, the fallen wordsmith until he is searched, the monsters in sight (the boss, a champion, an elite, and
-##     whoever is awake), and him in white.
-##   THE LARGE MAP (M, or a press on the small one; not in town): everything seen so far, as large as fits (up to three
-##     times), with its legend; the game is held while it is open, and a click or M closes it.
-##   THE PAUSE BUTTON under the small map, and Esc (a controller's START): the game held, the controls as a short table,
+## TOP RIGHT, and what it opens (ui/hud.ts; ui/panels.ts drawPause; main.ts), in game pixels (two picture pixels to one), in the HUD's own colours and
+## letters (hud.gd):
+##   THE MAP: plain_map.gd draws it, small in the corner and large over the game; here, where it stands and what opens and shuts it (`toggle_map`): a tap on
+##     the corner's place, M. The game goes on under it.
+##   THE PAUSE BUTTON beside it, and Esc (a controller's START): the game held, the controls as a short table,
 ##     RESUME and the sound on or off. (The game's third button, END RUN, waits for the title screen.) Esc also closes the
-##     gear screen, as in the game.
+##     gear screen, as in the game, and the large map first.
 ##   THE AUDIO OPTIONS (audio_opts.gd, its switch AUDIO_OPTIONS): the pause panel's middle button "Audio" in place of "Sound on";
 ##     pressed, the panel shows "Audio" and the four sliders one under the other, and Back (or Esc) to the pause panel again.
 extends Control
 
 const PF := preload("res://scripts/pixel_font.gd")
-const PrizeCarry := preload("res://scripts/prize_carry.gd")
-const FloorMap := preload("res://scripts/floor_map.gd")
+const PlainMap := preload("res://scripts/plain_map.gd")
 const AudioOpts := preload("res://scripts/audio_opts.gd")
-const QuestLook := preload("res://scripts/quest_look.gd")
 const SwipeHold := preload("res://scripts/swipe_hold.gd")
 const Aimed := preload("res://scripts/aimed.gd")
 ## (THE HIDDEN DIAGNOSTICS PAGE, its switch off: five taps on the pause panel's heading open it over the paused game: diag_page.gd)
@@ -37,40 +30,14 @@ var end_armed := false
 ## (SAVE AND EXIT pressed, and the save could not be written: the button says so)
 var unsaved := false
 
-## ICONS FOR WHAT HE FINDS (his pick, 27 Nov 2026, asked how the map should grow, “It's really a relic of insanely early builds of
-## this game.  It can have way more functionality”: “Icons for what you find”): small pictures in place of the dots, on the small map
-## and the large one, a legend of them under the large one: a chest, the waypoint, the way down, the way home, a stronghold (its
-## gate, where its altar is), a bell (the Muffled Bell, the bells to ring), the fallen wordsmith, a boss (a skull), a rare pack (a crown), a
-## prize carrier (a gem). ON at his yes to their pictures (docs/mockups/map_icons), 27 Nov 2026: “Yes, turn them on (Recommended)”.
-static var MAP_ICONS := true
-## (each 5 by 5: "#" the mark's own colour, "." nothing; drawn on a dark shadow a pixel down and right)
-const ICONS := {
-	"chest": ["#####", "#...#", "##.##", "#...#", "#####"],
-	"way": [".###.", "#...#", "#.#.#", "#...#", ".###."],
-	"down": ["....#", "...##", "..###", ".####", "#####"],
-	"home": [".###.", "##.##", "#...#", "#...#", "#...#"],
-	"hold": ["#.#.#", "#####", ".#.#.", ".###.", ".#.#."],
-	"bell": ["..#..", ".###.", ".###.", "#####", "..#.."],
-	"body": ["...##", "..##.", ".##..", "##...", "#...."],
-	"boss": [".###.", "#.#.#", "#####", ".#.#.", "....."],
-	"rare": ["#.#.#", "#####", "#####", ".....", "....."],
-	"prize": ["..#..", ".###.", "#####", ".###.", "..#.."],
-	"chained": ["##...", "#.##.", "##.##", ".##.#", "...##"],
-	"bird": [".##..", "###..", ".####", "..###", "..#.."],
-	# (QUEST PIECES NOT LEFT BEHIND: a quest piece lying, or still carried: quest_guard.gd)
-	"quest": [".###.", ".###.", "..#..", ".....", "..#.."],
-}
-const ICON_NAMES := {"chest": "chest", "way": "waypoint", "down": "way down", "home": "way home", "hold": "stronghold", "bell": "bell", "body": "fallen wordsmith", "boss": "boss", "rare": "rare pack", "prize": "prize carrier", "chained": "chained foe", "bird": "songbird", "quest": "quest piece"}
-
-## (hud.ts minimap: how far round him the small map looks, in tiles; its height)
-const R := 36
+## (where the pause button stood under the old small map: the menus not painted anew)
 const MH := 46.0
 const Slate := preload("res://scripts/slate.gd")
 const Pages := preload("res://scripts/pages_anew.gd")
 
 
-## Where the small map and the pause button stand (THE MENUS PAINTED ANEW, slate.gd ON: side by side, the button a thumb's size, both clear of the
-## screen's round corner).
+## Where the pause button and the small map stand (THE MENUS PAINTED ANEW, slate.gd ON: side by side, the button a thumb's size, clear of the screen's
+## round corner).
 func _pause_r(W: float) -> Rect2:
 	if not Slate.ON:
 		return Rect2(W - 14 - 4, MH + 7, 14, 12)
@@ -78,11 +45,7 @@ func _pause_r(W: float) -> Rect2:
 
 
 func _map_r(W: float) -> Rect2:
-	var mw := minf(66.0, floorf(W * 0.2))
-	if not Slate.ON:
-		return Rect2(W - mw - 4, 4, mw, MH)
-	mw = minf(60.0, mw)
-	return Rect2(_pause_r(W).position.x - 7.0 - mw, 9, mw, 40)
+	return Rect2(_pause_r(W).position.x - 3.0 - PlainMap.W, 5, PlainMap.W, PlainMap.H)
 
 ## (what the port's keys do: panels.ts drawPause's table, for the keys this version has)
 const HELP := [["MOVE", "WASD"], ["ATTACK", "left button"], ["SLOW ATTACK", "right button"], ["EVADE", "Space"], ["FLASK", "Q"], ["INTERACT", "E"], ["INVENTORY", "Tab"], ["MAP", "M"]]
@@ -95,8 +58,10 @@ const HELP_TOUCH := [["MOVE", "left thumb"], ["ATTACK", "tap"], ["SLOW ATTACK", 
 var main  # main.gd
 var hud  # hud.gd: its colours
 var inv  # inventory.gd
-## ("": the game goes on; "map": the large map; "pause": the pause panel; "death": a fallen hero's screen, main.gd death_info)
+## ("": the game goes on; "pause": the pause panel; "death": a fallen hero's screen, main.gd death_info)
 var open := ""
+## (the map, plain_map.gd: `plain.large`, whether it is open large; the game goes on under it)
+var plain = null
 ## (how long what is open has been up: ONE LIFE's second in which nothing answers, one_life.gd GUARD)
 var _shown_t := 0.0
 const OneLife := preload("res://scripts/one_life.gd")
@@ -104,18 +69,6 @@ const OneLife := preload("res://scripts/one_life.gd")
 var T := {}
 var P := {}
 var _t := 0.0
-var _img: Image
-var _tex: ImageTexture
-var _key := ""
-## (the large map: everything seen so far, added to as he sees more: hud.ts chartFor)
-var _chart: Image
-var _chart_tex: ImageTexture
-var _chart_of = null
-var _done := PackedByteArray()
-var _x0 := 0
-var _y0 := 0
-var _x1 := -1
-var _y1 := -1
 var _resume_at := -1
 var _hits: Array = []
 var _enter_was := true
@@ -132,6 +85,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	plain = PlainMap.new(self)
 	for pair in [["map", KEY_M], ["pause", KEY_ESCAPE]]:
 		if not InputMap.has_action(pair[0]):
 			InputMap.add_action(pair[0])
@@ -144,6 +98,7 @@ func _process(dt: float) -> void:
 	_t += dt
 	if main == null or main.hero == null:
 		return
+	_map(dt)
 	# (the start screen, or the class cards, over everything: nothing of the game's own answers)
 	if main._title != null or main._cards != null:
 		return
@@ -182,18 +137,39 @@ func _process(dt: float) -> void:
 		if (enter and not _enter_was) or Input.is_action_just_pressed("interact"):
 			_press("death")
 		_enter_was = enter
+	elif Input.is_action_just_pressed("pause") and open == "" and plain != null and plain.large:
+		plain.large = false
 	elif Input.is_action_just_pressed("pause"):
 		# (the audio options shown: Esc back to the pause panel)
 		if open == "pause" and audio:
 			_audio_back()
 		else:
 			show_panel("" if open != "" else "pause")
-	elif Input.is_action_just_pressed("map") and not main.is_home(main.place) and open != "pause":
-		show_panel("" if open == "map" else "map")
+	elif Input.is_action_just_pressed("map") and open == "":
+		toggle_map()
 	queue_redraw()
 
 
-## Open the large map ("map") or the pause panel ("pause"), or close whichever is open ("").
+## The map, small and large, for this frame (plain_map.gd).
+func _map(dt: float) -> void:
+	if hud == null or hud.T.is_empty():
+		return
+	var W := floorf(size.x / 2.0)
+	var mr := _map_r(W)
+	# (THE PORTAL RUN: not over the wheel in town; nothing in a bare film, nor under the start screen)
+	var way = main.town.way_out if main.town != null and is_instance_valid(main.town) else null
+	var clear: bool = way == null or way.wheel == null or not way.on_screen().intersects(Rect2(mr.position * 2.0 + position, mr.size * 2.0).grow(6.0))
+	var shown: bool = not preload("res://scripts/bare_film.gd").ON and main._title == null and main._cards == null
+	plain.frame(dt, mr.position, clear and shown, open != "" or not shown)
+
+
+## The large map opened, or shut again. Not in town; and nothing is held by it.
+func toggle_map() -> void:
+	if plain != null and main != null and not main.is_home(main.place):
+		plain.large = not plain.large
+
+
+## Open the pause panel ("pause"), or close whichever panel is open ("").
 func show_panel(what: String) -> void:
 	if what == open:
 		return
@@ -207,8 +183,6 @@ func show_panel(what: String) -> void:
 	if what != "":
 		get_tree().paused = true
 		_resume_at = -1
-		if what == "map":
-			_chart_up()
 	else:
 		_resume_at = Engine.get_process_frames()
 		# (the click that closed it is no blow, held or not: main.gd _drop_held_clicks)
@@ -216,7 +190,7 @@ func show_panel(what: String) -> void:
 			main._drop_held_clicks()
 
 
-## (TOUCH, touch.gd) Whether a touch here is a press of the small map (it opens the large one) or of the pause button.
+## (TOUCH, touch.gd) Whether a touch here is a press of the small map (it opens the large one, and shuts it) or of the pause button.
 func claims(p: Vector2) -> bool:
 	# (in its own game pixels: it stands within the phone's safe area, main.gd place_safe)
 	p -= position / 2.0
@@ -259,10 +233,6 @@ func _input(e: InputEvent) -> void:
 		audio_press(p)
 		get_viewport().set_input_as_handled()
 		return
-	if open == "map":
-		show_panel("")
-		get_viewport().set_input_as_handled()
-		return
 	if open == "pause" or open == "death" or open == "onelife":
 		var hit := false
 		for h in _hits:
@@ -282,7 +252,7 @@ func _input(e: InputEvent) -> void:
 		return
 	var W := floorf(size.x / 2.0)
 	if not main.is_home(main.place) and _map_r(W).has_point(p):
-		show_panel("map")
+		toggle_map()
 		get_viewport().set_input_as_handled()
 	elif _pause_r(W).has_point(p):
 		show_panel("pause")
@@ -457,19 +427,6 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
 	var W := floorf(size.x / 2.0)
 	var H := floorf(size.y / 2.0)
-	var mr := _map_r(W)
-	# (THE PORTAL RUN: not over the wheel in town)
-	var way = main.town.way_out if main.town != null and is_instance_valid(main.town) else null
-	var clear: bool = way == null or way.wheel == null or not way.on_screen().intersects(Rect2(mr.position * 2.0 + position, mr.size * 2.0).grow(6.0))
-	if Slate.ON and clear:
-		draw_set_transform(Vector2.ZERO)
-		Slate.cut(self, Rect2(mr.position * 2.0, mr.size * 2.0).grow(6.0), Slate.EDGE, 8.0)
-		Slate.cut(self, Rect2(mr.position * 2.0, mr.size * 2.0).grow(4.0), Slate.INK, 7.0)
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
-	if clear:
-		_small(mr.position.x, mr.position.y, mr.size.x, mr.size.y)
-	if not main.is_home(main.place) and not (preload("res://scripts/phone_words.gd").on() and main._touch != null and main._touch.on):
-		_text("M", mr.position.x + 2, mr.position.y + 2, T["dim"], {"font": "small", "shadow": P["ink"]})
 	var pr := _pause_r(W)
 	if Slate.ON:
 		draw_set_transform(Vector2.ZERO)
@@ -481,9 +438,7 @@ func _draw() -> void:
 	else:
 		_button(pr.position.x, pr.position.y, pr.size.x, pr.size.y, "II", true)
 	_keys()
-	if open == "map":
-		_large(W, H)
-	elif open == "pause":
+	if open == "pause":
 		_pause(W, H)
 	elif open == "death":
 		_death(W, H)
@@ -531,334 +486,6 @@ func _keys() -> void:
 
 
 ## Whether a tile has been seen, and whether it is in sight now (the town is seen whole).
-func _seen(i: int) -> bool:
-	var s = main.sight
-	return s == null or s.explored[i] == 1
-
-
-func _lit(i: int) -> bool:
-	var s = main.sight
-	return s == null or s.visible_now[i] == 1
-
-
-## WHAT IS MARKED ON BOTH MAPS (hud.ts minimap, drawMap): [tile x, tile y, colour, its size on the small map, on the large
-## one (0: not on it), whether it is a way down].
-func _marks() -> Array:
-	var map: FloorMap = main.map
-	var out: Array = []
-	var town: bool = main.is_home(main.place)
-	# (in town the way out is the gate in the back wall)
-	if town and main.town != null:
-		for s in main.town.data.get("stations", []):
-			if s["kind"] == "gate":
-				out.append([floori(s["x"]), floori(s["y"]) - 1, P["tl4"], 2, 4, false, "home"])
-		# (THE PORTAL RUN: the wheel)
-		if main.PortalRun.on() and main.town.portal != null:
-			out.append([floori(main.town.portal.at.x), floori(main.town.portal.at.y), P["tl5"], 3, 5, false, "way"])
-	# (wayMarks: the waypoint, the stairwell once it is open, floor 1's gate home)
-	if main._way != null and _seen_at(floori(main._way.at.x), floori(main._way.at.y)):
-		out.append([floori(main._way.at.x), floori(main._way.at.y), P["tl4"] if main._way.awake else P["tl2"], 2, 4, false, "way"])
-	# (ONE FLOOR IS ONE RUN: the waypoint home at the floor's end, once it is there; the ways out lead nowhere else)
-	var hw = main.home_way
-	if hw != null and is_instance_valid(hw):
-		if hw.open():
-			out.append([floori(hw.at.x), floori(hw.at.y), P["tl4"], 3, 5, false, "way"])
-	elif main._stairs != null and main._stairs.opened >= 0:
-		var st: Dictionary = map.stairs[main._stairs.opened]
-		if _seen_at(int(st["x"]), int(st["y"])):
-			out.append([int(st["x"]) + (1 if st["way"] == "x" else 0), int(st["y"]) + (0 if st["way"] == "x" else 1), P["bn3"], 2, 4, true, "down"])
-	# (THE TOWN'S STAIRS BLOCKED: floor 1's gate home not marked once its stairs have caved in: it leads nowhere)
-	var gate_gone: bool = main.place == "floor1" and main.stairs_blocked_on() and main.loot != null and main.loot.stairs_caved
-	if not town and not gate_gone and map.ways is Dictionary and int(map.ways.get("gate", -1)) >= 0 and int(map.ways["gate"]) < map.doors.size():
-		var mid: Dictionary = map.doors[int(map.ways["gate"])]["middle"]
-		if _seen_at(floori(mid["x"]), floori(mid["y"])):
-			out.append([floori(mid["x"]), floori(mid["y"]), P["tl4"], 2, 4, false, "home"])
-	# (chests that have been seen and not yet opened, so that a vault left for later can be found again; and the fallen
-	# wordsmith, until his satchel has been searched)
-	for p in map.props:
-		if p["kind"] == "chest" and int(p["state"]) == 0 and _seen_at(int(p["tx"]), int(p["ty"])):
-			out.append([int(p["tx"]), int(p["ty"]), P["gd4"], 2, 3, false, "chest"])
-	var body = main.loot._body if main.loot != null else null
-	if not town and body != null and not body["searched"] and _seen_at(floori(body["at"].x), floori(body["at"].y)):
-		out.append([floori(body["at"].x), floori(body["at"].y), P["tl5"], 3, 4, false, "body"])
-	# (ICONS: the cult's strongholds, story or endless, at their gate once seen: the cult's red while its altar waits at the
-	# gate, grey once the hall is taken; the altar stands at the gate, so one icon is both)
-	if MAP_ICONS and not town and main.holds != null:
-		var H = main.holds
-		for q in H.data.get("holds", []):
-			var n := int(q["n"])
-			var gx := floori(float(q["gx"]))
-			var gy := floori(float(q["gy"]))
-			if _seen_at(gx, gy):
-				var won: bool = n < H.st.size() and bool(H.st[n]["won"])
-				out.append([gx, gy, P["st6"] if won else P["bl4"], 2, 4, false, "hold"])
-	# (THE SONGBIRD MADE PLAIN: the broken bird before the throne, the King fallen, once seen, in the quest's cyan: act3/quest1620.gd)
-	var q16 = main.get("quest1620")
-	if not town and q16 != null and q16.songbird_signs() and q16.bird_spot() != null:
-		var b: Vector2 = q16.bird_spot()
-		if _seen_at(floori(b.x), floori(b.y)):
-			out.append([floori(b.x), floori(b.y), P["tl5"], 3, 4, false, "bird"])
-	if main._monsters != null:
-		for m in main._monsters.list:
-			if not is_instance_valid(m) or m.dead or not m.seen:
-				continue
-			var tx := floori(m.world.x)
-			var ty := floori(m.world.y)
-			# (THE PRIZE CARRIERS: one carrying Plundering or Greed, a larger mark in the prize's colour: prize_carry.gd)
-			if PrizeCarry.ON and PrizeCarry.prize_of(m) != "":
-				out.append([tx, ty, PrizeCarry.color_of(m), 3, 4, false, "prize"])
-				continue
-			# (THE CHAINED FOE MADE PLAIN: one held in chains, his own mark in the quest's cyan: chained_rare.gd)
-			if m.chained == 1 and preload("res://scripts/chained_rare.gd").signs():
-				out.append([tx, ty, P["tl5"], 3, 4, false, "chained"])
-				continue
-			if m.boss:
-				out.append([tx, ty, P["bl4"], 3, 4, false, "boss"])
-			elif m.champion:
-				out.append([tx, ty, P["fr5"], 3, 4, false, "rare"])
-			elif m.elite:
-				out.append([tx, ty, P["fr4"], 2, 3, false])
-			elif m.state != "sleep":
-				out.append([tx, ty, P["bl3"], 1, 0, false])
-	# (QUEST PIECES NOT LEFT BEHIND: each quest piece lying on the floor, seen or not, and one a foe still carries, in the quest items'
-	# green, over whatever else is there: quest_guard.gd)
-	var qg = main.get("quest_guard")
-	if not town and qg != null and qg.on():
-		for p in qg.pieces():
-			if not p["own_mark"]:
-				out.append([floori(p["at"].x), floori(p["at"].y), QuestLook.GREEN, 3, 4, false, "quest"])
-	return out
-
-
-## (ICONS) An icon `name` with its middle at (cx, cy), each of its pixels `k` across, in `c`, on a dark shadow.
-func _icon(name: String, cx: float, cy: float, k: int, c: Color) -> void:
-	var rows: Array = ICONS[name]
-	var x0 := cx - 2 * k
-	var y0 := cy - 2 * k
-	for pass_ in 2:
-		for r in 5:
-			var row: String = rows[r]
-			for q in 5:
-				if row[q] == "#":
-					if pass_ == 0:
-						_rect(x0 + q * k + 1, y0 + r * k + 1, k, k, Color(P["black"], 0.9))
-					else:
-						_rect(x0 + q * k, y0 + r * k, k, k, c)
-
-
-func _has_icon(m: Array) -> bool:
-	return MAP_ICONS and m.size() > 6 and ICONS.has(str(m[6]))
-
-
-func _seen_at(tx: int, ty: int) -> bool:
-	var map: FloorMap = main.map
-	return tx >= 0 and ty >= 0 and tx < map.w and ty < map.h and _seen(ty * map.w + tx)
-
-
-## hud.ts minimap.
-func _small(x: float, y: float, w: float, h: float) -> void:
-	var map: FloorMap = main.map
-	var hx := floori(main.hero.world.x)
-	var hy := floori(main.hero.world.y)
-	_rect(x, y, w, h, Color(P["black"], 0.6))
-	var iw := int(w)
-	var ih := int(h)
-	# (the tiles' picture is kept while he stands on the same tile, for half a second at most)
-	var key := "%d,%d,%d,%d,%d,%d" % [hx, hy, iw, ih, int(_t * 2.0), map.get_instance_id()]
-	if key != _key or _img == null:
-		_key = key
-		_tiles(map, hx, hy, iw, ih)
-	draw_texture_rect(_tex, Rect2(x, y, w, h), false)
-	var cx := x + floorf(w / 2.0)
-	var cy := y + floorf(h / 2.0)
-	var marks := _marks()
-	# (ACT 2, THE BELLS: his word, 18 Oct 2026, 05:31: "I’d like the affected area of the hush to be visible on the minimap
-	# somehow": the Hush's ground and the bells still to ring, act2/bells.gd on_map)
-	if main.bells != null and main.bells.on() and not main.is_home(main.place):
-		var veil := func(tx: int, ty: int, c: Color, a: float) -> void:
-			var px: float = cx + (tx - ty) - (hx - hy)
-			var py: float = cy + floorf(((tx + ty) - (hx + hy)) / 2.0)
-			if px >= x + 1 and py >= y + 1 and px < x + w - 1 and py < y + h - 1:
-				_rect(px, py, 1, 1, Color(c, a))
-		for bm in main.bells.on_map(hx, hy, maxi(iw, ih), veil, _seen_at):
-			marks.append(bm + ["bell"])
-	marks.append([hx, hy, P["white"], 2, 0, false])
-	for m in marks:
-		var s: float = m[3]
-		var px: float = cx + (m[0] - m[1]) - (hx - hy)
-		var py: float = cy + floorf(((m[0] + m[1]) - (hx + hy)) / 2.0)
-		if _has_icon(m):
-			if px - 2 < x + 1 or py - 2 < y + 1 or px + 4 >= x + w or py + 4 >= y + h:
-				continue
-			_icon(str(m[6]), px, py, 1, m[2])
-			continue
-		if px < x + 1 or py < y + 1 or px >= x + w - s or py >= y + h - s:
-			continue
-		_rect(px, py, s, s, m[2])
-	var edge: Color = T["edge"]
-	if Slate.ON:
-		return
-	_rect(x, y, w, 1, edge)
-	_rect(x, y + h - 1, w, 1, edge)
-	_rect(x, y, 1, h, edge)
-	_rect(x + w - 1, y, 1, h, edge)
-
-
-## The small map's tiles, painted into its own little picture.
-func _tiles(map: FloorMap, hx: int, hy: int, w: int, h: int) -> void:
-	if _img == null or _img.get_width() != w or _img.get_height() != h:
-		_img = Image.create(w, h, false, Image.FORMAT_RGBA8)
-		_tex = null
-	_img.fill(Color(0, 0, 0, 0))
-	var lit: Color = T["edgeHi"]
-	var dim: Color = T["hot"]
-	var wall: Color = T["bg2"]
-	var cx := w / 2
-	var cy := h / 2
-	for ty in range(maxi(0, hy - R), mini(map.h - 1, hy + R) + 1):
-		for tx in range(maxi(0, hx - R), mini(map.w - 1, hx + R) + 1):
-			var px := cx + (tx - ty) - (hx - hy)
-			if px < 1 or px >= w - 1:
-				continue
-			var py := cy + floori(((tx + ty) - (hx + hy)) / 2.0)
-			if py < 1 or py >= h - 1:
-				continue
-			var i := ty * map.w + tx
-			if not _seen(i):
-				continue
-			var k := map.tiles[i]
-			if k == FloorMap.FLOOR:
-				_img.set_pixel(px, py, lit if _lit(i) else dim)
-			elif k == FloorMap.WALL:
-				_img.set_pixel(px, py, wall)
-	if _tex == null:
-		_tex = ImageTexture.create_from_image(_img)
-	else:
-		_tex.update(_img)
-
-
-## hud.ts chartFor: everything seen so far, in one picture, added to as he sees more.
-func _chart_up() -> void:
-	var map: FloorMap = main.map
-	var cw := map.w + map.h
-	var ch := ceili((map.w + map.h) / 2.0) + 1
-	if _chart == null or _chart_of != map:
-		_chart_of = map
-		_chart = Image.create(cw, ch, false, Image.FORMAT_RGBA8)
-		_chart.fill(Color(0, 0, 0, 0))
-		_chart_tex = null
-		_done.resize(map.w * map.h)
-		_done.fill(0)
-		_x0 = cw
-		_y0 = ch
-		_x1 = -1
-		_y1 = -1
-	var floor_c: Color = T.get("edgeHi", hud.T["edgeHi"])
-	var wall_c: Color = T.get("bg2", hud.T["bg2"])
-	for i in map.w * map.h:
-		if _done[i] == 1 or not _seen(i):
-			continue
-		_done[i] = 1
-		var k := map.tiles[i]
-		if k != FloorMap.FLOOR and k != FloorMap.WALL:
-			continue
-		var tx := i % map.w
-		var ty := i / map.w
-		var px := tx - ty + map.h - 1
-		var py := (tx + ty) >> 1
-		_chart.set_pixel(px, py, floor_c if k == FloorMap.FLOOR else wall_c)
-		_x0 = mini(_x0, px)
-		_x1 = maxi(_x1, px)
-		_y0 = mini(_y0, py)
-		_y1 = maxi(_y1, py)
-	if _chart_tex == null:
-		_chart_tex = ImageTexture.create_from_image(_chart)
-	else:
-		_chart_tex.update(_chart)
-
-
-## hud.ts drawMap: the dungeon map, filling the screen.
-func _large(W: float, H: float) -> void:
-	var map: FloorMap = main.map
-	var ink: Color = P["ink"]
-	_rect(0, 0, W, H, Color(P["black"], 0.85))
-	if _chart_of != map:
-		_chart_up()
-	if _x1 < _x0:
-		return
-	# (as large as fits, up to three times; what has been seen in the middle of the screen; if even once is too big for the
-	# screen, the map is centred on him instead)
-	var top := 6
-	var avail_w := int(W) - 12
-	var avail_h := int(H) - top - (26 if Slate.ON else 30)
-	var bw := _x1 - _x0 + 1
-	var bh := _y1 - _y0 + 1
-	var k := maxi(1, mini(3, mini(avail_w / bw, avail_h / bh)))
-	var fits := bw * k <= avail_w and bh * k <= avail_h
-	var hx := floori(main.hero.world.x)
-	var hy := floori(main.hero.world.y)
-	var ox: int = floori((W - bw * k) / 2.0) - _x0 * k if fits else floori(W / 2.0) - (hx - hy + map.h - 1) * k
-	var oy: int = top + floori((avail_h - bh * k) / 2.0) - _y0 * k if fits else floori(H / 2.0) - ((hx + hy) >> 1) * k
-	draw_texture_rect(_chart_tex, Rect2(ox, oy, _chart.get_width() * k, _chart.get_height() * k), false)
-	var marks := _marks()
-	var down := false
-	# (ACT 2, THE BELLS: the Hush's ground and the bells still to ring, as on the small map)
-	if main.bells != null and main.bells.on() and not main.is_home(main.place):
-		var veil := func(tx: int, ty: int, c: Color, a: float) -> void:
-			_rect(ox + (tx - ty + map.h - 1) * k, oy + ((tx + ty) >> 1) * k, k, k, Color(c, a))
-		for bm in main.bells.on_map(hx, hy, maxi(map.w, map.h), veil, _seen_at):
-			marks.append(bm + ["bell"])
-	# (himself last: a dark square, and on it one that blinks)
-	marks.append([hx, hy, ink, 0, 6, false])
-	marks.append([hx, hy, P["white"] if int(floorf(_t * 3.0)) % 2 == 0 else P["tl5"], 0, 4, false])
-	for m in marks:
-		if m[5]:
-			down = true
-		if int(m[4]) <= 0:
-			continue
-		if _has_icon(m):
-			_icon(str(m[6]), ox + (m[0] - m[1] + map.h - 1) * k, oy + ((m[0] + m[1]) >> 1) * k, 2, m[2])
-			continue
-		var s: int = int(m[4]) + k - 1
-		_rect(ox + (m[0] - m[1] + map.h - 1) * k - (s >> 1), oy + ((m[0] + m[1]) >> 1) * k - (s >> 1), s, s, m[2])
-	# (the legend, on its own dark strip so that the dimmed screen under it does not show through)
-	if not Slate.ON:
-		_rect(0, H - 25, W, 25, P["black"])
-	var ly := H - 10
-	var items: Array = [[P["white"], "you"], [P["gd4"], "chest"], [P["fr5"], "guardian"], [P["bl4"], "boss"], [P["tl4"], "way home"]]
-	if down:
-		items.append([P["bn3"], "way down"])
-	# (ICONS: the legend is the icons on this map, each once, in their own colour)
-	if MAP_ICONS:
-		items = [[P["white"], "you"]]
-		var had := {}
-		for m in marks:
-			if _has_icon(m) and not had.has(str(m[6])):
-				had[str(m[6])] = true
-				items.append([m[2], "portal" if str(m[6]) == "way" and main.PortalRun.on() else ICON_NAMES[str(m[6])], str(m[6])])
-	if Slate.ON:
-		Pages.legend(self, items, func(it, at):
-			if it.size() > 2:
-				draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
-				_icon(it[2], floorf(at.x / 2.0), floorf(at.y / 2.0), 1, it[0])
-			else:
-				draw_rect(Rect2(at - Vector2(6, 6), Vector2(12, 12)), it[0]))
-		return
-	var width := 0.0
-	for it in items:
-		width += (7 if it.size() > 2 else 5) + PF.width(it[1], "small") + 7
-	var lx := floorf((W - width) / 2.0)
-	for it in items:
-		if it.size() > 2:
-			_icon(it[2], lx + 2, ly + 2, 1, it[0])
-			lx += 7
-		else:
-			_rect(lx, ly + 1, 3, 3, it[0])
-			lx += 5
-		lx += _text(it[1], lx, ly, T["text"], {"font": "small", "shadow": ink}) + 7
-	_text("tap to close" if main._touch != null and main._touch.on else "click or M to close", floorf(W / 2.0), ly - 9, T["dim"], {"align": "center", "font": "small", "shadow": ink})
-
-
 ## (SWIPE+HOLD on, his try switch: swipe_hold.gd) The table's EVADE row two: the swipe, Space or A let go quickly the ROLL; the
 ## swipe kept down, Space or A held, the swipe move. Off, the table as it was.
 func _swipehold_help(help: Array) -> Array:

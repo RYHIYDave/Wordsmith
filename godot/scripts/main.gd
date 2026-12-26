@@ -5936,7 +5936,7 @@ const ANEW_CHECKS := {"guardianswing": "check_guardian_swing", "nobodystuck": "c
 	"physiciandeadly": "check_physician_deadly", "princessfight": "check_princess_fight", "princessdeadly": "check_princess_deadly", "princessanew": "check_princess_anew", "princeanew": "check_prince_anew", "gqueenanew": "check_gqueen_anew", "windanew": "check_wind_anew", "queenanew": "check_queen_anew",
 	"stokeranew": "check_stoker_anew", "gqueenfight": "check_gqueen_fight", "gqueendeadly": "check_gqueen_deadly", "gkinganew": "check_gking_anew", "wolfanew": "check_wolf_anew", "wolfseen": "check_wolf_seen", "mothanew": "check_moth_anew", "arrivals": "check_arrivals", "citysmall": "check_city_small", "hushedfaces": "check_hushed",
 	"palacesmall": "check_palace_small", "lineup": "check_line_up", "citytwo": "check_city_two", "smalltrolls": "check_small_trolls", "mountaintwo": "check_mountain_two", "golemright": "check_golem_right", "dancersanew": "check_dancers_anew", "palaceguards": "check_palace_guards", "smallanew": "check_small_anew", "turnkeyanew": "check_turnkey_anew", "sameoff": "check_same_off", "anew": "check_anew",
-	"pairpainted": "check_pair_anew", "fromfar": "check_from_far", "farwho": "check_far_who", "trollway": "check_troll_way", "redbars": "check_red_bars"}
+	"pairpainted": "check_pair_anew", "fromfar": "check_from_far", "farwho": "check_far_who", "trollway": "check_troll_way", "redbars": "check_red_bars", "plainmap": "check_plain_map"}
 
 
 ## SHOT MODE: the monsters' moves, each pictured the moment it shows. The hero is set down in sight of each monster that has
@@ -6030,10 +6030,6 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (QUEST TALK's pictures, for his yes: check_questtalk.gd)
 	if _arg("only") == "questtalk":
 		await preload("res://scripts/check_questtalk.gd").new().run(self, hero, dir)
-		get_tree().quit()
-		return
-	if _arg("only") == "mapicons":
-		await preload("res://scripts/check_map_icons.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "sweep":
@@ -8275,10 +8271,6 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (ANDROID'S BACK BUTTON: check_back_button.gd)
 	if _arg("only") == "backbutton":
 		await preload("res://scripts/check_back_button.gd").new().run(self, hero, dir)
-		get_tree().quit()
-		return
-	if _arg("only") == "map":
-		await _map_shots(hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "kind":
@@ -10985,87 +10977,6 @@ func _kind_shots(h: Hero, dir: String) -> void:
 		await _snap(tag + "%02d_where_it_fell.png" % (k + 2))
 		said += "; dead %s; taken up: %s" % [m.dead, got]
 	print("KIND floor %d %s: moves made %s; pictured %s; the hero struck in %d frames%s" % [n, kind, _monsters.used, done.keys(), hits, said])
-
-
-## SHOT MODE, THE MAPS (--only=map --floor=N): the small map as he comes in; after he has been set down in the rooms along
-## the way, so that he has seen more of the floor; the large map open; the pause panel; and the town's small map. Says how
-## much of the floor he had seen, and whether the game was held while each was open.
-func _map_shots(h: Hero, dir: String) -> void:
-	var n := int(_arg("floor")) if _arg("floor") != "" else 3
-	go_to("floor%d" % n, "down" if n > 1 else "start")
-	await _wait(1.4)
-	var tag := dir + "/m%d_" % n
-	await _snap(tag + "1_coming_in.png")
-	var seen0 := 0
-	for i in map.w * map.h:
-		seen0 += sight.explored[i]
-	for m in _monsters.list:
-		if is_instance_valid(m) and not m.boss:
-			m.queue_free()
-	var back := h.world
-	var rooms: Array = map.rooms.duplicate()
-	rooms.sort_custom(func(a, b): return int(a.get("path", 0)) < int(b.get("path", 0)))
-	for k in mini(rooms.size(), 7):
-		var r: Dictionary = rooms[k]
-		h.world = _free_near(Vector2(r["x"] + r["w"] / 2.0, r["y"] + r["h"] / 2.0))
-		await _wait(0.3)
-	await _snap(tag + "2_seven_rooms_on.png")
-	var seen1 := 0
-	for i in map.w * map.h:
-		seen1 += sight.explored[i]
-	_mini.show_panel("map")
-	await _wait(0.3)
-	var held_map := get_tree().paused
-	await _snap(tag + "3_the_large_map.png")
-	_mini.show_panel("")
-	await _wait(0.2)
-	var went_on := not get_tree().paused
-	_mini.show_panel("pause")
-	await _wait(0.3)
-	var held_pause := get_tree().paused
-	await _snap(tag + "4_paused.png")
-	_mini.show_panel("")
-	await _wait(0.2)
-	print("MAP floor %d (%d by %d): seen %d tiles coming in, %d seven rooms on; held under the large map %s, went on after %s, held under pause %s, goes on now %s" % [n, map.w, map.h, seen0, seen1, held_map, went_on, held_pause, not get_tree().paused])
-	# (and by the keys and the pointer, as he would: M and M; a press on the small map and a press anywhere, which must not be
-	# a blow as well; Esc and RESUME; the pause button and Esc)
-	var W := 480.0
-	var said: Array = []
-	_acts_seen = 0
-	await _key(KEY_M)
-	said.append("M opens %s held %s" % [_mini.open, get_tree().paused])
-	await _key(KEY_M)
-	said.append("M closes '%s' held %s" % [_mini.open, get_tree().paused])
-	await _click(Vector2(W - 37, 27))
-	said.append("a press on the small map opens %s held %s" % [_mini.open, get_tree().paused])
-	await _click(Vector2(240, 135))
-	said.append("a press closes '%s' held %s, blows begun %d" % [_mini.open, get_tree().paused, _acts_seen])
-	await _key(KEY_ESCAPE)
-	said.append("Esc opens %s held %s" % [_mini.open, get_tree().paused])
-	var resume: Rect2 = _mini._hits[0][0] if not _mini._hits.is_empty() else Rect2()
-	await _click(resume.get_center())
-	said.append("RESUME closes '%s' held %s, blows begun %d" % [_mini.open, get_tree().paused, _acts_seen])
-	# (and a press on the floor, with nothing open, is a blow: the count is not blind)
-	await _click(Vector2(240, 100))
-	said.append("a press on the floor: blows begun %d" % _acts_seen)
-	await _click(Vector2(W - 11, 59))
-	said.append("the pause button opens %s held %s" % [_mini.open, get_tree().paused])
-	var sound: Rect2 = _mini._hits[1][0] if _mini._hits.size() > 1 else Rect2()
-	await _click(sound.get_center())
-	said.append("SOUND: off %s" % AudioServer.is_bus_mute(0))
-	await _click(sound.get_center())
-	said.append("again: off %s" % AudioServer.is_bus_mute(0))
-	await _key(KEY_ESCAPE)
-	said.append("Esc closes '%s' held %s" % [_mini.open, get_tree().paused])
-	_inv.toggle()
-	await _wait(0.2)
-	await _key(KEY_ESCAPE)
-	said.append("Esc closes the gear screen: shown %s held %s" % [_inv.visible, get_tree().paused])
-	print("MAP by hand: ", "; ".join(said))
-	h.world = back
-	go_to("town", "start")
-	await _wait(1.4)
-	await _snap(tag + "5_in_town.png")
 
 
 ## SHOT MODE, A FLOOR'S STATES AND ITS WAY ON (--only=ways --floor=N): a door come up to (it swings open), a chest come up to

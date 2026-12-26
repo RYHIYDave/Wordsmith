@@ -102,6 +102,9 @@ static func of(main) -> Dictionary:
 	k["doors"] = doors
 	if main.sight != null and not main.sight.all:
 		k["seen"] = Marshalls.raw_to_base64(main.sight.explored.compress(FileAccess.COMPRESSION_DEFLATE))
+	# (the boss, once met: his skull stands on the map: plain_map.gd)
+	if main._mini != null and main._mini.plain != null and not main._mini.plain.kept().is_empty():
+		k["skull"] = main._mini.plain.kept()
 	var drops: Array = []
 	for d in main.loot._drops:
 		var e := {"k": d["kind"], "x": d["at"].x, "y": d["at"].y}
@@ -274,6 +277,8 @@ static func put_back(main, k: Dictionary) -> void:
 					tiles.append(i)
 			if main.look != null:
 				main.look.reveal(tiles)
+	if main._mini != null and main._mini.plain != null:
+		main._mini.plain.put_back(k.get("skull"))
 	# --- what lies there
 	for e in k.get("drops", []):
 		var at := Vector2(float(e["x"]), float(e["y"]))
