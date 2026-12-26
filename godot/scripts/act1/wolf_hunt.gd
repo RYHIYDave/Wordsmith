@@ -270,6 +270,7 @@ func died(m) -> void:
 	if ground == null:
 		return
 	ground.let_go()
+	ground.holds = null
 	ground.lake.cloud(false)
 	var e = load("res://scripts/snow/wolf_end.gd").new()
 	e.m = m
@@ -656,6 +657,7 @@ func _hunts(m, hero, long := -1.0) -> void:
 	_far_for = 0.0
 	_back_for = 0.0
 	bank = null
+	ground.holds = null
 	turn = _hand(m, hero)
 	_fast = false
 	to("hunt", long if long >= 0.0 else randf_range(HUNT["least"], HUNT["most"]))
@@ -1077,6 +1079,7 @@ func _into(m, dt: float, hero) -> void:
 	if in_ or _gone > 0.0:
 		if _gone == 0.0:
 			hear(m, "slip")
+			ground.holds = bank
 		_gone = minf(1.0, _gone + dt / float(MIST["goes"]))
 	if _gone >= 1.0:
 		# (his last hair is gone: from here on the bank is all one sees)
@@ -1102,6 +1105,7 @@ func _in_bank(m, _dt: float, hero) -> void:
 	_stare(m, true)
 	if hero.alive and pt >= float(MIST["least"]) and (d.length() < float(MIST["from"]) + 0.7 or pt >= float(MIST["most"])):
 		_stare(m, false)
+		ground.holds = null
 		bank.let_go()
 		_gone = 0.0
 		# (out of its front)
@@ -1453,8 +1457,8 @@ func _down_begins(m, hero) -> void:
 			end += (hero.world - end).normalized() * 0.3
 	_hops.append([end, 0.0])
 	_hop = 0
+	# (he is not heard: the ice he called is still striking)
 	to("down")
-	hear(m, "leap", -2.0)
 
 
 func _down(m, was: float, hero) -> void:

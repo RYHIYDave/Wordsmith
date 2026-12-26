@@ -60,7 +60,7 @@ vec2 high(vec2 q, float a, float b) {
 	if (h < 0.5) { return vec2(0.0, 0.5); }
 	h += rise * smoothstep(1.0, 9.0, h);
 	h += 1.1 * sin(clock * 0.55 + u.x * 0.019 + u.y * 0.07) * min(1.0, h / 7.0);
-	h *= clamp((mix(a, b, clamp((q.y - foot + HALF) / (2.0 * HALF), 0.0, 1.0)) - 0.30) / 0.42 + 0.7 * (t.g - 0.5), 0.0, 1.0);
+	h *= clamp((mix(a, b, clamp((q.y - foot + HALF) / (2.0 * HALF), 0.0, 1.0)) - 0.37) / 0.42 + 0.7 * (t.g - 0.5), 0.0, 1.0);
 	// (thinned it goes from its ends inward, a little sooner here than there: never into crumbs)
 	return vec2(h - thin * 34.0 * (0.62 + 0.72 * t.g), t.g);
 }
@@ -293,7 +293,7 @@ func _process(dt: float) -> void:
 		return
 	t += dt
 	for i in range(cuts.size() - 1, -1, -1):
-		cuts[i][3] += dt
+		cuts[i][3] += dt * (14.0 if _held(cuts[i][0], cuts[i][1]) else 1.0)
 		if float(cuts[i][3]) > float(cuts[i][4]) + CLOSE:
 			cuts.remove_at(i)
 	for i in range(blown.size() - 1, -1, -1):
@@ -309,6 +309,26 @@ func _process(dt: float) -> void:
 		b.step(dt)
 		b.lay(t, lake.shade)
 	_paint.queue_redraw()
+
+
+## THE BANK HE IS IN holds together about him, till he bursts out of it: what the hero cuts into it is small, and closed again before one has seen it. (His eyes are low in it, and never over
+## bare ice.)
+var holds = null
+
+
+## (does a lane from `a` to `b`, on the small picture, go through that bank: a shot's comes from far off, and goes on far behind it)
+func _held(a: Vector2, b: Vector2) -> bool:
+	if holds == null:
+		return false
+	var c: Vector2 = on(holds.at)
+	return (Geometry2D.get_closest_point_to_segment(c, a, b) if a != b else a).distance_to(c) < 3.4 * 45.25 * PX
+
+
+func lane(a: Vector2, b: Vector2, r: float, stay := OPEN, whose = null) -> void:
+	if _held(on(a), on(b)):
+		super.lane(a, b, r * 0.5, 0.0, whose)
+	else:
+		super.lane(a, b, r, stay, whose)
 
 
 ## Before the wolf says what it does this frame (act1/wolf_hunt.gd).

@@ -634,6 +634,11 @@ func _one(secs: float, says: bool) -> Dictionary:
 		_most_round = maxf(_most_round, _rounds)
 		if _rounds > 3.0 and fmod(_rounds, 1.0) < 0.034:
 			print("WOLFLONG %.1f s: %.1f s round him (%s), he %s facing %s, the hero %s, %.1f apart, turn %d, free %s" % [t, _rounds, W.now, (boss.world - home).snapped(Vector2(0.1, 0.1)), boss.face.snapped(Vector2(0.1, 0.1)), (h.world - home).snapped(Vector2(0.1, 0.1)), h.world.distance_to(boss.world), int(W.turn), W.ok(boss, boss.world + boss.face * 0.8, 0.5)])
+		# (`--trace=3`: what cuts the bank he is in, tiles from its middle)
+		if M._arg("trace") == "3" and W.ph == "bank" and Engine.get_process_frames() % 4 == 0:
+			var G = W.ground
+			var K: float = 45.25 * G.PX
+			print("WOLFCUTS %.2f the hero %s; cuts %s; parted %s" % [W.pt, ((G.on(h.world) - G.on(W.bank.at)) / K).snapped(Vector2(0.1, 0.1)), G.cuts.map(func(c): return [((c[0] - G.on(W.bank.at)) / K).snapped(Vector2(0.1, 0.1)), ((c[1] - G.on(W.bank.at)) / K).snapped(Vector2(0.1, 0.1)), snappedf(c[2] / K, 0.1), snappedf(c[3], 0.1), snappedf(c[4], 0.1), c[6]]), G.parted.map(func(c): return [((c[0] - G.on(W.bank.at)) / K).snapped(Vector2(0.1, 0.1)), snappedf(c[1] / K, 0.1)]).filter(func(c): return c[0].length() < 5.0)])
 		# (he comes on no more: where, and what bars him)
 		if W._barred > 0.4 and fmod(W._barred, 0.5) < 0.034:
 			print("WOLFBARRED %.1f s: %.1f s (%s, %s), he %s facing %s, turn %d, the hero %s; he has room %s, pace %.2f, free way %s, the nearest room %s; blocks %s" % [t, W._barred, doing, W.now, (boss.world - home).snapped(Vector2(0.01, 0.01)), boss.face.snapped(Vector2(0.01, 0.01)), int(W.turn), (h.world - home).snapped(Vector2(0.1, 0.1)), W.ok(boss, boss.world), boss.slow(), W._free_way(boss, boss.face).snapped(Vector2(0.01, 0.01)), (W._room(boss) - home).snapped(Vector2(0.01, 0.01)), W.ice.blocks.filter(func(b): return is_instance_valid(b)).map(func(b): return (b.world - home).snapped(Vector2(0.1, 0.1))) if W.ice != null else []])

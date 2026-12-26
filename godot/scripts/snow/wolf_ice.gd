@@ -634,6 +634,8 @@ func fall_breaks(m, him, fight, n: int, many: int, each: float) -> void:
 			b.m = m
 			b.fight = fight
 			b.at_him = at_him
+			# (three of the five are heard: one great blow does not fall on the back of the next)
+			b.heard = i in [0, 2, 3]
 			b.world = p
 			lake.stands.add_child(b)
 			blocks.append(b))
@@ -700,6 +702,7 @@ class Block extends Node2D:
 	var fight
 	var world := Vector2.ZERO
 	var at_him := false
+	var heard := true
 	var top := 60.0
 	var t := 0.0
 	var state := "comes"
@@ -829,7 +832,8 @@ class Block extends Node2D:
 		z_index = 0
 		shade.queue_free()
 		var hero = ice.hero
-		ice.lake.sound("wolfn_strikes", 0.0, "wolfn_burst", -1.0, 0.72)
+		if heard:
+			ice.lake.sound("wolfn_strikes", 0.0, "wolfn_burst", -1.0, 0.72)
 		hero.kick(9.0 if hero.world.distance_to(world) < 6.0 else 5.0)
 		var s := Star.new()
 		s.ice = ice
