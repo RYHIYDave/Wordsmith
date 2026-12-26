@@ -33,10 +33,11 @@ const HUNT := {"near": 3.7, "far": 5.2, "least": 0.6, "most": 1.1, "give": 2.7}
 const POUNCE := {"sinks": 0.7, "flies": 0.34, "off": 0.05, "least": 2.7, "most": 4.3, "reach": 1.12, "high": 20.0, "aims": 0.14, "lead": 0.10}
 ## THE SKID: how long in all, how long he slides, how far; from when he can turn on one again.
 const SKID := {"long": 1.5, "slides": 0.62, "far": 2.0, "hits": 0.24}
-## THE RUN-BY: how far off his curve is; how near he goes by; his paw through him so long after it goes up; how far it reaches.
-const BY := {"off": 5.0, "near": 1.25, "hits": 0.215, "long": 0.46, "reach": 1.62, "blow": 0.85, "least": 0.7, "arc": 1.9}
+## THE RUN-BY: how far off his curve is; how near he goes by; his paw through him so long after it goes up, and how far it reaches; from how near on he no longer turns; so far ahead of
+## him the hero is as the paw comes down; how near one must be to have him in the ribs.
+const BY := {"off": 5.0, "near": 1.25, "hits": 0.215, "long": 0.46, "reach": 1.45, "blow": 0.55, "arc": 1.9, "sets": 4.6, "ahead": 0.75, "ribs": 2.7}
 ## INTO THE MIST: how long he takes to be gone; how fast the bank comes; from how far off he bursts out; how long at most from the last hair to the leap.
-const MIST := {"goes": 0.42, "pace": 5.4, "from": 3.3, "least": 0.75, "most": 1.4}
+const MIST := {"goes": 0.42, "pace": 5.4, "from": 3.3, "least": 0.75, "most": 1.3}
 ## THE RING: how far off; the banks closed so soon, he gone in them; the eyes from then, each so long after the other; when the true one shows itself, when his back goes through; when he leaps.
 const RING := {"r": 3.05, "shut": 0.85, "eyes": 0.8, "each": 0.09, "tells": 1.45, "fin": 2.28, "sinks": 2.95, "leaps": 3.85, "round": 0.42, "near": 0.85, "tall": 1.15, "rise": 13.0, "line": 25.0}
 const FALL := {"lies": 0.2, "up": 1.26, "long": 1.8, "thrown": 1.5, "off": 2.3}
@@ -72,6 +73,7 @@ var _foot := 0.0
 var left := 0
 var _phase := ""
 var _in_for := 0.0
+var _set_in := false
 var _arc := 0.0
 var _side := 1.0
 ## The bank he is in, or goes to.
@@ -85,7 +87,7 @@ var _ang := 0.0
 var _fin := 0.0
 var _late := 0.0
 ## (how often each was done, and how often it struck: the checks')
-var tally := {"pounce": [0, 0], "runby": [0, 0], "mist": [0, 0], "ring": [0, 0], "found": [0, 0], "howl": [0, 0], "ice": [0, 0], "leg": [0, 0], "freed": [0, 0], "ribs": [0, 0], "smash": [0, 0]}
+var tally := {"pounce": [0, 0], "runby": [0, 0], "mist": [0, 0], "ring": [0, 0], "found": [0, 0], "howl": [0, 0], "ice": [0, 0], "after": [0, 0], "blocks": [0, 0], "leg": [0, 0], "freed": [0, 0], "ribs": [0, 0]}
 ## (seconds: whole, hidden, his back only, lying, skidding, in openings of all kinds: written under the film)
 var secs := {"all": 0.0, "seen": 0.0, "hidden": 0.0, "part": 0.0, "lies": 0.0, "skids": 0.0, "open": 0.0, "most_hidden": 0.0}
 var _hid_for := 0.0
@@ -239,6 +241,8 @@ var held := {}
 
 var _fast := false
 var _strides := 0
+## (how long he has been running to come near enough to leap)
+var _far_for := 0.0
 
 
 func _pace_picture() -> Dictionary:
@@ -453,6 +457,11 @@ func _count(what: String, i: int) -> void:
 	tally[what][i] += 1
 
 
+## (whose leap it is)
+func _which() -> String:
+	return {"leg": "leg", "smash": "after", "mist": "mist", "ring": "ring"}.get(now, "pounce")
+
+
 func _struck_now() -> bool:
 	return hit_new
 
@@ -532,10 +541,14 @@ func _hunt(m, dt: float, hero, d: Vector2) -> void:
 	turn = _hand(m, hero) if pt < 0.1 else turn
 	# (round him: with him on his left he goes the way his left hand points at him)
 	var round_ := u.rotated(PI / 2.0 * turn)
-	var want: float = lerpf(HUNT["near"], HUNT["far"], 0.5 + 0.5 * sin(gt * 0.7)) if now != "far" else 5.0
+	var want: float = lerpf(HUNT["near"], HUNT["far"], 0.5 + 0.5 * sin(gt * 0.7))
 	var w := (round_ + u * clampf((far - want) * 0.55, -1.1, 1.1)).normalized()
+	if now == "far":
+		# (he is too far off to leap at: nearer, still on a curve)
+		w = (round_ * 0.55 + u).normalized()
+		_far_for += dt
 	# (whoever comes near him: he gives way at a run, outward and round; too far off he comes on at a run, still on a curve)
-	_fast = far < float(HUNT["give"]) or far > float(HUNT["far"]) + 1.0 or _fast and (far < float(HUNT["near"]) - 0.3 or far > float(HUNT["far"]) + 0.2)
+	_fast = now == "far" or far < float(HUNT["give"]) or far > float(HUNT["far"]) + 1.0 or _fast and (far < float(HUNT["near"]) - 0.3 or far > float(HUNT["far"]) + 0.2)
 	w = _free_way(m, w)
 	# (the free way is behind him: he goes round the other way)
 	if w.dot(round_) < -0.35 and pt > 0.3:
@@ -589,6 +602,7 @@ func _half(m) -> bool:
 ## On his feet again: round him, for a moment only.
 func _hunts(m, hero, long := -1.0) -> void:
 	now = "hunt"
+	_far_for = 0.0
 	bank = null
 	turn = _hand(m, hero)
 	_fast = false
@@ -602,13 +616,19 @@ func _crouch_begins(m, hero) -> void:
 	# (too far off for one leap, or something stands between them that is no ice of his: nearer first, at a run, round)
 	if d.length() > float(POUNCE["most"]) + 0.9:
 		plan.push_front(now)
+		if _far_for > 1.1:
+			# (whoever keeps away from him: at him in one run, and past him)
+			now = "runby"
+			_by_begins(m, hero)
+			return
 		now = "far"
-		to("hunt", 0.35)
+		to("hunt", 0.2)
 		_fast = true
 		return
 	_way = d.normalized()
 	to("crouch")
-	_count("leg" if now == "leg" else "pounce", 0)
+	if not now in ["mist", "ring"]:
+		_count(_which(), 0)
 	hear(m, "come", 0.0, 1.5, float(POUNCE["sinks"]) + float(POUNCE["flies"]))
 
 
@@ -656,7 +676,7 @@ func _pounce(m, was: float, hero) -> void:
 		if hero.alive and near < float(POUNCE["reach"]) and _reaches(hero):
 			bit = true
 			_blow(m, hero, float(LEG["bite"]) if now == "leg" else BITE, "bite")
-			_count("leg" if now == "leg" else "pounce", 1)
+			_count(_which(), 1)
 			if now == "leg" and hero.alive and _grab(m, hero):
 				return
 			hero.knock(m.face, 0.9)
@@ -799,9 +819,12 @@ func _runby(m, dt: float, hero, d: Vector2) -> void:
 			_steer(m, free, 5.4, dt)
 			_go(m, PACE["run"], dt, RUN["tiles"])
 			_arc += PACE["run"] * dt / maxf(2.0, far)
+			if _in_the_ribs(m, hero):
+				return
 			if _arc > float(BY["arc"]) * (0.75 + _late) and far > 3.2 and _clear_to(m, hero.world):
 				_phase = "in"
 				_in_for = 0.0
+				_set_in = false
 				_side = turn
 				_count("runby", 0)
 				hear(m, "come", -4.0, 1.5, 0.75)
@@ -809,22 +832,26 @@ func _runby(m, dt: float, hero, d: Vector2) -> void:
 				_hunts(m, hero)
 		"in":
 			_in_for += dt
+			# (where he will be beside him: the two of them come together the faster, the more the hero runs at him)
+			var meets := clampf(far / maxf(4.0, float(PACE["run"]) - _hero_v.dot(u)), 0.0, 0.6)
+			# (as he runs to him or from him he reckons with it whole; with a step aside only by a third: it saves)
+			var along: Vector2 = u * _hero_v.dot(u)
+			var aim: Vector2 = hero.world + (along + (_hero_v - along) * 0.33) * meets
 			# (past him, a tile and a quarter off, on the side he had him all the time)
-			var aim: Vector2 = hero.world + _hero_v * clampf(far / float(PACE["run"]), 0.0, 0.5)
-			var a: Vector2 = aim - m.world
-			var by: Vector2 = aim - _left_of(a.normalized()) * _side * float(BY["near"])
-			_steer(m, by - m.world, 6.5, dt)
+			var by: Vector2 = aim - _left_of((aim - m.world).normalized()) * _side * float(BY["near"])
+			var off := absf(m.face.angle_to(by - m.world))
+			# (turned in, he runs: from there on he turns no more than a little, and who steps out of his way in time is past him)
+			if off < 0.16:
+				_set_in = true
+			_steer(m, by - m.world, 0.45 if _set_in and far < float(BY["sets"]) else 7.5, dt)
 			var was: Vector2 = m.world
 			_go(m, PACE["run"], dt, RUN["tiles"])
-			# (struck in the ribs as he comes: he loses his feet)
-			if _struck_now() and far < 3.2:
-				_count("ribs", 0)
-				bit = false
-				_slides(m, hero)
+			if _in_the_ribs(m, hero):
 				return
-			# (turned in, and so near that his paw is through him as he is beside him)
-			var ahead: float = (hero.world + _hero_v * float(BY["hits"]) - m.world).dot(m.face)
-			if absf(m.face.angle_to(by - m.world)) < 0.5 and ahead < PACE["run"] * float(BY["hits"]) + 0.25 or far < 1.5:
+			# (so near that his paw comes down where the hero is as he goes by)
+			var ahead: float = (hero.world - m.world).dot(m.face)
+			var closing := maxf(3.0, float(PACE["run"]) - _hero_v.dot(m.face))
+			if (_set_in or off < 0.5) and ahead - closing * float(BY["hits"]) < float(BY["ahead"]):
 				_phase = "slash"
 				_arc = 0.0
 				bit = false
@@ -840,9 +867,12 @@ func _runby(m, dt: float, hero, d: Vector2) -> void:
 				hear(m, "claw", 2.0)
 				var paw: Vector2 = m.world + m.face * 1.25 + _left_of(m.face) * _side * 0.85
 				if hero.alive and hero.world.distance_to(paw) < float(BY["reach"]) and _reaches(hero):
+					bit = true
 					_blow(m, hero, BY["blow"], "claw")
 					hero.knock((hero.world - m.world).normalized(), 0.8)
 					_count("runby", 1)
+			if _arc > float(BY["hits"]) and not bit and _in_the_ribs(m, hero):
+				return
 			if _arc >= float(BY["long"]):
 				left -= 1
 				if left <= 0:
@@ -851,6 +881,17 @@ func _runby(m, dt: float, hero, d: Vector2) -> void:
 					_round(m, hero)
 					# (each from another side)
 					_late = [0.0, 0.5, 0.25][left % 3]
+
+
+## WHO STEPS INSIDE HIS CURVE, or is out of his paw's way and strikes back at once, has him in the ribs: his feet go from under him, and he slides. (Not from far off; not as his paw
+## comes at him.)
+func _in_the_ribs(m, hero) -> bool:
+	if not _struck_now() or hero.world.distance_to(m.world) > float(BY["ribs"]):
+		return false
+	_count("ribs", 0)
+	bit = false
+	_slides(m, hero)
+	return true
 
 
 ## What his paw leaves in the air and on the ice hangs on the paw: along the way it takes in his pictures (mistwolf_hunt_paws.json swipeL, swipeR, 120 to a second).
@@ -1326,7 +1367,7 @@ func _smashes(m, hero, r: float) -> void:
 	var b = ice.block_at(m.world + m.face * 0.7, r)
 	if b != null and b.stands():
 		b.smashed(m.face)
-		_count("smash", 0)
+		_count("blocks", 0)
 		hero.kick(8.0)
 		if m.mgr.fx != null:
 			m.mgr.fx.hold(0.05)

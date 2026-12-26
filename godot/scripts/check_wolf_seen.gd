@@ -422,6 +422,12 @@ func _frame() -> void:
 var _way := 1.0
 var _late_by := 0.0
 var _find := 0
+## (how long the hero was within 4.5 tiles of him, within 6, further; how far he shoots)
+var _offs := [0.0, 0.0, 0.0]
+var _reach := 9.0
+## (how long he goes round him at a stretch: now, at most)
+var _rounds := 0.0
+var _most_round := 0.0
 
 
 ## On the lake, the hero of this class before him, both whole, he awake and going round him.
@@ -473,6 +479,10 @@ func _one(secs: float, says: bool) -> Dictionary:
 	_by = {}
 	_long = {}
 	_had = boss.life
+	_offs = [0.0, 0.0, 0.0]
+	_rounds = 0.0
+	_most_round = 0.0
+	_reach = float(h.kit._def(0).get("range", 7.0)) if h.kit != null else 9.0
 	var W = boss.h2
 	while t < secs and is_instance_valid(boss) and not boss.dead and h.alive:
 		await _frame()
@@ -485,7 +495,8 @@ func _one(secs: float, says: bool) -> Dictionary:
 		_most = maxf(_most, (has - now) / (h.max_life + h.max_barrier))
 		has = now
 		_least = minf(_least, now / (h.max_life + h.max_barrier))
-		if h.life < h.max_life * 0.35 and M.loot.potions > 0 and _hand != "never":
+		_offs[0 if h.world.distance_to(boss.world) < 4.5 else 1 if h.world.distance_to(boss.world) < 6.0 else 2] += M.get_process_delta_time()
+		if h.life < h.max_life * 0.35 and M.loot.potions > 0:
 			M.loot.drink()
 			_flasks += 1
 		var doing: String = W.ph + (" " + W._phase if W.ph == "runby" else "")
@@ -498,7 +509,7 @@ func _one(secs: float, says: bool) -> Dictionary:
 			# (he steps aside, or strikes it as it comes; as often as one time in four he sees it too late for either)
 			if W.ph in ["crouch", "bank", "ring", "down"] or doing == "runby in":
 				var luck := randf()
-				_mind = "late" if luck < 0.24 else "aside" if luck < (0.60 if doing == "runby in" else 0.92) else "wait"
+				_mind = "late" if luck < 0.23 else "aside" if luck < (0.86 if doing == "runby in" else 0.92) else "wait"
 				if _plainly and W.now == "leg" and W.tally["leg"][1] == 0:
 					_mind = "late"
 				_way = 1.0 if randf() < 0.5 else -1.0
@@ -509,10 +520,20 @@ func _one(secs: float, says: bool) -> Dictionary:
 					_find = 0 if W.tally["found"][1] == 0 else 3
 			if says:
 				print("WOLFPLAY   %.1f s: %s (%s%s); %s; its life %d%%, the hero's %d%%" % [t, doing, W.now, " " + W.skid if W.ph == "skid" else "", _mind, roundi(100.0 * boss.life / boss.max_life), roundi(100.0 * h.life / h.max_life)])
+		# (goes round him too long without a strike: where they are)
+		_rounds = _rounds + M.get_process_delta_time() if W.ph == "hunt" else 0.0
+		_most_round = maxf(_most_round, _rounds)
+		if _rounds > 3.0 and fmod(_rounds, 1.0) < 0.034:
+			print("WOLFLONG %.1f s: %.1f s round him (%s), he %s facing %s, the hero %s, %.1f apart, turn %d, free %s" % [t, _rounds, W.now, (boss.world - home).snapped(Vector2(0.1, 0.1)), boss.face.snapped(Vector2(0.1, 0.1)), (h.world - home).snapped(Vector2(0.1, 0.1)), h.world.distance_to(boss.world), int(W.turn), W.ok(boss, boss.world + boss.face * 0.8, 0.5)])
+		# (`--trace=1`: where both are, twice a second)
+		if M._arg("trace") == "1" and Engine.get_process_frames() % 15 == 0:
+			print("WOLFTRACE %.1f %s %.2f (%s), he %s, the hero %s, %.1f apart, turn %d, fast %s" % [t, doing, W.pt, W.now, (boss.world - home).snapped(Vector2(0.1, 0.1)), (h.world - home).snapped(Vector2(0.1, 0.1)), h.world.distance_to(boss.world), int(W.turn), W._fast])
 		if _hand == "never":
 			_think_never(t, far)
+		elif far:
+			_think_far(t)
 		else:
-			_think(t, far)
+			_think(t, false)
 		if _plainly and h.auto_whirl:
 			if _spins >= 2 or _spun > 3.0 or not W.ph in ["fall", "skid"]:
 				h.auto_whirl = false
@@ -565,6 +586,18 @@ func _aside(d: Vector2) -> void:
 	_go(-d)
 
 
+## Out of the way of one who runs by: to the side he is on already, away from the wolf's line; one time in five across it.
+func _from_his_line(W) -> void:
+	var l: Vector2 = W._left_of(boss.face)
+	var s := 1.0 if (h.world - boss.world).dot(l) >= 0.0 else -1.0
+	if _late_by > 0.315:
+		s = -s
+	for w in [l * s + boss.face * 0.2, l * s - boss.face * 0.5, -l * s]:
+		if W_ok(h.world + w.normalized() * 1.1) and W_ok(h.world + w.normalized() * 0.5):
+			_go(w)
+			return
+
+
 ## Where to stand to strike him: as near as he strikes from, and before him as one sees it, not behind him, where the wolf would hide him.
 func _beside(d: Vector2) -> Vector2:
 	var f := -d.normalized()
@@ -583,8 +616,8 @@ func W_ok(p: Vector2) -> bool:
 
 
 ## Off to where it is free and he is far, not to the bank: to the lake's middle rather.
-func _off(d: Vector2, want: float) -> void:
-	if d.length() >= want and h.world.distance_to(home) < 4.6:
+func _off(d: Vector2, want: float, room := 3.6) -> void:
+	if d.length() >= want and h.world.distance_to(home) < room + 1.0:
 		return
 	var best := Vector2.ZERO
 	var worth := -INF
@@ -593,7 +626,7 @@ func _off(d: Vector2, want: float) -> void:
 		var p: Vector2 = h.world + w * 1.1
 		if not W_ok(p):
 			continue
-		var v := minf(want, p.distance_to(boss.world)) - 0.9 * maxf(0.0, p.distance_to(home) - 3.6)
+		var v := minf(want, p.distance_to(boss.world)) - 0.9 * maxf(0.0, p.distance_to(home) - room)
 		for q in boss.h2.ground.stands_at:
 			v -= 1.6 * maxf(0.0, 2.2 - p.distance_to(Vector2(q[0], q[1])))
 		if v > worth:
@@ -610,109 +643,167 @@ func _under(p: Vector2):
 	return null
 
 
-func _think(t: float, far: bool) -> void:
+## A middling hand up close.
+func _think(_t: float, _far: bool) -> void:
 	var W = boss.h2
 	var d: Vector2 = boss.world - h.world
 	var off := d.length()
 	h.auto_dir = Vector2.ZERO
 	h.auto_attack = false
 	h.auto_whirl = false
-	# (out from under what comes down: he sees its shadow as it grows)
-	var b = _under(h.world)
-	if b != null and b.t > 0.35 and (_mind != "late" or b.t > 0.8):
-		var w: Vector2 = h.world - b.world
-		_go(w if w.length() > 0.15 else d.orthogonal() * _way)
+	if _out_from_under(d):
 		return
+	h._turn(d.normalized())
 	match W.ph:
 		"hunt":
-			h._turn(d.normalized())
-			if far:
-				if off < _near - 1.4 and fmod(t, 1.5) < 0.9:
-					_off(d, _near - 0.6)
-				else:
-					h.auto_attack = off < _near + 1.6
-					if off > _near:
-						_go(d)
-			else:
-				if off > _near:
-					# (toward him, not after him round the lake)
-					if h.world.distance_to(home) < 4.4 or d.dot(home - h.world) > 0.0:
-						_go(d)
-					elif h.world.distance_to(home) > 2.0:
-						_go(home - h.world)
-				h.auto_attack = off < _near + 0.5
+			if off > _near:
+				# (toward him, not after him round the lake)
+				if h.world.distance_to(home) < 4.4 or d.dot(home - h.world) > 0.0:
+					_go(d)
+				elif h.world.distance_to(home) > 2.0:
+					_go(home - h.world)
+			h.auto_attack = off < _near + 0.5
 		"crouch":
-			h._turn(d.normalized())
-			var left: float = W.POUNCE["sinks"] - W.pt
-			if _mind == "aside" and left < _late_by + 0.12 or _mind == "late" and left < -0.1:
-				_aside(d)
-			else:
-				h.auto_attack = off < _near + 0.4 or far
-				if _mind == "wait" and not far and off > _near and off < 2.6:
+			if not _aside_of_leap(W, d):
+				h.auto_attack = off < _near + 0.4
+				if _mind == "wait" and off > _near and off < 2.6:
 					_go(d)
 		"pounce":
 			if _mind == "aside":
 				_aside(W.from - h.world)
 			elif _mind == "wait":
-				h._turn(d.normalized())
 				h.auto_attack = true
 		"skid", "fall":
-			h._turn(d.normalized())
-			if far:
-				if off > _near - 0.8:
-					_go(d)
-			else:
-				var to: Vector2 = _beside(d) - h.world
-				if to.length() > 0.35 and (off > _near or W.pt < 0.9):
-					_go(to)
+			var to: Vector2 = _beside(d) - h.world
+			if to.length() > 0.35 and (off > _near or W.pt < 0.9):
+				_go(to)
 			h.auto_attack = off < _near + 0.6
 			h.auto_whirl = h.auto_attack and h.cls == "warrior" and W.ph == "fall"
 		"runby":
-			h._turn(d.normalized())
-			if W._phase == "in":
-				if _mind == "aside" and off < 4.6:
-					_aside(d)
+			if W._phase == "in" or W._phase == "slash" and W._arc < 0.16:
+				if _mind == "aside" and off < 3.8 + 6.0 * (0.34 - _late_by):
+					_from_his_line(W)
 				elif _mind == "wait":
-					h.auto_attack = off < _near + 1.1 or far
-			elif W._phase == "round":
-				h.auto_attack = far and off < _near + 1.6 or off < _near
+					h.auto_attack = off < _near + 1.1
+			elif W._phase == "slash":
+				# (and strikes back at him as he goes by)
+				h.auto_attack = off < _near + 0.6
+			else:
+				h.auto_attack = off < _near
 				if h.world.distance_to(home) > 2.6:
 					_go(home - h.world)
 		"into":
-			h._turn(d.normalized())
-			h.auto_attack = far or off < _near
-			if not far and W._gone < 0.4 and off < 4.0:
+			h.auto_attack = off < _near
+			if W._gone < 0.4 and off < 4.0:
 				_go(d)
 		"bank":
-			h._turn(d.normalized())
 			if _mind == "aside" and W.pt > W.MIST["most"] - 0.5 and off < W.MIST["from"] + 1.0:
 				_aside(d)
 			elif h.world.distance_to(home) > 2.2:
 				_go(home - h.world)
 		"ring":
-			# (he sees which of them breathes, or takes another for it first)
-			if W.pt < W.RING["tells"] + 0.35:
-				return
-			if _find > 0 and W.pt > W.RING["fin"] + 0.45 and _mind != "late":
-				_find = 0
-			var e: Vector2 = W._pair_at(_find) - h.world
-			if _mind == "late" and W.pt > W.RING["leaps"] - 0.3:
-				_aside(d)
-				return
-			h._turn(e.normalized())
-			if not far and e.length() > _near:
-				_go(e)
-			h.auto_attack = e.length() < _near + 0.5 or far
+			_in_ring(W, d, false)
 		"run", "up", "cry":
-			h._turn(d.normalized())
-			h.auto_attack = far and off < _near + 2.0
 			if h.world.distance_to(home + Vector2(1.4, 1.4)) > 1.4:
 				_go(home + Vector2(1.4, 1.4) - h.world)
-		"down":
-			h._turn(d.normalized())
-			h.auto_attack = far
 		"haul":
 			h.auto_attack = W.pt > (1.0 if _plainly else 0.35 if _late_by < 0.27 else 0.9)
+
+
+## Out from under what comes down: he sees its shadow as it grows.
+func _out_from_under(d: Vector2) -> bool:
+	var b = _under(h.world)
+	if b == null or b.t <= (0.35 if _mind != "late" else 0.8):
+		return false
+	var w: Vector2 = h.world - b.world
+	_go(w if w.length() > 0.15 else d.orthogonal() * _way)
+	return true
+
+
+## Out of the way of his leap, in good time or too late for it.
+func _aside_of_leap(W, d: Vector2) -> bool:
+	var left: float = W.POUNCE["sinks"] - W.pt
+	if _mind == "aside" and left < _late_by + 0.12 or _mind == "late" and left < -0.1:
+		_aside(d)
+		return true
+	return false
+
+
+## The six pairs of eyes round him: he sees which of them breathes, or takes another for it first.
+func _in_ring(W, d: Vector2, far: bool) -> void:
+	if W.pt < W.RING["tells"] + 0.35:
+		return
+	if _find > 0 and W.pt > W.RING["fin"] + 0.45 and _mind != "late":
+		_find = 0
+	var e: Vector2 = W._pair_at(_find) - h.world
+	if _mind == "late" and W.pt > W.RING["leaps"] - 0.3:
+		_aside(d)
+		return
+	h._turn(e.normalized())
+	if not far and e.length() > _near:
+		_go(e)
+	h.auto_attack = e.length() < _near + 0.5 or far
+
+
+## HE WHO KEEPS AWAY: six to eight tiles off as long as he can; he shoots whenever the way is clear, runs when he comes near, goes out of the way of what comes at him, and never walks in
+## to stand beside him.
+func _think_far(t: float) -> void:
+	var W = boss.h2
+	var d: Vector2 = boss.world - h.world
+	var off := d.length()
+	h.auto_dir = Vector2.ZERO
+	h.auto_attack = false
+	h.auto_whirl = false
+	if _out_from_under(d):
+		return
+	h._turn(d.normalized())
+	var shoots: bool = off < _reach and _sees()
+	match W.ph:
+		"crouch":
+			if not _aside_of_leap(W, d):
+				h.auto_attack = shoots
+		"pounce":
+			if _mind == "aside":
+				_aside(W.from - h.world)
+		"bank":
+			if _mind == "aside" and W.pt > W.MIST["most"] - 0.5 and off < W.MIST["from"] + 1.0:
+				_aside(d)
+			else:
+				_off(d, 8.0, 5.0)
+		"ring":
+			_in_ring(W, d, true)
+		"haul":
+			h.auto_attack = W.pt > (1.0 if _plainly else 0.35 if _late_by < 0.27 else 0.9)
+		"runby":
+			if W._phase in ["in", "slash"]:
+				if _mind == "aside" and W._phase == "in" and off < 3.8 + 6.0 * (0.34 - _late_by) or _mind == "aside" and W._phase == "slash" and W._arc < 0.16:
+					_from_his_line(W)
+				else:
+					h.auto_attack = shoots
+			else:
+				h.auto_attack = shoots
+				if h.world.distance_to(home) > 4.6:
+					h.auto_attack = false
+					_go(home - h.world)
+		_:
+			# (nearer than six: off, and between two runs a shot; he lies or slides: a shot in any case)
+			if off < 6.0 and fmod(t, 1.6) < (0.5 if W.ph in ["skid", "fall"] else 0.95):
+				_off(d, 7.5, 5.0)
+			else:
+				h.auto_attack = shoots
+	if h.auto_attack and not shoots and W.ph != "ring":
+		h.auto_attack = false
+
+
+## Nothing that stops a shot stands between the two of them.
+func _sees() -> bool:
+	var d: Vector2 = boss.world - h.world
+	var n := ceili(d.length() / 0.5)
+	for i in range(1, n):
+		var p: Vector2 = h.world + d * (float(i) / n)
+		if not M.map.walkable(floori(p.x), floori(p.y)):
+			return false
+	return true
 
 
 func _numbers() -> void:
@@ -748,7 +839,7 @@ func _numbers() -> void:
 					all[k] = [a[0] + q["tally"][k][0], a[1] + q["tally"][k][1]]
 				for k in q["secs"]:
 					S[k] = maxf(S.get(k, 0.0), q["secs"][k]) if k == "most_hidden" else float(S.get(k, 0.0)) + q["secs"][k]
-				print("WOLFNUM   %s %s %d: %.1f s, %s, his life %d%%, his lowest %d%%, its %d%%, hardest %d%%, flasks %d; its life lost in %s; seconds in %s" % [cls, hand, i, q["t"], "won" if q["won"] else ("FELL" if q["fell"] else "time"), roundi(q["left"]), roundi(q["least"]), roundi(q["boss"]), roundi(q["most"]), q["flasks"], _by.keys().map(func(k): return "%s %d%%" % [k, roundi(100.0 * _by[k] / boss.max_life)]), _long.keys().map(func(k): return "%s %.1f" % [k, _long[k]])])
+				print("WOLFNUM   %s %s %d: %.1f s, %s, his life %d%%, his lowest %d%%, its %d%%, hardest %d%%, flasks %d; %s; its life lost in %s; seconds in %s" % [cls, hand, i, q["t"], "won" if q["won"] else ("FELL" if q["fell"] else "time"), roundi(q["left"]), roundi(q["least"]), roundi(q["boss"]), roundi(q["most"]), q["flasks"], "goes round him %.1f s at most; reach %.1f, near him %d%%, 4.5 to 6 tiles off %d%%, further %d%%" % [_most_round, _reach, roundi(100.0 * _offs[0] / q["t"]), roundi(100.0 * _offs[1] / q["t"]), roundi(100.0 * _offs[2] / q["t"])], _by.keys().map(func(k): return "%s %d%%" % [k, roundi(100.0 * _by[k] / boss.max_life)]), _long.keys().map(func(k): return "%s %.1f" % [k, _long[k]])])
 				h.alive = true
 			ts.sort()
 			print("WOLFNUM %s %s: %d won, %d fell, %d not done; the middle one %.0f s (%.0f to %.0f); left %d%%; hardest %d%%; flasks %.1f; used and hit %s" % [cls, hand, ts.size(), fell, late, ts[ts.size() / 2] if not ts.is_empty() else -1.0, ts[0] if not ts.is_empty() else -1.0, ts[-1] if not ts.is_empty() else -1.0, roundi(left / maxi(1, ts.size())), roundi(most), fl / float(n), all])
