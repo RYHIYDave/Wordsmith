@@ -75,7 +75,6 @@
 "res://assets/dead/dead_skeleton_1-1.png",
 "res://assets/dead/dead_skeleton_1-2.png",
 "res://assets/fx/fx-brute-0.png",
-"res://assets/fx/fx-rain-0.png",
 "res://assets/fx/fx-lock-0.png",
 "res://scripts/fire_floor.gdshader",
 "res://scripts/fire_shadow.gdshader",
@@ -178,8 +177,6 @@
 "res://assets/city_two/city2_orderly-0.png",
 "res://scripts/boss_cines/physician.gd",
 "res://assets/city_small/city_patientw-0.png",
-"res://assets/city_small/city_patient-0.png",
-"res://assets/fx/fx-ph-0.png",
 "res://scripts/fire_floor.gdshader",
 "res://scripts/fire_shadow.gdshader",
 "res://assets/city_small/city_patientw-c1-pal.png",
@@ -310,9 +307,7 @@
 "res://assets/monsters/prince_entrance_props-1.png",
 "res://assets/monsters/prince_entrance-0.png",
 "res://assets/sound/ward_tick_1.mp3",
-"res://assets/monsters/prince-0.png",
 "res://assets/sound/ward_tick_2.mp3",
-"res://assets/monsters/prince-1.png",
 "res://assets/sound/step_carpet_1.mp3",
 "res://assets/sound/step_carpet_2.mp3",
 "res://assets/sound/step_carpet_3.mp3",
@@ -457,10 +452,8 @@
 "res://assets/dancers_small/dance_shape-c1-pal.png",
 "res://assets/dancers_small/dance_rime-c2-pal.png",
 "res://assets/dancers_small/dance_rime-c1-pal.png",
-"res://assets/monsters/hshape-1.png",
 "res://assets/monsters/hshape-2.png",
-"res://assets/palace_small/palace_king-0.png",
-"res://assets/palace_small/palace_queen-0.png"
+"res://assets/palace_small/palace_king-0.png"
 ],
 "floor3": [
 "res://assets/sound/portal_1.mp3",
@@ -581,9 +574,7 @@
 "res://assets/monsters/queen_anew_entrance_front_ink.png",
 "res://assets/monsters/queen_anew_entrance_front-0.png",
 "res://assets/fx/fx-qn-1.png",
-"res://assets/monsters/queen_anew_entrance_front-1.png",
-"res://assets/monsters/queen_entrance_props-0.png",
-"res://assets/monsters/queen_entrance_shadow.png"
+"res://assets/monsters/queen_entrance_props-0.png"
 ],
 "floor8": [
 "res://assets/sound/portal_1.mp3",
@@ -605,10 +596,7 @@
 "res://assets/fx/fx-fm-0.png",
 "res://assets/fx/fx-sigil-0.png",
 "res://assets/fx/fx-ch-0.png",
-"res://assets/fx/fx-dv-0.png",
-"res://assets/fx/fx-sc-0.png",
-"res://assets/fx/fx-cn-0.png",
-"res://assets/monsters/devil4-2.png"
+"res://assets/fx/fx-cn-0.png"
 ],
 "floor9": [
 "res://assets/sound/portal_1.mp3",
@@ -634,11 +622,7 @@
 "res://assets/small_trolls/troll_chanter-c0-pal.png",
 "res://assets/small_trolls/troll_chanter-c2-pal.png",
 "res://assets/monsters/stag_rear_blank-0.png",
-"res://assets/fx/fx-fp-0.png",
-"res://assets/fx/fx-ch-0.png",
-"res://assets/fx/fx-de-0.png",
-"res://assets/monsters/guardian4-6.png",
-"res://assets/mountain2/two_deer-2.png"
+"res://assets/monsters/guardian4-6.png"
 ],
 "gladiator level": [
 "res://assets/heroes/gladiator_anew-stand3-6.png",
