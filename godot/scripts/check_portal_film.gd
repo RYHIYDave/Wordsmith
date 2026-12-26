@@ -1,5 +1,5 @@
 ## THE PORTAL, ITS FILM (`--only=portal --part=film --portal=1 --townanew=1`, tools/portal_film.sh), 25 to 30 seconds in the castle hall, nothing over the picture: he comes from the armourer past the
-## mystic; the wheel wakes, chooses (`--leads=9`: to which place), and has him; it throws him home, his loot after him; he goes up to it once more, and it is a black stone: the opening is the swamp eye.
+## mystic; the wheel wakes, chooses (`--leads=9`: to which place), and has him; it throws him home; he goes up to it once more, and it is a black stone: the opening is the swamp eye.
 extends "res://scripts/check_town_film.gd"
 
 var _dark: ColorRect
@@ -97,11 +97,9 @@ func portal(M, hero, dir: String, P, picks: Array) -> void:
 	# 9 to 14: home again
 	P.come_out()
 	_said(P, "thrown home")
-	await _for(3.5)
-	# (he goes after what lies there, and has it)
-	await _step(Vector2(P.at.x - 1.75, P.at.y + 2.6))
+	await _for(2.4)
+	# (a turn about the floor before it, and he has his breath again)
 	await _step(Vector2(P.at.x - 1.75, P.at.y + 4.1))
-	await _step(Vector2(P.at.x - 0.7, P.at.y + 4.3))
 	await _for(0.55)
 	await _step(spot + Vector2(0.3, 0.0), 3.0)
 	_look(Vector2(0.1, -1))

@@ -1,4 +1,4 @@
-// THE PORTAL: a prize wheel that throws one into a nightmare, built by an old wordsmith out of what he had: twenty rune stones in an iron hoop, two wagon beams, two
+// THE PORTAL: a prize wheel that throws one into a nightmare, built by an old wordsmith out of what he had: rune stones, one for each place, in an iron hoop, two wagon beams, two
 // wagon wheels, a lot of rope and no patience. This file knows the wheel, its tongue and what bears it; each town stands it in its own place (`hall`, `camp`, `rim`).
 //   IT TURNS: `wheel(turn)` is the wheel at any angle, made solid anew: stones, chips and shadows are right in every picture, nothing is a flat picture rotated.
 //   A SIGN TO EACH STONE (`SIGNS`), two or three strokes, cut for the place that stone leads to; the four black ones are the great bosses'.

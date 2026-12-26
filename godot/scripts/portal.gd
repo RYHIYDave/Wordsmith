@@ -4,7 +4,7 @@
 ##     has him; `come_out()`: he is thrown home. pick: {"level": 7, "floor": 9, "name": "THE HOLLOW WOOD", "big": false, "boss": ""}
 ##   EVERY DOT TWO BYTES: its number in the town's own colours, and how strongly the wheel's light falls on it; so one picture serves every colour the light takes (`hue`, a row of
 ##     `lights`), and godot lays no light of its own. On the wheel the second byte says whose stone it is too: each stone burns by itself (`fire`).
-##   THE WHEEL is painted for each of its 160 steps. `pos`: how many stones have gone by under the blade; a whole number: the blade on a stone's middle; and a half: on the peg between two.
+##   THE WHEEL is painted for each of its steps (eight to a stone). `pos`: how many stones have gone by under the blade; a whole number: the blade on a stone's middle; and a half: on the peg between two.
 extends Node2D
 
 const Iso := preload("res://scripts/iso.gd")
@@ -22,7 +22,7 @@ signal gone_in(pick: Dictionary)
 ##  `tear`: how long the light takes to tear open; at a big boss's stone it waits `dread` first)
 const T := {"away": 0.28, "slow": 0.75, "last": [1.4, 1.64, 1.98], "hang": 2.32, "tip": 2.58, "clunk": 2.68, "tear": 0.4, "dread": 0.5, "stay": 0.75, "in": 0.5}
 const LETS_GO := 0.62       # (how far a stone has come under the blade when its peg lets the blade go: there it claps)
-var STONES := 20           # (as many as the wheel was baked with: its list of places, src/art/portal_anew.ts PLACE_OF)
+var STONES := 23           # (as many as the wheel was baked with: its list of places, src/art/portal_anew.ts PLACE_OF)
 
 const LIT := """
 shader_type canvas_item;
@@ -276,7 +276,7 @@ func lay(T, name: String) -> void:
 	_live.draw.connect(_draw_live)
 	place.add_child(_live)
 	_floor = Node2D.new()
-	_floor.draw.connect(_spoil_shadows)
+	_floor.draw.connect(_flyer_shadow)
 	_under.add_child(_floor)
 	_shadow = Sprite2D.new()
 	_shadow.centered = false
@@ -439,7 +439,7 @@ func held() -> float:
 	return n / 1048576.0
 
 
-## Which of its stones (0 to 19) leads to that floor.
+## Which of its stones (0 the first of its list) leads to that floor.
 func stone_of(floor_no: int) -> int:
 	return maxi(0, _order.find(place_of(floor_no)))
 
@@ -479,7 +479,8 @@ func begin(p: Dictionary) -> void:
 	if warped:
 		_to = _from - STONES - 1.0
 	_end_great()
-	_clear_spoils()
+	_drops.clear()
+	_hold(false)
 	_say("pt_go")
 
 
@@ -495,6 +496,7 @@ func come_out() -> void:
 	_thrown = 0.0
 	_from = roundf(pos)
 	_was = _claps(_from)
+	_hold(true)
 	_say("pt_out")
 
 
@@ -759,6 +761,7 @@ func _look_of(p: Dictionary) -> void:
 ## At rest: it turns by itself, slowly, the light in it breathing.
 func rest() -> void:
 	state = "still"
+	_hold(false)
 	if great != null or warped:
 		_end_great()
 		warped = false
@@ -866,6 +869,7 @@ func _process(dt: float) -> void:
 				t = 0.0
 				_snap(-1, 0.0)
 				hero.visible = false
+				_hold(true)
 				_say("pt_in")
 		"taking":
 			at_time(opens() + stays() + t)
@@ -877,6 +881,7 @@ func _process(dt: float) -> void:
 				if great != null:
 					great.met()
 				_taking = -1.0
+				_hold(false)
 				gone_in.emit(pick)
 		"throwing":
 			_throw_step(dt)
@@ -888,7 +893,6 @@ func _process(dt: float) -> void:
 		great.step((t if state == "turning" else opens() + t + (0.0 if state == "open" else stays()) + (T["in"] if state == "gone" else 0.0)) - clunks(), dt, t if state == "gone" else 0.0)
 		_tell_lights()
 	_fly(dt)
-	_lies(dt)
 	_throw_shadow()
 	_live.queue_redraw()
 	_floor.queue_redraw()
@@ -1309,171 +1313,14 @@ func _shape(L: Array, q: Vector2, inks: Dictionary) -> void:
 			x += n
 
 
-# --- WHAT FALLS OUT AFTER HIM (src/art/portal_drift.ts SPOILS): a crested helm that rings and rolls over, a sword that sticks in the flags, a small chest that bursts open, a fistful of coins that
-# --- run and lie down; each with the game's own sound of such a thing; he picks it up by walking over it.
-
-signal picked(what: String)
-## (which, when, where it comes down (tiles from the wheel), how long it is in the air)
-const SPILLS := [["coin", 0.34, Vector2(-1.6, 3.0), 0.52], ["sword", 0.52, Vector2(-1.85, 2.3), 0.66], ["coin", 0.62, Vector2(-2.2, 3.3), 0.5], ["helm", 0.78, Vector2(0.8, 3.3), 0.62], ["chest", 0.96, Vector2(-1.75, 3.95), 0.72], ["coin", 1.05, Vector2(-1.1, 4.4), 0.62], ["coin", 1.14, Vector2(-2.6, 3.7), 0.56]]
-const FALLS := 620.0        # (dots a second each second)
-var _spoils: Array = []
-func _spill(what: String, a: Vector2, b: Vector2, z: float, long: float) -> void:
-	if not _shared.has("loot"):
-		return
-	if not _wells.has("loot"):
-		_wells["loot"] = ImageTexture.create_from_image(_image(_shared, _shared["by"]["loot"]))
-		var m := ShaderMaterial.new()
-		m.shader = Shader.new()
-		m.shader.code = Great.OVER
-		m.set_shader_parameter("pal", _rows([_shared["loot"]["pal"]], 256))
-		_wells["loot_mat"] = m
-	var s := Sprite2D.new()
-	s.texture = _wells["loot"]
-	s.centered = false
-	s.region_enabled = true
-	s.material = _wells["loot_mat"]
-	town.anew.stands.add_child(s)
-	# (`z`: how high over the floor, dots; thrown so that it comes down on `b` after `long` seconds)
-	_spoils.append({"what": what, "spr": s, "w": a, "v": (b - a) / long, "z": z, "vz": FALLS * long * 0.5 - z / long, "t": 0.0, "down": 0, "how": "fly", "since": 0.0, "turn": randf(), "way": 1.0 if randf() < 0.5 else -1.0, "took": -1.0})
-
-
-## Each piece's own way of coming to lie, and its sound: [file, dB, pitch].
-const LANDS_WITH := {"helm": ["gl_disc_hit", -5.0, 0.72], "sword": ["as_knife_in", -2.0, 0.78], "chest": ["break_wood", -5.0, 0.9], "coin": ["coin", -9.0, 1.0]}
-func _lies(dt: float) -> void:
-	if _spoils.is_empty():
-		return
-	var free: bool = hero.visible and state != "taking"
-	for q in _spoils.duplicate():
-		q["t"] += dt
-		q["since"] += dt
-		var what: String = q["what"]
-		if q["took"] < 0.0:
-			_falls(q, what, dt)
-			# (he has only to walk over it)
-			if free and q["down"] > 0 and q["t"] > 1.3 and Vector2(hero.world).distance_to(q["w"]) < (0.55 if what == "coin" else 0.62):
-				q["took"] = 0.0
-				game("gold" if what == "coin" else "pickup", -8.0 if what == "coin" else -5.0, _r(0.96, 1.08) if what == "coin" else 1.0)
-				picked.emit(what)
-		else:
-			# (up to his chest, and gone)
-			q["took"] += dt / 0.2
-			q["w"] = Vector2(q["w"]).lerp(hero.world + Vector2(0.05, 0.05), minf(1.0, q["took"]))
-			q["z"] = lerpf(q["z"], 34.0, minf(1.0, q["took"]))
-			if q["took"] >= 1.0:
-				q["spr"].queue_free()
-				_spoils.erase(q)
-				continue
-		_shows(q, what)
-
-
-func _falls(q: Dictionary, what: String, dt: float) -> void:
-	q["w"] += q["v"] * dt
-	if q["how"] == "fly":
-		q["vz"] -= FALLS * dt
-		q["z"] += q["vz"] * dt
-		q["turn"] += dt * {"helm": 1.9, "sword": 2.6, "chest": 1.5, "coin": 3.0}[what] * float(q["way"]) * (1.0 if q["down"] == 0 else 0.6)
-		if q["z"] > 0.0:
-			return
-		q["z"] = 0.0
-		var hard: float = -q["vz"]
-		q["down"] += 1
-		var L: Array = LANDS_WITH[what]
-		if q["down"] == 1 or hard > 60.0:
-			game(L[0], float(L[1]) - 6.0 * (int(q["down"]) - 1), float(L[2]) * (1.0 + 0.12 * (int(q["down"]) - 1)))
-		var f := Iso.to_screen(q["w"].x, q["w"].y)
-		if what != "coin":
-			for i in 7:
-				_bit(f, 1.0, Vector2(_r(-60, 60), _r(-26, 26)), _r(10, 60), _r(0.25, 0.5), STONE[randi() % 3], Vector2(2, 2), "stone")
-		match what:
-			"sword":
-				# (its point is in the flags: there it stands and shivers)
-				q["how"] = "lie"
-				q["v"] = Vector2.ZERO
-				q["since"] = 0.0
-			"coin":
-				q["vz"] = hard * 0.34
-				q["v"] *= 0.72
-				if q["down"] >= 2:
-					q["how"] = "roll"
-					q["since"] = 0.0
-			_:
-				q["vz"] = hard * (0.36 if what == "helm" else 0.24)
-				q["v"] *= 0.5
-				if q["down"] >= (3 if what == "helm" else 2):
-					q["how"] = "lie"
-					q["since"] = 0.0
-					q["v"] = Vector2.ZERO
-					if what == "chest":
-						_bursts(q)
-	elif q["how"] == "roll":
-		# (it runs on its edge, bends off to one side, slower, and lies down)
-		q["v"] = Vector2(q["v"]).rotated(float(q["way"]) * dt * 1.6) * (1.0 - 1.1 * dt)
-		q["turn"] += dt * Vector2(q["v"]).length() * 2.4
-		if q["since"] > 0.95 or Vector2(q["v"]).length() < 0.35:
-			q["how"] = "lie"
-			q["since"] = 0.0
-			q["v"] = Vector2.ZERO
-
-
-## Its lid flies back, and half of what was in it goes over the floor.
-func _bursts(q: Dictionary) -> void:
-	game("chest", -4.0, 1.0)
-	for i in 6:
-		var a := -0.5 + i * 0.62
-		_spill("coin", q["w"], Vector2(q["w"]) + Vector2(cos(a), sin(a)) * _r(0.55, 1.0), 14.0, _r(0.34, 0.5))
-
-
-func _shows(q: Dictionary, what: String) -> void:
-	var L: Array = _shared["loot"]["lists"][what][q["how"]]
-	var n := 0
-	if q["how"] == "lie":
-		# (it rocks, once this way, once that, and is still; the chest's lid goes back)
-		var fps := 14.0 if what in ["sword", "chest"] else 9.0
-		n = int(q["since"] * fps)
-		if what == "sword" and n >= 8:
-			n = int(L[1]) - 1
-		elif what == "sword":
-			n = n % 3
-		n = mini(n, int(L[1]) - 1)
-	else:
-		n = posmod(int(q["turn"] * float(L[1])), int(L[1]))
-	var c: Array = _shared["loot"]["cells"][int(L[0]) + n]
-	var s: Sprite2D = q["spr"]
-	var f := Iso.to_screen(q["w"].x, q["w"].y)
-	s.position = Vector2(f.x, f.y + 0.2)
-	s.region_rect = Rect2(c[0], c[1], c[2], c[3])
-	# (the lowest dot of it stands on the floor; the sword's point goes a little into it)
-	var foot: float = float(c[5]) + float(c[3])
-	s.offset = (Vector2(c[4], c[5] - (foot if q["how"] != "fly" else foot * 0.6)) + Vector2(0, (4.0 if what == "sword" and q["how"] == "lie" else 1.0) - q["z"])).round()
-	q["wide"] = float(c[2])
-
-
-## Where each of them throws its little shadow.
-func _spoil_shadows() -> void:
+## His little shadow under him while he is in the air, the smaller the higher.
+func _flyer_shadow() -> void:
 	if _flyer != null and _flyer.visible:
-		# (his own, small under him while he is high)
 		var r := 15.0 * clampf(1.0 - _flyer_z / 170.0, 0.4, 1.0)
 		var f := Iso.to_screen(_flyer_at.x, _flyer_at.y)
 		for y in range(-int(r * 0.42), int(r * 0.42) + 1):
 			var w := roundf(sqrt(maxf(0.0, 1.0 - pow(y / (r * 0.42), 2.0))) * r)
 			_floor.draw_rect(Rect2(roundf(f.x) - w, roundf(f.y) + y, w * 2.0, 1), Color(0.03, 0.04, 0.16, 0.45))
-	for q in _spoils:
-		if q["took"] >= 0.0:
-			continue
-		var r: float = q.get("wide", 8.0) * (0.42 if q["what"] != "sword" else 0.2) * clampf(1.0 - q["z"] / 260.0, 0.35, 1.0)
-		var f := Iso.to_screen(q["w"].x, q["w"].y) + Vector2(3.0 if q["how"] == "lie" else 0.0, 0.0)
-		for y in range(-int(r * 0.45), int(r * 0.45) + 1):
-			var w := roundf(sqrt(maxf(0.0, 1.0 - pow(y / maxf(1.0, r * 0.45), 2.0))) * r)
-			if w > 0.0:
-				_floor.draw_rect(Rect2(roundf(f.x) - w, roundf(f.y) + y, w * 2.0, 1), Color(0.03, 0.04, 0.16, 0.42))
-
-
-## (when he comes to the wheel again, or goes: what he left lying is his all the same)
-func _clear_spoils() -> void:
-	_drops.clear()
-	for q in _spoils:
-		q["spr"].queue_free()
-	_spoils.clear()
 
 
 # --- he goes in, he comes out ---
@@ -1599,6 +1446,7 @@ var _flyer_z := 0.0
 
 
 func _begin_home() -> void:
+	_stood = Vector2.INF
 	_home = HOMES.get(hero.cls, HOMES["warrior"] if not _own.is_empty() else HOMES["ranger"])
 	if hero.cls == "warrior" and _own.is_empty():
 		# (with another weapon in his hands: his own pictures of that one)
@@ -1615,10 +1463,44 @@ func _begin_home() -> void:
 	_flyer.visible = false
 
 
+## While it has him, or he is in the air, no stick, key or thumb moves him (hero.gd scene_pace, as the films do it: a thumb that lies on the glass is heard again the moment he is let go).
+var _held := false
+func _hold(on: bool) -> void:
+	if on != _held and hero != null and is_instance_valid(hero):
+		hero.scene_pace = 0.0001 if on else 0.0
+	_held = on
+
+
+func _exit_tree() -> void:
+	_hold(false)
+
+
+## ON HIS FEET HE IS HIS OWN MAN: from that part of his way home on (`FEET`: which of its parts is the first he does standing) he may be steered. What he does there he does to its end only if he
+## is let: a step, a blow, and he is himself at once.
+const FEET := {"warrior": 0, "ranger": 4, "mage": 4, "warlock": 3, "brawler": 3, "tinkerer": 4, "assassin": 2, "cannoneer": 3, "cleric": 3, "gladiator": 2, "necromancer": 1, "spellslinger": 2}
+var _stood := Vector2.INF
+func _stands(first: float) -> bool:
+	var n: int = FEET.get(hero.cls, 99) if not (hero.cls == "warrior" and _own.is_empty()) else 4
+	var t0 := first
+	for i in mini(n, _home.size()):
+		t0 += float(_home[i]["d"])
+	return _thrown >= t0
+
+
 func _home_step(before: float) -> void:
 	var first := FLIES + ROLLS if not _own.is_empty() else 0.0
 	if not _own.is_empty() and before < FLIES and _thrown >= FLIES:
 		_does("down")
+	if hero.visible:
+		return
+	if _stands(first):
+		if _stood == Vector2.INF:
+			_stood = hero.world
+			_hold(false)
+		elif hero.world.distance_to(_stood) > 0.02 or Input.is_action_pressed("attack") or Input.is_action_pressed("lunge") or Input.is_action_pressed("whirl"):
+			hero.visible = true
+			_flyer.visible = false
+			return
 	var t0 := first
 	for q in _home:
 		var d: float = q["d"]
@@ -1743,9 +1625,8 @@ func _does(what: String) -> void:
 			for i in 5:
 				_puffs.append({"p": m + Vector2(-i * 9.0, i * 4.0), "born": _clock - 0.06, "lives": _r(0.7, 1.1), "r": _r(7, 11), "k": int(_r(0, 900))})
 		"ping":
-			# (one of his own coins, off his shield)
+			# (a last splinter of the light, off his shield)
 			game("cl_ward_caught", -8.0, 1.2)
-			_spill("coin", Vector2(at.x, at.y) + LANDS + Vector2(0.25, 0.1), Vector2(at.x, at.y) + LANDS + Vector2(0.95, 0.75), 34.0, 0.6)
 			for i in 8:
 				_bit(here + Vector2(17, 2), 34.0, Vector2(_r(-60, 90), _r(-30, 30)), _r(-20, 70), _r(0.15, 0.3), Color("#c8ffff"), Vector2(2, 1), "spark")
 		"salutes":
@@ -1824,10 +1705,6 @@ func _throw_step(dt: float) -> void:
 		hero._turn(hero.face)
 		hero._place()
 	_home_step(before)
-	# (what he won comes after him, one thing after another)
-	for q in SPILLS:
-		if before < q[1] and _thrown >= q[1]:
-			_spill(q[0], Vector2(at.x, at.y + 0.35), Vector2(at.x, at.y) + q[2], 78.0, q[3])
 	# (and the wheel smokes: out of three of its joints, each a column that climbs, swells and leans over)
 	if _thrown > 0.2 and _thrown < 3.6 and int(before * 15.0) != int(_thrown * 15.0):
 		var n := int(_thrown * 15.0)

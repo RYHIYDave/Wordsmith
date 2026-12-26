@@ -3,7 +3,7 @@
 ##   --part=spin   the turn, a picture every other frame: spin_<frame>.png, and its moments told (`PORTAL AT <frame> <seconds> <stones gone by>`)
 ##   --part=places the four places in the light, and the fifth: place_<floor>.png, fifth.png
 ##   --part=all    every place in the light, and the four who look out of a fifth: all_<floor>.png
-##   --part=loot   he picks up what fell out after him     --part=home --cls=<hero>   thrown home     --part=lists   a hero's own lists
+##   --part=steer --cls=<hero>   a stick held down all the while he is thrown home     --part=home --cls=<hero>   thrown home     --part=lists   a hero's own lists
 ##   --part=greats who looks out of a fifth, one after another     --part=drift   what drifts in it, and the hand
 ##   --part=inout  he goes in, he is thrown out: in_<frame>.png, out_<frame>.png
 ##   --part=sounds no picture: he comes from afar, an ordinary choice, in, out, a fifth; what sounded and when: `PORTAL SOUND <seconds> <name>`, moments: `PORTAL MOMENT` (tools/portal_ears.py measures the run's own wav)
@@ -94,28 +94,32 @@ func run(M, hero, dir: String) -> void:
 		P.come_out()
 		for k in 108:
 			await _shot("home_%03d" % k, k % 3 == 0)
-	if part == "loot":
-		# (no picture: he is thrown home and walks from one thing to the next; what lay there, what he has picked up)
-		var got: Array = []
-		P.picked.connect(func(what): got.append(what))
-		P.rest()
-		P.told.clear()
-		P.come_out()
-		await _m._wait(3.4)
-		var lay: Array = P._spoils.map(func(q): return "%s %s" % [q["what"], q["how"]])
-		print("PORTAL LOOT %d lie there: %s" % [lay.size(), lay])
-		var n: int = P._spoils.size()
-		while not P._spoils.is_empty() and got.size() < 40:
-			var to: Vector2 = P._spoils[0]["w"]
-			for k in 60:
-				if _h.world.distance_to(to) < 0.1:
-					break
-				_h.world = _h.world.move_toward(to, 0.12)
-				_h._place()
+	if part == "steer":
+		# (a stick held down from the first moment: in the air he goes nowhere, and walks as soon as he stands; and once more with none: he does all he does, to its end)
+		for stick in [true, false]:
+			P.rest()
+			_h.world = before
+			_h.visible = true
+			await _m._wait(0.4)
+			if stick:
+				Input.action_press("move_down")
+			P.come_out()
+			var lands: Vector2 = Vector2(P.at.x, P.at.y) + P.LANDS
+			var s := 0.0
+			var unseen := 0.0
+			var up := -1.0
+			var later := 0.0
+			while s < 4.0:
 				await _m.get_tree().process_frame
-			await _m._wait(0.3)
-		print("PORTAL LOOT %d of %d picked up: %s; left %d" % [got.size(), n, got, P._spoils.size()])
-		print("PORTAL LOOT sounds: %s" % [P.told.map(func(q): return q[1])])
+				s += _m.get_process_delta_time()
+				if up < 0.0 and s > 0.1 and _h.visible:
+					up = s
+				if up < 0.0 and s > 0.1:
+					unseen = maxf(unseen, _h.world.distance_to(lands))
+				elif up >= 0.0 and s < up + 0.5:
+					later = _h.world.distance_to(lands)
+			Input.action_release("move_down")
+			print("PORTAL STEER %s, stick %s: himself after %.2f s; moved unseen %.2f tiles; half a second later %.2f tiles on; held still %s" % [_h.cls, "down" if stick else "up", up, unseen, later, _h.scene_pace > 0.0])
 	if part == "saved":
 		# (whom he has met in it goes with his run: written, read, and not written while there is nobody)
 		var Save = load("res://scripts/save.gd")
