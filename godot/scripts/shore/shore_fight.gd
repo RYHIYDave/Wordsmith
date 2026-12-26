@@ -651,31 +651,39 @@ func _lays() -> void:
 	var least := 1e9
 	for i in ways.size():
 		var its := _spots(ways[i])
+		var there: Vector2 = ((ways[i]["at"] as Vector2) - _stood).normalized()
 		for k in WAYS_DOWN.size():
 			var on := lies_along(WAYS_DOWN[k])
+			var f: Vector2 = WAYS_DOWN[k][0]
 			for n in 8:
-				var by := on * 0.3 * n
-				# (away from it, whoever else has room)
-				var cost := k * 0.5 + i * 0.3 + n * 0.45 + 5.0 * maxf(0.0, on.dot(((ways[i]["at"] as Vector2) - _stood).normalized()))
-				for p: Array in lying(_stood + by, WAYS_DOWN[k]):
-					var on_screen := Iso.to_screen(p[0].x, p[0].y) - Vector2(0, p[1])
-					for o: Vector2 in its:
-						var gap: float = on_screen.distance_to(o) - p[2] - 8.0
-						if gap < APART:
-							cost += 0.6 + (APART - gap) * 0.06
-					if not m.mgr.clear(p[0].x, p[0].y, 0.15) or not place.bare_at(p[0]):
-						cost += 6.0
-					for c in h.columns:
-						if (c["at"] as Vector2).distance_to(p[0]) < 0.75:
-							cost += 5.0
+				# (a step or two aside as well, clear of what stands there)
+				for aside: float in [0.0, 0.7, -0.7, 1.4, -1.4]:
+					var by := on * 0.3 * n + f * aside
+					# (away from it, whoever else has room)
+					var cost := k * 0.5 + i * 0.3 + n * 0.45 + absf(aside) * 1.2 + 5.0 * maxf(0.0, on.dot(there))
 					if cost >= least:
-						break
-				if cost < least:
-					least = cost
-					_u0["ends"] = ways[i]
-					_turns = WAYS_DOWN[k][0]
-					_sinks = WAYS_DOWN[k][1]
-					_back = by
+						continue
+					for p: Array in lying(_stood + by, WAYS_DOWN[k]):
+						var on_screen := Iso.to_screen(p[0].x, p[0].y) - Vector2(0, p[1])
+						for o: Vector2 in its:
+							var gap: float = on_screen.distance_to(o) - p[2] - 8.0
+							if gap < APART:
+								cost += 0.6 + (APART - gap) * 0.06
+						if not m.mgr.clear(p[0].x, p[0].y, 0.15) or not place.bare_at(p[0]):
+							cost += 6.0
+						# (the stump of a rib, and what lies broken round it; a fire)
+						for c in h.columns + h.baskets:
+							var off: Vector2 = c["at"] - p[0]
+							if off.length() < 1.05 or absf(off.x - off.y) < 0.9 and off.x + off.y > 0.0 and off.x + off.y < (4.0 if c.has("lit") else 2.4):
+								cost += 5.0
+						if cost >= least:
+							break
+					if cost < least:
+						least = cost
+						_u0["ends"] = ways[i]
+						_turns = f
+						_sinks = WAYS_DOWN[k][1]
+						_back = by
 
 
 ## (the way his head lies)

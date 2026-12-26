@@ -406,6 +406,8 @@ func _heels() -> void:
 
 ## (perils.gd asks this of whoever lays a lane)
 var dead := false
+## (whoever a warning is of is asked whether he is a boss: boss_fallen.gd)
+var boss := false
 var state := "act"
 var act := {"t": 0.0, "i": 0}
 

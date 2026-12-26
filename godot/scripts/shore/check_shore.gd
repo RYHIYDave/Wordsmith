@@ -270,7 +270,7 @@ func _strip() -> void:
 			d["node"].visible = false
 
 
-## HOW HE LIES (`--what=lies --side=0..7 --far=3`: killed with the anchor stuck in the sand on that side of him, so many tiles off; 0 straight down the picture, on round against the clock): he on his knee, he as he
+## HOW HE LIES (`--what=lies --side=0..7 --far=3 [--by=x,y]`: killed with the anchor stuck in the sand on that side of him, so many tiles off; 0 straight down the picture, on round against the clock): he on his knee, he as he
 ## strikes, the end; and the end without him and without it, by which the sand between the two can be measured.
 func _lies_so() -> void:
 	var B = boss.h2
@@ -284,6 +284,10 @@ func _lies_so() -> void:
 	var way := Vector2.from_angle(PI / 4.0 - int(M._arg("side")) * PI / 4.0)
 	var far := float(M._arg("far"))
 	var him: Vector2 = B.mid - way * minf(far, 7.4) * 0.5
+	# (`--by=1.2,-0.4`: he so far from the stump of the second rib, and it broken)
+	if M._arg("by") != "":
+		B.columns[1]["hp"] = 0
+		him = B.columns[1]["at"] + Vector2(float(M._arg("by").get_slice(",", 0)), float(M._arg("by").get_slice(",", 1)))
 	var her: Vector2 = him - way.rotated(0.5) * 2.2
 	_at(her, him)
 	await _wait_on(0.3)
@@ -306,7 +310,7 @@ func _lies_so() -> void:
 			due.pop_front()
 			await _snap("%s_%d" % [name, 5 - due.size()])
 	var fx = B.fx
-	print("SHORE lies %s: goes over %s turned to %s, back %.1f" % [name, fx._sinks, fx._turns, fx._back.length()])
+	print("SHORE lies %s: goes over %s turned to %s, back %s" % [name, fx._sinks, fx._turns, fx._back])
 	for n in [fx, B.signs, boss]:
 		if n != null:
 			n.set_process(false)
