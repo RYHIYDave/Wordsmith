@@ -63,6 +63,17 @@ export function cityLayout(): Layout {
     rooms: [...(['ford', 'grass', 'camp'] as const).map((k, i) => { const q = ROOMS[k]; return { id: i + 1, x: Math.floor(q.x - q.a), y: Math.floor(q.y - q.b), w: Math.ceil(q.a * 2), h: Math.ceil(q.b * 2), kind: i ? 'normal' : 'start', path: i }; }), { id: 4, x: 38, y: 69, w: 26, h: 39, kind: 'normal', path: 3 }, { id: 0, x: r, y: r, w: 20, h: 20, kind: 'boss', path: 4 }],
     props: PROPS.map((p, i) => ({ i, kind: p.kind, x: p.x, y: p.y, tx: Math.floor(p.x), ty: Math.floor(p.y), state: p.state, solid: true })), levers: [], packs: [], furnace: null, arena: null, channels: null, temple: null, heaps: null, doors: [], stairs: [], waypoint: null, hazards: [] } as unknown as Layout;
 }
+/** WHAT CAN EVER BE SEEN of it: the picture round every place one can stand on, on the widest phone and the highest, and a little more; in his hall, where it draws back and looks up at him, much more.
+ *  (Four dots in ten of all that is painted lie in no picture at all: nothing to be carried to a phone.) */
+export function citySeen(): (x: number, y: number) => boolean {
+  const L = cityLayout(), Q = 8, x0 = -5120, y0 = -1024, w = 1024, h = 768, o = new Uint8Array(w * h);
+  for (let j = 0; j < L.h; j++) for (let i = 0; i < L.w; i++) {
+    if (!L.walk![j * L.w + i]) continue;
+    const sx = (i - j) * 32, sy = (i + j + 1) * 16, [side, up, down] = j < 69 ? [1040, 700, 500] : [800, 420, 380];
+    for (let y = Math.max(0, Math.floor((sy - up - y0) / Q)); y < Math.min(h, Math.ceil((sy + down - y0) / Q)); y++) o.fill(1, y * w + Math.max(0, Math.floor((sx - side - x0) / Q)), y * w + Math.min(w, Math.ceil((sx + side - x0) / Q)));
+  }
+  return (x, y) => { const i = Math.floor((x - x0) / Q), j = Math.floor((y - y0) / Q); return i >= 0 && j >= 0 && i < w && j < h && o[j * w + i] === 1; };
+}
 if (process.argv[1]?.includes('troll_city_files')) {
   const at = 'godot/assets/trollcity', L = cityLayout(), m = JSON.parse(fs.readFileSync('godot/assets/floor9/monsters.json', 'utf8')), him = m.monsters.find((q: { kind: string }) => q.kind === 'warchief');
   fs.mkdirSync(at, { recursive: true });
