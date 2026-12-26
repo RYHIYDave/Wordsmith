@@ -23,10 +23,13 @@ Branch `feat/join-26-dec`, from c2b706119. Everything new is off until the hidde
 | portal | 44a471bad |
 | the new way to play (portal run), its music, its runedust | 4da342265, a35d163eb, 2d8b1e355, 61bf66c21, e57335372 |
 | the Necromancer designed new | 6479fbfcd (her own card mend and her three found scythes, up to d8a0affa3, not yet) |
+| wind, fog and dark, four of them (the Queen's Eclipse; the final boss's gale, steam, avalanche) | 7331a9f7b |
 | the Demon whole and steady | a5ffeedf2, 277b15f91, 784a0c8d9 (picked one by one) |
 
 Today's fight stays for five: Fleshmancer, Cantor, the pair, the Mist Wolf, the Censor. Their unfinished sheets are left
 out of the packs by `tools/waiting_files.py` (run it again whenever `DONE` in `anew.gd` changes).
+
+Wind, fog and dark have no row: they are on wherever the new Carrion Queen and the new final boss are on (`--windanew=0`: as they were). The fumes are the old ones.
 
 ## What was mended while joining
 
