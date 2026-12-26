@@ -85,12 +85,17 @@ varying flat float strong;
 // (of what goes under, nothing below the water's line is seen: COLOR.g 0)
 varying flat float cut_;
 varying flat float deep;
+// (what is drawn into the sand, `marks`: only where the ground shows sand)
+uniform sampler2D bare : filter_nearest, repeat_disable;
+uniform vec2 bare_from = vec2(0.0);
+uniform float marks = 0.0;
 //COMMON
 void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; strong = COLOR.a; cut_ = COLOR.g < 0.5 ? 1.0 : 0.0; deep = MODEL_MATRIX[3].y; }
 void fragment() {
 	int n = int(texture(TEXTURE, UV).r * 255.0 + 0.5);
 	vec2 c = floor(at);
 	if (n == 0 || cut_ > 0.5 && c.y > deep + 1.5 * sin(c.x * 0.4) || strong < 0.99 && strong <= fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453)) discard;
+	if (marks > 0.5 && texelFetch(bare, ivec2(clamp(floor((tile(c + 0.5) - bare_from) * 8.0), vec2(0.0), vec2(textureSize(bare, 0) - 1))), 0).r < 0.5) discard;
 	COLOR = vec4(tone(n, c + 0.5), 1.0);
 }
 """
@@ -167,6 +172,10 @@ var surge := Vector3(0, 0, 1)
 ## (where something went under: x, y, how long ago, how strong)
 var rings := [Vector4.ZERO, Vector4.ZERO]
 var sea_mat: ShaderMaterial
+var _marks_mat: ShaderMaterial
+var _bare: Texture2D
+var _bare_im: Image
+var _bare_from := Vector2.ZERO
 ## (whether lightning may come by itself: a check that measures a picture says no)
 var storms := true
 var flash := 0.0
@@ -238,6 +247,17 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	var line := Image.create(more["edge"].size(), 1, false, Image.FORMAT_RF)
 	for i in more["edge"].size():
 		line.set_pixel(i, 0, Color(float(more["edge"][i]), 0, 0))
+	var seen: Dictionary = more["seen"]
+	var dots := PackedByteArray()
+	for row in more["bare"]:
+		for i in row.size():
+			var some := PackedByteArray()
+			some.resize(int(row[i]))
+			some.fill(255 if i % 2 else 0)
+			dots.append_array(some)
+	_bare_im = Image.create_from_data(int(seen["w"]) * 8, int(seen["h"]) * 8, false, Image.FORMAT_L8, dots)
+	_bare = ImageTexture.create_from_image(_bare_im)
+	_bare_from = Vector2(float(seen["x"]), float(seen["y"]))
 	_thing_mat = _mat(NUMBERS)
 	for q in [_thing_mat, _stand_mat]:
 		q.set_shader_parameter("lies", 0.0)
@@ -302,7 +322,24 @@ func things_mat() -> ShaderMaterial:
 
 ## (what lies in the sand: prints, furrows, the hole)
 func marks_mat() -> ShaderMaterial:
-	return _ground_mat
+	if _marks_mat == null:
+		_marks_mat = _ground_mat.duplicate()
+		_marks_mat.set_shader_parameter("marks", 1.0)
+		_marks_mat.set_shader_parameter("bare", _bare)
+		_marks_mat.set_shader_parameter("bare_from", _bare_from)
+		_mine.append(_marks_mat)
+	return _marks_mat
+
+
+## Where a sign or a mark may lie, for boss_signs.gd: [a picture, white where the sand is seen, its first tile, dots a tile].
+func sign_floor() -> Array:
+	return [_bare, _bare_from, 8.0]
+
+
+## Whether the sand is seen at a place.
+func bare_at(p: Vector2) -> bool:
+	var q := Vector2i(((p - _bare_from) * 8.0).floor())
+	return _bare_im != null and q.x >= 0 and q.y >= 0 and q.x < _bare_im.get_width() and q.y < _bare_im.get_height() and _bare_im.get_pixel(q.x, q.y).r > 0.5
 
 
 ## (the shade a thing of that sheet throws, `water`: itself in the wet sand)

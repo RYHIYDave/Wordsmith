@@ -132,6 +132,7 @@ func _look(dt: float) -> void:
 # --- what stands ---
 
 func _stands(dt: float) -> void:
+	_waters(dt)
 	for i in h.columns.size():
 		var c: Dictionary = h.columns[i]
 		var since: float = h._clock - float(c["since"])
@@ -162,7 +163,8 @@ func _stands(dt: float) -> void:
 		b["z"] = maxf(0.0, float(b["z"]) + float(b["u"]) * dt)
 		if not b.has("w") and float(b["z"]) <= 0.0 and float(b["t"]) > 0.06:
 			# (wet sand stays where it falls, and is sand again)
-			_splats.append([b["at"], _t, int(b["k"])])
+			if place.bare_at(b["at"]):
+				_splats.append([b["at"], _t, int(b["k"])])
 			b["t"] = 99.0
 	while _splats.size() > 60:
 		_splats.pop_front()
@@ -316,6 +318,11 @@ func _plough(a: Vector2, b: Vector2, _alpha: float) -> void:
 
 
 func crater(at: Vector2, great: bool) -> void:
+	# (on the water it leaves no hole: it goes up, and rings go out)
+	if great and at.x < _shore_at(at.y) + 0.9:
+		_goes_in(0, Vector2(minf(at.x, _shore_at(at.y) - 0.35), at.y), 0.0)
+		if at.x < _shore_at(at.y) + 0.1:
+			return
 	_craters.append({"at": at, "t": _t, "k": 0 if great else 1, "n": _craters.size() + int(at.x * 3.0)})
 	if _craters.size() > 5:
 		_craters.pop_front()
@@ -802,11 +809,8 @@ static func _cut_at_water(from: ShaderMaterial) -> ShaderMaterial:
 
 ## A WAVE closes over the place where he went in: it runs further up the sand than any, and back (ship_shore.gd `surge`).
 var _surge := -1.0
-func _under(dt: float) -> void:
-	if _surge >= 0.0:
-		_surge += dt
-		var up := smoothstep(0.0, 0.45, _surge) * (1.0 - smoothstep(0.9, 3.4, _surge))
-		place.surge = Vector3(m.world.y, 2.1 * up, 3.4)
+## The rings that go out where something fell into the water, and what it threw up.
+func _waters(dt: float) -> void:
 	for i in 2:
 		if place.rings[i].w > 0.0:
 			place.rings[i].z += dt
@@ -815,6 +819,13 @@ func _under(dt: float) -> void:
 		var i := int((_t - float(q[1])) * 17.0)
 		if i < 12:
 			_put("splash%d" % _splashes.find(q), "splash", i, q[0], 0.0, 0.6)
+
+
+func _under(dt: float) -> void:
+	if _surge >= 0.0:
+		_surge += dt
+		var up := smoothstep(0.0, 0.45, _surge) * (1.0 - smoothstep(0.9, 3.4, _surge))
+		place.surge = Vector3(m.world.y, 2.1 * up, 3.4)
 	if _anchor_z != 0.0 and _anchor_z > -260.0:
 		_anchor_z -= 260.0 * dt
 	if _sunk != null:

@@ -474,6 +474,8 @@ export const SHUT: [number, number, number, number][] = [];
 /** The shore's light, colours and skin with nothing stood in it: what a thing of its fight is painted in by itself (shore_things.ts). */
 export function bareShore(L: Layout): void { A.setLight(FALL[0], FALL[1], 9.4, -1.2, 9.2); paintColours(); A.begin(L, SKIN); A.seal(); }
 
+/** The part of the shore whose sand is told dot by dot (`bare`). */
+const SEEN = { x: 18, y: 12, w: 58, h: 58 };
 export const PIECES = { wreck, ram, keel, mast, tangle, bones, heap, cask, gun, rock, boot, bottle };
 
 export function layShore(_name: string, L: Layout, more?: () => void): Laid {
@@ -494,6 +496,17 @@ export function layShore(_name: string, L: Layout, more?: () => void): Laid {
   const edge: number[] = [];
   for (let i = 0; i <= 90 * 8; i++) edge.push(Math.round(shoreAt(i / 8) * 1000) / 1000);
   void oct; void box; void chain;
-  return { movers: [] as Mover[], more: { edge, dusk: DUSK, cold: COLD, rows: A.rowsNow(), mid: MID, rocks: ROCKS.map(([x, y, r]) => [x, y, r * 0.9]) } };
+  // (where the ground's own picture shows sand, and no ship's side, rock or sea: what is drawn into the sand lies there and nowhere else. By rows, eight to a tile: so many not, so many, ...)
+  const bare: number[][] = [];
+  if (!more) for (let j = 0; j < SEEN.h * 8; j++) {
+    const row: number[] = []; let on = false, n = 0;
+    for (let i = 0; i < SEEN.w * 8; i++) {
+      const x = SEEN.x + (i + 0.5) / 8, y = SEEN.y + (j + 0.5) / 8, o = inland(x, y) < 0.06 ? null : A.look(Math.floor((x - y) * 32), Math.floor((x + y) * 16), true), is = !!o && o.c > 0 && (o.z < 0.03 || (o.z < 0.45 && o.c < A.rowOf(TIMBER)));
+      if (is !== on) row.push(n), (n = 0), (on = is);
+      n++;
+    }
+    row.push(n); bare.push(row);
+  }
+  return { movers: [] as Mover[], more: { edge, bare, seen: SEEN, dusk: DUSK, cold: COLD, rows: A.rowsNow(), mid: MID, rocks: ROCKS.map(([x, y, r]) => [x, y, r * 0.9]) } };
 }
 export type { Put, F3 };
