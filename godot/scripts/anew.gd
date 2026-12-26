@@ -85,7 +85,7 @@ static var NEW_FIGHTS := false
 ## THE FINISHED ONES (25 Dec 2026): the only fights the test page turns on, body, moves and entrance (`--newfights=done`, test_page.gd); every other boss is the game's of today,
 ## in the new halls too. A fight that has its yes: ONE WORD MORE HERE. The testers' boss list goes by it too (boss_door.gd).
 const DONE := ["warden", "headsman", "stoker", "chained", "amalgam", "unfinished", "queen", "stag", "eye", "crier", "ratking", "physician", "princess", "prince", "gqueen", "king",
-	"cantor", "fleshmancer", "wolf", "moth", "wordsmith", "chieftain"]
+	"cantor", "fleshmancer", "wolf", "moth", "wordsmith", "chieftain", "pair"]
 ## HIS HALL LIES IN A LEVEL WITH A SWITCH OF ITS OWN (the Broken Tusk, `--chiefjungle=1`): through the testers' boss list he is met in it whether that is on or off (boss_door.gd `lift`):
 ## it goes on for that one fight and off again after it. [its script, its switch] each.
 const BY_THE_LIST := {"chieftain": [["jungle/troll_city", "ON"]]}

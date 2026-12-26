@@ -958,7 +958,7 @@ func inside(shape: Dictionary, p: Vector2) -> bool:
 
 ## A blow over `shape`: whether it had him. Never more than MOST of all his life.
 func _strikes(m, id: String, shape: Dictionary, harm: String, knock := 0.8, from := Vector2.INF) -> bool:
-	if not up(m) or not inside(shape, hero.world) or not A1.open_to(hero) or not _him.is_empty() and _him["what"] != "dropped":
+	if not up(m) or not inside(shape, hero.world) or not _him.is_empty() and _him["what"] != "dropped" or not A1.finds(hero):
 		return false
 	dealt.append(id)
 	_struck_by({"stab": "stabs", "STAB": "stabs"}.get(id, id))
@@ -1931,7 +1931,7 @@ func _s_claw(dt: float) -> void:
 				_n = 9
 				_sound("clack")
 				hero.kick(3.0)
-				if inside(shape, hero.world) and A1.open_to(hero) and _him.is_empty() and up(ql):
+				if inside(shape, hero.world) and _him.is_empty() and up(ql) and A1.finds(hero):
 					_struck_by("claw")
 					_uses("aimed")
 					told.append("%.1f he has him" % clock)
