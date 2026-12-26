@@ -55,7 +55,7 @@ static func here(main) -> bool:
 static func lay(main, data: Dictionary, map) -> void:
 	var g := grade(main)
 	var from: Dictionary = {}
-	for q in JSON.parse_string(preload("res://scripts/packed.gd").text("res://assets/floor7/monsters.json"))["defs"].values():
+	for q in JSON.parse_string(preload("res://scripts/packed.gd").text("res://assets/floor7v3/monsters.json"))["defs"].values():
 		if str(q["kind"]) == "crawler":
 			data["defs"]["crawler"] = q
 	for k in Folk.KINDS:
