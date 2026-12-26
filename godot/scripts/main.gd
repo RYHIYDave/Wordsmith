@@ -3277,6 +3277,7 @@ func _build(where: String, arrive: String) -> void:
 	for m in monsters.list:
 		kinds[m.kind] = true
 	perils.warm(kinds.keys())
+	preload("res://scripts/room_signs.gd").learn(perils, kinds.keys(), hero)
 	hero.monsters = monsters
 	_monsters = monsters
 	if OS.has_environment("WS_OPEN"):

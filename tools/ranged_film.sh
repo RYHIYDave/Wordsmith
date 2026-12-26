@@ -18,4 +18,4 @@ for p in 1 2; do
   ffmpeg -v error -y -i "$T/all.mkv" -c:v libx264 -preset slow -b:v "${KBPS}k" -pass $p -passlogfile "$T/p" -pix_fmt yuv420p $([ $p = 1 ] && echo "-an -f null /dev/null" || echo "-af $AF -c:a aac -b:a 128k -movflags +faststart $O") || exit 1
 done
 rm -rf "$T"
-ls -l "$O"; ffmpeg -hide_banner -i "$O" -af ebur128=peak=true -f null - 2>&1 | grep -E "I:|Peak:|Duration"
+ls -l "$O"; ffmpeg -hide_banner -i "$O" -af ebur128=peak=true:framelog=quiet -f null - 2>&1 | grep -E "I:|Peak:|Duration"

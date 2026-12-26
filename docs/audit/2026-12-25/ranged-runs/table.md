@@ -108,7 +108,7 @@ My own up-close hand, Warrior and Brawler, fell more often than the join's: Head
 
 ## 6. What is weak here
 
-- Two heroes of the four ranged ones; the Gunslinger and the Cannoneer were not run. No phone, no ear.
+- Two heroes of the four ranged ones; the Gunslinger was run later, only at the six of section 7, the Cannoneer never. No phone, no ear.
 - The hand reads the game's own danger marks, so it sees blows a person would not where there is no sign: **from far the real falls will be more than 0.**
 - "Up close" for the same two heroes comes from the join's table, twelve fights shared by six heroes, two each: a guide, not a measure.
 - Signs were judged by eye, not measured against what is struck. The Princess's lash and the bone monster's fan were never made from far.
@@ -156,6 +156,21 @@ and four of the six do not deal that in a minute however often they strike. It w
 
 The hand above reads the game's own danger marks. This one also gets out from under whatever the floor shows, and from what flies at it.
 Life lost a minute, Ranger and Mage: Warden 49% to 33%, Unfinished 108% to 80%, King 131% to 89%. So the signs say something one can act on.
+
+### What a picture costs with a sign alive
+
+The same fights twice, with and without signs, on this machine, which draws without a graphics chip: so only the proportion means anything, a phone was not measured.
+Time to draw one picture, the middle one of all (ms):
+
+| boss | signs off | on, none alive | on, a sign alive | was, before the mend |
+|---|---|---|---|---|
+| Warden | 19 | 23 | 30 | 29 |
+| Headsman | 19 | 19 | 24 | 26 |
+| King | 23 | 25 | **43** | 51 |
+
+The floor now looks two dots at a time above the ground instead of one: a quarter to a third of what the signs add at the King is saved, and the pictures look the same.
+The very first sign of a game stood still for half a second (the drawing learnt in the middle of the blow). It is learnt now as the level begins; that stop is gone.
+The King's Curtains and Decree together are still the dearest: about twice a plain picture here. To be looked at on a phone before the switch goes on.
 
 ### Up close, unchanged (Warrior, two fights each)
 

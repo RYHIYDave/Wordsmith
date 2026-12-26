@@ -107,9 +107,17 @@ void fragment() {
 	COLOR = vec4(0.0);
 	bool low = false;
 	float warmest = 0.0;
-	for (int j = HI; j >= LO; j--) {
+	int j = HI + 1;
+	for (int i = 0; i < 26 && j > LO; i++) {
+		// (above the floor two dots at a time, and one back where something stands: half the looking, the same picture)
+		int by = j > 2 ? 2 : 1;
+		j -= by;
 		vec2 q = dot_ + vec2(0.0, float(j));
 		float h = high(world(q), gap, slope, g);
+		if (by == 2 && gap < 0.5 && h >= float(j) - 0.5) {
+			float gap2, slope2, g2, h2_ = high(world(q + vec2(0.0, 1.0)), gap2, slope2, g2);
+			if (gap2 < 0.5 && h2_ >= float(j) + 0.5) { j += 1; q.y += 1.0; h = h2_; slope = slope2; g = g2; }
+		}
 		if (gap > 0.5) { if (j <= 0) { low = true; warmest = max(warmest, g); } if (j > LO) continue; }
 		if (gap < 0.5 && h < float(j) - 0.5) continue;
 		if (gap < 0.5 && g <= 0.0 && j == 0 && !low) discard;
@@ -231,6 +239,35 @@ static func of(perils, paving_: String):
 	perils.get_parent().move_child(n, perils.get_index())
 	perils.set_meta("room_signs", n)
 	return n
+
+
+## THE FLOOR BEGUN with these kinds on it: where one of them speaks through his floor, it is learnt now (how it is laid, and the drawing of it, which halts the game
+## for a moment the very first time), under the hero's feet with nothing of it to be seen, and not in the middle of his first blow.
+const FLOORS := {"warden": "tomb", "unfinished": "quarry", "gking": "keep", "stag": "turf", "headsman": "cobble"}
+var _learns := 0
+var _by = null
+
+static func learn(perils, kinds: Array, hero) -> void:
+	if not ON:
+		return
+	for k in kinds:
+		if FLOORS.has(k):
+			var n = of(perils, FLOORS[k])
+			if n != null:
+				n._by = hero
+				n._learns = 20
+			return
+
+
+func _learn() -> void:
+	if not is_instance_valid(_by):
+		_learns = 0
+		return
+	if _laid != null:
+		_learns -= 1
+	var here := {"kind": DISC, "at": _by.world, "size": [0.4], "from": _by.world, "run": [0.0, 1.0]}
+	_zone("learnt", "stones", here, 0.0, {"dust": 0.0})
+	_zone("learnt cloth", "cloth", {"kind": BOX, "at": _by.world, "way": Vector2.RIGHT, "size": [0.0, 0.5, 0.3, 0.3]}, 0.0, {"dust": 0.0})
 
 
 func _ready() -> void:
@@ -361,6 +398,8 @@ func _round(shape: Dictionary) -> PackedVector2Array:
 func _process(dt: float) -> void:
 	clock += dt
 	_tick += 1
+	if _learns > 0:
+		_learn()
 	for key in _zones.keys():
 		var z: Dictionary = _zones[key]
 		if _tick - int(z["seen"]) > 1:
