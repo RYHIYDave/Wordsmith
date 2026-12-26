@@ -74,7 +74,7 @@ func go(main, hero, d: String) -> void:
 	h.barrier = h.max_barrier
 	h.unhurt = false
 	over.t0 = over.clock
-	over.secs = MOST
+	over.secs = MOST if not ledge else 40.0
 	await _watched(cls, n)
 	print("STAIR DONE")
 	M.get_tree().quit()
@@ -88,7 +88,7 @@ func _where_they_are() -> void:
 		var n: int = cs.filter(func(o): return o.world.distance_to(m.world) < 5.5).size()
 		if n > most:
 			most = n
-			IN = Rect2(m.world - Vector2(12, 12), Vector2(24, 24))
+			IN = Rect2(m.world - Vector2(30, 30), Vector2(60, 60))
 			FROM = m.world
 	var from: PackedInt32Array = _flood(_tile_of(M.map.start))[0]
 	var at := FROM
