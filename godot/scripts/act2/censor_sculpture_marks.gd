@@ -210,10 +210,10 @@ static func _told_left(P, p: Dictionary, o: Vector2, f: Vector2, from: float) ->
 		RenderingServer.canvas_item_add_triangle_array(P.get_canvas_item(), PackedInt32Array(), T[0], T[1])
 
 
-## WHAT A HEAVY WET HEAD LEAVES WHERE IT ROLLS: a smear. Wide where it came down and thrown on the way it went, narrower and narrower; a little wider each time its wet side comes round; ragged to either
-## hand, and further on in pieces. (It was a straight band with a round blot across it: a sword's hilt, and where it ran up the picture the cross on a grave.)
+## WHAT A HEAVY WET HEAD LEAVES WHERE IT ROLLS: it strikes, and strikes, and rolls: a black splash each time, broad where it struck and drawn out the way it went, and from one to the next a thin wet
+## track that sways, ragged to either hand and further on in pieces. (It was a straight band with a round blot across it: a sword's hilt, and where it ran up the picture the cross on a grave; then a
+## thick wedge.)
 const BIT := 0.1
-const TURN := 1.75
 static func _lane(P, L: Dictionary) -> void:
 	var a := 1.0 - New._e(Busts.INK_LIES - 0.8, Busts.INK_LIES, L["t"])
 	var came: Array = L["came"]
@@ -274,33 +274,18 @@ static func _wide(L: Dictionary, s: float, i: int) -> Vector2:
 	var no: int = int(L["no"])
 	var on: float = s - float(L["from"])
 	var out := [0.0, 0.0]
-	if L.get("big", false):
-		# (A HEAD HE HAS SWEPT UP, heavy: it strikes, and strikes, and rolls: a black splash each time, broad where it struck and drawn out the way it went, and from one to the next a thin wet track)
-		for sd in 2:
-			var h: float = float(L["w"]) * (0.45 + 0.7 * _n(s * 1.9, no + sd * 31))
-			for c in L["came"].size():
-				var r: float = L["came"][c][1]
-				var x: float = s - float(L["came"][c][0]) + r * 0.42
-				if x > 0.0:
-					h = maxf(h, r * (0.5 + 0.42 * _n(s * 3.7, no + sd * 57 + c * 11)) * sqrt(minf(1.0, x / (r * 0.5))) * (1.0 if x < r * 0.75 else exp(-(x - r * 0.75) / (r * 0.62))))
-			h += 0.05 * (_h(i, no + sd * 13 + 5) - 0.5)
-			var thin := clampf((on - 3.4) / 6.0, 0.0, 1.0)
-			var torn := smoothstep(0.6 * thin - 0.02, 0.6 * thin + 0.12, _n(s * 2.7, no + 99 + sd * 17)) if thin > 0.0 else 1.0
-			out[sd] = maxf(0.0, h) * sqrt(clampf(on / 0.2, 0.0, 1.0)) * (1.0 - 0.5 * thin) * lerpf(0.12, 1.0, torn)
-		return Vector2(out[0], out[1])
 	for sd in 2:
-		var h: float = float(L["w"]) * (0.5 + 0.62 * _n(s * 1.7, no + sd * 31))
+		var h: float = float(L["w"]) * (0.45 + 0.7 * _n(s * 1.9, no + sd * 31))
 		for c in L["came"].size():
-			var x: float = s - float(L["came"][c][0]) + (0.16 if c == 0 else 0.0)
 			var r: float = L["came"][c][1]
+			var x: float = s - float(L["came"][c][0]) + r * 0.42
 			if x > 0.0:
-				# (where it only springs again it is a little wider for a while, no second blot: a bar with a dot under it is an exclamation mark)
-				h += r * (0.46 if c == 0 else 0.26) * New._e(0.0, 0.2 if c == 0 else 0.7, x) * exp(-maxf(0.0, x - (0.2 if c == 0 else 0.7)) / (r * 2.3 if c == 0 else 1.1)) * (0.6 + 0.75 * _n(s * 3.3, no + sd * 57 + 7))
-		h += 0.05 * exp(-on / 5.0) * pow(maxf(0.0, cos(TAU * on / TURN)), 3.0) + 0.045 * (_h(i, no + sd * 13 + 5) - 0.5)
-		# (the ink on it gives out: thinner and thinner, frayed now to this hand, now to that; only the last thin thread of it breaks)
-		var dry := clampf((on - 1.4) / 7.0, 0.0, 1.0)
-		var tear := smoothstep(0.66 * dry - 0.02, 0.66 * dry + 0.14, _n(s * 2.7, no + 99 + sd * 17)) if dry > 0.0 else 1.0
-		out[sd] = maxf(0.0, h) * sqrt(clampf(on / 0.22, 0.0, 1.0)) * (1.0 - 0.68 * dry) * lerpf(0.1 if dry < 0.6 else 0.0, 1.0, tear)
+				h = maxf(h, r * (0.5 + 0.42 * _n(s * 3.7, no + sd * 57 + c * 11)) * sqrt(minf(1.0, x / (r * 0.5))) * (1.0 if x < r * 0.75 else exp(-(x - r * 0.75) / (r * 0.62))))
+		h += 0.05 * (_h(i, no + sd * 13 + 5) - 0.5)
+		# (the ink on it gives out: thinner, frayed now to this hand, now to that)
+		var thin := clampf((on - 3.4) / 6.0, 0.0, 1.0)
+		var torn := smoothstep(0.6 * thin - 0.02, 0.6 * thin + 0.12, _n(s * 2.7, no + 99 + sd * 17)) if thin > 0.0 else 1.0
+		out[sd] = maxf(0.0, h) * sqrt(clampf(on / 0.2, 0.0, 1.0)) * (1.0 - 0.5 * thin) * lerpf(0.12, 1.0, torn)
 	return Vector2(out[0], out[1])
 
 
@@ -308,7 +293,7 @@ static func _wide(L: Dictionary, s: float, i: int) -> Vector2:
 static func _sway(L: Dictionary, s: float) -> float:
 	var on: float = maxf(0.0, s - float(L["from"]))
 	var no: float = float(int(L["no"]) % 61)
-	return minf(1.0, on / 1.2) * (0.085 * sin(on * 1.9 + no) + 0.05 * sin(on * 4.3 + no * 1.7)) * (1.5 if L.get("big", false) else 1.0)
+	return minf(1.0, on / 1.2) * (0.13 * sin(on * 1.9 + no) + 0.075 * sin(on * 4.3 + no * 1.7))
 
 
 static func _n(x: float, j: int) -> float:

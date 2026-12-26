@@ -835,6 +835,9 @@ func _show_piece(p: Dictionary) -> void:
 	# (one that has a picture of its own, larger: the king's head from his entrance)
 	if p.has("fixed"):
 		p["node"].position = Iso.to_screen(p["at"].x, p["at"].y)
+		p["dark"] = snappedf(dark, 0.02)
+		p["node"].material.set_shader_parameter("dark", p["dark"])
+		p["node"].material.set_shader_parameter("own", Vector2(P._light_at(p["at"]), smoothstep(0.0, 1.0, float(p.get("back", 0.0)))))
 		return
 	var key: String = p["key"]
 	if p["on"] and p.has("turns") and (float(p["z"]) > 0.03 or (p["v"] as Vector2).length() > 1.2):
@@ -852,8 +855,10 @@ const SINKS := 1.6
 func _step_pieces(dt: float) -> void:
 	for p in lying:
 		if not p["on"]:
-			if float(p.get("back", 0.0)) < 1.0 and not p.has("fixed"):
+			if float(p.get("back", 0.0)) < 1.0:
 				p["back"] = minf(1.0, float(p.get("back", 0.0)) + dt / SINKS)
+				_show_piece(p)
+			elif p.has("fixed") and p.get("dark") != snappedf(dark, 0.02):
 				_show_piece(p)
 			continue
 		p["t"] += dt
@@ -938,12 +943,12 @@ func _scar(at: Vector2, r: float, deep: bool) -> void:
 	_floor.queue_redraw()
 
 
-## A rolling head's lane of ink: pieces of one straight stroke, where it touches the floor.
+## A rolling head's lane of ink: a thin wet track where it touches the floor (censor_sculpture_marks.gd _lane).
 func _lane(h: Dictionary) -> void:
 	var down: bool = float(h["z"]) < (HEAD_R * ROLL + 0.4 if h["big"] else HEAD_R + 0.16)
 	var L = h.get("lane")
 	if down and (L == null or L.has("shut") or (L["f"] as Vector2).angle_to(h["v"]) > 0.1):
-		L = {"o": h["at"], "f": (h["v"] as Vector2).normalized(), "a": 0.0, "t": 0.0, "no": randi() % 997, "w": randf_range(0.15, 0.2) * (0.42 if h["big"] else 1.0), "big": h["big"], "came": []}
+		L = {"o": h["at"], "f": (h["v"] as Vector2).normalized(), "a": 0.0, "t": 0.0, "no": randi() % 997, "w": randf_range(0.063, 0.084), "came": []}
 		h["lane"] = L
 		lanes.append(L)
 	if L != null and not L.has("shut"):

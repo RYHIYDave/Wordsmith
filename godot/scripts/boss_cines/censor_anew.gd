@@ -188,6 +188,9 @@ uniform sampler2D tones : filter_nearest, repeat_disable;
 uniform float spread = 0.0;
 uniform float runs = 0.0;
 uniform vec2 eyes = vec2(0.0);
+// (afterwards it lies in the hall like all that is broken there, in its dark and sunk back: censor_busts.gd BITS)
+uniform float dark = 0.0;
+uniform vec2 own = vec2(1.0, 0.0);
 varying vec2 at;
 const int INKED[9] = { 0, 0, 1, 1, 2, 3, 4, 5, 7 };
 void vertex() { at = VERTEX; }
@@ -202,7 +205,8 @@ void fragment() {
 	bool wet = spread > 0.0 && s.b > 1.0 - spread * (0.82 + 0.25 * h);
 	if (runs > 0.0 && abs(q.x) < 25.0 && g > 0.36 && q.y > -4.0 && q.y < runs * (9.0 + 34.0 * h)) wet = true;
 	if (wet) n = 28 + (t > 6 && g > 0.6 ? 5 : min(INKED[t], 1));
-	COLOR = vec4(texelFetch(tones, ivec2(n, 0), 0).rgb * 0.98, 1.0);
+	vec3 c = mix(texelFetch(tones, ivec2(n, 0), 0).rgb * 0.98, texelFetch(tones, ivec2(n, 1), 0).rgb, dark * (1.0 - own.x));
+	COLOR = vec4(mix(c, c * vec3(0.5, 0.55, 0.68), own.y * (1.0 - 0.75 * own.x) * (1.0 - 0.6 * dark)), 1.0);
 }
 """
 	var m
