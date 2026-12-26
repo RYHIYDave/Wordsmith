@@ -591,7 +591,10 @@ type Stretch = { a: number; b: number; from: number; over?: [number, number, num
 /** The stretches of a room's far left wall: from, to, how high the wall is there (its least). `past`: over a way through as well, where there is wall on both its sides. */
 function stretches(r: { x: number; y: number; h: number }, past = false): Stretch[] {
   const o: Stretch[] = [], is = (j: number): boolean => j < r.y + r.h && A.kindAt(r.x - 1, j) === 2 && !A.cutAt(r.x - 1, j) && A.isFloor(r.x, j);
-  for (let j = r.y; j < r.y + r.h; j++) { if (!is(j)) continue; let e = j, h = 9; while (is(e)) h = mn(h, A.wallHeight(r.x - 1, e++)); o.push({ a: j, b: e, from: h < 2.6 ? 2 : 4 }); j = e; }
+  for (let j = r.y; j < r.y + r.h; j++) { if (!is(j)) continue; let e = j; while (is(e)) e++;
+    // (where some of it is high and some low, the high part, if that is long enough)
+    let best = [j, j], c = j; for (let q = j; q <= e; q++) if (q === e || A.wallHeight(r.x - 1, q) < 2.6) { if (q - c > best[1] - best[0]) best = [c, q]; c = q + 1; }
+    const high = best[1] - best[0] >= 3 && (best[1] - best[0]) * 2 > e - j; o.push(high ? { a: best[0], b: best[1], from: 4 } : { a: j, b: e, from: 2 }); j = e; }
   if (past) for (let i = 0; i + 1 < o.length; i++) if (o[i + 1].a - o[i].b <= 4 && !o[i].over) { const [p, q] = o.splice(i, 2); o.splice(i, 0, { a: p.a, b: q.b, from: mx(p.from, q.from), over: [p.b, q.a, 2.55] }); }
   return o;
 }
