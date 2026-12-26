@@ -242,7 +242,7 @@ def corner(out, x0, y0, W=212, H=142, k=11):
     t[(t == 3) & (v < .34)] = 2
     for cut in ((62, 0), (138, 0), (48, 1), (122, 1)):
         c = np.abs(X - cut[0] - (Y % 5 > 2)) < 1.2
-        t[c & ((Y < H / 2) if cut[1] == 0 else (Y > H / 2))] = 0
+        t[c & ((Y < H / 2) if cut[1] == 0 else (Y > H / 2))] = 1
     sh = ins & ~np.roll(np.roll(ins, 5, 0), 4, 1)
     g[sh] *= .6
     g[fr] = M.SLATE[t][fr]
@@ -269,7 +269,7 @@ def side_light(g, fr, t, to, W, H, ramp, half=21):
     s = np.abs(s + ((Y if flat else X) % 7 > 3))
     m = fr & (s < half) & (o < 20)
     g[m] = ramp[np.array([3, 2, 2, 3, 3, 4])[t]][m]
-    g[fr & (s >= half) & (s < half + 2) & (o < 20)] = M.SLATE[0]
+    g[fr & (s >= half) & (s < half + 2) & (o < 20)] = ramp[0]
     n = fr & (s >= half + 2) & (s < half + 9) & (o < 20)
     g[n] = g[n] * .6 + ramp[2] * .4
     d = o + np.maximum(s - half, 0) * 1.3 + (M.noise(H, W, 7, 5) - .5) * 5

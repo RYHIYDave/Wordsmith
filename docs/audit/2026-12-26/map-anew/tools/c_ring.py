@@ -36,7 +36,7 @@ def ring(out, cx, cy, R=58, r0=35, lights=(), n=12, seed=4):
     band = (r < R + 1) & (r > r0 - 1)
     sh = np.roll(np.roll(band, 6, 0), 3, 1) & ~band
     p[sh] *= .55
-    p[band] = STONE[0]
+    p[band] = M.hexs('221d46')[0]
     p[m] = STONE[t][m]
     for to, near, ramp in lights:
         d = np.abs((a - to + np.pi) % (2 * np.pi) - np.pi)
@@ -44,6 +44,8 @@ def ring(out, cx, cy, R=58, r0=35, lights=(), n=12, seed=4):
         # (its own stone all alight, with its broken face; near, the ones beside it take fire too)
         own = m & (i == j)
         tt = np.clip(np.round(3.0 + 1.5 * (gx + gy * 1.3)), 1, 5).astype(int)
+        seam = band & ~m & nd.binary_dilation(own, iterations=2)
+        p[seam] = ramp[0]
         p[own] = ramp[tt][own]
         k = np.where(m & ~own, 1 - (d * R - 13) / (15 + 26 * near), 0)
         for lim, al in ((0.02, .26), (.40, .10 + .55 * near)):

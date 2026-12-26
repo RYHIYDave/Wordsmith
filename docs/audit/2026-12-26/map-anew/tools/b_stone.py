@@ -87,7 +87,7 @@ def carve(out, stone_mask, line, room, at, W, H, seed, big=1.0, rim=12, cell=70)
     f = wide - line
     for lim, n in ((-1.6 * big, 0), (0, 1), (1.6 * big, 2), (3.2 * big, 3), (5.0 * big, 4)):
         m = f > lim
-        pic[m] = LIGHT[n] if n else STONE[0]
+        pic[m] = LIGHT[n] if n else M.hexs('0f2440')[0]
     out[stone_mask] = pic[stone_mask]
     return z
 
@@ -102,7 +102,7 @@ def cut_shape(out, fig, x, y, spill, keep, r):
         if 0 <= Y + j < m.shape[0] and 0 <= X + i < m.shape[1]:
             m[Y + j, X + i] = True
     lip = nd.binary_dilation(m, iterations=2) & ~m
-    out[lip] = STONE[0]
+    out[lip] = M.hexs('38103c')[0]
     out[lip & np.roll(np.roll(m, 2, 0), 1, 1)] = STONE[6]
     F.put(out, fig, x, y)
 
@@ -155,11 +155,11 @@ def pieces(out, at, m, big=1.0, only='bch', bk=3.2):
     if 'c' in only:
         x, y = at(L.CHEST)
         F.pool(out, x, y, 26 * big, (255, 206, 92), ((1.0, .22), (.6, .36)), m)
-        F.put(out, F.chest(), x, y + 5, tuple(STONE[0]))
+        F.put(out, F.chest(), x, y + 5, (255, 236, 160))
     if 'h' in only:
         x, y = at(L.HERO)
         F.pool(out, x, y, 50 * big, (110, 246, 240), ((1.0, .22), (.72, .30), (.42, .45)), m)
-        F.put(out, him(), x, y + 6, tuple(STONE[0]))
+        F.put(out, him(), x, y + 6, tuple(LIGHT[1]))
 
 
 def corner(out, cx, cy, R=86, k=11):
@@ -186,7 +186,7 @@ def corner(out, cx, cy, R=86, k=11):
     pieces(pic, at, m, .62, 'c')
     F.pool(pic, *at(L.HERO), 34, (110, 246, 240), ((1.0, .22), (.72, .30), (.42, .45)), m)
     x, y = at(L.HERO)
-    F.put(pic, him(2.1), x, y + 5, tuple(STONE[0]))
+    F.put(pic, him(2.1), x, y + 5, tuple(LIGHT[1]))
     rim_light(pic, m, r, a, R, bearing(L.HERO, L.BOSS), .34, FIRE)
     rim_light(pic, m, r, a, R, bearing(L.HERO, L.CHEST), .17, SUN)
     out[max(0, y0):y0 + s, max(0, x0):min(W, x0 + s)] = pic[yy:yy + back.shape[0], xx:xx + back.shape[1]]
@@ -207,7 +207,7 @@ def rim_light(pic, m, r, a, R, to, half, ramp, broad=15):
     glow = m & ~w & (e > -13)
     pic[glow & (e <= -6)] = pic[glow & (e <= -6)] * .72 + ramp[2] * .28
     pic[glow & (e > -6)] = pic[glow & (e > -6)] * .48 + ramp[2] * .52
-    pic[m & ~w & (e > -2)] = ramp[0] * .6
+    pic[m & ~w & (e > -2)] = ramp[0]
     pic[w] = ramp[n][w]
 
 
