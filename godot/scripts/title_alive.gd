@@ -16,10 +16,11 @@ const ZERO := Vector2(87, 132)
 ## (the camera the hall was built with: 600 dots a step at one step's distance; it stands ten steps before the wall, 1.1 high)
 const EYE := Vector2(403.5, 300.0)
 const FAR := 600.0
-## His hand's four fingers, where their tips press the rim; the wheel's middle and how large its stones' ring is.
-const TIPS := [Vector2(512, 82), Vector2(511, 92), Vector2(511, 102), Vector2(513, 112)]
+## His hand's four fingers, where their tips press; the middle of the wheel's hole; its rim's middle and how large that is.
+const TIPS := [Vector2(522, 80), Vector2(521, 90), Vector2(519, 101), Vector2(514, 112)]
 const HUB := Vector2(505, 194)
-const RING := Vector2(166, 172)
+const RING := Vector2(172, 173)
+const RIM := Vector2(517, 194)
 
 ## WHEN, once a game is begun, seconds: the stone falls into its place; he looks up; the light breaks out; it covers all, and the game takes over.
 const LOCK := 0.75
@@ -34,9 +35,12 @@ uniform sampler2D ink : filter_nearest;
 uniform vec3 shaft[4];
 uniform float flare = 0.0;
 uniform float bare = 1.0;
+// (left out here: something else shows this part just now)
+uniform vec4 cut = vec4(0.0);
 varying vec2 at;
 void vertex() { at = VERTEX; }
 void fragment() {
+	if (at.x > cut.x && at.y > cut.y && at.x < cut.z && at.y < cut.w) { discard; }
 	vec4 c = texelFetch(ink, ivec2(int(texture(TEXTURE, UV).r * 255.0 + 0.5), 0), 0);
 	// (alpha 254: what lies in the light that breaks through)
 	if (c.a > 0.99 && c.a < 0.998) {
@@ -66,14 +70,15 @@ void fragment() {
 	vec3 l = texture(light, UV).rgb;
 	float k = l.r * fire;
 	float day = floor(l.b * place * 24.0 + 0.5) / 24.0;
+	float lit = 0.0;
 	if (burning > 0.0) {
-		for (int i = 0; i < 9; i++) {
-			vec2 d = abs(floor(at) - rune[i]) / vec2(26.0, 46.0);
-			k += l.g * burn[i] * max(0.0, 1.0 - max(d.x, d.y)) * 1.5;
-		}
+		for (int i = 0; i < 9; i++) { lit = max(lit, burn[i] * (1.0 - length((floor(at) - rune[i]) / vec2(34.0, 52.0)))); }
+		lit = floor(max(0.0, lit) * 5.0 + 0.5) / 5.0;
 	}
 	c.rgb *= 1.0 + floor(k * 40.0 + 0.5) / 40.0 + min(day, 0.3) + max(0.0, day - 0.3) * 0.62;
 	c.rgb = mix(c.rgb, vec3(1.0, 0.98, 0.84), clamp((day - 0.3) * 0.26, 0.0, 0.8));
+	// (on the wall behind a rune that burns up: its light, in flat steps)
+	c.rgb += c.rgb * vec3(0.10, 0.75, 0.70) * lit + vec3(0.0, 0.030, 0.040) * lit;
 	COLOR = c;
 }"
 const NAME := "shader_type canvas_item;
@@ -224,7 +229,9 @@ class Film:
 		_d = data
 		_at = (d["at"] as Array).map(func(v): return base + int(v))
 		_ln = (d["len"] as Array).map(func(v): return int(v))
-		show(0)
+		# (what is seen from the start: unpacked at once; the wheel's turn when it is wanted)
+		if not d.has("go"):
+			show(0)
 
 	func show(i: int) -> void:
 		i = clampi(i, 0, n - 1)
@@ -241,6 +248,8 @@ class Film:
 			tex = ImageTexture.create_from_image(im)
 		else:
 			tex.update(im)
+		if n == 1:
+			_raw = PackedByteArray()
 
 
 ## A leaf in the air or on the floor. `way`: which way through the air it goes, -1 one that falls, lands and slides on.
@@ -285,7 +294,8 @@ var _data: PackedByteArray
 var _base := 0
 var _head := {}
 var _light_tex: ImageTexture
-var _plates: Array = [null, null]
+## The still without what moves, in the form that is shown; where its wheel is open: 1 the stone, 0 the place behind.
+var _plate: Texture2D = null
 var _open := BitMap.new()
 var _ways: Array = []
 var _sizes: Array = []
@@ -320,8 +330,9 @@ var _born := 0.1
 var _near_t := 1.1
 var _near_n := 0
 var _coat_t := 0.8
+var _down := 0
 var _spark_t := [0.2, 0.5, 0.9]
-## [where, how fast, how long it lives, how old, what: 0 a spark, 1 grit, 2 a streak of dust, its length, its size]
+## [where, how fast, how long it lives, how old, what: 0 a spark, 1 grit, its own turn, its size]
 var _bits: Array = []
 var _shake: Array = []
 ## A GAME IS BEGUN: how long ago (below 0: not), what to call then, what has been done of it.
@@ -356,7 +367,7 @@ func _ready() -> void:
 	_own("back")
 	_film("near")
 	# THE HALL
-	var p := _put("plate", PLATE, func(ci: Node2D) -> void: ci.draw_texture(_plates[int(tall)], Vector2.ZERO))
+	var p := _put("plate", PLATE, func(ci: Node2D) -> void: ci.draw_texture(_plate, Vector2.ZERO))
 	p.material.set_shader_parameter("light", _light_tex)
 	_film("turn")
 	for k in ["turn", "eyes", "hand"]:
@@ -371,7 +382,7 @@ func _ready() -> void:
 			ci.draw_texture(_tally_tex, _tally_at))
 	_put("dust", DUST, func(ci: Node2D) -> void: ci.draw_rect(Rect2(Vector2.ZERO, Vector2(SIZE)), Color.WHITE))
 	_n["dust"].visible = false
-	_n["dust"].material.set_shader_parameter("hub", HUB)
+	_n["dust"].material.set_shader_parameter("hub", RIM)
 	_n["dust"].material.set_shader_parameter("ring", RING)
 	_put("name", NAME, _draw_name)
 	_own("mid")
@@ -393,13 +404,10 @@ func _read() -> void:
 	for k in _head["films"]:
 		F[k] = Film.new(_head["films"][k], _data, _base, 2 if str(k).begins_with("name") else 1)
 		_ph[k] = 0.0
-	_plates = [load(DIR + "1_plate.png"), load(DIR + "1_plate_tall.png")]
 	var L: Dictionary = _head["light"]
 	var w := int(L["w"])
 	var h := int(L["h"])
 	_light_tex = ImageTexture.create_from_image(Image.create_from_data(w, h, false, Image.FORMAT_RGB8, _data.slice(_base + int(L["at"]), _base + int(L["at"]) + int(L["len"])).decompress(w * h * 3, FileAccess.COMPRESSION_ZSTD)))
-	# (where the wheel is open: 1 the stone, 0 the place behind)
-	_open.create_from_image_alpha((_plates[0] as Texture2D).get_image())
 	room_for = int(_head["tally"]["strokes"])
 	for c in _head["leaves"]:
 		_pals.append((c as Array).map(func(q): return Color(str(q))))
@@ -456,13 +464,44 @@ func _film(what: String) -> void:
 	c.material.set_shader_parameter("bare", {"far": 1.0, "he": 0.45, "eyes": 0.45, "trunk": 0.6, "hand": 0.6, "near": 0.7}.get(what, 0.0))
 
 
-## One flat piece after another, all in one go (leaves, sparks, grit, dust): [points, colours, indices].
+## Flat pieces (leaves, sparks, grit), every one of four corners and one colour, drawn all in one go.
+class Flat:
+	static var ORDER := PackedInt32Array()
+	var p := PackedVector2Array()
+	var c := PackedColorArray()
+
+	func four(a: Vector2, b: Vector2, d: Vector2, e: Vector2, col: Color) -> void:
+		p.append(a)
+		p.append(b)
+		p.append(d)
+		p.append(e)
+		c.append(col)
+		c.append(col)
+		c.append(col)
+		c.append(col)
+
+	func line(a: Vector2, b: Vector2, wide: float, col: Color) -> void:
+		var d := (b - a).orthogonal().normalized() * (wide * 0.5)
+		four(a - d, a + d, b + d, b - d, col)
+
+	func clear() -> void:
+		p.clear()
+		c.clear()
+
+	func draw(ci: Node2D) -> void:
+		if p.is_empty():
+			return
+		var n := p.size() / 4
+		for k in range(ORDER.size() / 6, n):
+			ORDER.append_array(PackedInt32Array([k * 4, k * 4 + 1, k * 4 + 2, k * 4, k * 4 + 2, k * 4 + 3]))
+		RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), ORDER.slice(0, n * 6), p, c)
+
+
+var _flat := {"back": Flat.new(), "mid": Flat.new(), "front": Flat.new()}
+
+
 func _own(what: String) -> void:
-	var a := [PackedVector2Array(), PackedColorArray(), PackedInt32Array()]
-	_n[what + ":"] = a
-	_put(what, "", func(ci: Node2D) -> void:
-		if not (_n[what + ":"][2] as PackedInt32Array).is_empty():
-			RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), _n[what + ":"][2], _n[what + ":"][0], _n[what + ":"][1]))
+	_put(what, "", _flat[what].draw)
 
 
 ## The inks of one film or several, a row each.
@@ -484,7 +523,6 @@ func place(part: Rect2, tall_: bool) -> void:
 	if tall_ != tall:
 		tall = tall_
 		_name_form()
-		_n["plate"].queue_redraw()
 
 
 # --- THE CHALK -----------------------------------------------------------------------------------------------------------------
@@ -599,16 +637,19 @@ func _hold(dt: float) -> void:
 			return
 		_hand = 0.0
 		_pressed = 0
+		var b: Array = f.more["box"]
+		_n["trunk"].material.set_shader_parameter("cut", Vector4(b[0], b[1], b[2], b[3]))
 	_hand += dt
 	_n["hand"].visible = true
 	f.show(int(_hand * 24.0))
 	while _pressed < 4 and _hand > 0.42 + 0.26 * _pressed:
 		for i in 4:
 			_bits.append([ZERO + TIPS[_pressed] + Vector2(_r.randf_range(-3, 2), _r.randf_range(0, 3)), Vector2(_r.randf_range(-16, 4), _r.randf_range(-14, 10)), _r.randf_range(0.6, 1.0), 0.0, 1, 0.0, 1.0 if i > 0 else 2.0])
-		_bits.append([ZERO + TIPS[_pressed] + Vector2(-2, 3), Vector2(-9, 16), 0.5, 0.0, 2, 7.0, 1.0])
 		_pressed += 1
 	if int(_hand * 24.0) >= f.n:
 		_hand = -1.0
+		_n["hand"].visible = false
+		_n["trunk"].material.set_shader_parameter("cut", Vector4.ZERO)
 		_hand_t = _r.randf_range(9.0, 13.0)
 
 
@@ -674,6 +715,9 @@ func _stand(dt: float) -> void:
 # --- THE NAME ------------------------------------------------------------------------------------------------------------------
 
 func _name_form() -> void:
+	_plate = load(DIR + ("1_plate_tall.png" if tall else "1_plate.png"))
+	_open.create_from_image_alpha(_plate.get_image())
+	_n["plate"].queue_redraw()
 	var f: Film = F["nametall" if tall else "name"]
 	var m: ShaderMaterial = _n["name"].material
 	m.set_shader_parameter("ink", _inks(["nametall" if tall else "name"]))
@@ -775,7 +819,7 @@ func _first_air() -> void:
 		var z: Vector2 = _sizes[q.way]
 		q.m = float(a[4]) / lerpf(z.x, z.y, q.s)
 		q.an = float(a[5])
-		q.ro = acos(clampf(float(a[6]), 0.0, 1.0)) * (1 if _r.randf() < 0.5 else -1)
+		q.ro = acos(clampf(float(a[6]), 0.0, 1.0)) * (1.25 if _r.randf() < 0.5 else -1.25)
 		_give(q)
 		if Rect2(20, 40, 700, 440).has_point(at_):
 			leaves.append(q)
@@ -818,19 +862,20 @@ func _new_leaf(way: int) -> Leaf:
 	return q
 
 
-## One that will fall in the hall: it comes out of the wheel where he does not stand in the way, and his face stays free.
+## One that will fall in the hall: out of the wheel on either side of the Warrior in turn, never over the chieftain's face.
+var _side := 0
+
+
 func _falling() -> void:
 	var q := _new_leaf(-1)
-	var at_ := Vector2.ZERO
-	for i in 20:
-		var a := _r.randf_range(0.10, 0.98) * TAU
-		at_ = Vector2(418, 62) + Vector2(cos(a), sin(a)) * _r.randf_range(0.45, 0.80) * 96.0
-		if not Rect2(424, 14, 128, 112).has_point(at_) and not Rect2(322, 100, 74, 130).has_point(at_) and at_.y > -40.0:
-			break
+	_side += 1
+	var at_: Vector2 = [Vector2(352, 40), Vector2(462, 140), Vector2(392, -14), Vector2(442, 136)][_side % 4]
+	at_ += Vector2(_r.randf_range(-22, 22), _r.randf_range(-9, 9))
 	q.p = _in_hall(at_ + ZERO, -1.35)
-	var aside := -1.0 if at_.x < 400.0 else 1.0
-	q.u = Vector3(aside * _r.randf_range(0.35, 1.7), _r.randf_range(0.2, 1.0), _r.randf_range(1.0, 2.3))
-	q.m = _r.randf_range(0.040, 0.066)
+	var aside := -1.0 if _side % 2 == 0 else 1.0
+	q.u = Vector3(aside * _r.randf_range(0.35, 2.3), _r.randf_range(0.1, 0.7) + (1.1 if at_.y > 100.0 else 0.0), _r.randf_range(0.8, 1.7))
+	q.m = _r.randf_range(0.044, 0.072)
+	q.fall = _r.randf_range(0.80, 1.25)
 	leaves.append(q)
 
 
@@ -850,7 +895,7 @@ func _fly(dt: float) -> void:
 	if _born <= 0.0:
 		_born += _r.randf_range(0.10, 0.27)
 		if leaves.size() < 60:
-			if _r.randf() < 0.42:
+			if _down < 13 and _r.randf() < 0.5:
 				_falling()
 			else:
 				var way: int = [0, 0, 0, 2, 2, 3, 3, 4, 1][_r.randi() % 9]
@@ -876,7 +921,7 @@ func _fly(dt: float) -> void:
 	if _coat_t <= 0.0:
 		_coat_t = _r.randf_range(1.1, 2.2)
 		var q := _new_leaf(-1)
-		var from: Vector2 = [Vector2(402, 76), Vector2(420, 40), Vector2(412, 100), Vector2(436, 20), Vector2(396, 60)][_r.randi() % 5]
+		var from: Vector2 = [Vector2(362, 76), Vector2(380, 50), Vector2(374, 100), Vector2(400, 24), Vector2(358, 90)][_r.randi() % 5]
 		q.p = _in_hall(from + ZERO + Vector2(_r.randf_range(-6, 6), _r.randf_range(-6, 6)), -2.9)
 		q.u = Vector3(_r.randf_range(-0.5, 0.1), 0.15, 0.25)
 		q.m = _r.randf_range(0.040, 0.054)
@@ -884,7 +929,7 @@ func _fly(dt: float) -> void:
 		q.pal = [1, 1, 2, 0][_r.randi() % 4]
 		q.state = 3
 		leaves.append(q)
-	var down := 0
+	_down = 0
 	for i in range(leaves.size() - 1, -1, -1):
 		var q := leaves[i]
 		q.t += dt
@@ -902,8 +947,8 @@ func _fly(dt: float) -> void:
 				leaves.remove_at(i)
 			continue
 		_fall(q, dt)
-		if q.state > 0:
-			down += 1 if q.state < 3 else 0
+		if q.state != 3:
+			_down += 1
 		if q.at.y > base.y + vp.size.y + 12.0 or q.at.x < base.x - 14.0 or q.at.x > base.x + vp.size.x + 14.0 or q.p.z > 6.0 or q.t > 40.0:
 			leaves.remove_at(i)
 
@@ -912,8 +957,10 @@ func _fly(dt: float) -> void:
 ## 1 on the floor, 3 still behind the wheel's stones)
 func _fall(q: Leaf, dt: float) -> void:
 	if q.state == 1:
-		var hold := 0.35 + 0.5 * absf(sin(q.om * 7.0))
-		var push := maxf(0.0, _w - hold) * 3.4
+		# (each holds on in its own way; the longer it has lain, the less)
+		var old := clampf((q.t - 5.0) / 8.0, 0.0, 1.0)
+		var hold := (0.35 + 0.5 * absf(sin(q.om * 7.0))) * (1.0 - 0.8 * old)
+		var push := maxf(0.0, _w - hold) * (3.4 + 3.0 * old)
 		q.u.x += (signf(q.u.x) * 0.45 * push - q.u.x * 1.9) * dt
 		q.u.z += (push - q.u.z * 1.9) * dt
 		q.p.x += q.u.x * dt
@@ -923,10 +970,10 @@ func _fall(q: Leaf, dt: float) -> void:
 		q.ro = lerp_angle(q.ro, signf(q.wr) * (0.75 + 0.35 * quick * sin(q.t * 11.0)), 1.0 - exp(-dt * 9.0))
 		q.ti = lerpf(q.ti, 0.0, 1.0 - exp(-dt * 9.0))
 	else:
-		var out := lerpf(0.55, 1.75, _w)
+		var out := lerpf(0.28, 0.95, _w)
 		var k := 1.0 - exp(-dt * 1.3)
 		q.u.x += (signf(q.u.x) * 0.5 * out - q.u.x) * k * 0.6
-		q.u.z += ((out if q.state == 0 else out * 1.4) - q.u.z) * k
+		q.u.z += ((out if q.state == 0 else out + 0.7) - q.u.z) * k
 		# (it falls faster as it goes through the middle of its swing, slower at the ends)
 		q.u.y += (-q.fall * (0.75 + 0.55 * cos(q.ph) * cos(q.ph)) + 0.5 * _w * maxf(0.0, 1.0 - q.t) - q.u.y) * (1.0 - exp(-dt * 2.6))
 		q.p += q.u * dt
@@ -953,133 +1000,121 @@ func _fall(q: Leaf, dt: float) -> void:
 # --- drawn out of flat pieces --------------------------------------------------------------------------------------------------
 
 func _draw_air() -> void:
-	for k in ["back", "mid", "front"]:
-		_n[k + ":"] = [PackedVector2Array(), PackedColorArray(), PackedInt32Array()]
-	var B: Array = _n["back:"]
-	var M: Array = _n["mid:"]
-	var N: Array = _n["front:"]
+	var B: Flat = _flat["back"]
+	var M: Flat = _flat["mid"]
+	var N: Flat = _flat["front"]
+	B.clear()
+	M.clear()
+	N.clear()
 	# (their shade on the floor, as they come down)
 	for q in leaves:
 		if q.way < 0 and q.state == 0 and q.p.y < 1.1 and q.p.z > -1.0:
 			var f := _seen(Vector3(q.p.x, 0.0, q.p.z))
 			var w := q.l * (1.0 - 0.45 * q.p.y)
-			_four(M, f + Vector2(-w, 0), f + Vector2(0, -0.9), f + Vector2(w, 0), f + Vector2(0, 1.1), Color(0.03, 0.03, 0.10, 0.42 * (1.0 - q.p.y / 1.1)))
+			M.four(f + Vector2(-w, 0), f + Vector2(0, -0.9), f + Vector2(w, 0), f + Vector2(0, 1.1), Color(0.03, 0.03, 0.10, 0.42 * (1.0 - q.p.y / 1.1)))
 	for q in _bits:
-		_bit(N if int(q[4]) != 1 else M, q)
+		_bit(M if int(q[4]) == 1 else N, q)
 	leaves.sort_custom(func(a: Leaf, b: Leaf) -> bool: return a.l < b.l)
 	for q in leaves:
-		if q.state == 3:
-			_leaf(B, q)
-		elif q.way < 0 and q.p.z < 0.0:
-			_leaf(M, q)
-		else:
-			_leaf(N, q)
-	for k in ["back", "mid", "front"]:
+		if q.l < 0.8:
+			continue
+		_leaf(B if q.state == 3 else (M if q.way < 0 and q.p.z < 0.0 else N), q)
+	for k in _flat:
 		_n[k].queue_redraw()
 
 
-func _four(A: Array, a: Vector2, b: Vector2, c: Vector2, d: Vector2, col: Color) -> void:
-	var n := (A[0] as PackedVector2Array).size()
-	A[0].append_array(PackedVector2Array([a, b, c, d]))
-	A[1].append_array(PackedColorArray([col, col, col, col]))
-	A[2].append_array(PackedInt32Array([n, n + 1, n + 2, n, n + 2, n + 3]))
-
-
-## (how broad a leaf is along its rib, of its greatest; the small ones by a few, the large ones by many, their edge notched)
-const SMALL := [[-1.0, 0.0], [-0.45, 0.80], [0.0, 1.0], [0.5, 0.66], [1.0, 0.0]]
+## (how broad a large leaf is along its rib, of its greatest: its edge notched)
 const LARGE := [[-1.0, 0.0], [-0.86, 0.34], [-0.66, 0.66], [-0.60, 0.58], [-0.40, 0.90], [-0.33, 0.80], [-0.10, 1.0], [-0.03, 0.88], [0.18, 0.96], [0.25, 0.82], [0.44, 0.76], [0.50, 0.62], [0.68, 0.48], [0.73, 0.36], [0.88, 0.17], [1.0, 0.0]]
+const BEND := 0.34
 
 
 ## One leaf: two halves folded along its rib, each a flat piece in the ink its tilt gives it (the light comes from behind, out of the wheel, and
 ## shines through), the edge that stands to the light paler, the rib and the stem dark; a large one has its veins.
-func _leaf(A: Array, q: Leaf) -> void:
+func _leaf(A: Flat, q: Leaf) -> void:
 	var ca := cos(q.an)
 	var sa := sin(q.an)
 	var ct := cos(q.ti)
 	var st := sin(q.ti)
-	var cr := cos(q.ro)
-	var sr := sin(q.ro)
+	# (it lies in the air more than it stands on its edge: past its edge it goes quickly)
+	var ro := q.ro - 0.42 * sin(2.0 * q.ro)
+	var cr := cos(ro)
+	var sr := sin(ro)
 	var l := q.l
+	var at_ := q.at
 	var u := Vector2(ca, sa) * (ct * l)
-	var w := l * (0.36 if l < 9.0 else 0.43)
+	var w := l * (0.41 if l < 9.0 else 0.45)
 	var v := Vector2(-sa * cr - ca * st * sr, ca * cr - sa * st * sr) * w
 	var n := Vector2(sa * sr - ca * st * cr, -ca * sr - sa * st * cr) * w
 	var nz := ct * cr
 	var P: Array = _pals[q.pal]
-	var large := l > 9.0
-	var prof: Array = LARGE if large else SMALL
 	# (folded a little; each half turns its own way to the light)
 	const CF := 0.88
 	const SF := 0.47
-	var to := (HUB - q.at).normalized()
-	var deep := clampf(HUB.distance_to(q.at) / 260.0, 0.0, 1.0)
-	var halves: Array = [1.0, -1.0]
-	if (ct * sr) * CF + nz * SF > -(ct * sr) * CF + nz * SF:
-		halves = [-1.0, 1.0]
-	for h in halves:
-		var e: Vector2 = v * (CF * float(h)) + n * SF
+	var to := (HUB - at_).normalized()
+	var deep := clampf(HUB.distance_to(at_) / 260.0, 0.0, 1.0)
+	# (its two ends and its middle, on the bent rib)
+	var foot := at_ - u + n * (BEND * 0.65)
+	var mid := at_ - n * (BEND * 0.35)
+	var tip := at_ + u + n * (BEND * 0.65)
+	# (the half that lies further off first)
+	var h := -1.0 if ct * sr > 0.0 else 1.0
+	for i in 2:
+		var e := v * (CF * h) + n * SF
 		# (its own upright: how far it stands across the light)
-		var up2: Vector2 = (n * CF - v * (SF * float(h))) / w
-		var upz: float = nz * CF - ct * sr * SF * float(h)
-		var lit := absf(upz) * lerpf(0.95, 0.55, deep) + absf(up2.dot(to)) * lerpf(0.25, 0.75, deep)
-		var tone := 2 if lit > 0.52 else 1
-		if lit > 0.93 and deep < 0.8:
-			tone = 3
-		elif lit < 0.24:
-			tone = 0
-		var col: Color = P[tone]
-		var pts := PackedVector2Array()
-		var ns := prof.size()
-		for s in prof:
-			var r: Vector2 = q.at + u * float(s[0]) + n * (0.34 * (float(s[0]) * float(s[0]) - 0.35))
-			pts.append(r)
-			pts.append(r + e * float(s[1]))
-		_strip(A, pts, ns, col)
-		# (the paler edge, on the side that looks up)
-		if l > 3.6 and e.y < 0.0 and tone > 0 and tone < 3:
-			for k in ns:
-				pts[k * 2] = pts[k * 2].lerp(pts[k * 2 + 1], 0.52)
-			_strip(A, pts, ns, P[tone + 1])
-		if large:
-			var vein: Color = P[maxi(0, tone - 1)]
-			for k in [2, 4, 6, 8, 10, 12]:
-				var s: Array = prof[k]
-				var r: Vector2 = q.at + u * (float(s[0]) - 0.16) + n * (0.34 * (float(s[0]) * float(s[0]) - 0.35))
-				_stroke(A, r, r + u * 0.20 + e * (float(s[1]) * 0.84), 1.0 if l < 22.0 else 1.3, vein)
-	var rib: Color = P[0] if large else P[1]
+		var up2 := (n * CF - v * (SF * h)) / w
+		var lit := absf(nz * CF - ct * sr * SF * h) * lerpf(0.95, 0.55, deep) + absf(up2.dot(to)) * lerpf(0.25, 0.75, deep)
+		var tone := 3 if lit > 0.93 and deep < 0.8 else (2 if lit > 0.52 else (0 if lit < 0.24 else 1))
+		if l > 9.0:
+			_half(A, q, u, n, e, P, tone)
+		else:
+			var e1 := at_ - u * 0.45 - n * (BEND * 0.15) + e * 0.80
+			var e2 := mid + e
+			var e3 := at_ + u * 0.50 - n * (BEND * 0.10) + e * 0.66
+			A.four(foot, e1, e2, mid, P[tone])
+			A.four(mid, e2, e3, tip, P[tone])
+			# (the paler edge, on the side that looks up)
+			if l > 3.6 and e.y < 0.0 and (tone == 1 or tone == 2):
+				var k := mid + e * 0.52
+				A.four(foot, e1, e2, k, P[tone + 1])
+				A.four(k, e2, e3, tip, P[tone + 1])
+		h = -h
 	if l > 3.4:
-		var b := n * (0.34 * 0.65)
-		var c := n * (-0.34 * 0.35)
-		_stroke(A, q.at - u + b, q.at + c, 0.9 if l < 14.0 else 1.6, rib)
-		_stroke(A, q.at + c, q.at + u * 0.92 + b, 0.9 if l < 20.0 else 1.2, rib)
-	_stroke(A, q.at - u * 1.36 + n * 0.32, q.at - u * 0.96 + n * 0.22, 0.9 if l < 14.0 else 1.6, P[0])
+		var rib: Color = P[0] if l > 9.0 else P[1]
+		A.line(foot, mid, 0.9 if l < 14.0 else 1.6, rib)
+		A.line(mid, at_ + u * 0.92 + n * (BEND * 0.50), 0.9 if l < 20.0 else 1.2, rib)
+	A.line(at_ - u * 1.36 + n * 0.32, foot, 0.9 if l < 14.0 else 1.6, P[0])
 
 
-func _strip(A: Array, pts: PackedVector2Array, ns: int, col: Color) -> void:
-	var at0 := (A[0] as PackedVector2Array).size()
-	A[0].append_array(pts)
-	var c := PackedColorArray()
-	c.resize(pts.size())
-	c.fill(col)
-	A[1].append_array(c)
-	for k in ns - 1:
-		var i := at0 + k * 2
-		A[2].append_array(PackedInt32Array([i, i + 1, i + 2, i + 1, i + 3, i + 2]))
+## Half of a large one, notched, with its veins.
+func _half(A: Flat, q: Leaf, u: Vector2, n: Vector2, e: Vector2, P: Array, tone: int) -> void:
+	var paler := e.y < 0.0 and (tone == 1 or tone == 2)
+	var r0 := Vector2.ZERO
+	var e0 := Vector2.ZERO
+	for k in LARGE.size():
+		var s := float(LARGE[k][0])
+		var r := q.at + u * s + n * (BEND * (s * s - 0.35))
+		var o := r + e * float(LARGE[k][1])
+		if k > 0:
+			A.four(r0, e0, o, r, P[tone])
+			if paler:
+				A.four(r0.lerp(e0, 0.52), e0, o, r.lerp(o, 0.52), P[tone + 1])
+		r0 = r
+		e0 = o
+	for k in [2, 4, 6, 8, 10, 12]:
+		var s := float(LARGE[k][0])
+		var r := q.at + u * (s - 0.16) + n * (BEND * (s * s - 0.35))
+		A.line(r, r + u * 0.20 + e * (float(LARGE[k][1]) * 0.84), 1.0 if q.l < 22.0 else 1.3, P[maxi(0, tone - 1)])
 
 
-func _stroke(A: Array, a: Vector2, b: Vector2, wide: float, col: Color) -> void:
-	var d := (b - a).orthogonal().normalized() * (wide * 0.5)
-	_four(A, a - d, a + d, b + d, b - d, col)
+# --- SPARKS AND GRIT -----------------------------------------------------------------------------------------------------------
 
-
-# --- SPARKS, GRIT, DUST --------------------------------------------------------------------------------------------------------
-
-const SPARKS := ["fff0a4", "ffc048", "f8862c", "d8481c", "8a2418"]
+const SPARKS := [Color("fff0a4"), Color("ffc048"), Color("f8862c"), Color("d8481c"), Color("8a2418")]
+const GRIT := [Color("71758f"), Color("9a9db4")]
 
 
 func _bits_on(dt: float) -> void:
 	# (out of the two pans and off the burning stone: one at a time)
-	var from := [[ZERO + Vector2(256, 146), 0.24, 9.0], [ZERO + Vector2(612, 138), 0.34, 5.0], [ZERO + Vector2(304, 32), 0.75, 5.0]]
+	var from := [[ZERO + Vector2(255, 152), 0.24, 8.0], [ZERO + Vector2(594, 148), 0.34, 4.0], [ZERO + Vector2(286, 26), 0.75, 5.0]]
 	for i in 3:
 		_spark_t[i] -= dt
 		if _spark_t[i] <= 0.0:
@@ -1098,48 +1133,21 @@ func _bits_on(dt: float) -> void:
 				u.y += 9.0 * dt
 			1:
 				u.y += 260.0 * dt
-			2:
-				u *= exp(-dt * 5.5)
-				u.y += 16.0 * dt
 		b[1] = u
 		b[0] += u * dt
 
 
-func _bit(A: Array, b: Array) -> void:
+func _bit(A: Flat, b: Array) -> void:
 	var p: Vector2 = (b[0] as Vector2).floor()
 	var k := float(b[3]) / float(b[2])
-	match int(b[4]):
-		0:
-			var s := float(b[6]) if k < 0.4 else 1.0
-			_four(A, p, p + Vector2(s, 0), p + Vector2(s, s), p + Vector2(0, s), Color(SPARKS[mini(4, int(k * 5.0))]))
-		1:
-			var s := float(b[6])
-			_four(A, p, p + Vector2(s, 0), p + Vector2(s, s), p + Vector2(0, s), Color("9a9db4") if s > 1.0 else Color("71758f"))
-		2:
-			# (DUST: a torn streak along its flight, never a ball: a long sliver, and as it ages two, then only scraps)
-			var d := (b[1] as Vector2).normalized()
-			if d == Vector2.ZERO:
-				d = Vector2.DOWN
-			var o := d.orthogonal()
-			var len_ := float(b[5]) * (0.35 + 1.3 * minf(1.0, k * 2.2))
-			var w := float(b[6]) * 2.6 * (1.0 - k * 0.55)
-			var at_: Vector2 = b[0]
-			var c := Color("a9abc0") if k < 0.35 else (Color("8488a4") if k < 0.7 else Color("62667f"))
-			if k < 0.45:
-				A[0].append_array(PackedVector2Array([at_ - d * len_, at_ + o * w * 0.5, at_ + d * len_ * 0.6, at_ - o * w * 0.5]))
-				_quad_of(A, c)
-			else:
-				var gap := (k - 0.45) * 0.9
-				A[0].append_array(PackedVector2Array([at_ - d * len_, at_ - d * len_ * (0.5 - gap) + o * w * 0.5, at_ - d * len_ * (0.12 + gap), at_ - d * len_ * 0.55 - o * w * 0.35]))
-				_quad_of(A, c)
-				A[0].append_array(PackedVector2Array([at_ + d * len_ * gap, at_ + d * len_ * 0.35 + o * w * 0.45, at_ + d * len_ * (0.72 - gap * 0.6), at_ + d * len_ * 0.30 - o * w * 0.45]))
-				_quad_of(A, c)
-
-
-func _quad_of(A: Array, c: Color) -> void:
-	var n := (A[0] as PackedVector2Array).size() - 4
-	A[1].append_array(PackedColorArray([c, c, c, c]))
-	A[2].append_array(PackedInt32Array([n, n + 1, n + 2, n, n + 2, n + 3]))
+	var s := float(b[6])
+	var c: Color
+	if int(b[4]) == 0:
+		s = s if k < 0.4 else 1.0
+		c = SPARKS[mini(4, int(k * 5.0))]
+	else:
+		c = GRIT[1] if s > 1.0 else GRIT[0]
+	A.four(p, p + Vector2(s, 0), p + Vector2(s, s), p + Vector2(0, s), c)
 
 
 # --- A GAME IS BEGUN -----------------------------------------------------------------------------------------------------------
@@ -1220,7 +1228,7 @@ func _grit(n: int, above: bool) -> void:
 	for i in n:
 		var a := _r.randf() * TAU
 		var d := Vector2(sin(a), -cos(a))
-		_bits.append([HUB + d * RING * _r.randf_range(0.7, 1.0), d * 40.0 + Vector2(_r.randf_range(-40, 40), _r.randf_range(-80, 0)), _r.randf_range(0.5, 0.9), 0.0, 1, 0.0, 1.0 if _r.randf() < 0.5 else 2.0])
+		_bits.append([RIM + d * RING * _r.randf_range(0.7, 1.0), d * 40.0 + Vector2(_r.randf_range(-40, 40), _r.randf_range(-80, 0)), _r.randf_range(0.5, 0.9), 0.0, 1, 0.0, 1.0 if _r.randf() < 0.5 else 2.0])
 	if above:
 		for i in 26:
 			_bits.append([ZERO + Vector2(_r.randf_range(-10, 600), _r.randf_range(-20, 30)), Vector2(_r.randf_range(-6, 6), _r.randf_range(0, 50)), _r.randf_range(0.5, 0.95), 0.0, 1, 0.0, 1.0 if i % 3 > 0 else 2.0])

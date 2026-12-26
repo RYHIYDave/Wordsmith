@@ -14,7 +14,7 @@ uniform vec2 mid2;
 uniform float core = 0.0;
 uniform float reach = 0.0;
 uniform float wide = 0.0;
-uniform float all = 0.0;
+uniform float fill = 0.0;
 uniform float open = -1.0;
 uniform float gone = 0.0;
 varying vec2 at;
@@ -40,9 +40,10 @@ void fragment() {
 	vec4 c = vec4(0.0);
 	// (each beam runs out to a point; the light in the wheel has no edge of its own, it goes over into them)
 	b -= max(0.0, 1.0 - (reach - r) / 110.0);
-	if (r < core * (1.0 + 0.5 * clamp(b, -1.0, 1.0))) { b = 1.0; }
-	b = max(b, all);
-	if (b > 0.0) { c = vec4(b > 0.50 ? vec3(0.996, 0.988, 0.890) : b > 0.20 ? vec3(0.980, 0.957, 0.690) : vec3(0.937, 0.867, 0.486), 1.0); }
+	// (at last their dark sides grow together, along the beams)
+	if (b <= 0.0 && b > -fill) { b = 0.01; }
+	if (r < core * (1.0 + 0.3 * clamp(b, -1.0, 1.0))) { b = 1.0; }
+	if (b > 0.0) { c = vec4(b > 0.62 ? vec3(0.996, 0.988, 0.890) : b > 0.28 ? vec3(0.980, 0.957, 0.690) : vec3(0.937, 0.867, 0.486), 1.0); }
 	if (open >= 0.0) {
 		vec2 e = p - floor(mid2 / dot_);
 		float q = length(e);
@@ -90,10 +91,10 @@ func grow(k: float, mid: Vector2, dot_: float) -> void:
 	_m.set_shader_parameter("size", _r.size)
 	_m.set_shader_parameter("dot_", dot_)
 	_m.set_shader_parameter("mid", mid)
-	_m.set_shader_parameter("core", lerpf(64.0, _reach(mid) * 0.5, k * k * k))
+	_m.set_shader_parameter("core", lerpf(78.0, _reach(mid) * 0.24, k * k))
 	_m.set_shader_parameter("reach", 110.0 + _reach(mid) * minf(1.05, 0.10 + 2.6 * k))
-	_m.set_shader_parameter("wide", 0.80 * k * (0.45 + 0.55 * k))
-	_m.set_shader_parameter("all", 0.01 if k >= 1.0 else 0.0)
+	_m.set_shader_parameter("wide", 0.68 * k * (0.45 + 0.55 * k))
+	_m.set_shader_parameter("fill", 1e6 if k >= 1.0 else 7.0 * pow(maxf(0.0, (k - 0.5) / 0.5), 2.0))
 
 
 func full(mid: Vector2, dot_: float) -> void:

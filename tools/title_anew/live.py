@@ -69,14 +69,14 @@ def cut(a, box): x, y, w, h = box; return a[y:y + h, x:x + w]
 # --- IN THE WHEEL: what lies behind him (its air laid on, its far part marked, alpha 254, for the shafts), he, the trunk with his hand, the ferns before him ---
 N = 9 * 20; R = shoot('pic1a', 'far', HB, r('air', N), 'only=far'); bx, by, bw, bh = HB; B = cut(O.backdrop(H, W, px, py), HB); F = []
 for q in R: m = q['rgba'][..., 3] > 0; pl = B.copy(); pl[m] = q['rgba'][..., :3][m]; O.haze(pl, m, q['z']); F.append(np.dstack([np.clip(pl + .5, 0, 255).astype(np.uint8), np.where(m & (q['z'] <= 10), 255, 254).astype(np.uint8)]) * cut(hole, HB)[..., None])
-film('far', F, bx, by, 20, m=5)
+film('far', F, bx, by, 20, m=5, pack=4)
 def him(q, line=True):
     """His dots: what of him lies far back is in the haze, and (alpha 254) in the shafts; one dot of shade round him on what lies behind."""
     s = solid(q); w = s[..., 3] > 0; c = s[..., :3].astype(np.float32); O.haze(c, w, q['z']); s[..., :3] = np.clip(c + .5, 0, 255); s[w & (q['z'] > 10), 3] = 254
     if line: n = np.roll(w, 1, 0) | np.roll(w, -1, 0) | np.roll(w, 1, 1) | np.roll(w, -1, 1); s[n & ~w] = (*rgb('10241e'), 96)
     return s
 N = 108; HE = shoot('pic1a', 'he', HB, [f'br={k / N:.6f} air={k / N:.6f}' for k in range(N)], 'only=he'); TR = shoot('pic1a', 'trunk', HB, [''], 'only=trunk')[0]; tr = solid(TR) * cut(hole, HB)[..., None]; film('trunk', [tr], bx, by, 1)
-behind = tr[..., 3] > 0; HEF = calm([him(q) * (cut(hole, HB) & ~behind)[..., None] for q in HE], 4); film('he', HEF, bx, by, 24)
+behind = tr[..., 3] > 0; HEF = calm([him(q) * (cut(hole, HB) & ~behind)[..., None] for q in HE], 4); film('he', HEF, bx, by, 24, pack=4)
 EB = (PX + SHIFT + 426, PY + 38, 66, 42); LOOK = dict(mid='gx=-.030 gy=-.012', him='gx=-.060 gy=-.026', half='lid=.5', shut='lid=1.02'); E = []
 for n, w in LOOK.items():
     e = calm([him(q, False) for q in shoot('pic1a', 'eyes.' + n, EB, [f'br={k / N:.6f} air={k / N:.6f} {w}' for k in range(N)], 'only=he')], 4); b_ = HEF[:, EB[1] - by:EB[1] - by + EB[3], EB[0] - bx:EB[0] - bx + EB[2]]; e[(e == b_).all(-1) | (b_[..., 3] < 250)] = 0; E.append(e)
@@ -85,9 +85,9 @@ def grip(t):
     """One finger after the other let go of the rim, and take hold of it anew a little further: up, over, down hard; a moment's more weight on it, that ebbs."""
     out = []
     for i in range(4):
-        u = t - .26 * i; s = lambda a: a * a * (3 - 2 * a) if 0 < a < 1 else float(a >= 1); g = s(u / .24) * (1 - s((u - .30) / .13)); p_ = s((u - .36) / .08) * (1 - s((u - .52) / .55)); out.append(f'g{i}={g:.4f} p{i}={p_:.4f}')
+        u = t - .26 * i; s = lambda a: a * a * (3 - 2 * a) if 0 < a < 1 else float(a >= 1); g = s(u / .24) * (1 - s((u - .30) / .13)); p_ = s((u - .36) / .08) * (1 - s((u - .52) / .55)); out.append(f'g{i}={1.7 * g:.4f} p{i}={1.4 * p_:.4f}')
     return ' '.join(out)
-GB = (PX + SHIFT + 505, PY + 66, 52, 62); G = shoot('pic1a', 'hand', GB, [grip(k / 24) for k in range(44)], 'only=trunk'); whole = np.zeros((H, W, 4), np.uint8); whole[by:by + bh, bx:bx + bw] = tr; g0 = cut(whole, GB); G = np.array([solid(q) * cut(hole, GB)[..., None] for q in G]); same = (G == g0[None]).all(-1); wipe = (G[..., 3] == 0) & (g0[None][..., 3] > 0); print('   (of the trunk laid bare by a finger:', int(wipe.sum()), 'dots)'); G[same] = 0; film('hand', G, GB[0], GB[1], 24, round_=False, m=2)
+GB = (PX + SHIFT + 482, PY + 58, 75, 72); G = shoot('pic1a', 'hand', GB, [grip(k / 24) for k in range(44)], 'only=trunk'); G = np.array([solid(q) * cut(hole, GB)[..., None] for q in G]); film('hand', G, GB[0], GB[1], 24, round_=False, m=2, box=[GB[0], GB[1], GB[0] + GB[2], GB[1] + GB[3]])  # (all that is in its box: while it moves the trunk's own is not drawn there)
 NB = (bx, PY + 118, bw, by + bh - PY - 118); film('near', [solid(q) * cut(hole, NB)[..., None] for q in shoot('pic1a', 'near', NB, r('air', 180), 'only=near')], NB[0], NB[1], 20, m=3)
 # --- THE WARRIOR, in four pieces: legs, strips, all above the belt, the ends of his scarf. The wheel's light on his edge; a friend's cyan line round each (half see-through: drawn under all of them; darker and stronger than the still's own, whose ground is darker right beside him) ---
 RIM = np.array((25, 136, 148, 186), np.uint8); MB = (PX + SHIFT + 318, PY + 96, 158, 146); mz = cut(pz, MB); mh = cut(hole, MB); mx_, my_ = cut(px, MB), cut(py, MB)
