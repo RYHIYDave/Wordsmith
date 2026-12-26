@@ -67,6 +67,31 @@ func _ready() -> void:
 		stone = Vector2(float(map.stone["cx"]), float(map.stone["cy"]))
 	if map.landing != null:
 		landing = Vector2(float(map.landing["x"]), float(map.landing["y"]))
+	if stone != Vector2.INF and Feast.on(main):
+		_opens()
+
+
+## (floor 10's map keeps two rows of its flags shut, four and two, on both sides of where the jetty comes in, though they are whole and nothing stands on them: HE EATS THE FLOOR is
+## walked all over. What the fight takes from it, it asks for itself: eye_feast_boss.gd `_tiles`)
+func _opens() -> void:
+	var half := {}
+	for ty in range(floori(stone.y) - 13, floori(stone.y) + 14):
+		for tx in range(floori(stone.x) - 13, floori(stone.x) + 14):
+			var i: int = ty * int(map.w) + tx
+			var p := F.world_to_stone(stone, tx + 0.5, ty + 0.5)
+			if tx < 0 or ty < 0 or tx >= map.w or ty >= map.h or p.x < 0.0 or p.x > 17.0 or p.y < 0.0 or p.y > 11.4 or map.tiles[i] != map.FLOOR or map.walk[i] == 1:
+				continue
+			map.walk[i] = 1
+			if p.y > 11.0:
+				half[i] = true
+	if half.is_empty():
+		return
+	# (one of them lies half over its front edge: only the half that is stone)
+	var old = map.fence
+	map.fence = func(x: float, y: float, r: float) -> bool:
+		if half.has(floori(y) * int(map.w) + floori(x)) and F.world_to_stone(stone, x, y).y > 10.8:
+			return false
+		return old == null or old.call(x, y, r)
 
 
 ## (BOSS INTROS) Whether his entrance is to be played: for HE EATS THE FLOOR (act1/eye_feast.gd) the one with his new body.

@@ -3,8 +3,8 @@
 **The cards** (`CARD.txt`, the whole output, unedited): how each of his two arms comes down along the stone, out of the film the owner is shown (`force_1.json` the one behind it, `force_2.json`
 the one before it). Class `BOSS`, by the same rules as the arm that slams (`../arm_slam`).
 
-NOT CHECKED BY A SECOND PAIR OF EYES: this chat works alone at the owner's word, so whoever drew it also ran the card. The second look of the standard's section 7 is owed, by the main chat,
-before it goes live.
+Second look: the main chat, 25 December 2026, 23:30 Eastern: passes. (Whoever drew it had run the card alone; the main chat then looked, on the owner's films, half a second by half a second at the phone's size: wound up where one sees it,
+it lands in one picture, stays where it landed, leaves an opening one understands; the marks are there before the blow.)
 
 ## 2.1 to 2.5, the plan
 
