@@ -10,6 +10,7 @@ const MOVE := {
 	"text": "Swipe and hold: 8 punches per second for up to 3 seconds, each hitting every enemy up to 1.6 tiles ahead for 10% of your TAP's damage. Let go, or time runs out: an uppercut for 150% that throws the enemy into the air. You push forward as you punch.",
 	"kind": "channel", "longest": 3.0, "mark": "line", "reach": 1.6, "turn": 5.0, "still": 0.5, "braced": true, "mana": 10.0, "cast": "melee",
 	"sound_in": ["swing", -8.0],
+	"leaves": ["ahead", 1.5],
 }
 const N := {"tick": 0.125, "dmg": 0.1, "cos": 0.5, "push": 1.0, "last": 1.5, "last_at": 0.1, "nudge": 0.12, "full": 3.0, "full_throw": 3.0,
 	"kick_tick": 0.2, "kick_dmg": 0.16, "kick_cos": 0.1, "kick_nudge": 0.35, "axe_r": 1.5}
@@ -42,6 +43,8 @@ func began() -> void:
 func turned() -> void:
 	if kicks():
 		D["name"] = "HUNDRED KICKS"
+		# (its last kick is a blow on the floor)
+		D["leaves"] = []
 
 
 func tick_of() -> float:

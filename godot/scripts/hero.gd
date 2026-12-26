@@ -987,7 +987,8 @@ func uniques_changed() -> void:
 		if kit != null:
 			kit.cd[2] = 0.0
 	# (UNIQUE ITEMS: Sprung Heels, the Brawler's jump twice: game.ts refresh, maxCharges)
-	if kit != null and str(Words.skill(loadout.id(2)).get("kind", "")) == "vjump":
+	# (THE ROLL IS FREE: the Jump is a roll of his, and the slot his big move's: free_roll.gd)
+	if kit != null and str(Words.skill(loadout.id(2)).get("kind", "")) == "vjump" and not Roll.FREE:
 		kit.max_charges[2] = int(uniques.ut["heels"]["jumps"]) if uniques != null and uniques.wears("sprungheels") else 1
 		kit.charges[2] = mini(kit.charges[2], kit.max_charges[2])
 

@@ -1,5 +1,6 @@
 ## THE CARDS OF THE FREE ROLL (free_roll.gd; roll.gd FREE): the words are his, of 26 Dec 2026 (“Yes, build it (Recommended)” to the page with them); not one of them changes
-## without his word. What each does: free_roll.gd, and the heroes' own scripts. Those under MINE are not his yet: what his table says only in passing.
+## without his word. What each does: free_roll.gd, and the heroes' own scripts. Those under MINE, ITEMS and BEHIND are not his yet: what his table says only in passing, the items
+## that spoke of the old swipe move, and the words that did.
 extends RefCounted
 
 ## (roll.gd FREE is this)
@@ -57,6 +58,36 @@ const MINE := {
 		"phantomstep": "Your roll becomes a Shadow Step and leaves a decoy where you stood for 2 seconds. Enemies within 5 tiles attack the decoy instead of you.",
 	},
 }
+## THE ITEMS THAT SPOKE OF THE OLD SWIPE (inventory.gd does_of; each number the piece's own: unique_texts.gd). The rule: an item is never dead for lack of a talent; where it
+## speaks of a bigger roll it gives that roll itself. They wait for his yes.
+const ITEMS := {
+	"brokenshackles": ["Whatever your roll turns into has no cooldown. But nothing protects you while you do it."],
+	"lastround": ["Jump straight after the last hit of a combo, and that Jump has no cooldown."],
+	"hollowcrown": ["Your roll leaves a Snare where it began. 3 second cooldown."],
+	"ghostwriter": ["Your swipe and hold also carries every word on your TAP attack."],
+	"shortway": ["Your roll becomes a Warp, up to 6 tiles. Warp again within {shortWay.secs|s} seconds and you're back where you started. 5 second cooldown."],
+	"clovenboots": ["In Demon Form, your roll is a Shadow Step with no cooldown."],
+	"towline": ["Your roll becomes a Rocket Jump, and your Golem jumps with you: it lands with a ground pound. 5 second cooldown."],
+	"companyscrip": ["Whistle and Rocket Jump have no cooldown."],
+	"sprungheels": ["Your roll becomes a Jump, and you can jump again in the air. 4 second cooldown."],
+	"hairtrigger": ["Your roll leaves a Trap where it began. 3 second cooldown.", "Your arrows set off traps they pass over at once, for {trigger.mult|x%} more damage."],
+	"widowfall": ["Leaping Chop lands with a Cleave all around you, and every enemy hit Bleeds.", "With Headlong, each kill brings your next leap 1 second closer."],
+}
+## (her Golem sent or planted, not whistled for: heroes/tinkerer_roller.gd, tinkerer_turrets.gd)
+const GOLEM_SENT := "Sending your Golem and Rocket Jump have no cooldown."
+const GOLEM_PLANTED := "Planting your Golem and Rocket Jump have no cooldown."
+## THE WORDS BEHIND THAT SPOKE OF HIS DODGE: Surging, and its melds. What each phrase becomes, the first that fits first; the rest of each sentence as it is.
+const BEHIND := [
+	["On dodge, ", "On swipe and hold, "],
+	["Where your dodge lands", "Where your swipe and hold ends"],
+	["Your dodge leaves a ward circle where you land: you take less damage inside, and your landing throws", "Your swipe and hold leaves a ward circle where it ends: you take less damage inside, and it throws"],
+	["The Surge comes again where you land.", "The Surge comes again where your swipe and hold ends."],
+	["Your dodge goes 100% farther and releases a Surge at both ends.", "Your swipe and hold releases a Surge at both ends."],
+	["the way you dodged", "the way you aimed"],
+	["you dodged from", "your swipe and hold began"],
+	["each dodge releases", "each swipe and hold releases"],
+	["our dodge", "our swipe and hold"],
+]
 const NAMES := {
 	"ranger": {"lightstep": "Trap Roll"},
 	"mage": {"flamewarp": "Flame Warp", "stormwarp": "Storm Warp", "frostwarp": "Frost Warp", "wardingwarp": "Warding Warp"},
@@ -85,6 +116,42 @@ static func text(cls: String, id: String) -> String:
 
 static func name(cls: String, id: String) -> String:
 	return str(NAMES.get(cls, {}).get(id, "")) if on() else ""
+
+
+## What a unique does, its card's lines as they are written with the free roll ({source|format}: unique_texts.gd fill); [] for as it is.
+static func item(id: String) -> Array:
+	if not on():
+		return []
+	if id == "companyscrip" and load("res://scripts/heroes/tinkerer_turrets.gd").TINK_TURRETS:
+		return [GOLEM_SENT if load("res://scripts/heroes/tinkerer_roller.gd").now() else GOLEM_PLANTED]
+	return ITEMS.get(id, [])
+
+
+## A piece's price, where its own line says it already.
+static func price_told(id: String) -> bool:
+	return on() and id == "brokenshackles"
+
+
+## What a word behind says.
+static func behind(s: String) -> String:
+	for q in BEHIND:
+		s = s.replace(q[0], q[1])
+	return s
+
+
+## The table of the words (words.gd data()["words"]) as they read with the free roll, or as they were.
+static func lay_words(words: Dictionary) -> void:
+	for id in words:
+		var w: Dictionary = words[id]
+		if not w.has("behindText"):
+			continue
+		if w.has("dodge_said"):
+			if w["behindText"] == behind(w["dodge_said"]):
+				w["behindText"] = w["dodge_said"]
+			w.erase("dodge_said")
+		if on() and behind(str(w["behindText"])) != str(w["behindText"]):
+			w["dodge_said"] = str(w["behindText"])
+			w["behindText"] = behind(w["dodge_said"])
 
 
 ## Laid over a tree as it is made (talents.gd ready_up, brawler, demon and the six: their own make).

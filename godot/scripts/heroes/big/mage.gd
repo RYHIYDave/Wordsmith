@@ -23,6 +23,7 @@ const MOVE := {
 	"group": "aimed-mage", "stride": 4.6 * 0.7 * 23.0 / 60.0,
 	"pics": {"big_walk": {"list": 0}, "big_in": {"list": 1}, "big_on": {"list": 2}, "big_end": {"list": 3}},
 	"sound_in": ["beam", -2.0],
+	"leaves": ["spot", 1.0],
 }
 ## (her painted moves: painted_moves.gd, mage/BAKED.md)
 const PAINTED := {"group": "", "pics": {}, "stride": 4.6 * 0.7 * 0.8}
@@ -124,6 +125,11 @@ func _split(a: Vector2, b: Vector2, w: Vector2) -> Array:
 	for s in [-0.42, 0.0, 0.42]:
 		out.append([first, end_of(first, w.rotated(s), maxf(0.5, reach() - bd))])
 	return out
+
+
+## (where the Beam ended: the first of its lines)
+func ends_at() -> Vector2:
+	return lines(h.world, h.face)[0][1]
 
 
 ## Its lines this moment: one, or Twin's two in a narrow V; [from, to] on the floor.

@@ -116,7 +116,7 @@ func _tap(_blow: int, from: Vector2, way: Vector2, _to: Vector2, frac: float, n:
 	for m in foes():
 		if m.world.distance_to(from) <= reach * float(h.loadout.r(0)["size"]) + m.r + 0.2:
 			before[m] = [m.life, about_to_strike(m)]
-	if h.has("glshow") and (owed > 0.0 or since_roll <= float(N["after"]) or before.values().any(func(b): return b[1]) or before.size() >= 2):
+	if h.has("glshow") and (owed > 0.0 or after_roll() or before.values().any(func(b): return b[1]) or before.size() >= 2):
 		k *= 1.25
 	if a == "two" and h.has("glboth") and _blow == 2:
 		h._tell({"t": "swing", "x": from.x, "y": from.y, "dx": way.x, "dy": way.y, "reach": reach, "el": h.loadout.r(0)["element"], "words": h.loadout.wfronts(0), "n": n, "echo": not first})
@@ -131,7 +131,7 @@ func _tap(_blow: int, from: Vector2, way: Vector2, _to: Vector2, frac: float, n:
 			style = style or before[m][1] or not is_instance_valid(m) or m.dead
 	if hits == 0:
 		return
-	style = style or hits >= 2 or since_roll <= float(N["after"])
+	style = style or hits >= 2 or after_roll()
 	if a == "two" and h.has("glapplause"):
 		win(1.0)
 	if owed > 0.0:
@@ -143,6 +143,11 @@ func _tap(_blow: int, from: Vector2, way: Vector2, _to: Vector2, frac: float, n:
 		_styled()
 	else:
 		win(float(N["hit"]))
+
+
+## A blow right after a roll is stylish; THE ROLL IS FREE: only after one that a hit went past him in (free_roll.gd saves).
+func after_roll() -> bool:
+	return since_roll <= float(N["after"]) and (_past or not Aimed.FreeWords.on())
 
 
 func style_n() -> float:
@@ -587,7 +592,10 @@ func rolled_through(_src) -> void:
 		win(9.0)
 
 
+## (whether a hit went past him in the last roll he made)
+var _past := false
 func roll_ends(mv: Dictionary) -> void:
+	_past = not (mv.get("past", {}) as Dictionary).is_empty()
 	if mv["kind"] == "glside" and not Aimed.FreeWords.on():
 		owed = style_n() * 3.0
 

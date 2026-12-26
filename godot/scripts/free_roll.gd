@@ -25,7 +25,7 @@ const BIG := {
 	"clpush": {"wait": 4.0, "far": 4.0, "secs": 0.3, "up": 0.2, "safe": 0.3},
 }
 ## (what comes on top of any roll, with a wait of its own)
-const ALSO := {"trap": 3.0, "rolltumble": 4.0}
+const ALSO := {"trap": 3.0, "rolltumble": 4.0, "snare": 3.0}
 ## (the Brawler's Jump in his hop's own pictures: from which, which stands on the floor again)
 const HOP := [9.0, 25.0, 33.0]
 ## (the Running Thrust's pictures. With the greatsword the Skewer's own, blade first: painted big_go on his way, and of big_end these, one a thirtieth of a second. With the axe and
@@ -41,6 +41,8 @@ const RUN_UP := [0.2, 1.0]
 var waits := {}
 ## (for the checks: how many hits he has rolled through)
 var through := 0
+## (UNIQUE ITEMS, Shortcut: where her Warp began, for how long yet, and in which place)
+var back := {}
 
 
 # --- the waits ---
@@ -51,7 +53,55 @@ func most(id: String) -> int:
 
 
 func ready_(id: String) -> bool:
-	return not waits.has(id) or int(waits[id][2]) < most(id)
+	return not waits.has(id) or int(waits[id][2]) < most(id) or no_wait(id)
+
+
+# --- THE ITEMS THAT SPOKE OF THE OLD SWIPE (free_roll_words.gd ITEMS): one that speaks of a bigger roll gives it (turns_to), and what is new in each is here and where that roll is ---
+
+func wears(id: String) -> bool:
+	return h.uniques != null and h.uniques.wears(id)
+
+
+## Whether he may make it now with no wait before it and none after: BROKEN SHACKLES, whatever his roll turns into (and nothing protects him in it: uniques.gd hit_in_move); THE
+## CLOVEN BOOTS, the demon's Shadow Step; THE COMPANY SCRIP, her Rocket Jump, while she can pay; THE LAST ROUND, a Jump straight after the last hit of a combo.
+func no_wait(id: String) -> bool:
+	if not BIG.has(id):
+		return false
+	if wears("brokenshackles"):
+		return true
+	match id:
+		"shadow":
+			return demon_form() and wears("clovenboots")
+		"rocket":
+			return wears("companyscrip") and h.kit.scrip_cost() >= 0
+		"jump":
+			return wears("lastround") and combo_over()
+	return false
+
+
+func demon_form() -> bool:
+	return h.kit != null and h.kit.get("form") == "demon"
+
+
+## (the last hit of a row is being thrown, or has just been, and nothing after it: brawler.gd r5_done)
+func combo_over() -> bool:
+	return h.kit != null and h.kit.r5_done and h.kit.queue.is_empty() and h.kit._waiting.is_empty()
+
+
+## (a move his roll has turned into, not the roll itself)
+func bigger() -> bool:
+	return busy() and BIG.has(mv["kind"])
+
+
+## SHORTCUT: a Warp made not so long ago takes her back to where it began.
+func goes_back() -> bool:
+	return not back.is_empty() and back["map"] == h.map and wears("shortway")
+
+
+## (how long The Hollow Crown's Snare holds: Binding's own behind, words.gd resolve)
+func _holds_for() -> float:
+	var B: Dictionary = Words.data()["city"]["bind"]
+	return minf(float(B["snareMost"]), float(B["snareSecs"]) + 0.004 * Words.eff_attr(float(h.stats.get(Words.word_attr("binding"), 0.0))))
 
 
 func wait(id: String) -> void:
@@ -84,15 +134,15 @@ func turns_to() -> String:
 		"warrior":
 			return "rollthrust" if h.has("rollthrust") else ""
 		"mage":
-			return "warp" if h.has("flamewarp") or h.has("stormwarp") or h.has("frostwarp") else ""
+			return "warp" if h.has("flamewarp") or h.has("stormwarp") or h.has("frostwarp") or wears("shortway") else ""
 		"tinkerer":
-			return "rocket" if h.has("rollbomb") else ""
+			return "rocket" if h.has("rollbomb") or wears("towline") else ""
 		"demon":
 			return "shadow" if h.has("dmpursuit") else ""
 		"warlock":
-			return "shadow" if h.has("rollshadow") or h.has("phantomstep") else ""
+			return "shadow" if h.has("rollshadow") or h.has("phantomstep") or (demon_form() and wears("clovenboots")) else ""
 		"brawler":
-			return "jump" if h.has("vlightfeet") else ""
+			return "jump" if h.has("vlightfeet") or wears("sprungheels") or (wears("lastround") and combo_over()) else ""
 	return ""
 
 
@@ -149,6 +199,7 @@ func stop() -> void:
 			h.kit.move = {}
 	super()
 	waits = {}
+	back = {}
 
 
 ## (roll.gd _thrust: the blow it strikes)
@@ -166,14 +217,31 @@ func plain_far() -> float:
 
 
 func step(dt: float, way: Vector2, hooked: bool) -> bool:
+	# (another hero since it began: his roll is not this one's)
+	if busy() and mv["kit"] != h.kit:
+		h.fling_lift = 0.0
+		mv = {}
 	var pace: float = h.cd_pace()
 	for id in waits.keys():
 		sooner(id, dt * pace)
 	_age(dt)
+	if not back.is_empty():
+		back["t"] = float(back["t"]) - dt
+		if float(back["t"]) < 0.0:
+			back = {}
 	if h.auto_roll != Vector2.INF:
 		# (the way swiped, from where he was as he swiped)
 		want = {"way": h.auto_roll - h.world, "t": WANT}
 		h.auto_roll = Vector2.INF
+	# (SPRINGHEEL: he can jump again in the air, once: from where he is, at once, and with no wait of its own)
+	if busy() and mv["kind"] == "jump" and not mv["landed"] and not mv.has("again") and not want.is_empty() and wears("sprungheels") and h.alive and not hooked:
+		var f: float = h.kit.mv["f"]
+		var w2: Vector2 = want["way"]
+		want = {}
+		h.uniques._say({"id": "sprungheels", "what": "again"})
+		# (as high as he is, and up again)
+		_begin(h.world + w2, way, maxf(HOP[0], minf(f, HOP[0] + HOP[1] - f)))
+		return true
 	var over := 0.0
 	if busy():
 		over = _go(dt)
@@ -202,16 +270,29 @@ func _can() -> bool:
 	return not h.kit.roll_busy() if h.kit != null else h._act != "lunge"
 
 
-func _begin(at: Vector2, way: Vector2) -> void:
-	var kind := turned()
+## (`air`: a Jump begun in the air, and from which of its pictures)
+func _begin(at: Vector2, way: Vector2, air := -1.0) -> void:
+	var kind := turned() if air < 0.0 else "jump"
 	var dir: Vector2 = at - h.world
 	if dir.length() < 0.05:
 		dir = way if way != Vector2.ZERO else h.face
 	dir = dir.normalized()
 	var from: Vector2 = h.world
+	# (SHORTCUT: back to where she was, whichever way she swipes)
+	var home := false
+	var there := from
+	if h.cls == "mage" and goes_back():
+		there = h.kit._reach_point(back["at"], 99.0)
+		back = {}
+		if there.distance_to(from) >= 0.5:
+			home = true
+			kind = "warp"
+			dir = (there - from).normalized()
 	var B: Dictionary = BIG.get(kind, {})
 	var to := from
-	if not B.is_empty():
+	if home:
+		to = there
+	elif not B.is_empty():
 		to = _lands(from, dir, float(B["far"])) if B.get("free", false) else _end_of(from, dir, float(B["far"]))
 		# (no room for it: then it is the plain roll, and nothing is spent)
 		if to.distance_to(from) < 0.5:
@@ -219,6 +300,8 @@ func _begin(at: Vector2, way: Vector2) -> void:
 			B = {}
 	if B.is_empty():
 		to = _far_as(from, dir, plain_far())
+	# (asked before what he is at is broken off)
+	var free: bool = home or air >= 0.0 or no_wait(kind)
 	_break_off()
 	h._turn(dir)
 	rolls += 1
@@ -227,8 +310,19 @@ func _begin(at: Vector2, way: Vector2) -> void:
 	var secs: float = float(B.get("secs", PLAIN["secs"]))
 	var safe: float = float(B.get("safe", PLAIN["safe"]))
 	mv = {"kind": kind, "from": from, "to": to, "t": 0.0, "dur": secs, "up": float(B.get("up", PLAIN["up"])), "safe": safe if safe >= 0.0 else secs + float(B.get("more", 0.0)),
-		"dir": dir, "hit": [], "struck": false, "past": {}, "landed": false}
-	wait(kind)
+		"dir": dir, "hit": [], "struck": false, "past": {}, "landed": false, "kit": h.kit}
+	if air >= 0.0:
+		mv["again"] = true
+		mv["f0"] = air
+	if not free:
+		wait(kind)
+	elif not home and air < 0.0:
+		_for_nothing(kind)
+	if kind == "warp" and not home and wears("shortway"):
+		back = {"at": from, "t": float(h.uniques.ut["shortWay"]["secs"]), "map": h.map}
+	elif home:
+		h._tell({"t": "unique", "id": "shortway", "what": "back", "x": from.x, "y": from.y, "x1": to.x, "y1": to.y})
+		h.uniques._say({"id": "shortway", "what": "back"})
 	_ghost_in = 0.0
 	h._tell({"t": "roll", "x": from.x, "y": from.y, "dx": dir.x, "dy": dir.y, "kind": kind})
 	_leaves(kind, from, to, dir)
@@ -238,6 +332,18 @@ func _begin(at: Vector2, way: Vector2) -> void:
 	_safe()
 	if not B.get("free", false):
 		_dust(from)
+
+
+## What a move that waits for nothing costs, or says: the Company Scrip's gold; the Last Round's word.
+func _for_nothing(kind: String) -> void:
+	if wears("brokenshackles"):
+		return
+	match kind:
+		"rocket":
+			h.kit.scrip_pays()
+		"jump":
+			h.uniques._say({"id": "lastround", "what": "free"})
+			h._tell({"t": "text", "x": h.world.x, "y": h.world.y, "text": "FREE JUMP", "color": "#9ff6ff"})
 
 
 ## Along the floor as _end_of, to the tenth of a tile.
@@ -353,8 +459,12 @@ func came_out(_done: Dictionary) -> void:
 ## As it begins: what is heard, what is left where he was, and what he goes in.
 func _leaves(kind: String, from: Vector2, to: Vector2, dir: Vector2) -> void:
 	var K = h.kit
-	# TRAP ROLL, MINEFIELD: on any roll of his
-	if h.cls == "ranger" and h.has("lightstep") and ready_("trap"):
+	# THE HOLLOW CROWN: a Snare, on any roll
+	if wears("hollowcrown") and h.wakes != null and is_instance_valid(h.wakes) and ready_("snare"):
+		wait("snare")
+		h.wakes.add_snare(-1, from, _holds_for())
+	# TRAP ROLL, MINEFIELD: on any roll of his (THE HAIR TRIGGER lays the one trap too)
+	if h.cls == "ranger" and (h.has("lightstep") or wears("hairtrigger")) and ready_("trap"):
 		wait("trap")
 		var k: float = 1.2 * float(h.loadout.r(2)["count_dmg"]) * BigTalents.Aimed.of_tap(h)
 		K._lay_trap(2, from, k)
@@ -377,7 +487,8 @@ func _leaves(kind: String, from: Vector2, to: Vector2, dir: Vector2) -> void:
 			h.sfx.play("dodge", -4.0)
 			# (as his own _start would: what his look reads of a move of his)
 			K._plays += 1
-			K.mv = {"id": "dodge", "f": HOP[0], "globe": -1, "hit": [], "n": K._plays, "x0": from.x, "y0": from.y, "fx": dir.x, "fy": dir.y, "ax": dir.x, "ay": dir.y, "wx": 0.0, "wy": 0.0,
+			K.r5_done = false
+			K.mv = {"id": "dodge", "f": mv.get("f0", HOP[0]), "globe": -1, "hit": [], "n": K._plays, "x0": from.x, "y0": from.y, "fx": dir.x, "fy": dir.y, "ax": dir.x, "ay": dir.y, "wx": 0.0, "wy": 0.0,
 				"carried": Vector2.ZERO, "props": false, "tid": null}
 		# (the new six: a name of its own for each, that waits for a sound of its own; till then the nearest of his own there is: six_kit.gd snd)
 		"asthrough":
@@ -436,6 +547,9 @@ func _goes_up() -> void:
 	var from: Vector2 = mv["from"]
 	K._say({"t": "blastJump", "x0": from.x, "y0": from.y, "x1": mv["to"].x, "y1": mv["to"].y, "r": float(B["r"]), "dragon": _dragons()})
 	K._shake(3.0)
+	# (THE TOW LINE: her Golem jumps with her)
+	if wears("towline"):
+		K._tow_ride(from, mv["to"])
 	if _dragons():
 		h.big.look.goes_off({"p": from, "up": 4.0, "id": 0, "lock": null}, from, false)
 		h.big._hers("rocket_in", 0.0)
@@ -498,7 +612,7 @@ func _on_the_way(was: Vector2) -> void:
 			if mv["kind"] == "shadow":
 				_tears(was, h.world)
 		"jump":
-			h.kit.mv["f"] = lerpf(HOP[0], HOP[1], k)
+			h.kit.mv["f"] = lerpf(mv.get("f0", HOP[0]), HOP[1], k)
 		"":
 			if h.has("rollshoulder") and h.cls == "brawler":
 				_bowls()
@@ -532,6 +646,8 @@ func _comes_down(kind: String) -> void:
 			K._anim_t = 0.0
 			K._say({"t": "blastLand", "x": h.world.x, "y": h.world.y})
 			K.land_t = 0.0
+			if wears("towline"):
+				K.tow_pounds()
 		"shadow":
 			K.move = {}
 			K._anim_t = 0.0

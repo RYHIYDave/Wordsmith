@@ -773,6 +773,14 @@ func _rules_gladiator() -> void:
 	var side = _foe(Vector2(0.2, 2.7))
 	await _tap(a.world)
 	_line(_near(_share(a, 0), 1.0) and _hit(side) == 0.0 and _near(K.favour, 1.0), "TAP: %.0f%%, nothing at his side; favour %d" % [_share(a, 0) * 100, K.favour])
+	# (THE ROLL IS FREE: only a roll that a hit went past him in)
+	if h.roll.FREE:
+		K.since_roll = 0.0
+		K._past = false
+		await _tap(a.world)
+		_line(_near(K.favour, 2.0), "right after a roll that nothing was dodged in: favour %d, a plain hit's" % K.favour)
+		K.favour = 1.0
+		K._past = true
 	K.since_roll = 0.0
 	await _tap(a.world)
 	_line(_near(K.favour, 4.0) or _near(K.favour, 2.0) and K.since_roll > 1.0, "right after a roll: favour %d" % K.favour)

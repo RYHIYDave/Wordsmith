@@ -31,6 +31,7 @@ extends Node
 
 const Words := preload("res://scripts/words.gd")
 const Talents := preload("res://scripts/talents.gd")
+const FreeWords := preload("res://scripts/free_roll_words.gd")
 const WHOLE := ["coat.hits"]
 
 var main
@@ -187,7 +188,8 @@ func bend(i: int, front: Array, behind: Array) -> Dictionary:
 		add.call(b, "twin")
 	if i == 1 and wears("undertow"):
 		add.call(f, "pulling")
-	if i == 2 and wears("hollowcrown"):
+	# (THE ROLL IS FREE: the snare is the roll's: free_roll.gd)
+	if i == 2 and wears("hollowcrown") and not FreeWords.on():
 		add.call(b, "binding")
 	if wears("longecho"):
 		add.call(f, "lasting")
@@ -260,7 +262,8 @@ func after_resolve(i: int, r: Dictionary) -> void:
 		r["poison"] = 0.0
 	if wears("lastword"):
 		r["cooldown"] = float(r["cooldown"]) * (1.0 + worn_roll("lastword", "cool") / 100.0)
-	if i == 2 and (wears("brokenshackles") or (wears("clovenboots") and hero.kit != null and hero.kit.get("form") == "demon")):
+	# (THE ROLL IS FREE: what they do is the roll's, free_roll.gd no_wait, not the big move's)
+	if i == 2 and not FreeWords.on() and (wears("brokenshackles") or (wears("clovenboots") and hero.kit != null and hero.kit.get("form") == "demon")):
 		r["cooldown"] = 0.0
 
 
@@ -341,9 +344,9 @@ func feet_pace() -> float:
 	return 1.0
 
 
-## (game.ts hitInMove) BROKEN SHACKLES: he can be hit during his swipe move (its price).
+## (game.ts hitInMove) BROKEN SHACKLES: he can be hit during his swipe move (its price); THE ROLL IS FREE: in what his roll turns into, and in that alone.
 func hit_in_move() -> bool:
-	return wears("brokenshackles")
+	return wears("brokenshackles") and (not FreeWords.on() or (hero.roll != null and hero.roll.bigger()))
 
 
 ## (game.ts rooted) THE STANDING STONE: is he standing still, as it counts it?

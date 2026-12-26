@@ -14,7 +14,7 @@ const MOVE := {
 	"go": [0.15, 0.25, 0.25, 0.25], "still": 0.3, "safe": true, "mana": 14.0, "cast": "leap",
 	"group": "aimed-warrior",
 	"pics": {"big_in": {"list": 0}, "big_1": {"list": 1}, "big_go": {"list": 2}, "big_end": {"list": 3}},
-	"sound_in": ["swing", -12.0], "sound_go": ["lunge", -4.0],
+	"sound_in": ["swing", -12.0], "sound_go": ["lunge", -4.0], "leaves": ["him", [1.0, 1.5, 2.5, 4.0]],
 }
 ## (his painted moves: painted_moves.gd, warrior/BAKED.md)
 const PAINTED := {"group": "", "pics": {}}
@@ -80,10 +80,12 @@ func landed(n: int) -> void:
 		var m = skewered
 		strike(m, float(N["slam"]))
 		blast(at, float(N["slam_r"]), float(N["slam"]), dir, 2)
+		D["leaves"] = []
 		if not m.dead:
 			m.stagger_from(h.world)
 		h.kick(3.0)
 	skewered = null
+	_pirouette()
 	var a := last_from
 	var b := last_to
 	var r2: Dictionary = h.loadout.r(2)
@@ -91,6 +93,19 @@ func landed(n: int) -> void:
 		h._after(float(N["twin_after"]), func() -> void: _again(a, b, float(N["dmg"][n]) * float(N["twin"])))
 	if float(r2["echo"]) > 0.0:
 		h._after(float(N["echo_after"]), func() -> void: _again(a, b, float(N["dmg"][n]) * float(h.loadout.r(2)["echo"])))
+
+
+## (THE ROLL IS FREE; UNIQUE ITEMS: Pirouette, “Lunge ends with a free spin of Whirlwind where you land.”: as his old Lunge did, hero.gd _fly. Without the Whirlwind stone it is a
+## spin of his Whirl, one cut and not two)
+func _pirouette() -> void:
+	if not Aimed.FreeWords.on() or h.uniques == null or not h.uniques.wears("pivot") or not h.move_open(1):
+		return
+	var P: Dictionary = h.uniques.ut["pivot"]
+	var cuts: int = int(P["cuts"]) if str(h.Words.skill(h.loadout.id(1)).get("kind", "")) == "whirl" else 1
+	h._tell({"t": "unique", "id": "pivot", "what": "turn", "x": h.world.x, "y": h.world.y, "secs": float(P["gap"]) * float(P["cuts"])})
+	h.uniques._say({"id": "pivot", "what": "turn"})
+	for n in cuts:
+		h._after(float(P["gap"]) * n, func() -> void: h._bite(h.world, h.face, 1.0, false, n == 0))
 
 
 ## Down a line already run: every enemy on it struck once more, his after-images along it.

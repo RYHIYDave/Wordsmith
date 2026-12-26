@@ -2,7 +2,7 @@
 ## hits (heroes/gladiator.gd _go, _goes_on).
 extends "res://scripts/heroes/six_big.gd"
 
-const MOVE := {"name": "THE DISCUS", "verb": "THROW THE DISCUS", "icon": "discus", "mark": "line", "walk": 0.35, "go": 0.3, "still": 0.15, "cast": "sixbig", "sound_in": ["equip", -3.0]}
+const MOVE := {"name": "THE DISCUS", "verb": "THROW THE DISCUS", "icon": "discus", "mark": "line", "walk": 0.35, "go": 0.3, "still": 0.15, "cast": "sixbig", "sound_in": ["equip", -3.0], "leaves": ["spot", 1.0]}
 
 
 func shaped() -> void:

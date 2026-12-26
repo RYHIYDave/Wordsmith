@@ -2,7 +2,7 @@
 ## shoulder to shoulder, 3, 5 or 8 of them, a cut down before him on each, and home with a turn. Where he is and whom he cuts: heroes/gladiator.gd _heads. Nothing touches him in the air.
 extends "res://scripts/heroes/six_big.gd"
 
-const MOVE := {"name": "OVER THEIR HEADS", "verb": "LEAP OVER THEIR HEADS", "icon": "heads", "mark": "line", "walk": 0.0, "go": 60.0, "still": 0.2, "safe": true, "cast": "sixbig", "sound_in": ["equip", -3.0]}
+const MOVE := {"name": "OVER THEIR HEADS", "verb": "LEAP OVER THEIR HEADS", "icon": "heads", "mark": "line", "walk": 0.0, "go": 60.0, "still": 0.2, "safe": true, "cast": "sixbig", "sound_in": ["equip", -3.0], "leaves": ["him", 1.0]}
 
 
 func shaped() -> void:
