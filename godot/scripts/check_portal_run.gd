@@ -455,6 +455,11 @@ func _quiet() -> void:
 			var down: bool = await C._beat_boss()
 			if card == "millrace" and down:
 				down = await C._beat_boss()
+			# (the Drowned Eye lies out of the water for moments only, and this hand does not wait for them: his fight brought to its end, eye_feast_boss.gd)
+			var eye = C._boss() if not down else null
+			if eye != null and eye.h2 != null and eye.h2.has_method("to_the_end"):
+				eye.h2.to_the_end(eye)
+				down = await C._beat_boss()
 			await M._wait(0.4)
 			for o in _of_quests():
 				odd[o] = true
