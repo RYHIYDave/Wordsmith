@@ -6,7 +6,7 @@ import * as A from './solid/world';
 import type { RGB, Stuff } from './solid/world';
 import { capsule, h2, noise, oct } from './solid/shapes';
 import type { F3 } from './solid/shapes';
-import { CLOTH, EARTH, FIR, GLOW, ICE, IRON, O, PAVE, SNOW as PALE, STONE, STUFFS as YARD, WOOD, alive, at, dim, glow, lamp, layGrounds, wheelF } from './yard_kit';
+import { CLOTH, EARTH, FIR, GLOW, ICE, IRON, O, PAVE, SNOW as PALE, STONE, STUFFS as YARD, WOOD, alive, at, barrel, crate, dim, glow, lamp, layGrounds, masonry, wheelF } from './yard_kit';
 import type { Alive, Land } from './yard_kit';
 
 const { S } = A;
@@ -29,6 +29,8 @@ function deepDown(x: number, y: number): number {
   return f > 0.9 ? -3.6 : -9;
 }
 
+/** Hewn timber: `u` along it, `w` across. */
+const timber = (u: number, w: number, s: number): number => { const n = noise(u * 1.5, w * 17 + s, 233), k = Math.floor(u / 0.42 + h2(Math.floor(s), 1, 234)); return (h2(k, Math.floor(s), 235) - 0.5) * 0.7 + (n > 0.68 ? -0.8 : n < 0.28 ? 0.45 : 0); };
 /** A stretch of a round thing: from r0 to r1, z0 to z1, between two angles (degrees), cut into pieces so that each is asked for only where it is. `f`: more of its shape: (u along it in tiles at its middle, r, z). */
 type Round = (u: number, r: number, z: number, an: number) => number;
 export function arc(r0: number, r1: number, z0: number, z1: number, a0: number, a1: number, m: number | Round, o: { f?: Round; v?: Round; clear?: boolean; add?: typeof A.add; off?: number; cut?: number; stand?: boolean; d?: number; safe?: boolean } = {}): void {
@@ -44,9 +46,16 @@ export function arc(r0: number, r1: number, z0: number, z1: number, a0: number, 
   }
 }
 /** Dressed stone laid in rings: courses of `ch`, each stone its own tone. */
-export const courses = (u: number, z: number, ch = 0.42, long = 0.95): number => { const r = Math.floor(z / ch), q = u / long + h2(r, 5, 170), b = Math.floor(q), fu = (q - b) * long, fv = z - r * ch; return (h2(b, r, 171) - 0.5) * 1.0 + (mn(fu, long - fu, fv, ch - fv) < 0.035 ? -1.0 : ch - fv < 0.075 ? 0.5 : 0) + (noise(u * 0.4, z * 0.5, 172) - 0.5) * 1.2; };
-/** Planks along or across a round way: across it, each `w` wide. */
-const planks = (u: number, r: number, w = 0.34): number => { const i = Math.floor(u / w), f = u / w - i; return f < 0.1 ? -1.8 : (h2(i, 3, 173) - 0.5) * 1.3 + (noise(r * 1.4, i * 3.1, 174) - 0.5) * 1.1; };
+export const courses = (u: number, z: number, ch = 0.42, long = 0.95): number => masonry(u, z, ch, long).v * 1.05 + (noise(u * 0.4, z * 0.5, 172) - 0.5) * 1.1;
+/** Planks along or across a round way: across it, each about `w` wide, no two of a width; nailed over the beams, one in nine newer than the rest, one split, one worn through at its end. */
+const planks = (u: number, r: number, w = 0.34): number => {
+  const at = (i: number): number => (i + (h2(i, 5, 173) - 0.5) * 0.46) * w; let i = Math.floor(u / w); if (at(i) > u) i--; else if (at(i + 1) <= u) i++;
+  const a = u - at(i), e = at(i + 1) - u, W = a + e, t = h2(i, 3, 173), n = noise(r * 1.5, i * 3.1 + a * 9, 174), nail = ab((((r + 0.13 * h2(i, 6, 173)) / 0.98 + 9) % 1) - 0.5) < 0.026 && mn(ab(a - W * 0.24), ab(e - W * 0.24)) < 0.02;
+  if (a < 0.028 + 0.03 * mx(0, noise(r * 3, i * 7, 176) - 0.6)) return -1.9;
+  if (nail) return -1.6;
+  if (t > 0.84 && ab(a - W * 0.55 - 0.04 * Math.sin(r * 4 + i)) < 0.012 && noise(r * 0.8, i * 5, 177) > 0.45) return -1.7;
+  return (t - 0.5) * 1.2 + (h2(i, 7, 173) > 0.89 ? 1.1 : 0) + (n > 0.66 ? -0.6 : n < 0.28 ? 0.35 : 0) + (e < 0.03 ? 0.4 : 0) + (noise(r * 1.1, u * 0.7, 178) - 0.5) * 0.7;
+};
 const on = (r: number, deg: number): [number, number] => [C + r * Math.cos((deg * Math.PI) / 180), C + r * Math.sin((deg * Math.PI) / 180)];
 /** A lantern let down on a chain from `top` to `z`. */
 function let_down(x: number, y: number, z: number, top: number): void {
@@ -64,8 +73,8 @@ function winch(r: number, deg: number, g: number, big = 1): void {
   const [X, Y] = on(r, deg), an = ((deg + 90) * Math.PI) / 180, c = Math.cos(an), s = Math.sin(an);
   at(X, Y, g)((a0, b0, z0) => { const a = a0 / big, b = b0 / big, z = z0 / big, u = a * c + b * s, w = b * c - a * s; return mn(mx(Math.hypot(w, z - 0.72) - 0.3 - 0.02 * Math.sin(u * 60), ab(u) - 0.5), mx(Math.hypot(w, z - 0.72) - 0.4, ab(ab(u) - 0.52) - 0.035), mx(ab(ab(u) - 0.64) - 0.05, ab(ab(w) - 0.42 * (1 - z / 0.9)) - 0.05, z - 0.86), mx(ab(ab(u) - 0.86) - 0.025, ab(w - 0.1) - 0.04, ab(z - 0.86) - 0.16)) * big; }, (a0, b0, z0) => { const u = (a0 * c + b0 * s) / big; return ab(u) < 0.49 && z0 / big > 0.38 ? PALE : ab(ab(u) - 0.52) < 0.04 ? IRON : WOOD; }, 1.0 * big, 1.25 * big, { v: (a0, b0) => (S.m === PALE ? (((((a0 * c + b0 * s) / big) * 11 + 40) % 1) < 0.35 ? -1.4 : 0.2) : 0) });
 }
-function bale(X: number, Y: number, g: number, r = 0.3): void { at(X, Y, g)((a, b, c) => mx(ab(a) - r, ab(b) - r, c - r * 1.7), (_a, _b, _c) => WOOD, r + 0.05, r * 1.8, { z0: 0, v: (a, b, c) => (ab(ab(a) - r * 0.8) < 0.04 || ab(ab(b) - r * 0.8) < 0.04 || ab(c - r * 0.85) < 0.04 ? 0.9 : c > r * 1.66 ? 0.6 : -0.2) }); }
-function cask(X: number, Y: number, g: number): void { at(X, Y, g)((a, b, c) => mx(oct(a, b, 0.27 - (c - 0.36) ** 2 * 0.36), c - 0.74) * 0.9, (_a, _b, c) => (ab(ab(c - 0.36) - 0.2) < 0.04 ? IRON : WOOD), 0.32, 0.8, { z0: 0, v: (_a, _b, c) => (c > 0.7 ? 0.8 : 0) }); }
+const bale = (X: number, Y: number, g: number, r = 0.3): void => crate(X, Y, r, g, true);
+const cask = (X: number, Y: number, g: number): void => barrel(X, Y, g, true);
 function coil(X: number, Y: number, g: number, r = 0.34): void { at(X, Y, g)((a, b, c) => { const q = Math.hypot(a, b); return mn(Math.hypot(q - r, c - 0.08) - 0.09, Math.hypot(q - r + 0.05, c - 0.22) - 0.085, Math.hypot(q - r + 0.02, c - 0.35) - 0.08); }, IRON, r + 0.12, 0.45, { z0: 0, v: (a, b) => (((Math.atan2(b, a) * 7 + 50) % 1) < 0.4 ? 1 : -0.8) }); }
 /** One of the works' people, small and dark at a winch (their face lit by the lamp they work by). */
 function hand(r: number, deg: number, g: number, coat: number, carries = false): void {
@@ -75,6 +84,8 @@ function hand(r: number, deg: number, g: number, coat: number, carries = false):
   put(T((u, w, z) => Math.hypot(u - 0.02, w, (z - 1.25) * 0.94) - 0.145), WOOD, 0.25, 1.45, { z0: 1.0, v: T((u, w, z) => (z > 1.31 - u * 0.3 ? ((S.m = coat), -0.8) : u > 0.08 && ab(ab(w) - 0.055) < 0.022 && ab(z - 1.27) < 0.022 ? -3 : 2.2)) });
 }
 
+/** (the bay of the upper gallery's rail that is only rope) */
+const ropeBay = (an: number): boolean => { const b = (((an * 180) / Math.PI + 720) % 360 - 146) / 13.16; return b > 7 && b < 8; };
 /** What of it moves: the four wheels (steps of a sixth of a turn), the load of the right-hand crane (how far up). */
 export const RIM_NOW = { wheel0: 0, wheel1: 0, wheel2: 0, wheel3: 0, load: 0 };
 export const rimStill = (): void => { Object.assign(RIM_NOW, { wheel0: 0, wheel1: 0, wheel2: 0, wheel3: 0, load: 0 }); };
@@ -153,10 +164,11 @@ export function rimGrounds(): Alive {
     for (const [side, v, k] of [[-1, 16.2, 1], [1, 19.4, 0]]) { const w = FACE - 0.9, g = ROW0 + k * ROW, x = C + (w + side * v) * 0.7071, y = C + (w - side * v) * 0.7071; hand(Math.hypot(x - C, y - C), (Math.atan2(y - C, x - C) * 180) / Math.PI, g, k ? FIR : CLOTH, true); }
     // THE UPPER GALLERY on its brackets; posts and braces down to the lower one, ladders between
     arc(G1 - 1.5, G1, HIGH - 0.24, HIGH, 146, 304, (_u, r) => (r < G1 - 1.4 ? IRON : PAVE), { v: (u, r, z) => (z < HIGH - 0.04 ? -1.4 : planks(u, r, 0.4)) });
-    arc(G1 - 1.46, G1 - 1.41, HIGH + 0.3, HIGH + 0.6, 146, 304, IRON, { f: (_u, _r, z) => mn(ab(z - HIGH - 0.33), ab(z - HIGH - 0.58)) - 0.022, clear: true, v: () => 0.5 });
+    // (its rail: bars between the posts, each hammered straight more or less; one bay of it is gone and tied with rope)
+    arc(G1 - 1.47, G1 - 1.4, HIGH + 0.1, HIGH + 0.64, 146, 304, (_u, _r, _z, an) => (ropeBay(an) ? PALE : IRON), { f: (_u, _r, z, an) => { const n = ((an * 180) / Math.PI + 720) % 360, b = (n - 146) / 13.16, i = Math.floor(b), t = b - i, sag = (4 * t * (1 - t)) * (ropeBay(an) ? 0.17 : 0.022 * (h2(i, 1, 231) - 0.3)); return mn(ab(z - HIGH - 0.33 + sag * 0.9), ab(z - HIGH - 0.58 + sag)) - (mn(t, 1 - t) < 0.045 ? 0.036 : 0.021); }, clear: true, v: (u, _r, _z, an) => (ropeBay(an) ? (((u * 9 + 40) % 1) < 0.4 ? -1 : 0.6) : 0.5) });
     for (let d = 146; d <= 304; d += 13.16) {
       const an = (d * Math.PI) / 180, c = Math.cos(an), s = Math.sin(an), [X, Y] = on(G1 - 1.4, d);
-      at(X, Y, LOW)((a, b, z) => { const u = a * c + b * s, w = b * c - a * s; return mn(mx(ab(u) - 0.09, ab(w) - 0.09, z - (HIGH - LOW) - 0.62), capsule(u, w, z, [0, 0, HIGH - LOW - 1.3], [1.3, 0, HIGH - LOW - 0.25], 0.07, 0.07), capsule(u, ab(w), z, [0, 0, HIGH - LOW - 1.2], [0, 0.95, HIGH - LOW - 0.25], 0.065, 0.065)); }, WOOD, 1.7, HIGH - LOW + 0.65, { z0: 0, v: (_a, _b, z) => (ab(((z / 1.9 + 9.3) % 1) - 0.5) < 0.03 ? ((S.m = IRON), 0.4) : 0) });
+      at(X, Y, LOW)((a, b, z) => { const u = a * c + b * s, w = b * c - a * s; return mn(mx(ab(u) - 0.09, ab(w) - 0.09, z - (HIGH - LOW) - 0.62), capsule(u, w, z, [0, 0, HIGH - LOW - 1.3], [1.3, 0, HIGH - LOW - 0.25], 0.07, 0.07), capsule(u, ab(w), z, [0, 0, HIGH - LOW - 1.2], [0, 0.95, HIGH - LOW - 0.25], 0.065, 0.065)); }, WOOD, 1.7, HIGH - LOW + 0.65, { z0: 0, v: (_a, _b, z) => (ab(((z / 1.9 + 9.3) % 1) - 0.5) < 0.03 ? ((S.m = IRON), ab(((z / 1.9 + 9.3) % 1) - 0.5) < 0.008 ? 1.8 : 0.4) : timber(z, _a - _b, d)) });
     }
     for (const d of [165, 247]) { const an = (d * Math.PI) / 180, c = Math.cos(an), s = Math.sin(an), [X, Y] = on(G1 - 1.75, d); at(X, Y, LOW)((a, b, z) => { const u = a * c + b * s - z * 0.045, w = b * c - a * s; return mn(mx(ab(ab(w) - 0.24) - 0.035, ab(u) - 0.045, z - (HIGH - LOW) - 0.7), mx(ab(w) - 0.24, Math.hypot(u, ((z / 0.32 + 0.5) % 1 - 0.5) * 0.32) - 0.03, z - (HIGH - LOW) - 0.5)); }, WOOD, 0.6, HIGH - LOW + 0.8, { z0: 0, v: () => 1 }); }
     // THE WHEELS that drive it all, on the wall over the upper gallery, the axle's shaft down between them; a belt of chain
@@ -165,7 +177,13 @@ export function rimGrounds(): Alive {
     // THE CRANES: two of timber on the upper gallery, their arms out over the hole, each with its load on a chain
     for (const [d, out, z, load, k] of [[176, 2.35, HIGH, 0, 1], [292, 2.35, HIGH, 1, 1]] as const) {
       const an = (d * Math.PI) / 180, c = Math.cos(an), s = Math.sin(an), [X, Y] = on(G1 - 0.8, d), H = 3.1 * k;
-      at(X, Y, z)((a, b, h) => { const u = -(a * c + b * s), w = b * c - a * s; return mn(mx(ab(u) - 0.13, ab(w) - 0.13, h - H), mx(ab(w) - 0.09, ab(h - H + 0.25 - u * 0.1) - 0.11, -0.8 - u, u - out), capsule(u, w, h, [0, 0, H - 1.5], [1.45, 0, H - 0.3], 0.08, 0.075), capsule(u, w, h, [-0.7, 0, H - 0.3], [0, 0, H + 0.4], 0.03, 0.03), capsule(u, w, h, [0, 0, H + 0.4], [out - 0.1, 0, H + 0.02], 0.03, 0.03), mx(Math.hypot(u - out + 0.08, h - H - 0.02) - 0.19, ab(w) - 0.06), mx(ab(u + 0.55) - 0.3, ab(w) - 0.26, ab(h - H + 0.5) - 0.3)); }, (a, b, h) => { const u = -(a * c + b * s); return Math.hypot(u - out + 0.08, h - H - 0.02) < 0.22 || (u < -0.2 && h < H - 0.18) ? IRON : WOOD; }, out + 0.3, H + 0.6, { z0: 0 });
+      at(X, Y, z)((a, b, h) => { const u = -(a * c + b * s), w = b * c - a * s; return mn(mx(ab(u) - 0.13, ab(w) - 0.13, h - H), mx(ab(w) - 0.09, ab(h - H + 0.25 - u * 0.1) - 0.11, -0.8 - u, u - out), capsule(u, w, h, [0, 0, H - 1.5], [1.45, 0, H - 0.3], 0.08, 0.075), capsule(u, w, h, [-0.7, 0, H - 0.3], [0, 0, H + 0.4], 0.03, 0.03), capsule(u, w, h, [0, 0, H + 0.4], [out - 0.1, 0, H + 0.02], 0.03, 0.03), mx(Math.hypot(u - out + 0.08, h - H - 0.02) - 0.19, ab(w) - 0.06), mx(ab(u + 0.55) - 0.3, ab(w) - 0.26, ab(h - H + 0.5) - 0.3)); }, (a, b, h) => { const u = -(a * c + b * s); return Math.hypot(u - out + 0.08, h - H - 0.02) < 0.22 || (u < -0.2 && h < H - 0.18) ? IRON : WOOD; }, out + 0.3, H + 0.6, { z0: 0, v: (a, b, h) => {
+        const u = -(a * c + b * s), w = b * c - a * s, q = Math.hypot(u - out + 0.08, h - H - 0.02);
+        // (its weight: a box of iron plates full of stones, riveted along every edge, chalked with what it weighs; the wheel's groove; the arm bound twice)
+        if (q < 0.22) return q > 0.15 ? 1.2 : q < 0.05 ? 1.8 : -1;
+        if (S.m === IRON) { const p = u + 0.55, z0 = h - H + 0.5, e = [0.3 - ab(p), 0.26 - ab(w), 0.3 - ab(z0)].sort((x, y) => x - y)[1]; return e < 0.02 ? 1.4 : e < 0.075 ? (ab((((p + w + z0) / 0.12 + 20) % 1) - 0.5) < 0.16 && e > 0.03 && e < 0.06 ? 2.2 : -0.5) : z0 > 0.27 ? 0.5 : ab(z0 + 0.02) < 0.09 && ab(ab(p + w * 0.4) - 0.05) < 0.014 ? ((S.m = PALE), 0) : noise(p * 5 + w * 5, z0 * 5, 232) > 0.62 ? -0.7 : 0.1; }
+        return mn(ab(u - 0.7), ab(u - 1.6)) < 0.05 && h > H - 0.25 ? ((S.m = IRON), 0.7) : ab(u) < 0.14 ? timber(h, w + u, d) : timber(u, h, d + 1);
+      } });
       const [hx, hy] = on(G1 - 0.8 - out + 0.08, d), long = load ? 3.7 - RIM_NOW.load * 0.065 : 4.4, bz = z + H - 0.2 - long;
       at(hx, hy, bz)((a, b, h) => mx(oct(a, b, 0.024 + 0.016 * Math.sin(h * 30)), h - long, 0.5 - h), IRON, 0.08, long, { z0: 0.3, clear: true, v: () => 0.8 });
       if (load) at(hx, hy, bz)((a, b, h) => mn(mx(ab(a) - 0.42, ab(b) - 0.42, h - 0.1, -0.5 - h), mn(capsule(ab(a), ab(b), h, [0.38, 0.38, 0.1], [0, 0, 0.75], 0.02, 0.02))), WOOD, 0.5, 0.8, { z0: -0.55, clear: true, v: (a, b, h) => (ab(((h * 5 + 20) % 1) - 0.5) > 0.42 || mn(ab(ab(a) - 0.36), ab(ab(b) - 0.36)) < 0.03 ? -1.2 : 0.4) });
