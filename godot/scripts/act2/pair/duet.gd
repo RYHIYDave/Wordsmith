@@ -32,6 +32,9 @@ const SCENES := {
 	"drop": {"who": "both", "each": 24.0, "far": 0.2},
 	"wind": {"who": "both", "each": 23.0, "far": 0.0},
 }
+## (the everyday ones: at most a third of all, and never two running)
+const PLAIN := ["snap", "stabs"]
+## ONE ALONE, wild: [how long till it is due again, how long since it was as the other falls].
 const ALONE := {
 	"sa": {"shot2": [9.0, 1.3], "smash3": [9.0, 1.1], "snap": [6.0, 0.6]},
 	"ql": {"dive3": [9.0, 1.3], "stabs": [6.5, 1.0], "wind": [11.0, 0.7]},
@@ -337,6 +340,8 @@ func _next() -> void:
 		var s: float = (clock - float(done_at.get(k, 0.0))) / float(S["each"]) + (float(S["far"]) if far else 0.0)
 		s -= 1.0 if k == last else 0.0
 		s -= 0.35 if str(S["who"]) == last_who else 0.0
+		# (never two plain ones in a row: between two great moves there is one at most)
+		s -= 1.2 if k in PLAIN and last in PLAIN else 0.0
 		s -= 0.7 if ill and k in ["stabs", "wind"] else 0.0
 		if s > high:
 			high = s
