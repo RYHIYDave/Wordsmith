@@ -180,6 +180,7 @@ func _check() -> void:
 	var all: int = packed + open + shown + view + turn
 	_line(all < 4 * 1024 * 1024 and L.strokes == 21, "what moves, in memory: %.2f MB packed (the wheel's turn among it), %.2f MB unpacked, %.2f MB as pictures, %.2f MB the view they are put together in, %.2f MB more while the wheel turns: %.2f MB; beside it the still, %.2f MB as ever. %d strokes on the wall" % [packed / 1048576.0, open / 1048576.0, shown / 1048576.0, view / 1048576.0, turn / 1048576.0, all / 1048576.0, L._plate.get_width() * L._plate.get_height() * 4 / 1048576.0, L.strokes])
 	await M._snap(dir + "/alive_00.png")
+	_line(not L._light._behind.visible and not L._light._before.visible and not L._n["dust"].visible and L._light._air.p.is_empty(), "as long as no game is begun: nothing of the light, of its dust or its leaves")
 	# CONTINUE
 	ts.press_at(_button(ts, "resume"))
 	await _frames(1)
@@ -187,7 +188,7 @@ func _check() -> void:
 	var up: bool = M.get_tree().paused
 	await M._snap(dir + "/alive_01_light.png")
 	var t1 := await _until_dark()
-	_line(t0 > 0.9 and t0 < 1.5 and not up and _lights() == 0 and L == null or not is_instance_valid(L), "CONTINUE: the wheel turned on, the game goes on %.2f s after the press; the light gone %.2f s later, nothing of it left" % [t0, t1])
+	_line(t0 > 0.9 and t0 < 1.5 and not up and _lights() == 0 and not is_instance_valid(L), "CONTINUE: the wheel turned on, the game goes on %.2f s after the press; the light gone %.2f s later, nothing of it left" % [t0, t1])
 	await M._snap(dir + "/alive_02_game.png")
 	# A SECOND PRESS
 	ts = await _up({"warrior": 12})

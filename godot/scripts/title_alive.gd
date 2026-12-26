@@ -403,7 +403,6 @@ func _ready() -> void:
 	for k in ["turn", "eyes", "hand"]:
 		_n[k].visible = false
 	_put("dust", DUST, func(ci: Node2D) -> void: ci.draw_rect(Rect2(Vector2.ZERO, Vector2(SIZE)), Color.WHITE))
-	_n["dust"].visible = false
 	_n["dust"].material.set_shader_parameter("hub", RIM)
 	_n["dust"].material.set_shader_parameter("ring", RING)
 	_put("name", NAME, _draw_name)
@@ -465,13 +464,19 @@ func _curve(pts: Array) -> PackedVector2Array:
 
 # --- the layers ----------------------------------------------------------------------------------------------------------------
 
+## (a shader is made once, whatever number of layers it draws)
+var _codes := {}
+
+
 func _put(what: String, code: String, draws: Callable) -> Node2D:
 	var c := Node2D.new()
 	c.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	if code != "":
+		if not _codes.has(code):
+			_codes[code] = Shader.new()
+			_codes[code].code = code
 		var m := ShaderMaterial.new()
-		m.shader = Shader.new()
-		m.shader.code = code
+		m.shader = _codes[code]
 		c.material = m
 	c.draw.connect(draws.bind(c))
 	_room.add_child(c)
@@ -564,9 +569,18 @@ func at(t: float) -> void:
 		_step(dt)
 
 
+## (what a game begun needs is drawn in the first two pictures with nothing in it to see: its shaders are ready then, and nothing halts later)
+var _ready_in := 3
+
+
 func _step(dt: float) -> void:
 	if _done.has("then"):
 		return
+	if _ready_in > 0:
+		_ready_in -= 1
+		if _ready_in == 0 and _go < 0.0:
+			_n["dust"].visible = false
+			_light.rest()
 	_gust_t -= dt
 	if _gust_t <= 0.0:
 		_gust = not _gust

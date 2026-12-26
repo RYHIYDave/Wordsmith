@@ -42,12 +42,12 @@ uniform vec2 hub;
 uniform vec3 ways[12];
 uniform vec3 ink[6];
 // (white so far out; so far out between the shafts it ends; how far its dust has flown; how much of what it falls on is still seen in it)
-uniform float near = 30.0;
-uniform float far = 560.0;
+uniform float near = 0.01;
+uniform float far = 0.02;
 uniform float go = 0.0;
 uniform float hall = 0.0;
 // (so far out of the wheel it has come; how much brighter than it will stand)
-uniform float front = 900.0;
+uniform float front = 1.0;
 uniform float flash = 0.0;
 uniform float gold = 0.0;
 uniform float gild = 0.0;
@@ -64,7 +64,7 @@ float nz(vec2 p, float seed) {
 float torn(vec2 q, float seed, vec4 w) {
 	// (it does not fly dead straight, as the light does: carried a little the way the wheel turned, and in waves)
 	q.x += 0.022 * (q.y - 4.5) + 0.016 * (nz(vec2(q.x * 9.0, (q.y - go) * 2.2), 71.0) - 0.5);
-	float z = max(0.0, (q.y - 3.912) * 1.082);
+	float z = max(-2.0, (q.y - 3.912) * 1.082);
 	float l = floor(z);
 	float f = z - l;
 	float per = 36.0 * exp2(l);
@@ -159,9 +159,12 @@ void fragment() {
 	}
 	float l = strong(q, shaft(q));
 	if (open > 0.0) {
-		if (torn(q, 433.0, vec4(0.46, 0.30, 0.16, 0.08)) < 0.10 + 1.40 * open - 0.42 * min(1.3, length((p - screen.xy) / screen.zw)) + 0.10 * clamp(l, 0.0, 1.0) + 0.35 * (1.0 - smoothstep(24.0, 90.0, length(p - hub))) * step(0.12, open)) { discard; }
+		// (what is left of the light in the hub grows smaller and goes out, before it stands there by itself)
+		float r = length(p - hub);
+		float n = torn(q, 433.0, vec4(0.46, 0.30, 0.16, 0.08));
+		if (mix(0.62 - r / 90.0 + 0.7 * (n - 0.5), n, smoothstep(8.0, 48.0, r)) < 0.10 + 1.40 * open - 0.42 * min(1.3, length((p - screen.xy) / screen.zw)) + 0.10 * clamp(l, 0.0, 1.0)) { discard; }
 		// (what it was lit by is gone)
-		l -= 0.55 * open;
+		l = min(l, 1.05) - open * (0.55 + 0.75 * (1.0 - smoothstep(20.0, 80.0, r)));
 	}
 	COLOR = vec4(ink[min(tone(q, l), 5)], 1.0);
 }"
@@ -240,6 +243,12 @@ static func grain() -> ImageTexture:
 			b[i] = r.randi() % 256
 		_grain = ImageTexture.create_from_image(Image.create_from_data(64, 64, false, Image.FORMAT_R8, b))
 	return _grain
+
+
+## As long as no game is begun nothing of it is seen, and nothing is reckoned.
+func rest() -> void:
+	_behind.visible = false
+	_before.visible = false
 
 
 ## `t` seconds since the game was begun.
