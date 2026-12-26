@@ -1,23 +1,28 @@
 // THE MIST WOLF'S LAKE baked for Godot (src/art/wolf_lake.ts; read by godot/scripts/snow/wolf_lake.gd): godot/assets/wolf_lake/
 //   ground.png    the hall, one byte a dot: which ink (lake.json `inks`), 0 none;  bare.png  the lake's ice as it lies under the snow, the same (only `bare` of it)
-//   mirror.png    the lake swept bare, what stands round it and on it standing in it upside down (his end), the same;
+//   ice.png       the pieces of the frozen fall that his howl brings down, as they stand on the lake, on one sheet, the same (src/art/wolf_fall_ice.ts);
+//   broken.png    the fall with those gone: red which ink, green of which piece each dot is
 //   things.png    the boulders, the boat, the firs, on one sheet, the same;  lake.json  where all of it is
 //   layout.json, monsters.json    the grid one walks on and who is there, as every floor's
 //   node --import tsx tools/wolf_lake_bake.ts      (about 20 seconds)
 import fs from 'node:fs';
 import zlib from 'node:zlib';
-import { AT, BLOCK, FALL, INKS, LEES, MOON, PIC, SHADES, bankOf, footOf, ink, onLake, paint, vn } from '../src/art/wolf_lake';
+import { AT, BLOCK, FALL, INKS, LEES, MOON, PIC, SHADES, onLake, paint } from '../src/art/wolf_lake';
 import { FALLEN, KINDS, THINGS, slab } from '../src/art/wolf_lake_things';
 import type { Thing } from '../src/art/wolf_lake_things';
+import { CHUNKS, broken, pieces } from '../src/art/wolf_fall_ice';
 
 const OUT = 'godot/assets/wolf_lake', t0 = Date.now();
 fs.mkdirSync(OUT, { recursive: true });
-function grey(name: string, w: number, h: number, d: Uint8Array): void {
+function png(name: string, w: number, h: number, kind: number, raw: Buffer): void {
   const chunk = (t: string, b: Buffer): Buffer => { const o = Buffer.alloc(12 + b.length); o.writeUInt32BE(b.length, 0); o.write(t, 4, 'latin1'); b.copy(o, 8); o.writeUInt32BE(zlib.crc32(o.subarray(4, 8 + b.length)), 8 + b.length); return o; };
-  const raw = Buffer.alloc((w + 1) * h), head = Buffer.alloc(13);
-  for (let y = 0; y < h; y++) Buffer.from(d.buffer, d.byteOffset + y * w, w).copy(raw, y * (w + 1) + 1);
-  head.writeUInt32BE(w, 0); head.writeUInt32BE(h, 4); head[8] = 8;
+  const head = Buffer.alloc(13);
+  head.writeUInt32BE(w, 0); head.writeUInt32BE(h, 4); head[8] = 8; head[9] = kind;
   fs.writeFileSync(`${OUT}/${name}.png`, Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head), chunk('IDAT', zlib.deflateSync(raw, { level: 9 })), chunk('IEND', Buffer.alloc(0))]));
+}
+function grey(name: string, w: number, h: number, d: Uint8Array): void {
+  const raw = Buffer.alloc((w + 1) * h); for (let y = 0; y < h; y++) Buffer.from(d.buffer, d.byteOffset + y * w, w).copy(raw, y * (w + 1) + 1);
+  png(name, w, h, 0, raw);
 }
 // ---- the hall; the block of ice he howls on is part of it (nobody goes behind it)
 const P = paint(SHADES), blit = (t: Thing, x: number, g: number): void => { for (let j = 0; j < t.h; j++) for (let i = 0; i < t.w; i++) { const v = t.ink[j * t.w + i]; if (v) P.ink[(g + PIC.y - t.ay + j) * PIC.w + x + PIC.x - t.ax + i] = v; } };
@@ -28,19 +33,14 @@ const B = { x: -920, y: -260, w: 1840, h: 640 }, b = new Uint8Array(B.w * B.h);
 for (let y = 0; y < B.h; y++) for (let x = 0; x < B.w; x++) b[y * B.w + x] = P.bare[(y + B.y + PIC.y) * PIC.w + x + B.x + PIC.x];
 grey('bare', B.w, B.h, b);
 const own = Object.fromEntries(Object.entries(KINDS).map(([k, f]) => [k, f()]));
-// ---- the same lake as a mirror: the hall turned over at its shore, then all that stands on it, each turned over at its foot; the cracks lie over that
-const Q = new Uint8Array(B.w * B.h), wet = (x: number, g: number): boolean => g > footOf(x) + 30 + 9 * (vn(x / 31, 1, 121) - 0.5) && g < bankOf(x) - 20 + 10 * (vn(x / 47, 2, 121) - 0.5) && Math.abs(x) < 900 - 70 * ((g - 10) / 130) ** 2 - 14 * vn(g / 19, 3, 121);
-for (let y = 0; y < B.h; y++) for (let x = 0; x < B.w; x++) {
-  const X = x + B.x, G = y + B.y; if (!wet(X, G)) continue;
-  const off = Math.round((vn(G / 2.6, X / 150, 122) - 0.5) * 2 * Math.min(3, (G - footOf(X)) / 90)), v = Math.round(2 * (footOf(X + off) + 24) - G) + PIC.y;
-  Q[y * B.w + x] = v < 0 ? ink('sky', 1) + 1 : hall[v * PIC.w + X + off + PIC.x];
-}
-for (const [t, x, g] of [...lies, ...THINGS.map((p) => [own[p.k], p.x, p.g] as [Thing, number, number])].sort((p, q) => p[2] - q[2])) for (let j = 0; j < t.ay; j++) for (let i = 0; i < t.w; i++) {
-  const v = t.ink[j * t.w + i], X = x - t.ax + i, G = g + t.ay - j, k = (G - B.y) * B.w + X - B.x; if (v && X >= B.x && X < B.x + B.w && G < B.y + B.h && G >= B.y && wet(X, G)) Q[k] = v;
-}
-for (let y = 0; y < B.h; y++) for (let x = 0; x < B.w; x++) { const k = y * B.w + x; if (Q[k] && P.seam[(y + B.y + PIC.y) * PIC.w + x + B.x + PIC.x] === 3) Q[k] = ink('ice', 4) + 1; }
-for (const [t, x, g] of lies) for (let j = 0; j < t.h; j++) for (let i = 0; i < t.w; i++) { const X = x - t.ax + i - B.x, Y = g - t.ay + j - B.y; if (t.ink[j * t.w + i] && X >= 0 && X < B.w && Y >= 0 && Y < B.h) Q[Y * B.w + X] = 0; }
-grey('mirror', B.w, B.h, Q);
+// ---- what his howl brings down, and the fall without it
+const Q = pieces(hall), iw = 1024, icuts: number[][] = []; let ix = 0, iy = 0, ih = 0;
+const order = Q.map((t, n) => ({ t, n })).sort((p, q) => q.t.h - p.t.h), spot: [Thing, number, number][] = [];
+for (const { t, n } of order) { if (ix + t.w > iw) { ix = 0; iy += ih + 1; ih = 0; } icuts[n] = [ix, iy, t.w, t.h, t.ax, t.ay, CHUNKS[n].howl]; spot.push([t, ix, iy]); ix += t.w + 1; ih = Math.max(ih, t.h); }
+const ice = new Uint8Array(iw * (iy + ih)); for (const [t, x, y] of spot) for (let j = 0; j < t.h; j++) for (let i = 0; i < t.w; i++) ice[(y + j) * iw + x + i] = t.ink[j * t.w + i];
+grey('ice', iw, iy + ih, ice);
+const br = broken(hall), rgb = Buffer.alloc((br.w * 3 + 1) * br.h); for (let y = 0; y < br.h; y++) for (let x = 0; x < br.w; x++) { rgb[y * (br.w * 3 + 1) + 1 + x * 3] = br.ink[y * br.w + x]; rgb[y * (br.w * 3 + 1) + 2 + x * 3] = br.of[y * br.w + x]; }
+png('broken', br.w, br.h, 2, rgb);
 // ---- where snow lies, for the rules' own use: one in eight dots
 const M = { w: B.w / 8, h: B.h / 8 }, m = new Uint8Array(M.w * M.h);
 for (let y = 0; y < M.h; y++) for (let x = 0; x < M.w; x++) m[y * M.w + x] = P.deep[(y * 8 + 4 + B.y + PIC.y) * PIC.w + x * 8 + 4 + B.x + PIC.x] > 4 ? 1 : 0;
@@ -67,6 +67,6 @@ const src = JSON.parse(fs.readFileSync('godot/assets/floor9/monsters.json', 'utf
 fs.writeFileSync(`${OUT}/monsters.json`, JSON.stringify({ hero: { x: start[0], y: start[1] }, monsters: [{ ...wolf, id: 1, x: den[0], y: den[1] }], defs: { mistwolf: src.defs.mistwolf } }));
 fs.writeFileSync(`${OUT}/lake.json`, JSON.stringify({
   inks: INKS.map((c) => `#${c.map((v) => v.toString(16).padStart(2, '0')).join('')}`), at: AT, pic: PIC, bare: B, snow: { w: M.w, h: M.h, d: Buffer.from(m).toString('base64') }, middle: [C, C], cuts, things: THINGS.map((p) => [p.k, p.x, p.g]), lees: LEES.map((p) => tile(p.x, p.g).map(r2)),
-  block: [...tile(BLOCK.x, BLOCK.g - BLOCK.h + 2).map(r2), BLOCK.h], fall: FALL, moon: MOON,
+  block: [...tile(BLOCK.x, BLOCK.g - BLOCK.h + 2).map(r2), BLOCK.h], fall: FALL, moon: MOON, ice: icuts, broken: [br.x - PIC.x, br.y - PIC.y, br.w, br.h], chunks: CHUNKS.map((c) => c.at.map(([x, h]) => [x, -262 - h])),
 }));
 console.log(`the lake: ${walk.filter((v) => v).length} tiles to walk on, ${THINGS.length} things of ${made.length} kinds, sheet ${SW} by ${SH}, ${INKS.length} inks; ${Math.round((Date.now() - t0) / 1000)} s`);
