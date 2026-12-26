@@ -125,8 +125,8 @@ const GA = [27, 108, 54, 139], GB = [30, 74, 50, 107.5], GL = [77.2, 57, 83.4, 8
 const FISH = [[75.4, 41.6, 1], [76.2, 40.9, 0], [80.9, 45.3, 1], [81.7, 44.4, 0], [85.4, 38.9, 0], [86.1, 46.6, 1], [85.2, 47.3, 0], [70.1, 50.6, 1], [82.9, 53.7, 0], [71.6, 33.4, 1], [79.3, 40.2, 1]];
 /** Black with soot and ash: 0 none, 1 where the fires have burnt longest. */
 const sooty = (x: number, y: number): number => { if (into(x, y, GD) < 0) return 0; let d = (hy(x - 78, y - 43.4) - 1.2) / 5.4; for (const [a, b] of FIRES_D) d = mn(d, (hy(x - a, y - b) - 0.3) / 1.9); return mx(0, 1 - d + 0.7 * (noise(x * 0.8, y * 0.8, 853) - 0.5) + 0.3 * (noise(x * 2.6, y * 2.6, 854) - 0.5)); };
-const ownTone = (x: number, y: number): number => (into(x, y, GD) > 0 ? -1.0 : into(x, y, GL) > 0 ? -0.6 : into(x, y, GB) > 0 ? -0.35 : into(x, y, GA) > 0 ? -0.25 : 0);
-const ownWet = (x: number, y: number): number => (into(x, y, GA) > 0 ? 0.2 + 0.16 * mx(0, 1 - inland(x, y) / 16) : into(x, y, GB) > 0 ? 0.03 : into(x, y, GD) > 0 || into(x, y, GL) > 0 ? -0.3 : 0);
+const ownTone = (x: number, y: number): number => (into(x, y, GD) > 0 ? -0.95 : into(x, y, GL) > 0 ? -0.6 : into(x, y, GB) > 0 ? -0.3 : into(x, y, GA) > 0 ? 0.1 : 0);
+const ownWet = (x: number, y: number): number => (into(x, y, GA) > 0 ? 0.23 + 0.18 * mx(0, 1 - inland(x, y) / 16) : into(x, y, GB) > 0 ? 0.03 : into(x, y, GD) > 0 || into(x, y, GL) > 0 ? -0.3 : 0);
 function layPools(): void {
   POOLS.splice(0, POOLS.length, [39.6, 121.6, 4.6, 2.3, 2.5], [48.4, 125.6, 2.6, 1.3, 2.2], [40.6, 109.6, 1.9, 1.0, 1.4], [40.2, 98.6, 5.4, 2.7, 1.62], [41, 86.6, 4.4, 3.0, 1.5], [50.6, 84.4, 2.0, 1.1, 0.3], [79, 66, 3.0, 1.6, 1.3], [73.4, 40.6, 2.9, 1.8, 0.4], [81.6, 48.6, 2.6, 1.3, 1.2],
     [38.6, 127.3, 2.9, 1.5, 1.8], [35.2, 95.4, 1.3, 0.8, 1.2], [34.9, 88.2, 1.7, 0.8, 1.7], [44.8, 93.4, 0.9, 0.6, 0.4], [36.4, 101.4, 1.1, 0.7, 2.2], [44.6, 81.6, 1.2, 0.7, 0.9]);
@@ -167,7 +167,7 @@ function ownGround(x: number, y: number, e: number, wet: boolean): boolean {
   if (into(x, y, GL) > 0 && !wet) {
     for (const [x0, w, way] of [[78.7, 0.3, 1], [81.7, 0.25, -1], [80.9, 0.4, 1]]) { const p = print(y * way + 90, (x - x0 - w * sin(y * 0.31 + x0)) * way); if (p) return plain(p === 1 ? -3.2 : 0); }
     // (trodden hard: smooth, one tone, a rut here and there)
-    return plain(-1.5 + (noise(x * 3.2, y * 0.35, 868) > 0.7 ? -0.6 : 0));
+    return plain(-1.25 + (noise(x * 3.2, y * 0.35, 868) > 0.7 ? -0.6 : 0));
   }
   const soot = sooty(x, y);
   if (into(x, y, GD) > 0 && !wet) {

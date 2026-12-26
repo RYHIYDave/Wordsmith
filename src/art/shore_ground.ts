@@ -34,7 +34,7 @@ function tongue(x: number, y: number): number {
 /** The sand itself: how much lighter or darker it is there, before the light: three calm tones in large shapes, dark toward the water, dry high up; the tongues over them. */
 export function sandAt(x: number, y: number): number {
   const e = W.inland(x, y), r = ringed(x, y), big = noise(x * 0.34 + 2, y * 0.17, 904) * 0.7 + noise(x * 0.95, y * 0.42, 905) * 0.3, own = W.tone ? W.tone(x, y) : 0;
-  let w = -0.95 + (big < 0.4 ? -0.55 : big > 0.6 ? 0.5 : 0) * (r < 1 ? 0.5 : 1);
+  let w = -0.62 + (big < 0.4 ? -0.55 : big > 0.6 ? 0.5 : 0) * (r < 1 ? 0.5 : 1);
   if (r < 0) return w + 0.1;
   w += own + (e < 3.2 + 1.2 * noise(y * 0.4, 7, 906) ? -0.4 : 0) + (own > -0.3 && e > 11 + 3 * noise(y * 0.3, 2, 907) ? 0.35 : 0);
   if (r > 0.8 && own > -1.2) {

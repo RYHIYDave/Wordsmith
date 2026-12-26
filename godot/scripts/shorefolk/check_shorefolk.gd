@@ -6,6 +6,7 @@
 extends "res://scripts/shore/check_shore.gd"
 
 const Folk := preload("res://scripts/shorefolk/folk.gd")
+const Figure := preload("res://scripts/baked_figure.gd")
 const FOUR := ["shore_eel", "shore_gull", "shore_figurehead", "shore_hulkback"]
 ## (the two the game has already: where a floor of theirs is laid)
 const OLD := {"rat": "floor12", "drowned": "floor10v3"}
@@ -26,7 +27,7 @@ func _shots() -> void:
 	_taught()
 	M.loot.taught = true
 	h.walked = 9999.0
-	if M._arg("what") in ["strip", "keys", "line", "film", "see", "moves", "map"]:
+	if M._arg("what") in ["strip", "keys", "line", "film", "see", "moves", "map", "walk"]:
 		_bare()
 	boss.visible = false
 	boss.h2.fx.visible = false
@@ -47,7 +48,9 @@ func _shots() -> void:
 		"moves": await _way_moves()
 		"map": await _map()
 		"film": await _film()
+		"walk": await _walk_film()
 		_: await _rules()
+	print("SHOREFOLK pictures waited for: %d times, the longest %.1f ms" % [Figure.at_once, Figure.at_once_ms])
 	print("SHOREFOLK memory: %.1f MB of pictures, %.1f MB beside" % [Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0, Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0])
 	print("SHOREFOLK DONE%s" % ("" if _wrong == 0 else ": %d WRONG" % _wrong))
 
@@ -362,17 +365,21 @@ func _map() -> void:
 	for m in S.list:
 		if is_instance_valid(m):
 			m.set_process(false)
+	# (nobody comes for him, no sign on the ground)
+	S.perils.visible = false
 	for y in range(440, 3480, 340):
 		for x in range(-4000, 2700, 780):
 			RenderingServer.render_loop_enabled = false
 			h.world = Iso.to_world(Vector2(x, y))
 			h._place()
-			# (one and the same moment of the sea in every piece)
-			M.prison_anew._t = 20.0
 			await M._wait(0.5)
 			RenderingServer.render_loop_enabled = true
-			await M.get_tree().process_frame
-			await M.get_tree().process_frame
+			# (one and the same moment of the sea in every piece, held through the frames it is drawn in)
+			for i in 3:
+				M.prison_anew._t = 20.0
+				if M.prison_anew.way != null:
+					M.prison_anew.way._t = 20.0
+				await M.get_tree().process_frame
 			var mid: Vector2 = M.prison_anew._mid()
 			await _snap("map_%d_%d" % [int(mid.x), int(mid.y)])
 
@@ -636,7 +643,11 @@ func _film() -> void:
 	print("SHOREFILM DONE at %d: %.1f s, his life %d of %d, struck %d times" % [Engine.get_process_frames(), (Engine.get_process_frames() - from) / 30.0, h.life, h.max_life, _hits])
 	if ears != null:
 		ears.write(M._arg("soundlog"))
-	if not _pics.is_empty():
+	_sheet_of_pics()
+
+
+func _sheet_of_pics() -> void:
+	if M._arg("strip") == "1" and not _pics.is_empty():
 		var w: int = _pics[0].get_width()
 		var g: int = _pics[0].get_height()
 		var sheet := Image.create(w * 4, g * ceili(_pics.size() / 4.0), false, _pics[0].get_format())
@@ -804,3 +815,101 @@ func _hand_of(dt: float, to: Vector2) -> void:
 				about += 1
 		h.auto_whirl = about >= 4 and fmod(_clk, 3.2) < 1.3
 	guide._stick(_steer)
+
+
+## THE WALK, FILMED (`--what=walk --lastmooring=1 --hordes=1 --frames=<dir> --soundlog=<json>`, or `--strip=1`): one run up the whole way, he and everybody as the level lays them; between two
+## rooms he is set down at the next one's door (the walk between is left out), and who is not of the scene is taken out of the picture. `--scenes=0,3` only those. Cut with tools/shore_walk_cut.py.
+## `keep`: which kinds, within so many tiles of `by`; `path`: where he goes first; `rats`: a crowd; `most`: seconds; `fights`: from which point of the path on he fights by his own hand.
+const WALK := [
+	{"name": "landing", "at": Vector2(44.4, 131.6), "keep": ["shore_eel"], "by": Vector2(43, 122), "far": 13.0, "path": [Vector2(43.6, 127.2), Vector2(42.8, 124.0)], "fights": 1, "to": Vector2(42.4, 122.8), "most": 16.0, "after": 2.2},
+	{"name": "ribs", "at": Vector2(41.0, 109.4), "keep": ["shore_gull"], "by": Vector2(40, 94), "far": 13.0, "path": [Vector2(40.6, 104.0)], "fights": 1, "to": Vector2(40.4, 98.6), "most": 16.0, "after": 0.8},
+	{"name": "sandbank", "at": Vector2(31.0, 92.9), "keep": [], "by": Vector2(22, 92), "far": 1.0, "path": [Vector2(27.6, 92.3), Vector2(22.7, 91.8), Vector2(22.9, 91.9), Vector2(25.4, 92.2), Vector2(29.0, 92.4), Vector2(32.6, 93.0)], "waits": {2: 1.2}, "fights": 99, "to": Vector2(33, 93), "most": 16.0, "after": 0.6},
+	{"name": "hold", "at": Vector2(52.0, 81.6), "keep": ["drowned"], "by": Vector2(64, 81), "far": 11.0, "path": [Vector2(56.0, 81.4)], "fights": 1, "to": Vector2(61.0, 81.0), "rats": 14, "most": 26.0, "after": 0.6},
+	{"name": "house", "at": Vector2(79.4, 60.6), "keep": ["shore_hulkback"], "by": Vector2(84.6, 50), "far": 4.0, "path": [Vector2(79.2, 55.4), Vector2(80.6, 53.4), Vector2(82.4, 53.6)], "fights": 3, "to": Vector2(82.6, 53.6), "most": 46.0, "after": 4.6, "hulk": true},
+	{"name": "row", "at": Vector2(73.8, 35.6), "keep": ["shore_figurehead"], "by": Vector2(67.4, 44), "far": 8.0, "path": [Vector2(73.4, 41.0), Vector2(73.2, 45.6), Vector2(70.6, 44.6), Vector2(69.6, 43.0)], "fights": 4, "to": Vector2(70.4, 43.6), "most": 26.0, "after": 0.8},
+]
+func _walk_film() -> void:
+	var ears = null
+	if M._arg("soundlog") != "":
+		ears = preload("res://scripts/sfx_log.gd").put_on(M, func(): return Engine.get_process_frames())
+	var H = S.horde
+	if H != null:
+		H.crowds.clear()
+	_strip()
+	var last_of_all := Bare.new()
+	last_of_all.of = self
+	last_of_all.process_priority = 100000
+	M.add_child(last_of_all)
+	h.life = h.max_life
+	h.barrier = h.max_barrier
+	h.unhurt = false
+	_was = h.life + h.barrier
+	var each := int(M._arg("each")) if M._arg("each") != "" else 30
+	var from := Engine.get_process_frames()
+	var only: Array = Array(M._arg("scenes").split(",", false))
+	for i in WALK.size():
+		var c: Dictionary = WALK[i]
+		if not only.is_empty() and not only.has(str(i)):
+			continue
+		# (this check begins with an empty shore: who is of this scene, just as the level's own list lays him)
+		for m in S.list.duplicate():
+			if is_instance_valid(m) and not m.dead:
+				S.take_off(m)
+		for one in JSON.parse_string(FileAccess.get_file_as_string("res://assets/mooring/monsters.json"))["monsters"]:
+			var there := Vector2(float(one["x"]), float(one["y"]))
+			if (c["keep"] as Array).has(str(one["kind"])) and there.distance_to(c["by"]) <= float(c["far"]):
+				_put(str(one["kind"]), there, Vector2(float(one["fx"]), float(one["fy"])), one["a1"] if one["a1"] != null else {})
+		guide._stick(Vector2.ZERO)
+		h.world = c["at"]
+		h._place()
+		h._turn(((c["path"][0] as Vector2) - h.world).normalized())
+		RenderingServer.render_loop_enabled = false
+		await M._wait(0.5)
+		if c.has("rats") and H != null:
+			H._quiet = -99.0
+			H.crowds.append({"i": 0, "at": c["to"], "most": int(c["rats"]), "size": int(c["rats"]), "shape": "waves", "kind": "rat", "state": "wait", "births": [], "t": 0.0, "alive": 0, "fell": 0, "last": c["to"], "ran": false, "mouths": {}, "goes": false})
+		RenderingServer.render_loop_enabled = true
+		_hulk_on = c.has("hulk")
+		var t := 0.0
+		var clear := 0.0
+		var k := 0
+		var stood := 0.0
+		print("WALKFILM scene %s from %d, his life %d%%" % [c["name"], Engine.get_process_frames(), 100.0 * h.life / h.max_life])
+		while t < float(c["most"]) and h.alive:
+			var dt: float = M.get_process_delta_time()
+			t += dt
+			if k < int(c["fights"]) and k < (c["path"] as Array).size():
+				var to: Vector2 = c["path"][k]
+				var wait := float((c.get("waits", {}) as Dictionary).get(k, 0.0))
+				if h.world.distance_to(to) < 0.35:
+					stood += dt
+					guide._stick(Vector2.ZERO)
+					if stood >= wait:
+						k += 1
+						stood = 0.0
+				else:
+					var v: Vector2 = Iso.to_screen(to.x - h.world.x, to.y - h.world.y)
+					guide._stick(v.normalized())
+				h.auto_attack = false
+				h.auto_whirl = false
+			elif k >= int(c["fights"]):
+				_hand_of(dt, c["to"])
+			else:
+				guide._stick(Vector2.ZERO)
+			await _frame(each)
+			var left := 0
+			for m in S.list:
+				if is_instance_valid(m) and not m.dead and m.world.distance_to(c["by"]) < 20.0 and not (m.h2 != null and "a1" in m.h2 and str(m.h2.a1.get("how", "")) == "wreck"):
+					left += 1
+			var done: bool = k >= mini(int(c["fights"]), (c["path"] as Array).size()) and (left == 0 or int(c["fights"]) > 90) and t > 3.0
+			if c.has("hulk"):
+				done = S.list.all(func(m): return not is_instance_valid(m) or m.dead or m.kind != "shore_hulkback")
+			clear = clear + dt if done else 0.0
+			if clear > float(c["after"]):
+				break
+		print("WALKFILM scene %s to %d: %.1f s, his life %d%%, struck %d" % [c["name"], Engine.get_process_frames(), t, 100.0 * h.life / h.max_life, _hits])
+	guide._stick(Vector2.ZERO)
+	print("WALKFILM DONE at %d: %.1f s" % [Engine.get_process_frames(), (Engine.get_process_frames() - from) / 30.0])
+	if ears != null:
+		ears.write(M._arg("soundlog"))
+	_sheet_of_pics()

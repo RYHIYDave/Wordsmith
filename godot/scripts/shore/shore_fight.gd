@@ -56,6 +56,8 @@ func _clear() -> void:
 # --- pictures among the figures, and what each throws ---
 
 func _put(key: String, film: String, i: int, at: Vector2, high := 0.0, deeper := 0.0, a := 1.0, old := false) -> void:
+	if not _thrown(key):
+		return
 	if old or not _T["films"].has(film):
 		super(key, film, i, at, high, deeper, a, old)
 		return
@@ -80,6 +82,12 @@ func _put(key: String, film: String, i: int, at: Vector2, high := 0.0, deeper :=
 	s.position = Vector2(scr.x, y)
 	s.offset = Vector2(float(q[4]), float(q[5]) + scr.y - y - roundf(high))
 	s.self_modulate = Color(1, 1, 1, a)
+
+
+## (`thrown`: along the chain that goes round only its outer end throws sand)
+const THROWN := {"sq": 6, "sp": 2, "du": 2, "ts": 5, "td": 4}
+func _thrown(key: String) -> bool:
+	return not THROWN.has(key.left(2)) or not key.substr(2).is_valid_int() or int(key.substr(2)) >= int(THROWN[key.left(2)])
 
 
 ## The shade of a picture on the sand, and itself in the wet of it.
@@ -127,6 +135,36 @@ func _process(dt: float) -> void:
 ## (his arm up with an anchor on it is higher than with a stone)
 func _look(dt: float) -> void:
 	super(dt)
+	_moon()
+
+
+## THE FIRES OUT, he and the hero stay as they were lit (ship_shore.gd in_light): the ground alone goes dark. And the sky's cold light runs along his upper left edge: his own picture once more behind him, two
+## dots that way, all of one pale blue.
+const MOON := "shader_type canvas_item; render_mode unshaded; uniform float a = 0.0; void fragment() { COLOR = vec4(0.74, 0.84, 1.0, a * step(0.002, texture(TEXTURE, UV).r)); }"
+var _edge: Sprite2D = null
+func _moon() -> void:
+	var on: bool = _dim > 0.02 and not _hidden() and m._sprite != null and is_instance_valid(m._sprite) and m._sprite.visible
+	if _edge == null or not is_instance_valid(_edge):
+		if not on:
+			return
+		_edge = Sprite2D.new()
+		_edge.material = ShaderMaterial.new()
+		_edge.material.shader = Shader.new()
+		_edge.material.shader.code = MOON
+		_edge.show_behind_parent = true
+		m._sprite.add_child(_edge)
+	_edge.visible = on
+	if not on:
+		return
+	var s: Sprite2D = m._sprite
+	_edge.texture = s.texture
+	_edge.centered = s.centered
+	_edge.offset = s.offset
+	_edge.flip_h = s.flip_h
+	_edge.region_enabled = s.region_enabled
+	_edge.region_rect = s.region_rect
+	_edge.position = Vector2(-2.0, -2.0) / Vector2(maxf(0.01, absf(s.scale.x)), maxf(0.01, absf(s.scale.y)))
+	_edge.material.set_shader_parameter("a", 0.95 * _dim)
 
 
 # --- what stands ---

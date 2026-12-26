@@ -56,9 +56,16 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 			a1["look"] = move_toward(float(a1["look"]), W.head_at(m.world, hero.world), dt * 1.6)
 		m.face = Vector2(1, 0)
 		m.state = "chase"
-		if dist > 3.0 and _struck > 0.5:
+		if a1.has("stir"):
+			a1["stir"] = float(a1["stir"]) - dt
+		if dist > 3.0 and _struck > 0.5 and float(a1.get("stir", 1.0)) > 0.0:
 			return true
-		# (it was never wood alone)
+		# (it was never wood alone; and the others of the row that are not follow it, one after another)
+		var n := 0
+		for o in m.mgr.list:
+			if is_instance_valid(o) and o != m and not o.dead and o.kind == m.kind and o.h2 != null and bool(o.h2.a1.get("row", false)) and not o.h2.a1.has("stir") and o.world.distance_to(m.world) < 12.0:
+				n += 1
+				o.h2.a1["stir"] = 0.55 * n
 		a1["row"] = false
 		voice(m, "moor_fig_drag", 1.0)
 		chips(m, m.world, 8, 20.0, 0.5)

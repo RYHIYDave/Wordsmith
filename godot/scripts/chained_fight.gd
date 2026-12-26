@@ -50,6 +50,8 @@ const OPEN := ["caught", "yank", "bound", "sat"]
 const CAGE_AT := 0.9
 const LOOSE_AT := 0.75
 const DARK_FOR := 20.0
+## (on his shore: the sky opens again by itself)
+const SHORE_DARK := 5.0
 ## (tiles: how far his neck may go from the post, how much further his claws reach; the post's give, and how often)
 const CHAIN := [3.3, 4.2]
 const CLAWS := 2.5
@@ -789,7 +791,7 @@ func _cage(m, t0: float, t: float, hero) -> void:
 	if _at(t0, t, float(CAGE["dark"])):
 		for b in baskets:
 			b["lit"] = false
-		dark = DARK_FOR
+		dark = SHORE_DARK if ashore else DARK_FOR
 		trail.clear()
 		_sound(m, "cf_fire_out", -2.0)
 	if t >= float(CAGE["long"]):

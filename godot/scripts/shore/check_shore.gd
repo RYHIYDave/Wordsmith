@@ -329,12 +329,16 @@ func _mobs() -> void:
 func _met() -> void:
 	guide._fire_out()
 	await M._wait(6.0)
-	h.world = Vector2(55.0, 34.5)
+	h.world = Vector2(58.4 if M._arg("walkin") == "1" else 55.0, 34.7)
 	h._place()
 	_taught()
 	await M._wait(0.6)
 	var tries := 0
-	while not await guide._walk(Vector2(45.0, 37.6), 12.0, func() -> bool: return int(M.map.doors[0]["want"]) == 0) and tries < 4:
+	# (`--walkin=1`: his way in through the posts is in the film too)
+	while not await guide._walk(Vector2(45.0, 37.6), 12.0, func() -> bool:
+			if M._arg("walkin") == "1":
+				_picture()
+			return int(M.map.doors[0]["want"]) == 0) and tries < 4:
 		tries += 1
 	guide._stick(Vector2.ZERO)
 	var each := float(M._arg("each")) if M._arg("each") != "" else 0.0

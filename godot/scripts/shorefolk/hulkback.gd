@@ -138,7 +138,41 @@ func rings(m, _dmg: float, crit: bool) -> void:
 	voice(m, "moor_mast_chip", 0.3, 0.35)
 
 
+## ITS PICTURES ASKED FOR A MOVE AHEAD (103 MB of them whole): what it does now and what it can do next, from the side it is seen from, taken in off the game's thread while the sign of this one runs.
+func _ahead(m, dt: float, dist: float) -> void:
+	a1["asks"] = float(a1.get("asks", 0.0)) - dt
+	if float(a1["asks"]) > 0.0 or not m.art.lazy:
+		return
+	a1["asks"] = 0.12
+	var next: Array = []
+	match str(a1["how"]):
+		"wreck":
+			if dist < 11.0:
+				next = ["rest", "rise"]
+		"rises":
+			next = ["rise"] if float(a1["t"]) * FPS < 30.0 else ["rise", "idle", "walk", "attack", "jab"]
+		"closed":
+			next = ["closed", "jolt", "open", "up"]
+		"dazed":
+			next = ["open", "up", "idle", "attack"]
+		_:
+			next = ["idle", "walk", "jab"]
+			if cds.size() == ACTS.size():
+				if float(cds[2]) < 1.6:
+					next.append("attack")
+				if float(cds[1]) < 1.6:
+					next.append("sweep")
+			if int(a1["shut"]) < SHUTS.size() and m.life <= m.max_life * (float(SHUTS[int(a1["shut"])]) + 0.12):
+				next.append_array(["shut", "closed", "jolt"])
+	if m.life < m.max_life * 0.3:
+		next.append("die")
+	var side: int = m.art.side_of(m.face.x, m.face.y)[0]
+	for list: String in next:
+		m.art.want(list, side)
+
+
 func tick(m, dt: float, dist: float, hero) -> bool:
+	_ahead(m, dt, dist)
 	if m.state == "act" or act != null:
 		return false
 	m.state = "chase"

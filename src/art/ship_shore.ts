@@ -120,7 +120,7 @@ export const UNDERFOOT: { deck: ((x: number, y: number) => number) | null; groov
 /** HIS HALL'S SAND, ploughed by his chain as far as it reaches, the darkest of the shore: how much of it a place is (0 to 1), its edge torn. */
 const ploughed = (x: number, y: number): number => { const [r, a] = ringR(x, y); return x > 27 && r > RING ? mx(0, mn(1, (13.2 + 2.2 * noise(a * 2.2 + 9, 2, 425) + 0.8 * noise(a * 7 + 9, 5, 425) - r) * 1.6)) : 0; };
 /** How much lighter or darker a room's own ground is. */
-const ownTone = (x: number, y: number): number => (ploughed(x, y) > 0.5 ? -1.75 : UNDERFOOT.own ? UNDERFOOT.own(x, y) : 0);
+const ownTone = (x: number, y: number): number => (ploughed(x, y) > 0.5 ? -1.7 : UNDERFOOT.own ? UNDERFOOT.own(x, y) : 0);
 /** THE FURROWS his chain has left there: long bows round the anchor, broad, each a dark trough with its outer wall thrown up; where a newer one crosses an older, that is gone. */
 function furrow(x: number, y: number): number {
   const [r, a] = ringR(x, y); let w = 0;

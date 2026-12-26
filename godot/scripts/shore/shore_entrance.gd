@@ -20,6 +20,9 @@ static var ENTRANCE: Dictionary = _mine()
 static func _mine() -> Dictionary:
 	var e: Dictionary = Base.ENTRANCE.duplicate(true)
 	e["toward"] = 1.16
+	# (first a look back at the chain that has just come tight across the way in, then over to him, who is still at his work)
+	e["cam"] = "eye"
+	e["wait"]["min_lead"] = 1.7
 	var out: Array = []
 	for b in e["beats"]:
 		# (what was stone is timber, and falls on wet sand)
@@ -37,6 +40,24 @@ static func _mine() -> Dictionary:
 	out.sort_custom(func(a, b): return float(a["t"]) < float(b["t"]))
 	e["beats"] = out
 	return e
+
+
+## (the gate of the whole way, src/art/shore_rooms.ts POSTS; its middle)
+const GATE := Vector2(52.7, 34.6)
+const BACK := 0.95
+const OVER := 0.4
+static func eye(c, _V: Vector2) -> Dictionary:
+	if Shore.files() != "mooring" or not is_instance_valid(c.m) or not is_instance_valid(c.hero):
+		return {}
+	if not c.has_meta("eye_from"):
+		c.set_meta("eye_from", c.t)
+	var u: float = c.t - float(c.get_meta("eye_from"))
+	if u >= BACK + OVER:
+		return {}
+	var gate: Vector2 = c.hero.position.lerp(Iso.to_screen(GATE.x, GATE.y), 0.72) + Vector2(0, -20)
+	var him: Vector2 = c.hero.position.lerp(c._drawn_at() + Vector2(0, -float(c.spec["up"])), float(c.spec["toward"]))
+	var k := smoothstep(0.0, 1.0, clampf((u - BACK) / OVER, 0.0, 1.0))
+	return {"at": gate.lerp(him, k), "zoom": lerpf(1.35, float(c.spec["zoom"]), k)}
 
 
 static func his_way(c, b) -> void:

@@ -67,7 +67,7 @@ vec3 tone(int n, vec2 w) {
 	for (int i = 0; i < 3; i++) if (lamps[i].z > 0.0) { vec2 q = p - lamps[i].xy; lamp = max(lamp, lamps[i].z * (1.0 - (length(q) + 0.45 * (vn(p * 2.3 + lamps[i].w) - 0.5)) / lamps[i].w)); }
 	if (c != n && on < 0.5 && lamp <= 0.0) n = c;
 	vec3 o = mix(texelFetch(tones, ivec2(n, 0), 0).rgb, texelFetch(tones, ivec2(n, 1), 0).rgb, dusk);
-	float k = floor(clamp(warm * 1.5, 0.0, 1.0) * 4.0) / 4.0 * (0.16 + 0.6 * dusk);
+	float k = floor(clamp(warm * 1.5, 0.0, 1.0) * 4.0) / 4.0 * (0.34 + 0.42 * dusk);
 	// (a lamp that goes about: flat rings of its light, plain to see by day too)
 	k = max(k, floor(clamp(lamp * 1.7, 0.0, 1.0) * 3.0 + 0.35) / 3.0 * (0.46 + 0.34 * dusk));
 	o = mix(o, o * vec3(1.75, 1.16, 0.7) + vec3(0.10, 0.035, 0.0), k);
@@ -529,14 +529,19 @@ func _process(dt: float) -> void:
 		# (not the prison's stone under the hero, nor its drips: wet sand, and now and then a wave)
 		_heard = true
 		main.map.set_meta("steps", "moor_step")
+		if main._monsters.fx != null:
+			# (a plain blow leaves no black cracks with legs in sand, and knocks up sand: fx.gd clean_floor)
+			main._monsters.fx.clean_floor = true
+			main._monsters.fx.stones = PackedColorArray([Color("#4b4166"), Color("#5f5575"), Color("#7b7186")])
 		main._monsters.sfx.ambient([{"name": "moor_wave", "from": 8.0, "to": 11.0, "vol": 1.0}])
 	if storms and _t > _next:
 		_bolt = _t
 		_next = _t + 13.0 + 16.0 * _rand(int(_t), 7)
 	var u := _t - _bolt
 	flash = 0.0 if u > 0.7 else (1.0 if u < 0.05 else 0.25 if u < 0.13 else 0.85 if u < 0.2 else 0.5 * (1.0 - (u - 0.2) / 0.5))
-	in_light = _light0.lerp(Color(0.62, 0.66, 0.92), dusk) + Color(0.12, 0.13, 0.18, 0) * flash
-	in_shade = _shade0.lerp(Color(0.6, 0.63, 0.9), dusk) + Color(0.12, 0.13, 0.18, 0) * flash
+	# (the clouds shut, the ground goes dark, not they: a shade colder, no more)
+	in_light = _light0.lerp(Color(1.0, 1.04, 1.16), dusk) + Color(0.12, 0.13, 0.18, 0) * flash
+	in_shade = _shade0.lerp(Color(0.9, 0.94, 1.12), dusk) + Color(0.12, 0.13, 0.18, 0) * flash
 	day_light = in_light
 	day_shade = in_shade
 	_tell()
