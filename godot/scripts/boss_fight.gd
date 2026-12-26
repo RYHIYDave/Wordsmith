@@ -63,9 +63,11 @@ func begin() -> void:
 func where_to_stand() -> Vector2:
 	var b = targets[0]
 	var map = main.map
-	if main.place == "final" or Door.by_himself(kind):
-		# (in the Chieftain's jungle: at the end of the street that leads to him)
+	if main.place == "final":
 		return hero.world
+	if Door.by_himself(kind):
+		# (in the Chieftain's jungle: on the street that leads to him, the way behind him)
+		return main._free_near(preload("res://scripts/jungle/troll_city.gd").STREET)
 	for d in map.doors:
 		# (floor 3's gate is the Chained One's: the Stoker is met in his own hall)
 		if str(d["kind"]) == "bossgate" and kind != "stoker":

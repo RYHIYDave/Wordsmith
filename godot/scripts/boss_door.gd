@@ -85,7 +85,7 @@ static func is_new(kind: String) -> bool:
 	return A.on_now.has(A.fight_of(kind))
 
 
-## Whether he is met through this list alone, in a hall that is no floor yet (anew.gd BY_THE_LIST).
+## Whether his hall is in a level with a switch of its own, and this list opens it for him (anew.gd BY_THE_LIST).
 static func by_himself(kind: String) -> bool:
 	var A := preload("res://scripts/anew.gd")
 	return is_new(kind) and A.BY_THE_LIST.has(A.fight_of(kind))

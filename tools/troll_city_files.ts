@@ -59,8 +59,8 @@ export function cityLayout(): Layout {
   const m = C.cityMap(), none = m.tiles.map(() => 0);
   const r = Math.floor(C.MID - 10);
   return { depth: 9, seed: 1, w: m.w, h: m.h, title: { name: C.NAME, level: 'The Jungle' }, ways: null, body: null, tiles: m.tiles, variant: none, cut: none, height: null, walk: m.walk, low: none, stair: null, step: null, open: none, start: m.start, boss: { x: m.lies[0], y: m.lies[1] },
-    // (his hall is the last of them; the stair's three landings are one)
-    rooms: [...(['ford', 'grass', 'camp'] as const).map((k, i) => { const q = ROOMS[k]; return { id: i + 1, x: Math.floor(q.x - q.a), y: Math.floor(q.y - q.b), w: Math.ceil(q.a * 2), h: Math.ceil(q.b * 2), kind: i ? 'normal' : 'start', path: i }; }), { id: 4, x: 38, y: 69, w: 26, h: 39, kind: 'normal', path: 3 }, { id: 0, x: r, y: r, w: 20, h: 20, kind: 'boss', path: 4 }],
+    // (his hall is the last of them; the stair's three landings are one. `crowd`: every one of them is full already, no rift tears open there: rift_play.gd _spot asks for "normal")
+    rooms: [...(['ford', 'grass', 'camp'] as const).map((k, i) => { const q = ROOMS[k]; return { id: i + 1, x: Math.floor(q.x - q.a), y: Math.floor(q.y - q.b), w: Math.ceil(q.a * 2), h: Math.ceil(q.b * 2), kind: i ? 'crowd' : 'start', path: i }; }), { id: 4, x: 38, y: 69, w: 26, h: 39, kind: 'crowd', path: 3 }, { id: 0, x: r, y: r, w: 20, h: 20, kind: 'boss', path: 4 }],
     props: PROPS.map((p, i) => ({ i, kind: p.kind, x: p.x, y: p.y, tx: Math.floor(p.x), ty: Math.floor(p.y), state: p.state, solid: true })), levers: [], packs: [], furnace: null, arena: null, channels: null, temple: null, heaps: null, doors: [], stairs: [], waypoint: null, hazards: [] } as unknown as Layout;
 }
 /** WHAT CAN EVER BE SEEN of it: the picture round every place one can stand on, on the widest phone and the highest, and a little more; in his hall, where it draws back and looks up at him, much more.

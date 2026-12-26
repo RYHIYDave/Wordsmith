@@ -11,6 +11,8 @@ const HERE := "res://assets/troll_city/"
 ## The name its files go by (assets/trollcity/, assets/looks/trollcity.json).
 const FILES := "trollcity"
 static var ON := false
+## (on the street that leads to him, the stair behind one: where the testers' boss list sets the hero down)
+const STREET := Vector2(46.0, 60.0)
 
 ## [where it lands (dots from the middle), how wide there, how long, how strong]
 const SHAFTS := [[Vector2(-140, -186), 84.0, 640.0, 0.36], [Vector2(190, -196), 56.0, 640.0, 0.28], [Vector2(420, -110), 96.0, 660.0, 0.34], [Vector2(-590, 176), 92.0, 720.0, 0.32]]

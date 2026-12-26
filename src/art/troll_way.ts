@@ -63,7 +63,6 @@ export function wayStands(): WayStood {
   for (const q of TREES) still.push(...T.boughTree(q.trunk, q.r0, q.bough, q.r1, q.leaves, q.d, q.s).map((p) => T.lower(p, LOW)));
   low(...T.trophy(82.6, 95.8, Math.PI / 2 + 0.25, 97)); hold(82.6, 95.8, 0.55);
   low(...T.ribsTrodden(78.7, 105.6, 98)); hold(87.4, 101.2, 1.1);
-  low(...C.boneHeap(84.6, 111.4, 64)); hold(84.6, 111.4, 0.8);
   for (const [x, y, k, s] of [[69.2, 108.4, 1, 54], [70.0, 99.6, 1, 55]] as const) low(C.rubble(x, y, k, s));
   // --- THE STONE WITH HIS TUSK, on the way to the stair
   low(...T.tuskStone(65.2, 99.2, 99)); hold(65.2, 99.2, 1.0);
