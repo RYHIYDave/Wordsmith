@@ -14,5 +14,5 @@ timeout 1500 xvfb-run -a godot --path . --rendering-driver opengl3 --fixed-fps 6
 grep "TITLEALIVE\|SCRIPT ERROR" "$RUN/log"
 A=$(sed -n 's/.*begins at picture \([0-9]*\).*/\1/p' "$RUN/log"); Z=$(sed -n 's/.*ends at picture \([0-9]*\).*/\1/p' "$RUN/log"); T=$(python3 -c "print($A/60)"); N=$((Z - A))
 L=$(ffmpeg -hide_banner -ss "$T" -i "$RUN/t.wav" -af ebur128 -f null - 2>&1 | grep "I:" | tail -1 | awk '{print $2}'); G=$(python3 -c "print(round(-17-($L),1))"); echo "as it plays: $L LUFS; brought up by $G dB"
-ffmpeg -v error -y -framerate 60 -start_number "$A" -i "$RUN/t%08d.png" -ss "$T" -i "$RUN/t.wav" -frames:v "$N" -vf crop=1266:584:0:0 -af "volume=${G}dB,alimiter=limit=0.84:level=false" -c:v libx264 -preset slow -crf 15 -pix_fmt yuv420p -c:a aac -b:a 192k -shortest -movflags +faststart "$OUT/title_alive.mp4"
+ffmpeg -v error -y -framerate 60 -start_number "$A" -i "$RUN/t%08d.png" -ss "$T" -i "$RUN/t.wav" -frames:v "$N" -vf crop=1266:584:0:0 -af "volume=${G}dB,alimiter=limit=0.84:level=false" -c:v libx264 -preset slow -crf 17 -pix_fmt yuv420p -c:a aac -b:a 192k -shortest -movflags +faststart "$OUT/title_alive.mp4"
 ffmpeg -hide_banner -i "$OUT/title_alive.mp4" -af ebur128=peak=true -f null - 2>&1 | grep "I:\|Peak:\|Duration" | tail -3; ls -la "$OUT/title_alive.mp4"
