@@ -4513,6 +4513,9 @@ func _draw() -> void:
 		return
 	# (a film without writing: check_eye_feast.gd `--bare=1`)
 	if has_meta("no_bar"):
+		# (or without the bar only: what his kit wears over him, the Gunslinger's six, stays)
+		if str(get_meta("no_bar")) == "but his own" and kit != null and kit.has_method("draw_over"):
+			kit.draw_over(self, -104.0 - _lift, 1.0)
 		return
 	var w := 44.0
 	var top := -104.0 - _lift
