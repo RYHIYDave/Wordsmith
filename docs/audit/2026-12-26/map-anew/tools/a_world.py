@@ -5,7 +5,8 @@ from scipy import ndimage as nd
 import level as L, model as M, figures as F
 
 CYAN, PINK, GOLD = (90, 240, 236), (255, 62, 138), (255, 206, 92)
-MID = (54.4, 91.4)  # (what stands in the middle of the large picture)
+MID = (50.2, 95.6)  # (what stands in the middle of the large picture)
+SLAB = M.hexs('1d1f4a 262a5e 303670 3e4688')  # (bare stone: a step lighter than the night round it)
 LEAF = M.hexs('0b1c2a 0f3034 17503f 2c7a40 5aa845 a4d254')
 EARTH = M.hexs('6e8a34 8a5a34 5e3a2c 3c2628 241a26 171426')
 
@@ -161,10 +162,10 @@ def large(W=1266, H=584, k=6, back=None):
     whole[y0:y0 + s.shape[0], x0:x0 + s.shape[1]] = s
     bx, by = [int(v) for v in (lie.at(*L.BOSS)[0] + ox, lie.at(*L.BOSS)[1] + oy)]
     whole[max(0, by - 44):by + 12, bx - 40:bx + 62] = True
-    slab = M.hull(whole | up, 32, 17, 5)
+    slab = M.hull(whole | up, 32, 13, 5)
     slab[-30:] = False
     out = back.copy() if back is not None else np.zeros((H, W, 3)) + 14
-    st = M.stone(H, W, 86, 21, M.SLATE, 1, 3)
+    st = M.stone(H, W, 86, 21, SLAB, 0, 2)
     # (the slab's own thickness, and its shade on whatever is under it)
     sh = np.zeros((H, W), bool)
     for i in range(1, 17):
@@ -177,7 +178,7 @@ def large(W=1266, H=584, k=6, back=None):
     out[side > 17] = M.SLATE[0]
     out[slab] = st[slab]
     ed = slab & ~np.roll(np.roll(slab, 3, 0), 3, 1)
-    out[ed] = M.SLATE[4]
+    out[ed] = M.SLATE[5]
     # the world's shade on the slate
     d = np.zeros((H, W), bool)
     for i in range(1, 13):
@@ -194,7 +195,7 @@ def large(W=1266, H=584, k=6, back=None):
 def marks(out, at, up, slab, big=1.0, only='bch'):
     if 'b' in only:
         x, y = at(L.BOSS)
-        F.pool(out, x, y - 2, 84 * big, PINK, ((1.0, .13), (.74, .18), (.46, .32)), slab)
+        F.pool(out, x, y - 2, 92 * big, PINK, ((1.0, .18), (.74, .26), (.48, .46)), slab)
         F.put(out, F.boss(3.3), x, y + 14, PINK)
     if 'c' in only:
         x, y = at(L.CHEST)
@@ -214,7 +215,7 @@ def corner(out, x0, y0, W=212, H=142, k=11):
     im = Image.new('L', (W, H)); ImageDraw.Draw(im).polygon(P, fill=1); ins = np.array(im) > 0
     P = [(7, 1), (70, 0), (74, 2), (W - 9, 0), (W - 1, 8), (W - 2, 52), (W - 1, H - 10), (W - 10, H - 2), (120, H - 1), (116, H - 3), (9, H - 1), (1, H - 9), (2, 60), (0, 9)]
     im = Image.new('L', (W, H)); ImageDraw.Draw(im).polygon(P, fill=1); all_ = np.array(im) > 0
-    g = M.stone(H, W, 60, 21, M.SLATE, 1, 2)
+    g = M.stone(H, W, 60, 21, SLAB, 0, 1)
     d = np.zeros((H, W), bool)
     for i in range(1, 9):
         d |= np.roll(np.roll(up, i + 5, 0), i, 1)
@@ -245,30 +246,36 @@ def corner(out, x0, y0, W=212, H=142, k=11):
     sh = ins & ~np.roll(np.roll(ins, 5, 0), 4, 1)
     g[sh] *= .6
     g[fr] = M.SLATE[t][fr]
-    side_light(g, fr, at(L.BOSS), W, H, PINK_FIRE)
+    side_light(g, fr, t, at(L.BOSS), W, H, PINK_FIRE)
+    side_light(g, fr, t, at(L.CHEST), W, H, SUN, 14)
     b = out[y0:y0 + H + 10, x0:x0 + W]
     m = np.zeros(b.shape[:2], bool); m[:H] = all_
     b[np.roll(m, 7, 0) & ~m] = b[np.roll(m, 7, 0) & ~m] * .25 + M.SLATE[0] * .5
     b[:H][all_] = g[all_]
 
 
-PINK_FIRE = M.hexs('4a0c3e 8e1450 dc2a72 ff6a8a ffb878 fff0b8')
+PINK_FIRE = M.hexs('4a0c3e 8e1450 d8246c ff4a88 ff8cae ffdcb4')
+SUN = M.hexs('4a2a14 8a5018 cc8426 ffbe44 ffdc7c fff4c4')
 
 
-def side_light(g, fr, to, W, H, ramp, r=26):
-    """Where the straight way to it crosses the frame, the frame burns."""
+def side_light(g, fr, t, to, W, H, ramp, half=21):
+    """Where the straight way to it crosses the frame, that stone of the frame is alight, and a little of it falls inside."""
     dx, dy = to[0] - W / 2, to[1] - H / 2
-    f = min((W / 2 - 5) / abs(dx), (H / 2 - 5) / abs(dy))
+    f = min((W / 2 - 6) / abs(dx), (H / 2 - 6) / abs(dy))
     x, y = W / 2 + dx * f, H / 2 + dy * f
+    flat = abs(dy) * (W / 2 - 6) > abs(dx) * (H / 2 - 6)  # (top or bottom of the frame)
     Y, X = np.mgrid[0:H, 0:W]
-    d = np.hypot(X - x, Y - y) / r
-    d = d + (M.noise(H, W, 6, 12) - .5) * .22
-    n = np.clip((1.05 - d) * 6.2, 0, 5).astype(int)
-    m = fr & (d < 1)
-    v = g @ M.LUM
-    g[m] = (ramp[n] * (.62 + .5 * np.clip(v / 90, 0, 1))[:, :, None])[m]
-    q = ~fr & (d < .95)
-    g[q] = g[q] * .68 + ramp[2] * .32
+    s, o = (X - x, np.abs(Y - y)) if flat else (Y - y, np.abs(X - x))
+    s = np.abs(s + ((Y if flat else X) % 7 > 3))
+    m = fr & (s < half) & (o < 20)
+    g[m] = ramp[np.array([3, 2, 2, 3, 3, 4])[t]][m]
+    g[fr & (s >= half) & (s < half + 2) & (o < 20)] = M.SLATE[0]
+    n = fr & (s >= half + 2) & (s < half + 9) & (o < 20)
+    g[n] = g[n] * .6 + ramp[2] * .4
+    d = o + np.maximum(s - half, 0) * 1.3 + (M.noise(H, W, 7, 5) - .5) * 5
+    for lim, al in ((24, .16), (17, .24)):
+        q = ~fr & (d < lim)
+        g[q] = g[q] * (1 - al) + ramp[3] * al
 
 
 if __name__ == '__main__':

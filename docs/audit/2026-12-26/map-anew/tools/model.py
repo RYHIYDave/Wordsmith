@@ -109,10 +109,10 @@ def stone(h, w, cell, seed, ramp, lo=0, hi=3, lines=False):
     return ramp[t]
 
 
-def hull(mask, grow, cut, seed):
+def hull(mask, grow, cut, seed, wide=.36):
     """The outline of a hewn slab round a shape: grown, then its edge cut into straight pieces."""
     from PIL import ImageDraw
-    d = nd.distance_transform_edt(~mask) < grow
+    d = nd.distance_transform_edt(~mask, sampling=(1, wide)) < grow
     ys, xs = np.nonzero(d)
     cx, cy = xs.mean(), ys.mean()
     a = np.arctan2((ys - cy) * 1.3, xs - cx)
@@ -125,7 +125,14 @@ def hull(mask, grow, cut, seed):
     pts = [(int(xs[j]), int(ys[j])) for j in dict.fromkeys(P)]
     m = Image.new('L', mask.shape[::-1])
     ImageDraw.Draw(m).polygon(pts, fill=1)
-    return np.array(m) > 0
+    m = np.array(m) > 0
+    # (its edge as it broke: long shallow bites, and here and there a corner gone)
+    e = nd.distance_transform_edt(np.pad(m, 1))[1:-1, 1:-1]
+    H, W = m.shape
+    bite = np.clip(noise(H, W, 46, seed + 1) - .52, 0, 1) * 26 + (noise(H, W, 9, seed + 2) - .5) * 3.5
+    m = e > np.maximum(bite, .5)
+    lab = nd.label(m)[0]
+    return lab == 1 + np.argmax(np.bincount(lab.ravel())[1:])
 
 
 def under(mask, n):

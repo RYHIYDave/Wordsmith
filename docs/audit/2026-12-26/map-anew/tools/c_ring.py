@@ -2,9 +2,8 @@
 import numpy as np
 from scipy import ndimage as nd
 import level as L, model as M
-from b_stone import STONE, FIRE, bearing
+from b_stone import STONE, FIRE, SUN, bearing
 
-SUN = M.hexs('4a2a14 8a5018 d08a2a ffc850 ffe898 fffbe0')
 HOME = M.hexs('0e3a52 14698a 22a8bc 62e4e4 a8f8f0 ffffff')
 
 
@@ -44,9 +43,10 @@ def ring(out, cx, cy, R=58, r0=35, lights=(), n=12, seed=4):
         j = i.ravel()[np.argmin(np.where(band, d, 9).ravel())]
         # (its own stone all alight, with its broken face; near, the ones beside it take fire too)
         own = m & (i == j)
-        p[own] = ramp[np.clip(t + 1 - (tone > 1) + (e > 5), 2, 5)][own]
+        tt = np.clip(np.round(3.0 + 1.5 * (gx + gy * 1.3)), 1, 5).astype(int)
+        p[own] = ramp[tt][own]
         k = np.where(m & ~own, 1 - (d * R - 13) / (15 + 26 * near), 0)
-        for lim, al in ((0.02, .30), (.40, .34 + .30 * near)):
+        for lim, al in ((0.02, .26), (.40, .10 + .55 * near)):
             f = k > lim
             p[f] = p[f] * (1 - al) + ramp[2] * al * (.7 + .15 * t[f][:, None])
         g = np.hypot(X - np.cos(to) * (R - 11), Y - np.sin(to) * (R - 11) * 1.0) + (M.noise(s, s, 9, 8) - .5) * 10

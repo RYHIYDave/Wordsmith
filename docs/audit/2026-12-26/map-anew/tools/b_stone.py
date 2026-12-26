@@ -8,7 +8,8 @@ import level as L, model as M, figures as F
 
 STONE = M.hexs('0d0a20 1a1636 2a2552 3c376e 534e8c 716eac 9a9acc c6cae8')
 LIGHT = M.hexs('0e3a52 14698a 22a8bc 62e4e4 c8fffa')
-FIRE = M.hexs('4a0c3e 8e1450 dc2a72 ff6a8a ffb878 fff0b8')
+FIRE = M.hexs('4a0c3e 8e1450 d8246c ff4a88 ff8cae ffdcb4')
+SUN = M.hexs('4a2a14 8a5018 cc8426 ffbe44 ffdc7c fff4c4')
 CYAN = (70, 226, 230)
 
 
@@ -131,25 +132,25 @@ def shape(W, H):
     return np.array(im) > 0
 
 
-BURNS = 'ffcf8c ff5c8c c81e68 6e1048'
+BURNS = '5a0c3e 8e1450 c4246a ffc07c'
 
 
 def him(k=1.75):
     """He himself: his own shape, all light."""
     c, q = F.hero(k)
-    return M.hexs('1694ac 3cd4dc a4fbf4 ffffff')[np.digitize(c @ M.LUM, [60, 110, 170])], q
+    return M.hexs('0d5c7a 25b4c8 86f2ee ffffff')[np.digitize(c @ M.LUM, [68, 118, 188])], q
 
 
 def pieces(out, at, m, big=1.0, only='bch', bk=3.2):
     if 'b' in only:
         x, y = at(L.BOSS)
-        c, q = F.boss(bk)
-        # (his shape cut out, the fire in it brightest where it licks the stone; his eyes)
-        d = nd.distance_transform_edt(np.pad(q, 1))[1:-1, 1:-1] + (M.noise(*q.shape, 5, 3) - .5) * 2.2
-        eye = c[:, :, 1] > 200
-        b = M.hexs(BURNS)[np.clip(np.digitize(d, [1.7, 3.2, 5.6]), 0, 3)] * (.86 + .30 * np.clip((c @ M.LUM) / 90, 0, 1))[:, :, None]
-        b[eye] = (255, 240, 190)
-        b = np.clip(b, 0, 255), q
+        c, q = F.boss(bk, ramp=BURNS)
+        # (his shape cut out, the fire in it brightest where it licks the stone; his antlers and his eyes the hottest of him)
+        d = nd.distance_transform_edt(np.pad(q, 1))[1:-1, 1:-1] + (M.noise(*q.shape, 5, 3) - .5) * 1.4
+        cool = c[:, :, 1] < 150
+        c[cool & (d < 1.6)] = M.hexs('ff6a94')[0]
+        c[~cool & (c[:, :, 1] > 205)] = (255, 252, 220)
+        b = c, q
         cut_shape(out, b, x, y + 30 * big, (255, 62, 138), m, 96 * big)
     if 'c' in only:
         x, y = at(L.CHEST)
@@ -186,7 +187,8 @@ def corner(out, cx, cy, R=86, k=11):
     F.pool(pic, *at(L.HERO), 34, (110, 246, 240), ((1.0, .22), (.72, .30), (.42, .45)), m)
     x, y = at(L.HERO)
     F.put(pic, him(2.1), x, y + 5, tuple(STONE[0]))
-    rim_light(pic, m, r, a, R, bearing(L.HERO, L.BOSS), .30, FIRE)
+    rim_light(pic, m, r, a, R, bearing(L.HERO, L.BOSS), .34, FIRE)
+    rim_light(pic, m, r, a, R, bearing(L.HERO, L.CHEST), .17, SUN)
     out[max(0, y0):y0 + s, max(0, x0):min(W, x0 + s)] = pic[yy:yy + back.shape[0], xx:xx + back.shape[1]]
 
 
@@ -201,7 +203,7 @@ def rim_light(pic, m, r, a, R, to, half, ramp, broad=15):
     e = np.minimum(np.minimum((half - d) * r, r - (R - broad)), R - 3 - r) + wob * .5
     w = m & (e > 0)
     gy, gx = np.gradient(np.clip(nd.gaussian_filter(np.where(w, e, 0), .6), 0, 4.5))
-    n = np.clip(np.round(3.2 + 1.3 * (gx + gy * 1.3) + (e > 4)), 1, 5).astype(int)
+    n = np.clip(np.round(3.0 + 1.5 * (gx + gy * 1.3)), 1, 5).astype(int)
     glow = m & ~w & (e > -13)
     pic[glow & (e <= -6)] = pic[glow & (e <= -6)] * .72 + ramp[2] * .28
     pic[glow & (e > -6)] = pic[glow & (e > -6)] * .48 + ramp[2] * .52
