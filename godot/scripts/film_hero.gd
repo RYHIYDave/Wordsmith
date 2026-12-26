@@ -995,7 +995,7 @@ func _tinkerer_dragons() -> void:
 	var mid := _p(7.6, 0.4)
 	h.world = _p(-2.4, 0.6)
 	h._place()
-	var pack := _of_kinds(PACK, [[-2.0, 0.2], [-1.3, -1.7], [-0.9, 1.6], [0.0, 0.0], [0.6, -2.4], [0.9, 2.0], [1.6, -0.9], [1.9, 0.9], [2.9, -2.0], [3.2, 0.3]], mid, 0.9, L)
+	var pack := _of_kinds(PACK, [[-2.0, 0.2], [-1.3, -1.7], [-0.9, 1.6], [0.0, 0.0], [0.6, -2.4], [1.1, 1.7], [1.8, -1.1], [2.8, 0.4]], mid, 0.9, L)
 	for m in pack:
 		_stops[m] = [3.6, 0.9]
 		# (each keeps his own place in it and comes on a step or two)
@@ -1062,14 +1062,18 @@ func _tinkerer_dragons() -> void:
 	zoom = 1.7
 	lean_ = Vector2(170.0, 0.0)
 	here = h.world
-	var two := _of_kinds(["dagger", "cultist"], [[0.0, -0.9], [0.7, 1.0]], here + way * 7.0 + DOWN * 1.2, 1.6, 0.5)
+	var two := _of_kinds(["dagger", "cultist"], [[0.6, -1.6], [0.0, 0.5]], here + way * 7.6 + DOWN * -0.6, 1.6, 0.5)
+	for m in two:
+		_stops[m] = [4.4 if m == two[0] else 3.4, 1.6]
 	await _run_by([here + way * 1.2 + DOWN * 0.3])
 	_told("two on the run")
 	await _paints(func(_t: float) -> Vector2: return h.world + way * 2.0 + DOWN * 0.9, func() -> Array: return two, func(_t: float) -> bool: return h.big.locks.size() >= 2 and h.big._last_lock > 0.2)
 	_told("let go")
 	await _play(0.27)
-	h.auto_dir = _to_screen_way(way - DOWN * 0.7)
-	await _play(2.45)
+	h.auto_dir = _to_screen_way(-way + DOWN * 0.12)
+	await _play(1.25)
+	h.auto_dir = _to_screen_way(way - DOWN * 0.5)
+	await _play(1.2)
 	h.auto_dir = Vector2.ZERO
 	print("NOTE %d left standing" % _living().size())
 	Roller.kept = false

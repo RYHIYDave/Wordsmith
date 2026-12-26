@@ -136,10 +136,30 @@ func _tinkerer() -> void:
 	h.aim_hold.start(Vector2(1, 0), "test")
 	await _run(0.45)
 	h.aim_hold.let_go()
+	# (THE CLOCKWORK DRAGONS on, tinkerer_dragons.gd: the small ones are dragons too, in their own list; and what he loses is told blow by blow)
+	if "dragons" in h.big:
+		var most := 0
+		var blows: Array = []
+		var had: float = lost()[0]
+		var t := 0.0
+		while t < 1.9:
+			await M.get_tree().process_frame
+			t += M.get_process_delta_time()
+			most = maxi(most, h.big.dragons.filter(func(q): return q.get("bit_of", false)).size())
+			if lost()[0] > had + 0.01:
+				blows.append([snappedf(t, 0.01), snappedf(lost()[0] - had, 0.01)])
+				had = lost()[0]
+		_t(most == 3 and blows.size() == 2 and blows[1][0] - blows[0][0] < 0.3 and blows[1][1] < blows[0][1] * 0.5, "Cluster Rockets: %d small dragons out of it; Bombs Away: a second bomb ([when, taps] %s)" % [most, str(blows)])
+		await _smoke_too()
+		return
 	await _run(0.65)
 	var small: int = h.big.rockets.filter(func(q): return q["small"]).size()
 	await _run(0.8)
 	_t(small == 3 and lost()[0] > 1.9, "Cluster Rockets: %d small ones out of it; Bombs Away: a second bomb (%s)" % [small, str(lost())])
+	await _smoke_too()
+
+
+func _smoke_too() -> void:
 	# (with her turrets on, On the March stands in its place: tinkerer_turrets.gd)
 	if h.kit.TK.TINK_TURRETS:
 		return
