@@ -6,7 +6,7 @@ import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { DEAD_BONE, VOICE_BONE } from '../src/art/cantor_anew';
+import { DEAD_BONE, VOICE_BONE, VOICE_FILL } from '../src/art/cantor_anew';
 import { CF_LISTS, SG_LISTS, fightPic, paintedAt, singerPic } from '../src/art/cantor_fight';
 import type { Pic } from '../src/art/cantor_fight';
 import { encodePng } from './png.mjs';
@@ -73,7 +73,7 @@ const u32 = (b: Buffer): Uint32Array => new Uint32Array(b.buffer.slice(b.byteOff
 const count = new Map<number, number>();
 for (const g of got) { const v = u32(g.b); for (let i = 0; i < v.length; i++) if (v[i] >>> 24) count.set(v[i], (count.get(v[i]) ?? 0) + 1); }
 const inkOld = 0, cols0 = [...count], inkFile = path.join(tmpdir(), 'cantor_fight_ink.json');
-const key = ([r, g, b]: readonly [number, number, number]): number => ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0, coded = VOICE_BONE.map((v) => v.map(key)), codes = new Set(coded.flat());
+const key = ([r, g, b]: readonly [number, number, number]): number => ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0, coded = VOICE_BONE.map((v, i) => [...v.map(key), ...VOICE_FILL[i].map(key)]), codes = new Set(coded.flat());
 if (figs.length < NAMES.length && existsSync(inkFile)) for (const c of JSON.parse(readFileSync(inkFile, 'utf8')) as number[]) count.set(c, (count.get(c) ?? 0) + 1e9);
 void inkOld;
 const cols = cols0.concat([...count].slice(cols0.length)).sort((a, b) => Number(codes.has(b[0])) - Number(codes.has(a[0])) || b[1] - a[1]).map(([c]) => c);
@@ -131,7 +131,7 @@ for (const f of figs) {
 const ink = new Uint8Array(256 * 4 * 16);
 for (let row = 0; row < 16; row++) INK.forEach((c, i) => {
   const v = coded.findIndex((q) => q.includes(c)), o = (row * 256 + i + 1) * 4;
-  if (v >= 0 && (row >> v) & 1) ink.set([...DEAD_BONE[coded[v].indexOf(c)], 255], o); else ink.set([c & 255, (c >> 8) & 255, (c >> 16) & 255, c >>> 24], o);
+  if (v >= 0 && (row >> v) & 1) ink.set([...DEAD_BONE[coded[v].indexOf(c) % 7], 255], o); else ink.set([c & 255, (c >> 8) & 255, (c >> 16) & 255, c >>> 24], o);
 });
 writeFileSync(path.join(dir, 'cantor_fight_ink.png'), encodePng(256, 16, Buffer.from(ink)));
 for (let v = 0; v < 4; v++) writeFileSync(path.join(dir, `cantor_singer${v}_ink.png`), encodePng(256, 1, Buffer.from(ink.subarray(0, 1024))));

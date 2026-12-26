@@ -93,10 +93,24 @@ export interface Look {
   mute?: readonly number[];
   /** Each pair of pipes in a bone of its own, a step of one colour off the bone (`VOICE_BONE`), so that the game's list of colours can put out one pair alone. */
   coded?: boolean;
+  // (HIS FIGHT MADE PLAIN, art/cantor_fight.ts; none of it said, he is as he was)
+  /** His robe parted before him from the waist down, as a coat is, his legs seen in it: 0 shut, 1 wide. */
+  split?: number;
+  /** How fast he turns (to his left; less than 0 to his right; 1 as fast as he can): his robe hangs behind his turning, torn tails of it, and flies out where it trails. */
+  spin?: number;
+  /** His chest filled, 0 to 1. */
+  swell?: number;
+  /** How far the light has climbed in each of his nine pipes, from below (0 none, 1 out of the top of it). */
+  fill?: readonly number[];
+  /** Which way his left is for the staff's crook, if it is not his chest's (a staff that stands by itself does not turn with him). */
+  crook?: V3;
 }
 /** The bone of each voice's two pipes (0 the deepest voice: the two beside the middle one; the middle one is his own), and what it becomes once that voice is gone. */
 const OFFS = [[1, 0, 0], [0, 1, 0], [1, 1, 0], [1, 0, 1]] as const;
 export const VOICE_BONE: readonly (readonly RGB[])[] = OFFS.map((o) => RAMPS.bone.map(([a, e, g]) => [a ^ o[0], e ^ o[1], g ^ o[2]] as const));
+/** THE LIGHT THAT CLIMBS IN HIS PIPES (`Look.fill`): the bone lit through from within, pink at its edges, gold in the middle of it; each voice's two in a step of one colour of their own, as their bone is. */
+export const FILL = ramp7('#6a0f50', '#a01a60', '#e23a78', '#ff6a8c', '#ff9c7e', '#ffc884', '#fff2b4');
+export const VOICE_FILL: readonly (readonly RGB[])[] = OFFS.map((o) => FILL.map(([a, e, g]) => [a ^ o[0], e ^ o[1], g ^ o[2]] as const));
 export const DEAD_BONE = ramp7('#0c0618', '#120a22', '#1a1030', '#261a40', '#32244e', '#40305c', '#52406c');
 export const LOOK0: Look = { t: 0, come: [0, 0, 0], jaw: 0, sing: 0.4, open: 0, shake: 0, swing: 0, fling: 0, clap: 0, wind: [0, 0, 0], flutter: 0, torn: 0, staff: { foot: [0, 0, 0], up: [0, 0, 1] }, leftOn: false };
 
@@ -202,7 +216,7 @@ export function bodyAnew(s: Skeleton, L: Look): Solid7 {
 
   // ---- HIS STAFF AND BELL ----
   const [cf, cl, cu] = s.chest;
-  staffSolid(b, L, cl, { WOOD, IRON, BRONZE, HOLLOW }, tube);
+  staffSolid(b, L, L.crook ?? cl, { WOOD, IRON, BRONZE, HOLLOW }, tube);
   if (L.gone) return b;
 
   const f = norm([s.hips[0][0], s.hips[0][1], 0], [1, 0, 0]);
@@ -237,7 +251,7 @@ export function bodyAnew(s: Skeleton, L: Look): Solid7 {
   const robe: R[] = [
     { c: add(s.neck, mul(cu, 0.4)), f: cf, l: cl, deep: 3.4, wide: 4, fold: 0, free: 0 },
     { c: lerp3(s.ribs, s.neck, 0.66), f: cf, l: cl, deep: B.ribDeep + 2.5, wide: B.shoulderHalf + 2, fold: 0, free: 0 },
-    { c: s.ribs, f: cf, l: cl, deep: B.ribDeep + 6, wide: B.ribHalf + 5, fold: 0.03, free: 0 },
+    { c: add(s.ribs, mul(cf, 3.5 * (L.swell ?? 0))), f: cf, l: cl, deep: B.ribDeep + 6 + 5.5 * (L.swell ?? 0), wide: B.ribHalf + 5 + 4 * (L.swell ?? 0), fold: 0.03, free: 0 },
     { c: waistC, f: be[0], l: be[1], deep: B.waistDeep + 10, wide: B.waistHalf + 10, fold: 0.05, free: 0 },
     { c: pelv, f, l, deep: B.pelvisDeep + 13, wide: B.pelvisHalf + 11, fold: 0.09, free: 0.03 },
     { c: lerp3(hang(0.42), [knee[0], knee[1], hang(0.42)[2]], 0.5), f, l, deep: B.pelvisDeep + 15, wide: B.pelvisHalf + 12, fold: 0.13, under: kneesU, free: 0.2 },
@@ -262,7 +276,26 @@ export function bodyAnew(s: Skeleton, L: Look): Solid7 {
     }
     return [q[0], q[1], Math.max(0.5, q[2] + (r.free === 1 ? (k > 0 ? 0 : 0.9) : 0))];
   };
-  if (L.torn < 0.02) b.loft('robe', ROBE, robe.map((r) => FOLD_AT.map(({ a, k }) => at(r, a, k))), { back: LINING });
+  const split = L.split ?? 0;
+  if (split > 0.02 || L.spin) {
+    // (AS A COAT: whole down to his waist; under it parted, by the leg that goes before; its tails hang behind his turning and fly where they trail)
+    const lead = s.ankleL[0] * f[0] + s.ankleL[1] * f[1] >= s.ankleR[0] * f[0] + s.ankleR[1] * f[1] ? 1 : -1;
+    const G = SPLIT_AT, spin = L.spin ?? 0;
+    b.loft('robe', ROBE, robe.slice(0, 4).map((r) => FOLD_AT.map(({ a, k }) => at(r, a, k))), { back: LINING });
+    const skirt = robe.slice(3).map((r, i0) => {
+      const i = i0 + 3, w = split * G[i], c0 = lead * split * 9, free = r.free, r2: R = split > 0.3 ? { ...r, under: (r.under ?? []).filter(([p]) => dot(sub(p, pelv), f) < 6) } : r;
+      const A = [{ a: 3, k: 0.4 }, ...FOLD_AT.filter(({ a }) => a > 6 && a < 354), { a: 357, k: 0.4 }];
+      return A.map(({ a, k }) => {
+        const a1 = c0 + w + (a / 360) * (360 - 2 * w), turnd = a1 - spin * 46 * free;
+        // (where it trails it stands off him, most a third of the way round behind the way he turns)
+        const fly = Math.abs(spin) * free * (0.16 + 0.5 * Math.max(0, Math.cos((a1 - (spin > 0 ? 235 : 125)) * D))), q = at(r2, turnd, k * (1 + 0.8 * Math.abs(spin) * free));
+        const o = sub(q, r.c);
+        return add(q, [o[0] * fly, o[1] * fly, (k > 0 ? 1.4 : 0.5) * fly * 24]);
+      });
+    });
+    b.loft('skirt', ROBE, skirt, { back: LINING, open: true });
+    legs(b, s, f, st);
+  } else if (L.torn < 0.02) b.loft('robe', ROBE, robe.map((r) => FOLD_AT.map(({ a, k }) => at(r, a, k))), { back: LINING });
   else ribbons(b, robe.map((r) => FOLD_AT.map(({ a, k }) => at(r, a, k))), ROBE, LINING, L);
   // (a cord round his waist, twice)
   const W0 = robe[3];
@@ -307,9 +340,9 @@ export function bodyAnew(s: Skeleton, L: Look): Solid7 {
   const chestC = lerp3(s.ribs, s.neck, 0.84);
   const mant: R[] = [
     { c: add(s.neck, mul(cu, 1.6)), f: cf, l: cl, deep: 4.0, wide: 4.4, fold: 0, free: 0 },
-    { c: chestC, f: cf, l: cl, deep: B.ribDeep + 4.0, wide: B.shoulderHalf + 5.5, fold: 0.02, under: armU, free: 0 },
-    { c: lerp3(s.ribs, s.neck, 0.34), f: cf, l: cl, deep: B.ribDeep + 8.5, wide: B.shoulderHalf + 10, fold: 0.06, under: lowU, free: 0.08 },
-    { c: add(s.ribs, mul(cu, -4.5)), f: cf, l: cl, deep: B.ribDeep + 11, wide: B.shoulderHalf + 12, fold: 0.1, under: [], free: 0.3 },
+    { c: add(chestC, mul(cf, 2 * (L.swell ?? 0))), f: cf, l: cl, deep: B.ribDeep + 4.0 + 3.5 * (L.swell ?? 0), wide: B.shoulderHalf + 5.5 + 3 * (L.swell ?? 0), fold: 0.02, under: armU, free: 0 },
+    { c: add(lerp3(s.ribs, s.neck, 0.34), mul(cf, 3 * (L.swell ?? 0))), f: cf, l: cl, deep: B.ribDeep + 8.5 + 5 * (L.swell ?? 0), wide: B.shoulderHalf + 10 + 4 * (L.swell ?? 0), fold: 0.06, under: lowU, free: 0.08 },
+    { c: add(s.ribs, mul(cu, -4.5)), f: cf, l: cl, deep: B.ribDeep + 11 + 3 * (L.swell ?? 0), wide: B.shoulderHalf + 12 + 3 * (L.swell ?? 0), fold: 0.1, under: [], free: 0.3 + 0.5 * Math.abs(L.spin ?? 0) },
   ];
   const lift = (side: 'L' | 'R'): number => { const a = side === 'L' ? sub(s.elbowL, s.shoulderL) : sub(s.elbowR, s.shoulderR); return clamp01((dot(norm(a), cu) + 0.75) / 1.5); };
   const upL = lift('L'), upR = lift('R');
@@ -344,7 +377,10 @@ export function bodyAnew(s: Skeleton, L: Look): Solid7 {
       let last = p[p.length - 1];
       for (const i of [4, 5, 6, 7]) {
         const r = robe[i];
-        const on = at(r, a * (1 - 0.06 * i), 0.6, 0.9);
+        // (parted, the coat takes its two bands with it, one to either side)
+        const wide = sd * split * (SPLIT_AT[i] - 6) + (split > 0.02 ? (s.ankleL[0] * f[0] + s.ankleL[1] * f[1] >= s.ankleR[0] * f[0] + s.ankleR[1] * f[1] ? 9 : -9) * split : 0);
+        if (split > 0.3) { last = add(at(r, a * (1 - 0.06 * i) + wide, 0.6, 1.1), add(mul(lag, 0.2 * (i - 3)), [0, 0, i === 7 ? 4 : 0])); p.push(last); continue; }
+        const on = at(r, a * (1 - 0.06 * i) + wide, 0.6, 0.9);
         const fw = Math.max(dot(sub(on, r.c), f), dot(sub(last, r.c), f) - 1.2);
         const q: V3 = add(add(r.c, mul(f, fw)), mul(l, dot(sub(on, r.c), l)));
         last = add([q[0], q[1], on[2] + (i === 7 ? 4 : 0)], add(mul(lag, 0.25 * (i - 3)), mul(wind, 0.18 * (i - 3))));
@@ -375,8 +411,12 @@ export function bodyAnew(s: Skeleton, L: Look): Solid7 {
     // (AN ORGAN PIPE'S MOUTH, low on it, before and behind: the dark slit, the lit lip over it, the flat below)
     const m0 = pp.drop + 25;
     const voice = Math.round(n < 9 ? Math.abs(n - 4) - 1 : Math.abs(n - 12.5) - 0.5);
+    const full = L.fill ? (n < 9 ? L.fill[n] : Math.min(L.fill[n - 9], L.fill[n - 8]) * 0.98) : 0;
+    const LIGHT = full > 0.01 ? st(L.coded && voice >= 0 ? VOICE_FILL[voice] : FILL, { glows: true, takes: 0, gain: 1.1, lift: 0.22 }) : -1;
     const BONE = st(L.coded && voice >= 0 ? VOICE_BONE[voice] : RAMPS.bone, { gain: 1.28, lift: n < 9 ? 0.02 : -0.16, whole: 4, paint: (u, v, tone) => {
       const d = u * long, face = Math.min(Math.abs(v - 0.5), v, 1 - v);
+      // (filled so far: its foremost edge white-gold, the light under it steady)
+      if (LIGHT >= 0 && u < full) return [LIGHT, full < 0.995 && (full - u) * long < 3.5 ? 6 : Math.max(2, Math.min(5, tone + 1 - (n < 9 ? 0 : 1)))];
       if (!L.coded && n === 5 && d > 24 && Math.abs(((v * 3 + 0.5) % 1) / 3 - 1 / 6 - 0.035 * Math.sin(u * 27)) < 0.05 + 0.05 * u) return [CRACK, tone];
       if (face < 0.14) {
         if (d > m0 && d < m0 + 3) return sounds && face < 0.1 ? [FIRE2, 3] : [HOLLOW, 1];
@@ -422,12 +462,26 @@ export function bodyAnew(s: Skeleton, L: Look): Solid7 {
     const m = add(add(headAt(s), mul(ff, 8.5)), mul(fu, -3.5 - 4 * L.jaw));
     b.glows.push({ a: m, b: add(m, mul(ff, 3)), r: 6 + 6 * L.jaw, k: 0.5 + 0.5 * L.jaw });
   }
+  if (L.fill) pipes.slice(0, 9).forEach((pp, n) => { const k = L.fill![n]; if (k > 0.05 && (L.burst?.[n] ?? 0) < 1) b.glows.push({ a: add(pp.pts[0], mul(pp.dir, pp.long * Math.max(0, k - 0.35))), b: add(pp.pts[0], mul(pp.dir, pp.long * k)), r: 6, k: 0.55 }); });
   if (sing > 0.62) for (const pp of pipes.slice(0, 9).filter((_, n) => !L.mute?.includes(n))) b.glows.push({ a: add(pp.top, mul(pp.dir, 1)), b: add(pp.top, mul(pp.dir, 4)), r: 5 * sing, k: 0.8 * sing });
   return b;
 }
 /** (a paint that gives back the tone it was told: no change) */
 function wrapTone(f: NonNullable<Stuff['paint']>): NonNullable<Stuff['paint']> {
   return (u, v, tone, p) => { const r = f(u, v, tone, p); return typeof r === 'number' ? (r === tone ? 0 : r) : r; };
+}
+
+/** How far to either side of the leg that goes before his robe is parted, ring by ring down (degrees, at its widest). */
+const SPLIT_AT = [0, 0, 0, 2, 18, 42, 56, 64, 68];
+/** HIS LEGS, seen when his robe parts: gaunt and long: dark hose to the knee, the bony shin bare under it, wound once with linen over the ankle. */
+function legs(b: Solid7, s: Skeleton, f: V3, st: (r: readonly RGB[], o?: Partial<Stuff>) => number): void {
+  const HOSE = st(RAMPS.mantle, { gain: 1.2, lift: 0.10, edge: true, whole: 4 }), SHIN = st(RAMPS.skin, { gain: 1.1, lift: 0.0, whole: 3 }), BAND = st(RAMPS.dust, { gain: 1.1, lift: 0.04 });
+  for (const [n, hip, knee, ankle] of [['L', s.hipL, s.kneeL, s.ankleL], ['R', s.hipR, s.kneeR, s.ankleR]] as const) {
+    const at = (a: V3, c: V3, k: number): V3 => lerp3(a, c, k);
+    b.loft(`thigh${n}`, HOSE, along([{ p: hip, x: 6.0, y: 5.6 }, { p: at(hip, knee, 0.5), x: 5.4, y: 5.0 }, { p: at(hip, knee, 0.9), x: 4.2, y: 4.0 }, { p: at(knee, ankle, 0.12), x: 4.0, y: 3.8 }], f, 7, 20), { cap: [true, true] });
+    b.loft(`shin${n}`, SHIN, along([{ p: at(knee, ankle, 0.08), x: 3.3, y: 3.0 }, { p: at(knee, ankle, 0.32), x: 3.2, y: 2.9 }, { p: at(knee, ankle, 0.7), x: 2.2, y: 2.0 }, { p: ankle, x: 2.0, y: 1.9 }], f, 7, 20), { cap: [true, true] });
+    b.loft(`band${n}`, BAND, along([{ p: at(knee, ankle, 0.66), x: 2.9, y: 2.7 }, { p: at(knee, ankle, 0.92), x: 2.7, y: 2.6 }], f, 7, 20));
+  }
 }
 
 /** His robe in his own voice: every fold torn from the next, streaming away. */

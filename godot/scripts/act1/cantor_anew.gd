@@ -154,17 +154,25 @@ static func hold(m) -> void:
 	if ai == null or ai.act == null:
 		var d: Vector2 = m.mgr.hero.world - m.world
 		var to: int = m.art.side_of(d.x, d.y)[0]
-		for l in ["toll", "idle"]:
+		for l in ["bell", "idle"]:
 			m.art.want(l, to)
 		if ai != null and ai.cds.size() == ai.ACTS.size():
-			for i in [ai.SHOUT, ai.SAND, ai.CHORD]:
-				if ai.cds[i] < 0.6 and (i != ai.CHORD or m.life < m.max_life * 0.34):
+			for i in [ai.WHIRL, ai.LISTEN, ai.RINGS, ai.CHOIR, ai.NOTE]:
+				if ai.cds[i] < 0.6 and (i != ai.NOTE or m.life < m.max_life * 0.34):
 					m.art.want(ai.ACTS[i]["clip"], to)
 	else:
-		if ai.act["i"] == ai.CHORD:
-			m.art.want("empty", here)
-		if ai.act["i"] == ai.SHOUT:
-			m.art.want("down", here)
+		match int(ai.act["i"]):
+			ai.NOTE:
+				m.art.want("empty", here)
+			ai.LISTEN:
+				m.art.want("down", here)
+			ai.WHIRL, ai.WHIRL3:
+				# (he turns through all his sides: each before it is shown)
+				for q in 8:
+					m.art.want("spin", q)
+				if float(ai.act["t"]) > 1.2:
+					for q in 8:
+						m.art.want("fly", q)
 	if m.life < m.max_life * 0.1:
 		m.art.want("die", here)
 
