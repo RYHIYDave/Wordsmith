@@ -7,8 +7,8 @@ extends "res://scripts/shorefolk/folk.gd"
 const GAIT := {"pace": 1.54, "cycle": 36.0 / 30.0, "setOff": 0.0, "halt": 0.0, "stopAt": 2.6, "slack": 0.5, "trueBack": true}
 const ACTS := [
 	{"id": "shore:jab", "clip": "jab", "long": 40.0 / 30.0, "hit": 19.0 / 30.0, "dmg": 0.7, "cooldown": 0.0, "first": 0.0, "after": 0.7, "near": 0.0, "far": 3.3, "forced": true},
-	{"id": "shore:sweep", "clip": "sweep", "long": 64.0 / 30.0, "hit": 27.0 / 30.0, "dmg": 1.0, "cooldown": 5.5, "first": 1.2, "after": 1.0, "near": 0.0, "far": 4.1, "forced": true},
-	{"id": "shore:slam", "clip": "attack", "long": 72.0 / 30.0, "hit": 34.0 / 30.0, "dmg": 1.5, "cooldown": 6.5, "first": 3.4, "after": 1.4, "near": 1.6, "far": 5.4, "forced": true},
+	{"id": "shore:sweep", "clip": "sweep", "long": 64.0 / 30.0, "hit": 27.0 / 30.0, "dmg": 1.0, "cooldown": 5.5, "first": 3.0, "after": 1.0, "near": 0.0, "far": 4.1, "forced": true},
+	{"id": "shore:slam", "clip": "attack", "long": 72.0 / 30.0, "hit": 34.0 / 30.0, "dmg": 1.5, "cooldown": 6.5, "first": 0.3, "after": 1.4, "near": 1.6, "far": 5.4, "forced": true},
 	{"id": "shore:shut", "clip": "shut", "long": 26.0 / 30.0, "hit": 26.0 / 30.0, "dmg": 0.0, "cooldown": 0.0, "first": 0.0, "after": 0.0, "near": 0.0, "far": 0.0, "forced": true},
 	{"id": "shore:open", "clip": "open", "long": 34.0 / 30.0, "hit": 34.0 / 30.0, "dmg": 0.0, "cooldown": 0.0, "first": 0.0, "after": 0.0, "near": 0.0, "far": 0.0, "forced": true},
 ]
@@ -26,10 +26,12 @@ const SWEEP := [[23.0, -1.85], [27.0, -0.53], [30.0, 0.3], [33.0, 0.8]]
 const JAB := Vector2(3.05, 0.35)
 ## (shut in: at which shares of its life; what the cabin bears, a share of its life; how long it stays in at the most; how long it hangs dazed, and what it takes then)
 const SHUTS := [0.66, 0.33]
-const CABIN := 0.12
+const CABIN := 0.17
+const AT_LEAST := 1.6
 const IN_FOR := 7.0
 const DAZED := 2.4
 const TAKES := 1.5
+const AGAIN := 5.0
 
 
 func gait() -> Dictionary:
@@ -101,7 +103,7 @@ func _lamp(m) -> void:
 	a1["wide"] = move_toward(float(a1["wide"]), wide, dt * 1.6)
 	if k > 0.0:
 		var s: float = sin(float(a1["swing"])) * float(a1["wide"])
-		place.lamp(m.world - m.face * 0.5 + left_of(m.face) * 2.3 * s, k, 3.6 - 0.6 * absf(s))
+		place.lamp(m.world + m.face * 1.5 + left_of(m.face) * 2.6 * s, k, 3.7 - 0.5 * absf(s))
 
 
 func more(_m) -> float:
@@ -155,7 +157,8 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 			_rising(m, dt, hero)
 			return true
 		"closed":
-			if float(a1["cabin"]) <= 0.0 or float(a1["t"]) > IN_FOR:
+			# (its claw holds a moment at the least, however hard he strikes)
+			if float(a1["cabin"]) <= 0.0 and float(a1["t"]) > AT_LEAST or float(a1["t"]) > IN_FOR:
 				a1["broken"] = float(a1["cabin"]) <= 0.0
 				a1["how"] = "up"
 				_do(m, 4, hero)
@@ -163,6 +166,11 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 		"dazed":
 			if float(a1["t"]) >= DAZED:
 				a1["how"] = "up"
+				a1["since"] = 0.0
+				# (and it comes back with the great claw)
+				if cds.size() == ACTS.size():
+					cds[2] = 0.0
+				m._cd = 0.2
 				_to("stand")
 			return true
 	if cds.size() != ACTS.size():
@@ -171,8 +179,9 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 			cds.append(float(a["first"]))
 	for k in cds.size():
 		cds[k] -= dt * m.rage()
-	# HURT, IT SHUTS ITSELF IN
-	if int(a1["shut"]) < SHUTS.size() and m.life <= m.max_life * float(SHUTS[int(a1["shut"])]):
+	# HURT, IT SHUTS ITSELF IN (but not twice running)
+	a1["since"] = float(a1.get("since", 9.0)) + dt
+	if int(a1["shut"]) < SHUTS.size() and float(a1["since"]) > AGAIN and m.life <= m.max_life * float(SHUTS[int(a1["shut"])]):
 		a1["shut"] = int(a1["shut"]) + 1
 		_do(m, 3, hero)
 		return true

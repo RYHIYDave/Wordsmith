@@ -10,7 +10,7 @@ const FPS := 30.0
 const KINDS := {
 	"shore_eel": {"name": "Sand Eel", "life": 14, "dmgMin": 5, "dmgMax": 8, "speed": 3.7, "radius": 0.28, "range": 1.2, "xp": 5, "size": "small", "weight": 4},
 	"shore_gull": {"name": "Wreck Gull", "life": 11, "dmgMin": 5, "dmgMax": 8, "speed": 3.3, "radius": 0.28, "range": 1.0, "xp": 5, "size": "small", "weight": 4},
-	"shore_figurehead": {"name": "Figurehead", "life": 58, "dmgMin": 13, "dmgMax": 18, "speed": 1.05, "radius": 0.5, "range": 1.9, "xp": 18, "size": "medium", "weight": 1},
+	"shore_figurehead": {"name": "Figurehead", "life": 58, "dmgMin": 13, "dmgMax": 18, "speed": 1.05, "radius": 0.72, "range": 1.9, "xp": 18, "size": "medium", "weight": 1},
 	"shore_hulkback": {"name": "Hulkback", "life": 250, "dmgMin": 16, "dmgMax": 22, "speed": 1.0, "radius": 1.05, "range": 3.0, "xp": 60, "size": "large", "weight": 1},
 }
 static var _info = null

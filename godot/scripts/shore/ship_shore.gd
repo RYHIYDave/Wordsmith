@@ -49,23 +49,25 @@ uniform float lies = 1.0;
 vec3 tone(int n, vec2 w) {
 	vec2 p = tile(w);
 	int c = int(texelFetch(cold, ivec2(n, 0), 0).r * 255.0 + 0.5);
-	float warm = 0.0, near = 99.0, on = 1.0;
+	float warm = 0.0, lamp = 0.0, near = 99.0, on = 1.0;
 	for (int i = 0; i < 6; i++) {
 		float d = distance(p, fires[i].xy);
 		if (d < near) { near = d; on = d < 7.0 ? fires[i].z : 1.0; }
 		warm = max(warm, fires[i].z * (1.0 - (d + 0.7 * (vn(p * 1.9 + fires[i].xy) - 0.5)) / fires[i].w));
 	}
-	for (int i = 0; i < 3; i++) if (lamps[i].z > 0.0) { vec2 q = p - lamps[i].xy; warm = max(warm, lamps[i].z * (0.92 - (length(q) + 0.5 * (vn(p * 2.3 + lamps[i].w) - 0.5)) / lamps[i].w)); }
-	if (c != n && on < 0.5) n = c;
+	for (int i = 0; i < 3; i++) if (lamps[i].z > 0.0) { vec2 q = p - lamps[i].xy; lamp = max(lamp, lamps[i].z * (1.0 - (length(q) + 0.45 * (vn(p * 2.3 + lamps[i].w) - 0.5)) / lamps[i].w)); }
+	if (c != n && on < 0.5 && lamp <= 0.0) n = c;
 	vec3 o = mix(texelFetch(tones, ivec2(n, 0), 0).rgb, texelFetch(tones, ivec2(n, 1), 0).rgb, dusk);
 	float k = floor(clamp(warm * 1.5, 0.0, 1.0) * 4.0) / 4.0 * (0.16 + 0.6 * dusk);
+	// (a lamp that goes about: flat rings of its light, plain to see by day too)
+	k = max(k, floor(clamp(lamp * 1.7, 0.0, 1.0) * 3.0 + 0.35) / 3.0 * (0.46 + 0.34 * dusk));
 	o = mix(o, o * vec3(1.75, 1.16, 0.7) + vec3(0.10, 0.035, 0.0), k);
 	if (n < 55) {
 		bool wet = n > 27;
 		if (wet) o += flash * vec3(0.3, 0.32, 0.38);
 		else o += flash * vec3(0.09, 0.09, 0.12);
 		float e = p.x - shore(p.y);
-		if (e < 2.6 && lies > 0.5) {
+		if (e < 2.6 && e > -0.9 && lies > 0.5) {
 			vec2 r = reach(p.y);
 			float in_ = r.x - e;
 			if (in_ > 0.0) {

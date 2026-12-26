@@ -11,7 +11,7 @@ const ACTS := [
 ## (a heave: from this frame of its walk to that it is carried, so far in all; so many times as fast as painted)
 const HEAVES := [16.0, 31.0]
 const GOES := 0.95
-const QUICK := 1.35
+const QUICK := 1.75
 ## (the lunge: in the air from, till; how far at the most; its jaws so far before it, so wide; the beam: how long, and between which frames it passes behind it)
 const LEAPS := [20.0, 27.0]
 const FAR := 2.3

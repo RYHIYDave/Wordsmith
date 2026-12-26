@@ -412,11 +412,11 @@ var _round := 1.0
 var _hits := 0
 var _was := 0.0
 const PLAN := [
-	{"at": Vector2(43.5, 127.5), "who": [["shore_eel", Vector2(38.6, 118.8)], ["shore_eel", Vector2(36.6, 121.4)], ["shore_eel", Vector2(41.8, 118.4)], ["shore_eel", Vector2(44.6, 119.4)]], "to": Vector2(41.4, 122.8), "most": 11.0},
-	{"at": Vector2(41.0, 113.0), "who": [["shore_gull", Vector2(33.3, 104.4)], ["shore_gull", Vector2(35.6, 106.6)], ["shore_gull", Vector2(45.6, 106.2)], ["shore_gull", Vector2(47.0, 104.0)], ["shore_eel", Vector2(38.0, 107.4)], ["shore_eel", Vector2(43.6, 105.4)]], "to": Vector2(40.6, 107.6), "most": 11.0},
-	{"at": Vector2(40.4, 103.0), "who": [["shore_figurehead", Vector2(37.2, 95.0)], ["shore_figurehead", Vector2(43.6, 93.6)], ["drowned", Vector2(40.2, 96.4)], ["drowned", Vector2(42.4, 98.4)], ["drowned", Vector2(37.4, 98.8)]], "to": Vector2(40.4, 99.0), "most": 13.0},
-	{"at": Vector2(40.6, 93.0), "who": [], "crowd": 24, "to": Vector2(40.6, 92.0), "most": 9.0},
-	{"at": Vector2(40.0, 86.0), "who": [], "hulk": true, "to": Vector2(39.6, 82.8), "most": 26.0},
+	{"at": Vector2(43.5, 127.5), "who": [["shore_eel", Vector2(36.4, 116.2)], ["shore_eel", Vector2(34.2, 119.8)], ["shore_eel", Vector2(43.0, 114.4)]], "to": Vector2(41.4, 122.8), "most": 7.5},
+	{"at": Vector2(41.0, 113.0), "who": [["shore_gull", Vector2(33.3, 104.4)], ["shore_gull", Vector2(35.6, 106.6)], ["shore_gull", Vector2(45.6, 106.2)], ["shore_gull", Vector2(47.0, 104.0)], ["shore_eel", Vector2(43.6, 105.4)]], "to": Vector2(40.6, 107.6), "most": 9.0},
+	{"at": Vector2(40.4, 103.0), "who": [["shore_figurehead", Vector2(36.6, 96.0)], ["shore_figurehead", Vector2(44.2, 93.4)], ["drowned", Vector2(41.2, 96.4)], ["drowned", Vector2(38.8, 98.8)]], "to": Vector2(40.4, 99.0), "most": 10.0},
+	{"at": Vector2(40.6, 93.0), "who": [], "crowd": 22, "to": Vector2(40.6, 92.0), "most": 6.5},
+	{"at": Vector2(40.0, 86.0), "who": [], "hulk": true, "to": Vector2(39.6, 82.8), "most": 40.0},
 ]
 
 
@@ -462,8 +462,13 @@ func _film() -> void:
 				one.h2.a1["from"] = 60.0
 		if c.has("crowd") and H != null:
 			H._quiet = -99.0
-			H.crowds.append({"i": 0, "at": c["to"], "most": int(c["crowd"]), "size": int(c["crowd"]) + 6, "shape": "waves", "kind": "rat", "state": "wait", "births": [], "t": 0.0, "alive": 0, "fell": 0, "last": c["to"], "ran": false, "mouths": {}, "goes": false})
+			H.crowds.append({"i": 0, "at": c["to"], "most": int(c["crowd"]), "size": int(c["crowd"]), "shape": "waves", "kind": "rat", "state": "wait", "births": [], "t": 0.0, "alive": 0, "fell": 0, "last": c["to"], "ran": false, "mouths": {}, "goes": false})
 		_hulk_on = c.has("hulk")
+		# (what is left of the crowd runs)
+		if _hulk_on:
+			for m in S.list:
+				if is_instance_valid(m) and m.rabble and not m.dead:
+					m.runs = 6.0
 		var t := 0.0
 		var clear := 0.0
 		print("SHOREFILM scene %d at %.1f s: his life %d%%" % [i, (Engine.get_process_frames() - from) / 30.0, 100.0 * h.life / h.max_life])
@@ -620,7 +625,9 @@ func _hand_of(dt: float, to: Vector2) -> void:
 	for m in S.list:
 		if is_instance_valid(m) and not m.dead and m.kind == "shore_hulkback" and str(m.h2.a1["how"]) == "rises":
 			var o3: Vector2 = p - m.world
-			_go(o3.normalized() + o3.orthogonal().normalized() * 0.7 if o3.length() < 5.6 else o3.orthogonal())
+			# (to its side, where one sees the whole of it)
+			var stand: Vector2 = m.world + Vector2(4.4, 1.9) + Vector2.from_angle(_clk * 2.0) * 0.8
+			_go(stand - p if o3.length() > 3.0 or o3.x > 1.5 else Vector2(1.0, 0.35))
 			guide._stick(_steer)
 			return
 	if best == null or bd > 9.0 and not _hulk_on:
@@ -642,7 +649,11 @@ func _hand_of(dt: float, to: Vector2) -> void:
 		h._turn(o2.normalized())
 		# (round it while he strikes; the other way now and then, or where there is no way on)
 		var side: Vector2 = o2.orthogonal().normalized() * _round
-		if not S.clear(p.x + side.x * 0.7, p.y + side.y * 0.7, 0.3) or int(_clk / 2.7) != int((_clk - dt) / 2.7):
+		# (a big one hides him if he is behind it: round to this side of it, then)
+		if best.r > 0.6 and (p - best.world).dot(Vector2(1, 1)) < 0.6 and side.dot(Vector2(1, 1)) < 0.0 and S.clear(p.x - side.x * 0.7, p.y - side.y * 0.7, 0.3):
+			_round = -_round
+			side = -side
+		elif not S.clear(p.x + side.x * 0.7, p.y + side.y * 0.7, 0.3) or int(_clk / 2.7) != int((_clk - dt) / 2.7) and best.r <= 0.6:
 			_round = -_round
 			side = -side
 		_go(side + o2.normalized() * (0.35 if bd > reach * 0.6 else -0.35))
