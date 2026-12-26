@@ -529,7 +529,10 @@ func _ring_at(q: Dictionary) -> Vector3:
 
 ## THE ONE CHAIN: from his fists to its ring. It touches the ground nowhere.
 func _chain(_dt: float) -> void:
-	if now.is_empty() or now["how"] == "held" or _dying >= 0.0:
+	if _dying >= 0.0:
+		_end_chain(_dt)
+		return
+	if now.is_empty() or now["how"] == "held":
 		return
 	var to := _ring_at(now)
 	var act = h.act
@@ -582,17 +585,17 @@ func _look(dt: float) -> void:
 
 # --- HIS END, where he is killed ---
 
-const FALLS := {"slips": 0.6, "down": 0.95, "opens": 1.45, "breath": 1.6, "lies": 3.0, "long": 3.6}
+const FALLS := {"slips": 0.6, "joins": 0.86, "opens": 1.45, "breath": 1.6, "lies": 3.0, "long": 3.6}
 var _u0 := {}
+## (struck while it was out of his hands: his own pictures of that, till they join the others)
+var _bare := false
 func _end(dt: float) -> void:
 	var t0 := _dying
 	_dying += dt
 	var t := _dying
 	if _u0.is_empty():
-		if h.signs != null and is_instance_valid(h.signs):
-			h.signs.queue_free()
-		h.signs = null
 		_u0 = last if not last.is_empty() else {"how": "held"}
+		_bare = _u0["how"] != "held"
 		var talk = m.mgr.main._speech if m.mgr.main != null else null
 		if talk != null and "_end_t" in talk and talk._end_t > 0.0:
 			talk._end_t = maxf(talk._end_t, 4.4)
@@ -604,28 +607,79 @@ func _end(dt: float) -> void:
 					d["age"] = -3.9
 					if is_instance_valid(d["node"]):
 						d["node"].visible = false
-	m.face = Vector2.from_angle(_from.angle() + wrapf(PI * 0.25 - _from.angle(), -PI, PI) * smoothstep(0.25, 1.0, t))
-	for q in [m.face, Vector2(1, 1)]:
+	if not _u0.has("ends"):
+		_lays()
+	m.face = Vector2.from_angle(_from.angle() + wrapf(_turns.angle() - _from.angle(), -PI, PI) * smoothstep(0.25, 1.0, t))
+	var l := "bare" if _bare and t < float(FALLS["joins"]) else "fall"
+	for q in [m.face, _turns]:
 		m.art.want("fall", m.art.side_of(q.x, q.y)[0])
-	m._set_list("fall")
+		m.art.want(l, m.art.side_of(q.x, q.y)[0])
+	m._set_list(l)
 	m._anim_t = minf(t, float(FALLS["long"]) - 0.01)
 	_falling(t0, t)
 
 
-## The anchor falls out of the air beside him; the chain runs out of his hands and lies.
+## HOW THE TWO OF THEM LIE: neither before the other. He turns his breast to us and goes over on his right side; it comes down where it was going, but clear of him; and where it is stuck already, he turns so
+## that he falls clear of it.
+const TURNS: Array[Vector2] = [Vector2(1, 1), Vector2(1, 0), Vector2(0, 1)]
+var _turns := Vector2(1, 1)
+
+
+func _lays() -> void:
+	var q: Dictionary = _u0 if _bare else h._shoulder(m).merged({"how": "held"})
+	var d: Vector2 = q["at"] - m.world
+	var ways: Array = [q["at"]]
+	if q["how"] != "bites":
+		ways = []
+		var a := d.angle() if _bare and d.length() > 0.8 else -PI / 4.0
+		for r: float in [maxf(3.6, d.length()), 4.6, 5.4, 6.2]:
+			for off: float in [0.0, 0.35, -0.35, 0.7, -0.7]:
+				ways.append(m.world + Vector2.from_angle(a + off) * r)
+	var least := 1e9
+	for i in ways.size():
+		if i > 0 and not (place.bare_at(ways[i]) and m.mgr.clear(ways[i].x, ways[i].y, 0.3)):
+			continue
+		for k in TURNS.size():
+			var n := _hides(ways[i], TURNS[k]) * 10.0 + k * 0.6 + i * 0.25
+			if n < least:
+				least = n
+				_u0["ends"] = ways[i]
+				_turns = TURNS[k]
+
+
+## (how much of him, fallen so, would be behind it: it is as broad as this on the picture, and stands so high)
+func _hides(at: Vector2, f: Vector2) -> int:
+	var on := f.normalized().rotated(PI / 2.0)
+	var o := Iso.to_screen(at.x, at.y)
+	var n := 0
+	for i in 9:
+		var p: Vector2 = m.world + on * (-1.5 + 0.55 * i)
+		var e := Iso.to_screen(p.x, p.y) - o
+		if absf(e.x) < 92.0 and e.y < 6.0 and e.y > -96.0:
+			n += 1
+	return n
+
+
+## (the ways its ring may point as it comes down so that it is seen for what it is: away from us, never end on; sixteenths of a turn)
+const SHOWS := [6, 7, 8, 9, 11, 12, 13, 14]
+
+
+## Where it comes to rest: as it stuck in the sand after a throw, its ring that way of `SHOWS` nearest to the way it points now.
+func _rests(at: Vector2, u: Vector3) -> Dictionary:
+	var a := atan2(u.y, u.x) / TAU * 16.0
+	var best: int = SHOWS[0]
+	for k in SHOWS:
+		if absf(wrapf(k - a, -8.0, 8.0)) < absf(wrapf(best - a, -8.0, 8.0)):
+			best = k
+	return h._stuck(at, at + Vector2.from_angle(best / 16.0 * TAU))
+
+
+## The anchor: stuck in the sand, it stays as it stuck; in the air, it comes down where it was; in his hands, it slips out of them as the blow fails, and comes down beside him.
 func _falling(t0: float, t: float) -> void:
-	var f := Vector2(0.7071, 0.7071)
-	var side := Vector2(f.y, -f.x)
 	var hit := func(at: float) -> bool: return t0 < at and t >= at
-	var lies: Vector2 = m.world + side * 3.0 + f * 0.1
-	# (out of the air at once if it was flying as he was killed; else out of his hands as the blow fails)
-	if not _u0.has("q") and (_u0["how"] != "held" or t >= float(FALLS["slips"])):
-		var q: Dictionary = _u0 if _u0["how"] != "held" else h._shoulder(m)
-		_u0 = {"how": "falls", "q": {"at": q["at"], "z": q["z"], "u": q["u"], "how": "air"}, "from": t}
-		if (q["at"] as Vector2).distance_to(m.world) > 2.2:
-			_u0["to"] = q["at"]
-	if hit.call(float(FALLS["down"]) + 0.12):
-		h._sound(m, "an_runs")
+	if not _u0.has("from") and (_bare or t >= float(FALLS["slips"])):
+		var q: Dictionary = _u0 if _bare else h._shoulder(m).merged({"how": "held"})
+		_u0 = {"q": q, "from": t, "ends": _u0["ends"], "rests": q if q["how"] == "bites" else _rests(_u0["ends"], q["u"]), "lay": t if q["how"] == "bites" else -1.0}
 	if hit.call(float(FALLS["opens"])):
 		h._sound(m, "an_opens")
 	if hit.call(float(FALLS["breath"])):
@@ -635,27 +689,44 @@ func _falling(t0: float, t: float) -> void:
 		m.mgr.hero.kick(3.0)
 		for i in 10:
 			var a := i * 0.63
-			_bits.append({"at": m.world - side * 1.6 + Vector2.from_angle(a) * 0.5, "v": Vector2.from_angle(a) * 0.9, "z": 3.0, "u": 50.0 + 60.0 * CoFx._hash(i, 3), "k": i, "t": 0.0})
-	if not _u0.has("q"):
+			_bits.append({"at": m.world + _turns.normalized().rotated(PI / 2.0) * 1.6 + Vector2.from_angle(a) * 0.5, "v": Vector2.from_angle(a) * 0.9, "z": 3.0, "u": 50.0 + 60.0 * CoFx._hash(i, 3), "k": i, "t": 0.0})
+	if not _u0.has("from"):
 		now = {}
 		return
-	var to: Vector2 = _u0.get("to", lies)
-	var u := clampf((t - float(_u0["from"])) / 0.34, 0.0, 1.0)
+	if hit.call(float(_u0["from"]) + 0.1):
+		h._sound(m, "an_runs")
 	var q: Dictionary = _u0["q"]
-	if u < 1.0:
-		var w := Vector3(q["u"].x, q["u"].y, 0.0)
-		now = {"at": (q["at"] as Vector2).lerp(to, u), "z": lerpf(q["z"], 13.0, u * u), "u": (q["u"] as Vector3).lerp(w.normalized() if w.length() > 0.1 else Vector3(f.x, f.y, 0.0), u).normalized(), "how": "air"}
-	else:
-		if not _u0.has("lay"):
-			_u0["lay"] = t
-			crater(to, true)
-			m.mgr.hero.kick(5.0)
-			h._sound(m, "an_slips")
-		var az := posmod(roundi(atan2(float(q["u"].y), float(q["u"].x)) / TAU * 16.0), 16)
-		now = {}
-		_put("stone", "lies3", az, to)
-		_shade("stone", "lies3", az, to)
+	var e: Dictionary = _u0["rests"]
+	var u := clampf((t - float(_u0["from"])) / 0.34, 0.0, 1.0)
+	if float(_u0["lay"]) < 0.0 and u < 1.0:
+		now = {"at": (q["at"] as Vector2).lerp(e["at"], u), "z": lerpf(q["z"], e["z"], u * u), "u": (q["u"] as Vector3).lerp(e["u"], u).normalized(), "how": "air"}
+		return
+	if float(_u0["lay"]) < 0.0:
+		_u0["lay"] = t
+		crater(e["at"], true)
+		m.mgr.hero.kick(5.0)
+		h._sound(m, "an_slips")
+	now = e
 
 
+## The one chain: it falls out of his hands, and lies from its ring to where he let it go, with the slack it had.
 func _end_chain(_dt: float) -> void:
-	pass
+	if not _u0.has("from") or now.is_empty():
+		return
+	var ring := _ring_at(now)
+	var from := Vector2(ring.x, ring.y)
+	var k := clampf((_dying - float(_u0["from"])) / 0.42, 0.0, 1.0)
+	var to := Vector2(hands.x, hands.y).lerp(m.world + (from - m.world).limit_length(0.8), k)
+	var way := (from - to)
+	var out := way.orthogonal().normalized()
+	var pts: Array = []
+	for i in 15:
+		var u := i / 14.0
+		# (it comes down from his end on; what is left over lies in bends)
+		var fell := clampf(k * k * 1.5 - 0.5 * u, 0.0, 1.0)
+		var bend := (0.3 * sin(u * 9.4) + 0.12 * sin(u * 21.0 + 1.0)) * minf(1.0, way.length() / 3.0) * sin(u * PI)
+		var high := lerpf(hands.z, ring.z, u) * (1.0 - fell) + 2.0 * fell
+		if u > 0.8:
+			high = maxf(high, ring.z * smoothstep(0.8, 1.0, u))
+		pts.append([to.lerp(from, u) + out * bend * fell, maxf(2.0, high)])
+	_links("g", pts, true, 0, 0.0)

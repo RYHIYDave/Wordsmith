@@ -1,43 +1,31 @@
 # The Last Mooring: the sounds it has not got
 
-**As it is now (26 Dec):** the 116 files `moor_*` are in the game (61 of his arrival, his fight, his end and the four; 34 of the way; 15 for what was still a stand-in; 6 of wet sand for his fight) and asked for at the
-moments below. What stands in this file under "stands in now" is what was heard before them. NOTHING OF THE WAY OR OF THE FOUR IS A STAND-IN ANY MORE.
+**As it is now (26 Dec, midday):** 123 files `moor_*` are in the game: his arrival, his fight and his end with the anchor (the table below), the four that live there, the way.
+What stands in this file under "stands in now" is what was heard before them. NOTHING OF THE WAY OR OF THE FOUR IS A STAND-IN ANY MORE.
 
 No air that goes round for ever is asked for any more: the sea's single waves and the quiet between them do it.
 
 What is heard, how long, how deep, how it should feel; and what stands in for it in the films. The times are the game's own.
 The stand-ins are files made for other things: none of them is right, some are near.
 
-## His arrival (8 s)
+## His arrival, his fight and his end, with the anchor (26 Dec, midday)
 
-| what happens | how long | how deep | how it should feel | stands in now |
-|---|---|---|---|---|
-| Two old ship's masts bend as he hauls on them: three jerks, at 0.98, 1.24 and 1.5 s, each a longer groan | 0.9 s in all, one sound | low, 100 to 400 Hz, no squeak | wet wood under far too much weight; one wants to step back | `stag_creak_a`, `stag_creak_b` |
-| Both masts break at once, and the hull over him goes with them | 0.5 s | a hard crack on top of a low blow | a tree trunk snapped over a knee, twice, a hair apart | `chief_wood_breaks` |
-| The masts come down on wet sand, planks after them | 1.2 s | the blow under 150 Hz, the planks above it, short | heavy and dull: sand swallows it, nothing rings | `chief_tree_lands`, `eyf_timber` |
-| The great chain comes tight at his neck, just after "FREE..." | 0.6 s | low iron, one note, no jingle | the answer to his word: no | `chained_taut` |
+What was here before (two masts, the furrow, the dark, the pull into the sea) is out of the game, and its files with it. Each thing has one file now, all of them in the game, none of them listened to by
+anybody yet; at which second of each what happens stands in docs/audit/2026-12-26/sounds/moor_air/HOW.md and moor_anchor/HOW.md. Asked for in godot/scripts/shore/anchor_fight.gd HEARD.
 
-## The fight
-
-| what happens | how long | how deep | how it should feel | stands in now |
-|---|---|---|---|---|
-| The anchor gives half a tile: its arm ploughs through wet sand | 0.7 s | very low, a wet suck at its end | a boot pulled out of mud, a hundred times as big | nothing of its own |
-| He tears the anchor out: the sand holds it, holds it, lets go; water runs into the hole after it | 1.6 s, the letting go at 0.9 | deep, the suck loudest, then trickling | the shore gives up something it had for a hundred years | `chained_post` |
-| The anchor swung round over his head | 0.8 s a round | a broad low whoosh, iron in it | one hears how much it weighs before it lands | `chained_whirl` |
-| The anchor comes down flat on wet sand | 0.6 s | under 120 Hz, then spray | a slap and a thump in one; no stone in it | `chained_stone` |
-| The anchor dragged over sand behind him | 1.5 s, may go round | low, grainy, wet | a boat hauled up a beach | nothing of its own |
-| A mast stump or a rib of a hull splinters, in three steps | 0.5 s each, the last 0.9 | wood, dry inside, wet outside | the last one with pieces that fall on sand | `chained_chip` and the column's own |
-| The driftwood fires blown out by his roar, all four | 0.7 s | a hiss, soft | the light goes, and one hears the sea | the prison's fires |
-
-## His end (13 s)
-
-| what happens | how long | how deep | how it should feel | stands in now |
-|---|---|---|---|---|
-| The anchor goes into the deep | 1.4 s | a deep swallow, little spray | the sea takes it at once and closes | `colossus_water_slam` |
-| His chain runs out after it over the edge, link by link, faster and faster, till it is all gone | 2.4 s | iron on iron, low, the beats running together | the most important one: one hears before he does what it means | `chained_sweep` |
-| It takes him: three jerks 0.5 s apart, he digs his nails into the sand | 1.6 s, one sound | low iron, sand torn | each one stronger; a breath of quiet before the last | `chained_taut` |
-| He goes under, a wave closes over him | 2.5 s | broad and low, then drawing back over sand | not a splash of victory: a door shut | `endless_splash` |
-| One last bubble comes up, stands, breaks | 1.2 s, the break at the end | small, round | alone, in the quiet | nothing |
+| what happens | file | when it is asked for |
+|---|---|---|
+| three hauls on the chain, each harder | `moor_heave_1` to `_3` | 0.16, 0.64 and 1.19 s into it |
+| the anchor comes out of the sand; what runs off it | `moor_torn_out` | 0.12 s before it moves |
+| it is home, in his palm and on his shoulder | `moor_air_caught` | 0.05 s before |
+| let out of his fists | `moor_air_out` | as the move begins |
+| once round his head; once round him | `moor_air_round`; `moor_air_spin` | 0.4 s before it passes the hero, a little higher from turn to turn |
+| let fly; up from behind and over | `moor_air_fly`; `moor_air_over` | as he lets go; 0.3 s into the smash |
+| it comes down; the plain blow | `moor_anchor_land`; `moor_chop` | at the blow |
+| through a rib of the hull; the rib falls | `moor_anchor_rib`; `moor_mast_fall` | at once |
+| jerked out of the sand | `moor_air_jerk` | as it lets go |
+| dizzy | `moor_reels` | as he stops |
+| his end: the anchor falls, the chain lies down, the iron springs off his mouth, one breath, he goes over | `moor_slips`, `moor_runs_out`, `moor_muzzle`, `moor_last_breath`, `moor_body` | at each |
 
 ## The place
 

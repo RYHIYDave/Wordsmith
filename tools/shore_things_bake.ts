@@ -28,20 +28,16 @@ const M: T.V = [O[0], O[1], 3];
 /** Every picture: its film, which of it, how it is made. */
 const ALL: [string, () => Pic][] = [];
 const film = (name: string, n: number, f: (i: number) => Pic): void => { for (let i = 0; i < n; i++) ALL.push([name, () => f(i)]); };
-export const LEANS = 5, AZ = 16, EL = [-48, 6, 42, 78];
+export const LEANS = 5;
 film('anchor', 1, () => pic(T.planted(O, 0, 0)));
 film('leans', LEANS * 8, (i) => pic(T.planted(O, 0.13 * (1 + Math.floor(i / 8)), ((i % 8) / 8) * Math.PI * 2)));
-for (const s of [4, 3, 2, 1]) film(`flail${s}`, AZ * EL.length, (i) => { const a = ((i % AZ) / AZ) * Math.PI * 2, e = (EL[Math.floor(i / AZ)] * Math.PI) / 180; return wetSand(pic(T.anchor(M, [Math.cos(a) * Math.cos(e), Math.sin(a) * Math.cos(e), Math.sin(e)], s), 3)); });
-for (const s of [4, 3, 2, 1]) film(`lies${s}`, AZ, (i) => wetSand(pic(T.lying(O, (i / AZ) * Math.PI * 2, s))));
 film('flame', T.FLAMES, (i) => T.flame(i, 0)); film('flameL', 3, (i) => T.flame(i * 3, -1)); film('flameR', 3, (i) => T.flame(i * 3, 1));
 film('splash', T.SPLASHES, T.splash);
-film('flail0', AZ, (i) => { const a = (i / AZ) * Math.PI * 2; return pic(T.anchor(M, [Math.cos(a), Math.sin(a), 0.12], 0), 3); });
 for (const k of [0, 1, 2, 3]) film(`stake${k}`, 3, (i) => pic(T.stake(O, k, i)));
 film('basket', 2, (i) => pic(T.basket(O, i)));
 for (const k of [0, 1, 2, 3, 4, 5, 6]) film(`bit${k}`, 8, (i) => wetSand(pic(T.bit(M, k, i), 3)));
 film('hole', T.HOLES, T.hole); film('crater', 3, (i) => T.crater(true, i)); film('scar', 3, (i) => T.crater(false, i + 5));
-for (const [k, name] of ['lit', 'dark', 'bed', 'pool'].entries()) film(name, 12, (i) => T.dab(k, Math.floor(i / 3), i % 3));
-film('mound', 15, (i) => T.mound(Math.floor(i / 5), i)); film('splat', 4, T.splat);
+film('splat', 4, T.splat);
 film('bootL', 16, (i) => T.boot(i, -1)); film('bootR', 16, (i) => T.boot(i, 1)); film('clawL', 16, (i) => T.print(i, -1, 1)); film('clawR', 16, (i) => T.print(i, 1, 1));
 
 const n0 = 60, L = { w: n0, h: n0, tiles: new Array(n0 * n0).fill(1), cut: [], height: [], stair: [], walk: [], doors: [], rooms: [], props: [], stairs: [], ways: {} } as unknown as Layout;
@@ -77,7 +73,7 @@ if (args[0] === 'look') {
 } else {
   const films: Record<string, [number, number]> = {};
   ALL.forEach(([n], i) => { if (!films[n]) films[n] = [i, 1]; else films[n][1]++; });
-  fs.writeFileSync(`${TMP}/things.json`, JSON.stringify({ w: W, h: H, c: Buffer.from(sheet).toString('base64'), head: { films, pics: P.map((p, i) => [...at[i], p.w, p.h, p.x, p.y]), leans: LEANS, az: AZ, el: EL, rings: Array.from({ length: 1 + LEANS * 8 }, (_, i) => T.pose(i ? 0.13 * (1 + Math.floor((i - 1) / 8)) : 0, (((i - 1) % 8) / 8) * Math.PI * 2).bow.map((q) => Math.round(q * 1000) / 1000)) } }));
+  fs.writeFileSync(`${TMP}/things.json`, JSON.stringify({ w: W, h: H, c: Buffer.from(sheet).toString('base64'), head: { films, pics: P.map((p, i) => [...at[i], p.w, p.h, p.x, p.y]), leans: LEANS, rings: Array.from({ length: 1 + LEANS * 8 }, (_, i) => T.pose(i ? 0.13 * (1 + Math.floor((i - 1) / 8)) : 0, (((i - 1) % 8) / 8) * Math.PI * 2).bow.map((q) => Math.round(q * 1000) / 1000)) } }));
   // (as godot_solid_pack.py packs a place: SOLD, the head, one lossless picture)
   console.log(execFileSync('python3', ['-c', `
 import base64, gzip, io, json, struct

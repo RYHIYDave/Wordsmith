@@ -265,7 +265,7 @@ func _strip() -> void:
 			d["node"].visible = false
 
 
-## THE FIGHT WITH THE ANCHOR, PICTURED MOVE BY MOVE (`--what=irons`; `--pose=chop,whirl` only those; `--each=0.1` every so many seconds, else at the moments named): the hero where the move is best seen.
+## THE FIGHT WITH THE ANCHOR, PICTURED MOVE BY MOVE (`--what=irons`; `--pose=chop,whirl` only those; `--each=0.1` every so many seconds, else at the moments named; `--struck=whirl:1.7` for `die`: killed that long into that move): the hero where the move is best seen.
 const MOMENTS := {"idle": [0.4], "chop": [0.3, 0.5, 0.62, 0.7, 0.9], "whirl": [0.3, 0.6, 1.0, 1.2, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2.0, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6], "spin": [0.3, 0.5, 0.7, 0.9, 1.1, 1.25, 1.4, 1.55, 1.7, 2.6, 3.4],
 	"smash": [0.2, 0.36, 0.46, 0.5, 0.54, 0.58, 0.62, 0.66, 0.7, 0.75, 0.79, 0.85, 1.4, 1.95, 2.05, 2.15, 2.25, 2.35, 2.45, 2.6], "tear": [0.25, 0.8, 1.35, 1.6, 1.8, 2.0, 2.2, 2.4, 2.6, 2.8, 3.0, 3.4], "die": [0.1, 0.4, 0.7, 0.9, 1.2, 1.6, 2.1, 2.6, 2.8, 3.0, 3.6]}
 func _irons() -> void:
@@ -289,6 +289,15 @@ func _irons() -> void:
 		await _wait_on(0.5)
 		var t := 0.0
 		if id == "die":
+			# (`--struck=whirl:1.7`: killed that long into that move)
+			var into: PackedStringArray = M._arg("struck").split(":", false)
+			if into.size() == 2:
+				B._start(boss, into[0], h)
+				while B.act != null and float(B.act["t"]) < float(into[1]):
+					h.world = her
+					h._place()
+					_eye(him + (her - him) * 0.35, 1.0, 74.0)
+					await M.get_tree().process_frame
 			boss.life = 1.0
 			boss.hurt(9999.0)
 		elif id != "idle":

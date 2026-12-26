@@ -1,9 +1,8 @@
 // WHAT THE CHAINED ONE'S FIGHT USES ON HIS SHORE, in the shore's own stuffs and light (ship_shore.ts; art/solid/world.ts), each a picture of its own, a byte a dot, in the
 // place's own numbers: what closes the clouds over the sand closes them over these. Baked by tools/shore_things_bake.ts, laid by godot/scripts/shore/shore_fight.gd.
-//   THE ANCHOR (`anchor`): standing in the sand, leaning a little more each time he runs its chain out; torn out, the crown and both flukes full of wet sand and weed; that
-//     knocked off, a fluke gone, the bare shank, at last only its ring.
-//   FOUR THINGS HIS CHAIN WINDS ROUND (`stake`): two stumps of masts, two frames of a hull; whole, sprung, broken off.
-//   THE WRECKERS' FIRES: an iron basket on a pole. AND THE SAND'S OWN (`sandPic`): the hole, the furrow, the crater, prints: heights, lit as sand is.
+//   THE ANCHOR (`anchor`, `planted`): standing in the sand as he is found bound to it, leaning a little more each time he heaves on its chain. (Out of the sand it is anchor_held.ts, by the same shape.)
+//   THE STAKES OF HIS PLACE (`stake`): two stumps of masts, two frames of a hull; whole, sprung, broken off.
+//   THE WRECKERS' FIRES: an iron basket on a pole. AND THE SAND'S OWN (`sandPic`): the hole, the crater, clods, prints: heights, lit as sand is.
 import * as A from './solid/world';
 import { capsule, h2, noise } from './solid/shapes';
 import { FALL, IRON, LAMP, PAINT, PLANK, ROCK, ROPE, SAND, SHELL, TIMBER, WEED, WET, frame, grain } from './ship_shore';
@@ -113,15 +112,7 @@ export function planted(at: V, lean: number, az: number): Put[] {
   } }];
 }
 
-/** THE ANCHOR AS IT LIES where it fell: its shank along `az`, ring down on the sand, one fluke dug in, the other up; the sand it has pushed before it. */
-export function lying(at: V, az: number, size: number): Put[] {
-  const e = -0.1, u: V = [cos(az) * cos(e), sin(az) * cos(e), sin(e)], q = cross(u, [0, 0, 1]), side: V = norm(q), up = cross(side, u), s = side[0] - side[1] < 0 ? -1 : 1, w = norm([0, 1, 2].map((i) => side[i] * s * 0.5 + up[i] * 0.87) as V);
-  const c: V = [at[0], at[1], 0.4], foot: V = [at[0] - u[0] * 1.6 - w[0] * 0.5, at[1] - u[1] * 1.6 - w[1] * 0.5, 0], T = anchor(c, u, size, true, w);
-  if (size > 1) T.push({ f: (x, y, z) => { const X = x - foot[0], Y = y - foot[1], a = Math.atan2(Y, X), r = hy(X, Y) / (0.8 + 0.12 * sin(a * 3 + az) + 0.06 * sin(a * 7)); return (z - 0.26 * mx(0, 1 - r * r) * (0.8 + 0.5 * noise(x * 4, y * 4, 754)) + 0.03 * mx(0, r - 0.9) * 9) * 0.62; }, m: SAND, box: [foot[0] - 1, foot[1] - 1, -0.03, foot[0] + 1, foot[1] + 1, 0.45], stand: true, d: at[0] + at[1] + 0.03, paint: (x, y) => { S.v = -0.5 + (noise(x * 5, y * 5, 755) - 0.5); } });
-  return T;
-}
-
-// --- WHAT HIS CHAIN WINDS ROUND ---
+// --- THE STAKES OF HIS PLACE ---
 /** `kind` 0 and 1 stumps of masts, 2 and 3 the frames of a hull; `state` 0 whole, 1 sprung, 2 broken off. Its foot at `at`. */
 export function stake(at: V, kind: number, state: number): Put[] {
   const [X0, Y0] = at, id = { box: [X0 - 1.7, Y0 - 1.7, -0.05, X0 + 1.7, Y0 + 1.7, 4.4], stand: true, d: X0 + Y0 }, out: Put[] = [];
@@ -239,22 +230,6 @@ export const crater = (great: boolean, seed: number): ReturnType<typeof sandPic>
   const v = r < R ? -0.26 * (1 - (r / R) ** 2.4) + 0.13 * (r / R) ** 4 : 0.13 * (1 - (r - R) / (long - R + 0.01)) * (0.5 + noise(x * 5 + seed, y * 5, 822));
   return (r > long - 0.25 && noise(x * 9, y * 9, 823) < 0.45 ? NaN : v) * G;
 }, great ? -0.17 : -9, 4.2, 0.9); };
-/** A TRENCH is drawn along its own way, dab upon dab, each kind of dab over the whole of it before the next (shore_fight.gd `_trench`): `kind` 0 its far wall, in the light; 1 its near wall, in
- *  its own shade; 2 its bed, wet; 3 water that stands in it. So it bends as it likes and shows no seams. `size` 0 as ploughed, 1 and 2 as it silts up; 3 a claw's. */
-export const dab = (kind: number, size: number, seed: number): ReturnType<typeof sandPic> => {
-  const G = [1, 0.72, 0.46, 0.2][size], rx = (kind === 3 ? 8 : kind === 2 ? 11.5 : 13.5) * G, ry = rx * 0.56, w = 33, H = 21, ax = 16, ay = 10, c = new Uint8Array(w * H), lit = A.rowOf(SAND, 2), dim = A.rowOf(SAND, 0), pool = A.rowOf(WET, 2);
-  for (let y = 0; y < H; y++) for (let x = 0; x < w; x++) {
-    const X = x - ax, Y = y - ay, a = Math.atan2(Y / ry, X / rx), r = hy(X / rx, Y / ry) * (size === 3 ? 1 : 1 + 0.17 * sin(a * 3 + seed * 2.1) + 0.12 * sin(a * 5 + seed)), g = h2(x + seed * 40, y, 831);
-    if (r > 1) continue;
-    c[y * w + x] = size === 3 ? (kind === 0 ? lit + 7 : dim + 2) : kind === 0 ? lit + (g > 0.6 ? 7 : 6) : kind === 1 ? dim + (g > 0.7 ? 5 : 4) : kind === 2 ? (g > 0.9 ? lit + 5 : g < 0.12 ? dim + 5 : lit + 4) : pool + (Y < -ry * 0.35 ? 3 : g > 0.93 ? 6 : 5);
-  }
-  return { w, h: H, ax, ay, c };
-};
-/** Sand heaped beside it: a soft low mound, never the same; `size` of three. */
-export const mound = (size: number, seed: number): ReturnType<typeof sandPic> => { const G = [0.42, 0.29, 0.18][size]; return sandPic(G * 1.3, (x, y) => {
-  const a = Math.atan2(y, x), r = hy(x, y) / (G * (0.78 + 0.2 * sin(a * 2 + seed) + 0.12 * sin(a * 5 + seed * 3)));
-  return r > 1 ? NaN : 0.4 * G * (1 - r * r) ** 0.8 * (0.7 + 0.6 * noise(x * 9 + seed, y * 9, 834));
-}, -9, 0, 1.0); };
 /** A clod where it has fallen: flat, wet, soft-edged. */
 export const splat = (seed: number): ReturnType<typeof sandPic> => sandPic(0.34, (x, y) => { const a = Math.atan2(y, x), r = hy(x, y) / (0.17 + 0.05 * sin(a * 3 + seed) + 0.05 * sin(a * 7 + seed * 2)); return r > 1 ? NaN : 0.07 * (1 - r * r); }, -9, 0, 1.3);
 /** A print in wet sand, `w` of 16 ways it points, `side` -1 the left foot, 1 the right. `kind` 0 a boot: sole and heel; 1 his: long, bare, five claws. The sky stands in it. */

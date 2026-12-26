@@ -89,6 +89,8 @@ const LIES: P = { ...G0, px: 2, py: -8, pz: -63, pitch: 4, roll: 86, yaw: 6, ben
 
 /** (nothing in his hands) */
 const EMPTY: P = { ...G0, px: -2, pz: -8, pitch: 6, bend: 18, hunch: 14, gale: 0.6, twist: 6, side: 4, faceUp: -16, lhIn: 1, lhx: 10, lhy: 12, lhz: -62, rhIn: 1, rhx: 14, rhy: -12, rhz: -60, ...feet(16, 6, 0, 10, -14, -6, 6, -12) };
+/** Struck with his hands on the chain: it is gone from them. */
+const FLUNG: P = { ...G0, px: -20, pz: -8, pitch: -20, bend: -20, twist: 16, side: 6, faceUp: 30, faceTurn: -8, lhIn: 1, lhx: 14, lhy: 56, lhz: 22, rhIn: 1, rhx: -8, rhy: -54, rhz: 38, ...feet(24, 12, -8, 6, -34, -8, 20, -12) };
 /** One breath, all of his chest, his face up. */
 const BREATH: P = { ...EMPTY, px: 0, pz: 0, pitch: -6, bend: -16, hunch: 0, gale: 0, twist: 0, side: 0, faceUp: 34, lhx: -6, lhy: 20, lhz: -58, rhx: -6, rhy: -20, rhz: -58 };
 export const OPENS = 1.45;
@@ -139,6 +141,8 @@ export const MOVES: AnMove[] = [
   mv('fall', 3.6, [[0, null], [0.22, { ...COCK, ...pick([10, -14, 24], OVER_U) }], [0.5, { ...COCK, bend: -10, ...pick([4, -8, 40], [0.76, 0.1, 0.1]) }, 'out'], [0.62, { ...COCK, bend: -8, ...pick([4, -8, 38], [0.76, 0.1, 0.1]) }], [0.86, EMPTY], [1.15, { ...EMPTY, bend: 26, pz: -12 }], [1.5, { ...EMPTY, bend: 16, side: -5, faceUp: 0 }], [1.9, BREATH, 'io'], [2.2, BREATH], [2.5, { ...EMPTY, bend: 10, side: 14, roll: 12, py: -8, twist: 8, faceUp: 4, faceTilt: 20 }, 'io'], [2.95, { ...LIES, pz: -58 }, 'in'], [3.05, { ...LIES, pz: -61, bend: 14 }, 'out'], [3.2, LIES, 'in'], [3.6, LIES]],
     { fps: 15, open: true, x: (t) => ({ eyes: (1.4 - 0.7 * ramp(t, 0.5, 1)) * (1 - ramp(t, 2.1, 2.9)), curlL: 1 - 0.8 * ramp(t, 0.6, 0.85), curlR: 1 - 0.85 * ramp(t, 0.55, 0.8), roar: 0.8 * (1 - ramp(t, 0.5, 0.9)) + 0.9 * ramp(t, 1.6, 1.9) * (1 - ramp(t, 2.1, 2.6)), broken: t > OPENS, bareR: t > GIVES }),
       held: (t, s) => (t < 0.6 ? between(shouldered(s), picked(s), ramp(t, 0, 0.2)) : null), chain: (t, s) => (t < 0.6 ? tail(s, between(shouldered(s), picked(s), ramp(t, 0, 0.2))) : []), as: every([45, 54, 9]) }),
+  // (the same, struck while it is out of his hands: the chain is torn from his fists, his arms fly up and wide, and from 0.86 on it is the pictures of `fall`)
+  mv('bare', 0.86, [[0, STUCK(0)], [0.12, { ...FLUNG, px: -14 }, 'out'], [0.3, FLUNG], [0.86, { ...EMPTY }, 'io']], { fps: 15, open: true, x: (t) => ({ eyes: 1.4 - 0.7 * ramp(t, 0.4, 0.86), curlL: 0.9 - 0.75 * ramp(t, 0, 0.12), curlR: 0.9 - 0.75 * ramp(t, 0, 0.1), roar: 0.9 * (1 - ramp(t, 0.4, 0.86)) }) }),
   ...legs(),
 ];
 const GIVES = 2.98;

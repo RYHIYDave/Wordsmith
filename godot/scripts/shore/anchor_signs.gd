@@ -38,6 +38,12 @@ func _dusk() -> float:
 
 func goes(dt: float) -> void:
 	_shade()
+	if m.dead:
+		# (nothing will strike any more; what lies keeps its shade)
+		_down.gone()
+		_ring.gone()
+		_hops.clear()
+		return
 	_pools(dt)
 	_rings(dt)
 	_hops = _hops.filter(func(q): return clock - float(q["t"]) < 0.5)
@@ -77,7 +83,7 @@ func _shade() -> void:
 	var lies := clampf(flat.length(), 0.3, 1.0)
 	var f := -flat.normalized() if flat.length() > 0.02 else Vector2(1, 0)
 	var high := clampf((float(q["z"]) - 14.0) / 175.0, 0.0, 1.0)
-	var o: Vector3 = brain.fx.hands
+	var o: Vector3 = brain.fx.hands if not m.dead else Vector3(q["at"].x, q["at"].y, 0.0)
 	_live.show_on(round_box(q["at"], 3.4).merge(round_box(Vector2(o.x, o.y), 0.5)), {"c": q["at"], "f": f, "lies": lies, "size": lerpf(1.0, 0.7, high), "soft": lerpf(0.035, 0.32, high), "dark": lerpf(0.88, 0.6, high), "fists": Vector2(o.x, o.y)})
 
 
