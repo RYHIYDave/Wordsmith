@@ -67,12 +67,13 @@ const LIPS = ramp7('#30102c', '#541a3a', '#7e2c48', '#a84a5c', '#cc7478', '#eaa4
 
 /** What she holds, how she stands. */
 export interface Pose { q: Posed; scythe: { x: number; y: number; h: number; az: number } }
-/** Standing. `look`: how far her head is turned toward whoever sees her (degrees to her left), as every hero's is a little. */
+/** Standing. `look`: how far her head is turned (degrees to her left): toward whoever sees her, as every hero's is a little; from behind she looks back over her shoulder, and then
+ * her shoulders go some of the way with it. The scythe stands as far before her as her arm reaches: so its haft is free of her face from every side. */
 export function restPose(look = 0): Pose {
-  const b = NB_BODY, scythe = { x: 16, y: 9.5, h: 89, az: 13 };
+  const b = NB_BODY, back = (Math.max(0, Math.abs(look) - 40) / 40) * Math.sign(look), far = Math.abs(back), scythe = { x: 21 + 1.6 * far, y: 7 - far, h: 89, az: 13 };
   return {
     scythe,
-    q: { ...standing(b), yaw: 0, twist: 3, bend: -2, faceTurn: look, faceUp: 2, lhIn: 2, lhx: scythe.x + 0.2, lhy: scythe.y + 0.7, lhz: 43.5, le: 26, rhIn: 0, rhx: 4, rhy: -1, rhz: -22, re: 8 } as Posed,
+    q: { ...standing(b), yaw: 0, twist: -6 + back * 16, bend: -2, faceTurn: look, faceUp: 2, lhIn: 2, lhx: scythe.x + 0.2, lhy: scythe.y + 0.7, lhz: 40.5, le: 26, rhIn: 0, rhx: 4, rhy: -1, rhz: -22, re: 8 } as Posed,
   };
 }
 
@@ -114,7 +115,7 @@ export function solidOf(p: Pose = restPose(), eye: V3 = [1, 0, 0.5]): { b: Solid
   const wood = b.stuff({ ramp: WOOD, gain: 1.3, lift: 0.05, least: 2, steps: [2, 2, 3, 3, 4, 5, 5], whole: 8 });
   const edge = b.stuff({ ramp: CYAN, takes: 0, glows: true, bold: 1.7, paint: (_u, _v, t) => 4 - t });
   const flat = (r: typeof HAIR, tone: number, glows = false): number => b.stuff({ ramp: r, takes: 0, glows, bold: 1.7, paint: (_u, _v, t) => tone - t });
-  const ink = flat(INK, 0), lips = flat(LIPS, 2), lips2 = flat(LIPS, 3), iris = flat(CYAN, 4, true), shade = flat(SKIN, 2);
+  const ink = flat(INK, 0), browInk = b.stuff({ ramp: INK, takes: 0, bold: 2.6, paint: (_u, _v, t) => -t }), lips = flat(LIPS, 2), lips2 = flat(LIPS, 3), iris = flat(CYAN, 4, true), shade = flat(SKIN, 2);
 
   // --- THE GOWN: close to the waist, then straight down, a few long folds; it only touches the ground ----------------------------------------------
   {
@@ -128,6 +129,7 @@ export function solidOf(p: Pose = restPose(), eye: V3 = [1, 0, 0.5]): { b: Solid
     ], { dk: (_i, j) => (j === 2 ? 0.02 : j === 3 ? -0.06 : -0.1) });
   }
 
+  const shade2 = eye[0] > 0.3 && eye[1] > 0.3;
   // --- THE CLOAK: four great folds from the shoulders to the ground and beyond; its right half falls before her arm, its left is thrown back --------------
   // (each point of a ring: where round her at the hem, how far out, and what it is: 1 a fold's side, 2 its crest, which takes the hard light, 0 the black
   // between two; -1 the cloak's own edge)
@@ -149,6 +151,7 @@ export function solidOf(p: Pose = restPose(), eye: V3 = [1, 0, 0.5]): { b: Solid
     const leaf = (t: number): number => by(t, [[0.12, 0.2], [0.42, 6], [0.68, 11], [0.92, 9], [1, 6]]);
     b.loft('cloak', cloak, T.map((t) => HEM.map(([a, f], j) => at(t, j && HEM[j - 1][2] === 2 ? a - leaf(t) : a, f)).reverse()), { open: true, back: lining, dk: (i, j0) => {
       const j = n - 2 - j0, a = HEM[j][2], c = HEM[j + 1][2];
+      if (shade2 && j >= 16) return [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.3, 0.2, -0.3, 0.02, 0.34, 0.1][j];
       return a === 0 && c === 0 ? -0.3 : a === 2 ? (T[i] < 0.28 ? 0.02 : j === 6 ? (T[i] > 0.9 ? 0.2 : 0.34) : j === 16 ? 0.02 : 0.21) : a === 1 && c === 2 ? 0.02 : -0.05;
     } });
     // THE DRAGON'S BACKBONE, sewn down the middle of it, from under the fur to the end of the train: broad bones, each with its own spur, and the long last one
@@ -171,7 +174,7 @@ export function solidOf(p: Pose = restPose(), eye: V3 = [1, 0, 0.5]): { b: Solid
     b.loft('lapel', lapel, L.map((t) => [at(t, HEM[0][0] + 1, 1.02), at(t, HEM[0][0] - w(t) * 0.4, 1.36), at(t, HEM[0][0] - w(t), 1.3)]).map((r) => [...r].reverse()), { open: true, back: cloak, dk: (_i, j) => (j ? 0.02 : -0.12) });
     // HER RIGHT HAND holds that edge at her breast: four fingers over it from within
     {
-      const E = (h: number): { p: V3; n: V3; w: V3 } => { const k = 0.318 + h * 0.03, p = at(k, HEM[0][0] + 1, 1.02), q = at(k, HEM[0][0] - w(k), 1.3), u2 = norm(sub(at(k - 0.02, HEM[0][0], 1.02), at(k + 0.02, HEM[0][0], 1.02))), way = sq(sub(q, p), u2), n = cross(u2, way); return { p, n: dot(n, p) < 0 ? mul(n, -1) : n, w: way }; };
+      const E = (h: number): { p: V3; n: V3; w: V3 } => { const k = 0.4 + h * 0.032, p = at(k, HEM[0][0] + 1, 1.02), q = at(k, HEM[0][0] - w(k), 1.3), u2 = norm(sub(at(k - 0.02, HEM[0][0], 1.02), at(k + 0.02, HEM[0][0], 1.02))), way = sq(sub(q, p), u2), n = cross(u2, way); return { p, n: dot(n, p) < 0 ? mul(n, -1) : n, w: way }; };
       for (let i = 0; i < 4; i++) {
         const { p, n, w: way } = E(i - 1.5), L2 = [4.8, 6.0, 5.8, 4.4][i];
         b.loft(`over${i}`, skin, along([{ p: at3(p, n, -1.4, way, 1.0), x: 0.9, y: 0.9 }, { p: at3(p, n, 0.8, way, -1.4), x: 1.0, y: 1.0 }, { p: at3(p, n, 2.9, way, 0.6), x: 1.0, y: 1.05 }, { p: at3(p, n, 3.4, way, L2 * 0.6), x: 0.95, y: 0.95 }, { p: at3(p, n, 2.8, way, L2), x: 0.6, y: 0.6 }], norm(cross(n, way)), 4, 45), { cap: [true, true], dk: (_q, m) => (m === 0 || m === 3 ? 0.12 : -0.2) });
@@ -246,7 +249,7 @@ b.loft('sleeve', sleeve, along([{ p: at3(sh, ud, 1.5), x: 2.6, y: 2.6 }, { p: le
       if (seen < -0.62) continue;
       b.loft('eye', ink, [[q(0.9, -0.1), q(0.9, 1.1)], [q(2.6, -0.8), q(2.6, 2.2)], far ? [q(3.6, 0.2), q(3.6, 2.5)] : [q(4.9, 0.8), q(5.4, 2.8)]], { open: true });
       b.quad('iris', iris, q(far ? 1.6 : 2.0, 0.1, 0.8), q(far ? 2.5 : 4.0, 0.1, 0.8), q(far ? 2.5 : 4.0, 1.05, 0.8), q(far ? 1.6 : 2.0, 1.05, 0.8));
-      b.quad('brow', ink, q(1.2, 3.4), q(far ? 3.2 : 5.0, far ? 4.3 : 5.0), q(far ? 3.2 : 5.1, far ? 5.3 : 5.9), q(1.2, 4.4));
+      b.quad('brow', browInk, q(1.2, 3.4), q(far ? 3.2 : 5.0, far ? 4.3 : 5.0), q(far ? 3.2 : 5.1, far ? 5.3 : 5.9), q(1.2, 4.4));
     }
     b.quad('lips', lips, H(6.6, 2.3, -5.0), H(7.0, 0, -4.4), H(7.0, 0, -5.4), H(6.6, 2.2, -5.4));
     b.quad('lips', lips, H(6.6, -2.3, -5.0), H(6.6, -2.2, -5.4), H(7.0, 0, -5.4), H(7.0, 0, -4.4));
@@ -326,9 +329,31 @@ b.loft('sleeve', sleeve, along([{ p: at3(sh, ud, 1.5), x: 2.6, y: 2.6 }, { p: le
   return { b, s };
 }
 
+/** Where she looks as she stands, by where she is seen from (degrees to her left): a little toward whoever sees her; from behind back over her shoulder at who follows her. */
+export function lookOf(seen: number): number {
+  const a = Math.abs(seen);
+  return a < 20 ? -13 : a < 100 ? seen * (seen > 0 && a < 60 ? 0.4 : 0.3) : a < 170 ? Math.sign(seen) * 74 : -74;
+}
+
 /** HER, seen from a side. */
 export function paintB(side: WuSide, o: { pose?: Pose; rim?: string | null; canvas?: typeof NB_CANVAS } = {}): Drawn7 {
   const C = o.canvas ?? NB_CANVAS, { spin, camera } = WU_SPIN[side], st = turnedStage(stage(camera, C.ax, C.ay, C), spin);
-  const seen = Math.atan2(st.eye[1], st.eye[0]) / D, turn = Math.abs(seen) < 100 ? seen * 0.3 : Math.abs(seen) < 170 ? Math.sign(seen) * 42 : 0;
-  return paint7(solidOf(o.pose ?? restPose(turn), st.eye).b, st, [], C.w, C.h, o.rim === undefined ? WU_RIM : o.rim);
+  const seen = Math.atan2(st.eye[1], st.eye[0]) / D, turn = lookOf(seen);
+  return calm(paint7(solidOf(o.pose ?? restPose(turn), st.eye).b, st, [], C.w, C.h, o.rim === undefined ? WU_RIM : o.rim));
+}
+
+/** NO LONE DOTS: a dot none of whose four neighbours has its colour takes the one most of them have. Her eyes, her mouth and what glows are left alone. */
+const KEEP = /^(eye|iris|brow|lips|nose|flame|edge)/;
+export function calm(d: Drawn7, keep: RegExp = KEEP): Drawn7 {
+  const { w: W, h: H, d: o } = d.px, was = o.slice(), col = (k: number): number => ((was[k * 4] << 16) | (was[k * 4 + 1] << 8) | was[k * 4 + 2]) >>> 0;
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+    const k = y * W + x, g = d.piece[k];
+    if (g < 0 || g >= 100000 || keep.test(d.names[g])) continue;
+    const c = col(k), n = [k - 1, k + 1, k - W, k + W].filter((j) => d.piece[j] >= 0 && d.piece[j] < 100000);
+    if (n.length < 2 || n.some((j) => col(j) === c)) continue;
+    let best = n[0], most = 0;
+    for (const j of n) { const m = n.reduce((s, i) => s + (col(i) === col(j) ? 1 : 0), 0) + (d.piece[j] === g ? 0.5 : 0) - (keep.test(d.names[d.piece[j]]) ? 9 : 0); if (m > most) { most = m; best = j; } }
+    if (most > 0) for (let i = 0; i < 3; i++) o[k * 4 + i] = was[best * 4 + i];
+  }
+  return d;
 }
