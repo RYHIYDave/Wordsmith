@@ -1514,7 +1514,7 @@ static func _steam(P, S, o: Vector2, w: Vector2, f: Vector2, t: float, a: float)
 ## (THE WREATH, as November's: a closed bank of whirling snow round the calm, just outside it, higher behind him than before; within it the paving is bare and dark; there from the moment his words hang, low, and rising)
 static func _wreath(S, o: Vector2, E: float, on: float, ck: float) -> void:
 	if Wind.WIND_ANEW:
-		Air.gale(S, K.at(Vector2(12, 12)), Iso.to_world(o), 8.0, E, 0.0, on)
+		Air.gale(S, K.at(Vector2(12, 12)), K.Iso.to_world(o), 8.0, E, 0.0, on)
 		return
 	for i in 30:
 		var g := TAU * (i + 0.35 * _h(i, 22.0)) / 30.0 + ck * 0.8

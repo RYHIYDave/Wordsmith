@@ -11,7 +11,13 @@ func run(main, hero, d: String) -> void:
 		await super(main, hero, d)
 
 
+## (Only what is pictured is drawn: the clocks go on without it. It needs --fixed-fps, and goes the day a picture here hangs on the graphics card's own particles. `--every=1`: all of it.)
+func _drawn(on: bool) -> void:
+	RenderingServer.render_loop_enabled = on or M._arg("every") == "1"
+
+
 func _poses() -> void:
+	_drawn(false)
 	await _still()
 	var home: Vector2 = boss.world
 	var off := Vector2(3.2, 1.0)
@@ -25,10 +31,18 @@ func _poses() -> void:
 	var p = null
 	var t := 0.0
 	var i := 0
-	var cost: Array = []
+	# (`--time=1`: how long each picture of the dark takes, drawn by the machine's own processor, all of them drawn; nothing else may run beside it)
+	var timed: bool = M._arg("time") == "1"
+	var took: Array = []
+	var was := 0
 	while i < want.size() and t < 14.0:
 		await M.get_tree().process_frame
-		var now := Time.get_ticks_usec()
+		if timed:
+			_drawn(t > 2.3)
+			var now := Time.get_ticks_usec()
+			if t > 2.6 and t < 5.6:
+				took.append((now - was) / 1000.0)
+			was = now
 		for k in boss.h2.cds.size():
 			boss.h2.cds[k] = 99.0
 		boss._cd = 99.0
@@ -43,6 +57,8 @@ func _poses() -> void:
 		var a := 0.3 - t * 0.34
 		var to: Vector2 = home + Vector2(cos(a), sin(a)) * (3.4 + 0.5 * sin(t * 1.3))
 		_go(to - h.world if to.distance_to(h.world) > 0.12 else Vector2.ZERO)
+		if not timed:
+			_drawn(t >= float(want[i]) - 0.18)
 		if t >= float(want[i]) - 0.001:
 			await _snap("ecl_%05.2f" % want[i])
 			if M._arg("masks") == "1":
@@ -52,5 +68,7 @@ func _poses() -> void:
 				boss.visible = true
 				M.get_tree().paused = false
 			i += 1
-		cost.append(Time.get_ticks_usec() - now)
+	if timed:
+		took.sort()
+		print("WINDANEW TIME %d pictures of the dark, the middle one %.1f ms, a tenth of them over %.1f" % [took.size(), took[took.size() / 2], took[took.size() * 9 / 10]])
 	print("WINDANEW ECLIPSE %d pictures of %d" % [i, want.size()])

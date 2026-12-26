@@ -47,7 +47,7 @@ int ribbon(vec2 f, float on) {
 float high(vec2 g, float bank, float on) {
 	float cr = length(g), z = 0.0;
 	if (cr > 5.9) {
-		float ca = atan(g.y, g.x) / 6.2831853 + 0.5, d = 0.62 * ringed(ca, 13.0, 2.0) + 0.38 * ringed(ca, 37.0, 9.0);
+		float ca = atan(g.y, g.x) / 6.2831853 + 0.5, d = 0.82 * ringed(ca, 11.0, 2.0) + 0.18 * ringed(ca, 29.0, 9.0);
 		float wide = (0.10 + 2.1 * d * d) * on, u = cr - (RIM_ - wide);
 		if (u > 0.0 && cr < RIM_) z = 5.0 + 17.0 * smoothstep(0.0, 1.0, u / max(wide, 0.2)) * d;
 	}
@@ -88,47 +88,45 @@ vec4 shown(vec4 col, vec2 uv, vec4 d_) {
 void fragment() { COLOR = shown(COLOR, UV, vec4(dFdx(UV.x), dFdy(UV.y), dFdx(at.x), dFdy(at.y))); }""",
 	# (COLOR: its seed; how old it is, 0 to 1; 0 the frost's, 0.5 neither's, 1 the fire's; there)
 	"billow": """uniform vec2 hero = vec2(-9999.0);""" + B.NOISE + """
+// (one head of it: round, its edge in soft scallops)
+float head(vec2 p, vec2 c, float r, float ph) { vec2 q = p - c; float a = atan(q.y, q.x); return r * (0.93 + 0.13 * abs(sin(a * 2.0 + ph)) + 0.05 * abs(sin(a * 4.5 - ph * 1.7))) - length(q * vec2(1.0, 1.08)); }
+// (before: the great one and the one at its foot; behind: what rolls up over them)
+float mass(vec2 p, float s, float age, bool front) {
+	float ph = s * 20.0 + age * 1.5;
+	if (front) return max(head(p, vec2(0.24, 0.24), 0.62, ph), head(p, vec2(-0.46, 0.40), 0.40, ph + 2.0));
+	return max(max(head(p, vec2(-0.16 + 0.2 * s, -0.30), 0.55, ph + 4.0), head(p, vec2(0.52, -0.22), 0.36, ph + 5.0)), head(p, vec2(-0.70, 0.08), 0.32, ph + 1.0));
+}
 void fragment() {
 	vec2 per = vec2(dFdx(UV.x) / dFdx(at.x), dFdy(UV.y) / dFdy(at.y));
 	vec2 g = floor(at / 2.0) * 2.0 + 1.0;
 	vec2 p = (UV + (g - at) * per - 0.5) * 2.3;
-	float s = COLOR.r, age = COLOR.g, warm = COLOR.b, flip = s > 0.5 ? 1.0 : -1.0;
+	float s = COLOR.r, age = COLOR.g, warm = COLOR.b, flip = fract(s * 7.0) > 0.5 ? 1.0 : -1.0;
 	if (hero.x > -9000.0 && length((g - hero) / vec2(30.0, 44.0)) < 1.0) discard;
 	p.x *= flip;
-	p += 0.055 * vec2(sin(p.y * 7.0 + s * 30.0 + age * 5.0), sin(p.x * 6.0 + s * 17.0 - age * 4.0));
-	// (older, it is eaten from its under side and its edge inward, in long bites)
-	float eaten = smoothstep(0.40, 1.0, age) * (0.10 + 0.80 * n(p * vec2(2.0, 4.0) + s * 40.0));
+	// (its foot is drawn out in long thin rags; older, all of it is, from its under side up)
+	float rags = n(vec2(p.x * 1.6 + s * 30.0, p.y * 8.0 - age * 3.0)), eaten = smoothstep(0.30, 0.85, p.y) * rags * 0.55 + smoothstep(0.40, 1.0, age) * (0.06 + 0.85 * rags * (0.55 + 0.45 * p.y));
+	vec2 L = vec2(-0.40 * flip, -0.92);
 	int k = -1;
-	for (int i = 0; i < 4; i++) {
-		// (the first the greatest and nearest, rolled up; the others behind it, at its shoulders and its back)
-		float n1 = h(vec2(float(i) + 0.5, s * 31.0 + 0.5)), roll = age * 0.9;
-		vec2 c = i == 0 ? vec2(0.20, 0.22) : i == 1 ? vec2(-0.34 - 0.10 * n1, 0.02) : i == 2 ? vec2(0.02 + 0.12 * n1, -0.36) : vec2(-0.72 + 0.10 * n1, 0.36);
-		float r = i == 0 ? 0.62 : i == 1 ? 0.55 : i == 2 ? 0.48 : 0.30;
-		vec2 q = (p - c) / vec2(r, r * 0.92);
-		float l = length(q), in_ = (1.0 - l) * r - eaten;
-		if (in_ < 0.0) continue;
-		float light = -dot(q, vec2(0.42 * flip, 0.90)) + 0.10 * sin(q.x * 5.0 + s * 9.0 + float(i) * 2.0);
-		k = light > 0.34 ? 0 : light > -0.24 ? 1 : 2;
-		if (in_ < 0.035) k = light > -0.10 ? 0 : 3;
-		if (i > 0 && k < 2 && length((p - vec2(0.20, 0.10)) / vec2(0.62, 0.57)) < 1.16) k = 2;
-		if (i == 0) {
-			// (the curl: one line wound in from its brow)
-			float a = atan(q.y, q.x) + 2.5 + roll, w = fract(a / 6.2831853), arm = 0.78 - 0.52 * w;
-			if (w < 0.86 && abs(l - arm) < 0.050 * (1.0 - w * 0.6)) k = 2;
-			else if (w < 0.80 && l > arm && l < arm + 0.11 * (1.0 - w)) k = 0;
-		}
-		break;
+	float m = mass(p, s, age, true) - eaten;
+	if (m > 0.0) {
+		k = mass(p + L * 0.17, s, age, true) < 0.0 ? 0 : mass(p + L * 0.52, s, age, true) < 0.0 ? 1 : 2;
+		// (a roll in the great one)
+		vec2 q = p - vec2(0.24, 0.30); float r = head(p, vec2(0.24, 0.32), 0.36, s * 9.0 + age * 2.0);
+		if (r > 0.0 && k > 0) k = head(p + L * 0.10, vec2(0.24, 0.32), 0.36, s * 9.0 + age * 2.0) < 0.0 ? 0 : head(p + L * 0.33, vec2(0.24, 0.32), 0.36, s * 9.0 + age * 2.0) < 0.0 ? 1 : 2;
+	} else if (mass(p, s, age, false) - eaten > 0.0) {
+		k = mass(p + L * 0.15, s, age, false) < 0.0 ? 0 : mass(p + L * 0.44, s, age, false) < 0.0 ? 1 : 2;
+		if (k < 2 && mass(p - L * 0.13, s, age, true) > 0.0) k = 2;
 	}
 	if (k < 0) discard;
-	vec3 c = k == 0 ? vec3(0.985, 0.990, 1.0) : k == 1 ? vec3(0.800, 0.845, 0.910) : k == 2 ? vec3(0.585, 0.645, 0.765) : vec3(0.430, 0.485, 0.630);
-	if (warm > 0.6) c = k == 0 ? vec3(1.0, 0.945, 0.800) : k == 1 ? vec3(0.985, 0.770, 0.540) : k == 2 ? vec3(0.800, 0.500, 0.380) : vec3(0.560, 0.330, 0.330);
-	if (warm < 0.4) c = k == 0 ? vec3(0.930, 0.980, 1.0) : k == 1 ? vec3(0.660, 0.815, 0.955) : k == 2 ? vec3(0.420, 0.590, 0.820) : vec3(0.270, 0.390, 0.650);
+	vec3 c = k == 0 ? vec3(0.985, 0.990, 1.0) : k == 1 ? vec3(0.835, 0.875, 0.935) : vec3(0.650, 0.710, 0.820);
+	if (warm > 0.6) c = k == 0 ? vec3(1.0, 0.950, 0.820) : k == 1 ? vec3(1.0, 0.810, 0.580) : vec3(0.880, 0.580, 0.430);
+	if (warm < 0.4) c = k == 0 ? vec3(0.940, 0.985, 1.0) : k == 1 ? vec3(0.720, 0.860, 0.975) : vec3(0.490, 0.665, 0.880);
 	COLOR = vec4(c, 1.0);
 }""",
 	# (COLOR: which of five; how far it has spread; toward what it glows and how much, as the gas before it; there)
 	"fumes": B.NOISE + """
 const vec3 G0 = vec3(0.075, 0.135, 0.090), G1 = vec3(0.150, 0.250, 0.115), G2 = vec3(0.225, 0.350, 0.135), G3 = vec3(0.420, 0.560, 0.200), G4 = vec3(0.690, 0.820, 0.350);
-float edge(float a, float s) { float t5 = sin(a * 5.0 - TIME * 0.55 + s * 2.0); return 0.86 + 0.07 * sin(a * 2.0 + s + TIME * 0.40) + 0.13 * t5 * abs(t5) + 0.045 * sin(a * 9.0 + TIME * 0.8 + s); }
+float edge(float a, float s) { float t5 = sin(a * 4.0 - TIME * 0.55 + s * 2.0 + 1.3 * sin(a * 1.0 + s)); return 0.87 + 0.08 * sin(a * 2.0 + s + TIME * 0.40) + 0.10 * t5 * abs(t5) + 0.05 * sin(a * 7.0 + TIME * 0.8 + s * 3.0); }
 float high(vec2 q, float g, float s, out float d) {
 	d = g * edge(atan(q.y, q.x), s) - length(q);
 	if (d <= 0.0) return 0.0;
@@ -242,8 +240,7 @@ vec4 shown(vec4 col, vec2 uv, vec4 d_) {
 			if (k < foam) c = k > foam - 0.09 ? W0 : k > 0.05 ? W1 : W2;
 		} else {
 			float r = x + 0.10 * sin(v * 5.0 + TIME * 3.0);
-			c = r < 1.05 ? W0 : r < 1.35 ? W1 : r < 1.95 ? W0 : W1;
-			if (H - z > 7.0) c = W2;
+			c = r < 1.00 ? W0 : r < 1.32 ? W1 : r < 1.62 ? W2 : r < 1.95 ? W1 : W0;
 		}
 		return vec4(c, 1.0);
 	}

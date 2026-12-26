@@ -11,8 +11,8 @@ const Iso := preload("res://scripts/iso.gd")
 const Wind := preload("res://scripts/wind_anew.gd")
 
 ## The night's colours by how light the day's were, darkest first; and the far picture's, darker.
-const NIGHT := [Color("#0c0b26"), Color("#171a40"), Color("#242b5c"), Color("#343f78"), Color("#465590"), Color("#5f72aa"), Color("#8296c6"), Color("#b4c4e4")]
-const FAR := [Color("#0a0920"), Color("#100f2c"), Color("#17183c"), Color("#1f2350"), Color("#2a3064"), Color("#38407a"), Color("#4c5692"), Color("#6a76ae")]
+const NIGHT := [Color("#0a0a20"), Color("#151839"), Color("#262d55"), Color("#3d4871"), Color("#536289"), Color("#7082a8"), Color("#93a6c8"), Color("#c4d3ec")]
+const FAR := [Color("#08081a"), Color("#0d0d26"), Color("#121431"), Color("#181c40"), Color("#20264f"), Color("#2b3362"), Color("#3c467a"), Color("#56629a")]
 ## How far the sun's round reaches (half of it, dots), and how long its light takes to run over the ledge.
 const R := 34.0
 const BACK := 0.5
@@ -29,6 +29,8 @@ uniform vec4 crows[3];
 float torn(float x) { return floor((7.0 * sin(x * 0.021) + 5.0 * sin(x * 0.053 + 1.3) + 3.0 * sin(x * 0.17 + 0.4)) / 2.0) * 2.0; }
 // (which row of the night's list a dot at `w` is in; under 0: the day's)
 int dusk_row(vec2 w) {
+	// (2: no edge of it is anywhere: night all over)
+	if (ecl > 1.5) return 0;
 	w = floor(w / 2.0) * 2.0 + 1.0;
 	float d = dark_to.x + torn(w.x) - w.y;
 	if (d < 0.0) return -1;
@@ -50,22 +52,25 @@ bool crow(vec2 q, vec4 b) {
 int gap_row(vec2 w, float z, int row) {
 	if (row != 0 && row != 1) return row;
 	w = floor(w / 2.0) * 2.0 + vec2(1.0, 1.0 + z * 39.2);
+	// (which of the three it can lie in; most of the place lies in none, and is done here)
+	int in_ = -1;
 	for (int i = 0; i < 3; i++) {
-		vec4 g = gaps[i];
-		if (g.w < 0.02) continue;
-		// (tiles from its middle)
-		vec2 s = w - g.xy;
-		if (abs(s.x) > g.z * 60.0 || abs(s.y) > g.z * 30.0) continue;
-		vec2 q = vec2(s.x / 64.0 + s.y / 32.0, s.y / 32.0 - s.x / 64.0);
-		float a = atan(s.y * 2.0, s.x);
-		// (between feathers: its edge goes in and out in broad notches)
-		float e = 1.0 + 0.055 * sin(a * 3.0 + g.w + float(i)) + 0.045 * sin(a * 7.0 - g.w * 0.7) - 0.09 * step(0.72, fract(a * 1.7507 + float(i) * 0.31 + 0.02 * sin(g.w)));
-		float r = length(q) / g.z / e;
-		if (r > 1.0) continue;
-		if (crow(q, crows[i])) return 5;
-		return r > 0.86 ? 2 : r > 0.5 ? 3 : 4;
+		vec2 b = abs(w - gaps[i].xy);
+		if (b.x < gaps[i].z * 56.0 && b.y < gaps[i].z * 28.0) in_ = i;
 	}
-	return row;
+	if (in_ < 0) return row;
+	vec4 g = gaps[in_];
+	vec2 s = w - g.xy;
+	float f = float(in_);
+	// (tiles from its middle)
+	vec2 q = vec2(s.x / 64.0 + s.y / 32.0, s.y / 32.0 - s.x / 64.0);
+	float a = atan(s.y * 2.0, s.x);
+	// (between feathers: its edge goes in and out in broad notches)
+	float e = 1.0 + 0.055 * sin(a * 3.0 + g.w + f) + 0.045 * sin(a * 7.0 - g.w * 0.7) - 0.09 * step(0.72, fract(a * 1.7507 + f * 0.31 + 0.02 * sin(g.w)));
+	float r = length(q) / g.z / e;
+	if (r > 1.0) return row;
+	if (crow(q, crows[in_])) return 5;
+	return r > 0.86 ? 2 : r > 0.5 ? 3 : 4;
 }
 """
 ## The far picture's: the sun and the black round before it. `sun`: where, how far it has burnt through (0 to 1), how much of the round's rim burns; `moon`: where the round is.
@@ -78,8 +83,10 @@ vec3 sunned(vec3 c, vec2 at_) {
 	if (sun.z <= 0.0 && sun.w <= 0.0) return c;
 	vec2 g = floor(at_ / 2.0) * 2.0 + 1.0;
 	vec2 s = g - sun.xy;
-	float d = length(s), m = length(g - moon_at.xy), a = atan(s.y, s.x);
-	if (d > 130.0 && m > ROUND + 4.0) return c;
+	if (abs(s.x) > 150.0) return c;
+	float d = length(s), m = length(g - moon_at.xy);
+	if (d > 100.0 && m > ROUND + 4.0) return c;
+	float a = atan(s.y, s.x);
 	// (what streams off it: long torn tongues, slowly turning, none like the next)
 	float t = 0.5 * sin(a * 5.0 + 1.0 + burn_t * 0.21) + 0.32 * sin(a * 11.0 - burn_t * 0.33) + 0.22 * sin(a * 23.0 + 2.0 + burn_t * 0.5);
 	float tongue = d - ROUND;
@@ -107,18 +114,19 @@ const RIM := """
 uniform sampler2D ink : filter_nearest, repeat_disable;
 uniform float lit_up = 0.0;
 uniform vec2 sunward = vec2(0.0, -1.0);
-bool clear_(vec2 uv, float far) { return texture(TEXTURE, uv + sunward * far * TEXTURE_PIXEL_SIZE).r < 0.002; }
+bool clear_(sampler2D her, vec2 uv, vec2 dot_, float far) { return texture(her, uv + sunward * far * dot_).r < 0.002; }
 void fragment() {
 	if (cut_off(world)) {
 		discard;
 	}
-	int n = int(texture(TEXTURE, UV).r * 255.0 + 0.5);
-	vec4 c = texelFetch(ink, ivec2(n, 0), 0) * tint;
-	if (lit_up > 0.0 && n > 0) {
-		// (her dark lifted off the night: her own colours, a step up)
-		c.rgb = mix(c.rgb, c.rgb * 1.22 + vec3(0.045, 0.035, 0.085), lit_up);
-		if (clear_(UV, 5.0) && clear_(UV, 9.0) && clear_(UV, 14.0) && clear_(UV, 22.0) && clear_(UV, 34.0)) {
-			vec3 warm = clear_(UV, 2.0) ? vec3(1.0, 0.90, 0.56) : clear_(UV, 3.5) ? vec3(1.0, 0.66, 0.27) : vec3(0.74, 0.31, 0.20);
+	int place = int(texture(TEXTURE, UV).r * 255.0 + 0.5);
+	vec4 c = texelFetch(ink, ivec2(place, 0), 0) * tint;
+	if (lit_up > 0.0 && place > 0) {
+		// (her black plumage a step deeper than the night behind her, all that is light on her as it was)
+		float l = dot(c.rgb, vec3(0.3, 0.55, 0.15));
+		c.rgb *= mix(1.0, l < 0.13 ? 0.62 : l < 0.24 ? 0.78 : 1.04, lit_up);
+		if (clear_(TEXTURE, UV, TEXTURE_PIXEL_SIZE, 5.0)) if (clear_(TEXTURE, UV, TEXTURE_PIXEL_SIZE, 9.0) && clear_(TEXTURE, UV, TEXTURE_PIXEL_SIZE, 14.0) && clear_(TEXTURE, UV, TEXTURE_PIXEL_SIZE, 22.0) && clear_(TEXTURE, UV, TEXTURE_PIXEL_SIZE, 34.0)) {
+			vec3 warm = clear_(TEXTURE, UV, TEXTURE_PIXEL_SIZE, 2.0) ? vec3(1.0, 0.90, 0.56) : clear_(TEXTURE, UV, TEXTURE_PIXEL_SIZE, 3.5) ? vec3(1.0, 0.66, 0.27) : vec3(0.74, 0.31, 0.20);
 			c.rgb = mix(c.rgb, warm, lit_up);
 		}
 	}
@@ -177,15 +185,17 @@ static func into(code: String, what: String) -> String:
 			var ground := what == "ground"
 			var from := code.find("	COLOR = ")
 			var to := code.find(";", code.find(".rgb, ", from)) + 1
-			return code.substr(0, to).replace("void vertex()", EDGES + GAPS + "void vertex()") + """
-	if (ecl > 0.0 && %s) {
-		int row_ = gap_row(%s, %s, dusk_row(at));
-		if (row_ >= 0) COLOR.rgb = texelFetch(dusk, ivec2(n, row_), 0).rgb;
-	}""" % (["n > 0", "at", "z"] if ground else ["live == 0", "vec2(at.x, max(at.y, deep - 70.0))", "0.0"]) + code.substr(to)
+			var how: Array = ["n > 0", "at", "z", "1.0"] if ground else ["live == 0", "vec2(at.x, max(at.y, deep - 70.0))", "0.0", "a"]
+			return code.substr(0, from).replace("void vertex()", EDGES + GAPS + "void vertex()") + """
+	int row_ = -1;
+	if (ecl > 0.0 && %s) row_ = gap_row(%s, %s, dusk_row(at));
+	if (row_ >= 0) COLOR = vec4(texelFetch(dusk, ivec2(n, row_), 0).rgb, %s);
+	else {
+""" % how + code.substr(from, to - from) + "\n	}\n" + code.substr(to)
 		"loose":
 			return code.replace("void fragment() {", EDGES + "varying vec2 at_;\nvoid vertex() { at_ = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }\nvoid fragment() {\n	int night_ = ecl > 0.0 ? dusk_row(at_) : -1;") \
 				.replace("texelFetch(tones, ivec2(n, 0), 0).rgb", "(night_ >= 0 ? texelFetch(dusk, ivec2(n, night_), 0).rgb : texelFetch(tones, ivec2(n, 0), 0).rgb)") \
-				.replace("	COLOR = vec4(c.rgb, c.a * shown);", "	if (n == 0 && night_ >= 0) c.rgb *= night_ == 0 ? vec3(0.34, 0.36, 0.56) : vec3(0.7, 0.7, 0.85);\n	COLOR = vec4(c.rgb, c.a * shown);")
+				.replace("	COLOR = vec4(c.rgb, c.a * shown);", "	if (n == 0 && night_ >= 0) c.rgb = mix(c.rgb, vec3(dot(c.rgb, vec3(0.3, 0.55, 0.15))), 0.55) * (night_ == 0 ? vec3(0.22, 0.26, 0.42) : vec3(0.65, 0.68, 0.85));\n	COLOR = vec4(c.rgb, c.a * shown);")
 	return code
 
 
@@ -196,22 +206,26 @@ render_mode unshaded, blend_add;
 uniform float broad = 60.0;
 uniform float open = 0.0;
 uniform float own = 0.0;
+uniform float lean = 0.34;
 uniform float t = 0.0;
 varying vec2 at;
-float h(float x) { return fract(sin(x * 12.9898 + own) * 43758.5453); }
+float h(float x) { return fract(fract(x * 0.7548 + own * 0.1573) * (17.31 + x * 3.7)); }
 void vertex() { at = VERTEX; }
 void fragment() {
 	vec2 g = floor(at / 2.0) * 2.0;
 	float up = -g.y / 330.0;
-	float u = (g.x - LEAN * g.y) / (broad * (1.0 - 0.25 * clamp(up, 0.0, 1.0)));
-	float b = floor((u + 1.0) * 6.5);
+	float u = (g.x - lean * g.y) / (broad * (1.0 - 0.25 * clamp(up, 0.0, 1.0)));
+	float b = floor((u + 1.0) * 10.0 + 0.4 * sin(u * 7.0 + own));
 	// (each bar its own strength, its own foot, and a feather goes through it now and then)
 	float q = h(b) * 0.75 + 0.35 * sin(t * (0.7 + h(b + 9.0)) + b * 2.1);
 	float foot = -0.02 + 0.10 * h(b + 3.0) + 0.05 * abs(u);
-	float k = q > 0.62 ? 1.0 : q > 0.30 ? 0.62 : q > 0.05 ? 0.3 : 0.0;
-	float high = up < 0.34 ? 1.0 : up < 0.58 ? 0.66 : up < 0.82 ? 0.36 : up < 1.0 ? 0.16 : 0.0;
+	float k = q > 0.80 ? 0.85 : q > 0.62 ? 0.5 : 0.0;
+	// (and under them two or three broad ones, faint)
+	float wide = sin((u + 1.0) * 5.2 + own * 1.7 + 0.25 * sin(t * 0.6));
+	k = max(k, wide > 0.55 ? 0.50 : wide > 0.05 ? 0.28 : 0.0);
+	float high = up < 0.22 ? 1.0 : up < 0.42 ? 0.7 : up < 0.62 ? 0.45 : up < 0.82 ? 0.25 : up < 1.0 ? 0.12 : 0.0;
 	if (abs(u) > 0.98 || up < foot - 0.02) k = 0.0;
-	COLOR = vec4(vec3(1.0, 0.83, 0.52) * 0.30 * k * high * floor(open * 4.0 + 0.5) / 4.0, 1.0);
+	COLOR = vec4(vec3(1.0, 0.70, 0.30) * 0.34 * k * high * floor(open * 4.0 + 0.5) / 4.0, 1.0);
 }
 """
 
@@ -221,10 +235,9 @@ class Shafts extends Node2D:
 	static var _sh: Shader = null
 
 	func _init() -> void:
-		z_index = 2
 		if _sh == null:
 			_sh = Shader.new()
-			_sh.code = SHAFT.replace("LEAN", "%.3f" % LEAN)
+			_sh.code = SHAFT
 		for i in 3:
 			var p := Polygon2D.new()
 			var m := ShaderMaterial.new()
@@ -235,7 +248,7 @@ class Shafts extends Node2D:
 			add_child(p)
 			each.append(p)
 
-	func lay(pools: Array, t: float) -> void:
+	func lay(pools: Array, t: float, lean := 0.34) -> void:
 		for i in 3:
 			var p: Polygon2D = each[i]
 			p.visible = i < pools.size() and float(pools[i]["k"]) > 0.1
@@ -243,15 +256,14 @@ class Shafts extends Node2D:
 				continue
 			var q: Dictionary = pools[i]
 			var w := float(q["r"]) * 45.25 * 0.86
-			var up := Vector2(-LEAN, -1.0) * 332.0
+			var up := Vector2(-lean, -1.0) * 332.0
 			p.polygon = PackedVector2Array([Vector2(-w, 18), Vector2(w, 18), Vector2(w, 0) + up, Vector2(-w, 0) + up])
 			p.position = Iso.to_screen(q["x"], q["y"]).round()
 			p.material.set_shader_parameter("broad", w)
 			p.material.set_shader_parameter("open", q["k"])
 			p.material.set_shader_parameter("t", t)
+			p.material.set_shader_parameter("lean", lean)
 
-
-const LEAN := 0.34
 
 
 ## THE ECLIPSE AS THE PLACE SHOWS IT: asked once a frame what of hers is on (`step`); all it knows is told to the materials it was given (`takes`), and only while it is on.
@@ -273,15 +285,18 @@ class Night extends RefCounted:
 	var _clock := 0.0
 	var _hers = null
 	static var _rules = null
+	## (this file, for what is not of this class)
+	static var _me = null
 
 	func _init(of) -> void:
 		place = of
-		_place = weakref(of)
+		_me = load("res://scripts/act1/eclipse_anew.gd")
+		_me._place = weakref(of)
 		if _rules == null:
 			_rules = load("res://scripts/act1/queen.gd")
 
 	func takes(m: ShaderMaterial, day: Array, far := false, skies := 0) -> ShaderMaterial:
-		m.set_shader_parameter("dusk", rows(day, far, skies))
+		m.set_shader_parameter("dusk", _me.rows(day, far, skies))
 		mats.append(weakref(m))
 		return m
 
@@ -376,13 +391,13 @@ class Night extends RefCounted:
 			var m = w.get_ref()
 			if m == null:
 				continue
-			m.set_shader_parameter("ecl", 1.0 if dark else 0.0)
+			m.set_shader_parameter("ecl", (2.0 if t > hit + 0.2 and _back < 0.0 else 1.0) if dark else 0.0)
 			m.set_shader_parameter("dark_to", Vector2(mid.y + y, 0.0))
 			m.set_shader_parameter("light_to", Vector3(_back_at.x, _back_at.y, run))
 			m.set_shader_parameter("gaps", gaps)
 			m.set_shader_parameter("crows", crows)
 		if shafts != null:
-			shafts.lay(pools, _clock)
+			shafts.lay(pools, _clock, -0.36 if _sun.x - slid.x > -60.0 else 0.36)
 		_sunlight(slid, mid, hit, dark)
 
 	func _sunlight(slid: Vector2, mid: Vector2, hit: float, dark: bool) -> void:

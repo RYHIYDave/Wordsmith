@@ -419,7 +419,9 @@ static func air(P, c: CanvasItem, p: Dictionary) -> void:
 			var size: Vector2 = tex.get_size() * float(fr["scale"])
 			var o: Vector2 = Iso.to_screen(w.x, w.y) + Vector2(0.0, -2.0 * up) + fr["offset"] * float(fr["scale"])
 			Ink.among(c, tex)
-			c.draw_texture_rect(tex, Rect2(o.x + size.x, o.y, -size.x, size.y) if fr["flip"] else Rect2(o, size), false)
+			# (out of the painted dark it comes lit, as he and she are)
+			var lit := Color(2.1, 1.9, 2.0) if Anew2.QUEEN_ANEW and Eclipse.drawn_here() else Color.WHITE
+			c.draw_texture_rect(tex, Rect2(o.x + size.x, o.y, -size.x, size.y) if fr["flip"] else Rect2(o, size), false, lit)
 
 
 ## (where her talons struck, on the screen)

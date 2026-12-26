@@ -170,7 +170,9 @@ func _night_falls(place: Node2D, sh: Array) -> void:
 	_day_far = sh[0]["sky"]["night"]
 	night.takes_sky(far, _deep[0].texture.get_image(), 18, _day_far)
 	night.shafts = Eclipse.Shafts.new()
+	# (on the ground, behind whoever stands there: never over a figure)
 	place.add_child(night.shafts)
+	place.move_child(night.shafts, _cast.get_index() + 1)
 
 
 var _day: Array = []
