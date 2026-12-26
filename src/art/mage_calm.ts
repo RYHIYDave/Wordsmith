@@ -2,7 +2,8 @@
 // her own bones, in her own pose, of her own size. Only the brush is another: large flat pieces under the one hard light (art/anew_solid.ts), each stuff in three to five clear tones, a dark line only where
 // one form lies over another. It takes what paintMageAnew takes and gives what that gives.
 //   WHAT IS LARGE NOW: her hat is three bands of light from its brim to its bent tip; her skirt twelve planes, each of one tone from the belt to the band of light at its hem; her cape a roll round her neck and
-//   ten planes that end in five points; her hair six heavy locks; a braid two turns; her staff one lit side and one dark. Her face is DRAWN, dot by dot, for each side it is seen from (`FACES`).
+//   ten planes that end in five points; her hair six heavy locks, and seen from behind one mane over her collar, cut into four locks of three lengths (`MANE`), a braid beginning at each side of it; a braid
+//   two turns; her staff one lit side and one dark. Her face is DRAWN, dot by dot, for each side it is seen from (`FACES`).
 //   LEFT OUT, as at her size they were only dots: the dents and the patch of her hat, the lacing of her sleeves, the straps of her plates, the pouch, the belt's tongue, the cape's clasp, the cord on her staff.
 //   NOT YET HERE (she only stands): the streak, the sparks, the light in her hand, the book, the ring on the floor, her six other staffs. They are in art/mage_anew.ts and come with her moves.
 import type { Light } from '../engine/px';
@@ -67,6 +68,10 @@ const FACES: Record<string, { x: number; y: number; rows: string[] }> = {
   '-90': { x: -3, y: -3, rows: ['.hhb.', '4BB4.', '4wK5.', '44455', '4445.', '44mm.', '4444.', '.44..'] },
 };
 
+/** THE EDGE OF HER MANE, round her head from behind her left ear to behind her right one (degrees from the way she faces): how far down it comes there (below 0: a height on her head; from 0 at her collar over 1
+ * at her shoulders to 2 at her cape's hem), and whether that is the point of a lock (true) or the notch between two. */
+const MANE: readonly (readonly [number, number, boolean])[] = [[70, -0.7, false], [102, 0.4, true], [124, 0.05, false], [150, 1.6, true], [170, 0.3, false], [192, 0.95, true], [210, 0.2, false], [234, 1.3, true], [254, 0.05, false], [290, -0.7, false]];
+
 /** HER AT A POSE, from one of her sides. */
 export function paintMageCalm(s: Skeleton, q: Posed, side: MuSide, B: Build, around: MuAround = {}, rim: string | null = WU_RIM): MuFrame {
   const { spin, camera: view, ax } = WU_SPIN[side], ay = CANVAS3.ay;
@@ -84,12 +89,25 @@ export function paintMageCalm(s: Skeleton, q: Posed, side: MuSide, B: Build, aro
   // (the light as the picture has it, laid flat round her: for what is told by its own round form)
   const [x0, y0] = st.at([0, 0, 0]), toRight = norm([st.at([1, 0, 0])[0] - x0, st.at([0, 1, 0])[0] - x0, 0]), toEye = norm([st.at([1, 0, 0])[1] - y0, st.at([0, 1, 0])[1] - y0, 0]), LIGHT = norm(add(mul(toRight, -0.82), mul(toEye, 0.57)));
 
+  const behind = dot(eye, s.face[0]) < -0.2;
   const robe = b.stuff({ ramp: ROBE, gain: 1.35, lift: 0.06, steps: [1, 2, 2, 3, 3, 4, 5], whole: 8, seam: 0.8, takes: 0 });
   const sleeve = b.stuff({ ramp: ROBE, gain: 1.35, lift: 0.12, steps: [2, 2, 2, 3, 4, 5, 5], whole: 6, seam: 0.8, takes: 0 });
   const lining = b.stuff({ ramp: LINING, gain: 0.8, lift: -0.1, steps: [1, 1, 1, 2, 2, 2, 2], whole: 8, takes: 0 });
   const teal = b.stuff({ ramp: TEAL, gain: 1.35, lift: 0.04, steps: [1, 1, 2, 3, 3, 4, 5], whole: 7, seam: 0.8, takes: 0 });
   const hair = b.stuff({ ramp: HAIR, gain: 1.25, lift: 0.04, steps: [2, 2, 2, 3, 3, 4, 5], whole: 5, seam: 0.4, takes: 0 });
-  const plait = b.stuff({ ramp: HAIR, gain: 1.25, lift: 0.02, steps: [2, 2, 2, 3, 3, 3, 4], whole: 6, seam: 0.4, takes: 0 });
+  const deep = b.stuff({ ramp: HAIR, gain: 0.8, lift: -0.12, steps: [1, 1, 1, 2, 2, 2, 2], whole: 6, takes: 0 });
+  // (a lock is lit on the side the light comes from and dark on the other; the further round her from the light it hangs, the darker it is; the notch between two is a dark line in its lower half)
+  const mane: number = b.stuff({ ramp: HAIR, whole: 7, seam: 0.8, takes: 0, paint: (u, v, t) => {
+    const x = v * (MANE.length - 1), n = Math.min(MANE.length - 2, Math.floor(x)), deg = MANE[n][0] + (MANE[n + 1][0] - MANE[n][0]) * (x - n), a = (deg * Math.PI) / 180, dir = add(mul(s.face[0], Math.cos(a)), mul(s.face[1], Math.sin(a)));
+    let from = n, to = n + 1;
+    while (from > 0 && MANE[from][2]) from--;
+    while (to < MANE.length - 1 && MANE[to][2]) to++;
+    const k = (deg - MANE[from][0]) / (MANE[to][0] - MANE[from][0]), across = dot(toRight, add(mul(s.face[0], -Math.sin(a)), mul(s.face[1], Math.cos(a)))) > 0 ? k : 1 - k;
+    if (u > 0.55 && ((k < 0.09 && from > 0) || (k > 0.91 && to < MANE.length - 1))) return [mane, 0];
+    const lit = dot(dir, LIGHT), base = (lit > 0.05 ? 3 : 2) - (t < 2 ? 1 : 0);
+    return [mane, Math.max(1, Math.min(4, base + (across < 0.5 ? 1 : 0)))];
+  } });
+  const plait = b.stuff({ ramp: HAIR, gain: 1.25, lift: 0.02, steps: behind ? [2, 3, 3, 4, 4, 5, 5] : [2, 2, 2, 3, 3, 3, 4], whole: 6, seam: 0.4, takes: 0 });
   const skin = b.stuff({ ramp: SKIN, gain: 0.95, lift: 0.22, steps: [3, 3, 3, 3, 4, 5, 5], least: 2, whole: 3, takes: 0 });
   const boot = b.stuff({ ramp: BOOT, gain: 1.35, lift: 0.04, steps: [2, 2, 2, 3, 3, 5, 5], whole: 7, seam: 0.7, takes: 0 });
   const glove = b.stuff({ ramp: GLOVE, gain: 1.3, lift: 0.04, steps: [2, 2, 2, 3, 3, 5, 5], whole: 4, seam: 0.5, takes: 0 });
@@ -215,6 +233,8 @@ export function paintMageCalm(s: Skeleton, q: Posed, side: MuSide, B: Build, aro
     b.block(`hand${S}`, glove, add(hand, mul(fa, 0.15)), mul(fa, 1.6), mul(g, 1.7), mul(out, 1.45));
   }
 
+  /** A point on her cape, `dir` round her, `t` from her collar (0) over its shoulder (1) to its hem (2), `out` off it. */
+  let onCape = (_dir: V3, _t: number, _out: number): V3 => s.neck;
   // ---- HER CAPE: teal cloth over her shoulders, open in front (its rings and the give for her arms from art/mage_anew.ts): a roll round her neck, ten planes, five points ----
   {
     const sway = sum(mul(lag, 0.45), mul(cl, Math.sin((wind + 0.1) * Math.PI * 2) * 0.3), mul(cf, -gale * 1.7));
@@ -228,6 +248,11 @@ export function paintMageCalm(s: Skeleton, q: Posed, side: MuSide, B: Build, aro
         if (dd < want) r = add(c, mul(dd > 1e-3 ? mul(d, 1 / dd) : cu, want));
       }
       return r;
+    };
+    onCape = (dir, t, out) => {
+      const a = Math.atan2(dot(dir, cl), dot(dir, cf)), [A, Z, k] = t < 1 ? [[c0, r0], [c1, r1], t] as const : [[c1, r1], [c2, r2], t - 1] as const;
+      const at3 = ([c, r]: readonly [V3, readonly number[]]): V3 => sum(c, mul(cf, Math.cos(a) * (r[0] + out)), mul(cl, Math.sin(a) * (r[1] + out)));
+      return clear(add(lerp3(at3(A as [V3, number[]]), at3(Z as [V3, number[]]), k), mul(cu, 0.35 * out)), 0.6 + out * 0.6);
     };
     const N = 10, OPEN = 36, cols = Array.from({ length: N + 1 }, (_, n) => {
       const deg = OPEN + (n * (360 - 2 * OPEN)) / N, w = n === 0 || n === N ? 0 : n % 2 ? 1 : -1, edge = n === 0 || n === N ? 0.9 : 0, back = Math.max(0, -Math.cos(deg * D));
@@ -258,15 +283,20 @@ export function paintMageCalm(s: Skeleton, q: Posed, side: MuSide, B: Build, aro
     b.loft('face', skin, RINGS.map(([u, r]) => [...r.map(([f, l]) => H(f, l, u)), ...r.slice(1, 5).reverse().map(([f, l]) => H(f, -l, u))]), { cap: [true, true] });
     const br = H(0.86, 0, 0.02), tip = H(1.16, 0, -0.3), wl = H(0.84, 0.18, -0.36), wr = H(0.84, -0.18, -0.36), un = H(0.86, 0, -0.44);
     b.tri('face', skin, br, wl, tip, 0.12); b.tri('face', skin, br, tip, wr, 0.12); b.tri('face', skin, tip, wl, un, -0.14); b.tri('face', skin, tip, un, wr, -0.14);
-    // her hair, rose: a heavy lock before each ear and four round the back of her head, each a ridge of its own that ends in a point; what is swept over her brow is drawn with her face
-    for (let i = 0; i < 4; i++) {
+    // her hair, rose. Seen from before and from the side: four heavy locks round the back of her head, each a ridge of its own that ends in a point. Seen from behind: one heavy mane from under the brim over
+    // her collar, cut into four locks (`MANE`), none as long as the next. A lock before each ear; what is swept over her brow is drawn with her face
+    if (behind) {
+      const up = (a: number, u: number, r: number): V3 => H(Math.cos(a * D) * r - 0.03, Math.sin(a * D) * r, u), dirOf = (a: number): V3 => add(mul(ff, Math.cos(a * D)), mul(fl, Math.sin(a * D)));
+      const cols = MANE.map(([a, t, tip]) => [up(a, 1.12, 0.92), up(a, 0.55, tip ? 1.13 : 1.04), up(a, -0.2, tip ? 1.17 : 1.05), ...(t < 0 ? [up(a, -0.45, 1.03), up(a, -0.6, 1.0), up(a, t, 0.96)] : [onCape(dirOf(a), t * 0.3, 1.7), onCape(dirOf(a), t * 0.65, 1.9), onCape(dirOf(a), t, 1.4)])]);
+      b.loft('mane', mane, [0, 1, 2, 3, 4, 5].map((r) => cols.map((c) => c[r])), { open: true, back: deep });
+    } else for (let i = 0; i < 4; i++) {
       const A = [84, 134, 180, 226][i], Z = [134, 180, 226, 276][i], hs = (u: number, o: number, point: number): V3[] => [0, 0.5, 1].map((t) => { const a = (A + (Z - A) * t) * D, r = 1 + o + (t === 0.5 ? 0.07 : 0); return H(Math.cos(a) * r - 0.03, Math.sin(a) * r, u - (t === 0.5 ? point : Math.abs(A + (Z - A) * t - 180) < 1 ? point * 0.7 : 0)); });
       b.loft(`lock${i}`, hair, [hs(1.12, -0.06, 0), hs(0.75, 0.06, 0), hs(0.2, 0.12, 0), hs(-0.35, 0.12, 0.05), hs(-0.72, 0.0, 0.42)], { open: true });
     }
     // (the lock on her far side lies further forward, so that her face stands between hair and hair from every side)
     for (const k of [1, -1]) {
       const near = dot(eye, fl) * k, f = near > 0.3 ? 0.02 : near < -0.3 ? 0.36 : 0.26, l = near > 0.3 ? 1 : near < -0.3 ? 1.2 : 1.1;
-      b.loft(near < -0.3 ? 'face' : k > 0 ? 'lock0' : 'lock3', hair, along([{ p: H(f, k * 0.92 * l, 0.7), x: 0.8, y: 0.6 }, { p: H(f + 0.02, k * 1.02 * l, 0.1), x: 0.95, y: 0.65 }, { p: H(f, k * 0.98 * l, -0.45), x: 0.85, y: 0.6 }, { p: H(f + 0.12, k * 0.86 * l, -0.95), x: 0.3, y: 0.25 }], ff, 4), { cap: [true, true] });
+      b.loft(near < -0.3 ? 'face' : behind ? 'before' : k > 0 ? 'lock0' : 'lock3', hair, along([{ p: H(f, k * 0.92 * l, 0.7), x: 0.8, y: 0.6 }, { p: H(f + 0.02, k * 1.02 * l, 0.1), x: 0.95, y: 0.65 }, { p: H(f, k * 0.98 * l, -0.45), x: 0.85, y: 0.6 }, { p: H(f + 0.12, k * 0.86 * l, -0.95), x: 0.3, y: 0.25 }], ff, 4), { cap: [true, true] });
     }
     const face = H(0.88, 0, -0.1), turn = Math.round(Math.atan2(dot(eye, fl), dot(eye, ff)) / D / 45) * 45, map = FACES[String(turn)];
     if (fu[2] > 0.5) map?.rows.forEach((row, y) => [...row].forEach((ch, x) => {
@@ -274,14 +304,16 @@ export function paintMageCalm(s: Skeleton, q: Posed, side: MuSide, B: Build, aro
       if (ch !== '.') b.dot(face, stuff, tone, 'face', map.x + x, map.y + y, 6);
     }));
   }
-  // her braids: from behind each ear forward over her collar bone, two heavy turns; the game hangs the rest
+  // her braids: from behind each ear forward over her collar bone, two heavy turns; seen from behind three, the first of them a thick twist beside her head; the game hangs the rest
   const tailsAt: { id: string; p: V3 }[] = [];
   for (const k of [-1, 1]) {
     const p0 = sum(HC, mul(fl, k * R[1] * 0.78), mul(ff, -R[0] * 0.5), mul(fu, R[2] * -0.55)), p1 = sum(s.neck, mul(cf, B.ribDeep * 0.9 + 1.5), mul(cl, k * B.shoulderHalf * 0.78), mul(cu, -2.2)), pull = sum(mid(p0, p1), mul(cl, k * 1.3), mul(cf, -0.5), mul(cu, -0.6));
-    for (let i = 0; i < 2; i++) {
+    for (let i = 0; i < 2 && !behind; i++) {
       const P = (t: number): V3 => bez(p0, pull, p1, (i + t) / 2);
       b.loft(`braid${k}${i}`, plait, along([{ p: P(-0.1), x: 0.8, y: 0.8 }, { p: P(0.45), x: 1.35, y: 1.35 }, { p: P(1.05), x: 0.8, y: 0.8 }], cf, 4, 45), { cap: [true, true] });
     }
+    const way = [H(-0.3, k * 1.08, -0.12), H(-0.32, k * 1.42, -0.72), H(0.08, k * 1.36, -1.2), p1];
+    for (let i = 0; i < 3 && behind; i++) b.loft(`braid${k}${i}`, plait, along([{ p: lerp3(way[i], way[i + 1], -0.05), x: 0.9, y: 0.9 }, { p: lerp3(way[i], way[i + 1], 0.45), x: 1.6, y: 1.6 }, { p: lerp3(way[i], way[i + 1], 1.02), x: 0.8, y: 0.8 }], cf, 4, 45), { cap: [true, true] });
     tailsAt.push({ id: k < 0 ? 'm-braid-a' : 'm-braid-b', p: add(p1, [0, 0, -0.6]) });
   }
 
