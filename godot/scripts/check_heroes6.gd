@@ -314,6 +314,9 @@ func _hits() -> void:
 			await _press(2, a.world)
 			await _go(K.hold_for + 1.4, see)
 		var L: Dictionary = h.art.lists[name_]
+		# (a move of many blows, the Gunslinger's Fan and Dance, has no one picture of its blow: `--part=rules` looks at those)
+		if not L.has("hit"):
+			continue
 		var want := roundi(float(L["hit"]) * float(L["fps"]))
 		var got: String = said["got"]
 		_line(got.get_slice(" ", 0) == name_ and absi(int(got.get_slice(" ", 1)) - want) <= 2, "%s: the harm is done in picture %s, the blow is painted in %d" % [q, got, want])
