@@ -56,6 +56,8 @@ func spawned(m) -> void:
 		return
 	var best := Vector2.INF
 	var bd := INF
+	const FreePlace := preload("res://scripts/free_place.gd")
+	var led: bool = FreePlace.reached(m.mgr, m.world)
 	for ty in range(floori(m.world.y - WATER_NEAR), floori(m.world.y + WATER_NEAR) + 1):
 		for tx in range(floori(m.world.x - WATER_NEAR), floori(m.world.x + WATER_NEAR) + 1):
 			if not _edge(map, tx, ty):
@@ -68,8 +70,8 @@ func spawned(m) -> void:
 			for o in m.mgr.list:
 				if is_instance_valid(o) and o != m and not o.dead and o.kind == "drowned" and o.world.distance_to(q) < 0.9:
 					taken = true
-			# (nor a strip of ground with the water all round it: free_place.gd)
-			if taken or not preload("res://scripts/free_place.gd")._wide(m.mgr, q):
+			# (nor a strip of ground with the water all round it, nor the far bank, if a way led to the hero from this one: free_place.gd)
+			if taken or not (FreePlace.reached(m.mgr, q) if led else FreePlace._wide(m.mgr, q)):
 				continue
 			best = q
 			bd = d
