@@ -213,6 +213,7 @@ var shock: Shock
 var _over: _Layer
 var _air: _Layer
 var _text: _Layer
+var _loud: _Layer
 var _alive_was := false
 ## (what its update and its drawing cost, microseconds, summed while `timing`: the check's measure)
 var timing := false
@@ -306,6 +307,7 @@ func _ready() -> void:
 	_over = _layer(1, Z_OVER)
 	_air = _layer(2, Z_AIR)
 	_text = _layer(3, Z_TEXT)
+	_loud = _layer(4, CrowdWords.Z)
 	var late := _Late.new()
 	late.fx = self
 	late.process_priority = 100
@@ -2223,6 +2225,7 @@ func _redraw() -> void:
 			_over.queue_redraw()
 			_air.queue_redraw()
 			_text.queue_redraw()
+			_loud.queue_redraw()
 	_alive_was = alive
 
 
@@ -2241,6 +2244,10 @@ func _paint(c: CanvasItem, pass_id: int) -> void:
 			_paint_air(c)
 		3:
 			_paint_text(c)
+		4:
+			# (over a crowd: what is written over the hero, that is no number, over all the rest)
+			if CrowdWords.on():
+				_paint_text(c, true)
 	if timing:
 		cost_draw += Time.get_ticks_usec() - t0
 
@@ -2792,7 +2799,7 @@ func _paint_slash(c: CanvasItem, s: Dictionary) -> void:
 
 
 ## Damage numbers and other floating text (fx.ts drawText), in the game's own letters.
-func _paint_text(c: CanvasItem) -> void:
+func _paint_text(c: CanvasItem, loud := false) -> void:
 	if floaters.is_empty():
 		return
 	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
@@ -2800,10 +2807,7 @@ func _paint_text(c: CanvasItem) -> void:
 	var left := -c.get_canvas_transform().origin.x / 2.0
 	var view_w := c.get_viewport_rect().size.x / 2.0
 	var ink: Color = L.P["ink"]
-	# (over a crowd what is written over the hero, that is no number, goes over all the rest)
-	var in_turn: Array = floaters
-	if CrowdWords.on():
-		in_turn = floaters.filter(func(f): return not CrowdWords.loud_one(f)) + floaters.filter(func(f): return CrowdWords.loud_one(f))
+	var in_turn: Array = floaters if not CrowdWords.on() else floaters.filter(func(f): return CrowdWords.loud_one(f) == loud)
 	for f: Dictionary in in_turn:
 		var x := floorf(gx(f["x"], f["y"]) + f["drift"] * minf(1.0, f["t"] * 3.0) + 0.5)
 		var y := floorf(gy(f["x"], f["y"]) - float(f["z"]) + 0.5)
