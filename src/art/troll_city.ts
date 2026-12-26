@@ -81,7 +81,7 @@ function standing(): Stood {
   // what else is left of the city: a gateway behind on the right, columns, drums, blocks
   P(396, -186, (x, y) => still.push(T.gateway(x, y, -Math.PI / 4 - 0.2, 57, [2.2, 1.6], 2.5)));
   for (const [sx, sy, r, h, s] of [[-158, -210, 0.44, 2.7, 3], [96, -236, 0.42, 1.7, 4], [324, -150, 0.46, 3.2, 5], [-222, -186, 0.44, 1.1, 6], [470, -40, 0.42, 1.5, 8], [-262, 192, 0.4, 0.5, 9], [276, 184, 0.4, 0.42, 10], [-58, 236, 0.42, 0.62, 12], [-150, 226, 0.4, 0.44, 13]] as const) P(sx, sy, (x, y) => { still.push(T.column(x, y, r, h, s, sy > 0)); hold(x, y, r * 0.9); });
-  for (const [sx, sy, t, n, s] of [[372, 132, 2.4, 3, 22], [44, -218, 0.9, 1, 23], [-316, 152, 0.3, 2, 21]] as const) P(sx, sy, (x, y) => { still.push(T.drums(x, y, t, 0.38, n, s, sy > 0)); for (let i = 0; i < n; i++) hold(x + Math.cos(t) * (i - (n - 1) / 2) * 0.74, y + Math.sin(t) * (i - (n - 1) / 2) * 0.74, 0.36); });
+  for (const [sx, sy, t, n, s] of [[372, 132, 2.4, 3, 22], [44, -218, 0.9, 1, 23], [-368, 93, 0.9, 2, 21]] as const) P(sx, sy, (x, y) => { still.push(T.drums(x, y, t, 0.38, n, s, sy > 0)); for (let i = 0; i < n; i++) hold(x + Math.cos(t) * (i - (n - 1) / 2) * 0.74, y + Math.sin(t) * (i - (n - 1) / 2) * 0.74, 0.36); });
   for (const [sx, sy, k, s] of [[-112, -206, 1, 31], [46, -200, 0.7, 32], [470, 118, 1, 34], [372, -146, 0.9, 36], [150, 232, 0.9, 37], [-520, 236, 1.1, 38], [-300, -168, 0.9, 39]] as const) P(sx, sy, (x, y) => still.push(T.rubble(x, y, k, s)));
   // HIS CAMP, on the side of the street: the great lair and a lesser one, a hide, bones; the fire in the middle
   P(-416, -84, (x, y) => { still.push(...T.lair(x, y, 0.42, 5, 1.3, 3.3, 2.9, true)); hold(x - 1.0, y - 0.5, 1.7); });

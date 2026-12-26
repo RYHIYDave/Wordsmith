@@ -1,7 +1,7 @@
 ## WHAT LIVES ALONG THE WAY TO THE TROLL CHIEFTAIN, and what still moves where he has been (jungle/troll_way.gd makes it and steps it). Nothing of it is in anybody's way, nothing of it is
 ## asked by the rules: a frog that has made its home in his oldest print, fish that stand against the stream, dragonflies, butterflies, a flock that goes up out of the high grass; the stems he has
 ## broken, that swing the more the later he passed; the last prints, that steam; leaves that come down; late sun between the trunks.
-## All of it is thought only near the hero. The little beasts are drawn from the rows of signs below, a dot to a sign.
+## All of it is thought only near the hero. The little beasts are drawn from the rows of signs below.
 extends RefCounted
 
 const Iso := preload("res://scripts/iso.gd")
@@ -13,7 +13,9 @@ const BIRD := [
 	["....oo........", "...oggo.......", "...ogggo......", "....ogggo.oo..", "TToogggggRRRYo", ".TTTggggRRRRoY", "....oRRRRRo...", "......ooo....."],
 	["..............", "..............", "..........oo..", "TTooggggRRRRYo", ".TTTggggRRRRoY", "....oRRRRRo...", "......ooo.....", ".............."],
 	["..............", "..........oo..", "TTooRRRRRRRRYo", ".TTTgggRRRRRoY", "....ogggRRo...", "...ogggoo.....", "...oggo.......", "....oo........"]]
-const FLY := [["WW..WW", "WWooWW", ".WooW.", ".WooW.", "..oo.."], [".W..W.", ".WooW.", ".WooW.", "..oo..", "..oo.."], ["..WW..", "..Wo..", "..Wo..", "..oo..", "..oo.."]]
+## (out of the grass white ones go up, over the stones red)
+const WHITE := {"R": "f6f4e6", "g": "cfd8d2", "T": "aab6b4", "Y": "f2b444", "o": "3a4a4e"}
+const FLY := [["WW...WW", "WWWoWWW", ".WWoWW.", "..WoW.."], [".WW.WW.", ".WWoWW.", ".WWoWW.", "..WoW.."], ["..WW...", "..WWo..", "..WWo..", "...Wo.."]]
 ## [where it lands (tiles), how wide there, how long (dots), how strong]
 const SHAFTS := [[Vector2(43.6, 133.0), 92.0, 560.0, 0.30], [Vector2(59.4, 133.2), 74.0, 560.0, 0.28], [Vector2(80.6, 131.0), 104.0, 620.0, 0.30], [Vector2(90.8, 136.4), 80.0, 600.0, 0.26],
 	[Vector2(75.4, 101.6), 96.0, 600.0, 0.28], [Vector2(83.0, 108.4), 70.0, 560.0, 0.26], [Vector2(46.2, 102.4), 90.0, 600.0, 0.26], [Vector2(56.4, 99.4), 78.0, 560.0, 0.28], [Vector2(43.4, 87.2), 84.0, 560.0, 0.28], [Vector2(50.6, 75.0), 70.0, 520.0, 0.26]]
@@ -90,7 +92,7 @@ const GIANTS := [Vector2(43.2, 68.4), Vector2(35.6, 79.6)]
 const BUTTERFLIES := [[Vector2(41.4, 131.2), "f6c25a"], [Vector2(75.6, 130.8), "f4ead0"], [Vector2(79.2, 137.6), "f6a04a"], [Vector2(88.0, 131.4), "f4ead0"], [Vector2(83.6, 127.4), "f6c25a"], [Vector2(74.0, 107.4), "f6a04a"], [Vector2(84.4, 104.4), "f4ead0"], [Vector2(53.4, 103.6), "f6c25a"]]
 const DRAGONFLIES := [[Vector2(46.0, 130.6), "e4603a"], [Vector2(55.4, 131.2), "e8b03c"], [Vector2(54.8, 137.8), "e4603a"]]
 ## THE FLOCKS: where they sit unseen, how near he may come, how many
-const FLOCKS := [[Vector2(87.4, 131.0), 5.2, 9], [Vector2(41.6, 88.4), 6.5, 5]]
+const FLOCKS := [[Vector2(82.6, 137.8), 5.0, 9], [Vector2(41.6, 88.4), 6.5, 5]]
 
 var way            # troll_way.gd
 var city           # troll_city.gd
@@ -112,16 +114,21 @@ var _shade: Polygon2D
 var _warm: Polygon2D
 var _by := -1.0            # how long he has been going by
 var _trod := 0
+var _wade: Node2D          # the water before whoever stands in it
+var _sunk := 0.0
+var _was := Vector2.INF
 static var _pics := {}
 
 
-static func _pic(key: String, rows: Array) -> ImageTexture:
+## The picture told by `rows` of signs, each sign a square of 2 dots (as the game's own old pictures have it), once; `other`: signs that have another colour here.
+static func _pic(key: String, rows: Array, other := {}) -> ImageTexture:
 	if not _pics.has(key):
 		var i := Image.create(rows[0].length(), rows.size(), false, Image.FORMAT_RGBA8)
 		for y in rows.size():
 			for x in rows[y].length():
 				if rows[y][x] != ".":
-					i.set_pixel(x, y, Color("#" + TONES[rows[y][x]]))
+					i.set_pixel(x, y, Color("#" + str(other.get(rows[y][x], TONES[rows[y][x]]))))
+		i.resize(i.get_width() * 2, i.get_height() * 2, Image.INTERPOLATE_NEAREST)
 		_pics[key] = ImageTexture.create_from_image(i)
 	return _pics[key]
 
@@ -140,6 +147,10 @@ func lay(w, c, flat: Node2D, stands: Node2D) -> void:
 	_frog.set_meta("anew", true)
 	_frog.draw.connect(_draw_frog)
 	stands.add_child(_frog)
+	_wade = Node2D.new()
+	_wade.set_meta("anew", true)
+	_wade.draw.connect(_draw_wade)
+	stands.add_child(_wade)
 	# (in the oldest print that lies in the sun, before the ford)
 	var best := 99.0
 	for p in way.head["prints"]:
@@ -254,6 +265,7 @@ func step(dt: float) -> void:
 	_step_stems(dt)
 	_step_birds()
 	_step_top(dt)
+	_step_wade(dt)
 	_low.queue_redraw()
 
 
@@ -270,7 +282,7 @@ func _step_frog(dt: float) -> void:
 	if _f["hop"] < 0.0 and _f["left"] > 0:
 		_f["hop"] = 0.0
 		_f["from"] = _f["at"]
-		_f["to"] = _f["at"] + Vector2(1.25, -0.55)
+		_f["to"] = _f["at"] + Vector2(1.45, -0.6)
 	if _f["hop"] >= 0.0:
 		_f["hop"] += dt / 0.34
 		if _f["hop"] > 1.2:
@@ -291,16 +303,16 @@ func _step_frog(dt: float) -> void:
 func _draw_frog() -> void:
 	var hop: float = _f["hop"]
 	if hop >= 0.0 and hop <= 1.0:
-		_frog.draw_rect(Rect2(-7, -2, 13, 3), Color(0.08, 0.16, 0.12, 0.45))
-		_frog.draw_texture(_pic("hop", HOP), Vector2(-9, -10.0 - roundf(56.0 * hop * (1.0 - hop))))
+		_frog.draw_rect(Rect2(-13, -4, 25, 5), Color(0.08, 0.16, 0.12, 0.4))
+		_frog.draw_texture(_pic("hop", HOP), Vector2(-17, -20.0 - 2.0 * roundf(46.0 * hop * (1.0 - hop))))
 		return
-	_frog.draw_rect(Rect2(-7, -1, 15, 3), Color(0.08, 0.16, 0.12, 0.5))
-	_frog.draw_texture(_pic("frog", FROG), Vector2(-8, -10))
+	_frog.draw_rect(Rect2(-13, -2, 28, 5), Color(0.08, 0.16, 0.12, 0.45))
+	_frog.draw_texture(_pic("frog", FROG), Vector2(-16, -20))
 	# (it breathes; now and then it shuts its eye)
 	if fposmod(_t, 1.3) < 0.5:
-		_frog.draw_rect(Rect2(3, -4, 3, 1), Color("#fbf8cc"))
+		_frog.draw_rect(Rect2(6, -8, 6, 2), Color("#fbf8cc"))
 	if fposmod(_t, 3.7) < 0.14:
-		_frog.draw_rect(Rect2(2, -9, 2, 1), Color("#4f8f30"))
+		_frog.draw_rect(Rect2(4, -18, 4, 2), Color("#4f8f30"))
 
 
 # --- the river ---
@@ -377,6 +389,39 @@ func _draw_low() -> void:
 				_low.draw_polyline(L, Color(0.78, 0.90, 0.74, 0.9 * (1.0 - u)), 1.0)
 
 
+## WADING: the hero stands lower where the river is, and the water goes over his legs before him; a ring round him, and one left behind him every other step.
+func _step_wade(dt: float) -> void:
+	var h = way.hero
+	var deep: float = way.wet(h.world) if h._act != "lunge" and way.traps.net["state"] != 1 else 0.0
+	var was := _sunk
+	_sunk = move_toward(_sunk, 19.0 * deep, dt * 110.0)
+	if _sunk > 0.0 or was > 0.0:
+		h.wade(roundf(_sunk))
+	_wade.visible = _sunk > 1.0
+	if not _wade.visible:
+		return
+	_wade.position = h.position + Vector2(0, 1)
+	_wade.queue_redraw()
+	if _was.distance_to(h.world) > 0.85:
+		_was = h.world
+		_rings.append([Iso.to_screen(h.world.x, h.world.y), _t, 24.0])
+
+
+func _draw_wade() -> void:
+	var T: Array = way.head["river"]["tones"]
+	var pale := Color("#" + str(T[7]))
+	var mid := Color("#" + str(T[5]))
+	# (the water parts round him: a bright broken lip before him, a softer one farther out)
+	for k in 2:
+		var wide := 15.0 + 9.0 * k + 2.0 * sin(_t * 3.0 + k)
+		for i in range(-18, 19):
+			var a := PI * 0.5 + i * PI / 26.0
+			if _r(i + 50 * k, int(_t * 5.0 + i * 0.3)) < 0.22 + 0.25 * k:
+				continue
+			var at := Vector2(cos(a) * wide, sin(a) * wide * 0.36 - 1.0).round()
+			_wade.draw_rect(Rect2(at, Vector2(3, 1)), pale if k == 0 else mid)
+
+
 # --- the stems he has broken ---
 
 func _step_stems(dt: float) -> void:
@@ -426,8 +471,8 @@ func _step_birds() -> void:
 		_went.append(i)
 		way.traps._sound("cq_birdup", 0.7, q[0], 20.0)
 		for k in q[2]:
-			var at: Vector2 = q[0] + Vector2(_r(k, 21 + i) - 0.5, _r(k, 31 + i) - 0.5) * 3.4
-			_birds.append({"at": Iso.to_screen(at.x, at.y), "way": Vector2(150.0 + 90.0 * _r(k, 41), -28.0 + 60.0 * (_r(k, 51) - 0.5)), "born": _t + 0.07 * k + 0.1 * _r(k, 61), "up": 95.0 + 60.0 * _r(k, 71), "n": k, "tile": at})
+			var at: Vector2 = q[0] + Vector2(_r(k, 21 + i) - 0.5, _r(k, 31 + i) - 0.5) * 4.6
+			_birds.append({"at": Iso.to_screen(at.x, at.y), "way": Vector2(130.0 + 80.0 * _r(k, 41), -36.0 + 90.0 * (_r(k, 51) - 0.5)), "born": _t + 0.07 * k + 0.1 * _r(k, 61), "up": 95.0 + 60.0 * _r(k, 71), "n": k, "tile": at, "white": i == 0})
 	for b in _birds:
 		if not b.has("rose") and _t > b["born"]:
 			b["rose"] = true
@@ -509,9 +554,9 @@ func _flutter(on: Node2D, i: int) -> void:
 	var w: Vector2 = q[0] + Vector2(1.6 * sin(t * 0.43) + 0.5 * sin(t * 1.3), 1.4 * sin(t * 0.37 + 1.0) + 0.4 * sin(t * 1.7))
 	var at := Iso.to_screen(w.x, w.y)
 	var up := 26.0 + 10.0 * sin(t * 0.9) + 4.0 * sin(t * 6.0)
-	on.draw_rect(Rect2((at - Vector2(2, 0)).round(), Vector2(4, 2)), Color(0.08, 0.16, 0.12, 0.35))
+	on.draw_rect(Rect2((at - Vector2(4, 0)).round(), Vector2(8, 2)), Color(0.08, 0.16, 0.12, 0.35))
 	var k: int = [0, 1, 2, 1][int(t * 13.0) % 4]
-	on.draw_texture(_pic("fly%d" % k, FLY[k]), (at - Vector2(3, up)).round(), Color("#" + str(q[1])))
+	on.draw_texture(_pic("fly%d" % k, FLY[k]), (at - Vector2(7, up)).round(), Color("#" + str(q[1])))
 
 
 func _dart(on: Node2D, i: int) -> void:
@@ -527,12 +572,12 @@ func _dart(on: Node2D, i: int) -> void:
 	var w := a.lerp(b, smoothstep(0.0, 0.22, u))
 	var at := (Iso.to_screen(w.x, w.y) - Vector2(0, 30.0 + 3.0 * sin(_t * 5.0 + i))).round()
 	var right := 1.0 if Iso.to_screen(b.x - a.x, b.y - a.y).x > 0.0 else -1.0
-	on.draw_rect(Rect2(at + Vector2(-2, 30), Vector2(5, 1)), Color(0.05, 0.14, 0.14, 0.4))
-	on.draw_rect(Rect2(at + Vector2(-7.0 if right > 0.0 else -1.0, 0), Vector2(9, 1)), Color("#" + str(q[1])))
-	on.draw_rect(Rect2(at + Vector2(1 if right > 0.0 else -2, -1), Vector2(2, 2)), Color("#5a2a24"))
+	on.draw_rect(Rect2(at + Vector2(-5, 30), Vector2(12, 2)), Color(0.05, 0.14, 0.14, 0.35))
+	on.draw_rect(Rect2(at + Vector2(-14.0 if right > 0.0 else -2.0, 0), Vector2(16, 2)), Color("#" + str(q[1])))
+	on.draw_rect(Rect2(at + Vector2(2 if right > 0.0 else -4, -2), Vector2(4, 4)), Color("#5a2a24"))
 	var up := int(_t * 40.0) % 2 == 0
-	on.draw_rect(Rect2(at + Vector2(-3, -4 if up else -2), Vector2(2, 4)), Color(0.92, 0.98, 0.92, 0.6))
-	on.draw_rect(Rect2(at + Vector2(1, -5 if up else -2), Vector2(2, 5)), Color(0.92, 0.98, 0.92, 0.6))
+	on.draw_rect(Rect2(at + Vector2(-5, -8 if up else -3), Vector2(3, 8)), Color(0.92, 0.98, 0.92, 0.6))
+	on.draw_rect(Rect2(at + Vector2(2, -10 if up else -3), Vector2(3, 10)), Color(0.92, 0.98, 0.92, 0.6))
 
 
 func _bird(on: Node2D, b: Dictionary) -> void:
@@ -541,8 +586,9 @@ func _bird(on: Node2D, b: Dictionary) -> void:
 		return
 	var g: Vector2 = b["at"] + b["way"] * (u + 0.35 * u * u)
 	var high: float = b["up"] * u * (1.0 + 0.25 * u) + 10.0
-	on.draw_rect(Rect2((g - Vector2(4, 0)).round(), Vector2(9, 2)), Color(0.06, 0.14, 0.10, maxf(0.0, 0.4 - 0.16 * u)))
+	on.draw_rect(Rect2((g - Vector2(9, 0)).round(), Vector2(18, 4)), Color(0.06, 0.14, 0.10, maxf(0.0, 0.4 - 0.16 * u)))
 	# (hard at first, then it lets itself be carried between two strokes)
 	var beat: float = _t * (15.0 if u < 1.0 else 11.0) + b["n"] * 1.3
 	var k: int = [0, 1, 2, 1][int(beat) % 4] if u < 1.4 or fposmod(u + b["n"] * 0.21, 1.1) < 0.7 else 1
-	on.draw_texture(_pic("bird%d" % k, BIRD[k]), (g - Vector2(7, high + 4.0)).round())
+	var pic := _pic("white%d" % k, BIRD[k], WHITE) if b["white"] else _pic("bird%d" % k, BIRD[k])
+	on.draw_texture(pic, (g - Vector2(14, high + 8.0)).round())

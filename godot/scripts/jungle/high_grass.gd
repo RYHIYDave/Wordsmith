@@ -126,9 +126,12 @@ func _row(stands: Node2D, foot: float, n: int, up: float, many: int) -> void:
 	var x0 := (_from.x - _from.y - _box.size.y) * Iso.HW
 	var x1 := (_from.x + _box.size.x - _from.y) * Iso.HW
 	var on: Array = []
+	var high: Array = []
 	var x := floorf(x0 / CELL) * CELL
 	while x < x1:
-		on.append(stood(Iso.to_world(Vector2(x + CELL * 0.5, foot))) > 0.05)
+		var tall := maxf(stood(Iso.to_world(Vector2(x + 2.0, foot))), stood(Iso.to_world(Vector2(x + CELL - 2.0, foot))))
+		high.append(tall)
+		on.append(tall > 0.05)
 		x += CELL
 	var V := PackedVector2Array()
 	var U := PackedVector2Array()
@@ -139,7 +142,9 @@ func _row(stands: Node2D, foot: float, n: int, up: float, many: int) -> void:
 			continue
 		var a := floorf(x0 / CELL) * CELL + i * CELL
 		var b := V.size()
-		V.append_array([Vector2(a, -up), Vector2(a + CELL, -up), Vector2(a + CELL, 0), Vector2(a, 0)])
+		# (no higher than the grass about it stands: what is drawn for nothing is what costs a phone)
+		var top: float = minf(1.0, high.slice(maxi(0, i - 3), mini(high.size(), i + 4)).max() + 0.06) * up
+		V.append_array([Vector2(a, -top), Vector2(a + CELL, -top), Vector2(a + CELL, 0), Vector2(a, 0)])
 		U.append_array([Vector2(own, foot), Vector2(own, foot), Vector2(own, foot), Vector2(own, foot)])
 		I.append_array([b, b + 1, b + 2, b, b + 2, b + 3])
 	if V.is_empty():

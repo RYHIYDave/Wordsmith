@@ -4,6 +4,8 @@
 ##   `--what=solid`   from a hundred places round every room one runs against what stands there: whoever ends inside something, or outside the open ground, is named
 ##   `--what=traps`   the cage struck in and its chest got; both logs let go with a monster in their lane and the hero in the other's; the net sprung by him and by a monster: what each did
 ##   `--what=shade`   the head of the stair as he goes by his fire
+##   `--what=cost`    what a frame costs in each room and in the hall: the game's own work (ms), how many things are drawn, how long a frame takes here (no graphics card: only to compare)
+##   `--what=life`    the frog as he comes near it, the flock that goes up out of the grass
 ##   `--barefilm=1`   no buttons, no map, no names and no life bars in the picture
 extends RefCounted
 
@@ -11,7 +13,7 @@ const Iso := preload("res://scripts/iso.gd")
 const Chained := preload("res://scripts/chained.gd")
 const Save := preload("res://scripts/save.gd")
 ## [name, where the hero stands (tiles of the map), which way he looks]
-const SPOTS := [["1_ford", Vector2(47.2, 133.4), Vector2(1, 0)], ["2_grass", Vector2(82.4, 134.6), Vector2(1, -0.2)], ["3_camp", Vector2(78.2, 102.6), Vector2(-0.4, -0.9)], ["4_stair", Vector2(52.4, 99.0), Vector2(-0.1, -1)], ["5_top", Vector2(47.4, 73.6), Vector2(0, -1)]]
+const SPOTS := [["0_wade", Vector2(52.6, 130.6), Vector2(1, 0)], ["1_ford", Vector2(47.2, 133.4), Vector2(1, 0)], ["2_grass", Vector2(82.4, 134.6), Vector2(1, -0.2)], ["3_camp", Vector2(78.2, 102.6), Vector2(-0.4, -0.9)], ["4_stair", Vector2(52.4, 99.0), Vector2(-0.1, -1)], ["5_top", Vector2(47.4, 73.6), Vector2(0, -1)]]
 
 var M
 var h
@@ -45,6 +47,8 @@ func run(main, hero, d: String) -> void:
 		"solid": await _solid()
 		"traps": await _traps()
 		"shade": await _shade()
+		"cost": await _cost()
+		"life": await _life()
 
 
 func _bare() -> void:
@@ -159,7 +163,7 @@ func _to(at: Vector2, near := 0.8, secs := 12.0) -> bool:
 
 ## THE WHOLE WAY, as one goes who looks about: [where, what he does there]. The film of the place is this walk.
 const WAY := [[Vector2(43.2, 134.6), ""], [Vector2(48.6, 134.2), ""], [Vector2(54.2, 129.6), ""], [Vector2(58.8, 134.4), ""], [Vector2(67.6, 135.2), ""], [Vector2(77.6, 131.4), ""], [Vector2(84.2, 135.2), ""], [Vector2(87.0, 130.4), ""], [Vector2(83.6, 120.8), ""], [Vector2(80.4, 111.4), ""],
-	[Vector2(86.0, 103.4), "strike:86.4,102.0"], [Vector2(85.6, 102.6), ""], [Vector2(77.6, 98.4), "strike:76.5,96.5"], [Vector2(77.2, 101.6), "wait:1.3"], [Vector2(70.9, 106.0), "wait:0.7"], [Vector2(70.6, 103.6), "swipe"], [Vector2(64.6, 101.4), ""], [Vector2(55.6, 100.8), ""], [Vector2(47.6, 99.6), ""], [Vector2(50.6, 92.4), ""], [Vector2(48.2, 84.6), ""], [Vector2(47.8, 75.0), ""], [Vector2(46.4, 69.0), ""]]
+	[Vector2(86.0, 103.4), "strike:86.4,102.0"], [Vector2(85.6, 102.6), ""], [Vector2(77.6, 98.4), "strike:76.5,96.5"], [Vector2(77.2, 101.6), "wait:1.3"], [Vector2(70.9, 106.0), "wait:0.7"], [Vector2(70.6, 103.6), "swipe"], [Vector2(64.6, 101.4), ""], [Vector2(55.6, 100.8), ""], [Vector2(47.6, 99.6), ""], [Vector2(50.6, 92.4), ""], [Vector2(48.2, 84.6), ""], [Vector2(47.0, 73.8), "wait:2.9"], [Vector2(46.4, 69.0), ""], [Vector2(46.0, 60.6), "wait:0.8"]]
 
 
 func _walk() -> void:
@@ -168,6 +172,7 @@ func _walk() -> void:
 	await M._wait(0.6)
 	var t0: float = Time.get_ticks_msec() / 1000.0
 	var f0 := Engine.get_process_frames()
+	print("TROLLWAY the walk begins with picture %d" % Engine.get_frames_drawn())
 	var from := int(M._arg("from")) if M._arg("from") != "" else 0
 	var upto := int(M._arg("upto")) if M._arg("upto") != "" else WAY.size()
 	for i in range(from, mini(upto, WAY.size())):
@@ -191,6 +196,7 @@ func _walk() -> void:
 				_swipe()
 				await M._wait(0.3)
 	_go(Vector2.ZERO)
+	print("TROLLWAY the walk ends with picture %d" % Engine.get_frames_drawn())
 	print("TROLLWAY the walk: %.1f s of the game, %.1f s here" % [(Engine.get_process_frames() - f0) * M.get_process_delta_time(), Time.get_ticks_msec() / 1000.0 - t0])
 
 
@@ -338,3 +344,39 @@ func _shade() -> void:
 		for k in 3:
 			await M.get_tree().process_frame
 		await _snap("s%d" % i)
+
+
+func _cost() -> void:
+	for q in SPOTS + [["6_hall", Vector2(46.5, 50.0), Vector2(0, -1)]]:
+		await _stand(q[1], q[2], 1.0)
+		for i in 10:
+			await M.get_tree().process_frame
+		var n := 90
+		var t0 := Time.get_ticks_usec()
+		for i in n:
+			await M.get_tree().process_frame
+		var all := (Time.get_ticks_usec() - t0) / 1000.0 / n
+		var calls := int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
+		# (the same with nothing drawn: what is left is the game's own work)
+		RenderingServer.render_loop_enabled = false
+		t0 = Time.get_ticks_usec()
+		for i in 300:
+			await M.get_tree().process_frame
+		var own := (Time.get_ticks_usec() - t0) / 1000.0 / 300.0
+		RenderingServer.render_loop_enabled = true
+		print("TROLLWAY cost %s: the game's own work %.2f ms, %d draw calls, a whole frame here %.1f ms" % [q[0], own, calls, all])
+
+
+func _life() -> void:
+	var W = M._monsters.perils.look.anew.way
+	await _stand(W.life._f["at"] + Vector2(-3.2, 0.3), Vector2(1, 0), 0.4)
+	await _snap("l0_frog")
+	h.world += Vector2(1.2, 0)
+	h._place()
+	for i in 6:
+		await M._wait(0.16)
+		await _snap("l1_hop%d" % i)
+	await _stand(Vector2(80.6, 133.6), Vector2(1, 0.2), 0.05)
+	for i in 6:
+		await M._wait(0.25)
+		await _snap("l2_flock%d" % i)

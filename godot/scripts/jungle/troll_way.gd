@@ -71,6 +71,7 @@ var _river: Polygon2D
 var _rings: Array = []
 var _base := 0
 var _city = null
+var _deep: Image
 var _t := 0.0
 
 
@@ -100,7 +101,8 @@ func lay(city, flat: Node2D, stands: Node2D) -> void:
 	var m := ShaderMaterial.new()
 	m.shader = Shader.new()
 	m.shader.code = RUNS
-	m.set_shader_parameter("deep", ImageTexture.create_from_image(pic.call("deep")))
+	_deep = pic.call("deep")
+	m.set_shader_parameter("deep", ImageTexture.create_from_image(_deep))
 	m.set_shader_parameter("run", ImageTexture.create_from_image(pic.call("run")))
 	m.set_shader_parameter("side", ImageTexture.create_from_image(pic.call("side")))
 	m.set_shader_parameter("size", Vector2(w, h))
@@ -123,6 +125,8 @@ func lay(city, flat: Node2D, stands: Node2D) -> void:
 
 func _process(dt: float) -> void:
 	_t += dt
+	if main != null and main.map != null and not main.map.steps_by.is_valid():
+		main.map.steps_by = step_on
 	# (the floor's monsters are made after its place)
 	if _city != null and _city.monsters != monsters:
 		monsters = _city.monsters
@@ -144,6 +148,29 @@ func _process(dt: float) -> void:
 		_river.material.set_shader_parameter("stones", S)
 		_river.material.set_shader_parameter("many", n)
 		_river.material.set_shader_parameter("t", fposmod(_t, 4000.0))
+
+
+## How deep the river is at a place (0: dry, or a stone one steps on; 1: to the hip).
+func wet(p: Vector2) -> float:
+	var d: Vector2 = (Iso.to_screen(p.x, p.y) - _river.position) / 2.0
+	if d.x < 0.0 or d.y < 0.0 or d.x >= _deep.get_width() or d.y >= _deep.get_height():
+		return 0.0
+	var u: float = _deep.get_pixelv(Vector2i(d)).r * float(head["river"]["wide"])
+	if u < 0.05:
+		return 0.0
+	for s in head["river"]["stones"]:
+		if p.distance_to(Vector2(s[0], s[1])) < float(s[2]) * 0.95:
+			return 0.0
+	return clampf(u / 1.6, 0.0, 1.0)
+
+
+## What a step sounds like there: earth where he has walked, water, the old paving of the stair.
+func step_on(p: Vector2) -> String:
+	if not on(p) or _river == null:
+		return ""
+	if wet(p) > 0.1:
+		return "step_water"
+	return "step_stone" if p.x < 63.0 and p.y < 107.0 else ""
 
 
 ## A handful of leaves thrown up at a place (the screen's own dots).

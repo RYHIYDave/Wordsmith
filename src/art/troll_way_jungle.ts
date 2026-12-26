@@ -91,9 +91,10 @@ export function paintWayJungle(hall: Painted): Painted & { trunks: number[][] } 
     n++;
     const sx = x + (hash(n, 1, 171) - 0.5) * 84, sy = y + (hash(n, 2, 171) - 0.5) * 34, k = cell(sx, sy), o = O[k], front = upto[k], back = down[k];
     if (o > -2.5 || front < 120 || back < 330 || inHall(sx, sy)) continue;
-    const R = (46 + 44 * hash(n, 3, 171)) * (front < 200 ? 0.7 : 1), base = 1.0 + 1.5 * C.step(-20, -4, o) + 0.8 * (C.vn(sx / 210, sy / 110, 75) - 0.4), m = Math.round(R * 0.62);
+    // (one in six is an old giant whose head stands out over the others, in the sun; groves of them are lighter, and between two groves the roof lies in shade)
+    const tall = hash(n, 8, 171) > 0.84 && front > 210, grove = C.step(0.52, 0.78, C.vn(sx / 520, sy / 280, 77)), R = (46 + 44 * hash(n, 3, 171)) * (front < 200 ? 0.7 : tall ? 1.3 : 1), base = 0.8 + 1.5 * C.step(-20, -4, o) + 0.8 * (C.vn(sx / 210, sy / 110, 75) - 0.4) + 1.3 * grove + (tall ? 1.5 : 0), m = Math.round(R * (tall ? 0.8 : 0.62));
     for (let q = 0; q < m; q++) {
-      const a = q * 2.39996, e = Math.sqrt((q + 0.5) / m), ux = Math.cos(a) * e, uy = Math.sin(a) * e, px = sx + ux * R, py = sy - R * 0.34 + uy * R * 0.56, l = 15 + 12 * hash(n, q, 172) + R * 0.06, lit = base + 1.5 * (-ux * 0.6 - uy * 0.75) - 0.6 * e * e + (hash(n, q, 173) - 0.5) * 0.7;
+      const a = q * 2.39996, e = Math.sqrt((q + 0.5) / m), ux = Math.cos(a) * e, uy = Math.sin(a) * e, px = sx + ux * R, py = sy - R * 0.34 + uy * R * 0.56, l = 15 + 12 * hash(n, q, 172) + R * 0.06, lit = base + 1.5 * (-ux * 0.6 - uy * 0.75) * (tall ? 1.35 : 1) - 0.6 * e * e + (hash(n, q, 173) - 0.5) * 0.7;
       C.leaf(S, X(px), Y(py), Math.atan2(0.55 + uy * 0.7, ux * 1.2 + 0.001), l, l * (0.22 + 0.1 * hash(n, 5, 171)), lit, 1.5 * Y(sy) + 20 + 0.5 * (sy - py + R) * 0.6, 0.5, n * 61 + q, hash(n, 6, 171) > 0.7 ? 6 : 0);
     }
   }
