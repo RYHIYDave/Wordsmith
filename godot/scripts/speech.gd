@@ -306,6 +306,9 @@ func _tags() -> void:
 	var town = main.town
 	if town == null or not main.is_home(main.place) or V.is_empty() or not talk_line.is_empty():
 		return
+	# (THE PORTAL RUN: their lines are others: town_talk.gd)
+	if town.talker != null:
+		return
 	var T: Dictionary = V["tags"]
 	for who in T["lines"]:
 		var at = _where(town, who)
@@ -401,7 +404,9 @@ func _draw() -> void:
 		var y := maxf(tl.y + 4.0, roundf(p.y) - float(TAG_LIFT.get(g["who"], 60.0)) - roundf(minf(1.0, t / 0.12) * 4.0))
 		_slip(x, y, px, w, [text], Color(INK, 0.72 * a), GD5 if t < 0.1 else Color.WHITE, a)
 	# (QUEST TALK: the giver's words over his head, wrapped, the box kept on the screen, its tail at him)
-	if not talk_line.is_empty():
+	if not talk_line.is_empty() and main.PortalRun.on():
+		_said_large(tl * 2.0)
+	elif not talk_line.is_empty():
 		var g := talk_line
 		var t: float = g["t"]
 		var long: float = g["long"]
@@ -417,6 +422,38 @@ func _draw() -> void:
 		var y := maxf(tl.y + 4.0, roundf(p.y) - float(TAG_LIFT.get(g["who"], 60.0)) - (rows.size() - 1) * 10.0 - roundf(minf(1.0, t / 0.12) * 4.0))
 		_slip(x, y, px, w, rows, Color(INK, 0.8 * a), GD5 if t < 0.1 else Color.WHITE, a)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## (THE PORTAL RUN, town_talk.gd) The same in the talk's own letters, half as large again; heard from wherever in town he stands: the box stays on the
+## screen, clear of what stands along its top and its foot, its tail at whoever speaks while he is in sight. `tl`: the screen's corner, in dots.
+const LARGE_W := 430.0
+func _said_large(tl: Vector2) -> void:
+	var S := preload("res://scripts/slate.gd")
+	var g := talk_line
+	var t: float = g["t"]
+	var long: float = g["long"]
+	var a: float = 1.0 if t < long - 0.4 else maxf(0.0, (long - t) / 0.4)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var view := get_viewport_rect().size
+	var rows: Array = S.wrap_even(str(g["text"]), minf(LARGE_W, view.x - 60.0), S.LINE)
+	var w := 0.0
+	for r in rows:
+		w = maxf(w, S.width(r, S.LINE))
+	w += 30.0
+	var h := rows.size() * 28.0 + 15.0
+	var p: Vector2 = Iso.to_screen(g["at"].x, g["at"].y)
+	var x := roundf(clampf(p.x - w / 2.0, tl.x + 14.0, tl.x + view.x - w - 14.0))
+	# (over his name)
+	var y := p.y - float(TAG_LIFT.get(g["who"], 60.0)) * 2.0 - 34.0 - h - roundf(minf(1.0, t / 0.12) * 8.0)
+	y = roundf(clampf(y, tl.y + 104.0, maxf(tl.y + 104.0, tl.y + view.y - 170.0 - h)))
+	var ink := Color(INK, 0.86 * a)
+	S.cut(self, Rect2(x, y, w, h), ink, 6.0)
+	var tx := roundf(clampf(p.x, x + 14.0, x + w - 14.0))
+	if y + h < p.y - 60.0:
+		for i in 6:
+			draw_rect(Rect2(tx - 6.0 + i, y + h + i * 2.0, 12.0 - 2.0 * i, 2), ink)
+	for i in rows.size():
+		S.text(self, Vector2(x + w / 2.0, y + 11.0 + i * 28.0), rows[i], Color(GD5 if t < 0.1 else Color.WHITE, a), S.LINE, "c")
 
 
 ## A dark slip under the rows, its little tail pointing down at whoever says it (render/fx.ts).

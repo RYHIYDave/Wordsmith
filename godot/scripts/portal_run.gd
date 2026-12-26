@@ -179,6 +179,8 @@ static func fresh() -> Dictionary:
 static func of(main) -> Dictionary:
 	if main.portal.is_empty():
 		main.portal = fresh()
+		# (whether one fell before him: the wordsmith's first words to him, town_talk.gd)
+		main.portal["talk"] = {"after": int(main.deaths) > 0}
 	return main.portal
 
 
@@ -252,6 +254,45 @@ static func name_of(id: String) -> String:
 		var d = JSON.parse_string(preload("res://scripts/packed.gd").text(("res://assets/final" if f == LAST_HALL else "res://assets/floor%d" % f) + "/layout.json"))
 		_titles[f] = str(d["title"].get("name", "")) if d is Dictionary and d.get("title") is Dictionary else ""
 	return _titles[f]
+
+
+## THE NAMES. Everywhere a floor is named, on it: "Level 7, the Hollow Wood"; in town the level alone: where it leads the wheel says. His own level,
+## where the two could stand side by side: "Hero level 12". (By `main`: the level he is on. By a run as saved: the start screen, his card.)
+static func name_here(main) -> String:
+	return named(level_here(main), name_of(as_card) if as_level > 0 and as_card != "" else name_of(str(of(main)["card"])))
+
+
+static func level_here(main) -> int:
+	return as_level if as_level > 0 else level(main)
+
+
+static func named(n: int, place: String) -> String:
+	return "Level %d%s" % [n, ", " + preload("res://scripts/phone_words.gd").running(place) if place != "" else ""]
+
+
+static func name_in(s: Dictionary) -> String:
+	var e := int(s.get("endless", 0))
+	var n: int = DEEPEST + e if e > 0 else clampi(maxi(int(s.get("way", 1)), int(s.get("cleared", 0)) + 1), 1, DEEPEST)
+	var k = s.get("keep")
+	var p = s.get("portal")
+	if p is Dictionary and p.has("level"):
+		n = int(p["level"])
+	var place := ""
+	if k is Dictionary and str(k.get("place", "")).begins_with("floor"):
+		var f := int(str(k["place"]).trim_prefix("floor"))
+		if not (p is Dictionary and p.has("level")):
+			n = DEEPEST + e if e > 0 else f
+		var c := str(p.get("card", "")) if p is Dictionary else ""
+		if (CARDS.has(c) or BIG.has(c)) and int(card(c)["floor"]) == f:
+			place = name_of(c)
+		else:
+			for D in [CARDS, BIG]:
+				for id in D:
+					if int(D[id]["floor"]) == f:
+						place = name_of(id)
+	elif s.get("atBottom", false) == true:
+		place = name_of("last")
+	return named(n, place)
 
 
 ## Floor `f` is behind him: no card of it is still to come (one_run.gd lost: a quest left undone there).

@@ -249,7 +249,7 @@ func record_line() -> String:
 		return "RECORD"
 	# (ONE RUN: by the floors' own numbers)
 	if main.OneRun.on():
-		var on := "FLOOR %d" % main.OneRun.number(main, reached)
+		var on := ("LEVEL %d" if main.PortalRun.on() else "FLOOR %d") % main.OneRun.number(main, reached)
 		return "%s, BEST %d" % [on, main.OneRun.number(main, best)] if best > reached else on
 	var here := ("Endless %d" % reached).to_upper()
 	return "%s, BEST %d" % [here, best] if best > reached else here

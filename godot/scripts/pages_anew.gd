@@ -138,6 +138,9 @@ static func pause(m) -> Array:
 		last.append({"id": "quit", "label": s + "?" if m.end_armed else s, "color": S.BAD})
 	rows.append(last)
 	var d := {"title": "PAUSED", "color": S.CYAN, "rows": rows, "wide": 900.0, "pairs": help.map(func(r): return [r[0], _cap(r[1])])}
+	# (THE PORTAL RUN: which level he is on)
+	if main.PortalRun.active(main) and not main.is_home(main.place):
+		d["lines"] = [[main.PortalRun.name_here(main), S.TEXT, S.LINE]]
 	if m.end_armed:
 		var cn: Dictionary = Words.data()["classes"].get(main.hero.cls, {})
 		var who := str(cn.get("name", str(main.hero.cls).capitalize()))

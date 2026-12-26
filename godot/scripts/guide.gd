@@ -574,6 +574,9 @@ func _lesson() -> Dictionary:
 			return {"caption": "WORDSMITHING", "text": "A power word: %s" % str(Words.word(lying)["name"]).to_upper(), "sub": "Walk over it to take it."}
 	# (THE FIRST MELD, loot.gd FIRST_MELD: step 1, in town with the screen closed: go and use the wordsmith; with a finger, the tap's
 	# ghost on him)
+	# (THE PORTAL RUN: the talk that waits for him at the wordsmith: town_talk.gd)
+	if town and main.town != null and is_instance_valid(main.town) and main.town.talker != null and main.town.talker.due() != "" and hero.walked >= STEPS:
+		return {"caption": "WORDSMITHING", "text": "Talk to the WORDSMITH", "sub": _go_up()}
 	if town and loot.first_meld_due() and not (main._inv != null and main._inv.visible):
 		if _touch() and main.town != null and is_instance_valid(main.town):
 			var at = main.town.smith_at()
@@ -587,7 +590,7 @@ func _lesson() -> Dictionary:
 			# (THE STAIRS CAVED IN behind him, his words: "push deeper into the prison", till a waypoint up is reached: main.gd
 			# caved_below; then the waypoint takes him up)
 			if main.OneFloor.here(main):
-				return {"caption": "WORDSMITHING", "text": "You carry the MASTER RUNE-STONE", "sub": "Beat this floor's boss: the waypoint home wakes as he falls."}
+				return {"caption": "WORDSMITHING", "text": "You carry the MASTER RUNE-STONE", "sub": "Beat this level's boss: the way home opens as he falls." if main.PortalRun.on() else "Beat this floor's boss: the waypoint home wakes as he falls."}
 			if main.caved_below():
 				return {"caption": "WORDSMITHING", "text": "Push deeper into the prison", "sub": "Find your way back to the Wordsmith."}
 			if main.cave_in_on() and loot.stairs_caved:
@@ -599,6 +602,8 @@ func _lesson() -> Dictionary:
 			return _move_banner()
 		if loot.quest_given:
 			# (THE TOWN'S STAIRS BLOCKED, the Story lane's line: the waypoint is the way down: main.gd town_stairs_blocked)
+			if main.PortalRun.on():
+				return {"caption": "WORDSMITHING", "text": "Go through the PORTAL", "sub": "Find the fallen wordsmith, and bring back the stone."}
 			if main.has_method("town_stairs_blocked") and main.town_stairs_blocked():
 				return {"caption": "WORDSMITHING", "text": "Take the WAYPOINT down", "sub": "Find the fallen wordsmith, and bring back the stone."}
 			return {"caption": "WORDSMITHING", "text": "Take the STAIRS down", "sub": "Find the fallen wordsmith, and bring back the stone."}

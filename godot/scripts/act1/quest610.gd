@@ -390,7 +390,10 @@ func marked() -> Array:
 func givers() -> Array:
 	var loot = main.loot
 	var out: Array = []
-	if loot.quest != "" or loot.meld == "stone" or (not loot.ring_lit and not loot.quest_given) or loot.meld_ask_due() or loot.first_meld_due():
+	# (THE PORTAL RUN: the talk that waits for him: town_talk.gd)
+	if main.town != null and is_instance_valid(main.town) and main.town.talker != null and main.town.talker.due() != "":
+		out.append("wordsmith")
+	elif loot.quest != "" or loot.meld == "stone" or (not loot.ring_lit and not loot.quest_given) or loot.meld_ask_due() or loot.first_meld_due():
 		out.append("wordsmith")
 	# (QUESTS1115: the armourer's clapper, the mystic's jar: act2/quest1115.gd)
 	var q11 = main.quest1115

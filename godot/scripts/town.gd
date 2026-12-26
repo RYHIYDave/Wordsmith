@@ -332,6 +332,9 @@ func _lay_portal() -> void:
 ## (THE PORTAL RUN: the portal is the one way out: portal_town.gd; null with its switch off)
 const PortalRun := preload("res://scripts/portal_run.gd")
 var way_out = null
+## (and what its people say there: town_talk.gd)
+const TownTalk := preload("res://scripts/town_talk.gd")
+var talker = null
 func _lay_way_out() -> void:
 	if main == null or not PortalRun.on():
 		return
@@ -345,6 +348,11 @@ func _lay_way_out() -> void:
 	way_out.town = self
 	way_out.hero = hero
 	add_child(way_out)
+	talker = TownTalk.new()
+	talker.main = main
+	talker.town = self
+	talker.hero = hero
+	add_child(talker)
 
 
 func _one_of_the_folk(kind: String, at: Vector2) -> void:
@@ -563,6 +571,9 @@ func _first_meld() -> void:
 			return
 	fm_say_at = -1.0
 	fm_told = true
+	if talker != null:
+		TownTalk.gives(main, "meld")
+		return
 	main.giver_says("wordsmith", loot.first_meld_line(), loot.MSG_QUEST)
 
 
@@ -884,6 +895,8 @@ func _use() -> void:
 			# 2026, 08:35: “I don’t want the prompts to be any different than if you were walking up to them to use their shop.”)
 			if given_at >= 0.0 and _word_due > 0.0:
 				prompt = ["", ""]
+			elif talker != null and talker.due() != "":
+				prompt = ["E: Wordsmith", "hear"]
 			elif main.tablet_due():
 				# (ENDLESS_KEY: at the Shaft's Rim, the four shards held: game.ts handInNear, KEY_TEXT.prompt)
 				prompt = ["E: Wordsmith", "tablet"]
@@ -975,6 +988,8 @@ func _rim_ready() -> void:
 
 func _do(what: String) -> void:
 	match what:
+		"hear":
+			talker.hear()
 		"daystone":
 			preload("res://scripts/daily/daily_panel.gd").open(main, main.Daily.shown())
 		"gate":
@@ -1003,6 +1018,9 @@ func _do(what: String) -> void:
 			given_at = _t
 			_word_due = _t + float(_ring["power"]["done"])
 			loot.say("The ring is lit.", Color(0.35, 0.9, 1.0))
+			# (said while the ring gathers its light: the word's own page opens as it comes)
+			if talker != null:
+				TownTalk.gives(main, "word")
 			sfx.play("ring_power")
 		"task":
 			# (game.ts armourerHandIn: he asks the hero to put out floor 3's furnace; or, the furnace out, gives his word, HEAVY)

@@ -148,6 +148,8 @@ const OneFloor := preload("res://scripts/one_floor.gd")
 var home_way = null
 ## (THE TOWN'S TALK, town_talk.gd: the talk one taps through, null but while one is up)
 var talk = null
+## (what of the town's lines the player has heard, list by list: town_talk.gd pick; kept with the stash)
+var talk_said := {}
 ## (a floor left halfway, as the save has it, while it is being put back: floor_keep.gd; {} none)
 const FloorKeep := preload("res://scripts/floor_keep.gd")
 var kept_floor := {}
@@ -514,7 +516,7 @@ func endless_tough() -> float:
 static func endless_name(level: int) -> String:
 	# (ONE RUN: simply the next floor)
 	if OneRun.on():
-		return "Floor %d" % (last_built() + maxi(1, level))
+		return ("Level %d" if PortalRun.on() else "Floor %d") % (last_built() + maxi(1, level))
 	return "Endless %d" % maxi(1, level)
 
 
@@ -2374,6 +2376,9 @@ func welcome_line() -> String:
 		return "Welcome back. You stand where you left off." if OneRun.on() else "Welcome back. The run goes on where you left it."
 	if not stairs_blocked_on() and not OneFloor.on():
 		return preload("res://scripts/phone_words.gd").f("Welcome back. The gate leads to dungeon %d.", [maxi(1, last_floor)])
+	# (THE PORTAL RUN: where he goes next, no more)
+	if PortalRun.on():
+		return "Welcome back. %s." % OneRun.way_name(self)
 	if not is_home(place) and begins_below() and kept_floor.is_empty():
 		return "Welcome back. The stairs have caved in. Push deeper into the prison."
 	if OneRun.on() and is_home(place) and (endless > 0 or way_depth >= 2):
@@ -4213,6 +4218,8 @@ func go_home() -> void:
 		return
 	var good := Color("#8af078")
 	var n: int = PortalRun.level(self) if PortalRun.counts(self) and not in_endless else int(map.depth)
+	if PortalRun.on():
+		preload("res://scripts/town_talk.gd").won(self, n if not in_endless else last_built() + endless, str(PortalRun.of(self)["card"]))
 	if in_endless:
 		var was := endless
 		best_endless = maxi(best_endless, was)
@@ -4316,7 +4323,7 @@ func _arrived() -> void:
 	hero.fresh_place()
 	# (THE STORY'S LINES, the opening: the first time in town, a new game, before the wordsmith's errand; once)
 	# (only in the prison town, never the camp or the Rim; never to a trial's hero or in the practice room)
-	if place == "town" and trial == 0 and not practice and not loot.quest_given:
+	if place == "town" and trial == 0 and not practice and not loot.quest_given and not PortalRun.on():
 		preload("res://scripts/story_lines.gd").say_once(loot, "opening", Loot.MSG_QUEST)
 	if is_home(place) and hero.kit != null and hero.kit.has_method("turn_man"):
 		hero.kit.turn_man()
@@ -12867,12 +12874,14 @@ func death_info() -> Dictionary:
 	# (fallen on an endless level, that level: it said "Fell in dungeon 12" on Endless 44, "dungeon 0" in the final arena; the bug
 	# hunt's sixth round)
 	var fell: String = (("Fell on floor %d" % OneRun.number(self, fall_endless)) if OneRun.on() else "Fell in " + endless_name(fall_endless)) if fall_endless > 0 and not w else preload("res://scripts/phone_words.gd").f("Fell in dungeon %d", [fall_depth])
-	var rows: Array = ["%s, level %d" % [str(Words.data()["classes"][hero.cls]["name"]), loot.level], fell]
+	if PortalRun.active(self) and not w:
+		fell = "Fell on %s" % PortalRun.name_here(self)
+	var rows: Array = [("%s, hero level %d" if PortalRun.on() else "%s, level %d") % [str(Words.data()["classes"][hero.cls]["name"]), loot.level], fell]
 	var after := ""
 	if w:
 		after = wake_line(fall_lost, fall_depth)
 	else:
-		rows.append("%d dungeon%s cleared, %d monsters slain" % [loot.cleared, "" if loot.cleared == 1 else "s", loot.kills])
+		rows.append(("%d level%s cleared, %d monsters slain" if PortalRun.on() else "%d dungeon%s cleared, %d monsters slain") % [loot.cleared, "" if loot.cleared == 1 else "s", loot.kills])
 		var words := 0
 		for k in loot.lexicon:
 			words += int(loot.lexicon[k])

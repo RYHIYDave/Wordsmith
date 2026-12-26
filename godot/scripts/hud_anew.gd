@@ -150,7 +150,7 @@ func _corner(pulse: bool) -> float:
 	if main != null and int(main.guide.point) == 3:
 		_asked(fr, pulse, "left")
 	x += S.THUMB + 12.0
-	S.text(ci, Vector2(x, TOP + 16.0), "LV %d" % (loot.level if loot != null else 1), S.CYAN, S.LINE, "l", true)
+	S.text(ci, Vector2(x, TOP + 16.0), ("HERO LV %d" if main != null and main.PortalRun.on() else "LV %d") % (loot.level if loot != null else 1), S.CYAN, S.LINE, "l", true)
 	var gp: Array = H._data["pics"]["gold"]
 	ci.draw_texture_rect_region(H._tex, Rect2(x, TOP + 46.0, gp[2] * 1.5, gp[3] * 1.5), Rect2(gp[0], gp[1], gp[2], gp[3]))
 	S.text(ci, Vector2(x + gp[2] * 1.5 + 8.0, TOP + 46.0), "%d" % (loot.gold if loot != null else 0), S.GOLD, S.LINE, "l", true)
@@ -765,7 +765,7 @@ func _floor_card() -> void:
 	var mid := roundf(H.size.x / 2.0)
 	var name := str(fc["name"]).to_upper()
 	var n := S.fit(name, H.size.x - 480.0, [S.BIG, S.HEAD, 4, S.LINE])
-	var y := roundf(H.size.y * 0.2) + roundf((1.0 - (1.0 - pow(1.0 - clampf(t / 0.5, 0.0, 1.0), 2.0))) * 8.0)
+	var y := roundf(H.size.y * float(fc.get("at", 0.2))) + roundf((1.0 - (1.0 - pow(1.0 - clampf(t / 0.5, 0.0, 1.0), 2.0))) * 8.0)
 	S.text(ci, Vector2(mid, y), name, Color("#ece8ff", a), n, "c", true)
 	y += 7.0 * n + 14.0
 	for q in [[str(fc["level"]).to_upper(), S.DIM], [str(fc.get("hero", "")).to_upper(), S.DIM], [str(fc.get("warn", "")).to_upper(), S.BAD], [str(fc.get("aim", "")).to_upper(), S.BAD]]:

@@ -713,3 +713,298 @@ func _wheel() -> void:
 		"home: %s at %s, seen, free, nothing fell out (%d), next level %d, %s" % [M.place, h.world.snapped(Vector2(0.1, 0.1)), P2._spoils.size() if P2 != null else -1, PR.level(M), M.portal["card"]])
 	await M._wait(3.0)
 	_line(P2.state == "still", "and it does not turn while he stands there: %s" % P2.state)
+
+
+const TownTalk := preload("res://scripts/town_talk.gd")
+var _lines: Array = []       # (every line said: [who, the line, where])
+
+
+## All of what is said that is not in town_talk.json; and what of a list came again before all of it had been said.
+func _by_the_book(L: Array) -> Array:
+	var out: Array = []
+	var known := {}
+	for who in TownTalk.D():
+		for k in (TownTalk.D()[who] if TownTalk.D()[who] is Dictionary else {"": TownTalk.D()[who]}):
+			for e in (TownTalk.D()[who][k] if k != "" else TownTalk.D()[who]):
+				known[str(e["say"])] = who
+	for q in L:
+		var s := RegEx.create_from_string("^Level \\d+, done").sub(str(q[1]), "Level 7, done")
+		if str(known.get(s, "")) != str(q[0]):
+			out.append(q)
+	return out
+
+
+## He walks up to the wordsmith (round the ring's stones) and uses him; the talk tapped through, line by line. What was said.
+func _hear_him(shots := "") -> Array:
+	var at: Vector2 = M.town.smith_at()
+	var T = M.town
+	var spot: Vector2 = at + (h.world - at).normalized() * 1.2
+	if not await _walk(spot, 0.6, 5.0):
+		h.world = M._free_near(at + Vector2(1.2, 1.0))
+		h._place()
+	await M._wait(0.3)
+	var asked: String = str(T.prompt[1])
+	if asked != "hear":
+		return ["asked for: %s; he at %s, the wordsmith at %s, near %s; alive %s, pace %s, paused %s, open \"%s\", inventory %s, due %s" % [T.prompt, h.world, at, T.station_near(), h.alive, h.scene_pace, M.get_tree().paused, M._mini.open, M._inv.visible, T.talker.due()]]
+	if shots != "":
+		await _shot(shots + "_mark")
+	await M.get_tree().process_frame
+	Input.action_press("interact")
+	await M.get_tree().process_frame
+	Input.action_release("interact")
+	var out: Array = []
+	var k := 0
+	while M.talk_up() and k < 12:
+		var P = M.talk
+		out.append(str(P.lines[P.at]))
+		_lines.append([P.who, str(P.lines[P.at]), "talk"])
+		if shots != "":
+			await _shot("%s_%d" % [shots, k])
+		var t0 := Time.get_ticks_msec()
+		while P.t < 0.4 and Time.get_ticks_msec() - t0 < 5000:
+			await M.get_tree().process_frame
+		P.on()
+		await M.get_tree().process_frame
+		k += 1
+	return out
+
+
+## What has been said over the heads since it was last asked.
+func _overheard() -> Array:
+	var L: Array = M._speech.heard.filter(func(q): return str(q[0]) in ["wordsmith", "armourer", "mystic", "stranger"])
+	M._speech.heard.clear()
+	for q in L:
+		_lines.append([q[0], q[1], M.place])
+	return L.map(func(q): return q[1])
+
+
+## Through the wheel, as one goes: up to it, till the level is there. `slow`: he stops first where he is told of it.
+func _through() -> bool:
+	var P = M.town.portal
+	var front := Vector2(P.at.x - 0.2, P.at.y + 2.6)
+	h.world = M._free_near(Vector2(P.at.x + 1.7, P.at.y + 5.2))
+	h._place()
+	await M._wait(8.0)
+	await _walk(front, 0.3)
+	var t0 := Time.get_ticks_msec()
+	while M.is_home(M.place) and Time.get_ticks_msec() - t0 < 60000:
+		await M.get_tree().process_frame
+	await M._wait(1.0)
+	return not M.is_home(M.place)
+
+
+## Its boss struck down, the light walked into, thrown home.
+func _win(C) -> bool:
+	var down: bool = await C._beat_boss()
+	# (the pair of the Millrace; one who hides from the check's hand for a while)
+	for i in 3:
+		if C._boss() != null and not C._boss().dead:
+			down = await C._beat_boss()
+	var home: bool = await C._walk_home()
+	# (a word taken up in the same step opens its page: put by, and on)
+	if not home:
+		await C._go(8.0, func() -> bool: C._tidy(); return M.is_home(M.place) and not M._going)
+		home = M.is_home(M.place)
+	await C._go(6.0, func() -> bool: return M.town != null and M.town.way_out != null and M.town.way_out.settled() and h.visible)
+	if not (down and home):
+		var b = C._boss() if not M.is_home(M.place) else null
+		print("PORTALRUN    not won: down %s, home %s; %s; the light %s; hero %s alive %s pace %s; paused %s, inventory %s" % [down, home, "" if b == null else "%s life %.0f of %.0f, state %s, waits %s, at %s" % [b.kind, b.life, b.max_life, b.state, b.waits, b.world],
+			M.home_way.state if M.home_way != null else "", h.world, h.alive, h.scene_pace, M.get_tree().paused, M._inv.visible])
+	return down and home
+
+
+## `--what=plays --to=6`: A NEW HERO, as he plays: level 1 with its stone, the town and the first talk, the word, the wheel, level 2, the talk after it,
+## 3, 4, before the fifth, the Fleshmancer, the first meld, 6; then he falls for good, and the next hero's first words.
+func _plays() -> void:
+	seed(int(M._arg("seed")) if M._arg("seed") != "" else 7)
+	PR.dice = int(M._arg("seed")) if M._arg("seed") != "" else 7
+	var to := int(M._arg("to")) if M._arg("to") != "" else 6
+	var ask: Array = Array(M._arg("deck").split(",")) if M._arg("deck") != "" else []
+	M.set_class(M._arg("cls") if M._arg("cls") != "" else "warrior", true)
+	M.portal = {}
+	M._one_life_new()
+	M.loot.taught = true
+	h.walked = 1000.0
+	var C = load("res://scripts/check_one_run.gd").new()
+	C.M = M
+	C.h = h
+	var o: Array = M.open_at()
+	_line(o == ["floor1", "stairs"], "a new hero opens on level 1: %s" % [o])
+	M._build(o[0], o[1])
+	M._arrived()
+	await M._wait(1.5)
+	_line(M._hud.floor_card.get("level", "") == "Level 1" and PR.name_here(M) == "Level 1, the Warden's Tomb", "its name: %s, %s; %s" % [M._hud.floor_card.get("name"), M._hud.floor_card.get("level"), PR.name_here(M)])
+	# (the lesson's stone)
+	var b = M.loot._body
+	h.world = M._free_near(b["at"] + Vector2(0.4, 0.4))
+	h._place()
+	await M._wait(1.0)
+	M.loot._search_body()
+	_line(M.loot.quest == "heart", "the fallen wordsmith's stone: %s" % M.loot.quest)
+	# (`--deck=yard,furnace`: these come first)
+	if not ask.is_empty():
+		M.portal["deck"] = ask + (M.portal["deck"] as Array).filter(func(c): return not ask.has(c))
+	var won: bool = await _win(C)
+	_line(won and M.place == "town" and PR.level(M) == 2, "level 1 won, thrown home: %s, next level %d" % [M.place, PR.level(M)])
+	await M._wait(4.0)
+	var early := _overheard()
+	_line(early.is_empty() and M.town.talker.due() == "met", "nobody calls over before the first talk (%s); it waits: %s" % [early, M.town.talker.due()])
+	await _shot("p1_home")
+	var L: Array = await _hear_him("p2_talk")
+	_line(L.size() == 5 and L[0].begins_with("You're here about") and L[4].begins_with("Beat the boss"), "the first talk: %s" % [L])
+	await M._wait(1.2)
+	await _shot("p3_gives")
+	_line(M.loot.ring_lit, "the stone handed in after it, the ring lit")
+	await C._go(7.0, func() -> bool: return M._inv.visible)
+	await _shot("p4_word")
+	M.loot.offer = ""
+	if M._inv.visible:
+		M._inv.toggle()
+	await M._wait(4.0)
+	_line(true, "as he gives the word: %s" % [_overheard()])
+	for lv in range(2, to + 1):
+		if M.loot.meld == "stone":
+			# (the Meldstone, after the fifth)
+			var at: Vector2 = M.town.smith_at()
+			h.world = M._free_near(at + Vector2(1.2, 1.0))
+			h._place()
+			await M._wait(0.4)
+			var asked: String = M.town.prompt[1]
+			M.town._do("meld")
+			await M._wait(4.0)
+			await _shot("p8_meld")
+			await M._wait(5.0)
+			_line(asked == "meld" and M.loot.meld == "open", "the Meldstone given (%s), and said: %s" % [asked, _overheard()])
+		if lv == 5:
+			await _shot("p6_before")
+		var nx: Dictionary = PR.next(M)
+		var there: bool = await _through()
+		_line(there and PR.level(M) == lv, "level %d, %s: through the wheel to %s; on the way: %s" % [lv, nx["name"], M.place, _overheard()])
+		if not there:
+			return
+		won = await _win(C)
+		var pushed: String = "" if M.town == null or M.town.talker == null else str(M.town.talker.due())
+		_line(won and PR.level(M) == lv + 1, "level %d won, home in %s, the next %d; a talk waits: \"%s\"" % [lv, M.place, PR.level(M), pushed])
+		if lv == 2:
+			await M._wait(2.0)
+			_overheard()
+			L = await _hear_him("p5_trip")
+			_line(L.size() == 3 and L[1].begins_with("You only get one life"), "after the first trip: %s" % [L])
+		else:
+			var at: Vector2 = M.town.smith_at()
+			h.world = M._free_near(at + Vector2(3.0, 0.5))
+			h._place()
+			await M._wait(3.0)
+			await _shot("p7_home_%d" % lv)
+			await M._wait(7.0)
+			for who in ["armourer", "mystic", "stranger"]:
+				h.world = M._free_near(M._speech._where(M.town, who) + Vector2(0.6, 1.8))
+				h._place()
+				await M._wait(3.5)
+				if lv == 3:
+					await _shot("p7_%s" % who)
+				await M._wait(5.5)
+			_line(true, "in town: %s" % [_overheard()])
+	# HE FALLS FOR GOOD, and the next one's first words
+	M.deaths += 1
+	M.portal = {}
+	M.set_class("mage", true)
+	M._one_life_new()
+	h.walked = 1000.0
+	for k in ["ring_lit", "quest_given"]:
+		M.loot.set(k, false)
+	M.loot.quest = "heart"
+	M.loot.cleared = 1
+	M.way_depth = 2
+	PR.of(M)
+	PR.home(M, 1)
+	M._build("town", "start")
+	M._arrived()
+	h.world = M._free_near(M.town.smith_at() + Vector2(2.5, 1.0))
+	h._place()
+	await M._wait(1.0)
+	L = await _hear_him("p9_next")
+	_line(L.size() == 5 and TownTalk.list_of("wordsmith.next").any(func(e): return e["say"] == L[0]), "the next hero's first talk: %s" % [L])
+	var off := _by_the_book(_lines)
+	_line(off.is_empty(), "%d lines said, every one of them picked: %s" % [_lines.size(), off])
+	var twice: Array = []
+	for i in _lines.size():
+		for j in range(maxi(0, i - 3), i):
+			if _lines[i][1] == _lines[j][1]:
+				twice.append(_lines[i][1])
+	_line(twice.is_empty(), "none of them twice close by: %s" % [twice])
+
+
+## `--what=names --lv=7 --card=pinewood`: everywhere a floor is named, a picture and its words: on the level the pause panel and the fall; the start
+## screen and the cards by a save on the level, in town, of another hero, from before the portal; the third town's record stone.
+func _names() -> void:
+	var lv := int(M._arg("lv")) if M._arg("lv") != "" else 7
+	var card: String = M._arg("card") if M._arg("card") != "" else "pinewood"
+	_put({"cls": "warrior", "level": 12, "way": lv, "cleared": lv - 1, "depth": lv, "oneLife": true, "ring": true, "asked": true})
+	M.portal = {"level": lv, "card": card, "deck": ["ward", "gate", "yard"], "last": card, "talk": {"met": true, "trip": true, "wheel": true}}
+	M.loot.taught = true
+	h.walked = 1000.0
+	h.unhurt = true
+	M.go_warp("floor%d" % PR.floor_of(M))
+	await M._wait(1.0)
+	var want := "Level %d, %s" % [lv, preload("res://scripts/phone_words.gd").running(PR.name_of(card))]
+	_line(M._hud._place_name() == want and PR.name_here(M) == want, "where he is: %s" % M._hud._place_name())
+	M._mini.show_panel("pause")
+	await M._wait(0.3)
+	await _shot("n1_pause")
+	M._mini.set("open", "")
+	M.get_tree().paused = false
+	var run: Dictionary = _file(Save.run_of(M))
+	run["keep"] = {"place": "floor%d" % PR.floor_of(M)}
+	run["portal"] = _file(M.portal)
+	var town_run: Dictionary = run.duplicate(true)
+	town_run.erase("keep")
+	var old := {"cls": "mage", "level": 9, "way": 12, "cleared": 11}
+	var old_mid := {"cls": "ranger", "level": 9, "way": 12, "cleared": 11, "keep": {"place": "floor12"}}
+	var far := {"cls": "ranger", "level": 40, "way": 20, "cleared": 22, "endless": 3}
+	var R = M.OneRun
+	_line(R.line_of(M, run) == "Hero level 12, " + want and R.line_of(M, town_run) == "Hero level 12, Level %d" % lv, "his line: \"%s\"; in town \"%s\"" % [R.line_of(M, run), R.line_of(M, town_run)])
+	_line(R.line_of(M, old) == "Hero level 9, Level 12" and R.line_of(M, old_mid).begins_with("Hero level 9, Level 12, ") and R.line_of(M, far) == "Hero level 40, Level 23",
+		"saved before the portal: \"%s\"; halfway \"%s\"; past 20 \"%s\"" % [R.line_of(M, old), R.line_of(M, old_mid), R.line_of(M, far)])
+	_line(R.way_name(M) == "Level %d" % lv and M.endless_name(3) == "Level 23", "the way: %s; past 20: %s" % [R.way_name(M), M.endless_name(3)])
+	# (the fall: what its screen says)
+	M.fall_lost = {}
+	var D: Dictionary = M.death_info()
+	_line(str(D["rows"]).contains("Fell on " + want) and str(D["rows"]).contains("hero level 12"), "the fall: %s" % [D["rows"]])
+	M._mini.show_panel("death")
+	await M._wait(1.5)
+	await _shot("n2_fall")
+	M._mini.set("open", "")
+	M.get_tree().paused = false
+	# (the start screen, and the cards)
+	M._restored = run
+	M.Save.others = {"mage": old, "ranger": old_mid}
+	M.title_up("town")
+	await M._wait(1.5)
+	await _shot("n3_start")
+	var ts = M._title.get_child(0)
+	print("PORTALRUN    the start screen: %s; the cards: %s" % [ts.resume, ts.saves])
+	if ts.has_method("_new_hero"):
+		ts._new_hero()
+	else:
+		ts._pressed("new")
+	await M._wait(1.0)
+	await _shot("n4_cards")
+	M._title.queue_free()
+	M._title = null
+	M.get_tree().paused = false
+	# (the third town: its record stone, its wheel's name)
+	M.endless = 3
+	M.endless_floor = 7
+	M.best_endless = 4
+	M.portal = {"level": 23, "card": "ledge", "deck": [], "last": "ledge", "talk": {"met": true, "trip": true, "wheel": true}}
+	M._build("rim", "start")
+	M._arrived()
+	await M._wait(1.0)
+	_line(M.town.rim_node.record_line().begins_with("LEVEL 23"), "the record stone: %s; the names in town: %s" % [M.town.rim_node.record_line(), M.town.names_now().map(func(q): return q["text"])])
+	await _shot("n5_rim")
+	M._build("camp", "start")
+	M.endless = 0
+	await M._wait(0.5)
+	_line(true, "the names in the camp: %s" % [M.town.names_now().map(func(q): return q["text"])])
+	await _shot("n6_camp")

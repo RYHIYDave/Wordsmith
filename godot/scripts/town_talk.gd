@@ -1,0 +1,224 @@
+## WHAT THEY SAY IN TOWN, THE PORTAL RUN'S (portal_run.gd PORTAL_RUN, off). Every line is the owner's own pick, word for word: assets/story/town_talk.json
+## (wordsmith: list by list; the armourer, the mystic, the stranger). Nothing is said that is not in it.
+##   A TALK ONE TAPS THROUGH (talk_panel.gd), at the wordsmith, as one uses him: the first visit (`met`: one line each of MEETS YOU, or NEXT HERO after a
+##     fallen one, PORTAL, RANDOM, WHAT TO DO, THE BOSS; what he brings is handed in after it); and once he has been through the portal and is back
+##     (`trip`: FIRST TRIP, ONE LIFE).
+##   OVER THE HEADS (speech.gd talk), one at a time: as he comes home, the wordsmith's COMING HOME or BEAT A BIG BOSS; the first time he comes near the
+##     wheel; before a fifth level; as the wordsmith gives the first word and the first meld; and each of the four as he comes near, once a visit.
+##   NO LINE TWICE BEFORE ALL OF ITS LIST HAVE BEEN SAID, nor the same twice in a row (`pick`): what has been said is the player's, kept with the stash
+##     (main.gd talk_said, the save's meta `townTalk`), so that a new hero hears the others. What THIS hero has been told: main.portal["talk"].
+extends Node
+
+const FILE := "res://assets/story/town_talk.json"
+const PortalRun := preload("res://scripts/portal_run.gd")
+## how near (tiles) he is greeted as he comes home; hears of the portal and of a big boss at the wheel, at the wordsmith; has a passing word
+const HAIL := 7.5
+const AT_WHEEL := 6.0
+const AT_SMITH := 3.6
+const PASSING := 3.2
+## (seconds between two of them)
+const GAP := 0.9
+
+static var _d := {}
+
+var main
+var town
+var hero
+var _still := 0.0
+var _said_now := {}
+var _near := {}
+
+
+static func D() -> Dictionary:
+	if _d.is_empty():
+		_d = JSON.parse_string(FileAccess.get_file_as_string(FILE))
+	return _d
+
+
+static func list_of(key: String) -> Array:
+	var p := key.split(".")
+	return D()[p[0]][p[1]] if p.size() > 1 else D()[p[0]]
+
+
+## What this hero has been told; {} never: made as it is first asked for.
+static func told(main) -> Dictionary:
+	var p: Dictionary = PortalRun.of(main)
+	if not p.has("talk"):
+		p["talk"] = {}
+	return p["talk"]
+
+
+## The next line of a list. `won`: the level just won; `card`: its place; `big`: the level a big boss's line is said before; `near`: the line for the wheel.
+static func pick(main, key: String, about := {}) -> String:
+	var may: Array = []
+	for e in list_of(key):
+		if e.has("not_after") and str(about.get("card", "")) == str(e["not_after"]):
+			continue
+		if str(e.get("if", "")) == "stash" and not main.loot.stash.any(func(it): return it != null):
+			continue
+		if e.has("level") != (int(about.get("big", 0)) == int(e.get("level", 5)) and key == "wordsmith.before_big"):
+			continue
+		if bool(e.get("near", false)) != bool(about.get("near", false)):
+			continue
+		may.append(e)
+	if may.is_empty():
+		return ""
+	var said: Array = main.talk_said.get(key, [])
+	var open: Array = may.filter(func(e): return not said.has(e["say"]))
+	if open.is_empty():
+		var last = said.back()
+		said = said.filter(func(s): return s == last or not may.any(func(e): return e["say"] == s))
+		open = may.filter(func(e): return e["say"] != last or may.size() == 1)
+	var first: Array = open.filter(func(e): return bool(e.get("first", false)))
+	var one: Dictionary = first[0] if not first.is_empty() and not said.any(func(s): return may.any(func(e): return e["say"] == s)) else open.pick_random()
+	said = said.filter(func(s): return s != one["say"])
+	said.append(one["say"])
+	main.talk_said[key] = said
+	return str(one["say"]).replace("Level 7", "Level %d" % int(about.get("won", 7)))
+
+
+## ONE LIFE: the two that tell it, one after the other; the next hero after them the third; and round.
+static func one_life(main) -> Array:
+	var key := "wordsmith.life"
+	var all: Array = list_of(key)
+	var said: Array = main.talk_said.get(key, [])
+	if said.size() == 2:
+		main.talk_said[key] = said + [all[2]["say"]]
+		return [all[2]["say"]]
+	main.talk_said[key] = [all[0]["say"], all[1]["say"]]
+	return main.talk_said[key].duplicate()
+
+
+# --- the talk one taps through ---
+
+## Which of them waits for him at the wordsmith: "met", "trip", or "".
+func due() -> String:
+	if not main.PortalRun._his(main):
+		return ""
+	var T := told(main)
+	if not T.get("met", false):
+		return "met"
+	if not T.get("trip", false) and T.get("back", false):
+		return "trip"
+	return ""
+
+
+func hear() -> void:
+	var what := due()
+	var T := told(main)
+	var L: Array = []
+	match what:
+		"met":
+			L.append(pick(main, "wordsmith.next" if T.get("after", false) else "wordsmith.meets"))
+			for k in ["portal", "random", "todo", "boss"]:
+				L.append(pick(main, "wordsmith." + k))
+		"trip":
+			L.append(pick(main, "wordsmith.trip"))
+			L.append_array(one_life(main))
+	if L.is_empty():
+		return
+	T[what] = true
+	main.loot.quest_given = true
+	# (he has been greeted)
+	T.erase("won")
+	T["back"] = false
+	_said_now["wordsmith"] = true
+	main.save_now()
+	preload("res://scripts/talk_panel.gd").open(main, town, "wordsmith", L, _heard)
+
+
+func _heard() -> void:
+	_still = 0.0
+	# (what he brings, given: the stone)
+	if town != null and is_instance_valid(town) and main.loot.quest == "heart" and town.given_at < 0.0:
+		main.loot.quest_given = true
+		town._do("give")
+
+
+# --- over the heads ---
+
+func _say(who: String, line: String) -> bool:
+	if line == "" or main._speech == null or not main._speech.talk(who, line):
+		return false
+	_still = 0.0
+	_said_now[who] = true
+	return true
+
+
+## (loot.gd, town.gd) The one line as he gives the first word, the first meld.
+static func gives(main, what: String) -> void:
+	var line := pick(main, "wordsmith." + what)
+	if main._speech != null and line != "":
+		main._speech.talk("wordsmith", line)
+
+
+func _far(who: String) -> float:
+	var at = main._speech._where(town, who) if main._speech != null else null
+	return hero.world.distance_to(at) if at != null else INF
+
+
+func _process(dt: float) -> void:
+	if main == null or main._speech == null or town.way_out == null:
+		return
+	if not main._speech.talk_line.is_empty() or main.talk_up() or main._inv.visible or not town.way_out.settled() or main._going or not hero.alive \
+			or main._title != null or main._cards != null:
+		_still = 0.0
+		return
+	_still += dt
+	if _still < GAP or town.given_at >= 0.0 and town._t - town.given_at < 9.0:
+		return
+	var T := told(main)
+	var wait := due()
+	var smith := _far("wordsmith")
+	if wait == "":
+		# HE COMES HOME
+		if T.has("won") and smith < HAIL:
+			var w: Array = T["won"]
+			T.erase("won")
+			_say("wordsmith", pick(main, "wordsmith.beat_big" if PortalRun.is_big(int(w[0])) else "wordsmith.home", {"won": int(w[0]), "card": str(w[1])}))
+			return
+	if T.get("met", false):
+		var wheel: float = town.way_out.far() if town.way_out.wheel != null else INF
+		# THE WHEEL, the first time
+		if not T.get("wheel", false) and wheel < AT_WHEEL:
+			T["wheel"] = true
+			_say("wordsmith", pick(main, "wordsmith.portal", {"near": true}))
+			return
+		# A FIFTH LEVEL
+		var n := PortalRun.level(main)
+		if PortalRun.is_big(n) and int(T.get("big", 0)) != n and (wheel < AT_WHEEL or smith < AT_SMITH):
+			T["big"] = n
+			_say("wordsmith", pick(main, "wordsmith.before_big", {"big": n}))
+			return
+	# IN PASSING, once a visit each
+	for who in ["wordsmith", "armourer", "mystic", "stranger"]:
+		var near := _far(who) < PASSING
+		if not near or _said_now.has(who) or (who == "wordsmith" and wait != ""):
+			continue
+		if who == "wordsmith":
+			_say(who, pick(main, "wordsmith." + _idle()))
+		else:
+			_say(who, pick(main, who))
+		return
+
+
+## Which of his lists he has a passing word of: those with most still unsaid first.
+func _idle() -> String:
+	var best := ""
+	var most := -1.0
+	for k in ["portal", "random", "todo", "boss"]:
+		var all: Array = list_of("wordsmith." + k).filter(func(e): return not e.has("near"))
+		var said: Array = main.talk_said.get("wordsmith." + k, [])
+		var left: float = all.filter(func(e): return not said.has(e["say"])).size() + randf() * 0.5
+		if left > most:
+			most = left
+			best = k
+	return best
+
+
+## (main.gd go_home) Level `n`, place `card`, won, and he on his way home.
+static func won(main, n: int, card: String) -> void:
+	var T := told(main)
+	T["won"] = [n, card]
+	if T.get("met", false):
+		T["back"] = true

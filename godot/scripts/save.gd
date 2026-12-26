@@ -224,6 +224,9 @@ static func meta_of(main) -> Dictionary:
 	# (THE WORDS THE PAID HEROES UNLOCK, its switch on: the heroes whose word this save has had, class_words.gd)
 	if preload("res://scripts/class_words.gd").on():
 		meta["classWords"] = main.class_words_given.keys()
+	# (THE PORTAL RUN: what of the town's lines he has heard: town_talk.gd; written only once there is some)
+	if not main.talk_said.is_empty():
+		meta["townTalk"] = main.talk_said.duplicate(true)
 	return meta
 
 
@@ -397,6 +400,7 @@ static func restore_meta(main, m: Dictionary) -> void:
 	var loot = main.loot
 	if m.get("known") is Dictionary:
 		loot.known = m["known"]
+	main.talk_said = m["townTalk"].duplicate(true) if m.get("townTalk") is Dictionary else {}
 	if m.get("lexicon") is Dictionary:
 		loot.lexicon = {}
 		for w in m["lexicon"]:

@@ -2907,7 +2907,7 @@ func _card(it: Dictionary, at: Vector2, fixed := false, measure := false, vs = n
 		var left: int = loot.room(it)
 		rows.append([("Room for %d %s" % [left, "word" if left == 1 else "words"]) if left > 0 else "No room for words", DIM if left > 0 else FAINT, true])
 	if int(it.get("req", 1)) > 1:
-		rows.append(["Needs level %d" % int(it["req"]), DIM if int(it["req"]) <= loot.level else BAD, true])
+		rows.append([("Needs hero level %d" if main != null and main.PortalRun.on() else "Needs level %d") % int(it["req"]), DIM if int(it["req"]) <= loot.level else BAD, true])
 	# (A HAND NOT FREE: an off-hand his weapon leaves no hand for, one red line where the requirements go, in the stats' letters)
 	if _hand_problem(it) != "":
 		rows.append([HAND_LINE, BAD, false])
@@ -3898,7 +3898,9 @@ func _fm_closed() -> void:
 	_fm_key = ""
 	_fm = {}
 	if fm_close != "" and main != null:
-		main.giver_says("wordsmith", loot.first_meld_done_line(fm_close), loot.MSG_QUEST)
+		# (THE PORTAL RUN: his lines are the picked ones, one as he gives the meld: town_talk.gd)
+		if not main.PortalRun.on():
+			main.giver_says("wordsmith", loot.first_meld_done_line(fm_close), loot.MSG_QUEST)
 	fm_close = ""
 
 
