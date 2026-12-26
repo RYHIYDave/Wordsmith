@@ -412,7 +412,7 @@ func _draws_fire(m, A: Dictionary, t0: float, t1: float, hero, at: Callable) -> 
 	if A["S"] != 0 and int(A.get("told", 0)) < EIGHTHS and t1 >= T0 - 0.42 + int(A.get("told", 0)) * float(K["FIRES"]["long"]):
 		var i := int(A.get("told", 0))
 		A["told"] = i + 1
-		_wave(_swept(m, A, i, t1), _clock + T0 - t1, _clock, float(K["FIRES"]["long"]) + 0.1, 0.42)
+		_wave(_swept(m, A, i, t1), _clock + T0 - t1, _clock, float(K["FIRES"]["long"]) + 0.1, 0.42, 0.62, 0.72)
 	if at.call(T0):
 		_jets = []
 		_jet_from = _clock
@@ -565,7 +565,7 @@ func _fire_goes(m, dt: float, hero) -> void:
 				stop = p
 			if stop != Vector2.INF:
 				p = stop
-		P.append([p, lerpf(float(a[2]), float(b[2]), u) * pow(1.0 - clampf(x / 3.2, 0.0, 1.0), 1.5) + 0.24, lerpf(13.0, 38.0, smoothstep(0.0, 3.8, x)), x * 46.0, minf(far, 0.6) if stop != Vector2.INF else far, clampf((_clock - _jet_from) / 0.07, 0.35, 1.0)])
+		P.append([p, lerpf(float(a[2]), float(b[2]), u) * pow(1.0 - clampf(x / 3.2, 0.0, 1.0), 1.5) + 0.24, lerpf(14.0, 45.0, smoothstep(0.0, 3.6, x)), x * 46.0, minf(far, 0.6) if stop != Vector2.INF else far, clampf((_clock - _jet_from) / 0.07, 0.35, 1.0)])
 		if stop != Vector2.INF:
 			break
 	fire_.show(P, _clock)
