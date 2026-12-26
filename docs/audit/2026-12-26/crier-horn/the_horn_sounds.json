@@ -1,0 +1,466 @@
+[
+{
+"t": 0.1,
+"name": "cf_breath",
+"file": "cf_breath_1.mp3",
+"db": 0.0,
+"pitch": 1.0,
+"who": "the fight"
+},
+{
+"t": 0.43,
+"name": "step_stone",
+"file": "step_stone_2.mp3",
+"db": -12.0,
+"pitch": 1.017,
+"who": "the hero and the rest"
+},
+{
+"t": 0.7,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"db": -12.0,
+"pitch": 1.02,
+"who": "the hero and the rest"
+},
+{
+"t": 0.97,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"db": -12.0,
+"pitch": 0.968,
+"who": "the hero and the rest"
+},
+{
+"t": 1.23,
+"name": "step_stone",
+"file": "step_stone_2.mp3",
+"db": -12.0,
+"pitch": 1.029,
+"who": "the hero and the rest"
+},
+{
+"t": 1.6,
+"name": "swing",
+"file": "swing_2.mp3",
+"db": -8.0,
+"pitch": 0.982,
+"who": "the hero and the rest"
+},
+{
+"t": 1.6,
+"name": "cf_bell_tick",
+"file": "cf_bell_tick_2.mp3",
+"db": 0.0,
+"pitch": 1.0,
+"who": "the fight"
+},
+{
+"t": 1.6,
+"name": "cf_bell_struck",
+"file": "cf_bell_struck_1.mp3",
+"db": 0.0,
+"pitch": 1.0,
+"who": "the fight"
+},
+{
+"t": 1.6,
+"name": "pitch_pour",
+"file": "pitch_pour_1.mp3",
+"db": -5.0,
+"pitch": 0.72,
+"who": "the fight"
+},
+{
+"t": 2.0,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"db": -12.0,
+"pitch": 0.981,
+"who": "the hero and the rest"
+},
+{
+"t": 2.43,
+"name": "swing",
+"file": "swing_1.mp3",
+"db": -8.0,
+"pitch": 1.01,
+"who": "the hero and the rest"
+},
+{
+"t": 2.43,
+"name": "cf_bell_tick",
+"file": "cf_bell_tick_3.mp3",
+"db": 0.0,
+"pitch": 1.0,
+"who": "the fight"
+},
+{
+"t": 2.5,
+"name": "colossus_pour",
+"file": "colossus_pour_1.mp3",
+"db": -6.0,
+"pitch": 1.12,
+"who": "the fight"
+},
+{
+"t": 2.77,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"db": -12.0,
+"pitch": 0.983,
+"who": "the hero and the rest"
+},
+{
+"t": 3.13,
+"name": "cf_beat",
+"file": "cf_beat_1.mp3",
+"db": -1.0,
+"pitch": 0.72,
+"who": "the fight"
+},
+{
+"t": 3.23,
+"name": "swing",
+"file": "swing_2.mp3",
+"db": -8.0,
+"pitch": 1.032,
+"who": "the hero and the rest"
+},
+{
+"t": 3.23,
+"name": "cf_bell_tick",
+"file": "cf_bell_tick_1.mp3",
+"db": 0.0,
+"pitch": 1.0,
+"who": "the fight"
+},
+{
+"t": 3.43,
+"name": "cf_beat",
+"file": "cf_beat_2.mp3",
+"db": -1.0,
+"pitch": 0.72,
+"who": "the fight"
+},
+{
+"t": 3.43,
+"name": "colossus_water_slam",
+"file": "colossus_water_slam_1.mp3",
+"db": -9.0,
+"pitch": 1.5,
+"who": "the fight"
+},
+{
+"t": 3.5,
+"name": "step_stone",
+"file": "step_stone_2.mp3",
+"db": -12.0,
+"pitch": 0.987,
+"who": "the hero and the rest"
+},
+{
+"t": 3.93,
+"name": "crier_shout",
+"file": "crier_shout_2.mp3",
+"db": -5.0,
+"pitch": 1.62,
+"who": "the fight"
+},
+{
+"t": 4.73,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"db": -12.0,
+"pitch": 1.021,
+"who": "the hero and the rest"
+},
+{
+"t": 4.97,
+"name": "cf_swing",
+"file": "cf_swing_1.mp3",
+"db": 0.0,
+"pitch": 1.0,
+"who": "the fight"
+},
+{
+"t": 5.0,
+"name": "step_stone",
+"file": "step_stone_2.mp3",
+"db": -12.0,
+"pitch": 0.98,
+"who": "the hero and the rest"
+},
+{
+"t": 5.2,
+"name": "cf_club",
+"file": "cf_club_1.mp3",
+"db": 0.0,
+"pitch": 1.0,
+"who": "the fight"
+},
+{
+"t": 5.27,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"db": -12.0,
+"pitch": 1.022,
+"who": "the hero and the rest"
+},
+{
+"t": 5.53,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"db": -12.0,
+"pitch": 0.979,
+"who": "the hero and the rest"
+},
+{
+"t": 5.9,
+"name": "cf_toll_up",
+"file": "cf_toll_up_1.mp3",
+"db": 0.0,
+"pitch": 1.0,
+"who": "the fight"
+},
+{
+"t": 5.9,
+"name": "cf_tossed",
+"file": "cf_tossed_1.mp3",
+"db": 0.0,
+"pitch": 1.0,
+"who": "the fight"
+},
+{
+"t": 6.83,
+"name": "cf_breath",
+"file": "cf_breath_1.mp3",
+"db": 0.0,
+"pitch": 1.0,
+"who": "the fight"
+},
+{
+"t": 7.17,
+"name": "step_stone",
+"file": "step_stone_4.mp3",
+"db": -12.0,
+"pitch": 0.993,
+"who": "the hero and the rest"
+},
+{
+"t": 7.43,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"db": -12.0,
+"pitch": 0.992,
+"who": "the hero and the rest"
+},
+{
+"t": 7.7,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"db": -12.0,
+"pitch": 1.018,
+"who": "the hero and the rest"
+},
+{
+"t": 7.97,
+"name": "step_stone",
+"file": "step_stone_4.mp3",
+"db": -12.0,
+"pitch": 1.015,
+"who": "the hero and the rest"
+},
+{
+"t": 8.33,
+"name": "swing",
+"file": "swing_1.mp3",
+"db": -8.0,
+"pitch": 0.97,
+"who": "the hero and the rest"
+},
+{
+"t": 8.33,
+"name": "cf_bell_tick",
+"file": "cf_bell_tick_3.mp3",
+"db": 0.0,
+"pitch": 1.0,
+"who": "the fight"
+},
+{
+"t": 8.33,
+"name": "cf_bell_struck",
+"file": "cf_bell_struck_1.mp3",
+"db": 0.0,
+"pitch": 1.0,
+"who": "the fight"
+},
+{
+"t": 8.33,
+"name": "pitch_pour",
+"file": "pitch_pour_2.mp3",
+"db": -5.0,
+"pitch": 0.72,
+"who": "the fight"
+},
+{
+"t": 8.73,
+"name": "step_stone",
+"file": "step_stone_3.mp3",
+"db": -12.0,
+"pitch": 1.004,
+"who": "the hero and the rest"
+},
+{
+"t": 9.17,
+"name": "swing",
+"file": "swing_2.mp3",
+"db": -8.0,
+"pitch": 0.967,
+"who": "the hero and the rest"
+},
+{
+"t": 9.17,
+"name": "cf_bell_tick",
+"file": "cf_bell_tick_2.mp3",
+"db": 0.0,
+"pitch": 1.0,
+"who": "the fight"
+},
+{
+"t": 9.23,
+"name": "colossus_pour",
+"file": "colossus_pour_1.mp3",
+"db": -6.0,
+"pitch": 1.12,
+"who": "the fight"
+},
+{
+"t": 9.5,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"db": -12.0,
+"pitch": 0.964,
+"who": "the hero and the rest"
+},
+{
+"t": 9.87,
+"name": "cf_beat",
+"file": "cf_beat_1.mp3",
+"db": -1.0,
+"pitch": 0.72,
+"who": "the fight"
+},
+{
+"t": 9.97,
+"name": "swing",
+"file": "swing_2.mp3",
+"db": -8.0,
+"pitch": 0.962,
+"who": "the hero and the rest"
+},
+{
+"t": 9.97,
+"name": "cf_bell_tick",
+"file": "cf_bell_tick_1.mp3",
+"db": 0.0,
+"pitch": 1.0,
+"who": "the fight"
+},
+{
+"t": 10.17,
+"name": "cf_beat",
+"file": "cf_beat_2.mp3",
+"db": -1.0,
+"pitch": 0.72,
+"who": "the fight"
+},
+{
+"t": 10.17,
+"name": "colossus_water_slam",
+"file": "colossus_water_slam_1.mp3",
+"db": -9.0,
+"pitch": 1.5,
+"who": "the fight"
+},
+{
+"t": 10.23,
+"name": "step_stone",
+"file": "step_stone_2.mp3",
+"db": -12.0,
+"pitch": 0.982,
+"who": "the hero and the rest"
+},
+{
+"t": 10.67,
+"name": "crier_shout",
+"file": "crier_shout_1.mp3",
+"db": -5.0,
+"pitch": 1.62,
+"who": "the fight"
+},
+{
+"t": 11.53,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"db": -12.0,
+"pitch": 1.006,
+"who": "the hero and the rest"
+},
+{
+"t": 11.77,
+"name": "cf_swing",
+"file": "cf_swing_1.mp3",
+"db": 0.0,
+"pitch": 1.0,
+"who": "the fight"
+},
+{
+"t": 11.8,
+"name": "step_stone",
+"file": "step_stone_2.mp3",
+"db": -12.0,
+"pitch": 1.003,
+"who": "the hero and the rest"
+},
+{
+"t": 12.0,
+"name": "cf_club",
+"file": "cf_club_1.mp3",
+"db": 0.0,
+"pitch": 1.0,
+"who": "the fight"
+},
+{
+"t": 12.07,
+"name": "step_stone",
+"file": "step_stone_1.mp3",
+"db": -12.0,
+"pitch": 1.037,
+"who": "the hero and the rest"
+},
+{
+"t": 12.33,
+"name": "step_stone",
+"file": "step_stone_4.mp3",
+"db": -12.0,
+"pitch": 1.035,
+"who": "the hero and the rest"
+},
+{
+"t": 12.7,
+"name": "cf_toll_up",
+"file": "cf_toll_up_1.mp3",
+"db": 0.0,
+"pitch": 1.0,
+"who": "the fight"
+},
+{
+"t": 13.2,
+"name": "step_stone",
+"file": "step_stone_2.mp3",
+"db": -12.0,
+"pitch": 0.99,
+"who": "the hero and the rest"
+}
+]
