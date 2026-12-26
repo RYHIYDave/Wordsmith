@@ -95,7 +95,7 @@ _up = hard("112,96! 120,82 150,75 198,72")[:-1] + ["198,72!", "294,64!", "390,72
 _low = hard("112,360! 120,380 150,390 204,391")[:-1] + ["204,391!", "294,391!"] + hard("384,391 438,390 468,380 476,360!")
 SHAPES["warrior"] = {
     "at": {"rend": (112, 336), "twinaxes": (42, 306), "redmist": (112, 240), "bulwark": (34, 168), "headlong": (112, 124),
-        "sweepingcut": (294, 308), "gswhirlwind": (222, 296), "bigskewer": (366, 296), "drilledleap": (263, 236), "secondwind": (325, 170), "footwork": (294, 104),
+        "sweepingcut": (294, 308), "gswhirlwind": (197, 296), "bigskewer": (391, 296), "drilledleap": (263, 236), "secondwind": (325, 170), "footwork": (294, 104),
         "heavyhead": (476, 336), "tremors": (546, 306), "bulldozer": (476, 240), "thickskin": (550, 126), "wideswing": (476, 126),
         "honededge": (190, 214), "giantslayer": (396, 216), "rollthrust": (204, 362), "resolute": (384, 362),
         "executioner": (198, 32), "mastertop": (294, 30), "unbreakable": (390, 32),
@@ -157,17 +157,25 @@ def blade(a, b, half=27, tip=20):
     return out
 
 
-# A NARROW MASK, three daggers fanned out behind it: the two eyes are what he begins with
-_at = {"asthrough": (362, 295), "aslong": (438, 295), "asshadow": (400, 229), "asslip": (400, 361), "asagain": (400, 430),
-    "asvenom": (295, 229), "asnumb": (218, 200), "asspread": (141, 171), "asblack": (56, 139), "asthick": (286, 306), "asburst": (322, 376),
-    "asbehind": (370, 163), "asfirst": (340, 97), "asvanish": (310, 31),
-    "asthrow": (505, 229), "assleeves": (520, 163), "ashome": (536, 97), "asround": (552, 31), "asquick": (514, 306), "asten": (478, 376)}
+def edges(a, b, half=12):
+    """a dagger's blade: its two edges along the way from a to b"""
+    d = math.hypot(b[0] - a[0], b[1] - a[1]); ux, uy = (b[0] - a[0]) / d, (b[1] - a[1]) / d
+    return ["%.1f,%.1f! %.1f,%.1f!" % (a[0] - uy * half * q, a[1] + ux * half * q, b[0] - uy * half * q, b[1] + ux * half * q) for q in (1, -1)]
+
+
+# A MASK, three daggers fanned out behind it, their hilts outward; a stripe runs from each eye to the jaw
+_cx = 350
+_at = {"asshadow": (_cx, 232), "asthrough": (_cx - 102, 246), "aslong": (_cx + 102, 246), "asvenom": (_cx - 112, 314), "asthrow": (_cx + 112, 314), "asthick": (_cx - 78, 382), "asquick": (_cx + 78, 382),
+    "asburst": (_cx - 36, 300), "asten": (_cx + 36, 300), "asslip": (_cx, 366), "asagain": (_cx, 432),
+    "asnumb": (170, 292), "asspread": (104, 271), "asblack": (34, 249), "asbehind": (320, 166), "asfirst": (290, 100), "asvanish": (260, 34),
+    "assleeves": (519, 247), "ashome": (538, 164), "asround": (556, 80)}
+_eye = "%d,316! %d,268 %d,262! %d,336 %d,316!" % (_cx - 10, _cx - 34, _cx - 84, _cx - 44, _cx - 10)
 SHAPES["assassin"] = {
     "at": _at,
-    "strokes": ["asthrough asvenom! asnumb! asspread! asblack", "aslong asthrow! assleeves! ashome! asround", "asthrough 368,256 asshadow", "aslong 432,256 asshadow", "asshadow! asbehind! asfirst! asvanish",
-        "asshadow! asslip! asagain", "asvenom asthick asburst", "asthrow asquick asten"],
-    "thin": ["295,229 340,200 400,190 460,200 505,229", "322,376 352,420 400,452!", "478,376 448,420 400,452!",
-        guard((98, 155), 159.5), guard((325, 64), 114.5), guard((544, 64), 76.5)],
+    "strokes": ["asshadow %d,226 asthrough asvenom asthick" % (_cx - 56), "asshadow %d,226 aslong asthrow asquick" % (_cx + 56), "asvenom! asnumb! asspread! asblack", "asthrow! assleeves! ashome! asround", "asshadow! asbehind! asfirst! asvanish",
+        "asshadow! asslip! asagain", "asthick %d,352 asburst" % (_cx - 48), "asquick %d,352 asten" % (_cx + 48)],
+    "thin": ["%d,382 %d,430 %d,456!" % (_cx - 78, _cx - 46, _cx), "%d,382 %d,430 %d,456!" % (_cx + 78, _cx + 46, _cx), _eye, flip(_eye, 2 * _cx),
+        guard((69, 260), 162.5), guard((275, 67), 114.5), guard((547, 122), 78)],
     "taken": ["asthrough", "asvenom", "asnumb", "asshadow"],
 }
 
@@ -207,14 +215,16 @@ def leaves(line, size=17, every=26, side=(1, -1)):
 
 # TWO SWORDS CROSSED before his round shield, a laurel wreath round their hilts
 _wl = "294,360 262,402 200,424 142,404 84,362 48,290"
+_sh = (294, 146, 92)
 SHAPES["gladiator"] = {
     "at": {"glduel": (294, 360), "glside": (242, 294), "glwall": (190, 228), "glanswer": (138, 162), "glspikes": (86, 96), "gltower": (34, 30),
         "glborn": (346, 294), "glquick": (398, 228), "glcuts": (450, 162), "glapplause": (502, 96), "glboth": (554, 30),
-        "glheal": (212, 134), "glring": (256, 60), "glfeet": (376, 134), "glblood": (332, 60),
+        "glheal": (204, 130), "glring": (257, 62), "glfeet": (384, 130), "glblood": (331, 62),
         "glthird": (142, 404), "glthumb": (48, 290), "glshow": (446, 404), "glencore": (540, 290)},
-    "strokes": ["glduel! glside! glwall! glanswer! glspikes! gltower", "glduel! glborn! glquick! glcuts! glapplause! glboth", "glwall 196,180 glheal 224,90 glring", "glquick 392,180 glfeet 364,90 glblood",
+    "strokes": ["glduel! glside! glwall! glanswer! glspikes! gltower", "glduel! glborn! glquick! glcuts! glapplause! glboth",
+        "glwall! " + " ".join(hard(ring(*_sh, 208, 178, 4))) + " glheal! " + " ".join(hard(ring(*_sh, 157, 123, 4))) + " glring!", "glquick! " + " ".join(hard(ring(*_sh, -28, 2, 4))) + " glfeet! " + " ".join(hard(ring(*_sh, 23, 57, 4))) + " glblood!",
         "glduel! 262,402 200,424 glthird 84,362 glthumb", "glduel! 326,402 388,424 glshow 504,362 glencore"],
-    "thin": ["190,228 238,266 294,278 350,266 398,228", ring(294, 158, 34), guard((262, 319), 128, 30, -8), guard((326, 319), 52, 30, 8)] + leaves(_wl) + leaves(flip(_wl)),
+    "thin": [ring(*_sh, 110, 70, 6), ring(*_sh, 216, 324, 12), ring(294, 146, 62), ring(294, 146, 26), guard((262, 319), 128, 30, -8), guard((326, 319), 52, 30, 8)] + leaves(_wl) + leaves(flip(_wl)),
     "taken": ["glside", "glwall", "glborn", "glquick"],
 }
 
@@ -313,7 +323,7 @@ _top = "184,196 176,150 196,122 226,128 238,150! 244,120 262,108 278,114!"
 SHAPES["brawler"] = {
     "at": _at,
     "strokes": _ls + [_other(t) for t in _ls] + ["vfullset! vhangtime!", "vfirestarter " + _top + " vhangtime!", "vhangtime! " + " ".join(flip(_top).split()[::-1]) + " vstoke", "vfirestarter 176,292 188,356 232,392 vlightfeet 356,392 400,356 412,292 vstoke",
-        "vfirestarter vfirestance vstoke", "vlightfeet 252,366 vmomentum", "vlightfeet 338,368 rollshoulder"],
+        "vfirestarter vfirestance vstoke", "vlightfeet! 262,372! vmomentum", "vlightfeet! 330,372! rollshoulder"],
     "thin": ["240,156! 240,216!", "294,192! 294,206!", "348,156! 348,216!", "212,282! 296,290 376,284!"],
     "taken": ["vlightfeet", "vfirestarter", "vhangtime", "vfullset"],
 }
