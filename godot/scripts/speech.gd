@@ -425,7 +425,7 @@ func _draw() -> void:
 
 
 ## (THE PORTAL RUN, town_talk.gd) The same in the talk's own letters, half as large again; heard from wherever in town he stands: over the head of whoever
-## speaks, whole on the screen however near the camera is; never over the wheel, nor over him, the map, the moves, the buttons at the left and what is said
+## speaks, whole on the screen however near the camera is; never over the wheel, nor over whoever speaks or hears it, the map, the moves, the buttons at the left and what is said
 ## there: then beside whoever speaks, or as near as there is room. It stays where it began as long as nothing comes under it.
 const LARGE_W := 430.0
 func _said_large() -> void:
@@ -440,19 +440,36 @@ func _said_large() -> void:
 	var tl: Vector2 = cam.get_screen_center_position() - view / 2.0 / near if cam != null else Vector2.ZERO
 	# (the screen's own dots from here on)
 	draw_set_transform(tl, 0.0, Vector2.ONE / near)
+	# (its place is found for the camera as it will stand: while it draws back from the wheel, he just home, the line does not wander)
+	var was := near
+	var from_ := tl
+	if cam != null and near != 1.0:
+		var h = _hero()
+		tl = cam.get_screen_center_position() - (h.look_up.round() if h != null else Vector2.ZERO) - view / 2.0
+		near = 1.0
 	var p: Vector2 = (Iso.to_screen(g["at"].x, g["at"].y) - tl) * near
 	var box := _box_of(S, str(g["text"]), LARGE_W, view)
 	var size_ := Vector2(box["w"], box["h"])
 	var full: Array = _taken(view, tl, near)
+	var town = main.town
+	if town != null and is_instance_valid(town) and town.portal != null:
+		var wheel: Rect2 = town.way_out.on_screen()
+		full.append([wheel, 1000.0])
+		full.append([Rect2((wheel.position / was + from_ - tl) * near, wheel.size / was * near), 1000.0])
+	# (nor over whoever says it)
+	full.append([Rect2(p - Vector2(24, 86) * near, Vector2(48, 90) * near), 3.0])
 	var spots: Array = _spots(p, size_, view, near)
+	var from := p.clamp(Vector2.ZERO, view) - Vector2(0, 40.0 * near)
+	var costs: Array = []
+	var best := 0
+	for i in spots.size():
+		costs.append(_over(spots[i], full) + maxf(0.0, spots[i].get_center().distance_to(from) - 150.0) / 400.0)
+		if costs[i] < costs[best] - 0.001:
+			best = i
+	# (it stays where it is until that has become a good deal worse than another place)
 	var k := int(g.get("spot", -1))
-	if k < 0 or k >= spots.size() or _over(spots[k], full) > 0.0:
-		var least := INF
-		for i in spots.size():
-			var o := _over(spots[i], full)
-			if o < least:
-				least = o
-				k = i
+	if k < 0 or costs[k] > costs[best] + 0.4:
+		k = best
 		g["spot"] = k
 	var r: Rect2 = spots[k]
 	var x := roundf(r.position.x)
@@ -466,23 +483,20 @@ func _said_large() -> void:
 		S.text(self, Vector2(x + box["w"] / 2.0, y + 11.0 + i * 28.0), box["rows"][i], Color(GD5 if t < 0.1 else Color.WHITE, a), S.LINE, "c")
 
 
-## What a line may not lie over, the screen's dots: the wheel; him; and while they are to be seen, what stands in the corners and at the foot.
+## What a line keeps clear of, the screen's dots, and how much each counts (the wheel, never, is _said_large's): him; and while they are to be seen, what stands in the corners and at the foot.
 func _taken(view: Vector2, tl: Vector2, near: float) -> Array:
 	var out: Array = []
-	var town = main.town
-	if town != null and is_instance_valid(town) and town.portal != null:
-		out.append(town.way_out.on_screen())
 	var h = _hero()
 	if h != null:
-		out.append(Rect2((Iso.to_screen(h.world.x, h.world.y) - tl) * near - Vector2(34, 84) * near, Vector2(68, 96) * near))
+		out.append([Rect2((Iso.to_screen(h.world.x, h.world.y) - tl) * near - Vector2(34, 84) * near, Vector2(68, 96) * near), 3.0])
 	if main.town_bare():
 		return out
 	var s: Dictionary = main.safe_insets()
 	var in_l: float = float(s["l"]) * 2.0
 	var loot = main.loot
 	var low: float = main._hud.corner_end if main._hud != null else 172.0
-	out.append(Rect2(0, 0, in_l + 372.0, 112.0))
-	out.append(Rect2(0, 0, in_l + 250.0, low + 8.0))
+	out.append([Rect2(0, 0, in_l + 372.0, 112.0), 4.0])
+	out.append([Rect2(0, 0, in_l + 250.0, low + 8.0), 4.0])
 	if loot != null:
 		var S := preload("res://scripts/slate.gd")
 		var rows := 0
@@ -493,20 +507,25 @@ func _taken(view: Vector2, tl: Vector2, near: float) -> Array:
 				rows += maxi(1, ceili(w / 440.0))
 				wide = maxf(wide, minf(w, 440.0))
 		if rows > 0:
-			out.append(Rect2(0, low, in_l + wide + 40.0, rows * 27.0 + 16.0))
-	out.append(Rect2(view.x - float(s["r"]) * 2.0 - 262.0, 0, 262.0, 112.0))
-	out.append(Rect2(view.x * 0.17, view.y - 112.0, view.x * 0.66, 112.0))
+			out.append([Rect2(0, low, in_l + wide + 40.0, rows * 27.0 + 16.0), 4.0])
+	out.append([Rect2(view.x - float(s["r"]) * 2.0 - 262.0, 0, 262.0, 112.0), 4.0])
+	var hud = main._hud
+	var foot: float = hud.position.y + hud.foot_top - 6.0 if hud != null and hud.foot_top > 0.0 else view.y - 112.0
+	out.append([Rect2(view.x * 0.17, foot, view.x * 0.66, view.y - foot), 4.0])
+	if hud != null and hud._use_button.size.x > 0.0:
+		out.append([Rect2(hud.position + hud._use_button.position * 2.0, hud._use_button.size * 2.0).grow(6.0), 6.0])
 	return out
 
 
+## How much of them a line's slip covers (1: the whole of a thing that counts one, or the whole slip on it).
 func _over(r: Rect2, full: Array) -> float:
 	var o := 0.0
 	for q in full:
-		o += r.intersection(q).get_area()
+		o += r.intersection(q[0]).get_area() / maxf(1.0, minf(r.get_area(), q[0].get_area())) * float(q[1])
 	return o
 
 
-## Where it may stand, the best first: over the head, a little to either side, beside, under; whoever stands outside the picture: along its edge, on their side.
+## Where it may stand, the best first: over the head, a little to either side, beside, under; then anywhere, and the nearer the better (whoever stands outside the picture: along its edge, on their side).
 func _spots(p: Vector2, z: Vector2, view: Vector2, near: float) -> Array:
 	var out: Array = []
 	var may := Rect2(10, 8, view.x - 20.0 - z.x, view.y - 16.0 - z.y)
@@ -519,13 +538,13 @@ func _spots(p: Vector2, z: Vector2, view: Vector2, near: float) -> Array:
 		for y in [p.y - 120.0 * near, p.y - 70.0 * near - z.y / 2.0, p.y - z.y]:
 			at.append(Vector2(p.x + 62.0 * near, y))
 			at.append(Vector2(p.x - 62.0 * near - z.x, y))
-		at.append(Vector2(p.x - z.x / 2.0, p.y + 34.0 * near))
-	var q := p.clamp(Vector2.ZERO, view)
+		for k in [0.5, 0.2, 0.8]:
+			at.append(Vector2(p.x - z.x * k, p.y + 34.0 * near))
+	# (these stand still on the screen while the camera moves)
 	var more: Array = []
 	for i in 9:
 		for j in 7:
 			more.append(may.position + may.size * Vector2(i / 8.0, j / 6.0))
-	more.sort_custom(func(m, n): return (m + z / 2.0).distance_squared_to(q) < (n + z / 2.0).distance_squared_to(q))
 	for v in at:
 		out.append(Rect2(v.clamp(may.position, may.end), z))
 	for v in more:

@@ -177,6 +177,8 @@ const STAGE := 0.2
 var stage := 1.0
 ## (how far down what stands in the left corner reaches, the screen's dots)
 var corner_end := 172.0
+## (where the moves at the foot begin, the same dots; under 0: not told)
+var foot_top := -1.0
 var _card_ci: Control
 func _stage_step(dt: float) -> void:
 	if main == null or not main.PortalRun.on():

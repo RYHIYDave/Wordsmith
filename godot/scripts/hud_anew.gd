@@ -68,6 +68,7 @@ func draw() -> void:
 	H._moth_now()
 	H._slot_full = true
 	var row_top := _attacks(pulse)
+	H.foot_top = row_top
 	_dots()
 	_prompt(row_top, pulse)
 	# ---- the bosses' bars ----
