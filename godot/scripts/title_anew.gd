@@ -23,6 +23,9 @@ const LEAST := Vector2(500, 236)
 const NAME := [[0, 0], [8, 239], [15, 321], [59, 586], [35, 276]]
 const NAME_TALL := [[0, 0], [90, 256], [120, 307], [94, 552], [90, 264]]
 const TALL_MID := [0, 345, 370, 317, 318]
+## (the phone's rows: where the tablet's name begins, its rod and all; the least a view reaches down to)
+const TALL_TOP := [0, -60, -63, -56, -34]
+const FOOT := 284.0
 const ROOM := 5.0
 ## (of the rows a view has more than the phone: how many of them lie above. Where it has less they go above first, so many at most: the foot is the buttons')
 const ABOVE := 0.65
@@ -68,6 +71,8 @@ static func lay(which: int, view: Vector2) -> Dictionary:
 	x = clampf(x, lo, hi) if lo <= hi else (lo + hi) / 2.0
 	var more := h - PHONE.size.y
 	var y := -more * ABOVE if more > 0.0 else minf(-more, CUT_ABOVE)
+	if is_tall:
+		y = maxf(minf(y, float(TALL_TOP[which])), FOOT - h)
 	var at := Vector2(clampf(PHONE.position.x + x, 0.0, SIZE.x - w), clampf(PHONE.position.y + y, 0.0, SIZE.y - h))
 	return {"s": s, "tall": is_tall, "part": Rect2(at.round() if s == floorf(s) else (at * s).round() / s, Vector2(w, h))}
 

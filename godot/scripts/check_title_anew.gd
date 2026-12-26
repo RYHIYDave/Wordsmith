@@ -51,7 +51,11 @@ func _initialize() -> void:
 				bad.append("name cut by %d" % cut)
 			if x0 > float(HERO[i][0]) or x0 + p.size.x < float(HERO[i][1]):
 				bad.append("hero cut")
-			if y0 > 24.0 or p.size.x < 440.0 or p.size.y < 230.0:
+			if y0 > (float(A.TALL_TOP[i]) + 9.0 if L["tall"] else 24.0):
+				bad.append("the name's head cut")
+			if y0 + p.size.y < 255.0:
+				bad.append("the foot cut")
+			if p.size.x < 440.0 or p.size.y < 230.0:
 				bad.append("too little seen")
 			done += 1
 			if not bad.is_empty():
