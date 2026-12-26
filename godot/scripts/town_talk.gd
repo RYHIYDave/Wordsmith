@@ -1,24 +1,24 @@
-## WHAT THEY SAY IN TOWN, THE PORTAL RUN'S (portal_run.gd PORTAL_RUN, off). Every line is the owner's own pick, word for word: assets/story/town_talk.json
-## (wordsmith: list by list; the armourer, the mystic, the stranger). Nothing is said that is not in it.
-##   A TALK ONE TAPS THROUGH (talk_panel.gd), at the wordsmith, as one uses him; a hero's very first, before level 1, opens BY ITSELF (OPENS): the first visit (`met`: one line each of MEETS YOU, or NEXT HERO after a
-##     fallen one, PORTAL, RANDOM, WHAT TO DO, THE BOSS; what he brings is handed in after it); and once he has been through the portal and is back
-##     (`trip`: FIRST TRIP, ONE LIFE).
-##   OVER THE HEADS (speech.gd talk), one at a time: as he comes home, the wordsmith's COMING HOME or BEAT A BIG BOSS; the first time he comes near the
-##     wheel; before a fifth level; as the wordsmith gives the first word and the first meld; and each of the four as he comes near, once a visit.
-##   A PLACE WITHOUT A LINE YET ("say": "") is as if it were not there: nothing is shown.
+## WHAT THEY SAY IN TOWN, THE PORTAL RUN'S (portal_run.gd PORTAL_RUN). Every line is in assets/story/town_talk.json (the wordsmith's list by list; the
+## armourer's, the mystic's, the stranger's) and has the owner's yes. Nothing is said that is not in it.
+##   HOW A LINE IS WRITTEN. 26 Dec 2026, his words: “There’s no frame of reference for half the stuff he says.  Don’t use it or them, be specific”. Every line
+##     says by itself what it is about, by name: {boss}, {place}, {word} are filled in (`_filled`).
+##   A TALK ONE TAPS THROUGH (talk_panel.gd), at the wordsmith, as one uses him. A player's first hero, before level 1: it opens BY ITSELF (OPENS): MEETS YOU, PORTAL,
+##     WHAT TO DO, ONE LIFE, who the others in town are (SHOPS), what he gives for the first dungeon (REWARD). A hero after a fallen one: NEXT HERO and the rules in one line
+##     (REMIND). Once he has won the first level and is back (`trip`): FIRST TRIP, and the ring is lit, his first word given.
+##   OVER HIS HEAD (speech.gd talk), one at a time: as the hero comes home, COMING HOME or BEAT A BIG BOSS; as his way to the wheel begins; before a fifth level;
+##     as he gives the first word and the first meld.
+##   THE OTHERS SAY NOTHING TILL THEY ARE CHOSEN: then one line, small, on their own page (inventory.gd keeper_line). 26 Dec 2026, his words: “The text
+##     boxes popping up for the other people in town are way too big. … I’d like the shop keepers to wait to talk until you select them.”
 ##   NO LINE TWICE BEFORE ALL OF ITS LIST HAVE BEEN SAID, nor the same twice in a row (`pick`): what has been said is the player's, kept with the stash
 ##     (main.gd talk_said, the save's meta `townTalk`), so that a new hero hears the others. What THIS hero has been told: main.portal["talk"].
 extends Node
 
 const FILE := "res://assets/story/town_talk.json"
 const PortalRun := preload("res://scripts/portal_run.gd")
-## how near (tiles) he is greeted as he comes home; hears of the portal and of a big boss at the wheel, at the wordsmith; has a passing word
+## how near (tiles) he is greeted as he comes home; hears of the portal and of a big boss at the wheel, at the wordsmith
 const HAIL := 7.5
 const AT_WHEEL := 6.0
 const AT_SMITH := 3.6
-const PASSING := 3.2
-## (levels before one who has a single line says it again)
-const ONLY_ONE := 3
 ## (seconds between two of them)
 const GAP := 0.9
 ## (a hero's first talk opens so long after the town is there; the line for his way to the wheel stands so long)
@@ -32,7 +32,6 @@ var town
 var hero
 var _still := 0.0
 var _said_now := {}
-var _near := {}
 
 
 static func D() -> Dictionary:
@@ -55,15 +54,11 @@ static func told(main) -> Dictionary:
 	return p["talk"]
 
 
-## The next line of a list. `won`: the level just won; `card`: its place; `big`: the level a big boss's line is said before; `near`: the line for the wheel.
+## The next line of a list. `card`: the place he comes from; `boss`: who a line is about; `near`: the line for the wheel.
 static func pick(main, key: String, about := {}) -> String:
 	var may: Array = []
 	for e in list_of(key):
-		if e.has("not_after") and str(about.get("card", "")) == str(e["not_after"]):
-			continue
 		if str(e.get("if", "")) == "stash" and not main.loot.stash.any(func(it): return it != null):
-			continue
-		if e.has("level") != (int(about.get("big", 0)) == int(e.get("level", 5)) and key == "wordsmith.before_big"):
 			continue
 		if bool(e.get("near", false)) != bool(about.get("near", false)):
 			continue
@@ -76,24 +71,25 @@ static func pick(main, key: String, about := {}) -> String:
 		var last = said.back()
 		said = said.filter(func(s): return s == last or not may.any(func(e): return e["say"] == s))
 		open = may.filter(func(e): return e["say"] != last or may.size() == 1)
-	var first: Array = open.filter(func(e): return bool(e.get("first", false)))
-	var one: Dictionary = first[0] if not first.is_empty() and not said.any(func(s): return may.any(func(e): return e["say"] == s)) else open.pick_random()
+	var one: Dictionary = open.pick_random()
 	said = said.filter(func(s): return s != one["say"])
 	said.append(one["say"])
 	main.talk_said[key] = said
-	return str(one["say"]).replace("Level 7", "Level %d" % int(about.get("won", 7)))
+	return _filled(main, str(one["say"]), about)
 
 
-## ONE LIFE: the two that tell it, one after the other; the next hero after them the third; and round.
-static func one_life(main) -> Array:
-	var key := "wordsmith.life"
-	var all: Array = list_of(key)
-	var said: Array = main.talk_said.get(key, [])
-	if said.size() == 2:
-		main.talk_said[key] = said + [all[2]["say"]]
-		return [all[2]["say"]]
-	main.talk_said[key] = [all[0]["say"], all[1]["say"]]
-	return main.talk_said[key].duplicate()
+## {boss}: a big boss, by his name; {place}: the level's; {word}: this hero's first word.
+static func _filled(main, line: String, about: Dictionary) -> String:
+	if line.contains("{word}"):
+		line = line.replace("{word}", str(main.Words.word(main.loot.first_word())["name"]).to_upper())
+	for q in [["{boss}", str(about.get("boss", "")).capitalize()], ["{place}", PortalRun.name_of(str(about["card"])) if str(about.get("card", "")) != "" else ""]]:
+		if not line.contains(q[0]):
+			continue
+		var name_: String = q[1] if q[1] != "" else ("The boss" if q[0] == "{boss}" else "The dungeon")
+		# (its "The" small in the middle of a line)
+		var mid := name_.replace("The ", "the ") if name_.begins_with("The ") else name_
+		line = (name_ + line.substr(q[0].length()) if line.begins_with(q[0]) else line).replace(q[0], mid)
+	return line
 
 
 # --- the talk one taps through ---
@@ -130,12 +126,22 @@ func hear() -> void:
 	var L: Array = []
 	match what:
 		"met":
-			L.append(pick(main, "wordsmith.next" if T.get("after", false) else "wordsmith.meets"))
-			for k in ["portal", "random", "todo", "boss"]:
-				L.append(pick(main, "wordsmith." + k))
+			if T.get("after", false):
+				for k in ["next", "remind"]:
+					L.append(pick(main, "wordsmith." + k))
+			else:
+				for k in ["meets", "portal", "todo", "life"]:
+					L.append(pick(main, "wordsmith." + k))
+				# (who the others in town are: a player hears it once)
+				L.append_array(list_of("wordsmith.shops").map(func(e): return str(e["say"])))
+				L.append(pick(main, "wordsmith.reward"))
+			T["life"] = true
 		"trip":
 			L.append(pick(main, "wordsmith.trip"))
-			L.append_array(one_life(main))
+			# (a hero who set out before he was told so)
+			if not T.get("life", false):
+				L.append(pick(main, "wordsmith.life"))
+				T["life"] = true
 	if L.is_empty():
 		return
 	# (his first, opened by itself, counts once it is over: the app closed in the middle of it, it comes again)
@@ -155,8 +161,8 @@ func hear() -> void:
 
 func _heard() -> void:
 	_still = 0.0
-	# (what he brings, given: the stone)
-	if town != null and is_instance_valid(town) and main.loot.quest == "heart" and town.given_at < 0.0:
+	# (level 1 won: the ring lit, his first word. What an older hero still brings, the stone, the same)
+	if town != null and is_instance_valid(town) and (main.loot.quest == "heart" or main.loot.ring_due()) and town.given_at < 0.0:
 		main.loot.quest_given = true
 		town._do("give")
 	elif town != null and is_instance_valid(town) and town.way_out != null and town.way_out.newcomer():
@@ -220,7 +226,7 @@ func _process(dt: float) -> void:
 		if T.has("won") and smith < HAIL:
 			var w: Array = T["won"]
 			T.erase("won")
-			_say("wordsmith", pick(main, "wordsmith.beat_big" if PortalRun.is_big(int(w[0])) else "wordsmith.home", {"won": int(w[0]), "card": str(w[1])}))
+			_say("wordsmith", pick(main, "wordsmith.beat_big" if PortalRun.is_big(int(w[0])) else "wordsmith.home", {"card": str(w[1]), "boss": PortalRun.BIG_BOSS.get(str(w[1]), "")}))
 			return
 	if T.get("met", false):
 		var wheel: float = town.way_out.far() if town.way_out.wheel != null else INF
@@ -233,25 +239,8 @@ func _process(dt: float) -> void:
 		var n := PortalRun.level(main)
 		if PortalRun.is_big(n) and int(T.get("big", 0)) != n and (wheel < AT_WHEEL or smith < AT_SMITH):
 			T["big"] = n
-			_say("wordsmith", pick(main, "wordsmith.before_big", {"big": n}))
+			_say("wordsmith", pick(main, "wordsmith.before_big", {"boss": str(PortalRun.next(main)["boss"])}))
 			return
-	# IN PASSING, once a visit each
-	for who in ["wordsmith", "armourer", "mystic", "stranger"]:
-		var near := _far(who) < PASSING
-		if not near or _said_now.has(who) or (who == "wordsmith" and wait != ""):
-			continue
-		if who == "wordsmith":
-			_say(who, pick(main, "wordsmith." + _idle()))
-		else:
-			# (one who has but one line does not say it at every visit: the stranger)
-			if list_of(who).size() == 1:
-				var lv := PortalRun.level(main)
-				if T.has(who) and lv - int(T[who]) < ONLY_ONE and lv != int(T[who]):
-					_said_now[who] = true
-					continue
-				T[who] = lv
-			_say(who, pick(main, who))
-		return
 
 
 ## (town.gd) The armourer gives the plain weapon to be shown how a word is burned onto it (loot.gd burn_tut_offered), in his plain old words (town.gd): his
@@ -260,20 +249,6 @@ func first_burn() -> void:
 	_said_now["armourer"] = true
 	if str(main._speech.talk_line.get("who", "")) == "armourer":
 		main._speech.talk_line = {}
-
-
-## Which of his lists he has a passing word of: those with most still unsaid first.
-func _idle() -> String:
-	var best := ""
-	var most := -1.0
-	for k in ["portal", "random", "todo", "boss"]:
-		var all: Array = list_of("wordsmith." + k).filter(func(e): return not e.has("near"))
-		var said: Array = main.talk_said.get("wordsmith." + k, [])
-		var left: float = all.filter(func(e): return not said.has(e["say"])).size() + randf() * 0.5
-		if left > most:
-			most = left
-			best = k
-	return best
 
 
 ## (main.gd go_home) Level `n`, place `card`, won, and he on his way home.

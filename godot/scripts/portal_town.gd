@@ -1,11 +1,13 @@
 ## THE PORTAL IS THE ONE WAY OUT OF TOWN, AND THE WAY HOME (portal_run.gd PORTAL_RUN, off): made by town.gd as a town is laid, only then.
-##   THE WHEEL (portal.gd) wakes as he walks up to it (WAKES), chooses what portal_run.gd next() has dealt, says so across the screen as the blade
-##     falls, and has him once he stands before it (TAKES). Who walks off again is let go: its light closes after SHUTS.
+##   THE WHEEL (portal.gd) wakes only when it is TOUCHED (`ask`; or used, standing before it, with a key), never as he passes: 26 Dec 2026, his words:
+##     “Wait to do the portal animation until you tap on the portal.  The town is not that big and getting close enough to trigger that animation
+##     happens too often”. Touched from afar he walks to it first (touch.gd). It chooses what portal_run.gd next() has dealt, says so across the
+##     screen as the blade falls, and has him once he stands before it (TAKES). Who walks off again is let go: its light closes after SHUTS.
 ##   HOME he comes out of it (`home`, main.gd _into_light). Nothing comes with him.
 ##   EVERY OTHER WAY IS NONE: the stairs lie blocked, the gate stays barred, the camp's way on and its hill stair and the Rim's gate do nothing, and
 ##     none of them says a word (town.gd, city_stair.gd). The pads are gone.
 ##   A HERO'S FIRST MINUTE (level 1 not won): he stands between the ring and the wheel, which goes slowly round; the first talk opens by itself
-##     (town_talk.gd); then only the thumb's ghost, till he walks into the wheel.
+##     (town_talk.gd); then only a ghost of the touch on the wheel (hud.gd _first_hint), till he touches it.
 ##   NOTHING LIES OVER THE WHEEL WHILE IT WORKS (`bare`: hud.gd): from its first turn the screen's own things and the names over heads are away, and what
 ##     is being said is over. It waits till that has been up long enough to be read (READ).
 ##   A TOWN NOT PAINTED ANEW (`--townanew=0`) has no wheel: its waypoint stands in for it, always awake (waypoint.gd).
@@ -13,15 +15,12 @@ extends Node
 
 const PortalRun := preload("res://scripts/portal_run.gd")
 const Portal := preload("res://scripts/portal.gd")
-## (tiles from the wheel's middle: it wakes; it has him, once open; he has walked off; from there on it may wake again)
-const WAKES := 3.3
+## (tiles from the wheel's middle: it is used from so near; it has him, once open; he has walked off)
+const USES := 3.5
 const TAKES := 3.7
 const LEAVES := 4.7
-## (come to stand before it as he comes home or in: only a step nearer wakes it)
-const NEARER := 2.2
 const SHUTS := 3.0
-## (seconds a line is up at the least before the wheel turns; after he has landed, till the first word of what to do)
-const READ := 2.4
+## (seconds after he has landed, till the first word of what to do)
 const AFTER := 1.5
 ## (a hero's first minute: how fast the wheel goes round, stones a second; how long the screen stays empty for him)
 const IDLES := 1.6
@@ -36,7 +35,11 @@ var wheel = null
 ## (on his way: the light has him, or he is still flying out of it)
 var going := false
 var _coming := 0.0
-var _armed := false
+## (touched, or used: it turns as soon as he stands before it)
+var _asked := false
+## (tiles he has walked by his own thumb, not sent by a touch)
+var _steered := 0.0
+var _was_at := Vector2.INF
 var _alone := 0.0
 var _placed := false
 ## (seconds on his feet in this town)
@@ -83,13 +86,34 @@ func first_walk() -> bool:
 	return wheel != null and first() and _walks >= 0.0 and _walks < EMPTY and not _busy and not going and wheel.state == "still"
 
 
-## How to walk, till he has: the first lesson's own words (guide.gd _move_banner); "" once he knows.
+## What to do with it, till he has done it once; "" from then on.
 func hint() -> String:
-	if not first_walk() or hero.walked >= 3.0:
+	if not first_walk() or _asked:
+		return ""
+	if main._touch != null and main._touch.on:
+		return "TAP THE PORTAL"
+	# (with a key or a pad: how to walk, and before it its own prompt)
+	if hero.walked >= 3.0:
 		return ""
 	var s := str(main.guide._move_banner()["text"])
 	main.guide.gesture = {}
 	return s
+
+
+## Where he stands to use it.
+func spot() -> Vector2:
+	return Vector2(wheel.at.x + wheel.LANDS.x, wheel.at.y + wheel.LANDS.y)
+
+
+## It may be used from where he stands.
+func near() -> bool:
+	return wheel != null and wheel.state == "still" and settled() and _free() and hero.world.y > wheel.at.y + 0.2 and far() < USES
+
+
+## TOUCHED, or used.
+func ask() -> void:
+	if wheel != null and wheel.state == "still" and not going:
+		_asked = true
 
 
 ## Where the wheel is on the screen, the view's dots.
@@ -121,12 +145,6 @@ func bare() -> bool:
 ## What to do next may be said: he is on his feet, and has been for a moment if he was thrown home.
 func may_tell() -> bool:
 	return settled() and (not _thrown or stood >= AFTER)
-
-
-## What is being said has been up long enough to be read.
-func _read() -> bool:
-	var L: Dictionary = main._speech.talk_line if main._speech != null else {}
-	return L.is_empty() or float(L["t"]) >= minf(READ, float(L["long"]))
 
 
 func _place() -> void:
@@ -166,12 +184,14 @@ func _process(dt: float) -> void:
 		return
 	var d := far()
 	if d > LEAVES:
-		_armed = true
+		_asked = false
+	if _was_at != Vector2.INF and (main._touch == null or main._touch.errand.is_empty()):
+		_steered += minf(0.5, hero.world.distance_to(_was_at))
+	_was_at = hero.world
 	match wheel.state:
 		"still":
-			var before: bool = hero.world.y > wheel.at.y + 0.2
-			if before and _free() and _read() and (d < NEARER or (_armed and d < WAKES)):
-				_armed = false
+			if _asked and near():
+				_asked = false
 				_alone = 0.0
 				# (nothing said stands over it)
 				if main._speech != null and not main._speech.talk_line.is_empty():
@@ -202,8 +222,11 @@ func _locked(pick: Dictionary) -> void:
 
 func _gone(_pick: Dictionary) -> void:
 	going = true
-	# (he knows how to walk: guide.gd STEPS)
-	hero.walked = maxf(hero.walked, 3.0)
+	# (he knows how to walk, guide.gd STEPS; one who has only touched the wheel is shown how in level 1)
+	if first() and main._touch != null and main._touch.on and _steered < 2.0:
+		hero.walked = 0.0
+	else:
+		hero.walked = maxf(hero.walked, 3.0)
 	main.go_portal()
 
 

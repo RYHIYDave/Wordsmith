@@ -1,7 +1,7 @@
 # WHERE THINGS STAND (handoff)
 
-Written 26 December 2026 in the small hours by the main chat, in place of the old handoff of November, which described the retired web game
-(now `docs/archive/handoff_web_game_nov_2026.md`). Keep this page SHORT and TRUE: change the state, do not add a diary. The diary is `docs/NEXT_VERSION.md`.
+Written 26 December 2026, the day everything new went on. Keep this page SHORT and TRUE: change the state, do not add a diary. The diary is
+`docs/NEXT_VERSION.md`; the retired web game's handoff is `docs/archive/handoff_web_game_nov_2026.md`.
 
 ## 1. What the game is now
 
@@ -9,120 +9,116 @@ Written 26 December 2026 in the small hours by the main chat, in place of the ol
   only the ART AND DATA TOOLS now (painters, bakers, sculpting engines) and a reference. Nothing is released from it.
 - A phone action RPG seen from above at a slant: tap, hold, swipe, swipe and hold. Words are found, put on skills, melded with one another.
 - The owner directs and playtests; he does no coding. Every question to him is a pop-up with options to tap, the film or picture right above it.
-- His three rulebooks lead: `docs/gameplay/RULEBOOK.md`, `docs/art/RULEBOOK.md` (sound: retired, being written anew). `docs/art/ATTACK_STANDARD.md` is part of them.
+- His rulebooks lead: `docs/gameplay/RULEBOOK.md` and `docs/art/RULEBOOK.md`, each with a new section since 26 December (nineteen and twenty rules, right after the Pillars, his yes); `docs/art/ATTACK_STANDARD.md`
+  is part of them. The sound rulebook is retired.
 - What the helpers have learnt about his taste: `docs/audit/2026-12-23/HELPERS.md` on the branch `claude/happy-shannon-jfjx0w`, 18 short sections by topic (the long one beside it: HELPERS_LONG.md).
   READ IT BEFORE DRAWING ANYTHING. What he said yes to stands in `docs/mockups/*/README.md` (October, November) and in the reports named below.
 
 ## 2. What is live
 
-- `main` = the commit that carries this page: the update of 26 December, sent out in the morning at his word (“Send it now”). The one before it:
-  `99c8508ae` (25 December, 17:00 Eastern): iPhone 1.0 (84), Android 1.0.28, Windows 1.0.118. The Android .aab is uploaded to Google by hand.
-- Everything new is in it but OFF. **THE TEST PAGE:** in play PAUSE, five taps on the word Paused within three seconds, NEW THINGS: rows to switch on, START WITH
-  THESE, then close the game and open it again. It plays on heroes of its own (`user://test/`); the real ones are safe. It also shows frames a second and memory.
-- **MENDED AFTER THE UPDATE OF THE 26TH, ON `main` SINCE** (sent out at his word the same day; from the branch `build/fix-new-heroes-cards-and-stuck-talk-on-the-test-page`; his words of 26 Dec: “I can’t advance the dialogue to get into the
-  game”): the town's talk answers a finger (it swallowed every touch); the Cannoneer, the Cleric and the Gunslinger run on their cards; a hero's line stands whole over CONFIRM;
-  names coloured by attributes (strength and dexterity orange, dexterity and intelligence yellow, strength and intelligence purple), each kind in a column of its own (`heroes/mixes.gd`).
-  EVERY JOINING MUST HAVE IT IN. Its check, nothing but a finger from the start screen to walking in town: `tools/test_page_finger.py <dir> [hero] [--skip] [--seen]`. Run it before every update:
-  the older checks call the panel's own functions and could not see this.
-- One update a day, 17:00 Eastern, after his yes, or when he says so.
+- **EVERYTHING NEW IS ON FOR EVERYBODY since the second update of 26 December** (his words that morning: “No put it all in i want it today”, and “And don't bloat it with the old stuff from before”): the portal and the random
+  levels, one life, crowds, the new fights, twelve heroes, the free roll with swipe and hold, the new paint, floors, town, items, menus, title, talent trees. THE HIDDEN SWITCH IS GONE. The old pictures are out of the packs; they
+  still lie in the repository.
+- `main` = the big update of 26 December, on top of `5c946cb5c` (expected: iPhone 1.0 (87), Android 1.0.30, Windows 1.0.121; the numbers as read out of the build logs stand in this page on the branch `claude/happy-shannon-jfjx0w`). The last state with the old game in it: `5c946cb5c` (26 December, noon: a mend of the test page by another chat): iPhone 1.0 (86), Windows 1.0.120; for Android `b846db545`, 1.0.29. The Android .aab
+  is uploaded to Google by hand.
+- Behind five taps on the word Paused (PAUSE first) stands a page with FIGHT A BOSS, frames a second and memory. Every new row can still be turned off by `--name=0` on a machine, to find a fault by halves.
+- ALL TWELVE HEROES CAN BE PLAYED: `ALL_HEROES_OPEN` in `godot/scripts/shop.gd`. The shop's code stands behind it as it was, for the day the game goes on sale.
+- THE FINGER TEST BEFORE EVERY UPDATE: `tools/test_page_finger.py`, a new game from the start screen to walking in town with nothing but touches. On the morning of the 26th no phone got past the first talk in town
+  (“I can’t advance the dialogue to get into the game”): the panel swallowed every touch, and every check of ours had pressed with a mouse. Whatever has a new panel is tried with real touch events.
+- The heroes' names stand in the colour of their attributes, each kind in a column of its own (`heroes/mixes.gd`; his words: “Str/Dex orange, Dex/int yellow, Str/int purple”).
+- One update a day, in the evening, after his yes, or when he says so.
 
 ### How a release is made
-1. The joining branch (today `feat/join-26-dec`) brings the finished branches together, all switches off, and reports THE TREE TO RELEASE.
-2. One commit on top of `main` with that tree, WITHOUT docs and films, with main's `.github/ios_build.txt` one higher (`git commit-tree`).
+1. The joining branch (`feat/join-26-dec`) brings the finished branches together and reports THE TREE TO RELEASE.
+2. One commit on top of `main` with that tree, WITHOUT docs (but this page, the rulebooks and CLAUDE.md when they changed) and films, with main's `.github/ios_build.txt` one higher (`git commit-tree`).
 3. After his yes: fast-forward `main`, then `ios.yml` with `upload=true` and `android.yml` by dispatch; Windows builds itself on the push.
 4. Read the versions out of the job logs before telling him. A cancelled iPhone run (no Mac free) is run again.
 `ios_crashes.yml` is run by hand only. TestFlight gets builds of `main` only.
 
 ## 3. What is decided for the game
 
-- **THE PORTAL AND THE RANDOM LEVELS** (25 December). The gate in town is a portal; one goes through it into random levels, tongue in cheek; every fifth level is
-  a harder boss. LEVEL N is one trip of five to eight minutes. The sixteen ordinary floors are dealt like cards (no repeat before all are seen); every fifth level a big
-  boss: 5 Fleshmancer, 10 Drowned Eye, 15 Censor, 20 Moth, 25 the Warped Wordsmith, then round again. HOME IS ALWAYS THE FIRST TOWN: his decision of
-  26 December, “I think we’ll stay in the first town.”: the camp in the city and the Rim are kept for later. (The
-  update of the 26th still moves at levels 11 and 21; the next one does not.) ONE LEVEL, ONE BOSS, no minibosses, no quests; what a quest gave drops from that level's boss the first time. From level 6 on a boss whose level has no
-  stronghold leaves 3 runedust, so that there is as much to meld with as before. Floors 16 to 20 and the Rim borrow songs until his own are made (`music.gd` LENT).
+- **THE PORTAL AND THE RANDOM LEVELS.** The gate in town is a portal; one goes through it into random levels, tongue in cheek; every fifth level is a harder boss. LEVEL N is one trip of five to eight minutes. The ordinary floors
+  are dealt like cards (no repeat before all are seen); every fifth level a big boss: 5 Fleshmancer, 10 Drowned Eye, 15 Censor, 20 Moth, 25 the Warped Wordsmith, then round again. Later cards: 21 THE BROKEN TUSK (jungle),
+  23 THE LAST MOORING (shore). 22, the Mist Wolf's frozen lake, is NOT dealt yet: his hunt has two places, its own saving and its own way home, to be made fit; he stands in FIGHT A BOSS. HOME IS ALWAYS THE FIRST TOWN (“I think we’ll stay in the first town.”); the camp in the city and the Rim are kept for later. The way through the portal is one flight seen through the
+  hero's own eyes (“just have a fpv shot going through the wormhole”; his yes: “Put it in, but I might change it later to only do the wormhole thing into the level”: that is one word, `HOME_FLIES` in `portal_ahead.gd`). ONE LEVEL, ONE BOSS, no minibosses, no quests; what a quest gave drops from that level's boss the first time. From level 6 on a boss whose level has no
+  stronghold leaves 3 runedust. Floors 16 to 20 borrow songs until his own are made (`music.gd` LENT).
 - **ONE LIFE:** a hero who falls is gone, but once a level he stands up again with half his life. No other modes. 10% harder a level past 20.
-- **EVERY HERO BEGINS IN TOWN** with the wordsmith's talk. The town's lines are the owner's own picks (`godot/assets/story/town_talk.json`): full sentences, deadpan.
-- **SWIPE is a plain roll for everybody, SWIPE AND HOLD the hero's one big move.** Twelve heroes; Warrior, Ranger and Mage free, the others bought.
+- **EVERY HERO BEGINS IN TOWN** with the wordsmith's talk. The town's lines (`godot/assets/story/town_talk.json`) were written anew on 26 December at his word (“There’s no frame of reference for half the stuff he says.  Don’t use it or them, be specific”): full sentences, deadpan, each saying by name what it is about. The portal opens only when it is touched; the shopkeepers speak only once chosen, one small line on their own page; the first word is the wordsmith's reward for level 1 (no fallen wordsmith lies there). The wordsmith is read, not heard, and his face is never shown.
+- **SWIPE is a plain roll, SWIPE AND HOLD the hero's one big move.** The roll is short, has no wait and is never faster than running; a talent turns it into something bigger with a wait of its own (Rocket Jump, Shadow Step, Warp …);
+  while that is not back he just rolls. The cards: `docs/audit/2026-12-26/briefs/the_roll.md` on `claude/happy-shannon-jfjx0w`.
+- **TALENT TREES ARE SHAPED LIKE THEIR HERO, vaguely**: the talents and the lines between them make the shape (`godot/scripts/tree_shapes.gd`). START stands beside the talents one can begin with, what can be taken next is in full colour, the rest dim. Every branch's title at its far end, in its own colour. The Warrior has no shield; his three weapons are three buttons that say AXE, SWORD, HAMMER, the chosen one lit.
+- **LITTLE RED LIFE BARS** over every enemy from the first hit until he is dead. Every enemy can be reached by a hero with a sword.
+- **NO BLACK OUTLINES** round anything, nor round its parts. Counted with `docs/audit/2026-12-26/tools/outlines.py`.
 - **A new level has six kinds of monsters:** four new, two from the game; three small, two medium, one large; the small ones come as a crowd.
-- **A boss fight takes about a minute** (the four big ones and the last one up to two) and is tried twice, up close and with a ranged hero.
-- **No red fields on the ground in the new boss fights:** the sign is something that happens in the room. (Monsters keep theirs.)
-- **One brush for all heroes:** Cannoneer, Gladiator, Cleric, Assassin, Gunslinger and the new Necromancer are the measure.
-- **One logo:** the forged iron letters of the new title screen.
+- **A boss fight takes about a minute** (the four big ones and the last one up to two) and is tried twice, up close and with a ranged hero. No red fields on the ground in the new fights: the sign is something that happens in
+  the room. (Monsters keep theirs.)
+- **One brush for all heroes:** Cannoneer, Gladiator, Cleric, Assassin, Gunslinger and the new Necromancer are the measure. **One logo:** the forged iron letters of the title screen.
 
 ## 4. The bosses
 
-| Floor | Boss | State | Head of his work | Switch |
-|---|---|---|---|---|
-| 1 | Warden | his yes, his new entrance too | 205a5dd13, 4e8c34150 | `--newfights=warden` |
-| 2 | Headsman | his yes | 3b8dd81d7, yard 879c1638f | `headsman` |
-| 3 | Stoker (the measure of all) | his yes | e2b84b4be | `stoker` |
-| 4 | Bone monster (Amalgamation) | his yes | 9a0230fbb | `amalgam` |
-| 5 | FLESHMANCER, big | acts one and two his yes; the act of the heart is out, a new last act is being made: one great arm, spells out of his staff | art/flesh-one-arm 726799cc5 | `--fleshfight=1 --onearm=1 --fleshanew=1` |
-| 6 | Unfinished | his yes | 48b1472cd | `unfinished` |
-| 7 | Carrion Queen | his yes | 5384ac154 | `queen` |
-| 8 | CANTOR | made anew and plain, his fight stands, his place and end being mended | art/cantor-plain 726bcd650 | `--cantorfight` |
-| 9 | Hollow Stag | his yes | a7e6416f7 | `stag` |
-| 10 | DROWNED EYE, big | his yes, eleven sequences | 09a1cd99d | `--eyefight=1 --eyeanewintro=1` |
-| 11 | Crier | his yes | b8a2bdcca | `--crierfight` |
-| 12 | Rat King | his yes | 809d3c7d5 | `--ratkingfight` |
-| 13 | LOBSTER AND CRANE | made anew from nothing, stills passed, the fight being built | art/pair-simple f0c39dd24 | `--newfights=pair` |
-| 14 | Physician | his yes | cd35f094d | `--physicianfight` |
-| 15 | CENSOR, big | his four changes being built | art/censor-busts | `--newfights=censor --censorlight=1 --censorbusts=1` |
-| 16 | Princess | his yes | 75f00a0c6 | `princess` |
-| 17 | Prince | his yes | 9cf0a15ae | `--princefight` |
-| 18 | Queen of glass | his yes; she says nothing as she comes | 8e0976ebf | `--gqueenfight=1` |
-| 19 | King | his yes | 984110bda | `king` |
-| 20 | MOTH, big | his yes | e8b9d7705 | `moth` |
-| 25 | WARPED WORDSMITH | his yes | 2b9fa7840 (forge 3199d3db4) | `--wsbossanew=1 --lastanew=1 --wsintro=1` |
-| card 21 | Troll Chieftain, own jungle | his yes | 80635a194 | `--chiefjungle=1` |
-| card 22 | MIST WOLF, own frozen lake | done over, the fight built, its mist being painted once more | art/wolf-seen db76edbd9 | `--newfights=wolf --wolfice=1` |
-| card 23 | Chained One, own shore | fight his yes; on the shore the anchor becomes his weapon from the first blow to the last, one chain, he dies where he is killed: being made | feeb06c19; art/chained-shore | `--chainedshore=1 --lastmooring=1` |
+| Level | Boss | State | Head of his work |
+|---|---|---|---|
+| 1 | Warden | his yes, his entrance too | 205a5dd13, 4e8c34150 |
+| 2 | Headsman | his yes | 3b8dd81d7, yard 879c1638f |
+| 3 | Stoker (the measure of all) | his yes | e2b84b4be |
+| 4 | Bone monster (Amalgamation) | his yes | 9a0230fbb |
+| 5 | FLESHMANCER, big | his yes (“Yes very good.”); the death of his last hand made anew at his word: it simply dies where it is, it never comes at the hero | art/flesh-one-arm f2ef69e65 |
+| 6 | Unfinished | his yes | 48b1472cd |
+| 7 | Carrion Queen | his yes | 5384ac154 |
+| 8 | Cantor | his yes | art/cantor-plain 85910ee29 |
+| 9 | Hollow Stag | his yes | a7e6416f7 |
+| 10 | DROWNED EYE, big | his yes, eleven sequences | 09a1cd99d |
+| 11 | Crier | his yes | b8a2bdcca |
+| 12 | Rat King | his yes | 809d3c7d5 |
+| 13 | LOBSTER AND CRANE | the older fight is live; a new one from nothing is half built (he said yes to its text and has not seen it) | art/pair-simple, WHERE_I_STAND.md |
+| 14 | Physician | his yes | cd35f094d |
+| 15 | CENSOR, big | the older fight is live; his four changes are half built, with colossal heads that roll | art/censor-busts, WHERE_I_STAND.md |
+| 16 | Princess | his yes | 75f00a0c6 |
+| 17 | Prince | his yes | 9cf0a15ae |
+| 18 | Queen of glass | his yes; she says nothing as she comes | 8e0976ebf |
+| 19 | King | his yes | 984110bda |
+| 20 | MOTH, big | his yes | e8b9d7705 |
+| 25 | WARPED WORDSMITH | his yes | 2b9fa7840 (forge 3199d3db4) |
+| card 21 | Troll Chieftain, own jungle | his yes, the level with its three changes too | 80635a194, feat/jungle-three 7cc346b7f |
+| FIGHT A BOSS (later card 22) | MIST WOLF, own frozen lake | his yes, the blocks and the fog made anew too | art/wolf-seen 6c1479e1c |
+| card 23 | Chained One, own shore | his yes, the slam and the crossbar made anew too | art/chained-shore d4ac9e0cf |
 
 The Turnkey rests (art/turnkey-page 5e552d047). The finished bosses from range: 9f6a75d21 and 3c93ddc82.
 
 ## 5. Heroes, places, the rest
 
-- NEW HEROES: Cannoneer 5c0771eee, Assassin 24206f4fc, Gladiator 242c8edac, Cleric 24c854832: his yes. GUNSLINGER 0ece93fd2: his yes, all
-  his moves. NECROMANCER: his pick is the dragon skull (1e26d590c). HER DEAD he turned down (“How to the skeletons for a hero look so much worse than the skeletons
-  you’ve already painted for the game?”): they are painted anew on the bones of the game's own skeletons (art/necro-dead-court), and HER SEAT IS SHUT till they are in
-  (`heroes/six.gd` SHUT).
-- THE RANGER AND THE MAGE did not match the other ten when all twelve were lined up; one picture of each painted calmer 51ebf6dc6: his yes to all twelve side by side; their moves are being painted.
-  THE RANGER'S SIX ANIMALS painted new 819a4375f: his yes. THE DEMON'S teeth and claws had been eaten by a step against shimmer: whole again 277b15f91, 784a0c8d9: his yes.
-- OLD SIX in new paint: Warrior d76c4dfd1 and Ranger db3e9f7ff his yes; Mage 537bb492b, Brawler 0c835f057, Demon d1396494e, Tinkerer 58fc404f0 (her salvo of dragons: his yes).
-- ALL TWENTY FLOORS, the three towns, item pictures, menus, 56 kinds of monsters, all 378 melds: painted anew, his yes, in the last great joining.
-- THE PORTAL'S LOOK 44a471bad: final. THE TITLE SCREEN d38e6f199: his yes. THE PORTAL RUN: `feat/portal-run` 4da342265 with a35d163eb, 2d8b1e355, 61bf66c21, e57335372: HIS YES; on the test page (`--portalrun=1`).
-- NEW LEVELS, dealt later as cards 21 to 23: the Broken Tusk (jungle, art/jungle-way 6c28b76cc: the way has his yes; its four beasts are painted once more), the Last Mooring (shore), the ice (planned). Desert, jungle and snow pieces of 22 and 23 December stand on
-  branches of their own (section 10).
-- WIND, FOG AND DARK painted with real shapes (Carrion Queen's eclipse, the end boss's gale, steam, avalanche): art/wind-and-fog 7331a9f7b: his yes to all four; the fumes stay as they were.
-- THE WORDSMITH'S FACE IS NEVER SHOWN (his word of 26 December, to a painted portrait: “No it doesn’t show his face.”): art/talk-faces is over; the talk box keeps the small hooded figure.
+- THE TWELVE stand side by side with his yes. THE SIX NEW: Cannoneer 5c0771eee, Assassin 24206f4fc, Gladiator 242c8edac, Cleric 24c854832, Gunslinger 0ece93fd2, NECROMANCER (dragon skull, 1e26d590c). HER DEAD ARE THE OLD KNIGHT WITH
+  THE SWORD (0a0c6f6a4), all of them (“Just the sword for now.  We can revisit it later if I don’t like it”); the giant comes by a talent; claws, spear and guard rest in art/necro-dead-court.
+- THE OLD SIX in new paint: Warrior d76c4dfd1, Ranger, Mage (calmer paint, art/gunslinger-paint, all their moves: 41c604d4b), Brawler 0c835f057, Demon 784a0c8d9, Tinkerer 58fc404f0. The Ranger's six animals 819a4375f.
+- ALL TWENTY FLOORS, item pictures, menus, 56 kinds of monsters, 378 melds: painted anew. The giant centipede thought up anew (his yes to the picture 40cb9520f): in all its moves 4728dad71, green and orange in the jungle, BLUE AND YELLOW on the mountain, both his picks.
+- WIND, FOG AND DARK are painted with real shapes (7331a9f7b); the poison fumes stay as they were.
+- THE PORTAL'S LOOK 44a471bad and THE TITLE SCREEN d38e6f199 are final.
 
-## 6. What the owner is waiting for
+## 6. What comes next
 
-Being made: the Necromancer's dead (one of them stands); the Fleshmancer's new last act; the Chained One with his anchor; the Cantor's place and end; the lobster and the crane;
-the wolf's mist; the Censor with his sculptures; the jungle's four beasts; the Ranger's and the Mage's moves in the calmer paint; the way on from level to level without waiting.
-Still to be asked: the talents' new words; sixteen plus sixteen new rules for the two rulebooks (nothing goes into a rulebook without his yes); a fair on the ice for the wolf's level;
-whether the wordsmith speaks with a voice; new words from level 4 on. After he has played the update of the 26th: whether everything new shall be switched on for everybody and
-the old art leave the game.
+- What he finds as he plays: that comes before everything else.
+- A scene never counts on where the hero stands (“A hero has a 99% to not be standing where you think they're going to be standing.”).
+- Half built: the pair's new fight, the Censor's new fight (both paused on 26 December, each with a page WHERE_I_STAND.md).
+- To be asked: a new place for three things of the third town (the door that burns words into a level past 20, the wall of the big bosses, the stone of records); a fair on the ice as the wolf's level.
+- Small things known: levels 16 to 20 have no music of their own; the Hollow Wood's small wolves read as sheep in a crowd; floor 14's gas trap and light bulb; floor 5's cult banners; monsters' own words and melds in old paint.
 
 ## 7. Size
 
-Google takes 1,500 MB in one pack of the bundle. The bundle of 25 December has 1,492 MB; the joining of the 26th weighs about 1,447, with the Fleshmancer about 1,491 (docs/audit/2026-12-26/join-26-dec/WEIGHT.md
-there), since the pictures of unfinished fights are left out: when they are finished they bring 66 MB back. The old bosses weigh 412 MB and can go once the new ones are on for everybody.
-A second install-time pack is the way out if ever needed (4,000 MB for all install-time packs together); not tried.
+Google takes 1,500 MB in one pack of the bundle. Before the old pictures left: 1,440 MB; now, with the old pictures out, 993 MB for Android and 1,086 MB for Windows (measured on the packed app of 26 December, 13:00). A second install-time pack is the way out if ever needed (4,000 MB for all of them together); not tried.
+After every join: `python3 tools/waiting_files.py --check`, `python3 tools/raw_lists.py`, `tools/roll_order.py`.
 
 ## 8. Never
 
 - NEVER MERGE: `audit/*` branches, `scratch/level-load-timing`, `check/smoke-run`, `review/*`, `calib/*`, `fix/meld-worth`, and any helper's branch as a whole into `main`: they hold
   films and working notes in their history. Code comes by diff without docs, or by the joining's tree. `feat/rift-fair` only as the patch `6738e020..915383b86`.
 - No films, no stray `.uid` files, no `package-lock.json`, no keys in `main`. The repository is public: nothing private goes into it.
-- No test is skipped or loosened to get green. No picture of the owner's December or November picks is changed because a rule says so: his yes stands above every rule.
-- Nothing that changes how the game looks is on for players before he has seen it and said yes.
+- No test is skipped or loosened to get green. No picture he has picked is changed because a rule says so: his yes stands above every rule.
+- Nothing that changes how the game looks comes in before he has seen it and said yes.
 
 ## 9. Not checked by anybody yet
 
-A real phone's frame rate with the new floors, crowds and lights; the new sounds by ear (they are measured, nobody has listened); floors 16 to 20 and the Rim have no music
-(the briefs are in the owner's own page); the feel of the new fights on glass.
+A real phone's frame rate with the new floors, crowds and lights (the crowd's size follows the phone's own pace, `crowd_pace.gd`; the boss fights' copies of the whole screen do not); the new sounds by ear (they are measured,
+nobody has listened); the feel of the new fights on glass; how easy the bosses are for a hero who keeps away.
 
 ## 10. Pieces that stand ready on branches of their own, for later lands
 
@@ -130,4 +126,4 @@ A real phone's frame rate with the new floors, crowds and lights; the new sounds
   (his OLD head, in that branch's early history, must never be shown or used), the pyramid 9303c6297 and its monsters 438d5f423. The Pharaoh was turned down.
 - JUNGLE: the herd of walking beasts 787304edf and its folk 3d102b1c0, the logging camp 1c476d93b, its foreman 4dd40ae3d and 18d86077f.
 - SNOW: the battle that froze b72fa9fd0, its army dcb22eecb, the drummer e0fbceed4.
-- The rift 915383b86 (as a patch only), the daily level 64c94bbcf, the demon e5643d0a0, the side bosses' arrivals 9e83960f1. Most of these are in the joining already, off.
+- The rift 915383b86 (as a patch only), the daily level 64c94bbcf, the demon e5643d0a0, the side bosses' arrivals 9e83960f1.

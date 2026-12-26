@@ -137,7 +137,7 @@ const DOES := {
 	"companyscrip": ["Planting your Golem and Blast Jump have no cooldown. Each use costs gold."],
 }
 
-const BLURB := "Turrets, a Golem. Stand back."
+const BLURB := "Builds turrets. Lets them do the talking."
 
 const SKILL := {
 	"contraption": {"name": "Turret", "verb": "THROW A TURRET",

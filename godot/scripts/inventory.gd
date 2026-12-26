@@ -3216,7 +3216,12 @@ func _short(s: String, n: int) -> String:
 	return s if s.length() <= n else s.substr(0, n - 1) + "."
 
 
+## What the one whose page it is says as he is chosen (town_talk.gd): one line, small, under his name (services_anew.gd head).
+var keeper_line := ""
+
+
 func open_shop(id: String) -> void:
+	keeper_line = ""
 	shop = id
 	if not visible:
 		toggle()
@@ -4495,6 +4500,7 @@ const RARITY_WORD := ["plain", "magic", "rare", "unique"]
 
 ## Opened at a stranger's, a stash's or a Lexicon's place in town (town.gd).
 func open_service(kind: String) -> void:
+	keeper_line = ""
 	shop = ""
 	altar = -1
 	wsmith = ""
@@ -4876,7 +4882,7 @@ func _rec_order() -> Array:
 	var order: Array = REC_CLASSES.duplicate()
 	# (THE DEMON, heroes/demon.gd, in the Warlock's place as on the hero cards; under him, where a Warlock has cut a notch)
 	if preload("res://scripts/heroes/demon.gd").on():
-		if by.has("warlock"):
+		if by.has("warlock") and not preload("res://scripts/heroes/demon.gd").warlock_waits():
 			order.append("demon")
 		else:
 			order[order.find("warlock")] = "demon"
