@@ -352,6 +352,37 @@ func middle(g: int) -> Vector2:
 	return n / maxf(1.0, all.size())
 
 
+## HEAPS OF BROKEN MARBLE that lie together, for his brush to sweep up: [where, the pieces of heads in it], three or more of them within a tile and a half.
+func heaps() -> Array:
+	var P0: Array = lying.filter(func(p): return not p["on"] and str(p["key"]).begins_with("lie") and p.has("turns"))
+	var out: Array = []
+	var had := {}
+	for i in P0.size():
+		if had.has(i):
+			continue
+		var near: Array = [i]
+		for j in P0.size():
+			if j != i and not had.has(j) and (P0[i]["at"] as Vector2).distance_to(P0[j]["at"]) < 1.4:
+				near.append(j)
+		if near.size() < 3:
+			continue
+		near = near.slice(0, 5)
+		var c := Vector2.ZERO
+		for j in near:
+			had[j] = true
+			c += P0[j]["at"]
+		out.append([c / near.size(), near.map(func(j): return P0[j])])
+	return out
+
+
+## A piece that lies is taken up and flies (his sweep): as a head does, but it is only a piece, and lies again where it comes to rest.
+func take_up(p: Dictionary) -> Dictionary:
+	lying.erase(p)
+	p["node"].queue_free()
+	var n: PackedStringArray = str(p["turns"]).trim_prefix("bit").split("_", false)
+	return {"who": int(n[0]), "q": int(n[1]), "at": p["at"], "z": 0.3}
+
+
 ## THE LIGHT IS TOLD who is whole: [where the one who speaks for them stands, their faces, half their breadth, how high its eyes are].
 func tell_light() -> void:
 	var out: Array = []
@@ -480,7 +511,7 @@ func throw(h: Dictionary) -> Dictionary:
 func _show_head(h: Dictionary) -> void:
 	var way: int = posmod(roundi(rad_to_deg((h["v"] as Vector2).angle()) / 45.0), 8) if (h["v"] as Vector2).length() > 0.05 else int(h.get("way", 0))
 	h["way"] = way
-	var p: Array = pics["fly%d_%d_%d" % [int(h["who"]), way, posmod(int(floorf(float(h["turn"]) * 12.0)), 12)]]
+	var p: Array = pics["fly%d_%d_%d" % [int(h["who"]), way, posmod(int(floorf(float(h["turn"]) * 12.0)), 12)]] if not h.has("q") else pics["bit%d_%d_%d" % [int(h["who"]), int(h["q"]), 1 + posmod(int(floorf(float(h["turn"]) * 9.0)), 5)]]
 	var s: Sprite2D = h["node"]
 	s.region_rect = Rect2(p[0], p[1], p[2], p[3])
 	s.position = Iso.to_screen(h["at"].x, h["at"].y)
@@ -567,6 +598,9 @@ func _crack(h: Dictionary, on := Vector2.ZERO) -> void:
 	_splinters(at, float(h["z"]), on, 7)
 	_dust(at, on, 3)
 	var a := randf() * TAU
+	if h.has("q"):
+		_bit(int(h["who"]), int(h["q"]), at, maxf(0.15, float(h["z"]) - 0.1), on * randf_range(1.5, 2.6) + Vector2.from_angle(a) * 0.7, randf_range(0.8, 1.8))
+		return
 	for q in 3:
 		var v: Vector2 = on * randf_range(2.6, 4.2) + Vector2.from_angle(a + q * TAU / 3.0 + randf_range(-0.4, 0.4)) * randf_range(0.7, 1.5)
 		_bit(int(h["who"]), q, at, maxf(0.15, float(h["z"]) - 0.1), v, randf_range(0.8, 2.0))
@@ -599,6 +633,10 @@ func _piece(p: Dictionary) -> void:
 
 
 func _show_piece(p: Dictionary) -> void:
+	# (one that has a picture of its own, larger: the king's head from his entrance)
+	if p.has("fixed"):
+		p["node"].position = Iso.to_screen(p["at"].x, p["at"].y)
+		return
 	var key: String = p["key"]
 	if p["on"] and p.has("turns") and (float(p["z"]) > 0.03 or (p["v"] as Vector2).length() > 1.2):
 		key = str(p["turns"]) + str(1 + posmod(int(p["turn"]), 5))

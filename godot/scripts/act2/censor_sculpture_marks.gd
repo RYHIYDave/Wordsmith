@@ -124,7 +124,7 @@ static func draw(P, p: Dictionary) -> void:
 				if not p.has("told"):
 					p["told"] = maxf(0.1, -t)
 				# (a head's lane stays beads, closer and closer, their rims burning: it is no stroke that comes there)
-				Marks._wells_up(P, p, o, f, p["a"], p["w"], clampf(1.0 + t / float(p["told"]), 0.0, 1.0) * (1.0 if p["a1"] == "sculp:ride" else 0.55))
+				Marks._wells_up(P, p, o, f, p["a"], p["w"], clampf(1.0 + t / float(p["told"]), 0.0, 1.0) * (1.0 if p["a1"] == "sculp:ride" else 0.545))
 			elif p["a1"] == "sculp:ride":
 				var k := clampf(float(p["front"]) / float(p["a"]), 0.0, 1.0)
 				# (what he has not ridden yet is told still)

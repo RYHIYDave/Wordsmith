@@ -32,6 +32,11 @@ func run(main, hero, d: String) -> void:
 		return
 	if M._touch != null:
 		M._touch.set_process(false)
+	# (`--clean=1`: nothing of ours in the picture)
+	if M._arg("clean") == "1":
+		M.get_tree().process_frame.connect(_bare)
+		if boss.has_method("set_meta"):
+			boss.words = []
 	if what != "fight":
 		if what != "entrance":
 			M.get_tree().process_frame.connect(_awake)
@@ -55,6 +60,9 @@ func run(main, hero, d: String) -> void:
 		"entrance":
 			await _entrance()
 		"fight":
+			# (`--fast=1`: nothing drawn, for the counts alone)
+			if M._arg("fast") == "1":
+				_drawn(false)
 			await _fight()
 			_counts()
 
@@ -161,6 +169,10 @@ func _through(great: bool) -> void:
 			if t < -0.68:
 				boss.h2.a1["vx"] = 0.0
 				boss.h2.a1["vy"] = 0.0
+			# (`--aside=x,y`: once it is told the hero is beside it, so far from the group's middle)
+			elif M._arg("aside") != "" and t > -0.6 and t < 0.0:
+				h.world = c + Vector2(float(M._arg("aside").get_slice(",", 0)), float(M._arg("aside").get_slice(",", 1)))
+				h._place()
 		await _snap("%s_%02d" % ["great" if great else "stroke", i])
 		i += 1
 	print("CENSCULP broken %s; %d pieces lie" % [Busts.broken, Busts.live.lying.size()])
@@ -184,6 +196,8 @@ func _move(i: int, name: String) -> void:
 	if M._arg("dark") != "1" and i == 10:
 		boss.h2.phase = 2
 	await _wait_calm(0.5)
+	if M._arg("group") != "":
+		boss.h2.only_group = int(M._arg("group"))
 	if i != 1 and not boss.h2._may(boss, i, h):
 		print("CENSCULP WRONG: %s may not be made now" % name)
 	boss.h2.start_act(boss, boss.h2.acts(), i, h)
@@ -194,7 +208,8 @@ func _move(i: int, name: String) -> void:
 	var n := 0
 	while n < A.size():
 		while t < float(A[n]):
-			if boss.h2.act == null:
+			# (`--then=1`: he goes on as he would)
+			if boss.h2.act == null and M._arg("then") != "1":
 				_calm()
 			await M.get_tree().process_frame
 			t += M.get_process_delta_time()
@@ -250,7 +265,13 @@ func _counts() -> void:
 				gap = maxf(gap, float(q[0]) - was)
 				was = float(q[0])
 		print("CENSCULP HIS ACTS %s" % JSON.stringify(H.log_))
-	print("CENSCULP COUNTS: plain strokes %d, great moves %d (%s), words taken %d, blind %d, painted shut %d; busts broken %s; bodies %s; longest between two great moves %.1f s" % [plain, great, U, int(U.get("cens_take", 0)), int(U.get("cens_blind", 0)), int(U.get("cens_paint", 0)), Busts.broken, Bodies.counted, gap])
+		gap = 0.0
+		was = 0.0
+		for q in H.blows_:
+			gap = maxf(gap, float(q[0]) - was)
+			was = float(q[0])
+		print("CENSCULP HIS GREAT BLOWS %s" % JSON.stringify(H.blows_))
+	print("CENSCULP COUNTS: plain strokes %d, great moves %d (%s), words taken %d, blind %d, painted shut %d; busts broken %s; bodies %s; longest between two great blows %.1f s" % [plain, great, U, int(U.get("cens_take", 0)), int(U.get("cens_blind", 0)), int(U.get("cens_paint", 0)), Busts.broken, Bodies.counted, gap])
 
 
 var _wrong := 0

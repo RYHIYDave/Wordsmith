@@ -124,6 +124,14 @@ JOBS.stumps = () => {
 };
 export const ROW_DENS = 4;
 PLACES.forEach((p, i) => { if (p.g === 0) for (const half of ['big', 'bigless']) JOBS[`row${i}${half}`] = () => [picOf(`${half}${i}`, standing(p, half === 'bigless', half === 'big' ? ROW_DENS : 2), true)]; });
+/** THE KING'S HEAD, that rolls to the hero's feet as he comes in, three times as large, clean: it turns the way it rolls (KING_WAY, degrees over the floor) a twenty-fourth of a turn a
+ *  picture, and in the last it lies on the back of its head, its face to us, and quiet. (godot/scripts/boss_cines/censor_anew.gd) */
+export const KING = 3, KING_WAY = 58.7, KING_TURNS = 24;
+for (let h = 0; h < 4; h++) JOBS[`king${h}big`] = () => {
+  const b = B.sculpt(KING, false), f = B.quick(b.f, HEAD, 0.92, 64), end = B.mul3(B.mul3(B.about(0, 1, 0, 17), B.about(1, 0, 0, -39)), B.turnZ(-52)), out: Pic[] = [];
+  for (let t = h; t < KING_TURNS; t += 4) out.push(picOf(`king${t}`, B.paint([{ ...spun(f, b.tell, tumbled(end, KING_WAY, ((t + 1) * 360) / KING_TURNS), K, HEAD, 0.86, 0, KING), run: undefined }], 3), true));
+  return out;
+};
 
 if (arg('job')) {
   B.finely((arg('job') as string).includes('big') ? 1 : 0.35);
@@ -159,7 +167,7 @@ if (process.argv[1]?.endsWith('censor_busts_bake.ts')) {
   const told = [
     sheet(pics.filter((p) => /^(stand|less)/.test(p.key)), 1024, true, 'censor_busts.png'),
     sheet(pics.filter((p) => /^(fly|up|lie|bit|stump|drum|breast)/.test(p.key)), 1536, false, 'censor_heads.png'),
-    sheet(pics.filter((p) => /^big/.test(p.key)), 1024, true, 'censor_row.png'),
+    sheet(pics.filter((p) => /^(big|king)/.test(p.key)), 1024, true, 'censor_row.png'),
   ];
   // --- the numbers' colours: marble, the gold leaf, the red stone, ink; by day, in his dark, and with the colour gone
   type RGB = number[];
@@ -179,6 +187,10 @@ if (process.argv[1]?.endsWith('censor_busts_bake.ts')) {
   DAY.forEach((R, m) => R.forEach((c, t) => { const i = 1 + m * 9 + t, g = 0.3 * c[0] + 0.55 * c[1] + 0.15 * c[2]; put(0, i, c); put(1, i, NIGHT[m][t]); put(2, i, [g * 0.84, g * 0.84, g * 0.85].map(Math.round)); }));
   writeFileSync(path.join(OUT, 'censor_busts_tones.png'), Buffer.from(encodePng(64, 3, lut)));
   const r3 = (v: number): number => Math.round(v * 1000) / 1000;
-  writeFileSync(path.join(OUT, 'censor_busts.json'), JSON.stringify({ his: HIS.map(r3), row_dens: ROW_DENS, ways: WAYS, turns: TURNS, head: K, great: GK, places: PLACES.map((p) => ({ ...p, x: r3(p.x), y: r3(p.y) })), pics: where }));
+  // (where its eyes are as it lies there, the picture's dots from its middle)
+  const last = pics.find((p) => p.key === `king${KING_TURNS - 1}`)!, E = Buffer.from(last.eye!, 'base64');
+  let ex = 0, ey = 0, en = 0;
+  for (let y = 0; y < last.h; y++) for (let x = 0; x < last.w; x++) if (E[y * last.w + x] === 255) { ex += x; ey += y; en++; }
+  writeFileSync(path.join(OUT, 'censor_busts.json'), JSON.stringify({ his: HIS.map(r3), row_dens: ROW_DENS, ways: WAYS, turns: TURNS, head: K, great: GK, king: { turns: KING_TURNS, dens: 3, way: KING_WAY, eyes: [Math.round(ex / Math.max(1, en) - last.ax), Math.round(ey / Math.max(1, en) - last.ay)] }, places: PLACES.map((p) => ({ ...p, x: r3(p.x), y: r3(p.y) })), pics: where }));
   console.log(told.join('\n'), `\n${pics.length} pictures, ${Math.round((performance.now() - t0) / 1000)} s`);
 }

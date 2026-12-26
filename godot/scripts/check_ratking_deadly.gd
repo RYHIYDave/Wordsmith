@@ -21,9 +21,14 @@ func _trial(cls: String, f: int) -> void:
 
 ## (from the end of one move of his to the beginning of the next)
 var _hits = {}
+var _acts_log: Array = []
+var _great_log: Array = []
 func _watch() -> void:
 	if _boss != null and is_instance_valid(_boss) and _boss.h2 != null and _boss.h2.get("hits") != null:
 		_hits = _boss.h2.hits
+		if _boss.h2.get("log_") != null:
+			_acts_log = _boss.h2.log_
+			_great_log = _boss.h2.blows_
 	if _boss == null or not is_instance_valid(_boss) or _boss.dead:
 		_last = null
 		_since = -1.0
@@ -53,7 +58,33 @@ func _cens(boss) -> bool:
 	return kind == "censor" and is_instance_valid(boss) and boss.h2 != null and boss.h2.get("light") != null
 
 
+## (HIS FIGHT WITH THE SCULPTURES, `--censorbusts=1`: a head's lane, and the lane he rides)
+func _sculp_danger(boss, p: Dictionary, t: float, dangers: Array, warned: Array) -> void:
+	var o := Vector2(p["x"], p["y"])
+	var f := Vector2(p["fx"], p["fy"])
+	var warn := -float(p["t"])
+	var u := maxf(0.0, (h.world - o).dot(f))
+	match str(p["a1"]):
+		"sculp:lane":
+			_born(boss, {"shape": "lane", "at": o, "face": f, "hand": 1, "f0": -0.3, "f1": float(p["a"]) + 0.4, "l0": -0.62 - PAD, "l1": 0.62 + PAD, "len": warn + u / 9.6, "until": t + warn + 1.5, "label": "head"}, t, dangers, warned)
+		"sculp:ride":
+			_born(boss, {"shape": "lane", "at": o, "face": f, "hand": 1, "f0": -0.6 - PAD, "f1": float(p["a"]) + 0.5, "l0": -float(p["w"]) - 0.25 - PAD, "l1": float(p["w"]) + 0.25 + PAD, "len": warn + u / 17.0, "until": t + warn + float(p["a"]) / 17.0 + 0.2, "label": "ride"}, t, dangers, warned)
+
+
+## (one of his ink bodies near enough to be struck)
+func _body_near(boss, by: float):
+	var best = null
+	for b in boss.mgr.list:
+		if is_instance_valid(b) and not b.dead and b.h2 != null and b.h2.get("slot") != null and b.h2.reachable(b) and b.world.distance_to(h.world) < by:
+			best = b
+			by = b.world.distance_to(h.world)
+	return best
+
+
 func _mark_danger(boss, p: Dictionary, t: float, dangers: Array, warned: Array) -> void:
+	if _cens(boss) and str(p.get("a1", "")).begins_with("sculp:"):
+		_sculp_danger(boss, p, t, dangers, warned)
+		return
 	if not _cens(boss) or not str(p.get("a1", "")).begins_with("cens:"):
 		super(boss, p, t, dangers, warned)
 		return
@@ -89,13 +120,17 @@ func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
 
 func _target(boss) -> Dictionary:
 	# (gone, nobody knows where he is: the one who never dodges strikes about him all the same)
+	if _cens(boss) and _good_now:
+		var b = _body_near(boss, 2.7 if not _far_now else 6.0)
+		if b != null:
+			return {"at": b.world, "r": 0.4, "real": true}
 	if _cens(boss) and boss.h2.hid:
 		return {"at": h.world, "r": 0.0, "real": not _good_now}
 	if _cens(boss) and REACT < 9.0 and _good_now:
 		if boss.h2.phase == 3 and boss.h2.light.beams.is_empty():
-			var g: Vector2 = CensLight.GROUPS[0][0]
+			var g := Vector2(-99, -99)
 			for q in CensLight.GROUPS:
-				if q[0].distance_to(h.world) < g.distance_to(h.world):
+				if not q[1].is_empty() and q[0].distance_to(h.world) < g.distance_to(h.world):
 					g = q[0]
 			# (he goes there if it is not far, or strikes at him)
 			if g.distance_to(h.world) < 9.0:
@@ -133,8 +168,10 @@ func run(main, hero, d: String) -> void:
 	# (and his life and his blows, to try them)
 	if M._arg("censlife") != "":
 		load("res://scripts/act2/censor_fight.gd").LIFE = float(M._arg("censlife"))
+		load("res://scripts/act2/censor_sculptures.gd").MINE["life"] = float(M._arg("censlife"))
 	if M._arg("censharm") != "":
 		load("res://scripts/act2/censor_fight.gd").HARM = float(M._arg("censharm"))
+		load("res://scripts/act2/censor_sculptures.gd").MINE["harm"] = float(M._arg("censharm"))
 	kind = M._arg("boss") if M._arg("boss") != "" else "ratking"
 	var floor_n: int = {"warchief": 9, "unfinished": 6, "mistwolf": 9, "stag": 9, "queen": 7, "cantor": 8, "crier": 11, "ratking": 12, "scraper": 13, "physician": 14, "censor": 15, "princess": 16, "prince": 17, "gqueen": 18, "gking": 19, "moth": 20}[kind]
 	var classes: PackedStringArray = (OS.get_environment("WS_PROFILE_CLS") if OS.has_environment("WS_PROFILE_CLS") else "warrior brawler mage ranger warlock tinkerer").split(" ", false)
@@ -172,6 +209,15 @@ func run(main, hero, d: String) -> void:
 				var made := {}
 				for b in r["begun_ids"]:
 					made[str(b)] = int(made.get(str(b), 0)) + 1
+				if not _acts_log.is_empty():
+					print("RKLOG %s %s %s" % [cls, hand, JSON.stringify(_acts_log)])
+					var g0 := 0.0
+					var most := 0.0
+					for q in _great_log:
+						most = maxf(most, float(q[0]) - g0)
+						g0 = float(q[0])
+					print("RKGREAT %s %s: %d great blows, the longest without one %.1f s, on the average %.1f s" % [cls, hand, _great_log.size(), most, g0 / maxf(1.0, _great_log.size())])
+					_acts_log = []
 				print("RKDEADLY " + JSON.stringify({"used": used, "made": made, "hit": Tally.tally if kind == "cantor" else _hits, "cls": cls, "hand": hand, "n": n, "won": r["won"], "t": roundi(r["t"]), "falls": r["falls"], "flasks": r["flasks"], "whole": r["whole"],
 					"blows": r["blows"].map(func(b): return [str(b["mv"]).trim_prefix(kind + ":"), snappedf(float(b["share"]), 0.001), snappedf(float(b["top"]), 0.001)]), "warned": least, "stood": gaps,
 					"mate": (r["mate"]["blows"] if r.has("mate") and r["mate"].has("blows") else []).map(func(b): return [str(b["mv"]), snappedf(float(b["share"]), 0.001), snappedf(float(b["top"]), 0.001)])}))

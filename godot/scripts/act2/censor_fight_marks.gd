@@ -521,6 +521,8 @@ static func _wells_up(P, p: Dictionary, o: Vector2, f: Vector2, _long: float, _h
 		if g > 0.35 + 0.6 * _h(i, s + 57):
 			# (it leaves the edge aslant, and ends in a point)
 			_piece4(T, o + f * u0 + side * (v - 0.024), o + f * u0 + side * (v + 0.024), o + f * u1 + side * (v + out + 0.006), o + f * u1 + side * (v + out - 0.006), gold if lit else New.DEEP)
+	if T[0].is_empty():
+		return
 	RenderingServer.canvas_item_add_triangle_array(P.get_canvas_item(), PackedInt32Array(), T[0], T[1])
 
 

@@ -30,9 +30,9 @@ const HIT := CLIP + 2.44
 const EACH := 0.06
 const ROLLS := 1.2
 const STILL := HIT + 0.12 + ROLLS
-const DROP := STILL + 0.12
-const NAME := DROP + 0.32
-const LONG := NAME + 1.15
+const DROP := STILL + 0.05
+const NAME := DROP + 0.5
+const LONG := NAME + 1.1
 
 const ENTRANCE := {
 	"switch": "CENSOR_ROW",
@@ -111,13 +111,19 @@ static func cam(c, V: Vector2) -> Dictionary:
 	var close: Vector2 = _face(lerpf(from, 5.0, _e(CLOSE - 0.25, THERE, t)))
 	var both: Vector2 = Vector2((his.x + stand_at().x) * 0.5, lerpf(his.y - 168.0, stand_at().y + 14.0, 0.5))
 	var both_z: float = minf((V.y * 0.82 - 16.0) / 330.0, V.x / 640.0)
-	var last: Vector2 = stand_at() + Vector2(-26.0, -52.0)
-	# (in to them; back as he rises; down to what has rolled there)
+	var last: Vector2 = stand_at() + Vector2(10.0, -26.0)
+	# (in to them; back as he rises; down to what has rolled there; and up from it to him, with his name)
 	var a := _e(IN - 0.15, CLOSE, t)
 	var b := _e(RISE + 0.02, UP - 0.02, t)
-	var d := _e(HIT + 0.5, STILL + 0.1, t)
+	var d := _e(HIT + 0.42, STILL - 0.05, t) * (1.0 - _e(NAME - 0.12, NAME + 0.62, t))
+	# (with room for his name under them, as it comes)
+	var e := _e(NAME - 0.12, NAME + 0.62, t)
+	var top: float = his.y - 158.0
+	var low: float = stand_at().y + 54.0
+	both = both.lerp(Vector2(both.x, (top + low) * 0.5), e)
+	both_z = lerpf(both_z, minf((V.y * 0.82 - 10.0) / (low - top), V.x / 640.0), e)
 	var at := wide.lerp(close, a).lerp(both, b).lerp(last, d)
-	var z := exp(lerpf(lerpf(lerpf(log(wide_z), log(4.0 * near), a), log(both_z), b), log(2.35 * near), d))
+	var z := exp(lerpf(lerpf(lerpf(log(wide_z), log(4.0 * near), a), log(both_z), b), log(2.7 * near), d))
 	return {"at": at, "zoom": z}
 
 
@@ -133,20 +139,49 @@ class Scene extends Node:
 	const DIR := "res://assets/fx/"
 	## (whose head it is that rolls to the hero: the king's, its gold catches the eye)
 	const ROLLED := 3
-	## (his colours sunk into the dark but for what is pale: `shade` 1; the background there is `back`)
+	## (STILL AS A STATUE, `shade` 1: all of him one more thing of stone, slate like the floor behind him, but for the mask and the faces of his collar; it goes out of him as he rises.
+	## `k`: how large his picture is drawn)
 	const HIM := """
 shader_type canvas_item;
 render_mode unshaded;
 uniform sampler2D ink : filter_nearest, repeat_disable;
 uniform float shade = 0.0;
-uniform vec3 back = vec3(0.105, 0.125, 0.185);
+uniform float k = 1.0;
+varying float up;
+void vertex() { up = -VERTEX.y * k; }
 void fragment() {
 	vec4 c = texelFetch(ink, ivec2(int(texture(TEXTURE, UV).r * 255.0 + 0.5), 0), 0);
-	float hi = max(c.r, max(c.g, c.b)), lo = min(c.r, min(c.g, c.b));
-	float pale = smoothstep(0.52, 0.66, lo) * (1.0 - smoothstep(0.1, 0.16, hi - lo));
+	float hi = max(c.r, max(c.g, c.b)), lo = min(c.r, min(c.g, c.b)), l = dot(c.rgb, vec3(0.3, 0.55, 0.15));
+	float pale = up > 49.0 && !(lo > 0.72 && c.b > c.r + 0.004) ? smoothstep(0.5, 0.62, lo) * (1.0 - smoothstep(0.1, 0.16, hi - lo)) : 0.0;
 	float lit = step(0.75, c.r) * step(0.35, c.r - c.g);
-	c.rgb = mix(c.rgb, mix(back, c.rgb, 0.16), shade * (1.0 - max(pale, lit)));
+	vec3 stone = mix(vec3(0.15, 0.175, 0.235), vec3(0.38, 0.41, 0.48), floor(sqrt(l) * 6.0) / 6.0);
+	c.rgb = mix(c.rgb, stone, shade * (1.0 - max(pale, lit)));
 	COLOR = c;
+}
+"""
+	## (the king's head, three times as large: his own numbers; `spread`: how far the ink has gone out over his lids, `runs`: how far down from them; `eyes`: where they are)
+	const KING := """
+shader_type canvas_item;
+render_mode unshaded;
+uniform sampler2D tones : filter_nearest, repeat_disable;
+uniform float spread = 0.0;
+uniform float runs = 0.0;
+uniform vec2 eyes = vec2(0.0);
+varying vec2 at;
+const int INKED[9] = { 0, 0, 1, 1, 2, 3, 4, 5, 7 };
+void vertex() { at = VERTEX; }
+void fragment() {
+	vec4 s = texture(TEXTURE, UV);
+	int n = int(s.r * 255.0 + 0.5);
+	if (n == 0) discard;
+	int t = (n - 1) % 9;
+	vec2 q = floor(at) - eyes;
+	float col = floor(q.x / 3.0), h = fract(sin(col * 127.1 + 3.7) * 43758.5453), g = fract(sin(col * 311.7 + 1.3) * 4375.85);
+	// (black, with a hard small light in it here and there)
+	bool wet = spread > 0.0 && s.b > 1.0 - spread * (0.82 + 0.25 * h);
+	if (runs > 0.0 && abs(q.x) < 25.0 && g > 0.36 && q.y > -4.0 && q.y < runs * (9.0 + 34.0 * h)) wet = true;
+	if (wet) n = 28 + (t > 6 && g > 0.6 ? 5 : min(INKED[t], 1));
+	COLOR = vec4(texelFetch(tones, ivec2(n, 0), 0).rgb * 0.98, 1.0);
 }
 """
 	var m
@@ -212,6 +247,8 @@ void fragment() {
 		_mat.set_shader_parameter("shade", shade)
 		m.set_meta("own_ring", true)
 		# (his pool of ink is not there before he is)
+		m.visible = true
+		_mat.set_shader_parameter("k", s.scale.x)
 		var i := int(t * 30.0)
 		var big: bool = _t >= CLOSE - 0.9 and i < _frames.size() and _t < UP
 		if big:
@@ -224,6 +261,7 @@ void fragment() {
 				m.add_child(_him)
 			var p: Array = _frames[i]
 			var k := 1.0 / float(p[6])
+			_mat.set_shader_parameter("k", k)
 			_him.visible = true
 			_him.region_rect = Rect2(p[0], p[1], p[2], p[3])
 			_him.scale = Vector2(k, k)
@@ -311,8 +349,10 @@ void fragment() {
 		var B = Busts.live
 		var M: Vector2 = load("res://scripts/boss_cines/censor_anew.gd").stand()
 		var from: Vector2 = _roll["from"]
-		var way := (M - from).normalized()
-		var to: Vector2 = M - way * 0.72 + way.orthogonal() * 0.1
+		var way := Vector2.ZERO
+		# (beside his foot, on the side of him that his shield arm is not before)
+		var to: Vector2 = M + Vector2(0.86, -0.1)
+		way = (to - from).normalized()
 		var far := from.distance_to(to)
 		var u := clampf((_t - float(_roll["t"])) / ROLLS, 0.0, 1.0)
 		var gone := far * (1.0 - pow(1.0 - u, 2.1))
@@ -330,25 +370,34 @@ void fragment() {
 				B.heard("lands", from, 4.0)
 				m.mgr.hero.kick(2.5)
 				m.mgr.sfx.play("golem_boulder", -15.0)
+		var K: Dictionary = B.told["king"]
 		if not _roll.has("node"):
 			var n := Sprite2D.new()
-			n.texture = B.heads
+			n.texture = load(DIR + "censor_row.png")
 			n.centered = false
 			n.region_enabled = true
-			n.material = B.bits_mat
+			n.scale = Vector2.ONE / float(K["dens"])
+			var sh := Shader.new()
+			sh.code = KING
+			var M2 := ShaderMaterial.new()
+			M2.shader = sh
+			M2.set_shader_parameter("tones", B.tones)
+			M2.set_shader_parameter("eyes", Vector2(K["eyes"][0], K["eyes"][1]))
+			n.material = M2
 			B.P.stands.add_child(n)
 			_roll["node"] = n
-		# (ten twelfths of a turn: on the back of its head, looking up)
-		var turn := 10.4 / 12.0 - (far - gone) / 1.75
-		var d := posmod(roundi(rad_to_deg(way.angle()) / 45.0), 8)
-		var key := "fly%d_%d_%d" % [ROLLED, d, posmod(int(floorf(turn * 12.0)), 12)]
+		# (its last picture lies as it is to lie: counted back from there by the way that is left)
+		var all: int = int(K["turns"])
+		var key := "king%d" % posmod(all - 1 - roundi((far - gone) / 1.75 * all), all)
 		var p: Array = B.pics[key]
 		var at := from + way * gone
 		var node: Sprite2D = _roll["node"]
 		node.region_rect = Rect2(p[0], p[1], p[2], p[3])
 		node.position = Iso.to_screen(at.x, at.y)
-		node.offset = (-Vector2(p[4], p[5]) - Vector2(0, z * 39.2)).round()
-		node.self_modulate = Color(B.P._light_at(at), 0, 0, 1)
+		node.offset = (-Vector2(p[4], p[5]) - Vector2(0, z * 39.2 * float(K["dens"]))).round()
+		var wet := _t - DROP - 0.2
+		node.material.set_shader_parameter("spread", 0.84 * smoothstep(0.0, 0.16, wet))
+		node.material.set_shader_parameter("runs", smoothstep(0.08, 0.9, wet))
 		_roll["at"] = at
 		if _over == null and _t >= DROP - 0.3:
 			_over = Node2D.new()
@@ -360,47 +409,36 @@ void fragment() {
 		if u >= 1.0 and _t >= LONG - 0.08:
 			# (it is one of the things that lie there now)
 			_roll["lies"] = true
-			B.lying.append({"key": key, "at": at, "z": 0.0, "v": Vector2.ZERO, "vz": 0.0, "r": 0.24, "node": node, "t": 0.0, "on": false, "turn": 0.0, "up": Busts.HEAD_R})
+			B.lying.append({"key": key, "at": at, "z": 0.0, "v": Vector2.ZERO, "vz": 0.0, "r": 0.24, "node": node, "t": 0.0, "on": false, "turn": 0.0, "fixed": true})
 
-	## A DROP OF INK, straight down; and from then on there are no eyes in that face.
+	## A DROP OF INK, straight down on its eyes (three dots of its picture are one of the game's).
 	func _draw_drop() -> void:
 		var node: Sprite2D = _roll["node"]
-		var c := node.offset + Vector2(node.region_rect.size.x * 0.52, node.region_rect.size.y * 0.42)
+		var K: Dictionary = Busts.live.told["king"]
+		# (its middle is where the picture's own 0 is: a head's half over the floor)
+		var c := Vector2(K["eyes"][0], K["eyes"][1]) - Vector2(0, Busts.HEAD_R * 39.2 * 3.0)
 		var u := (_t - DROP) / 0.2
 		if u < 0.0:
 			return
+		var ink := Color("#05060e")
 		if u < 1.0:
-			var q := c + Vector2(0, -170.0 * (1.0 - u * u))
-			_over.draw_colored_polygon(PackedVector2Array([q + Vector2(0, -9), q + Vector2(2.5, -1), q + Vector2(1.8, 2.5), q + Vector2(-1.8, 2.5), q + Vector2(-2.5, -1)]), Color("#05060e"))
-			_over.draw_line(q + Vector2(-1.2, -2), q + Vector2(-1.2, 1), Color("#a4bcd4"), 1.0)
+			var q := c + Vector2(0, -560.0 * (1.0 - u * u))
+			_over.draw_colored_polygon(PackedVector2Array([q + Vector2(0, -34), q + Vector2(5, -12), q + Vector2(8, -2), q + Vector2(6, 6), q + Vector2(0, 9), q + Vector2(-6, 6), q + Vector2(-8, -2), q + Vector2(-5, -12)]), ink)
+			_over.draw_line(q + Vector2(-4, -8), q + Vector2(-4, 2), Color("#a4bcd4"), 2.0)
 			return
 		if not _roll.has("drop"):
 			_roll["drop"] = true
 			m.mgr.sfx.play("censor_drip", 0.0)
 		var s := _t - DROP - 0.2
-		var k := smoothstep(0.0, 0.1, s)
-		var ink := Color("#05060e")
-		for e in [[-4.5, -1.0, 4.6, 2.6], [3.6, 0.5, 4.8, 2.7], [-0.5, -0.5, 4.4, 2.0]]:
-			var o := c + Vector2(e[0], e[1])
-			var pts := PackedVector2Array()
-			for j in 9:
-				var a := TAU * j / 9.0
-				var r := 0.82 + 0.3 * sin(j * 2.7 + float(e[0]))
-				pts.append(o + Vector2(cos(a) * float(e[2]) * r, sin(a) * float(e[3]) * r) * k)
-			if k > 0.05:
-				_over.draw_colored_polygon(pts, ink)
-		# (and it runs on, down over the cheek)
-		for e in [[-6.0, 9.0, 0.0], [1.0, 6.0, 0.12], [6.5, 11.0, 0.05]]:
-			var g := smoothstep(float(e[2]), float(e[2]) + 0.6, s) * float(e[1])
-			if g > 1.0:
-				_over.draw_rect(Rect2((c + Vector2(e[0], 0.5)).round(), Vector2(1.6, roundf(g))), ink)
-		if s > 0.05:
-			_over.draw_line(c + Vector2(-6, -1.6), c + Vector2(-2.5, -1.8), Color("#a4bcd4"), 1.0)
 		if s < 0.3:
-			for j in 7:
-				var a := PI + PI * (j + 0.5) / 7.0
+			for j in 9:
+				var a := PI + PI * (j + 0.5) / 9.0
 				var v := s / 0.3
-				_over.draw_rect(Rect2((c + Vector2(cos(a) * 15.0 * v, sin(a) * 11.0 * v + 14.0 * v * v)).round(), Vector2(2, 2)), ink)
+				_over.draw_rect(Rect2((c + Vector2(cos(a) * 46.0 * v, sin(a) * (24.0 + 16.0 * (j % 3)) * v + 44.0 * v * v)).round(), Vector2(6 - j % 3, 6 - j % 3)), ink)
+		void_(node)
+
+	func void_(_x) -> void:
+		pass
 
 	# --- his name ---
 

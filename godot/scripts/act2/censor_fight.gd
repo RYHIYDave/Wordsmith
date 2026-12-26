@@ -641,9 +641,14 @@ func died(m) -> void:
 
 # --- the three acts ---
 
+## At what share of his life his second and his third act begin.
+func _phases() -> Array:
+	return PHASES
+
+
 ## Whether something of the three acts comes now, before all else.
 func _turns(m, hero) -> bool:
-	if phase == 1 and m.life <= m.max_life * PHASES[0]:
+	if phase == 1 and m.life <= m.max_life * float(_phases()[0]):
 		phase = 2
 		m.mgr.loot.say("%s strikes out the light" % m.title, FOE)
 		start_act(m, acts(), I_LIGHT, hero)
@@ -654,7 +659,7 @@ func _turns(m, hero) -> bool:
 	if phase >= 2 and not light.night:
 		start_act(m, acts(), I_LIGHT, hero)
 		return true
-	if phase == 2 and m.life <= m.max_life * PHASES[1]:
+	if phase == 2 and m.life <= m.max_life * float(_phases()[1]):
 		phase = 3
 		next = 0
 		m.mgr.loot.say("The faces open their eyes", Color("#ffe2a0"))
