@@ -43,8 +43,8 @@ static func cam(c, V: Vector2) -> Dictionary:
 	var near: float = s.e(0.4, COMES + 0.3, c.t)
 	var close: float = s.e(OPENS, STEPS + 1.5, c.t)
 	var wide: Vector2 = h + Vector2((w.x - h.x) * 0.36, -86.0)
-	var both: Vector2 = h.lerp(w, 0.5) + Vector2(0, -46.0)
-	return {"at": wide.lerp(both, near), "zoom": lerpf(lerpf(1.06, 1.32, near), 1.62, close) * k}
+	var both: Vector2 = h.lerp(w, 0.5) + Vector2(0, lerpf(-46.0, -14.0, close))
+	return {"at": wide.lerp(both, near), "zoom": lerpf(lerpf(1.06, 1.32, near), 1.56, close) * k}
 
 
 class Scene:
@@ -132,6 +132,7 @@ class Scene:
 		him.offset = (got["offset"] as Vector2) + Vector2(0, roundf(sunk))
 		him.flip_h = got["flip"]
 		him.visible = true
+		him.material.set_shader_parameter("feet", him.position)
 		him.material.set_shader_parameter("line", him.position.y - 25.0 + 90.0 * e(OPENS, OPENS + 0.35, t))
 
 	func play(dt: float) -> void:

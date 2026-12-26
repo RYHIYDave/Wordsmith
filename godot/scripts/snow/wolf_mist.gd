@@ -35,17 +35,19 @@ varying flat float foot;
 const vec2 FIELD = vec2(512.0, 160.0);
 const float TOP = 36.0;
 const float HALF = 8.0;
+// (where one row of it ends and the next begins wanders, so that who stands between the two is met by a torn edge, not by a ruled one)
+const float WANDERS = 7.0;
 // (HIS PAGE'S OWN STEPS, tools/mist_wolf_fight_drawn.py bands: how high each lies; its flat top, its face toward us, how whole it is)
 const float HIGH[6] = { 1.5, 7.5, 13.5, 20.45, 27.4, 34.3 };
 const int LAID[7] = { 0, 1, 7, 13, 20, 27, 34 };
-const vec3 FLAT[6] = { vec3(0.300, 0.330, 0.580), vec3(0.455, 0.500, 0.760), vec3(0.640, 0.690, 0.900), vec3(0.835, 0.870, 0.975), vec3(0.835, 0.870, 0.975), vec3(0.835, 0.870, 0.975) };
-const vec3 FACE[6] = { vec3(0.215, 0.240, 0.470), vec3(0.345, 0.385, 0.645), vec3(0.500, 0.550, 0.800), vec3(0.665, 0.715, 0.915), vec3(0.665, 0.715, 0.915), vec3(0.665, 0.715, 0.915) };
-const float LIES[6] = { 0.5, 0.67, 0.84, 1.0, 1.0, 1.0 };
+const vec3 FLAT[6] = { vec3(0.300, 0.330, 0.580), vec3(0.427, 0.472, 0.726), vec3(0.606, 0.655, 0.872), vec3(0.835, 0.870, 0.975), vec3(0.865, 0.893, 0.980), vec3(0.884, 0.909, 0.982) };
+const vec3 FACE[6] = { vec3(0.215, 0.240, 0.470), vec3(0.353, 0.395, 0.649), vec3(0.488, 0.538, 0.788), vec3(0.665, 0.715, 0.915), vec3(0.665, 0.715, 0.915), vec3(0.665, 0.715, 0.915) };
+const float LIES[6] = { 0.5, 1.0, 1.0, 1.0, 1.0, 1.0 };
 const vec3 PALE = vec3(0.875, 0.905, 0.985);
 const vec3 MOON = vec3(0.985, 0.992, 1.0);
 const vec3 DEEP = vec3(0.110, 0.130, 0.330);
 void vertex() {
-	if (VERTEX.y < -HALF) { VERTEX.y = -HALF - (-VERTEX.y - HALF) * tall - rise - 2.0; }
+	if (VERTEX.y < -HALF) { VERTEX.y = -HALF - (-VERTEX.y - HALF) * tall - rise - 2.0 - WANDERS; }
 	w = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
 	foot = floor((MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).y + 0.5);
 }
@@ -66,15 +68,16 @@ void fragment() {
 	vec2 p = floor(w) + 0.5;
 	float a = texture(cuts, (vec2(p.x, foot - HALF) - org) / span).r;
 	float b = texture(cuts, (vec2(p.x, foot + HALF) - org) / span).r;
-	float row = floor(w.y);
+	float dx = p.x - floor(mid.x);
+	float row = floor(w.y) - floor(4.0 * sin(dx * 0.055) + 2.6 * sin(dx * 0.131 + 1.3) + 0.5);
 	// (which floor of this row can stand up into this dot: from so high to so high)
 	int from = int(max(0.0, foot - HALF - row));
 	int to = int(foot + HALF - 1.0 - row);
 	// (the moon lies broad on the lake's middle, in fourteen steps)
 	vec2 c_ = (w - (org + span * vec2(0.46, 0.42))) / vec2(780.0, 340.0);
-	float g = floor(clamp(1.17 - 0.36 * length(c_), 0.80, 1.20) * 14.0) / 14.0;
+	float g = floor(clamp(1.07 - 0.30 * length(c_), 0.78, 1.08) * 14.0) / 14.0;
 	// (risen, its foot is one dark face, and the light lies on its top as before)
-	int low = int(rise / 6.4);
+	int low = int(rise / 6.4 + 0.5);
 	vec4 c = vec4(0.0);
 	for (int k = 5; k >= 0; k--) {
 		int n = max(0, k - low);
@@ -262,12 +265,20 @@ func lay_on(m, on_) -> void:
 		b.mat.shader = _shader_
 		for q in [["banks", sheet], ["cuts", _view.get_texture()], ["cell", Vector2(Q["at"][0], Q["at"][1])], ["org", mid - SPAN / 2.0], ["span", SPAN]]:
 			b.mat.set_shader_parameter(q[0], q[1])
-		for r in Q["rows"]:
+		var R: Array = Q["rows"]
+		var most: float = R.map(func(r): return float(r[3])).max()
+		for j in R.size():
+			# (as wide as it and the two beside it, for its ends wander into theirs)
+			var x0 := INF
+			var x1 := -INF
+			for r in [R[maxi(0, j - 1)], R[j], R[mini(R.size() - 1, j + 1)]]:
+				x0 = minf(x0, r[1])
+				x1 = maxf(x1, r[2])
 			var n := Polygon2D.new()
-			n.polygon = PackedVector2Array([Vector2(r[1], -HALF - 0.01 - float(r[3])), Vector2(r[2], -HALF - 0.01 - float(r[3])), Vector2(r[2], HALF + 6.0), Vector2(r[1], HALF + 6.0)])
+			n.polygon = PackedVector2Array([Vector2(x0, -HALF - 0.01 - most), Vector2(x1, -HALF - 0.01 - most), Vector2(x1, HALF + 13.0), Vector2(x0, HALF + 13.0)])
 			n.material = b.mat
 			mgr.stands.add_child(n)
-			b.rows.append([n, float(r[0])])
+			b.rows.append([n, float(R[j][0])])
 		banks.append(b)
 	for b in banks:
 		b.lay(0.0, Vector3.ZERO)

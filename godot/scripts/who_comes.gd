@@ -15,7 +15,7 @@ const WHO := {
 }
 
 ## (where the common row does not fit one fight, its own number for that hero)
-const HIS_OWN := {"headsman": {"warrior": 0.92, "mage": 0.95, "warlock": 1.1, "ranger": 0.75, "tinkerer": 0.52, "brawler": 0.85, "gladiator": 1.05}, "censor": {"assassin": 0.45, "gladiator": 0.36}, "unfinished": {"warrior": 0.93, "brawler": 1.2, "mage": 0.98, "warlock": 0.98, "ranger": 0.58, "tinkerer": 0.54}, "eye": {"warrior": 1.6, "mage": 1.33, "warlock": 0.53, "ranger": 0.95, "tinkerer": 0.45, "brawler": 0.8}, "princess": {"tinkerer": 0.36}, "wolf": {"warrior": 0.8, "ranger": 0.35, "mage": 0.58, "warlock": 0.6, "tinkerer": 0.3, "brawler": 0.66, "necromancer": 0.63, "assassin": 0.62, "cleric": 0.92, "cannoneer": 0.57, "gladiator": 0.5, "spellslinger": 0.42}}
+const HIS_OWN := {"headsman": {"warrior": 0.92, "mage": 0.95, "warlock": 1.1, "ranger": 0.75, "tinkerer": 0.52, "brawler": 0.85, "gladiator": 1.05}, "censor": {"assassin": 0.45, "gladiator": 0.36}, "unfinished": {"warrior": 0.93, "brawler": 1.2, "mage": 0.98, "warlock": 0.98, "ranger": 0.58, "tinkerer": 0.54}, "eye": {"warrior": 1.6, "mage": 1.33, "warlock": 0.53, "ranger": 0.95, "tinkerer": 0.45, "brawler": 0.8}, "princess": {"tinkerer": 0.36}, "wolf": {"warrior": 0.43, "ranger": 0.4, "mage": 0.58, "warlock": 0.6, "tinkerer": 0.3, "brawler": 0.66, "necromancer": 0.63, "assassin": 0.62, "cleric": 0.92, "cannoneer": 0.57, "gladiator": 0.5, "spellslinger": 0.42}}
 
 
 ## HOW LONG THEY LAST: one number of life a fight (anew.gd FIGHTS' names), laid on with the row above, over the life its maker gave it; and where a fight made for

@@ -14,6 +14,8 @@ var beat := 0.0
 var flare := 0.0
 ## (this pair is he: it blinks at once, and breathes)
 var tells := false
+## (his head is down in it: shut, and no breath)
+var mum := false
 var t := 0.0
 var _told := -1.0
 var _way := Vector2(0, 1)
@@ -37,12 +39,12 @@ func _process(dt: float) -> void:
 	open = move_toward(open, want, dt / quick)
 	if tells and _told < 0.0:
 		_told = t
-	if _told >= 0.0 and want > 0.0:
+	if _told >= 0.0 and want > 0.0 and not mum:
 		var a := fmod(t - _told, 1.15)
 		if a < dt * 1.01 and a >= 0.0:
 			for i in 14:
 				var side := -1.0 if i % 2 else 1.0
-				_breath.append([Vector2(side * 4.0, -2.0), Vector2(side * randf_range(4.0, 34.0) + _way.x * randf_range(14.0, 46.0), randf_range(-58.0, -16.0)), 0.026 * i, randf_range(0.85, 1.25), randf_range(5.0, 11.0), randi() % 1000])
+				_breath.append([Vector2(side * 5.0, 15.0), Vector2(side * randf_range(18.0, 74.0) + _way.x * randf_range(10.0, 40.0), randf_range(-34.0, -4.0)), 0.022 * i, randf_range(0.55, 0.85), randf_range(5.0, 10.0), randi() % 1000])
 	for i in range(_breath.size() - 1, -1, -1):
 		_breath[i][2] = float(_breath[i][2]) - dt if float(_breath[i][2]) > 0.0 and float(_breath[i][2]) < 5.0 else _breath[i][2]
 		if float(_breath[i][2]) <= 0.0:
@@ -64,16 +66,18 @@ func _draw() -> void:
 	var b := fmod(t + beat * 1.3, 3.4)
 	if walks and b < 0.12:
 		lid = 0.0
+	if mum:
+		lid = 0.0
 	if _told >= 0.0 and (t - _told < 0.14 or t - _told > 0.26 and t - _told < 0.38):
 		lid = 0.0
-	if open > 0.01:
-		var apart: float = 13.0 - 5.0 * absf(_way.x)
-		for s in [-1.0, 1.0]:
-			_eye(mid + Vector2(s * apart + _way.x * 4.0, absf(_way.x) * s * signf(_way.x) * 2.0), s, lid)
 	for q in _breath:
 		if float(q[2]) > 0.0:
 			continue
 		_puff((mid + Vector2(0, 15) + (q[0] as Vector2)).round(), float(q[4]) * (1.6 - 0.9 * minf(1.0, float(q[3]))), float(q[3]), int(q[5]))
+	if open > 0.01:
+		var apart: float = 13.0 - 5.0 * absf(_way.x)
+		for s in [-1.0, 1.0]:
+			_eye(mid + Vector2(s * apart + _way.x * 4.0, absf(_way.x) * s * signf(_way.x) * 2.0), s, lid)
 
 
 ## One eye: a slant of fire in a black pit, its inner end lower.

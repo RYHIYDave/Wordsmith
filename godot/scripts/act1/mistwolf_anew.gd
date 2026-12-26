@@ -106,10 +106,11 @@ void fragment() {
 		}
 	}
 	if (line < 1e8) {
-		float x = floor(world.x);
-		float u = floor(world.y) - line + 9.0 * (hash(floor(x / 7.0)) - 0.5) + 6.0 * (hash(floor(x / 3.0) + 31.0) - 0.5) + 4.0 * sin(x * 0.07);
-		if (u > 0.0) { discard; }
-		if (u > -4.0) { c.rgb = vec3(0.835, 0.870, 0.975); } else if (u > -11.0) { c.rgb = mix(c.rgb, vec3(0.500, 0.550, 0.800), 0.75); }
+		// (in long flat steps, as the mist lies)
+		float x = floor(world.x - feet.x);
+		float u = floor(world.y) - floor(line + 3.5 * sin(x * 0.045) + 2.5 * sin(x * 0.113 + 2.0));
+		if (u >= 0.0) { discard; }
+		if (u >= -1.0) { c.rgb = vec3(0.835, 0.870, 0.975); } else if (u >= -6.0) { c.rgb = mix(c.rgb, vec3(0.500, 0.550, 0.800), 0.8); }
 	}
 	if (blow.z > 0.0) {
 		vec2 d = floor(world) - blow.xy;

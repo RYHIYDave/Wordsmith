@@ -22,23 +22,23 @@ const Eyes := preload("res://scripts/snow/wolf_eyes.gd")
 
 ## His life, times what his floor gives him (and who_comes.gd's, for each hero).
 const LIFE := 0.74
-const BITE := 0.75
+const BITE := 0.9
 ## (the pictures': src/art/mist_wolf_hunt.ts) A round of each pace: seconds, and tiles it covers.
 const STALK := {"secs": 0.86, "tiles": 1.75, "n": 16}
 const RUN := {"secs": 0.46, "tiles": 3.7, "n": 12}
 ## His paces, tiles a second; how far off the hero he keeps, how long he goes round before he strikes.
 const PACE := {"stalk": 2.35, "lope": 5.6, "run": 8.2}
-const HUNT := {"near": 3.7, "far": 5.2, "least": 0.9, "most": 1.7, "give": 2.7}
+const HUNT := {"near": 3.7, "far": 5.2, "least": 0.6, "most": 1.1, "give": 2.7}
 ## THE POUNCE: he sinks so long; is so long in the air, his jaws shut then; so far at least and at most; how far round where they shut they reach; how high he goes (game px).
-const POUNCE := {"sinks": 0.7, "flies": 0.34, "off": 0.05, "least": 2.7, "most": 4.3, "reach": 1.12, "high": 30.0, "aims": 0.14, "lead": 0.24}
+const POUNCE := {"sinks": 0.7, "flies": 0.34, "off": 0.05, "least": 2.7, "most": 4.3, "reach": 1.12, "high": 20.0, "aims": 0.14, "lead": 0.10}
 ## THE SKID: how long in all, how long he slides, how far; from when he can turn on one again.
 const SKID := {"long": 1.5, "slides": 0.62, "far": 2.0, "hits": 0.24}
 ## THE RUN-BY: how far off his curve is; how near he goes by; his paw through him so long after it goes up; how far it reaches.
-const BY := {"off": 5.0, "near": 1.25, "hits": 0.215, "long": 0.46, "reach": 1.62, "blow": 0.72, "least": 0.7, "arc": 1.9}
+const BY := {"off": 5.0, "near": 1.25, "hits": 0.215, "long": 0.46, "reach": 1.62, "blow": 0.85, "least": 0.7, "arc": 1.9}
 ## INTO THE MIST: how long he takes to be gone; how fast the bank comes; from how far off he bursts out; how long at most from the last hair to the leap.
 const MIST := {"goes": 0.42, "pace": 5.4, "from": 3.3, "least": 0.75, "most": 1.4}
 ## THE RING: how far off; the banks closed so soon, he gone in them; the eyes from then, each so long after the other; when the true one shows itself, when his back goes through; when he leaps.
-const RING := {"r": 3.05, "shut": 0.75, "eyes": 0.7, "each": 0.09, "tells": 1.55, "fin": 2.0, "sinks": 2.65, "leaps": 3.75, "round": 0.42, "near": 0.85, "tall": 1.15, "rise": 13.0, "line": 25.0}
+const RING := {"r": 3.05, "shut": 0.85, "eyes": 0.8, "each": 0.09, "tells": 1.45, "fin": 2.28, "sinks": 2.95, "leaps": 3.85, "round": 0.42, "near": 0.85, "tall": 1.15, "rise": 13.0, "line": 25.0}
 const FALL := {"lies": 0.2, "up": 1.26, "long": 1.8, "thrown": 1.5, "off": 2.3}
 ## THE HOWL: up on the plates; when he cries, how long in all; the ice from then: how many pieces, the first so long after his cry begins, each so long after the other.
 const CRY := {"from": 0.75, "long": 3.1, "breaks": 1.75, "each": 0.42, "many": 5}
@@ -71,6 +71,7 @@ var _foot := 0.0
 ## (the run-by) How many times he still goes by; where on his curve he is; is his paw up.
 var left := 0
 var _phase := ""
+var _in_for := 0.0
 var _arc := 0.0
 var _side := 1.0
 ## The bank he is in, or goes to.
@@ -550,7 +551,7 @@ func _next(m, hero) -> void:
 		for b in big:
 			day.shuffle()
 			plan += [day[0], b]
-			if randf() < 0.4:
+			if randf() < 0.15:
 				plan.append(day[1])
 	now = plan.pop_front()
 	if now in ["mist", "ring", "howl", "leg"]:
@@ -613,7 +614,8 @@ func _crouch(m, _was: float, dt: float, hero, _d: Vector2) -> void:
 ## Off he goes, at where the hero will be.
 func _leaps(m, hero, far := 0.0) -> void:
 	from = m.world
-	var aim: Vector2 = hero.world + (_hero_v * float(POUNCE["flies"]) * 0.8).limit_length(1.0) - from
+	# (a little ahead of him who runs; who goes on to the side, or turns, is not there when he comes down)
+	var aim: Vector2 = hero.world + _hero_v * float(POUNCE["flies"]) * 0.25 - from
 	var L := clampf(aim.length() + 0.15, float(POUNCE["least"]), maxf(float(POUNCE["most"]), far))
 	# (he cannot turn in the air: from where he looked, no more than a little)
 	if aim.length() > 0.2:
@@ -693,7 +695,7 @@ func _slides(m, hero) -> void:
 		skid = fits[0]
 		if not skids.is_empty() and skids[0] == skid:
 			skid = fits[1]
-		elif randf() < 0.3 and fits.size() > 1 and (skids.is_empty() or skids[0] != fits[1]):
+		elif randf() < 0.22 and fits.size() > 1 and (skids.is_empty() or skids[0] != fits[1]):
 			skid = fits[1]
 		at_him = from + _way * minf(far, maxf(0.3, stop - 0.2))
 	skids.push_front(skid)
@@ -740,7 +742,7 @@ func _skid(m, was: float, hero) -> void:
 		lacks(m, "scrabble", -2.0)
 	if pt >= lasts:
 		m.face = faced_after(m, skid, _way)
-		_hunts(m, hero, randf_range(0.5, 1.1))
+		_hunts(m, hero, randf_range(0.4, 0.8))
 
 
 ## What his claws score in the ice in picture `i` of `list`, he facing `f`.
@@ -790,12 +792,14 @@ func _runby(m, dt: float, hero, d: Vector2) -> void:
 			_arc += PACE["run"] * dt / maxf(2.0, far)
 			if _arc > float(BY["arc"]) * (0.75 + _late) and far > 3.2 and _clear_to(m, hero.world):
 				_phase = "in"
+				_in_for = 0.0
 				_side = turn
 				_count("runby", 0)
 				hear(m, "come", -4.0, 1.5, 0.75)
 			elif _arc > 5.0:
 				_hunts(m, hero)
 		"in":
+			_in_for += dt
 			# (past him, a tile and a quarter off, on the side he had him all the time)
 			var aim: Vector2 = hero.world + _hero_v * clampf(far / float(PACE["run"]), 0.0, 0.5)
 			var a: Vector2 = aim - m.world
@@ -809,7 +813,9 @@ func _runby(m, dt: float, hero, d: Vector2) -> void:
 				bit = false
 				_slides(m, hero)
 				return
-			if (hero.world - m.world).dot(m.face) < PACE["run"] * float(BY["hits"]) + 0.1 or far < 1.7:
+			# (turned in, and so near that his paw is through him as he is beside him)
+			var ahead: float = (hero.world + _hero_v * float(BY["hits"]) - m.world).dot(m.face)
+			if absf(m.face.angle_to(by - m.world)) < 0.5 and ahead < PACE["run"] * float(BY["hits"]) + 0.25 or far < 1.5:
 				_phase = "slash"
 				_arc = 0.0
 				bit = false
@@ -995,7 +1001,12 @@ func _ring(m, was: float, dt: float, hero) -> void:
 		return
 	if crossed(was, pt, shut):
 		hear(m, "slip")
+		# (gone in them he goes to another of the six places: to one that will be up the picture from the hero as his back goes through the mist, where it is seen from the side)
 		_ang = (m.world - mid).angle()
+		var then: float = -turn * float(RING["round"]) * (float(RING["fin"]) + 0.3 - shut)
+		var ways: Array = [0, 1, 2, 3, 4, 5].map(func(k): return _ang + k * TAU / 6.0)
+		ways.sort_custom(func(a, b): return absf(angle_difference(a + then, -PI * 0.75)) < absf(angle_difference(b + then, -PI * 0.75)))
+		_ang = ways[0 if randf() < 0.6 else 1]
 		it_is = 0
 	# (they walk round him, he among them; his place is the first pair's)
 	_ang += turn * -1.0 * float(RING["round"]) * dt
@@ -1027,6 +1038,8 @@ func _ring(m, was: float, dt: float, hero) -> void:
 			e.tells = true
 			hear(m, "breath")
 		e.flare = clampf((pt - float(RING["leaps"]) + 0.45) / 0.4, 0.0, 1.0)
+		# (while his back is seen his head is down)
+		e.mum = pt > float(RING["tells"]) + 0.5 and pt < float(RING["sinks"]) + 0.1
 	_fin = smoothstep(float(RING["fin"]), float(RING["fin"]) + 0.22, pt) * (1.0 - smoothstep(float(RING["sinks"]) - 0.2, float(RING["sinks"]), pt))
 	if pt > float(RING["tells"]) - 0.4 and (ground.cut_now(here, float(RING["near"])) or _struck_now()):
 		_found(m, hero)
@@ -1064,7 +1077,8 @@ func _found(m, hero) -> void:
 	ground.lake.cloud(false)
 	# (thrown inward along the ice, past the hero and beside him, never over him: he is to be seen lying there, and the hero too)
 	var out_: Vector2 = (mid - m.world).normalized()
-	m.face = out_
+	# (so that he is seen from the side as he lies, his legs stretched away from him along the ice)
+	m.face = Vector2(1, -1).normalized() if out_.x - out_.y >= 0.0 else Vector2(-1, 1).normalized()
 	from = m.world
 	_way = out_
 	at_him = from

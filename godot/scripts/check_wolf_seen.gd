@@ -33,6 +33,8 @@ func run(main, hero, d: String) -> void:
 			await _strip()
 		"comes":
 			await _comes()
+		"stills":
+			await _stills()
 		"film":
 			await _film()
 
@@ -53,6 +55,10 @@ func _on_the_ice(cls: String) -> void:
 	boss.wake_up()
 	await M._wait(0.4)
 	home = boss.h2.ground.home
+	# (nothing dropped over his end)
+	boss.summoned = true
+	boss.carries = []
+	boss.xp = 0.0
 
 
 ## Held where he is said to be, his face this way, his picture that one.
@@ -68,21 +74,20 @@ func _held(at: Vector2, face: Vector2, list := "", i := 0) -> void:
 ## As his drawn page's first picture has it: he comes on slowly through it, low, the hero before him.
 func _mist_still() -> void:
 	await _on_the_ice("warrior")
-	var W = boss.h2
-	var G = W.ground
-	h.world = home + Vector2(1.9, 0.7)
+	var G = boss.h2.ground
+	h.world = home + Vector2(2.0, -1.2)
 	h._place()
 	var keep := func() -> bool:
-		h.look_want = Vector2(-92, -34)
+		h.look_want = Vector2(-104, -44)
 		h.look_zoom_want = 1.0
-		h._turn(Vector2(-1, 0))
+		h._turn(Vector2(-1, 1))
 		G.fresh()
-		for q in [[0, Vector2(-2.6, -0.6)], [3, Vector2(2.4, 3.4)], [1, Vector2(-0.4, -4.6)]]:
+		for q in [[0, Vector2(-1.4, -0.2)], [2, Vector2(1.9, 2.6)], [1, Vector2(-1.4, -4.7)]]:
 			G.banks[q[0]].at = home + q[1]
 			G.banks[q[0]].v = Vector2.ZERO
-		for x in [1.05, 0.0, -1.0]:
-			G.part(boss.world + boss.face * x, 0.5, 0.8)
-		_held(Vector2(-1.5, 0.35), Vector2(1, 0), "stalkL", int(M._arg("i")) if M._arg("i") != "" else 3)
+		for q in [[1.75, 0.55, 0.9], [1.05, 0.42, 0.7], [-1.0, 0.42, 0.7]]:
+			G.part(boss.world + boss.face * q[0], q[1], q[2])
+		_held(Vector2(-1.35, 0.25), Vector2(1, -1), "stalkR", int(M._arg("i")) if M._arg("i") != "" else 2)
 		return false
 	await _till(keep, 2.5)
 	RenderingServer.render_loop_enabled = true
@@ -91,7 +96,145 @@ func _mist_still() -> void:
 		await M.get_tree().process_frame
 		_nothing_over()
 	await _snap("mist")
-	print("WOLFSEEN mist: he %s, the hero %s, the banks %s" % [boss.position, h.position, G.banks.map(func(b): return (b.at - home).snapped(Vector2(0.1, 0.1)))])
+	print("WOLFSEEN mist: he %s, the hero %s, the eye %s" % [boss.position, h.position, h.position + h.look_up])
+
+
+# --- every move, its sign and its blow ------------------------------------------------------------------------------------------------------------
+
+## [name; what he does (plan); in his second half; where the wolf stands from the hero; what the hero does: "stand", "aside" (out of a leap's way), "seek" (goes to the true eyes), "strike";
+## then the pictures: [its name, in which of his states, so many seconds into it]].
+const STILLS := [
+	["pounce", "pounce", false, Vector2(-3.3, -0.5), "stand", [["pounce_sign", "crouch", 0.36], ["pounce_blow", "pounce", 0.27]]],
+	["skid", "pounce", false, Vector2(-3.4, 0.6), "aside", [["skid_1", "skid", 0.06], ["skid_2", "skid", 0.40], ["skid_3", "skid", 0.74], ["skid_4", "skid", 1.22]]],
+	["skidround", "pounce", false, Vector2(1.0, 3.3), "aside", [["round_1", "skid", 0.10], ["round_2", "skid", 0.42], ["round_3", "skid", 0.80], ["round_4", "skid", 1.25]]],
+	["runby", "runby", false, Vector2(-3.4, -0.8), "stand", [["runby_round", "round", 0.9], ["runby_sign", "in", 0.16], ["runby_blow", "slash", 0.21]]],
+	["mist", "mist", false, Vector2(-3.0, -1.6), "stand", [["mist_into", "into", -0.3], ["mist_sign", "bank", 0.6], ["mist_blow", "pounce", 0.13]]],
+	["ring", "ring", false, Vector2(-3.0, -1.0), "stand", [["ring_shuts", "ring", 0.45], ["ring_sign", "ring", 1.35], ["ring_breath", "ring", 1.80], ["ring_fin", "ring", 2.72], ["ring_blow", "pounce", 0.15]]],
+	["found", "ring", false, Vector2(-3.0, -1.0), "seek", [["found_1", "fall", 0.14], ["found_2", "fall", 0.62], ["found_3", "fall", 1.16]]],
+	["howl", "howl", false, Vector2(-3.0, -2.0), "off", [["howl_1", "cry", 1.25], ["howl_cracks", "cry", 1.72], ["howl_shadow", "cry", 2.62], ["howl_strikes", "cry", 2.98], ["howl_down", "down", 0.25], ["smash_sign", "crouch", 0.25], ["smash_blow", "pounce", 0.20]]],
+	["leg", "leg", true, Vector2(-3.3, -0.4), "stand", [["leg_sign", "crouch", 0.36], ["leg_has", "haul", 0.12], ["leg_drags", "haul", 0.95]]],
+	["second", "howl", true, Vector2(-3.0, -2.0), "off", [["second_howl", "cry", 1.5], ["second_ice", "cry", 2.9]]],
+	["end", "pounce", false, Vector2(-3.3, -0.5), "kill", [["end_1", "stands", 0.55], ["end_2", "goes", 0.95], ["end_3", "goes", 1.50], ["end_4", "hangs", 0.40]]],
+]
+
+
+## `--what=stills --pose=pounce,ring`: each of STILLS staged, and pictured in the running game, bare.
+func _stills() -> void:
+	RenderingServer.render_loop_enabled = false
+	await _on_the_ice(M._arg("cls") if M._arg("cls") != "" else "warrior")
+	var W = boss.h2
+	for q in STILLS:
+		if M._arg("pose") != "" and not str(q[0]) in str(M._arg("pose")).split(","):
+			continue
+		seed(int(M._arg("luck")) if M._arg("luck") != "" else 7)
+		for c in W.ice.get_children():
+			if c.has_method("add") and c.has_method("begin"):
+				c.queue_free()
+		W.ice._score = null
+		# (the lake as it was: no ice on it, his mist where it lies)
+		for b in W.ice.blocks:
+			if is_instance_valid(b):
+				b.queue_free()
+		W.ice.blocks.clear()
+		W._shut()
+		W._let_go(boss, h)
+		W.ground.let_go()
+		M.lake.cloud(false)
+		boss.life = boss.max_life * (0.45 if q[2] else 1.0)
+		h.life = h.max_life
+		h.unhurt = true
+		h.world = M._free_near(home + ({"skidround": Vector2(0.6, -0.6), "skid": Vector2(0.4, -1.5), "found": Vector2(-0.9, 1.7), "end": Vector2(0.2, 1.4), "ring": Vector2(0.0, 1.2)}.get(q[0], Vector2(1.2, 1.0))))
+		h._place()
+		W.to("hunt", 99.0)
+		W.now = "hunt"
+		W.skids.clear()
+		if q[0] == "skid":
+			W.skids.push_front("skidL")
+		for i in 24:
+			boss.world = h.world + q[3]
+			boss.face = (h.world - boss.world).normalized()
+			h._turn((boss.world - h.world).normalized())
+			await M.get_tree().process_frame
+		W.plan = [q[1]]
+		boss.world = h.world + q[3]
+		boss.face = (h.world - boss.world).normalized()
+		W._next(boss, h)
+		var i := 0
+		var u := 0.0
+		_way = -1.0 if q[0] == "skid" else 1.0
+		while i < q[5].size() and u < 16.0:
+			var p: Array = q[5][i]
+			var at_: float = _still_at(W, str(p[1]))
+			var due: bool = at_ >= absf(float(p[2])) - 0.02
+			RenderingServer.render_loop_enabled = at_ >= absf(float(p[2])) - 0.09
+			await M.get_tree().process_frame
+			u += M.get_process_delta_time()
+			_nothing_over()
+			_does(str(q[4]), W)
+			if due:
+				await _snap(str(p[0]))
+				var z: float = boss.get_global_transform_with_canvas().get_scale().x
+				var he: Vector2 = boss.get_global_transform_with_canvas().origin
+				var me: Vector2 = h.get_global_transform_with_canvas().origin
+				print("WOLFSEEN still %s: %s %.2f, he %s, the hero %s" % [p[0], p[1], at_, (boss.world - home).snapped(Vector2(0.1, 0.1)), (h.world - home).snapped(Vector2(0.1, 0.1))])
+				# (where they stand in the picture: tools/wolf_seen_pages.py)
+				_where_at[p[0]] = [roundi(he.x), roundi(he.y - boss._lift * z), roundi(me.x), roundi(me.y), snappedf(z, 0.01)]
+				i += 1
+		RenderingServer.render_loop_enabled = false
+		h.auto_dir = Vector2.ZERO
+		h.auto_attack = false
+		if i < q[5].size():
+			print("WOLFSEEN WRONG: %s never came" % q[5][i][0])
+	var f := FileAccess.open(dir + "/where.json", FileAccess.WRITE)
+	f.store_string(JSON.stringify(_where_at))
+	f.close()
+	print("WOLFSEEN stills done")
+
+
+var _where_at := {}
+
+
+## How far into `what` he is; less than nothing: not in it.
+func _still_at(W, what: String) -> float:
+	if boss.dead:
+		for n in W.ground.get_children():
+			if n.has_method("_lands"):
+				return n.since if n.at == what else -1.0
+		return -1.0
+	if what in ["round", "in", "slash"]:
+		return (W._arc if what == "slash" else W._in_for if what == "in" else W.pt) if W.ph == "runby" and W._phase == what else -1.0
+	if what == "into":
+		return W._gone if W.ph == "into" else -1.0
+	return W.pt if W.ph == what else -1.0
+
+
+## What the hero does in a still.
+func _does(how: String, W) -> void:
+	var d: Vector2 = boss.world - h.world
+	h.auto_dir = Vector2.ZERO
+	h.auto_attack = false
+	h.life = h.max_life
+	if boss.dead:
+		return
+	h._turn(d.normalized())
+	match how:
+		"aside":
+			if W.ph == "crouch" and W.pt > W.POUNCE["sinks"] - 0.24 or W.ph == "pounce":
+				_aside(d if W.ph == "crouch" else W.from - h.world)
+		"seek":
+			if W.ph == "ring" and W.pt > W.RING["tells"] + 0.25:
+				var e: Vector2 = W._pair_at(0) - h.world
+				h._turn(e.normalized())
+				if e.length() > 1.9:
+					_go(e)
+				h.auto_attack = e.length() < 2.4
+		"off":
+			var b = _under(h.world)
+			if b != null and b.t > 0.55:
+				_go(h.world - b.world if h.world.distance_to(b.world) > 0.15 else Vector2(1, -1))
+		"kill":
+			if W.ph == "pounce" and W.pt > 0.15:
+				boss.hurt(1e9)
 
 
 # --- he walks in, and it comes -----------------------------------------------------------------------------------------------------------------
@@ -382,6 +525,19 @@ func _aside(d: Vector2) -> void:
 	_go(-d)
 
 
+## Where to stand to strike him: as near as he strikes from, and before him as one sees it, not behind him, where the wolf would hide him.
+func _beside(d: Vector2) -> Vector2:
+	var f := -d.normalized()
+	var us := Vector2(0.7071, 0.7071)
+	if f.dot(us) < 0.15:
+		f = f.rotated(clampf(f.angle_to(us), -1.0, 1.0)).normalized()
+	for a in [0.0, 0.4, -0.4, 0.8, -0.8]:
+		var p: Vector2 = boss.world + f.rotated(a) * (_near - 0.15)
+		if W_ok(p):
+			return p
+	return boss.world + f * (_near - 0.15)
+
+
 func W_ok(p: Vector2) -> bool:
 	return M.map.walkable(floori(p.x), floori(p.y)) and M._monsters.clear(p.x, p.y, 0.4, false)
 
@@ -462,8 +618,13 @@ func _think(t: float, far: bool) -> void:
 				h.auto_attack = true
 		"skid", "fall":
 			h._turn(d.normalized())
-			if off > _near - (0.0 if not far else 0.8):
-				_go(d)
+			if far:
+				if off > _near - 0.8:
+					_go(d)
+			else:
+				var to: Vector2 = _beside(d) - h.world
+				if to.length() > 0.35 and (off > _near or W.pt < 0.9):
+					_go(to)
 			h.auto_attack = off < _near + 0.6
 			h.auto_whirl = h.auto_attack and h.cls == "warrior" and W.ph == "fall"
 		"runby":
