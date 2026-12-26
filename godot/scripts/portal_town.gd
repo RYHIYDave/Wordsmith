@@ -101,6 +101,9 @@ func on_screen() -> Rect2:
 func talk_over() -> void:
 	if first():
 		_walks = 0.0
+	else:
+		# (whoever plays has walked before)
+		hero.walked = maxf(hero.walked, 3.0)
 
 
 ## The wheel is at work, or he is not yet on his feet.

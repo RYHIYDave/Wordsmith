@@ -140,8 +140,11 @@ func hear() -> void:
 			L.append_array(one_life(main))
 	if L.is_empty():
 		return
-	if not by_itself():
-		main.talk_said["tapped"] = [1]
+	# (his first, opened by itself, counts once it is over: the app closed in the middle of it, it comes again)
+	if by_itself():
+		preload("res://scripts/talk_panel.gd").open(main, town, "wordsmith", L, _heard)
+		return
+	main.talk_said["tapped"] = [1]
 	T[what] = true
 	main.loot.quest_given = true
 	# (he has been greeted)
@@ -160,6 +163,10 @@ func _heard() -> void:
 		town._do("give")
 	elif town != null and is_instance_valid(town) and town.way_out != null and town.way_out.newcomer():
 		# (HIS FIRST STEPS: to the wheel)
+		told(main)["met"] = true
+		main.loot.quest_given = true
+		_said_now["wordsmith"] = true
+		main.save_now()
 		town.way_out.talk_over()
 		told(main)["wheel"] = true
 		if _say("wordsmith", pick(main, "wordsmith.portal", {"near": true})):

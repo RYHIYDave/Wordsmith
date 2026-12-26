@@ -40,7 +40,7 @@
    {"say": "I'm not saying you'll lose, but I did already rent out your room."}
   ],
   "word": [
-   {"say": "Flame burns them, Frost freezes them, and you'll never guess what Poison does."},
+   {"say": "Flame burns them, Frost freezes them, and you'll never guess what Poison does.", "first": true},
    {"say": "I make words that hurt people. I get it from my mother."}
   ],
   "meld": [
