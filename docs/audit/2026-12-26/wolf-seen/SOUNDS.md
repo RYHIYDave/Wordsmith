@@ -1,6 +1,6 @@
 # The Mist Wolf on his lake: his sounds
 
-All seven that were lacking are in and heard, and `wolfn_lands` with them (two or three takes each, `docs/audit/2026-12-26/sounds/wolf_seen/` and `wolf_lands/` on the branch that made them; here `godot/assets/sound/`), at 0 dB on the scale of `docs/audit/2026-12-24/sounds/wolf/`, neither louder nor lower than they were made. No stand-in is heard in either film, and no moment is mute.
+All eight that were lacking are in and heard, `wolfn_lands` the last of them (two or three takes each, `docs/audit/2026-12-26/sounds/wolf_seen/` and `wolf_lands/` on the branch that made them; here `godot/assets/sound/`), at 0 dB on the scale of `docs/audit/2026-12-24/sounds/wolf/`, neither louder nor lower than they were made. No stand-in is heard in either film, and no moment is mute.
 
 | piece | its moment |
 |---|---|

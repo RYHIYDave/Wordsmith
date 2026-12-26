@@ -1261,6 +1261,7 @@ func _ring(m, was: float, dt: float, hero) -> void:
 				eyes[i].shut(0.1)
 	if eyes.size() > it_is and is_instance_valid(eyes[it_is]):
 		var e = eyes[it_is]
+		e.toward = (Iso.to_screen(mid.x, mid.y) - Iso.to_screen(here.x, here.y)).normalized()
 		if crossed(was, pt, RING["tells"]):
 			e.tells = true
 			hear(m, "breath")

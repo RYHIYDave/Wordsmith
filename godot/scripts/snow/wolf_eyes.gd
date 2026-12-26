@@ -22,6 +22,8 @@ var mum := false
 ## (his end: the one goes out before the other: how open the left one still is)
 var left := 1.0
 var t := 0.0
+## (where the hero is from him, on the screen)
+var toward := Vector2(0, 1)
 var _told := -1.0
 var _way := Vector2(0, 1)
 ## (the breath he is blowing, or the one before it, while there is any of it)
@@ -62,7 +64,7 @@ func _process(dt: float) -> void:
 			breath = Breath.new()
 			breath.z_index = 1
 			add_child(breath)
-			breath.snorts(global_position + _nose(), _way)
+			breath.snorts(global_position + _nose(), toward)
 	if breath != null:
 		breath.mouth = global_position + _nose()
 	queue_redraw()
@@ -74,7 +76,7 @@ func _process(dt: float) -> void:
 func blown() -> Vector4:
 	if breath == null or not is_instance_valid(breath):
 		return Vector4.ZERO
-	var p: Vector2 = position + _nose() + Vector2(_way.x * 24.0, 15.0)
+	var p: Vector2 = position + _nose() + Vector2(toward.x * 24.0 if absf(toward.x) >= 0.62 else 0.0, 15.0)
 	return Vector4(p.x, p.y, 84.0, breath.blows())
 
 

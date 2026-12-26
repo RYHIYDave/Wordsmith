@@ -4,7 +4,7 @@
 # In it: he_fights.mp4, sounds.json (every sound of it, from the film's first picture on), fight_music.m4a (its music alone, of the same run, as loud as it is in the film); beside it
 # <out dir>_log.txt: every move second by second, and the counts.
 OUT=$(realpath -m "$1"); CLS=$2; SEED=$3; shift 3; cd "$(dirname "$0")/.."; RUN=${RUN:-$(mktemp -d)}; [ -n "$KEEP" ] || rm -rf "$RUN/f"; mkdir -p "$RUN/f" "$OUT"
-A="--only=wolfseen --what=film --cls=$CLS --seed=$SEED --end=6.6 --barefilm=1 --swipehold=1 --bossintros=1 --newfights=wolf --placesanew=9 --wolfice=1 --place=wolf_lake --shots=$RUN --phone=1266x585 --touch=1"
+A="--only=wolfseen --what=film --cls=$CLS --seed=$SEED --end=6.6 --barefilm=1 --swipehold=1 --bossintros=1 --newfights=wolf --place=wolf_lake --shots=$RUN --phone=1266x585 --touch=1"
 if [ -z "$KEEP" ]; then # (KEEP=1: only made up again from the run in RUN)
 timeout 2400 xvfb-run -a godot --path godot --rendering-driver opengl3 --resolution 1266x585 --fixed-fps 30 --write-movie "$RUN/s.avi" -- $A --frames="$RUN/f" --sounds="$RUN/sounds.json" --musicto="$RUN/music.wav" "$@" > "$RUN/log.txt" 2>&1
 fi

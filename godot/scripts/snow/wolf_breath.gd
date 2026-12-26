@@ -48,10 +48,10 @@ func howls(at_: Vector2, s: float) -> void:
 	_at = at_
 
 
-## Out of his nostrils, as he looks `way` (on the screen).
+## Out of his nostrils; `way`: where the hero is from him, on the screen.
 func snorts(at_: Vector2, way: Vector2) -> void:
-	# (three are painted: straight at us or away, half to our left, quite to our left; to the right they are turned over)
-	_list = _lists["jets_%d" % (0 if absf(way.x) < 0.38 else 1 if absf(way.x) < 0.85 else 2)]
+	# (three are painted: the hero before him or behind him, half to our left, quite to our left; to the right they are turned over. Before him: to both sides of the hero, not over him)
+	_list = _lists["jets_%d" % (0 if absf(way.x) < 0.62 else 1 if absf(way.x) < 0.92 else 2)]
 	_flip = way.x > 0.0
 	mouth = at_
 	_at = at_
