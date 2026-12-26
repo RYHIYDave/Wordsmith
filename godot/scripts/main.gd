@@ -4339,7 +4339,7 @@ func town_bare() -> bool:
 
 ## (THE PORTAL RUN, in town) What is new (a word found, a move, a place for a word) waits, its clock with it: the wheel is at work, or somebody speaks.
 func news_waits() -> bool:
-	return PortalRun.on() and is_home(place) and (town_bare() or _speech != null and not _speech.talk_line.is_empty())
+	return PortalRun.on() and is_home(place) and town != null and is_instance_valid(town) and (town_bare() or _speech != null and not _speech.talk_line.is_empty() or _greets())
 
 
 ## (THE TOWN'S TALK, town_talk.gd) Whether one of its people is being listened to, the talk one taps through.

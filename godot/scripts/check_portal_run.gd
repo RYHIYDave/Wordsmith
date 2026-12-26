@@ -769,6 +769,10 @@ func _hear_him(shots := "") -> Array:
 func _hear_first(shots := "") -> Array:
 	var t := 0.0
 	while not M.talk_up() and t < 5.0:
+		# (a page the one before him left open)
+		M.loot.offer = ""
+		if M._inv.visible:
+			M._inv.toggle()
 		await M.get_tree().process_frame
 		t += 1.0 / 30.0
 	return await _tap_through(shots)
@@ -934,7 +938,8 @@ func _plays() -> void:
 					await _shot("p7_%s" % who)
 				await _rest(C, 5.5)
 			var o4 := _overheard()
-			_line(o4.size() >= 4, "in town: %s%s" % [o4, "" if o4.size() >= 4 else "; paused %s, open \"%s\", inventory %s, talk %s, settled %s, going %s, title %s, line %s" % [M.get_tree().paused, M._mini.open, M._inv.visible,
+			# (the stranger, who has one line, not each time)
+			_line(o4.size() >= 3, "in town: %s%s" % [o4, "" if o4.size() >= 3 else "; paused %s, open \"%s\", inventory %s, talk %s, settled %s, going %s, title %s, line %s" % [M.get_tree().paused, M._mini.open, M._inv.visible,
 				M.talk_up(), M.town.way_out.settled(), M._going, M._title, M._speech.talk_line]])
 	# HE FALLS FOR GOOD, and the next one's first words
 	M.deaths += 1
@@ -950,8 +955,12 @@ func _plays() -> void:
 	PR.of(M)
 	M._build("town", "start")
 	M._arrived()
+	# (a new game begins with nobody in the middle of a sentence)
+	M._speech.talk_line = {}
+	M.loot.meld = ""
 	L = await _hear_first("p9_next")
-	_line(L.size() == 5 and TownTalk.list_of("wordsmith.next").any(func(e): return e["say"] == L[0]), "the next hero's first talk: %s" % [L])
+	_line(L.size() == 5 and TownTalk.list_of("wordsmith.next").any(func(e): return e["say"] == L[0]), "the next hero's first talk: %s%s" % [L, "" if L.size() == 5 else "; level %d, due \"%s\", newcomer %s, settled %s, still %.1f, going %s, inventory %s, open \"%s\", alive %s, line %s, curtain %.1f, given %.1f" % [PR.level(M), M.town.talker.due(),
+		M.town.way_out.newcomer(), M.town.way_out.settled(), M.town.talker._still, M._going, M._inv.visible, M._mini.open, h.alive, M._speech.talk_line, M._curtain.color.a, M.town.given_at]])
 	var off := _by_the_book(_lines)
 	_line(off.is_empty(), "%d lines said, every one of them picked: %s" % [_lines.size(), off])
 	var twice: Array = []
