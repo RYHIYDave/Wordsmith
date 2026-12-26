@@ -2,6 +2,7 @@
 ##   `--what=moves [--pose=snap,shot] [--every=0.1] [--stands=1]`  each scene begun with the hero before it, and pictured every so often: <scene>_<ms>.png; he stands still (`--swipe=1.1`: taken by the
 ##                 claw he swipes so long after)
 ##   `--what=stills`  each of the eight moves as two pictures, its sign and its blow: still_<n>_<scene>_a.png, _b.png
+##   `--what=halfway`  each move that strikes a place on the floor, once, at half its warning: half_<n>_<sign>.png
 ##   `--what=beside`  both animals, front, side and behind, beside the hero and the Stoker as he is painted: beside_<n>.png
 ##   `--what=signs [--tries=60]`  the hero set down at random round the edge of what trembles, the move played: is he struck where it trembled, and only there (`--pictures=0`: no pictures)
 ##   `--what=fight --hero=warrior|ranger [--from=near|far] [--hand=good|middling|never] [--fights=3] [--secs=200]`  whole fights, both sides' lives the game's own: how long, each move how often begun
@@ -44,6 +45,9 @@ func run(main, hero, d: String) -> void:
 		"stills":
 			await _enter()
 			await _stills()
+		"halfway":
+			await _enter()
+			await _halfway()
 		"beside":
 			await _enter()
 			await _beside()
@@ -372,6 +376,27 @@ func _stills() -> void:
 			t += M.get_process_delta_time()
 		h.auto_dir = Vector2.ZERO
 		print("PAIRSIMPLE still %s: %d of 2" % [q[0], got])
+
+
+## WHERE WILL IT STRIKE? Each sign at half its warning, the hero standing in it.
+func _halfway() -> void:
+	for q in [["1", "snap", "snap"], ["2", "smash", "smash"], ["3", "shot", "shot"], ["4", "stabs", "stab"], ["5", "dive", "dive"], ["8", "drop", "drop"]]:
+		if _a("pose") != "" and not q[1] in _a("pose").split(","):
+			continue
+		await _stage(q[1])
+		D._begin(q[1])
+		var t := 0.0
+		var done := false
+		while t < 12.0 and D.at != "" and not done:
+			h.unhurt = true
+			h.auto_dir = Vector2.ZERO
+			for s in D.now:
+				if s["id"] == q[2] and float(s["k"]) >= 0.5 and not done:
+					done = true
+					await _snap("half_%s_%s" % [q[0], q[2]])
+			await M.get_tree().process_frame
+			t += M.get_process_delta_time()
+		print("PAIRSIMPLE halfway %s: %s" % [q[1], done])
 
 
 ## Both animals, from in front, from the side, from behind, beside the hero and the Stoker (as he is painted anew), all of them facing the same way.

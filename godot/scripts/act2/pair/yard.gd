@@ -145,6 +145,28 @@ func hides(p: Vector2, wide: float) -> bool:
 	return false
 
 
+## How much of her (0 to 1), standing at `p`, is seen before a hanging sheet: white before cream. She stands there only where nowhere else is better.
+func before_a_sheet(p: Vector2) -> float:
+	var f := Iso.to_screen(p.x, p.y)
+	var her := Rect2(f.x - 34.0, f.y - 152.0, 68.0, 118.0)
+	var most := 0.0
+	for L in lines:
+		if not L["whole"]:
+			continue
+		for s in L["sheets"]:
+			if not is_instance_valid(s):
+				continue
+			var a := Iso.to_screen(s.from.x, s.from.y)
+			var b := Iso.to_screen(s.to.x, s.to.y)
+			if f.y < minf(a.y, b.y):
+				continue
+			var cloth := Rect2(a, Vector2.ZERO).expand(b)
+			cloth.position.y -= HIGH
+			cloth.size.y += s.drop
+			most = maxf(most, her.intersection(cloth).get_area() / her.get_area())
+	return most
+
+
 # --- what the two do to it ---
 
 ## Her wings: everything loose streams off along `way`.
