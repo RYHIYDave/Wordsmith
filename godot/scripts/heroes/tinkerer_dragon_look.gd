@@ -18,7 +18,7 @@ const TILE := 39.19
 const SPOTS := {1: [Vector2(0, 0.52)], 2: [Vector2(0.02, 0.7), Vector2(-0.06, 0.34)], 3: [Vector2(0.02, 0.8), Vector2(-0.2, 0.52), Vector2(0.2, 0.3)],
 	8: [Vector2(0.0, 0.88), Vector2(-0.27, 0.69), Vector2(0.27, 0.66), Vector2(0.0, 0.47), Vector2(-0.33, 0.42), Vector2(0.33, 0.38), Vector2(-0.15, 0.18), Vector2(0.17, 0.17)]}
 const SMOKE_LIFE := 0.88
-const MOST_SMOKE := 300
+const MOST_SMOKE := 340
 const FPS := 30.0
 
 static var D := {}
@@ -402,7 +402,9 @@ func fig(m) -> Dictionary:
 		var z := s.texture.get_size() * k
 		tall = clampf(-(s.offset.y * k.y + s.position.y), 24.0, 260.0)
 		wide = minf(z.x, tall * 1.15)
-		mid = clampf((s.offset.x + s.texture.get_size().x * 0.5) * s.scale.x + s.position.x, -wide * 0.25, wide * 0.25)
+		# (a wolf's mist, a staff held out: the picture's middle is not his)
+		mid = 0.3 * clampf((s.offset.x + s.texture.get_size().x * 0.5) * s.scale.x + s.position.x, -wide * 0.4, wide * 0.4)
+		wide = minf(wide, m.r * 64.0 * 2.6 + 10.0)
 	if not figs.has(id):
 		figs[id] = {"h": tall, "w": wide, "x": mid, "at": _t}
 	var f: Dictionary = figs[id]
@@ -470,8 +472,9 @@ func _top(c: Node2D) -> void:
 func goes(q: Dictionary) -> void:
 	_kick = 4.0
 	var at := Iso.to_screen((q["p"] as Vector2).x, (q["p"] as Vector2).y) - Vector2(0, float(q["up"]))
-	for i in (6 if not q["small"] else 3):
-		_puff(at + Vector2(randf_range(-5, 5), randf_range(-3, 5)), Vector2(randf_range(-26, 26), randf_range(-6, 16)), 0.1 + 0.05 * i)
+	var axis: Vector2 = q["axis"]
+	for i in 3:
+		_puff(at + Vector2(randf_range(-4, 4), randf_range(-3, 3)) + axis * 6.0, axis * randf_range(10.0, 34.0) + Vector2(randf_range(-22, 22), 0.0), 0.3 + 0.08 * i)
 
 
 func _puff(at: Vector2, v: Vector2, old := 0.0) -> void:
@@ -537,7 +540,7 @@ func flown(q: Dictionary, dt: float) -> void:
 	if not q.has("smoked"):
 		q["smoked"] = tail
 	var gone: Vector2 = tail - (q["smoked"] as Vector2)
-	var each := 8.5 if not q["small"] else 9.5
+	var each := (6.5 if q["burns"] else 11.0) if not q["small"] else 9.0
 	var n := int(gone.length() / each)
 	if n > 0 and str(q["st"]) != "bite":
 		for j in mini(n, 12):
@@ -658,7 +661,7 @@ func goes_off(q: Dictionary, at: Vector2, small: bool) -> void:
 		for i in 9:
 			splinters.append({"p": mid + Vector2(randf_range(-8, 8), randf_range(-8, 8)), "v": Vector2.from_angle(TAU * (i + randf()) / 9.0) * randf_range(20.0, 44.0), "t": 0.0, "i": i})
 	# (what is left of it: plates, a wing, a horn, and always the little key)
-	var kinds := ["scale", "scale2", "wing", "key", "horn"] if not small else ["scale2"]
+	var kinds := ["scale", "scale2", "key", "wing" if v % 2 == 0 else "horn"] if not small else ["scale2"]
 	for i in kinds.size():
 		var a := TAU * (i + randf() * 0.8) / kinds.size() + v
 		bits.append({"kind": kinds[i], "p": q["p"], "up": float(q["up"]) + 4.0, "v": Vector2.from_angle(a) * randf_range(1.3, 3.0), "vu": randf_range(120.0, 230.0), "a": randf() * 12.0, "spin": randf_range(9.0, 22.0) * (1.0 if randf() < 0.5 else -1.0), "lies": 0.0})

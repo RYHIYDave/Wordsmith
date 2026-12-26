@@ -39,6 +39,24 @@ func _them(spots: Array, life: float, as_boss := false) -> void:
 		foes_.append(m)
 
 
+## Ground with nothing on it for nine tiles before her and four and a half to either side (where the check puts her a wall may stand among them, and then the laser ends on it).
+func _clear_ground() -> void:
+	for y in range(5, M.map.h - 5):
+		for x in range(3, M.map.w - 10):
+			var ok := true
+			for a in range(0, 19):
+				for b in range(-9, 10):
+					if ok and not h._clear(x + 0.5 + a * 0.5, y + 0.5 + b * 0.5):
+						ok = false
+				if not ok:
+					break
+			if ok:
+				h.world = Vector2(x + 0.5, y + 0.5)
+				h._place()
+				return
+	print("NOTE no ground wide enough")
+
+
 func _alive() -> Array:
 	return foes_.filter(func(m): return is_instance_valid(m) and not m.dead)
 
@@ -64,6 +82,9 @@ func _whole(most: float, all_of := 0) -> int:
 		await M.get_tree().process_frame
 		t += M.get_process_delta_time()
 	var marks: int = h.big.marks.size()
+	if M._arg("loud") == "1" and marks < full:
+		var w := _alive().filter(func(m): return not h.big.marks.has(m))
+		print("LOUD waits: hold %s held %s t %.2f, on %s, dir %s; %s" % [h.big.st, h.aim_hold.held, h.big.t, h.big.hit.id if h.big.get("hit") != null else -1, h.big.dir.snapped(Vector2(0.01, 0.01)), w.map(func(m): return [m.id, m.state, h.big.hittable(m), (m.world - h.world).snapped(Vector2(0.1, 0.1)), m.r])])
 	h.aim_hold.let_go()
 	await _run(0.25)
 	var till := 0.0
@@ -86,9 +107,10 @@ func run(main, hero, d: String) -> void:
 	h.might = 4000.0
 	taps = maxf(1.0, h.avg_hit(0, 1.0))
 	h.kit.golems = []
+	_clear_ground()
 	print("NOTE %s, a tap of hers %.1f" % ["NEW" if new_ else "OLD", taps])
 	var all_fell := 0
-	for life in LIVES:
+	for life in (LIVES if M._arg("part") != "rules" else []):
 		var fell := 0
 		for s in SEEDS:
 			var r := RandomNumberGenerator.new()
@@ -106,22 +128,31 @@ func run(main, hero, d: String) -> void:
 		all_fell += fell
 		print("NOTE a pack of twelve with %.1f taps of life each: %.1f of 12 fall" % [life, fell / float(SEEDS)])
 	print("NOTE all packs together: %.2f of 12" % [all_fell / float(SEEDS * LIVES.size())])
+	# (twelve who stand apart, two tiles from one to the next)
+	var apart := []
+	for i in 12:
+		apart.append(Vector2(3.4 + 2.1 * (i % 3), -3.2 + 2.1 * (i / 3)))
+	_them(apart, 1.0)
+	_ready_again()
+	await _run(0.1)
+	await _whole(4.0)
+	print("NOTE twelve apart, 1.0 taps of life each: %d fall" % [12 - _alive().size()])
 	_them([Vector2(4.0, 0.0)], 1e6, true)
 	_ready_again()
 	await _run(0.1)
 	var most := 0.0
 	var marks := 0
-	for i in 10:
+	for i in (10 if M._arg("part") != "rules" else 1):
 		var was: float = foes_[0].life
 		_ready_again()
 		marks = await _whole(4.6)
-		most += (was - foes_[0].life) / taps / 10.0
+		most += (was - foes_[0].life) / taps / (10.0 if M._arg("part") != "rules" else 1.0)
 	print("NOTE one boss, %d marks: %.0f%% of her tap" % [marks, most * 100.0])
 	if not new_:
 		print("SALVO DONE (the old one: only measured)")
 		return
 	# (what it is worth by its own number; measured it is more, by her critical blows, as the old one's 300 were 319)
-	var worth: float = 8.0 * float(h.big.S["dmg"])
+	var worth: float = float(h.big.S["bites"]) + 7.0 * float(h.big.S["dmg"])
 	_say(marks == 8 and worth >= 4.0 and worth <= 4.5 and most > worth * 0.95 and most < worth * 1.3, "eight locks on a boss, worth %.0f%% of her tap (400 to 450), %.0f%% as struck" % [worth * 100.0, most * 100.0])
 	# --- how fast ---
 	_them([Vector2(4, -2.2), Vector2(4, -1.3), Vector2(4, -0.4), Vector2(4, 0.5), Vector2(4, 1.4), Vector2(4, 2.3)], 1e6)
@@ -135,7 +166,7 @@ func run(main, hero, d: String) -> void:
 		await M.get_tree().process_frame
 		t += M.get_process_delta_time()
 	_say(h.big.locks.size() == 6 and from > 0.0, "one sweep of 0.45 s over six: %d locked, a tenth of a second apart" % h.big.locks.size())
-	_say(foes_.all(func(m): return h.big.on(m) == 1), "a small one takes one lock, not two")
+	_say(foes_.all(func(m): return h.big.on(m) == 1), "a small one takes one lock, not two (%s)" % str(foes_.map(func(m): return [(m.world - h.world).snapped(Vector2(0.01, 0.01)), h.big.on(m)])))
 	# --- she walks ---
 	var was_at: Vector2 = h.world
 	var faced: Vector2 = h.face

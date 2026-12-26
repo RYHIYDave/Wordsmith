@@ -12,14 +12,14 @@ const Look := preload("res://scripts/heroes/tinkerer_dragon_look.gd")
 const Buzz := preload("res://scripts/hit_buzz.gd")
 
 const MOVE_OWN := {
-	"name": "SALVO", "verb": "WAKE THE DRAGONS", "icon": "blastjump", "hit": 0.52, "kind": "charge", "steps": [99.0, 99.0, 99.0], "longest": 5.0, "mark": "", "reach": 10.0, "walk": 0.7, "turn": 1000.0,
+	"name": "SALVO", "verb": "WAKE THE DRAGONS", "icon": "blastjump", "hit": 1.5, "kind": "charge", "steps": [99.0, 99.0, 99.0], "longest": 5.0, "mark": "", "reach": 10.0, "walk": 0.7, "turn": 1000.0,
 	"end_walks": true, "mana": 14.0, "cast": "melee", "onehand": 3, "pics": {}, "sound_in": ["golem", -12.0], "sound_go": ["", 0.0],
-	"text": "Swipe and hold: you walk and sweep a laser. Each enemy the laser touches is locked onto, up to 8 locks: 1 on a small enemy, up to 3 on a big one, all 8 on a boss. Let go: a clockwork dragon flies at each lock and blows up within 1.2 tiles for 52% of your TAP's damage. Your Golem sends a small one at each lock too, for 50% of that. No locks: 1 dragon straight ahead.",
+	"text": "Swipe and hold: you walk and sweep a laser. The laser locks onto each enemy it touches, up to 8 locks: 1 on a small enemy, up to 3 on a big one, all 8 on a boss. Let go: a clockwork dragon flies at each lock and blows up within 1.2 tiles for 36% of your TAP's damage. The first dragon to bite an enemy deals 150% to that enemy instead. Your Golem sends a small dragon at each lock too, for 50% of the blast. No locks: 1 dragon straight ahead.",
 }
 const PAINTED_OWN := {}
 const S := {
 	# (locks: how many; how long the laser is on one before he has his first, and between two; between two on one body; how long one it swept over is still remembered)
-	"most": 8, "touch": 0.02, "apart": 0.1, "again": 0.25, "memory": 0.45, "wide": 0.12, "dmg": 0.52,
+	"most": 8, "touch": 0.02, "apart": 0.1, "again": 0.25, "memory": 0.45, "wide": 0.12, "dmg": 0.36, "bites": 1.5,
 	# (let go: her feet down, then so long between two dragons; up out of the burrow, hanging, and the hunt: so long and so much more a tile, at most; its jaws shut on him)
 	"plant": 0.1, "gap": 0.066, "up": 0.17, "hang": 0.13, "fly": 0.34, "fly_tile": 0.05, "fly_most": 0.82, "bite": 0.07,
 	# (the fan: how long it takes to swing up, and to fold away)
@@ -353,7 +353,7 @@ func _goes_up(q: Dictionary) -> void:
 	# (eight ways to hunt: high and straight, wide to either side, low between their legs)
 	var ways := [[0.5, 46.0, 40.0], [-1.9, 10.0, 14.0], [2.1, 24.0, 22.0], [-0.6, 60.0, 52.0], [1.4, -30.0, -8.0], [-2.6, 30.0, 34.0], [2.9, 4.0, 20.0], [-1.2, -34.0, -4.0]]
 	var w: Array = ways[i / 2 % 8 if i % 2 == 0 else (i / 2 + 3) % 8]
-	q["side"] = float(w[0]) * 0.62
+	q["side"] = float(w[0]) * 0.62 * clampf((q["p1"] as Vector2).distance_to(q["to"]) / 4.5, 0.6, 1.5)
 	q["h1"] = float(q["u1"]) + float(w[1])
 	q["h2"] = maxf(18.0, float(q["u1"]) * 0.55 + float(w[2]))
 	q["v"] = h.face
@@ -375,13 +375,20 @@ func _goes_off(q: Dictionary) -> void:
 	var k := float(S["dmg"]) * float(q["k"])
 	# (WHOEVER FALLS IS THROWN OUT OF THE MIDDLE, to all sides, as by the Cannoneer's keg: hero.gd burst_from)
 	h.burst_from = [_middle(q), float(N["knot"]), float(N["throws"])]
-	_blows(at, r, k, small or q.get("bit_of", false))
+	# (THE FIRST OF A SALVO TO BITE AN ENEMY tears into him: 150% to that one, 36% to whoever else stands there; every later one on him 36%)
+	var m = q["m"]
+	var first: bool = m != null and is_instance_valid(m) and not small and not q.get("bit_of", false) and not (q["knot"] as Dictionary).get("bitten", {}).has(m.get_instance_id())
+	if first:
+		if not q["knot"].has("bitten"):
+			q["knot"]["bitten"] = {}
+		q["knot"]["bitten"][m.get_instance_id()] = true
+	_blows(at, r, k, m if first else null, float(S["bites"]) * float(q["k"]))
 	h.burst_from = []
 	look.goes_off(q, at, small or q.get("bit_of", false))
 	if not q.get("bit_of", false):
 		# (Bombs Away: a second bomb where it bursts; her turrets on, it is Drop In)
 		if h.has("bombsaway") and not (h.kit.get("TK") != null and h.kit.TK.TINK_TURRETS):
-			h._after(0.18, func() -> void: _blows(at, r, k * 0.5, true); look.goes_off({"p": at, "up": 0.0, "id": 3, "lock": null}, at, true))
+			h._after(0.18, func() -> void: _blows(at, r, k * 0.5); look.goes_off({"p": at, "up": 0.0, "id": 3, "lock": null}, at, true))
 		# (CLUSTER ROCKETS, bigcluster: three small ones out of it)
 		if h.has("bigcluster"):
 			for i in 3:
@@ -391,12 +398,17 @@ func _goes_off(q: Dictionary) -> void:
 	h.kick(1.7 if not small else 0.7)
 
 
-## The harm of one burst, and what stands there broken; seen in the kit's own stuff only if a word is on the move.
-func _blows(at: Vector2, r: float, k: float, _small: bool) -> void:
+## The harm of one burst, `k` of her tap to everyone in it, but `bite` to the one it has bitten; and what stands there broken. Seen in the kit's own stuff only if a word is on the move.
+func _blows(at: Vector2, r: float, k: float, bitten = null, bite := 0.0) -> void:
 	if _stuff() == "":
 		blast(at, r, k, dir, 0, "")
+		if bitten != null and is_instance_valid(bitten) and hittable(bitten):
+			strike(bitten, bite - k)
 		return
-	strike_round(at, r, k)
+	if bitten != null:
+		strike(bitten, bite)
+		h._landed_on(2)
+	strike_round(at, r, k, [bitten] if bitten != null else [])
 	h.city.pull_in(2, at, r, false)
 	h._break_props(2, at, r)
 	h._wake(2, at, r, k * Aimed.of_tap(h))

@@ -132,8 +132,8 @@ export function dragon(q: DragonPose, c: V3 = [0, 0, 0]): Shop {
 // ------------------------------------------------------------------------------------------------ THE RACK: HALF A WHEEL, EIGHT BURROWS
 /** How each burrow stands in the fan over her shoulders: degrees off upright to her left, in the order they wake (from the middle outward, by turns). */
 export const FAN: readonly number[] = [11, -11, 33, -33, 55, -55, 77, -77];
-/** The fan's middle lies so far behind the middle of her back and so high over it; a burrow's foot so far out from there; every other one a little further back. */
-export const HUB: V3 = [-4.5, 0, 1.5];
+/** The fan's middle lies so far behind the middle of her back and so high over it that her head stands in the hollow of the wheel; a burrow's foot so far out from there; every other one a little further back. */
+export const HUB: V3 = [-0.5, 0, 14];
 export const FOOT = 15.5;
 export const BACK = [0, -6, -6, 0, 0, -6, -6, 0];
 /** ONE BURROW, its foot at `c`: a pot of blue plate with a steel lip and a round copper lid on its hinge; `lid` 0 shut to 1 thrown back; `out` how far its dragon looks out (0 to 1), looking `look` (degrees round, on
@@ -165,8 +165,8 @@ export function halfWheel(yaw: number, c: V3 = [0, 0, 0], open = 1): Shop {
   const sec = (a: number, k = 1): V3[] => [[10, -5.5], [10, -0.5], [12, 1], [14.6, 0], [15.2, -3], [14.6, -6], [12, -7]].map(([r, x]) => at(a, 12.5 + (r - 12.5) * k, -3 + (x + 3) * k));
   for (let i = 0; i < 5; i++) { const a0 = -S + (2 * S * i) / 5 + 2.2, a1 = -S + (2 * S * (i + 1)) / 5 - 2.2; b.loft('rim' + i, s.enamel(0.08, 0.08), [0, 0.34, 0.67, 1].map((u) => sec(a0 + (a1 - a0) * u)), { cap: [true, true] }); }
   for (let i = 0; i <= 5; i++) { const a = -S + (2 * S * i) / 5; b.loft('band' + i, s.copper, [sec(a - 2.6, 1.16), sec(a + 2.6, 1.16)], { cap: [true, true] }); }
-  s.pipe('stem', s.steel, P(F, 0, 0, -9), P(F, -2.5, 0, 10.5), 1.9, 1.7, 7, F.l); s.joint('knuckle', P(F, -1.5, 0, 0), 3.2);
-  for (const e of [1, -1]) s.pipe('spoke' + e, s.steel, P(F, -1.5, 0, 0), at(e * S * 0.62, 10.6, -3), 1.3, 1.3, 6, F.u);
+  // (two arms of steel out of her pack, past her shoulders, to either end of it: nothing stands behind her head)
+  for (const e of [1, -1]) { const k = P(F, -6, e * 8, -16); s.pipe('stem' + e, s.guts, P(F, -4, e * 3, -22), k, 1.3, 1.3, 6, F.f); s.pipe('arm' + e, s.guts, k, at(e * S * 0.94, 11.2, -4), 1.3, 1.1, 6, F.f); }
   return s;
 }
 /** Where burrow `n`'s foot is, from the fan's middle, by the way she faces. */

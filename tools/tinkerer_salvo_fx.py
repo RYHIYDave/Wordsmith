@@ -30,7 +30,7 @@ def smoke():
     for v in range(7):
         r = np.random.default_rng(40 + v); lob = [(r.uniform(-.5, .5), r.uniform(-.38, .38), r.uniform(.5, .82)) for _ in range(4)] + [(0, 0, .8)]
         for i in range(AGES):
-            t = i / (AGES - 1); R = 4.6 + 9.4 * (1 - (1 - t) ** 1.7); S = int(R * 1.7 + 4); X, Y = np.meshgrid(np.arange(2 * S + 1) - S, np.arange(2 * S + 1) - S)
+            t = i / (AGES - 1); R = 6.2 + 9.0 * (1 - (1 - t) ** 1.7); S = int(R * 1.7 + 4); X, Y = np.meshgrid(np.arange(2 * S + 1) - S, np.arange(2 * S + 1) - S)
             wob = (two(X / 5.5 + 30, Y / 5.5 + 30 + i * .32, 60 + v) - .5) * 6.2 * (.35 + .65 * t) + (two(X / 2.6 + 30, Y / 2.6 + 30 + i * .5, 70 + v) - .5) * 2.4
             f = np.full(X.shape, -9.0); h = np.zeros(X.shape)
             for lx, ly, lr in lob:

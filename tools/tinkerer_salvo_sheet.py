@@ -16,7 +16,7 @@ def her(lst, i, side):
         d = json.load(open(f'{H}/{f}.json')); pk = d['packs'][side]; L = d['names'][lst]; a = pk['at']; k = next(a[n + 4] for n in range(0, len(a), 5) if a[n + 1] == side and a[n + 2] == L and a[n + 3] == i); x, y, w, h, p = pk['frames'][k]; q = d['parts'][p]; out.append((Image.open(f'{H}/{pk["sheet"]}').convert('RGBA').crop((x, y, x + w, y + h)), int(q['ax'] * 2), int(q['ay'] * 2)))
     return out
 FAN, BACK = [11, -11, 33, -33, 55, -55, 77, -77], [0, -6, -6, 0, 0, -6, -6, 0]
-def with_fan(side, awake, lst='sv_aim', i=0, looks=None, w=104, h=112, col=FLOOR, foot=(52, 98)):
+def with_fan(side, awake, lst='sv_aim', i=0, looks=None, w=112, h=124, col=FLOOR, foot=(56, 112)):
     im = tile(w, h, col); X, Y = foot; hub = HER['points']['hub'][lst][side][i]; hx = HER['points']['hubx'][lst][side][i]; B = D['basis'][str(side)]; far = (B[0][2] * hx[0] + B[1][2] * hx[1]) / 100; un = []
     for n in range(8):
         a = math.radians(FAN[n]); x, y, z = -3 + BACK[n], math.sin(a) * 15.5, math.cos(a) * 15.5; fw = round(math.degrees(math.atan2(B[0][2], B[0][0])) / 22.5)
@@ -50,7 +50,7 @@ row('THE DRAGON', 'from eight sides, its wings spread, its fire lit', [one(f'd:b
 row('WHAT IT DOES', '', [one(n, 76, 66, 3) for n in ('d:up:0:0', 'd:snap:0:1', 'd:snap:14:2', 'd:beat:14:0', 'd:beat:14:3', 'd:left:15:0', 'd:right:9:0', 'd:dive:14:1', 'd:dive:1:2', 'd:bite:14:1')], 6, ['shot up, wings shut', 'throws them open', '', 'beats', '', 'leans into a turn', '', 'dives', '', 'bites'])
 RO = json.load(open(f'{R}/godot/assets/heroes_anew/tinkerer_roller.json')); TU = json.load(open(f'{R}/godot/assets/heroes_anew/tinkerer_roller_turrets.json'))
 def ro(of, key, im, x, y): d = RO if of == '' else TU; q = d['pics'][key]; s = Image.open(f'{R}/godot/assets/heroes_anew/tinkerer_roller{of}-{q[6]}.png').convert('RGBA'); im.alpha_composite(s.crop((q[0], q[1], q[0] + q[2], q[1] + q[3])), (x - q[4], y - q[5]))
-im = tile(300, 118); ro('', 'side:stand:0', im, 48, 100); fan = with_fan(7, 5, w=104, h=112); im.paste(fan.crop((8, 0, 100, 112)), (90, 4)); ro('_turrets', 'bombs:side:stand:0', im, 206, 102); lay(im, 'd:beat:15:1', 250, 40); m = D['marks']['d:beat:15:1']; lay(im, 'flame:long:%d:0' % (round(math.atan2(m[3], m[2]) / 2 / math.pi * 32) % 32), 250 + m[0], 40 + m[1])
+im = tile(300, 118); ro('', 'side:stand:0', im, 48, 100); fan = with_fan(7, 5); im.paste(fan.crop((8, 0, 108, 118)), (90, 0)); ro('_turrets', 'bombs:side:stand:0', im, 206, 102); lay(im, 'd:beat:15:1', 250, 40); m = D['marks']['d:beat:15:1']; lay(im, 'flame:long:%d:0' % (round(math.atan2(m[3], m[2]) / 2 / math.pi * 32) % 32), 250 + m[0], 40 + m[1])
 r = np.random.default_rng(3); road = tile(280, 118, SAND)
 def smoke(im, t0, x0, y0, n=20, long=170):
     pf = []
@@ -64,7 +64,7 @@ S4 = []
 for k, t0 in enumerate((0, .2, .4, .6)): q = tile(230, 76, SAND if k % 2 == 0 else FLOOR); smoke(q, t0, 24, 58); S4.append(q)
 sm = Image.new('RGBA', (464, 156), (236, 235, 242, 255)); [sm.paste(q, ((i % 2) * 234, (i // 2) * 80)) for i, q in enumerate(S4)]
 row('ONE WORKSHOP', 'her roller, she herself, her turret, the dragon                              ITS SMOKE  at four ages', [big(im, 4), big(sm.crop((0, 0, 464, 156)), 1).resize((1158, 389), Image.NEAREST) if False else big(sm, 2)], 20)
-row('THE FAN', 'eight burrows, asleep; four awake; all eight awake, each looking at its own prey', [big(with_fan(s, n), 3) for s, n in ((2, 0), (2, 4), (2, 8), (0, 8), (7, 0), (7, 8), (6, 8))], 6)
+row('THE FAN', 'eight burrows, asleep; four awake; all eight awake, each looking at its own prey', [big(with_fan(s, n), 3) for s, n in ((2, 0), (2, 4), (0, 8), (7, 0), (7, 8), (1, 8), (6, 8))], 4)
 if len(sys.argv) > 2:
     G = sys.argv[2]; rows += [Image.open(p).convert('RGB') for p in sorted(glob.glob(f'{G}/targets*.png'))]
 top = Image.new('RGB', (W, 84), (236, 235, 242)); d = ImageDraw.Draw(top); d.text((24, 16), "THE TINKERER'S SALVO: HER CLOCKWORK DRAGONS", font=F(44, True), fill=INKC); rows.insert(0, top)
