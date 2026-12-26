@@ -1,0 +1,39 @@
+dead_golem_0	HAS THEM, round every bone
+dead_champion_0	HAS THEM, round every bone and plate
+troll_firepot	HAS THEM, round him and round every pot
+minifm_anew	HAS ONE round him; inside a dark robe
+climber8	HAS THEM (the old painter's)
+guard_bowman	HAS THEM, round him and his shield
+city2_orderly	HAS THEM, round him, mallet, arms
+city2_keeper	HAS ONE round him; inside dark leather
+city2_hound	HAS ONE round him; inside dark fur
+two_spawn	HAS THEM, round it and every leg
+two_drowned	HAS ONE round him; inside a dark robe
+dance_shape	HAS ONE round it
+dance_rime	HAS ONE round its arms and head
+dance_coils	HAS ONE round every coil
+dune_jackal	HAS THEM (the desert, off till its own yes)
+dune_archer	HAS THEM (the desert, off till its own yes)
+dune_raider	HAS THEM (the desert, off till its own yes)
+dune_grub	HAS THEM (the desert, off till its own yes)
+dune_giant	HAS THEM (the desert, off till its own yes)
+canyon_bat	HAS THEM (the desert, off till its own yes)
+canyon_golem	HAS THEM (the desert, off till its own yes)
+canyon_snake	none: the dark is the hole it lies in
+breachgolem	HAS THEM (the old golem, floor 4's breach)
+breachdead	HAS THEM (the old skeleton, floor 4's breach)
+breachfm	HAS THEM (the old one, floor 4's breach)
+beast	HAS THEM (old paint: the Amalgam's of today; his new fight has others)
+mite	HAS THEM (old paint: the Amalgam's of today; his new fight has others)
+irons8	HAS THEM (old paint; irons_anew8 in the new game)
+tinkerer_dragons	HAS THEM in part, thin
+tinkerer_roller_turrets	in part: a dark line down the side away from the light
+golem_wheel	in part; not shown in the game (heroes/tinkerer_anew.gd)
+necromancer_anew_rib	in part: dark between the bones and down their shaded side
+necromancer_anew_giant	in part: dark between the bones and down their shaded side
+necromancer_anew_lance	in part: dark between the bones and down their shaded side
+necromancer_anew_small	in part: dark down their shaded side
+necromancer_anew_dead	in part: dark down their shaded side
+mystic	none: a dark beard and gold hems on a dark robe
+small_devil	none: its own dark folds
+dancers	none
