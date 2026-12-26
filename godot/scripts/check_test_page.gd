@@ -452,6 +452,9 @@ func _finger_on() -> void:
 	h.world = M._free_near(Vector2(gate.at.x + 1.7, gate.at.y + 5.2))
 	h._place()
 	await _go(6.0)
+	if M._arg("keepers") == "1":
+		await _keepers()
+		return
 	# (walked right up to, it stays still; touched, it opens)
 	await _look("finger_portal_hint")
 	await _thumb_to(func(): return Vector2(gate.at.x - 0.2, gate.at.y + 2.4), 6.0, func(): return Vector2(gate.at.x - 0.2, gate.at.y + 2.4).distance_to(h.world) < 0.4)
@@ -552,3 +555,26 @@ func _came_back() -> void:
 	var there: bool = await _go(40.0, func() -> bool: return M._title == null and str(M.place) == str(kept["place"]) and not M._going)
 	_line(there and M.hero.world.distance_to(kept["at"]) < 1.5, "CONTINUE: %s, %.1f tiles from where he left it" % [M.place, M.hero.world.distance_to(kept["at"])])
 	await _look("finger_exit_back")
+
+
+## THE OTHERS IN TOWN (`--keepers=1`): walked past, they say nothing; touched, each says one line, small, on his own page.
+func _keepers() -> void:
+	for who in ["mystic", "armourer", "stranger"]:
+		var st: Dictionary = M.town.data["stations"].filter(func(q): return str(q["kind"]) == who)[0]
+		var at := Vector2(float(st["x"]), float(st["y"]))
+		h.world = M._free_near(at + Vector2(0.6, 1.4))
+		h._place()
+		M._speech.talk_line = {}
+		await _go(4.0)
+		_line(M._speech.talk_line.is_empty() and not M._inv.visible, "%s, %.1f tiles from him: he says nothing (%s)" % [who, h.world.distance_to(at), M._speech.talk_line.get("text", "-")])
+		await _tap(M._touch.to_view(at) * 2.0 - Vector2(0, 30))
+		var there: bool = await _go(5.0, func() -> bool: return M._inv.visible)
+		await _go(0.4)
+		_line(there and TownTalkLines.list_of(who).any(func(e): return e["say"] == M._inv.keeper_line), "%s touched: his page, and on it: %s" % [who, M._inv.keeper_line])
+		await _look("finger_keeper_%s" % who)
+		if M._inv.visible:
+			M._inv.toggle()
+		await _go(0.5)
+
+
+const TownTalkLines := preload("res://scripts/town_talk.gd")

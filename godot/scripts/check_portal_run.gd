@@ -891,7 +891,7 @@ func _plays() -> void:
 	var L: Array = await _hear_first("p2_talk")
 	_line(L.size() == 7 and L[0].begins_with("You're here about") and L[4].begins_with("Beat the boss") and L[5].begins_with("You only get one life"), "the first talk, by itself: %s" % [L])
 	await M._wait(1.0)
-	_line(_overheard().any(func(q): return str(q).begins_with("Just walk toward the light")), "and the way to the light")
+	_line(_overheard().any(func(q): return str(q).begins_with("The portal is ready")), "and the way to the light")
 	var gone: bool = await _through()
 	_line(gone and M.place == "floor1" and PR.name_here(M) == "Level 1, the Warden's Tomb", "through the wheel into level 1: %s, %s; %s" % [M._hud.floor_card.get("name"), M._hud.floor_card.get("level"), PR.name_here(M)])
 	_line(M.loot._body == null, "no fallen wordsmith in level 1")
@@ -1053,7 +1053,7 @@ func _first() -> void:
 	var ghost := false
 	for i in 24:
 		await M.get_tree().process_frame
-		ghost = ghost or out.hint().contains("MOVE")
+		ghost = ghost or out.hint().contains("PORTAL" if M._touch.on else "MOVE")
 		if i > 8:
 			over = _on_screen(over)
 	await M._wait(0.6)
@@ -1064,7 +1064,7 @@ func _first() -> void:
 	var fingers: bool = M._touch != null and M._touch.on
 	if fingers:
 		M._touch.on = false
-	_line(str(M._speech.talk_line.get("text", "")).begins_with("Just walk toward the light"), "over his head: %s; the thumb's ghost: %s" % [M._speech.talk_line.get("text", "-"), ghost])
+	_line(str(M._speech.talk_line.get("text", "")).begins_with("The portal is ready"), "over his head: %s; the thumb's ghost: %s" % [M._speech.talk_line.get("text", "-"), ghost])
 	_line(over.is_empty() if not after else true, "nothing else on the screen: %s" % [over])
 	if after:
 		# (the stash is his to open before he goes)
@@ -1081,6 +1081,8 @@ func _first() -> void:
 	t = 0.0
 	var shot := {}
 	while M.is_home(M.place) and t < 14.0:
+		if is_instance_valid(W) and W.state == "still" and out.near():
+			out.ask()
 		_stick(Vector2(W.at.x - 0.2, W.at.y + 2.6) - h.world if is_instance_valid(W) and h.world.distance_to(Vector2(W.at.x - 0.2, W.at.y + 2.6)) > 0.3 and not out.going else Vector2.ZERO)
 		await M.get_tree().process_frame
 		t += 1.0 / 30.0
@@ -1117,10 +1119,10 @@ func _first() -> void:
 	await _shot("f6_home_2")
 	_line(early > 0.9 and early < 2.5 and str(M._hud.shown_banner.get("sub", "")) != "", "%.1f s after he stands: %s" % [early, M._hud.shown_banner])
 	L = await _hear_him("f7_trip")
-	_line(L.size() == 1 and str(L[0]).begins_with("See? In and out"), "the talk after it: %s" % [L])
+	_line(L.size() == 1 and str(L[0]).begins_with("You killed the boss"), "the talk after it: %s" % [L])
 	await M._wait(1.4)
 	await _shot("f8_gives")
-	_line(M.loot.ring_lit and _overheard().any(func(q): return str(q).begins_with("Flame burns them")), "the stone given, the ring lit, the first word; %s" % [M._speech.talk_line.get("text", "-")])
+	_line(M.loot.ring_lit and _overheard().any(func(q): return str(q).begins_with("Your first power word is")), "the stone given, the ring lit, the first word; %s" % [M._speech.talk_line.get("text", "-")])
 
 
 ## `--what=rings`: where he comes in, each place, once the light has shut behind him: no ring of before in the ground (rings_<card>.png), and where the way went on.

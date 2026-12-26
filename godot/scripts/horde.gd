@@ -2,7 +2,7 @@
 ## its RABBLE: small, weak, very many, each down at one ordinary blow (rabble.gd). This lays the floor's crowds along the way from its start to
 ## its boss, brings each in as he comes to it, gives each of them its place round him, sends them flying as they fall, and pays at the end.
 ##   HOW MANY: FLOORS. More and bigger floor by floor; past the last, as on the last. Floor 1 had one crowd of eight till 26 Dec 2026, his words:
-##     “There’s not enough enemies in the first level”; now four or five, all along its way.
+##     “There’s not enough enemies in the first level”; now five of fourteen to twenty-two at once, all along its way.
 ##   WHO: FOLK, the smallest kind that lives on the floor.
 ##   WHERE FROM: out of the place (PLACE, `_spot`), never out of nothing: up out of the ground, out of the scree at the rock's foot, over the
 ##     lip of the drop, from under the trees, out of the hedges, out of the water, out of the corn, up from their beds, out of a pool of ink, out of the mirrors,
@@ -43,7 +43,7 @@ const Words := preload("res://scripts/words.gd")
 
 ## (floors from .. to: how many crowds; how many of one stand at once, least and most. In all WHOLE times that come, in five surges)
 const FLOORS := [
-	{"to": 1, "n": [4, 5], "size": [10, 16]},
+	{"to": 1, "n": [5, 5], "size": [14, 22]},
 	{"to": 5, "n": [5, 6], "size": [15, 30]},
 	{"to": 10, "n": [5, 6], "size": [30, 50]},
 	{"to": 15, "n": [5, 6], "size": [50, 70]},
@@ -76,7 +76,7 @@ const RINGS := [2.6, 3.8, 5.0, 6.2]
 const TURNED := {3: 0.9, 4: 0.9, 7: 0.6, 9: 0.85, 10: 0.7, 11: 0.6, 18: 0.6, 19: 0.9, 20: 0.9}
 ## (floors where he must fetch and open: fewer crowds; and how many times as many come in all as stand at once, where it is not WHOLE)
 const FEWER := {3: 3, 4: 4, 5: 4, 11: 4}
-const IN_ALL := {1: 1.6, 3: 2.0, 4: 2.2, 5: 2.2, 6: 2.7, 7: 1.7, 8: 2.2, 9: 2.1, 10: 1.8, 11: 3.7, 12: 2.6, 13: 2.4, 14: 2.2, 15: 2.1, 16: 2.2, 17: 2.4, 18: 2.5, 19: 2.4, 20: 2.1}
+const IN_ALL := {1: 2.0, 3: 2.0, 4: 2.2, 5: 2.2, 6: 2.7, 7: 1.7, 8: 2.2, 9: 2.1, 10: 1.8, 11: 3.7, 12: 2.6, 13: 2.4, 14: 2.2, 15: 2.1, 16: 2.2, 17: 2.4, 18: 2.5, 19: 2.4, 20: 2.1}
 ## (how hard they bite, floor by floor: set so that one who stands still in the thick of the biggest crowd has 14 seconds and more)
 const BITE := {1: 0.7, 2: 0.9, 3: 1.0, 4: 1.0, 5: 1.0, 6: 1.0, 7: 1.15, 8: 1.2, 9: 0.9, 10: 1.35, 11: 1.35, 12: 1.2, 13: 1.25, 14: 1.2, 15: 1.15, 18: 0.9, 19: 0.4}
 const BITE_ELSE := 1.2
