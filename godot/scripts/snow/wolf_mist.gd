@@ -253,8 +253,10 @@ func _process(dt: float) -> void:
 	# (round the hero it is open, and before him, toward us, further)
 	part(hero.world, 1.25, 1.0)
 	part(hero.world + Vector2(0.7, 0.7), 1.15, 1.0)
+	# (the bank he is in goes over what stands there, round its foot: no hole in it where his eyes are)
 	for q in _stones:
-		part(q[0], q[1], 1.0)
+		if holds == null or not holds.over(q[0], 10.0):
+			part(q[0], q[1], 1.0)
 	for b in banks:
 		b.step(dt)
 		b.lay(t)

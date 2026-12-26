@@ -49,6 +49,9 @@ func at(p: Vector2, way: Vector2, high: float) -> void:
 func shut(secs: float) -> void:
 	quick = secs
 	want = 0.0
+	# (he is out of it: what goes out there goes out behind him)
+	z_index = 0
+	_cloud.z_index = 0
 
 
 func _process(dt: float) -> void:

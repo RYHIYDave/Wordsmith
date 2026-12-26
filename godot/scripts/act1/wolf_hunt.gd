@@ -1097,6 +1097,9 @@ func _into_begins(m, hero) -> bool:
 	_gone = 0.0
 	_count("mist", 0)
 	to("into")
+	# (it gathers for him as he runs at it: thick by the time he is there, and no shot opens it)
+	bank.call_to(bank.at, 0.8, 1.15, 2.4)
+	ground.holds = bank
 	return true
 
 
@@ -1110,7 +1113,6 @@ func _into(m, dt: float, hero) -> void:
 	if in_ or _gone > 0.0:
 		if _gone == 0.0:
 			hear(m, "slip")
-			ground.holds = bank
 		_gone = minf(1.0, _gone + dt / float(MIST["goes"]))
 	if _gone >= 1.0:
 		# (his last hair is gone: from here on the bank is all one sees)
@@ -1121,6 +1123,8 @@ func _into(m, dt: float, hero) -> void:
 		# (he does not get there: at the hero, then, at once)
 		_count("lost", 0)
 		_gone = 0.0
+		ground.holds = null
+		bank.let_go()
 		plan.push_front("pounce")
 		_hunts(m, hero, 0.1)
 
