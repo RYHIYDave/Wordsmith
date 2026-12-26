@@ -161,7 +161,7 @@ static func _off(q: Vector2, a: Vector2, b: Vector2) -> float:
 # --- WHERE IT GOES ----------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 ## FROM `from`, WITH `left` STEPS, TO WHERE IT WILL REAR UP OVER ONE WHO STANDS AT `h`: behind him on the picture or beside him, with floor under it, round what stands or lies there; each step one of eight ways.
-## {steps, slip (what each is longer or shorter than painted), face, near, to, c (how much there is against it)}.
+## {steps, slip (how the first of them must slide to end where it should), face (how it looks at the last), near, on (each so much of a painted step), off (and so far aside), c (what there is against it)}.
 func _thinks(from: Vector2, facing: int, h: Vector2, left: int) -> Dictionary:
 	var far: float = _data["step"]["far"]
 	var best := {}
@@ -179,7 +179,7 @@ func _thinks(from: Vector2, facing: int, h: Vector2, left: int) -> Dictionary:
 		var there := d * 2.0 + c0 + (0.8 if left == MOST - 1 else 0.0)
 		if left < MOST and there < least and d < 0.5:
 			least = there
-			best = {"steps": [], "slip": Vector2.ZERO, "face": eighth(h - from), "near": true, "to": from}
+			best = {"steps": [], "slip": Vector2.ZERO, "face": eighth(h - from), "near": true, "on": 1.0, "off": Vector2.ZERO}
 		for k in range(1, left + 1):
 			var on := clampf(d / (k * far), LESS, MORE)
 			var q := from
@@ -198,7 +198,7 @@ func _thinks(from: Vector2, facing: int, h: Vector2, left: int) -> Dictionary:
 			c += 1.3 * off.length() + 0.1 * absi(_turns(was, g8[0])) + (3.0 if off.length() / k > 0.34 else 0.0)
 			if c < least:
 				least = c
-				best = {"steps": L, "slip": way(L[0]) * far * (on - 1.0) + off / k, "face": g8[0], "near": true, "to": g, "on": on, "off": off / k}
+				best = {"steps": L, "slip": way(L[0]) * far * (on - 1.0) + off / k, "face": g8[0], "near": true, "on": on, "off": off / k}
 	if best.is_empty():
 		# (too far: as far toward him as it comes, and there it rears up)
 		var q := from
@@ -217,7 +217,7 @@ func _thinks(from: Vector2, facing: int, h: Vector2, left: int) -> Dictionary:
 				break
 			L.append(to)
 			q += way(to) * far
-		best = {"steps": L, "slip": Vector2.ZERO, "face": eighth(h - q), "near": false, "to": q}
+		best = {"steps": L, "slip": Vector2.ZERO, "face": eighth(h - q), "near": false, "on": 1.0, "off": Vector2.ZERO}
 		least = 5.0 + 0.1 * q.distance_to(h)
 	best["c"] = least
 	return best
@@ -258,7 +258,7 @@ func thinks_ahead(hero) -> void:
 			_b = q
 			_way = [_a, q]
 			for w in P["steps"]:
-				q = q + way(w) * float(_data["step"]["far"]) * float(P.get("on", 1.0)) + P.get("off", Vector2.ZERO)
+				q += way(w) * float(_data["step"]["far"]) * float(P["on"]) + P["off"]
 				_way.append(q)
 
 
@@ -288,6 +288,13 @@ func _goes_over(hero) -> String:
 		var c := 0.0 if _free(to, 0.2) else 4.0
 		if hero != null:
 			c += 9.0 * maxf(0.0, 1.0 - _off(hero.world, end.foot, to))
+			# (nor across him on the picture, on its way down: where its skull is, so far over)
+			var o := Iso.to_screen(end.foot.x - hero.world.x, end.foot.y - hero.world.y)
+			var on := Iso.to_screen(to.x - end.foot.x, to.y - end.foot.y)
+			for g in [0.6, 0.9, 1.15, 1.35, 1.5]:
+				var q := o + on * sin(g) - Vector2(0.0, 118.0 * cos(g))
+				if absf(q.x) < 36.0 and q.y > -76.0 and q.y < 16.0:
+					c += 0.7
 		if not _way.is_empty() or what != "":
 			c += 5.0 * maxf(0.0, 1.3 - _off(p if out_at < INF else _way.back(), end.foot, to))
 		# (nor on the knuckle; and rather beside his robe than on its hem)
@@ -430,7 +437,7 @@ func _sets_out(h: Vector2) -> void:
 	else:
 		_want = P["steps"][0]
 		_after = "steps"
-		_slip = way(_want) * float(_data["step"]["far"]) * (float(P.get("on", 1.0)) - 1.0) + P.get("off", Vector2.ZERO)
+		_slip = P["slip"]
 	_does(_after if side == _want else "turns")
 	if what == "turns":
 		side = posmod(side + signi(_turns(side, _want)), 8)

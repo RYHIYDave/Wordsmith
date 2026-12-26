@@ -192,12 +192,14 @@ func _staff_falls(s: float, hero) -> void:
 	if _once("goes_over", 0.0):
 		hand.staff = hand._goes_over(hero)
 	var i := _which(OneArm.move(hand.staff), s)
-	_show(him, hand.staff, i, at.x + at.y - (0.6 if hand.staff == "staffB" else 0.0))
+	# (among who stands there it goes with its middle; where it falls toward who looks on, with its skull: before whom it passes)
+	var c: Vector2 = hand._tip(hand.staff, true) if hand.staff == "staffF" else foot.lerp(hand._tip(hand.staff), 0.5)
+	_show(him, hand.staff, i, lerpf(at.x + at.y, c.x + c.y, ai.smooth(s / 0.25)))
 	_shade(hand.staff, i)
 	if s >= float(E["tips"]) and _once("clack", 0.0):
 		if is_instance_valid(m):
 			ai.snd("staff_falls")
-		var c: Vector2 = hand._tip(hand.staff)
+		c = hand._tip(hand.staff)
 		fx.press(c, 30.0, 0.4, 0.7)
 		fx.bits(c, 4, 24.0, 10.0, 0.2)
 		if hero != null:
