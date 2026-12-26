@@ -75,6 +75,10 @@ func run(main, hero, d: String) -> void:
 			await _alone()
 		"hall":
 			await _empty()
+		"beds":
+			await _beds_left()
+		"rises":
+			await _rises()
 		"page":
 			await _page()
 		_:
@@ -1061,3 +1065,163 @@ func _fight() -> void:
 	if _heard != null:
 		_heard.write(M._arg("soundlog"))
 	print("PHFIGHT TO %d" % Engine.get_process_frames())
+
+
+# --- out of their beds ---
+
+## `--what=beds`: DOES EVERYBODY COME OFF HIS BED? Every bed of his ward, those who wake as the Physician's and those cut loose, `--times=20` each, the hero and the Physician at
+## chance places of the hall (the hero 3.5 tiles from the bed or more, else he may well be reached beside it): how far from his bed each is 4 s after, whether he stood on free
+## floor as he had risen, and how long that took. The fourth, on wheels, has nobody in it ever; tried all the same.
+func _beds_left() -> void:
+	var hall = boss.h2.hall
+	var map = M._monsters.map
+	var times := int(M._arg("times")) if M._arg("times") != "" else 20
+	h.unhurt = true
+	for i in 4:
+		var b0: Dictionary = hall.beds[i]
+		var rows: Array[String] = []
+		for y in range(-3, 4):
+			var line := ""
+			for x in range(-3, 7):
+				var p: Vector2 = Vector2(b0["at"]) + Vector2(x, y) * 0.5
+				line += "B" if x == 0 and y == 0 else ("." if map.fits(p.x, p.y, 0.3) else "#")
+			rows.append(line)
+		print("PHBED %d at %.2f, %.2f, its head to %.2f, %.2f; the floor round it by half tiles: %s" % [i, b0["at"].x, b0["at"].y, b0["f"].x, b0["f"].y, " / ".join(rows)])
+	var places: Array = []
+	for y in range(-12, 13):
+		for x in range(-12, 13):
+			var p: Vector2 = hall.home + Vector2(x, y)
+			if map.fits(p.x, p.y, 0.4) and (M._monsters.flow_dir(p) != Vector2.ZERO):
+				places.append(p)
+	print("PHBED %d chance places" % places.size())
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	var all := 0
+	var off := 0
+	for i in 4:
+		for kind in ["wakes", "is cut loose"]:
+			var far: Array = []
+			var up: Array = []
+			var free := 0
+			var bad: Array[String] = []
+			for n in times:
+				var b: Dictionary = hall.beds[i]
+				var bed: Vector2 = b["at"]
+				var hp: Vector2 = places[rng.randi() % places.size()]
+				while hp.distance_to(bed) < 3.5:
+					hp = places[rng.randi() % places.size()]
+				var bp: Vector2 = places[rng.randi() % places.size()]
+				while bp.distance_to(hp) < 2.0:
+					bp = places[rng.randi() % places.size()]
+				boss.h2.act = null
+				h.world = hp
+				h._place()
+				boss.world = bp
+				# (the ways to the hero from every tile are worked out four times a second or so: he has jumped, so at once)
+				M._monsters._make_flow()
+				for k in 4:
+					boss.h2.act = null
+					await M.get_tree().process_frame
+				b["who"] = true
+				hall._alive_bed = i
+				var who = null
+				var run: Dictionary = {}
+				if kind == "wakes":
+					var before: int = M._monsters.list.size()
+					hall._woken()
+					who = M._monsters.list[-1] if M._monsters.list.size() > before else null
+				else:
+					hall.free_one(i)
+					run = hall._runners[-1]
+				var t := 0.0
+				var stood := -1.0
+				var at: Vector2 = bed
+				while t < 4.0:
+					boss.h2.act = null
+					boss.world = bp
+					h.world = hp
+					h.life = h.max_life
+					await M.get_tree().process_frame
+					t += M.get_process_delta_time()
+					if kind == "wakes":
+						if who == null or not is_instance_valid(who):
+							break
+						at = who.world
+						if stood < 0.0 and int(who.h2.a1.get("bed", 0)) == 0:
+							stood = t
+							free += 1 if map.fits(at.x, at.y, 0.3) else 0
+					elif is_instance_valid(run["n"]) and run["n"].is_inside_tree() and hall._runners.has(run):
+						at = run["at"]
+						if stood < 0.0 and run["do"] == "run":
+							stood = t
+							free += 1 if map.fits(at.x, at.y, 0.25) else 0
+				all += 1
+				far.append(at.distance_to(bed))
+				up.append(stood)
+				if at.distance_to(bed) > 2.0:
+					off += 1
+				else:
+					bad.append("hero %.1f, %.1f he %.1f, %.1f patient at %.2f, %.2f" % [hp.x, hp.y, bp.x, bp.y, at.x, at.y])
+				if who != null and is_instance_valid(who):
+					M._monsters.list.erase(who)
+					who.queue_free()
+			far.sort()
+			up.sort()
+			print("PHBED bed %d, one who %s: %d of %d more than two tiles off after 4 s (nearest %.2f, middle %.2f); on his feet after %.2f to %.2f s, on free floor %d of %d" % [i, kind, far.filter(func(d): return d > 2.0).size(), times, far[0], far[times / 2], up[0], up[-1], free, times])
+			for q in bad.slice(0, 5):
+				print("PHBED    not: %s" % q)
+	print("PHBED ALL %d of %d" % [off, all])
+
+
+## `--what=rises`: HOW ONE GETS OUT OF HIS BED, eight pictures each: `up` the Physician's, the hero before his bed; `far` the same, the hero on the bed's other side; `cut` the
+## one cut loose (tools/physician_rises_strip.py). `--bed=1`: which; `--pose=up` one alone.
+func _rises() -> void:
+	var hall = boss.h2.hall
+	var one: PackedStringArray = M._arg("pose").split(",", false)
+	var i := int(M._arg("bed")) if M._arg("bed") != "" else 1
+	h.unhurt = true
+	if M._touch != null:
+		M._touch.set_process(false)
+	var b: Dictionary = hall.beds[i]
+	var bed: Vector2 = b["at"]
+	var side: Vector2 = Vector2(b["f"]).orthogonal()
+	side = side if side.x + side.y > 0.0 else -side
+	for q in [["up", side * 2.2 - Vector2(b["f"]) * 4.2], ["far", -side * 2.6 - Vector2(b["f"]) * 4.2], ["cut", side * 0.9 - Vector2(b["f"]) * 1.6]]:
+		if not one.is_empty() and not q[0] in one:
+			continue
+		_fresh()
+		h.world = M._free_near(bed + q[1])
+		h._place()
+		h._turn((bed - h.world).normalized())
+		boss.world = M._free_near(bed - Vector2(b["f"]) * 6.4 - side * 1.5)
+		var there: Vector2 = boss.world
+		b["who"] = true
+		b["pic"] = "bed_lies"
+		hall._bed_shown(b)
+		hall._alive_bed = i
+		hall._wake = 9.0
+		var t := -1.4
+		var k := 0
+		var at: Array = [-0.1, 0.1, 0.24, 0.4, 0.58, 0.8, 1.04, 2.5] if q[0] != "cut" else [-0.1, 0.07, 0.18, 0.3, 0.44, 0.6, 0.8, 1.3]
+		while k < 8:
+			_quiet()
+			boss.h2.act = null
+			boss.world = there
+			await M.get_tree().process_frame
+			var was := t
+			t += M.get_process_delta_time()
+			if was < 0.0 and t >= 0.0:
+				if q[0] == "cut":
+					hall.free_one(i)
+				else:
+					hall._woken()
+			while k < 8 and t >= float(at[k]):
+				await _snap("%s%d" % [q[0], k])
+				var on: Vector2 = M.get_viewport().get_canvas_transform() * Iso.to_screen(bed.x, bed.y)
+				print("PAGE %s%d bed %d %d" % [q[0], k, on.x, on.y])
+				k += 1
+		for m in M._monsters.list.duplicate():
+			if is_instance_valid(m) and m != boss:
+				M._monsters.list.erase(m)
+				m.queue_free()
+		await M._wait(2.0)

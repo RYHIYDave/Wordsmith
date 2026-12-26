@@ -502,24 +502,116 @@ func free_one(i: int) -> void:
 	rules._freed += 1
 	rules._count("freed")
 	snd(m, "strap")
-	_runners.append(_patient(Vector2(b["at"]) + Vector2(0.5, 0.5), "run"))
+	var out := way_out(b, Vector2(b["at"]) - m.world)
+	var q := _patient(out["lies"], "rise")
+	q["f"] = out["f"]
+	q["out"] = out
+	_runners.append(q)
+	_throw_sheet(b, out["f"])
 
 
 func _woken() -> void:
 	var b: Dictionary = beds[_alive_bed]
+	var i := _alive_bed
 	b["who"] = false
-	b["pic"] = "bed_flat"
+	b["pic"] = "bed_none"
 	_bed_shown(b)
 	_wake = -1.0
 	_alive_bed = -1
 	snd(m, "wake")
-	var p: Vector2 = Vector2(b["at"]) + Vector2(0.6, 0.6)
-	if not m.mgr.map.fits(p.x, p.y, 0.3):
-		p = b["at"]
-	var o = m.mgr.call_up("patient", p, m.pack_id, Vector2(1, 1).normalized())
+	var out := way_out(b, _hero.world - Vector2(b["at"]), true)
+	var f: Vector2 = out["f"]
+	var o = m.mgr.call_up("patient", out["lies"], m.pack_id, f, {"bed": 1, "bt": -1 - i, "bfx": f.x, "bfy": f.y, "lx": out["lies"].x, "ly": out["lies"].y,
+		"tx": out["stands"].x, "ty": out["stands"].y, "rate": UP_RATE, "go": 1, "wait": 0.0})
 	if o != null and o.h2 != null:
 		o.h2.a1["called"] = m.id
+		o.z_index = 1
+		_risen.append(o)
 		rules._count("woken")
+	_throw_sheet(b, f)
+
+
+## THE WAY OUT OF A BED (its iron holds whoever is in it: one set down in it never came off it): over its long side, onto the floor beside it, a place where a body
+## fits and from where there is a way to the hero, so never the gap behind a row. {lies: where he lies, his floor point as he is painted (act2/patient.gd bedPlace: half a
+## tile beside its middle); f: over which side; stands: where he stands}. `going`: which way he means to go: over that side first (over the other he had to come back round
+## the bed); where it is all one, the side towards us, where all of it is seen; else the other; else its foot.
+const LIES := 0.51
+const UP_RATE := 2.3
+## (those getting up as the Physician's: over the bed's iron, not behind it, till their feet are on the floor)
+var _risen: Array = []
+
+func way_out(b: Dictionary, going: Vector2, walks := false) -> Dictionary:
+	var at: Vector2 = b["at"]
+	var along: Vector2 = -Vector2(b["f"])
+	var side: Vector2 = along.orthogonal()
+	if side.x + side.y < 0.0:
+		side = -side
+	if side.dot(going) < -0.2 * going.length():
+		side = -side
+	var near := {}
+	for s in [side, -side]:
+		var found := false
+		for down in [0.0, 0.3, 0.6, 0.9, -0.3]:
+			for off in [0.87, 1.0, 1.15, 1.3, 1.5]:
+				var p: Vector2 = at + s * off + along * down
+				if found or not _free_floor(p):
+					continue
+				found = true
+				var out := {"lies": at + s * LIES, "f": s, "stands": p}
+				if not walks or _walks_off(p, at):
+					return out
+				if near.is_empty():
+					near = out
+	if not near.is_empty():
+		return near
+	for r in [1.5, 1.8, 2.2, 2.7, 3.3]:
+		for k in 16:
+			var p: Vector2 = at + along.rotated((k / 2 + k % 2) * (1.0 if k % 2 else -1.0) * TAU / 16.0) * r
+			if _free_floor(p):
+				return {"lies": at + side * LIES, "f": side, "stands": p}
+	return {"lies": at + side * LIES, "f": side, "stands": m.world}
+
+
+## His first three seconds on foot from `p` to the hero, as the floor's ways lead: do they take him off from his bed (`at`), and not back over it?
+func _walks_off(p: Vector2, at: Vector2) -> bool:
+	for i in 24:
+		var to_: Vector2 = _hero.world - p
+		if to_.length() < 1.4:
+			return true
+		p = m.mgr.map.slide(p, 0.3, (to_.normalized() if to_.length() < 2.5 else m.mgr.flow_dir(p)) * 0.1)
+		if p.distance_to(at) < 0.75:
+			return false
+	return p.distance_to(at) > 2.2
+
+
+## A body fits here, on a floor that is joined to where the hero is.
+func _free_floor(p: Vector2) -> bool:
+	return m.mgr.clear(p.x, p.y, 0.32) and (m.mgr.flow_dir(p) != Vector2.ZERO or p.distance_to(_hero.world) < 1.5)
+
+
+## His sheet, thrown off: up over the bed's foot, turning, and down on the open boards before it, where it goes out.
+var _sheets: Array = []
+
+func _throw_sheet(b: Dictionary, f: Vector2) -> void:
+	var s := Sprite2D.new()
+	m.mgr.stands.add_child(s)
+	put(s, "bed_cover", b["f"])
+	s.scale = b["n"].scale
+	_sheets.append({"s": s, "at": Vector2(b["at"]) - f * 0.02, "to": -Vector2(b["f"]) * 1.55 - f * 0.3, "t": 0.0, "k": s.scale.x, "a": randf_range(0.15, 0.35) * (-1.0 if to(b["f"]).x < 0.0 else 1.0)})
+	for i in 4:
+		_feathers.append({"p": to(b["at"]) + Vector2(randf_range(-20, 20), -BED_TOP), "v": Vector2(randf_range(-70, 70), randf_range(-150, -40)), "t": 0.0, "a": randf() * TAU, "l": randf_range(4, 7)})
+
+
+func _step_sheet(q: Dictionary, dt: float) -> bool:
+	q["t"] = float(q["t"]) + dt
+	var u: float = clampf(float(q["t"]) / 0.55, 0.0, 1.0)
+	var s: Sprite2D = q["s"]
+	var over: Vector2 = Vector2(q["at"]) + Vector2(q["to"]) * u
+	s.position = to(over) - Vector2(0, sin(u * PI) * 30.0 - u * 16.0)
+	s.rotation = float(q["a"]) * u
+	s.scale = Vector2(1.0 + 0.12 * sin(u * PI), 1.0 - 0.5 * u * u) * float(q["k"])
+	s.modulate.a = clampf((1.9 - float(q["t"])) / 0.7, 0.0, 1.0)
+	return float(q["t"]) < 1.9
 
 
 ## One of his patients as they are when nothing of his is on them: his own picture, no rules: he only walks.
@@ -572,6 +664,17 @@ func _show_patient(q: Dictionary, dt: float) -> void:
 	q["t"] = float(q["t"]) + dt
 	var list := "idle"
 	var fps := 10.0
+	if q["do"] == "rise":
+		# (out of his bed as those who wake are, in less than a second, and off)
+		var out: Dictionary = q["out"]
+		var u: float = float(q["t"]) * UP_RATE * 1.25
+		q["at"] = Vector2(out["lies"]).lerp(out["stands"], clampf((u - 1.32) / 0.64, 0.0, 1.0))
+		q["f"] = out["f"]
+		q["n"].z_index = 1 if u < 1.5 else 0
+		list = "rise"
+		if u >= 2.1:
+			q["do"] = "run"
+			q["t"] = 0.0
 	if q["do"] == "run":
 		# (away from the Physician, for the nearest dark)
 		var away: Vector2 = Vector2(q["at"]) - m.world
@@ -588,7 +691,7 @@ func _show_patient(q: Dictionary, dt: float) -> void:
 					best = good
 					way = w
 			q["way"] = way
-		q["at"] = Vector2(q["at"]) + way * 4.2 * dt
+		q["at"] = m.mgr.map.slide(q["at"], 0.25, way * 4.2 * dt)
 		q["f"] = way
 		list = "walk"
 		fps = 15.0
@@ -610,7 +713,7 @@ func _show_patient(q: Dictionary, dt: float) -> void:
 		if not art.whole():
 			return
 	var n: int = maxi(1, art.count(0, list))
-	var f: Dictionary = art.frame(q["f"].x, q["f"].y, list, int(float(q["t"]) * fps) % n)
+	var f: Dictionary = art.frame(q["f"].x, q["f"].y, list, int(float(q["t"]) * UP_RATE * 1.25 * art.fps("rise")) if list == "rise" else int(float(q["t"]) * fps) % n)
 	preload("res://scripts/ink.gd").wear(q["s"], f["tex"])
 	q["s"].offset = f["offset"]
 	q["s"].flip_h = f["flip"]
@@ -884,9 +987,21 @@ func _process(dt: float) -> void:
 	for q in _runners:
 		_show_patient(q, dt)
 	_runners = _runners.filter(func(q):
-		if float(q["t"]) < 2.6:
+		if float(q["t"]) < 2.6 or q["do"] == "rise":
 			return true
 		q["n"].queue_free()
+		return false)
+	_risen = _risen.filter(func(o):
+		if not is_instance_valid(o):
+			return false
+		if o.h2 != null and int(o.h2.a1.get("bed", 0)) > 0 and (o.h2.act == null or float(o.h2.act["t"]) < 1.5) and not o.dead:
+			return true
+		o.z_index = 0
+		return false)
+	_sheets = _sheets.filter(func(q):
+		if _step_sheet(q, dt):
+			return true
+		q["s"].queue_free()
 		return false)
 	for q in _mourners:
 		_show_patient(q, dt)
@@ -1105,6 +1220,9 @@ func _all_gone() -> void:
 		for q in list:
 			if is_instance_valid(q["n"]):
 				q["n"].queue_free()
+	for q in _sheets:
+		if is_instance_valid(q["s"]):
+			q["s"].queue_free()
 	if _needle != null and is_instance_valid(_needle):
 		_needle.queue_free()
 	if _floor != null and is_instance_valid(_floor):
