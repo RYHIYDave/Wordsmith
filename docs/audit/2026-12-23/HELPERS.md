@@ -65,6 +65,8 @@ Running it:
 10. WHAT STANDS ON THE GROUND SITS IN IT: a dark contact line, the same shade every other thing there throws, cracks out from under it if it is heavy. No block floats (“the blocks kinda float which is weird”).
 11. ONE STUFF LOOKS THE SAME FROM EVERY SIDE: its light glides as it turns; it never jumps from white to black.
 12. Things that differ only in how they look need a reason, or it is kept simple.
+13. REIMAGINE = THE SAME IDEA, DRAWN FROM NOTHING. His words, 26 December: “Reimagine means take the idea and redraw it without using the previous attack as a template.” The idea stays what it is (a circle that explodes
+    stays a circle that explodes); not one shape, picture, sound or beat of the old one stays. Do not open the old pictures while you draw.
 
 ## 4. Heroes: one family by the brush [24 to 27, 46]
 
@@ -131,7 +133,9 @@ with a clever answer: bait it, use it against him, get behind it). [13]
 8. EVERY BOSS IS FOUGHT TWICE, up close and with a hero who shoots from afar. Whoever keeps six tiles off for five seconds is reached, and something is wanted of him. [40]
 9. A MOVE THAT DOES NOTHING IN THE FIGHT GOES, however beautiful. A tale behind a thing is for us; if the sentence needs "because in the story", it goes. [17, 42]
 10. ABOUT A MINUTE (45 to 75 s); the four big ones (Fleshmancer, Drowned Eye, Censor, Moth) and the Warped Wordsmith up to two, in three acts that change him and the hall for good. His life is set for that time; it is long by what one dodges.
-    A middling hand falls in at most 1 of 12, one who never dodges in 3 of 12; no blow over 30 of 100 of a life. Never made easier by smaller or slower moves: by clearer signs and pauses.
+    HOW HARD HE HITS: harder than you think (his words, 26 December: “The bosses, and probably everything should do significantly more damage.  I should not be able to do this”: he had stood still before a boss for a minute).
+    Measured with a hero as a REAL player has him at that door (level, gear, words, barrier), never a bare one; whoever stands still, whatever button he holds, is dead within 15 s; who never dodges falls in 8 of 12, a middling
+    hand wins 9 of 12. The numbers: docs/audit/2026-12-26/queue/hits_harder.md. Never made easier by smaller or slower moves: by clearer signs and pauses.
 11. WEIGHT RESTS on something one sees. A chain is dark iron, sags, drags, goes taut with a jerk; what falls lies where it fell; what holds this up? [21]
 12. A STROKE THAT MEETS A STANDING THING breaks it, bends round it or stops at it. What breaks breaks into few large pieces one can name. What he does leaves its marks in the hall for a while; the paving stays where it was.
 13. Nobody hangs on air, leans on nothing or on his hammer; change of hold is a change of grip one sees; no grab by the throat (by the leg). Nothing hides a fight.
@@ -146,6 +150,7 @@ with a clever answer: bait it, use it against him, get behind it). [13]
 - THE LAST PART OF A BOSS DIES LIKE A LIVING THING: it makes one last try at the hero; it does not stand forgotten and tip over.
 - A build driven to its end may be as wild as that makes it.
 - NOTHING IN A SCENE OR A FIGHT COUNTS ON WHERE THE HERO STANDS: “A hero has a 99% to not be standing where you think they're going to be standing.” He is everywhere, he runs, he keeps away. What must be seen, the boss does by himself.
+- A SWIPE IS AS LARGE AS THE WEAPON THAT MAKES IT. Light and swipes throw no shadow.
 
 ## 8. The signs of his blows [41, 44]
 
@@ -154,6 +159,7 @@ No red fields in the new boss fights (ordinary monsters keep theirs). A SIGN IS 
 - It covers 90 of 100 of what is struck, runs from him toward where it lands, is whole at 60 of 100 of the warning, strongest just before the blow. From far away it stands where the blow lands.
 - TEST: take boss and hero out of the still. A drawn shape, or something going on in the room? Then: can anybody put a finger on the place that will be hit?
 - Tools: room_signs.gd (the floor's own stones sink, tilt, split, light in the joints), from_far.gd, boss_signs.gd, signs_*.gdshader. Use them before you make your own.
+- A FLAT MARK ON THE GROUND NEVER LIES ON A WALL, A RIM OR A DROP (of a pool of poison: “covers the walls like it's plastered to the front of the screen”): it is cut to the open floor (`open_floor` in signs_slabs.gdshaderinc).
 
 ## 9. An entrance [7]
 
@@ -168,6 +174,10 @@ Start close on what he does, then pull back; the hero small in the same picture.
 - THE GROUND is three calm tones in large shapes, a lighter rim where the light falls in, a third of the screen in shade; each ROOM its own ground. No torn pale patches with loose dots, no even carpet, no dark L shapes, no rows. It takes part: waves wipe the ripples smooth, what fell leaves its dent.
 - The way: drawn as a map first; wide places, few narrow ones; one is led by something one sees (a chain, footprints), not by an arrow; five chests or so off the way; five to eight minutes; one boss, no miniboss, no quest. Harder toward the hall, quiet before it.
 - A stair climbs, step over step. Water is one long low front with the sky in it. A forest, a sea from afar: shapes of three sizes, light on some. Walls have their corners. Nobody and nothing stands in a wall.
+- LIGHT COMES FROM SOMETHING ONE CAN SEE, in every level: one window, one beam, one patch with its bars, in the window's own shape; a fire's pool is a clean round in painted steps round its flame, never whole plates, never loose dots,
+  never a slice cut out by its own post. A beam out of nowhere is taken out. The models: level 1 (src/art/king_vault.ts), the wards of level 14 (src/art/high_windows.ts).
+- EVERY ROOM HAS A CHARACTER (“The king's hall doesn't have any character and needs work.”): in three words one can say what room it is and who lived there, from one picture without a name; no two rooms of a level share their recipe.
+- WHAT BLOCKS THE WAY IS SEEN: no closed ground without a thing on it, nothing hidden straight behind another thing (same x − y on the map), nothing large in the middle of the way.
 - Everything on it is painted like it: chests, traps, waypoint, doors, torches, signs. With the new place on, traps and waypoint must still be made. Solid tiles: tools/solid_places.ts, solid_place.gd; pictures in the floor's own inks.
 
 ## 10b. Pages, trees, menus
@@ -177,6 +187,8 @@ Start close on what he does, then pull back; the hero small in the same picture.
   branch, in one size, each branch in its own colour. A tree is only vaguely shaped like its hero, never a drawn picture of a thing; no shield in the Warrior's.
 - A branch in two halves has its title centred between them. No branch without a title.
 - A BUTTON SAYS WHAT IT IS (AXE, SWORD, HAMMER), and the one that is chosen is lit; never YOURS, SWAP, SELECT.
+- LIKE THINGS SIDE BY SIDE HAVE ONE LETTER SIZE; no word is squeezed to fit, leaves its box or lies on another: give it room, or all of them go smaller together.
+- A TOOL FOR THE PLAYER (map, row of attacks, lists) IS STREAMLINED AND FUNCTIONAL, never decorated (“Much more streamlined and functional”). On the map stands only what has been discovered. Nothing stands beside the inventory button.
 
 ## 11. Fire, water, fog, dust, cracks [47, 48]
 
