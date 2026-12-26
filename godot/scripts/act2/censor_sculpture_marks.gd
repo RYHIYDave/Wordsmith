@@ -429,9 +429,11 @@ static func _burnt(c: CanvasItem, p: Dictionary, t: float) -> void:
 	var no: int = int(p["no"]) % 97
 	var hole := New._at(Vector2(p["x"], p["y"]), z * 39.2)
 	var seen := New._e(0.0, float(BURN["seen"]), t)
-	var eats := New._e(BURN["eats"][0], BURN["eats"][1], t)
+	var burns: bool = p["burns"]
+	var eats := New._e(BURN["eats"][0], BURN["eats"][1], t) if burns else 0.0
 	var u := maxf(0.0, t - float(BURN["falls"]))
-	for n in 2:
+	# (a second head's hole is in the strokes the first one's mark has drawn)
+	for n in (2 if p["band"] else 0):
 		var q := _over_shafts([4, 0][n], [2, 1][n] if n == 0 else 2, S, z)
 		# (what stands of it yet: in lengths, each falls by itself; the hole has eaten those next to it first)
 		for i in 5:
@@ -445,8 +447,25 @@ static func _burnt(c: CanvasItem, p: Dictionary, t: float) -> void:
 			var off := Vector2((_h(i, no + 7) - 0.5) * 40.0 * v, 30.0 * v + 420.0 * v * v)
 			var a := seen * (1.0 - New._e(0.5, 0.72, v))
 			if a > 0.0:
-				_across(c, (q[0] as Vector2) + off, (q[1] as Vector2) + off, n * 2 + 1, 0.95 * (1.0 - 0.5 * v), u0, u1, Color(1, 1, 1, a))
-		_rain(c, q[0], q[1], no + n * 13, 15, u, 0.45)
+				var hangs := Vector2(0, 0.0 if burns else 13.0 * New._e(0.1, 0.5, t) * sin(PI * (0.15 + 0.7 * (u0 + u1) / 2.0)))
+				_across(c, (q[0] as Vector2) + off + hangs, (q[1] as Vector2) + off + hangs, n * 2 + 1, 0.95 * (1.0 - 0.5 * v), u0, u1, Color(1, 1, 1, a))
+		if not burns:
+			# (IT RUNS OFF BY ITSELF: out of each stroke long drips, that grow, let go, and fall in drops)
+			for i in 13:
+				var late := 0.05 + 0.34 * _h(i, no + n * 7 + 31)
+				var g := t - late
+				if g <= 0.0:
+					continue
+				var from: Vector2 = (q[0] as Vector2).lerp(q[1], 0.05 + 0.8 * _h(i, no + n * 7 + 32)) + Vector2(0, 14.0)
+				var long: float = (40.0 + 150.0 * _h(i, no + n * 7 + 33)) * New._e(0.0, 0.45, g)
+				var top: float = 330.0 * pow(maxf(0.0, g - 0.42), 2.0)
+				var wide: float = 2.0 + 3.0 * _h(i, no + n * 7 + 34)
+				var a := seen * (1.0 - New._e(0.75, 1.0, g))
+				if long - top > 2.0 and a > 0.0:
+					c.draw_rect(Rect2((from + Vector2(-wide / 2.0, top)).round(), Vector2(roundf(wide), roundf(long - top))), Color(New.DEEP, a))
+					c.draw_rect(Rect2((from + Vector2(-wide / 2.0 - 1.0, long - 5.0)).round(), Vector2(roundf(wide) + 2.0, 6.0)), Color(New.DEEP, a))
+					c.draw_rect(Rect2((from + Vector2(-wide / 2.0, top + 3.0)).round(), Vector2(1.0, maxf(1.0, (long - top) * 0.5))), Color(New.LIT, 0.8 * a))
+		_rain(c, q[0], q[1], no + n * 13, 15 if burns else 26, u, 0.45)
 	var out := 1.0 - New._e(0.64, 0.86, t)
 	if eats <= 0.0 or out <= 0.0:
 		return

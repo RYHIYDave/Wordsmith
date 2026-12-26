@@ -682,7 +682,7 @@ func _dark() -> void:
 
 
 ## LIGHT AND DARK (`--what=sky`): he paints the day out with two strokes (out_XX), what he does then, and how it comes back (back_XX). `--hero_at=x,y`, `--boss_at=x,y`; `--act=3`: in that act of his; `--long=1`: the long way,
-## up over the rows; `--bodies=1`: they come too, if it is their time; `--outs=`, `--backs=`: seconds from the moment he begins, and from the moment the light begins to come back.
+## up over the rows; `--way=1`, `--drips=1`: the other of his two ways, and of the light's; `--bodies=1`: they come too, if it is their time; `--outs=`, `--backs=`: seconds from the moment he begins, and from the moment the light begins to come back.
 func _back_and_forth() -> void:
 	await _settle()
 	var AI = boss.h2
@@ -698,6 +698,9 @@ func _back_and_forth() -> void:
 		AI.phase = int(M._arg("act"))
 		AI._eyes_due = AI.phase == 3
 	AI._long = M._arg("long") == "1"
+	# (`--way=1`: from the day's own middle; `--drips=1`: it comes back by itself)
+	AI._dusks = int(M._arg("way")) if M._arg("way") != "" else 0
+	AI._dawned = int(M._arg("drips")) if M._arg("drips") != "" else 0
 	AI._fell = AI.clock + (0.0 if M._arg("bodies") == "1" else 99.0)
 	AI._back_at = AI.clock - 30.0
 	AI._due = 10.0
@@ -851,6 +854,52 @@ func _risen() -> void:
 				if next == "" and t > 0.1 and AI.act != null and not is_same(AI.act, was):
 					next = "%s after %.1f s" % [AI.acts()[AI.act["i"]]["id"], t]
 			_say(off and next != "" and h.alive and gone < 4.5, "%s broken off at %.1f s: %s; he goes on: %s; not to be seen %.1f s of 7" % [id, at, off, next, gone])
+	# (AND IN THE DARK: he falls as it has just gone out, in the flood, while he who fights him is gone, among the bodies; he is raised, the light comes back when it is time, and goes out again)
+	for i in [12, 8, 5, 10]:
+		boss.break_off()
+		AI.phase = 2
+		AI._long = false
+		boss.world = Vector2(31.0, 33.0)
+		h.world = Vector2(34.6, 33.2)
+		h._place()
+		h.life = h.max_life
+		if i == 12:
+			AI.light.night = false
+			AI.light.shafts = [1.0, 1.0, 1.0, 1.0, 1.0]
+		else:
+			AI.light.night = true
+			AI.light.shafts = [0.0, 0.0, 0.0, 0.0, 0.0]
+			AI.light.dark = 1.0
+			AI._dawns = -1.0
+			AI._went_out()
+			AI._open(boss, AI._first_eyes(h), h.world)
+		AI.rest = 0.0
+		AI.start_act(boss, AI.acts(), i, h)
+		var t := 0.0
+		while t < (2.0 if i in [12, 8] else 1.2):
+			await M.get_tree().process_frame
+			t += M.get_process_delta_time()
+		var dark: bool = AI.light.night
+		h.unhurt = false
+		h._invuln = 0.0
+		h.life = 0.0
+		h._fall()
+		for k in 8:
+			await M.get_tree().process_frame
+		h.revive(2.0)
+		boss.break_off()
+		h.unhurt = true
+		var backs: int = AI.tale["back"].size()
+		var outs: int = AI.tale["out"].size()
+		var stands := 0.0
+		t = 0.0
+		while t < 34.0 and (AI.tale["back"].size() == backs or AI.tale["out"].size() == outs):
+			await M.get_tree().process_frame
+			t += M.get_process_delta_time()
+			stands = 0.0 if AI.act != null else stands + M.get_process_delta_time()
+			if stands > 4.0:
+				break
+		_say(dark and h.alive and stands < 4.0 and AI.tale["back"].size() > backs and AI.tale["out"].size() > outs, "in the dark, %s: fallen and raised; the light came back and went out again within %.1f s, he fought on" % [AI.acts()[i]["id"], t])
 	await _wait_calm(6.0)
 	_say(h.loadout.struck == null and not h.has_meta("dulled"), "the hero's word is at home, the weapon bright")
 	print("CENSCULP risen done: %d wrong" % _wrong)
