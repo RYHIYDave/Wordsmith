@@ -88,6 +88,8 @@ function niche(p: number, c: number, half: number, s: number): void {
 }
 /** A torch at a wall along x (it burns higher than the yards': there is no moon by it). */
 const flare = (X: number, Y: number, z: number): void => { torch(X, Y, z, 'y'); A.lamp(X, Y + 0.45, z + 0.3, 4.6, 0.95, { dark: true }); };
+/** A cresset in one of the two rooms: under a roof its fire goes further than out in the yards. */
+const basket = (X: number, Y: number): void => { cresset(X, Y); A.lamp(X, Y, 1.7, 8.5, 0.85, { fall: 9, dark: true }); };
 /** A pilaster at a wall, and the rib of the vault that sprang from it, broken off. */
 function rib(face: 'x' | 'y', p: number, c: number, s: number, h: number): void {
   const V = uw(face, p), out = 0.55 + 0.5 * h2(s, 7), d = face === 'y' ? c + p + 0.05 : c + p + 0.05;
@@ -356,14 +358,14 @@ export function layRow(layout: Layout): Laid {
   // THE GUARDS' ROOM
   const gx = g.x + (g.w - 9) / 2, gy = g.y;
   table(gx + 4, gy + 4); bench(gx + 4, gy + 2.9, false); bench(gx + 3.8, gy + 5.1, true);
-  cresset(gx + 6, gy + 7); stool(gx + 7.5, gy + 3.5, false); stool(gx + 1.9, gy + 7.1, true); pail(gx + 1.1, gy + 8.1);
+  basket(gx + 6, gy + 7); stool(gx + 7.5, gy + 3.5, false); stool(gx + 1.9, gy + 7.1, true); pail(gx + 1.1, gy + 8.1);
   const mid = g.x + Math.floor(g.w / 2) + 1;
   rack(gy, mid); flare(g.x + 1.5, gy, 1.75); flare(g.x + g.w - 1.5, gy, 1.75);
   cloth(gy, mid - 3); cloth(gy, mid + 3);
   for (const q of [-4.6, -1.6, 1.6, 4.6]) rib('y', gy, mid + q, Math.round(q * 3) + 40, FULL);
   shackled('y', gy, g.x + g.w - 3, 77);
   // THE TURNKEY'S
-  desk(tk.x + 6.7, tk.y + 1.3); stool(tk.x + 8.1, tk.y + 2.2, false); cresset(tk.x + 5, tk.y + 6); barrel(tk.x + 9.9, tk.y + 7.9);
+  desk(tk.x + 6.7, tk.y + 1.3); stool(tk.x + 8.1, tk.y + 2.2, false); basket(tk.x + 5, tk.y + 6); barrel(tk.x + 9.9, tk.y + 7.9);
   pegs(tk.y, tk.x + 1.5); flare(tk.x + 2.65, tk.y, 1.75); flare(tk.x + 10.4, tk.y, 1.75);
   cloth(tk.y, tk.x + 4.6); rib('y', tk.y, tk.x + 3.5, 51, FULL); rib('y', tk.y, tk.x + 8.2, 52, FULL);
   shackled('y', tk.y, tk.x + 9.3, 78);
