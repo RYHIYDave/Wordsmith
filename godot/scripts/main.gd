@@ -2551,9 +2551,25 @@ func trial_run(c: String, d: int) -> Dictionary:
 	# (WS_LEVEL, a check's: whichever floor he is made for, the hero of that level, the floor as strong as it: portal_run.gd as_level)
 	if PortalRun.as_level > 0 and d >= 1 and d <= 20:
 		d = mini(PortalRun.as_level, PortalRun.DEEPEST)
+	# (WS_REAL=1, a check's: no hero made for the floor but one who has played his way to its door: check_real_hero.gd, checks/real_heroes.json)
+	if preload("res://scripts/test_switches.gd").env("WS_REAL") == "1":
+		var real := _real_hero(c, d)
+		if not real.is_empty():
+			return real
 	var h: Dictionary = T.get(c, T.get(made_as(c), T["warrior"])).get(str(d), {})
 	return {"cls": c, "mode": "normal", "level": h.get("level", 1), "xp": 0, "points": 0, "attrs": h.get("attrs", {}), "gear": h.get("gear", {}),
 		"bag": [], "words": h.get("words", {}), "gold": 0, "depth": d, "cleared": d - 1, "way": d, "ring": true}
+
+
+## (WS_REAL) The hero `c` at the door of level `d`, as his own save has him; past the deepest that was played, the deepest.
+static func _real_hero(c: String, d: int) -> Dictionary:
+	const AT := "res://checks/real_heroes.json"
+	if not FileAccess.file_exists(AT):
+		return {}
+	var all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(AT)).get(c, {})
+	while d > 1 and not all.has(str(d)):
+		d -= 1
+	return (all.get(str(d), {}) as Dictionary).duplicate(true).merged({"real": true, "oneLife": true, "asked": true, "ring": true}, true) if all.has(str(d)) else {}
 
 
 ## Whose test hero one of the six new heroes is made like (trials.json has none of theirs yet): the hero whose body and weapon stood in for his.
@@ -3059,7 +3075,7 @@ func _build(where: String, arrive: String) -> void:
 	add_child(_place)
 	move_child(_place, 0)
 	var dir := dir_of(where)
-	PortalRun.most = PortalRun.MOST if PortalRun.active(self) else 0.0
+	PortalRun.most = float(PortalRun.MOST["boss"]) if PortalRun.active(self) else 0.0
 	# (the floor he is leaving: in town the game's depth is still that floor's, and the wordsmith's shelf is drawn from its words)
 	if map != null and int(map.depth) >= 1:
 		last_floor = int(map.depth)
@@ -3352,7 +3368,6 @@ func _build(where: String, arrive: String) -> void:
 		var as_n: int = PortalRun.other_level(self, map.depth) if where.begins_with("floor") else 0
 		if as_n > 0:
 			monsters.strength = PortalRun.strength(self, map.depth, as_n)
-		PortalRun.always(self, monsters)
 		# (FOE_WORDS: the words burned in at the gate, every monster's, a melded word its two words and itself: foe_melds.ts)
 		if not dungeon_words.is_empty():
 			if monsters.strength.is_empty():
@@ -7189,6 +7204,15 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE STAIR OF THE TROLLS' JUNGLE played to its end, for its monkeys: check_tusk_stair.gd, tools/tusk_stair.sh)
 	if _arg("only") == "tuskstair":
 		await load("res://scripts/check_tusk_stair.gd").new().go(self, hero, dir)
+		return
+	# (HOW HARD EVERYTHING HITS HIM: --only=hits, tools/hits.sh: check_hits.gd)
+	if _arg("only") == "hits":
+		await load("res://scripts/check_hits.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (HOW STRONG A REAL HERO IS, level after level with the same one: --only=realhero, tools/real_hero.sh: check_real_hero.gd)
+	if _arg("only") == "realhero":
+		await load("res://scripts/check_real_hero.gd").new().go(self, hero, dir)
 		return
 	if _arg("only") == "playfilm":
 		await load("res://scripts/%s.gd" % ("check_portal_play_film" if PortalRun.on() else "check_play_film")).new().go(self, hero, dir)

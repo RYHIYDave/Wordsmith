@@ -2968,7 +2968,14 @@ func hurt_by(raw: float, el := "phys", words: Array = [], half := {}, src = null
 			struck_by = "the dungeon"
 	# (HORDES: in the midst of a crowd the floor's others strike softer, not its bosses: horde.gd others)
 	var whose = _blow_src(src)
-	if whose != null and whose.mgr != null and whose.mgr.horde != null:
+	# (THE PORTAL RUN: how hard anybody strikes on a level of it is said in one place: portal_run.gd HOW HARD IT HITS)
+	_ruled = PortalRun.most > 0.0 and whose != null and whose.mgr != null and whose.mgr.main != null
+	_bites = was_off
+	if _ruled:
+		hard = 1.0
+		if not bare:
+			raw = PortalRun.blow(whose.mgr.main, whose, raw, el, _move_of(whose), was_off, _clock)
+	elif whose != null and whose.mgr != null and whose.mgr.horde != null:
 		raw *= whose.mgr.horde.others(whose)
 	_hurt_by(raw, el, words, half, src, from, bare, hard, own)
 	harder_off = was_off
@@ -2999,6 +3006,22 @@ func hurt_by(raw: float, el := "phys", words: Array = [], half := {}, src = null
 			blow_log.append(lb)
 
 
+## (THE PORTAL RUN) Whether the blow being worked goes by its rule; whether it is one bite of ground that bites again and again; what each one's ground has taken of him
+## since when: {who: [since, sum]}; and the move that laid the mark that strikes him (perils.gd).
+var _ruled := false
+var _bites := false
+var _ground := {}
+var peril_move := ""
+
+
+## The move of `m`'s whose blow this is: what laid the mark, else the one he is in.
+func _move_of(m) -> String:
+	if peril_move != "":
+		return peril_move
+	var fm = m.get("fear_move")
+	return str(fm) if fm != null and str(fm) != "" else PortalRun.move_now(m)
+
+
 ## What a blow dodged does for him, by chance or by his roll.
 func _has_dodged() -> void:
 	# (THE FIFTEEN OF THE THREE DEFENCES: Feint, Afterimage, Close Call: what a blow dodged does)
@@ -3027,6 +3050,21 @@ func rolled_through(who = null, from := Vector2.INF) -> void:
 	_has_dodged()
 	if kit != null and kit.has_method("rolled_through"):
 		kit.rolled_through(src)
+
+
+## (THE PORTAL RUN) No more than the cap; what the same one's ground takes of him bite by bite counts together as one blow.
+func _portal_cap(m, dmg: float) -> float:
+	var most: float = floorf(PortalRun.cap(m.mgr.main, m) * (max_barrier + max_life))
+	if not _bites:
+		return minf(dmg, most)
+	var id: int = m.get_instance_id()
+	var g: Array = _ground.get(id, [-99.0, 0.0])
+	if _clock - float(g[0]) > PortalRun.GROUND_FOR:
+		g = [_clock, 0.0]
+	dmg = maxf(0.0, minf(dmg, most - float(g[1])))
+	g[1] = float(g[1]) + dmg
+	_ground[id] = g
+	return dmg
 
 
 func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from: Vector2, bare: bool, hard: float, own: float) -> void:
@@ -3170,14 +3208,16 @@ func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from:
 		dmg = minf(dmg * hard, maxf(dmg, BOSS_HIT_CAP * (max_barrier + max_life)))
 	# (a boss may have a lower cap of his own, whatever words are on him or on the hero: `most_k`, the giant Rat King's: act2/ratking.gd)
 	var capped = _blow_src(src)
-	if capped != null and capped.get("h2") != null and capped.h2.has_method("most_k"):
+	if _ruled:
+		dmg = _portal_cap(capped, dmg)
+	elif capped != null and capped.get("h2") != null and capped.h2.has_method("most_k"):
 		dmg = minf(dmg, float(capped.h2.most_k()) * (max_barrier + max_life))
 	# (and no blow of any other of the eight painted again takes more than that, his switch on: anew.gd MOST)
 	elif capped != null and preload("res://scripts/anew.gd").on(str(capped.get("kind"))):
 		dmg = minf(dmg * float(preload("res://scripts/anew.gd").SHARE.get(str(capped.kind), 1.0)), preload("res://scripts/anew.gd").MOST * (max_barrier + max_life))
 	# (THE PORTAL RUN: no blow of anybody's takes more than so much of him: portal_run.gd MOST)
-	if PortalRun.most > 0.0:
-		dmg = minf(dmg, floorf(PortalRun.most * (max_barrier + max_life)))
+	if PortalRun.most > 0.0 and not _ruled:
+		dmg = minf(dmg, floorf(float(PortalRun.MOST["else"]) * (max_barrier + max_life)))
 	dmg = maxf(1.0, roundf(dmg))
 	var today_k: float = today / dmg if hard != 1.0 else 1.0
 	# (THE FIFTEEN OF THE THREE DEFENCES: the Unbowed, no blow more than a share of his life; the Burr and Workhardened, a blow that

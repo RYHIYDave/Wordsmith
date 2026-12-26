@@ -10,6 +10,7 @@
 ##         of a row is struck, a cell is safe; then the bars stand 1.5 s as a cage the hero cannot walk through.
 extends Node2D
 
+const PortalRun := preload("res://scripts/portal_run.gd")
 const Anew := preload("res://scripts/anew.gd")
 const Ink := preload("res://scripts/ink.gd")
 const CultAnew := preload("res://scripts/cult_anew.gd")
@@ -96,7 +97,9 @@ func _hurt(p: Dictionary, dmg: float, at := Vector2.INF, el := "", tick := false
 		fm.fear_move = str(p["fear_move"])
 	if p.has("of"):
 		hero.peril_by = {"of": p["of"], "roll_k": float(p.get("roll_k", 1.0)), "mark": str(p["kind"])}
+	hero.peril_move = str(p.get("_mv", ""))
 	hero.hurt_by(dmg, e, by.get("words", []), by.get("half", {}), null, from)
+	hero.peril_move = ""
 	hero.peril_by = {}
 	if fm != null and is_instance_valid(fm):
 		fm.fear_move = ""
@@ -1081,6 +1084,10 @@ func _process(dt: float) -> void:
 	_twin_step(dt)
 	var keep: Array = []
 	for p in list:
+		# (THE PORTAL RUN: the move of a boss's that laid it, asked as it is new: portal_run.gd HOW HARD IT HITS)
+		if not p.has("_mv"):
+			var of = p.get("src") if p.get("src") != null else p.get("of")
+			p["_mv"] = PortalRun.move_now(of) if of is Node and is_instance_valid(of) and of.get("boss") == true else ""
 		if p.has("fade"):
 			p["fade"] = float(p["fade"]) - dt
 			if float(p["fade"]) > 0.0:

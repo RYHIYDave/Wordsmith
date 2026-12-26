@@ -1018,6 +1018,7 @@ func one(kind: String, at: Vector2, c: Dictionary, s := {}) -> Object:
 	var bite: float = float(ms["dmg"]) * kd * float(BITE.get(depth, BITE_ELSE))
 	m.dmg_min = float(BLOW[0]) * bite
 	m.dmg_max = float(BLOW[1]) * bite
+	preload("res://scripts/portal_run.gd").arm(main, m)
 	m.shield = 0.0
 	m.speed = float(GAIT.get(kind, 3.2)) * dice.randf_range(0.9, 1.1)
 	m._anim_t = randf()

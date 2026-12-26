@@ -86,9 +86,9 @@ const SIDE := ["stoker", "warchief", "mistwolf", "keyblade", "keyflame"]
 
 ## (the level he is on, or was on last: main.gd last_floor)
 static var played := 1
-## NO BLOW OF ANYBODY'S, the big bosses' too, takes more than MOST of a hero whole, his life and his barrier (hero.gd _hurt_by); `most`: that, on a
-## level of the portal's, else 0.
-const MOST := 0.3
+## NO ONE BLOW takes more than so much of a hero whole, his life and his barrier (hero.gd _hurt_by): a boss's, anybody else's (`cap`, and see HOW HARD IT HITS
+## below); `most`: whether that holds, on a level of the portal's (its boss's cap), else 0.
+const MOST := {"boss": 0.45, "else": 0.35, "first": 0.36}
 static var most := 0.0
 ## (the checks: the decks dealt by this number; less, by luck)
 static var dice := -1
@@ -542,7 +542,7 @@ static func other_level(main, floor_n: int) -> int:
 	if n > DEEPEST or floor_n < 1 or floor_n > DEEPEST:
 		return 0
 	# (its own number: only what is eased there too: EASE)
-	return n if n != floor_n or (floor_n <= EASE_TO and (BEGINNER.has(n) or not _easing(str(here(main)["boss"])).is_empty())) else 0
+	return n if n != floor_n or (floor_n <= EASE_TO and not _easing(str(here(main)["boss"])).is_empty()) else 0
 
 
 ## (loot.gd power) What is found on the floor he is on, and what the town sells after it, goes by; 0: as without the portal.
@@ -564,61 +564,165 @@ static func strength(main, f: int, n: int) -> Dictionary:
 	var S: Dictionary = main.strength_at(f, float(n), 1.0, float(n))
 	S["words"] = main.loot.words_found_at(n)
 	S["portal"] = n
+	# (how hard its foes and its boss strike: HOW HARD IT HITS, below)
 	var e := ease_of(here(main), f, n)
-	S["boss_dmg"] = float(S["dmg"]) * float(e[3])
 	S["life"] *= float(e[0])
-	S["dmg"] *= float(e[1])
-	S["boss"] *= float(e[2])
-	var b: float = BEGINNER.get(n, 1.0)
-	S["dmg"] *= b
-	S["boss_dmg"] *= b
-	# (whole up to level EASE_TO, gone by EASED)
-	var k := clampf(float(EASED - n) / float(EASED - EASE_TO), 0.0, 1.0)
-	if k > 0.0:
-		S["soft"] = {}
-		for kind in SOFT:
-			S["soft"][kind] = pow(float(SOFT[kind]), k)
+	S["boss"] *= float(e[1])
 	return S
 
 
-## WHAT THE RULE ALONE DOES NOT MAKE FAIR, by its boss, measured at levels 2 to 4 (tools/portal_fair.sh): [its foes' life, their blows, its
-## boss's life, his blows], times what the rule gives. Whole up to level EASE_TO, and less and less from there to the place's own number, where
-## it is nothing (a place above its number has none).
+## WHAT THE RULE ALONE DOES NOT MAKE FAIR, by its boss, measured at levels 2 to 4 (tools/portal_fair.sh): [its foes' life, its boss's life], times what the
+## rule gives. Whole up to level EASE_TO, and less and less from there to the place's own number, where it is nothing (a place above its number has none).
 const EASE_TO := 4
 const EASED := 8
 const EASE := {
-	"headsman": [1.0, 1.0, 0.85, 0.9], "chained": [1.0, 1.0, 0.6, 1.0],
-	"stoker": [1.0, 1.0, 0.65, 0.5], "unfinished": [1.0, 1.0, 0.65, 0.3], "queen": [1.0, 1.0, 0.6, 0.34], "cantor": [1.0, 1.0, 1.0, 0.35], "stag": [1.0, 1.0, 0.52, 0.31],
-	"warchief": [1.0, 1.0, 0.42, 0.4], "crier": [1.0, 1.0, 0.85, 0.27], "ratking": [1.0, 1.0, 0.8, 0.2], "scraper": [1.0, 1.0, 0.9, 0.22], "physician": [1.0, 1.0, 0.9, 0.48], "princess": [1.0, 1.0, 0.36, 0.6],
-	"prince": [1.0, 1.0, 0.9, 0.22], "gqueen": [1.0, 0.75, 0.68, 0.235], "gking": [1.0, 0.55, 0.3, 0.38],
+	"headsman": [1.0, 0.85], "chained": [1.0, 0.6], "stoker": [1.0, 0.65], "unfinished": [1.0, 0.65], "queen": [1.0, 0.6], "stag": [1.0, 0.52],
+	"warchief": [1.0, 0.42], "crier": [1.0, 0.85], "ratking": [1.0, 0.8], "scraper": [1.0, 0.9], "physician": [1.0, 0.9], "princess": [1.0, 0.36],
+	"prince": [1.0, 0.9], "gqueen": [1.0, 0.68], "gking": [1.0, 0.3],
 }
-## A LEVEL IN ONE GO IS MORE THAN ITS WAY AND ITS BOSS APART: a beginner, who has one word and three flasks, comes to the boss with what the way has left him
-## (tools/portal_whole.sh). So at the first three levels of the deck every blow, foes', crowds' and boss's, is that much softer.
-const BEGINNER := {2: 0.8, 3: 0.87, 4: 0.94}
-## THE FOES A BEGINNER CANNOT ANSWER YET, their blows times that at levels 2 to 4 (wherever they stand; `soft`: monster.gd): the Firepot Throwers, who come six
-## at a time and whose fires lie over each other on the floor for five seconds.
-const SOFT := {"firepot": 0.5}
 ## (as he fights today, where his new fight's switch is off and its numbers do not do)
-const EASE_TODAY := {"headsman": [1.0, 1.0, 1.0, 0.8], "amalgam": [1.0, 1.0, 1.0, 0.6], "unfinished": [1.0, 1.0, 0.65, 0.24], "stag": [1.0, 1.0, 0.52, 0.25], "princess": [1.0, 1.0, 0.36, 0.38]}
-## (and at every level, his own too: his blows times that)
-const ALWAYS := {"censor": 0.7}
-## (and at the level that is his floor's own number, where nothing is reckoned and he was harder than on the levels before it and after it: measured, twelve fights a hand)
-const OWN_NUMBER := {"warchief": 0.85}
+const EASE_TODAY := {"headsman": [1.0, 1.0]}
 
 
-## (main.gd, the floor's monsters about to be laid) Its boss's blows eased where they are at every level.
-static func always(main, monsters) -> void:
-	var k := 1.0
-	if active(main):
-		var c := here(main)
-		k = float(ALWAYS.get(str(c["boss"]), 1.0))
-		if (as_level if as_level > 0 else level(main)) == int(c["floor"]):
-			k *= float(OWN_NUMBER.get(str(c["boss"]), 1.0))
-	if k == 1.0:
+# --- HOW HARD IT HITS ---
+
+## THE ONE PLACE WHERE IT IS SAID HOW HARD ANYBODY STRIKES on a level of the portal's. His words, 26 Dec 2026, to a boss who could not kill a hero standing still before
+## him: “The bosses, and probably everything should do significantly more damage.  I should not be able to do this”.
+##   THE MEASURE is a REAL hero of that level: one who has played his way there and kept what he found (check_real_hero.gd): WHOLE, his life and his barrier together; CUT, what his
+##     armour takes of a blow. (Till then it was a hero made for the level, far weaker than a player's: his foes were made soft for him, and nothing hurt a player.)
+##   A BLOW, after his armour, takes of him: SHARE, by who strikes: a small one, a middle one, a large one; a boss's plain blow, his great ones; a big boss's (every fifth
+##     level). Whatever the figure's own files and fight say of a blow only moves it between the two numbers. So a new fight is as hard as the others by itself.
+##   WHICH OF A BOSS'S BLOWS IS PLAIN: his first move (the first of his own `acts`), or those named in PLAIN; everything else is great.
+##   THE SAME MOVE AGAIN within AGAIN_FOR seconds (its second cut, its third ring) takes AGAIN of that. GROUND that bites and bites counts as one blow together (`tick`).
+##   A leader's and a guardian's blow: RANK. LEVEL 1 is as it was, a fifth harder (FIRST). PAST 20 the measure grows on as RUN has it (main.gd endless_tough).
+const WHOLE := {1: 100, 2: 160, 3: 330, 4: 400, 5: 470, 6: 550, 8: 700, 10: 860, 15: 1300, 20: 1800}
+const CUT := {1: 0.1, 2: 0.2, 3: 0.3, 4: 0.3, 5: 0.3, 6: 0.3, 10: 0.3, 20: 0.3}
+const SHARE := {"small": [0.03, 0.04], "middle": [0.07, 0.09], "large": [0.13, 0.16], "plain": [0.13, 0.16], "great": [0.28, 0.38], "big plain": [0.16, 0.20], "big great": [0.35, 0.45]}
+## (a word may be against it here: a boss whose fight lands more or fewer of them than others do: all his blows times that)
+const OWN := {}
+const PLAIN := {}
+const SIZES := {"tiny": "small", "small": "small", "medium": "middle", "large": "large", "boss": "large"}
+const RANK := {"leader": 1.3, "guardian": 1.4}
+const FIRST := 1.2
+const AGAIN := 0.5
+const AGAIN_FOR := 3.0
+## (what is less than so much of his ordinary blow is a chip of one, and is never made more: it stays that part of it)
+const CHIP := 0.35
+## (what no armour stands against, Flame, Frost, Lightning: so much is withstood of it)
+const CUT_ELSE := 0.05
+## (ground that bites again and again: all its bites within so many seconds together one blow, never more than the cap)
+const GROUND_FOR := 3.0
+
+
+static func _at(T: Dictionary, n: int) -> float:
+	var lo := 1
+	for k in T:
+		if k <= n:
+			lo = k
+		else:
+			return lerpf(float(T[lo]), float(T[k]), float(n - lo) / float(k - lo))
+	return float(T[lo])
+
+
+static func level_of(main) -> int:
+	if as_level > 0:
+		return as_level + maxi(0, int(main.endless))
+	return DEEPEST + int(main.endless) if int(main.endless) > 0 else level(main)
+
+
+## A real hero whole at level `n`.
+static func whole(main, n: int) -> float:
+	return _at(WHOLE, mini(n, DEEPEST)) * (main.endless_tough() if n > DEEPEST else 1.0)
+
+
+## Who strikes: "small", "middle", "large"; a boss: "plain" or "great", "big ..." on a fifth level.
+static func who(main, m, move := "") -> String:
+	if not bool(m.boss):
+		return SIZES.get(str(m.def.get("size", "small")), "small")
+	var kind := str(m.kind)
+	var plain: bool = move == "" or (PLAIN[kind] as Array).has(move) if PLAIN.has(kind) else (move == "" or move == _first_move(m))
+	return ("big " if is_big(level_of(main)) else "") + ("plain" if plain else "great")
+
+
+static func _first_move(m) -> String:
+	for a in _acts(m):
+		if not a.get("forced", false):
+			return str(a["id"]).get_slice(":", str(a["id"]).get_slice_count(":") - 1)
+	return ""
+
+
+static func _acts(m) -> Array:
+	var ai = m.h2
+	if ai == null:
+		return m._moves if m._moves is Array else []
+	if ai.has_method("read_acts"):
+		return ai.read_acts()
+	if ai.has_method("acts"):
+		return ai.acts()
+	return ai.get("ACTS") if ai.get("ACTS") is Array else []
+
+
+## The move he is in, without his kind; "" none.
+static func move_now(m) -> String:
+	if not bool(m.boss):
+		return ""
+	var ai = m.h2
+	var a = null
+	if ai == null:
+		var i := int(m._move)
+		return str(m._moves[i]["id"]) if i >= 0 and i < m._moves.size() else ""
+	a = ai.read_act() if ai.has_method("read_act") else ai.get("act")
+	if not (a is Dictionary) or not a.has("i"):
+		return ""
+	var A := _acts(m)
+	var i := int(a["i"])
+	return str(A[i]["id"]).get_slice(":", str(A[i]["id"]).get_slice_count(":") - 1) if i >= 0 and i < A.size() else ""
+
+
+static func _rank(m) -> float:
+	return 1.0 if bool(m.boss) else (float(RANK["guardian"]) if bool(m.champion) else (float(RANK["leader"]) if bool(m.elite) else 1.0))
+
+
+## (monster.gd setup, horde.gd) His own numbers made what his ordinary blow is on this level, so that all that is worked out from them (what his words leave, his burning
+## ground) is as strong as he.
+static func arm(main, m) -> void:
+	if main == null or not active(main) or level_of(main) <= 1:
 		return
-	if monsters.strength.is_empty():
-		monsters.strength = {"life": 1.0, "boss": 1.0, "dmg": 1.0, "xp": 1.0, "words": []}
-	monsters.strength["boss_dmg"] = float(monsters.strength.get("boss_dmg", monsters.strength["dmg"])) * k
+	var avg: float = (m.dmg_min + m.dmg_max) / 2.0
+	if avg <= 0.0:
+		return
+	var S: Array = SHARE[who(main, m)]
+	var want: float = (float(S[0]) + float(S[1])) / 2.0 * _rank(m) * whole(main, level_of(main)) / (1.0 - _at(CUT, level_of(main)))
+	m.dmg_min *= want / avg
+	m.dmg_max *= want / avg
+
+
+## (hero.gd hurt_by) A blow of `m`'s, `raw` before his armour, of element `el`, as it is to be. `tick`: one bite of ground that bites again and again.
+static func blow(main, m, raw: float, el: String, move: String, tick: bool, clock: float) -> float:
+	var n := level_of(main)
+	if n <= 1:
+		return raw * FIRST
+	var avg: float = (m.dmg_min + m.dmg_max) / 2.0
+	if avg <= 0.0 or raw <= 0.0:
+		return raw
+	var k := raw / avg
+	var S: Array = SHARE[who(main, m, move)]
+	var mid := (float(S[0]) + float(S[1])) / 2.0
+	var s := mid * k if tick or k < CHIP else clampf(mid * k, float(S[0]), float(S[1]))
+	if bool(m.boss):
+		s *= float(OWN.get(str(m.kind), 1.0))
+		if not tick and k >= CHIP:
+			var was: Array = m.get_meta("struck_him") if m.has_meta("struck_him") else ["", -99.0]
+			if str(was[0]) == move and clock - float(was[1]) < AGAIN_FOR:
+				s *= AGAIN
+			else:
+				m.set_meta("struck_him", [move, clock])
+	return s * _rank(m) * whole(main, n) / (1.0 - (_at(CUT, n) if el == "phys" else CUT_ELSE))
+
+
+## The most one blow of `m`'s may take of him.
+static func cap(main, m) -> float:
+	return float(MOST["first"]) if level_of(main) <= 1 else float(MOST["boss" if m != null and bool(m.boss) else "else"])
 
 
 static func _easing(boss: String) -> Array:
@@ -630,7 +734,7 @@ static func _easing(boss: String) -> Array:
 static func ease_of(c: Dictionary, f: int, n: int) -> Array:
 	var e := _easing(str(c["boss"]))
 	if e.is_empty() or n >= f and f > EASE_TO:
-		return [1.0, 1.0, 1.0, 1.0]
+		return [1.0, 1.0]
 	# (a floor no deeper than that: gone by level EASED)
 	var to := f if f > EASE_TO else EASED
 	var k := clampf(float(to - n) / maxf(1.0, float(to - EASE_TO)), 0.0, 1.0)

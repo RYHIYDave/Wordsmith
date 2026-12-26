@@ -14,6 +14,9 @@ var _since := -1.0
 
 func _trial(cls: String, f: int) -> void:
 	await super._trial(cls, f)
+	# (WS_REAL: a real hero has his own words)
+	if OS.get_environment("WS_REAL") == "1":
+		return
 	h.loadout.front[0] = ["fire"]
 	# (WS_LEVEL, portal_run.gd: at a level under 6 he has the one word)
 	h.loadout.front[1] = ["power"] if M.PortalRun.as_level <= 0 or M.PortalRun.as_level >= 6 else []
