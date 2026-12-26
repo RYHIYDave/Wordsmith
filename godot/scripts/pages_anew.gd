@@ -586,6 +586,11 @@ static func word_panel(ci: CanvasItem, loot, pics: Dictionary, grows: String, pr
 	return out
 
 
+## (THE PORTAL RUN: the first word is the wordsmith's own to give; no satchel holds one)
+static func _no_word() -> String:
+	return "No word found yet." + ("" if load("res://scripts/portal_run.gd").on() else " The first lies in a satchel, half way through the first floor.")
+
+
 static func lex(t, ci: CanvasItem) -> void:
 	var L: Dictionary = t._lex_layout()
 	ci.draw_set_transform(Vector2.ZERO)
@@ -626,7 +631,7 @@ static func lex(t, ci: CanvasItem) -> void:
 	if open == "":
 		S.panel(ci, pr)
 		var y := pr.position.y + 24.0
-		for l in S.wrap("No word of this page found yet." if not (L["found"] as Array).is_empty() else "No word found yet. The first lies in a satchel, half way through the first floor.", pr.size.x - 40.0):
+		for l in S.wrap("No word of this page found yet." if not (L["found"] as Array).is_empty() else _no_word(), pr.size.x - 40.0):
 			S.text(ci, Vector2(pr.position.x + 20.0, y), l, S.DIM)
 			y += 27.0
 		return

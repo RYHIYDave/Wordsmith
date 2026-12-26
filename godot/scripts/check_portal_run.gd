@@ -988,6 +988,9 @@ func _names() -> void:
 	M.fall_lost = {}
 	var D: Dictionary = M.death_info()
 	_line(str(D["rows"]).contains("Fell on " + want) and str(D["rows"]).contains("hero level 12"), "the fall: %s" % [D["rows"]])
+	var OL := preload("res://scripts/one_life.gd")
+	var said: Array = OL.told("normal") + [OL.once(), preload("res://scripts/pages_anew.gd")._no_word()]
+	_line(said.all(func(l): return not str(l).to_lower().contains("floor") and not str(l).contains("satchel")), "one life, the way up again, the Lexicon with nothing in it: %s" % [said])
 	M._mini.show_panel("death")
 	await M._wait(1.5)
 	await _shot("n2_fall")
