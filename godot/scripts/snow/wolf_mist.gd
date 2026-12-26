@@ -61,7 +61,8 @@ vec2 high(vec2 q, float a, float b) {
 	h += rise * smoothstep(1.0, 9.0, h);
 	h += 1.1 * sin(clock * 0.55 + u.x * 0.019 + u.y * 0.07) * min(1.0, h / 7.0);
 	h *= clamp((mix(a, b, clamp((q.y - foot + HALF) / (2.0 * HALF), 0.0, 1.0)) - 0.30) / 0.42 + 0.7 * (t.g - 0.5), 0.0, 1.0);
-	return vec2(h - thin * 34.0 * (0.30 + 1.35 * t.g), t.g);
+	// (thinned it goes from its ends inward, a little sooner here than there: never into crumbs)
+	return vec2(h - thin * 34.0 * (0.62 + 0.72 * t.g), t.g);
 }
 bool on(vec2 q, int k, float a, float b) { vec2 h = high(q, a, b); return h.x > HIGH[k] + 1.6 * (h.y - 0.5); }
 void fragment() {
@@ -103,7 +104,9 @@ void fragment() {
 		// (the deep blue under its front, on the ice)
 		if (row < foot - HALF || row >= foot + HALF + 6.0) { discard; }
 		float s = 0.0;
-		for (int i = 2; i < 7; i += 2) { if (on(p - vec2(1.0, float(i)), 0, a, b)) { s = 1.0; } }
+		// (looked for two dots at a time, or a thin shred casts three lines for one shade)
+		vec2 e = vec2(p.x - 1.0, floor(p.y * 0.5) * 2.0 + 0.5);
+		for (int i = 2; i < 7; i += 2) { if (on(e - vec2(0.0, float(i)), 0, a, b)) { s = 1.0; } }
 		if (s < 0.5) { discard; }
 		c = vec4(DEEP, 0.46);
 	} else {
