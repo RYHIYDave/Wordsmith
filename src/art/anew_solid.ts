@@ -648,8 +648,8 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
       }
     }
     for (const k of on) { tone[k] = laid[k] ? deep(who[k]) : plane[k]; seam[k] = laid[k] ? 2 : 1; }
-    // (and no rim of shade falls as far as ink)
-    for (let k = 0; k < N; k++) if (stuff[k] >= 0 && stuff[k] < 1000 && tone[k] === 0 && !b.stuffs[who[k]].glows && line[k] !== 2) tone[k] = deep(who[k]);
+    // (and no rim of shade falls as far as ink: not on what shines either, where its own darkest is ink)
+    for (let k = 0; k < N; k++) if (stuff[k] >= 0 && stuff[k] < 1000 && tone[k] === 0 && (!b.stuffs[who[k]].glows || bright(who[k], 0) < SEAM_DARK) && line[k] !== 2) tone[k] = deep(who[k]);
   }
   const put: number[] = [];
   for (const d of b.dots) {
