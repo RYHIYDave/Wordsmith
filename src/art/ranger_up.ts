@@ -99,6 +99,8 @@ export interface RuAround {
   t?: number;
   /** (In the paint of the other ten, art/ranger_calm.ts) Him at the moments whose light this picture has; by how much the light on each of his parts is raised or lowered (`Solid7.keeps`); the picture he carries along (`Solid7.worn`). */
   amid?: readonly Solid7[];
+  /** (How much each of them counts; none: all alike.) */
+  weights?: readonly number[];
   shifts?: ReadonlyMap<string, number>;
   worn?: Solid7['worn'];
 }

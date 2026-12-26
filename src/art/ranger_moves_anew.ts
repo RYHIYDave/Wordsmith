@@ -20,7 +20,7 @@ import { CYAN } from './kit';
 import { WILD } from './moves3';
 import { PLAIN_BOW } from './ranger_up';
 import type { BowAt, BowDraw, BowSkin, RuFrame, RuSide } from './ranger_up';
-import { paintRuMove } from './ranger_up_art';
+import { RU_LINKS, paintRuMove } from './ranger_up_art';
 import { RANGER_CALM, calmBlaze } from './ranger_calm';
 import { turnedStage } from './warrior_up';
 import type { Stage } from './skin';
@@ -537,3 +537,10 @@ export const RM_MOVES: Record<string, Move3> = {
   ])),
   struck_f: move('Ranger anew: struck', struck(false)), struck_b: move('Ranger anew: struck from behind', struck(true)), fall: move('Ranger anew: fall', falling()),
 };
+// (what comes out of what: so that the light of the one goes over into that of the next, art/calm_light.ts)
+{
+  const endOf = (m: Move3): number => m.motion.keys[m.motion.keys.length - 1].at, M = RM_MOVES, into = (a: string, b: string): void => { RU_LINKS.set(M[a], [{ at: endOf(M[a]) + FR, of: M[b], when: 0 }]); }, outOf = (a: string, b: string, when = endOf(M[b])): void => { RU_LINKS.set(M[a], [{ at: -FR, of: M[b], when }]); };
+  outOf('tap2', 'tap1', (RM_NEXT - 1) * FR); outOf('tap3', 'tap2', (RM_NEXT - 1) * FR);
+  for (const w of [0, 1, 2, 3]) { outOf(`tap2_walk${w}`, `tap1_walk${w}`); outOf(`tap3_walk${w}`, `tap2_walk${w}`); }
+  into('big_in', 'big_1'); outOf('big_go', 'big_3', 0); outOf('big_end', 'big_go'); into('bar_in', 'bar_on'); outOf('bar_end', 'bar_on', 0);
+}

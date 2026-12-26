@@ -620,6 +620,7 @@ export function paintMageCalm(s: Skeleton, q: Posed, side: MuSide, B: Build, aro
   // (no black seam in her, the owner's word of the 26th of December)
   b.deepSeams = true;
   b.amid = around.amid ?? null;
+  b.amidWeights = around.weights ?? null;
   b.worn = around.worn ?? null;
   for (const [name, parts] of KEEPS) b.keeps.push({ name, parts, shift: around.shifts?.get(name) ?? 0 });
   if (asked === 'told') { b.told = new Map(); paint7(b, st, parts, room.w, room.h, rim); return { solid: b, told: b.told } as never; }

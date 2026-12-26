@@ -137,6 +137,8 @@ export class Solid7 {
   /** THE SAME TWO ADDED: this figure, piece for piece, at other moments of its move (itself among them, if it is to count): how light a place of it is, is the mean of how light that place is in all of them, so that no plane
    * blinks as it turns through the light. Those of another number of pieces are left out. Null: its own light alone. */
   amid: readonly Solid7[] | null = null;
+  /** How much each of `amid` counts; null: all alike. */
+  amidWeights: readonly number[] | null = null;
   /** THE MAGE ADDED: CLOTH LIES OVER WHAT IT COVERS: a part of these (a knee) that comes through the outer face of that cloth by less than `by` is not laid there. */
   readonly covers: { cloth: RegExp; under: RegExp; by: number }[] = [];
   /** Whether the picture tells which place of the solid each of its dots shows (`Drawn7.places`). */
@@ -238,6 +240,8 @@ export interface Drawn7 { px: Px; z: Float32Array; stuff: Int32Array; st: Stage;
 /** Which piece of the solid each dot of a picture shows (-1: none), and where on it. */
 export interface Places { tri: Int32Array; u: Float32Array; v: Float32Array; /** Which dots are a seam (2, `Solid7.deepSeams`): their tone is not the place's own. */ seam?: Uint8Array }
 
+/** What the light sees of a figure, kept: one that lights a picture lights those beside it too (`amid`). */
+const SEEN = new WeakMap<Solid7, { seen: string; of: { o: Solid7; map: Float32Array; a0: number; c0: number; w0: number } }>();
 /** The figure painted, seen on a stage already turned to his side (`st`), with whatever was drawn on the stage's own parts. `still`: the same figure
  * piece for piece in a pose he has hardly left: his light is taken from it, so that a plate's tone does not jump from picture to picture while he stands. `from`: where his light comes from, by the
  * picture (right, toward the eye, up), if it is not the heroes' own (the town's people, each in the light he stands in). */
@@ -298,13 +302,18 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
   const LZ = new Float32Array(lw * lh).fill(-Infinity);
   for (const t of casts) fill(t.map((p) => [(dot(p, lx) - u0) * LS + 2, (dot(p, ly) - v0) * LS + 2, dot(p, L)] as V3), lw, lh, (i, z) => { if (z > LZ[i]) LZ[i] = z; });
   // (and what it sees of the figure at the other moments that count, if there are any: `amid`)
-  const amid = (b.amid ?? []).filter((o) => o.tris.length === b.tris.length).map((o) => {
+  const seen = `${L.join()}|${LS}`, weighed = (b.amid ?? []).map((o, i) => ({ o, much: b.amidWeights?.[i] ?? 1 })).filter(({ o, much }) => much > 0 && o.tris.length === b.tris.length), whole = weighed.reduce((n, v) => n + v.much, 0);
+  const amid = weighed.map(({ o, much }) => {
+    const had = SEEN.get(o);
+    if (had && had.seen === seen) return { ...had.of, much };
     const cs = o.tris.filter((t) => !o.stuffs[t.m].glows).map((t) => t.p);
     let a0 = 1e9, c0 = 1e9, a1 = -1e9, c1 = -1e9;
     for (const t of cs) for (const p of t) { const u = dot(p, lx), v = dot(p, ly); a0 = Math.min(a0, u); a1 = Math.max(a1, u); c0 = Math.min(c0, v); c1 = Math.max(c1, v); }
     const w0 = Math.ceil((a1 - a0) * LS) + 4, h0 = Math.ceil((c1 - c0) * LS) + 4, map = new Float32Array(w0 * h0).fill(-Infinity);
     for (const t of cs) fill(t.map((p) => [(dot(p, lx) - a0) * LS + 2, (dot(p, ly) - c0) * LS + 2, dot(p, L)] as V3), w0, h0, (i, z) => { if (z > map[i]) map[i] = z; });
-    return { o, map, a0, c0, w0 };
+    const of = { o, map, a0, c0, w0 };
+    SEEN.set(o, { seen, of });
+    return { ...of, much };
   });
   // (and what the lamp from below sees, if there is one: how much of it falls on a point)
   let lamp: ((P: V3, n: V3) => number) | null = null;
@@ -369,13 +378,13 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
   /** The mean light of a place of a piece over the moments that count, and whether the sun is on it in most of them. */
   const over = (n: number, u: number, v: number, flip: boolean): [number, boolean] => {
     let sum = 0, suns = 0;
-    for (const { o, map, a0, c0, w0 } of amid) {
+    for (const { o, map, a0, c0, w0, much } of amid) {
       const t = o.tris[n], P = at3(t, u, v), m = flip ? mul(t.n, -1) : t.n, nl = dot(m, L);
       const sun = nl > 0.02 && map[Math.floor((dot(P, ly) - c0) * LS + 2) * w0 + Math.floor((dot(P, lx) - a0) * LS + 2)] <= dot(P, L) + BIAS + 0.5 * (1 - nl);
-      if (sun) suns++;
-      sum += 0.225 + 0.09 * m[2] + 0.05 * dot(m, eye) + Math.max(0, -nl) * 0.05 + (sun ? b.sun * nl : 0.07 * Math.max(0, nl) - 0.05 * dot(m, rx)) + t.dk * (sun ? 1 : 0.6);
+      if (sun) suns += much;
+      sum += much * (0.225 + 0.09 * m[2] + 0.05 * dot(m, eye) + Math.max(0, -nl) * 0.05 + (sun ? b.sun * nl : 0.07 * Math.max(0, nl) - 0.05 * dot(m, rx)) + t.dk * (sun ? 1 : 0.6));
     }
-    return [sum / amid.length, suns * 2 > amid.length];
+    return [sum / whole, suns * 2 > whole];
   };
   const own = new Map<number, number>();
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {

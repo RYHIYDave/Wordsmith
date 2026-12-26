@@ -33,7 +33,7 @@ import { MAGE_CALM, magePlaces, mageRange, mageSolid, mageTold, paintMageCalm } 
 import { litAt, oneFigure, wornFrom } from './calm_light';
 import type { Asked, Lit } from './calm_light';
 import { steady as held } from './anew_solid';
-import type { Drawn7 } from './anew_solid';
+import type { Drawn7, Solid7 } from './anew_solid';
 import type { MuAround, MuFrame, MuSide, StaffSkin } from './mage_up';
 import { MU_MOVES } from './mage_up_moves';
 import { WU_SIDES } from './warrior_up';
@@ -106,8 +106,12 @@ function paintOnce(m: Move3, t: number, view: MuSide, rim: string | null | undef
 
 /** (the Mage painted anew: the last few frames painted, as each is asked for three times, for itself and for its two neighbours) */
 const LATELY = new Map<string, MuFrame>();
+/** Each move's own number (the eight ways she comes to a stand have one name). */
+const NUMBER = new WeakMap<Move3, number>();
+let numbered = 0;
+const numberOf = (m: Move3): number => { let n = NUMBER.get(m); if (n === undefined) NUMBER.set(m, (n = numbered++)); return n; };
 const paintLately = (m: Move3, t: number, view: MuSide, rim: string | null | undefined, staff?: StaffSkin | null, lit?: (u: number) => Lit): MuFrame => {
-  const key = `${MAGE_CALM.on}:${!!lit}:${m.name}:${t.toFixed(5)}:${view}:${rim}:${staff === undefined ? 'own' : staff ? staff.id : 'none'}`;
+  const key = `${MAGE_CALM.on}:${!!lit}:${m.name}:${numberOf(m)}:${t.toFixed(5)}:${view}:${rim}:${staff === undefined ? 'own' : staff ? staff.id : 'none'}`;
   let f = LATELY.get(key);
   if (!f) {
     f = paintOnce(m, t, view, rim, staff, lit?.(t));
@@ -155,6 +159,34 @@ export function muFirst(n: number, view: MuSide, rim: string | null | undefined,
 /** Which stand's own pose this is (-1: neither's). */
 export const muStands = (now: { q: Posed; s: Skeleton }): number => STANDS.findIndex((o) => oneFigure(now, muPosed(o, 0)));
 export const muAgain = (f: MuFrame): MuFrame => ({ ...f, lights: f.lights.map((l) => ({ ...l })), tails: f.tails?.map((l) => ({ ...l })) });
+/** Whose light a move comes out of or goes over into, besides the stands': at which moment of its own, which move's, and at which moment of that. */
+const LINKS = new Map<Move3, readonly { at: number; of: Move3; when: number }[]>([
+  [MU_MOVES.beamstart, [{ at: spanOf(MU_MOVES.beamstart).end + FRAME, of: MU_MOVES.beam, when: spanOf(MU_MOVES.beam).from ?? 0 }]], [MU_MOVES.beamend, [{ at: -FRAME, of: MU_MOVES.beam, when: spanOf(MU_MOVES.beam).from ?? 0 }]],
+]);
+const RESTS = new WeakMap<Move3, readonly { at: number; stand: number }[]>();
+/** The moments at which a move has a stand's own pose: where it comes to one and where it leaves it. */
+function restsOf(m: Move3, end: number, F: number): readonly { at: number; stand: number }[] {
+  let v = RESTS.get(m);
+  if (!v) {
+    const all = Array.from({ length: Math.round(end / F) + 1 }, (_, i) => STANDS.findIndex((o) => oneFigure(muPosed(m, Math.min(end, i * F)), muPosed(o, 0), true)));
+    v = all.flatMap((n, i) => (n >= 0 && (i === 0 || i === all.length - 1 || all[i - 1] !== n || all[i + 1] !== n) ? [{ at: Math.min(end, i * F), stand: n }] : []));
+    RESTS.set(m, v);
+  }
+  return v;
+}
+/** What a move asks for its light (art/calm_light.ts). */
+function askOf(m: Move3, view: MuSide, staff?: StaffSkin | null): Asked {
+  const { end, from } = spanOf(m), F = m.stride !== undefined ? 1 / GRIP_FPS : FRAME, asks = (held?: StaffSkin | null): Asked => {
+    const around = (o: Move3, u: number): MuAround => ({ prev: muPosed(o, before(o, u, FRAME)).s, past: muPosed(o, before(o, u, 3 * FRAME)).s, wind: windOf(o, u), ...(held !== undefined ? { staff: held } : {}) });
+    const solid = (o: Move3, u: number): Solid7 => { const p = muPosed(o, u); return mageSolid(p.s, p.q, view, m.build, around(o, u)); }, round = from !== undefined && end > from ? [from, end] as const : null;
+    const a: Asked = { key: `${numberOf(m)}|${view}|${nameOf(held)}`, end, round, F, anchors: [],
+      range: mageRange(view, m === MU_MOVES.mtownrun || STANDS.findIndex((o) => oneFigure(muPosed(m, 0), muPosed(o, 0), true)) === 1 ? 1 : 0),
+      solid: (u) => solid(m, u), told: (u, l) => { const p = muPosed(m, u); return mageTold(p.s, p.q, view, m.build, { ...around(m, u), ...l }); } };
+    return { ...a, anchors: [...(m.stride === undefined ? restsOf(m, end, F).map((r) => ({ at: r.at, lit: (): Lit => ({ amid: [solid(STANDS[r.stand], 0)] }) })) : []), ...(round && round[0] > 0 ? [{ at: round[0], lit: (): Lit => litAt(a, round[0]) }] : []),
+      ...(LINKS.get(m) ?? []).map((l) => ({ at: l.at, lit: (): Lit => litAt(askOf(l.of, view, held), l.when) }))] };
+  };
+  return staff === undefined ? asks() : { ...asks(staff), plain: asks() };
+}
 function calmAt(m: Move3, t: number, view: MuSide, rim: string | null | undefined, staff?: StaffSkin | null): MuFrame {
   const { end, from } = spanOf(m), n = muStands(muPosed(m, t));
   if (n >= 0) return muAgain(muFirst(n, view, rim, staff).f);
@@ -163,15 +195,7 @@ function calmAt(m: Move3, t: number, view: MuSide, rim: string | null | undefine
   let lit: (u: number) => Lit;
   const stand = STANDS.indexOf(m);
   if (stand >= 0) { const { worn } = muFirst(stand, view, rim, staff); lit = () => ({ worn }); } else {
-    const asks = (held?: StaffSkin | null): Asked => {
-      const around = (u: number): MuAround => ({ prev: muPosed(m, before(m, u, FRAME)).s, past: muPosed(m, before(m, u, 3 * FRAME)).s, wind: windOf(m, u), ...(held !== undefined ? { staff: held } : {}) });
-      return { key: `${m.name}|${view}|${nameOf(held)}`, end, round: from !== undefined && end > from ? [from, end] : null, F: m.stride !== undefined ? 1 / GRIP_FPS : FRAME,
-        range: mageRange(view, m === MU_MOVES.mtownrun || STANDS.findIndex((o) => oneFigure(muPosed(m, 0), muPosed(o, 0), true)) === 1 ? 1 : 0),
-        from: STANDS.some((o) => oneFigure(muPosed(m, 0), muPosed(o, 0), true)), to: STANDS.some((o) => oneFigure(muPosed(m, end), muPosed(o, 0), true)),
-        solid: (u) => { const p = muPosed(m, u); return mageSolid(p.s, p.q, view, m.build, around(u)); },
-        told: (u, l) => { const p = muPosed(m, u); return mageTold(p.s, p.q, view, m.build, { ...around(u), ...l }); } };
-    };
-    const a: Asked = staff === undefined ? asks() : { ...asks(staff), plain: asks() };
+    const a = askOf(m, view, staff);
     lit = (u) => litAt(a, u);
   }
   // (a tone that would blink for one picture is held, in every move)
@@ -245,9 +269,11 @@ function setOf(view: MuSide, place: 'dungeon' | 'town' | 'card', shared: Shared,
   if (runM.stride !== undefined) set.walkStride = runM.stride;
   // (coming to a stand out of the run, and setting off into it: the game's own, moves3.ts settlesOf and startsOf, on her bones)
   const stops = settlesOf(runM, stand);
+  for (const m of stops) LINKS.set(m, [{ at: 0, of: runM, when: spanOf(runM).from ?? 0 }]);
   if (stops.length) set.stops = stops.map((m, i) => clip(m, FPS, 0, spanOf(m).end, `:${i}`));
   const start = startsOf(runM, stand);
   if (start) {
+    LINKS.set(start.move, [{ at: spanOf(start.move).end, of: runM, when: spanOf(runM).from ?? 0 }]);
     set.start = clip(start.move, GRIP_FPS);
     set.startAt = start.phase;
   }

@@ -1,14 +1,14 @@
 // THE MAGE'S NEW MOVES AS PICTURES: a moment of one, painted, with what the painter wants to know of the moments before it.
 import { lightsOut } from './kit';
-import { MM_BODY, mageAt } from './mage_moves_anew';
+import { MM_BODY, MM_MOVES, mageAt } from './mage_moves_anew';
 import type { MageAt, MageMove } from './mage_moves_anew';
 import { MM_CANVAS, paintMageMoves } from './mage_moves_anew_paint';
 import { MAGE_CALM, mageRange, mageSolid, mageTold, paintMageMovesCalm } from './mage_calm';
 import { muAgain, muFirst, muStands } from './mage_up_art';
 import { litAt } from './calm_light';
-import type { Asked } from './calm_light';
+import type { Asked, Lit } from './calm_light';
 import { steady } from './anew_solid';
-import type { Drawn7 } from './anew_solid';
+import type { Drawn7, Solid7 } from './anew_solid';
 import { Px } from '../engine/px';
 import { stage } from './skin';
 import { WU_SPIN, turnedStage } from './warrior_up';
@@ -40,14 +40,37 @@ function asked(m: MageMove, t: number, staff: StaffSkin | null | undefined, bare
 // ---- IN THE PAINT OF THE OTHER TEN (art/mage_calm.ts, behind its switch), lit as art/calm_light.ts says; where a move has the stand's own pose it has the stand's own picture (art/mage_up_art.ts `muFirst`), laid on this canvas ----
 const LATELY = new Map<string, MmFrame & { orb: number }>(), nameOf = (staff?: StaffSkin | null): string => (staff === undefined ? 'own' : staff ? staff.id : 'none');
 const still = (l: MageAt['loose']): boolean => [l.robe, l.cape, l.tip, l.hair].every((v) => Math.hypot(...v) < 0.05) && Math.abs(l.turn) < 0.5 && [l.out, l.blow, l.tuck, l.crook / 10, l.cock / 10, l.slide, l.dim, l.orb, l.pull].every((v) => Math.abs(v) < 0.01);
+/** Whose light a move comes out of or goes over into, besides the stand's: at which moment of its own, which move's, and at which moment of that. */
+const LINKS = new Map<MageMove, readonly { at: number; of: MageMove; when: number }[]>([
+  [MM_MOVES.wave2, [{ at: -1 / MM_MOVES.wave2.fps, of: MM_MOVES.wave1, when: ((MM_MOVES.wave1.next ?? 1) - 1) / 30 }]], [MM_MOVES.wave3, [{ at: -1 / MM_MOVES.wave3.fps, of: MM_MOVES.wave2, when: ((MM_MOVES.wave2.next ?? 1) - 1) / 30 }]],
+  [MM_MOVES.big_in, [{ at: MM_MOVES.big_in.long + 1 / MM_MOVES.big_in.fps, of: MM_MOVES.big_on, when: 0 }]], [MM_MOVES.big_end, [{ at: -1 / MM_MOVES.big_end.fps, of: MM_MOVES.big_on, when: 0 }]],
+]);
+const RESTS = new WeakMap<MageMove, readonly number[]>();
+/** The moments at which a move has a stand's own pose, her clothes at rest: where it comes to it and where it leaves it. */
+function restsOf(m: MageMove): readonly number[] {
+  let v = RESTS.get(m);
+  if (!v) {
+    const n = Math.round(m.long * m.fps), all = Array.from({ length: n + 1 }, (_, i) => { const p = mageAt(m, Math.min(m.long, i / m.fps)); return still(p.loose) ? muStands(p) : -1; });
+    v = all.flatMap((o, i) => (o >= 0 && (i === 0 || i === n || all[i - 1] !== o || all[i + 1] !== o) ? [Math.min(m.long, i / m.fps)] : []));
+    RESTS.set(m, v);
+  }
+  return v;
+}
+/** What a move asks for its light (art/calm_light.ts). */
+function askOf(m: MageMove, side: MuSide, staff: StaffSkin | null | undefined): Asked {
+  const F = 1 / m.fps, asks = (held?: StaffSkin | null): Asked => {
+    const solid = (u: number): Solid7 => { const p = asked(m, u, held, true); return mageSolid(p.s, p.q, side, MM_BODY, p.around, { loose: p.loose, canvas: MM_CANVAS }); };
+    return { key: `anew ${m.name}|${side}|${nameOf(held)}`, end: m.long, round: m.round ? [0, m.long] : null, F, range: mageRange(side, m.name === 'roll_town' ? 1 : 0), solid,
+      told: (u, lit) => { const p = asked(m, u, held, true); return mageTold(p.s, p.q, side, MM_BODY, { ...p.around, ...lit }, { loose: p.loose, canvas: MM_CANVAS }); },
+      anchors: [...restsOf(m).map((at) => ({ at, lit: (): Lit => ({ amid: [solid(at)] }) })), ...(LINKS.get(m) ?? []).map((l) => ({ at: l.at, lit: (): Lit => litAt(askOf(l.of, side, held), l.when) }))] };
+  };
+  return staff === undefined ? asks() : { ...asks(staff), plain: asks() };
+}
 function calmFrame(m: MageMove, t: number, side: MuSide, staff: StaffSkin | null | undefined, bare: boolean): MmFrame & { orb: number } {
   const now = mageAt(m, t), n = still(now.loose) ? muStands(now) : -1;
   if (n >= 0) return onHere(muAgain(muFirst(n, side, undefined, staff).f), now, side);
   const F = 1 / m.fps, key = `${m.name}|${side}|${nameOf(staff)}`;
-  const asks = (held?: StaffSkin | null): Asked => ({ key: `${m.name}|${side}|${nameOf(held)}`, end: m.long, round: m.round ? [0, m.long] : null, F, range: mageRange(side, m.name === 'roll_town' ? 1 : 0), from: muStands(mageAt(m, 0)) >= 0, to: muStands(mageAt(m, m.long)) >= 0,
-    solid: (u) => { const p = asked(m, u, held, true); return mageSolid(p.s, p.q, side, MM_BODY, p.around, { loose: p.loose, canvas: MM_CANVAS }); },
-    told: (u, lit) => { const p = asked(m, u, held, true); return mageTold(p.s, p.q, side, MM_BODY, { ...p.around, ...lit }, { loose: p.loose, canvas: MM_CANVAS }); } });
-  const a: Asked = staff === undefined ? asks() : { ...asks(staff), plain: asks() };
+  const a = askOf(m, side, staff);
   const near = [t - F, t, t + F].map((u0) => {
     const u = m.round ? ((u0 % m.long) + m.long) % m.long : Math.max(0, Math.min(m.long, u0)), k = `${key}|${u.toFixed(5)}|${bare}`;
     let f = LATELY.get(k);

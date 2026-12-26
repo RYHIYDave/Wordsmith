@@ -515,6 +515,7 @@ export function paintRangerCalm(s: Skeleton, q: Posed, side: RuSide, B: Build, a
   // (no black seam in him, the owner's word of the 26th of December)
   b.deepSeams = true;
   b.amid = around.amid ?? null;
+  b.amidWeights = around.weights ?? null;
   b.worn = around.worn ?? null;
   for (const [name, parts] of KEEPS) b.keeps.push({ name, parts, shift: around.shifts?.get(name) ?? 0 });
   if (asked === 'told') { b.told = new Map(); paint7(b, st, parts, CANVAS3.w, CANVAS3.h, rim); return { solid: b, told: b.told } as never; }

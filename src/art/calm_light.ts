@@ -1,16 +1,19 @@
 // HOW A PICTURE OF THE RANGER OR THE MAGE IN THE PAINT OF THE OTHER TEN IS LIT (art/ranger_calm.ts, art/mage_calm.ts; behind their switches, off), so that in no move a plane, a sleeve or a skirt of theirs blinks:
 //   WHILE ONE STANDS   the first picture of the stand is carried along on the body as it breathes (`Solid7.worn`): every place of it keeps its tone.
 //   WHAT GOES ROUND    (a run, the Barrage) every picture has the mean light of eight moments of the round, and each part (a sleeve, a skirt) one shift for the whole of it, so that it is as light as while one stands.
-//   A MOVE             each picture has the mean light of itself, the two before it and the two after; and each part has one shift for the whole of the move, so that over all of it it is as light as while one stands. Where the move
-//                      begins or ends in the stand the shift comes and goes over five pictures.
+//   A MOVE             each picture has the mean light of itself, the two before it and the two after; and each part has one shift for the whole of the move, so that over all of it it is as light as while one stands.
+//   FROM ONE TO THE NEXT  a quarter of a second before and after a moment at which it has the stand's own pose, or comes out of another move or goes over into one (`Asked.anchors`), its light glides into that light, so that no
+//                      sleeve and no boot is of another tone from one picture to the next.
 //   ITS ENDS           where the pose is the stand's own, the picture is the stand's own, dot for dot; where only what is held differs (the arrow is gone from the string), the body wears that picture.
 import { shiftOf } from './anew_solid';
 import type { Drawn7, Places, Solid7, Told } from './anew_solid';
 import type { Px } from '../engine/px';
 import type { Posed, Skeleton } from './skeleton';
 
-/** What the painter is told besides the pose. */
-export interface Lit { amid?: readonly Solid7[]; shifts?: ReadonlyMap<string, number>; worn?: Solid7['worn'] }
+/** What the painter is told besides the pose. (`weights`: how much each of `amid` counts; none: all alike.) */
+export interface Lit { amid?: readonly Solid7[]; weights?: readonly number[]; shifts?: ReadonlyMap<string, number>; worn?: Solid7['worn'] }
+/** A moment at which a move's light is another's: the stand's own, or that of the move it comes out of or goes over into. */
+export interface Anchor { at: number; lit: () => Lit }
 /** A move as it is asked for here. `round`: from when on it goes round, and where the round ends; `F`: the time from one picture to the next. */
 export interface Asked {
   /** Its name, the side it is seen from and what is held in the hand. */
@@ -21,9 +24,8 @@ export interface Asked {
   solid: (t: number) => Solid7;
   told: (t: number, lit: Lit) => { solid: Solid7; told: ReadonlyMap<string, Told> };
   range: ReadonlyMap<string, readonly [number, number]>;
-  /** Whether it begins, and whether it ends, in a stand's own pose. */
-  from: boolean;
-  to: boolean;
+  /** Where its light is another's (in any order). */
+  anchors: readonly Anchor[];
   /** The same move with one's own bow or staff, where another is held: the shifts are its, so that the body is of one tone whatever is in the hand (and a bow's own layer holds the bow alone). */
   plain?: Asked;
 }
@@ -35,7 +37,9 @@ function kept<T>(from: Map<string, T>, key: string, most: number, make: () => T)
 }
 const SOLIDS = new Map<string, Solid7>(), ROUNDS = new Map<string, Lit>(), WHOLE = new Map<string, Map<string, number>>();
 
-const amidOf = (a: Asked, ts: readonly number[]): Solid7[] => ts.map((t) => kept(SOLIDS, `${a.key}|${t.toFixed(5)}`, 40, () => a.solid(t)));
+const amidOf = (a: Asked, ts: readonly number[]): Solid7[] => ts.map((t) => kept(SOLIDS, `${a.key}|${t.toFixed(5)}`, 64, () => a.solid(t)));
+/** How long a move's light takes to become another's (seconds). */
+const GLIDE = 0.25;
 const near = (a: Asked, t: number): number[] => [-2, -1, 0, 1, 2].map((i) => t + i * a.F).filter((u) => u > -1e-6 && u < a.end + 1e-6);
 /** By how much each part's light is raised or lowered over these moments together. */
 function shiftsOf(a: Asked, all: readonly ReturnType<Asked['told']>[]): Map<string, number> {
@@ -57,8 +61,13 @@ export function litAt(a: Asked, t: number): Lit {
   }
   // (over the whole of the move: every other picture of it, at most thirty)
   const o = a.plain ?? a, whole = kept(WHOLE, o.key, 24, () => { const n = Math.min(30, Math.max(3, Math.round(a.end / a.F / 2))); return shiftsOf(o, Array.from({ length: n + 1 }, (_, i) => { const u = Math.min(a.end, Math.round((a.end * i) / n / a.F) * a.F); return o.told(u, { amid: amidOf(o, near(o, u)) }); })); });
-  const ramp = (k: number): number => { const v = Math.max(0, Math.min(1, k)); return v * v * (3 - 2 * v); }, much = Math.min(a.from ? ramp(t / a.F / 5) : 1, a.to ? ramp((a.end - t) / a.F / 5) : 1);
-  return { amid: amidOf(a, near(a, t)), shifts: new Map([...whole].map(([k, v]) => [k, v * much])) };
+  const ramp = (k: number): number => { const v = Math.max(0, Math.min(1, k)); return v * v * (3 - 2 * v); }, amid = amidOf(a, near(a, t));
+  let much = 0, by: Anchor | null = null;
+  for (const r of a.anchors) { const v = 1 - ramp(Math.abs(t - r.at) / GLIDE); if (v > much + 1e-6) { much = v; by = r; } }
+  if (!by) return { amid, shifts: whole };
+  const other = by.lit(), all = other.amid ?? [], sum = all.reduce((n, _, i) => n + (other.weights?.[i] ?? 1), 0) || 1;
+  return { amid: [...amid, ...all], weights: [...amid.map(() => (1 - much) / amid.length), ...all.map((_, i) => (much * (other.weights?.[i] ?? 1)) / sum)],
+    shifts: new Map([...new Set([...whole.keys(), ...(other.shifts?.keys() ?? [])])].map((k) => [k, (whole.get(k) ?? 0) * (1 - much) + (other.shifts?.get(k) ?? 0) * much])) };
 }
 
 /** Whether two figures stand alike: every joint within a twentieth of a dot, every way it looks within half a degree; and, unless `bones` alone are asked for, what is drawn with them the same (an arrow on the string). */
