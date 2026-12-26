@@ -1256,3 +1256,46 @@ func _round(c: String) -> void:
 		await _run(1.0)
 		_unwear()
 	_line(true, "%s, 12 s at one enemy: %s" % [c, "; ".join(said)])
+
+
+## `--frpart=bigitems --of=warrior`: his big moves with Pirouette, with Widowfall, and with Surging and Guarding behind them, a strip each from when they are let go.
+func _bigitems(c: String) -> void:
+	for q in [["pirouette", ["greatsword"], "pivot"], ["widowfall", ["battleaxe"], "widowfall"], ["surging_guarding", ["greatsword"], ""]]:
+		await _hero(c, q[1], false)
+		h.unhurt = true
+		if q[2] != "":
+			await _wear(q[2])
+		else:
+			h.loadout.practice = true
+			h.loadout.set_level(10, true)
+			h.loadout.behind[2][0] = "surging"
+			if h.loadout.behind[2].size() > 1:
+				h.loadout.behind[2][1] = "guarding"
+			h.loadout.refresh()
+		var way: Vector2 = WAYS["across"]
+		var spot: Vector2 = h.world
+		h.world = _back(spot, way, 3.0)
+		var side := way.orthogonal()
+		crowd([way * 2.0, way * 3.2 + side * 0.4, way * 6.0 + side * 1.4, way * 6.4 - side * 1.2, way * 7.6 + side * 0.4, side * 1.4])
+		h.aim_hold.start(way, "test")
+		await _run(2.6)
+		h.aim_hold.let_go()
+		for f in 48:
+			if f % 2 == 0:
+				await _shot(Vector2i(300, 230))
+			else:
+				await M.get_tree().process_frame
+		_lay_strip("%s_big_%s" % [c, q[0]], 6)
+		h.aim_hold.clear()
+		_away()
+		if q[2] != "":
+			_unwear()
+		else:
+			h.loadout.behind[2][0] = null
+			if h.loadout.behind[2].size() > 1:
+				h.loadout.behind[2][1] = null
+			h.loadout.practice = false
+			h.loadout.refresh()
+		h.world = spot
+		await _run(0.6)
+	_line(true, "%s: his big moves with the items and the words" % c)

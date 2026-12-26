@@ -95,17 +95,14 @@ func landed(n: int) -> void:
 		h._after(float(N["echo_after"]), func() -> void: _again(a, b, float(N["dmg"][n]) * float(h.loadout.r(2)["echo"])))
 
 
-## (THE ROLL IS FREE; UNIQUE ITEMS: Pirouette, “Lunge ends with a free spin of Whirlwind where you land.”: as his old Lunge did, hero.gd _fly. Without the Whirlwind stone it is a
-## spin of his Whirl, one cut and not two)
+## (THE ROLL IS FREE; UNIQUE ITEMS: Pirouette, “Lunge ends with a free spin of Whirlwind where you land.”: he comes out of the drive turning, in the pictures of his own Whirl; with the
+## Whirlwind stone as hard as the two of its cuts his old Lunge gave him, hero.gd _fly)
 func _pirouette() -> void:
 	if not Aimed.FreeWords.on() or h.uniques == null or not h.uniques.wears("pivot") or not h.move_open(1):
 		return
-	var P: Dictionary = h.uniques.ut["pivot"]
-	var cuts: int = int(P["cuts"]) if str(h.Words.skill(h.loadout.id(1)).get("kind", "")) == "whirl" else 1
-	h._tell({"t": "unique", "id": "pivot", "what": "turn", "x": h.world.x, "y": h.world.y, "secs": float(P["gap"]) * float(P["cuts"])})
+	D["still"] = 0.0
 	h.uniques._say({"id": "pivot", "what": "turn"})
-	for n in cuts:
-		h._after(float(P["gap"]) * n, func() -> void: h._bite(h.world, h.face, 1.0, false, n == 0))
+	h.free_turn(float(h.uniques.ut["pivot"]["cuts"]) if h.loadout.id(1) != "whirl" else 1.0)
 
 
 ## Down a line already run: every enemy on it struck once more, his after-images along it.
