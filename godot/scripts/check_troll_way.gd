@@ -66,6 +66,10 @@ func _bare() -> void:
 	for n in M._monsters.stands.get_children():
 		if n is Chained.Word:
 			n.visible = false
+	# (of what falls only the gold is seen: a found thing has its name over it)
+	for d in M.loot._drops:
+		if d["kind"] in ["gear", "word"] and is_instance_valid(d["node"]):
+			d["node"].visible = false
 
 
 func _snap(name: String) -> void:

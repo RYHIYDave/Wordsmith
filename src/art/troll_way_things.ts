@@ -245,22 +245,22 @@ export function ramRope(X: number, Y: number, t: number, q: number): Put[] {
   const x = X + Math.cos(t) * RAM.tie * q, y = Y + Math.sin(t) * RAM.tie * q, z0 = RAM.up - RAM.far + RAM.r - 0.04;
   return [{ f: (a, b, z) => (mx(hy(a - x, b - y) - 0.062 - 0.012 * Math.sin((z * 9 + at2(a - x, b - y)) * 3), z0 - z, z - RAM.up)) * 0.8, m: PALM, v: (a, b, z) => (fr(z * 4.6 + at2(a - x, b - y) / 6.2832) < 0.36 ? -1.2 : 0.6), box: round(x, y, 0.12, RAM.up + 0.02, z0), stand: true, d: X + Y }];
 }
-/** THE CAGE: the ribs of something very large, set in a ring, their ends brought together over it and tied with sinew; a tusk for a bolt across the gap in front. `broken`: struck in there: three of them burst out, the bolt lies. */
+/** THE CAGE: eight ribs of something very large, each set in the ground by itself, a clear gap between each two, their ends brought together and strapped. NOTHING IS IN IT BUT THE CHEST, and that is seen whole in the gap
+ *  in front: no bone lies on the ground, nothing round hangs in it (whatever lies in a cage is taken for somebody). Its bolt: one dark tusk, upright beside a front rib, held to it by two loops. `broken`: the two ribs in
+ *  front are snapped off above the ground, their ends lie well outside, to the sides. */
 export function ribCage(X: number, Y: number, s: number, broken: boolean): Put[] {
-  const N = 10, A0 = Math.PI / 4, ribs: { P: number[][]; k: number }[] = [];
-  for (let i = 0; i < N; i++) {
-    const a = A0 + ((i + 0.5) / N) * 6.2832, c = Math.cos(a), n = Math.sin(a), k = 0.92 + 0.16 * h2(i, s, 1), front = i === 0 || i === N - 1 || (broken && i === 1), up = 2.3 + 0.12 * h2(i, s, 2);
-    if (broken && front) { const o = a + (h2(i, s, 3) - 0.5) * 0.5, C1 = Math.cos(o), N1 = Math.sin(o); ribs.push({ P: [[X + c * 0.95, Y + n * 0.95, 0.06], [X + C1 * 1.35, Y + N1 * 1.35, 0.2], [X + C1 * 1.75 - N1 * 0.35, Y + N1 * 1.75 + C1 * 0.35, 0.12]], k }); ribs.push({ P: [[X + c * 0.98, Y + n * 0.98, 0], [X + c * 1.08, Y + n * 1.08, 0.42]], k }); continue; }
-    ribs.push({ P: [[X + c * 1.0 * k, Y + n * 1.0 * k, -0.05], [X + c * 1.2 * k, Y + n * 1.2 * k, 0.62], [X + c * 1.08 * k, Y + n * 1.08 * k, 1.28], [X + c * 0.62, Y + n * 0.62, 1.86], [X + c * 0.1 - n * 0.08, Y + n * 0.1 + c * 0.08, up]], k });
-  }
-  const R = ribs.map((q) => limb(q.P, q.P.length > 3 ? [0.105, 0.1, 0.088, 0.07, 0.045] : q.P.length > 2 ? [0.09, 0.08, 0.03] : [0.1, 0.075], 0.06)), near = (x: number, y: number, z: number): [number, number] => { let e = 9, k = 0; R.forEach((f, i) => { const d = f(x, y, z); if (d < e) (e = d), (k = i); }); return [e, k]; };
-  const out: Put[] = ribs.map((q, i) => ({ f: (x: number, y: number, z: number): number => R[i](x, y, z) * 0.9, m: (_x: number, _y: number, z: number): number => (z < 0.16 && noise(i, z * 4, s) > 0.4 ? MOSS : BONE), v: (x: number, y: number, z: number): number => { const t = far(q.P, x, y, z); return 0.5 - 0.9 * mx(0, 0.3 - z) / 0.3 + (fr(t * 5 + i * 0.37) < 0.1 ? -1.0 : 0) + (noise(x * 9, y * 9 + z * 3, s + i) > 0.72 ? -0.8 : 0); }, box: boxOf(q.P, 0.16), stand: true, d: X + Y + (Math.cos(A0 + ((i % N + 0.5) / N) * 6.2832) + Math.sin(A0 + ((i % N + 0.5) / N) * 6.2832)) * 0.5 }));
-  void near;
-  // (the sinew over it, wound many times, its ends hanging; hoops of it half way down)
-  out.push({ f: (x, y, z) => { const a = x - X, b = y - Y, r = hy(a, b); let e = mx(r - 0.17 - 0.03 * Math.sin(z * 40), ab(z - 2.16) - 0.13); e = mn(e, capsule(a, b, z, [0.12, 0.1, 2.1], [0.26, 0.16, 1.72], 0.03, 0.015), capsule(a, b, z, [-0.05, 0.16, 2.1], [0.02, 0.28, 1.6], 0.028, 0.014)); return e * 0.8; }, m: HIDE, v: (_x, _y, z) => (fr(z * 13) < 0.35 ? -1.4 : 0.5), box: round(X, Y, 0.42, 2.4, 1.5), stand: true, d: X + Y + 0.6 });
+  const out: Put[] = [], at = (a: number, r: number, z: number): number[] => [X + Math.cos(Math.PI / 4 + a) * r, Y + Math.sin(Math.PI / 4 + a) * r, z], rib = (P: number[][], R: number[], i: number, dd: number): void => { const f = limb(P, R, 0.06); out.push({ f: (x, y, z) => mx(f(x, y, z), -z) * 0.9, m: (x, y, z) => (z < 0.12 && noise(x * 5, y * 5, s) > 0.45 ? MOSS : BONE), v: (x, y, z) => { const t = far(P, x, y, z); return 0.4 - 1.2 * mx(0, 0.25 - z) / 0.25 + (fr(t * 4 + i * 0.37) < 0.09 ? -1.0 : 0); }, box: boxOf(P, 0.14), stand: true, d: X + Y + dd }); };
+  [0.66, 1.34, 2.04, 2.76, -0.66, -1.34, -2.04, -2.76].forEach((a, i) => {
+    const k = 0.97 + 0.08 * h2(i, s, 1), dd = 1.5 * Math.cos(a), front = ab(a) < 1, q = a > 0 ? 1 : -1;
+    if (broken && front) { rib([at(a, 1.1 * k, -0.05), at(a, 1.17 * k, 0.4)], [0.1, 0.095], i, dd); rib([at(q * 0.98, 1.85, 0.07), at(q * 1.12, 2.2, 0.16), at(q * 1.32, 2.5, 0.06)], [0.09, 0.085, 0.035], i, 2.2); return; }
+    rib([at(a, 1.1 * k, -0.05), at(a, 1.24 * k, 0.66), at(a, 1.1 * k, 1.34), at(a, 0.62, 1.92), at(a + 0.25 * q, 0.13, 2.36 + 0.1 * h2(i, s, 2))], [0.1, 0.095, 0.084, 0.066, 0.045], i, dd);
+  });
+  // (the strap: flat, dark, wound round their tops and nowhere else)
+  out.push({ f: (x, y, z) => mx(hy(x - X, y - Y) - 0.2 - 0.25 * mx(0, 2.24 - z), ab(z - 2.17) - 0.1) * 0.8, m: HIDE, v: (_x, _y, z) => -2.6 + (fr(z * 15) < 0.35 ? -1.0 : 0.4), box: round(X, Y, 0.3, 2.3, 2.04), stand: true, d: X + Y + 1.6 });
   // (the bolt)
-  { const T: number[][] = broken ? [[X + 1.5, Y + 0.7, 0.13], [X + 1.0, Y + 1.35, 0.17], [X + 0.3, Y + 1.7, 0.12], [X - 0.2, Y + 1.75, 0.06]] : [[X + 1.24, Y + 0.12, 0.5], [X + 1.12, Y + 0.86, 0.72], [X + 0.6, Y + 1.24, 1.12], [X - 0.02, Y + 1.24, 1.62]], f = limb(T, [0.16, 0.145, 0.1, 0.02], 0.08); out.push({ f: (x, y, z) => f(x, y, z) * 0.9, m: TUSK, v: (x, y, z) => 0.7 + (fr(far(T, x, y, z) * 6) < 0.12 ? -1.1 : 0), box: boxOf(T, 0.2), stand: true, d: X + Y + 1.9 });
-    if (!broken) for (const k of [0.12, 0.72]) { const c = mix3(T[0], T[3], k), q = k < 0.5 ? [X + 1.14, Y + 0.3, 0.55] : [X + 0.28, Y + 1.12, 1.36]; out.push({ f: (x, y, z) => (hy(x - q[0], y - q[1], z - q[2]) - 0.2 + 0.02 * Math.sin((x + y + z) * 40)) * 0.8, m: HIDE, v: (x, y, z) => (fr((x - y + z) * 9) < 0.35 ? -1.2 : 0.5), box: [q[0] - 0.24, q[1] - 0.24, q[2] - 0.24, q[0] + 0.24, q[1] + 0.24, q[2] + 0.24], stand: true, d: X + Y + 1.95 }); void c; } }
+  const T = broken ? [at(-0.86, 2.0, 0.09), at(-0.98, 2.4, 0.13), at(-1.04, 2.85, 0.07)] : [at(0.84, 1.2, 0), at(0.83, 1.33, 0.7), at(0.82, 1.24, 1.45), at(0.82, 1.1, 1.8)], g = limb(T, broken ? [0.095, 0.08, 0.012] : [0.095, 0.092, 0.06, 0.012], 0.06);
+  out.push({ f: (x, y, z) => mx(g(x, y, z), -z) * 0.9, m: TUSK, v: (x, y, z) => -4.8 + (fr(far(T, x, y, z) * 5) < 0.14 ? -0.8 : 0), box: boxOf(T, 0.14), stand: true, d: X + Y + 1.9 });
+  if (!broken) for (const z0 of [0.5, 1.12]) { const a = at(0.83, 1.3, z0), b = at(0.66, 1.2, z0); out.push({ f: (x, y, z) => mx(capsule(x, y, z0, a, b, 0.125, 0.125), ab(z - z0) - 0.05) * 0.85, m: HIDE, v: () => -2.6, box: boxOf([a, b], 0.17), stand: true, d: X + Y + 1.95 }); }
   return out;
 }
 /** THE OTHER CAGE, as HE left it: he stepped on it. Its ribs lie round his print, broken, all pointing away from it. */

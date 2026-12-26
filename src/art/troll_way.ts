@@ -63,7 +63,7 @@ export function wayStands(): WayStood {
   for (const q of TREES) still.push(...T.boughTree(q.trunk, q.r0, q.bough, q.r1, q.leaves, q.d, q.s).map((p) => T.lower(p, LOW)));
   low(...T.trophy(82.6, 95.8, Math.PI / 2 + 0.25, 97)); hold(82.6, 95.8, 0.55);
   low(...T.ribsTrodden(78.7, 105.6, 98)); hold(87.4, 101.2, 1.1);
-  low(...C.boneHeap(84.6, 111.4, 64)); hold(84.6, 111.4, 0.8); low(C.bones(84.4, 100.0, 76));
+  low(...C.boneHeap(84.6, 111.4, 64)); hold(84.6, 111.4, 0.8);
   for (const [x, y, k, s] of [[69.2, 108.4, 1, 54], [70.0, 99.6, 1, 55]] as const) low(C.rubble(x, y, k, s));
   // --- THE STONE WITH HIS TUSK, on the way to the stair
   low(...T.tuskStone(65.2, 99.2, 99)); hold(65.2, 99.2, 1.0);
@@ -78,7 +78,7 @@ const G2 = LAND_R[1].z, G3 = LAND_R[2].z;
 export const PROPS: Prop[] = [
   { kind: 'chest', what: 'chest', x: 55.0, y: 127.25, z: LOW, state: 0, t: 0.9 }, { kind: 'chest', what: 'chest', x: 77.4, y: 129.4, z: LOW, state: 0, t: 0.5 },
   // (shut in the cage, 2: it does not open to anybody who only stands there)
-  { kind: 'chest', what: 'chest', x: 87.45, y: 101.6, z: LOW, state: 2, t: 0.3 }, { kind: 'chest', what: 'chest', x: 46.35, y: 98.25, z: LOW, state: 0, t: 0.35 },
+  { kind: 'chest', what: 'chest', x: 87.5, y: 101.35, z: LOW, state: 2, t: -0.785 }, { kind: 'chest', what: 'chest', x: 46.35, y: 98.25, z: LOW, state: 0, t: 0.35 },
   { kind: 'barrel', what: 'cage', x: 86.4, y: 102.0, z: LOW, state: 0, t: 0.12 }, { kind: 'barrel', what: 'stake0', x: 76.5, y: 96.5, z: LOW, state: 0, t: 0 }, { kind: 'barrel', what: 'stake1', x: 80.5, y: 119.5, z: LOW, state: 0, t: 0 },
   ...([['urn', 0, 37.5, 131.5, LOW], ['barrel', 1, 60.5, 139.5, LOW], ['urn', 2, 61.5, 139.5, LOW], ['barrel', 1, 89.5, 99.5, LOW], ['barrel', 1, 88.5, 98.5, LOW], ['urn', 2, 70.5, 111.5, LOW], ['urn', 0, 74.5, 112.5, LOW], ['urn', 0, 44.5, 104.5, LOW], ['barrel', 1, 45.5, 105.5, LOW], ['urn', 0, 61.5, 105.5, LOW], ['urn', 2, 42.5, 89.5, G2], ['urn', 0, 59.5, 86.5, G2], ['urn', 0, 41.5, 77.5, G3], ['barrel', 1, 55.5, 72.5, G3], ['urn', 0, 56.5, 73.5, G3]] as [Prop['kind'], number, number, number, number][]).map(([kind, w, x, y, z]) => ({ kind, what: `kept${w}`, x, y, z, state: 0, t: 0 })),
 ];
