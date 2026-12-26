@@ -61,6 +61,7 @@
 "res://assets/dead/dead_skeleton_0-1.png",
 "res://assets/dead/dead_skeleton_0-2.png",
 "res://assets/fx/fx-brute-0.png",
+"res://assets/fx/fx-rain-0.png",
 "res://scripts/fire_floor.gdshader",
 "res://scripts/fire_shadow.gdshader",
 "res://assets/dead/pal.png"
@@ -124,9 +125,19 @@
 "res://assets/sound/portal_1.mp3",
 "res://assets/sound/portal_2.mp3",
 "res://scripts/undercity_anew.gd",
+"res://assets/city_two/city2_dredger-0.png",
+"res://assets/ratking_pile/pile.png",
+"res://assets/city_small/city_rat-0.png",
+"res://assets/ratking_pile/sluice.png",
 "res://scripts/act2/ratking_water.gdshader",
 "res://scripts/fire_floor.gdshader",
-"res://scripts/fire_shadow.gdshader"
+"res://scripts/fire_shadow.gdshader",
+"res://assets/city_two/city2_dredger-c2-pal.png",
+"res://assets/city_two/city2_dredger-c1-pal.png",
+"res://assets/city_two/city2_dredger-c0-pal.png",
+"res://assets/city_small/city_rat-c0-pal.png",
+"res://assets/city_small/city_rat-c2-pal.png",
+"res://assets/city_small/city_rat-c1-pal.png"
 ],
 "floor13": [
 "res://assets/sound/portal_1.mp3",
@@ -147,7 +158,6 @@
 "res://assets/city_small/city_baker-0.png",
 "res://assets/city_small/city_porter-0.png",
 "res://assets/city_small/city_goodwife-0.png",
-"res://assets/fx/fx-fh-0.png",
 "res://scripts/fire_floor.gdshader",
 "res://scripts/fire_shadow.gdshader",
 "res://assets/sound/golem_hammer_1.mp3",
@@ -169,6 +179,7 @@
 "res://assets/city_two/city2_orderly-0.png",
 "res://assets/city_small/city_patientw-0.png",
 "res://scripts/act2/ph_fight.gd",
+"res://assets/city_small/city_patient-0.png",
 "res://scripts/fire_floor.gdshader",
 "res://scripts/fire_shadow.gdshader",
 "res://assets/city_two/city2_orderly-c0-pal.png",
@@ -176,7 +187,8 @@
 "res://assets/city_small/city_patient-c1-pal.png",
 "res://assets/city_small/city_patientw-c0-pal.png",
 "res://assets/city_small/city_patient-c0-pal.png",
-"res://assets/monsters/physician_bed-0.png"
+"res://assets/monsters/physician_bed-0.png",
+"res://assets/fx/physician_fight_things.png"
 ],
 "floor15": [
 "res://assets/sound/portal_1.mp3",
@@ -188,9 +200,7 @@
 "res://scripts/fire_shadow.gdshader",
 "res://assets/city_two/city2_keeper-c0-pal.png",
 "res://scripts/boss_cines/censor.gd",
-"res://assets/monsters/censor_entrance-0.png",
 "res://assets/monsters/censor_entrance-1.png",
-"res://assets/monsters/censor_entrance_props-0.png",
 "res://assets/sound/censor_whisper_a.ogg",
 "res://assets/sound/censor_whisper_b.ogg",
 "res://assets/sound/censor_whisper_c.ogg",
@@ -288,8 +298,6 @@
 "res://assets/dancers_small/dance_heron-c3-pal.png",
 "res://assets/dancers_small/dance_hare-c3-pal.png",
 "res://assets/dancers_small/dance_heron-c5-pal.png",
-"res://assets/monsters/prince_fight_entrance_props-0.png",
-"res://assets/monsters/prince_fight_entrance_props-1.png",
 "res://assets/monsters/prince_fight_entrance_ink.png",
 "res://assets/monsters/prince_fight_entrance-0.png",
 "res://assets/monsters/prince_fight_entrance-1.png",
@@ -351,8 +359,7 @@
 "res://assets/palace_guards/guard_mirror-c2-pal.png",
 "res://assets/palace_guards/guard_mirror-c0-pal.png",
 "res://assets/palace_guards/guard_mirror-c1-pal.png",
-"res://assets/monsters/gqueen_fight_entrance-0.png",
-"res://assets/gqueen_fight/things.png"
+"res://assets/monsters/gqueen_fight_entrance-0.png"
 ],
 "floor19": [
 "res://assets/sound/portal_1.mp3",
@@ -369,8 +376,7 @@
 "res://scripts/fire_shadow.gdshader",
 "res://assets/palace_guards/guard_bowman-c0-pal.png",
 "res://assets/palace_small/palace_armed-c0-pal.png",
-"res://assets/monsters/king_entrance_anew-0.png",
-"res://assets/monsters/king_entrance_anew-1.png"
+"res://assets/monsters/king_entrance_anew-0.png"
 ],
 "floor2": [
 "res://assets/sound/portal_1.mp3",
@@ -406,7 +412,6 @@
 "res://assets/dancers_small/dance_rime-0.png",
 "res://assets/dancers_small/dance_shape-0.png",
 "res://scripts/act3/moth_fight.gd",
-"res://assets/fx/fx-rsh-0.png",
 "res://scripts/fire_floor.gdshader",
 "res://scripts/fire_shadow.gdshader",
 "res://assets/palace_small/palace_king-0.png",
@@ -494,7 +499,6 @@
 "res://assets/golem_right/two_rgolem-6.png",
 "res://assets/monsters/minifm-0.png",
 "res://assets/monsters/minifm-1.png",
-"res://assets/fx/fx-sigil-0.png",
 "res://scripts/fire_floor.gdshader",
 "res://scripts/fire_shadow.gdshader",
 "res://assets/monsters/rubbling4-0.png",
@@ -503,10 +507,7 @@
 "res://assets/golem_right/pal_rgolem_1.png",
 "res://assets/golem_right/pal_rgolem_0.png",
 "res://assets/cult/cult_dagger1-0.png",
-"res://assets/cult/cult_cultist2-0.png",
-"res://assets/cult/cult_cultist0-0.png",
-"res://assets/cult/cult_dagger0-0.png",
-"res://assets/cult/cult_dagger2-0.png"
+"res://assets/cult/cult_cultist2-0.png"
 ],
 "floor7": [
 "res://assets/sound/portal_1.mp3",
@@ -517,19 +518,12 @@
 "res://assets/monsters/centipede-1.png",
 "res://assets/monsters/centipede-2.png",
 "res://assets/small/small_vulture-0.png",
-"res://assets/small/small_vulture-1.png",
-"res://assets/small/small_vulture-2.png",
-"res://assets/fx/fx-sigil-0.png",
 "res://scripts/fire_floor.gdshader",
 "res://scripts/fire_shadow.gdshader",
 "res://assets/small/pal_vulture_1.png",
 "res://assets/small/pal_vulture_2.png",
 "res://assets/small/pal_vulture_0.png",
-"res://assets/monsters/queen_anew_entrance_front_ink.png",
-"res://assets/monsters/queen_anew_entrance_front-0.png",
-"res://assets/monsters/queen_anew_entrance_front-1.png",
-"res://assets/monsters/queen_entrance_props-0.png",
-"res://assets/monsters/queen_entrance_shadow.png"
+"res://assets/monsters/queen_anew_entrance_front_ink.png"
 ],
 "floor8": [
 "res://assets/sound/portal_1.mp3",
@@ -542,19 +536,14 @@
 "res://assets/monsters/guardian4-2.png",
 "res://assets/monsters/guardian4-3.png",
 "res://assets/monsters/guardian4-4.png",
-"res://assets/monsters/guardian4-5.png",
 "res://assets/monsters/guardian4-6.png",
-"res://assets/fx/fx-brute-0.png",
-"res://assets/fx/fx-dv-0.png",
 "res://scripts/fire_floor.gdshader",
 "res://scripts/fire_shadow.gdshader",
-"res://assets/fx/fx-sc-0.png",
 "res://assets/fx/fx-cn-0.png",
 "res://assets/small_trolls/troll_chanter-c2-pal.png",
 "res://assets/small_trolls/troll_chanter-c1-pal.png",
 "res://assets/small_trolls/troll_chanter-c0-pal.png",
-"res://scripts/boss_cines/cantor.gd",
-"res://assets/monsters/cantor_entrance-1.png"
+"res://scripts/boss_cines/cantor.gd"
 ],
 "floor9": [
 "res://assets/sound/portal_1.mp3",
@@ -578,7 +567,6 @@
 "res://assets/small_trolls/troll_chanter-c1-pal.png",
 "res://assets/small_trolls/troll_chanter-c0-pal.png",
 "res://assets/small_trolls/troll_chanter-c2-pal.png",
-"res://assets/fx/fx-brute-0.png",
 "res://scripts/fire_floor.gdshader",
 "res://scripts/fire_shadow.gdshader",
 "res://assets/cult/cult_dagger1-0.png",
@@ -649,9 +637,17 @@
 "res://assets/sound/portal_1.mp3",
 "res://assets/sound/portal_2.mp3",
 "res://scripts/pinewood_anew.gd",
+"res://assets/monsters/chief_jungle_things.png",
+"res://assets/monsters/chief_anew_ink.png",
+"res://assets/junglefolk/jungle-pal.png",
+"res://assets/junglefolk/jungle_turtle-0.png",
+"res://assets/junglefolk/jungle_turtle-1.png",
 "res://assets/{laying}/scars.png",
+"res://assets/junglefolk/jungle_turtle-2.png",
+"res://assets/fx/fx-brute-0.png",
 "res://scripts/fire_floor.gdshader",
-"res://scripts/fire_shadow.gdshader"
+"res://scripts/fire_shadow.gdshader",
+"res://assets/junglefolk/jungle_turtle_top-0.png"
 ],
 "warlock level": [
 "res://assets/heroes/warlock_fx.png",

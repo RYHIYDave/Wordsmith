@@ -24,8 +24,8 @@ level = lambda k: k.startswith("floor") or k in OWN
 CLASSES = ["warrior", "ranger", "mage", "warlock", "brawler", "tinkerer", "demon", "assassin", "cannoneer", "cleric", "gladiator", "necromancer", "spellslinger"]
 RUNS = 2
 SEEN = os.path.join(HERE, "portal_ahead_seen.json")
-# (megabytes of pictures his town holds, with the hero's own)
-TOWN = 205
+# (megabytes of pictures his town holds, with the hero's own: 201 to 205 till the old town's sheet and the old crowd's went out of it, 182 since)
+TOWN = 186
 
 
 def run(what):

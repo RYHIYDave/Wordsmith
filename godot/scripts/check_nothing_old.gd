@@ -207,6 +207,7 @@ func _one_place(lv: int, card: String, cls: String) -> void:
 	_to("way in")
 	# (a state of the game from before there was one: none)
 	var ahead = M.get("ahead")
+	var t0 := Time.get_ticks_usec()
 	if ahead != null and PR.on():
 		M.town.talker._said_now = {"wordsmith": true, "armourer": true, "mystic": true, "stranger": true}
 		M.go_portal()
@@ -216,6 +217,9 @@ func _one_place(lv: int, card: String, cls: String) -> void:
 	while (M.is_home(M.place) or M._going or (ahead != null and ahead.going)) and t < 90.0:
 		await M.get_tree().process_frame
 		t += 1.0 / 30.0
+	# (from the light's first step over the screen to his own first step there, by the wall clock: of use where the game runs by it, FPS= in run.sh)
+	marks["way_in_secs"] = snappedf((Time.get_ticks_usec() - t0) / 1000000.0, 0.01)
+	marks["laying"] = M.files_of(M.place)
 	print("NOTHINGOLD in %s, %s" % [M.place, M.files_of(M.place)])
 	_to("level")
 	falls = 0
