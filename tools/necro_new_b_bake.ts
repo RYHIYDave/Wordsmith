@@ -1,5 +1,5 @@
 // THE NEW NECROMANCER AND HER DEAD BAKED FOR THE GAME, one byte a dot, laid out as godot/scripts/heroes/six_art.gd and six_set.gd read them.
-//   node --import tsx tools/necro_new_b_bake.ts paint <set> <side 0-7> <dir> [list,list]     sets: queen, wheel, and her dead court: blade, claws, spear, guard, giant (tools/necro_new_b_bake.sh: all of it);
+//   node --import tsx tools/necro_new_b_bake.ts paint <set> <side 0-7> <dir> [list,list]     sets: queen, wheel, and her dead court: blade, giant (tools/necro_new_b_bake.sh: all of it; claws, spear, guard rest, they are baked only by name);
 //   wheel-field, wheel-bone, wheel-grave: the wheel on a scythe she has found (those scythes in her hands: tools/necro_new_b_arms_bake.ts)
 //   node --import tsx tools/necro_new_b_bake.ts join <set> <dir>
 // A set goes into godot/assets/necro_new/<file>.json and its sheets <file>-<pack>-<side>.png: every list in a pack, taken in as it is shown and let go.

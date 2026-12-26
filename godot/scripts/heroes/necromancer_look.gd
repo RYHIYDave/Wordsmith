@@ -30,9 +30,10 @@ func _turned(S, n: String, way: Vector2, p: Vector2) -> String:
 	return n if absf(a) < 24.0 else n + ("_l" if a < 0.0 else "_r")
 
 
-## DESIGNED NEW, WHAT IS HEARD WITH HER PICTURES: her backbone when it lashes (she is struck; her third blow), her fall; the whole wheel as it smacks into her hand; of her dead each with a blow of
-## his own, at most three in a second, the nearest to her first. The numbers: how long into the sound its blow is, how loud.
-const BLOWS := {"blade": ["nc_rib", 0.22, 0.0], "claws": ["nc_claw", 0.2, 0.0], "spear": ["nc_spear", 0.13, 0.0], "guard": ["atkShield", 0.0, -5.0], "giant": ["nc_giant_blow", 0.1, 0.0]}
+## DESIGNED NEW, WHAT IS HEARD WITH HER PICTURES: her backbone when it lashes (she is struck; her third blow), her fall; the whole wheel as it smacks into her hand; of her dead each kind with a blow of
+## its own, at most three sounds of theirs in a second; several of a kind who strike at one moment make one sound. The numbers: how long into the sound its blow is, how loud. ("giant2": his mowing cut,
+## which does not go into the ground. Claws, spear and guard rest: necromancer_new_dead.gd KINDS.)
+const BLOWS := {"blade": ["nc_sword", 0.2, 0.0], "claws": ["nc_claw", 0.2, 0.0], "spear": ["nc_spear", 0.13, 0.0], "guard": ["atkShield", 0.0, -5.0], "giant": ["nc_giant_blade", 0.29, 0.0], "giant2": ["nc_giant_blow", 0.1, -3.0]}
 var _on_was := ["", 0]
 var _rang: Array = []
 func _aloud() -> void:
@@ -76,14 +77,26 @@ func steps(s: Dictionary, half: int) -> void:
 	s["half"] = half
 
 
-## (`who`: [how far from her, his kind] of each that strikes now; `lands`: in how many seconds)
+## (his helmet drops on his neck; several of them at one moment make one sound)
+var _helmed := -9.0
+func helm_on(kind: String) -> void:
+	if kit._clock - _helmed > 0.15:
+		_helmed = kit._clock
+		kit.snd("nc_helm", "", 3.0 if kind == "giant" else 0.0)
+
+
+## (`who`: [how far from her, his kind, which blow] of each that strikes now; `lands`: in how many seconds the first of them does)
 func _blows_aloud(who: Array, lands: float) -> void:
-	who.sort_custom(func(a, b): return a[0] < b[0])
+	var rung := {}
 	for q in who:
+		var kind: String = "giant2" if q[1] == "giant" and q[2] == "strike2" else q[1]
+		if rung.has(kind):
+			continue
+		rung[kind] = true
 		if not _may_ring():
 			return
-		var b: Array = BLOWS[q[1]]
-		kit._after(maxf(0.0, lands - float(b[1])) + 0.03 * (_rang.size() - 1), func() -> void: kit.snd(b[0], "", b[2]))
+		var b: Array = BLOWS[kind]
+		kit._after(maxf(0.0, lands - float(b[1])), func() -> void: kit.snd(b[0], "", b[2]))
 
 
 ## As her blow is wound up, so are theirs: each goes for whom it will strike.

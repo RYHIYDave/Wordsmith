@@ -1,12 +1,18 @@
-## HER DEAD, THE DEAD COURT (six_art.gd NECRO_NEW), AS THEY ARE SEEN: old knights, five of them (pictures: src/art/necro_dead_court.ts, what they do: necro_dead_court_moves.ts). The rules
+## HER DEAD, THE DEAD COURT (six_art.gd NECRO_NEW), AS THEY ARE SEEN: old knights, every one of them with his sword, and the giant (pictures: src/art/necro_dead_court.ts, what they do: necro_dead_court_moves.ts). The rules
 ## (necromancer.gd) have each where he counts from the moment he is hers, and nothing of that is touched here: no reach, no time, no harm. What one sees: the floor breaks where the foe fell, his bones
 ## find one another, the helmet last; he runs to his place by her, or walks there if it is near; goes at whom he strikes with one of his two blows, stays in it till it is done and goes back; she lifts
 ## her hand and they drop on their haunches; sent, they run, leap and burst; the Harvest draws him bone by bone up her blade; when his time is over he falls to pieces in one of three ways.
 extends RefCounted
 
 const Sets := preload("res://scripts/heroes/six_set.gd")
-## Who comes at which of her places, never two alike side by side: the old knight with his sword, the one with the long finger bones, the one with the spear, the one behind the tall shield.
-const KINDS := ["blade", "claws", "spear", "guard", "blade", "spear", "claws"]
+## Who comes at which of her places: the old knight with his sword, at every one of them. (His brothers rest: "claws", "spear", "guard". They are painted and have their numbers below, but
+## their pictures are not in the game; tools/necro_new_b_bake.sh bakes them by name.)
+const KINDS := ["blade"]
+## ALL ALIKE ARE NO DRILL: no two of them ever begin a step, a blow, a leap, a fall or their climb out of the ground in the same picture (thirty a second). Who would, waits for the next one free, and
+## so is that much behind the other from then on. Their blows follow one another so far apart (seconds; as she strikes faster, closer), and whoever begins later winds up quicker, so that all of them
+## land close by hers: the harm is done as hers lands (the rules).
+const APART_BLOWS := 0.05
+const CATCH_UP := 0.6
 ## (tiles a second he makes up what he is behind; how long he stays in his blow; the picture it lands on, seconds)
 const BACK := 10.0
 const STAYS := {"dead_": 0.6, "giant_": 0.9}
@@ -25,6 +31,8 @@ const LEAVE := 0.55
 const SLOW := 2.6
 ## So long he is let find himself together (seconds) before a blow of hers takes him along: till the helmet is on.
 const WHOLE := 1.1
+## (the helmet drops on his neck: so long after the ground broke)
+const HELM := 1.07
 ## IN THE THICK OF A CROWD she fells seven a second: each gets up as hers and the oldest goes for him, and nobody would be there as long as it takes to climb out. So whoever is on his feet stays, and
 ## IS the new one (the rules go round her places in turn: he has the same place by her, and is of the same kind); only once in so many seconds the old one falls to pieces and the new one is seen to
 ## climb out where the foe fell. One who is still climbing out climbs on.
@@ -48,6 +56,9 @@ var kit
 var by := {}
 var _wound := false
 var _stoop := -1.0
+## (what kind of thing was last begun in which picture; the blows she has led)
+var _begun := {}
+var _led := 0
 var _t := 0.0
 ## (since when nobody has begun to climb out; how many have been seen: each body has a number of its own, whomever he counts for)
 var _rose := 9.0
@@ -63,6 +74,24 @@ const HOME := 0.3
 func _init(look_) -> void:
 	look = look_
 	kit = look_.kit
+
+
+## Whether he whose number is `body` may begin `what` in this picture: only if nobody else has in it.
+func _first(what: String, body: int) -> bool:
+	var now := int(_t * 30.0 + 0.01)
+	var q = _begun.get(what)
+	if q != null and int(q[0]) == now and int(q[1]) != body:
+		return false
+	_begun[what] = [now, body]
+	return true
+
+
+## The picture of list `n` at `t` seconds, and that he is seen in it (`seen`: the list and which picture of it: the check reads it).
+static func _pic(S, s: Dictionary, n: String, t: float, side: int) -> Dictionary:
+	var f: Dictionary = S.pic(n, t, side)
+	if not f.is_empty():
+		s["seen"] = [n, int(t * 30.0 + 0.001)]
+	return f
 
 
 static func _seen(v: Vector2) -> Vector2:
@@ -192,6 +221,7 @@ func go(dt: float) -> void:
 	if _her_was != Vector2.INF and her.distance_to(_her_was) > 9.0 and kit.dead.is_empty():
 		by.clear()
 		_due.clear()
+		_bursts.clear()
 	_she_goes = _her_was != Vector2.INF and her.distance_to(_her_was) > 0.4 * dt
 	_her_was = her
 	_home = _home + dt if kit.wheels.is_empty() else 0.0
@@ -224,12 +254,11 @@ func go(dt: float) -> void:
 		if s == null:
 			var fresh: bool = float(d["age"]) < 0.1 or by.has(id)
 			_bodies += 1
-			s = {"body": _bodies, "at": _comes_up(d, r) if fresh and not by.has(id) else r, "kind": kind, "up": 0.0 if by.has(id) else float(d["age"]), "way": TOWARD_US if kind == "giant" else kit.h.face, "still": 9.0, "hit": -1.0,
-				"side": 0, "gone": -1.0}
+			s = {"body": _bodies, "at": _comes_up(d, r) if fresh and not by.has(id) else r, "kind": kind, "up": 0.0 if fresh else float(d["age"]), "way": TOWARD_US if kind == "giant" else kit.h.face, "still": 9.0, "hit": -1.0,
+				"side": 0, "gone": -1.0, "slot": int(d["slot"])}
 			by[id] = s
 			if fresh:
 				_rose = 0.0
-				look.rises(kind, s["at"])
 		elif s["kind"] != kind:
 			if kind == "giant" and _home < HOME:
 				kind = s["kind"]
@@ -242,7 +271,7 @@ func go(dt: float) -> void:
 				s.erase("inside")
 				s.erase("lee")
 				s.merge({"kind": kind, "at": _room_for_him(s["at"]), "up": 0.0, "hit": -1.0, "way": TOWARD_US, "moves": false}, true)
-				look.rises(kind, s["at"])
+				s.erase("next")
 			else:
 				# (the Harvest has drawn all of him but the last up her blade: he goes whole, as the giant he is)
 				s["kind"] = kind
@@ -255,9 +284,16 @@ func go(dt: float) -> void:
 			# (she has let go before the last of him was up: he is one of them again, and climbs out as one)
 			s.erase("inside")
 			s["up"] = 0.0
+		if float(s["up"]) <= 0.0:
+			# (the ground breaks for one of them at a time; till then there is nothing of him to be seen)
+			if not _first("rise", s["body"]):
+				continue
 			look.rises(kind, s["at"])
 		var was: Vector2 = s["at"]
-		s["up"] = float(s["up"]) + dt
+		var up_was: float = s["up"]
+		s["up"] = up_was + dt
+		if up_was < HELM and float(s["up"]) >= HELM and float(s["up"]) < HELM + 0.2:
+			look.helm_on(kind)
 		# (Cold Flesh: a blow meant for her has struck him; it costs him two seconds of his time, and that is how it is known here)
 		if s.has("left") and float(s["left"]) - float(d["t"]) > 1.0 and float(s["hit"]) < 0.0 and float(s["up"]) > WHOLE:
 			s["struck"] = 0.0
@@ -274,32 +310,46 @@ func go(dt: float) -> void:
 			var m = _whom(r)
 			if m != null:
 				var lands: float = float(kit.windup.get("t", LANDS))
-				s["hit"] = LANDS - lands
-				s["from"] = was
-				var off: float = m.world.distance_to(was)
-				var way: Vector2 = (m.world - was) / off if off > 0.05 else (s["way"] as Vector2).normalized()
-				# (who stands nearer than that is struck with half a step back)
-				s["to"] = _beside(m.world, was + way * maxf(off - float(KEEPS[kind]), -0.5))
-				s["way"] = (m.world - s["to"]).normalized() if m.world.distance_to(s["to"]) > 0.05 else way
-				# (his two blows in turn)
-				s["blow"] = "strike2" if s.get("blow", "strike2") == "strike" else "strike"
-				struck.append([was.distance_to(kit.h.world), kind])
+				var j := struck.size()
+				var after := j * clampf(lands * 0.2, 0.034, APART_BLOWS)
+				# (who begins it: in so many seconds, from where in the list, how quickly; one from above, the next flat, and each of them the other way the next time)
+				s["next"] = {"in": maxf(0.0, lands - LANDS) + after, "skip": maxf(0.0, LANDS - lands), "pace": minf(LANDS, lands) / maxf(0.06, minf(LANDS, lands) - CATCH_UP * after), "foe": m, "at": m.world,
+					"blow": "strike" if (j + _led) % 2 == 0 else "strike2"}
+				struck.append([was.distance_to(kit.h.world), kind, s["next"]["blow"]])
 		if going:
 			s["hit"] = -1.0
+			s.erase("next")
+		if s.has("next"):
+			var q: Dictionary = s["next"]
+			q["in"] = float(q["in"]) - dt
+			if float(q["in"]) <= 0.0 and _first("blow", s["body"]):
+				s.erase("next")
+				if is_instance_valid(q["foe"]):
+					q["at"] = q["foe"].world
+				var foe: Vector2 = q["at"]
+				var off: float = foe.distance_to(was)
+				var way: Vector2 = (foe - was) / off if off > 0.05 else (s["way"] as Vector2).normalized()
+				s["hit"] = float(q["skip"]) - dt * float(q["pace"])
+				s["pace"] = q["pace"]
+				s["blow"] = q["blow"]
+				s["from"] = was
+				# (who stands nearer than that is struck with half a step back)
+				s["to"] = _beside(foe, was + way * maxf(off - float(KEEPS[kind]), -0.5))
+				s["way"] = (foe - s["to"]).normalized() if foe.distance_to(s["to"]) > 0.05 else way
 		if float(s["hit"]) > -0.9:
-			s["hit"] = float(s["hit"]) + dt
+			s["hit"] = float(s["hit"]) + dt * (float(s.get("pace", 1.0)) if float(s["hit"]) < LANDS else 1.0)
 			if float(s["hit"]) < float(STAYS[pre]):
 				p = (s["from"] as Vector2).lerp(s["to"], ease(clampf(float(s["hit"]) / 0.24, 0.0, 1.0), 0.6))
-				f = S.pic(pre + str(s.get("blow", "strike")), maxf(0.0, float(s["hit"])), look.side_of(s["way"]))
+				f = _pic(S, s, pre + str(s.get("blow", "strike")), maxf(0.0, float(s["hit"])), look.side_of(s["way"]))
 				s.erase("struck")
 				s["still"] = 9.0
 				s["up"] = 9.0
 			else:
 				s["hit"] = -1.0
 		if f.is_empty() and not going and float(s["up"]) < S.secs(pre + "rise"):
-			f = S.pic(pre + "rise", s["up"], look.side_of(s["way"]))
+			f = _pic(S, s, pre + "rise", s["up"], look.side_of(s["way"]))
 		if f.is_empty() and not going and s.has("struck"):
-			f = S.pic(pre + "struck", s["struck"], look.side_of(s["way"]))
+			f = _pic(S, s, pre + "struck", s["struck"], look.side_of(s["way"]))
 			s["struck"] = float(s["struck"]) + dt
 			if f.is_empty():
 				s.erase("struck")
@@ -317,15 +367,19 @@ func go(dt: float) -> void:
 				# (he stands till his place is a real step from him, else he would twitch at each of hers; then he goes all the way, and while she goes he keeps up with her)
 				var off := was.distance_to(r if going else by_her)
 				var moves: bool = going or s.get("moves", false) or off > LEAVE
+				# (one after another they set out, and each with his first step)
+				if moves and not s.get("moves", false) and not s.get("sent", false) and not _first("step", s["body"]):
+					moves = false
 				if moves:
 					var place := r if going else _round_her(was, by_her)
 					# (she stands and it is but a step or two: he walks; whoever has begun to walk walks on; round her he runs)
 					walks = not going and off < (NEAR + 0.6 if s.get("walks", false) else NEAR) and not _she_goes and place == by_her
 					p = place if off > 7.0 else was.move_toward(place, (float(WALKS[kind]) if walks else BACK + (float(kit.N["run"]) if going else 0.0)) * dt)
 					moves = _she_goes or p.distance_to(by_her) > 0.04
-				if moves and not s.get("moves", false):
+				if moves and not s.get("moves", false) and not s.get("sent", false):
 					s["gait"] = float(BEGINS[kind])
 				s["moves"] = moves and not going
+				s["sent"] = moves and going
 			s["walks"] = walks
 			var went := p - was
 			s["still"] = 0.0 if went.length() > 0.012 else float(s["still"]) + dt
@@ -334,26 +388,43 @@ func go(dt: float) -> void:
 			var side: int = look.side_of(s["way"])
 			if going and pre == "dead_":
 				var left: float = r.distance_to(Vector2(d["tx"], d["ty"])) / float(kit.N["run"])
-				if left < 0.367:
-					f = S.pic("dead_leap", 0.367 - left, side)
-			if f.is_empty() and (going or float(s["still"]) < 0.08):
+				if left < 0.367 and (s.has("leaps") or _first("leap", s["body"])):
+					s["leaps"] = true
+					f = _pic(S, s, "dead_leap", 0.367 - left, side)
+			if f.is_empty() and ((going and s.get("sent", false)) or float(s["still"]) < 0.08):
 				# (whether he walks or runs is seen by how fast he goes: beside her as she goes slowly he walks. His feet go as fast as he does, so that they do not slide)
 				walks = not going and went.length() < (SLOW + (0.4 if s.get("slow", false) else -0.4)) * dt
 				s["slow"] = walks
 				var gait: String = pre + ("walk" if walks else "run")
 				var round_: float = S.secs(gait)
-				s["gait"] = float(s.get("gait", 0.0)) + minf(went.length() / float((WALK_ROUND if walks else RUN_ROUND)[kind]), 2.0 * dt / round_)
-				f = S.pic(gait, fposmod(float(s["gait"]), 1.0) * round_, side)
+				var g: float = s.get("gait", 0.0)
+				var on: float = g + minf(went.length() / float((WALK_ROUND if walks else RUN_ROUND)[kind]), 2.0 * dt / round_)
+				# (a foot comes down at every half round, and with the first picture of it after a blow, too: two of them never in the same picture. Who has to wait stays in the picture he is in)
+				var seen: Array = s.get("seen", ["", 0])
+				var sets_out: bool = not str(seen[0]).ends_with("walk") and not str(seen[0]).ends_with("run")
+				if (sets_out or floorf(on * 2.0) > floorf(g * 2.0)) and not _first("step", s["body"]):
+					on = g if sets_out else ceilf(g * 2.0) / 2.0 - 0.002
+					if sets_out:
+						f = S.pic(seen[0], (int(seen[1]) + 0.5) / 30.0, side)
+				s["gait"] = on
+				if f.is_empty():
+					f = _pic(S, s, gait, fposmod(on, 1.0) * round_, side)
 				if kind == "giant":
 					look.steps(s, int(float(s["gait"]) * 2.0))
 			if f.is_empty() and _stoop >= 0.0:
-				s["way"] = kit.h.face
-				f = S.pic(pre + "stoop", _stoop, look.side_of(s["way"]))
+				# (at her hand they go down one after another)
+				if s.get("low", -1.0) < 0.0 and _first("stoop", s["body"]):
+					s["low"] = _stoop
+				if s.get("low", -1.0) >= 0.0:
+					s["way"] = kit.h.face
+					f = _pic(S, s, pre + "stoop", _stoop - float(s["low"]), look.side_of(s["way"]))
 			if f.is_empty():
 				# (by her he stands as she stands, looking where she looks, his skull turned to her)
 				if float(s["still"]) > 0.2 and not d.has("stands_so") and absf((s["way"] as Vector2).angle_to(kit.h.face)) > 1.0:
 					s["way"] = kit.h.face
-				f = S.pic(look._turned(S, pre + "stand", s["way"], p), _t + float(s["body"]) * 0.21, look.side_of(s["way"]))
+				f = _pic(S, s, look._turned(S, pre + "stand", s["way"], p), _t + float(s["body"]) * 0.21, look.side_of(s["way"]))
+		if _stoop < 0.0:
+			s["low"] = -1.0
 		s["at"] = p
 		s["going"] = going
 		s["slot"] = int(d["slot"])
@@ -370,8 +441,10 @@ func go(dt: float) -> void:
 	for key in _lit.keys():
 		if not stood.has(key):
 			_lit.erase(key)
+	_go_off()
 	_go_down(dt)
 	if not struck.is_empty():
+		_led += 1
 		look._blows_aloud(struck, float(kit.windup.get("t", LANDS)))
 	for id in by.keys():
 		if here.has(id):
@@ -438,6 +511,18 @@ func comes_apart(p: Vector2, how: String) -> void:
 var _way_down := -1
 var _fell := 9.0
 var _due: Array = []
+## (who bursts, one in a picture; the next is seen in the last of his leap till then)
+var _bursts: Array = []
+var _off := 0
+
+
+func _go_off() -> void:
+	while not _bursts.is_empty() and _first("burst", _bursts[0][4]):
+		var q: Array = _bursts.pop_front()
+		look.play(q[0], q[1] + "burst", q[2], q[3], {"stands": true, "up": raised(q[2])})
+	for i in _bursts.size():
+		var q: Array = _bursts[i]
+		look.stand("off%d" % i, q[0].pic(q[1] + ("leap" if q[1] == "dead_" else "stoop"), 0.36 if q[1] == "dead_" else 0.2, q[3]), q[2], raised(q[2]))
 
 
 func _falls_apart(s, how: String, at: Vector2) -> void:
@@ -452,7 +537,9 @@ func _falls_apart(s, how: String, at: Vector2) -> void:
 		var to_her: Vector2 = kit.h.world - at
 		look.play(S, pre + "climb", at, look.side_of(to_her) if to_her.length() > 0.05 else side, {"stands": true, "up": raised(at)})
 	elif how == "burst":
-		look.play(S, pre + "burst", at, side, {"stands": true, "up": raised(at)})
+		_off += 1
+		_bursts.append([S, pre, at, side, -_off])
+		_go_off()
 	else:
 		_due.append([kind, side, at, 0.0])
 		_go_down(0.0)
@@ -469,7 +556,7 @@ func _go_down(dt: float) -> void:
 		var ways: Array = ["crumble", "crumble3", "crumble2"].filter(func(w): return S.lists.has(pre + w))
 		look.play(S, pre + ways[_way_down % ways.size()], q[2], q[1], {"stands": true, "up": raised(q[2])})
 		if look._may_ring():
-			kit.snd("nc_dead_gone", "", linear_to_db(0.8), "own")
+			kit.snd("nc_heap", "nc_dead_gone", 3.0 if q[0] == "giant" else 0.0)
 		_fell = 0.0
 	for i in _due.size():
 		var q: Array = _due[i]

@@ -2,6 +2,7 @@
 ## `--part=moves`: every one of her lists as the game plays it, one after another (with `--every=2 --near=1` a picture of each second one, close to her). `--arm=field|bone|grave`: with that scythe.
 ## `--part=page`: she stands with her dead round her, every way she can face: pictures, for the page. `--part=crowd`: the same in the thick of a crowd. `--floor=`, `--laying=`, `--spot=x,y`,
 ## `--spots=<n>`: places to choose from; `--kinds=a,b`: who comes. FILM <second> <what> is told on the log.
+## `--apart=1`, with any part: how often two of her dead begin the same thing in one picture (never).
 ## `--part=family`: she and the five heroes made before her, each alone on an empty stage as the game draws him, a dot a point (tools/necro_new_b_lineup.py sets them side by side, enlarged).
 ## `--part=film`: ALL SHE DOES, one run (tools/necro_new_b_film.sh with MOVIE=1): she comes alone; three foes, three blows, three get up as hers; they strike as she strikes; struck, she points, and they
 ## burst; the harvest goes out and comes back; out of whom it has felled the giant climbs. `--part=horde`: all of her dead against a real horde (film_necro_court.gd).
@@ -119,6 +120,8 @@ func run(main, hero, d: String) -> void:
 		h.props.set_process(false)
 	h.props = null
 	_black.visible = false
+	if M._arg("apart") == "1":
+		M.get_tree().process_frame.connect(_apart)
 	match M._arg("part"):
 		"page":
 			await _page(false)
@@ -130,7 +133,54 @@ func run(main, hero, d: String) -> void:
 			await _film()
 		"family":
 			await _family()
+	for w in _apart_n:
+		print("APART %s: begun %d times, %d times two or more in the same picture" % [w, _apart_n[w][0], _apart_n[w][1]])
 	M.get_tree().process_frame.disconnect(_still)
+
+
+## `--apart=1`, with any part: counted from outside, picture by picture, whether two of her dead ever begin the same thing in one picture: a step, a blow, going down on their haunches, the leap,
+## climbing out of the ground, falling to pieces, bursting. Told at the end (APART).
+var _apart_was := {}
+var _apart_n := {}
+var _apart_plays := {}
+func _apart() -> void:
+	var D = h.kit.look._new_dead if h.kit.look != null else null
+	if D == null:
+		return
+	var now := {}
+	var began := {}
+	for id in D.by:
+		var s: Dictionary = D.by[id]
+		if not s.has("seen") or s.has("told"):
+			continue
+		var n: String = s["seen"][0]
+		var i: int = s["seen"][1]
+		var goes: bool = n.ends_with("walk") or n.ends_with("run")
+		var half: int = i * 2 / int(D.Sets.get_set("necromancer_anew_" + str(s["kind"])).lists[n]["n"]) if goes else -1
+		var was: Array = _apart_was.get(s["body"], ["", 0, -1])
+		now[s["body"]] = [n, i, half]
+		var w := ""
+		if goes:
+			w = "step" if half != int(was[2]) else ""
+		elif n.contains("strike"):
+			w = "blow" if n != was[0] or i < int(was[1]) else ""
+		elif n != was[0]:
+			for q in ["stoop", "leap", "rise"]:
+				w = q if n.ends_with(q) else w
+		if w != "":
+			began[w] = int(began.get(w, 0)) + 1
+	_apart_was = now
+	var plays := {}
+	for q in h.kit.look.plays:
+		plays[q["id"]] = true
+		if not _apart_plays.has(q["id"]):
+			var w: String = "fall" if str(q["n"]).contains("_crumble") else "burst" if str(q["n"]).ends_with("_burst") else ""
+			if w != "":
+				began[w] = int(began.get(w, 0)) + 1
+	_apart_plays = plays
+	for w in began:
+		var c: Array = _apart_n.get(w, [0, 0])
+		_apart_n[w] = [c[0] + began[w], c[1] + (1 if began[w] > 1 else 0)]
 
 
 ## Where a crowd stands round her: [along the picture, down it], tiles.
@@ -712,7 +762,7 @@ func _sounds(from: float) -> void:
 	var by := {}
 	for q in h.sfx.told:
 		var n := str(q[1])
-		var of_dead: bool = n.begins_with("nc_dead") or n in ["nc_rib", "nc_claw", "nc_spear"] or n.begins_with("nc_giant")
+		var of_dead: bool = n.begins_with("nc_dead") or n in ["nc_sword", "nc_helm", "nc_heap", "nc_claw", "nc_spear"] or n.begins_with("nc_giant")
 		all.append(JSON.stringify({"t": snappedf(float(q[0]) - from, 0.01), "name": n, "file": q[2], "pitch": q[4], "db": q[3], "who": "her dead" if of_dead else ("she" if n.begins_with("nc_") else "the game")}, "", false))
 		by[q[2]] = int(by.get(q[2], 0)) + 1
 	var f := FileAccess.open(dir + "/sounds.json", FileAccess.WRITE)

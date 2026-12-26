@@ -4110,6 +4110,9 @@ var _red_at := -9.0
 func _hit_tint() -> Color:
 	if _flash <= 0.0:
 		return Color.WHITE
+	# (THE NECROMANCER DESIGNED NEW: struck, she has pictures of her own; red would be laid over all that is in one picture with her, the wheel of bone she holds up: a quarter of the screen)
+	if cls == "necromancer" and kit != null and kit.has_method("anew") and kit.anew():
+		return Color.WHITE
 	if cls != "demon":
 		return Color(2.0, 0.7, 0.7)
 	if _clock - _red_at > 0.5:
