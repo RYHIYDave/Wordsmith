@@ -358,15 +358,52 @@ func _way_moves() -> void:
 		await _reel("gate_slack", 2.0, 8)
 
 
+## (the last word of every frame: no shadow of him who is not there, nothing seen through)
+class NoOne extends Node:
+	var of
+	func _process(_dt: float) -> void:
+		var P = of.M.prison_anew
+		for s in P._shades.get(of.h.get_instance_id(), []):
+			s.visible = false
+		var shut: Array = []
+		for i in 6:
+			shut.append(Vector4(1, 1, 0, 1))
+		P._stand_mat.set_shader_parameter("wide", shut)
+
+
 ## (the whole of it, a piece at a time, everybody asleep where he is laid: map_<x>_<y>.png, named by the dot each piece's middle stands at)
 func _map() -> void:
 	h.unhurt = true
 	h.visible = false
+	# (who is seen lying or standing there; the eels are under the sand, the gulls in the air)
+	for one in JSON.parse_string(FileAccess.get_file_as_string("res://assets/mooring/monsters.json"))["monsters"]:
+		if str(one["kind"]) in ["shore_figurehead", "shore_hulkback", "drowned"]:
+			_put(str(one["kind"]), Vector2(float(one["x"]), float(one["y"])), Vector2(float(one["fx"]), float(one["fy"])), one["a1"] if one["a1"] != null else {})
 	for m in S.list:
 		if is_instance_valid(m):
 			m.set_process(false)
+	# (everybody's picture taken in, he standing off a little; and each back where he is laid)
+	RenderingServer.render_loop_enabled = false
+	for m in S.list:
+		if not is_instance_valid(m) or m == boss:
+			continue
+		var laid: Vector2 = m.world
+		h.world = laid + Vector2(8, 0)
+		m.set_process(true)
+		var till := 0.0
+		while till < 2.0 and m._sprite.texture == null:
+			till += 0.1
+			await M._wait(0.1)
+		m.set_process(false)
+		m.world = laid
+		m.position = Iso.to_screen(laid.x, laid.y)
+		m.visible = true
 	# (nobody comes for him, no sign on the ground)
 	S.perils.visible = false
+	var off := NoOne.new()
+	off.of = self
+	off.process_priority = 100000
+	M.add_child(off)
 	for y in range(440, 3480, 340):
 		for x in range(-4000, 2700, 780):
 			RenderingServer.render_loop_enabled = false

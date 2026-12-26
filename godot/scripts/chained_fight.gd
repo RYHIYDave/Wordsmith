@@ -51,7 +51,7 @@ const CAGE_AT := 0.9
 const LOOSE_AT := 0.75
 const DARK_FOR := 20.0
 ## (on his shore: the sky opens again by itself)
-const SHORE_DARK := 5.0
+const SHORE_DARK := 4.0
 ## (tiles: how far his neck may go from the post, how much further his claws reach; the post's give, and how often)
 const CHAIN := [3.3, 4.2]
 const CLAWS := 2.5

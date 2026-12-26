@@ -1,5 +1,26 @@
 # The Last Mooring: the sounds it has not got
 
+**As it is now (26 Dec):** the 61 files `moor_*` are in the game and asked for at the moments below, his arrival, his fight, his end, the four, the way. What stands in this file under "stands in now" is what was
+heard before them. STILL A STAND-IN, with its seconds:
+
+| what | seconds | heard now |
+|---|---|---|
+| the sand sinks in where an eel will come up (the warning, the most needed of these) | 0.5 | `step_gravel` |
+| a gull goes up to stoop | 0.4 | `cq_birdup` |
+| a figurehead draws back before it leaps | 0.6 | `stag_creak` |
+| the wreck wakes, before its first foot | 0.7 | `stag_creak` |
+| the ship comes off the sand | 1.4 | `eyf_timber` |
+| the wreck, up, threatens | 0.7 | `colossus_growl` |
+| its slim claw | 0.25 | `scraper_claw` |
+| the wave that runs along the chain, sand falling off the links | 0.5 | `chained_sweep` |
+| the ship's boat goes over | 0.9 | `eyf_timber` |
+| her hold groans as the lamp swings out | 1.0 | `stag_creak` |
+| casks roll across the deck; a cask strikes a man | 1.45; 0.4 | `stag_creak`, `slam` |
+| the capstan goes round | 1.6 | `stag_creak` |
+| the tide comes over the bank | 2.2 | `moor_wave`, one of the sea's |
+
+No air that goes round for ever is asked for any more: the sea's single waves and the quiet between them do it.
+
 What is heard, how long, how deep, how it should feel; and what stands in for it in the films. The times are the game's own.
 The stand-ins are files made for other things: none of them is right, some are near.
 

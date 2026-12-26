@@ -125,8 +125,17 @@ func _way() -> Dictionary:
 	elif laying_of(m.mgr.map, m.mgr.main) == 3:
 		# (on the sand: the furrow goes with the chain itself, as it comes round)
 		var u: float = (t - w) / float(brain.SWEEP["round"])
-		return {"a0": a1, "went": TAU * clampf(u, 0.0, 1.0), "s": s, "near": 0.7, "far": 15.0, "k": 1.0, "gone": 0.0, "o": brain.act.get("from", m.world), "spd": TAU / float(brain.SWEEP["round"]), "rest": maxf(0.0, u - 1.0) * float(brain.SWEEP["round"])}
+		return {"a0": a1, "went": TAU * clampf(u, 0.0, 1.0), "s": s, "near": 0.7, "far": 15.0, "k": 1.0, "gone": 0.0, "o": m.world, "spd": TAU / float(brain.SWEEP["round"]), "rest": maxf(0.0, u - 1.0) * float(brain.SWEEP["round"]), "lag": Vector2(0.0, 0.34 / pow(_ends_at(a1 + s * TAU * clampf(u, 0.0, 1.0)), 2.0))}
 	return {"a0": a1, "went": TAU * 1.02 * clampf((t - 0.06) / 0.76, 0.0, 1.0), "s": s, "near": 0.7, "far": 15.0, "k": clampf(t / (w + 0.5), 0.0, 1.0), "gone": eased(w + 1.2, w + 1.9, t), "o": _gone.get("o", m.world), "spd": TAU / 0.76, "rest": maxf(0.0, t - 0.82)}
+
+
+## (how long the swung chain is that way: to the wall, chained_fight_fx.gd wall_from)
+func _ends_at(a: float) -> float:
+	var way := Vector2.from_angle(a)
+	var r := 1.0
+	while r < 15.0 and m.mgr.map.tile(floori(m.world.x + way.x * r), floori(m.world.y + way.y * r)) == 1:
+		r += 0.4
+	return maxf(1.2, r)
 
 
 func _round() -> void:
@@ -138,7 +147,7 @@ func _round() -> void:
 	var view: Transform2D = get_viewport_transform().affine_inverse()
 	var seen := (view * Rect2(Vector2.ZERO, get_viewport_rect().size)).grow(8.0)
 	var box := round_box(q["o"], float(q["far"]) + 0.5).intersection(seen)
-	_scour.show_on(box, {"c": q["o"], "a0": q["a0"], "s": q["s"], "went": q["went"], "near": q["near"], "far": q["far"], "k": q["k"], "clock": clock, "gone": q["gone"], "spd": q["spd"], "rest": q["rest"], "pool_mid": brain.mid if brain.fell < 0.0 or laying_of(m.mgr.map, m.mgr.main) == 3 else Vector2(-99, -99)})
+	_scour.show_on(box, {"c": q["o"], "a0": q["a0"], "s": q["s"], "went": q["went"], "near": q["near"], "far": q["far"], "k": q["k"], "clock": clock, "gone": q["gone"], "spd": q["spd"], "rest": q["rest"], "lag": q.get("lag", Vector2(0.05, 0.0)), "pool_mid": brain.mid if brain.fell < 0.0 or laying_of(m.mgr.map, m.mgr.main) == 3 else Vector2(-99, -99)})
 
 
 ## THE CHAIN ITSELF, on the stones (chained_fight_fx.gd asks, as it lays his others): from his hand out to where it scrapes, bent back as a thing is that is dragged.

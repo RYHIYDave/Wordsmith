@@ -18,6 +18,8 @@ uniform float spd = 8.4;
 uniform float rest = 0.0;
 uniform vec2 pool_mid = vec2(-99.0);
 uniform float ring = 5.85;
+// (how far the chain hangs back behind its own hand, radians: so much a tile, so much a tile a tile)
+uniform vec2 lag = vec2(0.05, 0.0);
 varying vec2 at;
 float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }
 void vertex() { at = VERTEX; }
@@ -27,7 +29,7 @@ void fragment() {
 	vec3 b = slab(w);
 	float r = length(d), ph = mod(s * (atan(d.y, d.x) - a0), TAU);
 	// (the chain is not straight as it is dragged: the farther out, the later)
-	float back = went - ph - 0.05 * r + 0.10 * (h1(vec2(floor(r * 3.0), 4.0)) - 0.5);
+	float back = laying == 3 ? went - ph - lag.x * r - lag.y * r * r : went - ph - 0.05 * r + 0.10 * (h1(vec2(floor(r * 3.0), 4.0)) - 0.5);
 	if (back < 0.0 || r < near || r > far + 0.5 * (b.z - 0.5)) { discard; }
 	vec3 was = texture(scr, SCREEN_UV).rgb, col = was;
 	float fresh = exp(-back * 1.6), joint = from_joint(w);
@@ -42,9 +44,9 @@ void fragment() {
 		float end_ = far - r;
 		if (x < W || end_ < 0.34 && end_ > 0.0 && x < 4.0 * life) {
 			float deep = x < W ? x / W : 0.5;
-			col = pool ? was * vec3(0.50, 0.56, 0.66) : was * (deep > 0.18 && deep < 0.72 ? 0.36 : 0.52);
+			col = pool ? was * vec3(0.50, 0.56, 0.66) : was * (deep > 0.18 && deep < 0.72 ? 0.44 : 0.60);
 		} else if (x < W + 0.17 || end_ <= 0.0 && x < 4.0 * life) {
-			col = pool ? (vn(w * 5.0 + 3.0) > 0.36 ? vec3(0.88, 0.90, 0.86) : was * 1.4) : mix(was * 1.75 + vec3(0.05, 0.04, 0.03), vec3(1.0, 0.76, 0.62), 0.22 + 0.30 * k);
+			col = pool ? (vn(w * 5.0 + 3.0) > 0.36 ? vec3(0.88, 0.90, 0.86) : was * 1.4) : mix(was * 1.55 + vec3(0.06, 0.05, 0.05), vec3(0.94, 0.80, 0.70), 0.18 + 0.16 * k);
 		} else if (x < W + 0.34) {
 			col = was * (pool ? 0.82 : 0.66);
 		} else {
