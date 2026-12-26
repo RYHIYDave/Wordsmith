@@ -51,7 +51,7 @@ var _late := 0.0
 var _run := ""
 ## (off: his charge and his ice go at the hero, wherever he stands: check_wsboss_far.gd)
 var _staged := true
-const RUNS := {"in": Vector2(11.2, 11.0), "left": Vector2(6.6, 17.4), "over": Vector2(17.6, 6.4)}
+const WAYS_IN := {"in": Vector2(11.2, 11.0), "left": Vector2(6.6, 17.4), "over": Vector2(17.6, 6.4)}
 const NEAR := {"in": 1.0, "left": 0.4, "over": 0.4}
 
 
@@ -487,13 +487,13 @@ func _direct() -> void:
 					_had = int(A.get("turnedN", 0)) + int(A.get("brokeN", 0))
 				_melds += 1
 	# (`--bare=1`: STAGED: till the boar's mind is made up it is aimed through the middle of the floor, not at the hero)
-	if M._arg("bare") != "" and (_staged or int(A.get("fallDue", 0)) != 0 or RUNS.has(_run)) and _b.h2._id() == "wsboss:charge" and float(_b.h2.act["t"]) < float(AR.LOCK["charge"]) + 0.03:
-		var end: Vector2 = RUNS.get(_run if int(A.get("fallDue", 0)) == 0 else "", Vector2(10.9, 11.7))
+	if M._arg("bare") != "" and (_staged or int(A.get("fallDue", 0)) != 0 or WAYS_IN.has(_run)) and _b.h2._id() == "wsboss:charge" and float(_b.h2.act["t"]) < float(AR.LOCK["charge"]) + 0.03:
+		var end: Vector2 = WAYS_IN.get(_run if int(A.get("fallDue", 0)) == 0 else "", Vector2(10.9, 11.7))
 		var to: Vector2 = (end - _b.world).normalized()
 		_b.face = to
 		A["fx"] = to.x
 		A["fy"] = to.y
-		if RUNS.has(_run) and int(A.get("fallDue", 0)) == 0:
+		if WAYS_IN.has(_run) and int(A.get("fallDue", 0)) == 0:
 			var k := clampf(_b.world.distance_to(end) / WX.carry_all(), 0.15, 1.0)
 			A["scale"] = minf(k, clampf(_b.h2._room(_b) / WX.carry_all(), 0.15, 1.0))
 			A["lane"] = WX.carry_all() * float(A["scale"])
