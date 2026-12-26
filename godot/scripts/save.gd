@@ -17,6 +17,7 @@ extends RefCounted
 ## (THE TEST PAGE, test_page.gd: with any of its rows on, in a folder of its own)
 static var PATH: String = preload("res://scripts/test_page.gd").folder() + "wordsmith_save.json"
 const V := 1
+const Over := preload("res://scripts/save_over.gd")
 const Words := preload("res://scripts/words.gd")
 
 ## A SAVE EACH (the launch audit's `one-save`; his pick, 15 Dec 2026, by pop-up: “Yes, a save each (Recommended)”): each hero, a
@@ -225,6 +226,8 @@ static func meta_of(main) -> Dictionary:
 	if preload("res://scripts/class_words.gd").on():
 		meta["classWords"] = main.class_words_given.keys()
 	# (THE PORTAL RUN: what of the town's lines he has heard: town_talk.gd; written only once there is some)
+	if Over.done:
+		meta[Over.DONE] = true
 	if not main.talk_said.is_empty():
 		meta["townTalk"] = main.talk_said.duplicate(true)
 	return meta
@@ -297,6 +300,8 @@ static func write(main, run = false) -> bool:
 
 ## The four steps, for a save's text already made (write; the checks).
 static func write_text(text: String) -> bool:
+	if not Over.may_write(PATH):
+		return false
 	# 1. NEW
 	var f := FileAccess.open(NEW, FileAccess.WRITE)
 	if f == null:
@@ -351,7 +356,8 @@ static func read() -> Dictionary:
 			_good_save = true
 		elif at[1] == "bak":
 			_good_bak = true
-		var d: Dictionary = JSON.parse_string(text)
+		# (EVERYTHING IS ON: one from before it taken over, a copy of it kept beside: save_over.gd)
+		var d: Dictionary = Over.take(JSON.parse_string(text), text, PATH)
 		# (A SAVE EACH: the other heroes' runs, kept for the next write; a hero's that is not a run, or the hero in play's, left out)
 		others = {}
 		if d.get(HEROES) is Dictionary:
@@ -370,7 +376,11 @@ static func read() -> Dictionary:
 			d["run"] = null
 		return d
 	others = {}
-	return {}
+	# (no save of his own: a tester's, if there is one)
+	var t: Dictionary = Over.take({}, "", PATH)
+	if t.get(HEROES) is Dictionary:
+		others = t[HEROES]
+	return t
 
 
 ## A save's text whole: it parses, and it is of this version.
