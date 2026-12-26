@@ -30,10 +30,10 @@ inline void letterInks(Scene &S) {
   if (!S.mi.count("hot")) S.stuff("hot", ramp({"#4a0c1c", "#7a141a", "#aa2418", "#d84416", "#fb7a1c", "#ffa22c", "#ffc84c", "#ffe88c", "#fffbe4"}));
 }
 /** One letter, its foot's left corner at 0 of `t`, 1 high there; `rune` how bright its groove burns (0 none); `heat` 0 cold to 1 just out of the coals. */
-inline void letter(Scene &S, const Letter &L, T t, F rune = 1, F heat = 0, F deep = .11f, F wide = .026f, int seed = 0) {
+inline void letter(Scene &S, const Letter &L, T t, F rune = 1, F heat = 0, F deep = .11f, F wide = .026f, int seed = 0, F fat = 0) {
   int fo = S.m("forged"), ha = S.m("haft"), ho = S.m("hot"), ru = S.m("blade"), rs = S.m("rust"); (void)rs; const Letter *l = &L; int sd = seed + L.c;
   F e = .045f;
-  auto f = [=](V p) { F d = letterD(*l, p.x, p.y); if (l->c == 'T') { F h = barD(p.x, p.y, l->b[0]); F rest = mn(barD(p.x, p.y, l->b[1]), mn(barD(p.x, p.y, l->b[2]), barD(p.x, p.y, l->b[3]))); F a = mx(mx(rest, ab(p.z) - deep * 1.15f), (rest + ab(p.z) - deep * 1.15f + .05f) * .7071f), b = thick(h, p.z, deep * .52f, .05f); return mn(a, b) * .9f; }
+  auto f = [=](V p) { F d = letterD(*l, p.x, p.y) - fat; if (l->c == 'T') { F h = barD(p.x, p.y, l->b[0]) - fat * .6f; F rest = mn(barD(p.x, p.y, l->b[1]), mn(barD(p.x, p.y, l->b[2]), barD(p.x, p.y, l->b[3]))) - fat; F a = mx(mx(rest, ab(p.z) - deep * 1.15f), (rest + ab(p.z) - deep * 1.15f + .05f) * .7071f), b = thick(h, p.z, deep * .52f, .05f); if (rune > 0 && p.z > 0) a = mx(a, -mx(grooveD(*l, p.x, p.y) - wide * 1.25f, deep * 1.15f - .035f - p.z)); return mn(a, b) * .9f; }
     F wob = .012f * (n3(p * 7, 3 + sd) - .5f); F q = mx(mx(d + wob, ab(p.z) - deep), (d + ab(p.z) - deep + e) * .7071f); if (rune > 0 && p.z > 0) q = mx(q, -mx(grooveD(*l, p.x, p.y) - wide * 1.25f, deep - .035f - p.z)); for (auto &r : l->riv) q = mn(q, ell(p, {r.x, r.y, deep}, {.046f, .046f, .026f})); return q * .9f; };
   auto pa = [=](V p, Surf &s) {
     s.m = fo; bool haft = l->c == 'T' && p.y < .745f && ab(p.x - .43f) < .1f;
@@ -44,10 +44,40 @@ inline void letter(Scene &S, const Letter &L, T t, F rune = 1, F heat = 0, F dee
     if (l->c == 'O') { F a; ringO(p.x, p.y, &a); F k = md(a + .95f + PI, TAU) - PI; if (ab(ab(k) - .20f) < .028f) s.v -= 2.0f; }
     F cr = ab(p.x * .8f + p.y * .3f + .05f * std::sin(p.y * 21 + sd) - .20f - .3f * h1(sd, 8)); if (cr < .0075f && p.y > .28f * h1(sd, 9) && p.y < .28f * h1(sd, 9) + .34f && p.z > 0) s.v -= 2.2f;
     if (rune > 0 && p.z > 0) { F g = grooveD(*l, p.x, p.y); F al = p.x * 1.7f + p.y * 2.3f, br = n2(al * 2.1f + sd, sd, 33), tick = fr(al * 2.6f + .37f * sd); bool gap = tick < .075f;
-      if (g < wide && p.z < deep - .012f) { if (gap) { s.v -= 2.5f; return; } s.m = ru; s.gk = 2; s.glow = cl((g < wide * .5f ? 4.6f + 3.4f * ss(.50f, .72f, br) : 3.4f + 2.0f * ss(.45f, .75f, br)) * rune, 1, 8); return; } if (g < wide * 2.1f && !gap) s.v += .6f * rune; }
+      if (g < wide && p.z < (l->c == 'T' ? deep * 1.15f : deep) - .012f) { if (gap) { s.v -= 2.5f; return; } s.m = ru; s.gk = 2; s.glow = cl((g < wide * .5f ? 4.6f + 3.4f * ss(.50f, .72f, br) : 3.4f + 2.0f * ss(.45f, .75f, br)) * rune, 1, 8); return; } if (g < wide * 2.1f && !gap) s.v += .6f * rune; }
     if (heat > 0) { F in = cl(-letterD(*l, p.x, p.y) / .09f), sc = fb3(p * 5.5f + V{F(sd), 0, 0}, 3, 21), fl = fb2(p.x * 13 + sd, p.y * 4.5f, 2, 27); F q = heat * 7.6f - 1.5f * (1 - in) - 1.8f * ss(.2f, 1.f, p.y) * (1.2f - heat) + 1.6f * (n3(p * 3.1f, 23 + sd) - .5f) + .9f * s.n.y - .7f * ab(s.n.x) * (s.n.x > 0 ? 1 : 0); s.m = ho; s.glow = cl(q, .6f, 8); if (sc > .60f && fl > .48f) s.glow = cl(q - 4.2f, .2f, 3.4f); else if (sc > .57f && fl > .44f) s.glow = cl(q - 1.4f, .5f, 7); }
   };
-  Obj &o = S.add(f, {-.06f, -.09f, -deep * 1.2f}, {L.w + .06f, 1.08f, deep * 1.25f}, fo, t, pa); o.k = .85f;
+  Obj &o = S.add(f, {-.06f - fat, -.09f - fat, -deep * 1.2f}, {L.w + .06f + fat, 1.08f + fat, deep * 1.25f}, fo, t, pa); o.k = .85f;
+}
+/** THE LOGO, as it was made for picture 3: the letters narrow and close, the O a third greater than the rest and hung lower, the T a hammer that has slipped a little,
+ *  each letter on chains of its own. `h` how high a letter is; the name's middle (`left`: its left end) at 0 of t, its foot at y 0; `up` how far the chains go;
+ *  from, to: which of the nine; `heat`: how hot each still is (picture 3 has its last two so); `fat`: every stroke that much wider on both sides; `hooks`: where
+ *  the chains end, one after another, if not far above. Given back: where the O's middle is, and how wide it all is. */
+struct LogoSay { int from = 0, to = 9; F deep = .10f, wide = .026f, fat = 0, up = 4, link = 1; bool left = false; vector<F> heat; vector<P2> hooks; };
+struct Logo { V o; F w = 0; };
+inline Logo logo(Scene &S, T t0, F h, const LogoSay &q = {}) {
+  const F k = h / 75, u = h * .504f, gap = 3.6f * k, wide = .82f; Logo r; F widths[9]; F sum = -gap; int i = -1; for (auto &L : letters()) { i++; widths[i] = L.c == 'O' ? 94 * k : L.c == 'I' ? L.w * h : L.w * h * wide; if (i >= q.from && i < q.to) sum += widths[i] + gap; }
+  Put P(S, t0); F x = q.left ? 0 : -sum / 2; i = -1; size_t hk = 0; auto end = [&](V d) { return hk < q.hooks.size() ? V{q.hooks[hk].x * h, q.hooks[hk++].y * h, d.z} : d; };
+  for (auto &L : letters()) { i++; if (i < q.from || i >= q.to) continue;
+    const bool O = L.c == 'O'; const F hh = O ? 100 * k : h, y0 = O ? -14 * k : (h1(i, 5) - .5f) * 5 * k, tilt = i == 5 ? -4.f : (h1(i, 6) - .5f) * 1.6f, sx = widths[i] / (L.w * hh), hot = i < (int)q.heat.size() ? q.heat[i] : 0.f;
+    T t = at({x + widths[i] / 2, y0 + hh / 2, 0}) * turn(0, 0, tilt);
+    // (narrowed: the letter's own x is drawn together; its thickness stays)
+    { size_t n0 = S.O.size(); letter(S, L, T(), hot > 0 ? 0.f : 1.f, hot, q.deep, O ? q.wide * .77f : q.wide, i, q.fat); Obj &o = S.O[n0]; auto f0 = o.f; auto p0 = o.paint; F W = L.w; V lo = o.lo, hi = o.hi; S.O.pop_back(); T w = t0 * t; w.s = hh * t0.s; F q2 = mn(1.f, sx);
+      Obj &m = S.add([f0, sx, W, q2](V p) { return f0({p.x / sx + W / 2, p.y + .5f, p.z}) * q2; }, {(lo.x - W / 2) * sx, lo.y - .5f, lo.z}, {(hi.x - W / 2) * sx, hi.y - .5f, hi.z}, S.m("forged"), w, [p0, sx, W](V p, Surf &s) { p0({p.x / sx + W / 2, p.y + .5f, p.z}, s); }); m.k = .8f; }
+    if (O) r.o = t0.out(t.t);
+    // (its chains, from its own shoulders up into the dark; a ring where each takes hold)
+    { const bool one = L.c == 'I' || L.c == 'R' || L.c == 'D' || L.c == 'S' || L.c == 'T'; const V kn = t.out({L.c == 'T' ? .02f * u : 0, hh * .47f + (L.c == 'I' ? .0f : .42f * u), 0}); const F lk = k * q.link;
+      for (F f : {-1.f, 1.f}) { if (L.c == 'I' && f > 0) continue; F a = L.c == 'I' ? 0 : f * widths[i] * (O ? .30f : L.c == 'T' ? .27f : .36f), y = hh * (O ? .40f : .47f); V b = t.out({a, y, 0}); if (!one) chain(P, "iron", b, end({b.x + f * .06f * u, q.up, -.05f * u}), (O ? 7.8f : 6.6f) * lk, 0, .32f); else if (L.c != 'I') chain(P, "iron", b, kn, 5.4f * lk, 0, .32f); }
+      if (one) chain(P, "iron", kn, end({kn.x + .05f * u * (h1(i, 9) - .5f), q.up, -.05f * u}), 6.8f * lk, 0, .32f); }
+    x += widths[i] + gap; }
+  r.w = sum; return r;
+}
+/** Its light, the same in every picture: cold from above on the left, a little warm from below. `is`: how much of it a place gets (what is of the name; less up the chains). */
+inline void logoLight(Scene &S, function<F(V)> is, F cold = 1.7f, F warm = 1.1f) { Lamp a{{-5.0f, 6.5f, 5.0f}, cold, 1, 4, false, true}; a.gate = is; S.L.push_back(a); Lamp b{{.8f, -5.0f, 2.6f}, warm, 1, 1, false, true}; b.gate = is; S.L.push_back(b); }
+/** The logo in two rows, for a picture not much wider than it is high: SMITH hangs from WORD, set in a little. The upper row's left foot at 0 of t; 3.62 h wide. */
+inline Logo logoTwo(Scene &S, T t, F h, LogoSay q = {}) {
+  const F in = .25f, dn = 1.56f; q.left = true; LogoSay a = q, b = q; a.to = 4; b.from = 4; for (P2 p : {P2{.60f, .04f}, P2{1.06f, .06f}, P2{1.60f, -.10f}, P2{1.93f, .04f}, P2{2.58f, .05f}, P2{3.02f, .06f}, P2{3.36f, .14f}}) b.hooks.push_back({p.x - in, p.y + dn});
+  Logo r = logo(S, t, h, a); logo(S, t * at({in * h, -dn * h, 0}), h, b); r.w = 3.62f * h; return r;
 }
 /** The whole name on a line, `h` high, its left end at 0 of t; where each letter's middle is, is given back. */
 struct NameSay { int from = 0, to = 9; F gap = .115f; F rune = 1; int crooked = 7; F tilt = -5; F drop = -.03f; F deep = .11f; F wide = .034f; };

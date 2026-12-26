@@ -13,7 +13,7 @@ int main(int c, char **v) {
   auto st = [&](const char *n, Ramp r, F f, F j, F sp) { S.stuff(n, r); Stuff &q = S.M[S.m(n)]; q.facet = f; q.jit = j; q.step = sp; q.tint = .4f; };
   st("near", ramp({"#081c2c", "#0c2a38", "#123c42", "#1a5048", "#2a6a4c", "#448a50", "#70ae5c", "#a8d07c", "#e0f0b0"}), 0, .3f, 1); st("mid", ramp({"#0e3440", "#144648", "#1e5c50", "#2e7856", "#48965a", "#70b464", "#a0d078", "#d0e89c", "#f4fbd0"}), 0, .3f, 1); st("far", ramp({"#2c6860", "#3c7e66", "#54966c", "#74ae74", "#98c684", "#bcdc98", "#d8eab0", "#eef6cc", "#fcfde8"}), 0, .3f, 1);
   st("river", ramp({"#0e3054", "#144474", "#1c5c8c", "#2c7ca4", "#4ca0bc", "#7cc0d0", "#b4e0e4", "#e8fafa", "#ffffff"}), 0, .2f, 1); st("bark", ramp({"#161430", "#261e3c", "#3a2c44", "#54404a", "#705850", "#8e745c", "#b09470", "#d2ba92", "#f2e4c4"}), .12f, .4f, 1.1f); st("ruin", ramp({"#1e2444", "#2e365a", "#445070", "#5e6c84", "#7e8c96", "#a0aca8", "#c4ccba", "#e4e8d2", "#fbfbee"}), .12f, .45f, 1.1f); st("turf", ramp({"#12343c", "#1c4a40", "#2c6444", "#467e48", "#689c50", "#90b85c", "#b8d070", "#dce890", "#f8fcc8"}), .10f, .4f, 1);
-  S.W = FULLW; S.H = FULLH; const F D = 8, sc = 50, HX = 418, HY = 100; S.dotAt = 1 / sc; S.aoR = .4f; S.cam.o = {0, 1.6f, D}; S.cam.f = sc * D; S.cam.cx = PX + HX; S.cam.cy = PY + HY;
+  S.W = FULLW; S.H = FULLH; const F D = 8, sc = 50, HX = 418, HY = 100; S.dotAt = 1 / sc; S.aoR = .4f; S.cam.o = {0, 1.6f, D}; S.cam.f = sc * D; S.cam.cx = PX + HX + 20; S.cam.cy = PY + HY;
   auto X = [&](F px, F z) { return (px - HX) / (sc * D / (D - z)); }; auto Y = [&](F py, F z) { return 1.6f - (py - HY) / (sc * D / (D - z)); };
   S.amb0 = .55f; S.amb = {.35f, .9f, .25f}; Put P(S);
   // --- HE, and the trunk he looks round ---

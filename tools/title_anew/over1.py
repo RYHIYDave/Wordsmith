@@ -2,6 +2,7 @@
 import sys, random, math
 from draw import *
 P = Page(sys.argv[1]); A = take(sys.argv[3] if len(sys.argv) > 3 else sys.argv[1].replace('full1', 'full1a').replace('pic1', 'pic1a'))
+P.ox += 20  # (as pic1.cpp: all of it that much to the right)
 H, W = P.im.shape[:2]; y, x = np.mgrid[0:H, 0:W].astype(np.float32); px, py = x - P.ox, y - P.oy
 # --- how the wood goes on behind what is solid: noon in its haze, a mountain, row of spruces before row of spruces ---
 B = np.zeros((H, W, 3), np.float32); d = np.hypot((px - 356) / 150, (py - 14) / 110); n26 = noise(W, H, 26, 3)
@@ -50,7 +51,7 @@ def leaf(x, y, l, an, fold, pal):
             if not 0 <= u <= 1: continue
             ww = max(.5, w * math.sin(min(1, u ** .8) * 3.0 + .1) * (1.0 if int(u * l * .8) % 3 else .72))
             if abs(v) <= ww: P.dot(x + i, y + j, pal[3] if l > 4 and v < -ww * .5 and u > .3 else pal[1] if abs(v) < .55 and l > 3.4 else pal[2] if v < 0 else pal[1] if l > 3 else pal[2])
-random.seed(12); keepout = lambda x, y, l: (392 < x < 512 and 14 < y < 118) or (326 < x < 394 and 112 < y < 238) or (8 < x < 250 and 32 - l < y < 80 + l)
+random.seed(12); keepout = lambda x, y, l: (392 < x < 512 and 14 < y < 118) or (326 < x < 394 and 112 < y < 238) or (-16 < x < 268 and y < 87 + l)
 def stream(n, pts, wide, l0, l1):
     """Leaves along a way through the air, spread, small at its beginning, large at its end."""
     q = np.array(pts, np.float32); s_ = np.linspace(0, 1, len(q)); k = 0; tries = 0
@@ -64,12 +65,9 @@ stream(26, ((440, 128), (472, 156), (520, 190), (580, 214), (660, 226)), 13, 1.8
 stream(16, ((398, 176), (420, 206), (440, 236), (470, 262), (520, 290)), 14, 2.4, 10.0)
 stream(18, ((500, 20), (552, 4), (600, -14), (650, -50)), 14, 1.8, 6.0)
 for x_, y_, l, a_ in ((58, 247, 5, .1), (131, 258, 6, .3), (212, 243, 4.5, -.2), (298, 262, 6, 2.9), (548, 246, 5.5, .2), (601, 262, 6.5, 2.8)): leaf(x_, y_, l, a_, .8, LV[(x_ // 7) % 5])
-# --- what the children drew on the beam before the wheel ---
-CK = {'#': rgb('c8c0d4'), 'o': rgb('9a94b4')}
-P.stamp(436, 211, ['.##...##...##...##.', '.##...##...##...##.', '..#....#...#....#..', '####o#####o####o###', '..#....#...#....#..', '.#.#..#.#.#.#..#.#.', '.#.#..#.o.#.#..o.#.'], CK, .72); P.stamp(466, 210, ['.....##..', '....####.', '#######..', '.######..', '.#.#.#.#.', '.#.o.#.o.'], CK, .72)
-P.stamp(482, 211, ['#########.', '#..o....##', '#########.', '.##...##..', '#..#.#..#.', '.##...##..'], CK, .72); P.stamp(502, 209, ['..#..', '#####', '.###.', '##.##'], CK, .72); P.stamp(424, 211, ['..#..', '#####', '.###.', '##.##'], CK, .66)
 if __name__ == '__main__':
     # (the wheel's light on his edge: helm, shoulder, arm, where they stand against it)
     w = P.r['who'] == 1; lit = np.roll(hole, (1, 0), (0, 1)) | np.roll(hole, (0, -1), (0, 1)); e = w & lit & (py < 176) & (py > 108) & (px < 384); P.im[e] = P.im[e] * .35 + np.array(rgb('fdf6c8'), np.float32) * .65
     e2 = w & ~e & (np.roll(e, (1, 0), (0, 1)) | np.roll(e, (0, -1), (0, 1))) & (py < 176); P.im[e2] = P.im[e2] * .62 + np.array(rgb('d8d49a'), np.float32) * .38
+    P.rim(3, '0b0a1e', .8)  # (the name's own dark line, on whatever hangs behind it)
     P.rim(1, '28dcf0', .45, ~((px > 382) & (px < 421) & (py > 134) & (py < 152))); tidy(P.im, (py > 226) & (P.r['who'] == 0)); P.out().save(sys.argv[2])

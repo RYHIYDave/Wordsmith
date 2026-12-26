@@ -52,10 +52,10 @@ inline void warSword(Put &P, V hilt, V tip, V face, F glow = 0) {
   R("strap", {0, .1f, 0}, {.05f, .13f, .05f}, [](V p) { return cyl(p, {0, 0, 0}, .018f + .003f * std::sin(p.y * 130), .015f, .205f); }, [](V p, Surf &s) { if (fr(p.y * 24 + p.x * 9) < .35f) s.v -= 1.6f; });
   R("plate", {0, 0, 0}, {.06f, .06f, .06f}, [](V p) { return ell(p, {0, -.006f, 0}, {.032f, .028f, .024f}); });
 }
-/** From behind, before the light: he shades his eyes; scarf and strips are drawn to where it comes from. */
+/** From behind, before the light, a fist on his hip; scarf and strips are drawn to where it comes from. */
 inline void warriorBefore(Scene &S, T t) {
   Put P(S, t); Skel k; k.knL = {.165f, .51f, .10f}; k.anL = {.205f, .10f, .09f}; k.toL = {.27f, 0, .30f}; k.knR = {-.155f, .50f, .0f}; k.anR = {-.185f, .10f, -.11f}; k.toR = {-.30f, 0, .05f};
-  k.haL = {.13f, 1.69f, .33f}; k.elL = bend(k.shL, k.haL, .31f, .29f, {1, .05f, -.35f}); k.haR = {-.375f, .90f, .07f}; k.elR = bend(k.shR, k.haR, .31f, .29f, {-.75f, 0, -.7f});
+  k.haL = {.215f, 1.045f, -.045f}; k.elL = bend(k.shL, k.haL, .31f, .29f, {1, .10f, -.30f}); k.haR = {-.375f, .90f, .07f}; k.elR = bend(k.shR, k.haR, .31f, .29f, {-.75f, 0, -.7f});
   warLeg(P, k.hiL, k.knL, k.anL, k.toL, {.25f, 0, 1}); warLeg(P, k.hiR, k.knR, k.anR, k.toR, {-.4f, 0, 1});
   // THE COAT: one piece over chest and back, its folds drawn in to the belt
   P("red", {0, 1.27f, 0}, {.32f, .32f, .26f}, [](V p) { F y = p.y, u = cl((y - 1.03f) / .42f), a = std::atan2(p.x, -p.z); F w = mix(.172f, .232f, ss(0, .75f, u)) - .05f * ss(.82f, 1.05f, u), d = mix(.128f, .150f, ss(0, .7f, u)) - .03f * ss(.8f, 1.05f, u); F fo = (1 - u) * .011f * std::sin(a * 9 + 1.3f) + .007f * std::sin(a * 5 + y * 6); F r = std::pow(std::pow(ab(p.x) / w, 2.4f) + std::pow(ab(p.z) / d, 2.4f), 1 / 2.4f); return mx((r - 1) * d * .85f - fo, 1.02f - y, y - 1.50f); },
@@ -72,7 +72,7 @@ inline void warriorBefore(Scene &S, T t) {
   P("mail", {0, .92f, 0}, {.22f, .14f, .18f}, [](V p) { return ell(p, {0, .93f, 0}, {.175f, .12f, .135f}); });
   warArm(P, k.shL, k.elL, k.haL, {.3f, .5f, -1}); warArm(P, k.shR, k.elR, k.haR, {-1, 0, -.3f});
   Hand h; h.c[0] = .3f; h.c[1] = .36f; h.c[2] = .42f; h.c[3] = .5f; h.thumb = .5f; hand(P, "strap", k.haR, {-.02f, -1, .12f}, {-1, 0, -.2f}, -1, h, 1.12f);
-  Hand g; g.c[0] = .12f; g.c[1] = .1f; g.c[2] = .12f; g.c[3] = .2f; hand(P, "strap", k.haL, {-.9f, .25f, .1f}, {.2f, .4f, -1}, 1, g, 1.12f);
+  Hand g; g.c[0] = .80f; g.c[1] = .84f; g.c[2] = .88f; g.c[3] = .92f; g.thumb = .6f; hand(P, "strap", k.haL, {-.75f, -.35f, .55f}, {.35f, .55f, -.75f}, 1, g, 1.12f);
   warShoulder(P, k.shL + V{.035f, .012f, 0}, {1, .22f, -.12f}, {-.25f, 1, 0}); warShoulder(P, k.shR + V{-.02f, .0f, 0}, {-1, .1f, -.1f}, {.1f, 1, 0});
   T hd = turn(-14, -34, 6); warHelm(P, k.head, hd);
   // THE SCARF: round his neck in three thick turns, its two ends out toward the light

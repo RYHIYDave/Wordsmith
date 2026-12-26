@@ -16,20 +16,9 @@ int main(int c, char **v) {
   S.amb0 = .12f; S.amb = {.10f, .10f, .08f}; Put P(S); auto X = [&](F px, F z) { return (px - 316.5f) / (sc * D / (D - z)); }; auto Y = [&](F py, F z) { return 2.0f - (py - 150) / (sc * D / (D - z)); };
   int ho = S.m("hot"), iw = S.m("wood");
   // --- THE LETTERS --- (z -1; the O greater than the rest, so that somebody can look through it)
-  const F z0 = -1.0f, k = sc * D / (D - z0); const F hh = 75 / k, foot = Y(131, z0); const F wide = .82f; F widths[9]; F sum = 0; const F gap = 3.6f / k; int i = 0; for (auto &L : letters()) { widths[i] = L.c == 'O' ? 94 / k : L.c == 'I' ? L.w * hh : L.w * hh * wide; sum += widths[i++]; } sum += gap * 8;
-  F x = tall ? X(96, z0) : X(322, z0) - sum / 2; i = 0; V oAt; F oH = 0; for (auto &L : letters()) {
-    if (tall && i == 4) x = X(296, z0); const F ft = tall ? Y(i < 4 ? 43 : 139, z0) : foot; bool O = L.c == 'O'; F h = O ? 100 / k : hh, y0 = O ? ft - 14 / k : ft + (h1(i, 5) - .5f) * 5 / k, tilt = i == 5 ? -4.f : (h1(i, 6) - .5f) * 1.6f; F sx = widths[i] / (L.w * h);
-    T t = at({x + widths[i] / 2, y0 + h / 2, z0}) * turn(0, 0, tilt); t.s = 1; T l; l.a = {sx, 0, 0}; (void)l;
-    // (narrowed: the letter's own x is drawn together; its thickness stays)
-    { Scene tmp; (void)tmp; } F heat = i == 7 ? .66f : i == 8 ? .84f : 0; const Letter *lp = &L; (void)lp;
-    { size_t n0 = S.O.size(); letter(S, L, T(), i < 7 ? 1.f : 0.f, heat, .10f, O ? .020f : .026f, i); Obj &o = S.O[n0]; auto f0 = o.f; auto p0 = o.paint; F W = L.w; V lo = o.lo, hi = o.hi; S.O.pop_back(); T q = t; q.s = h; q.t = t.out({0, 0, 0}); F q2 = mn(1.f, sx);
-      Obj &m = S.add([f0, sx, W, q2](V p) { return f0({p.x / sx + W / 2, p.y + .5f, p.z}) * q2; }, {(lo.x - W / 2) * sx, lo.y - .5f, lo.z}, {(hi.x - W / 2) * sx, hi.y - .5f, hi.z}, S.m("forged"), q, [p0, sx, W](V p, Surf &s) { p0({p.x / sx + W / 2, p.y + .5f, p.z}, s); }); m.k = .8f; }
-    if (O) { oAt = t.t; oH = h; }
-    // (its chains, from its own shoulders up into the dark; a ring where each takes hold)
-    { bool one = L.c == 'I' || L.c == 'R' || L.c == 'D' || L.c == 'S' || L.c == 'T'; V kn = t.out({L.c == 'T' ? .02f : 0, h * .47f + (L.c == 'I' ? .0f : .42f), 0});
-      for (F f : {-1.f, 1.f}) { if (L.c == 'I' && f > 0) continue; F a = L.c == 'I' ? 0 : f * widths[i] * (O ? .30f : L.c == 'T' ? .27f : .36f), y = h * (O ? .40f : .47f); V b = t.out({a, y, 0}); if (!one) chain(P, "iron", b, {b.x + f * .06f, Y(-170, z0), z0 - .05f}, (O ? 7.8f : 6.6f) / k, 0, .32f); else if (L.c != 'I') chain(P, "iron", b, kn, 5.4f / k, 0, .32f); }
-      if (one) chain(P, "iron", kn, {kn.x + .05f * (h1(i, 9) - .5f), Y(-170, z0), z0 - .05f}, 6.8f / k, 0, .32f); }
-    x += widths[i] + gap; i++; }
+  const F z0 = -1.0f, k = sc * D / (D - z0), hh = 75 / k; LogoSay say; say.heat = {0, 0, 0, 0, 0, 0, 0, .66f, .84f}; V oAt;
+  if (tall) { LogoSay a = say, b = say; a.left = b.left = true; a.to = 4; b.from = 4; a.up = Y(-170, z0) - Y(43, z0); b.up = Y(-170, z0) - Y(139, z0); oAt = logo(S, at({X(96, z0), Y(43, z0), z0}), hh, a).o; logo(S, at({X(296, z0), Y(139, z0), z0}), hh, b); }
+  else { say.up = Y(-170, z0) - Y(131, z0); oAt = logo(S, at({X(322, z0), Y(131, z0), z0}), hh, say).o; }
   fprintf(stderr, "O %.0f %.0f\n", 316.5f + oAt.x * k, 150 + (2.0f - oAt.y) * k);
   // --- WHAT LOOKS THROUGH THE O ---
   { S.who = 2; F r = 1.02f; V e = oAt + V{.03f, .02f, -1.30f}; wetEye(S, at(e) * turn(4, -6, -4), r * 1.06f, -.20f, -.11f, 1.06f, .10f);
@@ -73,7 +62,7 @@ int main(int c, char **v) {
   { V w{X(96, 1.0f), 0, 1.0f}; Lamp a{w + V{1.15f, 1.75f, .10f}, 5.0f, .8f, 1, true}; a.gate = [](V p) { return p.z > .42f && p.y > .10f ? 1.f : 0.f; }; S.L.push_back(a); Lamp b{w + V{-1.6f, 2.2f, 1.2f}, 3.0f, 1.2f, 4, true}; b.gate = a.gate; S.L.push_back(b); } // (the coals' light on him, and the night's)
   { Lamp h{oAt + V{-.1f, -.1f, .9f}, 2.4f, 1.3f, 1, false}; h.gate = [](V p) { return p.z < -1.6f && p.z > -4.f ? 1.f : 0.f; }; S.L.push_back(h); } // (what of the coals' light gets in to the eye)
   S.L.push_back({oAt + V{0, 0, .35f}, .8f, .7f, 2, false});
-  { Lamp m{{-8.5f, 6.5f, 6.0f}, 2.2f, 9, 4, true}; m.gate = [](V p) { return (p.z < -4 ? .30f : 1.f) * mix(1.f, .35f, ss(4.2f, 5.6f, p.y)); }; S.L.push_back(m); } (void)oH;
+  { Lamp m{{-8.5f, 6.5f, 6.0f}, 2.2f, 9, 4, true}; m.gate = [](V p) { return (p.z < -4 ? .30f : 1.f) * mix(1.f, .35f, ss(4.2f, 5.6f, p.y)); }; S.L.push_back(m); }
   { int mo = S.m("moss"); for (auto &o : S.O) if (o.paint) { Paint q = o.paint; o.paint = [q, mo](V a, Surf &s) { q(a, s); if (s.m == -4) s.m = mo; }; } }
   tellStuffs(S); Render r(S, A.ns, A.x0, A.y0, A.w, A.h); r.run(); keep(A.out, r, r.paint());
 }
