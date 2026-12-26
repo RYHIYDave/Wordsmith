@@ -519,6 +519,8 @@ static func sound(m, name: String, vol: float) -> void:
 
 ## A word over the hero, rising and gone (game.ts emit 'text': "Grabbed", "Poisoned").
 static func word(m, hero, text: String, color: Color) -> void:
+	if preload("res://scripts/bare_film.gd").ON:
+		return
 	var w := Chained.Word.new()
 	w.text = text
 	w.color = color

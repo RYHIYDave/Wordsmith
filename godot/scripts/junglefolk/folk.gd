@@ -3,6 +3,7 @@
 ##   finback.gd (THE FINBACK, small): one of a crowd (rabble.gd): in the high grass one sees its sail alone.
 ##   monkey.gd (THE THIEF, small): on a stone head it laughs and points; he is near, and it leaps down, throws from the ground, scampers; one hop, and it is out of breath.
 ##   hunter.gd (THE TROLL HUNTER, medium): the long stab, the net.
+##   centipede.gd (THE GIANT CENTIPEDE, small in a crowd; one of the floors' own: act1/crawler.gd; what both share: centipede_look.gd).
 ##   turtle.gd (THE OLD TURTLE, large): a stone in the river, till it stands up; the beak, the spin.
 ## What they throw, and what flies about: jungle_marks.gd. Where they stand on the way and which crowds come: way_folk.gd.
 extends "res://scripts/act1/act1.gd"
@@ -53,17 +54,6 @@ static func figure(kind: String):
 
 
 # --- their colours ---
-
-## THE JUNGLE'S CENTIPEDES ARE BLACK AND ORANGE (the owner, 26 Dec 2026: “The centipedes need a color change”; his pick of three): a black-green shell, orange legs, an orange-red head: the violet one's pictures,
-## read through a second list of colours (centipede_inks.json; ink.gd other). In every other level it stays violet. `fig`: its figure, just made, none of its pictures asked for yet (horde.gd _art).
-static func in_jungle(fig) -> void:
-	fig.inks = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/centipede_inks.json"))["colours"]
-	fig.inks_name = "jungle"
-	# (one made with its sheets in hand already: monsters.gd call_up)
-	for i in fig.sheets.size():
-		if fig.sheets[i] != null:
-			fig.sheets[i] = fig._own(fig.sheets[i])
-
 
 const Ink := preload("res://scripts/dunefolk/ink.gd")
 ## (what takes the dead in the end: moss and leaf, not sand)

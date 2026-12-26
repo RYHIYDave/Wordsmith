@@ -16,50 +16,41 @@
 ##     leap's picture, let down 18 game pixels under the floor's edge until it springs, from 0.35 s to 0.72 s), and fights.
 extends "res://scripts/act1/act1.gd"
 
-## REDRAWN AS A GIANT CENTIPEDE (his pick, 9 Dec 2026: “A long, low body of armoured purple segments with dozens of legs
-## rippling along the rock”; art/centipede.ts, baked by tools/godot_bake_centipede.ts into assets/monsters/centipede.*), painted
-## truly from four sides (baked_figure.gd frame: a figure baked from four, never mirrored), every list of the crawler's its own:
-## its stand, its walk (at the crawler's pace, 1.4 tiles a second), its fang strike (its fangs closing at 0.38 s as the swipe's
-## blow lands), its reel, its death, its leap, and its climb up over the lip (a list of its own, `climb`: the leap's picture with
-## no one to haul back; `lists_of`). OFF (pictures first): drawn exactly as it has been. With it on, two changes to where it goes,
-## none to what it does to him: after its strike it lets go and SKITTERS BACK half its length (CP_RETREAT: 1.5 tiles, from 0.56 s
-## to 1.08 s, the way its picture faces), its strike 1.2 s and its pause after it 0.7 s (the crawler's 0.9 and 1.0: the same
-## round of 1.9 s); and after its leap it HAULS BACK with him as it drags him (CP_HAUL: 1.6 tiles, from 0.82 s to 1.26 s, the
-## way he is dragged), so that he stays in its fangs, not dragged back onto its long body. Each carried over the floor as its
-## picture's feet carry it; drawn over him while it bites him (`over`).
-static var CENTIPEDE := true
-## (the figure it is drawn from with the switch on)
-const DRAWN := "centipede"
+## THE GIANT CENTIPEDE (the owner's yes, 26 Dec 2026; src/art/jungle_centipede.ts, its moves src/art/troll_way_clips.ts, baked by tools/troll_way_beasts_bake.ts centipede into assets/junglefolk/),
+## one look on every floor, painted truly from four sides; what it shares with those of a crowd: junglefolk/centipede_look.gd. Its life, its harm, its pace and the round of its blows are what they were:
+##   ITS BITE (`attack`, 1.33 s): up, higher, a moment's stillness (the warning), and at 0.53 s all of it down, its pincers into the ground; there they stick, and it tears them out by 1.0 s: the
+##     opening. (Its round of 1.9 s as before; the swipe's place, reach and harm; it no longer skitters back.)
+##   THE HOLD (`leap`): it crouches, springs with its whole length onto the ring, its legs shut round him, and goes backward with him; its feet go as far as the floor does (HAUL).
+##   ITS CLIMB (`climb`): straight up over the lip and down on its feet.
+##   STRUCK (`reel` from before, `reel2` from behind); DEAD it curls up on its side (`die` to its left, `die2` to its right), a soft shade under all of it.
+const Look := preload("res://scripts/junglefolk/centipede_look.gd")
+## (the figure it is drawn from)
+const DRAWN := Look.DRAWN
 
 
-## The figure it is drawn from, the switch as it is (monsters.gd load_floor).
+## The figure it is drawn from (monsters.gd load_floor).
 static func figure_of(figure: String) -> String:
-	return DRAWN if CENTIPEDE and figure == "crawler" else figure
+	return DRAWN if figure == "crawler" else figure
+
+
+static func its_figure():
+	return Look.figure()
 
 
 ## (RULES.gait)
-const GAIT := {"pace": 1.4, "cycle": 0.5, "setOff": 0.0, "halt": 0.0, "stopAt": 1.1, "slack": 0.4, "trueBack": true}
+## (half a round of its legs: it may stop at every half; its pictures are turned by the way it goes, _show)
+const GAIT := {"pace": 1.4, "cycle": Look.ROUND / 2.0 / 1.4, "setOff": 0.0, "halt": 0.0, "stopAt": 1.1, "slack": 0.4, "trueBack": true}
 ## (CRAWLER)
 const SWIPE := {"fwd": [-0.2, 1.75], "left": [-0.45, 1.2]}
 const LEAP := {"hit": 0.72, "at": 0.85, "r": 0.8, "from": 0.82, "to": 1.3, "drag": 1.6}
 const LIP := {"near": 5.0, "below": 18.0, "spring": [0.35, 0.72], "stagger": 0.7}
 const ACTS := [
-	{"id": "crawler:swipe", "clip": "attack", "long": 0.9, "hit": 0.38, "dmg": 1.0, "cooldown": 0.0, "first": 0.0, "after": 1.0, "near": 0.0, "far": 1.7},
-	{"id": "crawler:leap", "clip": "leap", "long": 1.3, "hit": 0.72, "dmg": 1.3, "cooldown": 7.0, "first": 2.5, "after": 0.6, "near": 0.0, "far": 1.6},
-	{"id": "crawler:climb", "clip": "leap", "long": 1.3, "hit": 0.72, "dmg": 0.0, "cooldown": 0.0, "first": 0.0, "after": 0.3, "near": 0.0, "far": 0.0, "forced": true},
-]
-const CLIMB := 2
-## (its strike as the centipede: 1.2 s, its pause 0.7 s, and its skitter back: art/centipede.ts CP_STRIKE, CP_RETREAT)
-const CP_ACTS := [
-	{"id": "crawler:swipe", "clip": "attack", "long": 1.2, "hit": 0.38, "dmg": 1.0, "cooldown": 0.0, "first": 0.0, "after": 0.7, "near": 0.0, "far": 1.7},
+	{"id": "crawler:swipe", "clip": "attack", "long": 1.33, "hit": Look.BITES, "dmg": 1.0, "cooldown": 0.0, "first": 0.0, "after": 0.57, "near": 0.0, "far": 1.7},
 	{"id": "crawler:leap", "clip": "leap", "long": 1.3, "hit": 0.72, "dmg": 1.3, "cooldown": 7.0, "first": 2.5, "after": 0.6, "near": 0.0, "far": 1.6},
 	{"id": "crawler:climb", "clip": "climb", "long": 1.3, "hit": 0.72, "dmg": 0.0, "cooldown": 0.0, "first": 0.0, "after": 0.3, "near": 0.0, "far": 0.0, "forced": true},
 ]
-const RETREAT := {"from": 0.56, "to": 1.08, "tiles": 1.5, "ramp": 0.25}
+const CLIMB := 2
 const HAUL := {"from": 0.82, "to": 1.26, "tiles": 1.6, "ramp": 0.25}
-## (the way each of its four pictures faces on the floor, baked_figure.gd frame: 0 toward the camera facing right, 1 away facing
-## right, 2 toward facing left, 3 away facing left)
-const DRAWN_AXIS := [Vector2(1, 0), Vector2(0, -1), Vector2(0, 1), Vector2(-1, 0)]
 ## (the colour of "Grabbed")
 const GRABBED := Color("#ff8a80")
 
@@ -69,16 +60,12 @@ func gait() -> Dictionary:
 
 
 func acts() -> Array:
-	return CP_ACTS if CENTIPEDE else ACTS
+	return ACTS
 
 
-## Its lists with the switch on (monsters.gd load_floor): the crawler's, its climb, and its strike where it cannot go back
-## (art/centipede.ts CP_LISTS).
-static func lists_of(crawler: Dictionary) -> Dictionary:
-	var d: Dictionary = crawler.duplicate(true)
-	(d["lists"] as Array).append({"name": "climb", "fps": 30})
-	(d["lists"] as Array).append({"name": "attackStay", "fps": 30})
-	return d
+## Its lists (monsters.gd load_floor).
+static func lists_of() -> Dictionary:
+	return Look.lists_of()
 
 
 ## retreatShare (art/centipede.ts): how much of the way back it has gone, `u` 0 to 1 through its time: its speed rising, held,
@@ -90,11 +77,6 @@ static func retreat_share(u: float, r: float = 0.25) -> float:
 	if v > 1.0 - r:
 		return 1.0 - (1.0 - v) * (1.0 - v) / (2.0 * r * (1.0 - r))
 	return (v - r / 2.0) / (1.0 - r)
-
-
-## The way its picture faces on the floor (the one of its four it is drawn from, as it faces).
-static func drawn_axis(f: Vector2) -> Vector2:
-	return DRAWN_AXIS[(1 if f.x + f.y < -0.2 else 0) + (2 if f.x - f.y < 0.0 else 0)]
 
 
 ## (keep: `hid` 1 while it waits under the lip, 2 as it climbs up; `wait` before it climbs; `ix`, `iy` the way in from the
@@ -170,16 +152,12 @@ func start(m, a: Dictionary, _hero) -> void:
 		# (its ring where it will come down, and the scrape of what it drags: marks.gd)
 		peril(m, "crawler:leap", m.world, {"dur": 1e9})
 	a1["grab"] = 0
-	# (THE CENTIPEDE WHERE IT CANNOT GO BACK, the drop or a wall behind it (as it so often is, come up over the lip): its strike
-	# and its leap with no going back, come back to its stand where it is: its strike's pictures `attackStay`, its leap's its
-	# climb's; he is still dragged as the leap drags him)
+	# (WHERE IT CANNOT GO BACK, the drop or a wall behind it (as it so often is, come up over the lip): it holds him where it is, its feet still: `leapStay`; he is dragged as the leap drags him)
 	a1["stay"] = 0
 	a1["went"] = 0.0
-	if CENTIPEDE and (a["id"] == "crawler:swipe" or a["id"] == "crawler:leap"):
-		var swipe: bool = a["id"] == "crawler:swipe"
-		if not way_back(m, drawn_axis(m.face) if swipe else m.face, float(RETREAT["tiles"] if swipe else HAUL["tiles"])):
-			a1["stay"] = 1
-			m._set_list("attackStay" if swipe else "climb", true)
+	if a["id"] == "crawler:leap" and not way_back(m, m.face, float(HAUL["tiles"])):
+		a1["stay"] = 1
+		m._set_list("leapStay", true)
 
 
 ## It goes back `tiles` from the way `f`, as far as the floor lets it (`went`: how far it has gone back in this move).
@@ -220,23 +198,19 @@ func died(m) -> void:
 func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 	match a["id"]:
 		"crawler:swipe":
-			if crossed(t0, t1, 0.26):
-				sound(m, "swing", 0.6)
-			if CENTIPEDE and int(a1.get("stay", 0)) == 0 and t1 > float(RETREAT["from"]) and t0 < float(RETREAT["to"]):
-				# THE SKITTER BACK: back the way its picture faces, as far as its picture's feet carry it in this time
-				var span: float = float(RETREAT["to"]) - float(RETREAT["from"])
-				var back := float(RETREAT["tiles"]) * (retreat_share((t1 - float(RETREAT["from"])) / span, RETREAT["ramp"]) - retreat_share((t0 - float(RETREAT["from"])) / span, RETREAT["ramp"]))
-				_back(m, drawn_axis(m.face), back)
+			if crossed(t0, t1, 28.0 / 30.0):
+				Look.breaks(m, Look.jaws(m), 3, 12.0)
+				Look.voice(m, "out")
 			if not crossed(t0, t1, a["hit"]):
 				return
+			Look.breaks(m, Look.jaws(m), 5, 22.0)
+			Look.voice(m, "bite")
 			var r := rel(m, hero)
 			if r.x >= SWIPE["fwd"][0] and r.x <= SWIPE["fwd"][1] and r.y >= SWIPE["left"][0] and r.y <= SWIPE["left"][1]:
 				blow(m, hero, a["dmg"])
 			hero.kick(1.0)
 		"crawler:leap":
-			if crossed(t0, t1, 0.35):
-				sound(m, "swing", 0.7)
-			if CENTIPEDE and int(a1.get("stay", 0)) == 0 and t1 > float(HAUL["from"]) and t0 < float(HAUL["to"]):
+			if int(a1.get("stay", 0)) == 0 and t1 > float(HAUL["from"]) and t0 < float(HAUL["to"]):
 				# THE HAUL BACK: back the way it drags him, as far as it drags him, its picture's feet carrying it
 				var hs: float = float(HAUL["to"]) - float(HAUL["from"])
 				var hb := float(HAUL["tiles"]) * (retreat_share((t1 - float(HAUL["from"])) / hs, HAUL["ramp"]) - retreat_share((t0 - float(HAUL["from"])) / hs, HAUL["ramp"]))
@@ -255,7 +229,8 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 					hero.held = float(LEAP["to"]) - t1 + 0.05
 					word(m, hero, "Grabbed", GRABBED)
 				hero.kick(4.0)
-				sound(m, "slam", 0.6)
+				Look.breaks(m, p, 4, 18.0)
+				Look.voice(m, "bite")
 			if int(a1["grab"]) != 0 and t1 > float(LEAP["from"]):
 				# THE DRAG, as it hops back, along the floor (the edge stops him: he cannot go over)
 				if not hero.alive:
@@ -271,9 +246,10 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 		"crawler:climb":
 			# (up over the lip: the scrape of its claws on the rock as it springs, and lands)
 			if crossed(t0, t1, 0.35):
-				sound(m, "swing", 0.4)
+				Look.voice(m, "comes")
 			if crossed(t0, t1, a["hit"]):
 				hero.kick(1.0)
+				Look.breaks(m, m.world, 3, 12.0)
 
 
 func reachable(_m) -> bool:
@@ -291,20 +267,77 @@ func lift(m) -> float:
 	return -float(LIP["below"]) * (1.0 - smooth((t - float(LIP["spring"][0])) / (float(LIP["spring"][1]) - float(LIP["spring"][0]))))
 
 
-## THE CENTIPEDE'S BITE DRAWN OVER HIM (the leech's latch's way, leech.gd over): from its bite till it lets go (its strike, 0.36 s
-## to 0.56 s; its leap, as it comes down on him and grabs, 0.7 s to 0.84 s) it is drawn over the hero it bites, its head on his
-## shin seen in front of his legs, not hidden behind them. Only with the switch on: the crawler is drawn as it has been.
-const BITE_OVER := {"crawler:swipe": [0.36, 0.56], "crawler:leap": [0.7, 0.84]}
+## ITS BITE DRAWN OVER HIM (the leech's latch's way, leech.gd over): while its pincers are down (0.5 to 0.93 s), and while its legs are shut round him in the hold (0.7 to 1.26 s), it is drawn over the hero, not
+## hidden behind his legs.
+const BITE_OVER := {"crawler:swipe": [0.5, 0.93], "crawler:leap": [0.7, 1.26]}
 
 
 func over(m) -> float:
-	if not CENTIPEDE or m.state != "act" or act == null:
+	if m.state != "act" or act == null:
 		return 0.0
 	var w = BITE_OVER.get(acts()[act["i"]]["id"])
 	var t: float = act["t"]
 	return 2.0 if w != null and t >= float(w[0]) and t < float(w[1]) else 0.0
 
 
-## (render/act1_fx/crawler.ts sprite: one waiting under the lip is not seen)
+## Its little red bar over its raised head.
+func top(m) -> float:
+	return Look.top(m)
+
+
+## Its pictures by its rules, but its running, turned by the way it has gone, and its standing, begun by each at a moment of its own.
+func _show(m) -> void:
+	super._show(m)
+	if m._list == "walk":
+		m._anim_t = gt * float(GAIT["pace"]) / Look.ROUND * Look.STEPS / Look.FPS
+	elif m._list == "idle":
+		m._anim_t = gt + fposmod(m.own_seed * 7.31 + m.id * 0.618, 1.0) * 64.0 / Look.FPS
+
+
+## (one waiting under the lip is not seen) Struck from behind it falls on its face, stunned it hangs there thrown back; dead, on its left side or its right, a soft shade under it.
+var _behind := false
+var _shade: Sprite2D = null
+
+
 func shown(m) -> Dictionary:
-	return {"hide": true} if int(a1.get("hid", 0)) == 1 and not m.dead else {}
+	Look.ink(m)
+	if m.dead:
+		var list := "die" if int(m.id) % 2 == 0 else "die2"
+		var i := int(m._anim_t * Look.FPS)
+		if i >= 12 and _shade == null and m._lit_f.has("offset"):
+			_shade = Look.shade(m.art.frame(m.face.x, m.face.y, list, 9999), 1.0)
+			_shade.show_behind_parent = true
+			m._sprite.add_child(_shade)
+		if _shade != null and is_instance_valid(_shade):
+			# (it lies where the picture's foot is, whatever that picture is scaled by)
+			_shade.self_modulate.a = Look.DARK * clampf((m._anim_t - 0.4) * 4.0, 0.0, 1.0)
+		var k := clampf((m._anim_t - 0.9) * 2.0, 0.0, 1.0)
+		m._sprite.modulate = Color.WHITE.lerp(Look.COLD, k)
+		return {"list": list, "i": i}
+	if int(a1.get("hid", 0)) == 1:
+		return {"hide": true}
+	if m.struck_t < 0.05 and m.mgr.hero != null:
+		_behind = (m.mgr.hero.world - m.world).dot(m.face) < 0.0
+	if m.frozen_t > 0.0:
+		return {}
+	if m.stun_t > 0.0 or m.stagger_t > 0.0 or not m.thrown.is_empty():
+		return {"list": "reel2" if _behind else "reel", "i": 3}
+	if m._list == "reel" and _behind:
+		return {"list": "reel2", "i": int(m._anim_t * Look.FPS)}
+	return {}
+
+
+# --- its sounds (none while it runs) ---
+
+func own_sound(m, id: String) -> bool:
+	if id != "crawler:climb":
+		Look.voice(m, "rear")
+	return true
+
+
+func own_voice(m, what := "") -> bool:
+	if what == "hurt":
+		Look.voice(m, "hurt")
+	elif what == "death":
+		Look.voice(m, "die")
+	return true
