@@ -280,6 +280,28 @@ func leaves(n: int, p: Vector2, u: Vector2) -> bool:
 	return went
 
 
+## WHO STRIKES IS SEEN: what hangs before one who stands at `p` (`wide`: half as broad, dots), and right behind her who is white (`pale`: cream behind a quarter of her or more), comes down,
+## outward. Whether any did.
+func uncovers(p: Vector2, wide: float, pale: bool) -> bool:
+	var f := Iso.to_screen(p.x, p.y)
+	var her := Rect2(f.x - 34.0, f.y - 152.0, 68.0, 118.0)
+	var went := false
+	for L in lines:
+		if not L["whole"]:
+			continue
+		var a := Iso.to_screen(L["a"].x, L["a"].y)
+		var b := Iso.to_screen(L["b"].x, L["b"].y)
+		var y := lerpf(a.y, b.y, clampf((f.x - a.x) / maxf(1.0, b.x - a.x), 0.0, 1.0))
+		var hangs_before := f.x > a.x - wide and f.x < b.x + wide and f.y < y + 4.0 and f.y > y - HIGH - 6.0
+		var cloth := Rect2(a, Vector2.ZERO).expand(b)
+		cloth.position.y -= HIGH
+		cloth.size.y += DROP
+		if hangs_before or pale and her.intersection(cloth).get_area() > 0.25 * her.get_area():
+			_tear(L, ((L["a"] as Vector2).lerp(L["b"], 0.5) - mid).normalized())
+			went = true
+	return went
+
+
 func jolt() -> float:
 	return _jolt
 

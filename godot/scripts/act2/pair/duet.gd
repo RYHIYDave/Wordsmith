@@ -294,6 +294,19 @@ func _ph(next: String) -> void:
 	ph = next
 	pt = 0.0
 	_hit_him = false
+	if next in SEEN:
+		_uncovers()
+
+
+## WHOEVER STRIKES, OR LIES OPEN, IS SEEN: as such a part of a move begins, the washing that hangs before that one, or cream right behind her white, comes down (yard.gd uncovers).
+const SEEN := ["do", "turn", "coil", "back", "rise", "beat", "stuck", "laststuck", "grab", "lift", "shown", "runs", "tug", "heave"]
+
+func _uncovers() -> void:
+	if yard == null:
+		return
+	for m in ([sa, ql] if at in ["claw", "wind", "drop"] else [_lead()]):
+		if up(m) and not m.h2.gone and m.h2.high < 40.0 and yard.uncovers(m.world, 84.0 if m == sa else 36.0, m == ql):
+			_sound("wash")
 
 
 func _over(wait: float) -> void:
@@ -1794,7 +1807,7 @@ func _s_wind(dt: float) -> void:
 				_n += 1
 				_sound("gust")
 				yard.wind(_u, 1.0)
-				if _n == 2:
+				if _n == 1:
 					_winds += 1
 					_washing_goes(m.world + _u * 5.0, _u)
 				Burst.front(mgr.stands, m.world, _u)
