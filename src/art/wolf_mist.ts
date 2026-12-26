@@ -31,7 +31,7 @@ export function mistAt(q: (typeof BANKS)[number], x: number, y: number): [number
   const edge = clamp(Math.min(x, BANK.w - 1 - x) / 14) * clamp(Math.min(y, BANK.h - 1 - y) / 6);
   return [BANK.deep * clamp(q.full + 1.25 * 0.8 * (1.95 * big - 0.42) + 0.5 * (fine - 0.5), 0, 1.3) * clamp((1.02 - r) / 0.30) ** 0.8 * edge, fine];
 }
-/** All six on one sheet, two beside each other: red how high, green its grain. */
+/** All six on one sheet, two beside each other: red how high, green its grain, blue the highest of the eight lines from there on. */
 export function paintBanks(): { w: number; h: number; rgb: Uint8Array } {
   const W = BANK.w * 2, H = BANK.h * 3, rgb = new Uint8Array(W * H * 3);
   BANKS.forEach((q, n) => {
@@ -40,6 +40,7 @@ export function paintBanks(): { w: number; h: number; rgb: Uint8Array } {
       const [h, fine] = mistAt(q, x, y), o = ((Y + y) * W + X + x) * 3;
       rgb[o] = Math.round(clamp(h / BANK.top) * 255); rgb[o + 1] = Math.round(clamp(fine) * 255);
     }
+    for (let y = 0; y < BANK.h; y++) for (let x = 0; x < BANK.w; x++) { let m = 0; for (let k = 0; k < 8 && y + k < BANK.h; k++) m = Math.max(m, rgb[((Y + y + k) * W + X + x) * 3]); rgb[((Y + y) * W + X + x) * 3 + 2] = m; }
   });
   return { w: W, h: H, rgb };
 }

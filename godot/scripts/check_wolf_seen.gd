@@ -238,19 +238,24 @@ func _cost() -> void:
 	RenderingServer.render_loop_enabled = true
 	h.world = M._free_near(home + Vector2(1.6, 0.6))
 	h._place()
-	for what in ["all of it", "no mist", "no wolf", "all of it", "no mist", "no wolf"]:
-		for b in W.ground.banks:
-			for r in b.rows:
-				r[0].visible = what != "no mist"
-		var sum := 0.0
-		for i in 40:
-			_held(Vector2(-1.35, 0.25), Vector2(1, -1), "stalkR", i % 16)
-			boss.visible = what != "no wolf"
-			await M.get_tree().process_frame
-			if i >= 10:
-				sum += RenderingServer.viewport_get_measured_render_time_gpu(v) + RenderingServer.viewport_get_measured_render_time_cpu(v)
-		print("WOLFCOST %s: %.1f ms a picture" % [what, sum / 30.0])
-	boss.visible = true
+	for turn_ in 3:
+		for what in ["all of it", "no mist", "no wolf"]:
+			# (by the layer they are drawn on: the game says anew each frame whether they are visible)
+			for b in W.ground.banks:
+				for r in b.rows:
+					r[0].visibility_layer = 0 if what == "no mist" else 1
+			boss.visibility_layer = 0 if what == "no wolf" else 1
+			var sum := 0.0
+			for i in 34:
+				_held(Vector2(-1.35, 0.25), Vector2(1, -1), "stalkR", i % 16)
+				_nothing_over()
+				await RenderingServer.frame_post_draw
+				if i >= 8:
+					sum += RenderingServer.viewport_get_measured_render_time_gpu(v) + RenderingServer.viewport_get_measured_render_time_cpu(v)
+			if turn_ == 0:
+				await _snap("cost_" + what.replace(" ", "_"))
+			print("WOLFCOST %s: %.1f ms a picture" % [what, sum / 26.0])
+	boss.visibility_layer = 1
 
 
 ## `--what=nooks`: set down on every place of the lake that a leap or a skid may leave him on (a quarter of a tile apart), and told to run: does he come away from each?

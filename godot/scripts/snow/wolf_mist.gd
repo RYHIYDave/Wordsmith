@@ -1,5 +1,6 @@
 ## THE MIST ON THE MIST WOLF'S LAKE (snow/wolf_lake.gd), as his drawn page has it (docs/audit/2026-12-23/wolf-fight/fight_drawn.png, its first picture): FIVE BANKS that lie on
 ## the ice, knee-deep, each with a shape and an end (src/art/wolf_mist.ts paints how high each stands; tools/wolf_mist_bake.ts). Nothing of it lies over the whole picture.
+##   ITS COST: a dot of it is asked for only where mist can be (each row's boxes, and how high it stands near there: both baked): what one sees is the same as if all were asked.
 ##   IN WHOLE DOTS, laid in his page's own steps, six dots high: along each step's upper left edge the moon, its flat top, its darker face, under its front the deep blue on the ice.
 ##   IT MOVES SLOWLY AND AS ONE MASS (`Bank`): each has its place on the lake and drifts about it, out of the hero's way; it may be called (`call_to`): that is how it says that the wolf
 ##   is in it. It parts round legs and round stones (`part`), and a blow cuts a lane into it that closes again (`lane`: every blow of the hero's comes here by way of `live`,
@@ -37,6 +38,7 @@ const float TOP = 36.0;
 const float HALF = 8.0;
 // (where one row of it ends and the next begins wanders, so that who stands between the two is met by a torn edge, not by a ruled one)
 const float WANDERS = 7.0;
+const float HAIR = 0.013;
 // (HIS PAGE'S OWN STEPS, tools/mist_wolf_fight_drawn.py bands: how high each lies; its flat top, its face toward us, how whole it is)
 const float HIGH[6] = { 1.5, 7.5, 13.5, 20.45, 27.4, 34.3 };
 const int LAID[7] = { 0, 1, 7, 13, 20, 27, 34 };
@@ -47,71 +49,89 @@ const vec3 PALE = vec3(0.875, 0.905, 0.985);
 const vec3 MOON = vec3(0.985, 0.992, 1.0);
 const vec3 DEEP = vec3(0.110, 0.130, 0.330);
 void vertex() {
-	if (VERTEX.y < -HALF) { VERTEX.y = -HALF - (-VERTEX.y - HALF) * tall - rise - 2.0 - WANDERS; }
-	w = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
+	if (COLOR.r > 0.5 && (tall > 1.0 || rise > 0.0)) { VERTEX.y -= 26.0 * max(0.0, tall - 1.0) + rise + 8.0; }
+	// (a hair to the side: where a pixel's middle falls on the border of two dots all the rows are to take the same one, or a dot there is in none of them; the box goes along by the
+	// same hair, or a dot on its own border is in no box)
+	VERTEX -= HAIR;
+	w = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy + HAIR;
 	foot = floor((MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).y + 0.5);
 }
-// (how high it stands over the floor at `q`, `a` to `b` how whole it is at this row's upper and lower end: cut, or parted; and its grain there)
-vec2 high(vec2 q, float a, float b) {
-	vec2 u = q - mid + FIELD * 0.5;
-	if (u.x < 1.0 || u.y < 1.0 || u.x >= FIELD.x - 1.0 || u.y >= FIELD.y - 1.0) { return vec2(0.0, 0.5); }
-	vec2 t = texelFetch(banks, ivec2(cell + u), 0).rg;
+// (IS THE LINE `s` UNDER THE DOT `at` (of the sheet), `x` to the side, HIGH ENOUGH FOR STEP `k`? `u`: the dot in the bank's field; `ab`: how whole it is at this row's upper and lower end,
+// cut or parted, and how far down the row the dot is)
+bool on(ivec2 at, vec2 u, int x, int s, int k, vec3 ab) {
+	float y = u.y + float(s);
+	if (y < 1.0 || y >= FIELD.y - 1.0) { return false; }
+	vec2 t = texelFetch(banks, at + ivec2(x, s), 0).rg;
 	float h = t.r * TOP * tall;
-	if (h < 0.5) { return vec2(0.0, 0.5); }
-	h += rise * smoothstep(1.0, 9.0, h);
-	h += 1.1 * sin(clock * 0.55 + u.x * 0.019 + u.y * 0.07) * min(1.0, h / 7.0);
+	if (h < 0.5) { return false; }
+	if (rise > 0.0) { h += rise * smoothstep(1.0, 9.0, h); }
+	h += 1.1 * sin(clock * 0.55 + (u.x + float(x)) * 0.019 + y * 0.07) * min(1.0, h / 7.0);
 	// (cut or parted it goes down to the ice step by step, over the width of a hero, one step behind the other: never one steep edge)
-	h *= clamp((mix(a, b, clamp((q.y - foot + HALF) / (2.0 * HALF), 0.0, 1.0)) - 0.16) / 0.66 + 0.35 * (t.g - 0.5), 0.0, 1.0);
+	h *= clamp((mix(ab.x, ab.y, clamp(ab.z + float(s) / (2.0 * HALF), 0.0, 1.0)) - 0.16) / 0.66 + 0.35 * (t.g - 0.5), 0.0, 1.0);
 	// (thinned it goes from its ends inward, a little sooner here than there: never into crumbs)
-	return vec2(h - thin * 34.0 * (0.62 + 0.72 * t.g), t.g);
+	return h - thin * 34.0 * (0.62 + 0.72 * t.g) > HIGH[k] + 1.6 * (t.g - 0.5);
 }
-bool on(vec2 q, int k, float a, float b) { vec2 h = high(q, a, b); return h.x > HIGH[k] + 1.6 * (h.y - 0.5); }
 void fragment() {
+	// (the moon lies broad on the lake's middle, in fourteen steps. Reckoned here, first of all: within the question below, where it is needed, a renderer without a graphics card loses it at a
+	// dot here and there)
+	vec2 c_ = (w - (org + span * vec2(0.46, 0.42))) / vec2(780.0, 340.0);
+	float g = floor(clamp(1.07 - 0.30 * length(c_), 0.78, 1.08) * 14.0) / 14.0;
 	vec2 p = floor(w) + 0.5;
+	vec2 u = p - mid + FIELD * 0.5;
+	if (u.x < 1.0 || u.x >= FIELD.x - 1.0) { discard; }
+	ivec2 at = ivec2(cell + vec2(u.x, u.y + 64.0)) - ivec2(0, 64);
 	float dx = p.x - floor(mid.x);
 	float row = floor(w.y) - floor(4.0 * sin(dx * 0.055) + 2.6 * sin(dx * 0.131 + 1.3) + 0.5);
+	// (which floor of this row can stand up into this dot: from so high to so high)
+	int from = int(max(0.0, foot - HALF - row));
+	int to = int(foot + HALF - 1.0 - row);
+	// (WHICH OF THE STEPS MAY BE HERE AT ALL: the highest of the eight lines from each step's first one on is baked, one look for the eight. None, and no shade either: nothing of what
+	// follows is reckoned)
+	int can = 0;
+	float over = 1.0 / (TOP * tall);
+	for (int k = 0; k < 6 && LAID[k] <= to; k++) {
+		if (from > LAID[k + 1] || HIGH[k] > 26.0 * tall + rise + 2.0) { continue; }
+		float y = u.y + float(LAID[k]);
+		if (y >= FIELD.y - 1.0) { break; }
+		if (texelFetch(banks, at + ivec2(0, max(LAID[k], int(-u.y) + 1)), 0).b > max(0.49, HIGH[k] - rise - 1.95) * over) { can |= 1 << k; }
+	}
+	bool under = row >= foot - HALF && row < foot + HALF + 6.0;
+	if (can == 0 && (!under || texelFetch(banks, at + ivec2(-1, max(-7, int(-u.y) + 1)), 0).b < 0.49 * over)) { discard; }
 	// (WHERE IT IS CUT OR PARTED ITS EDGE IS TORN: it wanders from row to row, so that flat tongues of it lie out into the gap, none as long as the next; they go with the bank)
 	float y_ = row - floor(mid.y);
 	float torn = floor(15.0 * sin(y_ * 0.21 + 0.7) + 10.0 * sin(y_ * 0.47 + 2.1) + 5.0 * sin(y_ * 0.93));
 	float a = texture(cuts, (vec2(p.x + torn, foot - HALF) - org) / span).r;
 	float b = texture(cuts, (vec2(p.x + torn, foot + HALF) - org) / span).r;
-	// (which floor of this row can stand up into this dot: from so high to so high)
-	int from = int(max(0.0, foot - HALF - row));
-	int to = int(foot + HALF - 1.0 - row);
-	// (the moon lies broad on the lake's middle, in fourteen steps)
-	vec2 c_ = (w - (org + span * vec2(0.46, 0.42))) / vec2(780.0, 340.0);
-	float g = floor(clamp(1.07 - 0.30 * length(c_), 0.78, 1.08) * 14.0) / 14.0;
-	// (risen, its foot is one dark face, and the light lies on its top as before)
-	int low = int(rise / 6.4 + 0.5);
+	vec3 ab = vec3(a, b, (p.y - foot + HALF) / (2.0 * HALF));
 	vec4 c = vec4(0.0);
-	for (int k = 5; k >= 0; k--) {
-		int n = max(0, k - low);
-		if (from >= LAID[k + 1] + 1 || to < LAID[k] || HIGH[k] > 26.0 * tall + rise + 2.0) { continue; }
-		vec4 hit = vec4(0.0);
-		int z = LAID[k + 1];
-		vec2 q = vec2(p.x, p.y + float(z));
-		if (z >= from && z <= to && on(q, k, a, b)) {
-			vec3 rim = (MOON * 0.8 + FLAT[n] * 0.2) * (0.35 + 0.65 * g);
-			if (!on(q - vec2(2.0, 1.0), k, a, b)) { hit = vec4(rim, min(1.0, LIES[k] + 0.25)); }
-			else if (!on(q - vec2(4.0, 3.0), k, a, b)) { hit = vec4((FLAT[n] * 0.55 + PALE * 0.45) * g, LIES[k]); }
-			else { hit = vec4(FLAT[n] * g, LIES[k]); }
-		} else {
-			for (int s = min(z - 1, to); s >= max(LAID[k], from); s--) {
-				if (on(vec2(p.x, p.y + float(s)), k, a, b)) { hit = vec4(FACE[n] * g, LIES[k]); break; }
+	if (can != 0) {
+		// (risen, its foot is one dark face, and the light lies on its top as before)
+		int low = int(rise / 6.4 + 0.5);
+		for (int k = 5; k >= 0; k--) {
+			if ((can & (1 << k)) == 0) { continue; }
+			int n = max(0, k - low);
+			vec4 hit = vec4(0.0);
+			int z = LAID[k + 1];
+			if (z >= from && z <= to && on(at, u, 0, z, k, ab)) {
+				if (!on(at, u, -2, z - 1, k, ab)) { hit = vec4((MOON * 0.8 + FLAT[n] * 0.2) * (0.35 + 0.65 * g), min(1.0, LIES[k] + 0.25)); }
+				else if (!on(at, u, -4, z - 3, k, ab)) { hit = vec4((FLAT[n] * 0.55 + PALE * 0.45) * g, LIES[k]); }
+				else { hit = vec4(FLAT[n] * g, LIES[k]); }
+			} else {
+				for (int s = min(z - 1, to); s >= max(LAID[k], from); s--) {
+					if (on(at, u, 0, s, k, ab)) { hit = vec4(FACE[n] * g, LIES[k]); break; }
+				}
 			}
+			c.rgb += (1.0 - c.a) * hit.a * hit.rgb;
+			c.a += (1.0 - c.a) * hit.a;
+			if (c.a > 0.99) { break; }
 		}
-		c.rgb += (1.0 - c.a) * hit.a * hit.rgb;
-		c.a += (1.0 - c.a) * hit.a;
-		if (c.a > 0.99) { break; }
 	}
 	if (c.a < 0.02) {
 		// (the deep blue under its front, on the ice)
-		if (row < foot - HALF || row >= foot + HALF + 6.0) { discard; }
-		float s = 0.0;
+		if (!under) { discard; }
 		// (looked for two dots at a time, or a thin shred casts three lines for one shade)
-		vec2 e = vec2(p.x - 1.0, floor(p.y * 0.5) * 2.0 + 0.5);
-		for (int i = 2; i < 7; i += 2) { if (on(e - vec2(0.0, float(i)), 0, a, b)) { s = 1.0; } }
-		if (s < 0.5) { discard; }
+		int e = int(mod(floor(p.y), 2.0));
+		if (!on(at, u, -1, -2 - e, 0, ab) && !on(at, u, -1, -4 - e, 0, ab) && !on(at, u, -1, -6 - e, 0, ab)) { discard; }
 		c = vec4(DEEP, 0.46);
 	} else {
 		c.rgb /= c.a;
@@ -274,16 +294,20 @@ func lay_on(m, on_) -> void:
 		for q in [["banks", sheet], ["cuts", _view.get_texture()], ["cell", Vector2(Q["at"][0], Q["at"][1])], ["org", mid - SPAN / 2.0], ["span", SPAN]]:
 			b.mat.set_shader_parameter(q[0], q[1])
 		var R: Array = Q["rows"]
-		var most: float = R.map(func(r): return float(r[3])).max()
 		for j in R.size():
-			# (as wide as it and the two beside it, for its ends wander into theirs)
-			var x0 := INF
-			var x1 := -INF
-			for r in [R[maxi(0, j - 1)], R[j], R[mini(R.size() - 1, j + 1)]]:
-				x0 = minf(x0, r[1])
-				x1 = maxf(x1, r[2])
+			# (its boxes, no larger than what is ever seen of it; their upper corners told from the lower ones: risen, they go up with it)
+			var pts := PackedVector2Array()
+			var parts := []
+			var ups := PackedColorArray()
+			for q in R[j][2]:
+				var at := pts.size()
+				pts.append_array([Vector2(q[0], q[2]), Vector2(q[1], q[2]), Vector2(q[1], q[3]), Vector2(q[0], q[3])])
+				ups.append_array([Color.WHITE, Color.WHITE, Color.BLACK, Color.BLACK])
+				parts.append(PackedInt32Array([at, at + 1, at + 2, at + 3]))
 			var n := Polygon2D.new()
-			n.polygon = PackedVector2Array([Vector2(x0, -HALF - 0.01 - most), Vector2(x1, -HALF - 0.01 - most), Vector2(x1, HALF + 13.0), Vector2(x0, HALF + 13.0)])
+			n.polygon = pts
+			n.polygons = parts
+			n.vertex_colors = ups
 			n.material = b.mat
 			mgr.stands.add_child(n)
 			b.rows.append([n, float(R[j][0])])
