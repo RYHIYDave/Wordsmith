@@ -129,7 +129,7 @@ func settle() -> void:
 			told["drop"] += 1
 			var low: Dictionary = all[0]
 			kit._after(0.2, func() -> void:
-				kit._sfx("anvil", 0.6)
+				kit.hers("turret_down", "anvil", 0.6)
 				kit._say({"t": "rigClang", "x": low["x"], "y": low["y"], "k": 1.3})
 				kit._thump(2.0, Vector2(low["x"], low["y"])))
 
@@ -248,7 +248,7 @@ func _march(c: Dictionary, n: int, dt: float) -> void:
 			c["march"] = true
 			c["stuck"] = 0.0
 			c["via_t"] = 0.0
-			kit._sfx("trapSet", 0.35)
+			kit.hers("turret_up", "trapSet", 0.35, -8.0)
 		elif gap < 0.75 and kit.walked_way.length() > 0.1 and (at - h.world).dot(kit.walked_way) > 0.0:
 			# (in her way: a hop aside)
 			_go(c, at + Vector2(-kit.walked_way.y, kit.walked_way.x).normalized() * (0.8 if (at - h.world).cross(kit.walked_way) < 0.0 else -0.8), 5.0, dt)
@@ -265,7 +265,7 @@ func _march(c: Dictionary, n: int, dt: float) -> void:
 	if at.distance_to(goal) <= float(M["to"]) or (goal == h.world and gap < 1.2):
 		c["march"] = false
 		kit._say({"t": "rigClang", "x": c["x"], "y": c["y"], "k": 0.7})
-		kit._sfx("trapSet", 0.3)
+		kit.hers("turret_down", "trapSet", 0.3, -8.0)
 		return
 	var pace: float = h.SPEED * (1.0 + float(h.stats["move_speed"]) / 100.0) * float(M["pace"]) * clampf(0.6 + gap * 0.15, 0.8, 1.5)
 	var went := _go(c, goal, pace, dt)

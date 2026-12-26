@@ -352,10 +352,10 @@ export function hound(q: HoundPose): [Shop, Told] {
 export const ROOM = { w: 300, h: 260, ax: 150, ay: 190 };
 export const roomStage = (size = ROOM): ReturnType<typeof stage> => turnedStage(stage('front', size.ax, size.ay, size), 45);
 /** A machine painted round `at` (that place of the room lies at the canvas's foot point). */
-export function paintShop(s: Shop, at: V3 = [0, 0, 0], size = ROOM): Drawn7 {
+export function paintShop(s: Shop, at: V3 = [0, 0, 0], size = ROOM, rim: string | null = FRIEND_RIM): Drawn7 {
   const o: V3 = [-at[0], -at[1], -at[2]], mv = (p: V3): V3 => add(p, o), b = s.b;
   if (at[0] || at[1] || at[2]) for (const t of b.tris) { (t as { p: readonly [V3, V3, V3] }).p = [mv(t.p[0]), mv(t.p[1]), mv(t.p[2])]; }
   for (const f of s.b.stuffs) if (f.paint && (at[0] || at[1] || at[2])) { const g = f.paint; f.paint = (u, v, t, p) => g(u, v, t, sub(p, o)); }
   const raw = stage('front', size.ax, size.ay, size), sheets: Sheet[] = [], p0 = raw.part; raw.part = (w) => { const p = p0(w); sheets.push(p); return p; };
-  return paint7(b, turnedStage(raw, 45), sheets, size.w, size.h, FRIEND_RIM, null);
+  return paint7(b, turnedStage(raw, 45), sheets, size.w, size.h, rim, null);
 }

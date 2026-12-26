@@ -13,7 +13,9 @@ const MOVE := {
 }
 ## (her painted moves: painted_moves.gd, tinkerer/BAKED.md; the rack comes out a bank a mark, and stays out as she walks)
 const PAINTED := {"pics": {}, "stride": 0.75}
-const N := {"stay": 0.25, "most": 4, "each": 2, "wide": 0.3, "flight": 0.6, "r": 1.2, "dmg": 1.5, "golem": 0.5, "gap": 0.07, "echo_after": 0.5}
+const N := {"stay": 0.25, "most": 4, "each": 2, "wide": 0.3, "flight": 0.6, "r": 1.2, "dmg": 1.5, "golem": 0.5, "gap": 0.07, "echo_after": 0.5,
+	# (how wide a pack is, from its middle, and how far whoever falls is thrown out of it: tiles; seen only)
+	"knot": 2.6, "throws": 2.9}
 
 ## (the marks, an enemy each; whom the laser is on, and for how long; the rockets in the air: {from, to, m, t, side, k, up})
 var marks: Array = []
@@ -82,12 +84,17 @@ func _salvo(to: Array, at: Vector2, k: float) -> void:
 	var from: Vector2 = h.world
 	if to.is_empty():
 		to = [null]
+	# (one salvo's rockets throw whoever falls out of one middle: _middle)
+	var knot := {"at": Vector2.INF, "to": to.filter(func(m): return m != null)}
+	var had := rockets.size()
 	for i in to.size():
 		for c in int(h.loadout.r(2)["count"]):
 			_rocket(from, to[i], at, k, i * float(N["gap"]) + c * 0.05, i * 2 + c)
 		if to[i] != null and h.cls == "tinkerer":
 			for g in h.kit._up():
 				_rocket(Vector2(g["x"], g["y"]), to[i], at, k * float(N["golem"]), 0.1 + i * float(N["gap"]), i * 2 + 1)
+	for q in rockets.slice(had):
+		q["knot"] = knot
 
 
 func _rocket(from: Vector2, m, at: Vector2, k: float, wait: float, i: int) -> void:
@@ -104,8 +111,27 @@ func age(dt: float) -> void:
 			q["gone"] = true
 			_bursts(q)
 		elif float(q["t"]) >= 0.0:
+			if not q.has("off"):
+				q["off"] = true
+				if not q["small"]:
+					_heard("rocket_go", "", 0.0)
 			_fly(q)
 	rockets = rockets.filter(func(q): return not q.has("gone"))
+
+
+## (her own sound, heroes/tinkerer.gd hers; whoever else has this move, and with no such file, today's)
+func _heard(own_: String, was: String, was_db: float, db := 0.0) -> void:
+	if h.kit != null and h.kit.has_method("hers") and not h.sfx._takes_of("tink_" + own_).is_empty():
+		h.kit.hers(own_, "", 0.0, db)
+	elif was != "":
+		h.sfx.play(was, was_db)
+
+
+func _sound(what: String, more := 0.0) -> void:
+	# (let go: no cannon of the game's, her rockets themselves)
+	if what == "sound_go" and h.kit != null and h.kit.has_method("hers") and not h.sfx._takes_of("tink_rocket_go").is_empty():
+		return
+	super(what, more)
 
 
 ## (out to its side first, up over the heads, then in)
@@ -124,9 +150,36 @@ func _fly(q: Dictionary) -> void:
 	q["was"] = at
 
 
+## The middle a rocket throws them out of: of the pack that those marked stand in (the marks themselves are its front, the laser goes no further), as the salvo's first comes down;
+## its own place, if that is not in that pack.
+func _middle(q: Dictionary) -> Vector2:
+	var at: Vector2 = q["to"]
+	if not q.has("knot"):
+		return at
+	var knot: Dictionary = q["knot"]
+	if knot["at"] == Vector2.INF:
+		var marked: Array = (knot["to"] as Array).filter(func(m): return is_instance_valid(m))
+		if marked.is_empty():
+			return at
+		var front := Vector2.ZERO
+		for m in marked:
+			front += m.world / marked.size()
+		var all: Array = foes().filter(func(m): return m.world.distance_to(front) <= float(N["knot"]))
+		knot["at"] = front
+		if not all.is_empty():
+			var mid := Vector2.ZERO
+			for m in all:
+				mid += m.world / all.size()
+			knot["at"] = mid
+	return knot["at"] if (knot["at"] as Vector2).distance_to(at) <= float(N["knot"]) else at
+
+
 func _bursts(q: Dictionary) -> void:
 	var r: float = float(N["r"]) * float(h.loadout.r(2)["size"]) * (0.7 if q["small"] else 1.0)
+	# (WHOEVER FALLS IS THROWN OUT OF THE MIDDLE, to all sides, as by the Cannoneer's keg: hero.gd burst_from)
+	h.burst_from = [_middle(q), float(N["knot"]), float(N["throws"])]
 	blast(q["to"], r, float(N["dmg"]) * float(q["k"]), dir, 1, _stuff())
+	h.burst_from = []
 	# (and lights the floor round it, as on her page)
 	if h.fx.kit.ON and _stuff() != "":
 		h.fx.kit.pile("fire").glow_on(q["to"], r * 1.5, 0.5)
@@ -141,7 +194,7 @@ func _bursts(q: Dictionary) -> void:
 			for i in 3:
 				rockets.append({"from": at, "to": at + Vector2.from_angle(TAU * (i + randf() * 0.5) / 3.0) * 1.3, "m": null, "t": 0.0, "side": 0.4, "k": k * 0.5, "id": randi() % 97,
 					"was": Vector2.INF, "small": true})
-	h.sfx.play("explode", -8.0 if not q["small"] else -14.0)
+	_heard("rocket_in", "explode", -8.0 if not q["small"] else -14.0, 0.0 if not q["small"] else -6.0)
 	h.kick(1.6)
 
 

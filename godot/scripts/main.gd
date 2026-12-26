@@ -1496,6 +1496,9 @@ func _ready() -> void:
 	# machine by an earlier one, and `--swipehold` is over it)
 	# (SWIPE AND HOLD FOR EVERY HERO, off: `--swipeholdall=1` on for a run, or the test page's row; it takes the TRY row's place: aimed.gd SWIPE_HOLD_ALL)
 	const AimedAll := preload("res://scripts/aimed.gd")
+	# (THE TINKERER'S SALVO MADE ANEW, her clockwork dragons, off: `--tinkdragons=1` on for a run: aimed.gd TINK_DRAGONS)
+	if _arg("tinkdragons") != "":
+		AimedAll.TINK_DRAGONS = _arg("tinkdragons") == "1"
 	if _arg("swipeholdall") != "":
 		AimedAll.SWIPE_HOLD_ALL = _arg("swipeholdall") == "1"
 	# (THE SIX NEW HEROES are played with it, so their switch turns it on with it: heroes/six.gd)
@@ -5981,6 +5984,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "bigmoves":
 		await preload("res://scripts/check_big_moves.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "salvo":
+		await preload("res://scripts/check_salvo.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "bigtalents":
