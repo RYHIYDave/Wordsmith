@@ -547,9 +547,11 @@ func _keep_off(d: Vector2) -> void:
 		if not M.map.walkable(floori(p.x), floori(p.y)) or p.distance_to(boss.h2.ground.home) > (8.5 if ice else 7.5):
 			continue
 		var v := p.distance_to(boss.world) - (0.55 if ice else 0.3) * p.distance_to(boss.h2.ground.home)
-		# (nor behind what stands on the ice)
-		for q in (boss.h2.ground.stands_at if ice else []):
-			v -= 2.5 * maxf(0.0, 2.2 - p.distance_to(Vector2(q[0], q[1])))
+		# (nor behind what stands on the ice, nor by the boat; and not to the bank)
+		if ice:
+			for q in boss.h2.ground.stands_at + [boss.h2.ground.home + Vector2(7.8, -6.3)]:
+				v -= 2.5 * maxf(0.0, 2.4 - p.distance_to(Vector2(q[0], q[1])))
+			v -= 1.6 * maxf(0.0, p.distance_to(boss.h2.ground.home) - 4.2)
 		if v > worth:
 			worth = v
 			best = w
@@ -592,7 +594,11 @@ func _think(t: float, far: bool) -> void:
 				_go(W.ground.home - h.world)
 				return
 			if _hand == "far" and W.hump_t <= 0.0:
-				_keep_off(d)
+				# (on the lake back to its middle, where he has room to run and all of it is seen)
+				if W.ground.icy and h.world.distance_to(W.ground.home) > 2.6:
+					_go(W.ground.home - h.world)
+				else:
+					_keep_off(d)
 				return
 			# (he clears the ground about himself while he waits)
 			if W.hump_t <= 0.0 and W.pt < 0.45 and fmod(t, 3.0) < 1.5 and h.cls != "brawler":
@@ -622,7 +628,7 @@ func _think(t: float, far: bool) -> void:
 				h._turn(d.normalized())
 				h.auto_attack = true
 		"away":
-			if _to_mid and h.world.distance_to(W.ground.home) > 1.6:
+			if (_to_mid or _hand == "far" and W.ground.icy) and h.world.distance_to(W.ground.home) > 1.6:
 				_go(W.ground.home - h.world)
 		"cry":
 			h._turn(d.normalized())
