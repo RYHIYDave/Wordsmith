@@ -31,7 +31,7 @@ WITH A FLESHMANCER LIKE HIS "(2)", 44 more: about 1,491 at Google, a hair under 
 a choice: then the first to go is something that a choice gives back (below), for of what nobody can reach nothing of weight is left in (3.7 of the waiting fights, their lists and sounds).
 
 ## For the next update
-Packed and weighed at 12:16 UTC, the Necromancer's files out, one town, no waiting: Windows 1,496, Google's data 1,405.2, its file about 1,439.
+Packed and weighed at 12:36 UTC, the Necromancer's files out, one town, no waiting, the figures without black lines: Windows 1,497, Google's data 1,406.2, its file about 1,440.
 On paper, 11:34 UTC:
 With the one-armed Fleshmancer (2cf7dc661) and the Mist Wolf on his lake (c014c66dd) as they stand: 1,491.4 of data, Google about 1,525: TOO MUCH. What nobody could see then: the Fleshmancer's earlier body `flesh_fight`,
 22.3 (with `--onearm=1` it is not asked for); and one of the wolf's two, the glade's `mistwolf_anew` 18.9 or the lake's `mistwolf_hunt` 13.2. Without the first two: about 1,484.
