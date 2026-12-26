@@ -28,7 +28,7 @@
 extends RefCounted
 
 ## THE SWITCH.
-static var TEST_PAGE := true
+static var TEST_PAGE := false
 
 const ROWS := [
 	["all", "Everything new", "One press turns on all of it, another turns it all off.", [], ["test_page.gd", "TEST_PAGE"]],

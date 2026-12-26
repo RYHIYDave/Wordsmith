@@ -92,11 +92,11 @@ static func by_himself(kind: String) -> bool:
 
 
 ## The list as it is laid out, few rows, by the floors: [what stands beside the row ("": it goes on with the one above), its bosses]. With the new fights on, those that are new
-## first, then the others, who are as today.
+## first, then the others, who are as today; that on a tester's page alone (test_page.gd): else by the floors.
 static func rows() -> Array:
 	var out: Array = []
 	var fresh: Array = BOSSES.filter(func(b): return is_new(b[0]))
-	var groups: Array = [["NEW", fresh], ["STILL AS TODAY", BOSSES.filter(func(b): return not is_new(b[0]))]] if not fresh.is_empty() else [["BY FLOOR", BOSSES]]
+	var groups: Array = [["NEW", fresh], ["STILL AS TODAY", BOSSES.filter(func(b): return not is_new(b[0]))]] if not fresh.is_empty() and preload("res://scripts/test_page.gd").gate() else [["BY FLOOR", BOSSES]]
 	for g in groups:
 		var n: int = (g[1] as Array).size()
 		if n == 0:
