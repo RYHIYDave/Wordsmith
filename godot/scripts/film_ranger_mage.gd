@@ -350,7 +350,7 @@ func _the_ranger(tell: Callable) -> void:
 	_comes(1.8, -16.0, 10.0, 6, 0.1)
 	_comes(3.2, -8.0, 12.0, 14, 0.05)
 	_comes(6.3, 5.0, 5.0, 18, 0.07, 1, 1.25)
-	_comes(11.0, 180.0, 14.0, 10, 0.12)
+	_comes(10.3, 180.0, 14.0, 12, 0.12)
 	_comes(13.5, 170.0, 12.0, 15, 0.05)
 	_comes(16.4, 182.0, 18.0, 24, 0.06, 1, 1.25)
 	_told(tell, "begin: he comes in")
@@ -403,9 +403,9 @@ func _the_mage(tell: Callable) -> void:
 	_comes(1.8, -16.0, 10.0, 8, 0.1)
 	_comes(3.2, -6.0, 12.0, 16, 0.05)
 	_comes(6.0, 4.0, 22.0, 22, 0.05, 1, 1.3)
-	_comes(11.0, 180.0, 16.0, 11, 0.12)
-	_comes(13.6, 172.0, 12.0, 16, 0.05)
-	_comes(16.2, 182.0, 22.0, 24, 0.05, 1, 1.3)
+	_comes(9.7, 180.0, 16.0, 13, 0.12)
+	_comes(13.1, 172.0, 12.0, 16, 0.05)
+	_comes(15.7, 182.0, 22.0, 24, 0.05, 1, 1.3)
 	_told(tell, "begin: she comes in")
 	_haste = 0.55
 	await _runs(1.1, [_pt(0.0, 0.4)])
@@ -423,7 +423,7 @@ func _the_mage(tell: Callable) -> void:
 	await _runs(1.4, [_pt(-5.0, -0.6)], true)
 	_told(tell, "the Beam")
 	zoom = GREAT
-	await _great_move(3.2, func(t: float) -> Vector2: return _way(4.0 + 24.0 * sin(t * 2.1)), 0.7)
+	await _great_move(2.7, func(t: float) -> Vector2: return _way(4.0 + 24.0 * sin(t * 2.4)), 0.7)
 	_told(tell, "waves at the rest")
 	zoom = NEAR
 	await _runs(1.8, [_pt(-2.4, 0.6), _pt(0.0, 0.8)], true)
