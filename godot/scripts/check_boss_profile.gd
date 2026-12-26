@@ -734,6 +734,9 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 			h.auto_attack = true
 			h.auto_whirl = false
 			continue
+		if good and _rolls_through(dangers, t):
+			evades += 1
+			continue
 		var esc := _escape(lead, dangers, t) if good else {}
 		if not esc.is_empty():
 			# (the Brawler's combo, locked as it plays, let go as he starts to dodge: his R, "THE COMBO CANCELLED")
@@ -798,7 +801,7 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 			# (never back into what is still to strike: not a step nearer, nor a swing that would carry him into it)
 			var nxt: Vector2 = h.world + to.normalized() * 0.6
 			for x in dangers:
-				if t >= float(x.get("seen", x["born"])) + REACT and _inside(lead, x, nxt):
+				if not x.has("roll") and t >= float(x.get("seen", x["born"])) + REACT and _inside(lead, x, nxt):
 					held_off = true
 		if go and not held_off:
 			var wd := to.normalized()
@@ -2938,19 +2941,50 @@ func _inside(boss, d: Dictionary, p: Vector2) -> bool:
 	return r.x >= float(d["f0"]) and r.x <= float(d["f1"]) and r.y >= float(d["l0"]) and r.y <= float(d["l1"])
 
 
+## WHAT RUNS OVER THE WHOLE FLOOR (a danger with `roll`: in how many seconds it is on him; `from`: where it runs out from): there is no way out of it, he rolls through it toward where it
+## comes from, just before it is on him. His hand is as good as ROLL_MISS says: that much too soon or too late, at the most.
+var ROLL_MISS := 0.13
+var _rolled := -9.0
+
+func _rolls_through(dangers: Array, t: float) -> bool:
+	for d in dangers:
+		if not d.has("roll") or d.get("rolled", false):
+			continue
+		if not d.has("miss"):
+			d["miss"] = randf_range(-ROLL_MISS, ROLL_MISS)
+		var left: float = d["roll"].call()
+		if left < -0.1:
+			d["rolled"] = true
+			continue
+		# (the first of its safe time is on it)
+		if t < float(d["born"]) + REACT * 0.7 or left > 0.09 + float(d["miss"]):
+			continue
+		d["rolled"] = true
+		if t - _rolled < 1.55 or h.held > 0.0:
+			continue
+		_rolled = t
+		var way: Vector2 = (d["from"] - h.world).normalized() if h.world.distance_to(d["from"]) > 0.4 else Vector2(1, 0)
+		if h.roll != null:
+			h.auto_roll = h.world + way * 3.0
+		else:
+			h.auto_lunge = h.world + way * 3.0
+		return true
+	return false
+
+
 ## The way out of the most pressing danger he stands in, read REACT after it showed: {way, dist, left}; {} if none. Sixteen ways
 ## round him tried, each walked out along in tenths of a tile until he is out of it; a way that meets a wall, or ends in another
 ## danger already seen, left out; the shortest of the rest.
 func _escape(boss, dangers: Array, t: float) -> Dictionary:
 	var best = null
 	for d in dangers:
-		if t < float(d["born"]) + REACT or not _inside(boss, d, h.world):
+		if d.has("roll") or t < float(d["born"]) + REACT or not _inside(boss, d, h.world):
 			continue
 		if best == null or float(d["strike"]) < float(best["strike"]):
 			best = d
 	if best == null:
 		return {}
-	var others: Array = dangers.filter(func(x): return not is_same(x, best) and t >= float(x.get("seen", x["born"])) + REACT)
+	var others: Array = dangers.filter(func(x): return not is_same(x, best) and not x.has("roll") and t >= float(x.get("seen", x["born"])) + REACT)
 	var pick := {}
 	var fallback := {}
 	for k in 16:

@@ -26,7 +26,7 @@ const HIS_OWN := {
 	"prince": {"ranger": 0.5, "mage": 0.78},
 	"ratking": {"warrior": 1.32, "warlock": 0.94, "brawler": 1.35, "ranger": 1.2, "tinkerer": 1.15, "mage": 1.35},
 	"wordsmith": {"warrior": 1.05, "brawler": 0.76, "assassin": 1.04, "gladiator": 0.63, "cleric": 0.94, "ranger": 1.43, "mage": 1.28, "warlock": 0.86, "tinkerer": 0.64, "necromancer": 0.3, "cannoneer": 0.65, "spellslinger": 0.79},
-	"cantor": {"warrior": 1.15},
+	"cantor": {"warrior": 1.15, "ranger": 0.72, "tinkerer": 0.52, "warlock": 1.25, "spellslinger": 0.8, "brawler": 0.82},
 	"chieftain_hall": {"warrior": 1.1, "brawler": 0.8, "gladiator": 0.7, "assassin": 1.13, "necromancer": 0.71, "cleric": 0.87, "ranger": 0.42, "mage": 0.81, "warlock": 0.53, "tinkerer": 0.4, "cannoneer": 0.44, "spellslinger": 0.42},
 }
 
@@ -38,7 +38,7 @@ const HIS_OWN := {
 static var LIFE_FOR_LENGTH := true
 const FIGHT := {
 	"warden": [0.95, 1.0], "headsman": [1.05, 1.0], "turnkey": [11.0, 1.0], "chained": [0.68, 1.0], "stoker": [1.7, 1.0], "amalgam": [1.7, 1.0],
-	"fleshmancer": [0.67, 1.0], "queen": [3.1, 0.6], "cantor": [0.54, 1.0], "stag": [2.3, 0.6], "wolf": [4.5, 1.0], "chieftain": [1.5, 1.0],
+	"fleshmancer": [0.67, 1.0], "queen": [3.1, 0.6], "cantor": [0.5, 1.0], "stag": [2.3, 0.6], "wolf": [4.5, 1.0], "chieftain": [1.5, 1.0],
 	"eye": [0.92, 1.0], "crier": [0.78, 1.0], "pair": [0.46, 1.0], "physician": [0.78, 1.0], "censor": [0.88, 1.0], "princess": [0.58, 1.0],
 	"prince": [0.68, 0.8], "gqueen": [0.71, 1.0], "king": [1.4, 1.0], "moth": [0.72, 1.0], "wordsmith": [1.36, 1.0], "ratking": [1.55, 0.9],
 	"chieftain_hall": [0.82, 1.0],

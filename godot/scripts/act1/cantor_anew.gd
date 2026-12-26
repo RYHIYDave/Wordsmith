@@ -146,6 +146,9 @@ static func top(_sprite: CanvasItem, _name := "") -> float:
 static func hold(m) -> void:
 	if m.art.name != FIGHTER:
 		return
+	# (his singers' stones stand in his gorge before he is met)
+	if fights() and not m.dead and m.mgr.perils != null and m.mgr.perils.get_node_or_null("CantorSand") == null:
+		load("res://scripts/act1/cantor_fight_fx.gd").of(m).stands_ready(m)
 	# (his fight's pictures a move and a side at a time: what he may show next)
 	m.art.keep_ms = KEEP_MS
 	var here: int = m.art.side_of(m.face.x, m.face.y)[0]
@@ -154,17 +157,25 @@ static func hold(m) -> void:
 	if ai == null or ai.act == null:
 		var d: Vector2 = m.mgr.hero.world - m.world
 		var to: int = m.art.side_of(d.x, d.y)[0]
-		for l in ["toll", "idle"]:
+		for l in ["bell", "idle"]:
 			m.art.want(l, to)
 		if ai != null and ai.cds.size() == ai.ACTS.size():
-			for i in [ai.SHOUT, ai.SAND, ai.CHORD]:
-				if ai.cds[i] < 0.6 and (i != ai.CHORD or m.life < m.max_life * 0.34):
+			for i in [ai.WHIRL, ai.LISTEN, ai.RINGS, ai.CHOIR, ai.NOTE]:
+				if ai.cds[i] < 0.6 and (i != ai.NOTE or m.life < m.max_life * 0.34):
 					m.art.want(ai.ACTS[i]["clip"], to)
 	else:
-		if ai.act["i"] == ai.CHORD:
-			m.art.want("empty", here)
-		if ai.act["i"] == ai.SHOUT:
-			m.art.want("down", here)
+		match int(ai.act["i"]):
+			ai.NOTE:
+				m.art.want("empty", here)
+			ai.LISTEN:
+				m.art.want("down", here)
+			ai.WHIRL, ai.WHIRL3:
+				# (he turns through all his sides: each before it is shown)
+				for q in 8:
+					m.art.want("spin", q)
+				if float(ai.act["t"]) > 1.2:
+					for q in 8:
+						m.art.want("fly", q)
 	if m.life < m.max_life * 0.1:
 		m.art.want("die", here)
 
@@ -198,7 +209,7 @@ static func shows(m, _list: String, _i: int) -> void:
 		var away := clampf(-(m.face.x + m.face.y) * 2.0 + 0.6, 0.0, 1.0)
 		M.set_shader_parameter("cold", (fx.sun * maxf(0.75, away) if fx != null and not m.dead else 0.0))
 		M.set_shader_parameter("neck", m.global_position.y - 66.0)
-		M.set_shader_parameter("row", float(m.h2.gone_voices()) if m.h2 != null and m.h2.has_method("gone_voices") else 0.0)
+		M.set_shader_parameter("row", float(m.h2.inks()) if m.h2 != null and m.h2.has_method("inks") else 0.0)
 		# (struck, he is lit where the blade lands, no more)
 		# (two pictures and gone, and not again at once: an archer strikes him many times a second, and he wore the light like a paper star)
 		var now := Time.get_ticks_msec() if not OS.has_feature("movie") else int(Engine.get_process_frames() * 1000.0 / 30.0)
