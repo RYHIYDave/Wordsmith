@@ -51,7 +51,7 @@ Running it:
 4. NO PART IS A PLAIN SHAPE. Ball, box, cone, stick, tube are not finished: a tooth swells at the gum, a stone has a broken face and drill marks, a plank has grain and a split end, a shoulder runs from the
    neck into the arm. No two alike. A mark is two dots at least. The solid (src/art/anew_solid.ts) gives form and light; that is half the work, the drawn things on it are the other half.
 5. NEVER FLATTER. One light from the upper left, and it is obeyed: a third of the figure really dark, sharp shadows thrown on himself, the COLOUR turns as it darkens (never plain black, never brown over all).
-   Crisp steps, no soft gradient, no smooth render's shine, no balloon. No black outlines: a thin seam of deep indigo; round every hero and living monster one dot of light in its side's colour; a soft dark oval under who stands.
+   Crisp steps, no soft gradient, no smooth render's shine, no balloon. NO BLACK OUTLINES, round nothing and round no part of it: his words of 26 December to a skeleton with a dark seam round every bone: “Nothing should have those black cartoony outlines.  Nothing else in the game has those anymore”. Forms part by LIGHT AND SHADE: the one behind a whole tone darker; where a seam is needed it is the deep tone of its own stuff, never near black. COUNT IT with docs/audit/2026-12-26/tools/outlines.py on the cut-out: line at most 8 of 100, edge at most 60 (bones 27); src/art/picked_solid.ts lays such a seam by itself; round every hero and living monster one dot of light in its side's colour; a soft dark oval under who stands.
 6. The stuff is named at first sight: cloth hangs from somewhere in folds, iron has an edge and a dent, bone has joints, wet stone shines, skin is skin (not boards with straps).
 7. Glows are kept: cyan is the friend's; pink burning to gold is the enemy's; a real fire is orange. Nothing else glows. A light belongs to its thing and moves with it; it lights what is near.
 8. "UPDATED" MEANS A NEW DRAWING, never new colours on the old one: put the flat outlines side by side, if they are the same it is a repaint. Size, age and what he once chose about a face stay.
@@ -59,7 +59,7 @@ Running it:
 
 ## 4. Heroes: one family by the brush [24 to 27, 46]
 
-- Large calm planes, each stuff in three to five clear tones a good step apart, a dark line only where one form lies over another. No specks, stripes, thin strokes, filigree. COUNT IT with
+- Large calm planes, each stuff in three to five clear tones a good step apart, where one form lies over another a darker tone of its own stuff, not a black line. No specks, stripes, thin strokes, filigree. COUNT IT with
   docs/audit/2026-12-25/tools/patches.py on 1:1 cut-outs: 5 dots of one colour together or more, at most 45 of 100 neighbours of another colour (Cannoneer 6.2 and 38, Gladiator 4.7 and 45, Cleric 5.1 and 43,
   Assassin 6.3 and 38), in every move. For cloth and faces; a skeleton needs its gaps.
 - Tall or squat as his design says; alike is how he is PAINTED. Look at him beside three others, five times enlarged, front and back.
@@ -81,6 +81,10 @@ Running it:
 - Four true facings each, painted; nothing mirrored so that a weapon changes hands. The enemy's thin pink edge.
 - A skeleton is night between bones: one looks through ribs, waist, forearm, shin. Hard brow, hollow cheeks, teeth, a dot of light deep in the socket. [49]
 - An animal is that animal in its bones and its walk: broad where it is broad, haunches, hocks, paws. It falls on its side. Birds' and bats' wings curve as they beat.
+
+- BONES: the measure are the game's own small skeletons (godot/assets/dead/dead_skeleton_0 to 2, dead_archer_0): thin bones with knobs, gaps one looks through, a round skull with shaded sockets and a hanging jaw,
+  brittle crouching stands, five or six tones, no dark seam. Large calm planes are for cloth and faces, not for bones. (Sent back: a square head with cut-out angry eyes and white squares for teeth = a pumpkin lantern.)
+- WHAT FIGHTS FOR A HERO is never painted worse than the enemy's thing of the same kind: lay the two side by side at one scale before you push.
 
 ## 6. A boss's look [9 to 13, 20, 30, 43]
 
@@ -113,6 +117,10 @@ with a clever answer: bait it, use it against him, get behind it). [13]
 12. A STROKE THAT MEETS A STANDING THING breaks it, bends round it or stops at it. What breaks breaks into few large pieces one can name. What he does leaves its marks in the hall for a while; the paving stays where it was.
 13. Nobody hangs on air, leans on nothing or on his hammer; change of hold is a change of grip one sees; no grab by the throat (by the leg). Nothing hides a fight.
 14. HIS END is a scene of 4 to 6 s out of what he is, in the light; not to his knees and then forward. The loot falls when he is gone.
+
+- IN EVERY ACT ONE SEES THE BOSS HIMSELF DO THINGS. A boss who hides in his scenery (in arteries, tubes, walls) got “What is he doing?”. His own hands, his own weapon, before the eyes.
+- WHAT FLIES MUST LOOK LIKE FLYING: no furrow, no dust, no trail on the ground under it; its shade runs apart from it, smaller and softer the higher it is. (A chain swung round his head was read as sliding on the ground.)
+- He carries ONE chain, ONE weapon: not bound to two posts and an anchor at once. He dies where he is killed.
 
 ## 8. The signs of his blows [41, 44]
 
