@@ -60,7 +60,7 @@ const LEG := {"bite": 0.3, "off": 2.72, "from": 1.3, "to": 4.6, "in": 1.7, "blow
 const HIGH := {"deep": 2.2, "down": 24.0, "off": 0.45, "cross": 4.4}
 
 ## Hurt enough it does not stay to be hurt: so much of its life lost and it lies down in its fog (as it walks; as it lies there, on fog and on bare ground).
-const ENOUGH := {"prowl": 0.03, "tumble": 0.07, "bare": 0.085}
+const ENOUGH := {"prowl": 0.03, "tumble": 0.1, "bare": 0.115}
 
 var ph := "prowl"
 var life_at := -1.0
