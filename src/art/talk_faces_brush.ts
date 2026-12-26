@@ -67,14 +67,14 @@ export class Cut {
     }
     return on;
   }
-  /** A form in its first tone. `ink`: the dark line it throws on whatever is under it `wide` dots (`sides`: which way from it: 'all', or away from the light 'low'). */
-  form(line: readonly P2[], tone: string, o: { ink?: string; wide?: number; sides?: 'all' | 'low'; within?: Mask; free?: boolean } = {}): Mask {
+  /** A form in its first tone. `ink`: the dark line it throws on whatever is under it `wide` dots (`sides`: which way from it: 'all', or away from the light 'low'), but on its `kin`, which are of one piece with it. */
+  form(line: readonly P2[], tone: string, o: { ink?: string; wide?: number; sides?: 'all' | 'low'; within?: Mask; kin?: readonly Mask[] } = {}): Mask {
     const on = this.hold(line), id = ++this.n, c = hex(tone);
     if (o.within) for (let i = 0; i < on.length; i++) if (!o.within.on[i]) on[i] = 0;
     if (o.ink) {
-      const c1 = hex(o.ink), w = this.w, n = o.wide ?? 1, low = o.sides === 'low';
+      const kin = new Set((o.kin ?? []).map((m) => m.id)), c1 = hex(o.ink), w = this.w, n = o.wide ?? 1, low = o.sides === 'low';
       for (let y = 0; y < this.h; y++) for (let x = 0; x < w; x++) {
-        const i = y * w + x; if (on[i] || this.px[i] < 0) continue;
+        const i = y * w + x; if (on[i] || this.px[i] < 0 || kin.has(this.own[i])) continue;
         let by = false;
         for (let v = low ? 0 : -n; v <= n && !by; v++) for (let u = low ? 0 : -n; u <= n && !by; u++) { if (Math.abs(u) + Math.abs(v) > n) continue; const X = x - u, Y = y - v; by = X >= 0 && Y >= 0 && X < w && Y < this.h && on[Y * w + X] === 1; }
         if (by) { this.px[i] = c1; this.fast[i] = 2; }
@@ -87,6 +87,24 @@ export class Cut {
   on(m: Mask, line: readonly P2[], tone: string, fast = false): this { const a = this.hold(line), c = hex(tone); for (let i = 0; i < a.length; i++) if (a[i] && this.own[i] === m.id) { this.px[i] = c; this.fast[i] = fast ? 1 : 0; } return this; }
   /** The same along a stroke with a breadth. */
   stroke(m: Mask | null, ps: readonly (readonly [number, number, number])[], tone: string, fast = false): this { const a = this.hold(lock(ps)), c = hex(tone); for (let i = 0; i < a.length; i++) if (a[i] && this.px[i] >= 0 && (!m || this.own[i] === m.id)) { this.px[i] = c; this.fast[i] = fast ? 1 : 0; } return this; }
+  /** A sign worked into a strip of cloth: `at(u, v)` tells where the strip's places lie (u along it, v across, both in measures from the sign's middle), `sign` its rows,
+   *  `high` measures high along the strip. It bends and shortens with the cloth and ends where the cloth ends; the cloth round it takes some of its light. */
+  stitch(m: Mask, at: (u: number, v: number) => P2 | null, sign: readonly (readonly string[])[], high: number, tone: (k: string) => string, light: string): this {
+    const n = sign.length, w0 = sign[0].length, wide = (high * w0) / n, best = new Map<number, [number, number, number]>(), S = 0.16;
+    for (let u = -high / 2 - 2; u <= high / 2 + 2; u += S) for (let v = -wide / 2 - 2; v <= wide / 2 + 2; v += S) {
+      const p = at(u, v); if (!p) continue;
+      const X = Math.floor(p[0] * this.k), Y = Math.floor(p[1] * this.k), i = Y * this.w + X; if (X < 0 || Y < 0 || X >= this.w || Y >= this.h || this.own[i] !== m.id || this.fast[i] === 2) continue;
+      const d = Math.hypot(p[0] * this.k - X - 0.5, p[1] * this.k - Y - 0.5), b = best.get(i); if (!b || d < b[0]) best.set(i, [d, u, v]);
+    }
+    const hit = new Set<number>(), cell = (u: number, v: number): string => sign[Math.floor((high / 2 - u) / high * n)]?.[Math.floor((v + wide / 2) / wide * w0)] ?? '.';
+    const said = new Map<number, string>(); for (const [i, [, u, v]] of best) said.set(i, cell(u, v));
+    // (no holes in it, no crumbs off it: a dot goes with three of its four neighbours)
+    for (let t = 0; t < 2; t++) for (const [i, k] of [...said]) { const near = [1, -1, this.w, -this.w].map((q) => said.get(i + q) ?? '.'), full = near.filter((q) => q !== '.'); if (k === '.' && full.length >= 3) said.set(i, full[0]); else if (k !== '.' && full.length <= 1) said.set(i, '.'); else if (k !== '.' && full.length >= 3 && !full.includes(k)) said.set(i, full[0]); }
+    for (const [i, k] of said) if (k !== '.') { this.px[i] = hex(tone(k)); this.fast[i] = 1; hit.add(i); }
+    const L = hex(light), mix = (a: number, t: number): number => [16, 8, 0].reduce((o, q) => o | (Math.round(((a >> q) & 255) * (1 - t) + ((L >> q) & 255) * t) << q), 0);
+    for (const [i] of best) { if (hit.has(i)) continue; let near = 9; for (let y = -3; y <= 3; y++) for (let x = -3; x <= 3; x++) if (hit.has(i + y * this.w + x)) near = Math.min(near, Math.hypot(x, y)); if (near < 2.3) { this.px[i] = mix(this.px[i], 0.34); this.fast[i] = 1; } }
+    return this;
+  }
   /** One dot set down on purpose. */
   dot(x: number, y: number, tone: string, m?: Mask): this { const X = Math.floor(x), Y = Math.floor(y), i = Y * this.w + X; if (X >= 0 && Y >= 0 && X < this.w && Y < this.h && (!m || this.own[i] === m.id)) { this.px[i] = hex(tone); this.fast[i] = 1; } return this; }
   /** A form's last dots toward one side, where clear ground (or `over`: anything not its own kin) begins: the edge a light from there finds. `deep` dots wide; only from `past` on toward the right. */

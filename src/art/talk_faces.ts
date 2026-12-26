@@ -5,7 +5,7 @@
 //   HOW: a head of real places (talk_faces_brush.ts `holder`: turned, bowed, laid over), so that every look is the same man truly turned and one look can go over into
 //   another; on it forms cut out of flat colour, three to five tones a stuff, light from the upper left, the portal's cyan on the side where the wheel stands.
 //   One dot is one of the panel's units, as large as a dot of the town behind it (measured on the phone's own picture). Baked by tools/talk_faces_bake.ts, looked at with tools/talk_faces_look.ts.
-import { Cut, holder, lock } from './talk_faces_brush';
+import { Cut, curve, holder, lock } from './talk_faces_brush';
 import type { Held, Mask, P2 } from './talk_faces_brush';
 import type { Px } from '../engine/px';
 import { GLYPH } from './icons';
@@ -21,7 +21,7 @@ export type Look = (typeof LOOKS)[number];
 
 const TEAL = ['#0b1734', '#10304e', '#185870', '#2a8896', '#58b8b8', '#a4e4dc'];
 const BLUE = ['#0e0e34', '#161c54', '#22347c', '#365eaa', '#5c8cc8'];
-const SKIN = ['#2a1230', '#542440', '#8c4544', '#c07450', '#eaa874', '#ffdca8'];
+const SKIN = ['#2c1428', '#5c2c38', '#8c4a42', '#c07450', '#eaa874', '#ffdca8'];
 const SNOW = ['#1e2a5c', '#44609a', '#7a98c2', '#aac8dc', '#d8eef0', '#ffffff'];
 const BURN = ['#0a4a66', '#1286a4', '#22c0d8', '#7af0f2', '#d8fffa', '#ffffff'];
 const HOLLOW = '#0c0a22';
@@ -37,7 +37,7 @@ interface Brow { in: [number, number]; mid: [number, number]; out: [number, numb
 interface Eye { /** How far the lid is down over it, 0 to 1. */ lid?: number; up: number; low: number; gx: number; gy: number; tilt?: number; slit?: number }
 /** A look: how he holds his head, brows and eyes (the picture's left one first), and what else goes with it. `lift`, `mouth`: the moustache's and the mouth's corners, up;
  *  `shoulders`: down (less: up); `lines`: folds in his brow; `glow`: the portal shines full on him. */
-interface Man { held: Held; brow: [Brow, Brow]; eye: [Eye, Eye]; lift?: [number, number]; mouth?: [number, number]; body?: number; shoulders?: [number, number]; lines?: [number, number]; glow?: number; /** His beard's near lock drawn in, out of a hand's way. */ bare?: boolean; hand?: (c: Cut) => void }
+interface Man { held: Held; brow: [Brow, Brow]; eye: [Eye, Eye]; lift?: [number, number]; mouth?: [number, number]; body?: number; shoulders?: [number, number]; /** How much further to the right and down the hood's point lies. */ peak?: [number, number]; /** The hood's rim pulled down over his brow; where on his brow his rune stands. */ rim?: number; glass?: number; lines?: [number, number]; glow?: number; /** His beard's near lock drawn in, out of a hand's way. */ bare?: boolean; hand?: (c: Cut) => void }
 
 // (the runes on him are the game's own, as the Lexicon has them, art/icons.ts GLYPH: along the hood's edge words he has made, on his brow the hourglass)
 const RUNES: readonly WordId[] = ['leech', 'power', 'fire', 'lightning'];
@@ -49,35 +49,42 @@ function paint(m: Man): Px {
   const [sl, sr] = m.shoulders ?? [0, 0], bx = m.body ?? 52, B = (x: number, y: number, k?: number): P2 => [bx + x, y + (x < 0 ? sl : sr) * Math.min(1, Math.abs(x) / 24), k];
   /** (his hem goes up only a little with a shoulder) */
   const N = (x: number, y: number, k?: number): P2 => [bx + x, y + (x < 0 ? sl : sr) * 0.2, k];
-  // the robe's sleeves, the mantle over them
+  // the robe's sleeves; the mantle over them (pulled up to his ears it bunches before the hood)
+  const shrugs = sl < -10;
   const robe = c.form([N(-46, 106), N(-34, 98), N(34, 98), N(46, 106), N(54, 170, 1), N(-54, 170, 1)], BLUE[2]);
   c.on(robe, [N(-60, 100), N(-32, 100), N(-28, 170), N(-60, 170)], BLUE[3]);
   c.on(robe, [N(34, 100), N(60, 100), N(60, 170), N(40, 170)], BLUE[1]);
-  const mantle = c.form([B(-20, 86), B(-32, 88), B(-42, 95), N(-50, 111), N(-40, 113), N(-28, 119), N(-16, 134, 1), N(16, 134, 1), N(28, 119), N(40, 113), N(50, 111), B(42, 95), B(32, 88), B(20, 86)], TEAL[3], { ink: BLUE[0] });
-  c.on(mantle, [B(-32, 84), B(-47, 96), B(-55, 114), B(-44, 113), B(-37, 101), B(-24, 92)], TEAL[4]);
-  c.on(mantle, [B(10, 78), B(26, 88), B(30, 102), B(22, 134), B(60, 134), B(60, 84)], TEAL[2]);
-  c.on(mantle, [B(37, 90), B(41, 104), B(37, 134), B(60, 134), B(60, 90)], TEAL[1]);
-  c.stroke(mantle, [B(-41, 97), B(-36, 104), B(-28, 111)].map((q, i) => [q[0], q[1], [0.3, 2, 0.4][i]] as const), TEAL[2]);
-  c.stroke(mantle, [B(36, 93), B(33, 103), B(27, 112)].map((q, i) => [q[0], q[1], [0.3, 2, 0.4][i]] as const), TEAL[1]);
-  // the hood: what hangs from it behind, its wide cloth, a deep fold down either side
-  const far0 = Math.max(0, -m.held.yaw - 8) * 0.34, O = (x: number, y: number, k?: number): P2 => H(x - (x < 0 ? far0 * Math.min(1, -x / 20) : 0), y, -12, k);
-  const hang = c.form([O(2, -36), O(12, -42.6), O(25, -39), O(35, -26), O(40, -8), O(40.4, 9), O(37, 24), O(32.6, 31, 1), O(29, 20), O(26, -4)], TEAL[1], { ink: BLUE[0] });
-  c.on(hang, [O(2, -36), O(12, -44), O(26, -40), O(35, -26), O(37, -10), O(31, -17), O(24, -30), O(12, -36)], TEAL[2]);
-  const hood = c.form([O(-22, 43), O(-29, 37), O(-33.5, 22), O(-35, 2), O(-31, -18), O(-21, -33), O(-6, -41), O(9, -41), O(22, -33), O(31, -18), O(34, 2), O(33, 22), O(29, 37), O(22, 43)], TEAL[3], { ink: BLUE[0] });
-  c.on(hood, [O(-44, 44), O(-40, -4), O(-34, -20), O(-22, -38), O(-6, -48), O(6, -46), O(-1, -39), O(-13, -33), O(-24, -18), O(-29, 0), O(-31, 20), O(-34, 40)], TEAL[4]);
-  c.on(hood, [O(13, -50), O(17, -38), O(26, -20), O(29, 4), O(28, 44), O(48, 44), O(48, -44)], TEAL[2]);
-  c.stroke(hood, [O(-24, -26), O(-14, -35), O(-2, -37.4), O(10, -35)].map((q, i) => [q[0], q[1], [0.4, 1.4, 1.8, 0.3][i]] as const), TEAL[2]);
-  c.stroke(hood, [O(-32.4, 1), O(-31.6, 14), O(-29.6, 26), O(-25, 37)].map((q, i) => [q[0], q[1], [0.3, 1.6, 2.4, 1][i]] as const), TEAL[2]);
-  c.stroke(hang, [O(30, -28), O(35.6, -14), O(36.6, 2), O(35, 16)].map((q, i) => [q[0], q[1], [0.3, 1.6, 1.8, 0.4][i]] as const), TEAL[3]);
+  const cape = (): Mask => {
+    const a = c.form([B(-20, 86), B(-32, 88), B(-42, 95), N(-50, 111), N(-40, 113), N(-28, 119), N(-16, 134, 1), N(16, 134, 1), N(28, 119), N(40, 113), N(50, 111), B(42, 95), B(32, 88), B(20, 86)], TEAL[3], { ink: BLUE[0] });
+    c.on(a, [B(-32, 84), B(-47, 96), B(-55, 114), B(-44, 113), B(-37, 101), B(-24, 92)], TEAL[4]);
+    c.on(a, [B(10, 78), B(26, 88), B(30, 102), B(22, 134), B(60, 134), B(60, 84)], TEAL[2]);
+    c.on(a, [B(37, 90), B(41, 104), B(37, 134), B(60, 134), B(60, 90)], TEAL[1]);
+    return a;
+  };
+  const mantle0 = shrugs ? null : cape();
+  // the hood: wide, its point far behind him, thick at its root, bent over and hanging; one heavy fold where it bends
+  const far0 = Math.max(0, -m.held.yaw - 8) * 0.34, O = (x: number, y: number, k?: number): P2 => H(x - (x < 0 ? far0 * Math.min(1, -x / 20) : 0), y, -12, k), Q = (x: number, y: number, k?: number): P2 => H(x + (m.peak?.[0] ?? 0) * Math.max(0, Math.min(1, (x - 6) / 24)), y + (m.peak?.[1] ?? 0) * Math.max(0, Math.min(1, (-24 - y) / 20)), -20, k);
+  const hood = c.form([O(-22, 43), O(-29, 37), O(-33.5, 22), O(-35, 2), O(-31.6, -15), O(-24, -28), O(-11, -36.6), Q(3, -41.6), Q(15, -47), Q(25, -48.6), Q(33.4, -45.4), Q(38.6, -37), Q(41, -26), Q(40.4, -16.6), Q(38.2, -13.4), Q(35.8, -17), Q(34.4, -24), O(33.4, -14), O(34.8, -4), O(34.6, 6), O(33, 22), O(29, 37), O(22, 43)], TEAL[3], { ink: BLUE[0] });
+  c.on(hood, [O(-44, 44), O(-42, -4), O(-36, -20), O(-24, -36), O(-6, -44), Q(14, -54), Q(30, -54), Q(31, -46), Q(17, -43.6), Q(4, -37.4), O(-12, -31), O(-23, -18), O(-29, 0), O(-31, 20), O(-34, 40)], TEAL[4]);
+  c.on(hood, [O(12, -30), O(19, -24), O(26, -12), O(29, 4), O(28, 44), O(48, 44), O(48, -24), Q(33, -31), Q(28, -36), Q(18, -35)], TEAL[2]);
+  c.on(hood, [Q(31, -50), Q(34, -41), Q(37, -31), Q(37.6, -22), Q(36, -12), Q(48, -10), Q(48, -50)], TEAL[2]);
+  c.on(hood, [Q(36.4, -14), Q(35, -27), Q(29.6, -37), Q(19, -39.6), O(6, -34), O(-5, -27.4), O(8, -29.6), O(19, -27.6), O(27, -16), O(31, -2), O(36, -4)], TEAL[1]);
+  if (shrugs) cape();
   // the hollow under it, his face
-  const R = (x: number, y: number, k?: number): P2 => H(x, y, 8 - (x / 22) ** 2 * 10, k), RIM: [number, number][] = [[-10, 44], [-19.5, 27], [-23, 7], [-20.5, -10], [-12.5, -23], [-1, -28.5], [11.5, -24.5], [20, -11], [23, 6], [19.5, 27], [10, 44]];
-  c.form(RIM.map(([x, y]) => R(x, y)), HOLLOW);
-  const skin = c.form([F(-11, -21), F(0, -23), F(11, -21), F(14, -8), F(13.6, 4), F(12, 14), F(9, 24), F(0, 30), F(-9, 24), F(-12, 14), F(-13.6, 4), F(-14, -8)], SKIN[3]);
+  // (the rim: a turned-over strip, its inner edge nearer to us than its outer; `rim`: how far it is pulled down over his brow)
+  const low = (y: number): number => y + (m.rim ?? 0) * Math.max(0, Math.min(1, (6 - y) / 16)), RIM: P2[] = ([[-10, 45], [-19.5, 28], [-22.6, 8], [-20.4, -6], [-13, -15.4], [-1, -18.6], [12, -16], [20, -7], [22.8, 7], [19.5, 28], [10, 45]] as const).map(([x, y]) => [x, low(y)]);
+  const inner = curve(RIM, false, 30), outer = curve(RIM.map(([x, y]) => { const q = Math.hypot(x, y - 8), w = y > 30 ? 5 : 7; return [x * (1 + w / q), y < 26 ? (y - 8) * (1 + w / q) + 8 : y] as P2; }), false, 30);
+  const strip = (i: number, v: number): P2 => { const a = inner[i], b = outer[i], z = 9 - (a[0] / 22) ** 2 * 9; return H(a[0] + (b[0] - a[0]) * v, a[1] + (b[1] - a[1]) * v, z + Math.sin(Math.min(1, v) * Math.PI) * 1.6 - v * 4); };
+  const far1 = inner.length - 1, every = Array.from({ length: Math.floor(far1 / 5) + 1 }, (_, i) => i * 5), between = (v0: number, v1: number, from = 0, to = far1): P2[] => { const on = every.filter((i) => i >= from && i <= to); return [...on.map((i) => [...strip(i, v0).slice(0, 2), 1] as unknown as P2), ...[...on].reverse().map((i) => [...strip(i, v1).slice(0, 2), 1] as unknown as P2)]; };
+  const open = c.form(between(0, 0, 0, far1).slice(0, every.length), HOLLOW);
+  const skin = c.form([F(-11, -21), F(0, -23), F(11, -21), F(14, -8), F(13.6, 4), F(12, 14), F(9, 24), F(0, 30), F(-9, 24), F(-12, 14), F(-13.6, 4), F(-14, -8)], SKIN[3], { within: open });
   // (the hood's shade over his brow and down the side away from the light; a lit cheekbone, a sunken cheek)
   c.on(skin, [F(6, -26), F(3, -10), F(3, 14), F(9, 26), F(24, 26), F(24, -26)], SKIN[2]);
   c.on(skin, [F(5, 8), F(10, 5.6), F(13, 5), F(12, 9), F(7, 13)], SKIN[3]);
-  c.on(skin, [F(-22, -28), F(-18, -2), F(-12.6, -9), F(-7, -15), F(0, -18), F(7, -16), F(12, -10), F(18, -4), F(22, -28)], SKIN[1]);
-  c.on(skin, [F(-22, -28), F(-18, -14), F(-9, -19), F(0, -21), F(9, -19), F(18, -14), F(22, -28)], SKIN[0]);
+  const Z = m.rim ?? 0;
+  c.on(skin, [F(-24, -30), F(-20, -13 + Z), F(-9, -11.4 + Z), F(1, -7.4 + Z * 0.7), F(9, -1), F(13, 5), F(22, 8), F(24, -30)], SKIN[2]);
+  c.on(skin, [F(-24, -30), F(-20, -15.6 + Z), F(-8, -14 + Z), F(3, -10.6 + Z * 0.8), F(10, -5), F(15, 2), F(22, 4), F(24, -30)], SKIN[1]);
+  c.on(skin, [F(-24, -30), F(-20, -17.6 + Z), F(-7, -16.6 + Z), F(5, -14 + Z * 0.8), F(11, -9.4), F(16, -3), F(24, -2), F(24, -30)], SKIN[0]);
   // (his brow in folds where it goes up)
   ([-1, 1] as const).forEach((s, i) => { const k = m.lines?.[i] ?? 0; for (let j = 0; j < k; j++) c.stroke(skin, [[2.4, -11.4], [7, -13], [11.4, -10.6]].map(([x, y]) => { const q = F(s * x, y - j * 2.6, 0.4); return [q[0], q[1], 1] as const; }), s < 0 ? SKIN[2] : SKIN[1], true); });
   c.on(skin, [F(-15, 3), F(-9, 6), F(-4, 7), F(-4.6, 11), F(-9, 13), F(-15, 10)], SKIN[4]);
@@ -111,17 +118,18 @@ function paint(m: Man): Px {
     if (e.slit) c.on(skin, [F(s * 2.6, 4), F(s * 5, 1.8), F(s * 9, 1.4), F(s * 14, 3.4), F(s * 14, 8), F(s * 8, 9), F(s * 4, 8)], s < 0 ? SKIN[4] : SKIN[3]);
     else c.stroke(skin, [-0.9, 0, 0.9].map((t) => { const q = F(X(t), lo(t * 0.8) + 1.7, 0.6); return [q[0], q[1], 1.6] as const; }), s < 0 ? SKIN[3] : SKIN[2]);
   });
-  // the hood's rolled edge: over his brow and down past his face, his marks along it
-  const mid = RIM.map(([x, y]) => { const k = 1 + 3.1 / Math.hypot(x, y - 8); return R(x * k, y < 24 ? (y - 8) * k + 8 : y); });
-  const band = c.form(lock(mid.map(([x, y]) => [x, y, 8.4] as const)), TEAL[2], { ink: TEAL[0] });
-  c.on(band, [R(-40, 50), R(-40, -40), R(-2, -46), R(-1, -30), R(-13, -22), R(-20, -8), R(-22, 6), R(-21, 50)], TEAL[3]);
-  c.on(band, [R(10, -40), R(11, -24), R(20, -9), R(22, 6), R(18, 50), R(50, 50), R(50, -40)], TEAL[1]);
+  // the rim over it, turned back: its rolled top in the light, no line between it and the hood, which is the same cloth
+  const n0 = (t: number): number => Math.round((far1 * t) / 10), roll = c.form(between(0.7, 1), TEAL[4], { kin: [hood] }), band = c.form(between(0, 0.72), TEAL[3], { ink: HOLLOW, kin: [hood, roll] }), S = (x: number, y: number): P2 => H(x, low(y), 5);
+  const MID = [S(-9, -44), S(-10, -27), S(-2, -20), S(10, -14), S(17, -4), S(19, 10), S(16, 50), S(50, 50), S(50, -44)], DARK = [S(8, -44), S(7, -26), S(14, -17), S(20, -6), S(21, 8), S(18, 50), S(50, 50), S(50, -44)];
+  c.on(roll, MID, TEAL[3]).on(roll, DARK, TEAL[2]); c.on(band, MID, TEAL[2]).on(band, DARK, TEAL[1]);
+  c.on(band, between(-0.3, 0.1, 0, n0(4.4)), TEAL[2]);
   // the beard: broad locks from cheek to breast
-  // (it hangs from his chin, wherever that is held)
   const off = F(0, 28, 2)[0] - bx;
+  // (it hangs from his chin, wherever that is held; between lock and lock no line, only the one's shade and the other's light)
+  const locks: Mask[] = [c.form([...[[-12, 12], [-9, 22], [9, 22], [12, 12]].map(([x, y]) => F(x, y, 1)), [bx + off * 0.7 + 14, 108], [bx + off * 0.5 + 15, 140, 1], [bx + off * 0.5 - (m.bare ? 5 : 15), 140, 1], [bx + off * 0.7 - (m.bare ? 5 : 14), 108]], SNOW[3], { ink: SNOW[0] })];
   const L = (from: readonly (readonly [number, number, number])[], end: readonly (readonly [number, number, number])[], tone: string, lit?: string, low?: string, part?: string): Mask => {
     const ps = [...from.map(([x, y, w]) => { const q = F(x, y, 2); return [q[0], q[1], w] as const; }), ...end.map(([x, y, w], i) => [bx + x + off * (0.8 - 0.25 * i), y, w] as const)];
-    const f = c.form(lock(ps), tone, { ink: SNOW[1] });
+    const f = c.form(lock(ps), tone, { ink: SNOW[0], kin: locks }); locks.push(f);
     if (lit) c.stroke(f, ps.map(([x, y, w]) => [x - w * 0.42, y, w * 0.62] as const), lit);
     if (low) c.stroke(f, ps.map(([x, y, w]) => [x + w * 0.46, y, w * 0.6] as const), low);
     if (part) c.stroke(f, ps.slice(1).map(([x, y, w], i) => [x - w * 0.12 + (i % 2 ? 0.8 : 0), y + 2, Math.min(1.1, w * 0.16) * (i === 0 ? 0.4 : 1)] as const), part);
@@ -143,9 +151,9 @@ function paint(m: Man): Px {
   const must = (s: number, lift: number): void => {
     // (a loose end off its bow, the lock itself, its shade below, two partings along it)
     const e = [F(s * 7, 17.4 - lift * 0.4, 5), F(s * 13.4, 21.6 - lift, 4), F(s * 17.6, 29 - lift * 1.7, 2), F(s * 18.4, 34 - lift * 1.9, 1)], ew = [5, 4.6, 2.8, 0.2];
-    const g = c.form(lock(e.map((q, i) => [q[0], q[1], ew[i]] as const)), s < 0 ? SNOW[4] : SNOW[3], { ink: SNOW[1] }); c.stroke(g, e.map((q, i) => [q[0], q[1] + ew[i] * 0.44, ew[i] * 0.5] as const), s < 0 ? SNOW[3] : SNOW[2]);
+    const g = c.form(lock(e.map((q, i) => [q[0], q[1], ew[i]] as const)), s < 0 ? SNOW[4] : SNOW[3], { ink: SNOW[1], kin: [far] }); c.stroke(g, e.map((q, i) => [q[0], q[1] + ew[i] * 0.44, ew[i] * 0.5] as const), s < 0 ? SNOW[3] : SNOW[2]);
     const ps = [F(s * 0.2, 16.2, 6), F(s * 5.2, 16.8 - lift * 0.3, 6), F(s * 10.6, 21 - lift * 0.8, 5), F(s * 13.6, 30 - lift * 1.4, 3), F(s * 12.6, 40 - lift * 1.8, 2)], w = [6.4, 7.4, 8, 5.4, 0.2];
-    const f = c.form(lock(ps.map((q, i) => [q[0], q[1], w[i]] as const)), s < 0 ? SNOW[5] : SNOW[4], { ink: SNOW[1] });
+    const f = c.form(lock(ps.map((q, i) => [q[0], q[1], w[i]] as const)), s < 0 ? SNOW[5] : SNOW[4], { ink: SNOW[1], kin: [g] });
     c.stroke(f, ps.map((q, i) => [q[0] + (s < 0 ? w[i] * 0.3 : w[i] * 0.36), q[1] + w[i] * 0.42, w[i] * 0.52] as const), s < 0 ? SNOW[3] : SNOW[2]);
     c.stroke(f, ps.slice(1).map((q, i) => [q[0] - s * w[i + 1] * 0.02, q[1] + w[i + 1] * 0.04, [0.3, 1, 1.1, 0.3][i]] as const), s < 0 ? SNOW[3] : SNOW[3]);
     c.stroke(f, ps.slice(0, 4).map((q, i) => [q[0] + s * w[i] * 0.2, q[1] - w[i] * 0.18, [0.2, 0.8, 0.9, 0.2][i]] as const), s < 0 ? SNOW[4] : SNOW[5]);
@@ -170,13 +178,16 @@ function paint(m: Man): Px {
     c.stroke(f, ps.slice(0, 3).map((q, j) => [q[0] + s * 2.4, q[1] - ws[j] * 0.04, [0.3, 0.9, 0.3][j]] as const), hair === lit ? low : hair);
   });
   c.calm(12);
-  // his marks: one on his brow, some along the hood's edge
-  const mark = (w: WordId, q: P2, low: string, high: string, on?: Mask): void => { const rows = twice(GLYPH[w]), x0 = Math.round(q[0] * FINE - rows[0].length / 2), y0 = Math.round(q[1] * FINE - rows.length / 2); rows.forEach((r, j) => r.forEach((k, i) => { if (k !== '.') c.dot(x0 + i, y0 + j, k === 'o' ? high : low, on); })); };
-  mark('stilling', F(0, -14.4, 1), BURN[2], BURN[3], skin);
-  [[0, 2.1, 1], [1, 3.62, 1], [2, 6.4, 0], [3, 7.95, 0]].forEach(([k, t, b]) => { const i = Math.floor(t), f = t - i, p = mid[i], q = mid[i + 1]; mark(RUNES[k], [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f], BURN[b ? 3 : 2], BURN[b ? 5 : 4], band); });
+  // his runes, worked into the rim: they stand along it, bend and shorten with it; the third goes over its edge. On his brow two flat wedges, tip to tip: the hourglass
+  const run = [0]; for (let i = 1; i <= far1; i++) run.push(run[i - 1] + Math.hypot(inner[i][0] + outer[i][0] - inner[i - 1][0] - outer[i - 1][0], inner[i][1] + outer[i][1] - inner[i - 1][1] - outer[i - 1][1]) / 2);
+  ([[0, 2.2, 0.4], [1, 3.7, 0.4], [2, 6.3, 0.12], [3, 7.8, 0.4]] as const).forEach(([k, t, mid]) => {
+    const right = t > 5, s0 = run[n0(t)], at = (u: number, v: number): P2 | null => { const S = s0 + (right ? -u : u); let i = n0(t); while (i < far1 && run[i] < S) i++; while (i > 0 && run[i] > S) i--; const w = mid + (right ? v : -v) / 7; return w < 0 || w > 1 ? null : strip(i, w); };
+    c.stitch(band, at, twice(GLYPH[RUNES[k]]), 6.6, (q) => (q === 'o' ? (right ? BURN[4] : BURN[5]) : right ? BURN[2] : BURN[3]), BURN[2]);
+  });
+  const gy = m.glass ?? -12.4; for (const s of [-1, 1]) c.on(skin, [F(-2.5, gy + s * 2.9, 0.6, 1), F(2.5, gy + s * 2.9, 0.6, 1), F(2.1, gy + s * 1.9, 0.6, 1), F(0.3, gy + s * 0.2, 0.6, 1), F(-0.3, gy + s * 0.2, 0.6, 1), F(-2.1, gy + s * 1.9, 0.6, 1)], BURN[2], true);
   m.hand?.(c);
   // the portal's light on the side where it stands
-  const lit = [hood, hang, band, mantle], past = (m.held.at[0] + 14) * FINE;
+  const lit = [hood, band, ...(mantle0 ? [mantle0] : [])], past = (m.held.at[0] + 14) * FINE;
   c.edge(lit, 1, 0, BURN[0], m.glow ? 11 : 4, past); if (m.glow) c.edge(lit, 1, 0, BURN[1], 6, past);
   c.edge(lit, 1, 0, BURN[2], 2, past);
   if (m.glow) c.edge([far], 1, 0, BURN[2], 2, past, false);
@@ -196,6 +207,7 @@ export function talkGround(): Px {
 
 const D = Math.PI / 180;
 const EVEN: Brow = { in: [2.2, -4.2], mid: [7.6, -5.8], out: [13.4, -5.6], tuft: [19.4, -2.4] };
+const LEVEL: Brow = { in: [2, -2.8], mid: [7.6, -4.6], out: [13.4, -5], tuft: [19.4, -3] };
 const HIGH: Brow = { in: [2.4, -7.6], mid: [7.6, -13.4], out: [13.6, -11.6], tuft: [19.4, -7] };
 const PRESSED: Brow = { in: [2, -2.6], mid: [7.8, -4.8], out: [13.6, -4.4], tuft: [19, 0.4] };
 const HELPLESS: Brow = { in: [2.4, -10.6], mid: [7.4, -10.4], out: [13, -6.4], tuft: [17.6, -0.6] };
@@ -219,19 +231,20 @@ function sleeve(c: Cut, x: number, y: number): void {
   c.on(f, [[x + 6, y - 8], [x + 22, y - 6], [x + 18, y + 7], [x + 8, y + 8.6]], TEAL[2]);
   c.form([[x - 10.6, y + 1.4], [x - 3, y - 1.8], [x + 7, y - 1.4], [x + 12.6, y + 3], [x + 5, y + 5], [x - 5, y + 4.4]], BLUE[0]);
 }
-/** His open hand, palm up, its fingers out to the side: (x, y) the middle of the palm. */
-function openHand(c: Cut, x: number, y: number): void {
-  sleeve(c, x + 7, y + 17);
-  finger(c, [x + 3, y - 3], [x + 3.4, y - 18], 6, -1.6);
-  finger(c, [x - 1, y - 5], [x - 9.6, y - 18.6], 5.2, -1);
-  finger(c, [x - 4.6, y - 3.4], [x - 17.4, y - 13.4], 5.4, -1.4);
-  finger(c, [x - 6.6, y - 0.4], [x - 19.6, y - 6], 5.2, -1.4);
-  finger(c, [x - 6.6, y + 3], [x - 17.6, y + 1.4], 4.8, -1.4);
-  const palm = c.form([[x - 8.4, y - 0.6], [x - 5, y - 5.6], [x + 0.4, y - 7.6], [x + 6.4, y - 5.6], [x + 9, y + 0.6], [x + 10.6, y + 9], [x + 12, y + 18, 1], [x + 3, y + 19, 1], [x + 1.4, y + 11], [x - 4.6, y + 7.4], [x - 8.6, y + 3.8]], SKIN[4]);
-  c.stroke(palm, [[x + 0.6, y - 6.4, 1.6], [x - 1.4, y - 1, 2.4], [x + 0.6, y + 4.6, 2.2], [x + 4.4, y + 10, 1.4]], SKIN[3]);
-  c.stroke(palm, [[x - 7, y + 1.6, 1.4], [x - 3.4, y + 1.4, 1.6], [x - 1, y + 3, 1.4]], SKIN[3]);
-  c.on(palm, [[x - 12, y + 5.4], [x - 5, y + 6], [x + 1.4, y + 8.6], [x + 5, y + 14], [x + 6, y + 22], [x - 6, y + 22]], SKIN[2]);
-  c.on(palm, [[x + 8.4, y + 1], [x + 14, y - 1], [x + 15, y + 20], [x + 10, y + 20]], SKIN[3]);
+/** An open hand, palm up, let go to the side: `s` -1 his right (at the left of the picture), 1 his left; (x, y) the middle of the palm. */
+function openHand(c: Cut, x: number, y: number, s: number): void {
+  const X = (q: number): number => x - s * q, near = SKIN[4], shut: readonly number[] = [0.4];
+  sleeve(c, X(9), y + 13);
+  // (thumb behind, then the fingers from the far one to the near one: long, loose, their ends coming up)
+  finger(c, [X(2), y - 2], [X(-5), y - 11.4], 4.8, s * -1.6, shut);
+  finger(c, [X(-4), y - 2.6], [X(-15.6), y - 7.8], 4.2, s * -2, shut); finger(c, [X(-4.6), y - 0.8], [X(-18), y - 4], 4.4, s * -2.2, shut);
+  finger(c, [X(-4.4), y + 1], [X(-17), y + 0.6], 4.4, s * -2.4, shut); finger(c, [X(-3.4), y + 2.8], [X(-14), y + 4.4], 4, s * -2.2, shut);
+  const palm = c.form([[X(-6), y - 2], [X(-2), y - 4.4], [X(4), y - 4.6], [X(9), y - 1.4], [X(12), y + 6], [X(14), y + 14, 1], [X(5.4), y + 15, 1], [X(3.6), y + 8], [X(-1), y + 5.4], [X(-5.6), y + 3]], near);
+  c.on(palm, [[X(-5), y - 0.6], [X(0), y - 2.8], [X(4.4), y - 1.4], [X(4), y + 1.6], [X(-1), y + 2.2]], SKIN[3]);
+  c.stroke(palm, [[X(1), y - 4, 0.6], [X(3), y - 1, 1], [X(5.6), y + 4, 0.8], [X(6.6), y + 8, 0.3]], SKIN[2], true);
+  c.on(palm, [[X(-7), y + 3.2], [X(-1), y + 3.8], [X(4), y + 6], [X(7), y + 16], [X(2), y + 18], [X(-9), y + 7]], SKIN[2]);
+  if (s > 0) c.on(palm, [[X(9), y - 4], [X(8.4), y + 2], [X(11), y + 16], [X(18), y + 16], [X(18), y - 4]], SKIN[3]);
+  c.stroke(palm, [[X(5), y - 3.6, 0.4], [X(8), y - 1.6, 1.4], [X(9.6), y + 2, 0.4]], s < 0 ? SKIN[5] : SKIN[4]);
 }
 /** His hand at his beard: thumb to one side of it, first finger to the other, the rest curled under: (x, y) the middle of the fist. */
 function atBeard(c: Cut, x: number, y: number): void {
@@ -251,11 +264,11 @@ function atBeard(c: Cut, x: number, y: number): void {
 export function talkFace(look: Look): Px {
   const e: Eye = { up: 1.7, low: 2.3, gx: 0, gy: 0 };
   switch (look) {
-    case 'brow': return paint({ held: { yaw: 14, nod: 1, roll: -13, at: [50, 69] }, body: 54, brow: [HIGH, PRESSED], eye: [{ ...e, up: 2.8 }, { ...e, up: 1, low: 1.8 }], lines: [2, 0], mouth: [0, 1.4], lift: [0, 2] });
-    case 'sidelong': return paint({ held: { yaw: -24, nod: 1, roll: -11, at: [45, 68] }, body: 48, brow: [{ ...EVEN, in: [2.2, -6.6], mid: [7.6, -8.4] }, { ...HIGH, in: [2.4, -7], mid: [7.6, -10], out: [13.4, -8] }], eye: [{ ...e, up: 2, gx: 2.4 }, { ...e, up: 2.2, gx: 3 }], glow: 1 });
-    case 'shrug': return paint({ held: { yaw: 8, nod: 4, roll: 10, at: [60, 71] }, body: 58, shoulders: [-21, -9], brow: [HELPLESS, HELPLESS], eye: [{ ...e, up: 1.9, lid: 0.25 }, { ...e, up: 1.9, lid: 0.25 }], lines: [1, 1], lift: [7, 0], mouth: [-1.4, -1.4], bare: true, hand: (c) => openHand(c, 36, 94) });
-    case 'sizes': return paint({ held: { yaw: -7, nod: 15, roll: 5, at: [53, 66] }, brow: [PRESSED, { ...HIGH, mid: [7.6, -10], out: [13.4, -8.4], tuft: [19, -4] }], eye: [{ ...e, up: 2, low: 2.8, gy: 2, lid: 0.55 }, { ...e, up: 2.2, low: 2.8, gy: 2, lid: 0.5 }], lines: [0, 1], hand: (c) => atBeard(c, 50, 104) });
+    case 'brow': return paint({ held: { yaw: 14, nod: 1, roll: -13, at: [50, 71] }, peak: [5, 7], body: 54, brow: [HIGH, PRESSED], eye: [{ ...e, up: 2.8 }, { ...e, up: 1, low: 1.8 }], lines: [2, 0], mouth: [0, 1.4], lift: [0, 2] });
+    case 'sidelong': return paint({ held: { yaw: -24, nod: 1, roll: -11, at: [45, 70] }, peak: [0, 7], body: 48, brow: [{ ...EVEN, in: [2.2, -6.6], mid: [7.6, -8.4] }, { ...HIGH, in: [2.4, -7], mid: [7.6, -10], out: [13.4, -8] }], eye: [{ ...e, up: 2, gx: 2.4 }, { ...e, up: 2.2, gx: 3 }], glow: 1 });
+    case 'shrug': return paint({ held: { yaw: 3, nod: 5, roll: 12, at: [48, 69] }, peak: [-5, 2], body: 52, shoulders: [-17, -14], brow: [HELPLESS, HELPLESS], eye: [{ ...e, up: 1.9, lid: 0.3 }, { ...e, up: 1.9, lid: 0.3 }], lines: [1, 1], mouth: [-2.4, -2.4], bare: true, hand: (c) => { openHand(c, 33, 104, -1); openHand(c, 72, 105, 1); } });
+    case 'sizes': return paint({ held: { yaw: -7, nod: 15, roll: 3, at: [50, 68] }, peak: [-1, 3], brow: [PRESSED, { ...HIGH, mid: [7.6, -10], out: [13.4, -8.4], tuft: [19, -4] }], eye: [{ ...e, up: 2, low: 2.8, gy: 2, lid: 0.55 }, { ...e, up: 2.2, low: 2.8, gy: 2, lid: 0.5 }], lines: [0, 1], hand: (c) => atBeard(c, 50, 104) });
     case 'pleased': return paint({ held: { yaw: 7, nod: -9, roll: 6, at: [52, 68] }, brow: [{ ...EVEN, mid: [7.6, -8.4], in: [2.2, -5.6] }, { ...EVEN, mid: [7.6, -8.4], in: [2.2, -5.6] }], eye: [{ ...e, up: 1, low: 1, slit: 2.4 }, { ...e, up: 1, low: 1, slit: 2.4 }], lift: [6, 1], mouth: [2, 0] });
-    default: return paint({ held: { yaw: 0, nod: 0, roll: 0, at: [52, 68] }, brow: [EVEN, EVEN], eye: [{ ...e, up: 2.1, lid: 0.27 }, { ...e, up: 2.1, lid: 0.27 }] });
+    default: return paint({ held: { yaw: 0, nod: 17, roll: 0, at: [52, 73] }, rim: 3.4, glass: -9.6, brow: [LEVEL, LEVEL], eye: [{ ...e, up: 1.9, gy: -0.7, lid: 0.14 }, { ...e, up: 1.9, gy: -0.7, lid: 0.14 }] });
   }
 }
