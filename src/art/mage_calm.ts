@@ -97,7 +97,7 @@ export function paintMageCalm(s: Skeleton, q: Posed, side: MuSide, B: Build, aro
   const hair = b.stuff({ ramp: HAIR, gain: 1.25, lift: 0.04, steps: [2, 2, 2, 3, 3, 4, 5], whole: 5, seam: 0.4, takes: 0 });
   const deep = b.stuff({ ramp: HAIR, gain: 0.8, lift: -0.12, steps: [1, 1, 1, 2, 2, 2, 2], whole: 6, takes: 0 });
   // (a lock is lit on the side the light comes from and dark on the other; the further round her from the light it hangs, the darker it is; the notch between two is a dark line in its lower half)
-  const mane: number = b.stuff({ ramp: HAIR, whole: 7, seam: 0.8, takes: 0, paint: (u, v, t) => {
+  const mane: number = b.stuff({ ramp: HAIR, whole: 7, seam: 0.15, takes: 0, paint: (u, v, t) => {
     const x = v * (MANE.length - 1), n = Math.min(MANE.length - 2, Math.floor(x)), deg = MANE[n][0] + (MANE[n + 1][0] - MANE[n][0]) * (x - n), a = (deg * Math.PI) / 180, dir = add(mul(s.face[0], Math.cos(a)), mul(s.face[1], Math.sin(a)));
     let from = n, to = n + 1;
     while (from > 0 && MANE[from][2]) from--;
