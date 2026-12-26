@@ -1,6 +1,6 @@
 ## THE LOBSTER AND THE CRANE (floor 13's double boss, "scraper" and "quill" in the game's tables): the switch, their pictures, their lists of colours. OFF till the owner's yes; `--pairanew=1` turns it
 ## on for a run, or `--newfights=pair` with their entrance (anew.gd, `apart`: --bossesanew=1 leaves it alone). Their painters and their moves: src/art/lobster.ts, crane.ts, lobster_moves.ts,
-## crane_moves.ts (baked by tools/pair_bake.ts); their fight: act2/pair/ (duet.gd runs it); their entrance: boss_cines/scraper.gd.
+## crane_moves.ts (baked by tools/pair_bake.ts); their fight: act2/pair/ (duet.gd runs it); their entrance: boss_cines/scraper_anew.gd.
 extends RefCounted
 
 const All := preload("res://scripts/anew.gd")

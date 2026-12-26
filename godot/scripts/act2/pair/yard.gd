@@ -132,6 +132,19 @@ func far_line() -> Variant:
 	return null
 
 
+## Whether one who stands at `p` stands behind the washing, as we see it (`wide`: half as broad as it is, dots). Neither of them ever waits there.
+func hides(p: Vector2, wide: float) -> bool:
+	var f := Iso.to_screen(p.x, p.y)
+	for L in lines:
+		if not L["whole"]:
+			continue
+		var a := Iso.to_screen(L["a"].x, L["a"].y)
+		var b := Iso.to_screen(L["b"].x, L["b"].y)
+		if f.x > a.x - wide and f.x < b.x + wide and f.y < lerpf(a.y, b.y, clampf((f.x - a.x) / maxf(1.0, b.x - a.x), 0.0, 1.0)) + 2.0:
+			return true
+	return false
+
+
 # --- what the two do to it ---
 
 ## Her wings: everything loose streams off along `way`.

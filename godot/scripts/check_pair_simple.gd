@@ -6,6 +6,7 @@
 ##   `--what=signs [--tries=60]`  the hero set down at random round the edge of what trembles, the move played: is he struck where it trembled, and only there (`--pictures=0`: no pictures)
 ##   `--what=fight --hero=warrior|ranger [--from=near|far] [--hand=good|middling|never] [--fights=3] [--secs=200]`  whole fights, both sides' lives the game's own: how long, each move how often begun
 ##                 and how often it struck, the openings, the gaps, the sounds. PAIRSIMPLE lines.
+##   `--what=ends --pose=scraper|quill [--every=0.2] [--wild=14]`  that one dies, the other looks and goes wild by itself for so long, and dies too: end_<ms>.png
 ##   `--what=entrance [--every=0.2] [--from=0 --till=11]`  they come in: a picture every so often: in_<ms>.png; nothing of it left behind it (`--pictures=0`: only that)
 ##   `--what=film --hero=... --from=...`  one fight from the entrance on, nothing on the glass (`--barefilm=1`), for tools/clean_film.sh
 extends RefCounted
@@ -45,6 +46,9 @@ func run(main, hero, d: String) -> void:
 		"beside":
 			await _enter()
 			await _beside()
+		"ends":
+			await _enter()
+			await _ends()
 		"signs":
 			await _enter()
 			await _signs()
@@ -85,7 +89,13 @@ func _floor13() -> void:
 			home = M._free_near(Vector2(float(r["x"]) + float(r["w"]) / 2.0, float(r["y"]) + float(r["h"]) / 2.0))
 
 
+## (no entrance: that is `--what=entrance` and `--what=film`)
+func _no_entrance() -> void:
+	load("res://scripts/boss_cines/scraper_anew.gd").PAIR_ANEW_INTRO = false
+
+
 func _enter() -> void:
+	_no_entrance()
 	await _floor13()
 	h.unhurt = true
 	_taught()
@@ -219,6 +229,43 @@ func _moves() -> void:
 			h.unhurt = true
 		print("PAIRSIMPLE move %s: %.2f s, %d pictures; told %s" % [k, t, n, D.told.slice(-4)])
 		D.told = []
+
+
+# --- one is dead, and then the other ------------------------------------------------------------------------------------------------------------------------------------
+
+func _ends() -> void:
+	var first = sa if _a("pose", "quill") == "scraper" else ql
+	var other = ql if first == sa else sa
+	await _stage(_a("stage", "stabs" if first == ql else "snap"))
+	D.quiet = 99.0
+	var every := float(_a("every", "0.2"))
+	var wild := float(_a("wild", "14"))
+	var from := float(_a("from_t", "0"))
+	var till := float(_a("till_t", "99"))
+	var t := 0.0
+	var due := 0.0
+	var fell := false
+	var was := ""
+	first.life = 1.0
+	first.hurt(50.0)
+	while t < wild + 6.0:
+		if t >= wild and not fell and D.at == "" and is_instance_valid(other) and not other.dead:
+			fell = true
+			other.life = 1.0
+			other.hurt(50.0)
+			print("PAIRSIMPLE ends: %.2f the other falls" % t)
+			wild = t
+		var now_ := "%s %s %d" % [D.at, D.ph, D._n]
+		if now_ != was:
+			was = now_
+			print("PAIRSIMPLE ends: %.2f %s; he shows %s" % [t, now_, str(other.h2.pic) if is_instance_valid(other) and not other.dead else "nothing"])
+		if t >= due and t >= from and t < till:
+			due = maxf(due + every, t)
+			await _snap("end_%05d" % roundi(t * 1000.0))
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+		h.unhurt = true
+	print("PAIRSIMPLE ends: %.2f s in all" % t)
 
 
 # --- the pictures for the report --------------------------------------------------------------------------------------------------------------------------------------
@@ -628,6 +675,7 @@ func _fights() -> void:
 	REACT = float(_a("react", "0.6" if _a("hand") != "good" else "0.35"))
 	BLIND = 0 if _a("hand") == "good" else 7
 	var all := {}
+	_no_entrance()
 	for n in int(_a("n", "2")):
 		seed(100 + 17 * n + int(_a("seed", "0")))
 		await _floor13()

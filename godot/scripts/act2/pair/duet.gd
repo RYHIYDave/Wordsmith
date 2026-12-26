@@ -20,15 +20,17 @@ const Yard := preload("res://scripts/act2/pair/yard.gd")
 const Burst := preload("res://scripts/act2/pair/burst.gd")
 const EndLook := preload("res://scripts/end_look.gd")
 
-## Each scene: whose it is; how long till it is due again; how it is for one who keeps his distance (more: sooner); at the fight's start, how due it is.
+## THE FIRST ROUND: every scene once, what is plain before what is great, his and hers by turns, and the two together while both still live; for one who keeps off, what comes to him.
+const FIRST := {"near": ["snap", "dive", "shot", "wind", "stabs", "smash", "drop"], "far": ["dive", "shot", "wind", "smash", "stabs", "drop", "snap"]}
+## AFTER IT, each: whose it is; how long till it is due again; how it is for one who keeps his distance (more: sooner).
 const SCENES := {
-	"snap": {"who": "sa", "each": 10.0, "far": -0.7, "first": 1.30},
-	"dive": {"who": "ql", "each": 13.0, "far": 0.25, "first": 1.22},
-	"smash": {"who": "sa", "each": 14.0, "far": 0.0, "first": 1.08},
-	"shot": {"who": "sa", "each": 14.0, "far": 0.35, "first": 1.12},
-	"stabs": {"who": "ql", "each": 11.0, "far": -0.1, "first": 1.10},
-	"drop": {"who": "both", "each": 24.0, "far": 0.2, "first": 0.78},
-	"wind": {"who": "both", "each": 23.0, "far": 0.0, "first": 0.90},
+	"snap": {"who": "sa", "each": 10.0, "far": -0.7},
+	"dive": {"who": "ql", "each": 13.0, "far": 0.25},
+	"smash": {"who": "sa", "each": 14.0, "far": 0.0},
+	"shot": {"who": "sa", "each": 14.0, "far": 0.35},
+	"stabs": {"who": "ql", "each": 11.0, "far": -0.1},
+	"drop": {"who": "both", "each": 24.0, "far": 0.2},
+	"wind": {"who": "both", "each": 23.0, "far": 0.0},
 }
 const ALONE := {
 	"sa": {"shot2": [9.0, 1.3], "smash3": [9.0, 1.1], "snap": [6.0, 0.6]},
@@ -41,20 +43,21 @@ const MOST := 0.28
 const OPEN := {"stuckin": 1.15, "back": 1.3, "stuck": 1.3, "tug": 1.5, "crater": 1.3, "struck": 1.15}
 
 const SNAP := {"long": 1.5, "lock": 0.52, "go": 0.7, "hit": 0.8, "lunge": 2.5}
-const SMASH := {"half": 1.45, "long": 2.5, "lock": 0.72, "go": 0.95, "hit": 1.05, "out": 1.98}
+const SMASH := {"half": 1.45, "long": 2.5, "shows": 0.25, "lock": 0.72, "go": 0.95, "hit": 1.05, "out": 1.98}
 const SMASH3 := {"long": 4.0, "hits": [0.95, 1.65, 2.35], "out": 3.28}
-const WAVE := {"from": 3.3, "far": 7.4, "pace": 13.0, "half": 0.72, "wide": 1.15, "turn": 0.46}
+const WAVE := {"from": 3.3, "far": 7.4, "pace": 13.0, "half": 0.8, "wide": 1.4, "turn": 0.46}
 const SHOT := {"turn": 0.34, "coil": 1.05, "lock": 0.80, "shows": 0.36, "again": 0.42, "pace": 24.0, "half": 1.2, "crash": 0.62, "back": 2.0, "right": 0.66}
 const TAIL := 3.2
 const STABS := {"first": 0.68, "long": 1.84, "from": [0.0, 0.667, 1.167], "go": [0.5, 1.0, 1.63], "hit": [0.567, 1.067, 1.7], "stuck": 1.8, "pop": 0.7}
 const STAB_AT := 122.0 / 39.19
-const DIVE := {"r": 1.8, "rise": 0.62, "off": 0.4, "up": 0.42, "sky": 1.6, "still": 0.35, "fall": 0.15, "strike": 1.3, "behind": 2.5}
+const DIVE := {"r": 1.8, "led": 0.32, "rise": 0.62, "off": 0.4, "up": 0.42, "sky": 1.6, "still": 0.35, "fall": 0.15, "strike": 1.3, "behind": 2.5}
 const DIVE_TIP := 25.0
 const WIND := {"beat": 0.95, "hit": 0.62, "beats": 3, "push": 1.2}
 const CREEP := {"pace": 3.4, "secs": 2.2, "grab": 0.62, "hit": 0.2, "lift": 0.6, "shown": 1.6, "run": 9.5, "tug": 3.0, "free": 0.7, "hurl": 0.9, "go": 0.4}
-const DROP := {"r": 3.0, "fetch": 0.75, "heave": 1.0, "up": 0.7, "sky": 2.2, "still": 0.45, "fall": 0.15, "crater": 2.5}
+const DROP := {"r": 3.0, "led": 0.26, "fetch": 0.75, "heave": 1.0, "up": 0.7, "sky": 2.2, "still": 0.45, "fall": 0.15, "crater": 2.5}
 const SKY := 250.0
-const GRIEF := 3.0
+const GRIEF := 2.7
+const LOOK := 1.0
 
 var mgr
 var sa = null
@@ -73,6 +76,8 @@ var quiet := 1.0
 var last := ""
 var last_who := ""
 var done_at := {}
+## (which of the first round he has seen)
+var _shown := {}
 var now: Array = []
 var alone := false
 ## (for a check's picture: it does nothing of itself)
@@ -111,8 +116,6 @@ static func of(m):
 			got.done()
 		got = load("res://scripts/act2/pair/duet.gd").new()
 		got.mgr = m.mgr
-		for k in SCENES:
-			got.done_at[k] = -float(SCENES[k]["each"]) * float(SCENES[k]["first"])
 		m.mgr.set_meta("duet", got)
 	if m.kind == "scraper":
 		got.sa = m
@@ -210,7 +213,10 @@ func _run(dt: float) -> void:
 		quiet -= dt
 		for m in [sa, ql]:
 			if able(m):
-				_waits(m, dt)
+				if alone:
+					_stays(m, dt)
+				else:
+					_waits(m, dt)
 		if quiet <= 0.0 and hero.alive:
 			_next()
 		return
@@ -265,6 +271,26 @@ func _over(wait: float) -> void:
 			m.h2.high = 0.0 if not _flits.has(m.kind) else m.h2.high
 
 
+## It cannot be done as they stand just now: something else first, and this again a little later.
+var _not_yet := {}
+
+func _cannot() -> void:
+	var k := at
+	_over(0.1)
+	_not_yet[k] = clock + 3.0
+	_shown.erase(k)
+	var due: float = float(ALONE["sa" if up(sa) else "ql"][k][0]) if alone else float(SCENES[k]["each"])
+	done_at[k + "!" if alone else k] = clock - due
+	if not k in BLOWS:
+		count[k][0] -= 1
+		mgr.used[k] = int(mgr.used[k]) - 1
+	told.pop_back()
+
+
+func _may(k: String) -> bool:
+	return clock >= float(_not_yet.get(k, 0.0))
+
+
 ## WHAT COMES NEXT: what has waited longest for its turn, he and she by turns, never the same twice.
 func _next() -> void:
 	quiet = 0.15
@@ -276,28 +302,40 @@ func _next() -> void:
 		var best := ""
 		var most := -INF
 		for k in A:
+			if not _may(k):
+				continue
 			var s: float = (clock - float(done_at.get(k + "!", _left_at - float(A[k][0]) * float(A[k][1])))) / float(A[k][0]) - (1.0 if k == last else 0.0)
 			if s > most:
 				most = s
 				best = k
-		done_at[best + "!"] = clock + 3.0
-		_begin(best)
+		if best != "":
+			done_at[best + "!"] = clock + 3.0
+			_begin(best)
 		return
 	if not able(sa) or not able(ql) or ql.h2.gone or not _flits.is_empty():
 		return
-	var far := keeps_off()
+	var far: bool = keeps_off() or hero.world.distance_to(mid) > YARD
+	for k in FIRST["far" if far else "near"]:
+		if not _shown.has(k) and _may(k):
+			_shown[k] = true
+			last_who = SCENES[k]["who"]
+			_begin(k)
+			return
 	var pick := ""
 	var high := -INF
 	for k in SCENES:
+		if not _may(k):
+			continue
 		var S: Dictionary = SCENES[k]
-		var s: float = (clock - float(done_at[k])) / float(S["each"]) + (float(S["far"]) if far else 0.0)
+		var s: float = (clock - float(done_at.get(k, 0.0))) / float(S["each"]) + (float(S["far"]) if far else 0.0)
 		s -= 1.0 if k == last else 0.0
 		s -= 0.35 if str(S["who"]) == last_who else 0.0
 		if s > high:
 			high = s
 			pick = k
-	last_who = SCENES[pick]["who"]
-	_begin(pick)
+	if pick != "":
+		last_who = SCENES[pick]["who"]
+		_begin(pick)
 
 
 func _begin(k: String) -> void:
@@ -356,6 +394,20 @@ func ahead(secs: float) -> Vector2:
 	return p if mgr.clear(p.x, p.y, 0.25) else hero.world
 
 
+## A SHADOW THAT IS OVER HIM leads him, the way he goes, by so many seconds: who runs straight on runs under what falls; who turns about as it stands still, or swipes, is out of it.
+var _led := Vector2.ZERO
+
+func _before_him(secs: float, dt: float) -> Vector2:
+	var to := Vector2.ZERO
+	for f in [1.0, 0.6, 0.3]:
+		var by: Vector2 = _him_goes * secs * float(f)
+		if mgr.clear(hero.world.x + by.x, hero.world.y + by.y, 0.3):
+			to = by
+			break
+	_led = _led.lerp(to, clampf(dt * 7.0, 0.0, 1.0))
+	return hero.world + _led
+
+
 func fits(p: Vector2, r := 0.45) -> bool:
 	return p.distance_to(mid) < 7.0 and mgr.clear(p.x, p.y, r)
 
@@ -376,7 +428,8 @@ const WIDE := ["rise", "climb", "glide", "wind", "haul", "strike", "stuck", "cwi
 const TALL := {"smash": 262.0, "smash3": 262.0, "lift": 215.0, "hold": 215.0, "tug": 200.0, "wild": 170.0, "rise": 225.0, "wind": 215.0, "stabs": 170.0, "cwild": 200.0}
 
 func _see() -> void:
-	if alone and clock - _left_at < GRIEF + 1.0 or hero.scene_on or not hero.alive:
+	# (the fallen one is looked at first; then the one that is left)
+	if alone and clock - _left_at < LOOK or hero.scene_on or not hero.alive:
 		return
 	var must := Rect2(hero.position - Vector2(44, 100), Vector2(88, 124))
 	var all := must
@@ -388,7 +441,7 @@ func _see() -> void:
 		var top: float = float(TALL.get(l, 105.0 if m == sa else 165.0)) + 2.0 * m.h2.high
 		var r := Rect2(m.position - Vector2(w, top), Vector2(w * 2.0, top + (62.0 if m == sa else 22.0)))
 		all = all.merge(r)
-		if at != "" and m == _lead() or at in ["wind", "claw", "drop"]:
+		if alone or at != "" and m == _lead() or at in ["wind", "claw", "drop"]:
 			must = must.merge(r)
 	if at in ["shot", "shot2"] and ph in ["coil", "fly"]:
 		must = must.merge(Rect2(Iso.to_screen((_o + _u * _far).x, (_o + _u * _far).y) - Vector2(60, 90), Vector2(120, 130)))
@@ -422,7 +475,14 @@ func _turn(m, want: Vector2, dt: float, rate := 9.0) -> void:
 	m.face = m.face.rotated(clampf(a, -rate * dt, rate * dt)).normalized()
 
 
+## (neither follows him out of the yard into the straw: what shoots, dives and drops finds him there too)
+const YARD := 8.0
+
 func _slide(m, by: Vector2) -> void:
+	var was: float = m.world.distance_to(mid)
+	var out: Vector2 = m.world + by - mid
+	if out.length() > YARD and out.length() > was:
+		by -= out.normalized() * (out.length() - maxf(YARD, was))
 	A1.slide(m, by, 0.42)
 
 
@@ -493,14 +553,37 @@ func _waits(m, dt: float) -> void:
 		_goes(m, to, (3.6 if m == sa else 2.4) if d > 1.4 else m.h2.pace(), dt, hero.world - m.world if m == sa or d < 1.4 else Vector2.ZERO)
 		S["still"] = float(S["still"]) + dt if m.world.distance_to(was) < 0.3 * dt else 0.0
 		if float(S["still"]) > 0.3:
-			S["t"] = 0.0
+			# (something stands in its way: a step or two to where there is room, and then on)
+			S["p"] = _step_aside(m)
+			S["t"] = 0.7
 			S["still"] = 0.0
 	else:
 		_turn(m, hero.world - m.world, dt, 5.0)
 		m.h2.stands(m)
 
 
+## (behind the washing neither waits, nor lands, nor takes its stand if it need not)
+func _hidden(m, p: Vector2) -> bool:
+	return yard.hides(p, 90.0 if m == sa else 34.0)
+
+
+func _step_aside(m) -> Vector2:
+	var best: Vector2 = m.world
+	var most := -INF
+	for i in 8:
+		var u := Vector2.from_angle(i * PI / 4.0 + 0.2)
+		var run_ := clear_run(m.world, u, 2.0, 0.42)
+		var p: Vector2 = m.world + u * run_
+		var s := run_ - 0.12 * p.distance_to(mid) + 0.3 * minf(4.0, p.distance_to(hero.world))
+		if s > most:
+			most = s
+			best = p
+	return best
+
+
 func _good_spot(m, p: Vector2) -> bool:
+	if _hidden(m, p):
+		return false
 	var lead = _lead() if at != "" else null
 	# (from one who keeps off it keeps off too: it is not its turn, and he is to have room to stand and shoot)
 	if p.distance_to(hero.world) < (6.2 if keeps_off() else 5.0 if m == sa else 3.9) or _covers(m, p, hero.world, 40.0):
@@ -513,6 +596,14 @@ func _good_spot(m, p: Vector2) -> bool:
 		if Room.off(_lane(), p) < 1.8 or p.distance_to(end) < 4.2 or _covers(m, p, end, 130.0):
 			return false
 	return now.all(func(q): return Room.off(q["shape"], p) > 1.3)
+
+
+## (one alone gets out of nobody's way: a breath, and on)
+func _stays(m, dt: float) -> void:
+	if _flies(m, dt):
+		return
+	_turn(m, hero.world - m.world, dt, 7.0)
+	m.h2.stands(m)
 
 
 ## Whether, standing at `p`, it would stand before `what` as we see it (`wide`: half as broad as that is, dots).
@@ -681,7 +772,7 @@ func _s_snap(dt: float) -> void:
 				_u = axis(to)
 				_ph("do")
 			elif pt > 1.5:
-				_over(0.1)
+				_cannot()
 			else:
 				_goes(m, hero.world - to.normalized() * (5.2 if d > 3.4 else 4.6), 5.0, dt, to)
 		"do":
@@ -790,8 +881,8 @@ func _s_smash(dt: float) -> void:
 			if pt < float(S["hit"]):
 				if pt - dt < 0.02:
 					_sound("rears")
-				if pt > 0.1:
-					_smash_signs(_u, (pt - 0.1) / (float(S["hit"]) - 0.1), float(S["hit"]) - pt)
+				if pt > float(S["shows"]):
+					_smash_signs(_u, (pt - float(S["shows"])) / (float(S["hit"]) - float(S["shows"])), float(S["hit"]) - pt)
 			elif _n == 0:
 				_n = 1
 				_smash_lands(m, _u, true)
@@ -897,7 +988,8 @@ func _shot_way(m) -> bool:
 ## Right across the yard: to its far edge, or to what stands there.
 func _to_the_edge(o: Vector2, u: Vector2) -> float:
 	var d := 1.0
-	while d < 15.0 and ((o + u * d).distance_to(mid) < 7.6 or (o + u * d - mid).dot(u) < 0.0):
+	var edge := maxf(7.6, hero.world.distance_to(mid) + 2.6)
+	while d < 15.0 and ((o + u * d).distance_to(mid) < edge or (o + u * d - mid).dot(u) < 0.0):
 		d += 0.2
 	return clear_run(o, u, d, 0.2)
 
@@ -920,7 +1012,7 @@ func _shoots(dt: float, times: int) -> void:
 	match ph:
 		"":
 			if not _shot_way(m):
-				_over(0.1)
+				_cannot()
 				return
 			_ph("go")
 		"go":
@@ -943,10 +1035,11 @@ func _shoots(dt: float, times: int) -> void:
 			var c := pt * quick
 			m.h2.at_(m, "coil", c)
 			_turn(m, -_u, dt, 16.0)
-			if c < float(S["lock"]):
+			# (from then on his lane is what it is, wherever the hero goes)
+			if c < float(S["lock"]) or c - dt * quick < 0.02:
 				_line_up(m, -_u, (hero.world - m.world).dot(-_u), dt, 3.2, 0.0, 0.25)
-			_o = m.world
-			_far = _to_the_edge(_o, _u)
+				_o = m.world
+				_far = _to_the_edge(_o, _u)
 			var k := clampf((c - float(S["shows"])) / (float(S["coil"]) - float(S["shows"])), 0.0, 1.0)
 			if k > 0.0:
 				_sign("shot", _lane(), k, (float(S["coil"]) - c) / quick, 0.9)
@@ -1029,11 +1122,11 @@ func _s_stabs(dt: float) -> void:
 				# (she is there in a few wingbeats)
 				var p := _beside(m, 4.4)
 				if p == Vector2.INF:
-					_over(0.1)
+					_cannot()
 				else:
 					_flit(m, p)
 			elif pt > 2.6:
-				_over(0.1)
+				_cannot()
 			else:
 				_goes(m, hero.world - to.normalized() * 4.4, 3.4, dt, to)
 		"do":
@@ -1096,11 +1189,15 @@ func _s_stabs(dt: float) -> void:
 ## A place `r` from him, clear, on her own side of him rather than across him. INF: none.
 func _beside(m, r: float) -> Vector2:
 	var a0: float = (m.world - hero.world).angle()
+	var hid := Vector2.INF
 	for da in [0.0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6, 2.4, -2.4, PI]:
 		var p: Vector2 = hero.world + Vector2.from_angle(a0 + float(da)) * r
 		if fits(p, 0.45) and mgr.sees(p, hero.world):
-			return p
-	return Vector2.INF
+			if not _hidden(m, p):
+				return p
+			if hid == Vector2.INF:
+				hid = p
+	return hid
 
 
 # --- 5. THE DIVE ---
@@ -1173,6 +1270,7 @@ func _dives(dt: float, times: int) -> void:
 				_o = m.world
 				_u = m.face
 				_to = _o - hero.world
+				_led = Vector2.ZERO
 				_ph("sky")
 		"sky":
 			# (her shadow, where she went up: it comes round him, comes over him, grows, goes with him; then it stands)
@@ -1182,7 +1280,7 @@ func _dives(dt: float, times: int) -> void:
 			if pt < long - still:
 				var k := clampf(pt / (long - still), 0.0, 1.0)
 				var r0 := clampf(_to.length(), 2.4, 5.0)
-				var want: Vector2 = hero.world + Vector2.from_angle(_to.angle() + 4.4 * k) * lerpf(_to.length(), r0, minf(1.0, k * 3.0)) * (1.0 - _sm(k * 1.3))
+				var want: Vector2 = _before_him(float(S["led"]) * k, dt) + Vector2.from_angle(_to.angle() + 4.4 * k) * lerpf(_to.length(), r0, minf(1.0, k * 3.0)) * (1.0 - _sm(k * 1.3))
 				var was := _o
 				_o = want
 				var on := want - was
@@ -1265,7 +1363,7 @@ func _beat_down(m) -> void:
 ## Which way she looks as she comes down at `p`: down the picture, and with room behind her to stand.
 func _landing(p: Vector2) -> Vector2:
 	for u in [Vector2(1, 0), Vector2(0, 1), Vector2(0.7071, 0.7071), Vector2(0.7071, -0.7071), Vector2(-0.7071, 0.7071), Vector2(0, -1), Vector2(-1, 0), Vector2(-0.7071, -0.7071)]:
-		if fits(p - u * float(DIVE["behind"]), 0.4):
+		if fits(p - u * float(DIVE["behind"]), 0.4) and not _hidden(ql, p - u * float(DIVE["behind"])):
 			return u
 	return Vector2(1, 0)
 
@@ -1279,7 +1377,7 @@ func _s_wind(dt: float) -> void:
 	match ph:
 		"":
 			if both and not able(sa):
-				_over(0.1)
+				_cannot()
 				return
 			# (the hero between her and HIM; rather across the picture, that neither of them ever stands before him)
 			var best := -INF
@@ -1294,13 +1392,18 @@ func _s_wind(dt: float) -> void:
 				var s: float = -0.14 * p.distance_to(m.world) + 0.25 * room_ - 1.7 * maxf(0.0, (u.x + u.y) * 0.7071)
 				if both:
 					s += 0.9 * u.dot((sa.world - hero.world).normalized())
+				if _hidden(m, p):
+					s -= 1.5
+				# (one out in the straw is blown back into the yard)
+				if hero.world.distance_to(mid) > 5.5:
+					s += 1.2 * u.dot((mid - hero.world).normalized())
 				if s > best:
 					best = s
 					_u = u
 					_to = p
 					_lair = hero.world + u * minf(room_, float(S["push"]) * int(S["beats"]) + 2.8)
 			if best == -INF:
-				_over(0.1)
+				_cannot()
 				return
 			_flit(m, _to)
 			_ph("go")
@@ -1722,7 +1825,7 @@ func _s_drop(dt: float) -> void:
 	match ph:
 		"":
 			if not able(ql) or not able(sa):
-				_over(0.1)
+				_cannot()
 				return
 			_flits["quill"] = {"t": 0.0, "from": ql.world, "to": sa.world, "dur": S["fetch"], "from_high": 0.0}
 			_sound("wings", -4.0)
@@ -1774,6 +1877,7 @@ func _s_drop(dt: float) -> void:
 				ql.h2.gone = true
 				_o = sa.world
 				_u = axis(sa.face)
+				_led = Vector2.ZERO
 				_ph("sky")
 		"sky":
 			# (ONE ENORMOUS SHADOW comes after him, grows, darkens, stands)
@@ -1782,9 +1886,10 @@ func _s_drop(dt: float) -> void:
 			var u := pt / long
 			if pt < long - still:
 				var k := clampf(pt / (long - still), 0.0, 1.0)
-				_o = _o.lerp(hero.world, clampf(dt * lerpf(2.2, 9.0, k), 0.0, 1.0))
+				var over := _before_him(float(S["led"]) * k, dt)
+				_o = _o.lerp(over, clampf(dt * lerpf(2.2, 9.0, k), 0.0, 1.0))
 				if k > 0.9:
-					_o = _o.move_toward(hero.world, 6.0 * dt)
+					_o = _o.move_toward(over, 6.0 * dt)
 			sa.world = _o
 			ql.world = _o
 			var g := _sm(u * 1.1)
@@ -1886,16 +1991,20 @@ func fell(m) -> void:
 	_left_at = clock
 	_lies = m.world
 	_waves = []
-	quiet = 0.4
+	quiet = 0.15
+	_to = Vector2.INF
 	if o != null and is_instance_valid(o) and not o.dead:
 		o.h2.later = 0.0
-		if o.h2.gone or o.h2.high > 0.0:
-			o.h2.gone = false
-			_flits.erase(o.kind)
-			o.h2.high = 0.0
+		_flits.erase(o.kind)
+		# (she comes down out of the sky to him: `_grieves`)
+		o.h2.high = 0.0 if o == sa else 170.0 if o.h2.gone else o.h2.high
+		o.h2.gone = false
 	told.append("%.1f %s falls" % [clock, m.kind])
 	_cry("lobster_falls" if m == sa else "crane_falls")
-	EndLook.on(m, hero, 1.35, GRIEF - 0.6 if up(o) else 4.2, 40.0, 0.8)
+	if up(o):
+		EndLook.on(m, hero, 1.25, LOOK, 40.0, 0.4)
+	else:
+		EndLook.on(m, hero, 1.35, 4.2, 40.0, 0.8)
 
 
 func grieves(m) -> bool:
@@ -1911,17 +2020,39 @@ func _grieves(dt: float) -> void:
 	var to: Vector2 = _lies - o.world
 	if _flies(o, dt):
 		return
-	if a < 0.9 and to.length() < 3.4 and to.length() > 0.1:
-		_goes(o, o.world - to.normalized() * 1.0, 3.4, dt, to)
-	elif a < 1.4:
+	if _to == Vector2.INF:
+		_to = _by_the_dead(o)
+		if o == ql and (_to.distance_to(o.world) > 1.2 or o.h2.high > 0.0):
+			_flit(o, _to)
+			return
+	var up_ := 1.15
+	if a < up_ - 0.2 and _to.distance_to(o.world) > 0.15:
+		_goes(o, _to, 4.0, dt, to)
+	elif a < up_:
 		_turn(o, to, dt, 7.0)
 		o.h2.stands(o)
 	else:
 		_turn(o, hero.world - o.world, dt, 9.0)
-		o.h2.at_(o, "wild" if o == sa else "cwild", a - 1.4)
+		o.h2.at_(o, "wild" if o == sa else "cwild", a - up_)
 		for c in ([0.52, 0.82, 1.12] if o == sa else [0.5, 0.78, 1.06]):
-			if A1.crossed(a - 1.4 - dt, a - 1.4, float(c)):
+			if A1.crossed(a - up_ - dt, a - up_, float(c)):
 				_sound("clack" if o == sa else "clap")
+
+
+## Where the one that is left stands and looks at the other: as near to where it is as may be, not on it, not behind the washing, not before the hero.
+func _by_the_dead(o) -> Vector2:
+	var best: Vector2 = o.world
+	var least := INF
+	for r in [0.0, 1.0, 2.0, 3.0, 4.0]:
+		for i in (1 if r == 0.0 else 16):
+			var p: Vector2 = o.world + Vector2.from_angle(TAU * i / 16.0) * float(r)
+			if r > 0.0 and not fits(p, 0.45):
+				continue
+			var s: float = p.distance_to(o.world) + 3.0 * maxf(0.0, 3.6 - p.distance_to(_lies)) + (6.0 if _hidden(o, p) else 0.0) + (3.0 if _covers(o, p, hero.world, 40.0) else 0.0) + 2.0 * maxf(0.0, 2.6 - p.distance_to(hero.world))
+			if s < least:
+				least = s
+				best = p
+	return best
 
 
 # --- WHAT THE CHECKS READ (check_boss_profile.gd: the hands that measure every fight) ------------------------------------------------------------------------------
@@ -1946,8 +2077,13 @@ func act_of(kind: String):
 	return _reads[kind]
 
 
+## (a hand of the checks that goes out of a shadow's way only once that stands still, not from its first moment on: `--late=1`)
+static var LATE := false
+
 ## A sign that has only now shown: told once, with the shape it has at any moment while it stands.
 func _tells(id: String, secs: float) -> void:
+	if LATE and (id == "dive" and secs > float(DIVE["still"]) + float(DIVE["fall"]) + 0.02 or id == "drop" and secs > float(DROP["still"]) + float(DROP["fall"]) + 0.02):
+		return
 	var key := "%s %d %d" % [id, int(done_at.size()), _n]
 	if clock - float(_seen_signs.get(key, -9.0)) > 0.4:
 		var k := "quill" if id in ["stab", "STAB", "dive"] else "scraper"

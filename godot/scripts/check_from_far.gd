@@ -54,6 +54,8 @@ func run(main, hero, d: String) -> void:
 	HeroS.BOSS_HIT_HARDER = false
 	REACT = float(M._arg("react")) if M._arg("react") != "" else (0.35 if M._arg("what") == "film" else 0.6)
 	KEEP = 7.0 if far else 0.0
+	# (floor 13's two painted anew: `--late=1`, he goes out of a shadow's way only once it stands still)
+	load("res://scripts/act2/pair/duet.gd").LATE = M._arg("late") == "1"
 	M.get_tree().process_frame.connect(_watch)
 	if far:
 		steer = _away
@@ -99,7 +101,7 @@ func _fresh() -> void:
 	_idle = {}
 	_idles = []
 	_frames = 0
-	_seen = {"both": 0, "hero": 0, "gone": 0.0, "gone_most": 0.0, "cut": 0}
+	_seen = {"both": 0, "hero": 0, "gone": 0.0, "gone_most": 0.0, "cut": 0, "out": 0, "out_most": 0.0}
 	_dists = []
 	_was = {}
 	_hero_was = Vector2.INF
@@ -132,7 +134,7 @@ func _say(cls: String, n: int, r: Dictionary) -> void:
 	print("FROMFAR %s" % JSON.stringify({"cls": cls, "n": n, "far": far, "won": r.get("won"), "secs": roundi(float(r.get("t", 0))), "falls": r.get("falls"), "flasks": r.get("flasks"), "rolls": r.get("evades"),
 		"blows": all.size(), "worst": snappedf(worst, 0.01), "off_mid": snappedf(_dists[_dists.size() / 2], 0.1) if not _dists.is_empty() else 0, "off_low": snappedf(_dists[_dists.size() / 10], 0.1) if not _dists.is_empty() else 0,
 		"walked_after_most": _vains.slice(-3), "stood_most": _idles.slice(-3), "both_seen": snappedf(float(_seen["both"]) / maxi(1, _frames), 0.01), "hero_seen": snappedf(float(_seen["hero"]) / maxi(1, _frames), 0.01),
-		"shots": _shots, "harm_a_second": roundi(_harm / maxf(1.0, float(r.get("t", 1)))), "out_of_it_most": snappedf(float(_seen["gone_most"]), 0.1), "moves": _table_of}))
+		"shots": _shots, "harm_a_second": roundi(_harm / maxf(1.0, float(r.get("t", 1)))), "out_of_it_most": snappedf(float(_seen["gone_most"]), 0.1), "off_the_middle": [snappedf(float(_seen["out"]) / maxi(1, _frames), 0.01), snappedf(float(_seen["out_most"]), 0.1)], "moves": _table_of}))
 	var by := {}
 	for b in all:
 		by[b["mv"]] = int(by.get(b["mv"], 0)) + 1
@@ -193,6 +195,11 @@ func _watch() -> void:
 	else:
 		preload("res://scripts/pair_signs_log.gd").one(them[0], h)
 	_frames += 1
+	# (how much of the fight he is more than eight tiles from the middle of the hall, and how far at most)
+	var off: float = h.world.distance_to(_hall())
+	if off < 40.0:
+		_seen["out"] += 1 if off > 8.0 else 0
+		_seen["out_most"] = maxf(float(_seen["out_most"]), off)
 	var near := INF
 	for m in them:
 		near = minf(near, h.world.distance_to(m.world))
