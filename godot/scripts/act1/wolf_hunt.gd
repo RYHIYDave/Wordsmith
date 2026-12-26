@@ -994,10 +994,9 @@ func _runby(m, dt: float, hero, d: Vector2) -> void:
 				_hunts(m, hero)
 		"slash":
 			var was := _arc
-			var before: Vector2 = m.world
 			_arc += dt
 			_go(m, PACE["run"], dt, RUN["tiles"])
-			_swipes(m, was, before)
+			_swipes(m, was)
 			if crossed(was, _arc, BY["hits"]):
 				hear(m, "claw", 2.0)
 				var paw: Vector2 = m.world + m.face * 1.25 + _left_of(m.face) * _side * 0.85
@@ -1029,29 +1028,30 @@ func _in_the_ribs(m, hero) -> bool:
 	return true
 
 
-## What his paw leaves in the air and on the ice hangs on the paw: along the way it takes in his pictures (mistwolf_hunt_paws.json swipeL, swipeR, 120 to a second).
-const SWIPE := {"from": 0.150, "to": 0.236, "down": 0.236, "up": 0.292}
+## What his paw leaves in the air and on the ice is where the paw goes: along the way it takes in his pictures (mistwolf_hunt_paws.json swipeL, swipeR, 120 to a second), from where it hangs up
+## behind his head to where it comes down.
+const SWIPE := {"from": 0.168, "to": 0.236}
 
 
-func _swipes(m, was: float, before: Vector2) -> void:
+func _swipes(m, was: float) -> void:
 	if ice == null:
 		return
-	for j in 6:
-		var s0 := lerpf(was, _arc, j / 6.0)
-		var s := lerpf(was, _arc, (j + 1) / 6.0)
-		if s >= float(SWIPE["from"]) and s <= float(SWIPE["to"]):
+	if crossed(was, _arc, SWIPE["from"]):
+		var on := func(s: float, x: float, y: float) -> Vector2: return m.world + m.face * (PACE["run"] * (s - _arc) + x) + _left_of(m.face) * y
+		var way := []
+		for i in 25:
+			var s := lerpf(SWIPE["from"], SWIPE["to"], i / 24.0)
 			# (evened out over a few of its points: a bow through the air, no corner in it)
 			var q := Vector3.ZERO
-			for k in range(-3, 4):
-				q += _paw_in(s + k * 0.009) / 7.0
-			var p: Vector2 = before.lerp(m.world, (j + 1) / 6.0) + m.face * q.x + _left_of(m.face) * q.y
-			var e := _paw_in(SWIPE["down"])
-			var foot: Vector2 = m.world + m.face * (PACE["run"] * (float(SWIPE["down"]) - s) + e.x) + _left_of(m.face) * e.y
-			ice.swipe(Iso.to_screen(p.x, p.y), q.z, s0 < float(SWIPE["from"]), Iso.to_screen(foot.x, foot.y), Iso.to_screen(m.face.x, m.face.y).normalized().y < -0.42)
-	if crossed(was, _arc, SWIPE["down"]):
-		var a := _paw_in(SWIPE["down"])
-		var b := _paw_in(SWIPE["up"])
-		ice.claw(m.world + m.face * a.x + _left_of(m.face) * a.y, m.world + m.face * (b.x + 0.5) + _left_of(m.face) * b.y)
+			for k in range(-2, 3):
+				q += _paw_in(minf(s + k * 0.008, SWIPE["to"])) / 5.0
+			var p: Vector2 = on.call(s, q.x, q.y)
+			way.append(Iso.to_screen(p.x, p.y) - Vector2(0, q.z))
+		var e := _paw_in(SWIPE["to"])
+		var foot: Vector2 = on.call(SWIPE["to"], e.x, e.y)
+		ice.swipe(way, float(SWIPE["to"]) - float(SWIPE["from"]), Iso.to_screen(foot.x, foot.y), Iso.to_screen(m.face.x, m.face.y).normalized().y < -0.42)
+	if crossed(was, _arc, SWIPE["to"]):
+		ice.claw(m.world, m.face, _side)
 
 
 ## Where his slashing paw is, `s` seconds into it: tiles forward, tiles to his left, dots up.

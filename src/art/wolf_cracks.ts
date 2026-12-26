@@ -1,5 +1,5 @@
 // THE CRACKS IN THE MIST WOLF'S ICE (tools/wolf_lake_bake.ts bakes them; godot/scripts/snow/wolf_ice.gd lets them run): where a piece of the fall has struck the lake (`struck`), and
-// those that run up the frozen fall as he howls (`risen`). A crack is A DARK SLIT, broad where the blow fell, thinner and thinner as it runs; it goes straight, turns sharply, and forks at
+// those that run up the frozen fall as he howls (`risen`); and what his claws tear in it as he slashes by (`torn`). A crack is A DARK SLIT, broad where the blow fell, thinner and thinner as it runs; it goes straight, turns sharply, and forks at
 // sharp angles; one looks into it: its far wall is ice, going down into the dark; its near lip is lit. On the lake it lies flat, as the lake does (half as high as it is wide); on the
 // fall it stands. Where the blow fell the ice is crushed into plates, and splinters lie beside the first of each crack.
 import { hash } from './snow_kit';
@@ -47,8 +47,9 @@ function cut(arms: readonly Arm[], W: number, H: number, ax: number, ay: number,
   return { on, far };
 }
 /** Painted: its far wall going down into the dark, its near lip lit, broken here and there; the light goes out of the lip toward its end. */
-function painted(arms: readonly Arm[], W: number, H: number, ax: number, ay: number, flat: number, s: number, reach: number): Crack {
-  const { on, far } = cut(arms, W, H, ax, ay, flat, s), out = new Uint8Array(W * H), when = new Uint8Array(W * H), is = (k: number): boolean => on[k] > 0, at = (d: number): number => Math.max(1, Math.min(255, Math.round(1 + 254 * d / reach)));
+const painted = (arms: readonly Arm[], W: number, H: number, ax: number, ay: number, flat: number, s: number, reach: number): Crack => { const { on, far } = cut(arms, W, H, ax, ay, flat, s); return shown(on, far, W, H, ax, ay, s, reach); };
+function shown(on: Uint8Array, far: Float32Array, W: number, H: number, ax: number, ay: number, s: number, reach: number): Crack {
+  const out = new Uint8Array(W * H), when = new Uint8Array(W * H), is = (k: number): boolean => on[k] > 0, at = (d: number): number => Math.max(1, Math.min(255, Math.round(1 + 254 * d / reach)));
   for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
     const k = y * W + x;
     if (is(k)) {
@@ -63,6 +64,15 @@ function painted(arms: readonly Arm[], W: number, H: number, ax: number, ay: num
     }
   }
   return { w: W, h: H, ax, ay, far: reach, ink: out, when, by: new Uint8Array(W * H) };
+}
+
+/** A slab stuck up out of the ice: two corners, one higher, the other broken off short; it leans; its lit face, its shaded one, its edge; a blue foot. */
+function slab(put: (x: number, y: number, v: number, w: number) => void, X: number, Y: number, w: number, h: number, s: number, id: number, when: number): void {
+  const t = 1.5 * (hash(s, id, 346) - 0.5), up = hash(s, id, 349) < 0.5, k0 = 0.16 + 0.2 * hash(s, id, 348), k1 = 0.62 + 0.24 * hash(s, id, 350), a0 = up ? 1 : 0.35 + 0.35 * hash(s, id, 351), a1 = up ? 0.35 + 0.35 * hash(s, id, 351) : 1;
+  for (let e = 0; e < w; e++) {
+    const g = e / w, top = h * (g < k0 ? mix(0.15, a0, g / k0) : g < k1 ? mix(a0, a1, (g - k0) / (k1 - k0)) : mix(a1, 0.1, (g - k1) / (1 - k1))); put(X + e + 1, Y + 1, ink('snow', 1), when); if (w > 9) put(X + e + 2, Y + 2, ink('snow', 2), when);
+    for (let y = 0; y <= top; y++) put(X + e + t * y, Y - y, ink('fall', y > top - 1.5 ? 8.6 : (g < k1 ? 5.7 : 3.2) - 1.4 * (1 - y / Math.max(1, top))), when);
+  }
 }
 
 /** WHERE A PIECE HAS STRUCK THE LAKE, `n` ways of it: five or six cracks out from under its broad foot, two of them long, no two alike; under it they run on into one another, and rubble
@@ -85,14 +95,7 @@ export function struck(n: number): Crack {
     lie.push([mix(a[0], b[0], u) + sd * (10 + 9 * hash(s, i * 5 + j, 342)), (mix(a[1], b[1], u) + sd * (8 + 6 * hash(s, i * 5 + j, 343))) * 0.5, 4 + 6 * hash(s, i * 5 + j, 344), 3 + 5 * hash(s, i * 5 + j, 345), i * 5 + j]);
   } });
   for (let j = 0; j < 13; j++) { const a = j * 2.39996 + n, r = Math.sqrt((j + 0.6) / 13), z = hash(s, j, 347) ** 1.6; lie.push([Math.cos(a) * 40 * r - 4, Math.sin(a) * 15 * r + 2, 6 + 15 * z, 4 + 11 * z, 60 + j]); }
-  for (const [X, Y, w, h, id] of lie.sort((p, r) => p[1] - r[1])) {
-    // (a slab stuck up out of the ice: two corners, one higher, the other broken off short; it leans; its lit face, its shaded one, its edge)
-    const t = 1.5 * (hash(s, id, 346) - 0.5), up = hash(s, id, 349) < 0.5, k0 = 0.16 + 0.2 * hash(s, id, 348), k1 = 0.62 + 0.24 * hash(s, id, 350), a0 = up ? 1 : 0.35 + 0.35 * hash(s, id, 351), a1 = up ? 0.35 + 0.35 * hash(s, id, 351) : 1;
-    for (let e = 0; e < w; e++) {
-      const g = e / w, top = h * (g < k0 ? mix(0.15, a0, g / k0) : g < k1 ? mix(a0, a1, (g - k0) / (k1 - k0)) : mix(a1, 0.1, (g - k1) / (1 - k1))); put(X + e + 1, Y + 1, ink('snow', 1), 14); if (w > 9) put(X + e + 2, Y + 2, ink('snow', 2), 14);
-      for (let y = 0; y <= top; y++) put(X + e + t * y, Y - y, ink('fall', y > top - 1.5 ? 8.6 : (g < k1 ? 5.7 : 3.2) - 1.4 * (1 - y / Math.max(1, top))), 14);
-    }
-  }
+  for (const [X, Y, w, h, id] of lie.sort((p, r) => p[1] - r[1])) slab(put, X, Y, w, h, s, id, 14);
   return q;
 }
 
@@ -141,4 +144,30 @@ export function risen(howl: 1 | 2, hall: Uint8Array): Crack {
     const near = CHUNKS.map((q, n) => ({ n, d: q.howl === howl ? inside(q, x, h, 0) : -1e9 })).filter((q) => q.d > -5).sort((p, q) => q.d - p.d); c.by[k] = (near[0] ? near[0].n + 1 : 0) + 16 * (near[1] ? near[1].n + 1 : 0);
   }
   return c;
+}
+
+/** WHAT HIS CLAWS TEAR IN THE ICE AS HE SLASHES BY: four grooves close together, bowed as his paw goes (it comes down beside him and is dragged across before him as he runs on), each thick in its
+ *  middle, a point at both its ends; torn ice stands along them and lies heaped where they come out. He runs toward `way` of `WAYS` round the lake (0 to the right, on toward us); `side` 1: his left
+ *  paw. Its 0, 0 is where the paw is half way through: `TORN` tiles before him and beside him. */
+export const WAYS = 16, TORN = { fore: 2.45, beside: 0.78 } as const;
+export function torn(way: number, side: 1 | -1): Crack {
+  const W = 210, H = 140, ax = 105, ay = 70, T = 45.25, a = way / WAYS * Math.PI * 2, F: P2 = [Math.cos(a), Math.sin(a)], L: P2 = [F[1] * side, -F[0] * side], s = 500 + way * 2 + (side > 0 ? 1 : 0);
+  // (its middle line: where the paw comes down, on across, and out)
+  const mid = (u: number): P2 => { const f = 2.16 + 1.5 * u - 1.24 * u * u, l = 1.80 - 2.0 * u; return [f - TORN.fore, l - TORN.beside]; }, on = new Uint8Array(W * H), far = new Float32Array(W * H).fill(1e9);
+  const lines = [0, 1, 2, 3].map((k) => {
+    // (the outer claws bite later and let go sooner; none quite beside the next)
+    const u0 = [0.16, 0.02, 0.06, 0.2][k] + 0.05 * hash(s, k, 361), u1 = [0.86, 0.97, 1, 0.9][k] - 0.05 * hash(s, k, 362), wide = [6, 7.4, 7.2, 5.6][k], n = 150;
+    return Array.from({ length: n + 1 }, (_, i) => {
+      const v = i / n, u = mix(u0, u1, v), p = mid(u), q = mid(u + 0.01), d = Math.hypot(q[0] - p[0], q[1] - p[1]), o = (k - 1.5) * 0.285 * (0.92 + 0.16 * v), f = p[0] + (q[1] - p[1]) / d * -o, l = p[1] + (q[0] - p[0]) / d * o;
+      const w = wide * Math.sin(Math.PI * v ** 0.86) ** 0.72 * (0.86 + 0.28 * vn(v * 11, k, 363)); return { x: (F[0] * f + L[0] * l) * T, y: (F[1] * f + L[1] * l) * T, w, u, tx: F[0] * (q[0] - p[0]) / d + L[0] * (q[1] - p[1]) / d, ty: F[1] * (q[0] - p[0]) / d + L[1] * (q[1] - p[1]) / d };
+    });
+  });
+  for (const ln of lines) for (const p of ln) for (let e = -p.w / 2; e <= p.w / 2; e += 0.4) { const X = Math.round(p.x - p.ty * e) + ax, Y = Math.round((p.y + p.tx * e) * 0.5) + ay; if (X < 1 || Y < 1 || X >= W - 1 || Y >= H - 1) continue; const k = Y * W + X; on[k] = 1; far[k] = Math.min(far[k], p.u * 100); }
+  const q = shown(on, far, W, H, ax, ay, s, 112), put = (x: number, y: number, v: number, w: number): void => { const X = Math.round(x) + ax, Y = Math.round(y) + ay; if (X > 0 && Y > 0 && X < W && Y < H) { q.ink[Y * W + X] = v + 1; q.when[Y * W + X] = w; } };
+  // (torn ice: small plates on edge along them, and more, and larger, heaped where they come out)
+  const lie: [number, number, number, number, number, number][] = [];
+  lines.forEach((ln, k) => { for (let j = 0; j < 1; j++) { const p = ln[Math.floor((0.35 + 0.4 * hash(s, k * 4 + j, 371)) * 150)], sd = hash(s, k * 4 + j, 372) < 0.5 ? -1 : 1, o = p.w / 2 + 2 + 2 * hash(s, k * 4 + j, 373); lie.push([p.x - p.ty * o * sd, (p.y + p.tx * o * sd) * 0.5, 3 + 3 * hash(s, k * 4 + j, 374), 2 + 3 * hash(s, k * 4 + j, 375), k * 4 + j, p.u]); } });
+  for (let j = 0; j < 7; j++) { const p = lines[j % 4][150], o = 3 + 13 * hash(s, j, 376), z = hash(s, j, 377); lie.push([p.x + p.tx * o + 8 * (hash(s, j, 378) - 0.5), (p.y + p.ty * o + 8 * (hash(s, j, 379) - 0.5)) * 0.5, 4 + 6 * z, 3 + 5 * z, 40 + j, 1]); }
+  for (const [X, Y, w, h, id, u] of lie.sort((p, r) => p[1] - r[1])) slab(put, X, Y, w, h, s, id, Math.max(1, Math.round(1 + 254 * Math.min(1, u * 100 / 112))));
+  return q;
 }

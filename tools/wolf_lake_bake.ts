@@ -2,7 +2,7 @@
 //   ground.png    the hall, one byte a dot: which ink (lake.json `inks`), 0 none;  bare.png  the lake's ice as it lies under the snow, the same (only `bare` of it)
 //   ice.png       the pieces of the frozen fall that his howl brings down, as they stand on the lake, on one sheet, the same (src/art/wolf_fall_ice.ts);
 //   broken.png    the fall with those gone: red which ink, green of which piece each dot is
-//   cracks.png    the cracks where a piece has struck, six ways of it, and those through the fall as he howls: red which ink, green how far along the crack each dot is, blue which pieces
+//   cracks.png    the cracks where a piece has struck, six ways of it, those through the fall as he howls, and what his claws tear, for sixteen ways he may run and either paw: red which ink, green how far along the crack each dot is, blue which pieces
 //                 of the fall it goes with (src/art/wolf_cracks.ts)
 //   things.png    the boulders, the boat, the firs, on one sheet, the same;  lake.json  where all of it is
 //   layout.json, monsters.json    the grid one walks on and who is there, as every floor's
@@ -13,7 +13,7 @@ import { AT, BLOCK, FALL, INKS, LEES, MOON, PIC, SHADES, onLake, paint } from '.
 import { FALLEN, KINDS, THINGS, slab } from '../src/art/wolf_lake_things';
 import type { Thing } from '../src/art/wolf_lake_things';
 import { CHUNKS, broken, pieces } from '../src/art/wolf_fall_ice';
-import { risen, struck } from '../src/art/wolf_cracks';
+import { WAYS, risen, struck, torn } from '../src/art/wolf_cracks';
 
 const OUT = 'godot/assets/wolf_lake', t0 = Date.now();
 fs.mkdirSync(OUT, { recursive: true });
@@ -45,7 +45,7 @@ grey('ice', iw, iy + ih, ice);
 const br = broken(hall), rgb = Buffer.alloc((br.w * 3 + 1) * br.h); for (let y = 0; y < br.h; y++) for (let x = 0; x < br.w; x++) { rgb[y * (br.w * 3 + 1) + 1 + x * 3] = br.ink[y * br.w + x]; rgb[y * (br.w * 3 + 1) + 2 + x * 3] = br.of[y * br.w + x]; }
 png('broken', br.w, br.h, 2, rgb);
 // ---- the cracks, each cut to its own size, in rows
-const CR = [...Array.from({ length: 6 }, (_, i) => struck(i)), risen(1, hall), risen(2, hall)].map((c) => {
+const CR = [...Array.from({ length: 6 }, (_, i) => struck(i)), risen(1, hall), risen(2, hall), ...Array.from({ length: WAYS * 2 }, (_, i) => torn(i >> 1, i & 1 ? -1 : 1))].map((c) => {
   let x0 = c.w, x1 = 0, y0 = c.h, y1 = 0; for (let y = 0; y < c.h; y++) for (let x = 0; x < c.w; x++) if (c.ink[y * c.w + x]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
   return { c, x0, y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
 }), cw = 1024, ccuts: number[][] = []; let cx = 0, cy = 0, ch = 0;
