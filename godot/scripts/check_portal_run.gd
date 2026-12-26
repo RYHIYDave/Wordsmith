@@ -904,7 +904,9 @@ func _plays() -> void:
 				if lv == 3:
 					await _shot("p7_%s" % who)
 				await M._wait(5.5)
-			_line(true, "in town: %s" % [_overheard()])
+			var o4 := _overheard()
+			_line(o4.size() >= 4, "in town: %s%s" % [o4, "" if o4.size() >= 4 else "; paused %s, open \"%s\", inventory %s, talk %s, settled %s, going %s, title %s, line %s" % [M.get_tree().paused, M._mini.open, M._inv.visible,
+				M.talk_up(), M.town.way_out.settled(), M._going, M._title, M._speech.talk_line]])
 	# HE FALLS FOR GOOD, and the next one's first words
 	M.deaths += 1
 	M.portal = {}
@@ -1008,3 +1010,27 @@ func _names() -> void:
 	await M._wait(0.5)
 	_line(true, "the names in the camp: %s" % [M.town.names_now().map(func(q): return q["text"])])
 	await _shot("n6_camp")
+
+
+## `--what=wakes --cls=mage --card=lair`: whether a card's boss wakes to one who fights from afar: the hero set `--far=8` tiles from him, striking.
+func _wakes() -> void:
+	var card: String = M._arg("card") if M._arg("card") != "" else "lair"
+	_put({"cls": M._arg("cls") if M._arg("cls") != "" else "mage", "level": 6, "way": 5, "cleared": 4, "depth": 5, "oneLife": true, "ring": true, "asked": true})
+	M.portal = {"level": 5, "card": card, "deck": ["ward"], "last": card, "talk": {"met": true, "trip": true}}
+	M.loot.taught = true
+	h.unhurt = true
+	M.go_warp("floor%d" % PR.floor_of(M))
+	await M._wait(1.0)
+	var b = null
+	for m in M._monsters.list:
+		if is_instance_valid(m) and m.boss:
+			b = m
+	h.world = M._free_near(b.world + b.face * float(M._arg("far") if M._arg("far") != "" else "8"))
+	h._place()
+	var was: float = b.life
+	for k in 10:
+		h._turn((b.world - h.world).normalized())
+		h.auto_attack = true
+		await M._wait(1.5)
+		print("PORTALRUN    %.1f s: he %.1f tiles off, state %s, waits %s, life %.0f of %.0f, sees %s" % [k * 1.5 + 1.5, h.world.distance_to(b.world), b.state, b.waits, b.life, was, M.sees(h.world, b.world)])
+	h.auto_attack = false

@@ -157,6 +157,11 @@ func _far(who: String) -> float:
 	return hero.world.distance_to(at) if at != null else INF
 
 
+## He is about to be hailed: come home, and in hearing.
+func greets() -> bool:
+	return due() == "" and told(main).has("won") and _far("wordsmith") < HAIL
+
+
 func _process(dt: float) -> void:
 	if main == null or main._speech == null or town.way_out == null:
 		return

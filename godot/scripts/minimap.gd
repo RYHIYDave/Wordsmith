@@ -540,6 +540,9 @@ func _marks() -> Array:
 		for s in main.town.data.get("stations", []):
 			if s["kind"] == "gate":
 				out.append([floori(s["x"]), floori(s["y"]) - 1, P["tl4"], 2, 4, false, "home"])
+		# (THE PORTAL RUN: the wheel)
+		if main.PortalRun.on() and main.town.portal != null:
+			out.append([floori(main.town.portal.at.x), floori(main.town.portal.at.y), P["tl5"], 3, 5, false, "way"])
 	# (wayMarks: the waypoint, the stairwell once it is open, floor 1's gate home)
 	if main._way != null and _seen_at(floori(main._way.at.x), floori(main._way.at.y)):
 		out.append([floori(main._way.at.x), floori(main._way.at.y), P["tl4"] if main._way.awake else P["tl2"], 2, 4, false, "way"])
@@ -820,7 +823,7 @@ func _large(W: float, H: float) -> void:
 		for m in marks:
 			if _has_icon(m) and not had.has(str(m[6])):
 				had[str(m[6])] = true
-				items.append([m[2], ICON_NAMES[str(m[6])], str(m[6])])
+				items.append([m[2], "portal" if str(m[6]) == "way" and main.PortalRun.on() else ICON_NAMES[str(m[6])], str(m[6])])
 	if Slate.ON:
 		Pages.legend(self, items, func(it, at):
 			if it.size() > 2:

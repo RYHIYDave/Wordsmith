@@ -747,7 +747,7 @@ func come_to_rim(R) -> void:
 	if R.fresh:
 		sfx.play("notch", linear_to_db(0.9))
 		if R.notches > was:
-			loot.say("A notch is cut in the record stone: %s." % (endless_name(endless).to_lower() if OneRun.on() else endless_name(endless)), Color("#7af8f0"))
+			loot.say("A notch is cut in the record stone: %s." % (endless_name(endless).to_lower() if OneRun.on() and not PortalRun.on() else endless_name(endless)), Color("#7af8f0"))
 	rim_seen = endless
 	R.show_state()
 
@@ -4310,6 +4310,21 @@ func go_portal() -> void:
 	tw.tween_interval(0.07)
 	tw.tween_property(_curtain, "color:a", 0.0, 0.45)
 	tw.tween_callback(func() -> void: _curtain.color = was)
+
+
+## (THE PORTAL RUN) Whether he is on his way through the portal, there or back, or is being spoken to: no page opens by itself then.
+func portal_busy() -> bool:
+	if home_way != null and is_instance_valid(home_way) and home_way.state == "taking":
+		return true
+	if town == null or not is_instance_valid(town) or town.way_out == null:
+		return false
+	return not town.way_out.settled() or (town.portal != null and town.portal.state != "still") or talk_up() or (_speech != null and not _speech.talk_line.is_empty()) \
+		or _greets()
+
+
+## (a line of his is still to come as he comes home)
+func _greets() -> bool:
+	return town.talker != null and town.talker.greets()
 
 
 ## (THE TOWN'S TALK, town_talk.gd) Whether one of its people is being listened to, the talk one taps through.

@@ -1897,7 +1897,8 @@ func _offer(dt: float) -> void:
 	if Words.SLOT_MOMENT and main.slot_moment_up():
 		_quiet = 0.0
 		return
-	var busy := false
+	# (THE PORTAL RUN: not as he goes into its light or is thrown out of it, nor into what is said to him: portal_town.gd)
+	var busy: bool = main.PortalRun.on() and main.portal_busy()
 	if monsters != null:
 		for m in monsters.list:
 			if is_instance_valid(m) and not m.dead and m.state != "sleep" and m.world.distance_to(hero.world) < BUSY_NEAR:
