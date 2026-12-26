@@ -13,7 +13,7 @@ import { LATE } from './troll_way_plan';
 const { S } = A, mx = Math.max, mn = Math.min, ab = Math.abs, hy = Math.hypot, sin = Math.sin, cos = Math.cos, fr = (v: number): number => v - Math.floor(v);
 export type V = [number, number, number];
 type F = (s: number, u: number, h: number) => number;
-export const FUR = 0, MANE = 1, FACE = 2, TOOTH = 3, SCALE = 4, BELLY = 5, SAIL = 6, SKIN_ = 7, COAT = 8, ROPE = 9, IRON = 10, WOOD = 11, HORN = 12, ROCK = 13, MOSS = 14, LEAF = 15, EYE = 16, MAW = 17, BONE = 18, HIDE = 19, BLUE = 20, RED = 21;
+export const FUR = 0, MANE = 1, FACE = 2, TOOTH = 3, SCALE = 4, BELLY = 5, SAIL = 6, SKIN_ = 7, COAT = 8, ROPE = 9, IRON = 10, WOOD = 11, HORN = 12, ROCK = 13, MOSS = 14, LEAF = 15, EYE = 16, MAW = 17, BONE = 18, HIDE = 19, BLUE = 20, RED = 21, SHELL = 22, LEGS = 23, HEAD = 24;
 const T = (q: string): RGB[] => q.split(' ').map((h) => [0, 2, 4].map((k) => parseInt(h.slice(k, k + 2), 16)) as RGB);
 const TONES: RGB[][] = [];
 TONES[FUR] = T('260e22 44162a 6c242c 98382c c0522e dc743a f09a52 f8c47c fde6b4');
@@ -38,6 +38,10 @@ TONES[BONE] = T('2a263e 3e3850 585062 746a72 908680 aca292 c8bea6 e0d8be f6f0da'
 TONES[HIDE] = T('24182a 362434 4c323a 66443e 825842 9e704c ba8c5e d4ac7c ecd0a8');
 TONES[BLUE] = T('12163e 1c2a6c 2a469c 3a68c8 5488e0 7aa8ec a4c6f2 cadef6 eef4fc');
 TONES[RED] = T('34081f 620f2a 961a2e c62a34 e4443c f2705a f89c84 fcc8b4 fee8dc');
+// (THE CENTIPEDE'S, jungle_centipede.ts: black-green shell, orange legs, orange-red head; the deepest of each a deep tone of its own, never near black)
+TONES[SHELL] = T('1d3838 234240 2b4e4a 375d56 476f64 608877 84a78f b2cba9 e6eecb');
+TONES[LEGS] = T('56231a 7a3216 a04614 c65e14 e37a1c f59734 ffb552 ffd084 fff0c4');
+TONES[HEAD] = T('581a1e 74201c 982818 b9341a d5431e e85a2a f57a42 ffa676 ffd6b0');
 const STUFFS: Stuff[] = TONES.map((tones) => ({ tones }));
 const SKIN: Skin = { water: ROCK, mist: ROCK, worked: [99, 99], floor: () => { S.m = MOSS; }, stone: () => {}, other: () => {}, ripple: () => 0, sky: () => 4, fineRim: true, crisp: true, openGround: true, fine: true, litBy: 0.8 };
 let is = false;
@@ -49,20 +53,20 @@ export function ready(): void {
 }
 
 // ------------------------------------------------------------------------------------------------------------------------------------------ how a body is built
-const melt = (a: number, b: number, k: number): number => { const h = mx(0, k - ab(a - b)) / k; return mn(a, b) - h * h * k * 0.25; };
-const cut = (a: number, b: number, k: number): number => { const h = mx(0, k - ab(a + b)) / k; return mx(a, -b) + h * h * k * 0.25; };
-const egg = (s: number, u: number, h: number, c: V, r: V): number => (hy((s - c[0]) / r[0], (u - c[1]) / r[1], (h - c[2]) / r[2]) - 1) * mn(r[0], r[1], r[2]);
-const add = (a: V, b: V, k = 1): V => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], sub = (a: V, b: V): V => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], len = (a: V): number => hy(a[0], a[1], a[2]), norm = (a: V): V => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, dot = (a: V, b: V): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], mix = (a: V, b: V, k: number): V => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k], cross = (a: V, b: V): V => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+export const melt = (a: number, b: number, k: number): number => { const h = mx(0, k - ab(a - b)) / k; return mn(a, b) - h * h * k * 0.25; };
+export const cut = (a: number, b: number, k: number): number => { const h = mx(0, k - ab(a + b)) / k; return mx(a, -b) + h * h * k * 0.25; };
+export const egg = (s: number, u: number, h: number, c: V, r: V): number => (hy((s - c[0]) / r[0], (u - c[1]) / r[1], (h - c[2]) / r[2]) - 1) * mn(r[0], r[1], r[2]);
+export const add = (a: V, b: V, k = 1): V => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], sub = (a: V, b: V): V => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], len = (a: V): number => hy(a[0], a[1], a[2]), norm = (a: V): V => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, dot = (a: V, b: V): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], mix = (a: V, b: V, k: number): V => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k], cross = (a: V, b: V): V => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 /** A run of flesh through points, each with its own thickness, grown into one. */
-const run = (P: V[], R: number[], k = 0.05): F => (s, u, h) => { let e = 9; for (let i = 0; i + 1 < P.length; i++) e = melt(e, capsule(s, u, h, P[i], P[i + 1], R[i], R[i + 1]), k); return e; };
+export const run = (P: V[], R: number[], k = 0.05): F => (s, u, h) => { let e = 9; for (let i = 0; i + 1 < P.length; i++) e = melt(e, capsule(s, u, h, P[i], P[i + 1], R[i], R[i + 1]), k); return e; };
 /** How far along such a run a point is (0 to 1), and how far round it. */
 const along = (P: V[], p: V): number => { let e = 9, t = 0; const n = P.length - 1; for (let i = 0; i < n; i++) { const d = sub(P[i + 1], P[i]), q = sub(p, P[i]), k = mn(1, mx(0, dot(q, d) / (dot(d, d) + 1e-9))), f = len(sub(q, [d[0] * k, d[1] * k, d[2] * k])); if (f < e) (e = f), (t = (i + k) / n); } return t; };
 /** Own axes of something held or set on: its middle, which way it goes, which way is its broad side. */
-const axes = (o: V, x: V, y0: V): ((s: number, u: number, h: number) => V) => { const a = norm(x), c = norm(cross(a, y0)), b = cross(c, a); return (s, u, h) => { const p = sub([s, u, h], o); return [dot(p, a), dot(p, b), dot(p, c)]; }; };
+export const axes = (o: V, x: V, y0: V): ((s: number, u: number, h: number) => V) => { const a = norm(x), c = norm(cross(a, y0)), b = cross(c, a); return (s, u, h) => { const p = sub([s, u, h], o); return [dot(p, a), dot(p, b), dot(p, c)]; }; };
 /** A PART: one thing with an edge of its own where it lies over another (`beast` draws it). `see`: 0 none of that. */
 export type Part = { n: string; f: F; m: number | F; v?: F; lo: V; hi: V; glow?: F };
-const box = (P: V[], r: number): { lo: V; hi: V } => ({ lo: [0, 1, 2].map((k) => mn(...P.map((p) => p[k])) - r) as V, hi: [0, 1, 2].map((k) => mx(...P.map((p) => p[k])) + r) as V });
-const flesh = (n: string, P: V[], R: number[], m: number | F, v?: F, k = 0.05): Part => ({ n, f: run(P, R, k), m, v, ...box(P, mx(...R) + 0.05) });
+export const box = (P: V[], r: number): { lo: V; hi: V } => ({ lo: [0, 1, 2].map((k) => mn(...P.map((p) => p[k])) - r) as V, hi: [0, 1, 2].map((k) => mx(...P.map((p) => p[k])) + r) as V });
+export const flesh = (n: string, P: V[], R: number[], m: number | F, v?: F, k = 0.05): Part => ({ n, f: run(P, R, k), m, v, ...box(P, mx(...R) + 0.05) });
 /** (QUICKER, the same picture: how far a part is from the middle of each small cube round it is worked out once) */
 const CUBE = 0.09, HALF = CUBE * 0.8661;
 const quick = (q: Part): F => {
@@ -150,7 +154,7 @@ const foot = (n: string, heel: V, way: number, l: number, w: number, toes: numbe
     { n: n + 'c', m: claw, v: () => 0.6, ...box(F0.map((t) => t.c), w), f: (s, u, h) => { let e = 9; for (const t of F0) e = mn(e, capsule(s, u, h, t.b, t.c, w * 0.17, w * 0.04)); return e; } }];
 };
 /** Eyes: two, apart, each burns: pink at its rim, gold within. */
-const eyes = (L: V[], r: number): Part => ({ n: 'eye', m: EYE, glow: (s, u, h) => (mn(...L.map((c) => hy(s - c[0], u - c[1], h - c[2] - r * 0.25))) < r * 0.78 ? 7.4 : 2.2), ...box(L, r + 0.03), f: (s, u, h) => mn(...L.map((c) => hy(s - c[0], u - c[1], h - c[2]) - r)) });
+export const eyes = (L: V[], r: number): Part => ({ n: 'eye', m: EYE, glow: (s, u, h) => (mn(...L.map((c) => hy(s - c[0], u - c[1], h - c[2] - r * 0.25))) < r * 0.78 ? 7.4 : 2.2), ...box(L, r + 0.03), f: (s, u, h) => mn(...L.map((c) => hy(s - c[0], u - c[1], h - c[2]) - r)) });
 
 // ------------------------------------------------------------------------------------------------------------------------------------------ THE THIEF
 /** `seat`: how high the stone is that it sits on (0: it is on the ground); `look`: where its face goes; `by`: which hand has what it holds (else the higher). */

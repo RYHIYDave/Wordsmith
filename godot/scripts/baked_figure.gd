@@ -167,7 +167,7 @@ const TRUE_ALREADY := ["centipede",
 	# (the slot canyon's four: canyonfolk/)
 	"canyon_bat", "canyon_vulture", "canyon_snake", "canyon_golem",
 	# (the Broken Tusk's four, and the turtle's back: junglefolk/)
-	"jungle_finback", "jungle_monkey", "jungle_hunter", "jungle_turtle", "jungle_turtle_top"]
+	"jungle_finback", "jungle_monkey", "jungle_hunter", "jungle_turtle", "jungle_turtle_top", "jungle_centipede"]
 
 
 ## The side it is seen from facing (fx, fy), and whether that side's pictures are mirrored: [side, left].

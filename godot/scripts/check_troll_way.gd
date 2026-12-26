@@ -8,6 +8,8 @@
 ##   `--what=gate`    chased up the last flight he walks on into the hall: who is there after him; and back again: whether they come on as before
 ##   `--what=page`    THE FOUR FOR THEIR PAGE (tools/troll_way_folk_page.py): all of them at the ford with the hero, a brute and a centipede; then each alone from two sides (`--hordes=1`; page_*.png; in
 ##                    page.json where the feet of each are in the picture). Nobody moves: they are set where they stand
+##   `--what=centipede`  THE NEW CENTIPEDE for its first page (tools/jungle_centipede_page.py; baked first: tools/troll_way_beasts_bake.ts centipede): the last landing's own crowd comes at him, its centipedes in the new
+##                    drawing; the game itself still shows the one it has. A picture every fifth of a second (`--hordes=1 --barefilm=1`)
 ##   `--what=long`    the longest frame of a fight with a place's own crowd (`--who=finback,ford,camp,stair,landing`; `--secs=`; `--drawn=0`: the game's own work alone)
 ##   `--what=life`    the frog as he comes near it, the flock that goes up out of the grass
 ##   `--what=folk`    the four beasts one by one (`--who=turtle,hunter,monkey,finback`): a picture every `--every=` frames (6) for `--secs=` (8) seconds; `--hand=still|round|fight`: what the hero does
@@ -58,6 +60,7 @@ func run(main, hero, d: String) -> void:
 		"long": await _long()
 		"gate": await _gate()
 		"page": await _page()
+		"centipede": await _centipede()
 		"life": await _life()
 		"folk": await _folk()
 
@@ -620,3 +623,27 @@ func _folk() -> void:
 				var k := "%s%s" % [m.kind, " dead" if m.dead else ""]
 				by[k] = int(by.get(k, 0)) + 1
 		print("TROLLWAY folk %s: %s, blows on him %d, his moves %s" % [who, by, h.blow_log.size() if h.get("blow_log") != null else -1, M._monsters.used])
+
+
+func _centipede() -> void:
+	var L = M._monsters
+	L._figures["crawler"] = L.Junglefolk.figure("jungle_centipede")
+	L._figures["crawler"].fetch()
+	await _meet("stair")
+	h.world = Vector2(47.6, 74.6)
+	var n := 0
+	var t := 0.0
+	while t < 11.0:
+		for m in L.list:
+			# (painted as large as it is to be: not made smaller, as the old one is here)
+			if is_instance_valid(m) and m.kind == "crawler":
+				m.look = 1.0
+		if t > 6.0:
+			_blow()
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+		n += 1
+		RenderingServer.render_loop_enabled = n % 6 >= 4 or n % 6 == 0
+		if n % 6 == 0 and t > 1.5:
+			await _snap("c_%03d" % (n / 6))
+	RenderingServer.render_loop_enabled = true

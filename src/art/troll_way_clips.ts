@@ -7,6 +7,7 @@
 //   THE OLD TURTLE stands up a leg at a time. Her neck draws back, and the beak shuts like a gate; or all of her goes in, and the stone turns. What stands on her back goes with her as one
 //     picture (`top`: how far it is moved, which of its four), all else of her is painted under it.
 import * as B from './troll_way_beasts';
+import * as J from './jungle_centipede';
 import type { FinPose, HunterPose, MonkeyPose, Part, TurtlePose, V } from './troll_way_beasts';
 import { ZPX } from './solid/world';
 
@@ -235,7 +236,16 @@ export const BACKS: Record<string, Clip> = { still: { n: 3, hold: 1, at: (f) => 
 /** WHAT THEY THROW, from one side (the game turns nothing: a thing in the air shows one picture after another): eight ways round; the net turning; over somebody; torn. */
 const spun = (what: 'skull' | 'coal' | 'fruit'): Clip => ({ n: 8, hold: 1, at: (f) => B.tipped(B.thrown(what), 0.5 * sin((f * PI) / 4), (-f * PI) / 4, [0, 0, 0], [0, 0, 0.4]) });
 export const THINGS: Record<string, Clip> = { skull: spun('skull'), coal: spun('coal'), fruit: spun('fruit'), net: { n: 8, hold: 1, at: (f) => B.tipped(B.netFlies((f * PI) / 4), 0, 0, [0, 0, 0], [0, 0, 0.3]), turn: (f) => (f * PI) / 40 }, over: { n: 1, hold: 1, at: () => B.netOver() }, torn: { n: 1, hold: 1, at: () => B.netTorn() } };
-export const CLIPS: Record<string, Record<string, Clip>> = { finback, monkey, hunter, turtle, turtle_top: BACKS, things: THINGS };
+// ------------------------------------------------------------------------------------------------------------------------------------------ THE GIANT CENTIPEDE
+// (as far as its first page needs it, waiting for the owner's yes: it stands, runs, bites; its deaths and its being struck are still to come)
+const CBITE = (f: number): J.CentPose => between<J.CentPose>([[0, J.STANDS], [5, J.BITE[0], 'out'], [10, J.BITE[1], 'out'], [13, J.BITE[1]], [15, J.BITE[2], 'line'], [17, J.BITE[3], 'in'], [21, J.BITE[3]], [26, J.BITE[4]], [31, J.STANDS]], f);
+const centipede: Record<string, Clip> = {
+  idle: { n: 1, hold: 1, at: (_f, side) => J.centipede(side === 2 ? J.turnedOver(J.STANDS) : J.STANDS) },
+  walk: { n: 14, hold: 1, loop: true, at: (f) => J.centipede(J.runs(f / 14)) },
+  attack: { n: 32, hold: 2, sharp: [13, 18], at: (f) => J.centipede(CBITE(f)) },
+  die: { n: 1, hold: 1, at: () => J.centipede(J.BITE[3]) },
+};
+export const CLIPS: Record<string, Record<string, Clip>> = { centipede, finback, monkey, hunter, turtle, turtle_top: BACKS, things: THINGS };
 /** (from how many sides each is painted: four, but what is thrown) */
 export const sidesOf = (m: string): number => (m === 'things' ? 1 : 4);
 /** The four sides a beast is painted from, as the game has them (baked_figure.gd): front, back, front turned left, back turned left; how it is turned for each. */
