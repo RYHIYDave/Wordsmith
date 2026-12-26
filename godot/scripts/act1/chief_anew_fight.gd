@@ -69,6 +69,17 @@ const SOUNDS := {
 	"chief_end_first": ["chief_end_first", 0.0], "chief_end_second": ["chief_end_second", 0.0], "chief_end_pine": ["chief_end_pine", 0.0], "chief_end_sits": ["chief_end_sits", 0.0],
 	"chief_end_breath": ["chief_end_breath", 0.0], "chief_end_settles": ["chief_end_settles", 0.0],
 }
+## IN HIS JUNGLE (jungle/troll_city.gd) other things sound: what is heard there in place of a sound of the pine camp's ([]: nothing, the piece beside it has it in it), and what is heard there
+## only. Its pieces throw dice of their own (sfx.gd own_dice), and where an old one is left out the game's dice fall all the same: a fight goes the same way with the one or the other.
+const HALL := {
+	"chief_gives": [], "chief_uproots": [], "chief_tree_lands": ["chiefj_lands", 0.0], "chief_tree_rolls": [], "chief_end_pine": [], "chief_haunch_1": [], "chiefj_bone": ["chiefj_bone", 0.0],
+	"chiefj_grass": ["chiefj_grass", 0.0], "chiefj_tear": ["chiefj_tear", 0.0], "chiefj_uproot": ["chiefj_uproot", 0.0], "chiefj_trunk": ["chiefj_trunk", 0.0], "chiefj_bamboo": ["chiefj_bamboo", 0.0],
+	"chiefj_stone": ["chiefj_stone", 0.0], "chiefj_end_tree": ["chiefj_end_tree", 0.0], "chiefj_skulls": ["chiefj_skulls", 0.0], "chiefj_breath": ["chiefj_breath", 0.0],
+}
+## (in these two pieces: so long after it begins the tree is out; the tree he holds himself by breaks)
+const OUT_IN := 0.42
+const BREAKS_IN := 1.26
+static var _dice := RandomNumberGenerator.new()
 ## (in the piece of the uprooting the earth lets go this long after it begins)
 const LETS_GO := 1.06
 static var _things := {}
@@ -122,10 +133,25 @@ var bursts: Array = []
 var own_tree: Sprite2D = null
 
 
-static func say(on, name: String) -> void:
-	var q: Array = SOUNDS[name]
+## (`as_`: in his jungle this one of the hall's in its place)
+static func say(on, name: String, as_ := "") -> void:
 	var sfx = on.mgr.sfx
 	sfx.last_player = null
+	if in_jungle and (as_ != "" or HALL.has(name)):
+		var old: String = SOUNDS[name][0] if SOUNDS.has(name) else ""
+		if old != "" and sfx._clock - float(sfx._same_last.get(old, -1e9)) >= sfx.SAME_GAP:
+			sfx._same_last[old] = sfx._clock
+			[0].pick_random()
+			randf_range(-1.0, 1.0)
+		var h: Array = HALL[as_ if as_ != "" else name]
+		if not h.is_empty():
+			sfx.own_dice = _dice
+			sfx.play(h[0], h[1])
+			sfx.own_dice = null
+		return
+	if not SOUNDS.has(name):
+		return
+	var q: Array = SOUNDS[name]
 	sfx.play(q[0], q[1])
 
 
@@ -313,9 +339,13 @@ func tick(dt: float, hero) -> void:
 	for q in bursts:
 		q["t"] = float(q["t"]) + dt
 		if q["kind"] == "gnaw":
+			if float(q["t"]) >= 0.5 and not q.has("told"):
+				q["told"] = true
+				say(m, "chiefj_bone")
+			# (the old one's throw of the dice, where it fell: HALL)
 			if float(q["t"]) - dt < 0.5 and float(q["t"]) >= 0.5:
 				say(m, "chief_haunch_1")
-			if float(q["t"]) >= 0.86 and not q.has("lies"):
+			if float(q["t"]) >= 0.5 + GNAW_HOPS and not q.has("lies"):
 				q["lies"] = true
 				scars.push_front({"kind": "bone", "a": q["to"], "b": q["to"], "w": 1.0})
 				ground.queue_redraw()
@@ -411,6 +441,7 @@ func _gets_breath(hero) -> bool:
 		return false
 	_turned(_square(hero.world - m.world))
 	_part("spent")
+	say(m, "chiefj_breath")
 	return true
 
 
@@ -486,7 +517,7 @@ func _tree_breaks(q: Dictionary) -> void:
 	scars.append({"kind": "planks", "a": q["at"], "b": q["at"], "w": 1.0})
 	burst("needles", q["at"])
 	burst("planks", q["at"])
-	say(m, "chief_wood_breaks")
+	say(m, "chief_wood_breaks", "chiefj_trunk")
 	if ground != null:
 		ground.queue_redraw()
 
@@ -622,6 +653,7 @@ func start(a: Dictionary, hero) -> void:
 		"warchief:hill":
 			s["ph"] = "in"
 			say(m, "chief_curls")
+			say(m, "chiefj_grass")
 		"warchief:uproot":
 			s = _tree()
 			if s.is_empty():
@@ -636,6 +668,7 @@ func start(a: Dictionary, hero) -> void:
 			furious = false
 			s["ph"] = "up"
 			say(m, "chief_roars")
+			say(m, "chiefj_grass")
 
 
 ## (true: this act is all this script's; the slam and the rush are warchief.gd's own)
@@ -652,6 +685,11 @@ func acting(a: Dictionary, t0: float, t1: float, dt: float, hero) -> bool:
 		"warchief:meal": _meal(dt, hero)
 		"warchief:fury": _fury(dt, hero)
 		_:
+			# (the signs of these two in the ground, from where they begin to be seen: chief_anew_marks.gd floor_)
+			if str(a["id"]) == "warchief:rush" and t0 < 0.3 and t1 >= 0.3:
+				say(m, "chiefj_grass")
+			if str(a["id"]) == "warchief:slam" and t0 < 0.35 and t1 >= 0.35:
+				say(m, "chiefj_tear")
 			# (his rush too goes through what is only wood)
 			if str(a["id"]) == "warchief:rush" and t1 > 1.05 and t1 < float(a["hit"]) + 0.2:
 				_breaks(m.world + m.face * 0.9, 0.8)
@@ -849,9 +887,14 @@ func _leaves() -> bool:
 	return off.length() > CLEARING and off.dot(m.face) > 0.0
 
 
+## (his jungle: whether what he has run into there is one of the old stones, a column, a sunken head)
+func _on_stone(p: Vector2) -> bool:
+	return in_jungle and m.mgr.perils.look.anew.head["more"].get("stones", []).any(func(q): return Vector2(q[0], q[1]).distance_to(p) < float(q[2]) + 0.8)
+
+
 func _crash(hero) -> void:
 	_hush_roll()
-	say(m, "chief_crash")
+	say(m, "chief_crash", "chiefj_stone" if _on_stone(m.world + m.face * 0.9) else "")
 	hero.kick(12.0)
 	if m.mgr.fx != null:
 		m.mgr.fx.hold(0.12)
@@ -898,7 +941,7 @@ func _down(q: Dictionary) -> void:
 			q["node"].set_meta("down", true)
 		scars.append({"kind": "planks" if q["wide"] else "sticks", "a": q["at"], "b": q["at"], "w": 1.0})
 	burst("planks" if q["wide"] else "sticks", q["at"])
-	say(m, "chief_wood_breaks")
+	say(m, "chief_wood_breaks", "chiefj_bamboo")
 	if ground != null:
 		ground.queue_redraw()
 
@@ -1084,6 +1127,8 @@ func _uproot(dt: float, hero) -> void:
 		say(m, "chief_uproots")
 	if t0 < float(UP["out"]) - 0.6 and t >= float(UP["out"]) - 0.6:
 		say(m, "chief_gives")
+	if t0 < float(UP["out"]) - OUT_IN and t >= float(UP["out"]) - OUT_IN:
+		say(m, "chiefj_uproot")
 	# (the ground gives first, and the tree in it: clods jump, it shakes, harder and harder)
 	if t > 0.55 and t < float(UP["out"]) and is_instance_valid(s["node"]):
 		if not s.has("stood"):
@@ -1373,6 +1418,8 @@ func _meal(dt: float, hero) -> void:
 				m._cd = 0.0
 
 
+## (its one hop, seconds: as its sound has it)
+const GNAW_HOPS := 0.19
 ## WHAT IS LEFT OF IT goes over his shoulder: a bone, gnawed, to where there is grass to lie on.
 func _over_his_shoulder() -> void:
 	var from: Vector2 = m.world + Vector2(0.9, -0.5)
@@ -1599,6 +1646,9 @@ class Painted extends Node2D:
 
 	## THE GROUND GIVES round the roots before the tree comes (`k`, 0 to 1): it cracks away from the trunk, and between the cracks the turf lifts.
 	func _gives(at: Vector2, k: float) -> void:
+		if f.in_jungle:
+			_gives_here(at, k)
+			return
 		for i in 8:
 			var a := TAU * (i + 0.5 * Marks.h(i, 3.0)) / 8.0
 			var b := TAU * (i + 1.0 + 0.5 * Marks.h((i + 1) % 8, 3.0)) / 8.0
@@ -1616,6 +1666,28 @@ class Painted extends Node2D:
 			Marks._poly(self, PackedVector2Array([_p(at + u * far * 0.36, up), _p(at + v * far * 0.36, up), _p(at + v * far * 0.86), _p(at + (u + v) * 0.5 * far), _p(at + u * far * 0.86)]), Marks.TURF[1 + i % 2])
 			Marks._poly(self, PackedVector2Array([_p(at + u * 0.2 - side), _p(at + bend - side * 1.5), _p(at + u * far * 1.25), _p(at + bend + side * 1.5), _p(at + u * 0.2 + side)]), Marks.DEEP)
 
+	## The same in his jungle: the earth tears crookedly away from the trunk, brown, never a black ray; and round it the turf comes up in ragged clumps, the nearer the higher.
+	func _gives_here(at: Vector2, k: float) -> void:
+		var u: float = Marks.WC.TILE3 / Marks.WC.CK
+		var p := {"x": at.x, "y": at.y, "way": Vector2.RIGHT}
+		for i in 9:
+			var a := TAU * (i + 0.7 * Marks.h(i, 3.0)) / 9.0
+			var far := (2.1 + 1.6 * Marks.h(i, 4.0)) * minf(1.0, k * 1.5)
+			if f._hard(at + Vector2(cos(a), sin(a)) * far * 0.8):
+				continue
+			var ps: Array = []
+			for z in 6:
+				var b := a + (Marks.h(i, z, 60.0) - 0.5) * 0.55
+				ps.append(Vector2(cos(b), sin(b)) * lerpf(0.25, far, z / 5.0) * u)
+			Marks._crack(self, p, ps, 3.0 + 5.0 * k * (0.5 + Marks.h(i, 61.0)), 0.0)
+		for i in 17:
+			var a := TAU * (i + 0.8 * Marks.h(i, 62.0)) / 17.0
+			var out := 0.8 + 1.9 * Marks.h(i, 63.0)
+			if f._hard(at + Vector2(cos(a), sin(a)) * out):
+				continue
+			var up := clampf(k * 1.8 - 0.3 * out, 0.0, 1.0) * (23.0 - 4.5 * out) * (1.0 + 0.12 * sin(k * 46.0 + i * 2.1))
+			Marks._slab(self, p, cos(a) * out * u, sin(a) * out * u, 6.0 + 7.0 * Marks.h(i, 64.0), up, a + PI, i + 90.0)
+
 	## THE SHADOW OF A TREE COMING DOWN, in its own shape: its root ball, its trunk, its boughs to the tip; darker and larger, faster and faster, as it nears; twigs of it falling first.
 	## (its roots, its trunk, four skirts of boughs, its tip: along it, to its side, tiles; one side, and the other not quite like it)
 	const OUT := [[-2.3, 0.12], [-2.75, 0.3], [-2.35, 0.42], [-2.5, 0.78], [-1.95, 0.5], [-1.6, 0.14], [-1.05, 0.15], [-1.2, 1.05], [-0.45, 0.5], [-0.5, 0.92], [0.25, 0.4], [0.2, 0.74], [0.9, 0.28], [0.9, 0.54], [1.6, 0.16], [1.65, 0.3], [2.5, 0.0]]
@@ -1624,7 +1696,7 @@ class Painted extends Node2D:
 	const OUT_J := [[-2.3, 0.12], [-2.75, 0.3], [-2.35, 0.42], [-2.5, 0.78], [-1.95, 0.5], [-1.6, 0.16], [0.0, 0.14], [0.1, 0.62], [-0.18, 1.0], [0.24, 1.12], [0.34, 1.5], [0.78, 1.36], [1.06, 1.62], [1.34, 1.24], [1.78, 1.26], [1.8, 0.8], [2.2, 0.62], [2.12, 0.24], [2.36, 0.0]]
 	const BACK_J := [[2.1, 0.3], [2.22, 0.7], [1.74, 0.92], [1.66, 1.36], [1.2, 1.22], [0.92, 1.54], [0.6, 1.2], [0.2, 1.36], [0.22, 0.86], [-0.14, 0.72], [0.08, 0.16], [-1.6, 0.16], [-1.9, 0.6], [-2.4, 0.72], [-2.3, 0.36], [-2.8, 0.24], [-2.35, 0.08]]
 	func _shade(at: Vector2, d: Vector2, k: float) -> void:
-		var col := Color(Marks.DEEP, 0.5 + 0.34 * k)
+		var col := Color(Marks.DEEP if not f.in_jungle else Color("#1a1028"), 0.5 + 0.34 * k)
 		var o := Vector2(-d.y, d.x)
 		# (small while he holds it up; as it comes it grows, faster and faster, to all of it)
 		var z := lerpf(0.78, 1.08, k * k)
@@ -1748,13 +1820,14 @@ class Painted extends Node2D:
 							_lump(_p(g + Vector2(cos(a), sin(a)) * 0.7 * u, 60.0 * u * (1.0 - u)), 4.0 * (1.0 - u * 0.6), Marks.SOIL, i)
 			"gnaw":
 				# (end over end, high over his shoulder; it bounces once, and lies: chief_jungle_ground.gd draws it from then on)
-				if t < 0.86:
-					var up := 74.0 * (1.0 - t / 0.5) + 380.0 * (t / 0.5) * (1.0 - t / 0.5) if t < 0.5 else 120.0 * ((t - 0.5) / 0.36) * (1.0 - (t - 0.5) / 0.36)
-					var w: Vector2 = q["at"].lerp(q["to"], minf(1.0, 0.86 * t / 0.5 if t < 0.5 else 0.86 + 0.14 * (t - 0.5) / 0.36))
+				var hop := (t - 0.5) / GNAW_HOPS
+				if hop < 1.0:
+					var up := 74.0 * (1.0 - t / 0.5) + 380.0 * (t / 0.5) * (1.0 - t / 0.5) if t < 0.5 else 72.0 * hop * (1.0 - hop)
+					var w: Vector2 = q["at"].lerp(q["to"], minf(1.0, 0.92 * t / 0.5 if t < 0.5 else 0.92 + 0.08 * hop))
 					Marks._poly(self, PackedVector2Array(range(8).map(func(i): return _p(w) + Vector2(cos(i * TAU / 8.0) * 26.0, sin(i * TAU / 8.0) * 8.0) * (1.0 - up / 320.0))), Color(Marks.DEEP, 0.32))
 					Ground.put(self, "gnaw%d" % (int(t * (17.0 if t < 0.5 else 9.0)) % 8), _p(w, up))
 				if t > 0.5:
-					Marks._thrown(self, {"x": q["at"].lerp(q["to"], 0.86).x, "y": q["at"].lerp(q["to"], 0.86).y, "a": 0}, 0.0, 0.0, t - 0.5, 5, 24.0, 26.0, n)
+					Marks._thrown(self, {"x": q["at"].lerp(q["to"], 0.92).x, "y": q["at"].lerp(q["to"], 0.92).y, "a": 0}, 0.0, 0.0, t - 0.5, 5, 24.0, 26.0, n)
 			"nick":
 				var foot := _p(q["at"])
 				for i in 5:

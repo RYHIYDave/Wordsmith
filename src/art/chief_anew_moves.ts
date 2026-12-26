@@ -212,7 +212,7 @@ const SPENT = 1.8, SAGS: Partial<Pose> = { lean: -3, twist: 0, roll: 0, hip: [-4
 const winded: CaMove = {
   name: 'winded', long: SPENT, fps: 14, n: 26, carry: none,
   pose: beats(SPENT, [[0.22, SAGS, 'in'], [SPENT - 0.34, SAGS], [SPENT - 0.18, { ...SAGS, jaw: 0.1, hu: -4, ht: 16, lean: 10 }]], (t, p) => {
-    const k = sm((t - 0.1) / 0.14) * (1 - sm((t - SPENT + 0.4) / 0.14)), a = ((t - 0.2) / 0.46) * Math.PI * 2, up = Math.sin(a);
+    const k = sm((t - 0.06) / 0.14) * (1 - sm((t - SPENT + 0.26) / 0.14)), a = ((t - 0.22) / 0.59) * Math.PI * 2, up = Math.cos(a);
     return { ...p, breath: 0.5 + 0.5 * k * up, lean: p.lean - 9 * k * up, hu: p.hu + 14 * k * up, jaw: p.jaw + 0.25 * k * up, hip: [p.hip[0], p.hip[1], p.hip[2] + 2.6 * k * up], fistL: add(p.fistL, [2 * k * up, 1.5 * k * up, 3 * k * up]), fistR: add(p.fistR, [2 * k * up, -1.5 * k * up, 2 * k * up]) };
   }, STAND, {}),
 };
