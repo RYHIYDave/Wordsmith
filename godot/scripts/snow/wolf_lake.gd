@@ -2,7 +2,7 @@
 ## assets/wolf_lake/). Behind WOLF_ICE: off, nothing here is ever made (`--wolfice=1 --place=wolf_lake`; main.gd _build).
 ##   THE HALL is one picture, one byte a dot, coloured by one shader; what stands on the lake and round it are pieces of one sheet, coloured the same.
 ##   THE MIST on it is snow/wolf_mist.gd; its ice, what his claws do to it and what his howl breaks out of the fall, snow/wolf_ice.gd. Both are made as the wolf first asks for them.
-##   A CLOUD goes before the moon (`cloud`): its shade comes over the lake from the left, half a second; and goes from it the same way.
+##   A CLOUD goes before the moon (`cloud`): its shade comes over the lake from the left, half a second; and goes from it the same way, twice as fast.
 extends Node2D
 
 ## PICTURES FIRST: off until the yes.
@@ -261,6 +261,8 @@ class Slides extends Node2D:
 const SHADE_FROM := -1050.0
 const SHADE_TO := 1650.0
 const SHADE_PACE := 4600.0
+## (it goes twice as fast as it came: he bursts out into the moon)
+const SHADE_GOES := 9800.0
 
 
 func cloud(on: bool) -> void:
@@ -275,8 +277,8 @@ func _process(dt: float) -> void:
 	if _cloud:
 		shade.y = minf(SHADE_TO, shade.y + SHADE_PACE * dt)
 	else:
-		shade.x += SHADE_PACE * dt
-		shade.y = maxf(shade.y, minf(SHADE_TO, shade.y + SHADE_PACE * dt))
+		shade.x += SHADE_GOES * dt
+		shade.y = maxf(shade.y, minf(SHADE_TO, shade.y + SHADE_GOES * dt))
 		if shade.x > SHADE_TO:
 			shade = Vector3.ZERO
 	mat.set_shader_parameter("shade", shade)

@@ -40,6 +40,8 @@ func run(main, hero, d: String) -> void:
 			await _legs()
 		"light":
 			await _light()
+		"nooks":
+			await _nooks()
 		"film":
 			await _film()
 
@@ -199,6 +201,38 @@ func _stills() -> void:
 var _where_at := {}
 
 
+## `--what=nooks`: set down on every place of the lake that a leap or a skid may leave him on (a quarter of a tile apart), and told to run: does he come away from each?
+func _nooks() -> void:
+	await _on_the_ice("warrior")
+	var W = boss.h2
+	var tried := 0
+	var stuck := []
+	for gy in range(-44, 45):
+		for gx in range(-44, 45):
+			var p: Vector2 = home + Vector2(gx, gy) * 0.25
+			if not W.ok(boss, p, 0.4):
+				continue
+			tried += 1
+			var worst := 0.0
+			for k in 4:
+				boss.world = p
+				boss.face = Vector2.from_angle(k * PI / 2.0 + 0.4)
+				W.turn = 1.0
+				W._barred = 0.0
+				W._out = Vector2.INF
+				var on := 0.0
+				for i in 45:
+					# (as he runs round: a way he wants, turned to it, and on)
+					var u: Vector2 = (home - boss.world).normalized().rotated(PI / 2.0 * (1.0 if k % 2 else -1.0))
+					W._steer(boss, W._free_way(boss, u, 2.0), 5.4, 1.0 / 30.0)
+					W._go(boss, 8.2, 1.0 / 30.0, 3.7)
+					on = maxf(on, W._barred)
+				worst = maxf(worst, on)
+			if worst > 0.5:
+				stuck.append([(p - home).snapped(Vector2(0.01, 0.01)), snappedf(worst, 0.01)])
+	print("WOLFNOOKS of %d places %d hold him over half a second: %s" % [tried, stuck.size(), stuck.slice(0, 30)])
+
+
 ## `--what=light`: he stands there; the same picture without him (his shadow stays).
 func _light() -> void:
 	RenderingServer.render_loop_enabled = false
@@ -214,16 +248,19 @@ func _light() -> void:
 				h.look_want = Vector2(0, -44)
 				h.look_zoom_want = 1.0
 				await M.get_tree().process_frame
+			RenderingServer.render_loop_enabled = true
+			for i in 3:
+				_held(q[1], Vector2(1, 0), "stalkR", 4)
+				_nothing_over()
+				await M.get_tree().process_frame
+			# (all else stands still between the two)
+			M.get_tree().paused = true
 			for him in [true, false]:
-				RenderingServer.render_loop_enabled = true
-				for i in 3:
-					_held(q[1], Vector2(1, 0), "stalkR", 4)
-					_nothing_over()
-					boss._sprite.visible = him
-					await M.get_tree().process_frame
 				boss._sprite.visible = him
+				await M.get_tree().process_frame
 				await _snap("%s_%s_%s" % ["cloud" if dark else "moon", q[0], "with" if him else "without"])
-				RenderingServer.render_loop_enabled = false
+			M.get_tree().paused = false
+			RenderingServer.render_loop_enabled = false
 			boss._sprite.visible = true
 	M.lake.cloud(false)
 	print("WOLFSEEN light done")
@@ -570,6 +607,9 @@ func _one(secs: float, says: bool) -> Dictionary:
 		_most_round = maxf(_most_round, _rounds)
 		if _rounds > 3.0 and fmod(_rounds, 1.0) < 0.034:
 			print("WOLFLONG %.1f s: %.1f s round him (%s), he %s facing %s, the hero %s, %.1f apart, turn %d, free %s" % [t, _rounds, W.now, (boss.world - home).snapped(Vector2(0.1, 0.1)), boss.face.snapped(Vector2(0.1, 0.1)), (h.world - home).snapped(Vector2(0.1, 0.1)), h.world.distance_to(boss.world), int(W.turn), W.ok(boss, boss.world + boss.face * 0.8, 0.5)])
+		# (he comes on no more: where, and what bars him)
+		if W._barred > 0.4 and fmod(W._barred, 0.5) < 0.034:
+			print("WOLFBARRED %.1f s: %.1f s (%s, %s), he %s facing %s, turn %d, the hero %s; he has room %s, pace %.2f, free way %s, the nearest room %s; blocks %s" % [t, W._barred, doing, W.now, (boss.world - home).snapped(Vector2(0.01, 0.01)), boss.face.snapped(Vector2(0.01, 0.01)), int(W.turn), (h.world - home).snapped(Vector2(0.1, 0.1)), W.ok(boss, boss.world), boss.slow(), W._free_way(boss, boss.face).snapped(Vector2(0.01, 0.01)), (W._room(boss) - home).snapped(Vector2(0.01, 0.01)), W.ice.blocks.filter(func(b): return is_instance_valid(b)).map(func(b): return (b.world - home).snapped(Vector2(0.1, 0.1))) if W.ice != null else []])
 		# (`--trace=1`: where both are, twice a second)
 		if M._arg("trace") == "1" and Engine.get_process_frames() % 15 == 0:
 			print("WOLFTRACE %.1f %s %.2f (%s), he %s, the hero %s, %.1f apart, turn %d, fast %s" % [t, doing, W.pt, W.now, (boss.world - home).snapped(Vector2(0.1, 0.1)), (h.world - home).snapped(Vector2(0.1, 0.1)), h.world.distance_to(boss.world), int(W.turn), W._fast])

@@ -505,7 +505,14 @@ func _steer(m, want: Vector2, rate: float, dt: float) -> void:
 func _go(m, pace: float, dt: float, tiles: float) -> bool:
 	var before: Vector2 = m.world
 	var v: Vector2 = m.face * pace * m.slow() * dt
-	if not ok(m, m.world):
+	if _out != Vector2.INF and m.world.distance_to(_out) > 3.0:
+		_out = Vector2.INF
+	if _out != Vector2.INF:
+		_steer(m, _out - m.world, 12.0, dt)
+		m.world = m.world.move_toward(_out, pace * m.slow() * dt)
+		if m.world.distance_to(_out) < 0.05:
+			_out = Vector2.INF
+	elif not ok(m, m.world):
 		# (he stands where he has no room: he slid against the plates, or ice came down beside him: out of there first, whichever way is shortest)
 		m.world = m.world.move_toward(_room(m), pace * m.slow() * dt)
 	elif ok(m, m.world + v):
@@ -524,21 +531,25 @@ func _go(m, pace: float, dt: float, tiles: float) -> bool:
 	if _barred > 0.12:
 		turn = -turn if _barred - dt <= 0.12 else turn
 		_steer(m, _free_way(m, (ground.home - m.world).normalized(), 1.2), 12.0, dt)
+	if _barred > 0.4 and _out == Vector2.INF:
+		_out = _room(m, 0.95)
 	return on_
 
 
 var _barred := 0.0
+## (in a nook between the stones, and no way out of it as wide as he is: where he goes, over whatever holds him)
+var _out := Vector2.INF
 
 
-## The nearest place that has room for him.
-func _room(m) -> Vector2:
-	for far in [0.15, 0.3, 0.5, 0.75, 1.0, 1.4, 1.9]:
+## The nearest place that has room for him, `r` tiles round him.
+func _room(m, r := 0.5) -> Vector2:
+	for far in [0.15, 0.3, 0.5, 0.75, 1.0, 1.4, 1.9, 2.5]:
 		var best := Vector2.INF
 		var worth := -INF
 		for i in 12:
 			var w := Vector2.from_angle(i * TAU / 12.0)
 			var p: Vector2 = m.world + w * far
-			if ok(m, p) and w.dot(m.face) > worth:
+			if ok(m, p, r) and w.dot(m.face) > worth:
 				worth = w.dot(m.face)
 				best = p
 		if best != Vector2.INF:
