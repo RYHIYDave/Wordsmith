@@ -70,8 +70,10 @@ func _process(dt: float) -> void:
 	var struck: bool = hero.loadout.struck != null
 	_gone = _gone or (not struck and _k >= 0.99)
 	_k = move_toward(_k, 1.0 if struck else 0.0, dt / (WIPES if struck else COMES))
-	if hero.get("_lights") != null:
-		hero._lights.modulate = Color(1, 1, 1, 1.0 - _k)
+	_light(1.0 - _k)
+	# (somebody stands before him: he is drawn once more over them, hero_edge.gd, and this over that)
+	var edge = sp.get_node_or_null("Edge")
+	z_index = 55 if edge != null and edge.visible else 1
 	_over.visible = _k > 0.01 and sp.visible and hero.alive
 	if _over.visible and sp.texture != null:
 		InkArt.wear(_over, sp.texture)
@@ -88,7 +90,13 @@ func _process(dt: float) -> void:
 		M.set_shader_parameter("back", 0.0 if struck else 1.0)
 		M.set_shader_parameter("box", Vector4(sp.region_rect.position.x / z.x, sp.region_rect.position.y / z.y, sp.region_rect.size.x / z.x, sp.region_rect.size.y / z.y) if sp.region_enabled else Vector4(0, 0, 1, 1))
 	if not struck and _k <= 0.0:
-		if hero.get("_lights") != null:
-			hero._lights.modulate = Color.WHITE
+		_light(1.0)
 		hero.remove_meta("dulled")
 		queue_free()
+
+
+## (what his weapon gives off: over him, and since `--heroglowbehind=1` in two pools on the floor and behind it)
+func _light(a: float) -> void:
+	for c in [hero.get("_lights")] + (hero.get("_pools") if hero.get("_pools") != null else []):
+		if c != null:
+			c.modulate = Color(1, 1, 1, a)

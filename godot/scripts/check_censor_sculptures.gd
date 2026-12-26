@@ -6,6 +6,7 @@
 ##   `--what=entrance` how he comes in (with `--bossintros=1`), at the seconds `--at` says of it
 ##   `--what=way`     NOBODY GOES THROUGH THEM: the hero sent at each bust from eight sides, he glided about for a minute: a line each, WRONG where one was in the other
 ##   `--what=rules`   the rules of the busts: strokes that meet one break it, great ones never, the lee and the eyes only of whole ones, all whole again for a second try. A line each
+##   `--what=risen`   THE HERO FALLS AND GETS UP AGAIN in the middle of each of his moves (ad_revive.gd: the move broken off): he goes on whole and seen, nothing of the hero's is held any more
 ##   `--what=fight`   as check_censor_anew.gd's; at its end the counts: plain strokes, great moves, busts broken, the longest time without a great move
 extends "res://scripts/check_censor_anew.gd"
 
@@ -69,6 +70,10 @@ func run(main, hero, d: String) -> void:
 			await _swing_is_drawn()
 		"rules":
 			await _rules()
+		"risen":
+			await _risen()
+		"tips":
+			await _where_from()
 		"entrance":
 			await _entrance()
 		"fight":
@@ -627,6 +632,95 @@ func _rules() -> void:
 	print("CENSCULP rules done: %d wrong" % _wrong)
 
 
+## FROM WHERE CAN HE ROLL A HEAD AT THE HERO (`--what=tips`): the hero at places all over the hall, each of the four gone in turn, and two of them; how often none has a way, and what was in it.
+func _where_from() -> void:
+	await _settle()
+	var AI = boss.h2
+	var G: Array = Busts.live.list.filter(func(b): return b["great"])
+	var sets: Array = [[0], [1], [2], [3], [0, 1], [0, 2], [1, 3], [2, 3]]
+	for gone in sets:
+		for k in 4:
+			G[k]["is"] = Busts.BROKE if k in gone else Busts.WHOLE
+		var none := 0
+		var n := 0
+		var why := {"near": 0, "way": 0, "room": 0, "blocked": 0}
+		for i in 300:
+			var a := TAU * float(i) * 0.618
+			var at: Vector2 = MID + Vector2.from_angle(a) * 9.4 * sqrt((i + 0.5) / 300.0)
+			if not h._clear(at.x, at.y):
+				continue
+			h.world = at
+			n += 1
+			if not AI._tip_from(boss, h).is_empty():
+				continue
+			none += 1
+			for b in G:
+				if int(b["is"]) != Busts.WHOLE:
+					continue
+				var to: Vector2 = at - b["at"]
+				var d := to.length()
+				if d < float(Sculp.TIP["near"]):
+					why["near"] += 1
+				elif float(Busts.live.way_of(b, to / d)[1]) > 9.0:
+					why["way"] += 1
+				elif AI._leans_at(boss, b, to / d) == Vector2.INF:
+					why["room"] += 1
+				else:
+					why["blocked"] += 1
+		print("CENSCULP tips: %s gone: from %d of %d places none can be rolled at the hero; the heads left there: %s" % [gone.map(func(k): return G[k]["g"]), none, n, why])
+	for b in G:
+		b["is"] = Busts.WHOLE
+
+
+func _risen() -> void:
+	await _settle()
+	var AI = boss.h2
+	for i in AI.acts().size():
+		for at in [0.5, 1.7]:
+			var id: String = AI.acts()[i]["id"]
+			AI.phase = 2 if i in [4, 5, 6, 7, 8, 10] else 1
+			if i == 4:
+				AI.light.night = false
+				AI.light.shafts = [1.0, 1.0, 1.0, 1.0, 1.0]
+			boss.world = Vector2(31.0, 33.0)
+			h.world = Vector2(33.6, 33.2)
+			h._place()
+			h.life = h.max_life
+			AI.rest = 0.0
+			AI.start_act(boss, AI.acts(), i, h)
+			var t := 0.0
+			while t < at:
+				await M.get_tree().process_frame
+				t += M.get_process_delta_time()
+			var was = AI.act
+			h.unhurt = false
+			h._invuln = 0.0
+			h.life = 0.0
+			h._fall()
+			for k in 8:
+				await M.get_tree().process_frame
+			# (as ad_revive.gd _revive and _push have it)
+			h.revive(2.0)
+			boss.break_off()
+			await M.get_tree().process_frame
+			var off: bool = AI.act == null or not is_same(AI.act, was)
+			h.unhurt = true
+			var next := ""
+			var gone := 0.0
+			t = 0.0
+			while t < 7.0:
+				await M.get_tree().process_frame
+				t += M.get_process_delta_time()
+				if AI.hid or not boss._sprite.visible:
+					gone += M.get_process_delta_time()
+				if next == "" and t > 0.1 and AI.act != null and not is_same(AI.act, was):
+					next = "%s after %.1f s" % [AI.acts()[AI.act["i"]]["id"], t]
+			_say(off and next != "" and h.alive and gone < 4.5, "%s broken off at %.1f s: %s; he goes on: %s; not to be seen %.1f s of 7" % [id, at, off, next, gone])
+	await _wait_calm(6.0)
+	_say(h.loadout.struck == null and not h.has_meta("dulled"), "the hero's word is at home, the weapon bright")
+	print("CENSCULP risen done: %d wrong" % _wrong)
+
+
 # --- THE FIGHT AS IT IS, AND FOR THE FILMS (`--barefilm=1`): his true life, the hero's own blows, nothing staged; it ends when one of them is down ---
 
 ## (THE SAME FIGHT DRAWN AND NOT DRAWN: a film's pictures are kept as each is drawn, beside the run; awaited in it, as check_censor_anew.gd does, everything the hero did came a frame later than in a run that is not
@@ -797,7 +891,7 @@ func _fight() -> void:
 		_was_is[b["i"]] = int(b["is"])
 	_was_by = Busts.live.broken.duplicate() if Busts.here() else {}
 	var secs := float(M._arg("secs")) if M._arg("secs") != "" else 130.0
-	print("CENSFIGHT FROM %d: his life %d, the hero's %d and %d" % [Engine.get_process_frames(), boss.life, h.life, h.max_barrier])
+	print("CENSFIGHT FROM %d: his life %d, the hero's %d and %d; his blows %.1f to %.1f (the portal's hero: level %d, no blow over %.2f of him)" % [Engine.get_process_frames(), boss.life, h.life, h.max_barrier, boss.dmg_min, boss.dmg_max, M.PortalRun.as_level, M.PortalRun.most])
 	var t := 0.0
 	var flasks := 0
 	var said := 0

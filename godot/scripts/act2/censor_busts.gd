@@ -922,14 +922,23 @@ func _show_roll() -> void:
 
 ## How long the way is that is free before it, from `o` along `f`: to the wall, or to what it bounces off.
 func roll_long(o: Vector2, f: Vector2, own: Dictionary) -> float:
-	var u := 0.6
-	while u < 26.0:
-		var q := o + f * (u + float(COL["r"]))
+	# (as far as the nearest great one it meets)
+	var u := 26.0
+	for b in list:
+		if not b["great"] or is_same(b, own):
+			continue
+		var d: Vector2 = b["at"] - o
+		var wide: float = float(b["r"]) + float(COL["r"]) * 0.9
+		var side := absf(d.cross(f))
+		if side < wide and d.dot(f) > -wide * 0.5:
+			u = minf(u, maxf(0.6, d.dot(f) - sqrt(wide * wide - side * side)))
+	# (or the wall)
+	var v := 0.6
+	while v < u:
+		var q := o + f * (v + float(COL["r"]))
 		if not map.open_at(floori(q.x), floori(q.y)) or map.in_wall(q.x, q.y):
-			break
-		if list.any(func(b): return b["great"] and not is_same(b, own) and (b["at"] as Vector2).distance_to(o + f * u) < float(b["r"]) + float(COL["r"]) * 0.9):
-			break
-		u += 0.1
+			return v
+		v += 0.1
 	return u
 
 

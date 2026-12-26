@@ -889,6 +889,11 @@ func _striking_light(m, a: Dictionary, dt: float, hero) -> void:
 				var up: bool = m.world.y > Light.shaft_y(2, X, S)
 				act["order"] = ([4, 3, 2, 1, 0] if up else [0, 1, 2, 3, 4]).filter(func(k): return light.shafts[k] > 0.0)
 				act["n"] = 0
+				# (none of it left)
+				if act["order"].is_empty():
+					light.night = true
+					act["t"] = a["long"]
+					return
 			if _dash(m, Vector2(X, Light.shaft_y(act["order"][0], X, S)), ROWS["fast"], dt):
 				act["ph"] = 1
 				act["s"] = 0.0

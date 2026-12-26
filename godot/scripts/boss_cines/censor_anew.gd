@@ -43,6 +43,8 @@ const ENTRANCE := {
 	"walk": {"to": "mark", "until": RISE},
 	"cam": "cam",
 	"hero_whole": [0.0, IN - 0.1],
+	# (for the check: the hero goes out of the picture as it goes in to the row, and is in it again as he rises; and it goes down to the head that has rolled to the hero's feet, away from him)
+	"flips": 2, "open": [[HIT + 0.2, NAME + 0.5]],
 	"long": LONG,
 	"breath": 0.5,
 	"no_ring": true,

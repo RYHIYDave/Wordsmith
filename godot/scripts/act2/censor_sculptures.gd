@@ -665,6 +665,7 @@ func _struck_at(at: Vector2, rad: float) -> void:
 # --- HE ROLLS A COLOSSAL HEAD ---
 
 ## Which of the four, and which way: {b, f, at: where he stands to it}; {}: none. From wherever the hero is: one that has him before it, not too near, nothing as great between; he behind it has room to lean.
+const BESIDE := [0.0, 9.0, -9.0, 18.0, -18.0, 27.0, -27.0]
 func _tip_from(m, hero) -> Dictionary:
 	if not Busts.here() or Busts.live.rolls != null:
 		return {}
@@ -676,18 +677,24 @@ func _tip_from(m, hero) -> Dictionary:
 		var at := _will_be(hero, 2.4)
 		var to: Vector2 = at - b["at"]
 		var d := to.length()
-		if d < float(TIP["near"]) or d > float(TIP["far"]) or float(Busts.live.way_of(b, to.normalized())[1]) > 9.0:
+		if d < float(TIP["near"]) or d > float(TIP["far"]):
 			continue
-		var f := to / d
-		var by := _leans_at(m, b, f)
-		if by == Vector2.INF or Busts.live.roll_long(b["at"] + f, f, b) < d - 0.6:
-			continue
-		# (near enough to see it come; he has not far to go; and best straight through a group that still stands)
-		var full: int = Busts.live.along(b["at"], f, 14.0, 0.75).filter(func(q): return not q[1]["great"]).size()
-		var k: float = -absf(d - float(TIP["best"])) * 0.55 - by.distance_to(m.world) * 0.16 + minf(3.0, full) * 0.35 + randf() * 0.8
-		if k > most:
-			most = k
-			best = {"b": b, "f": f, "at": by}
+		var luck := randf() * 0.8
+		# (straight at him; till two have rolled also close by him, if something great stands in the way of it)
+		for off in ([0.0] if Busts.live.rolled > 1 else BESIDE):
+			var f := (to / d).rotated(deg_to_rad(off))
+			if float(Busts.live.way_of(b, f)[1]) > 9.0 or Busts.live.roll_long(b["at"] + f, f, b) < d - 0.6:
+				continue
+			var by := _leans_at(m, b, f)
+			if by == Vector2.INF:
+				continue
+			# (near enough to see it come; he has not far to go; and best straight through a group that still stands)
+			var full: int = Busts.live.along(b["at"], f, 14.0, 0.75).filter(func(q): return not q[1]["great"]).size()
+			var k: float = -absf(d - float(TIP["best"])) * 0.55 - by.distance_to(m.world) * 0.16 + minf(3.0, full) * 0.35 + luck - absf(off) * 0.12
+			if k > most:
+				most = k
+				best = {"b": b, "f": f, "at": by}
+			break
 	return best
 
 
