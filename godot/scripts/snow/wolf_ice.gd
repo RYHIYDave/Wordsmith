@@ -1060,7 +1060,7 @@ class Block extends Node2D:
 		for i in 7:
 			var w := Vector2.from_angle(i * TAU / 7.0 + 0.4)
 			ice.kick_up(world + w * 0.9, w, 6, 1.35, on and i % 3 == 0, 0.0, 2 if i % 2 == 0 else 0, i % 3 > 0)
-		if is_instance_valid(m) and hero.alive and not hero.untouched() and hero.world.distance_to(world) < 1.05:
+		if is_instance_valid(m) and hero.alive and not hero.untouched() and hero.world.distance_to(world) < 1.05 and fight._reaches(hero):
 			fight._blow(m, hero, 0.8, "howl")
 			fight._count("ice", 1)
 			hero.knock((hero.world - world).normalized() if hero.world.distance_to(world) > 0.05 else Vector2(1, 1).normalized(), 1.3)

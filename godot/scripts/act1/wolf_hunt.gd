@@ -788,9 +788,10 @@ func _pounce(m, was: float, hero) -> void:
 		_slides(m, hero)
 
 
-## Can his teeth reach him: not while he is untouchable (a swipe through it).
+## Asked last, where a blow of his has found the hero: does it reach him? Not while a swipe or a roll carries him through it (act1.gd open_to; with the free roll in the game its `finds`, which
+## tells the roll of it): then he is neither hurt nor thrown, nor taken by the leg, and the wolf has missed.
 func _reaches(hero) -> bool:
-	return not hero.untouched()
+	return call("finds", hero) if has_method("finds") else open_to(hero)
 
 
 func _blow(m, hero, k: float, felt: String) -> void:
