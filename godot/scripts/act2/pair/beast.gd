@@ -55,7 +55,12 @@ func step(m, dt: float, hero) -> void:
 
 func shown(m) -> Dictionary:
 	if m.dead:
-		return {}
+		var t: float = m._dead_for
+		if t < float(_ending[3]):
+			at_(m, _ending[0], float(_ending[1]) + t * float(_ending[2]))
+		else:
+			at_(m, "die", t - float(_ending[3]) + float(_ending[4]))
+		return {"list": pic[0], "i": pic[1]}
 	if gone:
 		return {"hide": true}
 	return {"list": pic[0], "i": pic[1]}
@@ -108,7 +113,16 @@ func weighs(m, dmg: float, _skill: int, over_time: bool) -> float:
 	return dmg * duet.open_k(m)
 
 
+## IT ENDS FROM WHERE IT IS, and does not jump onto its feet for it: a list that leads over into its end, from which second of it, how fast, for how long; and the second its end begins at. (The last of the
+## two always falls so: he on his side, her beak in the ground: duet.gd rages_yet.)
+var _ending := ["", 0.0, 1.0, 0.0, 0.0]
+
+func ends_from(_m, _list: String, _t: float) -> Array:
+	return ["", 0.0, 1.0, 0.0, 0.0]
+
+
 func died(m) -> void:
+	_ending = ends_from(m, str(pic[0]), float(pic[1]) / maxf(1.0, m.art.fps(pic[0]))) if m.art != null and not pic.is_empty() else ends_from(m, "", 0.0)
 	high = 0.0
 	later = 0.0
 	if duet != null:

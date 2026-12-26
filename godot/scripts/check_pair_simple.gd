@@ -8,7 +8,7 @@
 ##   `--what=fight --hero=warrior|ranger [--from=near|far] [--hand=good|middling|never] [--fights=3] [--secs=200]`  whole fights, both sides' lives the game's own: how long, each move how often begun
 ##                 and how often it struck, the openings, the gaps, the sounds. PAIRSIMPLE lines.
 ##   `--what=anywhere [--tries=40] [--pose=shot,shot2]`  every scene begun with all three set down anywhere, the hero running about: does it end, and do both stand where one can stand (no pictures)
-##   `--what=ends --pose=scraper|quill [--every=0.2] [--wild=14]`  that one dies, the other looks and goes wild by itself for so long, and dies too: end_<ms>.png
+##   `--what=ends --pose=scraper|quill [--every=0.2] [--wild=14] [--down=1]`  that one dies (`--down=1`: as he lies on his side, or her beak sticks), the other looks and goes wild by itself for so long, and dies too: end_<ms>.png
 ##   `--what=entrance [--every=0.2] [--from=0 --till=11]`  they come in: a picture every so often: in_<ms>.png; nothing of it left behind it (`--pictures=0`: only that)
 ##   `--what=film --hero=... --from=...`  one fight from the entrance on, nothing on the glass (`--barefilm=1`), for tools/clean_film.sh
 extends RefCounted
@@ -316,6 +316,13 @@ func _ends() -> void:
 	var due := 0.0
 	var fell := false
 	var was := ""
+	# (`--down=1`: the blow falls as he lies on his side, or her beak sticks)
+	if _a("down") == "1":
+		D._begin("shot" if first == sa else "stabs")
+		h.unhurt = true
+		while not D.ph in ["back", "stuck"]:
+			await M.get_tree().process_frame
+		await _secs(0.5)
 	first.life = 1.0
 	first.hurt(50.0)
 	while t < wild + 6.0:

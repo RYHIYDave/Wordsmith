@@ -41,21 +41,13 @@ static func top(sprite: CanvasItem, name := "") -> float:
 	return float(sprite.get_meta("top", TOP.get(name, 34.0)))
 
 
-## STRUCK: it goes light where the blade lands and there alone (a ball of `flash_r` dots, less than a third of it), two pictures long; never all of it.
-const FLASH_FOR := 2.0 / 30.0
-const FLASH_R := {"lobster": 26.0, "crane": 18.0}
 const INK := """
 uniform sampler2D ink : filter_nearest, repeat_disable;
-uniform vec2 flash_at = vec2(0.0);
-uniform float flash_r = 0.0;
 void fragment() {
 	if (cut_off(world)) {
 		discard;
 	}
 	vec4 c = texelFetch(ink, ivec2(int(texture(TEXTURE, UV).r * 255.0 + 0.5), 0), 0) * tint;
-	vec2 d = floor(world - flash_at);
-	float a = atan(d.y, d.x);
-	if (flash_r > 0.0 && length(d) < flash_r * (0.78 + 0.22 * sin(a * 7.0))) c.rgb = mix(c.rgb, vec3(1.0, 0.96, 0.84), 0.72);
 	COLOR = vec4(mix(c.rgb, struck.rgb, struck.a), c.a);
 }
 """
@@ -76,25 +68,13 @@ static func shows(m, list: String, _i: int) -> void:
 		if str(s.get_meta("ink_of", "")) != name:
 			s.material = ink(name)
 			s.set_meta("ink_of", name)
-		_flashes(m, s, name)
 	elif s.has_meta("ink_of"):
 		s.material = null
 		s.remove_meta("ink_of")
 
 
-static func _flashes(m, s: Sprite2D, name: String) -> void:
-	var on: bool = m.struck_t < FLASH_FOR and not m.dead and m.mgr != null and m.mgr.hero != null
-	if on or s.get_meta("flashed", false):
-		s.material.set_shader_parameter("flash_r", float(FLASH_R[name]) if on else 0.0)
-		s.set_meta("flashed", on)
-	if on:
-		# (on the side of it he stands on, as high as his arm)
-		var way: Vector2 = m.mgr.hero.world - m.world
-		var at: Vector2 = Iso.to_screen(way.x, way.y).limit_length(30.0 if m.kind == "scraper" else 12.0)
-		s.material.set_shader_parameter("flash_at", (m.to_global(at + Vector2(0.0, -24.0 if m.kind == "scraper" else -46.0))).round())
-
-
-## Struck (monster.gd): the blow knocks on his shell, and rustles in her feathers. Neither cries out at a blow.
+## Struck (monster.gd): the blow knocks on his shell, and rustles in her feathers. Neither cries out at a blow. (To be seen it is by the game's own edge of light on the side the blow came from:
+## struck_side.gd. A patch of light where the blade lands, as here till 26 December, sat on him like a paper star under a hail of arrows.)
 static func struck(m) -> void:
 	m.set_meta("struck_n", int(m.get_meta("struck_n", 0)) + 1)
 	var now := Time.get_ticks_msec() / 1000.0

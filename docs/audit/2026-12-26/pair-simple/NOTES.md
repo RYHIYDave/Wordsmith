@@ -16,6 +16,9 @@ They are the game's own since 26 December: `godot/scripts/anew.gd` DONE has "pai
   beside him as he sidesteps to take aim; and that the lane behind him still counted as danger once he had flown. Choosing her place over the whole yard was tried twice: MORE flights, not fewer.
 - The wind may begin only with the hero between the two, the stabs only where she is seen apart from him: else `_cannot()`, and they come a little later.
 - The last one cannot fall before it has gone wild once (`rages_yet`, by the game's own `life_floor`). Their lives (`who_comes.gd` OF_TWO) were evened by trying.
+- HE FALLS ON HIS SIDE, NEVER ON HIS BACK (the art rulebook, 26 December, rule 3), and on whichever of his two sides turns his belly and his legs to us: pair_moves.ts `fallOf` picks it for each of the eight
+  views, so the lists `crash`, `back`, `right` and `die` have a pose of their own from half of them; duet.gd `_belly_way` lays his shadow on the same side. The list is still called `back`, the sound `on_back`.
+- A BOSS CARRIES TWO RANDOM WORDS in the portal run. With Volatile the game lays its red disc where it dies (monster.gd, `perils.warn`), as at every boss's death; the films carry no words and do not show it.
 - THE FINGER ROUND THE HERO'S WAIST is a picture of its own for each of the claw's (lists `f_lift`, `f_hold`), slimmer than the claw's own finger and always on our side: as thick as that, it hid him.
 - A DENT is the picture of the floor laid again sett by sett (dents.gd); it takes one copy of the screen while it is there, as the trembling stones do (room_signs.gd). Straw and earth do not break: told by their colour.
 - Film takes: a seed repeats itself up to about 50 s; how quick the hand is changes more than the seed. A take without pictures is not the same fight.

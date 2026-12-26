@@ -2506,11 +2506,13 @@ func fell(m) -> void:
 	if not up(o):
 		told.append("%.1f of 100 he is seen %d she %d open %d long %d" % [clock, roundi(100.0 * spent["scraper seen"] / maxf(1.0, spent["scraper"])), roundi(100.0 * spent["quill seen"] / maxf(1.0, spent["quill"])), roundi(100.0 * spent["open"] / maxf(1.0, spent["all"])), roundi(100.0 * spent["helpless"] / maxf(1.0, spent["all"]))])
 	var where: Vector2 = _lies
-	mgr.after(0.3, func():
+	# (he has to get onto his feet first: what he cries and what he breaks as he goes over, so much later)
+	var later_: float = m.h2._ending[3] if m == sa else 0.0
+	mgr.after(0.3 + later_, func():
 		if yard != null:
 			yard.breaks(where, 1.9 if m == sa else 1.3)
 			_washing_goes(where, Vector2.ZERO))
-	_cry("lobster_falls" if m == sa else "crane_falls")
+	mgr.after(later_, func(): _cry("lobster_falls" if m == sa else "crane_falls"))
 	_Under.of(m)
 	if up(o):
 		EndLook.on(m, hero, 1.25, LOOK, 40.0, 0.4)

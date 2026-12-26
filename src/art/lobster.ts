@@ -4,7 +4,7 @@
 // WHO HE IS: a real lobster, as large as a hay cart and as heavy. At a glance: THE CLAWS, a lobster's own two and no two alike. On his right the CRUSHER, blunt,
 // knobbed, as broad as his whole front; on his left the CUTTER, longer, saw-edged. He is never turned over as in a mirror: the crusher stays on his right.
 // WHAT HE IS MADE OF: blue-black plates under one hard light; rust red at the joints, at the roots of his limbs and under his tail; a pale belly (one sees it when he
-// rears, and when he lies on his back); teeth, thorns and worn edges of horn; barnacles, for he is old. His feelers are red whips and say how he is.
+// rears, and when he lies on his side); teeth, thorns and worn edges of horn; barnacles, for he is old. His feelers are red whips and say how he is.
 // Lengths: 39.19 a tile, the knight 58 high; x the way he faces, y to his left, z up, from his middle.
 import type { Px } from '../engine/px';
 import { hash } from './kit';
