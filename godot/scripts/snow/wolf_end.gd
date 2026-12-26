@@ -8,7 +8,7 @@ const Iso := preload("res://scripts/iso.gd")
 const Looks := preload("res://scripts/act1/wolf_looks.gd")
 
 const FALLS := 0.95
-const SWEPT := [1.6, 3.15]
+const SWEPT := [2.1, 3.6]
 const GONE := 5.4
 const TURNS := 6.35
 const TROTS := 6.85
@@ -220,15 +220,13 @@ func _process(dt: float) -> void:
 	if was < FALLS and t >= FALLS:
 		lake.sound("wolfn_hush")
 		for i in lake.firs.size():
-			lake.slides(i, 0.05 + 0.25 * randf())
+			lake.slides(i, 0.05 + 0.25 * randf(), true)
 	if was < SWEPT[0] and t >= SWEPT[0]:
 		_twins()
 		_mir.visible = true
 		_from = Iso.to_screen(m.world.x, m.world.y) if is_instance_valid(m) else hero.position
 		_mat.set_shader_parameter("from", _from)
 		lake.sound("wolfn_sweep")
-		if not ResourceLoader.exists("res://assets/sound/wolfn_sweep_1.mp3"):
-			m.mgr.sfx.play("wolfn_wind", -3.0)
 	if _mir.visible:
 		_mat.set_shader_parameter("k", smoothstep(SWEPT[0], SWEPT[1], t))
 		_mat.set_shader_parameter("clock", t)

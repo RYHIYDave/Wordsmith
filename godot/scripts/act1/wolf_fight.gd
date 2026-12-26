@@ -83,6 +83,8 @@ var tally := {"snap": [0, 0], "ring": [0, 0], "found": [0, 0], "howl": [0, 0], "
 ## What it does next as it goes under: a snap between any two of the others.
 var plan: Array = ["snap", "ring", "snap", "leg", "howl"]
 var now := "snap"
+## (the last of its three great ones)
+var big_was := ""
 ## The ring: its middle, where its eyes are (world), which of them is it; and the wave, while it runs.
 var mid := Vector2.ZERO
 var eyes: Array = []
@@ -121,6 +123,12 @@ func hear(m, name: String, db := 0.0, long := 0.0, left := 0.0) -> void:
 	var p = m.mgr.sfx.last_player
 	if left > 0.0 and long > left and p != null and p.playing:
 		p.seek(long - left)
+	# (on his lake the crust cracks before it, quicker and quicker, and is cut off where the teeth shut: half a second long)
+	if name == "come" and left > 0.0 and ground != null and ground.icy:
+		m.mgr.sfx.play("wolfn_crust", 0.0)
+		p = m.mgr.sfx.last_player
+		if left < 0.5 and p != null and p.playing:
+			p.seek(0.5 - left)
 
 
 ## (while its wall stands all else is far off: sfx.gd mix "*")
@@ -679,10 +687,13 @@ func _next(m, hero) -> void:
 	if plan.is_empty():
 		var big := ["ring", "leg", "howl"]
 		big.shuffle()
-		if big[0] == now:
+		# (never what it did last of the three: no howl, one snap, and a howl)
+		if big[0] == big_was:
 			big.reverse()
 		plan = [big[0], "snap", big[1], "snap", big[2], "snap"]
 	now = plan.pop_front()
+	if now != "snap":
+		big_was = now
 	match now:
 		"ring":
 			if _ring_begins(m, hero):
@@ -1179,6 +1190,8 @@ func _shut() -> void:
 		_far_off(_it, false)
 	for q in eyes:
 		if q["node"] != null and is_instance_valid(q["node"]):
+			# (at once: the eye and its smoke hung over it as it sprang)
+			q["node"].quick = 0.07
 			q["node"].want = 0.0
 	for e in dark + two:
 		if is_instance_valid(e):
@@ -1338,7 +1351,15 @@ func _wave_begins(m) -> void:
 		m.mgr.stands.add_child(s)
 		wave["wolves"].append([s, l + randf_range(-0.3, 0.3), randi() % 10, randf_range(-0.2, 0.5)])
 		ground.runners.append(s)
-	hear(m, "wave")
+	if not ground.icy:
+		hear(m, "wave")
+		return
+	# (over the lake one of its own: its one heavy fall, 1.24 s in, as it goes over him)
+	var there: float = (m.mgr.hero.world - (wave["from"] as Vector2)).dot(way) / float(CRY["pace"]) - 1.24
+	if there <= 0.0:
+		hear(m, "wave_ice", 0.0, 2.5, maxf(1.3, 2.5 + there))
+	else:
+		m.get_tree().create_timer(there, false).timeout.connect(func() -> void: if is_instance_valid(m) and not m.dead: hear(m, "wave_ice"))
 
 
 ## How far to the side of its middle a column of it is, tiles; how far its crest hangs back there (wolf_ground.gd inwave has the same).

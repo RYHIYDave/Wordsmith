@@ -395,7 +395,9 @@ func _one(secs: float, says: bool) -> Dictionary:
 	while t < secs and is_instance_valid(boss) and not boss.dead and h.alive:
 		await _frame()
 		t += M.get_process_delta_time()
-		h.mana = h.max_mana
+		# (`--mana=1`: only what he truly has)
+		if M._arg("mana") != "1":
+			h.mana = h.max_mana
 		var now: float = h.life + h.barrier
 		_most = maxf(_most, (has - now) / (h.max_life + h.max_barrier))
 		has = now
@@ -429,7 +431,7 @@ func _one(secs: float, says: bool) -> Dictionary:
 		# (in a film his everyday swing, and his whirl twice, no more)
 		if _plainly and h.auto_whirl:
 			_spun += M.get_process_delta_time()
-			if _spins >= 2 or _spun > 1.5 or W.ph != "tumble":
+			if _spins >= 2 or _spun > 2.8 or W.ph != "tumble":
 				h.auto_whirl = false
 				h.auto_attack = true
 		elif _plainly:

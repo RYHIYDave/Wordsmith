@@ -210,7 +210,6 @@ var _ring_n: Array = []
 var _wave_n: Array = []
 var _cover: Array = []
 ## How far the moon looks down into the ring, 0 to 1.
-var _heat := 0.0
 var well := 0.0
 ## THE BANK he comes under and rises out of (boss_cines/mistwolf.gd, set each frame while it plays): where (screen), how high its front and its back stand, 0 to 1.
 var bank := {}
@@ -343,9 +342,6 @@ func _process(dt: float) -> void:
 	_low_mat.set_shader_parameter("gust", _gust + 1.4 * smoothstep(1.0, 2.2, deep))
 	_low_mat.set_shader_parameter("dusk", dusk)
 	_low_mat.set_shader_parameter("heat", heat)
-	if heat > 0.05 and _heat <= 0.05:
-		lake.sound("wolfn_crust")
-	_heat = heat
 	_low_mat.set_shader_parameter("much", amount)
 	_squall(dt)
 	_ring_walls()
