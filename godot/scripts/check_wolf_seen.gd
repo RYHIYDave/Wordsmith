@@ -347,6 +347,7 @@ func _film() -> void:
 	if rec != null:
 		rec.set_recording_active(true)
 	var w := await _till_it_fights()
+	home = M.lake.middle
 	h.life = h.max_life
 	h.barrier = h.max_barrier
 	h.unhurt = false
@@ -678,7 +679,8 @@ func _think(_t: float, _far: bool) -> void:
 			if to.length() > 0.35 and (off > _near or W.pt < 0.9):
 				_go(to)
 			h.auto_attack = off < _near + 0.6
-			h.auto_whirl = h.auto_attack and h.cls == "warrior" and W.ph == "fall"
+			# (in a film only his everyday swing: the ring of his whirl would lie over the wolf, who lies there)
+			h.auto_whirl = h.auto_attack and h.cls == "warrior" and W.ph == "fall" and not _plainly
 		"runby":
 			if W._phase == "in" or W._phase == "slash" and W._arc < 0.16:
 				if _mind == "aside" and off < 3.8 + 6.0 * (0.34 - _late_by):

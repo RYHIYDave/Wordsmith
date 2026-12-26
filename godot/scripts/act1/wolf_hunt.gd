@@ -808,7 +808,7 @@ func _skid(m, was: float, hero) -> void:
 	var before: Vector2 = m.world
 	m.world = from.lerp(at_him, k)
 	m._place()
-	_score(m, skid, floori(pt * 20.0), _way)
+	_furrows(m, was)
 	if pt < S and ice != null:
 		var quick: float = m.world.distance_to(before) / maxf(0.001, pt - was)
 		if quick > 1.0 and randf() < 0.75:
@@ -827,6 +827,28 @@ func _skid(m, was: float, hero) -> void:
 	if pt >= lasts:
 		m.face = faced_after(m, skid, _way)
 		_hunts(m, hero, randf_range(0.4, 0.8))
+
+
+## THE FOUR FURROWS of a skid lie behind him, side by side, from where he came down to under his belly: a little uneven, and bent the way his hindquarters swing. (Under him his paws go
+## round with him; what they scratch there would be a scribble.)
+const FURROWS := [[-0.70, 0.30], [-0.34, -0.05], [0.28, 0.12], [0.66, -0.25]]
+
+
+func _furrows(m, was: float) -> void:
+	if ice == null or pt > float(SKID["slides"]) + 0.02:
+		return
+	var l := _left_of(_way)
+	var bend := -0.55 if skid.ends_with("L") else 0.55 if skid.ends_with("R") else 0.0
+	var gone_ := from.distance_to(m.world)
+	for k in 4:
+		if was <= 0.0:
+			ice.lifted(k)
+		var a: float = float(FURROWS[k][1]) - 0.5
+		var b := gone_ + 0.35
+		if b <= a + 0.05:
+			continue
+		var j := (b - a) / 2.6
+		ice.score(k, from + _way * b + l * (float(FURROWS[k][0]) * (1.0 - 0.12 * j) + bend * j * j))
 
 
 ## What his claws score in the ice in picture `i` of `list`, he facing `f`.
