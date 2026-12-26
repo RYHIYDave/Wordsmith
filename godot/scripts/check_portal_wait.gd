@@ -273,7 +273,7 @@ func _trip(lv: int, card: String, stay: float) -> void:
 	M.town.talker._said_now = {"wordsmith": true, "armourer": true, "mystic": true, "stranger": true}
 	h.world = Vector2(P.at.x - 0.2, P.at.y + 2.6)
 	h._place()
-	M.town.way_out._armed = true
+	M.town.way_out.ask()
 	var t := Time.get_ticks_msec()
 	while is_instance_valid(P) and not P.state in ["taking", "gone"] and Time.get_ticks_msec() - t < 60000:
 		await M.get_tree().process_frame

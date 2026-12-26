@@ -946,7 +946,7 @@ func _use() -> void:
 			elif main.tablet_due():
 				# (ENDLESS_KEY: at the Shaft's Rim, the four shards held: game.ts handInNear, KEY_TEXT.prompt)
 				prompt = ["E: Wordsmith", "tablet"]
-			elif loot.quest == "heart":
+			elif loot.quest == "heart" or loot.ring_due():
 				prompt = ["E: Wordsmith", "give"]
 			elif loot.meld == "stone":
 				prompt = ["E: Wordsmith", "meld"]
@@ -1012,6 +1012,9 @@ func _use() -> void:
 				prompt = ["E: " + main.quest1620.prompt_of(court), "court"]
 			else:
 				prompt = ["E: %s" % best.capitalize(), best]
+	# (THE PORTAL, standing before it, nobody nearer: portal_town.gd)
+	if prompt[1] == "" and best == "" and way_out != null and way_out.near():
+		prompt = ["E: Portal", "portal"]
 	if prompt[1] != "" and Input.is_action_just_pressed("interact"):
 		_do(prompt[1])
 
@@ -1039,6 +1042,8 @@ func _do(what: String) -> void:
 	match what:
 		"hear":
 			talker.hear()
+		"portal":
+			way_out.ask()
 		"daystone":
 			preload("res://scripts/daily/daily_panel.gd").open(main, main.Daily.shown())
 		"gate":
@@ -1110,6 +1115,7 @@ func _do(what: String) -> void:
 				loot.say("The gate is unbarred.", loot.MSG_QUEST)
 		"armourer", "mystic":
 			main.open_shop(what)
+			_keeper_says(what)
 		"feather":
 			main.quest610.mystic_hand_in()
 		"jar":
@@ -1122,6 +1128,14 @@ func _do(what: String) -> void:
 			main.quest1620.hand_in(main.quest1620.court_due(), hero.world)
 		"stash", "lexicon", "stranger":
 			main._inv.open_service(what)
+			if what == "stranger":
+				_keeper_says(what)
+
+
+## Chosen, he says his one line, on his own page (town_talk.gd).
+func _keeper_says(who: String) -> void:
+	if talker != null:
+		main._inv.keeper_line = TownTalk.pick(main, who)
 
 
 # --- the gate out to the Quarry ---

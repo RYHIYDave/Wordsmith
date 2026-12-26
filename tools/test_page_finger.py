@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""THE TEST PAGE, EVERYTHING ON, WITH NOTHING BUT A FINGER (check_test_page.gd _s_finger): tools/test_page_finger.py <out dir> [hero] [--skip] [--rows=a,b] [--owned=warlock,brawler: bought] [--seen: with pictures]
+"""THE TEST PAGE, EVERYTHING ON, WITH NOTHING BUT A FINGER (check_test_page.gd _s_finger): tools/test_page_finger.py <out dir> [hero] [--skip] [--exit: out of level 1 by SAVE AND EXIT and back] [--keepers: the others in town] [--rows=a,b] [--owned=warlock,brawler: bought] [--seen: with pictures]
 From the start screen through every hero's card and the first talk to walking about in town, by touches as a phone sends them; an iPhone 16's screen and notch."""
 import json, os, re, subprocess, sys, tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -16,7 +16,7 @@ for a in sys.argv:
 g = os.environ.get('GODOT', 'godot')
 log = f'{OUT}/finger.txt'
 subprocess.run(['timeout', '1500'] + (['xvfb-run', '-a', '-s', '-screen 0 1400x700x24', g, '--rendering-driver', 'opengl3'] if '--seen' in sys.argv else [g, '--headless']) + ['--path', f'{ROOT}/godot', '--fixed-fps', '30', '--', '--only=testpage', '--step=finger', '--splash=0',
-    '--phone=1278x589', '--safe=89,0,89,32', '--touchfit=1', '--ptgp=1.333', f'--shots={OUT}', '--shop=fake', '--ad=fake', '--testpage=1', f'--hero={A[1] if len(A) > 1 else ""}', f'--skip={int("--skip" in sys.argv)}'],
+    '--phone=1278x589', '--safe=89,0,89,32', '--touchfit=1', '--ptgp=1.333', f'--shots={OUT}', '--shop=fake', '--ad=fake', '--testpage=1', f'--hero={A[1] if len(A) > 1 else ""}', f'--skip={int("--skip" in sys.argv)}', f'--exit={int("--exit" in sys.argv)}', f'--keepers={int("--keepers" in sys.argv)}'],
     stdout=open(log, 'w'), stderr=subprocess.STDOUT, env={**os.environ, 'XDG_DATA_HOME': x})
 ls = [l.rstrip() for l in open(log, errors='replace') if l.startswith('TESTPAGE') or 'SCRIPT ERROR' in l or (' at: ' in l and '.gd' in l)]
 print('\n'.join(ls))

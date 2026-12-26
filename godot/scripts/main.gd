@@ -2775,6 +2775,24 @@ func end_run() -> void:
 	_begin_again()
 
 
+## SAVE AND EXIT (the pause panel, in a level and in town; his words, 26 Dec 2026: “There’s no way to exit the game when you’re in a dungeon”): the
+## hero and his level written as they stand, as when the app is closed (floor_keep.gd), then the start screen; CONTINUE there brings him back to the
+## very place. It ends nothing and loses nothing. false: it could not be written, and he stays where he is.
+func can_exit() -> bool:
+	return saving and trial == 0 and not practice and boss_fight == null and daily == null
+
+
+func save_and_exit() -> bool:
+	if not can_exit() or _beginning_again or not save_now():
+		return false
+	trial_file = {}
+	new_hero = {}
+	wake_note = ""
+	get_tree().paused = false
+	_begin_again()
+	return true
+
+
 ## THE GAME BEGUN AGAIN (its scene loaded afresh: a fallen hero's "Back to town" or "New run", END RUN, a new hero over a saved
 ## one, the practice room, the level select), ONCE THE PRESS THAT ASKED FOR IT IS OVER, never in the middle of it. The engine takes
 ## the old game off the screen the moment it is asked (SceneTree.change_scene_to_node), so a press handled where it asked found

@@ -199,16 +199,16 @@ def sparks(c, a, r=36):
 
 # A POWDER BARREL and three fuses that curl up and away from it
 SHAPES["cannoneer"] = {
-    "at": {"cnkick": (228, 262), "cnfour": (360, 262), "cnbutt": (294, 250), "cnbigger": (160, 250), "cngrape": (428, 250),
+    "at": {"cnfour": (228, 262), "cnkick": (360, 262), "cnbutt": (294, 250), "cnbigger": (160, 250), "cngrape": (428, 250),
         "cnshort": (138, 330), "cnleave": (160, 416), "cnfirm": (294, 340), "cnbell": (294, 424), "cnchainshot": (450, 330), "cnbring": (428, 416),
         "cnchain": (134, 180), "cnnails": (60, 156), "cntrip": (52, 74),
         "cnwide": (262, 183), "cnbelly": (328, 123), "cnland": (270, 57),
         "cnhot": (452, 178), "cnlong": (416, 104), "cnbroad": (500, 60)},
-    "strokes": ["cnbigger cnkick cnbutt cnfour cngrape", "cnbigger cnshort cnleave", "cnbutt! cnfirm! cnbell", "cngrape cnchainshot cnbring",
+    "strokes": ["cnbigger cnfour cnbutt cnkick cngrape", "cnbigger cnshort cnleave", "cnbutt! cnfirm! cnbell", "cngrape cnchainshot cnbring",
         "cnbigger cnchain 100,136 cnnails 26,120 cntrip", "cnbutt cnwide 272,146 cnbelly 338,84 cnland", "cngrape cnhot 440,136 cnlong 430,62 cnbroad"],
     "thin": ["160,250 176,224 294,210 412,224 428,250", "160,416 220,440 294,448 368,440 428,416", "140,300 210,314 294,318 378,314 448,300", "140,366 210,382 294,386 378,382 448,366"]
         + sparks((52, 74), 100) + sparks((270, 57), 170) + sparks((500, 60), 10),
-    "taken": ["cnkick", "cnbigger", "cnchain", "cnnails"],
+    "taken": ["cnfour", "cnbigger", "cnchain", "cnnails"],
 }
 
 def leaves(line, size=17, every=26, side=(1, -1)):

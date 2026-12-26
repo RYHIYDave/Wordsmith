@@ -48,7 +48,14 @@ func head(title: String, tab := [], under := "") -> float:
 	S.text(I, Vector2(x0, 14.0), title, S.CYAN, n)
 	if under != "":
 		S.text(I, Vector2(x0, 56.0), under, S.DIM, S.LOW)
-	return 14.0 + S.THUMB
+	var y := 14.0 + S.THUMB
+	# (his own word as he was chosen: small, never over the page)
+	if I.keeper_line != "" and (I.shop != "" or I.svc == "stranger"):
+		var ls := S.wrap(I.keeper_line, x1 - x0, S.LOW)
+		for i in ls.size():
+			S.text(I, Vector2(x0, y - 16.0 + i * 18.0), ls[i], S.TEXT, S.LOW)
+		y += ls.size() * 18.0 - 8.0
+	return y
 
 
 ## The one thing to do, at the half's foot, at its right. Returns its place.

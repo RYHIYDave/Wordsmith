@@ -67,9 +67,21 @@ func lay() -> Dictionary:
 	var pitch := minf(floorf((x1 - side - 12.0 - x0) / across), 190.0)
 	var high := minf(floorf((foot - 10.0 - y0 - (rows - 1) * gap) / rows), 250.0)
 	var cards: Array = []
+	# (a column as wide as its longest name asks, NECROMANCER's a little wider, the others share what is left)
+	var wide: Array = []
+	wide.resize(across)
+	wide.fill(0.0)
+	for c in ids:
+		var q0: Vector2i = seats["at"][c]
+		wide[q0.x] = maxf(wide[q0.x], S.width(str(C.K["classes"][c]["name"]).to_upper(), S.LOW) + 16.0)
+	var more: Array = wide.filter(func(w): return w > pitch)
+	var rest: float = pitch if more.is_empty() else floorf((pitch * across - more.reduce(func(a, b): return a + b, 0.0)) / maxf(1.0, across - more.size()))
+	var at_x: Array = [x0]
+	for x in across:
+		at_x.append(at_x[x] + (wide[x] if wide[x] > pitch else rest))
 	for i in ids.size():
 		var q: Vector2i = seats["at"][ids[i]]
-		cards.append(_gp(Rect2(x0 + q.x * pitch, y0 + q.y * (high + gap), pitch - 4.0, high)))
+		cards.append(_gp(Rect2(at_x[q.x], y0 + q.y * (high + gap), at_x[q.x + 1] - at_x[q.x] - 4.0, high)))
 	var right := Rect2(x0 + across * pitch + 8.0, 0, 0, foot)
 	right.size.x = x1 - right.position.x
 	# the foot: BACK at the left; from the right CONFIRM, START OVER, RESTORE, the MODE; between them what one should know
@@ -132,8 +144,8 @@ func step(L: Dictionary) -> void:
 	big["root"].scale = Vector2.ONE * 2.0
 	if C.chosen == "necromancer" and _broad():
 		# (all of her under her name, her scythe and her horns too)
-		big["root"].position.x -= 62.0
-		big["root"].scale = Vector2.ONE * 1.5
+		big["root"].position.x -= 34.0
+		big["root"].scale = Vector2.ONE * 1.3
 	for part in ["aura", "body", "lights"]:
 		big[part].queue_redraw()
 
@@ -214,7 +226,8 @@ func front_of(ci: CanvasItem, L: Dictionary) -> void:
 		var r := Rect2(card.position * 2.0, card.size * 2.0)
 		var w := window(card, c)
 		var name_ := str(C.K["classes"][c]["name"]).to_upper()
-		S.text(ci, Vector2(r.get_center().x, w.end.y + 9.0), name_, _color(c), S.fit(name_, r.size.x - 8.0, [S.LINE, S.LOW] if r.size.x > 200.0 else [S.LOW]), "c")
+		# (one longer than its tile all the same: its letters nearer each other)
+		S.snug(ci, Vector2(r.get_center().x, w.end.y + 9.0), name_, _color(c), S.fit(name_, r.size.x - 8.0, [S.LINE, S.LOW] if r.size.x > 200.0 else [S.LOW]), r.size.x - 10.0)
 		var tag := _tag(c)
 		if not tag.is_empty():
 			S.cut(ci, Rect2(w.position, Vector2(S.width(tag[0], S.LOW) + 14.0, 24)), S.INK, 4.0)
@@ -276,7 +289,7 @@ func _foot(ci: CanvasItem, L: Dictionary, ch: String) -> void:
 		y += step_
 
 
-## The one thing to know at the foot: a warning first, then the shop's word, what is for sale, his save, what one life is, the mode.
+## The one thing to know at the foot: a warning first, then the shop's word, what is for sale, his save, the mode.
 func _say(ch: String, L: Dictionary) -> Array:
 	if C.note != "":
 		return [C.note, S.BAD]
@@ -291,8 +304,8 @@ func _say(ch: String, L: Dictionary) -> Array:
 		return [str(sh.said), S.CYAN] if str(sh.said) != "" else [str(sh.why), S.BAD]
 	if C._saved(ch):
 		return ["Carry on with your %s (%s), or start over." % [str(C.K["classes"][ch]["name"]), str(C.saves[ch])], S.CYAN]
-	if C.one_life:
-		return [C.OneLife.CARDS_LINE, S.DIM]
+	# (what one life is, the wordsmith tells in town: town_talk.gd. 26 Dec 2026, his words: “I don’t like the line about one life.  Let the
+	# wordsmith explain that in game”)
 	if not C.no_mode:
 		return [str(C.K["modeLine"][C.mode]), S.BAD if C.mode == "hardcore" else S.DIM]
 	return ["", S.DIM]

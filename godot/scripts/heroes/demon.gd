@@ -38,7 +38,7 @@ const LINES := {
 	"eyrie": "A whole town in a cage. I know the feeling.",
 	"holdFalls": "They kept a cold hall. I fixed that.",
 }
-const BLURB := "Set them on fire. Stay inside."
+const BLURB := "Big claws. Everything near him burns."
 ## His card's pictures (assets/heroes/demon-card.json, tools/godot_demon_more.ts), as clips.json has the others'.
 const CARD := {"idleFps": 15, "walkFps": 30, "idle": 48, "walk": 21, "stops": [], "idleA": {"fps": 30, "n": 51}, "idleB": null, "ready": {"fps": 30, "n": 37}}
 
@@ -109,6 +109,17 @@ static func talon_kind(loot) -> int:
 
 static func on() -> bool:
 	return DEMON_HERO
+
+
+## THE WARLOCK IS SAVED FOR LATER (his words, 26 Dec 2026: “Remove the warlock from the roster and save him for the future”): with it on he has no card on
+## the choice of heroes, for anyone, and no line on the record stone; nothing of him is taken out of the game: his pictures, moves, talents, items and a save
+## of his lie as they are, for the day he comes back as the caster of slow death (claude/new_direction.md). A Warlock's run already begun can still be gone
+## on with. Only while the Demon stands in his place. `--warlock=1`: he is there as before.
+static var WARLOCK_LATER := true
+
+
+static func warlock_waits() -> bool:
+	return on() and WARLOCK_LATER and not OS.get_cmdline_user_args().has("--warlock=1")
 
 
 ## His class, his three moves and his empty tree laid into the game's own tables, once, with the switch on (main.gd set_class).
