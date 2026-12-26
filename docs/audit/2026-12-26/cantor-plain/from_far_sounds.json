@@ -1585,11 +1585,11 @@
 },
 {
 "t": 25.27,
-"name": "cult_hurt",
-"file": "cult_hurt_1.mp3",
-"db": -10.4,
+"name": "cantor_singer_struck",
+"file": "cantor_singer_struck_1.mp3",
+"db": 0.0,
 "pitch": 1.001,
-"who": "the hero and the rest"
+"who": "the fight"
 },
 {
 "t": 25.27,
@@ -1737,17 +1737,9 @@
 },
 {
 "t": 26.47,
-"name": "cult_death",
-"file": "cult_death_1.mp3",
-"db": -10.0,
-"pitch": 0.992,
-"who": "the hero and the rest"
-},
-{
-"t": 26.47,
 "name": "hit",
 "file": "hit_1.mp3",
-"db": -12.9,
+"db": -9.9,
 "pitch": 1.008,
 "who": "the hero and the rest"
 },
@@ -1830,6 +1822,14 @@
 "db": -6.0,
 "pitch": 1.002,
 "who": "the hero and the rest"
+},
+{
+"t": 26.97,
+"name": "cantor_singer_down",
+"file": "cantor_singer_down_1.mp3",
+"db": 0.0,
+"pitch": 0.989,
+"who": "the fight"
 },
 {
 "t": 27.13,
@@ -3257,11 +3257,11 @@
 },
 {
 "t": 44.9,
-"name": "cult_hurt",
-"file": "cult_hurt_1.mp3",
-"db": -10.4,
+"name": "cantor_singer_struck",
+"file": "cantor_singer_struck_1.mp3",
+"db": 0.0,
 "pitch": 0.972,
-"who": "the hero and the rest"
+"who": "the fight"
 },
 {
 "t": 44.9,
@@ -4481,14 +4481,6 @@
 },
 {
 "t": 61.73,
-"name": "monster_die",
-"file": "monster_die_1.mp3",
-"db": -8.1,
-"pitch": 1.036,
-"who": "the hero and the rest"
-},
-{
-"t": 61.73,
 "name": "cantor_voice_gone",
 "file": "cantor_voice_gone_2.mp3",
 "db": 0.0,
@@ -4534,6 +4526,14 @@
 "db": -6.0,
 "pitch": 1.011,
 "who": "the hero and the rest"
+},
+{
+"t": 62.23,
+"name": "cantor_singer_down",
+"file": "cantor_singer_down_1.mp3",
+"db": 0.0,
+"pitch": 1.054,
+"who": "the fight"
 },
 {
 "t": 62.27,
@@ -5361,34 +5361,42 @@
 },
 {
 "t": 72.1,
-"name": "monster_die",
-"file": "monster_die_2.mp3",
-"db": -5.1,
-"pitch": 1.0,
-"who": "the fight"
-},
-{
-"t": 72.1,
-"name": "cult_death",
-"file": "cult_death_1.mp3",
-"db": -13.0,
-"pitch": 0.961,
-"who": "the fight"
+"name": "rare",
+"file": "rare_2.mp3",
+"db": -2.9,
+"pitch": 1.02,
+"who": "the hero and the rest"
 },
 {
 "t": 72.1,
 "name": "hit",
-"file": "hit_2.mp3",
-"db": -13.4,
-"pitch": 1.033,
+"file": "hit_1.mp3",
+"db": -7.4,
+"pitch": 0.995,
 "who": "the hero and the rest"
+},
+{
+"t": 72.6,
+"name": "cantor_singer_down",
+"file": "cantor_singer_down_2.mp3",
+"db": 0.0,
+"pitch": 1.0,
+"who": "the fight"
+},
+{
+"t": 72.8,
+"name": "cantor_singer_down",
+"file": "cantor_singer_down_1.mp3",
+"db": -3.0,
+"pitch": 0.979,
+"who": "the fight"
 },
 {
 "t": 73.47,
 "name": "cantor_death_1",
 "file": "cantor_death_1.mp3",
 "db": 1.0,
-"pitch": 1.021,
+"pitch": 1.025,
 "who": "the fight"
 },
 {

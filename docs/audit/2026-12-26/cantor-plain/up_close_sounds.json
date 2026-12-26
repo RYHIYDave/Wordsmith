@@ -105,11 +105,11 @@
 },
 {
 "t": 7.97,
-"name": "cult_hurt",
-"file": "cult_hurt_1.mp3",
-"db": -10.4,
+"name": "cantor_singer_struck",
+"file": "cantor_singer_struck_1.mp3",
+"db": 0.0,
 "pitch": 1.03,
-"who": "the hero and the rest"
+"who": "the fight"
 },
 {
 "t": 7.97,
@@ -209,18 +209,18 @@
 },
 {
 "t": 12.13,
-"name": "cult_death",
-"file": "cult_death_1.mp3",
-"db": -10.0,
-"pitch": 0.971,
-"who": "the hero and the rest"
-},
-{
-"t": 12.13,
 "name": "cantor_voice_gone",
 "file": "cantor_voice_gone_2.mp3",
 "db": 0.0,
 "pitch": 0.6,
+"who": "the fight"
+},
+{
+"t": 12.63,
+"name": "cantor_singer_down",
+"file": "cantor_singer_down_1.mp3",
+"db": 0.0,
+"pitch": 0.957,
 "who": "the fight"
 },
 {
@@ -1697,26 +1697,10 @@
 },
 {
 "t": 64.03,
-"name": "monster_die",
-"file": "monster_die_2.mp3",
-"db": -5.1,
-"pitch": 1.025,
-"who": "the fight"
-},
-{
-"t": 64.03,
-"name": "cult_death",
-"file": "cult_death_1.mp3",
-"db": -13.0,
-"pitch": 1.014,
-"who": "the fight"
-},
-{
-"t": 64.03,
 "name": "crit",
-"file": "crit_1.mp3",
-"db": -13.0,
-"pitch": 0.966,
+"file": "crit_2.mp3",
+"db": -7.0,
+"pitch": 1.028,
 "who": "the hero and the rest"
 },
 {
@@ -1724,23 +1708,47 @@
 "name": "step_gravel",
 "file": "step_gravel_2.mp3",
 "db": -9.5,
-"pitch": 0.978,
+"pitch": 0.997,
 "who": "the hero and the rest"
+},
+{
+"t": 64.53,
+"name": "cantor_singer_down",
+"file": "cantor_singer_down_2.mp3",
+"db": 0.0,
+"pitch": 1.037,
+"who": "the fight"
 },
 {
 "t": 64.7,
 "name": "step_gravel",
-"file": "step_gravel_4.mp3",
+"file": "step_gravel_1.mp3",
 "db": -9.5,
-"pitch": 0.966,
+"pitch": 0.977,
 "who": "the hero and the rest"
+},
+{
+"t": 64.73,
+"name": "cantor_singer_down",
+"file": "cantor_singer_down_2.mp3",
+"db": -3.0,
+"pitch": 1.044,
+"who": "the fight"
+},
+{
+"t": 64.87,
+"name": "cantor_singer_down",
+"file": "cantor_singer_down_1.mp3",
+"db": -6.0,
+"pitch": 0.986,
+"who": "the fight"
 },
 {
 "t": 64.97,
 "name": "step_gravel",
 "file": "step_gravel_2.mp3",
 "db": -9.5,
-"pitch": 1.02,
+"pitch": 1.0,
 "who": "the hero and the rest"
 },
 {
@@ -1748,15 +1756,15 @@
 "name": "cantor_death_1",
 "file": "cantor_death_1.mp3",
 "db": 1.0,
-"pitch": 1.011,
+"pitch": 0.982,
 "who": "the fight"
 },
 {
 "t": 65.47,
 "name": "amb_f8",
-"file": "amb_f8_1.mp3",
+"file": "amb_f8_2.mp3",
 "db": 0.0,
-"pitch": 0.99,
+"pitch": 1.008,
 "who": "the hero and the rest"
 },
 {
