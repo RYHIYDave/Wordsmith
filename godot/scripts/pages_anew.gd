@@ -521,12 +521,11 @@ static func side_places(pr: Rect2) -> Array:
 
 
 ## A WORD READ: its stone, its name, what it grows with, and one of its four texts, large, by four buttons. Returns the buttons [[place in dots,
-## which], ...]. `pics`: the words' pictures (the HUD's: [x, y, w, h]).
-static func word_panel(ci: CanvasItem, loot, pics: Dictionary, grows: String, pr: Rect2, w: String, side: String, ptr := Vector2(-1, -1)) -> Array:
+## which], ...].
+static func word_panel(ci: CanvasItem, loot, grows: String, pr: Rect2, w: String, side: String, ptr := Vector2(-1, -1)) -> Array:
 	S.panel(ci, pr)
-	var meld: bool = Words.is_meld(w) or Words.is_rank(w)
 	var low := pr.size.y < 330.0
-	S.stone(ci, pr.position + (Vector2(42, 34) if low else Vector2(46, 44)), w, pics, loot.sheet, 48.0 if low else 60.0, Color.WHITE, meld)
+	S.stone(ci, pr.position + (Vector2(42, 34) if low else Vector2(46, 44)), w, 48.0 if low else 60.0)
 	var name_ := str(Words.word(w)["name"]).to_upper()
 	S.text(ci, pr.position + (Vector2(80, 16) if low else Vector2(88, 16)), name_, loot.word_color(w), S.fit(name_, pr.size.x - 130.0, [S.HEAD, 4, S.LINE]))
 	if grows != "" and not low:
@@ -602,7 +601,7 @@ static func lex(t, ci: CanvasItem) -> void:
 			var nm := str(Words.word(w)["name"]).to_upper()
 			var n := S.fit(nm, r.size.x - 72.0, [S.LINE, S.LOW])
 			S.text(ci, Vector2(r.position.x + 62.0, r.get_center().y - 3.5 * n + d), nm, S.CYAN if on else loot.word_color(w), n)
-		S.stone(ci, (Vector2(r.position.x + 33.0, r.get_center().y) if named else r.get_center()) + Vector2(0, d), w, t._word_pics(), loot.sheet, 48.0 if r.size.x >= 54.0 else 36.0, Color.WHITE, Words.is_meld(w) or Words.is_rank(w))
+		S.stone(ci, (Vector2(r.position.x + 33.0, r.get_center().y) if named else r.get_center()) + Vector2(0, d), w, 48.0 if r.size.x >= 54.0 else 36.0)
 		# (the words kept in it for the next hero, how many)
 		var kept := int(loot.lexicon.get(w, 0))
 		if kept > 0:
@@ -619,7 +618,7 @@ static func lex(t, ci: CanvasItem) -> void:
 	if _lex_of != open:
 		_lex_of = open
 		lex_side = "front"
-	word_panel(ci, loot, t._word_pics(), str(t.H["words"].get(open, {}).get("grows", "")), pr, open, lex_side, ptr * 2.0)
+	word_panel(ci, loot, str(t.H["words"].get(open, {}).get("grows", "")), pr, open, lex_side, ptr * 2.0)
 
 
 static func lex_press(t, p: Vector2) -> bool:

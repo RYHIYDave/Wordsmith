@@ -24,7 +24,6 @@ for n in (2, 3, 4, 5, 6):
     res['fonts'][str(n)] = f
 def crop(im): return im
 def pic(k, im): px, py = put(im); res['pics'][k] = [px, py, im.width, im.height]
-for k in ('stone', 'meldstone'): pic(k + '2', it('st2_' + k)); pic(k + '15', it('st15_' + k)); pic(k + '6', it('st6_' + k))
 pic('pack', satchel())
 from screens import ground
 def patch(rx, ry, seed):

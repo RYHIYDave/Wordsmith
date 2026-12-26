@@ -200,7 +200,7 @@ func _corner(pulse: bool) -> float:
 		lx += 14.0
 	if spare > 0:
 		var w: String = loot.first_spare()
-		S.stone(ci, Vector2(lx + 24.0, pr.get_center().y - 3.0), w, H._data["pics"], H._tex)
+		S.stone(ci, Vector2(lx + 24.0, pr.get_center().y - 3.0), w)
 		lx += 54.0
 		lx += S.text(ci, Vector2(lx, pr.get_center().y - 13.0), "%d" % spare, Color(H._data["word_color"][w]), S.LINE, "l", true) + 12.0
 	for st in [["stone", loot != null and loot.quest != ""], ["meldstone", loot != null and loot.meld == "stone" and (loot._taken.is_empty() or float(loot._taken["g"]) >= 0.8)]]:
@@ -450,7 +450,7 @@ func _slab(s: int, r: Rect2, ready: Dictionary, skills: Array, hot: bool, pulse:
 			S.slot(ci, hole, (S.CYAN if pulse else Color("#22a8c0")) if lit or (k == fresh and w == null) else S.RIM, Color("#12506a") if lit and pulse else S.INK)
 			if w != null:
 				var dark: bool = hero.hush_t > 0.0 or H._moth_is(H._moth_dark, s, side, k)
-				S.stone(ci, hole.get_center(), w, H._data["pics"], H._tex, 36.0, Color(0.45, 0.45, 0.5) if dark else Color.WHITE, Words.is_meld(w))
+				S.stone(ci, hole.get_center(), w, 36.0, Color(0.45, 0.45, 0.5) if dark else Color.WHITE)
 			else:
 				S.plus(ci, hole.get_center(), S.CYAN if lit else S.LIT2)
 			# (a word the Censor has struck out: his ink lies over it: act2/censor_word.gd)
@@ -696,7 +696,7 @@ func _notice(head: String, big: String, lines: Array, hue: Color, age: float, la
 func _toast(word: String, age: float, top: float, big: bool) -> float:
 	var c := Color(H._data["word_color"][word])
 	return _notice("WORD FOUND", str(H._data["words"][word]["name"]).to_upper(), ["A power word. Words change your attacks."] if big else [], c, age, 3.0 if big else 2.3, top, 48.0,
-		func(mid: Vector2, a: float): S.stone(H._ci, mid, word, H._data["pics"], H._tex, 48.0, Color(1, 1, 1, a), Words.is_meld(word) or Words.is_rank(word)))
+		func(mid: Vector2, a: float): S.stone(H._ci, mid, word, 48.0, Color(1, 1, 1, a)))
 
 
 func _move_toast(skill: int, age: float, top: float) -> float:

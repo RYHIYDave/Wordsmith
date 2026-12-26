@@ -20,7 +20,7 @@ const Anew := preload("res://scripts/censor_anew.gd")
 const Word := preload("res://scripts/act2/censor_word.gd")
 const Light := preload("res://scripts/act2/censor_light.gd")
 const Glow := preload("res://scripts/figure_glow.gd")
-const HUD := preload("res://assets/hud/hud.png")
+const Carved := preload("res://scripts/runes_carved.gd")
 ## (tools/censor_fire_take.py: five flames of twelve pictures each, in fire's colours; below them the same in greys)
 const FLAMES := preload("res://assets/fx/censor_anew_flames.png")
 const RUN := 0.13
@@ -525,12 +525,8 @@ static func _sign(c: CanvasItem, w: String, q: Vector2, big: float, lit := 1.0) 
 	var col := Word.colour(w)
 	_glow_at(c, q, 34.0 * big, col, 0.55 * lit, 1.0)
 	_glow_at(c, q, 17.0 * big, Color.WHITE.lerp(col, 0.5), 0.5 * lit, 1.0)
-	var r := Word.sign_of(w)
-	if r.size.x > 0.0:
-		var sz := r.size * big
-		c.draw_texture_rect_region(HUD, Rect2((q - sz / 2.0).round(), sz), r, Color(1, 1, 1, 0.55 + 0.45 * lit))
-	else:
-		c.draw_rect(Rect2((q - Vector2(5, 5) * big).round(), Vector2(10, 10) * big), col)
+	var sz := Vector2(24, 24) * big
+	Carved.into(c, w, Rect2((q - sz / 2.0).round(), sz), 1.0, Color(1, 1, 1, 0.55 + 0.45 * lit))
 
 
 static func air(P, c: CanvasItem, p: Dictionary) -> void:
