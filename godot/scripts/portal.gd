@@ -1637,7 +1637,8 @@ func _fly_as(q: Dictionary, u: float) -> void:
 		#  picture: the last of these)
 		var l: Color = hero._sprite.modulate - on_him(hero.world) + on_him(_flyer_at) * minf(1.0, 0.7 / level)
 		_flyer.modulate = Color(l.r, l.g, l.b)
-		hero.kit._anim_t = 0.0
+		if hero.kit != null:
+			hero.kit._anim_t = 0.0
 
 
 ## What happens as he does it.
