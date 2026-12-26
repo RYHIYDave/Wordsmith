@@ -343,7 +343,8 @@ func _film() -> void:
 	await M._wait(3.0)
 	M.sfx.heard.clear()
 	M.lake.wished.clear()
-	print("WOLFFILM FROM %d" % Engine.get_process_frames())
+	_film_from = Engine.get_process_frames()
+	print("WOLFFILM FROM %d" % _film_from)
 	if rec != null:
 		rec.set_recording_active(true)
 	var w := await _till_it_fights()
@@ -359,7 +360,7 @@ func _film() -> void:
 	boss.summoned = true
 	boss.carries = []
 	boss.xp = 0.0
-	print("WOLFFILM THE FIGHT FROM %.1f s" % w)
+	print("WOLFFILM THE FIGHT FROM %.1f s, [%.2f]" % [w, (Engine.get_process_frames() - _film_from) / 30.0])
 	await _one(float(M._arg("secs")) if M._arg("secs") != "" else 110.0, true)
 	if rec != null:
 		rec.set_recording_active(false)
@@ -423,6 +424,9 @@ func _frame() -> void:
 var _way := 1.0
 var _late_by := 0.0
 var _find := 0
+var _find_out := true
+## (a film's first picture: the seconds in [ ] are the film's own, for the game stands still a moment at a hard blow and the film does not)
+var _film_from := 0
 ## (how long the hero was within 4.5 tiles of him, within 6, further; how far he shoots)
 var _offs := [0.0, 0.0, 0.0]
 var _reach := 9.0
@@ -483,6 +487,7 @@ func _one(secs: float, says: bool) -> Dictionary:
 	_offs = [0.0, 0.0, 0.0]
 	_rounds = 0.0
 	_most_round = 0.0
+	_shares.clear()
 	_reach = float(h.kit._def(0).get("range", 7.0)) if h.kit != null else 9.0
 	var W = boss.h2
 	while t < secs and is_instance_valid(boss) and not boss.dead and h.alive:
@@ -515,12 +520,18 @@ func _one(secs: float, says: bool) -> Dictionary:
 					_mind = "late"
 				_way = 1.0 if randf() < 0.5 else -1.0
 				_late_by = randf_range(0.16, 0.34)
-				_find = 0 if randf() < 0.62 else randi_range(1, 5)
+				# (one time in two he sees at once which of them he is; else he takes another for it, and one time in two that is too late)
+				_find = 0 if randf() < 0.5 else randi_range(1, 5)
+				_find_out = randf() < 0.5
 				if _plainly and W.ph == "ring":
 					# (for a film: found the first time, not the second)
 					_find = 0 if W.tally["found"][1] == 0 else 3
 			if says:
-				print("WOLFPLAY   %.1f s: %s (%s%s); %s; its life %d%%, the hero's %d%%" % [t, doing, W.now, " " + W.skid if W.ph == "skid" else "", _mind, roundi(100.0 * boss.life / boss.max_life), roundi(100.0 * h.life / h.max_life)])
+				print("WOLFPLAY   %.1f s: %s (%s%s); [%.2f] %s; its life %d%%, the hero's %d%%" % [t, doing, W.now, " " + W.skid if W.ph == "skid" else "", (Engine.get_process_frames() - _film_from) / 30.0, _mind, roundi(100.0 * boss.life / boss.max_life), roundi(100.0 * h.life / h.max_life)])
+		if says and Engine.get_process_frames() % 15 == 0:
+			_shares.append(_mist_share())
+			if _shares[-1] >= _shares.max():
+				_most_at = "%s %.1f" % [doing, W.pt]
 		# (goes round him too long without a strike: where they are)
 		_rounds = _rounds + M.get_process_delta_time() if W.ph == "hunt" else 0.0
 		_most_round = maxf(_most_round, _rounds)
@@ -552,13 +563,51 @@ func _one(secs: float, says: bool) -> Dictionary:
 	var won: bool = not is_instance_valid(boss) or boss.dead
 	if says:
 		var S: Dictionary = W.secs
+		print("WOLFPLAY its end at [%.2f]" % ((Engine.get_process_frames() - _film_from) / 30.0))
 		print("WOLFPLAY %.1f s: %s; its life %d%%; the hero's %d%%; the hardest blow %d%%; flasks %d; used and hit %s" % [t, "DEAD" if won else ("the hero fell" if not h.alive else "time"), roundi(100.0 * maxf(0.0, boss.life) / boss.max_life), roundi(100.0 * h.life / h.max_life), roundi(100.0 * _most), _flasks, W.tally])
 		print("WOLFSECS of %.1f s: whole %d%%, hidden %d%% (%.1f s at most at a stretch), only his back %d%%, lying %d%%, skidding %d%%, open %d%%" % [S["all"], roundi(100.0 * S["seen"] / S["all"]), roundi(100.0 * S["hidden"] / S["all"]), S["most_hidden"], roundi(100.0 * S["part"] / S["all"]), roundi(100.0 * S["lies"] / S["all"]), roundi(100.0 * S["skids"] / S["all"]), roundi(100.0 * S["open"] / S["all"])])
+		if not _shares.is_empty():
+			print("WOLFMIST lies over %d%% of the picture as a rule, %d%% at most (%s)" % [roundi(100.0 * _shares.reduce(func(a, b): return a + b) / _shares.size()), roundi(100.0 * _shares.max()), _most_at])
 		var u := 0.0
 		while won and u < (float(M._arg("end")) if M._arg("end") != "" else 0.0):
 			await _frame()
 			u += M.get_process_delta_time()
 	return {"t": t, "won": won, "fell": not h.alive, "left": 100.0 * h.life / h.max_life, "boss": 100.0 * maxf(0.0, boss.life) / boss.max_life, "most": 100.0 * _most, "least": 100.0 * _least, "flasks": _flasks, "tally": W.tally.duplicate(true), "secs": W.secs.duplicate()}
+
+
+## HOW MUCH OF THE PICTURE HIS MIST LIES OVER now, 0 to 1: counted on squares of eight dots, by the banks' own heights (snow/wolf_mist.gd).
+var _heights: Image = null
+var _shares: Array = []
+var _most_at := ""
+
+
+func _mist_share() -> float:
+	var G = boss.h2.ground
+	if G == null or not is_instance_valid(G):
+		return 0.0
+	if _heights == null:
+		_heights = (load(G.SHEET) as Texture2D).get_image()
+		if _heights.is_compressed():
+			_heights.decompress()
+	var T: Transform2D = M._monsters.stands.get_global_transform_with_canvas()
+	var see: Vector2 = h.get_viewport_rect().size
+	var k: float = 8.0 * T.get_scale().x
+	var on := {}
+	for b in G.banks:
+		if b.thin > 0.6:
+			continue
+		var c: Array = G.lake.land_mist["banks"][b.kind]["at"]
+		var s: Vector2 = Iso.to_screen(b.at.x, b.at.y)
+		for y in range(4, 160, 8):
+			for x in range(4, 512, 8):
+				var high: float = _heights.get_pixel(int(c[0]) + x, int(c[1]) + y).r * 36.0 * b.tall
+				if high < 2.0:
+					continue
+				for up in ([0.0] if high < 8.0 else [0.0, high + b.rise]):
+					var p: Vector2 = T * (s + Vector2(x - 256.0, y - 80.0 - up))
+					if p.x >= 0.0 and p.y >= 0.0 and p.x < see.x and p.y < see.y:
+						on[Vector2i((p / k).floor())] = true
+	return on.size() * k * k / (see.x * see.y)
 
 
 ## One who has never learned it: goes at him wherever he is to be seen, and strikes.
@@ -715,7 +764,7 @@ func _think(_t: float, _far: bool) -> void:
 ## Out from under what comes down: he sees its shadow as it grows.
 func _out_from_under(d: Vector2) -> bool:
 	var b = _under(h.world)
-	if b == null or b.t <= (0.35 if _mind != "late" else 0.8):
+	if b == null or b.t <= (0.35 if _mind != "late" else 1.0):
 		return false
 	var w: Vector2 = h.world - b.world
 	_go(w if w.length() > 0.15 else d.orthogonal() * _way)
@@ -735,7 +784,7 @@ func _aside_of_leap(W, d: Vector2) -> bool:
 func _in_ring(W, d: Vector2, far: bool) -> void:
 	if W.pt < W.RING["tells"] + 0.35:
 		return
-	if _find > 0 and W.pt > W.RING["fin"] + 0.45 and _mind != "late":
+	if _find > 0 and W.pt > W.RING["fin"] + 0.45 and _find_out:
 		_find = 0
 	var e: Vector2 = W._pair_at(_find) - h.world
 	if _mind == "late" and W.pt > W.RING["leaps"] - 0.3:

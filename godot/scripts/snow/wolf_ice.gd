@@ -375,7 +375,7 @@ func burst(p: Vector2, way: Vector2) -> void:
 	for i in 13:
 		var a := s.rotated(randf_range(-1.5, 1.5) * (0.4 + 0.6 * randf()))
 		var big := randf()
-		b.add(Vector2(randf_range(-38, 38), randf_range(-10, 10)), randf_range(8.0, 40.0), Vector2(a.x, a.y * 0.55) * lerpf(280.0, 90.0, big), randf_range(10.0, 90.0), lerpf(20.0, 58.0, big), lerpf(8.0, 21.0, big), randf_range(0.0, 0.05), randf_range(0.36, 0.60))
+		b.add(Vector2(randf_range(-38, 38), randf_range(-10, 10)), randf_range(8.0, 40.0), Vector2(a.x, a.y * 0.55) * lerpf(280.0, 110.0, big), randf_range(6.0, 46.0), lerpf(18.0, 50.0, big), lerpf(9.0, 24.0, big), randf_range(0.0, 0.05), randf_range(0.36, 0.60))
 	b.position = Iso.to_screen(p.x, p.y).round()
 	lake.stands.add_child(b)
 
@@ -421,20 +421,23 @@ class Rags extends Node2D:
 			var L := float(q[4]) * (0.5 + 0.7 * minf(1.0, u * 3.0)) * (1.0 - 0.45 * maxf(0.0, u - 0.5))
 			var w := float(q[5]) * minf(1.0, u * 6.0 + 0.3) * pow(1.0 - u, 0.55)
 			var c := (q[0] as Vector2) - Vector2(0, float(q[1]))
+			var over_ := way.orthogonal()
+			if over_.y > 0.0:
+				over_ = -over_
 			var top := PackedVector2Array()
 			var low := PackedVector2Array()
 			for j in 8:
 				var k := j / 7.0
 				var h := w * pow(sin(PI * pow(k, 0.75)), 0.9) * (0.75 + 0.35 * sin(float(q[8]) + k * 9.0))
 				var p := c + way * L * (k - 0.5) + way.orthogonal() * (float(q[9]) * L * (k - 0.5) * (k - 0.5) * 3.0)
-				top.append((p - Vector2(0, h * 0.55)).round())
-				low.append((p + Vector2(0, h * 0.6)).round())
+				top.append((p + over_ * h * 0.55).round())
+				low.append((p - over_ * h * 0.6).round())
 			for j in 7:
 				_quad(top[j], top[j + 1], low[j + 1], low[j], Color("#929ed6") if u < 0.6 else Color("#a6b0de"))
 				var m0 := top[j].lerp(low[j], 0.56).round()
 				var m1 := top[j + 1].lerp(low[j + 1], 0.56).round()
 				_quad(top[j], top[j + 1], m1, m0, Color("#d3dcf8"))
-				if j > 0 and j < 6 and low[j].y - top[j].y > 5.0:
+				if j > 0 and j < 6 and low[j].distance_to(top[j]) > 5.0:
 					I.line(self, low[j], low[j + 1], Color("#5a66ab"), 1)
 			for j in range(1, 6):
 				I.line(self, top[j], top[j + 1], Color("#f6f9ff"), 1)
@@ -453,18 +456,59 @@ func rags_at(at_: Vector2) -> Rags:
 	return b
 
 
-## HIS BREATH AS HE HOWLS stands in the cold over him: a torn plume that rises from his jaws, opens and is gone. `at_`: where he stands on the screen.
-func breath(at_: Vector2, face: Vector2) -> void:
-	var b := Rags.new()
-	b.ice = self
-	b.drag = 0.9
-	var s := signf(Iso.to_screen(face.x, face.y).x)
-	for i in 26:
-		var late := 0.07 * i
-		b.add(Vector2(s * randf_range(16.0, 24.0), 0), 128.0 + randf_range(-3, 3), Vector2(s * randf_range(6.0, 30.0), 0), randf_range(26.0, 62.0), randf_range(12.0, 30.0) + i * 0.5, randf_range(4.0, 9.0), late, randf_range(0.7, 1.3))
+## HIS BREATH AS HE HOWLS stands in the cold over him: puff after puff out of his jaws, small and quick there, opening as they rise, torn at their edge, and gone. `at_`: between his jaws, on
+## the screen; `s`: which way they point.
+func breath(at_: Vector2, s: float) -> void:
+	var b := Plume.new()
+	for i in 34:
+		b.all.append([0.055 * i, Vector2(s * randf_range(4.0, 40.0), -randf_range(92.0, 150.0) * (1.0 - 0.35 * i / 34.0)), randf_range(4.5, 9.0), randf() * 100.0, randf_range(0.85, 1.35)])
 	b.position = at_.round()
 	b.z_index = 1
 	lake.stands.add_child(b)
+
+
+class Plume extends Node2D:
+	var t := 0.0
+	var all: Array = []
+
+	func _process(dt: float) -> void:
+		t += dt
+		queue_redraw()
+		if t > float(all[-1][0]) + float(all[-1][4]):
+			queue_free()
+
+	func _draw() -> void:
+		# (the oldest, uppermost, first)
+		for q in all:
+			var a: float = t - float(q[0])
+			var u := a / float(q[4])
+			if u <= 0.0 or u >= 1.0:
+				continue
+			var slow := (1.0 - exp(-1.7 * a)) / 1.7
+			var p := (q[1] as Vector2) * slow + Vector2(7.0 * sin(float(q[3]) + a * 2.2) * u, 0)
+			var r := float(q[2]) * (0.7 + 2.0 * minf(u, 0.65)) * (1.0 - 0.85 * smoothstep(0.62, 1.0, u))
+			_puff(p.round(), r, float(q[3]))
+
+	func _puff(p: Vector2, r: float, own: float) -> void:
+		var pts := PackedVector2Array()
+		var lit := PackedVector2Array()
+		for i in 9:
+			var w := i * TAU / 9.0
+			var k := 0.68 + 0.5 * fposmod(sin(own * 12.9 + i * 78.2) * 43758.5, 1.0)
+			pts.append((p + Vector2(cos(w) * r * 1.25, sin(w) * r) * k).round())
+			lit.append((p + Vector2(cos(w) * r * 0.86, sin(w) * r * 0.62) * k + Vector2(-0.22, -0.26) * r).round())
+		_poly(pts, Color("#9aa9d8"))
+		_poly(lit, Color("#e4ebfb"))
+
+	func _poly(pts: PackedVector2Array, c: Color) -> void:
+		var q := PackedVector2Array()
+		for p in pts:
+			if q.is_empty() or q[-1] != p:
+				q.append(p)
+		if q.size() > 2 and q[0] == q[-1]:
+			q.remove_at(q.size() - 1)
+		if q.size() > 2 and not Geometry2D.triangulate_polygon(q).is_empty():
+			draw_colored_polygon(q, c)
 
 
 # --- the fall ---
@@ -551,7 +595,8 @@ func fall_breaks(m, him, fight, n: int, many: int, each: float) -> void:
 		after(each * i, func() -> void:
 			if not is_instance_valid(him) or not is_instance_valid(m) or m.dead:
 				return
-			var at_him: bool = i == 0
+			# (the first at him, and the fourth: who has stepped out from under the one runs on)
+			var at_him: bool = i == 0 or i == 3 and not block_near(him.world, 1.7, null)
 			var p: Vector2 = him.world if at_him else _spot(him)
 			_gone |= 1 << kind
 			_broken.visible = true
@@ -604,6 +649,14 @@ func has_room(p: Vector2) -> bool:
 		if Vector2(q[0], q[1]).distance_to(p) < 2.2:
 			return false
 	return p.distance_to(lake.block) > 3.6
+
+
+## Does another piece than `but` stand or come down within `r` of `p`?
+func block_near(p: Vector2, r: float, but) -> bool:
+	for b in blocks:
+		if is_instance_valid(b) and b != but and b.state != "goes" and b.world.distance_to(p) < r:
+			return true
+	return false
 
 
 ## The piece that stands within `r` of `p`, or null.
@@ -679,7 +732,7 @@ class Block extends Node2D:
 				var hero = ice.hero
 				if t < COMES - STILL and at_him and is_instance_valid(hero) and hero.alive:
 					var p: Vector2 = world.move_toward(hero.world, dt * 7.0)
-					if ice.mgr.clear(p.x, p.y, 0.3, false):
+					if ice.mgr.clear(p.x, p.y, 0.3, false) and not ice.block_near(p, 1.5, self):
 						world = p
 				var u := clampf(t / COMES, 0.0, 1.0)
 				_place(u)

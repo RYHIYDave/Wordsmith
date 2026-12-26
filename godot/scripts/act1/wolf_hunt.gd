@@ -673,8 +673,8 @@ func _crouch_begins(m, hero) -> void:
 		to("hunt", 0.2)
 		_fast = true
 		return
-	# (never with his back to us, if he can help it: on round the hero till one sees his face or his side)
-	if Iso.to_screen(d.x, d.y).normalized().y < -0.62 and _back_for < 1.0:
+	# (never from so near that he would leap over him; nor with his back to us, if he can help it: off, and on round the hero, till one sees his face or his side)
+	if (Iso.to_screen(d.x, d.y).normalized().y < -0.42 or d.length() < 2.5) and _back_for < 1.2:
 		plan.push_front(now)
 		now = "turns"
 		to("hunt", 0.1)
@@ -728,7 +728,7 @@ func _pounce(m, was: float, hero) -> void:
 		hero.kick(4.0)
 		var jaws: Vector2 = m.world + m.face * 1.25
 		var near := minf(hero.world.distance_to(jaws), Geometry2D.get_closest_point_to_segment(hero.world, m.world - m.face * 0.4, jaws).distance_to(hero.world) + 0.15)
-		if hero.alive and near < float(POUNCE["reach"]) and _reaches(hero):
+		if hero.alive and near < float(POUNCE["reach"]) + (0.15 if now == "leg" else 0.0) and _reaches(hero):
 			bit = true
 			_blow(m, hero, float(LEG["bite"]) if now == "leg" else BITE, "bite")
 			_count(_which(), 1)
@@ -791,6 +791,17 @@ func _slides(m, hero) -> void:
 		ice.kick_up(m.world + _way * 1.1, _way, 16, 1.2, ground.lake.snowy(m.world))
 
 
+## He came to rest over the hero: as he gets up he steps off him, a little at a time (the bodies would else spring apart as he stands: monsters.gd _part).
+func _off_him(m, hero, dt: float) -> void:
+	var off: Vector2 = at_him - hero.world
+	var need: float = float(m.r) * 0.8 + 0.35
+	if not hero.alive or off.length() >= need:
+		return
+	var p: Vector2 = at_him + (off.normalized() if off.length() > 0.05 else _left_of(_way)) * minf(need - off.length(), 1.7 * dt)
+	if ok(m, p, 0.45):
+		at_him = p
+
+
 ## (does ice or stone stand there, and not only the lake's edge)
 func _stands(p: Vector2) -> bool:
 	for q in ground.stands_at:
@@ -805,12 +816,15 @@ func _skid(m, was: float, hero) -> void:
 	var u := clampf(pt / S, 0.0, 1.0)
 	# (fast at first, slower and slower; against the ice at full pace)
 	var k := u if slam else 1.0 - pow(1.0 - u, 2.1)
-	var before: Vector2 = m.world
+	var u0 := clampf(was / S, 0.0, 1.0)
+	var k0 := u0 if slam else 1.0 - pow(1.0 - u0, 2.1)
+	if pt > S:
+		_off_him(m, hero, pt - was)
 	m.world = from.lerp(at_him, k)
 	m._place()
 	_furrows(m, was)
 	if pt < S and ice != null:
-		var quick: float = m.world.distance_to(before) / maxf(0.001, pt - was)
+		var quick: float = from.distance_to(at_him) * (k - k0) / maxf(0.001, pt - was)
 		if quick > 1.0 and randf() < 0.75:
 			ice.kick_up(m.world + _way * randf_range(0.3, 1.3), _way, 3, 0.35 + quick * 0.10, ground.lake.snowy(m.world))
 	if slam and crossed(was, pt, SKID["hits"]):
@@ -1145,7 +1159,7 @@ func _ring_begins(m, hero) -> bool:
 				best = b
 		free.erase(best)
 		# (behind him and at his sides they stand to his chest; before him, toward us, they lie as low as ever)
-		best.call_to(p, maxf(6.0, best.at.distance_to(p) / 0.7), float(RING["tall"]) if s[1] > 0.7 else 0.7, 1.6, float(RING["rise"]) if s[1] > 0.7 else 0.0)
+		best.call_to(p, maxf(6.0, best.at.distance_to(p) / 0.7), float(RING["tall"]) if s[1] > 0.7 else 0.5, 1.6, float(RING["rise"]) if s[1] > 0.7 else 0.0)
 	return true
 
 
@@ -1272,6 +1286,8 @@ func _found(m, hero) -> void:
 
 func _fall(m, was: float, hero) -> void:
 	var u := clampf(pt / 0.75, 0.0, 1.0)
+	if u >= 1.0:
+		_off_him(m, hero, pt - was)
 	m.world = from.lerp(at_him, 1.0 - pow(1.0 - u, 2.4))
 	m._place()
 	if crossed(was, pt, FALL["lies"]):
@@ -1359,7 +1375,11 @@ func _cry(m, was: float, hero) -> void:
 	if crossed(was, pt, CRY["from"]):
 		hear(m, "howl")
 		if ice != null:
-			ice.breath(m.position + Vector2(0, -_ledge * 2.0), m.face)
+			# (out of his open jaws, a hand before his eye as his head goes back)
+			var ls: Array = m._lit_f.get("lights", []) if m._sprite != null else []
+			var way: float = 1.0 if Iso.to_screen(m.face.x, m.face.y).x >= 0.0 else -1.0
+			var eye_: Vector2 = m._sprite.position + Vector2(float(ls[0]["dx"]), float(ls[0]["dy"])) * 2.0 * float(m.look) if not ls.is_empty() else Vector2(way * 8.0, -150.0)
+			ice.breath(m.position + eye_ + Vector2(way * 25.0, -24.0), way)
 	if crossed(was, pt, float(CRY["from"]) + 0.25) and ice != null:
 		# (it goes through the ice: cracks run up the fall)
 		hear(m, "ice")
