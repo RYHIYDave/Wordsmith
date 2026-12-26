@@ -207,17 +207,17 @@ func hangs_across(o: Vector2, u: Vector2, far: float, half: float) -> int:
 	return lines.filter(func(L): return L["whole"] and _crosses(L, o, u, far, half)).size()
 
 
-## He goes through: from `p` to `q` this step, `u` his way. Whether anything broke.
-func through(p: Vector2, q: Vector2, u: Vector2, half: float) -> bool:
-	var broke := false
+## He goes through: from `p` to `q` this step, `u` his way. What broke, by the name of its sound ("": nothing): a line of washing, a basket.
+func through(p: Vector2, q: Vector2, u: Vector2, half: float) -> String:
+	var broke := ""
 	for L in lines:
 		if L["whole"] and _crosses(L, p, u, maxf(0.05, p.distance_to(q)), half):
 			_tear(L, u)
-			broke = true
+			broke = "wash"
 	for b in baskets:
 		if is_instance_valid(b) and b.whole and _in_lane(b.world, p, u, p.distance_to(q) + 0.2, half + 0.35):
 			b.bursts(u)
-			broke = true
+			broke = "basket" if broke == "" else broke
 	return broke
 
 
@@ -253,6 +253,21 @@ func breaks(p: Vector2, r: float) -> void:
 	for b in baskets:
 		if is_instance_valid(b) and b.whole and b.world.distance_to(p) < r:
 			b.bursts((b.world - p).normalized())
+
+
+## Who falls dead behind a line of washing pulls it down: it hangs before no dead. (`B`: the two ends of the body; `wide`: how far it is seen beyond them, dots.)
+func pulled_down(B: Array, wide: float) -> void:
+	for L in lines:
+		if not L["whole"]:
+			continue
+		var a := Iso.to_screen(L["a"].x, L["a"].y)
+		var b := Iso.to_screen(L["b"].x, L["b"].y)
+		for i in 7:
+			var f := Iso.to_screen(lerpf(B[0].x, B[1].x, i / 6.0), lerpf(B[0].y, B[1].y, i / 6.0))
+			var y := lerpf(a.y, b.y, clampf((f.x - a.x) / maxf(1.0, b.x - a.x), 0.0, 1.0))
+			if f.x > a.x - wide and f.x < b.x + wide and f.y < y + 6.0 and f.y > y - HIGH - 70.0:
+				_tear(L, Vector2(0.7071, 0.7071))
+				break
 
 
 func jolt() -> float:

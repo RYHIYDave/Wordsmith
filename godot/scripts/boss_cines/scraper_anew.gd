@@ -62,7 +62,8 @@ const ENTRANCE := {
 	## (the camera is on her, not on the tub he is in; the water flung up out of it, his feelers; and at the end her wings as she makes way)
 	"open": [[0.2, 4.4], [COMES - 0.3, BURSTS + 0.3], [FLITS, LONG]],
 	"beats": [
-		{"t": UNFOLDS + 0.06, "do": "own", "fn": "sound", "name": "opens"},
+		{"t": SHIFTS + 0.6, "do": "own", "fn": "sound", "name": "in_step"},
+		{"t": UNFOLDS + 0.06, "do": "own", "fn": "sound", "name": "sheet_off"},
 		{"t": UNFOLDS + 0.2, "do": "own", "fn": "blows"},
 		{"t": LANDS + 0.1, "do": "own", "fn": "lands"},
 		{"t": CLAPS + CLAP[0], "do": "own", "fn": "claps", "n": 0},
@@ -70,19 +71,15 @@ const ENTRANCE := {
 		{"t": CLAPS + CLAP[2], "do": "own", "fn": "claps", "n": 2},
 		{"t": COMES + CUT, "do": "own", "fn": "over", "n": 0},
 		{"t": COMES + CRUSH, "do": "own", "fn": "over", "n": 1},
-		{"t": COMES + 0.8, "do": "own", "fn": "sound", "name": "creaks"},
+		{"t": COMES + 0.12, "do": "own", "fn": "sound", "name": "rears"},
 		{"t": BURSTS, "do": "own", "fn": "bursts"},
-		{"t": SHAKES + 0.02, "do": "own", "fn": "sound", "name": "shakes"},
 		{"t": 6.55, "do": "name", "secs": 2.0, "at": 0.8},
 		{"t": OFFERS + TOCK, "do": "own", "fn": "tock"},
 	],
 }
 
-## Each by a name of its own, as in the fight (duet.gd SOUNDS): a file of that name (assets/sound/pair_in_tock_1.mp3) is played as it is; till there is one, what stands here, borrowed.
-const SOUNDS := {
-	"opens": ["pswan_open", -3.0, 0.9], "beat": ["cq_greatbeat", -4.0, 1.0], "clap": ["ph_peck", -1.0, 0.8], "jump": ["colossus_bile_splash", -8.0, 1.25], "over": ["break_wood", -5.0, 0.8],
-	"creaks": ["stag_creak_a", -5.0, 0.8], "bursts": ["chief_wood_breaks", 0.0, 0.85], "runs": ["colossus_wave_crash", -6.0, 1.2], "shakes": ["owl_ruffle", -6.0, 0.8], "tock": ["ph_tap", 1.0, 0.6],
-}
+## (the one of its sounds that is not theirs yet: the water that jumps in the tub. The game's own, dB, pitch; a file assets/sound/pair_in_jump_1.mp3 takes its place)
+const JUMP := ["colossus_bile_splash", -8.0, 1.25]
 
 
 static func scene_of(m):
@@ -168,14 +165,14 @@ static func cam(c, V: Vector2) -> Dictionary:
 
 # --- its beats ---
 
+## Theirs, by the names they have in the fight (assets/sound/pair_<name>_1.mp3).
 static func _snd(m, name: String, db := 0.0) -> void:
-	if not m.mgr.sfx._takes_of("pair_in_" + name).is_empty():
-		m.mgr.sfx.play("pair_in_" + name, db)
+	if name == "in_jump" and m.mgr.sfx._takes_of("pair_in_jump").is_empty():
+		m.mgr.sfx.play(JUMP[0], float(JUMP[1]) + db)
+		if m.mgr.sfx.last_player != null:
+			m.mgr.sfx.last_player.pitch_scale = JUMP[2]
 		return
-	var s: Array = SOUNDS[name]
-	m.mgr.sfx.play(s[0], float(s[1]) + db)
-	if m.mgr.sfx.last_player != null:
-		m.mgr.sfx.last_player.pitch_scale = s[2]
+	m.mgr.sfx.play("pair_" + name, db)
 
 
 static func sound(c, b) -> void:
@@ -214,11 +211,11 @@ static func claps(c, b) -> void:
 	sc.D.scar_at(p, 0.5, 0.3)
 	c.hero.kick(1.5 + 0.5 * int(b["n"]))
 	if int(b["n"]) > 0:
-		_snd(c.m, "jump", [0.0, -3.0, 0.0][b["n"]])
+		_snd(c.m, "in_jump", [0.0, -3.0, 0.0][b["n"]])
 
 
 static func over(c, b) -> void:
-	_snd(c.m, "over", -2.0 if int(b["n"]) == 0 else 1.0)
+	_snd(c.m, "clack")
 	c.hero.kick(2.5 if int(b["n"]) == 0 else 4.5)
 	var sc = scene_of(c.m)
 	if sc != null:
@@ -227,7 +224,7 @@ static func over(c, b) -> void:
 
 static func bursts(c, _b) -> void:
 	var sc = scene_of(c.m)
-	_snd(c.m, "bursts")
+	_snd(c.m, "tub")
 	c.hero.kick(9.0)
 	if c.m.mgr.fx != null:
 		c.m.mgr.fx.hold(0.06)
@@ -237,7 +234,7 @@ static func bursts(c, _b) -> void:
 
 static func tock(c, _b) -> void:
 	var sc = scene_of(c.m)
-	_snd(c.m, "tock")
+	_snd(c.m, "tap")
 	c.hero.kick(2.0)
 	if sc != null:
 		Burst.sparks(c.m.mgr.stands, sc.at(BESIDE) + TOWARD * (21.0 / 39.19) + RIGHT * (80.0 / 39.19), 96.0, 7)
@@ -426,7 +423,6 @@ class Scene extends Node:
 	func breaks() -> void:
 		_water()
 		_flood.runs = 0.0
-		S._snd(m, "runs")
 		var o := at(S.TUB)
 		D.yard.jumps(o, 0.0)
 		Burst.dust(m.mgr.stands, o, 2.4, 12)
