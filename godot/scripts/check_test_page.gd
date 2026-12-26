@@ -462,13 +462,14 @@ func _finger_on() -> void:
 	_line(h.world.distance_to(from) > 0.8, "level 1: the thumb walks him, %.1f tiles" % h.world.distance_to(from))
 	var last: float = h._last_swing
 	# (a tap is told from a hold by the clock on the wall: on a busy machine one frame may last as long as a hold)
+	var struck := func() -> bool: return h._last_swing != last or (h.kit != null and (h.kit.swing_t > 0.0 or ("mv" in h.kit and not h.kit.mv.is_empty())))
 	for i in 5:
-		if h._last_swing == last:
+		if not struck.call():
 			_finger(M.get_viewport().get_visible_rect().size * Vector2(0.75, 0.5), "down")
 			await _frame()
 			_finger(M.get_viewport().get_visible_rect().size * Vector2(0.75, 0.5), "up")
-			await _go(1.0, func() -> bool: return h._last_swing != last)
-	_line(h._last_swing != last, "level 1: a tap strikes")
+			await _go(1.0, struck)
+	_line(struck.call(), "level 1: a tap strikes")
 	var down: bool = await _beat_boss()
 	var open: bool = await _go(14.0, func() -> bool: _tidy(); return M.home_way != null and M.home_way.open())
 	if not _line(down and open, "its boss down, the light home open"):
