@@ -114,6 +114,10 @@ func lay_out(cls: String) -> Dictionary:
 	var shaped := _shaped(cls, tree)
 	if shaped:
 		tree["shape"] = Shapes.shape(cls)["title"]
+		# (a branch that has no name in the talents' own table)
+		for p in tree["paths"]:
+			if str(p["name"]) == "":
+				p["name"] = Shapes.shape(cls)["names"].get(p["id"], "")
 	var ground: Vector2 = Shapes.ART if shaped else ART
 	# (a shape's ground may reach five dots past the page's own margin on either side: nothing of it but air lies there)
 	var k := minf(1.0, minf((room.x + (12.0 if shaped else 0.0)) / ground.x, room.y / ground.y))
@@ -190,10 +194,39 @@ static func starts_of(cls: String, tree: Dictionary, held: String) -> Array:
 	return out
 
 
-## The word START beside each of them, where it lies on no talent and no road (the ways' names keep off it): [[its middle and top, its size, how much it lies on, its place], ...]; found
+## The branches' titles: [[middle and top of the letters, the words, their colour, their place, the branch, its last talent], ...]; found once for a page.
+var _named := []
+func _titles(cls: String, tree: Dictionary) -> Array:
+	if not _named.is_empty() and _named[0] == _laid:
+		return _named[1]
+	var got := []
+	var where_to: Dictionary = Shapes.shape(cls)["titles"]
+	for p in tree["paths"]:
+		if str(p["name"]) == "" or not where_to.has(p["id"]):
+			continue
+		var n: Dictionary = P.lay["at"][Shapes._named(where_to[p["id"]][0])]
+		var half := (GREAT if n["def"]["big"] else SMALL) / 2.0
+		var w := S.width(p["name"], S.LOW)
+		var c: Vector2 = n["dot"]
+		match str(where_to[p["id"]][1]):
+			"up":
+				c += Vector2(0, -half - Shapes.TITLE - 14.0)
+			"down":
+				c += Vector2(0, half + Shapes.TITLE)
+			"left":
+				c += Vector2(-half - Shapes.TITLE - w / 2.0, -7)
+			"right":
+				c += Vector2(half + Shapes.TITLE + w / 2.0, -7)
+		c = c.round()
+		got.append([c, str(p["name"]), Color(p["color"]), Rect2(c.x - w / 2.0, c.y, w, 14.0), p["id"], n["def"]["id"]])
+	_named = [_laid.duplicate(), got]
+	return got
+
+
+## The word START beside each of them, where it lies on no talent, no road and no title: [[its middle and top, its size, how much it lies on, its place], ...]; found
 ## once for a page.
 var _words := []
-func _start_words(starts: Array) -> Array:
+func _start_words(starts: Array, titles: Array) -> Array:
 	var key := [_laid, starts]
 	if not _words.is_empty() and _words[0] == key:
 		return _words[1]
@@ -207,7 +240,7 @@ func _start_words(starts: Array) -> Array:
 	for n in [S.LINE, S.LOW]:
 		got = []
 		var worst := 0.0
-		var laid := []
+		var laid := titles.map(func(q): return (q[3] as Rect2).grow(4.0))
 		for id in starts:
 			var mid: Vector2 = P.lay["at"][id]["dot"]
 			var w := S.width("START", n)
@@ -353,7 +386,15 @@ func draw(h, level: int, t: float, dt: float) -> void:
 			var q: float = P.flash["t"] / 0.8
 			var g := z + 10.0 + 44.0 * q
 			I.draw_rect(Rect2(n["dot"] - Vector2(g, g) / 2.0, Vector2(g, g)), Color(1, 1, 1, 1.0 - q), false, 4.0)
-	var begun := _start_words(starts) if shaped else []
+	if shaped:
+		var titles := _titles(h.cls, tree)
+		for q in titles:
+			S.text(I, q[0], q[1], q[2], S.LOW, "c", true)
+		var begun := _start_words(starts, titles)
+		if Talents.spent(h.cls, taken) == 0:
+			for q in begun:
+				S.text(I, q[0], "START", S.CYAN, q[1], "c", true)
+		return
 	# the ways' names, where the tree has them and there is no thing that says it
 	for p in tree["paths"]:
 		if str(p["name"]) == "" or Talents.pre_point(h.cls) and Talents.D["weapons"]["paths"].has(p["id"]):
@@ -361,7 +402,7 @@ func draw(h, level: int, t: float, dt: float) -> void:
 		var n = at.get(p["label"]["node"])
 		if n == null:
 			continue
-		var half := (GREAT if n["def"]["big"] else SMALL) / 2.0 + (9.0 if shaped and starts.has(p["label"]["node"]) else 0.0)
+		var half := (GREAT if n["def"]["big"] else SMALL) / 2.0
 		var w := S.width(p["name"], S.LOW)
 		var best := INF
 		var c := Vector2.ZERO
@@ -378,30 +419,17 @@ func draw(h, level: int, t: float, dt: float) -> void:
 				for z in lay["nodes"]:
 					if box.intersects(Rect2(z["dot"] - Vector2(27, 27), Vector2(54, 54))):
 						bad += 100.0
-					if shaped:
-						continue
 					for f in z["def"]["from"]:
 						if at.has(f):
 							for u in 7:
 								if box.has_point((at[f]["dot"] as Vector2).lerp(z["dot"], (u + 1) / 8.0)):
 									bad += 8.0
-				for q2 in begun:
-					if box.intersects(q2[3]):
-						bad += 100.0
-				if shaped:
-					for way in _lines["ways"]:
-						for u in way[2]:
-							if box.grow(3.0).has_point(u):
-								bad += 3.0
 				if bad < best:
 					best = bad
 					c = q
 		if best > 90.0:
 			continue
 		S.text(I, c, p["name"], Color(p["color"]), S.LOW, "c", true)
-	if shaped and Talents.spent(h.cls, taken) == 0:
-		for q in begun:
-			S.text(I, q[0], "START", S.CYAN, q[1], "c", true)
 
 
 ## What a talent's card says, in order: [text, colour].
