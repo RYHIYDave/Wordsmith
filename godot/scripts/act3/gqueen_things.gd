@@ -153,6 +153,10 @@ class Pane extends Node2D:
 
 
 	func _her(queen, f: Vector2, list: String, i: int, ice: bool, k: float) -> void:
+		# (struck down before her own sheets are there: an empty glass)
+		if not queen.art.has(list):
+			her.visible = false
+			return
 		var fr: Dictionary = queen.art.frame(f.x, f.y, list, i)
 		if her.material == null or bool(her.get_meta("ice", not ice)) != ice:
 			her.material = T.glassy() if ice else Glass.ink(Glass.DRAWN)
