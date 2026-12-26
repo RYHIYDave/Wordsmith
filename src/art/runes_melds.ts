@@ -18,6 +18,8 @@ const HEART = 'M24 37 C14 29.4 8.2 23.8 8.2 16 C8.2 10 12.4 6.8 17 6.8 C20.4 6.8
 const bolt = (x: number, y: number, s = 1): string => at('M1 -11 L9 -11 L3.6 -2.6 L10 -2.6 L-7 11.4 L-2.6 1.8 L-9 1.8 Z', x, y, s);
 const flame = (x: number, y: number, s = 1): string => at('M0 9 C-5 9 -7.4 6 -7.4 2.6 C-7.4 -0.4 -5 -2.4 -4 -5.4 C-2.4 -4.2 -2 -3 -1.8 -1.8 C-0.6 -4 0.2 -6.8 2.4 -9.4 C2.8 -5.4 7.4 -2 7.4 2.8 C7.4 6.4 4.8 9 0 9 Z', x, y, s);
 const wisp = (x: number, y: number, s = 1): string => at('M-2 8 C-9 4 0 0 -6 -8 C5 -4 -1 2 4 8 Z', x, y, s);
+/** Heat rising: a thin upright wave from `y0` up to `y1`. */
+const steam = (x: number, y0: number, y1: number): string => { const n = 24, P = (i: number, k: number): string => { const u = i / n; return `${x + Math.sin(u * Math.PI * 3) * 2.6 + k * (1.9 - u * 0.7)} ${y0 + (y1 - y0) * u}`; }; return `M${[...Array.from({ length: n + 1 }, (_, i) => P(i, -1)), ...Array.from({ length: n + 1 }, (_, i) => P(n - i, 1))].join(' L')} Z`; };
 const cloud = (x: number, y: number, s = 1): string => at('M-10 7 C-13.6 7 -15.8 5 -15.6 2.4 C-15.4 0 -13.4 -1.4 -11 -1.4 C-10.6 -5.2 -7.4 -7.8 -3.4 -7.6 C-0.6 -7.5 1.6 -6.2 2.8 -4.2 C4 -5 5.4 -5.4 7 -5.2 C9.8 -4.8 11.8 -3.2 12 -1 C14.4 -0.8 16 0.8 15.8 3 C15.6 5.4 13.6 7 10.8 7 Z', x, y, s);
 const lens = (x: number, y: number, s = 1): [string, string] => [at('M-16 0 C-10 -10.4 10 -10.4 16 0 C10 10.4 -10 10.4 -16 0 Z', x, y, s), at('M-10.6 0 C-6.4 -5.8 6.4 -5.8 10.6 0 C6.4 5.8 -6.4 5.8 -10.6 0 Z', x, y, s)];
 const glass = (x: number, y: number, s = 1): string => at('M-9 -14 L9 -14 L9 -10.4 L7.2 -10.4 C6.8 -5.4 3.6 -2.4 2 0 C3.6 2.4 6.8 5.4 7.2 10.4 L9 10.4 L9 14 L-9 14 L-9 10.4 L-7.2 10.4 C-6.8 5.4 -3.6 2.4 -2 0 C-3.6 -2.4 -6.8 -5.4 -7.2 -10.4 L-9 -10.4 Z', x, y, s);
@@ -101,7 +103,7 @@ export const DRAWN: Record<string, Both> = {
   marrow: cut({ X: all(ln(13.6, 13.6, 30.4, 30.4, 5.6), disc(9.8, 14.8, 3.9), disc(14.8, 9.8, 3.9), disc(28.6, 33.4, 3.9), disc(33.6, 28.4, 3.9)), o: drop(33.6, 13.4, 5.2) }),
   gore: cut({ X: 'M7.4 8.6 C14 6 36 22 40.6 37 C26 35.4 9.6 20.6 7.4 8.6 Z', b: true, z: 'M12 11.6 C20 13.4 32 23.6 36.4 33 C27 30 16 21 12 11.6 Z' }),
   // --- fire, ice, storm
-  scald: cut({ o: all(wisp(18, 15.4, 1.1), wisp(31.4, 15.4, 1.1)), X: 'M6.6 26 L41.4 26 L41.4 29 L37.4 29.4 C36.4 34.4 33 37.2 29 37.2 L19 37.2 C15 37.2 11.6 34.4 10.6 29.4 L6.6 29 Z', b: true }),
+  scald: cut({ X: all('M6.6 28.4 L41.4 28.4 L41.4 31.6 L37 32 C35.6 35.6 32.6 37.4 28.6 37.4 L19.4 37.4 C15.4 37.4 12.4 35.6 11 32 L6.6 31.6 Z'), b: true, o: all(steam(13.6, 25.4, 8.4), steam(24, 25.4, 5.6), steam(34.4, 25.4, 8.4)) }),
   hailstorm: cut({ X: cloud(24, 14), b: true, o: all(disc(13.6, 27.4, 3), disc(24, 33.2, 3.4), disc(34.4, 27.4, 3)) }),
   stormfront: cut({ X: cloud(24, 13.6), b: true, o: all(bolt(13, 29.4, 0.62), bolt(24, 30.2, 0.7), bolt(35, 29.4, 0.62)) }),
   tempest: cut({ X: 'M8 6.4 L40 6.4 L37.6 11.8 L10.4 11.8 Z M13 14.2 L37 14.2 L34 19.4 L15 19.4 Z M18.6 21.8 L33.6 21.8 L30 26.8 L20.6 26.8 Z M23 29.2 L29.6 29.2 L23.4 37.6 Z', o: all(star(10.4, 27.4, 4.2), star(38.4, 29.6, 3.6)) }),

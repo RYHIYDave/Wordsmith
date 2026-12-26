@@ -60,6 +60,9 @@ static func draw(ci: CanvasItem, w: String, mid: Vector2, s: float, mod := Color
 
 ## In `r`, where one of the canvas's units is `per` of the screen's dots.
 static func into(ci: CanvasItem, w: String, r: Rect2, per := 1.0, mod := Color.WHITE) -> void:
+	if roundi(r.size.x * per) <= 24:
+		small(ci, w, r, mod)
+		return
 	var t := pic(w, roundi(r.size.x * per))
 	if t != null:
 		ci.draw_texture_rect(t, r, false, mod)

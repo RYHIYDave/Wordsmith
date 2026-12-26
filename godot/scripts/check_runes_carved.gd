@@ -1,9 +1,16 @@
-## THE CARVED RUNES (runes_carved.gd): the gear screen as it is and with them, the same things in the same places, opened by a finger on the pack:
-## `--only=runescarved --shots=<dir> --phone=1266x585 --touch=1` -> now.png, new.png. It says which rune of the screen has no new picture.
+## THE CARVED RUNES, EVERYWHERE (runes_carved.gd): `--only=runescarved --part=<one of them> --shots=<dir> --phone=1266x585 --touch=1`
+##   table  every word the game knows has its rune, in every size, and none is empty; no old stone is left on a sheet
+##   menus  the play bar, the bag, the RUNES panel, a rune's card, ATTACKS
+##   town   the wordsmith's shelf, the meld bench and its flight, the daily floor's panel
+##   floor  a rune on the ground, over a marked monster, a word found, a word door (a word struck out: check_censor_anew.gd --what=poses --pose=take)
+##   title  the lexicon, the cards of the heroes that bring a word of their own
+## Everything is opened by a finger, as check_menus_anew.gd does it, or set down as the game sets it down.
 extends "res://scripts/check_menus_anew.gd"
 
 const Carved := preload("res://scripts/runes_carved.gd")
-const RUNES := ["power", "fire", "frost", "lightning", "eruption", "thunder"]
+const Words := preload("res://scripts/words.gd")
+const HELD := {"power": 3, "fire": 1, "frost": 2, "lightning": 1, "eruption": 1, "thunder": 1, "poison": 2, "swift": 1, "twin": 1, "leech": 1, "volatile": 1, "heavy": 1, "precise": 1, "hexing": 1, "guarding": 1,
+	"static": 1, "charnel": 1, "shatter": 1, "breaker": 1, "power2": 1, "hornet": 1, "mercy": 1, "slowburn": 1, "bloodlust": 1, "powderkeg": 1, "haymaker": 1, "crown": 1, "smoking": 1}
 
 
 func run(main, hero, d: String) -> void:
@@ -14,17 +21,187 @@ func run(main, hero, d: String) -> void:
 	dir = d
 	dress()
 	L.words.clear()
-	for w in RUNES:
-		L.words[w] = 1
+	for w in HELD:
+		L.words[w] = HELD[w]
 	await M.get_tree().create_timer(2.0).timeout
+	match M._arg("part"):
+		"table":
+			_table()
+		"menus":
+			await _menus()
+		"town":
+			await _bench()
+		"floor":
+			await _floor()
+		"title":
+			await _title()
+			await _cards()
+	print("RUNESCARVED %s: %d checks, WRONG: %s" % [M._arg("part"), n, str(bad)])
+
+
+func _table() -> void:
+	var known: Array = Words.ids()
+	for w in L._words["order"] + preload("res://scripts/melds52.gd").T()["order"] + preload("res://scripts/melds52.gd").T().get("extra", {}).keys() + preload("res://scripts/class_words.gd").order() + preload("res://scripts/class_melds.gd").order():
+		if not known.has(w):
+			known.append(w)
+	var none: Array = known.filter(func(w): return not Carved.has(w))
+	_line(none.is_empty(), "%d words the game knows, without a rune: %s" % [known.size(), none])
+	none = known.filter(func(w): return not L.pics.has("word:" + w) or not M._hud._data["pics"].has("word:" + w))
+	_line(none.is_empty(), "not on the shared sheets: %s" % [none])
+	var img: Image = L.sheet.get_image()
+	none = known.filter(func(w): return img.get_region(Rect2i(L.pics["word:" + w]["rect"])).get_used_rect().size.x < 20)
+	_line(none.is_empty(), "empty there: %s" % [none])
+	var wrong: Array = []
+	var ms := 0
+	var most := 0
+	for w in Carved.words():
+		for s in [36, 48, 60, 72, 96, 144]:
+			var t0 := Time.get_ticks_usec()
+			var t: Texture2D = Carved.pic(w, s)
+			var dt := Time.get_ticks_usec() - t0
+			ms += dt
+			most = maxi(most, dt)
+			var u := t.get_image().get_used_rect().size if t != null else Vector2i.ZERO
+			if t == null or t.get_width() != s or u.x < int(s * 0.94) or u.y < int(s * 0.94):
+				wrong.append("%s %d %s" % [w, s, u])
+	_line(wrong.is_empty(), "%d runes in six sizes opened, %.2f ms each, the longest %.1f; wrong: %s" % [Carved.words().size(), ms / 1000.0 / (Carved.words().size() * 6), most / 1000.0, wrong])
+	_line(Carved._open.size() <= Carved.KEPT, "%d of them kept open" % Carved._open.size())
+
+
+func _menus() -> void:
+	h.loadout.put(0, "front", "frost")
+	h.loadout.put(0, "behind", "fire")
+	h.loadout.put(1, "front", "eruption")
+	await _wait(0.6)
+	await _shot("play")
 	await tap(hud(M._hud._inv_button))
 	_line(inv.visible and inv._page == "gear", "the pack tapped: the gear screen")
 	await _wait(1.0)
-	var none: Array = inv._pouch.map(func(c): return c["w"]).filter(func(w): return Carved._place(str(w), 48).is_empty())
-	_line(none.is_empty() and inv._pouch.size() == RUNES.size(), "%d runes on the screen, without a new picture: %s" % [inv._pouch.size(), none])
-	for on_ in [false, true]:
-		Carved.ON = on_
-		inv._t = 0.0
-		inv.queue_redraw()
-		await _shot("new" if on_ else "now")
-	print("RUNESCARVED: %d checks, WRONG: %s" % [n, str(bad)])
+	await _shot("bag")
+	await tap(on(inv._lex_r))
+	_line(inv._lex, "RUNES tapped: his words")
+	await _wait(0.8)
+	await _shot("runes")
+	inv._rb.open_card("frost")
+	await _wait(0.4)
+	await _shot("card")
+	inv._rb.open_card("breaker")
+	await _wait(0.4)
+	await _shot("card_meld")
+	inv._rb.card = ""
+	await tap(on(inv._lex_r))
+	await tab("attacks")
+	_line(inv._page == "attacks", "ATTACKS tapped")
+	await _wait(0.6)
+	await _shot("attacks")
+
+
+func _bench() -> void:
+	await M.go_to("town", "gate")
+	await _wait(0.5)
+	L.level = 20
+	L.gold = 5000
+	L.ring_lit = true
+	L.meld = "open"
+	M.quest610.dust = 40
+	L.word_stock = ["swift", "poison", "heavy"]
+	inv.open_wordsmith()
+	await _wait(0.5)
+	await _shot("shelf")
+	await tap(_hit("ws_tab"))
+	_line(inv.wsmith == "meld", "MELD tapped: the bench")
+	inv._ms_lay("fire")
+	inv._ms_lay("frost")
+	await _wait(0.9)
+	await _shot("bench")
+	await tap(_hit("ws_meld"))
+	_line(not inv._ms.anim.is_empty(), "MELD tapped")
+	for q in [["melt", 0.36], ["gather", 1.5], ["made", 2.3]]:
+		while not inv._ms.anim.is_empty() and float(inv._ms.anim["t"]) < q[1]:
+			await M.get_tree().process_frame
+		await _shot("bench_" + q[0])
+	var made: String = inv._ms.waiting()
+	_line(made != "", "it makes %s" % made)
+	_touch(_hit("ms_take"), true)
+	await M.get_tree().process_frame
+	_touch(_at, false)
+	await M.get_tree().create_timer(0.2, true).timeout
+	await _shot("bench_flight")
+	await _wait(0.8)
+	inv.toggle()
+	await _wait(0.3)
+	var p = load("res://scripts/daily/daily_panel.gd").open(M, M.Daily.shown())
+	await _wait(0.8)
+	await _shot("daily")
+	_line(p != null and is_instance_valid(p), "the daily floor's panel")
+
+
+func _floor() -> void:
+	await M.go_to("floor4", "down")
+	await M.get_tree().create_timer(4.0).timeout
+	var H = M._hud
+	H.floor_card = {}
+	h.loadout.put(0, "front", "frost")
+	h.loadout.put(0, "behind", "fire")
+	var m = null
+	for q in M._monsters.list:
+		if is_instance_valid(q) and not q.dead and not q.boss and (m == null or q.world.distance_to(h.world) < m.world.distance_to(h.world)):
+			m = q
+	if m != null:
+		h.world = M._free_near(m.world - Vector2(1, 1).normalized() * 3.0)
+		m.elite = true
+		m.carries = ["lightning", "breaker"]
+	for q in [["fire", Vector2(1.6, -1.2)], ["shatter", Vector2(-1.8, 1.0)], ["power", Vector2(0.6, 2.0)]]:
+		L._word(h.world + q[1], q[0], true)
+	await _wait(1.0)
+	await _shot("ground_and_mark")
+	_line(L._drops.filter(func(d): return d["kind"] == "word").size() == 3 and m != null, "three runes lie there; a monster marked: %s" % (m.kind if m != null else "none"))
+	L.toast = {"word": "lightning", "t": 0.7, "big": true}
+	await _shot("found_big")
+	L.toast = {"word": "breaker", "t": 0.7, "big": false}
+	await _shot("found")
+	L.toast = {}
+	# the words as the Censor throws them and holds them (act2/censor_fight_marks.gd _sign), over this floor
+	var c := Control.new()
+	c.scale = Vector2(2, 2)
+	c.draw.connect(func():
+		var Marks = load("res://scripts/act2/censor_fight_marks.gd")
+		for i in 4:
+			Marks._sign(c, ["frost", "power", "breaker", "poison"][i], Vector2(60 + i * 70, 170), 1.0 + i % 2, 1.0))
+	var layer := CanvasLayer.new()
+	layer.layer = 90
+	M.add_child(layer)
+	layer.add_child(c)
+	await _wait(0.4)
+	await _shot("censors_words")
+	layer.queue_free()
+	_line(true, "four words in the Censor's own light")
+	# a door that wants a word
+	var door = null
+	for d in M.map.doors:
+		if str(d["kind"]) == "worddoor":
+			door = d
+	_line(door != null, "a word door on this floor: %s" % (door["word"] if door != null else ""))
+	if door != null:
+		var mid := Vector2(float(door["middle"]["x"]), float(door["middle"]["y"]))
+		h.world = mid + (Vector2(0, 1.6) if door["alongX"] else Vector2(1.6, 0))
+		await _wait(1.0)
+		await _shot("door")
+
+
+func _cards() -> void:
+	var ts = M.title_up(M.place)
+	await _wait(0.4)
+	ts.open_cards()
+	var cc = ts.cards
+	cc.no_mode = true
+	for sg in [cc.picked, cc.carried]:
+		for q in sg.get_connections():
+			sg.disconnect(q["callable"])
+	await _wait(0.6)
+	for i in cc.K["order"].size():
+		if cc.K["order"][i] in preload("res://scripts/class_words.gd").T()["of"].keys():
+			await tap(cc._layout()["cards"][i].get_center() * 2.0)
+			await _wait(0.4)
+			await _shot("hero_" + str(cc.K["order"][i]))
+	_line(true, "the heroes with a word of their own: %s" % [cc.K["order"].filter(func(c): return preload("res://scripts/class_words.gd").T()["of"].has(c))])
