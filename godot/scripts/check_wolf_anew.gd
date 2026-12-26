@@ -613,10 +613,10 @@ func _think(t: float, far: bool) -> void:
 					_go(d)
 		"ring":
 			# (he sees which of them blinks, or takes another for it first)
-			# (and one time in five or six he does not find it before it springs)
+			# (and one time in six he does not find it before it springs)
 			if W.pt < 1.9:
 				return
-			var i: int = W.it_is if (_mind2 < 0.62 or W.pt > 3.1) and (_mind != "late" or _mind2 > 0.75) else _wrong
+			var i: int = W.it_is if (_mind2 < 0.62 or W.pt > 3.1) and (_mind != "late" or _mind2 > 0.68) else _wrong
 			var e: Vector2 = W.eyes[i]["at"] - h.world
 			h._turn(e.normalized())
 			if e.length() > _near and _hand != "far":
