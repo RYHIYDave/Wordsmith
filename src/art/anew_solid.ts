@@ -227,16 +227,16 @@ const LIT = norm([-0.6, 0.42, 0.68] as V3);
 const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const DARK = hex('#120f2c');
 /** Of the seams that are no ink (`Solid7.deepSeams`): how dark one may be at the most (of 255), and by how much two forms must differ in lightness to need none. */
-const SEAM_DARK = 38, SEAM_APART = 40, SHADED = 56;
+const SEAM_DARK = 38, SEAM_APART = 40, SHADED = 90;
 /** The friend's light on a stuff, at each of its tones. */
 const GLOW = ramp7('#0c3a62', '#0e5678', '#127c98', '#1ea8c0', '#48d4e0', '#98f2f0', '#e8ffff');
 /** How near to the shadow's edge counts as lit (lengths). */
 const BIAS = 0.45;
 
 /** `piece`, `tone`: which part each dot is of, and its tone (0 to 6), for `steady` and for the checks that a tone stands still (tools/*_anew_flicker.ts). */
-export interface Drawn7 { px: Px; z: Float32Array; stuff: Int32Array; st: Stage; piece: Int32Array; tone: Int8Array; names: readonly string[]; places?: Places }
+export interface Drawn7 { px: Px; z: Float32Array; stuff: Int32Array; st: Stage; piece: Int32Array; tone: Int8Array; names: readonly string[]; places?: Places; /** Which dots lie where two forms meet (1), and which of them carry a seam (2; `Solid7.deepSeams`). */ seam?: Uint8Array }
 /** Which piece of the solid each dot of a picture shows (-1: none), and where on it. */
-export interface Places { tri: Int32Array; u: Float32Array; v: Float32Array; /** Which dots are a seam (`Solid7.deepSeams`): their tone is not the place's own. */ seam?: Uint8Array }
+export interface Places { tri: Int32Array; u: Float32Array; v: Float32Array; /** Which dots are a seam (2, `Solid7.deepSeams`): their tone is not the place's own. */ seam?: Uint8Array }
 
 /** The figure painted, seen on a stage already turned to his side (`st`), with whatever was drawn on the stage's own parts. `still`: the same figure
  * piece for piece in a pose he has hardly left: his light is taken from it, so that a plate's tone does not jump from picture to picture while he stands. `from`: where his light comes from, by the
@@ -636,7 +636,7 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
       for (let i = 0; i < own.length; i++) for (const d of EIGHT) if (laid[own[i] + d] && !done[own[i] + d]) { done[own[i] + d] = 1; own.push(own[i] + d); }
       if (own.length < 4) for (const k of own) laid[k] = 0;
     }
-    for (const k of on) { tone[k] = laid[k] ? deep(who[k]) : plane[k]; seam[k] = laid[k]; }
+    for (const k of on) { tone[k] = laid[k] ? deep(who[k]) : plane[k]; seam[k] = laid[k] ? 2 : 1; }
     // (and no rim of shade falls as far as ink)
     for (let k = 0; k < N; k++) if (stuff[k] >= 0 && stuff[k] < 1000 && tone[k] === 0 && !b.stuffs[who[k]].glows && line[k] !== 2) tone[k] = deep(who[k]);
   }
@@ -693,7 +693,7 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
     }
   }
   if (rim) edge(out, rim);
-  return { px: out, z: zb, stuff, st, piece, tone, names: b.parts(), ...(places ? { places: { ...places, seam } } : {}) };
+  return { px: out, z: zb, stuff, st, piece, tone, names: b.parts(), ...(b.deepSeams ? { seam } : {}), ...(places ? { places: { ...places, seam } } : {}) };
 }
 /** How much light the dots of a part have, and the number of each one's stuff. */
 export type Told = [number, number][];

@@ -76,7 +76,7 @@ export function oneFigure(a: { q: Posed; s: Skeleton }, b: { q: Posed; s: Skelet
 export function wornFrom(f: Drawn7 & { places?: Places }, px: Px, solid: Solid7): NonNullable<Solid7['worn']> {
   const { tri, u, v, seam } = f.places!, out = new Map<number, [number, number, number][]>();
   for (let k = 0; k < tri.length; k++) {
-    if (tri[k] < 0 || f.stuff[k] < 0 || f.stuff[k] >= 1000 || f.piece[k] < 0 || seam?.[k]) continue;
+    if (tri[k] < 0 || f.stuff[k] < 0 || f.stuff[k] >= 1000 || f.piece[k] < 0 || seam?.[k] === 2) continue;
     const s = solid.stuffs[f.stuff[k]], t = s.ramp.findIndex((c) => c[0] === px.d[k * 4] && c[1] === px.d[k * 4 + 1] && c[2] === px.d[k * 4 + 2]);
     // (the darkest is the line's: no tone of the place's own)
     if (s.paint || t < 1) continue;

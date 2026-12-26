@@ -28,15 +28,15 @@ import { paintWithoutCanvas } from '../tests/helpers';
 declare const process: { argv: string[]; env: Record<string, string | undefined> };
 paintWithoutCanvas();
 const [who, nth, ...only] = process.argv.slice(2), SIDES = ['front', 'back', 'toward', 'frontL', 'sideL', 'backL', 'away', 'side'] as const, side = SIDES[Number(nth)];
-interface Pic { px: { d: Uint8ClampedArray | Uint8Array; w: number; h: number }; stuff: Int32Array; piece?: Int32Array; names?: readonly string[]; ax: number; ay: number; s: Skeleton }
+interface Pic { px: { d: Uint8ClampedArray | Uint8Array; w: number; h: number }; stuff: Int32Array; piece?: Int32Array; names?: readonly string[]; seam?: Uint8Array; ax: number; ay: number; s: Skeleton }
 const lists: { name: string; n: number; at: (i: number) => Pic }[] = [];
 RANGER_ANEW.on = MAGE_ANEW.on = true;
 if (who === 'ranger') {
-  for (const [name, m] of Object.entries(RU_MOVES)) { const fps = m.stride !== undefined ? 60 : 30, n = Math.round(m.motion.keys[m.motion.keys.length - 1].at * fps) + (m.motion.loop !== undefined ? 0 : 1); lists.push({ name, n, at: (i) => { const f = paintRuMove(m, i / fps, side), d = f.drawn as unknown as Pic; return { px: f.px, stuff: d.stuff, piece: d.piece, names: d.names, ax: f.ax, ay: f.ay, s: ruPosed(m, i / fps).s }; } }); }
-  for (const name of Object.keys(RM_MOVES)) lists.push({ name, n: longOf(name), at: (i) => { const f = paintRm(name, i / 30, side), d = f.drawn as unknown as Pic; return { px: f.px, stuff: d.stuff, piece: d.piece, names: d.names, ax: f.ax, ay: f.ay, s: f.s }; } });
+  for (const [name, m] of Object.entries(RU_MOVES)) { const fps = m.stride !== undefined ? 60 : 30, n = Math.round(m.motion.keys[m.motion.keys.length - 1].at * fps) + (m.motion.loop !== undefined ? 0 : 1); lists.push({ name, n, at: (i) => { const f = paintRuMove(m, i / fps, side), d = f.drawn as unknown as Pic; return { px: f.px, stuff: d.stuff, piece: d.piece, names: d.names, seam: d.seam, ax: f.ax, ay: f.ay, s: ruPosed(m, i / fps).s }; } }); }
+  for (const name of Object.keys(RM_MOVES)) lists.push({ name, n: longOf(name), at: (i) => { const f = paintRm(name, i / 30, side), d = f.drawn as unknown as Pic; return { px: f.px, stuff: d.stuff, piece: d.piece, names: d.names, seam: d.seam, ax: f.ax, ay: f.ay, s: f.s }; } });
 } else {
-  for (const [name, m] of Object.entries(MU_MOVES)) { const fps = m.stride !== undefined ? 60 : 30, n = Math.round(m.motion.keys[m.motion.keys.length - 1].at * fps) + (m.motion.loop !== undefined ? 0 : 1); lists.push({ name, n, at: (i) => { const f = paintMuMove(m, i / fps, side), d = f.drawn as unknown as Pic; return { px: f.px, stuff: d.stuff, piece: d.piece, names: d.names, ax: f.ax, ay: f.ay, s: muPosed(m, i / fps).s }; } }); }
-  for (const [name, m] of Object.entries(MM_MOVES)) lists.push({ name, n: Math.round(m.long * m.fps) + (m.round ? 0 : 1), at: (i) => { const f = mmFrame(m, i / m.fps, side) as unknown as { px: Pic['px']; stuff: Int32Array; piece?: Int32Array; names?: readonly string[]; ax: number; ay: number }; return { px: f.px, stuff: f.stuff, piece: f.piece, names: f.names, ax: f.ax, ay: f.ay, s: mageAt(m, i / m.fps).s }; } });
+  for (const [name, m] of Object.entries(MU_MOVES)) { const fps = m.stride !== undefined ? 60 : 30, n = Math.round(m.motion.keys[m.motion.keys.length - 1].at * fps) + (m.motion.loop !== undefined ? 0 : 1); lists.push({ name, n, at: (i) => { const f = paintMuMove(m, i / fps, side), d = f.drawn as unknown as Pic; return { px: f.px, stuff: d.stuff, piece: d.piece, names: d.names, seam: d.seam, ax: f.ax, ay: f.ay, s: muPosed(m, i / fps).s }; } }); }
+  for (const [name, m] of Object.entries(MM_MOVES)) lists.push({ name, n: Math.round(m.long * m.fps) + (m.round ? 0 : 1), at: (i) => { const f = mmFrame(m, i / m.fps, side) as unknown as { px: Pic['px']; stuff: Int32Array; piece?: Int32Array; names?: readonly string[]; seam?: Uint8Array; ax: number; ay: number }; return { px: f.px, stuff: f.stuff, piece: f.piece, names: f.names, seam: f.seam, ax: f.ax, ay: f.ay, s: mageAt(m, i / m.fps).s }; } });
 }
 const W = 256, H = 224, AX = 128, AY = 152, calm = (on: boolean): void => { RANGER_CALM.on = MAGE_CALM.on = on; };
 /** Which dots are of the figure itself (1) or only light, string or arrow (2), on one canvas for both. */
@@ -55,12 +55,12 @@ function away(m: Uint8Array): Uint8Array {
 }
 const boots = (p: Pic, m: Uint8Array): [number, number] => { let low = 0; for (let k = 0; k < W * H; k++) if (m[k] === 1 && Math.abs((k % W) - AX) < 60) low = Math.max(low, Math.floor(k / W)); let n = 0, sx = 0; for (let y = low - 3; y <= low; y++) for (let x = 0; x < W; x++) if (m[y * W + x] === 1) { n++; sx += x; } return [low, sx / Math.max(1, n)]; };
 const PARTS: Record<string, RegExp> = { sleeveL: /^(arm|fore)L$/, sleeveR: /^(arm|fore)R$/, skirt: who === 'ranger' ? /^leaf/ : /^skirt$/, body: /^(trunk|cap[LR])$/, cloak: /^(cloak|hood|hoodpoint|cape|roll)$/, legs: /^leg[LR]$/, boots: /^(boot|foot|cuff)[LR]$/, hat: /^(hat|brim|cap)$/ };
-/** The dark of a line. */
+/** The dark of a line (a seam in the stuff's own deep tone is one too: `seam`). */
 const INKED = (d: ArrayLike<number>, i: number): boolean => d[i] === 18 && d[i + 1] === 15 && d[i + 2] === 44;
 /** How much the light of the face's dots that are seen in both pictures changed, the head laid on the head (of 255). */
 function faceStep(a: Pic, b: Pic): number | null {
   if (!a.piece || !b.piece || !a.names || !b.names) return null;
-  const of = (p: Pic): Map<number, number> => { const m = new Map<number, number>(), n = p.names!.indexOf('face'), [hx, hy] = turnedStage(stage(WU_SPIN[side].camera, p.ax, p.ay, p.px.w > 176 ? MM_CANVAS : CANVAS3), WU_SPIN[side].spin).at(p.s.head), x0 = Math.floor(hx) - 40, y1 = Math.floor(hy); for (let k = 0; k < p.piece!.length; k++) if ((p.piece![k] === n || p.piece![k] === -3) && !INKED(p.px.d, k * 4)) m.set((Math.floor(k / p.px.w) - y1 + 200) * 1000 + (k % p.px.w) - x0, 0.3 * p.px.d[k * 4] + 0.59 * p.px.d[k * 4 + 1] + 0.11 * p.px.d[k * 4 + 2]); return m; };
+  const of = (p: Pic): Map<number, number> => { const m = new Map<number, number>(), n = p.names!.indexOf('face'), [hx, hy] = turnedStage(stage(WU_SPIN[side].camera, p.ax, p.ay, p.px.w > 176 ? MM_CANVAS : CANVAS3), WU_SPIN[side].spin).at(p.s.head), x0 = Math.floor(hx) - 40, y1 = Math.floor(hy); for (let k = 0; k < p.piece!.length; k++) if ((p.piece![k] === n || p.piece![k] === -3) && !INKED(p.px.d, k * 4) && !p.seam?.[k]) m.set((Math.floor(k / p.px.w) - y1 + 200) * 1000 + (k % p.px.w) - x0, 0.3 * p.px.d[k * 4] + 0.59 * p.px.d[k * 4 + 1] + 0.11 * p.px.d[k * 4 + 2]); return m; };
   const A = of(a), B = of(b); let best: number | null = null, least = 1e9;
   // (a drawn face goes from dot to dot: the one is laid on the other where it lies best, one dot to any side)
   for (const o of [0, -1, 1, -1000, 1000, -1001, -999, 999, 1001]) { let sa = 0, sb = 0, n = 0, off = 0; for (const [k, v] of A) { const w = B.get(k + o); if (w !== undefined) { sa += v; sb += w; off += Math.abs(v - w); n++; } } if (n >= 24 && off / n < least) { least = off / n; best = Math.abs(sa - sb) / n; } }
@@ -88,9 +88,9 @@ for (const l of lists) {
     for (let k = 0; k < W * H; k++) { if (mb[k] === 1 && da[k] > 0) { f = Math.max(f, da[k]); if (da[k] > 2) m2++; } if (ma[k] === 1 && db[k] > 0) { f = Math.max(f, db[k]); if (db[k] > 2) m1++; } }
     far = Math.max(far, f); inn = Math.max(inn, m1); out = Math.max(out, m2); if (m1 + m2 > 0) { outN++; named.push(`${i}(${f}:${m1}/${m2})`); }
     const [la, xa] = was[i].foot, [lb, xb] = boots(b, mb); foot = Math.max(foot, Math.abs(la - lb)); shift = Math.max(shift, Math.abs(xa - xb));
-    for (const [n, re] of Object.entries(PARTS)) { let sum = 0, c = 0; if (b.piece && b.names) for (let k = 0; k < b.piece.length; k++) if (b.piece[k] >= 0 && b.piece[k] < 100000 && re.test(b.names[b.piece[k]]) && !INKED(b.px.d, k * 4)) { const d = b.px.d; sum += 0.3 * d[k * 4] + 0.59 * d[k * 4 + 1] + 0.11 * d[k * 4 + 2]; c++; } tones[n].push(c >= 20 ? sum / c : null); }
+    for (const [n, re] of Object.entries(PARTS)) { let sum = 0, c = 0; if (b.piece && b.names) for (let k = 0; k < b.piece.length; k++) if (b.piece[k] >= 0 && b.piece[k] < 100000 && re.test(b.names[b.piece[k]]) && !INKED(b.px.d, k * 4) && !b.seam?.[k]) { const d = b.px.d; sum += 0.3 * d[k * 4] + 0.59 * d[k * 4 + 1] + 0.11 * d[k * 4 + 2]; c++; } tones[n].push(c >= 20 ? sum / c : null); }
     if (last) faces.push(faceStep(last, b));
-    last = { ...b, px: { ...b.px, d: b.px.d.slice() } as Pic['px'], piece: b.piece?.slice() };
+    last = { ...b, px: { ...b.px, d: b.px.d.slice() } as Pic['px'], piece: b.piece?.slice(), seam: b.seam?.slice() };
     look.push(b.s.chest[0]);
     bones.push(b.s);
   }
