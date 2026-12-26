@@ -243,7 +243,9 @@ func _made_deaths() -> void:
 				await M.get_tree().process_frame
 				if not is_instance_valid(m) or m.dead:
 					continue
+				# (hurt already, so that its bar is up: monster.gd RED_BARS; before that, a while after a blow)
 				m._bar = 4.0
+				m.life = maxf(1.0, m.max_life * 0.5)
 				m.world = back
 				m._place()
 				# (its sight comes back after its overlay's turn this frame; drawn over it as it is shown again)
