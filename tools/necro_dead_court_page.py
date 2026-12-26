@@ -1,6 +1,9 @@
 # HER DEAD COURT BESIDE THE GAME'S OWN SKELETONS: the pages one looks at. The enemy's and herself are read out of the game's own files, hers out of tools/necro_dead_court_look.ts.
 #   python3 tools/necro_dead_court_page.py one <dir of hers> <out.png>        THE BLADE between the skeleton and the champion, four times; below, all at the game's true size on a floor of the game
 #   python3 tools/necro_dead_court_page.py five <dir of hers> <out.png>       all five beside her from the front left, the front right and behind
+#   python3 tools/necro_dead_court_page.py pairs <dir of hers> <out.png>      each of them beside the one of the game's own he will be held against
+#   python3 tools/necro_dead_court_page.py ground <dir of hers> <out.png>     all at the game's true size on a floor of the game; their black shapes
+#   python3 tools/necro_dead_court_page.py eight <dir of hers> <out.png>      each of them from all eight sides
 import json
 import os
 import sys
@@ -108,5 +111,72 @@ def one(d, out):
     print(out, im.size)
 
 
+COURT = [('claws', 'the Claws', 78), ('blade', 'the Blade', 84), (None, 'the Necromancer', 108), ('spear', 'the Spear', 70), ('guard', 'the Guard', 66), ('giant', 'the Giant', 106)]
+
+
+def whom(d, k, side):
+    return hero('necromancer_anew', AS_HERO[side], 'stand') if k is None else hers(d, k, side)
+
+
+def black(pic):
+    """only the shape of it"""
+    a = pic[0].copy()
+    a[..., :3] = (8, 7, 16)
+    a[..., 3] = np.where(a[..., 3] > 200, 255, 0)
+    return a, pic[1], pic[2]
+
+
+def row(ps, z, high, foot, names=None, pad=0):
+    """one row on the slate: (picture, width) side by side, their feet on one line"""
+    im, x = Image.new('RGBA', (sum(q[1] for q in ps) * z, high * z + (30 if names else 0)), SLATE + (255,)), 0
+    for i, (p, w, *off) in enumerate(ps):
+        put(im, p, (x + w // 2 + pad + (off[0] if off else 0)) * z, (high - foot) * z, z)
+        if names:
+            words(im, (x + w // 2) * z, high * z + 2, names[i], 19)
+        x += w
+    return im
+
+
+def pile(ims, out):
+    im, y = Image.new('RGBA', (max(i.width for i in ims), sum(i.height for i in ims)), SLATE + (255,)), 0
+    for i in ims:
+        im.paste(i, ((im.width - i.width) // 2, y))
+        y += i.height
+    im.convert('RGB').save(out, quality=94, subsampling=0)
+    print(out, im.size)
+
+
+def five(d, out):
+    """all five beside her: from the front left, the front right and behind"""
+    pile([row([(whom(d, k, side), w, -14 if k is None and side == 0 else 0) for k, _, w in COURT], 4, high, foot, [n for _, n, _ in COURT] if side == 1 else None, pad) for side, high, foot, pad in ((2, 126, 20, 3), (0, 128, 22, -4), (1, 142, 18, 0))], out)
+
+
+def pairs(d, out):
+    """each of hers beside the one of the game's own he will be held against"""
+    P = [('dead_skeleton_2', 'claws', 66, 80), ('dead_skeleton_0', 'blade', 62, 84), ('dead_marksman_0', 'spear', 66, 68), ('dead_champion_0', 'guard', 66, 64), ('dead_golem_0', 'giant', 88, 104)]
+    names = [n for a, b, _, _ in P for n in ('the game\'s ' + a.split('_')[1], dict((k, t) for k, t, _ in COURT)[b])]
+    rows = []
+    for side, high, foot, pad in ((2, 128, 24, 3), (0, 126, 22, -4)):
+        rows.append(row([q for a, b, u, v in P for q in ((dead(a, side), u), (hers(d, b, side), v))], 3, high, foot, names if side == 0 else None, pad))
+    pile(rows, out)
+
+
+def ground(d, out):
+    """all of them at the game's true size (a dot two dots, as on a phone 2532 wide) on the Gate Ward's court; under it their black shapes"""
+    z, w = 2, 560
+    fl = floor(w, 210, z, 3740, 2370)
+    for p, x, y, sw in sorted([(whom(d, 'giant', 2), 432, 116, 74), (whom(d, 'guard', 2), 350, 112, 36), (whom(d, None, 2), 262, 112, 52), (whom(d, 'spear', 2), 306, 150, 34), (whom(d, 'blade', 2), 206, 146, 40), (whom(d, 'claws', 2), 252, 182, 44),
+                                (dead('dead_golem_0', 0), 52, 112, 60), (dead('dead_champion_0', 0), 110, 116, 32), (dead('dead_skeleton_0', 0), 92, 158, 28), (dead('dead_marksman_0', 0), 140, 156, 32)], key=lambda q: q[2]):
+        shade(fl, x * z, y * z, sw, z)
+        put(fl, p, x * z, y * z, z)
+    sh = row([(black(whom(d, k, 2)), w2) for k, _, w2 in COURT if k], 2, 118, 20, [n for k, n, _ in COURT if k], 3)
+    pile([fl, sh], out)
+
+
+def eight(d, out):
+    """each of them turned once round, as the game shows her dead: from the front, and so on to his left hand's side"""
+    pile([row([(hers(d, k, v), w) for v in (4, 0, 7, 1, 6, 3, 5, 2)], 2, high, foot, None, 0) for k, w, high, foot in (('claws', 72, 86, 18), ('blade', 86, 102, 24), ('spear', 76, 116, 18), ('guard', 60, 142, 16), ('giant', 108, 130, 18))], out)
+
+
 if __name__ == '__main__':
-    {'one': one}[sys.argv[1]](sys.argv[2], sys.argv[3])
+    {'one': one, 'five': five, 'pairs': pairs, 'ground': ground, 'eight': eight}[sys.argv[1]](sys.argv[2], sys.argv[3])

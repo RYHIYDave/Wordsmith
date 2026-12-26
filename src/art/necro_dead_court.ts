@@ -28,12 +28,12 @@ type F3 = readonly [V3, V3, V3];
 const f3 = (F: Fr): F3 => [F.x, F.y, F.z];
 
 // --- WHAT THEY ARE MADE OF: seven tones each, the dark first; the colour turns as it darkens ----------------------------------------------------------
-export const enum C { Bone, Dragon, Cloth, Wine, Silver, Scale, Cord, Iron, Void, Light, Lit, Horn, Wood, Air }
+export const enum C { Bone, Dragon, Cloth, Wine, Silver, Scale, Cord, Iron, Void, Light, Lit, Horn, Wood, Air, Night }
 const rgb = (s: string): [number, number, number] => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16)) as [number, number, number];
 const ramp = (...s: string[]): [number, number, number][] => s.map(rgb);
 export const COURT_RAMPS = [
   /* bone   */ ramp('#241c4a', '#43386a', '#6f6190', '#a593a8', '#d6c5b0', '#f3e7c8', '#fffcec'),
-  /* dragon */ ramp('#251837', '#4b3149', '#7d5752', '#b18a5e', '#dab981', '#f4deaa', '#fff5d8'),
+  /* dragon: bone of the same one whose skull she wears (necro_new_kit.ts BONE) */ ramp('#1f1536', '#463048', '#7e6064', '#b49478', '#dcc698', '#f8eecb', '#fffdf2'),
   /* cloth  */ ramp('#080618', '#100c26', '#1b1636', '#2c254d', '#433a68', '#655c8c', '#a19ac0'),
   /* wine   */ ramp('#1c0620', '#390c2e', '#5e1539', '#8b2246', '#b8384f', '#da6262', '#f6a48c'),
   /* silver */ ramp('#141634', '#2b3053', '#4b5479', '#7682a0', '#a7b4c6', '#d9e4ea', '#ffffff'),
@@ -46,6 +46,7 @@ export const COURT_RAMPS = [
   /* horn   */ ramp('#0b0920', '#17132f', '#292342', '#443a56', '#6f6272', '#aa9c98', '#efe4d2'),
   /* wood   */ ramp('#130d22', '#241930', '#3e2b3e', '#5e444c', '#866660', '#b4937a', '#e2cba6'),
   /* air    */ ramp('#2a3a5e', '#3c5a7a', '#5a86a0', '#84b4c2', '#b4d8da', '#dcf2ec', '#ffffff'),
+  /* night: the cloth again, where no fire of his own shall light it */ ramp('#080618', '#100c26', '#1b1636', '#2c254d', '#433a68', '#655c8c', '#a19ac0'),
 ];
 const INK = rgb('#0f0b2a');
 /** Every colour of theirs in one list: 0 nothing, 1 the seam, 2 the friend's edge of light, then the stuffs, seven by seven. */
@@ -67,8 +68,9 @@ export const COURT_LOOK: Look = {
     /* horn   */ { base: 0.24, gain: 0.5, shine: 0.3, edge: 0.1 },
     /* wood   */ { base: 0.26, gain: 0.56 },
     /* air    */ { base: 0.5, gain: 0 },
+    /* night  */ { base: 0.2, gain: 0.56 },
   ],
-  ink: 1, rim: 2, voids: [C.Void], ember: C.Lit, unlit: [C.Void, C.Light, C.Air],
+  ink: 1, rim: 2, voids: [C.Void], ember: C.Lit, unlit: [C.Void, C.Light, C.Air, C.Night],
   index: (m, t) => FIRST + m * 7 + t,
 };
 
@@ -443,7 +445,7 @@ function strip(o: Figure, group: string, top: V3, across: V3, out: V3, w: number
     rows.push(U.map((u) => { const p = add(add(add(top, mul(across, u * wide + sway)), mul(out, 0.5 + 1.9 * k * (1 + 0.5 * hash(seed, 1)) + 0.7 * (1 - u * u) + 0.5 * Math.sin(k * 5 + u * 1.5 + seed))), add([0, 0, -k * long], mul(wind, k * k * long * 0.5))), q = on ? on(p) : p; return [q[0], q[1], Math.max(0.6, q[2])] as V3; }));
   }
   const end = (u: number): number => 1 - 0.34 * Math.abs(Math.sin(u * 2.6 + seed * 2.1)) - 0.1 * hash(seed, Math.floor(u * 2 + 5));
-  const s = o.piece(m, group, { inside, insideDk: 0.06, paint: (u, k) => (k > end(u) ? { gone: true } : k > end(u) - 0.13 && m === C.Cloth ? { m: C.Wine, dk: 0.06 } : { dk: (k > end(u) - 0.08 ? 0.12 : 0) + (Math.abs(u - 0.3) < 0.18 ? 0.06 : 0) - (k < 0.12 ? 0.1 : 0) }) });
+  const s = o.piece(m, group, { inside, insideDk: 0.06, paint: (u, k) => (k > end(u) ? { gone: true } : k > end(u) - 0.1 && m === C.Cloth && inside === C.Wine ? { m: C.Wine, dk: -0.16 } : { dk: (k > end(u) - 0.08 ? 0.12 : 0) + (Math.abs(u - 0.3) < 0.18 ? 0.06 : 0) - (k < 0.12 ? 0.1 : 0) }) });
   o.net(s, rows, (i, j) => [U[j], i / R]);
 }
 /** A TALON OF THE DRAGON: black horn, ringed where it grew, paler to its point, a groove along it; out of the fist at `h` the way `p`, bending toward `b`. */
@@ -458,15 +460,15 @@ function talon(o: Figure, h: V3, p: V3, b: V3, long: number, r: number, side: 'L
   o.tube(s, Array.from({ length: N + 1 }, (_, i) => at0(i / N)), Array.from({ length: N + 1 }, (_, i) => { const k = i / N; return r * (k < 0.16 ? 0.78 + 1.4 * k : 1 - ((k - 0.16) / 0.84) ** 1.35) + 0.12; }), { n: 9, flat: [cross(p, bw), 0.72] });
 }
 /** CORD wound round something, `n` turns of it from `a` to `b`, its loose end hanging. */
-function binding(o: Figure, group: string, a: V3, b: V3, r: number, m: number = C.Wine, tail = 0): void {
-  const s = o.piece(m, group, { paint: (u, v) => { const k = (((u * 0.72 + v) % 1) + 1) % 1; return { dk: k < 0.36 ? -0.24 : 0.08 }; } });
+function binding(o: Figure, group: string, a: V3, b: V3, r: number, m: number = C.Wine, tail = 0, dk = 0): void {
+  const s = o.piece(m, group, { dk, paint: (u, v) => { const k = (((u * 0.72 + v) % 1) + 1) % 1; return { dk: k < 0.36 ? -0.24 : 0.08 }; } });
   o.tube(s, [a, lerp3(a, b, 0.5), b], [r, r * 1.06, r], { n: 9 });
   if (tail > 0) { const t = o.piece(m, group, { bold: 1.4, dk: 0.04 }); o.tube(t, [a, add(a, [0.4, 0.3, -tail * 0.6]), add(a, [0.2, -0.2, -tail])], [0.5, 0.45, 0.35], { n: 5 }); }
 }
 /** THE IRON COLLAR: a flat band round his neck, riveted, rubbed bright below. */
 function ironCollar(o: Figure, C0: Fr, z: number, r = 3.5): void {
   o.part = 'cage';
-  const N = 24, W = [-1.6, -1.2, 1.2, 1.6], s = o.piece(C.Iron, 'neckring', { dk: 0.08, paint: (a, v) => (v < 0.3 ? { dk: 0.16 } : noise(a * 0.09, v * 2, 3) > 0.7 ? { dk: -0.16 } : null) }), P = (a: number, h: number, f: number): V3 => at(C0, [0.4 + Math.cos(a * D) * r * f, Math.sin(a * D) * r * 1.12 * f, z + h - (0.6 + 0.24 * r) * Math.cos(a * D)]);
+  const N = 24, W = [-1.6, -1.2, 1.2, 1.6], s = o.piece(C.Iron, 'neckring', { dk: 0.17, paint: (a, v) => (v < 0.3 ? { dk: 0.16 } : noise(a * 0.09, v * 2, 3) > 0.7 ? { dk: -0.16 } : null) }), P = (a: number, h: number, f: number): V3 => at(C0, [0.4 + Math.cos(a * D) * r * f, Math.sin(a * D) * r * 1.12 * f, z + h - (0.6 + 0.24 * r) * Math.cos(a * D)]);
   o.net(s, W.map((h, i) => Array.from({ length: N + 1 }, (_, j) => P((360 * j) / N - 180, h, i === 1 || i === 2 ? 1.08 : 0.96))), (i, j) => [(360 * j) / N - 180, i / 3], { closed: true });
   for (const a of [-120, -60, 0, 60, 120, 180]) o.mark(s, P(a, 0, 1.1), C.Iron, 6, { n: norm(add(mul(C0.x, Math.cos(a * D)), mul(C0.y, Math.sin(a * D)))) });
 }
@@ -515,7 +517,7 @@ function haft(o: Figure, a: V3, b: V3, r: number, group = 'haft'): void {
 /** THE FANG: one of the dragon's, broad at the root where the haft goes in, crooked as an eye tooth is, stained below and white to its point. */
 function fang(o: Figure, h: V3, p: V3, b: V3, long: number, r: number): void {
   o.part = 'sword';
-  const N = 12, bw = norm(sub(b, mul(p, dot(b, p)))), s = o.piece(C.Dragon, 'fang', { bold: 1.15, dk: 0.06, paint: (u, v) => { const k = clamp(u / long); return { dk: (k < 0.14 ? -0.1 : 0.06 + 0.2 * k) + (v > 0.48 && v < 0.6 && k < 0.7 ? -0.2 : 0) }; } });
+  const N = 12, bw = norm(sub(b, mul(p, dot(b, p)))), s = o.piece(C.Bone, 'fang', { bold: 1.15, dk: 0.08, paint: (u, v) => { const k = clamp(u / long); return { dk: (k < 0.12 ? -0.24 : k < 0.26 ? -0.1 : 0.04 + 0.16 * k) + (v > 0.48 && v < 0.6 && k < 0.7 ? -0.2 : 0) }; } });
   o.tube(s, Array.from({ length: N + 1 }, (_, i) => { const k = i / N; return add(add(h, mul(p, long * k * (1 - 0.14 * k * k))), mul(bw, long * (0.52 * k ** 2.2 - 0.3 * k))); }), Array.from({ length: N + 1 }, (_, i) => { const k = i / N; return r * (k < 0.14 ? 0.86 + 1.0 * k : 1 - ((k - 0.14) / 0.86) ** 1.45) + 0.08; }), { n: 10, flat: [cross(p, bw), 0.78] });
 }
 /** THE SHIELD: one great scale of the dragon, round, domed, the rings it grew by round a boss of its own, nicked; a rim of old silver riveted on. `n`: the way it looks, `u`: its top. */
@@ -642,13 +644,15 @@ function glaive(o: Figure, top: V3, p: V3, e: V3): void {
   const sk = o.piece(C.Silver, 'socket', { dk: 0.02, paint: (u) => (Math.abs(u - 1.2) < 0.4 || Math.abs(u - 3.4) < 0.4 ? { dk: -0.28 } : null) });
   o.tube(sk, [add(top, mul(p, -3.6)), add(top, mul(p, -2.6)), add(top, mul(p, 0.4)), add(top, mul(p, 1.6))], [1.2, 1.5, 1.55, 1.95], { n: 10 });
   // (from the socket up: how far the edge and the back stand out)
-  const ROW: readonly (readonly [u: number, edge: number, back: number, thick: number])[] = [[0.6, 1.2, -1.2, 0.95], [2.2, 1.7, -1.4, 1.0], [3.8, 3.4, -1.6, 1.0], [6.4, 4.9, -1.7, 0.95], [10, 5.6, -1.6, 0.9], [13.6, 5.3, -1.1, 0.8], [17, 4.1, -0.5, 0.65], [20.6, 2.1, -0.5, 0.45], [L, -0.9, -1.2, 0.12]];
-  const s = o.piece(C.Dragon, 'blade', { bold: 1.1, dk: -0.08, paint: (u, v) => {
+  const ROW: readonly (readonly [u: number, edge: number, back: number, thick: number])[] = [[0.6, 1.2, -1.2, 0.95], [2.2, 1.8, -1.5, 1.0], [3.8, 3.4, -1.8, 1.0], [6.4, 4.7, -2.0, 0.95], [10, 5.3, -2.1, 0.9], [13.6, 4.9, -2.2, 0.8], [17, 3.4, -2.5, 0.65], [20.4, 1.0, -3.0, 0.45], [L, -3.4, -4.0, 0.12]];
+  const s = o.piece(C.Dragon, 'blade', { bold: 1.1, dk: 0, paint: (u, v) => {
     const a = v < 0.5 ? v * 2 : 2 - v * 2;
-    for (const [n, d] of [[8.2, 1.2], [14.8, 0.9]] as const) if (a < 0.34 && Math.abs(u - n - a * 1.2) < d * (1 - a * 2.6)) return { gone: true };
-    if (a < 0.2) return { tone: 6 };
-    if (a < 0.3) return { dk: 0.14 };
-    return { dk: (noise(u * 0.24 + 3, a * 7, 21) > 0.64 ? -0.12 : 0) + (Math.abs(a - 0.62 + 0.012 * u) < 0.05 && u > 3 && u < 15 ? -0.24 : 0) - (u < 3 ? 0.14 : 0) + 0.006 * u };
+    for (const [n, d] of [[8.6, 1.0], [15.2, 0.8]] as const) if (a < 0.26 && Math.abs(u - n - a * 1.2) < d * (1 - a * 3.4)) return { gone: true };
+    if (a < 0.21) return { tone: 6 };
+    if (a < 0.34) return { dk: 0.12 };
+    // (the ridge a shoulder bone has, light on the one side, dark on the other; the stain by the socket)
+    const q = a - 0.64 + 0.006 * u;
+    return { dk: (u > 2.6 && u < 18 ? (Math.abs(q) < 0.045 ? -0.28 : q < 0 && q > -0.13 ? 0.1 : 0) : 0) - (u < 3.4 ? 0.16 : 0) };
   } });
   const SEC = (r: readonly [number, number, number, number]): V3[] => { const [u, a, b, k] = r, m = b + (a - b) * 0.42, q = (w: number, h: number): V3 => add(add(top, mul(p, u)), add(mul(e, w), mul(t, h))); return [q(a, 0), q(b + (a - b) * 0.72, k * 0.7), q(m, k), q(b, k * 0.4), q(b, -k * 0.4), q(m, -k), q(b + (a - b) * 0.72, -k * 0.7), q(a, 0)]; };
   o.net(s, ROW.map(SEC), (i, j) => [ROW[i][0], j / 7], { flat: true });
@@ -681,13 +685,13 @@ function joints(P: Pose, B: Frame): Places {
 const LOW = norm([0.2, -0.36, -0.91]);
 export const BLADE: Pose = {
   ...STAND, hip: [-0.8, 0.4, -2.8], hips: [5, 5, 10], chest: [8, 6, 15], head: [-28, -9, -15], jaw: 17,
-  handR: [6.2, -13.2, 20.2], handL: [0.2, 16.4, 21.4], elbowR: [-1, -0.5, 0.1], elbowL: [-1, 0.15, 0], footR: [3.4, -5.6, LONG.ankle], footL: [-3.6, 5.6, LONG.ankle], outR: -14, outL: 30, toeR: 0,
+  handR: [3.8, -16.4, 20.6], handL: [0.2, 16.4, 21.4], elbowR: [-1, -0.5, 0.1], elbowL: [-1, 0.15, 0], footR: [3.4, -5.6, LONG.ankle], footL: [-3.6, 5.6, LONG.ankle], outR: -14, outL: 30, toeR: 0,
   sword: LOW, edge: flat(LOW),
 };
-/** THE CLAWS, STANDING: coiled: his right foot far ahead, the left far behind, his back a bow, the skull thrust out before it, jaw hanging; one talon low before him, the other out behind his side. */
+/** THE CLAWS, STANDING: coiled, down on wide bent legs, his right foot ahead, his back a bow, the skull thrust out before it, jaw hanging; one talon low before him, the other out behind his side. */
 export const CLAWS: Pose = {
   ...STAND, hip: [-1.8, 0.6, -7.8], hips: [11, 5, 14], chest: [11, 8, 13], head: [-38, -11, -13], jaw: 26,
-  handR: [11.5, -14.0, 13.6], handL: [-1.0, 19.6, 17.0], elbowR: [-0.6, -1, 0.5], elbowL: [-0.8, 0.8, 0.7], footR: [6.4, -6.6, LONG.ankle], footL: [-7.6, 7.8, LONG.ankle + 0.4], outR: -16, outL: 34, toeL: 14, kneeR: [1, -0.6, 0.3], kneeL: [1, 0.9, 0.2],
+  handR: [6.6, -19.6, 15.8], handL: [-0.4, 19.6, 17.4], elbowR: [-1, -0.5, 0.6], elbowL: [-0.8, 0.8, 0.7], footR: [4.6, -9.6, LONG.ankle], footL: [-4.2, 10.0, LONG.ankle], outR: -28, outL: 38, kneeR: [1, -0.85, 0.3], kneeL: [1, 1, 0.3],
 };
 /** THE SPEAR, STANDING: his weight on his right leg and a little on the spear, its foot on the floor beside him; the shield low on his other arm; his head tilted, looking out of the fallen hood. */
 export const SPEAR: Pose = {
@@ -697,7 +701,7 @@ export const SPEAR: Pose = {
 /** THE GUARD, STANDING: straight as one who has stood at her door since she came to it, square on his feet, both hands on the glaive before him, his helm a little bowed. */
 export const GUARD: Pose = {
   ...STAND, hip: [-0.6, 0, -0.7], hips: [2, 2, 10], chest: [5, 2, 16], head: [-14, -4, -18], jaw: 0,
-  handR: [14.2, -0.6, 35.0], handL: [14.2, 0.2, 28.2], elbowR: [-0.3, -0.9, -0.8], elbowL: [-0.2, 0.6, -1], footR: [2.2, -6.2, LONG.ankle], footL: [-1.6, 6.4, LONG.ankle], outR: -24, outL: 30, sword: norm([0, -0.02, 1]), edge: [0, -1, 0],
+  handR: [14.9, -0.2, 35.4], handL: [14.9, 0.6, 28.8], elbowR: [-0.3, -0.9, -0.8], elbowL: [-0.2, 0.6, -1], footR: [2.2, -6.2, LONG.ankle], footL: [-1.6, 6.4, LONG.ankle], outR: -24, outL: 30, sword: norm([0, -0.02, 1]), edge: [0, -1, 0],
 };
 export const STANDS: Record<Kind, Pose> = { blade: BLADE, claws: CLAWS, spear: SPEAR, guard: GUARD, giant: GUARD };
 
@@ -709,14 +713,17 @@ function theClaws(o: Court, P: Pose, t: number): void {
   skull(o, F.skull, F.jaw, { glow: P.glow, stained: 4 });
   ironCollar(o, F.chest, 14.2, 5.0);
   for (const s of ['L', 'R'] as const) {
-    const y = s === 'L' ? 1 : -1, w = norm(s === 'L' ? [0.72, 0.16, -0.46] : [0.8, -0.1, -0.44]), hand = at(F[`fore${s}`], [0, 0, LONG.armFore * 1.08 + 1.2]);
+    const y = s === 'L' ? 1 : -1, w = norm(s === 'L' ? [0.6, 0.34, -0.5] : [0.62, -0.3, -0.5]), hand = at(F[`fore${s}`], [0, 0, LONG.armFore * 1.08 + 1.2]);
     arm(o, F, s, s === 'L' ? 31 : 37, { p: hand, way: w }, 0.5, 55, 0.7, 1.08);
-    talon(o, hand, w, [0.1, -y * 0.25, -1], 17, 2.15, s);
+    talon(o, hand, w, [0.25, -y * 0.3, -1], 16.5, 2.2, s);
     const A = F[`fore${s}`];
     // (black cloth wound up the forearm, the cord over it that holds the talon)
     binding(o, `wrap${s}`, at(A, [0, 0, 3.4]), at(A, [0, 0, 8.4]), 1.62, C.Cloth);
-    binding(o, `bind${s}`, at(A, [0, 0, 7.6]), at(A, [0, 0, 10.6]), 2.0, C.Cord);
+    for (const z of [7.7, 9.0, 10.3]) binding(o, `bind${s}${z}`, at(A, [0, 0, z - 0.42]), at(A, [0, 0, z + 0.42]), 2.05, C.Cord, 0, 0.26);
   }
+  // (black cloth wound about one shin)
+  o.part = 'shinR';
+  binding(o, 'shinwrap', at(F.shinR, [-0.4, -0.5, 4.6]), at(F.shinR, [-0.3, -0.4, 9.6]), 1.95, C.Cloth);
   // THE STRIPS from his hips, three a side: none before him and none behind, so that nothing hangs between his legs
   o.part = 'rags';
   const belt = o.piece(C.Cloth, 'belt', { dk: 0.12 });
@@ -766,12 +773,12 @@ function theBlade(o: Court, P: Pose, t: number): void {
   // HALF A CAPE, from under the plate: round behind the shoulder, over the blade bone to the backbone
   const K = (a: number, b: number, c: number): V3 => at(Ch, [a, b, c]);
   o.part = 'cape';
-  hang(o, { group: 'cape', top: [K(-5.2, -3.4, 13.0), K(-6.0, 1.0, 13.8), K(-5.8, 5.4, 13.6), K(-4.2, 9.2, 12.8), K(-1.6, 11.2, 11.6)], long: 36, out: (s) => norm(add(mul(Ch.y, -0.3 + s * 0.9), mul(Ch.x, -1 + s * 0.35))), spread: -9, folds: 2.3, phase: 0.2, deep: 3.0, wind: P.wind, seed: 3, floor: 1.2, insideDk: 0.08, on: lyingOn(F),
-    hem: [0.55, 0.78, 0.66, 0.88, 0.74, 0.93, 0.81, 1, 0.86, 0.96, 0.79, 0.9, 0.72], holes: [[0.3, 0.62, 0.045, 0.055], [0.7, 0.8, 0.035, 0.05]] });
+  hang(o, { group: 'cape', top: [K(-5.6, -0.6, 13.6), K(-6.0, 2.8, 13.8), K(-5.6, 6.2, 13.5), K(-4.0, 9.4, 12.8), K(-1.6, 11.2, 11.6)], long: 36, out: (s) => norm(add(mul(Ch.y, -0.3 + s * 0.9), mul(Ch.x, -1 + s * 0.35))), spread: -9, folds: 2.3, phase: 0.2, deep: 3.0, wind: P.wind, seed: 3, floor: 1.2, insideDk: 0.08, on: lyingOn(F),
+    hem: [0.6, 0.8, 0.68, 0.88, 0.76, 0.93, 0.83, 1, 0.86, 0.96, 0.79, 0.9, 0.72], holes: [[0.3, 0.62, 0.045, 0.055], [0.7, 0.8, 0.035, 0.05]] });
 }
 
 function theGuard(o: Court, P: Pose, t: number): void {
-  const F = joints(P, { waist: 2.2, neck: [0.4, 2.2], wide: 8.5, arm: 1.14 }), Ch = F.chest, Pf = F.pelvis;
+  const F = joints(P, { waist: 2.2, neck: [0.4, 2.2], wide: 8.5, arm: 1.17 }), Ch = F.chest, Pf = F.pelvis;
   leg(o, F, 'L', 9); leg(o, F, 'R', 19);
   hips(o, Pf);
   cage(o, Ch, Pf, { life: P.glow, t, pale: 0.1 });
@@ -780,8 +787,8 @@ function theGuard(o: Court, P: Pose, t: number): void {
   const h = F.arms.o, w = F.arms.z, low = add(h, mul(w, -(h[2] - 0.3) / w[2])), top = add(h, mul(w, 27.5)), hl = add(h, mul(w, -6.4));
   haft(o, low, top, 0.9);
   glaive(o, top, w, norm([0.25, -1, 0]));
-  arm(o, F, 'R', 51, { p: h, way: w }, 0.5, 55, 0.7, 1.14);
-  arm(o, F, 'L', 57, { p: hl, way: w }, 0.5, 55, 0.7, 1.14);
+  arm(o, F, 'R', 51, { p: h, way: w }, 0.5, 55, 0.7, 1.17);
+  arm(o, F, 'L', 57, { p: hl, way: w }, 0.5, 55, 0.7, 1.17);
   // THE SILVER, all on his left
   halfPlate(o, Ch);
   const A = F.armL, E = F.foreL, T = F.thighL, N = F.shinL, fw = F.footL.x;
@@ -801,8 +808,8 @@ function theGuard(o: Court, P: Pose, t: number): void {
   // HIS CAPE, wine, in rags, from both shoulders
   const K = (a: number, b: number, c: number): V3 => at(Ch, [a, b, c]);
   o.part = 'cape';
-  hang(o, { group: 'cape', m: C.Wine, inside: C.Wine, insideDk: -0.12, top: [K(-1.0, -9.6, 12.2), K(-4.2, -7.0, 13.4), K(-5.8, -2.6, 14.4), K(-5.8, 2.6, 14.4), K(-4.2, 7.0, 13.4), K(-1.0, 9.6, 12.2)], long: 36, out: (q) => norm(add(mul(Ch.y, (q - 0.5) * 1.5), mul(Ch.x, -1))), spread: -9, folds: 3.4, phase: 0.8, deep: 2.6, wind: P.wind, seed: 6, floor: 1.2, on: lyingOn(F, 0.3),
-    hem: [0.66, 0.9, 0.58, 0.96, 0.8, 1, 0.52, 0.9, 0.98, 0.7, 1, 0.84, 0.6, 0.95, 0.86, 0.55, 0.9, 0.7], holes: [[0.27, 0.6, 0.035, 0.05], [0.62, 0.7, 0.04, 0.06], [0.8, 0.52, 0.03, 0.045]] });
+  hang(o, { group: 'cape', m: C.Wine, inside: C.Wine, insideDk: -0.12, top: [K(-1.0, -9.6, 12.2), K(-4.2, -7.0, 13.4), K(-5.8, -2.6, 14.4), K(-5.8, 2.6, 14.4), K(-4.2, 7.0, 13.4), K(-1.0, 9.6, 12.2)], long: 41, out: (q) => norm(add(mul(Ch.y, (q - 0.5) * 1.5), mul(Ch.x, -1))), spread: -9, folds: 3.4, phase: 0.8, deep: 2.6, wind: P.wind, seed: 6, floor: 1.2, on: lyingOn(F, 0.3),
+    hem: [0.56, 0.84, 0.52, 0.9, 0.62, 0.97, 0.76, 0.96, 0.7, 1, 0.78, 0.98, 0.72, 0.95, 0.6, 0.88, 0.5, 0.82, 0.58], holes: [[0.2, 0.6, 0.035, 0.05], [0.84, 0.66, 0.04, 0.06], [0.76, 0.46, 0.03, 0.045]] });
 }
 
 // --- THE GIANT ---------------------------------------------------------------------------------------------------------------------------------------
@@ -862,8 +869,8 @@ function theGiant(o: Court, Q: GiantPose, time: number): void {
     bundle(o, o.part, add(kn, [0, 0, -1]), add(foot, [0, 0, 0.6]), 4.3, 5, 1.55, sd + 7);
     const s = norm(sub(foot, kn));
     silverBand(o, `kb${n}`, add(kn, mul(s, 3.4)), s, 4.6, 2.8, sd);
-    const cap = o.piece(C.Dragon, `knee${n}`, { dk: 0.06, paint: (u, v) => (Math.abs(v - 0.1 - 0.3 * Math.cos(u * TAU)) < 0.09 ? { dk: -0.22 } : null) });
-    o.lump(cap, add(kn, add(mul(T.x, 4.1), [0, 0, 0.8])), [T.x, T.y, T.z], [1.3, 2.5, 2.9], { nu: 16, nv: 9 });
+    const ku = norm(add(sub(hip, kn), sub(kn, foot))), kf = norm(sub(T.x, mul(ku, dot(T.x, ku)))), kl = cross(ku, kf);
+    scute(o, `knee${n}`, (u, v, q) => { const g = u * 64 * D, r = 4.7 + q * 0.62; return add(add(kn, mul(ku, 3.9 - v * 8.2)), add(mul(kf, Math.cos(g) * r), mul(kl, Math.sin(g) * r))); }, 0.06, 1.8, 0.5, C.Dragon);
     o.part = `foot${n}`;
     const h = o.piece(C.Bone, o.part, {});
     o.tube(h, [G(-3.4, 0, 1.9), G(-0.6, 0, 3.0), G(2.6, 0, 3.4)], [2.0, 2.4, 2.5], { n: 10 });
@@ -972,9 +979,9 @@ function theGiant(o: Court, Q: GiantPose, time: number): void {
   }
   // --- WHAT SHE PUT ON HIM: torn black cloth from the girdle, at both hips and behind, none between his legs ---
   o.part = 'rags';
-  const gd = o.piece(C.Cloth, 'girdle', { dk: 0.12, paint: (u) => (Math.sin(u * 1.1) > 0.5 ? { dk: -0.12 } : null) });
-  o.tube(gd, Array.from({ length: 21 }, (_, i) => { const a = (i / 20) * TAU; return P(Math.cos(a) * 6.6 - 0.4, Math.sin(a) * 11.4, 6.2 + 0.8 * Math.sin(a * 2)); }), Array(21).fill(1.5), { n: 8, caps: false });
-  for (const y of [1, -1]) hang(o, { group: `skirt${y}`, top: (y > 0 ? [140, 118, 96, 74, 54] : [-54, -74, -96, -118, -140]).map((a) => P(Math.cos(a * D) * 8.2 - 0.4, Math.sin(a * D) * 13.4, 6.0)), long: 23, out: (q) => { const a = (y > 0 ? 140 - 86 * q : -54 - 86 * q) * D; return norm(add(mul(Pf.x, Math.cos(a)), mul(Pf.y, Math.sin(a)))); }, spread: -4, folds: 2.2, phase: y + 1, deep: 2.0, wind: Q.wind, seed: 5 + y, floor: 1, insideDk: 0.06, hem: y > 0 ? [0.62, 0.9, 0.7, 1, 0.82, 0.94, 0.58, 0.8] : [0.8, 0.6, 0.95, 0.78, 1, 0.68, 0.9, 0.64], holes: [[0.4, 0.62, 0.06, 0.06]] });
+  const gd = o.piece(C.Night, 'girdle', { dk: 0.08, paint: (u) => (Math.sin(u * 1.1) > 0.5 ? { dk: -0.12 } : null) });
+  o.tube(gd, Array.from({ length: 21 }, (_, i) => { const a = (i / 20) * TAU; return P(Math.cos(a) * 6.6 - 0.4, Math.sin(a) * 11.4, 5.2 + 0.8 * Math.sin(a * 2)); }), Array(21).fill(1.4), { n: 8, caps: false });
+  for (const y of [1, -1]) hang(o, { group: `skirt${y}`, top: (y > 0 ? [140, 118, 96, 74, 54] : [-54, -74, -96, -118, -140]).map((a) => P(Math.cos(a * D) * 8.2 - 0.4, Math.sin(a * D) * 13.4, 6.0)), long: 23, out: (q) => { const a = (y > 0 ? 140 - 86 * q : -54 - 86 * q) * D; return norm(add(mul(Pf.x, Math.cos(a)), mul(Pf.y, Math.sin(a)))); }, spread: -4, folds: 2.2, phase: y + 1, deep: 2.0, wind: Q.wind, seed: 5 + y, floor: 1, insideDk: 0.06, hem: y > 0 ? [0.62, 0.9, 0.7, 1, 0.82, 0.94, 0.58, 0.8] : [0.8, 0.6, 0.95, 0.78, 1, 0.68, 0.9, 0.64] });
 }
 
 const grow = (o: Court, k: number): Court => {
