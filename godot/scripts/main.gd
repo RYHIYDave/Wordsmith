@@ -1918,6 +1918,11 @@ func _ready() -> void:
 		# (and its card is dealt with the others: portal_run.gd CARDS)
 		if TrollCity.ON:
 			PortalRun.shut.erase("tusk")
+			# (he is met there as he was made for it: painted anew, his new fight, his arrival; `--chiefanew=0`, `--chiefarrives=0` without)
+			if _arg("chiefanew") == "":
+				preload("res://scripts/chief_anew.gd").CHIEF_ANEW = true
+			if _arg("chiefarrives") == "":
+				load("res://scripts/boss_cines/warchief.gd").CHIEF_ARRIVES = true
 	# (THE QUEEN OF GLASS'S NEW FIGHT, off: `--gqueenfight=1`: act3/gqueen_fight.gd)
 	if _arg("gqueenfight") == "1":
 		preload("res://scripts/gqueen_anew.gd").fight_on()

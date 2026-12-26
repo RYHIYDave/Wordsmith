@@ -157,10 +157,11 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	way.lay(self, _flat, stands)
 
 
-## Who waits on the way (main.gd _build, the floor's monsters about to be laid): junglefolk/way_folk.gd. `--wayfolk=0`: nobody but him.
+## Who waits on the way (main.gd _build, the floor's monsters about to be laid): junglefolk/way_folk.gd.
 func folk(data: Dictionary) -> void:
-	if main._arg("wayfolk") != "0":
-		preload("res://scripts/junglefolk/way_folk.gd").lay(main, data, main.map)
+	var W := preload("res://scripts/junglefolk/way_folk.gd")
+	if W.here(main):
+		W.lay(main, data, main.map)
 
 
 ## (its smoke goes up from over the roast; from the fire, once the spit is empty)

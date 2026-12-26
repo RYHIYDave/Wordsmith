@@ -37,6 +37,15 @@ func aloft(m) -> bool:
 	return not m.dead and float(a1["lift"]) > 9.0
 
 
+## (sight.gd: from above the wall it sits on its foot is out of sight, and it is not)
+func seen_by(m) -> bool:
+	if aloft(m) and m.mgr.hero != null and m.mgr.hero.world.distance_to(m.world) < 15.0:
+		return true
+	var s = m.mgr.main.sight
+	var i := int(m.world.y) * int(m.mgr.map.w) + int(m.world.x)
+	return s == null or s.all or i >= 0 and i < s.visible_now.size() and s.visible_now[i] == 1
+
+
 func lift(m) -> float:
 	if m.dead:
 		return float(a1["lift"]) * maxf(0.0, 1.0 - (m._dead_for / 0.3) ** 2)

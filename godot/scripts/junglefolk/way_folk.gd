@@ -1,6 +1,6 @@
 ## WHO WAITS ON THE WAY TO THE TROLL CHIEFTAIN (jungle/troll_city.gd `folk`, asked by main.gd as the floor is laid; the crowds by horde.gd `own`), as strong as the level it is laid as.
 ##   THE FORD: the old turtle, a stone among the stones; past the water centipedes come out from under the trees.   THE HIGH GRASS: finbacks, a sea of sails.
-##   THE CAMP: the brute behind the first log, two hunters, centipedes through the second log's lane.   THE STAIR: the thieves on heads and walls; a crowd on the first landing, the great one on the last;
+##   THE CAMP: the brute behind the first log, two hunters, centipedes through the second log's lane.   THE STAIR: the thieves on heads and walls; a crowd on each landing, the great one on the last;
 ##   a hunter on each side of the flight that goes up to his fire.
 extends RefCounted
 
@@ -26,11 +26,12 @@ const SEATS := [
 ## THE CROWDS: where he comes upon it; who, and who else among them (every third); how many at once, at the first levels and at the last; how many times that come in all; its shape (horde.gd); out of
 ## what; the ways in, if it has its own: [where it steps out, which way it comes from].
 const CROWDS := [
-	{"at": Vector2(60.0, 133.4), "kind": "crawler", "most": [12, 24], "whole": 1.6, "shape": "stream", "how": "wood"},
-	{"at": Vector2(84.2, 134.2), "kind": "jungle_finback", "most": [18, 36], "whole": 2.0, "shape": "ring", "how": "grass"},
-	{"at": Vector2(78.4, 105.4), "kind": "crawler", "most": [14, 28], "whole": 1.8, "shape": "waves", "how": "wood", "gates": [[Vector2(68.6, 102.4), Vector2(-1, 0)], [Vector2(70.2, 97.4), Vector2(-0.7, -0.7)], [Vector2(87.6, 107.6), Vector2(1, 0.3)]]},
-	{"at": Vector2(52.6, 100.0), "kind": "jungle_finback", "most": [16, 30], "whole": 1.7, "shape": "waves", "how": "wood", "gates": [[Vector2(42.4, 102.6), Vector2(-1, 0.2)], [Vector2(61.0, 101.4), Vector2(1, 0)], [Vector2(47.4, 97.0), Vector2(0, -1)]]},
-	{"at": Vector2(48.6, 75.2), "kind": "crawler", "also": "jungle_finback", "most": [22, 40], "whole": 2.0, "shape": "ring", "how": "wood", "gates": [[Vector2(39.6, 74.4), Vector2(-1, 0)], [Vector2(56.6, 74.0), Vector2(1, 0)], [Vector2(47.0, 81.0), Vector2(0, 1)], [Vector2(46.2, 68.4), Vector2(0, -1)]]},
+	{"at": Vector2(60.0, 133.4), "kind": "crawler", "most": [18, 28], "whole": 2.4, "shape": "stream", "how": "wood"},
+	{"at": Vector2(84.2, 134.2), "kind": "jungle_finback", "most": [24, 40], "whole": 2.8, "shape": "ring", "how": "grass"},
+	{"at": Vector2(78.4, 105.4), "kind": "crawler", "most": [20, 34], "whole": 2.6, "shape": "waves", "how": "wood", "gates": [[Vector2(68.6, 102.4), Vector2(-1, 0)], [Vector2(70.2, 97.4), Vector2(-0.7, -0.7)], [Vector2(87.6, 107.6), Vector2(1, 0.3)]]},
+	{"at": Vector2(52.6, 100.0), "kind": "crawler", "also": "jungle_finback", "most": [20, 34], "whole": 2.6, "shape": "waves", "how": "wood", "gates": [[Vector2(42.4, 102.6), Vector2(-1, 0.2)], [Vector2(61.0, 101.4), Vector2(1, 0)], [Vector2(47.4, 97.0), Vector2(0, -1)]]},
+	{"at": Vector2(49.4, 85.2), "kind": "jungle_finback", "most": [20, 32], "whole": 2.2, "shape": "stream", "how": "wood", "gates": [[Vector2(39.6, 86.2), Vector2(-1, 0)], [Vector2(60.2, 86.0), Vector2(1, 0)]]},
+	{"at": Vector2(48.6, 75.2), "kind": "crawler", "also": "jungle_finback", "most": [28, 40], "whole": 3.0, "shape": "ring", "how": "wood", "gates": [[Vector2(39.6, 74.4), Vector2(-1, 0)], [Vector2(56.6, 74.0), Vector2(1, 0)], [Vector2(47.0, 81.0), Vector2(0, 1)], [Vector2(46.2, 68.4), Vector2(0, -1)]]},
 ]
 ## (a crowd's own measure of a kind that is larger elsewhere: the centipede is a small thing here)
 const SMALL := {"crawler": 0.62}
@@ -40,6 +41,13 @@ const SMALL := {"crawler": 0.62}
 static func grade(main) -> int:
 	var n: int = main.PortalRun.other_level(main, int(main.map.depth))
 	return n if n > 0 else (int(main.map.depth) if int(main.endless) <= 0 else 20)
+
+
+## Whether anybody is there but him: on a level of the portal's, and where the whole way was asked for (`--chiefjungle=1`); not where his hall is opened for his fight alone (the testers' boss list:
+## anew.gd BY_THE_LIST). `--wayfolk=0`: nobody.
+static func here(main) -> bool:
+	var c = main.prison_anew
+	return c != null and is_instance_valid(c) and c.get("way") != null and main._arg("wayfolk") != "0" and (main.PortalRun.active(main) or main._arg("chiefjungle") == "1")
 
 
 ## Into the floor's list (`data`, its monsters.json as read), after all that is dealt out by luck (main.gd _build).
@@ -102,7 +110,7 @@ static func _one(main, data: Dictionary, like: Dictionary, kind: String, at: Vec
 	var deep := float(map.depth) - 1.0
 	var lead := rank == "leader"
 	var d: Dictionary = like.duplicate(true)
-	var life := roundf(float(D["life"]) * (1.0 + SV.DEPTH_LIFE * deep) * (2.0 if lead else 1.0))
+	var life := roundf(float(D["life"]) * (1.0 + SV.DEPTH_LIFE * deep) * ((3.0 if kind == "brute" else 1.6) if lead else 1.0))
 	var blow := (1.0 + SV.DEPTH_DMG * deep) * (1.25 if lead else 1.0)
 	d.merge({"id": id, "kind": kind, "figure": kind, "x": at.x, "y": at.y, "fx": 0.0, "fy": 1.0, "packId": pack, "name": str(D["name"]), "champion": false, "elite": lead, "boss": false,
 		"r": float(D["radius"]), "life": life, "maxLife": life, "dmgMin": float(D["dmgMin"]) * blow, "dmgMax": float(D["dmgMax"]) * blow, "speed": float(D["speed"]), "shield": 0, "state": "sleep",
@@ -124,8 +132,7 @@ static func _one(main, data: Dictionary, like: Dictionary, kind: String, at: Vec
 
 ## THE CROWDS, for horde.gd: as many as the level's number asks.
 static func crowds(main) -> Dictionary:
-	var c = main.prison_anew
-	if c == null or not is_instance_valid(c) or c.get("way") == null:
+	if not here(main):
 		return {}
 	var k := clampf((grade(main) - 2.0) / 16.0, 0.0, 1.0)
 	var out: Array = []

@@ -13,8 +13,8 @@ const FPS := 30.0
 const KINDS := {
 	"jungle_finback": {"name": "Finback", "life": 9, "dmgMin": 5, "dmgMax": 8, "speed": 3.6, "radius": 0.3, "range": 1.3, "xp": 5, "size": "small", "weight": 4, "windup": 0.7, "cooldown": 1.7},
 	"jungle_monkey": {"name": "Thief Monkey", "life": 13, "dmgMin": 5, "dmgMax": 8, "speed": 4.2, "radius": 0.3, "range": 8.0, "xp": 7, "size": "small", "weight": 3},
-	"jungle_hunter": {"name": "Troll Hunter", "life": 46, "dmgMin": 13, "dmgMax": 18, "speed": 1.55, "radius": 0.5, "range": 2.8, "xp": 18, "size": "medium", "weight": 1},
-	"jungle_turtle": {"name": "Old Turtle", "life": 240, "dmgMin": 16, "dmgMax": 22, "speed": 0.62, "radius": 1.2, "range": 3.2, "xp": 70, "size": "large", "weight": 1},
+	"jungle_hunter": {"name": "Troll Hunter", "life": 165, "dmgMin": 13, "dmgMax": 18, "speed": 1.55, "radius": 0.5, "range": 2.8, "xp": 30, "size": "medium", "weight": 1},
+	"jungle_turtle": {"name": "Old Turtle", "life": 800, "dmgMin": 16, "dmgMax": 22, "speed": 0.62, "radius": 1.2, "range": 3.2, "xp": 70, "size": "large", "weight": 1},
 }
 static var _info = null
 
