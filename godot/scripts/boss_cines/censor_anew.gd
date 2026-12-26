@@ -18,10 +18,10 @@ static var CENSOR_ROW: bool:
 
 ## (seconds: the picture goes in; is close; has come to him; his move begins; and in it, as src/art/censor_anew_moves.ts ROW_T has them, the mask turns, has turned, its eyes light, he rises,
 ## stands, strikes; the last head is still; the drop falls; the end)
-const IN := 0.8
-const CLOSE := 1.6
-const THERE := 3.55
-const CLIP := 3.8
+const IN := 0.7
+const CLOSE := 1.5
+const THERE := 3.38
+const CLIP := 3.6
 const TURN := CLIP + 0.2
 const LIT := CLIP + 0.72
 const RISE := CLIP + 1.0
@@ -32,7 +32,7 @@ const ROLLS := 1.2
 const STILL := HIT + 0.12 + ROLLS
 const DROP := STILL + 0.05
 const NAME := DROP + 0.5
-const LONG := NAME + 1.1
+const LONG := NAME + 1.08
 
 const ENTRANCE := {
 	"switch": "CENSOR_ROW",
@@ -148,11 +148,14 @@ uniform sampler2D ink : filter_nearest, repeat_disable;
 uniform float shade = 0.0;
 uniform float k = 1.0;
 varying float up;
-void vertex() { up = -VERTEX.y * k; }
+varying float aside;
+void vertex() { up = -VERTEX.y * k; aside = VERTEX.x * k; }
 void fragment() {
 	vec4 c = texelFetch(ink, ivec2(int(texture(TEXTURE, UV).r * 255.0 + 0.5), 0), 0);
 	float hi = max(c.r, max(c.g, c.b)), lo = min(c.r, min(c.g, c.b)), l = dot(c.rgb, vec3(0.3, 0.55, 0.15));
 	float pale = up > 49.0 && !(lo > 0.72 && c.b > c.r + 0.004) ? smoothstep(0.5, 0.62, lo) * (1.0 - smoothstep(0.1, 0.16, hi - lo)) : 0.0;
+	// (the light on the rim of his collar is stone's too: nothing is as white as his mask)
+	if (lo > 0.8 && (abs(aside) > 14.0 || up > 88.0)) pale = 0.0;
 	float lit = step(0.75, c.r) * step(0.35, c.r - c.g);
 	vec3 stone = mix(vec3(0.15, 0.175, 0.235), vec3(0.38, 0.41, 0.48), floor(sqrt(l) * 6.0) / 6.0);
 	c.rgb = mix(c.rgb, stone, shade * (1.0 - max(pale, lit)));

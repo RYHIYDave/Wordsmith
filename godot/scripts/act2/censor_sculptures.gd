@@ -99,6 +99,61 @@ func step(m, dt: float, hero) -> void:
 		var off: float = m.world.distance_to(hero.world)
 		_pace = PACE * (1.0 + 1.5 * clampf((off - 3.4) / 1.6, 0.0, 1.0))
 	super(m, dt, hero)
+	if Busts.here():
+		_swept(m)
+
+
+## WHERE THE HAIR OF HIS BRUSH IS while it goes quick (tools/censor_swing_bake.ts, from his sculpt): WHAT STANDS THERE IS STRUCK BY IT, wherever the ink runs. So no swing of his passes a bust.
+static var _swing = null
+var _swung := ["", 0.0]
+static func swing() -> Dictionary:
+	if _swing == null:
+		_swing = JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/fx/censor_swing.json"))
+	return _swing
+
+
+## `q`: one moment of it, in the hall: [the hair's root, its tip] (each: where, how high), as he is drawn (he is seen from eight sides).
+static func hair_at(m, q: Array) -> Array:
+	var f := Vector2.from_angle(roundf(m.face.angle() / (PI / 4.0)) * PI / 4.0)
+	var l := Vector2(f.y, -f.x)
+	var a: Vector2 = m.world + f * float(q[1]) + l * float(q[2])
+	var b: Vector2 = m.world + f * float(q[4]) + l * float(q[5])
+	return [Vector3(a.x, a.y, q[3]), Vector3(b.x, b.y, q[6])]
+
+
+func _swept(m) -> void:
+	var l: String = m._list
+	var t: float = m._anim_t
+	var was: float = float(_swung[1]) if _swung[0] == l and float(_swung[1]) <= t else t - 0.034
+	_swung = [l, t]
+	var S: Array = swing().get(l, [])
+	if S.is_empty() or act == null or hid or m.dead or high > 0.3:
+		return
+	var out: Array = act.get("those", []).map(func(q): return q[1]) if int(act["i"]) == I_BODIES else (act["roll"].get("who", []) if int(act["i"]) == I_HEADS and act.has("roll") else [])
+	var before := Vector2.INF
+	# (as he draws back, what the hair itself meets; in the blow also what stands under its way or up to a tile beyond it: there the rope of ink comes down that flies off it)
+	var blow: float = float(SCULPT_ACTS[int(act["i"])]["hit"]) - 0.12
+	for q in S:
+		if float(q[0]) <= was or float(q[0]) > t:
+			continue
+		var wet: bool = float(q[0]) > blow
+		var H := hair_at(m, q)
+		var r := Vector2(H[0].x, H[0].y)
+		var e := Vector2(H[1].x, H[1].y)
+		var way: Vector2 = (e - before) if before != Vector2.INF and before.distance_to(e) < 1.0 else Vector2.ZERO
+		before = e
+		for b in Busts.live.list:
+			if int(b["is"]) == Busts.BROKE or out.has(b) or clock - float(b.get("met", -9.0)) < 0.9:
+				continue
+			var n := Geometry2D.get_closest_point_to_segment(b["at"], r, e + (e - m.world).normalized() * 1.1 if wet else e)
+			if n.distance_to(b["at"]) > float(b["r"]) + (0.55 if wet else 0.28):
+				continue
+			var u: float = clampf(r.distance_to(n) / maxf(0.01, r.distance_to(e)), 0.0, 1.0)
+			var low: float = lerpf(H[0].z, H[1].z, u) - (2.7 if wet else 0.3)
+			if low > (float(b["z"]) + 0.34 if int(b["is"]) == Busts.WHOLE else float(b["h"]) + 0.5):
+				continue
+			b["met"] = clock
+			_breaks(b, way.normalized() * 0.8 + (e - m.world).normalized() * 0.6, 1.0, str(SCULPT_ACTS[int(act["i"])]["id"]))
 
 
 func _cut(m, hero, kick: float) -> void:
@@ -160,6 +215,9 @@ func _may(m, i: int, hero) -> bool:
 		return not _roll.is_empty()
 	if i == I_BODIES:
 		return phase >= 2 and _bodies(m).is_empty() and _to_raise(m, hero).size() >= 2
+	# (he turns once round with the brush at the end of his arm, and what stands there would be gone before the Hush comes to who hid behind it)
+	if i == I_HUSH2 and Busts.here() and Busts.live.standing(-1, Busts.WHOLE).any(func(b): return (b["at"] as Vector2).distance_to(m.world) < 3.7):
+		return false
 	return super(m, i, hero)
 
 
@@ -343,6 +401,8 @@ func _breaks(b: Dictionary, f: Vector2, hard: float, by: String) -> void:
 		return
 	if Busts.live.smash(b, f, hard, by):
 		_jolted(_me2, 0.075, 4.5)
+	elif b["great"]:
+		_jolted(_me2, 0.09, 4.0)
 
 
 func _stops_at(b: Dictionary, f: Vector2) -> void:

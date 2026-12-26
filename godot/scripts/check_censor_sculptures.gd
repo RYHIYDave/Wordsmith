@@ -55,6 +55,8 @@ func run(main, hero, d: String) -> void:
 			await _move(1, "cross")
 		"way":
 			await _no_way()
+		"swing":
+			await _swing_is_drawn()
 		"rules":
 			await _rules()
 		"entrance":
@@ -121,12 +123,20 @@ func _settle() -> void:
 
 func _hall() -> void:
 	await _settle()
+	if M._arg("boss_at") != "":
+		boss.world = Vector2(float(M._arg("boss_at").get_slice(",", 0)), float(M._arg("boss_at").get_slice(",", 1)))
+	if M._arg("hero_at") != "":
+		h.world = Vector2(float(M._arg("hero_at").get_slice(",", 0)), float(M._arg("hero_at").get_slice(",", 1)))
+		h._place()
+	var big: float = float(M._arg("zoom")) if M._arg("zoom") != "" else 2.0
 	var C = M.get_viewport().get_camera_2d()
 	print("CENSCULP the camera %s" % C)
 	await _hold_eye(0.62, Vector2(33, 31.5), 0.8)
 	await _snap("hall")
 	for g in range(0, 9):
-		await _hold_eye(2.0, Busts.live.middle(g), 0.5)
+		if big > 2.5:
+			boss.world = Vector2(33.0, 22.5)
+		await _hold_eye(big, Busts.live.middle(g) - Vector2.ONE * (0.9 if big > 2.5 else 0.0), 0.5)
 		await _snap("group%d" % g)
 	# (its four states, in one group)
 	var W: Array = Busts.live.standing(2, Busts.WHOLE)
@@ -137,6 +147,39 @@ func _hall() -> void:
 	Busts.live.smash(W[2], Vector2(1, -0.2), 1.0, "check")
 	await _hold_eye(2.0, Busts.live.middle(2), 1.6)
 	await _snap("states")
+
+
+## WHERE HIS BRUSH IS SAID TO BE (assets/fx/censor_swing.json) AND WHERE IT IS DRAWN (assets/monsters/censor_anew_brush.json): from all eight sides, all quick moments, in dots.
+func _swing_is_drawn() -> void:
+	await _settle()
+	var Anew = preload("res://scripts/censor_anew.gd")
+	var R = boss.h2.get_script()
+	var worst := 0.0
+	var all := 0.0
+	var n := 0
+	for l in R.swing():
+		if l == "cross":
+			continue
+		var far := 0.0
+		for side in 8:
+			boss.face = Vector2.from_angle(PI / 4.0 * side + 0.2)
+			for q in R.swing()[l]:
+				# (his pictures: thirty a second; those moments that are one)
+				var i: float = float(q[0]) * boss.art.fps(l)
+				if absf(i - roundf(i)) > 0.02:
+					continue
+				boss._list = l
+				boss._anim_t = roundf(i) / boss.art.fps(l) + 0.001
+				var H: Array = R.hair_at(boss, q)
+				var mid: Vector3 = (H[0] + H[1]) / 2.0
+				var at: Vector2 = Iso.to_screen(mid.x, mid.y) - Iso.to_screen(boss.world.x, boss.world.y) - Vector2(0, mid.z * 39.19)
+				var d := at.distance_to(Anew.brush(boss))
+				far = maxf(far, d)
+				all += d
+				n += 1
+		worst = maxf(worst, far)
+		print("CENSCULP %s: said and drawn at most %.1f dots apart" % [l, far])
+	print("CENSCULP swing: %d moments, %.1f dots apart in the middle, %.1f at most" % [n, all / maxf(1.0, n), worst])
 
 
 ## He is set before a group, his stroke goes through it.

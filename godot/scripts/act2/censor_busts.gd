@@ -152,6 +152,7 @@ static func lay(place) -> void:
 func _exit_tree() -> void:
 	if live == self:
 		live = null
+		Light.GROUPS = Light.PAINTED
 	if map != null and map.fence == Callable(self, "may"):
 		map.fence = _fence_was
 
@@ -192,6 +193,8 @@ func _make() -> void:
 		n += 1
 	_fence_was = map.fence
 	map.fence = Callable(self, "may")
+	# (his floor laid anew: he comes in anew, boss_cine.gd again, and strikes the row then)
+	row_struck = false
 	again()
 
 
@@ -436,7 +439,7 @@ func smash(b: Dictionary, way: Vector2, hard := 1.0, by := "stroke", quiet := fa
 		return false
 	broken[by] = int(broken.get(by, 0)) + 1
 	if int(b["is"]) == WHOLE:
-		throw({"who": b["who"], "at": at + way * 0.12, "z": float(b["z"]), "v": way.rotated(randf_range(-0.22, 0.22)) * randf_range(4.6, 6.4) * hard, "vz": randf_range(2.4, 3.6) * sqrt(hard), "bounces": 1})
+		throw({"who": b["who"], "at": at + way * 0.12, "z": float(b["z"]), "v": way.rotated(randf_range(-0.2, 0.2)) * randf_range(6.4, 8.8) * hard, "vz": randf_range(3.8, 5.2) * sqrt(hard), "bounces": 1})
 	_lump("breast%d" % (int(b["who"]) % 6), at + way * 0.1, float(b["h"]) + 0.3, way.rotated(randf_range(-0.7, 0.7)) * randf_range(3.2, 4.8) * hard, 2.0)
 	_lump("drum%d" % (int(b["i"]) % 6), at + way * 0.08, float(b["h"]) * 0.5, way.rotated(randf_range(0.5, 1.1) * (1.0 if randf() < 0.5 else -1.0)) * randf_range(2.4, 3.8) * hard, 1.5)
 	b["is"] = BROKE
@@ -503,6 +506,14 @@ func throw(h: Dictionary) -> Dictionary:
 	h["left"] = int(h.get("bounces", 1))
 	h["rolls"] = false
 	h["gone"] = 0.0
+	if h.get("ink", false):
+		# (its tail is behind it, and behind whatever stands before them both)
+		var n := Node2D.new()
+		n.show_behind_parent = true
+		s.add_child(n)
+		h["tail"] = []
+		h["wet"] = n
+		n.draw.connect(_draw_tail.bind(h, n))
 	flying.append(h)
 	_show_head(h)
 	return h
@@ -517,6 +528,8 @@ func _show_head(h: Dictionary) -> void:
 	s.position = Iso.to_screen(h["at"].x, h["at"].y)
 	s.offset = (-Vector2(p[4], p[5]) - Vector2(0, maxf(0.27, float(h["z"])) * ZPX)).round()
 	s.self_modulate = Color(P._light_at(h["at"]), 0, 0, 1)
+	if h.has("wet"):
+		h["wet"].queue_redraw()
 
 
 func _step_heads(dt: float) -> void:
@@ -530,6 +543,8 @@ func _step_heads(dt: float) -> void:
 
 
 const HEAD_R := 0.28
+## So long the ink hangs in the air behind a head that he swept off, a wet rope of it as behind his brush, thin at its end and falling in drops.
+const TAIL := 0.27
 func _step_head(h: Dictionary, dt: float) -> bool:
 	h["t"] += dt
 	if h.has("wait"):
@@ -565,6 +580,10 @@ func _step_head(h: Dictionary, dt: float) -> bool:
 	h["z"] = float(h["z"]) + float(h["vz"]) * dt
 	if h.get("ink", false):
 		_lane(h)
+		var W: Array = h["tail"]
+		W.append([h["at"], h["z"], h["t"], randf()])
+		while W.size() > 2 and float(h["t"]) - float(W[0][2]) > TAIL:
+			W.pop_front()
 	if float(h["z"]) <= HEAD_R:
 		h["z"] = HEAD_R
 		if float(h["vz"]) < -1.3:
@@ -771,6 +790,51 @@ func _draw_air() -> void:
 		var k := 1.0 - 0.45 * deep
 		_air.draw_colored_polygon(PackedVector2Array([q - e, q + f * 0.8, q + e * 1.1, q - f]), _by(C[1], k))
 		_air.draw_colored_polygon(PackedVector2Array([q - e, q + f * 0.8, q + e * 0.2]) if f.y < 0.0 else PackedVector2Array([q - e, q - f, q + e * 0.2]), _by(C[0], k))
+
+
+const WET := [Color("#88456b"), Color("#080b19"), Color("#1a2743"), Color("#9cb3dd")]
+func _draw_tail(h: Dictionary, on: Node2D) -> void:
+	var W: Array = h["tail"]
+	var v: Vector2 = h["v"]
+	var o: Vector2 = h["node"].position
+	if W.size() < 3 or v.length() < 2.0:
+		return
+	# (where it was, each piece fallen since, and swung a little; from its end to where the head begins)
+	var pts := PackedVector2Array()
+	var wide := PackedFloat32Array()
+	for i in W.size():
+		var age: float = float(h["t"]) - float(W[i][2])
+		var u := age / TAIL
+		var q := Marks._at(W[i][0], maxf(0.1, float(W[i][1]) - 3.2 * age * age) * ZPX)
+		if q.distance_to(Marks._at(h["at"], float(h["z"]) * ZPX)) < 9.0:
+			break
+		pts.append(q - o + Vector2(0, 3.0 * sin(float(h["turn"]) * 5.0 + u * 7.0) * u))
+		wide.append((1.0 - u) * 11.0 * (0.72 + 0.5 * float(W[i][3])) + 1.0)
+	if pts.size() < 2:
+		return
+	var k := 1.0 - 0.35 * dark
+	for lay in 3:
+		for i in pts.size() - 1:
+			var d := (pts[i + 1] - pts[i])
+			var far := d.length()
+			var n := maxi(1, ceili(far / 3.0))
+			for j in n:
+				var f := (j + 0.5) / n
+				var w := lerpf(wide[i], wide[i + 1], f)
+				var p := pts[i] + d * f
+				# (its first third is drops already)
+				if i + f < pts.size() * 0.34 and (i * 7 + j) % 3 == 0:
+					continue
+				if lay == 0:
+					on.draw_rect(Rect2((p - Vector2.ONE * (w * 0.5 + 1.0)).round(), Vector2.ONE * roundf(w + 2.0)), _by(WET[0], k))
+				elif lay == 1:
+					on.draw_rect(Rect2((p - Vector2.ONE * w * 0.5).round(), Vector2.ONE * roundf(w)), _by(WET[1], k))
+				elif w > 4.0:
+					on.draw_rect(Rect2((p + Vector2(-w * 0.3, -w * 0.36)).round(), Vector2(roundf(w * 0.5), 2.0)), _by(WET[3] if (i + j) % 4 == 0 else WET[2], k))
+	# (and what drips off it)
+	for i in range(0, pts.size() - 1, 2):
+		var u := 1.0 - float(i) / pts.size()
+		on.draw_rect(Rect2((pts[i] + Vector2(3.0 * float(W[i][3]) - 1.5, 5.0 + 13.0 * u * float(W[i][3]))).round(), Vector2(2, 3)), _by(WET[1], k))
 
 
 static func _by(c: Color, k: float) -> Color:
