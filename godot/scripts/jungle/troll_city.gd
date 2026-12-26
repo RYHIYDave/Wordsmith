@@ -81,6 +81,9 @@ var _smoke: Polygon2D
 var _roast: Roast
 var _shafts: Array = []
 var _mid_at := Vector2.ZERO
+## THE WAY TO IT, in the same map: what of it moves (jungle/troll_way.gd).
+const Way := preload("res://scripts/jungle/troll_way.gd")
+var way: Way
 
 
 static func here(_where: String, name: String) -> bool:
@@ -144,6 +147,12 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 		_prop_shadow(_movers["camp%d" % i])
 	for i in more["pulls"].size():
 		_tree(i, Vector2(more["pulls"][i][0], more["pulls"][i][1]))
+	way = Way.new()
+	way.main = main
+	way.hero = hero
+	way.monsters = monsters
+	add_child(way)
+	way.lay(self, _flat, stands)
 
 
 ## (its smoke goes up from over the roast; from the fire, once the spit is empty)
@@ -227,6 +236,9 @@ func held() -> String:
 
 
 func _process(dt: float) -> void:
+	# (the hall has high noon, the way to it a late sun: how the shades of all that moves lie)
+	if hero != null and is_instance_valid(hero):
+		FALL = Way.LATE if Way.on(hero.world) else Vector2(0.16, -0.5)
 	super(dt)
 	if hero == null or not is_instance_valid(hero) or _under == null or rests:
 		return

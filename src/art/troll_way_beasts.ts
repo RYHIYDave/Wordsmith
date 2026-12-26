@@ -118,12 +118,12 @@ const eyes = (L: V[], r: number): Part => ({ n: 'eye', m: EYE, glow: 5.4, ...box
 // ------------------------------------------------------------------------------------------------------------------------------------------ THE THIEF
 export type MonkeyPose = { hip: V; chest: V; head: V; look: V; hands: [V, V]; feet: [V, V]; tail: V[]; holds: 'skull' | 'coal' | 'fruit' | ''; jaw: number; elbow: [V, V] };
 export const MONKEY_SITS: MonkeyPose = {
-  hip: [-0.12, 0, 0.3], chest: [0.05, 0.02, 0.72], head: [0.23, 0.0, 1.06], look: [1, -0.12, -0.16], hands: [[-0.16, 0.5, 1.5], [0.44, -0.3, 0.07]], elbow: [[-0.5, 1, 0.1], [-0.7, -0.7, 0.2]],
+  hip: [-0.14, 0, 0.3], chest: [0.02, 0.02, 0.72], head: [0.27, -0.03, 1.12], look: [1, -0.1, 0.0], hands: [[-0.2, 0.56, 1.42], [0.44, -0.34, 0.07]], elbow: [[-0.5, 1, 0.1], [-0.7, -0.7, 0.2]],
   feet: [[0.14, 0.27, 0.02], [0.1, -0.22, 0.02]], tail: [[-0.24, 0, 0.26], [-0.56, 0.02, 0.1], [-0.84, 0.0, 0.24], [-0.94, -0.03, 0.56], [-0.8, -0.05, 0.88], [-0.56, -0.05, 0.94], [-0.46, -0.04, 0.76], [-0.58, -0.03, 0.66]], holds: 'skull', jaw: 0.2,
 };
 export function monkey(p: MonkeyPose = MONKEY_SITS): Part[] {
-  const out: Part[] = [], L = norm(p.look), side = norm(cross([0, 0, 1], L)), top = cross(L, side), H = (a: number, b: number, c: number): V => add(add(add(p.head, L, a), side, b), top, c), Q = (s: number, u: number, h: number): V => { const d = sub([s, u, h], p.head); return [dot(d, L), dot(d, side), dot(d, top)]; };
-  const locks = (n: number) => (s: number, u: number, h: number): number => { const a = Math.atan2(u, h - 0.2) * n + s * 3; return (fr(a) < 0.24 ? -1.3 : 0.25); };
+  // (its head is told at the size of a real one and made so much larger: at a glance it is the face one knows it by)
+  const K = 1.36, out: Part[] = [], L = norm(p.look), side = norm(cross([0, 0, 1], L)), top = cross(L, side), H = (a: number, b: number, c: number): V => add(add(add(p.head, L, a * K), side, b * K), top, c * K), Q = (s: number, u: number, h: number): V => { const d = sub([s, u, h], p.head); return [dot(d, L) / K, dot(d, side) / K, dot(d, top) / K]; };
   // (tail: long, thick at its root, a dark tuft at its end)
   out.push(flesh('tail', p.tail, p.tail.map((_, i) => 0.062 - 0.026 * (i / (p.tail.length - 1))), (s, u, h) => (along(p.tail, [s, u, h]) > 0.86 ? COAT : FUR), (s, u, h) => (along(p.tail, [s, u, h]) > 0.86 ? 0.5 : 0), 0.03));
   // (trunk: narrow at the waist, deep in the chest; a paler belly)
@@ -137,29 +137,31 @@ export function monkey(p: MonkeyPose = MONKEY_SITS): Part[] {
     if (i === 0 && p.holds) out.push(fist('hand0', f, [1, 0.2, 0], sub(k, f), 0.95, FACE)); else { const n = norm(sub(f, k)); out.push(...foot(`hand${i}`, [f[0] - 0.05, f[1], mx(0, f[2] - 0.06)], -0.2, 0.2, 0.075, 4, FACE, FACE)); void n; }
   });
   if (p.holds === 'skull') { const c = add(p.hands[0], [0.0, 0.0, 0.19]); out.push({ n: 'skull', m: (s, u, h) => (hy((s - c[0] - 0.15) / 0.06, (ab(u - c[1]) - 0.062) / 0.045, (h - c[2] - 0.0) / 0.05) < 1 || hy((s - c[0] - 0.17) / 0.05, (u - c[1]) / 0.022, (h - c[2] + 0.07) / 0.035) < 1 ? MAW : BONE), v: (_s, _u, h) => (h < c[2] - 0.11 ? -0.4 : 0.5), ...box([c], 0.25), f: (s, u, h) => { let e = melt(egg(s, u, h, c, [0.165, 0.14, 0.14]), egg(s, u, h, add(c, [0.09, 0, -0.1]), [0.09, 0.085, 0.075]), 0.04); for (const q of [-1, 1]) e = cut(e, hy(s - c[0] - 0.16, u - c[1] - 0.062 * q, h - c[2]) - 0.05, 0.01); return e; } }); }
-  // THE MANE: a great pale collar of hair, from its crown down over shoulders and back, in heavy locks, open round the face
-  const back = add(p.head, L, -0.13), sh = add(p.chest, [-0.05, 0, 0.1]);
-  out.push({ n: 'mane', m: MANE, ...box([back, sh, add(sh, [-0.1, 0, -0.3])], 0.42), v: (s, u, h) => locks(2.6)(s, u, h - p.chest[2]) + (h < p.chest[2] - 0.02 ? -0.6 : 0.2), f: (s, u, h) => {
-    const a = Math.atan2(u - p.chest[1], h - p.chest[2]), hem = 0.055 * ab(fr(a * 2.6 + s * 3) - 0.5) * 2;
-    let e = melt(egg(s, u, h, back, [0.21, 0.275, 0.27]), egg(s, u, h, add(sh, [-0.02, 0, -0.02]), [0.27, 0.345, 0.25]), 0.14);
-    e = melt(e, egg(s, u, h, add(sh, [-0.18, 0, -0.17]), [0.16, 0.22, 0.24]), 0.1) + hem * 0.55;
-    const [x, y, z] = Q(s, u, h); return cut(e, hy(mx(0, 0.03 - x), y / 1.0, (z + 0.02) / 1.1) - 0.158, 0.05); } });
-  // THE HEAD: a low brow like a shelf, a long muzzle, cheeks; bare grey-blue skin; two fangs over the lip
-  const jaw = p.jaw;
-  out.push({ n: 'face', m: (s, u, h) => { const [x, y, z] = Q(s, u, h); return z > 0.105 - 0.2 * x || x < -0.03 ? FUR : hy((x - 0.27) / 0.05, (ab(y) - 0.026) / 0.016, (z - 0.0) / 0.018) < 1 ? MAW : FACE; }, v: (s, u, h) => { const [x, y, z] = Q(s, u, h); return ab(y) < 0.03 && x > 0.14 && z > -0.03 ? 1.3 : ab(z + 0.052) < 0.014 && x > 0.1 ? -2.4 : ab(y) > 0.055 && x > 0.1 && ab(z + 0.005) < 0.03 ? 0.8 : 0; }, ...box([p.head], 0.42), f: (s, u, h) => {
-    const [x, y, z] = Q(s, u, h);
-    let e = melt(hy(x + 0.02, y, z * 1.02) - 0.155, capsule(x, ab(y), z, [0.1, 0, -0.035], [0.25, 0, -0.03], 0.09, 0.066), 0.07);
-    e = melt(e, capsule(x, ab(y), z, [0.13, 0, 0.082], [0.085, 0.115, 0.068], 0.04, 0.035), 0.03);
-    return cut(e, hy(x - 0.135, ab(y) - 0.062, z - 0.032) - 0.036, 0.01);
+  // THE MANE: a ruff of pale hair that stands out round the face like rays, and falls from there over shoulders and back in heavy locks
+  const back = H(-0.16, 0, 0.0), sh = add(p.chest, [-0.06, 0, 0.1]);
+  const rays = (s: number, u: number, h: number): number => { const [, y, z] = Q(s, u, h); return ab(fr((Math.atan2(y, z) / 6.2832) * 11 + 0.25) - 0.5) * 2; };
+  out.push({ n: 'mane', m: MANE, ...box([back, sh, add(sh, [-0.1, 0, -0.34])], 0.48), v: (s, u, h) => { const [x, y, z] = Q(s, u, h), r = hy(y, z); return x > -0.24 && r > 0.1 ? (rays(s, u, h) > 0.62 ? -1.2 : 0.5) + (r > 0.25 ? 0.5 : -0.5) : (fr(Math.atan2(u - p.chest[1], h - p.chest[2] - 0.5) * 2.3 + s) < 0.25 ? -1.3 : 0.2) + (h < p.chest[2] ? -0.5 : 0.1); }, f: (s, u, h) => {
+    const [x, y, z] = Q(s, u, h), an = rays(s, u, h);
+    let e = (hy((x + 0.1) / 0.105, y / (0.272 - 0.045 * an), (z - 0.005) / (0.262 - 0.045 * an)) - 1) * 0.1 * K;
+    e = melt(e, egg(s, u, h, add(sh, [-0.05, 0, -0.03]), [0.25, 0.33, 0.24]), 0.1);
+    e = melt(e, egg(s, u, h, add(sh, [-0.2, 0, -0.18]), [0.15, 0.21, 0.24]), 0.1);
+    return cut(e, mx(hy(y, z) - 0.135, -0.1 - x) * K, 0.03);
   } });
-  out.push({ n: 'jaw', m: FACE, v: () => -0.5, ...box([p.head], 0.42), f: (s, u, h) => { const [x, y, z] = Q(s, u, h); return capsule(x, y, z, [0.03, 0, -0.1], [0.21, 0, -0.105 - 0.1 * jaw], 0.062, 0.045); } });
-  out.push({ n: 'fang', m: TOOTH, v: () => 1.4, ...box([p.head], 0.45), f: (s, u, h) => { const [x, y, z] = Q(s, u, h); return capsule(x, ab(y), z, [0.255, 0.045, -0.06], [0.268, 0.05, -0.155], 0.021, 0.007); } });
-  out.push(eyes([H(0.142, 0.062, 0.03), H(0.142, -0.062, 0.03)], 0.028));
-  for (const q of [-1, 1]) { const o = H(-0.03, 0.155 * q, 0.03); out.push({ n: `ear${q}`, m: FACE, v: () => -0.2, ...box([o], 0.12), f: (s, u, h) => cut(egg(s, u, h, o, [0.045, 0.05, 0.07]), egg(s, u, h, add(o, add([0, 0, 0], L, 0.04)), [0.03, 0.03, 0.045]), 0.01) }); }
+  // THE HEAD: blue cheeks in ridges, a red one down the nose between them, a low brow like a shelf, deep-set eyes, two fangs over the lip
+  const jaw = p.jaw;
+  out.push({ n: 'face', m: (s, u, h) => { const [x, y, z] = Q(s, u, h); return z > 0.088 - 0.1 * x || x < -0.04 ? FUR : hy((x - 0.262) / 0.05, (ab(y) - 0.03) / 0.018, (z + 0.012) / 0.02) < 1 ? MAW : ab(y) < 0.034 && x > 0.1 ? SAIL : FACE; }, v: (s, u, h) => { const [x, y, z] = Q(s, u, h); return z > 0.088 - 0.1 * x ? 0.2 : ab(y) < 0.034 && x > 0.1 ? -0.3 : x > 0.1 && z > -0.045 ? (fr((ab(y) + z * 0.4) * 24) < 0.34 ? -1.3 : 0.7) : -0.2; }, ...box([p.head], 0.5), f: (s, u, h) => {
+    const [x, y, z] = Q(s, u, h);
+    let e = melt(hy(x + 0.03, y, z * 1.02) - 0.145, capsule(x, y, z, [0.1, 0, -0.025], [0.225, 0, -0.03], 0.082, 0.07), 0.05);
+    e = melt(e, capsule(x, ab(y), z, [0.115, 0, 0.09], [0.06, 0.12, 0.075], 0.036, 0.034), 0.02);
+    return cut(e, hy(x - 0.132, ab(y) - 0.07, z - 0.036) - 0.038, 0.008) * K;
+  } });
+  out.push({ n: 'jaw', m: (s, u, h) => (Q(s, u, h)[2] > -0.098 && Q(s, u, h)[0] > 0.05 ? MAW : FACE), v: () => -0.6, ...box([p.head], 0.5), f: (s, u, h) => { const [x, y, z] = Q(s, u, h); return capsule(x, y, z, [0.03, 0, -0.1], [0.2, 0, -0.108 - 0.12 * jaw], 0.064, 0.05) * K; } });
+  out.push({ n: 'fang', m: TOOTH, v: () => 1.4, ...box([p.head], 0.5), f: (s, u, h) => { const [x, y, z] = Q(s, u, h); return capsule(x, ab(y), z, [0.236, 0.05, -0.07], [0.25, 0.055, -0.175], 0.024, 0.008) * K; } });
+  out.push(eyes([H(0.128, 0.068, 0.034), H(0.128, -0.068, 0.034)], 0.042));
   // A TROLL'S TOOTH on a rope, as long as its forearm: the thief's treasure
-  const n0 = add(p.chest, [0.15, 0.0, 0.17]), t0 = add(p.chest, [0.29, 0.02, -0.02]), t1 = add(t0, [0.04, 0.03, -0.17]), t2 = add(t0, [0.0, 0.1, -0.33]);
-  out.push({ n: 'cord', m: ROPE, v: (s, u) => (fr((s + u) * 14) < 0.35 ? -1 : 0.4), ...box([p.chest], 0.45), f: (s, u, h) => capsule(s, ab(u - p.chest[1]), h, [n0[0] - 0.02, 0.2, n0[2] + 0.0], [t0[0], 0.02, t0[2] + 0.06], 0.026, 0.026) });
-  out.push({ n: 'tooth', m: (s, u, h) => (h > t0[2] - 0.035 ? ROPE : TOOTH), v: (s, u, h) => 0.7 + (fr((h - t0[2]) * 11 + u * 3) < 0.16 ? -0.9 : 0), ...box([t0, t2], 0.12), f: run([add(t0, [0, 0, 0.03]), t1, t2], [0.066, 0.056, 0.012], 0.03) });
+  const n0 = add(p.chest, [0.15, 0.0, 0.17]), t0 = add(p.chest, [0.3, -0.02, -0.06]), t1 = add(t0, [0.05, -0.02, -0.19]), t2 = add(t0, [0.03, -0.12, -0.36]);
+  out.push({ n: 'cord', m: COAT, v: (s, u) => (fr((s + u) * 14) < 0.35 ? -1 : 0.4), ...box([p.chest], 0.45), f: (s, u, h) => capsule(s, ab(u - p.chest[1]), h, [n0[0] - 0.02, 0.2, n0[2] + 0.0], [t0[0], 0.02, t0[2] + 0.06], 0.026, 0.026) });
+  out.push({ n: 'tooth', m: (s, u, h) => (h > t0[2] - 0.035 ? COAT : TOOTH), v: (s, u, h) => 0.7 + (fr((h - t0[2]) * 11 + u * 3) < 0.16 ? -0.9 : 0), ...box([t0, t2], 0.12), f: run([add(t0, [0, 0, 0.03]), t1, t2], [0.078, 0.066, 0.012], 0.03) });
   return out;
 }
 

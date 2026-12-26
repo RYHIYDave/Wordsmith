@@ -130,7 +130,7 @@ const SKIN: Skin = { water: PAVE, mist: HEART, floor: floorSkin, stone: () => {}
 
 // ---------------------------------------------------------------------------------------------------------------------------------------- the jungle laid round it
 /** The jungle's picture in the place's own colours: a dot's number, how near it is (troll_city_jungle.ts), and its own list of colours. */
-export type Jungle = { c: Uint8Array; near: Float32Array; rows: RGB[][] };
+export type Jungle = { c: Uint8Array; near: Float32Array; rows: RGB[][]; trunks?: number[][] };
 /** THE JUNGLE'S OWN COLOURS, chosen from all it is painted with: the commonest, and the rest to the nearest. */
 export function numbered(rgb: Uint8ClampedArray, near: Float32Array): Jungle {
   const own = ownColours(), n = new Map<number, number>();
@@ -203,6 +203,7 @@ export function layCity(layout: Layout, J: Jungle, way: Floor | null = null): La
   const Q = standing();
   Q.still.forEach((p) => A.add(p));
   W.wayStands().still.forEach((p) => A.add(p));
+  (J.trunks ?? []).forEach((q) => W.trunkShade(q).forEach((p) => A.add(p)));
   boxes = [...Q.still, ...W.wayStands().still].map(({ box: b }) => [(b[0] - b[4]) * 32, (b[0] + b[1] - 2 * MID) * 16 - b[5] * A.ZPX, (b[3] - b[1]) * 32, (b[3] + b[4] - 2 * MID) * 16 - b[2] * A.ZPX]);
   A.lamp(MID, MID, 0.24, 1.4, 1);
   A.seal();

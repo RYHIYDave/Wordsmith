@@ -104,23 +104,28 @@ export const isWay = (x: number, y: number): boolean => y > 68.3 - 0.35 * ab(x -
 // ------------------------------------------------------------------------------------------------------------------------------------------ the river
 /** Its middle, from where it comes out of the trees to where it goes in again; half its breadth there. */
 export const RIVER: [number, number, number][] = [[30, 104, 3.0], [37.5, 113, 3.2], [44.5, 120.5, 3.5], [50.2, 126.4, 4.0], [51.9, 131.4, 4.5], [50.2, 136.5, 4.4], [47.0, 142.5, 4.0], [45.5, 150, 3.6], [44, 158, 3.4]];
-/** How far a place is in the river (over 0: tiles from its bank), and how far along it. */
-export function inRiver(x: number, y: number): [number, number] {
-  let d = -99, along = 0, l = 0;
+/** How far a place is in the river (over 0: tiles from its bank), how far along it, how far to a side of its middle. */
+export function inRiver(x: number, y: number): [number, number, number] {
+  let d = -99, along = 0, l = 0, side = 0;
   for (let i = 1; i < RIVER.length; i++) {
     const [ax, ay, aw] = RIVER[i - 1], [bx, by, bw] = RIVER[i], ux = bx - ax, uy = by - ay, n = hy(ux, uy), t = mn(1, mx(0, ((x - ax) * ux + (y - ay) * uy) / (n * n))), e = aw + (bw - aw) * t - hy(x - ax - ux * t, y - ay - uy * t);
-    if (e > d) (d = e), (along = l + n * t);
+    if (e > d) (d = e), (along = l + n * t), (side = ((x - ax) * uy - (y - ay) * ux) / n);
     l += n;
   }
-  return [d + 0.32 * Math.sin(along * 0.9 + 1) + 0.2 * Math.sin(along * 2.3) + 0.3 * (noise(x * 0.9, y * 0.9, 71) - 0.5), along];
+  return [d + 0.32 * Math.sin(along * 0.9 + 1) + 0.2 * Math.sin(along * 2.3) + 0.3 * (noise(x * 0.9, y * 0.9, 71) - 0.5), along, side];
 }
+/** The river as one sees it: past the first room it goes on between the trees, and is lost there (over 0: water one sees). */
+export function riverSeen(x: number, y: number): number { if (x > 64 || y < 108) return -9; const [d] = inRiver(x, y); return d < 0 ? d : mn(d, 6.5 + inRoom(ROOMS.ford, x, y)); }
 /** THE STEPPING STONES over it: where, how large; between the third and the fifth lies one that has eyes (the old turtle: she is no part of the place, the game sets her down). */
 export const STONES: [number, number, number][] = [[46.4, 134.7, 0.78], [47.9, 133.6, 0.66], [49.3, 135.0, 0.72], [53.2, 133.4, 0.74], [54.8, 134.7, 0.62], [56.2, 133.7, 0.8]];
 export const TURTLE: P2 = [51.0, 131.2];
 
 // ------------------------------------------------------------------------------------------------------------------------------------------ his steps
 /** HIS PATH, from the first room to his fire. The hall's own begins at its street (troll_city_ground.ts). */
-export const PATH: P2[] = [[34, 135.4], [38, 135.6], [43, 134.6], [47, 136.8], [54, 136.2], [59, 134.6], [64, 134.4], [68, 135.4], [73, 134.4], [78, 132.6], [83, 135.2], [87.2, 133], [86.4, 127.6], [84.4, 124], [82.6, 118.6], [80, 112], [80.6, 107], [77.6, 103.6], [72.6, 103.4], [67.6, 102.2], [63.6, 101], [58, 101.6], [54.2, 100.6], [52.6, 97]];
+const WALKED: P2[] = [[34, 135.4], [38, 135.6], [43, 134.6], [47, 136.8], [54, 136.2], [59, 134.6], [64, 134.4], [68, 135.4], [73, 134.4], [78, 132.6], [83, 135.2], [87.2, 133], [86.4, 127.6], [84.4, 124], [82.6, 118.6], [80, 112], [80.6, 107], [77.6, 103.6], [72.6, 103.4], [67.6, 102.2], [63.6, 101], [58, 101.6], [54.2, 100.6], [52.6, 97]];
+/** (no corner in it: he is too heavy to turn on the spot) */
+const round2 = (L: P2[]): P2[] => { const o: P2[] = [L[0]]; for (let i = 0; i + 1 < L.length; i++) { const [a, b] = [L[i], L[i + 1]]; o.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]); } return [...o, L[L.length - 1]]; };
+export const PATH: P2[] = round2(round2(WALKED));
 /** (up the stair he goes in the middle: one print to a landing or two) */
 export const PATH_R: { z: number; at: P2[] }[] = [{ z: LAND_R[1].z, at: [[47.2, 86.8], [46.4, 80.6]] }, { z: LAND_R[2].z, at: [[46.7, 75.8], [46.1, 69.4]] }];
 /** Where a tree has gone down, where something was thrown: what he has done along it stands in troll_way.ts. */

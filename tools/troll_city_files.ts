@@ -31,14 +31,14 @@ export function cityJungle(): Jungle {
   const at = `${process.env.WS_JUNGLE ?? TMP}/troll_city_${sum.digest('hex').slice(0, 12)}.jungle`, n = JW * JH;
   if (fs.existsSync(at)) {
     const b = inflateSync(fs.readFileSync(at)), k = b.readUInt32LE(0);
-    return { rows: JSON.parse(b.toString('utf8', 4, 4 + k)), c: new Uint8Array(b.subarray(4 + k, 4 + k + n)), near: new Float32Array(new Uint8Array(b.subarray(4 + k + n, 4 + k + n * 5)).buffer) };
+    return { ...JSON.parse(b.toString('utf8', 4, 4 + k)), c: new Uint8Array(b.subarray(4 + k, 4 + k + n)), near: new Float32Array(new Uint8Array(b.subarray(4 + k + n, 4 + k + n * 5)).buffer) };
   }
-  const p = hallJungle(), all = paintWayJungle(p), q = C.numberedAll(all.rgb, all.near, C.numbered(p.rgb, p.near).rows), rows = Buffer.from(JSON.stringify(q.rows)), len = Buffer.alloc(4);
+  const p = hallJungle(), all = paintWayJungle(p), q = C.numberedAll(all.rgb, all.near, C.numbered(p.rgb, p.near).rows), rows = Buffer.from(JSON.stringify({ rows: q.rows, trunks: all.trunks })), len = Buffer.alloc(4);
   len.writeUInt32LE(rows.length, 0);
   fs.mkdirSync(TMP, { recursive: true });
   fs.writeFileSync(`${at}.${process.pid}`, deflateSync(Buffer.concat([len, rows, Buffer.from(q.c), Buffer.from(q.near.buffer)]), { level: 1 }));
   fs.renameSync(`${at}.${process.pid}`, at);
-  return q;
+  return { ...q, trunks: all.trunks };
 }
 /** The floor of the way to it, painted once and kept by what it was painted from. */
 export function cityWay(): Floor {

@@ -28,17 +28,20 @@ export const at2 = (u: number, w: number): number => Math.atan2(w, u);
 
 // ---------------------------------------------------------------------------------------------------------------------------------------- the stone heads
 /** How a head is told: `u` across it to the right of the picture, `f` out of its face, `z` up. `broken`: which of its tusks is; `crack`: down the other cheek. */
-type HeadLook = { broken: number; crack: number; ears: number; lids: number; horns: boolean };
-const GREAT: HeadLook = { broken: 1, crack: 1, ears: 3, lids: 0.1, horns: true };
+/** (`gape`: how far its jaw hangs down, its mouth then a cave; `late`: it stands in a low sun: nose and brow keep their stone) */
+type HeadLook = { broken: number; crack: number; ears: number; lids: number; horns: boolean; gape: number; late: boolean };
+const GREAT: HeadLook = { broken: 1, crack: 1, ears: 3, lids: 0.1, horns: true, gape: 0, late: false };
 /** THE FACE. About 5.2 high from its jaw to its crown and 3.8 broad: a low skull, a brow like a lintel drawn down in the middle, eyes sunk under it, a broad flat nose, a jaw that stands out before the rest. */
 const face = (Q: HeadLook) => {
   const cr: V3[] = [[0.98 * Q.crack, 2.62], [1.3 * Q.crack, 2.1], [1.06 * Q.crack, 1.62], [1.36 * Q.crack, 1.02], [1.2 * Q.crack, 0.3]];
   const crackAt = (u: number, z: number): number => { let e = 9; for (let i = 0; i < 4; i++) { const [a, b] = cr[i], [c, d] = cr[i + 1], px = u - a, pz = z - b, vx = c - a, vz = d - b, t = mn(1, mx(0, (px * vx + pz * vz) / (vx * vx + vz * vz))); e = mn(e, hy(px - vx * t, pz - vz * t) - (0.075 - 0.012 * i)); } return e; };
+  // (what is of the lower jaw hangs down with it)
+  const G = Q.gape, dn = (z: number): number => z + G;
   const rock = (u: number, f: number, z: number): number => {
     const a = ab(u);
     // (skull, face and jaw: three great stones worn into one)
     let e = melt(block(u, f, z, 0, -0.3, 3.1, 1.74, 1.4, 1.35, 0.9), block(u, f, z, 0, 0.3, 2.0, 1.64, 1.2, 1.25, 0.42), 0.5);
-    e = melt(e, block(u, f, z, 0, 0.86, 0.6, 1.96 - 0.1 * z, 1.36, 0.74, 0.34), 0.3);
+    e = melt(e, block(u, f, dn(z), 0, 0.86, 0.6, 1.96 - 0.1 * z, 1.36, 0.74, 0.34), 0.3);
     // (cheekbones; the brow, drawn down over the nose; the nose, its wings broad)
     e = melt(e, egg(a, f, z, 1.18, 1.18, 1.86, 0.5, 0.52, 0.34), 0.26);
     const by = 3.3 - 0.46 * mx(0, 1 - a / 1.35) + 0.12 * mx(0, a - 1.2), bf = 1.62 - 0.1 * a * a;
@@ -50,14 +53,14 @@ const face = (Q: HeadLook) => {
     e = cutOut(e, egg(a, f, z, 0.92, 1.8, 2.56, 0.56, 0.7, 0.36), 0.08);
     e = cutOut(e, egg(a, f, z, 0.4, 2.2, 1.7, 0.18, 0.34, 0.125), 0.04);
     const mz = 1.27 - 0.14 * a * a;
-    e = cutOut(e, mx(ab(z - mz) - 0.12, a - 1.46, 0.9 - f), 0.06);
+    e = cutOut(e, G ? mx(z - mz - 0.12, mz - 0.12 - G - z, a - 1.3 + 0.3 * mx(0, mz - z - G * 0.5), -0.5 - f) : mx(ab(z - mz) - 0.12, a - 1.46, 0.9 - f), 0.06);
     e = cutOut(e, mx(hy((a - 0.86 - (1.7 - z) * 0.34) / 0.07, 0) * 0.07 - 0.05, ab(z - 1.58) - 0.24, 1.1 - f), 0.08);
     e = cutOut(e, mx(ab(z - 3.62 + 0.2 * a) - 0.045, a - 1.0, 0.6 - f), 0.08);
     // (its eyes: two worn balls, their lids half down)
     e = mn(e, egg(a, f, z, 0.92, 1.3, 2.44, 0.44, 0.4, 0.3));
     e = mn(e, mx(egg(a, f, z, 0.92, 1.33, 2.46, 0.5, 0.45, 0.35), 2.52 - Q.lids - z));
     // (lower lip; teeth like blocks)
-    e = melt(e, block(u, f, z, 0, 2.06, 1.02 - 0.07 * a * a, 1.34, 0.3, 0.17, 0.15), 0.12);
+    e = melt(e, block(u, f, dn(z), 0, 2.06, 1.02 - 0.07 * a * a, 1.34, 0.3, 0.17, 0.15), 0.12);
     // (ears: long, out to the side and up; one of them broken off short)
     for (const s of [-1, 1]) {
       const gone = Q.ears === 3 ? s > 0 : false, p = u * s;
@@ -71,8 +74,8 @@ const face = (Q: HeadLook) => {
     return e;
   };
   // THE TUSKS: out of the corners of the lower jaw, up past the upper lip, as thick as a man; one is broken off, its stump torn slantwise
-  const tusk = (u: number, f: number, z: number): number => {
-    let e = 9;
+  const tusk = (u: number, f: number, z0: number): number => {
+    let e = 9; const z = dn(z0);
     for (const s of [-1, 1]) {
       const p = u * s;
       let q = melt(capsule(p, f, z, [1.16, 1.92, 0.7], [1.42, 2.3, 1.34], 0.43, 0.41), capsule(p, f, z, [1.42, 2.3, 1.34], [1.66, 2.36, 2.0], 0.41, 0.32), 0.1);
@@ -83,6 +86,8 @@ const face = (Q: HeadLook) => {
     }
     // (four teeth between them, none like the other)
     for (const [a, h] of [[-0.62, 0.3], [-0.16, 0.2], [0.24, 0.34], [0.66, 0.22]]) e = mn(e, capsule(u, f, z, [a, 2.08, 1.06], [a * 1.04, 2.16, 1.14 + h], 0.13, 0.055));
+    // (its mouth open: bad teeth in the upper jaw as well)
+    if (G) for (const [a, h] of [[-0.86, 0.34], [-0.38, 0.22], [0.1, 0.4], [0.72, 0.26]]) e = mn(e, capsule(u, f, z0, [a, 1.6, 1.36], [a * 1.04, 1.66, 1.24 - h], 0.15, 0.06));
     return e;
   };
   return { rock, tusk, crackAt };
@@ -106,6 +111,7 @@ export function head(X: number, Y: number, yaw: number, k: number, sink: number,
       const [u, f, h] = own(x, y, z);
       if (tusk(u, f, h) < rock(u, f, h)) return TUSK;
       if (crack(u, f, h) < 0.035 && f > 0.3) return HEART;
+      if (Q.gape && h < 1.42 - 0.14 * u * u && h > 0.98 - Q.gape && f < 1.62 && f > -0.7 && ab(u) < 1.4) return HEART;
       // (moss where rain lies: on the crown, on the brow, on the lip and the nose; more of it low down)
       const n = noise(u * 2.1 + 5, f * 2.1 + h * 1.7, s) * 0.62 + noise(u * 6, h * 6 + f * 3, s + 1) * 0.38, top = rock(u, f, h + 0.07) > rock(u, f, h) + 0.045 ? 0.3 : 0;
       const slot = ab(h - 1.27 + 0.14 * u * u) < 0.2 && ab(u) < 1.5;
@@ -115,7 +121,7 @@ export function head(X: number, Y: number, yaw: number, k: number, sink: number,
       const [u, f, h] = own(x, y, z), n = noise(u * 1.3, h * 1.5 + f, s + 2), g = noise(u * 5.5, h * 5.5 + f * 4, s + 3);
       // (three courses of blocks, their joints worn; streaks the rain has left under the brow; the eyes' hollows dark)
       const row = Math.floor(h / 1.28), jn = mn(ab(fr(h / 1.28) - 0.5) * -2 + 1, 1) < 0.028 || ab(fr(u / 1.5 + row * 0.37) - 0.5) > 0.489 ? -1.1 : 0;
-      const ball = hy((ab(u) - 0.92) / 0.5, (h - 2.46) / 0.36), eye = ball < 1 && f > 1.3 && f < 1.8 ? (h > 2.5 - Q.lids ? 0.9 : hy((ab(u) - 0.88) / 0.13, (h - 2.36) / 0.13) < 1 ? -2.2 : 1.2) : hy((ab(u) - 0.92) / 0.66, (h - 2.56) / 0.42) < 1 && f > 0.8 ? -1.0 : ab(h - 1.27 + 0.14 * u * u) < 0.13 && ab(u) < 1.5 && f > 0.6 && f < 1.75 ? -2 : (hy(u / 0.85, (h - 1.95) / 0.5) < 1 && f > 1.7) || (f > 1.6 && h > 2.75 && h < 3.5) ? 0.7 : 0, rain = f > 0.9 && h < 2.6 && noise(u * 9, 3, s + 4) > 0.72 ? -0.5 : 0;
+      const ball = hy((ab(u) - 0.92) / 0.5, (h - 2.46) / 0.36), eye = ball < 1 && f > 1.3 && f < 1.8 ? (h > 2.5 - Q.lids ? 0.9 : hy((ab(u) - 0.88) / 0.13, (h - 2.36) / 0.13) < 1 ? -2.2 : 1.2) : hy((ab(u) - 0.92) / 0.66, (h - 2.56) / 0.42) < 1 && f > 0.8 ? -1.0 : ab(h - 1.27 + 0.14 * u * u) < 0.13 && ab(u) < 1.5 && f > 0.6 && f < 1.75 ? -2 : (hy(u / 0.85, (h - 1.95) / 0.5) < 1 && f > 1.7) || (f > 1.6 && h > 2.75 && h < 3.5) ? (Q.late ? -0.75 : 0.7) : 0, rain = f > 0.9 && h < 2.6 && noise(u * 9, 3, s + 4) > 0.72 ? -0.5 : 0;
       return (n - 0.5) * 1.3 + (g > 0.7 ? 0.45 : g < 0.26 ? -0.55 : 0) + jn + eye + rain + (tusk(u, f, h) < rock(u, f, h) ? 0.5 : 0);
     },
   });

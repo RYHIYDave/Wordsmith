@@ -6,7 +6,7 @@ import * as C from './jungle_camp';
 import { hash } from './jungle_kit';
 import { OX as HX, OY as HY, PH as HH, PW as HW, open as hallOpen } from './troll_city_jungle';
 import type { Painted } from './troll_city_jungle';
-import { FLIGHTS, LAND_R, MID, UP, inRiver, wayOpen } from './troll_way_plan';
+import { FLIGHTS, LAND_R, MID, UP, inRiver, riverSeen, wayOpen } from './troll_way_plan';
 
 export const JW = 5180, JH = 3260, JX = 3900, JY = HY;
 const mx = Math.max, mn = Math.min, hy = Math.hypot, ab = Math.abs;
@@ -18,11 +18,12 @@ export function masonry(x: number, y: number): number {
   return o;
 }
 /** How far a place is out of the forest: the way, its masonry, the hall. */
-export const clearing = (x: number, y: number): number => mx(wayOpen(x, y), y < 112 && y > 62 && x < 66 ? masonry(x, y) : -9, hallOpen(x - MID, y - MID));
+export const clearing = (x: number, y: number): number => mx(wayOpen(x, y), riverSeen(x, y) * 0.8 - 0.1, y < 112 && y > 62 && x < 66 ? masonry(x, y) : -9, hallOpen(x - MID, y - MID));
 /** WHERE NOTHING GROWS UP before what is built: [place, how far to each side, up and down; dots]. */
 const CLEAR: [number, number, number, number][] = [[54.2, 125.4, 150, 70], [87.6, 120.6, 60, 40], [89.8, 119.8, 120, 40], [76, 128.4, 70, 46], [82.6, 95.8, 90, 50], [72.2, 96.6, 90, 50], [77.4, 95.4, 60, 36], [79.8, 95.2, 50, 36], [65.2, 99.2, 70, 50], [86.9, 101, 90, 50], [69.6, 97.8, 50, 40]];
 
-export function paintWayJungle(hall: Painted): Painted {
+/** `trunks`: the giants of the way, as they stand: [foot, how thick, how far off, how high], dots. */
+export function paintWayJungle(hall: Painted): Painted & { trunks: number[][] } {
   const S = new C.Scene(JW, JH), X = (x: number): number => x + JX, Y = (y: number): number => y + JY, L = C.LEAF, Q = 4, cw = Math.ceil(JW / Q) + 1, ch = Math.ceil(JH / Q) + 1;
   // (how open each place is, and how far it is down to open ground, and up to it: by columns)
   const O = new Float32Array(cw * ch), down = new Float32Array(cw * ch), upto = new Float32Array(cw * ch), wet = new Uint8Array(cw * ch);
@@ -110,5 +111,5 @@ export function paintWayJungle(hall: Painted): Painted {
     const patch = C.vn(sx / 120, sy / 60, 73), tone = 1.3 + 2.6 * lit + (patch > 0.6 ? 0.9 : 0) - (front > 130 && o < -3 ? 0.5 : 0) + (hash(i, 4, 71) - 0.5) * 0.8;
     C.bush(S, X(sx), Y(sy), size, tone, i);
   }
-  return { rgb: S.rgb, near: S.z };
+  return { rgb: S.rgb, near: S.z, trunks: big.map((q) => q.map(Math.round)) };
 }
