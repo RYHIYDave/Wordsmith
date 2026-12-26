@@ -51,6 +51,8 @@ func run(main, hero, d: String) -> void:
 			await _nooks()
 		"sides":
 			await _sides()
+		"rolls":
+			await _rolls()
 		"cost":
 			await _cost()
 		"fall":
@@ -132,6 +134,41 @@ func _held(at: Vector2, face: Vector2, list := "", i := 0) -> void:
 	boss.world = home + at
 	boss.face = face.normalized()
 	boss._place()
+
+
+## `--what=rolls`: the hero stands still and is always as in the middle of a roll; then the same without it. None of his blows may find him in the first, nor move him, nor take his leg.
+func _rolls() -> void:
+	RenderingServer.render_loop_enabled = false
+	for rolls in [true, false]:
+		await _begin(M._arg("cls") if M._arg("cls") != "" else "warrior")
+		var W = boss.h2
+		boss.life = boss.max_life * 0.45
+		W.plan = ["pounce", "runby", "leg", "mist", "howl", "pounce", "ring", "leg", "runby"]
+		W.to("hunt", 0.3)
+		for k in W.tally:
+			W.tally[k] = [0, 0]
+		var t := 0.0
+		var moved := 0.0
+		var hauled := 0.0
+		var had: float = h.life
+		while t < 45.0:
+			h.life = h.max_life
+			h.auto_attack = false
+			h.auto_dir = Vector2.ZERO
+			if rolls:
+				h._invuln = maxf(h._invuln, 0.2)
+			var was: Vector2 = h.world
+			await M.get_tree().process_frame
+			t += M.get_process_delta_time()
+			moved += h.world.distance_to(was)
+			hauled += M.get_process_delta_time() if W.ph == "haul" else 0.0
+			boss.life = boss.max_life * 0.45
+			had = minf(had, h.life)
+		var hits := {}
+		for k in ["pounce", "runby", "leg", "mist", "ring", "ice", "after"]:
+			hits[k] = W.tally[k]
+		print("WOLFROLLS %s: did and hit %s; the hero moved %.1f tiles, by the leg %.1f s, his least life %d%%" % ["in a roll" if rolls else "standing", hits, moved, hauled, roundi(100.0 * had / h.max_life)])
+	RenderingServer.render_loop_enabled = true
 
 
 ## `--what=sides --list=walk --i=0`: one of his pictures from all eight sides, and where his eyes are in it.

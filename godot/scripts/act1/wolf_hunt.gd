@@ -289,10 +289,16 @@ func died(m) -> void:
 	m.z_index = 0
 	if ground == null:
 		return
+	# (struck down in the mist he bursts out of it, whole: nothing of him is mist any more)
+	if ph in ["backs", "ring", "into", "bank"] and ice != null:
+		ice.burst(m.world, m.face)
 	if ph in ["backs", "ring"]:
 		ground.goes(m.world, m.face, float(FOG["goes"]))
 	else:
 		ground.let_go()
+	if m._sprite != null and m._sprite.material is ShaderMaterial and m._sprite.material.has_meta("clips"):
+		m._sprite.material.set_shader_parameter("line", 1e9)
+		m._sprite.material.set_shader_parameter("into", Vector3(1.0, 0.0, 0.0))
 	ground.holds = null
 	ground.lake.day(m.position, float(FOG["goes"]))
 	var e = load("res://scripts/snow/wolf_end.gd").new()
