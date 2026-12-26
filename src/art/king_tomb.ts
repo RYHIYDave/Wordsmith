@@ -5,8 +5,8 @@ import * as A from './solid/world';
 import type { Layout, RGB, Skin, Stuff } from './solid/world';
 import { box, capsule, chain, h2, limbs, noise, oct, taper } from './solid/shapes';
 import type { F3, Limb } from './solid/shapes';
-import { opening } from './solid/openings';
-import type { Hung, Kind } from './solid/openings';
+import { hangs, needs, ribOver, rootIn, vault, vaultAt } from './king_vault';
+import type { Hole, Window } from './king_vault';
 
 const { S } = A;
 const mx = Math.max, mn = Math.min, ab = Math.abs;
@@ -167,6 +167,7 @@ const SKIN: Skin = {
     else if (m === IRON) (S.gloss = 0.3), (S.v = -0.7);
     else S.gloss = 0.6;
   },
+  airTop: 11.7, airStep: 0.05, airSteps: [[3.6, 2.15], [1.7, 1.65], [0.25, 1.1]],
   ripple: (x, y) => { let r = 0; for (const p of pools) { const q = Math.hypot(x - p.x - 0.6, y - p.y + 0.4); if (q < 1.7) r += Math.sin(q * 15) * (1 - q / 1.7); } return r * 0.8; },
 };
 
@@ -530,7 +531,9 @@ export type Laid = { movers: Mover[]; more: Record<string, unknown> };
 /** One laying of floor 1, whole: stood, lit and sealed (solid/world.ts); what moves in it, and what Godot must know besides. */
 export function layTomb(q: Input): Laid {
   const L = q.layout, at = { x: q.up.x + 1.2, y: (q.up.y0 + q.up.y1) / 2 };
+  A.setLight(1.25, -0.52, 13.6, -5.2, 4.7);
   A.colours(STUFFS, TORCH, day);
+  beams = [];
   brasses = []; pools = []; fallenRoom.length = 0;
   fallenRoom.push(at);
   const boss = L.rooms.find((r) => r.kind === 'boss')!;
@@ -560,14 +563,8 @@ export function layTomb(q: Input): Laid {
       movers.push({ kind: 'door', i, x: X, y: Y, steps: Array.from({ length: 9 }, (_, k) => portcullis(d.alongX, X, Y, k / 8)) });
     }
   });
-  for (const a of q.arches) {
-    archway(a.alongX, a.a, a.p);
-    // (a small fall of light in every other way through)
-    if (h2(a.a, a.p, 61) < 0.55) { const s = a.a * 31 + a.p; A.open(opening(a.alongX ? a.a + 2.5 : a.p + 1.6, a.alongX ? a.p + 1.6 : a.a + 2.5, 1.75, 'fallen', s)); }
-  }
+  for (const a of q.arches) archway(a.alongX, a.a, a.p);
   for (const r of L.rooms) roomLight(r, at);
-  // (the long bend of the third laying has no room's light near it: one of its own)
-  if (q.name === 'floor1v4_n2') A.open(opening(129, 84, 2.7, 'ribs', 77));
   for (const t of q.things) thing(t);
   for (const p of L.props) {
     const G = A.groundAt(p.x, p.y);
@@ -575,37 +572,83 @@ export function layTomb(q: Input): Laid {
   }
   L.stairs.forEach((s, i) => { const x = s.way === 'x'; movers.push({ kind: 'stair', i, x: s.x + (x ? 1.2 : 0.62), y: s.y + (x ? 0.62 : 1.2), steps: [null], well: { x0: s.x, y0: s.y, x1: s.x + (x ? 2.4 : 1.25), y1: s.y + (x ? 1.25 : 2.4), down: s.way, deep: 0.27 } }); });
   A.seal();
-  return { movers, more: { swing: { x: boss.x + boss.w * 0.74, y: boss.y + boss.h * 0.3 }, up: at } };
+  return { movers, more: { swing: { x: boss.x + boss.w * 0.74, y: boss.y + boss.h * 0.3 }, up: at, beams } };
 }
-/** A room's light, its water, and in the first the king's brass: one great slab, a lesser one or two, one that climbs its wall. */
+/** (for godot: where each light comes in: king_vault.ts `vault`) */
+let beams: number[][] = [];
+const VAULT_STUFFS = { stone: MARBLE, iron: IRON, root: BARK, sky: MIST };
+/** How many tiles are free behind a wall's tile, as the eye looks (up to 15). */
+const freeBehind = (i: number, j: number): number => { for (let k = 1; k < 15; k++) for (const [a, b] of [[0, 0], [0, 1], [1, 0]]) if (A.isFloor(i - k + a, j - k + b)) return k; return 15; };
+/** Stands a piece of vault on a room's far left wall; its height by `top`, over the wall's head. */
+function stood(r: { id: number; x: number }, u0: number, u1: number, from: number, top: (u: number) => number, holes: Hole[], windows: Window[], over?: Stretch['over']): { stand?: boolean; tag?: number; wall?: number } {
+  // (would it hide some other room's floor? then it is there only while he is in this one)
+  let hides = !!over && over[2] < 3;
+  for (let u = u0; u <= u1; u += 0.5) { let z = top(u); for (const h of holes) if (ab(u - h.u) < h.ru) z = mx(z, ribOver(r.x, from, h, u)[1] + 0.3); if (needs(z, from) > freeBehind(r.x - 1, mn(Math.ceil(u1) - 1, Math.floor(u)))) hides = true; }
+  beams.push(...vault({ p: r.x, u0, u1, from, top, holes, windows, room: hides ? r.id : -1, over, stuffs: VAULT_STUFFS, course }));
+  return hides ? { stand: true, tag: r.id * 2 + 2, wall: r.x } : {};
+}
+type Stretch = { a: number; b: number; from: number; over?: [number, number, number] };
+/** The stretches of a room's far left wall: from, to, how high the wall is there (its least). `past`: over a way through as well, where there is wall on both its sides. */
+function stretches(r: { x: number; y: number; h: number }, past = false): Stretch[] {
+  const o: Stretch[] = [], is = (j: number): boolean => j < r.y + r.h && A.kindAt(r.x - 1, j) === 2 && !A.cutAt(r.x - 1, j) && A.isFloor(r.x, j);
+  for (let j = r.y; j < r.y + r.h; j++) { if (!is(j)) continue; let e = j; while (is(e)) e++;
+    // (where some of it is high and some low, the high part, if that is long enough)
+    let best = [j, j], c = j; for (let q = j; q <= e; q++) if (q === e || A.wallHeight(r.x - 1, q) < 2.6) { if (q - c > best[1] - best[0]) best = [c, q]; c = q + 1; }
+    const high = best[1] - best[0] >= 3 && (best[1] - best[0]) * 2 > e - j; o.push(high ? { a: best[0], b: best[1], from: 4 } : { a: j, b: e, from: 2 }); j = e; }
+  if (past) for (let i = 0; i + 1 < o.length; i++) if (o[i + 1].a - o[i].b <= 4 && !o[i].over) { const [p, q] = o.splice(i, 2); o.splice(i, 0, { a: p.a, b: q.b, from: mx(p.from, q.from), over: [p.b, q.a, 2.55] }); }
+  return o;
+}
+/** ONE GREAT HOLE in what stands of the vault from u0 to u1, its middle at U: high on one side of it, a horn of it on the other, between them only the rib. */
+function greatHole(r: { id: number; x: number }, u0: number, u1: number, from: number, U: number, ru: number, high: number, windows: Window[], s: number, chains: [number, number, 'ring' | 'hook' | 'none'][], over?: Stretch['over']): void {
+  const hole = { u: U, z: (from + 0.15 + high) / 2, ru, rz: (high - from - 0.15) / 2, s }, H = high - from;
+  const top = (u: number): number => {
+    const d = (u - U) / ru, n = (noise(u * 0.9, 3, 76 + s) - 0.5) * 1.2;
+    return n + from + (d < -0.95 ? (u < u0 + 1.2 ? 0.34 : windows.length ? 0.66 : 0.6) * H : d < -0.5 ? H * 0.83 - (d + 0.95) * 3 : d < 0.6 ? 1.4 : d < 1 ? H * 0.77 - (d - 0.6) * 1.5 : H * 0.5 - (u - U - ru) * 1.5);
+  };
+  const more = stood(r, u0, u1, from, top, [hole], windows, over);
+  for (const [u, long, end] of chains) { const [x, z] = ribOver(r.x, from, hole, U + u); hangs(x, U + u, z, z - long, end, IRON, 0.27, more); }
+  rootIn(vaultAt(r.x, from, from + H * 0.66) + 0.42, U - ru * 0.72, from + H * 0.66, 0.12 + ru * 0.013, s + 2, BARK, more);
+}
+/** A row of barred windows from u0 to u1, or one great grate, in a gable of whole stones. */
+function windowsIn(r: { id: number; x: number }, u0: number, u1: number, from: number, W: Window[], s: number, over?: Stretch['over']): void {
+  const c = (u0 + u1) / 2, half = (u1 - u0) / 2, H = mx(...W.map((w) => w.z1 + w.rise)) + 0.75;
+  stood(r, u0, u1, from, (u) => H + 0.35 - mx(0, ab(u - c) - half * 0.55) * (1.5 / mx(1, half)) + (noise(u * 1.1, s, 83) - 0.5) * 0.9, [], W, over);
+}
+const lancet = (u: number, from: number, tall = 1.9): Window => ({ u, r: 0.78, z0: from + 0.45, z1: from + 0.45 + tall, rise: 0.95, bars: 2, across: 2 });
+/** A room's light, its water, and in the first the king's brass. ALL ITS LIGHT COMES THROUGH WHAT IS SEEN on its far left wall (king_vault.ts): in a large room a great
+ *  hole in the fallen vault, a great grate or a row of windows; in a narrow one a window or two to each stretch of its wall. */
 function roomLight(r: { id: number; x: number; y: number; w: number; h: number; kind: string }, at: { x: number; y: number }): void {
-  const s = r.id * 101 + 7, K3: Kind[] = ['fallen', 'grate', 'ribs'], k = Math.floor(h2(s, 2) * 3);
-  const put = (x: number, y: number, rad: number, kind: Kind, n: number, hung: Hung[] = []): void => { A.open(opening(x, y, rad, kind, s * 13 + n, hung)); };
+  const s = r.id * 101 + 7, k = Math.floor(h2(s, 2) * 3), large = mn(r.w, r.h) >= 14, R = stretches(r, large).filter((q) => q.b - q.a >= 3).sort((p, q) => q.b - q.a - p.b + p.a);
   if (mn(r.w, r.h) < 6) return;
-  if (mn(r.w, r.h) < 14) {
-    // (a narrow room: one every ten tiles of its length)
-    const n = mx(1, Math.round(mx(r.w, r.h) / 10)), rad = mn(3.6, mn(r.w, r.h) * 0.34);
-    for (let i = 0; i < n; i++) put(r.x + r.w * (r.w > r.h ? (i + 0.5) / n : 0.55), r.y + r.h * (r.w > r.h ? 0.5 : (i + 0.5) / n), rad, K3[(k + i) % 3], i);
-    return;
-  }
-  const wx = r.x + r.w - 4.2, wy = r.y + (h2(s, 9) < 0.5 ? r.h * 0.62 : r.h * 0.3);
   const first = at.x > r.x - 2 && at.x < r.x + r.w && at.y > r.y && at.y < r.y + r.h, boss = r.kind === 'boss';
-  if (!boss) {
+  if (!boss && large) {
+    const wx = r.x + r.w - 4.2, wy = r.y + (h2(s, 9) < 0.5 ? r.h * 0.62 : r.h * 0.3);
     for (let j = r.y; j < r.y + r.h; j++) for (let i = r.x; i < r.x + r.w; i++) if (A.isFloor(i, j) && !A.raisedAt(i, j) && Math.hypot((i + 0.5 - wx) / 4.4, (j + 0.5 - wy) / 3.4) < 1.1) sunk[j * A.W + i] = 1;
     pools.push({ x: wx, y: wy, rx: 3.9, ry: 2.9, s });
   }
   if (first) {
-    put(at.x + 7, at.y + 0.5, 4.4, 'grate', 3);
-    put(at.x + 12.3, r.y + 1.2, 3.6, 'fallen', 11);
-    if (r.h > 17) put(r.x + r.w * 0.34, r.y + r.h * 0.95, 2.8, 'ribs', 2);
-    put(r.x + r.w * 0.96, r.y + r.h * 0.72, 2.7, 'fallen', 4);
+    // (over the way up to the town one great grate, and in its light on the floor the king's brass)
     brasses.push({ x: at.x + 7.4, y: at.y + 0.4, alongX: false, k: 1.75 });
+    windowsIn(r, at.y - 1.3, at.y + 9.1, 4, [{ u: at.y + 3.9, r: 4, z0: 4.7, z1: 7.5, rise: 1.9, bars: 7, across: 3 }], s, [at.y - 2.3, at.y + 2.6, 3.4]);
     return;
   }
-  const big = mn(r.w, r.h) * (boss ? 0.27 : 0.25), gx = r.x + r.w * (0.5 + 0.12 * (h2(s, 3) - 0.5)), gy = r.y + r.h * (0.56 + 0.1 * (h2(s, 4) - 0.5));
-  // (the Warden's chains hang in the great light of his hall: none as long as another, none as far from the next; one ends in a hook)
-  put(gx, gy, big, boss ? 'fallen' : k === 2 ? 'grate' : K3[k], 0, boss ? [{ x: big * 1.5, y: -big * 0.95, long: big * 0.95, end: 'ring' }, { x: big * 1.6, y: -big * 0.72, long: big * 2.1, end: 'hook' }, { x: big * 1.45, y: 0.1, long: big * 1.25, end: 'ring' }] : []);
-  put(r.x + r.w * 0.72, r.y + 0.6, 2.9 + h2(s, 5) * 0.6, K3[(k + 1) % 3], 1);
-  if (r.h > 17) put(r.x + r.w * 0.34, r.y + r.h * 0.95, 2.6 + h2(s, 6) * 0.6, K3[(k + 2) % 3], 2);
-  if (r.w > 19) put(r.x + r.w * 0.96, r.y + r.h * 0.6, 2.5 + h2(s, 7) * 0.5, 'fallen', 3);
+  if (!R.length) return;
+  const { a, b, from, over } = R[0], n = b - a;
+  if (boss) {
+    // THE WARDEN'S HALL: his chains hang from the rib, none as long as another; one ends in a hook. Toward the corner two barred windows
+    const U = mn(r.y + 17.2, b - 7.6), W = [a + 1.9, a + 5.4].filter((u) => u < U - 7.9).map((u) => lancet(u, from));
+    greatHole(r, a - (from > 3 ? 0.6 : 0), mn(b, U + 8.2), from, U, 6.9, from + 7.6, W, 5, [[-3.6, 2.7, 'ring'], [0.2, 4.0, 'hook'], [3.1, 2.0, 'ring']], over);
+    return;
+  }
+  if (!large) {
+    for (const { a, b, from } of R) { const c = (a + b) / 2, two = b - a >= 6.5; windowsIn(r, c - (two ? 3.1 : 1.45), c + (two ? 3.1 : 1.45), from, two ? [lancet(c - 1.45, from), lancet(c + 1.45, from)] : [lancet(c, from)], s + a); }
+    return;
+  }
+  // (its light falls three tiles or so nearer the corner than it comes in)
+  const mid = (wide: number): number => mx(a + wide, mn(b - wide, r.y + r.h * 0.5 + 3.4));
+  if (n >= 11 && k !== 1) { const ru = mn(5.6, n / 2 - 1.2), U = mid(ru + 1.1); greatHole(r, mx(a, U - ru - 2.6), mn(b, U + ru + 1.4), from, U, ru, from + 3.9 + ru * 0.42, [], (s % 7) + 6, k ? [[-ru * 0.5, 1.6, 'none'], [ru * 0.3, 2.3, 'ring']] : [[ru * 0.42, 1.8, 'none']], over); }
+  else if (n >= 7) { const g = mn(4, n / 2 - 1.1), U = mid(g + 1); windowsIn(r, U - g - 1, U + g + 1, from, [{ u: U, r: g, z0: from + (over ? 0.8 : 0.55), z1: from + 3.3, rise: 1.5 + g * 0.1, bars: Math.round(g * 1.8), across: 3 }], s, over); }
+  else { const c = mid(mn(n / 2, 3.1)), two = n >= 6; windowsIn(r, c - (two ? 3 : n / 2), c + (two ? 3 : n / 2), from, two ? [lancet(c - 1.4, from, 2.4), lancet(c + 1.4, from, 2.4)] : [lancet(c, from, 2.4)], s, over); }
+  // (and a window in what else there is of the wall)
+  for (const { a, b, from } of R.slice(1, 3)) if (b - a >= 4) { const c = (a + b) / 2; windowsIn(r, c - 1.5, c + 1.5, from, [lancet(c, from)], s + a); }
 }

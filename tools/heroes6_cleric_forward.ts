@@ -24,7 +24,7 @@ function look(name: string, f: number, aim: boolean): void {
   if (out.length) { bad++; console.log(`${name} ${f}${aim ? ' (lands)' : ''}: ${out.join('; ')}`); }
 }
 let n = 0;
-for (const k of ['stand', 'stand_coals', 'stand_chain', 'run', 'town_stand', 'town_walk', 'hold_on']) for (let f = 0; f < MOVES[k].frames; f++) { look(k, f, false); n++; }
+for (const k of ['stand', 'stand_coals', 'stand_chain', 'run', 'town_stand', 'town_walk', 'hold_on', 'hold_walk']) for (let f = 0; f < MOVES[k].frames; f++) { look(k, f, false); n++; }
 for (const k of ['tap1', 'tap2', 'tap3', 'hold', 'hold_end', 'big_end', 'struck_f', 'struck_b', 'fall']) for (const f of [k === 'big_end' || k === 'tap2' || k === 'tap3' || k === 'hold_end' ? -1 : 0, MOVES[k].frames - 1]) if (f >= 0) { look(k, f, false); n++; }
 for (const k of ['tap1', 'tap2', 'tap3', 'hold_end', 'big_go']) { look(k, MOVES[k].hit as number, true); n++; }
 console.log(`FORWARD: ${n} pictures, ${bad} not forward`);
