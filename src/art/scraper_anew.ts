@@ -27,6 +27,8 @@ export interface SaFrame {
   pool: number;
   /** Its small mouth limbs' round. */
   chew: number;
+  /** Not it at all but its shears, thrown: how far round they have spun. */
+  loose?: number;
   /** Something of the fight's on it: the net it is tied up in. */
   worn?: (b: Solid7, W: (p: V3) => V3) => void;
 }
@@ -47,7 +49,7 @@ export const STRIPS: readonly { on: 'body' | 'tail' | 'arm0' | 'arm1'; p: V3; n:
 ];
 
 /** Its pose: that of art/scraper.ts, and which way each claw points (its own frame). */
-export interface SaPose extends SrPose { way?: [V3, V3] }
+export interface SaPose extends SrPose { way?: [V3, V3]; /** The claw whose shears are gone from it, thrown: 0 its left, 1 its right, 2 both. */ bare?: number }
 
 export interface Claw { hand: V3; elbow: V3; wrist: V3; fwd: V3; inward: V3; up: V3 }
 /** Its claw `k`: how it lies (its own frame). Its blades' flat is rolled out toward the side it is on, so that they are seen broad. */
@@ -197,6 +199,30 @@ export function scraperSolid(fr: SaFrame): Solid7 {
     b.loft(`${n}c`, horn, along([{ p: low, x: 2.1, y: 1.8 }, { p: [foot[0], foot[1], foot[2] + 0.6], x: 0.6, y: 0.6 }], out, 5), { cap: [true, true] });
   });
 
+  // (two shear blades on one rivet, out of `pivot` along F; `side`: whose left, whose right)
+  const shears = (n: string, pivot: V3, F: V3, I: V3, U: V3, side: number, open: number, glint: number): void => {
+  for (const q of [0, 1]) {
+    // (q 0: the inner blade; 1: the outer, that swings the wider)
+    const s = q ? -1 : 1, d = norm(turn(F, U, -side * s * (q ? 3 + 47 * open : 2 + 17 * open))), e = norm(mul(cross(U, d), side * s)), LONG = CLAW_TIP;
+    const blade = [[-0.04, 7, 2, 3.4], [0.1, 13, 2.6, 3.5], [0.28, 14.6, 3, 3.2], [0.52, 12.6, 2.8, 2.7], [0.76, 8, 2, 2.1], [0.92, 3.4, 1, 1.3], [1, 0.1, 0.1, 0.3]].map(([f, spine, cut, th]) => {
+      const m = at3(pivot, d, f * LONG, U, s * 1.7), bend = 1.6 * Math.sin(clamp(f) * Math.PI);
+      return [at3(m, e, -spine, U, th * 0.62), at3(m, e, -spine * 0.3 + cut * 0.2, U, th * 0.5 + bend * 0.3), at3(m, e, cut), at3(m, e, -spine * 0.3 + cut * 0.2, U, -th * 0.5), at3(m, e, -spine, U, -th * 0.62)];
+    });
+    b.loft(`${n}blade${q}`, bladeM, blade, { cap: [true, true], dk: (_i, j) => (j === 4 ? 0.06 : 0) });
+    if (glint > 0.5) b.glows.push({ a: at3(pivot, d, 8), b: at3(pivot, d, LONG), r: 9, k: 0.7 * glint });
+  }
+  b.loft(`${n}rivet`, horn, [ring(at3(pivot, F, 3, U, 4), mul(F, 3.8), mul(I, 3.8), 8), ring(at3(pivot, F, 3, U, 6), mul(F, 2.8), mul(I, 2.8), 8)], { cap: [true, true], dk: () => 0.04 });
+  };
+  // (THROWN: the shears alone, flat on the ground, turned so far round; with the collar they tore out by)
+  if (fr.loose !== undefined) {
+    b.tris.length = 0;
+    b.glows.length = 0;
+    const F: V3 = [Math.cos(fr.loose), Math.sin(fr.loose), 0], I: V3 = [Math.sin(fr.loose), -Math.cos(fr.loose), 0], pivot = at3([0, 0, 7], F, -14);
+    const Q = (f: number, w: number, h: number): V3[] => ring(at3(pivot, F, f), mul(Z, h), mul(I, w), 10);
+    shears('loose', pivot, F, I, Z, 1, 0.42, 0);
+    b.loft('loosec', horn, [Q(-6, 6, 4), Q(-1.2, 11, 6), Q(1.6, 10, 5.6)], { cap: [true, true] });
+    return b;
+  }
   // --- ITS CLAWS: arm, elbow, wrist of armour; and out of the wrist two shear blades on one rivet -------------------------------------------------------------
   for (const k of [0, 1]) {
     const side = k ? -1 : 1, c = clawOf(P, k), sh: V3 = [SHOULDER[0] - 3, side * SHOULDER[1], SHOULDER[2]], n = `arm${k}`;
@@ -212,20 +238,10 @@ export function scraperSolid(fr: SaFrame): Solid7 {
     spike(b, `${n}u`, horn, at3(W(c.hand), F, -9, I, -9.5, U, 3), add(mul(I, -1), add(mul(U, 0.5), mul(F, -0.4))), 2.4, 7, 5);
     // (their springs' heads: a horn collar)
     b.loft(`${n}c`, horn, [Q(-1.2, 12.2, 8.6), Q(1.6, 11, 7.6)], { cap: [true, true] });
-    const open = P.open[k], pivot = at3(W(c.hand), F, 0);
-    for (const q of [0, 1]) {
-      // (q 0: the inner blade; 1: the outer, that swings the wider)
-      const s = q ? -1 : 1, d = norm(turn(F, U, -side * s * (q ? 3 + 47 * open : 2 + 17 * open))), e = norm(mul(cross(U, d), side * s)), LONG = CLAW_TIP;
-      const blade = [[-0.04, 7, 2, 3.4], [0.1, 13, 2.6, 3.5], [0.28, 14.6, 3, 3.2], [0.52, 12.6, 2.8, 2.7], [0.76, 8, 2, 2.1], [0.92, 3.4, 1, 1.3], [1, 0.1, 0.1, 0.3]].map(([f, spine, cut, th]) => {
-        const m = at3(pivot, d, f * LONG, U, s * 1.7), bend = 1.6 * Math.sin(clamp(f) * Math.PI);
-        return [at3(m, e, -spine, U, th * 0.62), at3(m, e, -spine * 0.3 + cut * 0.2, U, th * 0.5 + bend * 0.3), at3(m, e, cut), at3(m, e, -spine * 0.3 + cut * 0.2, U, -th * 0.5), at3(m, e, -spine, U, -th * 0.62)];
-      });
-      b.loft(`${n}blade${q}`, bladeM, blade, { cap: [true, true], dk: (_i, j) => (j === 4 ? 0.06 : 0) });
-      if (P.glint > 0.5) b.glows.push({ a: at3(pivot, d, 8), b: at3(pivot, d, LONG), r: 9, k: 0.7 * P.glint });
-    }
-    b.loft(`${n}rivet`, horn, [ring(at3(pivot, F, 3, U, 4), mul(F, 3.8), mul(I, 3.8), 8), ring(at3(pivot, F, 3, U, 6), mul(F, 2.8), mul(I, 2.8), 8)], { cap: [true, true], dk: () => 0.04 });
+    // (thrown: an empty socket, dark, with a horn lip)
+    if (P.bare === k || P.bare === 2) { b.loft(`${n}socket`, dark, [Q(1.7, 9.4, 6.2), Q(-1, 5, 3)], { cap: [true, true] }); continue; }
+    shears(n, at3(W(c.hand), F, 0), F, I, U, side, P.open[k], P.glint);
   }
-
   // --- ITS FACE: the dark under its beak, small limbs at work in it; the eyes, large, on stalks -------------------------------------------------------------------
   b.loft('mouth', dark, [ring(W([28, 0, 1]), T(mul(Y, 8)), T(mul(Z, 7)), 8), ring(W([33.5, 0, -1]), T(mul(Y, 4.4)), T(mul(Z, 4.4)), 8)], { cap: [true, true] });
   for (const s of [1, -1]) for (const [j, y, z] of [[0, 5, -4], [1, 2.4, -6]] as const) {

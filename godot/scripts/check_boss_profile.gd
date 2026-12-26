@@ -178,6 +178,10 @@ var KEEP := 0.0
 ## (the Cantor's fight done over, for his film: so many of his singers struck down before himself; and the laying he is fought in)
 var SINGERS_FIRST := 0
 var lay := ""
+## (steered, he uses his second move too: the one who keeps away, check_from_far.gd)
+var SECONDS := false
+## (steered, and only running now: he does not shoot)
+var RUNS := false
 const PACE := 4.6
 ## (WS_PROFILE_EVADE: seconds between his evades at most; "0", he never evades, and walks out of all, as the Brawler: part y2)
 var EVADE_EVERY := 4.0
@@ -202,6 +206,12 @@ var _res2 := {}
 ## (the Censor's ink, dodged but counted apart from his moves: each [what, warning] the good player stood in, this fight)
 var _aside: Array = []
 ## (called as the fight is set up, if given: the shapes' films make the player one that far on, check_boss_shapes.gd _seasoned)
+## (a film's: he walks in to him and sees his entrance, in place of being set down before him)
+var walk_in := Callable()
+## (a film's: which way he goes now for a clever answer of his own, ZERO none: `steer(boss)`)
+var steer := Callable()
+## (and whether he stands where he is, whatever is coming, till the right moment: `stay(boss)`)
+var stay := Callable()
 var before_fight := Callable()
 
 
@@ -253,6 +263,8 @@ static func _acts(boss) -> Array:
 	if ai == null:
 		# (a boss of the old kind, the Warden: his moves, monster_moves.gd)
 		return boss.get("_moves") if boss.get("_moves") is Array else []
+	if ai.has_method("read_acts"):
+		return ai.read_acts()
 	if ai.has_method("acts"):
 		return ai.acts()
 	return ai.get("ACTS") if ai.get("ACTS") is Array else []
@@ -270,6 +282,8 @@ static func _act(boss):
 		if boss.has_meta("prof_act"):
 			boss.remove_meta("prof_act")
 		return null
+	if ai.has_method("read_act"):
+		return ai.read_act()
 	var a = ai.get("act")
 	return a if a is Dictionary else null
 
@@ -414,7 +428,10 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 		h.world = M._free_near(boss.world + boss.face * 5.0)
 		if not boss.mgr.sees(boss.world, h.world):
 			h.world = M._free_near(boss.world + Vector2(1.0, 1.0).normalized() * 3.5)
-	if kind == "queen" or kind == "cantor" or kind == "wsboss" or kind in SIDE:
+	if walk_in.is_valid():
+		# (a film from his entrance on: tools/clean_film.sh)
+		await walk_in.call(boss)
+	elif kind == "queen" or kind == "cantor" or kind == "wsboss" or kind in SIDE:
 		# (THE CARRION QUEEN AND THE CANTOR: woken as the fight begins. The run sets the hero down 6 tiles before her perch; there,
 		# fights after the first sometimes found him out of her sight and her asleep for good, he standing out of reach: the run's
 		# own place, not the game's, where she is woken as he comes up onto her eyrie)
@@ -684,6 +701,10 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 				d["until"] = t + float(d["lasts"])
 				_born(boss, d, t, dangers, warned)
 			boss.h2.told.clear()
+		elif b_on and boss.h2 != null and boss.h2.has_method("told_now"):
+			for d in boss.h2.told_now():
+				d["until"] = t + float(d["lasts"])
+				_born(boss, d, t, dangers, warned)
 		elif kind == "cantor":
 			_cantor_copies(boss, t, dangers, warned)
 		if kind == "ratking":
@@ -707,6 +728,12 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 		var to: Vector2 = Vector2(tg["at"]) - h.world
 		var dl := to.length()
 		var tr: float = float(tg["r"])
+		if stay.is_valid() and stay.call(lead):
+			h._turn(to.normalized())
+			h.auto_dir = Vector2.ZERO
+			h.auto_attack = true
+			h.auto_whirl = false
+			continue
 		var esc := _escape(lead, dangers, t) if good else {}
 		if not esc.is_empty():
 			# (the Brawler's combo, locked as it plays, let go as he starts to dodge: his R, "THE COMBO CANCELLED")
@@ -720,7 +747,10 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 			var need: float = float(esc["dist"]) / PACE + (0.3 if h._act != "" else 0.0)
 			# (not the Brawler's: his jump crouches first and is struck where he stands; he walks out)
 			if need > float(esc["left"]) - 0.03 and EVADE_EVERY > 0.0 and t - last_evade >= EVADE_EVERY and h.held <= 0.0 and cls != "brawler":
-				h.auto_lunge = h.world + way * maxf(2.5, float(esc["dist"]) + 1.0)
+				if preload("res://scripts/bare_film.gd").ON and h.roll != null:
+					h.auto_roll = h.world + way * maxf(2.5, float(esc["dist"]) + 1.0)
+				else:
+					h.auto_lunge = h.world + way * maxf(2.5, float(esc["dist"]) + 1.0)
 				last_evade = t
 				evades += 1
 			h.auto_dir = Iso.to_screen(way.x, way.y).normalized()
@@ -755,6 +785,13 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 				continue
 		if dl > 0.01:
 			h._turn(to.normalized())
+		if steer.is_valid():
+			var sw: Vector2 = steer.call(lead)
+			if sw != Vector2.ZERO:
+				h.auto_dir = Iso.to_screen(sw.x, sw.y).normalized() if sw != Vector2.INF else Vector2.ZERO
+				h.auto_attack = dl <= reach + tr + 2.0 and not RUNS
+				h.auto_whirl = SECONDS and not RUNS and dl <= reach + tr + 1.0 and Engine.get_process_frames() % 120 < 24
+				continue
 		var go := dl > reach + tr
 		var held_off := false
 		if good:
@@ -770,6 +807,14 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 			h.auto_dir = -Iso.to_screen(to.normalized().x, to.normalized().y).normalized()
 		else:
 			h.auto_dir = Vector2.ZERO
+			# (a film: he does not stand between him and us, but beside him: round to the nearer side, shooting as he goes)
+			if preload("res://scripts/bare_film.gd").ON and good and not melee and dl > 1.5:
+				var off_ := -to.normalized()
+				var side_ := Vector2(1, -1).normalized() * (1.0 if off_.dot(Vector2(1, -1)) >= 0.0 else -1.0)
+				var a_ := off_.angle_to(side_)
+				var w_ := off_.rotated(signf(a_) * PI / 2.0)
+				if absf(a_) > 0.45 and boss.mgr.clear(h.world.x + w_.x * 0.7, h.world.y + w_.y * 0.7, 0.3) and not dangers.any(func(x): return _inside(lead, x, h.world + w_ * 0.8)):
+					h.auto_dir = Iso.to_screen(w_.x, w_.y).normalized()
 		# (the good player swings only with the boss in his reach, and not on the edge of what is coming)
 		var swing: bool = (not good or (dl <= reach + tr + 0.3 and not (held_off and melee))) and bool(tg.get("real", true))
 		h.auto_attack = swing

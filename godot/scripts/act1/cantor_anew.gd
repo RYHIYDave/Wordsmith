@@ -200,7 +200,12 @@ static func shows(m, _list: String, _i: int) -> void:
 		M.set_shader_parameter("neck", m.global_position.y - 66.0)
 		M.set_shader_parameter("row", float(m.h2.gone_voices()) if m.h2 != null and m.h2.has_method("gone_voices") else 0.0)
 		# (struck, he is lit where the blade lands, no more)
-		var on: bool = m._flash > 0.0
+		# (two pictures and gone, and not again at once: an archer strikes him many times a second, and he wore the light like a paper star)
+		var now := Time.get_ticks_msec() if not OS.has_feature("movie") else int(Engine.get_process_frames() * 1000.0 / 30.0)
+		var lit_at: int = M.get_meta("lit_at", -9999)
+		var on: bool = m._flash > 0.0 and (now - lit_at < 67 or now - lit_at > 420)
+		if on and now - lit_at > 420:
+			M.set_meta("lit_at", now)
 		if on or M.get_meta("lit", false):
 			M.set_meta("lit", on)
 			var at: Vector2 = m.global_position

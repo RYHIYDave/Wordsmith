@@ -9,7 +9,6 @@
 ##   THE WINDOWS ROUND THE SQUARE are his fight's to light: `light_windows(n, from)` lights the `n` dark ones nearest to `from`, one after another; `lit_windows()` how
 ##     many are; `window_places()` where they are; `put_out()` all dark again. A lit one lies long and warm on the wet stones.
 ##   A HOUSE ONE GOES INTO fades whole, front and roof, while he is in it (`_houses`). PIGEONS burst off a roof by the way (`_pigeons`).
-##   THE GLASS OF THE DOME hangs over the roofs in pieces as large as houses, turning (`SHARDS`), one of them right over the square.
 extends "res://scripts/solid_place.gd"
 
 const HERE := "res://assets/ward_anew/"
@@ -24,9 +23,6 @@ const FOLK := 3
 ## (how far before him the windows go out, tiles; how long between two of them)
 const PUTS_OUT := 13.0
 const EACH := 0.09
-## What hangs over the roofs: where on the floor's plane its middle is, how high, how large, how it is turned. None of them ever over a place one can walk to.
-const SHARDS := [[27.0, 70.5, 3.2, 1.0, 0.3], [70.0, 41.0, 3.4, 1.15, 1.4], [38.0, 27.0, 3.2, 0.95, 2.2], [92.5, 34.0, 4.4, 1.55, 0.8], [68.0, 78.0, 3.0, 1.1, 2.9], [14.0, 45.0, 3.6, 1.0, 1.9]]
-
 const PANE := """
 uniform sampler2D panes : filter_linear;
 uniform vec2 creep_a = vec2(0.0);
@@ -469,6 +465,9 @@ func _draw_shine() -> void:
 		var z: float = float(w["z"]) * ZPX
 		# (a soft long smear, and in it a few bright pieces where a stone lies flat: no two alike, fewer and wider the nearer to the eye)
 		var seed := int(w["at"].x * 7.0 + w["at"].y * 3.0 + z)
+		# (only on the square's own stones: a window at its rim threw its light on the roofs below it)
+		if not _hall.has_point(Iso.to_world(foot + Vector2(0, z + 8.0))):
+			continue
 		_shine.draw_texture_rect(_spot, Rect2(foot + Vector2(-15, z - 34.0), Vector2(30, 104)), false, Color(1.0, 0.6, 0.26, 0.42 * k))
 		for i in 6:
 			var b := _rand(i, seed)
@@ -477,6 +476,8 @@ func _draw_shine() -> void:
 			var y := z - 15.0 + i * 9.0 + 7.0 * _rand(i, seed + 1)
 			var x := sin(_t * 1.3 + i * 1.9 + seed) * 1.5 + 5.0 * (_rand(i, seed + 2) - 0.5)
 			var wide := 5.0 + 9.0 * b
+			if not _hall.has_point(Iso.to_world(foot + Vector2(0, y + 4.0))):
+				continue
 			_shine.draw_rect(Rect2((foot + Vector2(x - wide * 0.5, y)).round(), Vector2(roundf(wide), 2 if b < 0.6 else 4)), Color(1.0, 0.7, 0.36, (0.5 - 0.06 * i) * k))
 
 
@@ -518,11 +519,6 @@ func _draw_over() -> void:
 			var p: Vector2 = b["at"] + b["way"] * u * (0.6 + 0.4 * minf(u, 1.0)) + Vector2(sin(u * 5.0 + b["r"] * 9.0) * 12.0 * minf(u, 1.0), 0)
 			if _seen_by(mid, p):
 				_bird(p.round(), u, b["r"])
-	for i in SHARDS.size():
-		var q: Array = SHARDS[i]
-		var p := Iso.to_screen(q[0], q[1]) - Vector2(0, float(q[2]) * ZPX + 5.0 * sin(_t * 0.5 + i))
-		if _seen_by(mid, p, 130.0):
-			_hang(p, float(q[3]) * 74.0, float(q[4]) + 0.35 * sin(_t * 0.11 + i * 2.0))
 	_paint(_over)
 	if not _lines_at.is_empty():
 		_over.draw_multiline_colors(_lines_at, _lines_of, 2.0)
@@ -577,44 +573,6 @@ func _bird(p: Vector2, u: float, r: float) -> void:
 
 func _box(at: Vector2, size: Vector2, c: Color) -> void:
 	_fan(PackedVector2Array([at, at + Vector2(size.x, 0), at + size, at + Vector2(0, size.y)]), PackedColorArray([c]))
-
-
-## A piece of the dome: a great broken pane, thick, seen a little from below; it is clear in its middle, its broken edge pink.
-func _hang(p: Vector2, r: float, a: float) -> void:
-	var out := [[0.0, 1.0], [0.9, 0.86], [1.75, 1.12], [2.5, 0.7], [3.5, 1.05], [4.3, 0.92], [5.25, 0.62]]
-	var top := PackedVector2Array()
-	for q in out:
-		var t: float = q[0] + 0.0
-		var v := Vector2(cos(t), sin(t)) * r * float(q[1])
-		# (it turns about its own height: broad, then narrow)
-		top.append(p + Vector2(v.x * (0.62 + 0.38 * cos(a * 2.0)), v.y * 0.9 + v.x * 0.34 * sin(a * 2.0)))
-	var thick := Vector2(5.0, 9.0) * (r / 74.0)
-	var back := PackedVector2Array()
-	for v in top:
-		back.append(v + thick)
-	for i in top.size():
-		var j := (i + 1) % top.size()
-		_fan(PackedVector2Array([top[i], top[j], back[j], back[i]]), PackedColorArray([Color("#e486b4") if (top[j] - top[i]).x < 0.0 else Color("#8f4f86")]))
-	# (clear below, clouded above: one looks through it at the roofs)
-	var tint := PackedColorArray()
-	for v in top:
-		var h := clampf(0.5 - (v.y - p.y) / (2.0 * r), 0.0, 1.0)
-		tint.append(Color(0.66, 0.62, 0.92, 0.16 + 0.42 * h).lerp(Color(0.5, 0.58, 0.78, 0.16 + 0.4 * h), _wet))
-	_fan(top, tint)
-	var s := fposmod(a * 0.7, 1.0) * 1.4 - 0.7
-	for n in 2:
-		var w := 0.26 - 0.17 * n
-		var c := s + n * 0.42
-		for poly in Geometry2D.intersect_polygons(PackedVector2Array([p + Vector2((c - 0.5) * r, -r * 1.3), p + Vector2((c - 0.5 + w) * r, -r * 1.3), p + Vector2((c + 0.55 + w) * r, r * 1.3), p + Vector2((c + 0.55) * r, r * 1.3)]), top):
-			_fan(poly, PackedColorArray([Color(1.0, 0.8, 0.66, 0.2 * _sun + 0.06)]))
-	# (where it was struck: cracks out to its corners)
-	var hurt := p + Vector2(r * 0.18, -r * 0.12)
-	for i in [0, 2, 3, 5]:
-		_line(hurt, hurt.lerp(top[i], 0.96), Color(0.92, 0.9, 1.0, 0.36))
-	for i in top.size():
-		var j := (i + 1) % top.size()
-		var e := top[j] - top[i]
-		_line(top[i], top[j], Color("#ff9cc6") if e.y > 0.0 and e.x < r * 0.4 else Color(0.9, 0.88, 1.0, 0.8))
 
 
 ## The light in the air over each pane: a few straight blades that come down to it from the upper left, wide where they land, lost above.

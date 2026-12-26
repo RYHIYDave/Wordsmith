@@ -984,7 +984,9 @@ func on_kill(m) -> void:
 		_orb(at)
 		return
 	if other != null:
-		say("%s falls. %s fights on alone." % [m.title, other.title], Color("#ff8a3a"))
+		# (in their new fight the other one's cry and stance say it: act2/pair/)
+		if not preload("res://scripts/anew.gd").new_fight(m):
+			say("%s falls. %s fights on alone." % [m.title, other.title], Color("#ff8a3a"))
 		_gold(at, randi_range(12, 22) * p)
 		_item(at, 4)
 		_orb(at)
@@ -1719,7 +1721,7 @@ func _word(at: Vector2, w: String, just_there := false) -> void:
 		p = at + Vector2(randf_range(-0.7, 0.7), randf_range(-0.7, 0.7))
 		if map == null or not map.walkable(floori(p.x), floori(p.y)):
 			p = at
-	p = _off_pits(p, at)
+	p = _off_cut(_off_pits(p, at))
 	if preload("res://scripts/bare_film.gd").ON:
 		return
 	var n := _WordDrop.new()
@@ -1735,6 +1737,18 @@ func _word(at: Vector2, w: String, just_there := false) -> void:
 	sfx.play("rare", linear_to_db(0.8))
 
 
+## Never into a cut in the ground that will close: beside it (floor 13's two).
+func _off_cut(at: Vector2) -> Vector2:
+	# (theirs alone: floor 10's gate keeps only its monsters off, not what is dropped)
+	if main == null or main.map == null or main.map.keep_off == null or main.map.keep_off.get_method() != &"_off_it" or not main.map.keep_off.call(at.x, at.y, 0.3):
+		return at
+	for i in 24:
+		var q := at + Vector2.from_angle(i * 2.4) * (0.5 + 0.12 * i)
+		if main.map.walkable(floori(q.x), floori(q.y)) and not main.map.keep_off.call(q.x, q.y, 0.3):
+			return q
+	return at
+
+
 ## A word's own colour (art/icons.ts WORD_COLOR).
 func word_color(w: String) -> Color:
 	return Color(_words["color"].get(w, "#ffffff"))
@@ -1746,6 +1760,7 @@ func _drop(kind: String, at: Vector2, pic: String, extra: Dictionary) -> void:
 		return
 	if preload("res://scripts/bare_film.gd").ON:
 		return
+	at = _off_cut(at)
 	var n := Node2D.new()
 	var s := Sprite2D.new()
 	s.texture = _pic_tex(pic)
