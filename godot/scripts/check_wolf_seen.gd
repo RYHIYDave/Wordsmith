@@ -656,12 +656,12 @@ func _think(_t: float, _far: bool) -> void:
 	h._turn(d.normalized())
 	match W.ph:
 		"hunt":
-			if off > _near:
+			if h.world.distance_to(home) > 2.4 and off > 2.6:
+				# (back to the middle of the lake, where he has room: the wolf comes along)
+				_go(home - h.world)
+			elif off > _near:
 				# (toward him, not after him round the lake)
-				if h.world.distance_to(home) < 4.4 or d.dot(home - h.world) > 0.0:
-					_go(d)
-				elif h.world.distance_to(home) > 2.0:
-					_go(home - h.world)
+				_go(d)
 			h.auto_attack = off < _near + 0.5
 		"crouch":
 			if not _aside_of_leap(W, d):
@@ -690,7 +690,7 @@ func _think(_t: float, _far: bool) -> void:
 				h.auto_attack = off < _near + 0.6
 			else:
 				h.auto_attack = off < _near
-				if h.world.distance_to(home) > 2.6:
+				if h.world.distance_to(home) > 1.6:
 					_go(home - h.world)
 		"into":
 			h.auto_attack = off < _near
@@ -757,7 +757,12 @@ func _think_far(t: float) -> void:
 	if _out_from_under(d):
 		return
 	h._turn(d.normalized())
-	var shoots: bool = off < _reach and _sees()
+	var sees := _sees()
+	var shoots: bool = off < _reach and sees
+	# (something stands between them, or he has run into a corner of the lake: out into the middle, where he sees him)
+	if W.ph in ["hunt", "run", "up", "cry", "into", "skid", "fall"] and (not sees and not W.ph in ["run", "up", "cry"] or h.world.distance_to(home) > 4.6):
+		_go((home - h.world).normalized() + (d.orthogonal().normalized() * 0.6 * _way if not sees else Vector2.ZERO))
+		return
 	match W.ph:
 		"crouch":
 			if not _aside_of_leap(W, d):
@@ -769,7 +774,7 @@ func _think_far(t: float) -> void:
 			if _mind == "aside" and W.pt > W.MIST["most"] - 0.5 and off < W.MIST["from"] + 1.0:
 				_aside(d)
 			else:
-				_off(d, 8.0, 5.0)
+				_off(d, 8.0, 3.4)
 		"ring":
 			_in_ring(W, d, true)
 		"haul":
@@ -782,13 +787,13 @@ func _think_far(t: float) -> void:
 					h.auto_attack = shoots
 			else:
 				h.auto_attack = shoots
-				if h.world.distance_to(home) > 4.6:
+				if h.world.distance_to(home) > 3.0:
 					h.auto_attack = false
 					_go(home - h.world)
 		_:
 			# (nearer than six: off, and between two runs a shot; he lies or slides: a shot in any case)
 			if off < 6.0 and fmod(t, 1.6) < (0.5 if W.ph in ["skid", "fall"] else 0.95):
-				_off(d, 7.5, 5.0)
+				_off(d, 7.5, 3.4)
 			else:
 				h.auto_attack = shoots
 	if h.auto_attack and not shoots and W.ph != "ring":
@@ -838,9 +843,9 @@ func _numbers() -> void:
 					var a: Array = all.get(k, [0, 0])
 					all[k] = [a[0] + q["tally"][k][0], a[1] + q["tally"][k][1]]
 				for k in q["secs"]:
-					S[k] = maxf(S.get(k, 0.0), q["secs"][k]) if k == "most_hidden" else float(S.get(k, 0.0)) + q["secs"][k]
+					S[k] = maxf(S.get(k, 0.0), q["secs"][k]) if k in ["most_hidden", "barred"] else float(S.get(k, 0.0)) + q["secs"][k]
 				print("WOLFNUM   %s %s %d: %.1f s, %s, his life %d%%, his lowest %d%%, its %d%%, hardest %d%%, flasks %d; %s; its life lost in %s; seconds in %s" % [cls, hand, i, q["t"], "won" if q["won"] else ("FELL" if q["fell"] else "time"), roundi(q["left"]), roundi(q["least"]), roundi(q["boss"]), roundi(q["most"]), q["flasks"], "goes round him %.1f s at most; reach %.1f, near him %d%%, 4.5 to 6 tiles off %d%%, further %d%%" % [_most_round, _reach, roundi(100.0 * _offs[0] / q["t"]), roundi(100.0 * _offs[1] / q["t"]), roundi(100.0 * _offs[2] / q["t"])], _by.keys().map(func(k): return "%s %d%%" % [k, roundi(100.0 * _by[k] / boss.max_life)]), _long.keys().map(func(k): return "%s %.1f" % [k, _long[k]])])
 				h.alive = true
 			ts.sort()
 			print("WOLFNUM %s %s: %d won, %d fell, %d not done; the middle one %.0f s (%.0f to %.0f); left %d%%; hardest %d%%; flasks %.1f; used and hit %s" % [cls, hand, ts.size(), fell, late, ts[ts.size() / 2] if not ts.is_empty() else -1.0, ts[0] if not ts.is_empty() else -1.0, ts[-1] if not ts.is_empty() else -1.0, roundi(left / maxi(1, ts.size())), roundi(most), fl / float(n), all])
-			print("WOLFNUM %s %s SECONDS: whole %d%%, hidden %d%% (%.2f s at most at a stretch), only his back %d%%, lying %d%%, skidding %d%%, open %d%%" % [cls, hand, roundi(100.0 * S["seen"] / S["all"]), roundi(100.0 * S["hidden"] / S["all"]), S["most_hidden"], roundi(100.0 * S["part"] / S["all"]), roundi(100.0 * S["lies"] / S["all"]), roundi(100.0 * S["skids"] / S["all"]), roundi(100.0 * S["open"] / S["all"])])
+			print("WOLFNUM %s %s SECONDS: whole %d%%, hidden %d%% (%.2f s at most at a stretch), only his back %d%%, lying %d%%, skidding %d%%, open %d%%; barred %.2f s at most" % [cls, hand, roundi(100.0 * S["seen"] / S["all"]), roundi(100.0 * S["hidden"] / S["all"]), S["most_hidden"], roundi(100.0 * S["part"] / S["all"]), roundi(100.0 * S["lies"] / S["all"]), roundi(100.0 * S["skids"] / S["all"]), roundi(100.0 * S["open"] / S["all"]), S["barred"]])

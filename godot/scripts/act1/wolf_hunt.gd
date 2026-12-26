@@ -35,7 +35,7 @@ const POUNCE := {"sinks": 0.7, "flies": 0.34, "off": 0.05, "least": 2.7, "most":
 const SKID := {"long": 1.5, "slides": 0.62, "far": 2.0, "hits": 0.24}
 ## THE RUN-BY: how far off his curve is; how near he goes by; his paw through him so long after it goes up, and how far it reaches; from how near on he no longer turns; so far ahead of
 ## him the hero is as the paw comes down; how near one must be to have him in the ribs.
-const BY := {"off": 5.0, "near": 1.25, "hits": 0.215, "long": 0.46, "reach": 1.45, "blow": 0.55, "arc": 1.9, "sets": 4.6, "ahead": 0.75, "ribs": 2.7}
+const BY := {"off": 5.0, "near": 1.25, "hits": 0.215, "long": 0.46, "reach": 1.45, "blow": 0.55, "arc": 1.5, "sets": 4.6, "ahead": 0.75, "ribs": 2.7}
 ## INTO THE MIST: how long he takes to be gone; how fast the bank comes; from how far off he bursts out; how long at most from the last hair to the leap.
 const MIST := {"goes": 0.42, "pace": 5.4, "from": 3.3, "least": 0.75, "most": 1.3}
 ## THE RING: how far off; the banks closed so soon, he gone in them; the eyes from then, each so long after the other; when the true one shows itself, when his back goes through; when he leaps.
@@ -89,7 +89,7 @@ var _late := 0.0
 ## (how often each was done, and how often it struck: the checks')
 var tally := {"pounce": [0, 0], "runby": [0, 0], "mist": [0, 0], "ring": [0, 0], "found": [0, 0], "howl": [0, 0], "ice": [0, 0], "after": [0, 0], "blocks": [0, 0], "leg": [0, 0], "freed": [0, 0], "ribs": [0, 0]}
 ## (seconds: whole, hidden, his back only, lying, skidding, in openings of all kinds: written under the film)
-var secs := {"all": 0.0, "seen": 0.0, "hidden": 0.0, "part": 0.0, "lies": 0.0, "skids": 0.0, "open": 0.0, "most_hidden": 0.0}
+var secs := {"all": 0.0, "seen": 0.0, "hidden": 0.0, "part": 0.0, "lies": 0.0, "skids": 0.0, "open": 0.0, "most_hidden": 0.0, "barred": 0.0}
 var _hid_for := 0.0
 var _hero_was := Vector2.ZERO
 var _hero_v := Vector2.ZERO
@@ -243,6 +243,8 @@ var _fast := false
 var _strides := 0
 ## (how long he has been running to come near enough to leap)
 var _far_for := 0.0
+## (and how long, to turn his face to us before he leaps)
+var _back_for := 0.0
 
 
 func _pace_picture() -> Dictionary:
@@ -505,7 +507,10 @@ func _steer(m, want: Vector2, rate: float, dt: float) -> void:
 func _go(m, pace: float, dt: float, tiles: float) -> bool:
 	var before: Vector2 = m.world
 	var v: Vector2 = m.face * pace * m.slow() * dt
-	if ok(m, m.world + v):
+	if not ok(m, m.world):
+		# (he stands where he has no room: he slid against the plates, or ice came down beside him: out of there first, whichever way is shortest)
+		m.world = m.world.move_toward(_room(m), pace * m.slow() * dt)
+	elif ok(m, m.world + v):
 		m.world += v
 	elif ok(m, m.world + Vector2(v.x, 0)):
 		m.world.x += v.x
@@ -514,7 +519,33 @@ func _go(m, pace: float, dt: float, tiles: float) -> bool:
 	m._place()
 	var went: float = m.world.distance_to(before)
 	gt += maxf(went, 0.35 * pace * dt) / tiles
-	return went > pace * dt * 0.4
+	var on_ := went > pace * dt * 0.4
+	# (something bars him all the same: round and back to where the lake is free; he never runs on the spot)
+	_barred = 0.0 if on_ else _barred + dt
+	secs["barred"] = maxf(secs["barred"], _barred)
+	if _barred > 0.12:
+		turn = -turn if _barred - dt <= 0.12 else turn
+		_steer(m, _free_way(m, (ground.home - m.world).normalized(), 1.2), 12.0, dt)
+	return on_
+
+
+var _barred := 0.0
+
+
+## The nearest place that has room for him.
+func _room(m) -> Vector2:
+	for far in [0.15, 0.3, 0.5, 0.75, 1.0, 1.4, 1.9]:
+		var best := Vector2.INF
+		var worth := -INF
+		for i in 12:
+			var w := Vector2.from_angle(i * TAU / 12.0)
+			var p: Vector2 = m.world + w * far
+			if ok(m, p) and w.dot(m.face) > worth:
+				worth = w.dot(m.face)
+				best = p
+		if best != Vector2.INF:
+			return best
+	return ground.home
 
 
 ## Which way to turn so as to come neither against the banks nor against what stands there: of the ways near `want`, the first that is free for `far` tiles.
@@ -547,8 +578,10 @@ func _hunt(m, dt: float, hero, d: Vector2) -> void:
 		# (he is too far off to leap at: nearer, still on a curve)
 		w = (round_ * 0.55 + u).normalized()
 		_far_for += dt
+	elif now == "turns":
+		_back_for += dt
 	# (whoever comes near him: he gives way at a run, outward and round; too far off he comes on at a run, still on a curve)
-	_fast = now == "far" or far < float(HUNT["give"]) or far > float(HUNT["far"]) + 1.0 or _fast and (far < float(HUNT["near"]) - 0.3 or far > float(HUNT["far"]) + 0.2)
+	_fast = now in ["far", "turns"] or far < float(HUNT["give"]) or far > float(HUNT["far"]) + 1.0 or _fast and (far < float(HUNT["near"]) - 0.3 or far > float(HUNT["far"]) + 0.2)
 	w = _free_way(m, w)
 	# (the free way is behind him: he goes round the other way)
 	if w.dot(round_) < -0.35 and pt > 0.3:
@@ -562,23 +595,11 @@ func _hunt(m, dt: float, hero, d: Vector2) -> void:
 		_next(m, hero)
 
 
-## What he does now. Every other thing is an everyday one, the pounce or the run-by; between them a great one: never the same again within two.
+## What he does now. Every other thing is an everyday one, the pounce or the run-by; between two of them a great one, that he has done least: never the same again at once.
 func _next(m, hero) -> void:
 	if plan.is_empty():
-		var big: Array = ["mist", "ring", "howl"] + (["leg"] if _half(m) else [])
-		big.shuffle()
-		if big[0] == big_was:
-			big.push_back(big.pop_front())
-		# (what is new in his second half comes first there)
-		if _half(m) and tally["leg"][0] == 0:
-			big.erase("leg")
-			big.push_front("leg")
-		var day := ["pounce", "runby"]
-		for b in big:
-			day.shuffle()
-			plan += [day[0], b]
-			if randf() < 0.15:
-				plan.append(day[1])
+		day = "runby" if day == "pounce" and randf() < 0.75 else "pounce"
+		plan = [day, _great(m)]
 	now = plan.pop_front()
 	if now in ["mist", "ring", "howl", "leg"]:
 		big_was = now
@@ -591,12 +612,34 @@ func _next(m, hero) -> void:
 				_crouch_begins(m, hero)
 		"ring":
 			if not _ring_begins(m, hero):
-				now = "pounce"
-				_crouch_begins(m, hero)
+				# (there is no room for it where the hero stands: first past him, twice; then again)
+				if _no_room < 2:
+					plan.push_front("ring")
+				_no_room += 1
+				now = "runby"
+				_by_begins(m, hero)
 		"howl":
 			_howl_begins(m, hero)
 		_:
 			_crouch_begins(m, hero)
+
+
+var day := "runby"
+var _no_room := 0
+
+
+func _great(m) -> String:
+	# (what is new in his second half comes first there)
+	if _half(m) and tally["leg"][0] == 0:
+		return "leg"
+	var best := ""
+	var worth := INF
+	for b in ["mist", "ring", "howl"] + (["leg"] if _half(m) else []):
+		var v: float = float(tally[b][0]) + randf() * 0.9
+		if b != big_was and v < worth:
+			worth = v
+			best = b
+	return best
 
 
 func _half(m) -> bool:
@@ -607,6 +650,7 @@ func _half(m) -> bool:
 func _hunts(m, hero, long := -1.0) -> void:
 	now = "hunt"
 	_far_for = 0.0
+	_back_for = 0.0
 	bank = null
 	turn = _hand(m, hero)
 	_fast = false
@@ -627,6 +671,13 @@ func _crouch_begins(m, hero) -> void:
 			return
 		now = "far"
 		to("hunt", 0.2)
+		_fast = true
+		return
+	# (never with his back to us, if he can help it: on round the hero till one sees his face or his side)
+	if Iso.to_screen(d.x, d.y).normalized().y < -0.62 and _back_for < 1.0:
+		plan.push_front(now)
+		now = "turns"
+		to("hunt", 0.1)
 		_fast = true
 		return
 	_way = d.normalized()
@@ -785,11 +836,19 @@ func _score(m, list: String, i: int, f: Vector2) -> void:
 	var all: Array = _paws[list]
 	var q: Array = all[clampi(i, 0, all.size() - 1)]
 	var l := _left_of(f)
+	# (four of them side by side, the way he slides: a paw that swings round or steps draws nothing)
+	var way: Vector2 = -f if list == "haul" else f
 	for k in 4:
-		if float(q[k * 3 + 2]) < 3.0:
-			ice.score(k, m.world + f * float(q[k * 3]) + l * float(q[k * 3 + 1]))
+		var p: Vector2 = m.world + f * float(q[k * 3]) + l * float(q[k * 3 + 1])
+		var on: bool = float(q[k * 3 + 2]) < 3.0 and i > 0 and (p - (_paw_was[k] as Vector2)).normalized().dot(way) > 0.55
+		_paw_was[k] = p
+		if on:
+			ice.score(k, p)
 		else:
 			ice.lifted(k)
+
+
+var _paw_was := [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
 
 
 # --- the run-by ---
@@ -948,7 +1007,8 @@ func _into_begins(m, hero) -> bool:
 		var off: float = b.at.distance_to(hero.world)
 		if off < 3.4 or not ok(m, b.at, 0.4):
 			continue
-		var v: float = m.world.distance_to(b.at) + absf(off - 5.5) * 0.7
+		# (one beside the hero or up the picture from him rather: he will come out of it with his face to us)
+		var v: float = m.world.distance_to(b.at) + absf(off - 5.5) * 0.7 + 4.0 * maxf(0.0, Iso.to_screen(b.at.x - hero.world.x, b.at.y - hero.world.y).normalized().y - 0.3)
 		if v < worth:
 			worth = v
 			best = b
@@ -1044,6 +1104,7 @@ func _ring_begins(m, hero) -> bool:
 	if hero.world.distance_to(mid) > 1.4:
 		return false
 	_count("ring", 0)
+	_no_room = 0
 	turn = _hand(m, hero)
 	_ang = (m.world - mid).angle()
 	_fin = 0.0

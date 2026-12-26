@@ -7,8 +7,8 @@ extends Node
 const Iso := preload("res://scripts/iso.gd")
 const TURN := 0.065
 const STANDS := 0.95
-## (his pictures of it: from here on two eyes only, from there one)
-const GOES := {"fps": 20.0, "two": 36, "one": 41}
+## (his pictures of it: from here on he is gone: two eyes only, snow/wolf_eyes.gd)
+const GOES := {"fps": 20.0, "two": 36}
 const HANGS := 0.75
 const LAST := 0.42
 const AFTER := 1.3
@@ -26,6 +26,8 @@ var _face := Vector2(1, 0)
 var _turns := 0.0
 var _rags = null
 var _owed := 0.0
+var _eyes = null
+var _eye_at := Vector2(0, -80)
 
 
 func _ready() -> void:
@@ -71,17 +73,30 @@ func _process(dt: float) -> void:
 			_blows(dt, clampf(since / 1.55, 0.0, 1.0))
 			if since >= 0.9 and since - dt < 0.9:
 				ground.lake.sound("wolfn_shred", 0.0)
+			# (where his nearer eye is, while he still has one)
+			var ls: Array = m._lit_f.get("lights", []) if m._sprite != null else []
+			if not ls.is_empty() and i < int(GOES["two"]):
+				_eye_at = m._sprite.position + Vector2(float(ls[0]["dx"]), float(ls[0]["dy"])) * 2.0 * float(m.look)
 			if i >= int(GOES["two"]):
 				_to("hangs")
+				# (they hang there side by side, and look at him)
+				_eyes = load("res://scripts/snow/wolf_eyes.gd").new()
+				ground.lake.stands.add_child(_eyes)
+				_eyes.open = 1.0
+				_eyes.at(m.world, _face, -_eye_at.y)
+				_eyes.position.x = roundf(m.position.x + _eye_at.x)
+				_eyes.flare = 0.35
+				W.held = {"hide": true}
 		"hangs":
-			W.held = {"list": "goes", "i": GOES["two"]}
 			if since >= HANGS:
 				_to("last")
 		"last":
-			W.held = {"list": "goes", "i": GOES["one"]}
+			if is_instance_valid(_eyes):
+				_eyes.left = maxf(0.0, 1.0 - since / 0.12)
 			if since >= LAST:
 				_to("clear")
-				W.held = {"hide": true}
+				if is_instance_valid(_eyes):
+					_eyes.shut(0.14)
 		"clear":
 			if ground.lake.ice != null:
 				ground.lake.ice.wind = maxf(1.0, ground.lake.ice.wind - dt * 2.2)

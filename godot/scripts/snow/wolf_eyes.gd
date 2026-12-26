@@ -16,6 +16,8 @@ var flare := 0.0
 var tells := false
 ## (his head is down in it: shut, and no breath)
 var mum := false
+## (his end: the one goes out before the other: how open the left one still is)
+var left := 1.0
 var t := 0.0
 var _told := -1.0
 var _way := Vector2(0, 1)
@@ -77,7 +79,8 @@ func _draw() -> void:
 	if open > 0.01:
 		var apart: float = 13.0 - 5.0 * absf(_way.x)
 		for s in [-1.0, 1.0]:
-			_eye(mid + Vector2(s * apart + _way.x * 4.0, absf(_way.x) * s * signf(_way.x) * 2.0), s, lid)
+			if s > 0.0 or left > 0.01:
+				_eye(mid + Vector2(s * apart + _way.x * 4.0, absf(_way.x) * s * signf(_way.x) * 2.0), s, lid * (left if s < 0.0 else 1.0))
 
 
 ## One eye: a slant of fire in a black pit, its inner end lower.

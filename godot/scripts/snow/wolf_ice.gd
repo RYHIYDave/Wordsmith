@@ -111,6 +111,10 @@ func score(k: int, p: Vector2) -> void:
 		_score.ice = self
 		add_child(_score)
 		_open = [null, null, null, null]
+	# (no furrow up a block of ice or a stone)
+	if not free_floor(p):
+		_open[k] = null
+		return
 	var s := Iso.to_screen(p.x, p.y).round()
 	# (lifted and set down again between two pictures of him: another furrow)
 	if _open[k] != null and not _score.all[_open[k]].is_empty() and (_score.all[_open[k]][-1][0] as Vector2).distance_to(s) > 30.0:
@@ -122,6 +126,10 @@ func score(k: int, p: Vector2) -> void:
 
 func lifted(k: int) -> void:
 	_open[k] = null
+
+
+func free_floor(p: Vector2) -> bool:
+	return mgr.map.walkable(floori(p.x), floori(p.y))
 
 
 ## The furrows of one slide.
@@ -151,7 +159,7 @@ class Score extends Node2D:
 		_since += dt
 		if _since > 0.35:
 			closed = true
-		# (the wind fills them: thinner, then broken, then gone)
+		# (the wind fills them: thinner, then shorter, then gone)
 		var step := clampi(floori((_since - LASTS * 0.45) / (LASTS * 0.14)), 0, 4)
 		if step != _step:
 			_step = step
@@ -169,9 +177,8 @@ class Score extends Node2D:
 		var white: Color = I.tone(L, "fall", 8)
 		var pale: Color = I.tone(L, "ice", 6)
 		for q in all:
-			for i in range(1, q.size()):
-				if _step > 1 and (i * 7 + int(q[i][0].x)) % 5 < _step - 1:
-					continue
+			# (the snow fills them from the end where he came from)
+			for i in range(1 + floori(q.size() * [0.0, 0.0, 0.3, 0.55, 0.8][_step]), q.size()):
 				var a: Vector2 = q[i - 1][0]
 				var b: Vector2 = q[i][0]
 				# (thin where it begins and where it runs out)
@@ -199,6 +206,8 @@ func claw(a: Vector2, b: Vector2) -> void:
 		var i := s.begin()
 		for j in 6:
 			var p := a.lerp(b, j / 5.0 * (1.0 - 0.12 * absf(k - 1.5))) + off * (k - 1.5)
+			if not free_floor(p):
+				break
 			s.add(i, Iso.to_screen(p.x, p.y).round(), lake.snowy(p))
 
 
@@ -363,14 +372,16 @@ func burst(p: Vector2, way: Vector2) -> void:
 	var b := Rags.new()
 	b.ice = self
 	var s := Iso.to_screen(way.x, way.y).normalized()
-	for i in 17:
+	for i in 13:
 		var a := s.rotated(randf_range(-1.5, 1.5) * (0.4 + 0.6 * randf()))
-		b.add(Vector2(randf_range(-34, 34), randf_range(-10, 10)), randf_range(8.0, 44.0), Vector2(a.x, a.y * 0.55) * randf_range(70.0, 250.0), randf_range(10.0, 90.0), randf_range(24.0, 58.0), randf_range(4.0, 9.0), randf_range(0.0, 0.05), randf_range(0.38, 0.62))
+		var big := randf()
+		b.add(Vector2(randf_range(-38, 38), randf_range(-10, 10)), randf_range(8.0, 40.0), Vector2(a.x, a.y * 0.55) * lerpf(280.0, 90.0, big), randf_range(10.0, 90.0), lerpf(20.0, 58.0, big), lerpf(8.0, 21.0, big), randf_range(0.0, 0.05), randf_range(0.36, 0.60))
 	b.position = Iso.to_screen(p.x, p.y).round()
 	lake.stands.add_child(b)
 
 
-## RAGS OF MIST that fly: long, bent, pointed at both ends, torn; two tones, and the moon along their upper edge.
+## RAGS OF MIST that fly: long, bent, pointed at both ends, torn; pale above, darker below, the moon along their upper edge, and a deep line under them: so they are seen on the pale ice
+## as on the dark rock.
 class Rags extends Node2D:
 	var ice
 	var t := 0.0
@@ -419,10 +430,12 @@ class Rags extends Node2D:
 				top.append((p - Vector2(0, h * 0.55)).round())
 				low.append((p + Vector2(0, h * 0.6)).round())
 			for j in 7:
-				_quad(top[j], top[j + 1], low[j + 1], low[j], Color("#8690cc") if u < 0.6 else Color("#a6b0de"))
-				var m0 := top[j].lerp(low[j], 0.45).round()
-				var m1 := top[j + 1].lerp(low[j + 1], 0.45).round()
-				_quad(top[j], top[j + 1], m1, m0, Color("#bcc7ea"))
+				_quad(top[j], top[j + 1], low[j + 1], low[j], Color("#929ed6") if u < 0.6 else Color("#a6b0de"))
+				var m0 := top[j].lerp(low[j], 0.56).round()
+				var m1 := top[j + 1].lerp(low[j + 1], 0.56).round()
+				_quad(top[j], top[j + 1], m1, m0, Color("#d3dcf8"))
+				if j > 0 and j < 6 and low[j].y - top[j].y > 5.0:
+					I.line(self, low[j], low[j + 1], Color("#5a66ab"), 1)
 			for j in range(1, 6):
 				I.line(self, top[j], top[j + 1], Color("#f6f9ff"), 1)
 
@@ -883,10 +896,9 @@ class Star extends Node2D:
 		var L = ice.lake
 		for q in arms:
 			var pts: Array = q[0]
-			var n := pts.size() if _step > 0 else maxi(2, pts.size() / 2)
+			# (runs out from the middle; and the snow fills it from its ends)
+			var n: int = [maxi(2, pts.size() / 2), pts.size(), ceili(pts.size() * 0.66), ceili(pts.size() * 0.36)][_step] if int(q[1]) > 1 or _step < 2 else 0
 			for i in range(1, n):
-				if _step == 3 and i % 2:
-					continue
 				var a: Vector2 = pts[i - 1]
 				var b: Vector2 = pts[i]
 				var on: bool = L.snowy(Iso.to_world(position + b))
