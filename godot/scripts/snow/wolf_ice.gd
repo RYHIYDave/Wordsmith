@@ -232,10 +232,11 @@ var _swipe = null
 
 
 ## His paw, slashing, is over `p` (the floor, screen), `high` dots up; `begins`: a new swipe, that will end at `foot` (the floor, screen).
-func swipe(p: Vector2, high: float, begins: bool, foot: Vector2) -> void:
+func swipe(p: Vector2, high: float, begins: bool, foot: Vector2, behind := false) -> void:
 	if begins or _swipe == null or not is_instance_valid(_swipe):
 		_swipe = Swipe.new()
 		_swipe.ice = self
+		_swipe.lives = 0.08 if behind else 0.17
 		# (it stands among the rest where his paw comes down: before him, or behind him, as that is)
 		_swipe.position = foot.round()
 		lake.stands.add_child(_swipe)
@@ -248,7 +249,8 @@ class Swipe extends Node2D:
 	var ice
 	var pts: Array = []
 	var t := 0.0
-	const LIVES := 0.17
+	# (seen from behind him, where the paw itself is hidden, it is gone with the paw)
+	var lives := 0.17
 	const ENDS := [0.84, 1.0, 0.68, 0.48]
 	const INKS := [Color("#ffffff"), Color("#cfd9f6"), Color("#a7b4e4"), Color("#7c88c8")]
 	const BROAD := 8.5
@@ -259,7 +261,7 @@ class Swipe extends Node2D:
 
 	func _process(dt: float) -> void:
 		t += dt
-		while not pts.is_empty() and t - float(pts[0][1]) > LIVES:
+		while not pts.is_empty() and t - float(pts[0][1]) > lives:
 			pts.pop_front()
 		queue_redraw()
 		if pts.is_empty() and t > 0.05:
@@ -400,6 +402,10 @@ func burst(p: Vector2, way: Vector2) -> void:
 ## RAGS OF MIST that fly: long, bent, pointed at both ends, torn; pale above, darker below, the moon along their upper edge, and a deep line under them: so they are seen on the pale ice
 ## as on the dark rock.
 class Rags extends Node2D:
+	# (its underline, its shade, its lit half, its edge)
+	const MIST := [Color("#5a66ab"), Color("#929ed6"), Color("#d3dcf8"), Color("#f6f9ff")]
+	const THIN := [Color("#5a66ab"), Color("#a6b0de"), Color("#d3dcf8"), Color("#f6f9ff")]
+	const HAIR := [Color("#0f0e22"), Color("#1c1d3e"), Color("#333a63"), Color("#7389a2")]
 	var ice
 	var t := 0.0
 	var all: Array = []
@@ -407,8 +413,9 @@ class Rags extends Node2D:
 	var keep := false
 
 	## (from where, how high; its way on the screen a second, up a second; how long, how thick; after so long, for so long)
-	func add(p: Vector2, high: float, v: Vector2, up: float, long: float, thick: float, late: float, lives: float) -> void:
-		all.append([p, high, v, up, long, thick, late, lives, randf() * 6.0, randf_range(-0.3, 0.3)])
+	## `hide`: not his mist, a rag of his own dark hair.
+	func add(p: Vector2, high: float, v: Vector2, up: float, long: float, thick: float, late: float, lives: float, hide := false) -> void:
+		all.append([p, high, v, up, long, thick, late, lives, randf() * 6.0, randf_range(-0.3, 0.3), hide])
 
 	func _process(dt: float) -> void:
 		t += dt
@@ -449,15 +456,16 @@ class Rags extends Node2D:
 				var p := c + way * L * (k - 0.5) + way.orthogonal() * (float(q[9]) * L * (k - 0.5) * (k - 0.5) * 3.0)
 				top.append((p + over_ * h * 0.55).round())
 				low.append((p - over_ * h * 0.6).round())
+			var inks: Array = HAIR if q[10] else MIST if u < 0.6 else THIN
 			for j in 7:
-				_quad(top[j], top[j + 1], low[j + 1], low[j], Color("#929ed6") if u < 0.6 else Color("#a6b0de"))
+				_quad(top[j], top[j + 1], low[j + 1], low[j], inks[1])
 				var m0 := top[j].lerp(low[j], 0.56).round()
 				var m1 := top[j + 1].lerp(low[j + 1], 0.56).round()
-				_quad(top[j], top[j + 1], m1, m0, Color("#d3dcf8"))
+				_quad(top[j], top[j + 1], m1, m0, inks[2])
 				if j > 0 and j < 6 and low[j].distance_to(top[j]) > 5.0:
-					I.line(self, low[j], low[j + 1], Color("#5a66ab"), 1)
+					I.line(self, low[j], low[j + 1], inks[0], 1)
 			for j in range(1, 6):
-				I.line(self, top[j], top[j + 1], Color("#f6f9ff"), 1)
+				I.line(self, top[j], top[j + 1], inks[3], 1)
 
 	func _quad(a: Vector2, b: Vector2, c: Vector2, d: Vector2, col: Color) -> void:
 		draw_primitive(PackedVector2Array([a, b, c, d]), PackedColorArray([col, col, col, col]), PackedVector2Array())

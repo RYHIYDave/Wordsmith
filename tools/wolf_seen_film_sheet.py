@@ -11,17 +11,18 @@ fs = sorted(f for f in os.listdir(D) if f.endswith('.jpg')); long_ = len(fs) / 3
 # (in [ ] the film's own second)
 log = open(LOG, errors='replace').read(); A = float(re.search(r'THE FIGHT FROM [\d.]+ s, \[([\d.]+)\]', log)[1])
 plays = [(float(a), b.strip(), c) for b, c, a in re.findall(r'WOLFPLAY +[\d.]+ s: ([a-z ]+?) \(([a-zA-Z ]+)\); \[([\d.]+)\]', log)]
+ends = [(b, float(a)) for b, a in re.findall(r'WOLFEND ([a-z]+) at \[([\d.]+)\]', log)]
 end = float(re.search(r'WOLFPLAY its end at \[([\d.]+)\]', log)[1])
 def words(t):
     if t < 0.7: return 'an empty lake'
     if t < 2.7: return 'something swims there'
     if t < A: return 'he steps out'
     if t > end:
-        u = t - end; return 'he looks up' if u < 1.3 else 'wind takes him' if u < 3.0 else 'two eyes hang' if u < 3.8 else 'the lake, empty'
+        return {'lands': 'he lands', 'thrown': 'thrown back', 'turns': 'he looks up', 'stands': 'he looks up', 'goes': 'wind takes him', 'hangs': 'two eyes hang', 'last': 'two eyes hang', 'clear': 'the lake, empty'}[([e for e, s in ends if s <= t + 0.02] or ['lands'])[-1]]
     w = [p for p in plays if p[0] <= t + 0.02]
     if not w: return 'he circles me'
     s, what, now = w[-1]; u = t - s
-    if what == 'cry': return 'he stands there' if u < 0.7 else 'he howls' if u < 1.75 else 'the ice falls'
+    if what == 'cry': return 'he stands there' if u < 0.45 else 'he howls' if u < 1.75 else 'the ice falls'
     if what == 'skid': return 'he hits ice' if 'slam' in now else 'he skids'
     if what == 'ring': return 'mist closes in' if u < 0.9 else 'eyes circle me'
     return {'hunt': 'he circles me', 'crouch': 'he crouches', 'pounce': 'he leaps', 'runby round': 'he runs round', 'runby in': 'he cuts in', 'runby slash': 'he slashes past', 'into': 'he hides away', 'bank': 'eyes come nearer', 'fall': 'he falls down', 'run': 'he runs off', 'up': 'he climbs up', 'down': 'he leaps down', 'haul': 'he drags me'}[what]
@@ -35,7 +36,7 @@ for i, t in enumerate(ts):
     x, y = 8 + i % C * (W + 8), 84 + i // C * (H + CAP + 8)
     im.paste(Image.open(os.path.join(D, fs[round(t * 30)])).convert('RGB').crop((0, 0, 1266, 584)).resize((W, H), Image.Resampling.LANCZOS), (x, y))
     d.text((x, y + H + 4), '%d s' % round(t), font=FN(15, False), fill=SOFT); d.text((x + 52, y + H + 4), words(t), font=FN(15), fill=RED)
-at = sorted({0.0, 0.7, 2.7, *(p[0] for p in plays), *(p[0] + 0.75 for p in plays if p[1] == 'cry'), *(p[0] + 1.75 for p in plays if p[1] == 'cry'), *(p[0] + 0.9 for p in plays if p[1] == 'ring'), end + 0.03, end + 1.3, end + 3.0, end + 3.8})
+at = sorted({0.0, 0.7, 2.7, *(p[0] for p in plays), *(p[0] + 0.5 for p in plays if p[1] == 'cry'), *(p[0] + 1.75 for p in plays if p[1] == 'cry'), *(p[0] + 0.9 for p in plays if p[1] == 'ring'), end + 0.03, *(s for e, s in ends)})
 at = [t for t in at if t < long_ and not (t > end + 0.03 and any(abs(t - p[0]) < 0.01 for p in plays))]
 said = []
 for t in at:

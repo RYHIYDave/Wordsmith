@@ -164,6 +164,7 @@ func aloft(_m) -> bool:
 
 ## (in his end: how high he still is: snow/wolf_end.gd)
 var fallen := 0.0
+var ending = null
 
 
 func lift(m) -> float:
@@ -276,6 +277,7 @@ func died(m) -> void:
 	e.was = {"ph": ph if ph != "ring" and ph != "bank" else "hunt", "pt": pt, "list": pic.get("list", "heave"), "i": pic.get("i", 0), "lift": up_, "way": _way if ph == "skid" else m.face}
 	held = {"list": e.was["list"], "i": e.was["i"]}
 	fallen = up_
+	ending = e
 	ground.add_child(e)
 
 
@@ -597,23 +599,18 @@ func _next(m, hero) -> void:
 		day = "runby" if day == "pounce" and randf() < 0.75 else "pounce"
 		plan = [day, _great(m)]
 	now = plan.pop_front()
+	# (no room for it where the hero stands: another of his great ones in its place; it comes as soon as there is)
+	var no_room := []
+	while now in ["mist", "ring"] and not (_into_begins(m, hero) if now == "mist" else _ring_begins(m, hero)):
+		no_room.append(now)
+		now = _great(m, no_room)
 	if now in ["mist", "ring", "howl", "leg"]:
 		big_was = now
 	match now:
+		"mist", "ring":
+			pass
 		"runby":
 			_by_begins(m, hero)
-		"mist":
-			if not _into_begins(m, hero):
-				now = "pounce"
-				_crouch_begins(m, hero)
-		"ring":
-			if not _ring_begins(m, hero):
-				# (there is no room for it where the hero stands: first past him, twice; then again)
-				if _no_room < 2:
-					plan.push_front("ring")
-				_no_room += 1
-				now = "runby"
-				_by_begins(m, hero)
 		"howl":
 			_howl_begins(m, hero)
 		_:
@@ -621,18 +618,17 @@ func _next(m, hero) -> void:
 
 
 var day := "runby"
-var _no_room := 0
 
 
-func _great(m) -> String:
+func _great(m, but := []) -> String:
 	# (what is new in his second half comes first there)
 	if _half(m) and tally["leg"][0] == 0:
 		return "leg"
-	var best := ""
+	var best := "pounce"
 	var worth := INF
 	for b in ["mist", "ring", "howl"] + (["leg"] if _half(m) else []):
 		var v: float = float(tally[b][0]) + randf() * 0.9
-		if b != big_was and v < worth:
+		if b != big_was and not b in but and v < worth:
 			worth = v
 			best = b
 	return best
@@ -999,11 +995,14 @@ func _swipes(m, was: float, before: Vector2) -> void:
 		var s0 := lerpf(was, _arc, j / 6.0)
 		var s := lerpf(was, _arc, (j + 1) / 6.0)
 		if s >= float(SWIPE["from"]) and s <= float(SWIPE["to"]):
-			var q := _paw_in(s)
+			# (evened out over a few of its points: a bow through the air, no corner in it)
+			var q := Vector3.ZERO
+			for k in range(-3, 4):
+				q += _paw_in(s + k * 0.009) / 7.0
 			var p: Vector2 = before.lerp(m.world, (j + 1) / 6.0) + m.face * q.x + _left_of(m.face) * q.y
 			var e := _paw_in(SWIPE["down"])
 			var foot: Vector2 = m.world + m.face * (PACE["run"] * (float(SWIPE["down"]) - s) + e.x) + _left_of(m.face) * e.y
-			ice.swipe(Iso.to_screen(p.x, p.y), q.z, s0 < float(SWIPE["from"]), Iso.to_screen(foot.x, foot.y))
+			ice.swipe(Iso.to_screen(p.x, p.y), q.z, s0 < float(SWIPE["from"]), Iso.to_screen(foot.x, foot.y), Iso.to_screen(m.face.x, m.face.y).normalized().y < -0.42)
 	if crossed(was, _arc, SWIPE["down"]):
 		var a := _paw_in(SWIPE["down"])
 		var b := _paw_in(SWIPE["up"])
@@ -1040,6 +1039,10 @@ func _into_begins(m, hero) -> bool:
 			continue
 		# (one beside the hero or up the picture from him rather: he will come out of it with his face to us)
 		var v: float = m.world.distance_to(b.at) + absf(off - 5.5) * 0.7 + 4.0 * maxf(0.0, Iso.to_screen(b.at.x - hero.world.x, b.at.y - hero.world.y).normalized().y - 0.3)
+		# (something stands in the way: rather another one)
+		for k in range(1, floori(m.world.distance_to(b.at) / 0.7)):
+			if not ok(m, m.world.move_toward(b.at, 0.7 * k), 0.6):
+				v += 2.5
 		if v < worth:
 			worth = v
 			best = b
@@ -1068,9 +1071,11 @@ func _into(m, dt: float, hero) -> void:
 		to("bank")
 		hear(m, "near")
 		_stare(m, true)
-	elif pt > 2.4:
+	elif pt > 1.8:
+		# (he does not get there: at the hero, then, at once)
 		_gone = 0.0
-		_hunts(m, hero)
+		plan.push_front("pounce")
+		_hunts(m, hero, 0.1)
 
 
 func _in_bank(m, _dt: float, hero) -> void:
@@ -1135,7 +1140,6 @@ func _ring_begins(m, hero) -> bool:
 	if hero.world.distance_to(mid) > 1.4:
 		return false
 	_count("ring", 0)
-	_no_room = 0
 	turn = _hand(m, hero)
 	_ang = (m.world - mid).angle()
 	_fin = 0.0

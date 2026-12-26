@@ -19,4 +19,4 @@ RATE=${RATE:-$(python3 -c "print(min(1100, int(11.4e6*8/$L/1000 - 132)))")k}
 cp "$RUN/sounds.json" "$OUT/sounds.json"
 ffmpeg -v error -y -i "$RUN/music.wav" -t $L -af "volume=$(python3 -c "print($(sed -n 's/^WOLFFILM its music kept, the master.s at \([-0-9.]*\) dB/\1/p' "$RUN/log.txt")-17-($I))")dB" -c:a aac -b:a 128k "$OUT/fight_music.m4a"
 ffprobe -v error -show_entries format=duration,size -of csv "$OUT/he_fights.mp4"; ffmpeg -nostats -i "$OUT/he_fights.mp4" -vn -af ebur128=peak=true -f null - 2>&1 | grep "I:\|Peak:" | tail -2
-echo "was $I LUFS"; grep "WOLFPLAY\|WOLFFILM\|WOLFSECS\|SCRIPT ERR" "$RUN/log.txt" | cut -c1-300 > "$OUT/../$(basename "$OUT")_log.txt"; tail -3 "$OUT/../$(basename "$OUT")_log.txt"
+echo "was $I LUFS"; grep "WOLFPLAY\|WOLFFILM\|WOLFSECS\|WOLFMIST\|WOLFEND\|SCRIPT ERR" "$RUN/log.txt" | cut -c1-300 > "$OUT/../$(basename "$OUT")_log.txt"; tail -3 "$OUT/../$(basename "$OUT")_log.txt"

@@ -3,6 +3,7 @@
 ##   `--what=mist`    the mist on his lake, he before it and the hero before him, bare: for the still beside his drawn page
 ##   `--what=stills`  each of his moves, its sign at half its warning and its blow, and what comes of it (`--pose=a,b`: only these), bare
 ##   `--what=numbers` whole fights reckoned, nothing drawn (`--cls=a,b --hands=mid,never,far --n=12 --seed=`): WOLFNUM lines, one a fight, and one a hero
+##   `--what=light`   he at four places of the lake, in the moon and under the ring's cloud, each with him and without: how far his lightness is from the floor's (tools/wolf_seen_light.py)
 ##   `--what=film`    one whole run for a film: he walks in, his arrival, the fight with a middling hand, his end (`--frames= --sounds=<file> --cls= --seed= --end=6`)
 extends "res://scripts/check_wolf_anew.gd"
 
@@ -37,6 +38,8 @@ func run(main, hero, d: String) -> void:
 			await _stills()
 		"legs":
 			await _legs()
+		"light":
+			await _light()
 		"film":
 			await _film()
 
@@ -114,7 +117,7 @@ const STILLS := [
 	["ring", "ring", false, Vector2(-3.0, -1.0), "stand", [["ring_shuts", "ring", 0.45], ["ring_sign", "ring", 1.35], ["ring_breath", "ring", 1.80], ["ring_fin", "ring", 2.72], ["ring_blow", "pounce", 0.15]]],
 	["found", "ring", false, Vector2(-3.0, -1.0), "seek", [["found_1", "fall", 0.14], ["found_2", "fall", 0.62], ["found_3", "fall", 1.16]]],
 	["howl", "howl", false, Vector2(-3.0, -2.0), "off", [["howl_1", "cry", 1.25], ["howl_cracks", "cry", 1.72], ["howl_shadow", "cry", 2.62], ["howl_strikes", "cry", 2.98], ["howl_down", "down", 0.25], ["smash_sign", "crouch", 0.25], ["smash_blow", "pounce", 0.20]]],
-	["leg", "leg", true, Vector2(-3.3, -0.4), "stand", [["leg_sign", "crouch", 0.36], ["leg_has", "haul", 0.12], ["leg_drags", "haul", 0.95]]],
+	["leg", "leg", true, Vector2(-3.3, -0.4), "stand", [["leg_sign", "crouch", 0.36], ["leg_has", "haul", 0.34], ["leg_drags", "haul", 0.95]]],
 	["second", "howl", true, Vector2(-3.0, -2.0), "off", [["second_howl", "cry", 1.5], ["second_ice", "cry", 2.9]]],
 	["end", "pounce", false, Vector2(-3.3, -0.5), "kill", [["end_1", "stands", 0.55], ["end_2", "goes", 0.95], ["end_3", "goes", 1.50], ["end_4", "hangs", 0.40]]],
 ]
@@ -194,6 +197,36 @@ func _stills() -> void:
 
 
 var _where_at := {}
+
+
+## `--what=light`: he stands there; the same picture without him (his shadow stays).
+func _light() -> void:
+	RenderingServer.render_loop_enabled = false
+	await _on_the_ice("warrior")
+	var W = boss.h2
+	for dark in [false, true]:
+		M.lake.cloud(dark)
+		for q in [["middle", Vector2(-1.0, -0.5)], ["left", Vector2(-3.4, 1.2)], ["right", Vector2(2.6, -3.0)], ["near", Vector2(1.8, 1.6)]]:
+			h.world = M._free_near(home + q[1] + Vector2(3.2, 1.0))
+			h._place()
+			for i in 45:
+				_held(q[1], Vector2(1, 0), "stalkR", 4)
+				h.look_want = Vector2(0, -44)
+				h.look_zoom_want = 1.0
+				await M.get_tree().process_frame
+			for him in [true, false]:
+				RenderingServer.render_loop_enabled = true
+				for i in 3:
+					_held(q[1], Vector2(1, 0), "stalkR", 4)
+					_nothing_over()
+					boss._sprite.visible = him
+					await M.get_tree().process_frame
+				boss._sprite.visible = him
+				await _snap("%s_%s_%s" % ["cloud" if dark else "moon", q[0], "with" if him else "without"])
+				RenderingServer.render_loop_enabled = false
+			boss._sprite.visible = true
+	M.lake.cloud(false)
+	print("WOLFSEEN light done")
 
 
 ## `--what=legs`: he has the hero by the leg, seen from each of the eight sides, a moment after the bite and as he drags.
@@ -569,9 +602,14 @@ func _one(secs: float, says: bool) -> Dictionary:
 		if not _shares.is_empty():
 			print("WOLFMIST lies over %d%% of the picture as a rule, %d%% at most (%s)" % [roundi(100.0 * _shares.reduce(func(a, b): return a + b) / _shares.size()), roundi(100.0 * _shares.max()), _most_at])
 		var u := 0.0
+		var goes := ""
 		while won and u < (float(M._arg("end")) if M._arg("end") != "" else 0.0):
 			await _frame()
 			u += M.get_process_delta_time()
+			var e = W.ending if is_instance_valid(W) else null
+			if e != null and is_instance_valid(e) and e.at != goes:
+				goes = e.at
+				print("WOLFEND %s at [%.2f]" % [goes, (Engine.get_process_frames() - _film_from) / 30.0])
 	return {"t": t, "won": won, "fell": not h.alive, "left": 100.0 * h.life / h.max_life, "boss": 100.0 * maxf(0.0, boss.life) / boss.max_life, "most": 100.0 * _most, "least": 100.0 * _least, "flasks": _flasks, "tally": W.tally.duplicate(true), "secs": W.secs.duplicate()}
 
 
