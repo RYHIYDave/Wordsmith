@@ -1,0 +1,34 @@
+# THE FLESHMANCER, HIS WHOLE FIGHT ON ONE GREAT ARM: what was, what is
+
+"Was": his fight as it stands with `--fleshfight=1` alone (flesh_fight_rules.gd). "Is": the same with `--onearm=1` (off): flesh_onearm_rules.gd (acts one and two), flesh_onearm_last.gd (act three),
+flesh_onearm_end.gd (his end). His life, the acts at two thirds and one third, one life bar, every share of harm (DMG) and every place he goes for are as they were unless a line says otherwise.
+
+| | was | is |
+|---|---|---|
+| **Act one** | | |
+| how he goes | glides at 2.5 tiles a second, turns as he likes | the hand is planted and he is hauled after it, 3.5 tiles to a round of 1.4 s (2.5 a second; the hero runs 4.6); sets off, halts and turns an eighth at a time round the hand that stands; the arm cannot be stopped half way |
+| his everyday blow | the arm brought down before him, struck at 0.85 s | THE SWING, level, all round him from behind his left; struck at 0.85 s; staff and knee catch him; up at 1.56 s |
+| the great one | none | THE THROW, over the top, struck at 1.15 s; he lies flat behind his hand till 3.2 s; the first within twelve seconds, then after five swings, sooner if the hero stands three to five tiles off or has struck him three times |
+| the rib off his back | flies 17 tiles a second past the hero and sticks in the floor; every 14 s | the same rib, torn out by the great hand; it comes down where the hero will be and the flags burst 1.2 tiles round; from one far off every 6 s; called home as before |
+| the flesh of his dead | drinks it through three cords | the same, the hand lying there and the cords running up it |
+| his dead as doors | sinks, comes out of one, and falls on his face | the same; out comes the arm first, like a tower, and falls where the hero will be |
+| hero at the door first | out on his back | the same |
+| too long at one place | after two attacks he comes out elsewhere | the same, or he hauls himself off six tiles toward the middle |
+| **Act two** | | |
+| on his two hands | as it was | as it was: his walk, one hand up and down, the floor that splits, the ring of his dead |
+| the ring, the hand shaken off | after 7 s, after 17 s | after 4 s, after 8 s |
+| one hand gone | goes on the other, slaps with it | it is his CRUTCH; its blow is THE LEAP off it, 3.3 to 7.2 tiles, struck at 1.00 s; he lies behind it till 1.95 s |
+| his own hand under it | crushed, he falls | crushed, and he lies there 1.3 s longer |
+| the hand he stands on, struck | he goes down | the same, after four blows, not again for nine seconds |
+| **Act three** | | |
+| the hall | ribs come up round it, cords and bars across it | OPEN: his heart, three heroes high, in the hole it has broken; five vessels as thick as a man, flat to the walls; nothing round it higher than a knee |
+| how the heart comes | hung up among the ribs | he tears it out and gives it to the floor; quiet; one beat deep under; the paving heaves; it breaks through, beats, and the vessels grow out before that light |
+| out of the floor | swims in the cords, spins with fire, 2.3 tiles | swims in the vessels, the lump seen; the same; from one on bare stone he falls short and is stuck, as before |
+| the beat | along the cords | along the vessels, 0.8 of a tile to either side, 17 tiles a second, three of them 2.3 s apart; the hall black on the clench, the paving leaping beside the light |
+| the bite | a cord bites at a place | A VESSEL TEARS LOOSE, whichever can reach the hero: settled at 0.42 s, down at 1.36 s along 7.6 tiles, lies there 4.3 s, and has dragged the heart over: strike it from any side and he doubles over |
+| the light | the hall's | every light of the heart falls on the side of hero, boss, risen dead and giants that is turned to it |
+| **His end** | the ribs fall, the heart with them | one beat that does not come; the vessels go grey from the walls in; the heart, its own outline, sinks into itself in four steps till it lies like a glove of itself; his dead draw him down, his staff is left standing |
+| **Everywhere** | | |
+| the signs | a shade on the floor | the paving itself stirs, one flag after the other, from him out; it glows, and burns white at the last; 91 to 98 of every 100 parts of what is struck lie under it |
+| who stands behind him | hidden by his arms | his arms and the heart open to dots round the hero |
+| his skin | wax | one skin with the page: him, the giants along the walls, the hand that walks, the cords |
