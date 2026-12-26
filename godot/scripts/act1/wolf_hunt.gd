@@ -569,6 +569,10 @@ func _next(m, hero) -> void:
 		big.shuffle()
 		if big[0] == big_was:
 			big.push_back(big.pop_front())
+		# (what is new in his second half comes first there)
+		if _half(m) and tally["leg"][0] == 0:
+			big.erase("leg")
+			big.push_front("leg")
 		var day := ["pounce", "runby"]
 		for b in big:
 			day.shuffle()
