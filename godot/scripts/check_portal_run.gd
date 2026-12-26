@@ -1205,3 +1205,47 @@ func _app7() -> void:
 		C._tidy()
 		there = await _through()
 	_line(PR.level(M) == n and there and (n == 1 or L.size() == 5), "an old save, way %s cleared %s endless %s (%s): level %d, %s; the first talk %d lines" % [r.get("way"), r.get("cleared"), r.get("endless", 0), says, PR.level(M), M.place, L.size()])
+
+
+## `--what=esc`: a talk left by Esc (a phone's back button), by SKIP, by a tap where the panel is not; nothing else of the screen answers under it.
+func _esc() -> void:
+	_put({"cls": "warrior", "level": 2, "way": 2, "cleared": 1, "depth": 2, "oneLife": true, "ring": true, "asked": true})
+	M._one_life_new()
+	M.loot.taught = true
+	h.walked = 1000.0
+	for how in ["esc", "skip", "tap"]:
+		M._mini.show_panel("")
+		M.portal = {"level": 2, "card": "yard", "deck": ["ward"], "last": "prison"}
+		M._build("town", "start")
+		M._arrived()
+		h.world = M._free_near(M.town.smith_at() + Vector2(1.3, 0.4))
+		h._place()
+		await M._wait(0.6)
+		await M.get_tree().process_frame
+		Input.action_press("interact")
+		await M.get_tree().process_frame
+		Input.action_release("interact")
+		await M._wait(0.6)
+		var P = M.talk
+		var up: bool = M.talk_up() and M.get_tree().paused and not M._hud.visible
+		var at := 0
+		if how == "esc":
+			preload("res://scripts/back_button.gd").pressed(M)
+		else:
+			await _shot("esc_" + how)
+			for k in (5 if how == "tap" else 1):
+				var ev := InputEventMouseButton.new()
+				ev.button_index = MOUSE_BUTTON_LEFT
+				ev.pressed = true
+				ev.position = P.position + (P._skip.get_center() if how == "skip" else Vector2(300, 120))
+				M.get_viewport().push_input(ev, true)
+				await M._wait(0.1)
+				at = k + 1
+		await M._wait(0.4)
+		_line(up and not M.talk_up() and not M.get_tree().paused and M._hud.visible and M._mini.open == "" and not M._inv.visible and h.scene_pace == 0.0, "%s: it was up (%s); gone (%s) after %d; the game goes on (%s), nothing else open (\"%s\")" % [how, up, not M.talk_up(), at, not M.get_tree().paused, M._mini.open])
+	# (a test hero's town)
+	M.trial = 4
+	M.portal = {}
+	M._build("town", "start")
+	await M._wait(0.4)
+	_line(M.town.talker.due() == "" and int(PR.next(M)["level"]) == M.way_down(), "a test hero: no talk waits; the wheel leads him to floor %d, %s" % [M.way_down(), PR.next(M)["name"]])

@@ -234,6 +234,11 @@ static func last_hall(main) -> bool:
 
 ## What the portal leads to: {level, floor, name, big, boss}. (The painted portal, portal.gd begin(pick), shows it.)
 static func next(main) -> Dictionary:
+	if not _his(main):
+		# (a test hero, who has no deck: the floor his way leads to)
+		var f: int = main.way_down()
+		var own := own_card(f)
+		return {"level": f, "floor": f, "name": name_of(own).to_upper(), "big": is_big(f), "boss": BIG_BOSS.get(own, "")}
 	var p := of(main)
 	var n := int(p["level"])
 	var c := str(p["card"])
