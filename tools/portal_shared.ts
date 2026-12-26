@@ -5,7 +5,7 @@
 import * as P from '../src/art/portal_anew';
 import { noise } from '../src/art/solid/shapes';
 import { PNG } from './portal_png';
-import { COLD, HAND, KINDS, SPOILS, TURNS, drift, hand, spoil } from '../src/art/portal_drift';
+import { COLD, HAND, KINDS, TURNS, drift, hand } from '../src/art/portal_drift';
 import { sheet } from './portal_greats';
 import { paintWithoutCanvas } from '../tests/helpers';
 
@@ -43,9 +43,10 @@ export const PLACES: { floor: number; mid: number; hard: number; rich: number; u
   { floor: 8, mid: 110, hard: 1, rich: 1, up: 1, light: tones([240, 144, 84]) },
   { floor: 14, mid: 100, hard: 1.25, rich: 1.12, up: 1.08, light: tones([216, 192, 214]) },
   { floor: 10, mid: 80, hard: 1.3, rich: 1.2, up: 1.12, light: [[18, 20, 40], [32, 38, 46], [52, 62, 50], [82, 92, 52], [122, 122, 56], [166, 150, 62], [210, 184, 80], [242, 218, 124], [255, 246, 196]] },
-  // (two new ones; their stones and signs come when the towns are baked again: 21 THE BROKEN TUSK, the jungle; 22 THE FROZEN FALL, the lake)
+  // (21 THE BROKEN TUSK, the jungle; 22 THE FROZEN FALL, the lake; 23 THE LAST MOORING, the ships' graveyard: the storm's slate and sea green, and at its brightest the one lamp in the wreck)
   { floor: 21, mid: 100, hard: 1.12, rich: 1.08, up: 1.02, light: tones([186, 206, 84]) },
   { floor: 22, mid: 120, hard: 1.15, rich: 1.12, up: 1.02, light: tones([150, 200, 206]) },
+  { floor: 23, mid: 64, hard: 1.32, rich: 1.2, up: 1.2, light: [[14, 18, 44], [22, 34, 66], [34, 56, 88], [54, 88, 110], [90, 126, 130], [140, 162, 144], [198, 196, 148], [238, 220, 162], [255, 246, 212]] },
 ];
 /** Dark gold: the light of floor 15 when his strokes have run off it. */
 const DUSK: RGB[] = [[14, 8, 14], [28, 16, 20], [48, 28, 22], [76, 46, 24], [108, 70, 28], [142, 96, 36], [176, 124, 48], [208, 156, 70], [240, 200, 116]];
@@ -82,9 +83,5 @@ export async function bake(pack: (file: string, more: object, pics: any[]) => vo
   const S = sheet([...cells(38, 1.0, false), ...cells(24, 0.62, true)], 255, undefined, 1024), EYE = PNG.read(`${VIEWS}/9_eye.png`), T = sheet([...Array.from({ length: HAND }, (_, n) => { const p = hand(n, W, H); return { w: W, h: H, ox: -HX, oy: -HY, at: (x: number, y: number) => { const o = (y * W + x) * 4; return [p.d[o], p.d[o + 1], p.d[o + 2], p.d[o + 3]]; } }; }), ...Array.from({ length: EYE.w / 30 }, (_, n) => ({ w: 30, h: EYE.h, ox: -15, oy: -EYE.h / 2, at: (x: number, y: number) => EYE.at(n * 30 + x, y) }))], 255, undefined, 1024);
   // (after the hand, on its sheet: the Stag's eye between the firs of 9)
   pics.push({ key: 'drift', x: 0, y: 0, w: S.w, h: S.h, b: S.b }, { key: 'hand', x: 0, y: 0, w: T.w, h: T.h, b: T.b });
-  // (and what falls out after him, on its own sheet: each piece's lists, where each begins)
-  const L: any[] = [], lists: Record<string, Record<string, [number, number]>> = {};
-  SPOILS.forEach((q, k) => { lists[q.name] = {}; q.views.forEach((v, l) => { lists[q.name][v.list] = [L.length, v.n]; for (let i = 0; i < v.n; i++) { const p = spoil(k, l, i); L.push({ w: q.box, h: q.box, ox: -q.box / 2, oy: -q.box / 2, at: (x: number, y: number) => { const o = (y * q.box + x) * 4; return [p.d[o], p.d[o + 1], p.d[o + 2], p.d[o + 3]]; } }); } }); });
-  const O = sheet(L, 255, undefined, 512); pics.push({ key: 'loot', x: 0, y: 0, w: O.w, h: O.h, b: O.b });
-  pack('shared', { round: ROUND, cols, mouth: [W, H], inks: [P.DEEP_INK, [...P.FIFTH_INK, ...P.DEEP_INK.slice(9)], [...DUSK, ...P.DEEP_INK.slice(9)]], lights: [CYAN, FIFTH, ...PLACES.map((p) => p.light), DUSK], places: PLACES.map((p) => p.floor), drift: { kinds: KINDS.map((k) => k.name), turns: TURNS, box: [38, 24], pal: S.pal, cells: S.cells }, hand: { pal: T.pal, cells: T.cells.slice(0, HAND), eye: T.cells.slice(HAND) }, loot: { pal: O.pal, cells: O.cells, lists } }, pics);
+  pack('shared', { round: ROUND, cols, mouth: [W, H], inks: [P.DEEP_INK, [...P.FIFTH_INK, ...P.DEEP_INK.slice(9)], [...DUSK, ...P.DEEP_INK.slice(9)]], lights: [CYAN, FIFTH, ...PLACES.map((p) => p.light), DUSK], places: PLACES.map((p) => p.floor), drift: { kinds: KINDS.map((k) => k.name), turns: TURNS, box: [38, 24], pal: S.pal, cells: S.cells }, hand: { pal: T.pal, cells: T.cells.slice(0, HAND), eye: T.cells.slice(HAND) } }, pics);
 }

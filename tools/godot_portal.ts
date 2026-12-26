@@ -76,7 +76,7 @@ if (args[1] === 'hand') {
         P.TOLD.stone = 31; P.TOLD.cut = 0; A.AT.y = -9;
         const o = A.look(x, y, false); if (!o.c) continue;
         if (!told) { D.put(x, y, o.c, 31 * 8 + (A.AT.y > -9 ? P.strength(at) : 1)); continue; }
-        const cut = P.TOLD.cut && P.TOLD.stone < 20;
+        const cut = P.TOLD.cut && P.TOLD.stone < P.STONES;
         D.put(x, y, cut ? (P.isBlack(P.TOLD.stone) ? 253 : 254) : o.c, P.TOLD.stone * 8 + P.strength(at, true));
       }
       const p = D.out(key); if (p) pics.push(p);

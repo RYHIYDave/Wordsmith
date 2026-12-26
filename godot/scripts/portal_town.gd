@@ -36,7 +36,6 @@ func _ready() -> void:
 	wheel = town.portal
 	if wheel == null:
 		return
-	wheel.spills = false
 	wheel.holds = true
 	wheel.locked.connect(_locked)
 	wheel.gone_in.connect(_gone)

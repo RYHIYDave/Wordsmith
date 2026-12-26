@@ -1,4 +1,4 @@
-// THE PORTAL: a prize wheel that throws one into a nightmare, built by an old wordsmith out of what he had: twenty rune stones in an iron hoop, two wagon beams, two
+// THE PORTAL: a prize wheel that throws one into a nightmare, built by an old wordsmith out of what he had: rune stones, one for each place, in an iron hoop, two wagon beams, two
 // wagon wheels, a lot of rope and no patience. This file knows the wheel, its tongue and what bears it; each town stands it in its own place (`hall`, `camp`, `rim`).
 //   IT TURNS: `wheel(turn)` is the wheel at any angle, made solid anew: stones, chips and shadows are right in every picture, nothing is a flat picture rotated.
 //   A SIGN TO EACH STONE (`SIGNS`), two or three strokes, cut for the place that stone leads to; the four black ones are the great bosses'.
@@ -15,7 +15,7 @@ const mx = Math.max, mn = Math.min, ab = Math.abs, PI2 = Math.PI * 2;
 /** Which place each stone leads to, round the wheel; every fifth place's stone is black. No two black ones face each other, or are a quarter apart.
  *  THIS LIST IS THE WHEEL: a new level is its number put in here, its sign in SIGNS, its view and its light in tools/portal_shared.ts, its wind in godot/scripts/portal.gd WINDS; then the three towns and
  *  `shared` baked again. How many stones there are, how broad each is, how far one step turns, all follow from its length (30 at the most: a dot has five bits for whose stone it is). */
-export const PLACE_OF = [9, 5, 1, 13, 10, 7, 16, 3, 12, 18, 2, 15, 8, 11, 6, 20, 19, 4, 14, 17];
+export const PLACE_OF = [9, 5, 1, 13, 10, 7, 16, 3, 12, 18, 2, 15, 8, 11, 20, 6, 21, 4, 19, 22, 14, 23, 17];
 export const STONES = PLACE_OF.length, PITCH = PI2 / STONES, STEPS = STONES * 8;
 /** Its hoop, the stones' outer end, their inner one (each a little its own), half its thickness, how high its middle stands. */
 export const R = 2.3, RO = 2.16, RI = 1.47, THICK = 0.21, HIGH = 2.42;
@@ -35,20 +35,23 @@ export const SIGNS: Record<number, Stroke[]> = {
   4: [{ c: [0, 0.26], r: 0.56, from: 0, to: 180, k: 1.25 }, [-0.56, 0.26, -0.56, -0.62], [0.56, 0.26, 0.56, -0.62], [-0.92, -0.74, 0.92, -0.74], { c: [0, 0.06], r: 0.1, from: 0, to: 360 }], // an arch on its step, a lamp in it: the chapel
   5: [[-0.5, 0.52, 0.56, -0.86], { c: [-0.62, 0.68], r: 0.2, from: 0, to: 360 }, { c: [0.36, 0.3], r: 0.44, from: -100, to: 150 }, [-0.5, -0.3, -0.16, -0.62], [-0.86, -0.56, -0.5, -0.9]], // a needle with its eye, its thread, and two stitches: the Fleshmancer
   6: [[-0.98, 0.72, -0.62, 0.72], [-0.62, 0.72, -0.62, 0.16], [-0.62, 0.16, -0.26, 0.16], [-0.26, 0.16, -0.26, -0.42], [-0.26, -0.42, 0.06, -0.42], [0.06, -0.42, 0.06, -0.86], [0.06, -0.86, 0.9, -0.86], [0.62, 0.98, 0.62, 0.3], [0.46, 0.14, 0.78, 0.14], [0.46, -0.12, 0.78, -0.12]], // steps down to one block on a hook: the quarry
-  7: [[-0.9, -0.16, 0.12, -0.16], [0.12, -0.16, 0.24, -0.88], { c: [0.42, 0.46], r: 0.32, from: 0, to: 360 }, [-0.62, -0.46, -0.62, -0.62], [-0.24, -0.46, -0.24, -0.8]], // the sun beyond an edge, ice hanging under it: the ledge
-  8: [[-0.98, 0.8, -0.6, 0.8], [-0.6, 0.8, -0.6, -0.86], [0.98, 0.8, 0.6, 0.8], [0.6, 0.8, 0.6, -0.86], { c: [0, 1.1], r: 0.86, from: 226, to: 314 }, { c: [0, 0.68], r: 0.86, from: 226, to: 314 }, { c: [0, -0.72], r: 0.1, from: 0, to: 360 }], // two walls, a bridge of two ropes between them, and far down a glint of the river: the canyon
+  7: [[-0.95, -0.06, 0.95, -0.06], { c: [0.06, -0.06], r: 0.46, from: 0, to: 180 }, [0.06, 0.68, 0.06, 0.98], [-0.52, 0.42, -0.74, 0.62], [0.64, 0.42, 0.86, 0.62], [-0.66, -0.1, -0.5, -0.6], [-0.34, -0.1, -0.5, -0.6], [0.14, -0.1, 0.32, -0.94], [0.5, -0.1, 0.32, -0.94]], // the sun comes up over an edge, two points of ice hang under it: the ledge
+  8: [{ c: [0, 1.06], r: 1.06, from: 214, to: 326, k: 0.86 }, { c: [0, 0.5], r: 1.06, from: 214, to: 326, k: 0.86 }, [-0.4, 0.12, -0.4, -0.3], [0, 0.1, 0, -0.42], [0.4, 0.12, 0.4, -0.3], [-0.88, 0.94, -0.88, -0.2], [0.88, 0.94, 0.88, -0.2], { c: [-0.3, -0.9], r: 0.26, from: 20, to: 160, k: 0.7 }, { c: [0.26, -0.76], r: 0.28, from: 200, to: 340, k: 0.7 }], // a rope bridge between two posts, far under it water: the canyon
   9: [{ c: [-0.6, 0.12], r: 1.1, from: -52, to: 54 }, { c: [0.52, 0.12], r: 1.1, from: 126, to: 232 }, [-0.04, -0.98, -0.04, 0.3], [-0.04, -0.86, 0.5, -0.66]], // a leaf on its twig: the wood
   10: [{ c: [0, -0.62], r: 1.04, from: 38, to: 142 }, { c: [0, 0.62], r: 1.04, from: 218, to: 322 }, { c: [0, 0], r: 0.2, from: 0, to: 360 }], // an eye: the Drowned Eye
   11: [{ c: [0, 0.12], r: 0.46, from: 0, to: 180, k: 1.5 }, [-0.46, 0.12, -0.7, -0.5], [0.46, 0.12, 0.7, -0.5], [-0.7, -0.5, 0.7, -0.5], { c: [0, -0.78], r: 0.1, from: 0, to: 360 }], // a bell: the crier
   12: [{ c: [0, -0.24], r: 0.5, from: 148, to: 392 }, [-0.43, 0.03, 0, 0.9], [0.43, 0.03, 0, 0.9], { c: [0, -0.24], r: 0.16, from: 200, to: 300 }], // a drop: the cistern
   13: [{ c: [-0.4, 0.3], r: 0.42, from: 10, to: 170, k: 0.8 }, { c: [0.42, 0.38], r: 0.42, from: 190, to: 350, k: 0.8 }, { c: [-0.4, -0.5], r: 0.42, from: 10, to: 170, k: 0.8 }, { c: [0.42, -0.42], r: 0.42, from: 190, to: 350, k: 0.8 }], // two waves: the mill's race
-  14: [[-0.72, 0.16, 0.72, 0.16], { c: [0, 0.16], r: 0.66, from: 180, to: 360, k: 1.3 }, [0.16, 0.16, 0.62, 0.9]], // a bowl and what is ground in it: the physician
+  14: [[-0.94, 0.2, 0.94, 0.2], { c: [0, 0.2], r: 0.64, from: 180, to: 360, k: 1.2 }, [-0.44, -0.86, 0.44, -0.86], [0, 0.2, 0.34, 0.94], { c: [-0.4, 0.62], r: 0.09, from: 0, to: 360 }], // a mortar on its foot, the pestle in it, a grain that jumps: the physician
   15: [[-0.92, 0.62, 0.9, 0.78], [-0.86, 0.42, 0.8, 0.6], [-0.7, 0.5, 0.92, 0.7], [-0.42, 0.42, -0.42, -0.3], [0.1, 0.5, 0.1, -0.02], [0.56, 0.56, 0.56, -0.62], { c: [0.56, -0.72], r: 0.08, from: 0, to: 360 }, { c: [-0.42, -0.4], r: 0.06, from: 0, to: 360 }, { c: [0.1, -0.62], r: 0.07, from: 0, to: 360 }], // one stroke of a wet brush, that ends in drips: the Censor
   16: [{ c: [0.06, 0.6], r: 0.28, from: -20, to: 190 }, { c: [-0.02, -0.12], r: 0.6, from: 120, to: 372, k: 0.72 }, [-0.22, 0.56, -0.34, 0.24], [0.32, 0.5, 0.56, 0.4], [-0.78, -0.86, 0.78, -0.86]], // a swan on its water: the gardens
   17: [{ c: [0.0, 0], r: 0.8, from: 70, to: 290 }, { c: [0.38, 0], r: 0.74, from: 108, to: 252 }, [0.3, 0.24, 0.5, 0.3], [0.3, -0.24, 0.5, -0.3]], // a moon with two eyes, as a mask has: the masque
   18: [[0, 0.88, 0.58, 0], [0.58, 0, 0, -0.88], [0, -0.88, -0.58, 0], [-0.58, 0, 0, 0.88], [-0.14, 0.34, -0.3, 0.06]], // a pane of glass: the gallery
   19: [[-0.62, -0.6, 0.62, -0.6], [-0.62, -0.6, -0.7, 0.52], [-0.7, 0.52, -0.3, -0.02], [-0.3, -0.02, 0, 0.72], [0, 0.72, 0.3, -0.02], [0.3, -0.02, 0.7, 0.52], [0.7, 0.52, 0.62, -0.6]], // a crown: the throne
   20: [{ c: [-0.44, 0.06], r: 0.38, from: 0, to: 360, k: 1.25 }, { c: [0.44, 0.06], r: 0.38, from: 0, to: 360, k: 1.25 }, { c: [-0.4, 0.5], r: 0.4, from: 0, to: 74, k: 1.1 }, { c: [0.4, 0.5], r: 0.4, from: 106, to: 180, k: 1.1 }, [0, 0.3, 0, -0.82]], // a moth: the Moth
+  21: [{ c: [-0.45, 0.47], r: 1.24, from: 255, to: 374 }, { c: [-0.35, 1.17], r: 1.17, from: 260, to: 340 }, [-0.77, -0.73, -0.42, -0.5], [-0.42, -0.5, -0.8, -0.28], [-0.8, -0.28, -0.55, 0.02], [0.3, -0.45, 0.16, 0.1]], // a tusk, broken off where it is thick, a ring round it: the Broken Tusk
+  22: [{ c: [0, -0.42], r: 0.3, from: 0, to: 360, k: 0.9 }, { c: [0, -0.42], r: 0.1, from: 0, to: 360 }, { c: [-0.66, 0.1], r: 0.1, from: 0, to: 360, k: 1.5 }, { c: [-0.24, 0.52], r: 0.1, from: 0, to: 360, k: 1.6 }, { c: [0.26, 0.52], r: 0.1, from: 0, to: 360, k: 1.6 }, { c: [0.68, 0.1], r: 0.1, from: 0, to: 360, k: 1.5 }], // a wolf's foot in the snow: the Frozen Fall
+  23: [{ c: [0.42, 0.78], r: 0.17, from: 0, to: 360 }, [0.36, 0.6, -0.24, -0.7], [-0.34, 0.46, 0.8, 0.26], { c: [0.06, -0.06], r: 0.8, from: 172, to: 318, k: 0.92 }, [-0.74, 0.06, -0.94, -0.18], [-0.74, 0.06, -0.48, -0.08], [0.66, -0.56, 0.34, -0.58], [0.66, -0.56, 0.72, -0.24]], // an anchor that lies on its side: the Last Mooring
 };
 /** How far a place on a stone's face is from the nearest stroke of a sign. */
 export function signAt(place: number, x: number, y: number): number {
@@ -65,7 +68,7 @@ export function signAt(place: number, x: number, y: number): number {
 
 // --- the wheel ---
 /** How large a sign is cut (half its width, half its height), how thick its strokes. */
-export const SU = 0.212, SV = 0.262, CUT = 0.145;
+export const SU = 0.212 * mn(1, 20.6 / STONES), SV = 0.262, CUT = 0.15;
 /** What the light in it and its stones' own fire need to know of a dot: whose stone it is (0 to 19; 31 none), 1 a cut that burns; whether it lies in the joint between two stones, where the light presses through. Set by `wheel`'s own paint. */
 export const TOLD = { stone: 31, cut: 0, joint: false };
 type Put = (f: F3, m: number | F3, box: number[], v?: F3, o?: Partial<Step>) => void;
