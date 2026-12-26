@@ -75,7 +75,7 @@ function paint(m: Man): Px {
     const e = m.eye[i], X = (t: number): number => s * 7.4 + t * 4.6, yy = (t: number): number => 0.8 + (e.tilt ?? 0) * t * s;
     const bow = (t: number): number => (1 - t * t) * (e.slit ?? 0), up = (t: number): number => yy(t) - e.up * (1 - Math.abs(t) ** 4) - bow(t), lo = (t: number): number => yy(t) + e.low * (1 - t * t) - bow(t);
     const T = [-1, -0.6, 0, 0.6, 1], line = [...T.map((t) => F(X(t), up(t), 0.4, Math.abs(t) === 1 ? 1 : 0)), ...T.slice(1, -1).reverse().map((t) => F(X(t), lo(t), 0.4))];
-    const ball = c.form(line, BURN[2]), g = F(s * 7.4 + e.gx, 0.8 + e.gy, 0.4), at = (a: number, b: number): [number, number] => [Math.floor(g[0]) + a, Math.floor(g[1]) + b];
+    const aside = Math.abs(e.gx) > 1.5, ball = c.form(line, BURN[aside ? 1 : 2]), g = F(s * 7.4 + e.gx, 0.8 + e.gy, 0.4), at = (a: number, b: number): [number, number] => [Math.floor(g[0]) + a, Math.floor(g[1]) + b];
     if (e.slit) { c.stroke(ball, T.map((t) => { const q = F(X(t), (up(t) + lo(t)) / 2, 0.4); return [q[0], q[1], Math.abs(t) === 1 ? 1 : 1.6] as const; }), BURN[3], true); c.stroke(ball, [-0.45, 0, 0.45].map((t) => { const q = F(X(t), (up(t) + lo(t)) / 2, 0.4); return [q[0], q[1], 1.6] as const; }), BURN[5], true); } else {
     c.on(ball, [F(X(-1.3), -5, 0.4), F(X(-0.62), -5, 0.4), F(X(-0.62), 6, 0.4), F(X(-1.3), 6, 0.4)], BURN[1], true);
     c.on(ball, [F(X(1.3), -5, 0.4), F(X(0.62), -5, 0.4), F(X(0.62), 6, 0.4), F(X(1.3), 6, 0.4)], BURN[1], true);
@@ -201,7 +201,7 @@ export function talkFace(look: Look): Px {
   const e: Eye = { up: 1.7, low: 2.3, gx: 0, gy: 0 };
   switch (look) {
     case 'brow': return paint({ held: { yaw: 14, nod: 1, roll: -13, at: [50, 69] }, body: 54, brow: [HIGH, PRESSED], eye: [{ ...e, up: 2.8 }, { ...e, up: 1, low: 1.8 }], lines: [2, 0], mouth: [0, 1.4], lift: [0, 2] });
-    case 'sidelong': return paint({ held: { yaw: -22, nod: 1, roll: -9, at: [46, 68] }, body: 48, brow: [{ ...EVEN, in: [2.2, -6.6], mid: [7.6, -8.4] }, { ...HIGH, in: [2.4, -7], mid: [7.6, -10], out: [13.4, -8] }], eye: [{ ...e, up: 2, gx: 2.4 }, { ...e, up: 2.2, gx: 3 }], glow: 1 });
+    case 'sidelong': return paint({ held: { yaw: -24, nod: 1, roll: -11, at: [45, 68] }, body: 48, brow: [{ ...EVEN, in: [2.2, -6.6], mid: [7.6, -8.4] }, { ...HIGH, in: [2.4, -7], mid: [7.6, -10], out: [13.4, -8] }], eye: [{ ...e, up: 2, gx: 2.4 }, { ...e, up: 2.2, gx: 3 }], glow: 1 });
     case 'shrug': return paint({ held: { yaw: 8, nod: 4, roll: 10, at: [60, 71] }, body: 58, shoulders: [-21, -9], brow: [HELPLESS, HELPLESS], eye: [{ ...e, up: 1.9, lid: 0.25 }, { ...e, up: 1.9, lid: 0.25 }], lines: [1, 1], lift: [7, 0], mouth: [-1.4, -1.4], bare: true, hand: (c) => openHand(c, 36, 94) });
     case 'sizes': return paint({ held: { yaw: -7, nod: 15, roll: 5, at: [53, 66] }, brow: [PRESSED, { ...HIGH, mid: [7.6, -10], out: [13.4, -8.4], tuft: [19, -4] }], eye: [{ ...e, up: 2, low: 2.8, gy: 1.6, lid: 0.5 }, { ...e, up: 2.2, low: 2.8, gy: 1.6, lid: 0.42 }], lines: [0, 1], hand: (c) => atBeard(c, 50, 104) });
     case 'pleased': return paint({ held: { yaw: 7, nod: -9, roll: 6, at: [52, 68] }, brow: [{ ...EVEN, mid: [7.6, -8.4], in: [2.2, -5.6] }, { ...EVEN, mid: [7.6, -8.4], in: [2.2, -5.6] }], eye: [{ ...e, up: 1, low: 1, slit: 2.4 }, { ...e, up: 1, low: 1, slit: 2.4 }], lift: [6, 1], mouth: [2, 0] });
