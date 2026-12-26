@@ -35,7 +35,7 @@ func _fair(cls: String, n: int, card: String) -> void:
 	r["asked"] = true
 	M.in_endless = false
 	SaveT.restore_run(M, r)
-	M.portal = {"level": n, "card": card, "deck": M.PortalRun.CARDS.keys().filter(func(q): return q != card), "last": card}
+	M.portal = {"level": n, "card": card, "deck": M.PortalRun.in_deck().filter(func(q): return q != card), "last": card}
 	M.loot.taught = true
 	h.walked = 1000.0
 	M.loot.points = 0

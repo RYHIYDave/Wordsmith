@@ -1,0 +1,6090 @@
+[
+{
+"db": 0.0,
+"file": "moor_wave_1.mp3",
+"name": "moor_wave",
+"pitch": 0.972,
+"who": "the Chained One",
+"t": 0.5
+},
+{
+"db": -8.0,
+"file": "fire_2.mp3",
+"name": "fire",
+"pitch": 0.999,
+"who": "the Chained One",
+"t": 2.27
+},
+{
+"db": 0.0,
+"file": "chained_breath_1.mp3",
+"name": "chained_breath",
+"pitch": 0.992,
+"who": "the Chained One",
+"t": 2.4
+},
+{
+"db": -11.0,
+"file": "f3_chains_1.mp3",
+"name": "f3_chains",
+"pitch": 0.987,
+"who": "the Chained One",
+"t": 3.0
+},
+{
+"db": 0.0,
+"file": "moor_heave_1.mp3",
+"name": "moor_heave_1",
+"pitch": 1.0,
+"who": "the Chained One",
+"t": 4.3
+},
+{
+"db": 0.0,
+"file": "moor_heave_2.mp3",
+"name": "moor_heave_2",
+"pitch": 1.0,
+"who": "the Chained One",
+"t": 4.8
+},
+{
+"db": 0.0,
+"file": "moor_heave_3.mp3",
+"name": "moor_heave_3",
+"pitch": 1.0,
+"who": "the Chained One",
+"t": 5.33
+},
+{
+"db": 0.0,
+"file": "moor_torn_out_1.mp3",
+"name": "moor_torn_out",
+"pitch": 0.995,
+"who": "the Chained One",
+"t": 5.47
+},
+{
+"db": 0.0,
+"file": "moor_air_caught_1.mp3",
+"name": "moor_air_caught",
+"pitch": 0.987,
+"who": "the Chained One",
+"t": 6.97
+},
+{
+"db": 1.0,
+"file": "chained_bellow_1.mp3",
+"name": "chained_bellow",
+"pitch": 0.85,
+"who": "the Chained One",
+"t": 7.03
+},
+{
+"db": 0.0,
+"file": "chained_m1_1.ogg",
+"name": "chained_m1_1",
+"pitch": 1.0,
+"who": "the Chained One",
+"t": 7.13
+},
+{
+"db": -13.0,
+"file": "moor_step_1.mp3",
+"name": "moor_step",
+"pitch": 1.01,
+"who": "the hero",
+"t": 9.83
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_2.mp3",
+"name": "bowDraw",
+"pitch": 1.01,
+"who": "the hero",
+"t": 10.0
+},
+{
+"db": -1.93820023536682,
+"file": "shot_1.mp3",
+"name": "shot",
+"pitch": 0.994,
+"who": "the hero",
+"t": 10.23
+},
+{
+"db": 0.0,
+"file": "moor_wave_3.mp3",
+"name": "moor_wave",
+"pitch": 0.996,
+"who": "the game",
+"t": 10.33
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_1.mp3",
+"name": "bowDraw",
+"pitch": 1.024,
+"who": "the hero",
+"t": 10.53
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_1.mp3",
+"name": "arrowHit",
+"pitch": 1.036,
+"who": "the hero",
+"t": 10.57
+},
+{
+"db": -4.43697500228882,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 1.017,
+"who": "the hero",
+"t": 10.57
+},
+{
+"db": -0.915149807929993,
+"file": "volley_1.mp3",
+"name": "volley",
+"pitch": 0.974,
+"who": "the hero",
+"t": 10.87
+},
+{
+"db": -13.0,
+"file": "moor_step_2.mp3",
+"name": "moor_step",
+"pitch": 1.01,
+"who": "the hero",
+"t": 11.03
+},
+{
+"db": 0.0,
+"file": "moor_air_out_1.mp3",
+"name": "moor_air_out",
+"pitch": 0.977,
+"who": "the Chained One",
+"t": 11.17
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_1.mp3",
+"name": "bowDraw",
+"pitch": 0.995,
+"who": "the hero",
+"t": 11.2
+},
+{
+"db": -6.93574953079224,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 0.989,
+"who": "the hero",
+"t": 11.33
+},
+{
+"db": -6.93574953079224,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 0.968,
+"who": "the hero",
+"t": 11.43
+},
+{
+"db": -1.93820023536682,
+"file": "shot_2.mp3",
+"name": "shot",
+"pitch": 0.973,
+"who": "the hero",
+"t": 11.43
+},
+{
+"db": -6.93574953079224,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 1.022,
+"who": "the hero",
+"t": 11.53
+},
+{
+"db": 0.0,
+"file": "moor_air_round_4.mp3",
+"name": "moor_air_round",
+"pitch": 0.942,
+"who": "the Chained One",
+"t": 11.63
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_1.mp3",
+"name": "arrowHit",
+"pitch": 1.005,
+"who": "the hero",
+"t": 11.7
+},
+{
+"db": -4.43697500228882,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 1.037,
+"who": "the hero",
+"t": 11.7
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_2.mp3",
+"name": "arrowLand",
+"pitch": 0.99,
+"who": "the hero",
+"t": 11.73
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_2.mp3",
+"name": "bowDraw",
+"pitch": 1.007,
+"who": "the hero",
+"t": 11.8
+},
+{
+"db": -6.93574953079224,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 1.033,
+"who": "the hero",
+"t": 11.83
+},
+{
+"db": -6.93574953079224,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 0.975,
+"who": "the hero",
+"t": 11.93
+},
+{
+"db": -1.93820023536682,
+"file": "shot_2.mp3",
+"name": "shot",
+"pitch": 1.028,
+"who": "the hero",
+"t": 12.03
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_2.mp3",
+"name": "arrowLand",
+"pitch": 0.983,
+"who": "the hero",
+"t": 12.13
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_2.mp3",
+"name": "arrowHit",
+"pitch": 0.969,
+"who": "the hero",
+"t": 12.3
+},
+{
+"db": -4.43697500228882,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 1.034,
+"who": "the hero",
+"t": 12.3
+},
+{
+"db": 0.0,
+"file": "moor_air_round_1.mp3",
+"name": "moor_air_round",
+"pitch": 0.997,
+"who": "the Chained One",
+"t": 12.37
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_2.mp3",
+"name": "bowDraw",
+"pitch": 1.017,
+"who": "the hero",
+"t": 12.4
+},
+{
+"db": -6.93574953079224,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 0.963,
+"who": "the hero",
+"t": 12.43
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_1.mp3",
+"name": "arrowLand",
+"pitch": 1.03,
+"who": "the hero",
+"t": 12.53
+},
+{
+"db": -1.93820023536682,
+"file": "shot_2.mp3",
+"name": "shot",
+"pitch": 1.031,
+"who": "the hero",
+"t": 12.63
+},
+{
+"db": -13.0,
+"file": "moor_step_1.mp3",
+"name": "moor_step",
+"pitch": 1.009,
+"who": "the hero",
+"t": 12.67
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_1.mp3",
+"name": "arrowLand",
+"pitch": 0.973,
+"who": "the hero",
+"t": 12.73
+},
+{
+"db": -6.93574953079224,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 1.036,
+"who": "the hero",
+"t": 12.83
+},
+{
+"db": 0.0,
+"file": "moor_air_round_3.mp3",
+"name": "moor_air_round",
+"pitch": 1.042,
+"who": "the Chained One",
+"t": 12.87
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_1.mp3",
+"name": "arrowHit",
+"pitch": 0.987,
+"who": "the hero",
+"t": 12.9
+},
+{
+"db": -4.43697500228882,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 0.977,
+"who": "the hero",
+"t": 12.9
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_2.mp3",
+"name": "bowDraw",
+"pitch": 0.968,
+"who": "the hero",
+"t": 13.0
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_2.mp3",
+"name": "arrowLand",
+"pitch": 0.992,
+"who": "the hero",
+"t": 13.13
+},
+{
+"db": 0.0,
+"file": "moor_air_fly_1.mp3",
+"name": "moor_air_fly",
+"pitch": 0.969,
+"who": "the Chained One",
+"t": 13.13
+},
+{
+"db": -1.93820023536682,
+"file": "shot_1.mp3",
+"name": "shot",
+"pitch": 1.021,
+"who": "the hero",
+"t": 13.23
+},
+{
+"db": -6.93574953079224,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 0.978,
+"who": "the hero",
+"t": 13.33
+},
+{
+"db": -6.93574953079224,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 1.002,
+"who": "the hero",
+"t": 13.43
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_2.mp3",
+"name": "arrowLand",
+"pitch": 0.97,
+"who": "the hero",
+"t": 13.53
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_1.mp3",
+"name": "arrowHit",
+"pitch": 0.968,
+"who": "the hero",
+"t": 13.57
+},
+{
+"db": -4.0,
+"file": "crit_2.mp3",
+"name": "crit",
+"pitch": 1.005,
+"who": "the hero",
+"t": 13.57
+},
+{
+"db": -4.43697500228882,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 0.981,
+"who": "the hero",
+"t": 13.57
+},
+{
+"db": 0.0,
+"file": "moor_anchor_land_1.mp3",
+"name": "moor_anchor_land",
+"pitch": 1.004,
+"who": "the Chained One",
+"t": 13.57
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_1.mp3",
+"name": "bowDraw",
+"pitch": 0.99,
+"who": "the hero",
+"t": 13.6
+},
+{
+"db": -1.93820023536682,
+"file": "shot_1.mp3",
+"name": "shot",
+"pitch": 0.978,
+"who": "the hero",
+"t": 13.83
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_1.mp3",
+"name": "arrowHit",
+"pitch": 0.988,
+"who": "the hero",
+"t": 14.13
+},
+{
+"db": -4.43697500228882,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 0.994,
+"who": "the hero",
+"t": 14.13
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_2.mp3",
+"name": "bowDraw",
+"pitch": 0.982,
+"who": "the hero",
+"t": 14.2
+},
+{
+"db": -1.93820023536682,
+"file": "shot_1.mp3",
+"name": "shot",
+"pitch": 0.998,
+"who": "the hero",
+"t": 14.43
+},
+{
+"db": 0.0,
+"file": "moor_air_jerk_1.mp3",
+"name": "moor_air_jerk",
+"pitch": 1.02,
+"who": "the Chained One",
+"t": 14.5
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_2.mp3",
+"name": "arrowHit",
+"pitch": 0.972,
+"who": "the hero",
+"t": 14.73
+},
+{
+"db": -4.43697500228882,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 1.025,
+"who": "the hero",
+"t": 14.73
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_2.mp3",
+"name": "bowDraw",
+"pitch": 0.984,
+"who": "the hero",
+"t": 14.8
+},
+{
+"db": 0.0,
+"file": "moor_air_caught_2.mp3",
+"name": "moor_air_caught",
+"pitch": 0.978,
+"who": "the Chained One",
+"t": 14.97
+},
+{
+"db": -1.93820023536682,
+"file": "shot_2.mp3",
+"name": "shot",
+"pitch": 0.966,
+"who": "the hero",
+"t": 15.03
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_1.mp3",
+"name": "bowDraw",
+"pitch": 0.971,
+"who": "the hero",
+"t": 15.2
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_1.mp3",
+"name": "arrowHit",
+"pitch": 0.972,
+"who": "the hero",
+"t": 15.33
+},
+{
+"db": -4.43697500228882,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 0.99,
+"who": "the hero",
+"t": 15.33
+},
+{
+"db": -0.915149807929993,
+"file": "volley_2.mp3",
+"name": "volley",
+"pitch": 0.978,
+"who": "the hero",
+"t": 15.53
+},
+{
+"db": 0.0,
+"file": "moor_air_out_1.mp3",
+"name": "moor_air_out",
+"pitch": 1.034,
+"who": "the Chained One",
+"t": 15.6
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_2.mp3",
+"name": "bowDraw",
+"pitch": 0.979,
+"who": "the hero",
+"t": 15.7
+},
+{
+"db": -1.93820023536682,
+"file": "shot_1.mp3",
+"name": "shot",
+"pitch": 1.03,
+"who": "the hero",
+"t": 15.93
+},
+{
+"db": 0.0,
+"file": "moor_air_spin_3.mp3",
+"name": "moor_air_spin",
+"pitch": 0.931,
+"who": "the Chained One",
+"t": 15.97
+},
+{
+"db": -6.93574953079224,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 1.027,
+"who": "the hero",
+"t": 16.0
+},
+{
+"db": -6.93574953079224,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 1.01,
+"who": "the hero",
+"t": 16.1
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_1.mp3",
+"name": "arrowHit",
+"pitch": 0.977,
+"who": "the hero",
+"t": 16.2
+},
+{
+"db": -4.0,
+"file": "crit_1.mp3",
+"name": "crit",
+"pitch": 1.01,
+"who": "the hero",
+"t": 16.2
+},
+{
+"db": -4.43697500228882,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 0.995,
+"who": "the hero",
+"t": 16.2
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_1.mp3",
+"name": "arrowLand",
+"pitch": 1.012,
+"who": "the hero",
+"t": 16.2
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_1.mp3",
+"name": "bowDraw",
+"pitch": 1.014,
+"who": "the hero",
+"t": 16.3
+},
+{
+"db": 0.0,
+"file": "moor_anchor_rib_2.mp3",
+"name": "moor_anchor_rib",
+"pitch": 0.986,
+"who": "the Chained One",
+"t": 16.3
+},
+{
+"db": -6.0,
+"file": "hurt_2.mp3",
+"name": "hurt",
+"pitch": 0.995,
+"who": "the hero",
+"t": 16.37
+},
+{
+"db": -6.93574953079224,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 0.968,
+"who": "the hero",
+"t": 16.4
+},
+{
+"db": -4.0,
+"file": "dodge_2.mp3",
+"name": "dodge",
+"pitch": 0.963,
+"who": "the hero",
+"t": 16.4
+},
+{
+"db": 0.0,
+"file": "trapSet_1.mp3",
+"name": "trapSet",
+"pitch": 1.008,
+"who": "the hero",
+"t": 16.4
+},
+{
+"db": -6.93574953079224,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 1.036,
+"who": "the hero",
+"t": 16.5
+},
+{
+"db": -6.93574953079224,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 0.998,
+"who": "the hero",
+"t": 16.6
+},
+{
+"db": 0.0,
+"file": "moor_air_spin_1.mp3",
+"name": "moor_air_spin",
+"pitch": 0.979,
+"who": "the Chained One",
+"t": 16.63
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_1.mp3",
+"name": "bowDraw",
+"pitch": 1.028,
+"who": "the hero",
+"t": 16.7
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_2.mp3",
+"name": "arrowLand",
+"pitch": 0.979,
+"who": "the hero",
+"t": 16.8
+},
+{
+"db": -1.93820023536682,
+"file": "shot_2.mp3",
+"name": "shot",
+"pitch": 0.977,
+"who": "the hero",
+"t": 16.93
+},
+{
+"db": -2.0,
+"file": "moor_mast_fall_1.mp3",
+"name": "moor_mast_fall",
+"pitch": 0.996,
+"who": "the Chained One",
+"t": 16.97
+},
+{
+"db": -6.93574953079224,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 1.018,
+"who": "the hero",
+"t": 17.0
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_2.mp3",
+"name": "arrowLand",
+"pitch": 1.04,
+"who": "the hero",
+"t": 17.2
+},
+{
+"db": 0.0,
+"file": "moor_air_spin_2.mp3",
+"name": "moor_air_spin",
+"pitch": 1.024,
+"who": "the Chained One",
+"t": 17.23
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_1.mp3",
+"name": "arrowHit",
+"pitch": 1.039,
+"who": "the hero",
+"t": 17.3
+},
+{
+"db": -4.43697500228882,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 1.017,
+"who": "the hero",
+"t": 17.3
+},
+{
+"db": -4.0,
+"file": "crit_2.mp3",
+"name": "crit",
+"pitch": 0.962,
+"who": "the hero",
+"t": 17.3
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_2.mp3",
+"name": "bowDraw",
+"pitch": 0.986,
+"who": "the hero",
+"t": 17.3
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_2.mp3",
+"name": "arrowLand",
+"pitch": 0.983,
+"who": "the hero",
+"t": 17.4
+},
+{
+"db": 0.0,
+"file": "trapBoom_1.mp3",
+"name": "trapBoom",
+"pitch": 1.016,
+"who": "the hero",
+"t": 17.53
+},
+{
+"db": -4.0,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 0.961,
+"who": "the hero",
+"t": 17.53
+},
+{
+"db": -1.93820023536682,
+"file": "shot_1.mp3",
+"name": "shot",
+"pitch": 0.992,
+"who": "the hero",
+"t": 17.53
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_2.mp3",
+"name": "arrowLand",
+"pitch": 0.96,
+"who": "the hero",
+"t": 17.63
+},
+{
+"db": -6.0,
+"file": "hurt_1.mp3",
+"name": "hurt",
+"pitch": 1.005,
+"who": "the hero",
+"t": 17.63
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_1.mp3",
+"name": "arrowHit",
+"pitch": 1.037,
+"who": "the hero",
+"t": 17.83
+},
+{
+"db": -4.43697500228882,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 0.983,
+"who": "the hero",
+"t": 17.83
+},
+{
+"db": -4.0,
+"file": "crit_1.mp3",
+"name": "crit",
+"pitch": 0.989,
+"who": "the hero",
+"t": 17.83
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_1.mp3",
+"name": "bowDraw",
+"pitch": 0.993,
+"who": "the hero",
+"t": 17.93
+},
+{
+"db": -4.0,
+"file": "dodge_2.mp3",
+"name": "dodge",
+"pitch": 0.985,
+"who": "the hero",
+"t": 18.0
+},
+{
+"db": 0.0,
+"file": "trapSet_2.mp3",
+"name": "trapSet",
+"pitch": 1.029,
+"who": "the hero",
+"t": 18.0
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_1.mp3",
+"name": "arrowLand",
+"pitch": 1.036,
+"who": "the hero",
+"t": 18.03
+},
+{
+"db": -4.0,
+"file": "moor_anchor_land_3.mp3",
+"name": "moor_anchor_land",
+"pitch": 1.019,
+"who": "the Chained One",
+"t": 18.13
+},
+{
+"db": 0.0,
+"file": "moor_reels_1.mp3",
+"name": "moor_reels",
+"pitch": 0.991,
+"who": "the Chained One",
+"t": 18.13
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_1.mp3",
+"name": "arrowLand",
+"pitch": 0.965,
+"who": "the hero",
+"t": 18.23
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_2.mp3",
+"name": "bowDraw",
+"pitch": 0.996,
+"who": "the hero",
+"t": 18.3
+},
+{
+"db": -1.93820023536682,
+"file": "shot_1.mp3",
+"name": "shot",
+"pitch": 1.028,
+"who": "the hero",
+"t": 18.53
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_2.mp3",
+"name": "bowDraw",
+"pitch": 1.026,
+"who": "the hero",
+"t": 18.9
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_1.mp3",
+"name": "arrowHit",
+"pitch": 1.01,
+"who": "the hero",
+"t": 19.0
+},
+{
+"db": -4.43697500228882,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 0.964,
+"who": "the hero",
+"t": 19.0
+},
+{
+"db": -1.93820023536682,
+"file": "shot_1.mp3",
+"name": "shot",
+"pitch": 1.032,
+"who": "the hero",
+"t": 19.13
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_1.mp3",
+"name": "bowDraw",
+"pitch": 1.03,
+"who": "the hero",
+"t": 19.5
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_1.mp3",
+"name": "arrowHit",
+"pitch": 1.037,
+"who": "the hero",
+"t": 19.6
+},
+{
+"db": -4.0,
+"file": "crit_1.mp3",
+"name": "crit",
+"pitch": 1.04,
+"who": "the hero",
+"t": 19.6
+},
+{
+"db": -4.43697500228882,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 0.979,
+"who": "the hero",
+"t": 19.6
+},
+{
+"db": -1.93820023536682,
+"file": "shot_2.mp3",
+"name": "shot",
+"pitch": 1.017,
+"who": "the hero",
+"t": 19.73
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_1.mp3",
+"name": "bowDraw",
+"pitch": 1.002,
+"who": "the hero",
+"t": 19.9
+},
+{
+"db": 0.0,
+"file": "moor_air_jerk_1.mp3",
+"name": "moor_air_jerk",
+"pitch": 1.024,
+"who": "the Chained One",
+"t": 20.07
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_1.mp3",
+"name": "arrowHit",
+"pitch": 0.96,
+"who": "the hero",
+"t": 20.2
+},
+{
+"db": -4.43697500228882,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 1.005,
+"who": "the hero",
+"t": 20.2
+},
+{
+"db": -0.915149807929993,
+"file": "volley_2.mp3",
+"name": "volley",
+"pitch": 0.989,
+"who": "the hero",
+"t": 20.23
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_1.mp3",
+"name": "bowDraw",
+"pitch": 0.986,
+"who": "the hero",
+"t": 20.4
+},
+{
+"db": 0.0,
+"file": "moor_air_caught_2.mp3",
+"name": "moor_air_caught",
+"pitch": 0.977,
+"who": "the Chained One",
+"t": 20.53
+},
+{
+"db": 0.0,
+"file": "moor_wave_2.mp3",
+"name": "moor_wave",
+"pitch": 0.973,
+"who": "the Chained One",
+"t": 20.57
+},
+{
+"db": -1.93820023536682,
+"file": "shot_1.mp3",
+"name": "shot",
+"pitch": 1.02,
+"who": "the hero",
+"t": 20.63
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_1.mp3",
+"name": "arrowLand",
+"pitch": 0.977,
+"who": "the hero",
+"t": 20.7
+},
+{
+"db": -6.93574953079224,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 0.996,
+"who": "the hero",
+"t": 20.8
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_1.mp3",
+"name": "arrowLand",
+"pitch": 0.963,
+"who": "the hero",
+"t": 20.9
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_2.mp3",
+"name": "bowDraw",
+"pitch": 0.973,
+"who": "the hero",
+"t": 21.0
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_1.mp3",
+"name": "arrowHit",
+"pitch": 1.027,
+"who": "the hero",
+"t": 21.07
+},
+{
+"db": -4.43697500228882,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 0.991,
+"who": "the hero",
+"t": 21.07
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_1.mp3",
+"name": "arrowLand",
+"pitch": 0.982,
+"who": "the hero",
+"t": 21.1
+},
+{
+"db": 0.0,
+"file": "chained_breath_1.mp3",
+"name": "chained_breath",
+"pitch": 0.965,
+"who": "the Chained One",
+"t": 21.17
+},
+{
+"db": -1.93820023536682,
+"file": "shot_2.mp3",
+"name": "shot",
+"pitch": 1.005,
+"who": "the hero",
+"t": 21.23
+},
+{
+"db": -4.0,
+"file": "crit_2.mp3",
+"name": "crit",
+"pitch": 1.019,
+"who": "the hero",
+"t": 21.3
+},
+{
+"db": -6.93574953079224,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 0.961,
+"who": "the hero",
+"t": 21.3
+},
+{
+"db": 0.0,
+"file": "moor_air_over_1.mp3",
+"name": "moor_air_over",
+"pitch": 1.012,
+"who": "the Chained One",
+"t": 21.47
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_1.mp3",
+"name": "arrowLand",
+"pitch": 0.981,
+"who": "the hero",
+"t": 21.5
+},
+{
+"db": -6.93574953079224,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 1.022,
+"who": "the hero",
+"t": 21.6
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_2.mp3",
+"name": "bowDraw",
+"pitch": 0.987,
+"who": "the hero",
+"t": 21.6
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_1.mp3",
+"name": "arrowHit",
+"pitch": 1.028,
+"who": "the hero",
+"t": 21.67
+},
+{
+"db": -4.43697500228882,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 1.017,
+"who": "the hero",
+"t": 21.67
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_1.mp3",
+"name": "arrowLand",
+"pitch": 0.994,
+"who": "the hero",
+"t": 21.7
+},
+{
+"db": -6.93574953079224,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 1.01,
+"who": "the hero",
+"t": 21.8
+},
+{
+"db": -4.0,
+"file": "dodge_2.mp3",
+"name": "dodge",
+"pitch": 0.994,
+"who": "the hero",
+"t": 21.83
+},
+{
+"db": 0.0,
+"file": "trapSet_1.mp3",
+"name": "trapSet",
+"pitch": 0.997,
+"who": "the hero",
+"t": 21.83
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_1.mp3",
+"name": "arrowLand",
+"pitch": 1.026,
+"who": "the hero",
+"t": 21.9
+},
+{
+"db": 0.0,
+"file": "moor_anchor_land_2.mp3",
+"name": "moor_anchor_land",
+"pitch": 1.031,
+"who": "the Chained One",
+"t": 22.0
+},
+{
+"db": -6.93574953079224,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 1.012,
+"who": "the hero",
+"t": 22.1
+},
+{
+"db": -13.0,
+"file": "moor_step_4.mp3",
+"name": "moor_step",
+"pitch": 1.008,
+"who": "the hero",
+"t": 22.13
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_1.mp3",
+"name": "bowDraw",
+"pitch": 1.037,
+"who": "the hero",
+"t": 22.17
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_2.mp3",
+"name": "arrowLand",
+"pitch": 0.976,
+"who": "the hero",
+"t": 22.3
+},
+{
+"db": -6.93574953079224,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 0.988,
+"who": "the hero",
+"t": 22.4
+},
+{
+"db": -1.93820023536682,
+"file": "shot_2.mp3",
+"name": "shot",
+"pitch": 1.003,
+"who": "the hero",
+"t": 22.4
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_1.mp3",
+"name": "arrowLand",
+"pitch": 0.964,
+"who": "the hero",
+"t": 22.5
+},
+{
+"db": -6.93574953079224,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 0.998,
+"who": "the hero",
+"t": 22.6
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_1.mp3",
+"name": "arrowLand",
+"pitch": 0.977,
+"who": "the hero",
+"t": 22.7
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_1.mp3",
+"name": "bowDraw",
+"pitch": 0.961,
+"who": "the hero",
+"t": 22.77
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_1.mp3",
+"name": "arrowHit",
+"pitch": 1.026,
+"who": "the hero",
+"t": 22.87
+},
+{
+"db": -4.43697500228882,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 0.971,
+"who": "the hero",
+"t": 22.87
+},
+{
+"db": -1.93820023536682,
+"file": "shot_2.mp3",
+"name": "shot",
+"pitch": 1.011,
+"who": "the hero",
+"t": 23.0
+},
+{
+"db": 0.0,
+"file": "moor_air_jerk_1.mp3",
+"name": "moor_air_jerk",
+"pitch": 0.962,
+"who": "the Chained One",
+"t": 23.13
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_2.mp3",
+"name": "bowDraw",
+"pitch": 1.007,
+"who": "the hero",
+"t": 23.37
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_1.mp3",
+"name": "arrowHit",
+"pitch": 0.968,
+"who": "the hero",
+"t": 23.47
+},
+{
+"db": -4.43697500228882,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 0.968,
+"who": "the hero",
+"t": 23.47
+},
+{
+"db": -1.93820023536682,
+"file": "shot_1.mp3",
+"name": "shot",
+"pitch": 0.973,
+"who": "the hero",
+"t": 23.6
+},
+{
+"db": 0.0,
+"file": "moor_air_caught_2.mp3",
+"name": "moor_air_caught",
+"pitch": 1.027,
+"who": "the Chained One",
+"t": 23.6
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_2.mp3",
+"name": "bowDraw",
+"pitch": 0.964,
+"who": "the hero",
+"t": 23.97
+},
+{
+"db": -13.0,
+"file": "moor_step_2.mp3",
+"name": "moor_step",
+"pitch": 1.0,
+"who": "the hero",
+"t": 24.03
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_2.mp3",
+"name": "arrowHit",
+"pitch": 0.98,
+"who": "the hero",
+"t": 24.07
+},
+{
+"db": -7.0,
+"file": "chained_cry_1.mp3",
+"name": "chained_cry",
+"pitch": 0.8,
+"who": "the hero",
+"t": 24.07
+},
+{
+"db": -4.43697500228882,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 0.997,
+"who": "the hero",
+"t": 24.07
+},
+{
+"db": -1.93820023536682,
+"file": "shot_1.mp3",
+"name": "shot",
+"pitch": 1.018,
+"who": "the hero",
+"t": 24.2
+},
+{
+"db": 0.0,
+"file": "moor_air_out_1.mp3",
+"name": "moor_air_out",
+"pitch": 0.963,
+"who": "the Chained One",
+"t": 24.23
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_1.mp3",
+"name": "bowDraw",
+"pitch": 1.031,
+"who": "the hero",
+"t": 24.57
+},
+{
+"db": 0.0,
+"file": "moor_air_spin_3.mp3",
+"name": "moor_air_spin",
+"pitch": 0.959,
+"who": "the Chained One",
+"t": 24.6
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_2.mp3",
+"name": "arrowHit",
+"pitch": 0.965,
+"who": "the hero",
+"t": 24.63
+},
+{
+"db": -4.43697500228882,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 1.036,
+"who": "the hero",
+"t": 24.63
+},
+{
+"db": -0.915149807929993,
+"file": "volley_1.mp3",
+"name": "volley",
+"pitch": 1.033,
+"who": "the hero",
+"t": 24.93
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_1.mp3",
+"name": "bowDraw",
+"pitch": 1.034,
+"who": "the hero",
+"t": 25.1
+},
+{
+"db": 0.0,
+"file": "moor_air_spin_2.mp3",
+"name": "moor_air_spin",
+"pitch": 0.987,
+"who": "the Chained One",
+"t": 25.3
+},
+{
+"db": -1.93820023536682,
+"file": "shot_1.mp3",
+"name": "shot",
+"pitch": 1.028,
+"who": "the hero",
+"t": 25.33
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_2.mp3",
+"name": "arrowLand",
+"pitch": 1.011,
+"who": "the hero",
+"t": 25.4
+},
+{
+"db": -6.93574953079224,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 0.979,
+"who": "the hero",
+"t": 25.5
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_1.mp3",
+"name": "arrowLand",
+"pitch": 1.031,
+"who": "the hero",
+"t": 25.6
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_1.mp3",
+"name": "bowDraw",
+"pitch": 0.989,
+"who": "the hero",
+"t": 25.7
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_1.mp3",
+"name": "arrowHit",
+"pitch": 0.982,
+"who": "the hero",
+"t": 25.73
+},
+{
+"db": -4.43697500228882,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 0.988,
+"who": "the hero",
+"t": 25.73
+},
+{
+"db": -6.93574953079224,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 1.037,
+"who": "the hero",
+"t": 25.8
+},
+{
+"db": -4.0,
+"file": "dodge_2.mp3",
+"name": "dodge",
+"pitch": 0.971,
+"who": "the hero",
+"t": 25.83
+},
+{
+"db": 0.0,
+"file": "trapSet_1.mp3",
+"name": "trapSet",
+"pitch": 0.981,
+"who": "the hero",
+"t": 25.83
+},
+{
+"db": 0.0,
+"file": "moor_air_spin_1.mp3",
+"name": "moor_air_spin",
+"pitch": 1.014,
+"who": "the Chained One",
+"t": 25.9
+},
+{
+"db": -4.0,
+"file": "crit_2.mp3",
+"name": "crit",
+"pitch": 0.991,
+"who": "the hero",
+"t": 26.0
+},
+{
+"db": -6.93574953079224,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 0.978,
+"who": "the hero",
+"t": 26.0
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_1.mp3",
+"name": "bowDraw",
+"pitch": 0.984,
+"who": "the hero",
+"t": 26.13
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_1.mp3",
+"name": "arrowLand",
+"pitch": 1.006,
+"who": "the hero",
+"t": 26.2
+},
+{
+"db": -6.93574953079224,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 1.038,
+"who": "the hero",
+"t": 26.3
+},
+{
+"db": -1.93820023536682,
+"file": "shot_1.mp3",
+"name": "shot",
+"pitch": 1.007,
+"who": "the hero",
+"t": 26.37
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_1.mp3",
+"name": "arrowLand",
+"pitch": 0.985,
+"who": "the hero",
+"t": 26.4
+},
+{
+"db": -6.93574953079224,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 1.011,
+"who": "the hero",
+"t": 26.6
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_2.mp3",
+"name": "bowDraw",
+"pitch": 0.972,
+"who": "the hero",
+"t": 26.73
+},
+{
+"db": -4.0,
+"file": "moor_anchor_land_1.mp3",
+"name": "moor_anchor_land",
+"pitch": 1.031,
+"who": "the Chained One",
+"t": 26.77
+},
+{
+"db": 0.0,
+"file": "moor_reels_1.mp3",
+"name": "moor_reels",
+"pitch": 1.003,
+"who": "the Chained One",
+"t": 26.77
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_1.mp3",
+"name": "arrowHit",
+"pitch": 1.008,
+"who": "the hero",
+"t": 26.8
+},
+{
+"db": -4.43697500228882,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 1.02,
+"who": "the hero",
+"t": 26.8
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_2.mp3",
+"name": "arrowLand",
+"pitch": 1.033,
+"who": "the hero",
+"t": 26.8
+},
+{
+"db": -1.93820023536682,
+"file": "shot_2.mp3",
+"name": "shot",
+"pitch": 1.003,
+"who": "the hero",
+"t": 26.97
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_1.mp3",
+"name": "arrowLand",
+"pitch": 0.99,
+"who": "the hero",
+"t": 27.0
+},
+{
+"db": -6.93574953079224,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 1.003,
+"who": "the hero",
+"t": 27.1
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_2.mp3",
+"name": "arrowLand",
+"pitch": 0.964,
+"who": "the hero",
+"t": 27.2
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_1.mp3",
+"name": "bowDraw",
+"pitch": 1.026,
+"who": "the hero",
+"t": 27.33
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_2.mp3",
+"name": "arrowHit",
+"pitch": 0.962,
+"who": "the hero",
+"t": 27.4
+},
+{
+"db": -4.43697500228882,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 0.961,
+"who": "the hero",
+"t": 27.4
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_1.mp3",
+"name": "arrowLand",
+"pitch": 1.013,
+"who": "the hero",
+"t": 27.4
+},
+{
+"db": -1.93820023536682,
+"file": "shot_2.mp3",
+"name": "shot",
+"pitch": 1.034,
+"who": "the hero",
+"t": 27.57
+},
+{
+"db": -6.93574953079224,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 0.994,
+"who": "the hero",
+"t": 27.6
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_1.mp3",
+"name": "bowDraw",
+"pitch": 1.026,
+"who": "the hero",
+"t": 27.93
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_1.mp3",
+"name": "arrowHit",
+"pitch": 1.034,
+"who": "the hero",
+"t": 28.0
+},
+{
+"db": -4.43697500228882,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 1.015,
+"who": "the hero",
+"t": 28.0
+},
+{
+"db": -1.93820023536682,
+"file": "shot_2.mp3",
+"name": "shot",
+"pitch": 0.968,
+"who": "the hero",
+"t": 28.17
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_2.mp3",
+"name": "bowDraw",
+"pitch": 1.001,
+"who": "the hero",
+"t": 28.53
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_1.mp3",
+"name": "arrowHit",
+"pitch": 0.979,
+"who": "the hero",
+"t": 28.6
+},
+{
+"db": -4.43697500228882,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 1.018,
+"who": "the hero",
+"t": 28.6
+},
+{
+"db": 0.0,
+"file": "moor_air_jerk_1.mp3",
+"name": "moor_air_jerk",
+"pitch": 0.984,
+"who": "the Chained One",
+"t": 28.7
+},
+{
+"db": -1.93820023536682,
+"file": "shot_1.mp3",
+"name": "shot",
+"pitch": 0.981,
+"who": "the hero",
+"t": 28.77
+},
+{
+"db": 0.0,
+"file": "moor_wave_1.mp3",
+"name": "moor_wave",
+"pitch": 1.027,
+"who": "the Chained One",
+"t": 28.9
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_2.mp3",
+"name": "bowDraw",
+"pitch": 0.984,
+"who": "the hero",
+"t": 29.13
+},
+{
+"db": 0.0,
+"file": "moor_air_caught_1.mp3",
+"name": "moor_air_caught",
+"pitch": 0.989,
+"who": "the Chained One",
+"t": 29.17
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_2.mp3",
+"name": "arrowHit",
+"pitch": 0.995,
+"who": "the hero",
+"t": 29.2
+},
+{
+"db": -4.43697500228882,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 1.024,
+"who": "the hero",
+"t": 29.2
+},
+{
+"db": -1.93820023536682,
+"file": "shot_2.mp3",
+"name": "shot",
+"pitch": 1.033,
+"who": "the hero",
+"t": 29.37
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_1.mp3",
+"name": "bowDraw",
+"pitch": 0.974,
+"who": "the hero",
+"t": 29.37
+},
+{
+"db": -0.915149807929993,
+"file": "volley_2.mp3",
+"name": "volley",
+"pitch": 1.015,
+"who": "the hero",
+"t": 29.7
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_2.mp3",
+"name": "arrowHit",
+"pitch": 0.989,
+"who": "the hero",
+"t": 29.8
+},
+{
+"db": -4.43697500228882,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 0.979,
+"who": "the hero",
+"t": 29.8
+},
+{
+"db": 0.0,
+"file": "chained_breath_1.mp3",
+"name": "chained_breath",
+"pitch": 1.034,
+"who": "the Chained One",
+"t": 29.8
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_2.mp3",
+"name": "bowDraw",
+"pitch": 1.003,
+"who": "the hero",
+"t": 29.87
+},
+{
+"db": -1.93820023536682,
+"file": "shot_1.mp3",
+"name": "shot",
+"pitch": 0.975,
+"who": "the hero",
+"t": 30.1
+},
+{
+"db": 0.0,
+"file": "moor_air_over_1.mp3",
+"name": "moor_air_over",
+"pitch": 0.972,
+"who": "the Chained One",
+"t": 30.1
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_1.mp3",
+"name": "arrowLand",
+"pitch": 1.006,
+"who": "the hero",
+"t": 30.17
+},
+{
+"db": -6.93574953079224,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 1.038,
+"who": "the hero",
+"t": 30.27
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_1.mp3",
+"name": "arrowLand",
+"pitch": 0.968,
+"who": "the hero",
+"t": 30.37
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_2.mp3",
+"name": "bowDraw",
+"pitch": 1.036,
+"who": "the hero",
+"t": 30.47
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_1.mp3",
+"name": "arrowHit",
+"pitch": 1.035,
+"who": "the hero",
+"t": 30.53
+},
+{
+"db": -4.43697500228882,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 0.972,
+"who": "the hero",
+"t": 30.53
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_2.mp3",
+"name": "arrowLand",
+"pitch": 0.977,
+"who": "the hero",
+"t": 30.57
+},
+{
+"db": 0.0,
+"file": "moor_anchor_land_3.mp3",
+"name": "moor_anchor_land",
+"pitch": 0.995,
+"who": "the Chained One",
+"t": 30.63
+},
+{
+"db": -1.93820023536682,
+"file": "shot_2.mp3",
+"name": "shot",
+"pitch": 1.016,
+"who": "the hero",
+"t": 30.7
+},
+{
+"db": -6.93574953079224,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 0.963,
+"who": "the hero",
+"t": 30.77
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_2.mp3",
+"name": "arrowLand",
+"pitch": 1.013,
+"who": "the hero",
+"t": 30.97
+},
+{
+"db": -4.0,
+"file": "crit_2.mp3",
+"name": "crit",
+"pitch": 0.978,
+"who": "the hero",
+"t": 31.07
+},
+{
+"db": -6.93574953079224,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 1.028,
+"who": "the hero",
+"t": 31.07
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_2.mp3",
+"name": "bowDraw",
+"pitch": 0.984,
+"who": "the hero",
+"t": 31.07
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_2.mp3",
+"name": "arrowHit",
+"pitch": 1.031,
+"who": "the hero",
+"t": 31.13
+},
+{
+"db": -4.43697500228882,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 0.985,
+"who": "the hero",
+"t": 31.13
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_2.mp3",
+"name": "arrowLand",
+"pitch": 1.004,
+"who": "the hero",
+"t": 31.17
+},
+{
+"db": -6.93574953079224,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 0.969,
+"who": "the hero",
+"t": 31.27
+},
+{
+"db": -1.93820023536682,
+"file": "shot_2.mp3",
+"name": "shot",
+"pitch": 1.02,
+"who": "the hero",
+"t": 31.3
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_2.mp3",
+"name": "arrowLand",
+"pitch": 0.964,
+"who": "the hero",
+"t": 31.37
+},
+{
+"db": -6.93574953079224,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 1.017,
+"who": "the hero",
+"t": 31.57
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_2.mp3",
+"name": "bowDraw",
+"pitch": 0.991,
+"who": "the hero",
+"t": 31.67
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_1.mp3",
+"name": "arrowHit",
+"pitch": 0.969,
+"who": "the hero",
+"t": 31.73
+},
+{
+"db": -4.43697500228882,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 1.013,
+"who": "the hero",
+"t": 31.73
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_1.mp3",
+"name": "arrowLand",
+"pitch": 1.013,
+"who": "the hero",
+"t": 31.77
+},
+{
+"db": 0.0,
+"file": "moor_air_jerk_1.mp3",
+"name": "moor_air_jerk",
+"pitch": 1.024,
+"who": "the Chained One",
+"t": 31.77
+},
+{
+"db": -9.11863899230957,
+"file": "swing_2.mp3",
+"name": "swing",
+"pitch": 1.029,
+"who": "the hero",
+"t": 31.77
+},
+{
+"db": -6.93574953079224,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 0.999,
+"who": "the hero",
+"t": 31.87
+},
+{
+"db": -1.93820023536682,
+"file": "shot_1.mp3",
+"name": "shot",
+"pitch": 0.976,
+"who": "the hero",
+"t": 31.9
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_2.mp3",
+"name": "arrowLand",
+"pitch": 0.985,
+"who": "the hero",
+"t": 31.97
+},
+{
+"db": -6.93574953079224,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 0.986,
+"who": "the hero",
+"t": 32.07
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_1.mp3",
+"name": "arrowLand",
+"pitch": 1.005,
+"who": "the hero",
+"t": 32.17
+},
+{
+"db": 0.0,
+"file": "moor_air_caught_1.mp3",
+"name": "moor_air_caught",
+"pitch": 1.033,
+"who": "the Chained One",
+"t": 32.23
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_2.mp3",
+"name": "bowDraw",
+"pitch": 0.981,
+"who": "the hero",
+"t": 32.27
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_2.mp3",
+"name": "arrowHit",
+"pitch": 1.023,
+"who": "the hero",
+"t": 32.33
+},
+{
+"db": -4.0,
+"file": "crit_1.mp3",
+"name": "crit",
+"pitch": 1.036,
+"who": "the hero",
+"t": 32.33
+},
+{
+"db": -4.43697500228882,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 0.995,
+"who": "the hero",
+"t": 32.33
+},
+{
+"db": -1.93820023536682,
+"file": "shot_1.mp3",
+"name": "shot",
+"pitch": 1.02,
+"who": "the hero",
+"t": 32.5
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_1.mp3",
+"name": "bowDraw",
+"pitch": 0.973,
+"who": "the hero",
+"t": 32.87
+},
+{
+"db": 0.0,
+"file": "moor_air_out_1.mp3",
+"name": "moor_air_out",
+"pitch": 1.008,
+"who": "the Chained One",
+"t": 32.87
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_1.mp3",
+"name": "arrowHit",
+"pitch": 1.016,
+"who": "the hero",
+"t": 32.93
+},
+{
+"db": -4.43697500228882,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 0.964,
+"who": "the hero",
+"t": 32.93
+},
+{
+"db": -1.93820023536682,
+"file": "shot_1.mp3",
+"name": "shot",
+"pitch": 0.961,
+"who": "the hero",
+"t": 33.1
+},
+{
+"db": 0.0,
+"file": "moor_air_round_1.mp3",
+"name": "moor_air_round",
+"pitch": 0.919,
+"who": "the Chained One",
+"t": 33.33
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_2.mp3",
+"name": "bowDraw",
+"pitch": 1.023,
+"who": "the hero",
+"t": 33.47
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_2.mp3",
+"name": "arrowHit",
+"pitch": 0.981,
+"who": "the hero",
+"t": 33.53
+},
+{
+"db": -4.43697500228882,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 1.009,
+"who": "the hero",
+"t": 33.53
+},
+{
+"db": -1.93820023536682,
+"file": "shot_2.mp3",
+"name": "shot",
+"pitch": 1.003,
+"who": "the hero",
+"t": 33.7
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_1.mp3",
+"name": "bowDraw",
+"pitch": 1.033,
+"who": "the hero",
+"t": 34.07
+},
+{
+"db": 0.0,
+"file": "moor_air_round_3.mp3",
+"name": "moor_air_round",
+"pitch": 1.021,
+"who": "the Chained One",
+"t": 34.07
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_2.mp3",
+"name": "arrowHit",
+"pitch": 0.972,
+"who": "the hero",
+"t": 34.13
+},
+{
+"db": -4.43697500228882,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 0.979,
+"who": "the hero",
+"t": 34.13
+},
+{
+"db": -1.93820023536682,
+"file": "shot_2.mp3",
+"name": "shot",
+"pitch": 0.971,
+"who": "the hero",
+"t": 34.3
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_1.mp3",
+"name": "bowDraw",
+"pitch": 0.998,
+"who": "the hero",
+"t": 34.53
+},
+{
+"db": 0.0,
+"file": "moor_air_round_2.mp3",
+"name": "moor_air_round",
+"pitch": 1.069,
+"who": "the Chained One",
+"t": 34.57
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_2.mp3",
+"name": "arrowHit",
+"pitch": 1.03,
+"who": "the hero",
+"t": 34.73
+},
+{
+"db": -4.43697500228882,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 1.007,
+"who": "the hero",
+"t": 34.73
+},
+{
+"db": 0.0,
+"file": "moor_air_fly_1.mp3",
+"name": "moor_air_fly",
+"pitch": 0.988,
+"who": "the Chained One",
+"t": 34.83
+},
+{
+"db": -0.915149807929993,
+"file": "volley_2.mp3",
+"name": "volley",
+"pitch": 0.987,
+"who": "the hero",
+"t": 34.87
+},
+{
+"db": -4.0,
+"file": "dodge_2.mp3",
+"name": "dodge",
+"pitch": 1.019,
+"who": "the hero",
+"t": 35.0
+},
+{
+"db": 0.0,
+"file": "trapSet_2.mp3",
+"name": "trapSet",
+"pitch": 1.016,
+"who": "the hero",
+"t": 35.0
+},
+{
+"db": 0.0,
+"file": "moor_anchor_land_2.mp3",
+"name": "moor_anchor_land",
+"pitch": 1.025,
+"who": "the Chained One",
+"t": 35.27
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_1.mp3",
+"name": "bowDraw",
+"pitch": 0.965,
+"who": "the hero",
+"t": 35.3
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_1.mp3",
+"name": "arrowLand",
+"pitch": 1.002,
+"who": "the hero",
+"t": 35.33
+},
+{
+"db": -6.93574953079224,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 0.961,
+"who": "the hero",
+"t": 35.43
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_1.mp3",
+"name": "arrowLand",
+"pitch": 0.973,
+"who": "the hero",
+"t": 35.53
+},
+{
+"db": -1.93820023536682,
+"file": "shot_1.mp3",
+"name": "shot",
+"pitch": 1.0,
+"who": "the hero",
+"t": 35.53
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_1.mp3",
+"name": "arrowLand",
+"pitch": 1.023,
+"who": "the hero",
+"t": 35.73
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_1.mp3",
+"name": "bowDraw",
+"pitch": 0.995,
+"who": "the hero",
+"t": 35.9
+},
+{
+"db": -6.93574953079224,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 0.979,
+"who": "the hero",
+"t": 35.93
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_2.mp3",
+"name": "arrowHit",
+"pitch": 1.038,
+"who": "the hero",
+"t": 36.0
+},
+{
+"db": -4.43697500228882,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 0.961,
+"who": "the hero",
+"t": 36.0
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_1.mp3",
+"name": "arrowLand",
+"pitch": 1.019,
+"who": "the hero",
+"t": 36.17
+},
+{
+"db": -1.93820023536682,
+"file": "shot_1.mp3",
+"name": "shot",
+"pitch": 1.022,
+"who": "the hero",
+"t": 36.17
+},
+{
+"db": 0.0,
+"file": "moor_air_jerk_1.mp3",
+"name": "moor_air_jerk",
+"pitch": 1.028,
+"who": "the Chained One",
+"t": 36.2
+},
+{
+"db": -6.93574953079224,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 0.993,
+"who": "the hero",
+"t": 36.27
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_1.mp3",
+"name": "arrowLand",
+"pitch": 1.016,
+"who": "the hero",
+"t": 36.37
+},
+{
+"db": -6.93574953079224,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 1.013,
+"who": "the hero",
+"t": 36.47
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_1.mp3",
+"name": "bowDraw",
+"pitch": 0.961,
+"who": "the hero",
+"t": 36.53
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_2.mp3",
+"name": "arrowLand",
+"pitch": 1.01,
+"who": "the hero",
+"t": 36.57
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_2.mp3",
+"name": "arrowHit",
+"pitch": 0.963,
+"who": "the hero",
+"t": 36.63
+},
+{
+"db": -4.43697500228882,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 1.024,
+"who": "the hero",
+"t": 36.63
+},
+{
+"db": 0.0,
+"file": "moor_air_caught_2.mp3",
+"name": "moor_air_caught",
+"pitch": 0.996,
+"who": "the Chained One",
+"t": 36.7
+},
+{
+"db": -6.93574953079224,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 1.009,
+"who": "the hero",
+"t": 36.8
+},
+{
+"db": -1.93820023536682,
+"file": "shot_1.mp3",
+"name": "shot",
+"pitch": 0.992,
+"who": "the hero",
+"t": 36.8
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_2.mp3",
+"name": "arrowLand",
+"pitch": 1.037,
+"who": "the hero",
+"t": 37.0
+},
+{
+"db": -4.0,
+"file": "crit_1.mp3",
+"name": "crit",
+"pitch": 1.016,
+"who": "the hero",
+"t": 37.1
+},
+{
+"db": -6.93574953079224,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 0.993,
+"who": "the hero",
+"t": 37.1
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_2.mp3",
+"name": "bowDraw",
+"pitch": 1.025,
+"who": "the hero",
+"t": 37.17
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_2.mp3",
+"name": "arrowLand",
+"pitch": 0.993,
+"who": "the hero",
+"t": 37.2
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_1.mp3",
+"name": "arrowHit",
+"pitch": 0.977,
+"who": "the hero",
+"t": 37.27
+},
+{
+"db": -4.43697500228882,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 0.983,
+"who": "the hero",
+"t": 37.27
+},
+{
+"db": 0.0,
+"file": "chained_breath_1.mp3",
+"name": "chained_breath",
+"pitch": 1.028,
+"who": "the Chained One",
+"t": 37.33
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_2.mp3",
+"name": "arrowLand",
+"pitch": 1.031,
+"who": "the hero",
+"t": 37.43
+},
+{
+"db": -1.93820023536682,
+"file": "shot_1.mp3",
+"name": "shot",
+"pitch": 1.002,
+"who": "the hero",
+"t": 37.43
+},
+{
+"db": -4.0,
+"file": "crit_2.mp3",
+"name": "crit",
+"pitch": 1.016,
+"who": "the hero",
+"t": 37.63
+},
+{
+"db": -6.93574953079224,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 0.977,
+"who": "the hero",
+"t": 37.63
+},
+{
+"db": 0.0,
+"file": "moor_air_over_1.mp3",
+"name": "moor_air_over",
+"pitch": 0.973,
+"who": "the Chained One",
+"t": 37.63
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_1.mp3",
+"name": "bowDraw",
+"pitch": 1.037,
+"who": "the hero",
+"t": 37.8
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_2.mp3",
+"name": "arrowHit",
+"pitch": 1.032,
+"who": "the hero",
+"t": 37.87
+},
+{
+"db": -4.43697500228882,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 1.006,
+"who": "the hero",
+"t": 37.87
+},
+{
+"db": -4.0,
+"file": "dodge_1.mp3",
+"name": "dodge",
+"pitch": 1.008,
+"who": "the hero",
+"t": 38.0
+},
+{
+"db": 0.0,
+"file": "trapSet_2.mp3",
+"name": "trapSet",
+"pitch": 1.035,
+"who": "the hero",
+"t": 38.0
+},
+{
+"db": 0.0,
+"file": "moor_anchor_land_1.mp3",
+"name": "moor_anchor_land",
+"pitch": 0.97,
+"who": "the Chained One",
+"t": 38.17
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_1.mp3",
+"name": "bowDraw",
+"pitch": 0.962,
+"who": "the hero",
+"t": 38.3
+},
+{
+"db": -1.93820023536682,
+"file": "shot_2.mp3",
+"name": "shot",
+"pitch": 0.984,
+"who": "the hero",
+"t": 38.53
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_1.mp3",
+"name": "bowDraw",
+"pitch": 0.961,
+"who": "the hero",
+"t": 38.9
+},
+{
+"db": 0.0,
+"file": "moor_wave_3.mp3",
+"name": "moor_wave",
+"pitch": 1.004,
+"who": "the Chained One",
+"t": 38.9
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_1.mp3",
+"name": "arrowHit",
+"pitch": 1.039,
+"who": "the hero",
+"t": 38.97
+},
+{
+"db": -4.43697500228882,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 1.03,
+"who": "the hero",
+"t": 38.97
+},
+{
+"db": -1.93820023536682,
+"file": "shot_1.mp3",
+"name": "shot",
+"pitch": 1.008,
+"who": "the hero",
+"t": 39.13
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_1.mp3",
+"name": "bowDraw",
+"pitch": 1.0,
+"who": "the hero",
+"t": 39.27
+},
+{
+"db": 0.0,
+"file": "moor_air_jerk_1.mp3",
+"name": "moor_air_jerk",
+"pitch": 1.0,
+"who": "the Chained One",
+"t": 39.3
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_1.mp3",
+"name": "arrowHit",
+"pitch": 0.973,
+"who": "the hero",
+"t": 39.57
+},
+{
+"db": -4.43697500228882,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 1.014,
+"who": "the hero",
+"t": 39.57
+},
+{
+"db": -0.915149807929993,
+"file": "volley_1.mp3",
+"name": "volley",
+"pitch": 0.966,
+"who": "the hero",
+"t": 39.6
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_1.mp3",
+"name": "bowDraw",
+"pitch": 1.031,
+"who": "the hero",
+"t": 39.77
+},
+{
+"db": 0.0,
+"file": "moor_air_caught_2.mp3",
+"name": "moor_air_caught",
+"pitch": 0.969,
+"who": "the Chained One",
+"t": 39.77
+},
+{
+"db": -1.93820023536682,
+"file": "shot_1.mp3",
+"name": "shot",
+"pitch": 0.993,
+"who": "the hero",
+"t": 40.0
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_1.mp3",
+"name": "arrowLand",
+"pitch": 1.018,
+"who": "the hero",
+"t": 40.07
+},
+{
+"db": -6.93574953079224,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 0.999,
+"who": "the hero",
+"t": 40.17
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_2.mp3",
+"name": "arrowLand",
+"pitch": 1.001,
+"who": "the hero",
+"t": 40.27
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_2.mp3",
+"name": "bowDraw",
+"pitch": 0.981,
+"who": "the hero",
+"t": 40.37
+},
+{
+"db": 0.0,
+"file": "moor_air_out_1.mp3",
+"name": "moor_air_out",
+"pitch": 0.973,
+"who": "the Chained One",
+"t": 40.4
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_2.mp3",
+"name": "arrowHit",
+"pitch": 0.988,
+"who": "the hero",
+"t": 40.43
+},
+{
+"db": -4.43697500228882,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 0.966,
+"who": "the hero",
+"t": 40.43
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_2.mp3",
+"name": "arrowLand",
+"pitch": 1.019,
+"who": "the hero",
+"t": 40.47
+},
+{
+"db": -1.93820023536682,
+"file": "shot_1.mp3",
+"name": "shot",
+"pitch": 1.007,
+"who": "the hero",
+"t": 40.6
+},
+{
+"db": -7.0,
+"file": "chained_cry_1.mp3",
+"name": "chained_cry",
+"pitch": 0.8,
+"who": "the hero",
+"t": 40.67
+},
+{
+"db": -6.93574953079224,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 1.022,
+"who": "the hero",
+"t": 40.67
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_1.mp3",
+"name": "arrowLand",
+"pitch": 1.007,
+"who": "the hero",
+"t": 40.87
+},
+{
+"db": 0.0,
+"file": "moor_air_round_1.mp3",
+"name": "moor_air_round",
+"pitch": 0.941,
+"who": "the Chained One",
+"t": 40.87
+},
+{
+"db": -6.93574953079224,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 1.012,
+"who": "the hero",
+"t": 40.97
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_1.mp3",
+"name": "bowDraw",
+"pitch": 0.995,
+"who": "the hero",
+"t": 40.97
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_1.mp3",
+"name": "arrowHit",
+"pitch": 0.982,
+"who": "the hero",
+"t": 41.03
+},
+{
+"db": -4.0,
+"file": "crit_1.mp3",
+"name": "crit",
+"pitch": 0.992,
+"who": "the hero",
+"t": 41.03
+},
+{
+"db": -4.43697500228882,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 1.021,
+"who": "the hero",
+"t": 41.03
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_2.mp3",
+"name": "arrowLand",
+"pitch": 0.976,
+"who": "the hero",
+"t": 41.07
+},
+{
+"db": -6.93574953079224,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 0.982,
+"who": "the hero",
+"t": 41.17
+},
+{
+"db": -1.93820023536682,
+"file": "shot_1.mp3",
+"name": "shot",
+"pitch": 1.033,
+"who": "the hero",
+"t": 41.2
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_1.mp3",
+"name": "arrowLand",
+"pitch": 0.971,
+"who": "the hero",
+"t": 41.27
+},
+{
+"db": -4.0,
+"file": "crit_2.mp3",
+"name": "crit",
+"pitch": 0.995,
+"who": "the hero",
+"t": 41.47
+},
+{
+"db": -6.93574953079224,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 0.997,
+"who": "the hero",
+"t": 41.47
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_1.mp3",
+"name": "bowDraw",
+"pitch": 0.997,
+"who": "the hero",
+"t": 41.57
+},
+{
+"db": 0.0,
+"file": "moor_air_round_4.mp3",
+"name": "moor_air_round",
+"pitch": 1.001,
+"who": "the Chained One",
+"t": 41.6
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_2.mp3",
+"name": "arrowHit",
+"pitch": 1.03,
+"who": "the hero",
+"t": 41.63
+},
+{
+"db": -4.43697500228882,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 0.974,
+"who": "the hero",
+"t": 41.63
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_1.mp3",
+"name": "arrowLand",
+"pitch": 1.027,
+"who": "the hero",
+"t": 41.67
+},
+{
+"db": -4.0,
+"file": "crit_2.mp3",
+"name": "crit",
+"pitch": 1.004,
+"who": "the hero",
+"t": 41.77
+},
+{
+"db": -6.93574953079224,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 0.971,
+"who": "the hero",
+"t": 41.77
+},
+{
+"db": -1.93820023536682,
+"file": "shot_2.mp3",
+"name": "shot",
+"pitch": 1.039,
+"who": "the hero",
+"t": 41.8
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_2.mp3",
+"name": "arrowLand",
+"pitch": 0.972,
+"who": "the hero",
+"t": 41.87
+},
+{
+"db": -4.0,
+"file": "crit_1.mp3",
+"name": "crit",
+"pitch": 0.985,
+"who": "the hero",
+"t": 41.97
+},
+{
+"db": -6.93574953079224,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 0.97,
+"who": "the hero",
+"t": 41.97
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_2.mp3",
+"name": "arrowLand",
+"pitch": 0.994,
+"who": "the hero",
+"t": 42.07
+},
+{
+"db": 0.0,
+"file": "moor_air_round_2.mp3",
+"name": "moor_air_round",
+"pitch": 1.043,
+"who": "the Chained One",
+"t": 42.1
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_2.mp3",
+"name": "bowDraw",
+"pitch": 0.964,
+"who": "the hero",
+"t": 42.17
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_2.mp3",
+"name": "arrowHit",
+"pitch": 0.989,
+"who": "the hero",
+"t": 42.23
+},
+{
+"db": -4.43697500228882,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 0.996,
+"who": "the hero",
+"t": 42.23
+},
+{
+"db": 0.0,
+"file": "moor_air_fly_1.mp3",
+"name": "moor_air_fly",
+"pitch": 0.984,
+"who": "the Chained One",
+"t": 42.37
+},
+{
+"db": -1.93820023536682,
+"file": "shot_2.mp3",
+"name": "shot",
+"pitch": 0.979,
+"who": "the hero",
+"t": 42.4
+},
+{
+"db": -4.0,
+"file": "dodge_2.mp3",
+"name": "dodge",
+"pitch": 0.997,
+"who": "the hero",
+"t": 42.43
+},
+{
+"db": 0.0,
+"file": "trapSet_2.mp3",
+"name": "trapSet",
+"pitch": 1.031,
+"who": "the hero",
+"t": 42.43
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_1.mp3",
+"name": "bowDraw",
+"pitch": 1.015,
+"who": "the hero",
+"t": 42.77
+},
+{
+"db": 0.0,
+"file": "moor_anchor_land_3.mp3",
+"name": "moor_anchor_land",
+"pitch": 0.986,
+"who": "the Chained One",
+"t": 42.8
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_2.mp3",
+"name": "arrowHit",
+"pitch": 0.961,
+"who": "the hero",
+"t": 42.83
+},
+{
+"db": -4.43697500228882,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 1.007,
+"who": "the hero",
+"t": 42.83
+},
+{
+"db": -1.93820023536682,
+"file": "shot_2.mp3",
+"name": "shot",
+"pitch": 1.019,
+"who": "the hero",
+"t": 43.0
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_2.mp3",
+"name": "bowDraw",
+"pitch": 0.965,
+"who": "the hero",
+"t": 43.37
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_1.mp3",
+"name": "arrowHit",
+"pitch": 0.965,
+"who": "the hero",
+"t": 43.47
+},
+{
+"db": -4.43697500228882,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 0.984,
+"who": "the hero",
+"t": 43.47
+},
+{
+"db": -1.93820023536682,
+"file": "shot_2.mp3",
+"name": "shot",
+"pitch": 1.019,
+"who": "the hero",
+"t": 43.63
+},
+{
+"db": 0.0,
+"file": "moor_air_jerk_1.mp3",
+"name": "moor_air_jerk",
+"pitch": 1.003,
+"who": "the Chained One",
+"t": 43.73
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_2.mp3",
+"name": "bowDraw",
+"pitch": 0.976,
+"who": "the hero",
+"t": 44.0
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_2.mp3",
+"name": "arrowHit",
+"pitch": 1.026,
+"who": "the hero",
+"t": 44.1
+},
+{
+"db": -4.43697500228882,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 0.998,
+"who": "the hero",
+"t": 44.1
+},
+{
+"db": 0.0,
+"file": "chained_breath_1.mp3",
+"name": "chained_breath",
+"pitch": 0.975,
+"who": "the Chained One",
+"t": 44.2
+},
+{
+"db": -1.93820023536682,
+"file": "shot_2.mp3",
+"name": "shot",
+"pitch": 0.98,
+"who": "the hero",
+"t": 44.27
+},
+{
+"db": 0.0,
+"file": "moor_air_over_1.mp3",
+"name": "moor_air_over",
+"pitch": 1.033,
+"who": "the Chained One",
+"t": 44.27
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_1.mp3",
+"name": "bowDraw",
+"pitch": 1.009,
+"who": "the hero",
+"t": 44.53
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_1.mp3",
+"name": "arrowHit",
+"pitch": 0.973,
+"who": "the hero",
+"t": 44.73
+},
+{
+"db": -4.43697500228882,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 1.015,
+"who": "the hero",
+"t": 44.73
+},
+{
+"db": 0.0,
+"file": "moor_anchor_land_1.mp3",
+"name": "moor_anchor_land",
+"pitch": 1.039,
+"who": "the Chained One",
+"t": 44.8
+},
+{
+"db": -0.915149807929993,
+"file": "volley_2.mp3",
+"name": "volley",
+"pitch": 1.013,
+"who": "the hero",
+"t": 44.9
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_1.mp3",
+"name": "bowDraw",
+"pitch": 1.023,
+"who": "the hero",
+"t": 45.07
+},
+{
+"db": -1.93820023536682,
+"file": "shot_2.mp3",
+"name": "shot",
+"pitch": 0.995,
+"who": "the hero",
+"t": 45.3
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_1.mp3",
+"name": "arrowLand",
+"pitch": 1.016,
+"who": "the hero",
+"t": 45.37
+},
+{
+"db": -6.93574953079224,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 1.0,
+"who": "the hero",
+"t": 45.47
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_2.mp3",
+"name": "arrowLand",
+"pitch": 1.007,
+"who": "the hero",
+"t": 45.57
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_1.mp3",
+"name": "bowDraw",
+"pitch": 1.017,
+"who": "the hero",
+"t": 45.67
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_1.mp3",
+"name": "arrowHit",
+"pitch": 1.032,
+"who": "the hero",
+"t": 45.77
+},
+{
+"db": -4.43697500228882,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 0.995,
+"who": "the hero",
+"t": 45.77
+},
+{
+"db": -4.0,
+"file": "crit_1.mp3",
+"name": "crit",
+"pitch": 0.995,
+"who": "the hero",
+"t": 45.77
+},
+{
+"db": -1.93820023536682,
+"file": "shot_2.mp3",
+"name": "shot",
+"pitch": 1.012,
+"who": "the hero",
+"t": 45.9
+},
+{
+"db": -6.93574953079224,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 0.975,
+"who": "the hero",
+"t": 45.97
+},
+{
+"db": 0.0,
+"file": "moor_air_jerk_1.mp3",
+"name": "moor_air_jerk",
+"pitch": 0.975,
+"who": "the Chained One",
+"t": 45.97
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_1.mp3",
+"name": "arrowLand",
+"pitch": 1.03,
+"who": "the hero",
+"t": 46.17
+},
+{
+"db": -6.93574953079224,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 1.029,
+"who": "the hero",
+"t": 46.27
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_2.mp3",
+"name": "bowDraw",
+"pitch": 1.027,
+"who": "the hero",
+"t": 46.27
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_1.mp3",
+"name": "arrowHit",
+"pitch": 1.026,
+"who": "the hero",
+"t": 46.37
+},
+{
+"db": -4.43697500228882,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 1.025,
+"who": "the hero",
+"t": 46.37
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_1.mp3",
+"name": "arrowLand",
+"pitch": 1.014,
+"who": "the hero",
+"t": 46.37
+},
+{
+"db": 0.0,
+"file": "moor_air_out_1.mp3",
+"name": "moor_air_out",
+"pitch": 1.013,
+"who": "the Chained One",
+"t": 46.4
+},
+{
+"db": -1.93820023536682,
+"file": "shot_1.mp3",
+"name": "shot",
+"pitch": 1.003,
+"who": "the hero",
+"t": 46.5
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_2.mp3",
+"name": "arrowLand",
+"pitch": 1.007,
+"who": "the hero",
+"t": 46.57
+},
+{
+"db": -6.93574953079224,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 1.001,
+"who": "the hero",
+"t": 46.77
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_1.mp3",
+"name": "bowDraw",
+"pitch": 1.013,
+"who": "the hero",
+"t": 46.87
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_1.mp3",
+"name": "arrowHit",
+"pitch": 1.014,
+"who": "the hero",
+"t": 46.97
+},
+{
+"db": -4.43697500228882,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 0.984,
+"who": "the hero",
+"t": 46.97
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_2.mp3",
+"name": "arrowLand",
+"pitch": 1.029,
+"who": "the hero",
+"t": 46.97
+},
+{
+"db": -6.93574953079224,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 0.991,
+"who": "the hero",
+"t": 47.07
+},
+{
+"db": -1.93820023536682,
+"file": "shot_1.mp3",
+"name": "shot",
+"pitch": 1.024,
+"who": "the hero",
+"t": 47.1
+},
+{
+"db": 0.0,
+"file": "moor_air_round_3.mp3",
+"name": "moor_air_round",
+"pitch": 1.003,
+"who": "the Chained One",
+"t": 47.13
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_1.mp3",
+"name": "arrowLand",
+"pitch": 0.972,
+"who": "the hero",
+"t": 47.17
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_1.mp3",
+"name": "arrowLand",
+"pitch": 0.964,
+"who": "the hero",
+"t": 47.37
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_2.mp3",
+"name": "bowDraw",
+"pitch": 1.037,
+"who": "the hero",
+"t": 47.47
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_1.mp3",
+"name": "arrowHit",
+"pitch": 0.971,
+"who": "the hero",
+"t": 47.57
+},
+{
+"db": -4.43697500228882,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 1.003,
+"who": "the hero",
+"t": 47.57
+},
+{
+"db": 0.0,
+"file": "moor_air_round_1.mp3",
+"name": "moor_air_round",
+"pitch": 1.058,
+"who": "the Chained One",
+"t": 47.63
+},
+{
+"db": -1.93820023536682,
+"file": "shot_1.mp3",
+"name": "shot",
+"pitch": 1.001,
+"who": "the hero",
+"t": 47.7
+},
+{
+"db": 0.0,
+"file": "moor_air_fly_1.mp3",
+"name": "moor_air_fly",
+"pitch": 0.965,
+"who": "the Chained One",
+"t": 47.93
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_2.mp3",
+"name": "bowDraw",
+"pitch": 1.022,
+"who": "the hero",
+"t": 48.07
+},
+{
+"db": -4.0,
+"file": "dodge_2.mp3",
+"name": "dodge",
+"pitch": 1.039,
+"who": "the hero",
+"t": 48.1
+},
+{
+"db": 0.0,
+"file": "trapSet_2.mp3",
+"name": "trapSet",
+"pitch": 1.037,
+"who": "the hero",
+"t": 48.1
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_2.mp3",
+"name": "arrowHit",
+"pitch": 0.963,
+"who": "the hero",
+"t": 48.17
+},
+{
+"db": -4.43697500228882,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 1.017,
+"who": "the hero",
+"t": 48.17
+},
+{
+"db": 0.0,
+"file": "moor_wave_2.mp3",
+"name": "moor_wave",
+"pitch": 0.961,
+"who": "the Chained One",
+"t": 48.2
+},
+{
+"db": 0.0,
+"file": "moor_anchor_land_3.mp3",
+"name": "moor_anchor_land",
+"pitch": 1.031,
+"who": "the Chained One",
+"t": 48.33
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_1.mp3",
+"name": "bowDraw",
+"pitch": 1.012,
+"who": "the hero",
+"t": 48.4
+},
+{
+"db": -1.93820023536682,
+"file": "shot_1.mp3",
+"name": "shot",
+"pitch": 0.993,
+"who": "the hero",
+"t": 48.63
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_1.mp3",
+"name": "bowDraw",
+"pitch": 1.011,
+"who": "the hero",
+"t": 49.0
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_1.mp3",
+"name": "arrowHit",
+"pitch": 0.985,
+"who": "the hero",
+"t": 49.03
+},
+{
+"db": -4.43697500228882,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 0.996,
+"who": "the hero",
+"t": 49.03
+},
+{
+"db": -1.93820023536682,
+"file": "shot_1.mp3",
+"name": "shot",
+"pitch": 0.989,
+"who": "the hero",
+"t": 49.23
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_1.mp3",
+"name": "bowDraw",
+"pitch": 0.96,
+"who": "the hero",
+"t": 49.23
+},
+{
+"db": 0.0,
+"file": "moor_air_jerk_1.mp3",
+"name": "moor_air_jerk",
+"pitch": 0.976,
+"who": "the Chained One",
+"t": 49.27
+},
+{
+"db": -0.915149807929993,
+"file": "volley_2.mp3",
+"name": "volley",
+"pitch": 0.991,
+"who": "the hero",
+"t": 49.57
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_2.mp3",
+"name": "arrowHit",
+"pitch": 1.03,
+"who": "the hero",
+"t": 49.63
+},
+{
+"db": -4.43697500228882,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 1.023,
+"who": "the hero",
+"t": 49.63
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_2.mp3",
+"name": "bowDraw",
+"pitch": 0.984,
+"who": "the hero",
+"t": 49.73
+},
+{
+"db": 0.0,
+"file": "moor_air_caught_1.mp3",
+"name": "moor_air_caught",
+"pitch": 0.991,
+"who": "the Chained One",
+"t": 49.73
+},
+{
+"db": -1.93820023536682,
+"file": "shot_1.mp3",
+"name": "shot",
+"pitch": 1.037,
+"who": "the hero",
+"t": 49.97
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_2.mp3",
+"name": "arrowLand",
+"pitch": 0.999,
+"who": "the hero",
+"t": 50.03
+},
+{
+"db": 0.0,
+"file": "moor_air_out_1.mp3",
+"name": "moor_air_out",
+"pitch": 1.001,
+"who": "the Chained One",
+"t": 50.03
+},
+{
+"db": -6.93574953079224,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 1.021,
+"who": "the hero",
+"t": 50.13
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_1.mp3",
+"name": "arrowLand",
+"pitch": 1.003,
+"who": "the hero",
+"t": 50.23
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_1.mp3",
+"name": "bowDraw",
+"pitch": 0.961,
+"who": "the hero",
+"t": 50.33
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_1.mp3",
+"name": "arrowHit",
+"pitch": 1.016,
+"who": "the hero",
+"t": 50.37
+},
+{
+"db": -4.43697500228882,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 0.994,
+"who": "the hero",
+"t": 50.37
+},
+{
+"db": 0.0,
+"file": "moor_air_spin_2.mp3",
+"name": "moor_air_spin",
+"pitch": 0.951,
+"who": "the Chained One",
+"t": 50.4
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_1.mp3",
+"name": "arrowLand",
+"pitch": 1.002,
+"who": "the hero",
+"t": 50.43
+},
+{
+"db": -1.93820023536682,
+"file": "shot_2.mp3",
+"name": "shot",
+"pitch": 1.011,
+"who": "the hero",
+"t": 50.57
+},
+{
+"db": -4.0,
+"file": "crit_1.mp3",
+"name": "crit",
+"pitch": 1.019,
+"who": "the hero",
+"t": 50.63
+},
+{
+"db": -6.93574953079224,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 1.009,
+"who": "the hero",
+"t": 50.63
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_2.mp3",
+"name": "arrowLand",
+"pitch": 1.029,
+"who": "the hero",
+"t": 50.83
+},
+{
+"db": -6.93574953079224,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 0.996,
+"who": "the hero",
+"t": 50.93
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_2.mp3",
+"name": "bowDraw",
+"pitch": 0.972,
+"who": "the hero",
+"t": 50.93
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_2.mp3",
+"name": "arrowHit",
+"pitch": 1.012,
+"who": "the hero",
+"t": 50.97
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_1.mp3",
+"name": "arrowLand",
+"pitch": 1.018,
+"who": "the hero",
+"t": 51.03
+},
+{
+"db": 0.0,
+"file": "moor_air_spin_1.mp3",
+"name": "moor_air_spin",
+"pitch": 0.986,
+"who": "the Chained One",
+"t": 51.07
+},
+{
+"db": -4.0,
+"file": "dodge_2.mp3",
+"name": "dodge",
+"pitch": 1.012,
+"who": "the hero",
+"t": 51.1
+},
+{
+"db": 0.0,
+"file": "trapSet_1.mp3",
+"name": "trapSet",
+"pitch": 0.971,
+"who": "the hero",
+"t": 51.1
+},
+{
+"db": -6.93574953079224,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 0.988,
+"who": "the hero",
+"t": 51.13
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_2.mp3",
+"name": "arrowLand",
+"pitch": 0.989,
+"who": "the hero",
+"t": 51.23
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_2.mp3",
+"name": "bowDraw",
+"pitch": 0.964,
+"who": "the hero",
+"t": 51.4
+},
+{
+"db": -6.93574953079224,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 0.988,
+"who": "the hero",
+"t": 51.43
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_2.mp3",
+"name": "arrowLand",
+"pitch": 1.017,
+"who": "the hero",
+"t": 51.63
+},
+{
+"db": -1.93820023536682,
+"file": "shot_1.mp3",
+"name": "shot",
+"pitch": 1.02,
+"who": "the hero",
+"t": 51.63
+},
+{
+"db": 0.0,
+"file": "moor_air_spin_2.mp3",
+"name": "moor_air_spin",
+"pitch": 1.04,
+"who": "the Chained One",
+"t": 51.67
+},
+{
+"db": -6.93574953079224,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 0.969,
+"who": "the hero",
+"t": 51.73
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_2.mp3",
+"name": "arrowLand",
+"pitch": 0.987,
+"who": "the hero",
+"t": 51.83
+},
+{
+"db": -4.0,
+"file": "crit_1.mp3",
+"name": "crit",
+"pitch": 0.993,
+"who": "the hero",
+"t": 51.93
+},
+{
+"db": -6.93574953079224,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 1.028,
+"who": "the hero",
+"t": 51.93
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_2.mp3",
+"name": "bowDraw",
+"pitch": 0.98,
+"who": "the hero",
+"t": 52.0
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_2.mp3",
+"name": "arrowHit",
+"pitch": 0.989,
+"who": "the hero",
+"t": 52.03
+},
+{
+"db": -4.43697500228882,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 1.006,
+"who": "the hero",
+"t": 52.03
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_2.mp3",
+"name": "arrowLand",
+"pitch": 0.971,
+"who": "the hero",
+"t": 52.03
+},
+{
+"db": -4.0,
+"file": "crit_2.mp3",
+"name": "crit",
+"pitch": 1.031,
+"who": "the hero",
+"t": 52.23
+},
+{
+"db": -6.93574953079224,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 1.024,
+"who": "the hero",
+"t": 52.23
+},
+{
+"db": -1.93820023536682,
+"file": "shot_2.mp3",
+"name": "shot",
+"pitch": 1.002,
+"who": "the hero",
+"t": 52.23
+},
+{
+"db": -4.0,
+"file": "moor_anchor_land_2.mp3",
+"name": "moor_anchor_land",
+"pitch": 1.026,
+"who": "the Chained One",
+"t": 52.53
+},
+{
+"db": 0.0,
+"file": "moor_reels_1.mp3",
+"name": "moor_reels",
+"pitch": 0.974,
+"who": "the Chained One",
+"t": 52.53
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_1.mp3",
+"name": "bowDraw",
+"pitch": 0.992,
+"who": "the hero",
+"t": 52.6
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_2.mp3",
+"name": "arrowHit",
+"pitch": 0.977,
+"who": "the hero",
+"t": 52.63
+},
+{
+"db": -4.43697500228882,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 0.984,
+"who": "the hero",
+"t": 52.63
+},
+{
+"db": -1.93820023536682,
+"file": "shot_2.mp3",
+"name": "shot",
+"pitch": 1.0,
+"who": "the hero",
+"t": 52.83
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_2.mp3",
+"name": "bowDraw",
+"pitch": 0.971,
+"who": "the hero",
+"t": 53.2
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_2.mp3",
+"name": "arrowHit",
+"pitch": 0.987,
+"who": "the hero",
+"t": 53.23
+},
+{
+"db": -4.43697500228882,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 0.99,
+"who": "the hero",
+"t": 53.23
+},
+{
+"db": -1.93820023536682,
+"file": "shot_1.mp3",
+"name": "shot",
+"pitch": 1.038,
+"who": "the hero",
+"t": 53.43
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_1.mp3",
+"name": "bowDraw",
+"pitch": 1.031,
+"who": "the hero",
+"t": 53.8
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_2.mp3",
+"name": "arrowHit",
+"pitch": 1.013,
+"who": "the hero",
+"t": 53.83
+},
+{
+"db": -4.43697500228882,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 1.034,
+"who": "the hero",
+"t": 53.83
+},
+{
+"db": -1.93820023536682,
+"file": "shot_1.mp3",
+"name": "shot",
+"pitch": 1.011,
+"who": "the hero",
+"t": 54.03
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_2.mp3",
+"name": "bowDraw",
+"pitch": 0.969,
+"who": "the hero",
+"t": 54.03
+},
+{
+"db": -0.915149807929993,
+"file": "volley_1.mp3",
+"name": "volley",
+"pitch": 1.013,
+"who": "the hero",
+"t": 54.37
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_2.mp3",
+"name": "arrowHit",
+"pitch": 1.029,
+"who": "the hero",
+"t": 54.43
+},
+{
+"db": -4.43697500228882,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 1.005,
+"who": "the hero",
+"t": 54.43
+},
+{
+"db": 0.0,
+"file": "moor_air_jerk_1.mp3",
+"name": "moor_air_jerk",
+"pitch": 0.99,
+"who": "the Chained One",
+"t": 54.47
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_1.mp3",
+"name": "bowDraw",
+"pitch": 1.01,
+"who": "the hero",
+"t": 54.53
+},
+{
+"db": -1.93820023536682,
+"file": "shot_1.mp3",
+"name": "shot",
+"pitch": 0.983,
+"who": "the hero",
+"t": 54.77
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_2.mp3",
+"name": "arrowLand",
+"pitch": 0.979,
+"who": "the hero",
+"t": 54.83
+},
+{
+"db": 0.0,
+"file": "chained_breath_1.mp3",
+"name": "chained_breath",
+"pitch": 0.982,
+"who": "the Chained One",
+"t": 54.9
+},
+{
+"db": -6.93574953079224,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 0.985,
+"who": "the hero",
+"t": 54.93
+},
+{
+"db": 0.0,
+"file": "moor_air_over_1.mp3",
+"name": "moor_air_over",
+"pitch": 0.966,
+"who": "the Chained One",
+"t": 54.97
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_2.mp3",
+"name": "arrowLand",
+"pitch": 0.968,
+"who": "the hero",
+"t": 55.03
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_2.mp3",
+"name": "bowDraw",
+"pitch": 0.965,
+"who": "the hero",
+"t": 55.13
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_2.mp3",
+"name": "arrowHit",
+"pitch": 1.001,
+"who": "the hero",
+"t": 55.17
+},
+{
+"db": -4.43697500228882,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 0.981,
+"who": "the hero",
+"t": 55.17
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_1.mp3",
+"name": "arrowLand",
+"pitch": 1.031,
+"who": "the hero",
+"t": 55.23
+},
+{
+"db": -4.0,
+"file": "dodge_2.mp3",
+"name": "dodge",
+"pitch": 1.007,
+"who": "the hero",
+"t": 55.37
+},
+{
+"db": 0.0,
+"file": "trapSet_2.mp3",
+"name": "trapSet",
+"pitch": 0.985,
+"who": "the hero",
+"t": 55.37
+},
+{
+"db": -4.0,
+"file": "crit_2.mp3",
+"name": "crit",
+"pitch": 0.969,
+"who": "the hero",
+"t": 55.43
+},
+{
+"db": -6.93574953079224,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 1.009,
+"who": "the hero",
+"t": 55.43
+},
+{
+"db": 0.0,
+"file": "moor_anchor_land_1.mp3",
+"name": "moor_anchor_land",
+"pitch": 1.008,
+"who": "the Chained One",
+"t": 55.47
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_1.mp3",
+"name": "arrowLand",
+"pitch": 1.037,
+"who": "the hero",
+"t": 55.63
+},
+{
+"db": -13.0,
+"file": "moor_step_3.mp3",
+"name": "moor_step",
+"pitch": 0.99,
+"who": "the hero",
+"t": 55.67
+},
+{
+"db": -7.0,
+"file": "chained_cry_2.mp3",
+"name": "chained_cry",
+"pitch": 0.8,
+"who": "the hero",
+"t": 55.73
+},
+{
+"db": -6.93574953079224,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 1.027,
+"who": "the hero",
+"t": 55.73
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_1.mp3",
+"name": "arrowLand",
+"pitch": 0.96,
+"who": "the hero",
+"t": 55.83
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_1.mp3",
+"name": "bowDraw",
+"pitch": 0.961,
+"who": "the hero",
+"t": 55.87
+},
+{
+"db": -6.93574953079224,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 0.974,
+"who": "the hero",
+"t": 55.93
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_2.mp3",
+"name": "arrowLand",
+"pitch": 1.005,
+"who": "the hero",
+"t": 56.03
+},
+{
+"db": -1.93820023536682,
+"file": "shot_1.mp3",
+"name": "shot",
+"pitch": 1.027,
+"who": "the hero",
+"t": 56.1
+},
+{
+"db": -6.93574953079224,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 1.0,
+"who": "the hero",
+"t": 56.23
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_2.mp3",
+"name": "arrowLand",
+"pitch": 0.982,
+"who": "the hero",
+"t": 56.43
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_1.mp3",
+"name": "bowDraw",
+"pitch": 1.026,
+"who": "the hero",
+"t": 56.47
+},
+{
+"db": -6.93574953079224,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 1.023,
+"who": "the hero",
+"t": 56.53
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_1.mp3",
+"name": "arrowHit",
+"pitch": 1.015,
+"who": "the hero",
+"t": 56.57
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_1.mp3",
+"name": "arrowLand",
+"pitch": 0.977,
+"who": "the hero",
+"t": 56.63
+},
+{
+"db": 0.0,
+"file": "moor_air_jerk_1.mp3",
+"name": "moor_air_jerk",
+"pitch": 1.038,
+"who": "the Chained One",
+"t": 56.63
+},
+{
+"db": -1.93820023536682,
+"file": "shot_1.mp3",
+"name": "shot",
+"pitch": 0.974,
+"who": "the hero",
+"t": 56.7
+},
+{
+"db": -6.93574953079224,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 0.991,
+"who": "the hero",
+"t": 56.73
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_1.mp3",
+"name": "arrowLand",
+"pitch": 1.01,
+"who": "the hero",
+"t": 56.83
+},
+{
+"db": -6.93574953079224,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 1.026,
+"who": "the hero",
+"t": 57.03
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_1.mp3",
+"name": "bowDraw",
+"pitch": 1.01,
+"who": "the hero",
+"t": 57.07
+},
+{
+"db": 0.0,
+"file": "moor_air_caught_2.mp3",
+"name": "moor_air_caught",
+"pitch": 1.0,
+"who": "the Chained One",
+"t": 57.1
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_2.mp3",
+"name": "arrowHit",
+"pitch": 0.972,
+"who": "the hero",
+"t": 57.17
+},
+{
+"db": -4.43697500228882,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 0.984,
+"who": "the hero",
+"t": 57.17
+},
+{
+"db": -1.93820023536682,
+"file": "shot_1.mp3",
+"name": "shot",
+"pitch": 0.96,
+"who": "the hero",
+"t": 57.3
+},
+{
+"db": -13.0,
+"file": "moor_step_4.mp3",
+"name": "moor_step",
+"pitch": 1.034,
+"who": "the hero",
+"t": 57.4
+},
+{
+"db": 0.0,
+"file": "moor_air_out_1.mp3",
+"name": "moor_air_out",
+"pitch": 1.001,
+"who": "the Chained One",
+"t": 57.4
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_2.mp3",
+"name": "bowDraw",
+"pitch": 1.015,
+"who": "the hero",
+"t": 57.67
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_2.mp3",
+"name": "arrowHit",
+"pitch": 0.978,
+"who": "the hero",
+"t": 57.77
+},
+{
+"db": -4.0,
+"file": "crit_2.mp3",
+"name": "crit",
+"pitch": 1.012,
+"who": "the hero",
+"t": 57.77
+},
+{
+"db": -4.43697500228882,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 0.988,
+"who": "the hero",
+"t": 57.77
+},
+{
+"db": 0.0,
+"file": "moor_air_spin_3.mp3",
+"name": "moor_air_spin",
+"pitch": 0.927,
+"who": "the Chained One",
+"t": 57.77
+},
+{
+"db": -1.93820023536682,
+"file": "shot_2.mp3",
+"name": "shot",
+"pitch": 1.038,
+"who": "the hero",
+"t": 57.9
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_1.mp3",
+"name": "bowDraw",
+"pitch": 0.968,
+"who": "the hero",
+"t": 58.27
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_2.mp3",
+"name": "arrowHit",
+"pitch": 0.975,
+"who": "the hero",
+"t": 58.37
+},
+{
+"db": -4.43697500228882,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 0.968,
+"who": "the hero",
+"t": 58.37
+},
+{
+"db": 0.0,
+"file": "moor_wave_3.mp3",
+"name": "moor_wave",
+"pitch": 0.967,
+"who": "the Chained One",
+"t": 58.4
+},
+{
+"db": 0.0,
+"file": "moor_air_spin_1.mp3",
+"name": "moor_air_spin",
+"pitch": 1.0,
+"who": "the Chained One",
+"t": 58.43
+},
+{
+"db": -1.93820023536682,
+"file": "shot_1.mp3",
+"name": "shot",
+"pitch": 1.025,
+"who": "the hero",
+"t": 58.5
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_2.mp3",
+"name": "bowDraw",
+"pitch": 1.04,
+"who": "the hero",
+"t": 58.87
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_1.mp3",
+"name": "arrowHit",
+"pitch": 0.964,
+"who": "the hero",
+"t": 58.97
+},
+{
+"db": -4.43697500228882,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 1.018,
+"who": "the hero",
+"t": 58.97
+},
+{
+"db": 0.0,
+"file": "moor_air_spin_3.mp3",
+"name": "moor_air_spin",
+"pitch": 1.044,
+"who": "the Chained One",
+"t": 59.07
+},
+{
+"db": -1.93820023536682,
+"file": "shot_1.mp3",
+"name": "shot",
+"pitch": 1.015,
+"who": "the hero",
+"t": 59.13
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_2.mp3",
+"name": "bowDraw",
+"pitch": 1.026,
+"who": "the hero",
+"t": 59.2
+},
+{
+"db": -0.915149807929993,
+"file": "volley_2.mp3",
+"name": "volley",
+"pitch": 1.003,
+"who": "the hero",
+"t": 59.53
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_2.mp3",
+"name": "arrowHit",
+"pitch": 1.036,
+"who": "the hero",
+"t": 59.6
+},
+{
+"db": -4.43697500228882,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 0.99,
+"who": "the hero",
+"t": 59.6
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_2.mp3",
+"name": "bowDraw",
+"pitch": 1.03,
+"who": "the hero",
+"t": 59.73
+},
+{
+"db": -1.93820023536682,
+"file": "shot_2.mp3",
+"name": "shot",
+"pitch": 0.96,
+"who": "the hero",
+"t": 59.97
+},
+{
+"db": -4.0,
+"file": "moor_anchor_land_3.mp3",
+"name": "moor_anchor_land",
+"pitch": 0.985,
+"who": "the Chained One",
+"t": 59.97
+},
+{
+"db": 0.0,
+"file": "moor_reels_1.mp3",
+"name": "moor_reels",
+"pitch": 0.969,
+"who": "the Chained One",
+"t": 59.97
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_1.mp3",
+"name": "arrowLand",
+"pitch": 1.009,
+"who": "the hero",
+"t": 60.03
+},
+{
+"db": -6.93574953079224,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 0.978,
+"who": "the hero",
+"t": 60.13
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_2.mp3",
+"name": "arrowLand",
+"pitch": 0.976,
+"who": "the hero",
+"t": 60.23
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_1.mp3",
+"name": "bowDraw",
+"pitch": 1.019,
+"who": "the hero",
+"t": 60.33
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_1.mp3",
+"name": "arrowHit",
+"pitch": 0.994,
+"who": "the hero",
+"t": 60.43
+},
+{
+"db": -4.43697500228882,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 1.023,
+"who": "the hero",
+"t": 60.43
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_2.mp3",
+"name": "arrowLand",
+"pitch": 1.018,
+"who": "the hero",
+"t": 60.43
+},
+{
+"db": -1.93820023536682,
+"file": "shot_1.mp3",
+"name": "shot",
+"pitch": 1.015,
+"who": "the hero",
+"t": 60.6
+},
+{
+"db": -4.0,
+"file": "crit_2.mp3",
+"name": "crit",
+"pitch": 0.985,
+"who": "the hero",
+"t": 60.67
+},
+{
+"db": -6.93574953079224,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 1.0,
+"who": "the hero",
+"t": 60.67
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_1.mp3",
+"name": "arrowLand",
+"pitch": 1.002,
+"who": "the hero",
+"t": 60.87
+},
+{
+"db": -6.93574953079224,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 0.984,
+"who": "the hero",
+"t": 60.97
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_1.mp3",
+"name": "bowDraw",
+"pitch": 1.003,
+"who": "the hero",
+"t": 60.97
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_2.mp3",
+"name": "arrowHit",
+"pitch": 0.961,
+"who": "the hero",
+"t": 61.07
+},
+{
+"db": -4.43697500228882,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 1.02,
+"who": "the hero",
+"t": 61.07
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_1.mp3",
+"name": "arrowLand",
+"pitch": 1.027,
+"who": "the hero",
+"t": 61.07
+},
+{
+"db": -6.93574953079224,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 0.96,
+"who": "the hero",
+"t": 61.2
+},
+{
+"db": -1.93820023536682,
+"file": "shot_2.mp3",
+"name": "shot",
+"pitch": 1.037,
+"who": "the hero",
+"t": 61.23
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_1.mp3",
+"name": "arrowLand",
+"pitch": 1.003,
+"who": "the hero",
+"t": 61.3
+},
+{
+"db": -6.93574953079224,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 0.974,
+"who": "the hero",
+"t": 61.5
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_2.mp3",
+"name": "bowDraw",
+"pitch": 0.995,
+"who": "the hero",
+"t": 61.6
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_2.mp3",
+"name": "arrowHit",
+"pitch": 0.999,
+"who": "the hero",
+"t": 61.7
+},
+{
+"db": -4.43697500228882,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 0.983,
+"who": "the hero",
+"t": 61.7
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_1.mp3",
+"name": "arrowLand",
+"pitch": 1.001,
+"who": "the hero",
+"t": 61.7
+},
+{
+"db": -6.93574953079224,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 0.965,
+"who": "the hero",
+"t": 61.83
+},
+{
+"db": -1.93820023536682,
+"file": "shot_2.mp3",
+"name": "shot",
+"pitch": 0.963,
+"who": "the hero",
+"t": 61.87
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_2.mp3",
+"name": "arrowLand",
+"pitch": 0.985,
+"who": "the hero",
+"t": 61.93
+},
+{
+"db": 0.0,
+"file": "moor_air_jerk_1.mp3",
+"name": "moor_air_jerk",
+"pitch": 1.005,
+"who": "the Chained One",
+"t": 62.0
+},
+{
+"db": -6.93574953079224,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 1.004,
+"who": "the hero",
+"t": 62.03
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_2.mp3",
+"name": "arrowLand",
+"pitch": 1.038,
+"who": "the hero",
+"t": 62.13
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_1.mp3",
+"name": "bowDraw",
+"pitch": 1.0,
+"who": "the hero",
+"t": 62.23
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_2.mp3",
+"name": "arrowHit",
+"pitch": 1.009,
+"who": "the hero",
+"t": 62.33
+},
+{
+"db": -4.43697500228882,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 0.971,
+"who": "the hero",
+"t": 62.33
+},
+{
+"db": 0.0,
+"file": "moor_air_out_1.mp3",
+"name": "moor_air_out",
+"pitch": 1.03,
+"who": "the Chained One",
+"t": 62.47
+},
+{
+"db": -1.93820023536682,
+"file": "shot_2.mp3",
+"name": "shot",
+"pitch": 0.995,
+"who": "the hero",
+"t": 62.5
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_2.mp3",
+"name": "bowDraw",
+"pitch": 1.007,
+"who": "the hero",
+"t": 62.87
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_1.mp3",
+"name": "arrowHit",
+"pitch": 0.979,
+"who": "the hero",
+"t": 62.97
+},
+{
+"db": -4.43697500228882,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 0.966,
+"who": "the hero",
+"t": 62.97
+},
+{
+"db": -1.93820023536682,
+"file": "shot_1.mp3",
+"name": "shot",
+"pitch": 1.037,
+"who": "the hero",
+"t": 63.13
+},
+{
+"db": 0.0,
+"file": "moor_air_round_4.mp3",
+"name": "moor_air_round",
+"pitch": 1.012,
+"who": "the Chained One",
+"t": 63.23
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_1.mp3",
+"name": "bowDraw",
+"pitch": 1.003,
+"who": "the hero",
+"t": 63.5
+},
+{
+"db": -13.0,
+"file": "moor_step_2.mp3",
+"name": "moor_step",
+"pitch": 0.972,
+"who": "the hero",
+"t": 63.53
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_2.mp3",
+"name": "arrowHit",
+"pitch": 1.008,
+"who": "the hero",
+"t": 63.6
+},
+{
+"db": -4.43697500228882,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 0.961,
+"who": "the hero",
+"t": 63.6
+},
+{
+"db": -1.93820023536682,
+"file": "shot_2.mp3",
+"name": "shot",
+"pitch": 0.981,
+"who": "the hero",
+"t": 63.77
+},
+{
+"db": 0.0,
+"file": "moor_air_round_2.mp3",
+"name": "moor_air_round",
+"pitch": 1.056,
+"who": "the Chained One",
+"t": 63.77
+},
+{
+"db": 0.0,
+"file": "moor_air_fly_1.mp3",
+"name": "moor_air_fly",
+"pitch": 1.017,
+"who": "the Chained One",
+"t": 64.07
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_1.mp3",
+"name": "bowDraw",
+"pitch": 0.984,
+"who": "the hero",
+"t": 64.13
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_1.mp3",
+"name": "arrowHit",
+"pitch": 1.035,
+"who": "the hero",
+"t": 64.2
+},
+{
+"db": -4.43697500228882,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 1.014,
+"who": "the hero",
+"t": 64.2
+},
+{
+"db": -1.93820023536682,
+"file": "shot_2.mp3",
+"name": "shot",
+"pitch": 1.036,
+"who": "the hero",
+"t": 64.37
+},
+{
+"db": -9.11863899230957,
+"file": "swing_1.mp3",
+"name": "swing",
+"pitch": 1.032,
+"who": "the hero",
+"t": 64.47
+},
+{
+"db": 0.0,
+"file": "moor_anchor_land_2.mp3",
+"name": "moor_anchor_land",
+"pitch": 0.97,
+"who": "the Chained One",
+"t": 64.47
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_1.mp3",
+"name": "bowDraw",
+"pitch": 0.991,
+"who": "the hero",
+"t": 64.53
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_1.mp3",
+"name": "arrowHit",
+"pitch": 0.969,
+"who": "the hero",
+"t": 64.8
+},
+{
+"db": -4.43697500228882,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 0.986,
+"who": "the hero",
+"t": 64.8
+},
+{
+"db": -0.915149807929993,
+"file": "volley_1.mp3",
+"name": "volley",
+"pitch": 1.028,
+"who": "the hero",
+"t": 64.87
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_1.mp3",
+"name": "bowDraw",
+"pitch": 1.004,
+"who": "the hero",
+"t": 65.03
+},
+{
+"db": -1.93820023536682,
+"file": "shot_1.mp3",
+"name": "shot",
+"pitch": 1.015,
+"who": "the hero",
+"t": 65.27
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_2.mp3",
+"name": "arrowLand",
+"pitch": 0.97,
+"who": "the hero",
+"t": 65.33
+},
+{
+"db": 0.0,
+"file": "moor_air_jerk_1.mp3",
+"name": "moor_air_jerk",
+"pitch": 0.983,
+"who": "the Chained One",
+"t": 65.4
+},
+{
+"db": -6.93574953079224,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 1.026,
+"who": "the hero",
+"t": 65.43
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_2.mp3",
+"name": "arrowLand",
+"pitch": 0.966,
+"who": "the hero",
+"t": 65.53
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_1.mp3",
+"name": "bowDraw",
+"pitch": 0.999,
+"who": "the hero",
+"t": 65.63
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_1.mp3",
+"name": "arrowHit",
+"pitch": 1.013,
+"who": "the hero",
+"t": 65.73
+},
+{
+"db": -4.43697500228882,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 0.963,
+"who": "the hero",
+"t": 65.73
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_2.mp3",
+"name": "arrowLand",
+"pitch": 0.994,
+"who": "the hero",
+"t": 65.73
+},
+{
+"db": -1.93820023536682,
+"file": "shot_1.mp3",
+"name": "shot",
+"pitch": 0.984,
+"who": "the hero",
+"t": 65.87
+},
+{
+"db": 0.0,
+"file": "moor_air_caught_1.mp3",
+"name": "moor_air_caught",
+"pitch": 0.967,
+"who": "the Chained One",
+"t": 65.87
+},
+{
+"db": -6.93574953079224,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 1.02,
+"who": "the hero",
+"t": 65.93
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_1.mp3",
+"name": "arrowLand",
+"pitch": 0.981,
+"who": "the hero",
+"t": 66.13
+},
+{
+"db": 0.0,
+"file": "moor_air_out_1.mp3",
+"name": "moor_air_out",
+"pitch": 1.035,
+"who": "the Chained One",
+"t": 66.17
+},
+{
+"db": -6.93574953079224,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 1.029,
+"who": "the hero",
+"t": 66.23
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_2.mp3",
+"name": "bowDraw",
+"pitch": 1.013,
+"who": "the hero",
+"t": 66.23
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_1.mp3",
+"name": "arrowHit",
+"pitch": 0.979,
+"who": "the hero",
+"t": 66.33
+},
+{
+"db": -4.43697500228882,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 0.979,
+"who": "the hero",
+"t": 66.33
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_2.mp3",
+"name": "arrowLand",
+"pitch": 0.964,
+"who": "the hero",
+"t": 66.33
+},
+{
+"db": -1.93820023536682,
+"file": "shot_1.mp3",
+"name": "shot",
+"pitch": 0.974,
+"who": "the hero",
+"t": 66.47
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_2.mp3",
+"name": "arrowLand",
+"pitch": 1.031,
+"who": "the hero",
+"t": 66.53
+},
+{
+"db": 0.0,
+"file": "moor_air_spin_2.mp3",
+"name": "moor_air_spin",
+"pitch": 0.94,
+"who": "the Chained One",
+"t": 66.53
+},
+{
+"db": -6.93574953079224,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 1.007,
+"who": "the hero",
+"t": 66.73
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_2.mp3",
+"name": "bowDraw",
+"pitch": 0.997,
+"who": "the hero",
+"t": 66.83
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_1.mp3",
+"name": "arrowHit",
+"pitch": 1.008,
+"who": "the hero",
+"t": 66.93
+},
+{
+"db": -4.43697500228882,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 0.986,
+"who": "the hero",
+"t": 66.93
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_2.mp3",
+"name": "arrowLand",
+"pitch": 1.035,
+"who": "the hero",
+"t": 66.93
+},
+{
+"db": -6.93574953079224,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 0.99,
+"who": "the hero",
+"t": 67.03
+},
+{
+"db": -1.93820023536682,
+"file": "shot_1.mp3",
+"name": "shot",
+"pitch": 0.987,
+"who": "the hero",
+"t": 67.07
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_2.mp3",
+"name": "arrowLand",
+"pitch": 0.988,
+"who": "the hero",
+"t": 67.13
+},
+{
+"db": 0.0,
+"file": "moor_air_spin_3.mp3",
+"name": "moor_air_spin",
+"pitch": 0.969,
+"who": "the Chained One",
+"t": 67.2
+},
+{
+"db": -4.0,
+"file": "crit_2.mp3",
+"name": "crit",
+"pitch": 1.013,
+"who": "the hero",
+"t": 67.23
+},
+{
+"db": -6.93574953079224,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 0.996,
+"who": "the hero",
+"t": 67.23
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_2.mp3",
+"name": "arrowLand",
+"pitch": 1.023,
+"who": "the hero",
+"t": 67.33
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_1.mp3",
+"name": "bowDraw",
+"pitch": 0.972,
+"who": "the hero",
+"t": 67.43
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_1.mp3",
+"name": "arrowHit",
+"pitch": 1.039,
+"who": "the hero",
+"t": 67.53
+},
+{
+"db": -4.43697500228882,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 1.027,
+"who": "the hero",
+"t": 67.53
+},
+{
+"db": -1.93820023536682,
+"file": "shot_1.mp3",
+"name": "shot",
+"pitch": 0.985,
+"who": "the hero",
+"t": 67.67
+},
+{
+"db": 0.0,
+"file": "moor_air_spin_1.mp3",
+"name": "moor_air_spin",
+"pitch": 1.023,
+"who": "the Chained One",
+"t": 67.8
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_2.mp3",
+"name": "bowDraw",
+"pitch": 1.03,
+"who": "the hero",
+"t": 68.03
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_1.mp3",
+"name": "arrowHit",
+"pitch": 0.973,
+"who": "the hero",
+"t": 68.13
+},
+{
+"db": -4.43697500228882,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 1.008,
+"who": "the hero",
+"t": 68.13
+},
+{
+"db": 0.0,
+"file": "moor_wave_2.mp3",
+"name": "moor_wave",
+"pitch": 0.991,
+"who": "the Chained One",
+"t": 68.2
+},
+{
+"db": -1.93820023536682,
+"file": "shot_2.mp3",
+"name": "shot",
+"pitch": 1.007,
+"who": "the hero",
+"t": 68.27
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_1.mp3",
+"name": "bowDraw",
+"pitch": 1.025,
+"who": "the hero",
+"t": 68.63
+},
+{
+"db": -4.0,
+"file": "moor_anchor_land_3.mp3",
+"name": "moor_anchor_land",
+"pitch": 0.969,
+"who": "the Chained One",
+"t": 68.67
+},
+{
+"db": 0.0,
+"file": "moor_reels_1.mp3",
+"name": "moor_reels",
+"pitch": 0.969,
+"who": "the Chained One",
+"t": 68.67
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_2.mp3",
+"name": "arrowHit",
+"pitch": 1.037,
+"who": "the hero",
+"t": 68.73
+},
+{
+"db": -4.0,
+"file": "crit_2.mp3",
+"name": "crit",
+"pitch": 1.032,
+"who": "the hero",
+"t": 68.73
+},
+{
+"db": -4.43697500228882,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 0.997,
+"who": "the hero",
+"t": 68.73
+},
+{
+"db": -1.93820023536682,
+"file": "shot_1.mp3",
+"name": "shot",
+"pitch": 0.988,
+"who": "the hero",
+"t": 68.87
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_2.mp3",
+"name": "bowDraw",
+"pitch": 0.974,
+"who": "the hero",
+"t": 69.2
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_2.mp3",
+"name": "arrowHit",
+"pitch": 0.995,
+"who": "the hero",
+"t": 69.33
+},
+{
+"db": -4.43697500228882,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 1.035,
+"who": "the hero",
+"t": 69.33
+},
+{
+"db": -0.915149807929993,
+"file": "volley_2.mp3",
+"name": "volley",
+"pitch": 1.017,
+"who": "the hero",
+"t": 69.53
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_1.mp3",
+"name": "bowDraw",
+"pitch": 1.0,
+"who": "the hero",
+"t": 69.7
+},
+{
+"db": -1.93820023536682,
+"file": "shot_1.mp3",
+"name": "shot",
+"pitch": 1.016,
+"who": "the hero",
+"t": 69.93
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_2.mp3",
+"name": "arrowLand",
+"pitch": 0.97,
+"who": "the hero",
+"t": 70.0
+},
+{
+"db": -6.93574953079224,
+"file": "hit_2.mp3",
+"name": "hit",
+"pitch": 0.987,
+"who": "the hero",
+"t": 70.1
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_1.mp3",
+"name": "arrowLand",
+"pitch": 1.027,
+"who": "the hero",
+"t": 70.2
+},
+{
+"db": -6.02059984207153,
+"file": "bowDraw_2.mp3",
+"name": "bowDraw",
+"pitch": 0.968,
+"who": "the hero",
+"t": 70.3
+},
+{
+"db": -6.02059984207153,
+"file": "arrowHit_1.mp3",
+"name": "arrowHit",
+"pitch": 1.013,
+"who": "the hero",
+"t": 70.4
+},
+{
+"db": -4.43697500228882,
+"file": "hit_1.mp3",
+"name": "hit",
+"pitch": 1.015,
+"who": "the hero",
+"t": 70.4
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_1.mp3",
+"name": "arrowLand",
+"pitch": 1.023,
+"who": "the hero",
+"t": 70.4
+},
+{
+"db": 0.0,
+"file": "moor_chain_slack_1.mp3",
+"name": "moor_chain_slack",
+"pitch": 0.974,
+"who": "the Chained One",
+"t": 70.43
+},
+{
+"db": 0.0,
+"file": "moor_runs_out_1.mp3",
+"name": "moor_runs_out",
+"pitch": 1.026,
+"who": "the Chained One",
+"t": 70.5
+},
+{
+"db": -1.93820023536682,
+"file": "shot_2.mp3",
+"name": "shot",
+"pitch": 0.963,
+"who": "the hero",
+"t": 70.53
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_2.mp3",
+"name": "arrowLand",
+"pitch": 0.996,
+"who": "the hero",
+"t": 70.6
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_1.mp3",
+"name": "arrowLand",
+"pitch": 0.992,
+"who": "the hero",
+"t": 70.8
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_2.mp3",
+"name": "arrowLand",
+"pitch": 1.022,
+"who": "the hero",
+"t": 71.0
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_1.mp3",
+"name": "arrowLand",
+"pitch": 0.997,
+"who": "the hero",
+"t": 71.2
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_2.mp3",
+"name": "arrowLand",
+"pitch": 1.038,
+"who": "the hero",
+"t": 71.4
+},
+{
+"db": -9.0,
+"file": "moor_body_1.mp3",
+"name": "moor_body",
+"pitch": 0.992,
+"who": "the Chained One",
+"t": 71.47
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_2.mp3",
+"name": "arrowLand",
+"pitch": 0.99,
+"who": "the hero",
+"t": 71.6
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_1.mp3",
+"name": "arrowLand",
+"pitch": 1.02,
+"who": "the hero",
+"t": 71.8
+},
+{
+"db": 0.0,
+"file": "moor_muzzle_1.mp3",
+"name": "moor_muzzle",
+"pitch": 0.967,
+"who": "the Chained One",
+"t": 71.83
+},
+{
+"db": 0.0,
+"file": "moor_last_breath_1.mp3",
+"name": "moor_last_breath",
+"pitch": 1.007,
+"who": "the Chained One",
+"t": 71.97
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_1.mp3",
+"name": "arrowLand",
+"pitch": 0.968,
+"who": "the hero",
+"t": 72.0
+},
+{
+"db": -10.4575748443604,
+"file": "arrowLand_1.mp3",
+"name": "arrowLand",
+"pitch": 1.015,
+"who": "the hero",
+"t": 72.2
+},
+{
+"db": 0.0,
+"file": "moor_body_1.mp3",
+"name": "moor_body",
+"pitch": 0.998,
+"who": "the Chained One",
+"t": 73.17
+},
+{
+"db": 0.0,
+"file": "ranger_183.ogg",
+"name": "ranger_183",
+"pitch": 1.0,
+"who": "the game",
+"t": 74.83
+}
+]

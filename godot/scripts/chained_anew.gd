@@ -15,9 +15,11 @@ const ENTRANCE_FIGHT := "chained_fight_entrance"
 static var CHAINED_ANEW := false
 ## HIS NEW FIGHT (chained_fight.gd), off: `--chainedfight=1`, and CHAINED_ANEW with it. His pictures are then of files of their own, made a fifth larger.
 static var CHAINED_FIGHT := false
-const FIGHT_NAMES := {"chained": "chained_fight0", "chained1": "chained_fight1", "chained2": "chained_fight2"}
+const FIGHT_NAMES := {"chained": "chained_fight0", "chained1": "chained_fight1", "chained2": "chained_fight2", "chained3": "chained_fight3"}
 const FIGHT_LISTS := "res://assets/monsters/chained_fight_lists.json"
 const FIGHT_INK := "res://assets/monsters/chained_fight_ink.png"
+## (and as he fights on his shore, the anchor in his hands: src/art/anchor_moves.ts; colours of its own, for the anchor's are among them)
+const ANCHOR := "chained_fight3"
 static var _fight_lists = null
 static var _fps := {}
 
@@ -67,6 +69,7 @@ static func info() -> Dictionary:
 	if CHAINED_FIGHT:
 		if _fight_lists == null:
 			_fight_lists = JSON.parse_string(preload("res://scripts/ink.gd").words(FIGHT_LISTS))
+			_fight_lists.merge(JSON.parse_string(preload("res://scripts/ink.gd").words("res://assets/monsters/%s_lists.json" % ANCHOR)))
 		return _fight_lists
 	if _lists == null:
 		_lists = JSON.parse_string(preload("res://scripts/ink.gd").words(LISTS))
@@ -134,7 +137,7 @@ void fragment() {
 
 ## The list of colours a figure of his is painted from: his fight's one, or his entrance's own.
 static func ink_of(name: String) -> String:
-	return "res://assets/monsters/%s_ink.png" % name if name.begins_with(ENTRANCE) or name.begins_with(ENTRANCE_FIGHT) else (FIGHT_INK if name.begins_with("chained_fight") else INK)
+	return "res://assets/monsters/%s_ink.png" % name if name.begins_with(ENTRANCE) or name.begins_with(ENTRANCE_FIGHT) or name == ANCHOR else (FIGHT_INK if name.begins_with("chained_fight") else INK)
 
 
 ## The look-up put on what shows him (monster.gd), and taken off it when it shows a figure that has its own colours.

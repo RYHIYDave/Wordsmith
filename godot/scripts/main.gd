@@ -1158,6 +1158,8 @@ static func files_of(where: String) -> String:
 
 ## The name a place's files go by as the floors are laid today (files_of, the laying of this visit aside).
 static func _files_today(where: String) -> String:
+	if where == "floor3" and ChainedShore.on():
+		return ChainedShore.files()
 	# (THE TROLLS' CITY, the Troll Chieftain's hall in the jungle, off: jungle/troll_city.gd)
 	if where == "floor9" and TrollCity.ON and not PortalRun.another("tusk"):
 		return TrollCity.FILES
@@ -1713,6 +1715,16 @@ func _ready() -> void:
 		preload("res://scripts/chained_anew.gd").CHAINED_FIGHT = _arg("chainedfight") == "1"
 		if _arg("chainedfight") == "1":
 			preload("res://scripts/chained_anew.gd").CHAINED_ANEW = true
+	# (HIS SHORE, a graveyard of ships, off: `--chainedshore=1`, which puts his new fight on too: shore/ship_shore.gd)
+	if _arg("chainedshore") != "":
+		ChainedShore.SHORE = _arg("chainedshore") == "1"
+		# (and the whole way to him before it: `--lastmooring=1`; its rats and its drowned men in the paint made for them)
+		ChainedShore.WAY = ChainedShore.SHORE and _arg("lastmooring") == "1"
+		if _arg("chainedshore") == "1":
+			preload("res://scripts/chained_anew.gd").CHAINED_ANEW = true
+			preload("res://scripts/chained_anew.gd").CHAINED_FIGHT = true
+			preload("res://scripts/city_small.gd").CITY_SMALL_ANEW = true
+			preload("res://scripts/act1/mountain_two.gd").MOUNTAIN_TWO_ANEW = true
 	# (THE UNFINISHED'S OPENING MENDED, on since 21 Dec 2026 at his yes to its film: `--unfintro=0` sets it off for a run: act1/unfinished.gd UNF_INTRO_MENDS)
 	if _arg("unfintro") != "":
 		preload("res://scripts/act1/unfinished.gd").UNF_INTRO_MENDS = _arg("unfintro") == "1"
@@ -2926,6 +2938,7 @@ const PrisonWhole := preload("res://scripts/prison_whole.gd")
 const TownAnew := preload("res://scripts/town_anew.gd")
 const CampAnew := preload("res://scripts/camp_anew.gd")
 const RimAnew := preload("res://scripts/rim_anew.gd")
+const ChainedShore := preload("res://scripts/shore/ship_shore.gd")
 const TrollCity := preload("res://scripts/jungle/troll_city.gd")
 var prison_anew = null
 
@@ -2982,6 +2995,7 @@ func _build(where: String, arrive: String) -> void:
 	# (A FLOOR LAID NEW ON EACH VISIT: which of the floor's layings this visit is, by the visit's own number, before anything of it is
 	# read; a game brought back onto this floor lays the one it was on: new_floor.gd)
 	_visit_early = -1
+	ChainedShore.called(PortalRun.active(self), PortalRun.laying(self))
 	NewFloor.pick = {}
 	if NewFloor.on and where.begins_with("floor"):
 		_visit_early = _visit_seed_for(where)
@@ -3151,6 +3165,8 @@ func _build(where: String, arrive: String) -> void:
 			prison_anew = CampAnew.new()
 		if RimAnew.here(where, look.place):
 			prison_anew = RimAnew.new()
+		if ChainedShore.here(where, look.place):
+			prison_anew = ChainedShore.new()
 		if TrollCity.here(where, look.place):
 			prison_anew = TrollCity.new()
 		if prison_anew != null:
@@ -6692,6 +6708,15 @@ func _shoot(hero: Hero, dir: String) -> void:
 		await preload("res://scripts/check_chained_fight.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
+	if _arg("only") == "chainedshore":
+		await preload("res://scripts/shore/check_shore.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (the four that live on that shore: shorefolk/)
+	if _arg("only") == "shorefolk":
+		await preload("res://scripts/shorefolk/check_shorefolk.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "chainedanew":
 		await preload("res://scripts/check_chained_anew.gd").new().run(self, hero, dir)
 		get_tree().quit()
@@ -7166,6 +7191,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "runtime":
 		await load("res://scripts/check_run_time.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "shorewalk":
+		await load("res://scripts/shorefolk/check_shore_walk.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "onerunfilm":

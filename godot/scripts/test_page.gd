@@ -51,6 +51,8 @@ const ROWS := [
 	["fights", "The new boss fights", "The finished ones. Every other boss is as today.", ["newfights=done", "roomsigns=1", "farsigns=1", "fromfar=1"], ["anew.gd", "NEW_FIGHTS"]],
 	# (dealt with the other levels of the portal's: portal_run.gd CARDS "tusk"; without the portal it stands in floor 9's place)
 	["jungle", "The trolls' jungle", "A level of its own: river, high grass, a stair, the Chieftain.", ["chiefjungle=1"], ["jungle/troll_city.gd", "ON"], ["run", "crowds"]],
+	# (its card: portal_run.gd CARDS "mooring", a late one; without the portal it stands in floor 3's place)
+	["shore", "The Last Mooring", "A level of its own: a shore of wrecks, the Chained One.", ["chainedshore=1", "lastmooring=1"], ["shore/ship_shore.gd", "SHORE"], ["run", "crowds"]],
 	["monsters", "The new monsters", "The small ones of the prison, mountain, city and palace.",
 		["deadanew=1", "cultanew=1", "mountainsmall=1", "golemhurl=1", "mountaintwo=1", "golemright=1", "dancersanew=1", "citysmall=1", "citytwo=1", "palacesmall=1", "palaceguards=1", "smalltrolls=1"], ["city_small.gd", "CITY_SMALL_ANEW"]],
 ]

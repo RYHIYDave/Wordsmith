@@ -17,9 +17,9 @@ export const SPIN: readonly string[] = ['swing', 'towed'];
 export const SPIN_N = 4;
 /** Each of his eight sides, the degrees he is turned to his left from the front. */
 export const TURNED = { front: 0, back: 90, toward: -45, frontL: -90, sideL: -135, backL: 180, away: 135, side: 45 } as const;
-const feet = (lx: number, ly: number, lp: number, ll: number, rx: number, ry: number, rp: number, rl: number): P => feetAt(plantBy(L0, lx, ly, 0, { pitch: lp }), plantBy(R0, rx, ry, 0, { pitch: rp }), ll, rl);
-const G0: P = { gale: 0, hunch: 0, shrug: 0, le: 0, re: 0, roll: 0, side: 0, faceTilt: 0, faceTurn: 0, lk: 14, rk: -14 };
-const elbows = (p: P, l: V3, r: V3): P => CO_KIT.coElbows(p, l, r);
+export const feet = (lx: number, ly: number, lp: number, ll: number, rx: number, ry: number, rp: number, rl: number): P => feetAt(plantBy(L0, lx, ly, 0, { pitch: lp }), plantBy(R0, rx, ry, 0, { pitch: rp }), ll, rl);
+export const G0: P = { gale: 0, hunch: 0, shrug: 0, le: 0, re: 0, roll: 0, side: 0, faceTilt: 0, faceTurn: 0, lk: 14, rk: -14 };
+export const elbows = (p: P, l: V3, r: V3): P => CO_KIT.coElbows(p, l, r);
 
 // --- the poses, as the page has them ---------------------------------------------------------------------------------------------------------------------
 const RUN: P = { ...G0, px: 16, pz: -20, pitch: 44, bend: 16, twist: -16, yaw: 6, hunch: 8, faceUp: 6, lhIn: 1, lhx: 58, lhy: 8, lhz: 6, rhIn: 1, rhx: 30, rhy: -16, rhz: -34, ...feet(50, 2, -8, 6, -42, 0, 62, 12) };
@@ -68,10 +68,10 @@ const HELD: P = { ...G0, px: 24, pz: -18, pitch: 34, bend: 0, twist: -20, faceUp
 
 // --- the moves ---------------------------------------------------------------------------------------------------------------------------------------------
 type K4 = [number, P | null, ('in' | 'out' | 'io' | 'lin')?];
-interface Extra { after?: string; fps?: number; loop?: boolean; open?: boolean; endFree?: Free; x?: (t: number) => Partial<CoExtra>; out?: boolean; ghosts?: (t: number) => number[]; as?: CaMove['as']; hot?: CaMove['hot']; heap?: CaMove['heap']; shake?: (t: number) => number }
+export interface Extra { after?: string; fps?: number; loop?: boolean; open?: boolean; endFree?: Free; x?: (t: number) => Partial<CoExtra>; out?: boolean; ghosts?: (t: number) => number[]; as?: CaMove['as']; hot?: CaMove['hot']; heap?: CaMove['heap']; shake?: (t: number) => number }
 const restOf = (free: Free): P => ({ ...CA_REST[free], ...REST_OF[free], ...(free === 2 ? CARRY : {}) });
 const R2 = down(restOf(2));
-function move(free: Free, list: string, long: number, ks: readonly K4[], e: Extra = {}): CaMove {
+export function move(free: Free, list: string, long: number, ks: readonly K4[], e: Extra = {}): CaMove {
   const R = (free === 2 ? R2 : restOf(free)) as Bones, E = e.endFree === 2 ? R2 : restOf(e.endFree ?? free), fps = e.fps ?? 15;
   const keys: Key3[] = ks.map(([at, p, ease], i) => ({ at, pose: { ...(i === ks.length - 1 && e.endFree !== undefined ? E : R), ...(p ?? {}) }, ease: ease ?? 'io' }));
   return {
@@ -80,8 +80,8 @@ function move(free: Free, list: string, long: number, ks: readonly K4[], e: Extr
     x: e.x ?? (() => ({})), ball: () => null, hold: (n) => (n === 'ball' || (n === 'R' && e.out) ? 'out' : undefined), back: (n, s) => { const h = n === 'R' ? s.handR : collarRing(s); return [h, [h[0], h[1], h[2] - 40]]; },
   };
 }
-const every = (...q: readonly (readonly [number, number, number])[]) => (i: number): number => { const r = q.find(([a, b]) => i >= a && i <= b); return r ? r[0] + Math.floor((i - r[0]) / r[2]) * r[2] : i; };
-const quiet = (m: CaMove): CaMove => ({ ...m, ball: () => null, hold: (n) => (n === 'ball' ? 'out' : undefined) });
+export const every = (...q: readonly (readonly [number, number, number])[]) => (i: number): number => { const r = q.find(([a, b]) => i >= a && i <= b); return r ? r[0] + Math.floor((i - r[0]) / r[2]) * r[2] : i; };
+export const quiet = (m: CaMove): CaMove => ({ ...m, ball: () => null, hold: (n) => (n === 'ball' ? 'out' : undefined) });
 /** Loose and laden, his left hand stays where the chain is. */
 const laden = (m: CaMove): CaMove => { const p = m.pose; return { ...m, pose: (t) => { const q = p(t); return down({ ...q, ...CARRY, bend: (q.bend ?? 0) + 4 }) as Posed; } }; };
 /** CALM: a long step from the hip, his head still; few things move (the haul of today's bowed walk; loose, the same man quicker under his stone). */

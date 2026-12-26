@@ -422,7 +422,8 @@ func _well_inside(d: Dictionary, at: Vector2) -> bool:
 	if not FloorMap.in_room(r, at):
 		return false
 	var inside := ((at.y if d["alongX"] else at.x) - float(d["plane"])) * -float(d["out"])
-	return inside >= GATE_INSIDE
+	# (`deep`: a way in with no gate to be seen: his fight begins so far in)
+	return inside >= float(d.get("deep", GATE_INSIDE))
 
 
 ## (THE BOSS FOUGHT AGAIN, main.gd BOSS_RETRY) Where he wakes, the boss's gate his: on the floor just outside it, on the line through
@@ -494,6 +495,9 @@ func _drop(d: Dictionary) -> void:
 		var to := Vector2(m.world.x, back) if d["alongX"] else Vector2(back, m.world.y)
 		if monsters.clear(to.x, to.y, minf(m.r, 0.42)):
 			m.world = to
+	# (`quiet`: a way in with no gate to be seen)
+	if d.get("quiet", false):
+		return
 	hero.shake()
 	sfx.play("gate_fall")
 
@@ -505,7 +509,8 @@ func _raise(d: Dictionary) -> void:
 	for t in d["tiles"]:
 		map.walk[int(t)] = 1
 		map.shut[int(t)] = 0
-	sfx.play("gate_rise", linear_to_db(0.8))
+	if not d.get("quiet", false):
+		sfx.play("gate_rise", linear_to_db(0.8))
 
 
 ## (BOSS_INTRO, ACT 1: game.ts bossWaits, meetOutdoorBoss) A floor of the descent: its boss is out on the open ground, with no gate

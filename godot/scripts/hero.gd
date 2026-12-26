@@ -1084,6 +1084,9 @@ func step_sound() -> String:
 		var here: String = map.steps_by.call(world)
 		if here != "":
 			return here
+	# (a place that says it itself: `map.set_meta("steps", ...)`)
+	if map.has_meta("steps"):
+		return str(map.get_meta("steps"))
 	return str(STEP_GROUND.get(map.depth, "step_stone"))
 
 

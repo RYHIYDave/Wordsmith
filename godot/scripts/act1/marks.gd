@@ -50,7 +50,7 @@ const BOLT := {"white": Color("#fff6ff"), "pale": Color("#e6c8ff"), "violet": Co
 
 ## (THE BOSSES OF FLOORS 6 TO 9: their marks are stepped and drawn by scripts of their own, by the first word of the mark's
 ## name: act1/unfinished_marks.gd, queen_marks.gd, cantor_marks.gd, stag_marks.gd)
-const OWN := {"golem": preload("res://scripts/act1/golem_hurl.gd"), "unfinished": preload("res://scripts/act1/unfinished_marks.gd"), "queen": preload("res://scripts/act1/queen_marks.gd"),
+const OWN := {"shore": preload("res://scripts/shorefolk/shore_marks.gd"), "golem": preload("res://scripts/act1/golem_hurl.gd"), "unfinished": preload("res://scripts/act1/unfinished_marks.gd"), "queen": preload("res://scripts/act1/queen_marks.gd"),
 	"cantor": preload("res://scripts/act1/cantor_marks.gd"), "cantorf": preload("res://scripts/act1/cantor_fight_fx.gd"), "stag": preload("res://scripts/act1/stag_marks.gd"),
 	# (the Quarry's Foreman's, the carvers' floor's champion: act1/foreman_marks.gd)
 	"foreman": preload("res://scripts/act1/foreman_marks.gd"),

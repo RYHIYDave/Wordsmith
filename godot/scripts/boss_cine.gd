@@ -140,6 +140,9 @@ static func short_now(boss) -> bool:
 
 ## His own file; or the one it names to be played in its place (`instead`, a static function of his file: a path, "" for none). Null for a kind with none.
 static func file_of(kind: String):
+	# (THE CHAINED ONE ON HIS SHORE, off: shore/ship_shore.gd)
+	if kind == "chained" and preload("res://scripts/shore/ship_shore.gd").on():
+		return load("res://scripts/shore/shore_entrance.gd")
 	# (one painted anew whose new entrance is on: boss_cines/<kind>_anew.gd, its `switch`)
 	var anew := "%s/%s_anew.gd" % [DIR, kind]
 	if ResourceLoader.exists(anew):

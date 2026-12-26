@@ -17,6 +17,11 @@ const WHO := {
 }
 
 ## (where the common row does not fit one fight, its own number for that hero; `wolf_lake`: the Mist Wolf on his frozen lake: act1/wolf_hunt.gd life_row)
+## (THE CHAINED ONE ON HIS SHORE, off, shore/ship_shore.gd: his great moves come up close there too, so it is another length than in the prison; laid on by its own name)
+const ON_SHORE := {"warrior": 1.01, "mage": 1.1, "warlock": 0.75, "ranger": 0.47, "tinkerer": 0.58, "brawler": 0.94}
+const SHORE_LIFE := 1.9
+
+## (where the common row does not fit one fight, its own number for that hero)
 const HIS_OWN := {
 	"headsman": {"warrior": 0.92, "mage": 0.95, "warlock": 1.1, "ranger": 0.75, "tinkerer": 0.52, "brawler": 0.85, "gladiator": 1.05},
 	"censor": {"assassin": 0.45, "gladiator": 0.36},
@@ -52,10 +57,14 @@ static func fight_k(name: String) -> Array:
 		_tried = {}
 		for q in OS.get_environment("WS_LIFE").split(",", false):
 			_tried[q.get_slice(":", 0)] = [float(q.get_slice(":", 1)), float(q.get_slice(":", 2)) if q.get_slice_count(":") > 2 else 1.0]
+	if name == "chained_shore" and not _tried.has(name):
+		return [SHORE_LIFE if LIFE_FOR_LENGTH else 1.0, 1.0]
 	return _tried.get(name, FIGHT.get(name, [1.0, 1.0]) if LIFE_FOR_LENGTH else [1.0, 1.0])
 
 
 static func of(hero, name := "") -> float:
+	if name == "chained_shore":
+		return FromFar.life(name, str(hero.cls), float(ON_SHORE.get(str(hero.cls), WHO.get(str(hero.cls), 1.0)))) if ON and hero != null and is_instance_valid(hero) else 1.0
 	return FromFar.life(name, str(hero.cls), float(HIS_OWN.get(name, {}).get(str(hero.cls), WHO.get(str(hero.cls), 1.0)))) if ON and hero != null and is_instance_valid(hero) else 1.0
 
 
@@ -64,6 +73,8 @@ static func lay_on(m, name: String) -> void:
 	var row: String = m.h2.life_row() if m.h2 != null and m.h2.has_method("life_row") else name
 	if name == "chieftain" and preload("res://scripts/jungle/troll_city.gd").ON:
 		row = "chieftain_hall"
+	if name == "chained" and load("res://scripts/shore/ship_shore.gd").on():
+		row = "chained_shore"
 	var F := fight_k(row)
 	var k := of(m.mgr.hero if m.mgr != null else null, row) * float(F[0])
 	if k != 1.0:
