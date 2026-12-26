@@ -60,17 +60,21 @@ vec2 high(vec2 q, float a, float b) {
 	if (h < 0.5) { return vec2(0.0, 0.5); }
 	h += rise * smoothstep(1.0, 9.0, h);
 	h += 1.1 * sin(clock * 0.55 + u.x * 0.019 + u.y * 0.07) * min(1.0, h / 7.0);
-	h *= clamp((mix(a, b, clamp((q.y - foot + HALF) / (2.0 * HALF), 0.0, 1.0)) - 0.37) / 0.42 + 0.7 * (t.g - 0.5), 0.0, 1.0);
+	// (cut or parted it goes down to the ice step by step, over the width of a hero, one step behind the other: never one steep edge)
+	h *= clamp((mix(a, b, clamp((q.y - foot + HALF) / (2.0 * HALF), 0.0, 1.0)) - 0.16) / 0.66 + 0.35 * (t.g - 0.5), 0.0, 1.0);
 	// (thinned it goes from its ends inward, a little sooner here than there: never into crumbs)
 	return vec2(h - thin * 34.0 * (0.62 + 0.72 * t.g), t.g);
 }
 bool on(vec2 q, int k, float a, float b) { vec2 h = high(q, a, b); return h.x > HIGH[k] + 1.6 * (h.y - 0.5); }
 void fragment() {
 	vec2 p = floor(w) + 0.5;
-	float a = texture(cuts, (vec2(p.x, foot - HALF) - org) / span).r;
-	float b = texture(cuts, (vec2(p.x, foot + HALF) - org) / span).r;
 	float dx = p.x - floor(mid.x);
 	float row = floor(w.y) - floor(4.0 * sin(dx * 0.055) + 2.6 * sin(dx * 0.131 + 1.3) + 0.5);
+	// (WHERE IT IS CUT OR PARTED ITS EDGE IS TORN: it wanders from row to row, so that flat tongues of it lie out into the gap, none as long as the next; they go with the bank)
+	float y_ = row - floor(mid.y);
+	float torn = floor(15.0 * sin(y_ * 0.21 + 0.7) + 10.0 * sin(y_ * 0.47 + 2.1) + 5.0 * sin(y_ * 0.93));
+	float a = texture(cuts, (vec2(p.x + torn, foot - HALF) - org) / span).r;
+	float b = texture(cuts, (vec2(p.x + torn, foot + HALF) - org) / span).r;
 	// (which floor of this row can stand up into this dot: from so high to so high)
 	int from = int(max(0.0, foot - HALF - row));
 	int to = int(foot + HALF - 1.0 - row);
