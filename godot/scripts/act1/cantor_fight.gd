@@ -85,7 +85,7 @@ const SOUNDS := {"bell_lands": ["bell_ring", -5.0, 0.46], "bell_soft": ["bell_mu
 	"chord_1": ["choir_copy", -7.0, 0.6], "chord_2": ["choir_copy", -7.0, 0.75], "chord_3": ["choir_copy", -7.0, 0.9], "chord_4": ["choir_copy", -7.0, 1.12]}
 ## (his own, made for him: each heard at 0 dB in the borrowed one's stead as soon as its file lies in assets/sound: <name>_1.mp3)
 const OWN := {"bell_lands": "cantor_bell", "bell_soft": "cantor_echo", "shout": "cantor_shout", "shout_back": "cantor_shout_back", "face": "cantor_fall", "breath": "cantor_breath", "end": "cantor_end", "voice": "cantor_singer",
-	"whirl": "cantor_whirl", "ram": "cantor_ram", "fills": "cantor_fills", "wall": "cantor_rock", "note": "cantor_bursts",
+	"whirl": "cantor_whirl", "ram": "cantor_ram", "fills": "cantor_fills", "wall": "cantor_wall", "voice_gone": "cantor_voice_gone", "note": "cantor_bursts",
 	"chord_1": "cantor_chord_1", "chord_2": "cantor_chord_2", "chord_3": "cantor_chord_3", "chord_4": "cantor_chord_4"}
 ## WHILE HE IS FOUGHT the hero lies lower and duller, and so does what is borrowed still: by the table of his approved track (sfx.gd `mix`), ["", dB more, false, nothing above so many Hz (0: all)] (sfx.gd `under`)
 const UNDER := {"whirl": ["", -4.0, false, 3000], "hit": ["", -3.0, false, 4500], "swing": ["", -3.0, false, 4500], "crit": ["", -3.0, false, 5000], "step_stone": ["", -4.0, false, 0], "ledge_crumble": ["", -4.0, false, 2200], "choir_rise": ["", -1.0, false, 2600], "choir_silent": ["", -1.0, false, 2600],
@@ -546,6 +546,12 @@ static func turns_for(turns: int) -> float:
 	return 2.0 * TAU * turns / (float(TURN["from"]) + float(TURN["to"]))
 
 
+## How long after he began to turn he has come round so far (radians).
+static func _turned_at(g: float, T: float) -> float:
+	var a: float = (float(TURN["to"]) - float(TURN["from"])) / (2.0 * T)
+	return (-float(TURN["from"]) + sqrt(float(TURN["from"]) * float(TURN["from"]) + 4.0 * a * g)) / (2.0 * a)
+
+
 func _whirl(m, F, n: int, dmg: float, t0: float, t1: float, dt: float, hero) -> void:
 	var L := TURN
 	var turns := 3 if int(act["i"]) == WHIRL3 else 2
@@ -554,8 +560,11 @@ func _whirl(m, F, n: int, dmg: float, t0: float, t1: float, dt: float, hero) -> 
 	var ends := from + T
 	if t1 < 0.42:
 		_turn(m, ahead(hero, 0.3) - m.world)
-	if crossed(t0, t1, 0.12):
-		heard(m, "whirl")
+	# (one sound to a turn, loudest in its middle, a little higher each time)
+	for i in turns:
+		var note := 1.0 + 0.075 * i
+		if crossed(t0, t1, from + _turned_at((i + 0.5) * TAU, T) - 0.4 / note):
+			heard(m, "whirl", note)
 	if t1 < ends:
 		F.band(m, float(L["in"]) + 0.1, float(L["out"]), clampf(t1 / from, 0.0, 1.0) if t1 < from else 1.0 - 0.75 * clampf((t1 - from) / T, 0.0, 1.0))
 	if crossed(t0, t1, 0.42):
@@ -597,7 +606,6 @@ func _whirl(m, F, n: int, dmg: float, t0: float, t1: float, dt: float, hero) -> 
 		if beat > int(act.get("beat", 0)):
 			act["beat"] = beat
 			hero.kick(1.5)
-			heard(m, "whirl", 1.0 + 0.16 * beat)
 	if t0 < ends and t1 >= ends:
 		act["fly"] = m.face
 		m.face = (act["f0"] as Vector2).rotated(-(float(turns) * TAU + float(act.get("over", 0.0))) * hand)
@@ -658,7 +666,6 @@ func _listen(m, F, n: int, dmg: float, t0: float, t1: float, hero) -> void:
 			hero.kick(7.0 if i == 0 else 4.5)
 			if i == 0:
 				heard(m, "shout")
-				preload("res://scripts/boss_voices.gd").cry(m, "effort")
 			F.shout(m, m.world, m.face, dmg, n * 4 + i, i, i == 2 and bool(act.get("strong", false)))
 
 
@@ -791,7 +798,6 @@ func thrown_down(m, hero, from: Vector2, share := OWN_FACE) -> void:
 	start_act(m, ACTS, DOWN, hero)
 	m.life = maxf(1.0, m.life - m.max_life * share)
 	heard(m, "face")
-	preload("res://scripts/boss_voices.gd").cry(m, "hurt")
 	count("own_face", false)
 	hero.kick(6.0)
 
