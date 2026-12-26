@@ -2246,6 +2246,17 @@ func _heavy() -> void:
 		await _press(2, home + Vector2(2.5, 0))
 		await _go(2.45)
 		await _measure("forty, the Big One down among them", 1.8)
+	elif c == "assassin":
+		# (his own is in a crowd of the horde: the marks over their heads, then the chain; `--hordes=1`)
+		await _fresh()
+		h.unhurt = true
+		var them := _crowd_of(40, 1.3, 5.4)
+		await _measure("forty of the rabble round him", 2.0)
+		for i in 8:
+			K.mark(them[i * 4], 8)
+		await _measure("forty, eight of them marked in full", 1.5)
+		await _press(1, home + Vector2(3, 0))
+		await _measure("forty, THE CHAIN of eight and their fall", 1.8)
 	else:
 		await _press(1, home + Vector2(2.5, 0))
 		await _measure("forty, his hold", 1.8)
