@@ -206,7 +206,7 @@ export function paintRangerCalm(s: Skeleton, q: Posed, side: RuSide, B: Build, a
     b.block(`hand${S}`, glove, add(hand, mul(fa, 0.2)), mul(fa, 1.7), mul(g, 1.8), mul(out, 1.45));
   }
 
-  // ---- HIS CLOAK: one sheet hung from his shoulders to his hips (the four rings, the give for an elbow drawn back and the lag of art/ranger_anew.ts), in eight long planes ----
+  // ---- HIS CLOAK: one sheet hung from his shoulders to his hips (the four rings, the give for an elbow drawn back and the lag of art/ranger_anew.ts), in six long planes ----
   {
     const f = norm([cf[0], cf[1], 0], [1, 0, 0]), l = norm([cl[0], cl[1], 0], [0, 1, 0]), full = B.shoulderHalf + aS + 0.9;
     let deep = B.ribDeep + 2.2;
