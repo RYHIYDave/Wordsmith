@@ -10,7 +10,7 @@ extends "res://scripts/check_portal_play_film.gd"
 const PARTS := {"stair": [Vector2(62.4, 101.3), Rect2(36.0, 63.0, 27.5, 42.0)], "ford": [Vector2(54.4, 130.0), Rect2(53.0, 122.0, 22.0, 18.0)]}
 var FROM: Vector2
 var IN: Rect2
-const CAP := 300.0
+const MOST := 300.0
 
 
 func _spots(_kept: Dictionary) -> Array:
@@ -57,7 +57,7 @@ func go(main, hero, d: String) -> void:
 	h.barrier = h.max_barrier
 	h.unhurt = false
 	over.t0 = over.clock
-	over.secs = CAP
+	over.secs = MOST
 	await _watched(cls, n)
 	print("STAIR DONE")
 	M.get_tree().quit()
@@ -75,7 +75,7 @@ func _watched(cls: String, n: int) -> void:
 	var told := {}
 	print("FILM begins %d" % Engine.get_frames_drawn())
 	var watch := func() -> void:
-		var dt := M.get_process_delta_time()
+		var dt: float = M.get_process_delta_time()
 		for c in L.horde.crowds:
 			if str(told.get(c["i"], "wait")) != str(c["state"]):
 				told[c["i"]] = str(c["state"])
