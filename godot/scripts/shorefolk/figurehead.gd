@@ -30,8 +30,16 @@ func acts() -> Array:
 	return ACTS
 
 
-func spawned(_m) -> void:
-	a1 = {"beam": false, "leap": Vector2.ZERO}
+## (`row`: one of the wreckers' row, shore/shore_way.gd: wood among wood till he is near or strikes it; its head goes after him while he looks away)
+func spawned(m) -> void:
+	a1 = {"beam": false, "leap": Vector2.ZERO, "row": m.a1_in is Dictionary and m.a1_in.has("row"), "look": 0.0}
+
+
+func shown(m) -> Dictionary:
+	super.shown(m)
+	if bool(a1.get("row", false)) and not m.dead:
+		return {"list": "look", "i": clampi(roundi((float(a1["look"]) + 1.0) * 2.0), 0, 4)}
+	return {}
 
 
 ## (struck, a thing as pale as it flashes less)
@@ -42,6 +50,19 @@ func flash_k(_m) -> float:
 func tick(m, dt: float, dist: float, hero) -> bool:
 	if m.state == "act" or act != null:
 		return false
+	if bool(a1.get("row", false)):
+		var W := preload("res://scripts/shore/shore_way.gd")
+		if W.looks_away(hero, m.world):
+			a1["look"] = move_toward(float(a1["look"]), W.head_at(m.world, hero.world), dt * 1.6)
+		m.face = Vector2(1, 0)
+		m.state = "chase"
+		if dist > 3.0 and _struck > 0.5:
+			return true
+		# (it was never wood alone)
+		a1["row"] = false
+		voice(m, "stag_creak", 1.0)
+		chips(m, m.world, 8, 20.0, 0.5)
+		puff(m, m.world, 26.0)
 	if cds.size() != ACTS.size():
 		cds = [0.4 * m.own_seed, 0.0]
 	for k in cds.size():

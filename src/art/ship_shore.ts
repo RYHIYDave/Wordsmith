@@ -18,11 +18,14 @@ const mx = Math.max, mn = Math.min, ab = Math.abs, hy = Math.hypot, sin = Math.s
 type Put = Parameters<typeof A.add>[0];
 /** (a piece of the shore stood again elsewhere: the way through the level, shore_way.ts; the hall itself is never moved) */
 let AWAY: [number, number] = [0, 0];
-const add = (o: Put): void => {
-  const [a, b] = AWAY;
-  if (!a && !b) { A.add(o); return; }
+/** (what is added while `f` runs is not laid but handed back: a thing that moves, step by step) */
+let into: Put[] | null = null;
+export function taken(f: () => void): Put[] { into = []; f(); const r = into; into = null; return r; }
+export const add = (o: Put): void => {
+  const [a, b] = AWAY, lay = (q: Put): void => { if (into) into.push(q); else A.add(q); };
+  if (!a && !b) { lay(o); return; }
   const to = <R>(f: (x: number, y: number, z: number, ...n: number[]) => R) => (x: number, y: number, z: number, ...n: number[]): R => f(x - a, y - b, z, ...n), q = o.box;
-  A.add({ ...o, f: to(o.f), m: typeof o.m === 'function' ? to(o.m) : o.m, v: o.v && to(o.v), paint: o.paint && (to(o.paint as never) as never), slice: o.slice && ((x, y) => o.slice!(x - a, y - b)), box: [q[0] + a, q[1] + b, q[2], q[3] + a, q[4] + b, q[5]], d: o.d === undefined ? undefined : o.d + a + b });
+  lay({ ...o, f: to(o.f), m: typeof o.m === 'function' ? to(o.m) : o.m, v: o.v && to(o.v), paint: o.paint && (to(o.paint as never) as never), slice: o.slice && ((x, y) => o.slice!(x - a, y - b)), box: [q[0] + a, q[1] + b, q[2], q[3] + a, q[4] + b, q[5]], d: o.d === undefined ? undefined : o.d + a + b });
 };
 export const elsewhere = (a: number, b: number, f: () => void): void => { AWAY = [a, b]; f(); AWAY = [0, 0]; };
 
@@ -103,7 +106,7 @@ function skyIn(x: number, y: number): number {
   let t = c < 0.4 ? 3.6 : c < 0.56 ? 4.3 : 5;
   // (the break: a long zone of it, in it the light lies in torn flecks that run the way the shore does, close together in its middle)
   // (along the way to him one such after another, so that every pool has its share)
-  const off = x - 37.1 - 0.1 * (y - 40) - w * 0.5, zone = 1 - ab(y > 58 ? off - Math.round(off / 5.2) * 5.2 : off) / 1.9;
+  const off = x - 37.1 - 0.1 * (y - 40) - w * 0.5, zone = 1 - ab(y > 58 || x > 57 ? off - Math.round(off / 5.2) * 5.2 : off) / 1.9;
   if (zone > 0) {
     const n = noise(x * 2.3 + w * 0.5, y * 0.55, 405) * 0.6 + noise(x * 6.1 + w, y * 1.5, 406) * 0.4 + zone * 0.34;
     t = n > 0.93 ? 7.7 : n > 0.84 ? 6.8 : n > 0.74 ? 5.8 : t;
@@ -112,6 +115,18 @@ function skyIn(x: number, y: number): number {
 }
 /** POOLS the tide has left along the way to him (shore_way.ts lays them: middle, how long, how broad, turned how far); the hall has none but its ring. */
 export const POOLS: [number, number, number, number, number][] = [];
+/** A SHIP'S DECK one walks on, and the groove a chain has made in the sand (shore_way.ts): how far in the one a place is, how far from the middle of the other. */
+export const UNDERFOOT: { deck: ((x: number, y: number) => number) | null; groove: ((x: number, y: number) => number) | null } = { deck: null, groove: null };
+function deckSkin(x: number, y: number, d: number): void {
+  const n = Math.floor(y / 0.31), f = y / 0.31 - n, long = 2.6 + 1.4 * h2(n, 1, 431), q = x / long + h2(n, 2, 431), k = Math.floor(q), along = (q - k) * long;
+  // (sand the wind has blown in: deep where she is torn open, in drifts along her sides)
+  const drift = mx(0, 1 - d / 1.5) * 0.5 + mx(0, (57.5 - x) / 4.5) * 0.9 + 0.55 * noise(x * 0.7, y * 1.3, 432) + 0.25 * noise(x * 2.4, y * 3, 433);
+  if (drift > 0.86) { S.m = SAND; S.v = sandAt(x, y) * 0.7 + (drift < 0.9 ? -0.6 : 0.35); return; }
+  S.m = PLANK; S.v = (h2(n, k, 434) - 0.5) * 1.1 + (f < 0.1 ? -2.4 : f > 0.86 ? 0.35 : 0) + (along < 0.05 ? -2 : 0) + grain(x, y, n & 7) - 0.35;
+  if ((ab(along - 0.16) < 0.03 || ab(along - long + 0.11) < 0.03) && ab(ab(f - 0.52) - 0.22) < 0.08) S.v = -2.2;
+  if (h2(n, k, 435) < 0.045) S.v = -3.4; // (a plank gone: the dark under her)
+  if (noise(x * 1.1, y * 0.9, 436) > 0.72) S.v -= 0.8;
+}
 /** How deep in one of them a place is: over 0 in it, 0 at its edge. */
 function poolAt(x: number, y: number): number {
   let d = -9;
@@ -130,6 +145,7 @@ export function wetAt(x: number, y: number): number {
     const n = noise(a * 1.9 + 20 + r * 0.25, r * 1.15, 413) * 0.66 + noise(a * 5 + 40, r * 2.6, 414) * 0.34;
     return r > 1.15 && r < RING - 0.3 - 0.25 * noise(a * 3 + 9, 1, 415) && n + 0.09 * (noise((x - y) * 8, (x + y) * 6, 417) - 0.5) > 0.4 ? 1 : r < 0.72 + 0.16 * sin(a * 4) ? 1 : 0;
   }
+  if (UNDERFOOT.deck && UNDERFOOT.deck(x, y) > 0) return 0;
   const pool = POOLS.length ? poolAt(x, y) : -9;
   if (pool > 0) return pool < 0.5 && noise(x * 1.1 + 5, y * 0.55, 419) > 0.74 + pool * 0.3 ? 0 : 1; // (a pool, a bar of sand in it here and there)
   // (outside it: long shallow lengths behind the ripples, their edges eaten out by the sand's own ribs)
@@ -167,6 +183,8 @@ function floorSkin(px: number, py: number): void {
     return;
   }
   if (rim < 0.9 && noise(px * 7, py * 7, 423) > 0.8 + rim * 0.12) { S.v = noise(px * 5.2 + 0.35, py * 5.2 - 0.15, 423) > noise(px * 5.2, py * 5.2, 423) ? 1.2 : -1.1; return; }
+  if (UNDERFOOT.deck) { const d = UNDERFOOT.deck(px, py); if (d > 0) { deckSkin(px, py, d); return; } }
+  if (UNDERFOOT.groove && !wet) { const g = UNDERFOOT.groove(px, py) + 0.05 * (noise(px * 6, py * 6, 437) - 0.5); if (g < 0.4) { S.v = g < 0.27 ? -1.35 + 0.4 * sandAt(px, py) : (g < 0.33 ? -0.5 : 0.9) + sandAt(px, py) * 0.6; return; } }
   if (POOLS.length) {
     const p = poolAt(px, py);
     if (p > 0 && wet) { const t = skyIn(px, py); S.m = WET; S.lit = p < 0.05 ? 5.4 : t; S.v = (S.lit - 6) * 0.75; S.mirror = 0.8; return; }
@@ -497,7 +515,7 @@ export function bareShore(L: Layout): void { A.setLight(FALL[0], FALL[1], 9.4, -
 /** The part of the shore whose sand is told dot by dot (`bare`). */
 const SEEN = { x: 18, y: 12, w: 58, h: 58 };
 /** (what more is laid beside the hall, shore_way.ts: how much of it is asked where sand is seen, how far along the coast it goes, its rocks in the surf) */
-export type More = { seen: typeof SEEN; rows: number; rocks: number[][]; only?: (x: number, y: number) => boolean; bare?: boolean; fires?: number[][] };
+export type More = { seen: typeof SEEN; rows: number; rocks: number[][]; only?: (x: number, y: number) => boolean; bare?: boolean; fires?: number[][]; movers?: () => Mover[]; more?: Record<string, unknown> };
 export const PIECES = { wreck, ram, keel, mast, tangle, bones, heap, cask, gun, rock, boot, bottle };
 
 export function layShore(_name: string, L: Layout, more?: () => void, with_?: More): Laid {
@@ -529,6 +547,6 @@ export function layShore(_name: string, L: Layout, more?: () => void, with_?: Mo
     }
     row.push(n); bare.push(row);
   }
-  return { movers: [] as Mover[], more: { edge, bare, seen: G, dusk: DUSK, cold: COLD, rows: A.rowsNow(), mid: MID, rocks: [...ROCKS, ...(with_?.rocks ?? [])].map(([x, y, r]) => [x, y, r * 0.9]), ...(with_?.fires ? { fires: with_.fires } : {}) } };
+  return { movers: with_?.movers?.() ?? ([] as Mover[]), more: { ...with_?.more, edge, bare, seen: G, dusk: DUSK, cold: COLD, rows: A.rowsNow(), mid: MID, rocks: [...ROCKS, ...(with_?.rocks ?? [])].map(([x, y, r]) => [x, y, r * 0.9]), ...(with_?.fires ? { fires: with_.fires } : {}) } };
 }
 export type { Put, F3 };

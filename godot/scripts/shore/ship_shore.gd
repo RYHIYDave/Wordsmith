@@ -28,6 +28,8 @@ uniform vec3 surge = vec3(0.0, 0.0, 1.0);
 uniform vec3 rocks[3];
 // (lamps that go about in wrecks that walk: where their light lies, how strong, how broad)
 uniform vec4 lamps[3];
+// (the sea come back over a sandbank: as far as this, tiles)
+uniform float tide = -99.0;
 float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float vn(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }
 vec2 tile(vec2 w) { return vec2(w.x / 32.0 + w.y / 16.0, w.y / 16.0 - w.x / 32.0) * 0.5; }
@@ -67,6 +69,15 @@ vec3 tone(int n, vec2 w) {
 		if (wet) o += flash * vec3(0.3, 0.32, 0.38);
 		else o += flash * vec3(0.09, 0.09, 0.12);
 		float e = p.x - shore(p.y);
+		if (tide > -90.0 && lies > 0.5 && e < 0.2) {
+			float in_ = tide + 0.5 * vn(vec2(p.y * 1.1, 3.0 + clock * 0.4)) + 0.25 * sin(clock * 2.1 + p.y * 0.8) - p.x;
+			if (in_ > 0.0) {
+				float b = vn(vec2(p.y * 1.3 - clock * 0.2, p.x * 2.4 - clock * 1.4)), a = vn(vec2(p.y * 4.0, p.x * 5.0 - clock * 1.1));
+				vec3 sheet = mix(vec3(0.16, 0.29, 0.35), vec3(0.38, 0.52, 0.49), step(0.55, b)) * mix(1.0, 0.6, dusk);
+				o = mix(o, sheet, in_ < 0.35 ? 0.62 : 0.84);
+				if (in_ < 0.16 + 0.22 * a && a > 0.28 || b > 0.8 && a > 0.66) o = vec3(0.90, 0.91, 0.84) * mix(1.0, 0.7, dusk);
+			}
+		}
 		if (e < 2.6 && e > -0.9 && lies > 0.5) {
 			vec2 r = reach(p.y);
 			float in_ = r.x - e;
@@ -187,6 +198,8 @@ var _marks_mat: ShaderMaterial
 var _bare: Texture2D
 var _bare_im: Image
 var _bare_from := Vector2.ZERO
+## (the tide, shore_way.gd: how far in it is now)
+var tide := -99.0
 ## (whether lightning may come by itself: a check that measures a picture says no)
 var storms := true
 var flash := 0.0
@@ -405,6 +418,7 @@ func _tell() -> void:
 		m.set_shader_parameter("rings", rings)
 		m.set_shader_parameter("surge", surge)
 		m.set_shader_parameter("lamps", lit)
+		m.set_shader_parameter("tide", tide)
 	for m in _casts:
 		m.set_shader_parameter("dusk", dusk)
 
@@ -435,9 +449,25 @@ func _burn(me: Vector2) -> void:
 		s2.offset = Vector2(float(q[4]), float(q[5]) - 1.0 - 62.0)
 
 
+## (the whole way: what moves along it)
+var way = null
+func prop_opened(i: int) -> void:
+	if way == null or not way.opened(i):
+		super(i)
+
+
+func prop_broken(i: int) -> void:
+	if way == null or not way.broken(i):
+		super(i)
+
+
 var _heard := false
 func _process(dt: float) -> void:
 	super(dt)
+	if way == null and laying == "mooring" and main != null and main._monsters != null and main.map != null:
+		way = load("res://scripts/shore/shore_way.gd").new()
+		add_child(way)
+		way.begin(self)
 	if not _heard and main != null and main.map != null and main._monsters != null and main._monsters.sfx != null and _t > 0.2:
 		# (not the prison's stone under the hero, nor its drips: sand, and now and then a wave; both stand in for sounds of its own)
 		_heard = true

@@ -3,7 +3,8 @@
 // AND THE WHOLE WAY TO HIM (`mooring`: src/art/shore_way.ts), his hall at its end where it is: godot/assets/mooring/. What stands in the way there is asked of the sculpture itself.
 import fs from 'node:fs';
 import { HALL, SHUT, inland } from '../src/art/ship_shore';
-import { ROOMS, SIZE, WAYS, layMooring, stands } from '../src/art/shore_way';
+import { BOAT, CASKS, CHESTS, ROOMS, ROW, SIZE, WAYS, layMooring, open, stands, underBoat } from '../src/art/shore_way';
+import { CAPSTAN, HOLD } from '../src/art/shore_rooms';
 import type { Layout } from '../src/art/solid/world';
 import { h2 } from '../src/art/solid/shapes';
 const from = JSON.parse(fs.readFileSync('godot/assets/floor3v4/layout.json', 'utf8')), W = 84, H = 84, n = W * H;
@@ -27,7 +28,7 @@ console.log(`shore: ${W} by ${H}, ${walk.filter(Boolean).length} tiles to walk o
 
 {
   const W = SIZE.w, H = SIZE.h, n = W * H, flat = (v: number): number[] => new Array(n).fill(v), walk = flat(0), tiles = flat(0);
-  for (const [k, r] of Object.entries(ROOMS)) for (let j = r.y0; j < r.y1; j++) for (let i = r.x0; i < r.x1; i++) if (k === 'hall' || inland(i + 0.5, j + 0.5) > 0.7) walk[j * W + i] = 1;
+  for (let j = 1; j < H - 1; j++) for (let i = 1; i < W - 1; i++) if (open(i + 0.5, j + 0.5)) walk[j * W + i] = 1;
   for (const w of WAYS) for (let k = 0; k + 1 < w.length; k++) { const [a, b] = w[k], [c, d] = w[k + 1], l = Math.hypot(c - a, d - b); for (let j = 1; j < H - 1; j++) for (let i = 1; i < W - 1; i++) { const u = Math.max(0, Math.min(1, ((i + 0.5 - a) * (c - a) + (j + 0.5 - b) * (d - b)) / (l * l))); if (Math.hypot(i + 0.5 - a - u * (c - a), j + 0.5 - b - u * (d - b)) < 1.7 && !(i < HALL.x1 && j >= HALL.y0 && j < HALL.y1)) walk[j * W + i] = 1; } }
   // (his gate is where it is in his hall alone: three tiles, and nothing beside them)
   for (let j = 24; j < 46; j++) for (let i = HALL.x1; i < HALL.x1 + 6; i++) walk[j * W + i] = j >= 33 && j < 36 ? 1 : 0;
@@ -39,13 +40,28 @@ console.log(`shore: ${W} by ${H}, ${walk.filter(Boolean).length} tiles to walk o
   layMooring(base, false);
   // (a tile is shut where something stands on a good part of it; his own hall is as it was)
   for (let j = 1; j < H - 1; j++) for (let i = 1; i < W - 1; i++) if (walk[j * W + i] && !(i >= HALL.x0 && i < HALL.x1 + 6 && j >= HALL.y0 && j < HALL.y1)) { let k = 0; for (const a of [0.2, 0.5, 0.8]) for (const b of [0.2, 0.5, 0.8]) if (stands(i + a, j + b)) k++; if (k >= 2) walk[j * W + i] = 0; }
+  // (her stern and the captain's wall, a tile thick; the way out of her, the boards; what stands there and can be broken, opened, wound)
+  for (let j = 75; j < 87; j++) if (j < HOLD.door[0] || j >= HOLD.door[1]) walk[j * W + 76] = 0;
+  for (let i = 71; i < 77; i++) walk[79 * W + i] = 0; for (let j = 75; j < 80; j++) walk[j * W + 71] = 0;
+  const doors = [75, 78, 80, 81, 82].map(() => 0); void doors;
+  const soft = new Set<number>(), shutAt = (x: number, y: number): void => { const c = Math.floor(y) * W + Math.floor(x); soft.add(c); walk[c] = 1; };
+  for (let j = 114; j < 124; j++) for (let i = 43; i < 53; i++) if (underBoat(i + 0.5, j + 0.5)) shutAt(i, j);
+  for (let i = HOLD.boards[0]; i < HOLD.boards[1]; i++) shutAt(i, 79);
+  for (const [x, y] of [...CHESTS, ...CASKS]) shutAt(x, y);
+  for (let k = 0; k < ROW.n; k++) if (!ROW.alive.includes(k)) shutAt(ROW.x, ROW.y0 + k * ROW.step);
   // (only what one can come to from the first step)
   const start = { x: 43.5, y: 127.5, fx: 0, fy: -1 }, seen = new Uint8Array(n), q = [Math.floor(start.y) * W + Math.floor(start.x)]; seen[q[0]] = 1;
   for (let k = 0; k < q.length; k++) for (const o of [q[k] - 1, q[k] + 1, q[k] - W, q[k] + W]) if (walk[o] && !seen[o]) { seen[o] = 1; q.push(o); }
   const lost = walk.filter((v, k) => v && !seen[k]).length; walk.forEach((v, k) => { if (v && !seen[k]) walk[k] = 0; });
+  for (const c of soft) walk[c] = 0;
+  walk[Math.floor(CAPSTAN[1]) * W + Math.floor(CAPSTAN[0])] = 0;
+  const sternGate = { kind: 'gate', room: 2, alongX: false, near: true, a: HOLD.door[0], plane: 76, out: 1, tiles: [80, 81, 82].map((j) => j * W + 76), way: [80, 81, 82].map((j) => j * W + 76), piers: [], middle: { x: 76.5, y: 81.5 }, open: 0, want: 0 };
+  // (`state` 2: not to be had yet: under the boat, in the wreck that stands up)
+  const thing = (i: number, kind: string, x: number, y: number, state = 0): object => ({ i, kind, x, y, tx: Math.floor(x), ty: Math.floor(y), state, solid: state === 0 });
+  const props = [...CHESTS.map(([x, y], i) => thing(i, 'chest', x, y, i === 0 || i === 4 ? 2 : 0)), thing(10, 'barrel', 47.5, 119.5), thing(11, 'barrel', 73.5, 79.5), thing(12, 'lever', CAPSTAN[0], CAPSTAN[1]), ...CASKS.map(([x, y], i) => thing(20 + i, 'barrel', x, y))];
   const g = { ...gate, room: 4, tiles: [33, 34, 35].map((j) => j * W + HALL.x1), way: [33, 34, 35].map((j) => j * W + HALL.x1) };
   const rooms = Object.entries(ROOMS).map(([k, r], id) => ({ id, x: r.x0, y: r.y0, w: r.x1 - r.x0, h: r.y1 - r.y0, kind: k === 'hall' ? 'boss' : id === 0 ? 'start' : 'plain', path: id, name: r.name }));
-  const V = { ...L, w: W, h: H, tiles, variant: flat(0), cut: flat(0), height: flat(0), walk, low: flat(0), stair: flat(0), step: tiles.map((t) => t * 15), open: tiles, start, rooms, doors: [g] };
+  const V = { ...L, w: W, h: H, tiles, variant: flat(0), cut: flat(0), height: flat(0), walk, low: flat(0), stair: flat(0), step: tiles.map((t) => t * 15), open: tiles, start, rooms, doors: [g, sternGate], props, levers: [{ x: Math.floor(CAPSTAN[0]), y: Math.floor(CAPSTAN[1]), room: 2 }] };
   fs.mkdirSync('godot/assets/mooring', { recursive: true });
   fs.writeFileSync('godot/assets/mooring/layout.json', JSON.stringify(V));
   // WHO LIVES HERE: the four of godot/scripts/shorefolk/folk.gd (their numbers are read out of it), and two the game has: the ship's rat, the drowned man. As strong as this floor's own are.
@@ -54,25 +70,25 @@ console.log(`shore: ${W} by ${H}, ${walk.filter(Boolean).length} tiles to walk o
   for (const [k, d] of Object.entries(own)) defs[k] = { kind: k, ...base1, ...d };
   for (const [k, f] of [['rat', 'floor12'], ['drowned', 'floor10v3']]) defs[k] = JSON.parse(fs.readFileSync(`godot/assets/${f}/monsters.json`, 'utf8')).defs[k];
   const plain = M.monsters.find((m: any) => m.kind === 'skeleton' && !m.elite && !m.champion && !m.words.length), life = plain.maxLife / M.defs.skeleton.life, dmg = plain.dmgMin / M.defs.skeleton.dmgMin, xp = plain.xp / M.defs.skeleton.xp;
-  const PACKS: [string, number[][], number[]?][] = [
-    ['rat', [[46.6, 121.4], [47.6, 122.2], [48.8, 121.8], [49.6, 120.6], [46.2, 120.2], [48.2, 122.9]]],
-    ['shore_eel', [[37.4, 120.4], [40.2, 118.6], [36.4, 123.4], [42.6, 119.2], [39.4, 123.6]]],
+  const PACKS: [string, number[][], number[]?, string?][] = [
+    ['rat', [[46.6, 121.8], [47.6, 122.6], [48.8, 122.2], [50.4, 120.8], [45.4, 120.2], [49.2, 123.4]]],
+    ['shore_eel', [[37.4, 119.4], [40.2, 117.6], [36.4, 122.4], [42.6, 117.2], [39.4, 121.6]]],
     ['shore_gull', [[33.3, 98.4], [33.0, 93.4], [33.0, 88.6], [47.0, 93.4], [46.9, 88.5], [47.0, 98.4]], [130, 120, 128, 58, 50, 62]],
     ['drowned', [[43.2, 84.4], [38.6, 82.6], [41.6, 80.4], [36.6, 85.2]]],
-    ['drowned', [[58.5, 78.5], [61.5, 83.5], [57.5, 84.5], [64.0, 79.0]]],
-    ['drowned', [[69.0, 79.5], [71.5, 83.0], [67.5, 84.5], [73.0, 78.5]]],
-    ['shore_eel', [[78.2, 63.6], [80.0, 66.4], [79.4, 61.0]]],
-    ['shore_figurehead', [[72.6, 53.0], [76.2, 54.6], [80.0, 53.2]]],
-    ['shore_eel', [[74.5, 43.0], [78.5, 40.5], [81.5, 44.5], [76.5, 47.0], [73.0, 39.5], [80.5, 48.0], [71.5, 45.0], [83.5, 41.5]]],
-    ['shore_gull', [[86.0, 36.5], [87.5, 38.0], [86.5, 43.5], [88.0, 45.5], [81.5, 34.0], [83.0, 33.4], [73.5, 34.5], [75.5, 34.5]], [40, 44, 36, 38, 34, 36, 30, 30]],
-    ['drowned', [[69.5, 38.0], [71.0, 36.5], [69.0, 41.0], [72.5, 38.5], [70.5, 43.0]]],
-    ['shore_hulkback', [[85.6, 51.0]]],
+    ['drowned', [[58.5, 78.5], [60.8, 83.6], [57.5, 82.6], [63.2, 78.4]]],
+    ['drowned', [[68.6, 79.5], [71.8, 81.6], [66.4, 83.8], [69.8, 78.2]]],
+    ['shore_eel', [[79.2, 66.6], [81.0, 69.4], [80.2, 63.0], [79.0, 60.0]]],
+    ['shore_figurehead', ROW.alive.map((k) => [ROW.x, ROW.y0 + k * ROW.step]), [], 'row'],
+    ['shore_eel', [[74.5, 43.0], [78.5, 39.5], [81.5, 44.5], [76.5, 47.0], [73.0, 39.5], [80.5, 47.6], [72.5, 45.0], [82.5, 40.5]]],
+    ['shore_gull', [[85.6, 37.6], [87.0, 39.0], [86.4, 44.4], [87.6, 46.4], [81.4, 34.0], [83.0, 34.4]], [48, 52, 44, 46, 42, 44]],
+    ['drowned', [[70.5, 37.4], [71.8, 36.5], [72.0, 40.4], [73.5, 38.0], [71.4, 42.6]]],
+    ['shore_hulkback', [[84.6, 50.0]]],
   ];
   let id = 1;
-  const all = PACKS.flatMap(([kind, at, up], packId) => at.map(([x, y], i) => {
-    const d = defs[kind], a = h2(id, 3, 77) * 6.28; id++;
+  const all = PACKS.flatMap(([kind, at, up, how], packId) => at.map(([x, y], i) => {
+    const d = defs[kind], a = how === 'row' ? 0 : h2(id, 3, 77) * 6.28; id++;
     return { ...plain, id: id - 1, kind, figure: kind, name: d.name, x, y, r: d.radius, fx: kind === 'shore_hulkback' ? 0 : Math.cos(a), fy: kind === 'shore_hulkback' ? 1 : Math.sin(a), life: Math.round(d.life * life), maxLife: Math.round(d.life * life), dmgMin: d.dmgMin * dmg, dmgMax: d.dmgMax * dmg, speed: d.speed, xp: Math.round(d.xp * xp), packId, words: [], half: [], carries: [],
-      seed: h2(id, 5, 77), animT: 3 * h2(id, 6, 77), a1: kind === 'drowned' ? { under: 1 } : kind === 'rat' ? { look: -1, woke: 0 } : up ? { perch: up[i] } : null };
+      seed: h2(id, 5, 77), animT: 3 * h2(id, 6, 77), a1: kind === 'drowned' ? { under: 1 } : kind === 'rat' ? { look: -1, woke: 0 } : how === 'row' ? { row: ROW.alive[i] } : up ? { perch: up[i] } : null };
   }));
   fs.writeFileSync('godot/assets/mooring/monsters.json', JSON.stringify({ ...M, defs, monsters: [him, ...all] }));
   // (its recorded look: none, the painter's place stands in for it)

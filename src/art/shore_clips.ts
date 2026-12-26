@@ -109,6 +109,8 @@ const figurehead: Record<string, Clip> = {
   idle: { n: 60, hold: 6, loop: true, at: (f, y, o) => M.figurehead(o, y, 0, { ...LION.rest, gape: 0.4 + 0.14 * sin((f / 60) * 2 * PI), hz: 1.24 + 0.03 * sin((f / 60) * 2 * PI), look: key([[0, 0], [16, 0], [21, 0.34], [34, 0.34], [40, -0.3], [52, -0.3], [59, 0]], f) }) },
   walk: { n: 40, hold: 2, loop: true, at: lion([[0, LION.heave], [5, LION.heave], [12, LION.reach], [15, LION.digs], [18, LION.digs], [29, LION.heave], [40, LION.heave]]) },
   attack: { n: 66, hold: 2, sharp: [20, 40], at: lion([[0, LION.rest], [8, LION.coil], [20, LION.coil], [23, LION.leap], [25, LION.leap], [28, LION.lands], [31, { ...LION.lands, beam: 0.9 }], [34, LION.round], [38, LION.past], [42, { ...LION.past, beam: -1.2 }], [50, LION.spent], [56, LION.spent], [65, LION.rest]]) },
+  // (one of the wreckers' row: five ways to look)
+  look: { n: 5, hold: 1, at: lion([[0, { ...LION.rest, look: -0.85 }], [4, { ...LION.rest, look: 0.85 }]]) },
   swing: { n: 52, hold: 2, sharp: [18, 28], at: lion([[0, LION.rest], [9, LION.winds], [18, LION.winds], [21, { ...LION.lands, beam: 0.1, look: 0.2 }], [24, LION.round], [28, { ...LION.round, beam: 1.75 }], [36, { ...LION.spent, beam: 1.1 }], [51, LION.rest]]) },
   reel: { n: 12, hold: 1, at: lion([[0, LION.rest], [3, LION.struck], [11, LION.rest]]) },
   die: { n: 44, hold: 2, sharp: [4, 26], at: lion([[0, { ...LION.rest, off: [0, 0, 1.24, 0] }], [6, LION.split], [10, LION.split], [16, LION.drops], [18, { ...LION.drops, off: [0.72, 0.2, 0.72, 1.15] }], [23, LION.rolls], [30, LION.lies], [43, LION.lies]]) },
