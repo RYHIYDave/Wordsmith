@@ -74,6 +74,8 @@ export function partForms(P: Parting): void {
   }
 }
 
+/** Which dots of a picture were laid where the ink had been (by the picture's own dots), 1 a hollow or a seam, 2 a lit border: what settles on a figure afterwards, dust, does not lie in a hollow. */
+export const HOLLOWS = new WeakMap<Uint8ClampedArray, Uint8Array>();
 /** THE SAME FOR A PICTURE IN COLOURS, its parts laid each on a sheet of its own (skin.ts `whole`): `o` the picture with the ink in it, `ids` whose dot is whose, `z` how near. A part's own
  *  colours, the dark first, are its tones. Only dots of the ink are changed. */
 export function partSheets(o: Uint8ClampedArray, w: number, h: number, ids: Int16Array, z: Float32Array, sheets: readonly { d: ArrayLike<number> }[]): void {
@@ -92,12 +94,14 @@ export function partSheets(o: Uint8ClampedArray, w: number, h: number, ids: Int1
     if (v[0] > 170 && v[0] > v[1] + 60 && v[0] >= v[2]) glow.add(f);
   }
   for (let k = 0; k < N; k++) if (ids[k] >= 0) { const s = sheets[ids[k]].d, q = at.get(`${ids[k]}:${(s[k * 4] << 16) | (s[k * 4 + 1] << 8) | s[k * 4 + 2]}`) as number; first[k] = q >> 4; tone[k] = q & 15; d[k] = first[k] + tone[k]; }
-  const ink = d.slice();
+  const ink = d.slice(), deep = new Uint8Array(N);
+  HOLLOWS.set(o, deep);
   partForms({ w, h, d, own, near: z, first, tone, tones: T, colours, kept: (k) => glow.has(first[k]), glows: (k) => glow.has(first[k]), apart: (e, q) => { const dz = z[e] - z[q]; return ids[e] !== ids[q] && (dz > 0.4 || (dz > -0.4 && ids[e] > ids[q])); } });
   for (let k = 0; k < N; k++) {
     if (!o[k * 4 + 3] || !d[k] || o[k * 4] !== 14 || o[k * 4 + 1] !== 12 || o[k * 4 + 2] !== 36) continue;
     // (its own colour may be the ink's: a face in the dark of a cowl)
     if (ids[k] >= 0 && ink[k] === d[k]) { const s = sheets[ids[k]].d; for (let i = 0; i < 3; i++) o[k * 4 + i] = s[k * 4 + i]; continue; }
     for (let i = 0; i < 3; i++) o[k * 4 + i] = colours[d[k]][i];
+    deep[k] = lum(colours[d[k]]) < 125 ? 1 : 2;
   }
 }

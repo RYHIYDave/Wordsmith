@@ -16,6 +16,7 @@
 //     himself, a shudder through the whole hulk, bone dust thrown off him in a cloud (1.45 to 1.9 s), and settles to his stand.
 // What glows on him is the enemy's (his fire, his eyes, the fleshmancer's fire on the binding bones); nothing on him is cyan.
 
+import { HOLLOWS } from './parting';
 import { Px } from '../engine/px';
 import type { Light } from '../engine/px';
 import { hash } from './kit';
@@ -57,7 +58,7 @@ const glowing = (c: [number, number, number]): boolean => (c[0] > 150 && c[0] - 
 export function dustedGolem(p: Px, i: number, shed: number): void {
   const W = p.w;
   const H = p.h;
-  const src = new Uint8ClampedArray(p.d);
+  const src = new Uint8ClampedArray(p.d), deep = HOLLOWS.get(p.d);
   let x0 = W;
   let x1 = -1;
   let y0 = H;
@@ -71,10 +72,10 @@ export function dustedGolem(p: Px, i: number, shed: number): void {
     y1 = Math.max(y1, y);
     const c = rgbOf(src, o);
     const lum = (c[0] + c[1] + c[2]) / 3;
-    if (glowing(c) || lum < 40) continue;
+    if (glowing(c) || lum < 40 || deep?.[y * W + x] === 1) continue;
     const sat = Math.max(...c) - Math.min(...c) > 52;
     const up = y > 0 ? (y - 1) * W + x : -1;
-    const above = up >= 0 && src[up * 4 + 3] ? (src[up * 4] + src[up * 4 + 1] + src[up * 4 + 2]) / 3 : -1;
+    const above = up >= 0 && src[up * 4 + 3] ? deep?.[up] ? 18 : (src[up * 4] + src[up * 4 + 1] + src[up * 4 + 2]) / 3 : -1;
     const top = above < 0 || above < lum - 18;
     const patch = hash(x >> 2, y >> 2, 1701) < 0.66;
     const k = sat ? (top ? 0.55 : 0.4) : top ? 0.74 : patch ? 0.55 : 0.36;
