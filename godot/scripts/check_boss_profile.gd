@@ -928,15 +928,8 @@ func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
 		var e := SR.HERO_R * 0.5 + PAD
 		var at: Vector2 = boss.world
 		var f: Vector2 = boss.face
-		# (painted anew they fight otherwise: each move's reach and time read off their own rules: act2/pair/duet.gd danger)
-		if boss.h2.get("duet") != null:
-			d = boss.h2.duet.danger(boss, id, rate, PAD)
-			if not d.is_empty():
-				d["until"] = t + float(d["until"])
-				d["label"] = id
-				d["b"] = boss
-				d["act"] = act
-				_born(boss, d, t, dangers, warned)
+		# (painted anew they fight otherwise, and say themselves what is coming: act2/pair/duet.gd born_now)
+		if boss.h2.has_method("told_now"):
 			return
 		match id:
 			"scraper:snap":

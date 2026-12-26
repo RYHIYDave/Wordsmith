@@ -6,9 +6,6 @@ const Pair := preload("res://scripts/pair_anew.gd")
 const Duet := preload("res://scripts/act2/pair/duet.gd")
 ## (they do not call out: monster.gd call_out)
 const CALLS := {}
-## So many times the life they have as painted today: their fight is to last 60 to 75 s.
-const LIFE := 2.6
-
 var duet = null
 ## What it shows: [list, picture]; how high it is off the ground (game pixels); how much later in depth it is drawn (tiles); up in the sky, not seen and not reached.
 var pic: Array = ["idle", 0]
@@ -34,8 +31,6 @@ func spawned(m) -> void:
 	duet = Duet.of(m)
 	# (no ring of dots under it: shadows.gd)
 	m.set_meta("own_ring", true)
-	m.max_life = roundf(m.max_life * LIFE)
-	m.life = roundf(m.life * LIFE)
 
 
 func own_sound(_m, _id: String) -> bool:

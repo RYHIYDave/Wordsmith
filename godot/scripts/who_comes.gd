@@ -27,7 +27,7 @@ static var LIFE_FOR_LENGTH := true
 const FIGHT := {
 	"warden": [0.95, 1.0], "headsman": [1.05, 1.0], "turnkey": [11.0, 1.0], "chained": [0.68, 1.0], "stoker": [1.7, 1.0], "amalgam": [1.7, 1.0],
 	"fleshmancer": [0.67, 1.0], "queen": [3.1, 0.6], "cantor": [0.54, 1.0], "stag": [2.3, 0.6], "wolf": [4.5, 1.0], "chieftain": [1.5, 1.0],
-	"eye": [0.92, 1.0], "crier": [0.78, 1.0], "pair": [0.46, 1.0], "physician": [0.78, 1.0], "censor": [0.88, 1.0], "princess": [0.58, 1.0],
+	"eye": [0.92, 1.0], "crier": [0.78, 1.0], "pair": [2.7, 1.0], "physician": [0.78, 1.0], "censor": [0.88, 1.0], "princess": [0.58, 1.0],
 	"prince": [0.8, 0.8], "gqueen": [0.71, 1.0], "king": [1.4, 1.0], "moth": [0.72, 1.0], "wordsmith": [1.36, 1.0],
 }
 static var _tried = null

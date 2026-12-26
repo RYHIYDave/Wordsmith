@@ -27,24 +27,24 @@ const SCENES := {
 	"smash": {"who": "sa", "each": 14.0, "far": 0.0, "first": 1.08},
 	"shot": {"who": "sa", "each": 14.0, "far": 0.35, "first": 1.12},
 	"stabs": {"who": "ql", "each": 11.0, "far": -0.1, "first": 1.10},
-	"drop": {"who": "both", "each": 24.0, "far": 0.2, "first": 0.72},
-	"wind": {"who": "both", "each": 25.0, "far": 0.0, "first": 0.60},
+	"drop": {"who": "both", "each": 24.0, "far": 0.2, "first": 0.78},
+	"wind": {"who": "both", "each": 23.0, "far": 0.0, "first": 0.90},
 }
 const ALONE := {
 	"sa": {"shot2": [9.0, 1.3], "smash3": [9.0, 1.1], "snap": [6.0, 0.6]},
 	"ql": {"dive3": [9.0, 1.3], "stabs": [6.5, 1.0], "wind": [11.0, 0.7]},
 }
 ## What each weighs, times their blow as it is; none ever more than MOST of all his life.
-const HARM := {"snap": 0.5, "smash": 0.75, "waves": 0.42, "shot": 0.8, "stab": 0.32, "STAB": 0.6, "dive": 0.75, "grab": 0.12, "aimed": 1.0, "drop": 1.0}
+const HARM := {"snap": 0.75, "smash": 1.1, "waves": 0.65, "shot": 1.2, "stab": 0.45, "STAB": 0.8, "dive": 1.1, "grab": 0.15, "aimed": 1.5, "drop": 1.5}
 const MOST := 0.28
 ## When it is open, how much more a blow of the hero's counts.
-const OPEN := {"stuckin": 1.35, "back": 1.6, "stuck": 1.6, "tug": 1.8, "crater": 1.6, "struck": 1.35}
+const OPEN := {"stuckin": 1.15, "back": 1.3, "stuck": 1.3, "tug": 1.5, "crater": 1.3, "struck": 1.15}
 
 const SNAP := {"long": 1.5, "lock": 0.52, "go": 0.7, "hit": 0.8, "lunge": 2.5}
 const SMASH := {"long": 2.5, "lock": 0.72, "go": 0.95, "hit": 1.05, "out": 1.98}
 const SMASH3 := {"long": 4.0, "hits": [0.95, 1.65, 2.35], "out": 3.28}
-const WAVE := {"from": 3.3, "far": 6.6, "pace": 13.0, "half": 0.62, "wide": 0.85, "turn": 0.44}
-const SHOT := {"turn": 0.34, "coil": 1.05, "lock": 0.62, "again": 0.42, "pace": 24.0, "half": 1.05, "crash": 0.62, "back": 2.0, "right": 0.66}
+const WAVE := {"from": 3.3, "far": 7.4, "pace": 13.0, "half": 0.72, "wide": 1.15, "turn": 0.46}
+const SHOT := {"turn": 0.34, "coil": 1.05, "lock": 0.76, "shows": 0.2, "again": 0.42, "pace": 24.0, "half": 1.05, "crash": 0.62, "back": 2.0, "right": 0.66}
 const TAIL := 3.2
 const STABS := {"long": 1.84, "from": [0.0, 0.667, 1.167], "go": [0.5, 1.0, 1.63], "hit": [0.567, 1.067, 1.7], "stuck": 1.8, "pop": 0.7}
 const STAB_AT := 122.0 / 39.19
@@ -52,7 +52,7 @@ const DIVE := {"rise": 0.62, "off": 0.4, "up": 0.42, "sky": 1.75, "still": 0.5, 
 const DIVE_TIP := 25.0
 const WIND := {"beat": 0.95, "hit": 0.62, "beats": 3, "push": 1.2}
 const CREEP := {"pace": 3.4, "secs": 2.2, "grab": 0.62, "hit": 0.2, "lift": 0.6, "shown": 1.6, "run": 9.5, "tug": 3.0, "free": 0.7, "hurl": 0.9, "go": 0.4}
-const DROP := {"fetch": 0.75, "heave": 1.0, "up": 0.7, "sky": 2.3, "still": 0.6, "fall": 0.17, "crater": 2.5}
+const DROP := {"r": 2.7, "fetch": 0.75, "heave": 1.0, "up": 0.7, "sky": 2.3, "still": 0.6, "fall": 0.17, "crater": 2.5}
 const SKY := 250.0
 const GRIEF := 3.0
 
@@ -692,14 +692,15 @@ func _v_waves(o: Vector2, u: Vector2) -> Array:
 	return out
 
 
-func _smash_signs(m, u: Vector2, k: float, secs: float) -> void:
-	_sign("smash", box(m.world, u, 0.6, 4.7, 1.2), k, secs)
-	var W := _v_waves(m.world, u)
+## (`_o`: where he stood as he had chosen the place; sign and blow are both reckoned from there)
+func _smash_signs(u: Vector2, k: float, secs: float) -> void:
+	_sign("smash", box(_o, u, 0.6, 4.7, 1.2), k, secs)
+	var W := _v_waves(_o, u)
 	for i in 2:
 		_sign("wave%d" % i, box(W[i][0], W[i][1], 0.0, W[i][2], WAVE["half"], WAVE["wide"]), k, secs + 0.12, 0.75)
 	# (and the shadow of what is over him falls there)
 	if room != null and k > 0.2:
-		var a: Vector2 = m.world + u * 3.3
+		var a: Vector2 = _o + u * 3.3
 		var g := _sm((k - 0.2) / 0.5)
 		room.shade("smash_shade", [_claw_shade(a - left(u) * 0.62, u, 1.0 * g), _claw_shade(a + left(u) * 0.66, u, 0.72 * g)], 0.75 * g)
 
@@ -716,15 +717,15 @@ func _smash_lands(m, u: Vector2, big: bool) -> void:
 	_sound("smash", 0.0 if big else -2.0)
 	hero.kick(9.0)
 	_hold(0.06)
-	var c: Vector2 = m.world + u * 3.3
-	_scar("smash", box(m.world, u, 1.9, 4.7, 1.25), 1.5 if big else 0.6, 4.0, 12.0, 13.0, 0.09)
+	var c: Vector2 = _o + u * 3.3
+	_scar("smash", box(_o, u, 1.9, 4.7, 1.25), 1.5 if big else 0.6, 4.0, 12.0, 13.0, 0.09)
 	Burst.stones(mgr.stands, c, 14, 3.0, 290.0, 1.25)
 	Burst.dust(mgr.stands, c, 2.6, 20)
 	yard.jumps(c, 0.0)
 	_uses("waves")
-	for w in _v_waves(m.world, u):
+	for w in _v_waves(_o, u):
 		_waves.append({"o": w[0], "u": w[1], "far": w[2], "gone": 0.0, "hit": false, "id": "run%d_%d" % [_waves.size(), int(clock * 10.0)]})
-	if _strikes(m, "smash", box(m.world, u, 0.6, 4.7, 1.2), "smash", 1.4):
+	if _strikes(m, "smash", box(_o, u, 0.6, 4.7, 1.2), "smash", 1.4):
 		for w in _waves:
 			w["hit"] = true
 
@@ -749,10 +750,11 @@ func _s_smash(dt: float) -> void:
 			_turn(m, _u, dt, 16.0)
 			if pt < float(S["lock"]):
 				_line_up(m, _u, 3.2 if hero.world.distance_to(m.world) < 5.5 else 6.5, dt, 2.6, 2.0, float(S["hit"]) - pt)
+				_o = m.world
 			if pt < float(S["hit"]):
 				if pt - dt < 0.02:
 					_sound("rears")
-				_smash_signs(m, _u, pt / float(S["hit"]), float(S["hit"]) - pt)
+				_smash_signs(_u, pt / float(S["hit"]), float(S["hit"]) - pt)
 			elif _n == 0:
 				_n = 1
 				_smash_lands(m, _u, true)
@@ -803,9 +805,11 @@ func _s_smash3(dt: float) -> void:
 				if pt - dt <= from + 0.13:
 					_u = axis(hero.world - m.world)
 				_line_up(m, _u, 3.2 if hero.world.distance_to(m.world) < 5.5 else 6.0, dt, 3.4, 3.6, hit - pt)
+			if pt < hit - 0.3:
+				_o = m.world
 			_turn(m, _u, dt, 14.0)
 			if pt < hit:
-				_smash_signs(m, _u, (pt - from) / (hit - from), hit - pt)
+				_smash_signs(_u, (pt - from) / (hit - from), hit - pt)
 			else:
 				_n += 1
 				_smash_lands(m, _u, _n == 3)
@@ -903,11 +907,12 @@ func _shoots(dt: float, times: int) -> void:
 			m.h2.at_(m, "coil", c)
 			_turn(m, -_u, dt, 16.0)
 			if c < float(S["lock"]):
-				_line_up(m, -_u, (hero.world - m.world).dot(-_u), dt, 2.8, 0.0, 0.5)
+				_line_up(m, -_u, (hero.world - m.world).dot(-_u), dt, 3.2, 0.0, 0.25)
 			_o = m.world
 			_far = _to_the_edge(_o, _u)
-			var k := c / float(S["coil"])
-			_sign("shot", _lane(), k, (float(S["coil"]) - c) / quick, 0.9)
+			var k := clampf((c - float(S["shows"])) / (float(S["coil"]) - float(S["shows"])), 0.0, 1.0)
+			if k > 0.0:
+				_sign("shot", _lane(), k, (float(S["coil"]) - c) / quick, 0.9)
 			yard.trembles(_o, _u, _far, S["half"], k)
 			if c >= float(S["coil"]):
 				_gone_by = 0.0
@@ -1741,9 +1746,9 @@ func _s_drop(dt: float) -> void:
 			sa.world = _o
 			ql.world = _o
 			var g := _sm(u * 1.1)
-			var s := 0.80 + 0.28 * g
+			var s := 0.84 + 0.36 * g
 			_both_shade(_o + Vector2.from_angle(pt * 40.0) * 0.03, _u, s, 0.6 + 0.35 * g)
-			_sign("drop", disc(_o, 2.3), clampf((u - 0.25) / 0.75, 0.0, 1.0), long + float(S["fall"]) - pt, 0.5)
+			_sign("drop", disc(_o, DROP["r"]), clampf((u - 0.25) / 0.75, 0.0, 1.0), long + float(S["fall"]) - pt, 0.5)
 			if A1.crossed(pt - dt, pt, long - still):
 				_sound("falls")
 			if pt >= long:
@@ -1756,7 +1761,7 @@ func _s_drop(dt: float) -> void:
 			sa.h2.high = lerpf(SKY, 0.0, clampf(pt / float(S["fall"]), 0.0, 1.0))
 			if room != null:
 				room.shade("sky", lobster_shade(_o, _u, 1.05), 0.96)
-			now.append({"id": "drop", "shape": disc(_o, 2.3), "k": 1.0, "in": maxf(0.0, float(S["fall"]) - pt)})
+			now.append({"id": "drop", "shape": disc(_o, DROP["r"]), "k": 1.0, "in": maxf(0.0, float(S["fall"]) - pt)})
 			if pt >= float(S["fall"]):
 				sa.h2.high = 0.0
 				_sound("drop")
@@ -1765,10 +1770,10 @@ func _s_drop(dt: float) -> void:
 				_hold(0.1)
 				Burst.stones(mgr.stands, _o, 22, 3.6, 360.0, 1.4)
 				Burst.dust(mgr.stands, _o, 3.6, 30)
-				_scar("crater", disc(_o, 2.45), float(S["crater"]) - 0.3, 6.0, 15.0, 17.0, 0.10, 1.2)
+				_scar("crater", disc(_o, 2.8), float(S["crater"]) - 0.3, 6.0, 15.0, 17.0, 0.10, 1.2)
 				yard.jumps(_o, 2.4)
-				if _strikes(sa, "drop", disc(_o, 2.3), "drop", 0.0, _o):
-					_thrown_out(_o, 3.3)
+				if _strikes(sa, "drop", disc(_o, DROP["r"]), "drop", 0.0, _o):
+					_thrown_out(_o, 3.6)
 				ql.world = _o
 				_ph("crater")
 		"crater":
