@@ -46,6 +46,11 @@ func _ready() -> void:
 	else:
 		_face = Vector2(1, -1).normalized() if d.x >= 0.0 else Vector2(-1, 1).normalized()
 	W.held = {"list": was["list"], "i": was["i"]}
+	# (the ice he called down goes with him: what still stands of it sinks in on itself, before the wind gets up)
+	if ground.lake.ice != null:
+		for b in ground.lake.ice.blocks:
+			if is_instance_valid(b):
+				b.stays = minf(b.stays, b.t + randf_range(0.2, 1.0))
 	if not str(was["ph"]) in ["pounce", "up", "down", "skid", "fall"]:
 		_landed(W)
 

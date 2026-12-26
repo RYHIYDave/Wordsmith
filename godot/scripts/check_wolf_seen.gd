@@ -114,7 +114,7 @@ const STILLS := [
 	["pounce", "pounce", false, Vector2(-3.3, -0.5), "stand", [["pounce_sign", "crouch", 0.36], ["pounce_blow", "pounce", 0.27]]],
 	["skid", "pounce", false, Vector2(-3.4, 0.6), "aside", [["skid_1", "skid", 0.06], ["skid_2", "skid", 0.40], ["skid_3", "skid", 0.74], ["skid_4", "skid", 1.22]]],
 	["skidround", "pounce", false, Vector2(1.0, 3.3), "aside", [["round_1", "skid", 0.10], ["round_2", "skid", 0.42], ["round_3", "skid", 0.80], ["round_4", "skid", 1.25]]],
-	["runby", "runby", false, Vector2(-3.4, -0.8), "stand", [["runby_round", "round", 0.9], ["runby_sign", "in", 0.16], ["runby_blow", "slash", 0.235], ["runby_after", "slash", 0.30]]],
+	["runby", "runby", false, Vector2(2.4, -3.6), "stand", [["runby_round", "round", 0.6], ["runby_sign", "in", 0.16], ["runby_blow", "slash", 0.235], ["runby_after", "slash", 0.30]]],
 	["mist", "mist", false, Vector2(-3.0, -1.6), "stand", [["mist_into", "into", -0.3], ["mist_sign", "bank", 0.6], ["mist_blow", "pounce", 0.13]]],
 	["ring", "ring", false, Vector2(-3.0, -1.0), "stand", [["ring_shuts", "ring", 0.45], ["ring_sign", "ring", 1.35], ["ring_breath", "ring", 1.80], ["ring_fin", "ring", 2.72], ["ring_blow", "pounce", 0.15]]],
 	["found", "ring", false, Vector2(-3.0, -1.0), "seek", [["found_1", "fall", 0.14], ["found_2", "fall", 0.62], ["found_3", "fall", 1.16]]],
