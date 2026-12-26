@@ -6,7 +6,7 @@
 //   sings (`shake`), and once struck hard one of them stays cracked (`cracked`).
 // Frame: x the way he faces, y to his left, z up; a length is a picture dot.
 import { Solid7, along, paint7, ramp7, ring } from './anew_solid';
-import type { RGB, Stuff } from './anew_solid';
+import type { Drawn7, RGB, Stuff } from './anew_solid';
 import { CANTOR_BODY, STAFF_LONG } from './cantor';
 import { ENEMY_RIM, FLAME, SOCKET } from './mkit';
 import { stage } from './skin';
@@ -36,6 +36,21 @@ export const RAMPS = {
   bronze: ramp7('#201232', '#43263a', '#74463a', '#a87038', '#d6a04a', '#f6d482', '#fff8d0'),
   hollow: ramp7('#0c0618', '#0c0618', '#140a24', '#1c0e2e', '#241238', '#2c1640', '#341a48'),
   dust: ramp7('#2c1a3a', '#4e3246', '#7a5250', '#a4745a', '#c8966c', '#e2b888', '#f4d8ac'),
+} as const;
+/** HIS FIGHT'S OWN TONES (`Look.pale`): nothing of him goes near black: every stuff ends in a deep tone of its own, and every hollow in wine. THE PIPES ARE BONE, in four
+ *  clear tones: the gap between two of them, their shaded side (a warm brown violet, both), the bone, its lit side; soot only as a dark lip round their mouths. */
+export const PALE = {
+  ...RAMPS,
+  robe: ramp7('#2d1d54', '#2d1d54', '#412a70', '#573690', '#7a4aa8', '#a878c4', '#dcbadc'),
+  mantle: ramp7('#2a1b4c', '#2a1b4c', '#332159', '#442c74', '#5f4390', '#8a6cac', '#c8b0d0'),
+  lining: ramp7('#4a1446', '#4a1446', '#5a184a', '#741a50', '#92225a', '#b84470', '#e08898'),
+  stole: ramp7('#561250', '#6c1454', '#a01a62', '#dc2a76', '#ff5c8e', '#ff9cac', '#ffe0d4'),
+  iron: ramp7('#2f2b4e', '#3a3660', '#4a4770', '#5f5c86', '#8583a4', '#b9b8cc', '#f2f0f2'),
+  wood: ramp7('#38213a', '#40263c', '#4f2f40', '#704640', '#96684c', '#be966a', '#e6c896'),
+  bronze: ramp7('#48283c', '#523040', '#74463a', '#a87038', '#d6a04a', '#f6d482', '#fff8d0'),
+  hollow: ramp7('#2a1630', '#2a1630', '#2e1a36', '#321c3a', '#36203e', '#3a2242', '#402848'),
+  bone: ramp7('#4c3a44', '#4c3a44', '#6e565c', '#a58e80', '#e2d0aa', '#f0e2c0', '#fbf3dc'),
+  soot: ramp7('#38262e', '#38262e', '#42303a', '#4c3a42', '#5a464a', '#6a5454', '#7a625e'),
 } as const;
 const flat = (...c: string[]): readonly RGB[] => ramp7(...(c.length === 1 ? Array(7).fill(c[0]) : c));
 /** His light on what is near it (dark to bright): the cult's pink burning to gold. */
@@ -91,7 +106,8 @@ export interface Look {
   rise?: number;
   /** Pipes whose voice is gone (0 to 8): dark, whatever he sings. */
   mute?: readonly number[];
-  /** Each pair of pipes in a bone of its own, a step of one colour off the bone (`VOICE_BONE`), so that the game's list of colours can put out one pair alone. */
+  /** HIS FIGHT'S FIGURE: in tones of its own (`PALE`), and each pair of pipes, the middle one and the chest they stand in each in a bone of its own, a step of one colour off
+   *  the bone (`VOICE_BONE`), so that the game's list of colours can put out one pair alone, or burn them all to ash. */
   coded?: boolean;
   // (HIS FIGHT MADE PLAIN, art/cantor_fight.ts; none of it said, he is as he was)
   /** His robe parted before him from the waist down, as a coat is, his legs seen in it: 0 shut, 1 wide. */
@@ -107,13 +123,14 @@ export interface Look {
   /** Which way his left is for the staff's crook, if it is not his chest's (a staff that stands by itself does not turn with him). */
   crook?: V3;
 }
-/** The bone of each voice's two pipes (0 the deepest voice: the two beside the middle one; the middle one is his own), and what it becomes once that voice is gone. */
-const OFFS = [[1, 0, 0], [0, 1, 0], [1, 1, 0], [1, 0, 1]] as const;
-export const VOICE_BONE: readonly (readonly RGB[])[] = OFFS.map((o) => RAMPS.bone.map(([a, e, g]) => [a ^ o[0], e ^ o[1], g ^ o[2]] as const));
+/** The bone of each voice's two pipes (0 the deepest voice: the two beside the middle one; 4 his own: the middle one, and the chest under them all), and what it becomes once
+ *  that voice is gone, or his last note has burnt them out: ash (`ASH`), in the same four tones. */
+const OFFS = [[1, 0, 0], [0, 1, 0], [1, 1, 0], [1, 0, 1], [0, 1, 1]] as const;
+export const VOICE_BONE: readonly (readonly RGB[])[] = OFFS.map((o) => PALE.bone.map(([a, e, g]) => [a ^ o[0], e ^ o[1], g ^ o[2]] as const));
 /** THE LIGHT THAT CLIMBS IN HIS PIPES (`Look.fill`): the bone lit through from within, pink at its edges, gold in the middle of it; each voice's two in a step of one colour of their own, as their bone is. */
 export const FILL = ramp7('#6a0f50', '#a01a60', '#e23a78', '#ff6a8c', '#ff9c7e', '#ffc884', '#fff2b4');
 export const VOICE_FILL: readonly (readonly RGB[])[] = OFFS.map((o) => FILL.map(([a, e, g]) => [a ^ o[0], e ^ o[1], g ^ o[2]] as const));
-export const DEAD_BONE = ramp7('#0c0618', '#120a22', '#1a1030', '#261a40', '#32244e', '#40305c', '#52406c');
+export const ASH = ramp7('#433e48', '#433e48', '#5c5860', '#85807f', '#aea89f', '#b8b2a8', '#c6c0b4');
 export const LOOK0: Look = { t: 0, come: [0, 0, 0], jaw: 0, sing: 0.4, open: 0, shake: 0, swing: 0, fling: 0, clap: 0, wind: [0, 0, 0], flutter: 0, torn: 0, staff: { foot: [0, 0, 0], up: [0, 0, 1] }, leftOn: false };
 
 /** His canvas, his floor point on it. */
@@ -176,18 +193,18 @@ const FOLD_AT: { a: number; k: number }[] = RIDGE.flatMap((a, i) => {
 // =============================================================================================
 /** HIM AS A SOLID. */
 export function bodyAnew(s: Skeleton, L: Look): Solid7 {
-  const b = new Solid7();
+  const b = new Solid7(), R7 = L.coded ? PALE : RAMPS;
   const st = (r: readonly RGB[], o: Partial<Stuff> = {}): number => b.stuff({ ramp: r, ...o });
   // (the canyon's dust on his hem, higher in places)
-  const DUST = st(RAMPS.dust, { gain: 0.9 });
-  const ROBE = st(RAMPS.robe, { gain: 1.22, lift: 0.03, edge: true, whole: 5, paint: (_u, v, tone, p) => (p[2] < 2.2 + 1.8 * Math.sin(v * 31) + 1.2 * Math.sin(v * 73) ? [DUST, Math.max(0, tone - 2)] : 0) });
-  const MANTLE = st(RAMPS.mantle, { gain: 1.3, lift: 0.04, edge: true, whole: 5 });
-  const LINING = st(RAMPS.lining, { gain: 1.0 });
-  const STOLE = st(RAMPS.stole, { gain: 1.15, lift: 0.02, edge: true, takes: 0.6 });
+  const DUST = st(R7.dust, { gain: 0.9 });
+  const ROBE = st(R7.robe, { gain: 1.22, lift: 0.03, edge: true, whole: 5, paint: (_u, v, tone, p) => (p[2] < 2.2 + 1.8 * Math.sin(v * 31) + 1.2 * Math.sin(v * 73) ? [DUST, Math.max(0, tone - 2)] : 0) });
+  const MANTLE = st(R7.mantle, { gain: 1.3, lift: 0.04, edge: true, whole: 5 });
+  const LINING = st(R7.lining, { gain: 1.0 });
+  const STOLE = st(R7.stole, { gain: 1.15, lift: 0.02, edge: true, takes: 0.6 });
   const [hf, hl, hu] = s.face;
   // (his face, by where on it: sockets under the brow, hollow cheeks, the blade of his nose, the slot of his mouth)
-  const SKIN = st(RAMPS.skin, { gain: 1.15, lift: -0.02, whole: 3 });
-  const FACE = st(RAMPS.skin, { gain: 1.0, lift: 0.05, whole: 3, paint: (_u, _v, tone, p) => {
+  const SKIN = st(R7.skin, { gain: 1.15, lift: -0.02, whole: 3 });
+  const FACE = st(R7.skin, { gain: 1.0, lift: 0.05, whole: 3, paint: (_u, _v, tone, p) => {
     const d = mul(sub(p, headAt(s)), 1 / HEAD_K), F = dot(d, hf), l0 = dot(d, hl) / 0.92, U = dot(d, hu), A = Math.abs(l0);
     if (F < 1.2) return 0;
     const lit = Math.max(2, tone);
@@ -200,11 +217,11 @@ export function bodyAnew(s: Skeleton, L: Look): Solid7 {
     if (U <= -0.5 && A <= 1.9) return [FACE, lit];
     return 0;
   } });
-  const HANDS = st(RAMPS.skin, { gain: 1.0, lift: 0.06, bold: 1.7, whole: 3 });
-  const IRON = st(RAMPS.iron, { gain: 1.2, gloss: 0.9, shine: 2, edge: true });
-  const WOOD = st(RAMPS.wood, { gain: 1.1, lift: 0.04, bold: 1.3 });
-  const BRONZE = st(RAMPS.bronze, { gain: 1.3, lift: 0.02, gloss: 0.93, shine: 2, edge: true });
-  const HOLLOW = st(RAMPS.hollow, { takes: 0 });
+  const HANDS = st(R7.skin, { gain: 1.0, lift: 0.06, bold: 1.7, whole: 3 });
+  const IRON = st(R7.iron, { gain: 1.2, gloss: 0.9, shine: 2, edge: true });
+  const WOOD = st(R7.wood, { gain: 1.1, lift: 0.04, bold: 1.3 });
+  const BRONZE = st(R7.bronze, { gain: 1.3, lift: 0.02, gloss: 0.93, shine: 2, edge: true });
+  const HOLLOW = st(R7.hollow, { takes: 0 });
   const sing = L.sing;
   // (what burns: by how loud he is)
   const hot = sing > 0.85 ? [FLAME[2], FLAME[3], FLAME[4]] : sing > 0.5 ? [FLAME[1], FLAME[2], FLAME[3]] : sing > 0.22 ? [FLAME[0], FLAME[1], FLAME[2]] : ['#2c0e34', FLAME[0], FLAME[1]];
@@ -296,7 +313,7 @@ export function bodyAnew(s: Skeleton, L: Look): Solid7 {
       });
     });
     b.loft('skirt', ROBE, skirt, { back: LINING, open: true });
-    legs(b, s, f, st);
+    legs(b, s, f, st, R7);
   } else if (L.torn < 0.02) b.loft('robe', ROBE, robe.map((r) => FOLD_AT.map(({ a, k }) => at(r, a, k))), { back: LINING });
   else ribbons(b, robe.map((r) => FOLD_AT.map(({ a, k }) => at(r, a, k))), ROBE, LINING, L);
   // (a cord round his waist, twice)
@@ -361,7 +378,7 @@ export function bodyAnew(s: Skeleton, L: Look): Solid7 {
   // (its pink edge)
   b.loft('mhem', STOLE, [MF.map(({ a, k }) => lerp3(mAt(2, a, k, 0.5), mAt(3, a, k, 0.5), 0.86)), MF.map(({ a, k }) => mAt(3, a, k, 0.5))], { back: LINING });
   // (THE COLLAR: stands high behind his head and round it, open in front, dark within: his face is seen against it, never against the pipes)
-  const DARKIN = st(RAMPS.hollow, { gain: 1, takes: 0.35 });
+  const DARKIN = st(R7.hollow, { gain: 1, takes: 0.35 });
   const low = 1 - 0.88 * Math.abs(L.peek ?? 0);
   const colR = (up: number, r: number): V3[] => [64, 84, 104, 126, 152, 180, 208, 234, 256, 276, 296].map((a) => { const b0 = Math.max(0, 0.35 - 0.65 * Math.cos(a * D)) ** 1.3; return add(add(s.neck, mul(cu, 0.6 + low * up * (0.3 + 0.7 * b0))), add(mul(cf, Math.cos(a * D) * r * (Math.cos(a * D) < 0 ? 0.82 : 1) + 1), mul(cl, Math.sin(a * D) * r * 1.12))); });
   b.loft('collar', MANTLE, [colR(0, 4.4), colR(11, 9.2), colR(21, 11.4)], { open: true, back: DARKIN });
@@ -417,8 +434,15 @@ export function bodyAnew(s: Skeleton, L: Look): Solid7 {
     const LIGHT = full > 0.01 ? st(L.coded && voice >= 0 ? VOICE_FILL[voice] : FILL, { glows: true, takes: 0, gain: 1.1, lift: 0.22 }) : -1;
     // (which way round it is turned to the eye, a share of it all round: as its rings are laid below)
     const X = norm(sub(back, mul(pp.dir, dot(back, pp.dir)))), eye = L.eye ?? back, facing = (Math.atan2(dot(eye, cross(pp.dir, X)), dot(eye, X)) * 180 / Math.PI - 12) / 360;
-    const BONE = st(L.coded && voice >= 0 ? VOICE_BONE[voice] : RAMPS.bone, { gain: 1.28, lift: n < 9 ? 0.02 : -0.16, whole: 4, paint: (u, v, tone) => {
+    // (and across it as one sees it: -1 at its left edge, 1 at its right)
+    const right = norm(cross([0, 0, 1], eye), [1, 0, 0]), Xr = dot(X, right), Yr = dot(cross(pp.dir, X), right), across = (v: number): number => Xr * Math.cos((v * 360 + 12) * D) + Yr * Math.sin((v * 360 + 12) * D);
+    const SOOT = L.coded ? st(PALE.soot, { gain: 1, lift: 0, takes: 0.3 }) : -1;
+    // (the rank that stands nearer to the eye in bone's own shade where no light comes, the one behind it a tone down: what is seen of it between them is the gap)
+    const nearer = dot(eye, cf) * (n < 9 ? 1 : -1), lit = L.coded ? { gain: 1.0, lift: nearer > 0.25 ? 0.13 : nearer < -0.25 ? -0.04 : 0.08 } : { gain: 1.28, lift: n < 9 ? 0.02 : -0.16 };
+    const BONE = st(L.coded ? VOICE_BONE[voice < 0 ? 4 : voice] : R7.bone, { ...lit, whole: 4, paint: (u, v, tone) => {
       const d = u * long, face = Math.min(Math.abs(v - 0.5), v, 1 - v);
+      // (soot: a dark lip round its mouth, lower on one side than on the other)
+      if (SOOT >= 0 && d > long - 1.5 - 1.1 * h1(n, Math.floor(v * 5))) return [SOOT, tone > 2 ? 3 : 0];
       // (filled so far: wine at its root, pink, gold under its foremost edge, and that edge white-gold; and each pipe told from the next, before and behind: its spine lighter, its flanks darker)
       if (LIGHT >= 0 && u < full) {
         // (and between one pipe and the next it stays dark, a dot to each side as one sees it, most of all from behind, where the hinder row stands close: else his back is one block of light)
@@ -428,10 +452,12 @@ export function bodyAnew(s: Skeleton, L: Look): Solid7 {
       }
       if (!L.coded && n === 5 && d > 24 && Math.abs(((v * 3 + 0.5) % 1) / 3 - 1 / 6 - 0.035 * Math.sin(u * 27)) < 0.05 + 0.05 * u) return [CRACK, tone];
       if (face < 0.14) {
-        if (d > m0 && d < m0 + 3) return sounds && face < 0.1 ? [FIRE2, 3] : [HOLLOW, 1];
+        if (d > m0 && d < m0 + 3) return sounds && face < 0.1 ? [FIRE2, 3] : SOOT < 0 ? [HOLLOW, 1] : d < m0 + 2 ? [BONE, 1] : [BONE, Math.min(4, tone + 1)];
         if (d >= m0 + 3 && d < m0 + 5) return [BONE, Math.min(5, tone + 1)];
         if (d > m0 - 3 && d <= m0) return [BONE, Math.max(1, tone - 1)];
       }
+      // (FOUR TONES, and each pipe round by itself, in the light as in the shade: the flank turned from the light a tone down)
+      if (SOOT >= 0) { const s = across(v); return [BONE, tone >= 4 ? (s > 0.5 ? 3 : 4) : tone === 3 ? (s > 0.45 ? 2 : 3) : tone === 2 ? (s > 0.42 ? 1 : s < -0.5 ? 3 : 2) : 1]; }
       return tone;
     } });
     b.stuffs[BONE].paint = wrapTone(b.stuffs[BONE].paint as NonNullable<Stuff['paint']>);
@@ -444,7 +470,7 @@ export function bodyAnew(s: Skeleton, L: Look): Solid7 {
     // (its wall, and what is in it)
     const c = pp.top;
     const inn = (k: number, d: number): V3[] => rings[N - 1].map((p, j) => { const o = add(c, mul(pp.dir, dot(sub(p, c), pp.dir))); return add(lerp3(o, d ? add(lerp3(c, rings[N - 1][j], 1), mul(pp.dir, -dot(sub(p, c), pp.dir))) : p, k), mul(pp.dir, -d)); });
-    b.loft(`${name}lip`, BONE, [rings[N - 1], inn(0.68, 0)]);
+    b.loft(`${name}lip`, SOOT >= 0 ? SOOT : BONE, [rings[N - 1], inn(0.68, 0)]);
     b.loft(`${name}in`, HOLLOW, [inn(0.68, 0), inn(0.62, 2.2)]);
     const deep = inn(0.62, 2.2), mid = add(c, mul(pp.dir, -2.6));
     for (let j = 0; j < deep.length; j++) b.tri(`${name}in`, sounds ? FIRE3 : HOLLOW, mid, deep[j], deep[(j + 1) % deep.length]);
@@ -457,7 +483,7 @@ export function bodyAnew(s: Skeleton, L: Look): Solid7 {
   }
   // (THE WIND CHEST: one arched beam of bone across his back, wider than his shoulders, from hip to hip; a knuckle under each pipe)
   if ((L.burst ?? []).filter((k) => k >= 1).length < 9) {
-    const CHEST = st(RAMPS.bone, { gain: 1.25, lift: -0.02, whole: 4 });
+    const CHEST = st(L.coded ? VOICE_BONE[4] : R7.bone, { gain: 1.25, lift: -0.02, whole: 4 });
     const cat = (i: number): V3 => { const i0 = Math.max(-4, Math.min(4, i)); const p0 = pipes[4].pts[0]; return add(add(p0, mul(cl, i * STEP)), add(mul(back, 1.6 - 0.42 * i * i), mul(cu, -DROP(i) - 0.6 + 0 * i0))); };
     b.loft('chest', CHEST, along([-4.7, -4.2, -3, -2, -1, 0, 1, 2, 3, 4.2, 4.7].map((i) => ({ p: cat(i), x: Math.abs(i) > 4.5 ? 1.2 : Math.abs(i) > 4 ? 2.4 : 4.0, y: Math.abs(i) > 4.5 ? 1.4 : Math.abs(i) > 4 ? 3 : 4.8 })), cu, 8, 22.5), { cap: [true, true] });
     for (let i = -4; i <= 4; i++) b.ball(`root${i}`, CHEST, add(pipes[i + 4].pts[0], mul(cu, 2.6)), mul(cl, 2.9), mul(back, 3.4), mul(cu, 2.0), 3, 7);
@@ -483,8 +509,8 @@ function wrapTone(f: NonNullable<Stuff['paint']>): NonNullable<Stuff['paint']> {
 /** How far to either side of the leg that goes before his robe is parted, ring by ring down (degrees, at its widest). */
 const SPLIT_AT = [0, 0, 0, 2, 18, 42, 56, 64, 68];
 /** HIS LEGS, seen when his robe parts: gaunt and long: dark hose to the knee, the bony shin bare under it, wound once with linen over the ankle. */
-function legs(b: Solid7, s: Skeleton, f: V3, st: (r: readonly RGB[], o?: Partial<Stuff>) => number): void {
-  const HOSE = st(RAMPS.mantle, { gain: 1.2, lift: 0.10, edge: true, whole: 4 }), SHIN = st(RAMPS.skin, { gain: 1.1, lift: 0.0, whole: 3 }), BAND = st(RAMPS.dust, { gain: 1.1, lift: 0.04 });
+function legs(b: Solid7, s: Skeleton, f: V3, st: (r: readonly RGB[], o?: Partial<Stuff>) => number, R7: typeof RAMPS | typeof PALE): void {
+  const HOSE = st(R7.mantle, { gain: 1.2, lift: 0.10, edge: true, whole: 4 }), SHIN = st(R7.skin, { gain: 1.1, lift: 0.0, whole: 3 }), BAND = st(R7.dust, { gain: 1.1, lift: 0.04 });
   for (const [n, hip, knee, ankle] of [['L', s.hipL, s.kneeL, s.ankleL], ['R', s.hipR, s.kneeR, s.ankleR]] as const) {
     const at = (a: V3, c: V3, k: number): V3 => lerp3(a, c, k);
     b.loft(`thigh${n}`, HOSE, along([{ p: hip, x: 6.0, y: 5.6 }, { p: at(hip, knee, 0.5), x: 5.4, y: 5.0 }, { p: at(hip, knee, 0.9), x: 4.2, y: 4.0 }, { p: at(knee, ankle, 0.12), x: 4.0, y: 3.8 }], f, 7, 20), { cap: [true, true] });
@@ -678,12 +704,22 @@ function looksRound(s: Skeleton, k: number): Skeleton {
   const face: Skeleton['face'] = [f, l, cross(f, l)];
   return { ...s, face, head: add(s.head, add(mul(s.chest[1], 13 * k), add(mul(s.chest[0], -1.5 * n), [0, 0, 1.5 * n]))) };
 }
+/** NO BLACK LINE ROUND HIM: the painter's one dark line, where he ends on the side away from the light, takes the deep tone of whatever it runs along. */
+export function unlined(d: Drawn7, b: Solid7): Drawn7 {
+  const { px, stuff } = d, W = px.w, o = px.d;
+  for (let k = W; k < stuff.length; k++) {
+    if (stuff[k] >= 0 || o[k * 4 + 3] !== 255 || o[k * 4] !== 18 || o[k * 4 + 1] !== 15 || o[k * 4 + 2] !== 44) continue;
+    const n = stuff[k - 1] >= 0 ? stuff[k - 1] : stuff[k - W];
+    if (n >= 0 && n < 1000) o.set(b.stuffs[n].ramp[0], k * 4);
+  }
+  return d;
+}
 export interface AnewPicture { px: Px; lights: Light[]; stage: Stage }
 /** HIM PAINTED: his bones, his look, his side. */
 export function paintAnew(s0: Skeleton, L: Look, st: Stage, rim: string | null = ENEMY_RIM): AnewPicture {
   const s = L.peek ? looksRound(s0, L.peek) : s0;
-  const b = bodyAnew(s, L.fill ? { ...L, eye: st.eye } : L);
-  const { px } = paint7(b, st, [], ANEW_CANVAS.w, ANEW_CANVAS.h, rim, null, PINK_GLOW);
+  const b = bodyAnew(s, L.fill || L.coded ? { ...L, eye: st.eye } : L);
+  const { px } = L.coded ? unlined(paint7(b, st, [], ANEW_CANVAS.w, ANEW_CANVAS.h, rim, null, PINK_GLOW), b) : paint7(b, st, [], ANEW_CANVAS.w, ANEW_CANVAS.h, rim, null, PINK_GLOW);
   const lights: Light[] = [];
   if (!L.gone && L.sing > 0.2) {
     const pp = pipesAnew(s, L), [x, y] = st.at(pp[4].top), [x2, y2] = st.at(lerp3(pp[1].top, pp[7].top, 0.5));

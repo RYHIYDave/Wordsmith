@@ -1,12 +1,13 @@
 // THE CANTOR'S FIGHT DONE OVER, BAKED FOR GODOT (src/art/cantor_fight.ts):  npx tsx tools/bake_cantor_fight.ts [figs=0]     then: godot --headless --path godot --import
 // Makes godot/assets/monsters/cantor_fight.json and its sheets, a figure as baked_figure.gd reads one, held a move and a side at a time (`groups`), ONE BYTE A DOT: each a
-// place in his list of colours (cantor_fight_ink.png, 256 across; a row for each set of voices gone: bit 0 the deepest, whose two pipes are dark in it); his four singers
+// place in his list of colours (cantor_fight_ink.png, 256 across; a row for each set of voices gone: bit 0 the deepest, whose two pipes are ash in it and take no light; bit 4: his
+// last note has burnt them all to ash, and those whose voice is left take the light still); his four singers
 // (cantor_singer0 to 3, one list of colours with his: row 0); and their lists (cantor_fight_lists.json).
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { DEAD_BONE, VOICE_BONE, VOICE_FILL } from '../src/art/cantor_anew';
+import { ASH, VOICE_BONE, VOICE_FILL } from '../src/art/cantor_anew';
 import { CF_LISTS, SG_LISTS, fightPic, paintedAt, singerPic } from '../src/art/cantor_fight';
 import type { Pic } from '../src/art/cantor_fight';
 import { encodePng } from './png.mjs';
@@ -128,12 +129,12 @@ for (const f of figs) {
   disk += js.length;
   writeFileSync(path.join(dir, `${NAME}.json`), js);
 }
-const ink = new Uint8Array(256 * 4 * 16);
-for (let row = 0; row < 16; row++) INK.forEach((c, i) => {
-  const v = coded.findIndex((q) => q.includes(c)), o = (row * 256 + i + 1) * 4;
-  if (v >= 0 && (row >> v) & 1) ink.set([...DEAD_BONE[coded[v].indexOf(c) % 7], 255], o); else ink.set([c & 255, (c >> 8) & 255, (c >> 16) & 255, c >>> 24], o);
+const ROWS = 32, ink = new Uint8Array(256 * 4 * ROWS);
+for (let row = 0; row < ROWS; row++) INK.forEach((c, i) => {
+  const v = coded.findIndex((q) => q.includes(c)), o = (row * 256 + i + 1) * 4, at = v < 0 ? -1 : coded[v].indexOf(c), gone = v >= 0 && v < 4 && (row >> v) & 1;
+  if (gone || (v >= 0 && row & 16 && at < 7)) ink.set([...ASH[at % 7], 255], o); else ink.set([c & 255, (c >> 8) & 255, (c >> 16) & 255, c >>> 24], o);
 });
-writeFileSync(path.join(dir, 'cantor_fight_ink.png'), encodePng(256, 16, Buffer.from(ink)));
+writeFileSync(path.join(dir, 'cantor_fight_ink.png'), encodePng(256, ROWS, Buffer.from(ink)));
 for (let v = 0; v < 4; v++) writeFileSync(path.join(dir, `cantor_singer${v}_ink.png`), encodePng(256, 1, Buffer.from(ink.subarray(0, 1024))));
 tables();
 rmSync(tmp, { recursive: true });

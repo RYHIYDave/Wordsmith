@@ -611,7 +611,7 @@ func _lee_of(at: Vector2) -> PackedVector4Array:
 
 
 func _wall_of() -> Dictionary:
-	return {"high": 10.0, "steep": 0.5, "back": 0.42, "lip": 0.02, "spray": 0.0, "torn": 0.30, "lobes": 13.0, "lines": 96.0, "near": 0.6, "speed": float(rules.LAST["speed"]), "lee": _lee_of(m.world)}
+	return {"high": 10.0, "steep": 0.5, "back": 0.42, "lip": 0.02, "spray": 0.0, "torn": 0.30, "lobes": 13.0, "lines": 96.0, "sheets": 1.0, "near": 0.6, "speed": float(rules.LAST["speed"]), "lee": _lee_of(m.world)}
 
 
 ## AND IT BREAKS OUT: one great wall of it, over all his ground.
@@ -706,16 +706,20 @@ func remains(at: Vector2, bell_at: Vector2, breaks: float, tolls: float) -> void
 
 
 ## A SINGER COMES DOWN on the sand at `at`, his head `over` there (1: to the right in the picture), and his pipe breaks in two beside him.
-func falls(who, at: Vector2, over: float) -> void:
-	var right := Vector2(1, -1).normalized() * over
-	var near_ := Vector2(1, 1).normalized()
+func falls(who, at: Vector2, head: Vector2, voice: int) -> void:
+	# (his pipe in two beside him, on the side we see; of him who lies over his own the half that is under him is in his picture)
+	var side := head.rotated(PI / 2.0)
+	if side.x + side.y < 0.0:
+		side = -side
 	var bits: Array = []
 	for i in 2:
-		var to: Vector2 = at + right * [0.30, -0.85][i] + near_ * [0.52, 0.40][i]
-		bits.append({"kind": "left", "at": who.world, "to": to, "t": -0.32, "dur": 1e9, "pic": "half", "i": i, "up": [30.0, 46.0][i], "secs": [0.36, 0.48][i], "flip": over < 0.0})
+		if voice == 2 and i == 0:
+			continue
+		var p: Array = [[0.42, 0.56], [-0.88, 0.42]][i]
+		bits.append({"kind": "left", "at": who.world, "to": at + head * float(p[0]) + side * float(p[1]), "t": -0.32, "dur": 1e9, "pic": "half", "i": i, "up": [30.0, 46.0][i], "secs": [0.36, 0.48][i], "flip": (voice + i) % 2 == 1})
 	things.append_array(bits)
 	things.append({"kind": "thump", "at": at, "t": -0.56, "dur": 0.1})
-	fallen.append({"who": who, "at": at, "over": over, "since": clock, "bits": bits, "buried": false})
+	fallen.append({"who": who, "at": at, "head": head, "side": side, "voice": voice, "since": clock, "bits": bits, "buried": false})
 
 
 ## THE NEXT WAVE THAT GOES OVER HIM buries him: a long low heap of it lies there then, out of it the end of his pipe.
@@ -744,6 +748,7 @@ func choir_rises(who, hero, life: float) -> Array:
 		var to: Vector2 = who.world - at
 		var o = Am.new_monster(who.mgr, who.get_script(), def, at, to.normalized(), who.pack_id, maxf(1.0, roundf(life * Rules.HARDY)), 0)
 		o.h2 = Rules.Singer.new()
+		o.h2.voice = i
 		o.art = who.mgr.figure_of("cantor_singer%d" % i)
 		o.set_meta("choir", who)
 		o.set_meta("with_him", true)
@@ -824,7 +829,7 @@ func _step(dt: float) -> bool:
 			_show.append(["old", q[1], q[0], 0.0, false, 1.0, 1.0, 0.0])
 	for q in fallen:
 		if q["buried"]:
-			_show.append(["grave", 1 if _floor != null and _floor.in_shade(q["at"]) else 0, q["at"], 0.0, float(q["over"]) < 0.0, 1.0, 1.0, 0.0])
+			_show.append(["grave", 1 if _floor != null and _floor.in_shade(q["at"]) else 0, q["at"], 0.0, int(q["voice"]) % 2 == 1, 1.0, 1.0, 0.0])
 	for q in _loose:
 		if q["up"] > 0.0 or q["v"] > 0.0:
 			q["v"] -= 520.0 * dt
@@ -1133,10 +1138,13 @@ class Under extends Node2D:
 			if not q["buried"] and is_instance_valid(q["who"]) and k > 0.0:
 				var c := Iso.to_screen(q["at"].x, q["at"].y) + Vector2(5, 3)
 				var a: float = 0.46 * k * q["who"].modulate.a
-				for w in [[41.0, 11.0], [33.0, 8.0]]:
+				# (along him as he lies)
+				var heap: bool = int(q["voice"]) == 3
+				for w in [[0.62 if heap else 0.96, 0.46 if heap else 0.38], [0.5 if heap else 0.78, 0.36 if heap else 0.28]]:
 					var ring_ := PackedVector2Array()
 					for i in 20:
-						ring_.append(c + Vector2(cos(TAU * i / 20.0) * w[0] * (0.94 + 0.12 * f._h(i, 91.0)), sin(TAU * i / 20.0) * w[1]) * (0.6 + 0.4 * k))
+						var on: Vector2 = q["head"] * cos(TAU * i / 20.0) * float(w[0]) * (0.94 + 0.12 * f._h(i, 91.0 + int(q["voice"]))) + q["side"] * sin(TAU * i / 20.0) * float(w[1])
+						ring_.append(c + Iso.to_screen(on.x, on.y) * (0.6 + 0.4 * k))
 					draw_colored_polygon(ring_, Color(0.16, 0.06, 0.20, a * 0.6))
 		for s in f._streams:
 			_stream(s, S)

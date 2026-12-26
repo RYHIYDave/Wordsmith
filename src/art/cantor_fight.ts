@@ -9,7 +9,9 @@
 //   note    from a crouch he rises to all his height, and past it; then it is out of him; empty: he hangs on his staff
 //   down    his own voice in his face: thrown back, on his knees, up again
 import { CANTOR_BODY, CANTOR_REST, CANTOR_STAND_LONG, FOOT0, G0, HAND0, LHAND0, curve, holding, offShoulder } from './cantor';
-import { ANEW_CANVAS, BELL_LONG, FILL, LOOK0, PINK_GLOW, RAMPS, anewStage, bellAt, paintAnew } from './cantor_anew';
+import { ANEW_CANVAS, BELL_LONG, FILL, LOOK0, PALE, PINK_GLOW, anewStage, bellAt, paintAnew, unlined } from './cantor_anew';
+import { fallenSolid } from './cantor_fallen';
+import type { RAMPS } from './cantor_anew';
 import type { Look } from './cantor_anew';
 import { lookOf, momentAnew } from './cantor_anew_moves';
 import { Solid7, along, paint7, ring } from './anew_solid';
@@ -28,20 +30,41 @@ export const BELL_K = 3.0;
 type Num = Partial<Record<Exclude<keyof Bones, 'lhIn' | 'rhIn' | 'rhx' | 'rhy' | 'rhz' | 'pt' | 'wAz' | 'wEl'>, number>>;
 interface Beat extends Num { t: number; H?: V3; U?: V3; F?: V3; g?: number; on?: number; l?: number; lg?: number; jaw?: number; sing?: number; open?: number; shake?: number; fling?: number; swing?: number; clap?: number; rise?: number; split?: number; spin?: number; swell?: number; post?: number; tilt?: number; W?: V3; N?: readonly [number, number] }
 const S0 = momentAnew('stand', 0).q;
-const BASE: Record<string, number> = { H0: HAND0[0], H1: HAND0[1], H2: HAND0[2], U0: 0, U1: 0, U2: 1, F0: FOOT0[0], F1: FOOT0[1], F2: 0, g: G0, on: 1, l: 0, lg: 10, jaw: 0, sing: 0.3, open: 0.16, shake: 0, fling: 0, swing: 0, clap: 0, rise: 0, split: 0, spin: 0, swell: 0, post: 0, tilt: 0, W0: 0, W1: 0, W2: 0, N0: 0, N1: 0 };
+const BASE: Record<string, number> = { H0: HAND0[0], H1: HAND0[1], H2: HAND0[2], U0: 0, U1: 0, U2: 1, F0: FOOT0[0], F1: FOOT0[1], F2: 0, g: G0, on: 1, l: 0, lg: 10, jaw: 0, sing: 0.3, open: 0.16, shake: 0, fling: 0, swing: 0, clap: 0, rise: 0, split: 0, spin: 0, swell: 0, post: 0, tilt: 0, cr: 0, W0: 0, W1: 0, W2: 0, N0: 0, N1: 0 };
 const flat = (b: Beat): Record<string, number> => { const o: Record<string, number> = {}; for (const [k, v] of Object.entries(b)) if (Array.isArray(v)) v.forEach((q: number, i: number) => { o[k + i] = q; }); else if (k !== 't') o[k] = v as number; return o; };
-type At = (t: number) => Record<string, number>;
-/** Smooth ways through what the beats say (what a beat does not say, it is on its way to); `begin`, `end`: whether he stands as he begins and ends. */
+type At = (t: number, side?: WuSide) => Record<string, number>;
+/** HOW HE HOLDS HIS STAFF WHEN HE STANDS AND GOES: out to his right at an arm's length, a little forward, upright, its crook turned out, so that the great bell hangs beside his shoulder and is seen over
+ *  neither his head nor his chest from any side. `ROUND`: how far round to his right from straight ahead (degrees), by the side he is seen from: his right side to us, further forward; half to us, further back. */
+const ROUND: Partial<Record<WuSide, number>> = { side: 47, sideL: 47, front: 90, backL: 90 }, REACH = 31;
+interface Held { H: V3; F: V3; hand: V3; crook: V3; base: Record<string, number> }
+const HELDS = new Map<WuSide, Held>();
+export function heldAt(side: WuSide = 'front'): Held {
+  const was = HELDS.get(side);
+  if (was) return was;
+  const a = ((ROUND[side] ?? 67) * Math.PI) / 180, out: V3 = [Math.cos(a), -Math.sin(a), 0], H: V3 = [out[0] * REACH, out[1] * REACH, -9];
+  const h = offShoulder(solve(B, { ...R, ...S0, rhIn: 0, rhx: HAND0[0], rhy: HAND0[1], rhz: HAND0[2] } as Posed), false, H), F: V3 = [h[0] - 2 * out[0], h[1] - 2 * out[1], 0];
+  const q: Held = { H, F, hand: h, crook: mul(out, -1), base: { ...BASE, H0: H[0], H1: H[1], H2: H[2], F0: F[0], F1: F[1], F2: 0, cr: 1 } };
+  HELDS.set(side, q);
+  return q;
+}
+/** Smooth ways through what the beats say (what a beat does not say, it is on its way to); `begin`, `end`: whether he stands as he begins and ends (as he is seen standing from that side). `cr`: how far the
+ *  staff's crook is turned as it is when he stands (1), not by his chest (0): it goes with the staff as he takes it up. */
 function through(beats: readonly Beat[], begin = true, end = true): At {
-  const rows = beats.map((b) => ({ t: b.t, v: flat(b) })), keys = new Set(rows.flatMap((r) => Object.keys(r.v)));
-  const stand = (k: string): number => BASE[k] ?? (S0 as unknown as Record<string, number>)[k] ?? 0;
-  const ways = [...keys].map((k) => {
-    const pts = rows.filter((r) => k in r.v).map((r) => [r.t, r.v[k]] as const);
-    if (begin && pts[0][0] > 0) pts.unshift([0, stand(k)]);
-    if (end) pts.push([beats[beats.length - 1].t + 1e-3, stand(k)]);
-    return [k, pts.length > 1 ? curve(pts) : (): number => pts[0][1]] as const;
-  });
-  return (t) => Object.fromEntries(ways.map(([k, f]) => [k, f(t)]));
+  const rows = beats.map((b) => ({ t: b.t, v: flat(b) })), keys = new Set(rows.flatMap((r) => Object.keys(r.v))), last = beats[beats.length - 1].t, took = rows.filter((r) => 'H0' in r.v || 'F0' in r.v).map((r) => r.t);
+  const made = (side: WuSide): At => {
+    const stand = (k: string): number => heldAt(side).base[k] ?? (S0 as unknown as Record<string, number>)[k] ?? 0;
+    const ways = [...keys].map((k) => {
+      const pts = rows.filter((r) => k in r.v).map((r) => [r.t, r.v[k]] as const);
+      if (begin && pts[0][0] > 0) pts.unshift([0, stand(k)]);
+      if (end) pts.push([last + 1e-3, stand(k)]);
+      return [k, pts.length > 1 ? curve(pts) : (): number => pts[0][1]] as const;
+    });
+    const a = begin ? 0 : -1, z = end ? last : 1e9, t0 = took[0] ?? 1e9, t1 = took[took.length - 1] ?? -1e9;
+    const cr = (t: number): number => (!took.length ? 1 : t < t0 && a === 0 ? 1 - t / t0 : t > t1 && z < 1e9 ? Math.max(0, (t - t1) / (z - t1)) : 0);
+    return (t) => ({ ...Object.fromEntries(ways.map(([k, f]) => [k, f(t)])), cr: cr(t) });
+  };
+  const by = new Map<WuSide, At>();
+  return (t, side = 'front') => { let m = by.get(side); if (!m) by.set(side, (m = made(side))); return m(t); };
 }
 export interface Move { long: number; fps: number; pace: readonly (readonly [number, number])[]; at: At; more?: (t: number, L: Look) => Partial<Look> }
 const ringing = (t: number, k: number, f = 24): number => (t < 0 ? 0 : k * Math.exp(-t * 3) * Math.sin(t * f));
@@ -123,19 +146,21 @@ const listen = through([
 
 /** THE RINGS. In: the staff rammed; then a stroke: drawn, struck, let go (the game plays the stroke as often as it will, each draw as long as its beat); out: he takes it up again. */
 export const GONG = { ram: 0.36, open: 0.5, drawn: 1.0, slap: 1.08, done: 1.4, long: 2.1 } as const;
-const POST: V3 = [27, -17, -6];
+/** (seen half from his right side it stands further off before him, the bell beyond it: there it would hang before his face) */
+const POST: V3 = [27, -17, -6], POST_FRONT: V3 = [38, -13, -6];
 const FREE: Beat = { t: 0, px: 4, pz: -9, pitch: 6, bend: 8, twist: 0, faceUp: 4, faceTurn: 0, lfx: 22, lfz: 0, lfy: 6, rfx: -20, rfy: -6, rfz: 0, rfp: 0, F: POST, g: 56, post: 1, l: 0, lhx: 14, lhy: 18, lhz: -2, jaw: 0.2, sing: 0.7, open: 0.4, split: 0.8, spin: 0 };
-const gong = through([
+const rung = (P: V3): At => through([
   { t: 0.18, px: 2, pz: 5, pitch: -8, bend: -12, faceUp: 10, H: [14, -4, 20], U: [0.1, 0, 1], g: 48, on: 0, l: 1, lg: 12, lfx: 8, lfz: 6, rfx: -10, split: 0.5, post: 0 },
-  { t: GONG.ram, px: 10, pz: -18, pitch: 16, bend: 18, faceUp: 4, F: POST, g: 54, on: 1, post: 1, l: 1, lg: 12, lfx: 24, lfz: 0, lfy: 6, rfx: -20, rfy: -6, jaw: 0.4, shake: 1, split: 0.9 },
-  { ...FREE, t: GONG.open },
-  { t: GONG.drawn, px: -4, pz: -13, pitch: -4, bend: -8, twist: 48, faceUp: 6, faceTurn: -16, lhx: -20, lhy: 26, lhz: 9, lfx: 22, rfx: -20, F: POST, g: 58, post: 1, jaw: 0.5, sing: 0.9, open: 0.7, shake: 0.4, split: 1, spin: 0.5, W: [3, 0, 0] },
+  { t: GONG.ram, px: 10, pz: -18, pitch: 16, bend: 18, faceUp: 4, F: P, g: 54, on: 1, post: 1, l: 1, lg: 12, lfx: 24, lfz: 0, lfy: 6, rfx: -20, rfy: -6, jaw: 0.4, shake: 1, split: 0.9 },
+  { ...FREE, F: P, t: GONG.open },
+  { t: GONG.drawn, px: -4, pz: -13, pitch: -4, bend: -8, twist: 48, faceUp: 6, faceTurn: -16, lhx: -20, lhy: 26, lhz: 9, lfx: 22, rfx: -20, F: P, g: 58, post: 1, jaw: 0.5, sing: 0.9, open: 0.7, shake: 0.4, split: 1, spin: 0.5, W: [3, 0, 0] },
   { t: GONG.slap, px: 13, pz: -9, pitch: 12, bend: 13, twist: -30, faceUp: 6, faceTurn: 0, lhx: 32, lhy: -3, lhz: 1, rfp: 34, jaw: 0.9, sing: 1.2, open: 0.2, shake: 1.6, spin: -0.9, W: [-6, 0, 0] },
   { t: GONG.slap + 0.09, px: 14, pz: -10, pitch: 14, bend: 15, twist: -42, lhx: 29, lhy: -12, lhz: 3, spin: -0.6, W: [-3, 0, 0], shake: 0.8 },
-  { ...FREE, t: GONG.done, shake: 0, W: [0, 0, 0] },
-  { t: 1.62, px: 8, pz: -13, pitch: 10, bend: 12, F: POST, post: 1, l: 1, lg: 12, g: 48 }, { t: 1.78, px: 0, pz: -1, pitch: -6, bend: -6, H: [14, -6, 4], U: [0.1, 0, 1], g: 50, on: 0, post: 0, l: 0.6, lfx: 14, lfz: 5, split: 0.4 },
+  { ...FREE, F: P, t: GONG.done, shake: 0, W: [0, 0, 0] },
+  { t: 1.62, px: 8, pz: -13, pitch: 10, bend: 12, F: P, post: 1, l: 1, lg: 12, g: 48 }, { t: 1.78, px: 0, pz: -1, pitch: -6, bend: -6, H: [14, -6, 4], U: [0.1, 0, 1], g: 50, on: 0, post: 0, l: 0.6, lfx: 14, lfz: 5, split: 0.4 },
   { t: GONG.long, on: 1, lfz: 0, split: 0 },
 ]);
+const gong: At = ((a: At, b: At): At => (t, side) => (side === 'front' ? b : a)(t, side))(rung(POST), rung(POST_FRONT));
 
 /** HE LEADS THEM: his long arm up behind him, and OUT; held; down. */
 export const LEAD = { out: 0.32, long: 1.45 } as const;
@@ -167,7 +192,7 @@ const old: Record<string, { of: string; from: (t: number) => number; more?: (t: 
 };
 /** HE GOES: long grand strides from the hip, his head level, the staff set down with every second one; his coat parted and hanging behind him. `pace`: tiles a second as it is painted. */
 export const STRIDE = { long: 1.2, frames: 24, pace: 1.9 } as const;
-const stride: At = (t) => {
+const stride: At = (t, side = 'front') => {
   const T0 = STRIDE.long, v = STRIDE.pace * 45.25, D0 = 0.58 * T0, a = (t / T0) * Math.PI * 2;
   // (a foot down is carried back with the floor; then swung through, its toes last to leave)
   const foot = (mid: number, down: number, high: number): [number, number, number] => {
@@ -176,10 +201,13 @@ const stride: At = (t) => {
     const u = (d > 0 ? d - down / 2 : d + T0 - down / 2) / (T0 - down), e = u * u * (3 - 2 * u), h = Math.sin(Math.PI * u);
     return [v * (down / 2) * (2 * e - 1), high * h ** 0.8, 34 * (1 - u) * (1 - u) - 12 * u];
   };
-  const [lx, lz, lp] = foot(0, D0, 8), [rx, rz, rp] = foot(T0 / 2, D0, 8), [sx, sz] = foot(0.04, 0.62 * T0, 13);
-  return flat({ t: 0, px: 0, pz: -5 + 2.2 * Math.cos(2 * a + Math.PI), py: 2.2 * Math.cos(a), roll: 2.4 * Math.cos(a), yaw: -5 * Math.sin(a), twist: 9 * Math.sin(a), pitch: 5, bend: 3, faceUp: 6, faceTurn: 0, lfx: lx + 2, lfy: 3, lfz: lz, lfp: lp, rfx: rx + 2, rfy: -3, rfz: rz, rfp: rp,
-    H: [11 + 5 * Math.cos(a), -9, -9], F: [sx * 0.62 + 12, FOOT0[1] - 5, sz], on: 1, post: 0, l: 0, lhx: 9 - 9 * Math.cos(a), lhy: 9, lhz: -15 + 3 * Math.cos(a), sing: 0.35, open: 0.12, jaw: 0, split: 0.62, spin: 0, N: [0.03 * Math.sin(a - 0.6), 0.02 * Math.cos(2 * a)], swing: 0.14 * Math.sin(a - 0.5), clap: 0.5 * Math.sin(a - 1.1) } as Beat);
+  // (his staff he carries upright beside him, and sets it down once in every two steps)
+  const [lx, lz, lp] = foot(0, D0, 8), [rx, rz, rp] = foot(T0 / 2, D0, 8), [sx, sz] = foot(0.04, 0.17 * T0, 7), at = walked(side);
+  return { ...flat({ t: 0, px: 0, pz: -5 + 2.2 * Math.cos(2 * a + Math.PI), py: 2.2 * Math.cos(a), roll: 2.4 * Math.cos(a), yaw: -5 * Math.sin(a), twist: 9 * Math.sin(a), pitch: 5, bend: 3, faceUp: 6, faceTurn: 0, lfx: lx + 2, lfy: 3, lfz: lz, lfp: lp, rfx: rx + 2, rfy: -3, rfz: rz, rfp: rp,
+    F: [at[0] + sx, at[1], sz], g: 57 - 0.6 * sz, on: 1, post: 1, tilt: 0.045 * Math.sin(a - 0.9), l: 0, lhx: 9 - 9 * Math.cos(a), lhy: 9, lhz: -15 + 3 * Math.cos(a), sing: 0.35, open: 0.12, jaw: 0, split: 0.62, spin: 0, N: [0.03 * Math.sin(a - 0.6), 0.02 * Math.cos(2 * a)], swing: 0.14 * Math.sin(a - 0.5), clap: 0.5 * Math.sin(a - 1.1) } as Beat), cr: 1 };
 };
+/** Where the staff's foot is as he goes (dots of his own frame; he leans forward, and with his side to us it goes before his face). */
+const walked = (side: WuSide): V3 => { const { H } = heldAt(side); return [H[0] + (H[0] > 18 ? 7 : 3), H[1] - 9, 0]; };
 /** THE LIGHT IN HIS PIPES, each move's own: nine numbers, from his left to his right. */
 const nine = (f: (i: number) => number): number[] => Array.from({ length: 9 }, (_, i) => Math.max(0, Math.min(1, f(i))));
 const climbs = (t: number, a: number, long: number): number => { const u = Math.max(0, Math.min(1, (t - a) / long)); return u * u * (3 - 2 * u); };
@@ -218,32 +246,54 @@ export function bellFalls(t: number, list = 'bell'): { down: number; tip: number
   return { down, tip: since < 0 ? -0.5 * (1 - down) : 0.16 * Math.exp(-since * 6) * Math.sin(since * 30) + 0.012 * up * 1.5 + 0.36 * haul, deep: 7 * down * (1 - 0.5 * haul) * (up > 0.5 ? 0 : 1) - up };
 }
 export interface Moment5 { s: Skeleton; L: Look }
-function solved(m: Move, t: number, U2?: number, aside = 0): { s: Skeleton; v: Record<string, number>; foot: V3; up: V3 } {
-  const v = m.at(m === NEW.walk ? t : Math.max(0, Math.min(m.long, t))), p: Record<string, unknown> = { ...S0 };
+function solved(m: Move, t: number, U2?: number, aside = 0, side: WuSide = 'front'): { s: Skeleton; v: Record<string, number>; foot: V3; up: V3 } {
+  const v = m.at(m === NEW.walk ? t : Math.max(0, Math.min(m.long, t)), side), p: Record<string, unknown> = { ...S0 };
   for (const k of Object.keys(v)) if (!(k in BASE)) p[k] = v[k];
-  const q = (k: string): number => v[k] ?? BASE[k], body = { ...R, ...p, rhIn: 0, rhx: HAND0[0], rhy: HAND0[1], rhz: HAND0[2] } as unknown as Posed;
+  const base = heldAt(side).base, q = (k: string): number => v[k] ?? base[k], body = { ...R, ...p, rhIn: 0, rhx: HAND0[0], rhy: HAND0[1], rhz: HAND0[2] } as unknown as Posed;
   const s0 = solve(B, body), F: V3 = [q('F0'), q('F1'), q('F2')], on = Math.max(0, Math.min(1, q('on'))), post = Math.max(0, Math.min(1, q('post'))), stands = norm([q('tilt'), 0, 1]);
   const H = lerp3(offShoulder(s0, false, [q('H0'), q('H1'), q('H2')]), add(F, mul(stands, q('g'))), post);
   const free = norm([q('U0'), q('U1') + aside, U2 ?? q('U2')]), up = norm(lerp3(lerp3(free, norm(sub(H, F)), on), stands, post)), g = (q('g') * (1 - on) + len(sub(H, F)) * on) * (1 - post) + q('g') * post;
   const s = solve(B, { ...R, ...holding(body as Partial<Bones>, H, up, g, Math.max(0, Math.min(1, q('l'))), Math.max(1.5, g - q('lg'))) } as Posed);
   return { s, v, foot: sub(s.handR, mul(up, g)), up };
 }
+/** HIS STAND, STRUCK, HIS END, his staff held as he holds it when he stands: struck, it leans with his hand, its foot where it stood; at his end he snatches it to him as he screams, and all is as it was. */
+const SNATCH = 0.3;
+function reheld(list: string, o: (typeof old)[string], t: number, side: WuSide): Moment5 {
+  const m = momentAnew(o.of, o.from(t)), h = heldAt(side), L: Look = { ...lookOf(o.of, m), bellK: BELL_K, coded: true, ...(o.more?.(t) ?? {}) }, u = Math.min(1, t / SNATCH), k = list === 'die' ? 1 - u * u * (3 - 2 * u) : 1;
+  if (k <= 0) return { s: m.s, L };
+  const free = { ...R, ...m.q, rhIn: 0, rhx: HAND0[0], rhy: HAND0[1], rhz: HAND0[2] } as Posed, s0 = solve(B, free), still = list === 'idle';
+  const H = still ? h.hand : add(m.s.handR, mul(sub(offShoulder(s0, false, h.H), offShoulder(s0, false, HAND0)), k));
+  const F = still ? h.F : add(add(L.staff.foot, mul(sub(h.F, FOOT0), k)), [0, 0, list === 'die' ? 5 * Math.sin(Math.PI * u) : 0]);
+  const up = norm(sub(H, F)), g = len(sub(H, F)), s = solve(B, { ...R, ...holding(free as Partial<Bones>, H, up, g) } as Posed);
+  return { s, L: { ...L, staff: { foot: sub(s.handR, mul(up, g)), up }, crook: norm(lerp3(s.chest[1], h.crook, k)) } };
+}
+/** WHERE HE STANDS, KNEELS OR HANGS AT HIS PLANTED STAFF the great bell is turned aside of him where it would hide his face: which way it hangs from the staff (degrees to his left from straight ahead), move by
+ *  move, by the side he is seen from (his right side to us, or half to us; from the others it is beside him as it is). */
+const HANGS: Record<string, Partial<Record<WuSide, readonly (readonly [number, number])[]>>> = {
+  gong: { front: [[0.1, -90], [0.34, 35], [1.66, 35], [2.0, -90]], side: [[0.1, -47], [0.34, -18], [1.66, -18], [2.0, -47]] },
+  note: { front: [[0.1, -90], [3.06, -90], [3.36, 32]], side: [[0, -47], [0.2, -20], [0.95, -20], [1.4, -60], [2.3, -60], [2.4, -30]] },
+  empty: { front: [[0, 32], [1.55, 32], [2.2, -90]], side: [[0, -30], [1.6, -30], [2.2, -47]] },
+  listen: { side: [[0.04, -47], [0.3, -160], [2.4, -165], [2.86, -47]] },
+  down: { front: [[0, -90], [0.1, -170], [2.2, -170], [2.7, -90]], side: [[0, -47], [0.1, -4], [2.2, 8], [2.7, -47]] },
+};
+/** (his left as the crook is to have it, for a bell that hangs that way) */
+const hung = (pts: readonly (readonly [number, number])[], t: number): V3 => { const a = (curve(pts)(Math.max(pts[0][0], Math.min(pts[pts.length - 1][0], t))) * Math.PI) / 180; return [-Math.cos(a), -Math.sin(a), 0]; };
 /** Him at `t` seconds of `list`. */
-export function fightAt(list: string, t: number): Moment5 {
+export function fightAt(list: string, t: number, side: WuSide = 'front'): Moment5 {
   const o = old[list];
-  if (o) { const m = momentAnew(o.of, o.from(t)); return { s: m.s, L: { ...lookOf(o.of, m), bellK: BELL_K, coded: true, ...(o.more?.(t) ?? {}) } }; }
+  if (o) return reheld(list, o, t, side);
   const m = NEW[list], fall = bellFalls(t, list);
-  let a = solved(m, t);
+  let a = solved(m, t, undefined, 0, side);
   // (the staff's end as high as the bell is, that it stands on the ground and hangs on its hook at once)
   if (fall && fall.down > 0.02) {
     const K = BELL_K, want = BELL_LONG * K - fall.deep + 1.5, u0 = a.v['U2'] ?? 0, high = (s: ReturnType<typeof solved>): number => bellAt({ staff: { foot: s.foot, up: s.up }, swing: 0, fling: 1, bellK: K }, s.s.chest[1]).hang[2];
-    let lo = -0.9, hi = 0.9; for (let i = 0; i < 12; i++) { const c = (lo + hi) / 2; if (high(solved(m, t, c, 0.12 * fall.down)) < want) lo = c; else hi = c; }
-    a = solved(m, t, u0 + (lo - u0) * fall.down, 0.12 * fall.down);
+    let lo = -0.9, hi = 0.9; for (let i = 0; i < 12; i++) { const c = (lo + hi) / 2; if (high(solved(m, t, c, 0.12 * fall.down, side)) < want) lo = c; else hi = c; }
+    a = solved(m, t, u0 + (lo - u0) * fall.down, 0.12 * fall.down, side);
   }
-  const b = solved(m, t - 1 / 30), q = (k: string): number => a.v[k] ?? BASE[k], k2 = (x: number): number => Math.max(-0.42, Math.min(0.42, x));
-  const was = solved(m, t - 0.09).s.chest[2], [cf, cl] = a.s.chest, dot3 = (x: V3, y: V3): number => x[0] * y[0] + x[1] * y[1] + x[2] * y[2], hit = fall ? t - FALLS[list].hit : -1, fwd: V3 = [a.s.hips[0][0], a.s.hips[0][1], 0];
+  const b = solved(m, t - 1 / 30, undefined, 0, side), base = heldAt(side).base, q = (k: string): number => a.v[k] ?? base[k], k2 = (x: number): number => Math.max(-0.42, Math.min(0.42, x));
+  const was = solved(m, t - 0.09, undefined, 0, side).s.chest[2], [cf, cl] = a.s.chest, dot3 = (x: V3, y: V3): number => x[0] * y[0] + x[1] * y[1] + x[2] * y[2], hit = fall ? t - FALLS[list].hit : -1, fwd: V3 = [a.s.hips[0][0], a.s.hips[0][1], 0];
   const L: Look = { ...LOOK0, t, come: list === 'walk' ? [STRIDE.pace * 45.25 / 30, 0, 0] : sub(a.s.pelvis, b.s.pelvis), lag: [k2(0.75 * dot3(was, cl)), k2(-0.75 * dot3(was, cf))], jaw: q('jaw'), sing: q('sing'), open: q('open'), shake: q('shake') + (hit > 0 ? 1.4 * Math.exp(-hit * 6) : 0), nod: [q('N0'), q('N1') + (hit > 0 ? 0.2 * ringing(hit, 1) : 0)], swing: q('swing') + (fall && t > m.long - 0.2 ? ringing(t - m.long + 0.2, 0.4, 14) : 0) + (list === 'gong' && t > GONG.slap ? 1.25 * ringing(t - GONG.slap, 1, 15) : list === 'gong' ? ringing(t - GONG.ram, 0.5, 18) : 0), fling: q('fling'), clap: (q('clap') + (hit > 0 ? ringing(hit, 0.8, 26) : 0)) * (1 - 0.62 * (fall?.down ?? 0)),
-    wind: add(mul(fwd, q('W0')), [0, 0, q('W2')]), flutter: t, staff: { foot: a.foot, up: a.up }, leftOn: q('l') > 0.6, bellK: BELL_K, coded: true, rise: q('rise'), split: q('split'), spin: q('spin'), swell: q('swell'), ...(list === 'gong' && t > GONG.ram - 0.1 && t < 1.7 ? { crook: [0.1, 1, 0] as V3 } : {}), ...(FILLS[list] ? { fill: FILLS[list](t) } : {}) };
+    wind: add(mul(fwd, q('W0')), [0, 0, q('W2')]), flutter: t, staff: { foot: a.foot, up: a.up }, leftOn: q('l') > 0.6, bellK: BELL_K, coded: true, rise: q('rise'), split: q('split'), spin: q('spin'), swell: q('swell'), ...(HANGS[list]?.[side] ? { crook: hung(HANGS[list][side]!, t) } : list === 'gong' && t > GONG.ram - 0.1 && t < 1.7 ? { crook: [0.1, 1, 0] as V3 } : q('cr') > 1e-3 ? { crook: norm(lerp3(cl, heldAt(side).crook, q('cr'))) } : {}), ...(FILLS[list] ? { fill: FILLS[list](t) } : {}) };
   return { s: a.s, L };
 }
 /** Turned about where he stands by `a` (radians, to his left). */
@@ -263,7 +313,7 @@ export interface Pic { px: Px; ax: number; ay: number }
 export function fightPic(list: string, t: number, side: WuSide): Pic {
   const st = anewStage(side);
   if (list === 'spin') { const w = spinAt(Math.round(t * 10), side); return { px: paintAnew(w.s, w.L, st).px, ax: ANEW_CANVAS.ax, ay: ANEW_CANVAS.ay }; }
-  const m = fightAt(list, t);
+  const m = fightAt(list, t, side);
   const f = bellFalls(t, list);
   if (f && f.down > 0) m.L = { ...m.L, bellTo: { to: norm([-Math.sin(f.tip), 0, -Math.cos(f.tip)]), k: f.down, deep: f.deep } };
   // (off its hook the great bell rolls round till it lies across the picture, its gold to whoever looks on)
@@ -280,17 +330,33 @@ void CANTOR_STAND_LONG;
 // HIS SINGERS: grown men, bare-headed as he is, a short heavy hood lying on the shoulders; each sings into one long bone pipe of his
 /** Their pipes, low voice to high (dots). */
 export const VOICES = [94, 80, 68, 58] as const;
+/** The picture of his fall in which he strikes the sand (at twelve a second: act1/cantor_fight.gd has him down there by then). */
+const LANDS = 7;
 export const SG_LISTS = [{ name: 'idle', n: 6, fps: 5 }, { name: 'sing', n: 14, fps: 14 }, { name: 'reel', n: 4, fps: 12 }, { name: 'die', n: 12, fps: 12 }, { name: 'climb', n: 10, fps: 14 }] as const;
 export function singerPic(voice: number, list: string, i: number, side: WuSide): Pic {
   const n = SG_LISTS.find((l) => l.name === list)!.n, u = i / Math.max(1, n - 1), turn = (i / n) * Math.PI * 2;
-  const fall = list === 'die' ? Math.min(1, (u * 1.25) ** 2) : 0, fill = list === 'sing' ? Math.min(1, (i + 1) / 7) : 0, on = list === 'sing' ? (i < 6 ? 0.2 : 0.95 + 0.2 * Math.sin(turn * 2)) : list === 'idle' ? 0.5 + 0.15 * Math.sin(turn) : list === 'reel' ? 0 : Math.max(0, 0.4 - 2 * u), back = list === 'reel' ? 7 * Math.sin(Math.PI * Math.min(1, (i + 1) / n)) : 0, sway = list === 'sing' ? 1.6 * Math.sin(turn) : list === 'idle' ? 0.8 * Math.sin(turn) : 0;
+  // (struck down he goes over the edge each in his own way, art/cantor_fallen.ts: on his face, on his side, on his back, down on his knees; and from the picture in which he strikes the sand he lies as one built there)
+  const lies = list === 'die' && i >= LANDS, fall = list === 'die' ? Math.min(1, (i / LANDS) ** 2) : 0, fill = list === 'sing' ? Math.min(1, (i + 1) / 7) : 0, on = list === 'sing' ? (i < 6 ? 0.2 : 0.95 + 0.2 * Math.sin(turn * 2)) : list === 'idle' ? 0.5 + 0.15 * Math.sin(turn) : list === 'reel' ? 0 : Math.max(0, 0.4 - 2 * u), back = list === 'reel' ? 7 * Math.sin(Math.PI * Math.min(1, (i + 1) / n)) : 0, sway = list === 'sing' ? 1.6 * Math.sin(turn) : list === 'idle' ? 0.8 * Math.sin(turn) : 0;
   // (up onto his stone: bent over his pipe, a push of the legs, and he stands)
   const up = list === 'climb' ? Math.sin(Math.PI * Math.min(1, u * 1.15)) : 0;
   const tall = VOICES[voice], b = new Solid7(), st = anewStage(side);
-  // (falling he goes over backward off his stone, his pipe over him)
-  const T1 = (v0: V3): V3 => { const v: V3 = [v0[0] + 17 * up * (v0[2] / 60), v0[1], v0[2] * (1 - 0.17 * up)], a = fall * 1.42, x = v[0] + (sway - back) * (v[2] / 60); return [x * Math.cos(a) - v[2] * Math.sin(a), v[1], Math.max(0.6, x * Math.sin(a) + v[2] * Math.cos(a) + 5 * fall)]; };
-  const m = (r: keyof typeof RAMPS, o = {}): number => b.stuff({ ramp: RAMPS[r], gain: 1.2, edge: true, ...o });
+  // (in the air he is no plank: his legs hang back and his head goes first, his back a bow)
+  const a0 = fall * 0.55, a1 = (fall * 1.65) / 60;
+  const T1 = (v0: V3): V3 => {
+    const v: V3 = [v0[0] + 17 * up * (v0[2] / 60), v0[1], v0[2] * (1 - 0.17 * up)], x = v[0] + (sway - back) * (v[2] / 60), y = v[1], z = v[2];
+    if (!fall) return [x, y, Math.max(0.6, z)];
+    // (the highest voice goes down on his knees: his robe pools under him, his trunk goes over forward)
+    if (voice === 3) { const low = Math.min(z, 34), hi = Math.max(0, z - 34), b0 = 1.25 * fall, wide = 1 + 0.55 * fall * (1 - low / 34), w = z > 34 ? x : 0; return [(z > 34 ? 0 : x * wide) + hi * Math.sin(b0) + w * Math.cos(b0), y * wide, Math.max(0.6, low * (1 - 0.7 * fall) + hi * Math.cos(b0) - w * Math.sin(b0))]; }
+    const a = a0 + a1 * z, on = (Math.cos(a0) - Math.cos(a)) / a1, hi = (Math.sin(a) - Math.sin(a0)) / a1 + 6 * fall, w = voice === 1 ? y : voice === 2 ? -x : x, g = on + w * Math.cos(a), h = Math.max(0.6, hi - w * Math.sin(a));
+    return voice === 1 ? [x + 9 * fall * Math.sin((Math.PI * z) / 60), g, h] : [voice === 2 ? -g : g, y, h];
+  };
+  const m = (r: keyof typeof RAMPS, o = {}): number => b.stuff({ ramp: PALE[r], gain: 1.2, edge: true, ...o });
   const ROBE = m('mantle', { lift: 0.06 }), CAPE = m('robe', { lift: 0.02 }), SKIN = m('skin'), LIGHT = b.stuff({ ramp: FILL, gain: 1.1, lift: 0.24, takes: 0, glows: true }), BONE = m('bone', { lift: 0.04, paint: (u2: number, _v: number, tone: number) => (u2 < fill ? [LIGHT, fill < 0.99 && u2 > fill - 0.09 ? 6 : Math.max(2, Math.min(5, tone + 1))] : 0) }), DARK = m('hollow'), STOLE = m('stole'), LIN = m('lining'), IRON = m('iron');
+  if (lies) {
+    fallenSolid(b, voice, (i - LANDS) / (n - 1 - LANDS), { ROBE, CAPE, LIN, HEM: STOLE, SKIN, DARK, BONE, IRON }, tall);
+    // (no light round him any more: he lies there)
+    return { px: unlined(paint7(b, st, [], ANEW_CANVAS.w, ANEW_CANVAS.h, null, null, PINK_GLOW), b).px, ax: ANEW_CANVAS.ax, ay: ANEW_CANVAS.ay };
+  }
   const FIRE = b.stuff({ ramp: PINK_GLOW, gain: 0, lift: 0.3 + 0.35 * Math.min(1, on), takes: 0, glows: true });
   const lean = -3 + 4 * Math.min(1, on), rg = (x: number, z: number, f: number, l: number, w = 0): V3[] => ring([x, 0, z], [f, 0, 0], [0, l, 0], 14, (_d, j) => 1 + (j % 2 ? w : -w)).map(T1);
   b.loft('robe', ROBE, [rg(lean * 0.6, 44, 5, 7), rg(lean * 0.4, 34, 5.5, 7, 0.02), rg(0, 20, 7, 8.4, 0.07), rg(-1, 8, 9, 10, 0.1), rg(-2, 0.8, 11, 11.6, 0.12)], { back: LIN });
@@ -301,9 +367,9 @@ export function singerPic(voice: number, list: string, i: number, side: WuSide):
   b.loft('head', SKIN, [hr(1.2, 2.6, 2.4, -6.4), hr(0.8, 3.6, 3.1, -3), hr(0.2, 4.3, 3.7, 1), hr(-0.2, 4.4, 3.8, 3.6), hr(-0.6, 3.2, 2.9, 6), hr(-0.8, 1.2, 1.1, 7)], { cap: [true, true] });
   for (const q of [1, -1]) b.block(`eye${q}`, DARK, Hd(3.9, q * 1.6, 1.1), [0.7, 0, 0], [0, 0.9, 0], [0, 0, 0.6]);
   b.block('mouth', on > 0.3 ? FIRE : DARK, Hd(4.0, 0, -3), [0.8, 0, 0], [0, 1.3, 0], [0, 0, 0.7 + 1.3 * Math.min(1, on)]);
-  const px0 = hx + 8.6, tilt = 14 * fall, pp = (z: number): V3 => T1([px0 + tilt + z * (0.02 + 0.12 * fall), 0, z]);
+  const px0 = hx + 8.6, tilt = 14 * fall, pp0 = (z: number): V3 => T1([px0 + tilt + z * (0.02 + 0.12 * fall), 0, z]), pp = (z: number): V3 => (fall ? lerp3(pp0(10), pp0(44), (z - 10) / 34) : pp0(z));
   // (half way down it is out of his hands: it breaks beside him, act1/cantor_fight_fx.gd `falls`)
-  const holds = !(list === 'die' && u > 0.3);
+  const holds = !(list === 'die' && i > 3);
   if (holds) b.loft('pipe', BONE, along([[0.6, 2.0], [8, 2.5], [tall * 0.5, 2.7], [tall * 0.8, 3.0], [tall, 3.5]].map(([z, r]) => ({ p: pp(z), x: r, y: r })), [0, 1, 0], 9), { cap: [true, false] });
   if (holds) b.loft('pipein', on > 0.3 ? FIRE : DARK, along([{ p: pp(tall - 3), x: 2.4, y: 2.4 }, { p: pp(tall + 0.1), x: 2.7, y: 2.7 }], [0, 1, 0], 9), { cap: [true, false] });
   if (holds) for (const z of [16, 34]) b.loft(`band${z}`, IRON, along([{ p: pp(z), x: 3, y: 3 }, { p: pp(z + 1.6), x: 3, y: 3 }], [0, 1, 0], 9));
@@ -314,5 +380,5 @@ export function singerPic(voice: number, list: string, i: number, side: WuSide):
     if (fall < 0.2) for (let k = 0; k < 3; k++) b.loft(`f${q}${k}`, SKIN, along([-60, 0, 60, 120].map((a) => ({ p: add(add(hand, [0.6, -q * 2, 1.4 - k * 1.4]), [Math.cos((a * Math.PI) / 180) * 3.3, q * Math.sin((a * Math.PI) / 180) * 3.3, 0]), x: 0.7, y: 0.7 })), [0, 0, 1], 4), { cap: [true, true] });
   }
   if (on > 0.3 && holds) b.glows.push({ a: pp(tall), b: pp(tall + 4), r: 7, k: 0.8 * Math.min(1, on) }, { a: Hd(6, 0, -3), b: Hd(8, 0, -3), r: 5, k: 0.6 });
-  return { px: paint7(b, st, [], ANEW_CANVAS.w, ANEW_CANVAS.h, ENEMY_RIM, null, PINK_GLOW).px, ax: ANEW_CANVAS.ax, ay: ANEW_CANVAS.ay };
+  return { px: unlined(paint7(b, st, [], ANEW_CANVAS.w, ANEW_CANVAS.h, ENEMY_RIM, null, PINK_GLOW), b).px, ax: ANEW_CANVAS.ax, ay: ANEW_CANVAS.ay };
 }

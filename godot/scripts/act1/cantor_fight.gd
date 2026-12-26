@@ -242,6 +242,11 @@ func gone_voices() -> int:
 	return int(a1.get("gone", 0))
 
 
+## (the row of his list of colours, tools/bake_cantor_fight.ts: a bit for each voice gone, and one for ash after his last note)
+func inks() -> int:
+	return gone_voices() + 16 * int(a1.get("ash", 0))
+
+
 ## (for the log of his signs, pair_signs_log.gd: each move that strikes a place on the ground, how much of its warning is over)
 func signs() -> Array:
 	if act == null:
@@ -751,6 +756,9 @@ func _note(m, F, n: int, dmg: float, t0: float, t1: float, dt: float, hero) -> v
 		F.sun_goes()
 	if crossed(t0, t1, hit + 0.45):
 		F.sunk = false
+	# (it has burnt them out: as the light sinks in his pipes it leaves ash behind, for good)
+	if crossed(t0, t1, hit + 0.36):
+		a1["ash"] = 1
 	if crossed(t0, t1, float(L["from"])):
 		tell(F.in_note.bind(m.world), hit - t1, hit - t1 + 1.3, "note")
 	if t1 >= 0.3 and t1 < hit:
@@ -821,10 +829,26 @@ func died(m) -> void:
 	var hand := hand_of(true, m.face, m.art)
 	F.remains(m.world, beside(m.world, m.face, hand, 0.36, 0.97), BREAKS, TOLLS)
 	m.get_tree().create_timer(TOLLS).timeout.connect(func() -> void: if is_instance_valid(m): heard(m, "bell_lands", 1.0, 0.0, -5.0))
-	for o in singers:
-		if is_instance_valid(o) and not o.dead:
-			o.life = 1.0
-			o.hurt(2.0)
+	# (his singers with him, one after another, not from one end to the other)
+	var at := 0.0
+	for i: int in FALL_ORDER:
+		var o = singers[i] if i < singers.size() else null
+		if o == null or not is_instance_valid(o) or o.dead:
+			continue
+		var down := func() -> void:
+			if is_instance_valid(o) and not o.dead:
+				o.life = 1.0
+				o.hurt(2.0)
+		if at <= 0.0:
+			down.call()
+		else:
+			m.get_tree().create_timer(at).timeout.connect(down)
+		at += float(FALL_APART[i])
+
+
+## (which of them goes down after which, and how long after the one before each of them: seconds)
+const FALL_ORDER := [1, 3, 0, 2]
+const FALL_APART := [0.27, 0.19, 0.2, 0.13]
 
 
 func lift(_m) -> float:
@@ -941,8 +965,14 @@ class Singer extends "res://scripts/act1/act1.gd":
 			return {}
 		return {"list": "sing", "i": clampi(floori(since / fills * 7.0), 0, 6) if since < fills else 7 + int((since - fills) * 14.0) % 7}
 
-	## STRUCK DOWN he goes over the edge of his stone, toward the middle of the place, side on (fallen toward or away from us he looked to be standing still), and comes down on the sand clear of it;
-	## his pipe breaks beside him. The next wave that goes over him buries him (act1/cantor_fight_fx.gd `falls`, `_buries`).
+	## STRUCK DOWN he goes over the edge of his stone toward the middle of the place and comes down on the sand clear of it, EACH OF THE FOUR IN HIS OWN WAY (src/art/cantor_fallen.ts): on his face, on his
+	## side, on his back over his pipe, down on his knees. His pipe breaks beside him. The next wave that goes over him buries him (act1/cantor_fight_fx.gd `falls`, `_buries`).
+	## `voice`: which of the four he is. LIES: where his head lies from the way he looks (degrees to his left), and how far his middle is that way from where his feet stood (tiles): as painted.
+	## TURNS: how far round from the way he falls his head comes to lie (degrees). HEADS: the ways a head may lie: never straight up or down the picture (there he looked to be standing).
+	var voice := 0
+	const LIES := [[0.0, 0.66], [90.0, 0.53], [180.0, 0.57], [0.0, 0.13]]
+	const TURNS := [10.0, 80.0, -60.0, 25.0]
+	const HEADS := [Vector2(1, 0), Vector2(0.7071, -0.7071), Vector2(0, -1), Vector2(-1, 0), Vector2(-0.7071, 0.7071), Vector2(0, 1)]
 	var fell := 0.0
 	var lies := Vector2.INF
 	var buried := false
@@ -957,12 +987,20 @@ class Singer extends "res://scripts/act1/act1.gd":
 		var far := 1.62
 		while far > 0.95 and not m.mgr.map.fits((home + to * far).x, (home + to * far).y, 0.2, true):
 			far -= 0.1
-		# (he goes over backward: his head comes to lie further that way than his feet)
-		var over := 1.0 if to.x - to.y >= 0.0 else -1.0
-		m.face = Vector2(-1, 1).normalized() * over
-		lies = home + to * far - Vector2(1, -1).normalized() * over * 0.55
+		# (of the ways a head may lie the nearest to his own that none who lies there has)
+		var want := to.rotated(deg_to_rad(float(TURNS[voice])))
+		var taken: Array = F.fallen.map(func(q): return q["head"]) if F != null else []
+		var head: Vector2 = HEADS[0]
+		var best := -9.0
+		for h: Vector2 in HEADS:
+			var fits: float = h.dot(want) - (3.0 if h in taken else 0.0)
+			if fits > best:
+				best = fits
+				head = h
+		m.face = head.rotated(deg_to_rad(float(LIES[voice][0])))
+		lies = home + to * far - head * float(LIES[voice][1])
 		if F != null:
-			F.falls(m, home + to * far, over)
+			F.falls(m, home + to * far, head, voice)
 
 	func lift(_m) -> float:
 		return STONE / 2.0 * _u() * (1.0 - fell * fell)

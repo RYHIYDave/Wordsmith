@@ -209,7 +209,7 @@ static func shows(m, _list: String, _i: int) -> void:
 		var away := clampf(-(m.face.x + m.face.y) * 2.0 + 0.6, 0.0, 1.0)
 		M.set_shader_parameter("cold", (fx.sun * maxf(0.75, away) if fx != null and not m.dead else 0.0))
 		M.set_shader_parameter("neck", m.global_position.y - 66.0)
-		M.set_shader_parameter("row", float(m.h2.gone_voices()) if m.h2 != null and m.h2.has_method("gone_voices") else 0.0)
+		M.set_shader_parameter("row", float(m.h2.inks()) if m.h2 != null and m.h2.has_method("inks") else 0.0)
 		# (struck, he is lit where the blade lands, no more)
 		# (two pictures and gone, and not again at once: an archer strikes him many times a second, and he wore the light like a paper star)
 		var now := Time.get_ticks_msec() if not OS.has_feature("movie") else int(Engine.get_process_frames() * 1000.0 / 30.0)
