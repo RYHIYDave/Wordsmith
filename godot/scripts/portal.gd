@@ -603,7 +603,7 @@ func _push_back() -> float:
 
 
 ## THE HALL GOES DARK round a great one. Every dot of the town takes its colour from one small table (solid_place.gd `_tones`), the wheel's stones too, under its light: that table is told darker, in
-## two dozen steps, toward the night's blue; its last row, the fires, is left. Whoever stands about: on_him.
+## two dozen steps, toward the night's blue; its last row, the fires, is left. The hero, and what else is lit where it stands: on_him.
 var gloom := 0.0
 var _gloom_at := 0
 var _bright: Array = []    # [the table, as it was, how much of the dark it takes, how many of its rows]: the hall's; and the grounds' round it (grounds.gd), which lie under the night sky
@@ -615,17 +615,27 @@ func _dims(dt: float) -> void:
 	_gloom_at = step
 	if _bright.is_empty():
 		_bright.append([town.anew._tones, town.anew._tones.get_image(), 1.0, 2])
-		var round_it = town.anew.get("grounds")
-		if round_it != null and round_it._sheet_mat != null and round_it._sheet_mat.get_shader_parameter("tones") is ImageTexture:
-			var far: ImageTexture = round_it._sheet_mat.get_shader_parameter("tones")
-			_bright.append([far, far.get_image(), 0.8, 1])
+		# (what lies round the town is one still picture, with a table of its own: grounds.gd lays it among the deep)
+		for n in town.anew._deep:
+			var far = n.material.get_shader_parameter("tones") if n is CanvasItem and n.material is ShaderMaterial else null
+			if far is ImageTexture and far != town.anew._tones and not _bright.any(func(q): return q[0] == far):
+				_bright.append([far, far.get_image(), 1.0, 1])
+		# (and its people at their work, each with a table of his own: town_folk.gd)
+		if town.folk != null:
+			for w in town.folk._who.values():
+				var his: ImageTexture = w["mat"].get_shader_parameter("pal")
+				_bright.append([his, his.get_image(), 0.9, 9])
 	for q in _bright:
 		var dim: Image = q[1].duplicate()
 		var k: float = step / 24.0 * float(q[2])
 		for y in mini(int(q[3]), dim.get_height()):
+			var burns := false
 			for x in dim.get_width():
 				var c := dim.get_pixel(x, y)
-				dim.set_pixel(x, y, Color(c.r * (1.0 - 0.80 * k), c.g * (1.0 - 0.76 * k), c.b * (1.0 - 0.60 * k)))
+				# (coals, flames and lit windows burn on in the dark: the row's reds and yellows of fire, and the two that follow them, its heart)
+				burns = c.r > 0.74 and c.b < (0.39 if q[2] == 1.0 else 0.25) * c.r or burns and c.r > 0.97
+				var d := k * 0.3 if burns else k
+				dim.set_pixel(x, y, Color(c.r * (1.0 - 0.80 * d), c.g * (1.0 - 0.76 * d), c.b * (1.0 - 0.60 * d), c.a))
 		q[0].update(dim)
 
 
@@ -787,6 +797,7 @@ func _order_now() -> void:
 	else:
 		_shown(_tongue, _tongues[mini(best, _tongues.size() - 1)], hop)
 	_tell_lights()
+	_lit_ground.set_shader_parameter("line", 1.0 - 0.8 * gloom)
 	_lit_ground.set_shader_parameter("beat", fposmod(_clock * 0.55, 1.4) if state != "turning" else fposmod(_clock * 1.8, 1.1))
 	_deep.set_shader_parameter("frame", posmod(int(_went), int(_shared["round"])))
 	_deep.set_shader_parameter("open", open)
@@ -806,7 +817,7 @@ func _tell_lights() -> void:
 ## How the wheel's light lies on one who stands before it (town_anew.gd `more_light`).
 func on_him(w: Vector2) -> Color:
 	var d := Vector2(w.x - at.x, w.y - at.y)
-	var dark := Color(-0.46, -0.42, -0.30, 0.0) * gloom
+	var dark := Color(-0.60, -0.55, -0.38, 0.0) * gloom
 	if d.y < 0.1:
 		return dark
 	var k := clampf(1.35 - d.length() / 5.2, 0.0, 1.0) * clampf(d.y / (absf(d.x) * 0.6 + 0.4), 0.0, 1.0) * level
@@ -829,7 +840,7 @@ func _process(dt: float) -> void:
 		hero.look_zoom_want = 4.0 / 3.0
 		hero.look_pace = 2.5
 		hero.look_want = middle() + Vector2(-26, 82) - Iso.to_screen(hero.world.x, hero.world.y)
-	drinks = move_toward(drinks, 0.52 if state in ["turning", "open", "taking"] else 0.0, dt / 0.5)
+	drinks = move_toward(drinks, 0.52 if state in ["turning", "open", "taking"] or state == "gone" and great != null else 0.0, dt / 0.5)
 	_drifts(dt)
 	_dims(dt)
 	match state:

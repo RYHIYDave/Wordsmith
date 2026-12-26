@@ -23,6 +23,15 @@ func _look(to: Vector2) -> void:
 	_h._turn(to)
 
 
+## To that very spot (`_to` is content a tile short of it).
+func _step(at: Vector2, most := 2.0) -> void:
+	var t := 0.0
+	while t < most and _h.world.distance_to(at) > 0.17:
+		_go(_screen(at - _h.world))
+		t += await _frame()
+	_go(Vector2.ZERO)
+
+
 func portal(M, hero, dir: String, P, picks: Array) -> void:
 	_m = M
 	_h = hero
@@ -33,6 +42,15 @@ func portal(M, hero, dir: String, P, picks: Array) -> void:
 	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Music"), -10.0)
 	for w in _folk_there():
 		w["rounds"] = 99
+	if M._arg("ways") == "1":
+		# (which ways are open from the forge to the wheel, round the front of the mystic's stall)
+		for a in [Vector2(18.9, 7.9), Vector2(19.6, 9.2), Vector2(18.4, 7.4), Vector2(20.4, 9.4)]:
+			for b in [Vector2(16.6, 13.4), Vector2(17.6, 13.8), Vector2(19.4, 12.4), Vector2(15.6, 12.4)]:
+				var L: Array = _way(a, b)
+				print("WAY %s to %s: %d, %s" % [a, b, L.size(), L.map(func(q): return Vector2(q).snapped(Vector2(0.1, 0.1)))])
+		for w in _folk_there():
+			print("WHO ", w.get("kind", "?"), " ", w.get("at", w.get("world", "?")))
+		return
 	P.rest()
 	P._bits.clear()
 	P.pos = 6.0
@@ -51,7 +69,7 @@ func portal(M, hero, dir: String, P, picks: Array) -> void:
 	_began = P._clock
 	_mark("portal")
 	# 0 to 4: he turns from the forge and comes across the hall, past the mystic's counter
-	await _for(1.1)
+	await _for(2.2)
 	await _to(Vector2(16.3, 9.6), false, 3.0)
 	_act("mystic")
 	await _to(Vector2(15.3, 11.0), false, 3.0)
@@ -59,7 +77,7 @@ func portal(M, hero, dir: String, P, picks: Array) -> void:
 	P.holds = true
 	P.begin({"level": 7, "floor": place, "name": "", "big": false, "boss": ""})
 	_said(P, "it wakes")
-	await _to(spot + Vector2(0.15, 0.1), false, 3.0)
+	await _step(spot + Vector2(0.15, 0.1), 3.0)
 	_look(Vector2(0.1, -1))
 	while P.state == "turning":
 		await _frame()
@@ -68,7 +86,7 @@ func portal(M, hero, dir: String, P, picks: Array) -> void:
 	# (he walks in; it has him before he is there)
 	P.holds = false
 	P.t = P.stays() - 0.32
-	await _to(Vector2(P.at.x + 0.05, P.at.y + 1.7), false, 0.4)
+	await _step(Vector2(P.at.x + 0.05, P.at.y + 1.6), 0.4)
 	while P.state != "gone":
 		await _frame()
 	_said(P, "gone")
@@ -81,10 +99,11 @@ func portal(M, hero, dir: String, P, picks: Array) -> void:
 	_said(P, "thrown home")
 	await _for(3.5)
 	# (he goes after what lies there, and has it)
-	await _to(Vector2(P.at.x - 1.6, P.at.y + 2.75), false, 2.0)
-	await _to(Vector2(P.at.x - 1.7, P.at.y + 3.9), false, 2.0)
-	await _for(0.5)
-	await _to(spot + Vector2(0.4, 0.0), false, 3.0)
+	await _step(Vector2(P.at.x - 1.75, P.at.y + 2.6))
+	await _step(Vector2(P.at.x - 1.75, P.at.y + 4.1))
+	await _step(Vector2(P.at.x - 0.7, P.at.y + 4.3))
+	await _for(0.55)
+	await _step(spot + Vector2(0.3, 0.0), 3.0)
 	_look(Vector2(0.1, -1))
 	# 14 to 27: once more
 	P.holds = false
@@ -96,10 +115,10 @@ func portal(M, hero, dir: String, P, picks: Array) -> void:
 	# (it opens, looks about, finds him: he steps back to the left, and to the right, and it goes with him)
 	while P.t < 2.35:
 		await _frame()
-	await _to(spot + Vector2(-0.75, 0.1), false, 1.0)
+	await _step(spot + Vector2(-1.45, 0.1), 1.0)
 	_look(Vector2(0.4, -1))
 	await _for(0.55)
-	await _to(spot + Vector2(1.05, 0.1), false, 1.5)
+	await _step(spot + Vector2(1.45, 0.0), 1.5)
 	_look(Vector2(-0.4, -1))
 	while P.state != "gone":
 		await _frame()
