@@ -25,7 +25,7 @@ anybody yet; at which second of each what happens stands in docs/audit/2026-12-2
 | through a rib of the hull; the rib falls | `moor_anchor_rib`; `moor_mast_fall` | at once |
 | jerked out of the sand | `moor_air_jerk` | as it lets go |
 | dizzy | `moor_reels` | as he stops |
-| his end: the anchor falls, the chain lies down, the iron springs off his mouth, one breath, he goes over | `moor_slips`, `moor_runs_out`, `moor_muzzle`, `moor_last_breath`, `moor_body` | at each |
+| his end: the anchor falls, the chain lies down, down on one knee, the iron springs off his mouth, one breath, he goes over | `moor_slips`, `moor_runs_out`, `moor_body` (softly), `moor_muzzle`, `moor_last_breath`, `moor_body` | at each |
 
 ## The place
 

@@ -17,8 +17,8 @@ const WHO := {
 }
 
 ## (THE CHAINED ONE ON HIS SHORE, off, shore/ship_shore.gd: his great moves come up close there too, so it is another length than in the prison; laid on by its own name)
-const ON_SHORE := {"warrior": 1.04, "mage": 1.1, "warlock": 0.66, "ranger": 0.6, "tinkerer": 0.42, "brawler": 0.68}
-const SHORE_LIFE := 1.14
+const ON_SHORE := {"warrior": 1.01, "mage": 1.1, "warlock": 0.75, "ranger": 0.47, "tinkerer": 0.58, "brawler": 0.94}
+const SHORE_LIFE := 1.9
 
 ## (where the common row does not fit one fight, its own number for that hero)
 const HIS_OWN := {

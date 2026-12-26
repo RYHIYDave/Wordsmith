@@ -561,7 +561,7 @@ static func strength(main, f: int, n: int) -> Dictionary:
 const EASE_TO := 4
 const EASED := 8
 const EASE := {
-	"headsman": [1.0, 1.0, 0.85, 0.9],
+	"headsman": [1.0, 1.0, 0.85, 0.9], "chained": [1.0, 1.0, 0.6, 1.0],
 	"stoker": [1.0, 1.0, 0.65, 0.5], "unfinished": [1.0, 1.0, 0.65, 0.3], "queen": [1.0, 1.0, 0.6, 0.34], "cantor": [1.0, 1.0, 1.0, 0.35], "stag": [1.0, 1.0, 0.52, 0.31],
 	"crier": [1.0, 1.0, 0.85, 0.27], "ratking": [1.0, 1.0, 0.8, 0.2], "scraper": [1.0, 1.0, 0.9, 0.22], "physician": [1.0, 1.0, 0.9, 0.48], "princess": [1.0, 1.0, 0.36, 0.6],
 	"prince": [1.0, 1.0, 0.9, 0.22], "gqueen": [1.0, 0.75, 0.68, 0.235], "gking": [1.0, 0.55, 0.3, 0.38],
