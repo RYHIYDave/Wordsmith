@@ -165,6 +165,11 @@ func _page(crowd: bool) -> void:
 	h.scene_pace = 0.0
 
 
+## (`--few=1`: so many of them and no more, and none of her own at her blows, that her blade is seen)
+func _few(how: Array) -> Array:
+	return how if M._arg("few") == "" else how.slice(0, int(M._arg("few")))
+
+
 ## Every one of her lists as the game plays it.
 func _moves() -> void:
 	_mid = true
@@ -192,8 +197,8 @@ func _moves() -> void:
 		await _play(0.2)
 	if on.call("tap"):
 		h._turn(side)
-		_come([[1.9, 0.0, 1.4], [2.2, 34.0, 1.6], [2.2, -34.0, 1.6]], 0.5, 1.0e6)
-		_raise(3)
+		_come(_few([[1.9, 0.0, 1.4], [2.2, 34.0, 1.6], [2.2, -34.0, 1.6]]), 0.5, 1.0e6)
+		_raise(3 if M._arg("few") == "" else 0)
 		await _play(0.3)
 		tell.call("three blows")
 		h.kit.blow = -1
@@ -216,7 +221,7 @@ func _moves() -> void:
 		await _play(0.9)
 	if on.call("big"):
 		h._turn(side)
-		_come([[4.0, 0.0, 3.6], [5.0, 12.0, 4.6]], 0.4, 1.0e6)
+		_come(_few([[4.0, 0.0, 3.6], [5.0, 12.0, 4.6]]), 0.4, 1.0e6)
 		_raise(5)
 		await _play(0.2)
 		tell.call("lifts the wheel")

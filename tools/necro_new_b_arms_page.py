@@ -56,8 +56,8 @@ b = [pic(a, 'stand-0-front').getbbox() for a in ('own', 'field', 'bone', 'grave'
 B = (min(q[0] for q in b), min(q[1] for q in b), max(q[2] for q in b), max(q[3] for q in b))
 small = Image.new('RGBA', (page.width // 2, B[3] - B[1] + 34), GROUND + (255,))
 x = GAP * 2
-for shape in (False, True):
-    for c in ('stand-0-front', 'stand-0-side'):
+for shape, views in ((False, ('stand-0-front', 'stand-0-side')), (True, ('stand-0-front',))):
+    for c in views:
         for a in ('own', 'field', 'bone', 'grave'):
             im = pic(a, c); q = im.getbbox(); im = im.crop((q[0], B[1], q[2], B[3]))
             if shape:
