@@ -151,31 +151,31 @@ void fragment() {
 	# (COLOR: which of five; how far it has spread; toward what it glows and how much, as the gas before it; there)
 	"fumes": B.NOISE + """
 const vec3 G0 = vec3(0.075, 0.135, 0.090), G1 = vec3(0.150, 0.250, 0.115), G2 = vec3(0.225, 0.350, 0.135), G3 = vec3(0.420, 0.560, 0.200), G4 = vec3(0.690, 0.820, 0.350);
-float edge(float a, float s) { float t5 = sin(a * 4.0 - TIME * 0.55 + s * 2.0 + 1.3 * sin(a * 1.0 + s)); return 0.87 + 0.08 * sin(a * 2.0 + s + TIME * 0.40) + 0.10 * t5 * abs(t5) + 0.05 * sin(a * 7.0 + TIME * 0.8 + s * 3.0); }
+float edge(float a, float s) { float t5 = sin(a * 4.0 - TIME * 0.55 + s * 2.0 + 1.3 * sin(a * 1.0 + s)); return 1.02 + 0.08 * sin(a * 2.0 + s + TIME * 0.40) + 0.10 * t5 * abs(t5) + 0.05 * sin(a * 7.0 + TIME * 0.8 + s * 3.0); }
+// (slow rolls that go through it, one behind another)
+float roll(vec2 q, float s) { return sin(q.x * 3.1 + s + TIME * 0.42 + 0.9 * sin(q.y * 3.0 + s)) * sin(q.y * 5.4 - TIME * 0.50 + s * 1.7 + 1.1 * sin(q.x * 2.2 + s)); }
 float high(vec2 q, float g, float s, out float d) {
 	d = g * edge(atan(q.y, q.x), s) - length(q);
 	if (d <= 0.0) return 0.0;
-	return 4.0 + 8.0 * smoothstep(0.0, 0.30, d) + 2.0 * sin(q.x * 5.0 + q.y * 3.0 + s + TIME * 0.7) * smoothstep(0.1, 0.4, d);
+	return 4.0 + 5.0 * smoothstep(0.0, 0.22, d) + 12.0 * smoothstep(-0.15, 0.95, roll(q, s)) * smoothstep(0.02, 0.36, d);
 }
 vec4 shown(vec4 col, vec2 uv, vec4 d_) {
 	vec2 per = vec2(d_.x / d_.z, d_.y / d_.w), gr = floor(at / 2.0) * 2.0 + 1.0;
 	if (length(vec2(gr.x / 32.0 + (gr.y - 384.0) / 16.0, (gr.y - 384.0) / 16.0 - gr.x / 32.0) * 0.5) > RIM_) return vec4(0.0);
-	vec2 p = (uv + (gr - at) * per - 0.5) * 2.6;
-	float whole = 0.5 / per.x / 1.3, g = col.g, s = floor(col.r * 8.0) * 13.7, e8 = col.b * 8.0, ang = floor(e8) * 0.7853982, warm = fract(e8) / 0.95;
+	vec2 p = (uv + (gr - at) * per - 0.5) * 2.8;
+	float whole = 0.5 / per.x / 1.4, g = col.g, s = floor(col.r * 8.0) * 13.7, e8 = col.b * 8.0, ang = floor(e8) * 0.7853982, warm = fract(e8) / 0.95;
 	vec3 c = vec3(0.0); bool hit = false; vec2 on = p; float d = 0.0;
-	for (float z = 14.0; z > -0.5; z -= 2.0) {
+	for (float z = 22.0; z > -0.5; z -= 2.0) {
 		vec2 q = p + vec2(0.0, z * 2.0 / whole); float dd, H = high(q, g, s, dd);
 		if (dd <= 0.0 || H < z) continue;
 		hit = true; on = q; d = dd;
 		if (H - z >= 4.0) { c = z < 4.0 ? G0 : G1; if (H - z < 6.5) c = G2; }
 		else {
-			float a = atan(q.y, q.x), r = length(q) / max(g, 0.05);
-			float f = fract(r * 2.5 + 0.42 * sin(a * 2.0 + s + TIME * 0.30) + 0.20 * sin(a * 3.0 - s) - TIME * 0.10);
-			c = dot(q, vec2(-0.45, -0.8)) + 0.25 * sin(a * 2.0 + s) > 0.06 ? G2 : G1;
-			float arc = sin(a * 1.5 + s * 3.0 + floor(r * 2.5) * 2.2);
-			if (r > 0.25 && arc > -0.1) { if (f < 0.13 * arc + 0.03) c = G3; else if (f > 0.94) c = G0; }
+			// (each roll lit on the side to the light, deep behind it)
+			float up_ = roll(q, s) - roll(q + vec2(-0.09, -0.15), s);
+			c = up_ > 0.42 ? mix(G2, G3, 0.55) : up_ > 0.05 ? G2 : up_ > -0.38 ? G1 : G0 * 1.25;
 			float lit_ = dot(normalize(q + 0.0001), vec2(-0.55, -0.83));
-			if (dd < 0.035) c = lit_ > -0.2 ? G4 : G3; else if (dd < 0.10) c = lit_ > 0.3 ? G3 : G2;
+			if (dd < 0.035) c = lit_ > 0.35 ? G4 : G3; else if (dd < 0.09 && lit_ > -0.3) c = G2;
 		}
 		break;
 	}
@@ -216,7 +216,7 @@ float high(vec2 g) {
 	float half_ = sqrt(max(0.0, 64.0 - v * v)), z = 5.0 * smoothstep(0.0, 0.4, u - tail);
 	z += 9.0 * smoothstep(ends.z - 0.70, ends.z - 0.20, v);
 	z += 12.0 * smoothstep(1.5, 0.1, u + half_) * step(ends.y, -7.0) * smoothstep(0.2, 2.2, ends.x - u);
-	return z + 7.0 * (1.0 - smoothstep(1.05, 1.55, near)) + 7.0 * smoothstep(half_ - 1.3, half_ - 0.2, u) * smoothstep(0.4, 2.0, ends.x - u);
+	return z * smoothstep(0.3, 1.8, ends.x - u) + 7.0 * (1.0 - smoothstep(1.05, 1.55, near)) + 7.0 * smoothstep(half_ - 1.3, half_ - 0.2, u) * smoothstep(0.4, 2.0, ends.x - u);
 }
 vec4 shown(vec4 col, vec2 uv, vec4 d_) {
 	vec2 p = dots();
@@ -246,30 +246,37 @@ vec4 shown(vec4 col, vec2 uv, vec4 d_) {
 void fragment() { COLOR = shown(COLOR, UV, vec4(dFdx(UV.x), dFdy(UV.y), dFdx(at.x), dFdy(at.y))); }""",
 	# (one piece of the wave, from side to side: COLOR.r which of sixteen; each stands at its own depth among the figures)
 	"wave": """uniform vec2 way = vec2(1.0, 0.0); uniform vec2 side = vec2(0.0, 1.0); uniform vec4 ends = vec4(0.0); uniform vec2 him = vec2(99.0); uniform vec2 lane = vec2(-7.7, 1.0);""" + B.NOISE + SNOWS + """
-float crest(float v) { return ends.w * (56.0 + 12.0 * sin(v * 1.6 + TIME * 2.4) + 7.0 * sin(v * 3.9 - TIME * 3.6) + 3.0 * sin(v * 9.0 + TIME * 5.0)); }
+float crest(float v) { return ends.w * (86.0 + 17.0 * sin(v * 1.6 + TIME * 2.4) + 9.0 * sin(v * 3.9 - TIME * 3.6) + 4.0 * sin(v * 9.0 + TIME * 5.0)); }
 vec4 shown(vec4 col, vec2 uv, vec4 d_) {
 	vec2 p = dots();
-	float i = floor(col.r * 16.0), v0 = lane.x + i * lane.y, v1 = v0 + lane.y, tall = 80.0 * ends.w + 4.0;
+	float i = floor(col.r * 16.0), v0 = lane.x + i * lane.y, v1 = v0 + lane.y, tall = 116.0 * ends.w + 4.0;
 	for (float z = tall; z > -0.5; z -= 4.0) {
 		vec2 g = tiles(p + vec2(0.0, z)); float u = dot(g, way), v = dot(g, side);
 		if (v < v0 || v >= v1 || v > ends.z || length(g) > RIM_ + 0.25) continue;
 		float half_ = sqrt(max(0.0, 64.0 - v * v)), f = max(ends.x, -half_ + 0.30);
-		if (f > half_ + 0.3 || f > 7.4 || length(g - him) < 1.35) continue;
-		float x = f + 0.16 * sin(v * 2.3 + TIME * 3.0) + 0.08 * sin(v * 7.0 - TIME * 6.0) - u, C = crest(v) * min(1.0, (ends.z - v) * 1.6 + 0.25) * (0.22 + 0.78 * smoothstep(8.3, 7.2, abs(v)));
-		if (x < 0.0 || x > 2.2) continue;
-		float H = x < 0.52 ? mix(9.0 * ends.w, C, smoothstep(0.10, 0.50, x)) : 5.0 + (C - 5.0) * (1.0 - smoothstep(0.62, 2.3, x));
+		// (once it is on its way, nothing of it stays behind at the rim it came over)
+		if ((ends.x > -7.6 && f > ends.x + 0.02) || f > half_ + 0.3 || f > 7.4 || length(g - him) < 1.35) continue;
+		float x = f + 0.16 * sin(v * 2.3 + TIME * 3.0) + 0.08 * sin(v * 7.0 - TIME * 6.0) - u, C = crest(v) * min(1.0, (ends.z - v) * 1.6 + 0.25) * (0.05 + 0.95 * smoothstep(-7.75, -5.6, v));
+		if (x < 0.0 || x > 2.8) continue;
+		float H = x < 0.62 ? mix(14.0 * ends.w, C, smoothstep(0.12, 0.58, x)) : 5.0 + (C - 5.0) * (1.0 - smoothstep(0.80, 2.9, x));
 		if (H < z) continue;
 		float k = z / max(C, 1.0); vec3 c;
-		if (x < 0.56) {
+		if (x < 0.68) {
 			// (its face, hollow: the lip hangs over in tongues, blue-black under it, the snow drawn up in long streaks, foam at its foot)
 			float bow = v + 0.35 * k * k, lip = 0.66 + 0.09 * sin(bow * 2.3 + TIME * 1.6) + 0.09 * abs(sin(bow * 5.3 + 1.7 * sin(bow * 1.1) - TIME * 2.0)) + 0.04 * sin(bow * 13.0 - TIME * 5.0), run = sin(bow * 9.0 + 2.4 * sin(bow * 1.7 + TIME * 1.4) - TIME * 1.2);
 			c = k > lip ? W0 : k > lip - 0.06 ? W1 : k > lip - 0.30 ? W3 : W2;
 			if (k <= lip - 0.06 && run > 0.50 + 1.1 * (lip - k)) c = k > lip - 0.30 ? W2 : W1;
 			float foam = 0.10 + 0.13 * abs(sin(v * 3.7 + 1.9 * sin(v * 1.3) - TIME * 5.0)) + 0.07 * abs(sin(v * 9.0 + TIME * 7.0));
 			if (k < foam) c = k > foam - 0.09 ? W0 : k > 0.05 ? W1 : W2;
+			// (blocks of ice, thrown over and over in it: broken squares, each side in a light of its own)
+			float bi = floor(v / 1.45), h1 = h(vec2(bi + 30.5, 7.5)), h2 = h(vec2(bi + 30.5, 19.5)), turn = TIME * (1.2 + h1) + h2 * 6.0;
+			vec2 q = vec2((v - (bi + 0.35 + 0.3 * h1) * 1.45) * 45.0, z - C * (0.40 + 0.16 * sin(turn * 0.9)));
+			q = vec2(q.x * cos(turn) - q.y * sin(turn), q.x * sin(turn) + q.y * cos(turn)) / ((13.0 + 9.0 * h2) * ends.w);
+			float edge_ = max(max(abs(q.x), abs(q.y) * 1.25), (abs(q.x) + abs(q.y)) * 0.76);
+			if (h1 > 0.25 && edge_ < 1.0) c = edge_ > 0.86 ? vec3(0.17, 0.26, 0.50) : q.x + q.y * 0.6 > 0.35 ? vec3(0.86, 0.94, 1.0) : q.y > q.x * 0.5 - 0.1 ? vec3(0.60, 0.76, 0.96) : vec3(0.34, 0.50, 0.80);
 		} else {
 			float r = x + 0.10 * sin(v * 5.0 + TIME * 3.0);
-			c = r < 1.00 ? W0 : r < 1.32 ? W1 : r < 1.62 ? W2 : r < 1.95 ? W1 : W0;
+			c = r < 1.15 ? W0 : r < 1.55 ? W1 : r < 1.95 ? W2 : r < 2.4 ? W1 : W0;
 		}
 		return vec4(c, 1.0);
 	}
@@ -297,7 +304,7 @@ static func mat(name: String) -> ShaderMaterial:
 
 ## The gale (`on`) and what lies round it; before it blows (`on` 0) the bank round the calm alone, as high as `bank` says.
 static func gale(S, mid: Vector2, w: Vector2, R: float, E: float, on: float, bank := 1.0) -> void:
-	var s = S.patch("air-gale", mid + Vector2(0, -8), Vector2(R * 46.0, R * 23.0 + 12.0), Color(minf(bank, on) if on > 0.0 else bank, on, 1, maxf(0.02, on)))
+	var s = S.patch("air-gale", mid + Vector2(0, -8), Vector2(R * 46.0, R * 23.0 + 12.0), Color(bank, on, 1, maxf(0.02, on)))
 	if s != null:
 		s.material.set_shader_parameter("him", w - Vector2(12, 12))
 		s.material.set_shader_parameter("eye", E + 0.05)
@@ -347,7 +354,7 @@ static func steam(S, o: Vector2, ways: Array, t: float, a: float, ck: float) -> 
 
 static func fumes(S, kind: int, o: Vector2, whole: float, g: float, warm: float, way: Vector2) -> void:
 	var turn := fposmod(floorf(fposmod(way.angle() / TAU, 1.0) * 8.0 + 0.5), 8.0)
-	S.patch("air-fumes", o, Vector2(1.3, 0.65) * whole, Color((kind + 0.5) / 8.0, g, (turn + 0.02 + 0.93 * clampf(warm, 0.0, 1.0)) / 8.0, 1.0))
+	S.patch("air-fumes", o, Vector2(1.4, 0.7) * whole, Color((kind + 0.5) / 8.0, g, (turn + 0.02 + 0.93 * clampf(warm, 0.0, 1.0)) / 8.0, 1.0))
 
 
 ## THE AVALANCHE: its field, and its wave in pieces from side to side, each at its own depth. `up`: how high its head stands (0 to 1); before it comes over the rim it stands there.
@@ -373,21 +380,12 @@ static func avalanche(S, C: Vector2, f: Vector2, side: Vector2, R: float, front:
 			continue
 		var box := Rect2(B.at(C + side * v + f * at), Vector2.ZERO)
 		for q in [v - each * 0.55, v + each * 0.55]:
-			for u in [at - 2.4, at + 0.35]:
+			for u in [at - 3.0, at + 0.35]:
 				box = box.expand(B.at(C + side * q + f * u))
-		box.position.y -= 84.0 * up
-		box.size.y += 84.0 * up + 2.0
+		box.position.y -= 120.0 * up
+		box.size.y += 120.0 * up + 2.0
 		S.patch("air-wave", box.get_center(), box.size * 0.5, Color((i + 0.5) / 16.0, 1, 1, 1), 0, (B.at(C + side * v + f * (at - 0.4)) as Vector2).y)
-	# (blocks of ice in it, turned over and over in its face)
-	for i in 6:
-		var v := low + (i + 0.35 + 0.4 * B.hh(i, 71.0)) * (edge - low) / 6.0
-		var half := sqrt(maxf(0.0, 64.0 - v * v))
-		var at := maxf(front, -half + 0.30)
-		if at > half - 0.2 or (C + side * v + f * at).distance_to(C + him) < 1.7 or (S.P.hero != null and is_instance_valid(S.P.hero) and (C + side * v + f * at).distance_to(S.P.hero.world) < 1.5):
-			continue
-		var o: Vector2 = B.at(C + side * v + f * (at - 0.12))
-		var roll := fposmod(ck * 1.5 + B.hh(i, 72.0), 1.0)
-		S.thing("crag", (i + int(ck * 3.0 + i)) % 3, o + Vector2(0, 4.0 - 34.0 * sin(roll * PI) * up), o.y + 3.0, 1.0, 1.0, 0.62 + 0.3 * B.hh(i, 73.0), 0, Color(0.74, 0.84, 1.12))
+
 
 
 static func _tell(m: ShaderMaterial, f: Vector2, side: Vector2, ends: Vector4, him: Vector2) -> void:

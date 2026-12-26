@@ -1531,8 +1531,9 @@ static func _gale(P, S, o: Vector2, w: Vector2, mid: Vector2, R: float, E: float
 	if not AF.own():
 		S.soak(mid, R * 47.0, RIME, 0.4 * on)
 	if Wind.WIND_ANEW:
-		S.light(o, E * 44.0, "fire", 0.5 * on)
-		Air.gale(S, mid, w, R, E, on)
+		if on > 0.0:
+			S.light(o, E * 44.0, "fire", 0.5 * on)
+			Air.gale(S, mid, w, R, E, on, on)
 		return
 	var s = S.patch("driven", mid, Vector2(R * 46.0, R * 23.0), Color(1, 1, 1, on))
 	if s != null:
