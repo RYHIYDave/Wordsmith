@@ -209,7 +209,7 @@ export { steady };
  * one. Where a leg goes forward its edge is pushed aside and lies on the outside of the thigh, and falls to again half a beat after the leg is gone; behind, the
  * wool hangs over the leg that pushes off, and streams a little.
  */
-function robe(p: Pose, waist: { c: V3; u: V3; v: V3 }): V3[][] {
+export function robe(p: Pose, waist: { c: V3; u: V3; v: V3 }): V3[][] {
   const B = CLERIC, R = p.robe as NonNullable<Pose['robe']>, s = p.s, [hf, , hu] = s.hips, hip = mid(s.hipL, s.hipR), lK = B.legR[1];
   const X = norm([hf[0], hf[1] * 0.5, 0]), Y: V3 = [-X[1], X[0], 0], FAR = B.thigh + B.shank * 0.72, HALF = 7, ph = R.at * Math.PI * 2;
   // (a leg at a height: how far before her, how far to her left; from her own hips then, so that what lags is the cloth and not she)
@@ -219,11 +219,11 @@ function robe(p: Pose, waist: { c: V3; u: V3; v: V3 }): V3[][] {
     return [0, 0];
   };
   const soft = (v: number): number => { const u = clamp(v); return u * u * (3 - 2 * u); };
-  const caps: [V3, V3, number][] = (['L', 'R'] as const).flatMap((S) => [[s[`hip${S}`], s[`knee${S}`], lK + 1.9], [s[`knee${S}`], s[`ankle${S}`], lK + 1.9], [s[`heel${S}`], s[`ankle${S}`], 3]] as [V3, V3, number][]);
+  const caps: [V3, V3, number][] = (['L', 'R'] as const).flatMap((S) => [[s[`hip${S}`], s[`knee${S}`], lK + 3], [s[`knee${S}`], s[`ankle${S}`], lK + 3], [s[`heel${S}`], s[`ankle${S}`], 3.6]] as [V3, V3, number][]);
   const row = (k: number): V3[] => {
     const a = FAR * k, late = [0, 1, 2, 3, 4].map((n) => ({ L: leg(R.was[n], 'L', a), R: leg(R.was[n], 'R', a) }));
-    const opened = (S: 'L' | 'R'): number => Math.max(...late.map((q, n) => soft((q[S][0] - 1.5) / 7) * (1 - 0.2 * n)));
-    const oL = opened('L'), oR = opened('R'), edge = (o: number): number => 7 + 3 * k + 66 * o * Math.min(1, k / 0.36);
+    const opened = (S: 'L' | 'R'): number => Math.max(...late.map((q, n) => soft((q[S][0] - 6.5) / 6) * (1 - 0.3 * n)));
+    const oL = opened('L'), oR = opened('R'), edge = (o: number): number => 7 + 3 * k + 56 * o * soft((k - 0.2) / 0.5);
     const rx = B.pelvisDeep + 1.8 + 3.4 * k, ry = B.pelvisHalf + 1.6 + 3.0 * k, trail = (4.2 + 1.3 * Math.cos(2 * ph - 2.6)) * k ** 1.5;
     return Array.from({ length: 2 * HALF + 1 }, (_, j) => {
       const left = j <= HALF, u = left ? j / HALF : (2 * HALF - j) / HALF, e = edge(left ? oL : oR), g = (left ? 1 : -1) * (e + (180 - e) * u) * D, ox = Math.cos(g), oy = Math.sin(g);
@@ -231,11 +231,13 @@ function robe(p: Pose, waist: { c: V3; u: V3; v: V3 }): V3[][] {
       const fold = 1 + (0.03 + 0.09 * k) * Math.cos(u * Math.PI * 4 + (left ? 0 : 0.6) + 0.5 * Math.sin(ph + (left ? 0 : Math.PI)));
       let far = Math.hypot(rx * ox, ry * oy) * fold;
       if (ox < 0.35) late.slice(0, 3).forEach((q, n) => { for (const S of ['L', 'R'] as const) far = Math.max(far, (q[S][0] * ox + q[S][1] * oy + lK + 2.2) * fold - n * 1.1); });
+      // (before her each half hangs over its own knee, and from the knee straight down, until that leg is far enough out to come through)
+      else { const o = left ? oL : oR; let over = far; for (const up of [0, 3, 6, 9, 12]) if (a > up) { const q = leg(s, left ? 'L' : 'R', a - up); over = Math.max(over, q[0] * ox + q[1] * oy + lK + 2.8); } far += (over - far) * (1 - o); }
       let q = add(add(hip, [0, 0, -a]), add(mul(X, ox * far - trail * (0.4 + 0.6 * u)), mul(Y, oy * far)));
       // (never through a leg: pushed out of it, to its own side)
-      for (let t = 0; t < 2; t++) for (const [A, Z, r] of caps) {
+      for (let t = 0; t < 4; t++) for (const [A, Z, r] of caps) {
         const d = sub(Z, A), w = clamp(dot(sub(q, A), d) / dot(d, d)), c = lerp3(A, Z, w), off = sub(q, c), l = len(off);
-        if (l < r) q = add(c, mul(norm(add(mul(norm(off, Y), 1), mul(Y, left ? 0.9 : -0.9))), r));
+        if (l < r) { const w0 = left ? 1 : -1, y = dot(off, Y); q = add(c, mul(norm(add(off, mul(Y, (Math.max(0, y * w0) * w0 - y + w0 * 2.4) * (left ? oL : oR)))), r)); }
       }
       return floor(q, 0.8);
     });
@@ -280,8 +282,8 @@ function build(p: Pose, st: Stage, o: Options): Solid7 {
   const band = b.stuff({ ramp: LINEN, gain: 1.0, lift: 0.1, steps: [2, 2, 3, 4, 5, 5, 6], whole: 3, takes: 0.4 });
   const gown = b.stuff({ ramp: HABIT, gain: 1.2, lift: -0.17, ...cloth, steps: [1, 1, 2, 2, 3, 3, 4], takes: 0.8 });
   const lining = b.stuff({ ramp: HABIT, gain: 0.7, lift: -0.3, steps: [0, 0, 1, 1, 1, 2, 2], takes: 0.5 });
-  const hose = b.stuff({ ramp: VEIL, gain: 1.1, lift: 0.04, ...cloth, steps: [1, 1, 2, 2, 3, 3, 4], takes: 0.5 });
-  const greave = b.stuff({ ramp: STEEL, gain: 1.3, lift: 0.14, steps: [2, 2, 3, 3, 4, 4, 5], seam: 0.5, whole: 3, spark: 10, takes: 0.4 });
+  const hose = b.stuff({ ramp: HABIT, gain: 1.0, lift: -0.12, ...cloth, steps: [1, 1, 1, 2, 2, 3, 3], takes: 0.5 });
+  const greave = b.stuff({ ramp: STEEL, gain: 1.1, lift: 0.08, steps: [2, 2, 3, 3, 4, 4, 4], seam: 0.5, whole: 3, spark: 10, takes: 0.4 });
   const collar = b.stuff({ ramp: LINEN, gain: 1.1, lift: 0.04, steps: [2, 2, 3, 3, 4, 5, 6], whole: 4, seam: 0.7, takes: 0.4 });
   const shade = b.stuff({ ramp: LINEN, gain: 0.5, lift: -0.25, steps: [1, 1, 1, 1, 1, 2, 2], takes: 0.2 });
   const veil = b.stuff({ ramp: VEIL, gain: 1.35, lift: -0.08, ...cloth, steps: [1, 1, 2, 2, 3, 4, 4], takes: 0.7 });

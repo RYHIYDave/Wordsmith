@@ -12,7 +12,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, unlinkSync, writeFile
 import { crc32, deflateSync, gunzipSync, gzipSync } from 'node:zlib';
 import { COALS, ELEMENTS, SIDES, WEAPONS, coalColours, paintCleric, recolours } from '../src/art/heroes6/cleric_anew';
 import type { Side } from '../src/art/heroes6/cleric_anew';
-import { FR, MOVES, poseOf } from '../src/art/heroes6/cleric_moves';
+import { FR, MOVES, STRIDE, poseOf } from '../src/art/heroes6/cleric_moves';
 declare const process: { argv: string[] };
 declare const Buffer: any;
 const DIR = 'godot/assets/heroes/';
@@ -26,7 +26,7 @@ const breath = (m: string): [string, number][] => all(m, (i) => slow(i <= 30 ? i
 export const LISTS: Record<string, List> = {
   stand: { of: breath('stand'), loop: 0 },
   stand2: { of: all('stand_coals', still), pack: 'habit' }, stand3: { of: all('stand_chain', still), pack: 'habit' },
-  run: { of: all('run'), loop: 0, stride: 1.69 },
+  run: { of: all('run'), loop: 0, stride: STRIDE },
   tap1: { of: all('tap1', late), hit: 8 }, tap2: { of: all('tap2', late), hit: 8 }, tap3: { of: all('tap3', late), hit: 8 },
   hold: { of: all('hold'), hit: 4, pack: 'ward' }, hold_on: { of: [...all('hold', as, 8), ...all('hold_on', (i) => slow(i <= 10 ? i : 20 - i))], loop: 8, pack: 'ward' }, // (her ward does its harm as the thumb lets go: so what is shown then is the shove itself, not the drawing back before it)
   hold_end: { of: all('hold_end', (i) => (i < 9 ? i : 9 + (spare ? slow : twice)(i - 9))).slice(4), hit: 0, pack: 'ward' },
@@ -35,7 +35,7 @@ export const LISTS: Record<string, List> = {
   big_go: { of: all('big_go', (i) => (i < 12 ? i : 12)), hit: 9, pack: 'big' }, big_end: { of: all('big_end', twice), pack: 'big' },
   struck_f: { of: all('struck_f', (i) => (i < 6 ? i : twice(i))), pack: 'struck' }, struck_b: { of: all('struck_b', (i) => (i < 6 ? i : twice(i))), pack: 'struck' },
   fall: { of: all('fall', (i) => (i < 14 ? i : i < 30 ? twice(i) : slow(i))), pack: 'fall' },
-  town_stand: { of: breath('town_stand'), loop: 0, town: true, pack: 'town' }, town_walk: { of: all('town_walk', spare ? twice : as), loop: 0, stride: 1.02, town: true, pack: 'town' },
+  town_stand: { of: breath('town_stand'), loop: 0, town: true, pack: 'town' }, town_walk: { of: all('town_walk', spare ? twice : as), loop: 0, stride: STRIDE, town: true, pack: 'town' },
   card: { of: [...breath('stand'), ...all('stand_coals', still), ...breath('stand')], loop: 0, card: true, pack: 'card' },
 };
 /** What is painted: each picture once. */
