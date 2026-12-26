@@ -644,6 +644,17 @@ export function sees(x: number, y: number, z: number, nx: number, ny: number, nz
 /** What a dot is: its number (0 nothing), whether it stands, whose it is and how deep it sorts. */
 export type Dot = { c: number; stand: boolean; id: number; d: number; tag: number; z: number };
 const out: Dot = { c: 0, stand: false, id: 0, d: 0, tag: 0, z: 0 }; // (z: how high the place is that is seen)
+/** The last dot's own place, which way its skin looks there, the middle of the flag it is of (NaN: none), whether it lies flat: for a light laid over the place
+ *  afterwards (portal_anew.ts). */
+export const AT = { x: 0, y: 0, z: 0, nx: 0, ny: 0, nz: 0, cx: NaN, cy: NaN, flat: false, what: 0 };
+/** Whether nothing stands on the straight way from a place to another, `short` of it. */
+export function clearTo(x: number, y: number, z: number, tx: number, ty: number, tz: number, short = 0.1): boolean {
+  const ax = tx - x, ay = ty - y, az = tz - z, q = Math.hypot(ax, ay, az);
+  toLight = true; lampsAway = true;
+  const met = march(x, y, z, ax / q, ay / q, az / q, q - short, false);
+  toLight = false; lampsAway = false;
+  return !met;
+}
 /** The mark of a wall's tile (0 none), for a place that hides some of its walls. */
 export let tagOf: (c: number) => number = () => 0;
 export const setTags = (f: (c: number) => number): void => { tagOf = f; };
@@ -712,6 +723,7 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
   } else skin.other(S.m, px, py, pz, nz);
   if (what === 3 && o!.v) S.v += o!.v(px, py, pz);
   if (what === 3 && o!.paint) o!.paint(px, py, pz, nx, ny, nz);
+  if (!mirrored) (AT.x = px), (AT.y = py), (AT.z = pz), (AT.nx = nx), (AT.ny = ny), (AT.nz = nz), (AT.cx = S.cx), (AT.cy = S.cy), (AT.flat = flat), (AT.what = what);
   if (S.glow >= 0) return pack(S.m, S.row, S.glow, sx, sy);
   // (polished: what is over it, upside down, found first: it asks of other places)
   let seen = 0;

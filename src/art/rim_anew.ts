@@ -8,7 +8,7 @@ import { leanDark, leanFloor } from './lean';
 import { CYAN, SKIN as TOWN, STUFFS, TORCH, day, sign } from './town_anew';
 import type { Laid, Mover } from './town_anew';
 import { C, DECK, PIT, TONGUE, arc } from './rim_grounds';
-import { CANVAS, EMBER, FIRES, FLAG, IRON, LEAF, PURPLE, flame, hotIron, take, STONE, TEAL, WOOD, at, crate, lantern, light, sack, setRing, thing, waypoint } from './town_things';
+import { CANVAS, EMBER, FIRES, FLAG, IRON, LEAF, PURPLE, flame, hotIron, take, STONE, TEAL, WOOD, at, portalOn, standPortal, crate, lantern, light, sack, setRing, thing, waypoint } from './town_things';
 
 const { S } = A;
 const mx = Math.max, mn = Math.min, ab = Math.abs, PI2 = 6.283185, RING = { x: 10.5, y: 17.5, r0: 1.92, r1: 2.62 };
@@ -40,8 +40,13 @@ function boards(x: number, y: number): void {
   if (g * long > 0.08 && g * long < 0.13 && ab(ab(f - 0.5) - 0.24) < 0.06) S.v = -2.2;
   S.lit = 4.3 + S.v * 0.9;
 }
+/** Where the portal has the boards taken up (portal_anew.ts `taken`). */
+let bare: (x: number, y: number) => boolean = () => false;
+export const setBare = (f: typeof bare): void => { bare = f; };
 function floorSkin(x: number, y: number): void {
-  boards(x, y); S.v += leanFloor(x - 4, y - 11.5) * 0.8;
+  boards(x, y);
+  if (bare(x, y) && !(S.m === IRON && Math.hypot(x - C, y - C) < DECK - 0.34)) { S.m = STONE; S.glow = bare(x, y + 0.13) && bare(x + 0.1, y) ? 0 : 1; return; } // (the depth under it)
+  S.v += leanFloor(x - 4, y - 11.5) * 0.8;
   const dx = x - RING.x, dy = y - RING.y, q = Math.hypot(dx, dy);
   if (q < 2.8) { // (the wordsmith's ring: a round of stone let into the boards)
     const n = Math.floor(q / 0.66), t = ((Math.atan2(dy, dx) / PI2) * mx(1, n * 7) + 20) % mx(1, n * 7), e = mn(ab(q - RING.r0), ab(q - RING.r1)), joint = mn(ab(q - Math.round(q / 0.66) * 0.66), n ? (mn(t % 1, 1 - (t % 1)) * q * PI2) / (n * 7) : 9) < 0.028;
@@ -73,11 +78,15 @@ function record(): void {
 function trophies(): void {
   at(TROPHIES.x, TROPHIES.y)((a, b, z) => mn(mx(ab(a) - 1.42, ab(b) - 0.13, z - 1.28), mx(ab(ab(a) - 1.42) - 0.09, ab(b) - 0.18, z - 1.44), mx(ab(a) - 1.5, ab(b) - 0.21, ab(z - 1.3) - 0.05), mx(ab(a) - 1.48, ab(b) - 0.24, z - 0.16)), WOOD, 1.55, 1.5, { ry: 0.28, v: (a, b, z) => { if (b > 0.1 && z > 0.3 && z < 1.2) for (const c of MOUNTS) { const u = ab(a - c), w = z - 0.78, q = mx(u - 0.21, ab(w) - 0.27, u + ab(w) * 0.75 - 0.33); if (q < 0) return q > -0.045 ? ((S.m = IRON), 1.2) : ((S.m = IRON), -2.6); } return ab(z - 1.3) < 0.055 || z < 0.16 ? 0.9 : ((a * 4.2 + 20) % 1) < 0.09 ? -1.6 : (h2(Math.floor(a * 4.2 + 20), 2, 188) - 0.5) * 0.9; } });
 }
+/** (from where to where, in degrees, the rail is away for the portal) */
+const OPEN = [221, 254];
 /** A rail of iron round the outside, low, posts at every other step; toward the eye too: it hides nobody. */
 function rail(): void {
   const add = (o: Parameters<typeof A.add>[0]): ReturnType<typeof A.add> => A.add(o);
-  arc(DECK - 0.17, DECK - 0.11, 0.3, 0.62, 0, 360, IRON, { off: 0, add, cut: 7.5, stand: true, clear: true, f: (_u, _r, z) => mn(ab(z - 0.33), ab(z - 0.59)) - 0.024, v: () => -1.6 });
-  for (let i = 0; i < 48; i++) { const t = ((i + 0.5) / 48) * PI2, X = C + Math.cos(t) * (DECK - 0.14), Y = C + Math.sin(t) * (DECK - 0.14); at(X, Y)((a, b, z) => mn(mx(oct(a, b, 0.045), z - 0.62), Math.hypot(a, b, z - 0.66) - 0.07), IRON, 0.1, 0.74, { d: 0.02, clear: true }); }
+  // (away where the portal hangs over the edge)
+  const away = (x: number, y: number): boolean => { const t = (Math.atan2(y - C, x - C) * 57.2958 + 360) % 360; return t > OPEN[0] && t < OPEN[1]; };
+  arc(DECK - 0.17, DECK - 0.11, 0.3, 0.62, 0, 360, IRON, { off: 0, add: (o) => (portalOn() && away((o.box[0] + o.box[3]) / 2, (o.box[1] + o.box[4]) / 2) ? (o as never) : add(o)), cut: 7.5, stand: true, clear: true, f: (_u, _r, z) => mn(ab(z - 0.33), ab(z - 0.59)) - 0.024, v: () => -1.6 });
+  for (let i = 0; i < 48; i++) { const t = ((i + 0.5) / 48) * PI2; const X = C + Math.cos(t) * (DECK - 0.14), Y = C + Math.sin(t) * (DECK - 0.14); if (portalOn() && away(X, Y)) continue; at(X, Y)((a, b, z) => mn(mx(oct(a, b, 0.045), z - 0.62), Math.hypot(a, b, z - 0.66) - 0.07), IRON, 0.1, 0.74, { d: 0.02, clear: true }); }
 }
 /** The kerb round the pit: short posts of iron with a chain between, open where the tongue goes out. */
 function kerb(): void {
@@ -147,8 +156,9 @@ export function layRim(layout: Layout, step = 0): Pick<Laid, 'movers' | 'more'> 
   const FIRE = [[7.5, 5.5, 2.2], [5.5, 7.5, 2.2], [15.5, 5.5, 2.4], [17.5, 16.5, 2.4], [14.5, 19.5, 2.4], [7.5, 17.5, 1.6], [18.4, 9, 4.4], [18.4, 13.8, 2.6], [12.5, 7.5, 2], [10.5, 17.5, 3.4], [11.5, 5.5, 2.1], [8.5, 6.5, 2.2], [6.4, 10.4, 2.7], [4.2, 11.6, 1.7], [5, 14.4, 3.6]];
   A.open({ x0: 0, y0: 0, x1: A.W, y1: A.H, f: (x0, y0) => { const a = S.cx, b = S.cy, m = S.m, v = S.v, l = S.lit; S.cx = NaN; S.cy = NaN; boards(x0, y0); const x = Number.isNaN(S.cx) ? x0 : S.cx, y = Number.isNaN(S.cx) ? y0 : S.cy; S.cx = a; S.cy = b; S.m = m; S.v = v; S.lit = l; if (Math.hypot(x0 - 6.4, y0 - 10.5) < 3.2) return false; if (noise(x * 0.2 + 4.1, y * 0.2, 189) + 0.2 * noise(x * 0.7, y * 0.7, 190) <= 0.6) return false; for (const [u, w, q] of FIRE) if (Math.hypot(x - u, y - w) < q) return false; return true; }, hull: () => false });
   // WHAT ONE USES
-  for (const p of layout.props) if (['forge', 'rack', 'trough', 'anvil', 'armourer', 'mystic', 'tentTable', 'rug', 'wordsmith', 'runeSlab', 'runeRing', 'runeStone', 'stash', 'stranger', 'brazier'].includes(p.kind)) thing(p.kind, p.x, p.y);
-  waypoint(12.5, 7.5); gate(); record(); trophies(); kerb(); rail(); crane();
+  // (one of the braziers stood where the portal hangs)
+  for (const p of layout.props) if (!(portalOn() && p.kind === 'brazier' && p.x === 7.5 && p.y === 5.5) && ['forge', 'rack', 'trough', 'anvil', 'armourer', 'mystic', 'tentTable', 'rug', 'wordsmith', 'runeSlab', 'runeRing', 'runeStone', 'stash', 'stranger', 'brazier'].includes(p.kind)) thing(p.kind, p.x, p.y);
+  if (portalOn()) standPortal(); else { waypoint(12.5, 7.5); gate(); } record(); trophies(); kerb(); rail(); crane();
   for (let q = 0; q < 28; q++) { const a = (q / 28) * PI2, b = ((q + 1) / 28) * PI2; A.vein({ ax: RING.x + Math.cos(a) * 2.3, ay: RING.y + Math.sin(a) * 2.3, bx: RING.x + Math.cos(b) * 2.3, by: RING.y + Math.sin(b) * 2.3, wa: 0.05, wb: 0.05, r: 1.5, k: 0.62, z: 0.05 }); }
   A.vein({ ax: 10.4, ay: 18.5, bx: 10.6, by: 18.5, wa: 0.05, wb: 0.05, r: 1.4, k: 0.8, z: 0.8 });
   // (where the map has the kept words' stand: tackle, a coil of rope on a chest; a lamp by the stranger and one by the record stone)

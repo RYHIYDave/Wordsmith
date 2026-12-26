@@ -214,6 +214,8 @@ var hero_mode := "normal"
 ## `entry`: the run as he came into this floor ({} in town); `deaths`: the heroes lost (meta); `wake_note`: the line he wakes to.
 var entry := {}
 var deaths := 0
+## THE CHALK ON THE START SCREEN'S WALL: the levels brought to their end by the heroes of this save, the lost ones' too (title_anew.gd chalk; meta).
+var chalk := {}
 
 
 ## ENDLESS MODE (game/endless.ts; game.ts endless, endlessFloor, inEndless, nextEndless, power, tough, storyHere): past the last
@@ -1837,6 +1839,11 @@ func _ready() -> void:
 	# (THE MENUS PAINTED ANEW, off till they are all there: slate.gd)
 	if _arg("menusanew") != "":
 		preload("res://scripts/slate.gd").ON = _arg("menusanew") == "1"
+	# (THE START SCREEN PAINTED ANEW, four stills to choose from, title_anew.gd: off; `--titleanew=1` to `4`)
+	if _arg("titleanew") != "":
+		preload("res://scripts/title_anew.gd").PIC = clampi(int(_arg("titleanew")), 0, 4)
+	if _arg("titlealive") != "":
+		preload("res://scripts/title_anew.gd").LIVE = _arg("titlealive") == "1"
 	if _arg("warrioranew") != "":
 		preload("res://scripts/warrior_anew.gd").ON = _arg("warrioranew") == "1"
 	# (THE WARRIOR MOVES ANEW, warrior_moves.gd: off till his yes)
@@ -1900,6 +1907,9 @@ func _ready() -> void:
 	# (THE PRISON TOWN PAINTED ANEW, off till his yes: town_anew.gd, `--townanew=1` for a run)
 	if _arg("townanew") != "":
 		TownAnew.TOWN_ANEW = _arg("townanew") == "1"
+	# (THE PORTAL in the gate's place, off till his yes: portal.gd, `--portal=1` for a run, with `--townanew=1`)
+	if _arg("portal") != "":
+		preload("res://scripts/portal.gd").PORTAL = _arg("portal") == "1"
 	hero = Hero.new()
 	hero.art = BakedHero.new(HERO_DIR, "warrior")
 	hero.sfx = sfx
@@ -2035,7 +2045,7 @@ func _ready() -> void:
 	if first == "" and _arg("only") == "breach":
 		first = "floor4"
 	if first == "":
-		first = "floor2" if _arg("only") in ["floor2", "cellrow", "climber", "climbers", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "chieftain", "chieftainfilm", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "saveeach_live", "brawlersave_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "lasthall", "allplaces", "picked", "wsintro", "fanfare", "packs", "finalmusic", "memfloors", "bigpics", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "firstmeld", "burntut", "musterquest", "obelisks", "summontargets", "audiooptions", "hitbuzz", "highcityfromtown", "citytown", "citystair", "citymore"] else "town"
+		first = "floor2" if _arg("only") in ["floor2", "cellrow", "climber", "climbers", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "chieftain", "chieftainfilm", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "titlealive", "saveeach_live", "brawlersave_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "lasthall", "allplaces", "picked", "wsintro", "fanfare", "packs", "finalmusic", "memfloors", "bigpics", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "firstmeld", "burntut", "musterquest", "obelisks", "summontargets", "audiooptions", "hitbuzz", "highcityfromtown", "citytown", "citystair", "citymore"] else "town"
 	# (THE SAVED GAME: the Lexicon and the stash, and the run in progress, read back; he comes back in his town: game.ts restore)
 	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only").begins_with("daily") or _arg("only") in ["save_write", "save_read", "onefloor_read", "fall_live", "title_live", "saveeach_live", "brawlersave_live", "stairsrule", "death610", "bossretry_live", "onelife_live", "onerun", "onerunfilm", "runsaves", "runfilm", "playjoin", "playfilm", "testpage"]
 	var fresh := new_hero.duplicate()
@@ -5679,6 +5689,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	if _arg("only") == "title_live":
 		await preload("res://scripts/check_title.gd").new().live(self, hero, dir)
 		return
+	# (THE LIVING START SCREEN, picture 1 of title_anew.gd: check_title_alive.gd; its film)
+	if _arg("only") == "titlealive":
+		await load("res://scripts/check_title_alive.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	# (A SAVE EACH, AS IN PLAY: check_save_each_live.gd, the game begun again between its steps)
 	if _arg("only") == "saveeach_live":
 		await preload("res://scripts/check_save_each_live.gd").new().run(self, hero, dir)
@@ -7266,6 +7281,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE TOWN AS IT IS TODAY, from where the new one is shown: check_town_anew.gd)
 	if _arg("only") == "townanew":
 		await load("res://scripts/check_town_anew.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (THE PORTAL, its pictures: check_portal.gd)
+	if _arg("only") == "portal":
+		await load("res://scripts/check_portal.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	# (THE PLACES PAINTED ANEW, each with a check of its own, its pictures, walk and film: places_anew.gd CHECKS)

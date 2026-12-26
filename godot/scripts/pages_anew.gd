@@ -334,11 +334,12 @@ static func title_front(t, ci: CanvasItem, L: Dictionary) -> void:
 		var at := Vector2(maxf(SIDE, float(ins["l"]) * 2.0 + 10.0), 14.0 + float(ins["t"]) * 2.0)
 		S.slab(ci, Rect2(at, Vector2(118, 50)), true)
 		S.text(ci, at + Vector2(59, 17), "TEST", S.CYAN, S.LINE, "c")
-	# (the game's name, its pink shadow under it)
-	var n := S.BIG
-	var y := 24.0 if t.page != "menu" else maxf(16.0, float(L["nameY"]) * 2.0)
-	S.text(ci, Vector2(t.size.x / 2.0 + 6.0, y + 6.0), str(t.K["title"]).to_upper(), S.PINK, n, "c")
-	S.text(ci, Vector2(t.size.x / 2.0, y), str(t.K["title"]).to_upper(), S.TEXT, n, "c")
+	# (the game's name, its pink shadow under it; painted anew it is in the picture: title_anew.gd)
+	if not t.Anew.on():
+		var n := S.BIG
+		var y := 24.0 if t.page != "menu" else maxf(16.0, float(L["nameY"]) * 2.0)
+		S.text(ci, Vector2(t.size.x / 2.0 + 6.0, y + 6.0), str(t.K["title"]).to_upper(), S.PINK, n, "c")
+		S.text(ci, Vector2(t.size.x / 2.0, y), str(t.K["title"]).to_upper(), S.TEXT, n, "c")
 	if t.page == "options":
 		S.text(ci, Vector2(t.size.x / 2.0, top - 40.0), "OPTIONS", S.CYAN, S.LINE, "c", true)
 	for i in items.size():
