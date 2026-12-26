@@ -7,6 +7,28 @@ const SIDES := ["front", "back", "toward", "frontL", "sideL", "backL", "away", "
 var _backs: Array = []
 
 
+## THE CANNONBALL's dust: torn pieces of it out over the floor and stones thrown up, as where the Gryphon Queen strikes (act1/queen_anew.gd dust, stones); half behind him, half
+## before him, so that he lies in it.
+class Belly extends Node2D:
+	const Q := preload("res://scripts/act1/queen_anew.gd")
+	var front := false
+	var of := 0
+	var t := 0.0
+
+	func _process(dt: float) -> void:
+		t += dt
+		if t > 0.62:
+			queue_free()
+		queue_redraw()
+
+	func _draw() -> void:
+		if front:
+			Q.dust(self, Vector2(0, 4), t / 0.5, 92.0, 9, of + 3, Vector2.ZERO, 0.12)
+			Q.stones(self, Vector2.ZERO, t, 74.0, 10, of + 5)
+		else:
+			Q.dust(self, Vector2.ZERO, t / 0.6, 104.0, 15, of, Vector2.ZERO, 0.45)
+
+
 func things():
 	return Sets.get_set("cannoneer_anew-things") if kit.own() else null
 
@@ -141,9 +163,12 @@ func told(e: Dictionary, fx) -> void:
 				# (three men's weight flat on the floor: slabs of it jump up all round him, and its dust runs out low to every side)
 				if fx.Kit.ON:
 					fx.kit.pile("stone").slabs(p, 14, Vector2.ZERO, 150.0, 6.5)
-				for i in 26:
-					var a := TAU * (i + randf() * 0.7) / 26.0
-					fx.add(p.x + cos(a) * 0.5, p.y + sin(a) * 0.5, 3.0, cos(a) * randf_range(2.6, 4.4), sin(a) * randf_range(2.6, 4.4), randf_range(6.0, 26.0), randf_range(0.32, 0.55), [Color("#c9c6d6"), Color("#8d8ba4"), Color("#6b6880")][i % 3], 4.0 if i % 3 == 0 else 3.0, 90.0)
+				for front in [false, true]:
+					var d := Belly.new()
+					d.front = front
+					d.of = int(p.x * 31.0 + p.y * 17.0)
+					d.position = Iso.to_screen(p.x, p.y) + Vector2(0, 7.0 if front else -3.0)
+					kit.h.get_parent().add_child(d)
 			"cnBall":
 				_lights(p, 1.2, 0.32)
 				_blast("burst", p)

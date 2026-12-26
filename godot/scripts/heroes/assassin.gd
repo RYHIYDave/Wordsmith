@@ -138,6 +138,7 @@ func _vanish_for(secs: float) -> void:
 	if h.unseen == null:
 		h.unseen = Unseen.new(h)
 	h.unseen.vanish(secs)
+	snd("as_gone", "", 0.0)
 	_say({"t": "asGone", "x": h.world.x, "y": h.world.y})
 
 

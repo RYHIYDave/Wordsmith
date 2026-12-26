@@ -32,8 +32,8 @@ const HOP := [9.0, 25.0, 33.0]
 ## the hammer his lunge's of before, list 14: the weapon up as he comes, from which to which; and the blow, one a thirtieth)
 const THRUST := {"": [14, [3, 8], [9, 10, 11, 13, 34, 41]], "axe": [14, [2, 8], [9, 10, 11, 13, 29, 35]], "hammer": [14, [5, 11], [12, 13, 14, 17, 32, 37]]}
 const SKEWER := [2, 4, 15, 18, 21, 25]
-## (how high he hops, picture pixels: the Gladiator's sidestep, both feet off the floor, so that none slides)
-const HOPS := {"glside": 9.0}
+## (how high he hops, picture pixels: the Gladiator's sidestep, both feet off the floor, so that none slides; the Cannonball, over what his pictures leap)
+const HOPS := {"glside": 9.0, "cnkick": 18.0}
 ## (the Cannonball: two running steps so long and so far, and then the leap)
 const RUN_UP := [0.2, 1.0]
 
@@ -309,7 +309,8 @@ func _advance_to(dt: float) -> void:
 		# (it lifts her on its back; from there her own pictures take her up)
 		h.fling_lift = 15.0 * minf(1.0, float(mv["t"]) / fuse) * (1.0 - clampf((float(mv["t"]) - fuse) / 0.2, 0.0, 1.0)) if _dragons() else 0.0
 	elif HOPS.has(kind):
-		h.fling_lift = float(HOPS[kind]) * sin(PI * k)
+		var up: float = float(RUN_UP[0]) if kind == "cnkick" else 0.0
+		h.fling_lift = float(HOPS[kind]) * sin(PI * clampf((float(mv["t"]) - up) / (float(mv["dur"]) - up), 0.0, 1.0))
 	if kind != "warp":
 		h.world = (mv["from"] as Vector2).lerp(mv["to"], e)
 	_ghost_in -= dt
@@ -378,6 +379,16 @@ func _leaves(kind: String, from: Vector2, to: Vector2, dir: Vector2) -> void:
 			K._plays += 1
 			K.mv = {"id": "dodge", "f": HOP[0], "globe": -1, "hit": [], "n": K._plays, "x0": from.x, "y0": from.y, "fx": dir.x, "fy": dir.y, "ax": dir.x, "ay": dir.y, "wx": 0.0, "wy": 0.0,
 				"carried": Vector2.ZERO, "props": false, "tid": null}
+		# (the new six: a name of its own for each, that waits for a sound of its own; till then the nearest of his own there is: six_kit.gd snd)
+		"asthrough":
+			K.snd("as_dash", "as_step", 0.0, "dodge", -6.0)
+		"clpush":
+			K.snd("cl_rush", "cl_ward_go", 0.0)
+		"glside":
+			K.snd("gl_sidestep", "gl_hop", 0.0, "dodge", -8.0)
+		"cnkick":
+			K.snd("cn_leap", "dodge", -4.0)
+			h.sfx.voice(h.cls, "attack")
 		_:
 			if not BIG.has(kind):
 				var own_: String = K.rolls_with() if K != null and K.has_method("rolls_with") else ""

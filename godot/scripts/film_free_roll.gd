@@ -5,6 +5,8 @@ extends "res://scripts/film_six_crowd.gd"
 
 const E := Vector2(0.7071, -0.7071)
 var _rolled_at := -1.0
+var _tries := 5
+var _was_gone := false
 var _t0 := 0.0
 
 
@@ -60,6 +62,11 @@ func _plainly(H, _f: int) -> void:
 	var plans: Array = [before] if M._arg("turn") != "plain" else [before, before + 0.2, before + 2.0]
 	while _sec() < secs:
 		_fights(true)
+		# (GONE: he rolls as somebody's blow is just about to find him)
+		if M._arg("turn") == "gone" and not plans.is_empty() and _sec() >= float(plans[0]) and _sec() < float(plans[0]) + 3.0 and not _struck_soon():
+			await _still()
+			await M.get_tree().process_frame
+			continue
 		if not plans.is_empty() and _sec() >= float(plans[0]) and not h.roll.busy() or (plans.size() == 2 and M._arg("turn") == "plain" and h.roll.busy() and float(h.roll.mv["t"]) > 0.2):
 			plans.pop_front()
 			var way := _which_way()
@@ -72,10 +79,23 @@ func _plainly(H, _f: int) -> void:
 			await M.get_tree().process_frame
 			_since += 1
 			_told("roll: %s, the way %s" % [h.roll.last_kind, str(way.snapped(Vector2(0.01, 0.01)))])
+		# (that blow missed him: he fights on, and rolls again as the next one comes)
+		if M._arg("turn") == "gone" and plans.is_empty() and not h.roll.busy() and not _was_gone and _tries > 0:
+			_tries -= 1
+			plans = [_sec() + 0.1]
+			_since = -1
+		if h.unseen != null and h.unseen.on() and not _was_gone:
+			_was_gone = true
+			_told("gone for %.1f s" % h.unseen.t)
 		await _still()
 		await M.get_tree().process_frame
 	h.auto_attack = false
 	h.auto_dir = Vector2.ZERO
+
+
+## Whether a blow is about to find him: one within its reach of him, a tenth of a second from striking.
+func _struck_soon() -> bool:
+	return _round_him(2.2).any(func(m): return m.state == "windup" and float(m._t) < 0.16 and float(m._t) > 0.02)
 
 
 ## His own hand: the nearest, walked up to and struck; a shooter keeps off.
@@ -109,10 +129,11 @@ func _which_way() -> Vector2:
 		return Iso.screen_dir_to_world(Vector2.from_angle(deg_to_rad(float(go)))).normalized()
 	var best := E
 	var bk := -INF
-	var far: float = float(h.roll.BIG.get(h.roll.turned(), {}).get("far", 2.4))
+	var B: Dictionary = h.roll.BIG.get(h.roll.turned(), {})
+	var far: float = float(B.get("far", 2.4))
 	for i in 24:
 		var w := Vector2.from_angle(TAU * i / 24.0)
-		var end: Vector2 = h.roll._lands(h.world, w, far)
+		var end: Vector2 = h.roll._lands(h.world, w, far) if B.get("free", false) else h.roll._end_of(h.world, w, far)
 		var run: float = end.distance_to(h.world)
 		if run < far * 0.8:
 			continue
