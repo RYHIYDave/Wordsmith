@@ -349,6 +349,9 @@ func _play_it(name: String) -> void:
 		var C = load("res://scripts/check_one_run.gd").new()
 		C.M = M
 		C.h = h
+		for m in M._monsters.list:
+			if is_instance_valid(m):
+				m.xp = 0.0
 		await C._beat_boss()
 		if C._boss() != null and not C._boss().dead:
 			await C._beat_boss()

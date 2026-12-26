@@ -217,7 +217,10 @@ func home() -> void:
 	hero._place()
 	_coming = 0.001
 	_thrown = true
-	# (what the level said as it was won is over)
+	# (what the level said as it was won is over, and his own word on it: it would stand over the wheel)
+	if main._speech != null:
+		main._speech.quip = {}
+		main._speech._arrival = {}
 	if main.loot != null:
 		main.loot.msgs = main.loot.msgs.filter(func(m): return not str(m["text"]).begins_with("The level is won"))
 	_placed = true

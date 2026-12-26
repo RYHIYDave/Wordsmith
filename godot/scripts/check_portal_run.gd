@@ -1081,7 +1081,7 @@ func _first() -> void:
 	M.loot._search_body()
 	M.loot.taught = true
 	var won: bool = await _win(C)
-	_line(won and PR.level(M) == 2 and M.town.talker.due() == "trip", "level 1 won, home; what waits: \"%s\"" % M.town.talker.due())
+	_line(won and PR.level(M) == 2 and M.town.talker.due() == "trip" and M._speech.quip.is_empty(), "level 1 won, home; what waits: \"%s\"; nothing of his own said over the wheel (%s)" % [M.town.talker.due(), M._speech.quip])
 	var early := 0.0
 	t = 0.0
 	while t < 3.0 and M._hud.shown_banner.is_empty():

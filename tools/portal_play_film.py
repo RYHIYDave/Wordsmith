@@ -2,7 +2,7 @@
 """THE PORTAL RUN'S FILM (godot/scripts/check_portal_play_film.gd).  tools/portal_play_film.py play <dir> [flags]   the one playing, its pictures kept, its sound
                                                                        tools/portal_play_film.py try <dir> [flags]    the same without a screen: how it goes
                                                                        tools/portal_play_film.py marks <dir>          what happened when (seconds)
-                                                                       tools/portal_play_film.py cut <dir> <out.mp4> <from-to> ...   seconds, joined
+                                                                       tools/portal_play_film.py cut <dir> <out.mp4> <from-to> ...   seconds, joined (<another dir>@<from-to>: out of another playing)
 GAME=<a frozen copy>: tools/freeze.sh"""
 import glob, json, os, re, subprocess, sys, tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); what, D = sys.argv[1], os.path.abspath(sys.argv[2])
@@ -22,10 +22,11 @@ elif what == 'marks':
 else:
     t = tempfile.mkdtemp(); parts = []
     for i, c in enumerate(sys.argv[4:]):
+        src, c = c.rsplit('@', 1) if '@' in c else (D, c)
         a, b = (float(q) for q in c.split('-')); n = round((b - a) * 30); p = f'{t}/{i:02d}.mkv'; s = n / 30; f0 = round(a * 30)
-        lost = [k for k in range(f0, f0 + n) if not os.path.exists(f'{D}/fr_{k:06d}.jpg')]
+        lost = [k for k in range(f0, f0 + n) if not os.path.exists(f'{src}/fr_{k:06d}.jpg')]
         assert not lost, f'{c}: {len(lost)} pictures are not there, from {lost[0] / 30:.1f} s'
-        subprocess.run(['ffmpeg', '-y', '-v', 'error', '-framerate', '30', '-start_number', str(f0), '-i', f'{D}/fr_%06d.jpg', '-ss', f'{a:.4f}', '-i', f'{D}/sound.avi', '-map', '0:v', '-map', '1:a',
+        subprocess.run(['ffmpeg', '-y', '-v', 'error', '-framerate', '30', '-start_number', str(f0), '-i', f'{src}/fr_%06d.jpg', '-ss', f'{a:.4f}', '-i', f'{src}/sound.avi', '-map', '0:v', '-map', '1:a',
             '-frames:v', str(n), '-t', f'{s:.4f}', '-vf', 'scale=1266:584:flags=lanczos,format=yuv420p', '-af', f'afade=t=in:d=0.08,afade=t=out:st={max(0, s - .15):.3f}:d=0.15,apad,atrim=0:{s:.4f}',
             '-c:v', 'libx264', '-crf', '12', '-c:a', 'pcm_s16le', '-ar', '48000', p], check=True); parts.append(p)
     open(f'{t}/l', 'w').write(''.join(f"file '{p}'\n" for p in parts)); whole = f'{t}/whole.mkv'
