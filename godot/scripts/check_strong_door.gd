@@ -5,19 +5,18 @@
 extends "res://scripts/check_test_page.gd"
 
 const Gate := preload("res://scripts/act1/hold_gate.gd")
-const Keep := preload("res://scripts/floor_keep.gd")
-var n := 0
+var many := 0
 var wrong := 0
 var out := ""
 
 
 func _ln(ok: bool, what: String) -> void:
-	n += 1
+	many += 1
 	wrong += 0 if ok else 1
-	print("STRONGDOOR %02d %s: %s" % [n, "OK" if ok else "WRONG", what])
+	print("STRONGDOOR %02d %s: %s" % [many, "OK" if ok else "WRONG", what])
 
 
-func _shot(f: int, name: String) -> void:
+func _still(f: int, name: String) -> void:
 	if out != "":
 		await M._snap("%s/f%02d_%s.png" % [out, f, name])
 
@@ -56,7 +55,7 @@ func run(main, hero, d: String) -> void:
 	var film: bool = M._arg("film") == "1"
 	for f in Array((M._arg("floors") if M._arg("floors") != "" else "6,7,8,9,10").split(",")).map(func(x): return int(x)):
 		await _floor(f, L, film)
-	print("STRONGDOOR DONE: %d checks, %d wrong" % [n, wrong])
+	print("STRONGDOOR DONE: %d checks, %d wrong" % [many, wrong])
 
 
 func _floor(f: int, L, film: bool) -> void:
@@ -81,12 +80,12 @@ func _floor(f: int, L, film: bool) -> void:
 		if first:
 			await _go(4.0)
 			_ln(_hint().ends_with("Come back with a spare rune.") and M.guide.hold_hint.mark == null, "no rune in his bag: \"%s\"" % _hint())
-			await _shot(f, "0_shut_no_rune")
+			await _still(f, "0_shut_no_rune")
 		L.words = {"fire": 1, "swift": 1, "power": 1}
 		await _go(0.3)
 		if first:
 			_ln(_hint().contains("Burn a rune on the altar") and M.guide.hold_hint.mark == altar, "with one: \"%s\", the arrow at the altar" % _hint())
-		await _shot(f, "1_shut")
+		await _still(f, "1_shut")
 	L.words = {"fire": 1, "swift": 1, "power": 1}
 	# (the altar, by finger: he walks to it and it opens)
 	await _tap(M._touch.to_view(altar) - Vector2(0, 10))
@@ -105,10 +104,10 @@ func _floor(f: int, L, film: bool) -> void:
 			await _go(0.6)
 			told = _hint()
 			_ln(told.begins_with("Every monster in there"), "at the altar: \"%s\"" % told)
-			await _shot(f, "2_altar")
+			await _still(f, "2_altar")
 			M._inv.open_altar(0, H)
 			await _go(0.4)
-		await _shot(f, "3_page")
+		await _still(f, "3_page")
 	var by := "by finger"
 	# (the bag's own runes are touched as they lie; then the hollow; then the button)
 	if not M._inv._pouch.is_empty():
@@ -135,20 +134,20 @@ func _floor(f: int, L, film: bool) -> void:
 	var early: bool = G.stands_open()
 	for w in [0.35, 0.75, 1.1, 1.75, 2.3, 3.0]:
 		await M._w_until(func(): return G.t >= w, 8.0)
-		await _shot(f, "4_opening_%d" % int(w * 100.0))
+		await _still(f, "4_opening_%d" % int(w * 100.0))
 	_ln(not early and G.stands_open(), "he can walk in once the leaves are open, not before")
 	await _go(2.0)
 	if f == 6 or not M.guide.hold_hint.told().has("open"):
 		_ln(_hint().begins_with("Walk in."), "the door open: \"%s\"" % _hint())
 	_ln(str(G.label().get("text", "")) == "STRONGHOLD", "its name is over it")
-	await _shot(f, "5_open")
+	await _still(f, "5_open")
 	# (he in the light, and out of it)
 	var lit := 0.0
 	await _thumb_to(func(): return gate + Vector2(-0.1, 2.3), 6.0, func(): return h.world.distance_to(gate + Vector2(-0.1, 2.3)) < 0.35)
 	await _go(0.8)
 	lit = G.on(h.world)
 	_ln(lit > 0.35 and G.on(gate + Vector2(-3.4, 1.0)) < 0.05, "the light on him before the door %.2f, beside it %.2f" % [lit, G.on(gate + Vector2(-3.4, 1.0))])
-	await _shot(f, "6_in_the_light")
+	await _still(f, "6_in_the_light")
 	_ln(await _thumb_to(func(): return gate + Vector2(-0.1, 0.2), 6.0, func(): return H._going or H.inside == 0), "walked in by the thumb")
 	await M._w_until(func(): return H.inside == 0 and not H._going, 5.0)
 	await _go(1.0)
@@ -159,7 +158,7 @@ func _floor(f: int, L, film: bool) -> void:
 	await _go(1.2)
 	_ln(H.inside < 0 and str(G.label().get("text", "")) == "STRONGHOLD" and G._shown == Gate.ANGLES.size() - 1, "out again: the door stands open, its name over it")
 	_ln(_hint() == "", "and the hint does not come back")
-	await _shot(f, "7_out_again")
+	await _still(f, "7_out_again")
 	# (the floor kept, laid again, put back)
 	var kept: Dictionary = JSON.parse_string(JSON.stringify(Keep.of(M)))
 	M.go_to("town", "start")
@@ -176,7 +175,7 @@ func _floor(f: int, L, film: bool) -> void:
 	_clear_out(gate, 22.0)
 	await _go(1.5)
 	_ln(G != null and H.st[0]["open"] and G.stands_open() and G._shown == Gate.ANGLES.size() - 1 and int(M.sfx.played.get("hold_door", 0)) == was, "put back from what was kept: open at once, no sound, light and name there (%s)" % str(G.label().get("text", "") if G != null else ""))
-	await _shot(f, "8_put_back")
+	await _still(f, "8_put_back")
 	# (one beaten: nothing of it is told any more)
 	H.st[0]["won"] = true
 	M.guide.banner(true)

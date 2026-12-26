@@ -110,17 +110,18 @@ void fragment() {
 const MIST := HEAD + """
 uniform vec2 from = vec2(0.0);
 uniform float half_wide = 0.66;
+uniform float wall = 0.4;
 uniform float there = 0.0;
 uniform float clock = 0.0;
-float bank(vec2 q) { return noise(vec2(q.x * 1.9 + 0.35 * sin(q.y * 2.0 + clock * 0.3), q.y * 2.6 - clock * 0.42)) * 0.68 + noise(vec2(q.x * 4.3 + clock * 0.11, q.y * 5.6 - clock * 0.66) + 9.0) * 0.32; }
+float bank(vec2 q) { return noise(vec2(q.x * 1.35 + 0.35 * sin(q.y * 1.6 + clock * 0.3), q.y * 2.0 - clock * 0.36)) * 0.72 + noise(vec2(q.x * 3.4 + clock * 0.11, q.y * 4.6 - clock * 0.58) + 9.0) * 0.28; }
 void fragment() {
 	vec2 w = floor(at / 2.0) * 2.0 + 1.0, q = vec2(w.x / 32.0 + w.y / 16.0, w.y / 16.0 - w.x / 32.0) * 0.5 - from;
 	float s = q.y, side = abs(q.x) / (half_wide * (1.0 + 0.55 * max(0.0, s)));
 	float body = bank(q) + 0.3 * there - 0.3 - 0.17 * max(0.0, s) - 0.55 * max(0.0, side - 0.55) - 2.0 * max(0.0, -s);
 	float lee = bank(q + vec2(-0.1, -0.16));
-	if (s > 2.7 || body < 0.27) discard;
+	if (s > 2.7 || body < 0.25 || (s < wall && abs(q.x) > half_wide)) discard;
 	float up = bank(q) - lee;
-	COLOR = body < 0.33 ? vec4(0.62, 0.2, 0.45, 0.5) : up > 0.02 ? vec4(0.98, 0.7, 0.8, 0.62) : vec4(0.83, 0.42, 0.62, 0.56);
+	COLOR = body < 0.31 ? vec4(0.62, 0.2, 0.45, 0.5) : up > 0.02 ? vec4(0.98, 0.7, 0.8, 0.62) : vec4(0.83, 0.42, 0.62, 0.56);
 }
 """
 
@@ -219,6 +220,7 @@ func _lay() -> void:
 	_mist.material = _shader(MIST)
 	_mist.material.set_shader_parameter("from", foot)
 	_mist.material.set_shader_parameter("half_wide", half)
+	_mist.material.set_shader_parameter("wall", float(g["y"]) - foot.y + 0.1)
 	_mist.visible = false
 	place._flat.add_child(_mist)
 	_all.append(_mist)
