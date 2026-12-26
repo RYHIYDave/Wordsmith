@@ -4,7 +4,8 @@
 OUT=$(realpath -m "$1"); mkdir -p "$OUT"; ROOT=$(cd "$(dirname "$0")/.." && pwd); GAME=${GAME:-$ROOT/godot}; X=$(mktemp -d)
 go() { local H=$1 L=$2; shift 2; XDG_DATA_HOME=$H timeout 280 godot --headless --path "$GAME" --fixed-fps 30 -- --only=portalsave --splash=0 --phone=1266x585 --touch=1 --shots="$OUT" --newfights=done --ad=fake "$@" $MORE > "$OUT/$L.txt" 2>&1; }
 for s in 1 2 3 4 5 6; do go "$X" "app$s" --what=app$s --portalrun=1; done
-go "$X" app7 --what=app7 --run=1
+# (the switch off, whatever else MORE turns on)
+MORE=${MORE//--portalrun=1/} go "$X" app7 --what=app7 --run=1
 U=$(find "$X" -name wordsmith_save.json -printf '%h' -quit); U=${U#$X/}
 for q in 1:0:0 7:6:0 12:11:0 20:19:0 20:22:3; do
   Y=$(mktemp -d); mkdir -p "$Y/$U"
