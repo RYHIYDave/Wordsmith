@@ -218,6 +218,12 @@ const BOSS_DEATHS_NOT := ["eye"]
 const BODY_LIES := 30.0
 const BODY_FADES := 1.5
 const BAR_FOR := 4.0
+## LITTLE RED BARS (the owner, 26 Dec 2026: “we need enemy life bars above their heads.  Just little red ones.”; of two pictures he picked the one that comes with the first hit): over whoever is hurt, from
+## the first blow till it is dead or whole again, not four seconds (BAR_FOR); all of them red; over one of a crowd too (crowd_bars.gd); none over a boss, his is at the screen's edge. ON for everybody;
+## `--redbars=0` as before, for a run (main.gd).
+static var RED_BARS := true
+## (how wide, game pixels: any other's, one's with a name, the largest's)
+const BAR_WIDE := [16.0, 20.0, 24.0]
 ## (game.ts: the voice of each kind, sound_families.ts VOICE, and its blow's sound, ATK; each name has two takes)
 const VOICE := {
 	"skeleton": "bones", "archer": "bones", "champion": "bones", "marksman": "bones", "beast": "bones", "mite": "bones", "boneward": "bones",
@@ -3539,7 +3545,7 @@ func _draw() -> void:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	# (a boss's life over him for a while after he is struck; any other's is drawn over the dark as the game draws it: _Over)
 	_bar_drawn = false
-	if _bar <= 0.0 or dead or not boss or preload("res://scripts/bare_film.gd").ON:
+	if _bar <= 0.0 or dead or not boss or RED_BARS or preload("res://scripts/bare_film.gd").ON:
 		return
 	var w := 80.0
 	draw_rect(Rect2(-w / 2 - 1, top - 1, w + 2, 6), Color(0.04, 0.04, 0.1, 0.85))
@@ -3645,7 +3651,7 @@ static var _al_frame := -1
 
 ## Its name's box (a wave's, holds.gd ALTAR_NAMES), the screen's pixels, `lift` game pixels over its place.
 func _altar_box(lift: float) -> Rect2:
-	var y := roundf(-_head() - 5.0 - _lift / 2.0) - (8.0 if _bar > 0.0 or named() else 4.0)
+	var y := roundf(-_head() - 5.0 - _lift / 2.0) - (8.0 if bar_up() or named() else 4.0)
 	var w := PF.width(title, "small")
 	return _to_view() * Rect2(roundf(-w / 2.0), y - lift, w + 1.0, 6.0)
 
@@ -3689,12 +3695,25 @@ func named() -> bool:
 	return elite or rarity == "blue"
 
 
+## Whether its life is over its head now.
+func bar_up() -> bool:
+	if not RED_BARS:
+		return _bar > 0.0 or named()
+	return not boss and not dead and life > 0.0 and life < max_life - 0.01 and not (h2 != null and h2.has_method("no_bar") and h2.no_bar())
+
+
+func bar_wide() -> float:
+	if not RED_BARS:
+		return 34.0 if champion else (24.0 if named() else 16.0)
+	return BAR_WIDE[2] if champion or str(def.get("size", "")) in ["large", "huge"] else (BAR_WIDE[1] if named() else BAR_WIDE[0])
+
+
 ## Whether anything is over its head now: its bar, its name, the rune of what it carries.
 func _shows_over() -> bool:
 	# (nothing of one hidden, as an inkling going about as a pool of ink is, not its bar nor its name: render.ts `hidden`)
 	if dead or not seen or not _sprite.visible or boss and carries.is_empty() or state == "rise":
 		return false
-	return _bar > 0.0 or named() or altar_named() or ((elite or boss) and not carries.is_empty()) or _crest()
+	return bar_up() or named() or altar_named() or ((elite or boss) and not carries.is_empty()) or _crest()
 
 
 ## THE CRESTS THAT READ (the places helper's find, floors 17 to 19, 14 Dec 2026): every one of a touched pack wore its royal's
@@ -3715,6 +3734,7 @@ func _crest() -> bool:
 
 
 ## What is over its head, in game pixels from the floor point under it (render.ts drawBars):
+##   (LITTLE RED BARS, RED_BARS above, on: the bar over whoever is hurt, red, 16, 20 or 24 wide; what follows of it is as it was before)
 ##   ITS BAR, for any but a boss (his is the screen's): while it shows its life after a blow (BAR_FOR), and always for one
 ##     drawn as an elite is; 34 wide for a guardian, 24 for one named, 16 for any other, five over its head; red on dark,
 ##     orange for one named. One of a blue pack that is whole and has not been struck shows none (ART_TWEAKS.bars), its name only.
@@ -3723,18 +3743,23 @@ func _crest() -> bool:
 ##   THE RUNE OF THE WORD IT CARRIES, over an elite's or a boss's head: each word's stone on a dark square, a line of its
 ##     colour under it, bobbing; what you see is what its death will leave on the floor.
 func _draw_over(c: CanvasItem) -> void:
-	if not _shows_over() or preload("res://scripts/bare_film.gd").ON:
+	# (a film with nothing on the glass keeps the little red bars, and them alone: bare_film.gd)
+	var bare_of: bool = preload("res://scripts/bare_film.gd").ON
+	if not _shows_over() or bare_of and not (RED_BARS and bar_up()):
 		return
 	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
 	var lift := _lift / 2.0
 	var y := roundf(-_head() - 5.0 - lift)
-	if not boss and (_bar > 0.0 or named()):
-		var w := 34.0 if champion else (24.0 if named() else 16.0)
-		var quiet := named() and not elite and life >= max_life and _bar <= 0.0
+	if not boss and (bar_up() or named()):
+		var w := bar_wide()
+		var quiet := not bar_up() if RED_BARS else named() and not elite and life >= max_life and _bar <= 0.0
 		if not quiet:
 			c.draw_rect(Rect2(-w / 2.0 - 1.0, y - 1.0, w + 2.0, 4.0), INK)
 			c.draw_rect(Rect2(-w / 2.0, y, w, 2.0), BL1)
-			c.draw_rect(Rect2(-w / 2.0, y, maxf(0.0, roundf(w * life / max_life)), 2.0), FR4 if named() else BL4)
+			c.draw_rect(Rect2(-w / 2.0, y, maxf(0.0, roundf(w * life / max_life)), 2.0), FR4 if named() and not RED_BARS else BL4)
+		if bare_of:
+			c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			return
 		if named() and (rarity != "blue" or mgr.speaks.get(pack_id) == self) and _writes():
 			var hue := FR4
 			if rarity == "blue":
@@ -3753,7 +3778,7 @@ func _draw_over(c: CanvasItem) -> void:
 	# (THE ALTAR'S WORDS IN ITS MONSTERS' NAMES: one of a stronghold's waves, its name over it, in its first burned word's colour)
 	if altar_named() and _writes():
 		_altar_layout()
-		PF.draw(c, title, 0.0, y - (8.0 if _bar > 0.0 else 4.0) - _alift, Looks.WORD.get(altar_word, FR4), {"align": "center", "font": "small", "shadow": INK})
+		PF.draw(c, title, 0.0, y - (8.0 if bar_up() else 4.0) - _alift, Looks.WORD.get(altar_word, FR4), {"align": "center", "font": "small", "shadow": INK})
 	# (THE CHAINED FOE MADE PLAIN: while his chains hold, a slip over all the rest, how he is freed (his pick of the words, 29 Nov 2026:
 	# “TAP TO FREE”; on keys or a pad, E or B): chained_rare.gd)
 	if chained == 1 and ChainedRare.signs():
@@ -3817,7 +3842,7 @@ func _draw_crest(c: CanvasItem, lift: float, y: float) -> void:
 	# (over its name and its bar, not on them)
 	if named() and (rarity != "blue" or mgr.speaks.get(pack_id) == self):
 		top = minf(top, y - 8.0 - name_lift() - _room_lift() - 2.0)
-	elif not boss and (_bar > 0.0 or named()):
+	elif not boss and (bar_up() or named()):
 		top = minf(top, y - 3.0)
 	var k := 1.0 if crest_full else 0.4
 	c.draw_texture_rect_region(mgr.loot.sheet, Rect2(roundf(-a.x * k), roundf(top - a.y * k + (bob if crest_full else 0.0)), size.x * k, size.y * k), cp["rect"])
@@ -4007,11 +4032,11 @@ func _crest_box(lift: float) -> Rect2:
 
 ## (NAMES_ROOM) Its life bar over its head, the screen's pixels (as _draw_over draws it); none if none is drawn.
 func _bar_view_box() -> Rect2:
-	if boss or not (_bar > 0.0 or named()):
+	if boss or not bar_up():
 		return Rect2()
-	if named() and not elite and life >= max_life and _bar <= 0.0:
+	if not RED_BARS and named() and not elite and life >= max_life and _bar <= 0.0:
 		return Rect2()
-	var w := 34.0 if champion else (24.0 if named() else 16.0)
+	var w := bar_wide()
 	var y := roundf(-_head() - 5.0 - _lift / 2.0)
 	return _to_view() * Rect2(-w / 2.0 - 1.0, y - 1.0, w + 2.0, 4.0)
 

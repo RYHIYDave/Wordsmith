@@ -1698,6 +1698,9 @@ func _ready() -> void:
 	if _arg("buyclear") != "":
 		preload("res://scripts/inventory.gd").BUY_CLEAR_OF_LESSON = _arg("buyclear") == "1"
 	# (MORE TOPS, on since the update of 20 Dec 2026: `--moretops=0` sets it off for a run: bars_by_figure.gd MORE_TOPS)
+	# (LITTLE RED BARS over whoever is hurt, on: monster.gd RED_BARS; `--redbars=0` as before)
+	if _arg("redbars") != "":
+		preload("res://scripts/monster.gd").RED_BARS = _arg("redbars") == "1"
 	if _arg("moretops") != "":
 		preload("res://scripts/bars_by_figure.gd").MORE_TOPS = _arg("moretops") == "1"
 	# (THE CHAINED ONE PAINTED ANEW, off: `--chainedanew=1`: chained_anew.gd CHAINED_ANEW)

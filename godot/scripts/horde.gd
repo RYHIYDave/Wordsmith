@@ -170,6 +170,7 @@ static func lay(main_, monsters, map_, seed: int) -> void:
 	h.map = map_
 	monsters.horde = h
 	h._heads.resize(map_.w * map_.h)
+	preload("res://scripts/crowd_bars.gd").over(monsters)
 	h.depth = int(map_.depth)
 	var as_n: int = main_.PortalRun.other_level(main_, h.depth)
 	h.grade = as_n if as_n > 0 else h.depth
@@ -642,6 +643,8 @@ func leave(m) -> void:
 		var t := AtlasTexture.new()
 		t.atlas = f["tex"].atlas
 		t.region = Rect2(f["tex"].region.position + r.position, r.size)
+		if f["tex"].has_meta(&"ink_list"):
+			t.set_meta(&"ink_list", f["tex"].get_meta(&"ink_list"))
 		Looks.ink(m, b)
 		Ink.wear(b, t)
 		b.flip_h = f["flip"]
@@ -891,6 +894,8 @@ func _art(d: Dictionary):
 		if drawn != figure and not mgr._info.has(drawn):
 			mgr._info[drawn] = mgr.Crawler.lists_of(mgr._info[figure]) if drawn == mgr.Crawler.DRAWN else mgr.redrawn_lists(drawn)
 		mgr._figures[figure] = mgr.BakedFigure.new(mgr._figures_dir, drawn, mgr._info, false, true)
+		if not own.is_empty() and drawn == mgr.Crawler.DRAWN:
+			mgr.Junglefolk.in_jungle(mgr._figures[figure])
 	return mgr._figures[figure]
 
 

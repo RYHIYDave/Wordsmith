@@ -114,7 +114,20 @@ var _list: Texture2D = null
 
 
 func _own(tex: Texture2D) -> Texture2D:
+	if not inks.is_empty() and tex != null and _list == null and not tex.has_meta(&"ink_list"):
+		# (not packed, as only we ever see it: a sheet of its own, dyed as it is taken in)
+		var img: Image = tex.get_image()
+		if img.is_compressed():
+			img.decompress()
+		img.convert(Image.FORMAT_RGBA8)
+		return ImageTexture.create_from_image(Image.create_from_data(img.get_width(), img.get_height(), false, Image.FORMAT_RGBA8, Ink.recoloured(img.get_data(), inks)))
 	return tex if _list == null else Ink.told(tex, _list)
+
+
+## IN OTHER COLOURS THAN ITS SHEETS' (junglefolk/folk.gd centipede): {"#rrggbb": "#rrggbb"}, and the name of them; told before any of it is taken in. Its packed sheets are the same ones, read through a second
+## list (ink.gd other).
+var inks := {}
+var inks_name := ""
 
 
 func has(list: String) -> bool:
@@ -227,6 +240,8 @@ func frame(fx: float, fy: float, list: String, i: int, eight := false) -> Dictio
 	var tex := AtlasTexture.new()
 	tex.atlas = _sheet(int(f[0]))
 	tex.region = Rect2(f[1], f[2], f[3], f[4])
+	if not inks.is_empty() and tex.atlas.has_meta(&"ink_list"):
+		tex.set_meta(&"ink_list", Ink.other(tex.atlas.get_meta(&"ink_list"), inks_name, inks))
 	var anchor := Vector2(p["ax"], p["ay"]) * d
 	# (mirrored about its anchor: what was ax from the left edge is ax from the right)
 	var offset := Vector2(anchor.x - float(f[3]), -anchor.y) if left else -anchor

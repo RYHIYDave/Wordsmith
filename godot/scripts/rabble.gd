@@ -6,7 +6,7 @@
 ##   ITS PLACE ROUND HIM (`seat`, horde.gd): right at him, or in a ring further out that goes slowly round him, till there is room nearer. It keeps
 ##     off the others by horde.gd's own grid, not by monsters.gd _part. The last few of a big crowd may run.
 ##   HOW IT COMES (`comes`): out of the ground, the water, the wood ... (horde.gd PLACE); nothing reaches it till it is out.
-##   NO BAR, NO NAME, NO LIGHTS: one node and one picture. Its shadow is the one blot all share (shadows.gd).
+##   NO NAME, NO LIGHTS: one node and one picture. Its shadow is the one blot all share (shadows.gd); its little red bar, once it is hurt, one drawing for all of them (crowd_bars.gd).
 ##   IT FLIES when it falls (`fling`, given by horde.gd at the end of the frame it died in): the way of the blow, into those behind it, over
 ##     an edge if there is one, a wall stops it; then two or three pale pieces lie there a moment (horde.gd leave).
 extends "res://scripts/monster.gd"
@@ -101,9 +101,14 @@ func cut_lights(_dark) -> void:
 	pass
 
 
-## (nothing over its head, not its bar either)
+## (nothing over its head by a node of its own: its bar is drawn with all the others': crowd_bars.gd)
 func _shows_over() -> bool:
 	return false
+
+
+## (one drawn smaller than its kind is elsewhere has its head as much lower: horde.gd SMALL)
+func _head() -> float:
+	return super._head() * look
 
 
 ## (a trap's spikes, a dart: a share of a big one's life; one of the rabble is done with it)

@@ -1,7 +1,8 @@
 // HOW THE FOUR BEASTS OF THE BROKEN TUSK MOVE (troll_way_beasts.ts are their bodies): every list of theirs, thirty frames a second, each frame a pose. tools/troll_way_beasts_bake.ts bakes them,
 // tools/troll_way_clips_look.ts lays them out to look at.
 //   THE FINBACK goes as a lizard does, its back bent from side to side, and the sail with it; on bare ground it waddles. It folds, springs, bites, and comes down badly.
-//   THE THIEF laughs as it aims, throws with its whole back; struck, it comes off its seat arms and legs in the air, sits there and holds its head, and is up again.
+//   THE THIEF sits up there, laughs and points; it leaps down, squats, laughs as it aims, throws with its whole back, and gallops off; one hop, and it is out of breath; struck, it comes off its
+//     seat arms and legs in the air, sits there and holds its head.
 //   THE HUNTER is quiet: long steps, his head level. The net goes round over his head three times, each quicker; the spear is one long lunge from the back foot.
 //   THE OLD TURTLE stands up a leg at a time. Her neck draws back, and the beak shuts like a gate; or all of her goes in, and the stone turns. What stands on her back goes with her as one
 //     picture (`top`: how far it is moved, which of its four), all else of her is painted under it.
@@ -90,8 +91,6 @@ const gallops = (f: number, n: number): Mon => {
   const u = f / n, a = u * 2 * PI, reach = cos(a), hop = mx(0, sin(a - 1.9)) * 0.2;
   return m0({ hip: [-0.3 + 0.06 * reach, 0, 0.46 - 0.07 * reach + hop], chest: [0.16 + 0.05 * reach, 0, 0.5 + 0.05 * reach + hop], head: [0.44 + 0.05 * reach, 0, 0.78 + 0.04 * reach + hop], look: [1, 0, 0.02], hands: [[0.42 + 0.4 * reach, 0.17, mx(0.03, 0.2 * -sin(a)) + hop], [0.42 + 0.4 * cos(a - 0.35), -0.17, mx(0.03, 0.2 * -sin(a - 0.35)) + hop]], elbow: [[-0.6, 0.7, 0.2], [-0.6, -0.7, 0.2]], feet: [[-0.22 - 0.42 * reach, 0.2, mx(0, 0.18 * sin(a)) + hop], [-0.22 - 0.42 * cos(a - 0.35), -0.2, mx(0, 0.18 * sin(a - 0.35)) + hop]], tail: wave(BEHIND, -a, [0, 0.12, 0.18]), jaw: 0.5 });
 };
-const LEAPS = m0({ hip: [-0.06, 0, 0.62], chest: [0.06, 0, 0.98], head: [0.16, 0, 1.36], look: [1, 0, 0.6], hands: [[0.36, 0.24, 1.86], [0.42, -0.24, 1.8]], elbow: [[-0.2, 0.9, 0.2], [-0.2, -0.9, 0.2]], feet: [[-0.26, 0.18, 0.04], [-0.36, -0.18, 0.1]], tail: [[-0.18, 0, 0.5], [-0.34, 0, 0.3], [-0.5, 0, 0.16], [-0.7, 0, 0.1], [-0.9, 0, 0.16], [-1.02, 0, 0.32], [-0.94, 0, 0.46], [-0.8, 0, 0.44]], jaw: 0.4 });
-const TUCKS = m0({ hip: [-0.1, 0, 0.42], chest: [0.06, 0, 0.72], head: [0.18, 0, 1.08], look: [1, 0, 0.3], hands: [[0.4, 0.26, 0.96], [0.4, -0.26, 0.92]], elbow: [[-0.4, 0.9, 0], [-0.4, -0.9, 0]], feet: [[0.2, 0.22, 0.2], [0.14, -0.22, 0.16]], tail: BEHIND, jaw: 0.3 });
 /** FLAT ON ITS BACK, told as it lies in the world, and turned back into its own upright frame (`tipped` lays it down again). */
 const FLAT = 1.38, laid = (v: V, o = 0.42): V => { const c = cos(FLAT), n = sin(FLAT), z = v[2] - o; return [v[0] * c + z * n, v[1], -v[0] * n + z * c + o]; }, turned = (v: V): V => { const c = cos(FLAT), n = sin(FLAT); return [v[0] * c + v[2] * n, v[1], -v[0] * n + v[2] * c]; };
 const OUT_: Mon = { ...m0({ hip: laid([0.14, 0, 0.15]), chest: laid([-0.2, 0.02, 0.17]), head: laid([-0.62, 0.08, 0.27]), look: turned([-0.12, 0.2, 1]), hands: [laid([-0.36, 0.66, 0.05]), laid([0.04, -0.62, 0.05])], elbow: [turned([-0.4, 0.4, 0.6]), turned([0.4, -0.5, 0.6])], feet: [laid([0.62, 0.36, 0.12]), laid([0.56, -0.3, 0.1])], tail: ([[0.2, 0.02, 0.07], [0.42, 0.06, 0.05], [0.64, 0.02, 0.05], [0.84, -0.14, 0.05], [0.94, -0.38, 0.05], [0.84, -0.6, 0.05], [0.64, -0.62, 0.05], [0.56, -0.5, 0.06]] as V[]).map((v) => laid(v)), jaw: 1.0 }), tip: FLAT };
@@ -102,14 +101,35 @@ const throws = (f: number): Mon => (f < 15 ? laughs(f, between<Mon>([[0, SIT], [
 /** What it has: a skull, a coal, a fruit; in the lists that show it one of each. */
 const HAS = { skull: '', coal: '_coal', fruit: '_fruit' } as const;
 const sits = (holds: MonkeyPose['holds']): Clip => ({ n: 72, hold: 6, loop: true, at: (f, side) => { const a = (f / 72) * 2 * PI; return ape({ ...SIT, holds, by: 1, chest: [0, 0, 0.5 + 0.012 * sin(2 * a)], head: [0.13, 0.02, 0.9 + 0.016 * sin(2 * a)], look: [1, key([[0, 0], [14, 0], [18, 0.7], [32, 0.7], [37, -0.7], [54, -0.7], [60, 0], [72, 0]], f), 0.12], tail: wave(HANGS, a, [0.05, 0.22, 0.06], 0.4), hands: [SIT.hands[0], [0.36, -0.52, 0.46 + 0.02 * sin(2 * a)]] }, side, SEAT); } });
-// (it laughs, five barks; its arm goes back behind it; the throw at 26, thirty to a second; then it finds another behind its back)
-const flings = (holds: MonkeyPose['holds']): Clip => ({ n: 50, hold: 2, sharp: [15, 34], at: (f, side) => ape({ ...throws(f), holds: f < 26 || f >= ANEW ? holds : '', by: 1 }, side, SEAT), hand: (f) => { const h = throws(f).hands[1]; return [h[0], h[1], h[2] + SEAT + 0.2]; } });
+// (UP THERE IT THROWS NOTHING, the owner's word of 26 December: it laughs down at him and points, one long arm out at him, what it has on its other hand)
+const JEER = (f: number, n: number): Mon => { const a = (f / n) * 2 * PI, bark = Math.abs(sin(a * 1.5)), jab = 0.5 + 0.5 * sin(a * 3); return m0({ chest: [0.03, 0.02, 0.5 + 0.05 * bark], head: [0.1 - 0.05 * bark, 0.03, 0.9 + 0.08 * bark], look: [1, 0, 0.1 + 0.22 * bark], hands: [[0.78 + 0.13 * jab, 0.34, 0.42 + 0.05 * jab], [0.3, -0.54, 0.46 + 0.1 * bark]], elbow: [[-0.2, 0.7, -0.6], [0.2, -0.9, -0.9]], tail: wave(HANGS, a, [0.05, 0.3, 0.1], 0.4), jaw: 0.35 + 0.95 * bark }); };
+/** (out of its sitting and back into it) */
+const jeers = (holds: MonkeyPose['holds']): Clip => ({ n: 54, hold: 2, at: (f, side) => ape({ ...(mixed(SIT, JEER(f, 48), ease(clamp(mn(f, 52 - f) / 6))) as Mon), holds, by: 1 }, side, SEAT) });
+/** DOWN ON THE GROUND IT SQUATS as it sat, its long arm on the ground before it, its tail along it. `k`: how far it comes up onto its legs. */
+const low = (p: Mon, k = 0): Mon => { const up = (v: V): V => [v[0], v[1], v[2] + 0.2 * k]; return { ...p, hip: up([p.hip[0], p.hip[1], p.hip[2] + 0.04]), chest: up(p.chest), head: up(p.head), hands: p.hands.map((h) => (h[2] < 0.05 ? [h[0] + 0.24 * mn(1, (0.05 - h[2]) / 0.4), h[1], 0.05] : up(h))) as [V, V], tail: DOWN }; };
+const squats = (holds: MonkeyPose['holds']): Clip => ({ n: 32, hold: 4, loop: true, at: (f, side) => { const a = (f / 32) * 2 * PI, b = 0.5 - 0.5 * cos(a); return ape({ ...low({ ...SIT, chest: [0, 0, 0.5 + 0.022 * b], head: [0.13, 0.02, 0.9 + 0.03 * b], look: [1, 0.12 * sin(a), 0.12], hands: [SIT.hands[0], [0.36, -0.52, 0.46 + 0.03 * b]] }), holds, by: 1 }, side); } });
+// (it laughs, five barks; its arm goes back behind it; it comes up off its haunches into the throw at 26, thirty to a second; then it finds another behind its back)
+const flung = (f: number): Mon => low(throws(f), key([[0, 0], [15, 0], [22, -0.12], [26, 1], [31, 0.35], [38, 0]], f));
+const flings = (holds: MonkeyPose['holds']): Clip => ({ n: 50, hold: 2, sharp: [15, 34], at: (f, side) => ape({ ...flung(f), holds: f < 26 || f >= ANEW ? holds : '', by: 1 }, side), hand: (f) => { const h = flung(f).hands[1]; return [h[0], h[1], h[2] + 0.2]; } });
+/** THE LEAP, down off a wall or one hop over the ground: it gathers itself (0 to 3), is out at its whole length in the air (4 to 9), its hands come down first (10, 11), and it is on all fours (13). */
+/** (its tail in the leap: a hook over its back as it gathers itself; streaming, its end swung aside; thrown up as it comes down) */
+const T_UP: V[] = [[-0.42, 0, 0.4], [-0.62, 0.06, 0.56], [-0.78, 0.2, 0.78], [-0.8, 0.38, 1.0], [-0.66, 0.52, 1.18], [-0.46, 0.54, 1.26], [-0.32, 0.44, 1.2], [-0.32, 0.32, 1.1]], T_OUT: V[] = [[-0.5, 0, 0.76], [-0.74, 0.1, 0.84], [-0.96, 0.28, 0.86], [-1.14, 0.5, 0.82], [-1.34, 0.6, 0.82], [-1.54, 0.52, 0.9], [-1.62, 0.34, 1.02], [-1.52, 0.2, 1.1]], T_OVER: V[] = [[-0.46, 0, 0.9], [-0.6, 0.06, 1.12], [-0.66, 0.2, 1.36], [-0.6, 0.4, 1.54], [-0.44, 0.56, 1.64], [-0.24, 0.58, 1.62], [-0.14, 0.46, 1.52], [-0.18, 0.34, 1.44]];
+const GATHERS = m0({ hip: [-0.24, 0, 0.27], chest: [0.06, 0, 0.42], head: [0.32, 0, 0.7], look: [1, 0, 0.06], hands: [[0.38, 0.24, 0.05], [0.34, -0.24, 0.05]], elbow: [[-0.6, 0.8, 0.2], [-0.6, -0.8, 0.2]], feet: [[0.04, 0.24, 0.02], [-0.02, -0.24, 0.02]], tail: T_UP, jaw: 0.5 });
+const DEEP: Mon = { ...GATHERS, hip: [-0.34, 0, 0.23], chest: [-0.08, 0, 0.32], head: [0.2, 0, 0.6], look: [1, 0, 0.16] };
+const TAKES_OFF = m0({ hip: [-0.02, 0, 0.6], chest: [0.24, 0, 0.92], head: [0.5, 0, 1.24], look: [1, 0, 0.3], hands: [[0.74, 0.5, 1.06], [0.78, -0.5, 0.98]], elbow: [[-0.2, 0.9, 0], [-0.2, -0.9, 0]], feet: [[-0.5, 0.17, 0.12], [-0.6, -0.17, 0.2]], tail: T_OUT.map((v) => [v[0] + 0.1, v[1], v[2] - 0.2 - 0.18 * -v[0]]) as V[], jaw: 1.0 });
+const AT_LENGTH = m0({ hip: [-0.24, 0, 0.72], chest: [0.16, 0, 0.8], head: [0.48, 0, 1.08], look: [1, 0, 0.1], hands: [[0.86, 0.56, 0.74], [0.88, -0.54, 0.66]], elbow: [[-0.1, 0.9, 0.3], [-0.1, -0.9, 0.3]], feet: [[-0.84, 0.26, 0.66], [-0.88, -0.2, 0.5]], tail: T_OUT, jaw: 1.1 });
+const REACHES = m0({ hip: [-0.26, 0, 0.84], chest: [0.1, 0, 0.66], head: [0.42, 0, 0.74], look: [1, 0, -0.24], hands: [[0.66, 0.4, 0.14], [0.62, -0.38, 0.1]], elbow: [[-0.4, 0.8, 0.4], [-0.4, -0.8, 0.4]], feet: [[-0.42, 0.24, 0.5], [-0.5, -0.22, 0.44]], tail: T_OVER, jaw: 0.6 });
+const HANDS_DOWN = m0({ hip: [-0.24, 0, 0.66], chest: [0.12, 0, 0.42], head: [0.44, 0, 0.56], look: [1, 0, 0.0], hands: [[0.48, 0.28, 0.05], [0.44, -0.26, 0.05]], elbow: [[-0.6, 0.8, 0.3], [-0.6, -0.8, 0.3]], feet: [[-0.14, 0.26, 0.26], [-0.22, -0.24, 0.2]], tail: T_OVER.map((v) => [v[0], v[1], v[2] - 0.18]) as V[], jaw: 0.2 });
+const leaps = (f: number): Mon => between<Mon>([[0, GATHERS], [2, DEEP, 'out'], [3, DEEP], [4, TAKES_OFF, 'line'], [6, AT_LENGTH, 'out'], [8, AT_LENGTH], [10, REACHES], [11, HANDS_DOWN, 'line'], [12, { ...DEEP, hip: [-0.24, 0, 0.23], chest: [0.06, 0, 0.32], head: [0.34, 0, 0.5] } as Mon, 'line'], [13, GATHERS]], f);
+/** OUT OF BREATH after its hop, and there he has it: on its haunches, both hands on the ground, its whole back going up and down, its mouth open. */
+const PANTS = (f: number, n: number): Mon => { const a = (f / n) * 2 * PI, b = 0.5 - 0.5 * cos(a * 2); return m0({ hip: [-0.24, 0, 0.21], chest: [0.02 - 0.03 * b, 0, 0.38 + 0.17 * b], head: [0.27 - 0.06 * b, 0.02 * sin(a), 0.59 + 0.24 * b], look: [1, 0.06 * sin(a), -0.3 + 0.28 * b], hands: [[0.38, 0.26, 0.05], [0.34, -0.26, 0.05]], elbow: [[-0.6, 0.8 + 0.2 * b, 0.1], [-0.6, -0.8 - 0.2 * b, 0.1]], feet: [[0.1, 0.25, 0.02], [0.06, -0.25, 0.02]], tail: DOWN, jaw: 1.25 - 0.6 * b }); };
 const monkey: Record<string, Clip> = {
-  ...Object.fromEntries(Object.entries(HAS).flatMap(([k, n]) => [[`idle${n}`, sits(k as 'skull')], [`attack${n}`, flings(k as 'skull')]])),
+  ...Object.fromEntries(Object.entries(HAS).flatMap(([k, n]) => [[`idle${n}`, sits(k as 'skull')], [`jeer${n}`, jeers(k as 'skull')], [`squat${n}`, squats(k as 'skull')], [`attack${n}`, flings(k as 'skull')]])),
+  leap: { n: 14, hold: 1, at: (f, side) => ape(leaps(f), side) },
+  pant: { n: 28, hold: 2, loop: true, at: (f, side) => ape(PANTS(f, 28), side) },
   fall: { n: 12, hold: 1, at: (f) => ape({ ...FLAIL(f), roll: 0.55 * f, tip: -0.5 + 0.1 * f, up: 0.1 }) },
   dazed: { n: 30, hold: 2, loop: true, at: (f) => ape(SAT(f)) },
   walk: { n: 12, hold: 1, loop: true, at: (f) => ape(gallops(f, 12)) },
-  rise: { n: 14, hold: 1, at: (f) => ape(between<Mon>([[0, { ...gallops(0, 12), hip: [-0.28, 0, 0.28], chest: [0, 0, 0.42], head: [0.2, 0, 0.72] } as Mon], [3, { ...TUCKS, hip: [-0.2, 0, 0.24], chest: [-0.02, 0, 0.5], head: [0.12, 0, 0.84], feet: [[0.1, 0.2, 0], [0.04, -0.2, 0]] } as Mon], [6, LEAPS, 'out'], [10, LEAPS], [14, TUCKS]], f)) },
   reel: { n: 9, hold: 1, at: (f) => ape(between<Mon>([[0, SAT(0)], [2, { ...FLAIL(2), hip: [-0.24, 0, 0.18], chest: [-0.24, 0.05, 0.5], head: [-0.3, 0.12, 0.84], look: [0.8, 0.5, 0.6] } as Mon, 'out'], [8, SAT(0)]], f)) },
   die: { n: 24, hold: 1, at: (f) => ape(between<Mon>([[0, { ...SAT(0), tip: 0, up: 0 }], [3, AIRED, 'out'], [6, { ...FLAIL(6), tip: 1.05, up: 0.26 }], [10, { ...OUT_, up: 0 }, 'in'], [13, { ...OUT_, up: 0.09, tip: FLAT - 0.12 }, 'out'], [16, { ...OUT_, up: 0 }, 'in'], [23, { ...OUT_, up: 0, jaw: 0.5 }]], f)) },
 };
@@ -219,7 +239,7 @@ export const sidesOf = (m: string): number => (m === 'things' ? 1 : 4);
 /** The four sides a beast is painted from, as the game has them (baked_figure.gd): front, back, front turned left, back turned left; how it is turned for each. */
 export const YAWS = [0, -PI / 2, PI / 2, PI];
 /** How high a seat's edge is in the pictures of one that sits on it. */
-export const SAT_ON: Record<string, number> = Object.fromEntries(Object.values(HAS).flatMap((n) => [[`idle${n}`, SEAT], [`attack${n}`, SEAT]]));
+export const SAT_ON: Record<string, number> = Object.fromEntries(Object.values(HAS).flatMap((n) => [[`idle${n}`, SEAT], [`jeer${n}`, SEAT]]));
 /** Where a place of its own (forward, left, up) is on the screen from its foot, picture dots, seen from side `v`. */
 export const dots = (p: V, v: number): [number, number] => { const c = cos(YAWS[v]), n = sin(YAWS[v]), x = p[0] * c - p[1] * n, y = p[0] * n + p[1] * c; return [(x - y) * 32, (x + y) * 16 - p[2] * ZPX]; };
 /** THE JOINTS OF EACH BLOW, for the force card (tools/troll_way_force.ts): what strikes, and the chest, frame by frame. */
@@ -227,7 +247,7 @@ export const STRIKES: Record<string, { list: string; hit: number; from: number; 
   const finAt = (f: number): Fin => FIN_BLOW(f), hun = (f: number): Hun => HUN_BLOW(f), tip = (p: Hun): V => { const l = Math.hypot(...p.dir); return p.hands[1].map((v, i) => v + (p.dir[i] / l) * (LONG + 0.4 - p.grip)) as V; }, jaws = (p: { head: V; look: V }, l: number): V => { const n = Math.hypot(...p.look); return p.head.map((v, i) => v + (p.look[i] / n) * l) as V; }, tur = (f: number): Tur => poseOf.attack(f);
   return {
     finback_leap: { list: 'attack', hit: 21, from: 0, to: 37, ends: 'buried', H: 0.95, what: 'the leap out of the grass; its weapon its jaws', weapon: (f) => jaws(finAt(f), 0.44), chest: (f) => finAt(f).chest },
-    monkey_throw: { list: 'attack', hit: 26, from: 14, to: 49, ends: 'through', H: 1.25, what: 'the throw; its weapon the hand that lets go', weapon: (f) => throws(f).hands[1], chest: (f) => throws(f).chest },
+    monkey_throw: { list: 'attack', hit: 26, from: 14, to: 49, ends: 'through', H: 1.25, what: 'the throw; its weapon the hand that lets go', weapon: (f) => flung(f).hands[1], chest: (f) => flung(f).chest },
     hunter_stab: { list: 'attack', hit: 21, from: 0, to: 41, ends: 'buried', H: 2.1, what: "the stab; its weapon the spear's point", weapon: (f) => tip(hun(f)), chest: (f) => hun(f).chest },
     hunter_net: { list: 'cast', hit: 31, from: 0, to: 55, ends: 'through', H: 2.1, what: 'the net let go; its weapon the hand that throws', weapon: (f) => casts(f).hands[0], chest: (f) => casts(f).chest },
     turtle_beak: { list: 'attack', hit: 20, from: 0, to: 47, ends: 'buried', H: 1.95, what: 'the beak; its weapon the hook of it', weapon: (f) => { const p = tur(f), q = jaws({ head: p.neck[2], look: p.look }, 0.74); return [q[0] + p.on, q[1], q[2]]; }, chest: (f) => { const p = tur(f), q = p.neck[1]; return [q[0] + p.on, q[1], q[2]]; } },
