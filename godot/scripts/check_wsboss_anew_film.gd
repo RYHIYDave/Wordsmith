@@ -15,6 +15,8 @@ const FILMS := {
 	"mends": [["charge:in"], ["thunder", "fumes"], 0.94],
 	"fight": [["charge:in", "power", "gore", "frost", "poison", "stomp", "flame", "lightning", "charge:left", "charge:over"], ["eruption", "hailstorm", "scald", "thunder", "avalanche", "contagion", "fumes", "frostbite"], 0.94],
 	"rest": [[], ["blight", "wildfire"], 0.53],
+	# (his four clouds painted, wind_anew.gd: tools/wind_film.sh)
+	"clouds": [[], ["frostbite", "scald", "fumes", "avalanche"], 0.53],
 	"words": [["power!", "flame!", "frost", "charge!", "lightning!", "poison", "charge!"], [], 0.96],
 	"melds": [[], ["eruption", "contagion", "scald!", "avalanche", "wildfire"], 0.53],
 }

@@ -4857,7 +4857,7 @@ func _rec_order() -> Array:
 			order[order.find("warlock")] = "demon"
 	# (THE SIX NEW HEROES: those who have cut a notch, and the one in play: heroes/six.gd)
 	if preload("res://scripts/heroes/six.gd").on():
-		order.append_array(preload("res://scripts/heroes/six.gd").IDS.filter(func(c): return by.has(c) or (hero != null and hero.cls == c)))
+		order.append_array(preload("res://scripts/heroes/six.gd").seats().filter(func(c): return by.has(c) or (hero != null and hero.cls == c)))
 	var was := order.duplicate()
 	order.sort_custom(func(a, b):
 		var ra: Dictionary = by.get(a, {"depth": 0, "endless": 0})

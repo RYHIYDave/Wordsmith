@@ -25,10 +25,15 @@ Live is reckoned at 1,458; Google's real file of the same commit is 1,492. The e
 | **Google's file** | **1,492 (real)** | **about 1,451 (reckoned)** |
 | **Windows** | **1,548 (its pack)** | **1,508 (its pack)** |
 
-## As it stands at e569f6486 (09:15 UTC, exported again: the portal run, the Gunslinger's paint and the new Necromancer in, her old sheets out)
-Reckoned 1,412.5, so Google's file comes to about 1,447 MB (limit 1,500; live 1,492); the Windows pack is 1,504 (live 1,548).
-WITH THE FLESHMANCER, 44 more: about 1,491 at Google, a hair under live and 9 under the limit; Windows about 1,548. So he fits, and nothing has to go for him. The next one after him does not fit without a choice:
-then the first to go is something that a choice gives back (below), for of what nobody can reach nothing of weight is left in (3.7 of the waiting fights, their lists and sounds).
+## As it stands for READY (exported again at 10:39 UTC: everything in the list of README.md in)
+Reckoned 1,413.2, so Google's file comes to about 1,447 MB (limit 1,500; live 1,492); the Windows pack is 1,505 (live 1,548).
+WITH A FLESHMANCER LIKE HIS "(2)", 44 more: about 1,491 at Google, a hair under live and 9 under the limit; Windows about 1,549. So he fits, and nothing has to go for him. The next one after him does not fit without
+a choice: then the first to go is something that a choice gives back (below), for of what nobody can reach nothing of weight is left in (3.7 of the waiting fights, their lists and sounds).
+
+## For the next update (packed and weighed at 11:34 UTC, on paper)
+The Necromancer's seat shut, her files out: 8 less, Google about 1,439.
+With the one-armed Fleshmancer (2cf7dc661) and the Mist Wolf on his lake (c014c66dd) as they stand: 1,491.4 of data, Google about 1,525: TOO MUCH. What nobody could see then: the Fleshmancer's earlier body `flesh_fight`,
+22.3 (with `--onearm=1` it is not asked for); and one of the wolf's two, the glade's `mistwolf_anew` 18.9 or the lake's `mistwolf_hunt` 13.2. Without the first two: about 1,484.
 
 ## What each piece brings (packed)
 Prince 0.0, Queen of glass 0.6, Physician 0.0, Rat King 0.4 (his old entrance's giant went: -1.8), Drowned Eye 5.3, Warped Wordsmith 0.4, Crier 4.8, Chieftain 1.0, signs 0.1,

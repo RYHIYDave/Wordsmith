@@ -23,10 +23,14 @@ Branch `feat/join-26-dec`, from c2b706119. Everything new is off until the hidde
 | portal | 44a471bad |
 | the new way to play (portal run), its music, its runedust | 4da342265, a35d163eb, 2d8b1e355, 61bf66c21, e57335372 |
 | the Necromancer designed new | 6479fbfcd (her own card mend and her three found scythes, up to d8a0affa3, not yet) |
+| wind, fog and dark, four of them (the Queen's Eclipse; the final boss's gale, steam, avalanche) | 7331a9f7b |
+| the Ranger's six animals painted anew (on the page with the new paint) | 819a4375f |
 | the Demon whole and steady | a5ffeedf2, 277b15f91, 784a0c8d9 (picked one by one) |
 
 Today's fight stays for five: Fleshmancer, Cantor, the pair, the Mist Wolf, the Censor. Their unfinished sheets are left
 out of the packs by `tools/waiting_files.py` (run it again whenever `DONE` in `anew.gd` changes).
+
+Wind, fog and dark have no row: they are on wherever the new Carrion Queen and the new final boss are on (`--windanew=0`: as they were). The fumes are the old ones.
 
 ## What was mended while joining
 
@@ -43,6 +47,12 @@ out of the packs by `tools/waiting_files.py` (run it again whenever `DONE` in `a
 - The dancers' shards of glass (floors 17, 18, 20): thousands of errors a floor where a shard was nearly flat; none now, the look is the same.
 - Level 16: the light of the Princess's entrance had a hard square rim over the lawn; three feathers made a Z.
 - The checks' own hands: one that shoots looks at whom his arrow meets in a crowd; the daily floor's hand knows the causeway of floor 10; the portal's knows the last hall.
+
+## Holds for everybody, the page's rows off too
+
+- Three names: the Drowned Mill (floor 13), the Silent Hall (floor 15), the Keeper of the Heads (its monster).
+- Nobody is laid or called up in a wall any more.
+- The Queen of Glass says no line as she comes.
 
 ## What was played
 
@@ -62,9 +72,16 @@ A save written by the live build, opened by this one with everything off: all 11
 The boss list, everything on, out of the exported pack: 24 fights begun and left, 109 lines, 0 wrong.
 
 Everything off against the build before, floors 1 to 3, 6, 10, 12, 14 to 18: the same dot for dot, but for marks that blink or turn
-(Rat King, 0.2 to 0.4 %; the Stoker's ring, 0.1 to 0.2 %) and the Queen of Glass's line, which is gone on purpose.
+(Rat King, 0.2 to 0.4 %; the Stoker's ring, 0.1 to 0.2 %; one picture of one run stood a frame apart while the ground shook, and was the same dot for dot in the next) and the Queen of Glass's line, which is gone on purpose.
 
 Nobody stuck on floors 2, 10 and 14: 33 counts, all whole.
+
+The stranger in town has his three lines. Three places in the town's talk are still empty (the armourer's line at the first burn, the wordsmith's in the camp and at the Rim): nothing is shown there.
+
+The hawk, the snake and the fox beside the new Ranger, in play: looked at, they are of one brush with him. "Lasting Keeper of the Heads" fits over his head.
+
+Once more on the final code (10:30 to 10:42 UTC): every script loads (1273), first minutes, first burn, deal and saves 70 lines 0 wrong, the test page 0 wrong, the live save read back; and out of the exported pack, everything on,
+a new Ranger from the first minute through levels 1 to 3 and the next hero after him: 21 lines, 0 wrong.
 
 ## Not checked
 
