@@ -483,6 +483,8 @@ export const PER = 45.2548;
 const Q2 = Math.SQRT1_2, RX = Q2, RY = -Q2, DX = 16 / PER, DY = 16 / PER, DZ = -39.2 / PER, EX = 0.61237, EY = 0.61237, EZ = 0.5;
 /** Toward the light: the window's side, a little before them, so that a face has a lit cheek and a dark one. */
 const LL = ((): [number, number, number] => { const a = -0.76, b = 0.27, c = 0.6, l = h3(a, b, c); return [(a * RX + b * Q2) / l, (a * RY + b * Q2) / l, c / l]; })();
+/** (how long the way half between the light and the eye is, for the lights in what is wet) */
+const HALF = h3(LL[0] + EX, LL[1] + EY, LL[2] + EZ);
 /** Nine tones a stuff; a dot's number is 1 + 9 x its row + its tone. */
 export const ROW = { marble: 0, gilt: 1, stone: 2, ink: 3 };
 /** (what a tone becomes under ink: black, its light where the light was strongest) */
@@ -495,7 +497,8 @@ export const mul3 = (a: M3, b: M3): M3 => [0, 1, 2].flatMap((i) => [0, 1, 2].map
 export const about = (x: number, y: number, z: number, deg: number): M3 => { const a = (deg * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a), t = 1 - c; return [t * x * x + c, t * x * y - s * z, t * x * z + s * y, t * x * y + s * z, t * y * y + c, t * y * z - s * x, t * x * z - s * y, t * y * z + s * x, t * z * z + c]; };
 
 /** PARTS UNDER ONE LIGHT, seen as the hall is. `dens`: dots to a dot of the game (1; more for what the picture comes near to). */
-export function paint(parts: Part[], dens: number, opt: { sub?: number; inked?: number } = {}): Shot {
+/** (`wet`: it is all of it ink: hardly any light in it, and that in small hard ones where the window stands in it: src/art/censor_bodies.ts) */
+export function paint(parts: Part[], dens: number, opt: { sub?: number; inked?: number; wet?: boolean } = {}): Shot {
   const S = PER * dens, sub = opt.sub ?? (dens > 1.5 ? 3 : 4), eps = dens > 1.5 ? 0.004 : 0.013;
   // where they are in the picture
   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
@@ -565,6 +568,10 @@ export function paint(parts: Part[], dens: number, opt: { sub?: number; inked?: 
       // THE LIGHT ON IT: the window's, hard; the sky's from above, a little; what the floor throws back from below; a cold edge from the other side
       let v = 0.22 + 1.25 * ao * (0.55 + 0.45 * high) + 0.45 * ao * mx(0, fr) + 0.55 * mx(0, -high) * ao + 0.8 * ao * mx(0, rt - 0.55) + (sun > 0 ? 1.1 + 6.6 * sun ** 1.02 : 0);
       if (OUT.m === ROUGH) v = v * 0.94 + 0.55 + 1.5 * (noise(hx * 26, hyy * 26 + hz * 21, 71) - 0.5);
+      if (opt.wet) {
+        const gl = (nl + fr) / HALF;
+        v = 0.35 + 0.75 * ao * mx(0, high) + (sun > 0 ? 0.5 + 1.2 * sun + 6.4 * mx(0, gl) ** 26 : 0) + 2.4 * ao * mx(0, rt - 0.6);
+      }
       v += OUT.v * (sun > 0 ? 1 : 0.6);
       ks[m] = v; ps[m] = who * 8 + OUT.m; zs[m] = best; us[m] = high; ls[m] = sun > 0.02 ? 1 : 0;
       es[m] = OUT.eye;

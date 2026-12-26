@@ -1,0 +1,893 @@
+## THE BUSTS IN THE CENSOR'S HALL AS THINGS (floor 15; `--censorbusts=1`, off, and only with his new fight in the light: censor_anew.gd). Painted by src/art/censor_busts.ts, baked by
+## tools/censor_busts_bake.ts, which also says WHERE EACH STANDS (assets/fx/censor_busts.json `places`). The hall under them is laid without its old small ones (faces_anew.gd lay).
+##   NINE GROUPS: 0 the row he stands in as the hero comes (boss_cines/censor_anew.gd; his one stroke has its heads); 1 to 4 on the floor; 5 to 8 the four great ones at the hall's edge, on
+##     square blocks, WHOM NOTHING BREAKS: so there is always a way.
+##   THEY STAND IN EVERYBODY'S WAY (`may`, the map's fence): the hero, he, the ink bodies and every shot go round them.
+##   FOUR STATES: whole; INK running over it (`ink`: it comes to each dot in its own time, in uneven runs from the brow down); ITS EYES OPEN (`eyes`); BROKEN (`smash`): the stump, the rest
+##     of the shaft and the breast where they fell, the head in three pieces where it struck, and all of it stays so till the fight is over. A headless one (`LESS`) stands till it is broken.
+##   A HEAD THAT FLIES (`throw`) tumbles, bounces, rolls, cracks the stones it comes down on, and breaks on a wall, a column or another bust, and breaks that too.
+##   WHAT LIES IS PUSHED ASIDE by whoever walks (`_push`): nobody walks through a stone.
+##   THE LIGHT ASKS THEM (`tell_light`): censor_light.gd GROUPS are the whole ones that are left; none left in a group, no lee behind it and no eyes.
+extends Node2D
+
+const Iso := preload("res://scripts/iso.gd")
+const Anew := preload("res://scripts/censor_anew.gd")
+const Light := preload("res://scripts/act2/censor_light.gd")
+const Marks := preload("res://scripts/act2/censor_anew_marks.gd")
+const DIR := "res://assets/fx/"
+const ZPX := 39.2
+
+static var BUSTS := false
+static var live = null
+## (the checks: how many were broken, and by whom)
+static var broken := {}
+
+
+static func on() -> bool:
+	return BUSTS and Anew.CENSOR_ANEW and Anew.IN_LIGHT
+
+
+## They are there: the hall is laid for them, and they stand in it.
+static func here() -> bool:
+	return live != null and is_instance_valid(live) and on()
+
+
+const WHOLE := 2
+const LESS := 1
+const BROKE := 0
+## How far off its middle a column holds a body (tiles), its stump, a great one's block.
+const R := {"post": 0.25, "stump": 0.2, "great": 0.56}
+const GRAVITY := 11.5
+
+const SHOWN := """
+shader_type canvas_item;
+render_mode unshaded;
+uniform sampler2D tones : filter_nearest, repeat_disable;
+// (how dark his hall is; how far the colour is gone; how much light lies on it, the day's or a look's)
+uniform float dark = 0.0;
+uniform float grey = 0.0;
+uniform float day = 0.0;
+uniform vec3 tint = vec3(1.0);
+uniform float ink = 0.0;
+// (where its crown is on the screen, how high its head: over the crown it comes down as one sheet, torn at its rim; the runs go on out of it)
+uniform vec2 crown = vec2(0.0, 30.0);
+uniform float eyes = 0.0;
+uniform float hit = 0.0;
+// (whoever is behind it is seen: where, how deep, how wide, how high)
+uniform vec4 win = vec4(0.0);
+uniform vec2 wide = vec2(17.0, 31.0);
+varying vec2 at;
+varying flat float deep;
+const int INKED[9] = { 0, 0, 1, 1, 2, 3, 4, 5, 7 };
+void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; deep = MODEL_MATRIX[3].y; }
+void fragment() {
+	vec4 s = texture(TEXTURE, UV);
+	int n = int(s.r * 255.0 + 0.5);
+	if (n == 0) discard;
+	int t = (n - 1) % 9;
+	float r = s.g * 255.0;
+	bool wet = r > 0.5 && r <= ink * 255.0;
+	if (ink > 0.0 && n < 19) {
+		float col = floor(at.x / 3.0), h = fract(sin(col * 127.1 + crown.x) * 43758.5453), g = fract(sin(floor(col / 3.0) * 311.7 + crown.x) * 4375.85);
+		if (at.y < crown.x + crown.y * (1.25 * ink * (0.62 + 0.55 * g) + 0.16 * h * ink) - 2.0) wet = true;
+	}
+	if (wet) n = 28 + INKED[t];
+	float lit = max(day, eyes * smoothstep(0.02, 0.5, s.b));
+	vec3 c = mix(texelFetch(tones, ivec2(n, 0), 0).rgb, texelFetch(tones, ivec2(n, 1), 0).rgb, dark * (1.0 - lit));
+	c = mix(c * (day > 0.5 ? 1.06 : 0.97), texelFetch(tones, ivec2(n, 2), 0).rgb, grey);
+	// (the eyes: where the lids were, light; and it falls on the cheek and the brow)
+	if (eyes > 0.0 && s.b > 0.0) c = s.b > 0.98 ? mix(c, vec3(1.0, 0.97, 0.84), min(1.0, eyes * 1.6)) : mix(c, min(vec3(1.0), c * vec3(1.5, 1.3, 0.92) + vec3(0.3, 0.19, 0.03)), s.b * eyes);
+	c = mix(c, vec3(1.0, 0.98, 0.94), hit * step(0.5, float(t) / 5.0 + 0.1));
+	c *= tint;
+	float a = 1.0;
+	if (win.w > 0.0 && deep > win.z + 2.0) {
+		float q = length((at - win.xy) / wide);
+		float rim = ceil(clamp((q - 0.55) / 0.45, 0.0, 1.0) * 3.0) / 4.0;
+		ivec2 g = ivec2(floor(at / 2.0));
+		int cx = g.x & 1, cy = g.y & 1;
+		if (q < 1.0 && (float((cx ^ cy) * 2 + cy) + 0.5) / 4.0 > rim) a = 1.0 - 0.72 * win.w;
+	}
+	COLOR = vec4(c, a);
+}
+"""
+## (what flies and what lies: a number a dot, no more; COLOR.r how much light lies on it)
+const BITS := """
+shader_type canvas_item;
+render_mode unshaded;
+uniform sampler2D tones : filter_nearest, repeat_disable;
+uniform float dark = 0.0;
+varying flat vec4 own;
+void vertex() { own = COLOR; }
+void fragment() {
+	int n = int(texture(TEXTURE, UV).r * 255.0 + 0.5);
+	if (n == 0) discard;
+	COLOR = vec4(mix(texelFetch(tones, ivec2(n, 0), 0).rgb, texelFetch(tones, ivec2(n, 1), 0).rgb, dark * (1.0 - own.r)), own.a);
+}
+"""
+
+## the place (faces_anew.gd), its map; he, once he is there
+var P
+var map
+var m = null
+var list: Array = []
+var pics: Dictionary = {}
+var told: Dictionary = {}
+## Where he stands in the row; whether his stroke has had the row's heads on this visit.
+var his := Vector2.ZERO
+static var row_struck := false
+var flying: Array = []
+var lying: Array = []
+var clock := 0.0
+var dark := 0.0
+var bits_mat: ShaderMaterial
+var heads: Texture2D
+var sheet: Texture2D
+var tones: Texture2D
+var _shader: Shader
+var _by_tile := {}
+var _fence_was = null
+var _chips: Array = []
+var _puffs: Array = []
+## (what stays on the floor: broken flags, dust; the lanes of ink of heads that rolled)
+var _floor: Node2D
+var _scars: Array = []
+var lanes: Array = []
+var _cast: Array = []
+var _air: Node2D
+
+
+# --- laid ---
+
+static func lay(place) -> void:
+	if not on() or place.main == null or place.main.map == null:
+		return
+	var b = load("res://scripts/act2/censor_busts.gd").new()
+	b.P = place
+	b.map = place.main.map
+	b._make()
+	place.add_child(b)
+	live = b
+
+
+func _exit_tree() -> void:
+	if live == self:
+		live = null
+	if map != null and map.fence == Callable(self, "may"):
+		map.fence = _fence_was
+
+
+static func _json(path: String) -> Dictionary:
+	return JSON.parse_string(preload("res://scripts/ink.gd").words(path))
+
+
+func _make() -> void:
+	told = _json(DIR + "censor_busts.json")
+	pics = told["pics"]
+	his = Vector2(told["his"][0], told["his"][1])
+	sheet = load(DIR + "censor_busts.png")
+	heads = load(DIR + "censor_heads.png")
+	tones = load(DIR + "censor_busts_tones.png")
+	_shader = Shader.new()
+	_shader.code = SHOWN
+	bits_mat = ShaderMaterial.new()
+	bits_mat.shader = Shader.new()
+	bits_mat.shader.code = BITS
+	bits_mat.set_shader_parameter("tones", tones)
+	_floor = Node2D.new()
+	_floor.draw.connect(_draw_floor)
+	P._flat.add_child(_floor)
+	_air = Node2D.new()
+	_air.z_index = 1
+	_air.draw.connect(_draw_air)
+	add_child(_air)
+	# (where the old small ones stood is floor)
+	for y in range(19, 44):
+		for x in range(20, 46):
+			var i: int = y * map.w + x
+			if map.tiles[i] == map.FLOOR and map.walk[i] == 0 and not (y == 36 and x >= 21 and x <= 23):
+				map.walk[i] = 1
+	var n := 0
+	for p in told["places"]:
+		_stand(n, p)
+		n += 1
+	_fence_was = map.fence
+	map.fence = Callable(self, "may")
+	again()
+
+
+func _stand(i: int, p: Dictionary) -> void:
+	var great: bool = p.get("great", false)
+	var b := {"i": i, "g": int(p["g"]), "who": int(p["who"]), "at": Vector2(p["x"], p["y"]), "great": great, "h": float(p["h"]), "turn": float(p["turn"]), "is": WHOLE,
+		"ink": 0.0, "ink_to": 0.0, "ink_in": 0.6, "eyes": 0.0, "eyes_to": 0.0, "shake": 0.0, "hit": 0.0, "day": 0.0, "sent": {}}
+	var k: float = float(told["great"]) if great else float(told["head"])
+	# (how high the middle of its head is, and its crown)
+	b["k"] = k
+	b["z"] = b["h"] + 0.86 * k + 0.45 * k
+	b["r"] = float(R["great"]) if great else float(R["post"])
+	var s := Sprite2D.new()
+	s.texture = sheet
+	s.centered = false
+	s.region_enabled = true
+	s.material = ShaderMaterial.new()
+	s.material.shader = _shader
+	s.material.set_shader_parameter("tones", tones)
+	s.set_meta("bust", b)
+	P.stands.add_child(s)
+	b["node"] = s
+	var c := Sprite2D.new()
+	c.texture = sheet
+	c.centered = false
+	c.region_enabled = true
+	c.material = P._cast_of(2, P._tones, false)
+	c.self_modulate = Color(0.5, 1, 1)
+	P._cast.add_child(c)
+	b["cast"] = c
+	list.append(b)
+
+
+## All of them whole again, as a fight begins (monster.gd spawned: censor_sculptures.gd): but the row he struck as the hero came in the first time.
+func again() -> void:
+	for f in flying + lying:
+		for k in ["node", "cast"]:
+			if f.get(k) != null and is_instance_valid(f[k]):
+				f[k].queue_free()
+	flying = []
+	lying = []
+	_scars = []
+	lanes = []
+	_chips = []
+	_puffs = []
+	broken = {}
+	for b in list:
+		b["is"] = LESS if b["g"] == 0 and row_struck else WHOLE
+		for q in ["ink", "ink_to", "eyes", "eyes_to", "shake", "hit"]:
+			b[q] = 0.0
+		b["r"] = float(R["great"]) if b["great"] else float(R["post"])
+		b["node"].visible = true
+		_pic(b)
+	_tiles()
+	tell_light()
+	_floor.queue_redraw()
+
+
+## Its picture for what it is now.
+func _pic(b: Dictionary) -> void:
+	var s: Sprite2D = b["node"]
+	var key: String = ("stand%d" if b["is"] == WHOLE else "less%d") % b["i"]
+	if b["is"] == BROKE:
+		key = "stump%d" % (int(b["i"]) % 6)
+	var p: Array = pics[key]
+	s.texture = heads if b["is"] == BROKE else sheet
+	if b["is"] == BROKE and s.material != bits_mat:
+		b["own"] = s.material
+		s.material = bits_mat
+	elif b["is"] != BROKE and b.has("own"):
+		s.material = b["own"]
+		b.erase("own")
+	s.region_rect = Rect2(p[0], p[1], p[2], p[3])
+	s.offset = -Vector2(p[4], p[5])
+	s.position = Iso.to_screen(b["at"].x, b["at"].y)
+	var c: Sprite2D = b["cast"]
+	c.texture = s.texture
+	c.region_rect = s.region_rect
+	c.offset = s.offset
+	c.transform = P._laid(s.position, false, b["at"])
+	b["sent"] = {}
+	if b["is"] != BROKE:
+		s.material.set_shader_parameter("crown", Vector2(s.position.y + s.offset.y, 40.0 * float(b["k"])))
+
+
+# --- in everybody's way ---
+
+func _tiles() -> void:
+	_by_tile = {}
+	for b in list:
+		var c := Vector2i(floori(b["at"].x), floori(b["at"].y))
+		for y in range(-2, 3):
+			for x in range(-2, 3):
+				var q := c + Vector2i(x, y)
+				if not _by_tile.has(q):
+					_by_tile[q] = []
+				_by_tile[q].append(b)
+
+
+## (the map's fence) Whether a body `r` round may be at (x, y).
+func may(x: float, y: float, r: float) -> bool:
+	if _fence_was != null and not _fence_was.call(x, y, r):
+		return false
+	for b in _by_tile.get(Vector2i(floori(x), floori(y)), []):
+		var d: Vector2 = Vector2(x, y) - b["at"]
+		if b["great"]:
+			# (a square block, set as the hall is)
+			if maxf(absf(d.x), absf(d.y)) < float(b["r"]) + r * 0.8:
+				return false
+		elif d.length_squared() < (float(b["r"]) + r) * (float(b["r"]) + r):
+			return false
+	return true
+
+
+## The way round them, for one who goes from `at` toward `to` with a body `r` round: `to`, or a place beside whatever stands between.
+func way_round(at: Vector2, to: Vector2, r: float) -> Vector2:
+	var d := to - at
+	var far := d.length()
+	if far < 0.05:
+		return to
+	var f := d / far
+	var best = null
+	var bu := far
+	for b in list:
+		var o: Vector2 = b["at"] - at
+		var u := o.dot(f)
+		var need: float = float(b["r"]) * (1.25 if b["great"] else 1.0) + r
+		if u > -0.1 and u < bu and absf(o.cross(f)) < need:
+			best = b
+			bu = u
+	if best == null:
+		return to
+	var o2: Vector2 = best["at"] - at
+	var side := f.orthogonal()
+	var need2: float = float(best["r"]) * (1.35 if best["great"] else 1.0) + r + 0.14
+	# (on the side it already lies away from; not past the hall)
+	var s := -1.0 if o2.dot(side) > 0.0 else 1.0
+	var q: Vector2 = best["at"] + side * s * need2
+	for k in 2:
+		if map.fits(q.x, q.y, r * 0.9):
+			return q
+		s = -s
+		q = best["at"] + side * s * need2
+	return q
+
+
+# --- who is there ---
+
+func standing(g := -1, least := LESS) -> Array:
+	return list.filter(func(b): return int(b["is"]) >= least and (g < 0 or b["g"] == g))
+
+
+func middle(g: int) -> Vector2:
+	var n := Vector2.ZERO
+	var all := list.filter(func(b): return b["g"] == g)
+	for b in all:
+		n += b["at"]
+	return n / maxf(1.0, all.size())
+
+
+## THE LIGHT IS TOLD who is whole: [where the one who speaks for them stands, their faces, half their breadth, how high its eyes are].
+func tell_light() -> void:
+	var out: Array = []
+	for g in range(1, 9):
+		var w := standing(g, WHOLE)
+		var c := middle(g)
+		if w.is_empty():
+			out.append([c, [], 0.0, 1.3])
+			continue
+		var s := Vector2.ZERO
+		for b in w:
+			s += b["at"]
+		s /= w.size()
+		w.sort_custom(func(a, b): return (a["at"] as Vector2).distance_squared_to(s) < (b["at"] as Vector2).distance_squared_to(s))
+		var half := 0.75 if w[0]["great"] else 0.5
+		for b in w:
+			var o: Vector2 = b["at"] - w[0]["at"]
+			half = maxf(half, minf(1.25, absf(o.x - o.y) * 0.5 + 0.45))
+		out.append([w[0]["at"], w.map(func(b): return [b["at"].x, b["at"].y, float(b["z"]) + 0.02]), half, float(w[0]["z"])])
+	Light.GROUPS = out
+
+
+## What of them a strip from `o` along `f` meets, the nearest first: [how far along, the bust]. `most`: no further.
+func along(o: Vector2, f: Vector2, long: float, half: float) -> Array:
+	var out: Array = []
+	for b in list:
+		if int(b["is"]) == BROKE:
+			continue
+		var d: Vector2 = b["at"] - o
+		var u := d.dot(f)
+		if u > -0.2 and u < long + 0.15 and absf(d.cross(f)) < half + (0.42 if b["great"] else 0.16):
+			out.append([u, b])
+	out.sort_custom(func(x, y): return float(x[0]) < float(y[0]))
+	return out
+
+
+# --- broken ---
+
+## IT BREAKS, struck the way `way` goes, `hard` (1: his stroke). A great one only shakes. `by`: whose blow (the checks). `head_flies`: false, its head is another's business already.
+func smash(b: Dictionary, way: Vector2, hard := 1.0, by := "stroke", quiet := false) -> bool:
+	if int(b["is"]) == BROKE:
+		return false
+	way = way.normalized() if way.length() > 0.01 else Vector2.from_angle(randf() * TAU)
+	var at: Vector2 = b["at"]
+	b["hit"] = 1.0
+	if b["great"]:
+		b["shake"] = 0.3
+		_splinters(at - way * 0.5, 0.5 + randf() * 0.6, -way, 5)
+		if not quiet:
+			heard("great", at)
+		return false
+	broken[by] = int(broken.get(by, 0)) + 1
+	if int(b["is"]) == WHOLE:
+		throw({"who": b["who"], "at": at + way * 0.12, "z": float(b["z"]), "v": way.rotated(randf_range(-0.22, 0.22)) * randf_range(4.6, 6.4) * hard, "vz": randf_range(2.4, 3.6) * sqrt(hard), "bounces": 1})
+	_lump("breast%d" % (int(b["who"]) % 6), at + way * 0.1, float(b["h"]) + 0.3, way.rotated(randf_range(-0.7, 0.7)) * randf_range(3.2, 4.8) * hard, 2.0)
+	_lump("drum%d" % (int(b["i"]) % 6), at + way * 0.08, float(b["h"]) * 0.5, way.rotated(randf_range(0.5, 1.1) * (1.0 if randf() < 0.5 else -1.0)) * randf_range(2.4, 3.8) * hard, 1.5)
+	b["is"] = BROKE
+	b["r"] = R["stump"]
+	b["eyes"] = 0.0
+	b["eyes_to"] = 0.0
+	_pic(b)
+	_splinters(at, float(b["h"]) + 0.2, way, 12)
+	_dust(at, way, 6)
+	_scar(at + way * 0.35, 0.62, false)
+	tell_light()
+	if not quiet:
+		heard("breaks", at)
+	return true
+
+
+## ITS HEAD IS TORN OFF, and is another's now (thrown, or on black shoulders); the breast stays on its column.
+func behead(b: Dictionary) -> int:
+	if int(b["is"]) != WHOLE or b["great"]:
+		return -1
+	b["is"] = LESS
+	b["eyes"] = 0.0
+	b["eyes_to"] = 0.0
+	_pic(b)
+	tell_light()
+	return int(b["who"])
+
+
+const SOUNDS := {
+	"breaks": [["unfinished_breaks", -5.0], ["marble_slam", -8.0]],
+	"great": [["marble_slam", -5.0]],
+	"lands": [["golem_boulder", -13.0]],
+	"cracks": [["unfinished_rock", -9.0]],
+	"heads": [["marble_heave", -7.0]],
+	"falls": [["marble_slam", -9.0]],
+}
+## (the checks: every sound of theirs as it is asked for; no two of one sort at once)
+var _said := {}
+func heard(what: String, _at: Vector2, db := 0.0) -> void:
+	if clock - float(_said.get(what, -9.0)) < (0.09 if what != "lands" else 0.22):
+		return
+	_said[what] = clock
+	var sfx = P.main.sfx if P.main != null and P.main.get("sfx") != null else null
+	if sfx == null:
+		return
+	for s in SOUNDS[what]:
+		sfx.play(s[0], float(s[1]) + db)
+		if m != null and is_instance_valid(m) and m.h2 != null:
+			m.h2.heard.append([snappedf(m.h2.clock, 0.01), s[0], snappedf(float(s[1]) + db, 0.1), "a bust " + what])
+
+
+## A HEAD THAT FLIES: {who, at, z, v (tiles a second), vz, bounces (how often it comes down before it breaks), ink (it leaves a lane of ink), harm (asked with it where it meets the hero),
+## through (who it does not meet: the bust it came from)}.
+func throw(h: Dictionary) -> Dictionary:
+	var s := Sprite2D.new()
+	s.texture = heads
+	s.centered = false
+	s.region_enabled = true
+	s.material = bits_mat
+	P.stands.add_child(s)
+	h["node"] = s
+	h["t"] = 0.0
+	h["turn"] = randf()
+	h["left"] = int(h.get("bounces", 1))
+	h["rolls"] = false
+	h["gone"] = 0.0
+	flying.append(h)
+	_show_head(h)
+	return h
+
+
+func _show_head(h: Dictionary) -> void:
+	var way: int = posmod(roundi(rad_to_deg((h["v"] as Vector2).angle()) / 45.0), 8) if (h["v"] as Vector2).length() > 0.05 else int(h.get("way", 0))
+	h["way"] = way
+	var p: Array = pics["fly%d_%d_%d" % [int(h["who"]), way, posmod(int(floorf(float(h["turn"]) * 12.0)), 12)]]
+	var s: Sprite2D = h["node"]
+	s.region_rect = Rect2(p[0], p[1], p[2], p[3])
+	s.position = Iso.to_screen(h["at"].x, h["at"].y)
+	s.offset = (-Vector2(p[4], p[5]) - Vector2(0, maxf(0.27, float(h["z"])) * ZPX)).round()
+	s.self_modulate = Color(P._light_at(h["at"]), 0, 0, 1)
+
+
+func _step_heads(dt: float) -> void:
+	var keep: Array = []
+	for h in flying:
+		if _step_head(h, dt):
+			keep.append(h)
+		else:
+			h["node"].queue_free()
+	flying = keep
+
+
+const HEAD_R := 0.28
+func _step_head(h: Dictionary, dt: float) -> bool:
+	h["t"] += dt
+	if h.has("wait"):
+		h["wait"] = float(h["wait"]) - dt
+		if float(h["wait"]) > 0.0:
+			return true
+		h.erase("wait")
+	var v: Vector2 = h["v"]
+	var was: Vector2 = h["at"]
+	var to := was + v * dt
+	h["gone"] = float(h["gone"]) + v.length() * dt
+	h["turn"] = float(h["turn"]) + (v.length() * dt / 1.75 if float(h["z"]) < HEAD_R + 0.05 else dt * float(h.get("spin", 1.5)))
+	# (a wall; what stands; the hero)
+	if not map.open_at(floori(to.x), floori(to.y)) or map.in_wall(to.x, to.y):
+		h["at"] = was
+		_crack(h, -v.normalized() * 0.4)
+		return false
+	for b in list:
+		if int(b["is"]) == BROKE or is_same(b, h.get("from")) or h.get("past", []).has(b["i"]):
+			continue
+		var d: Vector2 = b["at"] - to
+		if d.length() < float(b["r"]) * (1.15 if b["great"] else 1.0) + HEAD_R - 0.04 and float(h["z"]) < float(b["z"]) + 0.3 and v.dot(d) > 0.0:
+			h["at"] = was
+			smash(b, v, clampf(v.length() / 8.0, 0.5, 1.1), str(h.get("by", "head")))
+			_crack(h, v.normalized() * 0.25)
+			return false
+	h["at"] = to
+	if h.has("harm") and (h["harm"] as Callable).is_valid() and not h.get("struck", false) and (h["harm"] as Callable).call(h):
+		h["struck"] = true
+		_crack(h, v.normalized() * 0.3)
+		return false
+	h["vz"] = float(h["vz"]) - GRAVITY * dt
+	h["z"] = float(h["z"]) + float(h["vz"]) * dt
+	if h.get("ink", false):
+		_lane(h)
+	if float(h["z"]) <= HEAD_R:
+		h["z"] = HEAD_R
+		if float(h["vz"]) < -1.3:
+			# (it comes down: the flag under it breaks, stones jump)
+			h["left"] = int(h["left"]) - 1
+			_scar(to, 0.42, true)
+			_splinters(to, 0.05, v.normalized(), 5)
+			heard("lands", to, clampf(-float(h["vz"]) * 1.5 - 4.0, -8.0, 3.0))
+			if h.get("landed") is Callable:
+				(h["landed"] as Callable).call(h)
+			if int(h["left"]) < 0 and not h.get("lasts", false):
+				_crack(h, v.normalized() * 0.4)
+				return false
+			h["vz"] = -float(h["vz"]) * float(h.get("springs", 0.42))
+			h["v"] = v * float(h.get("keeps", 0.86))
+		else:
+			h["vz"] = 0.0
+			h["rolls"] = true
+			h["v"] = v * exp(-dt * float(h.get("drag", 1.5)))
+			if (h["v"] as Vector2).length() < 0.7 and not h.get("lasts", false):
+				_crack(h, Vector2.ZERO)
+				return false
+	_show_head(h)
+	return true
+
+
+## A head breaks: in three, and they lie there.
+func _crack(h: Dictionary, on := Vector2.ZERO) -> void:
+	var at: Vector2 = h["at"]
+	heard("cracks", at)
+	_splinters(at, float(h["z"]), on, 7)
+	_dust(at, on, 3)
+	var a := randf() * TAU
+	for q in 3:
+		var v: Vector2 = on * randf_range(2.6, 4.2) + Vector2.from_angle(a + q * TAU / 3.0 + randf_range(-0.4, 0.4)) * randf_range(0.7, 1.5)
+		_bit(int(h["who"]), q, at, maxf(0.15, float(h["z"]) - 0.1), v, randf_range(0.8, 2.0))
+	if h.get("broke") is Callable:
+		(h["broke"] as Callable).call(h)
+
+
+func _bit(who: int, q: int, at: Vector2, z: float, v: Vector2, vz: float) -> void:
+	_piece({"key": "lie%d_%d_%d" % [who, q, randi() % 2], "turns": "bit%d_%d_" % [who, q], "at": at, "z": z, "v": v, "vz": vz, "r": 0.2 if q == 0 else 0.15})
+
+
+func _lump(key: String, at: Vector2, z: float, v: Vector2, vz: float) -> void:
+	_piece({"key": key, "at": at, "z": z, "v": v, "vz": vz, "r": 0.24})
+
+
+## Something that falls and lies: {key, turns, at, z, v, vz, r}.
+func _piece(p: Dictionary) -> void:
+	var s := Sprite2D.new()
+	s.texture = heads
+	s.centered = false
+	s.region_enabled = true
+	s.material = bits_mat
+	P.stands.add_child(s)
+	p["node"] = s
+	p["t"] = 0.0
+	p["on"] = true
+	p["turn"] = randf() * 5.0
+	lying.append(p)
+	_show_piece(p)
+
+
+func _show_piece(p: Dictionary) -> void:
+	var key: String = p["key"]
+	if p["on"] and p.has("turns") and (float(p["z"]) > 0.03 or (p["v"] as Vector2).length() > 1.2):
+		key = str(p["turns"]) + str(1 + posmod(int(p["turn"]), 5))
+	var q: Array = pics[key]
+	var s: Sprite2D = p["node"]
+	s.region_rect = Rect2(q[0], q[1], q[2], q[3])
+	s.position = Iso.to_screen(p["at"].x, p["at"].y)
+	s.offset = (-Vector2(q[4], q[5]) - Vector2(0, (float(p["z"]) + float(p.get("up", 0.0)) + (0.16 if key != p["key"] else 0.0)) * ZPX)).round()
+	s.self_modulate = Color(P._light_at(p["at"]), 0, 0, 1)
+
+
+func _step_pieces(dt: float) -> void:
+	for p in lying:
+		if not p["on"]:
+			continue
+		p["t"] += dt
+		p["vz"] = float(p["vz"]) - GRAVITY * dt
+		p["z"] = float(p["z"]) + float(p["vz"]) * dt
+		var v: Vector2 = p["v"]
+		var to: Vector2 = p["at"] + v * dt
+		if map.open_at(floori(to.x), floori(to.y)) and not map.in_wall(to.x, to.y) and _free(to, float(p["r"])):
+			p["at"] = to
+		else:
+			v = -v * 0.3
+		p["turn"] = float(p["turn"]) + v.length() * dt * 3.4
+		if float(p["z"]) <= 0.0:
+			p["z"] = 0.0
+			if float(p["vz"]) < -1.6:
+				p["vz"] = -float(p["vz"]) * 0.3
+				v *= 0.55
+				if not p.get("sounded", false):
+					p["sounded"] = true
+					heard("lands", p["at"], -5.0)
+			else:
+				p["vz"] = 0.0
+				v *= exp(-dt * 7.5)
+		p["v"] = v
+		if float(p["z"]) <= 0.0 and v.length() < 0.16 and float(p["vz"]) == 0.0:
+			p["on"] = false
+		_show_piece(p)
+
+
+func _free(at: Vector2, r: float) -> bool:
+	for b in _by_tile.get(Vector2i(floori(at.x), floori(at.y)), []):
+		if at.distance_to(b["at"]) < float(b["r"]) * 0.9 + r * 0.7:
+			return false
+	return true
+
+
+## WHOEVER WALKS SHOVES WHAT LIES out of the way with his foot: nobody walks through a stone.
+func _push(who: Vector2, r: float, dt: float) -> void:
+	for p in lying:
+		if float(p["z"]) > 0.3:
+			continue
+		var d: Vector2 = p["at"] - who
+		var need := r + float(p["r"])
+		var l := d.length()
+		if l >= need:
+			continue
+		var out := d / l if l > 0.01 else Vector2.from_angle(randf() * TAU)
+		var to := who + out * need
+		if map.open_at(floori(to.x), floori(to.y)) and _free(to, float(p["r"])):
+			p["at"] = (p["at"] as Vector2).move_toward(to, dt * 7.0)
+			p["v"] = out * 1.1
+			p["on"] = true
+			p["sounded"] = true
+			_show_piece(p)
+
+
+# --- what flies about, and is gone ---
+
+func _splinters(at: Vector2, z: float, way: Vector2, n: int) -> void:
+	for i in n:
+		var f := way.rotated(randf_range(-0.9, 0.9)) * randf_range(1.5, 6.0) + Vector2.from_angle(randf() * TAU) * randf_range(0.2, 1.1)
+		_chips.append({"at": at, "z": z + randf() * 0.4, "v": f, "vz": randf_range(1.2, 4.6), "t": 0.0, "s": randf_range(2.0, 5.5) if i % 3 > 0 else randf_range(5.0, 8.0), "k": randi() % 97, "red": randf() < 0.35, "long": randf_range(0.7, 1.3)})
+
+
+func _dust(at: Vector2, way: Vector2, n: int) -> void:
+	for i in n:
+		_puffs.append({"at": at + Vector2.from_angle(randf() * TAU) * 0.2 * randf(), "z": 0.1 + 0.7 * randf(), "v": way * randf_range(0.4, 2.0) + Vector2.from_angle(randf() * TAU) * 0.5, "t": 0.0, "s": randf_range(9.0, 17.0), "k": randi() % 97, "for": randf_range(0.34, 0.5)})
+
+
+## A flag of the floor broken under a blow, `r` round (`deep`: by what fell on it; else dust and grit of what broke).
+func _scar(at: Vector2, r: float, deep: bool) -> void:
+	_scars.append({"at": at, "r": r, "deep": deep, "k": randi() % 997})
+	if _scars.size() > 60:
+		_scars.pop_front()
+	_floor.queue_redraw()
+
+
+## A rolling head's lane of ink: pieces of one straight stroke, where it touches the floor.
+func _lane(h: Dictionary) -> void:
+	var down: bool = float(h["z"]) < HEAD_R + 0.16
+	var L = h.get("lane")
+	if down and (L == null or L.has("shut") or (L["f"] as Vector2).angle_to(h["v"]) > 0.1):
+		L = {"o": h["at"], "f": (h["v"] as Vector2).normalized(), "a": 0.0, "t": 0.0, "no": randi() % 997, "w": randf_range(0.15, 0.2)}
+		h["lane"] = L
+		lanes.append(L)
+	if L != null and not L.has("shut"):
+		if down:
+			L["a"] = ((h["at"] as Vector2) - L["o"]).dot(L["f"])
+		else:
+			L["shut"] = true
+
+
+func _draw_air() -> void:
+	var A := [Color("#f4f1ea"), Color("#b9bcc4"), Color("#565c70")]
+	var B := [Color("#b4887c"), Color("#76505a"), Color("#33222e")]
+	var deep := dark
+	for p in _puffs:
+		var u: float = float(p["t"]) / float(p["for"])
+		var q := Marks._at(p["at"], float(p["z"]) * ZPX)
+		var s: float = float(p["s"]) * (0.55 + 0.75 * sqrt(u))
+		var c := Color("#c9c6c4").lerp(Color("#6f7c98"), deep)
+		c.a = 0.5 * (1.0 - u) * (1.0 - u)
+		# (a few flat lobes, no ball)
+		for i in 3:
+			var o := Vector2(s * (0.55 * sin(float(p["k"]) + i * 2.1)), s * 0.3 * cos(float(p["k"]) * 1.7 + i * 2.6))
+			var pts := PackedVector2Array()
+			for j in 7:
+				var a := TAU * j / 7.0
+				var rr := s * (0.42 + 0.16 * sin(float(p["k"]) * 3.1 + j * 2.3 + i))
+				pts.append(q + o + Vector2(cos(a) * rr, sin(a) * rr * 0.72))
+			_air.draw_colored_polygon(pts, c)
+	for p in _chips:
+		var q := Marks._at(p["at"], float(p["z"]) * ZPX)
+		var s: float = p["s"]
+		var a: float = float(p["k"]) + float(p["t"]) * (9.0 + float(p["k"]) * 0.1)
+		var C: Array = B if p["red"] else A
+		var e := Vector2(cos(a), sin(a)) * s * float(p["long"]) * 0.6
+		var f := Vector2(-e.y, e.x) * 0.62
+		var k := 1.0 - 0.45 * deep
+		_air.draw_colored_polygon(PackedVector2Array([q - e, q + f * 0.8, q + e * 1.1, q - f]), _by(C[1], k))
+		_air.draw_colored_polygon(PackedVector2Array([q - e, q + f * 0.8, q + e * 0.2]) if f.y < 0.0 else PackedVector2Array([q - e, q - f, q + e * 0.2]), _by(C[0], k))
+
+
+static func _by(c: Color, k: float) -> Color:
+	return Color(c.r * k, c.g * k, c.b * k, c.a)
+
+
+static func _h(i: int, j: int) -> float:
+	return fposmod(sin(float(i) * 127.1 + float(j) * 311.7 + 74.7) * 43758.5453, 1.0)
+
+
+# --- what lies on the floor and stays ---
+
+func _draw_floor() -> void:
+	# (each column presses its shade into the floor round its foot)
+	for b in list:
+		var c := Iso.to_screen(b["at"].x, b["at"].y)
+		var w: float = 0.62 if b["great"] else 0.27
+		for q in [[1.45, 0.16], [1.2, 0.24], [1.04, 0.34]]:
+			var r: float = w * float(q[0])
+			_floor.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -32.0 * r), c + Vector2(64.0 * r, 0), c + Vector2(0, 32.0 * r), c + Vector2(-64.0 * r, 0)] if b["great"] else _round(c, 45.0 * r, int(b["i"]))), Color(0.05, 0.06, 0.14, q[1]))
+	for s in _scars:
+		_draw_scar(s)
+
+
+static func _round(c: Vector2, r: float, k: int) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for j in 14:
+		var a := TAU * j / 14.0
+		var rr := r * (0.94 + 0.1 * _h(j, k))
+		pts.append(c + Vector2(cos(a) * rr, sin(a) * rr * 0.5))
+	return pts
+
+
+func _draw_scar(s: Dictionary) -> void:
+	var c: Vector2 = Iso.to_screen(s["at"].x, s["at"].y)
+	var k: int = s["k"]
+	var r: float = float(s["r"]) * 45.25
+	if s["deep"]:
+		# (one flag broken: two or three plates of it pressed down, each to its own depth, and one wide crooked gap between them; no rays, no web)
+		var a0 := TAU * _h(k, 1)
+		var f := Vector2(cos(a0), sin(a0) * 0.5)
+		var g := Vector2(-sin(a0), cos(a0) * 0.5)
+		var n := 6
+		var mid: Array = []
+		for j in n + 1:
+			var u := j / float(n) * 2.0 - 1.0
+			mid.append(c + f * r * u * (0.95 + 0.1 * _h(j, k)) + g * r * 0.3 * (_h(j, k + 1) - 0.5) * (1.0 - 0.5 * absf(u)))
+		for sd in [1.0, -1.0]:
+			var pts := PackedVector2Array(mid)
+			for j in range(n, -1, -1):
+				var u := j / float(n) * 2.0 - 1.0
+				pts.append(c + f * r * u * 0.92 + g * sd * r * (0.34 + 0.5 * sqrt(maxf(0.0, 1.0 - u * u)) * (0.7 + 0.5 * _h(j, k + 2 + int(sd)))))
+			_floor.draw_colored_polygon(pts, Color(0.04, 0.05, 0.1, 0.36 if sd > 0.0 else 0.15))
+		for j in n:
+			var w := (1.0 - absf((j + 0.5) / n * 2.0 - 1.0)) * (2.4 + 2.2 * _h(j, k + 5)) + 0.8
+			var p0: Vector2 = mid[j]
+			var p1: Vector2 = mid[j + 1]
+			_floor.draw_colored_polygon(PackedVector2Array([p0, p1, p1 + Vector2(0, w), p0 + Vector2(0, w * 0.8)]), Color(0.02, 0.025, 0.06, 0.92))
+			if j % 2 == 0:
+				_floor.draw_line(p0 + Vector2(0, w + 0.5), p1 + Vector2(0, w + 0.5), Color(0.78, 0.83, 0.9, 0.3), 1.0)
+		return
+	# (grit: pale, most of it close by)
+	for j in 26:
+		var a := TAU * _h(j, k)
+		var d := r * pow(_h(j, k + 1), 0.7) * 1.25
+		var q := (c + Vector2(cos(a), sin(a) * 0.5) * d).round()
+		var z := 1.0 + floorf(3.2 * pow(_h(j, k + 2), 2.0))
+		var red: bool = j % 4 == 0
+		_floor.draw_rect(Rect2(q + Vector2(0, 1), Vector2(z + 1.0, z)), Color(0.05, 0.06, 0.12, 0.5))
+		_floor.draw_rect(Rect2(q, Vector2(z + 1.0, z)), Color("#8a6468") if red else (Color("#d5d6da") if j % 3 else Color("#8d94a6")))
+
+
+# --- the clock ---
+
+func _send(b: Dictionary, key: String, v) -> void:
+	if b["sent"].get(key) == v or b["is"] == BROKE:
+		return
+	b["sent"][key] = v
+	b["node"].material.set_shader_parameter(key, v)
+
+
+var _turn := 0
+func _process(dt: float) -> void:
+	clock += dt
+	if P == null or not is_instance_valid(P) or P.hero == null or not is_instance_valid(P.hero):
+		return
+	var L = m.h2.light if m != null and is_instance_valid(m) and m.h2 != null and m.h2.get("light") != null else null
+	dark = L.dark if L != null else 0.0
+	bits_mat.set_shader_parameter("dark", dark)
+	var h = P.hero
+	var near: bool = h.world.distance_to(Vector2(33, 31.5)) < 34.0
+	visible = near
+	if not near:
+		return
+	_turn += 1
+	var hp: Vector2 = Iso.to_screen(h.world.x, h.world.y)
+	# (whose eyes are open: censor_light.gd beams; as he dies all of theirs)
+	var open := {}
+	if L != null:
+		for q in L.beams:
+			open[int(q["g"]) + 1] = Light.opened(q)
+		if float(L.over) >= 0.0:
+			for g in range(1, 9):
+				open[g] = smoothstep(0.05 + 0.09 * g, 0.3 + 0.09 * g, float(L.over)) * (1.0 - smoothstep(2.9, 3.6, float(L.over)))
+	for b in list:
+		b["eyes_to"] = float(open.get(b["g"], 0.0)) if int(b["is"]) == WHOLE else 0.0
+		var s: Sprite2D = b["node"]
+		b["ink"] = move_toward(float(b["ink"]), float(b["ink_to"]), dt / maxf(0.05, float(b["ink_in"])))
+		b["eyes"] = move_toward(float(b["eyes"]), float(b["eyes_to"]), dt / 0.3)
+		b["hit"] = move_toward(float(b["hit"]), 0.0, dt / 0.09)
+		if (_turn + int(b["i"])) % 6 == 0:
+			b["day"] = 1.0 if P._light_at(b["at"]) > 0.4 else 0.0
+			b["cast"].transform = P._laid(Iso.to_screen(b["at"].x, b["at"].y), false, b["at"])
+			b["cast"].visible = s.visible
+		if b["is"] == BROKE:
+			s.self_modulate = Color(b["day"], 0, 0, 1)
+			continue
+		_send(b, "dark", snappedf(dark, 0.02))
+		_send(b, "day", b["day"])
+		_send(b, "ink", snappedf(float(b["ink"]), 0.004))
+		_send(b, "eyes", snappedf(float(b["eyes"]), 0.02))
+		_send(b, "hit", snappedf(float(b["hit"]), 0.1))
+		var g := 0.0
+		if L != null and not L.grey.is_empty() and (b["at"] as Vector2).distance_to(L.grey["at"]) < float(L.grey["r"]):
+			g = snappedf(float(L.grey["k"]), 0.05)
+		_send(b, "grey", g)
+		# (he stands behind it: seen through it)
+		var behind: bool = h.alive and s.position.y > h.position.y + 2.0 and absf(s.position.x - hp.x) < (64.0 if b["great"] else 36.0) and s.position.y - hp.y < 74.0
+		_send(b, "win", Vector4(hp.x, hp.y - 28.0, h.position.y, 1.0) if behind else Vector4.ZERO)
+		var o := Vector2.ZERO
+		if float(b["shake"]) > 0.0:
+			b["shake"] = maxf(0.0, float(b["shake"]) - dt) if not b.get("held", false) else float(b["shake"])
+			o = Vector2(1.5 * sin(clock * 71.0 + b["i"]) * minf(1.0, float(b["shake"]) * 6.0), 0)
+			if fmod(clock + 0.13 * int(b["i"]), 0.16) < dt:
+				# (dust trickles down it)
+				_chips.append({"at": (b["at"] as Vector2) + Vector2(randf_range(-0.12, 0.12), randf_range(-0.12, 0.12)), "z": float(b["h"]) + randf_range(0.1, 0.6), "v": Vector2.ZERO, "vz": 0.0, "t": 0.0, "s": randf_range(1.5, 2.6), "k": randi() % 97, "red": false, "long": 1.0})
+		s.position = (Iso.to_screen(b["at"].x, b["at"].y) + o)
+	_step_heads(dt)
+	_step_pieces(dt)
+	if h.alive:
+		_push(h.world, 0.3, dt)
+	if m != null and is_instance_valid(m) and not m.dead and (m.h2 == null or float(m.h2.get("high") if m.h2.get("high") != null else 0.0) < 6.0):
+		_push(m.world, 0.72, dt)
+	for q in [_chips, _puffs]:
+		for p in q:
+			p["t"] += dt
+			p["at"] += (p["v"] as Vector2) * dt
+			if p.has("vz"):
+				p["vz"] = float(p["vz"]) - GRAVITY * dt
+				p["z"] = maxf(0.0, float(p["z"]) + float(p["vz"]) * dt)
+				if float(p["z"]) <= 0.0:
+					p["v"] = (p["v"] as Vector2) * 0.0
+	_chips = _chips.filter(func(p): return float(p["t"]) < 0.5 and (float(p["z"]) > 0.0 or float(p["t"]) < 0.42))
+	_puffs = _puffs.filter(func(p): return float(p["t"]) < float(p["for"]))
+	for q in lanes:
+		q["t"] += dt
+	lanes = lanes.filter(func(q): return float(q["t"]) < 9.0)
+	_air.queue_redraw()

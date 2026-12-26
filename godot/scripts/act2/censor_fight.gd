@@ -167,7 +167,7 @@ func step(m, dt: float, hero) -> void:
 		_show(m)
 		return
 	if _off > 1.0 and hero.alive and dist <= 10.0:
-		if next == 1:
+		if next == 1 and not _any_far(1):
 			next = 0
 		if next == 0:
 			reach = 10.0
@@ -210,6 +210,7 @@ func _glide(m, dt: float, to: Vector2, dist: float, hero) -> void:
 		way = (way + (mid - m.world) / out * clampf((out - 4.0) / 3.0, 0.0, 1.0) * 1.3).normalized()
 	if not m.sees_hero(hero) and dist > 1.5:
 		way = m.mgr.flow_dir(m.world)
+	way = _past(m, way)
 	var turn := clampf(m.face.angle_to(way), -7.0 * dt, 7.0 * dt)
 	m.face = m.face.rotated(turn).normalized()
 	var was: Vector2 = m.world
@@ -272,6 +273,20 @@ func _trail(m) -> void:
 	var from: Vector2 = pts[-1][0]
 	for i in n:
 		pts.append([from + to.normalized() * PULLS * (i + 1), _pulled["t"]])
+
+
+## Whether act `i` is made from however far (act2/censor_sculptures.gd).
+func _any_far(_i: int) -> bool:
+	return false
+
+
+## How long his plain stroke is; the way he goes round what stands in it (act2/censor_sculptures.gd has its own of both).
+func _stroke_long() -> float:
+	return float(STROKE["long"])
+
+
+func _past(_m, way: Vector2) -> Vector2:
+	return way
 
 
 ## What he does next: his plain stroke, and after each of them, one of the others if it is ready.
@@ -392,7 +407,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 			if crossed(t0, t1, from):
 				# (aimed now, as it is told, and a little before where he runs)
 				m.face = _toward(m, hero, 0.3)
-				bar(m, m.world + m.face * float(STROKE["from"]), m.face, maxf(float(STROKE["long"]), minf(10.0, m.world.distance_to(hero.world) + 1.2)), float(STROKE["warn"]), float(a["dmg"]))
+				bar(m, m.world + m.face * float(STROKE["from"]), m.face, maxf(_stroke_long(), minf(10.0, m.world.distance_to(hero.world) + 1.2)), float(STROKE["warn"]), float(a["dmg"]))
 			if crossed(t0, t1, 0.74):
 				say(m, "censor_brush", 0.9, true)
 			if crossed(t0, t1, a["hit"]):
@@ -492,7 +507,7 @@ func _crossing(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 
 
 func end(m, a: Dictionary, hero) -> void:
-	var i := FIGHT_ACTS.find(a)
+	var i := acts().find(a)
 	if i > 0:
 		cds[i] = float(a["cooldown"]) - (float(a["long"]) if float(a["long"]) < 9.0 else 4.0)
 	if i == I_PAINT:
@@ -511,7 +526,7 @@ func broken(m, _a: Dictionary, hero) -> void:
 			p["dur"] = -9.0
 	_there(m)
 	# (broken off, it does not come again at once either)
-	var i := FIGHT_ACTS.find(_a)
+	var i := acts().find(_a)
 	if i > 0:
 		cds[i] = float(_a["cooldown"])
 	rest = 0.6
@@ -646,7 +661,9 @@ func _turns(m, hero) -> bool:
 		# (the first of them by itself, the one nearest the hero, and straight at him: so it is seen what they can)
 		var g := 0
 		for i in Light.GROUPS.size():
-			if hero.world.distance_to(Light.GROUPS[i][0]) < hero.world.distance_to(Light.GROUPS[g][0]):
+			if not Light.whole(i):
+				continue
+			if not Light.whole(g) or hero.world.distance_to(Light.GROUPS[i][0]) < hero.world.distance_to(Light.GROUPS[g][0]):
 				g = i
 		_open(m, g, m.world)
 		_blind_cd = 0.0
@@ -691,7 +708,7 @@ func seen_by(m) -> bool:
 
 
 func _open(m, g: int, toward: Vector2) -> void:
-	if light.open_at(g) != null:
+	if light.open_at(g) != null or not Light.whole(g):
 		return
 	light.wake(g, toward)
 	say(m, "censor_eyes", 0.55)

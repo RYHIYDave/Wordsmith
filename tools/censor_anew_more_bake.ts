@@ -1,4 +1,4 @@
-// THE CENSOR'S MOVES WITH THE SCULPTURES, BAKED BESIDE HIS OTHERS (src/art/censor_anew_moves.ts CA_MORE):  npx tsx tools/censor_anew_more_bake.ts   (`lists=sweep,ride` some of them)
+// THE CENSOR'S MOVES WITH THE SCULPTURES, BAKED BESIDE HIS OTHERS (src/art/censor_anew_moves.ts CA_MORE):  npx tsx tools/censor_anew_more_bake.ts   (`lists=sweep,ride` some of them, `keep=<dir>`)
 // What tools/censor_anew_bake.ts made stays as it is, byte for byte, and his list of colours with it: these moves are painted, each dot given the nearest of his colours, and laid on sheets of
 // their own behind the last of his (censor_anew-80.png and on); his json and his lists only grow at their ends. Run again, the same again. `row` (his entrance) is seen from before alone.
 import { spawn } from 'node:child_process';
@@ -32,18 +32,22 @@ if (arg('worker')) {
   writeFileSync(`${out}.json`, JSON.stringify(metas));
   process.exit(0);
 }
-const t0 = performance.now(), tmp = mkdtempSync(path.join(tmpdir(), 'cam-')), lists = arg('lists')?.split(',') ?? [...CA_MORE];
+const t0 = performance.now(), tmp = arg('keep') ?? mkdtempSync(path.join(tmpdir(), 'cam-')), lists = arg('lists')?.split(',') ?? [...CA_MORE];
 const jobs: string[] = [];
 for (const l of lists) for (const s of l === 'row' ? ['toward'] : ORDER) for (let a = 0; a < CA_MOVES[l].n; a += 24) jobs.push([l, s, a, Math.min(CA_MOVES[l].n, a + 24), path.join(tmp, `${l}_${s}_${a}`)].join('|'));
-const queue = [...jobs];
+// (`keep=<dir>`: what is painted there already is laid as it is)
+const queue = jobs.filter((j) => !existsSync(`${j.split('|')[4]}.json`));
 await Promise.all([0, 1, 2, 3].map(async () => { for (let j = queue.shift(); j; j = queue.shift()) { const job = j; await new Promise<void>((ok, no) => { spawn(process.execPath, ['--import', 'tsx', process.argv[1], `worker=${job}`], { stdio: 'inherit' }).on('exit', (c) => (c ? no(new Error(job)) : ok())); }); } }));
 console.log(`painted, ${Math.round((performance.now() - t0) / 1000)} s`);
-// --- his colours as they are (a png 256 by 1)
-const png = readFileSync(path.join(DIR, `${NAME}_ink.png`)), idat: Buffer[] = [];
-for (let o = 8; o < png.length;) { const n = png.readUInt32BE(o), k = png.toString('latin1', o + 4, o + 8); if (k === 'IDAT') idat.push(png.subarray(o + 8, o + 8 + n)); o += 12 + n; }
-const raw = inflateSync(Buffer.concat(idat)), INK: number[] = [];
-if (raw[0] === 1) for (let i = 5; i < raw.length; i++) raw[i] = (raw[i] + raw[i - 4]) & 255; else if (raw[0] !== 0) throw new Error('his colours: a filter I do not read');
-for (let i = 1; i < 256; i++) { const o = 1 + i * 4; if (raw[o + 3]) INK[i] = raw[o] | (raw[o + 1] << 8) | (raw[o + 2] << 16) | (raw[o + 3] << 24); }
+// --- his colours as they are (a png 256 by 1, a palette's or plain colours)
+const png = readFileSync(path.join(DIR, `${NAME}_ink.png`)), chunk: Record<string, Buffer[]> = {};
+for (let o = 8; o < png.length;) { const n = png.readUInt32BE(o), k = png.toString('latin1', o + 4, o + 8); (chunk[k] ??= []).push(png.subarray(o + 8, o + 8 + n)); o += 12 + n; }
+const sort = chunk.IHDR[0][9], raw = inflateSync(Buffer.concat(chunk.IDAT)), INK: number[] = [];
+if (raw[0] !== 0 || chunk.IHDR[0][8] !== 8 || (sort !== 3 && sort !== 6)) throw new Error('his colours: a png I do not read');
+for (let i = 1; i < 256; i++) {
+  const p = raw[1 + i], P = chunk.PLTE?.[0], T = chunk.tRNS?.[0], c = sort === 3 ? [P[p * 3], P[p * 3 + 1], P[p * 3 + 2], T && p < T.length ? T[p] : 255] : [0, 1, 2, 3].map((q) => raw[1 + i * 4 + q]);
+  if (c[3]) INK[i] = c[0] | (c[1] << 8) | (c[2] << 16) | (c[3] << 24);
+}
 const near = new Map<number, number>(), dist = (a: number, b: number): number => ((a & 255) - (b & 255)) ** 2 + (((a >> 8) & 255) - ((b >> 8) & 255)) ** 2 * 1.4 + (((a >> 16) & 255) - ((b >> 16) & 255)) ** 2 + ((a >>> 24) - (b >>> 24)) ** 2 * 4;
 let far = 0;
 const place = (c: number): number => { let v = near.get(c); if (v === undefined) { v = 0; let q = 1e12; INK.forEach((k, i) => { const e = dist(c, k); if (e < q) (q = e), (v = i); }); far = Math.max(far, q); near.set(c, v!); } return v!; };
@@ -91,8 +95,14 @@ for (const l of lists) for (const s of l === 'row' ? ['toward'] : ORDER) {
     mem += d.length;
   }
 }
+// (`row` is one picture whichever way he is said to face: the other seven sides are given the same)
+{
+  const li = base + CA_MORE.indexOf('row'), t = ORDER.indexOf('toward'), at: number[][] = [];
+  for (let i = 0; i < J.at.length; i += 4) if (J.at[i] === t && J.at[i + 1] === li) at.push([J.at[i + 2], J.at[i + 3]]);
+  ORDER.forEach((_, si) => { if (si === t) return; for (const [i, f] of at) J.at.push(si, li, i, f); J.lens[si][li] = J.lens[t][li]; J.groups[`${si}:${li}`] = J.groups[`${t}:${li}`]; B.row[si] = B.row[t]; });
+}
 writeFileSync(path.join(DIR, `${NAME}.json`), JSON.stringify(J));
 writeFileSync(path.join(DIR, `${NAME}_lists.json`), JSON.stringify(LI));
 writeFileSync(path.join(DIR, `${NAME}_brush.json`), JSON.stringify(B));
-rmSync(tmp, { recursive: true });
+if (!arg('keep')) rmSync(tmp, { recursive: true });
 console.log(`${J.frames.length - kept} pictures on ${J.sheets.length - OWN} sheets, ${(mem / 1e6).toFixed(1)} MB in memory if all were held; the furthest colour from one of his: ${Math.sqrt(far).toFixed(1)}; ${Math.round((performance.now() - t0) / 1000)} s`);

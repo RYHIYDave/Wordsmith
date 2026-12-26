@@ -1718,7 +1718,7 @@ func _echo_of(i: int, kind: String, at: Vector2, way: Vector2, again: Callable) 
 ## are broken; a sealed door there opens if the move carries its word, in front or behind (unseal).
 func _break_props(i: int, at: Vector2, rad: float) -> void:
 	# (the Censor painted anew, off: the busts of his hall open their eyes: act2/censor_fight.gd)
-	CensorAnew.blow_at(at, rad)
+	CensorAnew.blow_at(at, rad, i)
 	# (THE MIST WOLF'S FIGHT THOUGHT ANEW, off: the fog of its glade cut open by every blow: act1/wolf_ground.gd)
 	if WolfGround.live != null:
 		WolfGround.live.struck(i, at, rad)

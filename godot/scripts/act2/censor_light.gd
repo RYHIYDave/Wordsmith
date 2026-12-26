@@ -4,8 +4,10 @@
 ##   TEN GROUPS OF BUSTS stand on the floor. Struck in the third act, one opens its eyes: A BEAM along the floor, that turns slowly after him.
 extends RefCounted
 
-## Where each group stands (tiles), and those of its faces that were struck out: [x, y, height].
-const GROUPS := [
+## Where each group stands (tiles), and those of its faces that were struck out: [x, y, height]. (HIS SCULPTURES AS THINGS, off: then the groups are those of act2/censor_busts.gd
+## tell_light, only the whole ones in them: [where, faces, half its breadth, how high its eyes are]; one that has none left has no faces.)
+static var GROUPS: Array = PAINTED
+const PAINTED := [
 	[Vector2(25.5, 20.5), [[25.27, 20.71, 1.14], [25.73, 20.29, 1.32]]],
 	[Vector2(40.5, 20.5), [[40.25, 20.77, 1.1], [40.28, 20.28, 1.56]]],
 	[Vector2(22.5, 24.0), [[22.27, 23.71, 1.14], [22.25, 24.77, 1.1], [22.28, 24.28, 1.56]]],
@@ -84,7 +86,13 @@ static func near(at: Vector2, rad: float) -> int:
 	var best := -1
 	var bd := rad + 0.95
 	for i in GROUPS.size():
+		if GROUPS[i][1].is_empty():
+			continue
 		var d: float = at.distance_to(GROUPS[i][0])
+		# (things: whichever of them is struck, a hand's breadth off no more)
+		if GROUPS[i].size() > 2:
+			for f in GROUPS[i][1]:
+				d = minf(d, at.distance_to(Vector2(f[0], f[1])) + 0.4)
 		if d < bd:
 			bd = d
 			best = i
@@ -117,15 +125,28 @@ func step(dt: float, at: Vector2, follow: bool) -> void:
 ## THE LEE OF A BUST: whether one stands close before `h`, between him and `from`.
 static func lee(from: Vector2, h: Vector2) -> bool:
 	for g in GROUPS:
+		if g[1].is_empty():
+			continue
+		var half: float = 1.05 if g.size() < 3 else float(g[2])
 		var c: Vector2 = g[0]
 		var far: float = from.distance_to(c)
 		if far < 0.5 or h.distance_to(c) > 3.8:
 			continue
 		var f := (c - from) / far
 		var d := h - from
-		if d.dot(f) > far - 0.2 and absf(d.cross(f)) < 1.05 * d.dot(f) / far:
+		if d.dot(f) > far - 0.2 and absf(d.cross(f)) < half * d.dot(f) / far:
 			return true
 	return false
+
+
+## Whether any of group `g` is whole.
+static func whole(g: int) -> bool:
+	return not GROUPS[g][1].is_empty()
+
+
+## How high the eyes of group `g` are, tiles.
+static func high(g: int) -> float:
+	return 1.3 if GROUPS[g].size() < 4 else float(GROUPS[g][3])
 
 
 ## Where shaft `i` comes down over the floor at `x`: its middle there. `sun`: where the day is now (faces_anew.gd _sun_now: p, y).

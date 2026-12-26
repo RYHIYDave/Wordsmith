@@ -198,6 +198,8 @@ static func _stroke_step(P, p: Dictionary, t: float) -> bool:
 	var r := A1.from_figure(o, f, 1, hero.world)
 	if int(p["done"]) == 0:
 		p["done"] = 1
+		if _here(p) and p["src"].h2 != null and p["src"].h2.has_method("landed"):
+			p["src"].h2.landed(p)
 		p["day"] = []
 		var side := Vector2(f.y, -f.x) * float(p["w"])
 		for i in SEG * BAND:
@@ -338,7 +340,7 @@ static func draw(P, p: Dictionary) -> void:
 		_dried(P, p, o, f, long, half, t, day, fade)
 	else:
 		New._stroke(P, p, 0, o, f, long, half, 1.0, fade)
-	if t < 0.5 and fade >= 1.0:
+	if t < 0.5 and fade >= 1.0 and not p.has("calm"):
 		var w := Vector2(f.y, -f.x) * (1.0 if int(p["no"]) % 2 == 0 else -1.0)
 		New._thrown(P, o + w * half, o + f * long * 0.45 + w * half, w, t / 0.5, 36.0, int(p["no"]) % 97)
 		New._thrown(P, o + f * long * 0.45 + w * half, o + f * long * 0.9 + w * half, w, t / 0.4, 18.0, int(p["no"]) % 89)
@@ -1425,7 +1427,13 @@ static func _heads(g: int) -> Array:
 
 ## Two eyes in each face struck out: ink runs from them, they open, they are light.
 static func _eyes(c: CanvasItem, g: int, k: float, t: float) -> void:
+	# (his sculptures as things: their own ink, their own lids; here only their light: act2/censor_busts.gd)
+	var things: bool = Light.GROUPS[g].size() > 2
 	for q in _heads(g):
+		if things:
+			if k > 0.0:
+				_glow_at(c, q, 26.0, Color("#ffd678"), 0.34 * k, 1.0)
+			continue
 		if t < 0.9:
 			for i in 5:
 				var u := clampf(t * 1.8 - 0.1 * i, 0.0, 1.0)
@@ -1442,13 +1450,13 @@ static func _beam(P, c: CanvasItem, L, b: Dictionary, _t: float) -> void:
 	var g := int(b["g"])
 	var k := Light.opened(b)
 	_eyes(c, g, k, float(b["t"]))
-	if k <= 0.0:
+	if k <= 0.0 or not Light.whole(g):
 		return
 	var o: Vector2 = Light.GROUPS[g][0]
 	var f: Vector2 = b["dir"]
 	var side := f.orthogonal()
 	var long := _in_hall(o, f, float(Light.BEAM["long"]))
-	var from := New._at(o, 1.3 * 39.2)
+	var from := New._at(o, Light.high(g) * 39.2)
 	var far := lerpf(float(Light.BEAM["near"]), float(Light.BEAM["far"]), long / float(Light.BEAM["long"])) * k
 	# (light in the air: from the eyes to the strip it lies on; strongest at the eyes)
 	var hot := Color(1.0, 0.9, 0.62, 0.42 * k)
@@ -1566,7 +1574,7 @@ static func _end_air(P, c: CanvasItem, p: Dictionary, t: float) -> void:
 	if out > 0.0:
 		for g in Light.GROUPS.size():
 			var k := New._e(0.1 + 0.06 * g, 0.4 + 0.06 * g, t) * out
-			if k <= 0.0:
+			if k <= 0.0 or not Light.whole(g):
 				continue
 			_eyes(c, g, k, t)
 			var from := New._at(Light.GROUPS[g][0], 1.3 * 39.2)
@@ -1624,8 +1632,8 @@ static func _end_behind(P, p: Dictionary) -> void:
 	if out > 0.0:
 		for g in Light.GROUPS.size():
 			var k := New._e(0.05 + 0.09 * g, 0.3 + 0.09 * g, t) * out
-			if k > 0.0:
-				var from := New._at(Light.GROUPS[g][0], 1.3 * 39.2)
+			if k > 0.0 and Light.whole(g):
+				var from := New._at(Light.GROUPS[g][0], Light.high(g) * 39.2)
 				_end_look(P, from, m - Vector2(0, 74.0 + 12.0 * sin(g * 2.3)), k, minf(1.0, k * 1.1), g)
 		# (where they meet, a torn light round his breast)
 		var hot := New._e(0.6, 1.2, t) * out

@@ -442,12 +442,15 @@ func _tell(L) -> void:
 		if not L.grey.is_empty():
 			gr = Vector4(L.grey["at"].x, L.grey["at"].y, L.grey["r"], L.grey["k"])
 		# (of the four groups nearest the hero)
-		var near := range(Light.GROUPS.size())
+		var near: Array = range(Light.GROUPS.size()).filter(func(g): return Light.whole(g))
 		var h: Vector2 = m.mgr.hero.world
 		near.sort_custom(func(a, b): return h.distance_squared_to(Light.GROUPS[a][0]) < h.distance_squared_to(Light.GROUPS[b][0]))
-		for i in 4:
+		for i in mini(4, near.size()):
 			var d: Vector2 = Light.GROUPS[near[i]][0] - c_at
-			lees.append(Vector3(d.angle(), d.length(), minf(0.9, 2.1 / maxf(1.0, d.length()))))
+			if not Light.whole(near[i]):
+				continue
+			var broad: float = 1.05 if Light.GROUPS[near[i]].size() < 3 else float(Light.GROUPS[near[i]][2])
+			lees.append(Vector3(d.angle(), d.length(), minf(0.9, 2.0 * broad / maxf(1.0, d.length()))))
 	while lees.size() < 4:
 		lees.append(Vector3.ZERO)
 	var fl := Vector4.ZERO
@@ -494,6 +497,8 @@ func _warns() -> Vector4:
 ## only where they are too far apart for one picture. As he calls the flood it takes in all of his hall. Clear of the bars above, of the buttons below.
 const SEE := {"left": 96.0, "right": 96.0, "top": 74.0, "low": 74.0, "least": 0.6, "flood": 0.7}
 var _eye_at := Vector2.INF
+## (the checks: the picture theirs)
+var eye_off := false
 func _eye(L, dt: float) -> void:
 	var h = m.mgr.hero
 	if h == null or not is_instance_valid(h) or h.scene_on or m.waits or m.cine != null or m.state == "sleep" or not h.alive or (m.dead and float(L.over) > 8.5) or h.world.distance_to(m.world) > 26.0:
@@ -670,7 +675,8 @@ func _process(dt: float) -> void:
 			_sounds(L)
 	_self(L)
 	if Anew.IN_LIGHT:
-		_eye(L, dt)
+		if not eye_off:
+			_eye(L, dt)
 		# (on his wet slate the hero's blows leave no cracks with legs: beside his ink they were spiders. Off again as the floor is left: fx.gd)
 		var F = m.mgr.main.get("fx") if m.mgr.main != null else null
 		if F != null and is_instance_valid(F) and not F.clean_floor:
@@ -782,7 +788,8 @@ static func _h1(i: int, j: int) -> float:
 const LONGER := 1.7
 func _bust_shades(P, img: Image) -> void:
 	var S: Vector4 = P._sun_now
-	if S.w <= 0.0:
+	# (things throw shadows of their own: act2/censor_busts.gd)
+	if S.w <= 0.0 or Light.GROUPS[0].size() > 2:
 		return
 	var W: int = img.get_width()
 	var H: int = img.get_height()

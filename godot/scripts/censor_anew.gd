@@ -18,8 +18,12 @@ static var IN_LIGHT := false
 static var struck_at := Callable()
 
 
-static func blow_at(at: Vector2, rad: float) -> void:
+## (which move of the hero's it was, 0 his tap, 1 his hold, 2 his swipe; -1, not told)
+static var move := -1
+
+static func blow_at(at: Vector2, rad: float, i := -1) -> void:
 	if struck_at.is_valid():
+		move = i
 		struck_at.call(at, rad)
 
 ## The top of him as he stands, game pixels from the floor (the highest face of his fan): over it go his bar, his runes, the word he holds.

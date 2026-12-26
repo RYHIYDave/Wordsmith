@@ -71,6 +71,8 @@ static func flags(arg: Callable) -> void:
 		_flag(arg, w[0], w[1], w[2])
 	# (the Censor in the light: with his new fight, or by his own flag)
 	_flag(arg, "censorlight", "censor_anew", "IN_LIGHT", true)
+	# (his sculptures as things, his fight with them and how he comes in: by its own flag alone, till its yes; only in the light: act2/censor_busts.gd)
+	_flag(arg, "censorbusts", "act2/censor_busts", "BUSTS", true)
 	# (the quarry golem done right, by his own flag alone: it waits for a yes of its own)
 	_flag(arg, "golemright", "act1/mountain_two", "GOLEM_RIGHT", true)
 	# (the Cantor's fight done over, off till his yes to it: never by BOSSES_ANEW)

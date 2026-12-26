@@ -139,6 +139,10 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 			for q: Vector2i in BOWLS[open_]:
 				main.map.walk[q.y * main.map.w + q.x] = open_
 	dir = HERE
+	# (THE CENSOR'S SCULPTURES AS THINGS, off: the hall laid without its painted ones on his floor, and they in it: act2/censor_busts.gd)
+	var Busts = load("res://scripts/act2/censor_busts.gd")
+	if laying == "floor15" and Busts.on() and made(HERE, "floor15_busts"):
+		laying = "floor15_busts"
 	by_day = false
 	in_shade = Color(0.95, 0.95, 1.04)
 	day_shade = in_shade
@@ -180,6 +184,8 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	_way.draw.connect(_draw_way)
 	_flat.add_child(_way)
 	_tell_all()
+	if laying == "floor15_busts":
+		Busts.lay(self)
 
 
 func _tell(m: ShaderMaterial) -> void:

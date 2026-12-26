@@ -1,0 +1,364 @@
+## WHAT THE CENSOR'S FIGHT WITH THE SCULPTURES LAYS ON THE FLOOR (act2/censor_sculptures.gd; `--censorbusts=1`, off): perils.gd's marks named "sculp:" (act1/marks.gd hands them here).
+##   sculp:lane    where a head is going to roll: ink beads out of the stones, narrow, as before every stroke of his. It strikes nobody: the head does (censor_busts.gd throw).
+##   sculp:ride    the lane he rides from wall to wall: told as his strokes are; then its front is his brush, it strikes whom he rides down, and the ink STANDS UP behind him (`Wake`) for a
+##                 second, leans over and falls; then it lies as a stroke of his (censor_sculptures.gd lies).
+##   sculp:floor   the lanes of ink the heads leave where they roll.
+##   sculp:puddle  the pool a body stands up out of, or falls into.     sculp:flung  ink off his brush in high arcs over a group.
+##   sculp:foot    a stroke that has run against a great one's block: up its side, and round its foot.
+extends RefCounted
+
+const Iso := preload("res://scripts/iso.gd")
+const A1 := preload("res://scripts/act1/act1.gd")
+const New := preload("res://scripts/act2/censor_anew_marks.gd")
+const Marks := preload("res://scripts/act2/censor_fight_marks.gd")
+const Busts := preload("res://scripts/act2/censor_busts.gd")
+const Anew := preload("res://scripts/censor_anew.gd")
+const Boots := preload("res://scripts/act2/censor_boots.gd")
+const WAKE_STANDS := 0.95
+const SOAKS := 0.7
+
+
+static func gone(_P, p: Dictionary) -> void:
+	if p.has("wake") and is_instance_valid(p["wake"]):
+		p["wake"].queue_free()
+
+
+static func _h(i: int, j: int) -> float:
+	return fposmod(sin(float(i) * 127.1 + float(j) * 311.7 + 74.7) * 43758.5453, 1.0)
+
+
+static func _here(p: Dictionary) -> bool:
+	var s = p.get("src")
+	return s != null and is_instance_valid(s)
+
+
+static func step(P, p: Dictionary, _dt: float) -> bool:
+	var t: float = p["t"]
+	match str(p["a1"]):
+		"sculp:floor":
+			if not _here(p):
+				return false
+			_slows(P)
+			return true
+		"sculp:lane":
+			if float(p["dur"]) < 0.0 or (t < 0.0 and (not _here(p) or p["src"].dead)):
+				return false
+		"sculp:ride":
+			return _ride_step(P, p, t)
+	return t < float(p["dur"])
+
+
+## Who stands in a rolled head's lane is slowed as by all his ink.
+static func _slows(P) -> void:
+	if not Busts.here():
+		return
+	var h: Vector2 = P.hero.world
+	for L in Busts.live.lanes:
+		var d: Vector2 = h - L["o"]
+		var u: float = d.dot(L["f"])
+		if u > 0.0 and u < float(L["a"]) and absf(d.cross(L["f"])) < float(L["w"]) + 0.06 and float(L["t"]) < 8.4:
+			P.hero.chill_k = maxf(P.hero.chill_k if P.hero.chill_t > 0.0 else 0.0, Marks.SLOW)
+			P.hero.chill_t = maxf(P.hero.chill_t, 0.2)
+			Boots.wet(P.hero, P._clock)
+			return
+
+
+static func _ride_step(P, p: Dictionary, t: float) -> bool:
+	if float(p["dur"]) < 0.0:
+		return false
+	if t < 0.0:
+		return _here(p) and not p["src"].dead
+	var o := Vector2(p["x"], p["y"])
+	var f := Vector2(p["fx"], p["fy"])
+	var long: float = p["a"]
+	var front: float = p["front"]
+	var was: float = p.get("was", -0.6)
+	p["was"] = front
+	var hero = P.hero
+	if int(p["done"]) == 0 and front > 0.0:
+		var r := A1.from_figure(o, f, 1, hero.world)
+		if r.x > was - 0.3 and r.x < front + 0.55 and absf(r.y) < float(p["w"]) + A1.HERO_R * 0.6 and A1.open_to(hero):
+			p["done"] = 1
+			P._hurt(p, p["dmg"], o + f * maxf(0.0, r.x - 1.0))
+			Marks._hit(p, "cens:cross")
+			hero.kick(6.0)
+			A1.knock(hero, hero.world - (f.orthogonal() * (1.0 if r.y < 0.0 else -1.0) + f * 0.8), 1.0)
+	# (when the front passed each place: the wake's own age there)
+	if not p.has("ages"):
+		p["ages"] = []
+	var A: Array = p["ages"]
+	while A.size() * Wake.EACH < front:
+		A.append(t)
+	if not p.has("wake") and _here(p):
+		var w := Wake.new()
+		w.p = p
+		p["wake"] = w
+		p["src"].get_parent().add_child(w)
+	# (all of it down: a stroke that lies)
+	if (p.has("over") and t > float(p["over"]) + WAKE_STANDS + 0.35) or not _here(p) or (p["src"].dead and t > float(p.get("over", 0.0)) + 2.0):
+		gone(P, p)
+		if _here(p) and not p["src"].dead:
+			p["src"].h2.lies(p["src"], p)
+		return false
+	void_(long)
+	return true
+
+
+static func void_(_x) -> void:
+	pass
+
+
+static func stands(_P, _p: Dictionary) -> void:
+	pass
+
+
+# --- on the floor ---
+
+static func draw(P, p: Dictionary) -> void:
+	var t: float = p["t"]
+	var o := Vector2(p["x"], p["y"])
+	var f := Vector2(p["fx"], p["fy"])
+	match str(p["a1"]):
+		"sculp:lane", "sculp:ride":
+			if t < 0.0:
+				if not p.has("told"):
+					p["told"] = maxf(0.1, -t)
+				# (a head's lane stays beads, closer and closer, their rims burning: it is no stroke that comes there)
+				Marks._wells_up(P, p, o, f, p["a"], p["w"], clampf(1.0 + t / float(p["told"]), 0.0, 1.0) * (1.0 if p["a1"] == "sculp:ride" else 0.55))
+			elif p["a1"] == "sculp:ride":
+				var k := clampf(float(p["front"]) / float(p["a"]), 0.0, 1.0)
+				# (what he has not ridden yet is told still)
+				if k < 0.98:
+					_told_left(P, p, o, f, float(p["front"]))
+				New._stroke(P, p, 0, o, f, p["a"], p["w"], minf(1.0, k) if not p.has("over") else 1.0)
+		"sculp:floor":
+			if Busts.here():
+				for L in Busts.live.lanes:
+					_lane(P, L)
+		"sculp:puddle":
+			var k := New._e(0.0, 0.3, t) * (1.0 - 0.4 * New._e(float(p["dur"]) - SOAKS, float(p["dur"]), t))
+			pool(P, o, float(p["a"]) * k, int(p["no"]) % 211, 1.0 - New._e(float(p["dur"]) - SOAKS, float(p["dur"]), t))
+		"sculp:foot":
+			var k := New._e(0.0, 0.18, t)
+			var a := 1.0 - New._e(float(p["dur"]) - SOAKS, float(p["dur"]), t)
+			var side := f.orthogonal()
+			for sd in [-1.0, 1.0]:
+				# (round its foot, to either hand, and a little on)
+				for i in 4:
+					var q: Vector2 = o - f * (0.72 - 0.36 * i * k) + side * sd * (0.3 + 0.46 * minf(1.0, i * 0.7)) * k
+					pool(P, q, (0.34 - 0.055 * i) * k * (0.8 + 0.4 * _h(i, int(p["no"]) % 97)), int(p["no"]) % 97 + i * 7 + int(sd * 3.0), a, i == 0)
+
+
+## The part of the lane before him, told as it was at the last (its gleams gone by).
+static func _told_left(P, p: Dictionary, o: Vector2, f: Vector2, from: float) -> void:
+	var side := Vector2(f.y, -f.x)
+	var T := [PackedVector2Array(), PackedColorArray()]
+	for b in Marks._sheet(p):
+		if float(b[1]) > from:
+			Marks._slab(T, o, f, side, maxf(from, float(b[0])), b[1], b[2], b[3], New.DEEP)
+	if not T[0].is_empty():
+		RenderingServer.canvas_item_add_triangle_array(P.get_canvas_item(), PackedInt32Array(), T[0], T[1])
+
+
+## A rolled head's lane of ink: one narrow stroke, dry at its end; it soaks in at the end.
+static func _lane(P, L: Dictionary) -> void:
+	var t: float = L["t"]
+	var a := 1.0 - New._e(8.2, 9.0, t)
+	if float(L["a"]) < 0.15 or a <= 0.0:
+		return
+	var row: int = int(L["no"]) % 4
+	New._straight(P, L["o"], L["f"], L["a"], L["w"], 0.0, 1.0, New.WET + row, Color(1, 1, 1, a))
+	if a >= 1.0:
+		New._straight(P, L["o"], L["f"], L["a"], L["w"], 0.0, 1.0, New.LIGHT + row, Color.WHITE)
+
+
+## A POOL OF INK, `r` tiles, no circle: lobes, a hard light on the rim that is turned to the window, a few drops beside it.
+static func pool(c: CanvasItem, w: Vector2, r: float, no: int, a := 1.0, drops := true) -> void:
+	if r <= 0.03 or a <= 0.0:
+		return
+	var m := New._at(w)
+	var n := 26
+	var pts := PackedVector2Array()
+	for i in n:
+		var an := TAU * i / n
+		var q := 0.82 + 0.15 * sin(an * 2.0 + no) + 0.11 * sin(an * 3.0 + no * 1.7) + 0.09 * sin(an * 5.0 + no * 0.6)
+		pts.append(m + Vector2(cos(an) * q, sin(an) * q * 0.5) * r * 45.25)
+	c.draw_colored_polygon(pts, Color(New.DEEP, a))
+	if a < 1.0:
+		return
+	for i in range(13, 21):
+		if _h(i, no) > 0.25:
+			var p0 := m.lerp(pts[i], 0.9)
+			var p1 := m.lerp(pts[(i + 1) % n], 0.9)
+			c.draw_line(p0, p0.lerp(p1, 0.5 + 0.5 * _h(i, no + 1)), New.LIT if _h(i, no + 2) > 0.45 else Color("#40587a"), 1.0 if r < 0.4 else 2.0)
+	for i in 2:
+		var q := m + Vector2((_h(i, no + 5) - 0.6) * r * 40.0, (_h(i, no + 6) - 0.4) * r * 14.0)
+		c.draw_line(q, q + Vector2(r * (10.0 + 16.0 * _h(i, no + 7)), 0), Color("#40587a"), 1.0)
+	if drops:
+		for i in 5:
+			var an := TAU * _h(i, no + 11)
+			var q := m + Vector2(cos(an), sin(an) * 0.5) * r * 45.25 * (1.15 + 0.5 * _h(i, no + 12))
+			c.draw_set_transform(q, 0.0, Vector2(1.0, 0.5))
+			c.draw_circle(Vector2.ZERO, 1.5 + 3.5 * _h(i, no + 13), New.DEEP)
+		c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+# --- in the air ---
+
+static func air(P, c: CanvasItem, p: Dictionary) -> void:
+	var t: float = p["t"]
+	match str(p["a1"]):
+		"sculp:flung":
+			_flung(c, p, t)
+		"sculp:foot":
+			_up_the_block(c, p, t)
+		"sculp:lane":
+			if t >= 0.0 and t < 0.3:
+				pass
+	void_(P)
+
+
+## INK OFF HIS BRUSH, in one torn fan of long drops, high over the hall, down on their heads.
+static func _flung(c: CanvasItem, p: Dictionary, t: float) -> void:
+	var o := New._at(Vector2(p["x"], p["y"])) + Vector2(float(p["sx"]), float(p["sy"]))
+	var no: int = int(p["no"]) % 97
+	var n := 0
+	for w: Vector3 in p["to"]:
+		var to := New._at(Vector2(w.x, w.y), w.z * 39.2)
+		for i in 9:
+			n += 1
+			var late := 0.1 * _h(n, no)
+			var u := (t - late) / 0.24
+			if u <= 0.0 or u >= 1.25:
+				continue
+			var end := to + Vector2(26.0 * (_h(n, no + 1) - 0.5), 14.0 * (_h(n, no + 2) - 0.5))
+			var high := 46.0 + 50.0 * _h(n, no + 3)
+			var at := func(v: float) -> Vector2: return o.lerp(end, v) - Vector2(0, high * 4.0 * v * (1.0 - v))
+			var a: Vector2 = at.call(clampf(u, 0.0, 1.0))
+			var b: Vector2 = at.call(clampf(u - 0.1 - 0.16 * _h(n, no + 4), 0.0, 1.0))
+			if a.distance_to(b) < 1.0:
+				continue
+			var s := (a - b).orthogonal().normalized() * (1.2 + 3.4 * _h(n, no + 5) * _h(n, no + 5))
+			New._tri(c, a + s, a - s, b, New.DEEP)
+			c.draw_circle(a, s.length() * 1.05, New.DEEP)
+			if i % 3 == 0:
+				c.draw_line(a - s * 0.5, b.lerp(a, 0.4), New.LIT, 1.0)
+
+
+## Up the side of the block it has run against: fingers of it, that stop, and run down again.
+static func _up_the_block(c: CanvasItem, p: Dictionary, t: float) -> void:
+	var f := Vector2(p["fx"], p["fy"])
+	# (which of its two sides that we see it ran against; else it is behind the block)
+	var sides: Array = []
+	if f.x < -0.35:
+		sides.append(Vector2(1, 0))
+	if f.y < -0.35:
+		sides.append(Vector2(0, 1))
+	var a := 1.0 - New._e(float(p["dur"]) - SOAKS, float(p["dur"]), t)
+	var o := Vector2(p["x"], p["y"])
+	var no: int = int(p["no"]) % 97
+	for sd: Vector2 in sides:
+		var on := sd.orthogonal()
+		for i in 9:
+			var v := (i + 0.5) / 9.0 * 2.0 - 1.0
+			var foot := New._at(o + sd * 0.57 + on * v * 0.5)
+			var high := (9.0 + 17.0 * _h(i, no) * (1.0 - 0.6 * absf(v))) * sin(PI * 0.5 * minf(1.0, t / 0.12)) * (1.0 - 0.35 * New._e(0.2, 1.4, t))
+			var w := 2.0 + 3.0 * _h(i, no + 1)
+			New._tri(c, foot - Vector2(w, 0), foot + Vector2(w, 0), foot + Vector2(1.5 * (_h(i, no + 2) - 0.5), -high), Color(New.DEEP, a))
+			if i % 3 == 1 and a >= 1.0:
+				c.draw_line(foot + Vector2(-w * 0.4, -2), foot + Vector2(0, -high * 0.7), Color("#40587a"), 1.0)
+	if t < 0.45:
+		for i in 12:
+			var u := t / (0.25 + 0.2 * _h(i, no + 20))
+			if u >= 1.0:
+				continue
+			var way := (-f + f.orthogonal() * (_h(i, no + 21) * 2.4 - 1.2)).normalized()
+			var q := New._at(o - f * 0.6 + way * 1.1 * u * (0.4 + _h(i, no + 22)), 40.0 * u * (1.0 - u) * (1.0 + 2.0 * _h(i, no + 23)) + 4.0)
+			var s := 1.5 + 2.5 * _h(i, no + 24)
+			c.draw_rect(Rect2(q.round(), Vector2(s + 1.0, s)), New.DEEP)
+
+
+static func glow(_P, _c: CanvasItem, _p: Dictionary) -> void:
+	pass
+
+
+static func spots(_P, _p: Dictionary) -> void:
+	pass
+
+
+## THE WAKE: his ink standing up behind him on both sides of the lane, painted (the flood's own wall, assets/fx/censor_flood.png), piece by piece among what stands: each stands up as he
+## goes by it, a second long, leans out, and falls.
+class Wake:
+	extends Node
+	const EACH := 0.5
+	const INK := "res://assets/fx/censor_flood.png"
+	const PW := 1024.0
+	const PH := 128.0
+	const LONG := 32.0
+	var p: Dictionary
+	var _parts: Array = []
+	var _pic: Texture2D
+
+	func _ready() -> void:
+		_pic = load(INK)
+
+	func _exit_tree() -> void:
+		for q in _parts:
+			if is_instance_valid(q):
+				q.queue_free()
+
+	func _process(_dt: float) -> void:
+		var t: float = p["t"]
+		var A: Array = p.get("ages", [])
+		var o := Vector2(p["x"], p["y"])
+		var f := Vector2(p["fx"], p["fy"])
+		var side := f.orthogonal()
+		var pic := int(t * 9.0) % 4
+		var stands = get_parent()
+		while _parts.size() < A.size() * 2:
+			var q := Polygon2D.new()
+			q.texture = _pic
+			q.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			stands.add_child(q)
+			_parts.append(q)
+		for i in A.size():
+			for n in 2:
+				var q: Polygon2D = _parts[i * 2 + n]
+				var sd := 1.0 if n == 0 else -1.0
+				var h0 := _high(t, A, i, n)
+				var h1 := _high(t, A, i + 1, n)
+				q.visible = maxf(h0, h1) > 0.03
+				if not q.visible:
+					continue
+				var wide: float = float(p["w"]) * 0.92
+				var a: Vector2 = o + f * (i * EACH) + side * sd * wide
+				var b: Vector2 = o + f * minf(float(p["a"]), (i + 1) * EACH) + side * sd * wide
+				# (it leans out, the further the older)
+				var out := side * sd * (0.22 + 0.5 * _old(t, A, i))
+				var fa := Iso.to_screen(a.x, a.y)
+				var fb := Iso.to_screen(b.x, b.y)
+				var la := Iso.to_screen(out.x, out.y) * minf(1.0, h0 * 1.4)
+				var lb := Iso.to_screen(out.x, out.y) * minf(1.0, h1 * 1.4)
+				var m := ((fa + fb) / 2.0).round()
+				q.position = m
+				# (the side of it we see: its face where it leans to us, its back where it leans away)
+				var back: bool = out.x + out.y < 0.0
+				var y := ((4 if back else 0) + pic) * PH
+				var u0 := fposmod(i * LONG + (0.0 if n == 0 else 517.0) + float(int(p["no"]) % 700), PW - LONG)
+				var ha := PH * h0 * (0.9 + 0.25 * sin(i * 1.7 + n))
+				var hb := PH * h1 * (0.9 + 0.25 * sin((i + 1) * 1.7 + n))
+				q.polygon = PackedVector2Array([fa - m, fb - m, fb + lb - Vector2(0, hb) - m, fa + la - Vector2(0, ha) - m])
+				q.uv = PackedVector2Array([Vector2(u0, y + PH - 0.5), Vector2(u0 + LONG, y + PH - 0.5), Vector2(u0 + LONG, y + 0.5), Vector2(u0, y + 0.5)])
+
+	func _old(t: float, A: Array, i: int) -> float:
+		return clampf((t - float(A[mini(i, A.size() - 1)])) / 0.95, 0.0, 1.0)
+
+	## (of the painted wall's height: up at once behind the brush, highest a fifth of a second on, then it comes over)
+	func _high(t: float, A: Array, i: int, n: int) -> float:
+		if i >= A.size():
+			return 0.0
+		var k := t - float(A[i])
+		var up := smoothstep(0.0, 0.17, k) * (1.0 - smoothstep(0.62, 0.95, k))
+		return up * (0.6 + 0.16 * sin(i * 0.9 + n * 2.0) + 0.1 * sin(i * 2.3 + n)) * smoothstep(-0.5, 2.0, float(i))
+
+	const Iso := preload("res://scripts/iso.gd")

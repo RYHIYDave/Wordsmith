@@ -172,8 +172,8 @@ export const PLACES: Record<string, Place> = {
     lay: (name) => layHouse(read(`godot/assets/${name}/layout.json`) as Layout, read('tools/floor14_things.json'),
       (read(`godot/assets/${name}/monsters.json`).monsters as { a1?: { bed: number; bt: number } }[]).filter((m) => m.a1?.bed === 1).map((m) => ({ tx: m.a1!.bt % 109, ty: Math.floor(m.a1!.bt / 109) }))),
   },
-  // (floor 15, the Hall of Faces: godot/scripts/faces_anew.gd; its one laying)
-  faces: { out: 'godot/assets/faces_anew', layings: ['floor15'], deep: FACES_DEEP, mist: FACES.MIST, lay: () => layFaces(read('godot/assets/floor15/layout.json') as Layout) },
+  // (floor 15, the Hall of Faces: godot/scripts/faces_anew.gd; and the same with no bust on the floor of the Censor's hall, where they are things of their own: act2/censor_busts.gd)
+  faces: { out: 'godot/assets/faces_anew', layings: ['floor15', 'floor15_busts'], deep: FACES_DEEP, mist: FACES.MIST, lay: (name) => layFaces(read('godot/assets/floor15/layout.json') as Layout, name === 'floor15_busts') },
   works: { out: 'godot/assets/works_look', layings: ['floor15'], deep: FACES_DEEP, mist: WORKS.MIST, lay: () => WORKS.layWorks(read('godot/assets/floor15/layout.json') as Layout) },
   // (floor 17, the Masque, by its fires behind tinted panes: godot/scripts/masque_anew.gd; what stands on it by name, tools/floor17_things.ts)
   masque: {

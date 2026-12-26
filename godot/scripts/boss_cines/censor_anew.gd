@@ -1,0 +1,491 @@
+## THE CENSOR'S ENTRANCE, WITH THE SCULPTURES (floor 15; boss_cine.gd; it takes the place of boss_cines/censor.gd while act2/censor_busts.gd is on: `--censorbusts=1`): HE STANDS AMONG THEM.
+##   The hero comes into the hall. Before him a long row of marble heads, all one grey in the window's light. The picture glides along them, slow and close. One of the faces is too white:
+##   his mask; he has knelt among them all the while, his black in the dark between the columns, the faces of his collar one more row of heads. A beat of nothing. THE MASK TURNS TO THE
+##   HERO, alone, and its eyes light. He straightens up out of the row, twice as tall as they are; ONE SWING, all the way round, and the heads of all that stood beside him fall, one after
+##   the other. One rolls over the stones to the hero's feet and lies still, face up. A drop of ink falls on its eyes. His name.
+##   Slow and still before the swing, the swing quick. Nothing is heard but stone, and one breath of the brush: the music is out until the fight.
+## THE CLOSE SHOT HAS PICTURES OF ITS OWN, four times as large, painted by the same painters (tools/censor_busts_bake.ts `big`, tools/censor_row_him_bake.ts); his move is `row` (src/art/
+## censor_anew_moves.ts). The camera goes along the row on this side of it, and never through one of them or him.
+## It touches nobody. HE NEVER SPEAKS. The row stays headless for the fight, and for a second try, where this is not played again (boss_cine.gd BOSS_INTROS_ON_RETRY).
+extends RefCounted
+
+const Iso := preload("res://scripts/iso.gd")
+const Busts := preload("res://scripts/act2/censor_busts.gd")
+
+static var CENSOR_ROW: bool:
+	get:
+		return Busts.on()
+
+## (seconds: the picture goes in; is close; has come to him; his move begins; and in it, as src/art/censor_anew_moves.ts ROW_T has them, the mask turns, has turned, its eyes light, he rises,
+## stands, strikes; the last head is still; the drop falls; the end)
+const IN := 0.8
+const CLOSE := 1.6
+const THERE := 3.55
+const CLIP := 3.8
+const TURN := CLIP + 0.2
+const LIT := CLIP + 0.72
+const RISE := CLIP + 1.0
+const UP := CLIP + 2.05
+const HIT := CLIP + 2.44
+const EACH := 0.06
+const ROLLS := 1.2
+const STILL := HIT + 0.12 + ROLLS
+const DROP := STILL + 0.12
+const NAME := DROP + 0.32
+const LONG := NAME + 1.15
+
+const ENTRANCE := {
+	"switch": "CENSOR_ROW",
+	"no_line": true,
+	"wait": {"at": "place", "clip": "idle"},
+	"at_once": true,
+	"meet": 15.0,
+	"walk": {"to": "mark", "until": RISE},
+	"cam": "cam",
+	"hero_whole": [0.0, IN - 0.1],
+	"long": LONG,
+	"breath": 0.5,
+	"no_ring": true,
+	"zoom": 1.5, "ease": 7.0,
+	"beats": [
+		{"t": TURN + 0.02, "do": "sound", "name": "chained_stone", "db": -13.0},
+		{"t": LIT, "do": "sound", "name": "censor_eyes", "db": -7.0},
+		{"t": RISE + 0.1, "do": "sound", "name": "marble_heave", "db": -15.0},
+		{"t": HIT - 0.2, "do": "sound", "name": "censor_brush", "db": 2.0},
+		{"t": HIT, "do": "kick", "n": 6.0},
+		{"t": HIT, "do": "hold", "secs": 0.05},
+	],
+}
+
+
+static func scene_of(m):
+	return m.get_meta("censor_scene") if m.has_meta("censor_scene") and is_instance_valid(m.get_meta("censor_scene")) else null
+
+
+## WHERE HE KNEELS: the sixth place in the row (assets/fx/censor_busts.json `his`).
+static func place(m) -> Dictionary:
+	if not Busts.here() or m.mgr == null or scene_of(m) != null:
+		return {}
+	var sc := Scene.new()
+	sc.m = m
+	m.set_meta("censor_scene", sc)
+	m.mgr.add_child(sc)
+	return {"at": Busts.live.his, "face": Vector2(1, 1)}
+
+
+## Where the hero stands for it: before the row, a little to one side of him, so that neither hides the other.
+static func mark(c) -> Vector2:
+	if not Busts.here():
+		return c.hero.world
+	return Busts.live.way_round(c.hero.world, stand(), 0.34)
+
+
+static func stand() -> Vector2:
+	return Busts.live.his + Vector2(3.15, 4.15)
+
+
+static func _e(a: float, b: float, t: float) -> float:
+	var v := clampf((t - a) / maxf(0.001, b - a), 0.0, 1.0)
+	return v * v * (3.0 - 2.0 * v)
+
+
+## A place along the row, `n` counted in its places (his is 5), on the picture, as high as their faces.
+static func _face(n: float) -> Vector2:
+	var a := deg_to_rad(225.0 + (n - 4.0) * 8.7)
+	return Iso.to_screen(33.0 + 8.7 * cos(a), 31.5 + 8.7 * sin(a)) - Vector2(0, 57.0)
+
+
+## THE CAMERA.
+static func cam(c, V: Vector2) -> Dictionary:
+	if not Busts.here():
+		return {}
+	var t: float = c.t
+	var hero: Vector2 = c.hero.position
+	var his: Vector2 = Iso.to_screen(Busts.live.his.x, Busts.live.his.y)
+	# (the hero and the row in one picture, as near as holds both)
+	var near: float = V.x / 1266.0
+	var row: Vector2 = _face(2.6)
+	var wide_z: float = clampf(minf((V.x - 150.0) / maxf(1.0, absf(hero.x - row.x) + 420.0), (V.y * 0.8 - 40.0) / maxf(1.0, absf(hero.y - row.y) + 190.0)), 0.8, 1.35)
+	var wide: Vector2 = Vector2(lerpf(hero.x, row.x, 0.56), lerpf(hero.y - 20.0, row.y, 0.52))
+	var from := 1.55
+	var close: Vector2 = _face(lerpf(from, 5.0, _e(CLOSE - 0.25, THERE, t)))
+	var both: Vector2 = Vector2((his.x + stand_at().x) * 0.5, lerpf(his.y - 168.0, stand_at().y + 14.0, 0.5))
+	var both_z: float = minf((V.y * 0.82 - 16.0) / 330.0, V.x / 640.0)
+	var last: Vector2 = stand_at() + Vector2(-26.0, -52.0)
+	# (in to them; back as he rises; down to what has rolled there)
+	var a := _e(IN - 0.15, CLOSE, t)
+	var b := _e(RISE + 0.02, UP - 0.02, t)
+	var d := _e(HIT + 0.5, STILL + 0.1, t)
+	var at := wide.lerp(close, a).lerp(both, b).lerp(last, d)
+	var z := exp(lerpf(lerpf(lerpf(log(wide_z), log(4.0 * near), a), log(both_z), b), log(2.35 * near), d))
+	return {"at": at, "zoom": z}
+
+
+static func stand_at() -> Vector2:
+	var s := stand()
+	return Iso.to_screen(s.x, s.y)
+
+
+## THE SCENE'S OWN THINGS, by its clock.
+class Scene extends Node:
+	const PF := preload("res://scripts/pixel_font.gd")
+	const Hud := preload("res://scripts/hud.gd")
+	const DIR := "res://assets/fx/"
+	## (whose head it is that rolls to the hero: the king's, its gold catches the eye)
+	const ROLLED := 3
+	## (his colours sunk into the dark but for what is pale: `shade` 1; the background there is `back`)
+	const HIM := """
+shader_type canvas_item;
+render_mode unshaded;
+uniform sampler2D ink : filter_nearest, repeat_disable;
+uniform float shade = 0.0;
+uniform vec3 back = vec3(0.105, 0.125, 0.185);
+void fragment() {
+	vec4 c = texelFetch(ink, ivec2(int(texture(TEXTURE, UV).r * 255.0 + 0.5), 0), 0);
+	float hi = max(c.r, max(c.g, c.b)), lo = min(c.r, min(c.g, c.b));
+	float pale = smoothstep(0.52, 0.66, lo) * (1.0 - smoothstep(0.1, 0.16, hi - lo));
+	float lit = step(0.75, c.r) * step(0.35, c.r - c.g);
+	c.rgb = mix(c.rgb, mix(back, c.rgb, 0.16), shade * (1.0 - max(pale, lit)));
+	COLOR = c;
+}
+"""
+	var m
+	var _t := -1.0
+	var _big: Array = []
+	var _him: Sprite2D
+	var _mat: ShaderMaterial
+	var _was_mat = null
+	var _frames: Array = []
+	var _fell := {}
+	var _roll := {}
+	var _over: Node2D
+	var _layer: CanvasLayer
+	var _card: Control
+	var _bus := -1
+	var _bus_was := 0.0
+	var _ends := false
+
+	func _ready() -> void:
+		# (after he has set his own picture for the frame)
+		process_priority = 50
+		_mat = ShaderMaterial.new()
+		_mat.shader = Shader.new()
+		_mat.shader.code = HIM
+		_mat.set_shader_parameter("ink", load("res://assets/monsters/censor_anew_ink.png"))
+		# (it looks his numbers up itself: anew.gd ink, ink.gd dress)
+		_mat.set_meta("clips", true)
+		_mat.set_meta("looks_up", true)
+		_frames = JSON.parse_string(preload("res://scripts/ink.gd").words(DIR + "censor_row_him.json"))["frames"]
+
+	func _process(_dt: float) -> void:
+		if not is_instance_valid(m) or m.dead or m.cine == null or not Busts.here():
+			_clear()
+			return
+		var c = m.cine
+		_t = c.t if not c.waiting else -1.0
+		if not c.waiting and _t >= LONG - 0.001:
+			_clear()
+			return
+		_he(c)
+		_quiet(c)
+		if _t >= CLOSE - 0.9 and _t < UP + 0.1:
+			_near()
+		elif not _big.is_empty():
+			_far()
+		_heads()
+		if _t >= NAME - 0.05:
+			_name()
+
+	# --- he ---
+
+	func _he(c) -> void:
+		var s: Sprite2D = m._sprite
+		var t := maxf(0.0, _t - CLIP) if not c.waiting else 0.0
+		m._set_list("row")
+		m._anim_t = t
+		m.face = Vector2(0.7071, 0.7071)
+		m._show()
+		var shade := 1.0 - _e(RISE, UP - 0.25, _t)
+		if s.material != _mat:
+			_was_mat = s.material
+			s.material = _mat
+		_mat.set_shader_parameter("shade", shade)
+		m.set_meta("own_ring", true)
+		# (his pool of ink is not there before he is)
+		var i := int(t * 30.0)
+		var big: bool = _t >= CLOSE - 0.9 and i < _frames.size() and _t < UP
+		if big:
+			if _him == null:
+				_him = Sprite2D.new()
+				_him.centered = false
+				_him.region_enabled = true
+				_him.texture = load(DIR + "censor_row_him.png")
+				_him.material = _mat
+				m.add_child(_him)
+			var p: Array = _frames[i]
+			var k := 1.0 / float(p[6])
+			_him.visible = true
+			_him.region_rect = Rect2(p[0], p[1], p[2], p[3])
+			_him.scale = Vector2(k, k)
+			_him.offset = -Vector2(p[4], p[5])
+			_him.position = s.position
+			s.self_modulate.a = 0.0
+			s.visible = false
+		elif _him != null:
+			_him.visible = false
+			s.visible = true
+			s.self_modulate.a = 1.0
+
+	# --- the row, near ---
+
+	func _row() -> Array:
+		return Busts.live.list.filter(func(b): return b["g"] == 0)
+
+	func _near() -> void:
+		var B = Busts.live
+		if _big.is_empty():
+			var tex: Texture2D = load(DIR + "censor_row.png")
+			for b in _row():
+				if int(b["is"]) != Busts.WHOLE:
+					continue
+				var p: Array = B.pics["big%d" % int(b["i"])]
+				var s := Sprite2D.new()
+				s.texture = tex
+				s.centered = false
+				s.region_enabled = true
+				s.region_rect = Rect2(p[0], p[1], p[2], p[3])
+				s.scale = Vector2.ONE / float(B.told["row_dens"])
+				s.offset = -Vector2(p[4], p[5])
+				s.position = b["node"].position
+				s.material = b["node"].material
+				b["node"].get_parent().add_child(s)
+				_big.append([s, b])
+		var dull := 1.0 - _e(RISE + 0.2, UP, _t)
+		for q in _big:
+			q[1]["node"].visible = false
+			q[1]["node"].material.set_shader_parameter("tint", Vector3.ONE.lerp(Vector3(0.79, 0.81, 0.86), dull))
+
+	func _far() -> void:
+		for q in _big:
+			q[0].queue_free()
+			q[1]["node"].visible = true
+			q[1]["node"].material.set_shader_parameter("tint", Vector3.ONE)
+		_big = []
+
+	# --- they fall ---
+
+	func _heads() -> void:
+		if _t < HIT:
+			return
+		var B = Busts.live
+		var R := _row()
+		# (the brush comes round from his right hand: those there first, and on round to the other side)
+		R.sort_custom(func(a, b): return int(a["i"]) < int(b["i"]))
+		for n in R.size():
+			var b: Dictionary = R[n]
+			if _fell.has(n) or _t < HIT + EACH * n:
+				continue
+			_fell[n] = true
+			Busts.row_struck = true
+			if int(b["is"]) != Busts.WHOLE:
+				continue
+			var z: float = b["z"]
+			var who: int = B.behead(b)
+			b["hit"] = 1.0
+			b["shake"] = 0.25
+			B._splinters(b["at"], z - 0.35, Vector2(0.7, 0.7), 5)
+			if who == ROLLED:
+				_roll = {"from": b["at"], "z": z, "t": _t}
+				continue
+			# (they fall: forward, off their columns, heavily; none flies)
+			var f: Vector2 = Vector2(0.7071, 0.7071).rotated(randf_range(-0.5, 0.5))
+			B.throw({"who": who, "at": (b["at"] as Vector2) + f * 0.1, "z": z, "v": f * randf_range(1.3, 2.1), "vz": randf_range(0.5, 1.2), "bounces": 1 if n % 3 == 1 else 0, "springs": 0.22, "drag": 2.4, "past": R.map(func(q): return q["i"])})
+			B._said.erase("falls")
+			B.heard("falls", b["at"], -2.0)
+		_rolling()
+
+	## The one that rolls to his feet: so far and so turned that it lies with its face to the light.
+	func _rolling() -> void:
+		if _roll.is_empty() or _roll.has("lies"):
+			return
+		var B = Busts.live
+		var M: Vector2 = load("res://scripts/boss_cines/censor_anew.gd").stand()
+		var from: Vector2 = _roll["from"]
+		var way := (M - from).normalized()
+		var to: Vector2 = M - way * 0.72 + way.orthogonal() * 0.1
+		var far := from.distance_to(to)
+		var u := clampf((_t - float(_roll["t"])) / ROLLS, 0.0, 1.0)
+		var gone := far * (1.0 - pow(1.0 - u, 2.1))
+		var s: float = _t - float(_roll["t"])
+		var z0: float = _roll["z"]
+		var z := maxf(Busts.HEAD_R, z0 + 0.5 * s - 5.75 * s * s)
+		var falls := 0.46
+		if s > falls:
+			var v := (s - falls) / 0.26
+			z = Busts.HEAD_R + (0.2 * 4.0 * v * (1.0 - v) if v < 1.0 else 0.0)
+			if not _roll.has("down"):
+				_roll["down"] = true
+				B._scar(from + way * gone, 0.42, true)
+				B._splinters(from + way * gone, 0.05, way, 6)
+				B.heard("lands", from, 4.0)
+				m.mgr.hero.kick(2.5)
+				m.mgr.sfx.play("golem_boulder", -15.0)
+		if not _roll.has("node"):
+			var n := Sprite2D.new()
+			n.texture = B.heads
+			n.centered = false
+			n.region_enabled = true
+			n.material = B.bits_mat
+			B.P.stands.add_child(n)
+			_roll["node"] = n
+		# (ten twelfths of a turn: on the back of its head, looking up)
+		var turn := 10.4 / 12.0 - (far - gone) / 1.75
+		var d := posmod(roundi(rad_to_deg(way.angle()) / 45.0), 8)
+		var key := "fly%d_%d_%d" % [ROLLED, d, posmod(int(floorf(turn * 12.0)), 12)]
+		var p: Array = B.pics[key]
+		var at := from + way * gone
+		var node: Sprite2D = _roll["node"]
+		node.region_rect = Rect2(p[0], p[1], p[2], p[3])
+		node.position = Iso.to_screen(at.x, at.y)
+		node.offset = (-Vector2(p[4], p[5]) - Vector2(0, z * 39.2)).round()
+		node.self_modulate = Color(B.P._light_at(at), 0, 0, 1)
+		_roll["at"] = at
+		if _over == null and _t >= DROP - 0.3:
+			_over = Node2D.new()
+			_over.z_index = 1
+			_over.draw.connect(_draw_drop)
+			node.add_child(_over)
+		if _over != null:
+			_over.queue_redraw()
+		if u >= 1.0 and _t >= LONG - 0.08:
+			# (it is one of the things that lie there now)
+			_roll["lies"] = true
+			B.lying.append({"key": key, "at": at, "z": 0.0, "v": Vector2.ZERO, "vz": 0.0, "r": 0.24, "node": node, "t": 0.0, "on": false, "turn": 0.0, "up": Busts.HEAD_R})
+
+	## A DROP OF INK, straight down; and from then on there are no eyes in that face.
+	func _draw_drop() -> void:
+		var node: Sprite2D = _roll["node"]
+		var c := node.offset + Vector2(node.region_rect.size.x * 0.52, node.region_rect.size.y * 0.42)
+		var u := (_t - DROP) / 0.2
+		if u < 0.0:
+			return
+		if u < 1.0:
+			var q := c + Vector2(0, -170.0 * (1.0 - u * u))
+			_over.draw_colored_polygon(PackedVector2Array([q + Vector2(0, -9), q + Vector2(2.5, -1), q + Vector2(1.8, 2.5), q + Vector2(-1.8, 2.5), q + Vector2(-2.5, -1)]), Color("#05060e"))
+			_over.draw_line(q + Vector2(-1.2, -2), q + Vector2(-1.2, 1), Color("#a4bcd4"), 1.0)
+			return
+		if not _roll.has("drop"):
+			_roll["drop"] = true
+			m.mgr.sfx.play("censor_drip", 0.0)
+		var s := _t - DROP - 0.2
+		var k := smoothstep(0.0, 0.1, s)
+		var ink := Color("#05060e")
+		for e in [[-4.5, -1.0, 4.6, 2.6], [3.6, 0.5, 4.8, 2.7], [-0.5, -0.5, 4.4, 2.0]]:
+			var o := c + Vector2(e[0], e[1])
+			var pts := PackedVector2Array()
+			for j in 9:
+				var a := TAU * j / 9.0
+				var r := 0.82 + 0.3 * sin(j * 2.7 + float(e[0]))
+				pts.append(o + Vector2(cos(a) * float(e[2]) * r, sin(a) * float(e[3]) * r) * k)
+			if k > 0.05:
+				_over.draw_colored_polygon(pts, ink)
+		# (and it runs on, down over the cheek)
+		for e in [[-6.0, 9.0, 0.0], [1.0, 6.0, 0.12], [6.5, 11.0, 0.05]]:
+			var g := smoothstep(float(e[2]), float(e[2]) + 0.6, s) * float(e[1])
+			if g > 1.0:
+				_over.draw_rect(Rect2((c + Vector2(e[0], 0.5)).round(), Vector2(1.6, roundf(g))), ink)
+		if s > 0.05:
+			_over.draw_line(c + Vector2(-6, -1.6), c + Vector2(-2.5, -1.8), Color("#a4bcd4"), 1.0)
+		if s < 0.3:
+			for j in 7:
+				var a := PI + PI * (j + 0.5) / 7.0
+				var v := s / 0.3
+				_over.draw_rect(Rect2((c + Vector2(cos(a) * 15.0 * v, sin(a) * 11.0 * v + 14.0 * v * v)).round(), Vector2(2, 2)), ink)
+
+	# --- his name ---
+
+	func _name() -> void:
+		if _layer == null:
+			_layer = CanvasLayer.new()
+			_layer.layer = 21
+			add_child(_layer)
+			_card = Control.new()
+			_card.size = m.get_viewport().get_visible_rect().size
+			_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_card.draw.connect(_draw_name)
+			_layer.add_child(_card)
+		_card.queue_redraw()
+
+	func _draw_name() -> void:
+		const N := "THE CENSOR"
+		var V := _card.size
+		var t := _t - NAME
+		var a := clampf(t / 0.14, 0.0, 1.0) * clampf((LONG - _t) / 0.22, 0.0, 1.0)
+		if a <= 0.0:
+			return
+		# (lettered as every boss's name is: hud.gd _boss_card; low, clear of him and of the head)
+		var scale := maxi(3, int(floorf(V.x * 0.44 / PF.width(N) / 2.0)))
+		_card.draw_set_transform(Vector2(roundf(V.x * 0.5), roundf(V.y * 0.79)), 0.0, Vector2(2, 2))
+		var k := maxi(1, scale / 3)
+		PF.draw(_card, N, k, 2 * k, Color(Hud.ENEMY_DEEP, a), {"align": "center", "scale": scale})
+		for d in [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]]:
+			PF.draw(_card, N, d[0] * k, d[1] * k, Color(Hud.ENEMY_EDGE, a), {"align": "center", "scale": scale})
+		PF.draw(_card, N, 0, 0, Color(Hud.ENEMY_LIGHT, a), {"align": "center", "scale": scale})
+		PF.draw(_card, N, 0, 0, Color(Hud.ENEMY_GOLD, a), {"align": "center", "scale": scale, "from": roundf(9.0 * scale * 0.55)})
+
+	# --- what is heard ---
+
+	## The music goes out as he comes in, and is back with the fight.
+	func _quiet(c) -> void:
+		if c.waiting:
+			return
+		if _bus < 0:
+			_bus = AudioServer.get_bus_index(&"Music")
+			if _bus >= 0:
+				_bus_was = AudioServer.get_bus_volume_db(_bus)
+		if _bus >= 0:
+			var k := 1.0 - clampf(_t / 1.0, 0.0, 1.0)
+			if _t >= LONG - 0.5:
+				k = clampf((_t - LONG + 0.5) / 0.5, 0.0, 1.0)
+			AudioServer.set_bus_volume_db(_bus, _bus_was + linear_to_db(maxf(k, 0.0001)))
+
+	func _hear_again() -> void:
+		if _bus >= 0:
+			AudioServer.set_bus_volume_db(_bus, _bus_was)
+			_bus = -1
+
+	# --- its end ---
+
+	func _clear() -> void:
+		if _ends:
+			return
+		_ends = true
+		_hear_again()
+		if Busts.here():
+			_far()
+			if _roll.has("node") and not _roll.has("lies") and is_instance_valid(_roll["node"]):
+				_roll["node"].queue_free()
+		if _him != null and is_instance_valid(_him):
+			_him.queue_free()
+		if is_instance_valid(m):
+			var s: Sprite2D = m._sprite
+			s.visible = true
+			s.self_modulate.a = 1.0
+			if _was_mat != null and s.material == _mat:
+				s.material = _was_mat
+			m._list = ""
+			m._set_list("idle", true)
+			m._show()
+			if m.has_meta("censor_scene"):
+				m.remove_meta("censor_scene")
+		queue_free()
+
+	func _exit_tree() -> void:
+		_hear_again()
+
+	func _e(a: float, b: float, t: float) -> float:
+		var v := clampf((t - a) / maxf(0.001, b - a), 0.0, 1.0)
+		return v * v * (3.0 - 2.0 * v)
+
+	const Iso := preload("res://scripts/iso.gd")
+	const Busts := preload("res://scripts/act2/censor_busts.gd")

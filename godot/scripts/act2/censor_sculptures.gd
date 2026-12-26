@@ -1,0 +1,707 @@
+## THE CENSOR'S FIGHT WITH THE SCULPTURES (floor 15's boss; `--censorbusts=1`, off; it goes on top of act2/censor_fight.gd, whose every rule holds where nothing here says otherwise). The
+## busts are things now (act2/censor_busts.gd): they stand in everybody's way, his brush breaks them, and only a whole one keeps the Hush off or opens its eyes.
+##   HIS PLAIN STROKE is a third of what he does at the most, never more than two of them between two great moves, and from the second act on SEVEN TILES long; what stands in it breaks
+##     (`_meets`, `landed`), with a jolt in his arms; at a great one it ends.
+##   A GREAT MOVE EVERY FIVE SECONDS at the least (`_choose`); the first of all is HEADS ROLL.
+##   HEADS ROLL (cens:heads): he glides behind a group; ink runs down over their faces, they tremble, dust trickles, his brush goes far back, low; then one flat sweep out of all of him, and
+##     three or four heads come at the hero in a fan, bouncing, each leaving a lane of ink; they crack the flags they land on, and break on a wall, a column or another bust, and break
+##     that too. Against one who keeps off, oftener.
+##   THE CROSS (cens:cross) is A CROSS OF THE WHOLE FLOOR: at the wall's foot he drives his brush into the stone, and rides his own stroke from one side of the hall to the other; the ink
+##     stands up behind him like a wake for a second, then falls, and lies. Then once more, across it, through where the hero is by then.
+##   HE GIVES THEM BODIES (cens:bodies; from the second act on): act2/censor_bodies.gd; and while they come he strikes himself out.
+extends "res://scripts/act2/censor_fight.gd"
+
+const Busts := preload("res://scripts/act2/censor_busts.gd")
+const Bodies := preload("res://scripts/act2/censor_bodies.gd")
+const SCULPT_ACTS := [
+	{"id": "cens:stroke", "clip": "attack", "long": 1.5, "hit": 0.8, "dmg": 1.0, "cooldown": 0.0, "first": 0.0, "after": 0.0, "near": 0.0, "far": 4.4},
+	{"id": "cens:cross", "clip": "brace", "long": 60.0, "hit": 0.7, "dmg": 1.3, "cooldown": 13.0, "first": 7.0, "after": 0.0, "near": 0.0, "far": 99.0},
+	{"id": "cens:take", "clip": "take", "long": 2.15, "hit": 0.58, "dmg": 0.0, "cooldown": 20.0, "first": 12.0, "after": 0.0, "near": 0.0, "far": 8.0},
+	{"id": "cens:hush", "clip": "hush", "long": 2.6, "hit": 1.06, "dmg": 0.0, "cooldown": 14.0, "first": 4.0, "after": 0.0, "near": 0.0, "far": 14.0},
+	{"id": "cens:light", "clip": "walk", "long": 60.0, "hit": 0.1, "dmg": 0.9, "cooldown": 0.0, "first": 0.0, "after": 0.0, "near": 0.0, "far": 99.0},
+	{"id": "cens:out", "clip": "self", "long": 60.0, "hit": 0.8, "dmg": 1.15, "cooldown": 13.0, "first": 6.0, "after": 0.0, "near": 0.0, "far": 99.0},
+	{"id": "cens:blind", "clip": "cover", "long": 2.8, "hit": 0.1, "dmg": 0.0, "cooldown": 0.0, "first": 0.0, "after": 0.0, "near": 0.0, "far": 99.0},
+	{"id": "cens:paint", "clip": "walk", "long": 60.0, "hit": 0.1, "dmg": 0.0, "cooldown": 0.0, "first": 0.0, "after": 0.0, "near": 0.0, "far": 99.0},
+	{"id": "cens:flood", "clip": "flood", "long": 3.6, "hit": 2.1, "dmg": 1.4, "cooldown": 15.0, "first": 5.0, "after": 0.0, "near": 0.0, "far": 14.0},
+	{"id": "cens:heads", "clip": "sweep", "long": 60.0, "hit": 1.04, "dmg": 1.2, "cooldown": 9.0, "first": 0.0, "after": 0.0, "near": 0.0, "far": 99.0},
+	{"id": "cens:bodies", "clip": "fling", "long": 2.1, "hit": 0.38, "dmg": 0.0, "cooldown": 21.0, "first": 3.0, "after": 0.0, "near": 0.0, "far": 99.0},
+]
+const I_CROSS := 1
+const I_TAKE := 2
+const I_HUSH2 := 3
+const I_HEADS := 9
+const I_BODIES := 10
+## Which great moves each act has (the one that has waited longest comes first, `_choose`).
+const GREATER := [[9, 1, 3, 2], [10, 9, 1, 5, 3, 2], [8, 9, 10, 1, 5, 3]]
+const LONGER := 7.0
+const ROLL := {"goes": 10.5, "behind": 1.7, "sweep": 2.4, "hit": 1.04, "fan": 17.0, "speed": 9.6, "far": 14.0, "most": 4}
+const RIDE := {"goes": 12.5, "warn": 0.82, "hit": 0.7, "fast": 17.5, "half": 0.74, "rim": 10.4, "again": 1.3, "lies": 7.0, "stays": 0.34}
+const HOLD_AGAIN := 6.0
+
+var jolt := 0.0
+## (whether something of the hero's fight is to be done a moment from now: [when, what])
+var _late: Array = []
+var _between := 0
+var _held_was := -99.0
+var _roll := {}
+var _lane2 := {}
+## (the checks: each act as it began: [seconds, which])
+var log_: Array = []
+
+
+func acts() -> Array:
+	return SCULPT_ACTS
+
+
+func spawned(m) -> void:
+	super(m)
+	next = I_HEADS
+	rest = 0.45
+	Bodies.counted = {}
+	if Busts.here():
+		Busts.live.m = m
+		Busts.live.again()
+
+
+func begun(m) -> void:
+	super(m)
+
+
+func later(sec: float, what: Callable) -> void:
+	_late.append([clock + sec, what])
+
+
+func step(m, dt: float, hero) -> void:
+	if Busts.here() and Busts.live.m != m:
+		Busts.live.m = m
+	jolt = maxf(0.0, jolt - dt)
+	if act != null:
+		act["rate"] = 0.08 if jolt > 0.0 else 1.0
+	var due := _late.filter(func(q): return clock >= float(q[0]))
+	if not due.is_empty():
+		_late = _late.filter(func(q): return clock < float(q[0]))
+		for q in due:
+			(q[1] as Callable).call()
+	if not m.mgr.perils.list.any(func(p): return p.get("a1") == "sculp:floor" and p.get("src") == m):
+		peril(m, "sculp:floor", m.world, {"dur": 1e18, "done": 1})
+	super(m, dt, hero)
+
+
+func start_act(m, A: Array, i: int, hero) -> void:
+	log_.append([snappedf(clock, 0.01), str(A[i]["id"])])
+	super(m, A, i, hero)
+
+
+# --- what comes next ---
+
+func _choose(m, hero) -> void:
+	next = 0
+	if phase == 3 and _paint_cd <= 0.0 and light.beams.any(func(b): return float(b["shut"]) < 0.0 and float(b["t"]) > 3.2):
+		next = I_PAINT
+		return
+	# (never more than two of his plain strokes between two great moves; mostly one, often none)
+	if plain >= _between:
+		var best := -1
+		var most := -INF
+		for i in GREATER[phase - 1]:
+			if cds[i] > 0.0 or not _may(m, i, hero):
+				continue
+			# (what has waited longest; the heads against one who keeps off)
+			var k: float = -cds[i] + randf() * 2.5
+			if i == I_HEADS and (hero.world.distance_to(m.world) > 5.0 or _off > 0.5):
+				k += 7.0
+			if i == I_TAKE:
+				k -= 6.0
+			if k > most:
+				most = k
+				best = i
+		if best >= 0:
+			next = best
+	if next == 0:
+		plain += 1
+	else:
+		plain = 0
+		var r := randf()
+		_between = 0 if r < 0.52 else (1 if r < 0.93 else 2)
+
+
+func _may(m, i: int, hero) -> bool:
+	if i == I_HEADS:
+		_roll = _roll_from(m, hero)
+		return not _roll.is_empty()
+	if i == I_BODIES:
+		return phase >= 2 and _bodies(m).is_empty() and _to_raise(m, hero).size() >= 2
+	return super(m, i, hero)
+
+
+func _any_far(i: int) -> bool:
+	return i == I_CROSS
+
+
+func soon() -> Array:
+	var out: Array = super()
+	match next:
+		I_CROSS:
+			out = ["brace", "ride"]
+		I_HEADS:
+			out = ["sweep"]
+	return out
+
+
+func start(m, a: Dictionary, hero) -> void:
+	super(m, a, hero)
+	match str(a["id"]):
+		"cens:heads":
+			if _roll.is_empty():
+				_roll = _roll_from(m, hero)
+			act["roll"] = _roll
+			_roll = {}
+			if act["roll"].is_empty():
+				act["t"] = float(a["long"])
+				return
+			for b in act["roll"]["who"]:
+				b["ink_in"] = 1.25
+				b["ink_to"] = 0.9
+				b["shake"] = 0.4
+				b["held"] = true
+			say(m, "pitch_pour", 0.5)
+		"cens:cross":
+			act["lane"] = _lane_through(m, hero, m.world, Vector2.ZERO)
+			act["n"] = 0
+
+
+func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
+	match str(a["id"]):
+		"cens:heads":
+			_heads_roll(m, a, dt * float(act.get("rate", 1.0)), hero)
+		"cens:cross":
+			_riding(m, a, dt * float(act.get("rate", 1.0)), hero)
+		"cens:bodies":
+			_giving(m, a, t0, t1, hero)
+		_:
+			super(m, a, t0, t1, dt, hero)
+
+
+func _stroke_long() -> float:
+	return LONGER if phase >= 2 else super()
+
+
+func end(m, a: Dictionary, hero) -> void:
+	super(m, a, hero)
+	var id := str(a["id"])
+	for b in (Busts.live.list if Busts.here() else []):
+		b.erase("held")
+	if id == "cens:bodies":
+		# (they come while he is gone)
+		next = I_OUT
+		cds[I_OUT] = 0.0
+		rest = 0.12
+	elif id == "cens:light" and _may(m, I_HEADS, hero):
+		# (and heads roll as the light goes out)
+		next = I_HEADS
+		rest = 0.1
+		plain = 0
+	elif next != 0 and id != "cens:stroke":
+		# (between two great ones he is there to be struck)
+		rest = randf_range(0.75, 1.15)
+
+
+func broken(m, a: Dictionary, hero) -> void:
+	for p in m.mgr.perils.list:
+		if str(p.get("a1", "")) in ["sculp:lane", "sculp:ride"] and p.get("src") == m and float(p["t"]) < 0.0:
+			p["dur"] = -9.0
+	for b in (Busts.live.list if Busts.here() else []):
+		if b.has("held"):
+			b.erase("held")
+			b["ink_to"] = 0.0
+			b["ink_in"] = 1.5
+	_late = _late.filter(func(q): return q.size() > 2)
+	super(m, a, hero)
+
+
+func died(m) -> void:
+	for p in m.mgr.perils.list:
+		if str(p.get("a1", "")) in ["sculp:lane", "sculp:ride"] and p.get("src") == m and float(p["t"]) < 0.0:
+			p["dur"] = -9.0
+	_late = []
+	super(m)
+
+
+# --- round what stands ---
+
+func _dash(m, to: Vector2, fast: float, dt: float) -> bool:
+	if Busts.here() and high <= 2.0:
+		var via: Vector2 = Busts.live.way_round(m.world, to, 0.46)
+		if via != to:
+			super(m, via, fast, dt)
+			return false
+	return super(m, to, fast, dt)
+
+
+func _past(m, way: Vector2) -> Vector2:
+	if not Busts.here():
+		return way
+	var to: Vector2 = m.world + way * 1.7
+	var q: Vector2 = Busts.live.way_round(m.world, to, 0.52)
+	return way if q == to else (q - m.world).normalized()
+
+
+# --- his brush meets stone ---
+
+func bar(m, o: Vector2, f: Vector2, long: float, warn: float, mult: float, over := false) -> Dictionary:
+	var p := super(m, o, f, long, warn, mult, over)
+	if Busts.here() and not over:
+		_meets(p)
+	return p
+
+
+## What of the busts stands in the stroke `p`: each breaks as the brush comes to it; at a great one it ends.
+func _meets(p: Dictionary) -> void:
+	var o := Vector2(p["x"], p["y"])
+	var f := Vector2(p["fx"], p["fy"])
+	var those: Array = []
+	for q in Busts.live.along(o, f, float(p["a"]), float(p["w"])):
+		if q[1]["great"]:
+			p["a"] = maxf(0.8, float(q[0]) - 0.6)
+			p["stop"] = q[1]
+			break
+		those.append(q)
+	p["busts"] = those
+
+
+## A stroke has fallen (censor_fight_marks.gd _stroke_step).
+func landed(p: Dictionary) -> void:
+	if not Busts.here():
+		return
+	var f := Vector2(p["fx"], p["fy"])
+	var by := str(p.get("mv", "cens:stroke"))
+	for q in p.get("busts", []):
+		later(0.13 * float(q[0]) / maxf(1.0, float(p["a"])), _breaks.bind(q[1], f, 1.0, by))
+	if p.has("stop"):
+		later(0.13, _stops_at.bind(p["stop"], f))
+
+
+func _breaks(b: Dictionary, f: Vector2, hard: float, by: String) -> void:
+	if not Busts.here() or _me2 == null or not is_instance_valid(_me2):
+		return
+	if Busts.live.smash(b, f, hard, by):
+		_jolted(_me2, 0.075, 4.5)
+
+
+func _stops_at(b: Dictionary, f: Vector2) -> void:
+	if not Busts.here() or _me2 == null or not is_instance_valid(_me2):
+		return
+	Busts.live.smash(b, f, 0.6, "great")
+	_jolted(_me2, 0.09, 4.0)
+	peril(_me2, "sculp:foot", b["at"], {"dur": 6.0, "fx": f.x, "fy": f.y, "no": randi(), "done": 1})
+
+
+## A JOLT IN HIS ARMS: his move stands for a moment where the brush met stone, and the picture with it.
+func _jolted(m, sec: float, kick: float) -> void:
+	jolt = maxf(jolt, sec)
+	m.mgr.hero.kick(kick)
+	if m.mgr.hero.fx != null:
+		m.mgr.hero.fx.hold_for(0.045)
+
+
+## The hero's great blow, his leap's landing, breaks one too, as long as he has no better use for it (in the third act it opens its eyes).
+func _struck_at(at: Vector2, rad: float) -> void:
+	var m = _me2
+	if Busts.here() and m != null and is_instance_valid(m) and not m.dead and not m.waits and phase < 3 and Anew.move == 2 and rad >= 0.9:
+		for b in Busts.live.standing(-1, Busts.LESS):
+			var d: Vector2 = b["at"] - at
+			if d.length() < rad * 0.8 + 0.2:
+				Busts.live.smash(b, d if d.length() > 0.1 else m.mgr.hero.face, 0.8, "hero")
+	super(at, rad)
+
+
+# --- HEADS ROLL ---
+
+## From behind which group he can do it: {who: their busts, at: where he stands, g}; {}: none.
+func _roll_from(m, hero) -> Dictionary:
+	if not Busts.here():
+		return {}
+	var best := {}
+	var most := -INF
+	for g in range(1, 5):
+		var W: Array = Busts.live.standing(g, Busts.WHOLE)
+		if W.size() < 2:
+			continue
+		var c := Vector2.ZERO
+		for b in W:
+			c += b["at"]
+		c /= W.size()
+		var to: Vector2 = hero.world - c
+		var d := to.length()
+		if d < 2.4 or d > float(ROLL["far"]):
+			continue
+		var f := to / d
+		var at := Vector2.INF
+		for turn in [0.0, 24.0, -24.0, 48.0, -48.0]:
+			for far in [1.0, 1.25]:
+				var q: Vector2 = c - f.rotated(deg_to_rad(turn)) * float(ROLL["behind"]) * far
+				if at == Vector2.INF and on_ground(m, q.x, q.y) and m.mgr.clear(q.x, q.y, 0.42, false):
+					at = q
+		if at == Vector2.INF:
+			continue
+		# (nearer to him first; more heads; the hero not too near them and not too far)
+		var k: float = minf(4.0, W.size()) * 1.3 - at.distance_to(m.world) * 0.3 - absf(d - 6.0) * 0.22 + randf() * 0.6
+		if k > most:
+			most = k
+			W.sort_custom(func(x, y): return (x["at"] as Vector2).distance_squared_to(hero.world) < (y["at"] as Vector2).distance_squared_to(hero.world))
+			best = {"who": W.slice(0, int(ROLL["most"])), "at": at, "g": g}
+	return best
+
+
+func _heads_roll(m, a: Dictionary, dt: float, hero) -> void:
+	var was: float = act["s"]
+	act["s"] += dt
+	var s: float = act["s"]
+	var R: Dictionary = act["roll"]
+	if R.is_empty():
+		return
+	if int(act["ph"]) == 0:
+		# (he glides behind them, quick)
+		gt += dt * 1.9
+		_pic(m, "walk", gt)
+		if _dash(m, R["at"], ROLL["goes"], dt) or s > 1.7:
+			act["ph"] = 1
+			act["s"] = 0.0
+			R["who"] = R["who"].filter(func(b): return int(b["is"]) == Busts.WHOLE)
+			if R["who"].is_empty():
+				act["t"] = a["long"]
+				return
+			_aim_heads(m, R, hero)
+		return
+	_pic(m, "sweep", s)
+	m.face = R["f"]
+	if was < 0.62 and s >= 0.62:
+		say(m, "censor_brush_up", 0.8, true)
+	if was < float(ROLL["hit"]) and s >= float(ROLL["hit"]):
+		_let_go_heads(m, a, R, hero)
+	if s >= float(ROLL["sweep"]):
+		act["t"] = a["long"]
+
+
+## Told now, a little before where he runs: each head's lane, the fan opened from the one that goes at him.
+func _aim_heads(m, R: Dictionary, hero) -> void:
+	var v := Vector2(float(a1.get("vx", 0.0)), float(a1.get("vy", 0.0)))
+	var at: Vector2 = hero.world + v.limit_length(4.6) * 0.55
+	var c := Vector2.ZERO
+	for b in R["who"]:
+		c += b["at"]
+	c /= R["who"].size()
+	var f: Vector2 = (at - c).normalized()
+	R["f"] = (at - m.world).normalized()
+	# (side by side as they stand, so that no two lanes cross; the one that is nearest to the line at him goes at him)
+	var side := f.orthogonal()
+	R["who"].sort_custom(func(x, y): return (x["at"] as Vector2 - c).dot(side) < (y["at"] as Vector2 - c).dot(side))
+	var n: int = R["who"].size()
+	var run := v.dot(side)
+	var mid: int = clampi(floori((n - 1) / 2.0) if run >= 0.0 else ceili((n - 1) / 2.0), 0, n - 1)
+	R["lanes"] = []
+	for i in n:
+		var b: Dictionary = R["who"][i]
+		var own: Vector2 = (at - b["at"]).normalized() if i == mid else ((at - R["who"][mid]["at"]).normalized() as Vector2).rotated(deg_to_rad(float(ROLL["fan"]) * (i - mid)))
+		var o: Vector2 = b["at"] + own * 0.4
+		var long := 0.0
+		while long < 13.0 and is_open(m, o + own * long):
+			long += 0.25
+		# (as far as the first thing that stands in it, not of their own group)
+		for q in Busts.live.along(o, own, long, 0.2):
+			if int(q[1]["g"]) != int(R["g"]):
+				long = minf(long, float(q[0]) - 0.1)
+				break
+		R["lanes"].append(peril(m, "sculp:lane", o, {"t": -float(ROLL["hit"]), "dur": 4.0, "a": maxf(1.2, long), "w": 0.2, "fx": own.x, "fy": own.y, "word": "", "no": randi(), "dmg": m._roll() * HARM * float(SCULPT_ACTS[I_HEADS]["dmg"]), "mv": "cens:heads"}))
+
+
+func _let_go_heads(m, a: Dictionary, R: Dictionary, hero) -> void:
+	_cut(m, hero, 6.5)
+	Busts.live.heard("heads", m.world)
+	if hero.fx != null:
+		hero.fx.hold_for(0.06)
+	var volley := {"struck": false}
+	var past: Array = Busts.live.list.filter(func(b): return b["g"] == R["g"]).map(func(b): return b["i"])
+	for i in R["who"].size():
+		var b: Dictionary = R["who"][i]
+		var lane: Dictionary = R["lanes"][i]
+		b.erase("held")
+		b["shake"] = 0.35
+		var z: float = b["z"]
+		var who: int = Busts.live.behead(b)
+		if who < 0:
+			continue
+		var f := Vector2(lane["fx"], lane["fy"])
+		Busts.live._splinters(b["at"], z - 0.3, f, 6)
+		Busts.live._dust(b["at"], f, 2)
+		Busts.live.throw({"who": who, "at": (b["at"] as Vector2) + f * 0.12, "z": z, "v": f * float(ROLL["speed"]) * randf_range(0.96, 1.06), "vz": randf_range(0.6, 1.5), "bounces": 9, "lasts": false, "springs": 0.46, "keeps": 0.9, "drag": 0.34, "ink": true,
+			"past": past, "by": "head", "wait": 0.02 * i, "harm": _head_meets.bind(m, hero, lane, volley)})
+	act["laid"] = []
+
+
+## Whether the head `h` has met the hero.
+func _head_meets(h: Dictionary, m, hero, lane: Dictionary, volley: Dictionary) -> bool:
+	if not is_instance_valid(m) or m.dead or hero.world.distance_to(h["at"]) > 0.6 or float(h["z"]) > 1.5 or not open_to(hero):
+		return false
+	if not volley["struck"]:
+		volley["struck"] = true
+		m.mgr.perils._hurt(lane, lane["dmg"], h["at"])
+		hits["cens:heads"] = int(hits.get("cens:heads", 0)) + 1
+		hero.kick(5.0)
+		knock(hero, h["at"] - (h["v"] as Vector2).normalized(), 0.8)
+	return true
+
+
+# --- THE CROSS OF THE WHOLE FLOOR ---
+
+## A lane from wall to wall through where the hero is going to be, that no great one stands in: {o, f, a}. `from`: where he comes from; `not_along`: the way of the one before it.
+func _lane_through(m, hero, from: Vector2, not_along: Vector2) -> Dictionary:
+	var v := Vector2(float(a1.get("vx", 0.0)), float(a1.get("vy", 0.0)))
+	var at: Vector2 = hero.world + v.limit_length(4.6) * 0.5
+	var mid := Vector2(33.0, 31.5)
+	if at.distance_to(mid) > 8.6:
+		at = mid + (at - mid).normalized() * 8.6
+	var best := {}
+	var cost := INF
+	for i in 24:
+		var f := Vector2.from_angle(PI * i / 12.0)
+		if not_along != Vector2.ZERO:
+			var turn := absf(wrapf(f.angle_to(not_along), -PI / 2.0, PI / 2.0))
+			if turn < deg_to_rad(52.0):
+				continue
+		# (where the lane comes in over the rim of his round floor, and goes out)
+		var o := at - mid
+		var b := o.dot(f)
+		var c := o.length_squared() - float(RIDE["rim"]) * float(RIDE["rim"])
+		var q := b * b - c
+		if q <= 0.0:
+			continue
+		var u0 := -b - sqrt(q)
+		var u1 := -b + sqrt(q)
+		var s0 := at + f * u0
+		var long := u1 - u0
+		if long < 12.0 or not m.mgr.clear(s0.x, s0.y, 0.42, false):
+			continue
+		var n := 0
+		var shut := false
+		for w in Busts.live.along(s0, f, long, float(RIDE["half"])) if Busts.here() else []:
+			if w[1]["great"]:
+				shut = true
+			n += 1
+		if shut:
+			continue
+		var k: float = s0.distance_to(from) * 0.55 - long * 0.2 + maxf(0.0, n - 2) * 1.2 - minf(2.0, n) * 0.5 + randf() * 1.2 + maxf(0.0, 4.0 + u0) * 1.5
+		if k < cost:
+			cost = k
+			best = {"o": s0, "f": f, "a": long}
+	return best
+
+
+func _riding(m, a: Dictionary, dt: float, hero) -> void:
+	act["s"] += dt
+	var s: float = act["s"]
+	var was := s - dt
+	var L: Dictionary = act["lane"]
+	if L.is_empty():
+		act["t"] = a["long"]
+		return
+	var second: bool = int(act["n"]) == 1
+	match int(act["ph"]):
+		0:
+			gt += dt * 2.0
+			_pic(m, "walk", gt)
+			if _dash(m, L["o"], float(RIDE["goes"]) * (1.25 if second else 1.0), dt) or s > 2.0:
+				act["ph"] = 1
+				act["s"] = 0.0
+				m.world = L["o"]
+				# (aimed once more, now that he is there: the lane turned a little to where the hero runs to)
+				var at := _ahead(m)
+				if at == Vector2.INF:
+					at = hero.world
+				var turn := clampf((L["f"] as Vector2).angle_to(at - m.world), -0.3, 0.3)
+				var f: Vector2 = (L["f"] as Vector2).rotated(turn)
+				var long := 0.0
+				while long < float(L["a"]) + 1.0 and is_open(m, m.world + f * (long + 0.5)):
+					long += 0.2
+				for w in Busts.live.along(m.world, f, long, float(RIDE["half"])) if Busts.here() else []:
+					if w[1]["great"]:
+						long = float(w[0]) - 1.1
+						break
+				L["f"] = f
+				L["a"] = maxf(6.0, long)
+				var rate: float = float(RIDE["again"]) if second else 1.0
+				act["warn"] = float(RIDE["warn"]) / rate
+				act["k"] = rate
+				L["p"] = peril(m, "sculp:ride", m.world + f * 0.3, {"t": -float(act["warn"]), "dur": 9.0, "a": float(L["a"]), "w": float(RIDE["half"]), "fx": f.x, "fy": f.y, "word": held["w"] if held != null else "", "el": held["el"] if held != null else "", "no": randi(),
+					"dmg": m._roll() * HARM * float(a["dmg"]), "mv": "cens:cross", "front": 0.0})
+				L["those"] = (Busts.live.along(m.world, f, float(L["a"]), float(RIDE["half"])) if Busts.here() else []).filter(func(w): return not w[1]["great"])
+		1:
+			m.face = L["f"]
+			_pic(m, "brace", minf(1.18, s * float(act["k"])))
+			var hit: float = float(RIDE["hit"]) / float(act["k"])
+			if was < hit - 0.2 and s >= hit - 0.2:
+				say(m, "censor_brush", 0.9, true)
+			if was < hit and s >= hit:
+				# (the brush goes into the stone)
+				hero.kick(4.0)
+				say(m, "censor_ink", 0.9)
+				if Busts.here():
+					Busts.live._splinters(m.world + L["f"] * 0.9, 0.05, L["f"], 7)
+			if s >= float(act["warn"]):
+				act["ph"] = 2
+				act["s"] = 0.0
+				act["on"] = 0.0
+				if held != null:
+					held["glow"] = GLOWS
+				say(m, "censor_line", 1.0)
+				hero.kick(5.0)
+		2:
+			var go: float = float(RIDE["fast"]) * smoothstep(-0.05, 0.13, s)
+			act["on"] = minf(float(L["a"]), float(act["on"]) + go * dt)
+			var p: Dictionary = L["p"]
+			p["front"] = act["on"]
+			m.world = Vector2(p["x"], p["y"]) + (L["f"] as Vector2) * maxf(0.0, float(act["on"]) - 0.35)
+			m.face = L["f"]
+			gt += dt
+			_pic(m, "ride", gt)
+			while not L["those"].is_empty() and float(act["on"]) >= float(L["those"][0][0]) - 0.1:
+				_breaks(L["those"].pop_front()[1], L["f"], 1.25, "cens:cross")
+			if float(act["on"]) >= float(L["a"]) - 0.01:
+				act["ph"] = 3
+				act["s"] = 0.0
+				p["over"] = p["t"]
+				hero.kick(3.0)
+				say(m, "censor_ink_great", 0.9)
+		3:
+			# (he stands, the brush still down, while the wake falls behind him)
+			_pic(m, "brace", 1.0 + minf(0.18, s))
+			if s < float(RIDE["stays"]) * (1.0 if not second else 2.4):
+				return
+			if second or not hero.alive:
+				act["t"] = a["long"]
+				return
+			act["n"] = 1
+			act["ph"] = 0
+			act["s"] = 0.0
+			act["lane"] = _lane_through(m, hero, m.world, L["f"])
+
+
+## The lane has fallen: from now on it is a stroke of his like the others (censor_sculpture_marks.gd).
+func lies(m, p: Dictionary) -> void:
+	var q := peril(m, "cens:stroke", Vector2(p["x"], p["y"]), {"t": 0.0, "dur": float(RIDE["lies"]), "dmg": 0.0, "tick": m._roll() * HARM * float(STROKE["tickDmg"]), "a": p["a"], "w": p["w"], "fx": p["fx"], "fy": p["fy"], "mv": "cens:cross", "word": p["word"], "el": p["el"], "no": p["no"],
+		"twin": {"struck": true}, "busts": [], "calm": true})
+	q["by"] = p["by"]
+
+
+# --- HE GIVES THEM BODIES ---
+
+func _bodies(m) -> Array:
+	return m.mgr.list.filter(func(b): return is_instance_valid(b) and b.h2 != null and b.h2.get_script() == Bodies and not b.dead)
+
+
+## Which busts give their heads: three, out of the two groups that are nearest the hero (not at his feet).
+func _to_raise(_m, hero) -> Array:
+	if not Busts.here():
+		return []
+	var G: Array = []
+	for g in range(1, 5):
+		var W: Array = Busts.live.standing(g, Busts.WHOLE)
+		if W.is_empty():
+			continue
+		var d: float = Busts.live.middle(g).distance_to(hero.world)
+		if d > 2.0:
+			G.append([d, W])
+	G.sort_custom(func(x, y): return float(x[0]) < float(y[0]))
+	var out: Array = []
+	for i in mini(2, G.size()):
+		var W: Array = G[i][1]
+		W.sort_custom(func(x, y): return (x["at"] as Vector2).distance_squared_to(hero.world) < (y["at"] as Vector2).distance_squared_to(hero.world))
+		for b in W.slice(0, 2 if i == 0 else 3 - out.size()):
+			out.append([i, b])
+	return out.slice(0, 3)
+
+
+func _giving(m, _a: Dictionary, t0: float, t1: float, hero) -> void:
+	if t0 == 0.0:
+		act["those"] = _to_raise(m, hero)
+		say(m, "censor_brush_up", 0.8, true)
+	for i in 2:
+		var at: float = [0.38, 0.82][i]
+		var W: Array = act["those"].filter(func(q): return int(q[0]) == i).map(func(q): return q[1])
+		if W.is_empty():
+			continue
+		if crossed(t0, t1, at - 0.3):
+			act["to"] = (W[0]["at"] as Vector2 - m.world).normalized()
+		if crossed(t0, t1, at):
+			hero.kick(2.0)
+			say(m, "censor_ink", 0.9)
+			var tip: Vector2 = Anew.brush(m)
+			var all: Array = Busts.live.standing(int(W[0]["g"]), Busts.LESS)
+			peril(m, "sculp:flung", m.world, {"dur": 0.5, "done": 1, "sx": tip.x, "sy": tip.y, "to": all.map(func(b): return Vector3(b["at"].x, b["at"].y, b["z"])), "no": randi()})
+			for b in all:
+				b["ink_in"] = 0.7
+				later(0.2, _inks.bind(b))
+			for n in W.size():
+				later(0.62 + 0.24 * n, _stands_up.bind(m, W[n], i * 2 + n))
+	if act != null and act.has("to"):
+		m.face = m.face.rotated(clampf(m.face.angle_to(act["to"]), -0.35, 0.35)).normalized()
+
+
+func _inks(b: Dictionary) -> void:
+	b["ink_to"] = 1.0
+
+
+func _stands_up(m, b: Dictionary, n: int) -> void:
+	if not is_instance_valid(m) or m.dead or not Busts.here() or int(b["is"]) != Busts.WHOLE:
+		return
+	var hero = m.mgr.hero
+	var f: Vector2 = (hero.world - b["at"]).normalized()
+	var at := Vector2.INF
+	for turn in [0.0, 40.0, -40.0, 80.0, -80.0, 130.0, -130.0, 180.0]:
+		var q: Vector2 = b["at"] + f.rotated(deg_to_rad(turn)) * 0.72
+		if at == Vector2.INF and m.mgr.clear(q.x, q.y, 0.3, false):
+			at = q
+	if at == Vector2.INF:
+		at = b["at"] + f * 0.8
+	var from := Vector3(b["at"].x, b["at"].y, float(b["h"]) + 0.86 * float(b["k"]))
+	var who: int = Busts.live.behead(b)
+	if who < 0:
+		return
+	peril(m, "sculp:puddle", at, {"dur": 2.4, "a": 0.62, "no": randi(), "done": 1})
+	say(m, "pitch_pour", 0.6)
+	Bodies.raise_one(m, at, who, from, TAU * n / 3.0 + 0.6)
+
+
+func may_hold() -> bool:
+	return clock - _held_was > HOLD_AGAIN
+
+
+## One of them has him by the leg: his stroke is on its way to that spot.
+func held_at(hero, _body) -> void:
+	_held_was = clock
+	var m = _me2
+	hero.kick(2.0)
+	say(m, "censor_ink", 0.7)
+	if act == null:
+		next = 0
+		rest = 0.0
+		return
+	if int(act["i"]) == I_OUT and int(act["ph"]) == 1:
+		act["held"] = hero.world
+
+
+func _going_out(m, a: Dictionary, dt: float, hero) -> void:
+	if act.has("held") and int(act["ph"]) == 1:
+		# (out of the dark, from where he is now or from nearer, unseen: just so late that who tears himself loose is away)
+		var h: Vector2 = act["held"]
+		act.erase("held")
+		var off: float = m.world.distance_to(h)
+		if off > 5.6 or off < 2.0:
+			m.world = _other_side(m, hero)
+		m.face = (h - m.world).normalized()
+		act["ph"] = 2
+		act["s"] = 0.0
+		act["warn"] = 1.22
+		bar(m, m.world + m.face * float(STROKE["from"]), m.face, minf(LONGER, m.world.distance_to(h) + 1.6), float(act["warn"]), float(a["dmg"]))
+		return
+	super(m, a, dt, hero)

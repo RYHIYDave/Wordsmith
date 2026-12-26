@@ -632,7 +632,7 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 			h2 = StokerAnew.rules()
 		elif kind == "censor" and CensorAnew.CENSOR_ANEW:
 			# (THE CENSOR PAINTED ANEW, off: a fight of his own, act2/censor_fight.gd)
-			h2 = load("res://scripts/act2/censor_fight.gd").new()
+			h2 = load("res://scripts/act2/censor_sculptures.gd" if load("res://scripts/act2/censor_busts.gd").on() else "res://scripts/act2/censor_fight.gd").new()
 		elif kind == "prince" and Anew.on("prince") and Anew.script_of("prince").PRINCE_FIGHT:
 			# (THE PRINCE'S NEW FIGHT, off: prince_anew.gd PRINCE_FIGHT)
 			h2 = load("res://scripts/act3/prince_fight.gd").new()

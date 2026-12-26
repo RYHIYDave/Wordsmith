@@ -65,6 +65,8 @@ const OWN := {"golem": preload("res://scripts/act1/golem_hurl.gd"), "unfinished"
 	"censor": preload("res://scripts/act2/censor_marks.gd"),
 	# (his own fight, painted anew, off: act2/censor_fight.gd)
 	"cens": preload("res://scripts/act2/censor_fight_marks.gd"),
+	# (his fight with the sculptures, off: act2/censor_sculptures.gd)
+	"sculp": preload("res://scripts/act2/censor_sculpture_marks.gd"),
 	# (THE HIGH CITY'S, floors 16 to 20: act3/marks16.gd and on)
 	"swan": preload("res://scripts/act3/marks16.gd"), "gardener": preload("res://scripts/act3/marks16.gd"),
 	"groom": preload("res://scripts/act3/marks16.gd"), "pguard": preload("res://scripts/act3/marks16.gd"),
