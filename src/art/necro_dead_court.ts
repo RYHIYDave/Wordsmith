@@ -673,15 +673,16 @@ export const BLADE: Pose = {
   handR: [3.2, -17.6, 21.4], handL: [0.2, 16.4, 21.4], elbowR: [-1, -0.5, 0.1], elbowL: [-1, 0.15, 0], footR: [3.4, -5.6, LONG.ankle], footL: [-3.6, 5.6, LONG.ankle], outR: -14, outL: 30, toeR: 0,
   sword: LOW, edge: flat(LOW),
 };
-/** THE CLAWS, STANDING: coiled, down on wide bent legs, his right foot ahead, his back a bow, the skull thrust out before it, jaw hanging; one talon low before him, the other out behind his side. */
+/** THE CLAWS, STANDING: right down between his own knees, his back laid forward, the skull thrust out low; elbows high as a spider's, and from each hand a long talon curving in to the floor, one on either side of him. */
 export const CLAWS: Pose = {
-  ...STAND, hip: [-1.8, 0.6, -7.8], hips: [11, 5, 14], chest: [11, 8, 13], head: [-38, -11, -13], jaw: 26,
-  handR: [6.6, -19.6, 15.8], handL: [-0.4, 19.6, 17.4], elbowR: [-1, -0.5, 0.6], elbowL: [-0.8, 0.8, 0.7], footR: [4.6, -9.6, LONG.ankle], footL: [-4.2, 10.0, LONG.ankle], outR: -28, outL: 38, kneeR: [1, -0.85, 0.3], kneeL: [1, 1, 0.3],
+  ...STAND, hip: [-2.6, 0.6, -10.6], hips: [21, 4, 10], chest: [19, 6, 10], head: [-42, -8, -10], jaw: 24,
+  handR: [8.6, -21.0, 18.6], handL: [3.6, 21.8, 18.2], elbowR: [-0.5, -0.5, 1], elbowL: [-0.5, 0.5, 1], footR: [4.0, -12.6, LONG.ankle], footL: [-4.6, 12.8, LONG.ankle], outR: -44, outL: 50, kneeR: [0.7, -1, 0.7], kneeL: [0.5, 1, 0.7],
 };
-/** THE SPEAR, STANDING: his weight on his right leg and a little on the spear, its foot on the floor beside him; the shield low on his other arm; his head tilted, looking out of the fallen hood. */
+/** THE SPEAR, STANDING: long and lean, upright on nearly straight legs; the spear, half as long again as he is, hangs aslant from his right hand, its butt behind his shoulder, its point resting on the floor before him;
+ * the round shield at his left side; the hood lies fallen on his shoulders and the skull stands bare on its thin neck. */
 export const SPEAR: Pose = {
-  ...STAND, hip: [-0.4, -1.6, -1.0], hips: [4, -4, 2], chest: [9, 7, 8], head: [-27, -10, -4], jaw: 12,
-  handR: [1.6, -16.6, 28.0], handL: [1.4, 15.6, 21.5], elbowR: [-1, -0.5, -0.5], elbowL: [-1, 0.6, 0.1], footR: [0.6, -5.8, LONG.ankle], footL: [2.6, 6.6, LONG.ankle], outR: -24, outL: 30, sword: norm([0.01, -0.05, 1]), edge: [1, 0, 0],
+  ...STAND, hip: [-0.6, -1.0, -0.5], hips: [3, -3, 6], chest: [5, 4, 10], head: [-20, -8, -10], jaw: 12,
+  handR: [1.6, -14.6, 21.6], handL: [5.0, 14.0, 23.6], elbowR: [-1, -0.5, -0.2], elbowL: [-1, 0.7, 0.1], footR: [2.8, -5.6, LONG.ankle], footL: [-3.0, 6.0, LONG.ankle], outR: -20, outL: 34, sword: norm([0.80, -0.16, -0.58]), edge: [0, -1, 0],
 };
 /** THE GUARD, STANDING: straight as one who has stood at her door since she came to it, square on his feet, both hands on the glaive before him, his helm a little bowed. */
 export const GUARD: Pose = {
@@ -698,9 +699,9 @@ function theClaws(o: Court, P: Pose, t: number): void {
   skull(o, F.skull, F.jaw, { glow: P.glow, stained: 4 });
   ironCollar(o, F.chest, 14.2, 5.0);
   for (const s of ['L', 'R'] as const) {
-    const y = s === 'L' ? 1 : -1, w = norm(s === 'L' ? [0.6, 0.34, -0.5] : [0.62, -0.3, -0.5]), hand = at(F[`fore${s}`], [0, 0, LONG.armFore * 1.08 + 1.2]);
+    const y = s === 'L' ? 1 : -1, w = norm([0.42, y * 0.62, -0.5]), hand = at(F[`fore${s}`], [0, 0, LONG.armFore * 1.08 + 0.4]);
     arm(o, F, s, s === 'L' ? 31 : 37, { p: hand, way: w }, 0.5, 55, 0.7, 1.08);
-    talon(o, hand, w, [0.25, -y * 0.3, -1], 16.5, 2.2, s);
+    talon(o, hand, w, [0.1, -y * 0.75, -0.8], 23, 2.7, s);
     const A = F[`fore${s}`];
     // (black cloth wound up the forearm, the cord over it that holds the talon)
     binding(o, `wrap${s}`, at(A, [0, 0, 3.4]), at(A, [0, 0, 8.4]), 1.62, C.Cloth);
@@ -720,26 +721,27 @@ function theClaws(o: Court, P: Pose, t: number): void {
 }
 
 function theSpear(o: Court, P: Pose, t: number): void {
-  const F = joints(P, { waist: 2.0, neck: [0.4, 2.4], wide: 7.9, arm: 1.06 }), Ch = F.chest;
+  const F = joints(P, { waist: 3.4, neck: [0.6, 4.6], wide: 7.6, arm: 1.08 }), Ch = F.chest, K = (a: number, b: number, c: number): V3 => at(Ch, [a, b, c]);
   leg(o, F, 'L', 7); leg(o, F, 'R', 17);
   hips(o, F.pelvis);
-  cage(o, Ch, F.pelvis, { life: P.glow, t });
+  cage(o, Ch, F.pelvis, { life: P.glow, t, nape: at(F.skull, [-1.6, 0, 1.4]) });
   skull(o, F.skull, F.jaw, { glow: P.glow, stained: 9 });
-  hood(o, F.skull, 46, P.wind);
-  mantle(o, Ch, F, [3.2, 9.5], P.wind, 2, 52);
-  // THE SPEAR: his fist round it, its foot on the floor
-  const h = F.arms.o, w = F.arms.z, low = add(h, mul(w, -(h[2] - 0.3) / w[2])), top = add(h, mul(w, 27));
+  // THE HOOD, fallen: a thick roll of cloth round the foot of his neck, and the long point of it down his back
+  o.part = 'hood';
+  const roll = o.piece(C.Cloth, 'hood', { dk: 0.06 });
+  o.tube(roll, Array.from({ length: 17 }, (_, i) => { const a = (i / 16) * TAU; return K(Math.cos(a) * 5.0 - 0.8, Math.sin(a) * 6.6, 14.4 - 1.3 * Math.cos(a)); }), Array.from({ length: 17 }, (_, i) => 1.9 + 0.5 * Math.cos(((i / 16) - 0.5) * TAU)), { n: 9, caps: false });
+  strip(o, 'tail', K(-6.6, 0, 14.2), Ch.y, mul(Ch.x, -1), 3.6, 27, 2, P.wind, lyingOn(F, 0.4));
+  // THE SPEAR: through his hanging hand, its point on the floor before him
+  const h = F.arms.o, w = F.arms.z, tip = add(h, mul(w, (h[2] - 0.9) / -w[2])), root = add(tip, mul(w, -15.5 * 0.9)), butt = add(h, mul(w, -31));
   arm(o, F, 'R', 41, { p: h, way: w });
-  haft(o, low, top, 0.86);
-  fang(o, add(top, mul(w, 0.4)), w, [0.15, -1, 0], 15.5, 2.35);
-  const sk = o.piece(C.Silver, 'socket', { dk: 0.02, paint: (u) => (Math.abs(u - 1.1) < 0.4 ? { dk: -0.3 } : null) });
-  o.tube(sk, [add(top, mul(w, -2.6)), add(top, mul(w, -1.4)), add(top, mul(w, 0.4)), add(top, mul(w, 1.3))], [1.25, 1.5, 2.35, 2.5], { n: 11 });
-  o.part = 'rags';
-  strip(o, 'rag', add(add(top, mul(w, -3.0)), [0, -0.9, 0]), norm([1, 0.1, 0]), norm([0.05, -1, 0]), 1.9, 11.5, 4, P.wind, undefined, C.Wine, C.Wine);
-  // THE SHIELD on his other arm
-  arm(o, F, 'L', 47, { p: at(F.foreL, [0, 0, LONG.armFore * 1.06 + 1.2]), way: norm([0.1, 0.2, 1]) });
-  const A = F.foreL, n = norm([0.66, 0.74, 0.12]);
-  scaleShield(o, add(at(A, [0, 0, 8.6]), mul(n, 2.6)), n, [0, 0, 1], 7.6);
+  haft(o, butt, root, 0.9);
+  fang(o, add(root, mul(w, 0.4)), w, [0, 0, 1], 15.5, 2.7);
+  const sk = o.piece(C.Silver, 'socket', { dk: 0.02 });
+  o.tube(sk, [add(root, mul(w, -2.6)), add(root, mul(w, -1.4)), add(root, mul(w, 0.4)), add(root, mul(w, 1.3))], [1.25, 1.5, 2.6, 2.8], { n: 11 });
+  // THE SHIELD at his other side
+  arm(o, F, 'L', 47, { p: at(F.foreL, [0, 0, LONG.armFore * 1.08 + 0.6]), way: norm([0.1, 0.2, 1]) }, 0.5, 55, 0.7, 1.08);
+  const A = F.foreL, n = norm([0.46, 0.88, 0.1]);
+  scaleShield(o, add(at(A, [0, 0, 8.6]), mul(n, 2.6)), n, [0, 0, 1], 10.0);
 }
 
 function theBlade(o: Court, P: Pose, t: number): void {
