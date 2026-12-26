@@ -269,6 +269,8 @@ func _init(p) -> void:
 	copy_ = BackBufferCopy.new()
 	copy_.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
 	add_child(copy_)
+	flesh_tones = ["2b1030", "57304a", "8d5a66", "c48f84", "e9bfa6", "fde2c8", "fff0dc"]
+	flesh_under = ["1c0a22", "1c0a22", "2e1232", "2e1232", "431d3e", "431d3e"]
 	light_ = Node2D.new()
 	light_.material = _mat(LIGHT)
 	light_.draw.connect(func() -> void:
@@ -631,6 +633,49 @@ func _sign_low() -> void:
 		_sparks.append([at.round(), 2.0 if v < 0.45 else 1.0, c.lerp(Color.WHITE, 0.45 * (1.0 - v)), clampf(sign_hot * 1.4 * float(q[3]) * (1.0 - v), 0.0, 1.0)])
 
 
+# --- THE ONE SKIN: what else is of flesh in his fight, painted as his arm is (tools/flesh_onearm_props.ts) --------------------------------------------------------------------------------
+
+static var _own = null
+static var _own_tex: Texture2D = null
+var _own_ink: ShaderMaterial
+
+## A picture among what stands: his own of that name, if it has been painted anew; else the fight's.
+func put(key, film: String, i: int, at: Vector2, high := 0.0, deeper := 0.0, tint := Color.WHITE) -> Sprite2D:
+	if _own == null:
+		_own = JSON.parse_string(FileAccess.get_file_as_string(DIR + "oneprops.json"))
+		_own_tex = load(DIR + "oneprops.png")
+	if _own_ink == null:
+		_own_ink = Anew.ink(DIR + "oneprops_ink.png")
+	var mine: bool = _own["films"].has(film)
+	var D: Dictionary = _own if mine else _data
+	var f: Array = D["films"][film]
+	var q: Array = D["pics"][int(f[0]) + clampi(i, 0, int(f[1]) - 1)]
+	var s = _all.get(key)
+	if s == null or not is_instance_valid(s):
+		s = Sprite2D.new()
+		s.centered = false
+		s.region_enabled = true
+		stands.add_child(s)
+		_all[key] = s
+	s.texture = _own_tex if mine else (_tex2 if film in _data["second"] else _tex)
+	s.material = _own_ink if mine else _ink
+	_seen[key] = true
+	s.visible = true
+	var c := Iso.to_screen(at.x, at.y)
+	var y := (at.x + at.y + deeper) * 16.0
+	s.region_rect = Rect2(q[0], q[1], q[2], q[3])
+	s.position = Vector2(c.x, y)
+	s.offset = Vector2(float(q[4]), float(q[5]) + c.y - y - high)
+	s.modulate = tint
+	return s
+
+
+static func drop() -> void:
+	_own = null
+	_own_tex = null
+	load("res://scripts/flesh_heart_fx.gd").drop()
+
+
 # --- WHAT IS THROWN UP ----------------------------------------------------------------------------------------------------------------------------------------------------------
 
 ## GROUND STONE THROWN OUT ALONG THE FLOOR from where something heavy came down (or only `way`, radians on the screen, `arc` to either side): in low torn sheets, no two of a length, bare floor
@@ -804,6 +849,24 @@ func crater(at: Vector2, r: float, dur: float, deep := 8.0) -> void:
 				L.append([Vector2i(i, j), Vector2i.ONE, T + 1.0, Vector2(T * cos(a) + 3.0 * (randf() - 0.5), T * sin(a) + 3.0 * (randf() - 0.5))])
 	_flags(L, H, dur, 0.42)
 	cracks(at, r * 1.05, r * 2.0, 8, dur)
+
+
+## (what the fight's own rules ask for by these names, on this floor: where a hand comes down; the shade of a limb to come is here the stones' own stirring, and the split a line of them)
+func hole(at: Vector2, r: float, _dur := 7.0) -> void:
+	if r < 0.6:
+		press(at, 60.0 * r, 1.2, 1.3)
+		return
+	crater(at, 46.0 * r, 1.9)
+	burst(at, 130.0 * r, 56.0 * r, 1.15 * r, -0.7)
+	bits(at, int(14.0 * r), 84.0 * r, 36.0 * r, -0.5)
+
+
+func shade(a: Vector2, b: Vector2, wide: float, whole: float, dur: float) -> Dictionary:
+	return {"k": "none", "a": a, "b": b, "r": wide, "whole": whole, "dur": dur, "t": 0.0}
+
+
+func split(_a: Vector2, _way: Vector2, _far: float, _secs: float, _dur: float) -> void:
+	pass
 
 
 ## CRACKS that run out: jagged, each of its own length, forked once, thinner outward; a lit lower lip.

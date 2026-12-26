@@ -16,6 +16,11 @@ const RIGHT := [["open", 3, 2], ["whole", 3, 2], ["frame", 2, 1], ["rail", 4, 1]
 const LOW := [["folded", 2, 1], ["candles", 1, 1], ["spoollie", 2, 1], ["folded", 2, 1], ["candles", 1, 1]]
 static var _data = null
 static var _tex: Texture2D = null
+## (his giants in the one skin of his great arm: flesh_onearm.gd ONE_ARM, off; tools/flesh_fight_hall.ts flesh=1)
+const OneArm := preload("res://scripts/flesh_onearm.gd")
+static var _own = null
+static var _own_tex: Texture2D = null
+var _own_ink: ShaderMaterial
 
 var ai = null
 var t := 0.0
@@ -46,6 +51,11 @@ func _build(m, hall: Dictionary) -> void:
 		_data = JSON.parse_string(FileAccess.get_file_as_string(DIR + "fleshhall.json"))
 		_tex = load(DIR + "fleshhall.png")
 	_ink = Anew.ink(DIR + "fleshhall_ink.png")
+	if OneArm.ONE_ARM:
+		if _own == null:
+			_own = JSON.parse_string(FileAccess.get_file_as_string(DIR + "onehall.json"))
+			_own_tex = load(DIR + "onehall.png")
+		_own_ink = Anew.ink(DIR + "onehall_ink.png")
 	var map = m.mgr.map
 	var x0 := int(hall["x"])
 	var y0 := int(hall["y"])
@@ -144,8 +154,13 @@ func _sprite(z := 0) -> Sprite2D:
 
 
 func _show(s: Sprite2D, film: String, i: int, at: Vector2) -> void:
-	var f: Array = _data["films"][film]
-	var q: Array = _data["pics"][int(f[0]) + i % int(f[1])]
+	var D: Dictionary = _data
+	if OneArm.ONE_ARM and _own["films"].has(film):
+		D = _own
+		s.texture = _own_tex
+		s.material = _own_ink
+	var f: Array = D["films"][film]
+	var q: Array = D["pics"][int(f[0]) + i % int(f[1])]
 	s.region_rect = Rect2(q[0], q[1], q[2], q[3])
 	# (laid 1.6 tiles nearer the eye than it stands, that a lamp on the wall burns behind it; the ground before it is shut)
 	var scr := Iso.to_screen(at.x, at.y)
@@ -156,7 +171,7 @@ func _show(s: Sprite2D, film: String, i: int, at: Vector2) -> void:
 func _stand(what: String, side: String, at: Vector2) -> void:
 	var s := _sprite()
 	# (the warm of the lamps on it: the place's own light goes by whoever moves)
-	s.modulate = Color(1.08, 0.98, 0.88)
+	s.modulate = Color(1.08, 0.98, 0.88) if not (OneArm.ONE_ARM and what in GIANTS) else Color(0.8, 0.7, 0.76)
 	_show(s, what + side, 0, at)
 	var p := {"what": what, "film": what + side, "at": at, "s": s, "n": int(_data["films"][what + side][1]), "scr": Iso.to_screen(at.x, at.y), "k": _put.size() * 0.37}
 	if what in GIANTS:

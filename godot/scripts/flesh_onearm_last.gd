@@ -247,8 +247,6 @@ func _comes(m, dt: float, hero) -> void:
 		var when := func(k: float) -> float: return k / (16.0 / GROWS)
 		H.heaved(when)
 		H.beds(when)
-		for w in 5:
-			fx.events.append({"k": "ends", "w": w, "t": -H.long(w) / (16.0 / GROWS), "dur": 0.05})
 	if t > FIRST:
 		var u := t - FIRST
 		H.pic = 6 if u < 0.05 else (7 if u < 0.2 else (8 if u < 0.32 else (9 if u < 0.46 else (10 if u < 0.62 else 11))))
@@ -370,7 +368,7 @@ func _below(m, dt: float, hero) -> void:
 				act = null
 				_warned = {}
 				var left_: float = (1.0 - u) * float(swim["long"])
-				_warn(_ring_of(swim["at"], 1.95, left_ + POURS[0]), 0.0, left_ + POURS[0], 1.25, 0.9)
+				_warn(_ring_of(swim["at"], 2.3, left_ + POURS[0]), 0.0, left_ + POURS[0], 1.25, 0.9)
 		if u >= 1.0:
 			_comes_up(m, hero)
 		return
@@ -687,7 +685,8 @@ func _hall(m, dt: float, hero) -> void:
 	fx.dusk = move_toward(fx.dusk, dusk_, dt * 3.0)
 	_lights(m, hero)
 	H.show(dt)
-	heart_at = Vector3(hall.x, hall.y, 0.0)
+	# (its beat runs through the seams of the giants along the walls: flesh_workshop.gd)
+	heart_at = Vector3(hall.x, hall.y, 2.0)
 
 
 ## THE BEAT: it swells and swells; clenches, and the hall is dark; and the light is on its way.

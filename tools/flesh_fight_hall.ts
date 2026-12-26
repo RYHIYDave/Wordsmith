@@ -1,17 +1,19 @@
 // THE FLESHMANCER'S WORKSHOP, BAKED (src/art/flesh_workshop.ts) for godot/scripts/flesh_workshop.gd:
 //   npx tsx tools/flesh_fight_hall.ts            -> godot/assets/fx/fleshhall.png (one byte a dot), fleshhall_ink.png, fleshhall.json
 //   npx tsx tools/flesh_fight_hall.ts look=<out.png> [only=name,name] [k=2]   a sheet to look at, nothing written to the game
+//   ... flesh=1   his giants in the one skin of his great arm: godot/assets/fx/onehall.*, those pictures only (godot/scripts/flesh_onearm.gd, off)
 import { writeFileSync } from 'node:fs';
 import type { Px } from '../src/engine/px';
 import { paintProp, sewn } from '../src/art/fleshmancer_fight';
 import type { PropStuffs } from '../src/art/fleshmancer_fight';
+import { fleshOf } from '../src/art/fleshmancer_flesh';
 import { candles, folded, giant, needles, rail, skinFrame, spool, table, wares } from '../src/art/flesh_workshop';
 import type { Solid7 } from '../src/art/anew_solid';
 import { EIGHT_VIEW } from '../src/art/facings_turn';
 import { encodePng } from './png.mjs';
 import { encodeGrey } from './png_grey';
 const arg = (k: string): string | undefined => process.argv.find((a) => a.startsWith(`${k}=`))?.slice(k.length + 1);
-const only = arg('only')?.split(','), C = { w: 420, h: 340, ax: 210, ay: 230 };
+const flesh = arg('flesh') === '1', only = arg('only')?.split(',') ?? (flesh ? ['whole', 'armless', 'legless', 'open', 'begun'] : undefined), C = { w: 420, h: 340, ax: 210, ay: 230 };
 type Pic = { px: Px; ax: number; ay: number };
 const films: Record<string, Pic[]> = {};
 // (R: from the wall on the left of the screen, facing right and down; L: from the wall on the right, facing left and down)
@@ -23,7 +25,7 @@ const both = (name: string, n: number, make: (b: Solid7, m: PropStuffs, i: numbe
     if (!seams) continue;
     // (its threads alone, as they are seen: painted twice, once with a thread no other stuff has the colour of)
     films[`${name}${v}s`] = Array.from({ length: n }, (_, i) => {
-      const p = paintProp(C, EIGHT_VIEW[VIEWS[v]], (b, m) => { make(b, m, i); const s = b.stuffs[sewn(b).thread]; s.ramp = s.ramp.map(() => [1, 254, 3] as never); }, false).px, d = new Uint8ClampedArray(p.d.length);
+      const p = paintProp(C, EIGHT_VIEW[VIEWS[v]], (b, m) => { make(b, m, i); const s = b.stuffs[flesh ? fleshOf(b).thread : sewn(b).thread]; s.ramp = s.ramp.map(() => [1, 254, 3] as never); }, false).px, d = new Uint8ClampedArray(p.d.length);
       for (let k = 0; k < p.d.length; k += 4) if (p.d[k + 3] && p.d[k] === 1 && p.d[k + 1] === 254) d.set([232, 122, 66, 255], k);
       // (and a dull red round each)
       for (let k = 0; k < p.d.length; k += 4) if (!d[k + 3] && [4, -4, 4 * p.w, -4 * p.w].some((o) => d[k + o + 3] === 255)) d.set([196, 58, 44, 96], k);
@@ -33,8 +35,8 @@ const both = (name: string, n: number, make: (b: Solid7, m: PropStuffs, i: numbe
 };
 // (one of them lifts its hand and lets it fall: slowly up, held, down at once; ten a second)
 const LIFT = [0, 0.05, 0.15, 0.3, 0.48, 0.66, 0.82, 0.94, 1, 1, 0.98, 1, 0.7, 0.2, -0.04, 0];
-both('whole', LIFT.length, (b, m, i) => giant(b, m, wares(b), 'whole', LIFT[i], 1), true);
-for (const [k, n] of [['armless', 2], ['legless', 3], ['open', 4], ['begun', 5]] as const) both(k, 1, (b, m) => giant(b, m, wares(b), k, 0, n), true);
+both('whole', LIFT.length, (b, m, i) => giant(b, m, wares(b), 'whole', LIFT[i], 1, flesh), true);
+for (const [k, n] of [['armless', 2], ['legless', 3], ['open', 4], ['begun', 5]] as const) both(k, 1, (b, m) => giant(b, m, wares(b), k, 0, n, flesh), true);
 both('frame', 1, (b) => skinFrame(b, wares(b)));
 both('spool', 1, (b) => spool(b, wares(b), 66, 22));
 both('spoollie', 1, (b) => spool(b, wares(b), 34, 13, true, 2));
@@ -72,5 +74,6 @@ const H = y + row, sheet = new Uint8Array(W * H);
 all.forEach((p, i) => { const [X, Y] = pics[i]; for (let q = 0; q < p.h; q++) for (let r = 0; r < p.w; r++) { const c = p.d[q * p.w + r]; if (c >>> 24) sheet[(Y + q) * W + X + r] = near.get(c)!; } });
 const D = 'godot/assets/fx/', png = encodeGrey(W, H, sheet), ink = new Uint8Array(1024);
 INK.forEach((c, i) => { for (let k = 0; k < 4; k++) ink[(i + 1) * 4 + k] = (c >>> (8 * k)) & 255; });
-writeFileSync(`${D}fleshhall.png`, png); writeFileSync(`${D}fleshhall_ink.png`, encodePng(256, 1, Buffer.from(ink))); writeFileSync(`${D}fleshhall.json`, JSON.stringify({ films: out, pics }));
+const N = flesh ? 'onehall' : 'fleshhall';
+writeFileSync(`${D}${N}.png`, png); writeFileSync(`${D}${N}_ink.png`, encodePng(256, 1, Buffer.from(ink))); writeFileSync(`${D}${N}.json`, JSON.stringify({ films: out, pics }));
 console.log(`${all.length} pictures, ${cols.length} colours, ${W} x ${H}, ${(W * H / 1e6).toFixed(1)} MB held, ${(png.length / 1e6).toFixed(2)} MB on disk`);

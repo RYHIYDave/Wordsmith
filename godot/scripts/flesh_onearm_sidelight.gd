@@ -14,20 +14,20 @@ uniform float k = 0.0;
 uniform vec4 part = vec4(0.0);
 varying vec2 px;
 void vertex() { px = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
-bool his(vec2 q, vec2 size) {
+bool his(sampler2D of, vec2 q, vec2 size) {
 	if (q.x < part.x || q.y < part.y || q.x >= part.x + part.z || q.y >= part.y + part.w) return false;
-	vec4 t = textureLod(TEXTURE, q / size, 0.0);
+	vec4 t = textureLod(of, q / size, 0.0);
 	return inked ? t.r > 0.002 : t.a > 0.5;
 }
 void fragment() {
 	vec2 size = 1.0 / TEXTURE_PIXEL_SIZE, q = floor(UV * size) + 0.5;
-	if (!his(q, size)) discard;
+	if (!his(TEXTURE, q, size)) discard;
 	vec2 to = at - floor(px);
 	float far = length(to * vec2(1.0, 1.5));
 	vec2 d = to / max(1.0, length(to));
 	// (how deep in from the edge that is turned to it)
 	float n = 12.0;
-	for (int i = 1; i < 11; i++) { if (!his(q + d * float(i), size)) { n = float(i); break; } }
+	for (int i = 1; i < 11; i++) { if (!his(TEXTURE, q + d * float(i), size)) { n = float(i); break; } }
 	float e = n < 2.5 ? 1.0 : (n < 5.0 ? 0.6 : (n < 8.0 ? 0.32 : (n < 11.0 ? 0.13 : 0.0)));
 	vec4 t = textureLod(TEXTURE, q / size, 0.0);
 	vec3 own = inked ? texelFetch(ink, ivec2(int(t.r * 255.0 + 0.5), 0), 0).rgb : t.rgb;

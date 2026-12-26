@@ -20,8 +20,8 @@ const flat = (v: V3, or: V3 = [1, 0, 0]): V3 => norm([v[0], v[1], 0], or);
 export interface HandLies {
   /** The wrist, the hand's way (wrist to knuckles), the way its back looks; how long from wrist to knuckles; whose: 1 his left. */
   w: V3; d: V3; n: V3; big: number; side: 1 | -1;
-  /** (`stands`: on its way off the floor or down to it: 1 as 'open', 0 as the number `c`) */
-  how: 'open' | 'fist' | number | { stands: number; c: number };
+  /** (`stands`: on its way off the floor or down to it: 1 as 'open', 0 as the number `c`; `tips`: it goes on its finger ends, each told where: the four fingers', the thumb's) */
+  how: 'open' | 'fist' | number | { stands: number; c: number } | { tips: readonly V3[] };
   /** How far the fingers stand apart (1), and the four fingers' own shutting in the air, first to last. */
   spread?: number; each?: readonly number[]; thumb?: number;
   /** Which of the four men's skins: its back, its last finger, its thumb. */
@@ -95,10 +95,12 @@ export function handNow(b: Solid7, name: string, h: HandLies): V3[] {
   const LONG = [0.96, 1.08, 1.03, 0.84], R = [0.17, 0.178, 0.172, 0.152], F = flat(at(d, n, d[2] < -0.75 ? 0.9 : 0)), side: V3 = [-F[1], F[0], 0], toThumb = Math.sign(dot(side, a) * T) || 1;
   /** Its points and its hinge as it lies `how`; between two ways, between the two. */
   type Lies = { Q: V3[]; hinge: V3 }; type How = 'open' | 'fist' | number;
-  const between = (one: (how: How) => Lies): Lies => { const w = h.how; if (typeof w !== 'object') return one(w); if (w.stands >= 0.999) return one('open'); if (w.stands <= 0.001) return one(w.c); const A = one(w.c), O = one('open'); return { Q: A.Q.map((q, j) => lerp3(q, O.Q[j], w.stands)), hinge: norm(lerp3(A.hinge, O.hinge, w.stands), A.hinge) }; };
+  /** On its end, as a spider's leg stands: out from the knuckle, a high knee, and the last bone straight down on its tip. */
+  const onTip = (K: V3, T: V3, L: readonly number[], r: number): Lies => { const way = flat(sub(T, K), F), t = at(T, [0, 0, 1], r * 0.5), J2 = at(t, [0, 0, 1], L[2] * 0.93, way, -L[2] * 0.3), k = reach(K, J2, L[0], L[1], at([0, 0, 1], way, 0.25)); return { Q: [K, k.mid, k.end, at(k.end, norm(sub(t, k.end)), L[2])], hinge: norm(cross([0, 0, 1], way)) }; };
+  const between = (one: (how: How) => Lies): Lies => { const w = h.how; if (typeof w !== 'object' || 'tips' in w) return one(typeof w === 'object' ? 0 : w); if (w.stands >= 0.999) return one('open'); if (w.stands <= 0.001) return one(w.c); const A = one(w.c), O = one('open'); return { Q: A.Q.map((q, j) => lerp3(q, O.Q[j], w.stands)), hinge: norm(lerp3(A.hinge, O.hinge, w.stands), A.hinge) }; };
   for (let i = 0; i < 4; i++) {
     const v = 0.4 - 0.27 * i, K = P(1.0 - 0.05 * Math.abs(i - 1.2), v, 0.03), L = [0.5, 0.35, 0.27].map((q) => q * LONG[i] * B), r = R[i], sk = i === 3 ? s1 : s0;
-    const { Q, hinge } = between((how) => { let Q: V3[], hinge = mul(a, 1);
+    const { Q, hinge } = typeof h.how === 'object' && 'tips' in h.how ? onTip(K, h.how.tips[i], L, r * B) : between((how) => { let Q: V3[], hinge = mul(a, 1);
     if (how === 'open') {
       // (its tip on the floor; the last bone pressed flat; the two before it bow up, as they must who carry him)
       const g = ((16 - 17 * i) * sp * Math.PI) / 180, way = at(mul(F, Math.cos(g)), side, Math.sin(g) * toThumb), z = r * B * 0.8, far = Math.min(0.93 * (L[0] + L[1]), 0.7 * (L[0] + L[1]) + 0.35 * K[2]), J2: V3 = at([K[0], K[1], z * 1.25], way, far), k = reach(K, J2, L[0], L[1], [0, 0, 1]);
@@ -120,7 +122,7 @@ export function handNow(b: Solid7, name: string, h: HandLies): V3[] {
   }
   // --- THE THUMB: two long bones out of its ball, thick, its own way
   const tr = 0.185, K = P(0.42, 0.48, -0.03), TL = [0.46, 0.36, 0.28].map((q) => q * B);
-  { const { Q, hinge } = between((how) => {
+  { const { Q, hinge } = typeof h.how === 'object' && 'tips' in h.how ? onTip(K, h.how.tips[4], TL, tr * B) : between((how) => {
     if (how === 'open') {
       const g = (62 * sp * Math.PI) / 180, way = at(mul(F, Math.cos(g)), side, Math.sin(g) * toThumb), z = tr * B * 0.8, J2 = at([K[0], K[1], z * 1.2], way, Math.min(0.9 * (TL[0] + TL[1]), 0.72 * (TL[0] + TL[1]) + 0.3 * K[2])), k = reach(K, J2, TL[0], TL[1], [0, 0, 1]);
       return { Q: [K, k.mid, k.end, at([k.end[0], k.end[1], z * 0.85], way, TL[2])], hinge: norm(cross([0, 0, 1], way)) };

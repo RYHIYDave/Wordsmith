@@ -16,17 +16,26 @@ const ArmFx := preload("res://scripts/flesh_onearm_fx.gd")
 static var K: Dictionary = {}
 ## (how near he comes; from where his throw is thrown; how seldom)
 const NEAR := 2.9
+## (one who keeps far off gets the rib so often, seconds)
+const RIB_FAR := 8.0
 ## (so many swings to a throw; fewer where the hero stands off, or has struck him so many times since; the first of each act comes by then, seconds)
 const SWINGS := 5
 const SWINGS_LESS := 3
 const STUNG := 3
 const FIRST_BY := 6.0
+## (on his two hands: when he calls his ring, when he shakes the one hand off, seconds)
+const RING_BY := 4.0
+const SHAKES_BY := 8.0
+## (the swing goes from behind him, round by his left, to before his right: who stands between these it finds, radians)
+const ROUND := [-2.9, 0.7]
 ## (how far the shade of a throw runs out from him, tiles)
 const THROW_FAR := 5.6
 ## (a leap: how far before him its hand may come down, how far to a side)
 const LEAPS := [3.3, 7.2, 1.0]
 ## (WHAT THE GAME ANSWERS WITH when the great arm finds the hero: held so many seconds, the screen kicked, he thrown so many tiles: docs/art/ATTACK_STANDARD.md 4.5; the harm is the old arm's)
 const FORCE := {"swing": {"hold": 0.1, "kick": 6.0, "throw": 1.4}, "throw": {"hold": 0.12, "kick": 9.0, "throw": 1.6}, "leap": {"hold": 0.12, "kick": 9.0, "throw": 1.6}, "burst": {"hold": 0.1, "kick": 6.0, "throw": 1.3}}
+## (and when any of his other blows does: held so many seconds)
+const HOLDS := {"slap": 0.1, "clench": 0.1, "crack": 0.05, "rib": 0.06, "bite": 0.12, "beat": 0.06, "swims": 0.05, "hand": 0.04, "ring": 0.04}
 ## (whose harm each is: flesh_fight_rules.gd DMG)
 const AS := {"swing": "arm", "throw": "arm", "leap": "slap", "burst": "burst"}
 ## (his moves that are told a picture at a time here; the others are flesh_fight_rules.gd's)
@@ -50,6 +59,12 @@ var chopped_at := -9.0
 ## (a film's: what he is told to do next, in place of choosing: "" as he likes, "wait", "swing", "throw", "walk")
 var bid := ""
 var bid_way := Vector2.ZERO
+## (a wall before him: the way he goes round it, for so many seconds)
+var round_ := Vector2.ZERO
+var round_for := 0.0
+## (he is off somewhere else: that way; till then, seconds)
+var off_with := Vector2.ZERO
+var off_till := 0.0
 var _raked := []
 var _path: Array = []
 
@@ -116,7 +131,7 @@ func walk_list() -> String:
 
 func next_lists() -> Array:
 	if phase <= 1:
-		return ["idle", "off", "walk", "halt", "swing", "throw"] + (["sink"] if great.get("body", 9.0) < 1.5 else []) + (["rib"] if great.get("rib", 9.0) < 2.0 else []) + (["takes", "reel"] if great.get("takes", 9.0) < 2.0 else [])
+		return ["idle", "off", "walk", "halt", "swing", "throw"] + (["sink"] if great.get("body", 9.0) < 1.5 else []) + (["rib"] if great.get("rib", 9.0) < 2.0 else []) + (["takes", "reel"] if great.get("takes", 9.0) < 2.0 else []) + (["puts"] if m_ != null and (m_.life < m_.max_life * 0.76 or bodies.is_empty()) else [])
 	if phase == 2:
 		return ["idle1", "walk1", "leap", "falls1"] if one else ["idle2", "walk2", "slapL", "slapR"] + (["shakes"] if great.get("shakes", 9.0) < 3.0 else [])
 	return ["swims", "stuck", "doubled", "bids"]
@@ -231,6 +246,7 @@ func _about(m, dt: float, hero) -> void:
 		super(m, dt, hero)
 		return
 	bodyless = bodyless + dt if bodies.is_empty() else 0.0
+	round_for = maxf(0.0, round_for - dt)
 	m._cd -= dt * float(m.frenzy())
 	var d: float = hero.world.distance_to(m.world)
 	var sees: bool = hero.alive and m.sees_hero(hero)
@@ -357,9 +373,64 @@ func _stops(m, hero) -> bool:
 		return true
 	# (he comes to stand 1.2 tiles on)
 	var on: float = 1.7 if phase == 2 else 0.7
+	if off_with != Vector2.ZERO:
+		# (one round of it: nearly six tiles)
+		off_with = Vector2.ZERO
+		return false
+	if round_for > 0.0 and w8.dot(round_) > 0.9:
+		return not m.mgr.clear(m.world.x + w8.x * (on + 1.9), m.world.y + w8.y * (on + 1.9), 0.5)
 	var to: Vector2 = hero.world - (m.world + w8 * on)
 	var near: float = LEAPS[1] - 1.2 if phase == 2 else NEAR + 0.3
 	return to.length() < near or absf(w8.angle_to(to)) > 0.6 or not m.mgr.clear(m.world.x + w8.x * (on + 1.9), m.world.y + w8.y * (on + 1.9), 0.5) or bid == "" and _far_off(m, hero) != ""
+
+
+## AFTER EVERY SECOND OR THIRD ATTACK HE IS SOMEWHERE ELSE: down through one of his dead; or he hauls himself off over the floor, back toward the middle of his hall: which way, and how far.
+func _off_with(m, hero) -> Vector2:
+	var best := Vector2.ZERO
+	var v := -INF
+	for i in 8:
+		var w := Vector2.from_angle(i * PI / 4.0)
+		var far := 0.0
+		while far < 5.8 and m.mgr.clear(m.world.x + w.x * (far + 0.6), m.world.y + w.y * (far + 0.6), 0.5):
+			far += 0.6
+		if far < 5.4:
+			continue
+		var p: Vector2 = m.world + w * 5.0
+		# (not over the hero, nor as many turns as he has)
+		if absf(w8.angle_to(w)) > 1.7:
+			continue
+		var k: float = -0.8 * p.distance_to(hall) - 0.9 * absf(w8.angle_to(w)) - (1.5 if w.dot((hero.world - m.world).normalized()) > 0.8 else 0.0) + 0.8 * randf()
+		if k > v:
+			v = k
+			best = w
+	return best if v > -5.6 else Vector2.ZERO
+
+
+## THE WAY HE GOES to come at the hero: straight at him where the floor is open that way; else the open way of the eight that brings him round soonest, and that for two rounds of his walk.
+func _way_there(m, hero, to: Vector2) -> Vector2:
+	var step_: float = 2.6 if phase == 2 else 1.6
+	var open := func(w: Vector2) -> bool: return m.mgr.clear(m.world.x + w.x * step_, m.world.y + w.y * step_, 0.45) and m.mgr.clear(m.world.x + w.x * step_ * 0.5, m.world.y + w.y * step_ * 0.5, 0.45)
+	if round_for > 0.0 and open.call(round_):
+		return round_
+	round_for = 0.0
+	var on := Vector2.from_angle(roundf(to.angle() / (PI / 4.0)) * PI / 4.0)
+	if m.sees_hero(hero) and open.call(on):
+		return on
+	var flow: Vector2 = m.mgr.flow_dir(m.world)
+	if flow == Vector2.ZERO:
+		flow = to.normalized()
+	var best := Vector2.ZERO
+	var v := -INF
+	for i in 8:
+		var w := Vector2.from_angle(i * PI / 4.0)
+		var k := w.dot(flow) + 0.35 * w.dot(to.normalized()) + 0.15 * w.dot(w8)
+		if k > v and open.call(w):
+			v = k
+			best = w
+	if best != Vector2.ZERO:
+		round_ = best
+		round_for = 2.8
+	return best
 
 
 ## What he sees of a place from where he stands: how far before him, how far to his left.
@@ -384,13 +455,19 @@ func _door(m, hero, near: bool) -> Dictionary:
 	var v := -INF
 	for b in bodies:
 		var d: float = b["at"].distance_to(hero.world)
-		if b["up"] >= 0.0 or d < (0.0 if near else 2.6) or d > (4.2 if near else 7.6) or b["at"].distance_to(m.world) < 2.5:
+		if b["up"] >= 0.0 or d < (0.0 if near else 2.2) or d > (4.2 if near else 7.6) or b["at"].distance_to(m.world) < 2.5:
 			continue
-		var k := -absf(d - (1.8 if near else 3.9)) + randf()
+		# (where the arm he comes out with falls on the hero)
+		var k := -absf(d - (1.8 if near else 2.9)) + randf()
 		if k > v:
 			v = k
 			pick = b
 	return pick
+
+
+## (the first of an act, or one long due: it comes wherever before him the hero stands)
+func _throw_due() -> bool:
+	return bid == "" and great.get("throw", 0.0) <= 0.0 and (not thrown and in_act > FIRST_BY or blows >= SWINGS + 1)
 
 
 ## Is it time for the great one? The first of an act soon; then after five of the others; sooner where the hero stands off, or has struck him again and again.
@@ -402,6 +479,18 @@ func _throws_now(d: float) -> bool:
 	return not thrown and in_act > FIRST_BY or blows >= SWINGS or blows >= SWINGS_LESS and (d > 3.0 and d < 5.6 or stung >= STUNG)
 
 
+## HE TURNS an eighth, round the hand that stands. (Who stands by that hand is never before him, however often he turns: after three of them he strikes at him as he is, or goes off.)
+var turns_ := 0
+func _turn_by(m, by: int) -> void:
+	turns_ += 1
+	play(m, ("turn%sR" if by > 0 else "turn%sL") % ("1" if phase == 2 else ""), 0.0, w8.rotated(by * PI / 4.0))
+	snd("turns")
+
+
+## (since when he is about his rib or his food; till when he lets it be)
+var _errand := -1.0
+var _errand_off := -1.0
+
 ## HE STANDS: a blow, a turn, a step, or he waits.
 func _stands(m, hero) -> void:
 	if not hero.alive or bid == "wait":
@@ -410,14 +499,42 @@ func _stands(m, hero) -> void:
 	var d := to.length()
 	if bid == "turn" and bid_way != Vector2.ZERO:
 		to = bid_way
+	if off_with != Vector2.ZERO and phase <= 1:
+		if _clock > off_till or bid != "" or not m.mgr.clear(m.world.x + off_with.x * 3.0, m.world.y + off_with.y * 3.0, 0.45):
+			off_with = Vector2.ZERO
+		else:
+			var by: int = clampi(roundi(w8.angle_to(off_with) / (PI / 4.0)), -1, 1)
+			if by != 0:
+				_turn_by(m, by)
+			else:
+				turns_ = 0
+				play(m, "off", 0.0, w8)
+			return
 	# (his rib out there: he turns to it, and calls it home; the flesh of one of his dead the same)
-	var home := ribs.filter(func(r): return r["state"] == "stands" and float(r["t"]) > 3.4)
-	var food := {} if not home.is_empty() else _hungry(m)
+	var home := ribs.filter(func(r): return r["state"] == "stands" and float(r["t"]) > 3.4) if _clock > _errand_off else []
+	var food := {} if not home.is_empty() or _clock < _errand_off else _hungry(m)
 	if not home.is_empty() or not food.is_empty():
 		to = (home[0]["at"] if food.is_empty() else food["at"]) - m.world
+		# (that has a second and a half; then the hero is more to him than that)
+		if _errand < 0.0:
+			_errand = _clock
+		elif _clock - _errand > 1.5:
+			_errand = -1.0
+			_errand_off = _clock + 5.0
+			turns_ = 0
+			home = []
+			food = {}
+			to = hero.world + hv * 0.25 - m.world
+	else:
+		_errand = -1.0
 	var turn: int = clampi(roundi(w8.angle_to(to) / (PI / 4.0)), -1, 1)
 	var sees: bool = m.sees_hero(hero)
-	if m._cd <= 0.0 and turn == 0 and (not home.is_empty() or not food.is_empty()):
+	# (nothing to be done from here: he goes, straight at him or round what is in his way)
+	var goes := false
+	if home.is_empty() and food.is_empty() and bid in ["", "swing", "throw", "leap"]:
+		goes = d > LEAPS[1] - 0.8 or not sees if phase == 2 else d > NEAR + (1.3 if bid == "throw" or bid == "" and _throws_now(4.0) else 0.0) or not sees
+	# (the rib comes to his hand from wherever it is; the cords run from it, before him or beside him)
+	if m._cd <= 0.0 and (not home.is_empty() or not food.is_empty()) and (food.is_empty() or absf(w8.angle_to(to)) < 1.2):
 		if food.is_empty():
 			_do(m, "call", {"at": home[0]["at"], "rib": home[0]})
 		else:
@@ -434,26 +551,39 @@ func _stands(m, hero) -> void:
 			return
 		elif bid in ["", "swing", "throw"]:
 			var s := seen(hero.world + hv * 0.35)
-			if _throws_now(d) and s.x > 1.2 and s.x < 5.5 and absf(s.y) < (0.95 if s.x > 3.2 else 0.6):
+			if _throws_now(d) and s.x > 1.2 and s.x < 5.5 and absf(s.y) < (0.95 if s.x > 3.2 else 0.6) or _throw_due() and turn == 0 and d < 5.4:
 				_do(m, "throw")
 				return
-			if bid != "throw" and d < 3.5 and w8.angle_to(to) > -1.75 and w8.angle_to(to) < 0.7:
+			var a := w8.angle_to(to)
+			if _throw_due() and turn != 0 and turns_ < 2 and absf(a) < 1.9:
+				# (he turns to him first; one who is behind him gets the swing)
+				_turn_by(m, turn)
+				return
+			if bid != "throw" and d < 3.5 and a > ROUND[0] and a < ROUND[1]:
 				_do(m, "swing")
 				return
-	var t1 := "1" if phase == 2 else ""
+			if d < 3.5 and turns_ < 3:
+				# (out of its way: he turns by the shorter way into it)
+				a = fposmod(a, TAU)
+				_turn_by(m, 1 if ceilf((a - ROUND[1]) / (PI / 4.0)) <= ceilf((TAU + ROUND[0] - a) / (PI / 4.0)) else -1)
+				return
+	if goes:
+		var w := _way_there(m, hero, to)
+		if w == Vector2.ZERO:
+			goes = false
+		else:
+			turn = clampi(roundi(w8.angle_to(w) / (PI / 4.0)), -1, 1)
 	if turn != 0:
 		# (a positive angle is to his right: the screen's y runs down)
-		play(m, ("turn%sR" if turn > 0 else "turn%sL") % t1, 0.0, w8.rotated(turn * PI / 4.0))
-		snd("turns")
+		if turns_ >= 4 and phase <= 1 and bid == "":
+			turns_ = 0
+			off_with = _off_with(m, hero)
+			off_till = _clock + 3.0
+		_turn_by(m, turn)
 		return
-	if bid == "turn":
+	if bid == "turn" or not goes:
 		return
-	if phase == 2:
-		if (d > LEAPS[1] - 0.8 or not sees) and m.mgr.clear(m.world.x + w8.x * 2.6, m.world.y + w8.y * 2.6, 0.45):
-			play(m, "walk1", 0.13, w8)
-		return
-	if d > NEAR + (1.3 if bid == "throw" or bid == "" and _throws_now(4.0) else 0.0) and m.mgr.clear(m.world.x + w8.x * 1.6, m.world.y + w8.y * 1.6, 0.45):
-		play(m, "off", 0.0, w8)
+	play(m, "walk1" if phase == 2 else "off", 0.13 if phase == 2 else 0.0, w8)
 
 
 ## HIS GREATER MOVES of the first act: true if he has begun one.
@@ -466,22 +596,42 @@ func _greater(m, hero, to: Vector2, d: float, turn: int) -> bool:
 			great["body"] = 7.0
 			_do(m, "sink", {"b": b})
 			return true
+	if far == "" and since >= 3 and thrown and d < 3.6:
+		since = 0
+		off_with = _off_with(m, hero)
+		off_till = _clock + 3.0
+		if off_with != Vector2.ZERO:
+			_note("goes off")
+			_stands(m, hero)
+			return true
 	if turn != 0:
 		return false
-	if great["rib"] <= 0.0 and ribs.is_empty() and (far == "rib" or row >= 2 and d > 1.6) and (thrown or in_act < 3.5):
+	if great["rib"] <= 0.0 and ribs.is_empty() and (far == "rib" or row >= 2 and d > 1.6 and (thrown or in_act < 3.5)):
 		row = 0
 		since += 1
-		great["rib"] = GREAT
+		great["rib"] = GREAT if far == "" else RIB_FAR
 		_do(m, "rib")
 		return true
 	return false
 
 
-## He goes for the flesh of one of his dead, wherever it lies; he turns to it first.
+## He goes for the flesh of one of his dead, wherever it lies; he turns to it first; and the one he has chosen it stays, though he turns nearer another.
+var _food := {}
+var _food_t := 0.0
 func _hungry(m) -> Dictionary:
 	if phase > 1 or bid != "" or row < 1 or great["takes"] > 0.0 or not ribs.is_empty() or not thrown or not (fat < 0.75 or raised_by(m) < 2):
+		_food = {}
 		return {}
-	return _nearest_body(m.world, 7.0, 2.2)
+	if _food.is_empty() or not bodies.has(_food) or _food["up"] >= 0.0:
+		_food = _nearest_body(m.world, 7.0, 2.2)
+		_food_t = _clock
+		# (one that lies behind him is too far to turn)
+		if not _food.is_empty() and absf(w8.angle_to(_food["at"] - m.world)) > 1.9:
+			_food = {}
+	if not _food.is_empty() and (_clock - _food_t > 4.0 or _food["at"].distance_to(m.world) < 1.6):
+		_food = {}
+		great["takes"] = 5.0
+	return _food
 
 
 ## ITS BLOW IS A LEAP: true if he has begun it. The hand comes down where the hero will be.
@@ -502,7 +652,9 @@ func _do(m, id: String, more := {}) -> void:
 		gait = ""
 		fx.sign_off()
 		super(m, id, more)
-		if id == "shakes":
+		if id == "falls":
+			fell_at = _clock
+		elif id == "shakes":
 			act["long"] = HAND_GOES + float(K["DROPS"]["long"])
 		elif id == "gives" and one:
 			act["list"] = "gives1"
@@ -513,6 +665,7 @@ func _do(m, id: String, more := {}) -> void:
 		list = "falls1"
 	elif id == "reel" and (act == null or act["id"] != "takes"):
 		list = "reelS"
+	turns_ = 0
 	act = {"id": id, "i": -1, "t": 0.0, "long": float(OneArm.move("reel" if id == "reel" else list)["long"]), "list": list}
 	act.merge(more)
 	m.state = "act"
@@ -529,6 +682,8 @@ func _do(m, id: String, more := {}) -> void:
 			row += 1
 			since += 1
 	fx.sign_off()
+	if id == "falls":
+		fell_at = _clock
 	play(m, list, 0.0, m.face if id in ["burst", "onback"] else w8)
 	match id:
 		"swing", "throw":
@@ -743,13 +898,56 @@ func _run(m, dt: float, hero) -> void:
 
 ## (what is not told here: on his two hands, and his changes, as it was)
 func _other(m, dt: float, hero) -> void:
+	var was := phase
+	var A: Dictionary = act
+	var t0: float = A["t"]
+	if A["id"] == "slap" and A.has("aim"):
+		# (where it comes down is settled as he rears: he turns no more)
+		m.face = A["face"]
 	super._run(m, dt, hero)
+	if A["id"] == "slap":
+		_slaps(m, A, t0, hero)
+	if was < 2 and phase == 2:
+		# (the ring soon, and the hand soon: within his first twelve seconds on it he has leapt)
+		great["ring"] = RING_BY
+		great["shakes"] = SHAKES_BY
 
 
 func step(m, dt: float, hero) -> void:
 	if fx != null:
 		_warns(dt * float(m.rage()))
 	super(m, dt, hero)
+
+
+## ONE OF HIS TWO HANDS, UP AND DOWN (his rules: flesh_fight_rules.gd): where it will come down is settled as he rears, and from then on those stones stir: from under his shoulder out to the hand.
+const REARS := 0.16
+func _slaps(m, A: Dictionary, t0: float, hero) -> void:
+	var t1: float = A["t"]
+	if act == null or not is_same(act, A):
+		return
+	if t0 < REARS and t1 >= REARS:
+		_face(m, hero.world + hv * 0.4 - m.world)
+		var p := _hand_at(m, A["s"], false)
+		if not A.get("far", false):
+			p += (hero.world + hv * 0.45 - p).limit_length(1.0)
+		A["face"] = m.face
+		A["aim"] = p
+		A["p"] = p
+		var f := way(m)
+		var L := _ring_of(p, 1.35, SLAP_HIT)
+		var on := {}
+		for q in L:
+			on[Vector2i(q[0], q[1])] = true
+		var sh: Vector2 = m.world + f * 0.9 + left(f) * float(A["s"]) * 0.9
+		if sh.distance_to(p) > 1.6:
+			for q in _line_of(sh, (p - sh).normalized(), 0.3, sh.distance_to(p) - 1.0, 0.7, SLAP_HIT, 60.0):
+				if not on.has(Vector2i(q[0], q[1])):
+					q[4] = SLAP_HIT
+					L.append(q)
+		_warn(L, REARS, SLAP_HIT, 1.4, 0.75)
+		snd("flags")
+	if t0 < 0.5 and t1 >= 0.5:
+		A["p"] = A["aim"]
 
 
 ## THE FLOOR SPLITS to a hero far off: it is the paving that leaps, one flag after the other, along the line to him.
@@ -997,14 +1195,26 @@ func _falls_(m, _A: Dictionary, _t0: float, _t1: float, hero, at: Callable) -> v
 		_hand_lands(m, 0.8)
 
 
+## (every blow of his that lands is held a moment, by its weight)
+func strike(from_, hero, id: String, share := -1.0, push := Vector2.ZERO) -> void:
+	var n := log_.size()
+	super(from_, hero, id, share, push)
+	if HOLDS.has(id) and _finding == "" and log_.size() > n and m_.mgr.fx != null and m_.mgr.fx.has_method("hold_for"):
+		m_.mgr.fx.hold_for(float(HOLDS[id]))
+
+
+var _finding := ""
 ## The great arm finds him.
 func _finds(m, hero, id: String, way_: Vector2) -> void:
 	var F: Dictionary = FORCE[id]
 	var n := log_.size()
 	last_force = {"blow": id, "from": hero.world, "hold": 0.0, "kick": float(F["kick"]), "throw": 0.0}
+	_finding = id
 	strike(m, hero, AS[id], -1.0, way_.normalized() * float(F["throw"]))
+	_finding = ""
 	hero.kick(float(F["kick"]))
 	if log_.size() > n and str(log_.back()[1]).begins_with("HIT"):
+		_note("hit " + id)
 		last_force["hold"] = float(F["hold"])
 		last_force["throw"] = float(F["throw"])
 		if m.mgr.fx != null and m.mgr.fx.has_method("hold_for"):
@@ -1177,8 +1387,10 @@ func _through(m, dmg: float, over_time: bool) -> float:
 
 ## (flat behind his hand after a leap)
 const LYING := 0.46
-## THE HAND HE STANDS ON, struck at again and again: it goes out from under him.
+## THE HAND HE STANDS ON, struck at again and again: it goes out from under him; not again for a while.
 const CHOPS := 4
+const STEADY := 9.0
+var fell_at := -99.0
 func _chops(m, id: String, t: float) -> bool:
 	if not (gait in ["idle1", "turn1L", "turn1R"] or id == "leap" and t < float(K["LEAP"]["goes"]) or gait == "walk1" and at_ < 0.2) or hero_ == null:
 		return false
@@ -1187,7 +1399,7 @@ func _chops(m, id: String, t: float) -> bool:
 	if hero_.world.distance_to(hand) > 1.7 or hero_.world.distance_to(hand) > hero_.world.distance_to(m.world) + 0.3:
 		return false
 	chopped += 1
-	if chopped < CHOPS:
+	if chopped < CHOPS or _clock - fell_at < STEADY:
 		return false
 	chopped = 0
 	_note("stood hand struck")

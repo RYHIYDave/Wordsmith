@@ -8,6 +8,8 @@ import { cross, lerp3, mul, norm } from './skeleton';
 import type { V3 } from './skeleton';
 import { at3, boneOf } from './fleshmancer_anew';
 import { cuffOf, greatHand, greyed, limb, sewn, stitch, through, wrap } from './fleshmancer_fight';
+import { asFlesh } from './fleshmancer_hand';
+import { fleshOf } from './fleshmancer_flesh';
 import type { PropStuffs } from './fleshmancer_fight';
 
 const UP: V3 = [0, 0, 1];
@@ -41,16 +43,50 @@ export function candles(b: Solid7, w: Wares, c: V3, n: number, seed: number, t: 
   }
 }
 export type Giant = 'whole' | 'armless' | 'legless' | 'open' | 'begun';
+/** THE TRUNK OF ONE OF THEM IN FLESH: one closed skin over great soft muscles, heavy in the belly; where two men meet, a seam across it, sewn with coarse thread; and the long one down the front, or that
+ *  still open, its last thread hanging out. */
+function fleshTrunk(b: Solid7, m: PropStuffs, kind: Giant, P: (x: number, y: number, z: number) => V3, seed: number): void {
+  const F = fleshOf(b), D = Math.PI / 180, bell = (d: number, k: number): number => Math.exp(-((d / k) ** 2)), mix = (a: number, c: number, k: number): number => a + (c - a) * k;
+  const T = [[-3, 14, 19, 1], [5, 18.5, 24.5, 2], [16, 20, 25.5, 3], [26, 18.8, 24, 2], [36, 17, 22.5, 0], [46, 18, 26, -2], [57, 20, 31, -4], [67, 19.5, 34, -5], [76, 15, 32, -6], [83, 10, 20, -6]] as const;
+  const on = (z: number, g: number, o = 0): V3 => {
+    let i = 0; while (i < T.length - 2 && T[i + 1][0] < z) i++;
+    const k = Math.max(0, Math.min(1, (z - T[i][0]) / (T[i + 1][0] - T[i][0]))), a = Math.abs(((((g % 360) + 540) % 360) - 180));
+    // (two broad slabs of a breast that hang over the belly; the belly, full and soft; the flanks)
+    const r = 1 + 0.19 * bell(z - 57, 9.5) * bell(a - 34, 25) - 0.1 * bell(z - 46, 2.8) * bell(a - 32, 32) - 0.08 * bell(a, 8) * bell(z - 60, 13) + 0.13 * bell(z - 18, 12) * bell(a, 52) - 0.06 * bell(z - 33, 2.6) * bell(a, 46) + 0.08 * bell(z - 38, 12) * bell(a - 88, 24) + 0.07 * bell(z - 66, 9) * bell(a - 96, 30);
+    return P(mix(T[i][3], T[i + 1][3], k) + Math.cos(g * D) * (mix(T[i][1], T[i + 1][1], k) * r + o), Math.sin(g * D) * (mix(T[i][2], T[i + 1][2], k) * r + o), z);
+  };
+  const L = [(): number => -3, (g: number): number => 29 + 4 * Math.cos((g - 70 * seed) * D) + 1.2 * Math.sin(g * 3 * D), (g: number): number => 49.5 + 4.5 * Math.cos((g + 50 * seed) * D) + Math.sin(g * 4 * D), (): number => 83], C = 22, whose = [[2, 1, 0], [1, 0, 2], [0, 2, 1]][seed % 3];
+  for (let k = 0; k < 3; k++) {
+    const M = [6, 5, 7][k];
+    b.loft(`trunk${k}`, F.skin[whose[k]], Array.from({ length: M + 1 }, (_, i) => Array.from({ length: C }, (_q, j) => { const g = ((j + 0.34 * (hash(i, j, seed + k) - 0.5)) / C) * 360 + 5 * i, v = i / M + (i && i < M ? (0.3 * (hash(j, i, seed) - 0.5)) / M : 0), z = mix(L[k](g), L[k + 1](g), v), at = Math.min(k ? i : 9, k < 2 ? M - i : 9); return on(z, g, at === 0 ? -0.9 : 0.5 * (hash(i, j, seed + 5) - 0.5)); })), { cap: [k === 0, k === 2] });
+  }
+  for (const k of [1, 2]) {
+    b.loft(`seam${k}`, F.seam, [-0.75, 0.75].map((q) => Array.from({ length: 30 }, (_, i) => on(L[k](i * 12) + q, i * 12, -0.3))));
+    for (let i = 0; i < 17; i++) { const g = ((i + 0.4 * (hash(i, k, seed) - 0.5)) / 17) * 360; stitch(b, F.thread, on(L[k](g), g, 0), norm([0.2 * (hash(i, 4, seed) - 0.5), 0.5 * (hash(i, 7, seed) - 0.5), 1]), norm([Math.cos(g * D), Math.sin(g * D), 0]), 3.3 + 1.2 * hash(i, k, 9), 0.85); }
+  }
+  // THE SEAM down the front of it: sewn, or still open
+  const open = kind === 'open', way = (z: number): number => 3 + 5 * Math.sin(z * 0.09 + seed), wide = (z: number): number => (open ? 19 * Math.max(0, 1 - ((z - 43) / 21) ** 2) : 0);
+  const Z = Array.from({ length: 19 }, (_, i) => 6 + i * 4);
+  b.loft('front', F.seam, [-1, 1].map((q) => Z.map((z) => on(z, way(z) + q * (2 + wide(z)), 0.2))), { open: true });
+  if (open) {
+    b.loft('gap', m.black, Z.filter((z) => wide(z) > 1).map((z) => [on(z, way(z) - wide(z), 0.5), on(z, way(z), -1.5), on(z, way(z) + wide(z), 0.5)]), { open: true });
+    for (const q of [1, -1]) b.loft(`lip${q}`, F.skin[1], Z.filter((z) => wide(z) > 1).map((z) => [on(z, way(z) + q * (wide(z) - 1), 0.4), on(z, way(z) + q * (wide(z) + 2.5), 2.2), on(z, way(z) + q * (wide(z) + 6), 0.4)]), { open: true });
+    for (const z of [30, 40, 52]) b.loft(`rib${z}`, m.old, [-1, -0.4, 0.3, 1].map((v) => { const c = on(z + 3 * v, way(z) + v * wide(z) * 0.95, -1); return [[c[0], c[1], c[2] - 1.5], [c[0] + 1.6, c[1], c[2]], [c[0], c[1], c[2] + 1.5]] as V3[]; }), { open: true });
+  }
+  Z.forEach((z, i) => { if (z > 80) return; const u = wide(z), n = norm([1, 0.02 * way(z), 0.1]); if (u < 1) stitch(b, F.thread, on(z + 1, way(z), 0.2), norm([0, 1, 0.4 * (hash(i, seed, 2) - 0.5)]), n, 3.6 + 1.6 * hash(i, 3, 1), 0.85); else if (i % 2) for (const q of [1, -1]) stitch(b, F.thread, on(z, way(z) + q * (u + 5), 0.8), [0, 1, 0.1 * q], n, 2.2, 0.8); });
+}
 /** ONE OF HIS UNFINISHED GIANTS, sitting with its back to the wall, its hands on its knees, no head: where a neck would be, a sewn cap. `up`: its left hand
  * lifted off the knee, 0 to 1. */
-export function giant(b: Solid7, m: PropStuffs, w: Wares, kind: Giant, up = 0, seed = 1): void {
-  greyed(b, 0.25);
-  const S = sewn(b), D = Math.PI / 180;
+/** (`flesh`: in the one skin his great arm has: art/fleshmancer_flesh.ts) */
+export function giant(b: Solid7, m: PropStuffs, w: Wares, kind: Giant, up = 0, seed = 1, flesh = false): void {
+  if (flesh) asFlesh(b); else greyed(b, 0.25);
+  const F = flesh ? fleshOf(b) : null, S = F ? { ...sewn(b), skin: [F.skin[0], F.skin[1], F.skin[0], F.skin[2]], tendon: F.skin[1], thread: F.thread, nail: F.nail } : sewn(b), D = Math.PI / 180;
   const seat: V3 = kind === 'legless' ? [2, 0, 30] : [0, 0, 11], P = (x: number, y: number, z: number): V3 => [seat[0] + x, seat[1] + y, seat[2] + z];
   // (the trunk: a barrel of flat planes; on it the breast, the belly in plates, the flanks: each of another man)
   const T = [[0, 17, 23, 1], [12, 17, 22, 0], [26, 16, 20, 0], [44, 19, 27, -2], [60, 20, 33, -4], [74, 16, 34, -6], [82, 11, 20, -6]] as const;
   const row = (i: number): V3[] => ring(P(T[i][3], 0, T[i][0]), [T[i][1], 0, 0], [0, T[i][2], 0], 14, (g) => 1 - 0.07 * Math.max(0, Math.cos(g * D)) ** 6, 0);
-  if (kind !== 'begun') {
+  if (kind !== 'begun' && F) fleshTrunk(b, m, kind, P, seed);
+  if (kind !== 'begun' && !F) {
     b.loft('trunk', S.skin[1], T.map((_, i) => row(i)), { cap: [true, true], dk: (i, j) => (j % 3 === 0 ? -0.08 : 0.02) + (i % 2 ? -0.03 : 0.02) });
     const on = (z: number, g: number, o = 0): V3 => { let i = 0; while (i < T.length - 2 && T[i + 1][0] < z) i++; const k = (z - T[i][0]) / (T[i + 1][0] - T[i][0]), rx = T[i][1] + (T[i + 1][1] - T[i][1]) * k + o, ry = T[i][2] + (T[i + 1][2] - T[i][2]) * k + o, cx = T[i][3] + (T[i + 1][3] - T[i][3]) * k; return P(cx + Math.cos(g * D) * rx, Math.sin(g * D) * ry, z); };
     const plate = (nm: string, sk: number, z0: number, z1: number, g0: number, g1: number, hi: number): void => b.loft(nm, S.skin[sk], [0, 0.3, 0.7, 1].map((v) => { const z = z0 + (z1 - z0) * v, h = hi * [0.3, 1, 0.9, 0.2][Math.round(v * 3)]; return [on(z, g0, 0.2), on(z, g0 + (g1 - g0) * 0.25, h), on(z, g0 + (g1 - g0) * 0.7, h * 1.1), on(z, g1, 0.2)]; }), { open: true, dk: (i, j) => [0.03, 0, -0.09][j] - (i === 0 ? 0.08 : 0) });
@@ -65,6 +101,8 @@ export function giant(b: Solid7, m: PropStuffs, w: Wares, kind: Giant, up = 0, s
     const open = kind === 'open';
     for (let k = 0; k < 13; k++) { const z = 10 + k * 5.2, p = on(z, 0, 4.2), undone = open && k > 3 && k < 11; if (!undone) stitch(b, S.thread, p, norm([0, 1, 0.3 * (hash(k, seed, 2) - 0.5)]), [1, 0, 0], 4 + 1.4 * hash(k, 3, 1), 0.75); else { stitch(b, S.thread, on(z, 24, 5.2), [0, 1, 0.1], [1, 0, 0], 2.4, 0.7); stitch(b, S.thread, on(z, -24, 5.2), [0, 1, -0.1], [1, 0, 0], 2.4, 0.7); } }
     if (open) { b.loft('gap', m.black, [28, 36, 46, 56, 64].map((z, i) => { const g = [2, 15, 20, 15, 2][i]; return [on(z, -g, 5.4), on(z, g, 5.4)]; }), { open: true }); for (const q of [1, -1]) b.loft(`lp${q}`, S.tendon, [28, 36, 46, 56, 64].map((z, i) => { const g = [2, 15, 20, 15, 2][i] * q; return [on(z, g, 5.8), on(z, g + q * 5, 5.6)]; }), { open: true, dk: () => -0.05 }); for (const z of [36, 48, 58]) b.loft(`lace${z}`, S.thread, along([on(z, -20, 5), on(z + 2, 0, 9), on(z + 4, 20, 5)].map((p) => ({ p, x: 0.8, y: 0.8 })), UP, 4), { cap: [true, true] }); thread(b, on(32, 0, 6), [1, 0, 0]); }
+  }
+  if (kind !== 'begun') {
     // THE NECK: cut square, a cap of cloth sewn over it
     const nk = P(-6, 0, 80);
     b.loft('neck', S.skin[1], [ring(nk, [11, 0, 0], [0, 13, 0], 10), ring(at3(nk, UP, 6), [9, 0, 0], [0, 10.5, 0], 10), ring(at3(nk, UP, 11), [8.6, 0, 0], [0, 10, 0], 10)], { cap: [true, true], dk: (_i, j) => (j % 2 ? -0.07 : 0.03) });

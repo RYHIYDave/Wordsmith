@@ -4,6 +4,7 @@
 ##   `--what=force`   what the game answers with when either blow finds the hero (docs/art/attacks/fleshmancer_onearm/)
 ##   `--what=signs`   how well each blow's sign covers what it strikes, from the eight ways he may look; a still at half its warning and one at nine tenths
 ##   `--what=map`     where one can stand in his hall
+##   `--what=fight`, `deadly`, `acts`   his whole fight: check_flesh_onearm_fight.gd
 extends "res://scripts/check_flesh_fight.gd"
 
 const OneArm := preload("res://scripts/flesh_onearm.gd")
@@ -12,6 +13,10 @@ var ai = null
 
 
 func run(main, _hero, d: String) -> void:
+	if main._arg("what") in ["fight", "deadly", "acts"]:
+		var whole = load("res://scripts/check_flesh_onearm_fight.gd").new()
+		await whole.run(main, _hero, d)
+		return
 	M = main
 	dir = d
 	var s := int(M._arg("seed")) if M._arg("seed") != "" else 7
