@@ -502,9 +502,9 @@ func _front(p: Dictionary, at: Vector2) -> float:
 	var here := Iso.to_screen(at.x, at.y)
 	var most := 40.0
 	var his: Vector2 = Iso.to_screen(hero.world.x, hero.world.y)
-	# (it reaches far before it, and little behind it)
+	# (it reaches far before it, and little behind it; of the snake only its thin tail, and its fangs must be seen)
 	var ahead: float = (his.x - here.x) * (1.0 if p["f"].x - p["f"].y >= 0.0 else -1.0)
-	if his.y > here.y and ahead > -22.0 and ahead < 56.0:
+	if his.y > here.y and ahead > (8.0 if p["kind"] == "snake" else -22.0) and ahead < 56.0:
 		most = minf(most, maxf(0.0, his.y - here.y - 1.0))
 	return clampf(Iso.to_screen(m.world.x, m.world.y).y - here.y + 2.0, 0.0, most)
 
