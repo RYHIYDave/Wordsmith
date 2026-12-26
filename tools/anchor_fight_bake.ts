@@ -21,7 +21,7 @@ const NAME = 'chained_fight3', ORDER = ['front', 'back', 'toward', 'frontL', 'si
 /** How it is seen as it flies: [how steep its shank is, crown to ring, degrees; how many ways round]. */
 const AIR: readonly (readonly [number, number])[] = [[-80, 8], [-60, 16], [-40, 16], [-20, 32], [0, 32], [20, 32], [40, 16], [60, 16], [80, 8]];
 /** ... and with its arms level, as it goes round. */
-const FLAT: readonly (readonly [number, number])[] = [[-16, 32], [0, 32], [16, 32]];
+const FLAT: readonly (readonly [number, number])[] = [[-30, 32], [-15, 32], [0, 32], [15, 32]];
 /** ... and as it is stuck in the sand, its ring toward whoever pulls: so steep, its crown so deep (tiles). */
 const BITES = { el: 34, deep: 0.62, ways: 16 };
 const arg = (k: string): string | undefined => process.argv.find((a) => a.startsWith(`${k}=`))?.slice(k.length + 1);
@@ -57,7 +57,7 @@ if (arg('worker')) {
       }
     }
   });
-  const alone = (u: V3, i: number, sunk = -9, flat = false): void => { const s = shot(u, 3, flat), d = new Uint8ClampedArray(s.w * s.h * 4); for (let k = 0; k < s.c.length; k++) if (s.c[k] && s.z[k] > sunk) { const c = colour(s.c[k], s.e[k]); d[k * 4] = c[0]; d[k * 4 + 1] = c[1]; d[k * 4 + 2] = c[2]; d[k * 4 + 3] = 255; } keep({ w: s.w, h: s.h, d }, s.ax, s.ay, { side: '', list: 'air', i, lights: [] }, air); };
+  const alone = (u: V3, i: number, sunk = -9, flat = false): void => { const s = shot(u, 3, flat), d = new Uint8ClampedArray(s.w * s.h * 4); for (let k = 0; k < s.c.length; k++) if (s.c[k] && s.z[k] > sunk) { const c = colour(s.c[k], s.e[k] ? 1 : s.e[k - 1] || s.e[k - s.w] ? 0.55 : 0); d[k * 4] = c[0]; d[k * 4 + 1] = c[1]; d[k * 4 + 2] = c[2]; d[k * 4 + 3] = 255; } keep({ w: s.w, h: s.h, d }, s.ax, s.ay, { side: '', list: 'air', i, lights: [] }, air); };
   let n = 0;
   for (const [el, ways] of AIR) for (let k = 0; k < ways; k++, n++) if (n % HANDS === Number(part)) alone(way((k / ways) * Math.PI * 2, el * D), n);
   for (const [el, ways] of FLAT) for (let k = 0; k < ways; k++, n++) if (n % HANDS === Number(part)) alone(way((k / ways) * Math.PI * 2, el * D), n, -9, true);

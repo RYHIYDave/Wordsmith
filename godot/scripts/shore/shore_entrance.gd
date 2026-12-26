@@ -37,6 +37,7 @@ static var ENTRANCE := {
 		{"t": RISES + 0.68, "do": "own", "fn": "heave", "n": 2.0},
 		{"t": RISES + 1.23, "do": "own", "fn": "heave", "n": 3.0},
 		{"t": RISES + 1.45, "do": "own", "fn": "comes"},
+		{"t": RISES + 2.72, "do": "own", "fn": "caught"},
 		{"t": RISES + 2.88, "do": "own", "fn": "home"},
 		{"t": SAY - 0.15, "do": "shot", "kind": "both", "zoom": "fit", "most": 1.6, "secs": 0.4},
 		{"t": SAY, "do": "own", "fn": "his_line", "secs": Times.VOICE, "says": true},
@@ -86,8 +87,11 @@ static func comes(c, _b) -> void:
 	c.hero.kick(5.0)
 
 
-static func home(c, _b) -> void:
+static func caught(c, _b) -> void:
 	c.m.h2._sound(c.m, "an_caught")
+
+
+static func home(c, _b) -> void:
 	c.m.h2._sound(c.m, "cf_roar")
 	c.hero.kick(5.0)
 

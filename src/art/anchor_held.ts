@@ -22,7 +22,7 @@ export function shot(u: V3, size = 3, flat = false): Shot {
   open();
   const q = 24, l = Math.hypot(...u), k = u.map((v) => Math.round((v / l) * q) / q), key = `${k.join()}|${size}|${flat}`, old = have.get(key);
   if (old) return old;
-  const things = T.anchor(O, k as unknown as T.V, size, false, flat ? [-k[1], k[0], 0] : undefined, flat ? -1.45 : 1); // (level, the long half of its stock is up: nothing of it hangs toward the sand)
+  const things = T.anchor(O, k as unknown as T.V, size, false, flat ? [-k[1], k[0], 0] : undefined, flat ? -1.45 : 1, 1.3); // (level, the long half of its stock is up: nothing of it hangs toward the sand)
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
   for (const t of things) { const b = t.box; x0 = Math.min(x0, (b[0] - b[4]) * 32); x1 = Math.max(x1, (b[3] - b[1]) * 32); y0 = Math.min(y0, (b[0] + b[1]) * 16 - b[5] * A.ZPX); y1 = Math.max(y1, (b[3] + b[4]) * 16 - b[2] * A.ZPX); }
   x0 = Math.floor(x0); y0 = Math.floor(y0);
@@ -44,7 +44,7 @@ export function shot(u: V3, size = 3, flat = false): Shot {
   return s;
 }
 /** The shore's colours by day. */
-export const colour = (n: number, edge = 0): readonly number[] => { open(); const c = A.NIGHT[n]; return edge ? c.map((v, i) => Math.round(v * 0.3 + [150, 166, 204][i] * 0.7)) : c; };
+export const colour = (n: number, edge = 0): readonly number[] => { open(); const c = A.NIGHT[n]; return edge ? c.map((v, i) => Math.round(v * (1 - 0.7 * edge) + [150, 166, 204][i] * 0.7 * edge)) : c; };
 /** From his own ways (before him, to his left, up) to the world's, for a view told by its rows (skin.ts viewOf). */
 export function toWorld(rows: readonly (readonly number[])[]): (v: V3) => V3 {
   const k = (x: number, y: number): [number, number] => { const d = x / 32, s = y / 16; return [(d + s) / 2, (s - d) / 2]; };

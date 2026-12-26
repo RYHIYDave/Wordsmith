@@ -1,7 +1,8 @@
 ## THE SIGNS OF THE ANCHOR (boss_signs.gd; the fight: anchor_fight.gd, whose clock and numbers they go by). While it is in the air its shade runs on the sand straight under it, a good way below:
 ## small and soft while it is high, dark and sharp as it comes down. Nothing else is on the ground while it flies: no furrow, no sand.
-##   ROUND HIS HEAD, THE SMASH, THE CHOP  the wet sand goes down in one dark pool where it will strike (signs_anchor.gdshader), the enemy's light broken along its rim
-##   THE SPIN   a broad ring round him goes dark (signs_ring.gdshader); in at his legs, and beyond its reach, nothing
+##   ROUND HIS HEAD, THE SMASH, THE CHOP  the wet sand goes down in one dark pool where it will strike (signs_anchor.gdshader); its water runs to the rim and stands there, a lip of foam; shells and
+##              drops hop along it, faster as the blow comes; at the last it flares gold
+##   THE SPIN   the same in one broad band all round him (signs_ring.gdshader), each time before it comes round; in at his legs, and beyond its reach, nothing
 extends "res://scripts/boss_signs.gd"
 
 const F := preload("res://scripts/shore/anchor_fight.gd")
@@ -39,6 +40,30 @@ func goes(dt: float) -> void:
 	_shade()
 	_pools(dt)
 	_rings(dt)
+	_hops = _hops.filter(func(q): return clock - float(q["t"]) < 0.5)
+
+
+## WHAT HOPS ALONG THE RIM: bits of shell and drops, `u` how near the blow is.
+var _hops: Array = []
+var _due := 0.0
+func _hop(dt: float, u: float, along: Callable) -> void:
+	_due += dt * lerpf(10.0, 75.0, u * u)
+	while _due > 1.0:
+		_due -= 1.0
+		var p: Vector2 = along.call(randf())
+		if _hops.size() < 70 and m.mgr.map.open_at(floori(p.x), floori(p.y)):
+			_hops.append({"at": p, "up": randf_range(34.0, 70.0) * (0.8 + 0.9 * u), "way": Vector2.from_angle(randf() * TAU) * 0.35, "t": clock, "c": randi() % HOPS.size(), "big": 2.0 if randf() < 0.55 else 4.0})
+
+
+const HOPS := [Color("#e9e0d6"), Color("#b7a7b0"), Color("#a9bccb"), Color("#dfe9ec")]
+func _draw() -> void:
+	if mute:
+		return
+	for q in _hops:
+		var u: float = clock - float(q["t"])
+		var z: float = maxf(0.0, float(q["up"]) * u - 190.0 * u * u)
+		var p := (at((q["at"] as Vector2) + (q["way"] as Vector2) * u) - Vector2(0, z)).snapped(Vector2(2, 2))
+		draw_rect(Rect2(p, Vector2(q["big"], 2.0)), HOPS[q["c"]])
 
 
 ## ITS SHADE, straight under it.
@@ -80,6 +105,8 @@ func _pools(dt: float) -> void:
 		next = _lane(brain.out_at, 1.0)
 	if not next.is_empty():
 		_pool = next
+		if float(next["fill"]) > 0.5:
+			_hop(dt, float(next["u"]), func(k: float) -> Vector2: return (next["c"] as Vector2) + Vector2.from_angle(k * TAU) * (float(next["r_"]) + 0.08))
 	elif not _pool.is_empty():
 		_pool["light"] = 0.0
 		_pool["fill"] = float(_pool["fill"]) - dt / DRAWS_IN
@@ -90,8 +117,18 @@ func _pools(dt: float) -> void:
 		return
 	var with := _pool.duplicate()
 	with.erase("o")
-	with.merge({"big": 0.0, "clock": clock, "dusk": _dusk()})
+	with.merge({"clock": clock, "dusk": _dusk()})
 	_down.show_on(round_box(_pool["c"], 3.0).merge(round_box(_pool["o"], 1.5)), with)
+
+
+## (how near the anchor is to coming round to the hero again: 0 a whole second and more, 1 now)
+func _nears(t: float) -> float:
+	var hero = m.mgr.hero
+	if hero == null:
+		return 0.0
+	var on: float = float(brain.act["a0"]) + F.turned(t)
+	var gap := wrapf((hero.world - (m.world as Vector2)).angle() - on, 0.0, TAU)
+	return clampf(1.0 - (gap / maxf(4.0, float(F.SPIN["fast"]) * clampf(t, 0.4, 1.0)) - 0.05) / 0.75, 0.0, 1.0)
 
 
 func _lane(c: Vector2, u: float) -> Dictionary:
@@ -107,7 +144,10 @@ func _rings(dt: float) -> void:
 	if act != null and str(act["id"]) == "spin" and act.has("a0") and not act.has("fell"):
 		var t: float = act["t"]
 		var till := F.spins_till()
-		_was_ring = {"c": m.world, "near_": float(F.SPIN["near"]), "far_": float(F.SPIN["r"]) + float(F.SPIN["out"]), "a0": act["a0"], "went": TAU * 1.05 * eased(0.0, 0.62, (t - 0.02) / 0.8), "light": 1.0 - eased(till - 0.5, till, t), "u": clampf(t / 0.95, 0.0, 1.0), "gone": 0.0}
+		_was_ring = {"c": m.world, "near_": float(F.SPIN["near"]), "far_": float(F.SPIN["r"]) + float(F.SPIN["out"]), "a0": act["a0"], "went": TAU * 1.05 * eased(0.0, 1.0, (t - 0.02) / 0.5), "light": 1.0 - eased(till - 0.4, till, t), "u": _nears(t), "gone": 0.0}
+		if t > 0.35 and t < till - 0.3:
+			var c: Vector2 = m.world
+			_hop(dt, float(_was_ring["u"]), func(k: float) -> Vector2: return c + Vector2.from_angle(fmod(k * 7.0, 1.0) * TAU) * (float(_was_ring["near_"]) if k < 0.3 else float(_was_ring["far_"])))
 	elif not _was_ring.is_empty():
 		_was_ring["light"] = 0.0
 		_was_ring["gone"] = float(_was_ring["gone"]) + dt / 0.35

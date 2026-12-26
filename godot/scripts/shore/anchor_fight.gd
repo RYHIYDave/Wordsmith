@@ -20,8 +20,8 @@ const SHARE := {"chop": 0.34, "whirl": 0.8, "spin": 0.7, "smash": 0.85, "home": 
 ## (seconds, tiles, dots)
 const CHOP := {"hit": 0.7, "long": 1.75, "lock": 0.28, "ahead": 3.7, "r": 1.6, "half": 1.05}
 ## (`from`: it leaves his shoulder; `slow`, `fast`: radians a second as it begins and as he lets it fly; `turns`: how far round from behind him; `r`, `z`: how far out and how high it goes)
-const WHIRL := {"from": 0.24, "slow": 3.4, "fast": 13.0, "turns": 2.25, "r": 4.2, "z": 208.0, "flies": 0.42, "lock": 0.34, "stuck": 0.75, "hit": 2.15, "least": 3.0, "most": 11.0}
-const SPIN := {"from": 0.14, "turn": 0.8, "slow": 2.6, "fast": 10.4, "turns": 3.0, "r": 5.0, "z": 66.0, "near": 1.65, "out": 2.35, "pace": 1.5, "runs": 3.2, "dizzy": 1.75}
+const WHIRL := {"from": 0.24, "slow": 3.4, "fast": 13.0, "turns": 2.25, "r": 4.2, "z": 208.0, "lean": 44.0, "flies": 0.42, "lock": 0.34, "stuck": 0.75, "hit": 2.15, "least": 3.0, "most": 11.0}
+const SPIN := {"from": 0.14, "turn": 0.8, "slow": 2.6, "fast": 10.4, "turns": 3.0, "r": 5.0, "z": 66.0, "lean": 58.0, "near": 1.65, "out": 2.35, "pace": 1.5, "runs": 3.2, "dizzy": 1.75}
 const SMASH := {"from": 0.14, "hit": 0.8, "lock": 0.3, "least": 4.2, "most": 7.0, "r": 2.1, "under": 0.8, "stuck": 1.0}
 const HOME := {"long": 1.0, "from": 0.14, "to": 0.66, "half": 0.85}
 ## How far its crown is from its middle, and its ring.
@@ -283,6 +283,13 @@ func _fell(m, at: Vector2, by: int, wide := 1.7) -> void:
 
 # --- ROUND HIS HEAD ---
 
+const PASS := 0.48
+func _passes(m, k: float) -> void:
+	_sound(m, "an_pass")
+	if m.mgr.sfx.last_player != null and is_instance_valid(m.mgr.sfx.last_player):
+		m.mgr.sfx.last_player.pitch_scale = lerpf(0.92, 1.06, k) * randf_range(0.98, 1.02)
+
+
 ## How far round it is at `t` (radians to his left from before him; it sets out from behind him).
 static func round_at(t: float) -> float:
 	var u := maxf(0.0, t - float(WHIRL["from"]))
@@ -316,12 +323,11 @@ func _whirl(m, t0: float, t: float, hero) -> void:
 		# (where he runs to)
 		var to: Vector2 = hero.world + _hero_v * 0.5 - m.world
 		act["at"] = m.world + to.normalized() * clampf(to.length(), float(WHIRL["least"]), float(WHIRL["most"])) if to.length() > 0.05 else m.world + m.face * float(WHIRL["least"])
-	for k in 3:
-		# (each time it comes round behind him)
-		if t < go and floorf((round_at(t0) - PI * 0.4) / TAU) < floorf((a - PI * 0.4) / TAU):
-			_sound(m, "an_round")
-			_wind()
-			break
+	# (heard loudest as it passes the hero, before him: PASS seconds into the sound; from turn to turn a little higher)
+	if t + PASS < go + 0.2 and floorf(round_at(t0 + PASS) / TAU) < floorf(round_at(t + PASS) / TAU):
+		_passes(m, clampf((t - 0.3) / (go - 0.6), 0.0, 1.0))
+	if t < go and floorf(round_at(t0) / TAU) < floorf(a / TAU):
+		_wind()
 	if _at(t0, t, go):
 		_sound(m, "an_fly")
 	if _at(t0, t, hit):
@@ -374,8 +380,9 @@ func _home(m, t0: float, t: float, hero) -> void:
 	# (a picture longer than it flies: till his own pictures have it)
 	if t > float(HOME["to"]) + 0.06:
 		out_at = Vector2.INF
-	if _at(t0, t, float(HOME["to"])):
+	if _at(t0, t, float(HOME["to"]) - 0.16):
 		_sound(m, "an_caught")
+	if _at(t0, t, float(HOME["to"])):
 		hero.kick(2.0)
 	# (it does not come to rest on his shoulder: on the way there it goes on, round his head or back over it)
 	if _bound(m) and t >= 0.6 and t0 < 0.6 and hero.alive:
@@ -437,6 +444,8 @@ func _spun(m, t0: float, t: float, dt: float, hero) -> void:
 	var a: float = float(act["a0"]) + s * turned(t)
 	act["a"] = a
 	var till := spins_till()
+	if t + PASS < till and floorf((turned(t0 + PASS) - PI) / TAU) < floorf((turned(t + PASS) - PI) / TAU):
+		_passes(m, clampf(t / (till - PASS), 0.0, 1.0))
 	if t < float(SPIN["turn"]):
 		# (round after it: by the time it is out he has it before him)
 		var to0: float = float(act["a0"]) - PI
@@ -446,7 +455,6 @@ func _spun(m, t0: float, t: float, dt: float, hero) -> void:
 	elif t < till:
 		_spin(m, "spin", a)
 		if floorf((turned(t0) - PI) / TAU) < floorf((turned(t) - PI) / TAU):
-			_sound(m, "an_spin")
 			_wind()
 		var to: Vector2 = hero.world - m.world
 		if to.length() > 2.6:
@@ -519,8 +527,9 @@ func _torn(m, t0: float, t: float, hero) -> void:
 		hero.kick(5.0)
 	if t > float(TEARS["home"]) + 0.07:
 		out_at = Vector2.INF
-	if _at(t0, t, float(TEARS["home"])):
+	if _at(t0, t, float(TEARS["home"]) - 0.16):
 		_sound(m, "an_caught")
+	if _at(t0, t, float(TEARS["home"])):
 		hero.kick(4.0)
 	if t >= float(TEARS["long"]):
 		_end(m, 0.2)
@@ -610,6 +619,21 @@ func _shoulder(m) -> Dictionary:
 	return {"at": Vector2(p.x, p.y), "z": p.z, "u": Vector3(f.x * of[9] + f.y * of[10], f.y * of[9] - f.x * of[10], of[11])}
 
 
+## HOW HIGH IT GOES ROUND, that way from him: the round leans toward us, higher where it passes before him, so that his fists, the chain and the anchor are one line all the way, and it never hangs before
+## his belly.
+static func high(of: Dictionary, out: Vector2) -> float:
+	var near := (out.x + out.y) * 0.7071
+	return float(of["z"]) + float(of["lean"]) * (near if near > 0.0 else 0.7 * near)
+
+
+## (the way its shank points while the chain is taut: at his fists)
+func _taut(m, at: Vector2, z: float) -> Vector3:
+	var h := (fist(m, 0) + fist(m, 1)) * 0.5
+	var d := at.distance_to(Vector2(h.x, h.y))
+	var w := (Vector2(h.x, h.y) - at) / maxf(0.1, d)
+	return Vector3(w.x, w.y, clampf((h.z - z) / UP / maxf(1.0, d), -0.62, 0.35))
+
+
 const BITE_EL := 34.0
 ## Stuck in the sand with its middle over `at`, its ring toward `to`.
 func _stuck(at: Vector2, to: Vector2) -> Dictionary:
@@ -652,8 +676,9 @@ func _iron(m) -> Dictionary:
 				var out := Vector2.from_angle(a)
 				var k := smoothstep(float(WHIRL["from"]), float(WHIRL["from"]) + 0.62, t)
 				var r := lerpf((from["at"] as Vector2).distance_to(me), float(WHIRL["r"]), k)
-				var u := (from["u"] as Vector3).lerp(Vector3(-out.x, -out.y, -0.12), smoothstep(0.0, 0.45, k)).normalized()
-				return {"at": (from["at"] as Vector2).lerp(me + out * r, smoothstep(0.0, 0.5, k)), "z": lerpf(from["z"], float(WHIRL["z"]), k), "u": u, "how": "air", "flat": k > 0.3}
+				var z := lerpf(from["z"], high(WHIRL, out), k)
+				var u := (from["u"] as Vector3).lerp(_taut(m, me + out * r, z), smoothstep(0.0, 0.45, k)).normalized()
+				return {"at": (from["at"] as Vector2).lerp(me + out * r, smoothstep(0.0, 0.5, k)), "z": z, "u": u, "how": "air", "flat": k > 0.3}
 			var end := _stuck(act["at"], me)
 			var u := (t - go) / float(WHIRL["flies"])
 			if u >= 1.0:
@@ -661,10 +686,11 @@ func _iron(m) -> Dictionary:
 			if not act.has("flew"):
 				var a: float = m.face.angle() - round_at(go)
 				act["flew"] = me + Vector2.from_angle(a) * float(WHIRL["r"])
-				act["left"] = Vector3(-cos(a), -sin(a), -0.12)
+				act["left"] = Vector3(-cos(a), -sin(a), -0.2).normalized()
+				act["up"] = high(WHIRL, Vector2.from_angle(a))
 			var way: Vector2 = ((act["at"] as Vector2) - (act["flew"] as Vector2)).normalized()
 			var v := Vector3(-way.x, -way.y, lerpf(-0.1, 0.95, u)).normalized()
-			return {"at": (act["flew"] as Vector2).lerp(act["at"], u), "z": lerpf(float(WHIRL["z"]), end["z"], u * u) + 26.0 * 4.0 * u * (1.0 - u), "u": (act["left"] as Vector3).lerp(v, smoothstep(0.0, 0.45, u)).lerp(end["u"], smoothstep(0.8, 1.0, u)).normalized(), "how": "air"}
+			return {"at": (act["flew"] as Vector2).lerp(act["at"], u), "z": lerpf(float(act["up"]), end["z"], u * u) + 26.0 * 4.0 * u * (1.0 - u), "u": (act["left"] as Vector3).lerp(v, smoothstep(0.0, 0.45, u)).lerp(end["u"], smoothstep(0.8, 1.0, u)).normalized(), "how": "air"}
 		"smash":
 			if not h.is_empty():
 				return h
@@ -679,8 +705,8 @@ func _iron(m) -> Dictionary:
 			var from := _shoulder(m)
 			var k := smoothstep(float(SPIN["from"]), float(SPIN["turn"]), t)
 			var down := smoothstep(spins_till() - 0.16, spins_till(), t)
-			var z := lerpf(lerpf(from["z"], float(SPIN["z"]), k), _stuck(me + out, me)["z"], down)
-			return {"at": (from["at"] as Vector2).lerp(me + out * lerpf(2.4, float(SPIN["r"]), k), smoothstep(0.0, 0.35, k)), "z": z, "u": (from["u"] as Vector3).lerp(Vector3(-out.x, -out.y, 0.1 + 0.5 * down), smoothstep(0.0, 0.4, k)).normalized(), "how": "air", "flat": k > 0.3 and down < 0.4}
+			var z := lerpf(lerpf(from["z"], high(SPIN, out), k), _stuck(me + out, me)["z"], down)
+			return {"at": (from["at"] as Vector2).lerp(me + out * lerpf(2.4, float(SPIN["r"]), k), smoothstep(0.0, 0.35, k)), "z": z, "u": (from["u"] as Vector3).lerp(Vector3(-out.x, -out.y, lerpf(_taut(m, me + out * float(SPIN["r"]), z).z, 0.6, down)), smoothstep(0.0, 0.4, k)).normalized(), "how": "air", "flat": k > 0.3 and down < 0.4}
 		"home":
 			if not h.is_empty():
 				return h
@@ -763,12 +789,11 @@ func _blow(m, hero, id: String) -> void:
 
 ## Each thing that is heard of it: [file, how loud] and what stands in for one that is not there yet.
 const HEARD := {
-	"an_out": [["moor_air_out", 0.0], ["moor_chain_taut", -5.0]], "an_round": [["moor_air_round", 0.0], ["moor_anchor_whirl", -3.0]], "an_fly": [["moor_air_fly", 0.0], ["moor_anchor_whirl", 0.0]],
-	"an_land": [["moor_anchor_land", 0.0]], "an_spin": [["moor_air_spin", 0.0], ["moor_anchor_whirl", -1.0]], "an_dizzy": [["moor_reels", 0.0], ["chained_breath", 0.0]], "an_over": [["moor_air_over", 0.0], ["moor_anchor_whirl", -2.0]],
-	"an_jerk": [["moor_air_jerk", 0.0], ["moor_chain_taut", 0.0]], "an_caught": [["moor_air_caught", 0.0], ["moor_thud", -3.0]], "an_chop": [["moor_chop", 0.0], ["moor_anchor_land", -5.0]],
-	"an_heave": [["moor_heave", 0.0], ["moor_chain_taut", -2.0]], "an_torn": [["moor_torn_out", 0.0], ["moor_anchor_out", 0.0]],
-	"cf_column": [["moor_mast_fall", 0.0]], "cf_chip": [["moor_mast_chip", 0.0]],
-	"an_slips": [["moor_slips", 0.0], ["moor_anchor_land", -7.0]], "an_runs": [["moor_runs_out", 0.0], ["moor_chain_out", -6.0]], "an_opens": [["moor_muzzle", 0.0], ["chained_cage", -4.0]], "an_breath": [["moor_last_breath", 0.0], ["chained_breath", 0.0]], "an_falls": [["moor_body", 0.0], ["moor_thud", 0.0]],
+	"an_out": [["moor_air_out", 0.0], ["moor_chain_taut", -5.0]], "an_pass": [["moor_anchor_pass", 0.0]], "an_fly": [["moor_air_fly", 0.0], ["moor_anchor_whirl", 0.0]],
+	"an_land": [["moor_anchor_land", 0.0]], "an_dizzy": [["moor_reels", 0.0], ["chained_breath", 0.0]], "an_over": [["moor_air_over", 0.0], ["moor_anchor_whirl", -2.0]],
+	"an_jerk": [["moor_air_jerk", 0.0], ["moor_anchor_give", 0.0]], "an_caught": [["moor_anchor_hand", 0.0]], "an_chop": [["moor_chop", 0.0], ["moor_anchor_land", -4.0]],
+	"an_heave": [["moor_heave", 0.0], ["moor_anchor_give", 0.0]], "an_torn": [["moor_torn_out", 0.0], ["moor_anchor_out", 0.0]], "cf_column": [["moor_mast_fall", 0.0]], "cf_chip": [["moor_anchor_rib", 0.0]],
+	"an_slips": [["moor_slips", 0.0], ["moor_anchor_land", -6.0]], "an_runs": [["moor_runs_out", 0.0], ["moor_links", 0.0]], "an_opens": [["moor_muzzle", 0.0]], "an_breath": [["moor_last_breath", 0.0], ["chained_breath", 0.0]], "an_falls": [["moor_body", 0.0], ["moor_thud", 0.0]],
 }
 
 

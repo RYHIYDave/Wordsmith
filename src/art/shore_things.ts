@@ -24,7 +24,7 @@ const round = (c: V, r: number): number[] => [c[0] - r, c[1] - r, c[2] - r, c[0]
 export const ANCHOR = { ring: 3.86, stock: 3.16, arm: 1.85, mid: 1.75, bow: 4.34 };
 /** The anchor with `at` its middle, `u` the way its shank points, its arms always broad to the eye. `size` 4 all of it, wet clods and weed on it; 3 bare; 2 one fluke gone; 1 the
  *  shank; 0 its ring. `cut`: nothing of it below the ground (it stands in the sand). `broad`: the way its first arm goes, where that is told. */
-export function anchor(at: V, u0: V, size: number, cut = false, broad?: V, stub = 1): Put[] {
+export function anchor(at: V, u0: V, size: number, cut = false, broad?: V, stub = 1, palms = 0): Put[] {
   const u = norm(u0);
   let w = broad ?? cross(u, EYE);
   w = hy(...w) < 0.2 ? [0.7071, -0.7071, 0] : norm(w);
@@ -61,7 +61,7 @@ export function anchor(at: V, u0: V, size: number, cut = false, broad?: V, stub 
     // (black under tar; rust where it has run, in long streaks down from ring and stock; a chipped edge)
     S.m = long > 0.63 ? IRON : ROCK;
     S.v = S.m === IRON ? (g > 0.6 ? -0.6 : -1.4) : g > 0.72 ? -1.2 : -2.0;
-    if (size > 1 && a < R + 0.4) { const [rho, th] = arm(a, b), t = (th - 0.62) / 0.66; if (t > 0 && t < 1 && rho < -0.09 && spade(t) - ab(d) < 0.075) { S.m = IRON; S.v = 0.7; } } // (the palm's worn rim)
+    if (size > 1 && a < R + 0.4) { const [rho, th] = arm(a, b), t = (th - 0.62) / 0.66; if (t > 0 && t < 1 && rho < -0.09 && spade(t) - ab(d) < 0.075) { S.m = IRON; S.v = 0.7; } else if (palms && t > 0 && t < 1 && rho < -0.09) S.v += palms; } // (the palm's worn rim; `palms`: how much lighter their broad sides are, wet and seen from far)
     if (size > 1 && a < 0.5 && noise(a * 3 + 2, b * 2.2 + d, 713) > 0.7) { S.m = WEED; S.v = noise(a * 9, b * 9, 714) > 0.5 ? 0 : -1; }
     if (size > 1 && size !== 4 && noise(a * 6 + b * 4, d * 6 + b * 3, 715) > 0.79) { S.m = SHELL; S.v = -0.8; } // (barnacles)
   } }];
