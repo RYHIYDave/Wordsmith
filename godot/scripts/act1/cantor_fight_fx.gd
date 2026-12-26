@@ -159,6 +159,8 @@ var _lights: Array = []
 var _cut: Array = []
 var _cuts: Array = []
 var _plough = null
+## (where he stood and which way the bell was, the picture before; how many pictures it ploughs)
+var _ploughs: Array = [Vector2.ZERO, 0.0, 0]
 var _bank = null
 ## (the streams of sand that creep to him: [which way, how far out it began, how fast, its bend])
 var _streams: Array = []
@@ -509,11 +511,20 @@ func plough(who, c: Vector2, r: float, a: float, turn: int, k: float, t: float) 
 	if _floor != null:
 		_floor.ran(-1, c, r + 0.5, 99.0)
 	var at := c + Vector2.from_angle(a) * r
+	if _cut.is_empty():
+		_ploughs = [c, a, 0]
 	if _cut.is_empty() or (at - _cut[-1][0]).length() > 0.15:
-		_cut.append([at, clock, 0.95, randf() * 99.0])
-		if _cut.size() % 4 == 0:
+		# (as fast as the bell goes, a furrow from picture to picture had corners: all the way it went between the two)
+		var far: float = angle_difference(_ploughs[1], a) if _cut.size() > 0 else 0.0
+		var n := maxi(1, ceili(absf(far) / 0.11))
+		var luck := randf() * 99.0
+		for i in range(1, n + 1):
+			var g: Vector2 = (_ploughs[0] as Vector2).lerp(c, float(i) / n) + Vector2.from_angle(float(_ploughs[1]) + far * i / n) * r
+			_cut.append([g, clock, 0.95, luck + 7.3 * i])
+		_ploughs = [c, a, int(_ploughs[2]) + 1]
+		if int(_ploughs[2]) % 4 == 0:
 			throw_(at, Vector2.from_angle(a) * 1.0 + Vector2.from_angle(a + turn * PI / 2.0) * 0.5, 0.62)
-		if _cut.size() % 7 == 0:
+		if int(_ploughs[2]) % 7 == 0:
 			_clods(at, 1, 2.6)
 	_jolt(at, 0.9, 70.0)
 	var _w = who
