@@ -277,8 +277,8 @@ func _fall() -> void:
 				if _covered(W) >= 3:
 					hid += dt
 			elif W.ph == "crouch" and W.pt < dt * 0.5:
-				var on: int = W._behind_ice(boss.world, h.world - boss.world)
-				crouched[0 if on < 3 else 1 if on < 5 else 2] += 1
+				var on: float = W._behind_ice(boss.world, h.world - boss.world)
+				crouched[0 if on < 0.8 else 1 if on < 3.0 else 2] += 1
 		h.auto_dir = Vector2.ZERO
 		over[mini(2, W.tally["over"][0] - was)] += 1
 		if M._arg("trace") != "":

@@ -94,15 +94,21 @@ void fragment() {
 	if (c.a > 0.0 && into.z > 0.0) {
 		vec2 d = floor(world) - feet + vec2(0.0, 42.0);
 		float l = dot(d, into.xy);
-		float a = dot(d, vec2(-into.y, into.x));
-		float row = floor((a + 5.0 * sin(l * 0.035)) / 3.0);
-		// (tongue by tongue: some let go early, some hold on)
-		float torn = 0.6 * hash(row) + 0.4 * hash(floor(row / 4.0) + 57.0);
-		float u = l - mix(168.0, -176.0, into.z) + (torn - 0.5) * 74.0;
-		if (u > 30.0) { discard; }
-		if (u > 0.0) {
-			if (fract(row * 0.5) > 0.4 && u > 17.0) { discard; }
-			c.rgb = u > 15.0 ? vec3(0.965, 0.976, 1.0) : u > 6.0 ? vec3(0.737, 0.792, 0.929) : mix(c.rgb, vec3(0.541, 0.592, 0.824), 0.75);
+		// (across his way, downward on the screen)
+		float a = dot(d, vec2(-into.y, into.x)) * (into.x < 0.0 ? -1.0 : 1.0);
+		// (tongue by tongue, no two as broad: some let go early, some hold on. Each is a rag of the mist: pointed, its upper edge in the moon, two tones under it; and his fur ends in it in tufts)
+		float across = (a + 3.6 * sin(a * 0.13 + 1.0) + 3.0 * sin(l * 0.05 + a * 0.05)) / 11.0;
+		float rag = floor(across);
+		float side = fract(across) - 0.5;
+		float u = l - mix(150.0, -190.0, into.z) + (hash(rag) - 0.5) * 80.0;
+		float fur = u + 30.0 * abs(side) + 11.0 * hash(floor(a * 0.5) + 3.0) - 12.0;
+		if (fur > 0.0) {
+			float out_ = max(0.0, u) / (24.0 + 32.0 * hash(rag + 31.0));
+			float half_ = 0.62 * (1.0 - out_ * out_);
+			side -= 0.3 * out_ * (hash(rag + 7.0) - 0.4);
+			if (out_ > 1.0 || abs(side) > half_) { discard; }
+			side = (side + half_) * 11.0;
+			c.rgb = fur < 4.0 ? mix(c.rgb, vec3(0.541, 0.592, 0.824), 0.75) : side < 2.0 ? vec3(0.965, 0.976, 1.0) : side < 6.0 ? vec3(0.776, 0.824, 0.953) : vec3(0.600, 0.650, 0.870);
 		}
 	}
 	if (line < 1e8) {

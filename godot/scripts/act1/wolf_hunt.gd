@@ -1477,9 +1477,9 @@ func _next_hop(m, hero) -> void:
 	if thru != null:
 		var w: Vector2 = (thru.world - hero.world).normalized()
 		for a in [0.0, 0.3, -0.3, 0.6, -0.6]:
-			for r in [2.4, 2.1, 2.8]:
+			for r in [2.4, 2.1, 2.7, 3.0]:
 				var p: Vector2 = thru.world + w.rotated(a) * r
-				var worse: float = maxf(0.0, _behind_ice(p, hero.world - p) - 2.0) + absf(a) * 3.0 + absf(r - 2.4)
+				var worse: float = _behind_ice(p, hero.world - p) + absf(a) * 3.0 + absf(r - 2.4)
 				if worse < least and ok(m, p, 0.55) and p.distance_to(hero.world) < 5.2:
 					least = worse
 					end = p
@@ -1488,7 +1488,7 @@ func _next_hop(m, hero) -> void:
 		for a in [0.0, 0.4, -0.4, 0.8, -0.8, 1.3, -1.3]:
 			for r in [3.6, 4.2, 3.0]:
 				var p: Vector2 = hero.world + d.normalized().rotated(a) * r
-				var worse: float = maxf(0.0, _behind_ice(p, hero.world - p) - 2.0) + absf(a) * 1.2 + absf(r - 3.6) * 0.5
+				var worse: float = _behind_ice(p, hero.world - p) + absf(a) * 1.2 + absf(r - 3.6) * 0.5
 				if worse < least and ok(m, p, 0.6) and p.distance_to(at_) < 6.5:
 					least = worse
 					end = p
@@ -1499,19 +1499,19 @@ func _next_hop(m, hero) -> void:
 	_hops.append([end, 0.0, null])
 
 
-## How many of eight places on him, low on the lake at `p` and turned along `f`, the ice before him hides.
-func _behind_ice(p: Vector2, f: Vector2) -> int:
-	var most := 0
+## How much of him, low on the lake at `p` and turned along `f`, the ice before him hides: his head counts most (all of it, 3), his haunches least; all of him, 6.
+func _behind_ice(p: Vector2, f: Vector2) -> float:
+	var most := 0.0
 	var at_ := Iso.to_screen(p.x, p.y)
 	var way := Iso.to_screen(f.x, f.y).normalized()
 	for b in (ice.blocks if ice != null else []):
 		if not is_instance_valid(b) or b.state == "goes" or b.world.x + b.world.y < p.x + p.y:
 			continue
-		var on := 0
-		for k in [72.0, 42.0, 12.0, -20.0]:
+		var on := 0.0
+		for q in [[84.0, 0.75], [64.0, 0.75], [40.0, 0.6], [12.0, 0.5], [-20.0, 0.4]]:
 			for y in [26.0, 50.0]:
-				on += 1 if b.covers(at_ + way * k - Vector2(0, y)) else 0
-		most = maxi(most, on)
+				on += float(q[1]) if b.covers(at_ + way * float(q[0]) - Vector2(0, y)) else 0.0
+		most = maxf(most, on)
 	return most
 
 
