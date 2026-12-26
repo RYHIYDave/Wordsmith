@@ -96,7 +96,7 @@ static func _ride_step(P, p: Dictionary, t: float) -> bool:
 	var hero = P.hero
 	if int(p["done"]) == 0 and front > 0.0:
 		var r := A1.from_figure(o, f, 1, hero.world)
-		if r.x > was - 0.3 and r.x < front + 0.55 and absf(r.y) < float(p["w"]) + A1.HERO_R * 0.6 and A1.open_to(hero):
+		if r.x > was - 0.3 and r.x < front + 0.55 and absf(r.y) < float(p["w"]) + A1.HERO_R * 0.6 and A1.finds(hero):
 			p["done"] = 1
 			P._hurt(p, p["dmg"], o + f * maxf(0.0, r.x - 1.0))
 			Marks._hit(p, "cens:cross")

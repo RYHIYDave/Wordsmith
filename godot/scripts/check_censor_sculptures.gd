@@ -756,6 +756,9 @@ func _fight() -> void:
 		h.loadout.take(0, "front", 0)
 		h.stats["dmg_pct"] = (100.0 + h.stats["dmg_pct"]) * k - 100.0
 		print("CENSFIGHT he strikes %.2f as hard, as with the word %s; in his hand: %s" % [k, M._arg("strength"), h.loadout.fronts(0)])
+	# (`--tapword=fire`: and on his tap this word, to be seen, and to be stolen)
+	if M._arg("tapword") != "":
+		print("CENSFIGHT on his tap: '%s'; his moves have %s" % [h.loadout.put(0, "front", M._arg("tapword")), h.loadout.front])
 	# (`--late=4`: so many frames later, to see whether it is the same fight all the same)
 	for i in (int(M._arg("late")) if M._arg("late") != "" else 0):
 		await M.get_tree().process_frame

@@ -829,7 +829,7 @@ func _step_head(h: Dictionary, dt: float) -> bool:
 ## HOW IT GOES (tiles, seconds, degrees): `r` round (it strikes who comes so near its middle); it goes round once in `round` tiles; his heaves rock it (`tip`: when, how far); so long after it strikes the floor
 ## it lies there, all its weight; then so fast from the first, so much faster each second, and no faster than that; off the wall it comes back so far round, and rocks. WHILE IT IS SLOW IT TURNS AFTER THE
 ## HERO (`follows`, degrees a second); `set` seconds before it is at him it goes straight on: who runs early is followed, who waits for it and rolls is out of its way.
-const COL := {"r": 0.62, "round": 3.9, "stays": 0.1, "from": 2.0, "more": 8.5, "most": 9.4, "back": [120.0, 480.0], "backs": 0.78, "rocks": 0.98, "follows": 60.0, "set": 0.6}
+const COL := {"r": 0.62, "round": 3.9, "stays": 0.1, "from": 2.0, "more": 8.5, "most": 9.4, "back": [120.0, 480.0], "backs": 0.78, "rocks": 0.98, "follows": 85.0, "set": 0.42}
 ## (seconds into his lean: src/art/censor_anew_moves.ts LEAN_T; how far it has gone over by then)
 const TIPS := [[0.34, 0.0], [0.5, 0.0], [0.62, 4.0], [0.74, 2.0], [0.84, 2.0], [0.98, 7.0], [1.12, 5.6], [1.3, 7.5]]
 const GIVES := 1.3

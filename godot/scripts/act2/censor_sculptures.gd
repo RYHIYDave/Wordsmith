@@ -463,6 +463,12 @@ func end(m, a: Dictionary, hero) -> void:
 		next = I_OUT
 		cds[I_OUT] = 0.0
 		rest = 0.12
+	elif id == "cens:light" and Busts.here() and Busts.live.rolled < 2 and _may(m, I_ROLLS, hero):
+		# (and as the light goes out the second of the colossal heads rolls, if there was but one)
+		next = I_ROLLS
+		rest = 0.1
+		plain = 0
+		at_once = true
 	elif (id == "cens:light" or (id == "cens:cross" and (clock - _elbow > AT_HIS_ELBOW or _keeps_off or randf() < 0.4))) and _may(m, I_HEADS, hero):
 		# (and heads roll as the light goes out; and now and then right on the cross, always for one who keeps off: he has just thrown himself out of its way)
 		next = I_HEADS
@@ -794,7 +800,7 @@ func _rolled_over(c: Dictionary, m, hero, by: Dictionary) -> bool:
 	if not is_instance_valid(m) or m.dead:
 		return false
 	var d: Vector2 = hero.world - c["at"]
-	if d.length() > float(Busts.COL["r"]) + 0.26 or not open_to(hero):
+	if d.length() > float(Busts.COL["r"]) + 0.26 or not finds(hero):
 		return false
 	var f: Vector2 = c["f"]
 	var side := f.orthogonal() * (1.0 if d.dot(f.orthogonal()) >= 0.0 else -1.0)
@@ -859,7 +865,7 @@ func _steals(m, a: Dictionary, dt: float, hero) -> void:
 			if was < float(STEAL["wipe"]) and s >= float(STEAL["wipe"]):
 				# THE BRUSH GOES ACROSS HIS WEAPON
 				hero.kick(2.0)
-				if off > float(STEAL["reach"]) or absf(m.face.angle_to(hero.world - m.world)) > 0.9 or not open_to(hero) or not _wiped(m, hero):
+				if off > float(STEAL["reach"]) or absf(m.face.angle_to(hero.world - m.world)) > 0.9 or not finds(hero) or not _wiped(m, hero):
 					say(m, "censor_brush", 0.9, true)
 					act["missed"] = true
 				else:
@@ -1099,7 +1105,7 @@ func _let_go_heads(m, a: Dictionary, R: Dictionary, hero) -> void:
 	var volley := {"struck": false}
 	# (HIS BRUSH GOES ROUND before him in this: who has come too near is struck by the brush itself, and thrown; behind him he is safe)
 	var to: Vector2 = hero.world - m.world
-	if to.length() < float(ROLL["brush"]) and absf(rad_to_deg((R["f"] as Vector2).angle_to(to))) < float(ROLL["round"]) and open_to(hero) and not R["lanes"].is_empty():
+	if to.length() < float(ROLL["brush"]) and absf(rad_to_deg((R["f"] as Vector2).angle_to(to))) < float(ROLL["round"]) and not R["lanes"].is_empty() and finds(hero):
 		volley["struck"] = true
 		m.mgr.perils._hurt(R["lanes"][0], float(R["lanes"][0]["dmg"]) * 0.9, m.world)
 		hits["cens:heads"] = int(hits.get("cens:heads", 0)) + 1
@@ -1147,7 +1153,7 @@ func _lane_over(_h, lane: Dictionary) -> void:
 ## Whether the head `h` has met the hero.
 func _head_meets(h: Dictionary, m, hero, lane: Dictionary, volley: Dictionary) -> bool:
 	lane["front"] = ((h["at"] as Vector2) - Vector2(lane["x"], lane["y"])).dot(Vector2(lane["fx"], lane["fy"]))
-	if not is_instance_valid(m) or m.dead or hero.world.distance_to(h["at"]) > (0.62 if h["big"] else 0.5) or float(h["z"]) > 1.5 or not open_to(hero):
+	if not is_instance_valid(m) or m.dead or hero.world.distance_to(h["at"]) > (0.62 if h["big"] else 0.5) or float(h["z"]) > 1.5 or not finds(hero):
 		return false
 	if not volley["struck"]:
 		volley["struck"] = true
