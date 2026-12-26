@@ -262,7 +262,7 @@ const RUN: Key[] = Array.from({ length: 9 }, (_, i) => {
   const f = (i * 20) / 8, a = (i / 8) * 2 * Math.PI, s = Math.sin(a), c = Math.cos(a);
   return { f, px: 0, py: 0.7 * s, pz: -2.2 + 0.35 * Math.cos(2 * a), yaw: -7 + 3 * s, pitch: 7, bend: 5, twist: -13 - 4 * s, roll: 0.8 * s, side: 1 + 0.8 * s, up: 9, turn: 12, look: 0.75, open: 0.75, le: 34, re: 44,
     lfx: 1 + 7.5 * c, lfz: Math.max(0, -s) * 1.2, lfp: c < -0.3 ? 14 : 0, rfx: 1 - 7.5 * c, rfz: Math.max(0, s) * 1.2, rfp: c > 0.3 ? 14 : 0, lft: 4, rft: -4,
-    gx: 13, gy: -7.5 + 0.6 * s, gz: 37 + 0.5 * Math.cos(a - 0.6), gk: 0.38, az: 3 + 1.4 * Math.sin(a - 0.7), el: 24 + 1.2 * Math.sin(a - 0.7), ro: -72, L: 0.46, R: 0.26, ron: 1 };
+    gx: 13, gy: -8.5 + 0.6 * s, gz: 37 + 0.5 * Math.cos(a - 0.6), gk: 0.38, az: -11 + 1.4 * Math.sin(a - 0.7), el: 21 + 1.2 * Math.sin(a - 0.7), ro: -104, L: 0.46, R: 0.26, ron: 1 };
 });
 /** (the air she goes through; and what swims down the train: from side to side, each joint after the one before it) */
 const GLIDE = (n: number, wind: number, side: number, lift: number, o: { heavy?: number; long?: number } = {}) => (f: number): Air => ({ wind: [-wind, 0, 0], heavy: o.heavy ?? 0.55, pull: (t, u) => { const k = sm((t - 0.18) / 0.5), a = (f / n) * 2 * Math.PI - t * (o.long ?? 4.6); return [0, side * k * Math.sin(a) * (1 - 0.35 * Math.abs(u)), lift * k * (0.55 + 0.45 * Math.sin(a * 2 + 0.6)) * (1 - 0.5 * Math.abs(u))]; } });
@@ -282,7 +282,7 @@ const HALF = (i: number): number => i - (i % 2);
 
 // --- BONE BURST: one arm stretched out along the haft, the point of the blade is her finger: THERE. No shout, not even a look ---------------------------------------------------------
 const HOLD: Key[] = [
-  { f: 0 }, { f: 2.5, px: -3, pz: -1, yaw: 6, twist: 4, bend: -4, up: 4, gx: 16, gy: 9, gz: 47, gk: 0.46, el: 102, L: 0.46, R: 0.12, le: 30, re: 40, open: 0.5, lfx: 3, look: 0.7 },
+  { f: 0 }, { f: 2.5, px: -3, pz: -1, yaw: 6, twist: 4, bend: -4, up: 4, gx: 16, gy: 9, gz: 47, gk: 0.46, el: 102, L: 0.46, R: 0.12, ron: -0.6, le: 30, re: 40, open: 0.5, lfx: 3, look: 0.7 },
   { f: 5, e: 'lin', px: 4, pz: -3, yaw: -10, twist: -20, bend: 0, up: 5, turn: 8, look: 0.5, gx: 27, gy: 5.5, gz: 51, el: 30, ro: -90, ron: 1, lfx: 12, lfz: 1, le: 14, re: 60 },
   { f: 6, e: 'lin', px: 7, pz: -4, yaw: -16, twist: -30, bend: 1, up: 6, turn: 6, gx: 28.4, gy: 4.5, gz: 51, el: 12, le: 6, re: 70, open: 0.9, lfx: 16, lfz: 0, rfp: 10, rft: -30 },
   { f: 8, px: 8, pz: -4.2, yaw: -18, twist: -33, up: 7, turn: -2, look: 0.35, gz: 50.5, el: 7 }, { f: 13, px: 7.5, yaw: -17, twist: -32, turn: -4, el: 9, gz: 51 },
@@ -330,24 +330,25 @@ const LASH = (side: number) => (f: number): Air => { const k = (f + 1.2) / 4.2, 
 // --- SHE FALLS: no sinking to her knees. Stiff and straight as a felled statue, over backward, the train first; the cloak spreads under her; the skull slides over her face, and its two
 // lights go out one after the other. The hand stays on the scythe ------------------------------------------------------------------------------------------------------------------------
 const TIPPED = (f: number, th: number, more: Partial<Nums> = {}): Key => { const s = Math.sin(th * D), c = Math.cos(th * D), px = -33 * s; return { f, px, pz: 33 * (c - 1) + 1.6 * s, pitch: -th, lfp: -0.9 * th, rfp: -0.9 * th, gx: 21 * c - 38 * s - px, gy: 7, gz: 2.5 + 38 * c + 21 * s, gk: 40.5 / HAFT, el: 90 + th, ...more }; };
+/** (as its sound tells it: down at 0.92 s, the skull slides at 1.32, its lights go out at 1.58 and 1.80) */
 const FALL: Key[] = [
-  TIPPED(0, 0, { bend: -5, twist: -10, up: 7, sy: 10, sr: -8, sp: 6, lids: 0, fluff: 1.5 }), TIPPED(4, 0, { bend: 0, twist: 0, up: 0, look: 0.6, sy: 4, sr: -3, sp: 0, lids: 1, open: 0.3 }), TIPPED(9, 1.5, { up: 0, look: 0.3 }), TIPPED(13, 6, { open: 0.7, look: 0 }), TIPPED(16, 15), TIPPED(19, 33, { rigid: 0.6, open: 1 }), TIPPED(21.5, 60, { rigid: 1 }),
-  TIPPED(23.5, 88, { shoes: 1, fluff: 2.5 }), TIPPED(25, 85.5), TIPPED(27, 88, { fluff: 1, lfp: -50, rfp: -46 }),
-  TIPPED(31, 88, { sp: -8, su: -0.5, lfp: -38, rfp: -44, lft: 22, rft: -20 }), TIPPED(38, 88, { lfp: -38, rfp: -44, gx: -5 + 0.4, gy: 16, gz: 12, el: 180, ro: -40, sp: -30, su: -2.5, sr: 6, L: 40.5 / HAFT }), TIPPED(42, 88, { lfp: -38, rfp: -44, gx: -4, gy: 18, gz: 2.6, el: 180, ro: -13, sp: -34, su: -3, sr: 8 }), TIPPED(59, 88, { lfp: -38, rfp: -44, gx: -4, gy: 18, gz: 2.6, el: 180, ro: -13 }),
+  TIPPED(0, 0, { bend: -5, twist: -10, up: 7, sy: 10, sr: -8, sp: 6, lids: 0, fluff: 1.5 }), TIPPED(4, 0, { bend: 0, twist: 0, up: 0, look: 0.6, sy: 4, sr: -3, sp: 0, lids: 1, open: 0.3 }), TIPPED(11, 1.5, { up: 0, look: 0.3 }), TIPPED(16, 6, { open: 0.7, look: 0 }), TIPPED(19.6, 15), TIPPED(22.8, 33, { rigid: 0.6, open: 1 }), TIPPED(25.5, 60, { rigid: 1 }),
+  TIPPED(27.6, 88, { shoes: 1, fluff: 2.5 }), TIPPED(29.1, 85.5), TIPPED(31, 88, { fluff: 1, lfp: -50, rfp: -46 }),
+  TIPPED(35, 88, { sp: -8, su: -0.5, lfp: -38, rfp: -44, lft: 22, rft: -20 }), TIPPED(40.4, 88, { lfp: -38, rfp: -44, gx: -5 + 0.4, gy: 16, gz: 12, el: 180, ro: -40, sp: -30, su: -2.5, sr: 6, L: 40.5 / HAFT }), TIPPED(43.5, 88, { lfp: -38, rfp: -44, gx: -4, gy: 18, gz: 2.6, el: 180, ro: -13, sp: -34, su: -3, sr: 8 }), TIPPED(59, 88, { lfp: -38, rfp: -44, gx: -4, gy: 18, gz: 2.6, el: 180, ro: -13 }),
 ];
-const FALLING = (f: number): Air => (f < 15 ? { home: 0.9 } : { home: 0.7, heavy: 0.6 });
+const FALLING = (f: number): Air => (f < 18 ? { home: 0.9 } : { home: 0.7, heavy: 0.6 });
 /** (the cloak under her on the floor, from her shoulders to beyond her feet; it comes down after her, billows once, and lies: a great black fan with the wine at its edges) */
 const LAY_FALL = (f: number, was: Net): Net => {
-  const k = sm((f - 17) / 6); if (k <= 0) return was;
-  const out = 0.3 + 0.7 * sm((f - 19) / 11), n = numsAt(FALL, f), s = solve(NB_BODY, poseOf({ ...n, look: 0 }).q), c = lerp3(s.shoulderL, s.shoulderR, 0.5), l = s.chest[1];
+  const k = sm((f - 21) / 6); if (k <= 0) return was;
+  const out = 0.3 + 0.7 * sm((f - 23) / 11), n = numsAt(FALL, f), s = solve(NB_BODY, poseOf({ ...n, look: 0 }).q), c = lerp3(s.shoulderL, s.shoulderR, 0.5), l = s.chest[1];
   const p = COLS.map((u, i) => {
     const v = u < MIDU ? u / MIDU - 1 : (u - MIDU) / (1 - MIDU), q: V3[] = [add(c, add(mul(l, v * 6), [2, 0, 0]))];
-    for (let r = 1; r < NR; r++) { const t = (ROWS[r] + ROWS[r - 1]) / 2, a = v * (30 + 52 * t) * out * D, air = 9 * Math.sin(t * Math.PI) * Math.abs(v) * (1 - sm((f - 24) / 9)); q.push([q[r - 1][0] + LEN.down[r - 1][i] * Math.cos(a) * 0.96, q[r - 1][1] + LEN.down[r - 1][i] * Math.sin(a) * 0.96, Math.max(0.5 + 0.5 * Math.abs(v), mixn(c[2] - 4, 0.5, Math.min(1, t * 3)) + air)]); }
+    for (let r = 1; r < NR; r++) { const t = (ROWS[r] + ROWS[r - 1]) / 2, a = v * (30 + 52 * t) * out * D, air = 9 * Math.sin(t * Math.PI) * Math.abs(v) * (1 - sm((f - 28) / 9)); q.push([q[r - 1][0] + LEN.down[r - 1][i] * Math.cos(a) * 0.96, q[r - 1][1] + LEN.down[r - 1][i] * Math.sin(a) * 0.96, Math.max(0.5 + 0.5 * Math.abs(v), mixn(c[2] - 4, 0.5, Math.min(1, t * 3)) + air)]); }
     return q;
   }), P = ROWS.map((_, r) => COLS.map((_u, i) => p[i][r]));
   return lerpNet(was, { p: P, v: P.map((r) => r.map(() => [0, 0, 0] as V3)) }, k);
 };
-const LIGHTS = (f: number): Partial<Pose> => ({ fire: [f < 42 ? 1 : f < 44 ? 1.5 : clamp(1 - (f - 44) / 3), f < 50 ? 1 : f < 52 ? 1.5 : clamp(1 - (f - 52) / 3)] });
+const LIGHTS = (f: number): Partial<Pose> => ({ fire: [f < 44 ? 1 : f < 46 ? 1.5 : clamp((48 - f) / 2), f < 50 ? 1 : f < 52 ? 1.5 : clamp((54 - f) / 2)] });
 
 // --- THE HARVEST: feet set, the scythe up over her head in both hands, flat, like a roof; her dead climb it, and at each step she sinks a finger deeper and does not change her face ----------
 const ROOF: Partial<Nums> = { px: 0, py: 0, pz: -1.5, yaw: 0, pitch: 0, roll: 0, twist: 0, bend: -3, side: 0, turn: 0, up: 3, tilt: 0, look: 0.5, lfx: 5, lfy: 4, lft: 14, rfx: -5, rfy: -4, rft: -14, gx: 0, gy: 0, gz: 88, gk: HUB, az: -90, el: 0, ro: -13, L: 0.29, R: 0.47, lon: 1, ron: 1, le: 80, re: 80, arms: 1.46, open: 0.6 };
@@ -379,9 +380,10 @@ const BIG_GO = (st: 1 | 2 | 3): Key[] => {
   const d = DEEP[st];
   return [
     { f: 0, ...ROOF, pz: -1.5 - d, gz: 88 - d * 1.3, lfx: 5 + d * 0.5, lfy: 4 + d * 0.3, rfx: -5 - d * 0.5, rfy: -4 - d * 0.3, open: 0.8 },
-    { f: 3.5, px: -7, py: -2, pz: -7 - d * 0.5, yaw: -40, twist: -36, pitch: -5, bend: -8, side: 4, look: 0, turn: 34, gx: -4, gy: -7, gz: 81 - d * 0.6, az: -168, el: 0, ro: -16, rft: -44, lfx: 12, lfz: 3, open: 1 },
-    { f: 5, e: 'lin', px: -2, pz: -6, yaw: -20, twist: -24, pitch: -1, bend: -2, gx: 0, gy: -6, gz: 83, az: -134, lfx: 18 },
-    { f: 6.5, e: 'lin', px: 7, py: 0, pz: -5, yaw: 14, twist: 4, pitch: 5, bend: 6, turn: 8, gx: 10, gy: -3, gz: 83, az: -72, lfx: 24, lfz: 0, rfp: 16 },
+    // (six pictures of winding up under all that weight, two of letting go)
+    { f: 3, px: -5, py: -1, pz: -6 - d * 0.6, yaw: -30, twist: -26, pitch: -3, bend: -6, side: 3, look: 0, turn: 24, gx: -3, gy: -5, gz: 83 - d * 0.7, az: -140, ro: -15, rft: -40, open: 1 },
+    { f: 6, px: -10, py: -3, pz: -10 - d * 0.35, yaw: -48, twist: -42, pitch: -7, bend: -10, side: 5, turn: 40, gx: -6, gy: -8, gz: 79 - d * 0.4, az: -184, ro: -17, arms: 1.6, lfx: 9, lfz: 4, rft: -52 },
+    { f: 7, e: 'lin', px: 4, py: 0, pz: -6, yaw: -2, twist: -8, pitch: 2, bend: 2, side: 0, turn: 14, gx: 8, gy: -4, gz: 82, az: -96, ro: -13, arms: 1.46, lfx: 24, lfz: 1, rfp: 14 },
     { f: 8, e: 'lin', px: 15, pz: -6, yaw: 44, twist: 30, pitch: 10, bend: 12, side: -3, turn: 0, gx: 20, gy: 2, gz: 78, az: -8, gone: 1, lon: 0, ron: 0, arms: 1.1, lx: 40, ly: 11, lz: 66, lda: 8, lde: 10, lpa: 0, lpe: -80, rat: 1, rx: 39, ry: 0, rz: 64, rda: 5, rde: 6, rpa: 0, rpe: -84, rft: -10, rfp: 26, le: 6, re: 6 },
     { f: 10, px: 18, pz: -7, yaw: 58, twist: 40, pitch: 9, bend: 10, lx: 36, ly: 22, lz: 50, lda: 24, lde: -6, rx: 38, ry: 9, rz: 46, rda: 14, rde: -8, rfp: 32 },
     { f: 13, px: 13, pz: -4.5, yaw: 42, twist: 26, pitch: 2, bend: 0, turn: -6, look: 0.3, arms: 1, lx: 29, ly: 23, lz: 47, lda: 24, lde: 4, lpa: 20, lpe: -30, rat: 1, rx: 25, ry: 0, rz: 41, rda: 10, rde: -10, rpa: 60, rpe: -40, lfx: 19, rfp: 14 },
@@ -402,11 +404,12 @@ const OVER = (t: number, u: number): V3 => { const a = u * (50 + 26 * t) * D; re
 const WAVE_OVER = (f: number): Air => { const k = sm((f - 1) / 4.5) * (1 - sm((f - 8) / 4)); return k <= 0 ? { home: f > 9 ? 1.5 : 1, heavy: f > 9 ? 1.4 : 1 } : { heavy: 1 - k, home: f > 9 ? 1.5 : 1.1, shape: OVER, k }; };
 /** (the bones let go of it, each its own way, and are gone when they lie) */
 const OFF = (f: number, p: Pose): Partial<Pose> => {
-  if (f < 1 || f > 10) return {};
+  if (f < 1 || f > 9) return {};
   const t = f - 1, r = ringOf(scytheOf(poseOf(numsAt(BIG_END, 1)).scythe));
   void p;
   return { bones: PIECES.flatMap((q, i) => {
-    if (q.step === 3 && (q.kind === 'spoke' || q.a > 260)) return [];
+    // (few and large: five ribs)
+    if (q.kind === 'spoke' || q.a > 260) return [];
     const b = locked(r, i), a = q.a * D, o = add(mul(r.u, Math.cos(a)), mul(r.e, Math.sin(a))), far = 20 * (1 - 0.8 ** t), up = 5.2 + 1.6 * Math.sin(i * 2.4), z = b.c[2] + up * t - 1.25 * t * t, down = z < 4, s = 0.92 * (down ? clamp((z + 15) / 17) : 1);
     return s < 0.25 ? [] : [{ ...flung(b, [o[0] * far, o[1] * far, Math.max(z, 4 * s) - b.c[2]], [Math.sin(i * 1.7), Math.cos(i * 1.7), 0.6], (24 + 8 * (i % 3)) * t * (i % 2 ? 1 : -1)), s }];
   }) };
@@ -442,7 +445,7 @@ export const QUEEN: Record<string, MoveList> = {
   big_end: list('big_end', { K: BIG_END, n: 20, from: () => netOf('big_wait', 0), air: WAVE_OVER, more: OFF }, { hit: 1, pack: 'throw' }),
   struck_f: list('struck_f', { K: STRUCK_F, n: 11, air: LASH(1) }, { pack: 'hurt' }),
   struck_b: list('struck_b', { K: STRUCK_B, n: 11, air: LASH(-1) }, { pack: 'hurt' }),
-  fall: list('fall', { K: FALL, n: 60, air: FALLING, lay: LAY_FALL, more: LIGHTS }, { pack: 'hurt', shown: (i) => (i < 30 ? i : HALF(i)) }),
+  fall: list('fall', { K: FALL, n: 60, air: FALLING, lay: LAY_FALL, more: LIGHTS }, { pack: 'hurt', shown: (i) => (i < 44 ? i : HALF(i)) }),
   card: list('card', { K: breath(120, 2), n: 120, round: true, air: STIRS }, { loop: 0, pack: 'card', card: true, shown: HALF, still: 0 }),
 };
 

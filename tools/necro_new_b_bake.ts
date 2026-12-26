@@ -39,7 +39,7 @@ interface Painted { colours: number[]; pics: Pic[]; sweep: Record<string, number
 const [mode, set, a2, a3, a4] = process.argv.slice(2);
 const L = listsOf(set), names = Object.keys(L), keyOf = (n: string, i: number): string => `${n}:${L[n].shown ? L[n].shown!(i) : i}`;
 const one = (v: number): number => Math.round(v * 10) / 10;
-const SWEEP = { before: 2.25, step: 0.25, rows: 22 };
+const SWEEP = { before: 1.5, step: 0.25, rows: 19 };
 if (mode === 'paint') {
   const s = Number(a2), side = SIDES[s], colours: number[] = [], at = new Map<number, number>(), pics: Pic[] = [], sweep: Painted['sweep'] = {}, done = new Set<string>(), only = a4 ? a4.split(',') : null, t0 = Date.now();
   for (const n of names) {

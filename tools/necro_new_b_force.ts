@@ -2,7 +2,7 @@
 //   node --import tsx tools/necro_new_b_force.ts <folder> ; then node tools/force_card.mjs --body <folder>/<move>/force.json
 import fs from 'node:fs';
 import { NB_BODY, restPose, scytheOf } from '../src/art/necro_new_b';
-import { QUEEN } from '../src/art/necro_new_moves';
+import { QUEEN, WHEEL } from '../src/art/necro_new_moves';
 import { stage } from '../src/art/skin';
 import { lerp3, solve } from '../src/art/skeleton';
 import type { V3 } from '../src/art/skeleton';
@@ -16,15 +16,18 @@ const LIST = [
   ['tap1', 'QUICK', 'the First Swath', 2.4, {}],
   ['tap2', 'QUICK', 'the Round', 2.4, {}],
   ['tap3', 'QUICK', 'the Gathering', 2.0, {}],
+  // (a thing thrown, the first of its kind: no bar yet. Its point is the blade's, in her hands till the 8th picture and on the wheel in the air from then on: 14 tiles a second)
+  ['big_go', 'NEW', 'the Harvest let go', 4.0, { kind: 'throw', whose: 'hero' }],
 ] as const;
+const wheel = (t: number): [number, number] => { const l = WHEEL[t < 3 ? 'wheel_from_3' : 'wheel_3'], sc = l.sc(t < 3 ? t : (t - 3) % l.n), [x, y] = at(scytheOf(sc!).edge(1)); return [r2(x + ((14 * t) / 30) * TILE), y]; };
 for (const [mv, cls, name, tiles, more] of LIST) {
   const L = QUEEN[mv];
   if (!L) continue;
   const weapon: number[][] = [], chest: number[][] = [];
-  for (let i = 0; i < L.n; i++) { const p = L.pose(i, 0), s = solve(NB_BODY, p.q); weapon.push(at(scytheOf(p.scythe).edge(1))); chest.push(at(lerp3(s.ribs, s.neck, 0.5))); }
+  for (let i = 0; i < L.n; i++) { const p = L.pose(i, 0), s = solve(NB_BODY, p.q); weapon.push(p.gone ? wheel(i - (L.hit as number)) : at(scytheOf(p.scythe).edge(1))); chest.push(at(lerp3(s.ribs, s.neck, 0.5))); }
   const c = L.hit as number, y = Math.max(-STRUCK, Math.min(0, weapon[c][1])), d = `${dir}/${mv}`;
   fs.mkdirSync(d, { recursive: true });
   fs.writeFileSync(`${d}/force.json`, JSON.stringify({ move: `the Necromancer: ${name}`, class: cls, made: 'new', view: 'facing the right of the screen, due east (her side `side`)', points: 'from the sculpt: tools/necro_new_b_force.ts', H, struckH: STRUCK, gameHitFrame: c,
-    beats: { start: 0, contact: c, end: L.n - 1 }, endsOn: 'through', weapon, chest, target: [r2(tiles * TILE), y], fx: {}, notes: { target: `a skeleton ${tiles} tiles before her; her Reap reaches 2.4 (heroes/six.gd)` }, ...more }));
+    beats: { start: 0, contact: c, end: L.n - 1 }, endsOn: 'through', weapon, chest, target: mv === 'big_go' ? [weapon[c][0], Math.max(-44, weapon[c][1])] : [r2(tiles * TILE), y], fx: {}, notes: { target: mv === 'big_go' ? 'where the wheel leaves her hands (as the Warrior\'s thrown axe is carded: docs/art/attacks/warrior/throw)' : `a skeleton ${tiles} tiles before her; her Reap reaches 2.4 (heroes/six.gd)` }, ...more }));
 }
 console.log('H', H, 'game px');

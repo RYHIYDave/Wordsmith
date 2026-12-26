@@ -25,12 +25,48 @@ func _turned(S, n: String, way: Vector2, p: Vector2) -> String:
 	return n if absf(a) < 24.0 else n + ("_l" if a < 0.0 else "_r")
 
 
+## DESIGNED NEW, WHAT IS HEARD WITH HER PICTURES: her backbone when it lashes (she is struck; her third blow), her fall; the whole wheel as it smacks into her hand; of her dead each with a blow of
+## his own, at most three in a second, the nearest to her first. The number: how long into the sound its blow is.
+const BLOWS := {"rib": ["nc_rib", 0.22], "wall": ["nc_claw", 0.2], "lance": ["nc_spear", 0.13], "giant": ["nc_giant_blow", 0.1]}
+var _on_was := ["", 0]
+var _rang: Array = []
+func _aloud() -> void:
+	var on := str(kit._shown[0])
+	var i := int(kit._shown[1])
+	if on.begins_with("struck") and (_on_was[0] != on or i < int(_on_was[1])):
+		kit.snd("nc_spine", "", 0.0)
+	elif on == "tap3" and i >= 8 and (_on_was[0] != on or int(_on_was[1]) < 8):
+		kit.snd("nc_spine", "", 0.0)
+	elif on == "fall" and _on_was[0] != on:
+		kit.snd("nc_falls", "", 0.0)
+	_on_was = [on, i]
+	for w in kit.wheels:
+		if w["back"] and int(w["step"]) >= 3 and not w.has("rang") and Vector2(w["x"], w["y"]).distance_to(kit.h.world) < float(kit.N["speed"]) * 0.17 + 0.4:
+			w["rang"] = true
+			kit.snd("nc_wheel_back", "", 0.0)
+
+
+## (`who`: [how far from her, his kind] of each that strikes now; `lands`: in how many seconds)
+func _blows_aloud(who: Array, lands: float) -> void:
+	_rang = _rang.filter(func(t): return kit._clock - float(t) < 1.0)
+	who.sort_custom(func(a, b): return a[0] < b[0])
+	for q in who:
+		if _rang.size() >= 3:
+			return
+		_rang.append(kit._clock)
+		var b: Array = BLOWS[q[1]]
+		kit._after(maxf(0.0, lands - float(b[1])) + 0.03 * (_rang.size() - 1), func() -> void: kit.snd(b[0], "", 0.0))
+
+
 ## As her blow is wound up, so are theirs: each goes for whom it will strike.
 var _wound := false
 func stands_now(dt: float) -> void:
 	var D = _dead_set()
 	var G = Sets.get_set("necromancer_anew_giant")
 	var wind: bool = not kit.windup.is_empty() and int(kit.windup["skill"]) == 0
+	if Sets.NECRO_NEW:
+		_aloud()
+	var struck: Array = []
 	if wind and not _wound:
 		for d in kit.dead:
 			if d["st"] != "follow":
@@ -42,6 +78,9 @@ func stands_now(dt: float) -> void:
 				d["way"] = m.world - p
 				d["from"] = p
 				d["to"] = m.world - (m.world - p).normalized() * (float(m.r) + 0.4)
+				struck.append([p.distance_to(kit.h.world), "giant" if kit.h.has("ncgiant") and int(d["n"]) >= 2 else KINDS[int(d["slot"]) % 3]])
+	if Sets.NECRO_NEW and not struck.is_empty():
+		_blows_aloud(struck, float(kit.windup.get("t", 0.267)))
 	_wound = wind
 	for d in kit.dead:
 		var p := Vector2(d["x"], d["y"])

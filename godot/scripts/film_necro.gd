@@ -1,4 +1,5 @@
 ## THE NECROMANCER DESIGNED NEW, IN THE RUNNING GAME (`--only=necrofilm --cls=necromancer --necronew=1 --shots=<dir>`; tools/necro_new_b_film.sh). The picture bare: no buttons, no names, no map.
+## `--part=moves`: every one of her lists as the game plays it, one after another (with `--every=2 --near=1` a picture of each second one, close to her).
 ## `--part=page`: she stands with her dead round her, every way she can face: pictures, for the page. `--part=crowd`: the same in the thick of a crowd. `--floor=`, `--laying=`, `--spot=x,y`,
 ## `--spots=<n>`: places to choose from; `--kinds=a,b`: who comes. FILM <second> <what> is told on the log.
 extends "res://scripts/film_nun.gd"
@@ -11,6 +12,13 @@ var _alone := false
 var _set: Array = []
 func _still() -> void:
 	super()
+	if _falls_now:
+		h.life = 0.0
+	if _called_only:
+		for m in M._monsters.list.duplicate():
+			if is_instance_valid(m) and not foes_.has(m) and not m.dead:
+				M._monsters.list.erase(m)
+				m.queue_free()
 	if _mid:
 		h.lean = Vector2(float(M._arg("lx")), -20.0 + float(M._arg("ly")))
 		h._cam.zoom = Vector2.ONE * (float(M._arg("zoom")) if M._arg("zoom") != "" else 1.0)
@@ -98,6 +106,8 @@ func run(main, hero, d: String) -> void:
 			await _page(false)
 		"crowd":
 			await _page(true)
+		"moves":
+			await _moves()
 	M.get_tree().process_frame.disconnect(_still)
 
 
@@ -135,3 +145,94 @@ func _page(crowd: bool) -> void:
 		await _snap("%s_%d" % ["crowd" if crowd else "page", k])
 		print("SHOWN %d %s side %d zoom %s" % [k, h.kit._shown, h._side, h._cam.zoom])
 	h.scene_pace = 0.0
+
+
+## Every one of her lists as the game plays it.
+func _moves() -> void:
+	_mid = true
+	_called_only = true
+	h.kit.dead.clear()
+	who = "moves"
+	var f0 := Engine.get_process_frames()
+	var tell := func(w: String) -> void: print("FILM %.2f %s (picture %d) %s" % [(Engine.get_process_frames() - f0) / 30.0, w, _shots, h.kit._shown])
+	var only: PackedStringArray = M._arg("lists").split(",") if M._arg("lists") != "" else PackedStringArray()
+	var on := func(w: String) -> bool: return only.is_empty() or only.has(w)
+	h._turn(side)
+	if on.call("stand"):
+		tell.call("stands")
+		await _play(0.6)
+		for n in ["stand2", "stand3"]:
+			tell.call(n)
+			h.kit._habit = {"t": h.kit._anim_t, "wait": 0.0, "n": n}
+			await _play(2.0)
+	if on.call("run"):
+		for k in 4:
+			var way := side.rotated(k * PI / 2.0)
+			tell.call("glides %d" % k)
+			await _play(0.7, func(_t: float) -> void: h.auto_dir = way)
+		h.auto_dir = Vector2.ZERO
+		await _play(0.2)
+	if on.call("tap"):
+		h._turn(side)
+		_come([[1.9, 0.0, 1.4], [2.2, 34.0, 1.6], [2.2, -34.0, 1.6]], 0.5, 1.0e6)
+		_raise(3)
+		await _play(0.3)
+		tell.call("three blows")
+		h.kit.blow = -1
+		await _play(2.5, func(t: float) -> void:
+			h._turn(side)
+			h.auto_attack = t < 1.75 and fmod(t, 0.2) < 0.1)
+		h.auto_attack = false
+		_gone_all()
+	if on.call("hold"):
+		_come([[4.0, 0.0, 3.6], [4.6, 16.0, 4.0]], 0.4, 1.0e6)
+		_raise(3)
+		await _play(0.3)
+		tell.call("points")
+		await _play(1.6, func(t: float) -> void: h.auto_whirl = t < 0.1)
+		h.auto_whirl = false
+		_gone_all()
+	if on.call("roll"):
+		tell.call("rolls")
+		h.auto_roll = h.world - side * 3.0
+		await _play(0.9)
+	if on.call("big"):
+		h._turn(side)
+		_come([[4.0, 0.0, 3.6], [5.0, 12.0, 4.6]], 0.4, 1.0e6)
+		_raise(5)
+		await _play(0.2)
+		tell.call("lifts the wheel")
+		_clear_waits()
+		h.aim_hold.start(side, "test")
+		await _play(2.75, func(_t: float) -> void:
+			if h.big.held():
+				h.aim_hold.aim(side * 6.0, -1.0, 6.0))
+		tell.call("lets it go, step %d" % h.big.steps)
+		h.aim_hold.let_go()
+		await _play(2.4)
+		_gone_all()
+	if on.call("struck"):
+		for d in [1.0, -1.0]:
+			h._turn(side)
+			_come([[1.6, 0.0 if d > 0.0 else 180.0, 1.5]], 1.0, 1.0e6)
+			await _play(0.2)
+			tell.call("struck")
+			h.unhurt = false
+			h._invuln = 0.0
+			h.hurt_by(h.max_life * 0.3, "phys", [], {"knock": 1.0}, foes_[0] if foes_.size() > 0 else null)
+			h.unhurt = true
+			await _play(0.7)
+			_gone_all()
+	if on.call("fall"):
+		tell.call("falls")
+		_falls_now = true
+		h.unhurt = false
+		h._invuln = 0.0
+		h.hurt_by(h.max_life * 50.0, "phys", [], {}, null)
+		await _play(2.6)
+	tell.call("end")
+
+
+var _falls_now := false
+## (nobody but whom the film has called: the floor's own stay away)
+var _called_only := false
