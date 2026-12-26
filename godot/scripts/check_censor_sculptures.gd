@@ -444,9 +444,36 @@ var _clock0 := 0.0
 var _at_was := Vector2.INF
 var _idled := 0.0
 var _stood_still := 0.0
+## Dice of their own for each who has a say in the fight: thrown anew right before it is his turn, whatever flickered in the hall before him in this frame (some of that goes by the program's clock, not the fight's).
+class Dice:
+	extends Node
+	var of
+	var no := 0
+	func _process(_dt: float) -> void:
+		if of._dice >= 0:
+			seed(hash("%s %d %d" % [of.M._arg("seed"), of._dice, no]))
+
+
+func _own_dice() -> void:
+	var n := 0
+	for who in [h, M._monsters, Busts.live if Busts.here() else null, M.get("fx")]:
+		n += 1
+		if who == null or not who is Node or who.get_parent() == null:
+			continue
+		var d := Dice.new()
+		d.of = self
+		d.no = n
+		d.process_priority = who.process_priority
+		who.get_parent().add_child(d)
+		who.get_parent().move_child(d, who.get_index())
+
+
 func _frame() -> void:
 	await M.get_tree().process_frame
 	if _dice >= 0:
+		if M._arg("trail") == "1":
+			# (what the dice would show next: whether as many were thrown in the frame before)
+			print("DICE %d %d" % [_dice, randi() % 100000])
 		_dice += 1
 		M._monsters.film_clock = 1000.0 + _dice / 30.0
 		seed(hash("%s %d" % [M._arg("seed"), _dice]))
@@ -524,6 +551,7 @@ func _fight() -> void:
 	M._monsters.used = {}
 	# (his sheets come in as fast as the machine reads them, so the scene before is some frames longer or shorter each time: from here on the dice are the seed's own, and the fight is the same one every time)
 	_dice = 0
+	_own_dice()
 	h.blow_log = []
 	_clock0 = boss.h2.clock
 	for b in (Busts.live.list if Busts.here() else []):
