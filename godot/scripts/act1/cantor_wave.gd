@@ -63,7 +63,8 @@ vec4 where(vec2 g, bool all_) {
 	if (half_ < 3.2) { float u = off(a, atan(way.y, way.x)) / half_; h *= sqrt(clamp(1.0 - u * u * u, 0.0, 1.0)); }
 	if (broad < 50.0) { float u = abs(dot(d, vec2(-way.y, way.x))) / broad; h *= sqrt(clamp(1.0 - u * u * u, 0.0, 1.0)); }
 	if (tail > 0.0) { float b = mod((lead - a) * turn, 6.28318); h *= b > tail ? 0.0 : smoothstep(0.0, 0.14, b) * pow(1.0 - b / tail, 0.7); h *= smoothstep(b / tail - 0.72, b / tail - 0.32, nr(a, lines * 0.7, seed + 41.0)); }
-	if (rag > 0.0) { h *= smoothstep(rag - 0.25, rag + 0.05, nr(a, lines * 0.6, seed + 43.0)); }
+	// (torn in broad pieces and narrow ones: all of one width they were a comb)
+	if (rag > 0.0) { h *= smoothstep(rag - 0.25, rag + 0.05, 0.62 * nr(a, lines * 0.19, seed + 43.0) + 0.5 * nr(a, lines * 0.47, seed + 47.0) - 0.06); }
 	for (int i = 0; i < 4; i++) { if (lee[i].w > 0.5) { float o = off(a, lee[i].x); if (o < 1.2) { float al = r * cos(o) - lee[i].y; h *= al > -0.35 && al < 2.7 ? smoothstep(0.0, 0.35, r * sin(o) - lee[i].z * (1.0 - 0.18 * max(0.0, al))) : 1.0; } } }
 	return vec4(a, s, h, lip * (0.45 + 1.1 * q.a));
 }
@@ -92,7 +93,10 @@ void fragment() {
 		// (the end of the sand may lie far within: then all that is within has to be looked at)
 		for (int side_ = 0; side_ < 2 && hit < 0.0; side_++) {
 			float from = min(top, (side_ == 0 ? yo : -yi) - e.y), to = max(0.0, (side_ == 0 ? 0.0 : -yo) - e.y);
-			for (float z = ceil(from); z >= to; z -= pace) {
+			from = ceil(from);
+			// (every second dot of the ground: the same ones for one row as for the next, else its spray stands in lines)
+			if (pace > 1.0 && mod(floor(p.y) + from, 2.0) > 0.5) { from += 1.0; }
+			for (float z = from; z >= to; z -= pace) {
 				vec4 w = where(p + vec2(0.0, z), false);
 				if (w.z <= 0.0) { continue; }
 				float h = prof(w, over(w, z));
@@ -121,7 +125,9 @@ void fragment() {
 				// (sand pours off the lip before it: streaks that fall, each pointed at its lower end)
 				float cell = floor(w.x * lines * 1.2 / 6.28318), across = abs(fract(w.x * lines * 1.2 / 6.28318) - 0.5) * 2.0;
 				float lo = 1.0 - 1.6 * fract(h1(vec2(cell, seed + 3.0)) + t * 1.2), hi = lo + 0.25 + 0.4 * h1(vec2(cell, seed + 4.0));
-				if (up > lo && up < hi && across < smoothstep(lo, lo + 0.25, up) * smoothstep(hi, hi - 0.12, up) && h1(vec2(cell, seed + 5.0)) > 0.35) { q += 1.5; }
+				// (some five dots wide at the most, however large the ring has grown)
+				float slim = clamp(lines / (R * 47.0), 0.12, 1.0);
+				if (up > lo && up < hi && across < slim * smoothstep(lo, lo + 0.25, up) * smoothstep(hi, hi - 0.12, up) && h1(vec2(cell, seed + 5.0)) > 0.35) { q += 1.5; }
 				float edge = 0.86 - 0.22 * nr(w.x, lines * 0.7, seed + 31.0);
 				if (up > edge) { q = 5.1 + 0.9 * sun + (up > 0.95 ? 0.9 : 0.0); }
 				q = max(q, 0.0);

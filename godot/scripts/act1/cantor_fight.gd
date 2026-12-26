@@ -117,7 +117,6 @@ var _clock := 0.0
 var _keep := Vector2.ZERO
 var _up := 0.0
 var _landed := {}
-var _rolls := {}
 ## (his voice is on its way back to him: he stands and listens)
 var _comes_back := false
 

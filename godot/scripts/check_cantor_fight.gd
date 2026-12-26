@@ -407,6 +407,9 @@ func _signs() -> void:
 	h.practice = true
 	h.unhurt = false
 	var F = Fx.of(boss)
+	F.begin(boss, boss.h2)
+	# (nothing here is looked at: it needs --fixed-fps, and no particles of the graphics card)
+	RenderingServer.render_loop_enabled = false
 	var R := RandomNumberGenerator.new()
 	R.seed = 4
 	# [name, act, life, when its mark is read, the hero is set down at, how long it is watched]
