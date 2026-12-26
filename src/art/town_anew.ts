@@ -89,7 +89,6 @@ const tone = (s: number): number => (s < 0.0625 ? -0.6 : s > 0.9375 ? 0.6 : (s -
 export function paving(x: number, y: number): [number, number] {
   const j = Math.floor(y), two = h2(j, 7, 3) < 0.36, half = two && y - j >= 0.5 ? 1 : 0, y0 = j + half * 0.5, h = two ? 0.5 : 1, o = h2(j, half, 5) < 0.5 ? 0.25 : 0.75;
   const c = Math.floor(x + o), cut = h2(c, j * 2 + half, 6) < 0.42 ? 0.5 : 0, fx0 = x + o - c, part = cut && fx0 >= 0.5 ? 1 : 0, w = cut ? 0.5 : 1, fx = fx0 - part * 0.5, fy = y - y0;
-  S.cx = c - o + part * 0.5 + w / 2; S.cy = y0 + h / 2; // (a lamp's pool goes stone by stone)
   const s = h2(c * 2 + part, j * 2 + half, 8), ed = mn(fx, fy, w - fx, h - fy), chip = 0.022 + 0.05 * mx(0, noise(x * 5, y * 5, 7) - 0.66);
   if (ed < chip) return [tone(s) - 1.0, 1];
   return [tone(s) + (noise(x * 0.4, y * 0.4, 2) - 0.5) * 0.5 + (fy > h - chip - 0.03 || fx < chip + 0.03 ? 0.3 : 0) + (fy < chip + 0.03 || w - fx < chip + 0.03 ? 0.35 : 0), 0];
@@ -165,7 +164,7 @@ const TALE: Tale = {
   wound: (l, u, z) => (l !== at0 ? 9 : u > 20.6 && u < 22 ? wound(u, z, (out ??= stoneAt(GAP[0], GAP[1], at0, { lo: -99, hi: 23 }))) : u > 7.5 && u < 9.7 ? frame(u, z) : 9),
 };
 export const SKIN: Skin = {
-  water: SNOW, mist: MIST, head: headAt, worked: [STONE, FLAG], crisp: true, fineRim: true, oneGlow: true, pool: [[2.7, 3.4], [1.9, 2.5], [1.1, 1.6], [0.42, 0.6]], floor: (x, y) => floorSkin(x, y), stone: stoneSkin, kerb: true, footLies: true,
+  water: SNOW, mist: MIST, head: headAt, worked: [STONE, FLAG], crisp: true, fineRim: true, oneGlow: true, rings: [[2.7, 3.4], [1.9, 2.5], [1.1, 1.6], [0.45, 0.62], [0.2, 0.28]], floor: (x, y) => floorSkin(x, y), stone: stoneSkin, kerb: true, footLies: true,
   other: (m, x, y, z, nz) => {
     if (m === WOOD) S.v = (noise((x - y) * 13 + noise(z * 2, x, 27) * 2, z * 2.4 + (x + y) * 2, 23) - 0.5) * 1.1;
     else if (m === IRON) (S.gloss = 0.4), (S.v = -0.3);
