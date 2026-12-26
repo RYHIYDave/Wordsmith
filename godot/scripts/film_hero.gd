@@ -920,3 +920,210 @@ func _tinkerer_wild() -> void:
 	_keeps = Callable()
 	_waits_at = Vector2.INF
 	Roller.kept = false
+
+
+# =====================================================================================================================
+## THE TINKERER'S SALVO MADE ANEW (`--scene=dragons`): a pack of three kinds, she walks a quarter of a circle round it and sweeps; the Troll Chieftain comes at her, she walks backward before him and
+## paints him from head to foot; two more on the run. `--scene=stills`: four pictures of the game, and the target snapping shut, saved as they are. How strong they are: `life` in her taps.
+const DragonLook := preload("res://scripts/heroes/tinkerer_dragon_look.gd")
+
+
+const PACK := ["dagger", "cultist", "wolf", "dagger", "cultist", "deer"]
+
+
+func _of_kinds(kinds: Array, how: Array, to: Vector2, pace: float, life: float) -> Array:
+	var had := _kinds
+	var out := []
+	for i in how.size():
+		_kinds = [kinds[i % kinds.size()]]
+		var n := foes_.size()
+		_call(to + way * float(how[i][0]) + DOWN * float(how[i][1]), pace)
+		if foes_.size() > n:
+			var m = foes_[-1]
+			m.max_life = maxf(1.0, h.avg_hit(0, 1.0) * life)
+			m.life = m.max_life
+			_stops[m] = [1.6, pace]
+			out.append(m)
+	_kinds = had
+	return out
+
+
+func _to_screen_way(d: Vector2) -> Vector2:
+	return Iso.to_screen(d.x, d.y).normalized() if d.length() > 0.001 else Vector2.ZERO
+
+
+## The hold: `walks` (seconds) -> the place she walks toward; `whom` -> who may be painted, in the order the lamp goes over them; till `done`. The lamp swings, it does not jump.
+func _paints(walks: Callable, whom: Callable, done: Callable, most := 4.0, swing := 5.0) -> void:
+	var first: Array = whom.call()
+	var at: Vector2 = (first[0].world - h.world) if not first.is_empty() else h.face
+	h._turn(at.normalized())
+	h.aim_hold.start(at, "test")
+	var a := at.angle()
+	var t := 0.0
+	while t < most and not done.call(t):
+		var p: Vector2 = walks.call(t)
+		h.auto_dir = _to_screen_way(p - h.world) if p.distance_to(h.world) > 0.12 else Vector2.ZERO
+		var all: Array = whom.call().filter(func(m): return is_instance_valid(m) and not m.dead)
+		var next := all.filter(func(m): return h.big.on(m) == 0 and not h.big._touched.any(func(q): return is_same(q["m"], m)))
+		var goal = next[0] if not next.is_empty() else (all[0] if not all.is_empty() else null)
+		if goal != null:
+			var dt: float = M.get_process_delta_time()
+			a += clampf(wrapf((goal.world - h.world).angle() - a, -PI, PI), -swing * dt, swing * dt)
+		h.aim_hold.aim(Vector2.from_angle(a), -1.0, 9.0)
+		await _play(0.001)
+		t += M.get_process_delta_time()
+	print("NOTE %d locks in %.2f s" % [h.big.locks.size(), t])
+	h.aim_hold.let_go()
+
+
+func _tinkerer_dragons() -> void:
+	preload("res://scripts/heroes/tinkerer_look.gd").bare = true
+	preload("res://scripts/roll.gd").bare = true
+	Roller.kept = true
+	_home = h.world
+	var L := float(M._arg("life")) if M._arg("life") != "" else 0.9
+	# --- the pack ---
+	zoom = 1.75
+	lean_ = Vector2(120.0, 0.0)
+	_lean = lean_
+	var mid := _p(5.4, 0.2)
+	var pack := _of_kinds(PACK, [[-1.5, 0.2], [-0.6, -1.3], [-0.5, 1.4], [0.4, 0.1], [0.9, -1.9], [1.2, 1.7], [1.7, -0.5], [2.2, 0.9], [2.7, -1.5], [3.1, 0.2]], mid + way * 2.2, 1.5, L)
+	_told("she runs at them")
+	await _run_by([_p(1.2, -1.6)])
+	_told("the fan goes up, she walks round them")
+	var r := 4.6
+	await _paints(func(t: float) -> Vector2:
+			var a := deg_to_rad(202.0 - 46.0 * minf(2.6, t + 0.35))
+			return mid + way * cos(a) * r * 1.02 + DOWN * -sin(a) * r * 0.86,
+		func() -> Array:
+			var all: Array = pack.filter(func(m): return is_instance_valid(m) and not m.dead)
+			all.sort_custom(func(p, q): return wrapf((p.world - h.world).angle() - (mid - h.world).angle(), -PI, PI) < wrapf((q.world - h.world).angle() - (mid - h.world).angle(), -PI, PI))
+			return all,
+		func(t: float) -> bool: return h.big.locks.size() >= 8 and h.big._last_lock > 0.35 and t > 1.7)
+	_told("let go")
+	await _play(0.62)
+	_told("she walks on, they hunt")
+	lean_ = Vector2(90.0, 10.0)
+	await _run_by([h.world + DOWN * 0.9 + way * 0.4, h.world + DOWN * 1.2 + way * 1.8])
+	await _run_by([h.world + way * 1.6])
+	_told("%d of the pack left" % _living().size())
+	# --- the knight ---
+	zoom = 1.7
+	lean_ = Vector2(110.0, -30.0)
+	var here: Vector2 = h.world
+	var K: Array = _of_kinds([M._arg("boss") if M._arg("boss") != "" else "warchief"], [[0.0, 0.0]], here + way * 6.6 + DOWN * -1.2, 2.6, float(M._arg("knight")) if M._arg("knight") != "" else 4.0)
+	await _run_by([here + way * 0.9])
+	for m in _living():
+		if not K.has(m):
+			_stops[m] = [99.0, 0.0]
+	_told("he comes at her, she walks back before him")
+	await _paints(func(_t: float) -> Vector2: return h.world + (h.world - K[0].world).normalized() * 2.0 if is_instance_valid(K[0]) else h.world,
+		func() -> Array: return K, func(t: float) -> bool: return h.big.locks.size() >= 8 and h.big._last_lock > 0.3)
+	_told("let go")
+	await _play(0.62)
+	lean_ = Vector2(130.0, -20.0)
+	await _run_by([h.world - way * 0.6 + DOWN * 1.0, h.world - way * 0.2 + DOWN * 2.0])
+	h._turn((K[0].world - h.world).normalized() if is_instance_valid(K[0]) else way)
+	await _run_by([h.world + way * 1.2 + DOWN * 0.4])
+	_told("the knight %s" % ("down" if not is_instance_valid(K[0]) or K[0].dead else "STANDS"))
+	# --- two on the run ---
+	zoom = 1.8
+	lean_ = Vector2(120.0, 0.0)
+	here = h.world
+	var two := _of_kinds(["dagger", "cultist"], [[0.0, -0.8], [0.5, 1.0]], here + way * 6.2, 2.4, 0.5)
+	await _run_by([here + way * 1.0])
+	_told("two on the run")
+	await _paints(func(_t: float) -> Vector2: return h.world + way * 2.0 + DOWN * -0.7, func() -> Array: return two, func(_t: float) -> bool: return h.big.locks.size() >= 2 and h.big._last_lock > 0.2)
+	_told("let go")
+	await _play(0.24)
+	await _run_by([h.world + way * 1.0 + DOWN * -1.4, h.world + way * 3.0 + DOWN * -2.0, h.world + way * 5.0 + DOWN * -2.2])
+	h.auto_dir = _to_screen_way(way)
+	await _play(0.5)
+	h.auto_dir = Vector2.ZERO
+	print("NOTE %d left standing" % _living().size())
+	Roller.kept = false
+
+
+func _shoot(name: String) -> void:
+	await RenderingServer.frame_post_draw
+	M.get_viewport().get_texture().get_image().save_png("%s/%s.png" % [dir, name])
+
+
+func _tinkerer_stills() -> void:
+	preload("res://scripts/heroes/tinkerer_look.gd").bare = true
+	Roller.kept = true
+	_home = h.world
+	zoom = 1.7
+	lean_ = Vector2(120.0, 0.0)
+	_lean = lean_
+	var wide := [[-1.5, 0.2], [-0.6, -1.3], [-0.5, 1.4], [0.4, 0.1], [0.9, -1.9], [1.2, 1.7], [1.7, -0.5], [2.2, 0.9], [2.7, -1.5], [3.1, 0.2]]
+	var by_way := func(all: Array) -> Array:
+		all = all.filter(func(m): return is_instance_valid(m) and not m.dead)
+		all.sort_custom(func(p, q): return p.world.dot(DOWN) < q.world.dot(DOWN))
+		return all
+	# (1: sideways, sweeping; its corners as they snap, on a small one)
+	var pack := _of_kinds(PACK, wide, _p(5.6, 0.0), 0.0, 50.0)
+	await _play(0.3)
+	var shots := {"n": 0}
+	await _paints(func(_t: float) -> Vector2: return h.world + DOWN * 2.0, func() -> Array: return by_way.call(pack), func(t: float) -> bool: return h.big.locks.size() >= 5)
+	h.big.stop()
+	await _hold_and_shoot("1_sideways", pack, by_way, 5, true)
+	# (4: in the air)
+	h.aim_hold.start(way, "test")
+	await _again(pack, by_way, 8)
+	h.aim_hold.let_go()
+	for i in 12:
+		await _play(0.1)
+		await _shoot("4_air_%02d" % i)
+	_living_off()
+	await _play(1.6)
+	# (2: six in a heap)
+	var heap := _of_kinds(PACK, [[0.0, 0.0], [0.45, -0.4], [0.35, 0.5], [-0.45, 0.15], [0.8, 0.1], [-0.1, -0.6], [0.3, 0.9]], _p(3.8, 0.4), 0.0, 50.0)
+	await _hold_and_shoot("2_heap", heap, by_way, 6, false)
+	_living_off()
+	await _play(0.6)
+	# (3: a boss with eight)
+	var K := _of_kinds([M._arg("boss") if M._arg("boss") != "" else "warchief"], [[0.0, 0.0]], _p(4.4, 0.0), 0.0, 500.0)
+	await _hold_and_shoot("3_boss", K, by_way, 8, false)
+
+
+func _again(whom: Array, order: Callable, n: int) -> void:
+	var t := 0.0
+	while t < 4.0 and h.big.locks.size() < n:
+		var all: Array = order.call(whom)
+		var next := all.filter(func(m): return h.big.on(m) == 0)
+		var g = next[0] if not next.is_empty() else all[0]
+		h.aim_hold.aim(g.world - h.world, -1.0, 9.0)
+		await _play(0.001)
+		t += M.get_process_delta_time()
+
+
+func _hold_and_shoot(name: String, whom: Array, order: Callable, n: int, walks: bool) -> void:
+	h.world = _home
+	h.kit.charges[2] = 1
+	h.kit.cd[2] = 0.0
+	h.aim_hold.start(way, "test")
+	var t := 0.0
+	var i := 0
+	while t < 4.5 and (h.big.locks.size() < n or h.big._last_lock < 0.4):
+		if walks:
+			h.auto_dir = Vector2.DOWN
+		var all: Array = order.call(whom)
+		var next := all.filter(func(m): return h.big.on(m) == 0)
+		var g = next[0] if not next.is_empty() else all[0]
+		h.aim_hold.aim(g.world - h.world, -1.0, 9.0)
+		await _play(0.001)
+		t += M.get_process_delta_time()
+		if h.big.locks.size() >= 1 and i < 14:
+			var q: Dictionary = h.big.locks[0]
+			var p: Array = h.big.look.spot_of(q["m"], int(q["spot"]), q["m"].world)
+			var on: Vector2 = h.big.look.nodes["top"].get_global_transform_with_canvas() * (Iso.to_screen((p[0] as Vector2).x, (p[0] as Vector2).y) - Vector2(0, float(p[1]))) if h.big.look.nodes.has("top") else Vector2.ZERO
+			print("SNAP %s %d %.0f %.0f %.3f %d" % [name, i, on.x, on.y, float(q["t"]), h.big.locks.size()])
+			await _shoot("%s_snap_%02d" % [name, i])
+			i += 1
+	await _shoot(name)
+	h.auto_dir = Vector2.ZERO
+	h.big.stop()
+	h.aim_hold.clear()
+	h.kit.charges[2] = 1
+	h.kit.cd[2] = 0.0

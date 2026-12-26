@@ -1,7 +1,7 @@
 ## THE TINKERER'S SALVO, MADE ANEW (the owner, 25 Dec 2026: “The rockets look flat and the laser and targeting needs to be more interactive.  Like a red target on enemies locked onto.  And
 ## she needs to be able to be move during the laser phase”; “And can we fantasy up the rockets?  They're just like straight up missiles”). In place of big/tinkerer.gd while aimed.gd TINK_DRAGONS is on.
 ##   HELD: half a wheel of eight burrows swings up over her shoulders; she walks any way at 70 of 100 of her pace and looks where she aims (legs one way, lamp another). HER LASER ends on the first
-##     thing it meets. Whoever it touches is LOCKED, a tenth of a second apart, however fast it sweeps: four red corners snap shut on him, and in the fan a lid flies up and a small dragon looks at
+##     thing it meets (one already locked as often as he can be lets it by to a free one behind him). Whoever it touches is LOCKED, a tenth of a second apart, however fast it sweeps: four red corners snap shut on him, and in the fan a lid flies up and a small dragon looks at
 ##     him. The same one again after a quarter of a second, while there is room on him: a small foe takes one, a big one two or three, a boss all eight, each at another place of his body.
 ##   LET GO: she plants her feet, and they go up one after another, hang, throw their wings open and hunt, each its own way to its own target; it is followed where it runs; dead before its dragon
 ##     has come, the nearest who lives has it. No lock: one dragon down the laser. By itself after 5 s.
@@ -14,7 +14,7 @@ const Buzz := preload("res://scripts/hit_buzz.gd")
 const MOVE_OWN := {
 	"name": "SALVO", "verb": "WAKE THE DRAGONS", "icon": "blastjump", "hit": 0.52, "kind": "charge", "steps": [99.0, 99.0, 99.0], "longest": 5.0, "mark": "", "reach": 10.0, "walk": 0.7, "turn": 1000.0,
 	"end_walks": true, "mana": 14.0, "cast": "melee", "onehand": 3, "pics": {}, "sound_in": ["golem", -12.0], "sound_go": ["", 0.0],
-	"text": "Swipe and hold: you walk and sweep a laser. Each enemy the laser touches is locked onto, up to 8 locks: 1 on a small enemy, 3 on a big one, all 8 on a boss. Let go: a clockwork dragon flies at each lock and blows up within 1.2 tiles for 52% of your TAP's damage. Your Golem sends a small one at each lock too, for 50% of that. No locks: 1 dragon straight ahead.",
+	"text": "Swipe and hold: you walk and sweep a laser. Each enemy the laser touches is locked onto, up to 8 locks: 1 on a small enemy, up to 3 on a big one, all 8 on a boss. Let go: a clockwork dragon flies at each lock and blows up within 1.2 tiles for 52% of your TAP's damage. Your Golem sends a small one at each lock too, for 50% of that. No locks: 1 dragon straight ahead.",
 }
 const PAINTED_OWN := {}
 const S := {
@@ -56,7 +56,7 @@ func step(dt: float, hooked: bool, way: Vector2) -> bool:
 
 
 static func room_on(m) -> int:
-	return 8 if m.boss else (3 if m.r >= 0.53 else (2 if m.r >= 0.4 else 1))
+	return 8 if m.boss or m.r >= 0.8 else (3 if m.r >= 0.53 else (2 if m.r >= 0.4 else 1))
 
 
 func on(m) -> int:
@@ -103,15 +103,25 @@ func meets(from: Vector2, d: Vector2, reach: float) -> Dictionary:
 	var most := from.distance_to(end)
 	var best = null
 	var bs := INF
+	var done = null
+	var ds := INF
 	for m in foes():
 		var v: Vector2 = m.world - from
 		var s := v.dot(d)
 		var side := absf(v.dot(d.orthogonal()))
 		if s < 0.1 or s - m.r > most or side > m.r + float(S["wide"]):
 			continue
-		if s < bs:
+		# (one who has no room for another lock lets it by to whoever stands free behind him)
+		if on(m) >= room_on(m):
+			if s < ds:
+				ds = s
+				done = m
+		elif s < bs:
 			bs = s
 			best = m
+	if best == null and done != null:
+		best = done
+		bs = ds
 	if best == null:
 		return {"m": null, "at": end, "wall": most < reach - 0.2}
 	# (on him: as far along as his body begins there)
@@ -174,7 +184,7 @@ func _clicks(n: int) -> void:
 		h.sfx._same_last.erase("click")
 		h.sfx.play("click", 0.0)
 		if h.sfx.last_player != null:
-			h.sfx.last_player.pitch_scale = pow(2.0, (n - 1) * [0.0, 2.0, 4.0, 5.0, 7.0, 9.0, 11.0, 12.0][n - 1] / maxf(1.0, n - 1) / 12.0)
+			h.sfx.last_player.pitch_scale = pow(2.0, float([0, 2, 4, 5, 7, 9, 11, 12][clampi(n - 1, 0, 7)]) / 12.0)
 	if n == int(S["most"]):
 		_heard("lock_full", "notch", -2.0)
 	_heard("dragon_wakes", "", 0.0)
@@ -303,10 +313,10 @@ func _flies(q: Dictionary, dt: float) -> void:
 		w = 1.0 - e
 		var a: Vector2 = q["p1"]
 		var b: Vector2 = end[0]
-		var on_ := (b - a).normalized() if a.distance_to(b) > 0.05 else h.face
-		var out := on_.orthogonal() * float(q["side"])
-		var c1 := a + on_ * a.distance_to(b) * 0.12 + out
-		var c2 := a.lerp(b, 0.72) + out * 0.75
+		var on_: Vector2 = (b - a).normalized() if a.distance_to(b) > 0.05 else h.face
+		var out: Vector2 = on_.orthogonal() * float(q["side"])
+		var c1: Vector2 = a + on_ * a.distance_to(b) * 0.12 + out
+		var c2: Vector2 = a.lerp(b, 0.72) + out * 0.75
 		q["p"] = a * w * w * w + c1 * 3.0 * w * w * e + c2 * 3.0 * w * e * e + b * e * e * e
 		q["up"] = float(q["u1"]) * w * w * w + float(q["h1"]) * 3.0 * w * w * e + float(q["h2"]) * 3.0 * w * e * e + float(end[1]) * e * e * e
 		q["left"] = (1.0 - k) * float(q["fly"])

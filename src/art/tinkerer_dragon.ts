@@ -112,7 +112,7 @@ export function dragon(q: DragonPose, c: V3 = [0, 0, 0]): Shop {
   b.loft('throat', hot, [lip(2.7, 4.2), lip(0.1, 3.0)], {});
   // ---- the key in its back
   const kz = P(F, -3.0, 0, 4.4), ka = q.key * D, kx = at3([0, 0, 0], F.f, Math.cos(ka), F.l, Math.sin(ka));
-  const brass = b.stuff({ ramp: BRASS, gain: 1.4, lift: -0.06, steps: [1, 1, 2, 3, 3, 4, 5], seam: 0.4, bold: 1.3, whole: 2, takes: 0 });
+  const brass = b.stuff({ ramp: BRASS, gain: 1.5, lift: 0.0, steps: [1, 1, 2, 3, 4, 4, 5], seam: 0.4, bold: 1.3, whole: 2, takes: 0 });
   s.pipe('stem', brass, kz, at3(kz, F.u, 5), 1.0, 1.0, 6, F.f);
   for (const e of [1, -1]) {
     const m = at3(at3(kz, F.u, 6.4), kx, e * 2.8), th = cross(kx, F.u);
@@ -145,10 +145,12 @@ export function burrow(q: { yaw: number; fan: number; tip: number; lid: number; 
   b.loft('pot', s.enamel(0.12, 0.0001), [R(-0.6, 3.6), R(2.4, 4.7), R(7.2, 4.9)], { cap: [true, false] });
   b.loft('belt', s.guts, [R(2.2, 4.95), R(3.4, 5.1)], {});
   b.loft('lip', s.steel, [R(6.8, 5.0), R(7.2, 5.3), R(8.4, 5.3), R(8.6, 4.0), R(7, 3.9)], {});
-  // (the lid: a copper dome with a knob, on its hinge at the back of the lip; its inside dark)
+  // (the lid: a flat dark hatch in a copper rim, on its hinge at the back of the lip; its inside dark)
   const hinge = P(F, -5.1, 0, 8.3), a = q.lid * 118 * D, lf = at3([0, 0, 0], F.f, Math.cos(a), F.u, Math.sin(a)), lu = cross(lf, F.l), m = at3(hinge, lf, 5.1), dome = (r: number, z: number): V3[] => ring(at3(m, lu, z), mul(lf, r), mul(F.l, r), 10, undefined, 18);
-  b.loft('lid', s.copper, [dome(5.4, 0.1), dome(4.9, 1.3), dome(2.7, 2.4), dome(0.2, 2.7)], {}); b.loft('lidin', s.guts, [dome(5.4, 0), dome(0.2, 0.3)], { dk: () => -0.25 });
-  s.egg('knob', s.steel, { ...F, c: at3(m, lu, 3.1) }, [1.3, 1.3, 1.2], 4, 6);
+  b.loft('lid', s.bomb, [dome(4.5, 0.5), dome(3.6, 1.0), dome(0.2, 1.15)], {}); b.loft('lidin', s.guts, [dome(5.4, 0), dome(0.2, 0.3)], { dk: () => -0.25 });
+  b.loft('lidrim', s.copper, [dome(5.4, 0), dome(5.5, 0.9), dome(4.4, 1.1), dome(4.4, 0.4)], {});
+  // (two bolts of steel lie across it, side by side: a hatch, no button)
+  for (const e of [1.7, -1.7]) b.block('bar' + e, s.steel, at3(at3(m, lu, 1.5), F.l, e), mul(lf, 3.4), mul(F.l, 0.75), mul(lu, 0.55));
   if (q.out > 0) {
     const L = frame([0, 0, 0], q.look), top = at3(P(F, 0, 0, 5 + (q.neck ?? 10.5) * q.out), L.f, 0.6 * q.out), H: F3 = { c: at3(top, L.f, 2.6, L.u, 0.8), f: norm(at3([0, 0, 0], L.f, 1, L.u, 0.1)), l: L.l, u: L.u }; H.u = cross(H.f, H.l);
     s.pipe('nk', s.guts, P(F, 0, 0, 5), top, 2.5, 2.2, 7, F.f);

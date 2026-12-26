@@ -165,6 +165,7 @@ func frame(dt: float) -> void:
 	_t += dt
 	_kick = maxf(0.0, _kick - dt * 26.0)
 	mv.tick(dt)
+	_crawls(dt)
 	for s in smoke:
 		s[1] += dt
 		s[0] += s[2] * dt
@@ -344,10 +345,29 @@ func _beam_ends() -> Array:
 	var a: Vector2 = h.position + h._sprite.position + _pt("lamp")
 	var end := Iso.to_screen(mv.hit_at.x, mv.hit_at.y)
 	if mv.hit != null and is_instance_valid(mv.hit):
-		var f := fig(mv.hit)
-		return [a, end - Vector2(0, clampf(_lamp_up(), float(f["h"]) * 0.34, float(f["h"]) * 0.8) + 2.0 * sin(_t * 7.0)), true]
+		return [a, _on_him, true]
 	var wall: bool = mv.hit_at.distance_to(h.world) < mv.by("reach") - 0.3
 	return [a, end - Vector2(0, 24.0 if wall else 0.0), wall]
+
+
+## Where on whoever it touches the spot lies: at his breast as it finds him; on a big one it crawls on to the next place that will be locked, from his head down.
+var _on_him := Vector2.ZERO
+var _on_whom = null
+func _crawls(dt: float) -> void:
+	var m = mv.hit
+	if m == null or not is_instance_valid(m) or mv.st != "hold":
+		_on_whom = null
+		return
+	var f := fig(m)
+	var end := Iso.to_screen(mv.hit_at.x, mv.hit_at.y) - Vector2(0, clampf(_lamp_up(), float(f["h"]) * 0.34, float(f["h"]) * 0.8) + 2.0 * sin(_t * 7.0))
+	var room: int = mv.room_on(m)
+	if room > 1:
+		var p := spot_of(m, mini(mv.on(m), room - 1), m.world)
+		end = Iso.to_screen((p[0] as Vector2).x, (p[0] as Vector2).y) - Vector2(0, float(p[1]))
+	if not is_same(_on_whom, m):
+		_on_whom = m
+		_on_him = end if room == 1 else _on_him.lerp(end, 1.0)
+	_on_him = _on_him.lerp(end, 1.0 - exp(-dt * (30.0 if room == 1 else 16.0)))
 
 
 func _lit() -> bool:
