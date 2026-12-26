@@ -625,7 +625,8 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 			h2 = load("res://scripts/act1/unfinished_fight.gd").new()
 		elif kind == "chained" and ChainAnew.CHAINED_FIGHT:
 			# (THE CHAINED ONE'S NEW FIGHT, off: chained_fight.gd)
-			h2 = load("res://scripts/chained_fight.gd").new()
+			# (on his shore, off: the anchor his weapon, shore/anchor_fight.gd)
+			h2 = load("res://scripts/shore/anchor_fight.gd" if load("res://scripts/shore/ship_shore.gd").on() else "res://scripts/chained_fight.gd").new()
 		elif (kind == "scraper" or kind == "quill") and Anew.on(kind):
 			h2 = Anew.script_of(kind).rules(kind)
 		elif kind == "moth" and Anew.on("moth"):

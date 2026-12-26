@@ -14,6 +14,10 @@ const Shore := preload("res://scripts/shore/ship_shore.gd")
 const LEAN := 0.13
 ## (which stump or frame stands at each of his four places: the lowest nearest to us, that it hides nothing)
 const KIND := [0, 3, 1, 2]
+func kind_of(i: int) -> int:
+	return KIND[i % 4]
+
+
 ## (src/art/shore_things.ts ANCHOR: from its middle to the bow of its ring, tiles; how deep its foot stands)
 const TO_RING := 2.3
 var place
@@ -188,8 +192,8 @@ func _stands(dt: float) -> void:
 		var since: float = h._clock - float(c["since"])
 		var shake := 1.6 * sin(_t * 70.0) * exp(-since * 9.0) if since < 0.6 else 0.0
 		var at: Vector2 = c["at"] + Vector2(shake, -shake) * 0.02
-		_put("col%d" % i, "stake%d" % KIND[i % 4], 2 - int(c["hp"]), at)
-		_shade("col%d" % i, "stake%d" % KIND[i % 4], 2 - int(c["hp"]), at)
+		_put("col%d" % i, "stake%d" % kind_of(i), 2 - int(c["hp"]), at)
+		_shade("col%d" % i, "stake%d" % kind_of(i), 2 - int(c["hp"]), at)
 		if int(c["hp"]) < int(c.get("was", 2)):
 			_splinter(c["at"], int(c["hp"]) == 0)
 		c["was"] = c["hp"]
@@ -436,7 +440,7 @@ func _draw_glow() -> void:
 	_bubble()
 	for q in _drops:
 		var o := Iso.to_screen(q[0].x, q[0].y).round() - Vector2(0, roundf(q[1]))
-		_glow.draw_rect(Rect2(o, Vector2(2, 2)), Color(0.86, 0.9, 0.84))
+		_glow.draw_rect(Rect2(o, Vector2(2, q[2] if q.size() > 2 else 2.0)), Color(0.86, 0.9, 0.84))
 	_drops.clear()
 	_glints = _glints.filter(func(q): return _t - float(q[1]) < 0.22)
 	for b in h.baskets:

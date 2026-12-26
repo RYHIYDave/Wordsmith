@@ -6,6 +6,11 @@ extends "res://scripts/check_chained_fight.gd"
 
 
 func _shots() -> void:
+	if M._arg("what") == "irons":
+		h.unhurt = true
+		await _ready_him()
+		await _irons()
+		return
 	if M._arg("what") == "anchor":
 		h.unhurt = true
 		await _ready_him()
@@ -416,15 +421,14 @@ func _go_at_it() -> void:
 	print("SHOREFILM DONE at %d: %.1f s, %s; his life %d of %d; worst blow %.0f%%; %.1f s of dark; used %s; struck %s" % [Engine.get_process_frames(), t, "HE IS DEAD" if boss.dead else "time", boss.life, boss.max_life, worst * 100.0, dark, JSON.stringify(B.used), JSON.stringify(B.struck) if "struck" in B else ""])
 	var fx = B.fx
 	t = 0.0
-	while boss.dead and t < 24.0 and is_instance_valid(fx) and not (fx._act_of == "gone" and fx._since > 3.3):
+	while boss.dead and t < 6.4 and is_instance_valid(fx):
 		await _picture()
 		t += M.get_process_delta_time()
-		# (the hero stands and looks, a few steps up the sand from where he goes)
+		# (the hero stands where the blow was struck, or a step off if he will fall there, and looks)
 		if is_instance_valid(boss):
-			var by: Vector2 = Vector2(36.6, 46.4) - h.world
-			guide._stick(Iso.to_screen(by.x, by.y).normalized() if by.length() > 0.5 and t < 5.0 else Vector2.ZERO)
-			if by.length() <= 0.5 or t >= 5.0:
-				h._turn((fx._way_out[0] - h.world).normalized() if not fx._way_out.is_empty() else Vector2(-1, 0.3))
+			var off: Vector2 = h.world - boss.world
+			guide._stick(Iso.to_screen(off.x, off.y).normalized() if off.length() < 3.4 and t < 1.6 else Vector2.ZERO)
+			h._turn(-off.normalized())
 	print("SHOREFILM END at %d: his end %.1f s" % [Engine.get_process_frames(), t])
 	if ears != null:
 		ears.write(M._arg("soundlog"))
@@ -548,3 +552,56 @@ func _anchor_sign() -> void:
 			await M.get_tree().process_frame
 		n += 1
 	print("ANCHOR DONE")
+
+
+## THE FIGHT WITH THE ANCHOR, PICTURED MOVE BY MOVE (`--what=irons`; `--pose=chop,whirl` only those; `--each=0.1` every so many seconds, else at the moments named): the hero where the move is best seen.
+const MOMENTS := {"idle": [0.4], "chop": [0.3, 0.5, 0.62, 0.7, 0.9], "whirl": [0.3, 0.6, 1.0, 1.2, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2.0, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6], "spin": [0.3, 0.5, 0.7, 0.9, 1.1, 1.25, 1.4, 1.55, 1.7, 2.6, 3.4],
+	"smash": [0.2, 0.36, 0.46, 0.5, 0.54, 0.58, 0.62, 0.66, 0.7, 0.75, 0.79, 0.85, 1.4, 1.95, 2.05, 2.15, 2.25, 2.35, 2.45, 2.6], "tear": [0.25, 0.8, 1.35, 1.6, 1.8, 2.0, 2.2, 2.4, 2.6, 2.8, 3.0, 3.4], "die": [0.1, 0.4, 0.7, 0.9, 1.2, 1.6, 2.1, 2.6, 2.8, 3.0, 3.6]}
+func _irons() -> void:
+	var B = boss.h2
+	var p0: Vector2 = B.mid
+	if M._touch != null:
+		M._touch.set_process(false)
+	_bare()
+	var only: Array = Array(M._arg("pose").split(",", false))
+	B.fx.lean_ = false
+	for id: String in MOMENTS:
+		if not only.is_empty() and not only.has(id):
+			continue
+		B.act = null
+		B.out_at = Vector2.INF
+		boss.state = "chase"
+		var look: float = float(M._arg("look")) if M._arg("look") != "" else {"tear": -45.0, "smash": -45.0, "die": 45.0}.get(id, 0.0)
+		var him: Vector2 = p0 + Vector2(-1.6, 0.6)
+		var her: Vector2 = him + Vector2.from_angle(deg_to_rad(look)) * {"chop": 3.0, "idle": 3.0, "tear": 6.6, "smash": 5.6}.get(id, 4.6)
+		_at(her, him)
+		await _wait_on(0.5)
+		var t := 0.0
+		if id == "die":
+			boss.life = 1.0
+			boss.hurt(9999.0)
+		elif id != "idle":
+			B._start(boss, id, h)
+			if id == "tear":
+				B.out_at = him + (her - him).normalized() * 4.1
+				B.fx._heaved = -1
+		var n := 0
+		var at: Array = MOMENTS[id]
+		if M._arg("each") != "":
+			at = range(1, 60).map(func(k): return k * float(M._arg("each")))
+		while n < at.size() and t < 7.0:
+			boss._cd = 9.0
+			h.world = her
+			h._place()
+			_eye(him + (her - him) * 0.35, 1.0, 140.0 if id in ["whirl", "smash"] else 74.0)
+			await M.get_tree().process_frame
+			t += M.get_process_delta_time()
+			for d in M.loot._drops:
+				d["node"].visible = false
+			if t >= float(at[n]):
+				n += 1
+				await _snap("%s_%02d" % [id, n])
+			if B.act == null and id != "die" and id != "idle" or B.act != null and B.act["id"] == "home" and float(B.act["t"]) > 0.95:
+				break
+	h.lean = Vector2.ZERO
+	print("SHORE irons done")
