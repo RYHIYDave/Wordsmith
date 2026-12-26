@@ -1,0 +1,100 @@
+## THE FREE ROLL, FILMED (`--only=freerollfilm --who=<hero> --talents=<ids> --turn=<kind or plain> --floors=<n> --hordes=1 ...`, with --write-movie; tools/free_roll_film.sh runs one hero
+## after another and cuts them together): a real crowd of the floor (horde.gd), true life, nobody helped; the picture bare. He fights; his roll turned into the bigger move, once, seen
+## before, during and after; he fights on. `--turn=plain`: a roll out of a blow, twice in a row, and out of the way again. FILM <second> <what> on the log.
+extends "res://scripts/film_six_crowd.gd"
+
+const E := Vector2(0.7071, -0.7071)
+var _rolled_at := -1.0
+var _t0 := 0.0
+
+
+func _plainly(H, _f: int) -> void:
+	zoom = float(M._arg("zoom")) if M._arg("zoom") != "" else 1.25
+	h.look_zoom = zoom
+	crowd["state"] = "wait"
+	H._begin(crowd, h)
+	var secs: float = float(M._arg("secs")) if M._arg("secs") != "" else 4.5
+	var before: float = float(M._arg("before")) if M._arg("before") != "" else 1.5
+	# (the crowd has come to him before the picture opens)
+	_black.visible = true
+	var w := 0.0
+	var early: float = float(M._arg("early")) if M._arg("early") != "" else 4.0
+	while w < early:
+		_fights(false)
+		await M.get_tree().process_frame
+		w += 1.0 / 30.0
+	h.life = h.max_life
+	h.barrier = h.max_barrier
+	if h.roll != null:
+		h.roll.waits = {}
+	_black.visible = false
+	f0 = Engine.get_process_frames()
+	print("FILM FROM %d" % f0)
+	_told("fights")
+	var plans: Array = [before] if M._arg("turn") != "plain" else [before, before + 0.2, before + 2.0]
+	while _sec() < secs:
+		_fights(true)
+		if not plans.is_empty() and _sec() >= float(plans[0]) and not h.roll.busy() or (plans.size() == 2 and M._arg("turn") == "plain" and h.roll.busy() and float(h.roll.mv["t"]) > 0.2):
+			plans.pop_front()
+			var way := _which_way()
+			h.auto_dir = Vector2.ZERO
+			h.auto_attack = false
+			h.auto_roll = h.world + way * 3.0
+			await M.get_tree().process_frame
+			await M.get_tree().process_frame
+			_told("roll: %s, the way %s" % [h.roll.last_kind, str(way.snapped(Vector2(0.01, 0.01)))])
+		await M.get_tree().process_frame
+	h.auto_attack = false
+	h.auto_dir = Vector2.ZERO
+
+
+## His own hand: the nearest, walked up to and struck; a shooter keeps off.
+func _fights(_seen: bool) -> void:
+	var near: Array = _near(9.0)
+	if near.is_empty() or h.roll != null and h.roll.busy():
+		h.auto_attack = false
+		h.auto_dir = Vector2.ZERO
+		return
+	var m = near[0]
+	var to: Vector2 = m.world - h.world
+	var reach: float = minf(float(h.kit._def(0)["range"]) if h.kit != null else 1.7, 6.0)
+	h.touch_aim = {0: m.world, 1: m.world}
+	var close: bool = to.length() <= reach * 0.85 + m.r
+	h.auto_attack = close
+	h.auto_dir = Vector2.ZERO if close else (Iso.to_screen(to.x, to.y) - Iso.to_screen(0, 0)).normalized()
+	if close and h.kit != null and h.kit.attack.is_empty() and h.kit.windup.is_empty():
+		h._turn(to.normalized())
+
+
+func _near(far: float) -> Array:
+	var out: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and m.state != "rise" and m.state != "sleep" and m.world.distance_to(h.world) < far)
+	out.sort_custom(func(a, b): return a.world.distance_to(h.world) < b.world.distance_to(h.world))
+	return out
+
+
+## Where to: `--go=thick` through the most of them, `--go=thin` where there are fewest, or a way in degrees round the screen (0 to the right, 90 down).
+func _which_way() -> Vector2:
+	var go: String = M._arg("go")
+	if go.is_valid_float():
+		return Iso.screen_dir_to_world(Vector2.from_angle(deg_to_rad(float(go)))).normalized()
+	var best := E
+	var bk := -INF
+	var far: float = float(h.roll.BIG.get(h.roll.turned(), {}).get("far", 2.4))
+	for i in 24:
+		var w := Vector2.from_angle(TAU * i / 24.0)
+		var end: Vector2 = h.roll._lands(h.world, w, far)
+		var run: float = end.distance_to(h.world)
+		if run < far * 0.8:
+			continue
+		var n := 0.0
+		for m in _near(9.0):
+			if go == "land":
+				n += 1.0 if m.world.distance_to(end) < 1.6 + m.r else 0.0
+			elif Geometry2D.get_closest_point_to_segment(m.world, h.world, end).distance_to(m.world) < 1.0 + m.r:
+				n += 1.0
+		var across: float = absf((Iso.to_screen(w.x, w.y) - Iso.to_screen(0, 0)).normalized().x)
+		var k: float = (-n if go == "thin" else n) + across * 1.5
+		if k > bk:
+			bk = k
+			best = w
+	return best

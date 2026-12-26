@@ -630,7 +630,31 @@ func _gone() -> void:
 
 ## His daggers the pair he carries; his mask is the same whatever he has done.
 func colours() -> void:
+	if h.unseen != null and h.unseen.on():
+		h.art.relit("unseen", _unseen_inks())
+		return
 	looks_and_worn(["plain", "black_glass", "bone", "copper"])
+
+
+## ENEMIES CANNOT SEE HIM: his own dark shape, a little to be seen through, the thin cyan edge round him, and the eyes of his mask (the colour nothing else of him has).
+const EYES := "#0a0818"
+const EDGE := "#22d0e06e"
+var _dark_inks := {}
+func _unseen_inks() -> Dictionary:
+	if _dark_inks.is_empty():
+		var c: PackedByteArray = h.art._cols
+		for i in range(1, c.size() / 4):
+			var hex := "#%02x%02x%02x" % [c[i * 4], c[i * 4 + 1], c[i * 4 + 2]]
+			var a: int = c[i * 4 + 3]
+			if a < 255:
+				_dark_inks[i] = "#6cf4f0ff" if hex == EDGE.left(7) else "#%s%02x" % [hex.right(6), a / 2]
+			elif hex == EYES:
+				_dark_inks[i] = "#9ffaf4ff"
+			else:
+				# (three tones of night, so that he keeps his form)
+				var light: float = (c[i * 4] * 0.3 + c[i * 4 + 1] * 0.59 + c[i * 4 + 2] * 0.11) / 255.0
+				_dark_inks[i] = ["#0a1220c8", "#101c2ec8", "#1a2c42cc"][0 if light < 0.12 else (1 if light < 0.45 else 2)]
+	return _dark_inks
 
 
 ## THE LAST ONE: gone in `hold`, behind them in `hold_end`.

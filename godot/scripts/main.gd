@@ -6175,6 +6175,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	# (THE ROLL IS FREE, and what a talent turns it into: --only=freeroll, check_free_roll.gd)
+	if _arg("only") == "freerollfilm":
+		await load("res://scripts/film_free_roll.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
 	if _arg("only") == "freeroll":
 		await preload("res://scripts/check_free_roll.gd").new().run(self, hero, dir)
 		get_tree().quit()

@@ -4,7 +4,7 @@
 ##           long from roll to roll, how much of it untouched, a swipe made early in a roll kept, and a blow rolled through counted as one dodged, once.
 ##   sheet   where he was, a picture a frame, as he ran, rolled, and rolled and ran on: <dir>/<hero>_way.json, for tools/free_roll_sheet.py; and his pictures along the way
 ##   strip   every second picture of a roll out of a run and of one out of a blow, at the phone's size, from two sides: <dir>/<hero>_roll.png
-extends "res://scripts/check_big.gd"
+extends "res://scripts/check_big_moves.gd"
 
 const Free := preload("res://scripts/free_roll.gd")
 const OLD := ["warrior", "ranger", "mage", "tinkerer", "demon", "brawler"]
@@ -222,3 +222,183 @@ func _sheet(c: String) -> void:
 	f.store_string(JSON.stringify(out))
 	f.close()
 	_line(true, "%s: his way kept" % c)
+
+
+# =====================================================================================================================
+# HIS PICTURES: a strip of a move, every second picture, cut out round the middle of the screen (he is there: the picture follows him)
+
+var _strip: Array = []
+func _shot(crop: Vector2i) -> void:
+	await RenderingServer.frame_post_draw
+	var img: Image = M.get_viewport().get_texture().get_image()
+	var mid := Vector2i(img.get_width() / 2, img.get_height() / 2 + 10)
+	_strip.append(img.get_region(Rect2i(mid - crop / 2, crop)))
+
+
+func _lay_strip(name: String, cols: int) -> void:
+	if _strip.is_empty():
+		return
+	var c: Vector2i = _strip[0].get_size()
+	var out := Image.create(c.x * cols, c.y * ceili(_strip.size() / float(cols)), false, _strip[0].get_format())
+	for i in _strip.size():
+		out.blit_rect(_strip[i], Rect2i(Vector2i.ZERO, c), Vector2i(i % cols, i / cols) * c)
+	out.save_png("%s/%s.png" % [dir, name])
+	_strip = []
+
+
+## The ways he goes in a strip: across the screen, and down it.
+const WAYS := {"across": Vector2(0.7071, -0.7071), "down": Vector2(0.7071, 0.7071), "up": Vector2(-0.7071, -0.7071), "back": Vector2(-0.7071, 0.7071)}
+
+
+## The plain roll: out of his run and on into it, twice in a row; out of a blow and into one.
+func _strip_plain(c: String) -> void:
+	await _hero(c)
+	_open_ground()
+	h.unhurt = true
+	for w in (["across", "down"] if M._arg("ways") == "" else M._arg("ways").split(",")):
+		var way: Vector2 = WAYS[w]
+		var spot: Vector2 = h.world
+		h.world = spot - way * 3.0 if h._clear((spot - way * 3.0).x, (spot - way * 3.0).y) else spot
+		h.auto_dir = (Iso.to_screen(way.x, way.y) - Iso.to_screen(0, 0)).normalized()
+		await _run(0.35)
+		for f in 48:
+			if f in [4, 14]:
+				h.auto_roll = h.world + way * 3.0
+			if f == 26:
+				h.auto_dir = Vector2.ZERO
+			if f in [38]:
+				h.auto_roll = h.world + way * 3.0
+			if f >= 27 and f < 36 or f > 40:
+				h.auto_attack = true
+			if f % 2 == 0:
+				await _shot(Vector2i(168, 168))
+			else:
+				await M.get_tree().process_frame
+		h.auto_dir = Vector2.ZERO
+		_lay_strip("%s_roll_%s" % [c, w], 12)
+		await _run(0.8)
+		h.world = spot
+	_line(true, "%s: his plain roll's strips" % c)
+
+
+## What his talents turn it into, one after another: {name: [talents, how long]}
+const TURNS := {
+	"warrior": {"thrust": ["thickskin", "rollthrust"]},
+	"ranger": {"trap_tumble": ["lightstep", "minefield", "fleet", "rolltumble"]},
+	"mage": {"flamewarp": ["flamewarp"], "stormwarp": ["stormwarp", "rollblink"], "frostwarp": ["frostwarp"]},
+	"tinkerer": {"rocket": ["bombsaway", "rollbomb"]},
+	"demon": {"shadow": ["dmpursuit"]},
+	"warlock": {"shadow": ["branded", "rollshadow"], "phantom": ["phantomstep"]},
+	"brawler": {"jump": ["vlightfeet", "vfirestarter"], "shoulder": ["rollshoulder"]},
+	"necromancer": {"swap": ["ncswap"]}, "assassin": {"dash": ["asthrough"], "gone": ["asthrough", "asshadow"]}, "cannoneer": {"cannonball": ["cnkick"], "barrel": ["cnleave"]},
+	"gladiator": {"sidestep": ["glside"]}, "cleric": {"rush": ["clpush"]}, "spellslinger": {"load": ["ssload"]},
+}
+func _turns(c: String) -> void:
+	for name in TURNS[c]:
+		if M._arg("turn") != "" and M._arg("turn") != name:
+			continue
+		await _hero(c, TURNS[c][name])
+		_open_ground()
+		h.unhurt = true
+		var spot: Vector2 = h.world
+		for w in (["across", "down"] if M._arg("ways") == "" else M._arg("ways").split(",")):
+			var way: Vector2 = WAYS[w]
+			h.roll.waits = {}
+			_clear_waits()
+			h.world = spot - way * 2.6
+			var side := way.orthogonal()
+			crowd([way * 1.6, way * 2.4 + side * 0.5, way * 3.0 - side * 0.5, way * 4.3 + side * 0.2, side * 1.2, -side * 1.3])
+			for m in foes_:
+				if name == "shadow" and foes_.find(m) % 2 == 0 and c == "demon":
+					m.set_alight(5.0, 5.0)
+			h.auto_dir = (Iso.to_screen(way.x, way.y) - Iso.to_screen(0, 0)).normalized()
+			await _run(0.1)
+			h.auto_dir = Vector2.ZERO
+			var from: Vector2 = h.world
+			var kind0 := ""
+			for f in 44:
+				if f == 2:
+					h.auto_roll = h.world + way * 3.0
+				if f == 4:
+					kind0 = h.roll.last_kind
+				if f % 2 == 0:
+					await _shot(Vector2i(300, 230))
+				else:
+					await M.get_tree().process_frame
+			var went: float = h.world.distance_to(from)
+			_lay_strip("%s_%s_%s" % [c, name, w], 6)
+			print("TURN %s %s %s: kind %s, %.2f tiles, waits %s, taps lost %s" % [c, name, w, kind0, went, str(h.roll.waits), str(lost())])
+			for m in foes_:
+				if is_instance_valid(m):
+					m.world = Vector2(-50, -50)
+					m.state = "sleep"
+			await _run(0.5)
+		h.world = spot
+	_line(true, "%s: what his roll turns into" % c)
+
+
+# =====================================================================================================================
+# HARM A SECOND: only striking, against striking and rolling in turns. The kindest case for the roll: he is put back where he stood at once, so that the roll costs him nothing
+# but its time, and he rolls the moment his blow has gone.
+
+func _dummy(at: Vector2):
+	crowd([at - h.world])
+	return foes_[0] if not foes_.is_empty() else null
+
+
+func _harm(secs: float, rolling: bool) -> float:
+	var spot: Vector2 = h.world
+	var m = _dummy(spot + Vector2(1.35, 0.0))
+	if m == null:
+		return 0.0
+	h.face = Vector2(1, 0)
+	var t := 0.0
+	var life0: float = m.life
+	var was_life: float = m.life
+	while t < secs:
+		m.world = spot + Vector2(1.35, 0.0)
+		m.state = "chase"
+		m.seen = true
+		m.stun_t = 0.0
+		h.world = spot
+		h.life = h.max_life
+		h.mana = h.max_mana
+		var busy: bool = h.roll.busy()
+		h.auto_attack = true
+		if rolling and not busy:
+			# (his blow has gone: a melee's has struck, a shot's is in the air)
+			var gone: bool = m.life < was_life - 0.5
+			if h.kit != null and not h.kit.attack.is_empty() and h.kit.windup.is_empty() and int(h.kit.attack["skill"]) == 0:
+				gone = true
+			if gone:
+				h.auto_roll = h.world + Vector2(0, 1) * 3.0
+				was_life = m.life
+		elif busy:
+			was_life = m.life
+		t += await _tick()
+	h.auto_attack = false
+	var got: float = (life0 - m.life) / t
+	await _run(0.7)
+	m.world = Vector2(-50, -50)
+	m.state = "sleep"
+	h.world = spot
+	return got
+
+
+func _strength(c: String) -> void:
+	_bare_floor()
+	var rows: Array = []
+	var ok := true
+	for tal in ([[]] + ([["fleet", "rolltumble"]] if c == "ranger" else ([["ssload"]] if c == "spellslinger" else ([["glside"]] if c == "gladiator" else [])))):
+		await _hero(c, tal)
+		h.stats["crit_chance"] = 0.0
+		h.unhurt = true
+		var a := await _harm(9.0, false)
+		await _hero(c, tal)
+		h.stats["crit_chance"] = 0.0
+		h.unhurt = true
+		var r0: int = h.roll.rolls
+		var b := await _harm(9.0, true)
+		rows.append("%s: striking %.0f a second, striking and rolling %.0f (%.0f of 100; %d rolls)" % ["plain" if tal.is_empty() else str(tal[-1]), a, b, 100.0 * b / maxf(1.0, a), h.roll.rolls - r0])
+		ok = ok and b <= a * 1.0
+	_line(ok, "%s: %s" % [c, "; ".join(rows)])

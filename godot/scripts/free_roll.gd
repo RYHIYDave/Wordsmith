@@ -21,13 +21,15 @@ const BIG := {
 	"shadow": {"wait": 4.0, "far": 6.0, "secs": 0.3, "up": 0.12, "safe": -1.0, "more": 0.06, "free": true, "dmg": 0.6, "reach": 1.0, "sooner": 1.0},
 	"jump": {"wait": 4.0, "far": 5.0, "secs": 0.53, "up": 0.12, "safe": -1.0, "more": 0.04, "free": true, "dmg": 1.0, "r": 1.6},
 	"asthrough": {"wait": 4.0, "far": 5.0, "secs": 0.24, "up": 0.12, "safe": 0.24},
-	"cnkick": {"wait": 5.0, "far": 4.0, "secs": 0.55, "up": 0.4, "safe": -1.0, "more": 0.0, "free": true},
+	"cnkick": {"wait": 5.0, "far": 4.0, "secs": 23.0 / 30.0, "up": 0.4, "safe": -1.0, "more": 0.0, "free": true},
 	"clpush": {"wait": 4.0, "far": 4.0, "secs": 0.3, "up": 0.14, "safe": 0.3},
 }
 ## (what comes on top of any roll, with a wait of its own)
 const ALSO := {"trap": 3.0, "rolltumble": 4.0}
 ## (the Brawler's Jump in his hop's own pictures: from which, which stands on the floor again)
 const HOP := [9.0, 25.0, 33.0]
+## (the Cannonball: two running steps so long and so far, and then the leap)
+const RUN_UP := [0.2, 1.0]
 
 ## (each bigger move's wait: {id: [left, whole, how many are out]})
 var waits := {}
@@ -107,6 +109,8 @@ func readiness() -> float:
 ## Each bigger move on its way back, 0 to 1: a thin ring under his feet for each.
 func ring_now() -> Array:
 	var out: Array = []
+	if bare:
+		return out
 	for id in waits:
 		if ready_(id):
 			continue
@@ -224,7 +228,7 @@ func _begin(at: Vector2, way: Vector2) -> void:
 		h.kit.roll_begins(mv)
 	last_to = mv["to"]
 	_safe()
-	if kind == "":
+	if not B.get("free", false):
 		_dust(from)
 
 
@@ -282,6 +286,10 @@ func _advance_to(dt: float) -> void:
 	var was: Vector2 = h.world
 	# (the plain roll, the lunge, the dash: quick at first, slowing to their end; what flies goes at one pace; the Warp is there already)
 	var e := k if BIG.get(kind, {}).get("free", false) else 1.0 - (1.0 - k) * (1.0 - k)
+	if kind == "cnkick" and mv["from"] != mv["to"]:
+		var part: float = float(RUN_UP[1]) / float(BIG["cnkick"]["far"])
+		var t: float = mv["t"]
+		e = part * t / float(RUN_UP[0]) if t < float(RUN_UP[0]) else lerpf(part, 1.0, clampf((t - float(RUN_UP[0])) / (float(mv["dur"]) - float(RUN_UP[0])), 0.0, 1.0))
 	if kind != "warp":
 		h.world = (mv["from"] as Vector2).lerp(mv["to"], e)
 	_ghost_in -= dt
@@ -526,6 +534,9 @@ func look(side: int) -> Array:
 		if nt > 0:
 			return [14, mini(nt - 1, int(clampf(t / whole, 0.0, 0.9999) * nt)), 1.0, 1.0, 1.0]
 	var k := clampf(t / whole, 0.0, 0.9999)
+	# (THE CANNONBALL, his own list, a picture for a picture: his kit says what stands in it, kegs and all)
+	if kind == "cnkick" and h.kit.own() and h.art.lists.has("cannonball"):
+		return h.kit.named("cannonball", t) + [1.0, 1.0, 1.0]
 	var own := own_list()
 	var p = painted()
 	if p != null:

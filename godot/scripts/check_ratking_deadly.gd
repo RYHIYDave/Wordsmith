@@ -156,6 +156,7 @@ func run(main, hero, d: String) -> void:
 				REACT = 0.6
 				_good_now = hand != "never"
 				_far_now = hand == "far"
+				only_rolls = hand == "roller"
 				# ("far": the middling hand of one who keeps six tiles off and shoots)
 				KEEP = 6.0 if hand == "far" else 0.0
 				var Tally = load("res://scripts/act1/cantor_fight.gd")
