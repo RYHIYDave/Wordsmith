@@ -349,7 +349,10 @@ func _leaves(kind: String, from: Vector2, to: Vector2, dir: Vector2) -> void:
 			_shadow(from, to)
 		"jump":
 			h.sfx.play("dodge", -4.0)
-			K.mv = {"id": "dodge", "f": HOP[0], "globe": -1, "hit": []}
+			# (as his own _start would: what his look reads of a move of his)
+			K._plays += 1
+			K.mv = {"id": "dodge", "f": HOP[0], "globe": -1, "hit": [], "n": K._plays, "x0": from.x, "y0": from.y, "fx": dir.x, "fy": dir.y, "ax": dir.x, "ay": dir.y, "wx": 0.0, "wy": 0.0,
+				"carried": Vector2.ZERO, "props": false, "tid": null}
 		_:
 			if not BIG.has(kind):
 				var own_: String = K.rolls_with() if K != null and K.has_method("rolls_with") else ""

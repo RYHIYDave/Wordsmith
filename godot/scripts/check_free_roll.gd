@@ -41,10 +41,21 @@ func _bare_floor() -> void:
 			var i: int = y * map.w + x
 			map.tiles[i] = 1
 			map.shut[i] = 0
+			map.walk[i] = 1
 			if i < map.step.size():
-				map.step[i] = 0
-	h.world = Vector2(3.5, y0 + 0.5)
+				map.step[i] = 15
+			if i < map.cut.size():
+				map.cut[i] = 0
+			if i < map.pier.size():
+				map.pier[i] = 0
+			if i < map.lone.size():
+				map.lone[i] = 0
+	map.fence = null
+	map._ledges = false
+	h.world = Vector2(4.5, y0 + 0.5)
 	h.face = Vector2(1, 0)
+	var went: float = h.roll._end_of(h.world, EAST, 40.0).distance_to(h.world) if h.roll != null else -1.0
+	print("FREEROLL floor %d by %d, %.1f tiles clear" % [map.w, map.h, went])
 
 
 func _hero(c: String, talents: Array = []) -> void:
@@ -144,7 +155,7 @@ func _plain(c: String) -> void:
 		var run_: Dictionary = await _runs(2.0)
 		var ran: float = float(run_["far"]) / float(run_["secs"])
 		var row: Array = []
-		for rest in [-1.0, 0.0, 0.1, 0.3]:
+		for rest in ([-1.0, 0.0, 0.1, 0.3] if how == "as he is" else [-1.0, 0.1]):
 			var got: Dictionary = await _ten(rest, 10 if how == "as he is" else 4)
 			var pct: float = 100.0 * float(got["far"]) / (ran * float(got["secs"]))
 			row.append(snappedf(pct, 0.1))
@@ -228,11 +239,15 @@ func _sheet(c: String) -> void:
 # HIS PICTURES: a strip of a move, every second picture, cut out round the middle of the screen (he is there: the picture follows him)
 
 var _strip: Array = []
+## (only the pictures that are kept are drawn: it needs --fixed-fps, and that nothing of the game lives on the drawing's own clock)
 func _shot(crop: Vector2i) -> void:
+	RenderingServer.render_loop_enabled = true
 	await RenderingServer.frame_post_draw
 	var img: Image = M.get_viewport().get_texture().get_image()
 	var mid := Vector2i(img.get_width() / 2, img.get_height() / 2 + 10)
 	_strip.append(img.get_region(Rect2i(mid - crop / 2, crop)))
+	RenderingServer.render_loop_enabled = false
+	await M.get_tree().process_frame
 
 
 func _lay_strip(name: String, cols: int) -> void:
@@ -311,6 +326,7 @@ func _turns(c: String) -> void:
 			for m in foes_:
 				if name == "shadow" and foes_.find(m) % 2 == 0 and c == "demon":
 					m.set_alight(5.0, 5.0)
+			taps = maxf(1.0, h.avg_hit(0, 1.0))
 			h.auto_dir = (Iso.to_screen(way.x, way.y) - Iso.to_screen(0, 0)).normalized()
 			await _run(0.1)
 			h.auto_dir = Vector2.ZERO
@@ -327,6 +343,8 @@ func _turns(c: String) -> void:
 					await M.get_tree().process_frame
 			var went: float = h.world.distance_to(from)
 			_lay_strip("%s_%s_%s" % [c, name, w], 6)
+			if h.roll.rolls == 0:
+				print("TURN no roll: busy %s kit %s big %s move %s act %s" % [h.roll.busy(), h.kit.roll_busy() if h.kit != null else "", h.big.active() if h.big != null else "", h.kit.move if h.kit != null else "", h._act])
 			print("TURN %s %s %s: kind %s, %.2f tiles, waits %s, taps lost %s" % [c, name, w, kind0, went, str(h.roll.waits), str(lost())])
 			for m in foes_:
 				if is_instance_valid(m):
