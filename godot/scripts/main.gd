@@ -1201,6 +1201,9 @@ static func is_home(where: String) -> bool:
 ## His town now: from floor 10 on, once he has come through into it, the camp inside Vellum's gate (game.ts campTown, wayDepth 11
 ## or more: his pick, “Yes, the camp from then on (Recommended)”); before, the prison town.
 func home_place() -> String:
+	# (THE PORTAL RUN: one town, always: portal_run.gd HOME)
+	if PortalRun.home_name() != "":
+		return PortalRun.home_name()
 	# (THE ENDLESS TOWN, game.ts rimTown: once endless is open to him, his town is the Shaft's Rim: his pick, “Once endless opens”)
 	if endless > 0 and FileAccess.file_exists("res://assets/rim/layout.json"):
 		return "rim"

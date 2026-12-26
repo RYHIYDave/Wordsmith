@@ -84,7 +84,8 @@ def rooms(logs):
             # (just there, and as he goes home: the entrance of its boss may be in hand at the one, his town at the other)
             own.setdefault(place, []).append(d["mem_level" if m[1] == "IN" else "mem_level_and_town"]["pictures"])
     # (measured more than once: the least)
-    return {k: max(0, int(1.3 * min(L) - TOWN)) for k, L in own.items()}
+    # (a quarter of it left free: the picture card rounds up)
+    return {k: max(0, int(0.75 * (1.3 * min(L) - TOWN))) for k, L in own.items()}
 
 
 def main():

@@ -106,7 +106,7 @@ static func till(done: Callable) -> void:
 		_since = Time.get_ticks_usec()
 
 
-## A place let go of: its figures a handful at a time, the last laid first; the long lists and pictures they held, aside.
+## A place let go of: its figures a handful at a time; the long lists and pictures they held, aside.
 static func let_go(place: Node) -> void:
 	if not cut:
 		place.free()
@@ -121,13 +121,23 @@ static func let_go(place: Node) -> void:
 				if typeof(v) in [TYPE_ARRAY, TYPE_DICTIONARY] or typeof(v) == TYPE_OBJECT and is_instance_valid(v) and v is RefCounted:
 					held.append(v)
 	await breath("what it held")
+	# (first out of the game, all of them, the last laid first, everyone still there for the others' last looks round; only then gone)
+	var out: Array = []
 	for i in range(place.get_child_count() - 1, -1, -1):
 		var c := place.get_child(i)
-		while c.get_child_count() > 0:
-			c.get_child(c.get_child_count() - 1).free()
-			await breath("figures let go")
-		c.free()
+		while c.get_child_count() > 40:
+			var q := c.get_child(c.get_child_count() - 1)
+			c.remove_child(q)
+			out.append(q)
+			await breath("figures taken out")
+		place.remove_child(c)
+		out.append(c)
+		await breath("taken out")
+	for n in out:
+		if is_instance_valid(n):
+			n.free()
 		await breath("let go")
+	out = []
 	place.free()
 	var box := [held]
 	held = []
@@ -182,8 +192,8 @@ func _next() -> Dictionary:
 			return {}
 		return {"key": "%s %s %d" % [to, str(PortalRun.of(main)["card"]), PortalRun.level(main) + maxi(0, int(main.endless))], "place": to}
 	if main.home_way != null and is_instance_valid(main.home_way) and main.home_way.won:
-		# (the last floor there is won: the Rim opens to him as he goes home, main.gd go_home)
-		var home: String = "rim" if PortalRun.counts(main) and not main.has_floor(PortalRun.level(main) + 1) else main.home_place()
+		# (where he moves on: the last floor there is won, the Rim opens to him as he goes home, main.gd go_home)
+		var home: String = "rim" if PortalRun.home_name() == "" and PortalRun.counts(main) and not main.has_floor(PortalRun.level(main) + 1) else main.home_place()
 		return {"key": "%s from %s" % [home, main.place], "place": home}
 	return {}
 
