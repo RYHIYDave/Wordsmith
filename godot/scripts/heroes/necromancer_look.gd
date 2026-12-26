@@ -137,7 +137,7 @@ func stands_now(dt: float) -> void:
 		_new_dead.go(dt)
 	else:
 		_dead_go(dt)
-	var W = Sets.get_set("necromancer_anew_wheel")
+	var W = Sets.get_set("necromancer_anew_wheel" + ("" if _found() == "" else "-" + _found()))
 	for i in kit.wheels.size():
 		var w: Dictionary = kit.wheels[i]
 		if W == null:
@@ -239,6 +239,12 @@ var _swept: Array = []
 var _sweep_of := ["", 0.0]
 
 
+## Which of the scythes she finds is in her hands ("" her own), designed new.
+func _found() -> String:
+	var o = kit.h.art.over if Sets.NECRO_NEW and kit.own() else null
+	return o.what if o != null else ""
+
+
 func _sweep_goes(on: bool) -> void:
 	for q in _swept:
 		q["t"] = float(q["t"]) + _dt
@@ -248,6 +254,9 @@ func _sweep_goes(on: bool) -> void:
 		return
 	var n: String = str(kit._shown[0])
 	var path = kit.h.art.lists.get(n, {}).get("sweep")
+	# (the edge of the scythe she carries)
+	if _found() != "":
+		path = kit.h.art.over.lists.get(n, {}).get("sweep", path)
 	if not path is Dictionary:
 		return
 	var from: float = path["from"]
@@ -291,8 +300,8 @@ static func _on_edge(p: Array, f: float) -> Vector2:
 
 
 ## IT IS DRAWN IN HER OWN DOTS, however near the camera is, so that its edge is stepped as everything painted is (one little surface of two halves, what lies beyond her and what is before her:
-## 528 by 224 dots, 0.5 MB, there from her first blow on, drawn only while a trail is in the air).
-const SWATH := Rect2(-132.0, -160.0, 264.0, 224.0)
+## 608 by 260 dots, 0.6 MB, there from her first blow on, drawn only while a trail is in the air). As far as the longest of her scythes sweeps.
+const SWATH := Rect2(-152.0, -180.0, 304.0, 260.0)
 var _swath: SubViewport = null
 var _swath_from := Vector2.ZERO
 

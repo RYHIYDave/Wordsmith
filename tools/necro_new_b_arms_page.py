@@ -1,0 +1,71 @@
+# HER THREE SCYTHES ON ONE PAGE: a row for each: she stands with it, from in front and from the side, her great blow with it, and the wheel of bone on it over her head, five times enlarged;
+# at the foot all four, her own first, as large as on the phone, and as black shapes.
+#   node --import tsx tools/necro_new_b_arms.ts <dir> own,field,bone,grave stand:0,tap3:9,big_3:10 front,side     (her pictures, each a file)
+#   python3 tools/necro_new_b_arms_page.py <dir> <out.png>
+import json, os, sys
+from PIL import Image
+
+D, OUT = sys.argv[1], sys.argv[2]
+FONT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'godot', 'assets', 'font')
+ROWS = [('field', 'FIELD SCYTHE'), ('bone', 'BONE SCYTHE'), ('grave', 'GRAVE SCYTHE')]
+COLS = [('stand-0-front', 'FROM IN FRONT'), ('stand-0-side', 'FROM THE SIDE'), ('tap3-9-front', 'HER GREAT BLOW'), ('big_3-10-front', 'THE HARVEST')]
+GROUND, TIMES, GAP = (0x64, 0x5A, 0x60), 5, 9
+
+
+def word(text, scale=1, col=(244, 238, 226)):
+    """the game's own letters, a point of theirs `scale` dots"""
+    f = json.load(open(f'{FONT}/font.json'))['normal']; sheet = Image.open(f'{FONT}/normal.png').convert('RGBA'); out = Image.new('RGBA', (len(text) * 14, 16)); x = 0
+    for ch in text:
+        g = f['glyphs'][str(ord(ch))]
+        if g[2]:
+            out.alpha_composite(sheet.crop((g[0] * 2, 0, (g[0] + g[1] + 1) * 2, 16)), (x, 0))
+        x += (g[1] + 1) * 2
+    out = out.crop((0, 0, x, 16)); tint = Image.new('RGBA', out.size, col + (255,)); tint.putalpha(out.getchannel('A'))
+    return tint.resize((tint.width * scale, 16 * scale), 0)
+
+
+def pic(a, c):
+    return Image.open(f'{D}/{a}-{c}.png').convert('RGBA')
+
+
+def times(im, k):
+    return im.resize((im.width * k, im.height * k), Image.NEAREST)
+
+
+# (one box a column for all rows, so that she stands at the same place in each)
+box = {}
+for c, _ in COLS:
+    b = [pic(a, c).getbbox() for a, _ in ROWS]
+    box[c] = (min(q[0] for q in b), min(q[1] for q in b), max(q[2] for q in b), max(q[3] for q in b))
+wide = sum(box[c][2] - box[c][0] for c, _ in COLS) + GAP * (len(COLS) + 1) * 2
+high = max(box[c][3] - box[c][1] for c, _ in COLS)
+page = Image.new('RGBA', (wide * TIMES, (high + 16) * TIMES * len(ROWS) + 60), GROUND + (255,))
+x = GAP * 2
+for c, t in COLS:
+    w = box[c][2] - box[c][0]
+    page.alpha_composite(word(t, 2, (196, 188, 190)), (x * TIMES, 16))
+    for r, (a, _) in enumerate(ROWS):
+        im = pic(a, c).crop(box[c])
+        # (her feet on one line)
+        page.alpha_composite(times(im, TIMES), (x * TIMES, 60 + (r * (high + 16) + high - im.height) * TIMES + 30))
+    x += w + GAP * 2
+for r, (_, t) in enumerate(ROWS):
+    page.alpha_composite(word(t, 3), (GAP * 2 * TIMES, 60 + r * (high + 16) * TIMES))
+# --- as large as on a phone 2532 points wide: a dot two points ---
+b = [pic(a, 'stand-0-front').getbbox() for a in ('own', 'field', 'bone', 'grave')] + [pic(a, 'stand-0-side').getbbox() for a in ('own', 'field', 'bone', 'grave')]
+B = (min(q[0] for q in b), min(q[1] for q in b), max(q[2] for q in b), max(q[3] for q in b))
+small = Image.new('RGBA', (page.width // 2, B[3] - B[1] + 34), GROUND + (255,))
+x = GAP * 2
+for shape in (False, True):
+    for c in ('stand-0-front', 'stand-0-side'):
+        for a in ('own', 'field', 'bone', 'grave'):
+            im = pic(a, c); q = im.getbbox(); im = im.crop((q[0], B[1], q[2], B[3]))
+            if shape:
+                m = im.getchannel('A').point(lambda v: 255 if v > 200 else 0); im = Image.new('RGBA', im.size, (24, 18, 30, 255)); im.putalpha(m)
+            small.alpha_composite(im, (x, 24)); x += im.width + 6
+        x += 14
+out = Image.new('RGB', (page.width, page.height + small.height * 2), GROUND)
+out.paste(page.convert('RGB'), (0, 0)); out.paste(times(small, 2).convert('RGB'), (0, page.height))
+w = word('AS LARGE AS ON THE PHONE, HER OWN FIRST; AND THE SHAPE ALONE', 2, (196, 188, 190)); out.paste(w.convert('RGB'), (GAP * 2 * TIMES, page.height + 4), w.getchannel('A'))
+out.save(OUT, **({'quality': 94, 'subsampling': 0} if OUT.endswith('.jpg') else {'optimize': True}))
+print(out.size, 'small strip needs', x, 'of', small.width)

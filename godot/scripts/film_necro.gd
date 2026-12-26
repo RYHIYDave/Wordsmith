@@ -1,5 +1,5 @@
 ## THE NECROMANCER DESIGNED NEW, IN THE RUNNING GAME (`--only=necrofilm --cls=necromancer --necronew=1 --shots=<dir>`; tools/necro_new_b_film.sh). The picture bare: no buttons, no names, no map.
-## `--part=moves`: every one of her lists as the game plays it, one after another (with `--every=2 --near=1` a picture of each second one, close to her).
+## `--part=moves`: every one of her lists as the game plays it, one after another (with `--every=2 --near=1` a picture of each second one, close to her). `--arm=field|bone|grave`: with that scythe.
 ## `--part=page`: she stands with her dead round her, every way she can face: pictures, for the page. `--part=crowd`: the same in the thick of a crowd. `--floor=`, `--laying=`, `--spot=x,y`,
 ## `--spots=<n>`: places to choose from; `--kinds=a,b`: who comes. FILM <second> <what> is told on the log.
 ## `--part=family`: she and the five heroes made before her, each alone on an empty stage as the game draws him, a dot a point (tools/necro_new_b_lineup.py sets them side by side, enlarged).
@@ -57,8 +57,8 @@ func _raise(n: int, giant := 0) -> void:
 
 
 func run(main, hero, d: String) -> void:
-	# (on the choice of heroes, in town, in the bag)
-	if main._arg("part") == "places":
+	# (on the choice of heroes, in town, in the bag; before a boss)
+	if main._arg("part") in ["places", "boss", "sums"]:
 		await load("res://scripts/check_necro_new.gd").new().run(main, hero, d)
 		return
 	await start(main, hero, d)
@@ -96,6 +96,8 @@ func run(main, hero, d: String) -> void:
 				h.loadout.take(i, s_, j)
 	h.talents_changed()
 	h.arm()
+	if M._arg("arm") != "":
+		preload("res://scripts/check_necro_new.gd").carry(M, h, M._arg("arm"))
 	h.unhurt = true
 	M._touch.set_process(false)
 	if M._arg("spots") != "":

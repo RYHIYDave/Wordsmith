@@ -15,6 +15,8 @@ import { Solid7, along, paint7 } from './anew_solid';
 import type { Drawn7 } from './anew_solid';
 import { COLS, laid, netAt, waysOn } from './necro_new_cloth';
 import type { Net, RestAt } from './necro_new_cloth';
+import { BLADES, armIn, haftOf, ironOf, linkIn } from './necro_new_arms';
+import type { Arm } from './necro_new_arms';
 import { boneStuffs, drawBone } from './necro_new_wheel';
 import type { BoneAt } from './necro_new_wheel';
 import { BONE, CLOAK, CYAN, D, FUR, GOWN, HAIR, HOLLOW, INK, LIPS, SKIN, STEEL, WINE, WOOD, at3, by, calm, clamp, mixn, sm, sq } from './necro_new_kit';
@@ -62,6 +64,9 @@ export interface Pose {
   shoes?: boolean;
   /** The scythe has left her hands: it is not drawn. */
   gone?: boolean;
+  /** Which scythe it is (art/necro_new_arms.ts); none: her own. `drag`: the way its neck has gone in the last picture (dots). */
+  arm?: Arm;
+  drag?: V3;
   /** The dragon's bones about her blade (art/necro_new_wheel.ts). */
   bones?: readonly BoneAt[];
   /** Her arms so much longer than as she stands: a shoulder goes up with an arm that is held up. */
@@ -81,14 +86,16 @@ export function restPose(look = 0): Pose {
 }
 
 /** THE SCYTHE'S LINES: its haft from its foot to its head, a little bent as real ones are; its blade's back and its edge. */
-export function scytheOf(o: Scythe): { haft: (k: number) => V3; back: (k: number) => V3; edge: (k: number) => V3; flat: V3; ref: V3 } {
+export function scytheOf(o: Scythe, arm: Arm = ''): { haft: (k: number) => V3; back: (k: number) => V3; edge: (k: number) => V3; flat: V3; ref: V3; plane: (x: number, z: number) => V3 } {
   const u = norm(o.u), e1 = sq(o.b, u), e2 = cross(u, e1), h0 = (k: number): V3 => add(add(mul(e1, -2.4 * Math.sin(k * Math.PI * 1.1) + 5.5 * k), mul(e2, 1.5 * k)), mul(u, k * HAFT)), O = o.k === 0 ? o.at : sub(o.at, h0(o.k));
   const haft = (k: number): V3 => add(O, h0(k)), top = haft(1), long = 53, ca = Math.cos(13 * D), sa = Math.sin(13 * D), X = add(mul(e1, ca), mul(e2, sa)), P = (x: number, z: number): V3 => add(top, add(mul(X, x), mul(u, z)));
   const bk = (k: number): [number, number] => [-3.6 + long * k, 1.1 + 7.2 * Math.sin(Math.min(1, k * 1.7) * Math.PI * 0.5) - 30 * (clamp(k - 0.12) / 0.88) ** 2.1];
   const wide = (k: number): number => 13 * (1 - k ** 1.55) * (1 - 0.14 * clamp(1 - k / 0.1)) + 0.2;
   const back = (k: number): V3 => P(...bk(k));
   const edge = (k: number): V3 => { const p = bk(k), q = bk(Math.min(1, k + 0.02)), r = bk(Math.max(0, k - 0.02)), d = Math.hypot(q[0] - r[0], q[1] - r[1]) || 1, w = wide(k); return P(p[0] + ((q[1] - r[1]) / d) * w, p[1] - ((q[0] - r[0]) / d) * w); };
-  return { haft, back, edge, flat: add(mul(e1, -sa), mul(e2, ca)), ref: e1 };
+  const flat = add(mul(e1, -sa), mul(e2, ca));
+  if (arm) { const B = BLADES[arm]; return { haft, back: (k) => P(...B.back(k)), edge: (k) => P(...B.edge(k)), flat, ref: e1, plane: P }; }
+  return { haft, back, edge, flat, ref: e1, plane: P };
 }
 
 // --- THE CLOAK'S DRAWING: four great folds from the shoulders to the ground and beyond; its right half falls before her arm, its left is thrown back --------
@@ -120,12 +127,13 @@ const restNet = (open: number): V3[][] => { let r = RESTS.get(open); if (!r) { i
 /** The broad side of the blade: steel that never goes white all over, however it is turned. */
 const BROAD = { ramp: STEEL, gain: 1.5, lift: 0.04, whole: 6, steps: [0, 1, 2, 3, 4, 4, 5] };
 /** The scythe, laid into a solid. */
-export function scytheIn(b: Solid7, sc: ReturnType<typeof scytheOf>, m: { steel: number; broad: number; wood: number; edge: number }): void {
+export function scytheIn(b: Solid7, sc: ReturnType<typeof scytheOf>, m: { steel: number; broad: number; wood: number; edge: number }, arm: Arm = '', drag?: V3): void {
   const { haft, back, edge: ed } = sc, { steel, broad, wood, edge } = m, K = [0.004, 0.12, 0.25, 0.4, 0.55, 0.7, 0.85, 0.95];
   b.loft('haft', wood, along(K.map((k) => ({ p: haft(k), x: 1.75, y: 1.75 })), sc.ref, 6, 30), { cap: [true, true] });
   // (iron at its foot and where the blade is let into its head)
   b.loft('shoe', steel, along([{ p: haft(0), x: 1.2, y: 1.2 }, { p: haft(0.02), x: 2.2, y: 2.2 }, { p: haft(0.075), x: 2.2, y: 2.2 }], sc.ref, 6, 30), { cap: [true, true], dk: () => -0.08 });
   b.loft('collar', steel, along([{ p: haft(0.9), x: 2.3, y: 2.3 }, { p: haft(0.92), x: 2.7, y: 2.7 }, { p: haft(0.955), x: 2.6, y: 2.6 }, { p: haft(0.975), x: 1.4, y: 1.4 }], sc.ref, 6, 30), { cap: [true, true] });
+  if (arm) { armIn(b, sc, arm, drag); return; }
   const nB = 14, ks = Array.from({ length: nB + 1 }, (_, i) => i / nB), P = (k: number, f: number, y: number): V3 => at3(lerp3(back(k), ed(k), f), sc.flat, y * (1 - k * 0.7));
   for (const S of [1, -1]) {
     b.loft(`spine${S}`, steel, ks.map((k) => [P(k, 0, 0), P(k, 0.04, S * 1.5), P(k, 0.24, S * 1.3)]), { open: true, dk: () => 0.02 });
@@ -135,8 +143,8 @@ export function scytheIn(b: Solid7, sc: ReturnType<typeof scytheOf>, m: { steel:
   }
   b.glows.push({ a: ed(0.05), b: ed(0.5), r: 9, k: 0.8 }, { a: ed(0.5), b: ed(1), r: 9, k: 0.8 });
 }
-export const SCYTHE_STUFFS = (b: Solid7): { steel: number; broad: number; wood: number; edge: number } => ({
-  steel: b.stuff({ ramp: STEEL, gain: 1.5, lift: 0.04, whole: 6, steps: [0, 1, 2, 3, 4, 5, 6] }), broad: b.stuff(BROAD), wood: b.stuff({ ramp: WOOD, gain: 1.3, lift: 0.05, least: 2, steps: [2, 2, 3, 3, 4, 5, 5], whole: 8 }),
+export const SCYTHE_STUFFS = (b: Solid7, arm: Arm = ''): { steel: number; broad: number; wood: number; edge: number } => ({
+  steel: b.stuff({ ramp: ironOf(arm), gain: 1.5, lift: 0.04, whole: 6, steps: [0, 1, 2, 3, 4, 5, 6] }), broad: b.stuff(BROAD), wood: b.stuff({ ramp: haftOf(arm), gain: 1.3, lift: 0.05, least: 2, steps: [2, 2, 3, 3, 4, 5, 5], whole: 8 }),
   edge: b.stuff({ ramp: CYAN, takes: 0, glows: true, bold: 1.7, paint: (_u, _v, t) => 4 - t }),
 });
 /** ROLLED UP: her head at the ball's rim, before her nape, her brow the way it rolls; her left shoulder at its left end. */
@@ -171,9 +179,9 @@ export function solidOf(p: Pose = restPose(), eye: V3 = [1, 0, 0.5]): { b: Solid
   const face = b.stuff({ ramp: SKIN, gain: 0.95, lift: 0.22, least: 2, whole: 3, takes: 0.35 });
   const throat = b.stuff({ ramp: SKIN, gain: 1.1, lift: 0.02, least: 1, whole: 5 });
   const hair = b.stuff({ ramp: HAIR, gain: 1.4, lift: -0.16, steps: [0, 0, 2, 2, 4, 4, 5], whole: 6 });
-  const steel = b.stuff({ ramp: STEEL, gain: 1.5, lift: 0.04, whole: 6, steps: [0, 1, 2, 3, 4, 5, 6] });
+  const steel = b.stuff({ ramp: ironOf(p.arm ?? ''), gain: 1.5, lift: 0.04, whole: 6, steps: [0, 1, 2, 3, 4, 5, 6] });
   const broad = b.stuff(BROAD);
-  const wood = b.stuff({ ramp: WOOD, gain: 1.3, lift: 0.05, least: 2, steps: [2, 2, 3, 3, 4, 5, 5], whole: 8 });
+  const wood = b.stuff({ ramp: haftOf(p.arm ?? ''), gain: 1.3, lift: 0.05, least: 2, steps: [2, 2, 3, 3, 4, 5, 5], whole: 8 });
   const edge = b.stuff({ ramp: CYAN, takes: 0, glows: true, bold: 1.7, paint: (_u, _v, t) => 4 - t });
   const flat = (r: typeof HAIR, tone: number, glows = false): number => b.stuff({ ramp: r, takes: 0, glows, bold: 1.7, paint: (_u, _v, t) => tone - t });
   const ink = flat(INK, 0), browInk = b.stuff({ ramp: INK, takes: 0, bold: 2.6, paint: (_u, _v, t) => -t }), lips = flat(LIPS, 2), lips2 = flat(LIPS, 3), iris = flat(CYAN, 4, true), shade = flat(SKIN, 2);
@@ -253,7 +261,7 @@ export function solidOf(p: Pose = restPose(), eye: V3 = [1, 0, 0.5]): { b: Solid
   }
 
   // --- HER ARMS, out from under the fur to the scythe, or free; her right one is under the cloak while that hand holds its edge -------------------------------
-  const sc = scytheOf(p.scythe);
+  const which = p.arm ?? '', sc = scytheOf(p.scythe, which);
   const arm = (S: 'L' | 'R'): void => {
     const L1 = S === 'L', on = L1 ? p.L : p.R, free = L1 ? p.lFree : p.rFree;
     if (on === null && !free) return;
@@ -281,8 +289,8 @@ export function solidOf(p: Pose = restPose(), eye: V3 = [1, 0, 0.5]): { b: Solid
   if (!ball) arm('R');
 
   // --- THE SCYTHE, and her dead on it ------------------------------------------------------------------------------------------------------------------
-  if (!p.gone) scytheIn(b, sc, { steel, broad, wood, edge });
-  if (p.bones?.length) { const st = boneStuffs(b); for (const q of p.bones) drawBone(b, q, st); }
+  if (!p.gone) scytheIn(b, sc, { steel, broad, wood, edge }, which, p.drag);
+  if (p.bones?.length) { const st = boneStuffs(b); for (const q of p.bones) drawBone(b, q, st); if (which && !p.gone) linkIn(b, sc, which, p.bones, st); }
 
   // --- HER HEAD ----------------------------------------------------------------------------------------------------------------------------------------
   const [f, l, u] = s.face, hc = s.head, K = 0.93;
@@ -398,11 +406,12 @@ export function paintB(side: WuSide, o: { pose?: Pose; still?: Pose; rim?: strin
 }
 
 /** HER SCYTHE WITH NO HAND ON IT, and the bones about it (art/necro_new_moves.ts WHEEL). */
-export function paintFlying(side: WuSide, sc: Scythe | null, bones: readonly BoneAt[], canvas = NB_ROOM): Drawn7 {
-  const { spin, camera } = WU_SPIN[side], st = turnedStage(stage(camera, canvas.ax, canvas.ay, canvas), spin), b = new Solid7(), m = SCYTHE_STUFFS(b), q = boneStuffs(b);
+export function paintFlying(side: WuSide, sc: Scythe | null, bones: readonly BoneAt[], canvas = NB_ROOM, arm: Arm = '', drag?: V3): Drawn7 {
+  const { spin, camera } = WU_SPIN[side], st = turnedStage(stage(camera, canvas.ax, canvas.ay, canvas), spin), b = new Solid7(), m = SCYTHE_STUFFS(b, arm), q = boneStuffs(b);
   b.sun = 0.56;
-  if (sc) scytheIn(b, scytheOf(sc), m);
+  if (sc) scytheIn(b, scytheOf(sc, arm), m, arm, drag);
   for (const x of bones) drawBone(b, x, q);
+  if (sc && arm) linkIn(b, scytheOf(sc, arm), arm, bones, q);
   return calm(paint7(b, st, [], canvas.w, canvas.h, WU_RIM, null), KEEP);
 }
 

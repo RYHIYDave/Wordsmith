@@ -370,8 +370,23 @@ func rolls_with() -> String:
 
 
 const Bodies := ["Field Scythe", "Bone Scythe", "Grave Scythe"]
+## (designed new) Which scythe is seen in her hands: each she finds is painted, by its name; the one she comes with (six_arms.gd `first`; in a save from before, the plain one of the first
+## level) is her own, whatever words are burned into it.
+func scythe() -> String:
+	var it = h.uniques.loot.gear.get("mainhand") if h.uniques != null and h.uniques.loot != null else null
+	if not it is Dictionary:
+		return ""
+	var i := Bodies.find(str(it.get("base", "")))
+	if i == 0 and (it.get("first", false) or (int(it.get("rarity", 0)) == 0 and int(it.get("ilvl", 1)) <= 1)):
+		return ""
+	return "" if i < 0 else ["spine", "moon", "thorn"][i]
+
+
 ## The ring behind her head: a bone lit for each of hers that stands. Her scythe the one she carries.
 func colours() -> void:
+	if anew():
+		h.art.hold_weapon(scythe())
+		return
 	h.art.hold_weapon(["", "spine", "moon", "thorn"][weapon_look(Bodies)])
 	if h.art.more.has("inks_by_dead"):
 		var L: Array = h.art.more["inks_by_dead"]

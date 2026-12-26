@@ -1,5 +1,7 @@
 ## THE NEW NECROMANCER WHERE SHE STANDS OUTSIDE A FIGHT (`--only=necrofilm --part=places --cls=necromancer --necronew=1 --shots=<dir>`): on the choice of heroes, small among the others and large
 ## when chosen; in town, standing and walking; in the bag. With each scythe she can carry (`--arms=first,field,bone,grave`; none said: the one she comes with). A picture of each, and one line for each.
+## `--part=sums --sums=<dir of <arm>.md5>`: every sheet of hers laid together with each scythe she finds, its sum held against the bake's (tools/necro_new_b_arms_bake.ts check), how long each took.
+## `--part=boss --floors=3,5`: made ready for the floor, before its boss, she fights him to his end by her taps, her hold and her great move in turn; three pictures of each fight.
 extends RefCounted
 
 const Cards := preload("res://scripts/class_cards.gd")
@@ -31,6 +33,7 @@ static func carry(m, hero, a: String) -> void:
 	var it: Dictionary = (m.loot._starters["necromancer"] as Dictionary).duplicate(true)
 	if BASE.has(a):
 		it.merge({"base": BASE[a], "name": BASE[a], "rarity": 1, "ilvl": 9}, true)
+		it.erase("first")
 	m.loot.gear["mainhand"] = it
 	m.loot.derive()
 	hero.dress(it)
@@ -41,6 +44,14 @@ func run(main, hero, d: String) -> void:
 	h = hero
 	dir = d
 	await _go(1.0)
+	if M._arg("part") == "sums":
+		_sums(M._arg("sums"))
+		return
+	if M._arg("part") == "boss":
+		for f in M._arg("floors").split(",", false):
+			await _boss(int(f))
+		print("NECRONEW DONE")
+		return
 	await _card()
 	var arms: Array = Array(M._arg("arms").split(",")) if M._arg("arms") != "" else ["first"]
 	M.go_to("town", "start")
@@ -106,3 +117,108 @@ func _card() -> void:
 func _dots(t: AtlasTexture) -> Rect2:
 	var img: Image = preload("res://scripts/ink.gd").image(t)
 	return Rect2(img.get_used_rect())
+
+
+## One boss, from his waking to his end (each of her blows a twelfth of his life at the least, so that it has one).
+func _boss(f: int) -> void:
+	const Iso := preload("res://scripts/iso.gd")
+	M.set_class("necromancer", true)
+	preload("res://scripts/save.gd").restore_run(M, M.trial_run("necromancer", f))
+	M.loot.derive()
+	await M.go_to("floor%d" % f, "down")
+	await M._wait(1.5)
+	h.unhurt = true
+	h.life = h.max_life
+	var b = M._d_boss()
+	if b == null:
+		_line(false, "floor %d has no boss" % f)
+		return
+	h.world = M._free_near(b.world + b.face * 4.0)
+	h._place()
+	b.waits = false
+	b.wake_up()
+	var name: String = str(b.def.get("name", "?"))
+	for k in 30 * 30:
+		await M.get_tree().process_frame
+		if k > 60 and h.scene_pace <= 0.0 and (b.cine == null or not is_instance_valid(b.cine)):
+			break
+	b.max_life = minf(b.max_life, 4000.0)
+	b.life = b.max_life
+	var t := 0.0
+	var big_at := 4.0
+	var lifted := -1.0
+	var pics := 0
+	var wheels := 0
+	var most := 0
+	var was: float = b.life
+	while t < 120.0 and is_instance_valid(b) and not b.dead:
+		await M.get_tree().process_frame
+		t += 1.0 / 30.0
+		h.life = h.max_life
+		var to: Vector2 = b.world - h.world
+		h.auto_dir = Iso.to_screen(to.x, to.y).normalized() if to.length() > 1.7 and lifted < 0.0 else Vector2.ZERO
+		h.auto_attack = lifted < 0.0 and to.length() < 2.4
+		h.auto_whirl = lifted < 0.0 and fmod(t, 5.0) < 0.1
+		if lifted < 0.0 and t > big_at and to.length() < 6.0:
+			lifted = t
+			h.aim_hold.start(to, "test")
+		elif lifted >= 0.0 and t - lifted < 2.5:
+			if h.big.held():
+				h.aim_hold.aim(to.normalized() * minf(7.0, to.length() + 1.0), -1.0, 7.0)
+		elif lifted >= 0.0:
+			h.aim_hold.let_go()
+			lifted = -1.0
+			big_at = t + 9.0
+		wheels = maxi(wheels, h.kit.wheels.size())
+		most = maxi(most, h.kit.up())
+		if was - b.life > 0.5:
+			b.life = minf(b.life, was - b.max_life / 240.0)
+		was = b.life
+		if pics < 3 and t > [1.5, 6.9, 14.0][pics]:
+			await _snap("boss_%d_%d" % [f, pics])
+			pics += 1
+	h.auto_dir = Vector2.ZERO
+	h.auto_attack = false
+	h.auto_whirl = false
+	h.aim_hold.clear()
+	_line(not is_instance_valid(b) or b.dead, "floor %d, %s: %s after %.0f s; her wheel out %s; of her dead up at once %d; the scythe in her hands %s" % [f, name, "down" if not is_instance_valid(b) or b.dead else "still up", t, wheels > 0, most, M.loot.gear.get("mainhand", {}).get("base", "?")])
+	await _go(1.5)
+
+
+func _sums(from: String) -> void:
+	var her = load("res://scripts/heroes/six_art.gd").of("necromancer", "dungeon")
+	for q in [["field", "spine"], ["bone", "moon"], ["grave", "thorn"]]:
+		if not FileAccess.file_exists("%s/%s.md5" % [from, q[0]]):
+			continue
+		var want := FileAccess.get_file_as_string("%s/%s.md5" % [from, q[0]]).split("\n")
+		var t0 := Time.get_ticks_usec()
+		her.hold_weapon(q[1])
+		var a = her.over
+		a._open()
+		var open := (Time.get_ticks_usec() - t0) / 1000.0
+		var wrong := 0
+		var most := 0.0
+		var all := 0.0
+		var n := 0
+		for p in want.size():
+			if want[p] == "-":
+				continue
+			var t1 := Time.get_ticks_usec()
+			var tex: Texture2D = a._laid(p)
+			var ms := (Time.get_ticks_usec() - t1) / 1000.0
+			all += ms
+			most = maxf(most, ms)
+			n += 1
+			var c := HashingContext.new()
+			c.start(HashingContext.HASH_MD5)
+			c.update(tex.get_image().get_data())
+			if c.finish().hex_encode() != want[p]:
+				wrong += 1
+		# (her own sheet taken in as it always was, for the sake of comparing)
+		var t2 := Time.get_ticks_usec()
+		for p in want.size():
+			if want[p] != "-":
+				load("%s/%s" % [her._dir, her._packs[p]["sheet"]])
+		var plain := (Time.get_ticks_usec() - t2) / 1000.0
+		_line(wrong == 0, "%s: %d sheets laid together, %d not as the bake has them; %.1f ms to open, %.1f ms a sheet, the longest %.1f (her own plain sheet: %.1f ms)" % [q[1], n, wrong, open, all / maxi(1, n), most, plain / maxi(1, n)])
+	print("NECRONEW DONE")
