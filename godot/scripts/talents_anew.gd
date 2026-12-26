@@ -217,6 +217,9 @@ func _titles(cls: String, tree: Dictionary) -> Array:
 				c += Vector2(-half - Shapes.TITLE - w / 2.0, -7)
 			"right":
 				c += Vector2(half + Shapes.TITLE + w / 2.0, -7)
+			"foot":
+				# (a figure of two halves, the Gladiator's laurel: one title under its middle and its lowest point)
+				c.y = where.position.y + float(where_to[p["id"]][2]) * P.lay["k"] + Shapes.TITLE
 		c = c.round()
 		got.append([c, str(p["name"]), Color(p["color"]), Rect2(c.x - w / 2.0, c.y, w, 14.0), p["id"], n["def"]["id"]])
 	_named = [_laid.duplicate(), got]
@@ -340,7 +343,14 @@ func draw(h, level: int, t: float, dt: float) -> void:
 	if shaped:
 		starts = starts_of(h.cls, tree, held)
 		var po := _poured(h, taken, starts)
-		Shapes.draw(I, _lines, po[0], po[1], po[2])
+		# (the Warrior's: whose weapon's way each line is, his own or another's; what joins two of them is nobody's)
+		var whose := {}
+		if held != "":
+			for i in _lines["ways"].size():
+				var p0: String = at[_lines["ways"][i][0]]["def"]["path"]
+				if p0 == at[_lines["ways"][i][1]]["def"]["path"] and Talents.D["weapons"]["paths"].has(p0):
+					whose[i] = p0 == held
+		Shapes.draw(I, _lines, po[0], po[1], po[2], whose)
 	else:
 		lines.call(false)
 	var pic := _pic(h.cls) if not shaped else {}
@@ -362,6 +372,9 @@ func draw(h, level: int, t: float, dt: float) -> void:
 		var took: bool = taken.has(d["id"])
 		if n.get("weapon", false):
 			var r := Rect2(n["r"].position * 2.0, n["r"].size * 2.0)
+			if shaped:
+				Shapes.weapon(I, r, d["id"], took, P.sel == d["id"])
+				continue
 			S.button(I, r, "YOURS" if took else "SWAP", took, "slate", P.sel == d["id"])
 			if P.sel == d["id"] and not took:
 				I.draw_rect(r.grow(3.0), S.CYAN, false, 3.0)
@@ -375,7 +388,7 @@ func draw(h, level: int, t: float, dt: float) -> void:
 			var first: bool = starts.has(d["id"])
 			# (where the tree begins: its second rim swells and sinks slowly till the first point is spent, then it lies still)
 			var beat := 0.85 + 0.15 * sin(t * 2.2) if first and Talents.spent(h.cls, taken) == 0 else 1.0
-			Shapes.plate(I, n["dot"], z, "took" if took and not pouring else ("can" if opened or pouring else "shut"), P._rune_of(tree, d), P.sel == d["id"], first, beat)
+			Shapes.plate(I, n["dot"], z, "took" if took and not pouring else ("can" if opened or pouring else "shut"), P._rune_of(tree, d), P.sel == d["id"], first, beat, held != "" and d["path"] == held)
 			continue
 		if can:
 			# (one that can be taken now: a ring that breathes round it)
@@ -468,10 +481,16 @@ func draw_card(h, level: int, gold: int, in_town: bool, own: int) -> Array:
 	var took: bool = h.talents.has(d["id"])
 	var weapon := Talents.is_weapon(h.cls, d["id"])
 	var why := Talents.take_problem(h.cls, level, h.talents, d["id"])
+	# (the Warrior's weapon by the word on its button; on the painted trees as it was)
+	var named: String = Shapes.WEAPONS[d["id"]] if weapon and P.lay["shaped"] else ""
 	var w := minf(590.0, nu.g1 - nu.g0)
 	var x: float = nu.g1 - w
 	var inner := w - 40.0
 	var says := _says(h, d, tree, inner)
+	if named != "" and not took and why != "":
+		# (what must come first, over its button)
+		for l in S.wrap(why + ".", inner):
+			says.append([l, Color.WHITE])
 	var group: String = P._pet_group(d["id"]) if P._pets() != null and took else ""
 	var rows := (1 if took and d["pick"] != null else 0) + (1 if group != "" else 0)
 	var hh := 94.0 + says.size() * 26.0 + 10.0 + (rows + 1) * (S.THUMB + 6.0) + 6.0
@@ -489,7 +508,7 @@ func draw_card(h, level: int, gold: int, in_town: bool, own: int) -> Array:
 		if p["id"] == d["path"]:
 			path = str(p["name"])
 			pc = Color(p["color"])
-	S.text(I, Vector2(x + 90.0, y + 62.0), "WEAPON: FREE TO SWAP" if weapon else (("BIG " if d["big"] else "") + (path + " " if path != "" else "") + "TALENT"), pc)
+	S.text(I, Vector2(x + 90.0, y + 62.0), ("WEAPON: FREE TO SWITCH" if named != "" else "WEAPON: FREE TO SWAP") if weapon else (("BIG " if d["big"] else "") + (path + " " if path != "" else "") + "TALENT"), pc)
 	var ty := y + 94.0
 	for l in says:
 		S.text(I, Vector2(x + 20.0, ty), l[0], l[1])
@@ -532,7 +551,15 @@ func draw_card(h, level: int, gold: int, in_town: bool, own: int) -> Array:
 				out.append([r, "tal_pick", ids[i]])
 		row -= S.THUMB + 6.0
 	var full := Rect2(x + 12.0, by, w - 24.0, S.THUMB)
-	if took:
+	if named != "":
+		P.foot = "SELECTED" if took else "SWITCH TO %s (FREE)" % named
+		if took:
+			S.text(I, Vector2(x + 22.0, by + (S.THUMB - 27.0) / 2.0), P.foot, Color("#8af078"))
+		else:
+			S.button(I, full, P.foot, false, "pink" if why == "" else "dead", why == "" and full.has_point(I._mouse))
+			if why == "":
+				out.append([full, "tal_take", d["id"]])
+	elif took:
 		var word := "YOURS" if weapon else "TAKEN"
 		P.foot = word
 		var tw := S.text(I, Vector2(x + 22.0, by + (S.THUMB - 27.0) / 2.0), word, Color("#8af078"))
