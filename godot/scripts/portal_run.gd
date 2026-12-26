@@ -593,7 +593,7 @@ const EASE_TODAY := {"headsman": [1.0, 1.0]}
 ##   A BLOW, after his armour, takes of him: SHARE, by who strikes: a small one, a middle one, a large one; a boss's plain blow, his great ones; a big boss's (every fifth
 ##     level). Whatever the figure's own files and fight say of a blow only moves it between the two numbers. So a new fight is as hard as the others by itself.
 ##   WHICH OF A BOSS'S BLOWS IS PLAIN: his first move (the first of his own `acts`), or those named in FIGHT; everything else is great.
-##   THE SAME MOVE AGAIN within AGAIN_FOR seconds (its second cut, its third ring) takes AGAIN of that. GROUND that bites and bites counts as one blow together (`tick`).
+##   THE SAME MOVE'S NEXT BLOW, within AGAIN_FOR seconds of the first (a second cut, a third ring), takes AGAIN of that. GROUND that bites and bites counts as one blow together (`tick`).
 ##   A leader's and a guardian's blow: RANK. LEVEL 1 is as it was, a fifth harder (FIRST). PAST 20 the measure grows on as RUN has it (main.gd endless_tough).
 const WHOLE := {1: 100, 2: 160, 3: 330, 4: 400, 5: 470, 6: 550, 8: 700, 10: 860, 15: 1300, 20: 1800}
 const CUT := {1: 0.1, 2: 0.2, 3: 0.3, 4: 0.3, 5: 0.3, 6: 0.3, 10: 0.3, 20: 0.3}
@@ -616,7 +616,7 @@ const SIZES := {"tiny": "small", "small": "small", "medium": "middle", "large": 
 const RANK := {"leader": 1.3, "guardian": 1.4}
 const FIRST := 1.2
 const AGAIN := 0.5
-const AGAIN_FOR := 3.0
+const AGAIN_FOR := {"plain": 0.9, "great": 3.0}
 ## (what is less than so much of his ordinary blow is a chip of one, and is never made more: it stays that part of it)
 const CHIP := 0.4
 ## (what no armour stands against, Flame, Frost, Lightning: so much is withstood of it)
@@ -729,14 +729,15 @@ static func blow(main, m, raw: float, el: String, move: String, tick: bool, cloc
 	var F: Dictionary = FIGHT.get(str(m.kind), {}) if bool(m.boss) else {}
 	var k := raw / avg / (_unit(m, F) if bool(m.boss) else 1.0)
 	var chip: bool = k < CHIP or (F.get("chip", []) as Array).has(move)
-	var S: Array = SHARE[who(main, m, move)]
+	var by := who(main, m, move)
+	var S: Array = SHARE[by]
 	var mid := (float(S[0]) + float(S[1])) / 2.0
 	var s := mid * k if tick or chip else clampf(mid * k, float(S[0]), float(S[1]))
 	if bool(m.boss):
 		s *= float(F.get("k", 1.0))
 		if not tick and not chip:
 			var was: Array = m.get_meta("struck_him") if m.has_meta("struck_him") else ["", -99.0]
-			if str(was[0]) == move and clock - float(was[1]) < AGAIN_FOR:
+			if str(was[0]) == move and clock - float(was[1]) < float(AGAIN_FOR["plain" if by.ends_with("plain") else "great"]):
 				s *= AGAIN
 			else:
 				m.set_meta("struck_him", [move, clock])
