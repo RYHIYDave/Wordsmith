@@ -19,7 +19,7 @@ paintWithoutCanvas();
 export const LISTS: Record<string, { move: string; step: number; fps: number; from?: number }> = {
   stand: { move: 'stand', step: 3, fps: 10 }, stand_hitch: { move: 'stand_hitch', step: 2, fps: 15 }, stand_wipe: { move: 'stand_wipe', step: 2, fps: 15 }, run: { move: 'run', step: 1, fps: 30 },
   town_stand: { move: 'town_stand', step: 3, fps: 10 }, town_walk: { move: 'town_walk', step: 1, fps: 30 }, tap1: { move: 'tap1', step: 1, fps: 30 }, tap2: { move: 'tap2', step: 1, fps: 30 }, tap3: { move: 'tap3', step: 1, fps: 30 },
-  hold: { move: 'hold', step: 1, fps: 30 }, roll: { move: 'roll', step: 1, fps: 30 }, big_in: { move: 'big_in', step: 1, fps: 30 }, big_1: { move: 'big_1', step: 1, fps: 30 }, big_2: { move: 'big_2', step: 1, fps: 30 },
+  hold: { move: 'hold', step: 1, fps: 30 }, roll: { move: 'roll', step: 1, fps: 30 }, cannonball: { move: 'cannonball', step: 1, fps: 30 }, big_in: { move: 'big_in', step: 1, fps: 30 }, big_1: { move: 'big_1', step: 1, fps: 30 }, big_2: { move: 'big_2', step: 1, fps: 30 },
   big_3: { move: 'big_3', step: 1, fps: 30 }, big_go: { move: 'big_go', step: 1, fps: 30 }, big_end: { move: 'big_end', step: 1, fps: 30 }, struck_f: { move: 'struck_f', step: 1, fps: 30 }, struck_b: { move: 'struck_b', step: 1, fps: 30 },
   fall: { move: 'fall', step: 2, fps: 15 }, ready: { move: 'ready', step: 1, fps: 30 },
   // (THE BIG ONE loaded as he walks, and what lies between that and all else)

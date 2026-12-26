@@ -84,7 +84,7 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 				var head1 := minf(a, b + SPEED * t)
 				var r := A1.from_figure(Vector2(p["x"], p["y"]), Vector2(p["fx"], p["fy"]), int(p["hand"]), hero.world)
 				# (`w`: BY HIS PROFILE, as wide as his Strike-Through strikes, his switch on; else today's)
-				if r.x >= head0 - 0.3 and r.x <= head1 + 0.15 and r.x >= b - 0.2 and absf(r.y) <= float(p.get("w", CE.STRIKE["half"])) + A1.HERO_R * 0.5 and A1.open_to(hero):
+				if r.x >= head0 - 0.3 and r.x <= head1 + 0.15 and r.x >= b - 0.2 and absf(r.y) <= float(p.get("w", CE.STRIKE["half"])) + A1.HERO_R * 0.5 and A1.finds(hero):
 					var was: float = hero.life
 					P._hurt(p, p["dmg"], Vector2(p["x"], p["y"]))
 					if hero.life < was:

@@ -243,7 +243,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				return
 			duet._sound("pair_snip")
 			duet.shears_shut(m)
-			if open_to(hero) and _in_blades(m, hero.world):
+			if _in_blades(m, hero.world) and finds(hero):
 				blow(m, hero, float(a["dmg"]) * duet.weight(m) * (0.5 if duet.was_pinned() else 1.0))
 				knock(hero, m.world, 0.5)
 				hero.kick(3.0)
@@ -283,7 +283,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				return
 			duet._sound("pair_needle")
 			var q := _from(m, hero.world)
-			if open_to(hero) and Geometry2D.get_closest_point_to_segment(q, JAB_BLADE[0], JAB_BLADE[1]).distance_to(q) <= 0.3 + HERO_R:
+			if Geometry2D.get_closest_point_to_segment(q, JAB_BLADE[0], JAB_BLADE[1]).distance_to(q) <= 0.3 + HERO_R and finds(hero):
 				blow(m, hero, float(a["dmg"]))
 				knock(hero, m.world, 0.8)
 				hero.kick(3.0)
@@ -294,7 +294,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			_ran += go_
 			m.world += m.face * go_
 			var q := _from(m, hero.world)
-			if int(act["a"]) == 0 and open_to(hero) and q.x > -0.6 and q.x < 4.0 and absf(q.y) < 0.55 + HERO_R:
+			if int(act["a"]) == 0 and q.x > -0.6 and q.x < 4.0 and absf(q.y) < 0.55 + HERO_R and finds(hero):
 				act["a"] = 1
 				blow(m, hero, float(a["dmg"]))
 				knock(hero, m.world - m.face * 0.5, 1.4)

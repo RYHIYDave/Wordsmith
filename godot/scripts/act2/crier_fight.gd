@@ -291,7 +291,7 @@ func turn(m, hero, rate: float, dt: float) -> void:
 
 ## One of his blows lands. `what`: HITS.
 func strike(m, hero, what: String, from: Vector2, push := 0.0) -> bool:
-	if not open_to(hero):
+	if not finds(hero):
 		return false
 	m.fear_move = what
 	var before: float = hero.life + hero.barrier
@@ -498,7 +498,7 @@ func _shout(m, dt: float, hero) -> void:
 		turn(m, hero, float(SILENCE["turns"]), dt)
 		var within: bool = in_silence(m, hero.world) and hero.alive
 		fx.hush_to(1.0 if within else 0.35)
-		if within and _still_left > 0.0 and open_to(hero):
+		if within and _still_left > 0.0 and finds(hero):
 			_still_left -= dt
 			if _still_left < float(SILENCE["holds"]) - 0.35:
 				_hit("shout")
@@ -626,6 +626,8 @@ func _lands(m, hero) -> void:
 	hero.kick(7.0)
 	fx.bell_down(bell, hole)
 	var d: float = hero.world.distance_to(bell)
+	if d <= float(BELL["in"]) and hero.alive and hero._invuln > 0.0:
+		hero.rolled_through(m)
 	if d <= float(BELL["in"]) and hero._act != "lunge" and hero.alive and hero._invuln <= 0.0:
 		strike(m, hero, "bell", bell)
 		shut = hero.alive

@@ -86,7 +86,7 @@ static func step(P, p: Dictionary, _dt: float) -> bool:
 				var along := rel.dot(u)
 				var across := absf(-rel.x * u.y + rel.y * u.x)
 				var struck: bool = hero.world.distance_to(to) <= float(E["hitR"]) or (along >= L - float(E["tail"]) and along <= L and across <= float(E["half"]))
-				if struck and A1.open_to(hero):
+				if struck and A1.finds(hero):
 					# (her flock out of the dark, again and again while it lasts: BOSSES HIT HARDER, as today)
 					P._hurt(p, p["dmg"], to, "", true)
 				if preload("res://scripts/act1/queen_anew.gd").QUEEN_ANEW:

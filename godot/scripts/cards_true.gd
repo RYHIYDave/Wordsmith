@@ -139,6 +139,9 @@ static func move(id: String, was: String) -> String:
 
 ## Talent `id` of `cls`'s card.
 static func talent(cls: String, id: String, was: String) -> String:
+	# (THE ROLL IS FREE: its cards are his words: free_roll_words.gd)
+	if preload("res://scripts/free_roll_words.gd").text(cls, id) != "":
+		return preload("res://scripts/free_roll_words.gd").text(cls, id)
 	if BigTalents.text(cls, id) != "":
 		return BigTalents.text(cls, id)
 	# (the one number the mends themselves change: said with CARDS_TRUE off too)

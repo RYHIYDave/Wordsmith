@@ -137,6 +137,13 @@ func told(e: Dictionary, fx) -> void:
 				kit.h.kick(1.0)
 				if fx.Kit.ON:
 					fx.kit.pile("stone").slabs(kit.set_down() if kit.set_down() != Vector2.INF else p, 4, Vector2.ZERO, 80.0, 3.5)
+			"cnBelly":
+				# (three men's weight flat on the floor: slabs of it jump up all round him, and its dust runs out low to every side)
+				if fx.Kit.ON:
+					fx.kit.pile("stone").slabs(p, 14, Vector2.ZERO, 150.0, 6.5)
+				for i in 26:
+					var a := TAU * (i + randf() * 0.7) / 26.0
+					fx.add(p.x + cos(a) * 0.5, p.y + sin(a) * 0.5, 3.0, cos(a) * randf_range(2.6, 4.4), sin(a) * randf_range(2.6, 4.4), randf_range(6.0, 26.0), randf_range(0.32, 0.55), [Color("#c9c6d6"), Color("#8d8ba4"), Color("#6b6880")][i % 3], 4.0 if i % 3 == 0 else 3.0, 90.0)
 			"cnBall":
 				_lights(p, 1.2, 0.32)
 				_blast("burst", p)

@@ -525,7 +525,7 @@ static func heave(m, hero, p: Dictionary) -> void:
 	a += (a - b).normalized() * float(p.get("back", 0.0))
 	sound(m, "slam", 1.0)
 	shake(m, hero, "heave")
-	if not open_to(hero) or near_line(hero.world, a, b) > float(SPLIT["half"]) + HERO_R * 0.5:
+	if near_line(hero.world, a, b) > float(SPLIT["half"]) + HERO_R * 0.5 or not finds(hero):
 		return
 	var d := b - a
 	var n := Vector2(-d.y, d.x).normalized()

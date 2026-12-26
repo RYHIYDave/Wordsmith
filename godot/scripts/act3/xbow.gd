@@ -96,5 +96,5 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 		act["a"] = lane_length(m, m.world, m.face)
 	if crossed(t0, t1, SHOT["strike"]):
 		sound(m, "shot", 0.7)
-	if crossed(t0, t1, a["hit"]) and in_lane(m.world, m.face, float(act["a"]), hero.world) and open_to(hero):
+	if crossed(t0, t1, a["hit"]) and in_lane(m.world, m.face, float(act["a"]), hero.world) and finds(hero):
 		blow(m, hero, float(a["dmg"]))

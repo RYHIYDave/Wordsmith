@@ -172,7 +172,7 @@ static func step(P, p: Dictionary, _dt: float) -> bool:
 					p["a"] = pages.x
 					p["b"] = pages.y
 					p["c"] = pages.z
-					if h.distance_to(at) <= float(CH.CHAIN["r"]) and A1.open_to(hero):
+					if h.distance_to(at) <= float(CH.CHAIN["r"]) and A1.finds(hero):
 						P._hurt(p, p["dmg"], at, "lightning")
 						p["d"] = 1
 					P.sfx.play("thunder", linear_to_db(0.5))

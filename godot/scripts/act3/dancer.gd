@@ -182,7 +182,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				carry(m, (float(SPIN["end"]) - float(SPIN["lunge"])) * (minf(t1, float(a["long"])) - t0) / (float(a["long"]) - s1))
 			if crossed(t0, t1, float(SPIN["hit"]) - 0.1):
 				sound(m, "whirl", 0.35)
-			if crossed(t0, t1, a["hit"]) and hero.world.distance_to(m.world) <= float(SPIN["area"]) + 0.3 and open_to(hero):
+			if crossed(t0, t1, a["hit"]) and hero.world.distance_to(m.world) <= float(SPIN["area"]) + 0.3 and finds(hero):
 				blow(m, hero, float(a["dmg"]))
 		"dancer:thrown":
 			if crossed(t0, t1, float(THROW["strike"][0]) - 0.05):
@@ -199,7 +199,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			var from := Vector2(act["x"], act["y"])
 			var r := from_figure(from, m.face, act["hand"], hero.world)
 			var on := from_figure(from, m.face, act["hand"], m.world).x
-			if minf(u1, float(THROW["stop"])) > float(THROW["stop"]) + 0.1 or Vector2(r.x - on, r.y).length() > float(THROW["r2"]) or not open_to(hero):
+			if minf(u1, float(THROW["stop"])) > float(THROW["stop"]) + 0.1 or Vector2(r.x - on, r.y).length() > float(THROW["r2"]) or not finds(hero):
 				return
 			act["a"] = 1
 			blow(m, hero, float(a["dmg"]))

@@ -1289,7 +1289,7 @@ func _rolls_on(dt: float, hero) -> void:
 		say(m, "chief_tree_rolls")
 	if fmod(t, 0.12) < dt:
 		burst("clods", at + f * (randf() * 3.0 - 1.5))
-	if not rolling["hit"] and not m.dead and W.open_to(hero) and W.near_line(hero.world, at - f * float(UP["half"]), at + f * float(UP["half"])) < float(UP["wide"]) + HERO_R:
+	if not rolling["hit"] and not m.dead and W.near_line(hero.world, at - f * float(UP["half"]), at + f * float(UP["half"])) < float(UP["wide"]) + HERO_R and W.finds(hero):
 		rolling["hit"] = true
 		_strike(hero, UP["mult"], 1.5, hero.world - rolling["side"])
 	if t >= float(UP["rolls"]):

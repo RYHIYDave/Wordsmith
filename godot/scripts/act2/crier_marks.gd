@@ -49,7 +49,7 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 			if int(p["done"]) != 0 or t < float(p["hit"]):
 				return true
 			p["done"] = 1
-			if free and hero.world.distance_to(Vector2(p["x"], p["y"])) <= float(CR.TOLL["r"]) + A1.HERO_R * 0.5:
+			if hero.world.distance_to(Vector2(p["x"], p["y"])) <= float(CR.TOLL["r"]) + A1.HERO_R * 0.5 and A1.finds(hero):
 				P._hurt(p, p["dmg"], Vector2(p["x"], p["y"]))
 			P.sfx.play("thunder", linear_to_db(0.3))
 		"crier:shout9":

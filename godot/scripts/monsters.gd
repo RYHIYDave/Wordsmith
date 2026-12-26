@@ -489,7 +489,11 @@ func _process(dt: float) -> void:
 			if horde != null and m.state == "sleep" and horde.lets_lie(m):
 				standing.append(m)
 				continue
-			m.step(dt, hero)
+			# (HE CANNOT BE SEEN: unseen.gd)
+			if hero != null and hero.unseen != null and hero.unseen.lost(m):
+				hero.unseen.of(m, dt)
+			else:
+				m.step(dt, hero)
 			standing.append(m)
 			# (what its picture gives off lights the floor round it: render.ts light, monsterLit)
 			m.cut_lights(dark)

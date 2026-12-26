@@ -598,7 +598,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			if at.call(float(CS[1])):
 				sound(m, "slam", 0.7)
 				hero.kick(4.0)
-			if t1 > float(CS[0]) and t1 < float(SK[1]) and int(a1.get("struck", 0)) == 0 and open_to(hero):
+			if t1 > float(CS[0]) and t1 < float(SK[1]) and int(a1.get("struck", 0)) == 0 and finds(hero):
 				var r := rel_of(m.world.x, m.world.y, fx, fy, hero.world.x, hero.world.y)
 				# (BY HIS PROFILE, his switch on: as wide as his entry's "charge.half"; else today's)
 				if r.x > -1.4 and r.x < 1.9 and absf(r.y) < sz(m, "charge", "half", AR.WIDE if AR.on() else float(TU("charge")["half"])):
@@ -774,7 +774,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				var c := hammer_at(m)
 				peril(m, "wsboss:crater", c, {"dur": 1.6})
 				# (BY HIS PROFILE, his switch on: as far as his entry's "power.reach"; else today's)
-				if open_to(hero) and hero.world.distance_to(c) <= sz(m, "power", "reach", float(TU("power")["reach"])):
+				if hero.world.distance_to(c) <= sz(m, "power", "reach", float(TU("power")["reach"])) and finds(hero):
 					AR.strike(m, hero, roll * float(a["dmg"]), "crater")
 					knock(hero, c, 1.0)
 				if OS.has_environment("WS_BLOWS"):

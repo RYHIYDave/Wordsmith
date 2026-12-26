@@ -60,7 +60,7 @@ static func _gurney(P, p: Dictionary) -> void:
 	var at := Vector2(p["x"], p["y"]) + f * (float(OD.GURNEY["at"]) + d)
 	p["b"] = at.x
 	p["c"] = at.y
-	if hero.world.distance_to(at) <= float(OD.GURNEY["r"]) + A1.HERO_R * 0.5 and A1.open_to(hero):
+	if hero.world.distance_to(at) <= float(OD.GURNEY["r"]) + A1.HERO_R * 0.5 and A1.finds(hero):
 		P._hurt(p, p["dmg"], at)
 		A1.knock(hero, at, float(OD.GURNEY["knock"]))
 	hero.kick(4.0)

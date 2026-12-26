@@ -164,7 +164,7 @@ static func count(move: String, struck: bool) -> void:
 
 ## A blow of his voice on the hero, `k` of his roll: `name` the move's (each time it is made it counts as landed once).
 func strikes(m, hero, name: String, k: float, nth: int) -> bool:
-	if not hero.alive or m.dead or not open_to(hero):
+	if not hero.alive or m.dead or not finds(hero):
 		return false
 	var was: float = hero.life + hero.barrier
 	m.fear_move = name

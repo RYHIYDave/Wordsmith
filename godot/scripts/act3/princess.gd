@@ -569,7 +569,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 				return
 			# THE WHIP: the quarter turn round her front, its whole length
 			# (BY HER PROFILE, her switch on: as far and as wide as her entry's "lash.reach" and "lash.wide"; else today's)
-			if in_lash(m.world, m.face, act["hand"], hero.world, HERO_R * 0.5, size_of(m, "lash", "reach", -1.0), size_of(m, "lash", "wide", -1.0)) and open_to(hero):
+			if in_lash(m.world, m.face, act["hand"], hero.world, HERO_R * 0.5, size_of(m, "lash", "reach", -1.0), size_of(m, "lash", "wide", -1.0)) and finds(hero):
 				blow(m, hero, float(a["dmg"]))
 			hero.kick(2.0)
 		"princess:snare":
@@ -614,7 +614,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 				return
 			# THE RING OF SILENCE bursts out round her: whoever is inside struck as it bursts; it holds, going with her
 			peril(m, "princess:vow", m.world, {"hit": 0.0, "dur": float(VOW["hold"]) + float(VOW["fade"]), "dmg": 0.0})
-			if hero.world.distance_to(m.world) <= float(VOW["r"]) and open_to(hero):
+			if hero.world.distance_to(m.world) <= float(VOW["r"]) and finds(hero):
 				blow(m, hero, float(a["dmg"]))
 			hero.kick(2.0)
 		"princess:leap":
@@ -635,7 +635,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 			# ITS FOREHOOVES COME DOWN, the fog bursting round them
 			var f := hoof_at(m.face, m.world)
 			# (BY HER PROFILE, her switch on: as wide as her entry's "leap.r"; else today's)
-			if hero.world.distance_to(f) <= size_of(m, "leap", "r", float(RIDE["r"])) + HERO_R * 0.5 and open_to(hero):
+			if hero.world.distance_to(f) <= size_of(m, "leap", "r", float(RIDE["r"])) + HERO_R * 0.5 and finds(hero):
 				blow(m, hero, float(a["dmg"]))
 			hero.kick(3.0)
 			hooves(m)

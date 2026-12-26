@@ -407,7 +407,7 @@ func _room(m, p: Vector2, r: float, want := 9) -> bool:
 
 ## One of his blows lands. `what`: HITS.
 func strike(m, hero, what: String, from: Vector2, push := 0.0) -> bool:
-	if not open_to(hero):
+	if not finds(hero):
 		return false
 	m.fear_move = what
 	var before: float = hero.life + hero.barrier

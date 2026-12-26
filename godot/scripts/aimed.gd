@@ -11,6 +11,8 @@
 extends RefCounted
 
 static var SWIPE_HOLD_ALL := false
+## (THE ROLL IS FREE, with it: roll.gd FREE)
+const FreeWords := preload("res://scripts/free_roll_words.gd")
 ## (the big moves in place of the old swipe moves: SWIPE_HOLD_ALL sets it, main.gd)
 static var ON := false
 

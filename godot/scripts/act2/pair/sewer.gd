@@ -272,7 +272,7 @@ func _whirls(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 	if to.length() > 0.4:
 		slide(m, to.normalized() * 2.3 * dt)
 	act["b"] = float(act["b"]) - dt
-	if float(act["b"]) <= 0.0 and to.length() < 2.5 and open_to(hero) and to.normalized().dot(m.face) > 0.3:
+	if float(act["b"]) <= 0.0 and to.length() < 2.5 and to.normalized().dot(m.face) > 0.3 and finds(hero):
 		act["b"] = 0.55
 		blow(m, hero, float(a["dmg"]))
 		knock(hero, m.world, 0.8)

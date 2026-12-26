@@ -463,6 +463,8 @@ var big = null
 const Roll := preload("res://scripts/roll.gd")
 var auto_roll := Vector2.INF
 var roll = null
+## ENEMIES CANNOT SEE HIM (the Assassin's Gone and Vanish: unseen.gd; heroes/assassin.gd makes it); null for anybody else.
+var unseen = null
 var _space := SwipeHold.Press.new()
 ## (TOUCH, touch.gd) Where the touch's aim puts each move: 0 the quick, 1 the slow (floor tiles); empty with a mouse or keys.
 var touch_aim := {}
@@ -747,6 +749,9 @@ func dodge_floor() -> float:
 	var f := 0.0
 	if evasive_t > 0.0 and has("evasive"):
 		f = maxf(f, float(Talents.def("evasive")["floor"]))
+	# (THE ROLL IS FREE, EVASIVE: while he runs)
+	if Roll.FREE and has("evasive") and kit != null and kit.walked_way != Vector2.ZERO and not (roll != null and roll.busy()):
+		f = maxf(f, 0.4)
 	if has("smokescreen") and wakes != null and is_instance_valid(wakes) and wakes.patch_at("smoke", world) != null:
 		f = maxf(f, float(Talents.def("smokescreen")["floor"]))
 	return f
@@ -2048,6 +2053,8 @@ func _process(dt: float) -> void:
 	if bleed_t > 0.0:
 		bleed_t = maxf(0.0, bleed_t - on)
 	_invuln = maxf(0.0, _invuln - dt)
+	if unseen != null:
+		unseen.step(dt)
 	# (Frenzied: the frenzy makes every wait come round faster: game.ts updateHero)
 	_whirl_cd = maxf(0.0, _whirl_cd - dt * cd_pace())
 	_lunge_cd = maxf(0.0, _lunge_cd - dt * cd_pace())
@@ -2216,7 +2223,7 @@ func _process(dt: float) -> void:
 	# 1, before his moves: while he rolls it is all he does, what he has sent flying going on (roll.gd)
 	if SwipeHold.on:
 		if roll == null:
-			roll = Roll.new(self)
+			roll = Roll.of(self)
 			roll.make_fx()
 		match _space.step(Input.is_action_pressed("lunge") and scene_pace <= 0.0 and shut_i != 2, dt):
 			"roll":
@@ -2240,7 +2247,7 @@ func _process(dt: float) -> void:
 			auto_lunge = world + aim_hold.dir * float(Words.skill(loadout.id(2)).get("range", LUNGE["range"]))
 		if big != null or Aimed.ON:
 			big = Aimed.of(self, big)
-		if big != null and not roll.active():
+		if big != null and not roll.busy():
 			var all_of_him: bool = big.step(dt, hooked, way)
 			if big.active():
 				auto_roll = Vector2.INF
@@ -2262,7 +2269,7 @@ func _process(dt: float) -> void:
 			_show()
 			queue_redraw()
 			return
-	elif roll != null and (roll.active() or not roll.ghosts.is_empty()):
+	elif roll != null and (roll.busy() or not roll.ghosts.is_empty()):
 		roll.mv = {}
 		roll.ghosts = []
 
@@ -2960,8 +2967,41 @@ func hurt_by(raw: float, el := "phys", words: Array = [], half := {}, src = null
 			blow_log.append(lb)
 
 
+## What a blow dodged does for him, by chance or by his roll.
+func _has_dodged() -> void:
+	# (THE FIFTEEN OF THE THREE DEFENCES: Feint, Afterimage, Close Call: what a blow dodged does)
+	if uniques != null:
+		uniques.dodged()
+	# (DEFENCE IN EVERY TREE: Counter Shot, his next arrow readied; Guard Up, the Brawler's next punch: heroes/brawler.gd)
+	if Talents.DEFENCE_TALENTS:
+		if has("countershot") and not counter_ready:
+			counter_ready = true
+			if fx != null:
+				fx.float_text(world.x, world.y - 0.6, "COUNTER", Color("#7af8f0"), false, 26.0)
+		if kit != null and kit.has_method("dodged"):
+			kit.dodged()
+
+
+## ROLL THROUGH A HIT (free_roll.gd; nothing with the roll as it was): a blow of `who`'s (a monster, or a word for what a boss lays) has found him, and only his roll kept it
+## off: a blow dodged, everywhere the game knows one; once for each of them in one roll.
+func rolled_through(who = null, from := Vector2.INF) -> void:
+	if roll == null or not Roll.FREE or (unseen != null and unseen.away) or not roll.saves(who):
+		return
+	var src = who if who is Object and is_instance_valid(who) else null
+	var by: Vector2 = src.world if src != null and src.get("world") is Vector2 else (from if from != Vector2.INF else world + face)
+	_tell({"t": "dodged", "x": world.x, "y": world.y, "fromX": by.x, "fromY": by.y, "rolled": true})
+	if fx != null:
+		_miss_over(src, by)
+	_has_dodged()
+	if kit != null and kit.has_method("rolled_through"):
+		kit.rolled_through(src)
+
+
 func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from: Vector2, bare: bool, hard: float, own: float) -> void:
 	if not alive or _invuln > 0.0:
+		# (not a trap's: no dodge is one of those)
+		if alive and not bare and trap_by == "" and _invuln > 0.0:
+			rolled_through(src if src != null and is_instance_valid(src) else blow_by, from)
 		return
 	# (A BOSS THAT HAS FALLEN HURTS NOBODY: boss_fallen.gd)
 	if BossFallen.BOSS_FALLEN:
@@ -3007,17 +3047,7 @@ func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from:
 			_miss_over(src, by)
 		sfx.play("swing", linear_to_db(0.35))
 		last_blow = {"raw": raw, "el": el, "words": words, "dodged": true, "dmg": 0.0}
-		# (THE FIFTEEN OF THE THREE DEFENCES: Feint, Afterimage, Close Call: what a blow dodged does)
-		if uniques != null:
-			uniques.dodged()
-		# (DEFENCE IN EVERY TREE: Counter Shot, his next arrow readied; Guard Up, the Brawler's next punch: heroes/brawler.gd)
-		if Talents.DEFENCE_TALENTS:
-			if has("countershot") and not counter_ready:
-				counter_ready = true
-				if fx != null:
-					fx.float_text(world.x, world.y - 0.6, "COUNTER", Color("#7af8f0"), false, 26.0)
-			if kit != null and kit.has_method("dodged"):
-				kit.dodged()
+		_has_dodged()
 		return
 	# (SMOKING in front: a blow of one his Smoking has smoked misses him now and then: class_words.gd)
 	if cw != null and not bare and cw.misses(src):

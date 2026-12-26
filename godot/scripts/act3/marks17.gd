@@ -107,7 +107,7 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 				# (the knife in flight: where it passes him, it strikes, once)
 				var k := knife_where(P, p, t)
 				var k0 := knife_where(P, p, maxf(0.0, t - dt))
-				if k[1] and hero.alive and seg_dist(hero.world, k0[0], k[0]) <= float(OD.KNIFE["hit"]) and A1.open_to(hero):
+				if k[1] and hero.alive and seg_dist(hero.world, k0[0], k[0]) <= float(OD.KNIFE["hit"]) and A1.finds(hero):
 					# (the knives of one throw strike him once at most: the others of it are spent too)
 					for q in P.list:
 						if str(q.get("a1", "")) == "order:knife" and int(q.get("c", -1)) == int(p["c"]):
@@ -117,13 +117,13 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 			if int(p["done"]) == 0 and t <= float(PC.MASKS["flight"]):
 				var w := mask_where(P, p, t)
 				var w0 := mask_where(P, p, maxf(0.0, t - dt * rk))
-				if hero.alive and seg_dist(hero.world, w0[0], w[0]) <= float(p.get("mr", PC.MASKS["hit_r"])) and A1.open_to(hero):
+				if hero.alive and seg_dist(hero.world, w0[0], w[0]) <= float(p.get("mr", PC.MASKS["hit_r"])) and A1.finds(hero):
 					p["done"] = 1
 					P._hurt(p, p["dmg"], w[0])
 		"prince:dance":
 			if int(p["done"]) == 0 and t >= float(PC.DANCE["snap"]):
 				p["done"] = 1
-				if hero.alive and hero.world.distance_to(Vector2(p["x"], p["y"])) <= float(p.get("dc", PC.DANCE["caught"])) and A1.open_to(hero):
+				if hero.alive and hero.world.distance_to(Vector2(p["x"], p["y"])) <= float(p.get("dc", PC.DANCE["caught"])) and A1.finds(hero):
 					P._hurt(p, p["dmg"], Vector2(p["x"], p["y"]))
 		"prince:chime":
 			var u: float = t - float(p["d"])
@@ -135,7 +135,7 @@ static func step(P, p: Dictionary, dt: float) -> bool:
 				if int(p["done"]) == 0 and hero.alive and not (p.has("rc") and float(PC.CHIME["speed"][int(p["b"])]) * u > float(PC.CHIME["reach"])):
 					var r: float = float(PC.CHIME["speed"][int(p["b"])]) * u
 					var d: float = hero.world.distance_to(Vector2(p["x"], p["y"]))
-					if absf(d - r) <= float(PC.CHIME["band"]) / 2.0 + float(PC.CHIME["hit"]) and not PC.chime_gap(p, hero.world, r) and A1.open_to(hero):
+					if absf(d - r) <= float(PC.CHIME["band"]) / 2.0 + float(PC.CHIME["hit"]) and not PC.chime_gap(p, hero.world, r) and A1.finds(hero):
 						p["done"] = 1
 						P._hurt(p, p["dmg"], hero.world)
 	return t < float(p["dur"])

@@ -215,6 +215,11 @@ var stay := Callable()
 var before_fight := Callable()
 
 
+## (check_ratking_deadly.gd `--hands=roller`)
+var only_rolls := false
+var _round := 1.0
+
+
 func _put(s: String) -> void:
 	out.append(s)
 	print("BOSSPROFILE " + s)
@@ -724,6 +729,20 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 		# (the player's hands)
 		# (what he goes for: the boss; the Drowned Eye's nearest tentacle his blows reach, or his body in phase 3; floor 13's pair the
 		# nearer of the two)
+		# (THE ONE WHO ONLY ROLLS, `--hands=roller`: check_ratking_deadly.gd; without end, round the boss, turned where a wall stops him; he never strikes)
+		if only_rolls:
+			h.auto_attack = false
+			h.auto_whirl = false
+			h.auto_dir = Vector2.ZERO
+			if h.roll == null or not h.roll.busy():
+				var o_: Vector2 = h.world - lead.world
+				var w_: Vector2 = o_.orthogonal().normalized() * _round if o_.length() > 0.1 else Vector2(1, 0)
+				w_ = (w_ + o_.normalized() * clampf((4.0 - o_.length()) * 0.25, -0.8, 0.8)).normalized()
+				if h.roll != null and h.roll._end_of(h.world, w_, 2.0).distance_to(h.world) < 1.2:
+					_round = -_round
+					w_ = -w_
+				h.auto_roll = h.world + w_ * 3.0
+			continue
 		var tg: Dictionary = _target(lead)
 		var to: Vector2 = Vector2(tg["at"]) - h.world
 		var dl := to.length()
@@ -746,8 +765,9 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 			# (how long till he is out: walking, and first the end of a swing he is in)
 			var need: float = float(esc["dist"]) / PACE + (0.3 if h._act != "" else 0.0)
 			# (not the Brawler's: his jump crouches first and is struck where he stands; he walks out)
-			if need > float(esc["left"]) - 0.03 and EVADE_EVERY > 0.0 and t - last_evade >= EVADE_EVERY and h.held <= 0.0 and cls != "brawler":
-				if preload("res://scripts/bare_film.gd").ON and h.roll != null:
+			if need > float(esc["left"]) - 0.03 and EVADE_EVERY > 0.0 and t - last_evade >= EVADE_EVERY and h.held <= 0.0 and (cls != "brawler" or preload("res://scripts/swipe_hold.gd").on):
+				# (with the swipe a roll, he rolls: a swipe is all his hand can make)
+				if (preload("res://scripts/bare_film.gd").ON or preload("res://scripts/swipe_hold.gd").on) and h.roll != null:
 					h.auto_roll = h.world + way * maxf(2.5, float(esc["dist"]) + 1.0)
 				else:
 					h.auto_lunge = h.world + way * maxf(2.5, float(esc["dist"]) + 1.0)

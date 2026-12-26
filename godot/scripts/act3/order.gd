@@ -115,6 +115,6 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				q["fx"] = f.x
 				q["fy"] = f.y
 		"order:palm":
-			if crossed(t0, t1, a["hit"]) and in_palm(m, hero) and open_to(hero):
+			if crossed(t0, t1, a["hit"]) and in_palm(m, hero) and finds(hero):
 				blow(m, hero, float(a["dmg"]))
 				hero.hush(WAVE["hush"])

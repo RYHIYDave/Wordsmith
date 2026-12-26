@@ -82,7 +82,7 @@ static func _horse(P, p: Dictionary) -> void:
 		return
 	var hero = P.hero
 	var r := A1.from_figure(Vector2(p["x"], p["y"]), Vector2(p["fx"], p["fy"]), 1, hero.world)
-	if absf(r.y) > float(LOOSE["half"]) or absf(r.x - on.x) > float(LOOSE["body"]) or not A1.open_to(hero):
+	if absf(r.y) > float(LOOSE["half"]) or absf(r.x - on.x) > float(LOOSE["body"]) or not A1.finds(hero):
 		return
 	p["done"] = 1
 	var f := Vector2(p["fx"], p["fy"])
@@ -98,7 +98,7 @@ static func _jav(P, p: Dictionary) -> void:
 		return
 	p["done"] = 1
 	var hero = P.hero
-	if hero.world.distance_to(Vector2(p["x"], p["y"])) <= float(JAV["r"]) and A1.open_to(hero):
+	if hero.world.distance_to(Vector2(p["x"], p["y"])) <= float(JAV["r"]) and A1.finds(hero):
 		P._hurt(p, p["dmg"], Vector2(p["x"], p["y"]))
 	hero.kick(2.0)
 	P.sfx.play("slam", linear_to_db(0.4))

@@ -387,7 +387,7 @@ func _foot_down(m, hero, p: Vector2, what: String, r := 0.75) -> bool:
 	fx.hole(p)
 	sound(m, "foot", 0.9)
 	hero.kick(2.0)
-	if open_to(hero) and hero.world.distance_to(p) <= r:
+	if hero.world.distance_to(p) <= r and finds(hero):
 		blow(m, hero, HITS[what])
 		knock(hero, pos, 0.7)
 		return true
@@ -743,7 +743,7 @@ func _tumble(m, dt: float, hero) -> void:
 	if float(K["fires"]) <= 0.0:
 		K["fires"] = 1.15
 		fx.fire(pos - D * 0.9)
-	if speed > 2.0 and open_to(hero) and not _struck_by.has("tumble") and hero.world.distance_to(pos) < 1.9:
+	if speed > 2.0 and not _struck_by.has("tumble") and hero.world.distance_to(pos) < 1.9 and finds(hero):
 		_struck_by["tumble"] = 1
 		blow(m, hero, HITS["tumble"])
 		knock(hero, pos, 1.4)
@@ -1415,7 +1415,7 @@ func _dive(m, dt: float, hero) -> void:
 	vel = (K["d"] as Vector2) * lerpf(9.0, 17.0, smoothstep(0.25, 0.5, t)) * (1.0 - smoothstep(0.75, 1.1, t))
 	pos += vel * dt
 	fx.ahead(K["d"], 1.0 - smoothstep(0.5, 0.7, t))
-	if not _struck_by.has("dive") and open_to(hero) and pos.distance_to(hero.world) < 2.0:
+	if not _struck_by.has("dive") and pos.distance_to(hero.world) < 2.0 and finds(hero):
 		_struck_by["dive"] = 1
 		hero.root_t = 0.0
 		blow(m, hero, HITS["dive"])

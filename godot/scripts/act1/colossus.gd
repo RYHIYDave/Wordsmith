@@ -267,6 +267,9 @@ func tick(m, dt: float, _dist: float, hero) -> bool:
 	fp["x"] = hero.world.x
 	fp["y"] = hero.world.y
 	_handle(m, S, f.step(dt, p, hero._invuln > 0.0))
+	if f.rolled:
+		f.rolled = false
+		hero.rolled_through(m)
 	if F.SWALLOWS:
 		_inside(m, S, f, hero)
 	# (his tentacles' life together, his bar in phases 1 and 2)

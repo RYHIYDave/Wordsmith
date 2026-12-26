@@ -533,7 +533,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 			_gone(m, t0, t1, hero)
 		"rise":
 			if crossed(t0, t1, a["hit"]):
-				if hero.world.distance_to(m.world) <= float(HUSH["r"]) + HERO_R * 0.5 and open_to(hero):
+				if hero.world.distance_to(m.world) <= float(HUSH["r"]) + HERO_R * 0.5 and finds(hero):
 					struck["hush"] = int(struck.get("hush", 0)) + 1
 					blow(m, hero, float(a["dmg"]))
 					knock(hero, m.world, 1.0)
@@ -728,7 +728,7 @@ func _carried(m, dt: float, t0: float, t1: float, hero) -> void:
 	hang = lerpf(top, float(CARRY["low"]), pow(sin(PI * u), 0.7))
 	if fx != null and hang < 16.0:
 		fx.furrow(m.world - (_carry["way"] as Vector2) * 1.7)
-	if not _carry["hit"] and hang < 13.0 and hero.world.distance_to(m.world) <= float(CARRY["body"]) + HERO_R * 0.5 and open_to(hero):
+	if not _carry["hit"] and hang < 13.0 and hero.world.distance_to(m.world) <= float(CARRY["body"]) + HERO_R * 0.5 and finds(hero):
 		_carry["hit"] = true
 		struck["carry"] = int(struck.get("carry", 0)) + 1
 		m.fear_move = "carry"

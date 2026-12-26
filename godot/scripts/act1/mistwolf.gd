@@ -189,7 +189,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			# (in its ring, or under its jaws as it goes there)
 			var bf: float = BITE_RING["f"]
 			var br: float = BITE_RING["r"]
-			if crossed(t0, t1, a["hit"]) and free and (Vector2(f - bf, l).length() <= br + rr + 10.0 or (f > 10.0 and f < bf and absf(l) <= br + rr)):
+			if crossed(t0, t1, a["hit"]) and (Vector2(f - bf, l).length() <= br + rr + 10.0 or (f > 10.0 and f < bf and absf(l) <= br + rr)) and finds(hero):
 				_strike(m, hero, p, 1, 1.0, 0.0, m.world)
 		"claw":
 			# (its frenzy: three rakes, each striking across its arc; the last, both paws, throws him)
@@ -205,7 +205,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 					_strike(m, hero, p, 1 << i, RAKE_DMG[i], CLAW_KNOCK if i == 2 else 0.0, m.world)
 		"lunge":
 			# (through him as mist: struck as it passes)
-			if t1 > 0.7 and t0 < 0.9 and (int(p["d"]) & 1) == 0 and free and near_line(h, x0, m.world) <= m.r + HERO_R:
+			if t1 > 0.7 and t0 < 0.9 and (int(p["d"]) & 1) == 0 and near_line(h, x0, m.world) <= m.r + HERO_R and finds(hero):
 				_strike(m, hero, p, 1, 1.0, 0.0, x0)
 		"cloud":
 			# (its claws at whoever is in its cloud, again and again)
