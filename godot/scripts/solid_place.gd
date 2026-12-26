@@ -13,6 +13,7 @@
 extends Node2D
 
 const Iso := preload("res://scripts/iso.gd")
+const Companions := preload("res://scripts/companions.gd")
 const NumberedArt := preload("res://scripts/numbered.gd")
 const InkArt := preload("res://scripts/ink.gd")
 ## The light's way over the floor for each unit it falls (solid/world.ts AX, AY), the dots of a unit of height, a block's side.
@@ -1311,6 +1312,11 @@ func _process(dt: float) -> void:
 		for m in monsters.list:
 			if is_instance_valid(m) and not m.dead and m.seen and m.is_visible_in_tree() and m.world.distance_squared_to(hero.world) < 500.0:
 				_light_one(m, dt, seen)
+	# (the Ranger's animals, painted anew, stand in the place's light and throw their shades as he does: companions.gd COMPANIONS_ANEW)
+	if Companions.COMPANIONS_ANEW and main != null and main.get("_companions") != null:
+		for p in main._companions.pets:
+			if p["sprite"] != null and is_instance_valid(p["sprite"]) and p["sprite"].get_parent() != null:
+				_light_one(p["sprite"], dt, seen)
 	# (who stands by the hero and is in no list of the floor's own: the new Necromancer's dead, heroes/necromancer_new_dead.gd)
 	if hero.kit != null and hero.kit.has_method("in_light"):
 		for q in hero.kit.in_light():

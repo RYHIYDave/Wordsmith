@@ -454,6 +454,7 @@ var auto_lunge := Vector2.INF
 ## quickly); his roll, made the first time it is wanted; Space told apart by how long it is held.
 const SwipeHold := preload("res://scripts/swipe_hold.gd")
 const Six := preload("res://scripts/heroes/six.gd")
+const CrowdWords := preload("res://scripts/crowd_words.gd")
 ## (SWIPE AND HOLD, his big move: aimed.gd, aimed_move.gd, heroes/big/<his>.gd: the hold as the hands give it (touch.gd, pad.gd, the Space key below); his move, made
 ## when first wanted)
 const Aimed := preload("res://scripts/aimed.gd")
@@ -2888,6 +2889,8 @@ func _miss_over(src, by: Vector2) -> void:
 			foe = f
 			break
 	var cyan := Color("#7af8f0")
+	if foe != null and CrowdWords.on() and not CrowdWords.may_miss(foe, fx.clock):
+		return
 	if foe != null:
 		var sp = foe._sprite
 		var head := 26.0

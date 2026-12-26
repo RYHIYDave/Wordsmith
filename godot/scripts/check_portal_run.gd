@@ -956,7 +956,7 @@ func _plays() -> void:
 					await _shot("p7_%s" % who)
 				await _rest(C, 5.5)
 			var o4 := _overheard()
-			# (the stranger, who has one line, not each time)
+			# (not each of them each time)
 			_line(o4.size() >= 3, "in town: %s%s" % [o4, "" if o4.size() >= 3 else "; paused %s, open \"%s\", inventory %s, talk %s, settled %s, going %s, title %s, line %s" % [M.get_tree().paused, M._mini.open, M._inv.visible,
 				M.talk_up(), M.town.way_out.settled(), M._going, M._title, M._speech.talk_line]])
 	if to >= 3:

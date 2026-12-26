@@ -324,7 +324,7 @@ func _hits() -> void:
 			continue
 		var L: Dictionary = h.art.lists[name_]
 		# (a move of many blows, the Gunslinger's Fan and Dance, has no one picture of its blow: `--part=rules` looks at those)
-		if not L.has("hit"):
+		if L.get("hit") == null:
 			continue
 		var want := roundi(float(L["hit"]) * float(L["fps"]))
 		var got: String = said["got"]

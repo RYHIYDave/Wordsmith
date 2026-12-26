@@ -121,6 +121,7 @@ const SCAN_REACH := 24.0
 const Z_OVER := 41
 const Z_AIR := 53
 const Z_TEXT := 54
+const CrowdWords := preload("res://scripts/crowd_words.gd")
 
 ## The place's dark, to cut lights in (look.gd; null where a place has none), and its monsters (monsters.gd: their list,
 ## the hero, the map, what stands): main.gd gives both as the place is laid out.
@@ -781,8 +782,13 @@ func mote(x: float, y: float, colors: PackedColorArray) -> void:
 
 
 ## A number, or a word, that rises (fx.ts float).
-func float_text(x: float, y: float, text: String, color: Color, big := false, z := 26.0) -> void:
+## `always`: also where a crowd's words are held down (crowd_words.gd).
+func float_text(x: float, y: float, text: String, color: Color, big := false, z := 26.0, always := false) -> void:
 	if preload("res://scripts/bare_film.gd").ON:
+		return
+	var crowd := CrowdWords.on()
+	var over_him := crowd and absf(x - hero_at().x) < 0.3 and absf(y - hero_at().y) < 0.3
+	if crowd and not always and not CrowdWords.rises(floaters, text, over_him):
 		return
 	# (what rises from the hero begins above the bar of life over their head, not on it)
 	var h := hero_at()
@@ -795,6 +801,8 @@ func float_text(x: float, y: float, text: String, color: Color, big := false, z 
 			lift += 10.0 if f["big"] else 7.0
 	floaters.append({"x": x, "y": y, "z": z + minf(lift, 42.0), "text": text, "color": color, "t": 0.0, "big": big,
 		"drift": L.rnd(-3, 3) if lift > 0.0 else L.rnd(-6, 6)})
+	if over_him:
+		floaters[-1]["his"] = true
 	if floaters.size() > 60:
 		floaters.pop_front()["gone"] = true
 
@@ -1420,7 +1428,7 @@ func _hit(e: Dictionary) -> void:
 		float_text(x, y, amount, Color("#a89e90"), false, 14.0)
 		return
 	if took == "open" and not on_hero:
-		float_text(x, y, amount + "!" if crit else amount, L.P["gd4"] if crit else L.P["white"], true, 40.0)
+		float_text(x, y, amount + "!" if crit else amount, L.P["gd4"] if crit else L.P["white"], true, 40.0, true)
 		floaters[-1]["huge"] = true
 		spray(x, y, 9, PackedColorArray([Color("#f4f6e6"), Color("#a9bac8"), Color("#ffd98a")]), 3.4, 80.0, 26.0)
 		return
@@ -1826,7 +1834,7 @@ func _buff(e: Dictionary) -> void:
 		note["color"] = P["fr6"] if full else P["fr4"]
 		note["big"] = full
 	else:
-		float_text(x, y, text, P["fr6"] if full else P["fr4"], full, 40.0)
+		float_text(x, y, text, P["fr6"] if full else P["fr4"], full, 40.0, true)
 		_might_note = floaters[floaters.size() - 1] if not floaters.is_empty() else null
 	kick(3.0 if full else 1.2)
 
@@ -2792,7 +2800,11 @@ func _paint_text(c: CanvasItem) -> void:
 	var left := -c.get_canvas_transform().origin.x / 2.0
 	var view_w := c.get_viewport_rect().size.x / 2.0
 	var ink: Color = L.P["ink"]
-	for f: Dictionary in floaters:
+	# (over a crowd what is written over the hero, that is no number, goes over all the rest)
+	var in_turn: Array = floaters
+	if CrowdWords.on():
+		in_turn = floaters.filter(func(f): return not CrowdWords.loud_one(f)) + floaters.filter(func(f): return CrowdWords.loud_one(f))
+	for f: Dictionary in in_turn:
 		var x := floorf(gx(f["x"], f["y"]) + f["drift"] * minf(1.0, f["t"] * 3.0) + 0.5)
 		var y := floorf(gy(f["x"], f["y"]) - float(f["z"]) + 0.5)
 		var big: bool = f["big"]
