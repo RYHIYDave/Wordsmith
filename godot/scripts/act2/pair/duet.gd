@@ -1885,12 +1885,13 @@ func _s_wind(dt: float) -> void:
 var _gust := 0.0
 
 ## THE WASHING COMES DOWN as they fight, and by the end of the first act none of it hangs: his first two shots take a line each (what he flies through, or the nearest to where he strikes: its poles
-## snap), her first wind the last; and what is left as one of the two falls comes down then. After that nothing stands inside the ring that hides anybody.
+## snap), her first wind the last; and what still hangs as he comes down out of the sky, or as one of the two falls, comes down then. After that nothing stands inside the ring that hides anybody.
 var _shots := 0
 var _winds := 0
+var _dropped := false
 
 func _washing_goes(p: Vector2, u: Vector2) -> void:
-	if yard.leaves(0 if alone else maxi(0, 3 - mini(2, _shots) - mini(1, _winds)), p, u):
+	if yard.leaves(0 if alone or _dropped else maxi(0, 3 - mini(2, _shots) - mini(1, _winds)), p, u):
 		_sound("wash")
 
 
@@ -2418,6 +2419,9 @@ func _s_drop(dt: float) -> void:
 				Burst.slabs(mgr.stands, _o, 6, 4.4, 1.2, Vector2.ZERO, 1.9)
 				Burst.dust(mgr.stands, _o, 3.6, 24)
 				_dent("body", disc(_o, 2.2), 8.0, float(S["crater"]) - 0.2)
+				# (every pole in the yard jumps)
+				_dropped = true
+				_washing_goes(_o, Vector2.ZERO)
 				yard.jumps(_o, S["r"] - 0.4)
 				if _strikes(sa, "drop", disc(_o, DROP["r"]), "drop", 0.0, _o):
 					_thrown_out(_o, S["r"] + 0.9)
