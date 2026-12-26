@@ -61,3 +61,15 @@ Loudness is the loudest 50 ms. HELPERS 14 holds: a crowd at most 0.6 sounds a se
 | jun_log_swing_1, _2 | the log goes through its lane, loudest at about 0.78: start it so that this is the middle of the lane | 1.05 s | -11.5 dB |
 | jun_log_hit_1, _2 | it strikes (once a swing, however many it hits) | 0.41 s | -7 dB |
 | jun_net_up_1 | leaves fly at 0, the rope goes tight at 0.02, whoever stood there hangs at 0.16 | 0.54 s | -12.5 dB |
+
+## The way itself (added later the same night)
+| name | when | how loud |
+|---|---|---|
+| `jun_cage_1`, `_2` (0.64 s) | the cage of ribs breaks in: sinews go, ribs burst apart and lie down | 0 dB |
+| `jun_frog_1`, `_2` (0.38 s), `jun_frog_jump_1` (0.46 s) | the frog in the print as he comes near; then it jumps into the water | as they are, quiet |
+| `jun_flock_1`, `_2` (1.3 s) | the white flock goes up out of the high grass; far off at the end | 0 dB, once a place |
+| `jun_far_step_1` to `_3` (0.62 s) | the Chieftain's step behind the trees, felt more than heard: with each step the water in his prints trembles | -3 dB far off, 0 dB at the head of the stair |
+| `jun_lies_down_1` (1.77 s) | he lies down before his fire: knees, belly, and all the air goes out of him | 0 dB |
+| `jun_net_down_1` (0.40 s) | the net lets go and the hero falls into the grass | 0 dB |
+
+The rope of a log = `jun_log_cut_1`, its swing `jun_log_swing_1`, `_2`, its blow `jun_log_hit_1`, `_2`, the net going up `jun_net_up_1` (all above). NO river, jungle or wind that goes round and round: only the music goes on without end.
