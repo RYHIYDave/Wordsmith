@@ -2456,7 +2456,7 @@ func fell(m) -> void:
 		o.h2.gone = false
 	told.append("%.1f %s falls" % [clock, m.kind])
 	if not up(o):
-		told.append("%.1f of 100 he is seen %d, she %d; open %d, long %d" % [clock, roundi(100.0 * spent["scraper seen"] / maxf(1.0, spent["scraper"])), roundi(100.0 * spent["quill seen"] / maxf(1.0, spent["quill"])), roundi(100.0 * spent["open"] / maxf(1.0, spent["all"])), roundi(100.0 * spent["helpless"] / maxf(1.0, spent["all"]))])
+		told.append("%.1f of 100 he is seen %d she %d open %d long %d" % [clock, roundi(100.0 * spent["scraper seen"] / maxf(1.0, spent["scraper"])), roundi(100.0 * spent["quill seen"] / maxf(1.0, spent["quill"])), roundi(100.0 * spent["open"] / maxf(1.0, spent["all"])), roundi(100.0 * spent["helpless"] / maxf(1.0, spent["all"]))])
 	var where: Vector2 = _lies
 	mgr.after(0.3, func():
 		if yard != null:
