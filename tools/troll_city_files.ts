@@ -12,7 +12,8 @@ import * as J from '../src/art/troll_city_jungle';
 import { JH, JW, paintWayJungle } from '../src/art/troll_way_jungle';
 import { GH, GW, paintWay } from '../src/art/troll_way_ground';
 import type { Floor } from '../src/art/troll_way_ground';
-import { LOW } from '../src/art/troll_way_plan';
+import { ROOMS } from '../src/art/troll_way_plan';
+import { PROPS } from '../src/art/troll_way';
 
 const TMP = process.env.WS_TMP ?? 'node_modules/.cache/solid';
 /** (the forest round the hall alone, kept by itself: it changes seldom) */
@@ -54,12 +55,13 @@ export function cityWay(): Floor {
   const b = inflateSync(fs.readFileSync(at));
   return { m: new Uint8Array(b.subarray(0, n)), wet: new Uint8Array(b.subarray(n, 2 * n)), v: new Float32Array(new Uint8Array(b.subarray(2 * n, 6 * n)).buffer) };
 }
-void LOW;
 export function cityLayout(): Layout {
   const m = C.cityMap(), none = m.tiles.map(() => 0);
   const r = Math.floor(C.MID - 10);
   return { depth: 9, seed: 1, w: m.w, h: m.h, title: { name: C.NAME, level: 'The Jungle' }, ways: null, body: null, tiles: m.tiles, variant: none, cut: none, height: null, walk: m.walk, low: none, stair: null, step: null, open: none, start: m.start, boss: { x: m.lies[0], y: m.lies[1] },
-    rooms: [{ id: 0, x: r, y: r, w: 20, h: 20, kind: 'boss', path: 0 }], props: [], levers: [], packs: [], furnace: null, arena: null, channels: null, temple: null, heaps: null, doors: [], stairs: [], waypoint: null, hazards: [] } as unknown as Layout;
+    // (his hall is the last of them; the stair's three landings are one)
+    rooms: [...(['ford', 'grass', 'camp'] as const).map((k, i) => { const q = ROOMS[k]; return { id: i + 1, x: Math.floor(q.x - q.a), y: Math.floor(q.y - q.b), w: Math.ceil(q.a * 2), h: Math.ceil(q.b * 2), kind: i ? 'normal' : 'start', path: i }; }), { id: 4, x: 38, y: 69, w: 26, h: 39, kind: 'normal', path: 3 }, { id: 0, x: r, y: r, w: 20, h: 20, kind: 'boss', path: 4 }],
+    props: PROPS.map((p, i) => ({ i, kind: p.kind, x: p.x, y: p.y, tx: Math.floor(p.x), ty: Math.floor(p.y), state: p.state, solid: true })), levers: [], packs: [], furnace: null, arena: null, channels: null, temple: null, heaps: null, doors: [], stairs: [], waypoint: null, hazards: [] } as unknown as Layout;
 }
 if (process.argv[1]?.includes('troll_city_files')) {
   const at = 'godot/assets/trollcity', L = cityLayout(), m = JSON.parse(fs.readFileSync('godot/assets/floor9/monsters.json', 'utf8')), him = m.monsters.find((q: { kind: string }) => q.kind === 'warchief');

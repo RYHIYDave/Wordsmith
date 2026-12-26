@@ -33,12 +33,13 @@ export function wayStands(): WayStood {
   });
   // (heads set before the walls: [flight, how far from its middle, how large, how deep, what is broken])
   const face = (n: number, dx: number, k: number, sink: number, s: number, look: object, out = 0.62): void => { const f = FLIGHTS[n], [x, y] = seen(f.x + dx, f.y1 + out, f.z0), h = C.head(x, y, -0.36 + 0.05 * (s % 4), k, sink, 0.02 * (s % 3), 0.08, s, 0.62, { late: true, ...look }); on(f.z0, up(h.puts)); heads.push([x, y, k, n]); hold(x, y, 1.75 * k); };
-  face(0, -6.7, 0.66, 0.05, 21, { broken: -1, crack: -1, horns: true, ears: 0, gape: 0.62 }); face(0, 6.7, 0.6, 0.5, 33, { broken: 1, crack: 1, horns: false, ears: 3 });
+  // (the first of them is twice as large as the rest, its jaw hangs to the ground: one could walk in, were it not for the teeth)
+  face(0, -7.5, 0.96, 0.05, 21, { broken: -1, crack: -1, horns: true, ears: 0, gape: 1.0 }, 0.95); face(0, 6.7, 0.6, 0.5, 33, { broken: 1, crack: 1, horns: false, ears: 3 });
   face(1, -6.4, 0.6, 0.3, 45, { broken: 1, crack: -1, horns: false, ears: 0, lids: -0.18 }); face(1, 6.4, 0.64, 0.05, 57, { broken: -1, crack: 1, horns: true, ears: 3, gape: 0.5, lids: 0.18 });
   face(2, -5.6, 0.52, 0.4, 69, { broken: -1, crack: 1, horns: false, ears: 0, lids: 0.2 }); face(2, 5.4, 0.52, 0.2, 81, { broken: 1, crack: -1, horns: true, ears: 0 });
   // --- THE FORD: two heads that have fallen into it, the stones over it, boulders and reeds at its banks
   for (const [i, [x, y, r]] of STONES.entries()) low(T.stepStone(x, y, r, 701 + i));
-  { const h = C.head(55.4, 126.2, -0.3, 0.84, 0.3, 1.2, 0.62, 11, 0, { broken: 1, crack: -1, horns: true, ears: 0, gape: 0.8, lids: -0.05, late: true }); low(...up(h.puts)); hold(55.4, 126.2, 2.1); hold(56.9, 125.0, 1.7); hold(54.0, 127.6, 1.5); low(T.chest(55.0, 127.25, 0.9, 12)); }
+  { const h = C.head(55.4, 126.2, -0.3, 0.84, 0.3, 1.2, 0.62, 11, 0, { broken: 1, crack: -1, horns: true, ears: 0, gape: 0.8, lids: -0.05, late: true }); low(...up(h.puts)); hold(55.4, 126.2, 2.1); hold(56.9, 125.0, 1.7); hold(54.0, 127.6, 1.5); }
   { const h = C.head(45.6, 141.6, -0.35, 0.72, 2.0, 0.16, -0.12, 27, 0.8, { broken: -1, crack: -1, horns: false, ears: 0, lids: 0.05, late: true }); low(...up(h.puts)); hold(45.6, 141.6, 1.5); }
   for (const [x, y, r, h, s] of [[44.0, 130.2, 0.7, 0.62, 711], [43.2, 131.0, 0.4, 0.34, 712], [57.4, 128.2, 0.8, 0.7, 713], [56.8, 139.4, 0.55, 0.42, 714], [42.4, 138.2, 0.62, 0.5, 715], [58.4, 127.2, 0.5, 0.4, 716], [41.6, 139.0, 0.36, 0.28, 717]] as const) { low(T.boulder(x, y, r, h, s, true)); if (r > 0.6) hold(x, y, r * 0.7); }
   for (const [x, y, k, s] of [[45.0, 128.6, 0.9, 721], [56.4, 130.6, 0.8, 722], [55.6, 140.2, 0.95, 723], [42.0, 140.4, 0.85, 724], [57.8, 126.0, 1.0, 725]] as const) low(T.reeds(x, y, k, s));
@@ -53,16 +54,44 @@ export function wayStands(): WayStood {
   // --- THE HUNTERS' CAMP: the frame of the great log, cages, spears, hides, the well
   low(...T.gallows(73.8, 97.9, 0, 2.0, 2.8, 91)); hold(71.8, 97.9, 0.35); hold(75.8, 97.9, 0.35);
   low(...T.gallows(86.2, 107.2, Math.PI / 2, 2.0, 2.8, 92)); hold(86.2, 105.2, 0.35); hold(86.2, 109.2, 0.35);
-  low(...T.cage(87.4, 101.2, 0.12, 93)); hold(87.4, 101.2, 1.1); low(T.chest(87.4, 101.2, 0.3, 94));
+  hold(87.4, 101.2, 1.1); 
   low(...T.cage(78.6, 95.6, -0.1, 95)); hold(78.6, 95.6, 1.1);
   low(...T.well(83.6, 97.0, 96)); hold(83.6, 97.0, 1.5);
-  low(...C.hideRack(81.3, 95.0, 0.1, 62)); low(...C.hideRack(69.8, 107.6, Math.PI / 2 - 0.3, 63)); low(T.spears(76.4, 94.9, 97)); hold(76.4, 94.9, 0.5);
-  low(...C.boneHeap(88.6, 104.2, 64)); hold(88.6, 104.2, 0.8);
+  low(...C.hideRack(86.2, 97.8, 0.5, 62)); low(...C.hideRack(69.2, 108.6, Math.PI / 2 - 0.3, 63)); low(T.spears(80.8, 94.4, 97)); hold(80.8, 94.4, 0.5);
+  low(...C.boneHeap(84.6, 111.4, 64)); hold(84.6, 111.4, 0.8);
   low(T.bench(72.6, 110.0, 0.5, 98)); hold(72.6, 110.0, 0.8); low(C.bones(74.6, 110.8, 75), C.bones(84.4, 100.0, 76));
-  for (const [x, y, k, s] of [[69.2, 108.4, 1, 54], [84.4, 112.6, 1, 55]] as const) low(C.rubble(x, y, k, s));
+  for (const [x, y, k, s] of [[69.2, 108.4, 1, 54], [70.0, 99.6, 1, 55]] as const) low(C.rubble(x, y, k, s));
   // --- THE STONE WITH HIS TUSK, on the way to the stair
   low(...T.tuskStone(65.2, 99.2, 99)); hold(65.2, 99.2, 1.0);
   return (stood = { still, hard, heads });
+}
+
+// ------------------------------------------------------------------------------------------------------------------------------------------ what is opened, broken, let go
+/** THE THINGS ONE MAY TOUCH, as the game reads them (props.gd): a chest opens as he comes near; `barrel` and `urn` break under a blow or a shot. `what`: how each is drawn. The cage is one (struck
+ *  in, it gives its chest free: jungle/troll_way.gd), and so is each stake that holds a log back. `z`: how high its ground lies. */
+export type Prop = { kind: 'chest' | 'barrel' | 'urn'; what: string; x: number; y: number; z: number; state: number; t: number };
+const G2 = LAND_R[1].z, G3 = LAND_R[2].z;
+export const PROPS: Prop[] = [
+  { kind: 'chest', what: 'chest', x: 55.0, y: 127.25, z: LOW, state: 0, t: 0.9 }, { kind: 'chest', what: 'chest', x: 77.4, y: 129.4, z: LOW, state: 0, t: 0.5 },
+  // (shut in the cage, 2: it does not open to anybody who only stands there)
+  { kind: 'chest', what: 'chest', x: 87.3, y: 101.2, z: LOW, state: 2, t: 0.3 }, { kind: 'chest', what: 'chest', x: 46.35, y: 98.25, z: LOW, state: 0, t: 0.35 },
+  { kind: 'barrel', what: 'cage', x: 86.4, y: 102.0, z: LOW, state: 0, t: 0.12 }, { kind: 'barrel', what: 'stake0', x: 76.5, y: 96.5, z: LOW, state: 0, t: 0 }, { kind: 'barrel', what: 'stake1', x: 87.5, y: 103.5, z: LOW, state: 0, t: 0 },
+  ...([['urn', 0, 37.5, 131.5, LOW], ['barrel', 1, 60.5, 139.5, LOW], ['urn', 2, 61.5, 139.5, LOW], ['urn', 0, 81.5, 97.5, LOW], ['urn', 0, 85.5, 95.5, LOW], ['barrel', 1, 89.5, 99.5, LOW], ['barrel', 1, 88.5, 98.5, LOW], ['urn', 2, 70.5, 111.5, LOW], ['urn', 0, 74.5, 112.5, LOW], ['urn', 0, 44.5, 104.5, LOW], ['barrel', 1, 45.5, 105.5, LOW], ['urn', 0, 61.5, 105.5, LOW], ['urn', 2, 42.5, 89.5, G2], ['urn', 0, 59.5, 86.5, G2], ['urn', 0, 41.5, 77.5, G3], ['barrel', 1, 55.5, 72.5, G3], ['urn', 0, 56.5, 73.5, G3]] as [Prop['kind'], number, number, number, number][]).map(([kind, w, x, y, z]) => ({ kind, what: `kept${w}`, x, y, z, state: 0, t: 0 })),
+];
+/** THE GREAT LOGS: their frames' places and which way their ridges run; drawn back they hang at the first of SWING, and pass the others as they swing. */
+export const LOGS: [number, number, number][] = [[73.8, 97.9, 0], [86.2, 107.2, Math.PI / 2]];
+export const SWING = [1.08, 0.82, 0.55, 0.28, 0, -0.28, -0.52, -0.74, -0.92];
+export const NET: [number, number] = [70.9, 106.0];
+export function wayMovers(): { kind: string; i: number; x: number; y: number; steps: Put[][] }[] {
+  const at = (z: number, L: Put[]): Put[] => L.map((p) => T.lower(p, z)), out: { kind: string; i: number; x: number; y: number; steps: Put[][] }[] = [];
+  const held = (k: number, x: number, y: number): number[] => { const [X, Y, t] = LOGS[k], w = -Math.sin(SWING[0]) * T.LOG.far, u = k ? -T.LOG.half + 0.3 : T.LOG.half - 0.3, h = T.LOG.up - Math.cos(SWING[0]) * T.LOG.far; return [X + u * Math.cos(t) - w * Math.sin(t) - x, Y + u * Math.sin(t) + w * Math.cos(t) - y, h]; };
+  PROPS.forEach((p, i) => {
+    const make = (b: boolean): Put[] => p.what === 'chest' ? [T.chest(p.x, p.y, p.t, 12 + i, b)] : p.what === 'cage' ? T.cage(87.4, 101.2, p.t, 93, b) : p.what.startsWith('stake') ? T.stake(p.x, p.y, held(Number(p.what[5]), p.x, p.y), 121 + i, b) : T.kept(p.x, p.y, Number(p.what[4]), 131 + i, b);
+    out.push({ kind: 'prop', i, x: p.x, y: p.y, steps: [at(p.z, make(false)), at(p.z, make(true))] });
+  });
+  LOGS.forEach(([x, y, t], i) => out.push({ kind: 'log', i, x, y, steps: SWING.map((an) => at(LOW, T.log(x, y, t, an, 151 + i))) }));
+  out.push({ kind: 'net', i: 0, x: NET[0], y: NET[1], steps: [0, 1].map((u) => at(LOW, T.netTrap(NET[0], NET[1], u, 161))) });
+  return out;
 }
 
 // ------------------------------------------------------------------------------------------------------------------------------------------ what the hall's file asks
@@ -95,6 +124,7 @@ export function trunkShade([sx, sy, r, , high]: number[]): Put[] {
 export function wayWalk(x: number, y: number): boolean {
   if (wayOpen(x, y) < 0.35) return false;
   if (y > 106 && x < 64) { const [d] = inRiver(x, y); if (d > 0.4 && wayOpen(x, y) < 1.8) return false; }
+  if (PROPS.some((p) => Math.floor(p.x) === Math.floor(x) && Math.floor(p.y) === Math.floor(y))) return false;
   return !wayStands().hard.some(([a, b, r]) => hy(mx(0, ab(a - x) - 0.5), mx(0, ab(b - y) - 0.5)) < r * 0.72);
 }
 void [EARTH, HEART, mn, noise, LAND_R, PATH, levelOf];

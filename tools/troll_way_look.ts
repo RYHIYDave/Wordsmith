@@ -36,7 +36,8 @@ if (hand === undefined) {
   for (let k = 0; k < HANDS; k++) { const a = fs.readFileSync(`${out}.${k}`); fs.rmSync(`${out}.${k}`); let r = 0; for (let j = 0; j < h; j++) if ((j >> 2) % HANDS === k) { for (let i = 0; i < w; i++) d.set([a[(r * w + i) * 3], a[(r * w + i) * 3 + 1], a[(r * w + i) * 3 + 2], 255], (j * w + i) * 4); r++; } }
   fs.writeFileSync(out, encodePng(w, h, d));
 } else {
-  C.layCity(cityLayout(), cityJungle(), cityWay());
+  // (what is opened, broken or let go, at its first step; WS_LAST=1: at its last)
+  for (const m of C.layCity(cityLayout(), cityJungle(), cityWay()).movers) if (m.kind !== 'camp') A.stood(m.steps[process.env.WS_LAST ? m.steps.length - 1 : 0]!);
   let X0 = ALL.x0, Y0 = ALL.y0;
   if (at !== 'all') { const [x, y] = at.split(',').map(Number); X0 = Math.round((x - y) * 32 - (w * STEP) / 2); Y0 = Math.round((x + y - 92) * 16 - (h * STEP) / 2); }
   const b: number[] = [];

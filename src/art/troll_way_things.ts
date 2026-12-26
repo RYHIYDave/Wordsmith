@@ -4,7 +4,7 @@
 import { capsule, h2, noise } from './solid/shapes';
 import type { F3 } from './solid/shapes';
 import { UP } from './troll_way_plan';
-import { BAMBOO, BARK, BONE, EARTH, EMBER, GRASS, HEART, HIDE, LEAF, MOSS, PALM, PAVE, STONE, STRAW, TUSK, ab, at2, block, cutOut, egg, fr, hy, melt, mn, mossy, mx, round, turned, worn } from './troll_city_things';
+import { BAMBOO, BARK, BONE, EARTH, EMBER, FIRE, GRASS, HEART, HIDE, LEAF, MOSS, PALM, PAVE, STONE, STRAW, TUSK, ab, at2, block, cutOut, egg, fr, hy, melt, mn, mossy, mx, round, turned, worn } from './troll_city_things';
 import type { Put } from './troll_city_things';
 
 /** A thing told on ground of height 0 at a place of the game, set down on ground of height `z`: it comes out on the same dot of the screen, at the same depth. */
@@ -147,17 +147,21 @@ export function stoneHand(X: number, Y: number, yaw: number, k: number, s: numbe
 }
 
 // ------------------------------------------------------------------------------------------------------------------------------------------ the hunters' camp
-/** THE CAGE: trunks as thick as a leg for its posts, bamboo bars tied across, a lid of the same; its door hangs from a rope. Large enough for an ox; bones on its floor. `t` which way it stands. */
-export function cage(X: number, Y: number, t: number, s: number): Put[] {
+/** THE CAGE: trunks as thick as a leg for its posts, bamboo bars tied across, a lid of the same. Large enough for an ox. `t` which way it stands; `broken`: its front struck in, the lid hanging. */
+export function cage(X: number, Y: number, t: number, s: number, broken = false): Put[] {
   const V = turned(X, Y, t), A = 1.15, B = 0.92, H = 1.62, rods: { a: number[]; b: number[]; r: number; k: number }[] = [];
-  for (const a of [-1, 1]) for (const b of [-1, 1]) rods.push({ a: [a * A, b * B, -0.1], b: [a * A * 0.97 + 0.05 * h2(a, b, s), b * B * 0.98, H + 0.2 + 0.14 * h2(a, b, s + 1)], r: 0.11, k: 1 });
-  for (const z of [0.12, H]) { for (const b of [-1, 1]) rods.push({ a: [-A - 0.16, b * (B + 0.06), z], b: [A + 0.2, b * (B + 0.04), z + 0.04], r: 0.08, k: 1 }); for (const a of [-1, 1]) rods.push({ a: [a * (A + 0.07), -B - 0.18, z + 0.1], b: [a * (A + 0.05), B + 0.16, z + 0.08], r: 0.08, k: 1 }); }
-  for (let i = 0; i < 6; i++) for (const b of [-1, 1]) { const u = -A + 0.33 + i * 0.33; rods.push({ a: [u + 0.04 * h2(i, b, s), b * B, 0.05], b: [u + 0.05 * (h2(i, b, s + 2) - 0.5), b * B, H], r: 0.05, k: 0 }); }
-  for (let i = 0; i < 4; i++) for (const a of [-1, 1]) { const w = -B + 0.37 + i * 0.37; rods.push({ a: [a * A, w, 0.05], b: [a * A, w + 0.05 * (h2(i, a, s + 3) - 0.5), H], r: 0.05, k: 0 }); }
-  for (let i = 0; i < 5; i++) { const u = -A + 0.38 + i * 0.4; rods.push({ a: [u, -B - 0.12, H + 0.1], b: [u + 0.06 * (h2(i, 3, s) - 0.5), B + 0.14, H + 0.1], r: 0.055, k: 0 }); }
+  for (const a of [-1, 1]) for (const b of [-1, 1]) rods.push({ a: [a * A, b * B, -0.1], b: [a * A * 0.97 + 0.05 * h2(a, b, s), b * B * 0.98, H + 0.2 + 0.14 * h2(a, b, s + 1) - (broken && b > 0 && a > 0 ? 0.7 : 0)], r: 0.11, k: 1 });
+  for (const z of [0.12, H]) {
+    for (const b of [-1, 1]) if (!(broken && b > 0)) rods.push({ a: [-A - 0.16, b * (B + 0.06), z], b: [A + 0.2, b * (B + 0.04), z + 0.04], r: 0.08, k: 1 });
+    for (const a of [-1, 1]) rods.push({ a: [a * (A + 0.07), -B - 0.18, z + 0.1], b: [a * (A + 0.05), B + 0.16, z + 0.08 - (broken && z > 1 && a > 0 ? 0.6 : 0)], r: 0.08, k: 1 });
+  }
+  for (let i = 0; i < 6; i++) for (const b of [-1, 1]) { const u = -A + 0.33 + i * 0.33, off = broken && b > 0; if (off && (i === 2 || i === 3)) continue; rods.push(off ? { a: [u, B, 0.05], b: [u + 0.3 * (h2(i, 5, s) - 0.5), B + 0.1 + 0.5 * h2(i, 6, s), 0.35 + 0.5 * h2(i, 7, s)], r: 0.05, k: 0 } : { a: [u + 0.04 * h2(i, b, s), b * B, 0.05], b: [u + 0.05 * (h2(i, b, s + 2) - 0.5), b * B, H], r: 0.05, k: 0 }); }
+  for (let i = 0; i < 4; i++) for (const a of [-1, 1]) { const w = -B + 0.37 + i * 0.37; rods.push({ a: [a * A, w, 0.05], b: [a * A, w + 0.05 * (h2(i, a, s + 3) - 0.5), broken && a > 0 && i > 1 ? H - 0.6 : H], r: 0.05, k: 0 }); }
+  for (let i = 0; i < 5; i++) { const u = -A + 0.38 + i * 0.4; rods.push({ a: [u, -B - 0.12, H + 0.1], b: [u + 0.06 * (h2(i, 3, s) - 0.5), broken ? B - 0.25 : B + 0.14, broken ? H - 0.12 * i - 0.1 : H + 0.1], r: 0.055, k: 0 }); }
+  if (broken) for (let i = 0; i < 4; i++) rods.push({ a: [-0.7 + 0.45 * i, B + 0.5 + 0.3 * h2(i, 8, s), 0.05], b: [-0.3 + 0.45 * i, B + 0.35 + 0.7 * h2(i, 9, s), 0.07], r: 0.05, k: 0 });
   const all = (u: number, w: number, z: number): [number, number] => { let e = 9, k = 0; rods.forEach((q, i) => { const c = capsule(u, w, z, q.a, q.b, q.r, q.r * 0.9); if (c < e) (e = c), (k = i); }); return [e, k]; };
-  const ties = (u: number, w: number, z: number): number => mn(hy(ab(u) - A, ab(w) - B - 0.02, (z - 0.14) * 0.8) - 0.17, hy(ab(u) - A, ab(w) - B - 0.02, (z - H - 0.04) * 0.8) - 0.17);
-  return [{ f: V((u, w, z) => mn(all(u, w, z)[0], ties(u, w, z) + 0.015 * Math.sin((u + w + z) * 60)) * 0.9), m: V((u, w, z) => { const [e, k] = all(u, w, z); return ties(u, w, z) < e ? PALM : rods[k].k ? BARK : BAMBOO; }), v: V((u, w, z) => { const [e, k] = all(u, w, z); return ties(u, w, z) < e ? (fr((u + w + z * 2) * 8) < 0.4 ? -1 : 0.3) : rods[k].k ? 0.3 + (fr((u + w) * 5 + z * 2) < 0.2 ? -0.9 : 0) : (fr((rods[k].a[2] === rods[k].b[2] ? w : z) / 0.36 + h2(k, 3)) < 0.1 ? -1.5 : 0.1) + (h2(k, 7) - 0.5) * 0.9; }), box: round(X, Y, 1.75, H + 0.45), stand: true, d: X + Y }];
+  const ties = (u: number, w: number, z: number): number => mn(hy(ab(u) - A, ab(w) - B - 0.02, (z - 0.14) * 0.8) - 0.17, broken && u > 0 && w > 0 ? 9 : hy(ab(u) - A, ab(w) - B - 0.02, (z - H - 0.04) * 0.8) - 0.17);
+  return [{ f: V((u, w, z) => mn(all(u, w, z)[0], ties(u, w, z) + 0.015 * Math.sin((u + w + z) * 60)) * 0.9), m: V((u, w, z) => { const [e, k] = all(u, w, z); return ties(u, w, z) < e ? PALM : rods[k].k ? BARK : BAMBOO; }), v: V((u, w, z) => { const [e, k] = all(u, w, z); return ties(u, w, z) < e ? (fr((u + w + z * 2) * 8) < 0.4 ? -1 : 0.3) : rods[k].k ? 0.3 + (fr((u + w) * 5 + z * 2) < 0.2 ? -0.9 : 0) : (fr((rods[k].a[2] === rods[k].b[2] ? w : z) / 0.36 + h2(k, 3)) < 0.1 ? -1.5 : 0.1) + (h2(k, 7) - 0.5) * 0.9; }), box: round(X, Y, broken ? 2.1 : 1.75, H + 0.45), stand: true, d: X + Y }];
 }
 /** THE FRAME THE GREAT LOG HANGS IN: two pairs of poles crossed at their heads, a ridge across. The log itself is Godot's: it swings (jungle/hunters_traps.gd). `t` which way the ridge runs, `w` half as wide. */
 export function gallows(X: number, Y: number, t: number, w: number, h: number, s: number): Put[] {
@@ -178,9 +182,61 @@ export function spears(X: number, Y: number, s: number): Put {
   const head = (x: number, y: number, z: number): number => { let e = 9; for (const q of P) { const [t, h1, h3] = tip(q); e = mn(e, capsule(x, y, z, q.b, t, 0.075, 0.012), capsule(x, y, z, q.b, h1, 0.05, 0.04), capsule(x, y, z, h1, h3, 0.04, 0.01)); } return e; };
   return { f: (x, y, z) => { let e = head(x, y, z); for (const q of P) e = mn(e, capsule(x, y, z, q.a, q.b, 0.05, 0.042)); return mn(e, mx(hy(x - X, y - Y) - 0.13, ab(z - 1.72) - 0.08)); }, m: (x, y, z) => (head(x, y, z) < 0.015 ? BONE : ab(z - 1.72) < 0.09 && hy(x - X, y - Y) < 0.15 ? HIDE : BARK), v: (_x, _y, z) => 0.5 + (fr(z * 2.7) < 0.1 ? -1 : 0), box: round(X, Y, 0.85, 3.2), stand: true, d: X + Y };
 }
-/** A CHEST OF THE TROLLS' TIME: a box hewn of one trunk, bound with hide and two bands of iron gone brown, a tusk through the hasp. (Shut; the game opens its own.) */
-export function chest(X: number, Y: number, t: number, s: number): Put {
+/** How the great log hangs: from the ridge of its frame (`gallows`), so high and so far below it. */
+export const LOG = { up: 2.96, far: 2.16, half: 1.42, r: 0.3 };
+/** THE GREAT LOG on its two ropes, swung `an` (0: it hangs; over 0: drawn back) out of its frame at (X, Y), whose ridge runs along `t`: bark, raw at its ends, stakes through it whose points are charred. */
+export function log(X: number, Y: number, t: number, an: number, s: number): Put[] {
+  const V = turned(X, Y, t), c = [0, -Math.sin(an) * LOG.far, LOG.up - Math.cos(an) * LOG.far], tilt = 0.05 * Math.sin(an * 2), P = Array.from({ length: 11 }, (_, i) => { const u = -LOG.half + 0.24 + i * 0.24, a = i * 2.2 + 0.4, k = 0.62 + 0.12 * h2(i, s, 1); return { a: [u, c[1], c[2]], b: [u + 0.05, c[1] + Math.cos(a) * k, c[2] + Math.sin(a) * k] }; });
+  const body = (u: number, w: number, z: number): number => { const x = w - c[1], y = z - c[2] - tilt * u; return mx(hy(x, y) - LOG.r * (1 + 0.06 * Math.sin(at2(x, y) * 5 + s) + 0.05 * Math.sin(u * 3)), ab(u) - LOG.half); };
+  const spike = (u: number, w: number, z: number): [number, number] => { let e = 9, k = 0; for (const q of P) { const d = capsule(u, w, z, q.a, q.b, 0.07, 0.012); if (d < e) (e = d), (k = hy(w - c[1], z - c[2])); } return [e, k]; };
+  const rope = (u: number, w: number, z: number): number => { const q = ab(u) - 1.0; return mn(capsule(q, w, z, [0, 0, LOG.up], [0, c[1], c[2] + 0.2], 0.036, 0.036), mx(hy(w - c[1], z - c[2]) - LOG.r - 0.05, ab(q) - 0.09)); }, r = LOG.half + 0.4;
+  const y0 = mn(0, c[1]) - 0.85, y1 = mx(0, c[1]) + 0.85, C = Math.cos(t), S1 = Math.sin(t), xs: number[] = [], ys: number[] = []; for (const u of [-r, r]) for (const w of [y0, y1]) { xs.push(X + u * C - w * S1); ys.push(Y + u * S1 + w * C); }
+  return [{ f: V((u, w, z) => mn(body(u, w, z), spike(u, w, z)[0], rope(u, w, z)) * 0.88), box: [mn(...xs), mn(...ys), mx(0, c[2] - 0.8), mx(...xs), mx(...ys), LOG.up + 0.1], stand: true, d: X + Y + 0.04,
+    m: V((u, w, z) => { const b = body(u, w, z), [k, q] = spike(u, w, z), r0 = rope(u, w, z); return r0 < b && r0 < k ? PALM : k < b ? (q > 0.56 ? HEART : STRAW) : ab(u) > LOG.half - 0.03 ? STRAW : noise(u * 1.6, at2(w - c[1], z - c[2]) * 1.4, s) > 0.72 ? MOSS : BARK; }),
+    v: V((u, w, z) => { const b = body(u, w, z), [k, q] = spike(u, w, z), r0 = rope(u, w, z); return r0 < b && r0 < k ? (fr((z + u) * 9) < 0.4 ? -0.9 : 0.5) : k < b ? (q > 0.56 ? 1.0 : -0.4) : ab(u) > LOG.half - 0.03 ? (fr(hy(w - c[1], z - c[2]) * 11) < 0.4 ? -1.6 : -0.4) : (fr(at2(w - c[1], z - c[2]) * 2.6 + u * 0.2) < 0.24 ? -1.5 : 0.2); }) }];
+}
+/** WHAT HOLDS IT BACK: a stake in the ground and a rope from it to the log (`to`: from here, along x, y, up). `cut`: the rope lies there, the stake is split. */
+export function stake(X: number, Y: number, to: number[], s: number, cut: boolean): Put[] {
+  const top = [0.05, 0.05, 0.62], n = 8, R = cut ? [[0, 0, 0.3], [0.25, 0.2, 0.05], [0.55, 0.1, 0.04], [0.7, 0.45, 0.04], [0.45, 0.6, 0.04]] : Array.from({ length: n + 1 }, (_, i) => { const t = i / n; return [top[0] + (to[0] - top[0]) * t, top[1] + (to[1] - top[1]) * t, top[2] - 0.08 + (to[2] - top[2]) * t - 0.16 * Math.sin(t * 3.14)]; });
+  const rope = (x: number, y: number, z: number): number => { let e = 9; for (let i = 1; i < R.length; i++) e = mn(e, capsule(x - X, y - Y, z, R[i - 1], R[i], 0.036, 0.036)); return mn(e, mx(hy(x - X - 0.02, y - Y - 0.02) - 0.16, ab(z - 0.42) - 0.09)); };
+  const post = (x: number, y: number, z: number): number => mx(capsule(x, y, z, [X - 0.04, Y - 0.04, -0.1], [X + top[0], Y + top[1], cut ? 0.5 : top[2]], 0.12, 0.09), cut ? z - 0.44 + 0.6 * (x - X) : -9);
+  const xs = R.map((q) => q[0]), ys = R.map((q) => q[1]), zs = R.map((q) => q[2]);
+  return [{ f: (x, y, z) => mn(post(x, y, z), rope(x, y, z)) * 0.9, m: (x, y, z) => (rope(x, y, z) < post(x, y, z) ? PALM : z > 0.4 && cut ? STRAW : BARK), v: (x, y, z) => (rope(x, y, z) < post(x, y, z) ? (fr((x + y + z) * 9) < 0.4 ? -0.8 : 0.7) : 0.4), box: [X + mn(-0.25, ...xs) - 0.05, Y + mn(-0.25, ...ys) - 0.05, 0, X + mx(0.25, ...xs) + 0.05, Y + mx(0.25, ...ys) + 0.05, mx(0.75, ...zs) + 0.05], stand: true, d: X + Y + 0.3 }];
+}
+/** THE NET UNDER LEAVES: a heap of leaves a little too tidy, a rope running off it to a bamboo bent down like a bow. `up` 0: it lies in wait; 1: hauled up, a bag with its four corners together (nobody in it: whoever is, Godot draws behind its front). */
+export function netTrap(X: number, Y: number, up: number, s: number): Put[] {
+  const out: Put[] = [], B0 = [X + 1.9, Y - 1.5], tip = up ? [X + 0.15, Y - 0.12, 3.1] : [X + 0.75, Y - 0.62, 1.0], mid = up ? [X + 1.65, Y - 1.3, 2.3] : [X + 1.75, Y - 1.4, 1.75];
+  const bow = [[...B0, 0], [B0[0] + 0.02, B0[1] - 0.02, 1.2], mid, tip], bend = (x: number, y: number, z: number): number => { let e = 9; for (let i = 1; i < 4; i++) e = melt(e, capsule(x, y, z, bow[i - 1], bow[i], 0.085 - 0.018 * (i - 1), 0.085 - 0.018 * i), 0.05); return e; };
+  out.push({ f: (x, y, z) => bend(x, y, z) * 0.9, m: BAMBOO, v: (_x, _y, z) => (fr(z / 0.4) < 0.1 ? -1.5 : 0.2), box: [X - 0.1, Y - 1.8, 0, X + 2.2, Y + 0.2, 3.3], stand: true, d: B0[0] + B0[1] });
+  // (leaves as they are thrown down in armfuls: each whole, its rib, its shade on the one under it)
+  const LV = Array.from({ length: 74 }, (_, i) => { const a = i * 2.39996, r = 1.28 * Math.sqrt((i + 0.5) / 74); return [X + Math.cos(a) * r, Y + Math.sin(a) * r, h2(i, s, 1) * 6.283, 0.27 + 0.14 * h2(i, s, 2), h2(i, s, 3)]; }).sort((p, q) => h2(Math.round(p[0] * 90), Math.round(p[1] * 90), s) - h2(Math.round(q[0] * 90), Math.round(q[1] * 90), s));
+  const leaf = (x: number, y: number): [number, number] => { for (const q of LV) { const c = Math.cos(q[2]), n = Math.sin(q[2]), u = ((x - q[0]) * c + (y - q[1]) * n) / q[3], w = (-(x - q[0]) * n + (y - q[1]) * c) / q[3], half = 0.42 * mx(0, 1 - u * u); if (ab(u) < 1 && ab(w) < half) return [q[4] > 0.62 ? LEAF : q[4] > 0.4 ? PALM : q[4] > 0.2 ? STRAW : MOSS, (q[4] * 7.3 % 1) * 1.2 - 1.3 + (ab(w) < 0.05 ? 0.9 : w > 0 ? 0.3 : -0.5) - (half - ab(w) < 0.07 ? 1.0 : 0)]; } return [EARTH, -3.4]; };
+  if (!up) {
+    out.push({ f: (x, y, z) => mn(capsule(x, y, z, tip, [X + 0.5, Y - 0.4, 0.05], 0.03, 0.03), mx(hy((x - X) / 1.25, (y - Y) / 1.15) - 1 + 0.12 * Math.sin(at2(x - X, y - Y) * 7), z - 0.09 - 0.05 * noise(x * 4, y * 4, s) + 0.06 * hy(x - X, y - Y))) * 0.7, m: (x, y, z) => (z > 0.2 ? PALM : leaf(x, y)[0]), v: (x, y) => leaf(x, y)[1], box: [X - 1.4, Y - 1.3, 0, X + 1.4, Y + 1.3, 1.15], stand: false, d: X + Y });
+    // (whoever looks sees its rope: four corners, knotted, out from under the leaves)
+    out.push({ f: (x, y, z) => { let e = 9; for (const [a, b] of [[-1, -0.9], [1, -0.9], [-1, 0.9], [1, 0.9]]) e = mn(e, capsule(x, y, z, [X + a * 0.8, Y + b * 0.8, 0.05], [X + a * 1.25, Y + b * 1.25, 0.05], 0.035, 0.035), hy(x - X - a * 1.27, y - Y - b * 1.27, z - 0.06) - 0.08); return e; }, m: PALM, v: () => 0.9, box: [X - 1.45, Y - 1.35, 0, X + 1.45, Y + 1.35, 0.16], stand: false, d: X + Y });
+  } else {
+    const bag = (x: number, y: number, z: number): number => { const q = (z - 0.75) / 1.75, r = 0.56 * Math.sqrt(mx(0, 1 - (2 * mn(1, mx(0, q)) - 0.75) ** 2 * 0.62)) * (q > 0.75 ? mx(0.06, (1.02 - q) * 3.6) : 1); return mx(ab(hy(x - tip[0], y - tip[1]) - r) - 0.03, 0.72 - z, z - 2.5); }, line = (x: number, y: number, z: number): boolean => { const a = (at2(x - tip[0], y - tip[1]) / 6.2832) * 9, k = z * 2.6; return ab(fr(a + k) - 0.5) < 0.12 || ab(fr(a - k) - 0.5) < 0.12; };
+    out.push({ f: (x, y, z) => mn(mx(bag(x, y, z), line(x, y, z) ? -9 : 0.03), capsule(x, y, z, [tip[0], tip[1], 2.42], tip, 0.035, 0.035)) * 0.55, m: PALM, v: () => 1.0, box: [tip[0] - 0.7, tip[1] - 0.7, 0.68, tip[0] + 0.7, tip[1] + 0.7, 3.15], stand: true, d: X + Y + 0.4 });
+  }
+  return out;
+}
+/** What the trolls kept things in, and the hunters: 0 a great clay pot, 1 a basket of split bamboo, 2 a gourd with a cork; whole, or what is left of it. */
+export function kept(X: number, Y: number, kind: number, s: number, broken: boolean): Put[] {
+  const t = h2(s, 1) * 6, H = [0.86, 0.7, 0.74][kind], M = [HIDE, BAMBOO, EMBER][kind], prof = (z: number): number => { const q = z / H; return kind === 0 ? 0.2 + 0.24 * Math.sin(mn(1, q * 1.12) * 2.75) + (q > 0.86 ? 0.05 : 0) : kind === 1 ? 0.3 + 0.07 * q : q < 0.62 ? 0.36 * Math.sqrt(mx(0, 1 - ((q - 0.34) / 0.36) ** 2) + 0.02) : 0.12 + 0.1 * mx(0, 0.72 - q) * 6; };
+  const paint = (x: number, y: number, z: number): number => { const a = at2(x - X, y - Y) + t; return kind === 1 ? ((Math.floor((a / 6.2832) * 16) + Math.floor(z * 11)) & 1 ? 0.8 : -0.7) : kind === 0 ? (ab(z - 0.52) < 0.07 ? (fr((a / 6.2832) * 11) < 0.5 ? -1.9 : 0.6) : 0.3) + (noise(a * 2, z * 4, s) > 0.72 ? -0.7 : 0) : 0.5 + (fr(a * 1.1) < 0.12 ? -0.7 : 0); };
+  if (!broken) return [{ f: (x, y, z) => { const r = hy(x - X, y - Y); return mn(mx(r - prof(mn(H, mx(0, z))), z - H, -z), kind === 1 ? mx(ab(r - 0.36) - 0.04, ab(z - H + 0.02) - 0.04) : kind === 2 ? mx(r - 0.09, ab(z - H - 0.04) - 0.06) : mx(ab(r - 0.25) - 0.05, ab(z - H + 0.03) - 0.05)) * 0.72; }, m: (_x, _y, z) => (kind === 2 && z > H - 0.03 ? BARK : M), v: paint, box: round(X, Y, 0.55, H + 0.14), stand: true, d: X + Y }];
+  const P = Array.from({ length: 9 }, (_, i) => { const a = i * 0.72 + t, r = 0.16 + 0.42 * h2(i, s, 2); return [X + Math.cos(a) * r, Y + Math.sin(a) * r, h2(i, s, 3) * 3, 0.1 + 0.09 * h2(i, s, 4)]; });
+  return [{ f: (x, y, z) => { const r = hy(x - X, y - Y), a = at2(x - X, y - Y) + t; let e = mx(ab(r - prof(0.1)) - 0.035, z - 0.16 - 0.13 * ab(fr(a * 1.3) - 0.5) * 2, -z); for (const q of P) { const c = Math.cos(q[2]), n = Math.sin(q[2]), u = (x - q[0]) * c + (y - q[1]) * n, w = -(x - q[0]) * n + (y - q[1]) * c; e = mn(e, mx(ab(z - 0.05 - 0.5 * u * u) - 0.025, ab(u) * 0.8 + ab(w) * 0.55 - q[3], ab(w) - q[3])); } return e * 0.7; }, m: M, v: (x, y, z) => (z < 0.06 ? -0.5 : 0.4) + 0.3 * paint(x, y, z), box: round(X, Y, 0.85, 0.34), stand: false, d: X + Y }];
+}
+/** A CHEST OF THE TROLLS' TIME: a box hewn of one trunk, bound with hide, a tusk through the hasp; `open`: its lid thrown back, gold in it, the tusk gone. */
+export function chest(X: number, Y: number, t: number, s: number, open = false): Put {
+  if (open) return chestOpen(X, Y, t, s);
   const V = turned(X, Y, t), lid = (u: number, w: number, z: number): number => mx(hy(w / 0.34, (z - 0.36) / 0.26) * 0.26 - 0.26, ab(u) - 0.5, 0.36 - z);
   return { f: V((u, w, z) => mn(block(u, w, z, 0, 0, 0.17, 0.5, 0.33, 0.19, 0.03), lid(u, w, z), capsule(u, w, z, [-0.13, 0.37, 0.3], [0.13, 0.38, 0.42], 0.04, 0.015)) * 0.85), m: V((u, w, z) => (ab(ab(u) - 0.36) < 0.05 ? HIDE : w > 0.33 && ab(u) < 0.16 && z > 0.26 && z < 0.46 ? TUSK : BARK)), v: V((u, w, z) => (ab(ab(u) - 0.36) < 0.05 ? (fr(z * 9 + w * 5) < 0.2 ? 1.6 : 0.7) : (fr((z + w * 0.6) * 6) < 0.2 ? -1.1 : 0.7)) + (noise(u * 6, z * 6, s) - 0.5) * 0.6), box: round(X, Y, 0.72, 0.7), stand: true, d: X + Y };
 }
-void [GRASS, EMBER];
+function chestOpen(X: number, Y: number, t: number, s: number): Put {
+  const V = turned(X, Y, t), lid = (u: number, w: number, z: number): number => { const a = w + 0.42, b = z - 0.52, c = a * 0.42 + b * 0.91, d = -a * 0.91 + b * 0.42; return mx(ab(hy(c / 0.34, (d + 0.05) / 0.24) * 0.24 - 0.22) - 0.03, ab(u) - 0.5, -d - 0.05); }, wall = (u: number, w: number, z: number): number => mx(block(u, w, z, 0, 0, 0.17, 0.5, 0.33, 0.19, 0.03), -mx(ab(u) - 0.42, ab(w) - 0.25, 0.1 - z)), gold = (u: number, w: number, z: number): number => mx(ab(u) - 0.42, ab(w) - 0.25, z - 0.25 - 0.06 * noise(u * 9, w * 9, s));
+  return { f: V((u, w, z) => mn(wall(u, w, z), lid(u, w, z), gold(u, w, z)) * 0.8), m: V((u, w, z) => (gold(u, w, z) < mn(wall(u, w, z), lid(u, w, z)) ? FIRE : ab(ab(u) - 0.36) < 0.05 ? HIDE : BARK)), v: V((u, w, z) => (gold(u, w, z) < mn(wall(u, w, z), lid(u, w, z)) ? -2.2 + (h2(Math.floor(u * 14), Math.floor(w * 14), s) - 0.5) * 3 : ab(ab(u) - 0.36) < 0.05 ? 0.7 : (fr((z + w * 0.6) * 6) < 0.2 ? -1.1 : 0.5))), box: round(X, Y, 0.95, 1.05), stand: true, d: X + Y };
+}
+void [GRASS];
