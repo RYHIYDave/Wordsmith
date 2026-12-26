@@ -13,6 +13,7 @@ const Busts := preload("res://scripts/act2/censor_busts.gd")
 const Bodies := preload("res://scripts/act2/censor_bodies.gd")
 const Light := preload("res://scripts/act2/censor_light.gd")
 const Sculp := preload("res://scripts/act2/censor_sculptures.gd")
+const Cine := preload("res://scripts/boss_cines/censor_anew.gd")
 
 
 func run(main, hero, d: String) -> void:
@@ -302,15 +303,23 @@ func _counts() -> void:
 		great += int(U.get(k, 0))
 	var H = boss.h2 if is_instance_valid(boss) else null
 	var gap := 0.0
-	var was := 0.0
+	var was := _clock0
 	if H != null:
+		# (from the end of one great move to the beginning of the next: what the hero has, on the average and at the most)
+		var over := _clock0
+		var idle: Array = []
+		for q in H.log_:
+			if not str(q[1]) in ["cens:stroke", "cens:blind", "cens:paint"]:
+				idle.append(maxf(0.0, float(q[0]) - over))
+				over = float(q[5]) if q.size() > 5 else float(q[0])
+		print("CENSCULP between the end of a great move and the beginning of the next %.1f s on the average, %.1f at most, of %d" % [idle.reduce(func(x, y): return x + y, 0.0) / maxf(1.0, idle.size()), idle.max() if not idle.is_empty() else 0.0, idle.size()])
 		for q in H.log_:
 			if not str(q[1]) in ["cens:stroke", "cens:take", "cens:blind", "cens:paint"]:
 				gap = maxf(gap, float(q[0]) - was)
 				was = float(q[0])
 		print("CENSCULP HIS ACTS %s" % JSON.stringify(H.log_))
 		gap = 0.0
-		was = 0.0
+		was = _clock0
 		for q in H.blows_:
 			gap = maxf(gap, float(q[0]) - was)
 			was = float(q[0])
@@ -454,10 +463,17 @@ class Dice:
 			seed(hash("%s %d %d" % [of.M._arg("seed"), of._dice, no]))
 
 
+var _dices: Array = []
 func _own_dice() -> void:
+	for d in _dices:
+		if is_instance_valid(d):
+			d.queue_free()
+	_dices = []
 	var n := 0
 	Sculp.film_dice = func(): seed(hash("%s %d his" % [M._arg("seed"), _dice]))
-	for who in [h, M._monsters, Busts.live if Busts.here() else null, M.get("fx"), M._monsters.perils]:
+	# (and in the entrance whoever plays it: the row falls by their dice)
+	var scene: Array = M.find_children("*", "Node", true, false).filter(func(q): return q.get_script() != null and (q.get_script().resource_path.contains("boss_cine") or (q.get_script().resource_path == "" and boss.cine.is_ancestor_of(q)) or q.get_script() == Cine.Scene)) if boss.cine != null else []
+	for who in [h, M._monsters, Busts.live if Busts.here() else null, M.get("fx"), M._monsters.perils] + scene:
 		n += 1
 		if who == null or not who is Node or who.get_parent() == null:
 			continue
@@ -467,6 +483,24 @@ func _own_dice() -> void:
 		d.process_priority = who.process_priority
 		who.get_parent().add_child(d)
 		who.get_parent().move_child(d, who.get_index())
+		_dices.append(d)
+
+
+## The dice, and one time for all their clocks (a hair's breadth between two, and what is due in exactly three tenths of a second falls a frame later); and for the day in his hall, whose shafts he strikes at.
+func _aligned(at: float) -> void:
+	_own_dice()
+	if h.fx != null:
+		h.fx.film_step = 1.0 / 30.0
+	for q in [[boss.h2, "clock"], [Busts.live if Busts.here() else null, "clock"], [M.get("sfx"), "_clock"], [M._monsters.perils, "_clock"], [h, "_clock"]]:
+		if q[0] != null and q[0].get(q[1]) != null:
+			q[0].set(q[1], at)
+	var H = M.get("prison_anew")
+	if H != null and is_instance_valid(H) and H.get("_t") != null:
+		if M._arg("trail") == "1":
+			print("CENSFIGHT the hall's clock %.3f" % H._t)
+		for t in [1.6, 10.6]:
+			if absf(H._t - t) < 0.6:
+				H._t = t
 
 
 func _frame() -> void:
@@ -545,6 +579,10 @@ func _fight() -> void:
 		h.unhurt = true
 		if boss.cine == null or boss.cine.waiting:
 			super._go(boss.world - h.world)
+		elif _dice < 0:
+			# (the scene has begun: the marble that lies about after it is thrown by the seed's dice too)
+			_dice = 0
+			_aligned(64.0)
 		await _frame()
 		w += M.get_process_delta_time()
 	h.auto_dir = Vector2.ZERO
@@ -554,20 +592,16 @@ func _fight() -> void:
 	h.unhurt = false
 	M._monsters.used = {}
 	# (his sheets come in as fast as the machine reads them, so the scene before is some frames longer or shorter each time: from here on the dice are the seed's own, and the fight is the same one every time)
-	_dice = 0
-	_own_dice()
+	_dice = 10000
+	_aligned(128.0)
 	h.blow_log = []
-	# (and their clocks set to one and the same time: a hair's breadth between them, and what is due in exactly three tenths of a second falls a frame later)
-	for q in [[boss.h2, "clock"], [Busts.live if Busts.here() else null, "clock"], [M.get("sfx"), "_clock"], [M._monsters.perils, "_clock"], [h, "_clock"]]:
-		if q[0] != null and q[0].get(q[1]) != null:
-			q[0].set(q[1], 64.0)
-	boss.h2._elbow = 64.0
+	boss.h2._elbow = 128.0
 	_clock0 = boss.h2.clock
+	if M._arg("trail") == "1":
+		print("TRAIL 0 what lies about: %s" % [Busts.live.lying.map(func(p): return "%s %.6f %.6f" % [p["key"], p["at"].x, p["at"].y])])
 	for b in (Busts.live.list if Busts.here() else []):
 		_was_is[b["i"]] = int(b["is"])
 	_was_by = Busts.live.broken.duplicate() if Busts.here() else {}
-	if h.fx != null:
-		h.fx.film_step = 1.0 / 30.0
 	var secs := float(M._arg("secs")) if M._arg("secs") != "" else 130.0
 	print("CENSFIGHT FROM %d: his life %d, the hero's %d and %d" % [Engine.get_process_frames(), boss.life, h.life, h.max_barrier])
 	var t := 0.0
@@ -584,7 +618,7 @@ func _fight() -> void:
 		t += M.get_process_delta_time()
 		if M._arg("trail") == "1":
 			# (to find where two runs of one seed part: tools/censor_film.sh)
-			print("TRAIL %d %s %s %s %.3f %.2f %.3f %d %s" % [_dice, h.world, boss.world, boss.h2.acts()[boss.h2.act["i"]]["id"] if boss.h2.act != null else "-", boss.h2.rest, h.life + h.barrier, boss.h2.clock - _clock0, boss.life, h.face])
+			print("TRAIL %d %s %s %s %.3f %.2f %.3f %d %s | %.7f %.7f %s %.6f %.6f" % [_dice, h.world, boss.world, boss.h2.acts()[boss.h2.act["i"]]["id"] if boss.h2.act != null else "-", boss.h2.rest, h.life + h.barrier, boss.h2.clock - _clock0, boss.life, h.face, boss.world.x, boss.world.y, M.prison_anew._sun_now if M.get("prison_anew") != null else "", M.prison_anew._t if M.get("prison_anew") != null else 0.0, boss._anim_t])
 		_passes(t)
 		if boss.h2.hid:
 			away += M.get_process_delta_time()
