@@ -43,6 +43,6 @@ int main(int c, char **v) {
   for (int i = 0; i < 6; i++) { V b[6] = {{CX(388, .9f), .07f, .80f}, {CX(425, .95f), -CO + .07f, .85f}, {CX(76, .95f), .07f, .92f}, {CX(488, .6f), -CO * 4 + .08f, .6f}, {CX(330, .95f), .055f, .95f}, {CX(455, .8f), -CO * 2 + .07f, .8f}}; F k = .07f + .06f * h1(i, 81); P("stone", b[i], {.22f, .2f, .2f}, [=](V p) { V q = rz(ry(p - b[i], i * 1.3f), .2f * (i & 1 ? 1 : -1)); return cbox(q, {0, 0, 0}, {k * 1.4f, k * .8f, k}, .02f) + .01f * n3(p * 9, 3); }); }
   // --- THE MOON, from the right and behind; the runes' own light under the name ---
   S.L.push_back({{.78f, .52f, -.36f}, 2.6f, 1, 4, true, true}); S.L.push_back({{.6f, .5f, .7f}, .34f, 1, 4, false, true});
-  { F nx = tall ? CX(170) : CX(150), ny = tall ? CY(22) : CY(48); Lamp a{{nx + 1.6f, ny - .9f, 1.7f}, 2.4f, 1.6f, 4, false}; a.gate = [=](V p) { return p.y > ny - .75f && p.x < nx + 2.6f ? 1.f : 0.f; }; S.L.push_back(a); Lamp b{{nx - .2f, ny - 1.4f, 1.0f}, 2.2f, 1.2f, 1, false}; b.gate = a.gate; S.L.push_back(b); }
+  { F nx = tall ? CX(170) : CX(150), ny = tall ? CY(22) : CY(48); Lamp a{{nx + 1.6f, ny - .8f, 1.8f}, 3.5f, 1.8f, 4, false}; a.gate = [=](V p) { return p.y > ny - .75f && p.x < nx + 2.6f ? 1.f : 0.f; }; S.L.push_back(a); Lamp b{{nx - .2f, ny - 1.4f, 1.0f}, 4.6f, 1.35f, 1, false}; b.gate = a.gate; S.L.push_back(b); }
   tellStuffs(S); Render r(S, A.ns, A.x0, A.y0, A.w, A.h); r.run(); keep(A.out, r, r.paint());
 }
