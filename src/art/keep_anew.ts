@@ -8,30 +8,37 @@ import type { Layout, RGB, Skin, Stuff } from './solid/world';
 import { box, h2, noise, oct } from './solid/shapes';
 import type { F3 } from './solid/shapes';
 import { gate } from './solid/openings';
-import { swan, FLAG, GLASS, GOLD, IRON, MIST, OAK, PLATE, ROYAL, SHROUD, ASHLAR, banner, setBack, thing, propSteps, portSteps, birdSteps } from './keep_things';
+import { swan, FLAG, GLASS, GOLD, IRON, MIST, OAK, PLATE, ROYAL, SHROUD, ASHLAR, LINEN, HONEY, GREEN, MOSS, RUSSET, SUN, AMBER, VERT, PALE, banner, setBack, thing, propSteps, portSteps, birdSteps } from './keep_things';
 import type { Step } from './keep_things';
 import { knight, POSES } from './keep_vigil';
+import { aisleAt, atColumn, hallFloor, layHall, loftFloor } from './keep_hall';
+import { noWindows, stained } from './keep_glass';
 
 const { S } = A;
 const mx = Math.max, mn = Math.min, ab = Math.abs;
 
 // --- the stuffs: royal blue that never goes black; the light on them is another matter (LAMP) ---
 export const STUFFS: Stuff[] = [];
-STUFFS[FLAG] = { warm: true, tones: [[17, 19, 58], [23, 29, 80], [31, 42, 104], [42, 58, 128], [58, 78, 152], [82, 106, 178], [118, 144, 204], [166, 188, 226], [216, 228, 244]] };
-STUFFS[ASHLAR] = { warm: true, tones: [[18, 16, 60], [26, 25, 84], [36, 38, 108], [50, 55, 134], [68, 77, 158], [96, 108, 184], [136, 150, 208], [184, 196, 230], [228, 234, 246]] };
-STUFFS[PLATE] = { warm: true, tones: [[22, 22, 62], [36, 40, 88], [56, 64, 116], [82, 94, 146], [114, 130, 176], [150, 166, 204], [188, 202, 228], [220, 230, 244], [246, 250, 255]] };
-STUFFS[ROYAL] = { warm: true, tones: [[16, 12, 56], [20, 20, 78], [26, 32, 104], [33, 47, 132], [45, 66, 158], [67, 92, 184], [102, 128, 206], [152, 172, 226], [206, 218, 244]] };
-STUFFS[GOLD] = { warm: true, tones: [[34, 20, 56], [58, 34, 66], [90, 54, 70], [128, 80, 70], [168, 112, 72], [206, 152, 86], [234, 192, 118], [250, 226, 164], [255, 246, 216]] };
-STUFFS[OAK] = { warm: true, tones: [[24, 16, 52], [38, 25, 66], [56, 37, 78], [78, 53, 88], [104, 74, 98], [136, 102, 112], [172, 138, 134], [208, 180, 164], [238, 220, 204]] };
-STUFFS[IRON] = { warm: true, tones: [[14, 14, 48], [20, 22, 66], [29, 33, 86], [42, 48, 108], [60, 68, 132], [88, 98, 160], [128, 140, 190], [180, 192, 220], [232, 240, 250]] };
-// (the cloaks of those who have knelt here for years: their blue gone out of them)
-STUFFS[SHROUD] = { warm: true, tones: [[28, 24, 72], [44, 42, 98], [66, 66, 126], [92, 95, 154], [122, 128, 180], [156, 162, 204], [192, 198, 224], [222, 226, 238], [248, 246, 242]] };
-STUFFS[GLASS] = { steady: true, tones: [[90, 40, 58], [132, 62, 58], [178, 92, 56], [214, 126, 58], [238, 162, 68], [250, 194, 92], [255, 220, 132], [255, 238, 180], [255, 250, 224]] };
-STUFFS[MIST] = { tones: [[20, 24, 76], [25, 31, 92], [31, 40, 108], [39, 51, 124], [49, 64, 140], [61, 79, 156], [76, 96, 172], [214, 142, 72], [250, 200, 104]] };
-const TORCH: RGB[] = [[40, 16, 52], [66, 26, 58], [98, 40, 58], [136, 60, 56], [174, 88, 56], [208, 120, 64], [232, 158, 86], [248, 198, 124], [255, 236, 180]];
-/** The far lamp: old gold, plum where it is weak. */
-export const LAMP: RGB[] = [[58, 22, 66], [84, 34, 70], [116, 50, 68], [152, 74, 60], [194, 102, 44], [226, 138, 42], [248, 176, 58], [255, 212, 104], [255, 242, 176]];
-
+// THE END OF A DAY BY THE SEA: stone that is grey and violet in the shade and cream where the sun is on it; nothing goes to black, and nothing is blue but the sea and the King's own cloth.
+const T = (a: string): RGB[] => a.split(' ').map((c) => [1, 3, 5].map((i) => parseInt(('#' + c).slice(i, i + 2), 16)) as RGB);
+STUFFS[FLAG] = { warm: true, sun: SUN, tones: T('2c2a40 46465f 666880 85869a a3a2b0 bfbcc2 d6d0ce e8e1d6 f6f0e2') };
+STUFFS[ASHLAR] = { warm: true, sun: SUN, tones: T('2a283c 464150 6a6268 8c817f aa9d95 c5b8ab dacfc0 eae1d0 f7f0e0') };
+STUFFS[PLATE] = { warm: true, sun: SUN, tones: T('24273c 3c4258 5b647a 7f8a9c a3adb9 c1c8ce d9dcdc ebebe6 fbfaf2') };
+STUFFS[ROYAL] = { warm: true, sun: SUN, tones: T('181c44 212b62 2d3d80 3e5398 556eae 7690c2 9db1d2 c4d0e0 e4e8ec') };
+STUFFS[GOLD] = { warm: true, sun: SUN, tones: T('2c2234 4c3a3c 765a40 a27e46 c69f52 deb969 eed28a f8e6b4 fff6da') };
+STUFFS[OAK] = { warm: true, sun: SUN, tones: T('241a2c 3b2a38 584041 77584c 967258 b28e6c cbab88 e0c8a8 f2e2c8') };
+STUFFS[IRON] = { tones: T('191a2c 262a3e 383e54 50586e 6e778c 929bab b6bdc6 d6d9db f2f2ec') };
+STUFFS[LINEN] = { warm: true, sun: SUN, tones: T('38344e 57536c 7c788e a09cac bdb9c0 d3cfcd e4dfd6 f1ece0 fbf8ee') };
+STUFFS[HONEY] = { steady: true, tones: T('54363a 7a5434 a2762f c69a3a e2b851 f0cd70 f8df98 fcecbe fff8e0') };
+STUFFS[MIST] = { tones: T('1d2b48 26395a 314a6c 42607f 5a7b92 7b97a2 a3b0a8 e0b478 fbe0a4') };
+STUFFS[GREEN] = { warm: true, sun: SUN, tones: T('1a2a34 243c44 325354 456c68 5e877e 7fa396 a5bfae cad8c6 e9eedc') };
+STUFFS[MOSS] = { warm: true, sun: SUN, tones: T('1e2832 2c3b3a 425540 5c7048 7a8c58 9ba872 bac294 d6dabc eeeedc') };
+STUFFS[RUSSET] = { warm: true, sun: SUN, tones: T('2c1c30 482a36 6b3f3a 8f5840 b0754c cb9566 deb58a edd4b2 faeed8') };
+STUFFS[SUN] = { steady: true, tones: T('5a4454 78595c 9a7664 bc966e d6b47e e8cb94 f3deae faecca fff8e6') };
+STUFFS[AMBER] = { steady: true, tones: T('46262e 6e3a2e 98542c bc7430 d6944a e6b06c f0c890 f7deb4 fdf2da') };
+STUFFS[VERT] = { steady: true, tones: T('1e2e2a 304630 486438 648448 84a05e a4b87e c0cc9e d8deBE eef0de') };
+STUFFS[PALE] = { steady: true, tones: T('26304e 3a4c6e 547090 7494ac 96b2c2 b2c8d0 cad8da dee6e2 f2f5ec') };
+const TORCH: RGB[] = T('2c1a30 502c36 7c4634 a86634 cc8a40 e4aa58 f4c97e fbe2aa fff6da');
 // --- the plan ---
 type Room = { id: number; x: number; y: number; w: number; h: number; kind: string };
 export type Told = { things: [string, number, number, number, number][]; zones: string };
@@ -96,8 +103,10 @@ function plan(): Layout {
   // (no wall's head goes up and down tile by tile: the lowest of three)
   const was = rise.slice();
   for (let j = 1; j < h - 1; j++) for (let i = 1; i < w - 1; i++) { const c = at0(i, j); if (was[c] > 1.5) for (const o of [1, -1, w, -w]) if (was[c + o] > 1.5) rise[c] = mn(rise[c], was[c + o]); }
-  // THE THRONE'S OWN WALL stands higher than all the rest; while he is in the room behind it, it is not drawn (tag 1)
-  for (let j = HALL.y - 2; j < HALL.y; j++) for (let i = 51; i < 65; i++) { rise[at0(i, j)] = 6.6; tagged[at0(i, j)] = 1; }
+  // (THE THRONE HALL's own two far walls stand on these: keep_hall.ts)
+  for (let j = HALL.y - 2; j < HALL.y; j++) for (let i = 38; i < 65; i++) if (tiles[at0(i, j)] === 2) rise[at0(i, j)] = 1.5;
+  for (let j = HALL.y - 2; j < HALL.y + HALL.h; j++) for (const i of [38, 39]) if (tiles[at0(i, j)] === 2) rise[at0(i, j)] = 1.5;
+  for (let j = HALL.y; j < HALL.y + HALL.h + 3; j++) for (let i = 44; i < 65; i++) { const a = aisleAt(i, j), c = at0(i, j); if (!a || isF(i, j)) continue; tiles[c] = 2; if (a < 1) ledge[c] = 1; else rise[c] = a; }
   return { ...L0, tiles };
 }
 
@@ -133,13 +142,8 @@ function floorSkin(px: number, py: number, i: number, j: number): void {
     const c = Math.floor(py / 0.2), fv = py / 0.2 - c, len = 1.7, q = px / len + h2(c, 3, 9), b = Math.floor(q), fu = (q - b) * len;
     S.m = OAK; S.v = (h2(b, c, 4) - 0.5) * 0.9 - (fv < 0.13 || fu < 0.03 ? 1.0 : fv < 0.3 ? -0.35 : 0) + (noise(px * 1.3, py * 13, 5) - 0.5) * 0.5;
   } else flags(px, py, z === ZONE.Bailey || z === ZONE.Gate ? 0.22 : 0.5, z === ZONE.Throne ? 0.7 : 1);
-  if (z === ZONE.Throne) {
-    // (a line of old gold let into the floor, a tile in from its walls)
-    const e = mn(px - HALL.x, py - HALL.y, HALL.x + HALL.w - px, HALL.y + HALL.h - py);
-    if (ab(e - 1.05) < 0.07 && noise(px * 0.8, py * 0.8, 71) < 0.7) (S.m = GOLD), (S.v = 0.2), (S.gloss = 0.3);
-    else if (ab(e - 1.05) < 0.13) S.v -= 0.9;
-  }
-  const r = runner(px, py, i, j), torn = 0.47 + 0.03 * noise((px + py) * 6, 3, 8) - (noise(px * 0.9, py * 0.9, 12) > 0.8 ? 0.1 : 0);
+  if (z === ZONE.Throne) hallFloor(px, py);
+  const r = z === ZONE.Throne && py > 26.5 ? 9 : runner(px, py, i, j), torn = 0.47 + 0.03 * noise((px + py) * 6, 3, 8) - (noise(px * 0.9, py * 0.9, 12) > 0.8 ? 0.1 : 0);
   if (r < torn) { const g = ab(r - 0.37) < 0.028 && noise(px * 2, py * 2, 9) < 0.72; S.m = g ? GOLD : ROYAL; S.v = g ? 0.4 : -0.45 + (r > 0.41 ? -0.3 : 0) + (noise(px * 0.8, py * 0.8, 10) - 0.5) * 0.7; S.gloss = 0; }
   // (a trapdoor: oak in an iron rim, let into the flags)
   for (const [tx, ty] of traps) {
@@ -153,10 +157,17 @@ function floorSkin(px: number, py: number, i: number, j: number): void {
 function stoneSkin(px: number, py: number, pz: number, u: number, _nx: number, ny: number, nz: number, what: number): void {
   let v = 0;
   if (nz > 0.75 && what === 2 && pz < 0.7 && pz > 0) { flags(px, py, 0.5, 0.8); S.v += 0.35; return; }
+  if (nz > 0.75 && what === 2 && aisleAt(Math.floor(px), Math.floor(py)) > 1) { loftFloor(px, py); return; }
   if (what !== 3 && !Number.isNaN(u) && pz < -0.45 && pz > -1.2) {
     // (deep down in the outer walls a small window here and there, somebody still awake)
     const q = u / 1.7, b = Math.floor(q), a = ab(q - b - 0.5) * 1.7;
     if (h2(b, ny > 0.5 ? 7 : 8, 27) < 0.3 && a < 0.12 && pz > -1.02 && pz < -0.56) { if (a < 0.08 && pz > -0.98 && pz < -0.6) { S.m = GLASS; S.v = 0; S.glow = 4; return; } S.v = -1.4; return; }
+  }
+  if (what !== 3 && !Number.isNaN(u) && pz < -1.25 - 0.55 * noise(u * 0.7, 3, 28) - (noise(u * 3, 5, 29) > 0.6 ? 0.2 : 0)) {
+    // THE ROCK the castle stands on: great broken faces, their upper edges in the light
+    const q = pz * 1.15 + 0.55 * noise(u * 0.55, pz * 0.4, 30) + u * 0.22, c = Math.floor(q), len = 1.1 + 1.0 * h2(c, 31), w = u / len + h2(c, 32) + 0.25 * (noise(pz * 2, c, 33) - 0.5), b = Math.floor(w), fv = q - c, fu = w - b, s = h2(b, c, 34);
+    S.m = FLAG; S.v = (s < 0.3 ? -0.7 : s > 0.72 ? 0.75 : 0) + (fv > 0.86 ? 0.8 : fv < 0.07 ? -0.8 : 0) + (fu < 0.05 ? -0.8 : fu > 0.93 ? 0.4 : 0) + (ny > 0.5 ? 0 : 0.35);
+    return;
   }
   if (what !== 3 && !Number.isNaN(u)) {
     // ROUGH ASHLAR: courses ten dots high, each block's lit edge, a few of another tone
@@ -185,6 +196,10 @@ const SKIN: Skin = {
     else if (m === IRON) (S.gloss = 0.3), (S.v = -0.1);
   },
   ripple: () => 0,
+  // (its rock goes down into the evening's haze, and into the sea: no flat bands)
+  foot: (k, x, y, _z, nx) => { const u = nx > 0.5 ? y : x, e = k + 0.05 * (noise(u * 1.6, 7, 35) - 0.5); return e > 0.655 ? -1 : e > 0.625 ? 5 : e > 0.6 ? 2 : 9; },
+  stain: stained,
+  air: (x, y) => x > 40 && x < 65 && y > 20 && y < 44, airTop: 7.6, airSteps: [[1.7, 1.55], [0.35, 0.95]], airWarm: 1.7,
   // (the heads of the walls are cut off for the eye: no light lies on them)
   within: (x, y, z) => { const i = Math.floor(x), j = Math.floor(y), h = i > 0 && j > 0 && i < L0.w && j < L0.h && !isF(i, j) && !ledge[at0(i, j)] ? rise[at0(i, j)] : 9; return z < h - 0.17 && (z > -0.05 || isF(i, j)); },
   // (a wall's head: a coping; over the courts and the wall walk merlons on it)
@@ -259,7 +274,7 @@ function hallDoor(p: number, c: number): void {
 }
 /** Every light of the keep that no window shows: ways through, and what comes over or through the walls that are cut low for the eye. */
 const WAYS: [number, number, number, number][] = [ // (its line, from, to, how high)
-  [120, 37, 40, 4.6], [104, 25, 28, 4.4], [82, 25, 28, 4.4], [56, 26, 29, 4.6], [41, 30, 33, 3.6], [41, 48, 51, 5.2], [17, 47, 50, 4.4], [51, 44, 47, 4.6], [51, 54, 57, 4.4],
+  [120, 37, 40, 4.6], [104, 25, 28, 4.4], [82, 25, 28, 4.4], [56, 26, 29, 4.6], [41, 30, 33, 3.6], [51, 44, 47, 4.6], [51, 54, 57, 4.4],
 ];
 const SLITS: [number, number, number, number, number][] = [ // (toward x: its line, from, to, from how high, to how high)
   [30, 62.2, 64.4, 0.8, 4.2], [30, 68.4, 70.2, 0.9, 4], [30, 73.6, 76, 0.8, 4.2], [48, 55, 57.2, 0.9, 4], [48, 60.4, 62.6, 0.9, 4.2], [41, 108.6, 110, 0.9, 3.6], [59, 44.4, 46, 1, 3.8], [33, 107.4, 109, 0.8, 3.9], [39, 46, 48, 1, 3.8], [48, 123.2, 125.4, 1, 4.2], [48, 128.6, 130.4, 1, 3.6],
@@ -324,6 +339,7 @@ function vigil(movers: Mover[]): Kneels[] {
     for (let k = 0; k < ranks; k++) for (let a = 0.5 + 0.35 * h2(t.x0, k, 52) + (k & 1) * 0.7; a < len - 0.4; a += alongY ? 1.5 : 1.4) {
       const s = Math.round(a * 100) + t.x0 * 131 + t.y0 * 17 + k * 7;
       if (h2(s, 1) < 0.1) { a += 0.5 * h2(s, 2); continue; }
+      if (hall && atColumn(t.x1 - 0.5 - k * 1.12, t.y0 + a)) continue;
       const o = 0.5 + k * 1.12 + 0.14 * (h2(s, 3) - 0.5), b = a + 0.16 * (h2(s, 4) - 0.5);
       const X = alongY ? t.x1 - o : t.x0 + b, Y = alongY ? t.y0 + b : t.y1 - o, pose = i - fell > 9 && h2(s, 5) < 0.3 ? POSES - 1 : Math.floor(h2(s, 6) * (POSES - 1)), turn = (h2(s, 7) - 0.5) * 0.35;
       if (pose === POSES - 1) fell = i;
@@ -341,8 +357,9 @@ export type Mover = { again?: number[]; kind: string; i: number; steps: (Step[] 
 export type Laid = { movers: Mover[]; more: Record<string, unknown> };
 export function layKeep(layout: Layout, told: Told, ports: { x: number; y: number; n: number; alongX: boolean }[], bird: { x: number; y: number }): Laid {
   L0 = layout; zones = told.zones;
-  A.setLight(-0.85, 2.9, 7.6, -5.2, 7.2);
-  A.colours(STUFFS, TORCH, (c) => c, { below: { ramp: LAMP, mix: [0, 0.34, 0.9] } });
+  noWindows();
+  A.setLight(0.7, 1.45, 8.7, -5.2, 8.4);
+  A.colours(STUFFS, TORCH, (c) => c, { below: { ramp: TORCH, mix: [0, 0.3, 0.9] } });
   runs = new Map(told.things.filter((t) => t[0] === 'the royal runner').map((t) => [at0(Math.floor(t[1]), Math.floor(t[2])), t[4]]));
   traps = [[31.5, 111.6], [28.6, 78.6], [36.6, 54], [43.2, 62.5], [73, 57.2], [18.5, 75.6], [45.4, 133], [57.4, 49.8]];
   const L = plan();
@@ -357,13 +374,11 @@ export function layKeep(layout: Layout, told: Told, ports: { x: number; y: numbe
   A.setTags((c) => { const i = c % A.W, j = Math.floor(c / A.W); return i < L0.w && j < L0.h ? tagged[at0(i, j)] : 0; });
   for (const [face, p, c, great] of MOUTHS) mouth(face, p, c, !!great);
   dressWalls();
+  layHall();
   for (const [p, a, b, h] of WAYS) A.open(gate('y', p, a, b, 0, h));
-  // (over the hall's own near wall, into the room before it: its light is as wide as he is great)
-  for (const [a, b] of [[52.2, 54.4], [55.8, 57.4]]) A.open(gate('y', 42, a, b, 1.7, 4.9, (u, z) => lancet(u - (a + b) / 2, z, (b - a) / 2, 1.7, 4.9) < 0));
   for (const [p, a, b, z0, z1] of SLITS) A.open(gate('x', p, a, b, z0, z1, (u, z) => lancet(u - (a + b) / 2, z, (b - a) / 2, z0, z1) < 0 && ab(u - (a + b) / 2) > 0.07));
   // (the bailey: over the wall by the gate, onto where he comes in; the hall: down the whole of its long terrace, between posts)
   A.open(gate('y', 120, 42.9, 46.4, 2.7, 4.8, (u) => ab(u - 44.6) > 0.16));
-  A.open(gate('y', 21.5, 40.6, 46.2, 0.6, 6.6, (u, z) => { const q = (u - 40.6) / 1.87; return lancet((q - Math.floor(q) - 0.5) * 1.87, z, 0.74, 0.6, 6.6 - Math.floor(q) * 0.5) < 0; }));
   // (the far armoury: over its wall, between posts)
   A.open(gate('y', 44, 67.4, 73.6, 1.4, 4.9, (u, z) => { const q = (u - 67.4) / 2.07; return lancet((q - Math.floor(q) - 0.5) * 2.07, z, 0.86, 1.4, 4.9) < 0; }));
   // (the wall walk: over its parapet, between the merlons)
@@ -377,5 +392,5 @@ export function layKeep(layout: Layout, told: Told, ports: { x: number; y: numbe
   movers.push({ kind: 'bird', i: 0, x: bird.x, y: bird.y, steps: birdSteps(bird.x, bird.y) });
   for (const [x, y] of [[layout.ways.way.x, layout.ways.way.y], [layout.ways.onward.x, layout.ways.onward.y]] as [number, number][]) A.add({ f: (a, b, c) => mn(mx(oct(a - x, b - y, 0.98), c - 0.07), mx(oct(a - x, b - y, 0.84), c - 0.14)), m: ASHLAR, box: [x - 1, y - 1, 0, x + 1, y + 1, 0.15] });
   A.seal();
-  return { movers, more: { kneels: kneels.map((k) => [Math.round(k.x * 100) / 100, Math.round(k.y * 100) / 100, k.hall ? 1 : 0, k.i]), rows: A.rowsNow() } };
+  return { movers, more: { kneels: kneels.map((k) => [Math.round(k.x * 100) / 100, Math.round(k.y * 100) / 100, k.hall ? 1 : 0, k.i]), rows: A.rowsNow(), suns: [SUN, HONEY, AMBER, VERT, PALE].map((m) => A.rowOf(m)), sea: A.rowOf(MIST) } };
 }

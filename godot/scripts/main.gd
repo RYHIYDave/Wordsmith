@@ -1963,6 +1963,9 @@ func _ready() -> void:
 	# (EVERY PLACE PAINTED ANEW, off till his yes: places_anew.gd, `--placesanew=all`, or a list of floors, for a run; floors 1 to 5 with their dead,
 	# their cult and their bosses: prison_whole.gd)
 	PrisonWhole.turn_on(self)
+	# (THE KING'S HALL, floor 19 as a castle by the sea at the end of a day, off: `--kingshall=1`: keep_anew.gd)
+	if _arg("kingshall") != "":
+		load("res://scripts/keep_anew.gd").KINGS_HALL = _arg("kingshall") == "1"
 	# (THE TROLLS' CITY, off: `--chiefjungle=1`: floor 9 is then the Troll Chieftain's hall in the jungle, and he alone in it: jungle/troll_city.gd)
 	if _arg("chiefjungle") != "":
 		TrollCity.ON = _arg("chiefjungle") == "1"

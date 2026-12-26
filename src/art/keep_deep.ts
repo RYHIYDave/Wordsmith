@@ -1,35 +1,39 @@
-// WHAT LIES ROUND THE KEEP AND BELOW IT (floor 19): the lower castle and the city at its foot, asleep under a clouded night: square towers, long roofs, curtain walls,
-// paler and simpler the deeper; a few windows still awake.
+// WHAT LIES ROUND THE CASTLE AND BELOW IT (floor 19): THE SEA, at the end of a day. The high hall stands on its rock above it. Two pictures laid end to end (solid/deep.ts), that
+// slide slower than he goes: the far one the water itself, long low swells one behind the other with the evening in them; the near one nothing but the sun on it, a road of broken
+// light that comes from where the sun stands. No curls, no white foam: flat strokes, longer than they are high.
 import type { Deep } from './solid/deep';
-import { about, wrap } from './solid/deep';
+import { PH, PW } from './solid/deep';
 import { h2 } from './solid/shapes';
 
-const mx = Math.max, mn = Math.min, ab = Math.abs;
-type Block = [number, number, number, number, number, 'tower' | 'x' | 'y']; // (its middle, half its breadths, its height, a flat head or a roof along x or y)
-const NEAR: Block[] = [[4, 4.5, 1.7, 1.7, 6.6, 'tower'], [11.5, 3.4, 3.6, 1.5, 3.2, 'x'], [20, 6, 1.5, 3.8, 2.7, 'y'], [13.6, 12.4, 1.35, 1.35, 5.3, 'tower'], [4.6, 13.4, 3.0, 1.7, 2.3, 'x'], [20.5, 17.6, 2.2, 1.6, 4.0, 'x'], [9.6, 20.2, 1.6, 2.6, 3.0, 'y']];
-const FAR: Block[] = [[5, 5, 2, 2, 5.6, 'tower'], [14, 4, 4, 1.8, 2.6, 'x'], [19, 14, 1.8, 4.4, 2.8, 'y'], [6, 16, 3.6, 2, 3.4, 'x']];
-function one(b: Block, x: number, y: number, z: number): number {
-  const u = ab(about(x, b[0])), w = ab(about(y, b[1]));
-  if (b[5] === 'tower') {
-    const e = mx(u - b[2], w - b[3], z - b[4]), q = wrap(x - y, 1.1) - 0.55, m = mx(u - b[2] - 0.16, w - b[3] - 0.16, ab(z - b[4] - 0.1) - (ab(q) < 0.3 ? 0.5 : 0.14));
-    return mn(e, mx(m, -mx(u - b[2] + 0.3, w - b[3] + 0.3)));
-  }
-  const over = b[5] === 'x' ? w : u, half = b[5] === 'x' ? b[3] : b[2];
-  return mn(mx(u - b[2], w - b[3], z - b[4]), mx(u - b[2] - 0.12, w - b[3] - 0.12, b[4] - 0.06 - z, (z - b[4] + (over - half) * 0.85) * 0.76));
+const mx = Math.max, mn = Math.min;
+/** Noise that comes round again after `m` by `n` cells. */
+function round(x: number, y: number, m: number, n: number, s: number): number {
+  const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), at = (a: number, b: number): number => h2(((a % m) + m) % m, ((b % n) + n) % n, s);
+  return (at(i, j) * (1 - u) + at(i + 1, j) * u) * (1 - v) + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * v;
 }
+/** How a swell lies at a place: 0 at its trough, 1 at its crest; `n` which it is. No two as high, nor as long. */
+function swell(sx: number, sy: number): [number, number] {
+  const y = sy + 0.12 * sx * 0 + 34 * (round(sx / 384, sy / 192, 4, 4, 1) - 0.5) * 2 + 9 * (round(sx / 96, sy / 96, 16, 8, 2) - 0.5) * 2, q = y / 48, n = Math.floor(q);
+  return [q - n, n];
+}
+/** The road the sun makes: how much of it lies at a place (0 to 1); it runs up to the right, to where the sun is. */
+const road = (sx: number, sy: number): number => { const u = (((sx + sy * 0.7071 * 0.0 + (PH - sy)) % PW) + PW) % PW, d = Math.abs(u - 640) / 250; return mx(0, 1 - d * d); };
 export const KEEP_DEEP: Deep = {
-  top: 7.8, moon: null, shafts: [],
-  near: (x, y, z, far) => {
-    let d = 9;
-    for (const b of far ? FAR : NEAR) d = mn(d, one(b, x, y, z));
-    // (the curtain wall between them)
-    if (!far) d = mn(d, mx(ab(about(y, 8.6)) - 0.4, z - 1.7 - (ab(wrap(x, 1.2) - 0.6) < 0.32 ? 0.35 : 0)));
-    return d;
-  },
-  own: (x, y, z, nx, ny, nz, _v, far) => {
-    if (nz > 0.5 || z < 0.7) return null;
-    const u = ab(ny) > ab(nx) ? x : y, c = Math.floor(u / 0.8), r = Math.floor(z / 0.8), a = ab(wrap(u, 0.8) - 0.4), b = ab(wrap(z, 0.8) - 0.4);
-    if (h2(c, r, far ? 61 : 62) > (far ? 0.06 : 0.05)) return null;
-    return a < 0.08 && b < 0.15 ? (far ? 7 : 8) : null;
+  top: 7.8, moon: null, shafts: [], near: () => 9,
+  dot: (sx, sy, far) => {
+    const [f, n] = swell(sx, sy), long = round(sx / 96, n * 1.0, 16, 16, 5);
+    if (far) {
+      // (three calm tones in long shapes, the back of each swell a little lighter where the sky lies on it)
+      // (only here and there does one stand high enough to have a back and a shade of its own)
+      const deep = round(sx / 256, sy / 128, 6, 6, 3), high = mx(0, long - 0.36) * 1.5, v = f < 0.5 * high ? 3 : f > 1 - 0.6 * high ? 1 : 2;
+      const crest = f < 0.07 && long > 0.62 ? 1 : 0;
+      return 1 + mx(0, mn(6, v + crest + (deep > 0.62 ? 1 : 0) + (road(sx, sy) > 0.35 ? 1 : 0)));
+    }
+    // (the sun in it: strokes that lie along the swells, thick in the middle of the road, single at its sides)
+    const r = road(sx, sy);
+    if (r <= 0) return 0;
+    const row = Math.floor(sy / 3), cell = Math.floor((sx + 11 * (row % 5)) / 26), a = h2((cell % 59 + 59) % 59, row % 256, 6), u = ((sx + 11 * (row % 5)) / 26 - cell), w = 0.25 + 0.75 * r * long;
+    if (f > 0.55 || a > 0.12 + 0.62 * r || Math.abs(u - 0.5) > w * 0.5) return 0;
+    return a < 0.3 * r ? 9 : a < 0.5 * r ? 8 : 7;
   },
 };

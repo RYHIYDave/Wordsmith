@@ -11,6 +11,21 @@ const Things := preload("res://scripts/things_anew.gd")
 const PlacesAnew := preload("res://scripts/places_anew.gd")
 const Packed := preload("res://scripts/packed.gd")
 const HERE := "res://assets/keep_anew/"
+## THE KING'S HALL (26 Dec 2026), off; `--kingshall=1`: the castle by the sea at the end of a day (src/art/keep_hall.ts, keep_glass.ts, keep_rooms.ts). Its map is the same to the tile.
+static var KINGS_HALL := false
+const HALL_HERE := "res://assets/keep_hall/"
+## (how much of the sun is left while the King stands: it goes down toward the water, and the colours on his floor deepen)
+const LOW_SUN := 0.5
+
+
+static func files() -> String:
+	return HALL_HERE if KINGS_HALL and made(HALL_HERE, "floor19v2") else HERE
+
+
+static func by_the_sea() -> bool:
+	return files() == HALL_HERE
+
+
 const LOOKS := "res://assets/looks/"
 ## (how much of the gold is left while the King stands; how long it takes to sink, and to come back)
 const EMBER := 0.4
@@ -39,7 +54,7 @@ var _warp := -9.0
 
 
 static func here(where: String, name: String) -> bool:
-	return PlacesAnew.ON.has(19) and where == "floor19" and made(HERE, name)
+	return PlacesAnew.ON.has(19) and where == "floor19" and made(files(), name)
 
 
 ## (the throne, the broken bird and the portcullises by today's own names: act3/keep.gd, act3/gking.gd, boss_cines/gking.gd ask for them)
@@ -89,7 +104,7 @@ func small_pics() -> Array:
 
 
 func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
-	dir = HERE
+	dir = files()
 	by_day = false
 	FALL = Vector2(-0.85, 2.9)
 	in_shade = Color(0.9, 0.93, 1.12)
@@ -101,6 +116,16 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	dust = Color(1.0, 0.86, 0.56)
 	thrown = Color(0.42, 0.46, 0.74)
 	drips = 0.0
+	if by_the_sea():
+		FALL = Vector2(0.7, 1.45)
+		in_shade = Color(0.97, 0.96, 1.05)
+		in_light = Color(1.24, 1.17, 1.0)
+		night_cast = Vector3(0.24, 0.21, 0.30)
+		warm_tint = Color(0.2, 0.09, -0.08, 0.0)
+		deep_far = [0.42, Vector2(260, 40)]
+		deep_near = [0.36, Vector2(-300, 210)]
+		dust = Color(1.0, 0.92, 0.7)
+		thrown = Color(0.62, 0.6, 0.66)
 	await super(place, back, floor_layer)
 	_table = (_tones as ImageTexture).get_image()
 	for i in 256:
@@ -165,8 +190,11 @@ func _process(dt: float) -> void:
 	_shine(dt)
 	_vigil(dt)
 	var away: bool = hero.world.y < 19.2 and hero.world.x < 56.0
-	hide_marked(away)
-	if away:
+	if by_the_sea():
+		_walls_go(dt)
+	else:
+		hide_marked(away)
+	if away and not by_the_sea():
 		for f in fires_near(Iso.to_screen(58.5, 20.2) - Vector2(0, 74), 40.0):
 			f.visible = false
 	_way.queue_redraw()
@@ -201,12 +229,61 @@ func _king(dt: float) -> void:
 			near[i]["due"] = _t + (1.5 if up else 0.8) + 1.7 * float(i) / maxf(1.0, near.size()) + 0.12 * _rand(i, 5)
 			near[i]["up"] = up
 		_heard = 0
-	lamp = move_toward(lamp, EMBER if _risen else 1.0, dt * (1.0 - EMBER) / (SINKS if _risen else COMES))
+	var low := LOW_SUN if by_the_sea() else EMBER
+	lamp = move_toward(lamp, low if _risen else 1.0, dt * (1.0 - low) / (SINKS if _risen else COMES))
+
+
+## THE HALL'S TWO FAR WALLS, as high as a hall is, with all that hangs on them: gone while he is in a room behind the one or the other (`3`: the King's wall, over the
+## last room; `4`: the wall behind the aisle, over the treasury), in a third of a second.
+var _far := {3: [], 4: []}
+var _there := {3: 1.0, 4: 1.0}
+
+func _materials() -> void:
+	super()
+	if by_the_sea():
+		# (what stands comes and goes by its own modulate, as in the tomb: prison_anew.gd)
+		_stand_mat = _mat(STANDS.replace("varying flat int live;", "varying flat int live;\nvarying flat float there;").replace("live = COLOR.r", "there = COLOR.a; live = COLOR.r").replace(".rgb, a);", ".rgb, a * there);"))
+
+
+func _piece(p: Array, on: Node2D) -> Sprite2D:
+	var s: Sprite2D = super(p, on)
+	if by_the_sea() and on == stands and p.size() > 7 and _far.has(int(p[7])):
+		_far[int(p[7])].append(s)
+	return s
+
+
+func _walls_go(dt: float) -> void:
+	var at: Vector2 = hero.world
+	var want := {3: 0.0 if at.y < 19.4 and at.x < 57.0 else 1.0, 4: 0.0 if at.x < 39.0 and at.y > 32.0 and at.y < 45.0 else 1.0}
+	for k in _far:
+		if _there[k] == want[k]:
+			continue
+		_there[k] = move_toward(_there[k], want[k], dt * 3.2)
+		for s in _far[k]:
+			s.modulate.a = _there[k]
+			s.visible = _there[k] > 0.0
+
+
+## THE SUN GOES DOWN as he rises, and comes back as he falls: the rows of colour of what it lights, and of the glass, a step deeper each, no more: every pool stays its window's picture.
+func _sinks(k: float) -> void:
+	var u := (1.0 - k) / (1.0 - LOW_SUN)
+	for row in head["more"]["suns"]:
+		for i in 9:
+			var c: Color = _night[int(row) + i]
+			var low: Color = _night[int(row) + maxi(0, i - 1)]
+			_table.set_pixel(int(row) + i, 0, c.lerp(Color(low.r * 0.94, low.g * 0.84, low.b * 0.84), u))
+	(_tones as ImageTexture).update(_table)
+	in_light = Color(1.24, 1.17, 1.0).lerp(Color(1.12, 1.03, 0.98), u)
 
 
 ## The lamp's rows of colour, as far as it is lit: gold, then what the stone is without it, a little of the ember left in it.
 func _shine(_dt: float) -> void:
 	var breath := 0.035 * sin(_t * 0.9) + 0.02 * sin(_t * 2.3)
+	if by_the_sea():
+		if snappedf(lamp, 0.0125) != _shown:
+			_shown = snappedf(lamp, 0.0125)
+			_sinks(_shown)
+		return
 	var k := snappedf(clampf(lamp + breath * lamp - 0.035, 0.0, 1.0), 0.0125)
 	if k == _shown:
 		return

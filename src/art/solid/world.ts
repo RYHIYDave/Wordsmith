@@ -60,7 +60,8 @@ setLight();
 // --- the colours ---
 export type RGB = [number, number, number];
 /** A stuff: nine tones, dark to light; `warm`: it has two more rows for a torch's light on it; `glow`: two more for the place's second light (`vein`); `steady`: it burns: no cloud dims it. */
-export type Stuff = { tones: RGB[]; warm?: boolean; glow?: boolean; steady?: boolean };
+/** `sun`: what the great light falls on lies in that stuff's own row, not in one of its own (Skin.gold: the third): one row of light for many stuffs. */
+export type Stuff = { tones: RGB[]; warm?: boolean; glow?: boolean; steady?: boolean; sun?: number };
 let ROW: number[][] = [];
 export let NIGHT: RGB[] = [];
 export let DAY: RGB[] = [];
@@ -75,7 +76,7 @@ export function colours(stuffs: Stuff[], torch: RGB[], day: (c: RGB, tone: numbe
   stuffs.forEach((s, m) => {
     ROW[m] = [];
     for (let w = 0; w < 5; w++) {
-      if (w && !(w > 2 ? s.glow : s.warm)) { ROW[m][w] = ROW[m][0]; continue; }
+      if (w && (!(w > 2 ? s.glow : s.warm) || (w === 2 && s.sun !== undefined))) { ROW[m][w] = ROW[m][0]; continue; }
       ROW[m][w] = NIGHT.length;
       const k = w > 2 ? (more.secondMix ?? [0.42, 0.84])[w - 3] : (below?.mix ?? [0, 0.3, 0.76])[w], T = w > 2 ? second : w === 2 && below ? below.ramp : torch, base = s.tones[4], g = (base[0] + base[1] + base[2]) / 330;
       const mix = (c: RGB, i: number): RGB => [0, 1, 2].map((q) => Math.round(mn(255, c[q] * (1 - k) + T[i][q] * (0.75 + 0.25 * g) * k))) as RGB;
@@ -88,6 +89,7 @@ export function colours(stuffs: Stuff[], torch: RGB[], day: (c: RGB, tone: numbe
       });
     }
   });
+  stuffs.forEach((s, m) => { if (s.sun !== undefined) ROW[m][2] = ROW[s.sun][0]; });
   if (NIGHT.length > 256) throw new Error(`too many colours: ${NIGHT.length}`);
 }
 /** Every stuff's three rows: where each begins. */
@@ -100,7 +102,7 @@ export type Layout = { w: number; h: number; tiles: number[]; cut: number[]; hei
  *  much of what stands over it is seen in it, upside down in its own colours (0 to 1); `glow`: it burns by itself, at this tone, whatever falls on it;
  *  `fire`: so much of a fire from below falls on it whatever the lines say; `cx`, `cy`: the middle of the floor's own piece it is of: a lamp's pool
  *  then goes piece by piece, in two flat steps; `row`: what burns by itself lies in this row of its stuff (4: the second light's strong one); `through`: a lamp behind it shines through it so much (a tent's cloth). */
-export const S = { m: 0, v: 0, gloss: 0, water: 9, lit: -1, mirror: 0, glow: -1, fire: 0, cx: NaN, cy: NaN, wet: 0, through: 0, row: 0 };
+export const S = { m: 0, v: 0, gloss: 0, water: 9, lit: -1, mirror: 0, glow: -1, fire: 0, cx: NaN, cy: NaN, wet: 0, through: 0, row: 0, pane: 0 };
 /** (S.wet: how much of a vein's light lies on it as a long broken gleam, 0 to 1) */
 export type Skin = {
   water: number; mist: number;
@@ -198,6 +200,11 @@ export type Skin = {
   /** WATER ONE SEES INTO: how high it stands, and the number of a dot of it: what lies under it there (its stuff, its tone, how deep; null: nothing
    *  near), what stands mirrored in it (a tone, -1 nothing), whether a shadow lies on it. 0: the open water, which Godot paints itself. */
   sea?: { z: number; dot: (x: number, y: number, under: { m: number; tone: number; deep: number } | null, mirror: number, shade: boolean, sx: number, sy: number) => number };
+  /** PAINTED GLASS: of a dot the great light falls on, what it came through there: the number its row of colours begins at (`rowOf`), 0 for clear light, below 0 where it is
+   *  stopped after all (a lead, a mullion); how many tones lighter or darker that piece of glass is is laid in `S.pane`. */
+  stain?: (x: number, y: number, z: number) => number;
+  /** The air in the light is so warm: a dot seen through this much of it lies in its stuff's second row (nothing if not told). */
+  airWarm?: number;
   /** How much a dot takes of a light that moves (0 to 2: its stuff's own row, `warm`), in place of the torches' warmth. */
   takes?: (x: number, y: number, z: number, nx: number, ny: number, nz: number, m: number) => number;
 };
@@ -783,13 +790,15 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
   toLight = true;
   turnTo(px + nx * 0.03, py + ny * 0.03);
   const low = !!skin.low && (what === 1 || (what === 4 && nz > (skin.low.steep ?? 0.7) && pz > -0.1 && pz < 0.5) || (what === 3 && onGround(o!) && !(skin.low.small && great(o!))));
-  const within0 = sources.length > 0, src = within0 ? aim(px, py, pz) : null, face = within0 ? (src ? nx * lx + ny * ly + nz * lz : 0) : nx * WLX + ny * WLY + nz * LZ, lit = face > 0.02 && !(well && pz < -0.02) && (low ? seesLow(px, py, pz, nx, ny, nz) : sees(px, py, pz, nx, ny, nz));
+  const within0 = sources.length > 0, src = within0 ? aim(px, py, pz) : null, face = within0 ? (src ? nx * lx + ny * ly + nz * lz : 0) : nx * WLX + ny * WLY + nz * LZ, lit0 = face > 0.02 && !(well && pz < -0.02) && (low ? seesLow(px, py, pz, nx, ny, nz) : sees(px, py, pz, nx, ny, nz));
+  S.pane = 0;
+  const pane = lit0 && skin.stain ? skin.stain(px, py, pz) : 0, lit = lit0 && pane >= 0;
   if (own) {
     // (told already)
   } else if (within0) {
     if (lit) v = S.lit >= 0 ? S.lit * lk + v * (1 - lk) : v + lk * (1.3 + 2.4 * Math.sqrt(face) + S.gloss * 0.9);
     else if (src && !flat) v += 0.35 * lk; // (thrown back up from the floor it falls on)
-  } else if (lit) v = S.lit >= 0 ? S.lit : v + ((2 + 2.85 * Math.sqrt(face)) * (skin.litBy ?? 1) + S.gloss * 0.9) * left;
+  } else if (lit) v = S.lit >= 0 ? S.lit : v + ((2 + 2.85 * Math.sqrt(face)) * (skin.litBy ?? 1) + S.gloss * 0.9) * left + S.pane;
   else if (!flat && !skin.sky) {
     // (thrown back up from the floor it falls on)
     let n0 = 0;
@@ -850,6 +859,7 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
   }
   v += fire * 1.15;
   toLight = false;
+  let hazy = false;
   // THE AIR between the eye and it, where the light goes through: a shaft in two flat steps, its top lost under the vault
   if (!mirrored && !skin.sky && pz > -0.2 && openings.length) {
     let air = 0;
@@ -857,12 +867,13 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
     const fx = px + WX * pz, fy = py + WY * pz; // (its place on the mask, and how that goes as the eye's line rises)
     for (let h = 0.15; h < (skin.airTop ?? 4.6) - pz; h += st) if (!skin.air || skin.air(px + K * h, py + K * h)) { const c = within(fx + (K + WX) * h, fy + (K + WY) * h); if (c && airs) { const q = openings[owner![Math.floor((fy + (K + WY) * h) * MG) * mw + Math.floor((fx + (K + WX) * h) * MG)]]; if (q.air && !q.air(px + K * h, py + K * h, pz + h, px, py)) continue; } air += c; }
     const thick = air * st;
+    hazy = !lit && skin.airWarm !== undefined && thick > skin.airWarm;
     if (!lit && skin.airSteps) v += skin.airSteps.find((q) => thick > q[0])?.[1] ?? 0;
     else if (!lit) v += thick > 1.7 && !skin.airOne ? 1.7 : thick > 0.35 ? 1.0 : 0;
   }
   const pinker = glow > warm, wk = pinker ? glow : warm, wf = wk / (wk + (lit ? (within0 ? 0.55 + 2.2 * lk : 3) : 0.55) + cold)
     + (unders.length ? 0 : skin.fineRim ? (h2(sx, sy, 33) - 0.5) * (skin.clean ? 0.012 : 0.05) : (noise(px * 3.5 + pz * 2, py * 3.5 - pz * 2, 34) - 0.5) * 0.22 + (h2(sx >> 1, sy >> 1, 33) - 0.5) * 0.07);
-  const step = skin.gold ? (lit ? 2 : wf > 0.42 ? 1 : 0) : skin.litRow !== undefined ? (lit ? skin.litRow : wf > 0.4 ? 1 : 0) : unders.length ? (fire > 0.5 ? 2 : wf > 0.42 ? 1 : 0) : wf > (skin.fineRim ? 0.63 : 0.62) ? 2 : wf > (skin.fineRim ? 0.36 : 0.39) ? 1 : 0, w = pinker && step ? (skin.oneGlow ? 3 : step + 2) : step;
+  const step = skin.gold ? (lit ? 2 : wf > 0.42 || hazy ? 1 : 0) : skin.litRow !== undefined ? (lit ? skin.litRow : wf > 0.4 ? 1 : 0) : unders.length ? (fire > 0.5 ? 2 : wf > 0.42 ? 1 : 0) : wf > (skin.fineRim ? 0.63 : 0.62) ? 2 : wf > (skin.fineRim ? 0.36 : 0.39) ? 1 : 0, w = pinker && step ? (skin.oneGlow ? 3 : step + 2) : step;
   if (skin.takes) return pack(S.m, ROW[S.m][1] === ROW[S.m][0] ? 0 : skin.takes(px, py, pz, nx, ny, nz, S.m), mx(0, v), 0, 0); // (no mixed tones: broad flat pieces)
   if (well) v = skin.well ? skin.well(v, pz, nz) : v * 1.1 + 1.5 + pz * 1.5 + (nz > 0.75 ? 0.9 : 0); // (a stairwell goes down into the dark)
   // THE FOOT OF IT ALL goes down into the mist, in flat bands, paler and colder
@@ -883,6 +894,7 @@ function shade(px: number, py: number, pz: number, what: number, o: Obj | null, 
     const t0 = (seen - 1) % 9, t = t0 * mir - 0.2;
     if ((skin.deepMirror || t > v - 0.6) && t0 >= (skin.mirrorFrom ?? 0)) return pack2(seen - t0, t, sx, sy);
   }
+  if (pane > 0 && w === 2) return pane + tone(mx(0, v), sx, sy);
   return pack(S.m, w, mx(0, v), sx, sy);
 }
 const pack2 = (row: number, v: number, sx: number, sy: number): number => row + tone(mx(0, v), sx, sy);

@@ -218,7 +218,7 @@ export const PLACES: Record<string, Place> = {
   },
   // (floor 19, the Keep under one far lamp: what stands on it by name, tools/floor19_things.ts)
   keep: {
-    out: 'godot/assets/keep_anew', layings: ['floor19v2'], deep: KEEP_DEEP, mist: KEEP_MIST, widest: 2048,
+    out: 'godot/assets/keep_hall', layings: ['floor19v2'], deep: KEEP_DEEP, mist: KEEP_MIST, widest: 2048,
     lay: (name) => { const K = read(`godot/assets/${name}/land.json`).keep; return layKeep(read(`godot/assets/${name}/layout.json`) as Layout, read(`tools/floor19_things/${name}.json`), K.portcullises, K.bird); },
   },
   // (floor 20, the Quiet Tower: what stands on it by name, tools/floor20_things.ts)
