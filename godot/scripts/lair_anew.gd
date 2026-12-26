@@ -349,7 +349,7 @@ func _light_one(m, dt: float, seen: Dictionary) -> void:
 			s.texture = null
 			continue
 		s.material = _cast_mat(spr, i == 0)
-		s.texture = spr.texture
+		s.texture = Twins.thrown(spr)
 		s.region_enabled = spr.region_enabled
 		s.region_rect = spr.region_rect
 		s.hframes = spr.hframes

@@ -17,6 +17,7 @@ const Companions := preload("res://scripts/companions.gd")
 const Ahead := preload("res://scripts/portal_ahead.gd")
 const NumberedArt := preload("res://scripts/numbered.gd")
 const InkArt := preload("res://scripts/ink.gd")
+const Twins := preload("res://scripts/body_twins.gd")
 ## The light's way over the floor for each unit it falls (solid/world.ts AX, AY), the dots of a unit of height, a block's side.
 var FALL := Vector2(1.25, -0.52)
 const ZPX := 39.2
@@ -1395,8 +1396,9 @@ func _cast_mat(spr: Sprite2D, water: bool) -> ShaderMaterial:
 	# (the list its numbers are looked up in, if its pictures are numbers: numbered.gd)
 	var pal = NumberedArt.list(spr.material)
 	# (or a list that goes with the sheet itself: ink.gd)
-	if pal == null and InkArt.listed(spr.texture):
-		return _cast_of(3, InkArt.sheet_of(spr.texture).get_meta(&"ink_list"), water)
+	var tex := Twins.thrown(spr)
+	if pal == null and InkArt.listed(tex):
+		return _cast_of(3, InkArt.sheet_of(tex).get_meta(&"ink_list"), water)
 	return _cast_of(1 if pal != null else 0, pal, water)
 
 
@@ -1478,7 +1480,8 @@ func _light_one(m, dt: float, seen: Dictionary) -> void:
 			s.texture = null
 			continue
 		s.material = _cast_mat(spr, i == 0)
-		s.texture = spr.texture
+		# (his body and his weapon, not the swipe painted beside them: body_twins.gd)
+		s.texture = Twins.thrown(spr)
 		s.region_enabled = spr.region_enabled
 		s.region_rect = spr.region_rect
 		s.hframes = spr.hframes

@@ -3,6 +3,7 @@
 // (wolf2_sculpt.ts, wolf2_moves.ts): its sculpt, its poses, its size, its sides. HERE IS ONLY THE PAINT (picked_paint.ts): grey fog with a little violet in
 // it, thick as a pelt over head, ruff and chest, its locks combed back; behind and below it tears in patches one sees the ground through, and what tears off
 // pours down and streams back. Only its eyes and its fangs are never fog.
+import { BODY_ONLY } from './body_only';
 import type { Hit } from '../dev/sculpt';
 import { Field, LAST } from '../dev/sculpt';
 import { Figure, c01, h3, lightOf, listOf, noise, paintFigure, step } from './picked_paint';
@@ -144,14 +145,14 @@ export function paintWolf(g: Ghost, side: number): Painted & { eyes: { p: readon
     layer('dense', sideFar(sideL) * 0.5, 17, 7, 'veil', VEIL, 0.95);
   }
   // ITS SPRING: its fog drawn out behind it, and its eyes' fire in two torn lines; all of it behind it, never across its own body
-  if (g.trail && !g.bare) {
+  if (g.trail && !g.bare && !BODY_ONLY.on) {
     const run = Array.from({ length: 9 }, (_, i) => g.trail!.at(i / 8)), tail0 = S0.turn([-16, 0, 24])[0], behind = (p: V3): number => tail0 - d3(p, fr.F);
     const drawn = (name: string, of: (S: ReturnType<typeof spineOf>) => V3, r: number, look: (k: number, d: Dot) => Look): void => F.limb(name, name, run.map((e) => { const p = of(spineOf(e.P)); return T([p[0] - e.back, p[1], p[2]]); }), run.map((_, i) => r * (1 - 0.8 * (i / 8))), (d) => look(d.v, d), [0, 0, 1], 8);
     ([[14, 28, 4.2], [2, 26, 4.8], [-14, 25, 5], [6, 17, 3], [-8, 18, 3]] as const).forEach(([x, z, r], i) => drawn(`smear${i}`, (S) => S.turn([x, 0, z]), r, (k, d) => (d.inside || behind(d.p) < 5 * noise(d.u * 5, i, 3) || noise(behind(d.p) * 0.085 + i * 3, d.u * 5, i) + 0.45 * noise(behind(d.p) * 0.3, d.u * 9, i + 4) + 0.3 > (0.36 - 0.36 * k) * g.trail!.k + 0.03 ? null : { s: k < 0.35 ? 'veil' : 'haze', o: k < 0.35 ? VEIL : HAZE, own: 1, soft: true })));
     for (const s of [1, -1]) drawn(`fire${s}`, (S) => S.headTurn([27.4, s * 2.35, 29.4]), 1, (k, d) => (behind(d.p) < -3 || noise(behind(d.p) * 0.16, s, 5) + 0.3 > (0.6 - 0.4 * k) * g.trail!.k ? null : { s: 'flame', o: 5 - 3.4 * k, own: 1, soft: true }));
   }
   // FOG BLOWN OUT OF IT: torn puffs, slowing and thinning
-  for (const b of g.bare ? [] : g.bursts ?? []) for (let i = 0; i < b.n; i++) {
+  for (const b of g.bare || BODY_ONLY.on ? [] : g.bursts ?? []) for (let i = 0; i < b.n; i++) {
     const L1 = 0.6 + 0.4 * h3(i, b.seed, 1), k = b.age / L1;
     if (k >= 1) continue;
     const a = h3(i, b.seed, 2) * TAU, e = b.flat ? 0.05 : (h3(i, b.seed, 3) - 0.35) * 1.5, far = b.far * (0.45 + 0.75 * h3(i, b.seed, 4)) * (1 - (1 - k) ** 2.4), r = (1.4 + 2.7 * h3(i, b.seed, 5)) * (1 - k ** 2) * (0.7 + 0.8 * k), c = add(b.p, [Math.cos(a) * far, Math.sin(a) * far, Math.sin(e) * far + 5 * k]);
