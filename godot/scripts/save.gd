@@ -120,6 +120,9 @@ static func run_of(main) -> Dictionary:
 	# screen till one is: loadout.gd `fresh`; written only while there are any)
 	if not h.loadout.fresh.is_empty():
 		run["slotFresh"] = h.loadout.fresh.keys()
+	# (THE PORTAL: which of the great ones he has seen look out of it in full, portal_great.gd; written only once there is one)
+	if not loot.wheel_met.is_empty():
+		run["wheelMet"] = loot.wheel_met.keys()
 	# (ENDLESS MODE: the endless level reached and the floor it is, once it is open to him: game.ts save `endless`, `endlessFloor`)
 	if int(main.endless) > 0:
 		run["endless"] = main.endless
@@ -550,6 +553,10 @@ static func restore_run(main, s: Dictionary) -> void:
 	loot.burn_tut = str(s.get("burnTut", "")) if s.get("burnTut", "") in ["due", "done"] else ""
 	loot.told_carrier = s.get("toldCarrier", false) == true
 	loot.chained_told = s.get("chainedTold", false) == true
+	loot.wheel_met = {}
+	if s.get("wheelMet") is Array:
+		for n in s["wheelMet"]:
+			loot.wheel_met[int(_num(n, 0))] = true
 	loot.rift_told = s.get("riftTold", false) == true
 	loot.mallet_taken = s.get("malletTaken", false) == true
 	loot.chained_beaten = (s.get("chainedBeaten") as Array).filter(func(f): return f is float or f is int).map(func(f): return int(f)) if s.get("chainedBeaten") is Array else []

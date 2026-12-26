@@ -203,6 +203,8 @@ func _ready() -> void:
 		anew = main.prison_anew
 	# (THE CITY TOWN CLEARED, main.gd CITY_TOWN_CLEAR: the camp's cleared layout, assets/campclear, while it is on)
 	data = JSON.parse_string(FileAccess.get_file_as_string((RIM_DIR if rim else main.dir_of("camp") if camp and main != null else CAMP_DIR if camp else DIR) + "/layout.json"))
+	# (THE PORTAL, portal.gd, off: where it stands there is no gate any more)
+	_lay_portal()
 	# (LEXICON_IN_STASH: no Lexicon of its own in the middle of the place, nor its book on its stand; it is the stash's now)
 	if LEXICON_IN_STASH:
 		# (THE PRISON TOWN: the tile it stood on, in the very middle of the hall, is floor to walk again: nothing is drawn there, and
@@ -306,6 +308,22 @@ func _ready() -> void:
 	_lay_gate()
 	_block_stairs()
 	_show()
+
+
+## THE PORTAL IN PLACE OF THE GATE (portal.gd, its switch PORTAL, off): in a town painted anew that it has been baked for.
+const Portal := preload("res://scripts/portal.gd")
+var portal = null
+func _lay_portal() -> void:
+	var name := "camp" if camp else "rim" if rim else "hall"
+	if not Portal.PORTAL or anew == null or not Portal.made(name):
+		return
+	data["gate"] = null
+	for k in ["leaves0", "bar0"]:
+		anew._show(k, 99)
+	portal = Portal.new()
+	add_child(portal)
+	portal.lay(self, name)
+	anew.portal = portal
 
 
 func _one_of_the_folk(kind: String, at: Vector2) -> void:
