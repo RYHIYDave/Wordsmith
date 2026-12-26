@@ -50,8 +50,8 @@ const OPEN := {"stuckin": 1.15, "back": 1.3, "stuck": 1.3, "tug": 1.5, "crater":
 const SNAP := {"long": 1.5, "lock": 0.52, "go": 0.7, "hit": 0.8, "lunge": 2.5}
 const SMASH := {"half": 1.45, "long": 2.5, "shows": 0.25, "lock": 0.72, "go": 0.95, "hit": 1.05, "out": 1.98}
 const SMASH3 := {"long": 4.0, "hits": [0.95, 1.65, 2.35], "out": 3.28}
-const WAVE := {"from": 3.3, "far": 7.4, "pace": 13.0, "half": 0.8, "wide": 1.8, "turn": 0.46}
-const SHOT := {"turn": 0.34, "coil": 1.05, "lock": 0.80, "shows": 0.36, "again": 0.42, "pace": 24.0, "half": 1.2, "crash": 0.62, "back": 2.0, "right": 0.66}
+const WAVE := {"from": 3.3, "far": 7.4, "pace": 16.0, "half": 0.8, "wide": 2.1, "turn": 0.46, "late": 0.19}
+const SHOT := {"turn": 0.34, "coil": 1.05, "lock": 0.80, "shows": 0.36, "shows_far": 0.48, "again": 0.42, "pace": 24.0, "half": 1.2, "crash": 0.62, "back": 2.0, "right": 0.66}
 const TAIL := 3.2
 const STABS := {"first": 0.68, "long": 1.84, "from": [0.0, 0.667, 1.167], "go": [0.5, 1.0, 1.63], "hit": [0.567, 1.067, 1.7], "stuck": 1.8, "pop": 0.7}
 const STAB_AT := 122.0 / 39.19
@@ -72,6 +72,7 @@ var ql = null
 var hero
 var room = null
 var dents = null
+var _finger: Sprite2D = null
 var yard = null
 var mid := Vector2.ZERO
 var clock := 0.0
@@ -140,6 +141,9 @@ func done() -> void:
 	if yard != null:
 		yard.gone()
 	yard = null
+	if _finger != null and is_instance_valid(_finger):
+		_finger.queue_free()
+	_finger = null
 	if dents != null and is_instance_valid(dents):
 		dents.each = Callable()
 		dents.queue_free()
@@ -219,7 +223,26 @@ func scar_at(p: Vector2, r: float, secs: float) -> void:
 	_dent("tap", disc(p, r), 2.5, secs)
 
 
+## (for the checks, seconds: each alive, and of that in the picture; one of them open to him; and that for long, on his back, stuck, dizzy)
+var spent := {"scraper": 0.0, "quill": 0.0, "scraper seen": 0.0, "quill seen": 0.0, "all": 0.0, "open": 0.0, "helpless": 0.0}
+
+func _counts(dt: float) -> void:
+	spent["all"] += dt
+	var open_ := false
+	for m in [sa, ql]:
+		if up(m):
+			spent[m.kind] += dt
+			if not m.h2.gone and m.h2.high < 150.0:
+				spent[m.kind + " seen"] += dt
+			open_ = open_ or open_k(m) > 1.0
+	if open_:
+		spent["open"] += dt
+		if ph in ["back", "stuck", "laststuck", "tug", "crater"]:
+			spent["helpless"] += dt
+
+
 func _run(dt: float) -> void:
+	_counts(dt)
 	for m in [sa, ql]:
 		if up(m):
 			m.h2.later = 0.0
@@ -1078,9 +1101,10 @@ func _v_waves(o: Vector2, u: Vector2) -> Array:
 ## (`_o`: where he stood as he had chosen the place; sign and blow are both reckoned from there)
 func _smash_signs(u: Vector2, k: float, secs: float) -> void:
 	_sign("smash", box(_o, u, 0.5, 4.9, SMASH["half"]), k, secs)
-	# (the trembling runs out in two arms from where his claws will come down, whole at six tenths of the warning)
+	# (the trembling runs out in two arms from where his claws will come down, whole at seven tenths of the warning)
 	var W := _v_waves(_o, u)
-	var run := _sm((k - 0.08) / 0.5)
+	# (as long before they come as one needs who sees it: about two thirds of a second, wherever he stands)
+	var run := _sm((k - float(WAVE["late"])) / 0.5)
 	if run > 0.08:
 		for i in 2:
 			var arm := box(W[i][0], W[i][1], 0.0, float(W[i][2]) * run, WAVE["half"], lerpf(WAVE["half"], WAVE["wide"], run))
@@ -1315,7 +1339,9 @@ func _shoots(dt: float, times: int) -> void:
 				_line_up(m, -_u, (hero.world - m.world).dot(-_u), dt, 3.2, 0.0, 0.25)
 				_o = m.world
 				_far = _to_the_edge(_o, _u)
-			var k := clampf((c - float(S["shows"])) / (float(S["coil"]) - float(S["shows"])), 0.0, 1.0)
+			# (one far off has the length of the yard to see it coming: his stones tremble a little later)
+			var shows: float = float(S["shows_far"]) if hero.world.distance_to(m.world) > 5.6 and times == 1 else float(S["shows"])
+			var k := clampf((c - shows) / (float(S["coil"]) - shows), 0.0, 1.0)
 			if k > 0.0:
 				_sign("shot", _lane(), k, (float(S["coil"]) - c) / quick, 0.9)
 			yard.trembles(_o, _u, _far, S["half"], k)
@@ -2180,14 +2206,19 @@ func _step_him(dt: float) -> void:
 			if not _him.has("from"):
 				_him["from"] = hero.world
 			var k := _sm(float(_him["t"]) / 0.12)
-			# (he hangs on OUR side of it, all of him to be seen, swinging a little, and kicks)
-			var swing: float = 0.07 * sin(float(_him["t"]) * 8.0) * k
+			# (he hangs on OUR side of it, one slim finger round his waist: head, arms and weapon over it, his legs kicking under it. At every swipe the finger gives way a little)
+			if _swiped(hero):
+				_him["gives"] = 1.0
+			var gives := float(_him.get("gives", 0.0))
+			_him["gives"] = move_toward(gives, 0.0, dt * 3.5)
+			var swing: float = (0.05 + 0.1 * gives) * sin(float(_him["t"]) * (8.0 + 14.0 * gives)) * k
 			hero.world = (_him["from"] as Vector2).lerp(in_, k) + Vector2(swing, -swing)
-			hero.fling_lift = maxf(0.0, g.z - 36.0) * k
+			hero.fling_lift = maxf(0.0, g.z - 36.0 - 4.0 * gives) * k
 			var to_her: Vector2 = (ql.world - sa.world).normalized() if up(ql) else sa.face
 			hero.face = (to_her * 0.8 + Vector2(0.7071, 0.7071)).normalized()
 			hero.fling_pic = [Baked.WALK, fposmod(float(_him["t"]) * 2.1, 1.0)]
 			sa.h2.later = minf(0.0, (hero.world.x + hero.world.y) - (sa.world.x + sa.world.y) - 0.08)
+			_show_finger(L, gives)
 			return
 		"dropped", "flung":
 			var u := clampf(float(_him["t"]) / float(_him["for"]), 0.0, 1.0)
@@ -2199,9 +2230,36 @@ func _step_him(dt: float) -> void:
 				if _him["what"] == "flung":
 					hero.kick(4.0)
 				_let_him_go()
+	_hide_finger()
+
+
+func _hide_finger() -> void:
+	if _finger != null and is_instance_valid(_finger):
+		_finger.visible = false
+
+
+## The finger round him (src/art/lobster.ts, the `f_` lists: a picture for each of the claw's own), over him.
+func _show_finger(l: String, gives: float) -> void:
+	if not sa.art.has("f_" + l):
+		_hide_finger()
+		return
+	if _finger == null or not is_instance_valid(_finger):
+		_finger = Sprite2D.new()
+		_finger.centered = false
+		_finger.material = Pair.ink("lobster").duplicate()
+		mgr.stands.add_child(_finger)
+	var f: Dictionary = sa.art.frame(sa.face.x, sa.face.y, "f_" + l, int(sa.h2.pic[1]))
+	var here := Iso.to_screen(sa.world.x, sa.world.y)
+	var y := Iso.to_screen(hero.world.x, hero.world.y).y + 1.5
+	_finger.visible = true
+	_finger.texture = f["tex"]
+	_finger.scale = Vector2.ONE * float(f["scale"])
+	_finger.position = Vector2(here.x, y)
+	_finger.offset = (f["offset"] as Vector2) + Vector2(roundf(2.0 * gives * (1.0 if sa.face.x - sa.face.y >= 0.0 else -1.0)), (here.y - y) / float(f["scale"]) + roundf(3.0 * gives))
 
 
 func _let_him_go() -> void:
+	_hide_finger()
 	if _him.is_empty():
 		return
 	_him = {}
@@ -2397,6 +2455,8 @@ func fell(m) -> void:
 		o.h2.high = 0.0 if o == sa else 170.0 if o.h2.gone else o.h2.high
 		o.h2.gone = false
 	told.append("%.1f %s falls" % [clock, m.kind])
+	if not up(o):
+		told.append("%.1f of 100 he is seen %d, she %d; open %d, long %d" % [clock, roundi(100.0 * spent["scraper seen"] / maxf(1.0, spent["scraper"])), roundi(100.0 * spent["quill seen"] / maxf(1.0, spent["quill"])), roundi(100.0 * spent["open"] / maxf(1.0, spent["all"])), roundi(100.0 * spent["helpless"] / maxf(1.0, spent["all"]))])
 	var where: Vector2 = _lies
 	mgr.after(0.3, func():
 		if yard != null:

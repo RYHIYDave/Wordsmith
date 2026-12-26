@@ -459,5 +459,5 @@ export const LB: Record<string, Move<LbPose>> = {
   smash3: { n: n30(SMASH3.long), fps: 30, pose: onGround(smash3), fine: [[0.82, 1.0], [1.52, 1.7], [2.22, 2.4]] },
   die: { n: n30(DIE.long), fps: 30, pose: onGround(die) },
 };
-/** Lists of which the finger before what he holds is kept as a picture of its own: it is drawn over the hero. */
-export const LB_FINGER = ['grab', 'lift', 'hold', 'hurl'] as const;
+/** Lists that have the slim finger round the hero's waist as a picture of its own: it is drawn over him. */
+export const LB_FINGER = ['lift', 'hold'] as const;

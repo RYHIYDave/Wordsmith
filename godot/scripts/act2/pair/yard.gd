@@ -56,7 +56,7 @@ func _set_up() -> void:
 				_line(a, b)
 				break
 	# (four baskets, out at the rim)
-	for want in [Vector2(4.9, -4.5), Vector2(-4.7, 4.4), Vector2(5.9, 1.7), Vector2(-2.3, -5.7)]:
+	for want in [Vector2(4.9, -4.5), Vector2(-6.5, 6.0), Vector2(5.9, 1.7), Vector2(-2.3, -5.7)]:
 		for in_ in 8:
 			var p: Vector2 = mid + want * (1.0 - in_ * 0.05)
 			if _free_at(p, 0.35) and lines.all(func(L): return Geometry2D.get_closest_point_to_segment(p, L["a"], L["b"]).distance_to(p) > 0.7):

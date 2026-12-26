@@ -81,7 +81,7 @@ export function tailOf(P: Pick<LbPose, 'tail' | 'wag'>): { pts: V3[]; dirs: V3[]
   return { pts, dirs, ups };
 }
 
-/** HIM as a solid. `near`: only of the crusher what is before that which it holds, seen from there (`near`: how near a point is), nothing else: it is drawn over the hero in it. */
+/** HIM as a solid. `near`: only the slim finger that lies round the waist of the hero he holds, on the side toward us (`near`: how near a point is, seen from there): it is drawn over him. */
 export function lobsterSolid(P: LbPose, near?: (p: V3) => number): Solid7 {
   const b = new Solid7();
   b.parted = true;
@@ -140,10 +140,18 @@ export function lobsterSolid(P: LbPose, near?: (p: V3) => number): Solid7 {
     // (toward the other finger: whichever way that is)
     const eL = mul(inL, Math.sign(-(inL[0] * I[0] + inL[1] * I[1] + inL[2] * I[2])) || 1), eF = mul(inF, Math.sign(inF[0] * I[0] + inF[1] * I[1] + inF[2] * I[2]) || 1);
     const fingerM = b.stuff({ ramp: SHELL, gain: 1.62, lift: -0.25, gloss: 0.984, shine: 2, whole: 3, paint: (u, v, t) => (u > (k ? 0.86 : 0.8) ? [horn, clamp(t + 1, 2, 6)] : u < 0.1 ? [rust, t] : v > 0.26 && v < 0.42 ? [rust, t] : 0) });
-    // (what it holds: a third of the way out between them; a finger is before it if it is nearer to us by half a hero)
-    const held = W(at3(c.hand, F, C.root + C.long * 0.42)), before = (r: V3, d: V3): boolean => !part || part(W(at3(r, d, C.long * 0.42))) > part(held) + 3.5;
-    const withL = before(rootL, looseD), withF = before(rootF, fastD);
-    const loose = !withL ? null : finger(`${n}l`, fingerM, rootL, looseD, eL, U, C.long, k ? 11 : 8, k ? 11.5 : 7.6, k ? 0.16 : 0.15, k ? 0.56 : 0.2, k ? 0.13 : 0.08);
+    if (part) {
+      // (out of the palm, round him on our side, its point beyond him; were it as thick as the other, nothing of him would be seen. Seen from behind it comes from his side)
+      const held = at3(c.hand, F, C.root + C.long * 0.42), n0 = part(W(held)), at = Math.atan2(part(W(at3(held, I, 10))) - n0, part(W(at3(held, F, 10))) - n0) / D;
+      const way = at >= 0 ? -1 : 1, from = Math.abs(at) > 128 ? at - way * 92 : -way * 172, to = at + way * 58;
+      const slim = b.stuff({ ramp: SHELL, gain: 1.62, lift: -0.1, gloss: 0.984, shine: 2, whole: 3, paint: (u, _v, t) => (u > 0.84 ? [horn, clamp(t + 1, 2, 6)] : u < 0.07 ? [rust, t] : 0) });
+      b.loft('claw_slim', slim, along([0, 0.14, 0.3, 0.46, 0.62, 0.78, 0.92, 1].map((q) => {
+        const a = mixn(from, to, q), R = mixn(17, 12.5, clamp(q * 1.6)) + (q > 0.9 ? 1.5 : 0), g = [Math.cos(a * D) * R, Math.sin(a * D) * R];
+        return { p: W(at3(at3(held, F, g[0]), I, g[1], U, mixn(3, -1, q))), x: mixn(5.4, 1.4, q ** 1.7), y: mixn(4.8, 1.2, q ** 1.7) };
+      }), T(U), 8), { cap: [true, true] });
+      return;
+    }
+    const loose = finger(`${n}l`, fingerM, rootL, looseD, eL, U, C.long, k ? 11 : 8, k ? 11.5 : 7.6, k ? 0.16 : 0.15, k ? 0.56 : 0.2, k ? 0.13 : 0.08);
     const teeth = (at: (f: number, q: number) => V3, d: V3, e: V3, tag: string): void => {
       if (k) {
         // (the crusher's: four lumps like molars, the first the largest)
@@ -156,10 +164,9 @@ export function lobsterSolid(P: LbPose, near?: (p: V3) => number): Solid7 {
         }
       }
     };
-    if (loose) teeth(loose, looseD, eL, 'tl');
-    const fast = !withF ? null : finger(`${n}f`, fingerM, rootF, fastD, eF, U, C.long * 0.98, k ? 13 : 8.4, k ? 12.5 : 7.8, k ? 0.13 : 0.12, k ? 0.52 : 0.2, k ? 0.1 : 0.06);
-    if (fast) teeth(fast, fastD, eF, 'tf');
-    if (part) return;
+    teeth(loose, looseD, eL, 'tl');
+    const fast = finger(`${n}f`, fingerM, rootF, fastD, eF, U, C.long * 0.98, k ? 13 : 8.4, k ? 12.5 : 7.8, k ? 0.13 : 0.12, k ? 0.52 : 0.2, k ? 0.1 : 0.06);
+    teeth(fast, fastD, eF, 'tf');
     // the palm: swollen, broadest past its middle, its outer side the rounder
     const P0 = (f: number, w: number, h: number, sh = 0): V3[] => Array.from({ length: 14 }, (_, j) => { const a = (j / 14) * Math.PI * 2, cs = Math.cos(a), sn = Math.sin(a), q = 2.3, m = (Math.abs(cs) ** q + Math.abs(sn) ** q) ** (-1 / q); return W(at3(at3(c.hand, F, f, I, sh - cs * m * w), U, sn * m * h)); });
     const B = C.back;
@@ -310,6 +317,6 @@ export interface Painted7 { px: Px; at: (p: V3) => readonly [number, number]; ax
 export function paintLb(P: LbPose, view: PaintView, still: LbPose | null = null, only?: 'finger'): Painted7 {
   const st = stage(view, LB_CANVAS.ax, LB_CANVAS.ay, LB_CANVAS), near = only ? st.near : undefined, b = lobsterSolid(P, near);
   cutFloor(b, 0, /^(claw|leg|whip|fan|ring|hook|barb|under|root|pad)/);
-  const d = paint7(b, st, [], LB_CANVAS.w, LB_CANVAS.h, P.alive ? ENEMY_RIM : null, still ? lobsterSolid(still, near) : null);
+  const d = paint7(b, st, [], LB_CANVAS.w, LB_CANVAS.h, P.alive && !only ? ENEMY_RIM : null, still ? lobsterSolid(still, near) : null);
   return { px: d.px, at: st.at, ax: LB_CANVAS.ax, ay: LB_CANVAS.ay };
 }

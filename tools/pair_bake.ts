@@ -118,7 +118,7 @@ async function main(): Promise<void> {
     for (const c of cols.slice(255)) near.set(c, INK.reduce((p, q, i) => (dist(c, q) < dist(c, INK[p]) ? i : p), 0) + 1);
     // --- the sheets: each list by itself, but for those that always follow one another
     for (const f of readdirSync(dir)) if (new RegExp(`^${NAME}-\\d+\\.png$`).test(f)) rmSync(path.join(dir, f));
-    const QUIET = ['idle', 'walk'], TOGETHER = [['fly', 'crash'], ['grab', 'lift', 'f_grab', 'f_lift'], ['hold', 'f_hold'], ['hurl', 'f_hurl'], ['fall', 'crater'], ['stuck', 'pop'], ['rise', 'climb', 'glide'], ['dive', 'strike'], ['aim', 'run']].map((q) => q.filter((l) => LS.includes(l))).filter((q) => q.length);
+    const QUIET = ['idle', 'walk'], TOGETHER = [['fly', 'crash'], ['grab', 'lift', 'f_lift'], ['hold', 'f_hold'], ['fall', 'crater'], ['stuck', 'pop'], ['rise', 'climb', 'glide'], ['dive', 'strike'], ['aim', 'run']].map((q) => q.filter((l) => LS.includes(l))).filter((q) => q.length);
     const heaps = [...QUIET.map((l) => [l]), ...TOGETHER, ...LS.filter((l) => !oneSide(who, l) && !QUIET.includes(l) && !TOGETHER.flat().includes(l)).map((l) => [l])];
     const late = [['soak', 'hops', 'comes'], ['rises', 'offers'], ['veil', 'shifts', 'peeks', 'unfolds'], ['lands', 'claps', 'tock']].filter((q) => LS.includes(q[0]));
     const frames: number[][] = [], parts: unknown[] = [], atL: number[] = [], sheets: string[] = [], groups: Record<string, number[]> = {}, lens = ORDER.map((_, si) => LS.map((l) => (si && oneSide(who, l) ? 0 : moveOf(who, l).n))), partOf = new Map<string, number>(), biggest: Record<string, number> = {};
