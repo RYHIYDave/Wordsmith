@@ -22,6 +22,7 @@ const Light := preload("res://scripts/act2/censor_light.gd")
 const Glow := preload("res://scripts/figure_glow.gd")
 const Flood := preload("res://scripts/act2/censor_flood.gd")
 const Boots := preload("res://scripts/act2/censor_boots.gd")
+const Busts := preload("res://scripts/act2/censor_busts.gd")
 const SHAFT_ART := preload("res://assets/fx/censor_shaft_stroke.png")
 const HUD := preload("res://assets/hud/hud.png")
 ## (tools/censor_fire_take.py: five flames of twelve pictures each, in fire's colours; below them the same in greys)
@@ -306,6 +307,11 @@ static func draw(P, p: Dictionary) -> void:
 			return
 		"cens:burst":
 			_pool(P, p)
+			return
+		"cens:hush":
+			if Busts.here():
+				var R: float = HUSH_RUNS * float(p["t"])
+				_hush_band(P, P, p, R, 1.0 - clampf((R - float(p["a"])) / 3.0, 0.0, 1.0))
 			return
 		"cens:end":
 			if Anew.IN_LIGHT:
@@ -1024,6 +1030,10 @@ static func air(P, c: CanvasItem, p: Dictionary) -> void:
 		"cens:burst":
 			_burst(c, New._at(Vector2(p["x"], p["y"])), t)
 		"cens:hush":
+			if Busts.here():
+				# (among marbles that are things its band lies on the floor, under whatever stands there: `draw`; here only what it throws up against them)
+				_against(c, p, HUSH_RUNS * t)
+				return
 			if Anew.IN_LIGHT:
 				_hush_band(P, c, p, HUSH_RUNS * t, 1.0 - clampf((HUSH_RUNS * t - float(p["a"])) / 3.0, 0.0, 1.0))
 				return
@@ -1252,6 +1262,46 @@ static func _hush_band(P, c: CanvasItem, p: Dictionary, R: float, k: float) -> v
 			continue
 		var s := 2.0 + floorf(3.0 * _h(i, 35) * (1.0 - life))
 		c.draw_rect(Rect2((New._at(w) - Vector2(0, 26.0 * sin(PI * life) + 4.0)).round(), Vector2(s + 1.0, s)), Color(New.DEEP, k))
+
+
+## WHERE THE HUSH COMES TO A MARBLE IT RUNS UP AGAINST IT: fingers of ink up the side it comes from, no two alike, that stop and run down again, and drops thrown back off it
+## (only on the sides we see; on the others it is behind it).
+static func _against(c: CanvasItem, p: Dictionary, R: float) -> void:
+	var m := Vector2(p["x"], p["y"])
+	for b in Busts.live.list:
+		if int(b["is"]) == Busts.BROKE:
+			continue
+		var at: Vector2 = b["at"]
+		var from := (m - at).normalized()
+		var r: float = float(b["r"]) + 0.04
+		var t := (R - at.distance_to(m) + r) / HUSH_RUNS
+		if t <= 0.0 or t >= 1.15 or R - at.distance_to(m) + r > float(p["a"]) + 3.0:
+			continue
+		var great: bool = b["great"]
+		var n := 9 if great else 6
+		var up := sin(PI * 0.5 * minf(1.0, t / 0.09)) * (1.0 - 0.85 * clampf((t - 0.2) / 0.95, 0.0, 1.0))
+		var no: int = int(b["i"]) * 7
+		for i in n:
+			var v := (i + 0.5) / n * 2.0 - 1.0
+			var out := from.rotated(v * 1.25)
+			if out.x + out.y < 0.1:
+				continue
+			# (a great one's block is square)
+			var foot := New._at(at + (out * r if not great else out * (r / maxf(absf(out.x), absf(out.y)))))
+			var high := (10.0 + 17.0 * _h(i, no)) * (1.0 - 0.55 * absf(v)) * up * (1.3 if great else 1.0)
+			var w := (2.0 + 2.5 * _h(i, no + 1)) * (1.2 if great else 1.0)
+			New._tri(c, foot - Vector2(w, -1), foot + Vector2(w, 1), foot + Vector2(2.0 * (_h(i, no + 2) - 0.5), -high), New.DEEP)
+			if i % 2 == 1 and high > 8.0:
+				c.draw_line(foot + Vector2(-w * 0.3, -2), foot + Vector2(0, -high * 0.7), Color("#40587a") if _h(i, no + 3) > 0.4 else New.LIT, 1.0)
+		if t < 0.4:
+			for i in 7:
+				var u := t / (0.2 + 0.2 * _h(i, no + 20))
+				if u >= 1.0:
+					continue
+				var way := from.rotated(_h(i, no + 21) * 2.6 - 1.3)
+				var q := New._at(at + from * r + way * 0.95 * u * (0.4 + _h(i, no + 22)), 44.0 * u * (1.0 - u) * (1.0 + 1.8 * _h(i, no + 23)) + 3.0)
+				var s := 1.5 + 2.5 * _h(i, no + 24)
+				c.draw_rect(Rect2(q.round(), Vector2(s + 1.0, s)), New.DEEP)
 
 
 ## THE FRONT OF A WAVE, `R` out: one stroke of the brush all the way round; and out of it torn tongues, in clumps, no two alike, thrown forward. `thin`: the

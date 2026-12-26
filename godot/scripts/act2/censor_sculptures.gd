@@ -69,9 +69,12 @@ var _last_great := 0
 var _elbow := -99.0
 var _raised := false
 var _coming := 0.0
-## (when he was last struck by a hero who stood near; and whether he has one before him who keeps off)
+## (when he was last struck by a hero who stood near, how often since then by one who stood far off; and whether he has one before him who KEEPS OFF: so far does he then stay from him)
 const KEEPS_OFF := 16.0
+const OFF := 6.9
 var _near_hit := 0.0
+var _far_hits := 0
+var _far_hit := 0.0
 var _life_seen := INF
 var _keeps_off := false
 ## How long he stands before one who fights him up close, after a great move (0: he has not to).
@@ -93,6 +96,7 @@ func spawned(m) -> void:
 	# (whoever comes in is one who fights up close, till he has kept off for a while: so there is a moment to strike him from the first great move on)
 	_elbow = clock
 	_near_hit = clock
+	_far_hits = 0
 	_life_seen = INF
 	Bodies.counted = {}
 	if Busts.here():
@@ -137,15 +141,21 @@ func step(m, dt: float, hero) -> void:
 		peril(m, "sculp:floor", m.world, {"dur": 1e18, "done": 1})
 	if _since_blind == 0 and clock - _blind_was < 14.0:
 		_blind_cd = maxf(_blind_cd, 0.2)
-	# (who has not struck him from near for so long KEEPS OFF: to him he does not come so close, nor stand before him; heads and strokes reach him where he is)
-	if m.life < _life_seen - 0.5 and m.world.distance_to(hero.world) < 2.6:
-		_near_hit = clock
+	# (who has not struck him from near for so long KEEPS OFF, sooner one who has shot him five times from afar: to him he does not come so close, nor stand before him; heads and strokes reach him where he is)
+	if m.life < _life_seen - 0.5:
+		var from: float = m.world.distance_to(hero.world)
+		if from < 2.6:
+			_near_hit = clock
+			_far_hits = 0
+		elif from > 4.0 and clock - _far_hit > 0.25:
+			_far_hit = clock
+			_far_hits += 1
 	_life_seen = m.life
-	_keeps_off = clock - _near_hit > KEEPS_OFF
+	_keeps_off = clock - _near_hit > (5.0 if _far_hits >= 5 else KEEPS_OFF)
 	# (AFTER A GREAT MOVE HE COMES BACK TO THE HERO, fast, till he is before him again: there is his moment to be struck)
 	if act == null and not hid and hero.alive:
 		var off: float = m.world.distance_to(hero.world)
-		_pace = PACE * (1.0 + 1.9 * clampf((off - (6.2 if _keeps_off else 3.2)) / 1.6, 0.0, 1.0))
+		_pace = PACE * (1.0 + 1.9 * clampf((off - (OFF if _keeps_off else 3.2)) / 1.6, 0.0, 1.0))
 		# (to one who fights him up close he comes first; and there he stands before him and draws breath, `_breath`: so there is a moment after each great move in which he is struck)
 		if _breath > 0.0 and off > 2.7 and _coming < 1.9 and clock - _elbow < AT_HIS_ELBOW and not _keeps_off:
 			_coming += dt
@@ -419,8 +429,8 @@ func _glide(m, dt: float, to: Vector2, dist: float, hero) -> void:
 		return
 	var was: Vector2 = m.world
 	if _keeps_off:
-		# (round one who keeps off he goes at about six tiles, not three)
-		var near := maxf(0.3, dist - 2.8)
+		# (round one who keeps off he goes at about seven tiles, not three)
+		var near := maxf(0.3, dist - (OFF - 3.2))
 		super(m, dt, to / maxf(dist, 0.01) * near, near, hero)
 	else:
 		super(m, dt, to, dist, hero)

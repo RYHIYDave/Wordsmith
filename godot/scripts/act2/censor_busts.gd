@@ -548,13 +548,13 @@ const SOUNDS := {
 	"breaks": ["cenb_break", 0.0, 0.45, 2],
 	"great": ["cenb_great", -2.0, 2.0, 1],
 	"lands": ["cenb_land", 0.0, 0.16, 2],
-	"bits": ["cenb_land", -5.0, 0.2, 2, 3.0],
-	"cracks": ["cenb_break", -6.0, 1.2, 1],
+	"bits": ["cenb_land", -5.0, 0.2, 1, 3.0],
+	"cracks": ["cenb_break", -6.0, 2.5, 1],
 	"crown": ["cenb_spin", 0.0, 14.0, 1],
 	"sign": ["cenb_crack", 0.0, 0.3, 2],
 	"heads": ["cenb_row", 0.0, 0.5, 1],
-	"hit": ["cenb_hit", 0.0, 0.07, 5],
-	"rolls": ["cenb_roll", 0.0, 0.1, 2],
+	"hit": ["cenb_hit", 0.0, 0.07, 2, 1.5],
+	"rolls": ["cenb_roll", 0.0, 0.1, 1, 1.5],
 	"falls": ["cenb_land", 1.0, 0.05, 9],
 }
 var _said := {}

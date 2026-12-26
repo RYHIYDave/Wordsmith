@@ -2,7 +2,7 @@
 ##   `--what=hall`    the busts as they stand: the whole hall, each group near, one in each of its states
 ##   `--what=stroke`  his stroke through a group, picture by picture (`--at=<seconds,...>` from the blow on)
 ##   `--what=great`   his stroke against a great one
-##   `--what=heads`, `--what=bodies`, `--what=cross`   each of the new great moves, the hero standing, at the seconds POSES2 says (`--dark=1` in his dark)
+##   `--what=heads`, `--what=bodies`, `--what=cross`, `--what=hush`, `--what=flood`   each of the new great moves, the hero standing, at the seconds POSES2 says (`--dark=1` in his dark)
 ##   `--what=entrance` how he comes in (with `--bossintros=1`), at the seconds `--at` says of it
 ##   `--what=way`     NOBODY GOES THROUGH THEM: the hero sent at each bust from eight sides, he glided about for a minute: a line each, WRONG where one was in the other
 ##   `--what=rules`   the rules of the busts: strokes that meet one break it, great ones never, the lee and the eyes only of whole ones, all whole again for a second try. A line each
@@ -55,6 +55,8 @@ func run(main, hero, d: String) -> void:
 			await _move(10, "bodies")
 		"cross":
 			await _move(1, "cross")
+		"hush", "flood":
+			await _move(3 if what == "hush" else 8, what)
 		"way":
 			await _no_way()
 		"swing":
@@ -228,6 +230,8 @@ const POSES2 := {
 	"heads": [0.3, 0.8, 1.2, 1.4, 1.5, 1.58, 1.66, 1.8, 1.95, 2.1, 2.4, 2.8, 3.4],
 	"bodies": [0.3, 0.5, 0.7, 0.95, 1.2, 1.5, 1.8, 2.2, 2.7, 3.3, 4.0, 4.7, 5.4, 6.2],
 	"cross": [0.4, 0.9, 1.3, 1.5, 1.7, 1.9, 2.1, 2.4, 2.7, 3.0, 3.4, 3.7, 4.0, 4.4, 5.0],
+	"hush": [1.0, 1.1, 1.16, 1.22, 1.28, 1.34, 1.4, 1.46, 1.52, 1.6, 1.7, 1.85, 2.0, 2.2],
+	"flood": [1.2, 1.4, 1.6, 1.8, 2.0, 2.2, 2.5, 3.0, 4.0, 5.0],
 }
 func _move(i: int, name: String) -> void:
 	await _settle()
@@ -494,6 +498,9 @@ func _aligned(at: float) -> void:
 	for q in [[boss.h2, "clock"], [Busts.live if Busts.here() else null, "clock"], [M.get("sfx"), "_clock"], [M._monsters.perils, "_clock"], [h, "_clock"]]:
 		if q[0] != null and q[0].get(q[1]) != null:
 			q[0].set(q[1], at)
+	# (his clock moved on, and with it when he was last struck: else he would take whoever comes in for one who has kept off for a minute)
+	if boss.h2 != null and boss.h2.get("_near_hit") != null:
+		boss.h2._near_hit = at
 	var H = M.get("prison_anew")
 	if H != null and is_instance_valid(H) and H.get("_t") != null:
 		if M._arg("trail") == "1":
@@ -516,11 +523,15 @@ func _frame() -> void:
 
 ## (and no word over the hero either: "Hushed", act1.gd word)
 const A1 := preload("res://scripts/act1/act1.gd")
+## (hidden as it is put there: looked for once a frame it still stood there for its first picture)
+var _hides := false
 func _bare() -> void:
 	super()
-	for q in M._monsters.stands.get_children():
-		if q is A1.Chained.Word:
-			q.visible = false
+	if not _hides:
+		_hides = true
+		M._monsters.stands.child_entered_tree.connect(func(q) -> void:
+			if q is A1.Chained.Word:
+				q.visible = false)
 
 
 func _keep() -> void:
@@ -596,7 +607,6 @@ func _fight() -> void:
 	_aligned(128.0)
 	h.blow_log = []
 	boss.h2._elbow = 128.0
-	boss.h2._near_hit = 128.0
 	_clock0 = boss.h2.clock
 	if M._arg("trail") == "1":
 		print("TRAIL 0 what lies about: %s" % [Busts.live.lying.map(func(p): return "%s %.6f %.6f" % [p["key"], p["at"].x, p["at"].y])])
@@ -1044,7 +1054,7 @@ func _keeps_off(p: Vector2, d: float) -> void:
 	var ok: bool = clear.call(p)
 	if _last_way != Vector2.ZERO and ok and d > 5.6 and d < 9.0 and p.distance_to(MID) < 7.4:
 		_last_way = Vector2.ZERO
-	if d < 4.8 or d > 9.6 or not ok or p.distance_to(MID) > 8.8 or _last_way != Vector2.ZERO:
+	if d < 5.4 or d > 9.6 or not ok or p.distance_to(MID) > 8.8 or _last_way != Vector2.ZERO:
 		var best := Vector2.INF
 		var cost := INF
 		for i in 24:
