@@ -1,6 +1,6 @@
 # HIS DRAWN PAGES BESIDE THE FILM (docs/audit/2026-12-26/wolf-seen/4_page_and_film.jpg): for each picture of docs/audit/2026-12-23/wolf-fight/ whose move is still in the fight, the same
 # moment out of the film, at one size.
-#   python3 tools/wolf_seen_beside.py <the Warrior's frames> <out.jpg> <seconds of the eight moments, by commas>
+#   python3 tools/wolf_seen_beside.py <the Warrior's frames> <out.jpg> <of each of the eight moments its second and the middle of its piece of the film, x and y, by commas>
 import os, sys
 from PIL import Image, ImageDraw, ImageFont
 D, OUT, AT = sys.argv[1], sys.argv[2], [float(v) for v in sys.argv[3].split(',')]

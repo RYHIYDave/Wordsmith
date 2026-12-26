@@ -1,10 +1,11 @@
 # HIS BREATH, BEFORE AND NOW (docs/audit/2026-12-26/wolf-seen/7_his_breath.jpg), out of two films' own pictures (tools/mist_wolf_seen_film.sh with RUN set: <run>/f/f_00000.jpg on, thirty a second).
 #   python3 tools/wolf_breath_page.py <before's pictures> <now's pictures> <out.jpg> <three seconds of the howl before> <three now> <three of the ring before> <three now>      (each: 31.0,31.7,32.4)
-# The upper pictures as small as they are on the phone (633 dots wide); under them the same moments three times enlarged round his breath: the brightest spot there is told by hand (AT).
+# and at the end the middle of each enlarged row, dots of the film's picture: <howl before> <now> <ring before> <now>      (each: 620,140)
+# The upper pictures as small as they are on the phone (633 dots wide); under them the same moments three times enlarged round his breath.
 import sys
 from PIL import Image, ImageDraw, ImageFont
 WAS, NOW, OUT = sys.argv[1:4]; T = [[float(v) for v in a.split(',')] for a in sys.argv[4:8]]
-AT = [tuple(int(v) for v in a.split(',')) for a in sys.argv[8:12]]  # (the middle of each enlarged row, dots of the film's picture: 600,120 640,120 560,270 540,250)
+AT = [tuple(int(v) for v in a.split(',')) for a in sys.argv[8:12]]
 FN = lambda n, b=True: ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans' + ('-Bold' if b else '') + '.ttf', n)
 BG, INK, SOFT, RED, TEAL = (236, 235, 240), (28, 24, 40), (92, 88, 110), (166, 28, 74), (20, 104, 118)
 w, h, g = 633, 292, 6

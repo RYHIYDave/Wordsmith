@@ -96,6 +96,6 @@ export const plume = (s: number): Breath[] => [{ w: 392, h: 268, x: s > 0 ? 30 :
  *  over his eyes; the further he looks to a side the more they both go there. */
 export const JETS = 3;
 export const jets = (k: number): Breath[] => [-1, 1].map((s, i) => {
-  const a = (90 + [[62, -62], [80, -22], [84, 30]][k][i]) * Math.PI / 180, x = Math.cos(a), y = Math.sin(a), v = [[1, 1], [1.08, 0.86], [1.08, 0.86]][k][i] * 300;
-  return { w: 212, h: 140, x: 106 + s * [4, 3, 2][k], y: 44 + s * [0, 1, 2][k], n: 20, fps: 20, seed: [[112, 101], [103, 110], [106, 104]][k][i], out: [x * v, y * v], slow: 3.6, wind: [16, -14], blows: 0.42, thin: 1.2, wide: 27, eddy: 46, broad: 13, tears: 0.14, gone: 0.86, many: 30000, gain: 2.6, pales: 0.86, soft: 2.6, threads: 0.8, ragged: 0.75, slits: 0.45 };
+  const a = (90 + [[53, -55], [80, -20], [84, 30]][k][i]) * Math.PI / 180, x = Math.cos(a), y = Math.sin(a), v = [[1, 1], [1.08, 0.86], [1.08, 0.86]][k][i] * 300;
+  return { w: 212, h: 140, x: 106 + s * [4, 3, 2][k], y: 44 + s * [0, 1, 2][k], n: 20, fps: 20, seed: [[112, 122], [103, 107], [109, 104]][k][i], out: [x * v, y * v], slow: 3.6, wind: [16, -14], blows: 0.42, thin: 1.2, wide: 34, eddy: 58, broad: 13, tears: 0.14, gone: 0.86, many: 30000, gain: 2.1, pales: 0.88, soft: 6, threads: 0.8, ragged: 0.9, slits: 0.8 };
 });
