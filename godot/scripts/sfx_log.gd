@@ -69,10 +69,16 @@ func play(name: String, volume_db := 0.0) -> void:
 	var next: AudioStreamPlayer = _voices[_next]
 	var left := next.stream.get_length() - next.get_playback_position() if next.playing and next.stream != null else 0.0
 	var was: String = next.stream.resource_path.get_file() if next.stream != null else ""
+	var before := last_player
+	last_player = null
 	super(name, volume_db)
-	if _next == turn:
+	if last_player == null:
+		last_player = before
 		unheard[name] = int(unheard.get(name, 0)) + 1
 		return
+	# (one with voices of its own cuts nobody short)
+	if _next == turn:
+		left = 0.0
 	# (played by another name and as loud as a fight has it: sfx.gd `mix`)
 	name = heard[-1][0]
 	volume_db = last_player.volume_db
@@ -83,20 +89,18 @@ func play(name: String, volume_db := 0.0) -> void:
 		log[-1]["cuts"] = [was, snappedf(left, 0.01)]
 
 
-## (one take asked for by its number: written down under its own name like the others)
-func play_file(file: String, volume_db := 0.0) -> void:
-	var turn := _next
-	super(file, volume_db)
-	if _next != turn:
-		var k := file.rfind("_")
-		_note(file.left(k) if k > 0 and file.substr(k + 1).is_valid_int() else file, last_player, volume_db)
-
-
 func _cry(who: String, kind: String) -> bool:
 	var ok := super(who, kind)
 	if ok:
 		_note("%s_%s" % [who, kind], last_player, last_player.volume_db)
 	return ok
+
+
+func play_file(file: String, volume_db := 0.0) -> void:
+	var turn := _next
+	super(file, volume_db)
+	if _next != turn:
+		_note(file, last_player, volume_db)
 
 
 func play_path(path: String, volume_db := 0.0) -> void:
