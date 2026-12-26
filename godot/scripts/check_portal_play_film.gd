@@ -340,7 +340,33 @@ func _through_it(name: String) -> void:
 
 ## The level played, by the daily floor's own player and, in a crowd, by the dancer: drawn as he comes in, while there is a crowd, and from his boss's waking on.
 ## Once a second what may be seen: PLAYFILM SEE <frame> <how many about him> <fallen> <his life> <what the boss does>.
+## `--townonly=1`: the town's scenes alone, for a wheel painted again after the fights were filmed: nothing of a level drawn, its boss struck down by the check's
+## hand; `--purse=1074:2,2501:3`: what he comes home with then, gold and spare words, so that both playings go together.
 func _play_it(name: String) -> void:
+	if M._arg("townonly") == "1":
+		await _go(1.6)
+		_draw_on(false)
+		var C = load("res://scripts/check_one_run.gd").new()
+		C.M = M
+		C.h = h
+		await C._beat_boss()
+		if C._boss() != null and not C._boss().dead:
+			await C._beat_boss()
+		h.unhurt = true
+		var q: PackedStringArray = M._arg("purse").split(",")[0 if name == "three" else 1].split(":")
+		await _go(6.0, func() -> bool: return M.home_way != null and M.home_way.open())
+		for d in M.loot._drops:
+			if is_instance_valid(d.get("node")):
+				d["node"].queue_free()
+		M.loot._drops.clear()
+		M.loot.gold = int(q[0])
+		M.loot.words = {"power": int(q[1]) - 1, "frost": 1}
+		M.loot.msgs.clear()
+		M.loot.toast = {}
+		h.life = h.max_life
+		h.barrier = h.max_barrier
+		_draw_on(true)
+		return
 	h.unhurt = false
 	enough = false
 	_seen_level = 0.0
