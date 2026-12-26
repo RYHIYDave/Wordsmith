@@ -224,7 +224,7 @@ const DRIES := 3.4
 
 func pours(bent: int) -> void:
 	_pour = {"t": 0.0, "bent": mini(bent, 2), "at": m.world + m.face * 1.6, "wet": 0.0, "k": randi() % 997, "from": m.world, "face": m.face}
-	var o: Array = _out(1.15)
+	var o: Array = _out(1.1)
 	_pour["at"] = _falls(o, _fall_time(o))[0]
 	if _stream == null or not is_instance_valid(_stream):
 		_stream = Node2D.new()
@@ -235,7 +235,7 @@ func pours(bent: int) -> void:
 
 ## Where the horn's mouth is, `when` into it, and which way it points: [tile, high, way over the floor, way up].
 func _out(when: float) -> Array:
-	var i := clampi(int(when * 20.0 + 0.001), 0, 50)
+	var i := clampi(int(F.paused(when) * 20.0 + 0.001), 0, 50)
 	var a: Vector3 = F.At.POUR[_pour["bent"]][i]
 	var b: Vector3 = F.At.POUR_WAY[_pour["bent"]][i]
 	var p := A1.beside(_pour["from"], _pour["face"], 1, a.x, a.y)
@@ -244,30 +244,30 @@ func _out(when: float) -> Array:
 
 ## How much comes out of it at `when`: a full stream, a trickle, a spurt at the first blow, all that is left at the second.
 static func _flow(when: float) -> float:
-	var on := smoothstep(0.94, 1.03, when) * (1.0 - 0.72 * smoothstep(1.28, 1.44, when)) * (1.0 - smoothstep(1.66, 1.71, when))
-	on += 0.55 * smoothstep(1.49, 1.52, when) * (1.0 - smoothstep(1.55, 1.62, when))
-	return on + 1.55 * smoothstep(1.7, 1.74, when) * (1.0 - smoothstep(1.78, 1.88, when))
+	var on := smoothstep(0.84, 0.9, when) * (1.0 - 0.72 * smoothstep(1.28, 1.42, when)) * (1.0 - smoothstep(1.68, 1.74, when))
+	on += 0.55 * smoothstep(1.47, 1.5, when) * (1.0 - smoothstep(1.54, 1.62, when))
+	return on + 1.75 * smoothstep(1.745, 1.775, when) * (1.0 - smoothstep(1.86, 1.98, when))
 
 
 ## (`o` of `_out`, so long after it has left the brass: [tile, high])
 static func _falls(o: Array, s: float) -> Array:
-	return [(o[0] as Vector2) + (o[2] as Vector2) * 0.75 * s, float(o[1]) + minf(0.0, float(o[3])) * 40.0 * s - 300.0 * s * s]
+	return [(o[0] as Vector2) + (o[2] as Vector2) * 0.75 * s, float(o[1]) + minf(0.0, float(o[3])) * 60.0 * s - 520.0 * s * s]
 
 
 static func _fall_time(o: Array) -> float:
-	var v := minf(0.0, float(o[3])) * 40.0
-	return (v + sqrt(v * v + 1200.0 * maxf(1.0, float(o[1])))) / 600.0
+	var v := minf(0.0, float(o[3])) * 60.0
+	return (v + sqrt(v * v + 2080.0 * maxf(1.0, float(o[1])))) / 1040.0
 
 
 ## The last drops blown out of it with his toot.
 func tooted() -> void:
 	if _pour.is_empty():
 		return
-	var o := _out(2.2)
+	var o := _out(2.3)
 	var way: Vector2 = (o[2] as Vector2).normalized()
 	for i in 34:
 		var k := randf()
-		_beads.append([(o[0] as Vector2) + way * 0.1, float(o[1]) + randf_range(-7.0, 7.0), randf_range(20.0, 130.0), way.rotated(randf_range(-0.42, 0.42)) * (1.6 + 4.2 * k), 0.0, BACK[3] if i % 3 else BACK[4]])
+		_beads.append([(o[0] as Vector2) + way * randf_range(0.1, 0.9) + way.orthogonal() * randf_range(-0.22, 0.22), float(o[1]) + randf_range(-10.0, 10.0), randf_range(20.0, 130.0), way.rotated(randf_range(-0.42, 0.42)) * (1.6 + 4.2 * k), 0.0, BACK[3] if i % 3 else BACK[4]])
 
 
 func _step_pour(dt: float) -> void:
@@ -277,7 +277,7 @@ func _step_pour(dt: float) -> void:
 	_pour["t"] += dt
 	var now: float = _pour["t"]
 	# (struck down in the middle of it: what is in the air falls, no more comes)
-	if F.move != "ears" and now < 2.4 and not _pour.has("off"):
+	if F.move != "ears" and now < 2.44 and not _pour.has("off"):
 		_pour["off"] = now
 	if now > 2.0 + DRIES:
 		_pour = {}
@@ -290,25 +290,25 @@ func _step_pour(dt: float) -> void:
 	if out and now < 0.24 and randf() < dt * 50.0:
 		var o := _out(now)
 		_beads.append([o[0], float(o[1]), randf_range(30.0, 90.0), (o[2] as Vector2).normalized().rotated(randf_range(-0.7, 0.7)) * randf_range(0.3, 1.2), 0.0, BACK[3]])
-	if out and now > 0.72 and now < 0.96 and randf() < dt * 70.0:
+	if out and now > 0.64 and now < 0.88 and randf() < dt * 70.0:
 		var o := _out(now)
 		_beads.append([o[0], float(o[1]), randf_range(20.0, 90.0), _out(now + 0.05)[0] - o[0] + Vector2(randf_range(-0.5, 0.5), randf_range(-0.5, 0.5)), 0.0, BACK[3 + randi() % 2]])
 	for w in F.WET["slaps"]:
 		if out and was < w and now >= w:
 			var o := _out(now)
 			for i in 8:
-				_beads.append([o[0], float(o[1]), randf_range(20.0, 110.0), Vector2.from_angle(randf() * TAU) * randf_range(0.6, 1.8), 0.0, BACK[4]])
+				_beads.append([(o[0] as Vector2) + Vector2.from_angle(randf() * TAU) * 0.3, float(o[1]) + randf_range(-6.0, 4.0), randf_range(10.0, 110.0), Vector2.from_angle(randf() * TAU) * randf_range(0.6, 1.8), 0.0, BACK[3 + randi() % 2]])
 	# (where it comes down: what it throws up)
-	var o := _out(clampf(now, 1.0, 1.84))
+	var o := _out(clampf(now, 0.88, 1.97))
 	var s := _fall_time(o)
 	var here := _flow(now - s) if now - s < float(_pour.get("off", 99.0)) else 0.0
 	_pour["here"] = here
 	if here > 0.02:
 		_pour["wet"] = minf(1.6, float(_pour["wet"]) + here * dt * 1.5)
 		_pour["down"] = _falls(o, s)[0]
-		var n := int(here * dt * 130.0 + randf())
+		var n := int(here * dt * 230.0 + randf())
 		for i in n:
-			_beads.append([(_pour["down"] as Vector2) + Vector2(randf_range(-0.14, 0.14), randf_range(-0.14, 0.14)), 2.0, randf_range(50.0, 135.0) * (0.7 + 0.45 * here), Vector2.from_angle(randf() * TAU) * randf_range(0.5, 1.9) * (0.7 + 0.4 * here), 0.0, BACK[2 + randi() % 3]])
+			_beads.append([(_pour["down"] as Vector2) + Vector2(randf_range(-0.14, 0.14), randf_range(-0.14, 0.14)), 2.0, randf_range(40.0, 150.0) * (0.7 + 0.45 * here), Vector2.from_angle(randf() * TAU) * randf_range(0.4, 1.7) * (0.7 + 0.4 * here), 0.0, BACK[2 + randi() % 3]])
 	if is_instance_valid(_stream):
 		_stream.queue_redraw()
 
@@ -321,7 +321,7 @@ func _draw_stream() -> void:
 	var o0 := px(_pour["at"])
 	var base: Vector2 = Iso.to_screen(_pour["at"].x, _pour["at"].y)
 	# (what is in the air has left the brass where that was then)
-	var end := _fall_time(_out(clampf(now, 1.0, 1.84)))
+	var end := _fall_time(_out(clampf(now, 0.88, 1.97)))
 	var N := 13
 	var mid := PackedVector2Array()
 	var half := PackedFloat32Array()
@@ -329,12 +329,12 @@ func _draw_stream() -> void:
 		var s := end * i / N
 		var when := now - s
 		var f := _flow(when) if when < float(_pour.get("off", 99.0)) else 0.0
-		var q := _falls(_out(clampf(when, 1.0, 1.84)), s)
+		var q := _falls(_out(clampf(when, 0.88, 1.97)), s)
 		mid.append(px(q[0], maxf(0.0, q[1])) - base + (Vector2(0, 2.0) if i == 0 else Vector2.ZERO))
 		# (faster below: thinner; lumps in it that run down with it)
 		var u := i / float(N)
 		var lump := 0.16 * sin(when * 47.0 + 1.3) + 0.12 * sin(when * 83.0)
-		half.append(0.0 if f < 0.05 else 15.5 * sqrt(f) * (1.0 - 0.3 * u) * (1.0 + lump) + 4.0 * smoothstep(0.86, 1.0, u) * f)
+		half.append(0.0 if f < 0.05 else 15.5 * (sqrt(f) if when < 1.9 else f * (0.35 + 1.0 * h(int(floorf(when * 55.0)), 13))) * (1.0 - 0.3 * u) * (1.0 + lump) + 4.0 * smoothstep(0.86, 1.0, u) * f)
 	for lay in [[-1.0, 1.0, 1], [-0.62, 0.95, 2], [0.02, 0.72, 3], [0.3, 0.52, 4]]:
 		var L: float = lay[0]
 		var R: float = lay[1]
@@ -352,16 +352,22 @@ func _draw_stream() -> void:
 	if here > 0.05 and _pour.has("down"):
 		var at := px(_pour["down"]) - base
 		var big := sqrt(here)
-		for i in 11:
-			var a := TAU * (i + 0.5) / 11.0
-			var beat := h(i, int(now * 16.0))
-			var r := Vector2(cos(a) * 31.0, sin(a) * 15.0) * big * (0.7 + 0.5 * beat)
-			var up := (11.0 + 22.0 * beat) * big
-			var w := Vector2(-sin(a) * 8.0, cos(a) * 4.0) * big
-			var root := at + r * 0.35
-			_quad(_stream, [root - w, root + w, at + r + w * 0.35 - Vector2(0, up), at + r * 1.12 - Vector2(0, up * 1.12)], BACK[2 if i % 3 == 0 else 3])
-			if beat > 0.45:
-				_stream.draw_rect(Rect2(at + r * 1.2 - Vector2(1.5, up * 1.25 + 1.5), Vector2(3, 3)), BACK[4])
+		# (it runs out flat over the stones, churned white where it strikes, and leaps up round the foot in low torn licks no higher than his boot; the rest are drops)
+		var beat := int(now * 15.0)
+		for lay in [[24.0, 2, 0.75, 0], [16.0, 3, 0.85, 31], [8.0, 4, 0.8, 57]]:
+			var P := []
+			for i in 16:
+				var a := TAU * i / 16.0
+				var r: float = float(lay[0]) * big * (0.66 + 0.5 * h(i + int(lay[3]), beat % 61))
+				P.append(at + Vector2(cos(a) * r, sin(a) * r * 0.46))
+			_quad(_stream, P, Color(BACK[lay[1]], lay[2]))
+		for i in 9:
+			var a := TAU * (i + 0.6 * h(i, beat % 53)) / 9.0
+			var up := (5.0 + 13.0 * h(i, beat % 47)) * big
+			var c := at + Vector2(cos(a) * 17.0, sin(a) * 8.0) * big
+			var out := Vector2(cos(a) * 6.0, sin(a) * 2.5) * big
+			var w := Vector2(3.6 * big, 0)
+			_quad(_stream, [c - w, c + w, c + w * 0.5 + out * 0.7 - Vector2(0, up * 0.7), c + out - Vector2(0, up)], BACK[3])
 
 
 ## The joints of the paving round `c`: [the end nearer to it, the farther one, its own number, how late the water comes to it].
@@ -424,10 +430,10 @@ func _draw_puddle() -> void:
 		W.append(px(a.lerp(b, on)))
 		WC.append(Color(BACK[1], 0.8 * left))
 		var u := fposmod(now * (1.5 - 0.35 * d) + n * 5.0, 1.0)
-		if u < on and n > 0.25:
+		if u < on and n > 0.62:
 			G.append(px(a.lerp(b, maxf(0.0, u - 0.3))))
 			G.append(px(a.lerp(b, minf(on, u + 0.12))))
-			GC.append(Color(warm, 0.85 * left * (1.0 - gone)))
+			GC.append(Color(warm, 0.6 * left * (1.0 - gone)))
 	if W.size() > 1:
 		draw_multiline_colors(W, WC, 3.0)
 	if G.size() > 1:
@@ -443,11 +449,11 @@ func _draw_puddle() -> void:
 			pts.append(px(c + Vector2(cos(an), sin(an)) * r) + Vector2(3.0, 1.0) * float(lay[3]))
 		_quad(self, pts, Color(BACK[lay[1]], float(lay[2]) * a))
 	# (what shines in it: short broken lights that slide as it still moves)
-	for i in 9:
+	for i in 6:
 		var q := h(i, k % 83)
 		var at := px(c + Vector2.from_angle(TAU * h(i, 7)) * big * 0.68 * sqrt(q)) + Vector2(3.0 * sin(now * 3.0 + i), 0)
 		var long := (5.0 + 11.0 * h(i, 9)) * big
-		draw_rect(Rect2(at - Vector2(long * 0.5, 1.0), Vector2(long, 2.0)), Color(warm if i % 3 else BACK[4], (0.55 + 0.35 * sin(now * 7.0 + i * 2.1)) * a))
+		draw_rect(Rect2(at - Vector2(long * 0.5, 1.0), Vector2(long, 2.0)), Color(warm, (0.4 + 0.25 * sin(now * 7.0 + i * 2.1)) * a))
 
 
 func throw_bell(from: Vector2, to: Vector2, secs: float) -> void:

@@ -530,13 +530,22 @@ func _torn(m, hero) -> void:
 
 ## THE RAIN HAS RUN INTO HIS HORN: the shout ends in a gurgle; he glares down its mouth, turns it upside down with all of him, and the water pours out; two blows of his hand on it; round, up, and one short sour
 ## toot: that is the sign that the pause is over. He never lets go of it. (`WET`: as src/art/crier_fight.ts POUR has it.)
-const WET := {"pours": 0.96, "slaps": [1.5, 1.72], "dry": 1.95, "toot": 2.18}
+const WET := {"pours": 0.88, "slaps": [1.48, 1.76], "dry": 2.0, "toot": 2.26}
+## (which picture of the list at which second of the pause: his raised hand is held a moment before each blow, and the horn while the last gush runs out of it)
+const PAUSE := [[0.0, 0.0], [0.58, 0.66], [1.37, 1.45], [1.43, 1.45], [1.65, 1.67], [1.71, 1.67], [1.86, 1.82], [1.98, 1.82], [2.26, 2.18], [2.5, 2.5]]
+
+static func paused(when: float) -> float:
+	for i in range(1, PAUSE.size()):
+		if when <= PAUSE[i][0]:
+			return remap(when, PAUSE[i - 1][0], PAUSE[i][0], PAUSE[i - 1][1], PAUSE[i][1])
+	return PAUSE[-1][1]
+
 
 func _ears(m, _dt: float, _hero) -> void:
 	if t0 <= 0.0:
 		snd(m, "cf_gurgle")
 		fx.pours(bent)
-	show("pour", minf(t, EARS))
+	show("pour", paused(t))
 	if at(float(WET["pours"]) - 0.04):
 		K["water"] = snd(m, "cf_pour")
 	for w in WET["slaps"]:
@@ -553,6 +562,8 @@ func _ears(m, _dt: float, _hero) -> void:
 	if at(WET["toot"]):
 		var toot := snd(m, "cf_toot")
 		if toot != null:
+			# (sour: it sinks as it sounds)
+			toot.create_tween().tween_property(toot, "pitch_scale", 1.4, 0.26)
 			var ends: Tween = toot.create_tween()
 			ends.tween_interval(0.16)
 			ends.tween_property(toot, "volume_db", -50.0, 0.12)
