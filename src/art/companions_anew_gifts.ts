@@ -5,7 +5,7 @@
 //   WOLF      a pair of jaws that shut and hold
 //   BAT       heavy drops drawn up out of the bite to its mouth
 //   FOX       three gusts, broad before and torn behind, thrown off its flanks as it darts away
-//   TORTOISE  plates of its own shell that stand up before it, one after another
+//   TORTOISE  a bent wall of plates like its own shell's, stood up before its face one after another
 // And THE STRIKE'S OWN WAKE: for two pictures one torn sheet of air behind what strikes, broad at its end.
 import type { Px } from '../engine/px';
 import { rgba } from '../engine/px';
@@ -35,12 +35,12 @@ function mask(px: Px, polys: readonly (readonly P2[])[]): Uint8Array {
   }
   return m;
 }
-/** Some shapes laid: a dark rim, the body, light along the edge that is turned up and to the left. `under`: only where nothing of the animal is. */
-function lay(px: Px, polys: readonly (readonly P2[])[], c: Tones, o: { alpha?: number; under?: boolean } = {}): void {
+/** Some shapes laid: a dark rim, the body, light along the edge that is turned up and to the left. `under`: only where nothing of the animal is (or where nothing was: a map of it). */
+function lay(px: Px, polys: readonly (readonly P2[])[], c: Tones, o: { alpha?: number; under?: boolean | Uint8Array } = {}): void {
   const m = mask(px, polys), W = px.w, [r, b, l] = c.map((q) => rgba(q));
   const inn = (k: number): boolean => m[k] === 1 && m[k - 1] === 1 && m[k + 1] === 1 && m[k - W] === 1 && m[k + W] === 1;
   for (let k = W; k < m.length - W; k++) {
-    if (!m[k] || (o.under && px.d[k * 4 + 3] > 200)) continue;
+    if (!m[k] || (o.under && (o.under === true ? px.d[k * 4 + 3] > 200 : o.under[k]))) continue;
     const t = !inn(k) ? r : !inn(k - 1) || !inn(k - W) ? l : b;
     px.d[k * 4] = t[0]; px.d[k * 4 + 1] = t[1]; px.d[k * 4 + 2] = t[2]; px.d[k * 4 + 3] = o.alpha ?? 255;
   }
@@ -69,7 +69,7 @@ function sheet(line: readonly P2[], w: number, seed: number): P2[] {
   return [...L, ...R.reverse()];
 }
 
-/** What is laid on a picture of a bite (behind the biter, so that its jaws and talons stay in sight; the drops, the gusts and the plates before it): `since` its blow; `at`: where a point of its space is on the picture; `tip(t)`: where the end it strikes with is; `mid`: its middle now. */
+/** What is laid on a picture of a bite (behind the biter, so that its jaws, its talons and its face stay in sight; the drops and the gusts before it): `since` its blow; `at`: where a point of its space is on the picture; `tip(t)`: where the end it strikes with is; `mid`: its middle now. */
 export function layGift(px: Px, k: Kind, since: number, at: (p: V3) => P2, tip: (since: number) => V3, mid: V3): void {
   if (since < -1e-6 || since > GIFT_SECS - 1e-6) return;
   const age = since / GIFT_SECS, T0 = tip(0), T: V3 = k === 'wolf' ? [T0[0] + 6, T0[1], T0[2]] : T0, c = at(T), last = age > 0.72;
@@ -119,14 +119,15 @@ export function layGift(px: Px, k: Kind, since: number, at: (p: V3) => P2, tip: 
       lay(px, [sheet([0, 0.17, 0.34, 0.5, 0.67, 0.84, 1].map(pt), last ? 1.7 : 2.9, i * 3)], WIND);
     });
   } else {
-    // (the plates: before its face and over its back, each stood up in two pictures)
-    const C: readonly (readonly [number, number, number])[] = [[19, 0, 9], [13, -11, 9], [13, 11, 9], [9, 0, 21]];
-    C.forEach(([x, y, z], i) => {
-      const s = since - i * 0.03;
+    // (the plates: a bent wall of them before its face, edge to edge, stood up one after another from the middle out; its head and its foreleg stay before them)
+    const body = Uint8Array.from({ length: px.w * px.h }, (_, i) => (px.d[i * 4 + 3] > 200 ? 1 : 0)), h = at([T0[0] - 4, T0[1], T0[2]]), d0 = at(mid), d1 = at([mid[0] + 10, mid[1], mid[2]]), way = Math.atan2(d1[1] - d0[1], d1[0] - d0[0]);
+    [-0.5, 0.5, -1.5, 1.5].forEach((o, i) => {
+      const s = since - i * 0.025;
       if (s < 0) return;
-      const p = at([mid[0] + x, mid[1] + y, z]), g = Math.min(1, 0.55 + s / 0.06) * (last ? 0.72 : 1), r = 7.6 * g, hex = (q: number): P2[] => [0, 1, 2, 3, 4, 5].map((j) => { const a = (j * 60 + 30) * (Math.PI / 180); return [p[0] + Math.cos(a) * r * q, p[1] + Math.sin(a) * r * q * 1.08] as P2; });
-      lay(px, [hex(1)], ['#0b5f80', '#1798b8', '#c6fff8'], { alpha: 235 });
-      if (!last) lay(px, [hex(0.52)], ['#22c4d8', '#8af4f0', '#ffffff'], { alpha: 245 });
+      const a0 = way + o * 0.86, p: P2 = [h[0] + Math.cos(a0) * 15, h[1] + Math.sin(a0) * 15], g = Math.min(1, 0.55 + s / 0.06) * (last ? 0.72 : 1), r = 8 * g;
+      const hex = (q: number): P2[] => [0, 1, 2, 3, 4, 5].map((j) => { const a = (j * 60 + 30) * (Math.PI / 180); return [p[0] + Math.cos(a) * r * q, p[1] + Math.sin(a) * r * q * 1.08] as P2; });
+      lay(px, [hex(1)], ['#0b5f80', '#1798b8', '#c6fff8'], { alpha: 235, under: body });
+      if (!last) lay(px, [hex(0.52)], ['#22c4d8', '#8af4f0', '#ffffff'], { alpha: 245, under: body });
     });
   }
 }
