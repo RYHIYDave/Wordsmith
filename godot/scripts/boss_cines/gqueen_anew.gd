@@ -4,10 +4,11 @@
 ##   HE ALONE in her great glass: his own image, on the hall's own floor. SHE COMES UP BEHIND IT out of the dark, and her hand comes down on its shoulder:
 ##   one short line. He looks round: nobody. She turns from him to us, goes round him to the inside of the glass, and THROUGH it.
 ##   The glass goes out with her in slabs. High over him; and HER TRAIN comes last, wells up in the frame and fills it behind her.
-##   SHE COMES DOWN: her glass and every glass after it down the row, white, then black. The train pours over the sill and lies down where her fight has it.
+##   SHE COMES DOWN: her glass and every glass after it down the row, white, then broken. The train pours over the sill and lies down where her fight has it.
 ## THE TRAIN is her fight's cloth (act3/gqueen_train.gd) from its first picture to its last: one in the glass, cut to it; one on the hall's floor, whose
 ## stations her fight's own takes over (`_give_back`). The glasses close again in the fight's first second: they are whole when she fights.
-## SHE SAYS ONE LINE: `LINE`, the working text till the owner picks it; no voice yet: a take up to T.SAY_LONG seconds long is laid in at `her_line`.
+## SHE SAYS NOTHING FOR NOW: from T.SAY on a second and a half stand still, her hand on his shoulder, for one short line (`LINE`), when the owner has given it; its voice, a take up
+## to T.SAY_LONG seconds long, is laid in at `her_line`.
 extends RefCounted
 
 static var GQUEEN_ANEW_INTRO := false
@@ -23,7 +24,7 @@ const Anew := preload("res://scripts/gqueen_anew.gd")
 const T := preload("res://scripts/gqueen_fight_entrance_times.gd")
 const DIR := "res://assets/monsters"
 const FIGURE := "gqueen_fight_entrance"
-const LINE := "Look behind you."
+const LINE := ""
 ## (her voice for it, when there is one: assets/sound/<this>.mp3)
 const VOICE := "gqueen_comes"
 const RUN := 0.095
@@ -79,6 +80,8 @@ static func hand_down(c, _b) -> void:
 
 
 static func her_line(c, b) -> void:
+	if LINE == "":
+		return
 	c.m.call_line(LINE, float(b["secs"]))
 	if ResourceLoader.exists("res://assets/sound/%s.mp3" % VOICE):
 		c.m.mgr.sfx.play_file(VOICE, 0.0)
@@ -173,11 +176,6 @@ class Cloth extends Train:
 		_mat.set_shader_parameter("glassy", glassy)
 		_cloth.queue_redraw()
 		queue_redraw()
-
-	## (in the glass: no shade of it, none of its light about the hall)
-	func _shade() -> void:
-		if map != null:
-			super()
 
 	## (hung up, it hangs by where each station is told, not by her fight's sail)
 	func _up(i: int) -> Array:
@@ -511,7 +509,7 @@ class Scene extends Node:
 			var st: Node = m.mgr.perils.stands
 			outer = Cloth.new()
 			outer.map = m.mgr.map
-			outer.lit = true
+			outer.lit_by(m.mgr.main.look.anew if m.mgr.main.look != null else null)
 			st.get_parent().add_child(outer)
 			st.get_parent().move_child(outer, st.get_index())
 			rest = Cloth.new()
@@ -594,13 +592,14 @@ class Scene extends Node:
 	# --- the row ---
 
 	func _row(t: float) -> void:
-		for n in range(1, 7):
-			var i := (n - 1) * 2
+		for n in range(1, 6):
+			var i := n - 1
 			var k := t - T.CRACK - RUN * n
 			if k < 0.0:
 				continue
-			var w: Vector2 = QN.pier_glass(F, i)[0]
-			stand("hall%d" % i, int(pics["hall"][n % 4]), w, w.x + w.y + 0.01)
+			var w: Vector2 = preload("res://scripts/act3/gqueen_fight_marks.gd").hall_place(F, i)
+			# (as her fight breaks them: no two alike, the board behind)
+			thing("hall%d" % i, "gone%d_p" % (i % 5), w, w.x + w.y + 0.01)
 			var s := thing("flash%d" % i, "mask_p", w, w.x + w.y + 0.02)
 			s.modulate = Color(0.95, 0.97, 1.0, 1.0 - _e(0.07, 0.3, k))
 

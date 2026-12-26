@@ -1720,6 +1720,8 @@ func _word(at: Vector2, w: String, just_there := false) -> void:
 		if map == null or not map.walkable(floori(p.x), floori(p.y)):
 			p = at
 	p = _off_pits(p, at)
+	if preload("res://scripts/bare_film.gd").ON:
+		return
 	var n := _WordDrop.new()
 	n.sheet = sheet
 	n.src = pics["word:" + w]["rect"]
@@ -1741,6 +1743,8 @@ func word_color(w: String) -> Color:
 func _drop(kind: String, at: Vector2, pic: String, extra: Dictionary) -> void:
 	# (THE DAILY FLOOR: nothing drops but the fight's life orbs)
 	if main != null and main.daily != null and kind != "orb":
+		return
+	if preload("res://scripts/bare_film.gd").ON:
 		return
 	var n := Node2D.new()
 	var s := Sprite2D.new()

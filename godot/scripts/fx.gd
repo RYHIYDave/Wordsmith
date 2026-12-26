@@ -485,7 +485,7 @@ func follow_shots(shots: Array, pace := 1.0) -> void:
 		var w: Array = p.get("words", [])
 		var x: float = p["x"]
 		var y: float = p["y"]
-		if w.has("power"):
+		if _has(w, "power"):
 			for i in 2:
 				if roll.call(1.0):
 					add(x + L.rnd(-0.12, 0.12), y + L.rnd(-0.12, 0.12), 10.0 + L.rnd(-2, 2), L.rnd(-0.7, 0.7), L.rnd(-0.7, 0.7), L.rnd(-12, 26), L.rnd(0.16, 0.38), L.POWER_HOT[randi() % 4], 2.0 if randf() < 0.35 else 1.0, 60.0)
@@ -779,6 +779,8 @@ func mote(x: float, y: float, colors: PackedColorArray) -> void:
 
 ## A number, or a word, that rises (fx.ts float).
 func float_text(x: float, y: float, text: String, color: Color, big := false, z := 26.0) -> void:
+	if preload("res://scripts/bare_film.gd").ON:
+		return
 	# (what rises from the hero begins above the bar of life over their head, not on it)
 	var h := hero_at()
 	if absf(x - h.x) < 0.3 and absf(y - h.y) < 0.3:
@@ -1036,6 +1038,8 @@ func gust(x: float, y: float, r: float) -> void:
 ## The mark of the Power word where a hit lands: the floor cracks and glows, stone is thrown up, sparks fly, the screen
 ## kicks. `big` is an area ability (cracks out to its edge); otherwise the knock of a single hit (fx.ts powerImpact).
 func power_impact(x: float, y: float, r: float, big: bool) -> void:
+	if preload("res://scripts/bare_film.gd").ON:
+		return
 	# (one broad plate of the floor broken, in place of cracks with legs: attack_pile.gd)
 	if kit.his():
 		kit.pile("stone").broken(Vector2(x, y), r, big)
@@ -1091,7 +1095,7 @@ static func _round(v: float) -> int:
 
 
 static func _has(w, id: String) -> bool:
-	return w != null and id in w
+	return w != null and id in w and not (id == "power" and preload("res://scripts/bare_film.gd").ON)
 
 
 ## A number as the game writes it into a line (`${e.amount}`).
@@ -1360,7 +1364,7 @@ func _cast(e: Dictionary) -> void:
 	var white: Color = L.P["white"]
 	for b in e.get("behind", []):
 		# (left out: the words that are not a Warrior's of floors 1 to 10)
-		if not str(b) in CAST_WORDS and not L.HUE.has(str(b)):
+		if preload("res://scripts/bare_film.gd").ON or not str(b) in CAST_WORDS and not L.HUE.has(str(b)):
 			continue
 		var hue: Color = L.HUE[str(b)]
 		# (Might, Swiftness and Echoes have their own sign round the hero; the others get a pulse)
@@ -1801,7 +1805,7 @@ func _buff(e: Dictionary) -> void:
 	might_stacks = stacks
 	might_t = 5.0
 	# (one that only keeps the might up is not shown again: the embers round the hero already say how much there is)
-	if not grew:
+	if not grew or preload("res://scripts/bare_film.gd").ON:
 		return
 	var P: Dictionary = L.P
 	ring(x, y, 1.3 + stacks * 0.12, 0.26, PackedColorArray([P["bl4"], P["fr4"], P["fr5"], P["white"]]), false, {"heavy": true, "closing": true})
@@ -1962,7 +1966,7 @@ func update(dt: float, real: float) -> void:
 		might_t -= dt
 		if might_t <= 0.0:
 			might_stacks = 0
-		elif might_stacks >= 5 and randf() < 0.35 * dt * 60.0:
+		elif might_stacks >= 5 and not preload("res://scripts/bare_film.gd").ON and randf() < 0.35 * dt * 60.0:
 			var h := hero_at()
 			flames(h.x, h.y, 0.22, 1, 1.1)
 	# the particles: each falls, and bounces off the floor losing most of its way
@@ -2411,7 +2415,7 @@ func _paint_ground(c: CanvasItem) -> void:
 		rect(c, rx, ry - tall, 1, tall, Color(P["white"], al))
 		var part := floorf(tall * 0.6 + 0.5)
 		rect(c, rx - 1.0, ry - part, 1, part, Color(P["bu5"], al))
-	if might_stacks > 0:
+	if might_stacks > 0 and not preload("res://scripts/bare_film.gd").ON:
 		# "of Power": the floor under the hero glows hotter with every stack
 		var n := might_stacks
 		var h := hero_at()
@@ -2625,7 +2629,7 @@ func _paint_air(c: CanvasItem) -> void:
 	# "of Power": an ember circles the hero for every stack held: on a ring that is tilted, high behind the hero and low
 	# in front; the ones on the far side drawn small and dull and the near ones big and bright; each drags a tail of where
 	# it has just been; the more of them the faster the ring turns.
-	if might_stacks > 0:
+	if might_stacks > 0 and not preload("res://scripts/bare_film.gd").ON:
 		var h := hero_at()
 		var n := might_stacks
 		var fading := might_t < 1.0

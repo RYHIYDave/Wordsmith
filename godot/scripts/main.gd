@@ -1767,6 +1767,9 @@ func _ready() -> void:
 	# (his life bar and his thumb's mark put away in every entrance, ON: `--herobaroff=0` for a run with them: boss_cine.gd HERO_BAR_OFF)
 	if _arg("herobaroff") != "":
 		preload("res://scripts/boss_cine.gd").HERO_BAR_OFF = _arg("herobaroff") == "1"
+	# (a film with nothing on the glass: bare_film.gd)
+	if _arg("barefilm") != "":
+		preload("res://scripts/bare_film.gd").ON = _arg("barefilm") == "1"
 	# (THE FLESHMANCER PAINTED ANEW, off: `--fleshanew=1`: fleshmancer_anew.gd FLESH_ANEW)
 	if _arg("fleshanew") != "":
 		preload("res://scripts/fleshmancer_anew.gd").FLESH_ANEW = _arg("fleshanew") == "1"
