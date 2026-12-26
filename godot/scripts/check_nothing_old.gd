@@ -111,10 +111,37 @@ func _look(all := false) -> void:
 			var o := _of(a.stream.resource_path)
 			if float(o["drawn"]) < 0.0:
 				o["drawn"] = snappedf(now, 0.1)
+	if who != "" and _n % 4 == 0:
+		_who_shows(M.get_tree().root)
 	cost += Time.get_ticks_usec() - t0
 	if phase == "level" and boss_met and not _boss_was:
 		_boss_was = true
 		marks["boss_wakes"] = now
+
+
+## (`--who=ratking-`: every node that shows a picture whose file is called so, said once each: the node, its script, what is over it)
+var who := ""
+var _told := {}
+
+
+func _who_shows(n: Node) -> void:
+	if n is CanvasItem and not n.visible:
+		return
+	if n is Sprite2D and n.texture != null:
+		var t: Texture2D = n.texture.atlas if n.texture is AtlasTexture else n.texture
+		if t != null and t.resource_path.contains(who):
+			var chain := ""
+			var p := n
+			for i in 4:
+				if p == null:
+					break
+				chain += " < %s %s" % [p.name, p.get_script().resource_path.get_file() if p.get_script() != null else p.get_class()]
+				p = p.get_parent()
+			if not _told.has(chain):
+				_told[chain] = true
+				print("NOTHINGOLD shown %s at %.1f%s" % [t.resource_path.get_file(), _now(), chain])
+	for c in n.get_children():
+		_who_shows(c)
 
 
 func _mark(k: String) -> void:
@@ -128,6 +155,7 @@ func run(main, hero, d: String) -> void:
 	dir = d
 	hurts = true
 	evades = true
+	who = M._arg("who")
 	_list("res://assets")
 	M.get_tree().process_frame.connect(_look)
 	for spec in M._arg("spec").split(",", false):

@@ -24,6 +24,8 @@ const BODIES := {
 	"swan": ["palace_small", "PALACE_SMALL_ANEW"], "lady": ["palace_small", "PALACE_SMALL_ANEW"], "order": ["palace_small", "PALACE_SMALL_ANEW"],
 	"dancer": ["dancers_anew", "DANCERS_ANEW"], "hshape": ["dancers_anew", "DANCERS_ANEW"],
 }
+## HIS BODY (baked_figure.gd `clear`): the figures whose new fight draws them itself, their own sprite hidden all the while.
+const BODILESS := {"ratking": ["act2/ratking_fight", "RATKING_FIGHT"]}
 const HoldList := preload("res://scripts/hold_list.gd")
 
 
@@ -35,6 +37,10 @@ static func films(kind: String) -> bool:
 ## Whether one of the crowd's `kind` wears a new body.
 static func body(kind: String) -> bool:
 	return _on(BODIES, kind)
+
+
+static func bodiless(figure: String) -> bool:
+	return _on(BODILESS, figure)
 
 
 static func _on(of: Dictionary, kind: String) -> bool:

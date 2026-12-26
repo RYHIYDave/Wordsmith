@@ -53,6 +53,10 @@ var fetched := false
 var near := false
 ## (THE CULT ANEW, cult_anew.gd: its pictures drawn in its stead by another figure: none of its own sheets asked for)
 var stand_in := false
+## (one whose new fight shows him by pictures of its own, his body here hidden from first to last: nothing_old.gd: its measures are as ever, its pictures one empty one, none
+## of its sheets asked for; so nothing that lies over a body, a tint of fire or frost, has the old one's shape)
+var clear := false
+static var _empty: Texture2D = null
 
 
 func _init(dir: String, figure: String, lists_info: Dictionary, defer := false, near_him := false) -> void:
@@ -67,6 +71,7 @@ func _init(dir: String, figure: String, lists_info: Dictionary, defer := false, 
 	deferred = defer and not lazy
 	stand_in = load("res://scripts/cult_anew.gd").stands_in(figure)
 	near = (near_him or stand_in) and not lazy and not deferred
+	clear = near and preload("res://scripts/nothing_old.gd").bodiless(figure)
 	_list = Ink.list_beside("%s/%s_ink.png" % [dir, figure])
 	for s in data["sheets"]:
 		var path := Ink.path("%s/%s" % [dir, s])
@@ -225,8 +230,14 @@ func frame(fx: float, fy: float, list: String, i: int, eight := false) -> Dictio
 	var p: Dictionary = _parts[int(f[5])]
 	var d := float(p.get("density", 1))
 	var tex := AtlasTexture.new()
-	tex.atlas = _sheet(int(f[0]))
-	tex.region = Rect2(f[1], f[2], f[3], f[4])
+	if clear:
+		if _empty == null:
+			_empty = ImageTexture.create_from_image(Image.create_empty(512, 512, false, Image.FORMAT_LA8))
+		tex.atlas = _empty
+		tex.region = Rect2(0, 0, minf(f[3], 512.0), minf(f[4], 512.0))
+	else:
+		tex.atlas = _sheet(int(f[0]))
+		tex.region = Rect2(f[1], f[2], f[3], f[4])
 	var anchor := Vector2(p["ax"], p["ay"]) * d
 	# (mirrored about its anchor: what was ax from the left edge is ax from the right)
 	var offset := Vector2(anchor.x - float(f[3]), -anchor.y) if left else -anchor
@@ -275,7 +286,7 @@ static func _count_at_once(t0: int) -> void:
 
 ## (a figure fetched when it is wanted) All its sheets asked for off the game's thread now, to be in hand when it is first seen.
 func fetch() -> void:
-	if not (deferred or near) or fetched or stand_in:
+	if not (deferred or near) or fetched or stand_in or clear:
 		return
 	fetched = true
 	for n in _paths.size():
@@ -347,7 +358,7 @@ func collect() -> void:
 
 ## (a figure held only near him) Whether every sheet of it is in hand (those come in taken first).
 func whole() -> bool:
-	if not near or stand_in:
+	if not near or stand_in or clear:
 		return true
 	if not fetched:
 		return false
