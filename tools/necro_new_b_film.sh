@@ -11,9 +11,10 @@ if [ -n "$MOVIE" ]; then
   [ -e override.cfg ] && { echo "override.cfg is there already"; exit 1; }
   trap 'rm -f override.cfg' EXIT; printf '[display]\nwindow/size/viewport_width=1266\nwindow/size/viewport_height=584\n' > override.cfg
   timeout ${SECS:-900} xvfb-run -a godot $A --write-movie "$OUT/f.avi" $B > "$OUT/log" 2>&1
-  # (from its first word to its last, 1266 x 584; as loud as a film is: -17 LUFS, no peak over -1.5 dB)
-  LAST=$(grep -aE "^FILM [0-9.]+ end" "$OUT/log" | awk '{print $2}'); ALL=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$OUT/f.avi"); FROM=$(awk "BEGIN{print $ALL - $LAST - ${TAIL:-0}}")
-  ffmpeg -nostdin -v error -y -ss "$FROM" -t "$LAST" -i "$OUT/f.avi" -vf crop=1266:584:0:0 -c:v libx264 -preset slow -crf "${CRF:-19}" -maxrate 4200k -bufsize 8400k -pix_fmt yuv420p -af loudnorm=I=-17:TP=-1.5:LRA=11,aresample=48000 -c:a aac -b:a 160k -movflags +faststart "$OUT/film.mp4"
+  # (from its first picture, which it tells itself (FROM), to its last word, 1266 x 584; as loud as a film is: -17 LUFS, no peak over -1.5 dB)
+  LAST=$(grep -aE "^FILM [0-9.]+ end" "$OUT/log" | awk '{print $2}'); FROM=$(grep -a "^FROM " "$OUT/log" | awk '{print ($2 + 1) / 30}')
+  [ -z "$FROM" ] && FROM=$(awk "BEGIN{print $(ffprobe -v error -show_entries format=duration -of csv=p=0 "$OUT/f.avi") - $LAST - ${TAIL:-0}}")
+  ffmpeg -nostdin -v error -y -ss "$FROM" -t "$LAST" -i "$OUT/f.avi" -vf crop=1266:584:0:0 -c:v libx264 -preset slow -crf "${CRF:-19}" -maxrate ${RATE:-3700}k -bufsize $((${RATE:-3700} * 2))k -pix_fmt yuv420p -af loudnorm=I=-17:TP=-1.5:LRA=11,aresample=48000 -c:a aac -b:a 160k -movflags +faststart "$OUT/film.mp4"
   ffprobe -v error -show_entries format=duration,size -of csv=p=0 "$OUT/film.mp4"
 else timeout ${SECS:-600} xvfb-run -a godot $A $B > "$OUT/log" 2>&1; fi
-grep -E "^FILM |SCRIPT ERROR|^SHOWN|^OWN|^SPOT|Parse Error|Resource file not found" "$OUT/log" | cut -c1-260 | head -${LINES_:-40}
+grep -E "^FILM |^FROM |^SOUNDS |SCRIPT ERROR|^SHOWN|^OWN|^SPOT|Parse Error|Resource file not found" "$OUT/log" | cut -c1-260 | head -${LINES_:-40}
