@@ -22,8 +22,7 @@ const NAME := "cantor_entrance"
 ## (HIM PAINTED AGAIN, act1/cantor_anew.gd, off till his yes: the same scene and times, his new figure; the bell seen as dust and stones that jump)
 const Anew := preload("res://scripts/act1/cantor_anew.gd")
 static func figure() -> String:
-	# (HIS NEW FIGHT, off: the great bell on its chain on his staff here too)
-	return "cantor_fight_entrance" if Anew.CANTOR_ANEW and Anew.CANTOR_FIGHT else "cantor_entrance_anew" if Anew.CANTOR_ANEW else NAME
+	return "cantor_entrance_anew" if Anew.CANTOR_ANEW else NAME
 
 ## ITS SWITCH, on: `--cantorintro=0` for a run without (main.gd).
 static var CANTOR_INTRO := true
