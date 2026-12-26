@@ -82,6 +82,8 @@ const GOES := """
 uniform sampler2D ink : filter_nearest, repeat_disable;
 uniform vec3 blow = vec3(0.0);
 uniform vec3 into = vec3(1.0, 0.0, 0.0);
+// (how far some of its rags hold on longer than others, dots)
+uniform float uneven = 80.0;
 uniform vec2 feet = vec2(0.0);
 // (his back through the mist, as a fin: what of him is under this line, on the screen, is mist; torn along it)
 uniform float line = 1e9;
@@ -100,7 +102,7 @@ void fragment() {
 		float across = (a + 3.6 * sin(a * 0.13 + 1.0) + 3.0 * sin(l * 0.05 + a * 0.05)) / 11.0;
 		float rag = floor(across);
 		float side = fract(across) - 0.5;
-		float u = l - mix(150.0, -190.0, into.z) + (hash(rag) - 0.5) * 80.0;
+		float u = l - mix(150.0, -190.0, into.z) + (hash(rag) - 0.5) * uneven;
 		float fur = u + 30.0 * abs(side) + 11.0 * hash(floor(a * 0.5) + 3.0) - 12.0;
 		if (fur > 0.0) {
 			float out_ = max(0.0, u) / (24.0 + 32.0 * hash(rag + 31.0));

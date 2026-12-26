@@ -49,6 +49,10 @@ func run(main, hero, d: String) -> void:
 			await _light()
 		"nooks":
 			await _nooks()
+		"sides":
+			await _sides()
+		"rolls":
+			await _rolls()
 		"cost":
 			await _cost()
 		"fall":
@@ -132,6 +136,59 @@ func _held(at: Vector2, face: Vector2, list := "", i := 0) -> void:
 	boss._place()
 
 
+## `--what=rolls`: the hero stands still and is always as in the middle of a roll; then the same without it. None of his blows may find him in the first, nor move him, nor take his leg.
+func _rolls() -> void:
+	RenderingServer.render_loop_enabled = false
+	for rolls in [true, false]:
+		await _begin(M._arg("cls") if M._arg("cls") != "" else "warrior")
+		var W = boss.h2
+		boss.life = boss.max_life * 0.45
+		W.plan = ["pounce", "runby", "leg", "mist", "howl", "pounce", "ring", "leg", "runby"]
+		W.to("hunt", 0.3)
+		for k in W.tally:
+			W.tally[k] = [0, 0]
+		var t := 0.0
+		var moved := 0.0
+		var hauled := 0.0
+		var had: float = h.life
+		while t < 45.0:
+			h.life = h.max_life
+			h.auto_attack = false
+			h.auto_dir = Vector2.ZERO
+			if rolls:
+				h._invuln = maxf(h._invuln, 0.2)
+			var was: Vector2 = h.world
+			await M.get_tree().process_frame
+			t += M.get_process_delta_time()
+			moved += h.world.distance_to(was)
+			hauled += M.get_process_delta_time() if W.ph == "haul" else 0.0
+			boss.life = boss.max_life * 0.45
+			had = minf(had, h.life)
+		var hits := {}
+		for k in ["pounce", "runby", "leg", "mist", "ring", "ice", "after"]:
+			hits[k] = W.tally[k]
+		print("WOLFROLLS %s: did and hit %s; the hero moved %.1f tiles, by the leg %.1f s, his least life %d%%" % ["in a roll" if rolls else "standing", hits, moved, hauled, roundi(100.0 * had / h.max_life)])
+	RenderingServer.render_loop_enabled = true
+
+
+## `--what=sides --list=walk --i=0`: one of his pictures from all eight sides, and where his eyes are in it.
+func _sides() -> void:
+	await _on_the_ice("warrior")
+	h.world = home + Vector2(3.0, 3.0)
+	h._place()
+	RenderingServer.render_loop_enabled = true
+	for k in 8:
+		for n in 12:
+			boss.h2.ground.fresh()
+			_held(Vector2.ZERO, Vector2.from_angle(PI / 4.0 + k * TAU / 8.0), str(M._arg("list")), int(M._arg("i")))
+			for x in [2.0, 1.0, 0.0, -1.0, -2.0]:
+				boss.h2.ground.part(boss.world + boss.face * x, 1.5, 1.0)
+			await M.get_tree().process_frame
+			_nothing_over()
+		print("WOLFSIDE %d: his eyes %s" % [k, (boss._lit_f.get("lights", []) as Array).map(func(q): return "%d %d" % [q["dx"] * 2.0 * boss.look, q["dy"] * 2.0 * boss.look])])
+		await _snap("side_%d" % k)
+
+
 ## As his drawn page's first picture has it: he comes on slowly through it, low, the hero before him.
 func _mist_still() -> void:
 	await _on_the_ice("warrior")
@@ -177,7 +234,7 @@ const STILLS := [
 	["skidround", "pounce", false, Vector2(1.0, 3.3), "aside", [["round_1", "skid", 0.10], ["round_2", "skid", 0.42], ["round_3", "skid", 0.80], ["round_4", "skid", 1.25]]],
 	["runby", "runby", false, Vector2(2.4, -3.6), "stand", [["runby_round", "round", 0.6], ["runby_sign", "in", 0.16], ["runby_blow", "slash", 0.235], ["runby_after", "slash", 0.30]]],
 	["mist", "mist", false, Vector2(-3.0, -1.6), "stand", [["mist_into", "into", -0.3], ["mist_sign", "bank", 0.6], ["mist_blow", "pounce", 0.13]]],
-	["ring", "ring", false, Vector2(-3.0, -1.0), "stand", [["ring_shuts", "ring", 0.45], ["ring_sign", "ring", 1.35], ["ring_breath", "ring", 1.80], ["ring_fin", "ring", 2.72], ["ring_blow", "pounce", 0.15]]],
+	["ring", "ring", false, Vector2(-3.0, -1.0), "stand", [["ring_shuts", "backs", 0.75], ["ring_sign", "ring", 1.35], ["ring_breath", "ring", 1.80], ["ring_fin", "ring", 2.72], ["ring_blow", "pounce", 0.15]]],
 	["found", "ring", false, Vector2(-3.0, -1.0), "seek", [["found_1", "fall", 0.14], ["found_2", "fall", 0.62], ["found_3", "fall", 1.16]]],
 	["howl", "howl", false, Vector2(-3.0, -2.0), "off", [["howl_1", "cry", 1.25], ["howl_cracks", "cry", 1.72], ["howl_shadow", "cry", 2.62], ["howl_strikes", "cry", 2.98], ["howl_down", "down", 0.38], ["howl_over", "over", 0.30], ["smash_sign", "crouch", 0.25], ["smash_blow", "pounce", 0.20]]],
 	["leg", "leg", true, Vector2(-3.3, -0.4), "stand", [["leg_sign", "crouch", 0.36], ["leg_has", "haul", 0.34], ["leg_drags", "haul", 0.95]]],
@@ -354,6 +411,10 @@ func _as_it_was(W, second: bool) -> void:
 		if is_instance_valid(b):
 			b.queue_free()
 	W.ice.blocks.clear()
+	for f in W.ice.feet:
+		if is_instance_valid(f):
+			f.queue_free()
+	W.ice.feet.clear()
 	W._shut()
 	W._let_go(boss, h)
 	W.ground.let_go()

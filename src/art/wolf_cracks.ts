@@ -80,7 +80,9 @@ function slab(put: (x: number, y: number, v: number, w: number) => void, X: numb
 export function struck(n: number): Crack {
   const W = 440, H = 214, ax = 220, ay = 102, arms: Arm[] = [], s = 900 + n * 53, k = 5 + (n % 2), a0 = 360 * hash(n, 0, 321), heart: P2 = [26 * (hash(s, 1, 326) - 0.5), 22 * (hash(s, 2, 326) - 0.5)], second: P2 = [heart[0] + (hash(s, 3, 326) < 0.5 ? -1 : 1) * 19, heart[1] + 8 * (hash(s, 4, 326) - 0.5)];
   for (let i = 0; i < k; i++) {
-    const a = a0 + (360 / k) * (i + 0.7 * (hash(s, i, 322) - 0.5)), long = (i === n % k || i === (n + 2) % k ? 124 : 48) + 44 * hash(s, i, 323), wide = (long > 100 ? 13 : 8.5) + 3 * hash(s, i, 324), root: P2 = [Math.cos(a * D) * 50, Math.sin(a * D) * 40];
+    // (none runs straight up the picture: a crack that does looks like a bare tree that stands there)
+    let a = (((a0 + (360 / k) * (i + 0.7 * (hash(s, i, 322) - 0.5))) % 360) + 360) % 360; if (a > 222 && a < 318) a = a < 270 ? 222 - (a - 222) * 0.4 : 318 + (318 - a) * 0.4;
+    const long = (i === n % k || i === (n + 2) % k ? 124 : 48) + 44 * hash(s, i, 323), wide = (long > 100 ? 13 : 8.5) + 3 * hash(s, i, 324), root: P2 = [Math.cos(a * D) * 50, Math.sin(a * D) * 40];
     grow(arms, s + i * 11, root, a, wide, long, 0);
     // (and in, under it, to where the others are)
     const to = Math.hypot(root[0] - heart[0], root[1] - heart[1]) < Math.hypot(root[0] - second[0], root[1] - second[1]) ? heart : second, m: P2 = [mix(root[0], to[0], 0.5) + 11 * (hash(s, i, 327) - 0.5), mix(root[1], to[1], 0.5) + 11 * (hash(s, i, 328) - 0.5)];

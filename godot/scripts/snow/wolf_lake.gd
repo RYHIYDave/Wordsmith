@@ -3,7 +3,8 @@
 ## the boss list leads to it (boss_door.gd), and with it on he is met here ALONE: the pinewood's glade has no wolf.
 ##   THE HALL is one picture, one byte a dot, coloured by one shader; what stands on the lake and round it are pieces of one sheet, coloured the same.
 ##   THE MIST on it is snow/wolf_mist.gd; its ice, what his claws do to it and what his howl breaks out of the fall, snow/wolf_ice.gd. Both are made as the wolf first asks for them.
-##   A CLOUD goes before the moon (`cloud`): its shade comes over the lake from the left, half a second; and goes from it the same way, twice as fast.
+##   THE DARK OF THE RING (`night`, `day`): a cloud goes before the moon; it comes in from the edges of the lake, behind the mist, to where the hero stands; and it goes from where the wolf breaks
+##   out, outward, as the mist goes.
 extends Node2D
 
 ## PICTURES FIRST: off until the yes. (`--wolfice=1` for a run; `--newfights=wolf`: he with all that is his.)
@@ -14,24 +15,37 @@ const DIR := "res://assets/wolf_lake/"
 ## The firs that carry snow.
 const LOADED := ["whole1", "whole2", "bowed", "snapped", "leaning", "twins", "buried", "buried2", "old", "young", "young2"]
 
+## THE DARK, for all that is drawn of this lake: its middle, how far from there it begins, whether there is any. It comes in three steps, the edge of each torn into long streaks along the wind, as the
+## snow and the mist lie here: never a round blot.
+const NIGHT := """
+uniform vec4 shade = vec4(0.0);
+float night_h(vec2 q) { return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }
+float night_streak(vec2 p, float long, float high) {
+	vec2 q = vec2((p.x - 6.0 * p.y) / long, floor(p.y / high));
+	float i = floor(q.x), f = q.x - i;
+	return mix(night_h(vec2(i, q.y)), night_h(vec2(i + 1.0, q.y)), f * f * (3.0 - 2.0 * f));
+}
+vec3 night(vec3 c, vec2 p) {
+	if (shade.w <= 0.0) return c;
+	vec2 o = (p - shade.xy) * vec2(1.0, 1.75);
+	float a = atan(o.y, o.x + 0.001);
+	float far = length(o) * (1.0 + 0.09 * sin(a * 3.0 + 0.7) + 0.05 * sin(a * 7.0 + 1.7)) - shade.z;
+	if (far > 330.0) return c * vec3(0.52, 0.55, 0.72);
+	far += 230.0 * (night_streak(p, 90.0, 9.0) - 0.5) + 130.0 * (night_streak(p + 31.0, 46.0, 3.0) - 0.5);
+	return far > 150.0 ? c * vec3(0.52, 0.55, 0.72) : far > 75.0 ? c * vec3(0.68, 0.70, 0.82) : far > 0.0 ? c * vec3(0.84, 0.85, 0.92) : c;
+}
+"""
 const INKS := """
 shader_type canvas_item;
 render_mode unshaded;
 uniform sampler2D tones : filter_nearest, repeat_disable;
-// (the cloud before the moon: from where to where its shade lies over the lake, and how deep: `cloud`)
-uniform vec3 shade = vec3(0.0);
+//NIGHT
 varying vec2 w;
 void vertex() { w = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
 void fragment() {
 	int d = int(texture(TEXTURE, UV).r * 255.0 + 0.5) - 1;
 	if (d < 0) discard;
-	vec3 c = texelFetch(tones, ivec2(d, 0), 0).rgb;
-	if (shade.z > 0.0) {
-		float s = w.x + 0.42 * w.y + 30.0 * sin(w.y * 0.019) + 19.0 * sin(w.x * 0.031 + 1.0);
-		c *= mix(vec3(1.0), vec3(0.52, 0.55, 0.72), shade.z * step(shade.x, s) * step(s, shade.y));
-	}
-	// (a block of ice behind which somebody stands thins: snow/wolf_ice.gd Block)
-	COLOR = vec4(c, COLOR.a);
+	COLOR = vec4(night(texelFetch(tones, ivec2(d, 0), 0).rgb, w), COLOR.a);
 }
 """
 
@@ -62,9 +76,10 @@ var land_mist := {}
 var _snowy := PackedByteArray()
 var firs: Array = []
 var _slides = null
-## The cloud's shade: from where to where it lies, and how deep (INKS); whether it is wanted.
-var shade := Vector3.ZERO
-var _cloud := false
+## The dark (NIGHT): and how it goes in or out: from where to where, after so long, for so long.
+var shade := Vector4.ZERO
+var _way := [0.0, 0.0, 0.0, 0.0]
+var _since := 0.0
 
 
 func _init() -> void:
@@ -89,7 +104,7 @@ func lay(floor_layer: Node2D, _map) -> void:
 	bare_pic = load(DIR + "bare.png")
 	mat = ShaderMaterial.new()
 	mat.shader = Shader.new()
-	mat.shader.code = INKS
+	mat.shader.code = INKS.replace("//NIGHT", NIGHT)
 	mat.set_shader_parameter("tones", tones)
 	hall = Sprite2D.new()
 	hall.texture = ground_pic
@@ -252,34 +267,51 @@ class Slides extends Node2D:
 						draw_rect(Rect2((foot + Vector2(x - w * 0.3, -y - 2.0)).round(), Vector2(w * 0.5, y * 0.5)), c)
 
 
-## A cloud goes before the moon, or from before it.
-const SHADE_FROM := -1050.0
-const SHADE_TO := 1650.0
-const SHADE_PACE := 4600.0
-## (it goes twice as fast as it came: he bursts out into the moon)
-const SHADE_GOES := 9800.0
+## How far off it is out of sight; and how far in it lies over all of it.
+const OUT := 1080.0
+const IN := -340.0
 
 
-## What the cloud makes of a colour that lies at `p` (the screen), as INKS has it: for what is drawn by hand (snow/wolf_ice.gd Score).
+## What the dark makes of a colour that lies at `p` (the screen), as NIGHT has it: for what is drawn by hand (snow/wolf_ice.gd Score).
 func dark(p: Vector2) -> Color:
-	var s := p.x + 0.42 * p.y + 30.0 * sin(p.y * 0.019) + 19.0 * sin(p.x * 0.031 + 1.0)
-	return Color(0.52, 0.55, 0.72) if shade.z > 0.0 and s >= shade.x and s <= shade.y else Color.WHITE
+	if shade.w <= 0.0:
+		return Color.WHITE
+	var o := (p - Vector2(shade.x, shade.y)) * Vector2(1.0, 1.75)
+	var a := atan2(o.y, o.x + 0.001)
+	var far := o.length() * (1.0 + 0.09 * sin(a * 3.0 + 0.7) + 0.05 * sin(a * 7.0 + 1.7)) + 14.0 * sin(p.x * 0.031 + p.y * 0.05) - shade.z
+	return Color(0.52, 0.55, 0.72) if far > 120.0 else Color(0.76, 0.78, 0.87) if far > 0.0 else Color.WHITE
 
 
+## IT COMES IN from all sides toward `at` (the screen), after `late` seconds, for `secs`.
+func night(at: Vector2, late: float, secs: float) -> void:
+	shade = Vector4(at.x, at.y, OUT, 1.0)
+	_way = [OUT, IN, late, secs]
+	_since = 0.0
+
+
+## IT GOES from `at` outward, for `secs`. (It had not closed yet: back the way it came.)
+func day(at: Vector2, secs: float) -> void:
+	if shade.w <= 0.0 or _way[1] > 0.0:
+		return
+	if shade.z <= 0.0:
+		shade = Vector4(at.x, at.y, IN, 1.0)
+	_way = [shade.z, OUT, 0.0, secs]
+	_since = 0.0
+
+
+## At once (the checks').
 func cloud(on: bool) -> void:
-	if on and not _cloud:
-		shade = Vector3(SHADE_FROM, SHADE_FROM, 1.0)
-	_cloud = on
+	shade = Vector4(mid.x, mid.y, IN, 1.0) if on else Vector4.ZERO
+	_way = [IN, IN, 0.0, 0.0]
+	mat.set_shader_parameter("shade", shade)
 
 
 func _process(dt: float) -> void:
-	if shade.z <= 0.0:
+	if shade.w <= 0.0:
 		return
-	if _cloud:
-		shade.y = minf(SHADE_TO, shade.y + SHADE_PACE * dt)
-	else:
-		shade.x += SHADE_GOES * dt
-		shade.y = maxf(shade.y, minf(SHADE_TO, shade.y + SHADE_GOES * dt))
-		if shade.x > SHADE_TO:
-			shade = Vector3.ZERO
+	_since += dt
+	var k := clampf((_since - float(_way[2])) / maxf(0.001, float(_way[3])), 0.0, 1.0)
+	shade.z = lerpf(_way[0], _way[1], k * k * (3.0 - 2.0 * k))
+	if k >= 1.0 and float(_way[1]) > 0.0:
+		shade = Vector4.ZERO
 	mat.set_shader_parameter("shade", shade)
