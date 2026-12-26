@@ -2,8 +2,9 @@
 ##   It breaks out of the hub in broad uneven shafts, six tones from almost white to deep honey, torn by the dust that flies in it (BEHIND: under the
 ## wheel's stones, the name and the Warrior, who stand dark before it). Then the dust comes before them too, until there is nothing else (BEFORE).
 ##   There the game takes over. The view comes along (take): it hangs on the window itself, not in the game's scene, so that it stands while the
-## game is built behind it, also when the scene is loaded anew (main.gd _begin_again). Once the game is seen it thins away, where it was brightest first,
-## its last streaks and leaves fly past, and it goes by itself. The sounds of the turning wheel are played from here for the same reason.
+## game is built behind it, also when the scene is loaded anew (main.gd _begin_again). Once the game is there the dust tears open round the
+## middle of the screen, the light goes out in the hub, the last streaks and leaves fly past, and all of it goes by itself. The sounds of the turning
+## wheel are played from here for the same reason.
 extends CanvasLayer
 
 const Leafs := preload("res://scripts/title_leaf.gd")
@@ -46,11 +47,12 @@ uniform float near = 0.01;
 uniform float far = 0.02;
 uniform float go = 0.0;
 uniform float hall = 0.0;
-// (so far out of the wheel it has come; how much brighter than it will stand)
+// (so far out of the wheel it has come; how much brighter there than it will stand)
 uniform float front = 1.0;
 uniform float flash = 0.0;
-uniform float gold = 0.0;
+// (the floor: how far it has turned to gold, how much of its flags is still seen in it. In the wheel: how bright the place behind is, that shows where it is darker)
 uniform float gild = 0.0;
+uniform float gold = 0.0;
 uniform float place = 0.80;
 varying vec2 at;
 void vertex() { at = VERTEX; }
@@ -147,7 +149,7 @@ const BEFORE := "shader_type canvas_item;
 render_mode unshaded;" + PAINT + "
 // (how much of all it covers, and where it comes last; how far it has opened on the game, round the middle of the screen first)
 uniform float cover = 0.0;
-uniform vec4 last[3];
+uniform vec4 last[2];
 uniform float open = 0.0;
 uniform vec4 screen;
 void fragment() {
@@ -155,7 +157,7 @@ void fragment() {
 	vec2 q = out_of(p);
 	if (cover < 1.0) {
 		float keep = 0.0;
-		for (int i = 0; i < 3; i++) { keep = max(keep, 1.0 - smoothstep(0.6, 1.5, length((p - last[i].xy) / last[i].zw))); }
+		for (int i = 0; i < 2; i++) { keep = max(keep, 1.0 - smoothstep(0.6, 1.5, length((p - last[i].xy) / last[i].zw))); }
 		if (torn(q, 401.0, vec4(0.46, 0.30, 0.16, 0.08)) > cover - 0.24 * keep) { discard; }
 	}
 	float l = strong(q, shaft(q));
@@ -165,7 +167,7 @@ void fragment() {
 		float n = torn(q, 433.0, vec4(0.46, 0.30, 0.16, 0.08));
 		if (mix(0.62 - r / 90.0 + 0.7 * (n - 0.5), n, smoothstep(8.0, 48.0, r)) < 0.10 + 1.40 * open - 0.42 * min(1.3, length((p - screen.xy) / screen.zw)) + 0.10 * clamp(l, 0.0, 1.0)) { discard; }
 		// (what it was lit by is gone)
-		l = min(l, 1.05) - open * (0.55 + 0.75 * (1.0 - smoothstep(20.0, 80.0, r)));
+		l -= open * (0.55 + 0.75 * (1.0 - smoothstep(20.0, 80.0, r)));
 	}
 	COLOR = vec4(ink[min(tone(q, l), 5)], 1.0);
 }"
@@ -200,7 +202,7 @@ func behind(room: Node2D, plate: Callable) -> void:
 ## What of it comes before everything, and the leaves it throws out: on top of all.
 func before() -> void:
 	_before = _put(BEFORE, func(ci: Node2D) -> void: ci.draw_rect(Rect2(Vector2.ZERO, SIZE), Color.WHITE))
-	_before.material.set_shader_parameter("last", PackedVector4Array([Vector4(447, 306, 52, 74), Vector4(512, 268, 58, 26), Vector4(505, 194, 1, 1)]))
+	_before.material.set_shader_parameter("last", PackedVector4Array([Vector4(447, 306, 52, 74), Vector4(512, 268, 58, 26)]))
 	_blown = _put("", _air.draw)
 	var r := RandomNumberGenerator.new()
 	r.seed = 12
@@ -244,6 +246,11 @@ static func grain() -> ImageTexture:
 			b[i] = r.randi() % 256
 		_grain = ImageTexture.create_from_image(Image.create_from_data(64, 64, false, Image.FORMAT_R8, b))
 	return _grain
+
+
+## (the picture it falls on is another one: the tablet's form)
+func redraw() -> void:
+	_behind.queue_redraw()
 
 
 ## As long as no game is begun nothing of it is seen, and nothing is reckoned.

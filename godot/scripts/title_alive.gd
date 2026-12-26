@@ -725,6 +725,7 @@ func _name_form() -> void:
 	_plate = load(DIR + ("1_plate_tall.png" if tall else "1_plate.png"))
 	_open.create_from_image_alpha(_plate.get_image())
 	_n["plate"].queue_redraw()
+	_light.redraw()
 	var f: Film = F["nametall" if tall else "name"]
 	var m: ShaderMaterial = _n["name"].material
 	m.set_shader_parameter("ink", _inks(["nametall" if tall else "name"]))
