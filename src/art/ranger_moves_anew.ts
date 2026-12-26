@@ -21,6 +21,7 @@ import { WILD } from './moves3';
 import { PLAIN_BOW } from './ranger_up';
 import type { BowAt, BowDraw, BowSkin, RuFrame, RuSide } from './ranger_up';
 import { paintRuMove } from './ranger_up_art';
+import { RANGER_CALM, calmBlaze } from './ranger_calm';
 import { turnedStage } from './warrior_up';
 import type { Stage } from './skin';
 
@@ -495,8 +496,10 @@ EXTRA.set('hold', (_st, at, d) => {
 });
 /** THE LIGHT ON THE ARROW: thin torn sheets of it lying along the shaft and out past the head, longer and hotter with each step; never a tube, never a star. */
 function blaze(n: number): Extra {
-  return (_st, at, d) => {
+  return (st, at, d) => {
     if (!d.strung) return;
+    // (in the paint of the other ten it is one flame in three tones: art/ranger_calm.ts, behind its switch)
+    if (RANGER_CALM.on) { calmBlaze(st, at, n); return; }
     const s = at.s, tip = add(s.handR, mul(at.p3, ARROW_LONG * B.tall)), f = Math.round(at.t * 30), sd = norm([-at.p3[1], at.p3[0], 0]), up = at.ac;
     const past = [3, 7, 12][n], rows = [2, 4, 6][n];
     for (let i = 0; i < rows; i++) {

@@ -5,21 +5,27 @@
 //   tone from the shoulder to the hem, light at its one side and dark at its other; a boot is a shaft, a cuff and a foot; his bow one clean limb up and one down. His face is DRAWN, dot by dot, for each side it is seen from (`FACES`).
 //   HIS FEATHER hangs from his cap by engine/tails.ts (scripts/tails.gd in the game) and has its calm paint there: `FEATHER.calm`, to be switched on with this one.
 //   LEFT OUT, as at his size they were only dots: the lacing of the tunic, the straps of his bracers, the thread over the cloak's hem, the cords round the bow's limbs, the seam of the boots, the pouch at his belt.
-//   NOT YET HERE (he only stands): the arrow's ghost, the snare, the horn, the squirrel, his six other bows. They are in art/ranger_anew.ts and come with his moves.
+//   HIS MOVES are in it too: what his release leaves (string and arrow of the picture before), the snare, the horn, the squirrel, the light on the Power Draw's arrow (`calmBlaze`), and his six other bows
+//   (art/bow_skins.ts: their own solids in this paint). What is only light is painted as he is: few clean tones, no lone dots.
 import type { Light } from '../engine/px';
 import type { TailRoot } from '../engine/tails';
 import { Sculpt } from '../dev/sculpt';
-import { CYAN } from './kit';
-import { ARROW_LONG, BOW_BRACE, BOW_HALF } from './moves3';
-import type { RuAround, RuFrame, RuSide } from './ranger_up';
+import type { Prim } from '../dev/sculpt';
+import { told } from './anew_told';
+import { SQ_BUNCH, SQ_FLICK, SQ_RUN, SQ_SIT, squirrel } from './hero_ranger';
+import { squirrelOn } from './hero3_ranger';
+import { BROWN, CYAN } from './kit';
+import { ARROW_LONG, BOW_BRACE, BOW_HALF, WILD } from './moves3';
+import { PLAIN_BOW } from './ranger_up';
+import type { BowAt, RuAround, RuFrame, RuSide } from './ranger_up';
 import { ruOnBack } from './ranger_up_moves';
 import { CANVAS3, girdle, mid, stage } from './skin';
-import type { Sheet } from './skin';
-import { add, cross, dot, len, lerp3, mul, norm, sub, trunkOf } from './skeleton';
+import type { Sheet, Stage } from './skin';
+import { add, cross, dot, heading, len, lerp3, mul, norm, sub, trunkOf } from './skeleton';
 import type { Build, Posed, Skeleton, V3 } from './skeleton';
 import { WU_RIM, WU_SPIN, turnedStage } from './warrior_up';
 import { Solid7, along, paint7, ramp7, ring } from './anew_solid';
-import type { Stuff } from './anew_solid';
+import type { RGB, Stuff } from './anew_solid';
 
 /** THE SWITCH: off. */
 export const RANGER_CALM = { on: false };
@@ -42,6 +48,8 @@ const FACE = ramp7(INK, '#5c3462', '#945a70', '#c4857e', '#e8b092', '#fad6b0', '
 const BOWWOOD = ramp7(INK, '#221d62', '#342d8c', '#4a42b0', '#6a62d0', '#8e86ea', '#bab2fa');
 const VANE = ramp7(INK, '#0c6a80', '#1494ac', '#22d0e0', '#6ce8ee', '#b8fff8', '#dcfffa');
 const INK7 = ramp7(...Array.from({ length: 7 }, () => INK));
+/** What glows on him when his light has gone out. */
+const VANE_OUT = ramp7(INK, '#242c50', '#333c62', '#454f76', '#5a658a', '#74809f', '#8e9ab4');
 
 const D = Math.PI / 180;
 const HEAD_K = 1.1, HEAD_UP = 0.6, CAP_TIP = 16, CAP_COCK = 12, CAP_UP = 0.66;
@@ -63,6 +71,32 @@ const FACES: Record<string, { x: number; y: number; rows: string[] }> = {
   '-90': { x: -3, y: -2, rows: ['..22...', '4bbb...', '4wK4...', '44445..', '44443..', '4hhhb..', '4hhhh..', '34h44..', '.3444..'] },
 };
 
+/** Filled, dot by dot, between two lines that begin and end together: `pts` its one edge and then the other, back again. */
+function fill(on: Sheet, pts: readonly (readonly [number, number])[], c: string, z: number): void {
+  const ys = pts.map((p) => p[1]), y0 = Math.ceil(Math.min(...ys) - 0.5), y1 = Math.floor(Math.max(...ys) - 0.5);
+  for (let y = y0; y <= y1; y++) {
+    const xs: number[] = [];
+    pts.forEach(([ax, ay], i) => { const [bx, by] = pts[(i + 1) % pts.length], v = y + 0.5; if ((ay <= v) !== (by <= v)) xs.push(ax + ((v - ay) / (by - ay)) * (bx - ax)); });
+    xs.sort((a, b) => a - b);
+    for (let i = 0; i + 1 < xs.length; i += 2) for (let x = Math.ceil(xs[i] - 0.5); x <= Math.floor(xs[i + 1] - 0.5); x++) on.put(x, y, c, z);
+  }
+}
+/**
+ * THE LIGHT ON THE POWER DRAW'S ARROW (as long at each of the three steps as art/ranger_moves_anew.ts `blaze` has it): one flame lying along the shaft and out past the head, cyan, pale in it, white at its
+ * heart; two tongues of it beside the head from the second step on. It licks from picture to picture; never a line, never a star.
+ */
+export function calmBlaze(st: Stage, at: BowAt, n: number): void {
+  const s = at.s, long = ARROW_LONG * at.B.tall, a = add(s.handR, mul(at.p3, long)), [x1, y1] = st.at(a), [x0, y0] = st.at(s.handR), L = Math.hypot(x1 - x0, y1 - y0), f = Math.round(at.t * 30), on = st.part(st.near(a) + 1.9), z = on.near;
+  // (seen end on it is a round light before the bow)
+  const k = Math.min(1, L / long), ux = L > 1 ? (x1 - x0) / L : 1, uy = L > 1 ? (y1 - y0) / L : 0, P = (u: number, v: number): [number, number] => [x1 + ux * u * k - uy * v, y1 + uy * u * k + ux * v], lick = (i: number): number => Math.sin(f * 1.9 + i * 2.1);
+  const back = 5 + 3 * n, past = [3, 7, 12][n], wide = [2.2, 3.0, 3.8][n];
+  const flame = (from: number, to: number, w: number, bend: number, off = 0): [number, number][] => [P(-from, off), P(-from * 0.35, off + w), P(to * 0.3, off * 0.8 + w * 0.8), P(to, off * 1.5 + bend), P(to * 0.3, off * 0.8 - w * 0.8), P(-from * 0.35, off - w)];
+  if (n > 0) for (const g of [1, -1]) fill(on, flame(back * 0.5, past * (0.62 + 0.14 * lick(g)), 1.3, g * 1.2, g * wide * 0.95), CYAN[2], z);
+  fill(on, flame(back, past * (1 + 0.1 * lick(0)), wide, 0.8 * lick(3)), CYAN[2], z);
+  fill(on, flame(back * 0.8, past * 0.72, wide * 0.68, 0.5 * lick(3)), CYAN[3], z + 0.01);
+  if (n > 0) fill(on, flame(back * 0.5, past * 0.45, wide * 0.4, 0), '#ffffff', z + 0.02);
+}
+
 /** HIM AT A POSE, from one of his sides. */
 export function paintRangerCalm(s: Skeleton, q: Posed, side: RuSide, B: Build, around: RuAround = {}, rim: string | null = WU_RIM): RuFrame {
   const { spin, camera: view, ax } = WU_SPIN[side];
@@ -74,7 +108,7 @@ export function paintRangerCalm(s: Skeleton, q: Posed, side: RuSide, B: Build, a
   b.sun = 0.55;
   b.overOwn = true;
   b.dotsOwn = true;
-  const [, , pel] = trunkOf(B, s);
+  const [ribs, belly, pel] = trunkOf(B, s), dead = clamp(q.out), unlit = (r: readonly RGB[]): readonly RGB[] => (dead > 0 ? r.map((c, i) => c.map((v, j) => Math.round(v + (VANE_OUT[i][j] - v) * dead)) as unknown as RGB) : r);
   const [cf, cl, cu] = s.chest, [hf, hl, hu] = s.hips;
   const wind = around.wind ?? 0, from = around.past ?? around.prev ?? null;
   const lag: V3 = from ? mul(sub(s.pelvis, from.pelvis), -0.6) : [0, 0, 0], lagC: V3 = len(lag) > 6 ? mul(lag, 6 / len(lag)) : lag;
@@ -95,7 +129,7 @@ export function paintRangerCalm(s: Skeleton, q: Posed, side: RuSide, B: Build, a
   const hair = b.stuff({ ramp: HAIR, gain: 1.2, lift: 0.04, steps: [1, 2, 2, 3, 3, 4, 4], whole: 4, takes: 0 });
   const skin = b.stuff({ ramp: FACE, gain: 0.95, lift: 0.18, steps: [3, 3, 3, 3, 4, 5, 5], least: 2, whole: 3, takes: 0 });
   const wood = b.stuff({ ramp: BOWWOOD, gain: 1.5, lift: 0.06, steps: [2, 2, 3, 3, 4, 5, 5], least: 2, whole: 5, bold: 1.6, takes: 0 });
-  const vane = b.stuff({ ramp: VANE, gain: 1.1, lift: 0.08, steps: [2, 2, 2, 3, 3, 4, 4], whole: 4, seam: 0.5, takes: 0, bold: 1.3, glows: true });
+  const vane = b.stuff({ ramp: unlit(VANE), gain: 1.1, lift: 0.08, steps: [2, 2, 2, 3, 3, 4, 4], whole: 4, seam: 0.5, takes: 0, bold: 1.3, glows: true });
   const ink = b.stuff({ ramp: INK7, takes: 0 }), brown = b.stuff({ ramp: HAIR, takes: 0 }), mark = b.stuff({ ramp: FACE, takes: 0 }), pale = b.stuff({ ramp: ramp7('#5a4a66', '#8a7a8c', '#b8aab0', '#dccfc8', '#f2e8dc', '#fff8ea', '#ffffff'), takes: 0 });
   let capTone: ((t: number, p: V3) => number) | null = null;
   const felt: number = b.stuff({ ramp: FELT, lift: 0.075, whole: 6, takes: 0, paint: (_u, _v, t, p) => (capTone ? [felt, capTone(t, p)] : 0) });
@@ -256,7 +290,6 @@ export function paintRangerCalm(s: Skeleton, q: Posed, side: RuSide, B: Build, a
       const a = norm(add(qd, mul(qs, k * 0.1))), r = (h: number, w: number): V3[] => ring(sum(q0, mul(qs, k * 0.8), mul(a, up * h)), mul(qs, w), mul(qo, w), 4);
       b.loft(`vane${k}`, vane, [r(0, 0.7), r(0.4, 1.5), r(0.76, 1.4), r(1, 0.2)], { cap: [false, true] });
     }
-    b.glows.push({ a: lerp3(q0, add(q0, mul(qd, 5)), 0.6), b: add(q0, mul(qd, 5.5)), r: 2.6, k: 0.9 });
   }
 
   // ---- HIS HEAD ----
@@ -306,40 +339,139 @@ export function paintRangerCalm(s: Skeleton, q: Posed, side: RuSide, B: Build, a
   }
 
   // ---- HIS BOW: one clean limb up and one down, a grip of dark cord, a horn nock at each tip ----
-  const nocks: V3[] = [];
-  for (const sg of [1, -1] as const) {
-    const t = add(grip, add(mul(ac, sg * BOW_HALF * (1 - 0.13 * q.draw)), mul(p3, -(BOW_BRACE + 0.05 * B.tall * q.draw)))), ctl = add(grip, add(mul(ac, sg * BOW_HALF * 0.72), mul(p3, 0.6))), curl = add(t, add(mul(ac, sg * 1.1), mul(p3, 1.5)));
-    const N = 6, limb = Array.from({ length: N + 1 }, (_, i) => ({ p: bez(add(grip, mul(ac, sg * 1.6)), ctl, t, i / N), x: 1.45 - 0.55 * (i / N), y: 1.4 - 0.55 * (i / N) }));
-    b.loft(`bow${sg}`, wood, along([...limb, { p: curl, x: 0.75, y: 0.7 }], p3, 4, 45), { cap: [true, true] });
-    b.block('nock', cuff, add(curl, mul(p3, 0.3)), mul(ac, 0.9), mul(p3, 0.8), mul(norm(cross(ac, p3)), 0.8), 0.1);
-    nocks.push(curl);
+  const tipOf = (sg: 1 | -1): V3 => add(grip, add(mul(ac, sg * BOW_HALF * (1 - 0.13 * q.draw)), mul(p3, -(BOW_BRACE + 0.05 * B.tall * q.draw))));
+  const bow = around.bow ?? PLAIN_BOW, bowAt: BowAt = { s, q, B, grip, p3, ac, away, tipOf, eye, t: around.t ?? 0 }, across = norm(cross(ac, p3)), sc = new Sculpt();
+  /** A limb: the line of its middle, and how thick it is at the grip and at its tip. */
+  const limb = (name: string, m: number, line: readonly V3[], r0: number, r1: number): void => b.loft(name, m, along(line.map((p, i) => { const k = i / (line.length - 1); return { p, x: r0 + (r1 - r0) * k, y: (r0 + (r1 - r0) * k) * 0.97 }; }), p3, 4, 45), { cap: [true, true] });
+  let nocks: V3[] = [], bowMat = wood;
+  if (bow === PLAIN_BOW) {
+    for (const sg of [1, -1] as const) {
+      const t = tipOf(sg), ctl = add(grip, add(mul(ac, sg * BOW_HALF * 0.72), mul(p3, 0.6))), curl = add(t, add(mul(ac, sg * 1.1), mul(p3, 1.5)));
+      const N = 6, line = Array.from({ length: N + 1 }, (_, i) => ({ p: bez(add(grip, mul(ac, sg * 1.6)), ctl, t, i / N), x: 1.45 - 0.55 * (i / N), y: 1.4 - 0.55 * (i / N) }));
+      b.loft(`bow${sg}`, wood, along([...line, { p: curl, x: 0.75, y: 0.7 }], p3, 4, 45), { cap: [true, true] });
+      b.block('nock', cuff, add(curl, mul(p3, 0.3)), mul(ac, 0.9), mul(p3, 0.8), mul(across, 0.8), 0.1);
+      nocks.push(curl);
+    }
+    b.loft('grip', glove, along([{ p: add(grip, mul(ac, -2.3)), x: 1.6, y: 1.55 }, { p: add(grip, mul(ac, 2.3)), x: 1.6, y: 1.55 }], p3, 6), { cap: [true, true] });
+  } else {
+    // (A UNIQUE BOW, art/bow_skins.ts: its own solids where they are and in their own colours; the cones of a limb are one smooth limb, and each stuff has four tones)
+    const own = sc.mat({ ramp: ['#2a2466', '#38327f', '#4640a0', '#5a54b6', '#6e68cc'] }), grips = sc.mat({ ramp: ['#3a1c40', '#54294e', '#6e3a5c', '#8b4d6b', '#a8607a'] });
+    nocks = bow.sculpt(sc, bowAt, { wood: own, glove: grips }).nocks;
+    const mats = sc.mats.map((m, i) => {
+      if (i === own) return wood;
+      if (i === grips) return glove;
+      const r = m.ramp as readonly string[];
+      return b.stuff({ ramp: ramp7(INK, r[0], r[1], r[2], r[3], r[4], r[4]), gain: 1.5, lift: 0.08, steps: [2, 2, 3, 3, 4, 5, 5], least: 2, whole: 5, bold: 1.6, seam: 0.5, takes: 0 });
+    });
+    let line: { m: number; pts: V3[]; r: number[] } | null = null, n = 0;
+    const lay = (): void => { if (line) limb(`limb${n++}`, line.m, line.pts, line.r[0] + 0.15, line.r[line.r.length - 1] + 0.12); line = null; };
+    sc.prims.forEach((p: Prim) => {
+      const m = mats[p.mat], run = line as { m: number; pts: V3[]; r: number[] } | null;
+      if (p.carve) return;
+      if (p.k === 'cone' && p.tag === 'limb') {
+        if (run && run.m === m && len(sub(run.pts[run.pts.length - 1], p.a)) < 0.01) { run.pts.push(p.b); run.r.push(p.rb); return; }
+        lay();
+        line = { m, pts: [p.a, p.b], r: [p.ra, p.rb] };
+        bowMat = m;
+        return;
+      }
+      lay();
+      if (p.k === 'cone') b.loft(p.tag === 'grip' ? 'grip' : `${p.tag}${p.tag === 'tooth' ? n++ : ''}`, m, along([{ p: p.a, x: p.ra + (p.tag === 'stem' ? 0.3 : 0.1), y: p.ra + (p.tag === 'stem' ? 0.3 : 0.1) }, { p: p.b, x: p.rb + 0.1, y: p.rb + 0.1 }], p3, p.tag === 'grip' ? 6 : 4, 45), { cap: [true, true] });
+      else if (p.k === 'ell' && (p.tag === 'leaf' || p.tag === 'feather')) {
+        // (a leaf, a feather: two broad halves that meet in a ridge, a point at each end)
+        const [u, v, w] = p.axes, A = add(p.c, mul(u, -1.1)), Z = add(p.c, mul(u, 1.1)), up = add(p.c, mul(w, 1.4)), name = `${p.tag}${n++}`;
+        for (const [g, dk] of [[1.15, 0.12], [-1.15, -0.22]]) { const side = add(p.c, mul(v, g)); b.tri(name, m, A, up, side, dk, m); b.tri(name, m, up, Z, side, dk, m); }
+      } else if (p.k === 'ell') b.ball(p.tag || 'nock', m, p.c, p.axes[0], p.axes[1], p.axes[2]);
+    });
+    lay();
   }
-  b.loft('grip', glove, along([{ p: add(grip, mul(ac, -2.3)), x: 1.6, y: 1.55 }, { p: add(grip, mul(ac, 2.3)), x: 1.6, y: 1.55 }], p3, 6), { cap: [true, true] });
 
-  // ---- the string and the arrow on it ----
-  const lights: Light[] = [], strung = !away && q.draw >= 0.2;
+  // ---- the string and the arrow on it; what a release leaves behind; what else he holds ----
+  const lights: Light[] = [], strung = !away && q.draw >= 0.2, reach = ARROW_LONG * B.tall;
   {
     const line = st.part(grip);
-    const thread = (a: V3, c: V3): void => {
-      const [xa, ya] = st.at(a), [xb, yb] = st.at(c), za = st.near(a) + 1.3, zb = st.near(c) + 1.3, n = Math.max(1, Math.ceil(Math.max(Math.abs(xb - xa), Math.abs(yb - ya))));
-      for (let i = 0; i <= n; i++) line.put(Math.round(xa + ((xb - xa) * i) / n - 0.5), Math.round(ya + ((yb - ya) * i) / n - 0.5), CYAN[3], za + ((zb - za) * i) / n);
+    /** A thread between two places, one dot wide. */
+    const thread = (a: V3, c: V3, ink: string, lift = 1.3, on = line): void => {
+      const [xa, ya] = st.at(a), [xb, yb] = st.at(c), za = st.near(a) + lift, zb = st.near(c) + lift, n = Math.max(1, Math.ceil(Math.max(Math.abs(xb - xa), Math.abs(yb - ya))));
+      for (let i = 0; i <= n; i++) on.put(Math.round(xa + ((xb - xa) * i) / n - 0.5), Math.round(ya + ((yb - ya) * i) / n - 0.5), ink, za + ((zb - za) * i) / n);
     };
-    if (strung) {
-      thread(nocks[0], s.handR);
-      thread(s.handR, nocks[1]);
-      // (HIS ARROW: a shaft of light wood, its under side in shade, both unbroken; a pale steel head)
-      const to = add(s.handR, mul(p3, ARROW_LONG * B.tall)), [xa, ya] = st.at(s.handR), [xb, yb] = st.at(to), za = st.near(s.handR) + 0.4, zb = st.near(to) + 0.4, L = Math.hypot(xb - xa, yb - ya) || 1, ux = (xb - xa) / L, uy = (yb - ya) / L, n = Math.max(1, Math.ceil(L)), flat = Math.abs(ux) > 0.4, straight = Math.min(Math.abs(ux), Math.abs(uy)) < 0.2;
+    /** HIS ARROW: a shaft of light wood, its under side in shade, both unbroken; a pale steel head. `ink`: its lit side, its shade, its head and the head's shade. */
+    const WOODEN = ['#d6a35c', '#7c4a3e', '#ffffff', '#a9b4cc'] as const;
+    const arrowAt = (a: V3, c: V3, on = line, ink: readonly [string, string, string, string] = WOODEN, more = false): void => {
+      const [xa, ya] = st.at(a), [xb, yb] = st.at(c), za = st.near(a) + 0.4, zb = st.near(c) + 0.4, L = Math.hypot(xb - xa, yb - ya) || 1, ux = (xb - xa) / L, uy = (yb - ya) / L, n = Math.max(1, Math.ceil(L)), flat = Math.abs(ux) > 0.4, straight = Math.min(Math.abs(ux), Math.abs(uy)) < 0.2;
       for (let i = 0; i <= n - 3; i++) {
         const k = i / n, x = Math.round(xa + (xb - xa) * k - 1), y = Math.round(ya + (yb - ya) * k - 1);
-        for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) line.put(x + dx, y + dy, straight && (flat ? dy : dx) ? '#7c4a3e' : '#d6a35c', za + (zb - za) * k + (dy ? 0 : 0.01));
+        // (one of several: its shade runs along it whichever way it lies, and a dark line parts it from the next)
+        if (more) for (const [d, tone, up] of [[2, INK, -0.02], [1, ink[1], 0], [0, ink[0], 0.01]] as const) on.put(x + (Math.abs(ux) > Math.abs(uy) ? 0 : d), y + (Math.abs(ux) > Math.abs(uy) ? d : 0), tone, za + (zb - za) * k + up);
+        else for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) on.put(x + dx, y + dy, straight && (flat ? dy : dx) ? ink[1] : ink[0], za + (zb - za) * k + (dy ? 0 : 0.01));
       }
       for (let i = 0; i < 6; i++) {
         const cx = xb - ux * (5 - i), cy = yb - uy * (5 - i), half = i < 3 ? 1.6 : i < 5 ? 1.0 : 0.4;
-        for (let w = -half; w <= half + 1e-6; w += 0.5) line.put(Math.round(cx - uy * w - 0.5), Math.round(cy + ux * w - 0.5), w * (flat ? ux : -uy) > 0.4 ? '#a9b4cc' : '#ffffff', zb + 0.1);
+        for (let w = -half; w <= half + 1e-6; w += 0.5) on.put(Math.round(cx - uy * w - 0.5), Math.round(cy + ux * w - 0.5), w * (flat ? ux : -uy) > 0.4 ? ink[3] : ink[2], zb + 0.1);
       }
-    } else thread(nocks[0], nocks[1]);
+    };
+    if (strung) {
+      thread(nocks[0], s.handR, CYAN[3]);
+      thread(s.handR, nocks[1], CYAN[3]);
+      const tip = add(s.handR, mul(p3, reach));
+      // (THE ARROW THAT FILLS WITH LIGHT as the draw fills, `prop` 8, in three steps: its head, its shaft, all of it)
+      const charge = q.prop === 8 ? clamp(q.pt) : -1, step = charge < 0 ? 0 : charge >= 0.999 ? 4 : charge >= 0.66 ? 3 : charge >= 0.33 ? 2 : 1;
+      const ink = ([WOODEN, ['#d6a35c', '#7c4a3e', '#ffffff', CYAN[3]], [CYAN[2], CYAN[1], '#ffffff', CYAN[3]], [CYAN[3], CYAN[2], '#ffffff', CYAN[3]], ['#ffffff', CYAN[3], '#ffffff', '#ffffff']] as const)[step];
+      arrowAt(s.handR, tip, line, ink);
+      // (a bow that looses more than one, art/bow_skins.ts `fan`: the others beside it on the string)
+      for (const deg of bow.fan ?? []) if (deg) arrowAt(s.handR, add(s.handR, mul(norm(add(mul(p3, Math.cos(deg * D)), mul(ac, Math.sin(deg * D)))), reach)), line, ink, true);
+      if (WILD.on && q.draw >= 0.85) {
+        // (the glint of a full draw at the arrow's head: four short blades of light)
+        const [gx, gy] = st.at(tip), k = Math.min(1, (q.draw - 0.85) / 0.15), ray = 3 + 3 * k, on = st.part(st.near(tip) + 2);
+        fill(on, [[gx - ray, gy], [gx - 1.4, gy - 1.4], [gx, gy - ray], [gx + 1.4, gy - 1.4], [gx + ray, gy], [gx + 1.4, gy + 1.4], [gx, gy + ray], [gx - 1.4, gy + 1.4]], '#ffffff', on.near);
+        lights.push({ x: gx, y: gy, r: 10 + 8 * k, color: '#e6eef8', a: 0.45 + 0.3 * k });
+      }
+    } else thread(nocks[0], nocks[1], dead > 0.55 ? '#74809f' : CYAN[3]);
+    // THE RELEASE'S AFTER-IMAGE (Movement 9): the string where it was the picture before, drawn back to his cheek, and the arrow half way to the bow as it went, in one deep tone each, under the snapped string
+    const g = around.ghost;
+    if (!away && g && g.q.draw >= 0.5) {
+      const was = st.part(st.near(grip) - 0.6), gp = g.s.point, end = (sg: 1 | -1): V3 => sum(g.s.handL, mul(g.s.across, sg * (BOW_HALF * (1 - 0.13 * g.q.draw) + 1.1)), mul(gp, 1.5 - (BOW_BRACE + 0.05 * B.tall * g.q.draw)));
+      thread(end(1), g.s.handR, CYAN[1], -0.6, was);
+      thread(g.s.handR, end(-1), CYAN[1], -0.6, was);
+      arrowAt(add(g.s.handR, mul(gp, reach * 0.55)), add(g.s.handR, mul(gp, reach * 1.55)), was, ['#8a5c36', '#6e4a2a', '#9aa2b8', '#9aa2b8']);
+    }
+    // (what else a unique bow has, and what the new moves draw with him: art/bow_skins.ts, art/ranger_moves_anew.ts)
+    bow.extras?.(st, bowAt, lights, { line, thread, arrowAt: (a, c) => arrowAt(a, c, line, WOODEN, true), nocks, strung });
+    // what he does when left standing: the squirrel on his shoulders (prop 1), an arrow held before his eye (prop 2)
+    if (q.prop === 1) {
+      const sq = squirrelOn(s, B, q.pt);
+      if (sq) { const on = st.part(st.near(sq.at) + 1.5), [x, y] = st.at(sq.at); squirrel(on, x, y, st.seen(s.chest[0])[0] * sq.looks >= 0 ? 1 : -1, sq.doing === 'run' ? (sq.step % 2 === 0 ? SQ_RUN : SQ_BUNCH) : Math.floor(q.pt * 90) % 5 === 1 ? SQ_FLICK : SQ_SIT); }
+    }
+    if (q.prop === 2) {
+      const d = heading(q.pAz, q.pEl), a = add(s.handR, mul(d, -4)), c = add(s.handR, mul(d, 13));
+      arrowAt(a, c);
+      if (q.pt > 0 && q.pt < 1) { const [gx, gy] = st.at(lerp3(a, c, q.pt)); for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) st.over.set(Math.round(gx) + dx, Math.round(gy) + dy, '#ffffff'); lights.push({ x: gx, y: gy, r: 6, color: CYAN[3], a: 0.5 }); }
+    }
+    // THE SNARE (prop 6): a loop of rope whirled over his head, tipped a little forward, his hand on its edge, its weight glinting on the far side
+    if (q.prop === 6) {
+      const on = st.part(st.near(s.handR) + 0.5), R0 = 6.6, phi = q.pt * Math.PI * 4, c: V3 = [s.handR[0] + Math.cos(phi) * R0, s.handR[1] + Math.sin(phi) * R0, s.handR[2] + 2.5], at = (a: number): V3 => [c[0] - Math.cos(a) * R0, c[1] - Math.sin(a) * R0, c[2] - Math.cos(a) * R0 * 0.35];
+      for (const [ink, dy] of [[BROWN[1], 1], [BROWN[3], 0]] as const) for (let i = 0; i < 96; i++) { const [x, y] = st.at(at((i / 96) * Math.PI * 2)); on.set(Math.round(x), Math.round(y) + dy, ink); }
+      const [wx, wy] = st.at(at(phi + Math.PI)).map(Math.round);
+      for (let dy = -1; dy <= 2; dy++) for (let dx = -1; dx <= 2; dx++) if ((dx === 0 || dx === 1) || (dy === 0 || dy === 1)) on.set(wx + dx, wy + dy, dx + dy > 2 ? CYAN[2] : dx + dy < 1 ? '#ffffff' : CYAN[3]);
+      lights.push({ x: wx, y: wy, r: 7, color: CYAN[3], a: 0.5 });
+    }
+    // THE RALLY'S HORN (prop 7), at his lips in his string hand, curving up and out to its bell: its upper side pale, its belly brown, a rim of silver
+    if (q.prop === 7) {
+      const [fw, lf, up] = s.face, on = st.part(st.near(s.handR) + 1.4), at = (u: number): V3 => sum(s.handR, mul(fw, -1.2 + u * 11), mul(up, 0.8 + u * 3 + u * u * 7), mul(lf, -u * 2.4)), disc = (x: number, y: number, r: number, ink: (d: number, k: number) => string | null): void => { const n = Math.ceil(r); for (let dy = -n; dy <= n; dy++) for (let dx = -n; dx <= n; dx++) { const d = Math.hypot(dx, dy), c = d <= r ? ink(d, dx + dy) : null; if (c) on.set(Math.round(x + dx), Math.round(y + dy), c); } };
+      for (let n = 0; n <= 24; n++) { const u = n / 24, [x, y] = st.at(at(u)), r = 1.0 + u * u * 2.8, ring1 = Math.abs(u - 0.78) < 0.05; disc(x, y, r, (_d, k) => (ring1 ? '#c4cad8' : k < -r * 0.25 ? '#e8dcc0' : k > r * 0.7 ? '#7e4f2c' : '#c9a878')); }
+      const [bx, by] = st.at(at(1.04));
+      disc(bx, by, 3.9, (d, k) => (d > 2.7 ? (k < 1 ? '#e4e8f0' : '#9aa2b8') : '#2a1a10'));
+    }
   }
   const [qx, qy] = st.at(quillAt), tails: TailRoot[] = [{ id: 'r-feather', x: qx, y: qy, over: true }];
   const drawn = paint7(b, st, parts, CANVAS3.w, CANVAS3.h, rim);
-  return { px: drawn.px, lights, tails, drawn: { ...drawn, st: raw }, sc: new Sculpt(), s, spin, ax, ay: CANVAS3.ay, bowMat: wood };
+  // (told as the old sculptor tells it, for his reflections of floor 18: art/reflections_up.ts. A unique bow leaves its own solids there)
+  if (bow === PLAIN_BOW) {
+    told(sc, spin, b.stuffs.map((w) => w.ramp), wool, [sleeve, leather, glove, hose, boot, wood, felt, cuff], [
+      { c: ribs.c, u: mul(ribs.r[0], ribs.h[0] + 0.8), v: mul(ribs.r[1], ribs.h[1] + 0.8), w: mul(ribs.r[2], ribs.h[2] + 0.3) },
+      { c: belly.c, u: mul(belly.r[0], belly.h[0] + 0.8), v: mul(belly.r[1], belly.h[1] + 0.8), w: mul(belly.r[2], belly.h[2] * 1.05) },
+      { c: pel.c, u: mul(pel.r[0], pel.h[0] + 1.0), v: mul(pel.r[1], pel.h[1] + 1.0), w: mul(pel.r[2], pel.h[2] * 0.95) },
+    ], { c: HC, u: mul(ff, R[0]), v: mul(fl, R[1]), w: mul(fu, R[2]) }, s.handR);
+  }
+  return { px: drawn.px, lights, tails, drawn: { ...drawn, st: raw }, sc, s, spin, ax, ay: CANVAS3.ay, bowMat };
 }

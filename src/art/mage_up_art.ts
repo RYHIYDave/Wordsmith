@@ -103,7 +103,7 @@ function paintOnce(m: Move3, t: number, view: MuSide, rim: string | null | undef
 /** (the Mage painted anew: the last few frames painted, as each is asked for three times, for itself and for its two neighbours) */
 const LATELY = new Map<string, MuFrame>();
 const paintLately = (m: Move3, t: number, view: MuSide, rim: string | null | undefined, staff?: StaffSkin | null): MuFrame => {
-  const key = `${m.name}:${t.toFixed(5)}:${view}:${rim}:${staff === undefined ? 'own' : staff ? staff.id : 'none'}`;
+  const key = `${MAGE_CALM.on}:${m.name}:${t.toFixed(5)}:${view}:${rim}:${staff === undefined ? 'own' : staff ? staff.id : 'none'}`;
   let f = LATELY.get(key);
   if (!f) {
     f = paintOnce(m, t, view, rim, staff);

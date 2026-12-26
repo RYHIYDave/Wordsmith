@@ -116,7 +116,7 @@ function anewAt(m: Move3, t: number, view: RuSide, rim: string | null | undefine
   const dt = m.stride !== undefined ? 1 / GRIP_FPS : FRAME;
   const raw = (u: number): RuFrame => {
     const at = from !== undefined && end > from ? from + ((((u - from) % (end - from)) + (end - from)) % (end - from)) : Math.max(0, Math.min(end, u));
-    const key = `${MOVE_NO.get(m)}|${view}|${bow?.id ?? ''}|${rim}|${Math.round(at * 1e4)}`;
+    const key = `${RANGER_CALM.on}|${MOVE_NO.get(m)}|${view}|${bow?.id ?? ''}|${rim}|${Math.round(at * 1e4)}`;
     let f = RAW.get(key);
     if (!f) {
       f = frameAt(m, at, view, rim, bow);
