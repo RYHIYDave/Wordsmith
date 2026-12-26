@@ -110,6 +110,9 @@ func _ready() -> void:
 		_demon_in()
 	if Six.on():
 		SixCards.cards_in(self)
+	# (those who live by the same in one column: heroes/mixes.gd)
+	if Six.on() or Anew.S.ON:
+		K["order"] = Mixes.sorted(K, K["order"])
 	for k in H["theme"]:
 		T[k] = Color(H["theme"][k])
 	for k in H["palette"]:
@@ -171,6 +174,7 @@ const DemonHero := preload("res://scripts/heroes/demon.gd")
 ## (THE SIX NEW HEROES: twelve cards, a layout and a drawing of their own: heroes/six_cards.gd)
 const Six := preload("res://scripts/heroes/six.gd")
 const SixCards := preload("res://scripts/heroes/six_cards.gd")
+const Mixes := preload("res://scripts/heroes/mixes.gd")
 const SHOP_AS := {"demon": "warlock"}
 
 
@@ -411,6 +415,11 @@ func _layout() -> Dictionary:
 	var ids: Array = K["order"]
 	var across := mini(3, ids.size()) if not Six.on() or Ws < 400.0 else ceili(ids.size() / 2.0)
 	var rows := ceili(float(ids.size()) / across)
+	var seats := {}
+	if Six.on() and Ws >= 400.0:
+		seats = Mixes.seats(K, ids, true)
+		across = seats["across"]
+		rows = seats["rows"]
 	var gap := 4.0
 	var y0 := 6.0 + 9.0 * _big() + 11.0
 	var cw := minf(168.0, floorf((Ws - 12.0 - gap * (across - 1)) / across))
@@ -419,7 +428,8 @@ func _layout() -> Dictionary:
 	var x0 := sl + floorf((Ws - total) / 2.0)
 	var cards: Array = []
 	for i in ids.size():
-		cards.append(Rect2(x0 + (i % across) * (cw + gap), y0 + floorf(float(i) / across) * (ch + gap), cw, ch))
+		var q: Vector2i = seats["at"][ids[i]] if not seats.is_empty() else Vector2i(i % across, i / across)
+		cards.append(Rect2(x0 + q.x * (cw + gap), y0 + q.y * (ch + gap), cw, ch))
 	var back_w := _width("BACK") + 20.0
 	var back := Rect2(4.0 + sl, foot - 22.0, back_w, 18)
 	var mode_w := maxf(_width("MODE: HARDCORE"), _width("MODE: NORMAL")) + 16.0
@@ -716,7 +726,7 @@ func _draw_back() -> void:
 		var hot: bool = entering.is_empty() and r.has_point(hp)
 		var is_chosen := chosen == c
 		var talks := mine or is_chosen
-		var col := Color(K["attrColor"][K["classes"][c]["primary"]])
+		var col := Mixes.color(K, c) if Six.on() else Color(K["attrColor"][K["classes"][c]["primary"]])
 		_box(ci, r.position.x, r.position.y, r.size.x, r.size.y, T["hot"] if hot or talks else T["bg"], P["white"] if talks else (T["accent"] if hot else col))
 		if is_chosen and entering.is_empty():
 			# (chosen: a second line of white inside its edge)

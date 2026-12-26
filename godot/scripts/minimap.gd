@@ -149,8 +149,8 @@ func _process(dt: float) -> void:
 	if main.get("_revive") != null and main._revive.up():
 		queue_redraw()
 		return
-	# (THE DAILY FLOOR's panel up: its own keys)
-	if main.has_node("DailyPanel"):
+	# (THE DAILY FLOOR's panel up, or a talk one taps through (talk_panel.gd): its own keys)
+	if main.has_node("DailyPanel") or main.has_node("TalkPanel"):
 		return
 	# (the hidden diagnostics page up over the pause panel: its own keys and presses, the panel held under it)
 	if DiagPage.host != null:
@@ -442,7 +442,7 @@ func _button(x: float, y: float, w: float, h: float, label: String, small := fal
 # --- the screen ---
 
 func _draw() -> void:
-	if main == null or main.hero == null or main.map == null or hud == null or hud.T.is_empty():
+	if main == null or main.hero == null or main.map == null or hud == null or hud.T.is_empty() or preload("res://scripts/bare_film.gd").ON:
 		return
 	T = hud.T
 	P = hud.P
@@ -450,12 +450,16 @@ func _draw() -> void:
 	var W := floorf(size.x / 2.0)
 	var H := floorf(size.y / 2.0)
 	var mr := _map_r(W)
-	if Slate.ON:
+	# (THE PORTAL RUN: not over the wheel in town)
+	var way = main.town.way_out if main.town != null and is_instance_valid(main.town) else null
+	var clear: bool = way == null or way.wheel == null or not way.on_screen().intersects(Rect2(mr.position * 2.0 + position, mr.size * 2.0).grow(6.0))
+	if Slate.ON and clear:
 		draw_set_transform(Vector2.ZERO)
 		Slate.cut(self, Rect2(mr.position * 2.0, mr.size * 2.0).grow(6.0), Slate.EDGE, 8.0)
 		Slate.cut(self, Rect2(mr.position * 2.0, mr.size * 2.0).grow(4.0), Slate.INK, 7.0)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
-	_small(mr.position.x, mr.position.y, mr.size.x, mr.size.y)
+	if clear:
+		_small(mr.position.x, mr.position.y, mr.size.x, mr.size.y)
 	if not main.is_home(main.place) and not (preload("res://scripts/phone_words.gd").on() and main._touch != null and main._touch.on):
 		_text("M", mr.position.x + 2, mr.position.y + 2, T["dim"], {"font": "small", "shadow": P["ink"]})
 	var pr := _pause_r(W)
@@ -540,6 +544,9 @@ func _marks() -> Array:
 		for s in main.town.data.get("stations", []):
 			if s["kind"] == "gate":
 				out.append([floori(s["x"]), floori(s["y"]) - 1, P["tl4"], 2, 4, false, "home"])
+		# (THE PORTAL RUN: the wheel)
+		if main.PortalRun.on() and main.town.portal != null:
+			out.append([floori(main.town.portal.at.x), floori(main.town.portal.at.y), P["tl5"], 3, 5, false, "way"])
 	# (wayMarks: the waypoint, the stairwell once it is open, floor 1's gate home)
 	if main._way != null and _seen_at(floori(main._way.at.x), floori(main._way.at.y)):
 		out.append([floori(main._way.at.x), floori(main._way.at.y), P["tl4"] if main._way.awake else P["tl2"], 2, 4, false, "way"])
@@ -820,7 +827,7 @@ func _large(W: float, H: float) -> void:
 		for m in marks:
 			if _has_icon(m) and not had.has(str(m[6])):
 				had[str(m[6])] = true
-				items.append([m[2], ICON_NAMES[str(m[6])], str(m[6])])
+				items.append([m[2], "portal" if str(m[6]) == "way" and main.PortalRun.on() else ICON_NAMES[str(m[6])], str(m[6])])
 	if Slate.ON:
 		Pages.legend(self, items, func(it, at):
 			if it.size() > 2:

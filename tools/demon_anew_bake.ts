@@ -21,7 +21,7 @@ import { MORE_TURN } from '../src/art/sides_more';
 import type { MoreSide } from '../src/art/sides_more';
 import type { Px } from '../src/engine/px';
 import { DEMON_ANEW, HOT, KINDS, LOW, PARTS, kindOf } from '../src/art/demon_anew';
-import { inkOf } from '../src/art/demon_solid';
+import { NAMES, inkOf } from '../src/art/demon_solid';
 
 const DIR = 'godot/assets/heroes/';
 const SIDES: MoreSide[] = ['front', 'back', 'toward', 'frontL', 'sideL', 'backL', 'away', 'side'];
@@ -94,19 +94,39 @@ function shown(list: number, i: number, n: number): number {
   void n;
   return i;
 }
-/** HE STANDS WITHOUT A SHIMMER: a dot of his standing that is one colour for a picture or two, and before and after that another, the same, stays that other. */
-function calm(ps: { w: number; h: number; ax: number; ay: number; px: Uint8Array }[]): void {
-  const n = ps.length, at = (k: number, x: number, y: number): number => {
-    const p = ps[((k % n) + n) % n], X = x + p.ax, Y = y + p.ay;
-    return X < 0 || Y < 0 || X >= p.w || Y >= p.h ? 0 : p.px[Y * p.w + X];
-  };
-  for (let pass = 0; pass < 3; pass++) ps.forEach((p, k) => {
-    for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) {
-      const c = p.px[y * p.w + x], X = x - p.ax, Y = y - p.ay, a = at(k - 1, X, Y);
-      if (a === c) continue;
-      for (let far = 1; far <= 3; far++) if (at(k + far, X, Y) === a) { p.px[y * p.w + x] = a; break; }
+/**
+ * HE STANDS WITHOUT A SHIMMER: where he stands still, a dot that is of one tone for a picture or two, and before and after that of another, the same, stays of that other.
+ *   HIS SHAPE IS NEVER TOUCHED: only how light a dot is may change, never what it is of (`of`: his hide with the cracks in it, a wing, a horn, a talon, a strap, his teeth and eyes, a line, his outline, air: each its own).
+ *   Once it might, and whatever went over a dot in a picture or two was taken for shimmer: the tips of his talons as they swung, his teeth, the lines between his parts were eaten away there.
+ *   AND NOTHING WHERE HE MOVES: round each dot (`STIR.r` each way) it counts those that are of something else than a picture before; from so many on the dot is let alone. For his talons and horns (`fine`) fewer are enough:
+ *   their planes of light are only some dots wide, and came out ragged.
+ */
+const STIR = { r: 4, fine: 10, rest: 24 };
+function calm(ps: { w: number; h: number; ax: number; ay: number; px: Uint8Array }[], of: Uint8Array, fine: Uint8Array): void {
+  const n = ps.length, most = (f: (p: { w: number; h: number; ax: number; ay: number }) => number): number => Math.max(...ps.map(f));
+  const ax = most((p) => p.ax), ay = most((p) => p.ay), w = ax + most((p) => p.w - p.ax), h = ay + most((p) => p.h - p.ay);
+  // (each laid in the room of them all, his place on the floor the same; at the end what is in his own box goes back into it: as his shape is the same, that is all there is)
+  const each = (p: { w: number; h: number; ax: number; ay: number }, y: number): number => (y + ay - p.ay) * w + ax - p.ax;
+  const room = ps.map((p) => { const d = new Uint8Array(w * h); for (let y = 0; y < p.h; y++) d.set(p.px.subarray(y * p.w, (y + 1) * p.w), each(p, y)); return d; });
+  const stir = room.map((d, k) => {
+    const was = room[(k + n - 1) % n], sum = new Int32Array((w + 1) * (h + 1)), out = new Uint8Array(w * h), { r } = STIR;
+    for (let y = 0; y < h; y++) for (let x = 0, row = 0; x < w; x++) { if (of[d[y * w + x]] !== of[was[y * w + x]]) row++; sum[(y + 1) * (w + 1) + x + 1] = sum[y * (w + 1) + x + 1] + row; }
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const x0 = Math.max(0, x - r), x1 = Math.min(w, x + r + 1), y0 = Math.max(0, y - r) * (w + 1), y1 = Math.min(h, y + r + 1) * (w + 1);
+      out[y * w + x] = sum[y1 + x1] - sum[y0 + x1] - sum[y1 + x0] + sum[y0 + x0];
+    }
+    return out;
+  });
+  for (let pass = 0; pass < 3; pass++) room.forEach((d, k) => {
+    const was = room[(k + n - 1) % n];
+    for (let i = 0; i < d.length; i++) {
+      const c = d[i], a = was[i];
+      if (a === c || of[a] !== of[c]) continue;
+      const much = fine[c] ? STIR.fine : STIR.rest;
+      for (let far = 0; far <= 3 && stir[(k + far) % n][i] < much; far++) if (far && room[(k + far) % n][i] === a) { d[i] = a; break; }
     }
   });
+  ps.forEach((p, k) => { for (let y = 0; y < p.h; y++) p.px.set(room[k].subarray(each(p, y), each(p, y) + p.w), y * p.w); });
 }
 const SWING = [RK.held - 1, RK.freeze + 1];
 const RIP = [Math.round(DAMN_HIT * 30) - 4, Math.round(DAMN_HIT * 30) + 5].map((v) => v - (v % 2));
@@ -161,6 +181,13 @@ if (mode === 'paint') {
     num[i + 1] = n; slots[n] = c; alphas[n] = c.low[3];
     return n;
   }, 0);
+  // (what each number is of, for `calm`: a crack is of the hide it is in; what is laid over him, his outline with it, is one thing)
+  const stuffs = ['air', 'laid over'], of = new Uint8Array(256), fine = new Uint8Array(256);
+  list.forEach((_, i) => {
+    const s = i < LOW.length ? NAMES[i].replace(/\d+$/, '').replace('crack', 'hide') : stuffs[1];
+    if (!stuffs.includes(s)) stuffs.push(s);
+    of[num[i + 1]] = stuffs.indexOf(s); fine[num[i + 1]] = Number(s === 'iron' || s === 'horn');
+  });
   const parts: object[] = [], packs: object[] = [], lens = sides.map(() => new Array(129).fill(0) as number[]), roars = sides.map(() => new Array(129).fill(0) as number[]);
   let dots = 0, bytes = 0, most = 0;
   const dolls = SIDES.map(() => new Array(129).fill(0) as number[]);
@@ -171,7 +198,7 @@ if (mode === 'paint') {
       const raw = Buffer.from(p.d, 'base64');
       return { ...p, px: Uint8Array.from(new Uint16Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length)), (v) => num[v > LOW.length ? LOW.length + 1 + (at.get(s.colours[v - LOW.length - 1]) as number) : v]) };
     });
-    if (lists[0] === 0) calm(own);
+    if (lists[0] === 0) calm(own, of, fine);
     const by = [...own].sort((a, b) => b.h - a.h), WIDE = 2048, pos = new Map<One, [number, number]>();
     let x = 0, y = 0, tall = 0;
     for (const p of by) { if (x + p.w > WIDE) { x = 0; y += tall; tall = 0; } pos.set(p, [x, y]); x += p.w; tall = Math.max(tall, p.h); }

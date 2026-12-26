@@ -122,7 +122,7 @@ export function paintHushPicked(m: Moment, side: number, bare = false, asleep = 
   for (const S0 of ['L', 'R'] as const) for (let i = 0; i < 4; i++) { const f = fingers[S0], q = (i - 1.5) * 0.55, out = (p: V3, k: number): V3 => add(p, mul(f.e2, q * k)); F.limb('arm' + S0, 'arm' + S0, [out(f.base[i], 0.8), out(f.knuckles[i], 1.5), out(f.tips[i], 2)], [0.8, 0.66, 0.28], wrap((d) => ({ s: 'bone', o: (i % 2 ? 2.2 : -0.4) + (d.v > 0.75 ? 0.6 : 0), hard: true })), f.e1, 6); }
   F.limb('body', 'body', [add(s.neck, mul(s.chest[2], -0.5)), lerp3(s.neck, s.skull, 0.85)], [2.8, 2.3], wrap(() => ({ s: 'fog', o: 0.8, hard: true })));
 
-  const P = paintFigure(F, st, HS_CANVAS, ink, SEAM, { rim: !dead }), eyes: HushPainted['eyes'] = [], W = P.w, H = P.h, glint = c01(m.glint);
+  const P = paintFigure(F, st, HS_CANVAS, ink, SEAM, { rim: !dead, colours: LIST.pal }), eyes: HushPainted['eyes'] = [], W = P.w, H = P.h, glint = c01(m.glint);
   // THE PINK DEEP IN ITS THROAT, low in the gape, where his pick has it; hotter through its warning
   for (const b of bits) if (b.piece === 'throat' && b.shape.k === 'dot' && dot(b.shape.facing, st.eye) > 0 && formed > 0.4 && !asleep) {
     const e = P.at(b.shape.p), X = Math.floor(e[0]), Y = Math.floor(e[1]), dark = (x: number, y: number): boolean => { const c = P.d[y * W + x]; return P.name[y * W + x] === 'head' && c >= ink('dark', 0) && c <= ink('dark', 6); };
@@ -239,5 +239,5 @@ export function paintHushCoils(t: number, half: 'far' | 'near'): Painted {
     }
   });
   if (half === 'far' && t <= GRIP_FX.snap[1] + 1 / 30 + 1e-6) { const k = c01(t / GRIP_FX.snap[1]), r1 = GRIP_FX.area * (1 - 0.3 * k), r0 = GRIP_FX.r * 0.9 + (GRIP_FX.area - GRIP_FX.r) * 0.55 * (1 - k); F.grid('sweep', 'sweep', 80, 8, (u, v) => { const a = u * TAU + 0.5 * v; return [Math.cos(a) * (r0 + (r1 - r0) * v), Math.sin(a) * (r0 + (r1 - r0) * v), 0.4]; }, (d) => (noise(d.u * 34, d.v * 1.6 + k * 2, 7) + 0.5 < 0.42 + 0.35 * d.v ? null : { s: 'mist', o: d.v < 0.45 ? 5 : 3, own: 1, soft: true }), true, false); }
-  return paintFigure(F, st, HUSH_COIL_CANVAS, ink, SEAM, { rim: loose < 0.2 });
+  return paintFigure(F, st, HUSH_COIL_CANVAS, ink, SEAM, { rim: loose < 0.2, colours: LIST.pal });
 }

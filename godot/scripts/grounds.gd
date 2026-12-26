@@ -38,10 +38,20 @@ var _t := 0.0
 var _mid := Vector2.ZERO
 
 
-static func laid(on, place: Node2D, dir: String):
+## (its file read and its pictures unpacked: of no thread's own, portal_ahead.gd)
+static func read(dir: String) -> Array:
 	if not FileAccess.file_exists(dir + "grounds.solid"):
-		return null
+		return []
 	var own: Array = Solid._open(dir + "grounds.solid")
+	own.append(Solid._numbers(dir + "grounds.solid", own[1], own[0]["at"]))
+	if own[0].has("patches"):
+		own.append(Solid._numbers(dir + "grounds.solid", own[1], own[0]["patches_at"]))
+	return own
+
+
+static func laid(on, place: Node2D, dir: String, own := read(dir)):
+	if own.is_empty():
+		return null
 	var g = load("res://scripts/grounds.gd").new()
 	g.alive = own[0]["alive"]
 	g.by_day = on.by_day
@@ -49,7 +59,7 @@ static func laid(on, place: Node2D, dir: String):
 	s.centered = false
 	s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	s.position = Vector2(own[0]["x"], own[0]["y"])
-	s.texture = ImageTexture.create_from_image(Solid._numbers(dir + "grounds.solid", own[1], own[0]["at"]))
+	s.texture = ImageTexture.create_from_image(own[2])
 	var m := ShaderMaterial.new()
 	m.shader = Shader.new()
 	m.shader.code = CODE
@@ -57,7 +67,7 @@ static func laid(on, place: Node2D, dir: String):
 	s.material = m
 	if own[0].has("patches"):
 		g._patches = own[0]["patches"]
-		g._sheet = ImageTexture.create_from_image(Solid._numbers(dir + "grounds.solid", own[1], own[0]["patches_at"]))
+		g._sheet = ImageTexture.create_from_image(own[3])
 		g._sheet_mat = ShaderMaterial.new()
 		g._sheet_mat.shader = Shader.new()
 		g._sheet_mat.shader.code = TINTED

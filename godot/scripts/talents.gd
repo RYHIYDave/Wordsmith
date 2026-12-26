@@ -55,6 +55,11 @@ static func ready_up() -> void:
 		_turrets()
 		for cls in ["warrior", "ranger", "mage", "warlock", "tinkerer"]:
 			BigTalents.lay(cls, D["trees"][cls])
+			FreeWords.lay(cls, D["trees"][cls])
+
+
+## (THE ROLL IS FREE, roll.gd FREE: its cards and their names, his words of 26 Dec 2026: free_roll_words.gd)
+const FreeWords := preload("res://scripts/free_roll_words.gd")
 
 
 ## THE TINKERER A TURRET HERO (heroes/tinkerer_turrets.gd, off): her tree's stones the same, by the same ids in the same places, their
@@ -428,10 +433,21 @@ static func tree(cls: String) -> Dictionary:
 	# (THE SIX NEW HEROES: heroes/six_tree.gd)
 	if SixT.TREES.has(cls) and not D["trees"].has(cls):
 		D["trees"][cls] = SixT.make(cls, D["trees"]["warlock"])
+		FreeWords.lay(cls, D["trees"][cls])
 	if cls == "demon" and not D["trees"].has(cls):
 		D["trees"][cls] = DT.make(D["trees"]["warlock"])
 		BigTalents.lay(cls, D["trees"][cls])
+		FreeWords.lay(cls, D["trees"][cls])
+	# (THE TREES SHAPED LIKE THEIR HEROES: the Warrior's without his shield: tree_shapes.gd)
+	if (cls == "warrior" or not D["trees"].has(cls)) and Shapes.now():
+		if _w3.is_empty() or not is_same(_w3[0], D["trees"]["warrior"]):
+			_w3 = [D["trees"]["warrior"], Shapes.warrior(D["trees"]["warrior"])]
+		return _w3[1]
 	return D["trees"].get(cls, D["trees"]["warrior"])
+
+
+const Shapes := preload("res://scripts/tree_shapes.gd")
+static var _w3 := []
 
 
 ## THE BRAWLER REMADE (heroes/brawler2.gd, its switch on): his tree with the fork, Quick Hands and Heavy Hands, a stone each side of
@@ -504,6 +520,7 @@ static func _brawler2() -> Dictionary:
 			if B4.TEXT.has(x["id"]):
 				x["text"] = B4.TEXT[x["id"]]
 	BigTalents.lay("brawler", t)
+	FreeWords.lay("brawler", t)
 	_b2_tree = t
 	return t
 

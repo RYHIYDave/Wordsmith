@@ -1423,12 +1423,12 @@ func _eye_watch(b, long: float, w: Dictionary) -> void:
 				W["hero_out"] += 1
 				if W["worst"] == "":
 					W["worst"] = " (first %.2f s: %s in %s)" % [t, hr, scr]
-			if t >= EyeC.OPEN[1] and t <= EyeC.LOOK_END:
+			if not _eye_new and t >= EyeC.OPEN[1] and t <= EyeC.LOOK_END:
 				W["eye"] += 1
 				if not scr.encloses(xf * (sc.eye_box() if _eye_new else Rect2(sc.mid + Vector2(-102, 0), Vector2(150, 76)))):
 					W["eye_out"] += 1
 			var lb: Rect2 = Cine.line_box(b)
-			if t >= EyeC.SAY and t < EyeC.LOOK_END and b._said_t > 0.0:
+			if t >= EyeC.SAY and t < (EyeC.SAY + EyeC.SAY_LONG if _eye_new else EyeC.LOOK_END) and b._said_t > 0.0:
 				W["slip"] += 1
 				# (and neither tentacle over it, by their own spines and how thick they are)
 				for n in (2 if sc.arms_k() >= 0 else 0):
@@ -1439,7 +1439,7 @@ func _eye_watch(b, long: float, w: Dictionary) -> void:
 				if lb.size == Vector2.ZERO or not scr.encloses(xf * lb):
 					W["slip_out"] += 1
 		var g: float = sc.gaze()
-		if t >= EyeC.BACK[1] and t < EyeC.LOOK_END:
+		if not _eye_new and t >= EyeC.BACK[1] and t < EyeC.LOOK_END:
 			W["still"] += M.get_process_delta_time() if g == W["gz"] else 0.0
 		W["gz"] = g
 	while b.cine != null and is_instance_valid(b.cine):
@@ -1454,9 +1454,11 @@ func _eye_watch(b, long: float, w: Dictionary) -> void:
 	_line(h.life + h.barrier >= W["life"] - 0.01 and W["marks"] == 0, "ON: nothing struck the hero in it (%.0f to %.0f), no mark of a blow on the floor (%d)" % [W["life"], h.life + h.barrier, W["marks"]])
 	_line(W["arms"] == 0, "ON: nothing of his fight ran in it: no tentacle (%d)" % W["arms"])
 	_line(W["said"] == 1 and W["line"] == "You are seen.", "ON: said once in it, at %.2f s: \"%s\"" % [W["say_t"], W["line"]])
-	_line(W["card_t"] > EyeC.LOOK_END - 0.1, "ON: his name comes up at %.2f s, after the look (%.2f)" % [W["card_t"], EyeC.LOOK_END])
-	_line(W["still"] > 0.9, "ON: on the hero and still for %.2f s" % W["still"])
-	_line(W["eye"] > 0 and W["eye_out"] == 0, "ON: the eye whole between the bars in all %d frames it is open but %d" % [W["eye"], W["eye_out"]])
+	# (his new one comes up himself, and his name with him)
+	var from: float = EyeC.COMES if _eye_new else EyeC.LOOK_END
+	_line(W["card_t"] > from - 0.1, "ON: his name comes up at %.2f s, after the look (%.2f)" % [W["card_t"], from])
+	_line(_eye_new or W["still"] > 0.9, "ON: on the hero and still for %.2f s" % W["still"])
+	_line((_eye_new or W["eye"] > 0) and W["eye_out"] == 0, "ON: the eye whole between the bars in all %d frames it is open but %d" % [W["eye"], W["eye_out"]])
 	_line(W["hero"] > 0 and W["hero_out"] == 0, "ON: the hero whole between the bars in all %d frames but %d%s" % [W["hero"], W["hero_out"], W["worst"]])
 	_line(W["slip"] > 0 and W["slip_out"] == 0, "ON: his line whole on the screen in all %d frames but %d" % [W["slip"], W["slip_out"]])
 	_line(not W.has("crossed") and W["slip"] >= (40 if _eye_new else 45), "ON: his line up for %.2f s (1.5 at least), and no tentacle over it (%s)" % [W["slip"] / 30.0, W.get("crossed", "none")])

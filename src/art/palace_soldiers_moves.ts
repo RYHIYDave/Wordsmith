@@ -368,7 +368,8 @@ const LISTS: Record<Soldier, () => Record<string, C>> = (() => {
     // (in step: the knee up, the boot stamped down, the weapon still)
     walk: walks(w, { frames: 12, fps: 10, step: 1, pace: 0.8, high: 7, sway: 0.8, lean: 2, twist: 2, bob: 0.9 }),
     attack: thrust(w), die: kneels(w), reel: struck(w), ...extra, ...shared(w),
-    fly: (() => { let c = thrown(w); c = lets(w, c, 1, 12, [-6, -27, 1.4], N(0.7, -0.7, 0), [0.7, 0.7, 0]); return w === 'sworder' || w === 'bare' ? lets2(w, c, 1, 13, [-4, 30, 1.8], N(0.05, 0.04, 1), N(-0.8, 0.5, 0)) : c; })(),
+    // (thrown: his weapon comes to lie half way between two of the eight sides he is seen from, so that it lies aslant from every one of them; at 45 degrees it stood in two of them like a cross on the lawn)
+    fly: (() => { let c = thrown(w); c = lets(w, c, 1, 12, [-6, -27, 1.4], N(0.38, -0.92, 0), [0.92, 0.38, 0]); return w === 'sworder' || w === 'bare' ? lets2(w, c, 1, 13, [-4, 30, 1.8], N(0.05, 0.04, 1), N(-0.8, 0.5, 0)) : c; })(),
   });
   const knight = (w: Soldier): Record<string, C> => {
     const wk = walks(w, { frames: 36, fps: 30, step: 3, pace: 1.5, high: 5, sway: 2.2, lean: 6, twist: 3, bob: 1.5 });

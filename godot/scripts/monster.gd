@@ -37,6 +37,7 @@
 extends Node2D
 
 const Ink := preload("res://scripts/ink.gd")
+const FreePlace := preload("res://scripts/free_place.gd")
 
 const _Brute2F := preload("res://scripts/act1/brute2.gd")
 const WolfFight := preload("res://scripts/act1/wolf_fight.gd")
@@ -177,6 +178,11 @@ const BOSS_AI := {
 	# (the slot canyon's four: canyonfolk/)
 	"canyon_bat": preload("res://scripts/canyonfolk/bat.gd"), "canyon_vulture": preload("res://scripts/canyonfolk/vulture.gd"),
 	"canyon_snake": preload("res://scripts/canyonfolk/snake.gd"), "canyon_golem": preload("res://scripts/canyonfolk/golem.gd"),
+	# (THE BROKEN TUSK'S, behind the trolls' jungle's switch, off: junglefolk/folk.gd; its finbacks are a crowd's: horde.gd one)
+	"jungle_monkey": preload("res://scripts/junglefolk/monkey.gd"), "jungle_hunter": preload("res://scripts/junglefolk/hunter.gd"), "jungle_turtle": preload("res://scripts/junglefolk/turtle.gd"),
+	# (THE LAST MOORING'S FOUR, behind the shore's switch, off: shorefolk/folk.gd)
+	"shore_eel": preload("res://scripts/shorefolk/eel.gd"), "shore_gull": preload("res://scripts/shorefolk/gull.gd"),
+	"shore_figurehead": preload("res://scripts/shorefolk/figurehead.gd"), "shore_hulkback": preload("res://scripts/shorefolk/hulkback.gd"),
 }
 ## (floors 6 to 8's: the chanter's ward over the cult near it, the jostle of those up in the air or under the lip: act1.gd)
 const Act1 := preload("res://scripts/act1/act1.gd")
@@ -199,6 +205,7 @@ static var BOSS_DEATHS := 3
 ## the rune it carries until it is clear of those set already, a game pixel between, as a stronghold's waves' are (_altar_layout).
 ## ON since his yes to the pictures (docs/audit/2026-12-19/looks/names_room.png), by pop-up, 19 Dec 2026: “Yes, tomorrow
 ## (Recommended)”. `--namesroom=0` for a run as before.
+const CrowdWords := preload("res://scripts/crowd_words.gd")
 static var NAMES_ROOM := true
 
 
@@ -214,6 +221,12 @@ const BOSS_DEATHS_NOT := ["eye"]
 const BODY_LIES := 30.0
 const BODY_FADES := 1.5
 const BAR_FOR := 4.0
+## LITTLE RED BARS (the owner, 26 Dec 2026: “we need enemy life bars above their heads.  Just little red ones.”; of two pictures he picked the one that comes with the first hit): over whoever is hurt, from
+## the first blow till it is dead or whole again, not four seconds (BAR_FOR); all of them red; over one of a crowd too (crowd_bars.gd); none over a boss, his is at the screen's edge. ON for everybody;
+## `--redbars=0` as before, for a run (main.gd).
+static var RED_BARS := true
+## (how wide, game pixels: any other's, one's with a name, the largest's)
+const BAR_WIDE := [16.0, 20.0, 24.0]
 ## (game.ts: the voice of each kind, sound_families.ts VOICE, and its blow's sound, ATK; each name has two takes)
 const VOICE := {
 	"skeleton": "bones", "archer": "bones", "champion": "bones", "marksman": "bones", "beast": "bones", "mite": "bones", "boneward": "bones",
@@ -287,6 +300,8 @@ var hex_more := 0.0
 var still_t := 0.0
 var still_k := 0.0
 var bind_t := 0.0
+## (THE ASSASSIN HAS GONE THROUGH IT, heroes/assassin.gd: for so long it stands just as it stood, struck and not knowing it yet; then it falls)
+var cut_still := 0.0
 var bind_again := 0.0
 ## (the Ranger's Snare: not held by one again till this runs out, as Binding's `bind_again`: heroes/ranger.gd)
 var snare_again := 0.0
@@ -591,10 +606,16 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 		var k: float = float(S["boss"] if boss else S["life"])
 		max_life = maxf(1.0, roundf(max_life * k))
 		life = maxf(1.0, roundf(life * k))
-		dmg_min *= float(S["dmg"])
-		dmg_max *= float(S["dmg"])
+		var kd: float = float(S.get("boss_dmg", S["dmg"]) if boss else S["dmg"])
+		# (THE PORTAL RUN: a kind too hard on a beginner: portal_run.gd SOFT)
+		kd *= float(S.get("soft", {}).get(kind, 1.0))
+		dmg_min *= kd
+		dmg_max *= kd
 		xp *= float(S["xp"])
 		var want := (3 if champion else (2 if elite else 0)) if (S["life"] != 1.0 or S["dmg"] != 1.0) else 0
+		# (THE PORTAL RUN: as many words as its level gives, laid on with the floor: portal_run.gd suit)
+		if S.has("portal"):
+			want = 0
 		# (FOE_WORDS: the words burned in at the Rim's gate, every monster's at full strength, a minion's too)
 		for w in S.get("laid", []):
 			if not words.has(w):
@@ -622,7 +643,8 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 			h2 = load("res://scripts/act1/unfinished_fight.gd").new()
 		elif kind == "chained" and ChainAnew.CHAINED_FIGHT:
 			# (THE CHAINED ONE'S NEW FIGHT, off: chained_fight.gd)
-			h2 = load("res://scripts/chained_fight.gd").new()
+			# (on his shore, off: the anchor his weapon, shore/anchor_fight.gd)
+			h2 = load("res://scripts/shore/anchor_fight.gd" if load("res://scripts/shore/ship_shore.gd").on() else "res://scripts/chained_fight.gd").new()
 		elif (kind == "scraper" or kind == "quill") and Anew.on(kind):
 			h2 = Anew.script_of(kind).rules(kind)
 		elif kind == "moth" and Anew.on("moth"):
@@ -639,6 +661,9 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 		elif kind == "crier" and CrierFight.on():
 			# (THE CRIER'S NEW FIGHT, off: act2/crier_fight.gd)
 			h2 = CrierFight.new()
+		elif kind == "ratking" and preload("res://scripts/act2/ratking_fight.gd").on():
+			# (THE RAT KING, A HEAP OF RATS TIED BY THEIR TAILS, off: act2/ratking_fight.gd)
+			h2 = load("res://scripts/act2/ratking_fight.gd").new()
 		elif kind == "physician" and preload("res://scripts/physician_fight.gd").on():
 			# (THE PHYSICIAN'S NEW FIGHT, off: physician_fight.gd)
 			h2 = load("res://scripts/act2/ph_fight.gd").new()
@@ -652,9 +677,9 @@ func setup(m: Dictionary, kind_def: Dictionary, figure: BakedFigure) -> void:
 			# (THE PRINCESS'S FIGHT ANEW, off: she fights with her swans: act3/princess_fight.gd)
 			h2 = load("res://scripts/act3/princess_fight.gd").new()
 		elif kind == "mistwolf" and WolfFight.WOLF_FIGHT and WolfFight.WolfAnew.WOLF_ANEW:
-			# (THE MIST WOLF'S FIGHT THOUGHT ANEW, off: act1/wolf_fight.gd)
-			h2 = WolfFight.new()
-			max_life = maxf(1.0, roundf(max_life * WolfFight.LIFE))
+			# (THE MIST WOLF'S FIGHT THOUGHT ANEW, off: act1/wolf_fight.gd; on his frozen lake he hunts: act1/wolf_hunt.gd)
+			h2 = load("res://scripts/act1/wolf_hunt.gd").new() if WolfFight.WolfAnew.on_ice else WolfFight.new()
+			max_life = maxf(1.0, roundf(max_life * h2.LIFE))
 			life = max_life
 		elif kind == "gqueen" and Anew.on("gqueen") and Anew.script_of("gqueen").DRAWN == "gqueen_fight":
 			# (THE QUEEN OF GLASS'S NEW FIGHT, off: act3/gqueen_fight.gd)
@@ -781,6 +806,10 @@ func _notification(what: int) -> void:
 		world = now
 
 
+## (unseen.gd: this step it has lost him)
+var lost_him := false
+
+
 func step(dt: float, hero) -> void:
 	# (a minion's leader's words whole since the champion's cry, for so long yet: game.ts updateMonsters)
 	if rally_t > 0.0:
@@ -803,6 +832,9 @@ func step(dt: float, hero) -> void:
 		if _dead_for >= BODY_LIES:
 			queue_free()
 		_show()
+		return
+	if cut_still > 0.0:
+		cut_still = maxf(0.0, cut_still - dt)
 		return
 	# (THE CITY'S WORDS: what the hero's words did to it runs out, on the clock; and STILLING, its time slowed by a hit or in a bubble:
 	# it moves, attacks and is drawn slower, by `dt` from here on; what is done to it, burning, chill, stun and the rest, runs out as
@@ -879,6 +911,14 @@ func step(dt: float, hero) -> void:
 		return
 	# (awake, what the hero's words have done to it runs down; frozen, stunned or staggered, it does nothing: _afflicted)
 	if state != "sleep" and state != "rise" and _afflicted(real):
+		_place()
+		_show()
+		_redraw()
+		return
+	# (HE CANNOT BE SEEN, the Assassin's Gone and Vanish: it stands and looks about: unseen.gd)
+	if lost_him:
+		hero.unseen.turns(self)
+		_set_list("idle")
 		_place()
 		_show()
 		_redraw()
@@ -1649,10 +1689,14 @@ func _go(dt: float, to: Vector2, dist: float, sees: bool, given := false) -> boo
 	# (game.ts: a monster walks with a body no bigger than 0.42 round, so that a big one gets through a doorway)
 	var rr := minf(r, 0.42)
 	var fly := kind == "bat"
+	var was := world
 	if mgr.clear(world.x + step.x, world.y, rr, fly):
 		world.x += step.x
 	if mgr.clear(world.x, world.y + step.y, rr, fly):
 		world.y += step.y
+	if world == was:
+		# (it may stand in a solid, every step out of it refused: free_place.gd)
+		world = FreePlace.loose(self, step.length(), rr, fly)
 	return true
 
 
@@ -2085,10 +2129,10 @@ func _split() -> void:
 		var at := world
 		for tries in 12:
 			var q := world + Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0))
-			if mgr.clear(q.x, q.y, 0.3):
+			if FreePlace.good(mgr, q, 0.3) and mgr.sees(world, q):
 				at = q
 				break
-		var o = mgr.call_up(kind, at, pack_id, face)
+		var o = mgr.call_up(kind, at, pack_id, face, {}, not FreePlace.fits(mgr, world, 0.2))
 		if o == null:
 			continue
 		o.max_life = maxf(1.0, roundf(max_life * float(S["life"])))
@@ -2625,7 +2669,7 @@ func _rise_again() -> void:
 	M.after(float(R["riseAfter"]) * after_k, func() -> void:
 		if M.hero == null or not is_instance_valid(M.hero) or not M.hero.alive:
 			return
-		var o = M.call_up(k, at, pack, f)
+		var o = M.call_up(k, at, pack, f, {}, not FreePlace.fits(M, at, 0.2))
 		if o == null:
 			return
 		o.max_life = maxf(1.0, roundf(whole * float(R["riseLife"])))
@@ -2737,7 +2781,21 @@ const SAY_BESIDE := 44.0
 ## the screen's top asks), no tail; else under his feet.
 func _say_place() -> Dictionary:
 	var at := _say_near()
+	if kind == "wsboss" and not _in_entrance() and load("res://scripts/act3/ws_anew_rules.gd").on():
+		return _say_kept_in(at)
 	return _say_inside(at) if _say_clear and not _in_opening() and _in_entrance() else at
+
+
+## (THE WARPED WORDSMITH AS PICKED, in the fight, the hero far off: what he says over his head is moved in from the picture's edge the least it can be)
+func _say_kept_in(at: Dictionary) -> Dictionary:
+	var w := PF.width(_said) + 10.0
+	var xf := _to_view()
+	var r: Rect2 = xf * say_grown(Rect2(float(at["x"]) - w / 2.0, float(at["y"]) - 7.0, w, 21.0), at, say_big())
+	var room := _over.get_viewport_rect().grow(-SLIP_EDGE * xf.get_scale().y)
+	if room.encloses(r):
+		return at
+	var by: Vector2 = xf.affine_inverse().basis_xform(_pushed(r, room).position - r.position)
+	return {"x": float(at["x"]) + by.x, "y": float(at["y"]) + by.y, "tail": false}
 
 
 ## (BOSS INTROS, every boss's entrance) HIS LINE NEVER LEAVES THE PICTURE: where the place found for it is off the screen or on a bar (a
@@ -3180,7 +3238,8 @@ var _flung := {}
 var _flung_off := Vector2.ZERO
 
 
-func flung_by(way: Vector2, far: float, high: float) -> void:
+## (`wait`: so long he is still held as he was struck, before he goes: the Assassin's hand on his shoulder)
+func flung_by(way: Vector2, far: float, high: float, wait := 0.0) -> void:
 	if boss or not _flung.is_empty() or _sprite == null or mgr == null or mgr.map == null:
 		return
 	var k := 0.6 if elite else 1.0
@@ -3189,7 +3248,7 @@ func flung_by(way: Vector2, far: float, high: float) -> void:
 		far -= 0.3
 	far = maxf(far, 0.0)
 	var on := Iso.to_screen(way.x, way.y) * far
-	_flung = {"on": on, "high": high * k, "t": 0.0, "dur": 0.3 + high * 0.003, "turn": (1.0 if on.x >= 0.0 else -1.0) * minf(1.5, high * 0.03)}
+	_flung = {"on": on, "high": high * k, "t": -wait, "dur": 0.3 + high * 0.003, "turn": (1.0 if on.x >= 0.0 else -1.0) * minf(1.5, high * 0.03)}
 
 
 func _fly_on(dt: float) -> void:
@@ -3197,8 +3256,15 @@ func _fly_on(dt: float) -> void:
 	if t - dt >= float(_flung["dur"]):
 		return
 	_flung["t"] = t
+	if t < 0.0:
+		_anim_t = 0.0
+		return
 	var k := clampf(t / float(_flung["dur"]), 0.0, 1.0)
 	_flung_off = (_flung["on"] as Vector2) * (1.0 - (1.0 - k) * (1.0 - k)) - Vector2(0.0, float(_flung["high"]) * 4.0 * k * (1.0 - k))
+	# (down: it lies where it has come down, so that who stands before it is drawn before it)
+	if k >= 1.0:
+		world += Iso.to_world(_flung["on"])
+		_flung_off = Vector2.ZERO
 	_place()
 	_sprite.rotation = float(_flung["turn"]) * sin(PI * k)
 
@@ -3425,6 +3491,9 @@ func _show() -> void:
 ## going hot, the Stoker's furnace: each light of its frame (the bake's `lights`) laid on, ADDED, over the place's dark, a soft pool
 ## its reach across in its colour and strength. Not while it is frozen (ice gives off no light), nor dead, nor unseen.
 func _draw_lights() -> void:
+	# (the Crier, his trumpet bent right round: his silence stands on himself, and nothing glows in it)
+	if h2 != null and h2.has_method("unlit") and h2.unlit():
+		return
 	var ls: Array = _lit_f.get("lights", [])
 	var last := _last_light()
 	if ls.is_empty() or last <= 0.0 or frozen_t > 0.0 or not _sprite.visible or not _arrive.is_empty() and state == "rise":
@@ -3492,7 +3561,7 @@ func _draw() -> void:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	# (a boss's life over him for a while after he is struck; any other's is drawn over the dark as the game draws it: _Over)
 	_bar_drawn = false
-	if _bar <= 0.0 or dead or not boss:
+	if _bar <= 0.0 or dead or not boss or RED_BARS or preload("res://scripts/bare_film.gd").ON:
 		return
 	var w := 80.0
 	draw_rect(Rect2(-w / 2 - 1, top - 1, w + 2, 6), Color(0.04, 0.04, 0.1, 0.85))
@@ -3598,7 +3667,7 @@ static var _al_frame := -1
 
 ## Its name's box (a wave's, holds.gd ALTAR_NAMES), the screen's pixels, `lift` game pixels over its place.
 func _altar_box(lift: float) -> Rect2:
-	var y := roundf(-_head() - 5.0 - _lift / 2.0) - (8.0 if _bar > 0.0 or named() else 4.0)
+	var y := roundf(-_head() - 5.0 - _lift / 2.0) - (8.0 if bar_up() or named() else 4.0)
 	var w := PF.width(title, "small")
 	return _to_view() * Rect2(roundf(-w / 2.0), y - lift, w + 1.0, 6.0)
 
@@ -3642,12 +3711,25 @@ func named() -> bool:
 	return elite or rarity == "blue"
 
 
+## Whether its life is over its head now.
+func bar_up() -> bool:
+	if not RED_BARS:
+		return _bar > 0.0 or named()
+	return not boss and not dead and life > 0.0 and life < max_life - 0.01 and not (h2 != null and h2.has_method("no_bar") and h2.no_bar())
+
+
+func bar_wide() -> float:
+	if not RED_BARS:
+		return 34.0 if champion else (24.0 if named() else 16.0)
+	return BAR_WIDE[2] if champion or str(def.get("size", "")) in ["large", "huge"] else (BAR_WIDE[1] if named() else BAR_WIDE[0])
+
+
 ## Whether anything is over its head now: its bar, its name, the rune of what it carries.
 func _shows_over() -> bool:
 	# (nothing of one hidden, as an inkling going about as a pool of ink is, not its bar nor its name: render.ts `hidden`)
 	if dead or not seen or not _sprite.visible or boss and carries.is_empty() or state == "rise":
 		return false
-	return _bar > 0.0 or named() or altar_named() or ((elite or boss) and not carries.is_empty()) or _crest()
+	return bar_up() or named() or altar_named() or ((elite or boss) and not carries.is_empty()) or _crest()
 
 
 ## THE CRESTS THAT READ (the places helper's find, floors 17 to 19, 14 Dec 2026): every one of a touched pack wore its royal's
@@ -3668,6 +3750,7 @@ func _crest() -> bool:
 
 
 ## What is over its head, in game pixels from the floor point under it (render.ts drawBars):
+##   (LITTLE RED BARS, RED_BARS above, on: the bar over whoever is hurt, red, 16, 20 or 24 wide; what follows of it is as it was before)
 ##   ITS BAR, for any but a boss (his is the screen's): while it shows its life after a blow (BAR_FOR), and always for one
 ##     drawn as an elite is; 34 wide for a guardian, 24 for one named, 16 for any other, five over its head; red on dark,
 ##     orange for one named. One of a blue pack that is whole and has not been struck shows none (ART_TWEAKS.bars), its name only.
@@ -3676,19 +3759,24 @@ func _crest() -> bool:
 ##   THE RUNE OF THE WORD IT CARRIES, over an elite's or a boss's head: each word's stone on a dark square, a line of its
 ##     colour under it, bobbing; what you see is what its death will leave on the floor.
 func _draw_over(c: CanvasItem) -> void:
-	if not _shows_over():
+	# (a film with nothing on the glass keeps the little red bars, and them alone: bare_film.gd)
+	var bare_of: bool = preload("res://scripts/bare_film.gd").ON
+	if not _shows_over() or bare_of and not (RED_BARS and bar_up()):
 		return
 	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
 	var lift := _lift / 2.0
 	var y := roundf(-_head() - 5.0 - lift)
-	if not boss and (_bar > 0.0 or named()):
-		var w := 34.0 if champion else (24.0 if named() else 16.0)
-		var quiet := named() and not elite and life >= max_life and _bar <= 0.0
+	if not boss and (bar_up() or named()):
+		var w := bar_wide()
+		var quiet := not bar_up() if RED_BARS else named() and not elite and life >= max_life and _bar <= 0.0
 		if not quiet:
 			c.draw_rect(Rect2(-w / 2.0 - 1.0, y - 1.0, w + 2.0, 4.0), INK)
 			c.draw_rect(Rect2(-w / 2.0, y, w, 2.0), BL1)
-			c.draw_rect(Rect2(-w / 2.0, y, maxf(0.0, roundf(w * life / max_life)), 2.0), FR4 if named() else BL4)
-		if named() and (rarity != "blue" or mgr.speaks.get(pack_id) == self):
+			c.draw_rect(Rect2(-w / 2.0, y, maxf(0.0, roundf(w * life / max_life)), 2.0), FR4 if named() and not RED_BARS else BL4)
+		if bare_of:
+			c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			return
+		if named() and (rarity != "blue" or mgr.speaks.get(pack_id) == self) and _writes():
 			var hue := FR4
 			if rarity == "blue":
 				hue = BLUE_NAME
@@ -3704,9 +3792,9 @@ func _draw_over(c: CanvasItem) -> void:
 				_altar_layout()
 			PF.draw(c, title, 0.0, y - 8.0 - name_lift() - (_alift if altar_word != "" else 0.0) - _room_lift(), hue, {"align": "center", "font": "small", "shadow": INK})
 	# (THE ALTAR'S WORDS IN ITS MONSTERS' NAMES: one of a stronghold's waves, its name over it, in its first burned word's colour)
-	if altar_named():
+	if altar_named() and _writes():
 		_altar_layout()
-		PF.draw(c, title, 0.0, y - (8.0 if _bar > 0.0 else 4.0) - _alift, Looks.WORD.get(altar_word, FR4), {"align": "center", "font": "small", "shadow": INK})
+		PF.draw(c, title, 0.0, y - (8.0 if bar_up() else 4.0) - _alift, Looks.WORD.get(altar_word, FR4), {"align": "center", "font": "small", "shadow": INK})
 	# (THE CHAINED FOE MADE PLAIN: while his chains hold, a slip over all the rest, how he is freed (his pick of the words, 29 Nov 2026:
 	# “TAP TO FREE”; on keys or a pad, E or B): chained_rare.gd)
 	if chained == 1 and ChainedRare.signs():
@@ -3770,7 +3858,7 @@ func _draw_crest(c: CanvasItem, lift: float, y: float) -> void:
 	# (over its name and its bar, not on them)
 	if named() and (rarity != "blue" or mgr.speaks.get(pack_id) == self):
 		top = minf(top, y - 8.0 - name_lift() - _room_lift() - 2.0)
-	elif not boss and (_bar > 0.0 or named()):
+	elif not boss and (bar_up() or named()):
 		top = minf(top, y - 3.0)
 	var k := 1.0 if crest_full else 0.4
 	c.draw_texture_rect_region(mgr.loot.sheet, Rect2(roundf(-a.x * k), roundf(top - a.y * k + (bob if crest_full else 0.0)), size.x * k, size.y * k), cp["rect"])
@@ -3836,8 +3924,18 @@ func _to_view() -> Transform2D:
 	return _over.get_global_transform_with_canvas() * Transform2D(0.0, Vector2(2, 2), 0.0, Vector2.ZERO)
 
 
-## Whether its name is drawn over it now (_draw_over).
+## Whether its name is drawn over it now (_draw_over); over a crowd only a few are (crowd_words.gd).
 func name_shown() -> bool:
+	return has_name() and (not CrowdWords.on() or CrowdWords.shows(self))
+
+
+## (over a crowd: whether its name, lifted clear of the others, is written: not under what stands on the glass)
+func _writes() -> bool:
+	return not CrowdWords.on() or (CrowdWords.shows(self) and not CrowdWords.hidden(self, name_view_box()))
+
+
+## Whether it has a name to be shown.
+func has_name() -> bool:
 	# (THE DEMON: over a crowd round him only elites' and bosses' names: heroes/demon.gd names_down)
 	if not elite and not boss and mgr != null and mgr.hero != null and is_instance_valid(mgr.hero) and mgr.hero.cls == "demon" and mgr.hero.kit != null \
 			and mgr.hero.kit.names_down():
@@ -3950,11 +4048,11 @@ func _crest_box(lift: float) -> Rect2:
 
 ## (NAMES_ROOM) Its life bar over its head, the screen's pixels (as _draw_over draws it); none if none is drawn.
 func _bar_view_box() -> Rect2:
-	if boss or not (_bar > 0.0 or named()):
+	if boss or not bar_up():
 		return Rect2()
-	if named() and not elite and life >= max_life and _bar <= 0.0:
+	if not RED_BARS and named() and not elite and life >= max_life and _bar <= 0.0:
 		return Rect2()
-	var w := 34.0 if champion else (24.0 if named() else 16.0)
+	var w := bar_wide()
 	var y := roundf(-_head() - 5.0 - _lift / 2.0)
 	return _to_view() * Rect2(-w / 2.0 - 1.0, y - 1.0, w + 2.0, 4.0)
 

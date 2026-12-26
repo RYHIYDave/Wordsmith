@@ -21,6 +21,9 @@ static func data() -> Dictionary:
 ## The materials (none, one, two in the order of the alphabet) and the ways of a move: `front` the words before it, its melds taken apart; `meld` its meld, if it has one.
 static func of(front: Array, meld) -> Array:
 	var D := data()
+	# (a film's hero strikes with the plain weapon: Power is in the blow and not drawn: bare_film.gd)
+	if preload("res://scripts/bare_film.gd").ON:
+		front = front.filter(func(w): return str(w) != "power")
 	if meld != null and D["melds"].has(str(meld)):
 		return D["melds"][str(meld)]
 	var have: Array = front.filter(func(w): return D["words"].has(str(w)))

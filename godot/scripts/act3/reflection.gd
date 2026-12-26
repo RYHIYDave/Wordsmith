@@ -178,7 +178,8 @@ func start(m, a: Dictionary, hero) -> void:
 		# (put before the glass, facing out of it, where the art's step-out ends)
 		a1["out"] = 2
 		var f := Vector2(a1.get("ofx", 0.0), a1.get("ofy", 1.0))
-		m.world = Vector2(a1.get("ox", m.world.x), a1.get("oy", m.world.y)) + f * float(STEP["out"])
+		# (where a body fits and a way leads to the hero, close by it: free_place.gd)
+		m.world = preload("res://scripts/free_place.gd").set_down(m.mgr, Vector2(a1.get("ox", m.world.x), a1.get("oy", m.world.y)) + f * float(STEP["out"]), m.r, 1.6)
 		m.face = f
 		return
 	# (where it aims: the hero as the blow is begun)
@@ -218,7 +219,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 	match str(b["k"]):
 		"fan":
 			var r := rel(m, hero)
-			if r.length() <= float(b["reach"]) and absf(atan2(r.y, r.x)) <= float(b["half"]) and open_to(hero):
+			if r.length() <= float(b["reach"]) and absf(atan2(r.y, r.x)) <= float(b["half"]) and finds(hero):
 				blow(m, hero, float(a["dmg"]))
 		"ring":
 			var at := ring_at(m, b)
@@ -227,7 +228,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				load("res://scripts/dancers_marks.gd").burst(m.mgr.perils, at, b["r"])
 			else:
 				m._tell({"t": "burst", "x": at.x, "y": at.y, "r": b["r"], "el": "phys", "style": "nova" if str(b["sfx"]) == "curse" else "slam"})
-			if hero.world.distance_to(at) <= float(b["r"]) and open_to(hero):
+			if hero.world.distance_to(at) <= float(b["r"]) and finds(hero):
 				blow(m, hero, float(a["dmg"]))
 		"shot":
 			var dmg: float = m._roll()

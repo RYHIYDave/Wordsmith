@@ -315,10 +315,12 @@ export function paintQueen(p: Pose, side: WuSide, a: QueenAround = {}, c: Canvas
   return { px: drawn.px, drawn, bones, at: (v) => st.at(v) as readonly [number, number], edge: queenBladeLine(bones.top, bones.way, bones.blade, p.grow, 8, a.scythe) };
 }
 
+/** Thrown straight at us or straight away it would be seen on its edge, a thin band: there its round is turned so many degrees, that one always sees a wheel with a blade. */
+const WHEEL_YAW: Partial<Record<WuSide, number>> = { toward: 42, away: 42 };
 /** THE WHEEL SHE THROWS: the grown scythe itself, whole, turning over and over the way she threw it: its haft whole from end to end, its blade drawn on round into
  * the bright part of the ring, the bones of her dead along its back. `turn`: degrees; `step`: 1 to 3; `curl`: 0 the scythe as she lifted it, 1 the wheel. */
 export function paintQueenWheel(turn: number, side: WuSide, step = 3, curl = 1, c: Canvas = { w: 340, h: 300, ax: 170, ay: 220 }, rim: string | null = WU_RIM): Painted['px'] {
-  const b = new Solid7(), m = queenStuffs(b), g = queenGrowth(step), round = mix(g.round, 285, curl), R = mix(g.long / (g.round * D), 38, curl), hub: V3 = [0, 0, HAFT_Q - R + 4], way: V3 = [sin(turn), 0, cos(turn)], blade: V3 = [cos(turn), 0, -sin(turn)];
+  const b = new Solid7(), m = queenStuffs(b), g = queenGrowth(step), round = mix(g.round, 285, curl), R = mix(g.long / (g.round * D), 38, curl), hub: V3 = [0, 0, HAFT_Q - R + 4], yaw = (WHEEL_YAW[side] ?? 0) * curl, way: V3 = [sin(turn) * cos(yaw), sin(turn) * sin(yaw), cos(turn)], blade: V3 = [cos(turn) * cos(yaw), cos(turn) * sin(yaw), -sin(turn)];
   const top = add(hub, mul(way, R * cos(16))), butt = add(top, mul(way, -HAFT_Q));
   scythe(b, m, { butt, top, way, blade, haR: add(butt, mul(way, 47)) }, step, 'plain', { long: R * round * D, wide: g.wide, round });
   return rimmed(paint7(b, turnedStage(stage('front', c.ax, c.ay, c), SPIN[side]), [], c.w, c.h, null), rim).px;

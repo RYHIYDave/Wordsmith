@@ -17,6 +17,7 @@
 //
 // Everything here is in PICTURE pixels: GRAIN of them make one game pixel.
 
+import { HOLLOWS } from './parting';
 import { Px, rgba } from '../engine/px';
 import type { Light, Sprite } from '../engine/px';
 import type { TailRoot } from '../engine/tails';
@@ -856,6 +857,9 @@ export function toSprite(f: Painted, aura: Light | null = AURA, ax = KAX, ay = K
   // (`ax`, `ay`: the floor point under the figure, where it is not the kit's own.)
   const box = f.px.bounds(GRAIN) ?? { x: 0, y: 0, w: GRAIN, h: GRAIN };
   const s = f.px.crop(box.x, box.y, box.w, box.h).sprite(ax - box.x, ay - box.y, GRAIN);
+  // (which of its dots were laid where the ink had been goes with it: parting.ts)
+  const laid = HOLLOWS.get(f.px.d), img = s.img as unknown as { d?: Uint8ClampedArray; w: number; h: number };
+  if (laid && img.d) { const c = new Uint8Array(img.w * img.h); for (let y = 0; y < Math.min(img.h, f.px.h - box.y); y++) for (let x = 0; x < Math.min(img.w, f.px.w - box.x); x++) c[y * img.w + x] = laid[(y + box.y) * f.px.w + x + box.x]; HOLLOWS.set(img.d, c); }
   const game = (l: Light): Light => ({ ...l, x: (l.x - box.x) / GRAIN, y: (l.y - box.y) / GRAIN, r: l.r / GRAIN });
   if (f.lights.length) s.lights = f.lights.map(game);
   // (the heroes' pool of light unless told otherwise: a monster has a dimmer, redder one of its own, or none)

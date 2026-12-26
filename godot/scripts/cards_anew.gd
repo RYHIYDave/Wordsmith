@@ -55,13 +55,10 @@ func lay() -> Dictionary:
 	var th := S.THUMB
 	var foot := H - maxf(10.0, float(ins["b"]) * 2.0) - th
 	var ids: Array = C.K["order"]
-	# (two rows on a phone, three on a tablet)
-	var rows := 2 if W > H * 1.5 else 3
-	if ids.size() <= 6:
-		rows = 2
-	elif ids.size() > 12:
-		rows = 3
-	var across := ceili(ids.size() / float(rows))
+	# (those who live by the same in one column: heroes/mixes.gd; six columns, or three where six would be narrower than the names)
+	var seats: Dictionary = C.Mixes.seats(C.K, ids, ids.size() > 6 and x1 - x0 - 252.0 >= 6 * 116.0)
+	var rows: int = seats["rows"]
+	var across: int = seats["across"]
 	var side := clampf(roundf((x1 - x0) * 0.285), 260.0, 420.0)
 	# (a tile no narrower than the longest name)
 	side = maxf(240.0, minf(side, x1 - x0 - 12.0 - across * 138.0))
@@ -71,7 +68,8 @@ func lay() -> Dictionary:
 	var high := minf(floorf((foot - 10.0 - y0 - (rows - 1) * gap) / rows), 250.0)
 	var cards: Array = []
 	for i in ids.size():
-		cards.append(_gp(Rect2(x0 + (i % across) * pitch, y0 + floorf(float(i) / across) * (high + gap), pitch - 4.0, high)))
+		var q: Vector2i = seats["at"][ids[i]]
+		cards.append(_gp(Rect2(x0 + q.x * pitch, y0 + q.y * (high + gap), pitch - 4.0, high)))
 	var right := Rect2(x0 + across * pitch + 8.0, 0, 0, foot)
 	right.size.x = x1 - right.position.x
 	# the foot: BACK at the left; from the right CONFIRM, START OVER, RESTORE, the MODE; between them what one should know
@@ -112,7 +110,16 @@ func place(r: Rect2, c: String, Ly: Dictionary) -> void:
 	if c == "demon":
 		k = 1.0 if w.size.y >= 120.0 else 0.6
 	Ly["root"].position = Vector2(roundf(w.size.x / 2.0) + (-16.0 if c == "demon" else 0.0) + (30.0 if w.size.y < 120.0 else 0.0), w.size.y - (24.0 if c == "demon" else 14.0))
+	if c == "necromancer" and _broad():
+		# (designed new she is broad, her scythe out before her: a step smaller, so that all of her is in it, and stands as tall as the others)
+		k *= 2.0 / 3.0
+		Ly["root"].position.x -= roundf(44.0 * k)
 	Ly["root"].scale = Vector2.ONE * k
+
+
+## (the Necromancer designed new, a head taller than the others and twice as broad)
+func _broad() -> bool:
+	return preload("res://scripts/heroes/six_art.gd").NECRO_NEW
 
 
 func step(L: Dictionary) -> void:
@@ -123,12 +130,37 @@ func step(L: Dictionary) -> void:
 	big["clip"].size = Vector2(C.size.x - r.position.x + 8.0, _ground(r))+ Vector2(0, 60)
 	big["root"].position = Vector2(roundf(r.size.x / 2.0) + 8.0, _ground(r))
 	big["root"].scale = Vector2.ONE * 2.0
+	if C.chosen == "necromancer" and _broad():
+		# (all of her under her name, her scythe and her horns too)
+		big["root"].position.x -= 62.0
+		big["root"].scale = Vector2.ONE * 1.5
 	for part in ["aura", "body", "lights"]:
 		big[part].queue_redraw()
 
 
 func _ground(r: Rect2) -> float:
-	return minf(minf(roundf(r.size.y * 0.77), r.size.y - 118.0), 560.0)
+	# (three lines of words fit between his feet and the foot: `blurb`)
+	return minf(minf(roundf(r.size.y * 0.77), r.size.y - 138.0), 560.0)
+
+
+## The line of the hero `c` under him, whole over the buttons at the foot: {lines, n (their size), step, y (the first one's top), end (the last
+## one's foot)}. Were there ever more of it than fits, it comes up nearer his feet, and only what would lie on him
+## is written smaller. (26 Dec 2026, his words: “Their description is hidden behind the confirm button”: the third line lay under it.)
+const CLEAR := 12.0
+func blurb(L: Dictionary, c: String) -> Dictionary:
+	var r: Rect2 = L["right"]
+	var words := str(C.K["classes"][c]["blurb"])
+	var g := _ground(r)
+	var out := {}
+	for n in [S.LINE, S.LOW]:
+		var step_ := 27.0 if n == S.LINE else 19.0
+		var lines: Array = S.wrap_even(words, r.size.x, n)
+		var high: float = (lines.size() - 1) * step_ + 7.0 * n
+		var y := minf(g + 58.0, r.end.y - CLEAR - high)
+		out = {"lines": lines, "n": n, "step": step_, "y": y, "end": y + high}
+		if y >= g + 24.0:
+			break
+	return out
 
 
 func back_of(ci: CanvasItem, L: Dictionary) -> void:
@@ -152,7 +184,7 @@ func back_of(ci: CanvasItem, L: Dictionary) -> void:
 
 
 func _color(c: String) -> Color:
-	return Color(C.K["attrColor"][C.K["classes"][c]["primary"]]).lerp(Color.WHITE, 0.12)
+	return C.Mixes.color(C.K, c).lerp(Color.WHITE, 0.12)
 
 
 ## What he is to the player, over his head: [the words, their colour], none for one of the free ones.
@@ -162,6 +194,9 @@ func _tag(c: String) -> Array:
 	if C._locked(c):
 		return []
 	if C._saved(c):
+		# (THE PORTAL RUN: the level he is on; his own is in the line at the foot)
+		if C.main != null and C.main.PortalRun.on():
+			return [str(C.saves[c]).get_slice(", ", 1).to_upper(), S.CYAN]
 		return [str(C.saves[c]).get_slice(",", 0).to_upper(), S.CYAN]
 	var sh = C._shop()
 	if sh != null and bool(sh.get("on")) and (sh.owned as Dictionary).has(C._sold_as(c)):
@@ -179,7 +214,7 @@ func front_of(ci: CanvasItem, L: Dictionary) -> void:
 		var r := Rect2(card.position * 2.0, card.size * 2.0)
 		var w := window(card, c)
 		var name_ := str(C.K["classes"][c]["name"]).to_upper()
-		S.text(ci, Vector2(r.get_center().x, w.end.y + 9.0), name_, S.CYAN if C.chosen == c else _color(c), S.fit(name_, r.size.x - 8.0, [S.LINE, S.LOW] if r.size.x > 200.0 else [S.LOW]), "c")
+		S.text(ci, Vector2(r.get_center().x, w.end.y + 9.0), name_, _color(c), S.fit(name_, r.size.x - 8.0, [S.LINE, S.LOW] if r.size.x > 200.0 else [S.LOW]), "c")
 		var tag := _tag(c)
 		if not tag.is_empty():
 			S.cut(ci, Rect2(w.position, Vector2(S.width(tag[0], S.LOW) + 14.0, 24)), S.INK, 4.0)
@@ -198,11 +233,11 @@ func front_of(ci: CanvasItem, L: Dictionary) -> void:
 		var nm := str(cl["name"]).to_upper()
 		var n := S.fit(nm, side.size.x, [S.BIG, S.HEAD, 4, S.LINE])
 		S.text(ci, Vector2(mid, 24), nm, _color(ch), n, "c", true)
-		var y := _ground(side) + 58.0
-		var lines := S.wrap_even(str(cl["blurb"]), side.size.x)
-		for l in lines:
-			S.text(ci, Vector2(mid, y), l, S.TEXT, S.LINE, "c", true)
-			y += 27.0
+		var B := blurb(L, ch)
+		var y: float = B["y"]
+		for l in B["lines"]:
+			S.text(ci, Vector2(mid, y), l, S.TEXT, B["n"], "c", true)
+			y += float(B["step"])
 	_foot(ci, L, ch)
 
 

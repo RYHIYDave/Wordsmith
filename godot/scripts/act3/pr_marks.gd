@@ -180,7 +180,7 @@ static func _snare(P, p: Dictionary, dt: float) -> void:
 	if t - dt * k < b0 and t >= b0 and float(p["broken"]) < 0.0:
 		if hero.alive and hero.world.distance_to(Vector2(p["x"], p["y"])) <= float(PR.SNARE["r"]):
 			p["held"] = true
-			if A1.open_to(hero):
+			if A1.finds(hero):
 				P._hurt(p, p["dmg"], Vector2(p["x"], p["y"]))
 		hero.kick(2.0)
 		P.sfx.play("slam", linear_to_db(0.35))
@@ -237,7 +237,7 @@ static func _eleven(P, p: Dictionary, dt: float) -> void:
 		# (`eh`: BY HER PROFILE, as wide either side as her entry's; else today's)
 		if absf(vh - float(l["v"])) > float(p.get("eh", PR.ELEVEN["half"])) or uh < float(l["u0"]) - 0.3 or uh > float(l["u1"]) + 0.3:
 			continue
-		if uh < a - 0.35 or uh > b + 0.35 or not A1.open_to(hero):
+		if uh < a - 0.35 or uh > b + 0.35 or not A1.finds(hero):
 			continue
 		var was: float = hero.life
 		P._hurt(p, p["dmg"], hero.world)
@@ -363,7 +363,7 @@ static func draw(P, p: Dictionary) -> void:
 				if T >= 0.25 and T < hit:
 					_lash_wedge(P, src, _c01((T - 0.25) / (float(PR.LASH["warn"][1]) - 0.25)), src.h2.size_of(src, "lash", "reach", float(PR.LASH["reach"])),
 						src.h2.size_of(src, "lash", "wide", -1.0))
-			elif id == "princess:leap":
+			elif id == "princess:leap" and not preload("res://scripts/boss_signs.gd").on():
 				# (where its forehooves will come down: round her arena from the start of the leap; at the hero from its spring)
 				var R := PR.RIDE
 				var from: float = float(R["spring"]) if int(src.h2.act.get("a", 0)) == 1 else 0.0

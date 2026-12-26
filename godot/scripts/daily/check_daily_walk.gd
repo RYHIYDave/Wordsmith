@@ -58,7 +58,7 @@ func race(main, hero) -> Dictionary:
 					print(row)
 		return {"done": false, "clock": 0.0, "falls": [], "low": 1.0, "flasks": 0, "stalls": 0, "dead": 0, "all": 0, "boss_t": 0.0, "at": h.world}
 	var racing: bool = M._arg("race") == "1"
-	var melee: bool = h.cls in ["warrior", "brawler", "demon"]
+	var melee: bool = h.cls in ["warrior", "brawler", "demon", "gladiator"]
 	var reach := (2.4 if h.cls == "demon" else 1.5) if melee else 4.8
 	var flask := float(OS.get_environment("WS_WALK_FLASK")) if OS.has_environment("WS_WALK_FLASK") else 0.4
 	var low := 1.0
@@ -210,6 +210,11 @@ func race(main, hero) -> Dictionary:
 					hit_since = 0.0
 				since = 0.0
 				continue
+		# (floor 10: out along the causeway to the boss's stone, act1/f10_gate.gd)
+		if _over_gate():
+			since = 0.0
+			target = null
+			continue
 		# --- where to: a foe awake near him; the boss; else what opens the way to him
 		replan -= dt
 		if replan <= 0.0 or target == null or not is_instance_valid(target) or target.dead:

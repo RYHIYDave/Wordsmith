@@ -80,6 +80,19 @@ export function layVial(b: Solid7, c: V3, way: V3, k = 1): void {
   b.loft('corkH', brass, [V(4.9, 1.5), V(6.3, 1.4)], { cap: [true, true] });
   b.glows.push({ a: c, b: add(c, mul(way, 3 * k)), r: 9, k: 0.9 });
 }
+/** HER LASER LAMP: a copper grip in her fist, a fat barrel of blue plate, a brass collar, and the lens at its mouth, burning cyan. `x` the way it points, `g` up. */
+export const LAMP_LONG = 9.5;
+export const lampGrip = (m: Move, f: number): { x: V3; g: V3 } => { const a = (m.lampUp?.(f) ?? 0) * D; return { x: [Math.cos(a), 0, -Math.sin(a)], g: [Math.sin(a), 0, Math.cos(a)] }; };
+/** Where its light leaves it, `c` the middle of her fist. */
+export const lampMouth = (c: V3, x: V3, g: V3): V3 => add(c, add(mul(x, LAMP_LONG), mul(g, 2.6)));
+export function layLamp(b: Solid7, c: V3, x: V3, g: V3): void {
+  const blue = b.stuff({ ramp: ramp7('#171c50', '#243172', '#365098', '#4e74b8', '#6c96d2', '#92b8e6', '#c4dcf4'), gain: 1.5, lift: 0.04, steps: [1, 1, 2, 3, 4, 5, 5], seam: 0.45, whole: 2, edge: true, takes: 0 }), brass = b.stuff({ ramp: BRASSM, gain: 1.4, whole: 2, seam: 0.4, takes: 0 }), copper = b.stuff({ ramp: COPPERM, gain: 1.3, whole: 2, seam: 0.4, takes: 0 });
+  const hot = b.stuff({ ramp: CYANG, takes: 0, glows: true, lift: 0.3, gain: 1.2, seam: 0.3 }), y = norm(cross(g, x)), o = add(c, mul(g, 2.6)), V = (z: number, r: number, k = 1): V3[] => ring(add(o, mul(x, z)), mul(y, r), mul(g, r * k), 8, undefined, 22);
+  b.block('lampG', copper, add(c, mul(g, -0.6)), mul(x, 1.2), mul(y, 1.0), mul(g, 2.6));
+  b.loft('lampB', blue, [V(-3.6, 1.6), V(-2.6, 2.5), V(3.4, 2.5)], { cap: [true, true] }); b.loft('lampC', brass, [V(3.0, 2.9), V(4.6, 2.9)], { cap: [true, true] });
+  b.loft('lampD', blue, [V(4.6, 2.2), V(6.8, 3.4)], { cap: [true, true] }); b.loft('lampE', brass, [V(6.6, 3.7), V(7.8, 3.7), V(7.8, 2.9)], {}); b.loft('lampL', hot, [V(7.4, 2.9), V(8.6, 2.2), V(9.2, 0.1)], {});
+  b.glows.push({ a: add(o, mul(x, 8.5)), b: add(o, mul(x, 11)), r: 8, k: 0.7 });
+}
 /** One of her tools: 0 a small spanner, 1 a screwdriver, 2 a cog, 3 a hammer. `way`, `side`: how it lies. */
 export function layTool(b: Solid7, kind: number, c: V3, way: V3, side: V3, n = ''): void {
   const steel = b.stuff({ ramp: STEELM, gain: 1.4, whole: 2, seam: 0.4, bold: 1.3, takes: 0.2 }), brass = b.stuff({ ramp: BRASSM, gain: 1.4, whole: 2, seam: 0.4, bold: 1.3, takes: 0 }), red = b.stuff({ ramp: REDM, gain: 1.2, whole: 2, seam: 0.4, bold: 1.3, takes: 0.2 });
@@ -167,7 +180,7 @@ export function solidAt(m: Move, t: number, turn: number, skin: WrenchSkin | nul
   pony[1] = sc.prims.length;
   const [d, oo] = limbFrame(s.elbowL, s.handL, s.chest[1]), g = norm(cross(d, oo)), c = add(s.handL, mul(d, 1.3 * H)), inn = (x?: [number, number]): boolean => !!x && f >= x[0] - 1e-6 && f <= x[1] + 1e-6;
   const up = (v: V3): V3 => (v[2] >= 0 ? v : mul(v, -1)), pointing = inn(m.point);
-  const o: Laid = { sc, s, B, turn, view: 'front', tall: 0, wrench, plain: skin ? null : { c: w.c, d: w.d, way: w.way, len: 15, k: 1.55 }, held: [0, 0], pony, pack: true, fistR: { c: w.c, d: w.d, g: w.way }, fistL: pointing ? null : { c, d, g: inn(m.vial) ? up(g) : g } };
+  const o: Laid = { sc, s, B, turn, view: 'front', tall: 0, wrench, plain: skin ? null : { c: w.c, d: w.d, way: w.way, len: 15, k: 1.55 }, held: [0, 0], pony, pack: true, fistR: { c: w.c, d: w.d, g: w.way }, fistL: pointing ? null : { c, d, g: inn(m.lamp) ? lampGrip(m, f).g : inn(m.vial) ? up(g) : g } };
   const b = tinkererSolid(o);
   if (q.dim > 0) for (const [n, st] of b.stuffs.entries()) if (st.takes === 0 && st.seam === 0.5 && st.bold === 1.4) { const k = Math.min(3, Math.round(q.dim * 3)); b.stuffs[n] = { ...st, steps: [0, 1, 2, 3, 4, 5, 6].map((i) => Math.max(0, i - k)) }; b.glows.length = q.dim > 0.4 ? 0 : b.glows.length; }
   // (her eye shut: a dark line where it was; her goggles down: their pieces turned about her head till they lie on her eyes)
@@ -184,6 +197,7 @@ export function solidAt(m: Move, t: number, turn: number, skin: WrenchSkin | nul
   if (inn(m.whistle)) layFingers(b, s, flesh, glove, 'whistle');
   if (pointing) layFingers(b, s, flesh, glove, 'point');
   if (!bare && inn(m.vial)) layVial(b, c, up(g));
+  if (!bare && inn(m.lamp)) { const k = lampGrip(m, f); layLamp(b, c, k.x, k.g); }
   if (!bare) layPod(b, s, q);
   for (const [i, T] of (m.tools ?? []).entries()) if (!bare && f >= T.f0 && f < T.f1) { const a = (T.spin * (f - T.f0) * FR + i * 70) * D; layTool(b, T.kind, toolAt(T, f), [Math.cos(a), 0.25, Math.sin(a)].map((v) => v / Math.hypot(1, 0.25)) as unknown as V3, [-Math.sin(a), 0, Math.cos(a)], `${i}`); }
   if (!bare && inn(m.caught)) layTool(b, 3, add(c, mul(up(g), 2)), up(g), norm(cross(up(g), d)), 'c');

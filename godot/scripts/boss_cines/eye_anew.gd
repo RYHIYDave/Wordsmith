@@ -1,11 +1,10 @@
 ## THE DROWNED EYE COMES IN AS HE FIGHTS (floor 10, with HE EATS THE FLOOR, act1/eye_feast.gd), for boss_cine.gd: the scene of boss_cines/eye.gd, IT IS
 ## LOOKING FOR YOU, with his new fight's own body in it. Behind EYE_ANEW_INTRO, off: with `--newfights`, or `--eyeanewintro=1`. Begun by his new
 ## rules, act1/eye_feast_boss.gd, at the hero's first step onto the stone.
-##   THE WATER goes still. THE LIGHT, pale green and gold, a dark slit in it, comes from one side; under the stone it is seen in the joints alone. Under his
-##   feet it stops, and goes out.
-##   Dark. THE EYE opens just under the water: a slit, wide; too far to one side; jerks; comes back slowly; stops on him; its pupil closes. "You are seen."
-##   IT IS LIFTED OUT, on a tongue, dripping, higher and higher, its look never off him; and WHAT ONE TOOK FOR THE FAR BANK RISES behind it and tears open.
-##   Two tentacles come up and hang over him. They sink; the eye goes back between the jaws; they shut; he goes under: his fight.
+##   THE WATER goes still. A GLOW comes in it from one side, goes round the far side of the stone (never under it) and stops behind it. In the glow its bright heart;
+##   in that a line: it looks off to one side, comes to him, closes to a thread: "You... are... seen." The glow goes down and out.
+##   Dark. HIS BODY comes up, shut, out of the black water; stands; TEARS OPEN: and only now his tongue uncoils and the eye on it opens on him. Two arms come up and
+##   bow over the stone. They sink; the eye goes back between the jaws; they shut; he goes under: his fight. (The order is the owner's, 25 December 2026.)
 ## EVERYTHING OF HIM IS HIS FIGHT'S (act1/eye_feast_draw.gd: its pictures, its tongue, its arms, its light in the water), at its size, in its place; new is
 ## the group `looms` alone. The fight's object is there from the first second, in a mode of its own ("comes"), and is begun at the end: no seam.
 extends RefCounted
@@ -23,34 +22,56 @@ const NAME := "The Drowned Eye"
 # --- ITS TIMES, seconds from the first step onto the stone ---
 const HUSH := 0.8
 const RINGS := [0.15, 0.5]
-const LIGHT := 0.3
-const SWEEP := [[0.3, -5.5, -1.6], [1.0, 4.6, -1.4], [1.15, 4.8, -1.2], [1.55, 3.7, 2.4], [1.7, 3.8, 2.5], [2.4, 8.5, 4.6]]
-const OUT := [3.05, 3.2]
-const OPEN := [3.65, 4.15]
-const FAR := [4.2, 4.4]
-const JERK := [4.6, 4.68]
-const BACK := [4.8, 5.3]
-const SLIT := [5.35, 5.6]
-## (his line; a take of up to SAY_LONG can be laid in: all that comes after it is counted from its end)
-const SAY := 5.35
-const SAY_LONG := 1.4
-const LOOK_END := SAY + SAY_LONG
-const LIFT := SAY + SAY_LONG - 0.05
-const LIFTED := LIFT + 1.5
-const LOOM := LIFT + 0.35
-const LOOMED := LOOM + 1.9
-const ARMS := LOOM + 0.75
-## (the great moment: all of him, held)
-const HANG := LOOMED + 0.95
+## THE ORDER: a glow in the water, the middle of the eye, the line in it; the glow sinks; the body comes up, opens, and the eye on its tongue is seen; and no light through the stone: it goes round the far side of it, in the water alone.
+const LIGHT := 0.35
+const SWEEP := [[0.35, -2.6, -3.2], [1.55, 5.2, -4.3], [2.35, 12.6, -3.7], [2.6, 12.7, -3.6], [3.35, 8.5, -3.1]]
+## (the centre of it, bright; then the line in it)
+const CORE := [3.3, 3.95]
+const LINED := [4.05, 4.3]
+## (HIS VOICE: its words fall at .30, 1.10 and 1.90 of it: "You" as the line looks off to one side, "are" as it comes to him, "seen" as
+## it closes to a thread)
+const VOICE := 4.05
+const FAR := [4.32, 4.44]
+const JERK := [5.02, 5.12]
+const SLIT := [VOICE + 1.9, VOICE + 2.1]
+const SAY := VOICE + 0.25
+const SAY_LONG := 2.35
+## (it sinks; the water closes over it, dark; one breath)
+const SINK := [6.72, 7.42]
+## (ALL OF HIM comes up behind it, shut; stands there; TEARS OPEN: group `looms`, thirty pictures a second, the tear its 55th)
+const COMES := 7.62
+const TEARS := COMES + 54.0 / 30.0
+const LOOMED := COMES + 72.0 / 30.0
+## (his tongue uncoils out of him, its eye shut; the lids part)
+const TONGUE := [TEARS + 0.12, TEARS + 0.98]
+const LIDS := TEARS + 0.80
+const ARMS := TEARS + 0.22
+const HANG := LIDS + 1.95
 const HOME := HANG + 0.4
 const SHUT := HOME + 0.3
-const DIVE := SHUT + 0.55
-const OVER := DIVE + 0.5
+const DIVE := SHUT + 0.72
+## (he goes under in this long; the water closes over him and comes to rest)
+const SINKS := 0.62
+const OVER := DIVE + 1.15
+
+## WHERE HE STANDS IN THE WATER. His near edge at the
+## water, lengths before his middle, by how far he is open (tools/eye6/feet.py): it stays where it is while he opens, so that open water is seen between him and the stone
+## in every picture. Shut he is deeper in the water and further off; as he tears open he comes up and forward
+const OPENS := [5.0, 11.0, 15.0, 20.0, 26.0, 33.0, 41.0, 49.0, 56.0, 62.0, 67.0]
+const NEARS := [170.0, 163.0, 154.0, 144.0, 142.0, 111.0, 101.0, 88.0, 85.0, 69.0, 58.0]
+const EDGE := -292.0
+const AFAR := -376.0
+const DEEPER := 36.0
+## (how far open he is in each picture of `looms` from the 55th on, and of `split`: tools/eye6/shots6.py)
+const TORN_AT := 54
+const TORN := [6.0, 8.0, 11.0, 15.0, 20.0, 26.0, 33.0, 41.0, 49.0, 56.0, 62.0, 66.0, 67.0, 65.0, 62.0, 60.0, 58.0, 58.0]
+## (his jaws shut again through the tear's own pictures, backwards: slow to start, then at once; this long)
+const SHUTS := 0.40
 
 const MARK := Vector2(8.5, 4.6)
 const ROUND := [2.35, 4.4]
 ## (the eye in the water, tiles of the stone; how high it is lifted)
-const EYE_AT := Vector2(8.5, -2.7)
+const EYE_AT := Vector2(8.5, -3.1)
 
 const ENTRANCE := {
 	"switch": "EYE_ANEW_INTRO",
@@ -65,17 +86,21 @@ const ENTRANCE := {
 		{"t": RINGS[0], "do": "own", "fn": "drip"},
 		{"t": RINGS[1], "do": "own", "fn": "drip"},
 		{"t": LIGHT, "do": "own", "fn": "sound", "name": "eyf_glide", "db": -2.0, "pitch": 0.8},
-		{"t": OPEN[0], "do": "own", "fn": "sound", "name": "colossus_slime", "db": -9.0, "pitch": 0.7},
-		{"t": JERK[0], "do": "own", "fn": "sound", "name": "colossus_snap", "db": -11.0, "pitch": 0.7},
-		{"t": SLIT[0], "do": "own", "fn": "sound", "name": "colossus_water_slam", "db": -5.0, "pitch": 0.42},
+		{"t": CORE[0], "do": "own", "fn": "sound", "name": "eyf_under", "db": 0.0, "pitch": 1.0},
+		{"t": VOICE, "do": "own", "fn": "sound", "name": "eyf_seen", "db": 0.0, "pitch": 1.0},
 		{"t": SAY, "do": "own", "fn": "his_line", "says": true},
-		{"t": LIFT, "do": "own", "fn": "sound", "name": "colossus_pour", "db": -4.0, "pitch": 1.0},
-		{"t": LOOM, "do": "own", "fn": "sound", "name": "eyf_loom", "db": 0.0, "pitch": 1.0},
+		{"t": SINK[0], "do": "own", "fn": "sound", "name": "eyf_under", "db": -7.0, "pitch": 0.62},
+		{"t": COMES, "do": "own", "fn": "sound", "name": "eyf_loom", "db": 0.0, "pitch": 1.0},
+		{"t": TEARS - 0.36, "do": "own", "fn": "sound", "name": "eyf_clench", "db": -4.0, "pitch": 0.85},
+		{"t": TEARS - 0.10, "do": "own", "fn": "sound", "name": "eyf_thrown", "db": 0.0, "pitch": 1.0},
+		{"t": TEARS, "do": "own", "fn": "tears"},
 		{"t": ARMS, "do": "own", "fn": "sound", "name": "eyf_armup", "db": -2.0, "pitch": 0.9},
-		{"t": LOOMED - 1.0, "do": "own", "fn": "his_name"},
-		{"t": SHUT, "do": "own", "fn": "sound", "name": "eyf_shut", "db": -3.0, "pitch": 1.0},
-		{"t": SHUT + 0.16, "do": "own", "fn": "snaps"},
-		{"t": DIVE + 0.1, "do": "own", "fn": "sound", "name": "eyf_fallback", "db": -3.0, "pitch": 1.0},
+		{"t": LIDS - 0.30, "do": "own", "fn": "sound", "name": "eyf_rises", "db": 0.0, "pitch": 1.0},
+		{"t": LIDS + 0.1, "do": "own", "fn": "his_name"},
+		{"t": LIDS + 0.35, "do": "own", "fn": "sound", "name": "eyf_glide", "db": -1.0, "pitch": 0.62},
+		{"t": SHUT - 0.30, "do": "own", "fn": "sound", "name": "eyf_shut", "db": -3.0, "pitch": 1.0},
+		{"t": SHUT + SHUTS - 0.04, "do": "own", "fn": "snaps"},
+		{"t": DIVE + SINKS * 0.62, "do": "own", "fn": "sound", "name": "eyf_fallback", "db": -3.0, "pitch": 1.0},
 	],
 }
 
@@ -152,17 +177,30 @@ static func drip(c, _b) -> void:
 	sound(c, {"name": "step_water", "db": -6.0, "pitch": 0.6})
 
 
+static func tears(c, _b) -> void:
+	c.hero.kick(9.0)
+	var sc = scene_of(c.m)
+	if sc != null:
+		sc._shake = 7.0
+		# (his halves fall apart into the water: it is thrown off from both)
+		for s_ in [-1.0, 1.0]:
+			var foot := Vector3(s_ * 176.0, 0.0, AFAR - 60.0)
+			for i in 4:
+				Show.ring(foot, 150.0, 1.1 - 0.16 * i, 0.10 + [0.0, 0.10, 0.24, 0.42][i])
+			Show.drops(foot + Vector3(s_ * 40.0, 10.0, 60.0), 16, 130.0, 260.0)
+
+
 static func snaps(c, _b) -> void:
 	c.hero.kick(7.0)
 
 
 ## Its slip stands in the water under his eye, before it is lifted.
-## (SPOKEN: monster.gd call_line plays one of today's two takes of it, assets/voices/eye_0_*.ogg, 1.19 s; a new take goes in their place)
+## (SPOKEN: eyf_seen)
 static func his_line(c, _b) -> void:
 	var sc = scene_of(c.m)
 	if sc == null:
 		return
-	c.m.call_line(LINE, SAY_LONG)
+	c.m.say(LINE, SAY_LONG)
 	var at: Vector2 = (sc.base + Show.uv(EYE_AT.x, EYE_AT.y) - c.m.position) / 2.0 + Vector2(0.0, 40.0)
 	c._line_at = at
 	c.m._say_kept = {"frame": c.m._said_frame, "at": {"x": at.x, "y": at.y, "tail": false}}
@@ -194,6 +232,7 @@ uniform vec2 light;
 uniform vec2 stone;
 uniform float strong = 0.0;
 uniform float gloom = 0.0;
+uniform float spares = 0.0;   // the dark leaves his glow in the water alone
 uniform float clock = 0.0;
 uniform float zoom = 1.0;
 varying vec2 at;
@@ -202,7 +241,9 @@ float h1(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453)
 void fragment() {
 	vec2 p = floor(at / 2.0) * 2.0;
 	vec3 u = texture(under, SCREEN_UV).rgb;
-	float a = gloom;
+	// (never on the stone: no light of his is seen on it or through it while he is under the water)
+	float sea_ = abs(p.x) < stone.x + 1.0 && p.y > -2.0 && p.y < stone.y + 62.0 ? 0.0 : 1.0;
+	float a = gloom * (1.0 - spares * 0.92 * sea_ * (1.0 - floor(smoothstep(40.0, 215.0, length((p - light) * vec2(1.0, 1.75))) * 9.0 + 0.5) / 9.0));
 	vec3 c = vec3(0.02, 0.018, 0.05);
 	if (strong > 0.0 && abs(p.x) < stone.x && p.y > 2.0 && p.y < stone.y) {
 		vec2 q = p - light;
@@ -324,7 +365,7 @@ void fragment() {
 		return v * v * (3.0 - 2.0 * v)
 
 	func light_at() -> Vector2:
-		if t >= OUT[1]:
+		if t >= float(SWEEP[-1][0]):
 			return EYE_AT
 		var was: Array = SWEEP[0]
 		for q in SWEEP:
@@ -335,16 +376,15 @@ void fragment() {
 		return Vector2(was[1], was[2])
 
 	func light_on() -> float:
-		var held := e(SWEEP[-1][0] - 0.3, SWEEP[-1][0] + 0.35, t)
-		return e(LIGHT, LIGHT + 0.5, t) * lerpf(0.78, 1.0, held) * (1.0 - e(OUT[0], OUT[1], t))
+		return e(LIGHT, LIGHT + 0.6, t) * (1.0 - e(SINK[0], SINK[1], t))
 
 	func gaze() -> float:
 		var g := e(FAR[0], FAR[1], t)
-		g = lerpf(g, -1.0, e(JERK[0], JERK[1], t))
-		return lerpf(g, 0.0, e(BACK[0], BACK[1], t))
+		return lerpf(g, 0.0, e(JERK[0], JERK[1], t))
 
+	## How much of the centre of his eye is to be seen in the glow.
 	func opened() -> float:
-		return 0.2 * e(OPEN[0], OPEN[0] + 0.12, t) + 0.8 * e(OPEN[0] + 0.27, OPEN[1], t)
+		return e(CORE[0], CORE[1], t) * (1.0 - e(SINK[0], SINK[0] + 0.45, t))
 
 	func _process(dt: float) -> void:
 		if not begun:
@@ -374,122 +414,153 @@ void fragment() {
 	func _lights() -> void:
 		if deep == null:
 			return
-		var s := light_on()
+		# (HIS LIGHT IS IN THE WATER ALONE: none under the stone, none in its joints, none on the hero till the lids part)
 		var w := light_at()
-		var on_stone: float = e(-0.9, 0.7, w.y)
 		var o := opened()
 		var P = Show.G.get("place")
 		if P != null and is_instance_valid(P):
-			var up := e(LIFT, LIFT + 0.3, t)
+			var home := e(OVER - 0.12, OVER, t)
+			var sinks := e(SINK[0], SINK[1], t)
 			var L: Dictionary = P.feast_light
-			if t < OUT[1] + 0.02:
-				L["power"] = s * (1.0 - 0.8 * on_stone)
-				L["reach"] = 330.0
-				L["wide"] = 0.0
-				L["open"] = 1.0
-				L["slit"] = 0.0
-			else:
-				# (HIS EYE under the water, his fight's own: slit, wide, its look, its pupil closing; lifted out, its light stays below)
-				var home := e(DIVE, OVER, t)
-				L["power"] = maxf(0.62 * minf(1.0, o * 1.6), 0.95 * up)
-				L["reach"] = lerpf(lerpf(300.0, 560.0, up), 326.0, home)
-				L["wide"] = 0.0 if up > 0.0 and home <= 0.0 else 86.0
-				L["open"] = o * (1.0 - e(LIFT - 0.13, LIFT - 0.02, t))
-				L["slit"] = lerpf(0.2, 0.055, e(SLIT[0], SLIT[1], t))
-				L["look"] = gaze()
-			L["at"] = Show.G["mid"] + Show.uv(w.x, w.y)
-		var lit := Show.uv(w.x, w.y) - Show.uv(8.5, 0.0)
-		deep.visible = t > 0.0 and t < ARMS + 1.0
-		deep_mat.set_shader_parameter("light", lit.round())
-		deep_mat.set_shader_parameter("strong", s * on_stone)
-		deep_mat.set_shader_parameter("clock", t)
-		deep_mat.set_shader_parameter("zoom", m.mgr.hero._cam.zoom.x if m.mgr.hero._cam != null else 1.0)
-		deep_mat.set_shader_parameter("gloom", lerpf(0.34 * e(0.1, 0.8, t), 0.66, e(OUT[0], OUT[1], t)) * (1.0 - 0.45 * e(OPEN[0], OPEN[1], t)) * (1.0 - e(LIFT, ARMS + 0.8, t)))
-		var hero = m.mgr.hero
-		var off: Vector2 = Show.G["mid"] + Show.uv(w.x, w.y) - hero.position if not Show.G.is_empty() else Vector2(999, 0)
-		var on_him: float = s * on_stone * clampf(1.0 - Vector2(off.x, off.y * 1.8).length() / 210.0, 0.0, 1.0)
-		var hs: Sprite2D = hero._sprite
-		lamp.visible = on_him > 0.0 and hs.texture != null and not hs.region_enabled
-		if lamp.visible:
-			# (a packed picture is places in a list: ink.gd)
-			preload("res://scripts/ink.gd").wear(lamp, hs.texture)
-			lamp.offset = hs.offset
-			lamp.scale = hs.scale
-			lamp.position = hero.position + Vector2(0, 0.5)
-			lamp.centered = hs.centered
-			lamp.material.set_shader_parameter("lit", on_him)
+			L["power"] = maxf(light_on() * lerpf(0.60, 0.80, o) * (1.0 + 0.10 * sin(t * 3.1)), 0.5 * home)
+			L["reach"] = 330.0
+			L["wide"] = 86.0
+			L["open"] = o if t < COMES else 0.0
+			L["slit"] = lerpf(0.17, 0.045, e(SLIT[0], SLIT[1], t)) * e(LINED[0], LINED[1], t)
+			L["look"] = gaze()
+			# (going under it draws together and goes down behind the edge of the dark)
+			L["at"] = Show.G["mid"] + Show.uv(w.x, w.y - 0.5 * sinks)
+		deep.visible = t > 0.0 and t < LIDS + 0.6
+		deep_mat.set_shader_parameter("strong", 0.0)
+		deep_mat.set_shader_parameter("light", (Show.uv(w.x, w.y) - Show.uv(8.5, 0.0)).round())
+		deep_mat.set_shader_parameter("spares", light_on())
+		deep_mat.set_shader_parameter("gloom", (0.44 * e(0.1, 1.2, t) + 0.16 * e(SINK[0], SINK[1], t)) * (1.0 - 0.55 * e(COMES, TEARS, t)) * (1.0 - e(LIDS - 0.05, LIDS + 0.4, t)))
+		lamp.visible = false
 		rings.queue_redraw()
 
 	## (act1/eye_feast_draw.gd: which of his pictures it wants held)
 	func wants() -> Array:
-		return ["looms", "gape", "split", "rise"] if t < SHUT + 0.4 else ["split", "rise", "chew", "spit", "gape"]
+		return ["looms", "gape", "split", "rise"] if t < DIVE + SINKS else ["split", "rise", "chew", "spit", "gape"]
 
 	## ALL OF HIM NOW, in his fight's own pictures (act1/eye_feast_draw.gd _body).
 	func draw_him(dt: float) -> void:
-		if t < LIFT:
+		if t < COMES:
 			return
-		var at := Show.W(8.5, Show.FRONT_V)
-		# --- the hill ---
-		if t >= LOOM and t < LOOMED:
-			Show.put("him", "looms", int((t - LOOM) / (LOOMED - LOOM) * 20.0), at)
-		elif t >= LOOMED and t < SHUT:
-			Show.put("him", "gape", int((t - LOOMED) * 8.0) % 8, at)
-		elif t >= SHUT and t < DIVE:
-			# (they shut: the split, backwards, at once)
-			Show.put("him", "split", maxi(0, 7 - int((t - SHUT) / 0.2 * 8.0)), at)
-		elif t >= DIVE:
-			Show.put("him", "rise", 7 - int((t - DIVE) / Feast.DIVE * 8.0), at)
-		Show._drip(at, t > LOOM + 0.5 and t < SHUT, dt)
-		_splash("hill", t >= LOOM + 0.25, at + Vector3(0, Show.SEA, 40), true)
-		_splash("dive", t >= DIVE + 0.2, at + Vector3(0, Show.SEA, 40), true)
-		# --- the eye, on its tongue ---
-		var root := at + Vector3(0, -40.0, 4.0)
+		# --- all of him: shut; then torn open ---
+		var how_open := 8.0
+		var pic_ := int((t - COMES) * 30.0)
+		if t < LOOMED:
+			how_open = TORN[clampi(pic_ - TORN_AT, 0, TORN.size() - 1)] if pic_ >= TORN_AT else 8.0
+		elif t < SHUT:
+			how_open = 58.0
+		elif t < DIVE:
+			pic_ = TORN_AT + int(roundf(lerpf(14.0, 1.0, pow(clampf((t - SHUT) / SHUTS, 0.0, 1.0), 1.7))))
+			how_open = TORN[pic_ - TORN_AT]
+		var at := stands(how_open)
+		if t < LOOMED:
+			var shiver := 0.0 if t < TEARS - 0.32 or t > TEARS else 3.0 * sin(t * 71.0)
+			Show.put("him", "looms", (t - COMES) * 30.0, at + Vector3(shiver, 0, 0))
+		elif t < SHUT:
+			Show.put("him", "gape", fposmod((t - LOOMED) * 8.0, 8.0), at)
+		elif t < DIVE:
+			Show.put("him", "looms", pic_, at)
+		else:
+			# (down as he came up, faster and faster)
+			Show.put("him", "looms", lerpf(40.0, 4.0, pow(clampf((t - DIVE) / SINKS, 0.0, 1.0), 1.5)), at)
+		_drips(at, how_open, dt)
+		_stirs(at, how_open, dt)
+		_heave("hill", t >= COMES, at, "up")
+		if Show.G["heave"].get("how", "") == "up":
+			# (his light has gone down: the water that lifts over him is dark)
+			Show.G["heave"]["dark"] = true
+		# (he goes under: the water falls in over his crown, is thrown up once, and runs off)
+		_heave("dive", t >= DIVE + SINKS * 0.66, Vector3(at.x, 0, at.z), "down")
+		if Show.G["heave"].get("how", "") == "down":
+			Show.G["heave"]["dark"] = true
+		if t >= DIVE + SINKS * 0.68 and not _wet.has("gone"):
+			_wet["gone"] = true
+			for i in 6:
+				Show.ring(Vector3(at.x, 0, at.z), [70.0, 58.0, 84.0, 52.0, 74.0, 60.0][i], 1.25 - 0.13 * i, [0.0, 0.07, 0.17, 0.30, 0.46, 0.66][i], i in [1, 3])
+			Show.drops(Vector3(at.x, 14.0, at.z), 26, 64.0, 270.0)
+		# --- his tongue, and the eye on it: only now ---
 		var hero := Show.W(Show.G["hero"].x, Show.G["hero"].y, 34.0)
-		var from := Show.W(EYE_AT.x, EYE_AT.y, 0.0)
-		var high := at + Vector3(sin(t * 1.7) * 20.0, 222.0 + sin(t * 2.3) * 7.0, 104.0)
-		if t < SHUT + 0.12:
-			# (out slowly, then higher and higher)
-			var k := pow(e(LIFT, LIFTED, t), 0.9)
-			var eye := from.lerp(high, k) + Vector3(sin(k * PI) * 34.0, 0, 0)
-			# (it blinks as it comes out of the water: shut under it, and opens in the air)
-			var how := "shut" if t < LIFT + 0.07 else ("half" if t < LIFT + 0.16 else "")
-			var within := t > HOME + 0.14
+		var high := at + Vector3(-4.0 + sin(t * 1.7) * 9.0, 148.0 + sin(t * 2.3) * 6.0, 66.0)
+		# (only while his jaws are apart: shut, he is one piece, and nothing of what is in them lies before him)
+		if t >= TONGUE[0] and t < SHUT + SHUTS and how_open > 12.0:
+			# (it lay coiled between the halves: as they tear apart it is there, shut; up and over in one heave, a little past its height and back)
+			var k := e(TONGUE[0], TONGUE[1], t)
+			var past := sin(clampf((t - TONGUE[1] + 0.12) / 0.5, 0.0, 1.0) * PI)
+			# (never so low that what hangs from it is in the water)
+			var eye := (Vector3(at.x + 14.0, 98.0, at.z + 2.0)).lerp(high, k) + Vector3(-34.0 * sin(k * PI), 14.0 * past, 0)
+			var how := "shut" if t < LIDS else ("half" if t < LIDS + 0.09 else "")
+			# (between his far jaws and his near ones while they are not wide apart; before them all when they are)
+			var within := how_open < 45.0 or t > HOME + 0.2
 			if t > HOME:
 				# (back between the jaws, which shut over it)
-				eye = high.lerp(at + Vector3(0, 52.0, 0), e(HOME, SHUT, t))
+				eye = high.lerp(Vector3(at.x, 98.0, at.z), e(HOME, SHUT, t))
 				how = "half" if t < HOME + 0.2 else "shut"
 			Show.G["eye"] = eye
-			var grown := e(LIFT, LIFTED, t)
-			_neck(eye, root.lerp(from + Vector3(0, -70, -30), 1.0 - grown), grown, -260.0 if within else 26.0)
+			Show._neck(eye, k, 26.0, t)
 			# (held level, so that all of it is seen: its look goes down over the stone to him)
-			Show._great(eye, eye + Vector3(clampf(hero.x - eye.x, -60.0, 60.0), 6.0, 100.0), how, "great", at.z - 90.0 if within else INF)
-			if t > LIFT + 0.1 and t < HOME and Show.G["drips"].size() < 60 and randf() < (0.8 if t < LIFTED + 0.4 else 0.25):
+			Show._great(eye, eye + Vector3(clampf(hero.x - eye.x, -60.0, 60.0), -26.0, 100.0), how, "great", at.z + 80.0 if within else INF)
+			if t > HOME + 0.2:
+				Show.G["lamp"].w = 0.75 * Show.EYE_LIT * (1.0 - e(HOME + 0.2, SHUT + 0.1, t))
+			if k > 0.3 and t < HOME and Show.G["drips"].size() < 60 and randf() < (0.8 if t < LIDS + 0.4 else 0.25):
 				var T: PackedVector3Array = Show.G["tongue"]
 				var i := randi_range(8, 32)
 				Show.G["drips"].append({"p": T[i] + Vector3(randf_range(-30, 30), -18.0, 22.0), "l": randf_range(10.0, 34.0), "t": 0.2, "v": 0.0})
-			_splash("eye", t >= LIFT + 0.12, from, false)
 		# --- the two tentacles ---
 		if t >= ARMS and t < SHUT + 0.5:
 			for n in 2:
 				_arm(n, dt)
 
-	## Its tongue: out of the water under it, up in one slow S; never a heap of it.
-	func _neck(eye: Vector3, root: Vector3, grown: float, over: float) -> void:
-		var L = Show.limb("tongue", "tongue")
-		var h := maxf(1.0, eye.y - root.y)
-		var Q := [root, root + Vector3(-34.0 * grown + 7.0 * sin(t * 1.9), h * 0.30, 6.0), root.lerp(eye, 0.5) + Vector3(-52.0 * grown + 12.0 * sin(t * 1.9), h * 0.10, 4.0),
-			root.lerp(eye, 0.78) + Vector3(34.0 * grown + 9.0 * sin(t * 1.9 + 1.4), h * 0.10 * grown, -8.0), eye]
-		var P := PackedVector3Array()
-		var R := PackedFloat32Array()
-		var U := PackedVector3Array()
-		for i in 33:
-			var g := i / 32.0 * 4.0
-			var k := mini(3, int(g))
-			P.append((Q[k] as Vector3).cubic_interpolate(Q[k + 1], Q[maxi(0, k - 1)], Q[mini(4, k + 2)], g - k))
-			R.append(lerpf(42.0, 21.0, pow(i / 32.0, 0.7)))
-			U.append(Vector3(0, -0.4, 1))
-		Show.lay(L, P, R, U, over)
-		Show.G["tongue"] = P
+	## Where his middle is, by how far he is open.
+	static func stands(open_: float) -> Vector3:
+		var i := 0
+		while i < OPENS.size() - 2 and open_ > float(OPENS[i + 1]):
+			i += 1
+		var near := lerpf(NEARS[i], NEARS[i + 1], clampf((open_ - float(OPENS[i])) / (float(OPENS[i + 1]) - float(OPENS[i])), 0.0, 1.0))
+		return Vector3(0.0, -DEEPER * (1.0 - e(36.0, 65.0, open_)), minf(AFAR, EDGE - near))
+
+	## Water falls from the under edges of what hangs over on him (tools/eye6/hang.py), much of it as he comes out, less and less.
+	func _drips(at: Vector3, open_: float, _dt: float) -> void:
+		if t < COMES + 0.45 or t > SHUT or not Show.man.has("hangs"):
+			return
+		var L: Array = Show.man["hangs"]["shut" if open_ < 14.0 else ("half" if open_ < 40.0 else "open")]
+		var up_ := -440.0 * (1.0 - pow(e(0.0, 40.0, (t - COMES) * 30.0), 0.9)) if t < TEARS else 0.0
+		var many := 3 if t < TEARS + 0.5 else (1 if randf() < 0.55 else 0)
+		for q in many:
+			if Show.G["drips"].size() > 80:
+				return
+			var p: Array = L[randi() % L.size()]
+			var from := Vector3(at.x + float(p[0]) + randf_range(-4, 4), at.y + up_ + float(p[1]), at.z + float(p[2]))
+			if from.y > Show.SEA + 16.0:
+				Show.G["drips"].append({"p": from, "l": randf_range(14.0, 46.0), "t": 0.0, "v": 0.0})
+
+	## THE WATER ROUND HIM does not rest while he stands in it: rings from where he truly touches it, one round him while he is shut, one round each half when they are apart.
+	var _stir := 0.0
+	func _stirs(at: Vector3, open_: float, dt: float) -> void:
+		if t < COMES + 0.42 or t > DIVE + 0.2:
+			return
+		_stir -= dt
+		if _stir > 0.0:
+			return
+		var rises := t < COMES + 1.5
+		_stir = 0.20 if rises else 0.66
+		if open_ < 30.0:
+			var up_ := e(0.35, 1.25, t - COMES)
+			Show.ring(Vector3(at.x, 0.0, at.z), lerpf(96.0, 188.0, up_), 1.05 if rises else 0.62)
+		else:
+			for s_ in [-1.0, 1.0]:
+				Show.ring(Vector3(at.x + s_ * 172.0, 0.0, at.z - 66.0), 146.0, 0.62)
+			Show.ring(Vector3(at.x + 14.0, 0.0, at.z + 4.0), 46.0, 0.55)
+
+	## (the water swells over what comes, and closes over what goes: eye_feast_draw.gd `heave`)
+	func _heave(k: String, now: bool, at: Vector3, how: String) -> void:
+		if now and not _wet.has(k):
+			_wet[k] = true
+			Show.heave(at, how, 1.0, -0.8)
+			_shake = maxf(_shake, 3.0)
 
 	func _splash(k: String, now: bool, at: Vector3, big: bool) -> void:
 		if now and not _wet.has(k):
@@ -498,25 +569,100 @@ void fragment() {
 			_shake = maxf(_shake, 3.0 if big else 1.0)
 
 	## One of the two: out of the water beside the stone, up, and over: its end hangs above him, curled, and feels about.
+	const BOWS := [[Vector3(-376, -49, -134), Vector3(-383, -9, -142), Vector3(-391, 61, -150), Vector3(-402, 132, -156), Vector3(-409, 202, -161), Vector3(-397, 272, -164), Vector3(-362, 322, -166), Vector3(-316, 342, -164), Vector3(-268, 332, -161), Vector3(-236, 295, -156), Vector3(-228, 246, -150), Vector3(-242, 197, -142), Vector3(-266, 152, -134)],
+		[Vector3(384, -49, -134), Vector3(391, -9, -142), Vector3(405, 61, -150), Vector3(408, 132, -156), Vector3(402, 202, -161), Vector3(385, 269, -164), Vector3(353, 316, -166), Vector3(313, 340, -164), Vector3(267, 331, -161), Vector3(233, 295, -156), Vector3(220, 249, -150), Vector3(226, 200, -142), Vector3(249, 154, -134)]]
+	const THICK := [50.0, 49.0, 48.0, 46.0, 44.0, 42.0, 39.0, 34.0, 29.0, 23.5, 17.5, 11.0, 4.0]
+	## (how much further out than the owner's traced line its foot stands: water between it and the stone's wall, all along)
+	const OUTER := 26.0
+	var _ways := [[], []]
+	var _foot_stirs := [0.0, 0.0]
+	## A place on its bow, `s_` lengths from its foot; under it straight down.
+	func _on_way(n: int, s_: float) -> Vector3:
+		var W_: Array = _ways[n]
+		if W_.is_empty():
+			var L: Array = BOWS[n]
+			var P := PackedVector3Array()
+			var far := PackedFloat32Array([0.0])
+			for i in 97:
+				var g := i / 96.0 * (L.size() - 1)
+				var q := mini(L.size() - 2, int(g))
+				var p: Vector3 = (L[q] as Vector3).cubic_interpolate(L[q + 1], L[maxi(0, q - 1)], L[mini(L.size() - 1, q + 2)], g - q)
+				p.x += (-1.0 if n == 0 else 1.0) * OUTER * pow(1.0 - i / 96.0, 1.4)
+				P.append(p)
+				if i > 0:
+					far.append(far[i - 1] + P[i - 1].distance_to(p))
+			W_.append(P)
+			W_.append(far)
+		var P_: PackedVector3Array = W_[0]
+		var F_: PackedFloat32Array = W_[1]
+		if s_ <= 0.0:
+			return P_[0] + Vector3(0, s_, 0)
+		var i := clampi(F_.bsearch(s_), 1, 96)
+		return P_[i - 1].lerp(P_[i], clampf((s_ - F_[i - 1]) / maxf(0.01, F_[i] - F_[i - 1]), 0.0, 1.0))
+
 	func _arm(n: int, _dt: float) -> void:
 		var s := -1.0 if n == 0 else 1.0
 		var late := 0.16 * n
-		var up := e(ARMS + late, ARMS + late + 1.0, t)
-		var down := e(HANG + 0.1 * n, SHUT + 0.35, t)
-		var k := up * (1.0 - down)
-		var sway := sin(t * 1.9 + n * 1.3)
-		var foot := 8.5 + s * 10.4
-		var drop := -470.0 * (1.0 - k)
-		var hook := e(0.55, 1.0, k)
-		var Q := [Show.W(foot, 1.2, -130.0 + drop * 0.4), Show.W(foot - s * 0.1, 1.1, 40.0 + drop), Show.W(foot + s * (0.9 + 0.1 * sway), 0.9, 190.0 + drop), Show.W(foot - s * 0.3, 1.0, 322.0 + drop + 6.0 * sway),
-			Show.W(foot - s * lerpf(1.2, 3.1, hook), 1.6, lerpf(420.0, 350.0, hook) + drop), Show.W(foot - s * lerpf(1.0, 4.7 + 0.2 * sway, hook), 2.2, lerpf(500.0, 262.0, hook) + drop + 9.0 * sway),
-			Show.W(foot - s * lerpf(0.6, 4.2 + 0.3 * sway, hook), 2.5, lerpf(560.0, 196.0, hook) + drop + 12.0 * sway)]
-		Show._strung("come%d" % n, Q, [47.0, 45.0, 40.0, 33.0, 25.0, 15.0, 4.0])
-		_splash("arm%d" % n, t >= ARMS + late + 0.12, Show.W(foot, 1.2, Show.SEA), true)
-		_splash("armd%d" % n, down > 0.8, Show.W(foot, 1.2, Show.SEA), false)
+		var x := clampf((t - ARMS - late) / 1.15, 0.0, 1.0)
+		var down := e(HANG + 0.1 * n, SHUT + 0.42, t)
+		# (IT COMES UP ALONG ITS OWN BOW, tip first, out of the water at its foot, up, and over: never higher than it stands at the end, so that none of it leaves the picture;
+		# fast out, slower as it bends over; it swings a little too far over, and back; it goes as it came)
+		var k := (1.0 - pow(1.0 - x, 2.3)) * (1.0 - down)
+		_on_way(n, 0.0)
+		var long_: float = (_ways[n][1] as PackedFloat32Array)[96]
+		var free := (1.0 - k)
+		var past := sin(clampf((x - 0.55) / 0.45, 0.0, 1.0) * PI) * (1.0 - down)
+		var Q := []
+		var R_ := []
+		for i in 21:
+			var u := i / 20.0
+			var at_ := long_ * (u - 1.0 + k)
+			var p := _on_way(n, at_)
+			# (how far along what is out of the water)
+			var o := clampf(at_ / maxf(40.0, long_ * k), 0.0, 1.0)
+			# (its free end still searches from side to side while it comes, trails outward, and curls in at last)
+			p.x += s * (34.0 * free * o * o + 13.0 * sin(o * 4.2 - t * 7.0 + n * 1.7) * o * minf(1.0, free * 2.2))
+			p.z += 12.0 * sin(o * 3.1 - t * 5.2 + n) * o * minf(1.0, free * 2.0)
+			p += Vector3(-s * 15.0, -17.0, 0.0) * past * pow(o, 3.0)
+			# (and hanging there it breathes)
+			var w_ := u * u * k
+			p.x += s * (5.0 * sin(t * 1.9 + n * 1.3) + 6.0 * sin(t * 1.4 + u * 3.0 + n)) * w_
+			p.y += 6.0 * sin(t * 1.7 + u * 4.0 + n * 1.3) * w_
+			Q.append(p)
+			var g := u * 12.0
+			var q := mini(11, int(g))
+			R_.append(lerpf(THICK[q], THICK[q + 1], g - q))
+		var foot: Vector3 = _on_way(n, 1.0)
+		foot.y = 0.0
+		Show._strung("come%d" % n, Q, R_)
+		# (its suckers on the inner side of the bow, turned a little toward us; its eyes along its back)
+		var J_ = Show.G["limbs"]["come%d" % n]
+		var in_ := Vector3(s * 250.0, 150.0, -150.0)
+		var U := PackedVector3Array()
+		for i in 33:
+			var a_: Vector4 = J_.J[maxi(0, i - 1)]
+			var b_: Vector4 = J_.J[mini(32, i + 1)]
+			var w_ := Vector3(b_.x - a_.x, b_.y - a_.y, b_.z - a_.z).normalized()
+			var v_ := in_ - Vector3(J_.J[i].x, J_.J[i].y, J_.J[i].z)
+			v_ = (v_ - w_ * v_.dot(w_)).normalized() if v_.length() > 1.0 else Vector3(-s, 0, 0)
+			v_ = (v_ + Vector3(0, 0, 1.15)).normalized()
+			U.append((v_ - w_ * v_.dot(w_)).normalized())
+		for q_ in 6:
+			for i in range(1, 32):
+				U[i] = (U[i - 1] + U[i] * 2.0 + U[i + 1]).normalized()
+		J_.mat.set_shader_parameter("D", U)
+		J_.rim.set_shader_parameter("D", U)
+		if J_.flip != null:
+			J_.flip.set_shader_parameter("D", U)
+		_splash("arm%d" % n, t >= ARMS + late + 0.05, foot, false)
+		_splash("armd%d" % n, down > 0.8, foot, false)
+		_foot_stirs[n] -= _dt
+		if k > 0.15 and _foot_stirs[n] <= 0.0:
+			_foot_stirs[n] = 0.24 if x < 1.0 else 0.7
+			Show.ring(foot, 50.0, 0.8 if x < 1.0 else 0.5)
 		if k > 0.25 and Show.G["drips"].size() < 90:
 			var J: PackedVector4Array = Show.G["limbs"]["come%d" % n].J
-			for q in (3 if up < 1.0 else 1):
+			for q in (3 if x < 1.0 else 1):
 				var i := randi_range(8, 31)
 				if J[i].y > 10.0 and randf() < 0.8:
 					Show.G["drips"].append({"p": Vector3(J[i].x + randf_range(-0.6, 0.6) * J[i].w, J[i].y - J[i].w * 0.7, J[i].z + 12.0), "l": randf_range(10.0, 44.0), "t": 0.15, "v": 0.0})
@@ -561,17 +707,20 @@ void fragment() {
 	## (where the camera looks, world dots, and how close)
 	func view(V: Vector2) -> Array:
 		var k := minf(V.x / 1266.0, V.y / 585.0)
-		var a := e(SWEEP[-1][0] - 0.6, SWEEP[-1][0] + 0.5, t)
-		var at := Vector2(0, lerpf(30.0, -10.0, e(0.6, 1.7, t))).lerp(Vector2(0, -28), a)
-		var z := lerpf(1.0, 1.42, a)
-		a = e(OUT[0], OPEN[0], t)
-		at = at.lerp(Vector2(0, -108), a)
-		z = lerpf(z, 1.6, a)
-		# (up and back with the eye: to where his fight looks from when all of him is up)
-		a = e(LIFT, LOOMED - 0.3, t)
-		at = at.lerp(Vector2(0, -192), e(LIFT + 0.1, LIFTED - 0.1, t))
-		z = lerpf(z, 0.715, a)
-		a = e(DIVE, OVER, t)
+		# (wide while it goes round; nearer to where it stops; up and back with him as he comes: to where his fight looks from when all of him is up)
+		var a := e(0.5, 2.6, t)
+		var at := Vector2(0, lerpf(24.0, -66.0, a))
+		var z := lerpf(1.0, 1.08, a)
+		a = e(CORE[0] - 0.4, CORE[1] + 0.3, t)
+		at = at.lerp(Vector2(0, -112), a)
+		z = lerpf(z, 1.62, a)
+		a = e(SINK[0] + 0.3, COMES + 1.15, t)
+		at = at.lerp(Vector2(0, -236), a)
+		z = lerpf(z, 0.7255, a)
+		# (torn open he is lower, and nearer)
+		at = at.lerp(Vector2(0, -194), e(TEARS + 0.25, TEARS + 1.1, t))
+		at = at.lerp(Vector2(0, -236), e(SHUT - 0.45, SHUT + 0.05, t))
+		a = e(DIVE + 0.1, OVER, t)
 		at = at.lerp(Vector2(0, -44), a)
 		z = lerpf(z, 0.9, a)
 		return [base + at, z * k]

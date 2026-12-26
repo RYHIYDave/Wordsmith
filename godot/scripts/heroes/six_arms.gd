@@ -61,6 +61,9 @@ static func install(L, c: String) -> void:
 		_one(st, who)
 		if who == "gladiator":
 			_as(st, "Sword and Shield")
+		# (the scythe the new Necromancer comes with is known again as her own: heroes/necromancer.gd scythe)
+		if who == "necromancer" and preload("res://scripts/heroes/six_art.gd").NECRO_NEW:
+			st["first"] = true
 		L._starters[who] = st
 	L._by_rarity.clear()
 

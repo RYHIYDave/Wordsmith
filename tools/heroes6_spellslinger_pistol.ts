@@ -4,7 +4,7 @@
 // Free: the flourish in the middle of the reload, the turn of the whirl and the pictures into and out of its spread arms, the roll, the fall, the crossed arms he takes up now and then (stand2).
 import { SL_TURN, measureSl } from '../src/art/heroes6/spellslinger';
 import type { SlSide } from '../src/art/heroes6/spellslinger';
-import { LISTS } from './heroes6_spellslinger_bake';
+import { LISTS } from '../src/art/heroes6/spellslinger_lists';
 const all = (n: number, but: (i: number) => boolean = () => false): number[] => Array.from({ length: n }, (_, i) => i).filter((i) => !but(i));
 const FREE: Record<string, (i: number, n: number) => boolean> = {
   reload: (i, n) => i > 7 && i < 49 && i < n - 8, reload_run: (i, n) => i > 7 && i < n - 8, big_in: (i) => i > 4, big_end: (i) => i < 3, big_on: () => true, roll: () => true, fall: () => true, stand2: () => true,

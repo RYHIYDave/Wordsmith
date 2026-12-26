@@ -7,7 +7,7 @@
 ##   THE FLOOR ARMS, ITS OWN HANDS (perils.gd am_arm, the rule's own): driven in like stakes the floor heaves in a line from them to him (`drives`),
 ##     and they come up under him; wrenched out again one after the other, stones fly (`wrenches`).
 ##   THE FLOOR BROKEN by its slam; the gold ring of whoever is aimed at, UNDER it; its shadow.
-##   THE PICTURE DRAWN BACK as its fight begins, so that its crown is whole in it (as the giant Rat King's, act2/ratking_rats.gd).
+##   THE PICTURE DRAWN BACK as its fight begins, so that its crown is whole in it.
 ##   HE IS NEVER LOST: behind it, or under its arms, it goes thin round him (amalgam_ink.gd BODY); a warning on the floor that lies under its body
 ##     is drawn again over it (`Over`).
 extends Node2D

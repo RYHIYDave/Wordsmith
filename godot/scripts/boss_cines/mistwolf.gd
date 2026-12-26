@@ -22,6 +22,11 @@ const RISE := 1.7
 const UP := 2.12
 
 
+## (on his frozen lake he comes another way: snow/wolf_comes.gd)
+static func instead() -> String:
+	return "res://scripts/snow/wolf_comes.gd" if WOLF_ARRIVES and WolfAnew.on_ice else ""
+
+
 static func mark(c) -> Vector2:
 	return Arrival.walk_to(c)
 
@@ -45,9 +50,9 @@ static func cam(c, V: Vector2) -> Dictionary:
 	var p: Vector2 = (h + Vector2(120 * f, -84)).lerp(h + Vector2(62 * f, -56), a).lerp(h + Vector2(66 * f, -96), b).lerp(h + Vector2(76 * f, -80), close)
 	# (painted anew it rears higher out of it: the eye goes up and off with it)
 	if WolfAnew.mine(c.m.art):
-		var up: float = b * (1.0 - close)
-		p.y -= 16.0 * up
-		k *= 1.0 - 0.1 * up
+		# (and stands further off, as big as it is: its ears and the hero's feet in the picture at every moment)
+		p = (h + Vector2(120 * f, -72)).lerp(h + Vector2(74 * f, -62), a).lerp(h + Vector2(74 * f, -94), b).lerp(h + Vector2(84 * f, -72), close)
+		return {"at": p, "zoom": lerpf(lerpf(lerpf(lerpf(1.4, 1.7, a), 1.5, b), 1.68, close), 1.5, d) * k}
 	return {"at": p, "zoom": lerpf(lerpf(lerpf(lerpf(1.5, 2.1, a), 2.05, b), 2.62, close), 2.1, d) * k}
 
 
@@ -74,7 +79,9 @@ void fragment() {
 		float run = h(vec2(floor(p.x / 3.0), 7.0));
 		// (each thread's place its own: told by its speed alone, all of them stood in one row as he came up)
 		float y = fract((p.y / 46.0) - clock * (1.6 + run * 1.8) + h(vec2(floor(p.x / 3.0), 23.0)));
-		if (run < wet * 0.3 && y < 0.1 + wet * 0.2) c.rgb = mix(c.rgb, y < 0.08 ? vec3(0.96, 0.96, 1.0) : vec3(0.78, 0.77, 0.88), 0.85);
+		// (a few thin threads, bright at their foot, fainter the further up)
+		float thread = step(fract(p.x / 3.0), 0.5);
+		if (listed ? run < wet * 0.13 && thread > 0.5 && y > 0.70 - wet * 0.16 : run < wet * 0.3 && y < 0.1 + wet * 0.2) c.rgb = mix(c.rgb, listed ? vec3(0.80, 0.82, 0.94) : y < 0.08 ? vec3(0.96, 0.96, 1.0) : vec3(0.78, 0.77, 0.88), listed ? 0.75 * smoothstep(0.54, 1.0, y) : 0.85);
 		if (p.y > edge - 7.0) c.rgb = mix(c.rgb, vec3(0.88, 0.88, 0.95), 0.75);
 	}
 	COLOR = c;
@@ -230,6 +237,11 @@ void fragment() {
 			mt.set_shader_parameter("ink", load(WolfAnew.INK))
 		thick = maxf(thick, 0.6)
 
+	## (cut short before it began, its fog or its snow lies whole all the same)
+	func let_go() -> void:
+		if G != null and is_instance_valid(G):
+			G.amount = 1.0
+
 	## (its wake, in the fog it will fight in: the furrow behind it, its two lips; and what it throws up as it comes out of it)
 	func _in_its_fog(foot: Vector2, gone: float) -> void:
 		var w := Iso.to_world(foot)
@@ -246,9 +258,10 @@ void fragment() {
 			G.hump(w - way * 0.3, 1.0, 0.6, 16.0 * gone, way)
 		var up := (t - RISE) / 0.7
 		if up > 0.0 and up < 1.0:
-			for i in 12:
-				var a := Vector2.from_angle(i * TAU / 12.0)
-				G.hump(w + a * (0.7 + 2.0 * up), 0.6, 0.45, 40.0 * (1.0 - up) * (1.0 - 0.5 * maxf(0.0, (a.x + a.y) / 1.41)), a.orthogonal())
+			# (one ring of it, torn, not so many balls)
+			for i in 20:
+				var a := Vector2.from_angle(i * TAU / 20.0)
+				G.hump(w + a * (0.7 + 2.0 * up), 0.5 + 0.75 * up, 0.55, (30.0 + 9.0 * sin(i * 2.3)) * (1.0 - up) * (1.0 - 0.5 * maxf(0.0, (a.x + a.y) / 1.41)), a.orthogonal())
 			G.part(w, 0.8 + 1.0 * up, 0.7 * (1.0 - up))
 
 	func play(dt: float) -> void:
@@ -268,11 +281,11 @@ void fragment() {
 		var deep := 0.0
 		if t < RISE:
 			wolf_shown(act, 0.0, foot)
-			deep = (76.0 if WolfAnew.mine(m.art) else 50.0) + 70.0 * dive + 3.0 * sin(t * 15.0)
+			deep = (64.0 if WolfAnew.mine(m.art) else 50.0) + 84.0 * dive + 3.0 * sin(t * 15.0)
 			him.visible = dive < 1.0 and t > 0.08
 		else:
 			wolf_shown(act, t, foot)
-			deep = 150.0 * (1.0 - rise)
+			deep = (180.0 if WolfAnew.mine(m.art) else 150.0) * (1.0 - rise)
 		him.offset.y += roundf(deep)
 		him.modulate = Color.WHITE if WolfAnew.mine(m.art) else Color(1.24, 1.23, 1.2)
 		spot(at + Vector2(0, -50), 90.0, 0.9 * e(1.5, 2.0, t))

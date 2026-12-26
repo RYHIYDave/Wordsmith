@@ -72,7 +72,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			return
 		sound(m, "slam", 0.9)
 		hero.kick(5.0)
-		if on_crack(m.world, m.face, hero.world) and open_to(hero):
+		if on_crack(m.world, m.face, hero.world) and finds(hero):
 			blow(m, hero, float(a["dmg"]))
 		peril(m, "kknight:crack", m.world, {"dur": CRACK["long"], "hit": 0.0})
 		return
@@ -81,7 +81,7 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 	# PLANTED: the shockwave; and it stands
 	var at: Vector2 = BANNER["at"]
 	var r := from_figure(m.world, m.face, act["hand"], hero.world)
-	if Vector2(r.x - at.x, r.y - at.y).length() <= float(BANNER["wave"]) and open_to(hero):
+	if Vector2(r.x - at.x, r.y - at.y).length() <= float(BANNER["wave"]) and finds(hero):
 		blow(m, hero, float(a["dmg"]))
 		knock(hero, m.world + m.face * at.x, float(BANNER["knock"]))
 	var w := beside(m.world, m.face, act["hand"], at.x, at.y)

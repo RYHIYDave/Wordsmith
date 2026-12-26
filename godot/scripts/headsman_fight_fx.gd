@@ -330,6 +330,63 @@ func line_off() -> void:
 	_line = {}
 
 
+## (WHERE HE WILL STRIKE, SAID BY HIS YARD, room_signs.gd, off: in place of every line drawn)
+const Signs := preload("res://scripts/room_signs.gd")
+const GRIT: Array[Color] = [Color("#2c3e60"), Color("#7088a0"), Color("#c8d4d8")]
+func signs():
+	if not Signs.ON or boss == null or not is_instance_valid(boss):
+		return null
+	var S = Signs.of(boss.mgr.perils, "cobble")
+	if S != null:
+		S.grit = GRIT
+	return S
+
+
+func _say_signs() -> void:
+	var S = signs()
+	if S == null:
+		return
+	# (his cobbles are reckoned before he needs them)
+	S._lay()
+	var L: Dictionary = h2.LEAP
+	if not _line.is_empty():
+		# HIS LEAP: his own shade, the axe over its head, flies ahead of him over the stones to where he comes down, and there they give
+		var k := clampf((clock - float(_line["t"])) / float(_line["dur"]), 0.0, 1.0)
+		var at: Vector2 = _line["at"]
+		var way: Vector2 = _line["way"]
+		var half: float = float(L["half"]) + float(L["reach"]) * 0.72
+		var side: float = float(L["reach"]) + 0.15
+		S.stones("leap", {"kind": Signs.BOX, "at": at, "way": way, "size": [-half, half, side], "from": at, "run": [0.0, half]}, k, {"sink": 5.0, "hop": 7.0, "tilt": 5.0, "open": 0.035, "beat": 19.0, "warm": 0.5, "dust": 260.0})
+		var spr: Sprite2D = boss._sprite
+		if spr != null and spr.texture != null:
+			var from: Vector2 = _line.get("from", boss.world)
+			_line["from"] = from
+			var u := smoothstep(0.0, 0.62, k)
+			# (it lies the way he flies, its feet where he comes down)
+			var fly := (at - from).normalized() if at.distance_to(from) > 0.5 else way
+			var r: Rect2 = spr.region_rect if spr.region_enabled else Rect2(Vector2.ZERO, spr.texture.get_size())
+			var foot := (r.size * 0.5 if spr.centered else Vector2.ZERO) - spr.offset
+			S.shade_of("leaper", spr.texture, r, foot, from.lerp(at - fly * 1.6, u), fly, lerpf(2.2, 3.9, u), lerpf(1.8, 3.0, u), 0.5 + 0.45 * k, spr.material is ShaderMaterial and spr.material.get_shader_parameter("ink") != null)
+	if not axe.is_empty() and axe["how"] == "round":
+		# HIS AXE ON ITS ROUND: the stones it is about to pass over tremble ahead of it, and its shade runs under it
+		var t: float = axe["t"]
+		for i in 3:
+			var p := _round(t + 0.16 * (i + 1))
+			if room.grow(0.4).has_point(p):
+				S.stones("axe %d" % i, {"kind": Signs.DISC, "at": p, "size": [h2.AXE["r"]], "from": axe["at"], "run": [0.0, 6.0]}, 0.95 - 0.24 * i, {"sink": 2.0, "hop": 9.0, "tilt": 5.0, "open": 0.035, "beat": 30.0, "warm": 0.6, "dust": 120.0})
+		var pic: Array = _pics["spin%d" % posmod(int(t * 34.0), 16)]
+		S.shade_of("axe", _tex, Rect2(pic[0], pic[1], pic[2], pic[3]), Vector2(pic[4], float(pic[5])), axe["at"] + Vector2(0.9, 0.9), Vector2(-1, -1).normalized(), 2.0, 2.2, 0.7)
+	if _thread > 0.0:
+		# "HOLD STILL.": the whole yard before him: a shiver runs out from him through the stones, and what stands in it loses its dust at the height of a neck
+		var N: Dictionary = h2.NECK
+		var far: float = N["far"]
+		S.stones("neck", {"kind": Signs.FAN, "at": boss.world, "way": boss.face.rotated(0.4), "size": [0.5, far, 2.1], "from": boss.world, "run": [0.5, far]}, _thread, {"sink": 0.0, "hop": 6.0, "tilt": 3.0, "open": 0.032, "wave": 2.3, "warm": 0.8, "dust": 300.0})
+		for q in _posts:
+			var d := Vector2(q[0], q[1]).distance_to(boss.world)
+			if randf() < 0.3 * clampf((_thread * 1.5 - d / 13.0) * 5.0, 0.0, 1.0):
+				_bits.append({"p": Vector2(q[0], q[1]) + Vector2(randf_range(-0.1, 0.1), randf_range(-0.1, 0.1)), "z": float(q[2]), "v": Vector2.from_angle(randf() * TAU) * 0.5, "vz": randf_range(0.0, 1.2), "t": 0.0, "life": randf_range(0.4, 0.8), "s": randf_range(2.0, 4.0), "c": Color(["#c8c8de", "#8e7a58", "#fffdf6"][randi() % 3])})
+
+
 func thread(k: float) -> void:
 	_thread = k
 
@@ -455,6 +512,8 @@ func _process(dt: float) -> void:
 	if _over and boss._dead_for < (6.5 if h2.wide else 3.6) and boss.mgr != null and boss.mgr.hero != null and is_instance_valid(boss.mgr.hero):
 		h2._look_on(boss, boss.mgr.hero, dt)
 	_pulse = maxf(0.0, _pulse - dt * 1.8)
+	if Signs.ON and not _over:
+		_say_signs()
 	# (the cloud over a yard without his light)
 	var torn := _tear(dt)
 	_shut = move_toward(_shut, 1.0 if (h2.dark and not _over) or torn else 0.0, dt * (4.5 if torn else 1.6 if h2.dark else 1.1))
@@ -521,7 +580,7 @@ func _px(w: Vector2, z := 0.0) -> Vector2:
 func _draw() -> void:
 	for q in _cuts:
 		_draw_cut(q)
-	if not axe.is_empty() and axe["how"] == "round":
+	if not axe.is_empty() and axe["how"] == "round" and not Signs.ON:
 		# (its edge throws its light ahead of it: where it is about to be)
 		var t: float = axe["t"]
 		var last := _px(_round(t))
@@ -533,7 +592,7 @@ func _draw() -> void:
 			last = p
 	if not axe.is_empty() and axe["how"] == "lies":
 		_thing(self, "spin13", _px(axe["at"]))
-	if not _line.is_empty() and not wood_at(_line["at"], 0.0):
+	if not Signs.ON and not _line.is_empty() and not wood_at(_line["at"], 0.0):
 		_draw_line_at(self, 0.0, Vector2.ZERO)
 
 
@@ -649,6 +708,16 @@ func _draw_air() -> void:
 func _neck(at: Vector2, half: float, k: float) -> void:
 	if k <= 0.0:
 		return
+	if Signs.ON:
+		# (no line: the cold of his edge glints there, in a few points that come and go)
+		for i in 5:
+			var on := sin(clock * 21.0 + i * 2.4)
+			if on < 0.1:
+				continue
+			var p := at + Vector2(-half + half * 0.5 * i, -absf(i - 2.0) * half * 0.22)
+			var g := 2.0 if on < 0.7 else 4.0
+			_air.draw_rect(Rect2((p - Vector2(g, g) * 0.5).round(), Vector2(g, g)), Color(WHITE if on > 0.45 else PINK, k))
+		return
 	var p := PackedVector2Array([at + Vector2(-half, -half * 0.5), at, at + Vector2(half, -half * 0.5)])
 	var beat := 0.85 + 0.15 * sin(clock * 30.0)
 	_air.draw_polyline(p, Color(PINK, 0.3 * k), 11.0)
@@ -658,7 +727,7 @@ func _neck(at: Vector2, half: float, k: float) -> void:
 
 ## (the white line where it lies on boards)
 func _draw_deck() -> void:
-	if not _line.is_empty() and wood_at(_line["at"], 0.0):
+	if not Signs.ON and not _line.is_empty() and wood_at(_line["at"], 0.0):
 		_draw_line_at(_deck, 1.03 if (woods[0] as Rect2).has_point(_line["at"]) or (not h2.wide and (woods[1] as Rect2).has_point(_line["at"])) else 0.3, _deck.position)
 
 

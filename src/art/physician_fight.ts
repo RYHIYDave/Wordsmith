@@ -6,7 +6,7 @@
 import { Solid7, along, paint7, ramp7, ring } from './anew_solid';
 import { edge, hash } from './kit';
 import { ENEMY_RIM } from './mkit';
-import { BRASS, lensOf, solidOf, sq, PA_CANVAS } from './physician_anew';
+import { BRASS, STEEL, lensOf, solidOf, sq, PA_CANVAS } from './physician_anew';
 import type { Extra, PaFrame } from './physician_anew';
 import { PA_MOVES, REST, beats, f, hangsOf, held, ramp, shiver, standAs } from './physician_anew_moves';
 import type { PaMove, Pose } from './physician_anew_moves';
@@ -14,7 +14,7 @@ import { stage } from './skin';
 import type { PaintView } from './skin';
 import { TILE3 } from './new_mobs3';
 import { add, cross, lerp3, mul, norm, sub } from './skeleton';
-import type { Bones, V3 } from './skeleton';
+import type { Bones, Skeleton, V3 } from './skeleton';
 
 const at3 = (c: V3, x: V3, a: number, y?: V3, b = 0, z?: V3, d = 0): V3 => { let p = add(c, mul(x, a)); if (y) p = add(p, mul(y, b)); if (z) p = add(p, mul(z, d)); return p; };
 export const JUICE = {
@@ -81,10 +81,10 @@ export function bed(b: Solid7, c: V3, q: Bed): void {
     const g = (m: number, s: number): number => Math.exp(-(((x - m) / s) ** 2));
     const body = q.sheet === 'made' || q.sheet === 'flat' ? 0 : 9 * Math.max(g(-26, 7) * 1.05, g(-14, 12) * 0.6, g(4, 12) * 0.85, g(16, 8) * 0.95);
     const w = Math.max(0, 1 - Math.abs(v / 0.62) ** 2.6), head = 0;
-    return Math.max(body * w, head) + 0.9 * (hash(Math.round(x / 3), Math.round(v * 5), 9) - 0.5);
+    return Math.max(body * w, head);
   };
   const rows = Array.from({ length: N }, (_, i) => { const x = x0 + (x1 - x0) * (i / (N - 1)); return Array.from({ length: M }, (_, j) => { const v = (j / (M - 1)) * 2 - 1, a = Math.abs(v), side = a > 0.74; const y = Math.sign(v) * (side ? W + 1.2 + 0.8 * Math.sin(i * 1.7) : (a / 0.74) * W); const z = side ? T + 1 - ((a - 0.74) / 0.26) * (13 + 3 * Math.sin(i * 0.9 + (v > 0 ? 2 : 0))) : T + 2 + over(x, a / 0.74); return P(x, y, z); }); });
-  b.loft('Bsheet', lin, rows, { open: true, dk: (i, j) => (hash(i >> 1, j, 6) - 0.5) * 0.16 });
+  b.loft('Bsheet', lin, rows, { open: true, dk: (i, j) => (j <= 1 || j >= M - 2 ? 0.09 * Math.sin(i * 1.7 + (j > 6 ? 2 : 0)) : q.sheet === 'flat' && (i === 6 || i === 13) ? -0.1 : 0) });
   const lea = b.stuff({ ramp: ramp7('#180c1e', '#2e1826', '#4c2a30', '#70443c', '#986850', '#c89a74', '#f2d8ac'), gain: 1.2, lift: 0 });
   if (q.straps) for (const x of [-14, 4]) { const pt = (v: number): V3 => P(x, v * W * 1.09, T + 3.2 + over(x, v)); const vs = q.cut ? [-1, -0.7, -0.45] : [-1, -0.6, -0.3, 0, 0.3, 0.6, 1]; b.loft(`Bstrap${x}`, lea, vs.map((v) => [add(pt(v), [-2, 0, 0]), add(pt(v), [2, 0, 0])]), { open: true, back: lea }); }
 }
@@ -122,7 +122,7 @@ export function jar(b: Solid7, h: V3, u: V3, tilt: V3): V3 {
 // --- HIS LISTS ----------------------------------------------------------------------------------------------------------------------------------
 /** How his needle is held at a moment: by the right hand so far from its ring (and the left); by the left; stood on the boards; slung on his back; a rat's tail. */
 type Hold = { by: 'right'; grip: number; left?: number } | { by: 'left'; grip: number } | { by: 'stood'; ring: V3; w: V3; grip: number; rod?: number } | { by: 'back' } | { by: 'none' };
-export interface PfMove { long: number; fps: number; n: number; loop?: boolean; pose: (t: number) => Pose; hold: (t: number) => Hold; fill?: (t: number) => number; club?: boolean; tails?: boolean; jar?: (t: number) => boolean; fan?: boolean; say?: (t: number) => Partial<Extra>; go?: number }
+export interface PfMove { long: number; fps: number; n: number; loop?: boolean; pose: (t: number) => Pose; hold: (t: number) => Hold; fill?: (t: number) => number; club?: boolean; tails?: boolean; jar?: (t: number) => boolean; fan?: boolean; knife?: boolean; say?: (t: number) => Partial<Extra>; go?: number }
 const P0: Partial<Pose> = { cp: 0 };
 const D = Math.PI / 180, UP: V3 = [0, 0, 1];
 const lean = (x: number, y: number): V3 => norm([x, y, 1]);
@@ -164,6 +164,23 @@ const needleHold = (t: number): Hold => { const q = standAs({ ...REST, ...LEANT,
 export const FLING = { hit: 0.66, long: 1.2 } as const;
 const PUSH: Partial<Pose> = { px: 0, pz: -11, yaw: 0, pitch: 34, bend: 16, twist: 0, nx: 16, nz: 9, fu: 0, ft: 0, lhx: 27, lhy: 0, lhz: -8, rhx: 27, rhy: 0, rhz: -8, lo: 0.8, lu: -0.5, lb: 0, ro: 0.8, ru: -0.5, rb: 0, wL: 0.45, wR: 0.5, eyes: 2 };
 export const OPER = { hit: f(42), work: 1.6, round: 0.6, long: 2.2 } as const;
+/** Over the bed, as his page has him: the long knife straight up in his left, the fan of steel out over the sheet in his right; and the other way about. */
+const STEEL_UP: Partial<Pose> = {
+  px: 2, pz: -9, py: 0, yaw: 10, pitch: 18, bend: 14, twist: 18, side: -3, nx: 17, ny: -2, nz: 7, ft: 0, fu: -2, fr: 0, rhx: 26, rhy: 2, rhz: -6, ro: 0.6, ru: 0.4, rb: 0, cp: 0, ca: 14, ce: -18,
+  lhx: -5, lhy: 17, lhz: 39, lo: 1, lu: 0.5, lb: 0, over: 0, lfx: 22, lfz: 0, lfp: 0, rfx: -26, rfz: 3, rfp: 22, rft: -24, wL: 1, wR: 1, eyes: 2, flare: 0, fan: 1,
+};
+const STEEL_IN: Partial<Pose> = {
+  ...STEEL_UP, px: 8, pz: -16, yaw: 14, pitch: 32, bend: 30, twist: 30, nz: 5, fu: -10, rhx: 2, rhy: -14, rhz: 22, ro: 1, ru: 0.7, rb: 0.2, ca: -14, ce: 128, lhx: 30, lhy: 12, lhz: -9, lo: 0.7, lu: 0, lb: 0,
+};
+/** The long knife in his left hand: up when that is up, down into the bed when it is down. */
+function knife(b: Solid7, s: Skeleton, p: Pose, L = 37): void {
+  const u = Math.max(0, Math.min(1, (p.lhz + 10) / 44)), a = ((-58 + 146 * u) * Math.PI) / 180, w = norm([Math.cos(a), 0.1, Math.sin(a)]), o = sq([Math.sin(a), 0, -Math.cos(a)], w), n = cross(w, o), c = s.handL;
+  const steel = b.stuff({ ramp: STEEL, gain: 1.7, lift: 0.22, least: 2, gloss: 0.8, shine: 1, bold: 2.4 }), brass = b.stuff({ ramp: BRASS, gain: 1.7, lift: 0.04, gloss: 0.9, shine: 1, bold: 1.5 });
+  const P = (h: number, x: number, t = 0): V3 => add(add(add(c, mul(w, h)), mul(o, x)), mul(n, t));
+  b.loft('kniveh', brass, [-6, 0, 7].map((h) => [P(h, -1.3), P(h, 0, 1.3), P(h, 1.3), P(h, 0, -1.3)]), { cap: [true, true] });
+  b.loft('kniveg', brass, [6.6, 8].map((h) => [P(h, -3.4), P(h, 0, 1.5), P(h, 3.4), P(h, 0, -1.5)]), { cap: [true, true] });
+  b.loft('kniveb', steel, ([[8, -1.6, 2.6], [L * 0.55, -1.6, 4.2], [L * 0.85, -1.6, 3.4], [L, -1.4, -0.9]] as const).map(([h, x0, x1]) => [P(h, x0), P(h, (x0 + x1) / 2, 0.8), P(h, x1), P(h, (x0 + x1) / 2, -0.8)]), { cap: [true, true] });
+}
 const RAT = { px: 0, pz: -25, py: 0, yaw: 0, pitch: 100, bend: 20, twist: 0, side: 0, nx: 22, ny: 0, nz: 1, ft: 0, fu: 2, fr: 0, lhx: 21, lhy: 5, lhz: -11, lo: 0.35, lu: 1, lb: 0.2, rhx: 8, rhy: -9, rhz: -12, ro: 0.45, ru: 1, rb: 0.4, lfx: 10, lfy: 10, lfz: 0, lfp: 10, rfx: -34, rfy: -8, rfz: 2, rfp: 40, rft: -10, lft: 10, lk: 40, rk: -30, wL: 0, wR: 0, eyes: 2 };
 const ratRun = (u: number): Pose => { const a = u * Math.PI * 2, s = Math.sin(a), c = Math.cos(a); return { ...REST, ...RAT, pz: -25 + 3 * c, pitch: 100 - 7 * c, bend: 20 + 8 * c, lhx: 21 + 9 * s, lhz: -11 + 5 * Math.max(0, c), rhx: 8 + 9 * Math.sin(a + 0.8), rhz: -12 + 5 * Math.max(0, Math.cos(a + 0.8)), lfx: -10 - 24 * s, lfz: 9 * Math.max(0, -c), lfp: 20 - 20 * s, rfx: -14 - 24 * Math.sin(a + 0.7), rfz: 9 * Math.max(0, -Math.cos(a + 0.7)), rfp: 22 - 20 * Math.sin(a + 0.7) } as Pose; };
 const clubBase: Partial<Pose> = { ...STOOD, rhx: 10, rhy: -13, rhz: -22, ro: 1, ru: 0, rb: 0.2, ca: -10, ce: -78, lhx: 20, lhy: 12, lhz: -14, sa: 60, se: 86, roll: 7, side: 6, pitch: 12, eyes: 2 };
@@ -183,9 +200,14 @@ export const PF_MOVES: Readonly<Record<string, PfMove>> = {
   ratidle: { long: 0.75, fps: 8, n: 6, loop: true, tails: true, pose: (t) => ({ ...REST, ...RAT, bend: 20 + 2 * Math.sin((t / 0.75) * Math.PI * 2), fr: t > 0.35 ? 24 : 0, ft: t > 0.35 ? 12 : -8 }) as Pose, hold: () => ({ by: 'none' }) },
   sleep: { long: 2, fps: 6, n: 12, loop: true, pose: (t) => { const b = Math.sin((t / 2) * Math.PI * 2); return S0({ lfx: 20, lfz: 32, lfp: 50, py: -5, pz: 0.6 + 1.2 * b, nx: 13, ny: -3, nz: 2 + 1.4 * b, fu: -50, ft: -10, fr: 12 + 3 * b, bend: 31 - 2.4 * b, side: 2, eyes: 0, lhx: 8, lhy: 12, lhz: -24 }); }, hold: stood, fill: () => 0.2 },
   fling: { long: FLING.long, fps: 15, n: 19, pose: beats(FLING.long, [[0.2, { ...SLOPED, lhx: 4, lhy: -4, lhz: -14, bend: 28 }], [0.46, { ...REARED, ...SLOPED, px: -11, twist: -30, lhx: -16, lhy: 16, lhz: 22, ca: 176, ce: 20, lfz: 18, wL: 0.8, wR: 0.5 }], [0.58, { ...REARED, ...SLOPED, px: -12, twist: -34, lhx: -17, lhy: 16, lhz: 24, lfz: 20, wL: 0.8, wR: 0.5 }, 'lin'], [FLING.hit, { ...pick('operate', f(42)), ...SLOPED, cp: 0, ca: 170, ce: 34, rhx: -8, rhy: -14, rhz: -4, ro: 1, ru: 0, lhx: 28, lhy: 8, lhz: 6, lo: 1, lu: 0.2, lb: 0, over: 0, fan: 0, flare: 0 }, 'lin'], [0.85, { ...pick('operate', f(46)), ...SLOPED, cp: 0, ca: 170, ce: 34, rhx: -8, rhy: -14, rhz: -4, ro: 1, ru: 0, lhx: 24, lhy: 0, lhz: -6, lo: 1, lu: 0.2, lb: 0, over: 0, fan: 0, flare: 0, wL: 0.4, wR: 0.4 }, 'out'], [1.05, { ...SLOPED, px: 2, pz: -5, pitch: 14, bend: 24, twist: 4, lfx: 10, rfx: -6, rfz: 0, rfp: 0, wL: 0.05, wR: 0.05 }]], {}, { start: { ...STOOD, ...SLOPED }, end: { ...STOOD, ...SLOPED } }), hold: () => ({ by: 'right', grip: 24 }), jar: (t) => t > 0.16 && t < FLING.hit + 0.3 },
-  push: { long: 0.6, fps: 14, n: 8, loop: true, go: 2.4, pose: (t) => { const u = t / (8 / 14), a = u * Math.PI * 2, leg = (q: number): { x: number; z: number; p: number } => { const s = Math.sin(q), c = Math.cos(q); return { x: 30 * s - 6, z: 15 * Math.max(0, c) + (s < -0.6 ? 6 : 0), p: s < 0 ? 44 * -s : -10 * s }; }, L = leg(a), R = leg(a + Math.PI); return S0({ ...PUSH, pz: -11 + 2 * Math.cos(a * 2), lfx: L.x, lfz: L.z, lfp: L.p, rfx: R.x, rfz: R.z, rfp: R.p }); }, hold: () => ({ by: 'back' }) },
-  // (from the bed's side: the fan of steel up, down into it; then bent deep over it, working on, round and round from `work`)
-  op: { long: OPER.long, fps: 15, n: 33, fan: true, pose: (t) => { if (t < OPER.work) return { ...pick('operate', t < 0.2 ? f(6) * (t / 0.2) + f(2) : f(8) + (t - 0.2) * ((OPER.hit - f(8)) / (OPER.hit - 0.2))), cp: 0, lhx: 12, lhy: 22, lhz: 2, over: 0 }; const u = ((t - OPER.work) / OPER.round) * Math.PI * 2, d = pick('operate', f(46)); return { ...d, cp: 0, fan: 1, flare: 0, wL: 0.25, wR: 0.2, rhx: d.rhx - 2 + 3 * Math.sin(u), rhy: d.rhy + 6 * Math.sin(u + 1), rhz: d.rhz + 3 * Math.cos(u * 2), lhx: 24, lhy: 8 + 3 * Math.cos(u), lhz: -14, bend: d.bend + 2 * Math.sin(u) }; }, say: () => ({ lens: false, syrOn: false }), hold: () => ({ by: 'back' }) },
+  push: { long: 0.6, fps: 14, n: 8, loop: true, go: 2.4, pose: (t) => { const u = t / (8 / 14), a = u * Math.PI * 2, leg = (q: number): { x: number; z: number; p: number } => { const s = Math.sin(q), c = Math.cos(q); return { x: 30 * s - 6, z: 15 * Math.max(0, c) + (s < -0.6 ? 6 : 0), p: s < 0 ? 44 * -s : -10 * s }; }, L = leg(a), R = leg(a + Math.PI); return S0({ ...PUSH, pz: -11 + 2 * Math.cos(a * 2), lfx: L.x, lfz: L.z, lfp: L.p, rfx: R.x, rfz: R.z, rfp: R.p }); }, hold: () => ({ by: 'none' }) },
+  // (as his page has it: he stands clear at the bed's foot, both wings of his coat thrown wide open, the long knife high over his hat; down with it into the
+  // bed; then, over an empty one, he works on: the knife up as high again, and down, round and round from `work`, his wings open all the while)
+  op: { long: OPER.long, fps: 15, n: 33, fan: true, knife: true, pose: beats(OPER.long, [
+    [0.14, { ...S0(PUSH), pz: -4, pitch: 14, wL: 0.6, wR: 0.6, fan: 0.4, lhx: 14, lhy: 18, lhz: 12 }], [0.4, STEEL_UP], [1.2, { ...STEEL_UP, px: -3, pz: -6, pitch: 12, bend: 8, lhx: -8, lhz: 41 }, 'lin'],
+    [1.31, { ...STEEL_UP, px: 5, pz: -12, pitch: 26, bend: 22, lhx: 14, lhy: 15, lhz: 26 }, 'lin'], [OPER.hit, STEEL_IN, 'lin'], [OPER.work, { ...STEEL_IN, pz: -18, bend: 34 }, 'out'],
+    [1.82, STEEL_UP], [1.92, { ...STEEL_UP, px: -2, bend: 10 }, 'lin'], [2.02, STEEL_IN, 'lin'], [OPER.long, { ...STEEL_IN, pz: -18, bend: 34 }, 'out'],
+  ], { lhz: (t) => shiver(t, 0.9, 5) * held(0.4, 1.2)(t), wL: (t) => -0.12 * held(0.4, 1.2)(t) * (0.5 + 0.5 * Math.sin(t * 16)) }, { start: S0(PUSH) }), say: () => ({ lens: false, syrOn: false, flare: 0 }), hold: () => ({ by: 'none' }) },
   // HIS LAST: he hauls off, and it does not come down (from 0.8 s round and round); then he is drawn back by it, off his feet (from 1.2 s)
   die: { long: 2, fps: 15, n: 30, pose: beats(2, [[0.12, { ...S0({}), ...SLOPED, px: -6, bend: 8 }], [0.5, REARED], [0.8, { ...REARED, px: -13, bend: -24, ce: 150 }, 'lin'], [1.2, { ...REARED, px: -13, bend: -24, ce: 146 }, 'lin'], [1.4, { ...REARED, px: -24, pz: 2, bend: -34, pitch: -30, ce: 166, lfx: 26, lfz: 34, fu: 30, wL: 0.9, wR: 1 }, 'in'], [1.7, { ...REARED, px: -38, pz: -6, pitch: -66, bend: -20, ce: 178, rhx: -8, rhz: 24, lfx: 30, lfz: 44, lfp: -20, rfx: 6, rfz: 22, rfp: -10, fu: 60, hw: 0, wL: 1, wR: 1, lhx: 10, lhy: 24, lhz: 14 }, 'in'], [2, { ...REARED, px: -44, pz: -16, pitch: -86, bend: -4, ce: 178, rhx: -2, rhz: 26, lfx: 22, lfz: 40, lfp: -30, rfx: 4, rfz: 30, rfp: -30, fu: 78, wL: 0.8, wR: 0.8, lhx: 6, lhy: 22, lhz: 10, eyes: 2 }, 'out']], { ce: (t) => 5 * Math.sin(t * 50) * held(0.8, 1.2)(t), px: (t) => 1.6 * Math.sin(t * 40) * held(0.8, 1.2)(t) }, { start: { ...STOOD, ...SLOPED } }), hold: (t) => ({ by: 'right', grip: 30, ...(t > 0.3 && t < 1.35 ? { left: 13 } : {}) }), fill: () => 0.12 },
 };
@@ -217,6 +239,7 @@ export function pfSolid(m: PfMove, i: number): { b: Solid7; fr: PaFrame; keys: R
   b.tris.splice(0, b.tris.length, ...b.tris.filter((q) => !OLD.test(nm[q.g]) && !SMALL.test(nm[q.g]) && !(m.tails && SKIRT.test(nm[q.g]))));
   if (syr) Object.assign(keys, syringe(b, { ...syr, j: 'pale', fill }));
   if (m.club) club(b, fr, keys);
+  if (m.knife) knife(b, fr.s, p);
   if (m.tails) tails(b, fr);
   if (m.jar?.(t)) keys.jar = jar(b, fr.s.handL, UP, [t > 0.6 ? 1.5 : 0, 0, 0]);
   if (x.lens) keys.lens = lensOf(fr).c;
@@ -234,7 +257,7 @@ void PA_CANVAS; void D;
 
 // --- WHAT STANDS IN THE HALL: the beds, the leeches, his needle left in the boards; one picture each, as many sides as it is seen from ----------------------
 /** The beds' states: the sleeper strapped under his sheet; the straps cut; made; the sheet that lies over whoever is carried (alone, for over him); HE in it; his hat on it. */
-export const PF_THINGS = ['bed_lies', 'bed_cut', 'bed_flat', 'bed_none', 'bed_cover', 'bed_beak', 'bed_hat', 'needle', 'leech0', 'leech1', 'full0', 'full1'] as const;
+export const PF_THINGS = ['bed_lies', 'bed_cut', 'bed_flat', 'bed_none', 'bed_cover', 'bed_beak', 'bed_hat', 'slung', 'slung2', 'needle', 'leech0', 'leech1', 'full0', 'full1'] as const;
 export function paintThing(name: (typeof PF_THINGS)[number], view: PaintView): { px: import('../engine/px').Px; ax: number; ay: number; at: (p: V3) => [number, number] } {
   let b = new Solid7(); b.fire = JUICE.pale;
   const c0: V3 = [0, 0, 0], frame = (): PaFrame => { const g = standAs({ ...REST, cp: 0 } as Pose); g.x.syrOn = false; return { s: g.s, x: g.x, head: g.head, hang: hangsOf(PA_MOVES.idle)[0], t: 0 }; };
@@ -242,9 +265,12 @@ export function paintThing(name: (typeof PF_THINGS)[number], view: PaintView): {
   if (name === 'bed_beak') { const fr = frame(); fr.head = { c: [27, 0, BED.top + 9], r: [norm([-0.42, 0, 0.9]), [0, -1, 0], norm([0.9, 0, 0.42])] }; fr.x.eyes = 0; fr.x.hat = { c: [0, 0, -400], up: [0, 0, 1], fwd: [1, 0, 0] }; b = solidOf(fr).b; only(/^(mask|beak|cowl|seam|stitch|crack|slit|rim|pane)/); b.glows.length = 0; bed(b, c0, { sheet: 'beak', straps: true }); }
   else if (name === 'bed_hat') { const fr = frame(); fr.x.hat = { c: [20, 0, BED.top + 4.5], up: norm([0.1, -0.1, 1]), fwd: norm([1, 0.3, 0]) }; b = solidOf(fr).b; only(/^(brim|band$|crown)/); b.glows.length = 0; bed(b, c0, { sheet: 'flat' }); }
   else if (name === 'needle') { syringe(b, { ring: [30, 0, 92], w: norm([-0.33, 0, -1]), j: 'pale', fill: 0.12 }); for (const q of b.tris) (q as { p: unknown }).p = q.p.map((v) => [v[0], v[1], Math.max(0, v[2])] as V3); }
+  // (while he pushes the bed and works over it his needle hangs along its right rail, its quill out ahead: on his back it hid his head)
+  // (`slung2`: along its left one: while he operates it hangs on the side that is away from us, so that one sees man, bed and hero)
+  else if (name === 'slung' || name === 'slung2') { syringe(b, { ring: [-49, (BED.wide + 7) * (name === 'slung' ? -1 : 1), BED.top - 9], w: norm([1, 0, 0.03]), j: 'pale', fill: 0.72 }); }
   else if (name.startsWith('bed')) { bed(b, c0, name === 'bed_lies' ? { sheet: 'lies', straps: true } : name === 'bed_cut' ? { sheet: 'flat', straps: true, cut: true } : name === 'bed_flat' ? { sheet: 'made' } : name === 'bed_cover' ? { sheet: 'lies', straps: true } : { sheet: 'none' }); if (name === 'bed_cover') only(/^(Bsheet|Bstrap)/); }
   else { const n = name.endsWith('1') ? 1 : 0; if (name.startsWith('leech')) leech(b, c0, n ? 22 : 28, 4.6, n ? 10 : 1.5, false); else leech(b, c0, n ? 26 : 32, 10, n ? 8 : 2, true); }
   const { w: W, h: H, ax, ay } = PF_CANVAS, st = stage(view, ax, ay, PF_CANVAS), px = paint7(b, st, [], W, H, null).px;
-  if (name !== 'bed_cover') edge(px, name.startsWith('leech') || name === 'needle' ? ENEMY_RIM : '#14102a');
+  if (name !== 'bed_cover') edge(px, name.startsWith('leech') || name === 'needle' || name.startsWith('slung') ? ENEMY_RIM : '#14102a');
   return { px, ax, ay, at: (p) => st.at(p) as [number, number] };
 }

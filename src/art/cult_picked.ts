@@ -37,7 +37,7 @@ export const CULT_LOOK: Look = {
     /* skin */ { base: 0.3, gain: 0.5 }, /* rag */ { base: 0.2, gain: 0.42 }, /* linen */ { base: 0.28, gain: 0.5 }, /* bone */ { base: 0.36, gain: 0.6 }, /* void */ { base: 0.05, gain: 0.1 }, /* pink */ { base: 0.5, gain: 0 },
     /* flame */ { base: 0.5, gain: 0 }, /* air */ { base: 0.5, gain: 0 }, /* ember */ { base: 0.3, gain: 0.3 }, /* plum */ { base: 0.22, gain: 0.5 }, /* lining */ { base: 0.24, gain: 0.42 }, /* iron */ { base: 0.27, gain: 0.46, shine: 0.2, edge: 0.12 },
   ],
-  ink: 2, rim: 1, voids: [C.Void], ember: C.Ember, unlit: [C.Void, C.Pink, C.Air, C.Flame],
+  ink: 2, rim: 1, voids: [C.Void], ember: C.Ember, unlit: [C.Void, C.Pink, C.Air, C.Flame], colours: CULT_PALETTE,
   index: (m, t) => 3 + m * 7 + t,
 };
 /** A picture of theirs in its colours, on a canvas as the older bakes hold one. */

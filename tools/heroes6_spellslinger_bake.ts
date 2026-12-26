@@ -3,86 +3,47 @@
 //   node --import tsx tools/heroes6_spellslinger_bake.ts paint <side 0-7> <dir>     one side (run four at once)
 //   node --import tsx tools/heroes6_spellslinger_bake.ts join <dir> <table.md>      the eight laid together, and the table for who builds him in
 //   node --import tsx tools/heroes6_spellslinger_bake.ts fx                         his shots, flashes, strikes, sparks and smoke; his four pairs of wands
+// HE IS PAINTED BY src/art/heroes6/spellslinger_anew.ts, in the paint of the Cannoneer, the Gladiator, the Cleric and the Assassin; his poses and his lists are December's
+// (spellslinger_moves.ts, spellslinger_more.ts, spellslinger_lists.ts), and so is where, when and how long each of his lights is.
 // WHAT CHANGES WITHOUT A NEW PICTURE: the bone and the light of his wands have numbers of their own (`wands`).
 // @ts-ignore - node typings are not part of this project
 import { mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
 // @ts-ignore
 import { crc32, deflateSync, gunzipSync, gzipSync } from 'node:zlib';
 import { Px } from '../src/engine/px';
-import { CYL, cylinder, loaded } from '../src/art/heroes6/spellslinger_fx';
 import type { FxPicture } from '../src/art/heroes6/spellslinger_fx';
-import { BONE_WAND, FR, RELOAD_CANVAS, SL_TURN, onCanvas, paintLights, paintSl, paintWands } from '../src/art/heroes6/spellslinger';
-import type { Ctx, Halo, Moment, SlSide, WandLook } from '../src/art/heroes6/spellslinger';
-import { GAME, RL2, TK3, WALK_CARRY, WALK_ROUND, RUN_LONG, bullet, burst, homeAt, REST_LONG, CROSSES, crossedAt, restAt, nova, reload2At, reloadRunAt, runAt, shotsAt, walkAt } from '../src/art/heroes6/spellslinger_moves';
-import { FALL_SECS, FAN, STOPS, blast, dash, fanAt, hitAt, hitBackAt, rollHere, sitAt, spent, whirlAt, whirlInAt, whirlOutAt } from '../src/art/heroes6/spellslinger_more';
-import { RUN_CARRY } from '../src/dev/brawler_moves';
-import { CYAN } from '../src/art/kit';
-import { norm } from '../src/art/skeleton';
-import type { V3 } from '../src/art/skeleton';
+import { RELOAD_CANVAS } from '../src/art/heroes6/spellslinger';
+import type { SlSide } from '../src/art/heroes6/spellslinger';
+import { GAME } from '../src/art/heroes6/spellslinger_moves';
+import { LISTS, QUICK, TILE, painted } from '../src/art/heroes6/spellslinger_lists';
+import { BONE, LIGHT, paintCrossed } from '../src/art/heroes6/spellslinger_anew';
+import { cylinder, dash, flash, loaded, ring, shot, spent, strike } from '../src/art/heroes6/spellslinger_anew_lights';
+import { ramp7 } from '../src/art/anew_solid';
+import type { RGB } from '../src/art/anew_solid';
 import { paintWithoutCanvas } from '../tests/helpers';
 declare const process: { argv: string[] };
 declare const Buffer: any;
 
 const DIR = 'godot/assets/heroes/', NAME = 'spellslinger_anew';
 const SIDES: SlSide[] = ['front', 'back', 'toward', 'frontL', 'sideL', 'backL', 'away', 'side'];
-/** A tile of the floor, in his own lengths. */
-const TILE = 39.19;
-/** How long after a shot the next one is drawn, seconds, as his first wands shoot: the hand that shot is on its way down by then. */
-const GAP = TK3.draw + 0.5;
-/** Out of his shooting stance into the one he stands in: so many pictures. */
-const HOME = 8;
-/** How much quicker than drawn the reload is played, so that it is over with the rules' second and a half, the sixth shot's kick before it. */
-export const QUICK = 1.25;
-interface List { name: string; at: (i: number) => Moment; n: number; fps: number; loop?: boolean; pack: string; hit?: number; hand: 'l' | 'r' | 'both'; stride?: number; /** one set of pictures for all his sides: he turns right round */ once?: boolean }
-const shot = (s1: 1 | -1, after: boolean) => (i: number): Moment => (i < 30 ? (after ? { ...shotsAt(i * FR + GAP, -s1 as 1 | -1, s1, GAP) } : shotsAt(i * FR, s1, 0, 0)) : homeAt((i - 29) / HOME));
-/** His lists, in the order of the keys. DECEMBER'S, picture for picture: stand, glide, run, reload; tap1 is his first shot; tap2 and tap3 the same shot by the right and the left hand, drawn while the other comes down. */
-export const LISTS: List[] = [
-  { name: 'stand', at: (i) => restAt(i * FR), n: Math.round(REST_LONG / FR), fps: 30, loop: true, pack: 'stand', hand: 'r' },
-  { name: 'glide', at: (i) => walkAt(i * FR), n: 30, fps: 30, loop: true, pack: 'glide', hand: 'r', stride: (WALK_CARRY * WALK_ROUND) / TILE },
-  { name: 'run', at: (i) => runAt(i * FR), n: 14, fps: 30, loop: true, pack: 'run', hand: 'r', stride: (RUN_CARRY * RUN_LONG) / TILE },
-  { name: 'tap1', at: shot(1, false), n: 30 + HOME, fps: 30, pack: 'tap', hit: 10, hand: 'l' },
-  { name: 'tap2', at: shot(-1, true), n: 30 + HOME, fps: 30, pack: 'tap', hit: 10, hand: 'r' },
-  { name: 'tap3', at: shot(1, true), n: 30 + HOME, fps: 30, pack: 'tap', hit: 10, hand: 'l' },
-  { name: 'reload', at: (i) => (i < 58 ? reload2At(i * FR) : homeAt((i - 57) / HOME)), n: 58 + HOME, fps: 30, pack: 'reload', hit: 45, hand: 'both' },
-  // (the Fan: over the wand; then a beat a shot, three pictures each, begun as the hand strikes; then the hand let fall, and home)
-  { name: 'hold', at: (i) => fanAt((i / 7) * (FAN.brace + 0.45 * FAN.each)), n: 8, fps: 30, pack: 'hold', hand: 'r' },
-  { name: 'hold_on', at: (i) => fanAt(FAN.brace + (Math.floor(i / 3) + 0.45 + (i % 3) / 3) * FAN.each, 99), n: 18, fps: 30, loop: true, pack: 'hold', hand: 'r' },
-  { name: 'hold_end', at: (i) => (i < 12 ? fanAt(FAN.brace + 6 * FAN.each + (i / 11) * FAN.after) : homeAt((i - 11) / HOME)), n: 12 + HOME, fps: 30, pack: 'hold', hand: 'r' },
-  { name: 'roll', at: (i) => rollHere(i < 10 ? 0.03 + (i / 9) * 0.5 : 0.9 + (i - 9) * 0.07), n: 13, fps: 30, pack: 'roll', hand: 'r' },
-  { name: 'struck_f', at: (i) => (i < 12 ? hitAt((i + 1) * FR) : homeAt((i - 11) / HOME)), n: 12 + HOME, fps: 30, pack: 'struck', hand: 'r' },
-  { name: 'struck_b', at: (i) => (i < 12 ? hitBackAt((i + 1) * FR) : homeAt((i - 11) / HOME)), n: 12 + HOME, fps: 30, pack: 'struck', hand: 'r' },
-  { name: 'big_in', at: whirlInAt, n: 10, fps: 30, pack: 'big', hand: 'both' },
-  { name: 'big_on', at: whirlAt, n: 24, fps: 60, loop: true, pack: 'dance', hand: 'both', once: true },
-  { name: 'big_end', at: (i) => (i < STOPS ? whirlOutAt(i) : homeAt((i - STOPS + 1) / HOME)), n: STOPS + HOME, fps: 30, pack: 'big', hand: 'both' },
-  { name: 'fall', at: (i) => sitAt(i / 24), n: Math.round(FALL_SECS * 24) + 1, fps: 24, pack: 'fall', hand: 'r' },
-  { name: 'stand2', at: crossedAt, n: 78 + 2 * CROSSES, fps: 30, pack: 'stand2', hand: 'r' },
-  { name: 'reload_run', at: (i) => reloadRunAt(i * FR, QUICK), n: Math.ceil(RL2.settle / FR), fps: 30, pack: 'reload_run', hit: 45, hand: 'both' },
-];
 /** (his sides in the order he turns through them, to his left) */
 const ROUND = [7, 1, 6, 5, 4, 3, 2, 0];
-/** THE THREE OTHER PAIRS of wands his finds show: the bone's colours and the light's, darkest first. */
-const PAIRS: { id: string; bone: string[]; light: string[] }[] = [
-  { id: 'horn', bone: ['#1a1838', '#2e2c54', '#7276a4', '#a8aed0', '#e4e8fa'], light: ['#3a86a2', '#8adce8', '#eafffe'] },
-  { id: 'spine', bone: ['#263c3e', '#40604e', '#9cb482', '#ccd8a8', '#f2f6d6'], light: ['#08706c', '#22d2c4', '#c4fff0'] },
-  { id: 'fork', bone: ['#46182a', '#76302e', '#d48a54', '#f2c08a', '#fff0d0'], light: ['#2c8cb8', '#86e6f4', '#f0ffff'] },
+/** HIS FOUR PAIRS of wands: the bone's seven tones and the light's, darkest first; the first is the one he is painted with. */
+const PAIRS: { id: string; bone: readonly RGB[]; light: readonly RGB[] }[] = [
+  { id: 'bleached', bone: BONE, light: LIGHT },
+  { id: 'horn', bone: ramp7('#1a1838', '#3a3a68', '#6468a0', '#8e94c4', '#b8bede', '#dfe4f8', '#ffffff'), light: ramp7('#14405c', '#2c7090', '#4a9cb8', '#8adce8', '#bcf0f4', '#eafffe', '#ffffff') },
+  { id: 'spine', bone: ramp7('#1e2c3a', '#38544c', '#66885e', '#98b47e', '#c2d2a0', '#e8f0ca', '#fcffec'), light: ramp7('#06403e', '#08706c', '#10a098', '#22d2c4', '#78ecd8', '#c4fff0', '#ffffff') },
+  { id: 'fork', bone: ramp7('#34142c', '#682c34', '#a4583e', '#d08650', '#ecb47c', '#fbdcb0', '#fff6e2'), light: ramp7('#10365a', '#1f6490', '#2c8cb8', '#58c4e4', '#a0ecf8', '#f0ffff', '#ffffff') },
 ];
-/** The colours of December's pair: its barrel's, its grip's and its fittings' five tones each; its light's three. */
-const BONES = [...BONE_WAND.barrel, ...BONE_WAND.grip, ...BONE_WAND.ring], LIGHTS = [CYAN[0], CYAN[2], CYAN[4]];
-/** What `c`, a colour of December's pair, is in another. */
-const boneOf = (p: (typeof PAIRS)[0], i: number): string => (i < 5 ? p.bone[i] : p.bone[Math.max(0, (i % 5) - (i % 5 > 2 ? 1 : 0))]);
+/** How many dots of the picture one of his lengths is across it; and how long a length of the whirl's line is along the way `a` (degrees round the picture): the game lays them that far apart
+ * (spellslinger_look.gd `long_of`: the floor is seen half as deep as it is wide). */
+const ACROSS = 1.1547, DASH = (a: number): number => (11.4 * ACROSS) / Math.hypot(Math.cos((a * Math.PI) / 180), 2 * Math.sin((a * Math.PI) / 180));
+const hexOf = (c: readonly number[]): string => '#' + c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
+/** THE COLOURS OF A PAIR AS HE CARRIES IT: its bone's seven tones, plain, and lit by its own light, a little and much (anew_solid.ts `glows`: half and three quarters over); its light's seven. */
+const LIT_BY = [0, 0.5, 0.78], GLOW = ramp7('#0c3a62', '#0e5678', '#127c98', '#1ea8c0', '#48d4e0', '#98f2f0', '#e8ffff');
+const bonesOf = (p: (typeof PAIRS)[0], n: number): string[] => LIT_BY.flatMap((f) => p.bone.map((c, t) => { const e = (n ? p.light : GLOW)[Math.min(5, t)]; return hexOf(c.map((v, i) => Math.round(v + (e[i] - v) * f))); }));
+const BONES = bonesOf(PAIRS[0], 0), LIGHTS = PAIRS[0].light.map(hexOf);
 
-/** His picture with its lights' soft glow under it (a dozen strengths), dot by dot: [r, g, b, a]. */
-export function glowing(d: Uint8ClampedArray | Uint8Array, w: number, h: number, halos: readonly Halo[]): Uint8Array {
-  const a = new Float32Array(w * h), out = new Uint8Array(w * h * 4);
-  for (const [gx, gy, r, strong] of halos) for (let y = Math.max(0, Math.floor(gy - r)); y <= Math.min(h - 1, gy + r); y++) for (let x = Math.max(0, Math.floor(gx - r)); x <= Math.min(w - 1, gx + r); x++) a[y * w + x] = Math.max(a[y * w + x], Math.max(0, 1 - Math.hypot(x - gx, y - gy) / r) ** 1.5 * strong);
-  for (let k = 0; k < w * h; k++) {
-    const own = d[k * 4 + 3] / 255, under = Math.round((a[k] * 255) / 18) * 18 / 255, al = own + under * (1 - own);
-    if (al < 0.03) continue;
-    for (let c = 0; c < 3; c++) out[k * 4 + c] = Math.round((d[k * 4 + c] * own + [0x28, 0xdc, 0xf0][c] * under * (1 - own)) / al);
-    out[k * 4 + 3] = Math.round(al * 255);
-  }
-  return out;
-}
 const hex4 = (d: ArrayLike<number>, k: number): string => '#' + [0, 1, 2].map((i) => d[k + i].toString(16).padStart(2, '0')).join('') + (d[k + 3] < 255 ? d[k + 3].toString(16).padStart(2, '0') : '');
 
 function png(w: number, h: number, d: Uint8Array): Uint8Array {
@@ -107,24 +68,26 @@ if (mode === 'paint') {
   const nth = Number(a1), side = SIDES[nth], colours: string[] = [], at = new Map<string, number>(), pics: Pic[] = [];
   mkdirSync(a2, { recursive: true });
   const ink = (c: string): number => { let n = at.get(c); if (n === undefined) { at.set(c, (n = colours.length)); colours.push(c); } return n + 1; };
-  onCanvas(true);
   GAME.on = true;
   const { w: W, h: H, ax: AX, ay: AY } = RELOAD_CANVAS;
-  for (const l of LISTS) for (let i = 0; i < l.n; i++) {
+  for (const l of LISTS) {
     if (l.once && nth !== 7) continue;
-    const f = paintSl(l.at(i), SL_TURN[side]), px = glowing(f.d.px.d as unknown as Uint8ClampedArray, W, H, f.halos), bone = new Set(f.bone), light = new Set(f.light);
-    let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (px[(y * W + x) * 4 + 3]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-    x0 -= Math.abs(AX - x0) % 2; y0 -= Math.abs(AY - y0) % 2;
-    const w = Math.ceil((x1 - x0 + 1) / 2) * 2, h = Math.ceil((y1 - y0 + 1) / 2) * 2, d = new Uint16Array(w * h);
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const X = x + x0, Y = y + y0, k = Y * W + X;
-      if (X >= W || Y >= H || !px[k * 4 + 3]) continue;
-      const c = hex4(px, k * 4), st = f.d.stuff[k];
-      // (which part a colour is of goes with it, where that part can change)
-      d[y * w + x] = ink(bone.has(st) && BONES.includes(c) ? `B${c}` : light.has(st) && LIGHTS.includes(c) ? `G${c}` : c);
+    for (const [i, f] of painted(l, side)) {
+      const px = f.px.d, part = f.drawn.names.map((n) => (/^wand[LR]light$/.test(n) ? 'G' : /^wand[LR]/.test(n) ? 'B' : ''));
+      let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (px[(y * W + x) * 4 + 3]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+      x0 -= Math.abs(AX - x0) % 2; y0 -= Math.abs(AY - y0) % 2;
+      const w = Math.ceil((x1 - x0 + 1) / 2) * 2, h = Math.ceil((y1 - y0 + 1) / 2) * 2, d = new Uint16Array(w * h);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const X = x + x0, Y = y + y0, k = Y * W + X;
+        if (X >= W || Y >= H || !px[k * 4 + 3]) continue;
+        // (which part a colour is of goes with it, where that part can change)
+        const c = hex4(px, k * 4), of = f.drawn.piece[k] >= 0 ? part[f.drawn.piece[k]] : '';
+        d[y * w + x] = ink(of === 'B' && BONES.includes(c) ? `B${BONES.indexOf(c)}` : of === 'G' && LIGHTS.includes(c) ? `G${LIGHTS.indexOf(c)}` : c);
+      }
+      const [l2, r2] = f.tips.map((t) => { const [x, y] = f.st.at(t); return [round1(x - AX), round1(y - AY)] as [number, number]; });
+      pics.push({ list: l.name, i, w, h, ax: AX - x0, ay: AY - y0, l: l2, r: r2, d: Buffer.from(d.buffer).toString('base64') });
     }
-    pics.push({ list: l.name, i, w, h, ax: AX - x0, ay: AY - y0, l: [round1(f.tipL[0] - AX), round1(f.tipL[1] - AY)], r: [round1(f.tipR[0] - AX), round1(f.tipR[1] - AY)], d: Buffer.from(d.buffer).toString('base64') });
   }
   writeFileSync(`${a2}/${nth}.json.gz`, gzipSync(JSON.stringify({ colours, pics } as Side)));
   console.log(`side ${nth} (${side}): ${pics.length} pictures, ${colours.length} colours`);
@@ -132,8 +95,8 @@ if (mode === 'paint') {
   const sides = SIDES.map((_, s) => JSON.parse(gunzipSync(readFileSync(`${a1}/${s}.json.gz`)).toString()) as Side), count = new Map<string, number>();
   for (const s of sides) for (const p of s.pics) { const v = new Uint16Array(new Uint8Array(Buffer.from(p.d, 'base64')).buffer); for (const n of v) if (n) { const c = s.colours[n - 1]; count.set(c, (count.get(c) ?? 0) + 1); } }
   // (the wands' own numbers are always there)
-  BONES.forEach((c) => count.set(`B${c}`, 1e9)); LIGHTS.forEach((c) => count.set(`G${c}`, 1e9));
-  const rgb = (c: string): number[] => [1, 3, 5].map((i) => parseInt(c.replace(/^[BG]/, '').slice(i, i + 2), 16)), clear = (c: string): string => c.replace(/^[BG]/, '');
+  BONES.forEach((_, i) => count.set(`B${i}`, 1e9)); LIGHTS.forEach((_, i) => count.set(`G${i}`, 1e9));
+  const clear = (c: string): string => (c[0] === 'B' ? BONES[Number(c.slice(1))] : c[0] === 'G' ? LIGHTS[Number(c.slice(1))] : c), rgb = (c: string): number[] => [1, 3, 5].map((i) => parseInt(clear(c).slice(i, i + 2), 16));
   const kept = [...count].sort((a, b) => b[1] - a[1]).slice(0, 254).map((c) => c[0]), light = (c: string): number => { const v = rgb(c); return 0.3 * v[0] + 0.59 * v[1] + 0.11 * v[2]; };
   // (each colour's number is about how light it is, so that what looks at his picture without the list sees him in greys)
   const num = new Map<string, number>(), inks: string[] = Array.from({ length: 256 }, () => '#00000000');
@@ -184,10 +147,10 @@ if (mode === 'paint') {
   LISTS.forEach((l, at) => { const t = tips[l.name]; lists[l.name] = { at, n: l.n, fps: l.fps, ...(l.hit !== undefined ? { hit: l.hit / l.fps } : {}), ...(l.loop ? { loop: 0 } : {}), ...(l.stride ? { stride: Math.round(l.stride * 1000) / 1000 } : {}), tip: t[l.hand === 'l' ? 'l' : 'r'], ...(l.hand === 'both' ? { tip2: t.l } : {}) }; });
   // (his card: he stands, facing down and to the right)
   const card = lens[0].map((n, i) => (i ? 0 : n)), none = lens[0].map(() => 0);
-  const numsOf = (p: string, c: readonly string[]): number[] => c.map((v) => num.get(p + v) as number);
+  const numsOf = (p: string, c: readonly string[]): number[] => c.map((_, i) => num.get(p + i) as number);
   const json = JSON.stringify({ group: NAME, sheets: [], frames: [], parts, keys: [{ cls: 'spellslinger', place: 'dungeon', vet: false, lens, at: [] }, { cls: 'spellslinger', place: 'town', vet: false, lens, at: [] }, { cls: 'spellslinger', place: 'card', vet: false, lens: SIDES.map((_, i) => (i ? none : card)), at: [] }], names: Object.fromEntries(LISTS.map((l, i) => [l.name, i])), lists, packs, inks,
     quick: QUICK,
-    wands: { bone: numsOf('B', BONES), light: numsOf('G', LIGHTS), looks: [{ id: 'bleached', bone: BONES, light: LIGHTS }, ...PAIRS.map((p) => ({ id: p.id, bone: BONES.map((_, i) => boneOf(p, i)), light: p.light }))] } });
+    wands: { bone: numsOf('B', BONES), light: numsOf('G', LIGHTS), looks: PAIRS.map((p, n) => ({ id: p.id, bone: bonesOf(p, n), light: p.light.map(hexOf) })) } });
   writeFileSync(`${DIR}${NAME}.json`, json);
   const rows = LISTS.map((l) => `| ${l.name} | ${l.n} | ${l.fps} | ${(l.n / l.fps).toFixed(2)}${l.loop ? ', round' : ''} | ${l.hit ?? ''} | ${l.stride ? l.stride.toFixed(2) : ''} | ${l.hand} |`);
   writeFileSync(a2, `| list | pictures | a second | seconds | the blow in picture | tiles a round | wand |\n|---|---|---|---|---|---|---|\n${rows.join('\n')}\n`);
@@ -195,19 +158,15 @@ if (mode === 'paint') {
 } else if (mode === 'fx') {
   // HIS SHOTS AND SPARKS, one byte a dot too: <name>_fx.json {inks, at: {name: [x, y, w, h, ax, ay]}}
   const put: [string, FxPicture][] = [];
-  // HIS BULLET, its burst and the nova, by the painter himself: dots as fine as his own (drawn at half)
-  onCanvas(true);
-  const wide = RELOAD_CANVAS, lights = (lay: (c: Ctx) => void): FxPicture => { const f = paintLights(lay), px = new Px(wide.w, wide.h); px.d.set(glowing(f.d.px.d as unknown as Uint8ClampedArray, wide.w, wide.h, f.halos)); return { px, ax: wide.ax, ay: wide.ay }; };
-  // (the way on the floor that goes `a` degrees round on the picture)
-  const way = (a: number): V3 => { const x = Math.cos((a * Math.PI) / 180), y = 2 * Math.sin((a * Math.PI) / 180); return norm([x - y, x + y, 0]); };
-  for (let a = 0; a < 360; a += 15) { for (let i = 0; i < 3; i++) put.push([`shot_${a}_${i}`, lights((c) => bullet(c, way(a), i))]); if (a % 30 === 0) for (let i = 0; i < 5; i++) put.push([`strike_${a}_${i}`, lights((c) => burst(c, way(a), i / 5, a % 60 ? 1 : -1))]); }
-  // (flashes, the whirl's line and what hangs behind it: by a finer turn, as they lie along what is seen)
-  for (let a = 0; a < 360; a += 15) { for (let i = 0; i < 3; i++) for (let v = 0; v < 2; v++) put.push([`flash${v}_${a}_${i}`, lights((c) => blast(c, way(a), i, v * 7))]); for (let i = 0; i < 5; i++) put.push([`spent_${a}_${i}`, lights((c) => spent(c, way(a), i, a))]); }
-  for (let a = 0; a < 360; a += 7.5) for (let v = 0; v < 3; v++) put.push([`dash_${Math.round(a * 10)}_${v}`, lights((c) => dash(c, way(a), v))]);
-  for (let i = 0; i < 9; i++) put.push([`sparks_${i}`, lights((c) => nova(c, i * FR, 2.5 * TILE))]);
-  // (the cylinder over his head: of six and of seven, turning in ten steps from one chamber to the next, tipping open in four; a loaded chamber; a light flying in)
-  for (const n of [6, 7]) { for (let q = 0; q < 10; q++) put.push([`cyl_${n}_0_${q}`, cylinder(n, (q * 36) / n, CYL.tips[0])]); }
-  put.push(['lit_0', loaded(CYL.tips[0])], ['lit7_0', loaded(CYL.tips[0], 7)]);
+  for (let a = 0; a < 360; a += 15) { for (let i = 0; i < 3; i++) put.push([`shot_${a}_${i}`, shot(a, i)]); if (a % 30 === 0) for (let i = 0; i < 5; i++) put.push([`strike_${a}_${i}`, strike(a, i)]); }
+  for (let a = 0; a < 360; a += 15) for (let i = 0; i < 5; i++) put.push([`spent_${a}_${i}`, spent(a, i)]);
+  // (the flashes and the whirl's line by a finer turn, told in tenths of a degree: the one lies along the other)
+  for (let a = 0; a < 360; a += 7.5) for (let i = 0; i < 3; i++) for (let v = 0; v < 2; v++) put.push([`flash${v}_${Math.round(a * 10)}_${i}`, flash(a, i, v)]);
+  for (let a = 0; a < 360; a += 7.5) for (let v = 0; v < 3; v++) put.push([`dash_${Math.round(a * 10)}_${v}`, dash(a, v, DASH(a))]);
+  for (let i = 0; i < 9; i++) put.push([`sparks_${i}`, ring(i, 2.5 * TILE * ACROSS)]);
+  // (the cylinder over his head: of six and of seven, turning in ten steps from one chamber to the next; a loaded chamber)
+  for (const n of [6, 7]) for (let q = 0; q < 10; q++) put.push([`cyl_${n}_0_${q}`, cylinder(n, (q * 36) / n)]);
+  put.push(['lit_0', loaded(6)], ['lit7_0', loaded(7)]);
   const inks = Array.from({ length: 256 }, () => '#00000000'), num = new Map<string, number>(), cut: { n: string; w: number; h: number; ax: number; ay: number; d: Uint8Array }[] = [];
   for (const [n, f] of put) {
     let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
@@ -227,12 +186,10 @@ if (mode === 'paint') {
   writeFileSync(`${DIR}${NAME}_fx.json`, JSON.stringify({ sheet: `${NAME}_fx.png`, inks, at }));
   // HIS WANDS, four pairs: in a find's 32 dots, and large (for a page or a card), in colours
   const S2 = 32, L2 = 64, strip = new Px(4 * 33 - 1, S2), large = new Px(4 * (L2 + 2), L2);
-  [null, ...PAIRS].forEach((p, n) => {
-    const own = (from: number): WandLook['barrel'] => (p ? BONES.slice(from, from + 5).map((_, i) => boneOf(p, from + i)) : BONES.slice(from, from + 5)) as unknown as WandLook['barrel'];
-    const look: WandLook = { ...BONE_WAND, barrel: own(0), grip: own(5), ring: own(10) };
+  PAIRS.forEach((p, n) => {
     for (const [size, to, X, k] of [[S2, strip, n * 33, 1.15], [L2, large, n * (L2 + 2), 2.3]] as const) {
-      const px = paintWands(look, k, { w: size, h: size }).px;
-      for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { const q = (y * size + x) * 4; if (!px.d[q + 3]) continue; const c = hex4(px.d, q), li = LIGHTS.indexOf(c), bi = BONES.slice(0, 5).indexOf(c), to2 = p && li >= 0 ? p.light[li] : p && bi >= 0 ? boneOf(p, bi) : c, v = [1, 3, 5].map((i) => parseInt(to2.slice(i, i + 2), 16)); to.d.set([...v, px.d[q + 3]], (y * to.w + x + X) * 4); }
+      const px = paintCrossed(p.bone, p.light, k, size);
+      for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { const q = (y * size + x) * 4; if (px.d[q + 3]) to.d.set(px.d.subarray(q, q + 4), (y * to.w + x + X) * 4); }
     }
   });
   // @ts-ignore

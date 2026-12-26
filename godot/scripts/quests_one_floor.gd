@@ -85,6 +85,9 @@ static func can(main, n: int) -> bool:
 
 ## In town, the way down leading to floor `n`: its quest may be asked.
 static func ask(main, n: int) -> bool:
+	# (THE PORTAL RUN: nobody knows beforehand where it leads: told on arrival)
+	if main.PortalRun.on():
+		return false
 	return main.is_home(main.place) and not main.in_endless and int(main.endless) <= 0 and int(main.trial) <= 0 and not main.practice and can(main, n)
 
 
@@ -167,7 +170,9 @@ static func picture(name: String) -> Sprite2D:
 static func save(main, run: Dictionary) -> void:
 	if not on():
 		return
-	run["oneFloorQuests"] = true
+	# (THE PORTAL RUN, no quests: one from before them is brought over when they are asked for again)
+	if main.portal.get("old_quests", false) != true:
+		run["oneFloorQuests"] = true
 	run["wardHunt"] = main.quest610.hunt_state
 	run["citySeals"] = main.quest1115.seals
 
@@ -180,12 +185,13 @@ static func restore(main, s: Dictionary) -> void:
 	var q16 = main.quest1620
 	q6.hunt_state = str(s.get("wardHunt", "")) if s.get("wardHunt", "") in ["asked", "given"] else ""
 	q11.seals = "asked" if s.get("citySeals", "") == "asked" else ""
-	if on() and s.get("oneFloorQuests") != true:
+	if on() and s.get("oneFloorQuests") != true and not main.PortalRun.quiet(main):
 		from_old(main, q6, q11, q16)
 
 
 static func from_old(main, q6, q11, q16) -> void:
-	var next := int(main.way_down())
+	# (THE PORTAL RUN: the floors behind him by his level's number: portal_run.gd)
+	var next: int = main.PortalRun.level(main) if main.PortalRun.counts(main) else int(main.way_down())
 	var over := false
 	var note := func(what: String, got: String) -> void: main.slot_note.append(t("closedPrize", {"w": what, "v": got}))
 	# (the muster roll: a stronghold broken is the whole of it now: his to hand in)

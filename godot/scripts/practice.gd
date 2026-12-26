@@ -98,14 +98,14 @@ func _spawn_wave() -> void:
 	var base := _risers.size()
 	for k in pack.size():
 		var d: Dictionary = (pack[k] as Dictionary).duplicate(true)
-		var at := _open_near(c + Vector2(float(d["dx"]), float(d["dy"])), taken)
+		var at: Vector2 = preload("res://scripts/free_place.gd").set_down(monsters, _open_near(c + Vector2(float(d["dx"]), float(d["dy"])), taken))
 		taken[Vector2i(floori(at.x), floori(at.y))] = true
 		d["x"] = at.x
 		d["y"] = at.y
 		d["life"] = d["maxLife"]
 		var fig: String = d["figure"]
 		if not monsters._figures.has(fig):
-			monsters._figures[fig] = BakedFigure.new(monsters._figures_dir, fig, monsters._info)
+			monsters._figures[fig] = monsters.Crawler.its_figure() if fig == "crawler" else BakedFigure.new(monsters._figures_dir, fig, monsters._info)
 		var to: Vector2 = (h - at).normalized()
 		d["fx"] = to.x
 		d["fy"] = to.y

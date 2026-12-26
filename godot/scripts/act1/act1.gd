@@ -478,6 +478,15 @@ static func open_to(hero) -> bool:
 	return hero.alive and hero._invuln <= 0.0 and hero._act != "lunge"
 
 
+## The same, asked last of all, where a blow has found him: only his roll saved him, and he has rolled through it (hero.gd rolled_through).
+static func finds(hero) -> bool:
+	if open_to(hero):
+		return true
+	if hero.alive:
+		hero.rolled_through("act")
+	return false
+
+
 ## knockHero: a blow from `from` knocks the hero back `share` of a heavy blow's step (walls stop him).
 static func knock(hero, from: Vector2, share: float) -> void:
 	var way: Vector2 = hero.world - from
@@ -488,10 +497,14 @@ static func knock(hero, from: Vector2, share: float) -> void:
 ## `fly`: over the open grid (floor or pit), as what flies goes.
 static func slide(m, step: Vector2, r := 0.42, fly := false) -> void:
 	var rr := minf(m.r, r)
+	var was: Vector2 = m.world
 	if m.mgr.clear(m.world.x + step.x, m.world.y, rr, fly):
 		m.world.x += step.x
 	if m.mgr.clear(m.world.x, m.world.y + step.y, rr, fly):
 		m.world.y += step.y
+	if m.world == was:
+		# (it may stand in a solid, every step out of it refused: free_place.gd)
+		m.world = preload("res://scripts/free_place.gd").loose(m, step.length(), rr, fly)
 
 
 ## game.ts isOpen: open ground, and not the wall half of a tile cut corner to corner.
@@ -506,6 +519,8 @@ static func sound(m, name: String, vol: float) -> void:
 
 ## A word over the hero, rising and gone (game.ts emit 'text': "Grabbed", "Poisoned").
 static func word(m, hero, text: String, color: Color) -> void:
+	if preload("res://scripts/bare_film.gd").ON:
+		return
 	var w := Chained.Word.new()
 	w.text = text
 	w.color = color

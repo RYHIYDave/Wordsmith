@@ -119,13 +119,13 @@ export function paintHoundPicked(m: HoundMoment, side: number, bare = false): { 
       F.ball(`hush${i}`, `hush${i}`, c, [[r, 0, 0], [0, r, 0], [0, 0, r * 1.5]], (d) => (d.inside || noise(d.p[0] * 0.5 + i, d.p[1] * 0.5, d.p[2] * 0.35 - age * 3) > 0.26 - 0.62 * age * age ? null : { s: 'breath', o: 5.5 - 2.6 * age, own: 1, soft: true }), undefined, 0.6);
     }
   }
-  const pic = paintFigure(F, st, C, inkOf, inkOf('ink', 0), { rim: !dead });
-  // (the cloth's edge on his face, and his collar's on his neck: one dark dot, so that each is read at a glance)
+  const pic = paintFigure(F, st, C, inkOf, inkOf('ink', 0), { rim: !dead, colours: PAL });
+  // (the cloth's shade on his face, and his collar's on his neck: one dot of his own coat, deep, so that each is read at a glance)
   const edged = pic.d.slice();
   for (let k = C.w; k < pic.d.length - C.w; k++) {
     const a = pic.name[k] ?? '', cloth = a.startsWith('wind') || a === 'gag', band = a === 'collar';
     if (cloth || !a || band) continue;
-    if ([1, -1, C.w, -C.w].some((q) => { const b = pic.name[k + q] ?? ''; return b.startsWith('wind') || b === 'collar'; })) edged[k] = inkOf('ink', 0);
+    if ([1, -1, C.w, -C.w].some((q) => { const b = pic.name[k + q] ?? ''; return b.startsWith('wind') || b === 'collar'; })) edged[k] = edged[k] < 3 ? edged[k] : Math.min(edged[k], 4 + Math.floor((edged[k] - 3) / 7) * 7);
   }
   pic.d.set(edged);
   // THE GREY BREATH that seeps past the gag: small flat torn wisps beside the muzzle, never over it (the gag stays black); more as he leaps

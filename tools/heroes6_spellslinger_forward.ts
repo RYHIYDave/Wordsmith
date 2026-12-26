@@ -3,7 +3,7 @@
 //   within 30 degrees of the way he faces, on the floor (one that stands nearly upright, over 55 degrees, is only told). What is a flourish or a turn (the wand spun as he stands or reloads,
 //   the whirl), a blow taken and his fall are free: only their first and last pictures count.
 import { SS_B, measureSl } from '../src/art/heroes6/spellslinger';
-import { LISTS } from './heroes6_spellslinger_bake';
+import { LISTS } from '../src/art/heroes6/spellslinger_lists';
 const FREE: Record<string, number[]> = { reload: [0, 45, 50, 57], reload_run: [0, 45, 54], roll: [0, 11, 12], struck_f: [11], struck_b: [11], big_in: [0], big_on: [], big_end: [4, 12, 18, 25], fall: [0, 59] };
 let bad = 0, seen = 0;
 for (const l of LISTS) {

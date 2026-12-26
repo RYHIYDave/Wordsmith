@@ -456,6 +456,9 @@ func dodge_surge(at: Vector2) -> void:
 func _plunder_gold(m) -> float:
 	var G: Array = L()["gold"]
 	var power: int = hero.monsters.map.depth if hero.monsters != null and hero.monsters.map != null else 1
+	# (THE PORTAL RUN: a level's own number: portal_run.gd)
+	if hero.monsters != null and hero.monsters.strength.has("portal"):
+		power = int(hero.monsters.strength["portal"])
 	var each := (float(G[0]) + float(G[1])) / 2.0 * maxf(1.0, power)
 	return each * (8.0 if m.boss else (4.0 if m.champion else (2.5 if m.elite else 1.0)))
 
