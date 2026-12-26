@@ -27,7 +27,6 @@ const GUARD := 1.0
 ## (the next hero is to be chosen: the game begins again at the hero cards)
 static var to_cards := false
 
-const CARDS_LINE := "One life: a hero who falls is gone for good. The stash and the Lexicon stay."
 const NO_AD := "The ad did not play to its end. Try again."
 const ENDLESS_WARN := "No rising again"
 const ENDLESS_OPENS := "Endless mode is open: the waypoint leads on, each level harder. No rising again down there."

@@ -816,8 +816,10 @@ func _process(dt: float) -> void:
 		var dd: float = h.world.distance_to(at)
 		if moving or float(errand["t"]) > 12.0 or (aim["active"] and aim["held"]):
 			errand = {}
-		elif dd < (0.4 if errand["kind"] == "way" else (1.0 if errand["kind"] == "body" else (2.0 if errand["kind"] == "chained" else (1.7 if errand["kind"] == "altar" else (0.7 if errand["kind"] == "rift" else 1.6))))):
-			if errand["kind"] != "body":
+		elif dd < (0.4 if errand["kind"] == "way" else (1.0 if errand["kind"] == "body" else (2.0 if errand["kind"] == "chained" else (1.7 if errand["kind"] == "altar" else (0.7 if errand["kind"] in ["rift", "portal"] else 1.6))))):
+			if errand["kind"] == "portal":
+				main.town.way_out.ask()
+			elif errand["kind"] != "body":
 				_press("interact")
 				_after_interact = true
 			asked = ["used", errand["kind"]]
@@ -957,6 +959,10 @@ func _spot_at(p: Vector2) -> Dictionary:
 				continue
 			var w := Vector2(float(st["x"]), float(st["y"]))
 			test.call(k, k, w, w)
+		# (THE PORTAL: touched anywhere on its wheel, he walks to it and it opens: portal_town.gd)
+		var out = town.way_out
+		if found["best"].is_empty() and out != null and out.wheel != null and out.wheel.state == "still" and out.settled() and out.on_screen().has_point(p * 2.0):
+			found["best"] = {"kind": "portal", "at": out.spot()}
 	elif main.loot != null and main.loot._body != null and not main.loot._body["searched"]:
 		var b: Vector2 = main.loot._body["at"]
 		test.call("body", "body", b, b)

@@ -133,6 +133,8 @@ static func pause(m) -> Array:
 	for i in range(0, sw.size(), 2):
 		rows.append(sw.slice(i, i + 2))
 	var last: Array = [{"id": "resume", "label": "RESUME", "kind": "pink"}, {"id": "sound", "label": "AUDIO" if AudioOpts.AUDIO_OPTIONS else ("SOUND OFF" if AudioServer.is_bus_mute(0) else "SOUND ON")}]
+	if main.can_exit():
+		last.append({"id": "exit", "label": "NOT SAVED. AGAIN?" if m.unsaved else "SAVE AND EXIT", "part": 1.35})
 	if not m.held_in():
 		var s: String = "LEAVE" if main.trial > 0 or main.practice else ("GIVE UP" if main.OneRun.on() else "END RUN")
 		last.append({"id": "quit", "label": s + "?" if m.end_armed else s, "color": S.BAD})
@@ -141,6 +143,8 @@ static func pause(m) -> Array:
 	# (THE PORTAL RUN: which level he is on)
 	if main.PortalRun.active(main) and not main.is_home(main.place):
 		d["lines"] = [[main.PortalRun.name_here(main), S.TEXT, S.LINE]]
+		if main.can_exit():
+			d["lines"].append(["Exit any time. This level waits just as you leave it.", S.DIM, S.LOW])
 	if m.end_armed:
 		var cn: Dictionary = Words.data()["classes"].get(main.hero.cls, {})
 		var who := str(cn.get("name", str(main.hero.cls).capitalize()))

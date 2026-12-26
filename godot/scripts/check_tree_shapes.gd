@@ -17,7 +17,7 @@ const TAKEN := {
 	"necromancer": ["ncswap", "ncmore", "nckeen", "ncgiant"],
 	"spellslinger": ["ssload", "ssjump", "ssaim", "sssixth"],
 	"assassin": ["asthrough", "asvenom", "asnumb", "asshadow"],
-	"cannoneer": ["cnkick", "cnbigger", "cnchain", "cnnails"],
+	"cannoneer": ["cnfour", "cnbigger", "cnchain", "cnnails"],
 	"gladiator": ["glside", "glwall", "glborn", "glquick"],
 	"cleric": ["clpush", "clember", "clhot", "clblaze"],
 	"demon": ["dmpursuit", "dmfours", "dmlust", "dmfan"],
