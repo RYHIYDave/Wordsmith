@@ -15,7 +15,7 @@ const MOVES := {
 	"chained": [["slam", 0.12, 0.98, 7.0, Vector2(1, 0.1)], ["towed", 0.05, 0.8, 7.0, Vector2(1, 0.25)], ["sweep", 0.05, 1.4, 7.0, Vector2(1, -0.35)]],
 	"ratking": [["shake", 0.75, 1.42, 7.0, Vector2(1, -0.2)], ["roll", 0.0, 1.0, 7.0, Vector2(0.55, 1)], ["string", 0.0, 0.8, 6.2, Vector2(1, -0.3)], ["star", 2.0, 3.12, 6.4, Vector2(1, -0.6)], ["tower", 0.0, 1.95, 6.2, Vector2(1, 0.25)]],
 	"princess": [["spear", 0.0, 0.62, 6.6, Vector2(1, 0.3)], ["burst", 0.0, 1.0, 6.4, Vector2(1, 0.2)], ["leap", 0.0, 0.86, 7.0, Vector2(1, 0.3)], ["arrow", 3.27, 4.6, 7.0, Vector2(1, 0.35)]],
-	"queen": [["drop", 0.95, 3.2, 7.0, Vector2(1, -0.55)]],
+	"queen": [["drop", 0.95, 3.2, 7.0, Vector2(1, -0.55)], ["gust", 0.27, 1.07, 5.4, Vector2(1, -0.2)], ["rake", 0.27, 1.07, 2.6, Vector2(1, -0.2)]],
 	"stoker": [["slam", 0.0, 0.7, 2.6, Vector2(1, 0.3)], ["blowout", 0.0, 1.3, 6.0, Vector2(1, 0.3)], ["engine", 0.0, 0.8, 6.0, Vector2(1, 0.3)]],
 	"moth": [["swarm", 0.3, 1.5, 7.0, Vector2(1, 0.3)], ["eyes", 0.3, 1.4, 7.0, Vector2(1, 0.3)], ["stab", 0.0, 0.55, 6.0, Vector2(1, 0.3)]],
 }
@@ -286,6 +286,10 @@ func _struck(id: String, p: Vector2) -> bool:
 			return d.dot(f) > -0.5 and d.dot(f) < float(R.Heap.HIGH[R.size]) + 0.6 and absf(d.dot(f.orthogonal())) <= float(R.TOWER["half"][R.size])
 		"queen:drop":
 			return d.length() <= 2.8
+		"queen:gust":
+			return R.gust_strikes(d.dot(B.face), d.dot(B.face.orthogonal()))
+		"queen:rake":
+			return R.rake_strikes(d.dot(B.face), d.dot(B.face.orthogonal()))
 		"stoker:blowout":
 			var f := d.normalized()
 			return d.length() > 0.5 and d.length() < R.reach(B, o, f) + 0.1
@@ -344,7 +348,7 @@ func _picture(id: String, at: float, c: float) -> void:
 	for y in range(-52, 52):
 		for x in range(-52, 52):
 			var p := (o * 4.0).floor() / 4.0 + Vector2(x, y) * 0.25 + Vector2(0.125, 0.125)
-			if not M.map.open_at(floori(p.x), floori(p.y)):
+			if not (M.map.walkable(floori(p.x), floori(p.y)) if kind == "queen" else M.map.open_at(floori(p.x), floori(p.y))):
 				continue
 			var s := T * Iso.to_screen(p.x, p.y)
 			if s.x < 8 or s.y < 8 or s.x > b.get_width() - 9 or s.y > b.get_height() - 9:

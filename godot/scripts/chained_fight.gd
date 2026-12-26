@@ -250,7 +250,7 @@ func step(m, dt: float, hero) -> void:
 	if act != null and m.state != "act":
 		_break_off(m, hero)
 	# (the post is torn out AT three quarters of his life, not when he has done with what he is at)
-	if act != null and form == 1 and m.life <= m.max_life * LOOSE_AT and act["id"] != "tear":
+	if act != null and form == 1 and m.life <= m.max_life * LOOSE_AT and act["id"] != "tear" and not (FromFar.ON and act["id"] == "sweep"):
 		_break_off(m, hero)
 		_end(m, 0.0)
 	if act != null:
@@ -320,6 +320,10 @@ func _choose(m, hero) -> String:
 	if form == 0 and m.life < m.max_life * CAGE_AT:
 		return "cage"
 	if form == 1 and m.life <= m.max_life * LOOSE_AT:
+		# (from_far.gd, off: his life held at three quarters, one who stands off has the chain once more before the post comes out: else his two changes, one after the other, ask nothing of
+		# them for ten seconds)
+		if FromFar.ON and hero.alive and hero.world.distance_to(m.world) > 4.6 and hero.world.distance_to(m.world) < 16.0 and cds[index("sweep")] <= 0.0:
+			return "sweep"
 		return "tear"
 	if form < 2 and absf(wound) > PI * 0.7 and leash() <= 1.25:
 		return "bound"
@@ -343,7 +347,7 @@ func _choose(m, hero) -> String:
 		if ready.call("slam"):
 			return "slam"
 	if form < 2:
-		if ready.call("charge") and between(m.world, hero.world, 0.9) == null:
+		if ready.call("charge") and not (FromFar.ON and dist > 5.4) and between(m.world, hero.world, 0.9) == null:
 			return "charge"
 		if ready.call("round") and hero.world.distance_to(post) < float(ROUND["r"]) + float(ROUND["claws"]):
 			return "round"
@@ -365,7 +369,7 @@ func _start(m, id: String, hero) -> void:
 	cds[i] = GREAT if id in ["sweep", "charge", "round", "slam", "towed"] else 0.0
 	# (from_far.gd, off: while the post holds him nothing else of his comes as far: the chain again, sooner)
 	if FromFar.ON and id == "sweep" and form < 2 and to.length() > 4.6:
-		cds[i] = 5.0
+		cds[i] = 4.0
 	_clip(m, str(a["clip"]), 0.0)
 	match id:
 		"sweep":

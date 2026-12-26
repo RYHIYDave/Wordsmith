@@ -20,8 +20,8 @@ const LIFE := {
 	"queen": {"ranger": 0.69, "mage": 0.84, "spellslinger": 0.9},
 	"stoker": {"ranger": 0.79, "mage": 1.25, "spellslinger": 1.0},
 	"ratking": {"ranger": 1.27, "mage": 1.4, "spellslinger": 1.42},
-	"princess": {"ranger": 0.69, "mage": 1.2, "spellslinger": 0.95},
-	"moth": {"ranger": 0.72, "mage": 1.03, "spellslinger": 0.9},
+	"princess": {"ranger": 0.61, "mage": 1.05, "spellslinger": 0.85},
+	"moth": {"ranger": 0.66, "mage": 1.03, "spellslinger": 0.9},
 }
 
 

@@ -94,13 +94,18 @@ static func laying_of(map, main = null) -> int:
 	return 0 if map.depth <= 5 else 2 if map.depth == 7 else 1
 
 
+## Whether there is floor of his place at a tile.
+func lies_at(x: int, y: int) -> bool:
+	return m.mgr.map.open_at(x, y)
+
+
 ## The floor about him, a tile a dot, for the shaders (signs_slabs.gdshaderinc): taken as a sign begins, for a column may have fallen since the last.
 func floor_map(to: ShaderMaterial) -> void:
 	var o := Vector2i((m.world as Vector2).floor()) - Vector2i(32, 32)
 	var im := Image.create(64, 64, false, Image.FORMAT_L8)
 	for y in 64:
 		for x in 64:
-			if m.mgr.map.open_at(o.x + x, o.y + y):
+			if lies_at(o.x + x, o.y + y):
 				im.set_pixel(x, y, Color.WHITE)
 	to.set_shader_parameter("open_floor", ImageTexture.create_from_image(im))
 	to.set_shader_parameter("first", Vector2(o))

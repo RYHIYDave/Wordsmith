@@ -18,6 +18,8 @@ uniform vec2 thick[24];
 uniform bool bare = false;
 // (not round but long: which way, how far out each way along it and across; none: round)
 uniform vec4 ext = vec4(1.0, 0.0, 0.0, 0.0);
+// (and how much wider it grows a tile, from its near end)
+uniform float flare = 0.0;
 uniform float deep_ = 1.0;
 // (how many of them stay where they lie, only stirred: all of them sunk, each its own way, would make a net of dark joints)
 uniform float still = 0.0;
@@ -31,7 +33,9 @@ void vertex() { at = VERTEX; }
 float sunk(vec3 s) {
 	float d = distance(s.xy, c) / (side * 1.12);
 	if (ext.z > 0.0) {
-		vec2 q_ = abs(vec2(dot(s.xy - c, ext.xy), dot(s.xy - c, vec2(-ext.y, ext.x)))) - ext.zw;
+		float along = dot(s.xy - c, ext.xy);
+		vec2 q_ = abs(vec2(along, dot(s.xy - c, vec2(-ext.y, ext.x)))) - ext.zw;
+		q_.y -= flare * clamp(along + ext.z, 0.0, 2.0 * ext.z);
 		d = 0.62 + max(q_.x, q_.y) / 0.62;
 		d = max(d, 0.0);
 	}
@@ -123,7 +127,10 @@ void fragment() {
 	COLOR = vec4(col, 1.0);
 	if (lit_ <= 0.0 && wet <= 0.0 && low < 0.5 && dark < 0.5 && riser < 0.5) {
 		// (one that stays: dust shaken over it, paler or darker than it lay)
-		if (still <= 0.0 || distance(s.xy, c) > side * 1.2 || from_joint(w) < 0.03) { discard; }
+		vec2 v_ = s.xy - c;
+		float along = dot(v_, ext.xy);
+		bool out_ = ext.z > 0.0 ? abs(along) > ext.z || abs(dot(v_, vec2(-ext.y, ext.x))) > ext.w + 0.25 + flare * (along + ext.z) : length(v_) > side * 1.2;
+		if (still <= 0.0 || out_ || from_joint(w) < 0.03) { discard; }
 		COLOR.rgb = col * (1.0 + (s.z - 0.42) * 0.46 * min(1.0, k * 2.5));
 	}
 }

@@ -123,7 +123,7 @@ static func tick(r, m, dt: float, dist: float, hero) -> bool:
 	m.state = "chase"
 	# (from_far.gd, off: she never leaves one who keeps off in peace for long, whatever way she is on)
 	a1["quietT"] = float(a1.get("quietT", 0.0)) + dt
-	if FromFar.ON and float(a1["quietT"]) > 5.0 and dist > 3.4 and not going and not r.home_for_good():
+	if FromFar.ON and float(a1["quietT"]) > (1.5 if r.home_for_good() else 4.0) and dist > 3.4 and not going:
 		a1["nowhere"] = true
 		r.cds[2] = minf(float(r.cds[2]), 0.0)
 	if going and a1.has("go"):
@@ -582,6 +582,9 @@ static func sparks(c: CanvasItem, p: Vector2, t: float, n: int, wide: float, hig
 ## HER SHADOW OVER WHAT SHE WILL STRIKE: `rim` its edge (the picture's dots, exactly where the blow reaches), `k` how far through the warning. Its edge is torn
 ## inward as her wings are; along it a broken line of the enemy's light, hotter as the blow comes.
 static func _shadowed(P: CanvasItem, rim: PackedVector2Array, mid: Vector2, k: float, seed: int) -> void:
+	# (boss_signs.gd, off: no field and no line round it: the ledge's own flags stir there, and what lies on them: act1/queen_signs.gd)
+	if Signs.FAR_SIGNS:
+		return
 	var n := rim.size()
 	var show := clampf(k / 0.18, 0.0, 1.0)
 	var inn := PackedVector2Array()
@@ -880,6 +883,33 @@ static func _falling_wide(P, at: Vector2, aim: float, t: float, hit: float) -> v
 		var q := _floor(at, Vector2.from_angle(i * 2.4) * R * (0.35 + 0.68 * h)) - Vector2(0, 9.0 * near * absf(sin(t * 34.0 + i * 1.7)))
 		var w := 2.0 + 2.5 * GP.hash(i, 2, 312)
 		_quad(P, q + Vector2(-w, 0), q + Vector2(0, -w), q + Vector2(w, 0), q + Vector2(0, w * 0.7), ROCK[3] if i % 3 else Signs.hot(near * 0.8))
+
+
+## (boss_signs.gd, off) THE WIND BEFORE HER GUST: as her wings go up it draws dust, grit and small down off the flags along the rays it will take, from under her outward, each puff a torn
+## streak that lies the way it flies, more and faster till the blow. `t` on the gust's own clock.
+static func _wind_comes(P, QR, at: Vector2, aim: float, t: float) -> void:
+	var G: Dictionary = QR.GUST
+	var w0 := float(G["hold"]) - 6.0 / 30.0
+	var k := clampf((t - w0) / (float(G["hit"]) - w0), 0.0, 1.0)
+	if k <= 0.0 or t >= float(G["hit"]) + 0.1:
+		return
+	var far: float = G["far"]
+	var out := far * Signs.eased(0.0, 0.55, k)
+	for i in int(70.0 + 150.0 * k):
+		var h := GP.hash(i, 1, 361)
+		var u := fposmod(h + t * (0.9 + 1.1 * GP.hash(i, 2, 361) + 0.9 * k), 1.0)
+		var f := 0.4 + u * out
+		var l := (GP.hash(i, 3, 361) * 2.0 - 1.0) * (float(G["wide"]) + float(G["spread"]) * f) * 0.97
+		var long := (0.12 + 0.62 * GP.hash(i, 4, 361)) * (0.5 + 0.9 * k)
+		var wide := (1.6 + 5.5 * pow(GP.hash(i, 5, 361), 2.0)) * (0.6 + 0.6 * k)
+		var up := (1.0 + 11.0 * GP.hash(i, 6, 361) * k) * sin(PI * u)
+		var o0: Vector2 = _floor(at, _from(aim, f + long * 0.4, l * (1.0 + 0.10 * long))) - Vector2(0, up)
+		var o1: Vector2 = _floor(at, _from(aim, f, l)) - Vector2(0, up * 0.8)
+		var o2: Vector2 = _floor(at, _from(aim, f - long, l * (1.0 - 0.16 * long / maxf(0.6, f)))) - Vector2(0, up * 0.4)
+		var side := (o0 - o2).normalized().orthogonal() * wide * 0.5
+		var c := Color([ROCK[3], PALE[1], PALE[2], ROCK[2]][i % 4], sin(PI * u) * (0.45 + 0.5 * k))
+		for tri in [[o0, o1 + side, o1 - side], [o1 + side, o1 - side, o2]]:
+			P.draw_primitive(PackedVector2Array(tri), PackedColorArray([c, c, c]), PackedVector2Array())
 
 
 ## WHERE SHE CAME DOWN: the ground stove in round her, cracks out of it to the edge of all she struck, slabs of it stood up on end; `t` since. Drawn on the floor; its near half over her

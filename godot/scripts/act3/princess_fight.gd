@@ -81,6 +81,7 @@ var _life := -1.0
 var _far_t := 0.0
 var _great := -99.0
 var _clock := 0.0
+var _speared := 0.0
 var _carry := {}
 var _arrow := {}
 var _pull_next := -1
@@ -396,6 +397,9 @@ func _ready_act(m, dist: float, hero) -> int:
 		return -1
 	if dist >= 16.0 or not m.sees_hero(hero):
 		return -1
+	# (from_far.gd, off: what she does for herself, the hush, the carry, the fall out of it, asks nothing of one who keeps away: before the next of them a spear)
+	if FromFar.ON and _clock - _speared > 7.0 and dist > 4.5 and cds[I_SPEAR] <= 0.0 and can(m, ACTS2[I_SPEAR], dist, true):
+		return I_SPEAR
 	# (her first great move is the burst: it shows him what the ring is, and that she is alone without it)
 	for i in ([I_CARRY, I_HUSH, I_ARROW, I_BURST, I_LASH, I_SPEAR] if int(made.get("burst", 0)) > 0 else [I_CARRY, I_HUSH, I_BURST, I_LASH, I_SPEAR]):
 		if cds[i] <= 0.0 and dist <= float(ACTS2[i]["far"]) and can(m, ACTS2[i], dist, true):
@@ -434,6 +438,7 @@ func start(m, a: Dictionary, hero) -> void:
 	_next = -1
 	match short:
 		"spear":
+			_speared = _clock
 			cry(m, "pswan_hiss", 0.5)
 		"burst":
 			_plan("burst")

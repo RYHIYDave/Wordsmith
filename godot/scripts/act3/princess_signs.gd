@@ -103,11 +103,27 @@ func _in_garden(x: float, y: float) -> bool:
 			var next: Array[Vector2i] = []
 			for p in edge:
 				for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
-					if not _garden.has(p + d) and map.open_at(p.x + d.x, p.y + d.y):
-						_garden[p + d] = true
-						next.append(p + d)
+					var q := p + d
+					if _garden.has(q) or not map.open_at(q.x, q.y):
+						continue
+					# (as near as it lies: what one comes to only round the balustrade's end is not hers)
+					var near := false
+					for v in range(-step - 1, step + 2):
+						var u := step + 1 - absi(v)
+						near = near or _hers(map, mask, q + Vector2i(u, v)) or _hers(map, mask, q + Vector2i(-u, v))
+					var nearer := false
+					for v in range(-step, step + 1):
+						for u in range(-step + absi(v), step - absi(v) + 1):
+							nearer = nearer or _hers(map, mask, q + Vector2i(u, v))
+					if near and not nearer:
+						_garden[q] = true
+						next.append(q)
 			edge = next
 	return _garden.has(Vector2i(floori(x), floori(y)))
+
+
+static func _hers(map, mask: PackedByteArray, w: Vector2i) -> bool:
+	return w.x >= 0 and w.y >= 0 and w.x < map.w and w.y < map.h and mask[w.y * map.w + w.x] == 1
 
 
 func floor_map(to: ShaderMaterial) -> void:
