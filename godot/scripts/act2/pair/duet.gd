@@ -2298,6 +2298,9 @@ class _Marks extends Node2D:
 	const LIP_DARK: Array[Color] = [Color("5e4c66"), Color("4e3e5a"), Color("6e5a72")]
 	const EARTH: Array[Color] = [Color("140c20"), Color("28182e"), Color("4e2e3a")]
 
+	static func _wave_of(i: int, c: int) -> float:
+		return 1.6 * sin(i * 0.31 + c * 1.9) + 0.9 * sin(i * 0.83 + c * 0.7) if c > 0 else 0.0
+
 	## WHAT A BLOW BREAKS OFF HIM, where it lies: chips of his blue-black plate, their broken edge pale, now and then the end of a leg, and a little dark water, flung away from the blow or dragged along his way. It dries.
 	func _splash(q: Array) -> void:
 		var age: float = duet.clock - float(q[1])
@@ -2427,18 +2430,18 @@ class _Marks extends Node2D:
 			for c in COURSES.size():
 				var y0: float = COURSES[c][0]
 				var y1: float = COURSES[c][1]
-				var a0 := minf(wide * 0.86, y0 + 1.6 * _h(i, 30 + c))
-				var a1 := minf(wide1 * 0.86, y0 + 1.6 * _h(i + 1, 30 + c))
-				var b0 := minf(wide * 0.86, y1 + 1.6 * _h(i, 31 + c))
-				var b1 := minf(wide1 * 0.86, y1 + 1.6 * _h(i + 1, 31 + c))
+				var a0 := minf(wide * 0.86, y0 + _wave_of(i, c))
+				var a1 := minf(wide1 * 0.86, y0 + _wave_of(i + 1, c))
+				var b0 := minf(wide * 0.86, y1 + _wave_of(i, c + 1))
+				var b1 := minf(wide1 * 0.86, y1 + _wave_of(i + 1, c + 1))
 				if b0 > a0 + 0.6 or b1 > a1 + 0.6:
 					var P := PackedVector2Array([top[i] + Vector2(0, a0), top[i + 1] + Vector2(0, a1), top[i + 1] + Vector2(0, b1), top[i] + Vector2(0, b0)])
 					if Geometry2D.triangulate_polygon(P).size() > 0:
 						draw_colored_polygon(P, COURSES[c][2])
 			# (the cut stones' sides: a joint here and there, and the low sun on their upper edge, broken)
-			if wide > 6.0 and i % 2 == 0:
+			if wide > 6.0 and _h(i, 13) > 0.68:
 				draw_line(top[i] + Vector2(0, 1), top[i] + Vector2(0, 4), Color("463848"), 1.0)
-			if wide > 6.0 and _h(i, 9) > 0.35:
+			if wide > 6.0 and _h(i, 9) > 0.5:
 				draw_line(top[i] + Vector2(1, 0), top[i + 1] - Vector2(2, 0), Color("cfc4c6"), 1.5)
 			# (a root)
 			if wide > 20.0 and i % 11 == 5:

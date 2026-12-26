@@ -89,7 +89,7 @@ func _film_it() -> void:
 	Pf.before_fight = func():
 		_seasoned()
 		if Bare.ON:
-			Bare.plain(h, ["power"], ["fleet", "quickdraw", "hail"], ["power"] if M._arg("behind") != "0" else [])
+			Bare.plain(h, Array(M._arg("words").split(",")) if M._arg("words") != "" else ["power"], ["fleet", "quickdraw", "hail"], ["power"] if M._arg("behind") != "0" else [])
 			Bare.wordless(M)
 		var b = Pf._boss_of()
 		if M._arg("start") != "" and b != null:
