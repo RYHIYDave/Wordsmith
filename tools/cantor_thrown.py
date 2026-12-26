@@ -185,9 +185,12 @@ def lying(P,pal):
     o[sh&~on]=UNDER
     for i,c in enumerate(pal): o[P.tone==i]=(*c,255)
     return o,P.ax,P.ay
-def pipe(i,W=84,H=60):
-    """A length of one of his pipes: round, its mouth cut into it near the foot; the one end its open bore, the other broken off in teeth, a crack running down from there."""
-    g,l,r,mouth=((-0.5,33,4.6,1),(0.45,22,4.0,0),(2.75,38,4.2,1),(-0.95,17,4.8,0),(3.5,27,3.7,1),(1.15,15,4.3,0))[i]; q=rng(40+i); P=Pic(W,H,W//2,H//2+4); d=np.array([np.cos(g),np.sin(g)]); e=np.array([-np.sin(g),np.cos(g)])
+# (which way each great length lies, as it fell away from him, radians: 0 to the right in the picture, a quarter toward us; act1/cantor_fight_fx.gd remains lays it that way from him)
+LENGTHS=(-0.42,0.62,2.62,-2.45,1.95,-1.2)
+def pipe(i,W=108,H=80):
+    """A length of one of his pipes: round, its mouth cut into it near the foot; the one end its open bore, the other broken off in teeth, a crack running down from there. (0 to 5 splinters that fly, 6 to 11
+    the great lengths that are left of him)"""
+    g,l,r,mouth=((-0.5,33,4.6,1),(0.45,22,4.0,0),(2.75,38,4.2,1),(-0.95,17,4.8,0),(3.5,27,3.7,1),(1.15,15,4.3,0),(LENGTHS[0],76,5.4,1),(LENGTHS[1],58,5.0,1),(LENGTHS[2],66,5.2,1),(LENGTHS[3],46,4.8,0),(LENGTHS[4],38,5.0,0),(LENGTHS[5],54,4.6,1))[i]; q=rng(40+i); P=Pic(W,H,W//2,H//2+4); d=np.array([np.cos(g),np.sin(g)]); e=np.array([-np.sin(g),np.cos(g)])
     def put(s0,x,z,tone):   # (so far along it, so far across it, so high)
         X=(s0-l/2)*d[0]+x*e[0]; Y=(s0-l/2)*d[1]+x*e[1]; P.put((X).ravel(),(Y*0.5-z*0.88).ravel(),(Y*0.5+z*0.9).ravel(),np.clip(np.floor(tone),0,6).astype(int).ravel())
     a,s0=np.meshgrid(np.linspace(0,2*np.pi,160),np.linspace(0,1,260)); k=5; tooth=q.rand(16)*0.75+0.25; b=a/(2*np.pi)*k; ti=np.floor(b).astype(int)%16

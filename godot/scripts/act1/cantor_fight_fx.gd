@@ -22,6 +22,9 @@ const PINK := Color8(255, 96, 140)
 const GOLD := Color8(255, 214, 120)
 ## (while his last note climbs the sun goes: off the rocks so much; the floor he stands on keeps its light to the rim, or one loses the hero there)
 const DARK := 0.36
+## (the great lengths of his pipes that are left of him: which way each lies in its picture, how long it is, dots: tools/cantor_thrown.py)
+## (and so much further out, and to one side, tiles: laid out evenly round him they were a star)
+const LENGTHS := [[-0.42, 76.0, 0.5, 0.55], [0.62, 58.0, 1.15, -0.35], [2.62, 66.0, 0.25, -0.6], [-2.45, 46.0, 1.0, 0.5], [1.95, 38.0, 0.75, 0.7], [-1.2, 54.0, 0.1, -0.75]]
 
 ## ON THE GROUND: 0 the sand shaken loose where it will be struck, 1 the bell's shade, 2 the hole it made, 8 the rock round his ground a tone deeper while he fights.
 const GROUND := """
@@ -318,10 +321,22 @@ func ends_from(c: Vector2) -> PackedFloat32Array:
 				least = minf(least, was[(i + j + 128) % 128])
 				sum += was[(i + j + 128) % 128]
 			out[i] = minf(was[i], lerpf(least, sum / 9.0, 0.45)) if turn == 0 else sum / 9.0
+	# (behind a rock that stands out into the sand a wave closes again little by little: cut off there it stood like a wall)
+	for turn in 2:
+		for i in 256:
+			out[i % 128] = minf(out[i % 128], out[(i + 127) % 128] + 0.42)
+		for i in range(255, -1, -1):
+			out[i % 128] = minf(out[i % 128], out[(i + 1) % 128] + 0.42)
 	if _ends_of.size() > 40:
 		_ends_of.clear()
 	_ends_of[key] = out
 	return out
+
+
+## Whether a wave from `o` comes as far as `p` at all: behind a rock that stands out it does not, and there it strikes nobody.
+func comes_to(o: Vector2, p: Vector2) -> bool:
+	var d := p - o
+	return d.length() < ends_from(o)[int(fposmod(d.angle() / TAU + 0.5, 1.0) * 128.0) % 128] + 0.55
 
 
 # --- what strikes where (as the rules strike, and as the check that plays him reads it) ---
@@ -368,9 +383,9 @@ func in_mark(p: Vector2, q: Array) -> bool:
 			return r >= float(q[2]) - 0.1 and r <= float(q[3])
 		"cone":
 			var d: Vector2 = p - q[1]
-			return d.length() < float(q[4]) + 0.3 and absf(angle_difference(d.angle(), (q[2] as Vector2).angle())) < float(q[3]) + 0.25 / maxf(0.5, d.length())
+			return d.length() < float(q[4]) + 0.3 and absf(angle_difference(d.angle(), (q[2] as Vector2).angle())) < float(q[3]) + 0.25 / maxf(0.5, d.length()) and comes_to(q[1], p)
 		"note":
-			return p.distance_to(q[1]) >= float(rules.LAST["safe"]) and not sheltered(q[1], p)
+			return p.distance_to(q[1]) >= float(rules.LAST["safe"]) and not sheltered(q[1], p) and comes_to(q[1], p)
 	return false
 
 
@@ -631,14 +646,23 @@ func remains(at: Vector2, bell_at: Vector2, breaks: float, tolls: float) -> void
 	for i in 9:
 		var way := Vector2.from_angle(TAU * (i + 0.5 * _h(i, 61.0)) / 9.0)
 		throw_(at + way * 0.45, way, 0.95 + 0.3 * _h(i, 62.0), breaks + 0.05 * _h(i, 63.0))
-	var n := 0
-	for i in 44:
-		var to := at + Vector2.from_angle(TAU * _h(i, 21.0)) * (0.5 + 2.5 * sqrt(_h(i, 22.0)))
-		if n >= 24 or not bare_rock(to) or to.distance_to(bell_at) < 0.55:
-			continue
-		var rag := n % 3 == 2
-		things.append({"kind": "left", "at": at, "to": to, "t": -breaks, "dur": 1e9, "pic": "rag" if rag else "splinter", "i": n / 3 if rag else n, "up": 40.0 + 70.0 * _h(i, 23.0), "secs": 0.5 + 0.5 * _h(i, 24.0), "flip": _h(i, 25.0) > 0.5})
-		n += 1
+	# (six great lengths of his pipes, each fallen away from him the way it lies in its picture; many small ones, all of a size, were letters strewn about; and four pieces of his robe)
+	for i in LENGTHS.size():
+		var way := (Vector2(1, -1) * cos(LENGTHS[i][0]) + Vector2(1, 1) * sin(LENGTHS[i][0])).normalized()
+		var far: float = 0.4 + LENGTHS[i][1] / 90.0 + LENGTHS[i][2]
+		var by: Vector2 = at + way.orthogonal() * float(LENGTHS[i][3])
+		var to: Vector2 = by + way * far
+		while to.distance_to(bell_at) < 0.8 and far < 3.4:
+			far += 0.2
+			to = by + way * far
+		while not bare_rock(to + way * LENGTHS[i][1] / 100.0) and far > 0.5:
+			far -= 0.2
+			to = by + way * far
+		things.append({"kind": "left", "at": at, "to": to, "t": -breaks, "dur": 1e9, "pic": "length", "i": i, "up": 50.0 + 60.0 * _h(i, 23.0), "secs": 0.55 + 0.35 * _h(i, 24.0), "flip": false})
+	for i in 4:
+		var to := at + Vector2.from_angle(TAU * (i + 0.6 * _h(i, 21.0)) / 4.0) * (0.55 + 1.1 * _h(i, 26.0))
+		if bare_rock(to) and to.distance_to(bell_at) > 0.5:
+			things.append({"kind": "left", "at": at, "to": to, "t": -breaks, "dur": 1e9, "pic": "rag", "i": i, "up": 40.0 + 70.0 * _h(i, 27.0), "secs": 0.5 + 0.5 * _h(i, 28.0), "flip": _h(i, 25.0) > 0.5})
 	things.append({"kind": "last", "at": bell_at, "t": -tolls, "dur": 0.1})
 
 
@@ -796,7 +820,7 @@ func _wave(q: Dictionary, dt: float) -> void:
 			w.step(r, q["t"])
 			_jolt(at, r, 105.0, was)
 			var d := h.distance_to(at)
-			if d >= was - 0.18 and d <= r + 0.22 and not sheltered(at, h):
+			if d >= was - 0.18 and d <= r + 0.22 and not sheltered(at, h) and comes_to(at, h):
 				_strike(q, str(q["name"]), q["dmg"], at, 1, 0.8)
 			q["done"] = r >= dies
 		"front":
@@ -810,7 +834,7 @@ func _wave(q: Dictionary, dt: float) -> void:
 			_jolt(at, r, 190.0, was)
 			_lights.append([at, 90.0 + r * 40.0, 0.6 * clampf((dies - r) / 3.0, 0.0, 1.0), 0.0, 0.001])
 			var d := h.distance_to(at)
-			if d >= maxf(float(rules.LAST["safe"]), was - 0.3) and d <= r + 0.3 and not sheltered(at, h):
+			if d >= maxf(float(rules.LAST["safe"]), was - 0.3) and d <= r + 0.3 and not sheltered(at, h) and comes_to(at, h):
 				_strike(q, "note", q["dmg"], at, 1, 1.6)
 			q["done"] = r >= dies
 
@@ -827,7 +851,7 @@ func _front(q: Dictionary, h: Vector2, was: float, r: float) -> void:
 	_jolt(at, r, 120.0, was)
 	var d := h - at
 	var l := d.length()
-	if absf(angle_difference(d.angle(), f.angle())) <= float(V["half"]) + 0.25 / maxf(0.5, l) and (l >= was - 0.3 or was < 1.0) and l <= r + 0.3:
+	if absf(angle_difference(d.angle(), f.angle())) <= float(V["half"]) + 0.25 / maxf(0.5, l) and (l >= was - 0.3 or was < 1.0) and l <= r + 0.3 and comes_to(at, h):
 		_strike(q, "listen", q["dmg"], at, 1, 1.0)
 	if wall < INF and was < wall and r >= wall:
 		_at_the_rock(at + f * (wall - 0.3), f, int(q["i"]))

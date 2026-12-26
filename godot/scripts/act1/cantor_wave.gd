@@ -59,7 +59,7 @@ vec4 where(vec2 g, bool all_) {
 	if (s < -lip * 1.4 - 0.1 || s > steep + back) { return vec4(0.0); }
 	float h = high * k * q.g;
 	// (at the rock it heaps up, and sinks)
-	if (late > 0.0) { h *= (1.0 + 0.4 * sin(min(1.0, late * 5.0) * 3.14159)) * clamp(1.0 - (late - 0.12) / 0.36, 0.0, 1.0); }
+	if (late > 0.0) { h *= (1.0 + (runs > 0.5 ? 0.12 : 0.4) * sin(min(1.0, late * 5.0) * 3.14159)) * clamp(1.0 - (late - 0.12) / 0.36, 0.0, 1.0); }
 	h *= mix(1.0, near, smoothstep(-0.1, 0.8, (d.x + d.y) * 0.7071 / r));
 	if (half_ < 3.2) { float u = off(a, atan(way.y, way.x)) / half_; h *= runs > 0.5 ? pow(clamp(1.0 - u * u, 0.0, 1.0), 1.15) : sqrt(clamp(1.0 - u * u * u, 0.0, 1.0)); }
 	if (broad < 50.0) { float u = abs(dot(d, vec2(-way.y, way.x))) / broad; h *= sqrt(clamp(1.0 - u * u * u, 0.0, 1.0)); }
