@@ -210,9 +210,12 @@ func _great_move(secs: float, way: Callable, after: float, goes := []) -> void:
 			_hand()
 		if h.big.held():
 			h.aim_hold.aim(way.call(t), -1.0, 7.0)
-			# (whoever a great move touches it fells: the small ones at its first touch, a great one after some)
+			# (whoever a great move touches it fells: the small ones at its first touch, a great one after some. Their whole life grows smaller, once: a red bar is over nobody who has not been struck)
 			for m in _up(8.5):
-				m.life = minf(m.life, m.max_life * (0.05 if m.max_life < h.avg_hit(0, 1.0) else 0.3)))
+				if not m.has_meta("frail"):
+					m.set_meta("frail", true)
+					m.max_life *= 0.05 if m.max_life < h.avg_hit(0, 1.0) else 0.3
+					m.life = minf(m.life, m.max_life))
 	h.aim_hold.let_go()
 	h.auto_dir = Vector2.ZERO
 	print("LET GO at %.1f" % _clock)
