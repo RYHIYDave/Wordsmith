@@ -157,10 +157,12 @@ func lay_out(cls: String) -> Dictionary:
 	return P.lay
 
 
-## Which of the shape's lines are poured {number: [share, from its second end]}, and which lie out of the light {number: true} (a weapon's that is not his).
-func _poured(h, taken: Array, held: String) -> Array:
+## How the shape's lines lie now: which are poured {number: [share, from its second end]}, which lead to what can be taken {number: true}, and which go out of where the tree
+## begins, that not yet taken {number: from its second end}.
+func _poured(h, taken: Array, starts: Array) -> Array:
 	var lit := {}
-	var faint := {}
+	var open := {}
+	var out := {}
 	var new_one: String = P.flash["id"] if not P.flash.is_empty() else ""
 	var q: float = clampf(P.flash["t"] / Shapes.POUR, 0.0, 1.0) if new_one != "" else 1.0
 	for i in _lines["ways"].size():
@@ -170,13 +172,91 @@ func _poured(h, taken: Array, held: String) -> Array:
 		var tb: bool = b == "root" or taken.has(b)
 		if ta and tb:
 			lit[i] = [q, a == new_one] if new_one == a or new_one == b else [1.0, false]
-		if held != "":
-			for x in [a, b]:
-				if P.lay["at"].has(x):
-					var p: String = P.lay["at"][x]["def"]["path"]
-					if p != held and Talents.D["weapons"]["paths"].has(p):
-						faint[i] = true
-	return [lit, faint]
+		elif (ta or tb) and Talents.open(h.cls, taken, b if ta else a):
+			open[i] = true
+		elif not ta and not tb and not _lines["ways"][i][3] and (starts.has(a) or starts.has(b)):
+			out[i] = not starts.has(a)
+	return [lit, open, out]
+
+
+## WHERE THE TREE BEGINS: what the very first point can go to (the Warrior's: with the weapon he holds).
+static func starts_of(cls: String, tree: Dictionary, held: String) -> Array:
+	var out := []
+	for d in tree["talents"]:
+		if Talents.is_weapon(cls, d["id"]) or not (d["from"] as Array).all(func(f): return Talents.is_weapon(cls, f)):
+			continue
+		if held == "" or d["path"] == held or not Talents.D["weapons"]["paths"].has(d["path"]):
+			out.append(d["id"])
+	return out
+
+
+## The word START beside each of them, where it lies on no talent and no road (the ways' names keep off it): [[its middle and top, its size, how much it lies on, its place], ...]; found
+## once for a page.
+var _words := []
+func _start_words(starts: Array) -> Array:
+	var key := [_laid, starts]
+	if not _words.is_empty() and _words[0] == key:
+		return _words[1]
+	var dots := PackedVector2Array()
+	for ps in (_lines["ways"] as Array).map(func(w): return w[2]) + (_lines["cut"] as Array).map(func(w): return w[0]):
+		for i in range(1, ps.size()):
+			var many := maxi(1, ceili(ps[i].distance_to(ps[i - 1]) / 5.0))
+			for u in many:
+				dots.append(ps[i - 1].lerp(ps[i], float(u) / many))
+	var got := []
+	for n in [S.LINE, S.LOW]:
+		got = []
+		var worst := 0.0
+		var laid := []
+		for id in starts:
+			var mid: Vector2 = P.lay["at"][id]["dot"]
+			var w := S.width("START", n)
+			var h: float = 7.0 * n
+			var best := INF
+			var c := Vector2.ZERO
+			var tries := []
+			for far in [0.0, 8.0, 18.0, 30.0]:
+				for v in [0.0, -8.0, 8.0, -16.0, 16.0, -24.0, 24.0, -32.0, 32.0]:
+					tries.append_array([Vector2(-38.0 - far - w / 2.0, v - h / 2.0), Vector2(38.0 + far + w / 2.0, v - h / 2.0)])
+				for v in [0.0, -0.1, 0.1, -0.2, 0.2, -0.3, 0.3, -0.4, 0.4, -0.5, 0.5, -0.6, 0.6, -0.7, 0.7, -0.8, 0.8]:
+					tries.append_array([Vector2(v * w, -38.0 - far - h), Vector2(v * w, 38.0 + far)])
+			for i in tries.size():
+				var q: Vector2 = (mid + tries[i]).round()
+				# (two dots clear of a plate, one clear of a road, which is eight wide)
+				var box := Rect2(q.x - w / 2.0, q.y, w, h).grow(2.0)
+				if box.position.x < where.position.x - 8.0 or box.end.x > where.end.x + 22.0 or box.position.y < I._page_y + 26.0 or box.end.y > where.end.y + 4.0:
+					continue
+				var bad := i * 0.01
+				for m in P.lay["nodes"]:
+					var half := 31.0 if m["def"]["big"] else (33.0 if starts.has(m["def"]["id"]) else 25.0)
+					var r := Rect2(m["dot"] - Vector2(half, half), Vector2(half, half) * 2.0) if not m.get("weapon", false) else Rect2(m["r"].position * 2.0, m["r"].size * 2.0)
+					if box.intersects(r):
+						bad += 100.0
+					# (never nearer to another beginning than to its own, and rather on the side away from it)
+					if m["def"]["id"] != id and starts.has(m["def"]["id"]):
+						var apart: float = box.get_center().distance_to(m["dot"]) / maxf(1.0, box.get_center().distance_to(mid))
+						bad += 40.0 if apart < 1.0 else 5.0 * maxf(0.0, 1.6 - apart)
+				# (it stays at its own rim: farther off it would be read as another's)
+				var off := (mid - box.get_center()).abs() - box.size / 2.0
+				if maxf(off.x, off.y) > 48.0:
+					bad += 40.0
+				for r in laid:
+					if box.intersects(r):
+						bad += 100.0
+				var near := box.grow(3.0)
+				for u in dots:
+					if near.has_point(u):
+						bad += 10.0
+				if bad < best:
+					best = bad
+					c = q
+			got.append([c, n, best, Rect2(c.x - w / 2.0, c.y, w, h).grow(4.0)])
+			laid.append(got[-1][3])
+			worst = maxf(worst, best)
+		if worst < 10.0:
+			break
+	_words = [key, got]
+	return got
 
 
 func _line(a: Vector2, b: Vector2, on: bool, open: bool, w := 4.0) -> void:
@@ -223,9 +303,11 @@ func draw(h, level: int, t: float, dt: float) -> void:
 				if same == over:
 					_line(a, n["dot"], taken.has(n["def"]["id"]) and taken.has(f), Talents.open(h.cls, taken, n["def"]["id"]), 6.0 if over else 4.0)
 	var shaped: bool = lay["shaped"]
+	var starts := []
 	if shaped:
-		var po := _poured(h, taken, held)
-		Shapes.draw(I, _lines, po[0], po[1])
+		starts = starts_of(h.cls, tree, held)
+		var po := _poured(h, taken, starts)
+		Shapes.draw(I, _lines, po[0], po[1], po[2])
 	else:
 		lines.call(false)
 	var pic := _pic(h.cls) if not shaped else {}
@@ -241,7 +323,7 @@ func draw(h, level: int, t: float, dt: float) -> void:
 	if not shaped:
 		lines.call(true)
 	if lay["root"] != null:
-		S.point(I, lay["root"] * 2.0, 46.0, "open", {"rows": ["..X..", ".XoX.", "XoooX", ".XoX.", "..X.."], "color": S.CYAN})
+		S.point(I, lay["root"] * 2.0, 46.0 if not shaped else 34.0, "open", {"rows": ["..X..", ".XoX.", "XoooX", ".XoX.", "..X.."], "color": S.CYAN})
 	for n in lay["nodes"]:
 		var d: Dictionary = n["def"]
 		var took: bool = taken.has(d["id"])
@@ -254,21 +336,24 @@ func draw(h, level: int, t: float, dt: float) -> void:
 		var opened: bool = not took and Talents.open(h.cls, taken, d["id"])
 		var can: bool = opened and spare > 0 and Talents.ported(h.cls, d["id"])
 		var z := GREAT if d["big"] else SMALL
+		if shaped:
+			# (what was just taken is lit once the cyan has run to it)
+			var pouring: bool = took and not P.flash.is_empty() and P.flash["id"] == d["id"] and P.flash["t"] < Shapes.POUR
+			var first: bool = starts.has(d["id"])
+			# (where the tree begins: its second rim swells and sinks slowly till the first point is spent, then it lies still)
+			var beat := 0.85 + 0.15 * sin(t * 2.2) if first and Talents.spent(h.cls, taken) == 0 else 1.0
+			Shapes.plate(I, n["dot"], z, "took" if took and not pouring else ("can" if opened or pouring else "shut"), P._rune_of(tree, d), P.sel == d["id"], first, beat)
+			continue
 		if can:
 			# (one that can be taken now: a ring that breathes round it)
-			# (on the shapes it lies still: nothing there blinks)
-			var wave := sin(t * 6.0) if not shaped else 0.0
-			var g := z + 10.0 + 4.0 * wave
-			S.cut(I, Rect2(n["dot"] - Vector2(g, g) / 2.0, Vector2(g, g)), Color(S.CYAN, 0.28 + 0.14 * wave), floorf(g / 4.0))
-		# (what was just taken is lit once the cyan has run to it)
-		if shaped and took and not P.flash.is_empty() and P.flash["id"] == d["id"] and P.flash["t"] < Shapes.POUR:
-			S.point(I, n["dot"], z, "can", P._rune_of(tree, d), P.sel == d["id"])
-			continue
+			var g := z + 10.0 + 4.0 * sin(t * 6.0)
+			S.cut(I, Rect2(n["dot"] - Vector2(g, g) / 2.0, Vector2(g, g)), Color(S.CYAN, 0.28 + 0.14 * sin(t * 6.0)), floorf(g / 4.0))
 		S.point(I, n["dot"], z, "took" if took else ("can" if can else ("open" if opened else "shut")), P._rune_of(tree, d), P.sel == d["id"])
-		if not shaped and not P.flash.is_empty() and P.flash["id"] == d["id"]:
+		if not P.flash.is_empty() and P.flash["id"] == d["id"]:
 			var q: float = P.flash["t"] / 0.8
 			var g := z + 10.0 + 44.0 * q
 			I.draw_rect(Rect2(n["dot"] - Vector2(g, g) / 2.0, Vector2(g, g)), Color(1, 1, 1, 1.0 - q), false, 4.0)
+	var begun := _start_words(starts) if shaped else []
 	# the ways' names, where the tree has them and there is no thing that says it
 	for p in tree["paths"]:
 		if str(p["name"]) == "" or Talents.pre_point(h.cls) and Talents.D["weapons"]["paths"].has(p["id"]):
@@ -276,7 +361,7 @@ func draw(h, level: int, t: float, dt: float) -> void:
 		var n = at.get(p["label"]["node"])
 		if n == null:
 			continue
-		var half := (GREAT if n["def"]["big"] else SMALL) / 2.0
+		var half := (GREAT if n["def"]["big"] else SMALL) / 2.0 + (9.0 if shaped and starts.has(p["label"]["node"]) else 0.0)
 		var w := S.width(p["name"], S.LOW)
 		var best := INF
 		var c := Vector2.ZERO
@@ -300,6 +385,9 @@ func draw(h, level: int, t: float, dt: float) -> void:
 							for u in 7:
 								if box.has_point((at[f]["dot"] as Vector2).lerp(z["dot"], (u + 1) / 8.0)):
 									bad += 8.0
+				for q2 in begun:
+					if box.intersects(q2[3]):
+						bad += 100.0
 				if shaped:
 					for way in _lines["ways"]:
 						for u in way[2]:
@@ -311,6 +399,9 @@ func draw(h, level: int, t: float, dt: float) -> void:
 		if best > 90.0:
 			continue
 		S.text(I, c, p["name"], Color(p["color"]), S.LOW, "c", true)
+	if shaped and Talents.spent(h.cls, taken) == 0:
+		for q in begun:
+			S.text(I, q[0], "START", S.CYAN, q[1], "c", true)
 
 
 ## What a talent's card says, in order: [text, colour].

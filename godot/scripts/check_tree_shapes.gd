@@ -73,8 +73,12 @@ func run(main, hero, d: String) -> void:
 		_dump()
 		return
 	if part == "pics":
+		# (`--points=0`: nothing spent, one point in hand; `1`: one spent, one in hand)
+		var many: String = M._arg("points")
 		for c in (M._arg("who").split(",") if M._arg("who") != "" else PackedStringArray(TWELVE)):
-			await _page(c, TAKEN.get(c, _four(c)), 20)
+			var four: Array = TAKEN.get(c, _four(c))
+			var base: int = four.filter(func(q): return T.is_weapon(c, q)).size()
+			await _page(c, four if many == "" else four.slice(0, base + int(many)), 20 if many == "" else 5 + 5 * int(many))
 			await _shot("tree_" + c)
 	if part == "pour":
 		await _pour()
@@ -246,6 +250,18 @@ func _rules() -> void:
 		Shapes.ON = true
 		var less: Array = now.keys().filter(func(k): return was.has(k) and now[k] < was[k] - 0.6)
 		_line(less.is_empty(), "%s: a finger's place %d dots at least (before %d), no talent's smaller %s" % [c, roundi(now.values().min()), roundi(was.values().min()), less.map(func(k): return "%s %d<%d" % [k, now[k], was[k]])])
+		# (where it begins: one to three talents, and the word START beside each on no talent, no road, no name: on the page with nothing spent)
+		var bare: Array = ["greatsword"] if c == "warrior" else []
+		await _page(c, bare, 5)
+		var A = inv._tal._anew()
+		var first: Array = A.starts_of(c, tree, "gsword" if c == "warrior" else "")
+		var takes: Array = tree["talents"].filter(func(t): return not T.is_weapon(c, t["id"]) and T.take_problem(c, 5, bare, t["id"]) == "").map(func(t): return t["id"])
+		RenderingServer.render_loop_enabled = true
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		RenderingServer.render_loop_enabled = false
+		var words: Array = A._words[1] if not A._words.is_empty() else []
+		_line(first.size() in [1, 2, 3] and first == takes and words.size() == first.size() and words.all(func(q): return q[2] < 10.0), "%s begins at %s; START beside each, clear of all else, %s" % [c, first, words.map(func(q): return "%d dots high%s" % [7 * q[1], "" if q[2] < 10.0 else ", lies on something (%.1f) at %s" % [q[2], q[0] - inv._tal._anew().where.position]])])
 		var starts: Array = [["greatsword"], ["battleaxe"], ["warhammer"]] if c == "warrior" else [[]]
 		var all := {}
 		for s in starts:
