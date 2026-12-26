@@ -26,7 +26,7 @@ const SHAKES := 0.52
 const IN_VAIN := 0.4
 const BARE := 0.17
 ## (after the fire is out: when the knuckle rolls on, and how long; when the staff goes over)
-const ROLLS := [0.82, 0.7]
+const ROLLS := [0.8, 0.76]
 const STAFF := 1.2
 ## (the four ways it may fall: to his right, away from who looks on, toward them, to his left)
 const STAVES := ["staffL", "staffB", "staffF", "staffR"]
@@ -175,8 +175,10 @@ func _thinks(from: Vector2, facing: int, h: Vector2, left: int) -> Dictionary:
 		var o := Iso.to_screen(g.x - end.foot.x, g.y - end.foot.y)
 		var c0: float = float(g8[1]) + (2.2 * maxf(0.0, 1.0 - absf(o.x) / 62.0) if o.y < 6.0 and o.y > -118.0 else 0.0)
 		var d := g.distance_to(from)
-		if left < MOST and d * 2.0 + c0 < least and d < 0.5:
-			least = d * 2.0 + c0
+		# (it is there: but it has come two steps at least)
+		var there := d * 2.0 + c0 + (0.8 if left == MOST - 1 else 0.0)
+		if left < MOST and there < least and d < 0.5:
+			least = there
 			best = {"steps": [], "slip": Vector2.ZERO, "face": eighth(h - from), "near": true, "to": from}
 		for k in range(1, left + 1):
 			var on := clampf(d / (k * far), LESS, MORE)
@@ -267,13 +269,14 @@ func in_way(e: Vector2, less := false) -> bool:
 			return true
 	if not _way.is_empty() and (e.distance_to(_way.back()) < (1.0 if less else 1.35) or not less and not _lane.is_empty() and _off(e, _lane[0], _lane[1]) < 0.65):
 		return true
-	return _off(e, end.foot, _tip(staff)) < (0.65 if less else 0.8)
+	return _off(e, end.foot, _tip(staff, true)) < (0.75 if less else 1.0)
 
 
-## (where the staff's skull comes to lie)
-func _tip(list: String) -> Vector2:
+## (where the staff's skull comes to lie; `whole`: the far side of it)
+func _tip(list: String, whole := false) -> Vector2:
 	var s: Array = end.OneArm.move(list)["skull"]["0"].back()
-	return end._on(float(s[0]), float(s[1]))
+	var q: Vector2 = end._on(float(s[0]), float(s[1]))
+	return q + (q - (end.foot as Vector2)).normalized() * (0.3 if whole else 0.0)
 
 
 ## THE STAFF FALLS to the one side or the other: not on him, nor on the bones, nor on one of the dead.
@@ -281,7 +284,7 @@ func _goes_over(hero) -> String:
 	var least := INF
 	var best := "staffL"
 	for list in STAVES:
-		var to := _tip(list)
+		var to := _tip(list, true)
 		var c := 0.0 if _free(to, 0.2) else 4.0
 		if hero != null:
 			c += 9.0 * maxf(0.0, 1.0 - _off(hero.world, end.foot, to))
@@ -292,7 +295,7 @@ func _goes_over(hero) -> String:
 			c += 3.0 * maxf(0.0, 0.6 - _off(q, end.foot, to))
 		c += 0.4 * maxf(0.0, 1.4 - _off(end.at, end.foot, to))
 		for b in end._lie:
-			c += 2.0 * maxf(0.0, 0.9 - _off(b, end.foot, to))
+			c += 2.0 * maxf(0.0, 1.0 - _off(b, end.foot, to))
 		if c < least:
 			least = c
 			best = list
@@ -561,7 +564,7 @@ func _rolls_to(c: Vector2, h: Vector2) -> Array:
 	var least := INF
 	for a in [0.6, -0.6, 0.85, -0.85, 1.2, -1.2, 1.6, -1.6, 2.1, -2.1]:
 		var w := on.rotated(a)
-		var to := c + w * 1.85
+		var to := c + w * 2.25
 		# (where it is seen: rather nearer to who looks on than he is, and where nobody lies)
 		var v: float = 0.3 * absf(a) - 0.7 * (w.x + w.y) + (0.0 if _free(to, 0.15) else 6.0) + 3.0 * maxf(0.0, 0.55 - _off(h, c, to))
 		for b in end._lie:
