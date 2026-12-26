@@ -30,7 +30,22 @@ static func args() -> PackedStringArray:
 				print("TEST SWITCHES SHUT (a release build): ignored %s" % " ".join(given))
 		# (THE TEST PAGE, test_page.gd: what a tester has switched on there, after what is given here; nothing without its own gate)
 		_args.append_array(preload("res://scripts/test_page.gd").flags())
+		# (EVERYTHING IS ON, everything_on.gd: what was behind switches, as if it had been given here, last of all)
+		_args.append_array(preload("res://scripts/everything_on.gd").flags(_args))
 	return _args
+
+
+## What is said of `name`, the first that says it; "" nothing. (Asked every frame: looked up, not looked through.)
+static var _said = null
+static func arg(name: String) -> String:
+	if _said == null:
+		_said = {}
+		for a in args():
+			if a.begins_with("--") and a.contains("="):
+				var k := a.substr(2).get_slice("=", 0)
+				if not _said.has(k):
+					_said[k] = a.split("=", true, 1)[1]
+	return _said.get(name, "")
 
 
 ## An environment variable's value, or "" when shut.

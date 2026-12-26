@@ -87,6 +87,11 @@ func _show_him() -> void:
 
 
 func _process(dt: float) -> void:
+	# (his town let go of under it: nobody to talk to)
+	if not is_instance_valid(town):
+		then = Callable()
+		close()
+		return
 	t += dt
 	_show_him()
 	if t > GUARD:

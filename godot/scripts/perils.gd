@@ -13,6 +13,7 @@ extends Node2D
 const Anew := preload("res://scripts/anew.gd")
 const Ink := preload("res://scripts/ink.gd")
 const CultAnew := preload("res://scripts/cult_anew.gd")
+const NothingOld := preload("res://scripts/nothing_old.gd")
 const _Brute2F := preload("res://scripts/act1/brute2.gd")
 const Iso := preload("res://scripts/iso.gd")
 const SmallTrolls := preload("res://scripts/small_trolls.gd")
@@ -425,7 +426,7 @@ static var _true_far := {}
 func hold_true(near: Dictionary, gone: float, keep: float) -> void:
 	for k in _true_of:
 		var i: int = _true_of[k]
-		if near.has(k):
+		if near.has(k) and not NothingOld.films(k):
 			_true_far[i] = 0.0
 			if _fx_sheets[i] == null and not _fx_asked.has(i):
 				_fx_asked[i] = true
@@ -524,8 +525,8 @@ static func _sheet(i: int) -> Texture2D:
 func warm(kinds: Array) -> void:
 	var want := {}
 	for k in kinds:
-		# (THE TROLL CHIEFTAIN ANEW: nothing of his old fight's films is seen in the new one, 158 MB of pictures: chief_anew.gd)
-		if k == "warchief" and preload("res://scripts/chief_anew.gd").CHIEF_ANEW:
+		# (one whose fight or paint is new: nothing of his old films is seen: nothing_old.gd)
+		if NothingOld.films(k):
 			continue
 		for s in _fx.get("kinds", {}).get(k, []):
 			for i in _fx.get("sets", {}).get(s, []):

@@ -1,6 +1,6 @@
 ## THE TEST PAGE: the new things switched on and off by a tester himself, on the phone, without a computer.
-##   THE SWITCH: TEST_PAGE, ON since 25 Dec 2026 (`--testpage=0` for a run without it, where the test switches are open: test_switches.gd). Off, none of this is there and
-##     none of its files is ever read.
+##   THE SWITCH: TEST_PAGE, OFF since 26 Dec 2026: what stood in its rows is the game's own way (everything_on.gd), and its heroes have come over (save_over.gd). Off, none of
+##     this is there and none of its files is ever read. `--testpage=1` for a run with it, where the test switches are open (test_switches.gd).
 ##   WHO SEES IT: the practice room is everyone's, so it is no gate. What keeps LEVEL SELECT and BOSSES from ordinary players is the hidden
 ##     page (diag_page.gd: PAUSE, the word Paused tapped five times; or About's VERSION, five times), and that is the gate here too: with
 ##     TEST_PAGE on it has one more button, NEW THINGS, which marks this phone as a tester's (MARK) and takes him to the practice room.
@@ -28,7 +28,7 @@
 extends RefCounted
 
 ## THE SWITCH.
-static var TEST_PAGE := true
+static var TEST_PAGE := false
 
 const ROWS := [
 	["all", "Everything new", "One press turns on all of it, another turns it all off.", [], ["test_page.gd", "TEST_PAGE"]],

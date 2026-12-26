@@ -2146,7 +2146,7 @@ func _ready() -> void:
 	if first == "":
 		first = "floor2" if _arg("only") in ["floor2", "cellrow", "climber", "climbers", "demonfilm", "f2moves", "f2ways", "glows", "fxleft", "yardgate", "bossrage", "veil", "lairfetch", "chieftain", "chieftainfilm", "voices", "wallsee", "behind", "touch", "speech", "uniques", "uniquesdo", "uniqueslook", "uniqueswar", "uniquescls", "lesson", "upright", "pad", "foemelds", "sounds14", "skins"] else "floor1" if shots != "" and not _arg("only") in ["town", "night", "questtalk", "townpots", "cavein", "cavein_film", "music", "floors", "descent", "title", "title_live", "titlealive", "saveeach_live", "brawlersave_live", "trial", "practice", "townnames", "compare", "menus", "runebag", "companions", "endless", "rim", "shards", "final", "lasthall", "allplaces", "picked", "wsintro", "fanfare", "packs", "finalmusic", "memfloors", "bigpics", "smooth", "towncage", "towncage_film", "stairsrule", "fleshdust", "firstmeld", "burntut", "musterquest", "obelisks", "summontargets", "audiooptions", "hitbuzz", "highcityfromtown", "citytown", "citystair", "citymore"] else "town"
 	# (THE SAVED GAME: the Lexicon and the stash, and the run in progress, read back; he comes back in his town: game.ts restore)
-	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only").begins_with("daily") or _arg("only") in ["save_write", "save_read", "onefloor_read", "fall_live", "title_live", "saveeach_live", "brawlersave_live", "stairsrule", "death610", "bossretry_live", "onelife_live", "onerun", "portalsave", "onerunfilm", "runsaves", "runfilm", "playjoin", "playfilm", "testpage"]
+	saving = (_arg("only") == "" and shots == "" and _arg("place") == "") or _arg("only").begins_with("daily") or _arg("only") in ["save_write", "save_read", "onefloor_read", "fall_live", "title_live", "saveeach_live", "brawlersave_live", "stairsrule", "death610", "bossretry_live", "onelife_live", "onerun", "portalsave", "onerunfilm", "runsaves", "saveover", "pageswalk", "runfilm", "playjoin", "playfilm", "testpage"]
 	var fresh := new_hero.duplicate()
 	new_hero = {}
 	var carried := carry_on
@@ -2169,6 +2169,8 @@ func _ready() -> void:
 		fresh = {"cls": _arg("cls") if _arg("cls") != "" else "warrior", "trial": trial}
 	practice = fresh.get("practice", false) == true
 	if fresh.has("daily"):
+		# (floor 9 is the Pinewood on its days, whichever place else lies on it: boss_door.gd OWN_HALL)
+		BossDoor._halls("day")
 		daily = preload("res://scripts/daily/daily_run.gd").begin(self, int(fresh["daily"]))
 	hero.practice = practice
 	# (THE FIRST LEVELS: in play, for a test hero, and in their own check; a check of anything else has every move open)
@@ -2317,7 +2319,7 @@ func _ready() -> void:
 	elif carried != "" and not _restored.is_empty():
 		# (A SAVE EACH: another hero carried on from his card: in his town as CONTINUE leaves him, the start screen not raised again)
 		_resume()
-	elif saving and _arg("cls") == "" and (_arg("only").begins_with("daily") or _arg("only") in ["", "title_live", "saveeach_live", "brawlersave_live", "onerun", "portalsave", "onerunfilm", "runsaves", "runfilm", "playjoin", "playfilm", "testpage"] + (["onelife_live"] if preload("res://scripts/check_one_life.gd").stage > 0 else [])) and wake_note == "" and not woke:
+	elif saving and _arg("cls") == "" and (_arg("only").begins_with("daily") or _arg("only") in ["", "title_live", "saveeach_live", "brawlersave_live", "onerun", "portalsave", "onerunfilm", "runsaves", "saveover", "pageswalk", "runfilm", "playjoin", "playfilm", "testpage"] + (["onelife_live"] if preload("res://scripts/check_one_life.gd").stage > 0 else [])) and wake_note == "" and not woke:
 		# (THE HANNAR MANOR GAMES SPLASH first, as the game begins for him: splash.gd; not in the checks' runs)
 		if OneLife.to_cards:
 			# (ONE LIFE: from a lost hero straight to the hero cards, for the next)
@@ -3067,7 +3069,7 @@ func _build(where: String, arrive: String) -> void:
 	# (FLOOR 10'S WAY IN TO ITS BOSS, its switch on: the causeway's ground, after the walkways': act1/f10_gate.gd)
 	await Ahead.aside(F10Gate.lay.bind(map))
 	# (the camp has its look and no stone of its own: the town's stands in for the walls it never builds)
-	var ground := GroundArt.new(dir if preload("res://scripts/packed.gd").has(dir + "/ground.json") else TOWN_DIR)
+	var ground := GroundArt.new(dir if preload("res://scripts/packed.gd").has(dir + "/ground.json") else TOWN_DIR, preload("res://scripts/nothing_old.gd").place(where, look_of(where)))
 	# (THE WORDSMITH'S TRADE: coming into town, his shelf for this visit, and nothing of the hero's sold him yet: game.ts rollShop)
 	await Ahead.breath("its ground's picture")
 	if is_home(where):
@@ -4834,10 +4836,7 @@ func _inputs() -> void:
 
 
 func _arg(name: String) -> String:
-	for a in preload("res://scripts/test_switches.gd").args():
-		if a.begins_with("--%s=" % name):
-			return a.split("=", true, 1)[1]
-	return ""
+	return preload("res://scripts/test_switches.gd").arg(name)
 
 
 ## (the words' check: how many lines it has said, and which of them did not come out as the game has it)
@@ -7159,6 +7158,15 @@ func _shoot(hero: Hero, dir: String) -> void:
 	if _arg("only") == "playjoin":
 		await load("res://scripts/check_play_join.gd").new().go(self, hero, dir)
 		return
+	# (EVERY BOSS OF THE TESTERS' LIST: --only=doorwalk: check_door_walk.gd)
+	if _arg("only") == "doorwalk":
+		await load("res://scripts/check_door_walk.gd").new().run(self, hero, dir)
+	# (EVERY PAGE OF THE GAME, PICTURED: --only=pageswalk: check_pages_walk.gd)
+	if _arg("only") == "pageswalk":
+		await load("res://scripts/check_pages_walk.gd").new().run(self, hero, dir)
+	# (A SAVE FROM BEFORE, TAKEN OVER: --only=saveover, tools/save_over_check.py: check_save_over.gd)
+	if _arg("only") == "saveover":
+		await load("res://scripts/check_save_over.gd").new().run(self, hero, dir)
 	# (THE TEST PAGE: --only=testpage --testpage=1 --step=<name>, tools/test_page_check.py: check_test_page.gd)
 	# (THE STAIR OF THE TROLLS' JUNGLE played to its end, for its monkeys: check_tusk_stair.gd, tools/tusk_stair.sh)
 	if _arg("only") == "tuskstair":
@@ -7190,6 +7198,11 @@ func _shoot(hero: Hero, dir: String) -> void:
 	# (THE PORTAL RUN: how hard each place is as a low level, check_portal_fair.gd; the deal, the saves, the whole way, check_portal_run.gd)
 	if _arg("only") in ["portalfair", "portalrun", "portalsave", "portalwords", "portalwait", "portalfall"]:
 		await load("res://scripts/check_portal_%s.gd" % {"portalfair": "fair", "portalwords": "words", "portalwait": "wait", "portalfall": "fall"}.get(_arg("only"), "run")).new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	# (NOTHING OLD IS FETCHED: what each place takes in and never draws, check_nothing_old.gd, tools/nothing_old/run.sh)
+	if _arg("only") == "nothingold":
+		await load("res://scripts/check_nothing_old.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "runtime":

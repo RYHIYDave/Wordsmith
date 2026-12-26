@@ -92,11 +92,11 @@ static func by_himself(kind: String) -> bool:
 
 
 ## The list as it is laid out, few rows, by the floors: [what stands beside the row ("": it goes on with the one above), its bosses]. With the new fights on, those that are new
-## first, then the others, who are as today.
+## first, then the others, who are as today; that on a tester's page alone (test_page.gd): else by the floors.
 static func rows() -> Array:
 	var out: Array = []
 	var fresh: Array = BOSSES.filter(func(b): return is_new(b[0]))
-	var groups: Array = [["NEW", fresh], ["STILL AS TODAY", BOSSES.filter(func(b): return not is_new(b[0]))]] if not fresh.is_empty() else [["BY FLOOR", BOSSES]]
+	var groups: Array = [["NEW", fresh], ["STILL AS TODAY", BOSSES.filter(func(b): return not is_new(b[0]))]] if not fresh.is_empty() and preload("res://scripts/test_page.gd").gate() else [["BY FLOOR", BOSSES]]
 	for g in groups:
 		var n: int = (g[1] as Array).size()
 		if n == 0:
@@ -165,8 +165,29 @@ static func waiting_tuned(kind: String) -> bool:
 	return false
 
 
+## TWO HALLS ON ONE FLOOR, now that all of them are on: whose the newer one is, [its script, its switch]. The floor's other bosses are met in the other one: it goes off for their
+## fight alone, and on again after it. (The Hollow Stag and the Mist Wolf in the Pinewood, the Stoker in his furnace.)
+const OWN_HALL := {"warchief": ["jungle/troll_city", "ON"], "chained": ["shore/ship_shore", "SHORE"]}
+static var _shut: Array = []
+
+
+## `kind` "day": today's level (daily/daily_run.gd), whose days were dealt on the floors as they are without them: all of them off.
+static func _halls(kind: String) -> void:
+	for w in _shut:
+		load("res://scripts/%s.gd" % w[0]).set(w[1], true)
+	_shut = []
+	for k in OWN_HALL:
+		var w: Array = OWN_HALL[k]
+		if kind == "" or kind == k or (kind != "day" and (entry(kind).is_empty() or entry(k)[1] != entry(kind)[1])) or not ResourceLoader.exists("res://scripts/%s.gd" % w[0]):
+			continue
+		if load("res://scripts/%s.gd" % w[0]).get(w[1]) == true:
+			load("res://scripts/%s.gd" % w[0]).set(w[1], false)
+			_shut.append(w)
+
+
 ## (THE FIGHT) His tuned version for this fight: each kind of it whose switch is off and who has an entry, his switch turned on.
 static func lift(kind: String) -> void:
+	_halls(kind)
 	# (and the one whose new hall is no floor yet: it and he, for this fight)
 	preload("res://scripts/anew.gd").by_the_list("", false)
 	preload("res://scripts/anew.gd").by_the_list(kind, true)
@@ -180,6 +201,7 @@ static func lift(kind: String) -> void:
 
 ## Every switch the door turned on, put back off.
 static func put_back() -> void:
+	_halls("")
 	preload("res://scripts/anew.gd").by_the_list("", false)
 	for k in lifted:
 		Fear.set_live(k, false)

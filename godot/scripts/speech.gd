@@ -471,7 +471,7 @@ func _said_large() -> void:
 			best = i
 	# (it stays where it is until that has become a good deal worse than another place)
 	var k := int(g.get("spot", -1))
-	if k < 0 or costs[k] > costs[best] + 0.4:
+	if k < 0 or k >= costs.size() or costs[k] > costs[best] + 0.4:
 		k = best
 		g["spot"] = k
 	var r: Rect2 = spots[k]
