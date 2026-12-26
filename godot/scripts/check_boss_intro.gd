@@ -1428,7 +1428,7 @@ func _eye_watch(b, long: float, w: Dictionary) -> void:
 				if not scr.encloses(xf * (sc.eye_box() if _eye_new else Rect2(sc.mid + Vector2(-102, 0), Vector2(150, 76)))):
 					W["eye_out"] += 1
 			var lb: Rect2 = Cine.line_box(b)
-			if t >= EyeC.SAY and t < EyeC.LOOK_END and b._said_t > 0.0:
+			if t >= EyeC.SAY and t < (EyeC.SAY + EyeC.SAY_LONG if _eye_new else EyeC.LOOK_END) and b._said_t > 0.0:
 				W["slip"] += 1
 				# (and neither tentacle over it, by their own spines and how thick they are)
 				for n in (2 if sc.arms_k() >= 0 else 0):
