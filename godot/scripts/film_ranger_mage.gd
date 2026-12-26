@@ -19,8 +19,8 @@ const PLAIN := {"ranger": [["piercing", "swift"], ["vast"], []], "mage": [["vast
 ## (how near one looks: as they strike, and at a great move)
 const NEAR := 1.55
 const GREAT := 1.4
-## (tiles: he strikes at nobody further off)
-const LETS_COME := 6.0
+## (tiles: he strikes at nobody further off; his arrows take one after another, her waves whole rows)
+const LETS_COME := {"ranger": 9.0, "mage": 6.0}
 var lot := {}
 var zoom := 1.0
 var _late: Array = []
@@ -170,7 +170,7 @@ func _hand(_t := 0.0) -> void:
 	if _fires:
 		if not is_instance_valid(_aims) or _aims.dead:
 			_aims = _nearest()
-		if is_instance_valid(_aims) and h.world.distance_to(_aims.world) > 0.1 and (h.world.distance_to(_aims.world) < LETS_COME or not h.kit.attack.is_empty()):
+		if is_instance_valid(_aims) and h.world.distance_to(_aims.world) > 0.1 and (h.world.distance_to(_aims.world) < float(LETS_COME[_hero()]) or not h.kit.attack.is_empty()):
 			h.touch_aim = {0: _aims.world, 1: _aims.world}
 			if h.kit.attack.is_empty() and h.kit.windup.is_empty():
 				h._turn((_aims.world - h.world).normalized())
@@ -346,11 +346,11 @@ func _fight(tell: Callable) -> void:
 
 ## THE RANGER: arrows on the move, the Volley, the roll, the Power Draw through a file of them; arrows and the Volley to the other side, and the Barrage.
 func _the_ranger(tell: Callable) -> void:
-	_comes(0.0, 4.0, 14.0, 9, 0.15)
-	_comes(1.8, -16.0, 10.0, 6, 0.1)
-	_comes(3.2, -8.0, 12.0, 14, 0.05)
-	_comes(6.3, 5.0, 5.0, 18, 0.07, 1, 1.25)
-	_comes(10.3, 180.0, 14.0, 12, 0.12)
+	_comes(0.3, 4.0, 14.0, 9, 0.17)
+	_comes(2.0, -16.0, 10.0, 6, 0.1)
+	_comes(3.3, -8.0, 12.0, 14, 0.05)
+	_comes(7.8, 5.0, 4.0, 18, 0.06, 1, 1.25)
+	_comes(10.7, 180.0, 14.0, 12, 0.12)
 	_comes(13.5, 170.0, 12.0, 15, 0.05)
 	_comes(16.4, 182.0, 18.0, 24, 0.06, 1, 1.25)
 	_told(tell, "begin: he comes in")
@@ -399,7 +399,7 @@ func _the_ranger(tell: Callable) -> void:
 
 ## THE MAGE: her three waves, the orb, the roll, the Beam across a curve of them; waves and the orb to the other side, and the Beam again as she walks.
 func _the_mage(tell: Callable) -> void:
-	_comes(0.0, 4.0, 16.0, 10, 0.13)
+	_comes(0.2, 4.0, 16.0, 10, 0.13)
 	_comes(1.8, -16.0, 10.0, 8, 0.1)
 	_comes(3.2, -6.0, 12.0, 16, 0.05)
 	_comes(6.0, 4.0, 22.0, 22, 0.05, 1, 1.3)
