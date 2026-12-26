@@ -6,8 +6,8 @@
 //   ITS SEAL (`seal`): what of the shut door burns.
 //   THE LIGHT ON THE PLACE: for every dot of the ground and of what stands there: how light the dot itself is, how strongly the light of the doorway falls on
 //     it (followed back through the doorway to where it comes from: whatever stands in its way throws its shade), and how far the leaves must be open for it.
-//   (`fix`: the ground under an altar that was painted into the place, without its shade; `clear`: what one sees in the quarry's doorway once the cliff that
-//     ran through it is out of it)
+//   (`fix`: the ground under an altar that was painted into the place, without its shade; `clear`: what one sees in a doorway once a cliff that ran
+//     through it is out of it: the quarry's, and one of the canyon's)
 import fs from 'node:fs';
 import * as A from '../src/art/solid/world';
 import { h2 } from '../src/art/solid/shapes';
@@ -31,7 +31,7 @@ const GATES: Record<string, Gate> = {
   fen: { half: 1.0, arch: 1.25, top: 2.25, in: 0.72, thick: 0.06, d: -0.86, wood: F.WOOD, iron: F.IRON, band: (_a, z) => ab(ab(z - 1.0) - 0.55) < 0.1, v: (a) => (ab((((a / 0.2) % 1) + 1.5) % 1 - 0.5) < 0.07 ? -1 : 0) },
 };
 /** How far each step has the leaves open, degrees. */
-export const STEPS = [0, 5, 14, 26, 39, 52, 64, 75, 83, 87];
+export const STEPS = [0, 3, 7, 12, 18, 25, 32, 39, 46, 53, 60, 66, 72, 77, 82, 87];
 /** The light's own tones: out of the dark, hot pink, at its brightest toward gold (the enemy's). */
 const PINK = [[13, 9, 20], [38, 12, 42], [84, 16, 70], [146, 26, 96], [212, 44, 124], [255, 92, 152], [255, 150, 160], [255, 206, 176]];
 const pink = (v: number): number[] => PINK[mx(0, mn(PINK.length - 1, Math.round(v * (PINK.length - 1))))];
@@ -51,7 +51,7 @@ for (const h of holds) {
   const line = (sx: number, sy: number, z: number): [number, number] => { const s = (sy + 0.5 + A.ZPX * z) / 16, d = (sx + 0.5) / 32; return [(s + d) / 2, (s - d) / 2]; };
   const over = (sx: number, sy: number, y: number): number => (16 * (2 * y + (sx + 0.5) / 32) - sy - 0.5) / A.ZPX;
   const dot = (x: number, y: number, z: number): [number, number] => [Math.floor((x - y) * 32), Math.floor((x + y) * 16 - z * A.ZPX)];
-  const DOORWAY = [X - 0.9, h.gy - 1.2, X + 0.9, h.gy + 0.32];
+  const DOORWAY = where === 'quarry' ? [X - 0.9, h.gy - 1.2, X + 0.9, h.gy + 0.32, 9] : [X - 0.7, h.gy - 1.2, X + 0.7, h.gy + 0.9, 2.3];
   const box = [X - G.half - 0.02, Yl - G.half, 0, X + G.half + 0.02, Yl + G.thick + 0.02, G.top + 0.05];
 
   // --- an altar painted into the place itself (floor 9's): the ground without it
@@ -67,7 +67,10 @@ for (const h of holds) {
 
   // --- the doorway: which dots of the picture look into it, past everything that stands before it
   const front = Yl + G.thick, [bx0] = dot(X - G.half, front, 0), [, by0] = dot(X - G.half, front, G.top), bx1 = dot(X + G.half, front, 0)[0] + 1, by1 = dot(X + G.half, front, 0)[1] + 1, w = bx1 - bx0 + 1, hh = by1 - by0 + 1;
-  const mask = new Uint8Array(w * hh), cut = where === 'quarry';
+  // (the place's cliff in its own doorway: the quarry's in all its layings, the canyon's in one)
+  let rock = 0;
+  for (let j = 0; j < hh; j += 3) for (let i = 0; i < w; i += 3) { const z = over(bx0 + i, by0 + j, front), [x] = line(bx0 + i, by0 + j, z); if (under(x - X, z)) { A.AT.what = 0; A.look(bx0 + i, by0 + j, false); if (A.AT.what === 4 && A.AT.y > front + 0.02 && A.AT.y < DOORWAY[3]) rock++; } }
+  const mask = new Uint8Array(w * hh), cut = rock > 12;
   for (let j = 0; j < hh; j++) for (let i = 0; i < w; i++) {
     const sx = bx0 + i, sy = by0 + j, z = over(sx, sy, front), [x] = line(sx, sy, z);
     if (!under(x - X, z)) continue;
@@ -78,7 +81,7 @@ for (const h of holds) {
   }
   let clear: unknown = null;
   if (cut) {
-    const cx0 = bx0 - 14, cy0 = by0 - 14, cw = w + 30, ch = hh + 34, a = new Uint8Array(cw * ch);
+    const cx0 = bx0 - 44, cy0 = by0 - 14, cw = w + 60, ch = hh + 58, a = new Uint8Array(cw * ch);
     for (let j = 0; j < ch; j++) for (let i = 0; i < cw; i++) {
       const sx = cx0 + i, sy = cy0 + j;
       A.AT.what = 0; A.look(sx, sy, false);
@@ -87,7 +90,7 @@ for (const h of holds) {
       A.landless(DOORWAY); const o = A.look(sx, sy, false).c; A.landless(null);
       // (the sill between the jambs: the gate's own stone, in its shade)
       const [u, v] = line(sx, sy, 0), e = ((((u - X) / 0.44) % 1) + 1) % 1 < 0.06;
-      a[j * cw + i] = o || A.rowOf(Q.LIME) + (e ? 1 : v > h.gy - 0.16 ? 3 : 2);
+      a[j * cw + i] = o || A.rowOf(where === 'quarry' ? Q.LIME : C.ROCK) + (e ? 1 : v > h.gy - 0.16 ? 3 : 2);
     }
     clear = { x: cx0, y: cy0, w: cw, h: ch, c: b64(a) };
     A.landless(DOORWAY);
@@ -180,7 +183,7 @@ for (const h of holds) {
 
   out.push({ n: h.n, x: X, y: h.gy, leaf: Yl, half: G.half, d: D, altar: h.altar, door: { x: bx0, y: by0, w, h: hh, steps, seal: b64(seal) }, lights, fix, clear });
   A.landless(null);
-  console.log(laying, h.n, `door ${w}x${hh}, seen ${mask.reduce((a, b) => a + b, 0)}, tone ${dim.toFixed(1)} (${many}), lit pieces ${lights.length}: ${lights.map((q) => `${q.w}x${q.h}@${q.d.toFixed(2)}`).slice(0, 9).join(' ')}`);
+  console.log(laying, h.n, `door ${w}x${hh}, ${cut ? 'the cliff out of it, ' : ''}seen ${mask.reduce((a, b) => a + b, 0)}, tone ${dim.toFixed(1)} (${many}), lit pieces ${lights.length}: ${lights.map((q) => `${q.w}x${q.h}@${q.d.toFixed(2)}`).slice(0, 9).join(' ')}`);
 }
 fs.writeFileSync(to, JSON.stringify(out));
 process.exit(0);
