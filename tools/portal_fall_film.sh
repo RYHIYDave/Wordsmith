@@ -6,4 +6,4 @@ XDG_DATA_HOME=$(mktemp -d) timeout 900 xvfb-run -a godot --rendering-driver open
   --phone=1266x585 --touch=1 --splash=0 --cls=$cls --levels=$to --least=${LEAST:-1.1} --shots="$D" "$@" > "$D/log.txt" 2>&1
 grep -a "PORTALFALL\|SCRIPT ERROR" "$D/log.txt"
 at() { grep -a "PORTALFALL MARK $1 " "$D/log.txt" | awk '{print $NF / 30}'; }
-lv=${to%%:*}; "$R/tools/portal_play_film.py" cut "$D" "$out" "$(at "town $lv")-$(at "cut $lv")" "$(at "light $lv")-$(at "end $lv")"
+lv=${to%%:*}; "$R/tools/portal_play_film.py" cut "$D" "$out" "$(at "falls $lv" | awk '{print $1 - 2.4}')-$(at "cut $lv")" "$(at "light $lv")-$(at "end $lv")"

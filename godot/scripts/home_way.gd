@@ -26,6 +26,8 @@ const WAKE := 0.9
 ## how long the light takes him: closing over him; then gone
 const CLOSE := 0.55
 const TAKE := 1.05
+## (THE WAY THROUGH, portal_fall.gd: the well comes up out of the light while it still has him, and brings its own sounds: home_light.gd)
+var takes := TAKE
 ## (2) the standing stones: where from the ring's middle (tiles), which, when each comes up after the burst
 const STONES := [[Vector2(-1.5, 1.5), "low", 0.25], [Vector2(1.5, -1.5), "low", 0.45], [Vector2(-1.5, -1.5), "tall", 0.0]]
 const WELL_AT := Vector2(1.42, 0.62)
@@ -883,14 +885,15 @@ func _taking(dt: float) -> void:
 	hero.modulate.a = 1.0 - smoothstep(0.4, 0.95, k)
 	if _take_t >= CLOSE:
 		hero.visible = false
-	if _take_t >= TAKE and not main._going:
+	if _take_t >= takes and not main._going:
 		state = "gone"
 		hero.visible = true
 		hero.modulate.a = 1.0
 		hero.unhurt = _unhurt
 		hero.scene_pace = 0.0
 		hero.ride_lift = 0.0
-		sfx.play("portal")
+		if takes == TAKE:
+			sfx.play("portal")
 		# (once this frame is done: the floor, and this with it, is freed as the town is laid)
 		main.go_home.call_deferred()
 

@@ -91,9 +91,9 @@ func _film(W, lv: int, card: String) -> void:
 	var front := Vector2(P.at.x - 0.2, P.at.y + 2.6)
 	await M._wait(0.4)
 	while not M.ahead.going:
-		h.auto_dir = _stick(front - h.world) if h.world.distance_to(front) > 0.3 and P.state != "taking" else Vector2.ZERO
+		_stick(front - h.world if h.world.distance_to(front) > 0.3 and P.state != "taking" else Vector2.ZERO)
 		await M.get_tree().process_frame
-	h.auto_dir = Vector2.ZERO
+	_stick(Vector2.ZERO)
 	_mark("falls %d" % lv)
 	while M.ahead.going:
 		await M.get_tree().process_frame
@@ -104,10 +104,10 @@ func _film(W, lv: int, card: String) -> void:
 	var t := 0.0
 	var way: Vector2 = M.map.start_face if M.map.start_face != Vector2.ZERO else Vector2(1, 0)
 	while t < 1.3:
-		h.auto_dir = _stick(way)
+		_stick(way)
 		await M.get_tree().process_frame
 		t += 1.0 / 30.0
-	h.auto_dir = Vector2.ZERO
+	_stick(Vector2.ZERO)
 	await M._wait(0.2)
 	_mark("cut %d" % lv)
 	_on = ""
@@ -122,9 +122,9 @@ func _film(W, lv: int, card: String) -> void:
 	await M._wait(0.8)
 	_mark("light %d" % lv)
 	while not M.ahead.going:
-		h.auto_dir = _stick(M.home_way.at - h.world) if is_instance_valid(M.home_way) and M.home_way.state == "open" else Vector2.ZERO
+		_stick(M.home_way.at - h.world if is_instance_valid(M.home_way) and M.home_way.state == "open" else Vector2.ZERO)
 		await M.get_tree().process_frame
-	h.auto_dir = Vector2.ZERO
+	_stick(Vector2.ZERO)
 	_mark("falls home %d" % lv)
 	while M.ahead.going:
 		await M.get_tree().process_frame
@@ -135,9 +135,14 @@ func _film(W, lv: int, card: String) -> void:
 	_on = ""
 
 
-## (a way over the floor, as a thumb has to go for it)
-func _stick(g: Vector2) -> Vector2:
-	return Vector2((g.x - g.y) * 32.0, (g.x + g.y) * 16.0).normalized()
+## (his own stick, as a player holds it: a way over the floor)
+func _stick(g: Vector2) -> void:
+	var d := Vector2((g.x - g.y) * 32.0, (g.x + g.y) * 16.0).normalized()
+	for q in [["move_right", d.x], ["move_left", -d.x], ["move_down", d.y], ["move_up", -d.y]]:
+		if q[1] > 0.01:
+			Input.action_press(q[0], q[1])
+		else:
+			Input.action_release(q[0])
 
 
 func _mark(what: String) -> void:

@@ -122,8 +122,17 @@ func light_at() -> Vector2:
 	return _foot() - Vector2(0, HIGH)
 
 
+## (it swallows him, as the wheel does)
+func _hear(key: String, sound: String, db := 1.0, kick := 0.0) -> void:
+	if key == "take" and takes != TAKE:
+		sound = "pt_in"
+	super(key, sound, db, kick)
+
+
 func _lay() -> void:
 	state = "coming"
+	if main.Ahead.on(main):
+		takes = CLOSE
 	_tint = _floor_tint()
 	var p := _foot()
 	_n["cracks"] = _pic(_flat(), "cracks 1", true)

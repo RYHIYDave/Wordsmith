@@ -21,6 +21,9 @@ static var AHEAD := false
 static var cut := false
 ## (how long a piece may be, microseconds: the rest of the frame is the light's)
 const PIECE := 6000
+## (and longer the longer he has been falling: where the phone is slow, or a great crowd is let go of, better a frame a little late than a fall without end)
+const LATER := {"from": 1.2, "each": 6000.0, "most": 12000.0}
+static var piece := PIECE
 static var _since := 0
 ## (for the check: what took longer than a piece, [milliseconds, what was being done])
 static var watch := false
@@ -35,7 +38,7 @@ static func breath(what := "") -> void:
 		return
 	_last = what
 	var took := Time.get_ticks_usec() - _since
-	if took < PIECE:
+	if took < piece:
 		return
 	if watch:
 		told.append([took / 1000.0, what])
@@ -410,6 +413,7 @@ func _exit_tree() -> void:
 
 func _process(dt: float) -> void:
 	_fetch(dt)
+	piece = PIECE + int(clampf((fall._t - LATER["from"]) * LATER["each"], 0.0, LATER["most"])) if cut and fall != null else PIECE
 
 
 ## A point of the place, in its own dots, on the glass.

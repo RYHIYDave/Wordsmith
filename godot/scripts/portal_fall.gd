@@ -493,7 +493,8 @@ func _sign(born: float, which := 0, pink := false, large := 0.25) -> void:
 
 ## The light spreads from where it took him: `k` 0 to 1.
 func fill(k: float) -> void:
-	_reach = (_dots.length() * 1.45 + 10.0) * k * k
+	# (it begins as large as the light he went into)
+	_reach = lerpf(52.0, _dots.length() * 1.45 + 10.0, k * k)
 	# (the light has closed over him)
 	if k >= 1.0 and _loop_from < 0.0:
 		_loop_from = _t
