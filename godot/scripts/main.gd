@@ -1130,6 +1130,9 @@ static func files_of(where: String) -> String:
 
 ## The name a place's files go by as the floors are laid today (files_of, the laying of this visit aside).
 static func _files_today(where: String) -> String:
+	# (THE TROLLS' CITY, the Troll Chieftain's hall in the jungle, off: jungle/troll_city.gd)
+	if where == "floor9" and TrollCity.ON:
+		return TrollCity.FILES
 	if where == "camp" and not city_town_clear_off and (CITY_TOWN_CLEAR or city_town_clear_arg) and FileAccess.file_exists("res://assets/campclear/layout.json"):
 		return "campclear"
 	if where.begins_with("floor") and where.substr(5).is_valid_int() and open_rooms_on(int(where.substr(5))):
@@ -1862,6 +1865,9 @@ func _ready() -> void:
 	# (EVERY PLACE PAINTED ANEW, off till his yes: places_anew.gd, `--placesanew=all`, or a list of floors, for a run; floors 1 to 5 with their dead,
 	# their cult and their bosses: prison_whole.gd)
 	PrisonWhole.turn_on(self)
+	# (THE TROLLS' CITY, off: `--chiefjungle=1`: floor 9 is then the Troll Chieftain's hall in the jungle, and he alone in it: jungle/troll_city.gd)
+	if _arg("chiefjungle") != "":
+		TrollCity.ON = _arg("chiefjungle") == "1"
 	# (THE QUEEN OF GLASS'S NEW FIGHT, off: `--gqueenfight=1`: act3/gqueen_fight.gd)
 	if _arg("gqueenfight") == "1":
 		preload("res://scripts/gqueen_anew.gd").fight_on()
@@ -2799,6 +2805,7 @@ const PrisonWhole := preload("res://scripts/prison_whole.gd")
 const TownAnew := preload("res://scripts/town_anew.gd")
 const CampAnew := preload("res://scripts/camp_anew.gd")
 const RimAnew := preload("res://scripts/rim_anew.gd")
+const TrollCity := preload("res://scripts/jungle/troll_city.gd")
 var prison_anew = null
 
 
@@ -2997,6 +3004,8 @@ func _build(where: String, arrive: String) -> void:
 			prison_anew = CampAnew.new()
 		if RimAnew.here(where, look.place):
 			prison_anew = RimAnew.new()
+		if TrollCity.here(where, look.place):
+			prison_anew = TrollCity.new()
 		if prison_anew != null:
 			prison_anew.main = self
 			prison_anew.hero = hero

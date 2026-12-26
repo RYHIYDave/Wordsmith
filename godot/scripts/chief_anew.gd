@@ -16,7 +16,7 @@ const LISTS := "res://assets/monsters/chief_anew_lists.json"
 const INK := "res://assets/monsters/chief_anew_ink.png"
 ## The top of him as he stands, game pixels from the floor (his antlers' tips): over it go his bar and the signs of his words. Higher in some moves.
 const TOP := 104.0
-const HIGH := {"slam": 80.0, "rush": 4.0, "hill": -14.0, "roll": -14.0, "dazed": -20.0, "uproot": 60.0, "meal": -22.0, "fury": 30.0}
+const HIGH := {"slam": 80.0, "rush": 4.0, "hill": -14.0, "roll": -14.0, "dazed": -20.0, "uproot": 60.0, "uproot2": 60.0, "meal": -22.0, "meal2": -22.0, "winded": 0.0, "fury": 30.0}
 ## How long his sheets are held after they were last shown or asked for (baked_figure.gd keep_ms).
 const KEEP_MS := 450
 ## NO LIGHT LIES ON HIM BUT HIS OWN COLOURS. A place's lights are added over all that stands in them, and his camp's fire made him pink: near him they are laid
@@ -242,24 +242,47 @@ static var _up := 0.0
 const TALL := {"slam": [0.36, 0.98, 400.0], "rush": [1.5, 1.8, 282.0]}
 
 
-## HIS FACE STAYS IN THE PICTURE while he is in the air or at his full height: how far up it goes with him (the hero lower in it, never down to the buttons), as much as his
-## head needs from where he stands, and gently back. Nothing for one far from him.
+## HE IS IN THE PICTURE WHOLE, his antlers and the tree over his head too, wherever the hero stands: the picture goes up with him as far as his height needs (the hero lower in it,
+## never down to the buttons: LIFT), and where that is not enough it goes back (never more than BACK), and gently home. Nothing while he sleeps, and for one far from him.
+const LIFT := 190.0
+const BACK := 0.76
+## (the trolls' city, before he is up: so far back does the picture stand)
+const SEES := 0.8
+## (and as he fights it goes up by so much for the face of the great head)
+const LOOKS_ON := 96.0
 static func look_up(h, dt: float) -> float:
 	if not CHIEF_ANEW:
 		return 0.0
 	var need := 0.0
 	var pace := 150.0
-	if _him != null and is_instance_valid(_him) and not _him.dead and _him.get("cine") == null and h.world.distance_to(_him.world) < 9.0:
-		var low: float = (h.global_position.y - 24.0 - h.get_viewport_rect().size.y / 2.0) - _him.global_position.y
-		# (as he only stands over the hero, near: his antlers and his name under the screen's edge, slowly)
-		if h.world.distance_to(_him.world) < 5.0:
-			need = clampf(low + 262.0, 0.0, 120.0)
+	if _him != null and is_instance_valid(_him) and not _him.dead and _him.get("cine") == null and _him.state != "sleep" and not _him.waits and h.world.distance_to(_him.world) < 14.0:
+		var half: Vector2 = h.get_viewport_rect().size / 2.0
+		# (how far his feet are over the picture's upper edge, as it stands with the hero in its middle)
+		var low: float = (h.global_position.y - 24.0 - half.y) - _him.global_position.y
+		var tall := 262.0
+		if _him._list in ["uproot", "uproot2"]:
+			tall = 340.0
+			pace = 300.0
 		if TALL.has(_him._list) and _him.h2 != null and _him.h2.act != null:
 			var t: float = _him.h2.act["t"]
 			var T: Array = TALL[_him._list]
 			pace = 420.0
 			if t > float(T[0]) and t < float(T[1]):
-				need = maxf(need, clampf(low + float(T[2]), 0.0, 165.0))
+				tall = float(T[2])
 				pace = 760.0
+		need = clampf(low + tall, 0.0, LIFT)
+		var over: float = maxf(low + tall - LIFT, 0.0)
+		# (THE TROLLS' CITY: the head of stone looks on, its face in the picture, while he is not below the hero)
+		var place = _him.mgr.perils.look.anew if _him.mgr.perils != null and _him.mgr.perils.look != null else null
+		if place != null and place.has_method("great_head") and _him.global_position.y < h.global_position.y + 30.0:
+			need = maxf(need, clampf(h.global_position.y - 24.0 - half.y - place.great_head().y - 70.0, 0.0, LOOKS_ON))
+		var beside: float = maxf(absf(_him.global_position.x - h.global_position.x) + 150.0 - half.x, 0.0)
+		if over > 0.0 or beside > 0.0:
+			h.look_zoom_want = maxf(BACK, minf(half.y / (half.y + over), half.x / (half.x + beside)))
+	elif _him != null and is_instance_valid(_him) and not _him.dead and _him.state == "sleep" and h.world.distance_to(_him.world) < 13.0 and _him.mgr.perils.look != null and _him.mgr.perils.look.anew != null and _him.mgr.perils.look.anew.has_method("great_head"):
+		# (THE TROLLS' CITY, the first sight of it: he lies there as a hill, and over him the head of stone, whole)
+		var half: Vector2 = h.get_viewport_rect().size / 2.0
+		h.look_zoom_want = SEES
+		need = clampf((h.global_position.y - 24.0 - half.y / SEES) - _him.mgr.perils.look.anew.great_head().y, 0.0, LIFT)
 	_up = move_toward(_up, need, dt * pace)
 	return _up

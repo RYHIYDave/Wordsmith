@@ -168,6 +168,8 @@ var cracks: Array = []
 ## it knocks up is of the floor's own colours, `stones`. False: everywhere else as it was. Off again as a floor is left.
 var clean_floor := false
 var stones := PackedColorArray()
+## (and a floor that has an answer of its own to a blow that comes down on it, turf that tears: called with where, how far, a great one)
+var torn := Callable()
 ## Marks left on the floor, fire's scorch and frost's rime (Decal): {x, y, r, t, dur, kind, seed}.
 var decals: Array = []
 ## ARRIVALS (render/arrivals.ts Rift): the rifts in the floor that the enemies coming in come up out of: {x, y, t, out, dur, r, seed}.
@@ -593,6 +595,7 @@ func clear() -> void:
 	whirls = []
 	cracks = []
 	clean_floor = false
+	torn = Callable()
 	decals = []
 	spikes = []
 	flashes = []
@@ -1046,6 +1049,8 @@ func power_impact(x: float, y: float, r: float, big: bool) -> void:
 		kick(5.5 if big else 3.2)
 		hold(0.07 if big else 0.045)
 		return
+	if clean_floor and torn.is_valid():
+		torn.call(Vector2(x, y), r, big)
 	var n := 0 if clean_floor else (7 if big else 4)
 	var a0 := randf() * TAU
 	for k in n:

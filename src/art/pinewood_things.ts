@@ -143,6 +143,13 @@ function barricade(X: number, Y: number, t: number, s: number): Put[] {
   const V = turned(X, Y, t);
   return [{ f: V((u, w, z) => { let e = beam(u, w, z, [-0.85, 0.05, 0.5], [0.85, -0.05, 0.62], 0.075); for (let k = 0; k < 5; k++) { const a = -0.68 + k * 0.34, g = k & 1 ? 1 : -1; e = mn(e, capsule(u, w, z, [a, -0.42 * g, 0.02], [a + (h2(k, s, 1) - 0.5) * 0.2, 0.5 * g, 1.12 + 0.2 * h2(k, s, 2)], 0.075, 0.018)); } return mn(e, mx(ab(u - 0.3) - 0.26, ab(w - 0.02 + (z - 0.4) * 0.3) - 0.04, ab(z - 0.42) - 0.4)) * 0.9; }), m: V((u, w, z) => (ab(u - 0.3) < 0.24 && ab(w - 0.02 + (z - 0.4) * 0.3) < 0.055 && z < 0.8 ? HIDE : z > 0.92 ? WOOD : BARK)), stand: true, d: X + Y, box: round(X, Y, 1.0, 1.4) }];
 }
+/** THE TROLLS' TABLE, a board leaned on two posts: five broad planks as they came off the trunk, no two of a length, pegged to two rails; knots, a split. */
+function boards(X: number, Y: number, t: number, s: number): Put[] {
+  const V = turned(X, Y, t), of = (u: number): number => mx(-2, mn(2, Math.round(u / 0.31))), slope = (w: number, z: number): number => (w + 0.1) * 0.62 - (z - 0.62) * 0.78;
+  return [{ f: V((u, w, z) => { const k = of(u), l = (w + 0.1) * 0.78 + (z - 0.62) * 0.62, e = 0.74 + 0.12 * h2(k, s, 1);
+    return mn(mx(ab(u - k * 0.31) - 0.145, ab(slope(w, z)) - 0.04 - 0.012 * h2(k, s, 2), ab(l) - e, 0.02 - z), mx(ab(u) - 0.82, ab(slope(w, z) - 0.07) - 0.035, ab(ab(l) - 0.42) - 0.05), capsule(ab(u), w, z, [0.6, 0.42, 0], [0.6, 0.36, 1.02], 0.055, 0.05), mx(ab(u) - 0.66, hy(w - 0.4, z - 0.34) - 0.035)) * 0.85; }),
+    m: V((_u, w, z) => (ab(slope(w, z)) < 0.062 ? WOOD : BARK)), v: V((u, w, z) => { const k = of(u), l = (w + 0.1) * 0.78 + (z - 0.62) * 0.62, g = fr((u - k * 0.31) * 9 + 0.25 * Math.sin(l * 5 + k)); return (h2(k, s, 3) - 0.5) * 1.1 - 0.5 + (g < 0.16 ? -0.7 : 0) + (hy(u - k * 0.31, (l - (h2(k, s, 4) - 0.5)) * 0.8) < 0.05 ? -1.4 : 0) + (ab(ab(l) - 0.42) < 0.03 && ab(u - k * 0.31) < 0.03 ? -1.6 : 0); }), stand: true, d: X + Y, box: round(X, Y, 1.0, 1.3) }];
+}
 /** A lean-to of poles and hides. */
 function leanTo(X: number, Y: number, t: number, m: number): Put[] {
   const V = turned(X, Y, t);
@@ -167,45 +174,20 @@ function carcass(X: number, Y: number, t: number): void {
   put(V((u, w, z) => { let e = capsule(u, w, z, [-0.6, 0, 0.1], [0.5, 0.04, 0.12], 0.045, 0.04); for (let i = 0; i < 5; i++) for (const q of [-1, 1]) { const a = -0.35 + i * 0.17; e = mn(e, capsule(u, w, z, [a, 0, 0.12], [a + 0.05, q * 0.2, 0.32], 0.024, 0.022), capsule(u, w, z, [a + 0.05, q * 0.2, 0.32], [a + 0.1, q * 0.13, 0.52 - i * 0.03], 0.022, 0.012)); } e = mn(e, capsule(u, w, z, [0.72, 0.05, 0.12], [0.95, 0.1, 0.07], 0.09, 0.045)); for (const q of [-1, 1]) e = mn(e, capsule(u, w, z, [0.7, q * 0.05, 0.18], [0.62, q * 0.34, 0.42], 0.026, 0.02), capsule(u, w, z, [0.62, q * 0.34, 0.42], [0.8, q * 0.46, 0.66], 0.02, 0.012), capsule(u, w, z, [0.64, q * 0.28, 0.36], [0.86, q * 0.3, 0.52], 0.018, 0.01)); return e; }), BONE, round(X, Y, 1.05, 0.7), false, X + Y, () => 0.4);
 }
 
-/** The great pot over their fire: iron, black, as wide as a man is long, on three trunks; what cooks in it, and a thigh bone to stir it. */
-function greatPot(X: number, Y: number): void {
-  const top: V3 = [X, Y, 2.05];
-  put((x, y, z) => { let e = 9; for (let k = 0; k < 3; k++) { const a = k * 2.094 + 2.62, c = Math.cos(a), n = Math.sin(a); e = mn(e, capsule(x, y, z, [X + c * 0.78, Y + n * 0.78, 0], [X - c * 0.1, Y - n * 0.1, 2.25], 0.06, 0.045)); } return mn(e, mx(hy(x - X, y - Y) - 0.13, ab(z - 1.98) - 0.09), mx(hy(x - X, y - Y) - 0.025, ab(z - 1.5) - 0.42)); }, (x, y, z) => (ab(z - top[2] + 0.07) < 0.12 && hy(x - X, y - Y) < 0.2 ? HIDE : z < 1.92 && hy(x - X, y - Y) < 0.05 ? IRON : BARK), round(X, Y, 0.95, 2.35), true, X + Y + 0.02);
-  put((x, y, z) => { const a = x - X, b = y - Y, q = hy(a, b), g = hy(q / 0.5, (z - 0.82) / 0.42); return mn(mx((g - 1) * 0.4, z - 1.06, -mx(q - 0.4, 0.98 - z)), mx(hy(q - 0.46, z - 1.06) - 0.045), mx(ab(hy(q - 0.0, z - 1.0) - 0.47) - 0.02, 1.0 - z, ab(a - b) * 0.7071 - 0.025)) * 0.9; }, (x, y, z) => (z > 0.9 && z < 1.02 && hy(x - X, y - Y) < 0.39 ? MOSS : IRON), round(X, Y, 0.56, 1.5), true, X + Y + 0.03, (x, y, z) => (z > 0.9 && z < 1.02 && hy(x - X, y - Y) < 0.39 ? 1.2 : z < 0.62 ? 1.0 : ab(z - 0.84) < 0.03 ? 0.9 : 0.1));
-  put((x, y, z) => mn(capsule(x, y, z, [X + 0.05, Y - 0.1, 0.95], [X + 0.42, Y - 0.42, 1.5], 0.04, 0.045), hy(x - X - 0.45, y - Y + 0.4, z - 1.53) - 0.075, hy(x - X - 0.4, y - Y + 0.47, z - 1.55) - 0.07), BONE, [X, Y - 0.6, 0.9, X + 0.6, Y, 1.65], true, X + Y + 0.035, () => 0.4);
-}
-/** A hide pegged out to dry in a frame of poles, legs and all; `t` which way it faces. */
-function stretched(X: number, Y: number, t: number, s: number, k = 1): void {
-  const V0 = turned(X, Y, t), V = (f: F3): F3 => V0((u, w, z) => f(u / k, w / k, z / k) * k), M = (f: F3): F3 => V0((u, w, z) => f(u / k, w / k, z / k)), d = X + Y;
-  // (its outline: a body, four legs drawn out to the corners, a neck)
-  const skin = (u: number, z: number): number => { let e = hy((u + 0.03 * Math.sin(z * 9 + s)) / 0.42, (z - 1.0) / 0.52) * 0.42 - 0.42; for (const q of [-1, 1]) e = mn(e, capsule(u, 0, z, [q * 0.24, 0, 1.3], [q * 0.62, 0, 1.6], 0.12, 0.05), capsule(u, 0, z, [q * 0.24, 0, 0.66], [q * 0.62, 0, 0.36], 0.12, 0.05)); return mn(e, capsule(u, 0, z, [0, 0, 1.4], [0.04, 0, 1.72], 0.13, 0.06)); };
-  put(V((u, w, z) => mn(oct(ab(u) - 0.78, w, 0.055) + (z > 2.0 ? 9 : 0), mx(ab(u) - 0.92, oct(w, z - 1.86, 0.045)), mx(ab(u) - 0.88, oct(w, z - 0.22, 0.045)))), BARK, round(X, Y, 1.05 * k, 2.05 * k), true, d);
-  put(V((u, w, z) => mn(mx(skin(u, z), ab(w - 0.05 * Math.sin(u * 3 + 1)) - 0.028) * 0.8, ...[-1, 1].flatMap((q) => [capsule(u, w, z, [q * 0.62, 0, 1.62], [q * 0.78, 0, 1.84], 0.016, 0.016), capsule(u, w, z, [q * 0.62, 0, 0.34], [q * 0.78, 0, 0.22], 0.016, 0.016)]))), M((u, _w, z) => (skin(u, z) > -0.07 ? PALE : HIDE)), round(X, Y, 0.95 * k, 1.95 * k), true, d + 0.02, M((u, _w, z) => (ab(u) < 0.035 ? -1.1 : fr(z * 2.6 + u * 0.8 + 0.1 * Math.sin(u * 11)) < 0.13 && ab(u) < 0.3 ? -0.7 : noise(u * 5, z * 5, s) > 0.62 ? 0.8 : 0.1)));
+/** Over their fire: two forked posts and a spit across, as high as a man's breast; nothing on it (what he eats is in his hand). */
+function spit(X: number, Y: number): void {
+  const F = Math.SQRT1_2, a = 0.74 * F;
+  put((x, y, z) => { let e = capsule(x, y, z, [X - a * 1.25, Y + a * 1.25, 1.0], [X + a * 1.2, Y - a * 1.2, 1.06], 0.035, 0.03); for (const q of [-1, 1]) { const p = [X + a * q, Y - a * q]; e = mn(e, capsule(x, y, z, [p[0], p[1], 0], [p[0], p[1], 0.98], 0.055, 0.04), capsule(x, y, z, [p[0], p[1], 0.92], [p[0] + 0.1, p[1] + 0.1, 1.16], 0.036, 0.022), capsule(x, y, z, [p[0], p[1], 0.92], [p[0] - 0.1, p[1] - 0.1, 1.14], 0.036, 0.022)); } return e * 0.95; }, BARK, round(X, Y, 1.0, 1.2), true, X + Y + 0.02);
 }
 /** What he took from those who came before: shields, a helm, a blade that is bent, the cult's cloth, on a dead trunk by his seat. */
 function trophies(X: number, Y: number, t: number): void {
   const V = turned(X, Y, t), d = X + Y;
   put(V((u, w, z) => mn(capsule(u, w, z, [0, 0, 0], [0.05, 0, 2.5], 0.13, 0.07), capsule(u, w, z, [0, 0, 1.55], [-0.72, 0.03, 2.0], 0.06, 0.03), capsule(u, w, z, [0.03, 0, 1.75], [0.74, 0.03, 2.25], 0.06, 0.03), capsule(u, w, z, [0.02, 0, 1.0], [0.6, 0.02, 1.3], 0.05, 0.03))), BARKD, round(X, Y, 0.95, 2.6), true, d);
-  for (const [a, h, r, m, rim] of [[-0.5, 1.42, 0.33, BERRY, BRASS], [0.46, 0.86, 0.36, VIOLET, IRON], [-0.02, 2.02, 0.26, IRON, BRASS]]) put(V((u, w, z) => { const q = hy(u - a, z - h); return mx(q - r, ab(w - 0.17 + q * q * 0.5) - 0.045); }), V((u, _w, z) => { const q = hy(u - a, z - h); return q > r - 0.06 || q < 0.09 ? rim : m; }), round(X, Y, 0.95, 2.4), true, d + 0.02, V((u, _w, z) => (hy(u - a, z - h) < 0.09 ? 1.2 : ab(u - a) < 0.03 || ab(z - h) < 0.02 ? -0.7 : 0.3)));
+  for (const [a, h, r, m, rim] of [[-0.5, 1.42, 0.33, WOOD, IRON], [0.46, 0.86, 0.36, BARK, IRON], [-0.02, 2.02, 0.26, IRON, WOOD]]) put(V((u, w, z) => { const q = hy(u - a, z - h); return mx(q - r, ab(w - 0.17 + q * q * 0.5) - 0.045); }), V((u, _w, z) => { const q = hy(u - a, z - h); return q > r - 0.06 || q < 0.09 ? rim : m; }), round(X, Y, 0.95, 2.4), true, d + 0.02, V((u, _w, z) => (hy(u - a, z - h) < 0.09 ? 1.2 : ab(u - a) < 0.03 || ab(z - h) < 0.02 ? -0.7 : 0.3)));
   // (a helm on the other arm, its face a black slit; under it a sword, bent)
-  put(V((u, w, z) => { const a = u - 0.62, c = z - 2.2; return mn(mx(hy(a, w - 0.05, c * 0.8) - 0.19, -0.2 - c, -mx(ab(c) - 0.03, 0.05 - w)), mx(ab(a) - 0.02, hy(w - 0.03, c - 0.02) - 0.26, -c)); }), V((u, _w, z) => (z > 2.36 ? VIOLET : IRON)), round(X, Y, 0.9, 2.55), true, d + 0.03, () => 0.7);
+  put(V((u, w, z) => { const a = u - 0.62, c = z - 2.2; return mn(mx(hy(a, w - 0.05, c * 0.8) - 0.19, -0.2 - c, -mx(ab(c) - 0.03, 0.05 - w)), mx(ab(a) - 0.02, hy(w - 0.03, c - 0.02) - 0.26, -c)); }), IRON, round(X, Y, 0.9, 2.55), true, d + 0.03, () => 0.7);
   put(V((u, w, z) => mn(capsule(u, w, z, [0.62, 0.08, 1.3], [0.68, 0.1, 0.85], 0.03, 0.028), capsule(u, w, z, [0.68, 0.1, 0.85], [0.86, 0.12, 0.42], 0.028, 0.01), mx(ab(u - 0.62) - 0.13, ab(z - 1.3) - 0.025, ab(w - 0.08) - 0.03))), V((_u, _w, z) => (z > 1.27 ? BRASS : IRON)), round(X, Y, 0.95, 1.5), true, d + 0.03, () => 0.9);
-  put(V((u, w, z) => mx(ab(u + 0.62) - 0.17, ab(w - 0.05 - 0.03 * Math.sin(z * 8)) - 0.02, z - 1.98, 1.0 + 0.4 * noise(u * 9, 4, 3) - z) * 0.8), V((u, _w, z) => (skullOn((u + 0.62) * 1.5, (z - 1.62) * 1.3) ? BONE : VIOLET)), round(X, Y, 0.95, 2.0), true, d + 0.01);
-}
-/** The ribs of something far bigger than a deer, stood on end round the place where he sleeps: `t` which way they open. */
-function campRibs(X: number, Y: number, t: number): void {
-  const V = turned(X, Y, t);
-  put(V((u, w, z) => { let e = 9; for (let i = 0; i < 4; i++) for (const q of [-1, 1]) { const a = -0.75 + i * 0.5, h = 1.55 - 0.16 * i; e = mn(e, capsule(u, w, z, [a, q * 0.62, 0], [a + 0.05, q * 0.68, h * 0.6], 0.085, 0.07), capsule(u, w, z, [a + 0.05, q * 0.68, h * 0.6], [a + 0.1, q * 0.4, h], 0.07, 0.045), capsule(u, w, z, [a + 0.1, q * 0.4, h], [a + 0.16, q * 0.08, h * 1.1], 0.045, 0.014)); } return e * 0.9; }), BONE, round(X, Y, 1.3, 1.9), true, X + Y, (x, y, z) => (z < 0.3 ? -0.6 : fr(z * 3 + x) < 0.12 ? -0.5 : 0.3));
-}
-/** Where he lies: boughs and old needles pressed flat by his weight, hides over them; no higher than a hand, so that one walks over it. */
-function bed(X: number, Y: number, s: number): void {
-  put((x, y, z) => { const a = Math.atan2(y - Y, x - X), q = hy(x - X, y - Y); return mx(q - 1.35 - 0.1 * Math.sin(a * 7 + s) - 0.07 * Math.sin(a * 17), z - 0.05 - 0.1 * mn(1, q * q * 0.6)) * 0.7; }, (x, y) => (noise(x * 4, y * 4, s) > 0.66 ? DEAD : LITTER), round(X, Y, 1.6, 0.2), false, X + Y - 0.4, (x, y) => (fr((x * 0.8 + y * 0.3) * 6 + 2 * noise(x * 2, y * 2, s)) < 0.25 ? -1.2 : 0.2));
-  rug(X - 0.35, Y + 0.2, 0.5, s + 1, 1.15); rug(X + 0.5, Y - 0.35, 2.2, s + 2, 0.95);
-}
-/** A pelt laid on the ground, its legs out, its head still on it. */
-function rug(X: number, Y: number, t: number, s: number, k = 1): void {
-  const V = turned(X, Y, t), out = (u: number, w: number): number => { let e = hy(u / 0.62, (w + 0.02 * Math.sin(u * 14 + s)) / 0.36) * 0.36 - 0.36; for (const a of [-0.42, 0.42]) for (const q of [-1, 1]) e = mn(e, capsule(u, w, 0, [a, q * 0.2, 0], [a * 1.5, q * 0.56, 0], 0.11, 0.06)); return mn(e, capsule(u, w, 0, [-0.55, 0, 0], [-0.98, 0.05, 0], 0.07, 0.02)); };
-  put(V((u, w, z) => mn(mx(out(u / k, w / k) * k, z - 0.15) * 0.8, mx(hy((u / k - 0.72) / 0.2, (w / k) / 0.13, (z - 0.1) / 0.14) * 0.13 - 0.13))), V((u, w) => (out(u / k, w / k) > -0.05 && u / k < 0.6 ? PALE : u / k > 0.62 ? BARKD : HIDE)), round(X, Y, 1.15 * k, 0.28), false, X + Y - 0.2, V((u, w) => (ab(w) < 0.05 ? -0.9 : fr(u * 5 + 0.4 * Math.sin(w * 13)) < 0.25 ? -0.6 : 0.2)));
+  put(V((u, w, z) => mx(ab(u + 0.62) - 0.17, ab(w - 0.05 - 0.03 * Math.sin(z * 8)) - 0.02, z - 1.98, 1.0 + 0.4 * noise(u * 9, 4, 3) - z) * 0.8), V((u, _w, z) => (skullOn((u + 0.62) * 1.5, (z - 1.62) * 1.3) ? BONE : HIDE)), round(X, Y, 0.95, 2.0), true, d + 0.01);
 }
 /** What he has eaten, thrown on one heap: skulls, thighs, a jaw. */
 export const HEAPS: number[][] = [];
@@ -249,11 +231,11 @@ function thing(name: string, X: number, Y: number, i: number): void {
   else if (is("deer's bones")) carcass(X, Y, h2(s, 1) * 6);
   else if (is('barricade')) camp.push({ n: 'barricade', at: [X, Y], up: barricade(X, Y, toCamp, s), down: splinters(X, Y, toCamp, 0.8, BARK, s) });
   else if (is('palisade')) camp.push({ n: 'palisade', at: [X, Y], up: palisade(X, Y, toCamp, s), down: splinters(X, Y, toCamp, 0.75, BARK, s) });
-  else if (is("troll's lean-to")) { const t = toCamp + Math.PI; camp.push({ n: 'lean-to', at: [X, Y], up: leanTo(X, Y, t, HIDE), down: [...splinters(X, Y, t, 0.8, BARK, s), { f: turned(X, Y, t)((u, w, z) => mx(ab(u) - 0.75 + 0.1 * Math.sin(w * 9), ab(w) - 0.5 + 0.08 * Math.sin(u * 8), z - 0.09 - 0.07 * Math.sin(u * 5 + w * 3)) * 0.7), m: HIDE, stand: false, d, box: round(X, Y, 1.0, 0.2) }] }); }
+  else if (is("troll's lean-to")) { const t = toCamp; camp.push({ n: 'lean-to', at: [X, Y], up: boards(X, Y, t, s), down: splinters(X, Y, t, 0.85, WOOD, s) }); }
   else if (is('skull pole')) skullPole(X, Y);
   else if (is("chieftain's seat")) seat(X, Y);
-  else if (is("trolls' fire")) { fireRing(X, Y, false, 0.5); greatPot(X, Y); }
-  else if (is('gnawed bones')) bones(X, Y, s);
+  else if (is("trolls' fire")) { fireRing(X, Y, false, 0.5); spit(X, Y); }
+  else if (is('gnawed bones')) { if (hy(X - CAMP[0], Y - CAMP[1]) > 2.3) bones(X, Y, s, 0.8); }
   else if (is('battering ram')) { const V = turned(X, Y, along ? 0 : Math.PI / 2); put(V((u, w, z) => { let e = mx(hy(w, z - 0.62) - 0.18, ab(u) - 1.02); for (const a of [-0.6, 0.6]) e = mn(e, mx(ab(ab(w) - 0.42 + z * 0.24) - 0.06, ab(u - a) - 0.06, z - 1.35), mx(ab(w) - 0.55, ab(u - a) - 0.05, ab(z - 0.32) - 0.05)); return mn(e, mx(ab(u) - 0.78, ab(w) - 0.05, ab(z - 1.3) - 0.05), mx(hy(w, z - 0.62) - 0.22, ab(u - 1.0) - 0.14)); }), V((u, w, z) => (u > 0.85 && hy(w, z - 0.62) < 0.24 ? IRON : hy(w, z - 0.62) < 0.22 ? BARK : WOOD)), round(X, Y, 1.5, 1.4), true, d); }
   else if (is('siege ladders')) { const V = turned(X, Y, h2(s, 1) * 3); put(V((u, w, z) => { let e = 9; for (const [o, h] of [[0, 0.05], [0.18, 0.13]]) { const b = w - o - u * 0.06 * (o ? 1 : -1); e = mn(e, mx(ab(ab(b) - 0.2) - 0.035, ab(z - h) - 0.035, ab(u) - 1.15), mx(ab(b) - 0.2, ab(fr(u / 0.27) - 0.5) * 0.27 - 0.028, ab(z - h) - 0.025, ab(u) - 1.12)); } return e; }), WOOD, round(X, Y, 1.25, 0.2), false, d, () => 0.2); }
   else if (is('drying rack')) { const V = turned(X, Y, along ? 0 : Math.PI / 2); put(V((u, w, z) => mn(mx(ab(ab(w) - 0.03 - (1.35 - z) * 0.22) - 0.035, ab(ab(u) - 0.72) - 0.035, z - 1.5), mx(ab(u) - 0.85, hy(w, z - 1.32) - 0.035))), WOOD, round(X, Y, 0.95, 1.5), true, d); put(V((u, w, z) => { const k = Math.floor(u / 0.44 + 0.5), a = u - k * 0.44; return mx(ab(a) - 0.17 + 0.05 * Math.sin(z * 11 + k), ab(w - 0.02 * Math.sin(z * 8 + k)) - 0.022, z - 1.3, 0.42 + 0.22 * h2(k, s, 1) + ab(a) * 0.5 - z, ab(u) - 0.66) * 0.8; }), V((u) => (Math.floor(u / 0.44 + 0.5) & 1 ? HIDE : BARK)), round(X, Y, 0.8, 1.32), true, d + 0.01, (x, y, z) => (z > 1.1 ? 0.6 : 0)); }
@@ -468,9 +450,9 @@ function wood(L: Layout, T: P.Thing9List): { herd: Put[][]; herdAt: number[]; ca
       taken.push([x, y, 0.75]); good++;
     }
   }
-  // HE LIVES HERE: at the clearing's far edge, where nothing hides it and nobody walks, what he has hung up and stood on end; on its floor only what one walks over
+  // HE LIVES HERE: along the clearing's far edge, where nothing hides it and nobody walks, what he took and what he ate; the meadow itself is empty but for his fire
   const wanted: [number, number, (x: number, y: number, t: number) => void][] = [
-    [2.7, 1.3, (x, y, t) => trophies(x, y, t)], [2.2, 1.2, (x, y, t) => stretched(x, y, t, 3)], [2.0, 1.4, (x, y, t) => campRibs(x, y, t)], [2.2, 1.2, (x, y, t) => stretched(x, y, t, 8, 0.92)], [0.9, 1.1, (x, y) => boneHeap(x, y, 5)], [2.7, 1.2, (x, y, t) => trophies(x, y, t + 0.3)], [0.9, 1.1, (x, y) => boneHeap(x, y, 11)],
+    [2.7, 1.3, (x, y, t) => trophies(x, y, t)], [0.9, 1.1, (x, y) => boneHeap(x, y, 5)], [2.7, 1.2, (x, y, t) => trophies(x, y, t + 0.3)], [0.9, 1.1, (x, y) => boneHeap(x, y, 11)],
   ];
   let spots9: number[][] = [];
   for (let j = Math.floor(CAMP[1] - 12); j < CAMP[1] + 12; j++) for (let i = Math.floor(CAMP[0] - 12); i < CAMP[0] + 12; i++) {
@@ -487,11 +469,6 @@ function wood(L: Layout, T: P.Thing9List): { herd: Put[][]; herdAt: number[]; ca
     taken.push([q[1], q[2], r - 0.4]);
     spots9 = spots9.filter((v) => hy(v[1] - q[1], v[2] - q[2]) > r + 0.8);
   }
-  const flat = (r0: number, r1: number, need: number, s: number): number[] | null => { let b = -1e9, at: number[] | null = null; for (let k = 0; k < 220; k++) { const a = h2(k, s, 1) * 6.283, r = r0 + (r1 - r0) * h2(k, s, 2), x = CAMP[0] + Math.cos(a) * r, y = CAMP[1] + Math.sin(a) * r; let ok = true; for (const [p, q] of [[0, 0], [need, 0], [-need, 0], [0, need], [0, -need]]) if (!isFloor(Math.floor(x + p), Math.floor(y + q))) ok = false; if (!ok || wet(x, y, 0.8) || !laid.every((q) => hy(q[0] - x, q[1] - y) > need + q[2]) || !T.every((t) => hy(t[1] - x, t[2] - y) > need + (t[3] ? 0.6 : 0.1))) continue; const v = -(x + y) * 0.2 + h2(k, s, 3) * 1.5; if (v > b) (b = v), (at = [x, y]); } return at; };
-  const laid: number[][] = [];
-  const nest = flat(3, 7, 1.3, 1) ?? flat(3, 7, 1.0, 2); if (nest) { bed(nest[0], nest[1], 4); laid.push([...nest, 1.5]); }
-  for (let k = 0; k < 3; k++) { const q = flat(1.8, 6, 0.8, 10 + k); if (q) { rug(q[0], q[1], h2(k, 3, 5) * 6, k + 20, 1.05); laid.push([...q, 1.1]); } }
-  for (let k = 0; k < 4; k++) { const q = flat(1.6, 7, 0.5, 20 + k); if (q) { bones(q[0], q[1], k + 40, 1.5); laid.push([...q, 0.8]); } }
   // the trees that shut a tile of the open ground: whatever has room there
   const plant = (x: number, y: number, s: number, rim: boolean, sort = -1): void => {
     const g = death(x, y), f = far(x, y), up = allowed(x, y, 1.0), dim = mn(1.1, mx(0, f - 2.2) * 0.22), hall = hy(x - HALL[0], y - HALL[1]), r = sort < 0 ? h2(s, 62) : [0.1, 0.6, 0.5, 0.7, 0.2, 0.85, 0.65][sort], night = P.nightAt(x, y);

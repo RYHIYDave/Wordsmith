@@ -1,0 +1,45 @@
+// THE TROLLS' CITY, WHAT THE GAME AND THE BAKE NEED OF IT BESIDES ITS PICTURES (src/art/troll_city.ts):
+//   its map as the game reads one (godot/assets/trollcity/: layout.json, monsters.json; its look, looks/trollcity.json, is an empty one: the place draws itself), and
+//   the jungle round it, painted once (a minute) and kept by what it was painted from: $WS_TMP/troll_city_<sum>.jungle.
+//   npx tsx tools/troll_city_files.ts     writes the map's files (the Chieftain as floor 9 has him: his life, his blows, his name)
+import { createHash } from 'node:crypto';
+import fs from 'node:fs';
+import { deflateSync, inflateSync } from 'node:zlib';
+import type { Layout } from '../src/art/solid/world';
+import * as C from '../src/art/troll_city';
+import type { Jungle } from '../src/art/troll_city';
+import * as J from '../src/art/troll_city_jungle';
+
+const TMP = process.env.WS_TMP ?? 'node_modules/.cache/solid';
+export function cityJungle(): Jungle {
+  const sum = createHash('sha1');
+  for (const f of ['troll_city_jungle.ts', 'jungle_camp.ts', 'jungle_kit.ts']) sum.update(fs.readFileSync(`src/art/${f}`));
+  sum.update(JSON.stringify(C.leafColours()) + C.OWN_ROWS + C.JUNGLE_ROWS);
+  const at = `${process.env.WS_JUNGLE ?? TMP}/troll_city_${sum.digest('hex').slice(0, 12)}.jungle`, n = J.PW * J.PH;
+  if (fs.existsSync(at)) {
+    const b = inflateSync(fs.readFileSync(at)), k = b.readUInt32LE(0);
+    return { rows: JSON.parse(b.toString('utf8', 4, 4 + k)), c: new Uint8Array(b.subarray(4 + k, 4 + k + n)), near: new Float32Array(new Uint8Array(b.subarray(4 + k + n, 4 + k + n * 5)).buffer) };
+  }
+  const p = J.paintJungle(), q = C.numbered(p.rgb, p.near), rows = Buffer.from(JSON.stringify(q.rows)), len = Buffer.alloc(4);
+  len.writeUInt32LE(rows.length, 0);
+  fs.mkdirSync(TMP, { recursive: true });
+  fs.writeFileSync(`${at}.${process.pid}`, deflateSync(Buffer.concat([len, rows, Buffer.from(q.c), Buffer.from(q.near.buffer)]), { level: 1 }));
+  fs.renameSync(`${at}.${process.pid}`, at);
+  return q;
+}
+export function cityLayout(): Layout {
+  const m = C.cityMap(), none = m.tiles.map(() => 0);
+  const r = Math.floor(C.MID - 10);
+  return { depth: 9, seed: 1, w: m.w, h: m.h, title: { name: C.NAME, level: 'The Jungle' }, ways: null, body: null, tiles: m.tiles, variant: none, cut: none, height: null, walk: m.walk, low: none, stair: null, step: null, open: none, start: { ...m.start, fx: 0, fy: -1 }, boss: { x: m.lies[0], y: m.lies[1] },
+    rooms: [{ id: 0, x: r, y: r, w: 20, h: 20, kind: 'boss', path: 0 }], props: [], levers: [], packs: [], furnace: null, arena: null, channels: null, temple: null, heaps: null, doors: [], stairs: [], waypoint: null, hazards: [] } as unknown as Layout;
+}
+if (process.argv[1]?.includes('troll_city_files')) {
+  const at = 'godot/assets/trollcity', L = cityLayout(), m = JSON.parse(fs.readFileSync('godot/assets/floor9/monsters.json', 'utf8')), him = m.monsters.find((q: { kind: string }) => q.kind === 'warchief');
+  fs.mkdirSync(at, { recursive: true });
+  fs.writeFileSync(`${at}/layout.json`, JSON.stringify(L));
+  him.x = L.boss.x; him.y = L.boss.y; him.fx = 0.7071; him.fy = 0.7071;
+  m.hero.x = L.start.x; m.hero.y = L.start.y;
+  fs.writeFileSync(`${at}/monsters.json`, JSON.stringify({ ...m, monsters: [him] }));
+  fs.writeFileSync('godot/assets/looks/trollcity.json', JSON.stringify({ format: 1, place: 'trollcity', depth: 9, seed: 1, rate: 30, samples: [], w: L.w, h: L.h, dark: { a: 0.0, rgb: [30, 22, 40] }, vignette: null, clear: '#07101c', sheets: [], blocks: { size: 512, list: [] }, ground: [], items: [], holes: [], glows: [], fog: null, variants: {} }));
+  console.log(`the city: ${L.w} by ${L.h}, ${L.tiles.filter((t: number) => t === 1).length} open, ${L.walk.filter((t: number) => t).length} to walk on; he lies at ${L.boss.x.toFixed(1)}, ${L.boss.y.toFixed(1)}`);
+}

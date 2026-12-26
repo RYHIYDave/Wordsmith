@@ -1,11 +1,17 @@
 ## THE TROLL CHIEFTAIN PAINTED ANEW, IN THE RUNNING GAME (`--only=chiefanew --chiefanew=1 --shots=<ABS dir> --phone=1266x585 --touch=1`): floor 9, his camp.
 ##   `--what=poses`  each of his moves begun and pictured at the seconds POSES says, the hero before him; then his death (`--pose=<name>`: only it)
+##   `--what=page`   the moments of his drawn page (docs/audit/2026-12-23/chieftain-anew/his_fight_drawn.png), each pictured as the running game comes to it, and every move's
+##     sign at half its warning (`sign_*`); with each picture where he and the hero are on it, and he alone, cut out (`*_him.png`): tools/chief_page_sheet.py. `--pose=hill,meal`
+##   `--what=city`   (with `--chiefjungle=1`) the trolls' city as he first comes into it: he lies there, a hill at the foot of the great head; the hero in the clearing
+##     `--tree=1`: only that one of his trees; `--fine=1`: of the uprooting eight pictures, from the ground to over his head
+##   `--barefilm=1`  with any of them: no buttons, no map, no names and no life bars in the picture
 ##   `--what=look`   him and the hero side by side, standing (with `--chiefanew=0` for today's)
 ##   `--what=ails`   burning, poisoned, chilled, tinted by a word: each pictured, and laid only where there is something of him
 ##   `--what=fight`  a real fight, both lives real, the hero played: `--secs=70`, `--life=0.6` his life as it begins; with `--chiefarrives=1` his entrance
 ##     first; `--frail=0.6`: his whole life that much of what it is, so that a hero without a word on his moves can be filmed felling him; `--first=hill`: which great move is the first; `--words=1`: Power on both his moves, as a player that far on has a word on each (none that burns: it would tint him). `--frames=<dir>` keeps every picture as the phone shows it. CHIEFFIGHT lines, by the frame drawn.
+##     `--trees=1` (for a film): he goes for a tree whenever he is rested for it, and he is rested for it in six seconds, till none is left
 ##     `--pine=1` (for a film): the last blow falls where a pine stands under his hand (chief_anew_end.gd): the hero leads him to one, and holds it back till then
-##     `--keep=6` (a Ranger, a Mage): he stays that far off; `--plain=1`: no name of the place in the corner (for a film).
+##     `--keep=7` (one who shoots): he stays that far off; `--plain=1`: no name of the place in the corner (for a film).
 ##     `--soundlog=<json>`: every sound of it written down (sfx_log.gd), its own music and the place's air recorded besides.
 ##   `--what=end`    his end pictured (`--way=0..7`, the eighth he faces; `--spot=pine`, `mid`, `edge`: where he falls; `hill`: as he rolls; `--times=0.15,0.9`), and what stands in the camp
 ##     moved by it; first, for every place of his camp and all eight ways, where he would go: how often a pine is under his hand, how often he has room
@@ -14,10 +20,12 @@ extends RefCounted
 
 const Iso := preload("res://scripts/iso.gd")
 const Anew := preload("res://scripts/anew.gd")
+const Chained := preload("res://scripts/chained.gd")
 const Save := preload("res://scripts/save.gd")
 const WC := preload("res://scripts/act1/warchief.gd")
 const Arrival := preload("res://scripts/arrival.gd")
 const Stoker := preload("res://scripts/stoker.gd")
+const Fight := preload("res://scripts/act1/chief_anew_fight.gd")
 ## [name, act, its own seconds, where the hero stands (tiles)]
 const POSES := [["swipe", 0, [0.3, 0.44, 0.52, 0.6], Vector2(2.4, 0.4)], ["slam", 1, [0.38, 0.72, 0.97, 1.4], Vector2(4.4, 0.2)], ["rush", 2, [0.76, 1.3, 1.42, 1.9], Vector2(5.4, 0.6)],
 	["hill", 3, [0.3, 0.6, 1.0, 1.25, 1.5, 1.8, 2.3, 3.2], Vector2(4.4, 0.6)], ["uproot", 4, [0.6, 1.4, 2.0, 2.6, 3.0, 3.4, 3.8, 4.4], Vector2(4.0, 2.0)], ["meal", 5, [1.0, 1.6, 2.2, 3.0, 4.6, 5.6, 6.6, 7.6], Vector2(3.0, 1.0)]]
@@ -34,6 +42,7 @@ func run(main, hero, d: String) -> void:
 	dir = d
 	DirAccess.make_dir_recursive_absolute(dir)
 	seed(int(M._arg("seed")) if M._arg("seed") != "" else 7)
+	RenderingServer.frame_pre_draw.connect(_bare)
 	var what: String = M._arg("what") if M._arg("what") != "" else "poses"
 	var cls: String = M._arg("cls") if M._arg("cls") != "" else "warrior"
 	M.way_depth = maxi(M.way_depth, 9)
@@ -62,12 +71,38 @@ func run(main, hero, d: String) -> void:
 		M._touch.set_process(false)
 	match what:
 		"look": await _look()
+		"page": await _page()
+		"city": await _city()
 		"plates": await _plates()
 		"ails": await _ails()
 		"fight": await _fight()
 		"cost": await _cost()
 		"end": await _end()
 		_: await _poses()
+	RenderingServer.frame_pre_draw.disconnect(_bare)
+
+
+## THE PICTURE BARE (`--barefilm=1`): no buttons, no map, no name, no life bar; the fight as it stands there and nothing over it. Said again every frame: the game puts them back.
+func _bare() -> void:
+	if M._arg("barefilm") != "1" or not is_instance_valid(h):
+		return
+	M._hud.visible = false
+	for n in M.get_tree().root.find_children("*", "CanvasLayer", true, false):
+		n.visible = false
+	h.bar_off = true
+	# (nor the thumb's stick, by which the player here walks: a ring of dots and a small square)
+	if M._touch != null:
+		for n in M._touch.get_children():
+			if n is CanvasItem:
+				n.visible = false
+	M.fx._text.visible = false
+	for n in M._monsters.stands.get_children():
+		if n is Chained.Word:
+			n.visible = false
+	if is_instance_valid(boss):
+		boss.set_meta("own_ring", true)
+		if boss._over != null:
+			boss._over.visible = false
 
 
 func _snap(name: String) -> void:
@@ -114,6 +149,189 @@ func _look() -> void:
 		h._place()
 		await _calm(0.8)
 		await _snap("look%d" % k)
+
+
+## THE TROLLS' CITY before anything has happened in it: the hero comes up its street and stands in the clearing, he lies there still.
+func _city() -> void:
+	h.unhurt = true
+	var A = M._monsters.perils.look.anew
+	var fire: Array = A.head["more"]["fire"]
+	print("CHIEFCITY he %s at %s, waits %s; the hero comes in at %s; %s" % [boss.state, boss.world, boss.waits, h.world, A.held()])
+	await _snap("0_street")
+	for q in [["1_city", Vector2(-1.9, 2.3)], ["2_near", Vector2(-3.1, -1.2)], ["3_right", Vector2(4.0, -1.0)]]:
+		h.world = Vector2(fire[0], fire[1]) + q[1]
+		h.face = Vector2(-0.4, -0.92)
+		h._place()
+		await M._wait(2.6)
+		await _snap(q[0])
+		print("CHIEFCITY %s he %s, zoom %s" % [q[0], boss.state, h.look_zoom_want])
+
+
+## [the picture's name, the act, where the hero stands (tiles before him, to his side), when: (the fight's own state, his act's seconds) -> bool, does he come to it for sure]
+func _page() -> void:
+	await _still()
+	# (as on the page: he right of the middle of his meadow, turned down and to the left of the picture, the hero on that side)
+	var A = M._monsters.perils.look.anew if M._monsters.perils != null and M._monsters.perils.look != null else null
+	var c: Array = A.head["more"]["camp"] if A != null and A.has_method("camp_pieces") else [boss.world.x, boss.world.y]
+	var mid := Vector2(c[0], c[1])
+	var home: Vector2 = M._spot_near(mid + Vector2(1.2, -1.2), 0.4, boss.world)
+	_ways(mid)
+	print("CHIEFPAGE laying %s, his meadow %s, his fire %s, he %s" % [load("res://scripts/new_floor.gd").pick, mid, boss.h2.fight.fire["at"] if boss.h2.fight != null and boss.h2.fight.fire != null else "-", home])
+	var at := func(ph: String, t: float) -> Callable: return func(F, _t): return F.s.get("ph", "") == ph and float(F.s.get("t", 0.0)) >= t
+	var act := func(t: float) -> Callable: return func(_F, T): return T >= t
+	var all := [
+		["swipe", 0, Vector2(2.6, 0.6), [["sign_swipe", act.call(0.21)], ["late_swipe", act.call(0.38)], ["1_swipe", act.call(0.55)]]],
+		["hill", 3, Vector2(4.6, 0.5), [["sign_hill", at.call("in", 0.36)], ["2_hill", at.call("in", 0.6)], ["late_hill", at.call("in", 0.64)], ["3_hill_rolls", func(F, _t): return F.s.get("ph", "") == "roll" and float(F.s.get("gone", 0.0)) > 2.6], ["4_dazed", at.call("dazed", 0.8)]]],
+		["uproot", 4, Vector2(4.0, 1.4), [["5_uproot", at.call("up", 1.62)], ["5_over", at.call("up", 1.84)], ["sign_uproot", at.call("up", 2.0)]]],
+		["meal", 5, Vector2(3.0, 1.0), [["6_meal", at.call("eats", 0.9)]]],
+		["slam", 1, Vector2(4.4, 0.2), [["sign_slam", act.call(0.68)], ["7_slam", act.call(0.76)], ["late_slam", act.call(0.97)]]],
+		["rush", 2, Vector2(5.4, 0.8), [["sign_rush", act.call(0.72)], ["late_rush", act.call(1.09)], ["8_rush", act.call(1.36)]]],
+		["fury", 6, Vector2(4.6, 0.6), [["sign_fury", at.call("up", 0.28)], ["late_fury", at.call("up", 0.46)], ["fury_runs", at.call("run", 0.2)]]],
+	]
+	# (`--tree=1`: the second of the trees he can tear out, and no other)
+	if M._arg("tree") != "" and boss.h2.fight != null:
+		for i in boss.h2.fight.edge.size():
+			boss.h2.fight.edge[i]["gone"] = i != int(M._arg("tree"))
+	# (`--fine=1`: the tree's way out of the ground and over his head, picture by picture)
+	if M._arg("fine") == "1":
+		all[2][3] = [1.36, 1.44, 1.52, 1.6, 1.68, 1.76, 1.92, 2.08].map(func(t): return ["5_at_%d" % int(t * 100.0), at.call("up", t)])
+	for q in all:
+		if M._arg("pose") != "" and not (q[0] in M._arg("pose").split(",")):
+			continue
+		if boss.h2.act != null:
+			boss.h2.fight._done()
+		boss.world = home
+		boss.life = boss.max_life
+		boss.h2.a1["rage"] = 0.0
+		var f := Vector2(0, 1) if M._arg("way") == "" else Vector2(Stoker.FRAMES[int(M._arg("way"))]["f"])
+		# (the hill: toward the river's bank or the wood, whichever does not give and is nearest; he rolls any way at all)
+		if q[0] == "hill" and _stops != Vector2.ZERO:
+			f = _stops
+		h.world = M._spot_near(home + f * q[2].x + f.orthogonal() * q[2].y, 0.4, home)
+		h._place()
+		h.life = h.max_life
+		await _calm(1.4)
+		boss.world = home
+		boss.face = f
+		h._turn((boss.world - h.world).normalized())
+		await _snap("zero_" + q[0])
+		_where("zero_" + q[0])
+		boss.h2.start_act(boss, boss.h2.acts(), int(q[1]), h)
+		var i := 0
+		var t := 0.0
+		while i < q[3].size() and t < 14.0:
+			await M.get_tree().process_frame
+			t += M.get_process_delta_time()
+			if boss.h2.act == null:
+				if t > 0.5:
+					break
+				continue
+			if q[3][i][1].call(boss.h2.fight, float(boss.h2.act["t"])):
+				await _snap(q[3][i][0])
+				_where(q[3][i][0])
+				_struck(q[3][i][0])
+				i += 1
+		print("CHIEFPAGE %s: %d of %d pictures, drawn from %s" % [q[0], i, q[3].size(), boss.art.name])
+		await _calm(2.4)
+	# (his meadow with nobody in it)
+	if M._arg("pose") == "":
+		boss.visible = false
+		boss._sprite.visible = false
+		h.world = mid + Vector2(1.0, 1.0)
+		h._place()
+		await _calm(1.5)
+		await _snap("camp")
+		_where("camp")
+	print("CHIEFPAGE done")
+
+
+var _stops := Vector2.ZERO
+
+
+## Where the hill ends that he rolls from the middle of his meadow (`mid`), each of 32 ways: at what does not give (he sits dazed: the player's answer to it), or short of it, on open ground.
+func _ways(mid: Vector2) -> void:
+	var F = boss.h2.fight
+	var was := [boss.world, boss.face]
+	var hit := 0
+	var best := INF
+	for i in 32:
+		var f := Vector2.from_angle(TAU * i / 32.0)
+		boss.face = f
+		var d := 0.0
+		while d < 10.0:
+			boss.world = mid + f * d
+			var wood: bool = d > F.STOPS and F.pieces.any(func(q): return q["kind"] == "wood" and (q["at"].distance_to(boss.world) < float(F.HILL["body"]) + (0.45 if q["wide"] else 0.2) or q["at"].distance_to(boss.world + f * 0.7) < float(F.HILL["body"]) * 0.7 + (0.45 if q["wide"] else 0.2)))
+			if wood or F._hard(boss.world + f * 1.05) or F._hard(boss.world + f * 0.5):
+				hit += 1
+				# (one across the picture, to the left)
+				var c: float = d - 6.0 * (f.y - f.x)
+				if c < best:
+					best = c
+					_stops = f
+				break
+			if F._leaves():
+				break
+			d += 0.12
+	boss.world = was[0]
+	boss.face = was[1]
+	print("CHIEFWAYS he rolls from the middle of his meadow: of 32 ways %d end at what stops him, %d short of it" % [hit, 32 - hit])
+	var trees := 0
+	for q in F.edge:
+		trees += 1 if F.fire != null and q["at"].distance_to(F.fire["at"]) < 9.5 else 0
+	# (one after the other taken away, till he finds none: how many he can come to from the middle)
+	boss.world = mid
+	var can := 0
+	var took := []
+	while true:
+		var q: Dictionary = F._find_tree()
+		if q.is_empty():
+			break
+		can += 1
+		took.append(q["of"])
+		q["of"]["gone"] = true
+	for q in took:
+		q["gone"] = false
+	boss.world = was[0]
+	print("CHIEFWAYS pines he can tear out: %d, near enough to his fire %d; he can come to %d of them from the middle" % [F.edge.size(), trees, can])
+
+
+## The four corners, on the picture, of what the blow now coming will strike, by its own rule: how much of it his sign covers is counted there (tools/chief_page_sheet.py).
+func _struck(name: String) -> void:
+	var Marks = preload("res://scripts/act1/chief_anew_marks.gd")
+	var F = boss.h2.fight
+	var k: float = WC.TILE3 / WC.CK
+	var p := {}
+	var of := []
+	var way: Array = F.sign_of_way()
+	if not way.is_empty():
+		p = {"x": boss.world.x, "y": boss.world.y, "way": boss.face}
+		of = [1.0 * k, float(way[0]) * k, 0.0, float(way[1]) * k]
+	else:
+		p = boss.h2.act_peril()
+		if p.is_empty():
+			return
+		if name.ends_with("slam"):
+			var K: Dictionary = WC.crack()
+			var f0: float = float(WC.LANDS["slam"][0]) - float(K["back"])
+			of = [f0, f0 + float(K["long"]), WC.LANDS["slam"][1], float(K["half"])]
+		elif name.ends_with("rush"):
+			of = [1.0 * k, 173.0 + 1.1 * k, 0.0, WC.rush_half(1.1) * k]
+		else:
+			return
+	var c := []
+	for q in [[0, -1], [1, -1], [1, 1], [0, 1]]:
+		c.append(M._monsters.stands.get_global_transform_with_canvas() * Marks._pt(p, of[q[0]], of[2] + of[3] * q[1]))
+	print("CHIEFSTRUCK %s %s" % [name, c])
+
+
+## Where he and the hero are on the picture just taken; and he alone, as he is drawn, on nothing (his own colours; `at`: its upper left corner on the picture).
+func _where(name: String) -> void:
+	var to := func(n: CanvasItem, p := Vector2.ZERO) -> Vector2: return n.get_global_transform_with_canvas() * p
+	var pic: Image = Anew.picture(boss._sprite)
+	var s: Sprite2D = boss._sprite
+	var corner: Vector2 = (s.offset - (Vector2(pic.get_size()) / 2.0 if s.centered else Vector2.ZERO))
+	pic.save_png("%s/%s_him.png" % [dir, name])
+	print("CHIEFAT %s he %s his picture %s scale %s hero %s" % [name, to.call(boss), to.call(s, corner), s.get_global_transform_with_canvas().get_scale(), to.call(h)])
 
 
 ## His clearing with nobody in it and nothing over it: what his fight is drawn on (tools/chief_anew_fight_drawn.py).
@@ -339,7 +557,9 @@ func _fight() -> void:
 	h.barrier = h.max_barrier
 	var A = Arrival.of(boss)
 	var best := 0.0
-	# (he walks in over open ground)
+	# (he walks in over open ground; in the trolls' city from the side of the fire, that the fight is in the hall's middle)
+	var hall = M._monsters.perils.look.get("anew")
+	var mid: Vector2 = Vector2(hall.head["more"]["fire"][0], hall.head["more"]["fire"][1]) - boss.world if hall != null and hall.has_method("jungle") else Vector2.ZERO
 	for i in 32:
 		var u := Vector2.from_angle(TAU * i / 32.0)
 		var d := 2.5
@@ -347,6 +567,8 @@ func _fight() -> void:
 			d += 0.25
 		# (from the near side of him, so that he is seen from before)
 		d -= 0.0 if u.x + u.y > 0.35 else 4.0
+		if mid != Vector2.ZERO and u.dot(mid.normalized()) < 0.82:
+			d -= 3.0
 		if d > best + 0.4:
 			best = d
 			h.world = boss.world + u * (d - 0.4)
@@ -367,6 +589,7 @@ func _fight() -> void:
 		M.loot.points = 0
 		if M._speech != null:
 			M._speech._quip_at = 1.0e9
+			M._speech.visible = false
 		M.loot.xp = -1.0e9 if M.loot.xp is float else -1000000000
 		M.map.title = {}
 		M._hud._data["places"][M.place] = ""
@@ -401,6 +624,12 @@ func _fight() -> void:
 			boss.h2.fight.set_meta("led", true)
 			boss.h2.fight.order.erase("warchief:" + M._arg("first"))
 			boss.h2.fight.order.push_front("warchief:" + M._arg("first"))
+		# (`--trees=1`: he goes for a tree whenever he is rested for it, till none is left)
+		if M._arg("trees") != "" and boss.h2.fight != null and boss.h2.fight.order[0] != "warchief:uproot" and boss.h2.act == null:
+			boss.h2.fight.order.erase("warchief:uproot")
+			boss.h2.fight.order.push_front("warchief:uproot")
+		if M._arg("trees") != "" and boss.h2.cds.size() > 4 and boss.h2.act == null:
+			boss.h2.cds[4] = minf(boss.h2.cds[4], 6.0)
 		var arriving: bool = Arrival.of(boss) != null
 		var now: String = "scene" if arriving and Arrival.of(boss).began else ("waits" if arriving else (str(boss.h2.acts()[boss.h2.act["i"]]["id"]) if boss.h2.act != null else "-"))
 		if now != was:
@@ -427,8 +656,14 @@ func _fight() -> void:
 			M.loot.drink()
 			flasks += 1
 		_play(n)
+		# (`--hand=mid`: the middling hand the other fights are measured with, who_comes.gd: his held blow too, as far as it goes)
+		if M._arg("hand") == "mid":
+			h.auto_whirl = h.auto_attack and (not h.cls in ["necromancer", "assassin", "gladiator", "cleric", "spellslinger", "cannoneer"] or n % 120 < 24)
 	_go(Vector2.ZERO)
 	h.auto_attack = false
+	h.auto_whirl = false
+	if Fight.in_jungle and boss.h2.fight != null and boss.h2.fight.fire != null:
+		print("CHIEFFIGHT FALLS %.1f from the great head's foot, the hero %.1f; led for %d" % [boss.world.distance_to(boss.h2.fight.fire["at"] + Vector2(-3.0, -2.2)), h.world.distance_to(boss.h2.fight.fire["at"] + Vector2(-3.0, -2.2)), _led])
 	print("CHIEFFIGHT USED %s (begun, struck); %.0f s of it five tiles off and more" % [used, far_t])
 	print("CHIEFFIGHT %d END %.1f s: %s; his life %d%%; the hero's %d%%, flasks %d; the most of his pictures held %.1f MB" % [Engine.get_process_frames(), t, "HE IS DEAD" if boss.dead else ("the hero fell" if not h.alive else "time"), roundi(100.0 * maxf(0.0, boss.life) / boss.max_life), roundi(100.0 * h.life / h.max_life), flasks, most])
 	var u := 0.0
@@ -437,7 +672,7 @@ func _fight() -> void:
 	var ends: bool = boss.h2._end_of != null
 	while u < (11.5 if ends else 6.4):
 		# (turned to stone: what he dropped held back out of the picture, nothing over his death)
-		for d in (M.loot._drops if not ends else []):
+		for d in (M.loot._drops if not ends or M._arg("plain") != "" else []):
 			d["node"].visible = false
 		# (he steps back from him as he goes down)
 		var off: Vector2 = h.world - fell
@@ -494,6 +729,8 @@ func _play(n: int) -> void:
 	if _hot(p, 1.0 if posmod(n / 150, 4) > 0 else 0.35):
 		var way := Vector2.ZERO
 		var best := INF
+		# (rather toward the middle than to the edge)
+		var mid: Vector2 = boss.h2.fight.fire["at"] if boss.h2.fight != null and boss.h2.fight.fire != null else p
 		for i in 16:
 			var w := Vector2.from_angle(i * TAU / 16.0)
 			for k in range(1, 24):
@@ -501,7 +738,7 @@ func _play(n: int) -> void:
 				if not M.map.walkable(floori(q.x), floori(q.y)) or q.distance_to(boss.world) < 0.9:
 					break
 				if not _hot(q, 9.0):
-					var far := 0.3 * k + (0.0 if q.x + q.y > boss.world.x + boss.world.y - 0.5 else 2.6)
+					var far := 0.3 * k + (0.0 if q.x + q.y > boss.world.x + boss.world.y - 0.5 else 2.6) + 0.35 * maxf(0.0, q.distance_to(mid) - 3.0)
 					if far < best:
 						best = far
 						way = w
@@ -515,16 +752,46 @@ func _play(n: int) -> void:
 		_led += 1
 		if _lead(to):
 			return
-	# (`--keep=6`: one who shoots, and stays that far off, round him if there is no more room behind)
+	# (in the trolls' city, for a film: the last blow waits till he has followed the hero up the hall, that the great head looks on at his end)
+	if M._arg("plain") != "" and M._arg("keep") == "" and Fight.in_jungle and boss.life < boss.max_life * 0.11 and boss.h2.fight != null and boss.h2.fight.fire != null:
+		var foot: Vector2 = boss.h2.fight.fire["at"] + Vector2(-3.0, -2.2)
+		if boss.world.distance_to(foot) > 3.2 and _led < 330:
+			_led += 1
+			var up: Vector2 = foot
+			if p.distance_to(up) > 0.5:
+				_go(up - p)
+			return
+	# (`--keep=7`: one who shoots, and stays that far off: he stands and shoots as long as there is room between them, runs before it is gone, and runs till there is enough again)
 	if M._arg("keep") != "":
-		h.auto_attack = to.length() < 9.0
-		if to.length() < float(M._arg("keep")) and (posmod(n, 40) < 22 or to.length() < 3.0):
-			var from: Vector2 = -to.normalized()
-			for a in [0.0, 0.7, -0.7, 1.4, -1.4]:
-				var q: Vector2 = p + from.rotated(a) * 0.8
-				if M.map.walkable(floori(q.x), floori(q.y)):
-					_go(from.rotated(a))
-					break
+		var keep := float(M._arg("keep"))
+		if to.length() < keep - 2.2:
+			_runs = true
+		elif to.length() > keep:
+			_runs = false
+		# (while he is open he is shot at, whatever lies between them; and gone nearer to, if he is out of reach)
+		var bare: bool = boss.h2.fight != null and boss.h2.fight.how_open() == "all"
+		if bare and to.length() > 2.6:
+			_runs = false
+			if to.length() > float(M._arg("reach") if M._arg("reach") != "" else "7.0"):
+				_go(to)
+		h.auto_attack = not _runs and to.length() < 10.5
+		if _runs:
+			var mid: Vector2 = boss.h2.fight.fire["at"] if boss.h2.fight != null and boss.h2.fight.fire != null else p
+			var best := -INF
+			var way := Vector2.ZERO
+			for k in 16:
+				var w := Vector2.from_angle(k * TAU / 16.0)
+				var open := 0.0
+				while open < 3.0 and M._monsters.clear(p.x + w.x * (open + 0.4), p.y + w.y * (open + 0.4), 0.32):
+					open += 0.4
+				var q := p + w * open
+				# (away from him and round him, over open ground, not into a corner; on the way he runs already)
+				var c := q.distance_to(boss.world) * 1.3 - q.distance_to(mid) * 0.35 + open * 0.8 + w.dot(_ran) * 0.9 - (4.0 if Geometry2D.get_closest_point_to_segment(boss.world, p, q).distance_to(boss.world) < 2.6 else 0.0)
+				if c > best:
+					best = c
+					way = w
+			_ran = way
+			_go(way)
 		return
 	# (round his swipe, two times of three: to the side the tree comes from, and past it)
 	var a = boss.h2.act
@@ -549,6 +816,8 @@ func _play(n: int) -> void:
 
 
 var _led := 0
+var _runs := false
+var _ran := Vector2.ZERO
 
 
 ## Leads him to a pine, to where he would go for it as he falls; true: not yet, no blow.
