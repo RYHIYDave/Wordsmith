@@ -11,6 +11,7 @@ import { RANGER_CALM } from '../src/art/ranger_calm';
 import { paintRuMove } from '../src/art/ranger_up_art';
 import { RU_MOVES } from '../src/art/ranger_up_moves';
 import { ANEW_TAILS, MAGE_ANEW } from '../src/art/mage_anew';
+import { CALM_TAILS, MAGE_CALM } from '../src/art/mage_calm';
 import { paintMuMove } from '../src/art/mage_up_art';
 import { MU_MOVES } from '../src/art/mage_up_moves';
 import { CANVAS3 } from '../src/art/skin';
@@ -23,9 +24,9 @@ paintWithoutCanvas();
 const [dir, who, how, ...sides] = process.argv.slice(2), him = who === 'ranger';
 mkdirSync(dir, { recursive: true });
 RANGER_ANEW.on = MAGE_ANEW.on = FEATHER.barbs = true;
-RANGER_CALM.on = how !== 'now';
+RANGER_CALM.on = MAGE_CALM.on = how !== 'now';
 for (const side of (sides.length ? sides : ['front', 'back', 'toward', 'frontL', 'sideL', 'backL', 'away', 'side']) as RuSide[]) {
-  const f = him ? paintRuMove(RU_MOVES.rstand, 0, side) : paintMuMove(MU_MOVES.mstand, 0, side), tails = new Tails(him ? RANGER_TAILS : ANEW_TAILS), left = side === 'frontL' || side === 'sideL' || side === 'backL' ? -1 : 1;
+  const f = him ? paintRuMove(RU_MOVES.rstand, 0, side) : paintMuMove(MU_MOVES.mstand, 0, side), tails = new Tails(him ? RANGER_TAILS : how === 'now' ? ANEW_TAILS : CALM_TAILS), left = side === 'frontL' || side === 'sideL' || side === 'backL' ? -1 : 1;
   for (let k = 0; k < 90; k++) tails.step(1 / 60, f.tails!.map((r) => ({ ...r, x: r.x / 2, y: r.y / 2 })), f.ax / 2, f.ay / 2, left, 0, 0);
   const out = new Px(CANVAS3.w, CANVAS3.h);
   const lay = (over: boolean): void => {

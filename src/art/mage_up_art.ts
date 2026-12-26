@@ -29,6 +29,7 @@ import { add, bonesAt, mul, solve } from './skeleton';
 import type { Posed, Skeleton, V3 } from './skeleton';
 import { paintMageUp } from './mage_up';
 import { MAGE_ANEW, paintMageAnew, stands, steady } from './mage_anew';
+import { MAGE_CALM, paintMageCalm } from './mage_calm';
 import type { MuFrame, MuSide, StaffSkin } from './mage_up';
 import { MU_MOVES } from './mage_up_moves';
 import { WU_SIDES } from './warrior_up';
@@ -94,7 +95,7 @@ function paintOnce(m: Move3, t: number, view: MuSide, rim: string | null | undef
     trail.push([add(sk.handR, mul(sk.point, STAFF_UP * 0.5)), add(sk.handR, mul(sk.point, STAFF_UP))]);
   }
   // (THE MAGE PAINTED ANEW, art/mage_anew.ts, behind its switch, off: the same pose, the same anchors, another painter)
-  const f = (MAGE_ANEW.on ? paintMageAnew : paintMageUp)(s, q, view, m.build, { prev: prev.s, past, wind: windOf(m, t), trail, ...(staff !== undefined ? { staff } : {}) }, rim === undefined ? undefined : rim);
+  const f = (MAGE_ANEW.on ? (MAGE_CALM.on ? paintMageCalm : paintMageAnew) : paintMageUp)(s, q, view, m.build, { prev: prev.s, past, wind: windOf(m, t), trail, ...(staff !== undefined ? { staff } : {}) }, rim === undefined ? undefined : rim);
   if (q.out > 0.01) return { ...f, ...lightsOut(f, q.out) };
   return f;
 }
