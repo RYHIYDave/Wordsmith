@@ -27,6 +27,8 @@ export interface MoveList {
   pack: string;
   town?: boolean;
   card?: boolean;
+  /** Seen from this side only (its number: tools/necro_new_b_bake.ts SIDES). */
+  only?: number;
   /** Which picture is shown for picture `i` (where the eye does not miss it one is shown twice). */
   shown?: (i: number) => number;
   /** Her pose in picture `i`; `look`: where her head is turned as she stands, by the side she is seen from. */
@@ -127,6 +129,10 @@ export interface Air {
   wind?: V3; home?: number; heavy?: number; pull?: (t: number, u: number, f: number) => V3;
   /** A shape of its own the cloak is drawn into (`k`: how far): the way it runs on from the shoulder (in her own ways), by how far down it and how far round (-1 its right edge, 0 the backbone, 1 its left); so it keeps its lengths. */
   shape?: (t: number, u: number) => V3; k?: number;
+  /** (that shape as it is told, not spread any wider) */
+  plain?: boolean;
+  /** How high over the flags the net is held (its folds hang lower than its points). */
+  floor?: number;
 }
 const FLAT: Air = {}, MIDU = COLS[MID], LEN = lengthsOf(cloakRest(0));
 function hangerAt(n: Nums, f: number, air: Air): Hanger {
@@ -138,7 +144,7 @@ function hangerAt(n: Nums, f: number, air: Air): Hanger {
     const cols = COLS.map((u, c) => {
       const v = u < MIDU ? u / MIDU - 1 : (u - MIDU) / (1 - MIDU), q: V3[] = [as(ROWS[0], u), as(ROWS[1], u)], off = w([-Math.cos(v * 80 * D), Math.sin(v * 80 * D), 0]);
       for (let r = 2; r < NR; r++) {
-        const d0 = norm(sub(as(ROWS[r], u), as(ROWS[r - 1], u))), d1 = norm(w(shape((ROWS[r] + ROWS[r - 1]) / 2, v))), [h0, e0] = part(d0), [h1, e1] = part(d1), h = norm(add(add(mul(len(h0) ? h0 : off, 1 - k), mul(len(h1) ? h1 : off, k)), mul(off, 0.35)), off), e = mixn(e0, e1, k), flat = add(mul(h, Math.cos(e)), [0, 0, Math.sin(e)]);
+        const d0 = norm(sub(as(ROWS[r], u), as(ROWS[r - 1], u))), d1 = norm(w(shape((ROWS[r] + ROWS[r - 1]) / 2, v))), [h0, e0] = part(d0), [h1, e1] = part(d1), h = norm(add(add(mul(len(h0) ? h0 : off, 1 - k), mul(len(h1) ? h1 : off, k)), mul(off, 0.35)), off), e = mixn(e0, e1, k), flat = air.plain ? norm(add(mul(d0, 1 - k), mul(d1, k)), d1) : add(mul(h, Math.cos(e)), [0, 0, Math.sin(e)]);
         q.push(add(q[r - 1], mul(k < 0.12 ? norm(lerp3(d0, flat, k / 0.12)) : flat, LEN.down[r - 1][c])));
       }
       return q;
@@ -146,7 +152,7 @@ function hangerAt(n: Nums, f: number, air: Air): Hanger {
     rest = (t, u) => cols[COLS.indexOf(u as 0)][ROWS.indexOf(t as 0)];
   }
   return {
-    rest, wind: air.wind ? w(air.wind) : undefined, home: air.home, heavy: air.heavy,
+    rest, wind: air.wind ? w(air.wind) : undefined, home: air.home, heavy: air.heavy, ...(air.floor ? { floor: air.floor } : {}),
     round: [[s.pelvis, s.neck, 5.4], [s.hipL, lerp3(s.kneeL, s.ankleL, 0.9), 4.6], [s.hipR, lerp3(s.kneeR, s.ankleR, 0.9), 4.6], [s.pelvis, lerp3(s.ankleL, s.ankleR, 0.5), 7.2]],
     pull: pull ? (r, c) => w(pull(ROWS[r], (c - MID) / (NC - 1 - MID), f)) : undefined,
   };
@@ -168,11 +174,11 @@ export function nets(num: (f: number) => Nums, n: number, air: (f: number) => Ai
 void NR; void HEM_U; void len;
 
 /** A list out of its keys. */
-interface Made { K: readonly Key[]; n: number; air?: (f: number) => Air; from?: () => Net; round?: boolean; base?: Nums; /** The net laid by hand (the ball). */ lay?: (f: number, was: Net) => Net; /** What else is told of her in a picture (bones on her blade, the ball). */ more?: (f: number, p: Pose) => Partial<Pose> }
+interface Made { K: readonly Key[]; n: number; air?: (f: number) => Air; from?: () => Net; round?: boolean; base?: Nums; /** The net laid by hand (the ball). */ lay?: (f: number, was: Net) => Net; /** A jolt from picture to picture, added to her numbers. */ jolt?: (i: number) => Partial<Nums>; /** What else is told of her in a picture (bones on her blade, the ball). */ more?: (f: number, p: Pose) => Partial<Pose> }
 const made = new Map<string, { nums: Nums[]; nets: Net[] }>();
 export function framesOf(name: string, m: Made): { nums: Nums[]; nets: Net[] } {
   let r = made.get(name);
-  if (!r) { const num = (f: number): Nums => numsAt(m.K, f, m.base); made.set(name, (r = { nums: Array.from({ length: m.n }, (_, i) => num(i)), nets: nets(num, m.n, m.air, { from: m.from?.(), round: m.round, lay: m.lay }) })); }
+  if (!r) { const num = (f: number): Nums => numsAt(m.K, f, m.base); made.set(name, (r = { nums: Array.from({ length: m.n }, (_, i) => { const q = num(i), j = m.jolt?.(i); if (j) for (const k of Object.keys(j) as (keyof Nums)[]) q[k] += j[k] as number; return q; }), nets: nets(num, m.n, m.air, { from: m.from?.(), round: m.round, lay: m.lay }) })); }
   return r;
 }
 const LISTS_: Record<string, Made> = {};
@@ -424,6 +430,59 @@ const OFF = (f: number, p: Pose): Partial<Pose> => {
   }) };
 };
 
+// --- HER WAY HOME (godot/scripts/portal.gd HOMES): thrown out of the wheel like everybody; but she does not come down on her face. Low and side on, leaning back against the throw, cloak and backbone
+// streaming after her into the light; she drives the foot of the scythe into the flags behind her and is carried on, a furrow behind it; stands still on one knee, the staff before her; rises; and puts
+// the skull straight with two fingers. Seen from one side only: she comes toward us, down to the left ------------------------------------------------------------------------------------------------
+/** THE WAY SHE IS THROWN, in dots from the wheel's foot (45.25 a tile): out of it, to her left as she faces that way, up; by the picture. The same as portal.gd has it. */
+export const TILE_DOTS = 45.25, HOME_AT = { flies: 8, slides: 26, stands: 46, n: 58 };
+export function homeWay(f: number): V3 {
+  const T = TILE_DOTS, a = clamp(f / HOME_AT.flies), b = clamp((f - HOME_AT.flies) / (HOME_AT.slides - HOME_AT.flies)), e = 1 - (1 - b) ** 2, up = f < HOME_AT.flies ? (30 * (1 - a) + 6 * Math.sin(a * Math.PI)) / 0.866 : 0;
+  return [T * (f < HOME_AT.flies ? mixn(0.3, 1.55, a) : mixn(1.55, 2.9, e)), T * (f < HOME_AT.flies ? mixn(0, -0.05, a) : mixn(-0.05, -0.4, e)), up];
+}
+const HOME: Key[] = [
+  { f: 0, px: -4, pz: -11, yaw: 82, pitch: -62, twist: -6, bend: 4, turn: 42, up: 20, look: 0, rfx: 27, rfz: 11, rfp: -10, rft: 30, lfx: 22, lfy: 1, lfz: 7, lfp: -10, lft: 34, gx: -20, gy: 13, gz: 20, gk: 0, az: 0, el: 54, ro: -176, L: 0.28, R: 0.42, lon: 1, ron: 1, le: 40, re: 40, open: 1, fluff: 3, fr: 1.3, fl: 1.3 },
+  { f: 4, px: -5, pz: -14, pitch: -60, rfz: 8, lfx: 19, lfz: 5, gz: 18, el: 51 },
+  { f: 7, px: -7, pz: -20, pitch: -54, bend: 8, rfx: 28, rfz: 1, rfp: -8, lfx: 9, lfz: 1, lfp: -4, gx: -23, gz: 15, el: 48 },
+  { f: 9, e: 'lin', px: -8, pz: -25.5, pitch: -46, bend: 10, up: 12, rfx: 27, rfz: 0, rfp: 0, lfx: 0, lfz: 0, lfp: 0, gx: -25, gz: 1, el: 47, sy: 16, sr: -10, sp: 10, su: 1.5, fluff: 1, fr: 0.5, fl: 0.3 },
+  { f: 12, px: -7, pz: -24, pitch: -40, up: 8, sy: 24, sr: -16, sp: 14, su: 1, gx: -26, fr: 1.2, fl: 1 },
+  { f: 21, px: -8, py: 2, pz: -22, yaw: 74, pitch: -28, bend: 10, up: 6, rfx: 20, lfx: -9, gx: -25, gy: 12, el: 48, ro: -170, sy: 22, sr: -15 },
+  { f: 25, px: -9.5, py: 5, pz: -19, yaw: 58, pitch: -12, bend: 6, twist: -2, turn: 34, up: 2, rfx: 12, rfy: 3, lfx: -19, lfy: 4, lfp: 26, gx: -22.5, gy: 10, gz: 1, el: 53, ro: -160, L: 0.36, R: 0.5 },
+  { f: 28, px: -9.5, py: 6, pz: -17, yaw: 26, pitch: 2, bend: 4, twist: 0, turn: 22, up: -5, rfx: 6, rfy: 4, lfx: -24, lfy: 6, lfp: 48, lfz: 1.5, gx: 7, gy: 9, gz: 6, el: 74, ro: -118 },
+  { f: 31, px: -9.5, py: 6, pz: -18.5, yaw: 6, pitch: 4, bend: 5, turn: 14, up: -9, rfx: 4, rft: -8, lfx: -26, lfp: 56, lfz: 2, lft: 8, gx: 25, gy: -4.5, gz: 0, el: 90, ro: -90, L: 0.44, R: 0.5, le: 24, re: 24 },
+  { f: 35, px: -8.5, py: 5.4, pz: -17.4, yaw: 2, pitch: 3, bend: 3, turn: 10, up: -6, look: 0.3, gx: 24, gy: -3.9 },
+  { f: 43, px: -0.5, py: 0.3, pz: -1.4, pitch: 0, bend: -3, side: -1.5, roll: 1.2, twist: 0, turn: 2, up: 3, look: 0.8, rfx: 0, rfy: 0, lfx: 0, lfy: 0, lfp: 0, lfz: 0, gx: 16, gy: 1.2, open: 0.3, lon: 1, lx: 15.5, ly: 5, lz: 41, lda: -70, lde: 10, lpa: 200, lpe: 0, le: 30, arms: 1 },
+  { f: 43.6, lon: 0 },
+  { f: 45, lx: 10, ly: 16, lz: 54, lda: 10, lde: 60, lpa: 190, lpe: 0, le: 40 },
+  { f: 47, px: 0, py: 0, pz: -0.6, gx: 15.5, gy: 1.5, sy: 22, sr: -15, sp: 13, su: 1, lx: -7, ly: 9, lz: 66, lda: 205, lde: 22, lpa: -65, lpe: 0, le: 50, arms: 1.06 },
+  { f: 47.6 },
+  { f: 50, up: 4, sy: 0, sr: 0, sp: 0, su: 0, lx: -8.5, ly: 14.5, lz: 68 },
+  { f: 51.6, sy: -2, sr: 1.5, lx: -5, ly: 17.5, lz: 68, lda: 190, lde: 48 },
+  { f: 55.4, sy: 0, sr: 0, up: 2.5, look: 1, lx: 16, ly: 4.5, lz: 43, lda: -70, lde: 5, lpa: 200, le: 34, arms: 1, lon: 0 },
+  { f: 56, lon: 1 },
+  { f: 57, px: 0, py: 0, pz: -0.4, yaw: 0, twist: 2, bend: -2, side: -1.5, roll: 1.2, up: 2, look: 1, turn: 0, gx: 15.5, gy: 1.5, gz: 0, el: 90, ro: -90, L: 0.44, R: 0.5, le: 34, re: 30, open: 0.12, fluff: 1, fr: 0.8, fl: 0.8, rft: -8, lft: 8 },
+];
+/** (what streams after her, drawn out behind her into the light: from her back it turns over as it goes, so that the backbone comes to lie on top of it; a wave runs down it; as she is held it goes on past
+ * her, cracks, and falls) */
+const STREAM = (f: number) => (t: number, u: number): V3 => {
+  // (till she is past the beam before the wheel it is carried higher)
+  const over = 1 - sm((f - 10) / 5);
+  const place = (q: number): V3 => { const phi = (mixn(-90, mixn(42, 12, over), sm((q - 0.08) / 0.3)) + u * mixn(-110, mixn(62, 50, over), sm((q - 0.08) / 0.3))) * D, r = by3(q) * (1 - 0.34 * over), a = 2 * Math.PI * (q * 0.95 - f / 7.5); return [-60 * q, r * Math.sin(phi) + 3 * q * Math.sin(a + 1), r * Math.cos(phi) + 9 * q * Math.sin(a) + (9 + (31 + 24 * Math.max(0, u)) * over) * q]; };
+  return norm(sub(place(t + 0.03), place(t - 0.03)));
+};
+const by3 = (q: number): number => mixn(mixn(6, 34, sm((q - 0.08) / 0.62)), 26, sm((q - 0.7) / 0.3));
+const HOME_AIR = (f: number): Air => {
+  const yaw = numsAt(HOME, f).yaw * D, own = (v: V3): V3 => [v[0] * Math.cos(yaw) + v[1] * Math.sin(yaw), -v[0] * Math.sin(yaw) + v[1] * Math.cos(yaw), v[2]], v = (homeWay(f + 0.5)[0] - homeWay(f - 0.5)[0]) * 30, k = 1 - sm((f - 21) / 8), go = STREAM(f);
+  return { wind: own([-v * (f < 27 ? 1 : 0), 0, 0]), heavy: mixn(0.3, 1.25, sm((f - 20) / 10)), home: f < 24 ? 0.9 : 1.1, floor: 3.4 * sm((f - 12) / 8) * (1 - sm((f - 40) / 9)), k: 0.95 * k, plain: true, shape: (t, u) => own(go(t, u)) };
+};
+/** (the foot of the haft grinds and leaps in the joints of the flags: it is felt up to the skull) */
+const HOME_JOLT = (i: number): Partial<Nums> => { const k = i < 9 || i > 24 ? 0 : (1 - (i - 9) / 18) * [1, -0.7, 0.3, -1, 0.8, -0.2][(i * 5) % 6]; return { el: 1.3 * k, gz: Math.max(0, 0.9 * k), pz: -0.6 * Math.abs(k), bend: 1.2 * k, sr: 3 * k, sy: -2.5 * k }; };
+/** (her gown: close about her in the air, on the flags while she is down, over her knee while she kneels; and which fingers are out) */
+const HOME_MORE = (f: number, p: Pose): Partial<Pose> => ({
+  ...(f < 44 ? { skirt: { low: true, slim: 0.8 * (1 - sm((f - 5) / 5)), knee: sm((f - 24) / 5) * (1 - sm((f - 34) / 8)) } } : {}), ...(p.lFree ? { lFree: { ...p.lFree, two: true } } : {}),
+  // (what is still in the light is not seen; and no fold is white till her cloak lies)
+  ...(f < 12 ? { cut: { x: -homeWay(f)[0], face: 0.21 * TILE_DOTS, y: -homeWay(f)[1], z: 2.42 * TILE_DOTS - homeWay(f)[2], r: 1.47 * TILE_DOTS } } : {}), ...(f < 50 ? { aloft: true } : {}),
+});
+
 // --- ON THE CARD: the calmest thing in the row, until the backbone moves by itself; she takes no notice ------------------------------------------------------------------------------------
 const STIRS = (f: number): Air => {
   const k = sm((f - 42) / 16) * (1 - sm((f - 92) / 16)); if (k <= 0) return FLAT;
@@ -455,6 +514,7 @@ export const QUEEN: Record<string, MoveList> = {
   struck_f: list('struck_f', { K: STRUCK_F, n: 11, air: LASH(1) }, { pack: 'hurt' }),
   struck_b: list('struck_b', { K: STRUCK_B, n: 11, air: LASH(-1) }, { pack: 'hurt' }),
   fall: list('fall', { K: FALL, n: 60, air: FALLING, lay: LAY_FALL, more: LIGHTS }, { pack: 'hurt', shown: (i) => (i < 44 ? i : HALF(i)) }),
+  home: list('home', { K: HOME, n: HOME_AT.n, air: HOME_AIR, jolt: HOME_JOLT, more: HOME_MORE, lay: (f, was) => lerpNet(was, netOf('town_stand', 0), sm((f - 44) / 12)) }, { pack: 'home', town: true, only: 3 }),
   card: list('card', { K: breath(120, 2), n: 120, round: true, air: STIRS }, { loop: 0, pack: 'card', card: true, shown: HALF, still: 0 }),
 };
 
