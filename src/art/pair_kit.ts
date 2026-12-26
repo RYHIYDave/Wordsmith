@@ -111,3 +111,22 @@ export const KV = (t: number, keys: ReadonlyArray<readonly [number, V3, Ease?]>)
 export const KA = (t: number, keys: ReadonlyArray<readonly [number, readonly number[], Ease?]>): number[] => keyed(t, keys, (a, b, k) => a.map((v, i) => mixn(v, b[i], k))) as number[];
 /** He strains: a tremble from `a` to `b`. */
 export const shake = (t: number, a: number, b: number, amp: number, k: number): number => (t > a && t < b ? amp * Math.sin(t * 150 + k * 2.1) : 0);
+
+/** A way over the floor, in his own frame. */
+export const ownWay = (P: Place, w: V3): V3 => ownOf({ ...P, x: 0, y: 0, z: 0 }, w);
+
+/** WHAT IS IN THE FLOOR IS NOT SEEN: every piece cut off where it goes under `z0`; `only`: the parts whose names say so (all, if not given). */
+export function cutFloor(b: Solid7, z0 = 0, only?: RegExp): void {
+  const names = b.parts(), had = b.tris.splice(0), keep = only ? names.map((n) => !only.test(n)) : names.map(() => false);
+  for (const t of had) {
+    if (keep[t.g] || t.p.every((p) => p[2] >= z0)) { b.tris.push(t); continue; }
+    if (t.p.every((p) => p[2] < z0)) continue;
+    const out: { p: V3; u: number; v: number }[] = [], at = [0, 1, 2].map((i) => ({ p: t.p[i], u: t.uv[i * 2], v: t.uv[i * 2 + 1] }));
+    for (let i = 0; i < 3; i++) {
+      const a = at[i], c = at[(i + 1) % 3], ia = a.p[2] >= z0, ic = c.p[2] >= z0;
+      if (ia) out.push(a);
+      if (ia !== ic) { const k = (z0 - a.p[2]) / (c.p[2] - a.p[2]); out.push({ p: [mixn(a.p[0], c.p[0], k), mixn(a.p[1], c.p[1], k), z0], u: mixn(a.u, c.u, k), v: mixn(a.v, c.v, k) }); }
+    }
+    for (let i = 1; i + 1 < out.length; i++) b.tris.push({ ...t, p: [out[0].p, out[i].p, out[i + 1].p], uv: [out[0].u, out[0].v, out[i].u, out[i].v, out[i + 1].u, out[i + 1].v] });
+  }
+}

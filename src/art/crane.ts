@@ -14,10 +14,10 @@ import type { PaintView } from './skin';
 import { add, cross, dot, len, lerp3, mul, norm, sub } from './skeleton';
 import type { V3 } from './skeleton';
 import type { Painted7 } from './lobster';
-import { BEAK, BLACK, BURN, CROWN, D, GOLD, HORN, LEG, PINKED, WHITE, at3, bones, clamp, mixn, sq, turn, worldOf } from './pair_kit';
+import { BEAK, BLACK, BURN, CROWN, D, GOLD, HORN, LEG, PINKED, WHITE, at3, bones, clamp, cutFloor, mixn, sq, turn, worldOf } from './pair_kit';
 import type { Place } from './pair_kit';
 
-export const CR_CANVAS = { w: 900, h: 900, ax: 450, ay: 600 } as const;
+export const CR_CANVAS = { w: 600, h: 540, ax: 300, ay: 390 } as const;
 
 export interface CrPose extends Place {
   /** Her head: the back of her skull (her own frame); which way her neck leaves her body and comes to her head; which way her beak points; how far her head is laid over (degrees). */
@@ -231,7 +231,8 @@ export function craneSolid(P: CrPose): Solid7 {
   return b;
 }
 export function paintCr(P: CrPose, view: PaintView, still: CrPose | null = null): Painted7 {
-  const st = stage(view, CR_CANVAS.ax, CR_CANVAS.ay, CR_CANVAS);
-  const d = paint7(craneSolid(P), st, [], CR_CANVAS.w, CR_CANVAS.h, P.alive ? ENEMY_RIM : null, still ? craneSolid(still) : null);
+  const st = stage(view, CR_CANVAS.ax, CR_CANVAS.ay, CR_CANVAS), b = craneSolid(P);
+  cutFloor(b, 0, /^(bill|jaw|prim|sec|drape|tail)/);
+  const d = paint7(b, st, [], CR_CANVAS.w, CR_CANVAS.h, P.alive ? ENEMY_RIM : null, still ? craneSolid(still) : null);
   return { px: d.px, at: st.at, ax: CR_CANVAS.ax, ay: CR_CANVAS.ay };
 }

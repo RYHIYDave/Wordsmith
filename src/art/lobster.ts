@@ -14,10 +14,10 @@ import { stage } from './skin';
 import type { PaintView } from './skin';
 import { add, cross, lerp3, mul, norm, sub } from './skeleton';
 import type { V3 } from './skeleton';
-import { BURN, D, HORN, LIME, PALE, PINKED, RUST, SHELL, at3, bones, clamp, mixn, spike, sq, through, turn, worldOf } from './pair_kit';
+import { BURN, D, HORN, LIME, PALE, PINKED, RUST, SHELL, at3, bones, clamp, cutFloor, mixn, spike, sq, through, turn, worldOf } from './pair_kit';
 import type { Place } from './pair_kit';
 
-export const LB_CANVAS = { w: 900, h: 760, ax: 450, ay: 520 } as const;
+export const LB_CANVAS = { w: 640, h: 500, ax: 320, ay: 330 } as const;
 
 /** A claw: where the middle of its palm is, which way it points, which way its flat looks (his own frame); how far it is open (0 shut, 1 as wide as the knight is tall). */
 export interface Arm { hand: V3; fwd: V3; up: V3; open: number; elbow?: V3 }
@@ -51,9 +51,9 @@ const SHOULDER: V3 = [33, 15, -5];
 /** From his shoulder to his elbow, and on to the claw's heel. */
 const ARM = [31, 24];
 export const TAIL_ROOT: V3 = [-37, 0, 0];
-const TAIL_LEN = [13.5, 13.5, 13, 12.5, 12, 11];
+export const TAIL_LEN = [13.5, 13.5, 13, 12.5, 12, 11];
 /** From the middle of the palm: back to the wrist, on to where the fingers begin, their length: the cutter, the crusher. */
-export const CLAW = [{ back: 18, root: 16, long: 52 }, { back: 24, root: 18, long: 38 }] as const;
+export const CLAW = [{ back: 20, root: 18, long: 62 }, { back: 24, root: 18, long: 38 }] as const;
 
 export interface Claw { hand: V3; wrist: V3; elbow: V3; shoulder: V3; fwd: V3; into: V3; up: V3 }
 /** Claw `k` as it lies (his own frame): `into`: across it, toward its loose finger, which is on his inner side. */
@@ -130,7 +130,7 @@ export function lobsterSolid(P: LbPose, only?: 'finger'): Solid7 {
       if (hash(Math.floor(u * 8), Math.floor(v * 24) + k * 5, 6) > 0.93) return [horn, clamp(t, 2, 5)];
       return 0;
     } });
-    const [hw, hh] = k ? [26, 16.5] : [15, 11.5];
+    const [hw, hh] = k ? [26, 16.5] : [17.5, 12.5];
     // (its two fingers: the loose one on his inner side, swinging wide; the fast one grown out of the palm)
     const sw = (deg: number): V3 => turn(F, U, deg), side = -s;
     const looseD = sw(-side * (2 + 66 * o)), fastD = sw(side * (2 + 14 * o)), E = (d: V3, q: number): V3 => mul(norm(cross(U, d)), q);
@@ -139,7 +139,7 @@ export function lobsterSolid(P: LbPose, only?: 'finger'): Solid7 {
     // (toward the other finger: whichever way that is)
     const eL = mul(inL, Math.sign(-(inL[0] * I[0] + inL[1] * I[1] + inL[2] * I[2])) || 1), eF = mul(inF, Math.sign(inF[0] * I[0] + inF[1] * I[1] + inF[2] * I[2]) || 1);
     const fingerM = b.stuff({ ramp: SHELL, gain: 1.62, lift: -0.25, gloss: 0.984, shine: 2, whole: 3, paint: (u, v, t) => (u > (k ? 0.86 : 0.8) ? [horn, clamp(t + 1, 2, 6)] : u < 0.1 ? [rust, t] : v > 0.26 && v < 0.42 ? [rust, t] : 0) });
-    const loose = finger(`${n}l`, fingerM, rootL, looseD, eL, U, C.long, k ? 11 : 7, k ? 11.5 : 7, k ? 0.16 : 0.15, k ? 0.56 : 0.2, k ? 0.13 : 0.08);
+    const loose = finger(`${n}l`, fingerM, rootL, looseD, eL, U, C.long, k ? 11 : 8, k ? 11.5 : 7.6, k ? 0.16 : 0.15, k ? 0.56 : 0.2, k ? 0.13 : 0.08);
     const teeth = (at: (f: number, q: number) => V3, d: V3, e: V3, tag: string): void => {
       if (k) {
         // (the crusher's: four lumps like molars, the first the largest)
@@ -147,14 +147,14 @@ export function lobsterSolid(P: LbPose, only?: 'finger'): Solid7 {
       } else {
         // (the cutter's: a saw, long and short by turns, leaning in)
         for (let i = 0; i < 8; i++) {
-          const f = 0.13 + i * 0.1, L = i % 2 ? 3.6 : 5.6, r = at(f, 0.86), a = W(at3(r, d, -2.5)), z = W(at3(r, d, 2.5)), p = W(at3(at3(r, e, L), d, -1.2)), h = 1.6;
+          const f = 0.12 + i * 0.1, L = i % 2 ? 4.4 : 7, r = at(f, 0.86), a = W(at3(r, d, -3)), z = W(at3(r, d, 3)), p = W(at3(at3(r, e, L), d, -1.4)), h = 1.9;
           b.tri(`${n}${tag}`, edgeM, add(a, T(mul(U, h))), add(z, T(mul(U, h))), p, 0.04); b.tri(`${n}${tag}`, edgeM, add(z, T(mul(U, -h))), add(a, T(mul(U, -h))), p, -0.04);
         }
       }
     };
     teeth(loose, looseD, eL, 'tl');
     if (part) return;
-    const fast = finger(`${n}f`, fingerM, rootF, fastD, eF, U, C.long * 0.98, k ? 13 : 7.4, k ? 12.5 : 7.2, k ? 0.13 : 0.12, k ? 0.52 : 0.2, k ? 0.1 : 0.06);
+    const fast = finger(`${n}f`, fingerM, rootF, fastD, eF, U, C.long * 0.98, k ? 13 : 8.4, k ? 12.5 : 7.8, k ? 0.13 : 0.12, k ? 0.52 : 0.2, k ? 0.1 : 0.06);
     teeth(fast, fastD, eF, 'tf');
     // the palm: swollen, broadest past its middle, its outer side the rounder
     const P0 = (f: number, w: number, h: number, sh = 0): V3[] => Array.from({ length: 14 }, (_, j) => { const a = (j / 14) * Math.PI * 2, cs = Math.cos(a), sn = Math.sin(a), q = 2.3, m = (Math.abs(cs) ** q + Math.abs(sn) ** q) ** (-1 / q); return W(at3(at3(c.hand, F, f, I, sh - cs * m * w), U, sn * m * h)); });
@@ -226,8 +226,8 @@ export function lobsterSolid(P: LbPose, only?: 'finger'): Solid7 {
     b.loft(`root${i}`, rust, [h(0.46, 0.985), h(-0.2, 0.9)], { open: true, back: deep });
     // (under it: a pale band, and a pair of small paddles)
     const U0 = (k: number, w: number, z: number): V3[] => [W(at3(at3(pts[i], d, L * k), yl, RY[i] * w, u, -RZ[i] * z)), W(at3(at3(pts[i], d, L * k), yl, 0, u, -RZ[i] * (z + 0.14))), W(at3(at3(pts[i], d, L * k), yl, -RY[i] * w, u, -RZ[i] * z))];
-    b.loft(`under${i}`, pale, [U0(1.1, 0.86, 0.42), U0(0.55, 0.9, 0.52), U0(0.3, 0.9, 0.4)], { open: true, back: deep, dk: (q) => (q ? -0.12 : 0) });
-    b.loft(`under${i}b`, deep, [U0(0.32, 0.88, 0.38), U0(-0.1, 0.86, 0.36)], { open: true });
+    b.loft(`under${i}`, pale, [U0(1.12, 0.88, 0.42), U0(0.55, 0.92, 0.53), U0(0.16, 0.92, 0.42)], { open: true, back: deep, dk: (q) => (q ? -0.1 : 0) });
+    b.loft(`under${i}b`, rust, [U0(0.18, 0.9, 0.39), U0(-0.12, 0.88, 0.38)], { open: true, back: deep });
     if (i < 5) for (const s of [1, -1]) {
       const a = at3(at3(pts[i], d, L * 0.8), yl, s * RY[i] * 0.42, u, -RZ[i] * 0.5), w = norm(at3(mul(d, 0.62 + 0.2 * Math.sin(P.chew * 6.28 + i)), u, -0.75, yl, s * 0.3)), c2 = cross(w, yl);
       b.loft(`pad${i}${s}`, rust, [0, 0.4, 0.8, 1].map((q, n) => { const g = [1.6, 3.4, 3.2, 1][n], o = at3(a, w, q * 11); return [W(at3(o, yl, -g)), W(at3(o, c2, 0.8)), W(at3(o, yl, g))]; }), { open: true, dk: (_q, j) => (j ? -0.08 : 0.05) });
@@ -305,7 +305,8 @@ export function lobsterSolid(P: LbPose, only?: 'finger'): Solid7 {
 
 export interface Painted7 { px: Px; at: (p: V3) => readonly [number, number]; ax: number; ay: number }
 export function paintLb(P: LbPose, view: PaintView, still: LbPose | null = null, only?: 'finger'): Painted7 {
-  const st = stage(view, LB_CANVAS.ax, LB_CANVAS.ay, LB_CANVAS);
-  const d = paint7(lobsterSolid(P, only), st, [], LB_CANVAS.w, LB_CANVAS.h, P.alive ? ENEMY_RIM : null, still ? lobsterSolid(still, only) : null);
+  const st = stage(view, LB_CANVAS.ax, LB_CANVAS.ay, LB_CANVAS), b = lobsterSolid(P, only);
+  cutFloor(b, 0, /^(claw|leg|whip|fan|ring|hook|barb|under|root|pad)/);
+  const d = paint7(b, st, [], LB_CANVAS.w, LB_CANVAS.h, P.alive ? ENEMY_RIM : null, still ? lobsterSolid(still, only) : null);
   return { px: d.px, at: st.at, ax: LB_CANVAS.ax, ay: LB_CANVAS.ay };
 }
