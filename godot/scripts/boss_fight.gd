@@ -63,8 +63,8 @@ func begin() -> void:
 func where_to_stand() -> Vector2:
 	var b = targets[0]
 	var map = main.map
-	if main.place == "final" or Door.by_himself(kind):
-		# (in the Chieftain's jungle: at the end of the street that leads to him)
+	if main.place == "final" or main.lake != null or Door.by_himself(kind):
+		# (in the Chieftain's jungle: at the end of the street that leads to him; on the Mist Wolf's lake: where one comes down onto the ice)
 		return hero.world
 	for d in map.doors:
 		# (floor 3's gate is the Chained One's: the Stoker is met in his own hall)

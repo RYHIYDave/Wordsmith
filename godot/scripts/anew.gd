@@ -114,7 +114,8 @@ const FIGHTS := {
 	"censor": {"on": [["censoranew", "censor_anew", "CENSOR_ANEW"], ["censorintro", "boss_cines/censor", "CENSOR_INTRO"]]},
 	"princess": {"on": [["princessanew", "princess_anew", "PRINCESS_ANEW"], ["princessfight", "princess_anew", "PRINCESS_FIGHT"], ["princessintro", "boss_cines/princess", "PRINCESS_INTRO"]], "hall": 16},
 	"prince": {"on": [["princeanew", "prince_anew", "PRINCE_ANEW"], ["princefight", "prince_anew", "PRINCE_FIGHT"], ["princeintro", "boss_cines/prince", "PRINCE_INTRO"]], "hall": 17},
-	"wolf": {"on": [["wolfanew", "act1/mistwolf_anew", "WOLF_ANEW"], ["wolffight", "act1/wolf_fight", "WOLF_FIGHT"], ["wolfarrives", "boss_cines/mistwolf", "WOLF_ARRIVES"]], "hall": 9},
+	## (he is met on his frozen lake, a place of its own, and nowhere else: with him in it the pinewood's glade has no wolf: snow/wolf_lake.gd)
+	"wolf": {"on": [["wolfanew", "act1/mistwolf_anew", "WOLF_ANEW"], ["wolffight", "act1/wolf_fight", "WOLF_FIGHT"], ["wolfarrives", "boss_cines/mistwolf", "WOLF_ARRIVES"], ["wolfice", "snow/wolf_lake", "WOLF_ICE"]]},
 	"gqueen": {"on": [["gqueenanew", "gqueen_anew", "GQUEEN_ANEW"], ["gqueenfight", "act3/gqueen_fight", "GQUEEN_FIGHT"], ["gqueenintro", "boss_cines/gqueen", "GQUEEN_INTRO"], ["gqueenanewintro", "boss_cines/gqueen_anew", "GQUEEN_ANEW_INTRO"]], "hall": 18},
 	"king": {"on": [["gkinganew", "gking_anew", "GKING_ANEW"], ["gkingintro", "boss_cines/gking", "GKING_INTRO"]]},
 	"moth": {"on": [["mothanew", "act3/moth_anew", "MOTH_ANEW"], ["mothintro", "boss_cines/moth", "MOTH_INTRO"], ["mothlight", "act3/moth_anew_rig", "LIGHT"]], "hall": 20},

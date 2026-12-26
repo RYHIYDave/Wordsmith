@@ -1,11 +1,12 @@
 ## THE MIST WOLF'S HALL: a frozen mountain lake by night, the fall behind it that froze as it fell (src/art/wolf_lake.ts, tools/wolf_lake_bake.ts:
-## assets/wolf_lake/). Behind WOLF_ICE: off, nothing here is ever made (`--wolfice=1 --place=wolf_lake`; main.gd _build).
+## assets/wolf_lake/). Behind WOLF_ICE, which goes on with his new fight (anew.gd FIGHTS): off, nothing here is ever made. It is a place of its own, `wolf_lake` (main.gd _build; `--place=wolf_lake`):
+## the boss list leads to it (boss_door.gd), and with it on he is met here ALONE: the pinewood's glade has no wolf.
 ##   THE HALL is one picture, one byte a dot, coloured by one shader; what stands on the lake and round it are pieces of one sheet, coloured the same.
 ##   THE MIST on it is snow/wolf_mist.gd; its ice, what his claws do to it and what his howl breaks out of the fall, snow/wolf_ice.gd. Both are made as the wolf first asks for them.
 ##   A CLOUD goes before the moon (`cloud`): its shade comes over the lake from the left, half a second; and goes from it the same way, twice as fast.
 extends Node2D
 
-## PICTURES FIRST: off until the yes.
+## PICTURES FIRST: off until the yes. (`--wolfice=1` for a run; `--newfights=wolf`: he with all that is his.)
 static var WOLF_ICE := false
 
 const Iso := preload("res://scripts/iso.gd")
@@ -116,23 +117,17 @@ func spot(_at: Vector2, _r: float, _a: float) -> void:
 	pass
 
 
-## THE LAKE'S OWN SOUNDS: each has its moment here; one whose file is not made yet is noted in `wished`, and what the lake has that is nearest to it is heard in its place
-## (docs/audit/2026-12-26/wolf-seen/SOUNDS.md).
+## THE LAKE'S OWN SOUNDS (docs/audit/2026-12-26/wolf-seen/SOUNDS.md): each has its moment here; one whose file is not there is noted in `wished` (check_wolf_anew.gd says so).
 static var wished: Array = []
 
 
-func sound(what: String, db := 0.0, instead := "", instead_db := 0.0, pitch := 1.0) -> void:
+func sound(what: String, db := 0.0) -> void:
 	if hero == null or not is_instance_valid(hero) or hero.sfx == null:
 		return
 	if ResourceLoader.exists("res://assets/sound/%s_1.mp3" % what):
 		hero.sfx.play(what, db)
-		return
-	wished.append(what)
-	if instead != "":
-		hero.sfx.play(instead, instead_db)
-		var p = hero.sfx.last_player
-		if p != null and p.playing and pitch != 1.0:
-			p.pitch_scale = pitch
+	else:
+		wished.append(what)
 
 
 ## What his foot falls on: snow, or ice; till there are steps of both, the nearest the game has.

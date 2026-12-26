@@ -130,12 +130,6 @@ func hear(m, name: String, db := 0.0, long := 0.0, left_ := 0.0) -> void:
 		p.seek(long - left_)
 
 
-## What the lake has no sound for yet: when it would be heard (docs/audit/2026-12-26/wolf-seen/SOUNDS.md).
-func lacks(_m, name: String, instead := "", instead_db := 0.0, pitch := 1.0) -> void:
-	if ground != null:
-		ground.lake.sound("wolfn_" + name, 0.0, "" if instead == "" else "wolfn_" + instead, instead_db, pitch)
-
-
 var _cried := -99.0
 
 
@@ -1580,7 +1574,7 @@ func _down(m, was: float, hero) -> void:
 			# (it gives under him, and holds)
 			if is_instance_valid(b[2]):
 				b[2].trodden()
-				lacks(m, "lands")
+				hear(m, "lands")
 		else:
 			hear(m, "claw", 0.0)
 			if ice != null:

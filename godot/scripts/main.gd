@@ -3299,6 +3299,9 @@ func _build(where: String, arrive: String) -> void:
 		# (THE PORTAL RUN: one level has one boss: portal_run.gd one_boss)
 		if where.begins_with("floor") and PortalRun.active(self):
 			PortalRun.one_boss(self, mdata, map)
+		# (THE MIST WOLF IS MET ON HIS LAKE, WHERE HE HAS IT, AND NOWHERE ELSE: none in the pinewood's glade then: snow/wolf_lake.gd)
+		if where == "floor9" and WolfLake.WOLF_ICE:
+			mdata["monsters"] = (mdata["monsters"] as Array).filter(func(d): return str(d["kind"]) != "mistwolf")
 		# (the kinds of which the floor's file itself lays a plain one, before this visit's rolls: monsters.gd CRIER_CALLS)
 		monsters.file_plain = Monsters.plain_kinds(mdata)
 		# (A FLOOR'S PACKS LAID ANEW EACH VISIT: its ordinary packs dealt out afresh by the visit's number, before any grows: shuffle_visit.gd)

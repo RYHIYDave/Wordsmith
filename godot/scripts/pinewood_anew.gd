@@ -198,7 +198,7 @@ func _materials() -> void:
 	_flows = more["flows"]
 	_region = Image.create_from_data(int(more["rw"]), int(more["rh"]), false, Image.FORMAT_RGBA8, Marshalls.base64_to_raw(more["region"]))
 	# (and the wood behind its rock stands in the same night, further back than the glade's own reaches: the eye goes up there as it howls)
-	if load("res://scripts/act1/wolf_fight.gd").WOLF_FIGHT:
+	if load("res://scripts/act1/wolf_fight.gd").in_glade():
 		var mid := Vector2(more["glade"][0], more["glade"][1])
 		for y in _region.get_height():
 			for x in _region.get_width():
@@ -221,7 +221,7 @@ func _materials() -> void:
 		for x in c.size():
 			_tone_was.set_pixel(x, row[1], Color8(int(c[x][0]), int(c[x][1]), int(c[x][2])))
 	# (the Mist Wolf's fight thought anew, off: its glade by moonlight is GREEN, as its drawn page has it: every lane cut in its fog shows it)
-	if load("res://scripts/act1/wolf_fight.gd").WOLF_FIGHT:
+	if load("res://scripts/act1/wolf_fight.gd").in_glade():
 		for m in MOONGREEN:
 			for i in 9:
 				var x: int = int(_flows[0]) + (int(m) - 13) * 9 + i

@@ -1,6 +1,6 @@
 # The Mist Wolf on his lake: his sounds
 
-Seven that were lacking are in (two takes each, `docs/audit/2026-12-26/sounds/wolf_seen/` on the branch that made them; here `godot/assets/sound/`), at 0 dB on the scale of `docs/audit/2026-12-24/sounds/wolf/`, neither louder nor lower than they were made. No stand-in is heard in either film.
+All seven that were lacking are in and heard, and `wolfn_lands` with them (two or three takes each, `docs/audit/2026-12-26/sounds/wolf_seen/` and `wolf_lands/` on the branch that made them; here `godot/assets/sound/`), at 0 dB on the scale of `docs/audit/2026-12-24/sounds/wolf/`, neither louder nor lower than they were made. No stand-in is heard in either film, and no moment is mute.
 
 | piece | its moment |
 |---|---|
@@ -11,14 +11,7 @@ Seven that were lacking are in (two takes each, `docs/audit/2026-12-26/sounds/wo
 | `wolfn_strikes` | a piece strikes the lake and stays standing in it: of the five, 0.42 s apart, the first, the third and the fourth |
 | `wolfn_smash` | he leaps through a standing block, at the hero behind it |
 | `wolfn_falls_in` | a block has stood its time and sinks in on itself; of several that go together one is heard |
-
-## Still mute: one
-
-| piece | the moment | what one should hear | how long | in the films |
-|---|---|---|---|---|
-| `wolfn_lands` | HE COMES DOWN OVER THE ICE: from the ledge onto a standing block, from there onto a second, half a second apart; other pieces still strike round him | a heavy soft body on ice, four sets of claws bite at once, the block gives one short crack and holds; no voice | 0.35 s | the Warrior's at 33.8, 34.4, 63.3 and 63.8 s; the Ranger's at 19.3, 19.9, 40.8 and 41.4 s |
-
-As soon as a file of that name lies in `godot/assets/sound/` it is heard, without a change of the code (`godot/scripts/snow/wolf_lake.gd`, `sound`).
+| `wolfn_lands` | he comes down over the ice after the howl: his four sets of claws bite on a standing block, it gives one crack and holds: once on each block, half a second apart |
 
 ## What of the lake's sounds stayed, and what went
 

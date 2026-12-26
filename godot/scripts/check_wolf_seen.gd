@@ -4,6 +4,7 @@
 ##   `--what=stills`  each of his moves, its sign at half its warning and its blow, and what comes of it (`--pose=a,b`: only these), bare
 ##   `--what=numbers` whole fights reckoned, nothing drawn (`--cls=a,b --hands=mid,never,far --n=12 --seed=`): WOLFNUM lines, one a fight, and one a hero
 ##   `--what=light`   he at four places of the lake, in the moon and under the ring's cloud, each with him and without: how far his lightness is from the floor's (tools/wolf_seen_light.py)
+##   `--what=where`   on which places he is met: the pinewood's glade, his lake, and where the boss list leads (also with the new fights off, and out of a pack)
 ##   `--what=film`    one whole run for a film: he walks in, his arrival, the fight with a middling hand, his end (`--frames= --sounds=<file> --cls= --seed= --end=6`)
 extends "res://scripts/check_wolf_anew.gd"
 
@@ -16,6 +17,9 @@ func run(main, hero, d: String) -> void:
 	_season()
 	if str(M._arg("what")) == "life":
 		await _life()
+		return
+	if str(M._arg("what")) == "where":
+		await _met_where()
 		return
 	M.go_to("wolf_lake", "down")
 	await M._wait(1.5)
@@ -51,6 +55,33 @@ func run(main, hero, d: String) -> void:
 			await _fall()
 		"film":
 			await _film()
+
+
+## `--what=where`: a line a place, OK or WRONG. With his new fight on: none in the glade, one on the lake, drawn from what is the lake's alone; without it: one in the glade, as today.
+func _met_where() -> void:
+	var Lake = load("res://scripts/snow/wolf_lake.gd")
+	var Door = load("res://scripts/boss_door.gd")
+	var on_: bool = Lake.WOLF_ICE
+	var wrong := 0
+	for q in [["floor9", 0 if on_ else 1], ["wolf_lake", 1 if on_ else -1]]:
+		if q[1] < 0:
+			continue
+		await M.go_to(q[0], "start")
+		await M._wait(1.2)
+		var got: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and not m.dead and m.kind == "mistwolf")
+		var others := {}
+		for m in M._monsters.list:
+			if is_instance_valid(m) and not m.dead and (m.boss or m.kind in ["warchief", "stag"]):
+				others[m.kind] = 1
+		var drawn: Array = got.map(func(m): return "%s, of %d life" % [m.art.name, roundi(m.max_life)])
+		var right: bool = got.size() == int(q[1]) and (q[0] != "wolf_lake" or got[0].art.name == "mistwolf_hunt")
+		wrong += 0 if right else 1
+		print("WOLFWHERE %s %s: %d of him%s; the other bosses there: %s" % ["OK" if right else "WRONG", q[0], got.size(), " (%s)" % drawn[0] if not drawn.is_empty() else "", ", ".join(others.keys())])
+	var to: String = Door.place_of("mistwolf")
+	var led: bool = to == ("wolf_lake" if on_ else "floor9")
+	wrong += 0 if led else 1
+	print("WOLFWHERE %s the boss list leads to him on %s" % ["OK" if led else "WRONG", to])
+	print("WOLFWHERE done, his new fight %s: %d wrong" % ["on" if on_ else "off", wrong])
 
 
 ## `--what=life [--at=<place>]`: how much life he has against each hero, there (the flags of the lake off: as the live game has it).

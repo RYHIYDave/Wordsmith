@@ -28,6 +28,12 @@ const Looks := preload("res://scripts/act1/wolf_looks.gd")
 
 static var WOLF_FIGHT := false
 
+
+## Whether it is fought in the glade: where he has his frozen lake he is met there alone (snow/wolf_lake.gd WOLF_ICE).
+static func in_glade() -> bool:
+	return WOLF_FIGHT and not load("res://scripts/snow/wolf_lake.gd").WOLF_ICE
+
+
 ## Its walk, tiles a second; a round of its pictures. How far off him it keeps.
 const PROWL := {"pace": 1.5, "round": 1.0, "near": 3.4, "far": 4.8, "least": 1.2, "most": 2.3}
 const SINK := 0.4

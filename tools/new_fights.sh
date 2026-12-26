@@ -33,11 +33,13 @@ one() {
       WS_PROFILE_CLS="$CLS" WS_RK_FIGHTS=1 WS_RK_HAND=$HANDS $H --only=princessdeadly --boss=princess --princessintro=0;;
       eye) $H --only=eyefeast --what=deadly --secs=260 --heroes=$C --hands=${HANDS// /,};;
       gqueen) WS_PROFILE_CLS="$CLS" WS_RK_FIGHTS=1 WS_RK_HAND=$HANDS $H --only=gqueendeadly --boss=gqueen;;
+      wolf) # (on his lake, where alone he is met)
+      for c in $CLS; do $H --only=wolfseen --what=numbers --cls=$c --hands=mid --n=1; done;;
       moth) $H --only=mothanew --what=hard --cls=$C --fights=1 $([ "$HANDS" = middling ] && echo --hand=middling);;
       *) WS_PROFILE_CLS="$CLS" WS_RK_FIGHTS=${FIGHTS:-1} $H --only=ratkingdeadly --boss=$K --hands=${HANDS// /,};; esac;;
     sides) case $k in wordsmith|unfinished) return;; pair) $H --only=leftright --kinds=scraper,quill;; *) $H --only=leftright --kinds=$K;; esac;;
   esac > "$L" 2>&1
-  echo "$k: exit $?, script errors $(grep -c 'SCRIPT ERROR' "$L"), shaders' $(grep -c 'SHADER ERROR' "$L"), pictures missing $(grep -c 'Resource file not found' "$L"), other errors $(grep -c '^ERROR' "$L") | $(grep -E '^(HFIGHT|UFIGHT|FLESHFIGHT|CRF|DEADLY|WS[A-Z]*|CHAINEDFIGHT DONE|CRIER[A-Z]* |PHDEADLY|BOSSINTRO: |ARRIVALS?.*checks|RKDEADLY \{|AMDEADLY \{|MOTHHARD|STOKERFIGHT|TKHANDS|PFFIGHT|PFDEADLY|PRINCE|LEFTRIGHT DONE|WARDENFIGHT|WF)' "$L" | tail -4 | cut -c1-300)"
+  echo "$k: exit $?, script errors $(grep -c 'SCRIPT ERROR' "$L"), shaders' $(grep -c 'SHADER ERROR' "$L"), pictures missing $(grep -c 'Resource file not found' "$L"), other errors $(grep -c '^ERROR' "$L") | $(grep -E '^(HFIGHT|UFIGHT|FLESHFIGHT|CRF|DEADLY|WS[A-Z]*|CHAINEDFIGHT DONE|CRIER[A-Z]* |PHDEADLY|BOSSINTRO: |ARRIVALS?.*checks|RKDEADLY \{|AMDEADLY \{|MOTHHARD|STOKERFIGHT|TKHANDS|PFFIGHT|PFDEADLY|PRINCE|LEFTRIGHT DONE|WARDENFIGHT|WOLFNUM|WF)' "$L" | tail -4 | cut -c1-300)"
 }
 export -f one
 printf '%s\n' $N | xargs -P "${JOBS:-4}" -I{} bash -c 'one {}' | tee "$OUT/$PH.txt"
