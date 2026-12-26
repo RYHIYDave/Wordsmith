@@ -44,7 +44,7 @@ R = list(rows.values())
 if "--rows" in sys.argv:
     for r in sorted(R, key=lambda r: (r["ph"], r["f"], r["n"], r["hand"], r["cls"])):
         print(r["ph"], r["f"], "as", r["n"], r["cls"], r["hand"], ("falls %d top %.0f%% (%s) %d s %s%s" % (r["falls"], r["top"] * 100, r["by"], r["t"], r["end"], (" low %.0f%%" % (r["low"] * 100) if "low" in r else "") + (" life %s left %.0f%%" % (r.get("life"), r["left"] * 100) if "left" in r else ""))) if r["ok"] else "NO RESULT", "ERR %d" % r["err"] if r["err"] else "")
-print("%-28s | %-42s | %s" % ("place", "ON THE WAY  middling; careless; top blow", "AT ITS BOSS  middling; careless; top blow; a fight's seconds, middling, by level (one not ended reckoned on)"))
+print("%-28s | %-42s | %s" % ("place", "ON THE WAY  middling; careless; top blow", "AT ITS BOSS  middling; careless; top blow; a fight's seconds, middling, by level (one not ended reckoned on) | A LEVEL, minutes, middling"))
 for f in [c for c in CARDS if any(r["f"] == c for r in R)]:
     cell = {}
     for ph in ("way", "boss"):
@@ -61,4 +61,8 @@ for f in [c for c in CARDS if any(r["f"] == c for r in R)]:
             secs = lambda n: [r["t"] / max(0.02, 1 - r.get("left", 0)) for r in g if r["n"] == n and r["hand"] == "middling"]
             o.append("/".join("%.0f" % (sum(secs(n)) / len(secs(n))) if secs(n) else "-" for n in sorted({r["n"] for r in g})))
         cell[ph] = "; ".join(o)
-    print("%-8s %-19s | %-42s | %s" % (f, CARDS[f], cell["way"], cell["boss"]))
+        # (a whole level with the middling hand: the way and the fight, minutes, least to most over the heroes and the levels)
+        t = [r["t"] / max(0.02, 1 - r.get("left", 0)) for r in g if r["hand"] == "middling"]
+        cell["t" + ph] = (min(t), sum(t) / len(t), max(t)) if t else None
+    T = [a + b for a, b in zip(cell["tway"], cell["tboss"])] if cell["tway"] and cell["tboss"] else None
+    print("%-8s %-19s | %-42s | %-60s | %s" % (f, CARDS[f], cell["way"], cell["boss"], "%.1f (%.1f to %.1f)" % (T[1] / 60, T[0] / 60, T[2] / 60) if T else "-"))
