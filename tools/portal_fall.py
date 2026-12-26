@@ -1,12 +1,10 @@
 #!/usr/bin/env python3
-"""THE WAY THROUGH (godot/scripts/portal_fall.gd): what he falls down between the wheel and a level. Two pictures, in one file laid out as the wheel's own
+"""THE WAY THROUGH (godot/scripts/portal_fall.gd): the wall of what one flies through between the wheel and a level. One picture, in a file laid out as the wheel's own
 (tools/godot_portal.ts pack), godot/assets/portal/fall.solid:
-  strands  the wall of the well: the wheel's water seen from inside, a byte a dot: how light it is there. Its width is once round the well, its height the way down in
-           equal shares of the distance's logarithm, so that nothing is drawn out of shape wherever it is; it meets itself both ways. The inks are godot's.
-  signs    the wheel's own carved signs, just as src/art/portal_anew.ts has them (SIGNS and signAt are read out of that file and run, nothing is drawn again): how
-           far each dot is from the nearest stroke.
+  strands  the wheel's water seen from inside, two bytes a dot: how light it is there, and how far the hair of it that runs there reaches (where a light on it ends, or the
+           wall itself, it ends in rags). Its width is once round, its height a stretch of the way; it meets itself both ways. The inks are godot's.
   python3 tools/portal_fall.py [--look=<dir>]"""
-import gzip, json, os, re, struct, subprocess, sys
+import gzip, json, os, struct, sys
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -78,48 +76,25 @@ def strands():
     return np.round((T + 1) * 127.5).astype(np.uint8)
 
 
-# --- the signs ---
-
-CELL, ACROSS, REACH, FAR = 56, 6, 1.25, 0.5
-
-
-def signs():
-    src = open(os.path.join(HERE, "..", "src", "art", "portal_anew.ts"), encoding="utf8").read()
-    a = src.index("export const SIGNS")
-    its = src[src.index("{", a):src.index("\n};", a) + 2]
-    b = src.index("export function signAt")
-    told = src[b:src.index("\n}", b) + 2]
-    told = told.replace("export function signAt(place: number, x: number, y: number): number", "function signAt(place, x, y)")
-    js = "const mx = Math.max, mn = Math.min, ab = Math.abs, D = Math.PI / 180;\nconst SIGNS = " + its + ";\n" + told + """
-const C = %d, R = %f, F = %f, out = {};
-for (const k of Object.keys(SIGNS)) { const L = []; for (let y = 0; y < C; y++) for (let x = 0; x < C; x++) L.push(Math.round(Math.min(1, signAt(Number(k), ((x + 0.5) / C * 2 - 1) * R, (1 - (y + 0.5) / C * 2) * R) / F) * 255)); out[k] = L; }
-console.log(JSON.stringify(out));""" % (CELL, REACH, FAR)
-    got = json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)
-    down = (len(got) + ACROSS - 1) // ACROSS
-    sheet = np.full((down * CELL, ACROSS * CELL), 255, np.uint8)
-    for k, L in got.items():
-        i = int(k) - 1
-        y, x = i // ACROSS * CELL, i % ACROSS * CELL
-        sheet[y:y + CELL, x:x + CELL] = np.array(L, np.uint8).reshape(CELL, CELL)
-    return sheet, len(got)
+def hairs():
+    """Each hair of it runs as the strands do, and is as long as it is: a number for each, all the way."""
+    Y, X = np.mgrid[0:H, 0:W].astype(np.float64)
+    hair = np.floor((X / W * 2 - Y / H) * 62) % 62
+    return (np.round((hsh(hair, 3.0) * 0.65 + hsh(np.floor(hair / 62 * 23), 5.0) * 0.35) * 31) * 8).astype(np.uint8)
 
 
 def main():
-    pics, blobs, at = [], [], 0
-    s, many = signs()
-    for key, p in (("strands", strands()), ("signs", s)):
-        z = gzip.compress(p.tobytes(), 9, mtime=0)
-        pics.append({"key": key, "x": 0, "y": 0, "w": p.shape[1], "h": p.shape[0], "at": at, "n": len(z), "whole": p.size})
-        blobs.append(z)
-        at += len(z)
-        for a in sys.argv[1:]:
-            if a.startswith("--look="):
-                from PIL import Image
-                Image.fromarray(p).save(os.path.join(a[7:], key + ".png"))
-    raw = json.dumps({"cell": CELL, "across": ACROSS, "reach": REACH, "far": FAR, "many": many, "pics": pics}).encode()
+    p = np.dstack([strands(), hairs()])
+    z = gzip.compress(p.tobytes(), 9, mtime=0)
+    for a in sys.argv[1:]:
+        if a.startswith("--look="):
+            from PIL import Image
+            for i, n in enumerate(("strands", "hairs")):
+                Image.fromarray(p[..., i]).save(os.path.join(a[7:], n + ".png"))
+    raw = json.dumps({"pics": [{"key": "strands", "x": 0, "y": 0, "w": W, "h": H, "at": 0, "n": len(z), "whole": p.size}]}).encode()
     head = gzip.compress(raw, 9, mtime=0)
-    open(OUT, "wb").write(b"PRTL" + struct.pack("<II", len(head), len(raw)) + head + b"".join(blobs))
-    print("fall.solid", os.path.getsize(OUT) // 1024, "KB;", many, "signs")
+    open(OUT, "wb").write(b"PRTL" + struct.pack("<II", len(head), len(raw)) + head + z)
+    print("fall.solid", os.path.getsize(OUT) // 1024, "KB")
 
 
 main()

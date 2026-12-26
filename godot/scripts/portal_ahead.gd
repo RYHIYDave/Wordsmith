@@ -1,6 +1,6 @@
 ## NO WAITING BETWEEN HIS TOWN AND A LEVEL (`--portalahead=0|1`; on with the run: portal_run.gd). Three things, each of use without the others:
-##   THE LIGHT GOES ON TURNING (`trip`): the light he walks into fills the screen from its own middle, and turns there while the place he goes to is laid; it
-##     draws back into the light he comes out of. Nothing of the game steps meanwhile (`_hold`), nothing is saved, no page opens; the music goes on.
+##   THE WAY THROUGH (`trip`; portal_fall.gd): into the light he walks into, through it while the place he goes to is laid, and out of its far end into that
+##     place, one flight seen through his own eyes. Nothing of the game steps meanwhile (`_hold`), nothing is saved, no page opens; the music goes on.
 ##   A PLACE IS LAID IN PIECES (`cut`): main.gd _build and all it calls stop for a frame wherever they say `await Ahead.breath()` and have used up their share of
 ##     this one; what is only reckoning (a file read, a picture unpacked) goes to another thread, `await Ahead.aside(work)`. While `cut` is false both are
 ##     nothing at all: every other way into a place lays it in one go, as ever. The dice are thrown in the same order either way: the same number, the
@@ -21,7 +21,7 @@ static var AHEAD := false
 static var cut := false
 ## (how long a piece may be, microseconds: the rest of the frame is the light's)
 const PIECE := 6000
-## (and longer the longer he has been falling: where the phone is slow, or a great crowd is let go of, better a frame a little late than a fall without end)
+## (and longer the longer it has lasted: where the phone is slow, or a great crowd is let go of, better a frame a little late than a flight without end)
 const LATER := {"from": 1.2, "each": 6000.0, "most": 12000.0}
 static var piece := PIECE
 var _frames := 0.016
@@ -368,11 +368,14 @@ func _ready_for() -> void:
 # --- the way through ---
 
 const Fall := preload("res://scripts/portal_fall.gd")
-## (seconds: the light has all the screen; the hole he falls to grows till it is all there is)
-const FILLS := 0.24
-const BACK := 0.62
-## (for a film, whose frames take longer than they last: the place is laid no sooner than so many seconds in)
+## (seconds: till one is in the light; from the place's being laid till one stands in it; and he is there so long before that, from so high)
+const FILLS := 0.36
+const BACK := 0.85
+const DROPS := 0.2
+const HIGH := 54.0
+## (for a film, whose frames take longer than they last: the place is laid no sooner than so many seconds in, and in pieces as long as this, microseconds)
 static var least := 0.0
+static var large := 0
 
 var main = null
 ## A trip is on: from the light's first step over the screen till it has drawn back.
@@ -414,9 +417,9 @@ func _exit_tree() -> void:
 
 func _process(dt: float) -> void:
 	_fetch(dt)
-	# (where a frame takes long to draw, a third of it more is not seen, and the fall is over sooner)
+	# (where a frame takes long to draw, a third of it more is not seen, and the flight is over sooner)
 	_frames = lerpf(_frames, minf(dt, 0.05), 0.2)
-	piece = maxi(PIECE, int(_frames * 330000.0)) + int(clampf((fall._t - LATER["from"]) * LATER["each"], 0.0, LATER["most"])) if cut and fall != null else PIECE
+	piece = maxi(maxi(PIECE, large), int(_frames * 330000.0)) + int(clampf((fall._t - LATER["from"]) * LATER["each"], 0.0, LATER["most"])) if cut and fall != null else PIECE
 
 
 ## A point of the place, in its own dots, on the glass.
@@ -437,7 +440,14 @@ func trip(from: Vector2, lay: Callable, out: Callable) -> void:
 	var home: bool = not main.is_home(main.place)
 	fall.begin(_glass(from) if from.is_finite() else main.get_viewport().get_visible_rect().size * 0.5, home)
 	_layer.visible = true
-	await _run(FILLS, fall.fill)
+	# (the screen's own things do not come at one with the place)
+	var own: Array = _own_layers().filter(func(l): return l.visible)
+	for l in own:
+		l.visible = false
+	await _run(FILLS, fall.fill.bind(FILLS))
+	for l in own:
+		if is_instance_valid(l):
+			l.visible = true
 	_hold(true)
 	# (a frame to be seen whole before any work is begun)
 	await get_tree().process_frame
@@ -447,7 +457,6 @@ func trip(from: Vector2, lay: Callable, out: Callable) -> void:
 	await lay.call()
 	while fall._t < least:
 		await a_frame()
-	fall.last()
 	await breath("the last of it")
 	# (a boss who is seen waiting at his work from the first step on: what his scene has to look for there, boss_cines/)
 	if main._monsters != null and is_instance_valid(main._monsters) and not main.is_home(main.place):
@@ -472,40 +481,47 @@ func trip(from: Vector2, lay: Callable, out: Callable) -> void:
 				was_so.append([c, c.process_mode])
 				c.process_mode = Node.PROCESS_MODE_DISABLED
 	_hold(false)
-	fall.near()
 	await _frame("the screen's first step")
 	for L in last:
 		for w in was_so:
 			if is_instance_valid(w[0]) and w[0] in L:
 				w[0].process_mode = w[1]
 		await _frame("a first step")
-	# (what he steps out of waits for him: the wheel with its throw, the light he came by with its shutting. And he himself is not seen there before he is there)
+	# (what he comes out of waits for him: the wheel with its throw, so that he lands as one is there; the light he came by with its shutting. He himself, and whoever waits
+	# for him, is let go of as he lands)
 	var gate = main.town.portal if home else main.home_way
 	var ran := Node.PROCESS_MODE_INHERIT
 	if gate != null and is_instance_valid(gate):
 		ran = gate.process_mode
 		gate.process_mode = Node.PROCESS_MODE_DISABLED
+	var opens: float = 1.0 - (gate.FLIES if home and gate != null else 0.62) / BACK
 	var h = main.hero
-	var stood: Vector2 = h.world
+	var still: Array = [] if home else [h, main._monsters].filter(func(n): return n != null and is_instance_valid(n)).map(func(n): return [n, n.process_mode])
 	# (the screen's own things, the level's name among them, come when he is there, not in pieces through the hole)
 	var over: Array = _own_layers().filter(func(l): return l.visible)
 	for l in over:
 		l.visible = false
 	if not home:
 		h.modulate.a = 0.0
+	for q in still:
+		q[0].process_mode = Node.PROCESS_MODE_DISABLED
 	await _run(BACK, func(k: float) -> void:
-		if gate != null and is_instance_valid(gate) and k > 0.3 and gate.process_mode != ran:
+		if gate != null and is_instance_valid(gate) and k > opens and gate.process_mode != ran:
 			gate.process_mode = ran
 			if not home:
 				fall.out()
-		# (he walks already: he is his own man at once)
-		if k > 0.5 and h.world.distance_to(stood) > 0.12 and h.modulate.a < 1.0:
+		var falls := (1.0 - k) * BACK / DROPS
+		if not home and falls < 1.0:
 			h.modulate.a = 1.0
-			fall.let_him_go()
-		fall.grow(k, _glass(out.call()), Vector2.INF if home else _glass(preload("res://scripts/iso.gd").to_screen(h.world.x, h.world.y) - Vector2(0, main.map.lift_at(h.world.x, h.world.y)))))
+			h.ride_lift = HIGH * (1.0 - (1.0 - falls) * (1.0 - falls))
+			h._place()
+		fall.grow(k, BACK))
 	if gate != null and is_instance_valid(gate):
 		gate.process_mode = ran
 	h.modulate.a = 1.0
+	for q in still:
+		if is_instance_valid(q[0]):
+			q[0].process_mode = q[1]
 	for l in over:
 		if is_instance_valid(l):
 			l.visible = true

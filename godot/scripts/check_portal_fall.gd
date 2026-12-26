@@ -1,4 +1,4 @@
-## THE WAY THROUGH, LOOKED AT (portal_fall.gd; `--only=portalfall --portalrun=1 --levels=2:furnace,5:lair [--home=1] [--cls=mage] [--least=1.3]`, with a screen and `--fixed-fps 30`): each
+## THE WAY THROUGH, LOOKED AT (portal_fall.gd; `--only=portalfall --portalrun=1 --levels=2:furnace,5:lair [--home=1] [--cls=mage] [--least=0.7]`, with a screen and `--fixed-fps 30`): each
 ## level gone to from his town through the wheel as one goes, every frame of the trip kept (`f_<n>_<level>.jpg`), and home again. A line a frame: how much of it is the lightest
 ## ink, and how much of it is one colour: never one colour, never more than a quarter white, from the moment the light has all the screen till he stands there.
 extends RefCounted
@@ -21,21 +21,24 @@ func run(main, hero, dir: String) -> void:
 	var W = load("res://scripts/check_portal_wait.gd").new()
 	W.M = M
 	W.h = h
-	Ahead.least = float(M._arg("least")) if M._arg("least") != "" else 1.3
+	Ahead.least = float(M._arg("least")) if M._arg("least") != "" else 0.7
+	Ahead.large = 60000
 	RenderingServer.frame_post_draw.connect(_look)
 	var L: PackedStringArray = M._arg("levels").split(",", false) if M._arg("levels") != "" else PackedStringArray(["2:furnace", "5:lair"])
+	if M._arg("bench") == "1":
+		await _bench(W)
+		return
 	if M._arg("film") == "1":
 		for q in L:
 			await _film(W, int(q.get_slice(":", 0)), q.get_slice(":", 1))
 		print("PORTALFALL FILMED")
 		return
-	if M._arg("heroes") == "1":
-		await _heroes(W)
-		return
 	var before := float(M._arg("before")) if M._arg("before") != "" else 0.2
 	for q in L:
 		var lv := int(q.get_slice(":", 0))
 		W._stand_in_town(lv, q.get_slice(":", 1))
+		# (while nothing is kept nothing is drawn: with `--fixed-fps` the game goes on all the same)
+		RenderingServer.render_loop_enabled = false
 		await M._wait(float(M._arg("stay")) if M._arg("stay") != "" else 2.5)
 		await _fetched()
 		var P = M.town.portal
@@ -46,6 +49,7 @@ func run(main, hero, dir: String) -> void:
 		while not P.state in ["taking", "gone"]:
 			if P.state == "open" and before > 0.4:
 				_on = "%d_in" % lv
+			RenderingServer.render_loop_enabled = P.state != "still"
 			await M.get_tree().process_frame
 		if before > 0.2:
 			_on = "%d_in" % lv
@@ -58,6 +62,7 @@ func run(main, hero, dir: String) -> void:
 		await M._wait(float(M._arg("after")) if M._arg("after") != "" else 0.4)
 		_on = ""
 		if M._arg("home") == "1":
+			RenderingServer.render_loop_enabled = false
 			await M._wait(1.0)
 			for m in M._monsters.list.duplicate():
 				if is_instance_valid(m):
@@ -65,6 +70,8 @@ func run(main, hero, dir: String) -> void:
 			M._monsters.boss_fell = true
 			await M._wait(2.0)
 			await _fetched()
+			RenderingServer.render_loop_enabled = true
+			await M._wait(0.2)
 			_on = "%d_home" % lv
 			M._into_light()
 			await M.get_tree().process_frame
@@ -76,27 +83,30 @@ func run(main, hero, dir: String) -> void:
 	print("PORTALFALL DONE %d frames, %d wrong; the most of one colour %.0f %%, of white %.0f %%" % [_seen, _bad, _most[0] * 100.0, _most[1] * 100.0])
 
 
-## `--heroes=1`: each of them on the way down, six pictures from one fall, his part of the screen alone (`h_<hero>_<n>.png`).
-func _heroes(W) -> void:
-	W._stand_in_town(2, "furnace")
-	await M._wait(1.5)
+## `--bench=1` (no `--fixed-fps`): what a frame costs with nothing else to draw: nothing at all; inside; and going in and out, where the screen is read too.
+func _bench(W) -> void:
+	W._stand_in_town(5, "lair")
+	await M._wait(1.0)
+	M._place.visible = false
+	for l in M.get_children():
+		if l is CanvasLayer:
+			l.visible = false
 	var F = M.ahead.fall
-	for c in ["warrior", "ranger", "mage", "warlock", "brawler", "tinkerer", "assassin", "cannoneer", "cleric", "gladiator", "necromancer", "spellslinger"]:
-		M.set_class(c, true)
-		await M._wait(0.2)
-		F.begin(Vector2(633, 292), false)
-		M.ahead._layer.visible = true
-		F.fill(1.0)
-		for n in 6:
-			for i in 7:
-				await M.get_tree().process_frame
+	for way in ["nothing", "inside", "going in", "going out"]:
+		if way != "nothing":
+			F.begin(Vector2(633, 292), false)
+			M.ahead._layer.visible = true
+			F.fill(0.6 if way == "going in" else 1.0, 0.36)
+		await M._wait(0.5)
+		var T: Array = []
+		for i in 60:
+			if way == "going out":
+				F.grow(0.55 + 0.2 * i / 60.0, 0.85)
+			var t0 := Time.get_ticks_usec()
 			await RenderingServer.frame_post_draw
-			var i: Image = M.get_viewport().get_texture().get_image()
-			var at: Vector2 = F._shown.position + F._him.position * F._each - Vector2(0, 36)
-			i.get_region(Rect2i(Vector2i(at) - Vector2i(110, 100), Vector2i(220, 200))).save_png(_dir + "/h_%s_%d.png" % [c, n])
-		F.end()
-		M.ahead._layer.visible = false
-	print("PORTALFALL HEROES DONE")
+			T.append((Time.get_ticks_usec() - t0) / 1000.0)
+		T.sort()
+		print("PORTALFALL BENCH %s: the middle frame %.1f ms, nine of ten under %.1f" % [way, T[30], T[54]])
 
 
 ## `--film=1` (tools/portal_fall_film.sh): one going there and back in its own time, as one plays it: to the open wheel, down, a few steps there, into the light, home. Its
@@ -132,7 +142,7 @@ func _film(W, lv: int, card: String) -> void:
 	while t < 1.3:
 		_stick(way)
 		await M.get_tree().process_frame
-		t += 1.0 / 30.0
+		t += M.get_process_delta_time()
 	_stick(Vector2.ZERO)
 	await M._wait(0.2)
 	_mark("cut %d" % lv)
@@ -196,7 +206,7 @@ func _look() -> void:
 		return
 	i.save_jpg(_dir + "/f_%04d_%s.jpg" % [_n, _on], 0.95)
 	_n += 1
-	if not M.ahead.going or M.ahead.fall._reach < 700.0:
+	if not M.ahead.going or not M.ahead.fall.whole():
 		return
 	# (every eighth dot each way is enough to know)
 	i.resize(i.get_width() / 8, i.get_height() / 8, Image.INTERPOLATE_NEAREST)
