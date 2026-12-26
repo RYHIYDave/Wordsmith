@@ -5,9 +5,12 @@ extends "res://scripts/solid_place.gd"
 
 const HERE := "res://assets/prison_anew/"
 
-## THE VAULT'S PIECES OVER A WALL WITH ANOTHER ROOM CLOSE BEHIND IT (src/art/king_vault.ts `room`): there only while he is in the room they light, so that
-## they never hide the one behind. By the room's number: its pieces, and how much of them is there.
-var _vaults := {}
+## THE VAULT'S PIECES OVER A WALL WITH ANOTHER ROOM CLOSE BEHIND IT (src/art/king_vault.ts `room`): gone only while he stands behind that wall where they would
+## cover him, or near it; from everywhere else each light's opening is seen with it. `_loose`: by the room's number, as they are read; `_vaults`: one to each opening
+## (what stands in one piece of the vault is one): its wall, its pieces, where each is on the screen, all of that together, and how much of it is there.
+const NEAR_IT := 90.0
+var _loose := {}
+var _vaults: Array = []
 var _swing := Vector2.ZERO
 var _chain: Node2D
 var _chain_shade: Node2D
@@ -20,6 +23,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	dust_high = 7.5
 	dust_much = 150
 	await super(place, back, floor_layer)
+	_vaults_made()
 	var s: Dictionary = head["more"]["swing"]
 	_swing = Vector2(s["x"], s["y"])
 	_chain = Node2D.new()
@@ -42,23 +46,51 @@ func _piece(p: Array, on: Node2D) -> Sprite2D:
 	var s: Sprite2D = super(p, on)
 	if on == stands and p.size() > 7 and int(p[7]) > 1:
 		var r := (int(p[7]) >> 1) - 1
-		if not _vaults.has(r):
-			_vaults[r] = {"there": 0.0, "of": []}
-		_vaults[r]["of"].append(s)
-		s.modulate.a = 0.0
-		s.visible = false
+		if not _loose.has(r):
+			_loose[r] = []
+		_loose[r].append([s, Rect2(p[4], p[5], p[2], p[3])])
 	return s
 
 
-func _vaults_go(dt: float) -> void:
+func _vaults_made() -> void:
 	for r in main.map.rooms:
-		var v = _vaults.get(int(r["id"]))
-		if v == null:
+		var L: Array = _loose.get(int(r["id"]), [])
+		if L.is_empty():
 			continue
-		var x: float = hero.world.x - float(r["x"])
-		var y: float = hero.world.y - float(r["y"])
-		var here := x > -0.3 and y > -0.3 and x < float(r["w"]) + 0.6 and y < float(r["h"]) + 0.6
-		var k: float = move_toward(v["there"], 1.0 if here else 0.0, dt / 0.35)
+		var x := float(r["x"])
+		var at: Array = (head["more"].get("beams", []) as Array).filter(func(b): return float(b[5]) == x and float(b[1]) > float(r["y"]) - 2.0 and float(b[1]) < float(r["y"]) + float(r["h"]) + 2.0)
+		at.sort_custom(func(a, b): return a[1] < b[1])
+		var of: Array = []
+		for b in at:
+			if of.is_empty() or float(b[1]) - float(b[3]) - of[-1]["to"] > 3.5:
+				of.append({"x": x, "from": float(b[1]) - float(b[3]), "to": 0.0, "there": 1.0, "of": [], "rects": [], "box": Rect2()})
+			of[-1]["to"] = float(b[1]) + float(b[3])
+		for q in L:
+			var u: float = x + 0.5 - q[1].get_center().x / 32.0
+			var best = null
+			var bd := INF
+			for v in of:
+				var d := maxf(v["from"] - u, u - v["to"])
+				if d < bd:
+					bd = d
+					best = v
+			if best != null:
+				best["box"] = q[1] if best["of"].is_empty() else best["box"].merge(q[1])
+				best["of"].append(q[0])
+				best["rects"].append(q[1].grow(NEAR_IT))
+		_vaults.append_array(of)
+
+
+func _vaults_go(dt: float) -> void:
+	var at := Iso.to_screen(hero.world.x, hero.world.y) - Vector2(0, 28)
+	for v in _vaults:
+		var covers := false
+		if hero.world.x < v["x"] - 0.6 and v["box"].grow(NEAR_IT).has_point(at):
+			for q: Rect2 in v["rects"]:
+				if q.has_point(at):
+					covers = true
+					break
+		var k: float = move_toward(v["there"], 0.0 if covers else 1.0, dt / 0.35)
 		if k == v["there"]:
 			continue
 		v["there"] = k

@@ -567,7 +567,7 @@ func _moon() -> void:
 	await _for(1.0)
 	for n in _m.get_tree().root.find_children("*", "CanvasLayer", true, false):
 		n.visible = false
-	for w in [[Vector2(110.5, 52.5), Vector2(116.5, 57.5), 3.2], [Vector2(82.5, 47.5), Vector2(90.0, 51.5), 3.0], [Vector2(70.5, 55.0), Vector2(70.5, 46.5), 2.6], [Vector2(65.0, 97.5), Vector2(72.0, 101.0), 3.0], [Vector2(60.5, 140.0), Vector2(66.5, 143.0), 3.0], [Vector2(66.5, 160.5), Vector2(57.5, 164.0), 6.2]]:
+	for w in [[Vector2(110.5, 52.5), Vector2(116.5, 57.5), 3.2], [Vector2(82.5, 47.5), Vector2(90.0, 51.5), 3.0], [Vector2(70.5, 55.0), Vector2(70.5, 46.5), 2.6], [Vector2(65.0, 97.5), Vector2(72.0, 101.0), 3.0], [Vector2(60.5, 140.0), Vector2(66.5, 143.0), 3.0], [Vector2(82.5, 162.0), Vector2(59.5, 165.5), 7.4]]:
 		_h.world = w[0]
 		_h._place()
 		await _for(0.3)
