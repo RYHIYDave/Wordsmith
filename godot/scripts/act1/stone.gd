@@ -71,8 +71,9 @@ func _ready() -> void:
 		_opens()
 
 
-## (floor 10's map keeps two rows of its flags shut, four and two, on both sides of where the jetty comes in, though they are whole and nothing stands on them: HE EATS THE FLOOR is
-## walked all over. What the fight takes from it, it asks for itself: eye_feast_boss.gd `_tiles`)
+## (floor 10's map keeps two rows of its flags shut, four and two, on both sides of where the jetty comes in, though they are whole and but five low kerb stones stand on them: HE EATS THE FLOOR is
+## walked all over, and only the kerb stones themselves are in one's way (KERBS; one whose sett he bit away is gone with it, act1/eye_feast_draw.gd `_props`). What the fight takes from it, it asks for itself: eye_feast_boss.gd `_tiles`)
+const KERBS := [Vector2(2.5, 1.58), Vector2(3.6, 1.58), Vector2(4.7, 1.58), Vector2(2.5, 3.42), Vector2(3.6, 3.42)]  # (src/art/fen_anew.ts `kerb`, tiles from the stone's middle)
 func _opens() -> void:
 	var half := {}
 	for ty in range(floori(stone.y) - 13, floori(stone.y) + 14):
@@ -91,6 +92,10 @@ func _opens() -> void:
 	map.fence = func(x: float, y: float, r: float) -> bool:
 		if half.has(floori(y) * int(map.w) + floori(x)) and F.world_to_stone(stone, x, y).y > 10.8:
 			return false
+		for k in KERBS:
+			var d := Vector2(x, y) - stone - (k as Vector2)
+			if absf(d.x) < 0.15 + r * 0.5 and absf(d.y) < 0.11 + r * 0.5:
+				return false
 		return old == null or old.call(x, y, r)
 
 
