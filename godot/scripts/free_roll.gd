@@ -543,7 +543,9 @@ func look(side: int) -> Array:
 	var own := own_list()
 	var p = painted()
 	if p != null:
-		return [own, int(k * p.count(h._side, own)), 1.0, 1.0, 1.0, true]
+		# (its first picture, in which he still stands, is left out: straight out of the run, and out of one roll into the next)
+		var np: int = p.count(h._side, own)
+		return [own, 1 + int(k * (np - 1)), 1.0, 1.0, 1.0, true]
 	if own >= 0:
 		return [own, int(k * h._town_moves(side, own).count(side, own)), 1.0, 1.0, 1.0]
 	if h.cls == "ranger" and h.art.count(side, 40) > 0:

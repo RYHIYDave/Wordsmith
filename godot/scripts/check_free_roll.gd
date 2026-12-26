@@ -25,6 +25,8 @@ func heroes() -> PackedStringArray:
 
 func run(main, hero, d: String) -> void:
 	await start(main, hero, d)
+	# (nothing is drawn but the pictures that are kept: --fixed-fps)
+	RenderingServer.render_loop_enabled = false
 	_line(RollT.FREE and SH.on and Aimed.ON, "one switch, --swipeholdall=1: the roll is free")
 	var part: String = M._arg("frpart") if M._arg("frpart") != "" else "plain"
 	for c in heroes():
@@ -58,13 +60,16 @@ func _bare_floor() -> void:
 	print("FREEROLL floor %d by %d, %.1f tiles clear" % [map.w, map.h, went])
 
 
-func _hero(c: String, talents: Array = []) -> void:
+func _hero(c: String, talents: Array = [], home := true) -> void:
 	await ready(c, talents)
+	var at: Vector2 = h.world
 	h.unhurt = false
 	h.life = h.max_life
 	h.stats["dodge"] = 0.0
 	h.stats["block_chance"] = 0.0
 	_home()
+	if not home:
+		h.world = at
 	await M.get_tree().process_frame
 
 
@@ -106,7 +111,7 @@ func _ten(rest: float, times := 10) -> Dictionary:
 		var dt := await _tick()
 		t += dt
 		safe += minf(dt, h._invuln)
-		way.append([snappedf(t, 0.0001), snappedf(h.world.x - from.x, 0.001), h.roll.busy()])
+		way.append([snappedf(t, 0.0001), snappedf(h.world.x - from.x, 0.001), h.roll.rolls - r0 if h.roll.busy() else 0])
 		if h.roll.rolls > was:
 			starts.append([t, h.world.x - from.x])
 		if h.roll.rolls - r0 >= times and not h.roll.busy():
@@ -135,7 +140,7 @@ func _runs(secs: float) -> Dictionary:
 	var way: Array = []
 	while t < secs - 0.0001:
 		t += await _tick()
-		way.append([snappedf(t, 0.0001), snappedf(h.world.x - from.x, 0.001), false])
+		way.append([snappedf(t, 0.0001), snappedf(h.world.x - from.x, 0.001), 0])
 	_run_on(false)
 	return {"far": h.world.x - from.x, "secs": t, "way": way}
 
@@ -261,19 +266,24 @@ func _lay_strip(name: String, cols: int) -> void:
 	_strip = []
 
 
+## So far back from `spot` as the floor is clear, against the way he will go.
+func _back(spot: Vector2, way: Vector2, far: float) -> Vector2:
+	return h.roll._end_of(spot, -way, far)
+
+
 ## The ways he goes in a strip: across the screen, and down it.
 const WAYS := {"across": Vector2(0.7071, -0.7071), "down": Vector2(0.7071, 0.7071), "up": Vector2(-0.7071, -0.7071), "back": Vector2(-0.7071, 0.7071)}
 
 
 ## The plain roll: out of his run and on into it, twice in a row; out of a blow and into one.
 func _strip_plain(c: String) -> void:
-	await _hero(c)
-	_open_ground()
+	await _hero(c, [], false)
 	h.unhurt = true
+	var crop := Vector2i(300, 230) if c == "demon" else Vector2i(168, 168)
 	for w in (["across", "down"] if M._arg("ways") == "" else M._arg("ways").split(",")):
 		var way: Vector2 = WAYS[w]
 		var spot: Vector2 = h.world
-		h.world = spot - way * 3.0 if h._clear((spot - way * 3.0).x, (spot - way * 3.0).y) else spot
+		h.world = _back(spot, way, 3.0)
 		h.auto_dir = (Iso.to_screen(way.x, way.y) - Iso.to_screen(0, 0)).normalized()
 		await _run(0.35)
 		for f in 48:
@@ -286,11 +296,11 @@ func _strip_plain(c: String) -> void:
 			if f >= 27 and f < 36 or f > 40:
 				h.auto_attack = true
 			if f % 2 == 0:
-				await _shot(Vector2i(168, 168))
+				await _shot(crop)
 			else:
 				await M.get_tree().process_frame
 		h.auto_dir = Vector2.ZERO
-		_lay_strip("%s_roll_%s" % [c, w], 12)
+		_lay_strip("%s_roll_%s" % [c, w], 6 if c == "demon" else 12)
 		await _run(0.8)
 		h.world = spot
 	_line(true, "%s: his plain roll's strips" % c)
@@ -312,15 +322,14 @@ func _turns(c: String) -> void:
 	for name in TURNS[c]:
 		if M._arg("turn") != "" and M._arg("turn") != name:
 			continue
-		await _hero(c, TURNS[c][name])
-		_open_ground()
+		await _hero(c, TURNS[c][name], false)
 		h.unhurt = true
 		var spot: Vector2 = h.world
 		for w in (["across", "down"] if M._arg("ways") == "" else M._arg("ways").split(",")):
 			var way: Vector2 = WAYS[w]
 			h.roll.waits = {}
 			_clear_waits()
-			h.world = spot - way * 2.6
+			h.world = _back(spot, way, 2.6)
 			var side := way.orthogonal()
 			crowd([way * 1.6, way * 2.4 + side * 0.5, way * 3.0 - side * 0.5, way * 4.3 + side * 0.2, side * 1.2, -side * 1.3])
 			for m in foes_:

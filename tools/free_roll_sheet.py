@@ -17,10 +17,10 @@ for i, d in enumerate(data):
         g.rectangle([PAD + t * T, y0, PAD + t * T + T - 1, y0 + 3 * H], fill=(44, 44, 58) if t % 2 else (50, 50, 66))
     g.text((8, y0 + 6), d['hero'], font=F, fill=(240, 240, 246)); g.text((8, y0 + 24), f"{pace:.2f} tiles a s", font=F, fill=(160, 160, 176))
     for r, (k, col) in enumerate((('runs', (150, 150, 168)), ('rolls', (92, 232, 226)), ('rolls and runs', (236, 190, 90)))):
-        w = d[k]; y = y0 + r * H + H // 2; was = False
+        w = d[k]; y = y0 + r * H + H // 2; was = 0
         for t, x, busy in w['way']:
             px = PAD + 4 + x * T; c = col if busy or k == 'runs' else (150, 150, 168)
-            if busy and not was: g.ellipse([px - 6, y - 6, px + 6, y + 6], outline=col)
+            if busy and busy != was: g.ellipse([px - 6, y - 6, px + 6, y + 6], outline=col)
             g.ellipse([px - 2, y - 2, px + 2, y + 2], fill=c); was = busy
         if k != 'runs':
             ran = PAD + 4 + pace * w['secs'] * T
