@@ -8,6 +8,7 @@ extends RefCounted
 
 const Six := preload("res://scripts/heroes/six_pics.gd")
 const Items := preload("res://scripts/items_anew.gd")
+const Plain := preload("res://scripts/items_plain.gd")
 const DIR := "res://assets/menus/"
 
 static var ON := false
@@ -344,6 +345,9 @@ static func stone(ci: CanvasItem, mid: Vector2, w: String, pics: Dictionary, she
 	_up()
 	var p: Array = pics.get("word:" + w, [])
 	if p.is_empty():
+		return
+	# (a real stone, its sign cut into it: items_plain.gd; the rune's card, 144 across, has none yet)
+	if s <= 72.0 and Plain.draw(ci, "word:" + w, mid, mod, 2.0 if s < 42.0 else 3.0):
 		return
 	var large := s > 72.0
 	var low := s < 42.0
