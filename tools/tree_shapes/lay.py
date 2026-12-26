@@ -236,7 +236,7 @@ if __name__ == "__main__":
         for b in bad: print("     ", b)
         wrong += len(bad)
         num = lambda ps: [[round(x, 1), round(y, 1)] for x, y in ps]
-        out[c] = {"at": SHAPES[c]["at"], "ways": [[q[0], q[1], num(w), 1 if is_slim(SHAPES[c], q) else 0] for q, w in ws.items()], "thin": [num(t) for t in thin]}
+        out[c] = {"title": SHAPES[c].get("title", ""), "at": SHAPES[c]["at"], "ways": [[q[0], q[1], num(w), 1 if is_slim(SHAPES[c], q) else 0] for q, w in ws.items()], "thin": [num(t) for t in thin]}
         for x in ("buttons",):
             if x in SHAPES[c]: out[c][x] = SHAPES[c][x]
         if "see" in a: pics.append((c, SHAPES[c], trees[c], ws, thin))

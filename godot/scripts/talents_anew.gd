@@ -112,6 +112,8 @@ func lay_out(cls: String) -> Dictionary:
 	var top: float = I._page_y + 32.0
 	var room := Vector2(nu.x1 - nu.x0, I._vh() - 10.0 - top)
 	var shaped := _shaped(cls, tree)
+	if shaped:
+		tree["shape"] = Shapes.shape(cls)["title"]
 	var ground: Vector2 = Shapes.ART if shaped else ART
 	var k := minf(1.0, minf(room.x / ground.x, room.y / ground.y))
 	var size := ground * k

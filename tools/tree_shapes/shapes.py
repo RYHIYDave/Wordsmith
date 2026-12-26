@@ -60,8 +60,7 @@ SHAPES["necromancer"] = {
     "strokes": ["ncopen ncshards nckeen ncmore ncswap 266,160 ncgiant", "nclast ncdrain nclong ncsoul nclonger 322,160 ncgiant", "ncmore ncwall ncdouble",
         "ncgiant! 286,212 ncheavy nctake 256,390 ncfeed", "ncgiant! 302,212 ncstun nccorpse", "ncsoul nchook nccool"],
     "thin": ["58,34! 74,92 116,126 168,122 228,94 294,84 360,94 420,122 472,126 514,92 530,34!",
-        "184,192! 222,210 236,236 214,262 188,246 184,192!", flip("184,192! 222,210 236,236 214,262 188,246 184,192!"),
-        "338,332 332,390 294,420", "184,308! 208,340 224,384!", flip("184,308! 208,340 224,384!"), "274,362! 283,382!", "314,362! 305,382!"],
+        "184,192! 222,210 236,236 214,262 188,246 184,192!", flip("184,192! 222,210 236,236 214,262 188,246 184,192!"), "338,332 332,390 294,420"],
     "taken": ["ncswap", "ncmore", "nckeen", "ncgiant"],
 }
 
@@ -86,7 +85,7 @@ SHAPES["spellslinger"] = {
     "strokes": ["ssjump " + "214,150" + " ssload! " + " ".join(hard(ring(_x, _y, _r, 56, 4, 6))) + " ssaim! " + " ".join(hard(ring(_x, _y, _r, -4, -56, 6))) + " ssseven " + "214,312" + " ssflame",
         "ssjump! sstwice! sswall! ssstorm", "ssaim! sssixth! ssfar! ssheart", "ssflame! ssfrost! ssbolt! sscurse",
         "ssjump ssboth ssring", "ssflame sswide ssfull", "ssaim ssfast sscold"],
-    "thin": [ring(_x, _y, _r, 120, 160, 4), ring(_x, _y, _r, -120, -160, 4), ring(*on(_x, _y, _r, 180), 32), ring(_x, _y, 22), _rim(134, 24)] + [ring(*on(_x, _y, _r, a), 34) for a in (0, 60, 120, -60, -120)],
+    "thin": [ring(_x, _y, _r, 120, 160, 4), ring(_x, _y, _r, -120, -160, 4), ring(*on(_x, _y, _r, 180), 26), ring(_x, _y, 22), _rim(134, 24)],
     "taken": ["ssload", "ssjump", "ssaim", "sssixth"],
 }
 
@@ -328,3 +327,21 @@ SHAPES["brawler"] = {
     "thin": ["240,156! 240,216!", "294,192! 294,206!", "348,156! 348,216!", "212,282! 296,290 376,284!"],
     "taken": ["vlightfeet", "vfirestarter", "vhangtime", "vfullset"],
 }
+
+
+# what each is called (a tree's "shape")
+for _c, _t in {
+    "necromancer": "her dragon’s skull",
+    "spellslinger": "a six-gun’s cylinder and three wands",
+    "warrior": "his three weapons, side by side",
+    "assassin": "a mask and three daggers",
+    "cannoneer": "a powder barrel and three fuses",
+    "gladiator": "a round shield, two swords and a laurel wreath",
+    "cleric": "her flail",
+    "demon": "a claw",
+    "ranger": "a drawn bow",
+    "mage": "her staff and what bursts out of it",
+    "tinkerer": "a gear",
+    "brawler": "a wrapped fist",
+}.items():
+    SHAPES[_c]["title"] = _t
