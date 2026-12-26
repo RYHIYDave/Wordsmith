@@ -358,6 +358,10 @@ func _anywhere(ai) -> void:
 	if ai.phase < int(M._arg("hold")) or ai.phase > 2 or ai.under or M._arg("one") != "" and not ai.on_one():
 		return
 	var id: String = "" if ai.act == null else str(ai.act["id"])
+	# (while his dead close their ring, that is his answer)
+	if not ai.ring.is_empty() and not _there.is_empty():
+		_there[2] = ai._clock
+		ai._acted = ai._clock
 	if not _there.is_empty() and _there[3] < 0.0 and (id in ANSWER or ai.ribs.any(func(q): return q["state"] == "fly")):
 		_there[3] = ai._clock - _there[2]
 		print("ANYWHERE act %d %5.1f s %s: he %s, the hero %s, %.1f tiles, %d dead" % [ai.phase, _there[3], id, (_there[0] - ai.hall).snapped(Vector2(0.01, 0.01)), (_there[1] - ai.hall).snapped(Vector2(0.01, 0.01)), _there[0].distance_to(_there[1]), ai.bodies.size()])

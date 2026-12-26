@@ -83,6 +83,15 @@ func play(name: String, volume_db := 0.0) -> void:
 		log[-1]["cuts"] = [was, snappedf(left, 0.01)]
 
 
+## (one take asked for by its number: written down under its own name like the others)
+func play_file(file: String, volume_db := 0.0) -> void:
+	var turn := _next
+	super(file, volume_db)
+	if _next != turn:
+		var k := file.rfind("_")
+		_note(file.left(k) if k > 0 and file.substr(k + 1).is_valid_int() else file, last_player, volume_db)
+
+
 func _cry(who: String, kind: String) -> bool:
 	var ok := super(who, kind)
 	if ok:

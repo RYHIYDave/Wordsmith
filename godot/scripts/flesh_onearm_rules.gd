@@ -26,6 +26,7 @@ const SWINGS_LESS := 3
 const STUNG := 3
 const FIRST_BY := 6.0
 const LATE := 8.0
+const SURELY := 9.0
 ## (on his two hands: when he calls his ring, when he shakes the one hand off, seconds)
 const RING_BY := 4.0
 const SHAKES_BY := 8.0
@@ -621,7 +622,7 @@ func _stands(m, hero) -> void:
 	if bid == "turn" and bid_way != Vector2.ZERO:
 		to = bid_way
 	if off_with != Vector2.ZERO and phase <= 1:
-		if _clock > off_till or bid != "" or not m.mgr.clear(m.world.x + off_with.x * 3.0, m.world.y + off_with.y * 3.0, 0.45):
+		if _clock > off_till or bid != "" or _idles() or not m.mgr.clear(m.world.x + off_with.x * 3.0, m.world.y + off_with.y * 3.0, 0.45):
 			off_with = Vector2.ZERO
 		else:
 			var by: int = clampi(roundi(w8.angle_to(off_with) / (PI / 4.0)), -1, 1)
@@ -633,7 +634,8 @@ func _stands(m, hero) -> void:
 			return
 	# (his rib out there: he turns to it, and calls it home; the flesh of one of his dead the same)
 	var home := ribs.filter(func(r): return r["state"] == "stands" and float(r["t"]) > 3.4) if _clock > _errand_off else []
-	var food := {} if not home.is_empty() or _clock < _errand_off else _hungry(m)
+	# (no errands where nothing has come of it for a while)
+	var food := {} if not home.is_empty() or _clock < _errand_off or _idles(3.0) else _hungry(m)
 	if not home.is_empty() or not food.is_empty():
 		to = (home[0]["at"] if food.is_empty() else food["at"]) - m.world
 		# (that has a second and a half; then the hero is more to him than that)
@@ -672,7 +674,7 @@ func _stands(m, hero) -> void:
 			# (one who has kept off for a while, or nothing has come of it: he goes round no more, but turns to him and leaps as far as it goes)
 			if goes and bid == "" and (_idles() or d < LEAPS[1] + 4.8 and far_for > 2.5 and _clock - _short > 3.0):
 				goes = false
-		elif bid == "" and not (not thrown and _throw_due() and d < 5.0) and _greater(m, hero, to, d, turn):
+		elif bid == "" and not (not thrown and _throw_due() and (d < 5.0 or in_act > SURELY)) and _greater(m, hero, to, d, turn):
 			return
 		elif bid in ["", "swing", "throw"]:
 			var s := seen(hero.world + hv * 0.35)
@@ -681,6 +683,11 @@ func _stands(m, hero) -> void:
 				return
 			var a := w8.angle_to(to)
 			var late: bool = not thrown and in_act > LATE
+			# (the first of an act comes within its first twelve seconds, whatever the hero does: who dances round him at arm's length is never before him, who keeps far off never in its reach; then it comes
+			# down where he looks after two turns to him, and he lies there all the same: that is what the hero is to learn)
+			if bid == "" and _throw_due() and not thrown and in_act > SURELY and (turn == 0 or turns_ >= 2):
+				_do(m, "throw")
+				return
 			if _throw_due() and turn != 0 and turns_ < (5 if late else 2) and (late or absf(a) < 1.9):
 				# (he turns to him first; one who is behind him gets the swing; but the first of an act comes within twelve seconds, wherever he stands)
 				_turn_by(m, turn)
@@ -694,7 +701,8 @@ func _stands(m, hero) -> void:
 				_turn_by(m, 1 if ceilf((a - ROUND[1]) / (PI / 4.0)) <= ceilf((TAU + ROUND[0] - a) / (PI / 4.0)) else -1)
 				return
 	# (his rib is about to have grown again: he does not set off after one who keeps away, but turns to him and stands)
-	if goes and phase <= 1 and bid == "" and sees and d > FAR and d < 9.0 and great["rib"] < 1.0 and not _rib_out() and _flies_there(m, hero.world):
+	# (and where nothing has come of it for a while he turns to him as well, however near he is)
+	if goes and phase <= 1 and bid == "" and sees and (d > FAR and d < 9.0 or _idles()) and great["rib"] < 1.0 and not _rib_out() and _flies_there(m, hero.world):
 		goes = false
 	if goes:
 		var w := _way_there(m, hero, to)
@@ -704,7 +712,7 @@ func _stands(m, hero) -> void:
 			turn = clampi(roundi(w8.angle_to(w) / (PI / 4.0)), -1, 1)
 	if turn != 0:
 		# (a positive angle is to his right: the screen's y runs down)
-		if turns_ >= 4 and phase <= 1 and bid == "":
+		if turns_ >= 4 and phase <= 1 and bid == "" and not _idles(3.0):
 			turns_ = 0
 			off_with = _off_with(m, hero)
 			off_till = _clock + 3.0
