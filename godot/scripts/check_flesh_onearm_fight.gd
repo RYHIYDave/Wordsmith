@@ -1120,7 +1120,7 @@ func _one(ai, what: String) -> void:
 				if was[0] != e.hand.what:
 					was[0] = e.hand.what
 					print("LAST %s: %5.2f s (%3d) %s, looks %d, %.2f from him" % [what, e.t, roundi(sec * 30.0), was[0], e.hand.side, e.hand.p.distance_to(h.world)]))
-			print("ONEARM LAST ", what, " landed ", (e.hand._b - e.hand._a).length(), " way ", e.hand._way.map(func(q): return (q - h.world).snapped(Vector2(0.01, 0.01))), " out at %.2f, the staff %s, near %s, the hand to him %.2f" % [e.hand.out_at, e.hand.staff, e.hand._near, e.hand.p.distance_to(h.world)])
+			print("ONEARM LAST ", what, " landed ", (e.hand._b - e.hand._a).length(), " way ", e.hand._way.map(func(q): return (q - h.world).snapped(Vector2(0.01, 0.01))), " out at %.2f, the staff %s, near %s, the hand to him %.2f; %d of his dead with no room" % [e.hand.out_at, e.hand.staff, e.hand._near, e.hand.p.distance_to(h.world), e._squeezed])
 			for q in [e.him, e.arm, e]:
 				q.queue_free()
 			await _tick()

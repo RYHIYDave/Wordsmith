@@ -245,13 +245,16 @@ func _bursts(k: int, hero) -> void:
 		var to := p + Vector2.from_angle(a) * far
 		# (where there is room for him: not on another, nor on the robe or the hand, nor behind the staff, whose skull would sit on his ribs)
 		var found := false
-		for g in 48:
+		for n in 112:
+			# (if there is no such place at all, one that is only not where the hand or the staff will lie)
+			var g := n % 56
 			var e := p + Vector2.from_angle(a + (g % 8) * PI / 4.0 * (1.0 if g % 16 < 8 else -1.0) + 0.2 * floorf(g / 8.0)) * (far + 0.42 * floorf(g / 8.0))
-			if ai._stands_there(e) and _room(e):
+			if ai._stands_there(e) and _room(e, n >= 56):
 				to = e
 				found = true
 				break
 		if not found:
+			_squeezed += 1
 			for less in [1.0, 0.75, 0.5, 0.25]:
 				to = p + Vector2.from_angle(a) * far * float(less)
 				if ai._stands_there(to):
@@ -263,9 +266,10 @@ func _bursts(k: int, hero) -> void:
 
 ## (where his dead lie already)
 var _lie: Array = []
-func _room(e: Vector2) -> bool:
+var _squeezed := 0
+func _room(e: Vector2, less := false) -> bool:
 	# (nor in the way of his great hand)
-	if e.distance_to(at) < 1.45 or hand.in_way(e) or _lie.any(func(q: Vector2) -> bool: return q.distance_to(e) < 1.2):
+	if e.distance_to(at) < 1.45 or hand.in_way(e, less) or _lie.any(func(q: Vector2) -> bool: return q.distance_to(e) < (1.0 if less else 1.2)):
 		return false
 	var o := Iso.to_screen(e.x - foot.x, e.y - foot.y)
 	if absf(o.x) < 62.0 and o.y < 16.0 and o.y > -135.0:

@@ -173,7 +173,7 @@ func _thinks(from: Vector2, facing: int, h: Vector2, left: int) -> Dictionary:
 			continue
 		# (nor behind the staff on the picture)
 		var o := Iso.to_screen(g.x - end.foot.x, g.y - end.foot.y)
-		var c0: float = float(g8[1]) + (0.7 if absf(o.x) < 48.0 and o.y < 4.0 and o.y > -115.0 else 0.0)
+		var c0: float = float(g8[1]) + (2.2 * maxf(0.0, 1.0 - absf(o.x) / 62.0) if o.y < 6.0 and o.y > -118.0 else 0.0)
 		var d := g.distance_to(from)
 		if left < MOST and d * 2.0 + c0 < least and d < 0.5:
 			least = d * 2.0 + c0
@@ -239,8 +239,8 @@ func thinks_ahead(hero) -> void:
 	for n in 3:
 		if _tries > THROWN.size() * 8:
 			_tries = -1
-			staff = _goes_over(hero)
 			_lane = _rolls_to(_way.back(), hero.world)
+			staff = _goes_over(hero)
 			return
 		var far: float = 0.0 if _tries == 0 else THROWN[(_tries - 1) / 8]
 		# (never over his head)
@@ -260,14 +260,14 @@ func thinks_ahead(hero) -> void:
 				_way.append(q)
 
 
-## (is that a place on its way, or where it will fall, or the staff?)
-func in_way(e: Vector2) -> bool:
+## (is that a place on its way, or where it will fall, or the staff, or the knuckle? `less`: only where it will fall and the staff)
+func in_way(e: Vector2, less := false) -> bool:
 	for i in range(1, _way.size()):
-		if _off(e, _way[i - 1], _way[i]) < 0.85:
+		if not less and _off(e, _way[i - 1], _way[i]) < 0.85:
 			return true
-	if not _way.is_empty() and (e.distance_to(_way.back()) < 1.35 or not _lane.is_empty() and _off(e, _lane[0], _lane[1]) < 0.65):
+	if not _way.is_empty() and (e.distance_to(_way.back()) < (1.0 if less else 1.35) or not less and not _lane.is_empty() and _off(e, _lane[0], _lane[1]) < 0.65):
 		return true
-	return _off(e, end.foot, _tip(staff)) < 0.8
+	return _off(e, end.foot, _tip(staff)) < (0.65 if less else 0.8)
 
 
 ## (where the staff's skull comes to lie)
@@ -287,8 +287,12 @@ func _goes_over(hero) -> String:
 			c += 9.0 * maxf(0.0, 1.0 - _off(hero.world, end.foot, to))
 		if not _way.is_empty() or what != "":
 			c += 5.0 * maxf(0.0, 1.3 - _off(p if out_at < INF else _way.back(), end.foot, to))
+		# (nor on the knuckle; and rather beside his robe than on its hem)
+		for q in _roll if not _roll.is_empty() else _lane:
+			c += 3.0 * maxf(0.0, 0.6 - _off(q, end.foot, to))
+		c += 0.4 * maxf(0.0, 1.4 - _off(end.at, end.foot, to))
 		for b in end._lie:
-			c += 0.8 if _off(b, end.foot, to) < 0.6 else 0.0
+			c += 2.0 * maxf(0.0, 0.9 - _off(b, end.foot, to))
 		if c < least:
 			least = c
 			best = list
