@@ -313,9 +313,12 @@ func _hits() -> void:
 			K.hold_for = 0.85 if q.ends_with("1") else 2.45
 			await _press(2, a.world)
 			await _go(K.hold_for + 1.4, see)
+		# (her hold calls her dead, and has no picture of a blow of its own)
+		if not h.art.lists.has(name_):
+			continue
 		var L: Dictionary = h.art.lists[name_]
 		# (a move of many blows, the Gunslinger's Fan and Dance, has no one picture of its blow: `--part=rules` looks at those)
-		if not L.has("hit"):
+		if L.get("hit") == null:
 			continue
 		var want := roundi(float(L["hit"]) * float(L["fps"]))
 		var got: String = said["got"]

@@ -4128,16 +4128,21 @@ func _process(dt: float) -> void:
 	# (floor 2: the vignette goes by where he is, under the open sky or indoors: look.gd zones)
 	if look != null and look.vignette_now >= 0.0:
 		_veil.material.set_shader_parameter("deep", look.vignette_now)
-	music.level_music(_music_place(), _in_fight(), dt)
+	# (which song that is, asked once as he comes there: a place without its own may lend one, the portal run's: music.gd LENT)
+	var at := _music_place()
+	if at != _sung[0]:
+		_sung = [at, PortalRun.song(self, at)]
+	music.level_music(_sung[1], _in_fight(), dt)
 
 
 ## Which place's music (game/level_music.ts musicPlace): the town's, the camp's, or a floor's.
+var _sung := ["", ""]
 func _music_place() -> String:
 	# (the camp inside Vellum's gate: his Vellum town song, 22 Nov 2026, music.json `vellum`; the bottom of the shaft, the final
 	# boss's arena, the title theme: music.gd `final`)
 	if place == "final":
 		return "final"
-	return "town" if place == "town" else "vellum" if place == "camp" else "f%d" % depth_of(place)
+	return "town" if place == "town" else "vellum" if place == "camp" else "rim" if place == "rim" else "f%d" % depth_of(place)
 
 
 ## Is there a fight on: something awake within reach of him (game.ts inFight; no doors here yet to shut one in)?
@@ -6971,8 +6976,8 @@ func _shoot(hero: Hero, dir: String) -> void:
 		get_tree().quit()
 		return
 	# (THE PORTAL RUN: how hard each place is as a low level, check_portal_fair.gd; the deal, the saves, the whole way, check_portal_run.gd)
-	if _arg("only") in ["portalfair", "portalrun", "portalsave"]:
-		await load("res://scripts/check_portal_%s.gd" % ("fair" if _arg("only") == "portalfair" else "run")).new().run(self, hero, dir)
+	if _arg("only") in ["portalfair", "portalrun", "portalsave", "portalwords"]:
+		await load("res://scripts/check_portal_%s.gd" % {"portalfair": "fair", "portalwords": "words"}.get(_arg("only"), "run")).new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "runtime":

@@ -11,6 +11,10 @@
 ##           from where he comes out to the boss, as much of it seen as he would see: way_<card>_<n>.png; WS_LAYING for one laying
 ##   burn    THE FIRST BURN (loot.gd burn_tut_offered): when the armourer has it for him and when not; used, the plain weapon and the lesson, by taps on the
 ##           screen; SKIP; once to whoever plays; his line when there is one; in all three towns nothing of it over the wheel
+##   dust    every place as level 7, the big ones as their own, some lower and past 20: what its boss leaves of runedust, whether it has a stronghold; one of
+##           them struck down and the dust walked to; a stronghold's own dust as before; the portal off; and what ten levels bring by 20,000 deals
+##   music   (music.gd LENT) thirty levels of three deals, each with its song: none silent, none the one before; the towns and the last hall; and, with a
+##           screen or without, the five places that lend one really come to: which file runs, where it is, walking and in a fight; the switch off: silent
 ##   names   everywhere a floor is named; alone in its run (after `saves` it meets the hero that one left)
 ##   chain   one hero through levels 1 to 27 by the game's own ways: out of his town, the place laid as strong as its number, home
 extends RefCounted
@@ -1719,3 +1723,165 @@ func _burn() -> void:
 		await _shot("b_9_%s_open" % q[0])
 		_line(there and not free.has(false), "%s, home from level %d: his to have; told at the left, SKIP clear of the wheel wherever he stands: %s" % [M.place, q[1] - 1, free])
 		M.guide.skip("burn")
+
+
+# --- NO LEVEL WITHOUT MUSIC ---
+
+func _music() -> void:
+	_put({"cls": "warrior", "level": 6, "way": 2, "cleared": 1, "depth": 2, "oneLife": true, "ring": true, "asked": true})
+	h.unhurt = true
+	var said := FileAccess.open("%s/music.txt" % M._arg("shots"), FileAccess.WRITE)
+	for deal in [1, 2, 3]:
+		PR.dice = 100 + deal
+		PR._rng = null
+		M.portal = {}
+		var p: Dictionary = PR.of(M)
+		var before := ""
+		var silent: Array = []
+		var twice: Array = []
+		var lent := 0
+		said.store_line("deal %d" % deal)
+		for lv in range(1, 31):
+			if lv > 1:
+				# (the run closed and opened again between two levels)
+				M.portal = JSON.parse_string(JSON.stringify(M.portal))
+				p = PR.of(M)
+				PR.home(M, lv - 1)
+			var f: int = PR.floor_of(M)
+			var at: String = "final" if f == PR.LAST_HALL else "f%d" % f
+			var s: String = PR.song(M, at)
+			if s != PR.song(M, at):
+				silent.append("level %d: another at the second asking" % lv)
+			if s == "" or not M.music._table.has(s):
+				silent.append(lv)
+			if s == before:
+				twice.append(lv)
+			lent += 1 if s != at else 0
+			said.store_line("%3d  %-9s %-28s %s%s" % [lv, p["card"], PR.name_of(p["card"]), s, "" if s == at else "  (lent to %s)" % at])
+			before = s
+		_line(silent.is_empty() and twice.is_empty(), "deal %d, levels 1 to 30: silent %s; the song of the level before %s; lent %d times" % [deal, silent, twice, lent])
+	said.close()
+	_line(["town", "vellum", "final", "rim"].map(func(q): return PR.song(M, q)) == ["town", "vellum", "final", "town"], "the hall, the camp and the last hall their own; the Rim the hall's")
+	PR.Music.LEND = false
+	_line(["f16", "f17", "f18", "f19", "f20", "rim"].all(func(q): return PR.song(M, q) == "") and PR.song(M, "f9") == "f9", "the switch off: those as silent as they were, the others with their own")
+	PR.Music.LEND = true
+	# --- by the ear of the machine
+	for q in [["garden", 3], ["masque", 4], ["gallery", 6], ["keep", 7], ["tower", 20], ["pinewood", 8]]:
+		_put({"cls": "warrior", "level": 12, "way": q[1], "cleared": q[1] - 1, "depth": q[1], "oneLife": true, "ring": true, "asked": true})
+		M.portal = {"level": q[1], "card": q[0], "deck": ["ward", "gate", "yard"], "last": q[0], "talk": {"met": true, "trip": true, "wheel": true, "big": q[1]}}
+		M.loot.taught = true
+		M._build(M.home_place(), "start")
+		M._arrived()
+		await M._wait(0.5)
+		M.go_portal()
+		var t0 := Time.get_ticks_msec()
+		while (M.is_home(M.place) or M._going) and Time.get_ticks_msec() - t0 < 60000:
+			await M.get_tree().process_frame
+		h.unhurt = true
+		var from: float = M.music._walk.get_playback_position() if M.music._walk != null else -1.0
+		await M._wait(3.0)
+		var w = M.music._walk
+		var file: String = w.stream.resource_path.get_file() if w != null and w.stream != null else "none"
+		var walks: bool = w != null and w.playing and (w.get_playback_position() > from or DisplayServer.get_name() == "headless" and AudioServer.get_driver_name() == "Dummy")
+		var pos: float = w.get_playback_position() if w != null else -1.0
+		# (a fight may be on as he comes in: then the walk goes on underneath it, silent)
+		var loud: float = maxf(w.volume_db if w != null else -99.0, M.music._fight.volume_db if M.music._fight != null else -99.0)
+		for m in M._monsters.list:
+			if is_instance_valid(m) and not m.boss and not m.dead and not M._monsters.shut_in(m):
+				h.world = M._free_near(m.world + Vector2(2.0, 0.0))
+				h._place()
+				m.wake_up()
+				break
+		await M._wait(2.5)
+		var g = M.music._fight
+		var fights: String = g.stream.resource_path.get_file() if g != null and g.stream != null else "none"
+		_line(walks and loud > -12.0 and M.music._place != "" and fights != "none" and g.playing and g.volume_db > -12.0 and file.begins_with("music_%s_walk" % M.music._place) and fights.begins_with("music_%s_fight" % M.music._place),
+			"%s (%s): %s at %.1f s, %.1f dB; in a fight %s at %.1f s, %.1f dB" % [PR.name_here(M), M.place, file, pos, loud, fights, g.get_playback_position() if g != null else -1.0, g.volume_db if g != null else -99.0])
+
+
+# --- RUNEDUST ---
+
+func _lying_dust() -> Array:
+	return M.quest610._things.filter(func(t): return t["what"] == "dust").map(func(t): return int(t["n"]))
+
+
+func _dust() -> void:
+	var one := int(M.Words.data()["melds"]["tune"]["fleshmancerDust"])
+	var all: Array = PR.CARDS.keys().map(func(c): return [c, 7]) + [["lair", 5], ["fen", 10], ["archive", 15], ["tower", 20], ["yard", 2], ["furnace", 4], ["keep", 5], ["gate", 6], ["quarry", 3], ["last", 25]]
+	var with_hold: Array = []
+	for q in all:
+		var lv: int = q[1]
+		_put({"cls": "warrior", "level": 9, "way": lv, "cleared": lv - 1, "depth": lv, "oneLife": true, "ring": true, "asked": true})
+		M.portal = {"level": lv, "card": q[0], "deck": ["ward", "gate", "yard"], "last": "prison", "talk": {"met": true, "trip": true, "wheel": true, "big": lv}}
+		M.loot.taught = true
+		h.unhurt = true
+		M._build("floor%d" % PR.floor_of(M) if q[0] != "last" else "final", "start")
+		M._arrived()
+		await M._wait(0.2)
+		var holds: int = 0 if M.holds == null or not "st" in M.holds else M.holds.st.size()
+		if holds > 0 and not with_hold.has(q[0]):
+			with_hold.append(q[0])
+		var bosses: Array = M._monsters.list.filter(func(m): return is_instance_valid(m) and m.boss)
+		var left: Array = []
+		for b in bosses:
+			M.loot.on_kill(b)
+			b.dead = true
+			left.append(_lying_dust())
+		var want: Array = [one] if q[0] == "lair" or lv >= 6 and holds == 0 else []
+		_line(not bosses.is_empty() and left.back() == want and (left.size() < 2 or left[0].is_empty()), "%s as level %d: strongholds %d; its boss leaves %s%s" % [q[0], lv, holds, left.back() if not left.is_empty() else "NO BOSS", ", the first of the two %s" % [left[0]] if left.size() > 1 else ""])
+	_line(with_hold == ["quarry", "ledge", "canyon", "pinewood", "fen"], "the places with a stronghold: %s" % [with_hold])
+	# --- one of them struck down, the dust walked to
+	var C = load("res://scripts/check_one_run.gd").new()
+	C.M = M
+	C.h = h
+	for off in [false, true]:
+		_put({"cls": "ranger", "level": 9, "way": 7, "cleared": 6, "depth": 7, "oneLife": true, "ring": true, "asked": true})
+		M.portal = {"level": 7, "card": "yard", "deck": ["ward", "gate"], "last": "prison", "talk": {"met": true, "trip": true, "wheel": true}}
+		M.quest610.dust = 0
+		PR.PORTAL_RUN = not off
+		M._build("floor2", "start")
+		M._arrived()
+		h.unhurt = true
+		await M._wait(0.4)
+		var down: bool = await C._beat_boss()
+		await M._wait(4.0)
+		var lay := _lying_dust()
+		for t in M.quest610._things.duplicate():
+			if t["what"] == "dust":
+				h.world = M._free_near(t["at"] + Vector2(0.4, 0.4))
+				h._place()
+				await M._wait(1.0)
+		_line(down and M.quest610.dust == (0 if off else one), "the Headsman struck down%s: lying %s, in his hand %d" % [", the portal off" if off else " as level 7", lay, M.quest610.dust])
+	PR.PORTAL_RUN = true
+	# --- what ten levels bring
+	PR.dice = 5
+	PR._rng = null
+	var floors_with := {"quarry": 1, "ledge": 2, "canyon": 1, "pinewood": 1, "fen": 2}
+	var sum := {"boss": 0, "holds": 0, "early": 0, "none": 0}
+	var least := 1 << 30
+	var most := 0
+	for n_ in 20000:
+		var p: Dictionary = PR.fresh()
+		var b := 0
+		var hs := 0
+		var early := 0
+		for lv in range(1, 11):
+			if lv > 1:
+				PR.deal(p, lv)
+			var c := str(p["card"])
+			if c == "lair":
+				b += one
+			elif lv >= PR.DUST_FROM and not floors_with.has(c):
+				b += one
+			if floors_with.has(c):
+				if lv > 5:
+					hs += int(floors_with[c])
+				else:
+					early += int(floors_with[c])
+		sum["boss"] += b
+		sum["holds"] += hs
+		sum["early"] += early
+		sum["none"] += 1 if hs == 2 else 0
+		least = mini(least, b)
+		most = maxi(most, b)
+	print("PORTALRUN    20000 deals, levels 1 to 10: from bosses %.1f runedust (%d to %d); strongholds on levels 6 to 10 %.2f (3, 6 or 9 each), before 6 %.2f; none on 6 to 9 in %.0f%%" % [sum["boss"] / 20000.0, least, most, sum["holds"] / 20000.0, sum["early"] / 20000.0, sum["none"] / 200.0])

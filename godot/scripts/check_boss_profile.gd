@@ -898,6 +898,14 @@ static func _basic_id(boss) -> String:
 
 # --- WHAT THE GOOD PLAYER READS AS COMING ---
 
+## Whether his `danger` is asked for a place (the Crier's and the Rat King's new fights, whose own checks do), not for a move.
+func _of_a_place(his) -> bool:
+	for q in his.get_method_list():
+		if str(q["name"]) == "danger":
+			return (q["args"] as Array).size() > 1 and int(q["args"][1]["type"]) == TYPE_VECTOR2
+	return false
+
+
 ## A move of his begun: what it will strike, as a player reads it from his start.
 func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
 	# (one that tells his dangers himself: `told`)
@@ -909,7 +917,7 @@ func _act_danger(boss, act, t: float, dangers: Array, warned: Array) -> void:
 	if i < 0 or i >= A.size():
 		return
 	# (one whose own rules say what is coming, each as a player reads it: the Warden wearing the prison, act1/warden_anew.gd)
-	if boss.h2 != null and boss.h2.has_method("danger"):
+	if boss.h2 != null and boss.h2.has_method("danger") and not _of_a_place(boss.h2):
 		for x in boss.h2.danger(boss, act, h):
 			x["until"] = t + float(x["until"])
 			_born(boss, x, t, dangers, warned)
