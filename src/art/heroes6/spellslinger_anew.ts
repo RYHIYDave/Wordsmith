@@ -6,7 +6,7 @@
 //   CYAN is where it glows and tells something, and nowhere else: the mouths of his wands, the hem of his coat, the band of his hat.
 import type { Px } from '../../engine/px';
 import { Solid7, paint7, ramp7, ring } from '../anew_solid';
-import type { Drawn7, Stuff } from '../anew_solid';
+import type { Drawn7, RGB, Stuff } from '../anew_solid';
 import { stage } from '../skin';
 import type { Stage } from '../skin';
 import { add, cross, dot, len, lerp3, mul, norm, sub, trunkOf } from '../skeleton';
@@ -30,11 +30,11 @@ const SHIRT = ramp7('#0c0a1a', '#141124', '#1e1a30', '#2a2540', '#3a3550', '#524
 const TROUSER = ramp7('#0c0a1c', '#141228', '#1e1d38', '#2c2c4a', '#40415e', '#5a5c78', '#80829c');
 const BOOT = ramp7('#120a18', '#201322', '#342028', '#4e332f', '#6d4c3b', '#94704f', '#c4a27a');
 const LEATHER = ramp7('#0e0918', '#1c1222', '#32202c', '#4c3236', '#6a4840', '#8e6850', '#b89470');
-const BONE = ramp7('#2c243a', '#554a52', '#8b7d6c', '#b8aa8a', '#dcd0b0', '#f4ecd4', '#ffffff');
+export const BONE = ramp7('#2c243a', '#554a52', '#8b7d6c', '#b8aa8a', '#dcd0b0', '#f4ecd4', '#ffffff');
 const SKIN = ramp7('#33183a', '#5e3048', '#935258', '#c07c70', '#e2a68c', '#f8ccac', '#ffe8d2');
 const HAIR = ramp7('#2a2440', '#565068', '#8a8692', '#b8b5b8', '#dcdad6', '#f2f0ea', '#ffffff');
 const SILVER = ramp7('#16183a', '#2c3458', '#4c5a82', '#7486ac', '#a2b4d0', '#d2e0ee', '#ffffff');
-const LIGHT = ramp7('#0a3450', '#0f5f7c', '#1c86a4', '#3cdce8', '#8af4f4', '#d8fffa', '#ffffff');
+export const LIGHT = ramp7('#0a3450', '#0f5f7c', '#1c86a4', '#3cdce8', '#8af4f4', '#d8fffa', '#ffffff');
 const INK7 = ramp7(...Array.from({ length: 7 }, () => '#0c0a1e'));
 
 /** The light in a crystal: his wands' and his hat pin's. */
@@ -277,8 +277,8 @@ type Stuffs = Record<string, number>;
 /** A HAND SHUT ROUND A WAND, held like a pistol (`gunHand`, `wandIn`, their own sizes): the grip goes down through the fist, four fingers told apart round it, the thumb along its top; the
  * wand a long bone, a knuckle over the fist, a narrow shaft, a knuckle at its mouth, and between that one's two halves the light. Gives back where the light is. */
 function wandHand(b: Solid7, S: 'L' | 'R', o: { el: V3; hand: V3; fd: V3; aim: V3; outS: V3; eye: V3; dark: boolean; roll: number; dim: number }): V3 {
-  const { a, dn, g } = gripOf(o.aim, o.fd, o.outS, o.roll), along = Math.abs(dot(a, o.eye)) > 0.85, upS = norm(sub([0, 0, 1], mul(o.eye, o.eye[2])));
-  const sx = norm(cross(g, a)), cc = add(o.hand, mul(o.fd, 1.3)), at = add(cc, mul(g, -3.45)), nm = `wand${S}`, x = norm(cross(dn, a));
+  const { a, dn, g } = gripOf(o.aim, o.fd, o.outS, o.roll);
+  const sx = norm(cross(g, a)), cc = add(o.hand, mul(o.fd, 1.3)), at = add(cc, mul(g, -3.45)), nm = `wand${S}`;
   // THE FIST. Its front half is the fingers, four of them, every other one in shade; behind them the back of the hand is plain; the first finger lies along under the bone, where the trigger is.
   const h = 2.1, skin = b.stuff({ ramp: SKIN, gain: 1.1, lift: 0.12, steps: [2, 3, 3, 3, 4, 5, 5], least: 2, whole: 2, seam: 0.6, takes: 0.3, paint: (_u, _v, t, p) => {
     const q = sub(p, cc), u = dot(q, g) / h, f = dot(q, a);
@@ -294,17 +294,22 @@ function wandHand(b: Solid7, S: 'L' | 'R', o: { el: V3; hand: V3; fd: V3; aim: V
   // (the thumb, on the inner side, up over the fingers toward the bone)
   const inn = dot(sx, o.outS) > 0 ? -1 : 1;
   b.loft(`thumb${S}`, skin, [ring(P(-0.7, inn * 1.7, -1.0), mul(g, 0.75), mul(sx, 0.7), 4), ring(P(1.9, inn * 2.1, -1.7), mul(g, 0.6), mul(sx, 0.5), 4)], { cap: [true, true], dk: () => 0.12 });
+  return wandAt(b, nm, { at, a, dn, g, eye: o.eye, dark: o.dark, dim: o.dim });
+}
+/** THE WAND itself, its grip going down at `at` along `g`, pointing along `a`, `dn` down square to it, seen from `eye`; its colours another pair's if told. Gives back where the light is. */
+function wandAt(b: Solid7, nm: string, o: { at: V3; a: V3; dn: V3; g: V3; eye: V3; dark?: boolean; dim: number; plain?: boolean }, wood = BONE, fire = LIGHT): V3 {
+  const { at, a, dn, g } = o, along = Math.abs(dot(a, o.eye)) > 0.85, upS = norm(sub([0, 0, 1], mul(o.eye, o.eye[2]))), sx = norm(cross(g, a)), x = norm(cross(dn, a));
   // THE WAND: its under side in shade, one clean line of it
-  const bone = b.stuff({ ramp: BONE, gain: 1.35, lift: 0.08, steps: [1, 2, 3, 3, 4, 5, 5], least: 1, seam: along ? undefined : 0.4, whole: 2, bold: 1.35, takes: 0.4, paint: (_u, _v, t, p) => { const r = sub(p, A(0)), q = sub(r, mul(a, dot(r, a))); return !along && dot(q, upS) < -0.12 ? (t > 3 ? -2 : -1) : 0; } });
-  const grip = b.stuff({ ramp: BONE, gain: 1.35, lift: 0.02, steps: [1, 2, 2, 3, 4, 4, 5], least: 1, seam: 0.4, bold: 1.35, whole: 2, takes: 0 });
+  const bone = b.stuff({ ramp: wood, gain: 1.35, lift: 0.08, steps: [1, 2, 3, 3, 4, 5, 5], least: 1, seam: along ? undefined : 0.4, whole: 2, bold: 1.35, takes: 0.4, paint: (_u, _v, t, p) => { const r = sub(p, A(0)), q = sub(r, mul(a, dot(r, a))); return !along && dot(q, upS) < -0.12 ? (t > 3 ? -2 : -1) : 0; } });
+  const grip = b.stuff({ ramp: wood, gain: 1.35, lift: 0.02, steps: [1, 2, 2, 3, 4, 4, 5], least: 1, seam: 0.4, bold: 1.35, whole: 2, takes: 0 });
   // (as he sits down for good they go out, in hard steps)
-  const light = b.stuff({ ...CRYSTAL, steps: (CRYSTAL.steps as number[]).map((t) => Math.max(1, t - Math.round(2.6 * (1 - o.dim)))) });
+  const light = b.stuff({ ...CRYSTAL, ramp: fire, steps: (CRYSTAL.steps as number[]).map((t) => Math.max(1, t - Math.round(2.6 * (1 - o.dim)))) });
   const R = (c: V3, r: number, w = r): V3[] => ring(c, mul(dn, -r), mul(x, w), 6, undefined, 30), G = (u: number, r: number): V3[] => ring(at3(at, g, u), mul(a, r), mul(sx, r), 5);
   const A = (u: number, up = 0): V3 => at3(at, a, u, dn, -0.3 - up);
   b.loft(`${nm}grip`, grip, [G(-0.6, 0.95), G(6.8, 1.05)], { cap: [true, true] });
   b.ball(`${nm}butt`, grip, at3(at, g, 8.0), mul(a, 1.5), mul(sx, 1.35), mul(g, 1.25), 3, 6, 0.06);
   b.loft(`${nm}knuckle`, bone, [R(A(1.2), 1.0), R(A(1.7), 1.7), R(A(3.6), 1.7), R(A(4.2), 1.0)], { cap: [true, true] });
-  b.loft(`${nm}hammer`, bone, [R(at3(at, a, -0.7, dn, -1.6), 0.6), R(at3(at, a, -1.9, dn, -2.7), 0.5)], { cap: [true, true] });
+  if (!o.plain) b.loft(`${nm}hammer`, bone, [R(at3(at, a, -0.7, dn, -1.6), 0.6), R(at3(at, a, -1.9, dn, -2.7), 0.5)], { cap: [true, true] });
   b.loft(`${nm}shaft`, bone, [R(A(3.9), 1.05), R(A(6.0), 0.85), R(A(10.0), 0.85), R(A(11.6), 1.05)], { cap: [true, true] });
   const t0 = A(13.6);
   // (its mouth: the bone's two knuckles, and the light held between them)
@@ -469,4 +474,23 @@ export function paintGunslinger(m: Moment, side: SlSide | number, rim: string | 
   if (m.glow) shine(drawn.px, m.glow({ s, tipL: tips[0], tipR: tips[1], tips: (q) => tipsOf(q, deg), ways: (q) => measureSl(q, deg).aims as [V3, V3] }), st, drawn.z, (k) => { drawn.piece[k] = LIT_UP; });
   if (rim) edge(drawn.px, rim);
   return { px: drawn.px, drawn, ax: C.ax, ay: C.ay, st, solid: b, tips };
+}
+
+/** TWO WANDS ALONE, laid across one another, for what he finds: `k` how big, `size` dots square, in the bone and the light of a pair. */
+export function paintCrossed(wood: readonly RGB[], fire: readonly RGB[], k: number, size: number): Px {
+  const b = new Solid7(), st = turnedStage(stage('front', size / 2, size / 2, { w: size, h: size }), 0);
+  b.sun = 0.53;
+  // (in the picture's own plane, their lights up, their grips down and inward, one before the other)
+  const eye = norm(st.eye), flat = (x: number, y: number): V3 => { const right = norm(cross([0, 0, 1], eye)), up = norm(cross(eye, right)); return norm(add(mul(right, x), mul(up, y))); };
+  for (const e of [-1, 1]) {
+    const a = flat(0.62 * e, 0.78), dn = flat(0.78 * e, -0.62), g = norm(add(dn, mul(a, -0.45)));
+    wandAt(b, e > 0 ? 'wandR' : 'wandL', { at: add(mul(a, -4.4), mul(eye, e * 3)), a, dn, g, eye, dim: 1, plain: true }, wood, fire);
+  }
+  const grown = (t: V3): V3 => mul(t, k);
+  b.tris.forEach((t, i) => { (b.tris as unknown[])[i] = { ...t, p: t.p.map(grown) }; });
+  b.glows.length = 0;
+  // (a dark line all round it, as every find has)
+  const px = paint7(b, st, [], size, size, null).px, on = Array.from({ length: size * size }, (_, i) => px.d[i * 4 + 3] > 0);
+  for (let i = 0; i < on.length; i++) if (!on[i] && ((i % size && on[i - 1]) || ((i + 1) % size && on[i + 1]) || on[i - size] || on[i + size])) px.d.set([...INK7[0], 255], i * 4);
+  return px;
 }

@@ -3,7 +3,7 @@
 // @ts-ignore - node typings are not part of this project
 import { writeFileSync } from 'node:fs';
 import { measureSl } from '../src/art/heroes6/spellslinger';
-import { LISTS } from './heroes6_spellslinger_bake';
+import { LISTS } from '../src/art/heroes6/spellslinger_lists';
 import { WU_SPIN, spun } from '../src/art/warrior_up';
 import { add, lerp3, project } from '../src/art/skeleton';
 import type { V3 } from '../src/art/skeleton';
