@@ -748,8 +748,11 @@ static func _step(f, dt: float) -> void:
 	G["inside"] = inside
 	_no_evening(inside)
 	_heaves(dt)
-	if G.get("unseen_", false) and f.mode != "swallow" and _black(f) < 0.97:
+	if G.get("unseen_", false) and f.mode != "swallow" and _black(f) < (0.72 if f.mode == "won" else 0.97):
 		_unseen(false)
+	elif f.mode == "won" and _black(f) >= 0.72:
+		# (it is black: his blade does not shine through it)
+		_unseen(true)
 	if inside:
 		_stomach(f, dt)
 	else:
@@ -3895,6 +3898,12 @@ static func _torn(c: CanvasItem, f, site: int) -> void:
 
 
 ## A shade with a torn edge.
+## (one face of a stone; one that lies edge on to us for a moment is not seen, and not drawn)
+static func _face(c: CanvasItem, P: PackedVector2Array, col: Color) -> void:
+	if Geometry2D.triangulate_polygon(P).size() > 0:
+		c.draw_colored_polygon(P, col)
+
+
 static func _blot(c: CanvasItem, at: Vector2, r: Vector2, a: float) -> void:
 	for q in 2:
 		var pts := PackedVector2Array()
@@ -4067,11 +4076,11 @@ static func _pit(c: CanvasItem, _f, q: Dictionary, front: bool) -> void:
 			low.append((o + in_).round())
 			P.append((o + in_ - Vector2(0, high * (0.5 + 0.5 * w) + (s - 0.5) * 3.0 * (1.0 if e == -X or e == Y else -1.0) * minf(1.0, high / 8.0))).round())
 		var th := Vector2(0, 6)
-		c.draw_colored_polygon(PackedVector2Array([P[0], P[3], low[3] + Vector2(0, 2), low[0] + Vector2(0, 1)]), _gilt(Color("#1d1a33"), mini(lit, 0)))
-		c.draw_colored_polygon(PackedVector2Array([P[3], P[2], low[2] + Vector2(0, 1), low[3] + Vector2(0, 2)]), Color("#17142a"))
-		c.draw_colored_polygon(PackedVector2Array([P[0], P[3], P[3] + th, P[0] + th]), _gilt(Color("#444361"), lit))
-		c.draw_colored_polygon(PackedVector2Array([P[3], P[2], P[2] + th, P[3] + th]), _gilt(Color("#25233f"), lit))
-		c.draw_colored_polygon(P, _gilt(Color("#515175") if a < 0.45 else (Color("#5f5f7d") if a < 0.8 else Color("#444361")), lit))
+		_face(c, PackedVector2Array([P[0], P[3], low[3] + Vector2(0, 2), low[0] + Vector2(0, 1)]), _gilt(Color("#1d1a33"), mini(lit, 0)))
+		_face(c, PackedVector2Array([P[3], P[2], low[2] + Vector2(0, 1), low[3] + Vector2(0, 2)]), Color("#17142a"))
+		_face(c, PackedVector2Array([P[0], P[3], P[3] + th, P[0] + th]), _gilt(Color("#444361"), lit))
+		_face(c, PackedVector2Array([P[3], P[2], P[2] + th, P[3] + th]), _gilt(Color("#25233f"), lit))
+		_face(c, P, _gilt(Color("#515175") if a < 0.45 else (Color("#5f5f7d") if a < 0.8 else Color("#444361")), lit))
 		c.draw_line(P[0], P[1], _gilt(Color("#8b8999"), lit), 1.0)
 
 
