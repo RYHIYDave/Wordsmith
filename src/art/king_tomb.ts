@@ -167,7 +167,7 @@ const SKIN: Skin = {
     else if (m === IRON) (S.gloss = 0.3), (S.v = -0.7);
     else S.gloss = 0.6;
   },
-  airTop: 10.6, airStep: 0.05, airSteps: [[3.6, 2.15], [1.7, 1.65], [0.25, 1.1]],
+  airTop: 11.7, airStep: 0.05, airSteps: [[3.6, 2.15], [1.7, 1.65], [0.25, 1.1]],
   ripple: (x, y) => { let r = 0; for (const p of pools) { const q = Math.hypot(x - p.x - 0.6, y - p.y + 0.4); if (q < 1.7) r += Math.sin(q * 15) * (1 - q / 1.7); } return r * 0.8; },
 };
 
@@ -531,7 +531,7 @@ export type Laid = { movers: Mover[]; more: Record<string, unknown> };
 /** One laying of floor 1, whole: stood, lit and sealed (solid/world.ts); what moves in it, and what Godot must know besides. */
 export function layTomb(q: Input): Laid {
   const L = q.layout, at = { x: q.up.x + 1.2, y: (q.up.y0 + q.up.y1) / 2 };
-  A.setLight(1.25, -0.52, 12.6, -5.2, 4.7);
+  A.setLight(1.25, -0.52, 13.6, -5.2, 4.7);
   A.colours(STUFFS, TORCH, day);
   beams = [];
   brasses = []; pools = []; fallenRoom.length = 0;
@@ -606,7 +606,7 @@ function greatHole(r: { id: number; x: number }, u0: number, u1: number, from: n
     return n + from + (d < -0.95 ? (u < u0 + 1.2 ? 0.34 : windows.length ? 0.66 : 0.6) * H : d < -0.5 ? H * 0.83 - (d + 0.95) * 3 : d < 0.6 ? 1.4 : d < 1 ? H * 0.77 - (d - 0.6) * 1.5 : H * 0.5 - (u - U - ru) * 1.5);
   };
   const more = stood(r, u0, u1, from, top, [hole], windows, over);
-  for (const [u, long, end] of chains) { const [x, z] = ribOver(r.x, from, hole, U + u); hangs(x, U + u, z, z - long, end, IRON, 0.24, more); }
+  for (const [u, long, end] of chains) { const [x, z] = ribOver(r.x, from, hole, U + u); hangs(x, U + u, z, z - long, end, IRON, 0.27, more); }
   rootIn(vaultAt(r.x, from, from + H * 0.66) + 0.42, U - ru * 0.72, from + H * 0.66, 0.12 + ru * 0.013, s + 2, BARK, more);
 }
 /** A row of barred windows from u0 to u1, or one great grate, in a gable of whole stones. */
@@ -636,8 +636,8 @@ function roomLight(r: { id: number; x: number; y: number; w: number; h: number; 
   const { a, b, from, over } = R[0], n = b - a;
   if (boss) {
     // THE WARDEN'S HALL: his chains hang from the rib, none as long as another; one ends in a hook. Toward the corner two barred windows
-    const U = mn(r.y + 16.6, b - 7.3), W = [a + 1.9, a + 5.4].filter((u) => u < U - 7.4).map((u) => lancet(u, from));
-    greatHole(r, a - (from > 3 ? 0.6 : 0), mn(b, U + 7.8), from, U, 6.4, mn(10.5, from + 7.4), W, 5, [[-3.6, 2.7, 'ring'], [0.2, 4.0, 'hook'], [3.1, 2.0, 'ring']], over);
+    const U = mn(r.y + 17.2, b - 7.6), W = [a + 1.9, a + 5.4].filter((u) => u < U - 7.9).map((u) => lancet(u, from));
+    greatHole(r, a - (from > 3 ? 0.6 : 0), mn(b, U + 8.2), from, U, 6.9, from + 7.6, W, 5, [[-3.6, 2.7, 'ring'], [0.2, 4.0, 'hook'], [3.1, 2.0, 'ring']], over);
     return;
   }
   if (!large) {

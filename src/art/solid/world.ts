@@ -408,9 +408,9 @@ export function withThings<T>(L: Parameters<typeof add>[0][], f: () => T, own = 
   const n = objs.length, put: number[] = [];
   only = new Set();
   for (const q of L) { const o = add(q); only.add(o.id); over(o, 0.9, (c) => { if (cells[c] === NONE) cells[c] = []; cells[c].push(o); put.push(c); }); }
-  alone1 = own;
+  alone1 = own; comesGoes = true;
   const r = f();
-  alone1 = false;
+  alone1 = false; comesGoes = false;
   for (const c of put.reverse()) cells[c].pop();
   objs.length = n; only = null;
   return r;
@@ -436,6 +436,9 @@ export const groundAt = (x: number, y: number): number => { const i = Math.floor
 let idle: Uint8Array | null = null;
 let hit: Obj | null = null, hitTile = -1, hitWhat = 0; // 1 the ground and its foot, 2 a wall, 3 a thing, 4 land
 let lampsAway = false, toLight = false, forLight = false;
+/** Pieces that come and go (`tag` above 1) are not seen, though their shadows and their light stay: what stands behind them is asked for by itself. */
+let comesGoes = false;
+export function lookBehind(sx: number, sy: number): Dot { comesGoes = true; const o = look(sx, sy, false); comesGoes = false; return o; }
 let part1 = 0; // (the ground's own sun asks after: 1 only the land and what is as great as it, 2 only the things that stand on the ground)
 /** Whether a thing stands on the ground, and whether it is as great as a wall. */
 const onGround = (o: Obj): boolean => o.z0 > -0.1 && o.z0 < 1.25, great = (o: Obj): boolean => o.z1 - o.z0 > 2.8 && (o.x1 - o.x0) * (o.y1 - o.y0) > 5;
@@ -535,7 +538,7 @@ function near(x: number, y: number, z: number, ground: boolean): number {
   const L = cells[here];
   for (let q = 0; q < L.length; q++) {
     const o = L[q];
-    if ((ground && o.stand) || (lampsAway && o.lampSafe) || (o.ghost && !toLight) || (past && o.thin) || (forLight && o.clear) || (touching && o.hangs)) continue;
+    if ((ground && o.stand) || (lampsAway && o.lampSafe) || (o.ghost && !toLight) || (comesGoes && o.tag > 1 && !toLight && !forLight) || (past && o.thin) || (forLight && o.clear) || (touching && o.hangs)) continue;
     const e0 = mx(o.x0 - x, x - o.x1, o.y0 - y, y - o.y1, o.z0 - z, z - o.z1);
     if (e0 > (skin.fine ? 0.7 : 0.25)) { if (e0 < d) { d = e0; hitWhat = 3; hit = o; } continue; }
     const e = o.f(x, y, z);

@@ -34,6 +34,9 @@ func run(M, hero, dir: String) -> void:
 	hero.walked = 500.0
 	M._touch.on = true
 	NewFloor.on = true
+	# (his hall by itself, without his entrance)
+	if M._arg("view").contains("hall_") or M._arg("part") == "moon":
+		preload("res://scripts/boss_cine.gd").BOSS_INTROS = false
 	var on: String = "floor2" if M._arg("floor") == "2" else "floor1"
 	var lay: String = M._arg("laying") if M._arg("laying") != "" else ("floor2v3" if on == "floor2" else "floor1v4")
 	# (`--byday=1`: by the morning, as after the ride up from floor 5)

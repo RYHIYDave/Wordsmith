@@ -16,7 +16,7 @@ export type Window = { u: number; r: number; z0: number; z1: number; rise: numbe
 /** `p`: the wall's face toward the room (x = p); from u0 to u1 along it; `from`: how high the wall is it stands on; `top(u)`: how high it still stands itself. */
 export type Vault = { p: number; u0: number; u1: number; from: number; top: (u: number) => number; holes: Hole[]; windows: Window[]; room: number; /** (a way through the wall under it, from and to: so high it stays free) */ over?: [number, number, number]; stuffs: { stone: number; iron: number; root: number; sky: number }; course: (u: number, z: number, left: boolean) => number };
 
-const THICK = 0.34, ROUND = 9, SHARP = 3.2;
+const THICK = 0.34, ROUND = 9, SHARP = 4.4;
 /** How far it has bent in over the room at a height: upright on the wall's head, then round. */
 const bend = (z: number, from: number): number => (z < from ? 0 : ROUND - Math.sqrt(mx(0.5, ROUND * ROUND - (z - from) * (z - from))));
 /** Where the vault is at a height. */
@@ -121,13 +121,13 @@ export function vault(V: Vault): number[][] {
   return [...V.holes.map((h) => [X(h.z), h.u, h.z, h.ru, h.rz, p]), ...V.windows.map((w) => { const z = (w.z0 + w.z1 + w.rise * 0.7) / 2; return [X(z), w.u, z, w.r, z - w.z0, p]; })];
 }
 /** A chain that hangs straight down in the light, link in link, from z1 to z0; it ends in a ring, a hook, or nothing. */
-export function hangs(x0: number, y0: number, z1: number, z0: number, end: 'ring' | 'hook' | 'none', iron: number, r = 0.24, more: { stand?: boolean; tag?: number } = {}): void {
-  const st = r * 2.4, t = r * 0.29;
+export function hangs(x0: number, y0: number, z1: number, z0: number, end: 'ring' | 'hook' | 'none', iron: number, r = 0.27, more: { stand?: boolean; tag?: number } = {}): void {
+  const st = r * 3.1, t = r * 0.25;
   const f: F3 = (x, y, z) => {
     // (one link open toward the moon, the next edge on)
     const a = y - y0, b = x - x0;
     let d = 9;
-    if (z > z0 - 0.1) { const n0 = Math.round((z1 - z) / st); for (let n = mx(0, n0 - 1); n <= n0 + 1; n++) { const q = z1 - n * st; if (q < z0) break; const h = n & 1 ? b : a, k = n & 1 ? a : b; d = mn(d, Math.hypot(Math.hypot(h, mx(0, ab(z - q) - r * 0.8)) - r * 0.62, k) - t); } }
+    if (z > z0 - 0.1) { const n0 = Math.round((z1 - z) / st); for (let n = mx(0, n0 - 1); n <= n0 + 1; n++) { const q = z1 - n * st; if (q < z0) break; const h = n & 1 ? b : a, k = n & 1 ? a : b; d = mn(d, Math.hypot(Math.hypot(h, mx(0, ab(z - q) - r * 1.1)) - r * 0.72, k) - t); } }
     if (end === 'ring') d = mn(d, Math.hypot(Math.hypot(a, z - z0 + 0.42) - 0.42, b) - 0.09);
     if (end === 'hook') { const e = z - z0 + 0.42; d = mn(d, capsule(a, b, z, [0, 0, z0 + 0.1], [0, 0, z0 - 0.12], 0.09, 0.1), e < 0.02 || a < 0 ? Math.hypot(Math.hypot(a, e) - 0.35, b) - 0.095 : 9); }
     return d * 0.8;
