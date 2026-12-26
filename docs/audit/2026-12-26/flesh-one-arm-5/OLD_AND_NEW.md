@@ -37,6 +37,7 @@ flesh_onearm_end.gd (his end). His life, the acts at two thirds and one third, o
 | the signs | a shade on the floor | the paving itself stirs, one flag after the other, from him out; it glows, and burns white at the last; 91 to 98 of every 100 parts of what is struck lie under it |
 | what stands or lies in the way of his great arm | he goes through it | his rib in the floor snaps; one of his risen dead is smashed; one that lies there is thrown out of the way, over and over, and lies where it comes down; a leap comes down beside a fire bowl, not in it |
 | down twice running for the same thing | yes | no: his rib broken again, he goes into the floor and comes out by the hero; he does not drink twice before something else has opened him |
-| how much of him is seen | not counted | on his feet or his hands about eight tenths of the fight, down one tenth, in the floor or the vessels one tenth |
+| how long he lies there | as painted | behind his throw as painted, two seconds; felled, thrown on his back, hanging in the stone, struck through his heart: a quarter to a third shorter (how he goes down and gets up is as it was) |
+| how much of him is seen | not counted | on his feet or his hands eight tenths of the fight, down one tenth, in the floor or the vessels less than one tenth |
 | who stands behind him | hidden by his arms | his arms and the heart open to dots round the hero |
 | his skin | wax | one skin with the page: him, the giants along the walls, the hand that walks, the cords |

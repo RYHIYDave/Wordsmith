@@ -84,7 +84,16 @@ const SND2 := {"step": ["slam", -14.0, 0.55], "turns": ["step_carpet", -12.0, 0.
 const ELSE := {"leap_off": "over", "leap": "slap", "rib_bursts": "rib_lands", "topples": "arm_goes", "tears_out": "heart", "first": "beat", "lash": "bite"}
 
 
+## (HIS SMALL SOUNDS GIVE WAY: the fingers dragged, a turn, the hand planted, his feet, how staff and knee catch him are not heard where so many of his have been in the last ten seconds; or he would be heard
+## more than 1.2 times a second)
+const SMALL := ["drag", "turns", "step", "feet", "catch", "body_drops"]
+const ROOM := 9
+var _heard_at: Array = []
 func snd(id: String, take := 0) -> void:
+	_heard_at = _heard_at.filter(func(t: float) -> bool: return _clock - t < 10.0)
+	if id in SMALL and _heard_at.size() >= ROOM:
+		return
+	_heard_at.append(_clock)
 	var sfx = m_.mgr.sfx
 	var own: String = "flesh4_" + str(OWN.get(id, id))
 	if not sfx._takes_of(own).is_empty():
@@ -406,7 +415,7 @@ func _rakes(_m, on: bool, heard := true) -> void:
 	var c := Iso.to_screen(h.x, h.y)
 	if _raked.is_empty():
 		_raked = [fx.rake_begins(), c, 0.0]
-		if heard:
+		if heard and _clock - _dragged > 3.0:
 			_dragged = _clock
 			snd("drag")
 		return
@@ -594,7 +603,7 @@ func _turn_by(m, by: int) -> void:
 	turns_ += 1
 	play(m, ("turn%sR" if by > 0 else "turn%sL") % ("1" if phase == 2 else ""), 0.0, w8.rotated(by * PI / 4.0))
 	# (heard now and then, not each time, and not right on top of the fingers dragged home)
-	if _clock - _turned > 2.2 and _clock - _dragged > 0.8:
+	if _clock - _turned > 3.3 and _clock - _dragged > 0.8:
 		_turned = _clock
 		snd("turns")
 
@@ -1087,8 +1096,7 @@ func _run(m, dt: float, hero) -> void:
 		return
 	var A: Dictionary = act
 	var t0: float = A["t"]
-	# (behind a leap he does not lie long: up again in half the time)
-	A["t"] = t0 + dt * float(m.rage()) * (UP_FROM_IT if A["id"] == "leap" and not A.has("under") and t0 > float(K["LEAP"]["falls"]) + 0.1 and t0 < float(K["LEAP"]["lies"]) else 1.0)
+	A["t"] = t0 + dt * float(m.rage()) * _lies(A, t0)
 	if A["id"] == "call" and t0 < float(K["CALL"]["grabs"]) and not A.get("caught", false):
 		# (he waits for it: the arm held out, sinking and hitched up again)
 		A["t"] = minf(A["t"], float(K["CALL"]["grabs"]) - 0.02)
@@ -1123,7 +1131,8 @@ func _other(m, dt: float, hero) -> void:
 	if A["id"] == "slap" and A.has("aim"):
 		# (where it comes down is settled as he rears: he turns no more)
 		m.face = A["face"]
-	super._run(m, dt, hero)
+	# (felled off his two hands: up a little sooner)
+	super._run(m, dt * (1.4 if A["id"] == "falls" and t0 > 0.6 and t0 < 1.9 else 1.0), hero)
 	if A["id"] == "slap":
 		_slaps(m, A, t0, hero)
 	if A["id"] == "shakes" and not walked and hand_ != null:
@@ -1466,7 +1475,16 @@ func _call_ring(m, hero) -> void:
 			s.world = _tie(s.h2.i)
 
 
-const UP_FROM_IT := 2.0
+## HE DOES NOT LIE LONG, or half the fight he would be on the floor: how much sooner he is up again behind a leap, felled, thrown on his back. (Only behind his throw he lies his full two seconds: that is the
+## player's moment.) How he goes down and how he gets up stay as they are painted: what is shorter is the lying there.
+const UP_FROM_IT := {"leap": 2.0, "falls": 1.5, "reel": 1.35, "onback": 1.5}
+func _lies(A: Dictionary, t: float) -> float:
+	if A.has("under") or not UP_FROM_IT.has(A["id"]):
+		return 1.0
+	var w: Array = {"leap": ["LEAP", "falls", "lies"], "falls": ["FALLS1", "down", "up"], "reel": ["REEL", "down", "up"], "onback": ["ONBACK", "falls", "over"]}[A["id"]]
+	return UP_FROM_IT[A["id"]] if t > float(K[w[0]][w[1]]) + 0.1 and t < float(K[w[0]][w[2]]) else 1.0
+
+
 ## (HIS OWN OTHER HAND LIES UNDER IT: he goes down with the blow as ever, and lies there longer for it)
 const UNDER_IT := 0.9
 func _crush(m) -> void:

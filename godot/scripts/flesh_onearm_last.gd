@@ -139,9 +139,9 @@ func _bids_at(A: Dictionary, t: float) -> float:
 
 
 ## (behind a leap of the vessels he hangs in the stone no longer than it takes to strike him twice or three times)
-const TEARS_FREE := 1.45
+const TEARS_FREE := 1.55
 ## (and struck through his heart he is himself again a little sooner)
-const STRAIGHTENS := 1.2
+const STRAIGHTENS := 1.4
 func _run(m, dt: float, hero) -> void:
 	if act == null or act["id"] != "bids":
 		super(m, dt * (1.0 if act == null else {"stuck": TEARS_FREE, "doubled": STRAIGHTENS}.get(act["id"], 1.0)), hero)
