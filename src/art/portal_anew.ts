@@ -1,4 +1,4 @@
-// THE PORTAL: a prize wheel that throws one into a nightmare, built by an old wordsmith out of what he had: twenty rune stones in an iron hoop, two wagon beams, two
+// THE PORTAL: a prize wheel that throws one into a nightmare, built by an old wordsmith out of what he had: rune stones, one for each place, in an iron hoop, two wagon beams, two
 // wagon wheels, a lot of rope and no patience. This file knows the wheel, its tongue and what bears it; each town stands it in its own place (`hall`, `camp`, `rim`).
 //   IT TURNS: `wheel(turn)` is the wheel at any angle, made solid anew: stones, chips and shadows are right in every picture, nothing is a flat picture rotated.
 //   A SIGN TO EACH STONE (`SIGNS`), two or three strokes, cut for the place that stone leads to; the four black ones are the great bosses'.
@@ -12,11 +12,13 @@ import type { Step } from './town_things';
 
 const { S } = A;
 const mx = Math.max, mn = Math.min, ab = Math.abs, PI2 = Math.PI * 2;
-export const STONES = 20, PITCH = PI2 / STONES, STEPS = 160;
+/** Which place each stone leads to, round the wheel; every fifth place's stone is black. No two black ones face each other, or are a quarter apart.
+ *  THIS LIST IS THE WHEEL: a new level is its number put in here, its sign in SIGNS, its view and its light in tools/portal_shared.ts, its wind in godot/scripts/portal.gd WINDS; then the three towns and
+ *  `shared` baked again. How many stones there are, how broad each is, how far one step turns, all follow from its length (30 at the most: a dot has five bits for whose stone it is). */
+export const PLACE_OF = [9, 5, 1, 13, 10, 7, 16, 3, 12, 18, 2, 15, 8, 11, 20, 6, 21, 4, 19, 22, 14, 23, 17];
+export const STONES = PLACE_OF.length, PITCH = PI2 / STONES, STEPS = STONES * 8;
 /** Its hoop, the stones' outer end, their inner one (each a little its own), half its thickness, how high its middle stands. */
 export const R = 2.3, RO = 2.16, RI = 1.47, THICK = 0.21, HIGH = 2.42;
-/** Which place each stone leads to (1 to 20), round the wheel; every fifth place's stone is black. No two black ones face each other, or are a quarter apart. */
-export const PLACE_OF = [9, 5, 1, 13, 10, 7, 16, 3, 12, 18, 2, 15, 8, 11, 6, 20, 19, 4, 14, 17];
 export const isBlack = (k: number): boolean => PLACE_OF[k] % 5 === 0;
 /** (one wedge is of oak: he had run out of stone) */
 export const OAK = 17;
@@ -28,25 +30,28 @@ const D = Math.PI / 180;
  *  Lines from a to b, or bows (their middle, how far, from and to in degrees, 0 to the right, 90 up; `k`: how high for its width). x to the right, y outward, both -1 to 1. */
 export const SIGNS: Record<number, Stroke[]> = {
   1: [{ c: [0, 0.5], r: 0.36, from: 0, to: 360 }, [0, 0.12, 0, -0.86], [0, -0.72, 0.46, -0.72]], // a key: the prison
-  2: [[-0.42, -0.86, 0.12, 0.86], { c: [-0.06, 0.42], r: 0.66, from: -46, to: 62 }], // an axe: the headsman's yard
-  3: [{ c: [0.5, -0.06], r: 0.95, from: 118, to: 236 }, { c: [-0.36, -0.2], r: 0.8, from: -58, to: 34 }, [0.06, -0.18, 0.06, -0.62]], // a flame: the foundry
-  4: [{ c: [0, 0.1], r: 0.56, from: 0, to: 180, k: 1.35 }, [-0.56, 0.1, -0.56, -0.8], [0.56, 0.1, 0.56, -0.8]], // an arch: the chapel
-  5: [[-0.72, 0.8, 0.5, -0.8], { c: [0.36, 0.3], r: 0.44, from: -120, to: 130 }], // a needle and its thread: the Fleshmancer
-  6: [[-0.86, 0.66, -0.5, 0.66], [-0.5, 0.66, -0.5, 0.02], [-0.5, 0.02, -0.22, 0.02], [-0.22, 0.02, -0.22, -0.62], [-0.22, -0.62, 0.22, -0.62], [0.22, -0.62, 0.22, 0.02], [0.22, 0.02, 0.5, 0.02], [0.5, 0.02, 0.5, 0.66], [0.5, 0.66, 0.86, 0.66]], // a pit cut down in steps: the quarry
-  7: [[-0.8, -0.24, 0.12, -0.24], [0.12, -0.24, 0.24, -0.88], { c: [0.36, 0.42], r: 0.34, from: 0, to: 360 }], // the sun beyond an edge: the ledge
-  8: [{ c: [-0.72, 0], r: 0.42, from: -58, to: 58 }, { c: [-0.72, 0], r: 0.88, from: -54, to: 54 }, { c: [-0.72, 0], r: 1.36, from: -42, to: 42 }], // a voice and its echo: the canyon
-  9: [{ c: [-0.66, 0], r: 1.04, from: -52, to: 52 }, { c: [0.66, 0], r: 1.04, from: 128, to: 232 }, [0, -0.95, 0, 0.3]], // a leaf: the wood
+  2: [[-0.42, -0.94, -0.12, 0.92], [-0.24, 0.36, 0.46, 0.8], [-0.24, 0.36, 0.54, 0.5], [-0.24, 0.32, 0.54, 0.16], [-0.24, 0.3, 0.44, -0.12], { c: [-0.3, 0.34], r: 0.86, from: -32, to: 34 }, [-0.24, 0.36, -0.62, 0.5]], // an axe, its blade broad at the edge, a spike behind it: the headsman's yard
+  3: [{ c: [0.5, 0.1], r: 0.86, from: 118, to: 236 }, { c: [-0.36, -0.04], r: 0.8, from: -52, to: 34 }, [0.06, 0.0, 0.06, -0.36], [-0.62, -0.92, 0.7, -0.92]], // a flame over its coals: the foundry
+  4: [{ c: [0, 0.26], r: 0.56, from: 0, to: 180, k: 1.25 }, [-0.56, 0.26, -0.56, -0.62], [0.56, 0.26, 0.56, -0.62], [-0.92, -0.74, 0.92, -0.74], { c: [0, 0.06], r: 0.1, from: 0, to: 360 }], // an arch on its step, a lamp in it: the chapel
+  5: [[-0.5, 0.52, 0.56, -0.86], { c: [-0.62, 0.68], r: 0.2, from: 0, to: 360 }, { c: [0.36, 0.3], r: 0.44, from: -100, to: 150 }, [-0.5, -0.3, -0.16, -0.62], [-0.86, -0.56, -0.5, -0.9]], // a needle with its eye, its thread, and two stitches: the Fleshmancer
+  6: [[-0.98, 0.72, -0.62, 0.72], [-0.62, 0.72, -0.62, 0.16], [-0.62, 0.16, -0.26, 0.16], [-0.26, 0.16, -0.26, -0.42], [-0.26, -0.42, 0.06, -0.42], [0.06, -0.42, 0.06, -0.86], [0.06, -0.86, 0.9, -0.86], [0.62, 0.98, 0.62, 0.3], [0.46, 0.14, 0.78, 0.14], [0.46, -0.12, 0.78, -0.12]], // steps down to one block on a hook: the quarry
+  7: [[-0.95, -0.06, 0.95, -0.06], { c: [0.06, -0.06], r: 0.46, from: 0, to: 180 }, [0.06, 0.68, 0.06, 0.98], [-0.52, 0.42, -0.74, 0.62], [0.64, 0.42, 0.86, 0.62], [-0.66, -0.1, -0.5, -0.6], [-0.34, -0.1, -0.5, -0.6], [0.14, -0.1, 0.32, -0.94], [0.5, -0.1, 0.32, -0.94]], // the sun comes up over an edge, two points of ice hang under it: the ledge
+  8: [{ c: [0, 1.06], r: 1.06, from: 214, to: 326, k: 0.86 }, { c: [0, 0.5], r: 1.06, from: 214, to: 326, k: 0.86 }, [-0.4, 0.12, -0.4, -0.3], [0, 0.1, 0, -0.42], [0.4, 0.12, 0.4, -0.3], [-0.88, 0.94, -0.88, -0.2], [0.88, 0.94, 0.88, -0.2], { c: [-0.3, -0.9], r: 0.26, from: 20, to: 160, k: 0.7 }, { c: [0.26, -0.76], r: 0.28, from: 200, to: 340, k: 0.7 }], // a rope bridge between two posts, far under it water: the canyon
+  9: [{ c: [-0.6, 0.12], r: 1.1, from: -52, to: 54 }, { c: [0.52, 0.12], r: 1.1, from: 126, to: 232 }, [-0.04, -0.98, -0.04, 0.3], [-0.04, -0.86, 0.5, -0.66]], // a leaf on its twig: the wood
   10: [{ c: [0, -0.62], r: 1.04, from: 38, to: 142 }, { c: [0, 0.62], r: 1.04, from: 218, to: 322 }, { c: [0, 0], r: 0.2, from: 0, to: 360 }], // an eye: the Drowned Eye
   11: [{ c: [0, 0.12], r: 0.46, from: 0, to: 180, k: 1.5 }, [-0.46, 0.12, -0.7, -0.5], [0.46, 0.12, 0.7, -0.5], [-0.7, -0.5, 0.7, -0.5], { c: [0, -0.78], r: 0.1, from: 0, to: 360 }], // a bell: the crier
   12: [{ c: [0, -0.24], r: 0.5, from: 148, to: 392 }, [-0.43, 0.03, 0, 0.9], [0.43, 0.03, 0, 0.9], { c: [0, -0.24], r: 0.16, from: 200, to: 300 }], // a drop: the cistern
   13: [{ c: [-0.4, 0.3], r: 0.42, from: 10, to: 170, k: 0.8 }, { c: [0.42, 0.38], r: 0.42, from: 190, to: 350, k: 0.8 }, { c: [-0.4, -0.5], r: 0.42, from: 10, to: 170, k: 0.8 }, { c: [0.42, -0.42], r: 0.42, from: 190, to: 350, k: 0.8 }], // two waves: the mill's race
-  14: [[-0.72, 0.16, 0.72, 0.16], { c: [0, 0.16], r: 0.66, from: 180, to: 360, k: 1.3 }, [0.16, 0.16, 0.62, 0.9]], // a bowl and what is ground in it: the physician
-  15: [[-0.62, 0.82, 0.62, 0.82], [0.62, 0.82, 0.62, -0.82], [0.62, -0.82, -0.62, -0.82], [-0.62, -0.82, -0.62, 0.82], [-0.24, 0.82, -0.24, -0.82], [0.12, 0.34, 0.36, 0.34]], // a book, shut: the Censor
-  16: [{ c: [0.06, 0.52], r: 0.32, from: -20, to: 190 }, { c: [-0.02, -0.34], r: 0.62, from: 120, to: 372, k: 0.74 }, [-0.26, 0.48, -0.36, 0.08]], // a swan: the gardens
-  17: [{ c: [0.06, 0], r: 0.8, from: 70, to: 290 }, { c: [0.44, 0], r: 0.74, from: 108, to: 252 }], // a moon: the masque
+  14: [[-0.94, 0.2, 0.94, 0.2], { c: [0, 0.2], r: 0.64, from: 180, to: 360, k: 1.2 }, [-0.44, -0.86, 0.44, -0.86], [0, 0.2, 0.34, 0.94], { c: [-0.4, 0.62], r: 0.09, from: 0, to: 360 }], // a mortar on its foot, the pestle in it, a grain that jumps: the physician
+  15: [[-0.92, 0.62, 0.9, 0.78], [-0.86, 0.42, 0.8, 0.6], [-0.7, 0.5, 0.92, 0.7], [-0.42, 0.42, -0.42, -0.3], [0.1, 0.5, 0.1, -0.02], [0.56, 0.56, 0.56, -0.62], { c: [0.56, -0.72], r: 0.08, from: 0, to: 360 }, { c: [-0.42, -0.4], r: 0.06, from: 0, to: 360 }, { c: [0.1, -0.62], r: 0.07, from: 0, to: 360 }], // one stroke of a wet brush, that ends in drips: the Censor
+  16: [{ c: [0.06, 0.6], r: 0.28, from: -20, to: 190 }, { c: [-0.02, -0.12], r: 0.6, from: 120, to: 372, k: 0.72 }, [-0.22, 0.56, -0.34, 0.24], [0.32, 0.5, 0.56, 0.4], [-0.78, -0.86, 0.78, -0.86]], // a swan on its water: the gardens
+  17: [{ c: [0.0, 0], r: 0.8, from: 70, to: 290 }, { c: [0.38, 0], r: 0.74, from: 108, to: 252 }, [0.3, 0.24, 0.5, 0.3], [0.3, -0.24, 0.5, -0.3]], // a moon with two eyes, as a mask has: the masque
   18: [[0, 0.88, 0.58, 0], [0.58, 0, 0, -0.88], [0, -0.88, -0.58, 0], [-0.58, 0, 0, 0.88], [-0.14, 0.34, -0.3, 0.06]], // a pane of glass: the gallery
   19: [[-0.62, -0.6, 0.62, -0.6], [-0.62, -0.6, -0.7, 0.52], [-0.7, 0.52, -0.3, -0.02], [-0.3, -0.02, 0, 0.72], [0, 0.72, 0.3, -0.02], [0.3, -0.02, 0.7, 0.52], [0.7, 0.52, 0.62, -0.6]], // a crown: the throne
   20: [{ c: [-0.44, 0.06], r: 0.38, from: 0, to: 360, k: 1.25 }, { c: [0.44, 0.06], r: 0.38, from: 0, to: 360, k: 1.25 }, { c: [-0.4, 0.5], r: 0.4, from: 0, to: 74, k: 1.1 }, { c: [0.4, 0.5], r: 0.4, from: 106, to: 180, k: 1.1 }, [0, 0.3, 0, -0.82]], // a moth: the Moth
+  21: [{ c: [-0.45, 0.47], r: 1.24, from: 255, to: 374 }, { c: [-0.35, 1.17], r: 1.17, from: 260, to: 340 }, [-0.77, -0.73, -0.42, -0.5], [-0.42, -0.5, -0.8, -0.28], [-0.8, -0.28, -0.55, 0.02], [0.3, -0.45, 0.16, 0.1]], // a tusk, broken off where it is thick, a ring round it: the Broken Tusk
+  22: [{ c: [0, -0.42], r: 0.3, from: 0, to: 360, k: 0.9 }, { c: [0, -0.42], r: 0.1, from: 0, to: 360 }, { c: [-0.66, 0.1], r: 0.1, from: 0, to: 360, k: 1.5 }, { c: [-0.24, 0.52], r: 0.1, from: 0, to: 360, k: 1.6 }, { c: [0.26, 0.52], r: 0.1, from: 0, to: 360, k: 1.6 }, { c: [0.68, 0.1], r: 0.1, from: 0, to: 360, k: 1.5 }], // a wolf's foot in the snow: the Frozen Fall
+  23: [{ c: [0.42, 0.78], r: 0.17, from: 0, to: 360 }, [0.36, 0.6, -0.24, -0.7], [-0.34, 0.46, 0.8, 0.26], { c: [0.06, -0.06], r: 0.8, from: 172, to: 318, k: 0.92 }, [-0.74, 0.06, -0.94, -0.18], [-0.74, 0.06, -0.48, -0.08], [0.66, -0.56, 0.34, -0.58], [0.66, -0.56, 0.72, -0.24]], // an anchor that lies on its side: the Last Mooring
 };
 /** How far a place on a stone's face is from the nearest stroke of a sign. */
 export function signAt(place: number, x: number, y: number): number {
@@ -63,7 +68,7 @@ export function signAt(place: number, x: number, y: number): number {
 
 // --- the wheel ---
 /** How large a sign is cut (half its width, half its height), how thick its strokes. */
-export const SU = 0.212, SV = 0.262, CUT = 0.145;
+export const SU = 0.212 * mn(1, 20.6 / STONES), SV = 0.262, CUT = 0.15;
 /** What the light in it and its stones' own fire need to know of a dot: whose stone it is (0 to 19; 31 none), 1 a cut that burns; whether it lies in the joint between two stones, where the light presses through. Set by `wheel`'s own paint. */
 export const TOLD = { stone: 31, cut: 0, joint: false };
 type Put = (f: F3, m: number | F3, box: number[], v?: F3, o?: Partial<Step>) => void;
@@ -81,6 +86,7 @@ const add: Put = (f, m, b, v, o) => {
   const q: Step = { f, m, box: b, v, stand: false, ...cut, ...o }; MINE.add(f); if (adding) adding.push(q); else A.add(q);
 };
 
+const put7: Put = (...a) => add(...a);
 /** Where the wheel stands: its middle along the wall, its face's own plane (its middle), its foot's height. */
 export type At = { x: number; y: number; z: number };
 /** (the middle of a stone, along it) */
@@ -142,7 +148,9 @@ export function wheel(P: At, turn: number): Step[] {
     TOLD.stone = 31; TOLD.cut = 0; TOLD.joint = false;
     const [r, a] = polar(x, z), j = (mod(a / PITCH, 1) - 0.5) * PITCH * r, w = y - P.y, c = mod(a / PITCH + 0.5, 1) - 0.5;
     if (w > 0.33) return 2.6;
-    if (lap(a) < 0.12) return Math.hypot((lap(a) - 0.06) * r, r - RO - 0.07) < 0.035 ? 3 : lap(a) > 0.1 ? -1.6 : 1.2;
+    // (its outer edge, a hand and a half broad, looks up into the moon: black with forge scale and rust, only its two arrises worn bright; else it stands there as a pale ring, a second wheel)
+    if (r > RO + 0.09 && ab(w) < 0.228 && !(lap(a) < 0.12 && r > R + 0.02)) return ab(w) > 0.2 ? -1.4 : -4.4 + (noise(a * 7, w * 9, 313) > 0.62 ? 0.9 : 0) - (ab(j) < 0.05 ? 0.8 : 0);
+    if (lap(a) < 0.12) return r > R + 0.02 ? -2.8 : Math.hypot((lap(a) - 0.06) * r, r - RO - 0.07) < 0.035 ? 3 : lap(a) > 0.1 ? -1.6 : 1.2;
     if (ab(j) < 0.085 && w > 0.2) return -1.2; // (the peg's own foot)
     return (ab(c * PITCH * r) < 0.03 && ab(r - RO - 0.07) < 0.03 ? 2.2 : 0.4) + (noise(a * 11, r * 9, 312) - 0.5) * 1.1;
   });
@@ -216,8 +224,12 @@ export const beamOf = (P: At): number => P.z + R + 0.44;
 export function shadow(P: At): void {
   add((x, y, z) => { const r = Math.hypot(x - P.x, z - P.z); return mx(r - R, RI - r, ab(y - P.y) - 0.22); }, STONE, [P.x - R, P.y - 0.25, P.z - R, P.x + R, P.y + 0.25, P.z + R], undefined, { ghost: true });
 }
-/** THE TONGUE: a bent old sword, two nails through it into the beam; `k` how far the peg has pushed its point aside (-1 to 1; it springs back). */
-export function tongue(P: At, beam: number, k = 0): void {
+/** The sword off its nail (the warped wordsmith's level): how far it hangs round by the one that is left, in degrees. */
+export const SWINGS = [-78, -52, -26, 26, 52, 78];
+/** THE TONGUE: a bent old sword, two nails through it into the beam; `k` how far the peg has pushed its point aside (-1 to 1; it springs back). `swing`: turned so far round its nail. */
+export function tongue(P: At, beam: number, k = 0, swing = 0): void {
+  const NX = P.x + 0.14, NZ = beam + 0.02, C = Math.cos(swing * D), N = Math.sin(swing * D);
+  const add: Put = swing ? (f, m, b, v, o) => { const w = (g: any) => (typeof g === 'function' ? (x: number, y: number, z: number) => g(NX + (x - NX) * C - (z - NZ) * N, y, NZ + (x - NX) * N + (z - NZ) * C) : g), far = 3.0; put7(w(f), w(m), [NX - far, b[1], NZ - far, NX + far, b[4], NZ + far], w(v), o); } : put7;
   // (its line from the pommel down to the point, bowed by its own spring; w out of the wall)
   const X = P.x, y0 = P.y + 0.36, zt = P.z + RO - 0.1, top = beam + 0.66, guard = beam + 0.3, box = [X - 0.85, y0 - 0.14, zt - 0.04, X + 1.0, y0 + 0.45, top + 0.12];
   const line = (z: number): [number, number] => { const t = mn(1, mx(0, (top - z) / (top - zt))); return [X + 0.2 - 0.2 * t + 0.12 * Math.sin(t * 3.14) + k * 0.52 * Math.pow(t, 2.4), y0 + 0.17 * mx(0, t - 0.35)]; };
@@ -268,9 +280,30 @@ export function hallBreak(): void {
     return mx(at - z, x - 15.98, 12.0 - x, y - 6.3, 2.6 - y);
   }, [12, 2.6, 0, 15.99, 6.3, 3.4]);
 }
+/** THE TORN EDGE of the break where one sees it, over the wheel's right shoulder: the wall's head gone, brick by brick; what stayed sticks out or hangs, snow on its upper side and nowhere else. */
+function torn(): void {
+  const C = 0.27, L = 0.52, off = (c: number): number => (c & 1) * L * 0.5;
+  // (how far down a brick's place is gone: most by the wheel, then in steps up to where the wall still has its head)
+  const foot = (x: number): number => 2.62 + mx(0, x - 16.3) * 0.36;
+  A.carve((x, y, z) => {
+    if (x < 15.5 || x > 18.1 || z < 2.3) return 0.4;
+    const c = Math.floor(z / C), q = Math.floor((x + off(c)) / L), at = foot((q + 0.5) * L - off(c)) + 0.34 * (h2(q, c, 390) - 0.5) * 2;
+    return mx(at - (c + 0.5) * C, x - 18.05, 15.55 - x, y - 6.3, 4.7 - y) < 0 ? -0.05 : 0.05;
+  }, [15.5, 4.7, 2.3, 18.1, 6.3, 3.6]);
+  const B: [number, number, number, number, number][] = [
+    // x, y, z of its middle, turned, tipped: still in their bed and far out of it; two that hang; three that lie loose on the edge
+    [16.12, 6.02, 2.8, 0.1, 0.0], [16.62, 6.08, 2.72, -0.22, -0.1], [17.18, 6.04, 2.96, 0.16, 0.05], [16.36, 5.5, 3.02, 0.5, 0.1], [16.86, 5.45, 3.05, -0.3, -0.12], [17.62, 5.96, 3.16, 0.3, 0.1], [17.42, 5.4, 3.26, 1.1, -0.08], [15.86, 5.7, 3.1, 0.9, 0.32], [16.5, 5.9, 3.3, -0.5, 0.42], [17.05, 5.7, 3.38, 0.7, -0.2]];
+  B.forEach(([x, y, z, t, q], i) => brick(x, y, z, t, q, i));
+}
+function brick(x0: number, y0: number, z0: number, turn: number, tip: number, i: number): void {
+  const long = 0.24 + 0.05 * h2(i, 391), deep = 0.17, high = 0.115, c = Math.cos(turn), sn = Math.sin(turn), cp = Math.cos(tip), sp = Math.sin(tip), of = (x: number, y: number, z: number): F3R => { const a = x - x0, b = y - y0, u0 = a * c + b * sn, q0 = z - z0; return [u0 * cp + q0 * sp, b * c - a * sn, q0 * cp - u0 * sp]; };
+  add((x, y, z) => { const [u, w, q] = of(x, y, z), A3 = ab(u) - long, B3 = ab(w) - deep, C3 = ab(q) - high - (q > 0 ? 0.03 * noise(u * 7 + i, w * 7, 392) : 0), k = h2(i, 393); return mx(A3, B3, C3, (A3 + C3) * 0.7071 + 0.014, (A3 + B3) * 0.7071 + 0.012 + 0.03 * noise(q * 9, i, 394), k > 0.5 ? (u * (k > 0.75 ? 1 : -1) + w - q) * 0.577 - (long + deep + high) * 0.37 : -1) * 0.85; }, STONE,
+    [x0 - 0.42, y0 - 0.42, z0 - 0.3, x0 + 0.42, y0 + 0.42, z0 + 0.34], (x, y, z) => { const [u, w, q] = of(x, y, z); if (q > high - 0.012) return (S.m = SNOW), -0.9 + (noise(u * 5, w * 5 + i, 395) > 0.6 ? 0.9 : 0); return -0.4 + (h2(i, 396) - 0.5) * 1.2 + (noise(x * 7, z * 7 + y * 6, 397) - 0.5) * 0.9; });
+}
+type F3R = [number, number, number];
 export function hallThings(): void {
   const P = HALL, top = trestle(P);
-  hallBreak();
+  hallBreak(); torn();
   const beam = (x: number): number => top + 0.03 * (x - P.x);
   rope([P.x + 2.42, P.y + 0.05, beam(P.x + 2.42)], [18.25, 5.6, 3.25]); rope([P.x - 2.5, P.y + 0.05, beam(P.x - 2.5)], [9.6, 5.6, 3.25]);
   planked(14, 17, 17, 19);
@@ -367,7 +400,7 @@ export function well(P: At): void {
   add((x, y, z) => mx(Math.hypot(x - P.x, z - P.z) - WELL_R, ab(y - P.y - WELL_Y) - 0.02), TEAL, [P.x - WELL_R, P.y + WELL_Y - 0.03, P.z - WELL_R, P.x + WELL_R, P.y + WELL_Y + 0.03, P.z + WELL_R], (x, _y, z) => { LIT.well = true; LIT.u = (x - P.x) / WELL_R; LIT.v = (z - P.z) / WELL_R; return 0; }, { clear: true, stand: false });
 }
 /** Its inks, from the bottom up to the torn rim: violet, night, the friend's cyan; and those of every fifth: dark, pink, gold. */
-export const DEEP_INK: RGB[] = [[12, 9, 34], [26, 16, 60], [46, 26, 94], [48, 44, 132], [32, 74, 160], [24, 116, 180], [44, 172, 200], [118, 226, 232], [222, 253, 248], [226, 142, 62], [255, 214, 128], [112, 74, 50], [196, 144, 74]];
+export const DEEP_INK: RGB[] = [[7, 7, 24], [14, 14, 46], [22, 26, 76], [28, 46, 112], [30, 76, 152], [28, 116, 180], [44, 172, 200], [118, 226, 232], [222, 253, 248], [226, 142, 62], [255, 214, 128], [104, 66, 52], [204, 150, 74], [132, 138, 178], [226, 224, 226], [156, 100, 66]];
 export const FIFTH_INK: RGB[] = [[14, 5, 22], [32, 8, 38], [58, 12, 56], [100, 18, 78], [160, 28, 100], [224, 54, 124], [255, 104, 128], [255, 172, 108], [255, 240, 172]];
 type RGB = [number, number, number];
 /** A funnel one looks down into: how deep the place (u, v) of its mouth shows (0 its rim, 1 its bottom), and at what angle of it. Its bottom lies up and to the right, as deep things do here. */
@@ -391,35 +424,35 @@ export function outline(x: number, y: number, L: number[][]): number {
 }
 const TOWER = [[-0.36, -0.86], [-0.33, 0.28], [-0.54, 0.44], [-0.54, 1], [-0.27, 1], [-0.27, 0.72], [-0.13, 0.72], [-0.13, 1], [0.13, 1], [0.13, 0.72], [0.27, 0.72], [0.27, 1], [0.54, 1], [0.54, 0.44], [0.33, 0.28], [0.36, -1.1], [0.16, -0.84], [-0.02, -1.16], [-0.18, -0.8]];
 const CROWN = [[-0.72, -0.62], [-0.98, 0.5], [-0.46, 0.02], [0, 0.86], [0.46, 0.02], [0.98, 0.5], [0.72, -0.62]];
-/** What a dot of one is, if it is none of the dark: 9, 10 a warm light in it, 11, 12 old gold. */
-const PIECES: { at: (x: number, y: number) => number; lit: (x: number, y: number) => number }[] = [
-  { at: (x, y) => outline(x, y, TOWER), lit: (x, y) => (ab(x) < 0.1 && y > -0.3 && y < 0.14 ? 10 : ab(x - 0.2) < 0.07 && y > -0.74 && y < -0.5 ? 9 : 0) },
-  { at: (x, y) => mn(bar(x, y, 0.05, -1, -0.02, 0.1, 0.17, 0.1), bar(x, y, -0.02, 0.05, -0.5, 0.62, 0.09, 0.05), bar(x, y, -0.02, 0.05, 0.4, 0.5, 0.09, 0.06), bar(x, y, 0.4, 0.5, 0.36, 0.98, 0.055, 0.03), bar(x, y, 0.4, 0.5, 0.84, 0.66, 0.055, 0.03), bar(x, y, -0.5, 0.62, -0.42, 1.0, 0.05, 0.03), bar(x, y, -0.5, 0.62, -0.92, 0.7, 0.05, 0.03), bar(x, y, 0.02, -0.3, 0.56, -0.06, 0.06, 0.035), bar(x, y, 0.05, -1, 0.42, -1.08, 0.09, 0.03), bar(x, y, 0.05, -1, -0.34, -1.12, 0.09, 0.03)), lit: () => 0 },
-  { at: (x, y) => mn(mx(ab(x) - 0.46, ab(y + 0.06) - 0.52), mx(ab(x) - 0.56, ab(y + 0.7) - 0.13), mx(ab(x) - 0.58 + mx(0, y - 0.42) * 1.0, ab(y - 0.6) - 0.18), mx(ab(Math.hypot(x, y - 0.86) - 0.2) - 0.06, 0.74 - y)), lit: (x, y) => (ab(x) < 0.33 && ab(x) > 0.06 && ab(y + 0.06) < 0.42 ? (ab(y + 0.12) < 0.26 ? 10 : 9) : 0) },
-  { at: (x, y) => outline(x, y, CROWN), lit: (x, y) => (y < -0.36 ? (ab(mod(x / 0.36 + 0.5, 1) - 0.5) < 0.22 && y > -0.52 ? 10 : 11) : outline(x, y, CROWN) > -0.13 ? 12 : 0) },
+const BOOT = [[-0.44, 0.96], [0.2, 1], [0.2, 0.06], [0.42, -0.2], [0.84, -0.36], [0.98, -0.62], [0.96, -0.92], [-0.5, -0.92], [-0.5, -0.6], [-0.38, -0.2]];
+/** Each: how far from its edge (below 0: in it), and its own ink there (0: the dark). 9, 10 a warm light; 11, 15 leather and wood; 12 old gold; 13, 14 bone. */
+const PIECES: { at: (x: number, y: number) => number; lit: (x: number, y: number, e: number) => number }[] = [
+  { at: (x, y) => outline(x, y, CROWN), lit: (x, y, e) => (y < -0.3 ? (ab(mod(x / 0.36 + 0.5, 1) - 0.5) < 0.2 && y > -0.5 ? 10 : e > -0.09 ? 11 : 12) : e > -0.16 ? 12 : 11) },
+  { at: (x, y) => mn(bar(x, y, -0.6, -0.55, 0.6, 0.55, 0.15), ...[[-0.84, -0.52], [-0.58, -0.82], [0.84, 0.52], [0.58, 0.82]].map(([a, b]) => Math.hypot(x - a, y - b) - 0.24)), lit: (x, y, e) => (e > -0.07 && x - y > 0 ? 13 : y - x > 0.02 || e < -0.13 ? 14 : 13) },
+  { at: (x, y) => mn(mx(ab(x) - 0.48, ab(y + 0.06) - 0.54), mx(ab(x) - 0.62, ab(y + 0.74) - 0.14), mx(ab(x) - 0.64 + mx(0, y - 0.42) * 1.0, ab(y - 0.6) - 0.18), mx(ab(Math.hypot(x, y - 0.9) - 0.22) - 0.07, 0.76 - y)), lit: (x, y) => (ab(x) < 0.36 && ab(x) > 0.06 && ab(y + 0.06) < 0.44 ? (ab(y + 0.12) < 0.28 ? 10 : 9) : ab(y + 0.7) < 0.07 || ab(y - 0.5) < 0.05 ? 11 : 0) },
+  { at: (x, y) => outline(x, y, BOOT), lit: (x, y, e) => (y < -0.74 ? 0 : y > 0.68 ? (e > -0.08 ? 11 : 12) : e > -0.1 ? 11 : ab(y - 0.2) < 0.06 || ab(y + 0.12) < 0.05 ? 11 : 15) },
+  { at: (x, y) => mn(mx(ab(x) - 0.94, ab(y + 0.42) - 0.42), mx(Math.hypot(x * 0.62, y - 0.02) - 0.68, 0.14 - y, ab(x) - 0.94)), lit: (x, y, e) => (y > 0.0 && y < 0.14 ? 10 : ab(x) < 0.17 && y < 0.3 && y > -0.34 ? (ab(x) < 0.06 && y < 0 ? 0 : 12) : ab(ab(x) - 0.62) < 0.1 ? 12 : e > -0.09 ? 11 : mod(y * 4.2, 1) < 0.2 ? 11 : 15) },
 ];
-/** Where each of them is, `t` (0 to 1) of the way round: how far from the middle, its angle, how large, how it is turned. */
-const FLOAT = [[0.5, 0.3, 0.31, 0.22], [0.5, 1.9, 0.36, -0.3], [0.45, 3.45, 0.24, 0.3], [0.5, 4.8, 0.25, -0.2]];
+/** Where each drifts, one by one round the deep: how far from the middle, its angle, how large, how it is turned. */
+const FLOAT = [[0.5, 0.1, 0.225, 0.12], [0.66, 1.3, 0.195, 0.2], [0.46, 2.72, 0.215, -0.1], [0.64, 3.8, 0.205, -0.25], [0.52, 5.0, 0.185, 0.1]];
 export type Ink = { tone: number; dark: boolean };
 /** THE WELL'S DOT at (u, v), `t` of the way through its round (0 to 1): its ink, 0 to 8. `calm`: at rest it turns slowly; the same pictures played faster are the spin. */
 export function wellDot(u: number, v: number, t: number, empty = false): number {
   const [d, a] = down(u, v), q = -Math.log(1 - d + 0.02), w = a + q * 1.9;
-  // (sheets of torn light that run round and down: broad ones, and fine threads in them. Every one comes round whole: `ring` closes on itself)
-  const broad = ring(w - t * PI2, 7, q * 1.35 + 6 - t * 0, 372), fine = ring(w * 1 + q * 0.7 - t * PI2, 22, q * 2.1, 373), tear = ring(w - q * 0.6 - t * PI2, 13, q * 3.4, 374);
-  let k = 7.1 - 6.7 * Math.pow(d, 0.7) + (broad - 0.5) * 4.6 + (fine - 0.5) * 1.8;
-  if (tear > 0.78 && d < 0.72) k += 1.9;
-  if (tear < 0.2) k -= 1.5;
-  if (d < 0.05 + 0.13 * mx(0, broad - 0.3)) k = mx(k, 6.4 + (fine > 0.5 ? 1.2 : 0) + (tear > 0.62 ? 1 : 0)); // (its rim, where it tears on the stones)
-  if (d > 0.86) k = mn(k, 0.6 + (broad > 0.6 ? 0.8 : 0)); else if (d > 0.4) k = mx(k, 1.6);
-  if (!empty) for (let i = 0; i < 4; i++) {
-    const [far, at, big, tilt] = FLOAT[i], an = at + t * PI2, X = 0.06 + Math.sin(an) * far * 0.86, Y = 0.04 + Math.cos(an) * far * 0.9, s = big * (1.02 - 0.18 * Math.sin(an + 0.7)), th = tilt + 0.5 * Math.sin(an + i), dx = (u - X) / s, dy = (v - Y) / s, x = dx * Math.cos(th) - dy * Math.sin(th), y = dx * Math.sin(th) + dy * Math.cos(th), e = PIECES[i].at(x, y);
-    if (e < 0) {
-      const own = PIECES[i].lit(x, y); if (own) return own;
-      // (dark, with the light of the rim on its outer side)
-      const out = (dx * Math.sin(an) + dy * Math.cos(an));
-      return e > -0.11 && out > 0.1 ? 5 : e > -0.2 && out > 0.25 ? 3 : 0;
+  // (its rim is torn light that runs round; within, the deep goes down in rings, each a step darker than the one before, their edges crooked, to almost black)
+  const broad = ring(w - t * PI2, 7, q * 1.35 + 6, 372), fine = ring(w + q * 0.7 - t * PI2, 22, q * 2.1, 373), tear = ring(w - q * 0.6 - t * PI2, 13, q * 3.4, 374);
+  const rag = (broad - 0.5) * 0.13 + (fine - 0.5) * 0.045, e = d + rag;
+  let k = e < 0.1 ? 8 : e < 0.2 ? 7 : e < 0.29 ? 6 : e < 0.38 ? 5 : e < 0.48 ? 4 : e < 0.59 ? 3 : e < 0.71 ? 2 : e < 0.84 ? 1 : 0;
+  // (threads of light that come off the rim and hang down over two rings, no further)
+  if (tear > 0.8 && d < 0.46) k += 1; else if (tear < 0.16 && d < 0.4) k -= 1;
+  if (!empty) for (let i = 0; i < FLOAT.length; i++) {
+    const [far, at, big, tilt] = FLOAT[i], an = at + t * PI2, X = 0.05 + Math.sin(an) * far * 0.86, Y = 0.04 + Math.cos(an) * far * 0.92, s = big * (1.0 - 0.1 * Math.sin(an + 0.7)), th = tilt + 0.42 * Math.sin(an + i * 1.7), dx = (u - X) / s, dy = (v - Y) / s, x = dx * Math.cos(th) - dy * Math.sin(th), y = dx * Math.sin(th) + dy * Math.cos(th), c = PIECES[i].at(x, y);
+    if (c < 0) {
+      // (lit from the rim: what of it looks down into the deep lies in its own shade)
+      const n = PIECES[i].lit(x, y, c), out = dx * Math.sin(an) + dy * Math.cos(an) + (h2(Math.floor(u * 26), Math.floor(v * 26), 375) - 0.5) * 0.1;
+      return out > -0.3 || n === 9 || n === 10 ? n : n === 14 ? 13 : n === 12 ? 11 : n === 15 ? 11 : n === 13 ? 3 : n === 11 ? 1 : 0;
     }
-    if (e < 0.09) k = mn(k, 2.2);
+    if (c < 0.13) return 0; // (each in a dark line of its own, so that it stands clear of the rings)
   }
   return mx(0, mn(8, Math.round(k)));
 }

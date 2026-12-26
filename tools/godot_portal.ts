@@ -2,7 +2,7 @@
 //   where the portal stands, the wheel at each step of its turn, the tongue; godot/assets/portal/shared.solid: the light in it, the places seen in it, the colours of its light.
 //   Every picture two bytes a dot. 1: its number in the town's own colours (254 a cut in a stone, dark; 253 one in a black stone). 2: how strongly the wheel's light falls on it (0 to 7),
 //   and times 8, on the wheel: whose stone it is (31 none), on the ground: how far along the line of light it lies (1 to 31; 0 not of it).
-//   npx tsx tools/godot_portal.ts hall | shared [places' pictures dir]          (WS_EVERY=8 before it: only every eighth step of the turn, for a look)
+//   npx tsx tools/godot_portal.ts hall | camp | rim | shared | greats          (WS_EVERY=8 before it: only every eighth step of the turn, for a look)
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import zlib from 'node:zlib';
@@ -76,7 +76,7 @@ if (args[1] === 'hand') {
         P.TOLD.stone = 31; P.TOLD.cut = 0; A.AT.y = -9;
         const o = A.look(x, y, false); if (!o.c) continue;
         if (!told) { D.put(x, y, o.c, 31 * 8 + (A.AT.y > -9 ? P.strength(at) : 1)); continue; }
-        const cut = P.TOLD.cut && P.TOLD.stone < 20;
+        const cut = P.TOLD.cut && P.TOLD.stone < P.STONES;
         D.put(x, y, cut ? (P.isBlack(P.TOLD.stone) ? 253 : 254) : o.c, P.TOLD.stone * 8 + P.strength(at, true));
       }
       const p = D.out(key); if (p) pics.push(p);
@@ -84,11 +84,14 @@ if (args[1] === 'hand') {
   };
   for (let n = 0; n < P.STEPS; n += EVERY) if ((n / EVERY) % HANDS === k) { const turn = (n / P.STEPS) * Math.PI * 2; step(`turn${n}`, () => { P.wheel(at, turn); if (T.rolls) { P.roller(at, -1, turn); P.roller(at, 1, turn); } }, true); }
   P.TONGUE.forEach((q, n) => { if (n % HANDS === k) step(`tongue${n}`, () => P.tongue(at, T.beam(), q), false); });
+  P.SWINGS.forEach((q, n) => { if (n % HANDS === k) step(`swing${n}`, () => P.tongue(at, T.beam(), 0, q), false); });
   fs.writeFileSync(`${TMP}/portal_${town}_${k}.json`, JSON.stringify({ pics: pics.map((p) => ({ ...p, b: p.b.toString('base64') })), combs, rows: A.rowsNow() }));
   process.exit(0);
 }
 if (town === 'shared') {
-  await import('./portal_shared').then((m) => m.bake(pack, args[1]));
+  await import('./portal_shared').then((m) => m.bake(pack));
+} else if (town === 'greats') {
+  await import('./portal_greats').then((m) => m.bake(pack));
 } else {
   const self = process.argv[1].endsWith('.ts') ? ['--import', 'tsx', process.argv[1]] : [process.argv[1]];
   await Promise.all(Array.from({ length: HANDS }, (_, k) => new Promise<void>((ok, no) => { spawn(process.execPath, [...self, town, 'hand', String(k)], { stdio: 'inherit' }).on('exit', (c) => (c ? no(new Error(`${town} ${k}`)) : ok())); })));

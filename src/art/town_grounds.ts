@@ -2,7 +2,7 @@
 // own level, behind it, the upper yard: the road from the gate to the stable, trodden, with ruts; a path to the well; a cart left standing, a woodpile, a dead
 // tree with the caravan's lanterns in it. Before it, a storey lower, the lower ward along the outer wall, a brazier and two of the caravan's people at it. Round
 // all of it the curtain wall with its towers, then the rock, then the valley (town_deep.ts). Made with the kit all three towns share (yard_kit.ts).
-import { barrel, brazier, cart, crags, crate, deadTree, fir, groundAt, house, icicles, lanternAt, layGrounds, rubble, stair, tower, useLand, wall, warming, well, woodpile } from './yard_kit';
+import { barrel, brazier, cart, crags, crate, deadTree, fence, fir, groundAt, house, icicles, lanternAt, layGrounds, rubble, stair, tower, useLand, wall, warming, well, woodpile } from './yard_kit';
 import type { Alive, Land } from './yard_kit';
 
 /** The curtain wall's inner square; how deep the lower ward lies under the hall. */
@@ -11,6 +11,7 @@ const X0 = -10, Y0 = -10, X1 = 30, Y1 = 28, LOWER = -2.2;
 export const WARM = { x: 9.6, y: 24.2, z: LOWER + 0.78 };
 const lower = (x: number, y: number): boolean => (x > 22.5 && y > 1.6) || (y > 20.5 && x > 1.2);
 const LAND: Land = {
+  broken: 1,
   h: (x, y) => (x < X0 - 0.5 || y < Y0 - 0.5 || x > X1 + 0.5 || y > Y1 + 0.5 ? -9 : lower(x, y) ? LOWER : 0),
   paths: [
     // (from the gate to the stable, with ruts; to the well; round behind the hall to the dead tree)
@@ -45,6 +46,8 @@ export function townGrounds(): Alive {
     house(25, -6.4, 2.5, 1.7, 1.5, 'x', { open: true }); house(-0.2, -3.1, 2, 1.4, 1.5, 'x', { chimney: [-1.1, -0.5], lit: true }); house(6.4, -8, 1.8, 1.3, 1.4, 'x', { chimney: [0.9, -0.4] });
     well(9.6, -3.1); cart(19.6, -6.6); woodpile(-6.6, 12.2, 'y'); deadTree(-6.2, 18.4, 3, 1.35); fir(-8, 3.6, 1.1); fir(3.4, -8.4, 0.9); fir(-8.2, 26, 1.2);
     barrel(23, -4.1); barrel(23.6, -3.8); crate(27.2, -4.1, 0.34); lanternAt(24.9, -4.3, 1.35, 0.14); rubble(29, -8, 1.1); rubble(-8.6, 14.6, 0.8, 6);
+    // (the yard's fence, under the snow to its shoulders)
+    fence(17.4, -1.5, 22.3, 0.1);
     // THE LOWER WARD
     brazier(WARM.x, WARM.y); warming(8.5, 24.7, -0.5, 1.5, 'hood'); warming(10.2, 23.1, 2.2, 1.62, 'fur');
     barrel(12.4, 22.2); crate(13.2, 22.3, 0.36); crate(13.1, 22.9, 0.27); fir(27.8, 24.2, 1.05); fir(28.4, 6.4, 0.95); fir(4.4, 26.6, 0.8); fir(17.4, 26.8, 0.7);
