@@ -1249,3 +1249,39 @@ func _esc() -> void:
 	M._build("town", "start")
 	await M._wait(0.4)
 	_line(M.town.talker.due() == "" and int(PR.next(M)["level"]) == M.way_down(), "a test hero: no talk waits; the wheel leads him to floor %d, %s" % [M.way_down(), PR.next(M)["name"]])
+
+
+## `--what=said`: the box over a head from wherever he stands, in the three towns: before the turning wheel, at the way in, by the mystic; with and without
+## something said at the left. (Pictures.)
+func _said() -> void:
+	_put({"cls": "warrior", "level": 6, "way": 7, "cleared": 6, "depth": 7, "oneLife": true, "ring": true, "asked": true})
+	M._one_life_new()
+	M.loot.taught = true
+	h.walked = 1000.0
+	var long: String = TownTalk.list_of("mystic")[0]["say"]
+	var short: String = TownTalk.list_of("wordsmith.portal")[1]["say"]
+	for q in [["town", 7, "hall"], ["camp", 12, "camp"], ["rim", 23, "rim"]]:
+		M.endless = maxi(0, int(q[1]) - 20)
+		M.portal = {"level": q[1], "card": "pinewood", "deck": ["ward"], "last": "yard", "talk": {"met": true, "trip": true, "wheel": true, "big": q[1]}}
+		M._build(q[0], "start")
+		M._arrived()
+		M.town.talker._said_now = {"wordsmith": true, "armourer": true, "mystic": true, "stranger": true}
+		await M._wait(0.4)
+		M._speech.talk("wordsmith", long)
+		await M._wait(0.5)
+		await _shot("s_%s_1" % q[2])
+		var P = M.town.portal
+		h.world = Vector2(P.at.x - 0.2, P.at.y + 2.6)
+		h._place()
+		M.town.way_out._armed = true
+		M._speech.talk("wordsmith", short)
+		M.loot.say("The wordsmith gives you a word: POWER.")
+		await M._wait(2.2)
+		await _shot("s_%s_2" % q[2])
+		M.town.portal.rest()
+		h.world = M._free_near(M._speech._where(M.town, "mystic") + Vector2(0.4, 2.0))
+		h._place()
+		M._speech.talk("mystic", long)
+		await M._wait(0.8)
+		await _shot("s_%s_3" % q[2])
+	_line(true, "nine pictures")

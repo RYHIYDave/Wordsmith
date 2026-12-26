@@ -764,7 +764,7 @@ func _floor_card() -> void:
 	var ci: CanvasItem = H._ci
 	var mid := roundf(H.size.x / 2.0)
 	var name := str(fc["name"]).to_upper()
-	var n := S.fit(name, H.size.x - 480.0, [S.BIG, S.HEAD, 4, S.LINE])
+	var n := S.fit(name, H.size.x - 480.0, [int(fc.get("size", S.BIG)), S.HEAD, 4, S.LINE])
 	var y := roundf(H.size.y * float(fc.get("at", 0.2))) + roundf((1.0 - (1.0 - pow(1.0 - clampf(t / 0.5, 0.0, 1.0), 2.0))) * 8.0)
 	S.text(ci, Vector2(mid, y), name, Color("#ece8ff", a), n, "c", true)
 	y += 7.0 * n + 14.0

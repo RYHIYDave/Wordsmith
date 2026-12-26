@@ -405,7 +405,7 @@ func _draw() -> void:
 		_slip(x, y, px, w, [text], Color(INK, 0.72 * a), GD5 if t < 0.1 else Color.WHITE, a)
 	# (QUEST TALK: the giver's words over his head, wrapped, the box kept on the screen, its tail at him)
 	if not talk_line.is_empty() and main.PortalRun.on():
-		_said_large(tl * 2.0)
+		_said_large()
 	elif not talk_line.is_empty():
 		var g := talk_line
 		var t: float = g["t"]
@@ -424,36 +424,54 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
-## (THE PORTAL RUN, town_talk.gd) The same in the talk's own letters, half as large again; heard from wherever in town he stands: the box stays on the
-## screen, clear of what stands along its top and its foot, its tail at whoever speaks while he is in sight. `tl`: the screen's corner, in dots.
+## (THE PORTAL RUN, town_talk.gd) The same in the talk's own letters, half as large again; heard from wherever in town he stands: over the head of whoever
+## speaks, on the screen whole, however near the camera is; clear of the map, the moves, the buttons at the left and what is said there; and if whoever
+## speaks stands behind those, in the free strip along the top.
 const LARGE_W := 430.0
-func _said_large(tl: Vector2) -> void:
+func _said_large() -> void:
 	var S := preload("res://scripts/slate.gd")
 	var g := talk_line
 	var t: float = g["t"]
 	var long: float = g["long"]
 	var a: float = 1.0 if t < long - 0.4 else maxf(0.0, (long - t) / 0.4)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var view := get_viewport_rect().size
-	var rows: Array = S.wrap_even(str(g["text"]), minf(LARGE_W, view.x - 60.0), S.LINE)
+	var cam := get_viewport().get_camera_2d()
+	var near: float = cam.zoom.x if cam != null else 1.0
+	var tl: Vector2 = cam.get_screen_center_position() - view / 2.0 / near if cam != null else Vector2.ZERO
+	# (the screen's own dots from here on)
+	draw_set_transform(tl, 0.0, Vector2.ONE / near)
+	var in_l: float = float(main.safe_insets()["l"]) * 2.0
+	var p: Vector2 = (Iso.to_screen(g["at"].x, g["at"].y) - tl) * near
+	var box := _box_of(S, str(g["text"]), LARGE_W, view)
+	var x: float = minf(p.x - box["w"] / 2.0, view.x - box["w"] - 14.0)
+	var lift := (float(TAG_LIFT.get(g["who"], 60.0)) * 2.0 + 34.0) * near
+	var y: float = clampf(p.y - lift - box["h"], 104.0, maxf(104.0, view.y - 170.0 - box["h"]))
+	var told: bool = main.loot != null and main.loot.msgs.any(func(m): return float(m["t"]) < float(m["life"]))
+	var free := in_l + (456.0 if told else 246.0)
+	if x < free and y < 400.0:
+		if p.x > free - 60.0:
+			x = free
+		else:
+			box = _box_of(S, str(g["text"]), 340.0, view)
+			x = in_l + 398.0
+			y = 12.0
+	x = roundf(x)
+	y = roundf(y - roundf(minf(1.0, t / 0.12) * 8.0) + 8.0)
+	var ink := Color(INK, 0.86 * a)
+	S.cut(self, Rect2(x, y, box["w"], box["h"]), ink, 6.0)
+	if y + box["h"] < p.y - 60.0 and p.x > x + 10.0 and p.x < x + box["w"] - 10.0:
+		for i in 6:
+			draw_rect(Rect2(roundf(p.x) - 6.0 + i, y + box["h"] + i * 2.0, 12.0 - 2.0 * i, 2), ink)
+	for i in box["rows"].size():
+		S.text(self, Vector2(x + box["w"] / 2.0, y + 11.0 + i * 28.0), box["rows"][i], Color(GD5 if t < 0.1 else Color.WHITE, a), S.LINE, "c")
+
+
+func _box_of(S, text: String, wide: float, view: Vector2) -> Dictionary:
+	var rows: Array = S.wrap_even(text, minf(wide, view.x - 60.0), S.LINE)
 	var w := 0.0
 	for r in rows:
 		w = maxf(w, S.width(r, S.LINE))
-	w += 30.0
-	var h := rows.size() * 28.0 + 15.0
-	var p: Vector2 = Iso.to_screen(g["at"].x, g["at"].y)
-	var x := roundf(clampf(p.x - w / 2.0, tl.x + 14.0, tl.x + view.x - w - 14.0))
-	# (over his name)
-	var y := p.y - float(TAG_LIFT.get(g["who"], 60.0)) * 2.0 - 34.0 - h - roundf(minf(1.0, t / 0.12) * 8.0)
-	y = roundf(clampf(y, tl.y + 104.0, maxf(tl.y + 104.0, tl.y + view.y - 170.0 - h)))
-	var ink := Color(INK, 0.86 * a)
-	S.cut(self, Rect2(x, y, w, h), ink, 6.0)
-	var tx := roundf(clampf(p.x, x + 14.0, x + w - 14.0))
-	if y + h < p.y - 60.0:
-		for i in 6:
-			draw_rect(Rect2(tx - 6.0 + i, y + h + i * 2.0, 12.0 - 2.0 * i, 2), ink)
-	for i in rows.size():
-		S.text(self, Vector2(x + w / 2.0, y + 11.0 + i * 28.0), rows[i], Color(GD5 if t < 0.1 else Color.WHITE, a), S.LINE, "c")
+	return {"rows": rows, "w": roundf(w + 30.0), "h": rows.size() * 28.0 + 15.0}
 
 
 ## A dark slip under the rows, its little tail pointing down at whoever says it (render/fx.ts).
