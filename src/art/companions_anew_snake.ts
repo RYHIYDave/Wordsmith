@@ -17,8 +17,8 @@ const VENOM = ramp7('#0c4a6c', '#0c6a80', '#1494ac', '#22d0e0', '#6ce8ee', '#b8f
 const N = 54, STEP = 1.2;
 /** How thick it is along it, from its neck (0) to the end of its tail (1). */
 const thick = (s: number): number => (s < 0.05 ? 2.1 : s < 0.26 ? 2.1 + 0.9 * sm((s - 0.05) / 0.21) : s < 0.5 ? 3.0 : 3.0 - 2.7 * Math.pow((s - 0.5) / 0.5, 1.15));
-/** `big`: how large its head is (1 at rest: it swells as it strikes). */
-export interface Coil { spine: V3[]; look: V3; gape: number; tongue: number; big: number }
+/** `big`: how large its head is (1 at rest: it swells as it strikes); `thin`: how much its neck is drawn out (0 at rest). */
+export interface Coil { spine: V3[]; look: V3; gape: number; tongue: number; big: number; thin?: number }
 
 /** THE S ON THE FLOOR, as a river winds: its way swings `turn` degrees to either side, `long` along it from bend to like bend. Where it is after `s` along it. */
 const RIVERS = new Map<string, { x: Float64Array; y: Float64Array; wave: number }>();
@@ -84,7 +84,7 @@ export function snakeCoil(which: string, t: number, left: boolean): Coil {
   let k = keyed(t, [[0, K0, sm], [A.coiled, COIL, sm], [A.strike, COIL, sm], [A.strike + 1 / 30, OPEN, easeIn], [A.hit, BITE, (v) => v], [A.through, HOLD, easeOut], [0.68, BACK, sm], [A.long, K0, sm]]);
   if (t > A.coiled - 0.04 && t < A.strike) { const w = sm((t - (A.coiled - 0.04)) / 0.05); k = { ...k, hx: k.hx + 0.2 * shiver(t, 7) * w, hz: k.hz + 0.15 * shiver(t, 8) * w }; }
   const look = norm(turn([1, 0, 0], S0.hy * (t < 0.1 ? 1 - t / 0.1 : t > 0.7 ? (t - 0.7) / 0.1 : 0), k.lp, 0));
-  return { spine: lie([k.hx, k.hy, k.hz], look, k.x0, k.tn, REST.long, S0at, k.neck), look, gape: k.gape, tongue: 0, big: k.big };
+  return { spine: lie([k.hx, k.hy, k.hz], look, k.x0, k.tn, REST.long, S0at, k.neck), look, gape: k.gape, tongue: 0, big: k.big, thin: Math.max(0, (k.big - 1.24) / 0.12) };
 }
 
 /** THE SNAKE in a pose. */
@@ -99,7 +99,7 @@ export function snakeAnew(b: Solid7, C: Coil): { tip: V3; paws: V3[]; mid: V3 } 
     if (u > 0.965) return [black, Math.min(t, 4)];
     return u < 0.22 && Math.min(v, 1 - v) * 2 > 0.55 ? [yellow, t] : 0;
   } });
-  const rings = along(sp.map((p, i) => { const r = thick(i / (n - 1)); return { p, x: r * 0.94, y: r * 1.04 }; }), UP, 9, 0);
+  const rings = along(sp.map((p, i) => { const u = i / (n - 1), r = thick(u) * (1 - 0.34 * (C.thin ?? 0) * bump(u, 0.02, 0.44)); return { p, x: r * 0.94, y: r * 1.04 }; }), UP, 9, 0);
   b.loft('body', skin, rings, { cap: [true, true] });
 
   // ---- THE HEAD: a blunt arrow, broad at the jowls, flat on top, a brow over each eye ----

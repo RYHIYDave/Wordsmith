@@ -8,7 +8,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { Px } from '../src/engine/px';
-import { ANEW_CANVAS, ANEW_ICON, ANEW_SIDES, animalIcon, animalList, animalShade } from '../src/art/companions_anew';
+import { ANEW_CANVAS, ANEW_ICON, ANEW_SIDES, animalIcon, animalList, animalShade, animalWound } from '../src/art/companions_anew';
 import type { Kind } from '../src/art/companions_art_moves';
 import { KINDS } from '../src/art/companions_art_moves';
 import { encodePng } from './png.mjs';
@@ -62,7 +62,9 @@ for (const kind of kinds) {
 console.log(`together ${(mem / 1e6).toFixed(2)} MB, ${(disk / 1024).toFixed(0)} KB on disk`);
 {
   const shade = Object.fromEntries(KINDS.map((k) => [k, animalShade(k, info.lists[k].lists.find((l) => l.name === 'attack')!)]));
-  fs.writeFileSync(path.join(OUT, 'companions_anew.json'), JSON.stringify({ shade, icon: ANEW_ICON, icons: KINDS }) + '\n');
+  // (where a blow lands, in the floor's own measure in Godot: a dot of a picture is one of it, a tile 64 broad)
+  const wound = Object.fromEntries(KINDS.filter((k) => animalWound(k, 'front')).map((k) => [k, ANEW_SIDES.map((s) => animalWound(k, s)!)]));
+  fs.writeFileSync(path.join(OUT, 'companions_anew.json'), JSON.stringify({ shade, wound, icon: ANEW_ICON, icons: KINDS }) + '\n');
   const S = ANEW_ICON, sheet = new Uint8ClampedArray(S * KINDS.length * S * 4);
   KINDS.forEach((k, n) => { const p = animalIcon(k); for (let y = 0; y < S; y++) sheet.set(p.d.subarray(y * S * 4, (y + 1) * S * 4), (y * S * KINDS.length + n * S) * 4); });
   fs.writeFileSync(path.join(OUT, 'companions_anew_icons.png'), encodePng(S * KINDS.length, S, Buffer.from(sheet.buffer)));

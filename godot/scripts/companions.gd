@@ -318,6 +318,8 @@ func _step(p: Dictionary, dt: float) -> void:
 		p["act_t"] = 0.0
 		p["did"] = false
 		p["heard"] = false
+		p["gives"] = Vector2.ZERO
+		p["climbs"] = 0.0
 		p["target"] = best
 		return
 	var goal: Vector2
@@ -427,6 +429,8 @@ func _show(p: Dictionary) -> void:
 	if fr.is_empty() or fr.get("tex") == null:
 		return
 	var at: Vector2 = p["at"]
+	if COMPANIONS_ANEW and list == "attack":
+		at += Iso.to_world(_gives(p, art, f))
 	var come := clampf(float(p["act_t"]) / 0.3, 0.0, 1.0) if p["act"] == "arrive" else 1.0
 	Ink.wear(s, fr["tex"])
 	s.offset = fr["offset"]
@@ -448,8 +452,45 @@ func _show(p: Dictionary) -> void:
 		s.f = f
 		s.ahead = float((s.shade["bite"] as Array)[mini(i, (s.shade["bite"] as Array).size() - 1)]) if list == "attack" else 0.0
 		s.front = _front(p, at) if list == "attack" else 0.0
+		if list == "attack":
+			s.offset.y -= _climbs(p) / float(fr["scale"])
 		s.position.y += s.front
 		s.offset.y -= s.front / float(fr["scale"])
+
+
+## ITS BLOW FALLS WHERE THE FOE IS (the snake, and the two that fly: companions_anew.json `wound`, how far from its own spot its blow lands): they bite from
+## nearer or from farther than they reach, so as it draws back its picture gives way by as much as that (GIVES screen dots at the most), stays on its foe while
+## its fangs are in it (HOLDS seconds in: a foe runs on, bitten), and is home again as it is over. Only what is seen: where it stands, whom it bites and when
+## are untouched.
+const GIVES := 56.0
+const HOLDS := 0.53
+func _gives(p: Dictionary, art, f: Vector2) -> Vector2:
+	var W = anew()["wound"].get(p["kind"])
+	if W == null:
+		return Vector2.ZERO
+	var t := float(p["act_t"])
+	var m = p["target"]
+	if t < HOLDS and m != null and is_instance_valid(m):
+		var w: Array = W[int(art.side_of(f.x, f.y)[0])]
+		p["gives"] = (Iso.to_screen(m.world.x, m.world.y) - Iso.to_screen(p["at"].x, p["at"].y) - Vector2(w[0], w[1])).limit_length(GIVES)
+	return p.get("gives", Vector2.ZERO) * _drawn_to(t)
+
+
+## (how far it is on its way there and home again, `t` into its bite)
+static func _drawn_to(t: float) -> float:
+	return smoothstep(0.0, 0.2, t) * (1.0 - smoothstep(0.6, 0.8, t))
+
+
+## THE BAT BITES BESIDE THE HEAD of its foe: so much higher its picture is than its drop alone would have it (screen dots; monster.gd _head is in the game's
+## own, two of these; its mouth is BAT_LOW over the floor as it bites).
+const BAT_LOW := 8.0
+func _climbs(p: Dictionary) -> float:
+	var m = p["target"]
+	if p["kind"] != "bat" or m == null or not is_instance_valid(m):
+		return 0.0
+	if float(p["act_t"]) < HOLDS and not m.dead:
+		p["climbs"] = clampf(m._head() * 2.0 - 12.0 - BAT_LOW, 0.0, 46.0)
+	return float(p.get("climbs", 0.0)) * _drawn_to(float(p["act_t"]))
 
 
 ## BITING IT IS SEEN, whichever side of its foe it stands on: its picture stays where it is, but it is laid over the foe (what is lower on the screen is
@@ -461,7 +502,9 @@ func _front(p: Dictionary, at: Vector2) -> float:
 	var here := Iso.to_screen(at.x, at.y)
 	var most := 40.0
 	var his: Vector2 = Iso.to_screen(hero.world.x, hero.world.y)
-	if his.y > here.y and absf(his.x - here.x) < 70.0:
+	# (it reaches far before it, and little behind it)
+	var ahead: float = (his.x - here.x) * (1.0 if p["f"].x - p["f"].y >= 0.0 else -1.0)
+	if his.y > here.y and ahead > -22.0 and ahead < 56.0:
 		most = minf(most, maxf(0.0, his.y - here.y - 1.0))
 	return clampf(Iso.to_screen(m.world.x, m.world.y).y - here.y + 2.0, 0.0, most)
 

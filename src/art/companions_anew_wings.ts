@@ -17,9 +17,11 @@ const YELLOW = ramp7('#4a2a28', '#8a5a1c', '#c08a20', '#e8b428', '#ffd84c', '#ff
 const HOOK = ramp7('#0e0c28', '#1a1838', '#2c2c50', '#444870', '#6a7094', '#a0a8c0', '#e0e6f0');
 const FUR = ramp7('#1c1030', '#331c38', '#54303c', '#7c4a3a', '#a66c40', '#ce9850', '#f0cc88');
 const GOLD = ramp7('#301a34', '#5a3038', '#8e5632', '#c08432', '#e8b04a', '#fbd67c', '#fff2c0');
-const SKIN = ramp7('#170f2e', '#271a38', '#3e2a40', '#5c4044', '#7e5c50', '#a37c60', '#cca47c');
-const SKINLIT = ramp7('#1c1230', '#33203c', '#543642', '#7a5046', '#a27050', '#c49468', '#e8c090');
-const BONE = ramp7('#2a1a38', '#4c3044', '#7a5448', '#a87c58', '#d0a474', '#efcc9c', '#fff0cc');
+// (its sails: the light falls through them, warm; the bones stand dark against it, so that two beating wings are seen on a dark floor too)
+const SKIN = ramp7('#3a1c36', '#643440', '#925046', '#b9704a', '#d99456', '#f0b870', '#ffe0a4');
+const SKINLIT = ramp7('#4a2038', '#7c3c40', '#ae5c44', '#d6804a', '#f0a65a', '#fdca7e', '#ffeab8');
+const BONE = ramp7('#120a26', '#1c102c', '#281832', '#382238', '#4a2e3c', '#604044', '#86625a');
+const TOOTH = ramp7('#2a1a38', '#4c3044', '#7a5448', '#a87c58', '#d0a474', '#efcc9c', '#fff0cc');
 const MAW = ramp7('#2a0a2a', '#4a1236', '#7a2040', '#a83a4c', '#cf6258', '#e88a72', '#f8b898');
 const INKS = ramp7('#0c0a24', '#141230', '#1e1a3c', '#2c284e', '#46426a', '#7a78a0', '#c8c8e0');
 
@@ -158,7 +160,7 @@ export function hawkAnew(b: Solid7, h: Hang): { tip: V3; paws: V3[]; mid: V3 } {
 export function batAnew(b: Solid7, h: Hang): { tip: V3; paws: V3[]; mid: V3 } {
   const { P } = h;
   const fur = pelt(b, FUR, { lift: 0.06, whole: 8 }), gold = pelt(b, GOLD, { lift: 0.06, whole: 8 }), bone = pelt(b, BONE, { bold: 1.25, lift: 0.05, whole: 6, steps: THREE }), ink = pelt(b, INKS, { whole: 0 }), maw = pelt(b, MAW, { whole: 0 }), eye = pelt(b, YELLOW, { whole: 0 }), earIn = pelt(b, SKINLIT, { lift: 0.12, least: 3 });
-  const skinT = pelt(b, SKIN, { lift: 0.05, whole: 9 }), skinL = pelt(b, SKINLIT, { lift: 0.05, whole: 9 }), pale = pelt(b, BONE, { whole: 0, bold: 1.6, least: 4 });
+  const skinT = pelt(b, SKIN, { lift: 0.05, whole: 9 }), skinL = pelt(b, SKINLIT, { lift: 0.05, whole: 9 }), pale = pelt(b, TOOTH, { whole: 0, bold: 1.6, least: 4 });
   const B = (v: V3): V3 => turn(v, P.yaw, P.pitch, P.roll);
   const W = (p: V3): V3 => add(P.at, B(p));
   const F = B([1, 0, 0]), L = B([0, 1, 0]), U = B([0, 0, 1]);

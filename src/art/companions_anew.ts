@@ -12,7 +12,7 @@ import type { V3 } from './skeleton';
 import { TILE3 } from './new_mobs3';
 import { COMP_ATTACK, COMP_GAIT, TORT_FEET, quadPose, tortPose } from './companions_art_moves';
 import type { Kind, QuadPose } from './companions_art_moves';
-import { layGift, layWake } from './companions_anew_gifts';
+import { WOUND, layGift, layWake } from './companions_anew_gifts';
 import { FOX_FEET, foxAnew } from './companions_anew_fox';
 import { snakeAnew, snakeCoil } from './companions_anew_snake';
 import { tortoiseAnew } from './companions_anew_tortoise';
@@ -24,7 +24,7 @@ export const ANEW_SIDES = ['front', 'back', 'frontL', 'backL'] as const;
 export type AnewSide = (typeof ANEW_SIDES)[number];
 const SPIN: Record<AnewSide, number> = { front: 0, back: 90, frontL: -90, backL: 180 };
 /** The canvas they are painted on, and the floor point under them on it. */
-export const ANEW_CANVAS = { w: 168, h: 150, ax: 84, ay: 108 };
+export const ANEW_CANVAS = { w: 232, h: 184, ax: 116, ay: 128 };
 export const ANEW_RIM = '#22d0e0';
 
 /** How large each is on the screen beside how it is sculpted: none more than a seventh over October's. */
@@ -72,8 +72,8 @@ export function animalSolid(k: Kind, which: string, t: number, side: AnewSide): 
 export function animalStage(side: AnewSide): Stage {
   return turnedStage(stage('front' as GameView, ANEW_CANVAS.ax, ANEW_CANVAS.ay, ANEW_CANVAS), SPIN[side]);
 }
-/** How broad the air is torn by what strikes (picture dots): talons, a head, jaws, a muzzle, a nose, a shell. */
-const WAKE: Record<Kind, number> = { hawk: 6, snake: 6, wolf: 6.5, bat: 5, fox: 5, tortoise: 7 };
+/** How broad the air is torn by what strikes (picture dots): talons, a head, jaws, a muzzle, a nose, a shell; 0: not at all. */
+const WAKE: Record<Kind, number> = { hawk: 6, snake: 0, wolf: 6.5, bat: 5, fox: 5, tortoise: 7 };
 /** One picture of it; of its bite, with the wake of the strike under it and what it leaves over it. */
 export function animalPainted(k: Kind, which: string, t: number, side: AnewSide, rim: string | null = ANEW_RIM): Drawn7 {
   const A = animalSolid(k, which, t, side);
@@ -81,7 +81,7 @@ export function animalPainted(k: Kind, which: string, t: number, side: AnewSide,
   if (which !== 'attack') return D;
   const st = animalStage(side), at = (p: V3): readonly [number, number] => { const q = st.at(p); return [q[0], q[1]]; }, H = COMP_ATTACK;
   const tip = (tt: number): V3 => animalSolid(k, 'attack', tt, side).tip;
-  if (t > H.strike + 0.01 && t < H.hit + 0.01) layWake(D.px, Array.from({ length: 9 }, (_, i) => at(tip(H.strike - 0.01 + ((t - H.strike + 0.004) * i) / 8))), WAKE[k], k.length);
+  if (WAKE[k] > 0 && t > H.strike + 0.01 && t < H.hit + 0.01) layWake(D.px, Array.from({ length: 9 }, (_, i) => at(tip(H.strike - 0.01 + ((t - H.strike + 0.004) * i) / 8))), WAKE[k], k.length);
   layGift(D.px, k, t - H.hit, at, (since) => tip(H.hit + since), A.mid);
   return D;
 }
@@ -100,6 +100,16 @@ export function animalShade(k: Kind, bite: { n: number; fps: number }): { long: 
   const S: Record<Kind, readonly [number, number, number]> = { hawk: [0.15, 0.27, 0.2], snake: [0.33, 0.19, 0.28], wolf: [0.4, 0.17, 0.3], bat: [0.13, 0.25, 0.2], fox: [0.31, 0.12, 0.28], tortoise: [0.33, 0.26, 0.3] };
   const [long, wide, dark] = S[k], rest = animalSolid(k, 'attack', 0, 'front').mid[0];
   return { long, wide, dark, bite: Array.from({ length: bite.n }, (_, i) => Math.round(((animalSolid(k, 'attack', i / bite.fps, 'front').mid[0] - rest) / TILE3) * 1000) / 1000) };
+}
+/** WHERE ITS BLOW LANDS, seen from a side: how far from its own spot on the floor (picture dots, right and down), on the floor under the struck place; `more`: that
+ * much farther the way it strikes (the snake's wound is before its snout, the flyers stop at the foe's near side). For those that may give way for it as they
+ * draw back: the snake, and the two that fly (one on its paws would slide). */
+const BEYOND: Partial<Record<Kind, number>> = { snake: WOUND, bat: 9, hawk: 2 };
+export function animalWound(k: Kind, side: AnewSide): readonly [number, number] | null {
+  const more = BEYOND[k];
+  if (more === undefined) return null;
+  const st = animalStage(side), T = animalSolid(k, 'attack', COMP_ATTACK.hit, side).tip, p = st.at([T[0], T[1], 0]), q = st.at([T[0] + 10, T[1], 0]), n = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
+  return [Math.round((p[0] - ANEW_CANVAS.ax + ((q[0] - p[0]) / n) * more) * 10) / 10, Math.round((p[1] - ANEW_CANVAS.ay + ((q[1] - p[1]) / n) * more) * 10) / 10];
 }
 /** THEIR ICONS, square: the head of each out of its own sculpt (the bat's whole, for its sails), larger than in the game and looking to the right, in an eight-sided medal with the friend's
  * cyan round it, as the knots of the talents page have it: so small, a whole animal is a dark spot on a dark button. */

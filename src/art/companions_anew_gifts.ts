@@ -1,12 +1,13 @@
 // WHAT EACH OF THE SIX LEAVES WHERE IT BITES (art/companions_anew.ts), in the friend's cyan: a shape with a body, a dark rim, a lit upper edge, every step of it
 // crisp; no thin line, no dust of dots; gone in under a third of a second.
 //   HAWK      four broad talons that close on the struck place: his next hit there is a sure one
-//   SNAKE     venom that bursts out of the bite, a torn crown of it and three heavy drops
+//   SNAKE     THE GREATEST FANGS OF ALL: two long bent ones come down into the foe from above and stand in the wound four pictures, the venom running
+//             down in them; then it bursts forward out of the wound in torn drops, the great ones in front, each with its thread
 //   WOLF      a pair of jaws that shut and hold
 //   BAT       heavy drops drawn up out of the bite to its mouth
 //   FOX       three gusts, broad before and torn behind, thrown off its flanks as it darts away
 //   TORTOISE  a bent wall of plates like its own shell's, stood up before its face one after another
-// And THE STRIKE'S OWN WAKE: for two pictures one torn sheet of air behind what strikes, broad at its end.
+// And THE STRIKE'S OWN WAKE: for two pictures one torn sheet of air behind what strikes, broad at its end (not the snake's: its neck is its trail).
 import type { Px } from '../engine/px';
 import { rgba } from '../engine/px';
 import type { V3 } from './skeleton';
@@ -58,6 +59,26 @@ const drop = (p: P2, from: P2, r: number, long: number): P2[] => {
   q.push([p[0] + ux * long, p[1] + uy * long]);
   return q;
 };
+/** How far before the snake's snout its wound is, and how long its two fangs of light are (picture dots). */
+export const WOUND = 18;
+const FANG = 34;
+/** A fang that stands on its point `e`: `long` high, `w` broad at its root, bowed the way it strikes (`sd`: to the right 1, to the left -1). How far to the side its middle is, `u` of the way up. */
+const bowed = (u: number, sd: number): number => sd * (12 * Math.sin(Math.PI * 0.7 * u) - 2 * u);
+const fangSide = (e: P2, long: number, w: number, sd: number, u: number, s: number): P2 => [e[0] + bowed(u, sd) + s * w * Math.pow(u, 0.72), e[1] - long * u];
+const fang = (e: P2, long: number, w: number, sd: number): P2[] => {
+  const U = [0, 0.12, 0.25, 0.4, 0.55, 0.7, 0.85, 0.96], R = U.map((u) => fangSide(e, long, w, sd, u, 1)), L = U.map((u) => fangSide(e, long, w, sd, u, -1));
+  return [...R, [e[0] + bowed(1, sd) + w * 0.5, e[1] - long * 1.02], [e[0] + bowed(1, sd) - w * 0.7, e[1] - long * 0.99], ...L.reverse()];
+};
+/** What runs down in it, from `a` to `b` of its way down. */
+const vein = (e: P2, long: number, w: number, sd: number, a: number, b: number): P2[] => {
+  const U = [0, 0.25, 0.5, 0.75, 1].map((k) => 1 - (a + (b - a) * k)), at2 = (u: number, s: number, i: number): P2 => [e[0] + bowed(u, sd) + s * w * (0.55 + 0.12 * i) * Math.min(1, u * 5 + 0.2), e[1] - long * u];
+  return [...U.map((u, i) => at2(u, 1, i)), ...U.map((u, i) => at2(u, -1, i)).reverse()];
+};
+/** A thread that a drop draws behind it: from as broad as `w` to nothing, a little bent. */
+const thread = (p: P2, from: P2, w: number): P2[] => {
+  const dx = from[0] - p[0], dy = from[1] - p[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, far: P2 = [from[0] + dx * 0.6, from[1] + dy * 0.6], m: P2 = [from[0] + nx * 1.2, from[1] + ny * 1.2];
+  return [[p[0] + nx * w, p[1] + ny * w], [m[0] + nx * 0.7, m[1] + ny * 0.7], [far[0] + nx * 0.5, far[1] + ny * 0.5], [far[0] - nx * 0.5, far[1] - ny * 0.5], [m[0] - nx * 0.7, m[1] - ny * 0.7], [p[0] - nx * w, p[1] - ny * w]];
+};
 /** A torn sheet along some points, thin at the first, `w` broad at the last, its thin end in rags. */
 function sheet(line: readonly P2[], w: number, seed: number): P2[] {
   const L: P2[] = [], R: P2[] = [], n = line.length - 1;
@@ -71,21 +92,35 @@ function sheet(line: readonly P2[], w: number, seed: number): P2[] {
 
 /** What is laid on a picture of a bite (behind the biter, so that its jaws, its talons and its face stay in sight; the drops and the gusts before it): `since` its blow; `at`: where a point of its space is on the picture; `tip(t)`: where the end it strikes with is; `mid`: its middle now. */
 export function layGift(px: Px, k: Kind, since: number, at: (p: V3) => P2, tip: (since: number) => V3, mid: V3): void {
-  if (since < -1e-6 || since > GIFT_SECS - 1e-6) return;
+  // (the snake's begins a picture before the blow: its fangs come down)
+  if (since < (k === 'snake' ? -1.01 / 30 : -1e-6) || since > GIFT_SECS - 1e-6) return;
   const age = since / GIFT_SECS, T0 = tip(0), T: V3 = k === 'wolf' ? [T0[0] + 6, T0[1], T0[2]] : T0, c = at(T), last = age > 0.72;
   if (k === 'hawk') {
     const r = 17 - 10 * Math.min(1, since / 0.1), l = last ? 6 : 10;
     lay(px, [[1, 0.5], [1, -0.5], [-1, 0.5], [-1, -0.5]].map(([x, y]) => wedge([c[0] + x * (r + l) * 0.8, c[1] + y * (r + l) * 1.15], [c[0] + x * r * 0.55, c[1] + y * r * 0.8], last ? 2.2 : 3.8, x * y > 0 ? 1.2 : -1.2)), CYAN, { under: true });
   } else if (k === 'snake') {
-    const g = Math.min(1, since / 0.09), fall = Math.max(0, age - 0.35) * 14;
-    if (!last) {
-      // (the crown: a body of it on the bite and five fat tongues thrown up and out of it, no two alike)
-      const q = ([[-2.75, 12, 3], [-2.1, 15, 3.4], [-1.45, 11, 2.8], [-0.85, 16, 3.5], [-0.2, 12, 3], [2.6, 8, 2.8], [0.7, 8, 2.8]] as const).map(([a, v, r]) => { const d = v * g; return drop([c[0] + Math.cos(a) * d, c[1] + Math.sin(a) * d * 0.85 + fall], [c[0], c[1] + 1 + fall * 0.4], r * (0.6 + 0.4 * g), d + 1); });
-      lay(px, [...q, drop([c[0], c[1] + 1 + fall * 0.4], [c[0], c[1] - 3], 4.6, 4.6)], VENOM, { under: true });
-    }
-    for (const [vx, vy, r] of [[-52, -44, 2.7], [46, -58, 3.1], [16, -74, 2.3]] as const) {
-      const s = since + 0.035, p: P2 = [c[0] + vx * s, c[1] + vy * s + 210 * s * s], b: P2 = [c[0] + vx * (s - 0.03), c[1] + vy * (s - 0.03) + 210 * (s - 0.03) ** 2];
-      if (since > 0.03) lay(px, [drop(p, b, last ? r - 0.7 : r, r * 2.3)], VENOM);
+    // (the way it strikes on the picture, and the wound: before its snout, where the foe is)
+    const q = at([T0[0] + 10, T0[1], T0[2]]), n = Math.hypot(q[0] - c[0], q[1] - c[1]) || 1, wx = (q[0] - c[0]) / n, wy = (q[1] - c[1]) / n, way = Math.atan2(wy, wx), W: P2 = [c[0] + wx * WOUND, c[1] + wy * WOUND], sd = wx < 0 ? -1 : 1;
+    const step = Math.round(since * 30);
+    if (step < 4) {
+      // (two fangs, each as long as its head and neck: above the foe as it strikes, then in the wound for four pictures; the venom runs down in them)
+      const high = step < 0 ? 15 : step === 0 ? 1 : 0;
+      for (const [x, y, k2] of [[9, -2, 0.92], [-7, 1.5, 1]] as const) {
+        const e: P2 = [W[0] + sd * x, W[1] + y - high];
+        lay(px, [fang(e, FANG * k2, 6.2 * k2, sd)], CYAN);
+        const run = Math.min(1, (step + 2) / 5), r0 = Math.max(0.12, run - 0.45);
+        lay(px, [vein(e, FANG * k2, 2.5, sd, r0, run)], ['#0c8f7e', '#eafff2', '#ffffff']);
+      }
+    } else {
+      // (then it bursts forward out of the wound: torn drops, the great ones in front, the small behind, each with its thread)
+      const s = since - 4 / 30 + 0.1;
+      const D = ([[-0.05, 345, 4.6], [0.34, 292, 4], [-0.42, 268, 3.6], [0.66, 214, 2.9], [-0.74, 196, 2.6], [0.12, 150, 2.4], [-0.2, 104, 2], [0.36, 86, 1.8]] as const).map(([a, v, r]) => {
+        const g = (t: number): P2 => [W[0] + Math.cos(way + a) * v * t * (1 - 1.5 * t), W[1] + Math.sin(way + a) * v * t * (1 - 1.5 * t) * 0.85 - 22 * t + 130 * t * t];
+        return { p: g(s), o: g(Math.max(0, s - 0.075)), r: r * (step > 7 ? 0.75 : 1) };
+      });
+      const T2: Tones = ['#17a99c', '#17a99c', '#17a99c'];
+      for (const d of D) lay(px, [thread(d.p, d.o, d.r * 0.6)], T2);
+      for (const d of D) lay(px, [drop(d.p, d.o, d.r, d.r * 2.8)], VENOM);
     }
   } else if (k === 'wolf') {
     const shut = Math.min(1, since / 0.07), gap = 11 * (1 - shut), w = 13;
