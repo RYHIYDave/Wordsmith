@@ -59,6 +59,8 @@ func run(main, hero, d: String) -> void:
 			await _move(0, "plain")
 		"rolls":
 			await _a_head_rolls()
+		"steals":
+			await _move(2, "steals")
 		"hush", "flood":
 			await _move(3 if what == "hush" else 8, what)
 		"way":
@@ -335,6 +337,7 @@ const POSES2 := {
 	"cross": [0.4, 0.9, 1.3, 1.5, 1.7, 1.9, 2.1, 2.4, 2.7, 3.0, 3.4, 3.7, 4.0, 4.4, 5.0],
 	"hush": [1.0, 1.1, 1.16, 1.22, 1.28, 1.34, 1.4, 1.46, 1.52, 1.6, 1.7, 1.85, 2.0, 2.2],
 	"flood": [1.2, 1.4, 1.6, 1.8, 2.0, 2.2, 2.5, 3.0, 4.0, 5.0],
+	"steals": [0.1, 0.3, 0.45, 0.55, 0.62, 0.7, 0.8, 0.95, 1.15, 1.4, 1.6, 1.75, 1.9, 1.97, 2.05, 2.2, 2.35, 2.5, 2.7, 3.0, 3.5],
 	"plain": [0.1, 0.25, 0.4, 0.55, 0.7, 0.8, 0.87, 0.95, 1.1, 1.5, 2.2],
 }
 func _move(i: int, name: String) -> void:
@@ -351,6 +354,11 @@ func _move(i: int, name: String) -> void:
 	await _wait_calm(0.5)
 	if M._arg("group") != "":
 		boss.h2.only_group = int(M._arg("group"))
+	if i == 2:
+		# (`--word=fire`: the word on all three of his moves)
+		h.loadout.set_level(20, true)
+		for k in 3:
+			h.loadout.put(k, "front", M._arg("word") if M._arg("word") != "" else "fire")
 	if i != 1 and not boss.h2._may(boss, i, h):
 		print("CENSCULP WRONG: %s may not be made now" % name)
 	boss.h2.start_act(boss, boss.h2.acts(), i, h)
@@ -399,12 +407,43 @@ func _a_head_rolls() -> void:
 		while t < float(A[n]):
 			if boss.h2.act == null and M._arg("then") != "1":
 				_calm()
+			# (`--dodge=2.3`: from then on he runs out of its way, half a second)
+			if M._arg("dodge") != "":
+				var D := float(M._arg("dodge"))
+				if t >= D and t < D + 0.55 and Busts.live.rolls != null:
+					var f: Vector2 = Busts.live.rolls["f"]
+					var d: Vector2 = h.world - Busts.live.rolls["at"]
+					_go(f.orthogonal() * (1.0 if d.dot(f.orthogonal()) >= 0.0 else -1.0))
+				elif t >= D + 0.55:
+					h.auto_dir = Vector2.ZERO
 			await M.get_tree().process_frame
 			t += M.get_process_delta_time()
 		if M._arg("talk") == "1":
 			print("CENSCULP at %.2f zoom %.2f wants %.2f view %s act %s ph %s, he %s, head %s, box %s" % [t, h.look_zoom, h.look_zoom_want, M.get_viewport().get_visible_rect().size, boss.h2.act != null, Busts.live.rolls["ph"] if Busts.live.rolls != null else "-", boss.world, Busts.live.rolls["at"] if Busts.live.rolls != null else "-", boss.h2.eye_box(boss)])
 		await _snap("rolls_%02d" % n)
 		n += 1
+	if M._arg("eyes") == "1":
+		# (AND FROM DOWN THERE ITS EYES OPEN: his third act, the hall dark)
+		while Busts.live.rolls != null:
+			_calm()
+			await M.get_tree().process_frame
+		var it: Dictionary = Busts.live.list.filter(func(b): return b.has("lies"))[0]
+		boss.h2.phase = 3
+		boss.h2.light.night = true
+		boss.h2.light.shafts = [0.0, 0.0, 0.0, 0.0, 0.0]
+		boss.h2.light.dark = 1.0
+		boss.h2._blind_cd = 0.0
+		var from: Vector2 = it["at"]
+		var to := Vector2(33.0, 31.5)
+		boss.world = from + (to - from).normalized() * 5.6
+		h.world = from + (to - from).normalized().rotated(0.55) * 3.4
+		h._place()
+		await _wait_calm(0.6)
+		boss.h2._open(boss, int(it["g"]) - 1, boss.world)
+		for k in 8:
+			for i in 7:
+				await M.get_tree().process_frame
+			await _snap("eyes_%02d" % k)
 	print("CENSCULP rolls: reached %s, broken %s, rolls %s, lying %s" % [boss.h2.hits, Busts.broken, Busts.live.rolls != null, Busts.live.list.filter(func(b): return b.has("lies")).map(func(b): return [b["key"], b["at"]])])
 
 

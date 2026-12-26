@@ -15,6 +15,7 @@ const Marks := preload("res://scripts/act2/censor_fight_marks.gd")
 const Busts := preload("res://scripts/act2/censor_busts.gd")
 const Anew := preload("res://scripts/censor_anew.gd")
 const Boots := preload("res://scripts/act2/censor_boots.gd")
+const Word := preload("res://scripts/act2/censor_word.gd")
 const WAKE_STANDS := 0.95
 const SOAKS := 0.7
 const LANE_GOES := 0.2
@@ -349,10 +350,71 @@ static func air(P, c: CanvasItem, p: Dictionary) -> void:
 			_flung(c, p, t)
 		"sculp:foot":
 			_up_the_block(c, p, t)
+		"sculp:wiped":
+			_wiped(P, c, p, t)
+		"sculp:home":
+			_home(P, c, p, t)
 		"sculp:lane":
 			if t >= 0.0 and t < 0.3:
 				pass
 	void_(P)
+
+
+## THE LIGHT WIPED OFF THE HERO'S WEAPON, like wet paint: his brush draws it off in one smear, thick at the brush, torn into three strands and thinner to the weapon it came from; it lets go there, and is all in
+## the brush; drops of it fall on the way.
+static func _wiped(P, c: CanvasItem, p: Dictionary, t: float) -> void:
+	if not _here(p):
+		return
+	var col := Word.colour(p["word"])
+	var no: int = int(p["no"]) % 97
+	var from := New._at(P.hero.world, 34.0)
+	var to := New._at(p["src"].world) + Anew.brush(p["src"])
+	var a := smoothstep(0.16, 0.34, t)
+	var b := smoothstep(0.0, 0.1, t)
+	if a >= 1.0:
+		return
+	var side := (to - from).orthogonal().normalized()
+	for s in 3:
+		var off: float = [-7.0, 1.0, 8.0][s]
+		var n := 9
+		for i in n:
+			var u0 := lerpf(a, b, float(i) / n)
+			var u1 := lerpf(a, b, float(i + 1) / n)
+			var at := func(u: float) -> Vector2: return from.lerp(to, u) + side * (off * (1.0 - 0.6 * u) + 5.0 * sin(u * 6.0 + s * 2.0 + no)) + Vector2(0, 16.0 * sin(u * PI))
+			var w: float = [3.5, 7.0, 4.0][s] * (0.35 + 0.95 * float(i + 1) / n)
+			c.draw_line(at.call(u0), at.call(u1), col.lerp(Color("#66f4ff"), 0.45 * (1.0 - u1)), w)
+			if s == 1:
+				c.draw_line(at.call(u0) - side * 1.5, at.call(u1) - side * 1.5, Color(1, 1, 1, 0.9), maxf(1.0, w * 0.35))
+	for i in 10:
+		var u := t / (0.24 + 0.24 * _h(i, no))
+		if u < 1.0:
+			var q := from.lerp(to, _h(i, no + 1)) + Vector2(26.0 * (_h(i, no + 2) - 0.5) * u, 20.0 * _h(i, no + 3) + 60.0 * u * u)
+			c.draw_rect(Rect2(q.round(), Vector2(3, 4 if u < 0.6 else 3)), col.lerp(Color.WHITE, 0.4 * (1.0 - u)))
+
+
+## AND IT RUNS BACK: one rope of light, five strands twisted round each other, out of the brush, in an arc, into the weapon; and there it flares once.
+static func _home(P, c: CanvasItem, p: Dictionary, t: float) -> void:
+	var col := Word.colour(p["word"])
+	var no: int = int(p["no"]) % 97
+	var from := New._at(Vector2(p["x"], p["y"])) + Vector2(float(p["sx"]), float(p["sy"]))
+	var to := New._at(P.hero.world, 34.0)
+	var long: float = float(p["dur"]) - 0.2
+	for s in 5:
+		var late := 0.022 * s
+		var u := (t - late) / (long - 0.18)
+		if u <= 0.0 or u >= 1.4:
+			continue
+		var out := Vector2(74.0 if int(p["no"]) % 2 == 0 else -74.0, -20.0)
+		var at := func(v: float) -> Vector2: return from.lerp(to, v * v * (3.0 - 2.0 * v)) + out * sin(v * PI) + out.orthogonal().normalized().rotated(1.2) * (9.0 * sin(v * 17.0 + s * TAU / 5.0) * sin(v * PI))
+		Marks._glow_at(c, at.call(clampf(u, 0.0, 1.0)), 34.0, col, 0.55 * (1.0 - clampf(u - 1.0, 0.0, 0.4) * 2.5), 1.0)
+		for i in 12:
+			var v1 := clampf(u - 0.034 * i, 0.0, 1.0)
+			var v0 := clampf(u - 0.034 * (i + 1), 0.0, 1.0)
+			if v1 > v0:
+				c.draw_line(at.call(v0), at.call(v1), (Color("#fffbe6") if i < 3 else col.lerp(Color("#66f4ff"), v1 * 0.7)), maxf(1.5, 9.0 - 0.7 * i))
+	if t > long - 0.06:
+		var k := clampf((t - long + 0.06) / 0.24, 0.0, 1.0)
+		Marks._glow_at(c, to, 30.0 + 26.0 * k, Color("#7ff6ff"), 0.8 * (1.0 - k), 1.0)
 
 
 ## INK OFF HIS BRUSH, in one torn fan of long drops, high over the hall, down on their heads.

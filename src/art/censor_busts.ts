@@ -500,7 +500,8 @@ export function sculpt(i: number, chest: boolean, gone = false, piece = -1, bare
       if (ab(e) < 1.02 && ab(k - line) < 0.0085) OUT.v = -2.4;
       else if (ab(e) < 0.95 && k > line && k < line + 0.05) OUT.v = 0.5;
       const q = hy((a - 0.139) / 0.07, (k - 0.489 + 0.012 * mx(0, a - 0.139) / 0.07) / (0.04 * (1 - 0.35 * ab(a - 0.139) / 0.07)));
-      OUT.eye = q < 1 ? 255 : mx(0, Math.round(200 * (1 - (q - 1) / 2.6) * st(0.015, 0.075, a)));
+      // (a colossal head's light half its face)
+      OUT.eye = q < 1 ? 255 : mx(0, Math.round((w.base === undefined ? 200 : 165) * (1 - (q - 1) / (w.base === undefined ? 2.6 : 6.5)) * (w.base === undefined ? st(0.015, 0.075, a) : 1)));
       if (ab(k - 0.2045 + 0.02 * a) < 0.0075 && a < 0.1) OUT.v = -1.7; // (between the lips)
       if (lost.nose && a < 0.06 && k > 0.31 && k < 0.57) OUT.m = ROUGH;
       if (lost.tip && a < 0.05 && k > 0.3 && k < 0.41 && v > 0.42) OUT.m = ROUGH;

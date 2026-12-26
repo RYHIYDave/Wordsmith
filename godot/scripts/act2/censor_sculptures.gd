@@ -10,15 +10,18 @@
 ##     that too. Against one who keeps off, oftener.
 ##   THE CROSS (cens:cross) is A CROSS OF THE WHOLE FLOOR: at the wall's foot he drives his brush into the stone, and rides his own stroke from one side of the hall to the other; the ink
 ##     stands up behind him like a wake for a second, then falls, and lies. Then once more, across it, through where the hero is by then.
+##   HE STEALS YOUR WORD (cens:take): he comes at the hero, strikes his brush across the weapon, and the light is wiped off it like wet paint; the brush burns with that word's own fire; ONE great stroke of
+##     it across the hall; and it is spent, and the light runs back. Under six seconds, all of it. (`_steals`; the thread, the badge and the light over half the hall are gone: censor_fight.gd has them yet.)
 ##   HE GIVES THEM BODIES (cens:bodies; from the second act on): act2/censor_bodies.gd; and while they come he strikes himself out.
 extends "res://scripts/act2/censor_fight.gd"
 
 const Busts := preload("res://scripts/act2/censor_busts.gd")
 const Bodies := preload("res://scripts/act2/censor_bodies.gd")
+const Dull := preload("res://scripts/act2/censor_dull.gd")
 const SCULPT_ACTS := [
 	{"id": "cens:stroke", "clip": "attack", "long": 1.5, "hit": 0.8, "dmg": 1.0, "cooldown": 0.0, "first": 0.0, "after": 0.0, "near": 0.0, "far": 4.4},
 	{"id": "cens:cross", "clip": "brace", "long": 60.0, "hit": 0.7, "dmg": 1.15, "cooldown": 13.0, "first": 7.0, "after": 0.0, "near": 0.0, "far": 99.0},
-	{"id": "cens:take", "clip": "take", "long": 2.15, "hit": 0.58, "dmg": 0.0, "cooldown": 20.0, "first": 12.0, "after": 0.0, "near": 0.0, "far": 8.0},
+	{"id": "cens:take", "clip": "walk", "long": 60.0, "hit": 0.58, "dmg": 1.2, "cooldown": 20.0, "first": 12.0, "after": 0.0, "near": 0.0, "far": 99.0},
 	{"id": "cens:hush", "clip": "hush", "long": 2.6, "hit": 1.06, "dmg": 0.0, "cooldown": 14.0, "first": 4.0, "after": 0.0, "near": 0.0, "far": 14.0},
 	{"id": "cens:light", "clip": "walk", "long": 60.0, "hit": 0.1, "dmg": 0.9, "cooldown": 0.0, "first": 0.0, "after": 0.0, "near": 0.0, "far": 99.0},
 	{"id": "cens:out", "clip": "self", "long": 60.0, "hit": 0.8, "dmg": 1.15, "cooldown": 13.0, "first": 6.0, "after": 0.0, "near": 0.0, "far": 99.0},
@@ -362,6 +365,8 @@ func soon() -> Array:
 			out = ["sweep"]
 		I_ROLLS:
 			out = ["lean"]
+		I_TAKE:
+			out = ["take", "attack"]
 	return out
 
 
@@ -414,8 +419,10 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 			_giving(m, a, t0, t1, hero)
 		"cens:rolls":
 			_tips(m, a, dt * float(act.get("rate", 1.0)), hero)
+		"cens:take":
+			_steals(m, a, dt * float(act.get("rate", 1.0)), hero)
 		_:
-			if str(a["id"]) in ["cens:hush", "cens:flood", "cens:take"] and crossed(t0, t1, a["hit"]):
+			if str(a["id"]) in ["cens:hush", "cens:flood"] and crossed(t0, t1, a["hit"]):
 				_great()
 			if str(a["id"]) == "cens:light" and int(act["ph"]) == 2 and not act.has("down"):
 				# (down again where nothing stands, and well into the hall, so that the fight goes on in its middle)
@@ -521,6 +528,8 @@ func broken(m, a: Dictionary, hero) -> void:
 	_late = _late.filter(func(q): return q.size() > 2)
 	if str(a["id"]) == "cens:rolls" and Busts.here():
 		Busts.live.leave_be()
+	if held != null:
+		_loose(m, hero)
 	super(m, a, hero)
 
 
@@ -800,6 +809,109 @@ func eye_room() -> Dictionary:
 	if Busts.here() and Busts.live.rolls != null and int(Busts.live.rolls["ph"]) <= 1:
 		return {"left": 44.0, "right": 44.0, "top": 40.0, "low": 44.0, "least": 0.66}
 	return {}
+
+
+# --- HE STEALS YOUR WORD ---
+
+## (how fast he comes, so near; from which moment of his move `take` he goes on, when the brush is at the weapon, how long it drinks; the great stroke: from which moment of his `attack`, how broad, how long; so
+## long after it the light runs home, and so long it takes)
+const STEAL := {"goes": 17.0, "near": 3.0, "reach": 4.2, "from": 0.2, "wipe": 0.58, "drinks": 1.4, "winds": 0.2, "half": 0.86, "long": 13.0, "spent": 0.42, "home": 0.46}
+func _steals(m, a: Dictionary, dt: float, hero) -> void:
+	var was: float = act["s"]
+	act["s"] += dt
+	var s: float = act["s"]
+	var off: float = m.world.distance_to(hero.world)
+	match int(act["ph"]):
+		0:
+			# (at him, as quick as he can, wherever he is; to his side, not onto him)
+			gt += dt * 2.4
+			_pic(m, "walk", gt)
+			var to: Vector2 = hero.world + (m.world - hero.world).normalized() * float(STEAL["near"])
+			if off <= float(STEAL["near"]) + 0.1 or _dash(m, to, STEAL["goes"], dt) or s > 1.1:
+				if off > float(STEAL["reach"]) + 1.5:
+					act["t"] = a["long"]
+					return
+				act["ph"] = 1
+				act["s"] = float(STEAL["from"])
+				m.face = _toward(m, hero, 0.1)
+				say(m, "censor_brush_up", 0.7, true)
+		1:
+			_pic(m, "take", s)
+			if s < float(STEAL["wipe"]) - 0.1:
+				m.face = m.face.rotated(clampf(m.face.angle_to(hero.world - m.world), -5.0 * dt, 5.0 * dt)).normalized()
+			if was < float(STEAL["wipe"]) and s >= float(STEAL["wipe"]):
+				# THE BRUSH GOES ACROSS HIS WEAPON
+				hero.kick(2.0)
+				if off > float(STEAL["reach"]) or absf(m.face.angle_to(hero.world - m.world)) > 0.9 or not open_to(hero) or not _wiped(m, hero):
+					say(m, "censor_brush", 0.9, true)
+					act["missed"] = true
+				else:
+					_great()
+			if act.has("missed") and s > 1.05:
+				act["t"] = a["long"]
+				return
+			if s >= float(STEAL["drinks"]):
+				act["ph"] = 2
+				act["s"] = float(STEAL["winds"])
+				var warn: float = 0.8 - float(STEAL["winds"])
+				m.face = _toward(m, hero, 0.3)
+				var o: Vector2 = m.world + m.face * float(STROKE["from"])
+				var p := bar(m, o, m.face, float(STEAL["long"]), warn, float(a["dmg"]))
+				p["w"] = float(STEAL["half"])
+				p["lit"] = true
+				act["bar"] = p
+		2:
+			# ONE GREAT STROKE OF IT, across the hall
+			_pic(m, "attack", s)
+			if was < 0.74 and s >= 0.74:
+				say(m, "censor_brush", 1.0, true)
+			if was < 0.8 and s >= 0.8:
+				_cut(m, hero, 5.5)
+				if held != null:
+					held["glow"] = 0.0
+					m.mgr.sfx.play({"fire": "fire", "frost": "frost", "lightning": "zap", "poison": "poison"}.get(str(held["el"]), "crit"), -2.0)
+			if held != null and s >= 0.8 + float(STEAL["spent"]):
+				# (spent: the light runs back)
+				_loose(m, hero)
+			if s >= 1.5:
+				act["t"] = a["long"]
+
+
+## Its light is off the weapon, and in his brush.
+func _wiped(m, hero) -> bool:
+	var q := Word.pick(hero, _last_move)
+	if q.is_empty() or held != null or not hero.word_struck(int(q["skill"]), str(q["side"]), int(q["idx"]), 5.0):
+		return false
+	hits["cens:take"] = int(hits.get("cens:take", 0)) + 1
+	m.mgr.used["censor_word"] = int(m.mgr.used.get("censor_word", 0)) + 1
+	Dull.on(hero)
+	stone(m, "cenb_wipe")
+	var tip: Vector2 = Anew.brush(m)
+	peril(m, "sculp:wiped", hero.world, {"dur": 0.5, "word": q["w"], "done": 1, "no": randi(), "sx": tip.x, "sy": tip.y})
+	if not m.mgr.perils.list.any(func(p): return p.get("a1") == "cens:held" and p.get("src") == m):
+		peril(m, "cens:held", m.world, {"dur": 1e18})
+	held = {"w": q["w"], "el": Word.element(q["w"]), "n": 0, "glow": 0.0, "in": 0.26, "from": clock}
+	return true
+
+
+func caught(m, hero) -> bool:
+	return _wiped(m, hero) if Busts.here() else super(m, hero)
+
+
+## The light runs back from his brush to the weapon it came from.
+func _loose(m, hero) -> void:
+	if not Busts.here():
+		super(m, hero)
+		return
+	var w: String = held["w"]
+	held = null
+	var tip: Vector2 = Anew.brush(m)
+	peril(m, "sculp:home", m.world, {"dur": float(STEAL["home"]) + 0.2, "word": w, "done": 1, "no": randi(), "sx": tip.x, "sy": tip.y})
+	if m.dead:
+		hero.word_home()
+	else:
+		_late.append([clock + float(STEAL["home"]), hero.word_home, true])
+		_late.append([clock + float(STEAL["home"]) - 0.05, m.mgr.sfx.play.bind("word", -1.0), true])
 
 
 # --- SMALL HEADS FLY ---

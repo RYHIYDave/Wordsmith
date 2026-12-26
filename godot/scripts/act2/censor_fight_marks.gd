@@ -284,7 +284,11 @@ static func draw(P, p: Dictionary) -> void:
 				_glow_at(P, New._at(P.hero.world), 210.0 if not Anew.IN_LIGHT else 130.0, Color("#2c9cb4"), (0.34 if not Anew.IN_LIGHT else 0.2) * L.dark, 0.5)
 				_glow_at(P, New._at(P.hero.world), 96.0, Color("#7fe6f0"), (0.2 if not Anew.IN_LIGHT else 0.12) * L.dark, 0.5)
 			var H = p["src"].h2.held
-			if H != null and float(H["in"]) <= 0.0:
+			if H != null and float(H["in"]) <= 0.0 and Busts.here():
+				# (no light over the hall: under his brush alone)
+				var at: Vector2 = New._at(p["src"].world) + Anew.brush(p["src"]) * Vector2(1.0, 0.0)
+				_glow_at(P, at, 84.0, Word.colour(H["w"]), 0.3, 0.5)
+			elif H != null and float(H["in"]) <= 0.0:
 				# (the word in his brush lights the floor about him)
 				var big := 1.35 if float(H["glow"]) > 0.0 else 1.0
 				_glow_at(P, New._at(p["src"].world), 190.0 * big, Word.colour(H["w"]), 0.26, 0.5)
@@ -436,8 +440,18 @@ static func _cell(P, a: Vector2, b: Vector2, c: Vector2, d: Vector2, u0: float, 
 
 
 ## (a word in his brush burns along the ink that tells its stroke)
-static func _burns_along(_P, _p: Dictionary, _o: Vector2, _f: Vector2, _long: float, _half: float, _s: float) -> void:
-	pass
+static func _burns_along(P, p: Dictionary, o: Vector2, f: Vector2, long: float, half: float, s: float) -> void:
+	var col := Word.colour(p["word"])
+	var no := int(p["no"]) % 199
+	var side := Vector2(f.y, -f.x)
+	var fire: bool = str(p["el"]) == "fire"
+	var n := int(long * 1.7)
+	for i in n:
+		var u := (i + 0.2 + 0.6 * _h(i, no)) / n
+		# (it catches from his brush outward)
+		var k := clampf((s - 0.24 - 0.2 * u) / 0.12, 0.0, 1.0)
+		if k > 0.0:
+			_flame(P, i + no, s + i * 0.21, New._at(o + f * long * u + side * half * (_h(i, no + 1) - 0.5)), (0.24 + 0.2 * _h(i, no + 2)) * k, null if fire else col)
 
 
 ## WHERE HIS BRUSH IS GOING TO FALL, among the sculptures (`--censorbusts=1`): HE FLICKS IT, and a wet stroke runs out along the lane to its end in a quarter of a second: his own ink, thin, black, its edge of
@@ -1154,17 +1168,23 @@ static func air(P, c: CanvasItem, p: Dictionary) -> void:
 			if float(H["glow"]) > 0.0:
 				hot = 0.55 + 0.2 * sin(t * 16.0) + 0.12 * float(H["n"])
 			q.x += shake
+			if Busts.here():
+				# (it takes fire: up at once, and then as high as it burns; no sign beside it)
+				var since: float = float(m.h2.clock) - float(H.get("from", 0.0)) - 0.26
+				_torch(c, H, q, t, 0.35 + 0.9 * maxf(0.0, 1.0 - since / 0.3), 0.55)
+				_dripping(c, H, q, t)
+				return
 			_torch(c, H, q, t, hot)
 			_sign(c, H["w"], q + Vector2(30.0, -34.0), 1.0, 0.4 + 0.6 * minf(1.0, hot * 1.4))
 			_dripping(c, H, q, t)
 
 
 ## THE WHOLE HEAD OF THE BRUSH BURNS WITH THE WORD, as big as his own head: fire, ice, sparks, rot; any other word a flame of its colour.
-static func _torch(c: CanvasItem, H: Dictionary, q: Vector2, t: float, hot: float) -> void:
+static func _torch(c: CanvasItem, H: Dictionary, q: Vector2, t: float, hot: float, wide := 1.0) -> void:
 	var col := Word.colour(H["w"])
 	var big := 1.0 + 0.3 * hot
-	_glow_at(c, q, 92.0 * big, col, 0.5, 1.0)
-	_glow_at(c, q, 44.0 * big, col.lerp(Color.WHITE, 0.45 + 0.5 * hot), 0.7, 1.0)
+	_glow_at(c, q, 92.0 * big * wide, col, 0.5, 1.0)
+	_glow_at(c, q, 44.0 * big * (0.4 + 0.6 * wide), col.lerp(Color.WHITE, 0.45 + 0.5 * hot), 0.7, 1.0)
 	match str(H["el"]):
 		"fire":
 			for i in 3:
@@ -1531,7 +1551,8 @@ static func _eyes(c: CanvasItem, g: int, k: float, t: float) -> void:
 	for q in _heads(g):
 		if things:
 			if k > 0.0:
-				_glow_at(c, q, 26.0, Color("#ffd678"), 0.34 * k, 1.0)
+				# (a colossal head's is a lamp)
+				_glow_at(c, q, 26.0 if float(Light.GROUPS[g][2]) < 0.7 or g < 4 else 52.0, Color("#ffd678"), 0.34 * k, 1.0)
 			continue
 		if t < 0.9:
 			for i in 5:
