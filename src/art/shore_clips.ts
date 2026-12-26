@@ -66,7 +66,8 @@ const G: Record<string, GullPose> = {
   broad: { heel: 0, pitch: 0.3, beat: [0.3, 0.3], sweep: [-0.25, -0.25], close: [0, 0], gape: 1, head: -0.2 },
   stand: { heel: 0, pitch: 0.2, beat: [-0.42, -0.42], sweep: [1.32, 1.32], close: [1, 1], legs: [1, 1], head: 0.1 },
   hurt: { heel: 0.24, pitch: 0.16, beat: [-0.82, -0.3], sweep: [0.62, 1.3], close: [0.2, 1], legs: [0, 1], head: 0.2 },
-  back: { heel: 2.75, pitch: 0.1, beat: [-0.35, 0.1], sweep: [0.3, 0.75], close: [0, 0.3], legs: [0.9, 0.35], head: -0.5, gape: 0.6 },
+  // (dead: on its side, the wing under it open over the sand, the other shut, its feet down)
+  back: { heel: 7.43, pitch: 0.04, beat: [0.48, -0.35], sweep: [0.15, 1.3], close: [0, 1], legs: [0.3, 0.55], head: 0.3, gape: 0.6 },
 };
 const flap = (f: number, n: number, k = 1): GullPose => { const a = (f / n) * 2 * PI, b = 0.42 * k * sin(a) - 0.18 * k; return { ...G.glide, beat: [b, b], sweep: [-0.16 * k * Math.cos(a), -0.16 * k * Math.cos(a)] }; };
 export const GULL_UP = 0.66;
@@ -78,7 +79,7 @@ const gull: Record<string, Clip> = {
   hop: { n: 18, hold: 1, loop: true, at: (f, y, o) => { const k = f < 5 ? 0 : sin(((f - 5) / 13) * PI); return M.gull(o, y, GULL_UP - 0.02 + (f < 5 ? -0.09 * sin((f / 5) * PI) : 0.34 * k), false, { ...G.hurt, beat: [-0.82 + 0.75 * k, -0.3], legs: [0.1, 1 - 0.55 * k], head: 0.2 - 0.3 * k }); } },
   reel: { n: 8, hold: 1, at: (f, y, o) => M.gull(o, y, GULL_UP, false, between<GullPose>([[0, G.hurt], [2, { ...G.hurt, heel: 0.62, pitch: 0.4, beat: [0.2, -0.3], gape: 1, head: -0.4 }], [7, G.hurt]], f)) },
   rise: { n: 16, hold: 1, at: (f, y, o) => M.gull(o, y, key([[0, GULL_UP], [4, GULL_UP - 0.1], [7, 0.72], [16, 0.9]], f), false, between<GullPose>([[0, G.hurt], [4, { ...G.high, legs: [1, 1] }], [7, { ...G.low, legs: [0.6, 0.6] }], [10, G.high], [13, G.low], [15, G.glide]], f)) },
-  die: { n: 40, hold: 1, at: (f, y, o) => M.gull(o, y, key([[0, 0.9], [14, 0.5], [17, 0.62], [22, 0.27]], f), false, f < 14 ? { heel: 0.5 + f * 0.36, pitch: -0.5 - 0.6 * (f / 14), beat: [0.5, -0.3 + 0.5 * sin(f)], sweep: [0.2, 0.9], close: [0, 0.4], legs: [0.3, 0.5], gape: 1 } : between<GullPose>([[14, { heel: 5.6, pitch: -1.25, beat: [0.6, 0.1], sweep: [0.1, 0.8], close: [0, 0.3], legs: [0.4, 0.6], gape: 1 }], [18, { heel: 4.6, pitch: -0.9, beat: [0.2, 0.2], sweep: [0.2, 0.8], close: [0, 0.3], legs: [0.6, 0.8], gape: 1 }], [23, G.back], [28, { ...G.back, legs: [1, 0.6] }], [33, { ...G.back, legs: [0.75, 0.3] }], [39, { ...G.back, legs: [0.7, 0.25], gape: 0.5 }]], f)) },
+  die: { n: 40, hold: 1, at: (f, y, o) => M.gull(o, y, key([[0, 0.9], [14, 0.5], [17, 0.62], [22, 0.27]], f), false, f < 14 ? { heel: 0.5 + f * 0.36, pitch: -0.5 - 0.6 * (f / 14), beat: [0.5, -0.3 + 0.5 * sin(f)], sweep: [0.2, 0.9], close: [0, 0.4], legs: [0.3, 0.5], gape: 1 } : between<GullPose>([[14, { heel: 5.6, pitch: -1.25, beat: [0.6, 0.1], sweep: [0.1, 0.8], close: [0, 0.3], legs: [0.4, 0.6], gape: 1 }], [18, { heel: 6.6, pitch: -0.7, beat: [0.2, 0.2], sweep: [0.2, 0.8], close: [0, 0.3], legs: [0.6, 0.8], gape: 1 }], [23, G.back], [28, { ...G.back, legs: [1, 0.6] }], [33, { ...G.back, legs: [0.75, 0.3] }], [39, { ...G.back, legs: [0.7, 0.25], gape: 0.5 }]], f)) },
 };
 
 

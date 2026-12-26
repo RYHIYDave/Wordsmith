@@ -3,7 +3,7 @@
 // Each thing that moves is handed back step by step (`Mover`); godot/scripts/shore/shore_way.gd moves them.
 import { capsule, h2, noise } from './solid/shapes';
 import * as A from './solid/world';
-import { IRON, LAMP, PAINT, PLANK, ROPE, SAIL, SAND, SHELL, TIMBER, UNDERFOOT, WEED, add, frame, grain, taken } from './ship_shore';
+import { ROCK, IRON, LAMP, PAINT, PLANK, ROPE, SAIL, SAND, SHELL, TIMBER, UNDERFOOT, WEED, add, frame, grain, taken } from './ship_shore';
 
 const { S } = A, mx = Math.max, mn = Math.min, ab = Math.abs, hy = Math.hypot, sin = Math.sin, cos = Math.cos;
 type Put = Parameters<typeof A.add>[0];
@@ -146,10 +146,19 @@ function lamp(k: number): void {
   st((x, y, z) => { const u = (y - ly) * dy + (lz - z) * dz, w = (y - ly) * dz - (lz - z) * dy, h = L + 0.16 - u, r = hy(x - lx, w); return mn(mx(hy(x - lx, w) - 0.03, -u, u - L + 0.3), mx(r - 0.17 + 0.3 * mx(0, h - 0.3), ab(h - 0.38) - 0.06), mx(r - 0.18, ab(h - 0.02) - 0.05), mx(ab(ab(x - lx) - 0.11) - 0.02, ab(ab(w) - 0.11) - 0.02, ab(h - 0.18) - 0.16)) * 0.8; }, IRON, [lx - 0.3, mn(ly, cy) - 0.35, cz - 0.4, lx + 0.3, mx(ly, cy) + 0.35, lz + 0.05], () => { S.v = 0.4; });
   st((x, y, z) => { const u = (y - ly) * dy + (lz - z) * dz, w = (y - ly) * dz - (lz - z) * dy, h = L + 0.16 - u; return mx(hy(x - lx, w) - 0.11, ab(h - 0.18) - 0.14); }, LAMP, [lx - 0.3, mn(ly, cy) - 0.35, cz - 0.4, lx + 0.3, mx(ly, cy) + 0.35, lz], (x, y, z) => { S.glow = 8 - 9 * mn(0.5, hy(x - lx, y - cy, z - cz)); });
 }
-/** One link of the mooring chain, flat or on its edge. */
-export function link(x0: number, y0: number, z0: number, yaw: number, up: boolean, pitch = 0): void {
-  const Q = frame(x0, y0, z0, yaw, 0, pitch);
-  add({ f: (x, y, z) => { const [s, u, h] = Q(x, y, z), k = up ? h : u, o = up ? u : h; return (hy(hy(mx(ab(s) - 0.36, 0), k) - 0.3, o) - 0.125) * 0.85; }, m: IRON, box: [x0 - 0.9, y0 - 0.9, mn(-0.4, z0 - 0.7), x0 + 0.9, y0 + 0.9, z0 + 0.8], stand: false, paint: (x, y, z) => { S.v = 0.5 + (noise(x * 6, y * 6 + z * 4, 832) - 0.5) * 1.6; } });
+/** ONE LINK OF A SHIP'S MOORING CHAIN, as long as a man is high: dark iron forged flat, its edges worn bright, the bar across its middle; rust only where link sits in link, and run down from
+ *  there; barnacles and weed on some. `up`: on its edge. `wet`: it lies in a pool. */
+export function link(x0: number, y0: number, z0: number, yaw: number, up: boolean, pitch = 0, wet = false): void {
+  const Q = frame(x0, y0, z0, yaw, 0, pitch), k0 = h2(Math.floor(x0 * 31), Math.floor(y0 * 31), 835), k1 = h2(Math.floor(x0 * 31), Math.floor(y0 * 31), 836);
+  const in3 = (x: number, y: number, z: number): [number, number, number, number] => { const [s, u, h] = Q(x, y, z), k = up ? h : u, o = up ? u : h; return [s, k, o, hy(mx(ab(s) - 0.34, 0), k) - 0.29]; };
+  add({ f: (x, y, z) => { const [s, k, o, e] = in3(x, y, z), a = ab(e), b = ab(o); return mn(mx(a - 0.125, b - 0.11, (a + b) * 0.7071 - 0.128), mx(ab(s) - 0.085 - 0.12 * mx(0, ab(k) - 0.1), ab(k) - 0.27, b - 0.075)) * 0.85; }, m: ROCK, box: [x0 - 0.9, y0 - 0.9, mn(-0.4, z0 - 0.7), x0 + 0.9, y0 + 0.9, z0 + 0.8], stand: false, paint: (x, y, z) => {
+    const [s, k, o, e] = in3(x, y, z), a = ab(e), b = ab(o), bar = ab(s) < 0.11 && ab(k) < 0.2, dent = noise(s * 4 + k0 * 9, k * 4 + o * 3 + 5, 837);
+    S.m = ROCK; S.v = -1.35 + (dent > 0.66 ? 0.6 : dent < 0.3 ? -0.6 : 0) + (a > 0.07 && b > 0.065 && !bar ? 1.5 : 0) + (bar ? -0.35 : 0) + (wet ? -0.7 : 0);
+    // (rust: in the joints, and in streaks from them)
+    const joint = ab(s) - 0.4 - 0.12 * noise(k * 9, o * 9 + k1 * 7, 838);
+    if ((joint > 0 && e < 0.05) || (ab(s) > 0.22 && noise(s * 2.2 + k1 * 5, k * 13 + o * 11, 839) > 0.74)) { S.m = IRON; S.v = -0.7 + (a > 0.07 && b > 0.065 ? 0.9 : 0); }
+    if (k0 < 0.3 && noise(x * 9 + 3, y * 9 + z * 6, 840) > 0.56) { S.m = WEED; S.v = (noise(x * 17, y * 17 + z * 9, 841) - 0.5) * 2 - 0.4; } else if (k0 > 0.66 && noise(x * 7, y * 7 + z * 5, 842) > 0.6) { const c = noise(x * 21, y * 21 + z * 19, 843); if (c > 0.5) { S.m = SHELL; S.v = c > 0.64 ? -1.2 : -2.6; } }
+  } });
 }
 /** THE TWO POSTS at the way in to him, as thick as he is: roped, an iron ring round each. */
 const POSTS = [[52.5, 31.9], [52.9, 37.3]];

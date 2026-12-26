@@ -60,7 +60,7 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 			return true
 		# (it was never wood alone)
 		a1["row"] = false
-		voice(m, "stag_creak", 1.0)
+		voice(m, "moor_fig_drag", 1.0)
 		chips(m, m.world, 8, 20.0, 0.5)
 		puff(m, m.world, 26.0)
 	if cds.size() != ACTS.size():
@@ -107,9 +107,8 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 	if crossed(f0, f1, 15.0):
 		for s: float in [1.0, -1.0]:
 			puff(m, m.world + m.face * 1.5 + left_of(m.face) * 0.62 * s, 9.0)
-		voice(m, "step_gravel", 0.55)
+		voice(m, "moor_fig_drag", 0.8, 0.3)
 	if crossed(f0, f1, 18.0):
-		voice(m, "stag_creak", 0.35, 0.4)
 		peril(m, "shore:drag", m.world - m.face * 2.2, {"dur": 3.0, "b": randf() * 100.0, "fx": m.face.x, "fy": m.face.y})
 	if f1 >= 40.0 and not go:
 		_to("stand")
@@ -132,7 +131,7 @@ func _show(m) -> void:
 
 func start(m, a: Dictionary, hero) -> void:
 	a1["beam"] = false
-	voice(m, "stag_creak", 0.8, 0.2)
+	voice(m, "stag_creak", 0.5, 0.4)
 	if a["clip"] == "attack":
 		a1["leap"] = m.face * 0.5
 
@@ -162,15 +161,14 @@ func _sweeps(m, hero, K: Array, f0: float, f1: float, mult: float) -> void:
 	a1["beam"] = true
 	var push := to.normalized().rotated(-signf(till - from) * PI * 0.35)
 	hit_hero(m, hero, mult, push, 1.1, 4.0)
-	voice(m, "slam", 0.6)
 
 
 func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 	var f0 := t0 * FPS
 	var f1 := t1 * FPS
 	if a["clip"] == "swing":
-		if crossed(f0, f1, 18.0):
-			voice(m, "chained_swing", 0.7)
+		if crossed(f0, f1, 11.0):
+			voice(m, "moor_fig_sweep", 1.0)
 		_sweeps(m, hero, SWING, f0, f1, float(a["dmg"]))
 		if crossed(f0, f1, 24.0):
 			puff(m, m.world - m.face.rotated(-1.5) * 2.4, 18.0)
@@ -185,25 +183,25 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 		a1["leap"] = (on - m.face * JAWS - m.world).limit_length(FAR)
 		if (a1["leap"] as Vector2).dot(m.face) < 0.3:
 			a1["leap"] = m.face * 0.3
-		voice(m, "stag_roar", 0.6)
 		for s: float in [1.0, -1.0]:
 			puff(m, m.world + m.face * 0.6 + left_of(m.face) * 0.8 * s, 14.0)
 	var c0 := clampf((f0 - LEAPS[0]) / (LEAPS[1] - LEAPS[0]), 0.0, 1.0)
 	var c1 := clampf((f1 - LEAPS[0]) / (LEAPS[1] - LEAPS[0]), 0.0, 1.0)
 	if c1 > c0:
 		went(m, (a1["leap"] as Vector2) * (c1 - c0))
+	# (the jaws shut 0.13 s into it)
+	if crossed(t0, t1, float(a["hit"]) - 0.13):
+		voice(m, "moor_fig_jaws", 1.0)
 	if crossed(t0, t1, float(a["hit"])):
 		var at: Vector2 = m.world + m.face * JAWS
-		voice(m, "slam", 0.8)
-		voice(m, "chief_wood_breaks", 0.4)
 		puff(m, at, 30.0)
 		chips(m, at, 5, 14.0)
 		if hero.world.distance_to(at) <= WIDE or hero.world.distance_to(m.world + m.face * 0.5) <= WIDE * 0.8:
 			hit_hero(m, hero, float(a["dmg"]), m.face, 0.7, 5.0)
 		elif hero.world.distance_to(m.world) < 7.0:
 			hero.kick(2.0)
-	if crossed(f0, f1, 32.0):
-		voice(m, "chained_swing", 0.6)
+	if crossed(f0, f1, 29.0):
+		voice(m, "moor_fig_sweep", 0.7)
 	_sweeps(m, hero, ROUND, f0, f1, 0.8)
 	if crossed(f0, f1, 38.0):
 		puff(m, m.world - m.face.rotated(1.5) * 2.4, 18.0)
@@ -211,18 +209,16 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 
 func died(m) -> void:
 	chips(m, m.world + m.face * 0.4, 16, 34.0, 1.0)
-	voice(m, "chief_wood_breaks", 0.9)
-	voice(m, "break_wood", 0.8)
+	voice(m, "moor_fig_die", 1.0)
 	var tree = m.get_tree()
 	if tree != null:
 		tree.create_timer(17.0 / FPS).timeout.connect(func() -> void:
 			if is_instance_valid(m):
 				puff(m, m.world + m.face * 1.2, 22.0)
-				chips(m, m.world + m.face * 1.1, 6, 8.0, 1.0)
-				sound(m, "eyf_timber", 0.6))
+				chips(m, m.world + m.face * 1.1, 6, 8.0, 1.0))
 
 
 ## (a blow on it rings on oak, and takes a splinter off it)
 func rings(m, _dmg: float, crit: bool) -> void:
 	chips(m, m.world + m.face * 0.4, 5 if crit else 2, 26.0, 0.4)
-	voice(m, "chained_chip", 0.5, 0.15)
+	voice(m, "moor_mast_chip", 0.35, 0.3)

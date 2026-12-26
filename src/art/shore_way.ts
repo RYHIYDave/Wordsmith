@@ -5,7 +5,7 @@
 import * as A from './solid/world';
 import type { Layout } from './solid/world';
 import { capsule, h2, noise } from './solid/shapes';
-import { FIRES, IRON, PAINT, PIECES, PLANK, POOLS, SHELL, TIMBER, UNDERFOOT, WEED, elsewhere, frame, grain, inland, layShore, taken } from './ship_shore';
+import { FIRES, IRON, PAINT, PIECES, PLANK, POOLS, SHELL, TIMBER, UNDERFOOT, WEED, elsewhere, frame, grain, inland, layShore, taken, wetAt, LAMP, ROCK, SAND, ROPE, WET } from './ship_shore';
 import { HOLD, LAMP_AT, LANES, anchor, bollards, hold, house, link, onDeck, pyre, rack, rooms, type Mover } from './shore_rooms';
 import { basket } from './shore_things';
 
@@ -66,7 +66,7 @@ function ribs(cx: number, cy: number, long: number, wide: number, high: number):
   });
 }
 /** Planks and stumps the tide has thrown about: [x, y, turned, long]. */
-const FLOTSAM: number[][] = [[35.2, 121.2, 0.5, 1.1], [39.6, 119.3, 2.2, 0.8], [47.8, 123.6, 1.1, 1.0], [36.4, 129.7, -0.4, 0.7], [49.2, 129.2, 0.2, 0.9], [41.6, 112.6, 0.9, 0.9], [43.3, 108.8, 2.5, 0.7], [37.6, 103.4, 0.3, 1.0], [43.6, 98.4, 1.9, 0.8], [36.2, 90.6, 0.8, 0.9], [44.4, 87.6, 2.7, 1.1], [38.4, 80.4, 0.1, 0.8], [51.4, 79.4, 1.2, 0.8]];
+const FLOTSAM: number[][] = [[35.2, 121.2, 0.5, 1.1], [39.6, 119.3, 2.2, 0.8], [47.8, 123.6, 1.1, 1.0], [36.4, 129.7, -0.4, 0.7], [49.2, 129.2, 0.2, 0.9], [41.6, 112.6, 0.9, 0.9], [43.3, 108.8, 2.5, 0.7], [37.6, 103.4, 0.3, 1.0], [43.6, 98.4, 1.9, 0.8], [36.2, 90.6, 0.8, 0.9], [44.4, 87.6, 2.7, 1.1], [38.4, 80.4, 0.1, 0.8], [51.4, 79.4, 1.2, 0.8], [71.2, 47.6, 0.7, 1.1], [76.2, 49.8, 2.3, 0.9], [82.6, 45.6, 1.1, 1.2], [80.4, 37.6, 0.3, 1.0], [87.6, 52.6, 2.0, 0.8], [72.4, 36.8, 1.6, 0.7]];
 function flotsam(): void {
   for (const [x0, y0, yaw, L] of FLOTSAM) { const c = frame(x0, y0, 0.02, yaw, 0.12, 0.05), k = h2(Math.floor(x0 * 9), Math.floor(y0 * 9), 861); A_add((x, y, z) => { const [s, u, h] = c(x, y, z); return mx(ab(s) - L + 0.16 * ab(sin(u * 15)), ab(u) - 0.15, ab(h) - 0.05) * 0.8; }, k < 0.5 ? PLANK : TIMBER, [x0 - L - 0.1, y0 - L - 0.1, -0.1, x0 + L + 0.1, y0 + L + 0.1, 0.35], (x, y, z) => { const [s, u] = c(x, y, z); S.v = grain(s, u, Math.floor(k * 7)) + 0.2 + (ab(ab(s) - L + 0.24) < 0.03 && ab(ab(u) - 0.07) < 0.03 ? -2 : 0); }); }
 }
@@ -74,21 +74,30 @@ const A_add = (f: (x: number, y: number, z: number) => number, m: number, box: n
 /** (what lies so low in the sand that one steps over it: part of the ground, nobody is ever behind it) */
 const A_low: typeof A_add = (f, m, box, paint) => { A.add({ f, m, box, stand: false, paint }); };
 /** THE CHAIN, link by link, one flat, one on its edge, each half in the sand; the last one broken open: where each lies, and the line of it. */
-type Link = { x: number; y: number; z: number; yaw: number; up: boolean };
+type Link = { x: number; y: number; z: number; yaw: number; up: boolean; pitch: number; wet: boolean };
 const LINKS: Link[] = [], LINE = new Map<number, [number, number][]>();
+/** (where it goes under: the sand heaped over it there) */
+const UNDER: number[][] = [];
 function thread(): void {
   const P: [number, number][] = [];
-  LINKS.length = 0; LINE.clear();
+  LINKS.length = 0; UNDER.length = 0; LINE.clear();
   for (let i = 0; i + 1 < CHAIN.length; i++) { const [a, b] = CHAIN[i], [c, d] = CHAIN[i + 1], l = hy(c - a, d - b); for (let k = 0; k < l; k += 0.1) P.push([a + ((c - a) * k) / l + 0.35 * sin((i * 9 + k) * 0.7), b + ((d - b) * k) / l + 0.35 * cos((i * 9 + k) * 0.55)]); }
   let from = 0, n = 0;
   for (let i = 1; i < P.length; i++) if (hy(P[i][0] - P[from][0], P[i][1] - P[from][1]) > 1.02) {
     const [a, b] = P[from], [c, d] = P[i], x = (a + c) / 2, y = (b + d) / 2, up = n % 2 === 1, on = onDeck(x, y) > 0, deep = on ? 0 : 0.02 + 0.22 * noise(x * 0.35, y * 0.35, 831);
-    LINKS.push({ x, y, z: on ? (up ? 0.3 : 0.13) : up ? 0.12 - deep : 0.08 - deep * 0.5, yaw: Math.atan2(d - b, c - a), up }); from = i; n++;
+    const yaw = Math.atan2(d - b, c - a), wet = !on && wetAt(x, y) > 0;
+    // (every few links it goes under the sand for three, one of them showing its back in every second heap)
+    const at = n % 13, sunk = !on && !wet && n > 4 && at >= 8 && at <= 10 && hy(x - 53, y - 34.6) > 5 && (x < 49 || x > 79 || y < 50);
+    from = i; n++;
+    if (sunk && at === 9) UNDER.push([x + 0.12, y - 0.2, yaw, 0.25 + 0.06 * h2(n, 3, 844)]);
+    if (sunk && !(at === 9 && n % 2 === 0)) continue;
+    const down = !on && (at === 7 || at === 11) ? 0.13 : 0;
+    LINKS.push({ x, y, z: sunk ? 0.2 : on ? (up ? 0.3 : 0.13) : (up ? 0.14 - deep : 0.09 - deep * 0.5) - down, yaw, up: sunk ? true : up, pitch: down ? (at === 7 ? -0.22 : 0.22) : 0, wet });
   }
   for (const p of P) for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const k = (Math.floor(p[1]) + b) * 1000 + Math.floor(p[0]) + a; if (!LINE.has(k)) LINE.set(k, []); LINE.get(k)!.push(p); }
   UNDERFOOT.groove = (x, y) => { let d = 9; for (const [a, b] of LINE.get(Math.floor(y) * 1000 + Math.floor(x)) ?? []) d = mn(d, (x - a) ** 2 + (y - b) ** 2); return d < 9 ? Math.sqrt(d) : 9; };
 }
-const chainMovers = (): Mover[] => LINKS.map((l, i) => ({ kind: 'link', i, x: l.x, y: l.y, steps: [taken(() => link(l.x, l.y, l.z, l.yaw, l.up))] }));
+const chainMovers = (): Mover[] => LINKS.map((l, i) => ({ kind: 'link', i, x: l.x, y: l.y, steps: [taken(() => link(l.x, l.y, l.z, l.yaw, l.up, l.pitch, l.wet))] }));
 /** A BREAKWATER: tarred posts driven into the sand, a board here and there between them: where one goes no further. [x, y] by [x, y]. */
 const GROYNES: number[][][] = [
   [[53, 116.4], [44.6, 115.2], [45.6, 110.6], [48.4, 105.6]], [[54, 134.6], [53.6, 128]], [[29.6, 136.2], [34, 136.4]],
@@ -108,25 +117,125 @@ function groynes(): void {
     }
   } });
 }
+// --- each room its own ground ---
+/** (how far into a room a place is, its edge torn: over 0 in it) */
+const into = (x: number, y: number, r: number[]): number => mn(x - r[0], r[2] - x, y - r[1], r[3] - y) + 1.6 * (noise(x * 0.7 + 3, y * 0.7, 851) - 0.5) + 0.7 * (noise(x * 2.3, y * 2.3, 852) - 0.5);
+const GA = [27, 108, 54, 139], GB = [30, 74, 50, 107.5], GL = [77.2, 57, 83.4, 86], GD = [64.6, 28.5, 93, 58];
+/** (fish they have eaten, where they sat: [x, y, which way]) */
+const FISH = [[75.4, 41.6, 1], [76.2, 40.9, 0], [80.9, 45.3, 1], [81.7, 44.4, 0], [85.4, 38.9, 0], [86.1, 46.6, 1], [85.2, 47.3, 0], [70.1, 50.6, 1], [82.9, 53.7, 0], [71.6, 33.4, 1], [79.3, 40.2, 1]];
+/** Black with soot and ash: 0 none, 1 where the fires have burnt longest. */
+const sooty = (x: number, y: number): number => { if (into(x, y, GD) < 0) return 0; let d = (hy(x - 78, y - 43.4) - 1.2) / 5.4; for (const [a, b] of FIRES_D) d = mn(d, (hy(x - a, y - b) - 0.3) / 1.9); return mx(0, 1 - d + 0.7 * (noise(x * 0.8, y * 0.8, 853) - 0.5) + 0.3 * (noise(x * 2.6, y * 2.6, 854) - 0.5)); };
+const ownTone = (x: number, y: number): number => (into(x, y, GD) > 0 ? -1.0 : into(x, y, GL) > 0 ? -0.6 : into(x, y, GB) > 0 ? -0.35 : into(x, y, GA) > 0 ? -0.25 : 0);
+const ownWet = (x: number, y: number): number => (into(x, y, GA) > 0 ? 0.2 + 0.16 * mx(0, 1 - inland(x, y) / 16) : into(x, y, GB) > 0 ? 0.03 : into(x, y, GD) > 0 || into(x, y, GL) > 0 ? -0.3 : 0);
+function layPools(): void {
+  POOLS.splice(0, POOLS.length, [39.6, 121.6, 4.6, 2.3, 2.5], [48.4, 125.6, 2.6, 1.3, 2.2], [40.6, 109.6, 1.9, 1.0, 1.4], [40.2, 98.6, 5.4, 2.7, 1.62], [41, 86.6, 4.4, 3.0, 1.5], [50.6, 84.4, 2.0, 1.1, 0.3], [79, 66, 3.0, 1.6, 1.3], [73.4, 40.6, 2.9, 1.8, 0.4], [81.6, 48.6, 2.6, 1.3, 1.2],
+    [38.6, 127.3, 2.9, 1.5, 1.8], [35.2, 95.4, 1.3, 0.8, 1.2], [34.9, 88.2, 1.7, 0.8, 1.7], [44.8, 93.4, 0.9, 0.6, 0.4], [36.4, 101.4, 1.1, 0.7, 2.2], [44.6, 81.6, 1.2, 0.7, 0.9]);
+}
+/** A small thing seldom: the dot from its middle, in a net of cells `w` by `h` dots, where `share` of them hold one; or null. */
+function spot(x: number, y: number, w: number, h: number, share: number, seed: number): [number, number, number, number] | null {
+  const X = Math.floor((x - y) * 32), Y = Math.floor((x + y) * 16), i = Math.floor(X / w), j = Math.floor(Y / h), k = h2(i, j, seed);
+  return k > share ? null : [X - i * w - Math.floor(w * (0.3 + 0.4 * h2(i, j, seed + 1))), Y - j * h - Math.floor(h * (0.3 + 0.4 * h2(i, j, seed + 2))), k / share, h2(i, j, seed + 3)];
+}
+/** WHERE FEET HAVE GONE: along a line, left and right by turns: 1 in the print, 2 its lit lip, 0 beside it. */
+function print(along: number, across: number, step = 0.42): number {
+  const n = Math.floor(along / step), a = along - (n + 0.5) * step, b = across - (n & 1 ? 0.13 : -0.13) - 0.03 * (h2(n, 7, 855) - 0.5), sole = hy(a / 0.15, b / (0.062 - 0.02 * sin(a * 16)));
+  return sole < 1 ? 1 : hy((a - 0.02) / 0.17, (b - 0.035) / 0.075) < 1 ? 2 : 0;
+}
+/** THE LAST LACE OF A WAVE: how a line of foam lies: [how far seaward of it, whether it is there]. */
+function lace(y: number, e: number, n: number, e0: number, deep: number, long: number): [number, boolean] {
+  const lobe = y / long + 0.4 * noise(y * 0.3, n, 856), k = Math.floor(lobe), f = lobe - k;
+  return [e - e0 - deep * (0.35 + 0.9 * h2(k, n, 857)) * Math.sqrt(mx(0, 1 - (2 * f - 1) ** 2)) - 0.06 * noise(y * 3, n, 858), h2(k, n, 859) < 0.86 && noise(y * 0.8, n + 3, 860) > 0.3];
+}
+function ownGround(x: number, y: number, e: number, wet: boolean): boolean {
+  const plain = (v: number): boolean => { S.m = SAND; S.v = v; return true; };
+  if (into(x, y, GA) > 0) {
+    for (const [n, [e0, deep, long]] of [[1.0, 0.9, 3.4], [3.4, 1.5, 4.8], [6.8, 1.9, 6.2]].entries()) {
+      const [d, there] = lace(y, e, n, e0, deep, long); if (!there) continue;
+      if (ab(d) < 0.035 + 0.03 * noise(y * 5, n, 862) || (d < 0 && d > -0.42 && noise(x * 6, y * 6, 863) > 0.55 && noise(x * 6, y * 6, 863) < 0.6)) { S.m = SHELL; S.v = wet ? -0.4 : -0.9; return true; }
+      if (d > 0 && d < 0.09) return plain(-1.5);
+    }
+    return false;
+  }
+  if (into(x, y, GB) > 0 && !wet) {
+    // (weed in thick wet mats along her ribs, and shells)
+    const n = noise(x * 1.1 + 4, y * 0.55, 864) * 0.65 + noise(x * 4.2, y * 2.6, 865) * 0.35 + 0.05 * mn(3, ab(x - 40) - 3);
+    if (n > 0.66) { const h = noise(x * 9, y * 6, 866); S.m = WEED; S.v = n < 0.68 ? -2.2 : h > 0.62 ? 0 : h < 0.36 ? -2 : -1.1; return true; }
+    const q = spot(x, y, 27, 15, noise(x * 0.55 + 9, y * 0.4, 889) > 0.7 ? 0.6 : 0.015, 867);
+    if (q) { const [a, b, , f] = q; if (a >= 0 && a < 5 && b >= 0 && b < 3 && !(b === 0 && (a === 0 || a === 4))) { S.m = SHELL; S.v = b === 0 ? 1.1 : a < 3 ? (a + (f > 0.5 ? 1 : 0)) % 2 ? 0.3 : -0.5 : -1.7; return true; } if (a > 0 && a < 7 && b > 0 && b < 4) return plain(-1.7); }
+    return false;
+  }
+  if (into(x, y, GL) > 0 && !wet) {
+    for (const [x0, w, way] of [[78.7, 0.3, 1], [81.7, 0.25, -1], [80.9, 0.4, 1]]) { const p = print(y * way + 90, (x - x0 - w * sin(y * 0.31 + x0)) * way); if (p) return plain(p === 1 ? -3.2 : 0); }
+    // (trodden hard: smooth, one tone, a rut here and there)
+    return plain(-1.5 + (noise(x * 3.2, y * 0.35, 868) > 0.7 ? -0.6 : 0));
+  }
+  const soot = sooty(x, y);
+  if (into(x, y, GD) > 0 && !wet) {
+    const X0 = Math.floor((x - y) * 32), Y0 = Math.floor((x + y) * 16);
+    for (const [bx, by, f0] of FISH) {
+      const bone = [X0 - Math.floor((bx - by) * 32), Y0 - Math.floor((bx + by) * 16), 0, f0]; if (ab(bone[0]) > 12 || ab(bone[1]) > 8) continue;
+      // (a fish, eaten: head, spine, ribs shorter and shorter, tail)
+      const [a, b, , f] = bone, X = f > 0.5 ? a : -a, Y = b - Math.round(X * 0.3);
+      if (X >= -9 && X <= 10) {
+        const on = (X < -5 && ab(Y) <= 2 && ab(Y) + -6 - X < 3) || (Y === 0 && X < 8) || (X >= -4 && X < 7 && X % 2 === 0 && ab(Y) <= 3 - Math.floor((X + 4) / 4)) || (X >= 7 && ab(Y) === X - 7);
+        if (on) { S.m = SHELL; S.v = Y < 0 ? 0.9 : -0.1; return true; }
+        if (ab(Y - 1) <= 2 && X < 8 && X > -9) return plain(-2.0);
+      }
+    }
+    for (const [x0, y0, c, d] of [[79, 57, -0.45, -0.89], [70, 47, 0.86, -0.5], [84, 50, -0.6, -0.8]]) { const p = print((x - x0) * c + (y - y0) * d + 60, -(x - x0) * d + (y - y0) * c + 0.25 * sin((x + y) * 0.7)); if (p && soot < 0.85 && ab(-(x - x0) * d + (y - y0) * c) < 0.6) return plain(p === 1 ? -3.4 : -0.6); }
+    if (soot > 0.34) {
+      const f = noise(x * 1.9 + 2, y * 1.5, 870), g = noise(x * 6, y * 5, 890);
+      if (soot > 0.5 && f > 0.6) { S.m = ROCK; S.v = f > 0.7 ? -0.2 : g > 0.5 ? -0.9 : -1.6; return true; } // (ash, pale and cold, in drifts)
+      if (soot > 0.66) { S.m = TIMBER; S.v = g > 0.68 ? -3.8 : -5.2; return true; }
+      return plain(soot > 0.48 ? -4.3 : -3.2);
+    }
+  }
+  return false;
+}
 /** The wreckers' fires in D, and one in the hold's torn mouth: [x, y]. */
 export const FIRES_D: [number, number][] = [[68.4, 34], [85.2, 41.2], [68.2, 52.4], [84.2, 55.4], [50.6, 85.2]];
 export const PYRE = [78, 43.4];
+/** THE SANDBANK and the bar out to it, all one: long low backs drawn out the way the waves run, their ends running out thin; wet and dark at the water, the sky in the wettest; a step where the last
+ *  tide stood. */
+const BACKS = [[22.2, 91.4, 2.7, 4.9, 0.36], [24.2, 94.2, 1.5, 3.9, 0.26], [20.0, 95.6, 0.7, 3.4, 0.13], [25.4, 87.0, 0.8, 3.3, 0.14], [18.9, 87.8, 0.5, 2.2, 0.09], [27.4, 92.3, 3.6, 1.75, 0.2], [27.2, 96.2, 0.55, 2.3, 0.1]];
+const bankAt = (x: number, y: number): number => {
+  const X = x + 1.1 * (noise(x * 0.7, y * 0.32, 871) - 0.5) + 0.3 * (noise(x * 2.4, y * 1.1, 872) - 0.5), Y = y + 0.6 * (noise(x * 0.6 + 7, y * 0.5, 873) - 0.5); let h = 0;
+  for (const [a, b, rx, ry, high] of BACKS) { const v = (Y - b) / ry, u = (X - a + 0.1 * (Y - b)) / (rx * mx(0.05, 1 - ab(v) ** 2.6) ** 0.62); if (ab(v) < 1) h = mx(h, high * mx(0, 1 - u * u) * (1 - v * v) ** 0.5); }
+  return h;
+};
+/** (for the sea about it: how far from its edge each place is, in hundredths of a tile, over 0 on it) */
+export function bankMap(): { x: number; y: number; w: number; h: number; k: number; v: number[] } {
+  const k = 6, w = 120, h = 120, x = 14, y = 82, on = Array.from({ length: w * h }, (_, i) => bankAt(x + (i % w) / k, y + Math.floor(i / w) / k) > 0.03), v: number[] = [];
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    let d = 14; const me = on[j * w + i];
+    for (let b = -13; b <= 13; b++) for (let a = -13; a <= 13; a++) { const q = i + a, r = j + b; if (q >= 0 && r >= 0 && q < w && r < h && on[r * w + q] !== me) d = mn(d, hy(a, b)); }
+    v.push(Math.round(((me ? 1 : -1) * (d - 0.5) * 100) / k));
+  }
+  return { x, y, w, h, k, v };
+}
+function bank(): void {
+  A_low((x, y, z) => (z - bankAt(x, y) + 0.03) * 0.5, SAND, [17, 84.5, -0.02, 32, 99.6, 0.4], (x, y, z) => {
+    const line = 0.055 + 0.03 * noise(y * 0.9, x * 0.6, 874);
+    if (z < line) { S.m = WET; S.v = noise(x * 1.6, y * 0.6, 875) > 0.55 ? 0.2 : -1.2; } else if (z < line + 0.05) S.v = -2.6; else S.v = -0.9 + (z > 0.2 + 0.05 * noise(x * 0.9, y * 0.4, 876) ? 0.8 : 0) + (z > 0.27 ? 0.4 : 0) + (ab(((x * 2.2 + noise(y * 0.6, 3, 877) * 1.4) % 1) - 0.5) < 0.12 && noise(y * 0.7, x, 878) > 0.55 ? -0.7 : 0);
+  });
+}
 /** What stands along the way, room by room; the hall is ship_shore.ts's own. */
 export function layWay(): void {
   const { keel, mast, bones, heap, cask, gun, rock, tangle, boot, bottle, ram } = PIECES;
-  UNDERFOOT.deck = onDeck; thread(); groynes();
-  // A: the landing. A ship's boat hauled up, the wheel he came by a ring of stones, low bones about
-  POOLS.splice(0, 9, [39.6, 121.6, 4.6, 2.3, 2.5], [48.4, 125.6, 2.6, 1.3, 2.2], [40.6, 109.6, 1.9, 1.0, 1.4], [40.2, 98.6, 5.4, 2.7, 1.62], [41, 86.6, 4.4, 3.0, 1.5], [50.6, 84.4, 2.0, 1.1, 0.3], [79, 66, 3.0, 1.6, 1.3], [73.4, 40.6, 2.9, 1.8, 0.4], [81.6, 48.6, 2.6, 1.3, 1.2]); flotsam();
+  UNDERFOOT.deck = onDeck; UNDERFOOT.own = ownTone; UNDERFOOT.wet = ownWet; UNDERFOOT.ground = ownGround; layPools(); thread(); groynes();
+  for (const [x, y, yaw, high] of UNDER) { heap(x, y, 2.3, 1.05, high, yaw); heap(x - 0.9, y + 0.9, 1.9, 0.6, high * 0.4, yaw + 0.5); }
+  // A: the landing. A ship's boat hauled up, a few stones the tide has left, low bones about
+  flotsam();
   elsewhere(1.2, 80.6, () => mast()); elsewhere(3.2, 82.2, () => keel());
   bones(50.5, 131.5, 0.4, 3.6, 1.5, 2.2, 5); rock(30.4, 121.5, 0.9, 0.8, 5); rock(29.6, 133.5, 1.2, 0.95, 6); tangle(36.4, 133.2); 
-  for (let i = 0; i < 8; i++) { const a = i * 0.7854 + 0.3; rock(43.4 + 2 * cos(a), 127.6 + 2 * sin(a), 0.34, 0.5, 20 + i); }
-  boot(38.2, 118.8); heap(51, 125, 2.4, 1.2, 0.5, 0.6);
+  rock(40.7, 125.6, 0.62, 0.6, 20); rock(41.6, 125.0, 0.33, 0.34, 21); rock(46.4, 129.9, 0.45, 0.42, 22); rock(39.5, 128.9, 0.26, 0.24, 23); rock(46.9, 124.4, 0.3, 0.3, 24);
+  boot(38.2, 118.8); heap(51, 125, 3.0, 1.5, 0.36, 0.6);
   // B: her ribs
   ribs(40, 91, 14.6, 7.6, 5.6); heap(47.7, 96, 1.4, 6, 0.4, 0); heap(32.3, 84, 1.2, 4, 0.35, 0.1); tangle(45.2, 101.6);  gun(46.2, 79.4, 2.2); bottle(37.2, 86);
   // (the sandbank off it, that the tide takes back)
-  heap(22.2, 91.5, 3.4, 2.4, 0.3, 0.9); heap(25.3, 93.6, 2.4, 1.6, 0.22, 0.5); rock(19.4, 88.6, 0.7, 0.6, 9);
+  bank(); rock(19.4, 88.6, 0.7, 0.6, 9);
   // (the bar one wades out on, a hand over the water)
-  heap(27.2, 92.2, 4.6, 1.5, 0.17, 0.12);
+
   // C: the ship one goes through; what she carried lies beside her
   hold(); cask(57, 88.9, 0.3, 0.36, true, 10); cask(58.3, 88.9, 1.5, 0.36, true, 11); cask(60, 89.4, 0.2, 0.34, false, 12, 0.2); tangle(66.5, 90.2); gun(71.5, 89.2, 3.6);
   // D: the wreckers' fires. Their boats are their houses; between them what they have sorted
@@ -173,6 +282,6 @@ export function stands(x: number, y: number): boolean {
 /** The whole way with his hall at its end, for the baker. */
 export function layMooring(L: Layout, bare = true): ReturnType<typeof layShore> {
   const near = (x: number, y: number): boolean => { const i = Math.floor(x), j = Math.floor(y); for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) if (L.walk[(j + b) * L.w + i + a]) return true; return false; };
-  return layShore('mooring', L, layWay, { seen: { x: 16, y: 12, w: SIZE.w - 22, h: SIZE.h - 14 }, rows: SIZE.h, rocks: SURF, only: near, more: { lanes: LANES, hold: HOLD, lampAt: LAMP_AT, bank: [22.4, 91.7], pyre: PYRE, row: ROW, boat: BOAT }, bare, fires: FIRES_D, movers: () => [...rooms(CHESTS, CASKS, BOAT), ...chainMovers()] });
+  return layShore('mooring', L, layWay, { seen: { x: 16, y: 12, w: SIZE.w - 22, h: SIZE.h - 14 }, rows: SIZE.h, rocks: SURF, only: near, more: { lanes: LANES, hold: HOLD, lampAt: LAMP_AT, bank: [22.4, 91.7], bankMap: bankMap(), pyre: PYRE, row: ROW, boat: BOAT }, bare, fires: FIRES_D, movers: () => [...rooms(CHESTS, CASKS, BOAT), ...chainMovers()] });
 }
 export { inland };

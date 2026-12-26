@@ -695,6 +695,8 @@ func _charge(m, t0: float, t: float, dt: float, hero) -> void:
 		var c: Variant = between(m.world, m.world + m.face * 2.4, 0.8)
 		if given < GIVES:
 			given += 1
+			if ashore:
+				m.mgr.sfx.play("moor_anchor_give", 0.0)
 			given_way = m.face * GIVE
 			var np := post + given_way
 			if absf(np.x - mid.x) < half.x - 6.0 and absf(np.y - mid.y) < half.y - 6.0:
@@ -1100,9 +1102,16 @@ const OWN := {
 }
 
 
+## ON HIS SHORE what is made for it (docs/audit/2026-12-25/chained-shore/SOUNDS.md): the anchor for the post, the masts for the columns, wet sand for stone.
+const ON_SHORE := {
+	"cf_taut": ["moor_chain_taut", -3.0, 1.0], "cf_yank": ["moor_chain_taut", 0.0, 1.0], "cf_tear": ["moor_anchor_out", 0.0, 1.0], "cf_slam": ["moor_anchor_land", 0.0, 1.0], "cf_tow": ["moor_anchor_whirl", 0.0, 1.0],
+	"cf_chip": ["moor_mast_chip", 0.0, 1.0], "cf_column": ["moor_mast_fall", 0.0, 1.0], "cf_fire_out": ["moor_fires_out", 0.0, 1.0],
+}
+
+
 func _sound(m, name: String, db := 0.0) -> void:
 	if OWN.has(name):
-		var own: Array = OWN[name]
+		var own: Array = ON_SHORE[name] if ashore and ON_SHORE.has(name) else OWN[name]
 		if own[0] == "" and not m.mgr.sfx._takes_of("chained_post").is_empty():
 			return
 		if own[0] != "" and not m.mgr.sfx._takes_of(own[0]).is_empty():

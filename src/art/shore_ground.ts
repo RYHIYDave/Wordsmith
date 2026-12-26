@@ -4,7 +4,7 @@
 //   In tiles as the place has them (`x`, `y`), and in dots of the picture from the middle of his ring (`sx`, `sy`). Inside the ring almost none of it: there the marks of the fight are read.
 import { h2, noise } from './solid/shapes';
 
-export interface Shore { SAND: number; WET: number; PLANK: number; IRON: number; ROPE: number; WEED: number; SHELL: number; mid: readonly [number, number]; ring: number; inland: (x: number, y: number) => number; wet: (x: number, y: number) => number }
+export interface Shore { SAND: number; WET: number; PLANK: number; IRON: number; ROPE: number; WEED: number; SHELL: number; mid: readonly [number, number]; ring: number; inland: (x: number, y: number) => number; wet: (x: number, y: number) => number; tone?: (x: number, y: number) => number }
 const mx = Math.max, mn = Math.min, ab = Math.abs, hy = Math.hypot, sin = Math.sin, cos = Math.cos;
 export const GW = 2600, GH = 1500, GX = 1300, GY = 800;
 const NONE = 255;
@@ -15,21 +15,37 @@ const at = (sx: number, sy: number): [number, number] => [(sx / 32 + sy / 16) / 
 const dot = (x: number, y: number): [number, number] => { const a = x - W.mid[0], b = y - W.mid[1]; return [(a - b) * 32, (a + b) * 16]; };
 const ringed = (x: number, y: number): number => hy(x - W.mid[0], y - W.mid[1]) - W.ring;
 
-/** The sand itself: how much lighter or darker it is there, before the light. */
-export function sandAt(x: number, y: number): number {
-  const sx = (x - y) * 32, sy = (x + y) * 16, e = W.inland(x, y), r = ringed(x, y), calm = r < 0 ? 0.35 : r < 1.2 ? 0.35 + 0.54 * r : 1;
-  const grain = noise(sx / 1.9, sy / 1.4, 901), fine = noise(sx / 4.2, sy / 2.4, 902), mid = noise(sx / 13, sy / 6.5, 903), big = noise(x * 0.62, y * 0.3, 904), wide = noise(x * 0.21 + 3, y * 0.13, 905);
-  let w = -0.28 + (big - 0.5) * 1.5 + (wide - 0.5) * 1.3 + (mid - 0.5) * 0.75 * calm + (fine - 0.5) * 0.7 * calm + (grain - 0.5) * 0.62 * (0.5 + 0.5 * calm);
-  // (damp and darker toward the water, dry and pale up the beach)
-  w += mn(0.5, (e - 5) * 0.045);
-  if (r < 0) return w;
-  // RIPPLES: their crests run with the shore; strong where the last water ran, in patches further up
-  const bend = noise(x * 0.7, y * 0.3, 911) * 0.95 + noise(x * 2.1, y * 1.1, 912) * 0.34 + (fine - 0.5) * 0.06, L = 0.34, q = (e + bend) / L, n = Math.floor(q), c = q - n;
-  const field = noise(x * 0.42 + 7, y * 0.3, 913) + mx(0, 1 - e / 7) * 0.3 - 0.52 - mx(0, 0.35 - r) * 0.6, there = noise(y * 1.55 + n * 11.3, n * 2.7, 914);
-  if (field > 0 && e > 0.25 && there > 0.44) {
-    const k = mn(1, field * 6) * mn(1, (there - 0.44) * 8);
-    w += k * (0.62 + 0.38 * mn(1, r / 5)) * (c < 0.17 ? 1.05 : c < 0.42 ? 0.3 : c < 0.6 ? -1.0 : c < 0.72 ? -0.4 : -0.05);
+/** DRY SAND BLOWN OVER THE WET, all from the land's side: few long tongues, each with one crisp edge toward the sea, running out in streaks behind it. How deep in one a place is
+ *  (over 0: its dry part, 0 to 1 from the edge back; under 0: how near before its edge, to -1), or -9: none near. */
+function tongue(x: number, y: number): number {
+  const s = y, t = W.inland(x, y); let best = -9;
+  const ci = Math.floor(s / 11), cj = Math.floor(t / 5.6);
+  for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) {
+    const i = ci + a, j = cj + b; if (h2(i, j, 915) > 0.62) continue;
+    const s0 = (i + 0.2 + 0.6 * h2(i, j, 916)) * 11, t0 = (j + 0.2 + 0.6 * h2(i, j, 917)) * 5.6, L = 3.4 + 2.4 * h2(i, j, 918), B = 0.8 + 0.7 * h2(i, j, 919), u = (s - s0) / L;
+    if (ab(u) >= 1) continue;
+    const edge = t0 + 0.8 * B * u * u + 0.32 * sin(s * 0.9 + i) + 0.16 * sin(s * 2.3 + j * 2), d = t - edge, w = B * (1 - u * u) ** 0.75;
+    if (d < 0) { if (d > -0.1 * mn(1, w * 2)) best = mx(best, d * 10); continue; }
+    // (behind its broad part it runs out: long streaks, fewer and fewer)
+    if (d < w * 0.8 || (d < w * 2 && noise(s * 0.26 + i * 3, t * 3.4 + 0.5 * sin(s * 0.7), 920) > 0.4 + (d / w - 0.8) * 0.36)) best = mx(best, mn(0.999, d / (w * 2)));
   }
+  return best;
+}
+/** The sand itself: how much lighter or darker it is there, before the light: three calm tones in large shapes, dark toward the water, dry high up; the tongues over them. */
+export function sandAt(x: number, y: number): number {
+  const e = W.inland(x, y), r = ringed(x, y), big = noise(x * 0.34 + 2, y * 0.17, 904) * 0.7 + noise(x * 0.95, y * 0.42, 905) * 0.3, own = W.tone ? W.tone(x, y) : 0;
+  let w = -0.95 + (big < 0.4 ? -0.55 : big > 0.6 ? 0.5 : 0) * (r < 1 ? 0.5 : 1);
+  if (r < 0) return w + 0.1;
+  w += own + (e < 3.2 + 1.2 * noise(y * 0.4, 7, 906) ? -0.4 : 0) + (own > -0.3 && e > 11 + 3 * noise(y * 0.3, 2, 907) ? 0.35 : 0);
+  if (r > 0.8 && own > -1.2) {
+    const t = tongue(x, y);
+    if (t > -1.01 && t < 0) return w - 0.85;
+    if (t >= 0) { const c = (t * 6 + 0.4 * sin(y * 1.7 + x)) % 1; return w + (t < 0.04 ? 2.4 : t > 0.4 ? 0.85 : t < 0.3 && c > 0.7 ? 1.05 : 1.6); }
+  }
+  // RIPPLES where the last water ran: their crests run with the shore, long and few
+  const bend = noise(x * 0.5, y * 0.24, 911) * 1.1 + noise(x * 1.5, y * 0.8, 912) * 0.22, L = 0.42, q = (e + bend) / L, n = Math.floor(q), c = q - n;
+  const field = e > 6.5 ? -1 : noise(x * 0.32 + 7, y * 0.22, 913) + mx(0, 1 - e / 6) * 0.3 - 0.63 - mx(0, 0.35 - r) * 0.6, there = noise(y * 0.9 + n * 11.3, n * 2.7, 914);
+  if (field > 0 && e > 0.25 && there > 0.5) w += c < 0.2 ? 0.6 : c < 0.56 && c > 0.38 ? -0.6 : 0;
   return w;
 }
 /** Whether something lies on the sand there: [its stuff, its tone, whether that is told outright], or null. */
@@ -81,16 +97,15 @@ function paint(): void {
       }
     }
   }
-  // --- SHELL GRIT, thick along the foam's lines, thin everywhere; each crumb with its own shade
-  for (let i = 0; i < 26000; i++) {
+  // --- SHELLS, along the foam's lines, seldom elsewhere; each with its own shade
+  for (let i = 0; i < 9000; i++) {
     const X = (h2(i, 1, 941) - 0.5) * 2 * GX * 0.96, Y = (h2(i, 2, 941) - 0.5) * 2 * 700, [x, y] = at(X, Y), e = W.inland(x, y);
     if (!free(X, Y, 0.1) || wet(X, Y)) continue;
     const thick = noise(x * 0.9, y * 0.35, 942) ** 2 * (e < 7 ? 1.15 : 0.6);
     if (h2(i, 3, 941) > thick) continue;
     const s = h2(i, 4, 941);
-    if (s > 0.975) { put(X, Y, SHELL, 0.2); put(X + 1, Y, SHELL, -0.5); put(X + 2, Y, SHELL, -1.7); put(X, Y - 1, SHELL, 0.6); put(X + 1, Y - 1, SHELL, 0); sand(X + 3, Y, -1.8); sand(X + 2, Y + 1, -1.8); sand(X + 1, Y + 1, -1.6); }
-    else if (s > 0.8) { put(X, Y, SHELL, -1); put(X + 1, Y, SHELL, -1.8); sand(X + 2, Y, -1.4); }
-    else if (s > 0.35) sand(X, Y, 1.4); else sand(X, Y, -1.5);
+    if (s > 0.86) { put(X, Y, SHELL, 0.2); put(X + 1, Y, SHELL, -0.5); put(X + 2, Y, SHELL, -1.7); put(X, Y - 1, SHELL, 0.6); put(X + 1, Y - 1, SHELL, 0); sand(X + 3, Y, -1.8); sand(X + 2, Y + 1, -1.8); sand(X + 1, Y + 1, -1.6); }
+    else if (s > 0.6) { put(X, Y, SHELL, -1); put(X + 1, Y, SHELL, -1.8); sand(X + 2, Y, -1.4); }
   }
   // --- WORM CASTS in companies: a little coil of squeezed sand, the hole beside it
   for (let q = 0; q < 46; q++) {

@@ -32,10 +32,11 @@ uniform vec3 rocks[3];
 uniform vec4 lamps[3];
 // (the sea come back over a sandbank: as far as this, tiles)
 uniform float tide = -99.0;
-// (the sandbank off the ribs, three heaps of it: over 0 on it, falling off from its edge, tiles)
+// (the sandbank off the ribs: over 0 on it, falling off from its edge, tiles; src/art/shore_way.ts bankMap)
 uniform float banks = 0.0;
-float heap_(vec2 p, vec2 c, vec2 r, float a) { vec2 q = p - c; q = vec2(q.x * cos(a) + q.y * sin(a), -q.x * sin(a) + q.y * cos(a)); return (1.0 - length(q / r)) * min(r.x, r.y); }
-float bank(vec2 p) { return banks < 0.5 ? -99.0 : max(max(heap_(p, vec2(22.2, 91.5), vec2(3.4, 2.4), 0.9), heap_(p, vec2(25.3, 93.6), vec2(2.4, 1.6), 0.5)), heap_(p, vec2(27.2, 92.2), vec2(4.6, 1.5), 0.12)); }
+uniform sampler2D bankmap : filter_linear, repeat_disable;
+uniform vec3 bank_at = vec3(0.0, 0.0, 1.0);
+float bank(vec2 p) { if (banks < 0.5) return -99.0; vec2 q = ((p - bank_at.xy) * bank_at.z + 0.5) / vec2(textureSize(bankmap, 0)); return q.x < 0.0 || q.y < 0.0 || q.x > 1.0 || q.y > 1.0 ? -9.0 : texture(bankmap, q).r; }
 float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float vn(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }
 vec2 tile(vec2 w) { return vec2(w.x / 32.0 + w.y / 16.0, w.y / 16.0 - w.x / 32.0) * 0.5; }
@@ -189,9 +190,11 @@ void fragment() {
 	if (banks > 0.5 && abs(p.x - 24.0) < 9.0 && abs(p.y - 92.0) < 7.0) {
 		// (about the bank it is shallow, and breaks on it in a torn line)
 		float r = -bank(p), br = 0.1 * sin(clock * 0.9 + p.y), f = vn(vec2(p.x * 3.0 + clock * 0.2, p.y * 3.0));
-		if (r < 1.5) t = mix(t + 2.4, t, smoothstep(0.0, 1.5, r));
-		if (r < 0.16 + br + 0.14 * f && f > 0.3) foam = 1.0;
-		else if (r > 0.5 + br && r < 0.62 + br && f > 0.56) foam = 0.5;
+		if (r < 1.7) t = mix(t + 2.2, t, smoothstep(0.0, 1.7, r + 0.3 * (f - 0.5)));
+		// (the line of foam comes and goes, torn, long along the waves; a second, thinner, drawn off it)
+		float here = vn(vec2(p.x * 0.8 + 5.0, p.y * 0.45 - clock * 0.12)), wide = 0.05 + 0.13 * max(0.0, sin(clock * 0.73 + p.y * 0.5)) * here;
+		if (here > 0.32 && r < wide + 0.06 * f && f > 0.24) foam = 0.95;
+		else if (here > 0.5 && r > 0.34 + 1.5 * br && r < 0.4 + 1.5 * br && f > 0.45) foam = 0.55;
 	}
 	vec3 o = ink(t);
 	if (foam > 0.0) o = mix(o, vec3(0.86, 0.88, 0.82) * mix(1.0, 0.62, dusk), foam);
@@ -345,8 +348,21 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	for m in _casts:
 		m.set_shader_parameter("tones", _tones)
 	for m in _mine:
-		m.set_shader_parameter("banks", 1.0 if laying == "mooring" else 0.0)
+		m.set_shader_parameter("banks", 1.0 if more.has("bankMap") else 0.0)
+		if more.has("bankMap"):
+			m.set_shader_parameter("bankmap", _bank_map(more["bankMap"]))
+			m.set_shader_parameter("bank_at", Vector3(more["bankMap"]["x"], more["bankMap"]["y"], more["bankMap"]["k"]))
 	_tell()
+
+
+var _bank_tex: Texture2D
+func _bank_map(q: Dictionary) -> Texture2D:
+	if _bank_tex == null:
+		var im := Image.create(int(q["w"]), int(q["h"]), false, Image.FORMAT_RF)
+		for i in q["v"].size():
+			im.set_pixel(i % int(q["w"]), i / int(q["w"]), Color(float(q["v"][i]) / 100.0, 0, 0))
+		_bank_tex = ImageTexture.create_from_image(im)
+	return _bank_tex
 
 
 func look_data() -> Dictionary:
@@ -510,10 +526,10 @@ func _process(dt: float) -> void:
 		add_child(way)
 		way.begin(self)
 	if not _heard and main != null and main.map != null and main._monsters != null and main._monsters.sfx != null and _t > 0.2:
-		# (not the prison's stone under the hero, nor its drips: sand, and now and then a wave; both stand in for sounds of its own)
+		# (not the prison's stone under the hero, nor its drips: wet sand, and now and then a wave)
 		_heard = true
-		main.map.set_meta("steps", "step_earth")
-		main._monsters.sfx.ambient([{"name": "eyf_wavelow", "from": 7.0, "to": 13.0, "vol": 0.35}])
+		main.map.set_meta("steps", "moor_step")
+		main._monsters.sfx.ambient([{"name": "moor_wave", "from": 8.0, "to": 11.0, "vol": 1.0}])
 	if storms and _t > _next:
 		_bolt = _t
 		_next = _t + 13.0 + 16.0 * _rand(int(_t), 7)

@@ -71,7 +71,7 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 		a1["dive"] = t0 + dt
 		if crossed(t0, t0 + dt, 9.0 / FPS):
 			puff(m, m.world + left_of(m.face) * 1.0 + m.face * 0.2, 16.0)
-			sound(m, "step_water", 0.5)
+			sound(m, "moor_step", 1.0)
 		if float(a1["dive"]) >= long_of(m, "dive"):
 			# (it is under where its head went in)
 			went(m, left_of(m.face) * 0.9 + m.face * 0.2)
@@ -129,12 +129,13 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 		if off.length() > 0.08:
 			went(m, off.limit_length(m.speed * 1.25 * m.slow() * dt))
 	if crossed(t0, t1, 7.0 / FPS):
-		sound(m, "bog_step", 0.6)
+		voice(m, "moor_eel_run", 0.8, 0.5)
 	if crossed(t0, t1, UP_AT / FPS):
 		puff(m, m.world - m.face * 0.65, 26.0)
-		voice(m, "leech_aggro", 0.8)
+	# (out at 0, the jaws shut a tenth later: moor_eel_bite)
+	if crossed(t0, t1, float(a["hit"]) - 0.11):
+		voice(m, "moor_eel_bite", 1.0, 0.09)
 	if crossed(t0, t1, float(a["hit"])):
-		voice(m, "eyf_bite", 0.75, 0.05)
 		if hero.world.distance_to(m.world + m.face * JAWS) <= BITE or hero.world.distance_to(m.world + m.face * 0.45) <= BITE * 0.7:
 			hit_hero(m, hero, float(a["dmg"]), m.face, 0.25, 2.5)
 		else:
@@ -153,15 +154,14 @@ func broken(_m, _a: Dictionary, _hero) -> void:
 
 
 func died(m) -> void:
-	voice(m, "leech_death", 0.8)
+	voice(m, "moor_eel_die", 0.9, 0.16)
 	puff(m, m.world - m.face * 0.6, 18.0)
 	var tree = m.get_tree()
 	if tree != null:
 		tree.create_timer(18.0 / FPS).timeout.connect(func() -> void:
 			if is_instance_valid(m):
-				puff(m, m.world + m.face * 0.6, 24.0)
-				sound(m, "slam", 0.25))
+				puff(m, m.world + m.face * 0.6, 24.0))
 
 
-func rings(m, _dmg: float, _crit: bool) -> void:
-	voice(m, "leech_hurt", 0.5, 0.7)
+func rings(_m, _dmg: float, _crit: bool) -> void:
+	pass

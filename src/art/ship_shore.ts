@@ -40,8 +40,8 @@ export const FALL: [number, number] = [1.95, -0.81];
 export const SAND = 0, WET = 1, TIMBER = 2, PLANK = 3, IRON = 4, ROPE = 5, WEED = 6, SAIL = 7, LAMP = 8, SHELL = 9, PAINT = 10, ROCK = 11;
 type Two = { shade: RGB[]; lit?: RGB[] };
 const TWO: Two[] = [
-  /* sand   */ { shade: [[34, 31, 56], [44, 40, 68], [56, 51, 81], [69, 63, 94], [83, 76, 107], [98, 91, 120], [116, 109, 135], [138, 131, 152], [164, 158, 172]],
-    lit: [[44, 37, 70], [55, 47, 82], [66, 57, 93], [71, 62, 96], [80, 70, 104], [91, 81, 113], [107, 96, 124], [143, 132, 143], [210, 197, 171]] },
+  /* sand   */ { shade: [[22, 20, 41], [31, 28, 52], [42, 38, 66], [55, 50, 80], [69, 63, 94], [86, 79, 109], [107, 100, 127], [133, 126, 148], [162, 156, 171]],
+    lit: [[29, 24, 49], [40, 33, 62], [53, 44, 76], [67, 57, 91], [81, 71, 105], [97, 86, 118], [119, 107, 133], [153, 141, 150], [212, 199, 173]] },
   /* wet    */ { shade: [[28, 27, 52], [37, 36, 64], [48, 47, 78], [60, 59, 92], [74, 73, 106], [90, 90, 121], [108, 111, 136], [132, 138, 152], [166, 170, 170]],
     lit: [[35, 39, 68], [44, 50, 82], [55, 63, 96], [68, 78, 111], [80, 91, 123], [96, 110, 136], [121, 135, 148], [172, 181, 164], [223, 213, 170]] },
   /* timber */ { shade: [[14, 13, 28], [20, 18, 37], [28, 25, 47], [37, 33, 57], [48, 43, 68], [61, 55, 80], [78, 71, 95], [102, 94, 114], [134, 125, 139]],
@@ -69,7 +69,7 @@ export let DUSK: RGB[] = [], COLD: number[] = [];
 /** How many tones the light adds on level ground (world.ts shade: 2 + 2.85 sqrt(LZ)). */
 const ADDS = 2 + 2.85 * Math.sqrt(1 / hy(FALL[0], FALL[1], 1));
 function paintColours(): void {
-  beginGround({ SAND, WET, PLANK, IRON, ROPE, WEED, SHELL, mid: MID as [number, number], ring: RING, inland, wet: wetAt });
+  beginGround({ SAND, WET, PLANK, IRON, ROPE, WEED, SHELL, mid: MID as [number, number], ring: RING, inland, wet: wetAt, tone: ownTone });
   A.colours(STUFFS, FIRE, (c) => c, { below: { ramp: FIRE, mix: [0, 0.5, 0] } });
   const mix = (a: RGB, b: RGB, k: number): RGB => [0, 1, 2].map((q) => Math.round(a[q] * (1 - k) + b[q] * k)) as RGB;
   const at = (t: RGB[], v: number): RGB => { const i = mx(0, mn(7, Math.floor(v))); return mix(t[i], t[i + 1], mx(0, mn(1, v - i))); };
@@ -116,7 +116,21 @@ function skyIn(x: number, y: number): number {
 /** POOLS the tide has left along the way to him (shore_way.ts lays them: middle, how long, how broad, turned how far); the hall has none but its ring. */
 export const POOLS: [number, number, number, number, number][] = [];
 /** A SHIP'S DECK one walks on, and the groove a chain has made in the sand (shore_way.ts): how far in the one a place is, how far from the middle of the other. */
-export const UNDERFOOT: { deck: ((x: number, y: number) => number) | null; groove: ((x: number, y: number) => number) | null } = { deck: null, groove: null };
+export const UNDERFOOT: { deck: ((x: number, y: number) => number) | null; groove: ((x: number, y: number) => number) | null; own: ((x: number, y: number) => number) | null; wet: ((x: number, y: number) => number) | null; ground: ((x: number, y: number, e: number, wet: boolean) => boolean) | null } = { deck: null, groove: null, own: null, wet: null, ground: null };
+/** HIS HALL'S SAND, ploughed by his chain as far as it reaches, the darkest of the shore: how much of it a place is (0 to 1), its edge torn. */
+const ploughed = (x: number, y: number): number => { const [r, a] = ringR(x, y); return x > 27 && r > RING ? mx(0, mn(1, (13.2 + 2.2 * noise(a * 2.2 + 9, 2, 425) + 0.8 * noise(a * 7 + 9, 5, 425) - r) * 1.6)) : 0; };
+/** How much lighter or darker a room's own ground is. */
+const ownTone = (x: number, y: number): number => (ploughed(x, y) > 0.5 ? -1.75 : UNDERFOOT.own ? UNDERFOOT.own(x, y) : 0);
+/** THE FURROWS his chain has left there: long bows round the anchor, broad, each a dark trough with its outer wall thrown up; where a newer one crosses an older, that is gone. */
+function furrow(x: number, y: number): number {
+  const [r, a] = ringR(x, y); let w = 0;
+  for (let k = 0; k < 6; k++) {
+    const R = RING + 1.1 + (k + 0.3 + 0.5 * h2(k, 1, 426)) * 1.15, from = h2(k, 2, 426) * 6.28, long = 1.0 + 0.9 * h2(k, 3, 426), u = (((a - from) % 6.283) + 6.283) % 6.283; if (u > long) continue;
+    const broad = (0.46 + 0.16 * h2(k, 4, 426)) * mn(1, u * 3.2, (long - u) * 2.2) + 0.03 * sin(a * 23 + k), d = r - R - 0.5 * (u / long - 0.5) - 0.12 * sin(u * 5 + k);
+    if (ab(d) < broad) w = d > broad * 0.5 ? 0.35 : d < -broad * 0.35 ? -1.7 : -0.9; else if (d > 0 && d < broad + 0.2 && broad > 0.08) w = d < broad + 0.08 ? 2.7 : 1.5; else if (d < 0 && d > -broad - 0.1 && broad > 0.08) w = 0.5;
+  }
+  return w;
+}
 function deckSkin(x: number, y: number, d: number): void {
   const n = Math.floor(y / 0.31), f = y / 0.31 - n, long = 2.6 + 1.4 * h2(n, 1, 431), q = x / long + h2(n, 2, 431), k = Math.floor(q), along = (q - k) * long;
   // (sand the wind has blown in: deep where she is torn open, in drifts along her sides)
@@ -149,7 +163,7 @@ export function wetAt(x: number, y: number): number {
   const pool = POOLS.length ? poolAt(x, y) : -9;
   if (pool > 0) return pool < 0.5 && noise(x * 1.1 + 5, y * 0.55, 419) > 0.74 + pool * 0.3 ? 0 : 1; // (a pool, a bar of sand in it here and there)
   // (outside it: long shallow lengths behind the ripples, their edges eaten out by the sand's own ribs)
-  const n = noise(x * 0.8 + 3, y * 0.2 + 1, 411) * 0.6 + noise(x * 2.4, y * 0.6, 412) * 0.3 + noise((x - y) * 9, (x + y) * 6, 416) * 0.1, up = mx(0, 1 - e / 5.2), rib = 0.07 * sin((e + noise(x * 0.8, y * 0.33, 911) * 1.25) * 18.5);
+  const n = noise(x * 0.8 + 3, y * 0.2 + 1, 411) * 0.6 + noise(x * 2.4, y * 0.6, 412) * 0.3 + noise((x - y) * 9, (x + y) * 6, 416) * 0.1, up = mx(0, 1 - e / 5.2) + (UNDERFOOT.wet ? UNDERFOOT.wet(x, y) : 0) - 0.5 * ploughed(x, y), rib = 0.07 * sin((e + noise(x * 0.8, y * 0.33, 911) * 1.25) * 18.5);
   return n + rib + up * 0.36 + (e < 0.55 ? 0.5 : 0) > 0.79 ? 1 : 0;
 }
 /** The line of weed the last tide has left: tangled strands, thick here, hardly any there. */
@@ -187,9 +201,11 @@ function floorSkin(px: number, py: number): void {
   if (UNDERFOOT.groove && !wet) { const g = UNDERFOOT.groove(px, py) + 0.05 * (noise(px * 6, py * 6, 437) - 0.5); if (g < 0.4) { S.v = g < 0.27 ? -1.35 + 0.4 * sandAt(px, py) : (g < 0.33 ? -0.5 : 0.9) + sandAt(px, py) * 0.6; return; } }
   if (POOLS.length) {
     const p = poolAt(px, py);
-    if (p > 0 && wet) { const t = skyIn(px, py); S.m = WET; S.lit = p < 0.05 ? 5.4 : t; S.v = (S.lit - 6) * 0.75; S.mirror = 0.8; return; }
+    if (p > 0 && wet) { const g = UNDERFOOT.groove ? UNDERFOOT.groove(px - 0.16, py - 0.16) : 9, t = g < 0.3 && noise(px * 3.1 - py * 3.1, 4, 439) > 0.3 ? 2.2 : skyIn(px, py); S.m = WET; S.lit = p < 0.05 ? 5.4 : t; S.v = (S.lit - 6) * 0.75; S.mirror = 0.8; return; }
     if (p > -0.12) { S.v = -0.85 + sandAt(px, py) * 0.6 + (p > -0.03 ? -0.4 : 0); return; } // (its rim, dark with wet)
   }
+  if (UNDERFOOT.ground && UNDERFOOT.ground(px, py, e, wet)) return;
+  if (!wet && ploughed(px, py) > 0.5) { const f = furrow(px, py); if (f) { S.v = f + sandAt(px, py) * 0.7; return; } }
   const on = lies(px, py);
   if (on) { S.m = on[0]; if (on[2]) { S.lit = on[1]; S.v = (on[1] - 6) * 0.75; S.mirror = 0; } else S.v = on[1]; return; }
   const weeds = weedAt(px, py, e);
@@ -476,7 +492,7 @@ const rock = (cx: number, cy: number, r: number, high: number, seed: number): vo
 /** Sand heaped against what lies in it. */
 const heap = (cx: number, cy: number, rx: number, ry: number, high: number, yaw = 0): void => {
   const c = frame(cx, cy, 0, yaw);
-  add({ f: (x, y, z) => { const [s, u] = c(x, y, 0), r = hy(s / rx, u / ry) + 0.1 * noise(x * 2, y * 2, 581); return (z - high * mx(0, 1 - r * r) + 0.02 * r) * 0.7; }, m: SAND, box: [cx - mx(rx, ry), cy - mx(rx, ry), -0.02, cx + mx(rx, ry), cy + mx(rx, ry), high], v: (x, y) => sandAt(x, y) * 0.9 - 0.35 });
+  add({ f: (x, y, z) => { const [s, u] = c(x, y, 0), r = hy((s + 0.5 * rx * (noise(x * 0.8, y * 0.8, 581) - 0.5)) / rx, (u + 0.6 * ry * (noise(x * 0.9, y * 0.9, 582) - 0.5)) / ry); return (z - high * mx(0, 1 - r * r) ** 1.4 + 0.02 * r) * 0.42; }, m: SAND, box: [cx - mx(rx, ry), cy - mx(rx, ry), -0.02, cx + mx(rx, ry), cy + mx(rx, ry), high], v: (x, y) => sandAt(x, y) * 0.9 - 0.35 });
 };
 
 /** Older dead, further off: a keel and its ribs, half under the sand. */
@@ -484,7 +500,7 @@ const bones = (cx: number, cy: number, yaw: number, long: number, wide: number, 
   const c = frame(cx, cy, -0.3, yaw, heel), r = hy(long, wide) + high * 0.4;
   add({ f: (x, y, z) => {
     const [s, u, h] = c(x, y, z), n = Math.round(s / 0.8), k = h2(n, u < 0 ? 1 : 0, 611 + seed), B = wide * Math.sqrt(mx(0.01, 1 - (ab(s) / (long * 1.06)) ** 2.4)), t = mx(0, h) / high, b = B * mn(1, (0.12 + t * 1.6) ** 0.55) * (1 - 0.22 * mx(0, t - 0.55));
-    return mn(mx(ab(ab(u) - b) - 0.13, ab(s - n * 0.8 - (k - 0.5) * 0.14 * h) - 0.11, h - high * (0.25 + 0.85 * k), -h, ab(s) - long), mx(ab(u) - 0.18, ab(h - 0.05) - 0.22, ab(s) - long)) * 0.62;
+    return mn(mx(ab(ab(u) - b) - 0.13, ab(s - n * 0.8 - (k - 0.5) * 0.14 * h) - 0.11, h - high * (0.25 + 0.85 * k) - 1.1 * (s - n * 0.8) * (k > 0.5 ? 1 : -1) - 0.1 * sin(ab(u) * 31 + n * 2) - 0.07 * sin(s * 47), -h, ab(s) - long), mx(ab(u) - 0.18, ab(h - 0.05) - 0.22, ab(s) - long)) * 0.62;
   }, m: TIMBER, box: [cx - r, cy - r, -0.3, cx + r, cy + r, high * 1.2 + wide * 0.35], paint: (x, y, z) => { const [s, , h] = c(x, y, z); S.v = grain(h, s, 3) + (h2(Math.round(s / 0.8), 2, 612) - 0.5) * 0.7 + 0.7; if (h > 0.55 + 0.5 * h2(Math.round(s / 0.8), 4, 614)) { S.m = PLANK; S.v -= h > high * 0.8 ? 0 : 0.8; } if (h < 0.5 && noise(s * 3, h * 5, 613) > 0.5) { S.m = WEED; S.v -= 0.8; } } });
 };
 /** A TANGLE: spars thrown crosswise, a net over them with its corks, loops of rope. */

@@ -9,6 +9,7 @@
 extends Node
 
 const Iso := preload("res://scripts/iso.gd")
+const Drowned := preload("res://scripts/act1/drowned.gd")
 const Folk := preload("res://scripts/shorefolk/folk.gd")
 const BakedFigure := preload("res://scripts/baked_figure.gd")
 const Ink := preload("res://scripts/dunefolk/ink.gd")
@@ -110,6 +111,7 @@ func _process(dt: float) -> void:
 	_chain(dt, h)
 	_gate(h)
 	_things(dt)
+	_drowned()
 	_sea(dt, h)
 	_hold(dt, h)
 	_heads(dt, h)
@@ -156,7 +158,7 @@ func _chain(dt: float, h) -> void:
 			var k := along(h.world)
 			_waves.append({"t": 0.0, "k": k, "from": mini(_links.size() - 1, int(k * _links.size()) + 26)})
 			_next_pull = lerpf(EVERY[0], EVERY[1], k) * randf_range(0.8, 1.2)
-			_sound("chained_taut", 0.35 + 0.65 * k)
+			_sound("moor_chain_taut", 0.35 + 0.65 * k)
 	for l in _links:
 		if l["up"]:
 			l["up"] = false
@@ -210,7 +212,7 @@ func _gate(h) -> void:
 		_fought = true
 		for i in 5:
 			_mark("shore:puff", Vector2(52.7, 32.6 + i * 1.0), {"a": 26.0})
-		_sound("chained_taut", 1.0)
+		_sound("moor_chain_taut", 1.0)
 		_sound("chained_sweep", 0.8)
 		h.kick(4.0)
 	if _was_shut and not shut:
@@ -219,6 +221,26 @@ func _gate(h) -> void:
 			_mark("shore:puff", Vector2(52.6, 32.8 + i * 1.2), {"a": 14.0})
 		_sound("chained_sweep", 0.7)
 	_was_shut = shut
+
+
+# --- the drowned men ---
+
+## What they retch up and what is left of them is the sea's here, not the Fen's black: thin water in the sand's own wet tones, a rim of light on it, soon gone; of the man a string of weed and a boot.
+const POOL := 1.5
+func _drowned() -> void:
+	var M = main._monsters
+	if M == null or M.perils == null:
+		return
+	for p in M.perils.list:
+		if str(p.get("a1", "")) == "drowned:slick" and not p.has("ashore"):
+			p["ashore"] = true
+			var lands: float = float(Drowned.SLICK["lands"])
+			p["dur"] = minf(float(p["dur"]), lands + POOL)
+			_mark("shore:pool", Vector2(p["x"], p["y"]), {"t": float(p["t"]) - lands, "dur": POOL, "a": 1.0, "fx": p["fx"], "fy": p["fy"]})
+	for m in M.list:
+		if is_instance_valid(m) and m.kind == "drowned" and m.dead and m._dead_for > 0.5 and m.modulate.a > 0.0:
+			m.modulate.a = 0.0
+			_mark("shore:pool", m.world, {"dur": 2.6, "a": 0.0})
 
 
 # --- what he strikes, winds, turns over ---
@@ -247,7 +269,7 @@ func broken(i: int) -> bool:
 func opened(i: int) -> bool:
 	if i == 1:
 		_tide = 0.0
-		_sound("wave", 0.8)
+		_sound("moor_wave", 4.0)
 		for q in [Vector2(20.4, 90.4), Vector2(24.4, 92.9)]:
 			var e = main._monsters.call_up("shore_eel", main._free_near(q), -1, main.hero.world - q)
 			if e != null:
@@ -309,7 +331,7 @@ func _sea(dt: float, h) -> void:
 			_bit = COLD[1]
 			h.hurt_by(h.max_life * float(COLD[0]), "frost")
 			_mark("shore:puff", h.world, {"a": 12.0})
-			_sound("step_water", 0.7)
+			_sound("moor_step", 1.6)
 
 
 # --- she rolls ---
@@ -414,7 +436,7 @@ func _cross(t: float, was: float, h) -> void:
 					m.hurt(maxf(1.0, m.max_life * CRUSH))
 					_mark("shore:chips", m.world, {"dur": 3.2, "a": 5.0, "c": 20.0})
 	if t >= CROSSES and was < CROSSES:
-		_sound("chief_wood_breaks", 0.5)
+		_sound("moor_mast_chip", 0.9)
 		h.kick(3.0)
 		for x in _roll["lanes"]:
 			_mark("shore:chips", Vector2(float(x), 81.0 + s * 5.0), {"dur": 3.2, "a": 7.0, "c": 16.0})
@@ -497,5 +519,5 @@ func _wreck() -> void:
 			place._show("prop4", 0)
 			_mark("shore:puff", to, {"a": 26.0})
 			_mark("shore:chips", to, {"dur": 3.2, "a": 12.0, "c": 40.0, "d": 0.6})
-			_sound("break_wood", 0.9)
+			_sound("moor_fig_drag", 0.9)
 			return

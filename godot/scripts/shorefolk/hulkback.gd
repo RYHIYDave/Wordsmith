@@ -118,8 +118,7 @@ func guarded(m, dmg: float, slow_: bool) -> float:
 		a1["cabin"] = float(a1["cabin"]) - dmg
 		a1["jolt"] = 0.0
 		chips(m, m.world + m.face * 0.3, 6, 40.0)
-		voice(m, "chained_chip", 0.8, 0.08)
-		voice(m, "break_wood", 0.4, 0.2)
+		voice(m, "moor_mast_chip", 0.8, 0.14)
 	# (told as it is, and none of it is taken from its own life: life_floor)
 	return dmg
 
@@ -136,7 +135,7 @@ func rings(m, _dmg: float, crit: bool) -> void:
 	if str(a1["how"]) == "closed":
 		return
 	chips(m, m.world, 3 if crit else 1, 60.0)
-	voice(m, "chained_chip", 0.4, 0.2)
+	voice(m, "moor_mast_chip", 0.3, 0.35)
 
 
 func tick(m, dt: float, dist: float, hero) -> bool:
@@ -218,8 +217,7 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 			went(m, m.face * sp * dt * clampf(1.2 - absf(m.face.angle_to(way)), 0.0, 1.0))
 		var half := float(GAIT["cycle"]) / 2.0
 		if floori(gt / half) > floori(was / half):
-			voice(m, "step_wood", 0.8)
-			voice(m, "stag_creak", 0.25, 0.9)
+			voice(m, "moor_hulk_step", 1.0, 0.3)
 			for s: float in [1.0, -1.0]:
 				puff(m, m.world + m.face * randf_range(-1.0, 2.2) + left_of(m.face) * s * 2.7, 9.0)
 			if dist < 6.0:
@@ -250,20 +248,22 @@ func _rising(m, dt: float, hero) -> void:
 		if crossed(f0, f1, float(q[0])):
 			var at: Vector2 = m.world + m.face * float(q[1]) + L * float(q[2])
 			puff(m, at, 22.0)
-			voice(m, "slam", 0.45, 0.05)
+			voice(m, "moor_hulk_step", 0.8, 0.4)
 			hero.kick(2.2)
-	if f1 > 6.0 and f1 < LIFTS and int(f0 / 4.0) != int(f1 / 4.0):
-		peril(m, "shore:pours", m.world - m.face * randf_range(-0.4, 1.6) + L * (1.5 if randf() < 0.5 else -1.5), {"dur": 0.8, "b": randf() * 100.0, "c": randf_range(40.0, 90.0)})
+	# (the sand lets go of her roof in three sheets; water runs off her after them)
+	for q in [[39.0, 1.7, 96.0, 92.0], [46.0, -1.6, 78.0, 104.0], [53.0, 0.6, 64.0, 112.0]]:
+		if crossed(f0, f1, float(q[0])):
+			peril(m, "shore:sheet", m.world - m.face * 0.7 + L * float(q[1]), {"dur": 2.6, "b": randf() * 10.0, "a": float(q[2]), "c": float(q[3])})
+	for q in [[43.0, 0.4, 1.5], [48.0, -1.2, 1.4], [55.0, 1.4, -1.5]]:
+		if crossed(f0, f1, float(q[0])):
+			peril(m, "shore:pours", m.world - m.face * float(q[1]) + L * float(q[2]), {"dur": 1.3, "b": randf() * 10.0, "c": 86.0})
 	if crossed(f0, f1, 38.0):
-		voice(m, "eyf_timber", 1.0)
-	if f1 > 38.0 and f1 < 62.0 and int(f0 / 1.5) != int(f1 / 1.5):
-		# (the sand runs off her)
-		peril(m, "shore:pours", m.world - m.face * randf_range(-0.6, 1.8) + L * randf_range(-1.6, 1.6), {"dur": 0.9, "b": randf() * 100.0, "c": randf_range(50.0, 110.0)})
+		voice(m, "eyf_timber", 0.8)
 	if crossed(f0, f1, LIFTS):
 		hero.kick(4.0)
 		puff(m, m.world, 70.0)
 	if crossed(f0, f1, 57.0):
-		voice(m, "colossus_growl", 0.9)
+		voice(m, "colossus_growl", 0.7)
 	if f1 >= m.art.count(0, "rise"):
 		a1["how"] = "up"
 		m.passed = false
@@ -279,11 +279,7 @@ func start(m, a: Dictionary, hero) -> void:
 			a1["carry"] = clampf(hero.world.distance_to(m.world) - SLAM.x, -0.7, 1.5)
 			var c: Vector2 = m.world + m.face * (SLAM.x + float(a1["carry"])) + left_of(m.face) * SLAM.y
 			m.mgr.perils.warn(c.x, c.y, SLAMS, float(a["hit"]), m._roll() * float(a["dmg"]), m)
-			voice(m, "stag_creak", 1.0)
-		"sweep":
-			voice(m, "chained_wind", 0.7)
-		"shut":
-			voice(m, "stag_creak", 1.0)
+			voice(m, "stag_creak", 0.6)
 
 
 func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
@@ -303,12 +299,9 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 			var c1 := smooth((f1 - 4.0) / 24.0)
 			if c1 > c0:
 				went(m, m.face * (c1 - c0) * float(a1["carry"]))
-			if crossed(f0, f1, 30.0):
-				voice(m, "swing", 1.0)
 			if crossed(t0, t1, float(a["hit"])):
 				var c: Vector2 = m.world + m.face * SLAM.x + left_of(m.face) * SLAM.y
-				voice(m, "chief_slam", 1.0)
-				voice(m, "slam", 1.0)
+				voice(m, "moor_hulk_slam", 1.0)
 				puff(m, c, 80.0)
 				peril(m, "shore:crack", c, {"dur": 5.0, "a": SLAMS, "b": randf() * 100.0})
 				hero.kick(8.0 if hero.world.distance_to(c) < 8.0 else 3.0)
@@ -318,8 +311,8 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 		"sweep":
 			if f1 < 18.0:
 				m.face = turned(m.face, to, dt * TURNS * 0.6)
-			if crossed(f0, f1, 23.0):
-				voice(m, "chained_swing", 0.9)
+			if crossed(f0, f1, 17.0):
+				voice(m, "moor_fig_sweep", 1.0)
 			if f1 >= float(SWEEP[0][0]) and f0 <= float(SWEEP[-1][0]):
 				var from := _at(SWEEP, maxf(f0, float(SWEEP[0][0])))
 				var till := _at(SWEEP, f1)
@@ -329,18 +322,17 @@ func acting(m, a: Dictionary, t0: float, t1: float, dt: float, hero) -> void:
 				if not bool(a1["done"]) and to.length() <= REACH and at >= from - 0.2 and at <= till + 0.2:
 					a1["done"] = true
 					hit_hero(m, hero, float(a["dmg"]), to.normalized().rotated(-PI * 0.35), 1.2, 5.0)
-					voice(m, "slam", 0.7)
 		"shut":
+			# (the door 0.2 s into it)
+			if crossed(f0, f1, 10.0):
+				voice(m, "moor_hulk_duck", 1.0)
 			if crossed(f0, f1, 16.0):
 				puff(m, m.world, 70.0)
-				voice(m, "eyf_timber", 0.8)
-				voice(m, "slam", 0.8)
 				hero.kick(4.0)
 		"open":
 			if crossed(f0, f1, 3.0):
 				chips(m, m.world + m.face * 0.6, 22, 50.0)
-				voice(m, "chief_wood_breaks", 1.0)
-				voice(m, "colossus_growl", 0.8)
+				voice(m, "moor_mast_fall", 1.0)
 				puff(m, m.world, 40.0)
 				hero.kick(5.0)
 
@@ -375,30 +367,28 @@ func _shut(m) -> void:
 
 func died(m) -> void:
 	m.passed = false
-	voice(m, "colossus_growl", 1.0)
 	var tree = m.get_tree()
 	if tree == null:
 		return
 	for q in [[14, 0], [20, 1], [25, 2], [30, 3], [34, 4], [37, 5]]:
 		tree.create_timer(float(q[0]) / FPS).timeout.connect(_gives.bind(m, int(q[1])))
 	tree.create_timer(41.0 / FPS).timeout.connect(_down.bind(m))
-	tree.create_timer(88.0 / FPS).timeout.connect(func() -> void:
+	# (the cabin breaks 0.32 s into it, as she comes down)
+	tree.create_timer(41.0 / FPS - 0.32).timeout.connect(func() -> void:
 		if is_instance_valid(m):
-			sound(m, "fire_pop", 0.5))
+			voice(m, "moor_hulk_die", 1.0))
 
 
 func _gives(m, i: int) -> void:
 	if not is_instance_valid(m):
 		return
-	voice(m, "break_bone", 0.7, 0.02)
+	voice(m, "moor_hulk_step", 0.6, 0.4)
 	puff(m, m.world + m.face * [0.6, -1.2, 2.6, 2.6, -1.2, 0.6][i] + left_of(m.face) * [-3.4, 3.0, 2.2, -2.2, -3.0, 3.4][i], 14.0)
 
 
 func _down(m) -> void:
 	if not is_instance_valid(m):
 		return
-	voice(m, "chief_slam", 1.0)
-	voice(m, "chief_wood_breaks", 0.9)
 	puff(m, m.world, 90.0)
 	chips(m, m.world, 24, 60.0)
 	if m.mgr.hero != null:

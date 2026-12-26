@@ -27,11 +27,9 @@ static func _mine() -> Dictionary:
 			continue
 		out.append(b)
 	out.append_array([
-		{"t": Times.CAUGHT, "do": "sound", "name": "stag_creak_b", "db": -8.0},
-		{"t": Base.GO, "do": "sound", "name": "chief_wood_breaks", "db": -1.0},
+		{"t": Base.GO, "do": "sound", "name": "moor_masts_break", "db": 0.0},
 		{"t": Base.GO, "do": "own", "fn": "goes"},
-		{"t": Base.CRASH, "do": "sound", "name": "chief_tree_lands", "db": 2.0},
-		{"t": Base.CRASH + 0.12, "do": "sound", "name": "eyf_timber", "db": -7.0},
+		{"t": Base.CRASH, "do": "sound", "name": "moor_masts_land", "db": 0.0},
 		{"t": Base.CRASH, "do": "own", "fn": "lands"},
 		# (the word is hardly said: he is not)
 		{"t": Base.T_SETTLE + 0.02, "do": "own", "fn": "holds"},
@@ -51,7 +49,7 @@ static func his_line(c, b) -> void:
 
 static func strain(c, b) -> void:
 	Base.strain(c, b)
-	c.m.mgr.sfx.play("stag_creak_a", -9.0)
+	c.m.mgr.sfx.play("moor_masts_bend", 0.0)
 
 
 static func stride(c, b) -> void:
@@ -88,7 +86,7 @@ static func holds(c, _b) -> void:
 	var fx = _fx(c.m)
 	if fx != null:
 		fx._jerk = fx._t
-	c.m.mgr.sfx.play("chained_taut", -1.0)
+	c.m.mgr.sfx.play("moor_chain_taut", 0.0)
 	c.hero.kick(3.0)
 
 

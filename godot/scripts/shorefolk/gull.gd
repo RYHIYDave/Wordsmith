@@ -77,7 +77,6 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 		m.state = "chase"
 		_how("falls")
 		feathers(m, m.world, 7, 60.0)
-		voice(m, "vulture_hurt", 0.7)
 		return true
 	if m.state == "act":
 		return false
@@ -88,7 +87,7 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 		"sits":
 			if t > 0.15 + 0.5 * m.own_seed:
 				_how("up")
-				voice(m, "cq_birdup", 0.6)
+				voice(m, "cq_birdup", 0.4, 0.7)
 			return true
 		"up":
 			a1["lift"] = lerpf(float(a1["from"]), HIGH, smooth(clampf((t - 0.15) / TAKES, 0.0, 1.0)))
@@ -112,7 +111,7 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 				_how("hops")
 				feathers(m, m.world, 5, 10.0)
 				puff(m, m.world, 9.0)
-				sound(m, "step_earth", 0.8)
+				sound(m, "moor_step", 1.0)
 			return true
 		"hops":
 			# (away from him, a little, one hop at a time)
@@ -122,7 +121,7 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 				went(m, m.face * 1.7 * m.slow() * dt, 0.2)
 			if t > float(a1["down"]):
 				_how("up")
-				voice(m, "cq_birdup", 0.5)
+				voice(m, "cq_birdup", 0.35, 0.7)
 			return true
 	_round(m, dt, dist, hero)
 	a1["next"] = float(a1["next"]) - dt
@@ -151,7 +150,8 @@ func start(m, a: Dictionary, hero) -> void:
 	a1["from"] = m.world
 	a1["at"] = hero.world
 	a1["high"] = a1["lift"]
-	voice(m, "cq_birdcry", 0.8)
+	# (one hoarse cry of the whole flock, never two within three seconds)
+	voice(m, "moor_gull_cry", 1.0, 3.0)
 	# (where it will strike: the game's red field, small)
 	m.mgr.perils.warn(hero.world.x, hero.world.y, WIDE, float(a["hit"]), m._roll() * float(a["dmg"]), m)
 
@@ -160,8 +160,9 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 	var hit: float = a["hit"]
 	if t1 < HANGS:
 		return
-	if crossed(t0, t1, HANGS):
-		voice(m, "cq_birddive", 0.8)
+	# (air, and the snatch a third of a second after)
+	if crossed(t0, t1, maxf(HANGS, hit - 0.33)):
+		voice(m, "moor_gull_stoop", 1.0, 0.12)
 	var at: Vector2 = a1["at"]
 	var from: Vector2 = a1["from"]
 	var land := at - (at - from).normalized() * BEAK if at.distance_to(from) > 0.05 else at
@@ -179,10 +180,8 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 			if open_to(hero):
 				hero.knock(m.face, 0.2)
 				hero.kick(2.0)
-			voice(m, "atkVulture", 0.6)
 		else:
 			puff(m, at, 12.0)
-			voice(m, "step_gravel", 0.5)
 		feathers(m, at, 2, 14.0)
 
 
@@ -203,9 +202,8 @@ func died(m) -> void:
 	m.mgr.perils.drop(m, ["warn"])
 	a1["low"] = float(a1["lift"]) < 8.0
 	feathers(m, m.world, 9, 20.0 + 2.0 * float(a1["lift"]))
-	voice(m, "vulture_death", 0.7)
+	voice(m, "moor_gull_die", 1.0, 0.16)
 
 
 func rings(m, _dmg: float, _crit: bool) -> void:
 	feathers(m, m.world, 2, 14.0 + 2.0 * float(a1["lift"]))
-	voice(m, "vulture_hurt", 0.5, 0.7)
