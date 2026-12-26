@@ -211,46 +211,54 @@ func _read(asked: Array, path: String, base: int) -> void:
 func _rim(im: Image) -> void:
 	var c := Iso.to_screen(fx.mid.x, fx.mid.y) - _o
 	for side in [-1.0, 1.0]:
-		var best := INF
-		var got: Array = []
-		for row in 2:
-			for gy in range(-66, 12):
-				for gx in range(6, 70):
-					var a := c + Vector2(side * gx * 8.0, gy * 4.0)
-					var cost := 0.0
-					for s in FEET[row]:
-						var p: Vector2 = a + Vector2(-side * float(s), -float(s) / 2.0)
-						if p.x < 12.0 or p.y < 6.0 or p.x > WIDE - 12.0 or p.y > HIGH - 6.0 or not _flat(im, p):
-							cost = INF
-							break
-						var q := p + _o
-						var w := Vector2(q.y / 16.0 + q.x / 32.0, q.y / 16.0 - q.x / 32.0) / 2.0
-						var d: Vector2 = w - fx.mid
-						if fx.bare_rock(w) or absf(angle_difference(d.angle(), _mouth)) < 0.5 or _stand_there.any(func(r): return (r as Rect2).has_point(q)):
-							cost = INF
-							break
-						cost += d.length() - _ends[int((d.angle() / TAU + 0.5) * 128.0) % 128]
-					if cost == INF:
-						continue
-					cost = cost / FEET[row].size() + 0.9 * row
-					for o in fx.places:
-						cost += maxf(0.0, 2.2 - (Iso.to_screen(o.x, o.y) - _o - a).length() / 45.0)
-					if cost < best:
-						best = cost
-						var q := a + _o
-						got = [Vector2(q.y / 16.0 + q.x / 32.0, q.y / 16.0 - q.x / 32.0) / 2.0, row, side > 0.0]
-		if not got.is_empty() and best < 3.2:
-			ribs.append(got)
+		# (where nowhere is even enough, once more on rougher ground)
+		if not _row(im, c, side, 4):
+			_row(im, c, side, 3)
 
 
-func _flat(im: Image, p: Vector2) -> bool:
+func _row(im: Image, c: Vector2, side: float, even: int) -> bool:
+	var best := INF
+	var got: Array = []
+	for row in 2:
+		for gy in range(-66, 12):
+			for gx in range(6, 70):
+				var a := c + Vector2(side * gx * 8.0, gy * 4.0)
+				var cost := 0.0
+				for s in FEET[row]:
+					var p: Vector2 = a + Vector2(-side * float(s), -float(s) / 2.0)
+					if p.x < 12.0 or p.y < 6.0 or p.x > WIDE - 12.0 or p.y > HIGH - 6.0 or not _flat(im, p, even):
+						cost = INF
+						break
+					var q := p + _o
+					var w := Vector2(q.y / 16.0 + q.x / 32.0, q.y / 16.0 - q.x / 32.0) / 2.0
+					var d: Vector2 = w - fx.mid
+					if fx.bare_rock(w) or absf(angle_difference(d.angle(), _mouth)) < 0.5 or _stand_there.any(func(r): return (r as Rect2).has_point(q)):
+						cost = INF
+						break
+					cost += d.length() - _ends[int((d.angle() / TAU + 0.5) * 128.0) % 128]
+				if cost == INF:
+					continue
+				cost = cost / FEET[row].size() + 0.9 * row
+				for o in fx.places:
+					cost += maxf(0.0, 2.2 - (Iso.to_screen(o.x, o.y) - _o - a).length() / 45.0)
+				if cost < best:
+					best = cost
+					var q := a + _o
+					got = [Vector2(q.y / 16.0 + q.x / 32.0, q.y / 16.0 - q.x / 32.0) / 2.0, row, side > 0.0]
+	if got.is_empty() or best >= 3.2:
+		return false
+	ribs.append(got)
+	return true
+
+
+func _flat(im: Image, p: Vector2, even: int) -> bool:
 	var n := 0
 	for d in [Vector2.ZERO, Vector2(10, 0), Vector2(-10, 0), Vector2(0, 5), Vector2(0, -5)]:
 		var k := im.get_pixelv(Vector2i(p + d)).r8
 		if k >= LIT[0] and k <= LIT[1]:
 			return false
 		n += 1 if k >= SHADE[0] and k <= SHADE[1] else 0
-	return n >= 4
+	return n >= even
 
 
 ## WHAT LAY ABOUT IN HIS YARD GOES: of all that stands in the gorge within his sand, whatever one walks straight through (logs, dead trees, plants, loose rocks): it hid the hero behind a
