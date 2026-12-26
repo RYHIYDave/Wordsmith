@@ -80,7 +80,7 @@ static func lamps(m, at: Vector2) -> Array:
 			var flare: float = -0.75 * exp(-float(b[1]) * 5.0) if int(b[0]) > 0 else 0.0
 			if t >= float(M["one"]) and t < float(M["slam"]):
 				var q: Vector2 = F.one(m, t) - P.K.at(m.world)
-				return [[q + Vector2(-20, 0), Color(B.LIGHT[mine], 1.3 + flare)], [q + Vector2(20, 0), Color(B.LIGHT[its], 1.3 + flare)]]
+				return [[q + Vector2(-90, 20), Color(B.LIGHT[mine], 1.5 + flare)], [q + Vector2(90, 20), Color(B.LIGHT[its], 1.5 + flare)]]
 			if t >= float(M["slam"]):
 				one[1] = Color(EMBER.lerp(B.LIGHT[mine], out), 1.2 + 0.7 * out)
 				return [one, [at, Color(B.LIGHT[its], 1.9 * out)]]

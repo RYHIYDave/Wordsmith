@@ -660,8 +660,8 @@ func acting(m, a: Dictionary, t0: float, t1: float, _dt: float, hero) -> void:
 				if at.call(float(M["its"][0]) + 0.02):
 					sound(m, "wsg_fist", 1.0)
 					Snd.call_word(m, W[1], "shade")
-				if at.call(float(M["its"][0]) + 0.2):
-					Snd.let_go(m.mgr.sfx, "wsw_low", 0.12)
+				if at.call(float(M["its"][0]) + 0.17):
+					Snd.let_go(m.mgr.sfx, "wsw_low", 0.08)
 				for i in 3:
 					if at.call(float(M["hits"][i])):
 						sound(m, "wsg_blow_%d" % (2 if i == 0 and hurried else i + 1), 1.0)

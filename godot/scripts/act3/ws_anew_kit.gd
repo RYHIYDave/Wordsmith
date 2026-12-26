@@ -207,9 +207,9 @@ class Set:
 			P.look.spot(o / 2.0, r * 0.42, minf(0.9, 0.7 * k))
 
 	## The whole hall darker by `k`, all that stands in it too.
-	func shade_all(o: Vector2, k: float, col := Color(0.012, 0.006, 0.03)) -> void:
+	func shade_all(o: Vector2, k: float, col := Color(0.012, 0.006, 0.03), layer := 2) -> void:
 		B.tex()
-		var s := _next(2)
+		var s := _next(layer)
 		s.texture = B._white
 		s.material = null
 		s.region_enabled = false

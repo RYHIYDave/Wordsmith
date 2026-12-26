@@ -204,7 +204,9 @@ static func made(P, S, m, t: float, o: Vector2) -> void:
 	var u1 := t - float(M["one"])
 	var q1 := one(m, t)
 	var dark := 0.5 * smoothstep(0.05, 0.2, u1)
-	S.shade_all(o, dark)
+	# (on the hall behind and under them: he, his shade and the hero stand in the light of the sign)
+	S.shade_all(o, dark, Color(0.012, 0.006, 0.03), 1)
+	P_()._rimmed(S, q1, 0.55 * smoothstep(0.05, 0.2, u1))
 	var breath := 1.0 + 0.05 * sin(P._clock * 23.0)
 	var side := Vector2(46, 0)
 	# (its light grows as it rises off them: neither he nor his shade is lost in it)
@@ -261,6 +263,7 @@ static func made_air(P, g, m, t: float, o: Vector2, tk: int) -> void:
 		for z in 3:
 			var v := fposmod(u * 3.2 + z / 3.0, 1.0)
 			g.sparks(q, clampf(1.0 - v, 0.02, 0.98), 13, 150.0, ca if z % 2 else cb, floorf(u * 3.2 + z / 3.0) * 5.0 + z)
+	_thrown(g, m, id, t)
 
 
 ## THE FLOOR UNDER THE FORGE: the stones jolt at each blow, a short ring runs out over them in each of the two colours.
@@ -378,33 +381,82 @@ static func _bands(S, m, id: String, t: float) -> void:
 					ages.append(clampf(0.04 + 0.62 * (1.0 - v) + maxf(0.0, e) / 0.15 * 0.75, 0.0, 1.0))
 				_sheet(S, 0, W[1], mid, wide, ages, 3.0 + i)
 		i += 1
-	# (and what they made as he swings it round: the one stuff within, the other without)
-	var s0 := float(M["swing"][1]) - 0.0334
+
+
+## WHAT TRAILS THE SIGN AS HE SWINGS IT DOWN is made of what it is, no band of anything: torn tongues of flame, needles of ice, forked sparks, shards of force, drops with a tail; each kind on its own side of it, thrown
+## outward by the swing, never more than a third of its way long, gone a seventh of a second after the slam.
+static func _thrown(g, m, id: String, t: float) -> void:
+	var M := T()
+	var s0 := float(M["swing"][1]) - 0.02
 	var s1 := float(M["slam"])
-	if t > s0 and t < s1 + 0.22:
-		var c: Vector2 = K.at(m.world) + Vector2(0, -62.0)
-		var A := PackedFloat32Array()
-		var R := PackedFloat32Array()
-		for k in 4:
-			var a: Vector2 = P_().stone(m, list_of(m), s0 + k / 30.0) - c
-			A.append(a.angle() if k == 0 else A[k - 1] + wrapf(a.angle() - A[k - 1], -PI, PI))
-			R.append(a.length())
-		var head := clampf((t - s0) / (s1 - s0), 0.0, 1.0) * 3.0
-		var past := maxf(0.0, t - s1) / 0.22
-		for z in 2:
-			var mid := PackedVector2Array()
-			var wide := PackedFloat32Array()
-			var ages := PackedFloat32Array()
-			for j in 45:
-				var v := head * (1.0 - j / 44.0)
-				var k := mini(floori(v), 2)
-				var f := v - k
-				var ang := cubic_interpolate(A[k], A[k + 1], A[maxi(k - 1, 0)], A[mini(k + 2, 3)], f)
-				var r := cubic_interpolate(R[k], R[k + 1], R[maxi(k - 1, 0)], R[mini(k + 2, 3)], f) * (0.68 if z == 0 else 1.02)
-				mid.append(c + Vector2.from_angle(ang) * r)
-				wide.append(lerpf(9.0, 21.0, v / 3.0))
-				ages.append(clampf(0.03 + 0.2 * (head - v) + past * lerpf(0.7, 2.6, v / 3.0), 0.0, 1.0))
-			_sheet(S, 1 + z, W[z], mid, wide, ages, 7.0 + z)
+	if t < s0 or t > s1 + 0.15:
+		return
+	var W := words(id)
+	var c: Vector2 = K.at(m.world) + Vector2(0, -62.0)
+	var head := minf(t, s1)
+	for i in 190:
+		var z := i % 2
+		var born := lerpf(s0, s1, (i + 5.0 * K.B.hh(i, 51.0)) / 194.0)
+		# (only what left it in the last third of its way)
+		if born > head or head - born > 0.021:
+			continue
+		var at := one(m, born)
+		var way := (one(m, born + 0.006) - one(m, born - 0.006)).normalized()
+		var out := (at - c).normalized() * (1.0 if z == 1 else -1.0)
+		var age := (t - born) / 0.19
+		if age >= 1.0:
+			continue
+		var fly := (way * (0.25 + 0.5 * K.B.hh(i, 52.0)) + out * (0.45 + 0.75 * K.B.hh(i, 53.0))).normalized()
+		var q := at + out * (12.0 + 38.0 * K.B.hh(i, 54.0)) - way * 30.0 * K.B.hh(i, 55.0) + fly * (95.0 + 90.0 * K.B.hh(i, 56.0)) * (1.0 - pow(1.0 - age, 2.0)) + Vector2(0, 40.0 * age * age)
+		_piece(g, W[z], q, fly, (9.0 + 30.0 * pow(K.B.hh(i, 57.0), 1.7)) * (1.0 - 0.75 * age), age, i)
+
+
+## One piece of a word's own stuff at `q`, flying along `way`, `r` long; `age` 0 to 1: crisp, in stepped tones.
+static func _piece(g, w: String, q: Vector2, way: Vector2, r: float, age: float, i: int) -> void:
+	var C: Array = K.OF[w]
+	var o := way.orthogonal()
+	var hot := 0 if age < 0.35 else 1 if age < 0.7 else 2
+	match w:
+		"fire":
+			# (a tongue: broad at its root, bent, torn to a point; dark, orange, yellow)
+			var bend := o * r * 0.35 * (1.0 if i % 4 < 2 else -1.0)
+			for z in [[1.0, C[2 - mini(hot, 1)]], [0.66, C[3 - mini(hot, 1)]], [0.34, C[4 - hot]]]:
+				var k: float = z[0]
+				var a := q + way * r * 0.5 * k
+				var mid := q - way * r * 0.35 * k + bend * k * 0.5
+				var tip := q - way * r * 1.25 * k + bend * k
+				g.quad(a + o * r * 0.1 * k, mid + o * r * 0.3 * k, mid - o * r * 0.3 * k, a - o * r * 0.1 * k, z[1])
+				g.quad(mid + o * r * 0.3 * k, tip, tip, mid - o * r * 0.3 * k, z[1])
+		"frost":
+			# (a needle, one flank lit)
+			var a := q + way * r * 1.1
+			var b := q - way * r * 0.7
+			g.quad(a, q + o * r * 0.15, b, q, C[4 - mini(hot, 1)])
+			g.quad(a, q, b, q - o * r * 0.15, C[2])
+		"lightning":
+			var a := q
+			for z in 3:
+				var b := a - way.rotated((0.9 if (z + i) % 2 else -0.9)) * r * 0.55
+				g.line(a, b, 4.2 - z, 3.2 - z, C[2])
+				g.line(a, b, 2.2 - 0.6 * z, 1.6 - 0.5 * z, C[4 - mini(hot, 1)])
+				if z == 1:
+					g.line(a, a - way.rotated(1.5 if i % 4 < 2 else -1.5) * r * 0.5, 2.0, 0.8, C[3])
+				a = b
+		"poison":
+			# (a drop and its tail)
+			var n := r * 0.3
+			for z in [[1.0, C[1]], [0.72, C[2]], [0.36, C[4 - mini(hot, 1)]]]:
+				var k: float = n * float(z[0])
+				var d := q - way * 1.0
+				g.quad(d + way * k, d + o * k, d - way * k, d - o * k, z[1])
+				g.quad(d + (way + o) * k * 0.72, d + (o - way) * k * 0.72, d - (way + o) * k * 0.72, d + (way - o) * k * 0.72, z[1])
+				g.line(d, d - way * r * 1.3 * float(z[0]), k * 1.3, 0.6, z[1])
+		_:
+			# (a shard of force: broken, one face lit)
+			var e := way.rotated(age * 3.0 * (1.0 if i % 4 < 2 else -1.0))
+			var f := e.orthogonal()
+			g.quad(q + e * r * 0.7, q + f * r * 0.34, q - e * r * 0.55 + f * r * 0.1, q, C[3 if hot < 2 else 2])
+			g.quad(q + e * r * 0.7, q, q - e * r * 0.55 + f * r * 0.1, q - f * r * 0.3, C[1 if hot else 2])
 
 
 # --- WHAT THE MELD MAKES COMES OUT OF THAT SIGN: from where his staff struck, seen by the meld's own mark (`t` seconds since the slam) ---
@@ -586,7 +638,7 @@ static var _names := {}
 static func name_of(id: String) -> String:
 	if _names.is_empty():
 		_names = JSON.parse_string(FileAccess.get_file_as_string("res://assets/words/words.json"))["words"]
-	return str(_names["fire" if id == "flame" else id]["name"])
+	return str(_names["fire" if id == "flame" else id]["name"]).to_upper()
 
 
 ## What stands there now: [the name, its colours, its middle and its lower edge (canvas), half how wide its sign is, how strongly].
@@ -599,13 +651,13 @@ static func _calls(m) -> Array:
 	var out: Array = []
 	if P_().GOES.has(id):
 		var q: Vector2 = P_().rune_at(m, id)
-		out.append([name_of(id), [K.OF[P_().WORDS[id]][3]], q + Vector2(0, -27), 24.0, seen.call(RAP, RAP + 0.95)])
+		out.append([name_of(id), [K.OF[P_().WORDS[id]][3]], q + Vector2(0, -27), 24.0, seen.call(RAP, RAP + 0.95), 1.0])
 	elif id == "meld" and m.h2.meld_of() != "":
 		var M := T()
 		var W := words(m.h2.meld_of())
-		out.append([name_of(W[0]), [K.OF[W[0]][3]], his(m, 0.3) + Vector2(0, -34), 30.0, seen.call(0.03, float(M["its"][1]))])
-		out.append([name_of(W[1]), [K.OF[W[1]][3]], its(m, clampf(t, float(M["its"][0]) + 0.12, float(M["hits"][0]) - 0.1)) + Vector2(0, -38), 36.0, seen.call(float(M["its"][0]) + 0.1, float(M["hits"][0]) + 0.02)])
-		out.append([name_of(m.h2.meld_of()), [K.OF[W[0]][3], K.OF[W[1]][3]], one(m, float(M["one"]) + 0.28) + Vector2(0, -64), 60.0, seen.call(float(M["one"]), float(M["slam"]) + 0.02)])
+		out.append([name_of(W[0]), [K.OF[W[0]][3]], his(m, 0.3) + Vector2(0, -34), 30.0, seen.call(0.03, float(M["its"][0]) + 0.16), 1.0])
+		out.append([name_of(W[1]), [K.OF[W[1]][3]], its(m, clampf(t, float(M["its"][0]) + 0.12, float(M["hits"][0]) - 0.1)) + Vector2(0, -38), 36.0, seen.call(float(M["its"][0]) + 0.1, float(M["hits"][0]) + 0.02), 1.0])
+		out.append([name_of(m.h2.meld_of()), [K.OF[W[0]][3], K.OF[W[1]][3]], one(m, float(M["one"]) + 0.28) + Vector2(0, -64), 60.0, seen.call(float(M["one"]), float(M["slam"])), 1.5])
 	return out.filter(func(c): return float(c[4]) > 0.0)
 
 
@@ -633,13 +685,16 @@ static func _write(c: Node2D, m) -> void:
 			at += Vector2(side * (float(q[3]) * 0.5 + w * 0.5 + 3.0), float(q[3]) * 0.5 + 9.0)
 		at = at.round()
 		var a: float = q[4]
-		var ink := Color(m.SAY_INK, 0.8 * a)
-		c.draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
-		c.draw_rect(Rect2(at.x - floorf(w / 2.0), at.y - 14.0, w, 14.0), ink)
+		# (no slip behind it: crisp letters, edged in ink all round; the meld's name half as large again)
+		var big: float = q[5]
+		c.draw_set_transform(at * 2.0 * (1.0 - big), 0.0, Vector2(2, 2) * big)
 		var s: String = q[0]
 		var half := s.length() if (q[1] as Array).size() < 2 else ceili(s.length() / 2.0)
 		var left := at.x - floorf(w / 2.0) + 5.0
-		m.PF.draw(c, s.substr(0, half), left, at.y - 11.0, Color(q[1][0], a), {"shadow": Color(m.SAY_INK, a)})
+		var right: float = left + m.PF.width(s) - m.PF.width(s.substr(half))
+		for d in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1), Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1), Vector2(0, 2)]:
+			m.PF.draw(c, s, left + d.x, at.y - 11.0 + d.y, Color(m.SAY_INK, a))
+		m.PF.draw(c, s.substr(0, half), left, at.y - 11.0, Color(q[1][0], a))
 		if half < s.length():
-			m.PF.draw(c, s.substr(half), left + m.PF.width(s) - m.PF.width(s.substr(half)), at.y - 11.0, Color(q[1][1], a), {"shadow": Color(m.SAY_INK, a)})
+			m.PF.draw(c, s.substr(half), right, at.y - 11.0, Color(q[1][1], a))
 	c.draw_set_transform(Vector2.ZERO)
