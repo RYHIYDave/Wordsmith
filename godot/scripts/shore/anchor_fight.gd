@@ -831,7 +831,8 @@ func hold(m) -> void:
 	var to: Vector2 = hero.world - m.world if hero != null else m.face
 	var there: int = side.call(to)
 	if m.life < m.max_life * 0.12:
-		art.want("fall", here)
+		art.want("slip", here)
+		art.want("bare", here)
 	if act != null:
 		art.want(str(act["clip"]), here)
 		match str(act["id"]):
@@ -875,10 +876,13 @@ func died(m) -> void:
 	for c in columns:
 		if int(c["hp"]) > 0:
 			_stand(m.mgr.map, c["at"], false)
-	# (he goes over on his right side, seen best from where his breast is to us: shore_fight.gd turns him so as the blow fails him)
-	m._set_list("fall", true)
-	for q in [m.face, Vector2(1, 1), Vector2(1, 0), Vector2(0, 1)]:
-		m.art.want("fall", m.art.side_of(q.x, q.y)[0])
+	# (down on one knee, and over on the side away from the anchor: shore_fight.gd chooses which, and turns him so as the blow fails him)
+	m._set_list("slip" if at["how"] == "held" else "bare", true)
+	for l in ["slip", "bare"]:
+		m.art.want(l, m.art.side_of(m.face.x, m.face.y)[0])
+	for l in ["sinkR", "sinkL"]:
+		for q in [m.face, Vector2(1, 0), Vector2(0, 1)]:
+			m.art.want(l, m.art.side_of(q.x, q.y)[0])
 	if fx != null:
 		fx.dying()
 

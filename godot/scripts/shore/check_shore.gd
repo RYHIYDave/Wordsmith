@@ -5,6 +5,11 @@ extends "res://scripts/check_chained_fight.gd"
 
 
 func _shots() -> void:
+	if M._arg("what") == "lies":
+		h.unhurt = true
+		await _ready_him()
+		await _lies_so()
+		return
 	if M._arg("what") == "irons":
 		h.unhurt = true
 		await _ready_him()
@@ -90,7 +95,7 @@ func _mobs() -> void:
 		c.transform = place._laid(foot, false, w)
 		place._cast.add_child(c)
 	boss.world = Vector2(29.5, 29.5)
-	boss.visible = false
+	boss._sprite.visible = false
 	B.fx.visible = false
 	M._monsters.take_off(boss)
 	await M.get_tree().process_frame
@@ -263,6 +268,55 @@ func _strip() -> void:
 	for d in M.loot._drops:
 		if is_instance_valid(d["node"]):
 			d["node"].visible = false
+
+
+## HOW HE LIES (`--what=lies --side=0..7 --far=3`: killed with the anchor stuck in the sand on that side of him, so many tiles off; 0 straight down the picture, on round against the clock): he on his knee, he as he
+## strikes, the end; and the end without him and without it, by which the sand between the two can be measured.
+func _lies_so() -> void:
+	var B = boss.h2
+	if M._touch != null:
+		M._touch.set_process(false)
+	_bare()
+	B.fx.lean_ = false
+	B.act = null
+	B.out_at = Vector2.INF
+	boss.state = "chase"
+	var way := Vector2.from_angle(PI / 4.0 - int(M._arg("side")) * PI / 4.0)
+	var far := float(M._arg("far"))
+	var him: Vector2 = B.mid - way * minf(far, 7.4) * 0.5
+	var her: Vector2 = him - way.rotated(0.5) * 2.2
+	_at(her, him)
+	await _wait_on(0.3)
+	B.out_at = him + way * far
+	B.bitten = true
+	boss.life = 1.0
+	boss.hurt(9999.0)
+	var name := "s%s_f%s" % [M._arg("side"), M._arg("far")]
+	var t := 0.0
+	var due := [0.3, 1.2, 2.0, 2.85, 5.0]
+	while not due.is_empty():
+		h.world = her
+		h._place()
+		_eye(him + way * far * 0.4, 1.0, 40.0)
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+		for d in M.loot._drops:
+			d["node"].visible = false
+		if t >= float(due[0]):
+			due.pop_front()
+			await _snap("%s_%d" % [name, 5 - due.size()])
+	var fx = B.fx
+	print("SHORE lies %s: goes over %s turned to %s, back %.1f" % [name, fx._sinks, fx._turns, fx._back.length()])
+	for n in [fx, B.signs, boss]:
+		if n != null:
+			n.set_process(false)
+	boss._sprite.modulate = Color(1, 1, 1, 0)
+	await _snap("%s_him" % name)
+	boss._sprite.modulate = Color.WHITE
+	for k in fx._spr:
+		if k == "iron":
+			fx._spr[k].visible = false
+	await _snap("%s_it" % name)
 
 
 ## THE FIGHT WITH THE ANCHOR, PICTURED MOVE BY MOVE (`--what=irons`; `--pose=chop,whirl` only those; `--each=0.1` every so many seconds, else at the moments named; `--struck=whirl:1.7` for `die`: killed that long into that move): the hero where the move is best seen.

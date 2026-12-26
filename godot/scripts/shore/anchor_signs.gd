@@ -9,6 +9,7 @@ const F := preload("res://scripts/shore/anchor_fight.gd")
 var _live: Works
 var _down: Works
 var _ring: Works
+var _under: Works
 var _pool := {}
 var _was_ring := {}
 const DRAWS_IN := 0.3
@@ -16,6 +17,8 @@ const DRAWS_IN := 0.3
 
 func _ready() -> void:
 	process_priority = 90001
+	_under = Works.new("res://scripts/signs_under.gdshader")
+	add_child(_under)
 	_ring = Works.new("res://scripts/signs_ring.gdshader")
 	add_child(_ring)
 	_down = Works.new("res://scripts/signs_anchor.gdshader")
@@ -43,6 +46,7 @@ func goes(dt: float) -> void:
 		_down.gone()
 		_ring.gone()
 		_hops.clear()
+		_lies()
 		return
 	_pools(dt)
 	_rings(dt)
@@ -85,6 +89,24 @@ func _shade() -> void:
 	var high := clampf((float(q["z"]) - 14.0) / 175.0, 0.0, 1.0)
 	var o: Vector3 = brain.fx.hands if not m.dead else Vector3(q["at"].x, q["at"].y, 0.0)
 	_live.show_on(round_box(q["at"], 3.4).merge(round_box(Vector2(o.x, o.y), 0.5)), {"c": q["at"], "f": f, "lies": lies, "size": lerpf(1.0, 0.7, high), "soft": lerpf(0.035, 0.32, high), "dark": lerpf(0.88, 0.6, high), "fists": Vector2(o.x, o.y)})
+
+
+## HIS OWN SHADE at his end: round under him while he stands and kneels; as he goes over it runs out under the whole length of him, and where he has struck the wet sand is pressed down.
+const LENGTH := [[0.2, -1.3], [0.35, 0.0], [0.05, 1.3], [0.1, 2.3], [0.45, 3.25], [1.75, 2.85], [1.7, 1.5], [0.0, 4.2], [1.25, 3.9]]
+func _lies() -> void:
+	var fx = brain.fx
+	if fx == null or not is_instance_valid(fx) or fx._u0.is_empty():
+		_under.gone()
+		return
+	var t: float = fx._dying
+	var k := eased(float(fx.FALLS["lies"]) - 0.42, float(fx.FALLS["lies"]), t)
+	var f: Vector2 = fx._turns
+	var on: Vector2 = fx.lies_along([fx._turns, fx._sinks])
+	var o: Vector2 = m.world
+	var with := {"thick": lerpf(0.7, 1.0, k), "print_": eased(0.0, 0.16, t - float(fx.FALLS["lies"]))}
+	for i in LENGTH.size():
+		with["p%d" % i] = o + (f * float(LENGTH[i][0]) + on * float(LENGTH[i][1])) * lerpf(0.16, 1.0, k)
+	_under.show_on(round_box(o + on * 1.5, 4.2), with)
 
 
 func _pools(dt: float) -> void:

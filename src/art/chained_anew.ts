@@ -71,6 +71,7 @@ export interface CoExtra {
   broken?: boolean;
   /** The iron off his right wrist (his end on the shore: src/art/anchor_moves.ts). */
   bareR?: boolean;
+  bareL?: boolean;
   /** The great chain at his neck in place of the ball (his new fight). */
   post?: boolean;
 }
@@ -422,7 +423,7 @@ export function paintCo(fr: CoFrame, view: PaintView, bare = false): { px: Px; a
     // THE IRON ON HIS WRIST: a cuff, its flange, its staple; the flesh pinched in under it
     const cu0 = at3(ha, fd, -7.6);
     const C = (h: number, r: number): V3[] => ring(at3(cu0, fd, h), mul(fi, r), mul(fs, r * 1.08), 10);
-    if (!(left && free >= 1 && x.hotL < 0) && !(!left && x.bareR)) {
+    if (!(left && free >= 1 && x.hotL < 0) && !(left ? x.bareL : x.bareR)) {
       b.loft(`cuff${S}`, iron, [C(-3.6, 3.6), C(-3.6, 5.2), C(-2.2, 5.6), C(-1.8, 4.9), C(1.8, 4.9), C(2.2, 5.6), C(3.6, 5.2), C(3.6, 3.6)], { dk: (i) => (i === 3 ? 0.04 : 0) });
       b.block(`cuffbolt${S}`, rust, at3(cu0, fi, 5.6), mul(fi, 0.9), mul(fs, 1.5), mul(fd, 1.2), 0.1);
     }

@@ -84,16 +84,27 @@ const BOUND = (k: number): P => ({ ...G0, px: -10, pz: -61, pitch: -86, bend: 6 
 const SITS: P = { ...G0, px: -14, pz: -58, pitch: -8, bend: 30, hunch: 12, twist: 6, faceUp: 8, lhIn: 1, lhx: 52, lhy: -12, lhz: 6, rhIn: 1, rhx: 54, rhy: 10, rhz: 2, ...feet(50, 10, -10, 6, 40, -10, 0, -8), lkUp: 60, rkUp: 62 };
 const STANDS: P = { ...G0, px: -6, pz: -40, pitch: 6, bend: 26, twist: -4, faceUp: 10, lhIn: 1, lhx: 56, lhy: -12, lhz: 0, rhIn: 1, rhx: 56, rhy: 12, rhz: -4, ...feet(40, 10, -4, 6, 6, -10, 24, -8), lkUp: 40, rkUp: 24 };
 
-// --- his end: on his side, the open iron by his hand ---
-const LIES: P = { ...G0, px: 2, py: -8, pz: -63, pitch: 4, roll: 86, yaw: 6, bend: 20, side: -6, twist: 8, hunch: 14, gale: 0.2, faceUp: -4, faceTilt: 74, faceTurn: 6, rhIn: 2, rhx: 34, rhy: -96, rhz: 4, lhIn: 2, lhx: 36, lhy: -46, lhz: 5, ...feet(30, 50, 30, 60, 4, 66, 60, 70), lk: 20, rk: 10, lkUp: 0, rkUp: -10 };
+// --- his end: down on one knee, one breath, and over on his side, flat on the sand, the open iron by his hand ---
+/** On his right side: head, shoulder, hip, knees and feet on the sand, the upper leg laid over the lower, one arm out before him. */
+const LIES: P = elbows({ ...G0, px: 0, py: -34, pz: -60, roll: 88, pitch: 8, bend: 28, side: -15, twist: 0, hunch: 10, gale: 0.2, faceTilt: 100, faceUp: 0, faceTurn: 16, rhIn: 2, rhx: 34, rhy: -106, rhz: 3, lhIn: 2, lhx: 46, lhy: -42, lhz: 3, lfx: 10, lfy: 14, lfz: 2, lfp: 10, lft: 75, rfx: -2, rfy: 31, rfz: -1, rfp: 10, rft: 80, lk: 0, lkUp: -25, rk: 0, rkUp: 0 }, [0.75, 0.2, -0.55], [0, -1, 0.05]);
+const KNEEL: P = { ...G0, px: -2, py: -3, pz: -31, pitch: 12, bend: 28, hunch: 16, gale: 0.7, side: 5, twist: 4, faceUp: -20, lhIn: 1, lhx: 16, lhy: 10, lhz: -46, rhIn: 1, rhx: 14, rhy: -10, rhz: -50, ...feet(24, 5, 0, 8, -32, -2, 62, -6), lkUp: 30, rkUp: -40 };
+/** One breath, all of his chest, his face up. */
+const BREATH: P = { ...KNEEL, pz: -29, pitch: -4, bend: -18, hunch: 0, gale: 0, side: 0, twist: 0, faceUp: 36, lhx: -8, lhy: 18, lhz: -48, rhx: -8, rhy: -18, rhz: -48 };
+const TIPS: P = { ...KNEEL, px: 0, py: -12, pz: -36, pitch: 6, bend: 8, side: 16, roll: 28, faceUp: 0, faceTilt: 30, rhIn: 1, rhx: 26, rhy: -34, rhz: -34, lhx: 14, lhy: 6, lhz: -48 };
+/** The other way about: what his right does his left does. */
+const flip = (p: P): P => {
+  const q = p as Record<string, number | undefined>, o: Record<string, number | undefined> = { ...q };
+  for (const k of ['py', 'yaw', 'roll', 'twist', 'side', 'faceTurn', 'faceTilt']) if (q[k] !== undefined) o[k] = -q[k]!;
+  for (const [a, b, m] of [['lhIn', 'rhIn', 1], ['lhx', 'rhx', 1], ['lhy', 'rhy', -1], ['lhz', 'rhz', 1], ['le', 're', 1], ['lfx', 'rfx', 1], ['lfy', 'rfy', -1], ['lfz', 'rfz', 1], ['lfp', 'rfp', 1], ['lft', 'rft', -1], ['lk', 'rk', -1], ['lkUp', 'rkUp', 1]] as const) { if (q[b] !== undefined) o[a] = m * q[b]!; if (q[a] !== undefined) o[b] = m * q[a]!; }
+  return o as P;
+};
 
 /** (nothing in his hands) */
 const EMPTY: P = { ...G0, px: -2, pz: -8, pitch: 6, bend: 18, hunch: 14, gale: 0.6, twist: 6, side: 4, faceUp: -16, lhIn: 1, lhx: 10, lhy: 12, lhz: -62, rhIn: 1, rhx: 14, rhy: -12, rhz: -60, ...feet(16, 6, 0, 10, -14, -6, 6, -12) };
 /** Struck with his hands on the chain: it is gone from them. */
 const FLUNG: P = { ...G0, px: -20, pz: -8, pitch: -20, bend: -20, twist: 16, side: 6, faceUp: 30, faceTurn: -8, lhIn: 1, lhx: 14, lhy: 56, lhz: 22, rhIn: 1, rhx: -8, rhy: -54, rhz: 38, ...feet(24, 12, -8, 6, -34, -8, 20, -12) };
-/** One breath, all of his chest, his face up. */
-const BREATH: P = { ...EMPTY, px: 0, pz: 0, pitch: -6, bend: -16, hunch: 0, gale: 0, twist: 0, side: 0, faceUp: 34, lhx: -6, lhy: 20, lhz: -58, rhx: -6, rhy: -20, rhz: -58 };
-export const OPENS = 1.45;
+/** (in the pictures of his going down: when what shut his mouth springs open; when the iron falls off his wrist) */
+export const OPENS = 0.59, GIVES = 1.96;
 /** (torn out of the sand: when it is on his shoulder) */
 export const TORN = 2.88;
 
@@ -137,18 +148,20 @@ export const MOVES: AnMove[] = [
   mv('rise', 1.9, [[0, BOUND(0)], [0.3, { ...BOUND(1), faceUp: 40, faceTilt: 0, faceTurn: 0, bend: 20 }, 'out'], [0.5, { ...BOUND(1), faceUp: 34, faceTilt: 0, faceTurn: 0, bend: 24 }], [0.95, SITS, 'io'], [1.15, SITS], [1.55, STANDS, 'io'], [1.9, LEAN(0)]], { fps: 14, open: true, x: (t) => ({ eyes: 0.35 + 1.4 * ramp(t, 0.15, 0.4), curlL: 0.3 + 0.7 * ramp(t, 0.6, 0.9), curlR: 0.4 + 0.6 * ramp(t, 0.6, 0.9), roar: 0.7 * ramp(t, 1.0, 1.5) }) }),
   // TORN OUT: leant back on the chain with all he is, a hand's breadth at a time; then all at once, over his shoulder
   mv('tear', 3.6, [[0, LEAN(0)], [0.3, LEAN(0.5), 'in'], [0.5, LEAN(0.3)], [0.85, LEAN(0.8), 'in'], [1.05, LEAN(0.6)], [1.7, LEAN(1), 'io'], [2.2, { ...LEAN(0.9), px: -44, pz: -36 }], [2.45, { ...REACH, px: -16, pz: -14, bend: -20 }, 'io'], [2.8, REACH], [2.94, HOME, 'in'], [3.2, { ...HOME, pz: -22 }], [3.6, null]], { fps: 15, x: (t) => ({ eyes: 1 + ramp(t, 0.2, 1.6), curlL: 1, curlR: t > 2.4 && t < 2.84 ? 0.1 : 1, roar: ramp(t, 0.2, 0.8) - ramp(t, 2.9, 3.3) }), shake: (t) => 1.3 * ramp(t, 0.9, 1.5) * (t < 2.1 ? 1 : 0), held: (t, s) => (t > TORN ? shouldered(s) : null) }),
-  // HIS END, where he stands: the blow fails half way up; the iron falls away from him; the chain runs out of his hands; what shut his mouth springs open; one breath; and he goes over on his side
-  mv('fall', 3.6, [[0, null], [0.22, { ...COCK, ...pick([10, -14, 24], OVER_U) }], [0.5, { ...COCK, bend: -10, ...pick([4, -8, 40], [0.76, 0.1, 0.1]) }, 'out'], [0.62, { ...COCK, bend: -8, ...pick([4, -8, 38], [0.76, 0.1, 0.1]) }], [0.86, EMPTY], [1.15, { ...EMPTY, bend: 26, pz: -12 }], [1.5, { ...EMPTY, bend: 16, side: -5, faceUp: 0 }], [1.9, BREATH, 'io'], [2.2, BREATH], [2.5, { ...EMPTY, bend: 10, side: 14, roll: 12, py: -8, twist: 8, faceUp: 4, faceTilt: 20 }, 'io'], [2.95, { ...LIES, pz: -58 }, 'in'], [3.05, { ...LIES, pz: -61, bend: 14 }, 'out'], [3.2, LIES, 'in'], [3.6, LIES]],
-    { fps: 15, open: true, x: (t) => ({ eyes: (1.4 - 0.7 * ramp(t, 0.5, 1)) * (1 - ramp(t, 2.1, 2.9)), curlL: 1 - 0.8 * ramp(t, 0.6, 0.85), curlR: 1 - 0.85 * ramp(t, 0.55, 0.8), roar: 0.8 * (1 - ramp(t, 0.5, 0.9)) + 0.9 * ramp(t, 1.6, 1.9) * (1 - ramp(t, 2.1, 2.6)), broken: t > OPENS, bareR: t > GIVES }),
-      held: (t, s) => (t < 0.6 ? between(shouldered(s), picked(s), ramp(t, 0, 0.2)) : null), chain: (t, s) => (t < 0.6 ? tail(s, between(shouldered(s), picked(s), ramp(t, 0, 0.2))) : []), as: every([45, 54, 9]) }),
-  // (the same, struck while it is out of his hands: the chain is torn from his fists, his arms fly up and wide, and from 0.86 on it is the pictures of `fall`)
+  // HIS END, where he stands. The blow fails half way up, and the iron falls away from him
+  mv('slip', 0.86, [[0, null], [0.22, { ...COCK, ...pick([10, -14, 24], OVER_U) }], [0.5, { ...COCK, bend: -10, ...pick([4, -8, 40], [0.76, 0.1, 0.1]) }, 'out'], [0.62, { ...COCK, bend: -8, ...pick([4, -8, 38], [0.76, 0.1, 0.1]) }], [0.86, EMPTY]],
+    { fps: 15, open: true, x: (t) => ({ eyes: 1.4 - 0.7 * ramp(t, 0.5, 0.86), curlL: 1 - 0.8 * ramp(t, 0.6, 0.85), curlR: 1 - 0.85 * ramp(t, 0.55, 0.8), roar: 0.8 * (1 - ramp(t, 0.5, 0.86)) }),
+      held: (t, s) => (t < 0.6 ? between(shouldered(s), picked(s), ramp(t, 0, 0.2)) : null), chain: (t, s) => (t < 0.6 ? tail(s, between(shouldered(s), picked(s), ramp(t, 0, 0.2))) : []) }),
+  // (the same, struck while it is out of his hands: the chain is torn from his fists, his arms fly up and wide)
   mv('bare', 0.86, [[0, STUCK(0)], [0.12, { ...FLUNG, px: -14 }, 'out'], [0.3, FLUNG], [0.86, { ...EMPTY }, 'io']], { fps: 15, open: true, x: (t) => ({ eyes: 1.4 - 0.7 * ramp(t, 0.4, 0.86), curlL: 0.9 - 0.75 * ramp(t, 0, 0.12), curlR: 0.9 - 0.75 * ramp(t, 0, 0.1), roar: 0.9 * (1 - ramp(t, 0.4, 0.86)) }) }),
+  // AND DOWN: hard on one knee; what shut his mouth springs open; one breath; over on his side, one heavy bounce of the shoulder, still. To his right, and to his left: always away from where the anchor lies
+  ...([['sinkR', (p: P) => p, false], ['sinkL', flip, true]] as const).map(([list, m, left]) => mv(list, 2.74, ([[0, EMPTY], [0.24, KNEEL, 'in'], [0.32, { ...KNEEL, pz: -34, bend: 38, faceUp: -34 }, 'out'], [0.52, KNEEL], [0.7, KNEEL], [1.04, BREATH, 'io'], [1.34, BREATH], [1.62, TIPS, 'io'], [1.92, { ...LIES, side: -8, pz: -61 }, 'in'], [2.02, { ...LIES, side: -27, pz: -58, faceTilt: 92 }, 'out'], [2.16, LIES, 'in'], [2.74, LIES]] as K4[]).map(([t, p, e]) => [t, p && t > 0 ? m(p) : p, e] as K4),
+    { fps: 15, open: true, x: (t) => ({ eyes: 0.7 * (1 - ramp(t, 1.2, 1.95)), curlL: left && t > 1.6 ? 0.15 : 0.2, curlR: 0.15, roar: 0.9 * ramp(t, 0.72, 1.0) * (1 - ramp(t, 1.25, 1.75)), broken: t > OPENS, bareR: !left && t > GIVES, bareL: left && t > GIVES }), as: every([33, 41, 9]) })),
   ...legs(),
 ];
-const GIVES = 2.98;
 /** What shut his mouth, sprung open: off his face, and down on the sand before him. */
-function sprung(t: number, s: Skeleton): CoExtra['cage'] {
-  const k = clamp((t - OPENS) / 0.42), c0 = at3(s.head, s.face[0], 0.6, s.face[2], 0.2), end: V3 = [44, 20, 7.5], p = lerp3(c0, end, k), up = 18 * 4 * k * (1 - k) * (1 - k);
+function sprung(t: number, s: Skeleton, left = false): CoExtra['cage'] {
+  const k = clamp((t - OPENS) / 0.42), c0 = at3(s.head, s.face[0], 0.6, s.face[2], 0.2), end: V3 = [54, left ? 8 : -8, 7.5], p = lerp3(c0, end, k), up = 18 * 4 * k * (1 - k) * (1 - k);
   const r0 = s.face, a = 150 * k, side = r0[1], turned = [turnv(r0[0], side, a), side, turnv(r0[2], side, a)] as unknown as typeof r0, flat = [[0.55, 0.2, -0.81], [-0.34, 0.94, 0], [0.76, 0.28, 0.58]] as unknown as typeof r0;
   return { c: [p[0], p[1], Math.max(7.5, p[2] + up)], r: k < 0.6 ? turned : mixRot(turned, flat, (k - 0.6) / 0.4) };
 }
@@ -165,9 +178,9 @@ export const nameOf = (m: AnMove): string => m.list.slice(3);
 export function anFrame(m: AnMove, i: number): CoFrame & { held: Held | null } {
   const g = caFrame(2, m.list, i), t = i / m.fps, held = m.held?.(t, g.s) ?? null, runs = m.chain?.(t, g.s) ?? [];
   const x: CoExtra = { ...g.x, post: true, broken: g.x.broken ?? false };
-  if (x.broken) x.cage = sprung(t, g.s);
+  if (x.broken) x.cage = sprung(t, g.s, m.list === 'an_sinkL');
   return { ...g, held, flat: true, ball: null, ropes: {}, x,
-    also: (b, q, eye) => { if (x.bareR) shackle(b, q.iron, [78, -76, 2.8]); runs.forEach(([pts, k], j) => chainOn(b, `ac${j}`, { iron: q.iron, hot: q.hot }, pts, eye, { pitch: 15 * k, long: 21.5 * k, wide: 14.5 * k, r: 2.7 * k })); } };
+    also: (b, q, eye) => { if (x.bareR || x.bareL) shackle(b, q.iron, [70, x.bareL ? 112 : -112, 2.8]); runs.forEach(([pts, k], j) => chainOn(b, `ac${j}`, { iron: q.iron, hot: q.hot }, pts, eye, { pitch: 15 * k, long: 21.5 * k, wide: 14.5 * k, r: 2.7 * k })); } };
 }
 /** Where his fists are: his right, his left, and the middle of the anchor and the way it points while he has it: of each tiles before him, tiles to his left, dots up. */
 export function marksOf(g: CoFrame & { held: Held | null }): number[] {

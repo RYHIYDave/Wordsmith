@@ -570,7 +570,7 @@ func _look(dt: float) -> void:
 		_up = 0.0
 		return
 	var act = h.act
-	var his: bool = act != null and not m.dead and hero.alive and (str(act["id"]) == "whirl" and float(act["t"]) < 2.2 or str(act["id"]) == "smash" and float(act["t"]) < 0.8)
+	var his: bool = act != null and not m.dead and hero.alive and (str(act["id"]) == "whirl" and float(act["t"]) < 2.2 or str(act["id"]) == "smash" and float(act["t"]) < 0.8 or str(act["id"]) == "chop" and float(act["t"]) < 0.62)
 	var was := _up
 	_up = move_toward(_up, 1.0 if his else 0.0, dt / (0.4 if his else 0.6))
 	if _up <= 0.0:
@@ -585,7 +585,7 @@ func _look(dt: float) -> void:
 
 # --- HIS END, where he is killed ---
 
-const FALLS := {"slips": 0.6, "joins": 0.86, "opens": 1.45, "breath": 1.6, "lies": 3.0, "long": 3.6}
+const FALLS := {"slips": 0.6, "joins": 0.86, "knee": 1.1, "opens": 1.45, "breath": 1.6, "lies": 2.78, "long": 3.6}
 var _u0 := {}
 ## (struck while it was out of his hands: his own pictures of that, till they join the others)
 var _bare := false
@@ -609,55 +609,115 @@ func _end(dt: float) -> void:
 						d["node"].visible = false
 	if not _u0.has("ends"):
 		_lays()
+	# (struck, he staggers back, away from it)
+	var k := smoothstep(0.0, 0.55, t) if _bare else smoothstep(float(FALLS["slips"]) - 0.1, 1.05, t)
+	m.world = _stood + _back * k
+	m._place()
 	m.face = Vector2.from_angle(_from.angle() + wrapf(_turns.angle() - _from.angle(), -PI, PI) * smoothstep(0.25, 1.0, t))
-	var l := "bare" if _bare and t < float(FALLS["joins"]) else "fall"
+	var l := _sinks if t >= float(FALLS["joins"]) else "bare" if _bare else "slip"
 	for q in [m.face, _turns]:
-		m.art.want("fall", m.art.side_of(q.x, q.y)[0])
+		m.art.want(_sinks, m.art.side_of(q.x, q.y)[0])
 		m.art.want(l, m.art.side_of(q.x, q.y)[0])
 	m._set_list(l)
-	m._anim_t = minf(t, float(FALLS["long"]) - 0.01)
+	m._anim_t = minf(t, float(FALLS["long"]) - 0.01) - (float(FALLS["joins"]) if l == _sinks else 0.0)
 	_falling(t0, t)
 
 
-## HOW THE TWO OF THEM LIE: neither before the other. He turns his breast to us and goes over on his right side; it comes down where it was going, but clear of him; and where it is stuck already, he turns so
-## that he falls clear of it.
-const TURNS: Array[Vector2] = [Vector2(1, 1), Vector2(1, 0), Vector2(0, 1)]
-var _turns := Vector2(1, 1)
+## HOW THE TWO OF THEM LIE: he comes to lie on the side away from it, flat along the floor, his breast to us, and sand is to be seen between the two all along. He can go over four ways: turned to the
+## one or the other of the floor's two ways toward us, on his right side or on his left. What is stuck stays where it is, and he staggers back from it as far as he must; what is in the air or in his
+## hands comes down where it was going, but clear of him.
+const WAYS_DOWN := [[Vector2(1, 0), "sinkR"], [Vector2(0, 1), "sinkL"], [Vector2(0, 1), "sinkR"], [Vector2(1, 0), "sinkL"]]
+## (a hand's breadth on the picture, dots)
+const APART := 24.0
+var _turns := Vector2(1, 0)
+var _sinks := "sinkR"
+var _stood := Vector2.ZERO
+var _back := Vector2.ZERO
 
 
 func _lays() -> void:
+	_stood = m.world
 	var q: Dictionary = _u0 if _bare else h._shoulder(m).merged({"how": "held"})
 	var d: Vector2 = q["at"] - m.world
-	var ways: Array = [q["at"]]
+	var ways: Array = [q]
 	if q["how"] != "bites":
 		ways = []
 		var a := d.angle() if _bare and d.length() > 0.8 else -PI / 4.0
-		for r: float in [maxf(3.6, d.length()), 4.6, 5.4, 6.2]:
-			for off: float in [0.0, 0.35, -0.35, 0.7, -0.7]:
-				ways.append(m.world + Vector2.from_angle(a + off) * r)
+		for r: float in [maxf(3.4, d.length()), 4.4, 5.4]:
+			for off: float in [0.0, 0.4, -0.4, 0.8, -0.8]:
+				var at: Vector2 = m.world + Vector2.from_angle(a + off) * r
+				if place.bare_at(at) and m.mgr.clear(at.x, at.y, 0.3) or ways.is_empty() and r > 5.0:
+					ways.append(_rests(at, q["u"]))
 	var least := 1e9
 	for i in ways.size():
-		if i > 0 and not (place.bare_at(ways[i]) and m.mgr.clear(ways[i].x, ways[i].y, 0.3)):
-			continue
-		for k in TURNS.size():
-			var n := _hides(ways[i], TURNS[k]) * 10.0 + k * 0.6 + i * 0.25
-			if n < least:
-				least = n
-				_u0["ends"] = ways[i]
-				_turns = TURNS[k]
+		var its := _spots(ways[i])
+		for k in WAYS_DOWN.size():
+			var on := lies_along(WAYS_DOWN[k])
+			for n in 8:
+				var by := on * 0.3 * n
+				# (away from it, whoever else has room)
+				var cost := k * 0.5 + i * 0.3 + n * 0.45 + 5.0 * maxf(0.0, on.dot(((ways[i]["at"] as Vector2) - _stood).normalized()))
+				for p: Array in lying(_stood + by, WAYS_DOWN[k]):
+					var on_screen := Iso.to_screen(p[0].x, p[0].y) - Vector2(0, p[1])
+					for o: Vector2 in its:
+						var gap: float = on_screen.distance_to(o) - p[2] - 8.0
+						if gap < APART:
+							cost += 0.6 + (APART - gap) * 0.06
+					if not m.mgr.clear(p[0].x, p[0].y, 0.15) or not place.bare_at(p[0]):
+						cost += 6.0
+					for c in h.columns:
+						if (c["at"] as Vector2).distance_to(p[0]) < 0.75:
+							cost += 5.0
+					if cost >= least:
+						break
+				if cost < least:
+					least = cost
+					_u0["ends"] = ways[i]
+					_turns = WAYS_DOWN[k][0]
+					_sinks = WAYS_DOWN[k][1]
+					_back = by
 
 
-## (how much of him, fallen so, would be behind it: it is as broad as this on the picture, and stands so high)
-func _hides(at: Vector2, f: Vector2) -> int:
-	var on := f.normalized().rotated(PI / 2.0)
-	var o := Iso.to_screen(at.x, at.y)
-	var n := 0
+## (the way his head lies)
+static func lies_along(way: Array) -> Vector2:
+	var f: Vector2 = way[0]
+	return Vector2(-f.y, f.x) if way[1] == "sinkR" else Vector2(f.y, -f.x)
+
+
+## Him as he lies there (src/art/anchor_moves.ts LIES): [where on the floor, dots over it, how thick, dots], from his feet to his hand.
+const HIM := [[0.2, -1.3, 4, 9], [0.2, -0.7, 8, 9], [0.65, 0.3, 8, 9], [0.3, 0.8, 12, 11], [0.0, 1.3, 16, 12], [0.05, 1.8, 20, 14], [0.1, 2.3, 24, 15], [0.6, 2.6, 40, 10], [0.45, 3.2, 18, 13], [0.0, 3.8, 8, 9], [0.2, 4.2, 6, 9], [1.2, 3.9, 5, 10],
+	[1.7, 2.85, 18, 9], [1.7, 2.2, 10, 9], [1.7, 1.5, 6, 11], [1.65, 0.25, 9, 13]]
+static func lying(at: Vector2, way: Array) -> Array:
+	var f: Vector2 = way[0]
+	var on := lies_along(way)
+	return HIM.map(func(p: Array) -> Array: return [at + f * float(p[0]) + on * float(p[1]), float(p[2]), float(p[3])])
+
+
+## The anchor as it lies there, on the picture: places all along what of it is over the sand (src/art/shore_things.ts `anchor`).
+static func _spots(q: Dictionary) -> Array:
+	var u: Vector3 = q["u"]
+	var eye := Vector3(1.225, 1.225, 1.0).normalized()
+	var w := u.cross(eye).normalized()
+	if w.x - w.y < 0.0:
+		w = -w
+	w = (w * cos(0.42) + u.cross(w) * sin(0.42)).normalized()
+	var n := u.cross(w)
+	var all: Array = []
+	for i in 10:
+		all.append(u * (i * 0.48 - 1.75))
 	for i in 9:
-		var p: Vector2 = m.world + on * (-1.5 + 0.55 * i)
-		var e := Iso.to_screen(p.x, p.y) - o
-		if absf(e.x) < 92.0 and e.y < 6.0 and e.y > -96.0:
-			n += 1
-	return n
+		var g := (i - 4) * 0.36
+		all.append(u * (1.85 - 1.85 * cos(g) - 1.75) + w * 1.85 * sin(g))
+		if absf(g) > 1.0:
+			all.append(u * (2.1 - 1.85 * cos(g) - 1.75) + w * 1.5 * sin(g))
+	for i in 5:
+		all.append(u * 1.41 + n * (i - 2) * 0.6)
+	var out: Array = []
+	for p: Vector3 in all:
+		var z: float = float(q["z"]) + p.z * 39.2
+		if z > -4.0:
+			out.append(Iso.to_screen(q["at"].x + p.x, q["at"].y + p.y) - Vector2(0, z))
+	return out
 
 
 ## (the ways its ring may point as it comes down so that it is seen for what it is: away from us, never end on; sixteenths of a turn)
@@ -679,17 +739,22 @@ func _falling(t0: float, t: float) -> void:
 	var hit := func(at: float) -> bool: return t0 < at and t >= at
 	if not _u0.has("from") and (_bare or t >= float(FALLS["slips"])):
 		var q: Dictionary = _u0 if _bare else h._shoulder(m).merged({"how": "held"})
-		_u0 = {"q": q, "from": t, "ends": _u0["ends"], "rests": q if q["how"] == "bites" else _rests(_u0["ends"], q["u"]), "lay": t if q["how"] == "bites" else -1.0}
+		_u0 = {"q": q, "from": t, "ends": _u0["ends"], "rests": q if q["how"] == "bites" else _u0["ends"], "lay": t if q["how"] == "bites" else -1.0}
 	if hit.call(float(FALLS["opens"])):
 		h._sound(m, "an_opens")
 	if hit.call(float(FALLS["breath"])):
 		h._sound(m, "an_breath")
-	if hit.call(float(FALLS["lies"]) - 0.16):
+	if hit.call(float(FALLS["knee"])):
+		_throws(m.world, 7, 0.6)
+		h._sound(m, "an_falls", -9.0)
+	if hit.call(float(FALLS["lies"])):
 		h._sound(m, "an_falls")
-		m.mgr.hero.kick(3.0)
-		for i in 10:
-			var a := i * 0.63
-			_bits.append({"at": m.world + _turns.normalized().rotated(PI / 2.0) * 1.6 + Vector2.from_angle(a) * 0.5, "v": Vector2.from_angle(a) * 0.9, "z": 3.0, "u": 50.0 + 60.0 * CoFx._hash(i, 3), "k": i, "t": 0.0})
+		m.mgr.hero.kick(4.0)
+		# (wet sand goes up along the whole of him, most of it at his shoulder)
+		var on := lies_along([_turns, _sinks])
+		for i in 22:
+			var a := CoFx._hash(i, 7) * TAU
+			_bits.append({"at": m.world + on * (0.4 + 3.0 * sqrt(CoFx._hash(i, 9))) + Vector2.from_angle(a) * 0.45, "v": Vector2.from_angle(a) * 1.1, "z": 3.0, "u": 60.0 + 90.0 * CoFx._hash(i, 3), "k": i, "t": 0.0})
 	if not _u0.has("from"):
 		now = {}
 		return
@@ -716,7 +781,8 @@ func _end_chain(_dt: float) -> void:
 	var ring := _ring_at(now)
 	var from := Vector2(ring.x, ring.y)
 	var k := clampf((_dying - float(_u0["from"])) / 0.42, 0.0, 1.0)
-	var to := Vector2(hands.x, hands.y).lerp(m.world + (from - m.world).limit_length(0.8), k)
+	# (where he let go of it, short of where he lies)
+	var to := Vector2(hands.x, hands.y).lerp(_stood + (from - _stood).limit_length(0.5), k)
 	var way := (from - to)
 	var out := way.orthogonal().normalized()
 	var pts: Array = []

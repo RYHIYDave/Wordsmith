@@ -32,8 +32,10 @@ vec4 lip(vec2 q, float s) {
 float ring(vec2 q) {
 	float torn = 0.46 * (vn(q * 1.1 + 3.0) - 0.5) + 0.16 * (vn(q * 4.3 + 9.0) - 0.5), r = length(q), wide = 0.5 * (far_ - near_), mid = 0.5 * (far_ + near_);
 	float d = abs(r - mid) - wide * (1.0 - gone);
-	float p = mod(atan(q.y, q.x) - a0, 6.2831853);
-	return max(d + torn, (p - went) * max(r, 1.0) * 0.8 + torn);
+	if (went >= 6.2831853) { return d + torn; }
+	// (both its ends while it is not yet all round, where it set out as where it goes on: torn, and foam stands along them)
+	float p = mod(atan(q.y, q.x) - a0, 6.2831853), e = p < went ? -min(went - p, p) : min(p - went, 6.2831853 - p);
+	return max(d + torn, e * max(r, 1.0) * 0.8 + torn);
 }
 void fragment() {
 	vec2 g = floor(at / 2.0) * 2.0 + 1.0, w = to_w(g);
