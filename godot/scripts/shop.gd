@@ -33,6 +33,8 @@ signal changed
 signal bought(cls: String)
 
 const PAID_HEROES := true
+## ALL TWELVE HEROES CAN BE PLAYED, none is shut and no price is shown on one, while nobody can buy anything yet. false: they are sold as before, everything behind it is as it was.
+static var ALL_HEROES_OPEN := true
 static var IOS_SHOP := false
 const FOR_SALE := ["warlock", "tinkerer", "brawler"]
 ## WHAT IS SOLD, ONE LINE EACH: the product id (the same in the Play Console and in App Store Connect) -> what it unlocks. (Later,
@@ -172,7 +174,7 @@ func open_store(os_name: String, kit = null) -> void:
 
 ## Whether a class is for sale and not yet bought (so locked on the cards).
 func locked(cls: String) -> bool:
-	return on and (FOR_SALE.has(cls) or Six.for_sale().has(cls)) and not owned.has(cls)
+	return on and not ALL_HEROES_OPEN and (FOR_SALE.has(cls) or Six.for_sale().has(cls)) and not owned.has(cls)
 
 
 func price(cls: String) -> String:
