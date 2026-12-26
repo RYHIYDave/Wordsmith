@@ -112,7 +112,16 @@ func place(r: Rect2, c: String, Ly: Dictionary) -> void:
 	if c == "demon":
 		k = 1.0 if w.size.y >= 120.0 else 0.6
 	Ly["root"].position = Vector2(roundf(w.size.x / 2.0) + (-16.0 if c == "demon" else 0.0) + (30.0 if w.size.y < 120.0 else 0.0), w.size.y - (24.0 if c == "demon" else 14.0))
+	if c == "necromancer" and _broad():
+		# (designed new she is broad, her scythe out before her: a step smaller, so that all of her is in it, and stands as tall as the others)
+		k *= 2.0 / 3.0
+		Ly["root"].position.x -= roundf(44.0 * k)
 	Ly["root"].scale = Vector2.ONE * k
+
+
+## (the Necromancer designed new, a head taller than the others and twice as broad)
+func _broad() -> bool:
+	return preload("res://scripts/heroes/six_art.gd").NECRO_NEW
 
 
 func step(L: Dictionary) -> void:
@@ -123,6 +132,10 @@ func step(L: Dictionary) -> void:
 	big["clip"].size = Vector2(C.size.x - r.position.x + 8.0, _ground(r))+ Vector2(0, 60)
 	big["root"].position = Vector2(roundf(r.size.x / 2.0) + 8.0, _ground(r))
 	big["root"].scale = Vector2.ONE * 2.0
+	if C.chosen == "necromancer" and _broad():
+		# (all of her under her name, her scythe and her horns too)
+		big["root"].position.x -= 62.0
+		big["root"].scale = Vector2.ONE * 1.5
 	for part in ["aura", "body", "lights"]:
 		big[part].queue_redraw()
 
@@ -162,6 +175,9 @@ func _tag(c: String) -> Array:
 	if C._locked(c):
 		return []
 	if C._saved(c):
+		# (THE PORTAL RUN: the level he is on; his own is in the line at the foot)
+		if C.main != null and C.main.PortalRun.on():
+			return [str(C.saves[c]).get_slice(", ", 1).to_upper(), S.CYAN]
 		return [str(C.saves[c]).get_slice(",", 0).to_upper(), S.CYAN]
 	var sh = C._shop()
 	if sh != null and bool(sh.get("on")) and (sh.owned as Dictionary).has(C._sold_as(c)):

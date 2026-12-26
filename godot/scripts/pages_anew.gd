@@ -138,6 +138,9 @@ static func pause(m) -> Array:
 		last.append({"id": "quit", "label": s + "?" if m.end_armed else s, "color": S.BAD})
 	rows.append(last)
 	var d := {"title": "PAUSED", "color": S.CYAN, "rows": rows, "wide": 900.0, "pairs": help.map(func(r): return [r[0], _cap(r[1])])}
+	# (THE PORTAL RUN: which level he is on)
+	if main.PortalRun.active(main) and not main.is_home(main.place):
+		d["lines"] = [[main.PortalRun.name_here(main), S.TEXT, S.LINE]]
 	if m.end_armed:
 		var cn: Dictionary = Words.data()["classes"].get(main.hero.cls, {})
 		var who := str(cn.get("name", str(main.hero.cls).capitalize()))
@@ -265,7 +268,7 @@ static func revive(a) -> Array:
 		var free_: bool = a.for_nothing()
 		lines.append(["No-ads pass: rise again, no ad to watch." if pass_ else ("Rise again?" if free_ else "Watch an ad and rise again?"), S.TEXT, S.LINE])
 		lines.append([a._note, S.BAD, S.LINE] if a._note != "" else ["Half your life, %s. %s" % ["back on your feet" if a.main.is_home(a.main.place) else "right where you fell", a.OneLife.once()], S.CYAN, S.LINE])
-		lines.append(["Let go, and this hero is lost for good." if a.main.daily == null else "Let go, and today's floor is over. Your own heroes are safe.", S.BAD, S.LINE])
+		lines.append(["Let go, and this hero is lost for good." if a.main.daily == null else a.main.PortalRun.named_level("Let go, and today's floor is over. Your own heroes are safe."), S.BAD, S.LINE])
 		yes["label"] = "RISE AGAIN" if pass_ or free_ else "WATCH AND RISE"
 		yes["play"] = not (pass_ or free_)
 		if a.main.daily != null:
@@ -334,11 +337,12 @@ static func title_front(t, ci: CanvasItem, L: Dictionary) -> void:
 		var at := Vector2(maxf(SIDE, float(ins["l"]) * 2.0 + 10.0), 14.0 + float(ins["t"]) * 2.0)
 		S.slab(ci, Rect2(at, Vector2(118, 50)), true)
 		S.text(ci, at + Vector2(59, 17), "TEST", S.CYAN, S.LINE, "c")
-	# (the game's name, its pink shadow under it)
-	var n := S.BIG
-	var y := 24.0 if t.page != "menu" else maxf(16.0, float(L["nameY"]) * 2.0)
-	S.text(ci, Vector2(t.size.x / 2.0 + 6.0, y + 6.0), str(t.K["title"]).to_upper(), S.PINK, n, "c")
-	S.text(ci, Vector2(t.size.x / 2.0, y), str(t.K["title"]).to_upper(), S.TEXT, n, "c")
+	# (the game's name, its pink shadow under it; painted anew it is in the picture: title_anew.gd)
+	if not t.Anew.on():
+		var n := S.BIG
+		var y := 24.0 if t.page != "menu" else maxf(16.0, float(L["nameY"]) * 2.0)
+		S.text(ci, Vector2(t.size.x / 2.0 + 6.0, y + 6.0), str(t.K["title"]).to_upper(), S.PINK, n, "c")
+		S.text(ci, Vector2(t.size.x / 2.0, y), str(t.K["title"]).to_upper(), S.TEXT, n, "c")
 	if t.page == "options":
 		S.text(ci, Vector2(t.size.x / 2.0, top - 40.0), "OPTIONS", S.CYAN, S.LINE, "c", true)
 	for i in items.size():
@@ -583,6 +587,11 @@ static func word_panel(ci: CanvasItem, loot, pics: Dictionary, grows: String, pr
 	return out
 
 
+## (THE PORTAL RUN: the first word is the wordsmith's own to give; no satchel holds one)
+static func _no_word() -> String:
+	return "No word found yet." + ("" if load("res://scripts/portal_run.gd").on() else " The first lies in a satchel, half way through the first floor.")
+
+
 static func lex(t, ci: CanvasItem) -> void:
 	var L: Dictionary = t._lex_layout()
 	ci.draw_set_transform(Vector2.ZERO)
@@ -623,7 +632,7 @@ static func lex(t, ci: CanvasItem) -> void:
 	if open == "":
 		S.panel(ci, pr)
 		var y := pr.position.y + 24.0
-		for l in S.wrap("No word of this page found yet." if not (L["found"] as Array).is_empty() else "No word found yet. The first lies in a satchel, half way through the first floor.", pr.size.x - 40.0):
+		for l in S.wrap("No word of this page found yet." if not (L["found"] as Array).is_empty() else _no_word(), pr.size.x - 40.0):
 			S.text(ci, Vector2(pr.position.x + 20.0, y), l, S.DIM)
 			y += 27.0
 		return

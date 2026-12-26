@@ -98,7 +98,7 @@ func _spawn_wave() -> void:
 	var base := _risers.size()
 	for k in pack.size():
 		var d: Dictionary = (pack[k] as Dictionary).duplicate(true)
-		var at := _open_near(c + Vector2(float(d["dx"]), float(d["dy"])), taken)
+		var at: Vector2 = preload("res://scripts/free_place.gd").set_down(monsters, _open_near(c + Vector2(float(d["dx"]), float(d["dy"])), taken))
 		taken[Vector2i(floori(at.x), floori(at.y))] = true
 		d["x"] = at.x
 		d["y"] = at.y

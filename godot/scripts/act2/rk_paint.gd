@@ -437,6 +437,10 @@ static func _ln(c: CanvasItem, a: Vector2, b: Vector2, col: Color, w: float, al:
 static var water_elsewhere := false
 
 
+## (THE RAT KING'S NEW FIGHT, ratking_fight.gd: nothing of it here; its water is act2/ratking_water.gd)
+static var told_by_water := false
+
+
 static func sluice(c: CanvasItem, p: Dictionary) -> void:
 	var C := RK.cistern_of_peril(p)
 	var lanes := RK.lanes_for(C["across"])
@@ -452,6 +456,8 @@ static func sluice(c: CanvasItem, p: Dictionary) -> void:
 		var L: Dictionary = lanes[i]
 		var y0: float = float(L["y"]) - float(L["half"])
 		var y1: float = float(L["y"]) + float(L["half"])
+		if told_by_water:
+			return
 		if m < float(S["burst"]) + 0.2:
 			var k := minf(1.0, (m - float(S["mark"])) / 0.4)
 			var beat := 0.55 + 0.45 * sin(m * (6.0 + 14.0 * minf(1.0, m / float(S["burst"]))))

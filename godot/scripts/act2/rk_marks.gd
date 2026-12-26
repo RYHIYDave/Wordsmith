@@ -64,12 +64,6 @@ static func _word(P, p: Dictionary, dt: float) -> void:
 		var q := at + f * d
 		if hero.world.distance_to(q) <= float(W["r"]) and free:
 			P._hurt(p, p["dmg"], q, str(p["el"]))
-			# (the giant's: it lands as hard as he does)
-			if RK.RATKING_GIANT:
-				A1.knock(hero, at, float(RK.LANDS["throw"]))
-				if p.get("src") != null and is_instance_valid(p["src"]):
-					p["src"].mgr.fx.hold_for(float(RK.LANDS["hold"]))
-				hero.kick(float(RK.LANDS["kick"]))
 			_burst(p, d)
 			return
 	if d1 >= a:
@@ -176,16 +170,12 @@ static func draw(P, p: Dictionary) -> void:
 				RP.roll_lane(px, t, at, aim)
 				return px.cut())
 			_put(P, pic, at)
-			if t >= float(RK.ROLL9["stop"]) and P.has_film("rk_ring") and not RK.RATKING_GIANT:
+			if t >= float(RK.ROLL9["stop"]) and P.has_film("rk_ring"):
 				P._film_floor("rk_ring", t - float(RK.ROLL9["stop"]), at + f * float(p["d"]))
 		"ratking:ring":
-			# (the giant's burst is his own picture)
-			if P.has_film("rk_ring") and not RK.RATKING_GIANT:
+			if P.has_film("rk_ring"):
 				P._film_floor("rk_ring", t, at)
 		"ratking:swarm":
-			# (the giant's flood is rats, each its own: act2/ratking_rats.gd)
-			if RK.RATKING_GIANT:
-				return
 			var b := Vector2(p["a"], p["b"])
 			var pic := _keep(p, "fl", floori(t * 20.0), func():
 				var R := at.distance_to(b) + 2.0

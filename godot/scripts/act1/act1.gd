@@ -488,10 +488,14 @@ static func knock(hero, from: Vector2, share: float) -> void:
 ## `fly`: over the open grid (floor or pit), as what flies goes.
 static func slide(m, step: Vector2, r := 0.42, fly := false) -> void:
 	var rr := minf(m.r, r)
+	var was: Vector2 = m.world
 	if m.mgr.clear(m.world.x + step.x, m.world.y, rr, fly):
 		m.world.x += step.x
 	if m.mgr.clear(m.world.x, m.world.y + step.y, rr, fly):
 		m.world.y += step.y
+	if m.world == was:
+		# (it may stand in a solid, every step out of it refused: free_place.gd)
+		m.world = preload("res://scripts/free_place.gd").loose(m, step.length(), rr, fly)
 
 
 ## game.ts isOpen: open ground, and not the wall half of a tile cut corner to corner.

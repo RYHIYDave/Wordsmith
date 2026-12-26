@@ -10,6 +10,7 @@ uniform sampler2D ink : filter_nearest, repeat_disable;
 uniform sampler2D tubes : filter_nearest, repeat_disable;
 uniform sampler2D ramps : filter_nearest, repeat_disable;
 uniform sampler2D grain : filter_linear, repeat_enable;
+#include "res://scripts/act1/eye_rose.gdshaderinc"
 varying flat vec4 tint;
 const float C30 = 0.8660254;
 const int STEP = 3;
@@ -166,6 +167,8 @@ void fragment() {
 	} else if (tint.r > 1.5) {
 		int k = int(texture(TEXTURE, UV).r * 255.0 + 0.5);
 		vec4 c = texelFetch(ink, ivec2(k, int(tint.g * 256.0)), 0);
+		// (blue, over 0: HIS EYE TURNS PINK as he loads his laser: its gold and its white, never his lids)
+		if (tint.b > 0.01) c.rgb = rosy(c.rgb, tint.b * smoothstep(0.05, 0.13, c.g - c.b));
 		COLOR = vec4(c.rgb, c.a * tint.a);
 	}
 }

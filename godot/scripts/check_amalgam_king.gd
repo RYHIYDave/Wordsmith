@@ -2,7 +2,7 @@
 ## --amalgamintro=1 --amalgamgiant=1 --prisonanew=1 --touch=1`, run by tools/amalgam_king_film.sh with --write-movie: the Warrior walks in at the gate
 ## of its hall, the whole entrance, and straight on into the fight, the phone's buttons on the screen. He fights by the stick, the tap, the hold and
 ## the swipe: he reads what is coming as check_boss_profile.gd's player does, steps out of it, and keeps about the middle of the hall. It fights by
-## itself, nothing of it staged (made as check_ratking_king.gd is). Prints the film's first and last frame, and what of it was seen.
+## itself, nothing of it staged. Prints the film's first and last frame, and what of it was seen.
 extends "res://scripts/check_boss_profile.gd"
 
 var HOME := Vector2.ZERO

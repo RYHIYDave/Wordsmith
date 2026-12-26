@@ -77,6 +77,15 @@ const ENTRANCE := {
 }
 
 
+## (a beat's name and time: the file that takes its place, "-" none)
+static var OWN := {
+	"swing %.2f" % SLIP: "wse_tear_1", "rune_write %.2f" % SLIP: "-", "atkSteel %.2f" % SNAP: "wse_catch_1",
+	"anvil %.2f" % (B0 + HIT): "wse_stroke_1", "anvil %.2f" % (B0 + EACH + HIT): "wse_stroke_2", "anvil %.2f" % (B0 + 2.0 * EACH + HIT): "wse_stroke_3", "slam %.2f" % (B0 + 2.0 * EACH + HIT + 0.02): "-",
+	"seal_burn %.2f" % (PRESS + 0.24): "wse_brand_1", "smoke_puff %.2f" % (PRESS + 0.62): "-", "smoke_puff %.2f" % (REAR + 0.22): "-",
+	"slam %.2f" % DOWN: "wse_stone_down_1", "explode %.2f" % (DOWN + 0.01): "-", "ledge_crumble %.2f" % (DOWN + 0.16): "-",
+}
+
+
 static func low(c, b) -> void:
 	var sfx = c.m.mgr.sfx
 	# (painted anew the boar has a cry of its own)
@@ -85,6 +94,15 @@ static func low(c, b) -> void:
 		sfx.play("wsn_boar_rush", -4.0)
 		preload("res://scripts/boss_voices.gd").say(sfx, "wsboss_roar_1")
 		return
+	# (and sounds of its own for every beat, HOW.md of 25 December: one act one sound; what a beat had besides is in it)
+	if AN.WSBOSS_ANEW and ResourceLoader.exists("res://assets/sound/wse_tear_1.mp3"):
+		var its = OWN.get("%s %.2f" % [b["name"], float(b["t"])], "")
+		if its != "-":
+			if its != "":
+				preload("res://scripts/act3/ws_anew_sounds.gd").take(sfx, str(its))
+				return
+		else:
+			return
 	sfx.last_player = null
 	sfx.play(str(b["name"]), float(b["db"]))
 	if sfx.last_player != null:

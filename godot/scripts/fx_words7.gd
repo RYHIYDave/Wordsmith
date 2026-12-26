@@ -3597,7 +3597,7 @@ func read() -> void:
 		if not is_instance_valid(m) or m.world.distance_to(h.world) > 22.0:
 			continue
 		monsters.append({"id": m.id, "x": m.world.x, "y": m.world.y, "r": m.r, "dead": m.dead, "top": _top_of(m), "fx": m.face.x, "fy": m.face.y,
-			"words": m.words, "bleedT": float(m.get("bleed_t")) if m.get("bleed_t") != null else 0.0, "stolen": float(m.get("stolen")) if m.get("stolen") != null else 0.0, "spirit": false})
+			"words": m.words, "bleedT": float(m.get("bleed_t")) if m.get("bleed_t") != null and not m.has_meta("unseen") else 0.0, "stolen": float(m.get("stolen")) if m.get("stolen") != null else 0.0, "spirit": false})
 	var zones: Array = []
 	var last = h.get("_last") if h.has_method("get") else null
 	if last != null:
@@ -3705,10 +3705,9 @@ func _stands() -> Variant:
 
 ## A picture's pixels: its sheet's image, cut to its region (kept by sheet).
 func _image_of(tex: Texture2D) -> Image:
-	# (the giant Rat King's, whose dots are places in his colours; whose they are, its mark says: the giant Amalgamation's, amalgam_ink.gd)
+	# (one whose dots are places in his own colours; whose they are, its mark says: the giant Amalgamation's, amalgam_ink.gd)
 	if tex.has_meta("inked"):
-		var by = tex.get_meta("inked")
-		return load(by if by is String else "res://scripts/act2/ratking_ink.gd").colours_of(tex)
+		return load(str(tex.get_meta("inked"))).colours_of(tex)
 	if Ink.listed(tex):
 		return Ink.image(tex)
 	if tex is AtlasTexture:

@@ -1,12 +1,22 @@
 ## THE ASSASSIN (six.gd; the frame he shares, six_kit.gd). One way of playing: quick cuts that count up, then all of them paid at once.
-##   TAP, STAB            100%, reach 2.5, a mark for each that lands, eight at most on one, all gone 4 s after the last.
+##   TAP, STAB            100%, reach 2.5, a mark for each that lands, eight at most on one, all gone 4 s after the last. WHEN ONE DIES ITS MARKS LEAP to the
+##                        nearest (`_leap`; the blow that killed it left its mark too): in a crowd the count climbs from body to body. Nobody near: they hang
+##                        where it fell till their time is up, for whoever comes first (`loose`).
 ##   HOLD, THE LAST ONE   he is behind the marked enemy (5 tiles) and its marks are paid, 60% each; with no marks about, behind the nearest and one stab.
+##                        MARKS TO SPARE (`_chain`): one mark fells one of the rabble, a big one takes as many as it needs, and for each that is left he steps
+##                        on to the next, a tenth of a second a step: the nearest that lies the way he points, never further than 5 tiles from where he
+##                        began; the last at the crowd's edge, so that it brings him out. Nothing hurts him from the first step till a quarter second after
+##                        the last (less after fewer than four). Those he has gone through stand as they stood (monster.gd `cut_still`) till he flicks his blades: then they fall, one after
+##                        another. He may move again the moment he has stopped. Into a boss all of them go, as ever.
 ##   BIG, JUGGLING        a charge: 3, 6, 9 knives in a fan, wide at the first step and narrow at full, 8 tiles, 60% and a mark each; they stick
 ##                        0.6 s, then tear back to him, 60% again to everybody between.
 ##   THE ROLL TURNED      (asthrough) through enemies, a mark on each he passes.
 extends "res://scripts/heroes/six_kit.gd"
 
-static var N := {"most": 8, "last": 4.0, "each": 0.6, "knives": [3, 6, 9], "fan": [70.0, 48.0, 28.0], "far": 8.0, "dmg": 0.6, "speed": 20.0, "stick": 0.6, "wide": 0.35, "roll": 0.9}
+static var N := {"most": 8, "last": 4.0, "each": 0.6, "knives": [3, 6, 9], "fan": [70.0, 48.0, 28.0], "far": 8.0, "dmg": 0.6, "speed": 20.0, "stick": 0.6, "wide": 0.35, "roll": 0.9,
+	"leap": 6.0, "gather": 1.5, "step": 0.1, "stride": 1.5, "out": 5.0, "safe": 0.25, "flick": 0.2, "row": 0.055, "still": 3.0, "vanish": 5.0}
+## his ways through somebody, one after another
+const STEPS := ["step_low", "step_over", "step_round", "step_up"]
 
 ## the monster's instance id -> {m, n, t}
 var marks := {}
@@ -16,6 +26,18 @@ var stabs := 0
 ## (Behind You: how many of his next stabs are the harder)
 var _sharp := 0
 var paid := {}
+## marks with nobody to go to: {at, n, t}
+var loose: Array = []
+## marks on their way from one to the next, for the eye: {from, m, n, t} (they count already)
+var leaps: Array = []
+const LEAP_FOR := 0.2
+## those he has gone through and who stand yet: {m, t: till it falls, way, frac, i}
+var cut_ones: Array = []
+var _bang := {}
+## (Vanish: how long till it can happen again)
+var _vanish := 0.0
+## (for the checks: how long each chain was, how many it felled, seconds from the hold to the last step)
+var chains: Array = []
 
 
 func marks_on(m) -> int:
@@ -27,12 +49,65 @@ func most() -> int:
 
 
 func mark(m, by := 1) -> void:
-	if m == null or not is_instance_valid(m) or m.dead:
+	if m == null or not is_instance_valid(m):
+		return
+	if m.dead:
+		# (it died of the blow that left it: with all it had they leap on)
+		var had := marks_on(m)
+		marks.erase(m.get_instance_id())
+		_leap(m, had + by)
 		return
 	var e: Dictionary = marks.get(m.get_instance_id(), {"m": m, "n": 0, "t": 0.0})
 	e["n"] = mini(most(), int(e["n"]) + by)
 	e["t"] = last_for()
 	marks[m.get_instance_id()] = e
+
+
+## THE MARKS OF ONE THAT DIED leap to the nearest one standing.
+func _leap(m, n_: int) -> void:
+	if n_ <= 0:
+		return
+	# (the nearest; one that carries some already, if it stands hardly further off: they gather)
+	var o = null
+	var least := INF
+	for q in foes():
+		if q == m or q.state == "sleep" or not h.monsters.friend_hurts(q) or not h.monsters.friend_sees(m.world, q):
+			continue
+		var d: float = q.world.distance_to(m.world) - q.r
+		if d > float(N["leap"]):
+			continue
+		# (never to one who is full while there is another: they would be lost on it)
+		var k := marks_on(q)
+		d += 99.0 if k >= most() else (-float(N["gather"]) if k > 0 else 0.0)
+		if d < least:
+			least = d
+			o = q
+	if o == null:
+		loose.append({"at": m.world, "n": mini(most(), n_), "t": last_for()})
+		return
+	mark(o, n_)
+	leaps.append({"from": m.world, "m": o, "n": n_, "t": 0.0})
+
+
+## (those still in the air are not on it yet, for the eye)
+func seen_on(m) -> int:
+	var k := marks_on(m)
+	for q in leaps:
+		if q["m"] == m:
+			k -= int(q["n"])
+	return maxi(0, k)
+
+
+func foes() -> Array:
+	return super().filter(func(m): return not is_cut(m))
+
+
+func is_cut(m) -> bool:
+	return cut_ones.any(func(q): return q["m"] == m)
+
+
+func told_chains() -> Array:
+	return chains
 
 
 func last_for() -> float:
@@ -63,19 +138,53 @@ func on_kill(m) -> void:
 		for o in foes():
 			if o != m and o.world.distance_to(m.world) <= 2.5 + o.r:
 				o.dose(m.poison_dps, 4.0)
-	if m.last_skill == 1 and h.has("asvanish"):
+	if m.last_skill == 1 and h.has("asvanish") and _vanish <= 0.0:
+		_vanish = float(N["vanish"])
 		h._invuln = maxf(h._invuln, 1.0)
 		if h.roll != null:
 			h.roll.cd = 0.0
 
 
 func _goes_on(dt: float) -> void:
+	_vanish = maxf(0.0, _vanish - dt)
 	for id in marks.keys():
+		# (a leap in this very loop may have taken it)
+		if not marks.has(id):
+			continue
 		var e: Dictionary = marks[id]
 		e["t"] = float(e["t"]) - dt
-		if float(e["t"]) <= 0.0 or not is_instance_valid(e["m"]) or e["m"].dead:
+		if not is_instance_valid(e["m"]) or float(e["t"]) <= 0.0:
 			marks.erase(id)
+		elif e["m"].dead:
+			marks.erase(id)
+			_leap(e["m"], int(e["n"]))
+	for q in leaps:
+		q["t"] = float(q["t"]) + dt
+	leaps = leaps.filter(func(q): return float(q["t"]) < LEAP_FOR and is_instance_valid(q["m"]) and not q["m"].dead)
+	for i in range(loose.size() - 1, -1, -1):
+		var q: Dictionary = loose[i]
+		q["t"] = float(q["t"]) - dt
+		var o = near_to(q["at"], float(N["leap"])) if float(q["t"]) > 0.0 else null
+		if o != null:
+			mark(o, int(q["n"]))
+			leaps.append({"from": q["at"], "m": o, "n": int(q["n"]), "t": 0.0})
+		if o != null or float(q["t"]) <= 0.0:
+			loose.remove_at(i)
+	_falls(dt)
 	_knives_go(dt)
+
+
+## HIS STAB GOES FOR THE ONE THAT IS MARKED, where it is within his reach and not aside of where he points: so the count climbs, and does not begin anew beside it.
+func _use_basic(at: Vector2) -> void:
+	var to: Vector2 = at - h.world
+	var best = null
+	var most_ := 0
+	for m in foes():
+		var d: Vector2 = m.world - h.world
+		if marks_on(m) > most_ and d.length() <= float(_def(0)["range"]) + m.r and (to.length() < 0.1 or d.length() < 0.1 or d.normalized().dot(to.normalized()) > 0.3) and h.monsters.friend_sees(h.world, m):
+			most_ = marks_on(m)
+			best = m
+	super(best.world if best != null else at)
 
 
 func _tap(b: int, from: Vector2, way: Vector2, _to: Vector2, frac: float, n: int, first: bool) -> void:
@@ -122,6 +231,9 @@ func _hold(from: Vector2, _way: Vector2, to: Vector2, frac: float, n: int, first
 		return
 	var k := marks_on(best)
 	marks.erase(best.get_instance_id())
+	if k > 0 and _needs(best, k) < k or k > 0 and best.rabble:
+		_chain(best, k, frac, to)
+		return
 	_behind(best)
 	var fr: float = k * float(N["each"]) if k > 0 else 1.0 / float(_def(1)["dmg"])
 	# (the move's own share is one mark's)
@@ -172,6 +284,217 @@ func _behind(m) -> void:
 			break
 	h._invuln = maxf(h._invuln, 0.12)
 	_face(m.world)
+
+
+# --- FROM ONE TO THE NEXT ---
+
+## So many of `left` marks and this one is down (by what a mark's blow does on the average; what luck leaves standing is finished: `_falls`); all of them if they are not
+## enough, and for a boss.
+func _needs(m, left: int) -> int:
+	if m.rabble:
+		return 1
+	if m.boss:
+		return left
+	return clampi(ceili(m.life / _one_mark()), 1, left)
+
+
+func _one_mark() -> float:
+	return maxf(1.0, h.avg_hit(1, 1.0) * float(move.get("frac", 1.0)))
+
+
+func _chain(best, k: int, frac: float, to: Vector2) -> void:
+	var from: Vector2 = h.world
+	var aim: Vector2 = (to - from).normalized() if to.distance_to(from) > 0.3 else h.face
+	paid = {}
+	attack = {}
+	_tail = {}
+	move = {"kind": "chain", "from": from, "aim": aim, "all": k, "left": k, "t": 0.0, "i": 0, "next": best, "way": Vector2.ZERO, "frac": frac, "pic": STEPS[0]}
+	_step_on()
+
+
+func _move_step(dt: float) -> void:
+	if str(move.get("kind", "")) != "chain":
+		super(dt)
+		return
+	move["t"] = float(move["t"]) + dt
+	while not move.is_empty() and float(move["t"]) >= float(N["step"]) - 1e-6:
+		move["t"] = float(move["t"]) - float(N["step"])
+		var o = _next_one() if int(move["left"]) > 0 and h.alive else null
+		if o == null:
+			_chain_ends()
+			return
+		move["next"] = o
+		_step_on()
+
+
+## Whom he may step on to: awake, within `out` of where he began, in sight from where he stands.
+func _may_go() -> Array:
+	var from: Vector2 = move["from"]
+	return foes().filter(func(m): return m.state != "sleep" and m.world.distance_to(from) - m.r <= float(N["out"]) and h.monsters.friend_hurts(m) and h.monsters.friend_sees(h.world, m))
+
+
+func _next_one():
+	var from: Vector2 = move["from"]
+	var aim: Vector2 = move["aim"]
+	var all := _may_go()
+	if all.is_empty():
+		return null
+	# (marks enough for every one of them: the light ones first, and it ends at the big one)
+	var light := all.filter(func(m): return _needs(m, int(move["left"])) == 1)
+	if light.size() > 0 and light.size() < all.size() and all.reduce(func(k, m): return k + _needs(m, 99), 0) <= int(move["left"]):
+		all = light
+	# THE LAST ONE OF ALL stands at the edge, where the fewest stand beyond it; till then he keeps off it, and drifts that way
+	var edge = all[0]
+	var least := INF
+	var mid := Vector2.ZERO
+	for m in all:
+		mid += m.world / all.size()
+	# (and those further off who are coming; and those he has gone through, who stand there yet: he is to be beyond them too)
+	var others := foes()
+	var through: Array = cut_ones.map(func(q): return q["m"]).filter(func(m): return is_instance_valid(m))
+	for m in through:
+		mid += (m.world - mid) / (all.size() + through.size())
+	for m in all:
+		var out: Vector2 = (m.world - mid).normalized() if m.world.distance_to(mid) > 0.05 else aim
+		var spot: Vector2 = m.world + out * 1.3
+		var v: float = -0.35 * out.dot(aim) + 0.12 * m.world.distance_to(h.world)
+		for o in others:
+			if o != m:
+				v += clampf((2.8 - o.world.distance_to(spot)) * 0.8, 0.0, 1.5)
+		for o in through:
+			v += clampf((2.4 - o.world.distance_to(spot)) * 0.6, 0.0, 1.0)
+		v -= 0.3 * spot.distance_to(mid)
+		if not h._clear(spot.x, spot.y):
+			v += 2.0
+		v += minf(3.0, 0.5 * (_needs(m, int(move["left"])) - 1))
+		if v < least:
+			least = v
+			edge = m
+	if int(move["left"]) == 1 or all.size() == 1:
+		return edge
+	var best = null
+	var score := INF
+	for m in all:
+		if m == edge:
+			continue
+		var d: Vector2 = m.world - h.world
+		var far := d.length()
+		# (a stride and a half at the least, where there is one so far: in a throng the very next one stands so close that nobody would see him go)
+		var v: float = maxf(far, float(N["stride"])) * (1.35 - 0.55 * (d / far).dot(aim) if far > 0.05 else 1.0) + 2.0 * maxf(0.0, float(N["stride"]) - far) + 0.25 * m.world.distance_to(edge.world)
+		# (a big one is in the way only where nobody lighter is about as near)
+		v += minf(4.0, 0.8 * (_needs(m, int(move["left"])) - 1))
+		if v < score:
+			score = v
+			best = m
+	return best
+
+
+func _step_on() -> void:
+	var m = move["next"]
+	var was: Vector2 = h.world
+	var pay := _needs(m, int(move["left"]))
+	var dies: bool = m.rabble or not m.boss and m.life <= pay * _one_mark() + 0.01
+	move["left"] = int(move["left"]) - pay
+	var last: bool = int(move["left"]) <= 0
+	# PAST IT, by the side that is freest, and never twice the same way: each cut comes from another side
+	var u: Vector2 = (m.world - was).normalized() if m.world.distance_to(was) > 0.05 else h.face
+	var spot := was
+	var least := INF
+	for a in [0.0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6]:
+		var p: Vector2 = m.world + u.rotated(a) * (m.r + (1.15 if last else 0.75))
+		if not h._clear(p.x, p.y) or not h.monsters.sees(m.world, p):
+			continue
+		var w: Vector2 = (p - m.world).normalized()
+		var v: float = absf(a) * 0.35 + (0.7 * absf(w.dot(move["way"])) if move["way"] != Vector2.ZERO else 0.0)
+		for o in foes():
+			if o != m:
+				v += clampf(1.0 - o.world.distance_to(p), 0.0, 1.0) * (1.4 if last else 0.8)
+		if v < least:
+			least = v
+			spot = p
+	var way_: Vector2 = (spot - m.world).normalized() if spot.distance_to(m.world) > 0.05 else u
+	var i: int = move["i"]
+	_say({"t": "asStep", "x": m.world.x, "y": m.world.y, "dx": way_.x, "dy": way_.y, "fx": was.x, "fy": was.y, "i": i, "n": int(move["all"]), "pic": move["pic"], "m": m})
+	move["pic"] = STEPS[i % STEPS.size()]
+	move["way"] = way_
+	move["i"] = i + 1
+	h.glide_from(was, spot)
+	h.world = spot
+	h._turn(way_)
+	h._invuln = maxf(h._invuln, float(N["step"]) + 0.04)
+	var frac: float = float(move["frac"]) * pay
+	if dies:
+		m.cut_still = float(N["still"])
+		cut_ones.append({"m": m, "t": INF, "way": way_, "frac": frac, "i": i})
+	else:
+		h.hit_monster(m, 1, frac, false)
+		paid = {"m": m, "n": pay, "frac": pay}
+		if h.has("asagain") and is_instance_valid(m) and not m.dead:
+			mark(m, 3)
+		if h.has("asblack") and is_instance_valid(m) and not m.dead and m.poison_t > 0.0:
+			m.damage(maxf(1.0, m.poison_dps * m.poison_t), "poison", false, false, [], true, false, 1)
+			m.poison_t = 0.0
+	h._landed_on(1)
+	snd("as_step", "as_tap%d" % (i % 3 + 1), 0.0)
+
+
+## HE STANDS BEYOND THEM, his back to them: the flick, if he is let stand; and they fall in the order he went through them.
+func _chain_ends() -> void:
+	var c := move
+	move = {}
+	# (nobody left to step on to: what is over hangs where the last one stood, till its time is up)
+	if int(c["left"]) > 0 and is_instance_valid(c["next"]):
+		loose.append({"at": c["next"].world, "n": int(c["left"]), "t": last_for()})
+	var n_: int = cut_ones.size()
+	chains.append([int(c["i"]), snappedf(float(c["i"]) * float(N["step"]), 0.01)])
+	_tail = {"n": "flick", "at": _clock + float(N["flick"])}
+	_anim_t = 0.0
+	swing_t = 0.0
+	# (all of the quarter second for four steps and more: one step at a time, as fast as a thumb can, must not make him untouchable for good)
+	h._invuln = maxf(h._invuln, float(N["safe"]) * minf(1.0, int(c["i"]) / 4.0))
+	_sharp = 3
+	for q in cut_ones:
+		if float(q["t"]) == INF:
+			q["t"] = float(N["flick"]) + int(q["i"]) * float(N["row"])
+	if h.has("asburst") and int(c["all"]) >= 8 and n_ > 0:
+		_bang = {"m": cut_ones[-1]["m"]}
+	snd("as_flick", "equip", 0.0)
+	if int(c["i"]) >= 6:
+		_whispers()
+
+
+func _falls(dt: float) -> void:
+	if cut_ones.is_empty():
+		return
+	for q in cut_ones:
+		q["t"] = float(q["t"]) - dt
+	for k in range(cut_ones.size() - 1, -1, -1):
+		var q: Dictionary = cut_ones[k]
+		var m = q["m"]
+		if not is_instance_valid(m) or m.dead:
+			cut_ones.remove_at(k)
+			continue
+		if float(q["t"]) > 0.0:
+			continue
+		cut_ones.remove_at(k)
+		m.cut_still = 0.0
+		m.set_meta("cut_way", q["way"])
+		var at: Vector2 = m.world
+		h.hit_monster(m, 1, float(q["frac"]), int(q["i"]) >= 2)
+		if is_instance_valid(m) and not m.dead:
+			m.damage(m.life + 1.0, str(h.loadout.r(1)["element"]), false, true, [], false, false, 1)
+		h.city.pull_in(1, at, 0.0, true)
+		if int(q["i"]) == 0 or cut_ones.is_empty():
+			h._wake(1, at, 1.0, float(q["frac"]))
+		snd("as_fall", "as_knife_in", 0.0)
+		if not _bang.is_empty() and _bang["m"] == m:
+			_bang = {}
+			h._blast(1, at, 2.5, 1.5 / float(_def(1)["dmg"]), "blast", false, -4.0, 0, false, [m])
+
+
+## "Too late.", seldom: one long chain in four, and by the clock his other lines go by.
+func _whispers() -> void:
+	h.sfx.voice_now(h.cls, "attack_a", 2, 4.0)
 
 
 # --- JUGGLING ---
@@ -261,6 +584,15 @@ func roll_goes(mv: Dictionary, _dt: float) -> void:
 
 
 func _gone() -> void:
+	for q in cut_ones:
+		if is_instance_valid(q["m"]):
+			q["m"].cut_still = 0.0
+	cut_ones.clear()
+	loose.clear()
+	leaps.clear()
+	_bang = {}
+	if str(move.get("kind", "")) == "chain":
+		move = {}
 	marks.clear()
 	knives.clear()
 	paid = {}
@@ -275,6 +607,8 @@ func colours() -> void:
 
 ## THE LAST ONE: gone in `hold`, behind them in `hold_end`.
 func own_picture(_moving: bool) -> Array:
+	if str(move.get("kind", "")) == "chain":
+		return named(move["pic"], float(move["t"]) / float(N["step"]) * 0.1)
 	if attack.is_empty() or int(attack["skill"]) != 1:
 		return []
 	var t: float = float(attack["age"]) - float(attack["wind"])

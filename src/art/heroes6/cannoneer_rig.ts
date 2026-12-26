@@ -49,6 +49,8 @@ export interface CnMove {
   /** He lies or rolls on whatever of him is lowest: 'on' (never above the floor either), 'up' (only kept out of it). */
   ground?: 'on' | 'up';
   fps?: number;
+  /** His kegs and his shirt swing after him. */
+  swings?: boolean;
 }
 const LEN_ROD = ROD;
 
@@ -207,8 +209,10 @@ export function poseCannoneer(m: CnMove, rest: Pose, f: number, blown = true): C
   };
   let lag: V3 = [0, 0, 0];
   if (blown && (loop || f > 0)) { const was = poseCannoneer(m, rest, loop ? f - 1.5 : Math.max(0, f - 1.5), false).s.head; const v = sub(was, s.head); lag = v.map((x) => Math.max(-9, Math.min(9, x * 1.3))) as unknown as V3; }
+  let swing: V3 | undefined;
+  if (blown && m.swings) { const c1 = chestC(poseCannoneer(m, rest, loop ? f - 2.5 : Math.max(0, f - 2.5), false).s), c0 = chestC(s); swing = [0, 1, 2].map((i) => Math.max(-1.3, Math.min(1.3, (c1[i] - c0[i]) * 0.45))) as unknown as V3; }
   const off = (p: V3, h: V3): number => Math.hypot(p[0] - h[0], p[1] - h[1], p[2] - h[2]);
-  const out: CnPosed = { s, q, gun, gripL: grip(true), gripR: grip(false), keg: a.key.k ? keg : null, rod: a.key.d ? rod : null, ball: a.key.b ? gunAt(gun, GUN.mouth + 3.4 - n.bd) : null, ember: n.em, shut: !!a.key.shut, foot: !!a.key.gs && gunAt(gun, -6)[2] < 0.95 && gun.u[2] > 0.7, lag, less: a.key.less ?? 0, miss: Math.max(off(L, s.handL), off(R, s.handR)) };
+  const out: CnPosed = { s, q, gun, gripL: grip(true), gripR: grip(false), keg: a.key.k ? keg : null, rod: a.key.d ? rod : null, ball: a.key.b ? gunAt(gun, GUN.mouth + 3.4 - n.bd) : null, ember: n.em, shut: !!a.key.shut, foot: !!a.key.gs && gunAt(gun, -6)[2] < 0.95 && gun.u[2] > 0.7, lag, ...(swing ? { swing } : {}), less: a.key.less ?? 0, miss: Math.max(off(L, s.handL), off(R, s.handR)) };
   if (!m.ground || !blown) return out;
   let low = 1e9;
   for (const t of buildCannoneer({ ...out, worn: 3 }).tris) for (const p of t.p) low = Math.min(low, p[2]);
@@ -216,6 +220,13 @@ export function poseCannoneer(m: CnMove, rest: Pose, f: number, blown = true): C
   const up: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(s)) up[k] = Array.isArray(v) && typeof v[0] === 'number' && !['point', 'across', 'poleL', 'poleR'].includes(k) ? lifted(v as unknown as V3, -low) : v;
   return { ...out, s: up as unknown as Skeleton, gun: { ...gun, p: lifted(gun.p, -low) }, keg: out.keg ? { ...out.keg, p: lifted(out.keg.p, -low) } : null };
+}
+/** THE SAME POSE TOLD ANOTHER WAY: the gun from the middle of his chest, and both hands by the gun's own measure, whatever it was told by (so that any pose can go over into any other
+ * with neither hand off the iron). */
+export function toldByGun(p: Pose, rest: Pose): Pose {
+  const m: CnMove = { name: '', n: 0, keys: [{ f: 0, p }] }, a = poseCannoneer(m, rest, 0, false), c = chestC(a.s), g = a.gun, l = cross(g.up, g.u), d3 = (x: V3, y: V3): number => x[0] * y[0] + x[1] * y[1] + x[2] * y[2];
+  const on = (h: V3): V3 => { const d = sub(h, g.p); return [d3(d, g.u), d3(d, l), d3(d, g.up)]; }, L = on(a.s.handL), R = on(a.s.handR), r = sub(g.p, c);
+  return { ...rest, ...p, gf: 0, gl: 0, gs: 0, gx: r[0], gy: r[1], gz: r[2], l: 'gun', lu: L[0], lv: L[1], lw: L[2], r: 'gun', ru: R[0], rv: R[1], rw: R[2], lp: null, rp: null };
 }
 /** On his toes: the heel up by so many degrees, the ball still on the floor. */
 export const toes = (deg: number): number => { const a = (deg * Math.PI) / 180; return B.ball * Math.sin(a) + B.ankle * Math.cos(a) - B.ankle; };

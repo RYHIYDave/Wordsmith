@@ -31,6 +31,7 @@ extends RefCounted
 static var HORDES := false
 
 const Rabble := preload("res://scripts/rabble.gd")
+const FreePlace := preload("res://scripts/free_place.gd")
 const Looks := preload("res://scripts/crowd_looks.gd")
 const Ink := preload("res://scripts/ink.gd")
 const SceneSafe := preload("res://scripts/scene_safe.gd")
@@ -100,6 +101,8 @@ var main
 var mgr
 var map
 var depth := 1
+## (how strong the floor is, how big its crowds: its own number; a level of the portal's, that level's: portal_run.gd)
+var grade := 1
 var crowds: Array = []
 ## (how many of them stand)
 var n := 0
@@ -161,6 +164,8 @@ static func lay(main_, monsters, map_, seed: int) -> void:
 	monsters.horde = h
 	h._heads.resize(map_.w * map_.h)
 	h.depth = int(map_.depth)
+	var as_n: int = main_.PortalRun.other_level(main_, h.depth)
+	h.grade = as_n if as_n > 0 else h.depth
 	var kind: String = str(FOLK.get(h.depth, ""))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("horde %d %d" % [seed, h.depth])
@@ -284,7 +289,7 @@ func _plan(kind: String, rng: RandomNumberGenerator) -> void:
 	var row: Dictionary = FLOORS.back()
 	if not bool(main.in_endless):
 		for r in FLOORS:
-			if depth <= int(r["to"]):
+			if grade <= int(r["to"]):
 				row = r
 				break
 	var many := mini(rng.randi_range(int(row["n"][0]), int(row["n"][1])), int(FEWER.get(depth, 99)))
@@ -411,7 +416,7 @@ func _purses(xp: float) -> void:
 	_crumb = (sum * share + xp) / born
 	main.loot.thin = 1.0 - share
 	var k: float = (share * plain + int(seen["turned"])) / crowds.size()
-	_purse = {"gold": k * 0.25 * 5.5 * maxi(1, depth), "item": k * 0.04, "orb": k * 0.06}
+	_purse = {"gold": k * 0.25 * 5.5 * maxi(1, grade), "item": k * 0.04, "orb": k * 0.06}
 
 
 ## (the checks' and the daily floor's proof: a line to each crowd)
@@ -1086,6 +1091,14 @@ func _run(c: Dictionary, dt: float, hero) -> void:
 ## A WAY OUT OF THE PLACE for one, from `at` round about angle `a`, `lo` to `hi` tiles off: {how, from: where it is first, out: where it stands
 ## free}; {} where there is none.
 func _spot(how: String, at: Vector2, a: float, lo: float, hi: float) -> Dictionary:
+	var s := _spot_in(how, at, a, lo, hi)
+	# (where it stands a body fits, and a way leads from there to the hero: free_place.gd)
+	if s.is_empty() or str(FOLK.get(depth, "")) == "vulture" or (FreePlace.fits(mgr, s["out"], 0.25) and FreePlace.leads(mgr, s["out"])):
+		return s
+	return {}
+
+
+func _spot_in(how: String, at: Vector2, a: float, lo: float, hi: float) -> Dictionary:
 	match how:
 		"ground", "ink", "dark":
 			for k in 3:
@@ -1119,8 +1132,7 @@ func _spot(how: String, at: Vector2, a: float, lo: float, hi: float) -> Dictiona
 					best = b
 			if not best.is_empty():
 				best["used"] = float(best.get("used", 0)) + 1.0
-				var p := Vector2(float(best["x"]), float(best["y"]))
-				return {"how": how, "from": p, "out": p, "face": Vector2(float(best["fx"]), float(best["fy"]))}
+				return out_of_bed(best)
 		"mirror":
 			var g = map.land.get("gallery") if map.land is Dictionary else null
 			if g is Dictionary:
@@ -1139,6 +1151,19 @@ func _spot(how: String, at: Vector2, a: float, lo: float, hi: float) -> Dictiona
 							best = {"how": how, "from": t + o * 0.45, "out": p}
 				return best
 	return {}
+
+
+## OUT OF WARD BED `b` (monsters.gd beds: where one lies in it): over its side and onto free floor beside it, as the Physician's patients get up (free_place.gd out_of_bed);
+## {}: there is none.
+func out_of_bed(b: Dictionary) -> Dictionary:
+	var f := Vector2(float(b["fx"]), float(b["fy"]))
+	var mid := Vector2(float(b["x"]), float(b["y"])) - f * FreePlace.LIES
+	# (its head at a wall, toward -x or -y: act2/patient.gd bedPlace)
+	var along := Vector2(absf(f.y), absf(f.x))
+	var o: Dictionary = FreePlace.out_of_bed(mgr, mid, along, f, mgr.hero.world - mid, true)
+	if o.is_empty():
+		return {}
+	return {"how": "beds", "from": o["lies"], "out": o["stands"], "face": o["f"], "bed": mid, "along": along}
 
 
 ## Whether one of the floor's own, or of theirs, is on a place now.
@@ -1453,6 +1478,10 @@ func _send_flying(hero) -> void:
 	for q in _fell:
 		var m = q[0]
 		if not is_instance_valid(m):
+			continue
+		# (the Assassin has gone through it: it goes over the way of his cut, where it stood, like a card in a row)
+		if m.has_meta("cut_way"):
+			m.fling((m.get_meta("cut_way") as Vector2) * 3.2, 0.26, 7.0, 0.0)
 			continue
 		if m.struck_t > 0.12:
 			m.fling(Vector2.ZERO, 0.05, 0.0, randf() * 0.1)
