@@ -173,10 +173,12 @@ static func loose(S: Sprite2D, fig) -> void:
 # rules': here are only its pictures, each under a key of its own that goes when the mark goes. A mark's WARNING, before the blow, stays the game's.
 
 const Iso := preload("res://scripts/iso.gd")
+const OnGround := preload("res://scripts/on_ground.gd")
 const LOOSE := {"qgolem": "m_golem", "scorpion": "m_scorpion", "deer": "m_deer", "drowned": "m_drowned"}
 ## (deer.gd, drowned.gd: fetched when first wanted, for they hold others that hold this one)
 static var _deer = null
 static var _drowned = null
+static var _scorpion = null
 static var _marks := {}
 static var _floor_of := 0
 
@@ -212,6 +214,8 @@ static func _put(P, p: Dictionary, key: String, kind: String, list: String, i: i
 	var scr := Iso.to_screen(at.x, at.y)
 	s.position = Vector2(scr.x, scr.y + 16.0 * deeper)
 	s.offset = f["offset"] - Vector2(0, 16.0 * deeper)
+	if deeper <= FLAT:
+		OnGround.cut(s, P.map)
 
 
 ## (what lies on the floor lies behind whoever stands on it: as deep as its own far edge)
@@ -254,15 +258,7 @@ static func _stands(P, p: Dictionary) -> bool:
 			_put(P, p, "fx_two", "qgolem", "smash", floori(since * 30.0), Vector2(p["b"], p["c"]), Vector2(1, 0), FLAT if since > 0.35 and not GOLEM_RIGHT else 0.0)
 			return true
 		"scorpion:glob":
-			var since: float = t - float(p["hit"])
-			if since < 0.0:
-				return false
-			var s = p.get("fx_air")
-			if s != null and is_instance_valid(s):
-				s.visible = false
-			var left: float = float(p["dur"]) - t
-			_put(P, p, "fx_two", "scorpion", "pool", lying(since, left, 0.15, 0.8, 3, 3, 4, 3.0), at, Vector2(1, 0), FLAT)
-			_put(P, p, "fx_two_up", "scorpion", "splash", floori(since * 30.0) if since < 0.33 else -1, at)
+			_venom(P, p, t, at)
 			return true
 		"deer:charge":
 			if _deer == null:
@@ -296,6 +292,79 @@ static func _stands(P, p: Dictionary) -> bool:
 				_put(P, p, "fx_two_f", "drowned", "iceF", i, Vector2(p["b"], p["c"]), Vector2(1, 0), 0.05)
 			return true
 	return false
+
+
+# --- THE SCORPION'S VENOM (src/art/scorpion_venom.ts): four pools, dealt out so that none comes twice running, each lit from the side the place's evening comes
+# from; its rules are scorpion.gd's (SPIT: its reach, how long it lies, how long it is going), and a stain when it has done its harm.
+const POOL := {"run": 6, "over": 0.36, "round": 12, "pace": 6.0, "sink": 6}
+static var _last_pool := 0
+
+
+static func _venom(P, p: Dictionary, t: float, at: Vector2) -> void:
+	if _scorpion == null:
+		_scorpion = load("res://scripts/act1/scorpion.gd")
+	var since: float = t - float(p["hit"])
+	var place = P.look.get("anew") if P.look != null else null
+	if not p.has("two_pool"):
+		_last_pool = (_last_pool + randi_range(1, 3)) % 4
+		p["two_pool"] = _last_pool
+		p["two_turn"] = false
+		if place != null and is_instance_valid(place):
+			var f: Vector2 = place._fall_at(at)
+			p["two_turn"] = f.x - f.y < -0.05
+			p["two_light"] = (place.in_shade as Color).lerp(place.in_light, clampf(place._light_at(at), 0.0, 1.0))
+	if since < 0.0:
+		# (THE LUMP in flight, drawn out the way it goes over the screen, and drops that fall behind it)
+		var w: Vector3 = _scorpion.glob_at(p)
+		var q := p.duplicate()
+		q["t"] = t + 0.02
+		var v: Vector3 = _scorpion.glob_at(q)
+		var way := _on_screen(v) - _on_screen(w)
+		var i := posmod(roundi(way.angle() / TAU * 16.0), 16)
+		_lay(P, p, "fx_two_air", "glob", i * 3 + floori(t * 12.0) % 3, Vector2(w.x, w.y), 0.0, 2.0 * w.z)
+		for k in 3:
+			q["t"] = t - 0.05 * (k + 1)
+			var u: Vector3 = _scorpion.glob_at(q)
+			var high := 2.0 * u.z - 3.0 * (k + 1) * (k + 1)
+			_lay(P, p, "fx_two_drop%d" % k, "fleck", k if q["t"] > 0.0 and high > 0.0 else -1, Vector2(u.x, u.y), 0.0, high)
+		return
+	for key in ["fx_two_air", "fx_two_drop0", "fx_two_drop1", "fx_two_drop2"]:
+		_lay(P, p, key, "", -1, at)
+	var left: float = float(p["hit"]) + float(_scorpion.SPIT["stays"]) - t
+	var fade: float = _scorpion.SPIT["fade"]
+	var i := 0
+	if left < fade:
+		i = int(POOL["run"]) + int(POOL["round"]) + clampi(floori((1.0 - left / fade) * int(POOL["sink"])), 0, int(POOL["sink"]) - 1)
+	elif since < float(POOL["over"]):
+		i = floori(since / float(POOL["over"]) * int(POOL["run"]))
+	else:
+		i = int(POOL["run"]) + floori((since - float(POOL["over"])) * float(POOL["pace"])) % int(POOL["round"])
+	_lay(P, p, "fx_two", "pool%d" % int(p["two_pool"]), i, at, FLAT, 0.0, 0.0, clampf((float(p["dur"]) - t) / 0.7, 0.0, 1.0))
+	_lay(P, p, "fx_two_mist", "steam", floori(since * 8.0 + int(p["two_pool"]) * 4) % 16 if left > 0.0 else -1, at, FLAT + 0.1, 0.0, 10.0, clampf(minf((since - 0.3) / 0.5, left / fade), 0.0, 1.0))
+	_lay(P, p, "fx_two_up", "splash", floori(since * 30.0) if since < 0.66 else -1, at)
+
+
+static func _on_screen(w: Vector3) -> Vector2:
+	return Iso.to_screen(w.x, w.y) - Vector2(0, 2.0 * w.z)
+
+
+## One picture of the venom: as `_put`, `high` dots over `at`; what lies (`deeper` below 0) only where there is ground (on_ground.gd; `tall`: what stands on it).
+static func _lay(P, p: Dictionary, key: String, list: String, i: int, at: Vector2, deeper := 0.0, high := 0.0, tall := 0.0, clear := 1.0) -> void:
+	if i < 0 and not p.has(key):
+		return
+	_put(P, p, key, "scorpion", list, i, at, Vector2(1, 0), deeper)
+	var s = p.get(key)
+	if i < 0 or s == null:
+		return
+	var turn: bool = p["two_turn"] and list != "glob" and list != "fleck"
+	s.flip_h = turn
+	if turn:
+		s.offset.x = -s.offset.x - s.texture.get_width()
+	s.offset.y -= roundf(high)
+	var c: Color = p.get("two_light", Color.WHITE)
+	s.modulate = Color(c.r, c.g, c.b, clear)
+	if deeper < 0.0:
+		OnGround.cut(s, P.map, tall)
 
 
 ## Which of the hedge's four clumps stands `j`th of `n`: never one twice running, the last third the low ones and at its very end the sprouts.

@@ -16,6 +16,7 @@ const CultAnew := preload("res://scripts/cult_anew.gd")
 const NothingOld := preload("res://scripts/nothing_old.gd")
 const _Brute2F := preload("res://scripts/act1/brute2.gd")
 const Iso := preload("res://scripts/iso.gd")
+const OnGround := preload("res://scripts/on_ground.gd")
 const SmallTrolls := preload("res://scripts/small_trolls.gd")
 const TurnkeyLock := preload("res://scripts/turnkey_lock.gd")
 const Facings := preload("res://scripts/facings.gd")
@@ -471,6 +472,21 @@ void fragment() {
 	func _draw() -> void:
 		for q in todo:
 			draw_texture_rect_region(q[0], q[1], q[2], q[3])
+
+
+## WHAT THE ORDINARY MONSTERS LAY ON THE FLOOR LIES ONLY WHERE THERE IS GROUND (on_ground.gd): all that is drawn on this canvas, while none of it is a boss's (a boss's own
+## signs know their own halls, and some of them are drawn over water and over a drop).
+const BOSS_MARKS := ["fm_", "am_", "st_", "co_", "kb_", "vault_", "bars"]
+
+
+func _only_ground() -> void:
+	var on := true
+	for p in list:
+		var src = p.get("src")
+		if (src != null and is_instance_valid(src) and src.get("boss") == true) or BOSS_MARKS.any(func(b): return str(p["kind"]).begins_with(b)):
+			on = false
+			break
+	OnGround.lay(self, map, on)
 
 
 ## `c` is drawn afresh: what lay over it is gone till it is given again.
@@ -1079,6 +1095,7 @@ class _Air extends Node2D:
 func _process(dt: float) -> void:
 	_clock += dt
 	_twin_step(dt)
+	_only_ground()
 	var keep: Array = []
 	for p in list:
 		if p.has("fade"):

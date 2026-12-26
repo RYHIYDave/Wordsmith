@@ -204,7 +204,7 @@ static func step(P, p: Dictionary, _dt: float) -> bool:
 				else:
 					# (the pool burns whoever stands in it, tick by tick, until it shrinks away)
 					var next := float(p["hit"]) + float(SC.POOL["tick"]) * int(p["done"])
-					if t >= next and t < float(p["dur"]) - float(SC.SPIT["fade"]):
+					if t >= next and t < float(p["hit"]) + float(SC.SPIT["stays"]) - float(SC.SPIT["fade"]):
 						p["done"] = int(p["done"]) + 1
 						if near <= float(SC.SPIT["pool"]):
 							P._hurt(p, float(p["dmg"]) * float(SC.POOL["share"]), at, "", true)
@@ -264,16 +264,8 @@ static func stands(P, p: Dictionary) -> void:
 				if P.has_film("fp_blaze"):
 					P._film_stands(p, "fp_blaze", t - float(p["hit"]), at)
 		"scorpion:glob":
-			if t < float(p["hit"]):
-				var w := SC.glob_at(p)
-				var fig = p["fig"]
-				if fig != null and fig.has("glob"):
-					var n: int = fig.count(0, "glob")
-					_fig(P, p, "fx_air", fig, "glob", floori(t * 18.0) % n, Vector2(w.x, w.y), w.z, Vector2(0.7071, 0.7071))
-			else:
-				_hide(p, "fx_air")
-				if P.has_film("sc_pool"):
-					P._film_stands(p, "sc_pool", t - float(p["hit"]), at)
+			# (its lump, its splash and its pool: src/art/scorpion_venom.ts)
+			MountainTwo._venom(P, p, t, at)
 
 
 ## One of a figure's own baked pictures (the boulder rolling, the glob) standing among the figures for a mark, kept with it under
@@ -384,11 +376,10 @@ static func draw(P, p: Dictionary) -> void:
 			if src != null and is_instance_valid(src) and src.h2.act != null and P.has_film("dv_swirl"):
 				P._film_floor("dv_swirl", src.h2.act["t"], src.world)
 		"scorpion:glob":
-			if P.has_film("sc_pool"):
-				P._film_floor("sc_pool", t - float(p["hit"]), at)
-				if t < float(p["hit"]):
-					var w := SC.glob_at(p)
-					P._film_pic(P, "sc_shadow", "floor", roundi(minf(1.0, t / float(p["hit"])) * 20.0), Iso.to_screen(w.x, w.y))
+			# (where it will come down, as every blow from above has it, and its shadow; what it is and leaves is a picture: mountain_two.gd _venom)
+			if t < float(p["hit"]):
+				SmallTrolls.field(P, at.x, at.y, float(SC.SPIT["splash"]), A1.clamp01(t / float(p["hit"])))
+				SmallTrolls.pot_shadow(P, SC.glob_at(p))
 
 
 ## (chanter.ts wardOf) Whether chanter `by`'s ward is on `o` now.
