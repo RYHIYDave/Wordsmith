@@ -9,6 +9,8 @@
 extends "res://scripts/act1/wolf_ground.gd"
 
 const WIND := Vector2(0.977, 0.213)
+## So long till the wind has filled a print of his.
+const PRINT_LASTS := 5.5
 
 const LOW := """
 shader_type canvas_item;
@@ -28,6 +30,8 @@ uniform float gust = 0.0;
 uniform float dusk = 0.0;
 uniform float heat = 0.0;
 uniform float much = 1.0;
+// (the lake's middle on the screen; the plates of ice he howls on: the snow smoke goes round them)
+uniform vec2 mid;
 const vec2 TILE = vec2(1024.0, 512.0);
 const int SNOW = 8;
 varying vec2 w;
@@ -42,7 +46,9 @@ float open_at(vec2 p) {
 }
 void fragment() {
 	vec2 p = floor(w) + 0.5;
-	vec4 m = texture(cuts, (p - org) / span);
+	vec2 at = (p - org) / span;
+	vec4 m = texture(cuts, at);
+	if (at.x < 0.0 || at.y < 0.0 || at.x > 1.0 || at.y > 1.0) { m.gba = vec3(0.0); }
 	int lies = int(texelFetch(ground, ivec2(p - pic), 0).r * 255.0 + 0.5) - 1;
 	bool snowy = lies >= SNOW && lies < SNOW + 8;
 	vec4 c = vec4(0.0);
@@ -91,6 +97,10 @@ void fragment() {
 	float troop = texture(grain, vec2(a.x * 0.36 - clock * 95.0, a.y * 0.55) / TILE).r;
 	float n = texture(drift, vec2(a.x * 0.42 - clock * 150.0, a.y * 0.62) / TILE).g * 0.62 + texture(drift, vec2(a.x * 1.1 - clock * 330.0, a.y * 1.5 + 90.0) / TILE).g * 0.38;
 	float d = n + (troop - 0.58) * 0.62 + gust * 0.10 - (1.0 - m.r) * 0.5 - (1.0 - much);
+	// (toward the banks it thins out in streaks, here sooner, there later, and is nowhere cut off)
+	vec2 out_ = abs(p - mid - vec2(0.0, 20.0)) / vec2(860.0, 300.0);
+	d -= 1.1 * smoothstep(0.62, 1.12, max(out_.x, out_.y) + (n - 0.5) * 0.9 + (troop - 0.55) * 0.5);
+	d -= 0.8 * (1.0 - smoothstep(0.86, 1.16, length((p - mid - vec2(0.0, -216.0)) / vec2(128.0, 88.0))));
 	float v = d > 0.80 ? 0.66 : d > 0.70 ? 0.46 : d > 0.62 ? 0.26 : 0.0;
 	if (v > 0.0) {
 		vec3 s = tone(d > 0.80 ? SNOW + 6 : d > 0.70 ? SNOW + 5 : SNOW + 4);
@@ -241,10 +251,11 @@ func lay_on(m, on_) -> void:
 	_low_mat.shader = Shader.new()
 	_low_mat.shader.code = LOW
 	for q in [["cuts", _view.get_texture()], ["grain", load("res://assets/fx/wolf_billows.png")], ["drift", load("res://assets/fx/wolf_drifts.png")], ["ground", lake.ground_pic], ["bare", lake.bare_pic], ["tones", lake.tones],
-			["org", mid - SPAN / 2.0], ["span", SPAN], ["pic", lake.pic_at()], ["bare_at", mid + Vector2(lake.land["bare"]["x"], lake.land["bare"]["y"])]]:
+			["org", mid - SPAN / 2.0], ["span", SPAN], ["pic", lake.pic_at()], ["bare_at", mid + Vector2(lake.land["bare"]["x"], lake.land["bare"]["y"])], ["mid", mid]]:
 		_low_mat.set_shader_parameter(q[0], q[1])
 	_low = Polygon2D.new()
-	var b := Rect2(mid + Vector2(lake.land["bare"]["x"], lake.land["bare"]["y"]), Vector2(lake.land["bare"]["w"], lake.land["bare"]["h"])).intersection(Rect2(mid - SPAN / 2.0, SPAN))
+	# (as wide as the hall's picture, so that it never ends where one sees)
+	var b := Rect2(mid + Vector2(-1380.0, lake.land["bare"]["y"]), Vector2(2760.0, lake.land["bare"]["h"]))
 	_low.polygon = PackedVector2Array([b.position, Vector2(b.end.x, b.position.y), b.end, Vector2(b.position.x, b.end.y)])
 	_low.material = _low_mat
 	lake.flats.add_child(_low)
@@ -342,7 +353,7 @@ func _process(dt: float) -> void:
 	_bank()
 	for i in range(prints.size() - 1, -1, -1):
 		prints[i][3] += dt
-		if float(prints[i][3]) > 2.6:
+		if float(prints[i][3]) > (PRINT_LASTS if prints[i][4] else 2.6):
 			prints.remove_at(i)
 	for i in range(_bits.size() - 1, -1, -1):
 		var b: Array = _bits[i]
@@ -547,13 +558,15 @@ func _wave_sheet(n: Polygon2D, line: Array, falls: float, up_: float, foot := Ve
 
 # --- his prints ---
 
-## One paw pressed into it at `p`, going `way` (world).
+## Two paws pressed into it at `p`, going `way` (world), as a wolf goes: the fore paw, and the hind paw close behind it, nearly in one line; the next pair a little to
+## the other side.
 func press(p: Vector2, way: Vector2, side: float, quick: float) -> void:
 	var s := Iso.to_screen(way.x, way.y).normalized()
-	var at_ := Iso.to_screen(p.x, p.y) + Vector2(-s.y, s.x * 0.5) * 12.0 * side
+	var at_ := Iso.to_screen(p.x, p.y) + Vector2(-s.y, s.x * 0.5) * 7.0 * side
 	var on_snow: bool = lake.snowy(p)
 	lake.sound("wolfn_print" if on_snow else "wolfn_claw", -9.0 + 9.0 * quick)
-	prints.append([at_.round(), s, side, 0.0, on_snow])
+	for i in 2:
+		prints.append([(at_ - s * Vector2(42.0, 34.0) * i + Vector2(-s.y, s.x * 0.5) * (2.0 - 5.0 * i) * side).round(), s, side, -0.05 * (1 - i), on_snow])
 	for i in (7 if on_snow else 3):
 		var a := s.rotated(randf_range(-1.1, 1.1)) * randf_range(30.0, 95.0) * (0.6 + 0.6 * quick)
 		_bits.append([at_ + s * 6.0, Vector2(a.x, a.y * 0.6), 1.0, randf_range(60.0, 150.0) * (0.6 + 0.5 * quick), 0.0, randf_range(1.5, 4.0)])
@@ -568,8 +581,10 @@ func _draw() -> void:
 	for q in prints:
 		var s: Vector2 = q[1]
 		var old := smoothstep(1.7, 2.6, float(q[3]))
+		if float(q[3]) < 0.0:
+			continue
 		if q[4]:
-			_paw(q[0], s, 1.0 - old)
+			_paw(q[0], s, float(q[3]) / PRINT_LASTS)
 		else:
 			# (on the ice: four white scratches of his claws, the way he ran)
 			var o := Vector2(-s.y, s.x * 0.5)
@@ -584,22 +599,45 @@ func _draw() -> void:
 		draw_rect(Rect2(((b[0] as Vector2) - Vector2(r / 2.0, float(b[2]) + r / 2.0)).round(), Vector2(maxf(1.0, roundf(r)), maxf(1.0, roundf(r)))), c)
 
 
-## (a wolf's paw: a broad pad, four toes, a claw's nick before each; its far wall in shade, its near lip in the light)
-func _paw(at_: Vector2, s: Vector2, k: float) -> void:
+## (a wolf's paw: a broad pad, four toes, a claw's nick before each, pressed into the crust: a hollow in blue shade, deepest under the wall the light comes over;
+## only its lower right rim stands in the light. `old`, 0 to 1: the wind fills it, from its edges in)
+func _paw(at_: Vector2, s: Vector2, old: float) -> void:
 	var o := Vector2(-s.y, s.x)
+	var small := 1.0 - 0.42 * smoothstep(0.25, 1.0, old)
+	var fade := 1.0 - smoothstep(0.75, 1.0, old)
+	# [along, across, half as long, half as wide]
+	const PARTS := [[-4.6, 0.0, 5.2, 6.4], [4.4, -6.6, 3.3, 2.5], [8.6, -2.5, 3.7, 2.4], [8.6, 2.5, 3.7, 2.4], [4.4, 6.6, 3.3, 2.5]]
 	for lay in 3:
-		var c: Color = [_tone(7), _tone(1), _tone(2)][lay]
-		c.a = k
-		var by: Vector2 = [Vector2(0, 2), Vector2.ZERO, Vector2(0, 1)][lay]
-		var sz: float = [1.0, 1.0, 0.62][lay]
-		for q in [[-3.0, 0.0, 7.0, 6.0], [6.5, -6.4, 3.4, 2.7], [9.5, -2.3, 3.8, 2.7], [9.5, 2.3, 3.8, 2.7], [6.5, 6.4, 3.4, 2.7]]:
+		if lay == 0 and old > 0.45:
+			continue
+		var c: Color = [_tone(6), _tone(1 if old < 0.3 else 2), _tone(0 if old < 0.3 else 1)][lay]
+		c.a = fade * [0.85 * (1.0 - old / 0.45), 1.0, 1.0][lay]
+		for i in PARTS.size():
+			var q: Array = PARTS[i]
 			var pts := PackedVector2Array()
-			for i in 10:
-				var a := i * TAU / 10.0
-				var v: Vector2 = s * (float(q[0]) + cos(a) * float(q[2]) * sz) + o * (float(q[1]) + sin(a) * float(q[3]) * sz)
-				pts.append((at_ + Vector2(v.x, v.y * 0.62) * 1.4 + by).round())
+			var n := 12
+			var sz: float = [1.0, 1.0, 0.62][lay] * small
+			# (the rim: down and to the right of it; the deep: up and to the left in it)
+			var by: Vector2 = [Vector2(2, 2), Vector2.ZERO, Vector2(-1, -1)][lay] * (1.0 if i == 0 or lay != 0 else 0.5)
+			for k in n:
+				var a := k * TAU / n
+				var u: float = float(q[0]) + cos(a) * float(q[2]) * sz
+				var w: float = float(q[1]) + sin(a) * float(q[3]) * sz
+				if i == 0:
+					# (the pad: broad behind, drawn in before, a dent in its hind edge)
+					w *= 1.0 - 0.30 * cos(a)
+					u += 1.6 * maxf(0.0, -cos(a)) * (1.0 - absf(sin(a)) * 1.4)
+				var v: Vector2 = s * u + o * w
+				pts.append((at_ + Vector2(v.x, v.y * 0.62) * 1.55 + by).round())
 			if not Geometry2D.triangulate_polygon(pts).is_empty():
 				draw_colored_polygon(pts, c)
+	# (the claws, while it is sharp)
+	if old < 0.35:
+		var c := _tone(1)
+		for q in PARTS.slice(1):
+			var v: Vector2 = s * (float(q[0]) + float(q[2]) + 2.0) + o * float(q[1])
+			var w: Vector2 = v + s * 2.2
+			draw_line((at_ + Vector2(v.x, v.y * 0.62) * 1.55).round(), (at_ + Vector2(w.x, w.y * 0.62) * 1.55).round(), c, 1.0)
 
 
 ## (nothing of the glade's here)

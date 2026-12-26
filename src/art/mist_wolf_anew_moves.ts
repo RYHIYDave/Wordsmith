@@ -227,7 +227,7 @@ const SINKS: Key<WaPose>[] = [
   [0.4, { root: [16, 0, -46], ghost: 1, gone: 0.6, gather: 0, eyes: 0.8 }, 'lin'],
 ];
 
-export const WA_LISTS = ['idle', 'walk', 'attack', 'die', 'reel', 'claw', 'howl', 'lunge', 'cloud', 'breath', 'arrive', 'nose', 'snap', 'tumble', 'sink', 'leap', 'cry', 'haul', 'rush', 'cross', 'last'] as const;
+export const WA_LISTS = ['idle', 'walk', 'attack', 'die', 'reel', 'claw', 'howl', 'lunge', 'cloud', 'breath', 'arrive', 'nose', 'snap', 'tumble', 'sink', 'leap', 'cry', 'haul', 'rush', 'cross', 'last', 'pant'] as const;
 export type WaList = (typeof WA_LISTS)[number];
 /** Each list's pictures: how many, how many a second. */
 export const WA_MOVES: Readonly<Record<WaList, { n: number; fps: number }>> = {
@@ -235,7 +235,7 @@ export const WA_MOVES: Readonly<Record<WaList, { n: number; fps: number }>> = {
   claw: { n: 58, fps: 30 }, howl: { n: 94, fps: 30 }, lunge: { n: 55, fps: 30 }, cloud: { n: 97, fps: 30 },
   breath: { n: 10, fps: 20 }, arrive: { n: 112, fps: 30 },
   nose: { n: 20, fps: 20 }, snap: { n: 23, fps: 30 }, tumble: { n: 44, fps: 20 }, sink: { n: 9, fps: 20 },
-  leap: { n: 29, fps: 30 }, cry: { n: 63, fps: 20 }, haul: { n: 16, fps: 20 }, rush: { n: 10, fps: 20 }, cross: { n: 10, fps: 20 }, last: { n: 12, fps: 8 },
+  leap: { n: 29, fps: 30 }, cry: { n: 63, fps: 20 }, haul: { n: 16, fps: 20 }, rush: { n: 10, fps: 20 }, cross: { n: 10, fps: 20 }, last: { n: 12, fps: 8 }, pant: { n: 14, fps: 20 },
 };
 const KEYS: Partial<Record<WaList, Key<WaPose>[]>> = { attack: BITE, claw: CLAW, howl: HOWL, lunge: LUNGE, cloud: CLOUD, reel: REEL, die: DIE, arrive: ARRIVES, snap: SNAPS, tumble: TUMBLES, sink: SINKS, leap: LEAPS, cry: CRIES };
 const RULE: Partial<Record<WaList, WolfMove>> = { attack: 'bite', claw: 'claw', howl: 'howl', lunge: 'lunge', cloud: 'cloud' };
@@ -285,6 +285,12 @@ function rush(t: number, fog: boolean): WaPose {
 function last(t: number): WaPose {
   const a = (t / 1.5) * Math.PI * 2;
   return { ...S, ...STAND1, t, loop: 1.5, root: [0, 0, 0.8 * Math.sin(a)], neckUp: 8, headUp: -8, snarl: 0, ears: 0, bristle: 0, eyes: 1, tailUp: -14 + 3 * Math.sin(a), wind: [-9, 0, 1] };
+}
+/** WINDED: it has thrown itself at nobody and stands there on spread legs, its head hanging, its tongue out, its sides going like a bellows. */
+function pant(t: number): WaPose {
+  const a = (t / 0.7) * Math.PI * 2, q = Math.sin(a), late = Math.sin(a - 0.9);
+  return { ...S, t, loop: 0.7, whole: 0.35, root: [-3 - 2 * late, 0, -9 + 4 * q], pitch: 6 + 2.4 * late, arch: 4 + 7 * q, swell: 0.02 + 0.2 * q, tongue: 0.6 + 0.4 * late, neckUp: -37 + 5 * late, headUp: -13 + 4 * late, headTurn: 4, headTilt: 3 * late, jaw: 0.72 + 0.16 * late, snarl: 0.1, ears: 0.75, bristle: 0.05, eyes: 0.9, claws: 0.15, gather: 0.95, tailUp: -22,
+    pawFL: [27, 21, 0], pawFR: [33, -21, 0], pawHL: [-32, 18, 0], pawHR: [-20, -18, 0], wind: [-7 - 3 * q, 0, 2], lag: [0, 0, -2 * q], tailLag: [0, 2 * late, 0] };
 }
 /** THE BREATH OF ITS HOWL: a wolf of nothing but fog, at full stretch: gathered under itself, flung out. */
 function breath(t: number): WaPose {
@@ -343,6 +349,7 @@ function poseAt(list: string, t: number): WaPose {
   if (l === 'haul') return haul(t);
   if (l === 'rush' || l === 'cross') return rush(t, l === 'rush');
   if (l === 'last') return last(t);
+  if (l === 'pant') return pant(t);
   let p = posed(S, KEYS[l] as Key<WaPose>[], t);
   if (l === 'cloud') p = strikes(p, t);
   const L1 = looseOf(l), q = L1[Math.min(L1.length - 1, Math.round(t * 120))], sh = held(l, t), c = carryOf(l, t);

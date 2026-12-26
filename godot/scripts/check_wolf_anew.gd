@@ -525,7 +525,7 @@ func _think_never(t: float, far: bool) -> void:
 	h.auto_dir = Vector2.ZERO
 	h.auto_whirl = false
 	h.auto_attack = false
-	if W.ph in ["under", "ring", "away"] or W.ph == "cry" and not far:
+	if W.ph in ["under", "ring", "away", "again"] or W.ph == "cry" and not far:
 		return
 	h._turn(d.normalized())
 	if d.length() > _near and W.ph != "haul":
@@ -613,16 +613,19 @@ func _think(t: float, far: bool) -> void:
 					_go(d)
 		"ring":
 			# (he sees which of them blinks, or takes another for it first)
+			# (and one time in four he does not find it before it springs)
 			if W.pt < 1.9:
 				return
-			var i: int = W.it_is if _mind2 < 0.62 or W.pt > 3.1 else _wrong
+			var i: int = W.it_is if (_mind2 < 0.62 or W.pt > 3.1) and _mind != "late" else _wrong
 			var e: Vector2 = W.eyes[i]["at"] - h.world
 			h._turn(e.normalized())
 			if e.length() > _near and _hand != "far":
 				_go(e)
 			h.auto_attack = e.length() < _near + 0.6 or _hand == "far"
 		"leap":
-			if _mind == "aside" or _mind == "wait" and _mind2 < 0.5:
+			if _mind == "late" and (not W.second or _mind2 < 0.5):
+				pass
+			elif _mind == "aside" or _mind == "wait" and _mind2 < 0.5:
 				_go(d.orthogonal())
 			else:
 				h._turn(d.normalized())
@@ -644,6 +647,25 @@ func _think(t: float, far: bool) -> void:
 			elif d.length() > _near:
 				_go(d)
 			h.auto_attack = _mind != "late" or W.pt > 0.4
+		"winded":
+			# (it stands there winded: at it, or shot)
+			h._turn(d.normalized())
+			if d.length() > _near:
+				_go(d)
+			h.auto_attack = d.length() < _near + 0.6
+			h.auto_whirl = h.auto_attack and h.cls == "warrior"
+		"again":
+			# (it is behind him now: one in two sees the eyes in time)
+			if W.pt > 0.3 and _mind2 < 0.5:
+				var e: Vector2 = (W.mid + (boss.world - W.mid).normalized() * W.RING["r"]) - h.world
+				h._turn(e.normalized())
+				h.auto_attack = e.length() < _near + 0.6
+		"through":
+			if _mind == "aside":
+				_go(d.orthogonal())
+			elif _mind == "wait":
+				h._turn(d.normalized())
+				h.auto_attack = true
 		"tumble", "sink":
 			h._turn(d.normalized())
 			# (it lies: first away from it, then shoot)
@@ -1381,6 +1403,20 @@ func _page() -> void:
 					await _till(func(): return W.ph == "tumble" and W.pt > 0.55)
 				else:
 					await _till(func(): return W.ph == "leap" or W.pt > 3.97)
+			"through", "sign_through", "again", "back":
+				# (from half its life on: out of the wall, over him, into the wall; and back)
+				await _again(mid, true)
+				W._ring_begins(boss, h)
+				W.it_is = 1
+				boss.world = W.eyes[1]["at"]
+				var when: Array = {"sign_through": ["ring", 3.9], "through": ["through", 0.36], "again": ["again", 0.46], "back": ["leap", 0.30]}[what]
+				await _till(func(): return W.ph == when[0] and W.pt > when[1], 9.0)
+			"winded":
+				await _again(Vector2(2.6, -1.8))
+				_before_him(4.4, Vector2(-0.94, 0.34))
+				boss.face = Vector2(1, 0)
+				W.to("winded")
+				await _till(func(): return W.pt > 0.62)
 			"howl", "wave", "sign_wave", "lee", "wave_in", "wave_out":
 				# (on his lake where he looks to the right, as on his page)
 				var at := Vector2(1.6, 0.4) if not G.icy else Vector2(0.4, 3.2)

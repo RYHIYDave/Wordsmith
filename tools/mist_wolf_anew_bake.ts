@@ -16,7 +16,7 @@ import { encodeGrey } from './png_grey';
 const ORDER = ['front', 'back', 'toward', 'frontL', 'sideL', 'backL', 'away', 'side'] as const;
 const arg = (k: string): string | undefined => process.argv.find((a) => a.startsWith(`${k}=`))?.slice(k.length + 1);
 /** Those seen from all eight sides; the sides its moves are made from. */
-const ALL_ROUND = ['idle', 'walk', 'reel', 'die', 'nose', 'snap', 'sink', 'leap', 'haul', 'cross'], GRID = ['front', 'back', 'frontL', 'backL'];
+const ALL_ROUND = ['idle', 'walk', 'reel', 'die', 'nose', 'snap', 'sink', 'leap', 'haul', 'cross', 'pant'], GRID = ['front', 'back', 'frontL', 'backL'];
 /** (its arrival: the two ways round it plays) */
 const seen = (list: string, side: string): boolean => ALL_ROUND.includes(list) || (list === 'arrive' || list === 'cry' || list === 'last' ? ['front', 'frontL'] : list === 'rush' ? ['front', 'frontL', 'toward', 'side', 'sideL'] : GRID).includes(side);
 const lists = (arg('lists')?.split(',') ?? [...WA_LISTS]) as (typeof WA_LISTS)[number][];

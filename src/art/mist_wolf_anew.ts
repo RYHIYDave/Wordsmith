@@ -74,6 +74,10 @@ export interface WaPose {
   /** Seconds after which it comes round again to where it was (its stand, its walk), 0: it does not. */
   loop: number;
   rimless?: boolean;
+  /** Its sides drawn in (less than 0) or blown out: how it fights for breath. */
+  swell?: number;
+  /** Its tongue out over its lip, 0 to 1. */
+  tongue?: number;
   /** Its tail swung out to its right, degrees. */
   tailSide?: number;
 }
@@ -136,7 +140,9 @@ const section = (x: number, z: number, w: number, up: number, dn: number, j: num
   const a = ((j + 0.5) / NC) * Math.PI * 2 + Math.PI / 2, c = Math.cos(a), s = Math.sin(a);
   return [x, c * w * (s > 0.6 ? 0.8 : 1), z + (s > 0 ? s * up : s * dn)];
 };
-const trunkAt = (x: number, j: number, out = 1): V3 => {
+let SWELL = 0;
+const trunkAt = (x: number, j: number, wide = 1): V3 => {
+  const out = wide * (1 + SWELL * Math.exp(-(((x - 8) / 21) ** 2)));
   let i = 0;
   while (i < TRUNK.length - 2 && TRUNK[i + 1][0] > x) i++;
   const a = TRUNK[i], b = TRUNK[i + 1], k = clamp((a[0] - x) / (a[0] - b[0])), m = a.map((v, n) => mixn(v, b[n], k));
@@ -159,6 +165,7 @@ function lock(b: Solid7, name: string, m: number, o: V3, d: V3, n: V3, long: num
 export function solidOf(p: WaPose): WaSolid {
   const a = new Solid7(), f: Puff[] = [];
   a.fire = WARM;
+  SWELL = p.swell ?? 0;
   const J = jointsOf(p), { B, N, H } = J;
   const solid = 1 - clamp(p.ghost);
   const hide = a.stuff({ ramp: HIDE, gain: 1.24, lift: -0.015, edge: true, gloss: 0.955, shine: 1, whole: 5 });
@@ -360,7 +367,12 @@ export function solidOf(p: WaPose): WaSolid {
     const Q = J.J, js = (x: number, w: number, top: number, dn: number): V3[] => [Q([x, w, top]), Q([x, w * 0.9, top - dn * 0.6]), Q([x, w * 0.4, top - dn]), Q([x, -w * 0.4, top - dn]), Q([x, -w * 0.9, top - dn * 0.6]), Q([x, -w, top])];
     a.loft('jaw', hide, [js(3, 7, -4.4, 5.4), js(10, 6.2, -5, 5.2), js(20, 4.9, -5.6, 4), js(29, 3.9, -5.8, 3.2), js(33, 2.6, -5.8, 2.2)], { cap: [true, true] });
     a.loft('jawlip', lip, [-1, 1].map((s) => [[4, 7.1, -4.2], [12, 6.2, -4.9], [21, 5.1, -5.4], [30, 4, -5.6], [33.6, 1.2, -5.6]].map(([x, y, z]) => Q([x, s * y, z]))), { open: true });
-    if (jw > 0.2) { a.loft('tongue', gum, [[6, 0, -4.6], [14, 0, -4], [22, 0, -4.2 + jw], [29, 0, -5.4 + jw * 1.2]].map(([x, , z], i) => [Q([x, 2.8 - i * 0.25, z]), Q([x, 0, z - 0.8]), Q([x, -2.8 + i * 0.25, z])]), { open: true, dk: () => 0.16 }); }
+    if (p.tongue) {
+      // (out over its lower lip, and from there it hangs, whichever way its head is held)
+      const u = p.tongue, row = (c: V3, w: number, up: V3): V3[] => [add(c, mul(side, w * K)), add(c, up), add(c, mul(side, -w * K))], lipAt = Q([29.5, 2.4, -2.2]), out = J.dir(Q, [0, 0, 0], [1, 0, 0]), flat = norm([out[0], out[1], 0], [1, 0, 0]), bow: V3 = mul(flat, 0.9 * K);
+      a.loft('tongue', gum, [row(Q([9, 0, -3.6]), 3.2, [0, 0, 0.8 * K]), row(Q([20, 1.4, -2.6]), 3.4, [0, 0, 0.8 * K]), row(lipAt, 3.3, bow), ...[[2.6, 3.4], [3.4, 8 + 2 * u], [2.6, 12 + 4 * u], [1.4, 14.5 + 5 * u]].map(([f, d], q) => row(add(lipAt, add(mul(flat, f * K), [0, 0, -d * K])), [3.3, 3.2, 2.5, 1][q], bow))], { open: true, dk: () => -0.16 });
+    }
+    else if (jw > 0.2) { a.loft('tongue', gum, [[6, 0, -4.6], [14, 0, -4], [22, 0, -4.2 + jw], [29, 0, -5.4 + jw * 1.2]].map(([x, , z], i) => [Q([x, 2.8 - i * 0.25, z]), Q([x, 0, z - 0.8]), Q([x, -2.8 + i * 0.25, z])]), { open: true, dk: () => 0.16 }); }
     for (let i = 0; i < 3; i++) lock(a, `beard${i}`, slate, Q([8 - i * 4, 0, -10]), norm(add(add(J.dir(Q, [0, 0, 0], [-1, 0, 0]), [0, 0, -0.75]), mul(p.lag, 0.04))), side, (11 + i * 2) * K, 7 * K, 0.8, -0.03);
   }
 
