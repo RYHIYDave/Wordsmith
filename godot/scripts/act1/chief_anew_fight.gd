@@ -1292,8 +1292,11 @@ class Painted extends Node2D:
 
 	func _draw() -> void:
 		if low:
-			for i in f.scars.size():
-				_scar(f.scars[i], float(i))
+			if f.in_jungle:
+				preload("res://scripts/act1/chief_jungle_ground.gd").lay(self, f.scars, _leaf)
+			else:
+				for i in f.scars.size():
+					_scar(f.scars[i], float(i))
 			if f.s.get("ph", "") == "up" and f.s.has("tree") and float(f.s["t"]) > 0.55 and float(f.s["t"]) < 1.32:
 				_gives(f.s["tree"].lerp(f.m.world, 0.6), (float(f.s["t"]) - 0.55) / 0.75)
 			var way: Array = f.sign_of_way()

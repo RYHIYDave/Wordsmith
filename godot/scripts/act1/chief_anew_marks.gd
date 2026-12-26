@@ -32,6 +32,7 @@ static func of_place(anew: bool, jungle := false) -> void:
 	if now == _of:
 		return
 	_of = now
+	_cloth = {}
 	MEADOW = _all(["#74883c", "#94a64c", "#b4c062"] if jungle else ["#7c8e4e", "#94a45c", "#a4b468"])
 	PRESSED = _all(["#d2d89a", "#bcc878", "#e6ecb8"] if jungle else ["#cbd894", "#b4c478", "#dde6b0"])
 	if jungle:
@@ -41,6 +42,11 @@ static func of_place(anew: bool, jungle := false) -> void:
 		DUST = _all(["#94744e", "#b8946a", "#d8b88c", "#ecd8b0"])
 		STONE = _all(["#3c404a", "#8a8e7c", "#cecab0"])
 		PLANK = _all(["#968c48", "#5a5438", "#c0b468", "#403c34"])
+		# (what rises of the city's ground is the ground: its turf and its earth, painted, on every piece of it as broad as a hand; each piece's own tone dims them)
+		for q in [["turf", MEADOW + TURF.slice(1), Color("#aebc63")], ["earth", SOIL.slice(1), Color("#c09b6b")]]:
+			var t: Texture2D = load("res://assets/trollcity/%s.png" % q[0])
+			for col in q[1]:
+				_cloth[col] = [t, Color(minf(1.0, col.r / q[2].r), minf(1.0, col.g / q[2].g), minf(1.0, col.b / q[2].b))]
 		return
 	DEEP = Color("#1a1030" if anew else "#170f22")
 	SOIL = _all(["#33232f", "#54393a", "#80604a", "#ac8a60"] if anew else ["#2a1c2a", "#46302e", "#6a4a38", "#927050"])
@@ -70,13 +76,25 @@ static func _pt(p: Dictionary, f: float, l: float, up := 0.0) -> Vector2:
 	return (Iso.to_screen(w.x, w.y) - Vector2(0.0, up)).round()
 
 
-## A flat piece; none too thin to be drawn.
-static func _poly(c: CanvasItem, pts: PackedVector2Array, col: Color) -> void:
+## The city's own turf and earth, by the tone they stand for: [the picture, how it is dimmed]; none anywhere else.
+static var _cloth := {}
+
+
+## A flat piece; none too thin to be drawn. (`lay`: where on the ground each of its corners belongs, if that is not where it is)
+static func _poly(c: CanvasItem, pts: PackedVector2Array, col: Color, lay := PackedVector2Array()) -> void:
 	var a := 0.0
 	for i in pts.size():
 		var q := pts[(i + 1) % pts.size()]
 		a += pts[i].x * q.y - q.x * pts[i].y
 	if absf(a) < 3.0:
+		return
+	if absf(a) > 90.0 and _cloth.has(col):
+		if pts.size() == 3 or not Geometry2D.triangulate_polygon(pts).is_empty():
+			c.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+			var on := PackedVector2Array()
+			for q in (lay if lay.size() == pts.size() else pts):
+				on.append(q / Vector2(256.0, 128.0))
+			c.draw_colored_polygon(pts, _cloth[col][1], on, _cloth[col][0])
 		return
 	if pts.size() == 3:
 		c.draw_colored_polygon(pts, col)
@@ -552,7 +570,9 @@ static func _plate(c: CanvasItem, p: Dictionary, l: float, q: Dictionary, a: flo
 		big = maxf(big, absf((w - q["c"]).dot(way)))
 	var top := PackedVector2Array()
 	var foot := PackedVector2Array()
+	var lay := PackedVector2Array()
 	for w in q["v"]:
+		lay.append(_pt(p, w.x, l + w.y))
 		var o: Vector2 = q["c"].lerp(w, 1.0 - 0.13 * a)
 		var t: float = 0.5 + 0.5 * (w - q["c"]).dot(way) / big
 		top.append(_pt(p, o.x, l + o.y, up * (0.15 + 0.85 * t)))
@@ -566,12 +586,13 @@ static func _plate(c: CanvasItem, p: Dictionary, l: float, q: Dictionary, a: flo
 			c.draw_line(foot[i].lerp(top[i], 0.45), foot[j].lerp(top[j], 0.5), SOIL[1 if top[i].y > top[j].y else 0], 1.0)
 	# (which way it lies to the light, from the upper left)
 	var lies := Iso.to_screen(way.x, way.y).normalized().dot(Vector2(0.7, 0.7))
-	_poly(c, top, MEADOW[2] if lies > 0.45 else MEADOW[1] if lies > -0.35 else MEADOW[0])
+	_poly(c, top, MEADOW[2] if lies > 0.45 else MEADOW[1] if lies > -0.35 else MEADOW[0], lay)
+	var mid_ := _pt(p, q["c"].x, l + q["c"].y)
 	var m := _pt(p, q["c"].x, l + q["c"].y, up * 0.6)
 	for i in n:
 		var j := (i + 1) % n
 		if h(i, q["id"], 88.0) > 0.62:
-			_poly(c, PackedVector2Array([top[i], top[j], m]), MEADOW[1] if lies > 0.45 else MEADOW[0])
+			_poly(c, PackedVector2Array([top[i], top[j], m]), MEADOW[1] if lies > 0.45 else MEADOW[0], PackedVector2Array([lay[i], lay[j], mid_]))
 		# (blades over its edge, and where it is highest a splinter of the enemy's colour in the tear)
 		for z in 3:
 			var o := top[i].lerp(top[j], (z + h(i, z, 89.0)) / 3.0)

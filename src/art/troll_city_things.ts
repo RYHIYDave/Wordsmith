@@ -247,7 +247,15 @@ export function lair(X: number, Y: number, t: number, s: number, wide: number, h
     const p = patch(u, w, z), edge = mn(p.a, 1 - p.a, p.b, 1 - p.b), hem = 0.1 + 0.34 * noise(u * 2.6, w > 0 ? 3 : 9, s) + 0.08 * ab(fr(u * 4.2) - 0.5);
     return mx(ab(over(u, w, z) - 0.05 * h2(p.i, p.j, s + 8) - 0.05 * mn(1, edge * 6)) - 0.035, hem - z, u - 0.02 - 0.16 * noise(z * 2.4, w * 2.2, s + 2), -(u + long) - 0.25, p.kind > 0.94 ? 0.09 - edge * 0.5 : -9) * 0.62;
   };
-  const back = (u: number, w: number, z: number): number => mx(over(u, w, z) + 0.13, u + 0.5 + 0.12 * Math.sin(z * 5 + w * 3), -(u + long + 0.02), -z);
+  // WHAT IS IN IT, in the last of the light: its ribs, going on back into the dark; a floor trodden hard; a bed of furs, a roll at its head; a bone, gnawed, by the mouth
+  const back = (u: number, w: number, z: number): number => mx(over(u, w, z) + 0.1, u + long * 0.8, -(u + long + 0.02), -z);
+  const within: { a: V3; b: V3; r: number }[] = [];
+  bows.forEach((q, i) => { if (i) for (const e of [-1, 1]) for (let k = 0; k < 5; k++) { const at = (g: number): V3 => { const an = g * 1.62; return [q.u + 0.08 * Math.sin(g * 3 + i), e * Math.cos(an) * q.w * 0.88 + q.l * Math.sin(an), Math.sin(an) * q.h * 0.92]; }; within.push({ a: at(k / 5), b: at((k + 1) / 5), r: 0.105 - 0.008 * k }); } });
+  const bow = (u: number, w: number, z: number): number => { let e = 9; for (const q of within) if (ab(u - q.a[0]) < 0.5) e = mn(e, capsule(u, w, z, q.a, q.b, q.r, q.r - 0.008)); return e; };
+  const trod = (u: number, w: number, z: number): number => mx(over(u, w, z) + 0.02, z - 0.05 - 0.03 * noise(u * 3, w * 3, s), u - 0.12 - 0.3 * noise(w * 2, 3, s), -z - 0.2);
+  const furs = (u: number, w: number, z: number): number => { const y = w - bows[1].l * 0.3, soft = 0.05 * noise(u * 7, w * 7 + z * 5, s + 31); return mn(melt(egg(u, y, z, -1.02, 0.1 * wide, 0.1, 0.62, 0.74 * wide, 0.27), egg(u, y, z, -0.78, -0.3 * wide, 0.12, 0.42, 0.4 * wide, 0.22), 0.12), egg(u, y, z, -1.2, 0.34 * wide, 0.42, 0.26, 0.34 * wide, 0.2)) + soft; };
+  const gnawed = (u: number, w: number, z: number): number => { const a = [-0.16, 0.42 * wide, 0.12], b = [0.02, -0.02 * wide, 0.13]; let e = capsule(u, w, z, a, b, 0.055, 0.05); for (const q of [a, b]) for (const o of [-0.06, 0.06]) e = mn(e, hy(u - q[0] - o, w - q[1] - (q === a ? 0.05 : -0.05), z - q[2]) - 0.075); return e; };
+  const inside = (u: number, w: number, z: number): [number, number] => { const L = [back(u, w, z), trod(u, w, z), bow(u, w, z), furs(u, w, z), gnawed(u, w, z)]; let k = 0; for (let i = 1; i < 5; i++) if (L[i] < L[k]) k = i; return [L[k], k]; };
   // (logs split and heaped against its two sides)
   const logs = Array.from({ length: 11 }, (_, i) => { const e = i & 1 ? 1 : -1, k = Math.floor(i / 2), u = -0.25 - k * long * 0.17, q = arch(u); return { a: [u - 0.7 + 0.3 * h2(i, s, 11), e * (q.w * 1.02 + 0.24 + 0.1 * (k & 1)) + q.l * 0.2, 0.13 + (k % 3 === 1 ? 0.24 : 0)], b: [u + 0.62, e * (q.w * 1.02 + 0.3 + 0.24 * h2(i, s, 12)) + q.l * 0.2, 0.12 + (k % 3 === 1 ? 0.26 : 0) + 0.2 * h2(i, s, 13)] }; });
   const heap = (u: number, w: number, z: number): number => { let e = 9; for (const q of logs) e = mn(e, capsule(u, w, z, q.a, q.b, 0.15, 0.13)); return e; };
@@ -267,10 +275,12 @@ export function lair(X: number, Y: number, t: number, s: number, wide: number, h
     return { e, y, t, dry };
   };
   out.push({ f: V(near((u, w, z) => leafAt(u, w, z).e)), box, stand: false, d: d + 0.01, m: V((u, w, z) => (leafAt(u, w, z).dry ? PALM : LEAF)), v: V((u, w, z) => { const q = leafAt(u, w, z); return -0.5 + (ab(q.y) < 0.07 ? 1.4 : fr(q.t * 8 - ab(q.y) * 1.4) < 0.2 ? -0.9 : 0.2) + (q.y > 0 ? 0.4 : -0.3); }) });
-  out.push({ f: V(near((u, w, z) => mn(skin(u, w, z), back(u, w, z)) * 0.9)), box, stand: false, d,
-    m: V((u, w, z) => { if (over(u, w, z) < -0.02) return HEART; const p = patch(u, w, z); return p.kind < 0.4 ? HIDE : p.kind < 0.72 ? LEAF : p.kind < 0.86 ? PALM : BARK; }),
+  out.push({ f: V(near((u, w, z) => skin(u, w, z) * 0.9)), box, stand: false, d,
+    m: V((u, w, z) => { if (over(u, w, z) < -0.02 && u < -0.9) return HEART; const p = patch(u, w, z); return p.kind < 0.4 ? HIDE : p.kind < 0.72 ? LEAF : p.kind < 0.86 ? PALM : BARK; }),
     v: V((u, w, z) => {
-      if (over(u, w, z) < -0.02) return u > -0.3 ? 0.2 : -2.4;
+      const deep = over(u, w, z) < -0.02 ? 1.3 + 1.9 * mx(0, -u) : 0;
+      if (deep && u < -0.9) return -0.4 - deep * 0.5;
+      if (deep) return -deep + (noise(u * 5, z * 5 + w * 4, s + 9) > 0.6 ? -0.8 : 0);
       const p = patch(u, w, z), edge = mn(p.a, 1 - p.a, p.b, 1 - p.b), low = edge < 0.05 ? -1.5 : edge < 0.1 ? 0.5 : 0, n = noise(u * 5, z * 5 + w * 4, s + 9);
       if (p.kind < 0.4) return low + (n > 0.62 ? -1.3 : n > 0.55 ? -0.6 : 0.2) + (h2(Math.floor(u * 13), Math.floor((z + w) * 9), s) > 0.82 ? -0.7 : 0) + (p.kind < 0.2 ? -0.7 : 0.3);
       // (a leaf: its rib, the veins off it, a torn edge)
@@ -280,6 +290,9 @@ export function lair(X: number, Y: number, t: number, s: number, wide: number, h
   out.push({ f: V(near((u, w, z) => mn(frame(u, w, z)[0], heap(u, w, z), sag(u, w, z)) * 0.86)), box, stand: false, d: d + 0.02,
     m: V((u, w, z) => { const [e, b] = frame(u, w, z), h = heap(u, w, z), g = sag(u, w, z); return g < e && g < h ? LEAF : h < e ? (z > 0.36 && noise(u * 3, w * 3, s) > 0.6 ? MOSS : BARK) : b ? BONE : BARK; }),
     v: V((u, w, z) => { const h = heap(u, w, z), [e, b] = frame(u, w, z); return h < e ? (fr((z + w) * 9) < 0.25 ? -0.9 : 0.2) + (h2(Math.floor(u * 3), 1, s) - 0.5) * 0.8 : b ? 0.1 + (noise(z * 4 + u * 3, w * 4, s) > 0.66 ? -0.9 : 0.25) : -0.5; }) });
+  const TINT = [HEART, EARTH, BONE, HIDE, BONE];
+  out.push({ f: V(near((u, w, z) => inside(u, w, z)[0] * 0.86)), box, stand: false, d: d + 0.015, m: V((u, w, z) => TINT[inside(u, w, z)[1]]),
+    v: V((u, w, z) => { const k = inside(u, w, z)[1], far = mx(0, -u); return k === 0 ? -2.6 : k === 1 ? -1.2 - 1.6 * far + (noise(u * 8, w * 8, s) - 0.5) : k === 2 ? -0.6 - 1.7 * far : k === 3 ? -0.2 - 0.9 * far + 0.5 + (noise(u * 5 + w * 2, w * 15 - z * 9, s + 33) - 0.5) * 3.4 + (noise(u * 2, w * 2, s + 34) > 0.6 ? -1.1 : 0) + (z > 0.3 ? 0.8 : 0) : 0.9; }) });
   if (skull) {
     // THE BEAST'S SKULL over the mouth, looking down on who comes: broad between the eyes, a long snout, horns that go out and forward; one tooth is gone
     const q = bows[0], K = wide * 0.62, cz = q.h + 0.14, cw = q.l;

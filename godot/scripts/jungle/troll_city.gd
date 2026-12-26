@@ -49,16 +49,30 @@ uniform float t;
 varying vec2 at;
 void vertex() { at = VERTEX; }
 void fragment() {
-	// (at: from the fire's middle, up is below 0; it widens and leans as it goes up)
-	vec2 g = floor(at / 2.0) * 2.0;
-	float u = -g.y / 330.0;
-	float lean = 54.0 * u * u + 9.0 * sin(t * 0.7 + u * 5.0) * u;
-	float wide = 9.0 + 50.0 * u;
-	float x = (g.x - lean) / wide;
-	float n = texture(cloth, vec2((g.x - lean) * (0.9 - 0.4 * u), g.y * 0.8 + t * 46.0) / vec2(320.0, 320.0)).r * 0.75 + texture(cloth, vec2((g.x - lean) * 0.35 + 60.0, g.y * 0.4 + t * 30.0) / vec2(320.0, 320.0)).r * 0.6;
-	float h = n * (1.0 - x * x) - 0.26 - 0.5 * u * u;
-	vec3 c = mix(vec3(0.66, 0.66, 0.60), vec3(0.88, 0.90, 0.80), clamp(u * 1.2 + 0.25, 0.0, 1.0));
-	COLOR = u < 0.0 || u > 1.0 || h < 0.0 ? vec4(0.0) : vec4(h > 0.22 ? c * 1.08 : c, (0.42 - 0.38 * u) * step(0.03, u));
+	// (at: from the fire's middle, up is below 0. Three thin wisps out of one place: each curls the more the higher it is, drifts to the right, parts and is gone)
+	vec2 g = floor(at) + 0.5;
+	vec4 c = vec4(0.0);
+	for (int i = 0; i < 3; i++) {
+		float n = float(i), high = 128.0 + 30.0 * fract(n * 0.62 + 0.2);
+		float u = -g.y / high;
+		if (u < 0.02 || u > 1.0) { continue; }
+		float s = u * high * 0.052 - t * (1.15 + 0.12 * n) + n * 2.3;
+		float mid = 26.0 * u * u * (1.0 + 0.25 * n) + (n - 1.0) * 2.0 + (3.0 + 15.0 * u) * sin(s) * smoothstep(0.0, 0.25, u) + 6.0 * u * sin(s * 2.1 + n);
+		// (it moves with the air: a stretch of it is thick, the next all but torn through)
+		float thick = texture(cloth, vec2(n * 71.0, g.y * 1.1 + t * 21.0) / 320.0).r;
+		float half_ = (2.2 + 6.5 * u) * smoothstep(0.22, 0.6, thick) * (1.0 - smoothstep(0.6, 1.0, u));
+		float slope = abs(cos(s)) * (3.0 + 15.0 * u) * 0.052;
+		float d = (g.x - mid) / sqrt(1.0 + slope * slope);
+		if (abs(d) > half_) { continue; }
+		float e = d / max(half_, 0.8);
+		vec3 col = e < -0.25 ? vec3(0.90, 0.90, 0.82) : e < 0.45 ? vec3(0.76, 0.78, 0.72) : vec3(0.60, 0.64, 0.62);
+		float a = 0.78 * (1.0 - u * u) * (1.0 - 0.4 * abs(e));
+		// (its end goes in single dots, no edge of it is a line)
+		float grain = fract(sin(dot(floor(g), vec2(12.9898, 78.233))) * 43758.5453);
+		if (grain > 1.35 - u - 0.4 * abs(e)) { continue; }
+		c = vec4(mix(col, c.rgb, c.a), max(c.a, a));
+	}
+	COLOR = c;
 }
 """
 
@@ -94,7 +108,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	_mid_at = Iso.to_screen(more["fire"][0], more["fire"][1])
 	var sh: Array = _open(dir + "shared.solid")
 	_smoke = Polygon2D.new()
-	_smoke.polygon = PackedVector2Array([Vector2(-120, -330), Vector2(120, -330), Vector2(120, 0), Vector2(-120, 0)])
+	_smoke.polygon = PackedVector2Array([Vector2(-40, -156), Vector2(100, -156), Vector2(100, 0), Vector2(-40, 0)])
 	var m := ShaderMaterial.new()
 	m.shader = Shader.new()
 	m.shader.code = SMOKE

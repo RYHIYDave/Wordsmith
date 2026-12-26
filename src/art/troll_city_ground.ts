@@ -25,11 +25,11 @@ const BALD: [number, number, number][] = [[-7.6, 4.6, 1.5], [-6.2, 8.4, 1.1], [0
 /** THE SLABS: [where, how it is turned, how broad (half), which carving, how much has grown over it (0 to 1)]. */
 const SLABS: [number, number, number, number, number, number][] = [
   // (the road up to the great head)
-  [-5.7, -5.4, 0.05, 1.0, 1, 0.22], [-7.6, -7.0, -0.06, 0.98, 2, 0.3], [-3.7, -7.4, 0.1, 0.96, 3, 0.34], [-5.4, -7.6, -0.04, 1.02, 0, 0.5], [-7.7, -4.9, 0.12, 0.92, 0, 0.55], [-1.6, -8.4, 0.2, 0.9, 0, 0.6],
+  [-5.6, -5.3, 0.05, 1.1, 1, 0.16], [-7.7, -7.1, -0.06, 1.0, 2, 0.2], [-3.6, -7.5, 0.1, 1.0, 3, 0.2], [-5.4, -7.6, -0.04, 1.02, 0, 0.5], [-7.7, -4.9, 0.12, 0.92, 0, 0.55], [-1.6, -8.4, 0.2, 0.9, 0, 0.6],
   // (in the clearing, sunk, far apart)
-  [1.6, -2.9, 0.16, 1.0, 2, 0.5], [4.3, 1.3, -0.2, 0.98, 1, 0.5], [3.6, 6.6, 0.1, 1.0, 3, 0.36], [6.0, 5.0, -0.1, 0.94, 0, 0.5], [-5.6, 1.2, 0.3, 0.96, 0, 0.62], [6.9, -2.4, 0.08, 0.96, 0, 0.6], [1.4, 8.2, -0.08, 0.94, 0, 0.55],
+  [1.8, -3.0, 0.1, 1.22, 2, 0.2], [4.6, 1.4, -0.1, 1.22, 1, 0.2], [3.6, 6.4, 0.08, 1.2, 3, 0.2], [6.0, 5.0, -0.1, 0.94, 0, 0.5], [-5.6, 1.2, 0.3, 0.96, 0, 0.62], [6.9, -2.4, 0.08, 0.96, 0, 0.6], [1.4, 8.2, -0.08, 0.94, 0, 0.55],
   // (down the street)
-  [-0.6, 12.2, 0.05, 0.94, 0, 0.42], [1.2, 13.6, -0.08, 0.9, 3, 0.4], [-0.4, 15.4, 0.1, 0.96, 1, 0.34], [0.9, 17.4, -0.05, 0.94, 0, 0.3], [-0.5, 19.2, 0.08, 0.9, 2, 0.4],
+  [-0.6, 12.2, 0.05, 0.94, 0, 0.42], [1.2, 13.6, -0.08, 0.98, 3, 0.2], [-0.4, 15.4, 0.1, 1.0, 1, 0.2], [0.9, 17.4, -0.05, 0.94, 0, 0.3], [-0.5, 19.2, 0.08, 0.98, 2, 0.2],
 ];
 /** How deep a dot lies in one of his prints: over 0 in it. `u` along it, toes forward, `w` across, tiles. */
 const print = (u: number, w: number): number => {
@@ -38,22 +38,28 @@ const print = (u: number, w: number): number => {
   for (const t of [-1, 0, 1]) { const c = Math.cos(t * 0.32), s = Math.sin(t * 0.32), a = u - 0.24, b = w - t * 0.2, p = a * c + b * s, q = -a * s + b * c; d = mx(d, 1 - hy((p - 0.17) / 0.27, q / 0.15), 1 - hy((p - 0.48) / 0.13, q / 0.06)); }
   return d;
 };
-/** What is cut into a slab at (a, b) of it, from -1 to 1 each way: how near a dot is to a groove. */
-const carving = (kind: number, a: number, b: number): number => {
-  let d = ab(mx(ab(a), ab(b)) - 0.8);
+/** WHAT IS SUNK INTO A SLAB at (a, b) of it, from -1 to 1 each way: over 0 in it, as deep as that. One big shape each, no line: it stands upright to the eye, its foot toward the near corner. */
+const sunk = (kind: number, a: number, b: number): number => {
+  const p = (a - b) * Math.SQRT1_2, q = (a + b) * Math.SQRT1_2;
   if (kind === 1) {
-    // (a troll's hand: three broad fingers, a thumb, a palm)
-    const cap = (ax: number, ay: number, bx: number, by: number, r: number): number => { const ux = bx - ax, uy = by - ay, t = mn(1, mx(0, ((a - ax) * ux + (b - ay) * uy) / (ux * ux + uy * uy))); return hy(a - ax - ux * t, b - ay - uy * t) - r; };
-    d = mn(d, ab(mn(hy(a, b - 0.24) - 0.27, cap(-0.17, 0.05, -0.3, -0.46, 0.1), cap(0, 0, 0, -0.56, 0.1), cap(0.17, 0.05, 0.3, -0.46, 0.1), cap(0.2, 0.28, 0.52, 0.12, 0.09))));
-  } else if (kind === 2) {
-    // (a mouth with two tusks)
-    d = mn(d, b > -0.2 ? ab(hy(a / 1.1, (b + 0.2) / 0.72) - 0.52) * 0.7 : 9, ab(a) < 0.56 ? ab(b + 0.2) : 9);
-    for (const s of [-1, 1]) d = mn(d, ab(hy(a * s - 0.62, b + 0.22) - 0.3) + (a * s > 0.62 || b > -0.18 ? 9 : 0), ab(hy(a * s - 0.7, b + 0.16) - 0.5) + (a * s > 0.52 || b > -0.18 || b < -0.62 ? 9 : 0));
-  } else if (kind === 3) {
-    // (one of their own feet)
-    d = mn(d, ab(print(-b * 1.15, a * 1.05)) * 0.24);
+    // (a troll's hand: a broad palm, four short thick fingers spread wide, one of them the thumb)
+    // (as one sees it lying there: half as high as broad, so its fingers stand closer than on a wall)
+    const d = 1 - hy(p / 0.5, (q - 0.44) / 0.5); let g = 9;
+    for (const [x, t, l, r] of [[-0.12, -1.12, 0.86, 0.15], [-0.26, -0.3, 1.02, 0.135], [0.04, 0.02, 1.16, 0.14], [0.32, 0.34, 0.98, 0.135]]) { const ux = Math.sin(t), uy = -Math.cos(t), k = mn(l, mx(0, (p - x) * ux + (q - 0.44) * uy)); g = mn(g, hy(p - x - ux * k, q - 0.44 - uy * k) - r); }
+    return mx(d * 0.5, -g);
   }
-  return d;
+  if (kind === 3) {
+    // (a troll's foot, as his prints in the mud: a long heel, a broad ball, three toes apart, each drawn out into its claw)
+    let d = mx((1 - hy(p / 0.27, (q - 0.68) / 0.36)) * 0.3, (1 - hy(p / 0.42, (q - 0.24) / 0.34)) * 0.35);
+    for (const [x, t, l] of [[-0.25, -0.24, 0.86], [0, 0, 1.06], [0.25, 0.24, 0.86]]) { const ux = Math.sin(t), uy = -Math.cos(t), k = mn(l, mx(0, (p - x) * ux + (q - 0.2) * uy)); d = mx(d, 0.15 - 0.12 * mx(0, (k / l - 0.62) / 0.38) - hy(p - x - ux * k, q - 0.2 - uy * k)); }
+    return d;
+  }
+  // (a troll's round face, its ears standing out; what is left standing in it: two small eyes under a slanting brow, a broad nose, and two great tusks up out of its jaw)
+  let d = (1 - hy(p / 0.63, (q - 0.02) / 0.86)) * 0.63;
+  const x = ab(p), k = (0.7 - q) / 0.78, y = q + 0.12 + (x - 0.55) * 0.55;
+  d = mx(d, mn(x - 0.5, (0.98 - x) * 0.4 - ab(y)));
+  d = mn(d, hy((x - 0.27) * 1.0, (q + 0.27) * 0.8) - 0.105, hy(p * 0.72, (q - 0.02) * 0.95) - 0.115);
+  return k > 0 && k < 1 ? mn(d, ab(x - 0.3 - 0.13 * k * k) - 0.115 * (1 - k) - 0.012) : d;
 };
 
 export function paintGround(shrubs: readonly (readonly number[])[], lies: P2): Ground {
@@ -80,19 +86,24 @@ export function paintGround(shrubs: readonly (readonly number[])[], lies: P2): G
     if (n2(sx / 74 + 4, sy / 36, 16) * 0.8 + mid * 0.2 + (fine - 0.5) * 0.22 + mx(0, 1.2 - o) * 0.16 > 0.63) (stuff = MOSS), (w = -1.5 + (mid - 0.5) * 1.1 + (fine - 0.5) * 1.3 - mx(0, 1.2 - o) * 0.4);
     // THE SLABS
     for (const [cx, cy, t, half, kind, grown] of SLABS) {
-      if (ab(x - cx) > 1.75 || ab(y - cy) > 1.75) continue;
+      if (ab(x - cx) > 2.05 || ab(y - cy) > 2.05) continue;
       const c = Math.cos(t), s = Math.sin(t), a = ((x - cx) * c + (y - cy) * s) / half, b = (-(x - cx) * s + (y - cy) * c) / half, e = mx(ab(a), ab(b));
       if (e > 1.14) continue;
       const seed = Math.round(cx * 13 + cy * 7), chip = 0.06 * n2(a * 3.1 + seed, b * 3.1, 21) + (ab(a) > 0.7 && ab(b) > 0.7 ? 0.24 * h2(seed, (a > 0 ? 1 : 0) + (b > 0 ? 2 : 0), 22) * (ab(a) + ab(b) - 1.4) : 0), edge = 0.99 - chip - e;
       const over1 = n2(a * 1.5 + seed * 0.3, b * 1.5 + 5, 23) * 0.72 + mid * 0.28 + (fine - 0.5) * 0.16 + mx(0, e - 0.62) * 0.3;
-      if (over1 > 1.04 - grown * 0.72) continue;
+      const cut1 = kind ? sunk(kind, a, b) : -9;
+      if (over1 > 1.04 - grown * 0.72 && cut1 < -0.1) continue;
       if (edge < 0) { if (edge > -0.075) (stuff = MOSS), (w = -2.0 + (fine - 0.5) * 1.4); continue; }
       // (cracks: right through it, bent)
       const crack = mn(ab(a * 0.8 + b * (0.5 + 0.4 * h2(seed, 3)) - 0.24 + 0.14 * Math.sin(b * 5 + seed) + 0.05 * Math.sin(b * 17)), h2(seed, 4) > 0.45 ? ab(b * 0.9 - a * 0.4 + 0.3 + 0.1 * Math.sin(a * 6 + seed)) + (a * 0.8 + b * 0.7 > 0.2 ? 0 : 9) : 9);
-      const cut1 = carving(kind, a, b), lit = carving(kind, a + 0.05, b + 0.035);
       stuff = PAVE; w = -1.25 + (h2(seed, 6) - 0.5) * 0.5 + (n2(a * 2.2 + seed, b * 2.2, 25) - 0.5) * 0.9 + (fine - 0.5) * 0.5 + (n2(sx / 4, sy / 2.5, 26) > 0.76 ? -0.5 : 0);
-      if (crack < 0.022) { stuff = crack < 0.01 || fine > 0.4 ? HOLLOW : MOSS; w = stuff === MOSS ? -2 : -2.6; } else if (crack < 0.05) w += 0.5;
-      if (cut1 < 0.036) w -= 1.7; else if (lit < 0.036) w += 0.8;
+      if (cut1 > 0) {
+        // (dark in it, darkest under its upper edge; moss has settled at its bottom)
+        const wall = sunk(kind, a - 0.055, b - 0.055) <= 0;
+        const soft = n2(a * 3 + seed, b * 3, 27) * 0.7 + mid * 0.3;
+        if (!wall && soft > 0.63) (stuff = MOSS), (w = -3.4 + (fine - 0.5) * 1.6); else w = (wall ? -6.2 : -4.7) + (mid - 0.5) * 0.8 + (fine - 0.5) * 0.5;
+      } else if (kind && sunk(kind, a - 0.05, b - 0.05) > 0) w = 0.3 + (fine - 0.5) * 0.5;
+      else if (crack < 0.022 && cut1 < -0.05) { stuff = crack < 0.01 || fine > 0.4 ? HOLLOW : MOSS; w = stuff === MOSS ? -2 : -2.6; } else if (crack < 0.05) w += 0.5;
       // (its rim: lit on the side of the light, in shade on the other)
       if (edge < 0.045) w += b < -0.6 || a < -0.6 ? 0.7 : -1.0;
     }
