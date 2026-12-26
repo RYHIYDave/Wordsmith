@@ -1,6 +1,6 @@
 ## THE WAY THROUGH, LOOKED AT (portal_fall.gd; `--only=portalfall --portalrun=1 --levels=2:furnace,5:lair [--home=1] [--cls=mage] [--least=1.3]`, with a screen and `--fixed-fps 30`): each
 ## level gone to from his town through the wheel as one goes, every frame of the trip kept (`f_<n>_<level>.jpg`), and home again. A line a frame: how much of it is the lightest
-## ink, and how much of it is one colour: never one colour, never more than a quarter white.
+## ink, and how much of it is one colour: never one colour, never more than a quarter white, from the moment the light has all the screen till he stands there.
 extends RefCounted
 
 const Ahead := preload("res://scripts/portal_ahead.gd")
@@ -28,6 +28,9 @@ func run(main, hero, dir: String) -> void:
 		for q in L:
 			await _film(W, int(q.get_slice(":", 0)), q.get_slice(":", 1))
 		print("PORTALFALL FILMED")
+		return
+	if M._arg("heroes") == "1":
+		await _heroes(W)
 		return
 	var before := float(M._arg("before")) if M._arg("before") != "" else 0.2
 	for q in L:
@@ -71,6 +74,29 @@ func run(main, hero, dir: String) -> void:
 			await M._wait(float(M._arg("after")) if M._arg("after") != "" else 1.2)
 			_on = ""
 	print("PORTALFALL DONE %d frames, %d wrong; the most of one colour %.0f %%, of white %.0f %%" % [_seen, _bad, _most[0] * 100.0, _most[1] * 100.0])
+
+
+## `--heroes=1`: each of them on the way down, six pictures from one fall, his part of the screen alone (`h_<hero>_<n>.png`).
+func _heroes(W) -> void:
+	W._stand_in_town(2, "furnace")
+	await M._wait(1.5)
+	var F = M.ahead.fall
+	for c in ["warrior", "ranger", "mage", "warlock", "brawler", "tinkerer", "assassin", "cannoneer", "cleric", "gladiator", "necromancer", "spellslinger"]:
+		M.set_class(c, true)
+		await M._wait(0.2)
+		F.begin(Vector2(633, 292), false)
+		M.ahead._layer.visible = true
+		F.fill(1.0)
+		for n in 6:
+			for i in 7:
+				await M.get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			var i: Image = M.get_viewport().get_texture().get_image()
+			var at: Vector2 = F._shown.position + F._him.position * F._each - Vector2(0, 36)
+			i.get_region(Rect2i(Vector2i(at) - Vector2i(110, 100), Vector2i(220, 200))).save_png(_dir + "/h_%s_%d.png" % [c, n])
+		F.end()
+		M.ahead._layer.visible = false
+	print("PORTALFALL HEROES DONE")
 
 
 ## `--film=1` (tools/portal_fall_film.sh): one going there and back in its own time, as one plays it: to the open wheel, down, a few steps there, into the light, home. Its
@@ -170,7 +196,7 @@ func _look() -> void:
 		return
 	i.save_jpg(_dir + "/f_%04d_%s.jpg" % [_n, _on], 0.95)
 	_n += 1
-	if not M.ahead.going or M.ahead.fall._reach < 700.0 or M.ahead.fall._lands >= 0.0:
+	if not M.ahead.going or M.ahead.fall._reach < 700.0:
 		return
 	# (every eighth dot each way is enough to know)
 	i.resize(i.get_width() / 8, i.get_height() / 8, Image.INTERPOLATE_NEAREST)

@@ -197,14 +197,16 @@ uniform float glare = 0.0;
 float there(sampler2D pic, vec2 u) { return u.x < box.x || u.y < box.y || u.x >= box.z || u.y >= box.w ? 0.0 : texture(pic, u).a; }
 void fragment() {
 	vec4 c = texture(TEXTURE, UV);
-	if (c.a > 0.4) {
+	if (c.a > 0.2) {
 		vec2 z = TEXTURE_PIXEL_SIZE;
 		float y = dot(c.rgb, vec3(0.3, 0.55, 0.15));
 		// (the dark line round him is made light: he is lit from all round)
 		bool rim = there(TEXTURE, UV + vec2(z.x, 0.0)) < 0.4 || there(TEXTURE, UV - vec2(z.x, 0.0)) < 0.4 || there(TEXTURE, UV + vec2(0.0, z.y)) < 0.4 || there(TEXTURE, UV - vec2(0.0, z.y)) < 0.4;
-		c.rgb = mix(c.rgb, mix(vec3(0.08, 0.20, 0.42), bright, y), 0.16) * 1.12;
-		if (rim) c.rgb = mix(c.rgb, there(TEXTURE, UV + from * z * 1.5) < 0.4 ? bright : dull, 0.85);
-		else if (there(TEXTURE, UV + from * z * 2.5) < 0.4) c.rgb = mix(c.rgb, bright, 0.6);
+		// (one in black takes more of it than one in white)
+		c.rgb = mix(c.rgb, mix(vec3(0.13, 0.34, 0.60), bright, y), 0.14 + 0.30 * clamp(1.0 - y * 2.6, 0.0, 1.0)) * 1.12;
+		if (rim) c = vec4(there(TEXTURE, UV + from * z * 1.5) < 0.4 ? bright : dull, 1.0);
+		else if (there(TEXTURE, UV + from * z * 2.5) < 0.4) c.rgb = mix(c.rgb, bright, 0.7);
+		else if (there(TEXTURE, UV - from * z * 2.5) < 0.4) c.rgb = mix(c.rgb, dull, 0.4);
 		c.rgb = mix(c.rgb, vec3(0.87, 0.99, 0.97), glare);
 	}
 	COLOR = c;

@@ -24,6 +24,7 @@ const PIECE := 6000
 ## (and longer the longer he has been falling: where the phone is slow, or a great crowd is let go of, better a frame a little late than a fall without end)
 const LATER := {"from": 1.2, "each": 6000.0, "most": 12000.0}
 static var piece := PIECE
+var _frames := 0.016
 static var _since := 0
 ## (for the check: what took longer than a piece, [milliseconds, what was being done])
 static var watch := false
@@ -413,7 +414,9 @@ func _exit_tree() -> void:
 
 func _process(dt: float) -> void:
 	_fetch(dt)
-	piece = PIECE + int(clampf((fall._t - LATER["from"]) * LATER["each"], 0.0, LATER["most"])) if cut and fall != null else PIECE
+	# (where a frame takes long to draw, a third of it more is not seen, and the fall is over sooner)
+	_frames = lerpf(_frames, minf(dt, 0.05), 0.2)
+	piece = maxi(PIECE, int(_frames * 330000.0)) + int(clampf((fall._t - LATER["from"]) * LATER["each"], 0.0, LATER["most"])) if cut and fall != null else PIECE
 
 
 ## A point of the place, in its own dots, on the glass.
