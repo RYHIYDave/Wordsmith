@@ -14,7 +14,16 @@ BOSSES = """warden headsman-? headsman-?? stoker chained chained1 chained2 amalg
   princess_entrance_near princess_entrance_far crier_entrance gqueen_entrance prince_entrance""".split()
 # (the Drowned Eye of before is the Swamp Colossus, whose pictures have a folder of their own; the Warped Wordsmith's old entrance has its own; eye_entrance is IN: the new fen's gateway looks with that eye)
 BOSSES = ["monsters/" + n for n in BOSSES] + ["colossus/colossus-*", "ws_entrance/*"]
-GROUPS = {"bosses": BOSSES}
+# TODAY'S HEROES UNDER THEIR NEW PAINT: each group of pictures that is read by another name now (baked_hero.gd, warrior_anew.gd, hero.gd RANGER_ANEW, heroes/tinkerer_anew.gd), the
+# numbered sheets alone, with the files their weapons share (`~`, tools/pack_pictures.py `sets`); and their copies in the mirrors of floor 18 (warrior_anew.gd `figure`).
+# (IN: the Tinkerer's Golem, still today's; the Warlock, for whoever has one saved, and his demon; the class cards.)
+ARMS = {"warrior": " -millstone -windcutter -undertow -barndoor -whettededge -axe -rotaxe -gyre -redtithe -widowfall -hammer -tenderizer -starbreaker -deadweight -deathknell",
+        "ranger": " -longshot -poachers -threefold -fledgling -rainwalker -runnersbow", "mage": " -rod -crook -ebb -resonance -icicle -walkingstick",
+        "tinkerer": " -foremanswrench -borrowedspanner -stickywrench -secondwhistle -rustywrench -goldplatedwrench"}
+HEROES = ["%s%s-?" % (h, a) for h, l in ARMS.items() for a in l.split(" ")] + ["brawler-*"] + ["warrior~millstone-?", "warrior~rotaxe-?", "warrior~tenderizer-?", "ranger~longshot-?",
+        "mage~rod-?", "tinkerer~foremanswrench-?", "brawler~lastround-*", "tinkerer_fx-?"]
+HEROES = ["heroes/" + n for n in HEROES] + ["monsters/reflection%s-?" % n for n in ["", "_1", "_2", "_4", "_5", "_6", "_7"]]
+GROUPS = {"bosses": BOSSES, "heroes": HEROES}
 FROM, TO = "assets/old_from", "assets/old_to"
 
 
