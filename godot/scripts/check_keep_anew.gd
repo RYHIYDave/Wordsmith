@@ -1,6 +1,6 @@
 ## FLOOR 19 ANEW, LOOKED AT (`--only=keepanew --placesanew=19 --shots=<dir> --phone=1266x585 --touch=1`; without --placesanew the same places as they are today):
 ##   --view=first,fight,vigil,hall    the stills (all, if none is named)
-##   --at=x,y;x,y                     any other places
+##   --at=x,y;x,y                     any other places (`--king=1`: the King with him there)
 ##   --part=walk                      every screen of the way from where he comes in to the King, and the side rooms, without the HUD; the most draw calls of any
 ##   --part=work                      what is alive: a head that turns, the gold that goes out, the knights who get up, the wall not drawn, the portcullis
 ##   --part=film                      the film's walk (its frames are written by --write-movie)
@@ -95,10 +95,12 @@ func _still(v: String, at: Vector2, tag: String) -> void:
 	_quiet()
 	if v == "vigil":
 		_go(_screen(Vector2(0, -1)))
-	elif v == "hall":
+	elif v == "hall" or _m._arg("king") != "":
 		for m in _m._monsters.list:
 			if is_instance_valid(m) and m.boss:
 				m.world = at + Vector2(2.2, -4.4)
+				if _m._arg("king").contains(","):
+					m.world = Vector2(float(_m._arg("king").get_slice(",", 0)), float(_m._arg("king").get_slice(",", 1)))
 				m.face = (at - m.world).normalized()
 				m._place()
 	elif v == "fight":

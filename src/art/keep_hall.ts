@@ -168,7 +168,7 @@ export function hanging(face: 'x' | 'y', p: number, c: number, top: number, low:
 
 // --- the light that burns ---
 /** A small flame that is only seen (its light is a lamp of its own). */
-function flame(x: number, y: number, z: number, d: number, tag = 0, k = 1): void {
+export function flame(x: number, y: number, z: number, d: number, tag = 0, k = 1): void {
   A.add({ f: (a, b, c) => mx(Math.hypot(a - x, b - y) - 0.036 * k * mn(1, mx(0.12, (z + 0.16 * k - c) / (0.1 * k))), z - c, c - z - 0.16 * k) * 0.8, m: HONEY, stand: true, clear: true, tag, d, box: [x - 0.05 * k, y - 0.05 * k, z, x + 0.05 * k, y + 0.05 * k, z + 0.17 * k], paint: (_a, _b, c) => { S.glow = c < z + 0.05 * k ? 6 : 8; } });
 }
 /** A ring of candles, some burnt lower than others: round a column, or hung (`crown`: points between them). */
@@ -182,17 +182,19 @@ function ring(x: number, y: number, z: number, r: number, n: number, d: number, 
 }
 
 // --- the last feast ---
-type Local = (f: F3, m: A.Obj['m'], b: number[], paint?: A.Paint) => void;
+export type Local = (f: F3, m: A.Obj['m'], b: number[], paint?: A.Paint) => void;
 /** Something stood at (X, Y, Z), turned by `t`: local places (u along, w across, z up from it). */
-function local(X: number, Y: number, Z: number, t: number, d: number): Local {
+export function local(X: number, Y: number, Z: number, t: number, d: number): Local {
   const c = Math.cos(t), s = Math.sin(t);
   return (f, m, b, paint) => {
     const r = Math.hypot(mx(ab(b[0]), ab(b[3])), mx(ab(b[1]), ab(b[4])));
     A.add({ f: (x, y, z) => f((x - X) * c + (y - Y) * s, (y - Y) * c - (x - X) * s, z - Z), m: typeof m === 'number' ? m : (x, y, z) => (m as F3)((x - X) * c + (y - Y) * s, (y - Y) * c - (x - X) * s, z - Z), stand: true, d, box: [X - r, Y - r, Z + b[2], X + r, Y + r, Z + b[5]], paint });
   };
 }
+/** The same thing so many times as large. */
+export const scaled = (f: Local, k: number): Local => (g, m, b, paint) => f((u, w, z) => g(u / k, w / k, z / k) * k, typeof m === 'number' ? m : (u, w, z) => (m as F3)(u / k, w / k, z / k), b.map((v) => v * k), paint);
 /** A knight's chair: its high back carved, a pad in his colours. He looks along +u. */
-function chair(X: number, Y: number, Z: number, t: number, pad: number, fallen = false, high = 1.02, wood = OAK): void {
+export function chair(X: number, Y: number, Z: number, t: number, pad: number, fallen = false, high = 1.02, wood = OAK): void {
   const put = local(X, Y, Z, t, X + Y - 0.1), turn = (f: F3): F3 => (fallen ? (u, w, z) => f(z - 0.24, w, -u + 0.2) : f);
   const b = fallen ? [-0.9, -0.3, 0, 0.45, 0.3, 0.62] : [-0.32, -0.3, 0, 0.3, 0.3, high + 0.12];
   const back: F3 = (u, w, z) => mx(ab(u + 0.24) - 0.032, mx(ab(w) - 0.25, z - high + (w * w) * 1.6), 0.3 - z);
@@ -255,7 +257,7 @@ function gallery(): void {
   for (let x = x0; x < x1; x++) A.add({ f: (a, b, z) => { const v = ab((((a - x) / 0.25 + 40) % 1) - 0.5) * 0.25, h = z - Z; return mn(mx(ab(b - y0) - 0.06, ab(h - 0.44) - 0.032), mx(ab(b - y0) - 0.055, h - 0.05, -h), mx(Math.hypot(b - y0, v) - 0.026 - 0.014 * Math.cos((h - 0.22) * 18), h - 0.42, -h)) * 0.85 + mx(0, ab(a - x - 0.5) - 0.5); }, m: OAK, stand: true, d: x + y0 + 0.4, box: [x, y0 - 0.07, Z, x + 1, y0 + 0.07, Z + 0.48], paint: () => { S.v = 0.6; } });
   for (const x of [x0 + 0.06, 55, 59, x1 - 0.06]) A.add({ f: (a, b, z) => mn(mx(ab(a - x) - 0.075, ab(b - y0) - 0.075, z - Z - 0.56, Z - z), mx(Math.hypot(a - x, b - y0, z - Z - 0.63) - 0.085)), m: OAK, stand: true, d: x + y0 + 0.1, box: [x - 0.1, y0 - 0.1, Z, x + 0.1, y0 + 0.1, Z + 0.73], paint: () => { S.v = 0.9; } });
   // A HARP, left standing; a lute on a stool, a lute on the boards; a drum; a horn; the players' stools, one over
-  const big = (f: Local, k: number): Local => (g, m, b, paint) => f((u, w, z) => g(u / k, w / k, z / k) * k, typeof m === 'number' ? m : (u, w, z) => (m as F3)(u / k, w / k, z / k), b.map((v) => v * k), paint);
+  const big = scaled;
   const harp = big(local(54.2, 42.4, Z, 0.35, 54.2 + 42.4), 1.28);
   const neck = (u: number): number => 1.12 - 0.17 * Math.sin((u + 0.34) * 5.2) + u * 0.06;
   harp((u, w, z) => { const t = mn(1, mx(0, z / 1.02)), box = mx(ab(u + 0.32 - t * 0.02 - 0.32 * (1 - t) * 0) - 0.045, ab(w) - 0.045, z - 1.2, -z); void box;

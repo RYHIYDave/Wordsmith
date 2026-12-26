@@ -203,6 +203,8 @@ export type Skin = {
   /** PAINTED GLASS: of a dot the great light falls on, what it came through there: the number its row of colours begins at (`rowOf`), 0 for clear light, below 0 where it is
    *  stopped after all (a lead, a mullion); how many tones lighter or darker that piece of glass is is laid in `S.pane`. */
   stain?: (x: number, y: number, z: number) => number;
+  /** OPEN TO THE SKY: a court or a walk in a place whose rooms else are lit by their windows alone: there the light falls wherever nothing stands in its way. */
+  court?: (x: number, y: number) => boolean;
   /** The air in the light is so warm: a dot seen through this much of it lies in its stuff's second row (nothing if not told). */
   airWarm?: number;
   /** How much a dot takes of a light that moves (0 to 2: its stuff's own row, `warm`), in place of the torches' warmth. */
@@ -640,11 +642,13 @@ export function sees(x: number, y: number, z: number, nx: number, ny: number, nz
     return !march(x + nx * 0.02 + lx * 0.012, y + ny * 0.02 + ly * 0.012, z + nz * 0.02 + lz * 0.012, lx, ly, lz, mx(0.1, mn(ld - 0.4, (CEIL - z) / lz)), false);
   }
   turnTo(x + nx * 0.03, y + ny * 0.03);
-  if (!passes(x, y, z) || (skin.within && !skin.within(x, y, z))) return false;
+  const sky = !!skin.court?.(x + nx * 0.03, y + ny * 0.03);
+  if (sky) way = 1e9;
+  if ((!sky && !passes(x, y, z)) || (skin.within && !skin.within(x, y, z))) return false;
   const px = x + nx * 0.02 + WLX * 0.012, py = y + ny * 0.02 + WLY * 0.012, pz = z + nz * 0.02 + LZ * 0.012;
   left = 1;
   let far = mx(0.1, mn(way, (CEIL - pz) / LZ));
-  const w = owner && openings[owner[Math.floor((y + WY * z) * MG) * mw + Math.floor((x + WX * z) * MG)]].from;
+  const w = !sky && owner && openings[owner[Math.floor((y + WY * z) * MG) * mw + Math.floor((x + WX * z) * MG)]].from;
   if (w) {
     const t = w[0] === 'y' ? (py - w[1]) / -WLY : (px - w[1]) / -WLX;
     if (t < -0.02) return false;

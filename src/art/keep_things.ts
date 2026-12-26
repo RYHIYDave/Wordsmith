@@ -84,8 +84,10 @@ export function thing(what: string, X: number, Y: number, v: number): void {
     put(g((u, w, z) => mx(ab(u) - 0.84, ab(w) - 0.36 + 0.03 * Math.sin(u * 9), mn(ab(z - 0.48), ab(z - 1.2)) - 0.08)), (a, b) => ((v === 1 ? b : a) > 0.35 ? LINEN : ROYAL), v === 1 ? 0.5 : 1, 1.35, 0.02, false, v === 1 ? 1 : 0.5);
   } else if (what === "the king's great bed") bed(X, Y);
   else if (what === "the songbird's silk cushion") {
-    put((a, b, z) => mn(mx(oct(a, b, 0.07), z - 0.62), mx(oct(a, b, 0.25), z - 0.06), mx(oct(a, b, 0.3), ab(z - 0.64) - 0.04)), GOLD, 0.32, 0.7);
-    put((a, b, z) => mx(mx(ab(a), ab(b)) - 0.24, ab(z - 0.76) - 0.1 + (a * a + b * b) * 0.7), ROYAL, 0.28, 0.9, 0.01);
+    // (THE CASKET HIS GOBLET LAY IN, for as long as he had it: open, lined with blue, and in the lining the place where it stood)
+    put((a, b, z) => mn(mx(oct(a, b, 0.08), z - 0.56), mx(oct(a, b, 0.24), z - 0.06), mx(ab(a) - 0.3, ab(b) - 0.24, ab(z - 0.59) - 0.03)), OAK, 0.36, 0.63);
+    const cup: F3 = (u, w, z) => mx(ab(u) - (z < 0.05 ? 0.09 : z < 0.13 ? 0.025 : z < 0.17 ? 0.045 : 0.03 + 0.085 * Math.sqrt(mx(0, (z - 0.17) / 0.17))), z - 0.34, -z, ab(w) - 0.1);
+    put((a, b, z) => { const h = z - 0.62, lid = mx(ab(a) - 0.29, ab((b + 0.24) * 0.96 + (h - 0.24) * 0.28) - 0.035, ab((h - 0.24) * 0.96 - (b + 0.24) * 0.28) - 0.22); return mn(mx(ab(a) - 0.29, ab(b) - 0.21, ab(h - 0.1) - 0.1, -mx(ab(a) - 0.25, ab(b) - 0.17, 0.1 - h)), mx(lid, -cup(a, b + 0.24, h - 0.08))); }, (a, b, z) => { const h = z - 0.62; return cup(a, 0, h - 0.08) < 0.012 && b < 0 ? IRON : ab(ab(a) - 0.27) < 0.022 || h > 0.43 || (h < 0.2 && ab(ab(b) - 0.2) < 0.02 && h > 0.17) ? GOLD : b < 0.15 && ab(a) < 0.25 ? ROYAL : OAK; }, 0.36, 1.15, 0.01);
   } else if (what === 'battlements') {
     // (the wall walk's far edge: a parapet to the breast, merlons over it, the city beyond)
     A.add({ f: (x, y, z) => mn(mx(ab(x - 24.32) - 0.24, ab(y - Y) - 0.5, z - 0.77), mx(ab(x - 24.32) - 0.28, ab(y - Y) - 0.5, ab(z - 0.77) - 0.035), mx(ab(x - 24.32) - 0.22, ab(y / 0.8 - Math.floor(y / 0.8) - 0.5) * 0.8 - 0.23, ab(y - Y) - 0.5, z - 1.17)), m: ASHLAR, box: [23.95, Y - 0.5, 0, 24.7, Y + 0.5, 1.55] });
