@@ -33,7 +33,7 @@ func _process(_dt: float) -> void:
 
 
 static func _shows(m) -> bool:
-	return m.life < m.max_life - 0.01 and m.life > 0.0 and not m.dead and m.seen and m.state != "rise" and m._sprite.visible
+	return m.life < m.max_life - 0.01 and m.life > 0.0 and not m.dead and m.seen and m.state != "rise" and m._sprite.visible and m._sprite.texture != null
 
 
 func _draw() -> void:

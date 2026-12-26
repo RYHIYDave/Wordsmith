@@ -55,10 +55,14 @@ static func figure(kind: String):
 # --- their colours ---
 
 ## THE JUNGLE'S CENTIPEDES ARE BLACK AND ORANGE (the owner, 26 Dec 2026: “The centipedes need a color change”; his pick of three): a black-green shell, orange legs, an orange-red head: the violet one's pictures,
-## read through a second list of colours (centipede_inks.json; ink.gd other). In every other level it stays violet. `fig`: its figure, just made, nothing of it taken in yet (horde.gd _art).
+## read through a second list of colours (centipede_inks.json; ink.gd other). In every other level it stays violet. `fig`: its figure, just made, none of its pictures asked for yet (horde.gd _art).
 static func in_jungle(fig) -> void:
 	fig.inks = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/centipede_inks.json"))["colours"]
 	fig.inks_name = "jungle"
+	# (one made with its sheets in hand already: monsters.gd call_up)
+	for i in fig.sheets.size():
+		if fig.sheets[i] != null:
+			fig.sheets[i] = fig._own(fig.sheets[i])
 
 
 const Ink := preload("res://scripts/dunefolk/ink.gd")

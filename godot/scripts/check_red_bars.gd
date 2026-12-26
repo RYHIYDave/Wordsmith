@@ -129,7 +129,8 @@ func _heads() -> void:
 			# (rows across the screen, two of a kind side by side)
 			var on: Vector2 = Vector2((i % 8) - 3.5, 0) * 74.0 * 2.0 + Vector2(0, (i / 8 - 0.5) * 150.0 * 2.0 + 60.0)
 			var at: Vector2 = c + preload("res://scripts/iso.gd").to_world(on / 2.0 * 1.0)
-			var m = _own(kind, at) if i % 2 == 0 else L.horde.one(kind, at, {}, {})
+			# (the jungle's come out of its crowds and its own list: folk.gd)
+			var m = L.horde.one(kind, at, {}, {}) if i % 2 == 1 or kind == "jungle_finback" else _own(kind, at)
 			if m == null:
 				print("REDBARS no %s" % kind)
 				continue
@@ -180,13 +181,21 @@ func _cost() -> void:
 	bars.visible = true
 	bars.set_process(true)
 	await M._wait(0.3)
-	# (its own work alone)
+	# (its own work alone: a hundred there, nobody hurt, and it only looks)
+	var took: float = bars.took
+	for m in L.list:
+		if is_instance_valid(m) and m.rabble:
+			m.life = m.max_life
+	bars.drawn = 0
 	var t1 := Time.get_ticks_usec()
 	for i in 200:
 		bars._process(0.016)
 	var look := (Time.get_ticks_usec() - t1) / 200.0
+	for m in L.list:
+		if is_instance_valid(m) and m.rabble:
+			m.life = m.max_life * 0.6
 	print("REDBARS cost: %d hurt on the floor, %d bars drawn; a frame %.2f ms with them, %.2f without; draw calls %.1f with, %.1f without; looking who is hurt %.0f microseconds" % [L.horde.n, bars.drawn,
 		sum[true][0] / sum[true][2], sum[false][0] / sum[false][2], sum[true][1] / sum[true][2], sum[false][1] / sum[false][2], look])
-	print("REDBARS cost: writing the bars down %.3f ms a frame" % bars.took)
+	print("REDBARS cost: writing the bars down %.3f ms a frame" % took)
 	await RenderingServer.frame_post_draw
 	M.get_viewport().get_texture().get_image().save_png(dir + "/cost.png")

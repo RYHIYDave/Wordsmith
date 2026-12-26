@@ -1579,10 +1579,14 @@ func call_up_as(d: Dictionary, at: Vector2, pack: int, face: Vector2, as_is := f
 	var figure: String = d["figure"]
 	if not _figures.has(figure):
 		# (one called up of a kind the floor laid none of, drawn as the floor would have drawn it: the brute redrawn, act1/brute2.gd)
-		var drawn: String = redrawn(figure)
+		# (and in the trolls' jungle a centipede is the jungle's: horde.gd _art)
+		var wild: bool = figure == "crawler" and Junglefolk.the_way(self) != null
+		var drawn: String = redrawn(Crawler.figure_of(figure) if wild else figure)
 		if drawn != figure and not _info.has(drawn):
-			_info[drawn] = redrawn_lists(drawn)
+			_info[drawn] = Crawler.lists_of(_info[figure]) if drawn == Crawler.DRAWN else redrawn_lists(drawn)
 		_figures[figure] = BakedFigure.new(_figures_dir, drawn, _info)
+		if wild:
+			Junglefolk.in_jungle(_figures[figure])
 	var m := Monster.new()
 	m.mgr = self
 	m.setup(d, _defs[kind], _figures[figure])
