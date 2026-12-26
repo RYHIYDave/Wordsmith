@@ -61,7 +61,7 @@ const PLACE := {1: ["ground", "corner"], 2: ["ground", "corner"], 3: ["ground", 
 ## (its shooters, for `archers`: the first of these that lives there)
 const SHOOTERS := ["archer", "firepot", "cultist", "scribe", "xbow"]
 ## (how much room each keeps about it, tiles: a wolf is a long one)
-const ROOM := {"jungle_finback": 1.15, "crawler": 1.0, "skeleton": 0.85, "wolf": 1.25, "vulture": 1.6, "rubbling": 0.7, "leech": 0.8, "rat": 0.85, "inkling": 0.8, "swan": 0.95, "hshape": 1.25, "lady": 1.05, "dancer": 1.15, "order": 1.05, "hushed": 0.95, "fieldhand": 1.05, "patient": 1.0}
+const ROOM := {"jungle_finback": 1.15, "crawler": 1.15, "skeleton": 0.85, "wolf": 1.25, "vulture": 1.6, "rubbling": 0.7, "leech": 0.8, "rat": 0.85, "inkling": 0.8, "swan": 0.95, "hshape": 1.25, "lady": 1.05, "dancer": 1.15, "order": 1.05, "hushed": 0.95, "fieldhand": 1.05, "patient": 1.0}
 ## (its pace, tiles a second, where its kind's own is too slow or too quick for a crowd)
 const GAIT := {"jungle_finback": 3.6, "crawler": 3.3, "rubbling": 3.4, "leech": 3.3, "hushed": 3.0, "patient": 2.9, "fieldhand": 3.0, "lady": 3.2, "order": 3.2, "hshape": 3.1, "vulture": 3.8,
 	"inkling": 3.2, "swan": 3.3, "dancer": 3.4, "rat": 4.0, "skeleton": 3.6, "wolf": 3.8}
@@ -101,7 +101,7 @@ const GOLD := Color("#ffd27a")
 ## (A PLACE THAT SAYS IT ITSELF which crowds come, where, and out of what: {crowds: [...]}: junglefolk/way_folk.gd; {}: by the tables above)
 var own := {}
 ## (a kind of the crowd with ways of its own; how large one is drawn that is larger elsewhere)
-const OWN_ONE := {"jungle_finback": "res://scripts/junglefolk/finback.gd"}
+const OWN_ONE := {"jungle_finback": "res://scripts/junglefolk/finback.gd", "crawler": "res://scripts/junglefolk/centipede.gd"}
 const WayFolk := preload("res://scripts/junglefolk/way_folk.gd")
 
 var main
@@ -643,8 +643,6 @@ func leave(m) -> void:
 		var t := AtlasTexture.new()
 		t.atlas = f["tex"].atlas
 		t.region = Rect2(f["tex"].region.position + r.position, r.size)
-		if f["tex"].has_meta(&"ink_list"):
-			t.set_meta(&"ink_list", f["tex"].get_meta(&"ink_list"))
 		Looks.ink(m, b)
 		Ink.wear(b, t)
 		b.flip_h = f["flip"]
@@ -655,6 +653,33 @@ func leave(m) -> void:
 		b.self_modulate = Color(1, 1, 1, pale)
 		_under.add_child(b)
 		_bits.append([b, 0.0, Vector2.ZERO if stain else (on + c.normalized() * 22.0).rotated(randf_range(-0.3, 0.3)) * randf_range(0.6, 1.1), pale])
+	seen["bits"] = maxi(int(seen.get("bits", 0)), _bits.size())
+
+
+## ONE THAT LIES WHOLE AS IT FELL (junglefolk/centipede.gd: cut down where it stood, curled up on its side): its last picture `f`, a soft shade under all of it, a tone colder than who stands;
+## `lies` seconds, then it sinks away as the others do.
+func lies_whole(m, f: Dictionary, lies: float) -> void:
+	if not m.seen or main._perils == null or not is_instance_valid(main._perils):
+		return
+	if _under == null or not is_instance_valid(_under):
+		_under = Node2D.new()
+		main._perils.get_parent().add_child(_under)
+		_under.get_parent().move_child(_under, main._perils.get_index())
+	var at: Vector2 = Iso.to_screen(m.world.x, m.world.y) - Vector2(0.0, m._lift)
+	var under: Sprite2D = m.Look.shade(f, m.look)
+	under.position += at
+	_under.add_child(under)
+	_under.move_child(under, 0)
+	var b := Sprite2D.new()
+	b.centered = false
+	Looks.ink(m, b)
+	Ink.wear(b, f["tex"])
+	b.offset = f["offset"]
+	b.scale = Vector2.ONE * float(f["scale"]) * m.look
+	b.position = at
+	b.self_modulate = m.Look.COLD
+	_under.add_child(b)
+	_bits.append([b, float(LEFT["lie"]) - lies, Vector2.ZERO, 1.0, under])
 	seen["bits"] = maxi(int(seen.get("bits", 0)), _bits.size())
 
 
@@ -679,9 +704,13 @@ func _age(dt: float) -> void:
 		elif t > lie:
 			var u := clampf((t - lie) / sink, 0.0, 1.0)
 			b[0].self_modulate.a = float(b[3]) * (1.0 - u)
+			if b.size() > 4 and is_instance_valid(b[4]):
+				b[4].self_modulate.a = b[4].get_meta(&"dark") * (1.0 - u)
 			b[0].position.y += 6.0 * dt / sink
 		if t > lie + sink:
 			b[0].queue_free()
+			if b.size() > 4 and is_instance_valid(b[4]):
+				b[4].queue_free()
 		else:
 			keep.append(b)
 	_bits = keep
@@ -890,12 +919,13 @@ func _art(d: Dictionary):
 	if not mgr._figures.has(figure) and mgr.Junglefolk.is_one(figure):
 		mgr._figures[figure] = mgr.Junglefolk.figure(figure)
 	if not mgr._figures.has(figure):
-		var drawn: String = mgr.redrawn(mgr.Crawler.figure_of(figure) if not own.is_empty() else figure)
+		if figure == "crawler":
+			mgr._figures[figure] = mgr.Crawler.its_figure()
+			return mgr._figures[figure]
+		var drawn: String = mgr.redrawn(figure)
 		if drawn != figure and not mgr._info.has(drawn):
-			mgr._info[drawn] = mgr.Crawler.lists_of(mgr._info[figure]) if drawn == mgr.Crawler.DRAWN else mgr.redrawn_lists(drawn)
+			mgr._info[drawn] = mgr.redrawn_lists(drawn)
 		mgr._figures[figure] = mgr.BakedFigure.new(mgr._figures_dir, drawn, mgr._info, false, true)
-		if not own.is_empty() and drawn == mgr.Crawler.DRAWN:
-			mgr.Junglefolk.in_jungle(mgr._figures[figure])
 	return mgr._figures[figure]
 
 
@@ -929,8 +959,6 @@ func one(kind: String, at: Vector2, c: Dictionary, s := {}) -> Object:
 	m.h2 = null
 	m._moves = []
 	Looks.one_look(m, _art(d), int(c.get("i", 0)))
-	if not own.is_empty() and WayFolk.SMALL.has(kind):
-		m.look = WayFolk.SMALL[kind]
 	# (an endless level's strength is in its numbers already, monster.gd setup: the same share of it)
 	var k: float = float(mgr.strength.get("life", 1.0)) if not mgr.strength.is_empty() else 1.0
 	var kd: float = float(mgr.strength.get("dmg", 1.0)) if not mgr.strength.is_empty() else 1.0

@@ -7,7 +7,7 @@
 ## ON since his yes, 11 Dec 2026, having seen every figure from every side and the films (his picks, through the dispatcher: facings on
 ## in that night's update, and “Keep it all”: no cut to their size). `--facings=0` draws them as before for a check. With it off, a figure baked from four or eight sides is drawn exactly as before, its
 ## front (0) and back (1) mirrored for the other two ways (those already drawn truly behind switches of their own stay so: the
-## centipede, CENTIPEDE; the eight-sided figures their callers name). `--facings=1` (or 0) for the checks and films (main.gd).
+## (the giant centipede is always drawn so); the eight-sided figures their callers name). `--facings=1` (or 0) for the checks and films (main.gd).
 extends RefCounted
 
 static var FACINGS := true

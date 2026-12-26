@@ -352,6 +352,8 @@ static func _figure_of(figure: String, drawn: String, info: Dictionary, figures_
 		return BakedFigure.new(Dunefolk.dir_of(figure), figure, Dunefolk.info(), false, true)
 	if Junglefolk.is_one(figure):
 		return Junglefolk.figure(figure)
+	if drawn == Crawler.DRAWN:
+		return Crawler.its_figure()
 	# (floor 4's boss as the giant it arrives as, behind its switch: amalgam.gd AMALGAM_GIANT; its old pictures' lists, 32 MB of them, are not read for it)
 	if figure == "amalgam" and load("res://scripts/amalgam.gd").AMALGAM_GIANT:
 		return load("res://scripts/amalgam_ink.gd").new()
@@ -395,8 +397,7 @@ static func _who_and_what(data: Dictionary, path: String, foremen: Array, info: 
 		# (and the cave bat: act1/bat2.gd BAT_REDRAW; each of the ten redrawn by `redrawn`, its lists by `redrawn_lists`)
 		var drawn: String = redrawn(Unfinished.figure_of(Crawler.figure_of(Warchief.figure_of(figure))))
 		if drawn != figure and not info.has(drawn) and info.has(figure):
-			# (the centipede's lists the crawler's and its climb: Crawler.lists_of)
-			info[drawn] = Crawler.lists_of(info[figure]) if drawn == Crawler.DRAWN else (redrawn_lists(drawn) if redrawn_lists(drawn) != null else info[figure])
+			info[drawn] = Crawler.lists_of() if drawn == Crawler.DRAWN else (redrawn_lists(drawn) if redrawn_lists(drawn) != null else info[figure])
 		if not figures.has(figure):
 			figures[figure] = Ahead.have("figure %s %s" % [figure, drawn], _figure_of.bind(figure, drawn, info, figures_dir))
 			figures[figure].set_meta(&"drawn", drawn)
@@ -1579,14 +1580,10 @@ func call_up_as(d: Dictionary, at: Vector2, pack: int, face: Vector2, as_is := f
 	var figure: String = d["figure"]
 	if not _figures.has(figure):
 		# (one called up of a kind the floor laid none of, drawn as the floor would have drawn it: the brute redrawn, act1/brute2.gd)
-		# (and in the trolls' jungle a centipede is the jungle's: horde.gd _art)
-		var wild: bool = figure == "crawler" and Junglefolk.the_way(self) != null
-		var drawn: String = redrawn(Crawler.figure_of(figure) if wild else figure)
+		var drawn: String = redrawn(figure)
 		if drawn != figure and not _info.has(drawn):
-			_info[drawn] = Crawler.lists_of(_info[figure]) if drawn == Crawler.DRAWN else redrawn_lists(drawn)
-		_figures[figure] = BakedFigure.new(_figures_dir, drawn, _info)
-		if wild:
-			Junglefolk.in_jungle(_figures[figure])
+			_info[drawn] = redrawn_lists(drawn)
+		_figures[figure] = Crawler.its_figure() if figure == "crawler" else BakedFigure.new(_figures_dir, drawn, _info)
 	var m := Monster.new()
 	m.mgr = self
 	m.setup(d, _defs[kind], _figures[figure])

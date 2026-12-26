@@ -251,14 +251,17 @@ const CREEL = (f: number): J.CentPose => between<J.CentPose>([[0, { ...CS, spine
 const CREEL2 = (f: number): J.CentPose => between<J.CentPose>([[0, { ...CS, spine: CS.spine.map((v, i): V => [v[0] + 0.05 * mx(0, i - 4), v[1], v[2]]) }], [2, J.FORWARD, 'out'], [4, J.FORWARD], [8, J.LOOSE], [12, CS]] as CKeys, f);
 const CDIE = (f: number, lies: number): J.CentPose => between<J.CentPose>([[0, CS], [2, { ...J.BACKWARD, limp: 0, roll: 0, drawn: 0, fold: 0 }, 'out'], [4, { ...J.BACKWARD, limp: 0, roll: 0.1 * lies, drawn: 0, fold: 0 }], [8, { ...J.TOPPLES(lies), fold: 0.3 }, 'in'], [11, { ...J.curled(0, lies), fold: 0.6 }, 'in'], [13, { ...J.curled(0.12, lies), spine: J.curled(0.12, lies).spine.map((v): V => [v[0], v[1], v[2] + 0.05]) }, 'out'], [21, J.curled(0.92, lies)], [23, J.curled(0.8, lies)], [27, J.curled(1, lies)]] as CKeys, f);
 const CSPAWN = (f: number): Part[] => { const p = between<J.CentPose>([[0, J.DEEP], [3, J.DEEP], [11, J.COMES, 'out'], [18, J.CLEAR], [25, J.DRAGS], [32, CS]] as CKeys, f), up = key([[0, 0], [5, 1], [17, 1], [27, 0]], f); return [...set({ ...p, loose: 1 - ease(clamp((f - 20) / 8)) }), ...(up > 0.02 ? J.stonesUp(up) : [])]; };
+/** (over its head, for its little red bar: the crown of it, tiles from its foot) */
+const crown = (p: J.CentPose): V => { const n = p.spine[p.spine.length - 1], l = Math.hypot(...p.look); return [0, 1, 2].map((k) => (n[k] + (p.look[k] / l) * 0.2 + (k === 2 ? 0.14 : 0)) * J.SIZE) as V; };
 const centipede: Record<string, Clip> = {
-  idle: { n: 64, hold: 4, loop: true, at: (f) => set(J.sways(f / 64)) },
-  walk: { n: 16, hold: 1, loop: true, at: (f) => J.centipede(J.runs(f / 16)) },
-  attack: { n: 40, hold: 2, sharp: [12, 20], at: (f) => set(CBITE(f), J.SET) },
-  leap: { n: 40, hold: 2, sharp: [12, 24], at: (f) => set(CHOLD(f)) },
-  climb: { n: 40, hold: 2, sharp: [10, 22], at: (f) => set(CCLIMB(f)) },
-  reel: { n: 13, hold: 1, at: (f) => set(CREEL(f)) },
-  reel2: { n: 13, hold: 1, at: (f) => set(CREEL2(f)) },
+  idle: { n: 64, hold: 4, loop: true, at: (f) => set(J.sways(f / 64)), hand: (f) => crown(J.sways(f / 64)) },
+  walk: { n: 16, hold: 1, loop: true, at: (f) => J.centipede(J.runs(f / 16)), hand: (f) => crown(J.runs(f / 16)) },
+  attack: { n: 40, hold: 2, sharp: [12, 20], at: (f) => set(CBITE(f), J.SET), hand: (f) => crown(CBITE(f)) },
+  leap: { n: 40, hold: 2, sharp: [12, 24], at: (f) => set(CHOLD(f)), hand: (f) => crown(CHOLD(f)) },
+  leapStay: { n: 40, hold: 2, sharp: [12, 24], at: (f) => set({ ...CHOLD(f), at: 0.5, loose: 0 }), hand: (f) => crown(CHOLD(f)) },
+  climb: { n: 40, hold: 2, sharp: [10, 22], at: (f) => set(CCLIMB(f)), hand: (f) => crown(CCLIMB(f)) },
+  reel: { n: 13, hold: 1, at: (f) => set(CREEL(f)), hand: (f) => crown(CREEL(f)) },
+  reel2: { n: 13, hold: 1, at: (f) => set(CREEL2(f)), hand: (f) => crown(CREEL2(f)) },
   spawn: { n: 33, hold: 2, at: CSPAWN },
   die: { n: 28, hold: 2, sharp: [0, 13], at: (f) => set(CDIE(f, 1)) },
   die2: { n: 28, hold: 2, sharp: [0, 13], at: (f) => set(CDIE(f, -1)) },

@@ -4,7 +4,8 @@
 // Its FOUR SIDES each truly turned, never mirrored (art/centipede.ts CP_SIDES; the art rulebook's Monsters 9): numbered as the game
 // picks them for a figure baked from four (scripts/baked_figure.gd frame: 0 toward the camera facing right, 1 away facing right,
 // 2 toward facing left, 3 away facing left). Its lists the crawler's, in the crawler's order (CP_LISTS), every one made.
-// Drawn in the game only behind its switch (scripts/act1/crawler.gd CENTIPEDE, off).
+// RESTING since 26 Dec 2026: the giant centipede was drawn anew (src/art/jungle_centipede.ts, tools/troll_way_beasts_bake.ts centipede) and stands on every floor in this one's place; its sheets
+// are out of the game's folder. Run again, this lays them there once more, and nothing draws them.
 import fs from 'node:fs';
 import path from 'node:path';
 import { Px } from '../src/engine/px';

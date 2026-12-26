@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://078w2yrjwoqx"
-path="res://.godot/imported/centipede-2.png-ff25a8a1fda3c3718485fe87994a4d48.ctex"
+uid="uid://om4nlync5q57"
+path="res://.godot/imported/jungle_centipede-1.png-3124e793454f36328c728ed832df13f0.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/monsters/centipede-2.png"
-dest_files=["res://.godot/imported/centipede-2.png-ff25a8a1fda3c3718485fe87994a4d48.ctex"]
+source_file="res://assets/junglefolk/jungle_centipede-1.png"
+dest_files=["res://.godot/imported/jungle_centipede-1.png-3124e793454f36328c728ed832df13f0.ctex"]
 
 [params]
 

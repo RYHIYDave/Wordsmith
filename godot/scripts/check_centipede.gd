@@ -1,11 +1,7 @@
-## FLOOR 7'S CLIFF CRAWLER REDRAWN AS A GIANT CENTIPEDE, CHECKED IN THE GAME (--only=centipede; act1/crawler.gd CENTIPEDE, off;
-## art/centipede.ts). On floor 7, at the phone's size:
-##   THE SWITCH: off, its crawlers drawn from the game's own figure (`crawler`), as they have always been; on, from the
-##     centipede's (`centipede`), painted from four sides, every list of the crawler's its own on each of them, as long as made.
-##   A FIGHT, the switch on: the hero (unhurt) fights three of them where they come up over the lip; every frame of them shown with
-##     its picture, none missing; every one of their lists shown; their strike's skitter back carrying them back the way their
-##     picture faces, 1.5 tiles, and their leap's haul back the way they drag him, 1.6 tiles (where the floor lets them); drawn
-##     over him while they bite him; at the end they die, lie, and fade.
+## THE GIANT CENTIPEDE ON FLOOR 7, CHECKED IN THE GAME (--only=centipede; act1/crawler.gd; src/art/jungle_centipede.ts). At the phone's size:
+##   ITS PICTURES: every one there is drawn from them, from four sides, every list on each of them as long as made.
+##   A FIGHT: the hero (unhurt) fights three of them where they come up over the lip; every frame of them shown with its picture, none missing; every one of their lists shown; in their bite they stay
+##     where they stand; their hold's haul carries them back the way they drag him, 1.6 tiles (where the floor lets them); drawn over him while they bite him; at the end they die, lie, and fade.
 ##   `--film=1`: every frame of the fight pictured (`film/NNNN.png`, 30 a second with --fixed-fps 30), for a film.
 extends RefCounted
 
@@ -15,8 +11,8 @@ var M
 var h
 var n := 0
 var bad: Array = []
-## (its lists as made, frames each: art/centipede.ts CP_LISTS)
-const LISTS := {"idle": 16, "walk": 16, "attack": 37, "die": 31, "reel": 13, "leap": 40, "climb": 40, "attackStay": 37}
+## (its lists as made, frames each: src/art/troll_way_clips.ts centipede)
+const LISTS := {"idle": 64, "walk": 16, "attack": 40, "leap": 40, "leapStay": 40, "climb": 40, "reel": 13, "reel2": 13, "spawn": 33, "die": 28, "die2": 28}
 ## (how long a body lies before it is gone: monster.gd BODY_LIES)
 const LIES := 30.0
 
@@ -41,9 +37,8 @@ func _crawlers() -> Array:
 	return out
 
 
-## Floor 7 again, the switch as given.
-func _floor7(on: bool) -> Array:
-	Crawler.CENTIPEDE = on
+## Floor 7.
+func _floor7() -> Array:
 	await M.go_to("town", "down")
 	await M._wait(0.5)
 	await M.go_to("floor7", "down")
@@ -59,11 +54,8 @@ func run(main, hero, dir: String) -> void:
 	h.walked = 999.0
 	M.way_depth = maxi(M.way_depth, 7)
 	var film: bool = M._arg("film") == "1"
-	# THE SWITCH
-	var cs := await _floor7(false)
-	_line(not cs.is_empty() and cs.all(func(m): return m.art.name == "crawler"), "the switch off: %d crawlers on floor 7, drawn from the game's own figure (%s)" % [cs.size(), cs[0].art.name if not cs.is_empty() else "-"])
-	cs = await _floor7(true)
-	_line(not cs.is_empty() and cs.all(func(m): return m.art.name == "centipede" and m.art.sides == 4), "the switch on: %d of them, drawn from the centipede's figure, painted from four sides" % cs.size())
+	var cs := await _floor7()
+	_line(not cs.is_empty() and cs.all(func(m): return m.art.name == Crawler.DRAWN and m.art.sides == 4), "%d of them on floor 7, drawn from the giant centipede's figure, painted from four sides" % cs.size())
 	if cs.is_empty():
 		return
 	var art = cs[0].art
@@ -74,7 +66,7 @@ func run(main, hero, dir: String) -> void:
 			if art.count(v, l) != LISTS[l]:
 				lists_ok = false
 				said.append("%s side %d: %d frames" % [l, v, art.count(v, l)])
-	_line(lists_ok, "every list of the crawler's its own, on each of its four sides, as long as made%s" % ("" if lists_ok else ": " + str(said)))
+	_line(lists_ok, "every list on each of its four sides, as long as made%s" % ("" if lists_ok else ": " + str(said)))
 	# A FIGHT: three of them, the nearest together, where they wait at the lip; everything else out of the way
 	var best = cs[0]
 	var most := -1
@@ -152,7 +144,7 @@ func run(main, hero, dir: String) -> void:
 				var id: String = m.h2.acts()[int(a["i"])]["id"]
 				acts[id] = true
 				if (id == "crawler:swipe" or id == "crawler:leap") and not was.has(m):
-					was[m] = {"at": m.world, "axis": Crawler.drawn_axis(m.face) if id == "crawler:swipe" else m.face, "act": a, "id": id, "stay": int(m.h2.a1.get("stay", 0))}
+					was[m] = {"at": m.world, "act": a, "id": id, "stay": int(m.h2.a1.get("stay", 0))}
 				if was.has(m) and is_same(a, was[m]["act"]):
 					was[m]["went"] = float(m.h2.a1.get("went", 0.0))
 				if m.h2.over(m) > 0.0:
@@ -178,8 +170,7 @@ func run(main, hero, dir: String) -> void:
 	_line(seen.size() == want.size(), "in the fight: their lists shown: %s (of %s)" % [seen, want])
 	_line(acts.has("crawler:swipe"), "in the fight: their moves made: %s" % [acts.keys()])
 	# (all of it where the floor lets it go back; where it does not, its pictures that stay where it is)
-	_line(not backs.is_empty() and backs.all(func(b): return absf(b - 1.5) < 0.02),
-		"their strike's skitter back: the way their picture faces, all of 1.5 tiles (%s)" % ", ".join(backs.map(func(b): return "%.2f" % b)))
+	_line(not backs.is_empty() and backs.all(func(b): return absf(b) < 0.001), "in their bite they stay where they stand (%d of them)" % backs.size())
 	_line(hauls.all(func(b): return absf(b - 1.6) < 0.02),
 		"their leap's haul back: the way they drag him, all of 1.6 tiles (%s)" % ", ".join(hauls.map(func(b): return "%.2f" % b)))
 	_line(stays.all(func(b): return absf(b) < 0.001),
@@ -190,6 +181,5 @@ func run(main, hero, dir: String) -> void:
 			print("  (at the end: dead %s, %.1f s, alpha %.2f, life %.1f)" % [m.dead, m._dead_for, m.modulate.a, m.life])
 	var gone := foes.filter(func(m): return not is_instance_valid(m) or (m.dead and m.modulate.a < 0.05))
 	_line(gone.size() == foes.size(), "at the end: they died and faded (%d of %d)" % [gone.size(), foes.size()])
-	Crawler.CENTIPEDE = false
 	h.unhurt = false
 	print("CENTIPEDE: %d checks, %d wrong%s" % [n, bad.size(), "" if bad.is_empty() else " " + str(bad)])
