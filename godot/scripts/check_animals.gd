@@ -294,7 +294,7 @@ func _dance(secs: float, each: Callable, wave: int, off := 5.0) -> void:
 		way_long += gone
 		stood = 0.0 if gone > 0.01 else stood + dt
 		most = maxf(most, stood)
-		h.life = maxf(h.life, h.max_life * 0.4)
+		h.life = maxf(h.life, h.max_life * 0.8)
 		foes = foes.filter(func(o): return is_instance_valid(o) and not o.dead)
 		if foes.size() < 4:
 			_wave(wave - foes.size(), 12.0)
@@ -476,27 +476,27 @@ func _bites() -> void:
 
 
 func _film() -> void:
-	var parts := [["a", _arg("film_a", "floor6"), "hawk", "fox"], ["b", _arg("film_b", "floor13"), "wolf", "bat"], ["c", _arg("film_c", "floor15"), "snake", "tortoise"]]
+	var parts := [["a", _arg("film_a", "floor6"), "hawk", "fox"], ["b", _arg("film_b", "floor13"), "wolf", "bat"], ["c", _arg("film_c", "floor11"), "snake", "tortoise"]]
 	var only := _arg("part")
 	for p in parts:
 		if only != "" and p[0] != only:
 			continue
-		seed(int(_arg("seed_" + p[0], _arg("seed", "1"))))
+		seed(int(_arg("seed_" + p[0], _arg("seed", "2" if p[0] == "c" else "1"))))
 		await _go(p[1])
 		_with(p[2], p[3])
 		_mixed = true
 		h.unhurt = false
-		h.life = h.max_life * 0.55
-		_line(_stage(_arg("side_" + p[0], "right" if p[0] == "a" else "left") == "right", _arg("not_" + p[0], {"a": "", "b": "hushed", "c": "scribe+hushed"}[p[0]])), "a stage on %s" % p[1])
+		h.life = h.max_life * 0.8
+		_line(_stage(_arg("side_" + p[0], "right" if p[0] == "a" else "left") == "right", _arg("not_" + p[0], {"a": "", "b": "hushed", "c": "scribe"}[p[0]])), "a stage on %s" % p[1])
 		# (first one alone from either side, from the left and the right, a little up the screen, or down for those whose faces should be seen, and not at once: each of his
 		# two takes its own and stands free, seen from the side; then the crowd, from one side)
 		var lone: Array = Array(_arg("lone_" + p[0], {"a": "5.6,6.6", "b": "5.6,5.0", "c": "6.2,4.8"}[p[0]]).split(",")).map(func(v): return float(v))
 		var right: float = 1.0 if Iso.to_screen(_from.x, _from.y).x > 0.0 else -1.0
 		var up := float(_arg("up_" + p[0], "-0.12" if p[0] == "c" else "0.24"))
-		var first: Array = Array(_arg("first_" + p[0], {"a": "dagger,rubbling", "b": "fieldhand", "c": "inkling"}[p[0]]).split(","))
+		var first: Array = Array(_arg("first_" + p[0], {"a": "dagger,rubbling", "b": "fieldhand", "c": "hound"}[p[0]]).split(","))
 		_alone(Iso.screen_dir_to_world(Vector2(right, -up)).normalized(), lone[0], first[0])
 		_alone(Iso.screen_dir_to_world(Vector2(-right, -up)).normalized(), lone[1], first[-1])
-		_wave(5, float(_arg("crowd_" + p[0], {"a": "12.5", "b": "9.5", "c": "7.5"}[p[0]])))
+		_wave(5, float(_arg("crowd_" + p[0], {"a": "12.5", "b": "9.5", "c": "9.0"}[p[0]])))
 		# (he looks down the screen as it begins: they stand to his left and his right, each nearer to its own)
 		h.face = Iso.screen_dir_to_world(Vector2(0, 1)).normalized()
 		M._companions.pets.clear()
