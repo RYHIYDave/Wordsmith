@@ -240,6 +240,10 @@ func _forge() -> void:
 					break
 				await M.get_tree().process_frame
 			print("WSFORGE %s: %d pictures, to %.2f s" % [w, n, was])
+			# (what was heard of him, and what of the forge and its voices still sounds)
+			var sfx = M._monsters.sfx
+			print("WSHEARD %s: %s; still sounding: %s" % [w, ", ".join(sfx.heard.filter(func(q): return str(q[0]).begins_with("ws")).slice(-14).map(func(q): return q[0])),
+				", ".join(sfx._voices.filter(func(v): return v.playing and v.stream != null and (v.stream.resource_path.get_file().begins_with("wsw_") or v.stream.resource_path.get_file().begins_with("wsg_"))).map(func(v): return v.stream.resource_path.get_file()))])
 
 
 func _ailing() -> void:
