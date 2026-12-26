@@ -76,7 +76,7 @@ const POINTS := {CHOIR: [0.32], CHOIR2: [0.32, 0.82], CHOIR4: [0.32, 0.80, 1.80,
 const ANSWERS := 0.62
 ## (`safe`: within the crest of the bank, `bank`: its outer foot; the sand draws one to that foot, `pull` tiles a second, and no further: over it one has to go oneself)
 ## (`throws`: when, how far (tiles))
-const LAST := {"hit": 2.4, "throws": 0.34, "off": 1.5, "shut": 0.5, "safe": 1.4, "bank": 1.8, "pull": 1.7, "from": 0.5, "speed": 9.0, "r": 13.0}
+const LAST := {"hit": 2.4, "throws": 0.34, "off": 1.5, "shut": 0.5, "safe": 1.5, "bank": 1.8, "pull": 1.7, "from": 0.5, "speed": 9.0, "r": 13.0}
 const HALF := 0.5
 const THIRD := 1.0 / 3.0
 ## (he stands open so often, and moves so much: so much more life than before; each blow so much of his roll: act1/cantor.gd's)
@@ -829,7 +829,7 @@ func _note(m, F, n: int, dmg: float, t0: float, t1: float, dt: float, hero) -> v
 				knock(hero, m.world, float(L["off"]) / HEAVY_KNOCK)
 		if t1 >= float(L["shut"]) and hero.alive and not _rolls(hero):
 			# (within it, once he is: he may go about there, and out again)
-			if r < float(L["safe"]) + 0.1:
+			if r < float(L["safe"]):
 				act["in"] = true
 			elif r > float(L["bank"]) + 0.3:
 				act["in"] = false

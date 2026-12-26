@@ -411,15 +411,15 @@ func band(who, r0: float, r1: float, hot: float) -> void:
 	_dance(170, hot, func(i): return c + Vector2.from_angle(TAU * _h(i, 1.0)) * sqrt(lerpf(r0 * r0, r1 * r1, _h(i, 2.0))))
 
 
-## What is before his mouth, to the wall: it is shaken, and a little of it already creeps to him.
+## What is before his mouth, to the rock, whichever way of it that is nearer or further (as far as his fronts run): it is shaken, and a little of it already creeps to him.
 func breath(at: Vector2, f: Vector2, hot: float) -> void:
 	var half: float = rules.VOICE["half"]
-	var far := minf(_to_the_end(at, f, 10.4), 10.4)
+	var far: float = float(rules.VOICE["far"]) + 0.6
 	marked["listen"] = ["cone", at, f, half, far]
 	if mute:
 		return
 	_ask("cone", 0, at, far + 0.8, {"shape": 2, "way": f, "a": Vector4(half, far, 0.7, 99.0), "k": minf(1.0, hot * 1.7), "hot": hot})
-	_dance(180, hot, func(i):
+	_dance(300, hot, func(i):
 		return at + f.rotated(half * (2.0 * _h(i, 1.0) - 1.0)) * (0.9 + (far - 0.9) * sqrt(_h(i, 2.0))))
 
 
@@ -428,13 +428,6 @@ func dances(at: Vector2, r: float, hot: float) -> void:
 	if mute:
 		return
 	_dance(int(26 * r), hot, func(i): return at + Vector2.from_angle(TAU * _h(i, 1.0)) * r * sqrt(_h(i, 2.0)))
-
-
-func _to_the_end(o: Vector2, f: Vector2, far: float) -> float:
-	var s := 0.8
-	while s < far and bare_rock(o + f * s):
-		s += 0.25
-	return s
 
 
 ## GRAINS THAT DANCE: `n` of them at the most, each up a hand and down by itself, never twice in one place; at the last they catch his light.
