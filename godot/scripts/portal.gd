@@ -475,7 +475,7 @@ func begin(p: Dictionary) -> void:
 		_to += 1.0
 	_was = _claps(_from)
 	_rolls = false
-	warped = int(p.get("level", 0)) == 25
+	warped = int(p.get("level", 0)) > 0 and int(p.get("level", 0)) % 25 == 0
 	if warped:
 		_to = _from - STONES - 1.0
 	_end_great()

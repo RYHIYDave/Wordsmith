@@ -100,7 +100,7 @@ func _sprite(into: Node2D) -> Sprite2D:
 func _process(dt: float) -> void:
 	if main == null:
 		return
-	if key.is_empty() and main.final_open:
+	if key.is_empty() and main.final_open and not main.PortalRun.on():
 		key = {"age": 1e4, "open": true}
 	if not key.is_empty():
 		key["age"] = float(key["age"]) + dt

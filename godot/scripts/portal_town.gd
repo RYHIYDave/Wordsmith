@@ -57,8 +57,9 @@ func _process(dt: float) -> void:
 		_come(dt)
 		return
 	if going:
-		hero.scene_pace = 1.0
-		hero.auto_dir = Vector2.ZERO
+		# (no thumb moves him till the level is there: the wheel lets him go as it has him)
+		if wheel.state == "gone":
+			hero.scene_pace = 0.0001
 		return
 	var d := far()
 	if d > LEAVES:
@@ -113,14 +114,13 @@ func home() -> void:
 func _come(dt: float) -> void:
 	var was := _coming
 	_coming += dt
-	hero.scene_pace = 1.0
-	hero.auto_dir = Vector2.ZERO
-	# (a breath, for the screen to come out of the light)
-	if was < 0.3 and _coming >= 0.3:
+	# (a breath, for the screen to come out of the light; from there on the wheel holds him, and lets him go as he stands)
+	if _coming < 0.3:
+		hero.scene_pace = 0.0001
+	elif was < 0.3:
 		wheel.come_out()
 	elif _coming > 0.4 and hero.visible:
 		_coming = 0.0
-		hero.scene_pace = 0.0
 
 
 ## He is seen again and on his own feet.

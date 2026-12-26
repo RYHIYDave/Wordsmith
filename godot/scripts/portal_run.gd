@@ -54,7 +54,7 @@ const CARDS := {
 	"keep": {"floor": 19, "laying": "", "boss": "gking", "name": ""},
 }
 ## EVERY FIFTH LEVEL, in turn. (LAST_HALL: the last hall is no floor of the twenty: assets/final, main.gd go_final)
-const LAST_HALL := 21
+const LAST_HALL := 25
 const BIG := {
 	"lair": {"floor": 5, "laying": "", "boss": "fleshmancer", "name": ""},
 	"fen": {"floor": 10, "laying": "", "boss": "eye", "name": ""},

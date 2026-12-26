@@ -16,6 +16,8 @@ const HAIL := 7.5
 const AT_WHEEL := 6.0
 const AT_SMITH := 3.6
 const PASSING := 3.2
+## (levels before one who has a single line says it again)
+const ONLY_ONE := 3
 ## (seconds between two of them)
 const GAP := 0.9
 
@@ -203,6 +205,13 @@ func _process(dt: float) -> void:
 		if who == "wordsmith":
 			_say(who, pick(main, "wordsmith." + _idle()))
 		else:
+			# (one who has but one line does not say it at every visit: the stranger)
+			if list_of(who).size() == 1:
+				var lv := PortalRun.level(main)
+				if T.has(who) and lv - int(T[who]) < ONLY_ONE and lv != int(T[who]):
+					_said_now[who] = true
+					continue
+				T[who] = lv
 			_say(who, pick(main, who))
 		return
 

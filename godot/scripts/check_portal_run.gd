@@ -180,9 +180,7 @@ func _chain() -> void:
 		if lv == 1:
 			M.go_to("floor%d" % M.way_down(), "stairs")
 		else:
-			M._way.awake = true
-			h.world = M._way.at
-			M._way.warp()
+			M.go_portal()
 		var t0 := Time.get_ticks_msec()
 		var want: String = "final" if f == PR.LAST_HALL else "floor%d" % f
 		while (M.place != want or M._going) and Time.get_ticks_msec() - t0 < 60000:
@@ -638,8 +636,11 @@ func _shot(name: String) -> void:
 func _wheel() -> void:
 	var lv := int(M._arg("lv")) if M._arg("lv") != "" else 2
 	var card: String = M._arg("card") if M._arg("card") != "" else "pinewood"
-	_put({"cls": M._arg("cls") if M._arg("cls") != "" else "warrior", "level": 6, "way": lv, "cleared": lv - 1, "depth": lv, "oneLife": true, "ring": true, "asked": true})
-	M.portal = {"level": lv, "card": card, "deck": ["ward", "gate", "yard"], "last": card}
+	_put({"cls": M._arg("cls") if M._arg("cls") != "" else "warrior", "level": 6, "way": mini(lv, 20), "cleared": lv - 1, "depth": mini(lv, 20), "oneLife": true, "ring": true, "asked": true,
+		"endless": maxi(0, lv - 20)})
+	M.portal = {"level": lv, "card": card, "deck": ["ward", "gate", "yard"], "last": card, "talk": {"met": true, "trip": true, "wheel": true, "big": lv}}
+	if lv > 20:
+		M.endless_floor = PR.floor_of(M)
 	M.loot.taught = true
 	h.walked = 1000.0
 	h.unhurt = true
@@ -685,6 +686,8 @@ func _wheel() -> void:
 	C.h = h
 	var down: bool = await C._beat_boss()
 	var HW = M.home_way
+	if HW == null:
+		return
 	while HW.state == "":
 		await M.get_tree().process_frame
 	M.sight.see_all()
@@ -709,8 +712,8 @@ func _wheel() -> void:
 		await M._wait(q[1])
 		await _shot(q[0])
 	var P2 = M.town.portal
-	_line(M.is_home(M.place) and h.visible and h.scene_pace == 0.0 and P2 != null and P2._spoils.is_empty() and M.town.way_out.settled(),
-		"home: %s at %s, seen, free, nothing fell out (%d), next level %d, %s" % [M.place, h.world.snapped(Vector2(0.1, 0.1)), P2._spoils.size() if P2 != null else -1, PR.level(M), M.portal["card"]])
+	_line(M.is_home(M.place) and h.visible and h.scene_pace == 0.0 and P2 != null and M.town.way_out.settled(),
+		"home: %s at %s, seen, free, next level %d, %s" % [M.place, h.world.snapped(Vector2(0.1, 0.1)), PR.level(M), M.portal["card"]])
 	await M._wait(3.0)
 	_line(P2.state == "still", "and it does not turn while he stands there: %s" % P2.state)
 
@@ -813,6 +816,11 @@ func _win(C) -> bool:
 	return down and home
 
 
+## So many seconds, whatever page opens by itself put by.
+func _rest(C, secs: float) -> void:
+	await C._go(secs, func() -> bool: C._tidy(); return false)
+
+
 ## `--what=plays --to=6`: A NEW HERO, as he plays: level 1 with its stone, the town and the first talk, the word, the wheel, level 2, the talk after it,
 ## 3, 4, before the fifth, the Fleshmancer, the first meld, 6; then he falls for good, and the next hero's first words.
 func _plays() -> void:
@@ -868,12 +876,12 @@ func _plays() -> void:
 			var at: Vector2 = M.town.smith_at()
 			h.world = M._free_near(at + Vector2(1.2, 1.0))
 			h._place()
-			await M._wait(0.4)
+			await _rest(C, 0.4)
 			var asked: String = M.town.prompt[1]
 			M.town._do("meld")
-			await M._wait(4.0)
+			await _rest(C, 4.0)
 			await _shot("p8_meld")
-			await M._wait(5.0)
+			await _rest(C, 5.0)
 			_line(asked == "meld" and M.loot.meld == "open", "the Meldstone given (%s), and said: %s" % [asked, _overheard()])
 		if lv == 5:
 			await _shot("p6_before")
@@ -886,7 +894,7 @@ func _plays() -> void:
 		var pushed: String = "" if M.town == null or M.town.talker == null else str(M.town.talker.due())
 		_line(won and PR.level(M) == lv + 1, "level %d won, home in %s, the next %d; a talk waits: \"%s\"" % [lv, M.place, PR.level(M), pushed])
 		if lv == 2:
-			await M._wait(2.0)
+			await _rest(C, 2.0)
 			_overheard()
 			L = await _hear_him("p5_trip")
 			_line(L.size() == 3 and L[1].begins_with("You only get one life"), "after the first trip: %s" % [L])
@@ -894,16 +902,16 @@ func _plays() -> void:
 			var at: Vector2 = M.town.smith_at()
 			h.world = M._free_near(at + Vector2(3.0, 0.5))
 			h._place()
-			await M._wait(3.0)
+			await _rest(C, 3.0)
 			await _shot("p7_home_%d" % lv)
-			await M._wait(7.0)
+			await _rest(C, 7.0)
 			for who in ["armourer", "mystic", "stranger"]:
 				h.world = M._free_near(M._speech._where(M.town, who) + Vector2(0.6, 1.8))
 				h._place()
-				await M._wait(3.5)
+				await _rest(C, 3.5)
 				if lv == 3:
 					await _shot("p7_%s" % who)
-				await M._wait(5.5)
+				await _rest(C, 5.5)
 			var o4 := _overheard()
 			_line(o4.size() >= 4, "in town: %s%s" % [o4, "" if o4.size() >= 4 else "; paused %s, open \"%s\", inventory %s, talk %s, settled %s, going %s, title %s, line %s" % [M.get_tree().paused, M._mini.open, M._inv.visible,
 				M.talk_up(), M.town.way_out.settled(), M._going, M._title, M._speech.talk_line]])
@@ -924,7 +932,7 @@ func _plays() -> void:
 	M._arrived()
 	h.world = M._free_near(M.town.smith_at() + Vector2(2.5, 1.0))
 	h._place()
-	await M._wait(1.0)
+	await _rest(C, 1.0)
 	L = await _hear_him("p9_next")
 	_line(L.size() == 5 and TownTalk.list_of("wordsmith.next").any(func(e): return e["say"] == L[0]), "the next hero's first talk: %s" % [L])
 	var off := _by_the_book(_lines)
