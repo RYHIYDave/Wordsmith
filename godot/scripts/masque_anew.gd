@@ -479,6 +479,22 @@ func fought(k: float) -> void:
 	_fought_to = k
 
 
+## HOW FAR THE REST OF THE PALACE IS DARK FOR HIM, 0 to 1. His floor is his from the first, seen from afar too; the rooms the hero comes through keep their own lamps till he sets foot in the hall.
+## (Dark from the floor's first step, they were not to be seen at all.)
+var _out := 0.0
+var _came := false
+func _rest_out(dt: float) -> void:
+	if _fought_to <= 0.0:
+		_came = false
+	elif not _came:
+		var hall: Array = head["more"]["hall"]
+		_came = Rect2(hall[0], hall[1], hall[2] - hall[0], hall[3] - hall[1]).grow(1.0).has_point(hero.world)
+	var to := _fought_to if _came else 0.0
+	if _out != to:
+		_out = move_toward(_out, to, dt / 0.8)
+		_rooms_dark(_out > 0.5)
+
+
 ## What its floor is lit by while he fights, each frame (prince_fight_hall.gd): the shader's own names, `black_room`.
 var _night := 0.0
 var _coat := Vector4.ZERO
@@ -525,12 +541,12 @@ func _rooms_dark(on: bool) -> void:
 
 
 func _darken(dt: float) -> void:
+	_rest_out(dt)
 	var was := _dark.duplicate()
 	for i in 7:
 		_dark[i] = move_toward(_dark[i], 1.0 if _dark_to.has(i) else 0.0, dt / (0.6 if _fought <= 0.0 else 0.33))
 	if _fought != _fought_to:
 		_fought = move_toward(_fought, _fought_to, dt / 0.8)
-		_rooms_dark(_fought > 0.5)
 		for m in _fires:
 			m.set_shader_parameter("fought", _fought)
 	if was != _dark:
@@ -611,11 +627,11 @@ func _colour() -> void:
 			var l := o.get_luminance() * 0.9
 			o = o.lerp(Color(l * 0.96, l * 0.97, l * 1.14), _grey[t] * 0.78)
 			# (while the Prince fights the night outside is one with the dark of the hall: he is the light in it)
-			if _fought > 0.0:
+			if _out > 0.0:
 				# (the windows' own light falls on the near walls' heads no more: they are cut low, and it would lie there like glass)
 				if t > 3:
 					o = _as_baked[at + 3]
-				o = o.lerp(Color(o.r * 0.42, o.g * 0.34, o.b * 0.46), _fought * (1.0 + 0.4 * _night))
+				o = o.lerp(Color(o.r * 0.42, o.g * 0.34, o.b * 0.46), _out * (1.0 + 0.4 * _night))
 			_now_img.set_pixel(n, 0, o)
 			_now_img.set_pixel(n, 1, o)
 			continue
@@ -637,11 +653,11 @@ func _colour() -> void:
 			else:
 				c = c.lerp(Color(g * 0.98, g * 0.98, g * 1.08), _grey[t])
 		# (the other rooms of the palace, seen over its walls, lie in the dark while he fights)
-		if _fought > 0.0 and room != 6 and at != flame:
+		if _out > 0.0 and room != 6 and at != flame:
 			# (their lamps out: nothing in them is brighter than their own shade)
 			var shade := _as_baked[at + mini(t, 2)]
-			c = c.lerp(Color(shade.r * 0.36, shade.g * 0.33, shade.b * 0.42) if t > 2 else Color(c.r * 0.34, c.g * 0.32, c.b * 0.42), _fought)
-			c = c.lerp(Color(c.r * 0.45, c.g * 0.45, c.b * 0.45), _night * _fought)
+			c = c.lerp(Color(shade.r * 0.36, shade.g * 0.33, shade.b * 0.42) if t > 2 else Color(c.r * 0.34, c.g * 0.32, c.b * 0.42), _out)
+			c = c.lerp(Color(c.r * 0.45, c.g * 0.45, c.b * 0.45), _night * _out)
 		if _night > 0.0 and (room == 6 or at == flame):
 			# (the clock's face a little more than the rest: one sees that it stands still)
 			var left := 0.34 if at != flame else 0.6
