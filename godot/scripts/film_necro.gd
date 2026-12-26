@@ -57,6 +57,10 @@ func _raise(n: int, giant := 0) -> void:
 
 
 func run(main, hero, d: String) -> void:
+	# (on the choice of heroes, in town, in the bag)
+	if main._arg("part") == "places":
+		await load("res://scripts/check_necro_new.gd").new().run(main, hero, d)
+		return
 	await start(main, hero, d)
 	if M._arg("side") != "":
 		side = Vector2.from_angle(deg_to_rad(float(M._arg("side"))))
