@@ -413,7 +413,7 @@ func _bank() -> void:
 			continue
 		var a := i * TAU / 11.0 + 0.2 * mine
 		var out_ := 1.0 - pow(1.0 - gone, 2.4)
-		var foot: Vector2 = (bank["at"] as Vector2) + Vector2(cos(a) * (70.0 + 105.0 * out_), sin(a) * (24.0 + 46.0 * out_) + 4.0)
+		var foot: Vector2 = (bank["at"] as Vector2) + Vector2(cos(a) * (70.0 + 105.0 * out_), sin(a) * ((24.0 if a > PI else 66.0) + 40.0 * out_) + 4.0)
 		var tall: float = (1.0 - sin(a) * 0.55) * (0.55 + 0.6 * mine) * sin(PI * pow(gone, 0.62))
 		var half := 34.0 + 34.0 * mine + 30.0 * out_
 		var line: Array = []
@@ -493,13 +493,16 @@ func _wave_walls() -> void:
 	var way: Vector2 = wave["way"]
 	var across := Vector2(-way.y, way.x)
 	var falls: float = 58.0 * signf(way.x - way.y)
-	var up_: float = float(wave["high"]) / 106.0
+	# (it comes up and it goes torn in rags, never pressed flat)
+	var all_: float = float(wave["high"]) / 106.0
+	var up_ := 0.62 + 0.38 * all_
+	var rags := smoothstep(0.0, 0.62, all_)
 	for i in _wave_n.size():
 		var k := i % 4
 		var from_ := (i / 4) * EACH
 		var line: Array = []
 		for j in range(from_, mini(from_ + EACH, cols.size() - 1) + 1):
-			line.append(_crest(way, across, (j / float(cols.size() - 1) * 2.0 - 1.0) * float(wave["wide"]), float(LAYS[k][3]), float(cols[j])))
+			line.append(_crest(way, across, (j / float(cols.size() - 1) * 2.0 - 1.0) * float(wave["wide"]), float(LAYS[k][3]), float(cols[j]) * rags * (0.55 + 0.45 * all_ if k == 0 else 1.0)))
 		_wave_sheet(_wave_n[i], line, 0.0 if k == 0 else falls, up_)
 	# (the snow the wolves have not come out of yet)
 	var sgn := signf(way.x - way.y)

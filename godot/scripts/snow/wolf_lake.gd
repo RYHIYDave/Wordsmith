@@ -181,7 +181,7 @@ func howl() -> void:
 
 ## The snow on fir `i` lets go, `after` seconds from now.
 func slides(i: int, after: float) -> void:
-	if after > 0.0 and i % 4 == 0:
+	if after > 0.0 and i % 11 == 0:
 		get_tree().create_timer(after, false).timeout.connect(func(): sound("wolfn_slide", -4.0))
 	if _slides == null or not is_instance_valid(_slides):
 		_slides = Slides.new()

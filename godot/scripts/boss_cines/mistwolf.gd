@@ -292,7 +292,7 @@ void fragment() {
 			_in_its_fog(foot, gone)
 			if G.icy:
 				# (on his lake it is a bank of driven snow he comes under; it bursts as he rises, and sinks together at his feet)
-				var lies: float = 0.55 * (0.40 + 0.60 * gone) * (1.0 - e(RISE + 0.45, RISE + 1.05, t)) * minf(1.0, thick)
+				var lies: float = 0.55 * (0.40 + 0.60 * gone) * (1.0 - e(RISE + 0.04, RISE + 0.38, t)) * minf(1.0, thick)
 				G.bank = {"at": foot, "front": lies, "back": lies * 0.9, "burst": t - RISE}
 				# (once it has sunk he stands on the ice, on his own feet)
 				mt.set_shader_parameter("line", foot.y - 20.0 + 90.0 * e(RISE + 0.10, RISE + 0.32, t))

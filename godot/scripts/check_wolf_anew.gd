@@ -1133,7 +1133,15 @@ func _film() -> void:
 		RenderingServer.render_loop_enabled = DisplayServer.get_name() != "headless"
 		for b in ["Effects", "Voices"]:
 			AudioServer.set_bus_mute(AudioServer.get_bus_index(b), true)
-	elif M._arg("frames") != "":
+	# (`--musicto=<wav>`: the music alone, of the same run: a bus of its own behind the music's, as check_crier_fight.gd has it)
+	var rec: AudioEffectRecord = null
+	if M._arg("musicto") != "":
+		rec = AudioEffectRecord.new()
+		AudioServer.add_bus(1)
+		AudioServer.set_bus_name(1, "MusicTap")
+		AudioServer.set_bus_send(AudioServer.get_bus_index("Music"), "MusicTap")
+		AudioServer.add_bus_effect(1, rec)
+	elif M._arg("music") != "1" and M._arg("frames") != "":
 		AudioServer.set_bus_mute(AudioServer.get_bus_index("Music"), true)
 	h.unhurt = true
 	_alone()
@@ -1145,6 +1153,8 @@ func _film() -> void:
 	await M._wait(3.2)
 	M.sfx.heard.clear()
 	print("WOLFFILM FROM %d" % Engine.get_process_frames())
+	if rec != null:
+		rec.set_recording_active(true)
 	var w := 0.0
 	while w < 20.0 and (boss.waits or boss.cine != null or (w < 7.0 and boss.world.distance_to(h.world) > 5.0)):
 		h.unhurt = true
@@ -1172,6 +1182,10 @@ func _film() -> void:
 	boss.xp = 0.0
 	print("WOLFFILM THE FIGHT FROM %.1f s" % w)
 	await _one(110.0, true)
+	if rec != null:
+		rec.set_recording_active(false)
+		rec.get_recording().save_to_wav(M._arg("musicto"))
+		print("WOLFFILM its music kept, the master's at %.2f dB" % AudioServer.get_bus_volume_db(0))
 	if M._arg("sounds") != "":
 		var f := FileAccess.open(M._arg("sounds"), FileAccess.WRITE)
 		f.store_string("[\n" + ",\n".join(_list_of.map(func(q): return JSON.stringify(q))) + "\n]\n")
@@ -1361,7 +1375,7 @@ func _page() -> void:
 					await _till(func(): return W.ph == "tumble" and W.pt > 0.55)
 				else:
 					await _till(func(): return W.ph == "leap" or W.pt > 3.97)
-			"howl", "wave", "sign_wave", "lee":
+			"howl", "wave", "sign_wave", "lee", "wave_in", "wave_out":
 				# (on his lake where he looks to the right, as on his page)
 				var at := Vector2(1.6, 0.4) if not G.icy else Vector2(0.4, 3.2)
 				if what == "lee":
@@ -1377,7 +1391,7 @@ func _page() -> void:
 				await _till(func(): return W.ph == "cry" and W.pt > (0.95 if what == "howl" else 0.99))
 				if what != "howl":
 					var on_ := func() -> float: return (h.world - (W.wave["from"] as Vector2)).dot(W.wave["way"]) - float(W.wave["s"]) if not W.wave.is_empty() else 99.0
-					await _till(func(): return on_.call() < {"wave": 2.3, "sign_wave": 5.0, "lee": -0.5}[what])
+					await _till(func(): return on_.call() < {"wave": 2.3, "sign_wave": 5.0, "lee": -0.5, "wave_in": 8.2, "wave_out": -8.6}[what])
 			"deep", "trench":
 				await _again(Vector2(2.2, -0.6), true)
 				_before_him(4.3, Vector2(-0.94, 0.34))

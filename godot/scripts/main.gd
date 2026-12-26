@@ -4013,6 +4013,9 @@ func _music_place() -> String:
 	# boss's arena, the title theme: music.gd `final`)
 	if place == "final":
 		return "final"
+	# (the wolf's frozen lake is of floor 9, and has its music: snow/wolf_lake.gd)
+	if lake != null:
+		return "f9"
 	return "town" if place == "town" else "vellum" if place == "camp" else "f%d" % depth_of(place)
 
 
