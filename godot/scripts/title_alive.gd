@@ -308,7 +308,7 @@ var _shaft: Array[Vector3] = []
 var wind := 0.0
 var _w := 0.0
 var _gust := true
-var _gust_t := 1.5
+var _gust_t := 2.6
 ## his eyes, his hand
 var _look := "us"
 var _look_t := 1.5
@@ -577,7 +577,7 @@ func _step(dt: float) -> void:
 	_gust_t -= dt
 	if _gust_t <= 0.0:
 		_gust = not _gust
-		_gust_t = _r.randf_range(1.5, 2.4) if _gust else _r.randf_range(3.2, 5.2)
+		_gust_t = _r.randf_range(2.0, 3.0) if _gust else _r.randf_range(2.6, 4.4)
 	wind = move_toward(wind, 1.0 if _gust else 0.0, dt / (0.8 if _gust else 1.9))
 	_w = smoothstep(0.0, 1.0, wind)
 	_run("far", lerpf(17.0, 25.0, _w), dt)
@@ -782,16 +782,17 @@ func _place_lights(t: float) -> void:
 	var flare := smoothstep(0.30, 0.90, _go) if _go >= 0.0 else 0.0
 	var all := smoothstep(0.74, BURST, _go) if _go >= 0.0 else 0.0
 	var wave := func(per: float, ph: float) -> float: return sin(TAU * (t / per + ph)) - sin(TAU * ph)
+	# (the shafts: one grows as another goes, as if something moved up in the crowns)
 	var s: Array[Vector3] = [
-		Vector3(338.0 + 5.0 * wave.call(13.0, 0.1), 13, maxf(0.0, 0.14 * (1.0 + 0.62 * wave.call(6.1, 0.0)))),
-		Vector3(366.0 + 6.0 * wave.call(17.0, 0.6), 9, maxf(0.0, 0.20 * (1.0 + 0.55 * wave.call(8.3, 0.55)))),
-		Vector3(388.0 + 4.0 * wave.call(11.0, 0.3), 16, maxf(0.0, 0.10 * (1.0 + 0.9 * wave.call(7.1, 0.08)))),
-		Vector3(316.0 + 5.0 * wave.call(15.0, 0.2), 7, maxf(0.0, 0.13 * wave.call(9.7, 0.0)))]
+		Vector3(338.0 + 6.0 * wave.call(13.0, 0.1), 13, 0.14 * maxf(0.0, 1.0 + 1.7 * wave.call(6.7, 0.0))),
+		Vector3(366.0 + 7.0 * wave.call(17.0, 0.6), 9, 0.20 * maxf(0.0, 1.0 + 1.05 * wave.call(8.3, 0.55))),
+		Vector3(388.0 + 5.0 * wave.call(11.0, 0.3), 16, 0.10 * maxf(0.0, 1.0 + 2.4 * wave.call(7.4, 0.5))),
+		Vector3(314.0 + 6.0 * wave.call(15.0, 0.2), 8, 0.36 * maxf(0.0, wave.call(9.7, 0.0)))]
 	for k in ["far", "he", "eyes"]:
 		_n[k].material.set_shader_parameter("shaft", s)
 	for k in ["far", "he", "eyes", "trunk", "hand", "near"]:
 		_n[k].material.set_shader_parameter("flare", flare + all)
-	var place_: float = 0.05 * wave.call(8.3, 0.55) + 0.04 * wave.call(6.1, 0.0)
+	var place_: float = 0.09 * wave.call(8.3, 0.55) + 0.07 * wave.call(6.7, 0.0)
 	var p: ShaderMaterial = _n["plate"].material
 	p.set_shader_parameter("fire", fire)
 	p.set_shader_parameter("place", place_ + 2.4 * flare)
@@ -891,14 +892,14 @@ func _seen(p: Vector3) -> Vector2:
 
 func _fly(dt: float) -> void:
 	# NEW ONES: more in a gust, few between; never many
-	_born -= dt * lerpf(0.42, 1.0, _w)
+	_born -= dt * lerpf(0.55, 1.25, _w)
 	if _born <= 0.0:
-		_born += _r.randf_range(0.10, 0.27)
+		_born += _r.randf_range(0.08, 0.21)
 		if leaves.size() < 60:
-			if _down < 13 and _r.randf() < 0.5:
+			if _down < 12 and _r.randf() < 0.4:
 				_falling()
 			else:
-				var way: int = [0, 0, 0, 2, 2, 3, 3, 4, 1][_r.randi() % 9]
+				var way: int = [0, 0, 0, 0, 0, 2, 2, 3, 3, 4, 1][_r.randi() % 11]
 				var q := _new_leaf(way)
 				q.m = _r.randf_range(0.6, 1.25)
 				q.off = Vector2(_r.randfn(0.0, 1.0), _r.randfn(0.0, 0.62)) * 13.0
@@ -906,7 +907,7 @@ func _fly(dt: float) -> void:
 	# (a few come close to the eye, one at a time)
 	_near_t -= dt
 	if _near_t <= 0.0:
-		_near_t = _r.randf_range(4.2, 6.4)
+		_near_t = _r.randf_range(3.4, 5.4)
 		var q := _new_leaf(5 + _near_n % 4)
 		_near_n += 1
 		q.v = _r.randf_range(0.42, 0.52)

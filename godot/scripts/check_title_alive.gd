@@ -141,6 +141,30 @@ func _check() -> void:
 	M.chalk = {}
 	Save.restore_meta(M, meta)
 	_line(int(M.chalk.get("gone", 0)) == 4 and Anew.strokes(M) == 9, "kept with the Lexicon and brought back: %d strokes" % Anew.strokes(M))
+	# THE SAVE (to a file of this check's own, taken away again)
+	var paths := [Save.PATH, Save.NEW, Save.BAK]
+	Save.PATH = "user://check_title_alive.json"
+	Save.NEW = Save.PATH + ".new"
+	Save.BAK = Save.PATH + ".bak"
+	var pic := Anew.PIC
+	M.chalk = {}
+	Anew.PIC = 0
+	Save.write(M)
+	var off: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Save.PATH))
+	Anew.PIC = 1
+	Save.write(M)
+	var with: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Save.PATH))
+	var more: Array = (with["meta"] as Dictionary).keys().filter(func(k): return not off["meta"].has(k))
+	_line(not off["meta"].has("chalk") and more == ["chalk"] and off.keys() == with.keys(), "the save: with the picture off not a word of the chalk; with it on one thing more in its meta, %s" % ", ".join(more))
+	for f in [Save.PATH, Save.NEW, Save.BAK]:
+		if FileAccess.file_exists(f):
+			DirAccess.remove_absolute(f)
+	Save.PATH = paths[0]
+	Save.NEW = paths[1]
+	Save.BAK = paths[2]
+	Save._good_save = false
+	Save._good_bak = false
+	Anew.PIC = pic
 	# WHAT IT HOLDS
 	var ts = await _up({"warrior": 12, "mage": 9})
 	var L = ts._pic.live
@@ -219,6 +243,8 @@ func _check() -> void:
 func _film() -> void:
 	M.loot.level = 21
 	M.last_floor = 18
+	# (no lesson over the town: he has been shown how to play)
+	M.loot.taught = true
 	var ts = await _up({"warrior": 17, "ranger": 12, "mage": 9}, 9)
 	var from := Engine.get_frames_drawn()
 	print("TITLEALIVE film: begins at picture %d" % from)

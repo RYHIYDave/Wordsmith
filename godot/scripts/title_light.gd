@@ -149,7 +149,8 @@ func sound(file: String, what: String) -> void:
 	var p := AudioStreamPlayer.new()
 	p.stream = load(path)
 	p.bus = &"Effects" if AudioServer.get_bus_index("Effects") >= 0 else &"Master"
-	p.volume_db = {"roll": -2.0, "open": -3.0}.get(what, 0.0)
+	# (against the title's quiet music: heavy, but nobody jumps)
+	p.volume_db = {"roll": -5.0, "open": -6.0, "clack": -4.0}.get(what, -3.0)
 	add_child(p)
 	p.play()
 	_players[what] = p

@@ -35,6 +35,8 @@ inline const map<int, vector<Stroke>> &signs() { static const map<int, vector<St
 inline F signAt(int place, F x, F y) {
   F q = 9; for (auto &s : signs().at(place)) { if (!s.arc) { q = mn(q, seg2(x, y, {s.a, s.b}, {s.c, s.d})); continue; }
     F u = x - s.a, v = (y - s.b) / s.k, an = std::atan2(v, u) / D2R, off = md(an - s.d, 360); bool whole = s.e - s.d >= 360; if (whole || off <= s.e - s.d) q = mn(q, ab(std::hypot(u, v) - s.c) * mn(1, s.k)); else for (F e : {s.d, s.e}) q = mn(q, std::hypot(x - s.a - std::cos(e * D2R) * s.c, y - s.b - std::sin(e * D2R) * s.c * s.k)); }
+  // (THE BROKEN TUSK is cut out whole, not only its outline: so small, its lines ran together round a hole that looked like an eye. Its ring stays standing, a dark band across it)
+  if (place == 21) { F in = mx(std::hypot(x + .45f, y - .47f) - 1.24f, 1.17f - std::hypot(x + .35f, y - 1.17f)); const F Z[4][2] = {{-.77f, -.73f}, {-.42f, -.5f}, {-.8f, -.28f}, {-.55f, .02f}}; F left = -9; for (int i = 0; i < 3; i++) if (y >= Z[i][1] - .001f && y <= Z[i + 1][1] + .001f) left = mix(Z[i][0], Z[i + 1][0], (y - Z[i][1]) / (Z[i + 1][1] - Z[i][1])); if (y < Z[0][1]) left = Z[0][0]; if (y > Z[3][1]) left = Z[3][0]; in = mx(in, left - x); F ring = seg2(x, y, {.36f, -.62f}, {.13f, .24f}); q = mx(mn(q, in), .245f - ring); }
   return q;
 }
 const int STONES = 20; const F PITCH = TAU / STONES, WR = 2.3f, WRO = 2.16f, WRI = 1.47f, WTH = .21f, WMID = (WRO + WRI) / 2; const int PLACE_OF[20] = {10, 7, 16, 3, 13, 18, 2, 15, 8, 11, 20, 6, 21, 4, 19, 17, 9, 5, 1, 12}; const int OAK = 17;
