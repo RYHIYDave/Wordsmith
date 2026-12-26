@@ -744,7 +744,8 @@ func _play(n: int) -> void:
 	# (in the trolls' city, for a film: once he has raged he is drawn up the hall, that the great head looks on at his end; and the last blow waits till he is there)
 	if M._arg("plain") != "" and M._arg("keep") == "" and Fight.in_jungle and boss.life < boss.max_life * 0.32 and boss.h2.fight != null and boss.h2.fight.fire != null:
 		var up: Vector2 = boss.h2.fight.fire["at"] + Vector2(-2.9, -1.6)
-		if boss.world.distance_to(up) > 2.4 and _led < 900 and (boss.h2.fight.how_open() == "" or boss.life < boss.max_life * 0.12):
+		var above: Vector2 = boss.world - boss.h2.fight.fire["at"]
+		if above.x + above.y > -0.8 and _led < 240 and (boss.h2.fight.how_open() == "" or boss.life < boss.max_life * 0.12):
 			_led += 1
 			if p.distance_to(up) > 0.5:
 				_go(up - p)
