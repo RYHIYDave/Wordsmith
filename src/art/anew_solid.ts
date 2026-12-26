@@ -677,11 +677,7 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
   for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
     const k = y * W + x;
     if (stuff[k] >= 0) set(k, (colour[k] >> 16) & 255, (colour[k] >> 8) & 255, colour[k] & 255);
-    else if (stuff[k - 1] >= 0 || stuff[k - W] >= 0) {
-      // (no black round what lies in shade already: its own deep tone ends it, `deepSeams`)
-      const j = b.deepSeams ? [k - 1, k - W].find((q) => stuff[q] >= 0 && stuff[q] < 1000 && bright(who[q], tone[q]) < SHADED) : undefined, c = j === undefined ? DARK : b.stuffs[who[j]].ramp[deep(who[j])];
-      set(k, c[0], c[1], c[2]);
-    }
+    else if (stuff[k - 1] >= 0 || stuff[k - W] >= 0) set(k, DARK[0], DARK[1], DARK[2]);
   }
   const ud = st.under.d, vd = st.over.d;
   for (let k = 0; k < N; k++) {
@@ -691,6 +687,11 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
       set(k, vd[i], vd[i + 1], vd[i + 2]);
       if (b.overOwn) piece[k] = -2;
     }
+  }
+  // (no black round what lies in shade already: its own deep tone ends it, `deepSeams`)
+  if (b.deepSeams) for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+    const k = y * W + x, j = stuff[k] >= 0 || vd[k * 4 + 3] ? undefined : [k - 1, k - W].find((q) => stuff[q] >= 0 && stuff[q] < 1000 && bright(who[q], tone[q]) < SHADED);
+    if (j !== undefined) { const c = b.stuffs[who[j]].ramp[deep(who[j])]; set(k, c[0], c[1], c[2]); }
   }
   if (rim) edge(out, rim);
   return { px: out, z: zb, stuff, st, piece, tone, names: b.parts(), ...(b.deepSeams ? { seam } : {}), ...(places ? { places: { ...places, seam } } : {}) };
