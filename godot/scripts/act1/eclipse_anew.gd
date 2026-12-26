@@ -70,7 +70,7 @@ int gap_row(vec2 w, float z, int row) {
 	float r = length(q) / g.z / e;
 	if (r > 1.0) return row;
 	if (crow(q, crows[in_])) return 5;
-	return r > 0.86 ? 2 : r > 0.5 ? 3 : 4;
+	return r > 0.86 ? 2 : length(q) / g.z > 0.44 + 0.05 * sin(a * 3.0 + g.w) ? 3 : 4;
 }
 """
 ## The far picture's: the sun and the black round before it. `sun`: where, how far it has burnt through (0 to 1), how much of the round's rim burns; `moon`: where the round is.

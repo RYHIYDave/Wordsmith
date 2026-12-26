@@ -48,8 +48,8 @@ float high(vec2 g, float bank, float on) {
 	float cr = length(g), z = 0.0;
 	if (cr > 5.9) {
 		float ca = atan(g.y, g.x) / 6.2831853 + 0.5, d = 0.82 * ringed(ca, 11.0, 2.0) + 0.18 * ringed(ca, 29.0, 9.0);
-		float wide = (0.10 + 2.1 * d * d) * on, u = cr - (RIM_ - wide);
-		if (u > 0.0 && cr < RIM_) z = 5.0 + 17.0 * smoothstep(0.0, 1.0, u / max(wide, 0.2)) * d;
+		float heap = smoothstep(0.40, 0.92, d), wide = 2.0 * heap * on, u = cr - (RIM_ - wide);
+		if (heap > 0.03 && u > 0.0 && cr < RIM_) z = 4.0 + 18.0 * smoothstep(0.0, 1.0, u / max(wide, 0.2)) * heap;
 	}
 	vec2 f = g - him;
 	float r = length(f);
@@ -174,8 +174,9 @@ vec4 shown(vec4 col, vec2 uv, vec4 d_) {
 		}
 	}
 	// (the side toward the one that has just gone up)
-	float lit = floor(warm * smoothstep(-0.5, 1.0, dot(on, vec2(cos(ang), sin(ang) * 2.0))) * 4.0 + 0.5) / 4.0;
-	c = mix(c, c * vec3(2.6, 1.05, 0.55) + vec3(0.26, 0.07, 0.0), lit);
+	float lit = warm * smoothstep(-0.7, 0.9, dot(on, vec2(cos(ang), sin(ang) * 2.0)) + 0.18 * sin(on.y * 9.0 + s) + 0.12 * sin(on.x * 7.0)), bright = dot(c, vec3(0.3, 0.6, 0.1));
+	// (first what is light on it takes the fire's colour, its body only close by)
+	if (lit > (bright > 0.40 ? 0.12 : bright > 0.29 ? 0.45 : 0.72)) c = bright > 0.6 ? vec3(1.0, 0.86, 0.42) : bright > 0.40 ? vec3(0.95, 0.55, 0.16) : bright > 0.29 ? vec3(0.46, 0.33, 0.10) : c * vec3(1.9, 1.0, 0.8);
 	return vec4(c, col.a);
 }
 void fragment() { COLOR = shown(COLOR, UV, vec4(dFdx(UV.x), dFdy(UV.y), dFdx(at.x), dFdy(at.y))); }""",

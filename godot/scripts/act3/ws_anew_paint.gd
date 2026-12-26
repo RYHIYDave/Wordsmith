@@ -572,7 +572,7 @@ static func _meld_ground(P, g, p: Dictionary, name: String, t: float, o: Vector2
 				_calm(w, lerpf(0.92, 1.0, t / float(FB["gale"][0])))
 			elif t < float(FB["gale"][1]):
 				# (dark stones, ice in their joints, under the driven snow; the calm is bare paving within its gold edge)
-				AF.about(w, float(WS.TU2("frostbite")["eye"]), 24.0, 0.6 * c01((float(FB["gale"][1]) - t) / 0.4), "frost")
+				AF.about(w, float(WS.TU2("frostbite")["eye"]), 24.0, (0.3 if Wind.WIND_ANEW else 0.6) * c01((float(FB["gale"][1]) - t) / 0.4), "frost")
 				AF.safe(w, float(WS.TU2("frostbite")["eye"]), 1.0)
 		"fumes":
 			for s in spots:
