@@ -390,6 +390,7 @@ var _hold_spot := Vector2.INF
 var _spot_t := -9.0
 var _side_of := 1.0
 var _swam := 0
+var _moves_on := false
 var _was_under := false
 
 
@@ -530,14 +531,23 @@ func _film_stand(p: Vector2, to: Vector2, look: Vector2, slack: float) -> void:
 func _film_far(p: Vector2, ai) -> void:
 	var now := _clock()
 	var g := _goal()
+	# (in his last act he comes up where a vessel is nearest: who shoots stands his ground there, and goes round to another side of the heart while there is nothing to shoot at)
+	var last: bool = ai.phase >= 3
+	if last:
+		if ai.under and not _was_under:
+			_swam += 1
+			_moves_on = _swam % 2 == 1
+		_was_under = ai.under
 	var from: Vector2 = boss.world if not ai.under else ai.hall
 	var at: Vector2 = g[0] if g[0] != Vector2.INF else from
 	var d := p.distance_to(from)
+	var lo: float = (3.4 if not ai.under else 4.2) if last else 5.4
 	if _hold_spot != Vector2.INF and (p.distance_to(_hold_spot) < 0.4 or _hot(_hold_spot, 0.5) or now - _spot_t > 2.5):
 		_hold_spot = Vector2.INF
-	if _hold_spot == Vector2.INF and (d < 5.4 or d > 8.4 or not M._monsters.sees(p, at) or now - _spot_t > 7.0):
-		_hold_spot = _far_place(p, from, ai)
+	if _hold_spot == Vector2.INF and (_moves_on or d < lo or d > (9.6 if last else 8.4) or not M._monsters.sees(p, at) or now - _spot_t > (99.0 if last else 7.0)):
+		_hold_spot = _far_place(p, ai.hall if last else from, ai)
 		_spot_t = now
+		_moves_on = false
 		if _hold_spot.distance_to(p) < 0.5:
 			_hold_spot = Vector2.INF
 	if _hold_spot != Vector2.INF:
@@ -562,6 +572,10 @@ func _far_place(p: Vector2, from: Vector2, ai) -> Vector2:
 			var k: float = -1.5 * absf(q.distance_to(from) - 6.8) - 0.35 * way - (3.0 * maxf(0.0, 3.6 - by) if by < p.distance_to(from) - 0.3 else 0.0) - 0.012 * maxf(0.0, absf(on.y) - 90.0) - (3.0 if not M._monsters.sees(q, from) else 0.0)
 			if ai.phase >= 3 and ai.H != null and ai.given > Last.FIRST:
 				k += 0.6 * minf(float(ai.H.near(q)["d"]), 2.6) - (5.0 if ai._hidden(q) else 0.0)
+				var round_ := deg_to_rad(ROUND_IT[_swam % ROUND_IT.size()])
+				k += 0.25 * way - 0.8 * q.distance_to(ai.hall + (Vector2(0.70711, -0.70711) * cos(round_) + Vector2(-0.70711, -0.70711) * sin(round_)) * 6.4)
+				if not ai.under:
+					k -= 1.5 * maxf(0.0, 4.4 - q.distance_to(boss.world))
 			if way < 0.8:
 				k -= 1.0
 			# (and not down where the near walls stand before the hall)
