@@ -4,70 +4,64 @@
    {"say": "You're here about the hero job? Perfect timing. The last hero died this morning."}
   ],
   "portal": [
-   {"say": "That big wheel is my portal. The portal sends you to a different dungeon every time, because I never learned to steer."},
-   {"say": "The portal is ready whenever you are.", "near": true}
+   {"say": "The portal picks the dungeon, not me. I've been asking for a beach for nine years."},
+   {"say": "The portal is ready whenever you are. The portal is also ready if you aren't.", "near": true}
   ],
   "todo": [
-   {"say": "Every dungeon is packed with monsters, with a boss at the end. Kill the boss and a light opens to bring you home."}
+   {"say": "Every dungeon is full of monsters, with a boss at the end. Kill the boss and a bright light opens. For once, walking into the light is the healthy choice."}
   ],
   "life": [
-   {"say": "You get one life. I can bring you back once per dungeon, at half health. Die a second time in the same dungeon and you stay dead."}
+   {"say": "You get one life. I can bring you back once per dungeon, at half health. For the second death, I just bring a shovel."}
   ],
   "shops": [
-   {"say": "The armourer sells swords, bows and armor. The mystic sells staves, wands, rings and amulets."},
-   {"say": "The stranger sells mystery items. You pay the stranger first, and then you find out what you bought."}
-  ],
-  "reward": [
-   {"say": "Come home alive and I'll give you your first power word. Power words make your attacks stronger."}
+   {"say": "The armourer sells swords, bows and armor. Most of the armor only has one hole."},
+   {"say": "The mystic sells staves, wands, rings and amulets. The mystic also tells fortunes. Yours will be short."},
+   {"say": "If you have too much gold, go gamble with the stranger. He'll fix that."}
   ],
   "next": [
-   {"say": "The last hero died, so the hero job is yours."},
-   {"say": "The last hero died and left gear in the stash. The gear in the stash is yours now.", "if": "stash"},
-   {"say": "We buried the last hero this morning. You start now."}
+   {"say": "The last hero died, so the hero job is yours. The pay is bad, but the hours are short."},
+   {"say": "The last hero died and left gear in the stash. The gear is yours now. Some of the gear is still warm.", "if": "stash"},
+   {"say": "We buried the last hero this morning. The shovel is still out, so no pressure."}
   ],
   "remind": [
-   {"say": "The rules haven't changed. The portal picks a dungeon, you kill the boss, and I can only bring you back once per dungeon."}
+   {"say": "The rules haven't changed. The portal picks a dungeon, you kill the boss, and I can bring you back once. The last hero needed twice."}
   ],
   "trip": [
-   {"say": "You killed the boss and came home alive! You earned your first power word."}
+   {"say": "You killed the boss and came home alive! Sorry, I wasn't expecting you. Here, have a power word."}
   ],
   "word": [
-   {"say": "Your first power word is {word}. Put {word} on one of your attacks to make that attack stronger."}
+   {"say": "Your first power word is {word}. Put {word} on one of your attacks to make that attack stronger. Please test {word} outside."}
   ],
   "meld": [
-   {"say": "Melding joins two power words into one stronger word. Bring me two words and some runedust, and I'll do the melding."},
-   {"say": "I can meld two power words into one stronger word. Most of my melds don't explode."}
+   {"say": "Melding joins two power words into one stronger word. Bring me two words and some runedust. I'll bring the bandages."},
+   {"say": "I can meld two power words into one stronger word. I used to have eyebrows."}
   ],
   "before_big": [
-   {"say": "{boss} is waiting in the next dungeon. Every fifth boss is a big boss, so buy better gear first."},
-   {"say": "The next dungeon belongs to {boss}. Spend your gold before you go. Dead heroes can't shop."},
-   {"say": "I'd wish you luck against {boss}, but I wished the last hero luck too."}
+   {"say": "{boss} is waiting in the next dungeon. Every fifth boss is a big boss. I'd come with you, but I don't want to."},
+   {"say": "The next dungeon belongs to {boss}. Spend your gold before you go. {boss} doesn't give change."},
+   {"say": "I'd wish you luck against {boss}, but I wished the last hero luck, and now we have a new hero."}
   ],
   "home": [
-   {"say": "You're back from {place}, and you still have both arms. That's a record."},
-   {"say": "You survived {place}! I was about to give your bed to the next hero."},
-   {"say": "I bet ten gold that {place} would kill you. I've never been so happy to lose ten gold."},
-   {"say": "You cleared {place}! Sell the gear you don't need and get ready for the next dungeon."}
+   {"say": "You're back from {place} with both arms. The last hero only managed one."},
+   {"say": "You survived {place}! I already gave your bed away, but I'm very happy for you."},
+   {"say": "I bet ten gold that {place} would kill you. Congratulations. You cost me ten gold."},
+   {"say": "You cleared {place}! Sell the gear you don't need. The armourer will pretend to be impressed."}
   ],
   "beat_big": [
-   {"say": "You killed {boss}! I bet against you, so now I owe the armourer a lot of gold."},
-   {"say": "{boss} had never lost a fight before today. Nice work."},
-   {"say": "I watched you fight {boss} through my fingers. You were great."}
+   {"say": "You killed {boss}! I wrote a lovely speech for your funeral. Now the speech is useless."},
+   {"say": "{boss} had never lost a fight before today. {boss} is taking the news badly."},
+   {"say": "I watched you fight {boss} through my fingers. The parts I saw were great."}
   ]
  },
  "armourer": [
-  {"say": "All my armor is used. The last owners don't need armor anymore."},
-  {"say": "Buy a helmet. I've watched you block swords with your face."},
-  {"say": "My swords never lose a fight. The heroes holding my swords lose all the time."}
+  {"say": "All my armor is used. None of the last owners came back to complain."},
+  {"say": "Buy a helmet. So far you block swords with your face, and your face is losing."},
+  {"say": "My swords have never lost a fight. The heroes holding my swords have a different record."}
  ],
  "mystic": [
   {"say": "I see a new amulet in your future. I also see less gold."},
-  {"say": "My rings protect you from evil. My rings do not protect you from monsters."},
-  {"say": "The stars say you should buy a ring. The stars also say you should buy two rings."}
+  {"say": "My rings protect you from evil. Monsters are a separate problem."},
+  {"say": "Buy a ring now, while you still have all your fingers."}
  ],
- "stranger": [
-  {"say": "Pick a kind of item and pay me. I pick which item you get."},
-  {"say": "You pay first. Then we both find out what you bought."},
-  {"say": "Every item I sell is a surprise. Most of the surprises are boots."}
- ]
+ "stranger": []
 }

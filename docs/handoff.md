@@ -48,7 +48,7 @@ Written 26 December 2026, the day everything new went on. Keep this page SHORT a
   while that is not back he just rolls. The cards: `docs/audit/2026-12-26/briefs/the_roll.md` on `claude/happy-shannon-jfjx0w`.
 - **TALENT TREES ARE SHAPED LIKE THEIR HERO, vaguely**: the talents and the lines between them make the shape (`godot/scripts/tree_shapes.gd`). START stands beside the talents one can begin with, what can be taken next is in full colour, the rest dim. Every branch's title at its far end, in its own colour. The Warrior has no shield; his three weapons are three buttons that say AXE, SWORD, HAMMER, the chosen one lit.
 - **LITTLE RED LIFE BARS** over every enemy from the first hit until he is dead. Every enemy can be reached by a hero with a sword.
-- **NO BLACK OUTLINES** round anything, nor round its parts. Counted with `docs/audit/2026-12-26/tools/outlines.py`.
+- **NO BLACK OUTLINES** round anything, nor round its parts, BUT ON THE TWELVE HEROES: they all have the same thin dark line (his pick, 26 Dec: “Yeah A for the lining”; the Ranger and the Mage had lost theirs, `deepSeams` in their painters). Counted with `docs/audit/2026-12-26/tools/outlines.py`.
 - **A new level has six kinds of monsters:** four new, two from the game; three small, two medium, one large; the small ones come as a crowd.
 - **A boss fight takes about a minute** (the four big ones and the last one up to two) and is tried twice, up close and with a ranged hero. No red fields on the ground in the new fights: the sign is something that happens in
   the room. (Monsters keep theirs.)

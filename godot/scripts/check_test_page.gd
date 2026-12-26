@@ -570,7 +570,7 @@ func _keepers() -> void:
 		await _tap(M._touch.to_view(at) * 2.0 - Vector2(0, 30))
 		var there: bool = await _go(5.0, func() -> bool: return M._inv.visible)
 		await _go(0.4)
-		_line(there and TownTalkLines.list_of(who).any(func(e): return e["say"] == M._inv.keeper_line), "%s touched: his page, and on it: %s" % [who, M._inv.keeper_line])
+		_line(there and (M._inv.keeper_line == "" if TownTalkLines.list_of(who).is_empty() else TownTalkLines.list_of(who).any(func(e): return e["say"] == M._inv.keeper_line)), "%s touched: his page, and on it: %s" % [who, M._inv.keeper_line])
 		await _look("finger_keeper_%s" % who)
 		if M._inv.visible:
 			M._inv.toggle()

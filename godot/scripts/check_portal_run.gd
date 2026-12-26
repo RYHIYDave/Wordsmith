@@ -889,7 +889,7 @@ func _plays() -> void:
 	M._build(o[0], o[1])
 	M._arrived()
 	var L: Array = await _hear_first("p2_talk")
-	_line(L.size() == 7 and L[0].begins_with("You're here about") and L[4].begins_with("Beat the boss") and L[5].begins_with("You only get one life"), "the first talk, by itself: %s" % [L])
+	_line(L.size() == 7 and L[0].begins_with("You're here about") and L[3].begins_with("You get one life"), "the first talk, by itself: %s" % [L])
 	await M._wait(1.0)
 	_line(_overheard().any(func(q): return str(q).begins_with("The portal is ready")), "and the way to the light")
 	var gone: bool = await _through()
@@ -988,7 +988,7 @@ func _plays() -> void:
 	M._speech.talk_line = {}
 	M.loot.meld = ""
 	L = await _hear_first("p9_next")
-	_line(L.size() in [6, 7] and TownTalk.list_of("wordsmith.next").any(func(e): return e["say"] == L[0]), "the next hero's first talk: %s%s" % [L, "" if L.size() in [6, 7] else "; level %d, due \"%s\", newcomer %s, settled %s, still %.1f, going %s, inventory %s, open \"%s\", alive %s, line %s, curtain %.1f, given %.1f" % [PR.level(M), M.town.talker.due(),
+	_line(L.size() in [2, 7] and TownTalk.list_of("wordsmith.next").any(func(e): return e["say"] == L[0]), "the next hero's first talk: %s%s" % [L, "" if L.size() in [2, 7] else "; level %d, due \"%s\", newcomer %s, settled %s, still %.1f, going %s, inventory %s, open \"%s\", alive %s, line %s, curtain %.1f, given %.1f" % [PR.level(M), M.town.talker.due(),
 		M.town.way_out.newcomer(), M.town.way_out.settled(), M.town.talker._still, M._going, M._inv.visible, M._mini.open, h.alive, M._speech.talk_line, M._curtain.color.a, M.town.given_at]])
 	var off := _by_the_book(_lines)
 	_line(off.is_empty(), "%d lines said, every one of them picked: %s" % [_lines.size(), off])
@@ -1048,7 +1048,7 @@ func _first() -> void:
 		P.on()
 		await M.get_tree().process_frame
 		k += 1
-	_line(L.size() in [6, 7] and (L[0].begins_with("You're here about") != after), "the first talk: %s; the wheel went round by %.1f stones" % [L, W.pos - pos0])
+	_line(L.size() in [2, 7] and (L[0].begins_with("You're here about") != after), "the first talk: %s; the wheel went round by %.1f stones" % [L, W.pos - pos0])
 	over = []
 	var ghost := false
 	for i in 24:
@@ -1318,7 +1318,7 @@ func _app2() -> void:
 	var says := _title_says()
 	M._resume()
 	var L: Array = await _hear_first()
-	_line(says.ends_with(", Level 1") and M.place == "town" and L.size() in [6, 7], "the start screen: %s; the first talk comes again: %d lines" % [says, L.size()])
+	_line(says.ends_with(", Level 1") and M.place == "town" and L.size() in [2, 7], "the start screen: %s; the first talk comes again: %d lines" % [says, L.size()])
 	var there: bool = await _through()
 	_line(there and M.place == "floor1" and M._hud._place_name() == "Level 1, the Warden's Tomb", "through the wheel: %s" % M._hud._place_name())
 	var dead: int = await C._fight(12.0)
@@ -1408,7 +1408,7 @@ func _app6() -> void:
 	var C = _hand()
 	M._title_picked("mage", "normal", "town")
 	var L: Array = await _hear_first()
-	_line(M.place == "town" and PR.level(M) == 1 and M.portal["talk"].get("after", false) and L.size() in [6, 7] and TownTalk.list_of("wordsmith.next").any(func(e): return e["say"] == L[0]), "the next hero, in town, his first talk: %s" % [L])
+	_line(M.place == "town" and PR.level(M) == 1 and M.portal["talk"].get("after", false) and L.size() in [2, 7] and TownTalk.list_of("wordsmith.next").any(func(e): return e["say"] == L[0]), "the next hero, in town, his first talk: %s" % [L])
 	_line(M.loot.stash.any(func(it): return it != null) and M._hud.stage > 0.9, "the stash holds what was put by, and is his before level 1 (the screen's things are there)")
 	h.unhurt = true
 	_line(await _through() and M.place == "floor1", "through the wheel: %s" % PR.name_here(M))
@@ -1451,7 +1451,7 @@ func _app8() -> void:
 		L = await _hear_him()
 	C._tidy()
 	there = await _through()
-	_line(PR.level(M) == n and there and L.size() in [6, 7], "an old save, way %s cleared %s endless %s (%s): level %d, %s; the first talk %d lines" % [r.get("way"), r.get("cleared"), r.get("endless", 0), says, PR.level(M), M.place, L.size()])
+	_line(PR.level(M) == n and there and L.size() in [2, 7], "an old save, way %s cleared %s endless %s (%s): level %d, %s; the first talk %d lines" % [r.get("way"), r.get("cleared"), r.get("endless", 0), says, PR.level(M), M.place, L.size()])
 
 
 ## `--what=home`: HOME IS ALWAYS THE FIRST TOWN: from level 11 on and past 20 as before; who stands there, what is sold, what is said, what is heard, what is not found
