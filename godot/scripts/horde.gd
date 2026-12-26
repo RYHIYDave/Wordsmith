@@ -1047,7 +1047,10 @@ func _voice() -> String:
 ## ONE CRY FOR A CROWD, two at its beginning: never one for each of them.
 func _heard(c: Dictionary, first: bool) -> void:
 	var v := _voice()
-	if first:
+	if mgr.map != null and mgr.map.has_meta("crowds"):
+		# (a place that says it itself: the Last Mooring, shore/ship_shore.gd; one a surge)
+		mgr.sfx.play(str(mgr.map.get_meta("crowds")), 0.0)
+	elif first:
 		mgr.sfx.play("f4_bones" if v == "bones" else v + "_aggro", -3.0)
 		mgr.after(0.4, func() -> void: mgr.sfx.play(v + "_aggro", -5.0))
 	elif str(c["shape"]) == "caller" and c.get("caller") != null and is_instance_valid(c["caller"]) and not c["caller"].dead:

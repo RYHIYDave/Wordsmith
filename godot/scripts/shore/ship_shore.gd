@@ -529,6 +529,8 @@ func _process(dt: float) -> void:
 		# (not the prison's stone under the hero, nor its drips: wet sand, and now and then a wave)
 		_heard = true
 		main.map.set_meta("steps", "moor_step")
+		if laying == "mooring":
+			main.map.set_meta("crowds", "moor_rats")
 		if main._monsters.fx != null:
 			# (a plain blow leaves no black cracks with legs in sand, and knocks up sand: fx.gd clean_floor)
 			main._monsters.fx.clean_floor = true

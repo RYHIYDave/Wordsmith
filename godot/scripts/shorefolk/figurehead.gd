@@ -67,7 +67,7 @@ func tick(m, dt: float, dist: float, hero) -> bool:
 				n += 1
 				o.h2.a1["stir"] = 0.55 * n
 		a1["row"] = false
-		voice(m, "moor_fig_drag", 1.0)
+		voice(m, "moor_head_wakes", 1.0)
 		chips(m, m.world, 8, 20.0, 0.5)
 		puff(m, m.world, 26.0)
 	if cds.size() != ACTS.size():

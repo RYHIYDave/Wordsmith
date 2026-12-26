@@ -143,6 +143,12 @@ class Shades extends Node2D:
 				draw_rect(Rect2((q[0] as Vector2).round() + Vector2(-w, y), Vector2(2.0 * w, 2.0)), Color(0.13, 0.1, 0.22, 0.62 - 0.2 * k))
 
 
+## THE CHAIN JERKS: far off in the first two rooms, nearer in the hold, before his hall the whole weight of it (three takes of one name to sfx.gd: here it is said which).
+func _pulls(k: float) -> void:
+	if main._monsters != null and main._monsters.sfx != null:
+		main._monsters.sfx.play_file("moor_jerk_%d" % (1 if k < 0.4 else 2 if k < 0.62 else 3))
+
+
 func _chain(dt: float, h) -> void:
 	if _links.is_empty():
 		return
@@ -158,7 +164,7 @@ func _chain(dt: float, h) -> void:
 			var k := along(h.world)
 			_waves.append({"t": 0.0, "k": k, "from": mini(_links.size() - 1, int(k * _links.size()) + 26)})
 			_next_pull = lerpf(EVERY[0], EVERY[1], k) * randf_range(0.8, 1.2)
-			_sound("moor_chain_taut", 0.35 + 0.65 * k)
+			_pulls(k)
 	for l in _links:
 		if l["up"]:
 			l["up"] = false
@@ -197,7 +203,9 @@ func _chain(dt: float, h) -> void:
 				_mark("shore:puff", l["at"], {"a": 13.0 + 11.0 * float(w["k"])})
 				if (l["at"] as Vector2).distance_to(h.world) < 2.5:
 					h.kick(1.0 + 3.0 * float(w["k"]))
-					_sound("chained_sweep", 0.2 + 0.4 * float(w["k"]))
+					if not w.has("told"):
+						w["told"] = true
+						_sound("moor_links", 1.0)
 		if over:
 			_waves.erase(w)
 
@@ -212,14 +220,13 @@ func _gate(h) -> void:
 		_fought = true
 		for i in 5:
 			_mark("shore:puff", Vector2(52.7, 32.6 + i * 1.0), {"a": 26.0})
-		_sound("moor_chain_taut", 1.0)
-		_sound("chained_sweep", 0.8)
+		_sound("moor_chain_shuts", 1.0)
 		h.kick(4.0)
 	if _was_shut and not shut:
 		place._show("slack0", 1)
 		for i in 4:
 			_mark("shore:puff", Vector2(52.6, 32.8 + i * 1.2), {"a": 14.0})
-		_sound("chained_sweep", 0.7)
+		_sound("moor_chain_slack", 1.0)
 	_was_shut = shut
 
 
@@ -258,18 +265,19 @@ func broken(i: int) -> bool:
 					main.map.walk[y * main.map.w + x] = 1
 		for k in 4:
 			_mark("shore:puff", Vector2(float(b[0]), float(b[1])) + Vector2.from_angle(float(b[2])) * (k - 1.5) * 1.3, {"a": 24.0})
-		_sound("eyf_timber", 0.9)
+		_sound("moor_boat", 1.0)
 		return true
 	if i == 11:
 		main.map.walk[79 * main.map.w + 74] = 1
 		_mark("shore:chips", Vector2(74, 79.7), {"dur": 3.2, "a": 16.0, "c": 30.0})
+		_sound("moor_boards", 1.0)
 	return false
 
 
 func opened(i: int) -> bool:
 	if i == 1:
 		_tide = 0.0
-		_sound("moor_wave", 4.0)
+		_sound("moor_tide_in", 1.0)
 		for q in [Vector2(20.4, 90.4), Vector2(24.4, 92.9)]:
 			var e = main._monsters.call_up("shore_eel", main._free_near(q), -1, main.hero.world - q)
 			if e != null:
@@ -277,7 +285,7 @@ func opened(i: int) -> bool:
 	if i == 12:
 		_winds = 0.0
 		_hide("prop12")
-		_sound("stag_creak", 1.0)
+		_sound("moor_capstan", 1.0)
 		return true
 	return false
 
@@ -297,14 +305,10 @@ func _things(dt: float) -> void:
 			c["solid"] = true
 			place._show("prop0", 0)
 			_mark("shore:puff", Vector2(46.6, 117.0), {"a": 40.0})
-			_sound("slam", 0.6)
 			main.hero.kick(3.0)
 	if _winds >= 0.0 and _winds < 90.0:
-		var was := _winds
 		_winds += dt
 		place._show("capstan0", 1 + int(_winds * 13.0) % 6)
-		if int(was / 0.4) != int(_winds / 0.4):
-			_sound("stag_creak", 0.35)
 		if _winds > 2.6:
 			_winds = 99.0
 
@@ -314,13 +318,18 @@ func _things(dt: float) -> void:
 func _sea(dt: float, h) -> void:
 	if _tide < 0.0:
 		return
+	if _tide < HOLDS and _tide + dt >= HOLDS:
+		_sound("moor_tide_out", 1.0)
 	_tide += dt
 	var k := smoothstep(0.0, COMES, _tide) * (1.0 - smoothstep(HOLDS, HOLDS + GOES, _tide))
 	var front := lerpf(16.0, 29.4, k)
 	place.tide = front if k > 0.0 else -99.0
 	if k <= 0.0:
 		_tide = -1.0
+		main.map.set_meta("steps", "moor_step")
 		return
+	# (his steps while it stands about him)
+	main.map.set_meta("steps", "moor_wade" if h.world.x < front - 0.4 and h.world.x < 28.4 else "moor_step")
 	if h.alive and h.world.x < front - 0.4 and h.world.x < 28.4 and absf(h.world.y - 92.0) < 5.0:
 		h.chill(0.2, 0.35)
 		var to: Vector2 = h.world + Vector2(DRAGS * dt * (1.0 if _tide < HOLDS else -0.4), 0)
@@ -331,7 +340,7 @@ func _sea(dt: float, h) -> void:
 			_bit = COLD[1]
 			h.hurt_by(h.max_life * float(COLD[0]), "frost")
 			_mark("shore:puff", h.world, {"a": 12.0})
-			_sound("moor_step", 1.6)
+			_sound("moor_wade", 1.0)
 
 
 # --- she rolls ---
@@ -375,8 +384,8 @@ func _heels() -> void:
 	var L: Array = more["lanes"].duplicate()
 	L.shuffle()
 	R["lanes"] = L.slice(0, 2 if randf() < 0.6 else 1)
-	_sound("stag_creak", 1.0)
-	_sound("eyf_timber", 0.35)
+	_sound("moor_ship_groan", 1.0)
+	_sound("moor_lamp", 1.0)
 	main.hero.kick(1.6)
 	for x in R["lanes"]:
 		var s: int = R["side"]
@@ -406,7 +415,9 @@ func _cross(t: float, was: float, h) -> void:
 		return
 	var s: int = _roll["side"]
 	if was < 0.0:
-		_sound("slam", 0.5)
+		_sound("moor_cask_roll", 1.0)
+		if _roll["lanes"].size() > 1:
+			main._monsters.after(0.12, _sound.bind("moor_cask_roll", 0.63))
 		main._monsters.perils.drop(self, ["lane"])
 	for c in _casks:
 		var k := clampf((t - float(c["late"])) / CROSSES, 0.0, 1.0)
@@ -429,14 +440,14 @@ func _cross(t: float, was: float, h) -> void:
 				h.hurt_by((h.max_life + h.max_barrier) * HITS, "phys")
 				h.knock(Vector2(signf(h.world.x - at.x) * 0.35, s).normalized(), 1.5)
 				h.kick(5.0)
-				_sound("slam", 0.9)
+				_sound("moor_cask_hit", 1.0)
 			for m in main._monsters.list:
 				if is_instance_valid(m) and not m.dead and not _roll["hit"].has(m.get_instance_id()) and absf(m.world.x - at.x) < 0.75 and absf(m.world.y - at.y) < 0.6 and not m.boss:
 					_roll["hit"][m.get_instance_id()] = true
 					m.hurt(maxf(1.0, m.max_life * CRUSH))
 					_mark("shore:chips", m.world, {"dur": 3.2, "a": 5.0, "c": 20.0})
 	if t >= CROSSES and was < CROSSES:
-		_sound("moor_mast_chip", 0.9)
+		_sound("moor_cask_hit", 1.0)
 		h.kick(3.0)
 		for x in _roll["lanes"]:
 			_mark("shore:chips", Vector2(float(x), 81.0 + s * 5.0), {"dur": 3.2, "a": 7.0, "c": 16.0})
@@ -466,6 +477,15 @@ static func head_at(at: Vector2, to: Vector2) -> float:
 	return clampf(-wrapf((to - at).angle(), -PI, PI) / 0.9, -1.0, 1.0)
 
 
+## One of the heads turns behind his back: hardly to be heard, and never two at once.
+var _turned := -9.0
+func _turns() -> void:
+	if _t - _turned < 0.55 or main.hero.world.distance_to(Vector2(67.4, 44.0)) > 12.0:
+		return
+	_turned = _t
+	_sound("moor_head_turn", 1.0)
+
+
 func _heads(dt: float, h) -> void:
 	for q in _row:
 		var at: Vector2 = q["at"]
@@ -476,7 +496,10 @@ func _heads(dt: float, h) -> void:
 		if looks_away(h, at):
 			q["wait"] = float(q["wait"]) - dt
 			if float(q["wait"]) <= 0.0:
-				q["look"] = move_toward(float(q["look"]), head_at(at, h.world), dt * 1.6)
+				var was: float = q["look"]
+				q["look"] = move_toward(was, head_at(at, h.world), dt * 1.6)
+				if absf(float(q["look"]) - was) > 0.004:
+					_turns()
 		else:
 			q["wait"] = 0.3 + 0.4 * randf()
 		var f: Dictionary = _fig.frame(1.0, 0.0, "look", clampi(roundi((float(q["look"]) + 1.0) * 2.0), 0, 4))
