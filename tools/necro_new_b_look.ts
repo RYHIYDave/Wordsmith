@@ -10,6 +10,6 @@ import { encodePng } from './png.mjs';
 const [dir, sides, look] = process.argv.slice(2);
 mkdirSync(dir, { recursive: true });
 for (const s of (sides ?? 'front,back,toward,side').split(',') as WuSide[]) {
-  const px = paintB(s, { look: LOOKS[look ?? 'mulberry'] }).px, q = px.bounds(1) ?? { x: 0, y: 0, w: 1, h: 1 }, c = px.crop(q.x, q.y, q.w, q.h);
+  const px = paintB(s, { look: LOOKS[look ?? 'raven'] }).px, q = px.bounds(1) ?? { x: 0, y: 0, w: 1, h: 1 }, c = px.crop(q.x, q.y, q.w, q.h);
   writeFileSync(`${dir}/${s}.png`, Buffer.from(encodePng(c.w, c.h, c.d)));
 }
