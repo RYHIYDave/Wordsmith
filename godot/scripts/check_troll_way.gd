@@ -6,6 +6,8 @@
 ##   `--what=shade`   the head of the stair as he goes by his fire
 ##   `--what=cost`    what a frame costs in each room and in the hall: the game's own work (ms), how many things are drawn, how long a frame takes here (no graphics card: only to compare)
 ##   `--what=gate`    chased up the last flight he walks on into the hall: who is there after him; and back again: whether they come on as before
+##   `--what=page`    THE FOUR FOR THEIR PAGE (tools/troll_way_folk_page.py): all of them at the ford with the hero, a brute and a centipede; then each alone from two sides (`--hordes=1`; page_*.png; in
+##                    page.json where the feet of each are in the picture). Nobody moves: they are set where they stand
 ##   `--what=long`    the longest frame of a fight with a place's own crowd (`--who=finback,ford,camp,stair,landing`; `--secs=`; `--drawn=0`: the game's own work alone)
 ##   `--what=life`    the frog as he comes near it, the flock that goes up out of the grass
 ##   `--what=folk`    the four beasts one by one (`--who=turtle,hunter,monkey,finback`): a picture every `--every=` frames (6) for `--secs=` (8) seconds; `--hand=still|round|fight`: what the hero does
@@ -55,6 +57,7 @@ func run(main, hero, d: String) -> void:
 		"cost": await _cost()
 		"long": await _long()
 		"gate": await _gate()
+		"page": await _page()
 		"life": await _life()
 		"folk": await _folk()
 
@@ -389,6 +392,93 @@ func _cost() -> void:
 		print("TROLLWAY cost %s: the game's own work %.2f ms, %d draw calls, a whole frame here %.1f ms" % [q[0], own, calls, all])
 
 
+## [who, where he stands (dots from the picture's middle), where he looks (tiles)]
+const PAGE := [["jungle_turtle", Vector2(-22, -53), Vector2(0, 1)], ["hero", Vector2(-250, -90), Vector2(1, 0)], ["jungle_hunter", Vector2(238, 118), Vector2(0, 1)], ["jungle_monkey", Vector2(296, 96), Vector2(0, 1), 118.0],
+	["jungle_finback", Vector2(130, 196), Vector2(0, 1)], ["brute", Vector2(-60, 180), Vector2(1, 0)], ["crawler", Vector2(-190, 190), Vector2(1, 0)]]
+const PAGE_MID := Vector2(53.0, 132.5)
+
+
+func _page() -> void:
+	var L = M._monsters
+	if M.sight != null:
+		M.sight.all = true
+	var by := {}
+	for m in L.list:
+		if is_instance_valid(m) and not by.has(m.kind):
+			by[m.kind] = m
+		elif is_instance_valid(m):
+			m.hide()
+	for k in ["jungle_finback", "crawler"]:
+		by[k] = L.horde.one(k, h.world, L.horde.crowds[1], {})
+	var mid: Vector2 = Iso.to_screen(PAGE_MID.x, PAGE_MID.y)
+	var told := {}
+	for q in PAGE:
+		var at: Vector2 = Iso.to_world(mid + q[1])
+		if q[0] == "hero":
+			h.world = at
+			h.face = q[2].normalized()
+			h._place()
+			h.lean = mid - Iso.to_screen(at.x, at.y)
+		else:
+			_pose(by[q[0]], at, q[2])
+		told[q[0]] = [q[1].x, q[1].y]
+	# (their pictures come in while they stand and wait)
+	for k in by:
+		by[k].waits = true
+	await M._wait(1.5)
+	L.set_process(false)
+	for i in 40:
+		await M.get_tree().process_frame
+		for q in PAGE:
+			if q[0] != "hero":
+				if q.size() > 3:
+					by[q[0]].h2.a1.merge({"high": q[3], "lift": q[3]}, true)
+				_pose(by[q[0]], Iso.to_world(mid + q[1]), q[2])
+	await _snap("page_all")
+	FileAccess.open(dir + "/page.json", FileAccess.WRITE).store_string(JSON.stringify(told))
+	# (each alone, in the picture's middle, from before and from behind)
+	for k in by:
+		by[k].hide()
+	var W = M._monsters.perils.look.anew.way
+	var bare := Vector2(78.5, 131.5)
+	for i in 900:
+		var p: Vector2 = Vector2(79.0, 132.5) + Vector2.from_angle(i * 2.39996) * sqrt(i) * 0.25
+		if range(8).all(func(a): return W.grass.stood(p + Vector2.from_angle(a * PI / 4.0) * 1.1) < 0.02):
+			bare = p
+			break
+	for q in [["jungle_turtle", Vector2(51.0, 131.2)], ["jungle_monkey", Iso.to_world(mid + Vector2(296, 96))], ["jungle_finback", bare], ["jungle_hunter", Vector2(82.5, 103.0)]]:
+		var at: Vector2 = q[1]
+		var m = by[q[0]]
+		h.world = at + Vector2(-3.4, 3.4) if q[0] != "jungle_turtle" else Vector2(46.0, 134.5)
+		h._place()
+		h.lean = Iso.to_screen(at.x, at.y) - Iso.to_screen(h.world.x, h.world.y) - Vector2(0, 16 if q[0] != "jungle_monkey" else 220)
+		for side in 2:
+			for i in 40:
+				await M.get_tree().process_frame
+				_pose(m, at, [Vector2(0, 1), Vector2(0, -1)][side])
+			await _snap("page_%s_%d" % [q[0], side])
+		m.hide()
+
+
+## Somebody set down, standing, and drawn so.
+func _pose(m, at: Vector2, face: Vector2) -> void:
+	m.show()
+	m.modulate = Color.WHITE
+	m.seen = true
+	m.world = at
+	m.face = face.normalized()
+	m.state = "chase"
+	if m.kind == "jungle_turtle":
+		m.h2.a1["how"] = "up"
+	elif m.kind == "jungle_monkey":
+		m.h2.a1["how"] = "sits"
+	m._set_list("idle")
+	m._anim_t = 0.0
+	m._place()
+	m._show()
+	m._redraw()
+
+
 func _gate() -> void:
 	await _meet("stair")
 	await M._wait(3.0)
@@ -476,6 +566,12 @@ func _meet(who: String) -> void:
 			if c["at"].distance_to(h.world) > 7.0 and c["state"] != "done":
 				c["state"] = "done"
 	await M._wait(0.2)
+	# (`--awake=1`: the stone in the ford stands up at once, however far off he is)
+	if M._arg("awake") == "1":
+		for m in M._monsters.list:
+			if is_instance_valid(m) and m.kind == "jungle_turtle":
+				m.state = "chase"
+				m.h2.a1["how"] = "up"
 
 
 func _fight(t: float, hand: String) -> void:

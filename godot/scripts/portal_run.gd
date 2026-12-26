@@ -576,11 +576,18 @@ const SOFT := {"firepot": 0.5}
 const EASE_TODAY := {"headsman": [1.0, 1.0, 1.0, 0.8], "amalgam": [1.0, 1.0, 1.0, 0.6], "unfinished": [1.0, 1.0, 0.65, 0.24], "stag": [1.0, 1.0, 0.52, 0.25], "princess": [1.0, 1.0, 0.36, 0.38]}
 ## (and at every level, his own too: his blows times that)
 const ALWAYS := {"censor": 0.7}
+## (and at the level that is his floor's own number, where nothing is reckoned and he was harder than on the levels before it and after it: measured, twelve fights a hand)
+const OWN_NUMBER := {"warchief": 0.85}
 
 
 ## (main.gd, the floor's monsters about to be laid) Its boss's blows eased where they are at every level.
 static func always(main, monsters) -> void:
-	var k: float = ALWAYS.get(str(here(main)["boss"]), 1.0) if active(main) else 1.0
+	var k := 1.0
+	if active(main):
+		var c := here(main)
+		k = float(ALWAYS.get(str(c["boss"]), 1.0))
+		if (as_level if as_level > 0 else level(main)) == int(c["floor"]):
+			k *= float(OWN_NUMBER.get(str(c["boss"]), 1.0))
 	if k == 1.0:
 		return
 	if monsters.strength.is_empty():
