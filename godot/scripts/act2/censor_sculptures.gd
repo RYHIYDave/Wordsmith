@@ -358,6 +358,9 @@ func _stroke_long() -> float:
 
 
 func end(m, a: Dictionary, hero) -> void:
+	# (blind and at his painting he has done no harm for six seconds: a great one now, and at once)
+	if str(a["id"]) == "cens:paint":
+		_between = 0
 	super(m, a, hero)
 	_logged()
 	var id := str(a["id"])
@@ -378,7 +381,7 @@ func end(m, a: Dictionary, hero) -> void:
 		rest = 0.1
 		plain = 0
 		at_once = true
-	elif id == "cens:blind":
+	elif id in ["cens:blind", "cens:paint"]:
 		# (he has been struck long enough: all the ink of the hall to him)
 		rest = 0.15
 	elif next != 0 and id != "cens:stroke":
@@ -704,7 +707,7 @@ func _aim_heads(m, R: Dictionary, hero) -> void:
 		while long < 13.0 and is_open(m, o + own * long):
 			long += 0.25
 		# (as far as the first thing that stands in it, not of their own group)
-		for q in Busts.live.along(o, own, long, 0.2):
+		for q in Busts.live.along(o, own, long, 0.34):
 			if int(q[1]["g"]) != int(R["g"]) and float(q[0]) > 0.9:
 				long = minf(long, float(q[0]) - 0.1)
 				break
@@ -835,10 +838,10 @@ func _riding(m, a: Dictionary, dt: float, hero) -> void:
 				act["s"] = 0.0
 				m.world = L["o"]
 				# (aimed once more, now that he is there: the lane turned a little to where the hero runs to)
-				# (as far before him as he runs till the brush is there)
-				var warns: float = float(RIDE["warn"]) / float(RIDE["again" if second else "first"])
-				var at: Vector2 = hero.world + Vector2(float(a1.get("vx", 0.0)), float(a1.get("vy", 0.0))).limit_length(4.6) * minf(1.2, warns + m.world.distance_to(hero.world) / float(RIDE["fast"])) * 0.9
-				var turn := clampf((L["f"] as Vector2).angle_to(at - m.world), -0.34, 0.34)
+				var at := _ahead(m)
+				if at == Vector2.INF:
+					at = hero.world
+				var turn := clampf((L["f"] as Vector2).angle_to(at - m.world), -0.3, 0.3)
 				var f: Vector2 = (L["f"] as Vector2).rotated(turn)
 				var long := 0.0
 				while long < float(L["a"]) + 1.0 and is_open(m, m.world + f * (long + 0.5)):

@@ -846,8 +846,14 @@ func speak(kind: String, text: String) -> float:
 var said_aloud: Array = []
 
 
+## (a check that films a fight: the film's own time, so that the same cries are kept back however fast the machine draws; under 0, the game: the clock's)
+var film_clock := -1.0
+func now_() -> float:
+	return Time.get_ticks_msec() / 1000.0 if film_clock < 0.0 else film_clock
+
+
 func voice(name: String, gap: float, db: float, keep := 1) -> void:
-	var now := Time.get_ticks_msec() / 1000.0
+	var now := now_()
 	if now - float(_voiced.get(name, -1000.0)) < gap:
 		return
 	_voiced[name] = now

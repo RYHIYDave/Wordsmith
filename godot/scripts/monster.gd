@@ -1828,7 +1828,7 @@ func damage(dmg: float, el := "phys", crit := false, heavy := false, front: Arra
 
 ## A word rising from it that says why a blow did nothing ("Invulnerable", "Shielded"), no oftener than every `gap` seconds.
 func _told_word(text: String, gap: float, color := "#ffd27a") -> void:
-	var now := Time.get_ticks_msec() / 1000.0
+	var now: float = mgr.now_()
 	if now - _word_told < gap:
 		return
 	_word_told = now
@@ -2967,7 +2967,7 @@ func call_out(move: String, basic := false) -> void:
 	var line = V["calls"].get(kind, {}).get(move)
 	if line == null:
 		return
-	var now := Time.get_ticks_msec() / 1000.0
+	var now: float = mgr.now_()
 	var T: Dictionary = V["tune"]
 	if now - _called_at < float(T["gap"]) or (basic and now - _basic_at < float(T["basicGap"])):
 		return

@@ -635,7 +635,8 @@ func _step_head(h: Dictionary, dt: float) -> bool:
 		if int(b["is"]) == BROKE or is_same(b, h.get("from")) or h.get("past", []).has(b["i"]):
 			continue
 		var d: Vector2 = b["at"] - to
-		if d.length() < float(b["r"]) * (1.15 if b["great"] else 1.0) + HEAD_R - 0.04 and float(h["z"]) < float(b["z"]) + 0.3 and v.dot(d) > 0.0:
+		# (what it brushes it strikes: a head that went by a hand's breadth before a column was seen to go through it)
+		if d.length() < float(b["r"]) * (1.15 if b["great"] else 1.0) + HEAD_R + (-0.04 if b["great"] else 0.1) and float(h["z"]) < float(b["z"]) + 0.3 and v.dot(d) > 0.0:
 			h["at"] = was
 			smash(b, v, clampf(v.length() / 8.0, 0.5, 1.1), str(h.get("by", "head")))
 			_crack(h, v.normalized() * 0.25)

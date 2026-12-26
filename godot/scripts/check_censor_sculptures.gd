@@ -448,7 +448,17 @@ func _frame() -> void:
 	await M.get_tree().process_frame
 	if _dice >= 0:
 		_dice += 1
+		M._monsters.film_clock = 1000.0 + _dice / 30.0
 		seed(hash("%s %d" % [M._arg("seed"), _dice]))
+
+
+## (and no word over the hero either: "Hushed", act1.gd word)
+const A1 := preload("res://scripts/act1/act1.gd")
+func _bare() -> void:
+	super()
+	for q in M._monsters.stands.get_children():
+		if q is A1.Chained.Word:
+			q.visible = false
 
 
 func _keep() -> void:
@@ -494,6 +504,7 @@ func _fight() -> void:
 		h.stats["dmg_pct"] = (100.0 + h.stats["dmg_pct"]) * k - 100.0
 		print("CENSFIGHT he strikes %.2f as hard, as with the word %s; in his hand: %s" % [k, M._arg("strength"), h.loadout.fronts(0)])
 	print("CENSFIGHT WALKS IN %d" % Engine.get_process_frames())
+	_walked_in = Engine.get_process_frames()
 	if M._arg("frames") != "":
 		# (the first of them the picture after this one)
 		_shot = -2
@@ -514,6 +525,9 @@ func _fight() -> void:
 	# (his sheets come in as fast as the machine reads them, so the scene before is some frames longer or shorter each time: from here on the dice are the seed's own, and the fight is the same one every time)
 	_dice = 0
 	_clock0 = boss.h2.clock
+	for b in (Busts.live.list if Busts.here() else []):
+		_was_is[b["i"]] = int(b["is"])
+	_was_by = Busts.live.broken.duplicate() if Busts.here() else {}
 	if h.fx != null:
 		h.fx.film_step = 1.0 / 30.0
 	var secs := float(M._arg("secs")) if M._arg("secs") != "" else 130.0
@@ -600,7 +614,18 @@ func _fight() -> void:
 ## (NO STROKE OF HIS LIES THROUGH A BUST THAT STANDS: looked at a quarter of a second after each has fallen)
 var _fallen := 0
 var _in_them := 0
+var _walked_in := 0
+var _was_is := {}
+var _was_by := {}
 func _passes(t: float) -> void:
+	# (and each as it breaks: when, in which picture of the film, whose blow)
+	var by: Dictionary = Busts.live.broken
+	for b in Busts.live.list:
+		if int(_was_is.get(b["i"], Busts.WHOLE)) != int(b["is"]):
+			var whose: Array = by.keys().filter(func(k): return int(by[k]) != int(_was_by.get(k, 0)))
+			print("CENSFIGHT   %.1f s: picture %d: bust %d of group %d %s, %s, under %s" % [t, Engine.get_process_frames() - _walked_in - 1, b["i"], b["g"], "BROKEN" if int(b["is"]) == Busts.BROKE else "its head gone", whose, str(boss.h2.acts()[boss.h2.act["i"]]["id"]) if boss.h2.act != null else "-"])
+			_was_is[b["i"]] = int(b["is"])
+	_was_by = by.duplicate()
 	for q in M._monsters.perils.list:
 		var ride: bool = str(q.get("a1", "")) == "sculp:ride"
 		if not (ride or q.get("a1") == "cens:stroke") or q.has("calm") or q.has("looked") or q.get("src") != boss:
@@ -675,6 +700,8 @@ func _struck_soon(p: Vector2, soon: float) -> bool:
 func _out_of_it(p: Vector2, at: Vector2, off: float) -> Vector2:
 	var best := Vector2.ZERO
 	var cost := INF
+	# (from what comes from far off he goes the shortest way out, wherever that leads him)
+	var dear: float = 0.4 if p.distance_to(at) < 4.0 else 0.04
 	for i in 20:
 		var w := Vector2.from_angle(i * TAU / 20.0)
 		for k in range(1, 10):
@@ -682,7 +709,7 @@ func _out_of_it(p: Vector2, at: Vector2, off: float) -> Vector2:
 			if not M._monsters.clear(q.x, q.y, 0.3, false):
 				break
 			if not _hot(q, 0.8):
-				var c := 0.32 * k + 0.4 * absf(q.distance_to(at) - off) + 0.05 * q.distance_to(MID)
+				var c := 0.32 * k + dear * absf(q.distance_to(at) - off) + 0.05 * q.distance_to(MID)
 				if c < cost:
 					cost = c
 					best = w
