@@ -22,6 +22,13 @@ const Eyes := preload("res://scripts/snow/wolf_eyes.gd")
 
 ## His life, times what his floor gives him (and who_comes.gd's, for each hero).
 const LIFE := 0.74
+
+
+## (his row in who_comes.gd: here he lasts otherwise than in his glade)
+func life_row() -> String:
+	return "wolf_lake"
+
+
 const BITE := 0.9
 ## (the pictures': src/art/mist_wolf_hunt.ts) A round of each pace: seconds, and tiles it covers.
 const STALK := {"secs": 0.86, "tiles": 1.75, "n": 16}

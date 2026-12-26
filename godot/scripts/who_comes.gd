@@ -14,8 +14,8 @@ const WHO := {
 	"necromancer": 0.75, "assassin": 0.92, "cannoneer": 0.73, "gladiator": 0.81, "cleric": 0.81, "spellslinger": 0.88,
 }
 
-## (where the common row does not fit one fight, its own number for that hero)
-const HIS_OWN := {"headsman": {"warrior": 0.92, "mage": 0.95, "warlock": 1.1, "ranger": 0.75, "tinkerer": 0.52, "brawler": 0.85, "gladiator": 1.05}, "censor": {"assassin": 0.45, "gladiator": 0.36}, "unfinished": {"warrior": 0.93, "brawler": 1.2, "mage": 0.98, "warlock": 0.98, "ranger": 0.58, "tinkerer": 0.54}, "eye": {"warrior": 1.6, "mage": 1.33, "warlock": 0.53, "ranger": 0.95, "tinkerer": 0.45, "brawler": 0.8}, "princess": {"tinkerer": 0.36}, "wolf": {"warrior": 0.49, "ranger": 0.41, "mage": 0.6, "warlock": 0.72, "tinkerer": 0.33, "brawler": 0.92, "necromancer": 0.67, "assassin": 0.64, "cleric": 0.84, "cannoneer": 0.66, "gladiator": 0.5, "spellslinger": 0.49}}
+## (where the common row does not fit one fight, its own number for that hero; `wolf_lake`: the Mist Wolf on his frozen lake, act1/wolf_hunt.gd life_row; in his glade the common row holds)
+const HIS_OWN := {"headsman": {"warrior": 0.92, "mage": 0.95, "warlock": 1.1, "ranger": 0.75, "tinkerer": 0.52, "brawler": 0.85, "gladiator": 1.05}, "censor": {"assassin": 0.45, "gladiator": 0.36}, "unfinished": {"warrior": 0.93, "brawler": 1.2, "mage": 0.98, "warlock": 0.98, "ranger": 0.58, "tinkerer": 0.54}, "eye": {"warrior": 1.6, "mage": 1.33, "warlock": 0.53, "ranger": 0.95, "tinkerer": 0.45, "brawler": 0.8}, "princess": {"tinkerer": 0.36}, "wolf_lake": {"warrior": 0.49, "ranger": 0.41, "mage": 0.6, "warlock": 0.72, "tinkerer": 0.33, "brawler": 0.92, "necromancer": 0.67, "assassin": 0.64, "cleric": 0.84, "cannoneer": 0.66, "gladiator": 0.5, "spellslinger": 0.49}}
 
 
 ## HOW LONG THEY LAST: one number of life a fight (anew.gd FIGHTS' names), laid on with the row above, over the life its maker gave it; and where a fight made for
@@ -46,7 +46,9 @@ static func of(hero, name := "") -> float:
 
 static func lay_on(m, name: String) -> void:
 	var F := fight_k(name)
-	var k := of(m.mgr.hero if m.mgr != null else null, name) * float(F[0])
+	# (one fight of his in one place, another in another: each its own row)
+	var row: String = m.h2.life_row() if m.h2 != null and m.h2.has_method("life_row") else name
+	var k := of(m.mgr.hero if m.mgr != null else null, row) * float(F[0])
 	if k != 1.0:
 		m.max_life = maxf(1.0, roundf(m.max_life * k))
 		m.life = m.max_life
