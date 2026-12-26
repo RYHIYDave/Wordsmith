@@ -107,13 +107,22 @@ func _process(dt: float) -> void:
 func _input(ev: InputEvent) -> void:
 	if ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT:
 		if ev.pressed and t > GUARD:
-			if _skip.has_point(ev.position - position):
-				close()
-			else:
-				on()
+			_press(ev.position)
 		get_viewport().set_input_as_handled()
 	elif ev is InputEventScreenTouch or ev is InputEventScreenDrag:
+		# (A FINGER ON A PHONE: it is heard here before touch.gd, which would have made a mouse's press of it; so it goes on by itself.
+		# 26 Dec 2026, his words: “I can’t advance the dialogue to get into the game”: every touch was swallowed here, and none answered)
+		if ev is InputEventScreenTouch and ev.pressed and t > GUARD:
+			_press(ev.position)
 		get_viewport().set_input_as_handled()
+
+
+## A press at `p`, the view's dots, a mouse's or a finger's: SKIP ends it, anywhere else goes on.
+func _press(p: Vector2) -> void:
+	if _skip.has_point(p - position):
+		close()
+	else:
+		on()
 
 
 ## On to the next; after the last, done.

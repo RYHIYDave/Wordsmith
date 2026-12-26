@@ -68,7 +68,7 @@ static func draw(C, ci: CanvasItem, c: String, r: Rect2) -> void:
 	for i in lines.size():
 		C._text(ci, lines[i], mid, y + 3.0 + i * step, C.T["text"], {"align": "center", "font": font})
 	C._rect(ci, r.position.x + 1.0, r.position.y + 1.0, r.size.x - 2.0, 11.0, C.T["hot"] if lit else C.T["ink"])
-	C._text(ci, str(cl["name"]), mid, r.position.y + 3.0, Color(C.K["attrColor"][cl["primary"]]), {"align": "center"})
+	C._text(ci, str(cl["name"]), mid, r.position.y + 3.0, C.Mixes.color(C.K, c), {"align": "center"})
 	var top := Rect2(r.position + Vector2(0, 11), r.size)
 	if C._locked(c):
 		C._price_tag(ci, top, c, r.end.x)
