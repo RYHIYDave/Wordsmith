@@ -10,7 +10,7 @@ P = [Image.open(f'docs/audit/2026-12-23/wolf-fight/{n}.png').convert('RGB') for 
 fs = sorted(f for f in os.listdir(D) if f.endswith('.jpg'))
 # [page, its piece of it, how wide a piece of the film stands beside it (dots), what it is]
 ROWS = [
-    (0, (8, 96, 797, 491), 560, 'THE MIST AND THE WOLF'), (0, (605, 566, 1194, 961), 560, 'OUT OF IT'),
+    (0, (8, 96, 797, 491), 560, 'THE MIST AND THE WOLF'), (0, (605, 566, 1194, 961), 640, 'OUT OF IT'),
     (0, (805, 1036, 1594, 1431), 640, 'THE RING OF EYES: ONE BREATHES'), (0, (1603, 1036, 2392, 1431), 560, 'FOUND: on his side now, no more paws in the air'),
     (0, (8, 1506, 797, 1901), 760, 'THE HOWL: no wave and no snow wolves; the frozen fall comes down'), (1, (8, 96, 797, 491), 560, 'HE DRAGS YOU OFF: by the leg, for everybody has one'),
     (1, (8, 603, 797, 998), 620, 'ONLY EARS AND A BACK: so he arrives, and so he goes round in the ring'), (1, (8, 1110, 597, 1506), 620, 'THE WIND TAKES HIM'),
