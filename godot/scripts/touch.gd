@@ -258,6 +258,12 @@ func _input(e: InputEvent) -> void:
 		var p: Vector2 = e.position / 2.0
 		if e.pressed:
 			on = true
+			# (the portal's light has him, portal_ahead.gd: nothing on the screen is there to be pressed; a thumb put down is followed, and walks him from the
+			# first step there)
+			if main != null and main.get("ahead") != null and main.ahead.holding:
+				_down(e.index, p)
+				get_viewport().set_input_as_handled()
+				return
 			# (A FINGER'S TOUCH GROWN TO THE BUTTON NEAREST IT: touch_grow.gd, TOUCH_GROW; inside a button drawn, as it is)
 			# (in play, a touch the game already claims (the small map, the HUD's own buttons) is never given elsewhere)
 			# (THUMBS CLEAR, thumbs.gd FLASK_STICK: a thumb put down on the flask is first the stick's (or ONE HAND's touch); let go as

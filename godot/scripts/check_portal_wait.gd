@@ -49,6 +49,9 @@ func run(main, hero, _dir: String) -> void:
 			bad += 0 if await _same(int(L[i].get_slice(":", 0)), L[i].get_slice(":", 1), 1000 + i * 77) else 1
 		print("PORTALSAME DONE, %d floors, %d not the same" % [L.size(), bad])
 		return
+	if M._arg("hands") == "1":
+		await _hands()
+		return
 	for i in L.size():
 		var lv := int(L[i].get_slice(":", 0))
 		await _trip(lv, L[i].get_slice(":", 1), stay)
@@ -162,6 +165,70 @@ func _same(lv: int, card: String, seed: int) -> bool:
 	return ok
 
 
+## `--hands=1`: what he does while the light has him: a thumb put down walks him from the first step there; a tap is no blow; the phone put away and its back
+## button write no save and open no page; another card dealt while the next level is being fetched: the old one's things let go; the switch's own trip ends whole.
+func _hands() -> void:
+	var bad := 0
+	_stand_in_town(3, "keep")
+	M._touch.on = true
+	await _secs(3.0)
+	var was: String = str(M.ahead.plan.get("key", ""))
+	M.portal["card"] = "garden"
+	var t := Time.get_ticks_msec()
+	while str(M.ahead.plan.get("key", "")) in [was, ""] and Time.get_ticks_msec() - t < 9000:
+		await M.get_tree().process_frame
+	var kept: Array = Ahead._store.keys().filter(func(k): return str(k).contains("keep"))
+	bad += _say(was.contains("keep") and str(M.ahead.plan.get("key", "")).contains("garden") and kept.is_empty(), "another card dealt: \"%s\", then \"%s\"; kept of the first: %s" % [was, M.ahead.plan.get("key", ""), kept])
+	var saves: bool = M.saving
+	M.saving = true
+	M.go_portal()
+	while not Ahead.cut:
+		await M.get_tree().process_frame
+	var wrote: bool = M.save_now()
+	M._notification(M.NOTIFICATION_WM_GO_BACK_REQUEST)
+	_touch_at(1, Vector2(900, 300), true)
+	await M.get_tree().process_frame
+	_touch_at(1, Vector2(900, 300), false)
+	_touch_at(0, Vector2(200, 420), true)
+	await M.get_tree().process_frame
+	var d := InputEventScreenDrag.new()
+	d.index = 0
+	d.position = Vector2(290, 470)
+	Input.parse_input_event(d)
+	var held: bool = M.get_tree().paused
+	while M.ahead.holding:
+		await M.get_tree().process_frame
+	M.saving = saves
+	var from: Vector2 = h.world
+	var blows := 0
+	t = Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t < 1000:
+		await M.get_tree().process_frame
+		blows += 1 if h._act != "" else 0
+	bad += _say(h.world.distance_to(from) > 1.0, "a thumb put down in the light walks him: %.1f tiles in the first second" % h.world.distance_to(from))
+	bad += _say(blows == 0, "a tap into the light is no blow there (%d)" % blows)
+	bad += _say(held and not wrote and not M.get_tree().paused and M._mini.open == "" and not M._inv.visible and M._hud.is_visible_in_tree(), "nothing saved, no page open, the screen's things back")
+	_touch_at(0, Vector2(290, 470), false)
+	await _secs(0.5)
+	from = h.world
+	await _secs(0.4)
+	bad += _say(h.world.distance_to(from) < 0.2 and not M.ahead.going and M.save_now() == (saves and M.hero.alive), "the thumb lifted, he stands; the light is gone")
+	print("PORTALHANDS DONE, %d wrong" % bad)
+
+
+func _say(ok: bool, what: String) -> int:
+	print("PORTALHANDS %s: %s" % ["OK" if ok else "WRONG", what])
+	return 0 if ok else 1
+
+
+func _touch_at(i: int, at: Vector2, down: bool) -> void:
+	var e := InputEventScreenTouch.new()
+	e.index = i
+	e.position = at
+	e.pressed = down
+	Input.parse_input_event(e)
+
+
 func _stand_in_town(lv: int, card: String) -> void:
 	M.set_class(M._arg("cls") if M._arg("cls") != "" else "warrior", true)
 	preload("res://scripts/save.gd").restore_run(M, {"cls": h.cls, "level": 12, "way": mini(lv, 20), "cleared": lv - 1, "depth": mini(lv, 20), "oneLife": true, "ring": true, "asked": true})
@@ -184,6 +251,8 @@ func _trip(lv: int, card: String, stay: float) -> void:
 	_on = false
 	var town := _told(_gaps())
 	var mem_town := held()
+	# (seconds in town till all of it was there)
+	mem_town["fetched"] = snappedf(M.ahead.fetched, 0.1) if M.ahead != null else 0.0
 	# (`--listing=1`, the switch off: where a trip begins and ends, among what the game says it takes in: tools/portal_ahead_list.py)
 	var lists: bool = M._arg("listing") == "1"
 	# --- in
@@ -223,6 +292,7 @@ func _trip(lv: int, card: String, stay: float) -> void:
 	# (as his fall is told: the light comes up, and the town is fetched: portal_ahead.gd)
 	M._monsters.boss_fell = true
 	await _secs(maxf(stay, 6.0))
+	var mem_both := held()
 	_at = []
 	_on = true
 	await M.get_tree().process_frame
@@ -241,4 +311,4 @@ func _trip(lv: int, card: String, stay: float) -> void:
 	var home := _told(_gaps())
 	_pieces("home " + M.place)
 	await _secs(1.0)
-	print("PORTALWAIT HOME %s" % JSON.stringify({"level": lv, "card": card, "place": M.place, "secs": snappedf(back, 0.01), "still": home, "mem_town": held()}))
+	print("PORTALWAIT HOME %s" % JSON.stringify({"level": lv, "card": card, "place": M.place, "secs": snappedf(back, 0.01), "still": home, "mem_level_and_town": mem_both, "mem_town": held()}))

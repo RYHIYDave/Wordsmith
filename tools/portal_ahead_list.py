@@ -3,8 +3,14 @@
 (godot --verbose), written as assets/portal/ahead.json. To be run again when a floor or a town has got new pictures; a file on the list that is not there is
 passed over, one that is not on it is taken in as it is needed.
   python3 tools/portal_ahead_list.py <flags of the game, as it is played> [--at=4] [--only=garden,keep]
-{"floor16": [...], "town": [...], "warrior level": [...], "warrior town": [...]}; "{laying}" for the name of the laying dealt."""
+{"floor16": [...], "town": [...], "warrior level": [...], "warrior town": [...]}; "{laying}" for the name of the laying dealt.
+  NEVER MORE THAN 1.3 TIMES WHAT A LEVEL HOLDS BY ITSELF while his town and what is fetched are both held: how many megabytes of pictures that leaves for each floor
+is taken from the logs of `--only=portalwait` played with a screen (picture memory is told only there):
+  python3 tools/portal_ahead_list.py --room=<log>,<log>
+Pictures are kept in the order the game takes them in, as long as there is room; what is left out the game takes in itself, as ever. All that was seen, and the
+rooms, are kept in tools/portal_ahead_seen.json."""
 import json, os, re, subprocess, sys, tempfile
+from PIL import Image
 from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -14,6 +20,9 @@ CARDS = {"prison": 2, "yard": 2, "furnace": 3, "ossuary": 4, "quarry": 6, "ledge
          "garden": 16, "masque": 17, "gallery": 18, "keep": 19, "lair": 5, "fen": 10, "archive": 15, "tower": 20}
 CLASSES = ["warrior", "ranger", "mage", "warlock", "brawler", "tinkerer", "demon", "assassin", "cannoneer", "cleric", "gladiator", "necromancer", "spellslinger"]
 RUNS = 2
+SEEN = os.path.join(HERE, "portal_ahead_seen.json")
+# (megabytes of pictures his town holds, with the hero's own)
+TOWN = 205
 
 
 def run(what):
@@ -39,7 +48,51 @@ def run(what):
     return cls, out
 
 
+def megabytes(p):
+    q = os.path.join(GAME, p.replace("res://", ""))
+    if not q.endswith(".png") or not os.path.exists(q):
+        return 0.0
+    with Image.open(q) as i:
+        return i.width * i.height * {"L": 1, "RGB": 3}.get(i.mode, 4) / 1048576.0
+
+
+def write(seen):
+    """What the game reads: all that was seen, but of a floor's pictures only as many as there is room for."""
+    out = {}
+    for k, L in seen["lists"].items():
+        have, out[k] = 0.0, []
+        for p in L:
+            m = megabytes(p) if k.startswith("floor") else 0.0
+            if have + m <= seen["room"].get(k, 0) or m == 0.0:
+                have += m
+                out[k].append(p)
+        print("%-20s %3d of %3d, %3.0f MB of pictures, room for %s" % (k, len(out[k]), len(L), have, seen["room"].get(k, "-") if k.startswith("floor") else "all"))
+    json.dump(out, open(OUT, "w"), indent=0, sort_keys=True)
+    json.dump(seen, open(SEEN, "w"), indent=0, sort_keys=True)
+
+
+def rooms(logs):
+    own = {}
+    for f in logs:
+        for line in open(f, errors="replace"):
+            m = re.match(r"PORTALWAIT (IN|HOME) (\{.*\})", line)
+            if not m:
+                continue
+            d = json.loads(m[2])
+            if m[1] == "IN":
+                place = d["place"]
+            # (just there, and as he goes home: the entrance of its boss may be in hand at the one, his town at the other)
+            own.setdefault(place, []).append(d["mem_level" if m[1] == "IN" else "mem_level_and_town"]["pictures"])
+    # (measured more than once: the least)
+    return {k: max(0, int(1.3 * min(L) - TOWN)) for k, L in own.items()}
+
+
 def main():
+    seen = json.load(open(SEEN)) if os.path.exists(SEEN) else {"lists": {}, "room": {}}
+    logs = next((a[7:].split(",") for a in sys.argv if a.startswith("--room=")), None)
+    if logs:
+        seen["room"].update(rooms(logs))
+        return write(seen)
     flags = [a for a in sys.argv[1:] if not a.startswith(("--at=", "--only="))]
     at = int(next((a[5:] for a in sys.argv if a.startswith("--at=")), 4))
     only = next((a[7:].split(",") for a in sys.argv if a.startswith("--only=")), None)
@@ -48,27 +101,25 @@ def main():
     todo += [("keep", 7, c, 0, flags) for c in CLASSES if not only]
     with ThreadPoolExecutor(at) as pool:
         got = list(pool.map(run, todo))
-    seen, lists = {}, {}
+    lists = {}
     for cls, trips in got:
         for place, laying, L in trips:
-            seen.setdefault(place, []).append(1)
             for p in L:
                 own = next((c for c in CLASSES if re.search(r"(^|[/_\-])%s" % c, p.split("res://")[1])), None)
                 if own is None and cls != "warrior" and place.startswith("floor"):
                     continue
+                key = place if own is None else own + (" level" if place.startswith("floor") else " town")
+                p = p.replace(laying, "{laying}") if place.startswith("floor") else p
                 # (a floor's song is lent by the way: main.gd asks for it itself)
                 if place.startswith("floor") and "/music/" in p:
                     continue
-                key = place if own is None else own + (" level" if place.startswith("floor") else " town")
-                p = p.replace(laying, "{laying}") if place.startswith("floor") else p
                 lists.setdefault(key, {}).setdefault(p, []).append(1)
-    out = json.load(open(OUT)) if only and os.path.exists(OUT) else {}
+    if not only:
+        seen["lists"] = {}
     for k, L in sorted(lists.items()):
         # (a floor's: what both runs took in; who comes there by the visit's dice alone is not on it)
-        out[k] = [p for p, n in L.items() if not k.startswith("floor") or len(n) >= RUNS]
-    json.dump(out, open(OUT, "w"), indent=0, sort_keys=True)
-    for k in sorted(out):
-        print(k, len(out[k]))
+        seen["lists"][k] = [p for p, n in L.items() if not k.startswith("floor") or len(n) >= RUNS]
+    write(seen)
 
 
 main()

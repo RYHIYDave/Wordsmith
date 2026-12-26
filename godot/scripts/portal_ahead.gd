@@ -39,8 +39,11 @@ static func breath(what := "") -> void:
 		return
 	if watch:
 		told.append([took / 1000.0, what])
+	var t1 := Time.get_ticks_usec()
 	await Engine.get_main_loop().process_frame
 	_since = Time.get_ticks_usec()
+	if watch and _since - t1 > 60000:
+		told.append([(_since - t1) / 1000.0, "the frame after " + what])
 
 
 ## (the work aside just now; the game closed in the midst of it waits for its end)
@@ -58,8 +61,11 @@ static func aside(work: Callable) -> Variant:
 	var id := WorkerThreadPool.add_task(func() -> void: out[0] = work.call(), true)
 	_beside = id
 	while not WorkerThreadPool.is_task_completed(id):
+		var t1 := Time.get_ticks_usec()
 		await Engine.get_main_loop().process_frame
 		_since = Time.get_ticks_usec()
+		if watch and _since - t1 > 60000:
+			told.append([(_since - t1) / 1000.0, "a frame beside %s, after %s" % [work.get_method(), _last]])
 	WorkerThreadPool.wait_for_task_completion(id)
 	_beside = -1
 	if watch:
@@ -381,6 +387,8 @@ const BACK := 0.45
 var main = null
 ## A trip is on: from the light's first step over the screen till it has drawn back.
 var going := false
+## (and nothing of the game steps: `_hold`)
+var holding := false
 var _layer: CanvasLayer
 var _rect: ColorRect
 var _mat: ShaderMaterial
@@ -487,8 +495,8 @@ func trip(from: Vector2, lay: Callable, out: Callable) -> void:
 	if main._monsters != null and is_instance_valid(main._monsters) and not main.is_home(main.place):
 		for m in main._monsters.list:
 			if is_instance_valid(m) and m.boss and not m.dead:
-				var BossCine = load("res://scripts/boss_cine.gd")
-				var sc = BossCine.file_of(BossCine.kind_of(m)) if BossCine.BOSS_INTROS else null
+				var BossCine = await aside(func(): return load("res://scripts/boss_cine.gd"))
+				var sc = await aside(BossCine.file_of.bind(BossCine.kind_of(m))) if BossCine.BOSS_INTROS else null
 				if sc != null and sc.has_method("reckon_ahead"):
 					await aside(sc.reckon_ahead.bind(m))
 	cut = false
@@ -539,6 +547,7 @@ func _run(secs: float, tell: Callable) -> void:
 ## Nothing of the game steps while a place is laid: held as by a page over it, and what goes on under a page held too, its own things away. The music and
 ## what is heard go on; the thumbs are followed, but move nothing (touch.gd).
 func _hold(on_: bool) -> void:
+	holding = on_
 	if on_:
 		get_tree().paused = true
 		_kept = []
@@ -559,6 +568,9 @@ func _hold(on_: bool) -> void:
 	main.sfx.process_mode = Node.PROCESS_MODE_INHERIT
 	if main._touch != null:
 		main._touch.set_process(true)
+		# (what was tapped into the light is no blow there)
+		for k in ["_tap", "_poke", "_flick", "_swipehold"]:
+			main._touch.set(k, null)
 	get_tree().paused = false
 
 
