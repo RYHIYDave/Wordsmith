@@ -16,8 +16,12 @@ const WHO := {
 	"necromancer": 0.75, "assassin": 0.92, "cannoneer": 0.73, "gladiator": 0.81, "cleric": 0.81, "spellslinger": 0.88,
 }
 
+## (THE CHAINED ONE ON HIS SHORE, off, shore/ship_shore.gd: his great moves come up close there too, so it is another length than in the prison; laid on by its own name)
+const ON_SHORE := {"warrior": 1.17, "mage": 0.93, "warlock": 0.8, "ranger": 0.63, "tinkerer": 0.67, "brawler": 0.95}
+const SHORE_LIFE := 0.92
+
 ## (where the common row does not fit one fight, its own number for that hero)
-const HIS_OWN := {"chained": {"warrior": 1.17, "mage": 0.93, "warlock": 0.8, "ranger": 0.63, "tinkerer": 0.67, "brawler": 0.95}, "headsman": {"warrior": 0.92, "mage": 0.95, "warlock": 1.1, "ranger": 0.75, "tinkerer": 0.52, "brawler": 0.85, "gladiator": 1.05}, "censor": {"assassin": 0.45, "gladiator": 0.36}, "unfinished": {"warrior": 0.93, "brawler": 1.2, "mage": 0.98, "warlock": 0.98, "ranger": 0.58, "tinkerer": 0.54}, "eye": {"warrior": 1.6, "mage": 1.33, "warlock": 0.53, "ranger": 0.95, "tinkerer": 0.45, "brawler": 0.8}, "princess": {"tinkerer": 0.36}, "ratking": {"warrior": 1.32, "warlock": 0.94, "brawler": 1.35, "ranger": 1.2, "tinkerer": 1.15, "mage": 1.35}}
+const HIS_OWN := {"headsman": {"warrior": 0.92, "mage": 0.95, "warlock": 1.1, "ranger": 0.75, "tinkerer": 0.52, "brawler": 0.85, "gladiator": 1.05}, "censor": {"assassin": 0.45, "gladiator": 0.36}, "unfinished": {"warrior": 0.93, "brawler": 1.2, "mage": 0.98, "warlock": 0.98, "ranger": 0.58, "tinkerer": 0.54}, "eye": {"warrior": 1.6, "mage": 1.33, "warlock": 0.53, "ranger": 0.95, "tinkerer": 0.45, "brawler": 0.8}, "princess": {"tinkerer": 0.36}, "ratking": {"warrior": 1.32, "warlock": 0.94, "brawler": 1.35, "ranger": 1.2, "tinkerer": 1.15, "mage": 1.35}}
 
 
 ## HOW LONG THEY LAST: one number of life a fight (anew.gd FIGHTS' names), laid on with the row above, over the life its maker gave it; and where a fight made for
@@ -26,7 +30,7 @@ const HIS_OWN := {"chained": {"warrior": 1.17, "mage": 0.93, "warlock": 0.8, "ra
 ## [life, blows]. For a run, to try others: WS_LIFE="queen:2.5:0.7,stag:2".
 static var LIFE_FOR_LENGTH := true
 const FIGHT := {
-	"warden": [0.95, 1.0], "headsman": [1.05, 1.0], "turnkey": [11.0, 1.0], "chained": [0.92, 1.0], "stoker": [1.7, 1.0], "amalgam": [1.7, 1.0],
+	"warden": [0.95, 1.0], "headsman": [1.05, 1.0], "turnkey": [11.0, 1.0], "chained": [0.68, 1.0], "stoker": [1.7, 1.0], "amalgam": [1.7, 1.0],
 	"fleshmancer": [0.67, 1.0], "queen": [3.1, 0.6], "cantor": [0.76, 1.0], "stag": [2.3, 0.6], "wolf": [4.5, 1.0], "chieftain": [1.5, 1.0],
 	"eye": [0.92, 1.0], "crier": [0.78, 1.0], "pair": [0.73, 1.0], "physician": [0.78, 1.0], "censor": [0.88, 1.0], "princess": [0.58, 1.0],
 	"prince": [0.8, 0.8], "ratking": [1.55, 0.9], "gqueen": [0.71, 1.0], "king": [1.4, 1.0], "moth": [0.72, 1.0], "wordsmith": [1.36, 1.0],
@@ -39,14 +43,20 @@ static func fight_k(name: String) -> Array:
 		_tried = {}
 		for q in OS.get_environment("WS_LIFE").split(",", false):
 			_tried[q.get_slice(":", 0)] = [float(q.get_slice(":", 1)), float(q.get_slice(":", 2)) if q.get_slice_count(":") > 2 else 1.0]
+	if name == "chained_shore" and not _tried.has(name):
+		return [SHORE_LIFE if LIFE_FOR_LENGTH else 1.0, 1.0]
 	return _tried.get(name, FIGHT.get(name, [1.0, 1.0]) if LIFE_FOR_LENGTH else [1.0, 1.0])
 
 
 static func of(hero, name := "") -> float:
+	if name == "chained_shore":
+		return FromFar.life(name, str(hero.cls), float(ON_SHORE.get(str(hero.cls), WHO.get(str(hero.cls), 1.0)))) if ON and hero != null and is_instance_valid(hero) else 1.0
 	return FromFar.life(name, str(hero.cls), float(HIS_OWN.get(name, {}).get(str(hero.cls), WHO.get(str(hero.cls), 1.0)))) if ON and hero != null and is_instance_valid(hero) else 1.0
 
 
 static func lay_on(m, name: String) -> void:
+	if name == "chained" and load("res://scripts/shore/ship_shore.gd").on():
+		name = "chained_shore"
 	var F := fight_k(name)
 	var k := of(m.mgr.hero if m.mgr != null else null, name) * float(F[0])
 	if k != 1.0:
