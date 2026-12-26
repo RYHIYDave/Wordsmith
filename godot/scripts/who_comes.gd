@@ -6,6 +6,8 @@
 ## another, 45 to 80 s in the mean over all the new fights: measured on them.
 extends RefCounted
 
+const FromFar := preload("res://scripts/from_far.gd")
+
 static var ON := true
 const WHO := {
 	"warrior": 0.97, "mage": 1.13, "warlock": 0.88, "ranger": 0.69, "tinkerer": 0.58, "brawler": 0.96,
@@ -53,7 +55,7 @@ static func fight_k(name: String) -> Array:
 
 
 static func of(hero, name := "") -> float:
-	return float(HIS_OWN.get(name, {}).get(str(hero.cls), WHO.get(str(hero.cls), 1.0))) if ON and hero != null and is_instance_valid(hero) else 1.0
+	return FromFar.life(name, str(hero.cls), float(HIS_OWN.get(name, {}).get(str(hero.cls), WHO.get(str(hero.cls), 1.0)))) if ON and hero != null and is_instance_valid(hero) else 1.0
 
 
 static func lay_on(m, name: String) -> void:

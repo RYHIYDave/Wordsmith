@@ -127,7 +127,7 @@ func run(main, hero, d: String) -> void:
 	for cls in classes:
 		for hand in hands:
 			for n in fights:
-				seed(9000 + 31 * all.find(cls) + 1000 * n + (5 if hand == "middling" else 0))
+				seed(9000 + 31 * all.find(cls) + 1000 * (n + int(M._arg("from"))) + (5 if hand == "middling" else 0))
 				REACT = 0.6
 				_told = {}
 				_open = 0.0

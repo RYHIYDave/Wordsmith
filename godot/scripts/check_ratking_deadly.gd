@@ -144,7 +144,7 @@ func run(main, hero, d: String) -> void:
 	for cls in classes:
 		for hand in (M._arg("hands").split(",") if M._arg("hands") != "" else PackedStringArray(["middling", "never"])):
 			for n in fights:
-				seed(9000 + 31 * all.find(cls) + 1000 * n + (5 if hand == "middling" else 0))
+				seed(9000 + 31 * all.find(cls) + 1000 * (n + int(M._arg("from"))) + (5 if hand == "middling" else 0))
 				REACT = 0.6
 				_good_now = hand != "never"
 				_far_now = hand == "far"

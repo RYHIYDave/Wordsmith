@@ -159,6 +159,8 @@ func begin(at: Vector2, r: float, fine: int, place) -> void:
 		_mat.set_shader_parameter("beam_at", place.beam_at)
 	material = _mat
 	show_behind_parent = true
+	# (whole till something breaks: a map never handed over reads as white, and the whole hall was a pit for as long as his shove had not moved half a tile)
+	shown()
 
 
 func shown() -> void:
