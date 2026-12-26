@@ -15,6 +15,7 @@ extends RefCounted
 const PF := preload("res://scripts/pixel_font.gd")
 const About := preload("res://scripts/about_page.gd")
 const TouchGrow := preload("res://scripts/touch_grow.gd")
+const Slate := preload("res://scripts/slate.gd")
 const TestPage := preload("res://scripts/test_page.gd")
 
 ## (ON at his pick, 13 Dec 2026, by pop-up: “Yes, put it in (Recommended)”)
@@ -294,6 +295,13 @@ static func finger_for(main) -> float:
 
 
 static func layout(ts) -> Dictionary:
+	if FEW and Slate.ON:
+		# (in the menus' own look: two buttons at the foot, as the About page has its one)
+		var s0: Dictionary = ts._safe()
+		var x0: float = maxf(20.0, float(s0["l"]) + 5.0)
+		var fy: float = ts._H() - float(s0["b"]) - 5.0 - Slate.THUMB / 2.0
+		return {"top": 7.0 + float(s0["t"]), "foot": fy, "bh": Slate.THUMB / 2.0, "c0": x0, "back": Rect2(x0, fy, 80.0, Slate.THUMB / 2.0),
+			"bd": Rect2(ts._W() - maxf(20.0, float(s0["r"]) + 5.0) - 150.0, fy, 150.0, Slate.THUMB / 2.0)}
 	var W: float = ts._W()
 	var Hh: float = ts._H()
 	var S: Dictionary = ts._safe()
@@ -340,7 +348,43 @@ static func _lines_end(L: Dictionary) -> float:
 	return float(L["foot"])
 
 
+## (FEW, in the menus' own look: slate.gd) The frames a second and the memory, large enough to be read on a phone, and the two buttons.
+static func _draw_few(ts, ci: CanvasItem) -> void:
+	ci.draw_set_transform(Vector2.ZERO)
+	var L := layout(ts)
+	ci.draw_rect(Rect2(0, 0, ts._W() * 2.0, ts._H() * 2.0), Slate.DEEP)
+	var x: float = float(L["c0"]) * 2.0
+	var y: float = float(L["top"]) * 2.0
+	Slate.text(ci, Vector2(x, y), "TESTING", Slate.CYAN, Slate.HEAD)
+	y += 64.0
+	var st: Array = speed_stats()
+	var mi: Dictionary = OS.get_memory_info()
+	var mb := func(b: float) -> String: return "%d MB" % roundi(b / MIB)
+	var rows: Array = [["FRAMES A SECOND", "%d" % roundi(Performance.get_monitor(Performance.TIME_FPS))]]
+	if int(st[1][0]) > 0:
+		rows.append(["IN PLAY, LAST MINUTE", "%d A SECOND, LONGEST %d MS" % [roundi(1.0 / maxf(0.0001, float(st[1][1]))), roundi(float(st[1][2]) * 1000.0)]])
+	else:
+		rows.append(["IN PLAY, LAST MINUTE", "NO PLAY YET"])
+	var crowd: String = preload("res://scripts/crowd_pace.gd").said()
+	if crowd != "":
+		rows.append(["CROWD", crowd])
+	rows.append(["MEMORY", "%s, AT MOST %s" % [mb.call(Performance.get_monitor(Performance.MEMORY_STATIC)), mb.call(Performance.get_monitor(Performance.MEMORY_STATIC_MAX))]])
+	rows.append(["PICTURES", "%s, AT MOST %s" % [mb.call(Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)), mb.call(tex_peak)]])
+	rows.append(["THE PHONE HAS FREE", mb.call(float(mi.get("available", 0))) if float(mi.get("available", 0)) > 0.0 else "NOT TOLD"])
+	for r in rows:
+		Slate.text(ci, Vector2(x, y), r[0], Slate.DIM)
+		Slate.text(ci, Vector2(x + 330.0, y), r[1], Slate.TEXT)
+		y += 38.0
+	var p: Vector2 = ci.get_local_mouse_position() / 2.0
+	var two := func(r: Rect2) -> Rect2: return Rect2(r.position * 2.0, r.size * 2.0)
+	Slate.button(ci, two.call(L["back"]), "BACK", false, "slate", (L["back"] as Rect2).has_point(p))
+	Slate.button(ci, two.call(L["bd"]), "FIGHT A BOSS", false, "pink", (L["bd"] as Rect2).has_point(p))
+
+
 static func draw(ts, ci: CanvasItem) -> void:
+	if FEW and Slate.ON:
+		_draw_few(ts, ci)
+		return
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
 	var W: float = ts._W()
 	var Hh: float = ts._H()
