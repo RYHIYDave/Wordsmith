@@ -108,6 +108,29 @@ function calm(ps: { w: number; h: number; ax: number; ay: number; px: Uint8Array
     }
   });
 }
+/**
+ * ROOM FOR IT: what `calm` takes over from the pictures beside a picture may lie outside that picture's own box, and there it was cut off straight (his claws, from front left and from front right). So for as long as
+ * it lasts each of them has the room of them all together; after it each has its own box again, as much larger as what it was given needs, and his place on the floor goes along.
+ */
+function calmed(ps: { w: number; h: number; ax: number; ay: number; px: Uint8Array }[]): void {
+  const most = (of: (p: { w: number; h: number; ax: number; ay: number }) => number): number => Math.max(...ps.map(of)), was = ps.map(({ w, h, ax, ay }) => ({ w, h, ax, ay }));
+  const ax = most((p) => p.ax), ay = most((p) => p.ay), w = ax + most((p) => p.w - p.ax), h = ay + most((p) => p.h - p.ay);
+  for (const p of ps) {
+    const px = new Uint8Array(w * h);
+    for (let y = 0; y < p.h; y++) px.set(p.px.subarray(y * p.w, (y + 1) * p.w), (y + ay - p.ay) * w + ax - p.ax);
+    Object.assign(p, { w, h, ax, ay, px });
+  }
+  calm(ps);
+  ps.forEach((p, k) => {
+    const o = was[k];
+    let x0 = ax - o.ax, y0 = ay - o.ay, x1 = x0 + o.w - 1, y1 = y0 + o.h - 1;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (p.px[y * w + x]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    x0 -= (ax - x0) % 2; y0 -= (ay - y0) % 2;
+    const W = Math.ceil((x1 - x0 + 1) / 2) * 2, H = Math.ceil((y1 - y0 + 1) / 2) * 2, px = new Uint8Array(W * H);
+    for (let y = 0; y < H && y + y0 < h; y++) px.set(p.px.subarray((y + y0) * w + x0, Math.min((y + y0) * w + x0 + W, (y + y0 + 1) * w)), y * W);
+    Object.assign(p, { w: W, h: H, ax: ax - x0, ay: ay - y0, px });
+  });
+}
 const SWING = [RK.held - 1, RK.freeze + 1];
 const RIP = [Math.round(DAMN_HIT * 30) - 4, Math.round(DAMN_HIT * 30) + 5].map((v) => v - (v % 2));
 const [mode, a1, a2] = process.argv.slice(2);
@@ -171,7 +194,7 @@ if (mode === 'paint') {
       const raw = Buffer.from(p.d, 'base64');
       return { ...p, px: Uint8Array.from(new Uint16Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length)), (v) => num[v > LOW.length ? LOW.length + 1 + (at.get(s.colours[v - LOW.length - 1]) as number) : v]) };
     });
-    if (lists[0] === 0) calm(own);
+    if (lists[0] === 0) calmed(own);
     const by = [...own].sort((a, b) => b.h - a.h), WIDE = 2048, pos = new Map<One, [number, number]>();
     let x = 0, y = 0, tall = 0;
     for (const p of by) { if (x + p.w > WIDE) { x = 0; y += tall; tall = 0; } pos.set(p, [x, y]); x += p.w; tall = Math.max(tall, p.h); }
