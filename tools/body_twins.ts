@@ -19,6 +19,18 @@ import { TURN8, drawTurned } from '../src/art/troll_small';
 import { drawTwo } from '../src/art/city_two_small';
 import { drawList } from '../src/art/palace_soldiers_all';
 import type { Soldier } from '../src/art/palace_soldiers';
+import { WD_CANVAS, WD_TURN } from '../src/art/warden2_sculpt';
+import { paintPrison } from '../src/art/warden_prison';
+import { PRISON_STAND } from '../src/art/warden_prison_poses';
+import { WP_MOVES, seenFrom } from '../src/art/warden_prison_moves';
+import { paintTk } from '../src/art/turnkey_key';
+import { TK_MOVES, frameOf as tkFrame } from '../src/art/turnkey_key_moves';
+import { paintKa } from '../src/art/gking_anew';
+import { KA_MOVES, frameOf as kaFrame } from '../src/art/gking_anew_moves';
+import { shotOf } from '../src/art/chief_anew_things';
+import { CA_MOVES, frameOf as caFrame } from '../src/art/chief_anew_moves';
+import { paintHfAt } from '../src/art/headsman_anew_fight';
+import { EIGHT_VIEW } from '../src/art/facings_turn';
 import { drawDance } from '../src/art/dancers_small';
 import { DESERT, desertFrame } from '../src/art/desert_looks';
 
@@ -35,6 +47,9 @@ const skeleton = (n: number): Fig => set('dead', `dead_skeleton_${n}`, null, ['a
 const two = (who: string, blows: readonly string[]): Fig => set('city_two', `city2_${who}`, `city2_${who}-c0-pal.png`, blows, (l, f, v) => { const p = drawTwo(who, l, f, v); return canvas(p.px, p.C); });
 const guard = (who: Soldier, blows: readonly string[]): Fig => set('palace_guards', `guard_${who}`, `guard_${who}-c0-pal.png`, blows, (l, f, v) => { const p = drawList(who, l, f, v); return canvas(p.px, p.C); });
 const dune = (who: 'giant' | 'jackal'): Fig => set('dunefolk', `dune_${who}`, `dune_${who}-pal.png`, ['attack'], (l, f, v) => canvas(desertFrame(who, l, f, v, BODY_ONLY.on), DESERT[who].C));
+/** (the bosses: thousands of pictures, so the body first, and the whole only where something was left out; all their lists) */
+const ORDER = ['front', 'back', 'toward', 'frontL', 'sideL', 'backL', 'away', 'side'] as const;
+const boss = (name: string, lists: string, draw: Fig['draw']): Fig => ({ json: `${A}/monsters/${name}.json`, lists: `${A}/monsters/${lists}_lists.json`, key: name, pal: `${A}/monsters/${lists}_ink.png`, blows: [], draw });
 const FIGS: Record<string, () => Fig> = {
   guardian4: () => four('guardian4', ['attack', 'swing', 'chargeWind', 'charge', 'chargeStop'], (l, f, v) => canvas(brPainted(l, f, v, 'guard').px, GD_CANVAS)),
   brute4: () => four('brute4', ['attack', 'chargeWind', 'charge', 'chargeStop'], (l, f, v) => canvas(brPainted(l, f, v, false).px, BR_CANVAS)),
@@ -50,21 +65,28 @@ const FIGS: Record<string, () => Fig> = {
   city2_orderly: () => two('orderly', ['attack', 'gurney']), city2_keeper: () => two('keeper', ['attack', 'barrage']),
   guard_mirror: () => guard('mirror', ['attack', 'fan']), guard_footman: () => guard('footman', ['candelabrum']), guard_knight: () => guard('knight', ['attack']), guard_knightless: () => guard('knightless', ['attack']),
   dance_rime: () => set('dancers_small', 'dance_rime', 'dance_rime-c0-pal.png', ['attack'], (l, f, v) => { const p = drawDance('rime', l, f, v); return canvas(p.px, p.C); }),
+  warden_anew: () => boss('warden_anew', 'warden_anew', (l, f, v) => auto(paintPrison(seenFrom(WP_MOVES[l].at[f], ORDER[v]), PRISON_STAND, WD_TURN[ORDER[v]], WD_CANVAS).px)),
+  turnkey_anew: () => boss('turnkey_anew', 'turnkey_anew', (l, f, v) => auto(paintTk(tkFrame(TK_MOVES[l], f), EIGHT_VIEW[ORDER[v]]).px)),
+  gking_anew: () => boss('gking_anew', 'gking_anew', (l, f, v) => auto(paintKa(kaFrame(KA_MOVES[l], f, true), EIGHT_VIEW[ORDER[v]]).px)),
+  gking_anew_1: () => boss('gking_anew_1', 'gking_anew', (l, f, v) => auto(paintKa(kaFrame(KA_MOVES[l], f, false), EIGHT_VIEW[ORDER[v]]).px)),
+  chief_anew: () => boss('chief_anew', 'chief_anew', (l, f, v) => auto(shotOf(caFrame(CA_MOVES[l], f), EIGHT_VIEW[ORDER[v]]).px)),
+  headsman_fight: () => boss('headsman_fight', 'headsman_fight', (l, f, v) => auto(paintHfAt(l, f, ORDER[v]).px)),
   dune_giant: () => dune('giant'), dune_jackal: () => dune('jackal'),
 };
 if (process.argv[2] === 'names') { console.log(Object.keys(FIGS).join(' ')); process.exit(0); }
 const name = process.argv[2], out = `${process.argv[3]}/${name}`, F = FIGS[name]();
 void BR_SIDES;
 fs.mkdirSync(out, { recursive: true });
-const J = JSON.parse(fs.readFileSync(F.json, 'utf8')) as { at: number[] }, L0 = JSON.parse(fs.readFileSync(F.lists, 'utf8')), names = (F.key ? L0[F.key] : L0).lists.map((l: { name: string }) => l.name) as string[];
+const J = JSON.parse(fs.readFileSync(F.json, 'utf8')) as { at: number[] }, L0 = JSON.parse(fs.readFileSync(F.lists, 'utf8')), names = (F.key && L0[F.key] ? L0[F.key] : L0).lists.map((l: { name: string }) => l.name) as string[];
 const done = new Set<number>(), told: object[] = [];
 let n = 0;
 for (let i = 0; i < J.at.length; i += 4) {
   const [v, l, f, k] = J.at.slice(i, i + 4);
-  if (!F.blows.includes(names[l]) || done.has(k)) continue;
+  if ((F.blows.length && !F.blows.includes(names[l])) || done.has(k)) continue;
   done.add(k); n++;
+  BODY_ONLY.on = true; BODY_ONLY.left = false; const body = F.draw(names[l], f, v);
+  if (!F.blows.length && !BODY_ONLY.left) continue;
   BODY_ONLY.on = false; const whole = F.draw(names[l], f, v);
-  BODY_ONLY.on = true; const body = F.draw(names[l], f, v);
   BODY_ONLY.on = false;
   // (what he is without it is where it was: told only where they differ by more than a dot or two)
   const at = (p: Raw, x: number, y: number): number => { const X = x - p.x, Y = y - p.y; if (!(X >= 0 && Y >= 0 && X < p.w && Y < p.h)) return 0; return p.n === 1 ? p.d[Y * p.w + X] : p.d[(Y * p.w + X) * 4 + 3]; };

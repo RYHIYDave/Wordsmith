@@ -32,7 +32,8 @@ def lay(name, pics, kind):
             continue
         ys, xs = np.where(on.any(1))[0], np.where(on.any(0))[0]
         cut[k] = (p[ys[0]:ys[-1] + 1, xs[0]:xs[-1] + 1], xs[0], ys[0])
-    W, x, y, row, at = 1024, 0, 0, 0, {}
+    # (no sheet over 4,096 dots a side on a phone)
+    W, x, y, row, at = 2048 if sum(q[0].shape[0] * q[0].shape[1] for q in cut.values()) > 1.8e6 else 1024, 0, 0, 0, {}
     same = {}
     for k in sorted(cut, key=lambda k: -cut[k][0].shape[0]):
         p, ox, oy = cut[k]
@@ -46,6 +47,7 @@ def lay(name, pics, kind):
             row = max(row, h)
         at[str(k)] = [int(q) for q in (*same[key], ox, oy)]
     H = y + row
+    assert H <= 4096, f"{name}: {H} high"
     some = next(iter(cut.values()))[0]
     S = np.zeros((H, W) + some.shape[2:], np.uint8)
     for k, (p, _, _) in cut.items():
@@ -130,7 +132,7 @@ def drawn(folder, name):
         return True
     some = next(iter(pics.values()))
     H, size = lay(name, pics, "L" if some.ndim == 2 else "LA" if some.shape[2] == 2 else "RGBA")
-    print(f"{name}: {len(pics)} twins, the baked picture but for {off} of {dots} dots; 1024 x {H}, {size // 1024} KB")
+    print(f"{name}: {len(pics)} twins, the baked picture but for {off} of {dots} dots; {H} high, {size // 1024} KB")
     return True
 
 
@@ -199,7 +201,7 @@ def reflection(n):
         pics[k] = p
     if pics:
         H, size = lay(name, pics, "L")
-        print(f"{name}: {len(pics)} twins; 1024 x {H}, {size // 1024} KB")
+        print(f"{name}: {len(pics)} twins; {H} high, {size // 1024} KB")
     else:
         print(f"{name}: no broad light beside it")
 
