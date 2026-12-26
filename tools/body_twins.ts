@@ -63,7 +63,7 @@ const FIGS: Record<string, () => Fig> = {
   troll_chief: () => set('small_trolls', 'troll_chief', 'troll_chief-c0-pal.png', ['attack', 'swing'], (l, f, v) => { const p = drawTurned('chief', l, f, TURN8[v]); return canvas(p.px, p.C); }),
   city2_watchman: () => two('watchman', ['attack']), city2_sergeant: () => two('sergeant', ['attack']), city2_dredger: () => two('dredger', ['attack']),
   city2_orderly: () => two('orderly', ['attack', 'gurney']), city2_keeper: () => two('keeper', ['attack', 'barrage']),
-  guard_mirror: () => guard('mirror', ['attack', 'fan']), guard_footman: () => guard('footman', ['candelabrum']), guard_knight: () => guard('knight', ['attack']), guard_knightless: () => guard('knightless', ['attack']),
+  guard_mirror: () => guard('mirror', ['attack', 'fan']), guard_footman: () => guard('footman', ['candelabrum']), guard_knight: () => guard('knight', ['attack', 'sweep']), guard_knightless: () => guard('knightless', ['attack', 'sweep']),
   dance_rime: () => set('dancers_small', 'dance_rime', 'dance_rime-c0-pal.png', ['attack'], (l, f, v) => { const p = drawDance('rime', l, f, v); return canvas(p.px, p.C); }),
   warden_anew: () => boss('warden_anew', 'warden_anew', (l, f, v) => auto(paintPrison(seenFrom(WP_MOVES[l].at[f], ORDER[v]), PRISON_STAND, WD_TURN[ORDER[v]], WD_CANVAS).px)),
   turnkey_anew: () => boss('turnkey_anew', 'turnkey_anew', (l, f, v) => auto(paintTk(tkFrame(TK_MOVES[l], f), EIGHT_VIEW[ORDER[v]]).px)),

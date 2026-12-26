@@ -16,7 +16,7 @@ const ON := {
 	# (the fights that are finished: anew.gd DONE)
 	"the bosses": ["newfights=done", "roomsigns=1", "farsigns=1", "fromfar=1"],
 	"the small ones": ["deadanew=1", "cultanew=1", "mountainsmall=1", "golemhurl=1", "mountaintwo=1", "golemright=1", "dancersanew=1", "citysmall=1", "citytwo=1", "palacesmall=1",
-		"palaceguards=1", "smalltrolls=1"],
+		"palaceguards=1", "knightsweep=1", "smalltrolls=1"],
 	"the new places": ["chiefjungle=1", "chainedshore=1", "lastmooring=1"],
 	"red bars": ["redbars=1"],
 }

@@ -300,6 +300,9 @@ static func draw(P, p: Dictionary) -> bool:
 				for i in a.size() - 1:
 					P.draw_primitive(PackedVector2Array([a[i], a[i + 1], b[i + 1], b[i]]), PackedColorArray([layer[1]]), PackedVector2Array())
 			return true
+		"kknight:cut":
+			_cut(P, p, at, t)
+			return true
 		"xbow:show":
 			var m = p.get("src")
 			if m != null and is_instance_valid(m) and not m.dead and m.state == "act" and m.h2 != null and is_same(m.h2.act, p["act"]):
@@ -420,7 +423,82 @@ static func air(_P, c: CanvasItem, p: Dictionary) -> bool:
 				return true
 			_bolt(c, m, float(m.h2.act["t"]), float(m.h2.act.get("a", XB.LANE["tiles"])))
 			return true
+		"kknight:cut":
+			_sparks(c, p, float(p["t"]))
+			return true
 	return false
+
+
+## THE LOW SWEEP'S POINT ON THE STONE (kknight.gd SWEEP): where it is `deg` round him, `off` tiles nearer to him or further out.
+static func _kiss(p: Dictionary, deg: float, off := 0.0) -> Vector2:
+	var r: float = KN.blade_out(deg) - 0.08 + off
+	return KN.beside(Vector2(p["x"], p["y"]), Vector2(p["fx"], p["fy"]), int(p["hand"]), cos(deg_to_rad(deg)) * r, sin(deg_to_rad(deg)) * r)
+
+
+## How far round the point has cut, `t` seconds after it first touched.
+static func _cut_to(t: float) -> float:
+	return minf(float(KN.SWEEP["cut"][1]), KN.blade_at(t + float(KN.SWEEP["blade"][1][0])))
+
+
+## A THIN CUT IN THE PAVING, as the point goes over it: a dark slit with one lit lip, broadest where the blade was lowest, broken where it skipped.
+static func _cut(P, p: Dictionary, _at: Vector2, t: float) -> void:
+	var d0: float = KN.SWEEP["cut"][0]
+	var d1: float = KN.SWEEP["cut"][1]
+	var to := _cut_to(t)
+	var seen := 1.0 - clampf((t - float(KN.SWEEP["cut_long"]) + 1.0) / 1.0, 0.0, 1.0)
+	var salt := int(float(p["x"]) * 64.0)
+	var n := 34
+	var was := Vector2.INF
+	for i in n + 1:
+		var deg := lerpf(d0, d1, float(i) / n)
+		if deg > to:
+			break
+		var h := float(absi(hash(salt + i * 91)) % 100) / 100.0
+		var q := _kiss(p, deg, 0.05 * (h - 0.5))
+		var now := Iso.to_screen(q.x, q.y)
+		# (it skips where a slab stands lower)
+		if was != Vector2.INF and absi(hash(salt + (i / 2) * 37)) % 7 != 0:
+			var w := 1.0 + 2.2 * sin(PI * float(i) / n)
+			P.draw_line(was + Vector2(0, 1.4), now + Vector2(0, 1.4), Color(0.62, 0.65, 0.74, 0.8 * seen), 1.0)
+			P.draw_line(was, now, Color(0.04, 0.035, 0.09, 0.95 * seen), w)
+			# (a chip broken off its lip)
+			if h > 0.72 and i > 3 and i < n - 3:
+				var c := now + Vector2(3.0 * (h - 0.8) * 10.0, 3.0 + 4.0 * (h - 0.72))
+				P.draw_colored_polygon(PackedVector2Array([c, c + Vector2(3.0, -1.4), c + Vector2(4.6, 0.6), c + Vector2(1.4, 1.8)]), Color(0.44, 0.47, 0.58, 0.9 * seen))
+		was = now
+
+
+## THE SPARKS OFF IT: steel on stone: short hot streaks thrown on the way the blade goes, up and down again, out within a third of a second.
+static func _sparks(c: CanvasItem, p: Dictionary, t: float) -> void:
+	if t > 0.6:
+		return
+	var d0: float = KN.SWEEP["cut"][0]
+	var d1: float = KN.SWEEP["cut"][1]
+	var salt := int(float(p["y"]) * 64.0)
+	for i in 44:
+		var h := float(absi(hash(salt + i * 71)) % 1000) / 1000.0
+		var g := float(absi(hash(salt + i * 131 + 7)) % 1000) / 1000.0
+		var e := float(absi(hash(salt + i * 211 + 3)) % 1000) / 1000.0
+		var deg := lerpf(d0, d1, (i + h) / 44.0)
+		# (when the point was there)
+		var born := 0.0
+		while born < 0.2 and _cut_to(born) < deg:
+			born += 0.01
+		var u := t - born
+		var life := 0.16 + 0.24 * g
+		if u < 0.0 or u > life:
+			continue
+		var a := _kiss(p, deg)
+		var b := _kiss(p, deg + 14.0, 0.25 + 0.5 * e)
+		var way := (Iso.to_screen(b.x, b.y) - Iso.to_screen(a.x, a.y)).normalized() * (150.0 + 260.0 * h)
+		var up := 60.0 + 190.0 * e
+		var at := func(s: float) -> Vector2: return Iso.to_screen(a.x, a.y) + way * s + Vector2(0, -up * s + 620.0 * s * s)
+		var head: Vector2 = at.call(u)
+		var tail: Vector2 = at.call(maxf(0.0, u - 0.03))
+		var k := u / life
+		c.draw_line(tail, head, Color("#d85a1c") if k > 0.6 else Color("#fab448"), 3.0 if k < 0.45 else 2.0)
+		if k < 0.5:
+			c.draw_rect(Rect2(head - Vector2(1, 1), Vector2(2, 2)), Color("#fff2b8"))
 
 
 ## THE BOLT: half way down the lane as he looses it, at its end in the next moment; the air torn behind it, in rags.
