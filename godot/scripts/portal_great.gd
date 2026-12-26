@@ -12,6 +12,17 @@ extends RefCounted
 const Iso := preload("res://scripts/iso.gd")
 ## (how long each looks out, from the light's opening until it takes the hero)
 const STAYS := {5: 4.7, 10: 5.6, 15: 4.0, 20: 4.7, 25: 3.7}
+## (THE FIRST TIME a hero meets him, whole; from then on only so much of it, a second and a half: [seconds since the light opened, where in his scene that is])
+const BRIEF := {
+	5: [[0.0, 0.75], [0.8, 1.75], [1.5, 0.95], [2.0, 0.75]],
+	10: [[0.0, 0.3], [0.32, 0.74], [0.33, 1.15], [0.9, 2.95], [0.91, 5.85], [1.5, 6.5]],
+	15: [[0.0, 0.55], [1.3, 1.9], [1.5, 1.95]],
+	20: [[0.0, 0.9], [0.3, 2.2], [1.5, 4.7]],
+	25: [[0.0, 0.9], [1.5, 3.6]],
+}
+const BRIEF_STAY := 1.5
+## How dark the hall goes round him.
+const GLOOM := {5: 0.45, 10: 0.8, 15: 0.6, 20: 0.75, 25: 0.55}
 const HEAD := """
 shader_type canvas_item;
 render_mode unshaded;
@@ -207,6 +218,8 @@ var _h := {}
 var _look := 0.0
 var _said := {}
 var _sees := 0.0
+var brief := false
+var gloom := 0.0
 
 
 static func has(level: int) -> bool:
@@ -216,6 +229,7 @@ static func has(level: int) -> bool:
 func _init(portal, level: int) -> void:
 	P = portal
 	no = level
+	brief = P.main != null and P.main.loot.wheel_met.has(level)
 	_h = P._open(P.HOME + "great%d.solid" % level)
 	mat = ShaderMaterial.new()
 	mat.shader = Shader.new()
@@ -291,18 +305,44 @@ static func _e(a: float, b: float, s: float) -> float:
 func _once(key: String, when: float, s: float, what: Callable) -> void:
 	if s >= when and not _said.has(key):
 		_said[key] = true
-		if s < when + 0.25:
+		if s < when + (0.6 if brief else 0.25):
 			what.call()
 
 
-## `s` seconds since the CLUNK.
-func step(s: float, dt: float) -> void:
+func stays() -> float:
+	return BRIEF_STAY if brief else float(STAYS[no])
+
+
+## (he has seen it whole)
+func met() -> void:
+	if P.main != null:
+		P.main.loot.wheel_met[no] = true
+
+
+## Where in his scene it is when it is told short.
+func _short(s: float) -> float:
+	var t: float = s - (P.opens() - P.clunks())
+	var L: Array = BRIEF[no]
+	if t <= 0.0:
+		return minf(s, L[0][1])
+	for i in range(1, L.size()):
+		if t < L[i][0]:
+			return remap(t, L[i - 1][0], L[i][0], L[i - 1][1], L[i][1])
+	return L[-1][1] + (t - L[-1][0])
+
+
+## `s` seconds since the CLUNK; `gone`: how long the hero has been in it.
+func step(s: float, dt: float, gone := 0.0) -> void:
+	if brief:
+		s = _short(s)
+	# (it goes dark round him, and stays so till one is through)
+	gloom = float(GLOOM[no]) * _e(0.0, 0.9, s)
 	for k in ["frame", "flash", "open"]:
 		mat.set_shader_parameter(k, P._deep.get_shader_parameter(k))
 	mat.set_shader_parameter("clock", P._clock)
 	match no:
 		5: _hand(s)
-		10: _eye(s, dt)
+		10: _eye(s, dt, gone)
 		15: _censor(s)
 		20: _moth(s)
 		25: _smith(s)
@@ -327,13 +367,20 @@ func _hand(s: float) -> void:
 	_once("grab", 0.75 + 9 / 12.0, s, func(): P.game("flesh3_slap", -8.0, 0.8))
 
 
-func _eye(s: float, dt: float) -> void:
+func _eye(s: float, dt: float, gone: float) -> void:
 	# (mud and weed come together over the light; it is dark; then something under them wakes)
 	var shut := _e(0.35, 0.72, s)
 	var wake := 0.30 * _e(1.15, 1.75, s) + 0.80 * _e(2.05, 2.30, s) - 0.10 * _e(2.5, 2.9, s)
-	var blink := maxf(_e(3.55, 3.63, s) - _e(3.70, 3.86, s), _e(5.02, 5.09, s) - _e(5.14, 5.28, s))
+	var blink := _e(5.42, 5.49, s) - _e(5.54, 5.68, s)
 	var wide := _e(5.9, 6.5, s)
 	wake = lerpf(wake * (1.0 - 0.94 * blink), 1.15, wide)
+	# (he has him: the lids come down, and that was all)
+	if gone > 0.0:
+		wake *= 1.0 - _e(0.06, 0.3, gone)
+		P.level = lerpf(P.level, 0.1, _e(0.1, 0.4, gone))
+		for i in P.STONES:
+			P.fire[i] *= 1.0 - _e(0.15, 0.5, gone)
+		_once("over", s - 0.01, s, func(): P.game("eyf_shut", -6.0, 0.8))
 	mat.set_shader_parameter("there", 0.0 if s < 0.3 else 0.5 if s < 0.74 else 1.0)
 	mat.set_shader_parameter("up", lerpf(-64.0, 54.0, shut) if s < 0.75 else lerpf(54.0, 0.0, wake))
 	mat.set_shader_parameter("low", lerpf(-60.0, 38.0, shut) if s < 0.75 else lerpf(38.0, 0.0, wake))

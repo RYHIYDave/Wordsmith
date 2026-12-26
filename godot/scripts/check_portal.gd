@@ -250,9 +250,11 @@ func _greats(P, before: Vector2) -> void:
 		await _put(before, Vector2(0, -1), 0.5)
 		P.rest()
 		P._bits.clear()
+		# (`--brief=1`: as he sees it every time after the first)
+		_m.loot.wheel_met = {f: true} if _m._arg("brief") == "1" else {}
 		P.begin({"level": f, "floor": f, "name": "", "big": true, "boss": ""})
 		var n := 0
-		while P.state != "gone":
+		while P.state != "gone" or P.t < 0.7:
 			if f == 10 and P.state == "open" and P.t > 2.0:
 				# (as he walks: along the front of it)
 				var w := Vector2(-1.9 * sin((P.t - 2.0) * 1.9), 0.0) + Vector2(P.at.x + 0.7, P.at.y + 2.7)

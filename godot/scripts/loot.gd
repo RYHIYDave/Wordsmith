@@ -437,6 +437,8 @@ var told_carrier := false
 var chained_beaten: Array = []
 ## (THE CHAINED FOE MADE PLAIN: whether this hero has been shown the banner the first time he met one: chained_rare.gd)
 var chained_told := false
+## (THE PORTAL, portal.gd: which of the great ones have already looked out at him in full: {10: true}; empty while it is off)
+var wheel_met := {}
 ## (THE RIFT, rift_play.gd: whether this hero has been told the one line of it, the first time he comes near one)
 var rift_told := false
 ## (FLOOR 6 LONGER, THE CARVERS' FLOOR: the master mason's mallet has fallen for this hero, the first time the foreman fell: it falls

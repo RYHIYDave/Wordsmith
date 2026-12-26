@@ -501,12 +501,17 @@ static func _claps(p: float) -> int:
 
 ## The light stands open so many seconds after the wheel began.
 func opens() -> float:
-	return (WARPS["jumps"] if warped else T["clunk"]) + T["tear"] + (T["dread"] if big else 0.0)
+	return clunks() + T["tear"] + (T["dread"] if big else 0.0)
+
+
+## The blow with which it stands (or, the wrong way round, with which the sword jumps).
+func clunks() -> float:
+	return WARPS["jumps"] if warped else T["clunk"]
 
 
 ## And stands open so long before it takes him.
 func stays() -> float:
-	return Great.STAYS[great.no] if great != null else T["stay"]
+	return great.stays() if great != null else T["stay"]
 
 
 ## WHO LOOKS OUT of a fifth (portal_great.gd), while he does.
@@ -594,6 +599,29 @@ func _warped(s: float) -> void:
 func _push_back() -> float:
 	var u := fposmod(-pos, 1.0)
 	return 0.35 if u > 0.25 and u < LETS_GO else -0.6 if u >= LETS_GO and u < 0.8 else 0.0
+
+
+## THE HALL GOES DARK round a great one. Every dot of the town takes its colour from one small table (solid_place.gd `_tones`), the wheel's stones too, under its light: that table is told darker, in
+## two dozen steps, toward the night's blue; its last row, the fires, is left. Whoever stands about: on_him.
+var gloom := 0.0
+var _gloom_at := 0
+var _bright: Image
+func _dims(dt: float) -> void:
+	gloom = move_toward(gloom, great.gloom if great != null else 0.0, dt / 0.7)
+	var step := roundi(gloom * 24.0)
+	if step == _gloom_at:
+		return
+	_gloom_at = step
+	var tones: ImageTexture = town.anew._tones
+	if _bright == null:
+		_bright = tones.get_image()
+	var dim: Image = _bright.duplicate()
+	var k := step / 24.0
+	for y in mini(2, dim.get_height()):
+		for x in dim.get_width():
+			var c := dim.get_pixel(x, y)
+			dim.set_pixel(x, y, Color(c.r * (1.0 - 0.80 * k), c.g * (1.0 - 0.76 * k), c.b * (1.0 - 0.60 * k)))
+	tones.update(dim)
 
 
 ## Dark gold: the last row of its lights (floor 15, when his strokes have run off).
@@ -773,11 +801,12 @@ func _tell_lights() -> void:
 ## How the wheel's light lies on one who stands before it (town_anew.gd `more_light`).
 func on_him(w: Vector2) -> Color:
 	var d := Vector2(w.x - at.x, w.y - at.y)
+	var dark := Color(-0.46, -0.42, -0.30, 0.0) * gloom
 	if d.y < 0.1:
-		return Color(0, 0, 0, 0)
+		return dark
 	var k := clampf(1.35 - d.length() / 5.2, 0.0, 1.0) * clampf(d.y / (absf(d.x) * 0.6 + 0.4), 0.0, 1.0) * level
 	var c: Array = _shared["lights"][hue][6]
-	return Color((float(c[0]) / 255.0 - 0.42) * 0.7 * k, (float(c[1]) / 255.0 - 0.42) * 0.7 * k, (float(c[2]) / 255.0 - 0.42) * 0.7 * k, 0.0)
+	return dark + Color((float(c[0]) / 255.0 - 0.42) * 0.7 * k, (float(c[1]) / 255.0 - 0.42) * 0.7 * k, (float(c[2]) / 255.0 - 0.42) * 0.7 * k, 0.0)
 
 
 # --- it goes ---
@@ -797,6 +826,7 @@ func _process(dt: float) -> void:
 		hero.look_want = middle() + Vector2(-26, 82) - Iso.to_screen(hero.world.x, hero.world.y)
 	drinks = move_toward(drinks, 0.52 if state in ["turning", "open", "taking"] else 0.0, dt / 0.5)
 	_drifts(dt)
+	_dims(dt)
 	match state:
 		"still":
 			rest()
@@ -824,7 +854,9 @@ func _process(dt: float) -> void:
 			_taking = clampf(t / float(T["in"]), 0.0, 1.0)
 			if t >= T["in"]:
 				state = "gone"
-				_end_great()
+				t = 0.0
+				if great != null:
+					great.met()
 				_taking = -1.0
 				gone_in.emit(pick)
 		"throwing":
@@ -832,9 +864,9 @@ func _process(dt: float) -> void:
 			if _thrown > 4.6:
 				state = "still"
 				_thrown = -1.0
-	if great != null and state in ["turning", "open", "taking"]:
+	if great != null and state in ["turning", "open", "taking", "gone"]:
 		# (since the CLUNK, his own way of it over the wheel's)
-		great.step((t if state == "turning" else opens() + t + (stays() if state == "taking" else 0.0)) - (WARPS["jumps"] if warped else T["clunk"]), dt)
+		great.step((t if state == "turning" else opens() + t + (0.0 if state == "open" else stays()) + (T["in"] if state == "gone" else 0.0)) - clunks(), dt, t if state == "gone" else 0.0)
 		_tell_lights()
 	_fly(dt)
 	_lies(dt)
@@ -957,7 +989,7 @@ const WIND := {
 	"threads": {"c": [Color("#c02c44"), Color("#e85860"), Color("#8c1c3c"), Color("#f0c8a8")], "g": 10.0, "n": 1.0},
 	"tears": {"c": [Color("#f0c860"), Color("#fff0b0"), Color("#c08c34"), Color("#a86850")], "g": 40.0, "n": 0.8},
 	"pages": {"c": [Color("#f4f0e4"), Color("#dcd6cc"), Color("#c4bcb8"), Color("#ffffff")], "g": 16.0, "n": 0.4, "lives": 1.4},
-	"mist": {"c": [Color("#a8d4b0"), Color("#d8f0cc"), Color("#5c9890"), Color("#e8c060")], "g": 14.0, "n": 0.9},
+	"mist": {"c": [Color("#a8d4b0"), Color("#d8f0cc"), Color("#5c9890"), Color("#e8c060")], "g": 14.0, "n": 1.6},
 	"leaves": {"c": [Color("#e88a34"), Color("#8cb83c"), Color("#c8d85c"), Color("#c0502c")], "g": 18.0, "n": 1.0},
 	"squall": {"c": [Color("#ffffff"), Color("#cfe0f0"), Color("#a4c4dc"), Color("#e8f4f8")], "g": 26.0, "n": 1.7, "long": 0.055, "fast": 1.5},
 	"embers": {"c": [Color("#fff0b0"), Color("#ff8c7a"), Color("#ff4f8a"), Color("#cc246e")], "g": -20.0, "n": 0.9, "long": 0.04, "fast": 0.7},
@@ -990,7 +1022,7 @@ func _slaps() -> void:
 		if t >= 0.15 and not _rolls:
 			_rolls = true
 			_say("pt_roll")
-		var clunk: float = WARPS["jumps"] if warped else T["clunk"]
+		var clunk := clunks()
 		if t >= clunk and t - get_process_delta_time() < clunk:
 			_clunk()
 		# (its sound tears as the light does: its blow lies 0.4 s after it begins, where the hole stands open)
