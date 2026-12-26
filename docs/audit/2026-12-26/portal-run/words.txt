@@ -1,0 +1,47 @@
+
+THE PORTAL: 4 lives (ranger 2, warrior 2)
+after  words  differ  slots   set  melds  dust   gold  a word  hero  better |  fell  given  bought  falls  lives
+    1    1.2     1.2    2.0   1.2    0.2   0.0    127     300   2.2     1.0 |   0.0    1.0     0.2    0.0      4
+    2    4.8     4.0    5.0   4.5    7.5   0.0    442     600   4.5     3.5 |   3.0    1.0     0.8    0.5      4
+    3    9.0     5.5    6.0   6.0   15.0   0.0   1135     900   6.5     6.8 |   3.5    1.0     1.5    0.0      4
+    4   13.5     6.2    6.0   6.0   21.2   0.0   2548    1200   7.8     7.5 |   4.2    1.0     1.8    0.0      4
+    5   17.8     6.5    6.0   6.0   23.5   3.0   4776    1500   9.2     8.2 |   2.2    3.0     1.8    0.2      4
+    6   22.8     9.2    6.0   6.0   45.2   3.0   5239    1800  10.5     9.0 |   3.5    3.0     3.2    0.0      4
+    7   29.5    11.2    6.0   6.0   66.2   3.0   8832    2100  12.2     9.5 |   6.2    3.0     3.8    0.0      4
+    8   34.0    12.2    6.0   6.0   79.2   3.0  13627    2400  13.5     9.5 |   4.5    3.0     3.8    0.0      4
+    9   40.5    13.8    6.0   6.0    100   3.0  19082    2700  14.5     9.5 |   6.2    3.0     4.0    0.0      4
+   10   44.8    14.8    6.0   6.0    114   3.0  26094    3000  16.5     9.5 |   3.8    3.0     4.5    0.0      4
+  first word: after level 1, 1, 1, 1
+  third word: after level 2, 2, 2, 2
+  third different word: after level 3, 2, 2, 2
+  first pair that melds: after level 2, 1, 2, 2
+  first meld he can make (the Meldstone given, dust): after level 5, 5, 5, 5
+  the hand helped to its boss: 7 of 40 (ranger 2 level 1, ranger 2 level 3, ranger 2 level 7, ranger 1 level 10, ranger 2 level 10, warrior 1 level 10, warrior 2 level 10)
+
+TODAY, FLOOR BY FLOOR: 4 lives (ranger 2, warrior 2)
+after  words  differ  slots   set  melds  dust   gold  a word  hero  better |  fell  given  bought  falls  lives
+    1    1.0     1.0    2.0   1.0    0.0   0.0    103     300   2.0     0.8 |   0.0    1.0     0.0    0.0      4
+    2    3.0     3.0    4.0   3.0    3.0   0.0   97.2     600   4.0     1.8 |   1.0    1.0     1.0    1.2      4
+    3    8.0     5.0    6.0   6.0   11.8   0.0   1452     900   6.0     2.8 |   4.0    2.0     1.0    0.0      4
+    4   10.5     5.8    6.0   6.0   16.5   0.0   2255    1200   8.0     6.0 |   1.8    2.0     1.8    0.0      4
+    5   16.2     6.5    6.0   6.0   22.5   3.0   3352    1500   9.0     7.0 |   3.0    4.0     2.5    0.0      4
+    6   23.2    10.8    6.0   6.0   59.0   3.0   5672    1800  10.0     7.5 |   6.5    4.0     3.0    0.5      4
+    7   31.8    13.2    6.0   6.0   90.0   3.0   9786    2100  12.0     9.2 |   6.5    5.0     4.0    0.0      4
+    8   36.2    13.8    6.0   6.0   96.8   3.0  14323    2400  13.0     9.2 |   4.5    5.0     4.0    0.0      4
+    9   40.5    14.0    6.0   6.0    101   3.0  21459    2700  15.0     9.2 |   4.2    5.0     4.0    0.2      4
+   10   46.0    15.2    6.0   6.0    120   3.0  27930    3000  16.5     9.2 |   5.0    5.0     4.5    0.0      4
+  first word: after level 1, 1, 1, 1
+  third word: after level 2, 2, 2, 2
+  third different word: after level 2, 2, 2, 2
+  first pair that melds: after level 2, 2, 2, 2
+  first meld he can make (the Meldstone given, dust): after level 5, 5, 5, 5
+  the hand helped to its boss: 5 of 40 (ranger 1 level 6, ranger 1 level 10, ranger 2 level 10, warrior 1 level 10, warrior 2 level 10)
+
+cw_floors_ranger_1.log: PORTALWORDS DONE ranger 1
+cw_floors_ranger_2.log: PORTALWORDS DONE ranger 2
+cw_floors_warrior_1.log: PORTALWORDS DONE warrior 1
+cw_floors_warrior_2.log: PORTALWORDS DONE warrior 2
+cw_portal_ranger_1.log: PORTALWORDS DONE ranger 1
+cw_portal_ranger_2.log: PORTALWORDS DONE ranger 2
+cw_portal_warrior_1.log: PORTALWORDS DONE warrior 1
+cw_portal_warrior_2.log: PORTALWORDS DONE warrior 2
