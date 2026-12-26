@@ -25,6 +25,7 @@ const Save := preload("res://scripts/save.gd")
 const WC := preload("res://scripts/act1/warchief.gd")
 const Arrival := preload("res://scripts/arrival.gd")
 const Stoker := preload("res://scripts/stoker.gd")
+const Fight := preload("res://scripts/act1/chief_anew_fight.gd")
 ## [name, act, its own seconds, where the hero stands (tiles)]
 const POSES := [["swipe", 0, [0.3, 0.44, 0.52, 0.6], Vector2(2.4, 0.4)], ["slam", 1, [0.38, 0.72, 0.97, 1.4], Vector2(4.4, 0.2)], ["rush", 2, [0.76, 1.3, 1.42, 1.9], Vector2(5.4, 0.6)],
 	["hill", 3, [0.3, 0.6, 1.0, 1.25, 1.5, 1.8, 2.3, 3.2], Vector2(4.4, 0.6)], ["uproot", 4, [0.6, 1.4, 2.0, 2.6, 3.0, 3.4, 3.8, 4.4], Vector2(4.0, 2.0)], ["meal", 5, [1.0, 1.6, 2.2, 3.0, 4.6, 5.6, 6.6, 7.6], Vector2(3.0, 1.0)]]
@@ -583,6 +584,7 @@ func _fight() -> void:
 		M.loot.points = 0
 		if M._speech != null:
 			M._speech._quip_at = 1.0e9
+			M._speech.visible = false
 		M.loot.xp = -1.0e9 if M.loot.xp is float else -1000000000
 		M.map.title = {}
 		M._hud._data["places"][M.place] = ""
@@ -659,7 +661,7 @@ func _fight() -> void:
 	var ends: bool = boss.h2._end_of != null
 	while u < (11.5 if ends else 6.4):
 		# (turned to stone: what he dropped held back out of the picture, nothing over his death)
-		for d in (M.loot._drops if not ends else []):
+		for d in (M.loot._drops if not ends or M._arg("plain") != "" else []):
 			d["node"].visible = false
 		# (he steps back from him as he goes down)
 		var off: Vector2 = h.world - fell
@@ -738,6 +740,14 @@ func _play(n: int) -> void:
 	if M._arg("pine") != "" and boss.life < boss.max_life * 0.08 and boss.h2.fight != null and _led < 1200:
 		_led += 1
 		if _lead(to):
+			return
+	# (in the trolls' city, for a film: once he has raged he is drawn up the hall, that the great head looks on at his end; and the last blow waits till he is there)
+	if M._arg("plain") != "" and M._arg("keep") == "" and Fight.in_jungle and boss.life < boss.max_life * 0.32 and boss.h2.fight != null and boss.h2.fight.fire != null:
+		var up: Vector2 = boss.h2.fight.fire["at"] + Vector2(-2.9, -1.6)
+		if boss.world.distance_to(up) > 2.4 and _led < 900 and (boss.h2.fight.how_open() == "" or boss.life < boss.max_life * 0.12):
+			_led += 1
+			if p.distance_to(up) > 0.5:
+				_go(up - p)
 			return
 	# (`--keep=7`: one who shoots, and stays that far off: he stands and shoots as long as there is room between them, runs before it is gone, and runs till there is enough again)
 	if M._arg("keep") != "":

@@ -1082,7 +1082,7 @@ func _fly(dt: float, hero) -> void:
 		return
 	# (and a felled pine does not lie still at once: it rolls on, to the side he went)
 	var side := f.orthogonal()
-	rolling = {"at": at, "f": f, "side": side if side.dot(hero.world - at) >= 0.0 else -side, "t": 0.0, "hit": false, "node": thing("lie%d" % _lie(f))}
+	rolling = {"at": at, "f": f, "side": side if side.dot(hero.world - at) >= 0.0 else -side, "t": 0.0, "hit": false, "node": thing("lie%d" % _lie(_shown(f)))}
 	m.mgr.perils.look.stands.add_child(rolling["node"])
 	_rolls_on(0.0, hero)
 
@@ -1090,6 +1090,11 @@ func _fly(dt: float, hero) -> void:
 ## Which of its eight pictures the tree lying along `f` is.
 func _lie(f: Vector2) -> int:
 	return posmod(roundi(rad_to_deg(f.angle()) / 45.0), 8)
+
+
+## (straight away from the eye a tree of the trolls' city, lying, looks like one that stands: it is shown the other way about, its crown toward the eye; the place it lies on is the same)
+func _shown(f: Vector2) -> Vector2:
+	return -f if in_jungle and _lie(f) == 5 else f
 
 
 func _rolls_on(dt: float, hero) -> void:
@@ -1120,7 +1125,7 @@ func _rolls_on(dt: float, hero) -> void:
 ## It lies where it fell, and bars the way.
 func _lies(at: Vector2, f: Vector2, hero) -> void:
 	var kk := _lie(f)
-	var n := thing("lie%d" % kk)
+	var n := thing("lie%d" % _lie(_shown(f)))
 	n.position = Iso.to_screen(at.x, at.y)
 	m.mgr.perils.look.stands.add_child(n)
 	var d := Vector2.from_angle(kk * PI / 4.0)
@@ -1308,7 +1313,7 @@ class Painted extends Node2D:
 				Marks.club_shade(self, f.m.world, f.m.face, sw[0], float(SWIPE["r"]), sw[1])
 			var c: Array = f.sign_of_tree()
 			if not c.is_empty():
-				_shade(c[0], c[1], c[2])
+				_shade(c[0], f._shown(c[1]), c[2])
 			return
 		var go: Array = f.sign_of_way()
 		if not go.is_empty():

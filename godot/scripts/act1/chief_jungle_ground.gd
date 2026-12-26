@@ -37,7 +37,7 @@ static func lay(c: CanvasItem, scars: Array, leaf: Callable) -> void:
 			if d.length() < 0.05:
 				continue
 			var way := posmod(roundi(d.angle() / (PI / 8.0)), 8)
-			_put(c, "%s%d_%d" % [layer, way, int(Marks.h(i, 3.0) * 2.99)], _p((q["a"] + q["b"]) * 0.5))
+			_put(c, "%s%d_%d" % [layer, way, int(Marks.h(i, 3.0) * 2.99)], _p((q["a"] + q["b"]) * 0.5 + d.normalized().orthogonal() * (Marks.h(i, 5.0) - 0.5) * 0.36))
 	for i in scars.size():
 		var q: Dictionary = scars[i]
 		match q["kind"]:
