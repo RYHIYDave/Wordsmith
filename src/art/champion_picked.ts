@@ -6,7 +6,7 @@
 //   CREST and CAPE: one torn wine red cloth. SHOULDERS: two rusted caps of two lames each. All the rest of him is BARE BONE.
 import { CHAMPION, momentOf } from './new_mobs3';
 import type { MobMove, Moment } from './new_mobs3';
-import { RAMPS, SIDES } from './dead_solid';
+import { PALETTE, RAMPS, SIDES } from './dead_solid';
 import { P } from './picked_colours';
 import type { Picture } from './dead_solid';
 import { Figure, add, clamp, cross, dot, hash, len, lerp3, mul, noise, norm, paintPicked, plus, step, sub } from './picked_solid';
@@ -33,7 +33,7 @@ export const CHAMPION_LOOK: Look = {
     /* old   */ { base: 0.35, gain: 0.6 },
     /* ember */ { base: 0.3, gain: 0.3 },
   ],
-  ink: FIRST - 2, rim: FIRST - 1, voids: [P.Void], ember: P.Ember, unlit: [P.Void, P.Pink, P.Air, P.Flame],
+  ink: FIRST - 2, rim: FIRST - 1, voids: [P.Void], ember: P.Ember, unlit: [P.Void, P.Pink, P.Air, P.Flame], colours: PALETTE,
   index: (m, t) => FIRST + m * 7 + t,
 };
 

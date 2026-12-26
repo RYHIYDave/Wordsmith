@@ -79,18 +79,7 @@
  ],
  "stranger": [
   {"say": "You're feeling lucky? Good. I can work with that."},
-  {"say": ""},
-  {"say": ""}
- ],
- "once": {
-  "burns": [
-   {"who": "armourer", "say": ""}
-  ],
-  "camp": [
-   {"who": "wordsmith", "say": ""}
-  ],
-  "rim": [
-   {"who": "wordsmith", "say": ""}
-  ]
- }
+  {"say": "You pay first, and then we both find out what you bought."},
+  {"say": "Don't tell me what you need. I'd only feel bad."}
+ ]
 }

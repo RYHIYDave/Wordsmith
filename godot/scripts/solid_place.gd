@@ -13,6 +13,8 @@
 extends Node2D
 
 const Iso := preload("res://scripts/iso.gd")
+const Companions := preload("res://scripts/companions.gd")
+const Ahead := preload("res://scripts/portal_ahead.gd")
 const NumberedArt := preload("res://scripts/numbered.gd")
 const InkArt := preload("res://scripts/ink.gd")
 ## The light's way over the floor for each unit it falls (solid/world.ts AX, AY), the dots of a unit of height, a block's side.
@@ -718,6 +720,19 @@ static func _numbers(path: String, base: int, at: Array) -> Image:
 	return i
 
 
+## The same two, if they were not read ahead (portal_ahead.gd).
+static func name_of(path: String, at: Array) -> String:
+	return "dots %s %d" % [path, int(at[0])]
+
+
+static func _dots(path: String, base: int, at: Array) -> Image:
+	return Ahead.have(name_of(path, at), _numbers.bind(path, base, at))
+
+
+static func _dots_in(path: String, base: int, at: Array) -> Image:
+	return await Ahead.ready(name_of(path, at), _numbers.bind(path, base, at))
+
+
 func _mat(code: String) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = Shader.new()
@@ -777,7 +792,7 @@ func look_data() -> Dictionary:
 
 ## Laid under and among what main.gd has built: `place`, the node all of it is in; `back`, its lowest layer; `flats`, what lies on the floor.
 func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
-	var sh: Array = _open(dir + "shared.solid")
+	var sh: Array = await Ahead.ready("head " + dir + "shared.solid", _open.bind(dir + "shared.solid"))
 	open_sky = sh[0].has("sky") and not bare
 	# (its rows: its colours; under an open sky, a cloud's shade; the live things' own; a light's of a shape of its own, where the place has one)
 	var first: Array = sh[0]["day" if by_day else "night"]
@@ -788,7 +803,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 		_tones = _colours(sh[0]["rows"].slice(0, 4) + [live_row])
 		sea = {"at": sh[0]["sea"]}
 		for f in ["net", "bed"]:
-			sea[f] = ImageTexture.create_from_image(_numbers(dir + "shared.solid", sh[1], sh[0][f]["at"]))
+			sea[f] = ImageTexture.create_from_image(await _dots_in(dir + "shared.solid", sh[1], sh[0][f]["at"]))
 		var all := Polygon2D.new()
 		# (wide enough for a picture drawn back and leaned, as on the boss's stone)
 		all.polygon = PackedVector2Array([Vector2(-1500, -1000), Vector2(1500, -1000), Vector2(1500, 1000), Vector2(-1500, 1000)])
@@ -801,21 +816,24 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 			place.add_child(mirrors)
 			place.move_child(mirrors, all.get_index() + 1)
 	_path = dir + laying + ".solid"
-	var own: Array = _open(_path)
+	var own: Array = await Ahead.ready("head " + _path, _open.bind(_path))
 	head = own[0]
 	_base = own[1]
 	if open_sky:
-		_lay_sky(place, back, sh)
+		await _lay_sky(place, back, sh)
+	await Ahead.breath("the sky")
 	FINE = float(head["floor"].get("fine", 8))
 	for f in [] if open_sky or bare or not sea.is_empty() else ["far", "near"]:
 		var s := Polygon2D.new()
 		s.polygon = PackedVector2Array([Vector2(-900, -520), Vector2(900, -520), Vector2(900, 520), Vector2(-900, 520)])
-		s.texture = ImageTexture.create_from_image(_numbers(dir + "shared.solid", sh[1], sh[0][f]["at"]))
+		s.texture = ImageTexture.create_from_image(await _dots_in(dir + "shared.solid", sh[1], sh[0][f]["at"]))
 		s.material = _mat(DEEP)
 		place.add_child(s)
 		place.move_child(s, back.get_index() + _deep.size())
 		_deep.append(s)
+	await Ahead.breath("the deep")
 	_materials()
+	await Ahead.breath("its colours")
 	_under = Node2D.new()
 	_flat = Node2D.new()
 	floor_layer.add_child(_under)
@@ -829,12 +847,14 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	place.add_child(_air)
 	for b in head["blocks"]:
 		_blocks[Vector2i(int(b[0] / BLOCK), int(b[1] / BLOCK))] = {"at": [b[2], b[3]], "node": null, "asked": false}
-	_sheet = ImageTexture.create_from_image(_with_live(_sheet_with(_numbers(_path, _base, head["sheet"]["at"]))))
-	_floor = _numbers(_path, _base, head["floor"]["at"])
+	_sheet = ImageTexture.create_from_image(await Ahead.aside(func(): return _with_live(_sheet_with(_dots(_path, _base, head["sheet"]["at"])))))
+	await Ahead.breath("its sheet")
+	_floor = await _dots_in(_path, _base, head["floor"]["at"])
 	_floor_tex = ImageTexture.create_from_image(_floor)
 	for p in head["pieces"]:
 		_own.append(_piece(p, stands))
 		_bin(p)
+		await Ahead.breath("what stands")
 	for m in head["movers"]:
 		var steps: Array = []
 		for st in m["steps"]:
@@ -853,11 +873,13 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 			show_door(int(m["i"]), float(main.map.doors[int(m["i"])]["open"]))
 		if m["kind"] == "prop" and not m["steps"].is_empty():
 			_prop_shadow(_movers[key])
+		await Ahead.breath("what moves")
 	_make_flames()
 	head.erase("pieces")
 	head.erase("blocks")
 	head.erase("movers")
-	_stream(true)
+	await Ahead.breath("its flames")
+	await _ground_near()
 
 
 static func _colours(rows: Array) -> Texture2D:
@@ -869,11 +891,11 @@ static func _colours(rows: Array) -> Texture2D:
 
 
 func _lay_sky(place: Node2D, back: Node2D, sh: Array) -> void:
-	_clouds = _numbers(dir + "shared.solid", sh[1], sh[0]["clouds"]["at"])
+	_clouds = await _dots_in(dir + "shared.solid", sh[1], sh[0]["clouds"]["at"])
 	_clouds_tex = ImageTexture.create_from_image(_clouds)
 	var s := Polygon2D.new()
 	s.polygon = PackedVector2Array([Vector2(-900, -520), Vector2(900, -520), Vector2(900, 520), Vector2(-900, 520)])
-	s.texture = ImageTexture.create_from_image(_numbers(dir + "shared.solid", sh[1], sh[0]["far"]["at"]))
+	s.texture = ImageTexture.create_from_image(await _dots_in(dir + "shared.solid", sh[1], sh[0]["far"]["at"]))
 	s.material = _mat(SKY)
 	s.material.set_shader_parameter("tones", _colours([sh[0]["sky"]["day" if by_day else "night"]]))
 	s.material.set_shader_parameter("clouds", _clouds_tex)
@@ -1037,8 +1059,34 @@ func _stream(now := false) -> void:
 	_most = maxi(_most, _under.get_child_count())
 
 
+## The ground he will stand on, all that is seen of it: in one go; under the portal's light unpacked aside, all of them together.
+func _ground_near() -> void:
+	if not Ahead.cut or hero == null:
+		_stream(true)
+		return
+	var see := Rect2(Iso.to_screen(hero.world.x, hero.world.y) - Vector2(700, 380), Vector2(1400, 760)).grow(300.0)
+	var asked := 0
+	for k in _blocks:
+		var b: Dictionary = _blocks[k]
+		if b["node"] == null and not b["asked"] and Rect2(Vector2(k) * BLOCK, Vector2(BLOCK, BLOCK)).intersects(see):
+			b["asked"] = true
+			asked += 1
+			WorkerThreadPool.add_task(_unpack.bind(k, b["at"]), true)
+	while asked > 0:
+		_lock.lock()
+		var g = _ready_blocks.pop_front()
+		_lock.unlock()
+		if g != null:
+			_block_in(g[0], g[1])
+			asked -= 1
+			await Ahead.breath("its ground")
+		else:
+			await Ahead.a_frame()
+	_stream(true)
+
+
 func _unpack(k: Vector2i, at: Array) -> void:
-	var i := _numbers(_path, _base, at)
+	var i := _dots(_path, _base, at)
 	_lock.lock()
 	_ready_blocks.append([k, i])
 	_lock.unlock()
@@ -1311,6 +1359,15 @@ func _process(dt: float) -> void:
 		for m in monsters.list:
 			if is_instance_valid(m) and not m.dead and m.seen and m.is_visible_in_tree() and m.world.distance_squared_to(hero.world) < 500.0:
 				_light_one(m, dt, seen)
+	# (the Ranger's animals, painted anew, stand in the place's light and throw their shades as he does: companions.gd COMPANIONS_ANEW)
+	if Companions.COMPANIONS_ANEW and main != null and main.get("_companions") != null:
+		for p in main._companions.pets:
+			if p["sprite"] != null and is_instance_valid(p["sprite"]) and p["sprite"].get_parent() != null:
+				_light_one(p["sprite"], dt, seen)
+	# (who stands by the hero and is in no list of the floor's own: the new Necromancer's dead, heroes/necromancer_new_dead.gd)
+	if hero.kit != null and hero.kit.has_method("in_light"):
+		for q in hero.kit.in_light():
+			_light_one(q, dt, seen)
 	for k in _shades.keys():
 		if not seen.has(k):
 			for s in _shades[k]:

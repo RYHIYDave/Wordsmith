@@ -18,7 +18,7 @@ const TO: Record<string, string> = {
 };
 const MAP = new Map(Object.entries(TO).map(([a, b]) => [parseInt(a.slice(1), 16), parseInt(b.slice(1), 16)]));
 export function brownBat(yaw: number, pose: BtPose): Px {
-  const px = sculptBat('front', pose, yaw).px;
+  const px = sculptBat('front', pose, yaw, BT_CANVAS, true).px;
   for (let k = 0; k < px.d.length; k += 4) {
     if (!px.d[k + 3]) continue;
     const c = MAP.get((px.d[k] << 16) | (px.d[k + 1] << 8) | px.d[k + 2]);

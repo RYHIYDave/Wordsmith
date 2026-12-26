@@ -282,8 +282,9 @@ func _hits() -> void:
 		var name_: String = q.get_slice(" ", 0)
 		var far := 1.8 if name_ != "big_go" else (3.0 if q.ends_with("1") else 6.0)
 		var a = null
+		# (whom the tap before struck: the nearest; a stone he has shed lies further off and is nobody's target)
 		for m in M._monsters.list:
-			if is_instance_valid(m) and not m.dead and name_.begins_with("tap") and q != "tap1":
+			if is_instance_valid(m) and not m.dead and name_.begins_with("tap") and q != "tap1" and (a == null or m.world.distance_to(h.world) < a.world.distance_to(h.world)):
 				a = m
 		if a == null:
 			a = _foe(Vector2(far, 0))
@@ -323,7 +324,7 @@ func _hits() -> void:
 			continue
 		var L: Dictionary = h.art.lists[name_]
 		# (a move of many blows, the Gunslinger's Fan and Dance, has no one picture of its blow: `--part=rules` looks at those)
-		if not L.has("hit"):
+		if L.get("hit") == null:
 			continue
 		var want := roundi(float(L["hit"]) * float(L["fps"]))
 		var got: String = said["got"]

@@ -66,6 +66,13 @@ const LATE_FROM := 6
 ## A HERO BEGINS IN TOWN, always (portal_town.gd, town_talk.gd: the first talk opens by itself, then the wheel, then level 1); true: on level 1, and he
 ## meets the wordsmith right after it (main.gd begins_below).
 const BEGINS_ON_ONE := false
+## HOME IS ALWAYS ONE TOWN, at every level, past 20 too: 1 the first (the castle hall), 2 the camp in the city, 3 the Shaft's Rim, which stay in the game out of
+## reach (`--hometown=1|2|3` for us; 0: he moves on after levels 10 and 20, as he did). A hero saved in another wakes in this one, his chest and gold with him.
+## WHAT STANDS ONLY ON THE RIM and does more than look good is its gate: the words laid there are burned into his next level past 20. Without it nobody finds the
+## four words that are good for nothing else (door_words.gd `live`); what he had laid there is still burned into the next one he goes to.
+const HOME := 1
+const HOMES := {1: "town", 2: "camp", 3: "rim"}
+static var home_town := HOME
 ## (as deep as the game's tables go: past it, RUN's own)
 const DEEPEST := 20
 ## (who was fought beside a floor's boss, on the way to him; floor 2's Turnkey is a champion skeleton by his kind: `row`)
@@ -92,6 +99,8 @@ static func begin(main) -> void:
 		PORTAL_RUN = main._arg("portalrun") == "1"
 	if main._arg("portalquests") != "":
 		QUESTS = main._arg("portalquests") == "1"
+	if main._arg("hometown") != "":
+		home_town = int(main._arg("hometown"))
 	if PORTAL_RUN:
 		load("res://scripts/one_run.gd").RUN = true
 	# (NO LEVEL WITHOUT MUSIC: music.gd LENT)
@@ -102,6 +111,11 @@ static func begin(main) -> void:
 
 static func on() -> bool:
 	return PORTAL_RUN
+
+
+## The one town that is home, by its place's name; "" with the run off, or he moves.
+static func home_name() -> String:
+	return str(HOMES.get(home_town, "")) if PORTAL_RUN else ""
 
 
 ## A line of the game's that says floor: with the portal on a floor is a level.
@@ -216,6 +230,20 @@ static func deal(p: Dictionary, lv: int) -> void:
 	p["card"] = str(deck.pop_at(k))
 	p["last"] = p["card"]
 	p["deck"] = deck
+
+
+# --- the runedust ---
+
+## The strongholds pay runedust, and stand only on the floors 6 to 10: of the places dealt from level 6 on few have one. So the boss of a level from here on
+## that has none leaves as much as the Fleshmancer (loot.gd on_kill; words.json melds.tune.fleshmancerDust).
+const DUST_FROM := 6
+
+
+static func leaves_dust(main) -> bool:
+	if not PORTAL_RUN or not _his(main) or level(main) < DUST_FROM or main.is_home(main.place):
+		return false
+	var h = main.holds
+	return h == null or not is_instance_valid(h) or "st" in h and (h.st as Array).is_empty()
 
 
 # --- the songs ---

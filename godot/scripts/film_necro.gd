@@ -448,12 +448,52 @@ func _at_him(m, reach := 1.95) -> void:
 		h.auto_attack = true
 
 
+## (whether her wheel has been out at all)
+var _was_out := false
+func _t_since(kit) -> bool:
+	_was_out = _was_out or not kit.wheels.is_empty()
+	return _was_out
+
+
 ## `what_`, picture by picture, till `done` says so (`most_` seconds at the most).
 func _till(most_: float, what_: Callable, done: Callable) -> void:
 	var t := 0.0
 	while t < most_ and not done.call():
 		await _play(0.001, func(_x: float) -> void: what_.call(t))
 		t += M.get_process_delta_time()
+
+
+## Where she can stand, the giant at her side, and nothing lies behind their heads or stands before their feet: from `p0` between `lo` and `hi` (tiles in the picture's own ways), as near to
+## `want` as may be.
+func _free_lawn(p0: Vector2, lo: Vector2, hi: Vector2, want: Vector2) -> Vector2:
+	var best := p0
+	var least := INF
+	var down := lo.y
+	while down <= hi.y + 0.01:
+		var right := lo.x
+		while right <= hi.x + 0.01:
+			var p := p0 + _way(right, down)
+			var worth := absf(down - want.y) * 0.5 + absf(right - want.x) * 0.5
+			for q in [p, p + _way(-2.45, -0.4)]:
+				for m in foes_:
+					if is_instance_valid(m) and m.dead:
+						var w: Vector2 = m.world - q
+						# (he lies from 45 dots above his place to 8 below it, 40 to either side; their skulls are 88 to 135 above their feet, 30 to either side)
+						var o := Vector2((w.x - w.y) * 32.0, (w.x + w.y) * 16.0 + 93.0)
+						worth += 5.0 * clampf((82.0 - absf(o.x)) / 24.0, 0.0, 1.0) * clampf((56.0 - absf(o.y)) / 16.0, 0.0, 1.0)
+				for k in 6:
+					for e in [-0.7, 0.0, 0.7]:
+						var g: Vector2 = q + _way(e, k * 0.5)
+						if not h._clear(g.x, g.y):
+							worth += 2.0
+			if worth < least:
+				least = worth
+				best = p
+				print("FREE LAWN %.1f to the right, %.1f down: worth %.2f" % [right, down, worth])
+			right += 0.5
+		down += 0.5
+	return best
+
 
 
 func _middle_of(whom: Array) -> Vector2:
@@ -479,12 +519,13 @@ func _film() -> void:
 	# (everybody of the film is in the garden before it begins)
 	h.world = _mid_at + _way(-11.4, -3.2)
 	h._place()
-	var A = _stands("gardener", -2.4, 0.2, 0.3)
-	var B = _stands("groom", 0.7, 2.0, 0.3)
-	var C = _stands("pguard", 3.0, -0.9, 0.3)
+	# (the gardener last, whom her third blow throws far: beside one who climbs out his two blades would stand up behind the skull like a hare's ears)
+	var A = _stands("groom", -2.4, 0.2, 0.3)
+	var B = _stands("pguard", 0.7, 2.0, 0.3)
+	var C = _stands("gardener", 3.0, -0.9, 0.3)
 	_turns = [A, B, C]
 	var W: Array = []
-	for q in [["pguard", 9.4, 0.4], ["gardener", 6.2, 8.2], ["groom", 6.8, -5.4], ["groom", -4.4, -12.4], ["gardener", -2.4, -11.8]]:
+	for q in [["pguard", 9.4, 0.4], ["gardener", 8.4, 6.0], ["groom", 6.8, -5.4], ["groom", -9.6, -8.4], ["gardener", 9.6, -8.6]]:
 		W.append(_stands(q[0], q[1], q[2], 1.75))
 	var HEAP5: Array = []
 	for q in [["groom", 10.6, 0.6], ["pguard", 11.4, -0.8], ["gardener", 11.5, 1.4], ["groom", 12.4, 0.2], ["pguard", 10.8, 2.6]]:
@@ -492,7 +533,7 @@ func _film() -> void:
 	var FRONT: Array = []
 	for q in [["gardener", 12.2, 2.4], ["pguard", 13.2, 0.8], ["groom", 12.0, 4.6], ["pguard", 13.6, 2.6], ["gardener", 13.2, 4.0], ["groom", 14.6, 3.4], ["pguard", 13.4, 5.4], ["gardener", 14.8, 1.6], ["groom", 15.9, 1.4], ["pguard", 15.4, 2.6], ["gardener", 15.0, 4.6]]:
 		FRONT.append(_stands(q[0], q[1], q[2], 3.0))
-	var Z: Array = [null, _stands("pguard", 9.4, 9.2, 2.2)]
+	var Z: Array = [_stands("gardener", 9.4, 9.2, 0.8), null]
 	_film_on = true
 	_zoom = 2.0
 	_zoom_to = 2.0
@@ -529,11 +570,11 @@ func _film() -> void:
 	for i in 3:
 		_sets_off(W[i], [2.8, 3.4, 3.2][i], [2.1, 2.2, 2.3][i], 0.3)
 	await _play(0.75)
-	# THEY STRIKE AS SHE STRIKES: three from the right, two from behind her
+	# THEY STRIKE AS SHE STRIKES: three from the right, two from behind her, from either side (none straight behind: he would stand on her head)
 	tell.call("they strike as she strikes")
 	# (one more, from outside the picture at the left)
 	var S_ = _stands("pguard", -12.6, -3.2, 1.0e6)
-	_sets_off(S_, 3.3, 3.1, 0.8)
+	_sets_off(S_, 3.3, 4.7, 0.4)
 	_zoom_to = 2.0
 	_lean_to = Vector2(105.0, -20.0)
 	_sets_off(W[3], 3.8, 2.8, 0.8)
@@ -564,7 +605,7 @@ func _film() -> void:
 	S_.life = 0.6 * _one
 	S_.dmg_min = h.max_life * 0.12
 	S_.dmg_max = h.max_life * 0.12
-	_sets_off(S_, 4.2, 2.3, 2.6)
+	_sets_off(S_, 5.4, 2.3, 2.6)
 	h.unhurt = false
 	var blow_was = h.last_blow
 	await _till(2.4, func(_t: float) -> void:
@@ -587,9 +628,10 @@ func _film() -> void:
 	await _play(0.5)
 	# she rolls clear, and on to where the lawn is free
 	_aim = Vector2.INF
-	h.auto_roll = h.world + _way(-1.2, 2.75)
+	var open := _free_lawn(h.world, Vector2(-5.0, -3.0), Vector2(3.0, 7.0), Vector2(-1.5, 3.0))
+	h.auto_roll = open
 	await _play(0.5)
-	await _play(0.45, func(_t: float) -> void: _walk(_way(-0.5, 1.0)))
+	await _till(1.0, func(_t: float) -> void: _walk(open - h.world), func() -> bool: return h.world.distance_to(open) < 0.2)
 	_walk(Vector2.ZERO)
 	# THE HARVEST
 	h._turn((_middle_of(FRONT) - h.world).normalized())
@@ -601,22 +643,23 @@ func _film() -> void:
 		if h.big.held():
 			h.aim_hold.aim((_middle_of(FRONT) - h.world).normalized() * 7.0, -1.0, 7.0))
 	tell.call("lets it go, step %d" % h.big.steps)
-	# (from here on whoever falls goes into the one; his place is at her left hand)
+	# (from here on whoever falls goes into the one; his place is at the side of her where the lawn is free)
 	h.talents.append("ncgiant")
-	h.kit._next = 3
+	h.kit._next = h.kit.most() * 10 - 1
 	h.aim_hold.let_go()
-	Z[0] = _stands("gardener", -11.0, -1.8, 0.8)
-	await _play(1.2)
-	_sets_off(Z[0], 4.2, 1.9, 0.4)
-	_sets_off(Z[1], 3.8, 2.4, 0.0)
-	await _play(1.0)
-	tell.call("it is back")
+	Z[1] = _stands("pguard", -13.0, -1.0, 2.2)
+	# HER HAND CLOSES ROUND THE SCYTHE; then the ground breaks beside her, and he climbs out toward us
+	await _till(4.0, func(_t: float) -> void: pass, func() -> bool: return _t_since(h.kit) and h.kit.wheels.is_empty())
+	tell.call("it is back; the giant")
 	_zoom_to = 2.0
-	_lean_to = Vector2(45.0, -34.0)
-	await _play(0.8)
-	# THE GIANT, out of them all: she strikes on one side, he on the other
-	tell.call("the giant")
-	await _till(2.0, func(_t: float) -> void: h._turn((Z[0].world - h.world).normalized()), func() -> bool: return Z.all(func(m): return m.world.distance_to(h.world) < 2.9))
+	_lean_to = Vector2(-52.0, -34.0)
+	_sets_off(Z[0], 5.2, 1.9, 0.4)
+	await _play(0.75)
+	_sets_off(Z[1], 4.0, 2.4, 0.0)
+	await _play(0.9)
+	# she strikes on one side, he on the other
+	tell.call("he stands")
+	await _till(2.4, func(_t: float) -> void: h._turn((Z[0].world - h.world).normalized()), func() -> bool: return Z.all(func(m): return m.world.distance_to(h.world) < (2.4 if m == Z[0] else 4.6)))
 	await _till(3.0, func(_t: float) -> void: _at_him(Z[0]), func() -> bool: return _left(Z).is_empty())
 	_walk(Vector2.ZERO)
 	h.auto_attack = false
@@ -625,7 +668,8 @@ func _film() -> void:
 	await _play(0.95)
 	# (and on, toward us, he after her)
 	_lean_to = Vector2(34.0, -40.0)
-	await _play(0.6, func(_t: float) -> void: _walk(_way(-0.12, 1.0)))
+	var there := _free_lawn(h.world, Vector2(-1.0, 1.0), Vector2(3.0, 5.0), Vector2(0.6, 3.0))
+	await _till(1.5, func(_t: float) -> void: _walk(there - h.world), func() -> bool: return h.world.distance_to(there) < 0.2)
 	_walk(Vector2.ZERO)
 	h._turn(_way(0.2, 1.0).normalized())
 	await _play(1.5)

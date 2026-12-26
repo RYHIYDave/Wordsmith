@@ -32,6 +32,7 @@ static var HORDES := false
 
 const Rabble := preload("res://scripts/rabble.gd")
 const FreePlace := preload("res://scripts/free_place.gd")
+const Ahead := preload("res://scripts/portal_ahead.gd")
 const Looks := preload("res://scripts/crowd_looks.gd")
 const Ink := preload("res://scripts/ink.gd")
 const SceneSafe := preload("res://scripts/scene_safe.gd")
@@ -173,9 +174,10 @@ static func lay(main_, monsters, map_, seed: int) -> void:
 	if kind != "" and not monsters._defs.has(kind) and DEFS.has(kind):
 		monsters._defs[kind] = DEFS[kind].duplicate()
 	if kind != "" and monsters._defs.has(kind):
-		h._far = h._flood(map_.start)
+		h._far = await Ahead.aside(h._flood.bind(map_.start))
 		var xp: float = h._turn_packs(rng)
-		h._plan(kind, rng)
+		await Ahead.breath("the packs turned")
+		await Ahead.aside(h._plan.bind(kind, rng))
 		h._purses(xp)
 		h._make_seats(kind)
 

@@ -983,6 +983,8 @@ func on_kill(m) -> void:
 					sfx.play("rare", linear_to_db(0.9))
 		# (THREE RINGS THAT CHANGE THE HOLD, with its switch on: a roll of their own, one kill in five: hold_rings.gd drop)
 		preload("res://scripts/hold_rings.gd").drop(self, at)
+		if FLESH_DUST and main != null and main.quest610 != null and main.PortalRun.leaves_dust(main):
+			main.quest610.drop_dust(at, int(Words.data()["melds"]["tune"]["fleshmancerDust"]), DUST_WAIT)
 		_orb(at)
 		return
 	if other != null:
@@ -1004,7 +1006,8 @@ func on_kill(m) -> void:
 		if main != null and main.PortalRun.quiet(main):
 			preload("res://scripts/portal_gifts.gd").gift(main, m, at)
 		# (FLESH_DUST: the Fleshmancer's runedust where he fell, held under the floor while his pit closes; the minifm none)
-		if FLESH_DUST and str(m.kind) == "fleshmancer" and main != null and main.quest610 != null:
+		# (THE PORTAL RUN: as much from the boss of a level from 6 on that has no stronghold: portal_run.gd leaves_dust)
+		if FLESH_DUST and main != null and main.quest610 != null and (str(m.kind) == "fleshmancer" or main.PortalRun.leaves_dust(main)):
 			main.quest610.drop_dust(at, int(Words.data()["melds"]["tune"]["fleshmancerDust"]), DUST_WAIT if m.h2 == null or not m.h2.has_method("end_secs") else m.h2.end_secs() + 0.4)
 	elif m.champion:
 		potions = POTIONS
@@ -1368,7 +1371,7 @@ func drops_at(d: int) -> Array:
 	if _endless_here() and not out.has("greed"):
 		out.append("greed")
 	# (THE DOOR WORDS, door_words.gd: on an endless level, the four sharing one rune's share, one of them at random each time)
-	if _endless_here() and DoorWords.ON:
+	if _endless_here() and DoorWords.ON and not DoorWords.live().is_empty():
 		out.append(DoorWords.live().pick_random())
 	return out if not out.is_empty() else [_words["first"]]
 

@@ -104,6 +104,7 @@ static func demon2() -> bool:
 
 ## (the bug hunt's fourth round: no R: CHANGE or TAP HIM over his full pact in a town, where he does not change; on at his yes, 25 Nov 2026, "3. Marker clear (Recommended)")
 static var HINT_TOWN_OFF := true
+const CrowdWords := preload("res://scripts/crowd_words.gd")
 
 const W := {
 	"hell": {"share": 0.5, "secs": 4.0},
@@ -772,6 +773,9 @@ func draw_over(c: CanvasItem, top: float, shown: float) -> void:
 			hint = "RB: CHANGE"
 		elif mm != null and mm._touch != null and mm._touch.on:
 			hint = "TAP HIM"
+		if CrowdWords.on():
+			CrowdWords.loud(h, hint, Vector2(0.0, top - 22.0), Color("#e8ffff") if hot else Color("#22d0e0"), ink)
+			return
 		PF.draw(c, hint, 0.0, top - 22.0, Color("#e8ffff") if hot else Color("#22d0e0"), {"align": "center", "font": "small", "shadow": ink, "scale": 2})
 
 

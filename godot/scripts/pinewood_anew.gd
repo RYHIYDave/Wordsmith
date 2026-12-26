@@ -125,7 +125,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	day_cast = night_cast
 	thrown = Color(0.45, 0.42, 0.30)
 	run_by = Vector2.ZERO
-	super(place, back, floor_layer)
+	await super(place, back, floor_layer)
 	# (ground on every side: the sky is never seen)
 	_deep[0].visible = false
 	var more: Dictionary = head["more"]

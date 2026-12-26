@@ -11,6 +11,10 @@ extends "res://scripts/solid_place.gd"
 const Things := preload("res://scripts/things_anew.gd")
 const PlacesAnew := preload("res://scripts/places_anew.gd")
 const Packed := preload("res://scripts/packed.gd")
+## (HER ECLIPSE, the place in its night's colours: act1/eclipse_anew.gd; `--windanew=0`: none of it is made)
+const Eclipse := preload("res://scripts/act1/eclipse_anew.gd")
+const Wind := preload("res://scripts/wind_anew.gd")
+var night = null
 const HERE := "res://assets/ledge_anew/"
 const LOOKS := "res://assets/looks/"
 ## The three: how far along the way (0 to 1), half her breadth (tiles), how long it takes, how long it stands still over him, the scream's loudness, the wings'.
@@ -98,8 +102,13 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	wind = 3.0
 	sky_at = Vector2(560, 316)
 	sky_slides = Vector2(0.03, 0.03)
-	super(place, back, floor_layer)
+	if Wind.WIND_ANEW:
+		night = Eclipse.Night.new(self)
+		_day = _open(dir + "shared.solid")[0]["night"]
+	await super(place, back, floor_layer)
 	var sh: Array = _open(dir + "shared.solid")
+	if night != null:
+		_night_falls(place, sh)
 	_own_tones = _colours([sh[0]["sky"]["night"]])
 	var more: Dictionary = head["more"]
 	_way_pts = more["way"]
@@ -149,6 +158,29 @@ func _materials() -> void:
 	_stand_mat = _mat(STANDS)
 	c = _stand_mat.shader.code
 	_stand_mat.shader.code = c.replace("under(at) ?", "shadowed(at, max(0.0, (deep - at.y) / 39.2)) ?")
+
+
+## (the night's list for each thing that is painted in numbers: the ground, what stands, the far picture)
+func _night_falls(place: Node2D, sh: Array) -> void:
+	for q in [[_ground_mat, "ground"], [_stand_mat, "stands"]]:
+		q[0].shader.code = Eclipse.into(q[0].shader.code, q[1])
+		night.takes(q[0], _day)
+	var far: ShaderMaterial = _deep[0].material
+	far.shader.code = Eclipse.into(far.shader.code, "far")
+	_day_far = sh[0]["sky"]["night"]
+	night.takes_sky(far, _deep[0].texture.get_image(), 18, _day_far)
+	night.shafts = Eclipse.Shafts.new()
+	# (on the ground, behind whoever stands there: never over a figure)
+	place.add_child(night.shafts)
+	place.move_child(night.shafts, _cast.get_index() + 1)
+
+
+var _day: Array = []
+var _day_far: Array = []
+
+
+func more_light(m) -> Color:
+	return night.on_figure(m.world) if night != null else super(m)
 
 
 func has_variant(name: String) -> bool:
@@ -292,6 +324,9 @@ func _prop_shadow(m: Dictionary) -> void:
 	float l = dot(COLOR.rgb, vec3(0.3, 0.59, 0.11));
 	COLOR.rgb = mix(vec3(0.075, 0.06, 0.16), COLOR.rgb * vec3(1.5, 1.32, 1.16), smoothstep(0.12, 0.52, l));
 	if (rim) COLOR.rgb = vec3(0.09, 0.08, 0.19); else if (top) COLOR.rgb = min(vec3(1.0), COLOR.rgb * 1.35 + 0.05);""")
+		if night != null:
+			_prop_mat.shader.code = Eclipse.into(_prop_mat.shader.code, "stands")
+			night.takes(_prop_mat, _day)
 	for st in m["steps"]:
 		for s in st:
 			s.material = _prop_mat
@@ -326,6 +361,9 @@ func _process(dt: float) -> void:
 		super(dt)
 		return
 	_step_her(dt)
+	if night != null and not rests:
+		var c := _mid()
+		night.step(monsters.perils if monsters != null else null, (sky_at + c * sky_slides).round(), c, dt)
 	for m in _clouded:
 		m.set_shader_parameter("bird", _bird)
 		m.set_shader_parameter("bird_to", _bird_to)
@@ -392,8 +430,10 @@ func _view_of(v: Dictionary) -> Sprite2D:
 func _plain(code: String) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = Shader.new()
-	m.shader.code = code
+	m.shader.code = Eclipse.into(code, "loose") if night != null else code
 	m.set_shader_parameter("tones", _own_tones)
+	if night != null:
+		night.takes(m, _day_far, true)
 	return m
 
 

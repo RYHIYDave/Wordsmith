@@ -2362,7 +2362,7 @@ func _floor_card(W: float, H: float) -> void:
 	for d in [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]]:
 		_text(name, cx + d[0] * k, y + d[1] * k, Color(STONE_EDGE, a), {"align": "center", "scale": scale})
 	_text(name, cx, y, Color(STONE_FACE, a), {"align": "center", "scale": scale})
-	PF.draw(self, name, cx, y, Color(STONE_UNDER, a), {"align": "center", "scale": scale, "from": roundf(h * 0.55)})
+	PF.draw(_ci, name, cx, y, Color(STONE_UNDER, a), {"align": "center", "scale": scale, "from": roundf(h * 0.55)})
 	# the level under it, its letters spaced out, between two short rules
 	var level: String = str(floor_card["level"]).to_upper()
 	var gap := 2.0
@@ -2393,8 +2393,8 @@ func _floor_card(W: float, H: float) -> void:
 	for i in level.length():
 		var ch := level[i]
 		if ch != " ":
-			PF.draw(self, ch, x + 1, ly + 1, Color(STONE_INK, a), {"font": "small"})
-			PF.draw(self, ch, x, ly, Color(STONE_SMALL, a), {"font": "small"})
+			PF.draw(_ci, ch, x + 1, ly + 1, Color(STONE_INK, a), {"font": "small"})
+			PF.draw(_ci, ch, x, ly, Color(STONE_SMALL, a), {"font": "small"})
 		x += widths[i] + gap
 	var ry := ly + 2.0
 	if not no_level:
@@ -2412,8 +2412,8 @@ func _floor_card(W: float, H: float) -> void:
 		for i in hero_line.length():
 			var ch := hero_line[i]
 			if ch != " ":
-				PF.draw(self, ch, hx + 1, below + 1, Color(STONE_INK, a), {"font": "small"})
-				PF.draw(self, ch, hx, below, Color(STONE_SMALL, a), {"font": "small"})
+				PF.draw(_ci, ch, hx + 1, below + 1, Color(STONE_INK, a), {"font": "small"})
+				PF.draw(_ci, ch, hx, below, Color(STONE_SMALL, a), {"font": "small"})
 			hx += (3.0 if ch == " " else PF.width(ch, "small")) + gap
 		below += 12.0
 	# (ENDLESS MODE: the warning under it, in the enemy's pink, in the letters of the screen's lines, to be read at a glance)

@@ -291,13 +291,18 @@ static func ground(m) -> Dictionary:
 	return best if least < 5.0 else {}
 
 
+## (NO WAITING, portal_ahead.gd: that search done as the floor is laid, on another thread)
+static func reckon_ahead(m) -> void:
+	preload("res://scripts/portal_ahead.gd")._put("choir ground", ground(m))
+
+
 static func work_at(m) -> Dictionary:
 	if m.mgr == null or m.mgr.map == null or m.mgr.main == null or m.has_meta("choir_scene"):
 		return {}
 	var look = m.mgr.main.look
 	if look == null or look.stands == null or look.flat_layer == null or not preload("res://scripts/ink.gd").words_here("%s/%s.json" % [DIR, figure()]):
 		return {}
-	var G := ground(m)
+	var G: Dictionary = preload("res://scripts/portal_ahead.gd").have("choir ground", ground.bind(m))
 	if G.is_empty():
 		return {}
 	var data: Dictionary = JSON.parse_string(preload("res://scripts/ink.gd").words("%s/%s.json" % [DIR, figure()]))

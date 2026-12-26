@@ -200,6 +200,7 @@ static var BOSS_DEATHS := 3
 ## the rune it carries until it is clear of those set already, a game pixel between, as a stronghold's waves' are (_altar_layout).
 ## ON since his yes to the pictures (docs/audit/2026-12-19/looks/names_room.png), by pop-up, 19 Dec 2026: “Yes, tomorrow
 ## (Recommended)”. `--namesroom=0` for a run as before.
+const CrowdWords := preload("res://scripts/crowd_words.gd")
 static var NAMES_ROOM := true
 
 
@@ -3732,7 +3733,7 @@ func _draw_over(c: CanvasItem) -> void:
 			c.draw_rect(Rect2(-w / 2.0 - 1.0, y - 1.0, w + 2.0, 4.0), INK)
 			c.draw_rect(Rect2(-w / 2.0, y, w, 2.0), BL1)
 			c.draw_rect(Rect2(-w / 2.0, y, maxf(0.0, roundf(w * life / max_life)), 2.0), FR4 if named() else BL4)
-		if named() and (rarity != "blue" or mgr.speaks.get(pack_id) == self):
+		if named() and (rarity != "blue" or mgr.speaks.get(pack_id) == self) and _writes():
 			var hue := FR4
 			if rarity == "blue":
 				hue = BLUE_NAME
@@ -3748,7 +3749,7 @@ func _draw_over(c: CanvasItem) -> void:
 				_altar_layout()
 			PF.draw(c, title, 0.0, y - 8.0 - name_lift() - (_alift if altar_word != "" else 0.0) - _room_lift(), hue, {"align": "center", "font": "small", "shadow": INK})
 	# (THE ALTAR'S WORDS IN ITS MONSTERS' NAMES: one of a stronghold's waves, its name over it, in its first burned word's colour)
-	if altar_named():
+	if altar_named() and _writes():
 		_altar_layout()
 		PF.draw(c, title, 0.0, y - (8.0 if _bar > 0.0 else 4.0) - _alift, Looks.WORD.get(altar_word, FR4), {"align": "center", "font": "small", "shadow": INK})
 	# (THE CHAINED FOE MADE PLAIN: while his chains hold, a slip over all the rest, how he is freed (his pick of the words, 29 Nov 2026:
@@ -3880,8 +3881,18 @@ func _to_view() -> Transform2D:
 	return _over.get_global_transform_with_canvas() * Transform2D(0.0, Vector2(2, 2), 0.0, Vector2.ZERO)
 
 
-## Whether its name is drawn over it now (_draw_over).
+## Whether its name is drawn over it now (_draw_over); over a crowd only a few are (crowd_words.gd).
 func name_shown() -> bool:
+	return has_name() and (not CrowdWords.on() or CrowdWords.shows(self))
+
+
+## (over a crowd: whether its name, lifted clear of the others, is written: not under what stands on the glass)
+func _writes() -> bool:
+	return not CrowdWords.on() or (CrowdWords.shows(self) and not CrowdWords.hidden(self, name_view_box()))
+
+
+## Whether it has a name to be shown.
+func has_name() -> bool:
 	# (THE DEMON: over a crowd round him only elites' and bosses' names: heroes/demon.gd names_down)
 	if not elite and not boss and mgr != null and mgr.hero != null and is_instance_valid(mgr.hero) and mgr.hero.cls == "demon" and mgr.hero.kit != null \
 			and mgr.hero.kit.names_down():

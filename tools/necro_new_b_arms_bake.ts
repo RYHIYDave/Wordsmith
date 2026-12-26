@@ -78,7 +78,7 @@ if (mode === 'paint') {
   for (const n of NAMES) {
     const l = list(n);
     if (l.card) continue;
-    tips[n] = Array.from({ length: l.n }, (_, i) => { const p = l.pose(shownOf(n, i), look); return p.gone ? null : pt(scytheOf(p.scythe, arm).edge(1)); });
+    tips[n] = Array.from({ length: l.n }, (_, i) => { const p = l.pose(shownOf(n, i), look); return p.gone ? null : pt(scytheOf(p.scythe, arm, st.eye).edge(1)); });
     if (/^tap\d$/.test(n) && l.hit !== undefined) sweep[n] = Array.from({ length: SWEEP.rows }, (_, r) => { const e = scytheOf(scytheAt(n, l.hit! - SWEEP.before + r * SWEEP.step), arm).edge; return [0.04, 0.36, 0.68, 1].flatMap((k) => pt(e(k))); });
   }
   mkdirSync(a3, { recursive: true });

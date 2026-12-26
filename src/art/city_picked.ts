@@ -59,7 +59,7 @@ export const CITY_LOOK: Look = {
     /* jack */ { base: 0.24, gain: 0.58 }, /* royal blue */ { base: 0.24, gain: 0.52 }, /* old gold */ { base: 0.24, gain: 0.42 }, /* cold steel */ { base: 0.22, gain: 0.46, shine: 0.24, tight: 40 }, /* walnut */ { base: 0.22, gain: 0.54, shine: 0.1 },
     /* planks */ { base: 0.2, gain: 0.5 }, /* hide */ { base: 0.2, gain: 0.52 }, /* breath */ { base: 0.5, gain: 0 },
   ],
-  ink: 2, rim: 1, voids: [], unlit: [M.Dust, M.Air, M.Pink, M.Mark, M.Hush], index: (m, t) => 3 + m * 7 + t,
+  ink: 2, rim: 1, voids: [], unlit: [M.Dust, M.Air, M.Pink, M.Mark, M.Hush], colours: CITY_PALETTE, index: (m, t) => 3 + m * 7 + t,
 };
 /** A picture of theirs in its colours, on a canvas as the older bakes hold one. */
 export function onCityCanvas(p: Picture, w: number, h: number, ax: number, ay: number): Px {
