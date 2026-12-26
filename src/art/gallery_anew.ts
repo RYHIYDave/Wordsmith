@@ -30,12 +30,12 @@ const WINDOWS: ['x' | 'y', number, number, number][] = [
   ['y', 36, 161, 2.6], ['x', 157, 37.6, 1.6],
 ];
 /** The glasses nobody is ever seen in (godot/scripts/gallery_anew.gd EMPTY): smaller than hers. */
-/** The hall's bays that are windows, in the order they go out: the bay in the middle, how many wide. Before every second bay one of her glasses stands in her fight
- *  (act3/gqueen_fight_marks.gd HALL): over that one the window begins higher. */
-const HALL_WINDOWS: [number, number][] = [[7, 1], [5, 1], [2, 3]];
+/** The hall's bays that are windows, in the order they go out: each group's bays; true: from near the floor up. Before every second bay one of her glasses stands
+ *  (act3/gqueen_fight_marks.gd HALL): over that one the window begins higher. The last stays lit: it throws its light on the middle, where they fight. */
+const HALL_WINDOWS: [number, boolean][][] = [[[7, true]], [[5, true]], [[0, false], [1, true], [2, false], [3, true]]];
 const EMPTY = [0, 3, 6, 8, 11, 15];
 export function layGallery(L0: Layout, t: Told, gallery: { mirrors: { tx: number; ty: number; variant: number }[] }): { movers: Mover[]; more: Record<string, unknown> } {
-  A.setLight(1.5, 1.25, 8.2, -5.2, 7.6);
+  A.setLight(1.8, 1.6, 9.6, -5.2, 9.0);
   A.colours(K.STUFFS, K.STUFFS[K.PANE].tones, (c) => c);
   // (what is solid far from any floor is nothing: beyond it the palace's roofs lie in the snow)
   const tiles = L0.tiles.map((v) => (v === 3 ? 0 : v)), o = tiles.slice(), W = L0.w, none = new Array(L0.tiles.length).fill(0);
@@ -89,7 +89,7 @@ export function layGallery(L0: Layout, t: Told, gallery: { mirrors: { tx: number
     if (b - a < 2.4) return;
     const her = face === 'x' && a < 44.5 && b > 44.5; // (her own glass hangs there: its wall is left dark and bare round it)
     const from = her ? 47.2 : a, n = mx(1, Math.round((b - from) / 2.3)), g = (b - from) / n;
-    for (let i = 0; i < n; i++) if (face === 'x' || !HALL_WINDOWS.some(([j, k]) => (k > 1 ? ab(i - j) === 1 : i === j))) K.endless(face, p, from + g * (i + 0.5), g - 0.72, (face === 'y' ? [1, 1, 0, 1, 2, 1, 1, 0, 1, 1] : [1, 0, 1])[i] ?? 1);
+    for (let i = 0; i < n; i++) if (face === 'x' ? ab(from + g * (i + 0.5) - 48.3) > 1 : !HALL_WINDOWS.flat().some(([j, low]) => low && i === j)) K.endless(face, p, from + g * (i + 0.5), g - 0.72, (face === 'y' ? [1, 1, 0, 1, 2, 1, 1, 0, 1, 1] : [1, 0, 1])[i] ?? 1);
     for (let i = 0; i <= n; i++) K.pilaster(face, p, mn(b - 0.22, mx(from + 0.22, from + g * i)));
     K.bay(face, p, a, b);
   }
@@ -127,21 +127,23 @@ export function layGallery(L0: Layout, t: Told, gallery: { mirrors: { tx: number
   ((L as any).hazards as { x: number; y: number }[]).forEach((h, i) => { K.paneInFloor(h.x, h.y); movers.push({ kind: 'trap', i, x: h.x + 0.5, y: h.y + 0.5, steps: [null, K.paneBreaks(h.x, h.y, 1), K.paneBreaks(h.x, h.y, 2), K.paneBreaks(h.x, h.y, 3), K.paneBreaks(h.x, h.y, 4), K.paneBreaks(h.x, h.y, 5), K.paneBreaks(h.x, h.y, 6)] }); });
   for (const r of t.runners) K.rug(r);
   for (const w of [L.ways.way, L.ways.onward]) if (w) A.add({ m: (_a, _b, z) => (z > 0.17 ? K.SILVER : K.MARBLE), f: (a, b, z) => { const u = ab(a - w.x), v = ab(b - w.y), q = mx(u, v, (u + v) * 0.7071); return mn(mx(q - 1.02, z - 0.1), mx(q - 0.88, z - 0.2)); }, box: [w.x - 1.05, w.y - 1.05, 0, w.x + 1.05, w.y + 1.05, 0.2] });
-  // THE GLASSHOUSE: a roof heavy with snow, one pane gone, the cone of snow under it
+  // THE GLASSHOUSE: the cone of snow under the pane its roof has lost; its light comes in by the glass wall one sees (K.glassWall)
   const gh = rooms.find((r) => r.id === 3)!, gx = gh.x + 6.2, gy = gh.y + 6.2;
   K.heap(gx, gy, 1.75, 0.34);
   K.drift(gx, gy, 2.1, 1.1);
-  A.open(roof(gx + 0.3, gy + 0.2, 4.3, 3.1));
   // THE CHAPEL's light: three tall windows over its altar wall; the first lets the day down on the coffin
   HIGH.fresh();
   HIGH.gable({ face: 'y', p: 35, u0: 83, u1: 98, from: 4.2, top: (u) => 5.0 + mx(0, 1.9 - ab(u - 90.5) * 0.36), coping: [K.MARBLE, 0.1], look: K.TALL('p', 3), panes: [{ c: 86.7, z: 0.95, w: 1.7, h: 3.7 }, { c: 90.5, z: 0.95, w: 1.9, h: 5.3 }, { c: 94.3, z: 0.95, w: 1.7, h: 3.7 }] });
   // THE HALL's three great lights, tall windows between its glasses, that go out one after another as she loses her life: [middle, how many bays]
-  { const g = hall.w / 10, at = (i: number): number => hall.x + g * (i + 0.5), top = (u: number): number => mx(...HALL_WINDOWS.map(([i, n]) => { const c = at(i), half = n * g * 0.5; return 4.2 + (n > 1 ? 3.4 : 2.5) * mn(1, mx(0, (half + 0.1 - ab(u - c)) / 0.02)) - (n > 1 ? ab(u - c) * 0.35 : 0); }));
-    HALL_WINDOWS.forEach(([i, n], k) => {
-      const c = at(i), wide = n > 1, q = wide ? [{ c: c - g, z: 0.5, w: 1.66, h: 5.4 }, { c, z: 3.45, w: 1.66, h: 3.4 }, { c: c + g, z: 0.5, w: 1.66, h: 5.4 }] : [{ c, z: 0.5, w: 1.62, h: 5.3 }];
-      HIGH.gable({ face: 'y', p: 35, u0: c - n * g / 2, u1: c + n * g / 2, from: 4.2, top, coping: [K.MARBLE, 0.1], look: K.TALL('r', 14 + k), panes: q });
-      panes.push({ face: 'y', p: 35, c, z: 0.5, w: wide ? 2 * g + 1.66 : 1.62, h: wide ? 6.4 : 5.3, who: 1000 + k });
-    }); }
+  { const g = hall.w / 10, at = (i: number): number => hall.x + g * (i + 0.5);
+    HALL_WINDOWS.forEach((G, k) => {
+      const n = G.length, c = (at(G[0][0]) + at(G[n - 1][0])) / 2, half = (n * g) / 2, high = n > 1 ? 8.75 : 7.0, Z = 8.2;
+      HIGH.gable({ face: 'y', p: 35, u0: mx(hall.x, c - half), u1: c + half, from: 4.2, top: (u) => high - mx(0, ab(u - c) - half * 0.3) * 0.32, coping: [K.MARBLE, 0.1], look: K.TALL('r', 14 + k),
+        panes: G.map(([i, low]) => ({ c: at(i), z: low ? 0.5 : 3.5, w: 1.66, h: (n > 1 ? Z - 0.32 * mx(0, ab(at(i) - c) + 0.6 - half * 0.3) : 6.4) - (low ? 0.5 : 3.5) })) });
+      for (const [i, low] of G) panes.push({ face: 'y', p: 35, c: at(i), z: low ? 0.5 : 3.5, w: 1.66, h: (n > 1 ? Z : 6.4) - (low ? 0.5 : 3.5), who: 1000 + k });
+    });
+    // (and one in the wall beside her great glass: the front of the hall has its light from there)
+    K.window('x', hall.x, 48.3, 0.5, 1.5, 3.3, 'r', 21); panes.push({ face: 'x', p: hall.x, c: 48.3, z: 0.5, w: 1.5, h: 3.3, who: 1001 }); }
   K.drift(8.4, 57.4, 0.8); K.drift(132.6, 53.2, 1.0); K.drift(38.6, 41.2, 1.1, 1.3); K.drift(52.3, 41.4, 0.9); K.drift(38.7, 31.8, 0.9); K.drift(97.4, 44.4, 0.7); K.drift(163.8, 37, 1);
   K.told();
   A.seal();
@@ -155,19 +157,6 @@ export function layGallery(L0: Layout, t: Told, gallery: { mirrors: { tx: number
   } };
 }
 layGallery.told = '';
-/** The glasshouse's roof as the light sees it: rafters and bars, most panes under snow, the one that is gone all open. */
-function roof(cx: number, cy: number, rx: number, ry: number): A.Opening {
-  const g = 1.3;
-  return { x0: cx - rx, y0: cy - ry, x1: cx + rx, y1: cy + ry, hull: (x, y) => ab(x - cx) < 1.3 && ab(y - cy) < 1.2, f: (x, y) => {
-    const u = (x - cx) / g, v = (y - cy) / g, i = Math.round(u), j = Math.round(v), a = ab(u - i) * g, b = ab(v - j) * g;
-    if (ab(i) + ab(j) > 3 || (i === 0 && j === 0 && a < 0.6 && b < 0.6)) return i === 0 && j === 0;
-    if (a > 0.6 || b > 0.6 || ab(b - 0.0) < 0.035) return false;
-    // (snow slid off in part: a slant edge in each pane, some still covered)
-    const k = h2(i, j, 31);
-    return k > 0.42 && (u - i) * (k > 0.7 ? 1 : -1) + (v - j) * 0.6 > 0.62 - k + 0.09 * Math.sin((u + v) * 7);
-  } };
-}
-
 /** WHAT LIES BEYOND: the palace's roofs in the snow: long and steep, a snowed-over court between them; a row of tall windows under the eaves, dark; two towers with
  *  low caps, chimneys in pairs. Few and large, in deep blue shade, paler far off. */
 const ROOF: [number, number, number, number, number, number, number][] = [ // (along x or y, its middle x, y, half its length, half its breadth, eaves, ridge)

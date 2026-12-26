@@ -14,10 +14,10 @@ const PlacesAnew := preload("res://scripts/places_anew.gd")
 const QN := preload("res://scripts/act3/gqueen.gd")
 const HighWindows := preload("res://scripts/high_windows.gd")
 const HERE := "res://assets/gallery_anew/"
-const AX := 1.5
-const AY := 1.25
+const AX := 1.8
+const AY := 1.6
 ## (how many patches gone out the shader knows at once: those nearest; how far behind the glass she goes; how far ahead of him; from how near he is seen)
-const PANES := 6
+const PANES := 8
 const BEHIND := 0.3
 const AHEAD := 3.1
 const SEEN := 6.5
@@ -26,17 +26,17 @@ const EMPTY := [0, 3, 6, 8, 11, 15]
 const LAST := 17
 
 const LIGHT := """
-uniform vec4 pan[6];
-uniform vec4 siz[6];
+uniform vec4 pan[8];
+uniform vec4 siz[8];
 uniform float now = 0.0;
 uniform vec4 rows = vec4(0.0);
 float h1(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 // (1; 2 in her hall)
 int gone(vec2 f) {
-	for (int i = 0; i < 6; i++) {
+	for (int i = 0; i < 8; i++) {
 		if (siz[i].z <= 0.0) continue;
-		float k = pan[i].x < 0.5 ? (f.y - pan[i].y) / 1.25 : (f.x - pan[i].y) / 1.5;
-		vec2 q = vec2(pan[i].x < 0.5 ? f.x - 1.5 * k - pan[i].z : f.y - 1.25 * k - pan[i].z, k - pan[i].w);
+		float k = pan[i].x < 0.5 ? (f.y - pan[i].y) / 1.6 : (f.x - pan[i].y) / 1.8;
+		vec2 q = vec2(pan[i].x < 0.5 ? f.x - 1.8 * k - pan[i].z : f.y - 1.6 * k - pan[i].z, k - pan[i].w);
 		if (abs(q.x) < siz[i].x * 0.5 + 0.04 && q.y > -0.04 && q.y < siz[i].y + 0.04 && h1(floor(q * 5.0)) < siz[i].z) return siz[i].w > 0.5 ? 2 : 1;
 	}
 	return 0;
@@ -46,7 +46,7 @@ int flake(vec2 f) {
 	int d = 0;
 	for (int i = 0; i < 2; i++) {
 		float c = i == 0 ? 0.74 : 1.18;
-		vec2 q = (f + vec2(1.5, 1.25) * now * (i == 0 ? 0.42 : 0.27) + vec2(1.25, -1.5) * 0.1 * sin(now * 0.7 + float(i) * 2.0 + f.x * 0.6)) / c;
+		vec2 q = (f + vec2(1.8, 1.6) * now * (i == 0 ? 0.42 : 0.27) + vec2(1.6, -1.8) * 0.08 * sin(now * 0.7 + float(i) * 2.0 + f.x * 0.6)) / c;
 		vec2 g = floor(q);
 		float r = h1(g + float(i) * 17.0);
 		if (r < 0.42) continue;
@@ -73,9 +73,9 @@ int lit_dot(int n, vec2 f) {
 const GROUND_AT := """
 	vec2 w = floor(at) + 0.5;
 	// (a window of her hall that has gone out is a dark one: only the bars and a little of the sky are left of it)
-	if (n >= int(rows.x) && n < int(rows.x) + 9) for (int i = 0; i < 6; i++) if (siz[i].w > 0.5 && pan[i].x < 0.5) {
-		float x = w.x / 32.0 + pan[i].y - 0.2, z = ((x + pan[i].y - 0.2) * 16.0 - w.y) / 39.2 - pan[i].w;
-		if (abs(x - pan[i].z) < siz[i].x * 0.5 && z > 0.0 && z < siz[i].y && h1(floor(vec2(x, z) * 5.0)) < siz[i].z) n = int(rows.x) + max(0, (n - int(rows.x)) / 3 - 1);
+	if (n >= int(rows.x) && n < int(rows.x) + 9) for (int i = 0; i < 8; i++) if (siz[i].w > 0.5) {
+		float p = pan[i].y - 0.2, u = pan[i].x < 0.5 ? p + w.x / 32.0 : p - w.x / 32.0, z = ((u + p) * 16.0 - w.y) / 39.2 - pan[i].w;
+		if (abs(u - pan[i].z) < siz[i].x * 0.5 && z > 0.0 && z < siz[i].y && h1(floor(vec2(u, z) * 5.0)) < siz[i].z) n = int(rows.x) + max(0, (n - int(rows.x)) / 3 - 1);
 	}
 	if (n >= int(rows.x) && n < int(rows.x) + 9) {
 		for (int i = 0; i < 2; i++) {
@@ -147,7 +147,7 @@ func _mat(code: String) -> ShaderMaterial:
 		c = HighWindows.shader(c).replace("varying vec2 at;", LIGHT + "varying vec2 at;")
 		c = c.replace("	float a = 1.0;", """	if (live == 0) {
 		float z = (deep - at.y) / 39.2;
-		n = lit_dot(n, vec2(deep / 16.0 + at.x / 32.0, deep / 16.0 - at.x / 32.0) * 0.5 + vec2(1.5, 1.25) * z);
+		n = lit_dot(n, vec2(deep / 16.0 + at.x / 32.0, deep / 16.0 - at.x / 32.0) * 0.5 + vec2(1.8, 1.6) * z);
 	}
 	float a = 1.0;""")
 	elif code == DEEP:
@@ -385,7 +385,7 @@ func _quieter(dt: float) -> void:
 ## Pale beams from each of her hall's windows that is not out down to its patch, a pane's breadth each: brighter toward the floor, in three hard steps.
 func _draw_beams() -> void:
 	for q in _panes:
-		if int(q["who"]) < 1000:
+		if int(q["who"]) < 1000 or int(q["q"][0]) == 1:
 			continue
 		var a: float = (1.0 - float(q["k"])) * _cream * lerpf(0.6, 1.0, clampf((_lit_k - 0.7) / 0.3, 0.0, 1.0))
 		if a <= 0.02:

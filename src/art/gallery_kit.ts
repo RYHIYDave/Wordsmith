@@ -253,7 +253,7 @@ function stoneSkin(px: number, py: number, pz: number, u: number, nx: number, ny
   S.v += nz > 0.75 ? 0.05 : 0;
 }
 export const SKIN: Skin = {
-  airStep: 0.03, airTop: 7.2, airSteps: [[0.8, 1.7], [0.3, 0.95]],
+  airStep: 0.03, airTop: 8.6, airSteps: [[0.8, 1.7], [0.3, 0.95]],
   // (the air is lit within the rooms only; no light on the heads of the walls)
   air: (x, y) => A.isFloor(Math.floor(x), Math.floor(y)), within: (x, y) => A.isFloor(Math.floor(x + 0.07), Math.floor(y + 0.07)),
   water: GLASS, mist: MIST, worked: [WALL, STONE], floor: floorSkin, stone: stoneSkin, crisp: true, kerb: true,
@@ -264,7 +264,7 @@ export const SKIN: Skin = {
     else if (m === GLASS) S.gloss = 1.2;
     else if (m === VIOLET) S.v += 0.35;
   },
-  ripple: () => 0, mirrors: inHall, mirrorFrom: 7,
+  ripple: () => 0, mirrors: inHall, mirrorFrom: 8.6,
   // (the walls' foot goes down into the falling snow, darker first, then lost)
   foot: (k, _x, _y, _z, nx) => (k < 0.36 ? 9 : k < 0.62 ? (nx > 0.5 ? 1 : 2) : k < 0.86 ? (nx > 0.5 ? 2 : 3) : -1),
 };
@@ -421,9 +421,9 @@ export function glassWall(face: 'x' | 'y', p: number, a: number, b: number, ligh
   put({ clear: true, stand: false, m: SILVER, box: A.faceBox(face, p, a, -0.16, z0, b, 0.09, z1), f: W((u, o, z) => { const q = (u - a) / g, e = ab(q - Math.round(q)) * g; return mx(bar(u, z), a - u, u - b, z0 - z, z - z1, o - (e < 0.05 && Math.round(q) % 4 === 0 ? 0.05 : -0.08), -o - 0.16) * 0.8; }) });
   put({ stand: false, m: MARBLE, box: A.faceBox(face, p, a, -0.1, z0 - 0.1, b, 0.16, z0 + 0.02), f: W((u, o, z) => mx(a - u, u - b, ab(z - z0 + 0.02) - 0.035, o - 0.1, -o - 0.1)) });
   if (!light) return;
-  // (one stretch of it lets the day in on the floor; before the rest the snow lies too high without)
+  // (two stretches in three let the day in on the floor; before the rest the snow lies too high without)
   const N = mx(1, Math.round((b - a) / 1.85)), G = (b - a) / N;
-  for (let i = 0; i < N; i++) if (h2(i, s, 5) < 0.34) { const c = a + G * (i + 0.5); through(face, p, c, z0, G, z1 - z0); dayFrom(face, p, c, z0, G, z1 - z0, (u, q) => clean(c + u, z0 + q)); }
+  for (let i = 0; i < N; i++) if (h2(i, s, 5) < 0.66) { const c = a + G * (i + 0.5); through(face, p, c, z0, G, z1 - z0); dayFrom(face, p, c, z0, G, z1 - z0, (u, q) => clean(c + u, z0 + q)); }
 }
 
 // --- the mirror hall ---
