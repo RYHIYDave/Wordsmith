@@ -34,6 +34,13 @@ func forget() -> void:
 
 
 func holding(dt: float) -> void:
+	# (her rockets are painted as she charges, one way a frame: none is left to be painted while they fly)
+	for small in ([false, true] if h.has("bigcluster") else [false]):
+		var had := _painted.size()
+		for way in WAYS:
+			rocket_pic(Vector2.from_angle(TAU * way / WAYS), small)
+			if _painted.size() > had:
+				break
 	marks = marks.filter(func(m): return hittable(m))
 	var end := end_of(h.world, h.face, by("reach"))
 	var best = null
@@ -120,6 +127,9 @@ func _fly(q: Dictionary) -> void:
 func _bursts(q: Dictionary) -> void:
 	var r: float = float(N["r"]) * float(h.loadout.r(2)["size"]) * (0.7 if q["small"] else 1.0)
 	blast(q["to"], r, float(N["dmg"]) * float(q["k"]), dir, 1, _stuff())
+	# (and lights the floor round it, as on her page)
+	if h.fx.kit.ON and _stuff() != "":
+		h.fx.kit.pile("fire").glow_on(q["to"], r * 1.5, 0.5)
 	if not q["small"]:
 		var at: Vector2 = q["to"]
 		var k: float = q["k"]
@@ -135,19 +145,72 @@ func _bursts(q: Dictionary) -> void:
 	h.kick(1.6)
 
 
-## (the rockets themselves, before their flame: a steel body, its fins, a cyan nose)
+## THE ROCKET, painted as on her page, dot by dot in her own grain: a steel body lit from above, a gold band, a cyan nose, red fins, ink round it and a rim of her cyan. Thirty-two ways it
+## may fly, each painted once, when it is first needed; a small one (CLUSTER ROCKETS) six tenths as large.
+static var _painted := {}
+const WAYS := 32
+
+static func rocket_pic(on: Vector2, small: bool) -> ImageTexture:
+	var way := posmod(roundi(on.angle() / TAU * WAYS), WAYS)
+	var key := way + (WAYS if small else 0)
+	if _painted.has(key):
+		return _painted[key]
+	var k := 0.6 if small else 1.0
+	var u := Vector2.from_angle(TAU * way / WAYS)
+	# (across it, toward the light: the side of it that looks up)
+	var s := u.orthogonal() if u.orthogonal().y < 0.0 or (u.orthogonal().y == 0.0 and u.y > 0.0) else -u.orthogonal()
+	var half := 20
+	var tone := func(p: Vector2) -> String:
+		var a := p.dot(u) / k
+		var b := p.dot(s) / k
+		var wide := absf(b)
+		if a >= 6.5 and a <= 13.5 and wide <= 4.6 * (1.0 - pow((a - 6.5) / 7.5, 1.6)):
+			return "8af6f6" if b > 1.6 else ("3cdeea" if b > -1.4 else "1fa4c4")
+		if a >= 3.0 and a < 6.5 and wide <= 4.6:
+			return "ffe080" if b > 1.6 else ("e8b440" if b > -1.4 else "b88426")
+		# (the fin that looks at us lies over the body's tail; the other two stand off it)
+		if a >= -11.5 and a <= -4.5 and absf(b + 1.6) <= 1.9 * clampf((-4.5 - a) / 4.0, 0.0, 1.0):
+			return "e87840"
+		if a >= -11.0 and a < 3.0 and wide <= 4.6:
+			return "ffffff" if b > 2.6 and a < -7.0 else ("dce2f6" if b > 1.6 else ("a8b0dc" if b > -1.0 else "7880bc"))
+		if a >= -13.0 and a <= -4.0 and wide > 4.6 and wide <= 4.6 + 5.4 * clampf((-4.0 - a) / 5.0, 0.0, 1.0):
+			return "c4482c" if b > 0.0 else "a03424"
+		return ""
+	var img := Image.create(half * 2 + 1, half * 2 + 1, false, Image.FORMAT_RGBA8)
+	var body := {}
+	for y in range(-half, half + 1):
+		for x in range(-half, half + 1):
+			var c: String = tone.call(Vector2(x, y))
+			if c != "":
+				body[Vector2i(x, y)] = Color(c)
+	const NEXT := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	var ink := {}
+	for q in body:
+		for n in NEXT:
+			if not body.has(q + n):
+				ink[q + n] = Color("0a0a24")
+	for lay in [ink, body]:
+		if is_same(lay, ink):
+			for q in ink:
+				for n in NEXT:
+					var o: Vector2i = q + n + Vector2i(half, half)
+					if not body.has(q + n) and not ink.has(q + n) and o.x >= 0 and o.y >= 0 and o.x <= half * 2 and o.y <= half * 2:
+						img.set_pixelv(o, Color(0.45, 0.85, 0.86, 0.75))
+		for q in lay:
+			var o: Vector2i = q + Vector2i(half, half)
+			if o.x >= 0 and o.y >= 0 and o.x <= half * 2 and o.y <= half * 2:
+				img.set_pixelv(o, lay[q])
+	_painted[key] = ImageTexture.create_from_image(img)
+	return _painted[key]
+
+
+## (the rockets themselves, before their flame)
 func draw_over(c: CanvasItem, here: Vector2) -> void:
 	for q in rockets:
 		if not q.has("on"):
 			continue
-		var u: Vector2 = q["on"]
-		var s: Vector2 = u.orthogonal()
-		var k := 0.6 if q["small"] else 1.0
-		var p: Vector2 = (q["was"] as Vector2) - here + u * 6.0 * k
-		c.draw_colored_polygon(PackedVector2Array([p - u * 13 * k - s * 7 * k, p - u * 6 * k, p - u * 13 * k + s * 7 * k]), Color("#4a4460"))
-		c.draw_colored_polygon(PackedVector2Array([p - u * 12 * k - s * 4 * k, p + u * 7 * k - s * 4 * k, p + u * 7 * k + s * 4 * k, p - u * 12 * k + s * 4 * k]), Color("#8d93b4"))
-		c.draw_colored_polygon(PackedVector2Array([p - u * 12 * k + s * 1 * k, p + u * 7 * k + s * 1 * k, p + u * 7 * k + s * 4 * k, p - u * 12 * k + s * 4 * k]), Color("#5a5c80"))
-		c.draw_colored_polygon(PackedVector2Array([p + u * 7 * k - s * 4 * k, p + u * 14 * k, p + u * 7 * k + s * 4 * k]), Aimed.CYAN)
+		var pic_ := rocket_pic(q["on"], q["small"])
+		c.draw_texture(pic_, ((q["was"] as Vector2) - here + (q["on"] as Vector2) * (6.0 if not q["small"] else 3.6) - pic_.get_size() / 2.0).round())
 
 
 ## (a thin ring round whoever is marked; a second, wider, for the second mark)

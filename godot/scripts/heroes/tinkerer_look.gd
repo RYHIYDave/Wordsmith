@@ -153,6 +153,9 @@ var _golem_nodes := {}
 var _stands: Array = []
 
 
+## (a film with nothing laid over it, film_hero.gd: no lamp over a turret, no ring round the one that goes next)
+static var bare := false
+
 class _Air extends Node2D:
 	var look
 
@@ -913,6 +916,8 @@ func _draw() -> void:
 ## (HER TURRETS) Which goes next: the ring of its blast on the floor round the oldest of three, dashes of her cyan going round,
 ## beating.
 func _draw_next(c: Dictionary) -> void:
+	if bare:
+		return
 	var r: float = float(TK.BLOW["r"]) * float(kit.h.loadout.r(int(c["skill"]))["size"])
 	# (nobody by it: it will only fold up; its ring faint)
 	var beat := (0.5 + 0.5 * sin(_t * 9.0)) if kit._foes_by(Vector2(c["x"], c["y"])) else -0.7
@@ -980,6 +985,8 @@ func _part(c: CanvasItem, key: String, x: float, y: float, k: float, up: float, 
 ## (HER TURRETS) Over each turret standing, over whatever stands before it, a little lamp of her cyan, so that they are counted in the
 ## thick of a crowd; the oldest of three, its fuse instead.
 func _draw_lamps(c: CanvasItem) -> void:
+	if bare:
+		return
 	var goes_next = kit.next_to_blow()
 	for q in kit.contraptions:
 		if float(q["broke"]) >= 0.0 or float(q["t"]) < float(kit._C()["set"]):

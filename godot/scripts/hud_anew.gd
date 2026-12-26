@@ -676,6 +676,10 @@ func _lesson(top: float) -> float:
 		lines = ["Press SPACE to roll.", "Hold SPACE for %s. The mouse aims." % name]
 	elif H.main._touch.mode == "one":
 		lines[1] = "Swipe, then tap at once, for %s." % name
+	# (what else his own is to be told of: the Cannoneer's)
+	var more: String = H.Aimed.says(H.hero, "lesson")
+	if more != "":
+		lines.append(more)
 	return _notice("HOW TO PLAY", "", lines, S.CYAN, maxf(0.1, H.lesson_t), H.LESSON_FOR - 0.5, top)
 
 

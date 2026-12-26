@@ -109,7 +109,10 @@ func _new(i: int, frac: float) -> Dictionary:
 	var seat := 0
 	while kit._up().any(func(q): return int(q["seat"]) == seat):
 		seat += 1
-	var p: Vector2 = kit._stand_near(h.world - h.face * 0.7 + Vector2(-h.face.y, h.face.x) * (1.0 if seat == 0 else -1.0))
+	# (he drops in on the side of her that is farther from the eye: she is not hidden as she whistles; a second one on the other)
+	var by_ := Vector2(-h.face.y, h.face.x)
+	var far := -1.0 if by_.x + by_.y > 0.0 else 1.0
+	var p: Vector2 = kit._stand_near(h.world - h.face * 0.7 + by_ * (far if seat == 0 else -far))
 	return {"id": kit._next_golem, "x": p.x, "y": p.y, "fx": h.face.x, "fy": h.face.y, "act": "arrive", "act_t": 0.0, "did": false, "target": null, "ax": p.x, "ay": p.y,
 		"cannon_cd": 0.0, "jump_cd": 0.0, "walked": 0.0, "skill": i, "seat": seat, "jx": p.x, "jy": p.y, "twin": 0, "echo": 0.0, "grow_t": 0.0, "over_t": 0.0,
 		"zap_t": 1.0, "held": -1.0, "ch_frac": frac, "skid": 0.0, "shot_age": 9.0, "over": {}, "foe": null, "swing": 0.0}
@@ -499,8 +502,11 @@ func _place(g: Dictionary) -> Vector2:
 	return p if kit._stands(p) and (h.monsters == null or h.monsters.sees(h.world, p)) else h.world - h.face * 0.6
 
 
+## (a film, film_hero.gd: he stays by her, whoever comes near)
+static var kept := false
+
 func _called(g: Dictionary) -> bool:
-	if h.monsters == null or h.in_town:
+	if h.monsters == null or h.in_town or kept:
 		return false
 	var m = _nearest(h.world, float(N["guard"]), g)
 	if m == null:
@@ -515,7 +521,7 @@ func _stand(g: Dictionary, dt: float) -> void:
 	# (sent to an empty place, he holds it a moment before he comes home)
 	if float(g.get("sent", 0.0)) > 0.0:
 		g["sent"] = maxf(0.0, float(g["sent"]) - dt * 0.4)
-		var m = _nearest(at(g), float(N["next"]), g)
+		var m = null if kept else _nearest(at(g), float(N["next"]), g)
 		if m != null:
 			g["foe"] = m
 			g["sent"] = 0.0

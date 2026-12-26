@@ -2,7 +2,7 @@
 // faces, y to his left; the gun's own numbers beside them. He weighs what three men weigh and his gun a fourth: every move begins in his feet and seat,
 // goes through the belly and the back, and the iron comes last; then the shot throws all of it the other way.
 import type { CnMove, K, Pose } from './cannoneer_rig';
-import { toes } from './cannoneer_rig';
+import { toes, toldByGun } from './cannoneer_rig';
 
 const L = (x: number, y: number, z = 0, up = 0, turn = 16, knee = 14): Pose => ({ lfx: x, lfy: y, lfz: z + (up > 0 ? toes(up) : 0), lfp: up, lft: turn, lk: knee });
 const R = (x: number, y: number, z = 0, up = 0, turn = -34, knee = -26): Pose => ({ rfx: x, rfy: y, rfz: z + (up > 0 ? toes(up) : 0), rfp: up, rft: turn, rk: knee });
@@ -217,6 +217,49 @@ const BIG_END: CnMove = {
   ],
 };
 
+/** What the game carries him in one picture (4.6 tiles a second, 27.7 of his lengths a tile). */
+export const GOES = (4.6 * 32) / (2 / Math.sqrt(3)) / 30;
+
+// ---------------------------------------------------------------------------------------------
+// THE BIG ONE LOADED AS HE WALKS: two thirds of his pace, a heavy man's sure walk. The gun goes upright against his right shoulder in the crook of that arm, its mouth at nobody; his left hand drives the rammer home once every second step, as
+// his weight comes down on the right foot, and all of him goes into it. The third step: loaded, the rammer away, both arms round the iron and the match burning.
+/** What the game carries him in one picture of it; how many pictures two steps are; how long a foot stands, a share of them. */
+export const WALKS = 2 / 3, STEPS2 = 24;
+const STANDS = 0.54;
+/** A foot at `u` of two steps, from where its ball is: down, it stays on its stone to a hundredth of a dot, its heel coming up behind him. */
+const tread = (u: number, left: boolean): Pose => {
+  u = ((u % 1) + 1) % 1;
+  const far = GOES * WALKS * STEPS2 * STANDS, front = 19.6, turn = left ? 9 : -14, y = left ? -0.6 : 0.4;
+  let ball: number, up: number, off = 0;
+  if (u < STANDS) { const k = u / STANDS; ball = front - far * k; up = k < 0.1 ? -14 * (1 - k / 0.1) : k > 0.5 ? 52 * Math.pow((k - 0.5) / 0.5, 1.5) : 0; }
+  else { const k = (u - STANDS) / (1 - STANDS), e = k * k * (3 - 2 * k); ball = front - far * (1 - e); up = 52 * (1 - Math.min(1, k * 1.25)) - 14 * Math.max(0, k * 2 - 1); off = Math.sin(Math.PI * Math.pow(k, 0.8)) * 5.2; }
+  const a = (up * Math.PI) / 180, c = Math.cos((turn * Math.PI) / 180), x = ball - (7.4 * Math.cos(a) - 2.8 * Math.sin(a)) * c, z = (up > 0 ? toes(up) : 0) + off;
+  return left ? { lfx: x, lfy: y, lfz: z, lfp: up, lft: turn, lk: 12 } : { rfx: x, rfy: y, rfz: z, rfp: up, rft: turn, rk: -14 };
+};
+/** How far home the rammer is at `u` (0: drawn up, 1: down): struck as the right foot takes him, held, drawn up slowly, a breath at the top. */
+const HITS = 0.56;
+const rams = (u: number): number => {
+  u = ((u % 1) + 1) % 1;
+  const e = (k: number): number => k * k * (3 - 2 * k);
+  return u < 0.34 ? 0 : u < HITS ? Math.pow((u - 0.34) / (HITS - 0.34), 2.2) : u < 0.68 ? 1 : 1 - e((u - 0.68) / 0.32);
+};
+/** The gun carried so: its butt low by his right hip, its mouth up before his right shoulder, a little in toward his left hand. */
+const SHOULDERED: Pose = { ...G(7, -19, -20, 40, 72, 0), r: 'gun', ru: 11, rv: 1, rw: -7 };
+const loading = (name: string, wild: number, em: number, loaded = false): CnMove => {
+  const keys: K[] = [], n = STEPS2;
+  for (let f = 0; f <= n; f++) {
+    const u = f / n, two = 4 * Math.PI, one = 2 * Math.PI, down = Math.cos((u - 0.06) * two), roll = Math.sin((u + 0.02) * one), late = Math.sin((u - 0.06) * one), k = loaded ? 0 : rams(u);
+    // (the blow goes through him: `jolt`, all at once as it lands, gone in five pictures)
+    const since = (((u - HITS) % 1) + 1) % 1, jolt = loaded ? 0 : Math.exp(-since * 14), up = loaded ? 0 : 1 - k;
+    keys.push(ah(f, tread(u, true), tread(u + 0.5, false), SHOULDERED, {
+      px: -0.4 + jolt * 1.2, py: 1.2 + roll * 2.6, pz: -4.4 - down * 1.5 - jolt * (1.4 + wild), pitch: loaded ? -2 : -3 * up * (1 + wild * 0.5) + 4 * k + jolt * 3, bend: loaded ? 3 : 2 - up * (3 + wild * 2) + k * 7 + jolt * 4,
+      roll: -roll * 3.4, side: roll * 4.4 - k * 3 - jolt * 2, yaw: -26 + Math.cos((u + 0.02) * one) * 3, twist: -22 - Math.cos((u + 0.02) * one) * 3.4, shrug: 0.25 + jolt * 0.3, faceTurn: 2, faceUp: loaded ? 0 : -4 * k - 2, em,
+    }, loaded ? { l: 'gun', lu: 25, lv: 2, lw: -6 } : { d: 1, dd: 3 + (11 + wild) * k, l: 'rod', rh: 23.6 + wild }, { gz: -20 - late * 0.5 - down * 0.4 - jolt * 0.8, gaz: 40 + roll * 2 }));
+  }
+  return { name, n, loop: true, swings: true, keys };
+};
+const BIG_WALK = loading('big_walk', 0, 0.5), BIG_WALK_2 = loading('big_walk_2', 1, 0.7), BIG_WALK_3 = loading('big_walk_3', 0, 1, true);
+
 // ---------------------------------------------------------------------------------------------
 // STRUCK: it is like hitting a barrel: he rocks, takes one step, and comes back with his jaw out.
 const STRUCK_F: CnMove = {
@@ -277,8 +320,6 @@ const TOWN: Pose = { ...L(5, 1, 0, 0, 18, 16), ...R(-4, -1, 0, 0, -30, -22), pz:
 const TOWN_STAND: CnMove = { name: 'town_stand', loop: true, n: 60, keys: [
   ah(0, TOWN), ah(15, TOWN, { pz: -1.8, bend: 5.4, ...HIP(0, 0, -0.9, 0, -3) }), ah(30, TOWN, { py: 2.9, roll: -1.2, side: 2.2, bend: 2.4, faceTurn: 16 }), ah(46, TOWN, { py: 2.3, pz: -1.8, bend: 5.4, ...HIP(0, 0, -0.9, 0, -3), faceTurn: -8 }), ah(60, TOWN),
 ] };
-/** What the game carries him in one picture (4.6 tiles a second, 27.7 of his lengths a tile). */
-export const GOES = (4.6 * 32) / (2 / Math.sqrt(3)) / 30;
 /** HIS RUN: short for his weight and quick, rolling from side to side like a man with a cask on each arm; knees low, heels low. */
 function going(name: string, n: number, base: Pose, o: { lean: number; hunch: number; sink: number; sway: number; yaw: number; twist: number; swing: number }, more: (step: number, roll: number) => Pose): CnMove {
   const keys: K[] = [], bears = 0.42, reach = (GOES * n * bears) / 2;
@@ -307,6 +348,9 @@ const READY: CnMove = { name: 'ready', n: 34, keys: [
 for (const [m, a, b] of [[TAP1, 1, 17], [TAP2, 0, 17], [TAP3, 0, 18]] as const) for (const k of m.keys) if (k.f >= a && k.f <= b && k.p.l === 'under') k.p.l = 'gun';
 /** FITTED: what each key is moved by so that nothing of the gun is in him and both hands reach it (measured from the solid: tools/heroes6_cannoneer_hold.ts). */
 const FIT: Record<string, [number[], Partial<Record<keyof Pose, number>>][]> = {
+  big_walk: [[[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24], { gx: 6.82, gy: -12.27, gz: -8.55, gaz: 13.27, gel: -12.02, grl: 84.93, yaw: -6.63, twist: -0.06, bend: -3.05, side: 4.08, shrug: 1.3, py: -0.77, le: 16.82, re: 1.29, ru: 4.08, rv: 2.76, rw: -2.08, rh: 6.64, pitch: 2.74, faceTurn: 7 }]],
+  big_walk_2: [[[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24], { gx: 10.29, gy: -12.28, gz: -8.36, gaz: 18.67, gel: -12.07, grl: 74.04, yaw: -0.68, twist: -4.45, bend: -0.95, side: 3.37, shrug: 1.9, py: -0.67, le: 18.62, re: 0.34, ru: 4.77, rv: 3.52, rw: -0.92, rh: 6.3, pitch: 4.55, faceTurn: 12 }]],
+  big_walk_3: [[[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24], { gx: -0.16, gy: -5.56, gz: -0.21, gaz: 7.66, gel: 0.41, grl: 13.35, yaw: 0.08, re: 10.41, ru: -1.18, rv: 7, rw: 0.35 }]],
   struck_b: [[[1], { gx: 0.8, gy: -0.7, gz: 0.2, gaz: 0.2, gel: 0.6, grl: -6.1, yaw: -0.7, twist: -0.4, shrug: 0.1, bend: 0.4, side: 0.2, py: 0.3, ou: -0.5, oa: 4.7, le: 3.4, re: -0.6 }], [[2], { gz: -0.3, gaz: 0.5, gel: 0.4, grl: -16.7, bend: -0.2, oa: 8.4, le: -7.8, re: 6.8 }], [[3], { gx: -0.4, gaz: 0.9, gel: -0.9, grl: -17, yaw: -0.5, shrug: -0.03, side: 0.3, py: -0.3, oa: 8.3, le: -5.4, re: -16.3 }], [[4], { gz: -0.3, gaz: -0.2, gel: 0.2, grl: -5.5, yaw: 0.7, twist: 0.7, shrug: 0.09, bend: 0.2, side: -0.3, py: 0.3, oa: 2, le: -3.7, re: -6.2 }]],
   struck_f: [[[1], { gx: 3.2, gz: 1.5, gaz: -0.8, gel: 0.5, grl: -13, yaw: -1, twist: -5.3, shrug: 0.29, bend: 3.5, side: 1.2, py: -0.5, ou: -0.3, oa: 0.7, le: 4.6, re: 28.1 }], [[2], { gx: 2.2, gz: 1, gaz: -1.3, gel: 0.9, grl: -19.3, yaw: -3.5, twist: -2.5, shrug: 0.15, bend: 1.2, side: 0.2, py: -0.3, ou: -0.3, oa: -6.4, le: -2.9, re: -3.9 }], [[3], { gx: 0.5, gy: -0.5, gz: 0.9, gaz: -3.5, gel: 3.3, grl: -13.6, yaw: -1.1, twist: -0.4, shrug: 0.06, bend: 1.5, side: 0.9, py: 0.4, ou: 0.3, oa: 7.4, le: 5.5, re: -9.8 }], [[4], { gx: 1, gy: -0.7, gz: -0.2, gaz: -2.3, gel: 0.8, grl: -7.2, yaw: -1.8, twist: -5.4, shrug: 0.04, bend: -0.6, side: -1.4, py: -0.4, ou: -0.4, le: 15.3, re: 17.4 }]],
   stand_hitch: [[[1], { gx: 0.5, gy: 0.2, gz: 2.2, gel: 0.9, grl: -3.7, twist: -0.6, bend: 0.4, side: -0.6, py: -0.2, oa: 3.8, le: -9.8, re: 0.7 }], [[2], { gx: 1.4, gz: 2.3, gaz: -0.4, gel: 2.9, grl: -4, yaw: -1.2, twist: -0.6, shrug: 0.06, bend: 0.2, side: 0.2, py: 0.3, oa: 1.4, le: -24.3, re: 2.5 }], [[3], { gx: 2.7, gy: -1.3, gz: -0.3, gaz: -1.6, gel: 0.2, grl: -10.1, twist: -0.6, shrug: 0.03, bend: 0.6, side: -0.6, py: 0.5, ou: -0.3, oa: 3.6, le: 5.2, re: -3.3 }], [[4], { gx: 1, gy: 0.3, gz: 0.8, gel: -0.3, grl: -3.4, yaw: -0.2, twist: -0.3, shrug: 0.07, bend: 1.7, side: -0.5, oa: 3.7, le: -1.8, re: -1.2 }], [[5], { gx: 0.2, gy: -0.6, gz: 0.2, gaz: -0.6, gel: 0.8, grl: -3.6, yaw: 0.4, twist: -0.6, shrug: 0.06, side: -0.3, py: 0.3, oa: 7.6, le: -3, re: 14.3 }]],
@@ -325,8 +369,51 @@ const FIT: Record<string, [number[], Partial<Record<keyof Pose, number>>][]> = {
   big_end: [[[3], { gx: -0.3, gaz: -1.5, gel: -0.3, grl: -6.6, twist: -0.2, side: -0.2, py: -0.2, oa: -0.7, le: -4.1, re: 0.5 }], [[4], { gx: 1.8, gy: -0.5, gz: 2, gaz: 1.6, gel: 3.6, grl: -14.3, yaw: -0.7, twist: -1.1, shrug: 0.06, bend: 1.1, side: 0.3, oa: 1.1, le: -17.4 }]],
   fall: [[[1], { gx: -1.4, gy: 0.4, gz: -1.2, gaz: -10.6, gel: -2.6, grl: -37, yaw: -8.2, twist: -7.8, shrug: 0.03, bend: 5.1, side: 7, py: -0.6, ou: -0.8, oa: 32.8, le: -41, re: -2.2 }], [[2], { gx: 1.5, gy: 0.8, gz: 6, gaz: -12, gel: 14, grl: 14.1, yaw: -9.7, twist: 7.4, shrug: 0.5, bend: 7, side: -7, py: 0.3, ou: -2, oa: 18.8, le: -39.2, re: -26.4 }]],
 };
-for (const m of [STAND, STAND_HITCH, STAND_WIPE, RUN, TOWN_STAND, TOWN_WALK, TAP1, TAP2, TAP3, HOLD, ROLL, BIG_IN, BIG_END, STRUCK_F, STRUCK_B, FALL, READY]) for (const [keys, by] of FIT[m.name] ?? []) for (const i of keys) {
+for (const m of [STAND, STAND_HITCH, STAND_WIPE, RUN, TOWN_STAND, TOWN_WALK, TAP1, TAP2, TAP3, HOLD, ROLL, BIG_IN, BIG_END, STRUCK_F, STRUCK_B, FALL, READY, BIG_WALK, BIG_WALK_2, BIG_WALK_3]) for (const [keys, by] of FIT[m.name] ?? []) for (const i of keys) {
   const p = (m.keys[i].p = { ...m.keys[i].p }) as Record<string, number>, was = CN_REST as unknown as Record<string, number>;
   for (const [k, v] of Object.entries(by)) p[k] = Math.round(((p[k] ?? was[k] ?? 0) + (v as number)) * 100) / 100;
 }
-export const CN_MOVES: Record<string, CnMove> = Object.fromEntries([STAND, STAND_HITCH, STAND_WIPE, RUN, TOWN_STAND, TOWN_WALK, TAP1, TAP2, TAP3, HOLD, ROLL, BIG_IN, BIG_1, BIG_2, BIG_3, BIG_GO, BIG_END, STRUCK_F, STRUCK_B, FALL, READY].map((m) => [m.name, m]));
+// ---------------------------------------------------------------------------------------------
+// BETWEEN THE WALK AND ALL ELSE (told here, after the fitting: each begins and ends in a pose already fitted). `f0`: where in the walk's round, 0 or 12, whichever foot is before him.
+/** From one pose to another, `k` of the way. */
+const mix = (a: Pose, b: Pose, k: number): Pose => {
+  const o: Record<string, unknown> = { ...(k < 0.5 ? a : b) }, x = a as Record<string, unknown>, y = b as Record<string, unknown>, z = CN_REST as Record<string, unknown>;
+  for (const n of new Set([...Object.keys(x), ...Object.keys(y)])) { const p = x[n] ?? z[n] ?? 0, q = y[n] ?? z[n] ?? 0; if (typeof p === 'number' && typeof q === 'number') o[n] = p + (q - p) * k; }
+  return o as Pose;
+};
+const FEET = ['lfx', 'lfy', 'lfz', 'lfp', 'lft', 'lk', 'rfx', 'rfy', 'rfz', 'rfp', 'rft', 'rk'] as const;
+const feetOf = (p: Pose): Pose => Object.fromEntries(FEET.map((n) => [n, (p as Record<string, number>)[n] ?? (CN_REST as Record<string, number>)[n]])) as Pose;
+const NOTHING: Pose = { d: 0, b: 0, k: 0 };
+/** The gun from where it is up to his shoulder, while he is already going: his feet are the walk's from the first picture. */
+const lift = (name: string, from: Pose, to: CnMove, f0: number, w: number[], arc: Pose = {}): CnMove => {
+  const a = toldByGun({ ...from, ...NOTHING }, CN_REST), n = w.length;
+  return { name, n, swings: true, keys: [...w, 1].map((k, i) => {
+    const z = to.keys[(f0 + i) % STEPS2].p, b = toldByGun(z, CN_REST), h = Math.sin(Math.PI * k), p = mix(a, b, k) as Record<string, unknown>;
+    for (const [q, v] of Object.entries(arc)) p[q] = ((p[q] as number) ?? 0) + (v as number) * h;
+    // (the rammer in his hand for the last of it)
+    return { f: i, p: { ...p, ...feetOf(z), ...(k >= 0.8 && z.d ? { d: 1, dd: z.dd, b: 0 } : NOTHING) } as Pose };
+  }) };
+};
+/** He stops: the foot that hangs comes down beside the other, and the gun with it. */
+const stop = (name: string, from: CnMove, f0: number, to: Pose, w: number[], arc: Pose = {}, step = 5, lands = 0.55): CnMove => {
+  const z0 = from.keys[f0].p, a = toldByGun(z0, CN_REST), b = toldByGun({ ...to, ...(to.d ? { d: 1, dd: to.dd } : {}) }, CN_REST), fa = feetOf(z0) as Record<string, number>, fb = feetOf(to) as Record<string, number>;
+  return { name, n: w.length, swings: true, keys: [...w, 1].map((k, i) => {
+    const h = Math.sin(Math.PI * k), p = mix(a, b, k) as Record<string, number>;
+    for (const [q, v] of Object.entries(arc)) p[q] = (p[q] ?? 0) + (v as number) * h;
+    // (first the foot behind, then, as that one bears him, the one before: neither slides)
+    const n = w.length, t = i / n, s1 = Math.min(1, t / lands), s2 = Math.max(0, (t - 0.5) / 0.5), e = (x: number): number => x * x * (3 - 2 * x), back = f0 === 0 ? 'r' : 'l', fore = f0 === 0 ? 'l' : 'r';
+    for (const [sd, q] of [[back, s1], [fore, s2]] as const) for (const c of ['fx', 'fy', 'fz', 'fp', 'ft', 'k']) { const nm = sd + c; p[nm] = fa[nm] + (fb[nm] - fa[nm]) * e(q); if (c === 'fz') p[nm] += Math.sin(Math.PI * q) * step * (sd === back ? 1.3 : 0.7); }
+    return { f: i, p: { ...(p as unknown as Pose), ...(to.d && (k > 0.7 || z0.d) ? { d: 1 } : NOTHING) } };
+  }) };
+};
+/** (his right hand goes round the outside of the iron between the rammer and the crook of his arm) */
+const ROUND_IT: Pose = { rv: 9, rw: 4 };
+const UP = [0.06, 0.2, 0.42, 0.64, 0.82, 0.94];
+/** (the gun at his hip as he runs; on its foot before him as he rams; on its foot beside him, loaded) */
+const LIFTS = [0, 12].map((f0) => lift(`big_lift_${f0}`, RUN.keys[f0 === 0 ? 0 : 8].p, BIG_WALK, f0, UP));
+const TAKES = [lift('big_take', down(15, -4.5, { em: 0.5 }), BIG_WALK, 1, UP, ROUND_IT), lift('big_take_3', LAID, BIG_WALK_3, 1, UP)];
+const SETS = [0, 12].flatMap((f0) => [stop(`big_set_${f0}`, BIG_WALK, f0, down(15, -4.5, { em: 0.5 }), [0, 0.2, 0.5, 0.78, 0.95], ROUND_IT), stop(`big_set_3_${f0}`, BIG_WALK_3, f0, LAID, [0, 0.2, 0.5, 0.78, 0.95])]);
+/** LET GO: he swings round (the game turns him through the sides between), the gun coming down off his shoulder, his back foot up and STAMPED, and he is behind it. */
+const PLANTS = [0, 12].map((f0) => stop(`big_plant_${f0}`, BIG_WALK_3, f0, LAID, [0.12, 0.35, 0.62, 1], { pz: 4.4, pitch: -9, roll: -3 }, 17, 0.8));
+
+export const CN_MOVES: Record<string, CnMove> = Object.fromEntries([STAND, STAND_HITCH, STAND_WIPE, RUN, TOWN_STAND, TOWN_WALK, TAP1, TAP2, TAP3, HOLD, ROLL, BIG_IN, BIG_1, BIG_2, BIG_3, BIG_GO, BIG_END, STRUCK_F, STRUCK_B, FALL, READY, BIG_WALK, BIG_WALK_2, BIG_WALK_3, ...LIFTS, ...TAKES, ...SETS, ...PLANTS].map((m) => [m.name, m]));

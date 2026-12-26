@@ -3197,7 +3197,8 @@ var _flung := {}
 var _flung_off := Vector2.ZERO
 
 
-func flung_by(way: Vector2, far: float, high: float) -> void:
+## (`wait`: so long he is still held as he was struck, before he goes: the Assassin's hand on his shoulder)
+func flung_by(way: Vector2, far: float, high: float, wait := 0.0) -> void:
 	if boss or not _flung.is_empty() or _sprite == null or mgr == null or mgr.map == null:
 		return
 	var k := 0.6 if elite else 1.0
@@ -3206,7 +3207,7 @@ func flung_by(way: Vector2, far: float, high: float) -> void:
 		far -= 0.3
 	far = maxf(far, 0.0)
 	var on := Iso.to_screen(way.x, way.y) * far
-	_flung = {"on": on, "high": high * k, "t": 0.0, "dur": 0.3 + high * 0.003, "turn": (1.0 if on.x >= 0.0 else -1.0) * minf(1.5, high * 0.03)}
+	_flung = {"on": on, "high": high * k, "t": -wait, "dur": 0.3 + high * 0.003, "turn": (1.0 if on.x >= 0.0 else -1.0) * minf(1.5, high * 0.03)}
 
 
 func _fly_on(dt: float) -> void:
@@ -3214,8 +3215,15 @@ func _fly_on(dt: float) -> void:
 	if t - dt >= float(_flung["dur"]):
 		return
 	_flung["t"] = t
+	if t < 0.0:
+		_anim_t = 0.0
+		return
 	var k := clampf(t / float(_flung["dur"]), 0.0, 1.0)
 	_flung_off = (_flung["on"] as Vector2) * (1.0 - (1.0 - k) * (1.0 - k)) - Vector2(0.0, float(_flung["high"]) * 4.0 * k * (1.0 - k))
+	# (down: it lies where it has come down, so that who stands before it is drawn before it)
+	if k >= 1.0:
+		world += Iso.to_world(_flung["on"])
+		_flung_off = Vector2.ZERO
 	_place()
 	_sprite.rotation = float(_flung["turn"]) * sin(PI * k)
 

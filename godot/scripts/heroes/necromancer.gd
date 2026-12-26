@@ -103,7 +103,7 @@ func _goes_on(dt: float) -> void:
 			if h.has("ncshards"):
 				h._blast(1, at, 1.6, 0.4 / float(_def(1)["dmg"]), "blast", false, -6.0)
 			continue
-		var slot: Vector2 = h.world + Vector2.from_angle(float(d["slot"]) / most() * TAU) * 1.2
+		var slot: Vector2 = h.world + by_her(int(d["slot"]), most())
 		var far := at.distance_to(h.world)
 		if far > 10.0:
 			at = slot
@@ -152,6 +152,13 @@ func _tap(_blow: int, from: Vector2, way: Vector2, _to: Vector2, frac: float, n:
 			raise_at(at if h._clear(at.x, at.y) else from)
 
 
+## Where one of them stands by her: round her sides and her back as the picture shows her, never before her (the picture is looked at from the floor's lower corner, 45 degrees), so that she
+## is always free. Nobody straight behind her either (225 degrees): his skull would grow out of her crown.
+static func by_her(slot: int, of: int) -> Vector2:
+	var a := 45.0 + 88.0 + 128.0 * slot / maxf(1.0, of - 1.0)
+	return Vector2.from_angle(deg_to_rad(a if a < 198.0 else a + 56.0)) * (1.5 if slot % 2 == 0 else 1.3)
+
+
 ## (whom this Reap has struck)
 var _reaped: Array = []
 var _reaps := 0
@@ -176,11 +183,15 @@ func catches(_by: Vector2, _raw: float) -> bool:
 
 
 func _dead_strike(frac: float) -> void:
+	# (they stand round her sides and back: first whoever her own scythe reaches, then whoever is near to them)
+	var off: Array = foes().filter(func(m): return m.world.distance_to(h.world) - m.r > float(_def(0)["range"]))
 	for d in dead.duplicate():
 		if d["st"] != "follow":
 			continue
 		var at := Vector2(d["x"], d["y"])
-		var m = near_to(at, float(N["reach"]))
+		var m = near_to(at, float(N["reach"]) + 1.0, off)
+		if m == null:
+			m = near_to(at, float(N["reach"]))
 		if m == null:
 			continue
 		var to: Vector2 = m.world - (m.world - at).normalized() * (float(m.r) + 0.4)
