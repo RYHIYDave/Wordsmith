@@ -97,14 +97,14 @@ directs and playtests, and Claude writes and tests everything.
 
 ## How the game is built and tested
 
-- TypeScript, bundled by esbuild into one file, `Play.html`. The art is painted in code; since his
-  word of 6 Nov 2026 (above) files may go into the game too (the heroes' pictures baked into files
-  as the game is built: `tools/bake_heroes.mjs`).
-- `node tools/build.mjs` makes the release; `node tools/build_to.mjs dist/<name>.html` makes a
-  page to look at and leaves the game alone.
-- `tsc --noEmit -p tsconfig.json`; the unit tests, `node tools/unit.mjs` (never `tsx --test
-  tests/*.test.ts` as one run); a browser playtest, `node tools/playtest.mjs --scenario
-  tools/scenarios/<name>.mjs`; all of them, `tools/regress.sh`.
+- THE GAME IS THE GODOT PROJECT IN `godot/` (Godot 4.7.2; iPhone, Android, Windows). The web game is retired: `src/`, `tests/` and `tools/` hold the painters,
+  bakers and data tools that make the game's pictures and tables, and the old rules as a reference. Nothing is released from them.
+- To run it: `godot --headless --path godot --import` once, then `timeout 900 xvfb-run -a godot --path godot --rendering-driver opengl3 --fixed-fps 30 --
+  --only=<check> --shots=<absolute folder> --phone=1266x585 --touch=1`. The checks are `godot/scripts/check_*.gd`.
+- NEW LOOKS AND WAYS OF PLAYING COME BEHIND A SWITCH THAT IS OFF. The owner tries them on the game's own test page (PAUSE, five taps on the word Paused, NEW
+  THINGS); they go on for players only on his yes.
+- THE RELEASE: one commit on `main` made from the joining's tree, without docs and films; then the iPhone and Android workflows by hand, Windows by itself
+  (`docs/handoff.md`, section 2).
 - THE UNIT SUITE IS RUN ONCE, NOT AGAIN. His words, 6 Nov 2026, 18:21: “This always happens and you
   always have to rerun checks so I need you to figure out a way to not have that happen”. So:
   commit first, then `node tools/unit.mjs` (in the background). It tests a frozen copy of the commit,

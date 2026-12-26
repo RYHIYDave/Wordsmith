@@ -10,6 +10,8 @@ new shape for the game of 10 Oct, sets of five floors with the Crypt first, writ
 change only with his yes. Since rev 79 (13 Oct): a quest item handed in by using the one it is for. Since rev 80 (17 Oct): the skill trees remade, every talent something new. Since 20 Oct (in this copy, by the main chat, with his yes): endless mode, past the last floor built; packs growing with the levels, and nothing out of reach up in the air. Since 21 Oct (the same): words growing with the levels; Rank II. Since 23 Oct (the same): the ways between the floors; a boss's fight made long by what it throws, not by more life. Since 12 Nov (the same, by a queue chat): a build's parts compound. Since 1 Dec (the same, by the Build agent): a boss's life set by what he is, never raised just to drag a fight out. Since 2 Dec (the same, by the Build agent, at his pick “Yes, 20 and 30 (Recommended)”): the attacks' second word slots at levels 20 and 30, and a new slot's moment. Since 13 Dec (the same, by the main chat, at his picks “Yes, add it (Recommended)” and “Yes, it comes with me (Recommended)”): the waypoint to town never refuses, and a quest piece he has found comes with him. The two pictures in the doc are written out here in words. How it was
 found: `docs/gameplay/interview.md`.
 
+**Since 26 Dec 2026, with his yes: nineteen new rules (the portal, one life, one boss a level, hordes, the free roll). They stand right after the Pillars and come before every older line below that says otherwise.**
+
 Wordsmith is a dungeon delver for phone and PC where words are the power: tense at the start,
 godlike by the end. This rulebook sets how it plays: the loop, how a hero grows, and how it should
 feel. It changes only with your yes.
@@ -45,6 +47,30 @@ in Normal mode that loses the hero (but on an endless level: there every death d
 **Reference games:** Path of Exile and Diablo, named from the start, for the dungeons, the loot and
 the climb in power. The roguelike part: heroes can be lost, and what they leave behind helps the
 next.
+
+## Nineteen rules since 26 December 2026
+
+Made from the owner's own words of the days before; his yes to all of them on 26 Dec 2026, by 10:45: "Yes, put them in (Recommended)". Where an older line of this book says otherwise (the floors in order, quests, the stairs and the ways between the floors, Normal mode, the roll's wait), these count.
+
+1. **Every hero begins in town.** Always the same one, the first. The wordsmith tells you what to do in five lines, and he doesn’t waste one of them. (“I think we’ll stay in the first town.”)
+2. **The portal.** In town you walk into the wheel. It picks a place, and you never know which. (“Change the gate to a portal, you go through the portal and do any of these random levels.”)
+3. **One level is one trip.** Five to eight minutes: in, down to the boss, and home to town. (“It was supposed to be just like, hey, run through the level and then you're on to the next waypoint at the next level, and then you can go back to town.”)
+4. **Every fifth level is a big boss.** 5, 10, 15, 20, and the Warped Wordsmith at 25. Then round again. (“Every 5 levels is a harder boss.”)
+5. **One level, one boss.** No minibosses on the way, and no quests in the levels. What quests used to give, the boss drops the first time. (“Honestly most of these minibosses can go into new levels as full bosses.”)
+6. **Once in, you’re in.** No way back before the boss is down. Then the way home opens where he fell. (“Once you're in the level, you're in it.”)
+7. **One life.** You can get up once a level, with half your life. After that the hero is gone. The stash and the words you found stay. (“Normal mode is gone.  It’s all permadeath besides the once per floor.”)
+8. **It never stops getting harder.** Past level 20 each level is a little harder than the last, and what drops is better. (“Harder by themselves”)
+9. **A level is a horde.** Crowds all the way to the boss, few on level 1, the whole screen later. (“I love mowing down monsters so if it works I’m down”)
+10. **Six kinds of monsters in a new level.** Three small, two medium, one large. Four of them are new. (“Need 4 new mobs and you can reuse 2.  Three small, two medium, one large mob type”)
+11. **A boss takes about a minute.** The four big ones and the last one up to two. Long because of what you dodge, never because of more life. (“When the player is dodging and running, he’s not doing damage so the fights go on longer and are more engaging”)
+12. **Every boss is tried twice.** Once up close and once with a hero who shoots. He must be a danger to both. (“I’d like you to run each boss with a ranged character as well.”)
+13. **Every move can hit you.** A move nobody is ever hit by is made better or goes. (“I have never been hit by that chain ever in the entire time that I've been playing this game.”)
+14. **Every enemy can be reached.** Nobody attacks from a place where a hero with a sword can’t get at him. (“the monkeys cant throw things from the wall they need to be killable”)
+15. **Little red life bars.** Over every enemy, from the first hit until he is dead. (“Just little red ones.”)
+16. **Swipe is a roll.** The same for all twelve heroes: short, as often as you like, never faster than running. A talent can turn it into something bigger, with a cooldown. Swipe and hold is the big one. (“Talents can change roll into something else I.e. rocket jump for the tinkerer or shadow step for the warlock but it’s always roll to start with”)
+17. **One hero, one way of playing.** Talents change its flavor. They never turn it into another hero. (“I want you to be able to like pick and choose those types of builds within the character”)
+18. **A talent tree looks like its hero.** The talents and the lines between them make the shape: her dragon skull, his six-gun cylinder. (“I like the talent trees to be kinda shaped and reflect the hero.”)
+19. **The town talks with a straight face.** Full sentences, dark jokes, the joke on the last words. You pick every line from a list. (“Really tongue in cheek.”)
 
 ## The loop
 
