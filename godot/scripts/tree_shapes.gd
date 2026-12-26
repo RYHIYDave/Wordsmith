@@ -117,10 +117,10 @@ static func draw(ci: CanvasItem, L: Dictionary, lit: Dictionary, faint: Dictiona
 	var ways: Array = L["ways"]
 	for i in ways.size():
 		var w: Array = ways[i]
-		stroke(ci, w[6], w[7], LIP if not faint.has(i) else Color("#2a2f70"), 5.0 if w[3] else 8.0)
+		stroke(ci, w[6], w[7], LIP if not faint.has(i) else Color("#3b4490"), 5.0 if w[3] else 8.0)
 	for i in ways.size():
 		var w: Array = ways[i]
-		stroke(ci, w[2], w[4], DARK if not faint.has(i) else Color("#0d0c2a"), 4.0 if w[3] else 7.0)
+		stroke(ci, w[2], w[4], DARK, 4.0 if w[3] else 7.0)
 	for i in lit:
 		var w: Array = ways[i]
 		var ps: PackedVector2Array = w[2]
@@ -130,7 +130,7 @@ static func draw(ci: CanvasItem, L: Dictionary, lit: Dictionary, faint: Dictiona
 			ps.reverse()
 		if q < 1.0:
 			ps = part(ps, w[5], q)
-		var wide := 2.0 if w[3] else 4.0
+		var wide := 3.0 if w[3] else 5.0
 		var bends: PackedVector2Array = w[4] if q >= 1.0 else PackedVector2Array()
 		stroke(ci, ps, bends, MELT, wide)
 		# (its shine, on the side the light falls on)
@@ -143,15 +143,18 @@ static func draw(ci: CanvasItem, L: Dictionary, lit: Dictionary, faint: Dictiona
 
 
 ## THE WARRIOR'S TREE without his shield, made of the one he had (`was`; talents.gd tree()). BULWARK is the axe's (he stands in the crowd), SECOND WIND the greatsword's,
-## THICK SKIN the hammer's, each a way round before the last of its path, so that who had the last keeps it: the way straight on is still there. RESOLUTE and RUNNING
-## THRUST, open to every weapon through IRON, are joined to the first talent of each; EXECUTIONER, MASTER STROKE and UNBREAKABLE to the last of each. SHIELDWALL is gone from the
+## THICK SKIN the hammer's: each a second way from the first talent of its path to the last, beside the one there was, so that who had the last keeps it, and there are two ways on
+## from the start (the two edges of the blade, the two sides of a shaft). GIANT SLAYER hangs from SECOND WIND on the sword's side, the edge that lies toward the hammer. RUNNING THRUST and
+## RESOLUTE, open to every weapon through IRON, still are: the first hangs from the weapon itself (so his very first point is a choice, as THICK SKIN made it), the other from the
+## first talent of each and from RUNNING THRUST; EXECUTIONER, MASTER STROKE and UNBREAKABLE from the last of each. SHIELDWALL is gone from the
 ## tree (its rule stays in the code; its point goes back: tree_change.gd).
 const MOVED := {
-	"bulwark": ["axe", ["redmist"], ["headlong"]],
-	"secondwind": ["gsword", ["drilledleap"], ["footwork"]],
-	"thickskin": ["hammer", ["bulldozer"], ["wideswing"]],
-	"resolute": ["join", ["rend", "sweepingcut", "heavyhead"], []],
-	"rollthrust": ["join", ["rend", "sweepingcut", "heavyhead"], []],
+	"bulwark": ["axe", ["rend"], ["headlong"]],
+	"secondwind": ["gsword", ["sweepingcut"], ["footwork"]],
+	"thickskin": ["hammer", ["heavyhead"], ["wideswing"]],
+	"giantslayer": ["join", ["secondwind", "bulldozer"], []],
+	"resolute": ["join", ["rend", "sweepingcut", "heavyhead", "rollthrust"], []],
+	"rollthrust": ["join", ["battleaxe", "greatsword", "warhammer"], []],
 	"executioner": ["join", ["headlong", "footwork", "wideswing"], []],
 	"mastertop": ["join", ["headlong", "footwork", "wideswing"], []],
 	"unbreakable": ["join", ["headlong", "footwork", "wideswing"], []],

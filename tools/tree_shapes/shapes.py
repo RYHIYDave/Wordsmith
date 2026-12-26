@@ -89,26 +89,28 @@ SHAPES["spellslinger"] = {
     "taken": ["ssload", "ssjump", "ssaim", "sssixth"],
 }
 
-# THREE WEAPONS IN THEIR RACK: axe, greatsword, hammer; the rail over them carries the last three, the one under them what every weapon has
+# THREE WEAPONS IN THEIR RACK: axe, greatsword, hammer; the rail over them carries the last three, the one under them what every weapon has. Each weapon has two ways up from
+# its first talent: the two sides of a shaft, the two edges of the blade
 _up = hard("112,96! 120,82 150,75 198,72")[:-1] + ["198,72!", "294,64!", "390,72!", "440,76!", "476,82!"]
-_low = hard("112,360! 120,380 150,390 204,391")[:-1] + ["204,391!", "294,391!"] + hard("384,391 438,390 468,380 476,360!")
+_low = ["98,386!"] + hard("98,386! 118,391 204,391")[1:-1] + ["204,391!", "294,391!", "384,391!"] + hard("384,391 464,391 484,386!")[1:]
 SHAPES["warrior"] = {
-    "at": {"rend": (112, 336), "twinaxes": (42, 306), "redmist": (112, 240), "bulwark": (34, 168), "headlong": (112, 124),
+    "at": {"rend": (98, 336), "twinaxes": (32, 326), "redmist": (112, 240), "bulwark": (34, 168), "headlong": (112, 124),
         "sweepingcut": (294, 308), "gswhirlwind": (197, 296), "bigskewer": (391, 296), "drilledleap": (263, 236), "secondwind": (325, 170), "footwork": (294, 104),
-        "heavyhead": (476, 336), "tremors": (546, 306), "bulldozer": (476, 240), "thickskin": (550, 126), "wideswing": (476, 126),
+        "heavyhead": (484, 336), "tremors": (551, 306), "bulldozer": (468, 240), "thickskin": (550, 126), "wideswing": (476, 126),
         "honededge": (190, 214), "giantslayer": (396, 216), "rollthrust": (204, 362), "resolute": (384, 362),
         "executioner": (198, 32), "mastertop": (294, 30), "unbreakable": (390, 32),
-        "battleaxe": (112, 386), "greatsword": (294, 391), "warhammer": (476, 386)},
-    "buttons": [112, 294, 476],
-    "weapons": ["battleaxe", "greatsword", "warhammer"],
+        "battleaxe": (98, 386), "greatsword": (294, 391), "warhammer": (484, 386)},
+    "weapons": ["battleaxe", "greatsword", "warhammer"], "buttons": [98, 294, 484],
     "slim": ["honededge", "giantslayer", "rollthrust", "resolute", "executioner", "mastertop", "unbreakable"],
-    "strokes": ["battleaxe! rend! redmist! headlong", "greatsword! sweepingcut!", "warhammer! heavyhead!", "rend twinaxes", "redmist 84,228 54,254! bulwark 54,82! 84,108 headlong", "redmist honededge drilledleap", "drilledleap 300,258 344,246 giantslayer bulldozer",
-        "gswhirlwind sweepingcut bigskewer", "sweepingcut! 263,304! drilledleap!", "drilledleap! 263,100! 294,64! footwork!", "drilledleap! 325,230! secondwind! 325,100! 294,64! footwork!",
-        "heavyhead! bulldozer! 476,172! 402,172! 402,82! 476,82! wideswing!", "bulldozer! 476,172! 550,172! thickskin! 550,82! 476,82! wideswing!", "heavyhead tremors"]
+    "strokes": ["battleaxe! rend! 112,308! redmist! headlong", "greatsword! sweepingcut!", "warhammer! heavyhead!", "rend twinaxes",
+        "rend! 80,308! 80,234! 54,254! bulwark 54,82! 84,106 headlong", "redmist honededge drilledleap", "secondwind giantslayer bulldozer",
+        "gswhirlwind sweepingcut bigskewer", "sweepingcut! 263,304! drilledleap! 263,100! 294,64! footwork!", "sweepingcut! 325,304! secondwind! 325,100! 294,64! footwork!",
+        "heavyhead! 468,308! bulldozer! 468,172! 402,172! 402,82! 476,82! wideswing!", "heavyhead! 502,308! 502,172! 550,172! thickskin! 550,82! 476,82! wideswing!", "heavyhead tremors"]
         + rail(_up, {"headlong": ["112,96!"], "footwork": ["294,64!"], "wideswing": ["476,82!"]}, {"executioner": "198,72", "mastertop": "294,64", "unbreakable": "390,72"})
-        + rail(_low, {"rend": ["112,360!"], "sweepingcut": ["294,391!"], "heavyhead": ["476,360!"]}, {"rollthrust": "204,391", "resolute": "384,391"}),
-    "thin": ["112,152! 142,170! 112,188!", "325,230! 325,304!"],
-    "taken": ["rend", "redmist", "bulwark", "headlong"],
+        + rail(_low, {"battleaxe": ["98,386!"], "greatsword": ["294,391!"], "warhammer": ["484,386!"]}, {"rollthrust": "204,391"})
+        + rail(_low, {"rend": ["98,386!"], "sweepingcut": ["294,391!"], "heavyhead": ["484,386!"], "rollthrust": ["204,391!"]}, {"resolute": "384,391"}),
+    "thin": ["112,152! 142,170! 112,188!"],
+    "taken": ["greatsword", "sweepingcut", "drilledleap", "secondwind", "footwork"],
 }
 
 

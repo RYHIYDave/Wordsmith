@@ -115,7 +115,8 @@ func lay_out(cls: String) -> Dictionary:
 	if shaped:
 		tree["shape"] = Shapes.shape(cls)["title"]
 	var ground: Vector2 = Shapes.ART if shaped else ART
-	var k := minf(1.0, minf(room.x / ground.x, room.y / ground.y))
+	# (a shape's ground may reach five dots past the page's own margin on either side: nothing of it but air lies there)
+	var k := minf(1.0, minf((room.x + (12.0 if shaped else 0.0)) / ground.x, room.y / ground.y))
 	var size := ground * k
 	where = Rect2((Vector2(nu.x0, top) + (room - size) / 2.0).round(), size)
 	var rm: Array = room_of(cls, tree) + ([0] if ROOMS.has(cls) else [])
@@ -264,8 +265,8 @@ func draw(h, level: int, t: float, dt: float) -> void:
 			S.point(I, n["dot"], z, "can", P._rune_of(tree, d), P.sel == d["id"])
 			continue
 		S.point(I, n["dot"], z, "took" if took else ("can" if can else ("open" if opened else "shut")), P._rune_of(tree, d), P.sel == d["id"])
-		if not P.flash.is_empty() and P.flash["id"] == d["id"]:
-			var q: float = P.flash["t"] / 0.8 if not shaped else clampf((P.flash["t"] - Shapes.POUR) / (0.8 - Shapes.POUR), 0.0, 1.0)
+		if not shaped and not P.flash.is_empty() and P.flash["id"] == d["id"]:
+			var q: float = P.flash["t"] / 0.8
 			var g := z + 10.0 + 44.0 * q
 			I.draw_rect(Rect2(n["dot"] - Vector2(g, g) / 2.0, Vector2(g, g)), Color(1, 1, 1, 1.0 - q), false, 4.0)
 	# the ways' names, where the tree has them and there is no thing that says it
@@ -300,8 +301,8 @@ func draw(h, level: int, t: float, dt: float) -> void:
 								if box.has_point((at[f]["dot"] as Vector2).lerp(z["dot"], (u + 1) / 8.0)):
 									bad += 8.0
 				if shaped:
-					for w in _lines["ways"]:
-						for u in w[2]:
+					for way in _lines["ways"]:
+						for u in way[2]:
 							if box.grow(3.0).has_point(u):
 								bad += 3.0
 				if bad < best:
