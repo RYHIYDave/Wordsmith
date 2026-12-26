@@ -438,7 +438,7 @@ const bones = (cx: number, cy: number, yaw: number, long: number, wide: number, 
   A.add({ f: (x, y, z) => {
     const [s, u, h] = c(x, y, z), n = Math.round(s / 0.8), k = h2(n, u < 0 ? 1 : 0, 611 + seed), B = wide * Math.sqrt(mx(0.01, 1 - (ab(s) / (long * 1.06)) ** 2.4)), t = mx(0, h) / high, b = B * mn(1, (0.12 + t * 1.6) ** 0.55) * (1 - 0.22 * mx(0, t - 0.55));
     return mn(mx(ab(ab(u) - b) - 0.13, ab(s - n * 0.8 - (k - 0.5) * 0.14 * h) - 0.11, h - high * (0.25 + 0.85 * k), -h, ab(s) - long), mx(ab(u) - 0.18, ab(h - 0.05) - 0.22, ab(s) - long)) * 0.62;
-  }, m: TIMBER, box: [cx - r, cy - r, -0.3, cx + r, cy + r, high * 1.2 + wide * 0.35], paint: (x, y, z) => { const [s, , h] = c(x, y, z); S.v = grain(h, s, 3) + (h2(Math.round(s / 0.8), 2, 612) - 0.5) * 0.7; if (h < 0.5 && noise(s * 3, h * 5, 613) > 0.5) { S.m = WEED; S.v -= 0.8; } } });
+  }, m: TIMBER, box: [cx - r, cy - r, -0.3, cx + r, cy + r, high * 1.2 + wide * 0.35], paint: (x, y, z) => { const [s, , h] = c(x, y, z); S.v = grain(h, s, 3) + (h2(Math.round(s / 0.8), 2, 612) - 0.5) * 0.7 + 0.7; if (h > 0.55 + 0.5 * h2(Math.round(s / 0.8), 4, 614)) { S.m = PLANK; S.v -= h > high * 0.8 ? 0 : 0.8; } if (h < 0.5 && noise(s * 3, h * 5, 613) > 0.5) { S.m = WEED; S.v -= 0.8; } } });
 };
 /** A TANGLE: spars thrown crosswise, a net over them with its corks, loops of rope. */
 function tangle(cx: number, cy: number): void {

@@ -438,9 +438,32 @@ func _strip() -> void:
 		if is_instance_valid(c):
 			c.visible = false
 	boss.set_meta("ws_scene", true)
+	boss._bar = 0.0
 	h.bar_off = true
 	if M._monsters.fx != null:
 		M._monsters.fx.floaters.clear()
 	for d in M.loot._drops:
 		if is_instance_valid(d["node"]):
 			d["node"].visible = false
+
+
+## (in the film the dark is played as it is meant: the hero strikes nobody, but walks, round and away, and he comes after along the prints)
+var _dark_t := 0.0
+func _hand(hand: String, dt: float) -> void:
+	super(hand, dt)
+	var B = boss.h2
+	if M._arg("film") != "1" or B.form > 1 or _dark_t > 7.0:
+		return
+	# (no blow of the hero's takes him past the dark before it has been seen)
+	if boss.life < boss.max_life * 0.87:
+		h.auto_attack = false
+		h.auto_whirl = false
+	if B.form != 1 or B.dark <= 0.0 or (B.act != null and str(B.act["id"]) == "cage"):
+		return
+	_dark_t += dt
+	h.auto_attack = false
+	h.auto_whirl = false
+	var from: Vector2 = h.world - (B.post as Vector2)
+	var round_ := from.orthogonal().normalized() * -1.0
+	var out := from.normalized() * clampf((4.9 - from.length()) * 1.4, -1.0, 1.0)
+	_steer = Iso.to_screen((round_ + out).x, (round_ + out).y).normalized()

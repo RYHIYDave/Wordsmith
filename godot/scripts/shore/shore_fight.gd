@@ -670,6 +670,10 @@ func _end(dt: float) -> void:
 		# (between the rocks and the fire, where the water is widest)
 		var y: float = 50.2
 		_way_out = [Vector2(_shore_at(y) + 2.0, y), Vector2(_shore_at(y + 0.3) - 2.5, y + 0.3)]
+		# (nor does he strike any more: no sign of a blow)
+		if h.signs != null and is_instance_valid(h.signs):
+			h.signs.queue_free()
+		h.signs = null
 		# (what is said and what he leaves wait till the water is still)
 		var long: float = 11.6 + (_way_out[0] as Vector2).distance_to(m.world) / GOES
 		var talk = m.mgr.main._speech if m.mgr.main != null else null
