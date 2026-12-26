@@ -193,39 +193,55 @@ static func hair_at(m, q: Array) -> Array:
 	return [Vector3(a.x, a.y, q[3]), Vector3(b.x, b.y, q[6])]
 
 
+## WHAT IS SEEN ON A BUST HAS STRUCK IT, and nothing else has: whether a place of his brush or of its ink, `z` up over `w`, `thick` dots, is drawn on the bust's own picture, and is about as
+## deep in the hall as it. (Before, whatever stood up to a tile beyond the brush broke, and however high the brush went over it: in the Hush four of them burst with nothing near them.)
+const DEEP := 1.3
+static func on_it(b: Dictionary, w: Vector2, z: float, thick: float) -> bool:
+	if w.distance_to(b["at"]) > (DEEP if not b["great"] else 1.0):
+		return false
+	var s: Sprite2D = b["node"]
+	var p := Iso.to_screen(w.x, w.y) - Vector2(0, z * 39.2) - Iso.to_screen(b["at"].x, b["at"].y)
+	return Rect2(s.offset + Vector2(4, 3), s.region_rect.size - Vector2(8, 5)).grow(thick).has_point(p)
+
+
 func _swept(m) -> void:
 	var l: String = m._list
 	var t: float = m._anim_t
 	var was: float = float(_swung[1]) if _swung[0] == l and float(_swung[1]) <= t else t - 0.034
 	_swung = [l, t]
-	var S: Array = swing().get(l, [])
-	if S.is_empty() or act == null or hid or m.dead or high > 0.3:
+	if act == null or hid or m.dead or high > 0.3 or not swing().has(l):
 		return
 	var out: Array = act.get("those", []).map(func(q): return q[1]) if int(act["i"]) == I_BODIES else (act["roll"].get("who", []) if int(act["i"]) == I_HEADS and act.has("roll") else [])
+	var by := str(SCULPT_ACTS[int(act["i"])]["id"])
+	var those: Array = Busts.live.list.filter(func(b): return int(b["is"]) != Busts.BROKE and not out.has(b) and clock - float(b.get("met", -9.0)) >= 0.9 and m.world.distance_to(b["at"]) < 5.6)
+	# (the hair itself, from its root to its tip)
 	var before := Vector2.INF
-	# (as he draws back, what the hair itself meets; in the blow also what stands under its way or up to a tile beyond it: there the rope of ink comes down that flies off it)
-	var blow: float = float(SCULPT_ACTS[int(act["i"])]["hit"]) - 0.12
-	for q in S:
+	for q in swing()[l]:
 		if float(q[0]) <= was or float(q[0]) > t:
 			continue
-		var wet: bool = float(q[0]) > blow
 		var H := hair_at(m, q)
-		var r := Vector2(H[0].x, H[0].y)
 		var e := Vector2(H[1].x, H[1].y)
 		var way: Vector2 = (e - before) if before != Vector2.INF and before.distance_to(e) < 1.0 else Vector2.ZERO
 		before = e
-		for b in Busts.live.list:
-			if int(b["is"]) == Busts.BROKE or out.has(b) or clock - float(b.get("met", -9.0)) < 0.9:
+		for b in those:
+			if clock - float(b.get("met", -9.0)) < 0.9:
 				continue
-			var n := Geometry2D.get_closest_point_to_segment(b["at"], r, e + (e - m.world).normalized() * 1.1 if wet and not b["great"] else e)
-			if n.distance_to(b["at"]) > (float(b["r"]) + (0.55 if wet else 0.28) if not b["great"] else 0.6):
-				continue
-			var u: float = clampf(r.distance_to(n) / maxf(0.01, r.distance_to(e)), 0.0, 1.0)
-			var low: float = lerpf(H[0].z, H[1].z, u) - (2.7 if wet else 0.3)
-			if low > (float(b["z"]) + 0.34 if int(b["is"]) == Busts.WHOLE else float(b["h"]) + 0.5):
-				continue
-			b["met"] = clock
-			_breaks(b, way.normalized() * 0.8 + (e - m.world).normalized() * 0.6, 1.0, str(SCULPT_ACTS[int(act["i"])]["id"]))
+			for i in 5:
+				var v: Vector3 = H[0].lerp(H[1], i / 4.0)
+				if on_it(b, Vector2(v.x, v.y), v.z, 6.0):
+					b["met"] = clock
+					_breaks(b, way.normalized() * 0.8 + (e - m.world).normalized() * 0.6, 1.0, by)
+					break
+	# (the ink that has flown off it, as it is drawn in this picture)
+	for q in swing()["ink"].get(l, []):
+		if float(q[0]) <= was or float(q[0]) > t:
+			continue
+		for i in range(1, q.size(), 3):
+			var v: Vector3 = hair_at(m, [0.0, q[i], q[i + 1], q[i + 2], 0.0, 0.0, 0.0])[0]
+			for b in those:
+				if clock - float(b.get("met", -9.0)) >= 0.9 and not b["great"] and on_it(b, Vector2(v.x, v.y), v.z, 3.0):
+					b["met"] = clock
+					_breaks(b, (Vector2(v.x, v.y) - m.world).normalized(), 1.0, by)
 
 
 func _cut(m, hero, kick: float) -> void:

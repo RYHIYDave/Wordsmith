@@ -162,7 +162,7 @@ func _swing_is_drawn() -> void:
 	var all := 0.0
 	var n := 0
 	for l in R.swing():
-		if l == "cross":
+		if l in ["cross", "ink"]:
 			continue
 		var far := 0.0
 		for side in 8:
@@ -184,6 +184,73 @@ func _swing_is_drawn() -> void:
 		worst = maxf(worst, far)
 		print("CENSCULP %s: said and drawn at most %.1f dots apart" % [l, far])
 	print("CENSCULP swing: %d moments, %.1f dots apart in the middle, %.1f at most" % [n, all / maxf(1.0, n), worst])
+	# (AND THE INK: every place of it that strikes is a place where ink is drawn)
+	for l in R.swing()["ink"]:
+		if l == "cross":
+			continue
+		var off := 0.0
+		var m := 0
+		for side in 8:
+			boss.face = Vector2.from_angle(PI / 4.0 * side + 0.2)
+			for q in R.swing()["ink"][l]:
+				boss._list = l
+				boss._anim_t = float(q[0]) + 0.004
+				boss._show()
+				var D := _dots(_shown(boss._sprite), boss._sprite)
+				for i in range(1, q.size(), 3):
+					var v: Vector3 = R.hair_at(boss, [0.0, q[i], q[i + 1], q[i + 2], 0.0, 0.0, 0.0])[0]
+					var p: Vector2 = boss._sprite.get_parent().to_global(Vector2.ZERO) + Iso.to_screen(v.x, v.y) - Iso.to_screen(boss.world.x, boss.world.y) - Vector2(0, v.z * 39.2)
+					var near := 99.0
+					for d in D:
+						near = minf(near, d.distance_to(p))
+					off = maxf(off, near)
+					m += 1
+		print("CENSCULP %s the ink: %d places, a drawn dot at most %.1f from each" % [l, m, off])
+
+
+## THE PICTURE A SPRITE SHOWS (what of it is drawn: over nought); and its drawn dots in the world, every second of them.
+func _shown(s: Sprite2D) -> Image:
+	var tex: Texture2D = s.texture
+	var img: Image
+	if tex is AtlasTexture:
+		img = tex.atlas.get_image().get_region(Rect2i(tex.region))
+	else:
+		img = tex.get_image()
+	if s.region_enabled:
+		img = img.get_region(Rect2i(s.region_rect))
+	return img
+
+
+func _dots(img: Image, s: Sprite2D, off := Vector2.INF) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var o: Vector2 = s.offset if off == Vector2.INF else off
+	var w := img.get_width()
+	for y in range(0, img.get_height(), 2):
+		for x in range(0, w, 2):
+			if img.get_pixel(x, y).r > 0.002:
+				out.append(s.to_global(o + Vector2(w - 1 - x if s.flip_h else x, y)))
+	return out
+
+
+func _in_lane(b: Dictionary, q: Dictionary) -> bool:
+	var d: Vector2 = b["at"] - Vector2(q["x"], q["y"])
+	var f := Vector2(q["fx"], q["fy"])
+	return d.dot(f) > -0.4 and d.dot(f) < float(q["a"]) + 0.4 and absf(d.cross(f)) < float(q["w"]) + 0.45
+
+
+## HOW FAR HIS PICTURE IS FROM A BUST'S AS IT BREAKS, dots: measured on the two pictures as they are drawn, his with his brush and the ink off it; nought where one lies on the other.
+var _touched: Array = []
+func _gap(b: Dictionary, was: int) -> float:
+	var q: Array = Busts.live.pics[("stand%d" if was == Busts.WHOLE else "less%d") % b["i"]]
+	var img: Image = Busts.live.sheet.get_image().get_region(Rect2i(q[0], q[1], q[2], q[3]))
+	var A := _dots(img, b["node"], -Vector2(q[4], q[5]))
+	var box := Rect2(b["node"].to_global(-Vector2(q[4], q[5])), Vector2(q[2], q[3])).grow(120.0)
+	var best := 999.0
+	for d in _dots(_shown(boss._sprite), boss._sprite):
+		if box.has_point(d):
+			for e in A:
+				best = minf(best, d.distance_squared_to(e))
+	return sqrt(best) if best < 999.0 * 999.0 and best != 999.0 else 999.0
 
 
 ## He is set before a group, his stroke goes through it.
@@ -684,6 +751,9 @@ func _fight() -> void:
 		print("CENSFIGHT APART: half the time more than %.1f tiles, a quarter of it less than %.1f, a tenth less than %.1f" % [_apart[_apart.size() / 2], _apart[_apart.size() / 4], _apart[_apart.size() / 10]])
 	print("CENSFIGHT %d of his strokes and rides fell; %d busts left standing in them" % [_fallen, _in_them])
 	print("CENSFIGHT %d lanes of heads told; along %d of them no head came" % [_lanes_told, _lanes_empty])
+	if not _touched.is_empty():
+		_touched.sort()
+		print("CENSFIGHT %d busts broken by his brush, its ink or a stroke: in %d of them nothing of his lay on it (at most %.0f dots off)" % [_touched.size(), _touched.filter(func(g): return g > 4.0).size(), _touched[-1]])
 	print("CENSFIGHT HE IS SEEN, whole and on his feet, %.0f of 100 of it; gone %.1f s, blind %.1f s" % [100.0 * (t - away) / t, away, opened])
 	print("CENSSOUNDS " + JSON.stringify(boss.h2.get("heard") if boss.h2 != null else []))
 	print("CENSFIGHT %.1f s: %s; his life %d%% left, the hero's %d%%; struck %d times, the worst blow %d%%; flasks %d; he %.1f tiles off the middle, at %s, his last %s" % [t, "HE IS DEAD" if boss.dead else "time", roundi(100.0 * maxf(0.0, boss.life) / boss.max_life), roundi(100.0 * h.life / h.max_life), blows, roundi(100.0 * worst), flasks, boss.world.distance_to(MID), boss.world.snapped(Vector2(0.1, 0.1)), boss.h2.log_.slice(-3).map(func(q): return "%s %s" % [q[1], q[0]])])
@@ -726,6 +796,13 @@ func _passes(t: float) -> void:
 		if int(_was_is.get(b["i"], Busts.WHOLE)) != int(b["is"]):
 			var whose: Array = by.keys().filter(func(k): return int(by[k]) != int(_was_by.get(k, 0)))
 			print("CENSFIGHT   %.1f s: picture %d: bust %d of group %d %s, %s, under %s" % [t, Engine.get_process_frames() - _walked_in - 1, b["i"], b["g"], "BROKEN" if int(b["is"]) == Busts.BROKE else "its head gone", whose, str(boss.h2.acts()[boss.h2.act["i"]]["id"]) if boss.h2.act != null else "-"])
+			# (his brush or its ink has done it, not a head and not a stroke that runs over the floor there: do the two pictures touch?)
+			if M._arg("fast") == "1" and int(b["is"]) == Busts.BROKE and not whose.is_empty() and str(whose[0]).begins_with("cens:"):
+				var floor_: bool = M._monsters.perils.list.any(func(q): return (q.get("a1") == "cens:stroke" or q.get("a1") == "sculp:ride") and q.get("src") == boss and float(q["t"]) > -0.1 and float(q["t"]) < 2.5 and _in_lane(b, q))
+				var g: float = 0.0 if floor_ else _gap(b, int(_was_is.get(b["i"], Busts.WHOLE)))
+				_touched.append(g)
+				if g > 4.0:
+					print("CENSFIGHT   %.1f s: BROKEN WITH NOTHING ON IT: bust %d of group %d, %s, his picture %.0f dots from it" % [t, b["i"], b["g"], whose[0], g])
 			_was_is[b["i"]] = int(b["is"])
 	_was_by = by.duplicate()
 	# (A LANE THAT IS TOLD AND NO HEAD COMES ALONG IT: a sign without a blow)
