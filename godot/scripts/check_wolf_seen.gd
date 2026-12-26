@@ -267,7 +267,7 @@ func _fall() -> void:
 		var hid := 0.0
 		var cried := 0.0
 		_way = 1.0 if k % 4 < 2 else -1.0
-		while u < 14.0 and not W.ph in ["pounce", "skid", "haul"]:
+		while u < 14.0 and not W.ph in ["skid", "haul"]:
 			await M.get_tree().process_frame
 			var dt: float = M.get_process_delta_time()
 			u += dt
@@ -287,7 +287,7 @@ func _fall() -> void:
 		behind.append(snappedf(hid, 0.01))
 		long.append(snappedf(cried, 0.01))
 	print("WOLFFALL %d howls: over no block %d, over one %d, over two %d; behind a piece that falls %.2f s at most, %.3f as a rule; from his cry to the lake %.2f to %.2f s; the ice came down %d times and struck %d" % [n, over[0], over[1], over[2], behind.max(), behind.reduce(func(a, b): return a + b) / n, long.min(), long.max(), W.tally["ice"][0], W.tally["ice"][1]])
-	print("WOLFFALL as he sinks for his leap the ice hides nothing of him %d times, a part %d, more than half %d" % crouched)
+	print("WOLFFALL as he sinks for his leap the ice hides nothing of him %d times, a part %d, more than half %d; he goes through a block %d times of %d" % (crouched + [W.tally["blocks"][0], n]))
 	print("WOLFFALL behind it: %s; how high the pieces' tops are: %s" % [behind, range(M.lake.land["ice"].size()).map(func(q): return W.ice.top_of(q))])
 
 

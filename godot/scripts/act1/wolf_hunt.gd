@@ -686,7 +686,9 @@ func _crouch_begins(m, hero) -> void:
 	if d.length() > float(POUNCE["most"]) + 0.9:
 		plan.push_front(now)
 		if _far_for > 1.1:
-			# (whoever keeps away from him: at him in one run, and past him)
+			# (whoever keeps away from him: at him in one run, and past him; that is then his everyday thing, and a great one comes next)
+			if plan[0] == "pounce":
+				plan.pop_front()
 			now = "runby"
 			_by_begins(m, hero)
 			return
@@ -1477,7 +1479,7 @@ func _next_hop(m, hero) -> void:
 		for a in [0.0, 0.3, -0.3, 0.6, -0.6]:
 			for r in [2.4, 2.1, 2.8]:
 				var p: Vector2 = thru.world + w.rotated(a) * r
-				var worse: float = _behind_ice(p, hero.world - p) + absf(a) * 1.6 + absf(r - 2.4)
+				var worse: float = maxf(0.0, _behind_ice(p, hero.world - p) - 2.0) + absf(a) * 3.0 + absf(r - 2.4)
 				if worse < least and ok(m, p, 0.55) and p.distance_to(hero.world) < 5.2:
 					least = worse
 					end = p
@@ -1486,7 +1488,7 @@ func _next_hop(m, hero) -> void:
 		for a in [0.0, 0.4, -0.4, 0.8, -0.8, 1.3, -1.3]:
 			for r in [3.6, 4.2, 3.0]:
 				var p: Vector2 = hero.world + d.normalized().rotated(a) * r
-				var worse: float = _behind_ice(p, hero.world - p) + absf(a) * 1.2 + absf(r - 3.6) * 0.5
+				var worse: float = maxf(0.0, _behind_ice(p, hero.world - p) - 2.0) + absf(a) * 1.2 + absf(r - 3.6) * 0.5
 				if worse < least and ok(m, p, 0.6) and p.distance_to(at_) < 6.5:
 					least = worse
 					end = p
