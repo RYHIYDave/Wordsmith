@@ -9,21 +9,31 @@ import type { Layout } from '../src/art/solid/world';
 import * as C from '../src/art/troll_city';
 import type { Jungle } from '../src/art/troll_city';
 import * as J from '../src/art/troll_city_jungle';
+import { JH, JW, paintWayJungle } from '../src/art/troll_way_jungle';
 import { GH, GW, paintWay } from '../src/art/troll_way_ground';
 import type { Floor } from '../src/art/troll_way_ground';
 import { LOW } from '../src/art/troll_way_plan';
 
 const TMP = process.env.WS_TMP ?? 'node_modules/.cache/solid';
-export function cityJungle(): Jungle {
+/** (the forest round the hall alone, kept by itself: it changes seldom) */
+function hallJungle(): J.Painted {
   const sum = createHash('sha1');
   for (const f of ['troll_city_jungle.ts', 'jungle_camp.ts', 'jungle_kit.ts']) sum.update(fs.readFileSync(`src/art/${f}`));
+  const at = `${process.env.WS_JUNGLE ?? TMP}/troll_hall_${sum.digest('hex').slice(0, 12)}.rgb`, n = J.PW * J.PH;
+  if (!fs.existsSync(at)) { const p = J.paintJungle(); fs.mkdirSync(TMP, { recursive: true }); fs.writeFileSync(at, deflateSync(Buffer.concat([Buffer.from(p.rgb.buffer), Buffer.from(p.near.buffer)]), { level: 1 })); return p; }
+  const b = inflateSync(fs.readFileSync(at));
+  return { rgb: new Uint8ClampedArray(b.subarray(0, n * 4)), near: new Float32Array(new Uint8Array(b.subarray(n * 4, n * 8)).buffer) };
+}
+export function cityJungle(): Jungle {
+  const sum = createHash('sha1');
+  for (const f of ['troll_city_jungle.ts', 'jungle_camp.ts', 'jungle_kit.ts', 'troll_way_jungle.ts', 'troll_way_plan.ts']) sum.update(fs.readFileSync(`src/art/${f}`));
   sum.update(JSON.stringify(C.leafColours()) + C.OWN_ROWS + C.JUNGLE_ROWS);
-  const at = `${process.env.WS_JUNGLE ?? TMP}/troll_city_${sum.digest('hex').slice(0, 12)}.jungle`, n = J.PW * J.PH;
+  const at = `${process.env.WS_JUNGLE ?? TMP}/troll_city_${sum.digest('hex').slice(0, 12)}.jungle`, n = JW * JH;
   if (fs.existsSync(at)) {
     const b = inflateSync(fs.readFileSync(at)), k = b.readUInt32LE(0);
     return { rows: JSON.parse(b.toString('utf8', 4, 4 + k)), c: new Uint8Array(b.subarray(4 + k, 4 + k + n)), near: new Float32Array(new Uint8Array(b.subarray(4 + k + n, 4 + k + n * 5)).buffer) };
   }
-  const p = J.paintJungle(), q = C.numbered(p.rgb, p.near), rows = Buffer.from(JSON.stringify(q.rows)), len = Buffer.alloc(4);
+  const p = hallJungle(), all = paintWayJungle(p), q = C.numberedAll(all.rgb, all.near, C.numbered(p.rgb, p.near).rows), rows = Buffer.from(JSON.stringify(q.rows)), len = Buffer.alloc(4);
   len.writeUInt32LE(rows.length, 0);
   fs.mkdirSync(TMP, { recursive: true });
   fs.writeFileSync(`${at}.${process.pid}`, deflateSync(Buffer.concat([len, rows, Buffer.from(q.c), Buffer.from(q.near.buffer)]), { level: 1 }));

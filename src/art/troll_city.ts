@@ -18,6 +18,7 @@ import type { Put } from './troll_city_things';
 // (THE WAY TO IT, in the same map: past his street this file asks troll_way.ts)
 import * as W from './troll_way';
 import { LOW, MH, START, MW, allOpen, isWay, levelOf } from './troll_way_plan';
+import { JH, JW, JX, JY, clearing } from './troll_way_jungle';
 
 const { S } = A, { BAMBOO, BARK, BONE, CRIMSON, EARTH, EMBER, FIRE, FLAME, GRASS, HEART, HIDE, LEAF, MOSS, PALM, PAVE, STONE, STRAW, TUSK, ab, fr, hy, mn, mx } = T;
 const R9 = (q: string): RGB[] => q.split(' ').map((h) => [0, 2, 4].map((k) => parseInt(h.slice(k, k + 2), 16)) as RGB);
@@ -101,9 +102,13 @@ export function cityMap(): { w: number; h: number; tiles: number[]; walk: number
   const w = MW, tiles: number[] = [], walk: number[] = [], H = standing();
   const own = new Set(H.camps.map((c) => Math.floor(c.at[1]) * w + Math.floor(c.at[0])));
   own.add(Math.floor(H.fire[1]) * w + Math.floor(H.fire[0]));
+  // (closed ground is in the picture wherever a hero can stand so near that his screen shows it)
+  const O = Float32Array.from({ length: w * MH }, (_, k) => allOpen((k % w) + 0.5, Math.floor(k / w) + 0.5)), S1 = 700, S2 = 372, cols = new Map<number, number[]>();
+  O.forEach((o, k) => { if (o > 0.35) { const i = k % w, j = Math.floor(k / w), X = i - j; if (!cols.has(X)) cols.set(X, []); cols.get(X)!.push(i + j); } });
+  const inPicture = (i: number, j: number): boolean => { for (let X = i - j - Math.ceil(S1 / 32); X <= i - j + S1 / 32; X++) if (cols.get(X)?.some((q) => ab(q - i - j) * 16 < S2)) return true; return false; };
   for (let j = 0; j < MH; j++) for (let i = 0; i < w; i++) {
-    const x = i + 0.5, y = j + 0.5, o = allOpen(x, y), X = (x - y) * 32, Y = (x + y - 2 * MID) * 16, free = o > 0.35;
-    tiles.push(free ? 1 : ab(X) < OX + 40 && Y > -OY - 40 && Y < PH - OY + 40 ? 2 : 0);
+    const x = i + 0.5, y = j + 0.5, o = O[j * w + i], X = (x - y) * 32, Y = (x + y - 2 * MID) * 16, free = o > 0.35;
+    tiles.push(free ? 1 : (ab(X) < OX + 40 && Y > -OY - 40 && Y < PH - OY + 40) || inPicture(i, j) ? 2 : 0);
     walk.push((isWay(x, y) ? W.wayWalk(x, y) : free) && !own.has(j * w + i) && !H.hard.some(([a, b, r]) => hy(mx(0, ab(a - x) - 0.5), mx(0, ab(b - y) - 0.5)) < r * 0.72) ? 1 : 0);
   }
   return { w, h: MH, tiles, walk, start: START, lies: LIES };
@@ -153,17 +158,30 @@ export function numbered(rgb: Uint8ClampedArray, near: Float32Array): Jungle {
   }
   return { c, near, rows: Array.from({ length: JUNGLE_ROWS }, (_, i) => C.slice(i * 9, i * 9 + 9).map((q) => q.map(Math.round) as RGB)) };
 }
+/** THE WHOLE FOREST, round the way as well (troll_way_jungle.ts), in the colours chosen for the hall's. */
+export function numberedAll(rgb: Uint8ClampedArray, near: Float32Array, rows: RGB[][]): Jungle {
+  const P = [...ownColours(), ...rows.flat()], first = OWN_ROWS * 9, leaves = STRAW * 9, to = new Map<number, number>(), c = new Uint8Array(JW * JH), far = (a: ArrayLike<number>, b: ArrayLike<number>): number => 2 * (a[0] - b[0]) ** 2 + 4 * (a[1] - b[1]) ** 2 + 3 * (a[2] - b[2]) ** 2;
+  for (let i = 0; i < JW * JH; i++) {
+    if (!rgb[i * 4 + 3]) continue;
+    const v = (rgb[i * 4] >> 1 << 16) | (rgb[i * 4 + 1] >> 1 << 8) | (rgb[i * 4 + 2] >> 1);
+    let k = to.get(v);
+    if (k === undefined) { let m = 1e9; k = 0; const q = [((v >> 16) & 255) * 2 + 1, ((v >> 8) & 255) * 2 + 1, (v & 255) * 2 + 1]; for (let j = leaves; j < P.length; j++) { if (j >= leaves + 27 && j < first) continue; const e = far(P[j], q); if (e < m) (m = e), (k = j); } to.set(v, k); }
+    c[i] = k + 1;
+  }
+  return { c, near, rows };
+}
 let jungle: Jungle | null = null;
 const none: A.Dot = { c: 0, stand: false, id: 0, d: 0, tag: 0, z: 0 };
 /** A dot of the place: what is built, or the jungle before or behind it. */
 export function dot(X: number, Y: number, ground: boolean): A.Dot {
-  const sx = X, sy = Y - 2 * MID * 16, i = sx + OX, j = sy + OY, k = i >= 0 && j >= 0 && i < PW && j < PH ? j * PW + i : -1, c = k >= 0 ? jungle!.c[k] : 0;
+  const sx = X, sy = Y - 2 * MID * 16, i = sx + JX, j = sy + JY, k = i >= 0 && j >= 0 && i < JW && j < JH ? j * JW + i : -1, c = k >= 0 ? jungle!.c[k] : 0;
   // (deep in it there is nothing else)
-  if (c && open((sx / 32 + sy / 16) / 2, (sy / 16 - sx / 32) / 2) < -6 && !built(sx, sy)) { none.c = c; none.stand = false; none.id = 0; none.d = 0; none.tag = 0; none.z = 0; return none; }
+  const free = c ? clearing(MID + (sx / 32 + sy / 16) / 2, MID + (sy / 16 - sx / 32) / 2) : 9;
+  if (c && free < -6 && !built(sx, sy)) { none.c = c; none.stand = false; none.id = 0; none.d = 0; none.tag = 0; none.z = 0; return none; }
   const o = A.look(X, Y, ground);
   if (!c) return o;
-  const floor = o.id <= A.W * A.H, foot = o.d * 16 - 2 * MID * 16 + OY, key = !o.c ? -1e9 : floor ? (open((sx / 32 + sy / 16) / 2, (sy / 16 - sx / 32) / 2) > 0.1 ? 1.5 * j + 3 : 1.5 * j - 30) : 1.5 * foot + 0.5 * mx(0, foot - j);
-  if (jungle!.near[k] > key || (floor && open((sx / 32 + sy / 16) / 2, (sy / 16 - sx / 32) / 2) < -0.6)) { o.c = c; o.stand = false; o.id = 0; o.d = 0; }
+  const floor = o.id <= A.W * A.H, foot = o.d * 16 - 2 * MID * 16 + JY, key = !o.c ? -1e9 : floor ? (free > 0.1 ? 1.5 * j + 3 : 1.5 * j - 30) : 1.5 * foot + 0.5 * mx(0, foot - j);
+  if (jungle!.near[k] > key || (floor && free < -0.6)) { o.c = c; o.stand = false; o.id = 0; o.d = 0; }
   return o;
 }
 /** What the fire's smoke is torn by: a picture that closes on itself. */
@@ -185,7 +203,7 @@ export function layCity(layout: Layout, J: Jungle, way: Floor | null = null): La
   const Q = standing();
   Q.still.forEach((p) => A.add(p));
   W.wayStands().still.forEach((p) => A.add(p));
-  boxes = Q.still.map(({ box: b }) => [(b[0] - b[4]) * 32, (b[0] + b[1] - 2 * MID) * 16 - b[5] * A.ZPX, (b[3] - b[1]) * 32, (b[3] + b[4] - 2 * MID) * 16]);
+  boxes = [...Q.still, ...W.wayStands().still].map(({ box: b }) => [(b[0] - b[4]) * 32, (b[0] + b[1] - 2 * MID) * 16 - b[5] * A.ZPX, (b[3] - b[1]) * 32, (b[3] + b[4] - 2 * MID) * 16 - b[2] * A.ZPX]);
   A.lamp(MID, MID, 0.24, 1.4, 1);
   A.seal();
   const movers: Mover[] = [], M = (kind: string, i: number, p: number[], steps: (Put[] | null)[]): void => { movers.push({ kind, i, x: p[0], y: p[1], steps } as Mover); };

@@ -11,7 +11,7 @@ import { open as hallOpen } from './troll_city_jungle';
 const mx = Math.max, mn = Math.min, ab = Math.abs, hy = Math.hypot;
 export type P2 = [number, number];
 /** The middle of the hall (troll_city.ts MID), how wide and long the whole map is. */
-export const MID = 46, MW = 106, MH = 154;
+export const MID = 46, MW = 118, MH = 168;
 /** One of height, as tiles along the eye's line. */
 export const UP = ZPX / 32;
 

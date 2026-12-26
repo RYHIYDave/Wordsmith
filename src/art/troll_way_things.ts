@@ -31,7 +31,7 @@ export function terrace(x0: number, x1: number, y: number, z0: number, z1: numbe
   for (const [a, b] of [[x0, gap[0] - gap[1]], [gap[0] + gap[1], x1]]) {
     // (cut into stretches, so that a dot asks only the one it is at)
     const n = Math.ceil((b - a) / 3);
-    for (let k = 0; k < n; k++) { const p = a + ((b - a) * k) / n, q = a + ((b - a) * (k + 1)) / n; out.push({ f, box: [p, y - 0.6, z0 - 0.05, q, y + 0.62, z1 + 0.12], stand: false, d: p + y,
+    for (let k = 0; k < n; k++) { const p = a + ((b - a) * k) / n, q = a + ((b - a) * (k + 1)) / n; out.push({ f, box: [p, y - 0.6, z0 - 0.05, q, y + 0.62, z1 + 0.12], stand: false, d: p + y - 2 * z0 * UP,
       m: (x, Y, z) => { const [j, i, g] = course(x, z - z0, H, 1.12, s), n1 = noise(x * 1.5 + 4, z * 1.8 + Y, s) * 0.7 + noise(x * 5, z * 5, s + 1) * 0.3 + (z > z1 - 0.12 ? 0.2 : 0) + mx(0, 0.35 - (z - z0)) * 0.55 + (g < 0.035 ? 0.1 : 0) + 0.12 * (h2(i, j, s + 9) - 0.5); return n1 > 0.72 ? MOSS : STONE; },
       v: (x, Y, z) => { const [j, i, g] = course(x, z - z0, H, 1.12, s); return worn(x, Y, z, s) + (h2(i, j, s + 5) - 0.5) * 1.0 + (g < 0.03 ? -1.6 : g < 0.07 ? 0.35 : 0) + (noise(x * 7, 3, s + 4) > 0.74 && z < z1 - 0.3 ? -0.5 : 0); } }); }
   }
@@ -48,14 +48,14 @@ export function flight(x: number, half: number, y0: number, y1: number, z0: numb
         const [i, g] = seg(X - x), back = 0.07 * h2(i, k, s + 2), low = 0.05 * h2(i, k, s + 3), e = 0.05 * mx(0, 1 - g / 0.08), broke = h2(i, k, s + 4) > 0.72 ? egg(X, Y, z, x + (i + 0.5 - 0.4 * h2(k, s, 1) - 0.5 * (k & 1)) * 1.5 + 0.5, front, top, 0.4, 0.26, 0.24) : 9;
         const a = Y - front + back + e, c = z - top + low + e;
         return mx(hy(mx(0, a + 0.05), mx(0, c + 0.05)) - 0.05 + mn(0, mx(a + 0.05, c + 0.05)), ab(X - x) - half, y0 - 0.3 - Y, -broke) * 0.85;
-      }, box: [x - half, y0 - 0.3, z0 - 0.05, x + half, front + 0.05, top + 0.05], stand: false, d: x + front - 0.5,
+      }, box: [x - half, y0 - 0.3, z0 - 0.05, x + half, front + 0.05, top + 0.05], stand: false, d: x + front - 0.5 - 2 * z0 * UP,
       m: (X, Y, z) => { const [, g] = seg(X - x), rim = half - ab(X - x), n1 = noise(X * 1.6 + 4, Y * 1.6 + z * 2, s) * 0.7 + noise(X * 6, Y * 6 + z * 6, s + 1) * 0.3 + mx(0, 0.9 - rim) * 0.26 + (z < top - R + 0.12 ? 0.1 : 0) - (rim > 1.5 ? 0.06 : 0); return n1 > 0.74 ? MOSS : g < 0.02 ? EARTH : PAVE; },
       v: (X, Y, z) => { const [i, g] = seg(X - x); return -0.5 + (h2(i, k, s + 5) - 0.5) * 0.9 + (noise(X * 5, Y * 5 + z * 5, s + 6) - 0.5) * 0.9 + (g < 0.03 ? -1.5 : 0) + (z < top - 0.09 && z > top - 0.13 ? 0 : 0); },
     });
     // (the steps between: two flat blocks against each riser, never quite straight)
     for (let q = 0; q < 2; q++) {
       const cx = x - 0.62 + q * 1.24 + (h2(k, q, s + 7) - 0.5) * 0.2, w = 0.5 + 0.1 * h2(k, q, s + 8), t = (h2(k, q, s + 9) - 0.5) * 0.24, h = R * (0.44 + 0.12 * h2(k, q, s + 10)), D = 0.2, V = turned(cx, front + D * 0.55, t);
-      out.push({ f: V((u, v, z) => block(u, v, z - (top - R), 0, 0, h / 2 - 0.1, w, D, h / 2 + 0.1, 0.05) * 0.9), m: (X, Y, z) => (noise(X * 3, Y * 3 + z * 3, s + 11) > 0.74 ? MOSS : PAVE), v: (X, Y, z) => -0.2 + worn(X, Y, z, s + 12) * 0.7, box: [cx - 0.75, front - 0.25, top - R - 0.05, cx + 0.75, front + 0.55, top - R + h + 0.08], stand: false, d: x + front });
+      out.push({ f: V((u, v, z) => block(u, v, z - (top - R), 0, 0, h / 2 - 0.1, w, D, h / 2 + 0.1, 0.05) * 0.9), m: (X, Y, z) => (noise(X * 3, Y * 3 + z * 3, s + 11) > 0.74 ? MOSS : PAVE), v: (X, Y, z) => -0.2 + worn(X, Y, z, s + 12) * 0.7, box: [cx - 0.75, front - 0.25, top - R - 0.05, cx + 0.75, front + 0.55, top - R + h + 0.08], stand: false, d: x + front - 2 * z0 * UP });
     }
   }
   return out;
