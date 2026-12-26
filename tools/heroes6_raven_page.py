@@ -4,6 +4,8 @@ and from pictures out of the running game (tools/raven_stills.sh).
   python3 tools/heroes6_raven_page.py <out dir> sides|row|shapes|face|dead            from the baked files
   python3 tools/heroes6_raven_page.py <out dir> game <name> <dir of a floor's pictures> <picture:what is said of it@where its middle is>...
   python3 tools/heroes6_raven_page.py <out dir> crowd <name> <picture file:what is said of it>...
+  python3 tools/heroes6_raven_page.py <out dir> whole <name> <picture file@where its middle is> <picture file@...>       one page to look at on a phone: her in the row, from four sides, her dead, two
+                                                                                                              pictures out of the game
 The heroes' sheets may be one byte a dot, a place in the list of colours of the same file (`inks`; hers for none to five of her dead `inks_by_dead`)."""
 import json, os, sys
 import numpy as np
@@ -78,13 +80,19 @@ def sides(out):
     saved(big(can, K), out, 'a_from_eight_sides.png')
 
 
+def shape(a):
+    """Which dots are the figure's own: not the thin edge of light the game lays round every friend (its colour, and it touches the ground behind)."""
+    on = a[..., 3] > 0; r, g, b = (a[..., i].astype(int) for i in range(3)); q = np.pad(on, 1); by = ~(q[:-2, 1:-1] & q[2:, 1:-1] & q[1:-1, :-2] & q[1:-1, 2:])
+    return on & ~(by & (g - r > 40) & (b - r > 60) & (abs(b - g) < 60))
+
+
 def row(out, flat=False):
     O = others(); W, HH, K = 92, 116, 3; ims = []
     for s, bg in ([('front', PALE), ('sideL', PALE), ('back', PALE)] if flat else [('front', MID), ('frontL', DARK), ('back', PALE)]):
         can = ground(W * len(O), HH, bg)
         for i, (n, b, l) in enumerate(O):
             a, ax, ay = b.frame(s, l, 0, 2 if n[0] == 'N' and n[1] == 'E' else None)
-            if flat: m = a[..., 3] > 150; a[m] = (30, 26, 42, 255); a[~m] = 0
+            if flat: m = shape(a); a[m] = (30, 26, 42, 255); a[~m] = 0
             paste(can, a, i * W + W // 2 - ax, HH - 14 - ay)
         ims.append(big(can, K))
         if not flat and s == 'front': small = big(can, 1)
@@ -143,6 +151,24 @@ def crowd(out, name, *what):
     saved(stacked(ims), out, name)
 
 
+def whole(out, name, walks, lifts):
+    """One page, 2400 wide, few words, large: in the row with the seven others; from four sides; her five and the champion; two pictures out of the running game, three times enlarged."""
+    INK, WARM = (28, 26, 36), (250, 238, 214)
+    def told(t, h=104): im = Image.new('RGB', (2400, h), INK); ImageDraw.Draw(im).text((1200, h // 2 + 2), t, font=font(68), fill=WARM, anchor='mm'); return im
+    O = others(); W, HH = 100, 116; can = ground(W * 8, HH, MID)
+    for i, (n, b, l) in enumerate(O): a, ax, ay = b.frame('front', l, 0, 5 if n == 'NECROMANCER' else None); paste(can, a, i * W + W // 2 - (6 if n == 'NECROMANCER' else 0) - ax, HH - 13 - ay)
+    ims = [told('The Necromancer', 130), big(can, 3), told('From four sides')]; can = ground(400, 116, MID); b = raven()
+    for i, (s, dx) in enumerate([('toward', 4), ('sideL', 14), ('away', -4), ('front', -8)]): a, ax, ay = b.frame(s, 'stand', 0, 5); paste(can, a, i * 100 + 50 + dx - ax, 104 - ay)
+    ims += [big(can, 6), told('Her dead')]; best = {'guard': 'frontL', 'lady': 'front', 'cook': 'front', 'jester': 'toward', 'digger': 'toward', 'champion': 'front'}
+    for r in range(2):
+        can = ground(400, 88, MID); foot = Image.new('RGB', (2400, 84), MID); d = ImageDraw.Draw(foot)
+        for i, (w, n) in enumerate(NAMES[r * 3:r * 3 + 3]): c = w == 'champion'; a, ax, ay = raven(w).frame(best[w], 'giant_stand' if c else 'dead_stand', 0); paste(can, a, 66 + i * 134 - (8 if c else 0) - ax, 76 - (4 if c else 0) - ay); d.text((400 + i * 800, 34), n, font=font(60), fill=WARM, anchor='mm', stroke_width=5, stroke_fill=(30, 26, 40))
+        ims += [big(can, 6), foot]
+    ims += [told('In the game')]; two = Image.new('RGB', (2400, 768), INK)
+    for i, w in enumerate((walks, lifts)): f, at = w.rsplit('@', 1); x, y = map(int, at.split(',')); two.paste(Image.open(f).convert('RGB').crop((x - 199, y - 128, x + 199, y + 128)).resize((1194, 768), 0), (i * 1206, 0))
+    saved(stacked(ims + [two]), out, name)
+
+
 if __name__ == '__main__':
     out, what, *more = sys.argv[1:]; os.makedirs(out, exist_ok=True)
-    {'sides': sides, 'row': row, 'shapes': lambda o: row(o, True), 'face': face, 'dead': dead, 'game': game, 'crowd': crowd}[what](out, *more)
+    {'sides': sides, 'row': row, 'shapes': lambda o: row(o, True), 'face': face, 'dead': dead, 'game': game, 'crowd': crowd, 'whole': whole}[what](out, *more)

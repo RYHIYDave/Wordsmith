@@ -16,7 +16,7 @@ import { SPIN, SIDES as TURNED } from '../src/art/heroes6/necromancer';
 import type { WuSide } from '../src/art/warrior_up';
 import { turnedStage } from '../src/art/warrior_up';
 import { stage } from '../src/art/skin';
-import { CROWN5, CROWN5_LIT, FLAME5, overOf } from '../src/art/heroes6/raven_queen';
+import { CROWN5, CROWN5_LIT, FLAME5, overOf, ravenOver } from '../src/art/heroes6/raven_queen';
 import { RAVEN_MOVES as MOVES, STRIDES, paintRavenMove as paintMove, ravenBladeLine, ravenEdgeAt, ravenPose as poseOf } from '../src/art/heroes6/raven_queen_moves';
 import { CCANVAS, CHAMP_CANVAS, CHAMP_MOVES, COURT, COURT_MOVES, champPose, courtPose, paintChampion, paintCourt } from '../src/art/heroes6/raven_court';
 import type { Courtier } from '../src/art/heroes6/raven_court';
@@ -106,7 +106,7 @@ if (mode === 'paint') {
       const show = shown(l);
       l.at.forEach(([m, f], i) => {
         if (show[i] !== i) return;
-        const c = poseOf(m, f).grow > 0.02 ? { w: 600, h: 440, ax: 300, ay: 320 } : { w: 320, h: 270, ax: 160, ay: 190 }, p = paintMove(m, f / 30, side, { marked: true }, c), q = poseOf(m, f), e = ravenBladeLine(p.bones.top, p.bones.way, p.bones.blade, q.grow);
+        const c = poseOf(m, f).grow > 0.02 ? { w: 600, h: 440, ax: 300, ay: 320 } : { w: 320, h: 270, ax: 160, ay: 190 }, p = paintMove(m, f / 30, side, { marked: true }, c), q = poseOf(m, f), lies = ravenOver(q, p.bones)?.lies, e = ravenBladeLine(p.bones.top, p.bones.way, p.bones.blade, q.grow).map((v) => (lies ? lies(v) : v));
         const to = (v: readonly [number, number]): number[] => [Math.round((v[0] - c.ax) * 5) / 10, Math.round((v[1] - c.ay) * 5) / 10];
         // (thrown, the point is her open hand)
         const tip = q.thrown ? to(p.at(p.bones.haR)) : to(p.at(e[e.length - 1])), root = q.thrown ? tip : to(p.at(e[0]));

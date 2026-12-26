@@ -74,6 +74,11 @@ const throwing = (g: number): RMove => { const s = STEP(g); return { n: 18, hit:
 /** The haft level across before her, the blade at her right, its point the way she goes; both hands on it. */
 const BAR: RK = { az: -90, roll: 0 }, HELD: RK = { el: 0, gx: 13, gy: -11.5, gz: 41, hr: 48.5, hl: 25.5, on: 1 };
 
+/** As on a throne, that nobody else sees. */
+const SEAT: RK = { px: -5, pz: -12.2, pitch: -3, bend: -3, hp: -4, hy: 0, gx: 13, gy: -11, gz: 50, hr: 36, hl: 21, lx: 13, ly: 7, lz: 37.5, wing: 0.16, sx: 1, flare: 1.04, ...L(6.5, 5.6, 14), ...R(6, -5.6, 14) };
+/** The scythe told from its foot. */
+const FOOT: RK = { gx: 13, gy: -11, gz: 16.4, hr: 2 };
+
 export const RAVEN_MOVES: Record<string, RMove> = {
   stand: { n: 60, loop: true, hung: true, keys: [[0, {}], [15, { pz: -1.1, lz: 34.4, wing: 0.02 }], [30, { pz: -1.4, lz: 34.8, bx: 0.6, wing: 0.04 }], [45, { pz: -1.1, lz: 34.3, wing: 0.02 }], [60, {}]] },
   // (now and then: she turns the blade a little in her hand and looks up along it)
@@ -143,6 +148,16 @@ export const RAVEN_MOVES: Record<string, RMove> = {
     [12, { az: -62, roll: -332, el: 38, gx: 16, gz: 37, hr: 39, hl: 25, on: 0.7, tumble: 360, shut: 0.3, pitch: 8, bend: 2, hp: -6, pz: -4.5, wing: 0.7, beat: -0.05, wz: 2, flare: 1.14, sz: 1, ...L(7, 5.6, 17), ...R(-4.6, -5.4, 22, 8) }],
     [13, { az: -20, roll: -290, el: 68, gz: 37, hr: 37, hl: 23, on: 0.25, tumble: 360, shut: 0.12, pitch: 3, pz: -2.4, wing: 0.38, beat: -0.02, wz: 1, flare: 1.06, ...L(5.2, 5.2, 18), ...R(-4.4, -4.8, 20, 3) }],
     [14, { az: 0, roll: -270, el: 90, tumble: 360, wing: 0.1 }],
+  ] },
+  // HER END: thrown back a step, she catches herself, and sits down as on a throne: her back straight, her chin up, the scythe upright beside her; she sits a while; then she goes, from the hem
+  // upward, in feathers. The scythe stands a moment longer than she does, and falls; her crown stays.
+  fall: { n: 60, hung: true, keys: [
+    [0, {}], [2, { px: -7, pz: -1.6, pitch: -13, bend: -10, hp: 13, yaw: 5, gx: 14, lx: 6, ly: 14, lz: 40, wing: 0.55, sx: 5, wx: 4, flare: 1.1, ...L(5, 5, 14, 0, 3.4), ...R(-7, -5, 26, 18) }],
+    [6, { px: -7, pz: -5, pitch: -5, bend: -6, hp: 2, gx: 16, lx: 9, ly: 12, lz: 34, wing: 0.6, sx: 2, wz: 3, ...L(1, 5.2, 16), ...R(-12, -5.2, 28, 22) }],
+    [15, SEAT], [18, { ...SEAT, pz: -11.2 }], [27, { ...SEAT, pz: -11.8, hp: -6 }], [31, { ...SEAT, hp: -5, gone: 0.06 }], [43, { ...SEAT, hp: 1, gone: 0.52 }],
+    // (nobody holds it now: about its foot)
+    [44, { ...SEAT, ...FOOT, hp: 2, el: 90, gone: 0.57 }], [48, { ...SEAT, ...FOOT, hp: 2, el: 84, az: -10, gone: 0.76 }], [52, { ...SEAT, ...FOOT, el: 52, az: -26, gone: 0.92 }], [55, { ...SEAT, ...FOOT, el: 3, az: -34, gone: 1 }],
+    [56.5, { ...SEAT, ...FOOT, el: 9, az: -35, gone: 1 }], [58, { ...SEAT, ...FOOT, el: 3, az: -36, gone: 1 }], [60, { ...SEAT, ...FOOT, el: 3, az: -36, gone: 1 }],
   ] },
   big_in: { n: 12, keys: [[0, {}], [5, { az: -14, el: 124, roll: 92, gx: 5, gy: -10, gz: 42, hr: 26, hl: 12, on: 0.8, yaw: -13, twist: -10, pz: -0.5, pitch: -3, wing: 0.3, ...L(7, 5.6, 18, 0, 2.4) }], [10, { ...STEP(0), pz: -4 }], [12, STEP(0)]] },
   big_0: lifts(0, 0), big_1: lifts(1, 0.15), big_2: lifts(2, 0.45), big_3: lifts(3, 1),

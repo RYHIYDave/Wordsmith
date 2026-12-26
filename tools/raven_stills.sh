@@ -1,5 +1,5 @@
 #!/bin/bash
-# THE NECROMANCER'S STILLS OUT OF THE GAME (godot/scripts/stills_raven.gd): tools/raven_stills.sh <prison|corn|gallery> <moves|crowd> <out dir> [more game flags]
+# THE NECROMANCER'S STILLS OUT OF THE GAME (godot/scripts/stills_raven.gd): tools/raven_stills.sh <prison|corn|gallery> <moves|walk|crowd> <out dir> [more game flags]
 # Her baked pictures have to be there and taken in first: npx tsx tools/heroes6_raven_bake.ts all <dir>; godot --headless --path godot --import
 W=$1; P=$2; OUT=$(realpath -m "$3"); shift 3; HERE=$(cd "$(dirname "$0")/.." && pwd); mkdir -p "$OUT"
 case $W in

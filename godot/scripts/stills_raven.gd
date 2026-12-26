@@ -1,6 +1,6 @@
 ## THE NECROMANCER PAINTED LIKE THE REST, STILLS OUT OF THE RUNNING GAME (`--only=ravenstills --cls=necromancer --raven=1 --shots=<dir>`, with the stage's own flags as film_hero.gd has them;
 ## tools/raven_stills.sh makes them all): at the phone's size, as near as the game stands, nothing written over it. `--part=moves`: she runs with three of hers, reaps, sends them off, rolls,
-## lifts the Harvest and throws it; `--part=crowd`: her five and her champion round her among twenty of the others. Every picture that is wanted is <dir>/<what>_<list>_<picture>.png.
+## lifts the Harvest and throws it; `--part=walk`: she walks with all five; `--part=crowd`: her five and her champion round her among twenty of the others. Every picture that is wanted is <dir>/<what>_<list>_<picture>.png.
 extends "res://scripts/film_hero.gd"
 
 ## (what is wanted now: "<list>": [pictures]; and what the pictures are called)
@@ -140,6 +140,24 @@ func _part_moves() -> void:
 	_name = "6_throw"
 	_want = {"big_go": [4, 6, 7, 8, 9, 10, 11, 13, 15], "big_go2": [4, 6, 7, 8, 9, 10, 11, 13, 15], "big_wait": [0, 4, 8, 12], "big_end": [1, 3, 7]}
 	await _play(1.6)
+	_want = {}
+
+
+## She walks, all five of hers after her: toward us to the left, then to the right.
+func _part_walk() -> void:
+	await _play(0.8)
+	_keeps = _stay
+	_her(5)
+	await _play(1.6)
+	_no_habit()
+	_name = "8_five"
+	_want = {"run": [1, 4, 7, 10, 13, 16, 19]}
+	h.auto_dir = Vector2.LEFT.rotated(-0.35)
+	await _play(1.1)
+	_name = "8_five_on"
+	h.auto_dir = Vector2.DOWN.rotated(-0.5)
+	await _play(1.0)
+	h.auto_dir = Vector2.ZERO
 	_want = {}
 
 

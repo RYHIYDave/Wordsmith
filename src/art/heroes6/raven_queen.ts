@@ -106,7 +106,7 @@ export interface RBones {
 /** HOW SHE HOLDS IT FOR WHOEVER LOOKS: in one hand and upright the scythe stands off her right shoulder, further out than in a blow, so that nothing of it lies before her face or her crown; from
  * each of her eight sides that is another way out: [forward, left (dots, her hand), leaning forward, leaning left (degrees)]. Its point looks where she looks from all of them. */
 const HOLDS: Record<WuSide, readonly [number, number, number, number]> = {
-  toward: [-1.5, -4.1, 0, -14], away: [-1.5, -4.1, 0, -14], front: [3.0, 0.6, 15, 0], backL: [3.0, 0.6, 15, 0], frontL: [0.5, -3.4, 4, -6], back: [0.5, -3.4, 4, -6], side: [1.0, -2.0, 6, 0], sideL: [1.0, -2.0, 6, 0],
+  toward: [-1.5, -4.1, 0, -14], away: [-1.5, -4.1, 0, -14], front: [4.2, 1.4, 19, 3], backL: [4.2, 1.4, 19, 3], frontL: [0.5, -3.4, 4, -6], back: [0.5, -3.4, 4, -6], side: [1.0, -2.0, 6, 0], sideL: [1.0, -2.0, 6, 0],
 };
 /** How much of that is in a pose: all of it while she holds it in one hand; nothing in a blow, in the roll, or when it is not in her hand. */
 const heldOut = (p: RPose): number => (p.thrown ? 0 : (1 - clamp(p.on)) * (1 - smooth(p.shut)));
@@ -554,6 +554,12 @@ const RAYS = {
   beside: [[0, 5.1, 21.6], [4.6, 10.4, 19.4], [5.6, 14.8, 15.0], [6.0, 16.6, 9.2], [6.4, 16.0, 3.4]],
   behind: [[0, 6.6, 22.4], [6.4, 7.0, 20.8], [12.0, 7.0, 16.2], [15.6, 6.5, 10.2], [17.0, 5.0, 3.6]],
 } as const;
+/** And as it is seen from three quarters: the same even half circle on the picture, whose rays stand apart on both sides of it: the tips on whoever looks's side of her, and those on the far
+ * side (the middle one leans a little to the far side). */
+const QUARTER = {
+  before: { near: [[-2.8, 6.5, 17.8], [5.2, 7, 19.3], [12.0, 7.5, 17.6], [17.0, 7, 13.9], [20.5, 5.5, 9.5]], far: [[2.8, 6.5, 17.8], [11.9, 7, 12.3], [19.6, 7.5, 4.7], [23.7, 7, -2.7], [24.1, 5.5, -8.7]] },
+  behind: { near: [[2.9, 6.6, 23.3], [11.9, 7, 25.5], [19.1, 7, 24.1], [23.4, 6.5, 19.6], [23.9, 5, 13]], far: [[-2.9, 6.6, 23.3], [5.2, 7, 18.5], [12.5, 7, 11.2], [17.7, 6.5, 2.8], [21.2, 5, -5.4]] },
+} as const;
 // --- HER CROWN: a band of tarnished silver from ear to ear round the back of her head, and in it five long bones as thick as fingers: a high collar of them
 /** A small pointed flame, three pictures of it: a dim, b light, c its heart; its foot is the middle of the last row. */
 const FLAME = [['.a.', '.b.', '.bb', 'bcb', 'bcb', '.c.'], ['a..', '.b.', 'bb.', 'bcb', 'bcb', '.c.'], ['..a', '.b.', '.bb', 'bcb', 'bcb', '.c.']] as const;
@@ -566,15 +572,22 @@ const same = (c: RGB, d: ArrayLike<number>, q: number): boolean => c[0] === d[q]
 const underOf = (d: ArrayLike<number>, q: number): number => { const h = HAIR.findIndex((c) => same(c, d, q)), v = IVORY.findIndex((c) => same(c, d, q)); return h >= 0 ? Math.min(3, h) : v >= 0 ? (v < 3 ? 4 : 5) : -1; };
 const overInk = (i: number, bright: boolean, u: number): RGB => [2 + i * 2 + (bright ? 1 : 0), 255 - u, 3];
 export function overOf(c: RGB): { i: number; lit: RGB; under: RGB } | null { const u = 255 - c[1], q = c[0] - 2; return c[2] === 3 && u >= 0 && u < UNDER.length && q >= 0 && q < 10 ? { i: q >> 1, lit: LIGHT[q & 1 ? 5 : 3], under: UNDER[u] } : null; }
+/** Where the crown is as she goes: on her head; then it sinks, and stands on what is left of her, leaning back a little. */
+function sunk(H: Head, h: RBones, gone: number): Head {
+  const k = clamp((gone - 0.64) / 0.26) ** 1.7;
+  if (k <= 0) return H;
+  const c = lerp3(H.c, [h.pelvis[0] + 1, h.pelvis[1], 3.4], k), t = -9 * k, ff = norm(add(mul(H.ff, cos(t)), mul(H.fu, -sin(t)))), fu = norm(cross(ff, H.fl));
+  return { ...H, c, ff, fu, at: (x, y, z) => sum(c, mul(ff, x), mul(H.fl, y), mul(fu, z)) };
+}
 function crown(b: Solid7, m: RStuffs, H: Head, dead: number, st: Stage, marked = false): V3[] {
   const { at, fu, ff, fl } = H, RX = 6.2, RY = 6.0, OX = -0.4, tips: V3[] = [], low = (d: number): number => 5.0 - 2.6 * (Math.abs(d) / 82) ** 1.5;
   const round = (d: number, r: number, z: number): V3 => at(OX - (RX + r) * cos(d), (RY + r) * sin(d), z), away = (d: number): V3 => add(mul(ff, -cos(d)), mul(fl, sin(d)));
   // (the band: small bones laid end to end from ear to ear, brown where they meet)
   for (let j = 0; j < 12; j++) { const d0 = -88 + j * 14.7, d1 = d0 + 12.6, P = [0, 0.5, 1].map((k) => { const d = mix(d0, d1, k); return { p: round(d, 0.7, low(d) - 0.4), x: k === 0.5 ? 0.95 : 1.35, y: k === 0.5 ? 0.95 : 1.35 }; }); b.loft(`band${j % 2}`, m.bone, along(P, fu, 6), { cap: [true, true], dk: () => (j % 2 ? -0.1 : -0.03) }); }
   // (how she is seen: 1 from before, -1 from behind, 0 from her side)
-  const ex = dot(st.eye, ff), ey = dot(st.eye, fl), look = ex / Math.max(0.01, Math.hypot(ex, ey)), w = smooth(clamp(Math.abs(look) / 0.62)), W = [look > 0 ? w : 0, 1 - w, look < 0 ? w : 0];
+  const ex = dot(st.eye, ff), ey = dot(st.eye, fl), look = ex / Math.max(0.01, Math.hypot(ex, ey)), w = smooth(clamp(Math.abs(look) / 0.62)), W = [look > 0 ? w : 0, 1 - w, look < 0 ? w : 0], by = ey > 0 ? 1 : -1, Q = H.of && /^(front|back)L?$/.test(H.of) ? QUARTER[look > 0 ? 'before' : 'behind'] : null;
   FAN.forEach(([k, l], i) => {
-    const d = l * k * 21, [left, back, up] = [0, 1, 2].map((q) => W[0] * RAYS.before[k][q] + W[1] * RAYS.beside[k][q] + W[2] * RAYS.behind[k][q]).map((v, q) => (q ? v : v * l)), o = away(d), root = round(d, 0.8, low(d)), tip = at(-back, left, up), L = len(sub(tip, root)), dir = norm(sub(tip, root)), side = norm(cross(dir, o)), finger = i < 5, lit = i < dead && !marked;
+    const d = l * k * 21, mine = l || -by, [left, back, up] = (Q ? [...Q[mine === by ? 'near' : 'far'][k]] : [0, 1, 2].map((q) => W[0] * RAYS.before[k][q] + W[1] * RAYS.beside[k][q] + W[2] * RAYS.behind[k][q])).map((v, q) => (q ? v : v * mine)), o = away(d), root = round(d, 0.8, low(d)), tip = at(-back, left, up), L = len(sub(tip, root)), dir = norm(sub(tip, root)), side = norm(cross(dir, o)), finger = i < 5, lit = i < dead && !marked;
     const own = !finger ? m.bone : marked ? b.stuff({ ...b.stuffs[m.bone], ramp: CROWN5[i], takes: 0 }) : lit ? b.stuff({ ...b.stuffs[m.bone], ramp: CROWN5_LIT, takes: 0 }) : m.bone;
     // (each bows back a little toward the middle of the fan, as ribs do)
     const P = (k: number): V3 => sum(root, mul(dir, L * k), mul(cross(side, dir), (finger ? 0.7 : 1.5) * Math.sin(k * Math.PI) * -1)), R = (ks: readonly (readonly [number, number])[], stuff: number): void => b.loft(`bone${i}`, stuff, along(ks.map(([k, x]) => ({ p: P(k), x, y: x })), o, 6), { cap: [true, true], dk: () => (finger ? 0.02 : -0.1) });
@@ -647,6 +660,34 @@ function soul(b: Solid7, m: RStuffs, c: V3, t: number, big: number, lean: V3, si
 
 /** The way to whoever looks at the picture, in her own space. */
 export const seenFrom = (side: WuSide): V3 => { const g = -45 - SPIN[side]; return norm([cos(g), sin(g), 0.6]); };
+/** HER END (`gone` 0 to 1). She sits as on a throne; then what she is made of lets go, from the hem upward, and her face: the velvet falls in on itself, and for a moment her mantle still sits
+ * there with nobody in it under the crown; then its feathers come away, one by one, and go up round her as ravens leave a tree. What stays is a heap of garnet velvet and black feathers, and
+ * her crown, that has sunk down on it and stands. */
+const CROWNED = /^(bone\d|band\d)$/, HERS = /^(haft|knot|shoe|peg|wire\d|rag\d?|ragend|blade|edge|skull|beak|jaw|socket|slit)$/, ARMS = /^(sleeve|cuff|fore|wrist|fist|thumb)/;
+function parted(b: Solid7, m: RStuffs, h: RBones, gone: number, lit: V3): void {
+  const names = b.partNames(), own = new Map<string, number>(), when = (n: string): number => { let v = own.get(n); if (v === undefined) { let q = 7; for (const c of n) q = (q * 31 + c.charCodeAt(0)) % 9973; own.set(n, (v = rnd(q, 3))); } return v; };
+  const keep = b.tris.splice(0);
+  for (const x of keep) {
+    const n = names[x.g], z = (x.p[0][2] + x.p[1][2] + x.p[2][2]) / 3;
+    // (a feather goes whole; the rest by its height, ragged)
+    const w = /^([wc])-?1(\d)\d?$/.exec(n), last = CROWNED.test(n) || HERS.test(n) ? 9 : w ? (w[1] === 'c' || w[2] === '0' ? 0.52 + 0.2 * when(n) : w[2] === '1' ? 0.36 + 0.26 * when(n) : 0.14 + 0.32 * when(n)) : ARMS.test(n) ? 0.3 + 0.12 * when(n) : 0.08 + z / 112 + 0.08 * rnd(x.p[0][0] * 3, x.p[1][1] * 3);
+    if (gone < last) b.tris.push(x);
+  }
+  // (what has fallen: velvet in folds, wider as more of it comes down; feathers on it)
+  const k = smooth((gone - 0.16) / 0.6), c: V3 = [h.pelvis[0] + 1, h.pelvis[1], 0];
+  if (k > 0.02) {
+    const n = 15, ring = (r: number, z: number, s: number): V3[] => Array.from({ length: n }, (_, j) => { const d = (j * 360) / n, w = r * k ** 0.6 * (0.8 + 0.36 * rnd(j, s)) * (j % 2 ? 1.06 : 0.9); return add(c, [w * 0.92 * cos(d), w * 1.12 * sin(d), Math.max(0.4, z * k * (0.72 + 0.5 * rnd(j, s + 1)))]); });
+    b.loft('heap', m.garnet, [ring(15.5, 0.3, 1), ring(12.5, 3.2, 2), ring(7.6, 5.4, 3), ring(2.6, 5.0, 4)], { cap: [false, true], dk: (i, j) => (j % 2 ? -0.14 : 0.05) - (i === 0 ? 0.06 : 0) });
+    for (let i = 0; i < 13; i++) { const f = clamp((k - 0.25 - i * 0.045) / 0.12); if (f <= 0) continue; const d = i * 137.5 + 20, r = 5.5 + 9.5 * rnd(i, 6), o: V3 = [cos(d), sin(d), 0], t: V3 = [cos(d + 50 - 100 * rnd(i, 8)), sin(d + 50 - 100 * rnd(i, 8)), 0], z = mix(6.0, 1.0, clamp((r - 5) / 10)) * k + 0.8 + 9 * (1 - f), P = add(c, sum(mul(o, r), [0, 0, z])); plume(b, `lies${i}`, i % 3 ? m.raven : m.violet, P, sum(P, mul(t, 5), [0, 0, 1.4]), sum(P, mul(t, 10.5), [0, 0, 0.2 - z * 0.45]), [0.1 * o[0], 0.1 * o[1], 1], 5.2, lit, { back: m.lining, torn: rnd(i, 9) }); }
+  }
+  // (and those that are on their way: up and round her, turning over)
+  for (let i = 0; i < 40; i++) {
+    const u = (gone - 0.1 - (i / 40) ** 0.8 * 0.6) / 0.3;
+    if (u <= 0 || u >= 1) continue;
+    const a = i * 137.5 + u * 210, r = 9 + 17 * u + 4 * rnd(i, 2), z = 9 + 38 * rnd(i, 4) + 34 * u, P: V3 = add(c, [r * cos(a), r * sin(a), z]), t: V3 = norm([-sin(a) * 0.8, cos(a) * 0.8, 0.7 + 0.5 * Math.sin(u * 9 + i)]), q = 1 - 0.45 * u;
+    plume(b, `flies${i}`, i % 3 === 0 ? m.violet : i % 3 === 1 ? m.raven : m.night, P, add(P, mul(t, 5.5 * q)), sum(P, mul(t, 12.5 * q), [0, 0, 1.6 * Math.sin(i + u * 7)]), [cos(a + u * 260), sin(a + u * 260), 0.5], 6.0 * q, lit, { back: m.lining, torn: rnd(i, 5) });
+  }
+}
 /** AS SHE GOES OVER, crown first, about a line from her left to her right through her middle: how a way (`way`) and a place (`lies`) of her own upright space lie now, and back again. She is
  * carried by `air`; no boot goes into the floor. Not going over: nothing. */
 export function ravenOver(p: RPose, h: RBones): { way: (n: V3) => V3; back: (n: V3) => V3; lies: (v: V3) => V3 } | null {
@@ -665,10 +706,11 @@ export function layRaven(p: RPose, side: WuSide, a: RAround = {}, st: Stage = tu
   const G = ravenOver(p, h), over1 = !!G, way = G?.way ?? ((n: V3): V3 => n), turn = (v: V3): V3 => { const q = G ? G.lies(v) : v; return [q[0], q[1], Math.max(0.3, q[2])]; }, st1: Stage = G ? { ...st, eye: G.back(st.eye) } : st;
   if (a.only !== 'scythe') {
     const H = headOf(h, st1, over1);
-    legs(b, m, h); dress(b, m, h, p); bodice(b, m, h); if (!over1) keepsakes(b, m, h, st, [p.sx, p.sy, 0]); arms(b, m, h, p); mantle(b, m, h, p, G ? G.back(litOf(st)) : litOf(st), st1.eye); if (!over1) head(b, m, h, H, st); braid(b, m, h, H, p); tips = crown(b, m, H, a.dead ?? 0, st1, a.marked);
+    legs(b, m, h); dress(b, m, h, p); bodice(b, m, h); if (!over1) keepsakes(b, m, h, st, [p.sx, p.sy, 0]); arms(b, m, h, p); mantle(b, m, h, p, G ? G.back(litOf(st)) : litOf(st), st1.eye); if (!over1) head(b, m, h, H, st); braid(b, m, h, H, p); tips = crown(b, m, sunk(H, h, p.gone), a.dead ?? 0, st1, a.marked);
     if (p.on < 0.15 && !p.thrown && !a.bare && p.gone < 0.4) { const fd = norm(sub(h.haL, h.elL)), fwd = norm(add(fd, [0, 0, -fd[2] * 0.7])), up = sq([0, 0, 1], fwd, h.chest[0]); soul(b, m, at3(h.haL, fwd, 2.6, up, 1.6), t, a.flame ?? 1, [p.sx * 0.05, p.sy * 0.05, 0], side); }
   }
-  if (a.only !== 'her' && !p.thrown && p.gone < 0.9) layScythe(b, m, h, p.grow, p.edge, t, { look: a.scythe, rag: [p.sx, p.sy, 0], see: seenFrom(side) });
+  if (a.only !== 'her' && !p.thrown) layScythe(b, m, h, p.grow, p.edge, t, { look: a.scythe, rag: [p.sx, p.sy, 0], see: seenFrom(side) });
+  if (p.gone > 0.02) { parted(b, m, h, p.gone, litOf(st)); const face = b.skins.splice(0); for (const d of face) if (p.gone < 0.36 + 0.2 * rnd(d.x, d.y)) b.skins.push(d); }
   if (over1) {
     for (const x of b.tris) { (x as { p: unknown }).p = x.p.map((q) => turn(q)); x.n = way(x.n); }
     b.dots.forEach((d) => { d.p = turn(d.p); }); b.glows.forEach((g) => { g.a = turn(g.a); g.b = turn(g.b); }); tips = tips.map((q) => turn(q));
