@@ -91,3 +91,11 @@ In this chat:
 - By 19:17, to the second film of sequence 10 (11_in_his_belly_2.mp4 at 4b8dfc4e), shown alone, asked "Is this how the fight inside his belly should look?": his pick "Yes, that's it (Recommended)"
   Read as: HIS YES TO SEQUENCE 10, the fight in his belly as filmed: no wave; two blows of the eye and one pink laser each time it comes down; spent, it drops and is struck. Next: sequence 11, his end,
   shown alone.
+- By 20:14, after a restart, the question to the film of sequence 11 (12_his_end_2.mp4 at cf4173b8) having closed unanswered: "No.  Why wouldn't you give them to me one at a time?" and "Why didn't you?" (the words of 18:29 and
+  18:30 once more). Answered again: there was no good reason. Not read as a word on sequence 11.
+- By 20:15, to the film of sequence 11 alone: "The eye is in the stomach, then suddenly on the platform"
+  Read as: NO YES YET TO SEQUENCE 11. The way from his stomach to the platform is not shown: the eye bursts inside, it goes black, and it lies outside. To be mended: he throws all of it up, the eye with its tongue and
+  the hero with it, and one sees it leave his stomach and come out of his mouth onto the stone. Then sequence 11 is shown again, alone.
+- By 20:17, as that was begun: "It doesn't need to be anything crazy, just have the hero end up back on the platform"
+  Read as: no throwing up, no journey through his throat. The eye bursts and stays in his stomach; it goes dark; the hero is back on the platform, no eye and no tongue on it; his open jaws melt into the swamp
+  behind, and the platform comes back, as before.

@@ -3897,13 +3897,13 @@ static func _torn(c: CanvasItem, f, site: int) -> void:
 		c.draw_colored_polygon(PackedVector2Array([at + Vector2(-big, 0), at + Vector2(-big * 0.3, -big * 0.6 - 1), at + Vector2(big, -1), at + Vector2(big * 0.4, big * 0.6 - 1)]), SETT * Color(tone, tone, tone, 1.0))
 
 
-## A shade with a torn edge.
 ## (one face of a stone; one that lies edge on to us for a moment is not seen, and not drawn)
 static func _face(c: CanvasItem, P: PackedVector2Array, col: Color) -> void:
 	if Geometry2D.triangulate_polygon(P).size() > 0:
 		c.draw_colored_polygon(P, col)
 
 
+## A shade with a torn edge.
 static func _blot(c: CanvasItem, at: Vector2, r: Vector2, a: float) -> void:
 	for q in 2:
 		var pts := PackedVector2Array()
@@ -5874,7 +5874,7 @@ static func end(_m, _S: Vector2, _f, _was: String, _hero) -> void:
 		_f.isle = {"u": 8.5, "v": 6.0, "ru": 3.3, "rv": 2.7, "k": 1.0}
 
 
-## HIS END. Within: the eye swells and bursts, the light of it over everything. Without: he hangs open before the island, what is left of his tongue falls, and
+## HIS END. Within: the eye swells and bursts, the light of it over everything. Without: the hero is back on the stone, he hangs open before it, and
 ## he runs down into the water like wax; the light under it goes out; and the stone he held under comes up again, but for what he bit off.
 ## (the wound from end to end; what is in it falls; it floods his stomach; it is dark)
 const TEARS := 0.36
@@ -5927,8 +5927,7 @@ static func ending(dt: float, hero) -> void:
 	if e >= OUT and e < OUT + 0.62 and not f.isle.is_empty():
 		# (his mouth throws the hero out onto what is left of the stone)
 		var x := clampf((e - OUT) / 0.6, 0.0, 1.0)
-		# (to one side of where his eye comes down)
-		var there := Vector2(f.isle["u"], FRONT_V + 1.0).lerp(Vector2(f.isle["u"] - 1.5, f.isle["v"] + 0.4), x)
+		var there := Vector2(f.isle["u"], FRONT_V + 1.0).lerp(Vector2(f.isle["u"], f.isle["v"] + 0.4), x)
 		hero.world = F.stone_to_world(G["S"], there.x, there.y)
 		hero.ride_lift = (70.0 * (1.0 - x) + 4.0 * 60.0 * x * (1.0 - x)) if x < 1.0 else 0.0
 	elif was < OUT + 0.62 and e >= OUT + 0.62:
@@ -5947,7 +5946,7 @@ static func tells_end(sfx) -> void:
 	if G.is_empty():
 		return
 	var e: float = maxf(0.0, float(G["end"]))
-	for q in [[LANDS - 0.26, "eyf_flood"], [BURSTS - 0.2, "eyf_burst"], [OUT + 0.06, "eyf_thrown"], [OUT + 0.30, "eyf_limp"], [OUT + 0.75, "eyf_melt"], [OUT + 4.4, "eyf_stoneup"]]:
+	for q in [[LANDS - 0.26, "eyf_flood"], [BURSTS - 0.2, "eyf_burst"], [OUT + 0.06, "eyf_thrown"], [OUT + 0.75, "eyf_melt"], [OUT + 4.4, "eyf_stoneup"]]:
 		if q[0] >= e:
 			G["says"] = G.get("says", []) + [q]
 	G["sfx"] = sfx
@@ -6136,7 +6135,8 @@ static func _spilt() -> Vector4:
 
 
 ## HE IS DEAD. His mouth gives up the hero and all the gold that was in him; his light goes down and out; his halves sag away from each other, and he runs down into the water in strands, like wax.
-## His tongue hangs out of his throat over the edge of what is left of the stone, the empty eye on its end; it goes with him.
+## His eye has ended in his stomach and stays there (the owner, 25 December 2026: "The eye is in the stomach, then suddenly on the platform"; "just have the hero end up back on the platform"): what is
+## seen out here is the hero on the stone, and his open jaws going down behind.
 static func _melts(f, dt: float) -> void:
 	var e: float = float(G["end"]) - OUT
 	G["wax"] = 0.0
@@ -6179,23 +6179,3 @@ static func _melts(f, dt: float) -> void:
 	var w := 0.95 * (1.0 - sm(0.5, 2.3, e)) * (1.0 - 0.28 * h(floorf(e * 11.0), 3.0) * sm(0.6, 1.0, e))
 	G["lamp"] = Vector4(at.x, lerpf(150.0, -30.0, sm(0.3, 2.3, e)), at.z + 20.0, w)
 	G["lamp_n"] = G["frame"]
-	# --- the dead tongue, and the empty eye ---
-	var slides := sm(1.9, 3.6, e)
-	var down_ := 230.0 * sm(2.3, 4.1, e)
-	var foot := at + Vector3(4.0, -down_, 6.0)
-	var lies := W(isle.x + 2.0, isle.y - 1.1, 15.0)
-	var edge := W(isle.x + 0.8, isle.y - 3.7, 15.0)
-	var eye_ := lies.lerp(edge, slides)
-	# (over the edge it goes, and under)
-	eye_.z -= 60.0 * sm(0.70, 1.0, slides)
-	eye_.y -= 150.0 * sm(0.78, 1.0, slides)
-	eye_.y += 44.0 * pow(maxf(0.0, 1.0 - e / 0.34), 2.0) + 7.0 * absf(sin(e * 11.0)) * exp(-e * 4.0)
-	# (limp: no higher out of his throat than its own thickness, then it lies in the water, one loose bend, and up over the edge by its own weight at both ends)
-	var rim := W(isle.x + 0.6, isle.y - 2.75)
-	rim = Vector3(lerpf(rim.x, eye_.x, 0.35), lerpf(26.0, minf(26.0, eye_.y + 14.0), sm(0.5, 0.95, slides)), minf(rim.z, eye_.z - 12.0) - 8.0)
-	var limp := 4.0 * sin(e * 8.0) * exp(-e * 2.2)
-	var Q := [foot + Vector3(0, -84, 0), foot + Vector3(-2, -30, 4), foot + Vector3(-12, 24 + limp, 22), foot + Vector3(-34, 34 + limp, 62), Vector3(at.x - 62.0, -16.0 - 0.5 * down_, lerpf(at.z + 60.0, rim.z, 0.48)), Vector3(lerpf(at.x - 62.0, rim.x, 0.62), -6.0 - 0.35 * down_, lerpf(at.z + 60.0, rim.z, 0.82)), rim, eye_ + Vector3(0, 4.0, -14.0)]
-	if foot.y > -225.0 and eye_.y > SEA - 120.0:
-		_tongue_along(Q, 26.0)
-	if eye_.y > SEA - 36.0:
-		put("great", "peel", 12 if e < 0.62 else (13 if e < 0.78 else 14), eye_, eye_.z + 40.0, false, 1.0, false, (eye_.y - SEA) * C30 * DOT if eye_.y < 8.0 else INF)
