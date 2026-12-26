@@ -402,6 +402,7 @@ func _page() -> void:
 	var L = M._monsters
 	if M.sight != null:
 		M.sight.all = true
+	M._monsters.perils.look.anew.way.life.still = true
 	var by := {}
 	for m in L.list:
 		if is_instance_valid(m) and not by.has(m.kind):
@@ -427,6 +428,11 @@ func _page() -> void:
 		by[k].waits = true
 	await M._wait(1.5)
 	L.set_process(false)
+	for m in L.list:
+		if is_instance_valid(m) and by.get(m.kind) != m:
+			m.world = Vector2(20, 20)
+			m._place()
+			m.hide()
 	for i in 40:
 		await M.get_tree().process_frame
 		for q in PAGE:

@@ -115,6 +115,8 @@ const FAR_STEPS := [Vector2(86.6, 127.6), Vector2(67.2, 102.2)]
 ## (the giants beside it, that his fire lights too: he goes by over them, from the one end to the other; dots from the hall's middle)
 const GIANTS := [Vector2(-806, 362), Vector2(-1400, 366)]
 const BUTTERFLIES := [[Vector2(41.4, 131.2), "f6c25a"], [Vector2(75.6, 130.8), "f4ead0"], [Vector2(79.2, 137.6), "f6a04a"], [Vector2(88.0, 131.4), "f4ead0"], [Vector2(83.6, 127.4), "f6c25a"], [Vector2(74.0, 107.4), "f6a04a"], [Vector2(84.4, 104.4), "f4ead0"], [Vector2(53.4, 103.6), "f6c25a"]]
+## (nothing that flits, for a picture of somebody: check_troll_way.gd `--what=page`)
+var still := false
 const DRAGONFLIES := [[Vector2(46.0, 130.6), "e4603a"], [Vector2(55.4, 131.2), "e8b03c"], [Vector2(54.8, 137.8), "e4603a"]]
 ## THE FLOCKS: where they sit unseen, how near he may come, how many
 const FLOCKS := [[Vector2(82.6, 137.8), 5.0, 9], [Vector2(41.6, 88.4), 6.5, 5]]
@@ -696,9 +698,9 @@ func air(on: Node2D) -> void:
 		var wide := 2.0 + 4.0 * absf(sin(u * 13.0 + q[3] * 30.0))
 		on.draw_rect(Rect2((p / 2.0).round() * 2.0, Vector2(roundf(wide / 2.0) * 2.0 + 2.0, 2)), Color(Color("#" + LEAF[q[4]]), clampf((q[3] - u) * 3.0, 0.0, 1.0)))
 	_leaves = _leaves.filter(func(q): return _t - q[2] < q[3])
-	for i in BUTTERFLIES.size():
+	for i in 0 if still else BUTTERFLIES.size():
 		_flutter(on, i)
-	for i in DRAGONFLIES.size():
+	for i in 0 if still else DRAGONFLIES.size():
 		_dart(on, i)
 	for b in _birds:
 		_bird(on, b)
