@@ -13,7 +13,7 @@
 ##     two of them, then all four, one after another. One struck down is two of his pipes dark for good, and as much of his life gone as it had.
 ##   THE LAST NOTE (note): below a third, once every 20 s: he rises to all his height, all his pipes fill, the sand creeps toward him and heaps up round him; at 2.4 s it runs out as one great
 ##     breaking wave. Within its bank, at his feet, or behind a singer's stone, one is safe. After it he is empty (empty, 2.1 s).
-##   Never the same great move twice within 14 s; two great ones to a bell.
+##   Never the same great move twice within 14 s (his choir, from half his life, 10); two great ones to a bell.
 extends "res://scripts/act1/act1.gd"
 
 const Sand := preload("res://scripts/act1/cantor_fight_fx.gd")
@@ -391,7 +391,7 @@ func _pick(m, A: Array, dist: float, los: bool) -> int:
 	if ready.is_empty():
 		return BELL if bell and _last != BELL else -1
 	# (the one longest not seen; to one close by sooner the whirl, to one far off sooner his voice)
-	ready.sort_custom(func(p, q): return _due(p, dist) < _due(q, dist))
+	ready.sort_custom(func(p, q): return _due(p, dist, late) < _due(q, dist, late))
 	var got: int = ready[0]
 	if got == WHIRL and late:
 		return WHIRL3
@@ -402,8 +402,14 @@ func _pick(m, A: Array, dist: float, los: bool) -> int:
 	return got
 
 
-func _due(i: int, dist: float) -> float:
-	return float(_begun.get(i, -30.0 + 3.0 * GREAT.find(i))) + (4.0 if i == WHIRL and dist > 4.5 else 0.0) + (3.0 if i == LISTEN and dist < 1.6 else 0.0)
+func _due(i: int, dist: float, late := false) -> float:
+	# (from half his life his choir comes round sooner: two of them, and then all who are left)
+	return float(_begun.get(i, -30.0 + 3.0 * GREAT.find(i))) + (4.0 if i == WHIRL and dist > 4.5 else 0.0) + (3.0 if i == LISTEN and dist < 1.6 else 0.0) - (9.0 if i == CHOIR and late else 0.0)
+
+
+## How long until he may do it again.
+func _waits(m, i: int) -> float:
+	return 10.0 if i == CHOIR and m.life < m.max_life * HALF else float(ACTS[i]["cooldown"])
 
 
 func start(m, a: Dictionary, hero) -> void:
@@ -417,7 +423,7 @@ func start(m, a: Dictionary, hero) -> void:
 		_greats = 0 if is_ == BELL else _greats + 1
 		if is_ != BELL:
 			_begun[is_] = _clock
-			cds[is_] = float(ACTS[is_]["cooldown"])
+			cds[is_] = _waits(m, is_)
 		count(fear_id(a), false)
 	else:
 		# (up again he does not begin with the plain bell)
@@ -760,7 +766,7 @@ func end(m, a: Dictionary, _hero) -> void:
 		_keep = m.face
 	i = int(IS.get(i, i))
 	if _begun.has(i):
-		cds[i] = float(ACTS[i]["cooldown"]) - (_clock - float(_begun[i]))
+		cds[i] = _waits(m, i) - (_clock - float(_begun[i]))
 
 
 func broken(m, _a: Dictionary, hero) -> void:

@@ -1210,9 +1210,9 @@ class Sweep extends Node2D:
 				var in0 := minf(out0, lerpf(out0, 0.42, pow(u0, 0.8)) + 0.34 * _hh(j, 2.0) * u0)
 				var in1 := minf(out1, lerpf(out1, 0.42, pow(u1, 0.8)) + 0.34 * _hh(j + 1, 2.0) * u1)
 				for s in 8:
-					if s > 1 and _hh(s, floorf(j / 5.0)) > 0.42 + 0.7 * u1:
+					if s > 0 and _hh(s, floorf(j / 4.0)) > 0.30 + 0.66 * u1:
 						continue
-					var c0 := Color(SAND[6 if s < 1 else 5 if s < 3 else 4 if s < 6 else 3], 0.92 if s < 6 else 0.7)
+					var c0 := Color(SAND[5 if s < 2 else 4 if s < 5 else 3], 0.86 if s < 5 else 0.62)
 					var e0 := s / 8.0
 					var e1 := (s + 1) / 8.0
 					draw_primitive(PackedVector2Array([b0.lerp(a0, lerpf(out0, in0, e0)), b1.lerp(a1, lerpf(out1, in1, e0)), b1.lerp(a1, lerpf(out1, in1, e1)), b0.lerp(a0, lerpf(out0, in0, e1))]), PackedColorArray([c0, c0, c0, c0]), PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]))
