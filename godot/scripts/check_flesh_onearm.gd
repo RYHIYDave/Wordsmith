@@ -4,7 +4,7 @@
 ##   `--what=force`   what the game answers with when either blow finds the hero (docs/art/attacks/fleshmancer_onearm/)
 ##   `--what=signs`   how well each blow's sign covers what it strikes, from the eight ways he may look; a still at half its warning and one at nine tenths
 ##   `--what=map`     where one can stand in his hall
-##   `--what=fight`, `deadly`, `acts`   his whole fight: check_flesh_onearm_fight.gd
+##   `--what=fight`, `deadly`, `acts`, `allsigns`   his whole fight: check_flesh_onearm_fight.gd
 extends "res://scripts/check_flesh_fight.gd"
 
 const OneArm := preload("res://scripts/flesh_onearm.gd")
@@ -13,7 +13,7 @@ var ai = null
 
 
 func run(main, _hero, d: String) -> void:
-	if main._arg("what") in ["fight", "deadly", "acts"]:
+	if main._arg("what") in ["fight", "deadly", "acts", "allsigns"]:
 		var whole = load("res://scripts/check_flesh_onearm_fight.gd").new()
 		await whole.run(main, _hero, d)
 		return
@@ -232,17 +232,25 @@ func _force() -> void:
 	h.unhurt = false
 	print("ONEARM FILM FROM %d" % Engine.get_process_frames())
 	var t0 := Engine.get_process_frames()
-	for what in ["swing", "throw"]:
-		_wakes(mid + Vector2(-2.0, 0.0), Vector2(1, 0))
-		h.world = boss.world + Vector2(2.7 if what == "swing" else 4.3, 0.1)
+	for what in ["swing", "throw", "leap"]:
+		_wakes(mid + Vector2(-2.0 if what != "leap" else -3.0, 0.0), Vector2(1, 0))
+		h.world = boss.world + Vector2({"swing": 2.7, "throw": 4.3, "leap": 5.0}[what], 0.1)
 		h._place()
+		if what == "leap":
+			# (his second act, one hand gone)
+			ai.phase = 2
+			ai.one = true
+			ai.great = {"ring": 99.0, "shakes": 99.0}
+			ai.gait = ""
+			ai.play(boss, "idle1", 0.0, Vector2(1, 0))
+			boss.life = boss.max_life * 0.5
 		for k in 60:
 			await _tick()
 		ArmRules.last_force = {}
 		# (his barrier would take it all, and he who is not hurt does not flash)
 		h.barrier = 0.0
 		var from_ := Engine.get_process_frames() - t0
-		ai._do(boss, what)
+		ai._do(boss, what, {"aim": Vector2(5.0, -0.1)} if what == "leap" else {})
 		var held := 0.0
 		var kicked := 0.0
 		var smear := 0.0
@@ -287,7 +295,7 @@ func _smeared() -> float:
 			long += Vector2(sin(a) * r, cos(a) * r * 0.5).length() * 0.05
 			a += 0.05
 		return long
-	if A["id"] == "throw" and ai.at_ > 1.05 and ai.at_ < 1.18 and ai.pic > 2:
+	if (A["id"] == "throw" and ai.at_ > 1.05 and ai.at_ < 1.18 or A["id"] == "leap" and ai.at_ > 0.87 and ai.at_ < 1.03) and ai.pic > 2:
 		var a: Vector3 = ai.hand_at()
 		var b: Vector3 = ai.hand_at(ai.pic - 2)
 		return (Iso.to_screen(a.x, a.y) - Vector2(0, a.z * 39.19) - Iso.to_screen(b.x, b.y) + Vector2(0, b.z * 39.19)).length()

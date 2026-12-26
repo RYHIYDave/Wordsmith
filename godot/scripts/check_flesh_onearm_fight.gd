@@ -2,6 +2,7 @@
 ##   `--what=fight`   a real fight, both lives real: `--cls=`, `--hands=mid|none|far|farstill`, `--seed=`, `--secs=`, `--from=2` (begins with that act), `--tell=1` every thing he does as he does it
 ##                    `--hold=1` he stays in that act and nobody dies; ends with how often each move found him
 ##   `--what=deadly`  heroes one after another, `--n=2` fights each, `--hands=`: DEADLY lines (run it with --headless)
+##   `--what=allsigns`  each of his moves that strikes the floor: how much of what it strikes lies under stones that stir, and a still at half its warning and at nine tenths of it
 ##   `--what=acts`    pictures of what the acts are made of: `--pose=` which, a picture every `--every=` frames, nothing written over them
 ## Its hands see what a player sees: the stones that stand up out of the floor (flesh_onearm_fx.gd sign_), the rib in the air, the ring, the hand that walks.
 extends "res://scripts/check_flesh_fight.gd"
@@ -41,6 +42,12 @@ func run(main, _hero, d: String) -> void:
 				boss.waits = false)
 		await _acts_seen()
 		return
+	if M._arg("what") == "allsigns":
+		M.get_tree().process_frame.connect(func() -> void:
+			if is_instance_valid(boss):
+				boss.waits = false)
+		await _all_signs()
+		return
 	var r: Dictionary = await _fight(M._arg("hands") if M._arg("hands") != "" else "mid")
 	r["cls"] = h.cls
 	print("ONEARM FIGHT %s" % [r])
@@ -55,7 +62,12 @@ func _fight(hands: String) -> Dictionary:
 	_last_answer = -1.0
 	_gaps = {}
 	_far_t = 0.0
+	_last_spot = Vector2.INF
+	if _film():
+		M.get_tree().process_frame.connect(_walks_off)
 	var r: Dictionary = await super(hands)
+	if _film():
+		M.get_tree().process_frame.disconnect(_walks_off)
 	r["longest with nothing"] = _gaps
 	r["far"] = snappedf(_far_t, 0.1)
 	r["moves"] = _counted()
@@ -111,7 +123,34 @@ func _swings_told(ai) -> void:
 		_swing = {}
 
 
+## HE IS DEAD: the hero steps back from him, to a side where both are seen, and looks.
+var _last_spot := Vector2.INF
+func _walks_off() -> void:
+	if not _film() or not is_instance_valid(boss) or not boss.dead or not h.alive or boss.h2 == null or boss.h2.phase < 3:
+		return
+	var p: Vector2 = h.world
+	if _last_spot == Vector2.INF:
+		var v := INF
+		_last_spot = p
+		for x in range(-8, 9):
+			for y in range(-8, 9):
+				var q: Vector2 = boss.world + Vector2(x, y) * 0.5
+				var on: Vector2 = Iso.to_screen(q.x - boss.world.x, q.y - boss.world.y)
+				if not M._monsters.clear(q.x, q.y, 0.45) or absf(on.x) < 92.0 or absf(on.x) > 190.0 or on.y < -14.0 or on.y > 84.0 or boss.h2._hidden(q):
+					continue
+				var k: float = q.distance_to(p) + 0.2 * maxf(0.0, q.x + q.y - boss.h2.hall.x - boss.h2.hall.y)
+				if k < v:
+					v = k
+					_last_spot = q
+	if p.distance_to(_last_spot) > 0.4:
+		_go(_round_him(p, _last_spot, boss.h2) - p, false)
+	else:
+		h.auto_dir = Vector2.ZERO
+		h._turn((boss.world - p).normalized())
+
+
 func _frame() -> void:
+	_walks_off()
 	await super()
 	if not is_instance_valid(boss) or boss.h2 == null:
 		return
@@ -444,6 +483,8 @@ func _round_him(p: Vector2, to: Vector2, ai) -> Vector2:
 	return c + (near - c).normalized() * (r + 0.5) if near.distance_to(c) > 0.2 else c + (to - p).normalized().rotated(-side * PI / 2.0) * (r + 0.5)
 
 
+## (as one sees it: 0 to the right of the heart, 180 to the left, 270 before it; never behind it)
+const ROUND_IT := [184.0, 236.0, 318.0, 352.0, 300.0, 212.0]
 ## Where he stands off: between so near and so far of him (or of the heart), seen, on open floor, off the vessels, never far down in the picture where the near walls are.
 func _off_place(p: Vector2, ai, near: float, far: float) -> Vector2:
 	var now := _clock()
@@ -459,8 +500,11 @@ func _off_place(p: Vector2, ai, near: float, far: float) -> Vector2:
 			if d < near or d > far or not M._monsters.clear(q.x, q.y, 0.5) or _hot(q, 0.6):
 				continue
 			var on: Vector2 = Iso.to_screen(q.x - c.x, q.y - c.y)
-			var k: float = -0.45 * q.distance_to(p) - (4.0 if on.y < -10.0 and absf(on.x) < 120.0 else 0.0) - (2.0 if absf(on.x) < 70.0 else 0.0) - 0.3 * maxf(0.0, q.distance_to(ai.hall) - 5.0)
+			var k: float = -0.45 * q.distance_to(p) - 0.4 * maxf(0.0, q.x + q.y - ai.hall.x - ai.hall.y + 1.0) - (4.0 if on.y < -10.0 and absf(on.x) < 120.0 else 0.0) - (2.0 if absf(on.x) < 70.0 else 0.0) - 0.3 * maxf(0.0, q.distance_to(ai.hall) - 5.0)
 			if ai.phase >= 3:
+				# (round the heart he goes, from one side of it to another: each time he has gone under, somewhere else)
+				var way := deg_to_rad(ROUND_IT[_swam % ROUND_IT.size()])
+				k -= 0.9 * q.distance_to(ai.hall + (Vector2(0.70711, -0.70711) * cos(way) + Vector2(-0.70711, -0.70711) * sin(way)) * (near + far) * 0.5)
 				var e: float = ai.H.near(q)["d"] if ai.H != null and ai.given > Last.FIRST else 3.0
 				# (every other time he stands where he may be reached)
 				k += 1.1 * minf(e, 3.0) if _swam % 2 == 1 else -1.4 * absf(e - 1.7)
@@ -491,7 +535,7 @@ func _film_far(p: Vector2, ai) -> void:
 	var d := p.distance_to(from)
 	if _hold_spot != Vector2.INF and (p.distance_to(_hold_spot) < 0.4 or _hot(_hold_spot, 0.5) or now - _spot_t > 2.5):
 		_hold_spot = Vector2.INF
-	if _hold_spot == Vector2.INF and (d < 5.4 or d > 8.4 or not M._monsters.sees(p, at) or now - _spot_t > 4.5):
+	if _hold_spot == Vector2.INF and (d < 5.4 or d > 8.4 or not M._monsters.sees(p, at) or now - _spot_t > 7.0):
 		_hold_spot = _far_place(p, from, ai)
 		_spot_t = now
 		if _hold_spot.distance_to(p) < 0.5:
@@ -520,6 +564,8 @@ func _far_place(p: Vector2, from: Vector2, ai) -> Vector2:
 				k += 0.6 * minf(float(ai.H.near(q)["d"]), 2.6) - (5.0 if ai._hidden(q) else 0.0)
 			if way < 0.8:
 				k -= 1.0
+			# (and not down where the near walls stand before the hall)
+			k -= 0.55 * maxf(0.0, q.x + q.y - ai.hall.x - ai.hall.y + 1.0)
 			if k > v:
 				v = k
 				best = q
@@ -738,3 +784,197 @@ func _one(ai, what: String) -> void:
 			boss.life = 1.0
 			boss._die()
 			await _shoot(name, 9.0, every)
+
+
+# --- HIS SIGNS, EVERY ONE -----------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+## Would a hero at `p` be struck by it, wherever along its way (the rules' own tests: flesh_onearm_rules.gd, flesh_onearm_last.gd, flesh_fight_rules.gd)?
+func _would(ai, what: String, p: Vector2, X: Dictionary) -> bool:
+	match what:
+		"swing", "throw", "leap", "topples":
+			var P: Array = ai._path
+			for i in P.size():
+				for k in ([0.0] if i + 1 == P.size() else [0.0, 0.25, 0.5, 0.75]):
+					var q: Array = P[i] if k == 0.0 else [0.0, P[i][1].lerp(P[i + 1][1], k), ai._round(P[i][1], P[i][2], P[i + 1][2], k), ai._round(P[i][1], P[i][3], P[i + 1][3], k)]
+					if ai._under(p, q, what != "swing") < 0.12:
+						return true
+			return false
+		"rib":
+			var a: Vector2 = ai.act["aim"]
+			var from: Vector2 = boss.world + a * 1.5
+			var far: float = float(ai.act["far"]) - 1.5
+			var x := (p - from).dot(a)
+			return x > -0.45 and x < far + 0.45 and absf((p - from).cross(a)) < 0.7 or p.distance_to(boss.world + a * float(ai.act["far"])) < ai.LANDS
+		"burst":
+			return p.distance_to(X["b"]) < 2.0
+		"slap":
+			var f: Vector2 = ai.act["face"].normalized() if ai.act.has("face") else ai.way(boss)
+			var sh: Vector2 = boss.world + f * 0.9 + ai.left(f) * float(ai.act["s"]) * 0.9
+			var q: Vector2 = ai.act["p"]
+			return p.distance_to(q) < 1.35 or p.distance_to(Geometry2D.get_closest_point_to_segment(p, sh, q)) < 0.95
+		"crack":
+			var R: Dictionary = ai.act["run"]
+			var o: Vector2 = p - R["from"]
+			return o.dot(R["f"]) > 0.2 and o.dot(R["f"]) < ai.CRACK + 0.4 and absf(o.cross(R["f"])) < 0.6
+		"swims":
+			return p.distance_to(X["at"]) < 2.3
+		"beat":
+			return p.distance_to(ai.hall) > 1.9 and float(ai.H.near(p)["d"]) < ai.STRIPE
+		"bite":
+			return ai._off_line(p) < ai.LINE + 0.1
+	return false
+
+
+func _all_signs() -> void:
+	load("res://scripts/shadows.gd").NO_RING = true
+	RenderingServer.frame_pre_draw.connect(_bare)
+	boss.draw.connect(func() -> void: boss._bar = 0.0)
+	for n in M.fx.get_children():
+		if n is CanvasItem and "pass_id" in n:
+			n.draw.connect(func() -> void: M.fx.floaters.clear())
+	h.unhurt = true
+	h.bar_off = true
+	boss.waits = false
+	M._speech = null
+	if boss.state == "sleep":
+		boss.wake_up()
+	h.world = M._free_near(boss.world + Vector2(3.0, 2.0))
+	h._place()
+	for k in 30:
+		await _tick()
+	for what in (M._arg("pose") if M._arg("pose") != "" else "swing,throw,rib,burst,slap,crack,leap,swims,beat,bite").split(","):
+		await _sign_of(boss.h2, what)
+	RenderingServer.frame_pre_draw.disconnect(_bare)
+	print("ONEARM SIGNS done")
+
+
+func _sign_of(ai, what: String) -> void:
+	var hall: Vector2 = ai.hall
+	var X := {}
+	var f := Vector2(1, 0)
+	boss._cd = 99.0
+	ai.great = {"rib": 99.0, "takes": 99.0, "body": 99.0, "throw": 99.0, "ring": 99.0, "shakes": 999.0, "beat": 99.0, "bite": 99.0}
+	ai.bid = "wait"
+	# --- each in its act, on the open floor
+	if what in ["swing", "throw", "rib", "burst"]:
+		boss.world = M._free_near(hall - f * 1.6)
+		ai.gait = ""
+		ai.play(boss, "idle", 0.0, f)
+		h.world = boss.world + f * {"swing": 2.4, "throw": 3.6, "rib": 5.2, "burst": 3.0}[what] + f.orthogonal() * {"swing": 0.6, "throw": -0.4, "rib": 1.0, "burst": 0.0}[what]
+		if what == "burst":
+			var b: Dictionary = ai.bodies.reduce(func(a, c): return c if a == null or c["at"].distance_to(hall) < a["at"].distance_to(hall) else a, null)
+			X["b"] = b["at"]
+			boss.world = M._free_near(b["at"] - Vector2(3.4, 1.0))
+			ai.gait = ""
+			ai.play(boss, "idle", 0.0, f)
+			h.world = b["at"] + Vector2(1.25, 1.35)
+			ai.set_meta("b", b)
+	elif what in ["slap", "crack", "leap"]:
+		await _to_act(ai, 2)
+		boss.world = M._free_near(hall - f * 2.0)
+		if what == "leap":
+			ai.one = true
+			ai.gait = ""
+			ai.play(boss, "idle1", 0.0, f)
+		h.world = boss.world + f * {"slap": 2.7, "crack": 6.4, "leap": 5.0}[what] + f.orthogonal() * {"slap": 0.4, "crack": 0.8, "leap": 0.4}[what]
+	else:
+		ai.one = false
+		await _to_act(ai, 3)
+		while ai.given < Last.THERE + 0.3 or ai.act != null:
+			await _tick()
+		h.world = hall + (Vector2(3.4, 2.2) if what != "beat" else Vector2(4.0, -0.4))
+	h._place()
+	h._turn((boss.world - h.world).normalized())
+	for k in 12:
+		h.auto_dir = Vector2.ZERO
+		await _tick()
+	# --- told to
+	match what:
+		"rib", "swing", "throw":
+			ai._do(boss, what)
+		"burst":
+			ai._do(boss, "sink", {"b": ai.get_meta("b")})
+		"slap":
+			ai._do(boss, "slap", {"s": 1})
+		"crack":
+			ai._do(boss, "slap", {"s": 1, "far": true})
+		"leap":
+			ai._do(boss, "leap", {"aim": Vector2(5.0, -0.4)})
+		_:
+			ai.swim = {}
+			ai.row = 0 if what == "swims" else 1
+			ai.great = {"beat": 0.0 if what == "beat" else 99.0, "bite": 0.0 if what == "bite" else 99.0}
+			boss._cd = 0.0
+	# --- its stones: the first of them, or (a split, what topples after a burst) the second
+	var n := 0
+	var ok := func() -> bool:
+		if ai.fx.sign_.is_empty() or ai._warned.is_empty():
+			return false
+		match what:
+			"crack":
+				return ai.act != null and ai.act.has("run")
+			"beat":
+				return ai.act != null and ai.act["id"] == "bids"
+			"bite":
+				return ai.tube != null
+			"swims":
+				return not ai.swim.is_empty()
+		return true
+	while not ok.call() and n < 400:
+		await _tick()
+		n += 1
+	if n >= 400:
+		print("SIGN %s: none came" % what)
+		return
+	if what == "swims":
+		X["at"] = ai.swim["at"]
+	await _seen_at(ai, what, X)
+	if what == "burst":
+		while (ai.act == null or ai.act["id"] != "burst" or ai.act["t"] < 0.21) and n < 800:
+			await _tick()
+			n += 1
+		await _seen_at(ai, "topples", X)
+	n = 0
+	while (ai.act != null or not ai.beats.is_empty() or ai.tube != null or not ai.ribs.is_empty()) and n < 400:
+		await _tick()
+		for r in ai.ribs:
+			if r["state"] in ["stands", "broken"]:
+				ai.Things.away(r["s"])
+				ai.ribs.erase(r)
+				break
+		n += 1
+
+
+func _seen_at(ai, what: String, X: Dictionary) -> void:
+	var W: Dictionary = ai._warned
+	var a: float = W["from"]
+	var hit: float = W["hit"]
+	for at in [0.5, 0.9]:
+		while is_same(ai._warned, W) and float(W["t"]) < a + at * (hit - a):
+			h.auto_dir = Vector2.ZERO
+			await _tick()
+		if at == 0.5:
+			var loose := {}
+			for q in ai.fx.sign_:
+				for i in q[5].x:
+					for j in q[5].y:
+						loose[Vector2i(q[0] + i, q[1] + j)] = true
+			var hits := 0
+			var told := 0
+			var all := 0
+			var beside := 0
+			var c: Vector2 = ai.hall if what == "beat" else h.world
+			var R := 110 if what == "beat" else 80
+			for x in range(-R, R + 1):
+				for y in range(-R, R + 1):
+					var p: Vector2 = c + Vector2(x, y) / 8.0
+					var on: bool = loose.has(Vector2i(floori(p.x * 2.0), floori(p.y * 2.0)))
+					if not on and not ai._stands_there(p):
+						continue
+					var would := _would(ai, what, p, X)
+					hits += int(would)
+					told += int(would and on)
+					all += int(on)
+					beside += int(on and not would)
+			print("SIGN %s: warns %.2f s; strikes %.1f square tiles, %d of 100 of them under loose flags; %.1f square tiles of loose flags, %d of 100 of them beside it" % [what, hit - a, hits / 64.0, roundi(100.0 * told / maxf(1.0, hits)), all / 64.0, roundi(100.0 * beside / maxf(1.0, all))])
+		await _snap("sign_%s_%d" % [what, roundi(at * 10)])

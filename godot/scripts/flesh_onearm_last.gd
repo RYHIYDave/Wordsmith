@@ -114,6 +114,26 @@ func _stands(m, hero) -> void:
 		play(m, "walk1", 0.13, w8)
 
 
+## (his skull's fire up, and what he bids comes: not another beat before the first)
+func _run(m, dt: float, hero) -> void:
+	if act == null or act["id"] != "bids":
+		super(m, dt, hero)
+		return
+	var A: Dictionary = act
+	var t0: float = A["t"]
+	A["t"] = t0 + dt * float(m.rage())
+	var t1: float = A["t"]
+	m._anim_t = t1
+	if t0 < BIDS and t1 >= BIDS:
+		hero.kick(3.0)
+		if A["what"] == "beat":
+			beats = {"n": 0, "t": -0.35}
+		else:
+			_bite(hero)
+	if t1 >= float(A["long"]):
+		_goes_under(m, 0.4)
+
+
 func _do(m, id: String, more := {}) -> void:
 	super(m, id, more)
 	if id == "gives":
@@ -350,7 +370,7 @@ func _beside() -> Array:
 		for cell in by:
 			var d: float = by[cell][0]
 			var luck: float = ArmFx.h1(cell.x * 3.7, cell.y * 9.1)
-			if luck > (0.9 if d < STRIPE else (0.42 if d < STRIPE + 0.2 else 0.12)):
+			if luck > (0.97 if d < STRIPE + 0.05 else (0.42 if d < STRIPE + 0.2 else 0.12)):
 				continue
 			_cells.append([cell.x, cell.y, clampf(float(by[cell][1]) / 17.0, 0.0, 1.0) * 0.85, clampf(1.2 - 0.5 * d, 0.3, 1.0), BIDS + 0.35 + float(by[cell][1]) / RUNS, Vector2i.ONE])
 	return _cells.map(func(q): return q.duplicate())
@@ -626,7 +646,7 @@ func _along_line(P: PackedVector2Array, when: float) -> Array:
 					by[cell] = [d, float(i) / P.size()]
 	for cell in by:
 		var d: float = by[cell][0]
-		if ArmFx.h1(cell.x * 3.7 + sd, cell.y * 9.1 - sd) > (0.95 if d < LINE else (0.4 if d < LINE + 0.2 else 0.12)) or not _stands_there(Vector2(cell.x + 0.5, cell.y + 0.5) / 2.0):
+		if ArmFx.h1(cell.x * 3.7 + sd, cell.y * 9.1 - sd) > (0.97 if d < LINE + 0.12 else (0.4 if d < LINE + 0.3 else 0.12)) or not _stands_there(Vector2(cell.x + 0.5, cell.y + 0.5) / 2.0):
 			continue
 		out.append([cell.x, cell.y, 0.85 * float(by[cell][1]), clampf(1.05 - 0.5 * d, 0.3, 1.0), when + 0.05 * float(by[cell][1]), Vector2i.ONE])
 	return out

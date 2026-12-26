@@ -38,6 +38,27 @@ static func arm_ink() -> ShaderMaterial:
 	return load("res://scripts/fleshmancer_anew.gd").ink(DIR + "flesh_onearm_arm.png")
 
 
+## The same ink, and it opens to dots, three of four gone, round who stands behind him (`who`: where his middle is, how far round him; 0: nobody): so great a body would swallow the hero whole.
+static var _open: Shader = null
+static func opens(m: Material) -> void:
+	if not m is ShaderMaterial:
+		return
+	if _open == null:
+		_open = Shader.new()
+		_open.code = m.shader.code.replace("uniform int n = 0;", "uniform int n = 0;\nuniform vec3 who = vec3(0.0);").replace("	COLOR = texelFetch(ink,", """	if (who.z > 1.0) {
+		vec2 w = floor(world);
+		vec2 g = floor(w / 4.0);
+		float d = length((w - who.xy) * vec2(1.0, 0.74)) / who.z + 0.4 * (fract(sin(dot(g, vec2(12.9898, 78.233))) * 43758.5453) - 0.5);
+		vec2 q = mod(w, 2.0);
+		if (d < 0.74 && !(q.x < 0.5 && q.y < 0.5) || d < 1.0 && mod(w.x + w.y, 2.0) < 0.5) {
+			discard;
+		}
+	}
+	COLOR = texelFetch(ink,""")
+	if m.shader != _open:
+		m.shader = _open
+
+
 ## What he may show next, held while he is near: from the way he looks, and the two ways beside it.
 static func hold(m) -> void:
 	m.art.keep_ms = KEEP_MS

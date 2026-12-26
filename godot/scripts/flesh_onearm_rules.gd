@@ -785,9 +785,23 @@ func _line_of(a: Vector2, way_: Vector2, near: float, far: float, wide: float, w
 			if x < near or x > far or off > 0.55 or not _stands_there(p):
 				continue
 			var luck := ArmFx.h1(i * 3.7 + sd, j * 9.1 - sd)
-			if luck > (0.96 if off < 0.1 else (0.4 if off < 0.3 else 0.12)):
+			if luck > (0.97 if off < 0.06 else (0.5 if off < 0.2 else 0.14)):
 				continue
 			out.append([i, j, 0.85 * (x - near) / maxf(0.1, far - near), clampf(0.95 - 0.5 * maxf(0.0, off + 0.2), 0.25, 1.0), when + x / pace, Vector2i.ONE])
+	return out
+
+
+## Its stones by any shape: `off`: how far outside of it a place is (under 0: in it); `along`: how far along its way (0 to 1).
+func _stones(box: Rect2, off: Callable, along: Callable, when: float) -> Array:
+	var sd := float(randi() % 97)
+	var out: Array = []
+	for i in range(floori(box.position.x * 2.0), ceili(box.end.x * 2.0) + 1):
+		for j in range(floori(box.position.y * 2.0), ceili(box.end.y * 2.0) + 1):
+			var p := Vector2(i + 0.5, j + 0.5) / 2.0
+			var o: float = off.call(p)
+			if o > 0.45 or ArmFx.h1(i * 3.7 + sd, j * 9.1 - sd) > (0.97 if o < 0.06 else (0.5 if o < 0.2 else 0.14)) or not _stands_there(p):
+				continue
+			out.append([i, j, 0.85 * clampf(along.call(p), 0.0, 1.0), clampf(0.95 - 0.5 * maxf(0.0, o + 0.4), 0.25, 1.0), when, Vector2i.ONE])
 	return out
 
 
@@ -799,7 +813,7 @@ func _ring_of(c: Vector2, r: float, when: float) -> Array:
 		for j in range(floori((c.y - r - 1.0) * 2.0), ceili((c.y + r + 1.0) * 2.0) + 1):
 			var p := Vector2(i + 0.5, j + 0.5) / 2.0
 			var d := p.distance_to(c)
-			if d > r + 0.4 or not _stands_there(p) or ArmFx.h1(i * 3.7 + sd, j * 9.1 - sd) > (0.94 if d < r - 0.1 else 0.3):
+			if d > r + 0.45 or not _stands_there(p) or ArmFx.h1(i * 3.7 + sd, j * 9.1 - sd) > (0.97 if d < r + 0.06 else (0.5 if d < r + 0.2 else 0.16)):
 				continue
 			out.append([i, j, 0.85 * d / r, clampf(1.05 - 0.5 * d / r, 0.3, 1.0), when + 0.05 * d, Vector2i.ONE])
 	return out
@@ -931,6 +945,11 @@ func _run(m, dt: float, hero) -> void:
 		# (he waits for it: the arm held out, sinking and hitched up again)
 		A["t"] = minf(A["t"], float(K["CALL"]["grabs"]) - 0.02)
 	var t1: float = A["t"]
+	if A.has("under"):
+		# (he lies there so much longer: his pictures wait)
+		var lies: float = float(K["LEAP"]["lies"]) - 0.12
+		t0 = minf(t0, lies) if t0 < lies + float(A["under"]) else t0 - float(A["under"])
+		t1 = minf(t1, lies) if t1 < lies + float(A["under"]) else t1 - float(A["under"])
 	at_ = minf(t1, A["long"])
 	var at := func(T: float) -> bool: return t0 < T and t1 >= T
 	if A["id"] == "leap":
@@ -939,7 +958,7 @@ func _run(m, dt: float, hero) -> void:
 		gait = "reel"
 	_shows(m)
 	call("_" + {"swing": "swings", "throw": "throws", "rib": "snaps", "call": "calls_home", "takes": "takes_", "reel": "reels", "sink": "sinks", "burst": "bursts", "onback": "on_back", "leap": "leaps_", "falls": "falls_"}[A["id"]], m, A, t0, t1, hero, at)
-	if act != null and is_same(act, A) and t1 >= float(A["long"]) and A["id"] != "sink":
+	if act != null and is_same(act, A) and t1 >= float(A["long"]) - float(A.get("under", 0.0)) and A["id"] != "sink":
 		at_ = t1
 		act = null
 		m.state = "chase"
@@ -985,16 +1004,8 @@ func _slaps(m, A: Dictionary, t0: float, hero) -> void:
 		A["aim"] = p
 		A["p"] = p
 		var f := way(m)
-		var L := _ring_of(p, 1.35, SLAP_HIT)
-		var on := {}
-		for q in L:
-			on[Vector2i(q[0], q[1])] = true
 		var sh: Vector2 = m.world + f * 0.9 + left(f) * float(A["s"]) * 0.9
-		if sh.distance_to(p) > 1.6:
-			for q in _line_of(sh, (p - sh).normalized(), 0.3, sh.distance_to(p) - 1.0, 0.7, SLAP_HIT, 60.0):
-				if not on.has(Vector2i(q[0], q[1])):
-					q[4] = SLAP_HIT
-					L.append(q)
+		var L := _stones(Rect2(p, Vector2.ZERO).expand(sh).grow(2.0), func(q: Vector2) -> float: return minf(q.distance_to(p) - 1.35, q.distance_to(Geometry2D.get_closest_point_to_segment(q, sh, p)) - 0.95), func(q: Vector2) -> float: return q.distance_to(sh) / 5.0, SLAP_HIT)
 		_warn(L, REARS, SLAP_HIT, 1.4, 0.75)
 		snd("flags")
 	if t0 < 0.5 and t1 >= 0.5:
@@ -1007,7 +1018,7 @@ func _splits(A: Dictionary, p: Vector2, hero) -> void:
 	A["run"] = {"from": p, "f": f, "x": 0.6}
 	_note("crack")
 	var t: float = A["t"]
-	_warn(_line_of(p, f, 0.8, CRACK, 0.5, t, CRACK_PACE), t - 0.35, t + 0.6, 1.5, CRACK / CRACK_PACE)
+	_warn(_line_of(p, f, 0.2, CRACK + 0.4, 0.6, t, CRACK_PACE), t - 0.35, t + 0.6, 1.5, CRACK / CRACK_PACE)
 
 
 ## (what goes up round his hands as they come down, on his two hands as on one)
@@ -1043,7 +1054,7 @@ func _snaps(m, A: Dictionary, t0: float, t1: float, hero, at: Callable) -> void:
 		for q in L:
 			q[2] = lerpf(0.72, 0.85, float(q[2]) / 0.85)
 			on[Vector2i(q[0], q[1])] = true
-		_warn(L + _line_of(m.world, a, 1.4, far - 0.6, 0.42, goes, 17.0).filter(func(q): return not on.has(Vector2i(q[0], q[1]))), 0.5, goes, 1.3, 0.75)
+		_warn(L + _line_of(m.world, a, 1.0, far - 0.6, 0.7, goes, 17.0).filter(func(q): return not on.has(Vector2i(q[0], q[1]))), 0.5, goes, 1.3, 0.75)
 	if at.call(goes):
 		snd("rib_throw")
 		hero.kick(2.0)
@@ -1057,7 +1068,7 @@ func _calls_home(m, A: Dictionary, _t0: float, t1: float, hero, at: Callable) ->
 	if at.call(0.24) and r["state"] == "stands":
 		var h := hand_at()
 		var o: Vector2 = r["at"] - Vector2(h.x, h.y)
-		_warn(_line_of(Vector2(h.x, h.y), o.normalized(), 0.3, o.length(), 0.42, 0.9, 17.0), 0.2, 0.9, 1.2, 0.8)
+		_warn(_line_of(Vector2(h.x, h.y), o.normalized(), 0.0, o.length() + 0.4, 0.7, 0.9, 17.0), 0.2, 0.9, 1.2, 0.8)
 	if at.call(K["CALL"]["tears"]):
 		if r["state"] == "stands":
 			Things.away(r["s"])
@@ -1234,12 +1245,29 @@ func _leaps_(m, A: Dictionary, _t0: float, t1: float, hero, at: Callable) -> voi
 			_finds(m, hero, "leap", hero.world - p if hero.world.distance_to(p) > 0.1 else w8)
 		if hand_ != null and is_instance_valid(hand_) and hand_.world.distance_to(p) < 1.45:
 			_crush(m)
-			return
 	if at.call(K["LEAP"]["falls"]):
 		fx.burst(m.world, 78.0, 32.0, 0.7, -1.2)
 		hero.kick(3.4)
 		snd("falls")
 	_rakes(m, t1 > float(K["LEAP"]["lies"]) + 0.08 and t1 < 2.5)
+
+
+## (HIS OWN OTHER HAND LIES UNDER IT: he goes down with the blow as ever, and lies there longer for it)
+const UNDER_IT := 1.3
+func _crush(m) -> void:
+	if act == null or act["id"] != "leap":
+		super(m)
+		return
+	crushed_at = hand_.world
+	hand_dead = 0.0
+	Things.away(hand_)
+	hand_ = null
+	_note("hand crushed by himself")
+	snd("crush")
+	hero_.kick(7.0)
+	act["under"] = UNDER_IT
+	act["long"] = float(act["long"]) + UNDER_IT
+	fell_at = _clock
 
 
 func _falls_(m, _A: Dictionary, _t0: float, _t1: float, hero, at: Callable) -> void:
@@ -1424,18 +1452,18 @@ func _throws(m, A: Dictionary, _t0: float, t1: float, hero, at: Callable) -> voi
 
 ## (the longer an act of his lasts, the thinner what he wears: sooner than it was, for he is off and away more)
 func takes(m, dmg: float, _skill: int, over_time: bool) -> float:
-	return _through(m, dmg, over_time) * clampf(1.0 + (in_act - THIN) / 24.0, 1.0, 2.4)
+	return _through(m, dmg, over_time) * clampf(1.0 + (in_act - THIN) / 18.0, 1.0, 2.4)
 
 
-const THIN := 24.0
+const THIN := 20.0
 ## (his first act: with his arm spent, and whole)
-const WORN := [0.38, 0.21]
+const WORN := [0.36, 0.2]
 ## (flat behind his own hand after a throw)
 const FLAT := 0.48
 ## (as he staggers, on his back, felled on his hands: so that one opening is not half an act)
 const OPEN := {"reel": 0.56, "onback": 0.7, "falls": 0.42}
 ## (what comes through on two hands, and in his last act, more than it was)
-const MORE := [1.0, 1.0, 1.25, 1.12]
+const MORE := [1.0, 1.0, 1.16, 1.0]
 
 ## How much of a blow reaches him: caught on his knee a little more, and flat behind his own hand most of it.
 func _through(m, dmg: float, over_time: bool) -> float:
@@ -1456,7 +1484,7 @@ func _through(m, dmg: float, over_time: bool) -> float:
 		if not over_time and fat > 0.4:
 			fat = maxf(0.36, fat - 0.02)
 		return dmg * lerpf(WORN[0], WORN[1], clampf((fat - 0.36) / 0.5, 0.0, 1.0))
-	if phase == 2 and one and id == "leap" and t > float(K["LEAP"]["falls"]) and t < float(K["LEAP"]["lies"]) + 0.35:
+	if phase == 2 and one and id == "leap" and t > float(K["LEAP"]["falls"]) and t < float(K["LEAP"]["lies"]) + 0.35 + float(act.get("under", 0.0)):
 		return dmg * LYING
 	return super(m, dmg, over_time) * float(MORE[clampi(phase, 0, 3)])
 
@@ -1542,6 +1570,7 @@ func _draw_things(m, hero) -> void:
 	var heat := clampf(float(q[3]), 0.0, 2.2) * clampf(1.0 + float(q[2]) / 0.4, 0.0, 1.0)
 	fx.skull_light(Iso.to_screen(p.x, p.y), (0.62 + 0.26 * heat) * (1.0 + 0.04 * sin(_clock * 11.0) + 0.03 * sin(_clock * 23.0)))
 	_shade_ahead(m, S, n)
+	_opens(m, hero, on_one())
 	# --- the great arm, apart from him: who stands between them is before the one and behind the other
 	if not m.art.has(list + "+"):
 		return
@@ -1578,6 +1607,32 @@ func _draw_things(m, hero) -> void:
 	var mat = m._sprite.material
 	if mat is ShaderMaterial and mat.has_meta("clips"):
 		arm.material.set_shader_parameter("hit", mat.get_shader_parameter("hit"))
+
+
+## WHO STANDS BEHIND HIM IS SEEN: there he opens to dots (flesh_onearm.gd opens), his body and his arms as they are one picture on his two hands; his one great arm for itself.
+var _seen_k := [0.0, 0.0]
+func _opens(m, hero, alone: bool) -> void:
+	OneArm.opens(m._sprite.material)
+	var want := [0.0, 0.0]
+	var at := Vector2.ZERO
+	if hero != null and is_instance_valid(hero) and hero.alive:
+		var o := Iso.to_screen(hero.world.x - m.world.x, hero.world.y - m.world.y)
+		at = Iso.to_screen(hero.world.x, hero.world.y) - Vector2(0.0, 30.0)
+		if o.y < -1.0:
+			want[0] = 1.0 if (absf(o.x) < 40.0 and o.y > -64.0 if alone else absf(o.x) < 128.0 and o.y > -118.0) else 0.0
+		if arm != null and is_instance_valid(arm) and arm.visible and gait != "" and m._list == gait and OneArm.move(gait).has("hand") and arm.position.y > (hero.world.x + hero.world.y) * 16.0:
+			var h := hand_at()
+			var a := Iso.to_screen(m.world.x, m.world.y) - Vector2(0.0, 58.0)
+			var b := Iso.to_screen(h.x, h.y) - Vector2(0.0, h.z * 39.19)
+			want[1] = 1.0 if at.distance_to(Geometry2D.get_closest_point_to_segment(at, a, b)) < 46.0 else 0.0
+	var dt: float = m.get_process_delta_time()
+	for i in 2:
+		_seen_k[i] = move_toward(_seen_k[i], want[i], dt * 5.0)
+	if m._sprite.material is ShaderMaterial:
+		m._sprite.material.set_shader_parameter("who", Vector3(at.x, at.y, 40.0 * _seen_k[0]))
+	if arm != null and is_instance_valid(arm):
+		OneArm.opens(arm.material)
+		arm.material.set_shader_parameter("who", Vector3(at.x, at.y, 40.0 * _seen_k[1]))
 
 
 ## Where the arm was a picture ago, and two: while it is at its fastest.
