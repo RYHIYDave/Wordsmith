@@ -438,7 +438,16 @@ static func tree(cls: String) -> Dictionary:
 		D["trees"][cls] = DT.make(D["trees"]["warlock"])
 		BigTalents.lay(cls, D["trees"][cls])
 		FreeWords.lay(cls, D["trees"][cls])
+	# (THE TREES SHAPED LIKE THEIR HEROES: the Warrior's without his shield: tree_shapes.gd)
+	if (cls == "warrior" or not D["trees"].has(cls)) and Shapes.now():
+		if _w3.is_empty() or not is_same(_w3[0], D["trees"]["warrior"]):
+			_w3 = [D["trees"]["warrior"], Shapes.warrior(D["trees"]["warrior"])]
+		return _w3[1]
 	return D["trees"].get(cls, D["trees"]["warrior"])
+
+
+const Shapes := preload("res://scripts/tree_shapes.gd")
+static var _w3 := []
 
 
 ## THE BRAWLER REMADE (heroes/brawler2.gd, its switch on): his tree with the fork, Quick Hands and Heavy Hands, a stone each side of

@@ -8,10 +8,12 @@
 extends RefCounted
 
 const TK := preload("res://scripts/heroes/tinkerer_turrets.gd")
+const Shapes := preload("res://scripts/tree_shapes.gd")
 
 ## By the switch's name: whose tree; `was`, what is in it only while the switch is off; `now`, only while it is on. (Two that share an
 ## id but are different talents stand in both: her Contraption, which gave her the tap she now begins with, and the Energy Turrets.)
 const CHANGES := {
+	"treeshapes": {"cls": "warrior", "was": ["shieldwall"], "now": [], "told": "The Warrior has a new talent tree."},
 	"tinkturrets": {"cls": "tinkerer", "was": ["contraptions", "cointoss", "fortune", "alchemy", "prospector", "smokescreen"],
 		"now": ["contraptions", "totem", "assemblyline", "crossfire", "saddleguns", "onthemarch"], "told": "The Tinkerer has new talents: Totem and four more."},
 }
@@ -23,6 +25,8 @@ static func is_on(key: String) -> bool:
 	match key:
 		"tinkturrets":
 			return TK.TINK_TURRETS
+		"treeshapes":
+			return Shapes.now()
 	return false
 
 
@@ -48,12 +52,16 @@ static func sift(cls: String, r: Dictionary):
 ## is written at once (main.gd), so that it is once only.
 static func mend_save(main, r: Dictionary) -> bool:
 	var left = sift(main.hero.cls, r)
-	if not left is Array or (left as Array).size() == (r["talents"] as Array).size():
+	var had: Array = r["trees"] if r.get("trees") is Array else []
+	if not left is Array or not CHANGES.keys().any(func(k): return CHANGES[k]["cls"] == main.hero.cls and is_on(k) != had.has(k)):
 		return false
+	# (those that are gone, and those that hang where he cannot come any more: the Warrior's Thick Skin is the hammer's now)
 	var n := 0
 	for x in r["talents"]:
 		if not main.hero.talents.has(x) or not (left as Array).has(x):
 			n += 1
+	if n == 0:
+		return false
 	# (`told`: a row's own words for its new tree, the switch being on)
 	var said := TOLD
 	for k in marks(main.hero.cls):

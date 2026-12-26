@@ -113,7 +113,8 @@ static func lay(cls: String, t: Dictionary) -> void:
 
 
 static func is_twig(cls: String, id: String) -> bool:
-	return TWIGS.get(cls, {}).get("id", "") == id
+	# (the Demon's stone is DEMON_TWIG, laid in by his own tree: heroes/demon_tree.gd)
+	return TWIGS.get(cls, {}).get("id", "") == id or (cls == "demon" and id == "bigmaw")
 
 
 # --- what they do ---
