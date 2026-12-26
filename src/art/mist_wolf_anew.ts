@@ -80,6 +80,9 @@ export interface WaPose {
   tongue?: number;
   /** Its tail swung out to its right, degrees. */
   tailSide?: number;
+  /** (as it hunts, art/mist_wolf_hunt.ts; left out, all of it is as it was) How much mist lies on the floor at its feet (1). How much of it streams off its back though its
+   *  haunches are hide and hair (0). How far it has gone into the mist head first, 0 to 1: what of it is in there is not there; its tail goes last. */
+  floor?: number; stream?: number; veil?: number;
 }
 export const WA_STAND: WaPose = {
   t: 0, root: [0, 0, 0], pitch: 0, turn: 0, roll: 0, pawsTurn: 0, bend: 0, arch: 0, stretch: 0, neckUp: 0, headUp: 0, headTurn: 0, headTilt: 0, jaw: 0.12, snarl: 0.55, ears: 0.4,
@@ -186,10 +189,11 @@ export function solidOf(p: WaPose): WaSolid {
   // (how solid it is at `x` of its own length: whole to its ribs, weather behind; the front too as it is gone to mist)
   const g = clamp(p.gather), wh = clamp(p.whole ?? 0) * (1 - clamp(p.ghost)) * (p.gone > 0 ? 0 : 1);
   const coat = (x: number, h: number): boolean => x + (h - 0.5) * 17 > 1 + 46 * p.ghost - 66 * wh;
-  const eaten = (x: number, h: number): boolean => p.gone > 0 && h * 0.45 + 0.55 * clamp((x + 42) / 122) < p.gone * 1.06 - 0.03;
+  const veil = clamp(p.veil ?? 0), into = (x: number, h: number): boolean => veil > 0 && x + (h - 0.5) * 22 > 96 - 158 * veil;
+  const eaten = (x: number, h: number): boolean => into(x, h) || (p.gone > 0 && h * 0.45 + 0.55 * clamp((x + 42) / 122) < p.gone * 1.06 - 0.03);
 
   // THE DARK OF THE FOG, its hindquarters' own shape as far as they have come together
-  if (g > 0.12 && p.gone < 0.75) {
+  if (g > 0.12 && p.gone < 0.75 && !into(-18, 0.5)) {
     const R = TRUNK.slice(4), sh = mixn(0.5, 0.9, sm(g)) * (1 - p.gone * 0.8);
     const back = mul(p.wind, (1 - g) * 0.7);
     a.loft('core', fogd, R.map((r, i) => Array.from({ length: NC }, (_, j) => add(B(section(r[0], r[1], r[2] * sh, r[3] * sh, r[4] * sh, j)), mul(back, (i / 5) ** 2)))), { cap: [true, true] });
@@ -224,7 +228,7 @@ export function solidOf(p: WaPose): WaSolid {
   const tight = sm(clamp(g * 1.12)), w1 = norm(p.wind);
   for (let r = 0; r < 5; r++) for (let j = 0; j < NC; j += 1) {
     const x = 5 - r * 8.6 - (j % 2) * 4.3, s = r * NC + j, h = hash(s, 3, 52), h2 = hash(s, 2, 51);
-    if (coat(x + 5, hash(s, 4, 52) * 0.6) || h > 0.3 + tight * 0.62 || (p.gone > 0 && h2 < p.gone * 1.2)) continue;
+    if (coat(x + 5, hash(s, 4, 52) * 0.6) || h > 0.3 + tight * 0.62 || (p.gone > 0 && h2 < p.gone * 1.2) || into(x, h)) continue;
     const c = trunkAt(Math.max(-38, x), j + 0.5, 1.0), n = J.dir(B, [c[0], 0, 64], sub(c, [c[0], 0, 64])), top = j === 0 || j === 11 || j === 1 || j === 10;
     const o = add(add(B(c), mul(n, (1 - tight) * 5 * h * K)), mul(p.wind, (1 - tight) * h2)), d = norm(add(add(w1, mul(n, 0.1 + 0.07 * wave(0.7, h2))), [0, 0, -0.16 * tight - (j > 2 && j < 9 ? 0.25 : 0)]));
     lock(a, `strand${r}_${j}`, h2 > 0.55 || !top ? fogd : fog, o, d, n, (24 + 15 * h2) * (1 + 0.6 * (1 - tight)) * K, (7 + 3.5 * h) * K, 1.2, (h - 0.5) * 0.12 + (top ? -0.02 : -0.05), 0.5);
@@ -271,7 +275,7 @@ export function solidOf(p: WaPose): WaSolid {
       for (let i = 0; i < 3; i++) lock(a, `${nm}hair${i}`, slate, lerp3(el, wr, 0.02 + i * 0.27), norm(add(add(mul(fwd, -0.5), [0, 0, -1]), mul(p.lag, 0.03))), mul(n, 1), (11 - i * 1.5) * K, 6 * K, 0.7, -0.02);
       return;
     }
-    if (g < 0.2 || p.gone > 0.55) return;
+    if (g < 0.2 || p.gone > 0.55 || into(-24, 0.4 + 0.1 * s)) return;
     const hold = clamp((g - 0.2) / 0.5), hip = B([-25, s * 13.5, 62]);
     const fl = norm([fwd[0], fwd[1], 0], [1, 0, 0]);
     const hk0 = add(foot, add(mul(fl, (-8.5 - 2 * aloft) * K), [0, 0, (19 - 3 * aloft) * K]));
@@ -380,6 +384,7 @@ export function solidOf(p: WaPose): WaSolid {
   const ts = (p.tailSide ?? 0) * D, bk = J.dir(B, MID, [-Math.cos(ts), -Math.sin(ts), 0]), pts: V3[] = [B([-34, 0, 65])];
   for (let i = 0; i < 5; i++) { const an = (-62 + p.tailUp + i * 13 + wave(0.5, -i * 0.14) * 6) * D; pts.push(add(add(pts[i], mul(norm(add(mul(bk, Math.cos(an)), add([0, 0, Math.sin(an)], mul(w1, (0.35 + (1 - g) * 0.9) * (1 - 0.8 * wh))))), 11.5 * K)), mul(p.tailLag, 0.05 * (i + 1)))); }
   if (p.gone < 0.4) for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+    if (into(-38 - i * 8, 0.5)) continue;
     const h = hash(i, j, 81), dirT = norm(sub(pts[i + 1], pts[i])), up = norm(cross(dirT, side)), ang = (j / 4) * Math.PI * 2 + i, n = add(mul(side, Math.cos(ang)), mul(up, Math.sin(ang)));
     if (g < 0.35 && h > 0.35 + g) continue;
     lock(a, `tail${i}_${j}`, wh > 0.45 ? (h > 0.5 ? slate : hide) : h > 0.45 ? fogd : fog, add(pts[i], mul(n, [2.4, 4, 4, 2.4][i] * K)), norm(add(dirT, mul(n, 0.1))), n, (22 + 8 * h) * K, [6, 8, 8, 6][i] * K, 1.2, (h - 0.5) * 0.12);
@@ -391,6 +396,7 @@ export function solidOf(p: WaPose): WaSolid {
   if (p.ghost > 0.6 && p.gone === 0) for (let i = 0; i < 22; i++) { const h = hash(i, 1, 96), h2 = hash(i, 2, 96), q = p.ghost - 0.6; puff(add(B([mixn(-34, 74, i / 21), (h - 0.5) * 44, 24 + 58 * h2]), [0, 0, wave(0.6, h) * 3 * K]), mul(w1, (15 + 9 * h) * K), (10 + 5 * h2) * K, Math.min(0.62, q * 1.6)); }
   // (over the haunches and down the hind legs: it is thickest where its hide ends)
   for (let i = 0; i < 26; i++) {
+    if (veil > 0 && into(mixn(6, -40, i / 25), 0.5)) continue;
     const h = hash(i, 1, 90), h2 = hash(i, 2, 90), x = mixn(6, -40, i / 25) + front * 34 * h, j = Math.floor(h2 * NC), q = B(trunkAt(clamp(x, -38, 38), j, 0.92 + 0.1 * h));
     puff(add(q, mul(p.wind, (0.2 + 0.9 * loose) * (0.5 + h))), mul(w1, (13 + 7 * h) * (1 + loose) * K), (6.5 + 3 * h2) * K, (0.46 + 0.2 * wave(0.5, h)) * left * (1 - wh));
   }
@@ -406,11 +412,26 @@ export function solidOf(p: WaPose): WaSolid {
     puff(o, mul(norm(add(p.wind, [0, (h - 0.5) * 8, (h3 - 0.5) * 9])), (12 + 12 * h2 + wl * 0.25 * loose) * K), (4.5 + 5 * h3) * (1 + 0.5 * life) * K, 0.85 * fade * left * (1 - 0.75 * wh));
   }
   // (and low on the floor round its feet, for it to be read against)
-  const low = p.rimless && !p.gone ? 0 : 1 - clamp((p.gone - 0.75) / 0.25);
+  const low = (p.rimless && !p.gone ? 0 : 1 - clamp((p.gone - 0.75) / 0.25)) * (p.floor ?? 1);
   if (low > 0) for (let i = 0; i < 34; i++) {
     const h = hash(i, 6, 93), h2 = hash(i, 7, 93), an = (i / 34) * Math.PI * 2 + h, dr = turns(0.5, h2), r = 16 + 38 * h;
     const c: V3 = [(p.root[0] - 6 + Math.cos(an) * r * 1.3 - dr * 26) * K, (p.root[1] + Math.sin(an) * r * 0.9) * K, (1 + 3 * h2) * K];
     puff(c, [-(16 + 12 * h) * K, (h - 0.5) * 12 * K, 0], (7 + 5 * h2) * K, 0.3 * Math.sin(dr * Math.PI) * low);
+  }
+  // (as it runs: off its withers, its back and its brush, drawn out long along the wind, thick where it leaves the hair, thinner the further)
+  const st = clamp(p.stream ?? 0) * (1 - clamp(veil * 1.6));
+  // (a dozen rags, each let go of at a place of its own from the withers to the tail, long and thin, gaps between them; never one sheet: that were a wing)
+  if (st > 0) for (let i = 0; i < 15; i++) {
+    const h = hash(i, 1, 101), h2 = hash(i, 2, 101), h3 = hash(i, 3, 101), life = turns(i % 3 ? 1.0 : 1.6, h), x = mixn(17, -39, (i + 0.4 * h2) / 14.4), j = [0, 11, 1, 10, 0][i % 5];
+    const from = add(B(trunkAt(clamp(x, -38, 38), j, 1.0)), [0, 0, 1.5 * K]), fade = Math.min(1, life / 0.08) * (1 - life) ** 0.7, up = (h2 - 0.25) * 16 * life * K;
+    for (let q = 0; q < 3; q++) puff(add(from, add(mul(p.wind, life * (1.1 + 0.9 * h) + q * 0.30), [0, (h3 - 0.5) * 12 * K * life, up + q * 1.2 * K])), mul(norm(p.wind), (11 + 5 * h - q * 2) * K), (3.5 - 0.8 * q + 1.2 * h3) * K, [0.95, 0.8, 0.6][q] * fade * st);
+  }
+  if (st > 0) for (let i = 1; i < 5; i++) puff(add(pts[i], mul(p.wind, 0.16 * i)), mul(norm(sub(pts[i + 1], pts[i])), (13 + 2 * i) * K), [0, 4, 5, 4.6, 3.6][i] * K, [0, 0.42, 0.55, 0.5, 0.4][i] * st);
+  // (where it goes into the mist: its hair is mist there, all round it, rags of it drawn forward)
+  if (veil > 0 && veil < 1) for (let i = 0; i < 26; i++) {
+    const h = hash(i, 1, 105), h2 = hash(i, 2, 105), X = 96 - 158 * veil, x = X + (h - 0.35) * 26, up = x > 34 ? 18 + 46 * h2 : 8 + 78 * h2;
+    if (x < -52) continue;
+    puff(add(B([clamp(x, -44, 84), (hash(i, 3, 105) - 0.5) * 34, Math.min(up + 14, 92)]), [0, 0, wave(0.8, h) * 2 * K]), [(12 + 8 * h) * K, 0, -2 * K], (7 + 5 * h2) * K, 0.75);
   }
   return { a, f, fogs: new Set([fog, fogd]), joints: J };
 }
