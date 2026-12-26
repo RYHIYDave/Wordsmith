@@ -116,6 +116,17 @@ func run(M, hero, dir: String) -> void:
 			await _m._wait(0.3)
 		print("PORTAL LOOT %d of %d picked up: %s; left %d" % [got.size(), n, got, P._spoils.size()])
 		print("PORTAL LOOT sounds: %s" % [P.told.map(func(q): return q[1])])
+	if part == "saved":
+		# (whom he has met in it goes with his run: written, read, and not written while there is nobody)
+		var Save = load("res://scripts/save.gd")
+		_m.loot.wheel_met = {}
+		var none: Dictionary = JSON.parse_string(JSON.stringify(Save.run_of(_m)))
+		_m.loot.wheel_met = {10: true, 25: true}
+		var both: Dictionary = JSON.parse_string(JSON.stringify(Save.run_of(_m)))
+		Save.restore_run(_m, none)
+		var after_none: Dictionary = _m.loot.wheel_met.duplicate()
+		Save.restore_run(_m, both)
+		print("PORTAL SAVED %s: nobody met writes %s, two met write %s, read again %s and %s" % ["ok" if not none.has("wheelMet") and after_none.is_empty() and _m.loot.wheel_met == {10: true, 25: true} else "WRONG", none.get("wheelMet", "nothing"), both.get("wheelMet"), after_none, _m.loot.wheel_met])
 	if part == "cost":
 		# (no picture: what its own work costs a frame, milliseconds of the script alone: at rest, with each who looks out, thrown home)
 		var many := func(n: int) -> float:

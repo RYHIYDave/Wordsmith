@@ -34,7 +34,7 @@ def near(t): return 'spin_%03d' % min(times(), key=lambda q: abs(q[1] - t))[0]
 def turning(): return near(0.8)
 def chooses():
     M = [(0.0, 'it waits'), (0.5, 'it runs'), (1.05, 'places fly past'), (1.68, 'clack'), (2.02, 'clack'), (2.5, 'as if it had stopped'), (2.72, 'CLUNK'), (3.25, 'the Hollow Wood')]
-    c = [cut(pic(near(t)), -90, -132, 92, 108) for t, _ in M]; w, h = c[0].size
+    c = [cut(pic(near(t) if t else 'hall_rest'), -90, -132, 92, 108) for t, _ in M]; w, h = c[0].size
     p = page(w * 8 + 48 + 7 * 8, 90 + h + 40 + (h * 2 + 40) * 2, 'IT CHOOSES')
     for i, q in enumerate(c): p.paste(q, (24 + i * (w + 8), 74))
     word(p, 24, 80 + h, 'as large as on the phone; below, twice', N(16), GREY); W = (p.width - 48 - 24) // 4
