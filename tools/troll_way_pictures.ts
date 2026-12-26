@@ -4,10 +4,10 @@
 import fs from 'node:fs';
 import * as A from '../src/art/solid/world';
 import * as C from '../src/art/troll_city';
-import { WATER_TONES } from '../src/art/troll_way';
 import * as G from '../src/art/troll_way_grass';
 import { GH, GW, GX, GY } from '../src/art/troll_way_ground';
-import { MID, STONES, inRiver } from '../src/art/troll_way_plan';
+import { STEMS, WATER_TONES, wayStands } from '../src/art/troll_way';
+import { MID, RIVER, STONES, inRiver, prints } from '../src/art/troll_way_plan';
 import { cityJungle, cityLayout, cityWay } from './troll_city_files';
 
 const dir = process.argv[2], floor = cityWay(), head: Record<string, unknown> = {}, put = (name: string, w: number, h: number, d: Uint8Array): void => { fs.writeFileSync(`${dir}/${name}.raw`, d); head[name] = { w, h }; };
@@ -27,4 +27,7 @@ for (let j = 0; j < rh; j++) for (let i = 0; i < rw; i++) if (floor.wet[(y0 + j 
 for (let j = 0; j < rh; j++) for (let i = 0; i < rw; i++) { const [d, l, s] = at(i, j), w = floor.wet[(y0 + j * 2) * GW + x0 + i * 2]; deep[j * rw + i] = w ? Math.max(8, Math.min(255, Math.round((d / 4.8) * 255))) : 0; side[j * rw + i] = Math.max(0, Math.min(255, Math.round(128 + (s / 6) * 127))); run[j * rw + i] = Math.max(0, Math.min(255, Math.round(((l - a0) / (a1 - a0)) * 255))); }
 put('deep', rw, rh, deep); put('run', rw, rh, run); put('side', rw, rh, side);
 head.river = { x: x0 - GX, y: y0 - GY, long: a1 - a0, wide: 4.8, tones: WATER_TONES.map((c) => c.map((v) => v.toString(16).padStart(2, '0')).join('')), stones: STONES };
+// (his prints, [x, y, how fresh]; the river's middle; the stems he has broken: what moves on them, jungle/way_life.gd)
+const r2 = (v: number): number => Math.round(v * 100) / 100;
+head.prints = prints().map((p) => [r2(p.x), r2(p.y), r2(p.fresh)]); head.runs = RIVER; head.stems = STEMS; head.hard = wayStands().hard.map((q) => q.map(r2));
 fs.writeFileSync(`${dir}/head.json`, JSON.stringify(head));

@@ -82,6 +82,8 @@ export const PROPS: Prop[] = [
 export const LOGS: [number, number, number][] = [[73.8, 97.9, 0], [86.2, 107.2, Math.PI / 2]];
 export const SWING = [1.08, 0.82, 0.55, 0.28, 0, -0.28, -0.52, -0.74, -0.92];
 export const NET: [number, number] = [70.9, 106.0];
+/** THE STEMS HE HAS BROKEN: where (beside his path), which way he pushed them over, how fresh (the game swings them so much). */
+export const STEMS: [number, number, number, number][] = [[74.6, 132.2, -0.3, 0.3], [84.9, 120.9, -1.9, 0.45], [81.2, 119.6, -1.9, 0.5], [82.6, 113.6, -2.0, 0.6], [66.9, 100.2, -3.0, 0.75], [64.6, 103.2, -3.1, 0.8], [61.6, 99.4, -3.1, 0.85], [44.2, 85.2, -1.6, 0.95], [43.0, 76.0, -1.5, 1.0]];
 export function wayMovers(): { kind: string; i: number; x: number; y: number; steps: Put[][] }[] {
   const at = (z: number, L: Put[]): Put[] => L.map((p) => T.lower(p, z)), out: { kind: string; i: number; x: number; y: number; steps: Put[][] }[] = [];
   const held = (k: number, x: number, y: number): number[] => { const [X, Y, t] = LOGS[k], w = -Math.sin(SWING[0]) * T.LOG.far, u = k ? -T.LOG.half + 0.3 : T.LOG.half - 0.3, h = T.LOG.up - Math.cos(SWING[0]) * T.LOG.far; return [X + u * Math.cos(t) - w * Math.sin(t) - x, Y + u * Math.sin(t) + w * Math.cos(t) - y, h]; };
@@ -91,6 +93,7 @@ export function wayMovers(): { kind: string; i: number; x: number; y: number; st
   });
   LOGS.forEach(([x, y, t], i) => out.push({ kind: 'log', i, x, y, steps: SWING.map((an) => at(LOW, T.log(x, y, t, an, 151 + i))) }));
   out.push({ kind: 'net', i: 0, x: NET[0], y: NET[1], steps: [0, 1].map((u) => at(LOW, T.netTrap(NET[0], NET[1], u, 161))) });
+  STEMS.forEach(([x, y, w], i) => { const z = waySpot(x, y)[2]; for (const part of [0, 1]) out.push({ kind: part ? 'top' : 'stem', i, x, y, steps: [at(z, [T.stem(x, y, w, 171 + i, part)])] }); });
   return out;
 }
 

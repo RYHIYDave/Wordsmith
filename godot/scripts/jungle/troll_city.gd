@@ -260,6 +260,8 @@ func _process(dt: float) -> void:
 
 func _draw_air() -> void:
 	super()
+	if way != null:
+		way.air(_air)
 	# (now and then a leaf comes down out of the roof, turning)
 	for k in 7:
 		var u := fposmod(_t * (0.05 + 0.02 * _rand(k, 41)) + _rand(k, 42), 1.0)

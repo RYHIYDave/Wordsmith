@@ -2,6 +2,8 @@
 ##   `--what=stills`  a picture of each of its places, empty but for what stands there: SPOTS (`--spot=<name>,..`: only those; `--at=x,y`: any place of it)
 ##   `--what=walk`    a walk along the whole of his path, from the first room to the street before his hall: does one get through, how long does it take (a film: `--write-movie`)
 ##   `--what=solid`   from a hundred places round every room one runs against what stands there: whoever ends inside something, or outside the open ground, is named
+##   `--what=traps`   the cage struck in and its chest got; both logs let go with a monster in their lane and the hero in the other's; the net sprung by him and by a monster: what each did
+##   `--what=shade`   the head of the stair as he goes by his fire
 ##   `--barefilm=1`   no buttons, no map, no names and no life bars in the picture
 extends RefCounted
 
@@ -39,6 +41,10 @@ func run(main, hero, d: String) -> void:
 	print("TROLLWAY he comes in at %s, %d monsters, %s" % [h.world, M._monsters.list.size(), M._monsters.perils.look.anew.held()])
 	match M._arg("what") if M._arg("what") != "" else "stills":
 		"stills": await _stills()
+		"walk": await _walk()
+		"solid": await _solid()
+		"traps": await _traps()
+		"shade": await _shade()
 
 
 func _bare() -> void:
@@ -86,3 +92,249 @@ func _stills() -> void:
 		await _stand(q[1], q[2])
 		await _snap(q[0])
 		print("TROLLWAY %s: he stands at %s, a tile to walk on: %s" % [q[0], h.world, M.map.walk[int(h.world.y) * M.map.w + int(h.world.x)] == 1])
+
+
+func _blow() -> void:
+	h.auto_attack = true
+
+
+func _swipe() -> void:
+	h.auto_lunge = h.world + h.face * 3.0
+
+
+# --- he walks ---
+
+## (a thumb on the touch stick where there is one: check_chief_anew.gd _go; `straight`: against whatever is there)
+func _go(way: Vector2, straight := false) -> void:
+	if way.length() > 0.15 and not straight:
+		for a in [0.0, 0.5, -0.5, 1.0, -1.0, 1.5, -1.5]:
+			var q: Vector2 = h.world + way.normalized().rotated(a) * 0.6
+			if M.map.walkable(floori(q.x), floori(q.y)):
+				way = way.rotated(a)
+				break
+	var s: Vector2 = Iso.to_screen(way.x, way.y).normalized() if way.length() > 0.15 else Vector2.ZERO
+	var T = M._touch
+	if T == null or not T.on or not T.is_processing():
+		h.auto_dir = s
+		return
+	h.auto_dir = Vector2.ZERO
+	if s == Vector2.ZERO:
+		T.stick = {"active": false, "id": -1, "ox": 0.0, "oy": 0.0, "dx": 0.0, "dy": 0.0, "t0": 0, "moved": 0.0}
+		return
+	var V: Vector2 = M.get_viewport().get_visible_rect().size / 2.0
+	T.stick = {"active": true, "id": 77, "ox": 64.0, "oy": V.y - 64.0, "dx": s.x * 0.9, "dy": s.y * 0.9, "t0": T.stick.get("t0", 0), "moved": 1.0}
+
+
+## The way on foot from one place of the map to another, tile by tile (the shortest there is, round what stands): an A* over the map's own ground.
+func _route(from: Vector2, to: Vector2) -> PackedVector2Array:
+	var A := AStarGrid2D.new()
+	A.region = Rect2i(0, 0, M.map.w, M.map.h)
+	A.cell_size = Vector2.ONE
+	A.offset = Vector2(0.5, 0.5)
+	A.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	A.update()
+	for y in M.map.h:
+		for x in M.map.w:
+			if M.map.walk[y * M.map.w + x] == 0:
+				A.set_point_solid(Vector2i(x, y))
+	return A.get_point_path(Vector2i(from.floor()), Vector2i(to.floor()))
+
+
+## He goes there; true once he is within `near` of it. `secs`: no longer than that.
+func _to(at: Vector2, near := 0.8, secs := 12.0) -> bool:
+	var L := _route(h.world, at)
+	var i := 0
+	var t := 0.0
+	while t < secs and h.world.distance_to(at) > near:
+		while i < L.size() - 1 and h.world.distance_to(L[i]) < 0.9:
+			i += 1
+		if L.is_empty():
+			print("TROLLWAY no way from %s to %s" % [h.world, at])
+			return false
+		_go(L[i] - h.world)
+		await M.get_tree().process_frame
+		t += M.get_process_delta_time()
+	return h.world.distance_to(at) <= near
+
+
+## THE WHOLE WAY, as one goes who looks about: [where, what he does there]. The film of the place is this walk.
+const WAY := [[Vector2(43.2, 134.6), ""], [Vector2(48.6, 134.2), ""], [Vector2(54.2, 129.6), ""], [Vector2(58.8, 134.4), ""], [Vector2(67.6, 135.2), ""], [Vector2(77.6, 131.4), ""], [Vector2(84.2, 135.2), ""], [Vector2(87.0, 130.4), ""], [Vector2(83.6, 120.8), ""], [Vector2(80.4, 111.4), ""],
+	[Vector2(86.0, 103.4), "strike:86.4,102.0"], [Vector2(85.6, 102.6), ""], [Vector2(77.6, 98.4), "strike:76.5,96.5"], [Vector2(77.2, 101.6), "wait:1.3"], [Vector2(70.9, 106.0), "wait:0.7"], [Vector2(70.6, 103.6), "swipe"], [Vector2(64.6, 101.4), ""], [Vector2(55.6, 100.8), ""], [Vector2(47.6, 99.6), ""], [Vector2(50.6, 92.4), ""], [Vector2(48.2, 84.6), ""], [Vector2(47.8, 75.0), ""], [Vector2(46.4, 69.0), ""]]
+
+
+func _walk() -> void:
+	h.world = Vector2(M.map.start.x, M.map.start.y) if M._arg("from") == "" else WAY[int(M._arg("from"))][0]
+	h._place()
+	await M._wait(0.6)
+	var t0: float = Time.get_ticks_msec() / 1000.0
+	var f0 := Engine.get_process_frames()
+	var from := int(M._arg("from")) if M._arg("from") != "" else 0
+	var upto := int(M._arg("upto")) if M._arg("upto") != "" else WAY.size()
+	for i in range(from, mini(upto, WAY.size())):
+		var q: Array = WAY[i]
+		var got: bool = await _to(q[0], 0.7)
+		if M._arg("each") != "":
+			await _snap("w%02d" % i)
+		print("TROLLWAY %d: %s %s, %.1f s of the way, at %s" % [i, "there" if got else "NOT THERE", q[0], (Engine.get_process_frames() - f0) * M.get_process_delta_time(), h.world])
+		var what: PackedStringArray = str(q[1]).split(":")
+		match what[0]:
+			"strike":
+				_go(Vector2.ZERO)
+				var p: PackedStringArray = what[1].split(",")
+				h._turn((Vector2(float(p[0]), float(p[1])) - h.world).normalized())
+				_blow()
+				await M._wait(0.45)
+			"wait":
+				_go(Vector2.ZERO)
+				await M._wait(float(what[1]))
+			"swipe":
+				_swipe()
+				await M._wait(0.3)
+	_go(Vector2.ZERO)
+	print("TROLLWAY the walk: %.1f s of the game, %.1f s here" % [(Engine.get_process_frames() - f0) * M.get_process_delta_time(), Time.get_ticks_msec() / 1000.0 - t0])
+
+
+# --- what is solid ---
+
+func _solid() -> void:
+	RenderingServer.render_loop_enabled = false
+	var hard: Array = M._monsters.perils.look.anew.way.head["hard"]
+	# (all the ground one can reach from where he comes in; what cannot be reached is no ground)
+	var seen := {}
+	var open := [Vector2i(M.map.start.x, M.map.start.y)]
+	seen[open[0]] = true
+	while not open.is_empty():
+		var p: Vector2i = open.pop_back()
+		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var q: Vector2i = p + d
+			if not seen.has(q) and M.map.walkable(q.x, q.y):
+				seen[q] = true
+				open.append(q)
+	var lost: Array = []
+	var all := 0
+	for y in M.map.h:
+		for x in M.map.w:
+			if M.map.walkable(x, y):
+				all += 1
+				if not seen.has(Vector2i(x, y)):
+					lost.append(Vector2i(x, y))
+	print("TROLLWAY ground: %d tiles, %d reached from where he comes in, not reached: %s" % [all, seen.size(), lost])
+	# (he runs from the middles of the open ground against everything round it)
+	var L: Array = seen.keys().filter(func(p): return p.y > 69 or p.x > 68)
+	var many := int(M._arg("many")) if M._arg("many") != "" else 120
+	var bad := 0
+	var deepest := 0.0
+	for i in many:
+		var p: Vector2i = L[(i * 7919) % L.size()]
+		h.world = Vector2(p) + Vector2(0.5, 0.5)
+		h._place()
+		var u := Vector2.from_angle(TAU * fposmod(i * 0.618, 1.0))
+		var t := 0.0
+		while t < 2.4:
+			_go(u, true)
+			await M.get_tree().process_frame
+			t += M.get_process_delta_time()
+		var most := 0.0
+		var what := -1
+		for k in hard.size():
+			var q: Array = hard[k]
+			var on: float = float(q[2]) - h.world.distance_to(Vector2(q[0], q[1]))
+			if on > most:
+				most = on
+				what = k
+		deepest = maxf(deepest, most)
+		if most > 0.35 or not M.map.walkable(floori(h.world.x), floori(h.world.y)):
+			bad += 1
+			print("TROLLWAY in something: from %s the way %s he ends at %s, %.2f deep in %s" % [p, u, h.world, most, hard[what] if what >= 0 else "the forest"])
+	_go(Vector2.ZERO)
+	RenderingServer.render_loop_enabled = true
+	print("TROLLWAY solid: %d runs, %d ended inside something, the deepest %.2f of a tile" % [many, bad, deepest])
+
+
+# --- what the hunters left ---
+
+## (one of floor 9's own, as that floor lays it: the way has nobody on it yet)
+func _foe(kind: String, at: Vector2):
+	var all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/floor9/monsters.json"))
+	for q in all["monsters"]:
+		if q["kind"] == kind:
+			q["words"] = []
+			q["shield"] = 0
+			var m = M._monsters.call_up_as(q, at, 91, Vector2(1, 0))
+			if m != null:
+				return m
+	print("TROLLWAY no %s to be had" % kind)
+	return null
+
+func _traps() -> void:
+	var W = M._monsters.perils.look.anew.way
+	var T = W.traps
+	h.unhurt = false
+	h.life = h.max_life
+	# (a chest in a cage is nobody's)
+	await _stand(Vector2(86.2, 103.2), Vector2(0.1, -1), 0.6)
+	var P: Array = M.map.props
+	print("TROLLWAY cage: its chest's state is %d, he stands %.1f from it" % [P[2]["state"], h.world.distance_to(Vector2(P[2]["x"], P[2]["y"]))])
+	_blow()
+	await M._wait(0.7)
+	await _snap("t1_cage")
+	print("TROLLWAY cage struck: %d; its chest's state is %d" % [P[4]["state"], P[2]["state"]])
+	await _to(Vector2(87.4, 102.6), 0.5, 3.0)
+	_go(Vector2.ZERO)
+	await M._wait(0.6)
+	await _snap("t2_chest")
+	print("TROLLWAY its chest's state is %d, he stands at %s" % [P[2]["state"], h.world])
+	# (the first log: a brute in its lane, he beside the stake)
+	var foe = _foe("brute", Vector2(73.8, 98.2))
+	await _stand(Vector2(77.3, 97.2), Vector2(-0.8, -0.5), 0.4)
+	var was: float = foe.life
+	P[5]["state"] = 1
+	for i in 16:
+		await M._wait(0.1)
+		if i % 2 == 1:
+			await _snap("t3_log%02d" % i)
+	print("TROLLWAY the first log: stake %d, the brute's life %.0f of %.0f before, he now stands at %s" % [P[5]["state"], foe.life if is_instance_valid(foe) else 0.0, was, foe.world if is_instance_valid(foe) else "gone"])
+	if is_instance_valid(foe):
+		foe.hurt(99999.0)
+	# (the second: he himself in its lane)
+	await _stand(Vector2(86.2, 107.6), Vector2(-1, 0), 0.4)
+	var mine: float = h.life
+	P[6]["state"] = 1
+	for i in 10:
+		await M._wait(0.1)
+		if i % 2 == 1:
+			await _snap("t4_log%02d" % i)
+	print("TROLLWAY the second log: his life %.0f of %.0f before, he stands at %s" % [h.life, mine, h.world])
+	# (the net: he walks onto it, hangs, swipes)
+	await _stand(Vector2(72.6, 106.2), Vector2(-1, 0), 0.4)
+	await _to(Vector2(70.9, 106.0), 0.5, 3.0)
+	_go(Vector2.ZERO)
+	await M._wait(0.35)
+	await _snap("t5_net")
+	print("TROLLWAY the net: state %d, held %.1f s, lifted %.0f, at %s" % [T.net["state"], h.root_t, h.fling_lift, h.world])
+	h._turn(Vector2(1, 0))
+	_swipe()
+	await M._wait(0.6)
+	print("TROLLWAY he swiped: state %d, held %.1f s, lifted %.0f, at %s" % [T.net["state"], h.root_t, h.fling_lift, h.world])
+	await _snap("t6_free")
+	# (once more, for a monster)
+	T.net = {"state": 0, "t": 0.0, "who": []}
+	W.traps.city._show("net0", 0)
+	var two = _foe("dagger", Vector2(70.9, 106.4))
+	two.state = "chase"
+	await M._wait(0.5)
+	await _snap("t7_net")
+	print("TROLLWAY a cultist in the net: state %d, stunned %.1f s, lifted %.0f" % [T.net["state"], two.stun_t, two.pop * 2.0])
+	await M._wait(4.2)
+	print("TROLLWAY after 4.7 s: state %d, stunned %.1f s, lifted %.0f" % [T.net["state"], two.stun_t, two.pop * 2.0])
+
+
+func _shade() -> void:
+	await _stand(Vector2(45.4, 74.2), Vector2(0, -1), 0.3)
+	for i in 9:
+		RenderingServer.render_loop_enabled = false
+		await M._wait(0.4)
+		RenderingServer.render_loop_enabled = true
+		for k in 3:
+			await M.get_tree().process_frame
+		await _snap("s%d" % i)

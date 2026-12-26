@@ -73,7 +73,9 @@ export function inRoom(q: Room, x: number, y: number): number {
 const inLanding = (q: Landing, X: number, Y: number): number => {
   // (beside the flight that comes up to it it reaches out to its own front wall, where a broken parapet stands)
   const f = FLIGHTS.find((g) => ab(g.z1 - q.z) < 0.01 && g.y0 === q.y1), w = f ? ab(X - f.x) - f.half - 0.35 : -1, y1 = w > 0 ? f!.y1 - 0.75 : q.y1 + 0.05;
-  return mn(X - q.x0, q.x1 - X, Y - q.y0, w > 0 ? mn(y1 - Y, Y > q.y1 ? w : 9) : y1 - Y) - (X - q.x0 < 1 || q.x1 - X < 1 ? 0.35 * (noise(Y * 0.8, q.x0, 5) - 0.3) : 0);
+  // (where a flight goes up from it or down, its edge is no edge: one walks on)
+  const g = FLIGHTS.find((k) => ab(k.z0 - q.z) < 0.01 && k.y1 === q.y0), back = g && ab(X - g.x) < g.half - 0.4 && Y >= q.y0 ? 9 : Y - q.y0;
+  return mn(X - q.x0, q.x1 - X, back, w > 0 ? mn(y1 - Y, Y > q.y1 ? w : 9) : f && w < -0.75 && Y <= q.y1 ? 9 : y1 - Y) - (X - q.x0 < 1 || q.x1 - X < 1 ? 0.35 * (noise(Y * 0.8, q.x0, 5) - 0.3) : 0);
 };
 /** THE STAIR AS THE GAME HAS IT: what of it one sees at a place, and how far inside its open ground that is. A dot of the screen is one place of the game; what is seen there is the highest of what lies on its line. */
 export function onStair(x: number, y: number): { o: number; z: number; flight: number } {
