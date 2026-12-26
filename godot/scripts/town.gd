@@ -692,8 +692,25 @@ func _draw_labels(labels: Array) -> void:
 				break
 			y -= 8.0
 		placed.append([x, y, w])
-		_names.draw_rect(Rect2(x, y - 1.0, w, 7.0), Color(Color("#07050a"), 0.78))
-		PF.draw(_names, l["text"], x + 2.0, y, l["color"], {"font": "small"})
+		var a := _seen_name(str(l["text"]), Rect2(x, y - 1.0, w, 7.0))
+		if a <= 0.0:
+			continue
+		_names.draw_rect(Rect2(x, y - 1.0, w, 7.0), Color(Color("#07050a"), 0.78 * a))
+		PF.draw(_names, l["text"], x + 2.0, y, Color(l["color"], a), {"font": "small"})
+
+
+## (THE PORTAL RUN) A name that what somebody says, or what stands written at the left, would lie on goes out while that stands, whole, in 0.2 s; it comes
+## back so. 1: it is there. `r`: its slip, game pixels.
+var _names_out := {}
+func _seen_name(text: String, r: Rect2) -> float:
+	if way_out == null or main == null or main._hud == null or main._speech == null:
+		return 1.0
+	var T: Transform2D = _names.get_global_transform_with_canvas()
+	var on := Rect2(T * (r.position * 2.0), T.get_scale() * r.size * 2.0)
+	var over: bool = main._speech.boxed.has_area() and main._speech.boxed.intersects(on) or main._hud.written.any(func(q): return q.intersects(on))
+	var a: float = move_toward(float(_names_out.get(text, 0.0 if over else 1.0)), 0.0 if over else 1.0, get_process_delta_time() / 0.2)
+	_names_out[text] = a
+	return a
 
 
 # --- what each thing shows now ---

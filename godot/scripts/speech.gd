@@ -404,6 +404,7 @@ func _draw() -> void:
 		var y := maxf(tl.y + 4.0, roundf(p.y) - float(TAG_LIFT.get(g["who"], 60.0)) - roundf(minf(1.0, t / 0.12) * 4.0))
 		_slip(x, y, px, w, [text], Color(INK, 0.72 * a), GD5 if t < 0.1 else Color.WHITE, a)
 	# (QUEST TALK: the giver's words over his head, wrapped, the box kept on the screen, its tail at him)
+	boxed = Rect2()
 	if not talk_line.is_empty() and main.PortalRun.on():
 		_said_large()
 	elif not talk_line.is_empty():
@@ -428,6 +429,8 @@ func _draw() -> void:
 ## speaks, whole on the screen however near the camera is; never over the wheel, nor over whoever speaks or hears it, the map, the moves, the buttons at the left and what is said
 ## there: then beside whoever speaks, or as near as there is room. It stays where it began as long as nothing comes under it.
 const LARGE_W := 430.0
+## (where it lies now, the view's dots; empty: nothing is being said)
+var boxed := Rect2()
 func _said_large() -> void:
 	var S := preload("res://scripts/slate.gd")
 	var g := talk_line
@@ -476,6 +479,7 @@ func _said_large() -> void:
 	var y := roundf(r.position.y - roundf(minf(1.0, t / 0.12) * 8.0) + 8.0)
 	var ink := Color(INK, 0.86 * a)
 	S.cut(self, Rect2(x, y, box["w"], box["h"]), ink, 6.0)
+	boxed = Rect2(x, y, box["w"], box["h"]) if a > 0.5 else Rect2()
 	if y + box["h"] < p.y - 60.0 * near and p.x > x + 10.0 and p.x < x + box["w"] - 10.0:
 		for i in 6:
 			draw_rect(Rect2(roundf(p.x) - 6.0 + i, y + box["h"] + i * 2.0, 12.0 - 2.0 * i, 2), ink)

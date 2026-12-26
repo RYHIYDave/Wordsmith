@@ -179,6 +179,8 @@ var stage := 1.0
 var corner_end := 172.0
 ## (where the moves at the foot begin, the same dots; under 0: not told)
 var foot_top := -1.0
+## (the lines at the left as they stand now, the view's dots: hud_anew.gd _wrote)
+var written: Array = []
 var _card_ci: Control
 func _stage_step(dt: float) -> void:
 	if main == null or not main.PortalRun.on():

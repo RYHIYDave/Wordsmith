@@ -9,7 +9,8 @@
 ##     weapon, else whatever the word in hand will burn onto).
 ##   4 "could": what it could become, on the card, pointed out; NEXT.
 ##   5 "burn": BURN IT pointed at: pressed or not, the lesson is over (GOT IT, CANCEL, BURN IT, or the screen closed).
-## Its line, SKIP, and NEXT or GOT IT, in a box at the top of the game's half, in the guide's cyan on the gear screen's ink; the
+## Its line, SKIP, and NEXT or GOT IT, in a box at the top of the game's half, in the guide's cyan on the gear screen's ink (with the
+## new menus on their slate, in their letters: _box_anew); the
 ## pointer is the guide's own (guide.gd point_edge, point_arrow), cyan, by his rule: what glows on a friend is cyan. Each step is read
 ## from what the screen shows, never kept, as the first meld's are (inventory.gd fm_now), save whether NEXT has been pressed; closed
 ## before step 5 and opened again, it is wherever the screen is. With no spare word that will burn onto anything he has: its line
@@ -18,6 +19,7 @@ extends RefCounted
 
 const Guide := preload("res://scripts/guide.gd")
 const Words := preload("res://scripts/words.gd")
+const S := preload("res://scripts/slate.gd")
 
 ## (the step number each step shows, of five)
 const NUMBER := {"page": 2, "word": 2, "gear": 3, "could": 4, "burn": 5, "none": 2}
@@ -192,7 +194,10 @@ func draw(st: Dictionary) -> void:
 			for b in inv._card_buttons:
 				if b[1] == "yes":
 					_on_card(b[0], false)
-	_box(st)
+	if S.ON:
+		_box_anew(st)
+	else:
+		_box(st)
 	inv._half(0)
 
 
@@ -275,6 +280,68 @@ func _box(st: Dictionary) -> void:
 		_button(r, "bt_skip")
 	# (the box itself, last: a press on it is its own, not the game's behind it)
 	inv._card_buttons.append([box, "bt_box"])
+
+
+## THE SAME ON THE NEW MENUS' SLATE (slate.gd ON), in their letters, as large as the page beside it: WORDSMITHING and the step, the line under it, and at the
+## right NEXT or GOT IT, and SKIP, each a thumb's height. The same words, written as the cards write theirs.
+func _box_anew(st: Dictionary) -> void:
+	inv._half(-1)
+	var step := str(st["step"])
+	var go := "NEXT" if step == "could" else ("GOT IT" if step in ["burn", "none"] else "")
+	var buttons_: Array = []
+	if go != "":
+		buttons_.append([go, "bt_next" if go == "NEXT" else "bt_end"])
+	if not step in ["burn", "none"]:
+		buttons_.append(["SKIP", "bt_skip"])
+	var x: float = inv._nu.g0
+	var w: float = inv._nu.g1 - x
+	var bw := 124.0
+	var bh: float = S.THUMB - 10.0
+	var room := w - 40.0 - bw - 16.0
+	var lines: Array = S.wrap_even(_said(st), room, S.LINE)
+	# (the phone upright: the step on a line of its own)
+	var steps := "STEP %d OF 5" % int(NUMBER.get(step, 2))
+	var beside: bool = S.width("WORDSMITHING", S.LINE) + 16.0 + S.width(steps, S.LINE) <= room + 8.0
+	var text_h := (32.0 if beside else 60.0) + lines.size() * 28.0
+	var row_h: float = buttons_.size() * bh + (buttons_.size() - 1) * 6.0
+	var h := 30.0 + maxf(text_h, row_h)
+	box = Rect2(x, 8.0, w, h)
+	S.panel(inv, box, false)
+	var ty := box.position.y + 16.0 + roundf((maxf(text_h, row_h) - text_h) / 2.0)
+	var tx := S.text(inv, Vector2(x + 20.0, ty), "WORDSMITHING", S.PINK_HI, S.LINE)
+	if not beside:
+		ty += 28.0
+	S.text(inv, Vector2(x + 20.0 + (tx + 16.0 if beside else 0.0), ty), steps, S.DIM, S.LINE)
+	ty += 32.0
+	for l in lines:
+		S.text(inv, Vector2(x + 20.0, ty), l, S.CYAN, S.LINE)
+		ty += 28.0
+	var by := box.position.y + 15.0 + roundf((maxf(text_h, row_h) - row_h) / 2.0)
+	for b in buttons_:
+		var br := Rect2(box.end.x - 16.0 - bw, by, bw, bh)
+		S.button(inv, br, b[0])
+		_button(br, b[1])
+		by += bh + 6.0
+	# (the box itself, last: a press on it is its own, not the game's behind it)
+	inv._card_buttons.append([box, "bt_box"])
+
+
+## A step's line as the new menus write it: capitals only for a name, a word, a button.
+func _said(st: Dictionary) -> String:
+	match str(st["step"]):
+		"page":
+			return "Press GEAR at the top."
+		"word":
+			return "Press %s in your words." % str(Words.word(st["word"])["name"]).to_upper()
+		"gear":
+			var it = inv.loot.piece(st["where"])
+			var plain: bool = it != null and it.get("tutor", false) and int(it["rarity"]) == 0
+			return "Now press your %s%s." % ["plain " if plain else "", str(it["name"]) if it != null else "gear"]
+		"could":
+			return "It could become one of these. Which one, and how strong, is rolled."
+		"burn":
+			return "Press BURN IT to burn the word on, or keep the word for later."
+	return "A spare word can be burned onto gear. Find one, then try it here."
 
 
 func _button(r: Rect2, action: String) -> void:
