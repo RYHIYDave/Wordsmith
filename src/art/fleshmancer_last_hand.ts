@@ -32,17 +32,6 @@ function onTip(H: Bare, i: number, T: V3): Fin {
   const K = rootOf(H, i), L = bones(H, i), r = THICK[i] * H.B, way = norm([T[0] - K[0], T[1] - K[1], 0], [1, 0, 0]), t = at(T, UP, r * 0.5), J2 = at(t, UP, L[2] * 0.93, way, -L[2] * 0.3), k = reach(K, J2, L[0], L[1], at(UP, way, 0.25));
   return { Q: [K, k.mid, k.end, at(k.end, norm(sub(t, k.end)), L[2])], hinge: norm(cross(UP, way)) };
 }
-/** In the air, shut so far (0 to 1; under 0: bent back), the fingers so far apart. */
-function inAir(H: Bare, i: number, c: number, sp: number, hook = 0): Fin {
-  const K = rootOf(H, i), L = bones(H, i), { d, n, a } = H;
-  if (i < 4) {
-    const dir = norm(at(d, a, -(0.34 - 0.225 * i) * sp * (1 - 0.75 * Math.max(0, c)), n, 0.1 * (1 - c))), ax = norm(cross(norm(sub(n, mul(dir, dot(n, dir)))), dir)), q1 = turn(dir, ax, mixn(4, 74, c)), q2 = turn(q1, ax, mixn(12, 92, c) + hook * 0.7), q3 = turn(q2, ax, mixn(10, 66, c) + hook), J1 = at(K, q1, L[0]), J2 = at(J1, q2, L[1]);
-    return { Q: [K, J1, J2, at(J2, q3, L[2])], hinge: ax };
-  }
-  const dir = norm(at(mul(d, mixn(0.62, 0.75, c)), a, -mixn(0.95, 0.2, c), n, mixn(-0.08, -0.6, c))), nn0 = at(n, a, -0.5), nn = norm(sub(nn0, mul(dir, dot(nn0, dir)))), ax = norm(cross(nn, dir)), q2 = turn(dir, ax, mixn(8, 38, c)), q3 = turn(q2, ax, mixn(6, 44, c)), J1 = at(K, dir, L[0]), J2 = at(J1, q2, L[1]);
-  return { Q: [K, J1, J2, at(J2, q3, L[2])], hinge: ax };
-}
-const between = (A: Fin, C: Fin, k: number): Fin => ({ Q: A.Q.map((q, j) => lerp3(q, C.Q[j], k)), hinge: norm(lerp3(A.hinge, C.hinge, k), A.hinge) });
 
 // --- HOW IT GOES -----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 export const BIG_HAND = 26;
