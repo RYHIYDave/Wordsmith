@@ -192,6 +192,7 @@ func _process(dt: float) -> void:
 	var away: bool = hero.world.y < 19.2 and hero.world.x < 56.0
 	if by_the_sea():
 		_walls_go(dt)
+		_glitter()
 	else:
 		hide_marked(away)
 	if away and not by_the_sea():
@@ -264,9 +265,25 @@ func _walls_go(dt: float) -> void:
 			s.visible = _there[k] > 0.0
 
 
+## THE SUN ON THE WATER: the three tones its strokes are painted in change about, one after another, four times in a second: it glitters, and nothing is drawn for it.
+var _glints := -1
+
+func _glitter() -> void:
+	var n := int(_t * 4.0)
+	if n == _glints:
+		return
+	_glints = n
+	var row: int = int(head["more"]["sea"])
+	for i in 3:
+		# (each stroke bright, then fainter, then gone into the back of its swell)
+		var at: int = [8, 7, 6, 4][(n + i * 3 + (n / 5) * i) % 4]
+		_table.set_pixel(row + 6 + i, 0, _night[row + at])
+	(_tones as ImageTexture).update(_table)
+
+
 ## THE SUN GOES DOWN as he rises, and comes back as he falls: the rows of colour of what it lights, and of the glass, a step deeper each, no more: every pool stays its window's picture.
 func _sinks(k: float) -> void:
-	var u := (1.0 - k) / (1.0 - LOW_SUN)
+	var u := 0.55 * (1.0 - k) / (1.0 - LOW_SUN)
 	for row in head["more"]["suns"]:
 		for i in 9:
 			var c: Color = _night[int(row) + i]

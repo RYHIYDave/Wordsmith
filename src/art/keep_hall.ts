@@ -45,7 +45,7 @@ export function hallFloor(px: number, py: number): void {
   const w = worn(px, py), joint = S.v, u = px - C.x, v = C.y - py, r = Math.hypot(u, v), e = mn(px - HALL.x, py - HALL.y, HALL.x + HALL.w - px, HALL.y + HALL.h - py);
   const line = (d: number, half: number): boolean => ab(d) < half && noise(px * 1.7, py * 1.7, 62) > 0.12 + 0.55 * w;
   // (IN LARGE SHAPES, a whole flag at a time: lighter where the windows are, darker toward the door)
-  const cx = Math.floor(px * 2) / 2 + 0.25, cy = Math.floor(py * 2) / 2 + 0.25, day = 0.95 - (cy - HALL.y) * 0.105 + (cx - 53.5) * 0.02 + (noise(cx * 0.2, cy * 0.2, 63) - 0.5) * 1.3 - 0.12;
+  const cx = Math.floor(px * 2) / 2 + 0.25, cy = Math.floor(py * 2) / 2 + 0.25, day = 0.95 - (cy - HALL.y) * 0.105 + (cx - 53.5) * 0.02 + (noise(cx * 0.2, cy * 0.2, 63) - 0.5) * 1.3 - 0.38;
   S.v = joint * 0.8 + 0.15 * w + mx(-1.25, mn(0.95, day)); S.gloss = 0;
   const base = S.v;
   if (r < C.r) {

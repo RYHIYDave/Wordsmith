@@ -17,7 +17,7 @@ function swell(sx: number, sy: number): [number, number] {
   return [q - n, n];
 }
 /** The road the sun makes: how much of it lies at a place (0 to 1); it runs up to the right, to where the sun is. */
-const road = (sx: number, sy: number): number => { const u = (((sx + 2 * sy) % PW) + PW) % PW, d = Math.abs(u - 768) / 330; return mx(0, 1 - d * d); };
+const road = (sx: number, sy: number): number => { const P = PW / 2, u = (((sx + 2 * sy) % P) + P) % P, d = Math.abs(u - 384) / 250; return mx(0, 1 - d * d); };
 export const KEEP_DEEP: Deep = {
   top: 7.8, moon: null, shafts: [], near: () => 9,
   dot: (sx, sy, far) => {
