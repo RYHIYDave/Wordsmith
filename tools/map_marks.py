@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """THE MAP'S MARKS (godot/scripts/plain_map.gd), one sheet: python3 tools/map_marks.py -> godot/assets/hud/map_marks.png
-   Cells of 24 by 24 dots, each mark's middle in its cell's middle. Row 0: he himself, an arrow, 32 ways round (the first up the screen, on as the clock goes),
+   Cells of 28 by 28 dots, each mark's middle in its cell's middle. Row 0: he himself, an arrow, 32 ways round (the first up the screen, on as the clock goes),
    for the corner. Row 1: the same for the large map. Row 2: the boss's skull, a chest, the way home, for the corner; then the same three for the large map."""
 import os
 import numpy as np
 from PIL import Image
 
-CELL, WAYS = 24, 32
+CELL, WAYS = 28, 32
 INK, CYAN, PINK, GOLD = (10, 10, 30), (90, 250, 240), (255, 62, 138), (255, 206, 92)
 SKULL = ["..#####..", ".#######.", "#########", "#oo###oo#", "#oo###oo#", "####o####", ".#######.", "..#o#o#..", "..#o#o#.."]
 SKULL2 = ["...#######...", "..#########..", ".###########.", "#############", "##ooo###ooo##", "##ooo###ooo##", "##ooo###ooo##", "######o######", ".####ooo####.", "..#########..", "...#o#o#o#...", "...#o#o#o#..."]
@@ -14,7 +14,7 @@ CHEST = [".#######.", "#########", "#########", "ooooooooo", "####o####", "#####
 CHEST2 = [".###########.", "#############", "#############", "#############", "ooooo###ooooo", "#####o#o#####", "######o######", "#############", "#############"]
 RING = ["..#####..", ".#######.", "###...###", "##.....##", "##.....##", "##.....##", "###...###", ".#######.", "..#####.."]
 RING2 = ["....#####....", "..#########..", ".###########.", ".####...####.", "###.......###", "###.......###", "###.......###", "###.......###", "###.......###", ".####...####.", ".###########.", "..#########..", "....#####...."]
-ARROW = [(0, -7), (5, 5.4), (0, 2.6), (-5, 5.4)]
+ARROW = [(0, -8.6), (5, 5.8), (0, 1.0), (-5, 5.8)]
 
 
 def grown(m):

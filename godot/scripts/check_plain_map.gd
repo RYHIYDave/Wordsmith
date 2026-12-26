@@ -6,6 +6,8 @@
 ##   look   pictures along the level's way: small, large; `--at=x,y;x,y`: there; `--crowd=1`: with those who live there round him
 ##   cost   what a frame of it takes, and the frame in which something new is seen
 ##   town   the small map in town, its ring
+##   clean  every laying of every floor, its floor as the map has it against its floor: nothing joined that is not, nothing parted, how much was turned over
+##   reach  every laying gone to: from every chest, bell and thing he must come up to, how near he can stand to it (`--of=1/3`: the first third of them)
 ##   film   the film for the owner: --write-movie
 ## A line a thing, OK or WRONG; then PLAINMAP <part>: n lines, n WRONG.
 extends RefCounted
@@ -29,6 +31,10 @@ func run(main, hero, d: String) -> void:
 	DirAccess.make_dir_recursive_absolute(dir)
 	seed(7)
 	var part: String = M._arg("part") if M._arg("part") != "" else "touch"
+	if part in ["clean", "reach"]:
+		await call("_" + part)
+		print("PLAINMAP %s: %d lines, %d WRONG" % [part, n, bad])
+		return
 	await _down()
 	if part == "town":
 		await M.go_to("town", "start")
@@ -368,27 +374,51 @@ func _rules() -> void:
 	await _snap("rules_5_home")
 
 
-## Along the level's way, room by room, till `share` of its rooms are behind him.
-func _walk_way(share: float) -> Array:
-	var rooms: Array = M.map.rooms.filter(func(r): return str(r.get("kind", "")) != "boss")
-	var at: Vector2 = h.world
-	var done: Array = [at]
-	var left: Array = rooms.duplicate()
-	while not left.is_empty() and done.size() < maxi(2, int(rooms.size() * share)):
-		left.sort_custom(func(a, b): return _mid(a).distance_to(at) < _mid(b).distance_to(at))
-		var to: Vector2 = M._free_near(_mid(left.pop_front()))
-		# (seen as he would see it who goes there: a look every other tile)
-		var steps := int(at.distance_to(to) / 2.0) + 1
-		for i in range(1, steps + 1):
-			var q := at.lerp(to, float(i) / steps)
-			if M.map.walkable(floori(q.x), floori(q.y)):
-				h.world = q
+## The way on foot from where he stands to `to`, tile by tile, doors and gates open; [] there is none.
+func _path(to: Vector2) -> Array:
+	var map = M.map
+	var open := {}
+	for d in map.doors:
+		for t in d["tiles"]:
+			open[int(t) if not (t is Dictionary) else int(t["y"]) * map.w + int(t["x"])] = true
+	var a: int = floori(h.world.y) * map.w + floori(h.world.x)
+	var b: int = floori(to.y) * map.w + floori(to.x)
+	var by := {b: b}
+	var all := PackedInt32Array([b])
+	var k := 0
+	while k < all.size() and not by.has(a):
+		var q := all[k]
+		k += 1
+		for d in [1, -1, map.w, -map.w]:
+			var o: int = q + d
+			if o >= 0 and o < map.walk.size() and not by.has(o) and (map.walk[o] == 1 or open.has(o)):
+				by[o] = q
+				all.append(o)
+	var out: Array = []
+	if by.has(a):
+		var q: int = a
+		while q != b:
+			q = by[q]
+			out.append(Vector2(q % map.w + 0.5, q / map.w + 0.5))
+	return out
+
+
+## Along the level's way, room after room as they lie nearest, on foot, till `share` of its rooms are behind him: a look every other step. The small cells
+## and closets are left aside.
+func _walk_way(share: float) -> void:
+	var left: Array = M.map.rooms.filter(func(r): return str(r.get("kind", "")) != "boss" and mini(int(r["w"]), int(r["h"])) > 6)
+	var many := maxi(2, int(left.size() * share))
+	while not left.is_empty() and many > 0:
+		left.sort_custom(func(a, b): return _mid(a).distance_to(h.world) < _mid(b).distance_to(h.world))
+		var way := _path(M._free_near(_mid(left.pop_front())))
+		if way.is_empty():
+			continue
+		many -= 1
+		for i in way.size():
+			h.world = way[i]
+			if i % 2 == 0:
 				M.sight._look()
-		at = to
-		done.append(at)
-	h.world = at
 	h._place()
-	return done
 
 
 func _mid(r: Dictionary) -> Vector2:
@@ -422,6 +452,13 @@ func _look() -> void:
 	_line(P.over.visible, "large on %s (home %s, alive %s, scene %.1f, a boss's entrance %s, the Unfinished's %s)" % [M.place, M.is_home(M.place), h.alive, h.scene_pace, C, preload("res://scripts/act1/unfinished_cine.gd")._on])
 	await _snap(tag + "_large")
 	print("PLAINMAP LOOK %s at %s: %s" % [tag, h.world, P.marks])
+	if M._arg("tiles") == "1":
+		for y in range(int(h.world.y) - 9, int(h.world.y) + 10):
+			var l := ""
+			for x in range(int(h.world.x) - 16, int(h.world.x) + 17):
+				var i: int = y * M.map.w + x
+				l += "@" if x == int(h.world.x) and y == int(h.world.y) else "?" if x < 0 or y < 0 or x >= M.map.w or y >= M.map.h else ("D" if P._drawn[i] == 1 else "s" if M.sight.explored[i] == 1 and P._clean[i] == 1 else "c" if P._clean[i] == 1 else "f" if M.map.tiles[i] == 1 else "e" if M.sight.explored[i] == 1 else "." )
+			print("PLAINMAP TILES ", l)
 
 
 func _cost() -> void:
@@ -439,33 +476,41 @@ func _cost() -> void:
 			t += Time.get_ticks_usec() - a
 		print("PLAINMAP COST %s: %.3f ms a frame of the game's own work" % [what, t / 600000.0])
 	P.large = false
-	# (new ground every look, as he runs into the unknown; and a whole run's worth at once)
+	# (new ground: from the way in, a look every half tile along the level's way)
+	var seen: PackedByteArray = M.sight.explored.duplicate()
+	M.sight.explored.fill(0)
+	P._blank()
+	h.world = Vector2(M.map.start)
 	var most := 0
 	var sum := 0
-	var many := 0
-	for i in 60:
-		var fresh := 0
-		for k in 24:
-			var j: int = (int(h.world.y) - 10 + i % 20) * M.map.w + int(h.world.x) - 12 + k
-			if j >= 0 and j < M.sight.explored.size():
-				M.sight.explored[j] = 0 if M.sight.explored[j] == 1 else 1
-				fresh += 1
-		var a := Time.get_ticks_usec()
-		P._look()
-		var t := Time.get_ticks_usec() - a
-		most = maxi(most, t)
-		sum += t
-		many += fresh
-	print("PLAINMAP COST new ground, %d tiles at once: %.2f ms, at most %.2f (ten times a second at the most)" % [many / 60, sum / 60000.0, most / 1000.0])
+	var looks := 0
+	var rooms: Array = M.map.rooms.duplicate()
+	for q in rooms:
+		var to: Vector2 = M._free_near(_mid(q))
+		var from: Vector2 = h.world
+		var steps := int(from.distance_to(to) / 0.6) + 1
+		for i in range(1, steps + 1):
+			var at := from.lerp(to, float(i) / steps)
+			if not M.map.walkable(floori(at.x), floori(at.y)):
+				continue
+			h.world = at
+			M.sight._look()
+			var a := Time.get_ticks_usec()
+			P._look()
+			var t := Time.get_ticks_usec() - a
+			most = maxi(most, t)
+			sum += t
+			looks += 1
+	print("PLAINMAP COST new ground: %d looks, %.2f ms each, at most %.2f (ten times a second at the most)" % [looks, sum / 1000.0 / looks, most / 1000.0])
 	var d := {}
 	var a := Time.get_ticks_usec()
 	P._ground(M.map.tiles, M.map.w, M.map.h, d)
-	print("PLAINMAP COST the floor made soft, once a floor, on a thread: %.0f ms (%d by %d)" % [(Time.get_ticks_usec() - a) / 1000.0, M.map.w, M.map.h])
+	print("PLAINMAP COST the floor cleaned and made soft, once a floor, on a thread: %.0f ms (%d by %d)" % [(Time.get_ticks_usec() - a) / 1000.0, M.map.w, M.map.h])
+	M.sight.explored = seen
+	P._blank()
 	a = Time.get_ticks_usec()
-	P._had.fill(0)
-	P._soft.fill(0.0)
 	P._look()
-	print("PLAINMAP COST a run taken up again, all of it at once: %.0f ms" % ((Time.get_ticks_usec() - a) / 1000.0))
+	print("PLAINMAP COST a run taken up again, %d tiles at once: %.0f ms" % [seen.count(1), (Time.get_ticks_usec() - a) / 1000.0])
 	_line(true, "measured")
 
 
@@ -559,3 +604,179 @@ func _film() -> void:
 	_off()
 	await _go(1.2)
 	_mark("ends")
+
+
+# --- every laying ---
+
+func _layings() -> Array:
+	var out: Array = []
+	for f in DirAccess.get_directories_at("res://assets"):
+		if (f.begins_with("floor") or f in ["trollcity", "mooring", "shore", "final"]) and preload("res://scripts/packed.gd").has("res://assets/%s/layout.json" % f):
+			out.append(f)
+	return out
+
+
+## The pieces the floor is in (by its sides): each tile's, 0 none; how many.
+func _pieces(f: PackedByteArray, w: int, least: int) -> Array:
+	var of := PackedInt32Array()
+	of.resize(f.size())
+	var many := 0
+	for i in f.size():
+		if f[i] != 1 or of[i] != 0:
+			continue
+		var all := PackedInt32Array([i])
+		of[i] = -1
+		var k := 0
+		while k < all.size():
+			var q := all[k]
+			k += 1
+			for d in [1, -1, w, -w]:
+				var o: int = q + d
+				if o >= 0 and o < f.size() and f[o] == 1 and of[o] == 0:
+					of[o] = -1
+					all.append(o)
+		var name := -2
+		if all.size() >= least:
+			many += 1
+			name = many
+		for q in all:
+			of[q] = name
+	return [of, many]
+
+
+func _clean() -> void:
+	var Plain := preload("res://scripts/plain_map.gd")
+	for f in _layings():
+		var map = preload("res://scripts/floor_map.gd").new("res://assets/%s/layout.json" % f)
+		var c: PackedByteArray = Plain.cleaned(map.tiles, map.w, map.h)
+		var t: PackedByteArray = map.tiles.duplicate()
+		for i in t.size():
+			t[i] = 1 if t[i] == 1 else 0
+		var a := _pieces(t, map.w, Plain.SCRAP)
+		var b := _pieces(c, map.w, 1)
+		var to := {}
+		var back := {}
+		var fine := true
+		var new := 0
+		var gone := 0
+		for i in t.size():
+			new += int(c[i] == 1 and t[i] == 0)
+			gone += int(c[i] == 0 and t[i] == 1)
+			if t[i] == 1 and c[i] == 1 and a[0][i] > 0:
+				if to.get(a[0][i], b[0][i]) != b[0][i] or back.get(b[0][i], a[0][i]) != a[0][i]:
+					fine = false
+				to[a[0][i]] = b[0][i]
+				back[b[0][i]] = a[0][i]
+		_line(fine and to.size() == a[1] and back.size() == b[1], "%s: %d piece(s) of floor, %d on the map; %d tiles taken for floor, %d left out" % [f, a[1], b[1], new, gone])
+
+
+## Every tile he can come to from where he comes in, every door and gate open, whatever breaks broken.
+func _walked() -> PackedByteArray:
+	var map = M.map
+	var on := PackedByteArray()
+	on.resize(map.w * map.h)
+	var open := {}
+	for d in map.doors:
+		for t in d["tiles"]:
+			open[int(t) if not (t is Dictionary) else int(t["y"]) * map.w + int(t["x"])] = true
+	for p in map.props:
+		if p["kind"] in ["barrel", "urn"]:
+			for t in p.get("tiles", [[p["tx"], p["ty"]]]):
+				open[int(t[1]) * map.w + int(t[0])] = true
+	var all := PackedInt32Array([floori(map.start.y) * map.w + floori(map.start.x)])
+	# (and from inside a stronghold, whose hall lies apart: its altar takes him there)
+	if M.holds != null:
+		for q in M.holds.data.get("holds", []):
+			for r in ["in", "start", "arrive"]:
+				if q.get(r) is Dictionary and q[r].has("x"):
+					all.append(floori(q[r]["y"]) * map.w + floori(q[r]["x"]))
+	for i in all:
+		on[i] = 1
+	var k := 0
+	while k < all.size():
+		var q := all[k]
+		k += 1
+		for d in [1, -1, map.w, -map.w]:
+			var o: int = q + d
+			if o >= 0 and o < on.size() and on[o] == 0 and (map.walk[o] == 1 or open.has(o)):
+				on[o] = 1
+				all.append(o)
+	return on
+
+
+## The nearest he can stand to a place, 4 at the most: [how far, where].
+func _nearest(at: Vector2, on: PackedByteArray) -> Array:
+	var best := 99.0
+	var where := Vector2.INF
+	for j in range(-40, 41):
+		for i in range(-40, 41):
+			var q := at + Vector2(i, j) * 0.1
+			var d := q.distance_to(at)
+			if d >= best:
+				continue
+			var x := floori(q.x)
+			var y := floori(q.y)
+			if x > 0 and y > 0 and x < M.map.w and y < M.map.h and on[y * M.map.w + x] == 1 and M.map.fits(q.x, q.y, 0.3):
+				best = d
+				where = q
+	return [best, where]
+
+
+func _reach() -> void:
+	var L: Array = []
+	var J: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/newfloor/layouts.json"))
+	var card := {1: "prison", 2: "yard", 3: "furnace", 4: "ossuary", 5: "lair", 6: "quarry", 7: "ledge", 8: "canyon", 9: "pinewood", 10: "fen", 11: "gate", 12: "sewers", 13: "millrace", 14: "ward", 15: "archive", 16: "garden", 17: "masque", 18: "gallery", 19: "keep", 20: "tower"}
+	for k in J:
+		for q in J[k]["layings"]:
+			L.append([int(J[k]["floor"]), str(q["name"]), card[int(J[k]["floor"])]])
+	for f in range(11, 21):
+		L.append([f, "", card[f]])
+	L.append([9, "", "tusk"])
+	L.append([3, "", "mooring"])
+	var of: String = M._arg("of") if M._arg("of") != "" else "1/1"
+	var a := int(of.get_slice("/", 0))
+	var b := int(of.get_slice("/", 1))
+	M.way_depth = 9
+	M.set_class("warrior", true)
+	for n_ in L.size():
+		if n_ % b != a - 1:
+			continue
+		PortalRun.as_card = L[n_][2]
+		if L[n_][1] != "":
+			M.visit_keep = {"place": "floor%d" % L[n_][0], "seed": 4242, "layout": L[n_][1]}
+		await M.go_to("floor%d" % L[n_][0], "down")
+		await _go(0.4)
+		var name: String = L[n_][1] if L[n_][1] != "" else L[n_][2]
+		var on := _walked()
+		var things: Array = []
+		for p in M.map.props:
+			match str(p["kind"]):
+				"chest":
+					things.append(["chest", Vector2(p["x"], p["y"]), 1.5])
+				"lever":
+					things.append(["lever", Vector2(p["x"], p["y"]), 1.5])
+				"runeStone":
+					things.append(["rune stone", Vector2(p["x"], p["y"]), 2.0])
+		if M._way != null:
+			things.append(["waypoint", M._way.at, 1.0])
+		if M.bells != null and M.bells.on() and M.bells.D is Dictionary and M.bells.D.has("plan"):
+			things.append(["the muffled bell", Vector2(M.bells.D["plan"]["muffled"]["x"], M.bells.D["plan"]["muffled"]["y"]), 1.8])
+			for q in M.bells.D["plan"]["bells"]:
+				things.append(["bell", Vector2(q["x"], q["y"]), 1.8])
+		if M.holds != null:
+			for q in M.holds.data.get("holds", []):
+				things.append(["a stronghold's altar", Vector2(float(q["altar"]["x"]), float(q["altar"]["y"])), float(M.holds.T["near"])])
+		for d in M.map.doors:
+			things.append([str(d["kind"]), Vector2(d["middle"]["x"], d["middle"]["y"]), 1.0])
+		for m in M._monsters.list:
+			# (the Drowned Eye lies in his lake, the Moth waits on the tower's top: he is taken over to them)
+			if is_instance_valid(m) and m.boss and not str(m.kind) in ["eye", "moth"]:
+				things.append(["the boss " + str(m.kind), m.world, 6.0])
+		var bad_: Array = []
+		var most := {}
+		for t in things:
+			var q := _nearest(t[1], on)
+			most[t[0]] = maxf(most.get(t[0], 0.0), q[0])
+			if q[0] >= float(t[2]) - 0.05:
+				bad_.append("%s at %.2f,%.2f: %.2f tiles off (needs under %.1f)%s" % [t[0], t[1].x, t[1].y, q[0], t[2], ", from %.1f,%.1f" % [q[1].x, q[1].y] if q[0] < 90.0 else ""])
+		_line(bad_.is_empty(), "%s (%s): %d things; %s" % [name, M.place, things.size(), "all within reach" if bad_.is_empty() else "; ".join(bad_)])
