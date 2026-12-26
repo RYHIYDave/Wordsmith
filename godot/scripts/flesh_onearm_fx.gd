@@ -865,8 +865,7 @@ func crater(at: Vector2, r: float, dur: float, deep := 8.0) -> void:
 			var d := o.length()
 			var a := atan2(o.y, o.x)
 			if d < 0.78:
-				# (its bottom is broken paving in the shade, each stone still to be told from the next: not a black hole)
-				H.append([Vector2i(i, j), randf_range(0.5, 0.78), randf()])
+				H.append([Vector2i(i, j), randf_range(0.3, 0.52), randf()])
 			elif d < 1.42 and randf() > 0.1:
 				var T: float = deep * (1.5 - d) * (0.8 + 0.8 * randf())
 				if sin(a) > 0.35:

@@ -1,11 +1,12 @@
 # THE HEART'S MOMENTS, THE LEAP AND THE BURSTING RIB: what they need to be heard by
 
-The names are the ones the rules ask for (godot/scripts/flesh_onearm_rules.gd `snd`): a file godot/assets/sound/flesh4_<name>_<take>.mp3 is played as soon as it is there, at 0 dB, its own level in it; until then what is
-in the last column (the game's own older sounds, slowed; "silent" where none of them would do). Seconds are real ones, from the moment named. "Heavy" is meant beside flesh4_boom_1 (-5.8 dB, the heaviest of the fight).
+ALL BUT THE LAST THREE ARE THERE since 26 December (28 files, godot/assets/sound/flesh4_*; docs/audit/2026-12-26/sounds/flesh_heart2/HOW.md on the branch they were made on). The names are the ones
+the rules ask for (godot/scripts/flesh_onearm_rules.gd `snd`): a file godot/assets/sound/flesh4_<name>_<take>.mp3 is played as soon as it is there, at 0 dB, its own level in it; what stood in before is in
+the last column, and only the last three are still silent. Seconds are real ones, from the moment named. "Heavy" is meant beside flesh4_boom_1 (-5.8 dB, the heaviest of the fight).
 
 ## The heart comes (the change to his last act; it happens once)
 
-| name | moment | at | long | how heavy | now |
+| name | moment | at | long | how heavy | stood in till then |
 |---|---|---|---|---|---|
 | tears_out | he draws his own heart out from under his robe and holds it over his head | 0.72 of the move, it is up at 1.28, it leaves his hand at 1.70 | 0.9 | wet, close, a gasp in it; -15 dB | flesh3_heart |
 | heart_down | it goes over and into the stone, the stone shuts over it | 0.85 after it left his hand | 0.6 | -11 dB | flesh3_heart_down_1 (good; may stay) |
@@ -17,7 +18,7 @@ in the last column (the game's own older sounds, slowed; "silent" where none of 
 
 ## The beat that runs along the vessels (three to a move, 2.3 s from one to the next)
 
-| name | moment | at | long | how heavy | now |
+| name | moment | at | long | how heavy | stood in till then |
 |---|---|---|---|---|---|
 | swells | the heart fills and fills, the hall goes dark, the stones beside every vessel stir | 0.90 before each beat | 0.88 | a skin pulled tight, stones ticking faster; -19 rising to -13 dB | flesh3_swell_1, slowed to 0.7, -8 dB |
 | beat | it clenches: the hall black, the light on its way | 0 | 0.8 | the double thump, the first the harder; -9 dB. Three takes: the third the hardest | flesh3_beat_1 |
@@ -25,7 +26,7 @@ in the last column (the game's own older sounds, slowed; "silent" where none of 
 
 ## A vessel tears loose
 
-| name | moment | at | long | how heavy | now |
+| name | moment | at | long | how heavy | stood in till then |
 |---|---|---|---|---|---|
 | tears | it rips up out of its bed and rears, spurting from its end | 0 | 1.1 | wet rip, stones flung, then the hiss of it standing up there; -10 dB, the hiss -20 | flesh_tear, slowed to 0.6, -3 dB |
 | flags | its warning, the stones where it will come down | 0.28 | 0.6 | flesh4_flags_1/_2, as they are | those |
@@ -37,7 +38,7 @@ in the last column (the game's own older sounds, slowed; "silent" where none of 
 
 ## His end
 
-| name | moment | at (after the blow that kills) | long | how heavy | now |
+| name | moment | at (after the blow that kills) | long | how heavy | stood in till then |
 |---|---|---|---|---|---|
 | stops | the beat that does not come: it fills, and stands | 0.0 | 1.0 | flesh3_stops_1 is right | flesh3_stops_1 |
 | greys | the vessels go grey from the walls in and fall flat | 1.15 | 1.9 | hardly there: skin drying, a long breath out; -22 dB | silent |
@@ -45,7 +46,7 @@ in the last column (the game's own older sounds, slowed; "silent" where none of 
 
 ## In his first two acts
 
-| name | moment | at | long | how heavy | now |
+| name | moment | at | long | how heavy | stood in till then |
 |---|---|---|---|---|---|
 | leap_off | he throws himself off the great hand he stands on | 0.73 of the leap | 0.4 | the hand pushes off, cloth and bones going up; -13 dB | flesh4_over_1 |
 | leap | the hand comes down where the hero was going to be | 1.00 | 1.0 | between the swing's plough and the throw's boom: -6.5 dB; he comes down in its tail, 0.06 later | flesh3_slap |
@@ -54,7 +55,7 @@ in the last column (the game's own older sounds, slowed; "silent" where none of 
 
 ## Since the list was sent (three more; each is asked for already and silent till its file is there)
 
-| name | moment | at | long | how heavy | now |
+| name | moment | at | long | how heavy | stood in till then |
 |---|---|---|---|---|---|
 | stroke | he brings his staff down on his own vessel to bid the heart: once before each of the three beats, and once for the vessel that tears loose | 0.35 before each `beat` | 0.3 | bone on wet skin, short, a dull ring in the skull; -13 dB. Three takes | silent |
 | thrown_off | his arm sweeps one of his own dead off the floor: up and over | as the arm meets it | 0.45 | cloth and loose bones flung, a rush after it; -15 dB. Two takes | silent |
