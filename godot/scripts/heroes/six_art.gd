@@ -22,6 +22,15 @@ const ROOM := 260
 ## (where they are read from: a check lays its own elsewhere)
 static var DIR := "res://assets/heroes"
 static var _here := {}
+## THE NECROMANCER DESIGNED NEW (src/art/necro_new_b.ts, necro_new_dead.ts; every list of hers and of her dead's baked by tools/necro_new_b_bake.ts into a folder of its own, laid out as
+## today's): off; `--necronew=1` on for a run (main.gd), before her pictures are first asked for.
+static var NECRO_NEW := false
+const NECRO_DIR := "res://assets/necro_new"
+
+
+## Where the pictures of `c` (a hero, or a set of things of his) are kept.
+static func dir_of(c: String) -> String:
+	return NECRO_DIR if NECRO_NEW and c.begins_with("necromancer") else DIR
 
 ## name -> {"n", "fps", "hit", "loop", "tip"}; only what is there
 var lists := {}
@@ -31,17 +40,18 @@ var _cols := PackedByteArray()
 
 
 static func file(c: String) -> String:
-	return "%s/%s_anew.json" % [DIR, c]
+	return "%s/%s_anew.json" % [dir_of(c), c]
 
 
 static func is_here(c: String) -> bool:
-	if not _here.has(DIR + c):
-		_here[DIR + c] = preload("res://scripts/ink.gd").words_here(file(c))
-	return bool(_here[DIR + c])
+	var k := dir_of(c) + c
+	if not _here.has(k):
+		_here[k] = preload("res://scripts/ink.gd").words_here(file(c))
+	return bool(_here[k])
 
 
 static func of(c: String, at_place: String):
-	return new(DIR, c + "_anew", at_place)
+	return new(dir_of(c), c + "_anew", at_place)
 
 
 static func number(n: String) -> int:

@@ -356,11 +356,10 @@ export function lookOf(seen: number): number {
   return a < 20 ? -13 : a < 100 ? seen * (seen > 0 && a < 60 ? 0.4 : 0.3) : a < 170 ? Math.sign(seen) * 74 : -74;
 }
 
-/** HER, seen from a side. */
-export function paintB(side: WuSide, o: { pose?: Pose; rim?: string | null; canvas?: typeof NB_CANVAS } = {}): Drawn7 {
-  const C = o.canvas ?? NB_CANVAS, { spin, camera } = WU_SPIN[side], st = turnedStage(stage(camera, C.ax, C.ay, C), spin);
-  const seen = Math.atan2(st.eye[1], st.eye[0]) / D, turn = lookOf(seen);
-  return calm(paint7(solidOf(o.pose ?? restPose(turn), st.eye).b, st, [], C.w, C.h, o.rim === undefined ? WU_RIM : o.rim), KEEP);
+/** HER, seen from a side. `still`: her pose a moment ago, from which her light is taken, so that no plane's tone jumps while she stands. */
+export function paintB(side: WuSide, o: { pose?: Pose; still?: Pose; rim?: string | null; canvas?: typeof NB_CANVAS } = {}): Drawn7 {
+  const C = o.canvas ?? NB_CANVAS, { spin, camera } = WU_SPIN[side], st = turnedStage(stage(camera, C.ax, C.ay, C), spin), turn = lookOf(Math.atan2(st.eye[1], st.eye[0]) / D);
+  return calm(paint7(solidOf(o.pose ?? restPose(turn), st.eye).b, st, [], C.w, C.h, o.rim === undefined ? WU_RIM : o.rim, o.still ? solidOf(o.still, st.eye).b : null), KEEP);
 }
 
 /** Her eyes, her mouth and what glows keep their single dots. */

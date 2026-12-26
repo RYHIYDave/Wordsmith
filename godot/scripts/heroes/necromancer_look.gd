@@ -6,7 +6,23 @@ extends "res://scripts/heroes/six_look.gd"
 
 
 func _dead_set():
+	if Sets.NECRO_NEW:
+		return Sets.get_set("necromancer_anew_rib")
 	return Sets.get_set("necromancer_anew_small" if kit.h.has("ncmore") else "necromancer_anew_dead")
+
+
+## DESIGNED NEW (six_art.gd NECRO_NEW) they are three, never two alike side by side: one with a rib of the dragon as a sword, one behind its shoulder blade, one with a long bone of its wing.
+const KINDS := ["rib", "wall", "lance"]
+func _set_of(d: Dictionary):
+	return Sets.get_set("necromancer_anew_" + KINDS[int(d["slot"]) % 3]) if Sets.NECRO_NEW else _dead_set()
+
+
+## Standing, their skulls are turned to her: the list `n` with his head to his left (`_l`) or his right (`_r`), where his pictures have them.
+func _turned(S, n: String, way: Vector2, p: Vector2) -> String:
+	if not S.lists.has(n + "_l"):
+		return n
+	var a := rad_to_deg(way.angle_to(kit.h.world - p))
+	return n if absf(a) < 24.0 else n + ("_l" if a < 0.0 else "_r")
 
 
 ## As her blow is wound up, so are theirs: each goes for whom it will strike.
@@ -37,7 +53,7 @@ func stands_now(dt: float) -> void:
 			d["way"] = went
 		var side := side_of(d.get("way", kit.h.face))
 		var giant: bool = kit.h.has("ncgiant") and int(d["n"]) >= 2 and G != null
-		var S = G if giant else D
+		var S = G if giant else _set_of(d) if Sets.NECRO_NEW else D
 		if S == null:
 			continue
 		var pre := "giant_" if giant else "dead_"
@@ -56,7 +72,7 @@ func stands_now(dt: float) -> void:
 		if f.is_empty() and age < S.secs(pre + "rise"):
 			f = S.pic(pre + "rise", age, side)
 		if f.is_empty():
-			f = S.pic(pre + ("run" if float(d["still"]) < 0.08 else "stand"), _t + float(d["id"]) * 0.21, side)
+			f = S.pic(pre + "run" if float(d["still"]) < 0.08 else _turned(S, pre + "stand", d.get("way", kit.h.face), p), _t + float(d["id"]) * 0.21, side)
 		stand("dead%d" % d["id"], f, p)
 	var W = Sets.get_set("necromancer_anew_wheel")
 	for i in kit.wheels.size():
@@ -187,6 +203,13 @@ func _sweep_goes(on: bool) -> void:
 
 func floor_things() -> void:
 	if kit.own():
+		if Sets.NECRO_NEW:
+			# (each stands on the floor: the dark under his feet)
+			for d in kit.dead:
+				var up: float = clampf(float(d["age"]) / 0.6, 0.0, 1.0)
+				draw_set_transform(at(Vector2(d["x"], d["y"])), 0.0, Vector2(1.0, 0.5))
+				draw_circle(Vector2(1.0, 0.0), (30.0 if kit.h.has("ncgiant") and int(d["n"]) >= 2 else 17.0) * up, Color(0.07, 0.05, 0.17, 0.42 * up))
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		_sweep_laid(self, true)
 
 

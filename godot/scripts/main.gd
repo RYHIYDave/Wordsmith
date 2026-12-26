@@ -1529,6 +1529,8 @@ func _ready() -> void:
 	# (THE SIX NEW HEROES, off: `--heroes6=1` on for a run, then `--cls=<id>`; `--heroes6open=1` none of them for sale: heroes/six.gd)
 	if _arg("heroes6") != "":
 		SixHeroes.HEROES6 = _arg("heroes6") == "1"
+	# (THE NECROMANCER DESIGNED NEW, off: heroes/six_art.gd NECRO_NEW)
+	preload("res://scripts/heroes/six_art.gd").NECRO_NEW = _arg("necronew") == "1"
 	SixHeroes.OPEN = _arg("heroes6open") == "1"
 	if _arg("sixshut") == "0":
 		SixHeroes.SHUT = []
@@ -5978,6 +5980,10 @@ func _shoot(hero: Hero, dir: String) -> void:
 		return
 	if _arg("only") == "nunfilm":
 		await load("res://scripts/film_nun.gd").new().run(self, hero, dir)
+		get_tree().quit()
+		return
+	if _arg("only") == "necrofilm":
+		await load("res://scripts/film_necro.gd").new().run(self, hero, dir)
 		get_tree().quit()
 		return
 	if _arg("only") == "bossend":
