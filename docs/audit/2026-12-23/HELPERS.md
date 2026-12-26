@@ -179,6 +179,8 @@ Start close on what he does, then pull back; the hero small in the same picture.
 | two blades exactly behind a skull | rabbit's ears | | a sword stuck upright in a lawn | a grave cross |
 | a flat grey oval, hard edge, as shade | standing on a plate | | hair from behind in one straight block | a brick |
 | a pale smooth block behind a head | a paper hat, a knife | | ten fallen ones in one pose, one way | stamps |
+| round puffs, lit crown, dark foot, in green | shrubs, a salad | | dark flat forms with a bright rim, meant as gas | lily pads |
+| short fat ribbons of wind | feathers | | a face or an anchor drawn into sand by thin lines | a stamp (let its own shade lie there) |
 
 ## 15. The measures: look at ONE that is like your job, large, before you begin
 
@@ -206,6 +208,9 @@ Start close on what he does, then pull back; the hero small in the same picture.
 
 60 frames a second on a middling Android phone. No picture over 4,096 dots a side; one byte a dot through scripts/ink.gd and tools/pack_pictures.py (a new `sprite.texture = f["tex"]` must go through ink.gd, else it is grey); nothing painted twice, short loops; no shader that copies the whole
 picture, no light or particles without a thought. File names that differ only in capitals clash on the Mac that builds the iPhone version. Say what you add in pictures and megabytes.
+- A step against shimmer may change only HOW LIGHT a dot is, never what it is of: one such step had eaten a hero's teeth and claws for weeks, and nobody saw it. After every
+  such step enlarge teeth, claws, eyes, laces four times, before beside after.
+- The first and the last single picture of every move must be the standing picture: lay the two over each other. A twitch of one picture is seen on the hero screen.
 
 ## 18. Things that are there: use them
 
