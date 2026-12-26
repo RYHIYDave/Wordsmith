@@ -61,6 +61,11 @@ static func art_of(m):
 ## Its colours on the sprite `S` that shows it or a piece of it (a figure of today's: nothing).
 static func ink(m, S: Sprite2D) -> void:
 	var art = m.art
+	# (a figure that brings its own: junglefolk/folk.gd figure)
+	if art.has_meta("own_ink"):
+		if S.material == null or not S.material.has_meta("figure"):
+			S.material = art.get_meta("own_ink")
+		return
 	for q in SETS:
 		var d: Dictionary = m.get(q[2])
 		if not d.is_empty() and art.has_meta(q[2]):

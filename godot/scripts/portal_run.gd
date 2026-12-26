@@ -44,6 +44,8 @@ const CARDS := {
 	"ledge": {"floor": 7, "laying": "", "boss": "queen", "name": ""},
 	"canyon": {"floor": 8, "laying": "", "boss": "cantor", "name": ""},
 	"pinewood": {"floor": 9, "laying": "", "boss": "stag", "name": ""},
+	# (its own files on the same floor: main.gd _files_today; SHUT till its place's switch is on)
+	"tusk": {"floor": 9, "laying": "", "boss": "warchief", "name": "The Broken Tusk"},
 	"gate": {"floor": 11, "laying": "", "boss": "crier", "name": ""},
 	"sewers": {"floor": 12, "laying": "", "boss": "ratking", "name": ""},
 	"millrace": {"floor": 13, "laying": "", "boss": "scraper", "name": "", "late": true},
@@ -62,6 +64,8 @@ const BIG := {
 	"tower": {"floor": 20, "laying": "", "boss": "moth", "name": ""},
 	"last": {"floor": LAST_HALL, "laying": "", "boss": "wsboss", "name": ""},
 }
+## A CARD WHOSE PLACE IS BEHIND A SWITCH OF ITS OWN is dealt to nobody while that is off (main.gd `--chiefjungle=1` opens the trolls' jungle).
+static var shut := {"tusk": true}
 const LATE_FROM := 6
 ## A HERO BEGINS IN TOWN, always (portal_town.gd, town_talk.gd: the first talk opens by itself, then the wheel, then level 1); true: on level 1, and he
 ## meets the wordsmith right after it (main.gd begins_below).
@@ -94,12 +98,29 @@ static func begin(main) -> void:
 		QUESTS = main._arg("portalquests") == "1"
 	if PORTAL_RUN:
 		load("res://scripts/one_run.gd").RUN = true
+	_main = main
 	as_level = int(preload("res://scripts/test_switches.gd").env("WS_LEVEL"))
 	as_card = preload("res://scripts/test_switches.gd").env("WS_CARD")
 
 
 static func on() -> bool:
 	return PORTAL_RUN
+
+
+## The cards that are dealt.
+static func cards() -> Array:
+	return CARDS.keys().filter(func(c): return not shut.has(c))
+
+
+static func _is_card(c: String) -> bool:
+	return (CARDS.has(c) and not shut.has(c)) or BIG.has(c)
+
+
+## Two cards may lie on one floor, each with its own files (9: the Pinewood, the trolls' jungle): whether the level he goes to, or is on, is
+## another card than `id`. No level of the portal's: no.
+static var _main = null
+static func another(id: String) -> bool:
+	return _main != null and is_instance_valid(_main) and active(_main) and here(_main) != card(id)
 
 
 ## A line of the game's that says floor: with the portal on a floor is a level.
@@ -178,7 +199,7 @@ static func _shuffled(from: Array) -> Array:
 
 ## A new hero's: level 1.
 static func fresh() -> Dictionary:
-	return {"level": 1, "card": "prison", "deck": _shuffled(CARDS.keys().filter(func(c): return c != "prison")), "last": "prison"}
+	return {"level": 1, "card": "prison", "deck": _shuffled(cards().filter(func(c): return c != "prison")), "last": "prison"}
 
 
 ## The hero's own, made if he has none yet (a new hero, a test hero).
@@ -203,7 +224,7 @@ static func deal(p: Dictionary, lv: int) -> void:
 		return
 	var deck: Array = p["deck"]
 	if deck.is_empty():
-		deck = _shuffled(CARDS.keys())
+		deck = _shuffled(cards())
 		# (never first the one he had last)
 		if str(deck[0]) == str(p["last"]):
 			deck.append(deck.pop_front())
@@ -720,7 +741,7 @@ static func restore(main, s: Dictionary) -> void:
 			home(main, at - 1)
 	else:
 		# (the places he has not been to: past 20, all)
-		var q := {"level": at, "card": "prison", "deck": _shuffled(CARDS.keys().filter(func(c): return past20 or int(CARDS[c]["floor"]) >= at)), "last": ""}
+		var q := {"level": at, "card": "prison", "deck": _shuffled(cards().filter(func(c): return past20 or int(CARDS[c]["floor"]) >= at)), "last": ""}
 		if not past20 and at > 1:
 			q["last"] = own_card(at - 1)
 		elif past20:
@@ -759,4 +780,4 @@ static func _whole(p: Dictionary) -> bool:
 	if not num.call(p.get("level")) or not (p.get("deck") is Array):
 		return false
 	var c := str(p.get("card", ""))
-	return (CARDS.has(c) or BIG.has(c)) and BIG.has(c) == is_big(int(p["level"])) and (p["deck"] as Array).all(func(v): return CARDS.has(str(v)))
+	return _is_card(c) and BIG.has(c) == is_big(int(p["level"])) and (p["deck"] as Array).all(func(v): return CARDS.has(str(v)) and not shut.has(str(v)))

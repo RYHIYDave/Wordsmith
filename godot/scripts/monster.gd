@@ -178,6 +178,8 @@ const BOSS_AI := {
 	# (the slot canyon's four: canyonfolk/)
 	"canyon_bat": preload("res://scripts/canyonfolk/bat.gd"), "canyon_vulture": preload("res://scripts/canyonfolk/vulture.gd"),
 	"canyon_snake": preload("res://scripts/canyonfolk/snake.gd"), "canyon_golem": preload("res://scripts/canyonfolk/golem.gd"),
+	# (THE BROKEN TUSK'S, behind the trolls' jungle's switch, off: junglefolk/folk.gd; its finbacks are a crowd's: horde.gd one)
+	"jungle_monkey": preload("res://scripts/junglefolk/monkey.gd"), "jungle_hunter": preload("res://scripts/junglefolk/hunter.gd"), "jungle_turtle": preload("res://scripts/junglefolk/turtle.gd"),
 }
 ## (floors 6 to 8's: the chanter's ward over the cult near it, the jostle of those up in the air or under the lip: act1.gd)
 const Act1 := preload("res://scripts/act1/act1.gd")

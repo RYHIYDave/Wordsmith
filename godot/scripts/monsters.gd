@@ -40,6 +40,7 @@ const Devil2 := preload("res://scripts/act1/devil2.gd")
 const Spawn2 := preload("res://scripts/act1/spawn2.gd")
 const QuarryCarvers := preload("res://scripts/act1/quarry_carvers.gd")
 const Dunefolk := preload("res://scripts/dunefolk/folk.gd")
+const Junglefolk := preload("res://scripts/junglefolk/folk.gd")
 const Monster := preload("res://scripts/monster.gd")
 const Sfx := preload("res://scripts/sfx.gd")
 const Arrow := preload("res://scripts/arrow.gd")
@@ -394,6 +395,8 @@ func load_floor(path: String, figures_dir: String, given := {}, held := 1.0) -> 
 			info[drawn] = Crawler.lists_of(info[figure]) if drawn == Crawler.DRAWN else (redrawn_lists(drawn) if redrawn_lists(drawn) != null else info[figure])
 		if not _figures.has(figure) and Dunefolk.is_one(figure):
 			_figures[figure] = BakedFigure.new(Dunefolk.dir_of(figure), figure, Dunefolk.info(), false, true)
+		if not _figures.has(figure) and Junglefolk.is_one(figure):
+			_figures[figure] = Junglefolk.figure(figure)
 		if not _figures.has(figure):
 			var anew = Things.figure(BakedFigure, drawn, info)
 			_figures[figure] = anew if anew != null else BakedFigure.new(figures_dir, drawn, info, FETCH_AT.has(figure), not FETCH_AT.has(figure))

@@ -337,11 +337,11 @@ func _come_in(dt: float) -> void:
 		"wood", "corn", "hedge", "mirror":
 			_sprite.self_modulate = Color("#10141c").lerp(Color.WHITE, clampf(k * 1.4, 0.0, 1.0))
 			_sprite.self_modulate.a = clampf(k * 3.0, 0.0, 1.0)
-		"water", "lip", "dark":
+		"water", "lip", "dark", "grass":
 			# (up from below: what is still under is not drawn)
 			_shown = -1
 			_up(k)
-			_sprite.self_modulate = (Color("#0a0812") if how == "dark" else Color("#7aa0a8") if how == "water" else Color("#8a8078")).lerp(Color.WHITE, k)
+			_sprite.self_modulate = (Color("#0a0812") if how == "dark" else Color("#7aa0a8") if how == "water" else Color("#5a7a48") if how == "grass" else Color("#8a8078")).lerp(Color.WHITE, k)
 	if _t <= 0.0:
 		_sprite.self_modulate = Color.WHITE
 		_shown = -1
@@ -403,6 +403,9 @@ func _think(hero) -> void:
 	var to: Vector2 = hero.world - world
 	var dist := to.length()
 	var on: Vector2 = to / dist if dist > 0.01 else face
+	# (a kind of the crowd with ways of its own: junglefolk/finback.gd)
+	if _own(hero, t, dist, on):
+		return
 	match state:
 		"windup":
 			_t -= t * wind_chill()
@@ -521,6 +524,10 @@ func _think(hero) -> void:
 			_held_up = 0.7
 	if not mgr.map.height.is_empty():
 		_behind()
+
+
+func _own(_hero, _t: float, _dist: float, _on: Vector2) -> bool:
+	return false
 
 
 ## (on a floor with ledges: what stands behind raised ground cut off by it, as every monster is: monster.gd _place)

@@ -6,6 +6,7 @@
 ##   `--what=shade`   the head of the stair as he goes by his fire
 ##   `--what=cost`    what a frame costs in each room and in the hall: the game's own work (ms), how many things are drawn, how long a frame takes here (no graphics card: only to compare)
 ##   `--what=life`    the frog as he comes near it, the flock that goes up out of the grass
+##   `--what=folk`    the four beasts one by one (`--who=turtle,hunter,monkey,finback`): a picture every `--every=` frames (6) for `--secs=` (8) seconds; `--hand=still|round|fight`: what the hero does
 ##   `--barefilm=1`   no buttons, no map, no names and no life bars in the picture
 extends RefCounted
 
@@ -49,6 +50,7 @@ func run(main, hero, d: String) -> void:
 		"shade": await _shade()
 		"cost": await _cost()
 		"life": await _life()
+		"folk": await _folk()
 
 
 func _bare() -> void:
@@ -360,6 +362,8 @@ func _shade() -> void:
 
 func _cost() -> void:
 	for q in SPOTS + [["6_hall", Vector2(46.5, 50.0), Vector2(0, -1)]]:
+		if M._arg("spot") != "" and not (str(q[0]) in M._arg("spot").split(",")):
+			continue
 		await _stand(q[1], q[2], 1.0)
 		for i in 10:
 			await M.get_tree().process_frame
@@ -392,3 +396,56 @@ func _life() -> void:
 	for i in 6:
 		await M._wait(0.25)
 		await _snap("l2_flock%d" % i)
+
+
+# --- who lives there ---
+
+const FOLK := {"turtle": [Vector2(48.2, 133.0), Vector2(1, -0.6)], "hunter": [Vector2(80.4, 100.8), Vector2(1, -0.4)], "monkey": [Vector2(50.0, 101.0), Vector2(0, -1)], "finback": [Vector2(84.0, 134.0), Vector2(1, 0)]}
+
+
+func _folk() -> void:
+	for who in (M._arg("who") if M._arg("who") != "" else "turtle,hunter,monkey,finback").split(","):
+		var q: Array = FOLK[who]
+		h.unhurt = true
+		h.life = h.max_life
+		h.world = q[0]
+		h.face = q[1]
+		h._place()
+		# (only the crowd of this place)
+		if M._monsters.horde != null:
+			for c in M._monsters.horde.crowds:
+				if c["at"].distance_to(h.world) > 7.0 and c["state"] != "done":
+					c["state"] = "done"
+		await M._wait(0.2)
+		var secs: float = float(M._arg("secs")) if M._arg("secs") != "" else 8.0
+		var every: int = int(M._arg("every")) if M._arg("every") != "" else 6
+		var hand: String = M._arg("hand") if M._arg("hand") != "" else "still"
+		var t := 0.0
+		var n := 0
+		while t < secs:
+			var near = null
+			for m in M._monsters.list:
+				if is_instance_valid(m) and not m.dead and (near == null or m.world.distance_to(h.world) < near.world.distance_to(h.world)):
+					near = m
+			if near != null and hand != "still":
+				var d: Vector2 = near.world - h.world
+				if hand == "round":
+					_go(Vector2(-d.y, d.x) if fposmod(t, 4.0) < 3.0 else Vector2.ZERO)
+				elif d.length() > 1.5 + near.r * 0.6:
+					_go(d)
+				else:
+					_go(Vector2.ZERO)
+					h._turn(d.normalized())
+					_blow()
+			await M.get_tree().process_frame
+			t += M.get_process_delta_time()
+			n += 1
+			if n % every == 0:
+				await _snap("%s_%03d" % [who, n / every])
+		_go(Vector2.ZERO)
+		var by := {}
+		for m in M._monsters.list:
+			if is_instance_valid(m):
+				var k := "%s%s" % [m.kind, " dead" if m.dead else ""]
+				by[k] = int(by.get(k, 0)) + 1
+		print("TROLLWAY folk %s: %s, blows on him %d, his moves %s" % [who, by, h.blow_log.size() if h.get("blow_log") != null else -1, M._monsters.used])

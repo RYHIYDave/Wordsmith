@@ -43,7 +43,7 @@ func run(main, hero, dir: String) -> void:
 func _deal() -> void:
 	var wrong := {"first": 0, "fifth": 0, "again": 0, "shuffle": 0, "late": 0, "whole": 0}
 	var at2 := {}
-	var cards: Array = PR.CARDS.keys()
+	var cards: Array = PR.cards()
 	for one in 200:
 		var p: Dictionary = PR.fresh()
 		if p["level"] != 1 or PR.card(p["card"])["floor"] != 1:

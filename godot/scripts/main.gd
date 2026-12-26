@@ -1156,7 +1156,7 @@ static func files_of(where: String) -> String:
 ## The name a place's files go by as the floors are laid today (files_of, the laying of this visit aside).
 static func _files_today(where: String) -> String:
 	# (THE TROLLS' CITY, the Troll Chieftain's hall in the jungle, off: jungle/troll_city.gd)
-	if where == "floor9" and TrollCity.ON:
+	if where == "floor9" and TrollCity.ON and not PortalRun.another("tusk"):
 		return TrollCity.FILES
 	if where == "camp" and not city_town_clear_off and (CITY_TOWN_CLEAR or city_town_clear_arg) and FileAccess.file_exists("res://assets/campclear/layout.json"):
 		return "campclear"
@@ -1915,6 +1915,9 @@ func _ready() -> void:
 	# (THE TROLLS' CITY, off: `--chiefjungle=1`: floor 9 is then the Troll Chieftain's hall in the jungle, and he alone in it: jungle/troll_city.gd)
 	if _arg("chiefjungle") != "":
 		TrollCity.ON = _arg("chiefjungle") == "1"
+		# (and its card is dealt with the others: portal_run.gd CARDS)
+		if TrollCity.ON:
+			PortalRun.shut.erase("tusk")
 	# (THE QUEEN OF GLASS'S NEW FIGHT, off: `--gqueenfight=1`: act3/gqueen_fight.gd)
 	if _arg("gqueenfight") == "1":
 		preload("res://scripts/gqueen_anew.gd").fight_on()
@@ -3297,6 +3300,9 @@ func _build(where: String, arrive: String) -> void:
 		if daily != null:
 			daily.dice("the foes")
 			daily.bare(mdata)
+		# (A PLACE THAT SAYS ITSELF WHO WAITS IN IT, off with its switch: jungle/troll_city.gd folk)
+		if prison_anew != null and prison_anew.has_method("folk"):
+			prison_anew.folk(mdata)
 		monsters.load_floor(dir + "/monsters.json", MONSTER_DIR, mdata, held)
 		# (HORDES: the floor's crowds laid out along the way, their share taken from its packs: horde.gd)
 		loot.thin = 1.0
