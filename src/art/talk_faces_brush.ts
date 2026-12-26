@@ -101,6 +101,7 @@ export class Cut {
     // (no holes in it, no crumbs off it: a dot goes with three of its four neighbours)
     for (let t = 0; t < 2; t++) for (const [i, k] of [...said]) { const near = [1, -1, this.w, -this.w].map((q) => said.get(i + q) ?? '.'), full = near.filter((q) => q !== '.'); if (k === '.' && full.length >= 3) said.set(i, full[0]); else if (k !== '.' && full.length <= 1) said.set(i, '.'); else if (k !== '.' && full.length >= 3 && !full.includes(k)) said.set(i, full[0]); }
     for (const [i, k] of said) if (k !== '.') { this.px[i] = hex(tone(k)); this.fast[i] = 1; hit.add(i); }
+    for (let i = this.w; i < this.px.length - this.w; i++) { if (hit.has(i) || this.own[i] !== m.id) continue; const near = [i + 1, i - 1, i + this.w, i - this.w].filter((q) => hit.has(q)); if (near.length >= 3) { this.px[i] = this.px[near[0]]; this.fast[i] = 1; hit.add(i); } }
     const L = hex(light), mix = (a: number, t: number): number => [16, 8, 0].reduce((o, q) => o | (Math.round(((a >> q) & 255) * (1 - t) + ((L >> q) & 255) * t) << q), 0);
     for (const [i] of best) { if (hit.has(i)) continue; let near = 9; for (let y = -3; y <= 3; y++) for (let x = -3; x <= 3; x++) if (hit.has(i + y * this.w + x)) near = Math.min(near, Math.hypot(x, y)); if (near < 2.3) { this.px[i] = mix(this.px[i], 0.34); this.fast[i] = 1; } }
     return this;

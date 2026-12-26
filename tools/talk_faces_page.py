@@ -13,7 +13,7 @@ top = [whole(n).resize((whole(n).width * 3 // 4, whole(n).height * 3 // 4), Imag
 # (the panel on the screen: talk_panel.gd _draw; its window's place in it)
 SW, SH = pic('now').size
 PW = min(SW - 36, 1130); PX = (SW - PW) // 2; PY = SH - 214 - 14
-WX, WY, OVER = PX + 14 + 3, PY + 14 + 3, 15
+WX, WY, OVER = PX + 14 + 3, PY + 14 + 3, 17
 CUT = (PX - 8, PY - 14, PX - 8 + 970, SH - 6)
 cw, ch = CUT[2] - CUT[0], CUT[3] - CUT[1]
 bw, bh = 168 * 3, (186 + OVER) * 3

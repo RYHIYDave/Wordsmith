@@ -68,12 +68,12 @@ function paint(m: Man): Px {
   c.on(hood, [O(-44, 44), O(-42, -4), O(-36, -20), O(-24, -36), O(-6, -44), Q(14, -54), Q(30, -54), Q(31, -46), Q(17, -43.6), Q(4, -37.4), O(-12, -31), O(-23, -18), O(-29, 0), O(-31, 20), O(-34, 40)], TEAL[4]);
   c.on(hood, [O(12, -30), O(19, -24), O(26, -12), O(29, 4), O(28, 44), O(48, 44), O(48, -24), Q(33, -31), Q(28, -36), Q(18, -35)], TEAL[2]);
   c.on(hood, [Q(31, -50), Q(34, -41), Q(37, -31), Q(37.6, -22), Q(36, -12), Q(48, -10), Q(48, -50)], TEAL[2]);
-  c.on(hood, [Q(36.4, -14), Q(35, -27), Q(29.6, -37), Q(19, -39.6), O(6, -34), O(-5, -27.4), O(8, -29.6), O(19, -27.6), O(27, -16), O(31, -2), O(36, -4)], TEAL[1]);
+  c.on(hood, [Q(36.4, -14), Q(35, -27), Q(29.6, -37), Q(19, -39.6), O(6, -33.6), O(-8, -25.6, 1), O(8, -30), O(19, -27.6), O(27, -16), O(31, -2), O(36, -4)], TEAL[1]);
   if (shrugs) cape();
   // the hollow under it, his face
   // (the rim: a turned-over strip, its inner edge nearer to us than its outer; `rim`: how far it is pulled down over his brow)
   const low = (y: number): number => y + (m.rim ?? 0) * Math.max(0, Math.min(1, (6 - y) / 16)), RIM: P2[] = ([[-10, 45], [-19.5, 28], [-22.6, 8], [-20.4, -6], [-13, -15.4], [-1, -18.6], [12, -16], [20, -7], [22.8, 7], [19.5, 28], [10, 45]] as const).map(([x, y]) => [x, low(y)]);
-  const inner = curve(RIM, false, 30), outer = curve(RIM.map(([x, y]) => { const q = Math.hypot(x, y - 8), w = y > 30 ? 5 : 7; return [x * (1 + w / q), y < 26 ? (y - 8) * (1 + w / q) + 8 : y] as P2; }), false, 30);
+  const inner = curve(RIM, false, 30), outer = curve(RIM.map(([x, y]) => { const q = Math.hypot(x, y - 8), w = y > 30 ? 5 : 8; return [x * (1 + w / q), y < 26 ? (y - 8) * (1 + w / q) + 8 : y] as P2; }), false, 30);
   const strip = (i: number, v: number): P2 => { const a = inner[i], b = outer[i], z = 9 - (a[0] / 22) ** 2 * 9; return H(a[0] + (b[0] - a[0]) * v, a[1] + (b[1] - a[1]) * v, z + Math.sin(Math.min(1, v) * Math.PI) * 1.6 - v * 4); };
   const far1 = inner.length - 1, every = Array.from({ length: Math.floor(far1 / 5) + 1 }, (_, i) => i * 5), between = (v0: number, v1: number, from = 0, to = far1): P2[] => { const on = every.filter((i) => i >= from && i <= to); return [...on.map((i) => [...strip(i, v0).slice(0, 2), 1] as unknown as P2), ...[...on].reverse().map((i) => [...strip(i, v1).slice(0, 2), 1] as unknown as P2)]; };
   const open = c.form(between(0, 0, 0, far1).slice(0, every.length), HOLLOW);
@@ -119,14 +119,15 @@ function paint(m: Man): Px {
     else c.stroke(skin, [-0.9, 0, 0.9].map((t) => { const q = F(X(t), lo(t * 0.8) + 1.7, 0.6); return [q[0], q[1], 1.6] as const; }), s < 0 ? SKIN[3] : SKIN[2]);
   });
   // the rim over it, turned back: its rolled top in the light, no line between it and the hood, which is the same cloth
-  const n0 = (t: number): number => Math.round((far1 * t) / 10), roll = c.form(between(0.7, 1), TEAL[4], { kin: [hood] }), band = c.form(between(0, 0.72), TEAL[3], { ink: HOLLOW, kin: [hood, roll] }), S = (x: number, y: number): P2 => H(x, low(y), 5);
+  const n0 = (t: number): number => Math.round((far1 * t) / 10), roll = c.form(between(0.78, 1), TEAL[4], { kin: [hood] }), band = c.form(between(0, 0.8), TEAL[3], { ink: HOLLOW, kin: [hood, roll] }), S = (x: number, y: number): P2 => H(x, low(y), 5);
   const MID = [S(-9, -44), S(-10, -27), S(-2, -20), S(10, -14), S(17, -4), S(19, 10), S(16, 50), S(50, 50), S(50, -44)], DARK = [S(8, -44), S(7, -26), S(14, -17), S(20, -6), S(21, 8), S(18, 50), S(50, 50), S(50, -44)];
   c.on(roll, MID, TEAL[3]).on(roll, DARK, TEAL[2]); c.on(band, MID, TEAL[2]).on(band, DARK, TEAL[1]);
   c.on(band, between(-0.3, 0.1, 0, n0(4.4)), TEAL[2]);
   // the beard: broad locks from cheek to breast
   const off = F(0, 28, 2)[0] - bx;
+  if (shrugs) c.form([[bx - 26, 104], [bx - 8, 100], [bx + 10, 100], [bx + 26, 104], [bx + 30, 140, 1], [bx - 30, 140, 1]], TEAL[2]);
   // (it hangs from his chin, wherever that is held; between lock and lock no line, only the one's shade and the other's light)
-  const locks: Mask[] = [c.form([...[[-12, 12], [-9, 22], [9, 22], [12, 12]].map(([x, y]) => F(x, y, 1)), [bx + off * 0.7 + 14, 108], [bx + off * 0.5 + 15, 140, 1], [bx + off * 0.5 - (m.bare ? 5 : 15), 140, 1], [bx + off * 0.7 - (m.bare ? 5 : 14), 108]], SNOW[3], { ink: SNOW[0] })];
+  const locks: Mask[] = [c.form([...[[-12, 12], [-9, 22], [9, 22], [12, 12]].map(([x, y]) => F(x, y, 1)), [bx + off * 0.7 + 14, 108], [bx + off * 0.5 + 15, 140, 1], [bx + off * 0.5 - 15, 140, 1], [bx + off * 0.7 - 14, 108]], SNOW[3], { ink: SNOW[0] })];
   const L = (from: readonly (readonly [number, number, number])[], end: readonly (readonly [number, number, number])[], tone: string, lit?: string, low?: string, part?: string): Mask => {
     const ps = [...from.map(([x, y, w]) => { const q = F(x, y, 2); return [q[0], q[1], w] as const; }), ...end.map(([x, y, w], i) => [bx + x + off * (0.8 - 0.25 * i), y, w] as const)];
     const f = c.form(lock(ps), tone, { ink: SNOW[0], kin: locks }); locks.push(f);
@@ -137,10 +138,10 @@ function paint(m: Man): Px {
   };
   const far = L([[13, 4, 3], [14, 14, 8], [13, 26, 11]], [[17, 98, 13], [22, 113, 5], [24, 118, 1]], SNOW[2], undefined, SNOW[1], SNOW[3]);
   if (m.bare) L([[-13, 4, 3], [-14, 14, 8], [-13, 26, 10]], [[-9, 92, 6], [-5, 98, 1]], SNOW[4], undefined, SNOW[3]);
-  else L([[-13, 4, 3], [-14, 14, 8], [-14, 26, 12]], [[-18, 98, 13], [-23, 111, 6], [-26, 117, 1]], SNOW[4], undefined, SNOW[3], SNOW[2]);
+  else L([[-13, 4, 3], [-14, 14, 8], [-14, 26, 12]], [[-18, 98, 13], [-23, 111, 6], [-26, 117, 1]], SNOW[4], undefined, SNOW[3], SNOW[3]);
   L([[9, 18, 8], [9, 30, 13]], [[10, 106, 14], [14, 130, 8]], SNOW[3], undefined, SNOW[2], SNOW[2]);
-  L([[-8, 18, 8], [-8, 30, 13]], [[m.bare ? -3 : -9, 106, 14], [m.bare ? -6 : -14, 130, 8]], SNOW[4], undefined, SNOW[3], SNOW[2]);
-  L([[0, 21, 13], [0, 32, 14]], [[-1, 108, 13], [3, 136, 8]], SNOW[4], undefined, SNOW[3], SNOW[2]);
+  L([[-8, 18, 8], [-8, 30, 13]], [[m.bare ? -3 : -9, 106, 14], [m.bare ? -6 : -14, 130, 8]], SNOW[4], undefined, SNOW[3], SNOW[3]);
+  L([[0, 21, 13], [0, 32, 14]], [[-1, 108, 13], [3, 136, 8]], SNOW[4], undefined, SNOW[3], SNOW[3]);
   // his mouth: a dark line and the lip under it
   const [ml, mr] = m.mouth ?? [0, 0];
   const under = c.form([F(-2.8, 21.4, 3), F(0, 20.8, 4), F(2.8, 21.4, 3), F(1.7, 23.1, 3), F(-1.7, 23.1, 3)], SKIN[3]);
@@ -171,9 +172,9 @@ function paint(m: Man): Px {
   ([-1, 1] as const).forEach((s, i) => {
     const b = m.brow[i], w = b.w ?? 5.4, ps = [F(s * b.in[0], b.in[1], 4), F(s * b.mid[0], b.mid[1], 5), F(s * b.out[0], b.out[1], 5), F(s * b.tuft[0], b.tuft[1], 7)], ws = [w * 0.78, w, w * 0.84, 0.3], [lit, low, hair] = s < 0 ? [SNOW[5], SNOW[3], SNOW[4]] : [SNOW[4], SNOW[2], SNOW[5]];
     // (a tuft that stands off above, one that hangs below; then the brow itself)
-    c.form(lock([[ps[1][0], ps[1][1] - 0.4, w * 0.8], [(ps[1][0] + ps[2][0]) / 2, (ps[1][1] + ps[2][1]) / 2 - 1.4, w * 0.62], [ps[2][0] + s * 2.2, ps[2][1] - 3, 0.3]]), low, { ink: SKIN[1], sides: 'low' });
-    c.form(lock([[ps[2][0] - s * 2, ps[2][1], w * 0.7], [ps[2][0] + s * 0.6, ps[2][1] + 2.4, w * 0.46], [ps[2][0] + s * 1.4, ps[2][1] + 5.6, 0.3]]), low, { ink: SKIN[1], sides: 'low' });
-    const f = c.form(lock(ps.map((q, j) => [q[0], q[1], ws[j]] as const)), lit, { ink: SKIN[1], sides: 'low' });
+    c.form(lock([[ps[1][0], ps[1][1] - 0.4, w * 0.8], [(ps[1][0] + ps[2][0]) / 2, (ps[1][1] + ps[2][1]) / 2 - 1.4, w * 0.62], [ps[2][0] + s * 2.2, ps[2][1] - 3, 0.3]]), low, { ink: SKIN[1], sides: 'low', kin: [open] });
+    if (b.tuft[1] - b.out[1] < 5) c.form(lock([[ps[2][0] - s * 2, ps[2][1], w * 0.7], [ps[2][0] + s * 0.6, ps[2][1] + 2.4, w * 0.46], [ps[2][0] + s * 1.4, ps[2][1] + 5.6, 0.3]]), low, { ink: SKIN[1], sides: 'low', kin: [open] });
+    const f = c.form(lock(ps.map((q, j) => [q[0], q[1], ws[j]] as const)), lit, { ink: SKIN[1], sides: 'low', kin: [open] });
     c.stroke(f, ps.map((q, j) => [q[0], q[1] + ws[j] * 0.42, ws[j] * 0.5] as const), low);
     c.stroke(f, ps.slice(0, 3).map((q, j) => [q[0] + s * 2.4, q[1] - ws[j] * 0.04, [0.3, 0.9, 0.3][j]] as const), hair === lit ? low : hair);
   });
@@ -181,8 +182,8 @@ function paint(m: Man): Px {
   // his runes, worked into the rim: they stand along it, bend and shorten with it; the third goes over its edge. On his brow two flat wedges, tip to tip: the hourglass
   const run = [0]; for (let i = 1; i <= far1; i++) run.push(run[i - 1] + Math.hypot(inner[i][0] + outer[i][0] - inner[i - 1][0] - outer[i - 1][0], inner[i][1] + outer[i][1] - inner[i - 1][1] - outer[i - 1][1]) / 2);
   ([[0, 2.2, 0.4], [1, 3.7, 0.4], [2, 6.3, 0.12], [3, 7.8, 0.4]] as const).forEach(([k, t, mid]) => {
-    const right = t > 5, s0 = run[n0(t)], at = (u: number, v: number): P2 | null => { const S = s0 + (right ? -u : u); let i = n0(t); while (i < far1 && run[i] < S) i++; while (i > 0 && run[i] > S) i--; const w = mid + (right ? v : -v) / 7; return w < 0 || w > 1 ? null : strip(i, w); };
-    c.stitch(band, at, twice(GLYPH[RUNES[k]]), 6.6, (q) => (q === 'o' ? (right ? BURN[4] : BURN[5]) : right ? BURN[2] : BURN[3]), BURN[2]);
+    const right = t > 5, s0 = run[n0(t)], at = (u: number, v: number): P2 | null => { const S = s0 + (right ? -u : u); let i = n0(t); while (i < far1 && run[i] < S) i++; while (i > 0 && run[i] > S) i--; const w = mid + (right ? v : -v) / 8; return w < 0 || w > 1 ? null : strip(i, w); };
+    c.stitch(band, at, twice(GLYPH[RUNES[k]]), 6, (q) => (q === 'o' ? (right ? BURN[4] : BURN[5]) : right ? BURN[2] : BURN[3]), BURN[2]);
   });
   const gy = m.glass ?? -12.4; for (const s of [-1, 1]) c.on(skin, [F(-2.5, gy + s * 2.9, 0.6, 1), F(2.5, gy + s * 2.9, 0.6, 1), F(2.1, gy + s * 1.9, 0.6, 1), F(0.3, gy + s * 0.2, 0.6, 1), F(-0.3, gy + s * 0.2, 0.6, 1), F(-2.1, gy + s * 1.9, 0.6, 1)], BURN[2], true);
   m.hand?.(c);
@@ -207,7 +208,7 @@ export function talkGround(): Px {
 
 const D = Math.PI / 180;
 const EVEN: Brow = { in: [2.2, -4.2], mid: [7.6, -5.8], out: [13.4, -5.6], tuft: [19.4, -2.4] };
-const LEVEL: Brow = { in: [2, -2.8], mid: [7.6, -4.6], out: [13.4, -5], tuft: [19.4, -3] };
+const LEVEL: Brow = { in: [2, -4.4], mid: [7.6, -5.8], out: [13.4, -3.8], tuft: [19, 0] };
 const HIGH: Brow = { in: [2.4, -7.6], mid: [7.6, -13.4], out: [13.6, -11.6], tuft: [19.4, -7] };
 const PRESSED: Brow = { in: [2, -2.6], mid: [7.8, -4.8], out: [13.6, -4.4], tuft: [19, 0.4] };
 const HELPLESS: Brow = { in: [2.4, -10.6], mid: [7.4, -10.4], out: [13, -6.4], tuft: [17.6, -0.6] };
@@ -266,9 +267,9 @@ export function talkFace(look: Look): Px {
   switch (look) {
     case 'brow': return paint({ held: { yaw: 14, nod: 1, roll: -13, at: [50, 71] }, peak: [5, 7], body: 54, brow: [HIGH, PRESSED], eye: [{ ...e, up: 2.8 }, { ...e, up: 1, low: 1.8 }], lines: [2, 0], mouth: [0, 1.4], lift: [0, 2] });
     case 'sidelong': return paint({ held: { yaw: -24, nod: 1, roll: -11, at: [45, 70] }, peak: [0, 7], body: 48, brow: [{ ...EVEN, in: [2.2, -6.6], mid: [7.6, -8.4] }, { ...HIGH, in: [2.4, -7], mid: [7.6, -10], out: [13.4, -8] }], eye: [{ ...e, up: 2, gx: 2.4 }, { ...e, up: 2.2, gx: 3 }], glow: 1 });
-    case 'shrug': return paint({ held: { yaw: 3, nod: 5, roll: 12, at: [48, 69] }, peak: [-5, 2], body: 52, shoulders: [-17, -14], brow: [HELPLESS, HELPLESS], eye: [{ ...e, up: 1.9, lid: 0.3 }, { ...e, up: 1.9, lid: 0.3 }], lines: [1, 1], mouth: [-2.4, -2.4], bare: true, hand: (c) => { openHand(c, 33, 104, -1); openHand(c, 72, 105, 1); } });
-    case 'sizes': return paint({ held: { yaw: -7, nod: 15, roll: 3, at: [50, 68] }, peak: [-1, 3], brow: [PRESSED, { ...HIGH, mid: [7.6, -10], out: [13.4, -8.4], tuft: [19, -4] }], eye: [{ ...e, up: 2, low: 2.8, gy: 2, lid: 0.55 }, { ...e, up: 2.2, low: 2.8, gy: 2, lid: 0.5 }], lines: [0, 1], hand: (c) => atBeard(c, 50, 104) });
+    case 'shrug': return paint({ held: { yaw: 3, nod: 5, roll: 12, at: [51, 71] }, peak: [-7, 2], body: 53, shoulders: [-24, -21], brow: [HELPLESS, HELPLESS], eye: [{ ...e, up: 1.9, lid: 0.3 }, { ...e, up: 1.9, lid: 0.3 }], lines: [1, 1], mouth: [-2.4, -2.4], bare: true, hand: (c) => { openHand(c, 33, 104, -1); openHand(c, 72, 105, 1); } });
+    case 'sizes': return paint({ held: { yaw: -7, nod: 15, roll: 3, at: [49, 68] }, peak: [-2, 3.6], brow: [PRESSED, { ...HIGH, mid: [7.6, -10], out: [13.4, -8.4], tuft: [19, -4] }], eye: [{ ...e, up: 2, low: 2.8, gy: 2, lid: 0.55 }, { ...e, up: 2.2, low: 2.8, gy: 2, lid: 0.5 }], lines: [0, 1], hand: (c) => atBeard(c, 50, 104) });
     case 'pleased': return paint({ held: { yaw: 7, nod: -9, roll: 6, at: [52, 68] }, brow: [{ ...EVEN, mid: [7.6, -8.4], in: [2.2, -5.6] }, { ...EVEN, mid: [7.6, -8.4], in: [2.2, -5.6] }], eye: [{ ...e, up: 1, low: 1, slit: 2.4 }, { ...e, up: 1, low: 1, slit: 2.4 }], lift: [6, 1], mouth: [2, 0] });
-    default: return paint({ held: { yaw: 0, nod: 17, roll: 0, at: [52, 73] }, rim: 3.4, glass: -9.6, brow: [LEVEL, LEVEL], eye: [{ ...e, up: 1.9, gy: -0.7, lid: 0.14 }, { ...e, up: 1.9, gy: -0.7, lid: 0.14 }] });
+    default: return paint({ held: { yaw: 0, nod: 17, roll: 0, at: [52, 73] }, peak: [0, 2.4], rim: 3, glass: -10.6, brow: [LEVEL, LEVEL], eye: [{ ...e, up: 1.9, gy: -0.7, lid: 0.14 }, { ...e, up: 1.9, gy: -0.7, lid: 0.14 }] });
   }
 }

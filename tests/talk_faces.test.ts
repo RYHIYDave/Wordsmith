@@ -14,6 +14,9 @@ test('he fills his window to its foot and its sides at the foot, and nothing of 
   for (const p of faces) {
     const has = (x: number, y: number): boolean => p.d[(y * FACE_W + x) * 4 + 3] === 255;
     for (let x = WINDOW.x; x < WINDOW.x + WINDOW.w; x++) assert.ok(has(x, WINDOW.y + WINDOW.h - 1), `a gap at the foot, ${x}`);
+    // (17 dots over the window is the panel's own edge; the cowl's point is not cut at the window's right)
+    for (let y = 0; y < WINDOW.y - 17; y++) for (let x = 0; x < FACE_W; x++) assert.ok(!has(x, y), `over the panel's edge, ${x},${y}`);
+    for (let y = 0; y < WINDOW.y + 60; y++) assert.ok(!has(WINDOW.x + WINDOW.w, y), `cut off at the right, ${y}`);
     for (let y = 0; y < WINDOW.y - OVER; y++) for (let x = 0; x < FACE_W; x++) assert.ok(!has(x, y), `cut off at the top, ${x},${y}`);
   }
   assert.equal(FACE_H * FACE_W * 4, faces[0].d.length);
