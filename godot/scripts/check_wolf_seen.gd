@@ -178,6 +178,11 @@ func _stills() -> void:
 			u += M.get_process_delta_time()
 			_nothing_over()
 			_does(str(q[4]), W)
+			if M._arg("trace") == "2" and W.ph == "haul":
+				print("WOLFTRACE %.2f haul %.2f he %s facing %s, drags %s, the hero %s, turn %d" % [u, W.pt, (boss.world - home).snapped(Vector2(0.01, 0.01)), boss.face.snapped(Vector2(0.01, 0.01)), W._drag.snapped(Vector2(0.01, 0.01)), (h.world - home).snapped(Vector2(0.01, 0.01)), int(W.turn)])
+			if M._arg("trace") == "1" and not boss.dead and W.ph != _ph_was:
+				_ph_was = W.ph
+				print("WOLFTRACE %.2f %s (%s), he %s, the hero %s, used and hit %s" % [u, W.ph, W.now, (boss.world - home).snapped(Vector2(0.1, 0.1)), (h.world - home).snapped(Vector2(0.1, 0.1)), W.tally["leg"]])
 			if due:
 				await _snap(str(p[0]))
 				var z: float = boss.get_global_transform_with_canvas().get_scale().x
@@ -199,6 +204,7 @@ func _stills() -> void:
 
 
 var _where_at := {}
+var _ph_was := ""
 
 
 ## `--what=nooks`: set down on every place of the lake that a leap or a skid may leave him on (a quarter of a tile apart), and told to run: does he come away from each?
@@ -296,9 +302,11 @@ func _legs() -> void:
 				await M.get_tree().process_frame
 				_nothing_over()
 				u += M.get_process_delta_time()
+			RenderingServer.render_loop_enabled = true
 			await _snap("leg_%d_%s" % [k, "has" if T < 0.5 else "drags"])
 			var J: Array = W._paws["jaws"][posmod(floori(W.gt * 20.0), 16)]
-			var at_: Vector2 = boss.world + boss.face * float(J[0]) + W._left_of(boss.face) * float(J[1])
+			var way := Vector2.from_angle(roundf(boss.face.angle() / (PI / 4.0)) * PI / 4.0)
+			var at_: Vector2 = boss.world + way * float(J[0]) + W._left_of(way) * float(J[1])
 			print("WOLFSEEN leg %d %s: %s, ph %s %.2f, the leg %.2f tiles from his jaws, side %s" % [k, T, had, W.ph, W.pt, h.world.distance_to(at_), boss.art.EIGHT_ORDER[boss.art.eight_side(boss.face.x, boss.face.y)]])
 		RenderingServer.render_loop_enabled = false
 	W._let_go(boss, h)

@@ -44,8 +44,8 @@ const FALL := {"lies": 0.2, "up": 1.26, "long": 1.8, "thrown": 1.5, "off": 2.3}
 ## THE HOWL: up on the plates; when he cries, how long in all; the ice from then: how many pieces, the first so long after his cry begins, each so long after the other.
 const CRY := {"from": 0.75, "long": 3.1, "breaks": 1.75, "each": 0.42, "many": 5}
 const BOUND := {"long": 0.5, "off": 0.1, "down": 0.42}
-## BY THE LEG: the bite of it, its pace, how long at most, how many blows free him.
-const LEG := {"bite": 0.3, "from": 1.6, "to": 4.4, "long": 1.9, "blows": 2, "off": 2.45, "blow": 0.6}
+## BY THE LEG: the bite of it, how quickly he is back off him, its pace, how long at most, how many blows free him.
+const LEG := {"bite": 0.3, "yank": 0.18, "from": 1.6, "to": 4.4, "long": 1.9, "blows": 2, "off": 2.45, "blow": 0.6}
 
 var ph := "hunt"
 var pt := 0.0
@@ -158,8 +158,9 @@ func seen_by(m) -> bool:
 	return ground != null and is_instance_valid(ground) and m.mgr.hero.world.distance_to(ground.home) < 16.0
 
 
+## (nor is he pushed off the one he has by the leg)
 func aloft(_m) -> bool:
-	return ph in ["pounce", "bank", "ring", "up", "cry", "down"]
+	return ph in ["pounce", "bank", "ring", "up", "cry", "down", "haul"]
 
 
 ## (in his end: how high he still is: snow/wolf_end.gd)
@@ -677,7 +678,7 @@ func _crouch_begins(m, hero) -> void:
 		_fast = true
 		return
 	# (never from so near that he would leap over him; nor with his back to us, if he can help it: off, and on round the hero, till one sees his face or his side)
-	if (Iso.to_screen(d.x, d.y).normalized().y < -0.42 or d.length() < 2.5) and _back_for < 1.2:
+	if (Iso.to_screen(d.x, d.y).normalized().y < -0.42 or d.length() < 2.5) and _back_for < 2.0:
 		plan.push_front(now)
 		now = "turns"
 		to("hunt", 0.1)
@@ -1501,17 +1502,28 @@ var _drag := Vector2.ZERO
 func _grab(m, hero) -> bool:
 	if hero.untouched() or hero._act == "lunge" or hero.has("resolute"):
 		return false
-	# (toward the leg he has; back from it, so that it is in his jaws)
+	var at_: Vector2 = m.face
 	if hero.world.distance_to(m.world) > 0.4:
-		m.face = m.face.lerp((hero.world - m.world).normalized(), 0.6).normalized()
-	_drag = -m.face
-	if not ok(m, m.world + _drag * 1.5, 0.6):
+		at_ = m.face.lerp((hero.world - m.world).normalized(), 0.6).normalized()
+	# (back from the leg he has, so that it is in his jaws; from there backward, round to the side where the ice is free for the two of them, and the longer. Nowhere: then it was a bite)
+	var best := 1.0
+	for a in [0.0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2]:
+		var f := at_.rotated(a)
+		var b: Vector2 = hero.world - Vector2.from_angle(roundf(f.angle() / (PI / 4.0)) * PI / 4.0) * float(_paws["jaws"][0][0])
+		if not ok(m, b, 0.5):
+			continue
+		for side in ([1.0, -1.0] if randf() < 0.5 else [-1.0, 1.0]):
+			var long: float = _drags_free(m, b, -f, side) - absf(a) * 0.5
+			if long > best:
+				best = long
+				_drag = -f
+				_back = b
+				turn = side
+	if best <= 1.0:
 		return false
-	var back: Vector2 = hero.world - m.face * float(_paws["jaws"][0][0])
-	if ok(m, back, 0.45) and back.distance_to(m.world) < 2.2:
-		m.world = m.world.lerp(back, 0.6)
-	turn = 1.0 if randf() < 0.5 else -1.0
+	m.face = -_drag
 	gone_by = 0.0
+	_slips = 0.0
 	blows = 0
 	to("haul")
 	hear(m, "grip")
@@ -1525,15 +1537,36 @@ func _grab(m, hero) -> bool:
 var _dragging = null
 
 
+var _back := Vector2.ZERO
+var _slips := 0.0
+
+
+## How long he can drag one from `p`, backward along `w` and round to this side, before something bars him or the one in his jaws (seconds).
+func _drags_free(m, p: Vector2, w: Vector2, side: float) -> float:
+	var s := 0.0
+	while s < float(LEG["long"]):
+		s += 0.1
+		w = w.rotated(side * 0.095)
+		p += w * lerpf(LEG["from"], LEG["to"], clampf(s / 0.9, 0.0, 1.0)) * 0.1
+		var leg := p - w * float(_paws["jaws"][0][0])
+		if not ok(m, p, 0.6) or not m.mgr.clear(leg.x, leg.y, 0.3, false):
+			return s - 0.1
+	return s
+
+
 func _haul(m, _was: float, dt: float, hero) -> void:
 	if not hero.alive:
 		_let_go(m, hero)
 		_hunts(m, hero)
 		return
-	var k := clampf(pt / 0.9, 0.0, 1.0)
-	var pace := lerpf(LEG["from"], LEG["to"], k)
+	# (he sprang at him, and springs back off him with the leg, onto his haunches; from there on he drags)
+	var yanks: bool = pt < float(LEG["yank"])
+	if yanks:
+		m.world = m.world.move_toward(_back, 13.0 * dt)
+	var k := clampf((pt - float(LEG["yank"])) / 0.9, 0.0, 1.0)
+	var pace := lerpf(LEG["from"], LEG["to"], k) if not yanks else 0.0
 	# (backward, round in a curve; away from what stands there)
-	var w := _drag.rotated(turn * 0.95 * dt)
+	var w := _drag.rotated(turn * 0.95 * dt) if not yanks else _drag
 	for a in [0.0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6]:
 		if ok(m, m.world + w.rotated(a) * 1.3, 0.6):
 			w = w.rotated(clampf(a, -3.0 * dt, 3.0 * dt))
@@ -1550,13 +1583,16 @@ func _haul(m, _was: float, dt: float, hero) -> void:
 	# (his ankle where the jaws are shut, whichever way he is seen; the rest of him trails behind it)
 	hero.held = maxf(hero.held, 0.12)
 	var J: Array = _paws["jaws"][posmod(floori(gt * 20.0), 16)]
-	var p: Vector2 = m.world + m.face * float(J[0]) + _left_of(m.face) * float(J[1])
-	if m.mgr.clear(p.x, p.y, 0.25, false):
+	# (as he is drawn: the nearest of his eight sides)
+	var way := Vector2.from_angle(roundf(m.face.angle() / (PI / 4.0)) * PI / 4.0)
+	var p: Vector2 = m.world + way * float(J[0]) + _left_of(way) * float(J[1])
+	if not yanks and m.mgr.clear(p.x, p.y, 0.25, false):
 		hero.world = hero.world.move_toward(p, dt * 16.0)
 	hero.position = Iso.to_screen(hero.world.x, hero.world.y)
-	hero.dragged = {"way": m.face, "t": pt, "off": 0.0, "up": float(J[2]) - 20.0}
+	hero.dragged = {"way": way, "t": pt, "off": 0.0, "up": float(J[2]) - 20.0}
 	# (something stands between them that he cannot be pulled through: the leg slips out)
-	if hero.world.distance_to(p) > 1.1 and pt > 0.3:
+	_slips = _slips + dt if hero.world.distance_to(p) > 1.0 and not yanks else 0.0
+	if _slips > 0.25:
 		_let_go(m, hero)
 		_hunts(m, hero, 0.4)
 		return
