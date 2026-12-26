@@ -109,7 +109,7 @@ func _stones(q: Array, i: int, dt: float) -> void:
 			var a: Vector2 = D.get("a", o)
 			var b: Vector2 = D.get("b", o)
 			var r: float = D["r"]
-			var how := {"sink": 3.0 + 6.0 * k, "hop": 2.0 + 3.0 * k, "tilt": 6.0 + 6.0 * k, "open": 0.025 + 0.004 * k, "beat": 15.0, "warm": 1.7 - 0.8 * k, "dust": 14.0}
+			var how := {"sink": 3.0 + 6.0 * k, "hop": 2.0 + 3.0 * k, "tilt": 6.0 + 6.0 * k, "open": 0.018 + 0.006 * k, "beat": 15.0, "warm": 1.5 - 0.6 * k, "dust": 14.0}
 			if a.distance_to(b) < 0.1:
 				_room.stones(D["id"], {"kind": Room.DISC, "at": o, "size": [r + 0.26], "from": o, "run": [0.0, r * 2.2]}, 0.35 + 0.65 * k, how)
 			else:

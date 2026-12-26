@@ -328,7 +328,16 @@ func throws(m) -> bool:
 ## (snipper.gd: which way they will go, and how far: as he draws them back, till `TOSS_AIMS`)
 func toss_way(m) -> Dictionary:
 	var u := aims(m, 0.35 + hero.world.distance_to(m.world) / TOSS_PACE)
-	return {"u": u, "far": clear_run(m.world, u, TOSS_FAR)}
+	var far := clear_run(m.world, u, TOSS_FAR)
+	# (where he will be lies behind something: at him as he stands, or a little to the side of it, whichever flies farthest; never at his own feet)
+	if far < hero.world.distance_to(m.world) - 0.5:
+		var at: Vector2 = (hero.world - m.world).normalized()
+		for turn in [0.0, 0.2, -0.2, 0.4, -0.4]:
+			var other := clear_run(m.world, at.rotated(turn), TOSS_FAR)
+			if other > far + 0.5:
+				far = other
+				u = at.rotated(turn)
+	return {"u": u, "far": far}
 
 
 func toss(m, way: Dictionary) -> void:
