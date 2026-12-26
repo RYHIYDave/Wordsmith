@@ -2969,12 +2969,15 @@ func hurt_by(raw: float, el := "phys", words: Array = [], half := {}, src = null
 	# (HORDES: in the midst of a crowd the floor's others strike softer, not its bosses: horde.gd others)
 	var whose = _blow_src(src)
 	# (THE PORTAL RUN: how hard anybody strikes on a level of it is said in one place: portal_run.gd HOW HARD IT HITS)
-	_ruled = PortalRun.most > 0.0 and whose != null and whose.mgr != null and whose.mgr.main != null
+	_striker = whose
+	if whose == null and peril_by.get("of") != null and is_instance_valid(peril_by["of"]) and peril_by["of"].has_method("word_share"):
+		_striker = peril_by["of"]
+	_ruled = PortalRun.most > 0.0 and _striker != null and _striker.mgr != null and _striker.mgr.main != null
 	_bites = was_off
 	if _ruled:
 		hard = 1.0
 		if not bare:
-			raw = PortalRun.blow(whose.mgr.main, whose, raw, el, _move_of(whose), was_off, _clock)
+			raw = PortalRun.blow(_striker.mgr.main, _striker, raw, el, _move_of(_striker), was_off, _clock)
 	elif whose != null and whose.mgr != null and whose.mgr.horde != null:
 		raw *= whose.mgr.horde.others(whose)
 	_hurt_by(raw, el, words, half, src, from, bare, hard, own)
@@ -3009,6 +3012,7 @@ func hurt_by(raw: float, el := "phys", words: Array = [], half := {}, src = null
 ## (THE PORTAL RUN) Whether the blow being worked goes by its rule; whether it is one bite of ground that bites again and again; what each one's ground has taken of him
 ## since when: {who: [since, sum]}; and the move that laid the mark that strikes him (perils.gd).
 var _ruled := false
+var _striker = null
 var _bites := false
 var _ground := {}
 var peril_move := ""
@@ -3209,7 +3213,7 @@ func _hurt_by(raw: float, el: String, words: Array, half: Dictionary, src, from:
 	# (a boss may have a lower cap of his own, whatever words are on him or on the hero: `most_k`, the giant Rat King's: act2/ratking.gd)
 	var capped = _blow_src(src)
 	if _ruled:
-		dmg = _portal_cap(capped, dmg)
+		dmg = _portal_cap(_striker, dmg)
 	elif capped != null and capped.get("h2") != null and capped.h2.has_method("most_k"):
 		dmg = minf(dmg, float(capped.h2.most_k()) * (max_barrier + max_life))
 	# (and no blow of any other of the eight painted again takes more than that, his switch on: anew.gd MOST)

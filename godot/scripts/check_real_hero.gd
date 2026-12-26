@@ -84,7 +84,7 @@ func _level(n: int, c: String) -> void:
 	await _go(6.0)
 	# (half of its chests lie by his way)
 	var chests := 0
-	for p in M._props.list if M._props != null and "list" in M._props else []:
+	for p in M.map.props:
 		if str(p["kind"]) == "chest" and int(p["state"]) == 0 and _rng.randf() < 0.5:
 			p["state"] = 1
 			chests += 1

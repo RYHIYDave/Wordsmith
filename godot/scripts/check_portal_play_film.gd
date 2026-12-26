@@ -79,9 +79,18 @@ func _whole() -> void:
 	M._title_down()
 	var n := int(M._arg("lv")) if M._arg("lv") != "" else 2
 	var cls: String = M._arg("cls") if M._arg("cls") != "" else "warrior"
-	_run(n, {"ring": true, "asked": true, "quest": "", "body": true}, cls)
-	var w: String = M.loot.first_word()
-	h.loadout.put(0, "front", w)
+	var w := "his own"
+	var real: Dictionary = M.trial_run(cls, n)
+	if real.get("real") == true:
+		# (WS_REAL: one who has played his way there, his own words and talents: check_real_hero.gd)
+		M.set_class(cls, true)
+		preload("res://scripts/save.gd").restore_run(M, real.merged({"caved": true, "quest": "", "body": true}, true))
+		M.loot.taught = true
+		h.walked = 1000.0
+	else:
+		_run(n, {"ring": true, "asked": true, "quest": "", "body": true}, cls)
+		w = M.loot.first_word()
+		h.loadout.put(0, "front", w)
 	M.portal = {"level": n, "card": M._arg("whole"), "deck": ["ward"], "last": "prison", "talk": {"met": true, "trip": true, "wheel": true}}
 	M._build("town", "start")
 	M._arrived()

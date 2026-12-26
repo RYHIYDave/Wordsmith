@@ -80,6 +80,8 @@ func _hands(hand: String, to: Vector2, dl: float, reach: float, t: float) -> voi
 	if hand == "still":
 		h.auto_attack = b == "tap"
 		h.auto_whirl = b == "hold"
+		if h.kit != null and "hold_auto" in h.kit:
+			h.kit.hold_auto = b == "hold"
 		if b == "hold" and M._arg("letgo") != "" and fmod(t, 4.0) > 3.8:
 			h.auto_whirl = false
 		return
@@ -186,6 +188,8 @@ func _off() -> void:
 	h.auto_dir = Vector2.ZERO
 	h.auto_attack = false
 	h.auto_whirl = false
+	if h.kit != null and "hold_auto" in h.kit:
+		h.kit.hold_auto = false
 	h.blow_log = null
 
 
@@ -283,5 +287,7 @@ func _crowd(cls: String, n: int, card: String, hand: String, k: int) -> void:
 		h.auto_dir = Vector2.ZERO
 		h.auto_attack = M._arg("button") == "tap"
 		h.auto_whirl = M._arg("button") == "hold"
+		if h.kit != null and "hold_auto" in h.kit:
+			h.kit.hold_auto = h.auto_whirl
 	_off()
 	print("HITCROWD " + JSON.stringify({"n": n, "card": card, "cls": cls, "hand": hand, "button": M._arg("button"), "k": k, "end": end, "t": snappedf(t, 0.1), "first": snappedf(t1, 0.1), "dozen": snappedf(t20, 0.1), "most": most, "of": int(c["most"]), "whole": roundi(whole), "blows": shares.size(), "blow": snappedf(shares.reduce(func(a, b): return a + b, 0.0) / maxf(1.0, shares.size()), 0.001)}))

@@ -592,22 +592,33 @@ const EASE_TODAY := {"headsman": [1.0, 1.0]}
 ##     armour takes of a blow. (Till then it was a hero made for the level, far weaker than a player's: his foes were made soft for him, and nothing hurt a player.)
 ##   A BLOW, after his armour, takes of him: SHARE, by who strikes: a small one, a middle one, a large one; a boss's plain blow, his great ones; a big boss's (every fifth
 ##     level). Whatever the figure's own files and fight say of a blow only moves it between the two numbers. So a new fight is as hard as the others by itself.
-##   WHICH OF A BOSS'S BLOWS IS PLAIN: his first move (the first of his own `acts`), or those named in PLAIN; everything else is great.
+##   WHICH OF A BOSS'S BLOWS IS PLAIN: his first move (the first of his own `acts`), or those named in FIGHT; everything else is great.
 ##   THE SAME MOVE AGAIN within AGAIN_FOR seconds (its second cut, its third ring) takes AGAIN of that. GROUND that bites and bites counts as one blow together (`tick`).
 ##   A leader's and a guardian's blow: RANK. LEVEL 1 is as it was, a fifth harder (FIRST). PAST 20 the measure grows on as RUN has it (main.gd endless_tough).
 const WHOLE := {1: 100, 2: 160, 3: 330, 4: 400, 5: 470, 6: 550, 8: 700, 10: 860, 15: 1300, 20: 1800}
 const CUT := {1: 0.1, 2: 0.2, 3: 0.3, 4: 0.3, 5: 0.3, 6: 0.3, 10: 0.3, 20: 0.3}
 const SHARE := {"small": [0.03, 0.04], "middle": [0.07, 0.09], "large": [0.13, 0.16], "plain": [0.13, 0.16], "great": [0.28, 0.38], "big plain": [0.16, 0.20], "big great": [0.35, 0.45]}
-## (a word may be against it here: a boss whose fight lands more or fewer of them than others do: all his blows times that)
-const OWN := {}
-const PLAIN := {}
+## A FIGHT'S OWN WORDS FOR ITS BLOWS, where his first move does not say it: `plain`, his everyday ones; `chip`, small things of his that are never made more; `unit`, what of a roll of
+## his his plain blow is (else his first move's `dmg`, else 1); `k`, all his blows times that, for a fight that lands more or fewer of them than the others do.
+const FIGHT := {
+	"headsman": {"plain": ["stroke", "claw"], "unit": 0.27},
+	"chained": {"plain": ["lash", "sweep", "snap", "chop", "home"], "unit": 0.3},
+	"stoker": {"plain": ["slam", "swipes"], "unit": 1.3},
+	"unfinished": {"plain": ["back", "hop"], "unit": 0.85},
+	"crier": {"plain": ["club"], "chip": ["roll"], "unit": 0.62},
+	"ratking": {"plain": ["string", "close"], "chip": ["fly", "bite"], "unit": 0.62},
+	"physician": {"plain": ["rap", "dart"], "unit": 0.44},
+	"princess": {"plain": ["spear", "wing"], "unit": 0.32},
+	"gqueen": {"plain": ["rake", "lash"], "unit": 0.42},
+	"fleshmancer": {"plain": ["arm", "swims"], "unit": 0.62},
+}
 const SIZES := {"tiny": "small", "small": "small", "medium": "middle", "large": "large", "boss": "large"}
 const RANK := {"leader": 1.3, "guardian": 1.4}
 const FIRST := 1.2
 const AGAIN := 0.5
 const AGAIN_FOR := 3.0
 ## (what is less than so much of his ordinary blow is a chip of one, and is never made more: it stays that part of it)
-const CHIP := 0.35
+const CHIP := 0.4
 ## (what no armour stands against, Flame, Frost, Lightning: so much is withstood of it)
 const CUT_ELSE := 0.05
 ## (ground that bites again and again: all its bites within so many seconds together one blow, never more than the cap)
@@ -640,8 +651,18 @@ static func who(main, m, move := "") -> String:
 	if not bool(m.boss):
 		return SIZES.get(str(m.def.get("size", "small")), "small")
 	var kind := str(m.kind)
-	var plain: bool = move == "" or (PLAIN[kind] as Array).has(move) if PLAIN.has(kind) else (move == "" or move == _first_move(m))
+	var F: Dictionary = FIGHT.get(kind, {})
+	var plain: bool = move == "" or ((F["plain"] as Array).has(move) or (F.get("chip", []) as Array).has(move) if F.has("plain") else move == _first_move(m))
 	return ("big " if is_big(level_of(main)) else "") + ("plain" if plain else "great")
+
+
+static func _unit(m, F: Dictionary) -> float:
+	if F.has("unit"):
+		return float(F["unit"])
+	for a in _acts(m):
+		if not a.get("forced", false):
+			return maxf(0.1, float(a.get("dmg", 1.0)))
+	return 1.0
 
 
 static func _first_move(m) -> String:
@@ -705,13 +726,15 @@ static func blow(main, m, raw: float, el: String, move: String, tick: bool, cloc
 	var avg: float = (m.dmg_min + m.dmg_max) / 2.0
 	if avg <= 0.0 or raw <= 0.0:
 		return raw
-	var k := raw / avg
+	var F: Dictionary = FIGHT.get(str(m.kind), {}) if bool(m.boss) else {}
+	var k := raw / avg / (_unit(m, F) if bool(m.boss) else 1.0)
+	var chip: bool = k < CHIP or (F.get("chip", []) as Array).has(move)
 	var S: Array = SHARE[who(main, m, move)]
 	var mid := (float(S[0]) + float(S[1])) / 2.0
-	var s := mid * k if tick or k < CHIP else clampf(mid * k, float(S[0]), float(S[1]))
+	var s := mid * k if tick or chip else clampf(mid * k, float(S[0]), float(S[1]))
 	if bool(m.boss):
-		s *= float(OWN.get(str(m.kind), 1.0))
-		if not tick and k >= CHIP:
+		s *= float(F.get("k", 1.0))
+		if not tick and not chip:
 			var was: Array = m.get_meta("struck_him") if m.has_meta("struck_him") else ["", -99.0]
 			if str(was[0]) == move and clock - float(was[1]) < AGAIN_FOR:
 				s *= AGAIN
