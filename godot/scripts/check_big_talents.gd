@@ -49,6 +49,14 @@ func run(main, hero, d: String) -> void:
 			for w in ["Warp ", "a Warp", "Blast Jump", "Smoke Step", "Shoulder Charge", "Trap holds", "flying blow", "Flying ", "jump's", "dodging jump", "SWIPE:"]:
 				if str(t["text"]).contains(w):
 					old.append([t["id"], w])
+		# (her clockwork dragons on, aimed.gd TINK_DRAGONS: no card of hers speaks of a rocket)
+		if cls == "tinkerer":
+			for t in Talents.tree(cls)["talents"]:
+				var said: String = str(t["name"]) + ": " + str(t["text"])
+				if t["id"] in ["bigcluster", "bombsaway"]:
+					print("CARD ", said)
+				if Aimed.dragons() and said.to_lower().contains("rocket"):
+					old.append([t["id"], "rocket"])
 		_t(old.is_empty(), "%s: no card speaks of an old swipe move %s" % [cls, str(old) if not old.is_empty() else ""])
 		_t(Talents.tree(cls)["talents"].any(func(x): return str(x["id"]).begins_with("big")) , "%s: his big move's stone is in the tree" % cls)
 		await call("_" + cls)

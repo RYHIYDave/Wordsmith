@@ -13,7 +13,7 @@ const Buzz := preload("res://scripts/hit_buzz.gd")
 
 const MOVE_OWN := {
 	"name": "SALVO", "verb": "WAKE THE DRAGONS", "icon": "blastjump", "hit": 1.5, "kind": "charge", "steps": [99.0, 99.0, 99.0], "longest": 5.0, "mark": "", "reach": 10.0, "walk": 0.7, "turn": 1000.0,
-	"end_walks": true, "mana": 14.0, "cast": "melee", "onehand": 3, "pics": {}, "sound_in": ["golem", -12.0], "sound_go": ["", 0.0],
+	"end_walks": true, "mana": 14.0, "cast": "melee", "onehand": 3, "pics": {}, "sound_in": ["", 0.0], "sound_go": ["", 0.0],
 	"text": "Swipe and hold: you walk and sweep a laser. The laser locks onto each enemy it touches, up to 8 locks: 1 on a small enemy, up to 3 on a big one, all 8 on a boss. Let go: a clockwork dragon flies at each lock and blows up within 1.2 tiles for 36% of your TAP's damage. The first dragon to bite an enemy deals 150% to that enemy instead. Your Golem sends a small dragon at each lock too, for 50% of the blast. No locks: 1 dragon straight ahead.",
 }
 const PAINTED_OWN := {}
