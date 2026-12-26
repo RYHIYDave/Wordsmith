@@ -171,9 +171,11 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	_way.position = Iso.to_screen(float(main.map.waypoint["x"]) + 0.5, float(main.map.waypoint["y"]) + 0.5) if main.map.get("waypoint") is Dictionary else Vector2.INF
 	_way.draw.connect(_draw_way)
 	_flat.add_child(_way)
-	var two: Array = _open(HERE + "shadows.solid")
+	# (the lobster and the crane, where they are the ones who wait there: tools/pair_shadows.ts)
+	var whose := HERE + ("shadows_simple.solid" if preload("res://scripts/pair_anew.gd").PAIR_ANEW else "shadows.solid")
+	var two: Array = _open(whose)
 	_figs = two[0]["figures"]
-	var outlines := ImageTexture.create_from_image(_numbers(HERE + "shadows.solid", two[1], two[0]["at"]))
+	var outlines := ImageTexture.create_from_image(_numbers(whose, two[1], two[0]["at"]))
 	if _last >= 0:
 		# (the last sheet's shadow over the lane, till it is torn away)
 		var q: Dictionary = _lines[_last]
