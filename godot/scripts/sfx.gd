@@ -195,8 +195,20 @@ func play_new_gap(name: String, gap: float, volume_db := 0.0) -> void:
 ## so soon is one sound, not a stack of the same one (a crowd's wake cries, a whirl's hits landing in one frame). By the game's own
 ## clock. LIVE.
 const SAME_GAP := 0.04
-## (set while a sound is asked for: it throws dice of its own, and what one hears changes nothing of what the game's dice decide; none: the game's)
+## (set while a sound is asked for: it throws dice of its own, and what one hears changes nothing of what the game's dice decide; and it has voices of its own, so that a quick
+## bow's arrows do not cut a long one short; none: the game's)
 var own_dice: RandomNumberGenerator = null
+var _owns: Array[AudioStreamPlayer] = []
+func _own_voice() -> AudioStreamPlayer:
+	for p in _owns:
+		if not p.playing:
+			return p
+	if _owns.size() < 6:
+		_owns.append(AudioStreamPlayer.new())
+		add_child(_owns[-1])
+		return _owns[-1]
+	_owns.append(_owns.pop_front())
+	return _owns[-1]
 var _same_last := {}
 ## (for the checks: how many sounds were asked for, heard or not)
 var asked := 0
@@ -340,8 +352,9 @@ func play(name: String, volume_db := 0.0) -> void:
 			return
 		volume_db -= less
 	_same_last[name] = _clock
-	var p := _voices[_next]
-	_next = (_next + 1) % VOICES
+	var p := _voices[_next] if own_dice == null else _own_voice()
+	if own_dice == null:
+		_next = (_next + 1) % VOICES
 	last_player = p
 	p.stream = _pick(name, takes)
 	p.volume_db = volume_db

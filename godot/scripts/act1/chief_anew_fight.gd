@@ -72,7 +72,7 @@ const SOUNDS := {
 ## IN HIS JUNGLE (jungle/troll_city.gd) other things sound: what is heard there in place of a sound of the pine camp's ([]: nothing, the piece beside it has it in it), and what is heard there
 ## only. Its pieces throw dice of their own (sfx.gd own_dice), and where an old one is left out the game's dice fall all the same: a fight goes the same way with the one or the other.
 const HALL := {
-	"chief_gives": [], "chief_uproots": [], "chief_tree_lands": ["chiefj_lands", 0.0], "chief_tree_rolls": [], "chief_end_pine": [], "chief_haunch_1": ["chiefj_bone", 0.0],
+	"chief_gives": [], "chief_uproots": [], "chief_tree_lands": ["chiefj_lands", 0.0], "chief_tree_rolls": [], "chief_end_pine": [], "chief_haunch_1": [], "chiefj_bone": ["chiefj_bone", 0.0],
 	"chiefj_grass": ["chiefj_grass", 0.0], "chiefj_tear": ["chiefj_tear", 0.0], "chiefj_uproot": ["chiefj_uproot", 0.0], "chiefj_trunk": ["chiefj_trunk", 0.0], "chiefj_bamboo": ["chiefj_bamboo", 0.0],
 	"chiefj_stone": ["chiefj_stone", 0.0], "chiefj_end_tree": ["chiefj_end_tree", 0.0], "chiefj_skulls": ["chiefj_skulls", 0.0], "chiefj_breath": ["chiefj_breath", 0.0],
 }
@@ -339,6 +339,10 @@ func tick(dt: float, hero) -> void:
 	for q in bursts:
 		q["t"] = float(q["t"]) + dt
 		if q["kind"] == "gnaw":
+			if float(q["t"]) >= 0.5 and not q.has("told"):
+				q["told"] = true
+				say(m, "chiefj_bone")
+			# (the old one's throw of the dice, where it fell: HALL)
 			if float(q["t"]) - dt < 0.5 and float(q["t"]) >= 0.5:
 				say(m, "chief_haunch_1")
 			if float(q["t"]) >= 0.5 + GNAW_HOPS and not q.has("lies"):
@@ -1642,6 +1646,9 @@ class Painted extends Node2D:
 
 	## THE GROUND GIVES round the roots before the tree comes (`k`, 0 to 1): it cracks away from the trunk, and between the cracks the turf lifts.
 	func _gives(at: Vector2, k: float) -> void:
+		if f.in_jungle:
+			_gives_here(at, k)
+			return
 		for i in 8:
 			var a := TAU * (i + 0.5 * Marks.h(i, 3.0)) / 8.0
 			var b := TAU * (i + 1.0 + 0.5 * Marks.h((i + 1) % 8, 3.0)) / 8.0
@@ -1659,6 +1666,28 @@ class Painted extends Node2D:
 			Marks._poly(self, PackedVector2Array([_p(at + u * far * 0.36, up), _p(at + v * far * 0.36, up), _p(at + v * far * 0.86), _p(at + (u + v) * 0.5 * far), _p(at + u * far * 0.86)]), Marks.TURF[1 + i % 2])
 			Marks._poly(self, PackedVector2Array([_p(at + u * 0.2 - side), _p(at + bend - side * 1.5), _p(at + u * far * 1.25), _p(at + bend + side * 1.5), _p(at + u * 0.2 + side)]), Marks.DEEP)
 
+	## The same in his jungle: the earth tears crookedly away from the trunk, brown, never a black ray; and round it the turf comes up in ragged clumps, the nearer the higher.
+	func _gives_here(at: Vector2, k: float) -> void:
+		var u: float = Marks.WC.TILE3 / Marks.WC.CK
+		var p := {"x": at.x, "y": at.y, "way": Vector2.RIGHT}
+		for i in 9:
+			var a := TAU * (i + 0.7 * Marks.h(i, 3.0)) / 9.0
+			var far := (2.1 + 1.6 * Marks.h(i, 4.0)) * minf(1.0, k * 1.5)
+			if f._hard(at + Vector2(cos(a), sin(a)) * far * 0.8):
+				continue
+			var ps: Array = []
+			for z in 6:
+				var b := a + (Marks.h(i, z, 60.0) - 0.5) * 0.55
+				ps.append(Vector2(cos(b), sin(b)) * lerpf(0.25, far, z / 5.0) * u)
+			Marks._crack(self, p, ps, 3.0 + 5.0 * k * (0.5 + Marks.h(i, 61.0)), 0.0)
+		for i in 17:
+			var a := TAU * (i + 0.8 * Marks.h(i, 62.0)) / 17.0
+			var out := 0.8 + 1.9 * Marks.h(i, 63.0)
+			if f._hard(at + Vector2(cos(a), sin(a)) * out):
+				continue
+			var up := clampf(k * 1.8 - 0.3 * out, 0.0, 1.0) * (23.0 - 4.5 * out) * (1.0 + 0.12 * sin(k * 46.0 + i * 2.1))
+			Marks._slab(self, p, cos(a) * out * u, sin(a) * out * u, 6.0 + 7.0 * Marks.h(i, 64.0), up, a + PI, i + 90.0)
+
 	## THE SHADOW OF A TREE COMING DOWN, in its own shape: its root ball, its trunk, its boughs to the tip; darker and larger, faster and faster, as it nears; twigs of it falling first.
 	## (its roots, its trunk, four skirts of boughs, its tip: along it, to its side, tiles; one side, and the other not quite like it)
 	const OUT := [[-2.3, 0.12], [-2.75, 0.3], [-2.35, 0.42], [-2.5, 0.78], [-1.95, 0.5], [-1.6, 0.14], [-1.05, 0.15], [-1.2, 1.05], [-0.45, 0.5], [-0.5, 0.92], [0.25, 0.4], [0.2, 0.74], [0.9, 0.28], [0.9, 0.54], [1.6, 0.16], [1.65, 0.3], [2.5, 0.0]]
@@ -1667,7 +1696,7 @@ class Painted extends Node2D:
 	const OUT_J := [[-2.3, 0.12], [-2.75, 0.3], [-2.35, 0.42], [-2.5, 0.78], [-1.95, 0.5], [-1.6, 0.16], [0.0, 0.14], [0.1, 0.62], [-0.18, 1.0], [0.24, 1.12], [0.34, 1.5], [0.78, 1.36], [1.06, 1.62], [1.34, 1.24], [1.78, 1.26], [1.8, 0.8], [2.2, 0.62], [2.12, 0.24], [2.36, 0.0]]
 	const BACK_J := [[2.1, 0.3], [2.22, 0.7], [1.74, 0.92], [1.66, 1.36], [1.2, 1.22], [0.92, 1.54], [0.6, 1.2], [0.2, 1.36], [0.22, 0.86], [-0.14, 0.72], [0.08, 0.16], [-1.6, 0.16], [-1.9, 0.6], [-2.4, 0.72], [-2.3, 0.36], [-2.8, 0.24], [-2.35, 0.08]]
 	func _shade(at: Vector2, d: Vector2, k: float) -> void:
-		var col := Color(Marks.DEEP, 0.5 + 0.34 * k)
+		var col := Color(Marks.DEEP if not f.in_jungle else Color("#1a1028"), 0.5 + 0.34 * k)
 		var o := Vector2(-d.y, d.x)
 		# (small while he holds it up; as it comes it grows, faster and faster, to all of it)
 		var z := lerpf(0.78, 1.08, k * k)

@@ -36,7 +36,8 @@ static func of_place(anew: bool, jungle := false) -> void:
 	MEADOW = _all(["#74883c", "#94a64c", "#b4c062"] if jungle else ["#7c8e4e", "#94a45c", "#a4b468"])
 	PRESSED = _all(["#d2d89a", "#bcc878", "#e6ecb8"] if jungle else ["#cbd894", "#b4c478", "#dde6b0"])
 	if jungle:
-		DEEP = Color("#1a1028")
+		# (what is open in this ground is earth, never a black hole)
+		DEEP = Color("#2c1820")
 		SOIL = _all(["#331a22", "#5c3230", "#8c583e", "#bc9062"])
 		TURF = _all(["#33482e", "#6a803a", "#a8b65a"])
 		DUST = _all(["#94744e", "#b8946a", "#d8b88c", "#ecd8b0"])
