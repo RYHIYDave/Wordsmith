@@ -9,10 +9,10 @@ NEW="--barefilm=1 --newfights=1 --placesanew=all --bossintros=1 --heroes6=1 --he
 case $KIND in
   crier) A="--only=crierfight --what=play --hand=film --cls=warrior --asfilm=1 --crierintro=1";;
   cantor) A="--only=cantorfights --what=film --cls=ranger";;
-  pair) A="--only=pairsimple --what=film --hero=warrior";;
+  pair) A="--only=fromfar --what=film --boss=scraper --near=1 --cls=warrior --words=swift --behind=none --whirls=2 --react=0.6";;
   crier-far) A="--only=fromfar --what=film --boss=crier --crierintro=1 --cls=spellslinger";;
   cantor-far) A="--only=fromfar --what=film --boss=cantor --cls=mage";;
-  pair-far) A="--only=fromfar --what=film --boss=scraper --cls=spellslinger";;
+  pair-far) A="--only=fromfar --what=film --boss=scraper --cls=ranger --words=bare --react=0.6";;
 esac
 if [ -z "$SHARED" ]; then
   [ -e override.cfg ] && { echo "override.cfg is there already"; exit 1; }

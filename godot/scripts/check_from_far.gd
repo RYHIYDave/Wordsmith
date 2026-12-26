@@ -530,6 +530,7 @@ func _where_to(p: Vector2, them: Array, who, lead) -> Vector2:
 # --- THE FILM ---
 
 func _film(f: int) -> void:
+	WHIRLS = int(M._arg("whirls")) if M._arg("whirls") != "" else -1
 	HALF = float(M._arg("half")) if M._arg("half") != "" else 6.4
 	lay = M._arg("lay")
 	var cls: String = M._arg("cls") if M._arg("cls") != "" else "ranger"
@@ -539,7 +540,8 @@ func _film(f: int) -> void:
 		M.loot.points = 0
 		h.walked = 9999.0
 		if Bare.ON:
-			Bare.plain(h, Array(M._arg("words").split(",")) if M._arg("words") != "" else ["power"], [], [] if M._arg("behind") == "none" else ["power"])
+			# (`--words=bare`: none at all: about as hard as the measuring hand's own hero strikes)
+			Bare.plain(h, [] if M._arg("words") == "bare" else Array(M._arg("words").split(",")) if M._arg("words") != "" else ["power"], [], [] if M._arg("behind") == "none" or M._arg("words") == "bare" else ["power"])
 			Bare.wordless(M)
 		_lives()
 	walk_in = _walks_in

@@ -384,7 +384,7 @@ func _signs() -> void:
 							var o: Vector2 = S["at"]
 							var R := 1.0 + (float(S["size"][0]) if int(S["kind"]) == Room.DISC else float(S["size"][1]))
 							var p: Vector2 = o + Vector2.from_angle(randf() * TAU) * R * sqrt(randf())
-							if absf(Room.off(S, p)) < 0.8 and D.now.all(func(x): return absf(Room.off(x["shape"], p)) > 0.06) and h._clear(p.x, p.y):
+							if absf(Room.off(S, p)) < 0.8 and D.now.all(func(x): return absf(Room.off(x["shape"], p)) > 0.06) and h._clear(p.x, p.y) and D._out_of(sa, p) == Vector2.ZERO and D._out_of(ql, p) == Vector2.ZERO:
 								h.world = p
 								h._place()
 								# (inside any of the signs that stand is inside)

@@ -215,6 +215,20 @@ var stay := Callable()
 var before_fight := Callable()
 
 
+## (a film: so many whirls and no more, `WHIRLS`; his ring is the largest shape in the picture)
+var WHIRLS := -1
+var _whirl_n := 0
+var _whirl_t := -9.0
+
+func _may_whirl(t: float, asks: bool) -> bool:
+	if WHIRLS < 0 or not asks:
+		return true
+	if t - _whirl_t > 9.0:
+		_whirl_n += 1
+		_whirl_t = t
+	return _whirl_n <= WHIRLS and t - _whirl_t < 0.4
+
+
 func _put(s: String) -> void:
 	out.append(s)
 	print("BOSSPROFILE " + s)
@@ -823,7 +837,7 @@ func _fight(cls: String, f: int, player: String, cap: float, film_dir := "", fil
 		# (the good player swings only with the boss in his reach, and not on the edge of what is coming)
 		var swing: bool = (not good or (dl <= reach + tr + 0.3 and not (held_off and melee))) and bool(tg.get("real", true))
 		h.auto_attack = swing
-		h.auto_whirl = swing and (not str(h.cls) in ["necromancer", "assassin", "gladiator", "cleric", "spellslinger", "cannoneer"] or Engine.get_process_frames() % 120 < 24)
+		h.auto_whirl = swing and (not str(h.cls) in ["necromancer", "assassin", "gladiator", "cleric", "spellslinger", "cannoneer"] or Engine.get_process_frames() % 120 < 24) and _may_whirl(t, swing)
 		# (the Tinkerer's big shot held till it is full and let go, as she is played; let go at once it was three tenths of one)
 		if h.cls == "tinkerer" and h.kit != null and not h.kit.TK.TINK_TURRETS:
 			h.kit.hold_auto = swing and h.kit.golems.any(func(g): return g["act"] == "charge" and float(g["act_t"]) < 1.0)
