@@ -332,7 +332,7 @@ func _rules() -> void:
 	# (the same for all: the roll, the charge's steps, its wait, what breaks it)
 	await _fresh()
 	await _roll(home + Vector2(5, 0))
-	_line(_near(h.world.distance_to(home), 3.0, 0.06) and h.roll.rolls >= 1, "SWIPE: a plain roll of %.2f tiles" % h.world.distance_to(home))
+	_line((_near(h.world.distance_to(home), 3.0, 0.06) or (h.roll.FREE and h.world.distance_to(home) > 2.2 and h.world.distance_to(home) < 2.6)) and h.roll.rolls >= 1, "SWIPE: a plain roll of %.2f tiles" % h.world.distance_to(home))
 	if str(h.big.D["kind"]) == "charge":
 		await _fresh()
 		K.hold_for = 99.0
@@ -762,8 +762,8 @@ func _rules_cannoneer() -> void:
 		_line(_near(home.x - h.world.x, s + 1.0, 0.12), "it throws him back %.2f tiles" % (home.x - h.world.x))
 	await _fresh()
 	h.talents = ["cnkick"]
-	a = _foe(Vector2(0.9, 0.4))
-	await _roll(home + Vector2(-3, 0))
+	a = _foe(Vector2(0.9, 0.4) if not h.roll.FREE else Vector2(-3.6, 0.4))
+	await _roll(home + Vector2(-3, 0), 0.4 if not h.roll.FREE else 0.9)
 	_line(_near(home.x - h.world.x, 4.0, 0.06) and _near(_share(a, 0), 0.8), "THE ROLL TURNED: thrown %.1f tiles, %.0f%% to who stood there" % [home.x - h.world.x, _share(a, 0) * 100])
 
 
@@ -873,7 +873,7 @@ func _rules_gladiator() -> void:
 	await _go(0.2)
 	var faced: float = h.face.dot((a.world - h.world).normalized())
 	await _go(0.3)
-	_line(faced > 0.6 and _near(K.owed, 9.0), "THE ROLL TURNED: he faces it all the way, the next hit wins %d" % K.owed)
+	_line(faced > 0.6 and _near(K.owed, 9.0 if not h.roll.FREE else 0.0), "THE ROLL TURNED: he faces it all the way, the next hit wins %d%s" % [K.owed, "" if not h.roll.FREE else " (the free roll: a hit sidestepped wins them, part talents)"])
 
 
 ## The weapon put in his hand as the bag would put it: his pictures, his moves' names and his big move with it.
@@ -1070,7 +1070,7 @@ func _rules_spellslinger() -> void:
 	await _fresh()
 	h.talents = ["ssload"]
 	K.loaded = 2
-	await _roll(home + Vector2(3, 0))
+	await _roll(home + Vector2(3, 0), 0.4 if not h.roll.FREE else 0.6)
 	_line(K.loaded == 6, "THE ROLL TURNED: all six again")
 
 
@@ -1707,8 +1707,20 @@ func _tal_assassin() -> void:
 	await _hold(a.world, 0.4)
 	_t("asburst", _near(_hit(b) / _one(0), 1.5), "%.0f%% to its neighbour" % (_hit(b) / _one(0) * 100))
 	await _with("asshadow")
-	await _roll(home + Vector2(3, 0), 0.4)
-	_t("asshadow", h._invuln > 0.3, "%.2f s more" % h._invuln)
+	if h.roll.FREE:
+		# (THE ROLL IS FREE: gone, once a hit has found him rolling)
+		a = _foe(Vector2(1.5, 0))
+		await _roll(home + Vector2(3, 0), 0.6)
+		var not_yet: bool = h.unseen == null or not h.unseen.on()
+		h.auto_roll = home + Vector2(-3, 0)
+		await _go(0.1)
+		h.hurt_by(5.0, "phys", [], {}, a)
+		_t("asshadow", not_yet and h.unseen != null and h.unseen.lost(a) and _near(h.unseen.t, 1.5, 0.1), "a plain roll: not gone (%s); rolled through a hit: gone for %.1f s" % [str(not_yet), h.unseen.t if h.unseen != null else 0.0])
+		h.unseen.stop()
+		await _go(0.6)
+	else:
+		await _roll(home + Vector2(3, 0), 0.4)
+		_t("asshadow", h._invuln > 0.3, "%.2f s more" % h._invuln)
 	await _with("asbehind")
 	a = _foe(Vector2(1.5, 0))
 	await _hold(a.world, 0.5)
@@ -1719,7 +1731,10 @@ func _tal_assassin() -> void:
 	_t("asbehind", _near((_hit(a) - had) / _one(0), 3 * 1.4 + 1.0, 0.05), "four stabs after it: %.0f%%" % ((_hit(a) - had) / _one(0) * 100))
 	await _with("asfirst")
 	a = _foe(Vector2(4.4, 0))
-	await _roll(home + Vector2(3, 0), 0.35)
+	await _roll(home + Vector2(3, 0), 0.35 if not h.roll.FREE else 0.6)
+	if h.roll.FREE:
+		a.world = h.world + Vector2(1.4, 0)
+		K._vanish_for(1.5)
 	await _press(0, a.world)
 	h.auto_attack = false
 	await _go(0.4)
@@ -1728,7 +1743,11 @@ func _tal_assassin() -> void:
 	a = _foe(Vector2(1.5, 0), 1.0)
 	h.roll.cd = 1.2
 	await _hold(a.world, 0.3)
-	_t("asvanish", h.roll.cd <= 0.0 and h._invuln > 0.6, "the roll ready, %.1f s untouched" % h._invuln)
+	if h.roll.FREE:
+		_t("asvanish", h.unseen != null and h.unseen.on() and h.unseen.t > 1.5, "nobody sees him for %.1f s more" % (h.unseen.t if h.unseen != null else 0.0))
+		h.unseen.stop()
+	else:
+		_t("asvanish", h.roll.cd <= 0.0 and h._invuln > 0.6, "the roll ready, %.1f s untouched" % h._invuln)
 	await _with("asslip")
 	var got := 0
 	for i in 1000:
@@ -1766,8 +1785,8 @@ func _tal_assassin() -> void:
 
 func _tal_cannoneer() -> void:
 	await _with("cnkick")
-	var a = _foe(Vector2(0.9, 0.4))
-	await _roll(home + Vector2(-3, 0))
+	var a = _foe(Vector2(0.9, 0.4) if not h.roll.FREE else Vector2(-3.6, 0.4))
+	await _roll(home + Vector2(-3, 0), 0.4 if not h.roll.FREE else 0.9)
 	_t("cnkick", _near(home.x - h.world.x, 4.0, 0.06) and _near(_hit(a) / _one(0), 0.8), "%.1f tiles, %.0f%%" % [home.x - h.world.x, _hit(a) / _one(0) * 100])
 	await _with("cnfour")
 	_t("cnfour", K.max_charges[1] == 4 and K.worn()["of"] == 4, "%d kegs" % K.max_charges[1])
@@ -1800,7 +1819,7 @@ func _tal_cannoneer() -> void:
 	_t("cnshort", _near(K.kegs[0]["t"], 1.5, 0.01), "%.1f s" % K.kegs[0]["t"])
 	await _with("cnleave")
 	await _roll(home + Vector2(3, 0))
-	_t("cnleave", K.kegs.size() == 1 and Vector2(K.kegs[0]["x"], K.kegs[0]["y"]).distance_to(home) < 0.3 and K.charges[1] == 3, "one lies there, none gone from his back")
+	_t("cnleave", K.kegs.size() == 1 and Vector2(K.kegs[0]["x"], K.kegs[0]["y"]).distance_to(home) < 0.3 and K.charges[1] == (2 if h.roll.FREE else 3), "one lies there, %s gone from his back" % ("one of his three" if h.roll.FREE else "none"))
 	await _with("cnbutt")
 	a = _foe(Vector2(1.4, 0))
 	var at0: Vector2 = a.world
@@ -1877,7 +1896,17 @@ func _tal_gladiator() -> void:
 	await _with("glside")
 	h.auto_roll = home + Vector2(0, 3)
 	await _go(0.5)
-	_t("glside", _near(K.owed, 9.0), "the next hit wins %d" % K.owed)
+	if h.roll.FREE:
+		var a = _foe(Vector2(1.5, 0))
+		var was: float = K.favour
+		await _go(0.2)
+		h.auto_roll = home + Vector2(0, -3)
+		await _go(0.1)
+		h.hurt_by(5.0, "phys", [], {}, a)
+		h.hurt_by(5.0, "phys", [], {}, a)
+		_t("glside", _near(K.favour - was, 9.0), "one hit sidestepped, struck at twice by the same one: %d favour" % (K.favour - was))
+	else:
+		_t("glside", _near(K.owed, 9.0), "the next hit wins %d" % K.owed)
 	await _with("glborn")
 	_t("glborn", _near(K.full_at(), 25.0) and K.worn()["of"] == 25, "full at %d" % K.full_at())
 	await _with("glwall")
@@ -2082,7 +2111,7 @@ func _ward(a, after: float) -> void:
 func _tal_spellslinger() -> void:
 	await _with("ssload")
 	K.loaded = 1
-	await _roll(home + Vector2(3, 0))
+	await _roll(home + Vector2(3, 0), 0.4 if not h.roll.FREE else 0.6)
 	_t("ssload", K.loaded == 6, "%d" % K.loaded)
 	await _with("ssseven")
 	K.loaded = K.most()

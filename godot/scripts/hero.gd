@@ -1246,6 +1246,9 @@ func hit_monster(m, i: int, frac: float, quiet: bool, sure := false) -> void:
 	if m.glances(world):
 		m.glance()
 		return
+	# (HE COULD NOT BE SEEN: whom he strikes knows him again, nobody else: unseen.gd)
+	if unseen != null:
+		unseen.struck(m)
 	var r: Dictionary = loadout.r(i)
 	var el: String = r["element"]
 	var base := base_for(el)

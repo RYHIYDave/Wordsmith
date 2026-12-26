@@ -552,3 +552,78 @@ func _burning(c: String) -> void:
 		for m in foes_:
 			m.world = Vector2(-50, -50)
 			m.state = "sleep"
+
+
+## `--frpart=unseen --of=assassin`: gone for 3 seconds, and off five tiles to the side: the floor's boss goes on at the place where he last saw him, no blow of his finds him; one of the
+## others stands where it stood; the one he strikes knows him again, the others do not.
+func _unseen(c: String) -> void:
+	var hall := Vector2.ZERO
+	for m in M._monsters.list:
+		if is_instance_valid(m) and m.boss:
+			hall = m.world
+	await _hero(c, ["asshadow"], false)
+	h.walked = 5.0
+	h.unhurt = true
+	# (whom he strikes)
+	crowd([Vector2(1.2, 0.0), Vector2(3.0, 2.0), Vector2(3.0, -2.0)])
+	h.kit._vanish_for(3.0)
+	await _run(0.2)
+	h._turn(Vector2(1, 0))
+	for i in 40:
+		foes_[0].world = h.world + Vector2(1.2, 0.0)
+		h.auto_attack = true
+		await _tick()
+	print("UNSEEN stabs %s, lost %s, act %s, windup %s" % [h.kit.stabs, str(foes_.map(func(m): return 1000000.0 - m.life)), h.kit.attack, h.kit.windup])
+	_line(not h.unseen.lost(foes_[0]) and h.unseen.lost(foes_[1]) and h.unseen.lost(foes_[2]), "%s strikes one: that one knows him (%s), the other two do not (%s, %s)" % [c, str(not h.unseen.lost(foes_[0])), str(h.unseen.lost(foes_[1])), str(h.unseen.lost(foes_[2]))])
+	h.unseen.stop()
+	h.auto_attack = false
+	await _run(0.6)
+	# (the boss, out on the same open floor, awake)
+	var boss = null
+	for m in M._monsters.list:
+		if is_instance_valid(m) and m.boss:
+			boss = m
+	M.PortalRun.gateless = true
+	# (in his own hall)
+	boss.world = hall
+	for i in 16:
+		var off := Vector2.from_angle(TAU * i / 16.0)
+		if h.roll._end_of(boss.world, off, 7.0).distance_to(boss.world) > 6.5:
+			h.world = boss.world + off * 3.0
+			break
+	boss.seen = true
+	var up := func() -> void:
+		if boss.waits or boss.state == "sleep":
+			boss.waits = false
+			boss.wake_up()
+	for i in 45:
+		up.call()
+		await _tick()
+	crowd([Vector2(3.0, 1.0), Vector2(2.4, -1.4), Vector2(1.2, 0.0)])
+	for m in foes_:
+		m.speed = 2.0
+	h.unhurt = false
+	h.life = h.max_life
+	var at: Vector2 = h.world
+	h.kit._vanish_for(3.0)
+	var stood: Array = foes_.map(func(m): return m.world)
+	var life0: float = h.life
+	# (off five tiles, the way that is clear)
+	for i in 16:
+		var off := Vector2.from_angle(TAU * i / 16.0 + 1.6) * 5.0
+		if h.roll._end_of(at, off.normalized(), 5.0).distance_to(at) > 4.6:
+			h.world = at + off
+			break
+	var near_at := 99.0
+	var near_him := 99.0
+	var acts := {}
+	var t := 0.0
+	while h.unseen.on():
+		up.call()
+		t += await _tick()
+		near_at = minf(near_at, boss.world.distance_to(at))
+		near_him = minf(near_him, boss.world.distance_to(h.world))
+		acts[boss.state] = int(acts.get(boss.state, 0)) + 1
+	var went: Array = range(3).map(func(i): return snappedf(foes_[i].world.distance_to(stood[i]), 0.1))
+	_line(near_at < 3.3 and near_at < near_him - 1.0 and acts.has("recover") and h.life >= life0, "%s gone for %.1f s, he five tiles off: the boss (%s) came to %.1f tiles of where he last saw him, to him never nearer than %.1f; what he was at, pictures each: %s; the others went %s tiles; his life %s" % [c, t, boss.kind, near_at, near_him, str(acts), str(went), "whole" if h.life >= life0 else "less by %.0f" % (life0 - h.life)])
+	M.PortalRun.gateless = false

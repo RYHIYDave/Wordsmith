@@ -9,8 +9,8 @@ extends RefCounted
 
 const NEAR := 0.7
 ## (how one looks about: this far to a side, and how long a side)
-const TURN := 1.1
-const SIDE := 0.55
+const TURN := 1.2
+const SIDE := 0.45
 
 var h
 var t := 0.0
@@ -100,5 +100,8 @@ func turns(m) -> void:
 	if not _faced.has(id):
 		_faced[id] = [m.face, float(id % 97) / 97.0]
 	var f: Array = _faced[id]
-	var k := fposmod((whole - t) / SIDE + float(f[1]), 4.0)
-	m.face = (f[0] as Vector2).rotated([0.0, TURN, 0.0, -TURN][int(k)])
+	# (a moment as it stood; then to one side and to the other, no two of them together)
+	var k: float = (whole - t) / SIDE - float(f[1]) * 0.8
+	if k < 0.0:
+		return
+	m.face = (f[0] as Vector2).rotated(TURN if (int(k) + id) % 2 == 0 else -TURN)
