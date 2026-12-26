@@ -121,6 +121,8 @@ export class Solid7 {
   overOwn = false;
   /** Whether a dot put on a part (an eye, a tooth) keeps its own colour when his tones are held still (`steady`). */
   dotsOwn = false;
+  /** THE GUNSLINGER ADDED: dots of the picture where a part is not laid (a knee that comes through his coat by a few dots): by the dot, the parts' numbers. Null: every part is laid everywhere. */
+  unlaid: Map<number, readonly number[]> | null = null;
   /** The parts' names, by their numbers. */
   parts(): string[] { return [...this.names.keys()]; }
   /** The same, as the Fleshmancer's painter asks for them. */
@@ -254,6 +256,7 @@ export function paint7(b: Solid7, st: Stage, parts: readonly Sheet[], W: number,
   };
   scr.forEach((P, n) => fill(P.map((p) => [(p[0] - ox) * S, (p[1] - oy) * S, p[2]] as V3), sw, sh, (i, z, u, v) => {
     if (z <= Z[i]) return;
+    if (b.unlaid?.get((Math.floor(Math.floor(i / sw) / S) + oy) * W + Math.floor((i % sw) / S) + ox)?.includes(b.tris[n].g)) return;
     Z[i] = z; T[i] = n; U[i] = u; V[i] = v;
   }));
   // ---- what the light sees ----

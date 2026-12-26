@@ -58,8 +58,10 @@ export interface SlFrame { px: Px; drawn: Drawn7; ax: number; ay: number; st: St
 
 /** HIM at a moment, from the side he is turned to (`deg`, to his left: SL_TURN), as flat pieces. */
 export function buildGunslinger(m: Moment, deg: number, st: Stage, dark: Partial<Record<'L' | 'R', boolean>> = {}): { b: Solid7; tips: [V3, V3]; s: Skeleton } {
-  const { s, aims, coat: laid } = measureSl(m, deg), B = SS_B, b = new Solid7(), spun = m.spun && m.spun.k > 0 ? m.spun : null;
+  const { s, aims, coat: laid } = measureSl(m, deg), B = SS_B, b = new Solid7(), spun = m.spun && m.spun.k > 0 ? m.spun : null, rolled = (m.wrap ?? 0) > 0.5 && s.chest[2][2] < 0.72;
   b.sun = 0.53;
+  // (what is drawn on his face goes with his head, a whole dot at a time: no older tone of it is laid over it when he stands and his dots are held still)
+  b.dotsOwn = true;
   const [cf, cl, cu] = s.chest, [hf, hl, hu] = s.hips, [ff, fl, fu] = s.face;
   const cloth: Partial<Stuff> = { steps: [1, 1, 2, 3, 4, 4, 5], whole: 8, seam: 0.8 };
   const coat = b.stuff({ ramp: COAT, gain: 1.3, lift: 0.02, ...cloth, takes: 0 });
@@ -163,8 +165,10 @@ export function buildGunslinger(m: Moment, deg: number, st: Stage, dark: Partial
     // (of its inside one sees the line only on the corner that swings out behind him, and only from behind, dim)
     if (nm === 'L') b.loft(`hem${nm}`, hem, [top.slice(n - 1), low.slice(n - 1)], { open: true, back: dot(st.eye, hf) < 0 ? inner : lining });
   };
-  tail([[0, -0.9, 0.3], [0, 0.4, -0.8], [1, 0.2, 1.0], [2, 0, -0.9], [3, -0.2, 0.9], [3, 0.95, 0.2]], 'L');
-  tail([[4, -0.5, 0.4], [4, 0.5, -0.9], [5, 0.3, 1.0], [6, 0, -1.1], [7, 0, 1.0], [8, 0.2, -0.9], [9, 0.9, 0.3]], 'R');
+  // (blown back as he runs, the split behind is shut: the right tail laps over the left by a clear step, so that its edge is one line all the way down, in every picture or in none)
+  const lap = flies ? 0 : clamp((len(sub(m.sway, RESTS)) - 2) / 3);
+  tail([[0, -0.9, 0.3], [0, 0.4, -0.8], [1, 0.2, 1.0], [2, 0, -0.9], [3, -0.2, 0.9], [3, 0.95 - 0.35 * lap, 0.2 - 0.7 * lap]], 'L');
+  tail([[4, -0.5 - 0.7 * lap, 0.4 + 1.3 * lap], [4, 0.5, -0.9 + 0.9 * lap], [5, 0.3, 1.0], [6, 0, -1.1], [7, 0, 1.0], [8, 0.2, -0.9], [9, 0.9, 0.3]], 'R');
   // (what of the coat is over the belt stays on him as its tails fly)
   if (flies) b.loft('bodice', coat, [[-0.3, -0.25], [-0.02, 0.3], [0.05, 0.35]].map(([v, o]) => boards.map((q) => at3(lerp3(q.top, q.foot, v), q.dir, o))), { open: true, back: lining });
 
@@ -214,6 +218,11 @@ export function buildGunslinger(m: Moment, deg: number, st: Stage, dark: Partial
     const all = (i: number, out: number): V3[] => FALL.map(([a, o]) => spot(i, a, out + o * clamp((4.5 - ROW[i][0]) / 11)));
     b.loft('poncho', wool, [0, 1, 2, 3, 4].map((i) => all(i, 0)));
     b.loft('trim', thread, [all(4, 0.12), all(5, 0.12)], { back: lining });
+    // (bent double in the roll one would look into it from below, as into a bell: there it is shut, a broad pale back, as it always was)
+    if (rolled) {
+      const low = all(5, 0), mid = mul(low.reduce((a, p) => add(a, p), [0, 0, 0] as V3), 1 / low.length);
+      b.loft('poncho', wool, [[0, 0], [0.3, 1.7], [0.66, 2.9], [0.94, 3.3]].map(([k, d]) => low.map((p) => at3(lerp3(p, mid, k), cu, -d))), { cap: [false, true] });
+    }
     // (its neck is closed round his throat by the cloth itself: his dark shirt seen through there, right under his moustache, was a mouth wide open)
     { const rim = all(0, -0.35), mid = mul(rim.reduce((a, p) => add(a, p), [0, 0, 0] as V3), 1 / rim.length); b.loft('poncho', wool, [rim.map((p) => at3(p, cu, -1.1)), rim.map((p) => at3(lerp3(p, mid, 0.72), cu, -2.6))]); }
     // (his amulet of December is left off: at this size any small dark thing there, under his face, is a second mouth, a bowl or an eye. It was tried as a crescent and as a plain pin; the cloth alone
@@ -227,7 +236,7 @@ export function buildGunslinger(m: Moment, deg: number, st: Stage, dark: Partial
     }
   }
   const white = b.stuff({ ramp: HAIR, takes: 0 }), mark = b.stuff({ ramp: SKIN, takes: 0 });
-  head(b, s, st, { face, hair, tash, felt, crown, brim, silver, light, ink, band, white, mark }, m.hat ?? 0);
+  head(b, s, st, { face, hair, tash, felt, crown, brim, silver, light, ink, band, white, mark }, m.hat ?? 0, rolled);
   return { b, tips, s };
 }
 /** Where the lights of his two wands are at a moment (`wandHand`, its own sums). */
@@ -317,17 +326,18 @@ function wandHand(b: Solid7, S: 'L' | 'R', o: { el: V3; hand: V3; fd: V3; aim: V
  * the heavy white brow right down on it. Never a white dot beside a dark one: that is an eye wide open, an owl's. His mouth is shut.
  */
 const FACES: Record<string, { x: number; y: number; rows: string[] }> = {
-  '-45': { x: -5, y: -5, rows: ['00000000', '00000000', '.....11.', '..www1w.', '23KsK2K.', '4322242.', '4565356.', '4553WWw.', '.44W43g.', '..4W443.', '..3w33..', '...w....', '...g....', '...g....'] },
-  '0': { x: -3, y: -5, rows: ['00000000', '00000000', '11111111', 'wwg11wwg', 'KsK12KsK', '22232222', '.656343.', '.4WWww3.', '.W433gw.', '.W5543g.', '.w4433g.', '.w....g.', '.g....g.'] },
+  '-45': { x: -5, y: -5, rows: ['0000000000', '0000000000', '.....11111', '..www1w111', '23KsK2K222', '4322242222', '4565356.', '4553WWw.', '.44W43g.', '..4W443.', '..3w33..', '...w....', '...g....', '...g....'] },
+  '0': { x: -4, y: -5, rows: ['0000000000', '0000000000', '1111111111', '1wwg11wwg1', '1KsK12KsK1', '2222322222', '..656343.', '..4WWww3.', '..W433gw.', '..W5543g.', '..w4433g.', '..w....g.', '..g....g.'] },
   '-90': { x: -2, y: -3, rows: ['00000', '00000', '...w.', '.KKs3', '33354', '44433', '344Ww', '33wW.', '.23w.', '..3w.', '...g.', '...g.'] },
-  '45': { x: -2, y: -5, rows: ['0000000', '0000000', '1111...', '.w1wwg1', '.K2KsK2', '.243222', '6535554', '4WWW443', 'w43W543', 'g.5W43.', 'g..W3..', '...w...', '...g...'] },
+  '45': { x: -3, y: -5, rows: ['00000000', '00000000', '11111...', '1.w1wwg1', '1.K2KsK2', '2.243222', '.6535554', '.4WWW443', '.w43W543', '.g.5W43.', '.g..W3..', '....w...', '....g...'] },
   '90': { x: -2, y: -3, rows: ['00000', '00000', '.www1', '3KsK2', '53222', '5W354', 'WW543', 'Ww443', '.w332', '.w...', '.g...'] },
 };
 /** HIS HEAD: a long gaunt face in the shade of the brim, white brows, a long white moustache that hangs past his chin, an old scar; the wide black hat, its right side pinned up. */
-function head(b: Solid7, s: Skeleton, st: Stage, m: Stuffs, tipped: number): void {
+function head(b: Solid7, s: Skeleton, st: Stage, m: Stuffs, tipped: number, rolled: boolean): void {
   const [ff, fl, fu] = s.face, R = SS_B.headR, cu = s.chest[2], cf = s.chest[0], cl = s.chest[1];
   const H = (x: number, y: number, z: number): V3 => at3(s.head, ff, x * R[0], fl, y * R[1], fu, z * R[2]);
-  b.loft('neck', m.face, [ring(at3(s.neck, cu, -0.6), mul(cf, 2.0), mul(cl, 2.2), 7), ring(H(-0.1, 0, -0.5), mul(cf, 2.0), mul(cl, 2.2), 7)], { dk: () => -0.25 });
+  // (head over heels his hair hangs over his nape)
+  b.loft('neck', rolled ? m.hair : m.face, [ring(at3(s.neck, cu, -0.6), mul(cf, 2.0), mul(cl, 2.2), 7), ring(H(-0.1, 0, -0.5), mul(cf, 2.0), mul(cl, 2.2), 7)], { dk: () => -0.25 });
   const ROWS: readonly [number, readonly (readonly [number, number])[]][] = [
     [0.56, [[0.92, 0], [0.88, 0.4], [0.68, 0.8], [0.1, 0.98], [-0.5, 0.8], [-0.95, 0]]],
     [0.24, [[1.0, 0], [0.96, 0.4], [0.74, 0.82], [0.1, 0.98], [-0.5, 0.8], [-0.95, 0]]],
@@ -384,17 +394,79 @@ function head(b: Solid7, s: Skeleton, st: Stage, m: Stuffs, tipped: number): voi
   b.block('gem', m.light, at3(pin, fl, -1.0), mul(fw, 0.7), mul(uf, 0.7), mul(fl, 0.3));
 }
 
-/** HIM, painted: at a moment, from one of his eight sides. */
-export function paintGunslinger(m: Moment, side: SlSide | number, rim: string | null = FRIEND_RIM): SlFrame {
+/** (his pieces at a moment of a list, kept while the list is painted: the light of the pictures beside it is taken from them too) */
+const KEPT = new WeakMap<Moment, Map<number, Solid7>>();
+/** THE POSE HIS LIGHT IS TAKEN FROM: the middle of the poses `near` (a stride's, a few pictures' round this one), piece for piece. So a fold keeps its tone while he runs, and one that turns into
+ * the light does it once and not to and fro. `dark`: lights of his wands that are not laid. None, if his pieces are not the same ones in all of them (the dance, the roll). */
+function calm(m: Moment, near: readonly Moment[], deg: number, lay: () => Stage, dark: Partial<Record<'L' | 'R', boolean>>): Solid7 | null {
+  const bs = near.map((q) => {
+    let own = KEPT.get(q);
+    if (!own) KEPT.set(q, (own = new Map()));
+    let b = own.get(deg);
+    if (!b) own.set(deg, (b = buildGunslinger(q, deg, lay()).b));
+    return b;
+  });
+  if (bs.some((b) => b.tris.length !== bs[0].tris.length)) return null;
+  const names = bs[0].parts(), no = (['L', 'R'] as const).filter((S) => dark[S]).map((S) => names.indexOf(`wand${S}light`)), k = 1 / bs.length;
+  // (his legs keep the light they have: they swing far, and small as they are nothing flickers on them)
+  const own = names.map((n) => /^(leg|shin|boot|foot|spur)/.test(n)), it = bs[Math.max(0, near.indexOf(m))];
+  const tris = bs[0].tris.flatMap((t, i) => {
+    if (no.includes(t.g)) return [];
+    if (own[t.g]) return [it.tris[i]];
+    if (bs.length === 1) return [t];
+    const p = [0, 1, 2].map((c) => mul(bs.reduce((a, b) => add(a, b.tris[i].p[c]), [0, 0, 0] as V3), k)) as unknown as typeof t.p;
+    return [{ ...t, p, n: norm(bs.reduce((a, b) => add(a, b.tris[i].n), [0, 0, 0] as V3), t.n) }];
+  });
+  return { tris } as unknown as Solid7;
+}
+
+/** WHAT COMES THROUGH HIS CLOTH BY A FEW DOTS, and is gone in the next picture: a knee or a boot in his coat, his shirt in the poncho, one tail in the other, a lone dot of a wand's light. By the
+ * dot, the parts that are not laid there. (What belongs there stays: his moustache over the collar, a wand's butt and hammer beside the fist, the pin on his hat.) */
+const STRAY: readonly (readonly [RegExp, RegExp, number])[] = [
+  [/^(leg|shin|boot|foot|spur|seat|shirt|belt|buckle|neck|upper|fore|cuff|trim|edge|fold|bodice)/, /^(coat|poncho|bodice|fold)/, 40], [/^coat/, /^coat/, 7], [/^hem/, /^coat/, 5], [/^(face|hair|neck)/, /^(poncho|hair)/, 6],
+  [/^(coat|bodice|fold)/, /^(leg|shin|shirt|seat)/, 3], [/^spur/, /^(leg|shin)/, 4], [/^(rim|brim|crown|pinned)/, /^poncho/, 4], [/light$/, /./, 1],
+];
+function strays(d: Drawn7, W: number, most: number): Map<number, number[]> {
+  const P = d.piece, seen = new Uint8Array(P.length), out = new Map<number, number[]>();
+  for (let k0 = 0; k0 < P.length; k0++) {
+    if (P[k0] < 0 || seen[k0]) continue;
+    const own = [k0], round = new Map<number, number>();
+    seen[k0] = 1;
+    for (let i = 0; i < own.length; i++) for (const j of [own[i] - 1, own[i] + 1, own[i] - W, own[i] + W]) if (P[j] !== P[k0]) round.set(P[j], (round.get(P[j]) ?? 0) + 1); else if (!seen[j]) { seen[j] = 1; own.push(j); }
+    if (own.length > most) continue;
+    // (a bit beside what is drawn on his face, or at his outline, belongs to it)
+    if (round.has(-3) || (round.get(-1) ?? 0) > 1) continue;
+    const all = [...round.values()].reduce((a, c) => a + c, 0), name = d.names[P[k0]];
+    if (STRAY.some(([x, y, n]) => own.length <= n && x.test(name) && [...round].reduce((a, [p, c]) => a + (p >= 0 && y.test(d.names[p]) ? c : 0), 0) >= 0.8 * all)) for (const k of own) out.set(k, [P[k0]]);
+  }
+  return out;
+}
+
+/** HIM, painted: at a moment, from one of his eight sides. `near`: the moments his light is taken from (`calm`), if not from this one alone. */
+export function paintGunslinger(m: Moment, side: SlSide | number, rim: string | null = FRIEND_RIM, near?: readonly Moment[]): SlFrame {
   const deg = (typeof side === 'number' ? side : SL_TURN[side]) + (m.turn ?? 0), C = RELOAD_CANVAS;
   const lay = (): Stage => turnedStage(stage('front', C.ax, C.ay, C), deg);
-  let st = lay(), f = buildGunslinger(m, deg, st), drawn = paint7(f.b, st, [], C.w, C.h, null);
+  type Dark = Partial<Record<'L' | 'R', boolean>>;
+  const drawnOf = (dark: Dark, unlaid: Solid7['unlaid'] = null): { f: ReturnType<typeof buildGunslinger>; st: Stage; drawn: Drawn7 } => {
+    const st = lay(), f = buildGunslinger(m, deg, st, dark);
+    f.b.unlaid = unlaid;
+    return { f, st, drawn: paint7(f.b, st, [], C.w, C.h, null, near?.length ? calm(m, near, deg, lay, dark) : null) };
+  };
+  let p = drawnOf({});
   // (the light of the wand on his far side may peep out past him by a dot or two: a stray speck. Then it is not laid.)
-  const seen = (S: 'L' | 'R'): number => { const n = drawn.names.indexOf(`wand${S}light`); let c = 0; for (const p of drawn.piece) if (p === n) c++; return c; }, dark = { L: seen('L') < 5, R: seen('R') < 5 };
-  if (dark.L || dark.R) { st = lay(); f = buildGunslinger(m, deg, st, dark); drawn = paint7(f.b, st, [], C.w, C.h, null); }
-  const { b, tips } = f;
+  const seen = (S: 'L' | 'R'): number => { const n = p.drawn.names.indexOf(`wand${S}light`); let c = 0; for (const q of p.drawn.piece) if (q === n) c++; return c; }, dark = { L: seen('L') < 5, R: seen('R') < 5 };
+  if (dark.L || dark.R) p = drawnOf(dark);
+  // (in the tumble, where whole boots come through, more)
+  const bits = new Map<number, number[]>();
+  for (let n = 0; n < 4; n++) {
+    const more = strays(p.drawn, C.w, m.wrap !== undefined ? 40 : 14);
+    if (!more.size) break;
+    for (const [k, g] of more) bits.set(k, [...(bits.get(k) ?? []), ...g]);
+    p = drawnOf(dark, bits);
+  }
+  const { f: { b, tips, s }, st, drawn } = p;
   // (the lights of the moment, hidden by what stands before them; and the friend's edge round it all)
-  if (m.glow) shine(drawn.px, m.glow({ s: f.s, tipL: tips[0], tipR: tips[1], tips: (q) => tipsOf(q, deg), ways: (q) => measureSl(q, deg).aims as [V3, V3] }), st, drawn.z, (k) => { drawn.piece[k] = LIT_UP; });
+  if (m.glow) shine(drawn.px, m.glow({ s, tipL: tips[0], tipR: tips[1], tips: (q) => tipsOf(q, deg), ways: (q) => measureSl(q, deg).aims as [V3, V3] }), st, drawn.z, (k) => { drawn.piece[k] = LIT_UP; });
   if (rim) edge(drawn.px, rim);
   return { px: drawn.px, drawn, ax: C.ax, ay: C.ay, st, solid: b, tips };
 }

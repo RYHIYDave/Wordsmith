@@ -423,12 +423,13 @@ export function walkAt(t: number): Moment {
   const sw: V3 = [-1.8 * T - 0.6 * T * Math.cos(2 * W - 4 * Math.PI * mid - 1.2), -2.4 * T * Math.cos(W - 2 * Math.PI * mid - 1.2), 0.8 * T + 0.4 * T * Math.cos(2 * W - 4 * Math.PI * mid - 1.2)];
   return {
     pose, aimL: ahead3(-5 + 3 * sweep), aimR: ahead3(-5 - 3 * sweep), sway: sw, orbit: ((2 * Math.PI) / 5) * ph, pistol: 1,
-    // (two chips off the rowel as a heel is lowered)
+    // (a scrap of light off the rowel as a heel is lowered)
     glow: ({ s }) => (['L', 'R'] as const).flatMap((side): Light[] => {
       const q = (((ph + (side === 'L' ? 0 : 0.5)) % 1) + 1) % 1 - 0.08, age = q / 0.16;
-      if (q < 0 || q > 0.16) return [];
+      if (q < 0 || q > 0.115) return [];
       const heel = side === 'L' ? s.heelL : s.heelR, bk = norm(sub(heel, side === 'L' ? s.toeL : s.toeR)), ac = norm(cross(bk, [0, 0, 1]));
-      return [1, -1].map((e): Light => { const v = add(mul(bk, 3.0), add(mul(ac, 1.8 * e), [0, 0, 3.0 + 0.8 * e])); return { k: 'chip', at: add(add(heel, mul(bk, 1.9)), add(mul(v, 0.2 + 1.3 * age), [0, 0, 1.2 - 2.4 * age * age])), dir: v, long: 4.6 - 2 * age, wide: 2.2, t: age < 0.6 ? 4 : 3 }; });
+      const v = add(mul(bk, 3.0), add(mul(ac, side === 'L' ? 0.8 : -0.8), [0, 0, 3.2]));
+      return [{ k: 'chip', at: add(add(heel, mul(bk, 1.6)), add(mul(v, 0.1 + 0.9 * age), [0, 0, 1.0 - 1.6 * age * age])), dir: v, long: 7.4 - 2 * age, wide: 3.4, t: age < 0.6 ? 4 : 3 }];
     }),
     fx: (c) => {
       // HIS SPURS STRIKE CYAN SPARKS as each heel is lowered onto the floor, kicked up and back off the rowel

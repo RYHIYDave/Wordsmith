@@ -303,8 +303,8 @@ export function hitAt(t: number): Moment {
   const sw: V3 = [2.4 * T * k - 1.2 * T, 0, 1.0 * T + 1.5 * T * k];
   return {
     pose, aimL: up(1), aimR: up(-1), sway: sw, orbit: ((2 * Math.PI) / 5) * (t / IDLE_LONG) * 4, capR: 62, pistol: 1,
-    // (light shaken off both wands, two chips each)
-    glow: (at) => (t < 6 * FR ? [at.tipL, at.tipR].flatMap((tip, n) => [0, 1].map((i): Light => { const kk = t / (6 * FR), v: V3 = [rnd(i, 61 + n) * 3, (i ? 1 : -1) * 2.4, 2.4 + 1.4 * i]; return { k: 'chip', at: add(tip, add(mul(v, 0.4 + 1.5 * kk), [0, 0, -2 * kk * kk])), dir: v, long: 5 - 2.4 * kk, wide: 2.3, t: kk < 0.6 ? 4 : 3 }; })) : []),
+    // (light shaken off both wands: one scrap of flame each, thrown up and back, gone before it is small)
+    glow: (at) => (t < 5.5 * FR ? [at.tipL, at.tipR].map((tip, n): Light => { const kk = t / (5.5 * FR), v: V3 = [rnd(n, 61) * 1.4 - 0.6, (n ? -1 : 1) * 1.5, 3.4]; return { k: 'chip', at: add(tip, add(mul(v, 0.3 + 1.7 * kk), [0, 0, -1.6 * kk * kk])), dir: v, long: 9 - 2.6 * kk, wide: 4 - 0.8 * kk, t: kk < 0.6 ? 4 : 3 }; }) : []),
     fx: (c, at) => {
       // the runes round his muzzles shaken loose: a few of his own cyan sparks off each wand as he is struck
       if (t < 6 * FR) {

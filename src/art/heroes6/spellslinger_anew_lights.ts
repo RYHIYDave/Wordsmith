@@ -6,7 +6,7 @@ import { Px, rgba } from '../../engine/px';
 import { edge, hash } from '../kit';
 import { FRIEND_RIM } from '../hero3_knight';
 import type { Stage } from '../skin';
-import { add, lerp3, mul, sub } from '../skeleton';
+import { add, lerp3 } from '../skeleton';
 import type { V3 } from '../skeleton';
 import { CYL, chamber } from './spellslinger_fx';
 import type { FxPicture } from './spellslinger_fx';
@@ -108,8 +108,9 @@ export function pieces(lights: readonly Light[], st: Stage): Piece[] {
       // (as many joints as it is long, so that it bends and does not break)
       const ps: P2[] = [], zs: number[] = [], many = Math.max(10, l.at.length * 2), seed = l.seed ?? 0;
       for (let i = 0; i <= many; i++) { const q = (i / many) * (l.at.length - 1), a = Math.min(l.at.length - 2, Math.floor(q)), p = lerp3(l.at[a], l.at[a + 1], q - a); ps.push(on(p)); zs.push(st.near(p) - (l.behind ?? 0)); }
-      // (one edge of it clean, the other in rags, longer the older they are; further back it comes apart)
-      const hot = l.hot ?? 0.5, run = Math.round(l.run ?? 0), w = (k: number) => (u: number): number => l.w * k * Math.max(0, 1 - 0.8 * u ** 0.8), torn = (i: number): boolean => { const u = i / many; return u > 0.5 && hash((i + run) >> 1, seed, 11) < (u - 0.42) * 1.2; };
+      // (one edge of it clean, the other in rags, longer the older they are; further back it tears once, and what is left behind the tear is one long rag or nothing: never a row of beads)
+      const hot = l.hot ?? 0.5, run = Math.round(l.run ?? 0), w = (k: number) => (u: number): number => l.w * k * Math.max(0, 1 - 0.8 * u ** 0.8), P = Math.max(9, Math.round(many * 0.46)), rip = (i: number): boolean => (i + run + seed * 5) % P < 2 && i / many > 0.5;
+      const last = Array.from({ length: many }, (_, i) => i).filter(rip).pop() ?? -1, torn = (i: number): boolean => rip(i) || (last >= 0 && i > last && (many - last) / many < 0.2);
       const rag = (k: number) => (i: number): number => { const u = i / many; return Math.min(1, u * 5) * (0.5 + (0.5 + 2.4 * u) * k * hash(i + run, seed, 17)) + (1 - Math.min(1, u * 5)); };
       band(ps, zs, (u) => Math.max(1.5, w(1)(u)), 2, 0, 1, torn, rag(1.25));
       band(ps, zs, (u) => Math.max(1.3, w(0.66)(u)), 3, 0, 0.72, torn, rag(0.9));
@@ -291,4 +292,3 @@ export function loaded(n = 6): FxPicture {
   }
   return { px, ax: 6, ay: 6 };
 }
-export { add, mul, sub };
