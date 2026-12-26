@@ -1529,8 +1529,10 @@ func _s_stabs(dt: float) -> void:
 				_ph("stuck")
 		"stuck":
 			m.h2.round_of(m, "stuck", pt)
-			if int(pt / 0.45) != int((pt - dt) / 0.45):
+			# (heard once a heave, as they pull: HEAVE)
+			if int(pt / HEAVE) != int((pt - dt) / HEAVE):
 				_sound("wings")
+			if int(pt / 0.45) != int((pt - dt) / 0.45):
 				Burst.dust(mgr.stands, m.world + _u * STAB_AT, 0.7, 5)
 				if randf() < 0.6:
 					Burst.feathers(mgr.stands, m.world, 70.0, 2)
@@ -1735,8 +1737,10 @@ func _dives(dt: float, times: int) -> void:
 				_over(0.25)
 		"laststuck":
 			m.h2.round_of(m, "stuck", pt)
-			if int(pt / 0.45) != int((pt - dt) / 0.45):
+			# (heard once a heave, as they pull: HEAVE)
+			if int(pt / HEAVE) != int((pt - dt) / HEAVE):
 				_sound("wings")
+			if int(pt / 0.45) != int((pt - dt) / 0.45):
 				Burst.dust(mgr.stands, m.world + _u * STAB_AT, 0.7, 5)
 			if pt >= float(STABS["stuck"]):
 				_sound("pop")
@@ -1883,6 +1887,9 @@ func _s_wind(dt: float) -> void:
 
 
 var _gust := 0.0
+
+## (seconds a heave of theirs, stuck: src/art/crane_moves.ts STUCK, lobster_moves.ts TUG)
+const HEAVE := 0.9
 
 ## THE WASHING COMES DOWN as they fight, and by the end of the first act none of it hangs: his first two shots take a line each (what he flies through, or the nearest to where he strikes: its poles
 ## snap), her first wind the last; and what still hangs as he comes down out of the sky, or as one of the two falls, comes down then. After that nothing stands inside the ring that hides anybody.
@@ -2036,8 +2043,9 @@ func _s_claw(dt: float) -> void:
 		"tug":
 			m.h2.round_of(m, "tug", pt)
 			ql.h2.round_of(ql, "tugged", pt)
-			if int(pt / 0.45) != int((pt - dt) / 0.45):
+			if int(pt / HEAVE) != int((pt - dt) / HEAVE):
 				_sound("tugs")
+			if int(pt / 0.45) != int((pt - dt) / 0.45):
 				if randf() < 0.7:
 					Burst.feathers(mgr.stands, ql.world, 80.0, 2)
 			if pt >= float(S["tug"]):
