@@ -11,59 +11,19 @@
 // behind (they run side by side and hook up); two small holes in a white snout are some animal's eyes (one great socket, a slit of a nostril); white fur off the
 // shoulders over a dark bodice is a barmaid's blouse (it closes in a V at the clasp).
 // Lengths are the heroes' (art/skeleton.ts): x the way she faces, y to her left, z up; 1 is a picture dot.
-import { Solid7, along, paint7, ramp7, ring } from './anew_solid';
+import { Solid7, along, paint7 } from './anew_solid';
 import type { Drawn7 } from './anew_solid';
+import { BONE, CLOAK, CYAN, D, FUR, GOWN, HAIR, HOLLOW, INK, LIPS, SKIN, STEEL, WINE, WOOD, at3, by, calm, clamp, mixn, sq } from './necro_new_kit';
 import { add, buildOf, cross, dot, len, lerp3, mul, norm, solve, standing, sub } from './skeleton';
 import type { Build, Posed, Skeleton, V3 } from './skeleton';
 import { stage } from './skin';
 import { WU_RIM, WU_SPIN, turnedStage } from './warrior_up';
 import type { WuSide } from './warrior_up';
 
-const D = Math.PI / 180;
-const clamp = (v: number, a = 0, b = 1): number => (v < a ? a : v > b ? b : v);
-const mixn = (a: number, b: number, k: number): number => a + (b - a) * k;
-const sm = (k: number): number => { const v = clamp(k); return v * v * (3 - 2 * v); };
-const at3 = (c: V3, x: V3, a: number, y?: V3, b = 0, z?: V3, d = 0): V3 => {
-  let p = add(c, mul(x, a));
-  if (y) p = add(p, mul(y, b));
-  if (z) p = add(p, mul(z, d));
-  return p;
-};
-const sq = (a: V3, to: V3): V3 => norm(sub(a, mul(to, dot(a, to))), norm(cross(to, Math.abs(to[2]) < 0.8 ? [0, 0, 1] : [1, 0, 0])));
-/** A value by its place on a line of points, eased a little between them. */
-const by = (t: number, k: readonly (readonly [number, number])[]): number => {
-  if (t <= k[0][0]) return k[0][1];
-  for (let i = 1; i < k.length; i++) if (t <= k[i][0]) { const [a, x] = k[i - 1], [b, y] = k[i], q = (t - a) / (b - a); return x + (y - x) * (0.5 * q + 0.5 * sm(q)); }
-  return k[k.length - 1][1];
-};
-
 /** HER BODY: a head and a half over the others; small in the head, long in the neck and the leg, narrow. */
 const TALL = buildOf(63, 1.24, { shoulders: 0.9, chest: 0.82, depth: 0.86, waist: 0.56, hips: 0.82, legs: 1.07, arms: 1.06, trunk: 0.92, limbs: 0.62, pad: 1.4 });
 export const NB_BODY: Build = { ...TALL, neck: TALL.neck * 2.5 };
 export const NB_CANVAS = { w: 240, h: 200, ax: 100, ay: 156 };
-
-// --- WHAT SHE IS MADE OF: seven tones each, darkest first; violet, blue and wine in the shade ------------------------------------------------------
-/** Heavy silk, all but black; plum where the light takes it, and one hard white sheen on the back of a fold. */
-const CLOAK = ramp7('#070312', '#100820', '#1e102e', '#331f45', '#543a64', '#a28eb4', '#f8f2fa');
-/** Its inside: wine. */
-const WINE = ramp7('#14061a', '#2a0a26', '#4c1434', '#7a2242', '#a83e52', '#d07a74', '#f2c4ac');
-/** Her gown: slate. */
-const GOWN = ramp7('#0a081c', '#17142f', '#29264a', '#434068', '#68668e', '#a2a2c2', '#e8e8f4');
-/** Old dry bone. */
-const BONE = ramp7('#1f1536', '#463048', '#7e6064', '#b49478', '#dcc698', '#f8eecb', '#fffdf2');
-/** What is seen in its holes. */
-const HOLLOW = ramp7('#0b0720', '#0b0720', '#120b2a', '#1c1236', '#2a1c44', '#3c2a52', '#544060');
-/** Winter fur. */
-const FUR = ramp7('#191738', '#38365e', '#66648c', '#9c9ab8', '#cdcbda', '#f0eef0', '#ffffff');
-const SKIN = ramp7('#33204e', '#664868', '#a07c94', '#d2acb4', '#f0d6d0', '#fdf2ea', '#ffffff');
-const HAIR = ramp7('#05041a', '#090822', '#0f0e30', '#181a44', '#262c5e', '#3e4a86', '#7084b8');
-/** Forged steel. */
-const STEEL = ramp7('#0d1030', '#20284e', '#3e4a74', '#6c7c9e', '#a4b4ca', '#dfeaf2', '#ffffff');
-/** The haft: wood that has lain in a bog. */
-const WOOD = ramp7('#0e0920', '#1d142e', '#35263e', '#54404e', '#7e6462', '#b09480', '#e6d2b0');
-const CYAN = ramp7('#0a3a5c', '#0f6484', '#189cb8', '#28d8ea', '#74f2f4', '#c8fffa', '#ffffff');
-const INK = ramp7(...Array.from({ length: 7 }, () => '#0d0820'));
-const LIPS = ramp7('#30102c', '#541a3a', '#7e2c48', '#a84a5c', '#cc7478', '#eaa49c', '#fcd4c4');
 
 /** What she holds, how she stands. */
 export interface Pose { q: Posed; scythe: { x: number; y: number; h: number; az: number } }
@@ -339,21 +299,8 @@ export function lookOf(seen: number): number {
 export function paintB(side: WuSide, o: { pose?: Pose; rim?: string | null; canvas?: typeof NB_CANVAS } = {}): Drawn7 {
   const C = o.canvas ?? NB_CANVAS, { spin, camera } = WU_SPIN[side], st = turnedStage(stage(camera, C.ax, C.ay, C), spin);
   const seen = Math.atan2(st.eye[1], st.eye[0]) / D, turn = lookOf(seen);
-  return calm(paint7(solidOf(o.pose ?? restPose(turn), st.eye).b, st, [], C.w, C.h, o.rim === undefined ? WU_RIM : o.rim));
+  return calm(paint7(solidOf(o.pose ?? restPose(turn), st.eye).b, st, [], C.w, C.h, o.rim === undefined ? WU_RIM : o.rim), KEEP);
 }
 
-/** NO LONE DOTS: a dot none of whose four neighbours has its colour takes the one most of them have. Her eyes, her mouth and what glows are left alone. */
+/** Her eyes, her mouth and what glows keep their single dots. */
 const KEEP = /^(eye|iris|brow|lips|nose|flame|edge)/;
-export function calm(d: Drawn7, keep: RegExp = KEEP): Drawn7 {
-  const { w: W, h: H, d: o } = d.px, was = o.slice(), col = (k: number): number => ((was[k * 4] << 16) | (was[k * 4 + 1] << 8) | was[k * 4 + 2]) >>> 0;
-  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
-    const k = y * W + x, g = d.piece[k];
-    if (g < 0 || g >= 100000 || keep.test(d.names[g])) continue;
-    const c = col(k), n = [k - 1, k + 1, k - W, k + W].filter((j) => d.piece[j] >= 0 && d.piece[j] < 100000);
-    if (n.length < 2 || n.some((j) => col(j) === c)) continue;
-    let best = n[0], most = 0;
-    for (const j of n) { const m = n.reduce((s, i) => s + (col(i) === col(j) ? 1 : 0), 0) + (d.piece[j] === g ? 0.5 : 0) - (keep.test(d.names[d.piece[j]]) ? 9 : 0); if (m > most) { most = m; best = j; } }
-    if (most > 0) for (let i = 0; i < 3; i++) o[k * 4 + i] = was[best * 4 + i];
-  }
-  return d;
-}
