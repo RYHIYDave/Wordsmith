@@ -189,7 +189,7 @@ const town = fn('town_stand', 'at ease: her feet closer, the chain wound short, 
 /** What the floor goes under her in two steps, in tiles and in her own lengths (39.19 to a tile, seen from the side as the game sees it). */
 export const STRIDE = 2.453, UNITS = 39.19;
 /** The chain on the way: two turns of it are round the haft, so many dots are out. */
-export const SHORT = 12;
+export const SHORT = 9;
 const STANDS = 0.38;
 interface Gait { reach: number; kick: number; lean: number; bend: number; sink: number; bob: number; hips: number; toes: number; /** Another stride than her run's (in tiles), and how much of it a foot stands. */ tiles?: number; stance?: number }
 function going(g: Gait, ph: number): P {
@@ -207,14 +207,14 @@ function going(g: Gait, ph: number): P {
     faceTurn: 0, faceUp: 2, lfx: l.x, lfy: -0.5, lfz: l.z, lfp: l.p, lft: 4, lk: 4, rfx: r.x, rfy: 0.5, rfz: r.z, rfp: r.p, rft: -4, rk: -4 };
 }
 /** The haft on the way: forward and up from her hip, so that the ball hangs beside her knee. */
-const LOW: V3 = norm([0.36, -0.14, 0.92]);
+const LOW: V3 = norm([0.62, -0.18, 0.76]);
 const run = fn('run', 'strides: heel down, the weight over it, the leg out through the open habit; the ball beside her knee', 16, (f) => {
   const ph = f / 16, sw = Math.cos((ph - 0.03) * Math.PI * 2), w = Math.cos((ph - 0.24) * Math.PI * 2), b = Math.cos((ph - 0.17) * Math.PI * 4);
-  return { p: { ...going({ reach: 15, kick: 6.5, lean: 4, bend: -2.5, sink: 4, bob: 1.2, hips: 8, toes: 46 }, ph), ...rh(4.6 + 1.6 * sw, -5.6, -13.5 + 0.5 * b, -4), ...lh(7.5 - 1.6 * sw, 3, -9.2 - 0.5 * b, 14) }, c: hang(-17 + 19 * w, -17, SHORT, -60), long: SHORT, h: LOW, heat: 1.6, gust: 8 + 1.6 * Math.cos((ph - 0.2) * Math.PI * 4), stride: ph };
+  return { p: { ...going({ reach: 15, kick: 6.5, lean: 4, bend: -2.5, sink: 4, bob: 1.2, hips: 8, toes: 46 }, ph), ...rh(4.6 + 1.6 * sw, -5.6, -15.5 + 0.5 * b, -4), ...lh(7.5 - 1.6 * sw, 3, -9.2 - 0.5 * b, 14) }, c: hang(-22 + 18 * w, -17, SHORT, -60), long: SHORT, h: LOW, heat: 1.6, gust: 8 + 1.6 * Math.cos((ph - 0.2) * Math.PI * 4), stride: ph };
 }, { loop: true });
 const walk = fn('town_walk', 'the same step at her ease: no shield, the free arm goes with it', 16, (f) => {
   const ph = f / 16, sw = Math.cos((ph - 0.03) * Math.PI * 2), w = Math.cos((ph - 0.24) * Math.PI * 2), b = Math.cos((ph - 0.17) * Math.PI * 4);
-  return { p: { ...going({ reach: 15, kick: 5.4, lean: 2, bend: -2.5, sink: 3.8, bob: 1, hips: 7, toes: 44 }, ph), ...rh(4.6 + 1.5 * sw, -5.6, -13.5 + 0.4 * b, -4), ...lh(1.5 - 7 * sw, 3.6, -17.5 + 1.6 * Math.abs(sw), 6) }, c: hang(-17 + 17 * w, -17, SHORT, -60), long: SHORT, h: LOW, heat: 0.8, s: 0, open: 0, gust: 6 + 1.4 * Math.cos((ph - 0.2) * Math.PI * 4), stride: ph };
+  return { p: { ...going({ reach: 15, kick: 5.4, lean: 2, bend: -2.5, sink: 3.8, bob: 1, hips: 7, toes: 44 }, ph), ...rh(4.6 + 1.5 * sw, -5.6, -15.5 + 0.4 * b, -4), ...lh(1.5 - 7 * sw, 3.6, -17.5 + 1.6 * Math.abs(sw), 6) }, c: hang(-22 + 16 * w, -17, SHORT, -60), long: SHORT, h: LOW, heat: 0.8, s: 0, open: 0, gust: 6 + 1.4 * Math.cos((ph - 0.2) * Math.PI * 4), stride: ph };
 }, { loop: true });
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
@@ -293,7 +293,7 @@ export const WARD_STRIDE = 1.4;
 const HELD = solve(B, { ...REST, ...WARD } as Posed).handL;
 const wardWalk = fn('hold_walk', 'behind her ward, low, step by step into them; the ward does not stir', 16, (f) => {
   const ph = f / 16, sw = Math.cos((ph - 0.03) * Math.PI * 2), w = Math.cos((ph - 0.24) * Math.PI * 2);
-  return { p: { ...going({ reach: 12, kick: 4, lean: 10, bend: 5, sink: 7.4, bob: 0.6, hips: 0, toes: 40, tiles: WARD_STRIDE, stance: 0.54 }, ph), px: -3, yaw: 14 - 4 * sw, twist: 8 + 6 * sw, faceTurn: -10, faceUp: 6, ...rh(5.5 + sw, -5.6, -13, -4), lhIn: 2, lhx: HELD[0], lhy: HELD[1], lhz: HELD[2], le: 0 }, c: hang(-14 + 10 * w, -17, SHORT, -60), long: SHORT, h: LOW, grown: 1, heat: 1.8, gust: 3, stride: ph };
+  return { p: { ...going({ reach: 12, kick: 4, lean: 10, bend: 5, sink: 7.4, bob: 0.6, hips: 0, toes: 40, tiles: WARD_STRIDE, stance: 0.54 }, ph), px: -3, py: 0, yaw: 14 - 3 * sw, twist: 8 + 3 * sw, faceTurn: -10, faceUp: 6, ...rh(5.5 + sw, -5.6, -14.6, -4), lhIn: 2, lhx: HELD[0], lhy: HELD[1], lhz: HELD[2], le: 0 }, c: hang(-14 + 10 * w, -17, SHORT, -60), long: SHORT, h: LOW, grown: 1, heat: 1.8, gust: 3, stride: ph };
 }, { loop: true });
 const wardEnd = keyed('hold_end', 'she shoves it out from her whole back and it bursts forward with all it took', [
   { f: 0, p: WARD, c: hang(-4, -3, LONG, -30), grown: 1, heat: 1.8 },

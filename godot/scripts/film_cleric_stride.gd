@@ -73,6 +73,9 @@ func run(main, hero, d: String) -> void:
 	M.get_tree().process_frame.connect(_still)
 	await M._wait(3.0)
 	_gone_all()
+	if M._arg("stills") == "1":
+		await _stills()
+		return
 	var f0 := Engine.get_process_frames()
 	var tell := func(s: String) -> void: print("STRIDE %.2f %s" % [(Engine.get_process_frames() - f0) / 30.0, s])
 	tell.call("stands")
@@ -91,3 +94,39 @@ func run(main, hero, d: String) -> void:
 	h.auto_dir = Vector2.ZERO
 	tell.call("end")
 	M.get_tree().process_frame.disconnect(_still)
+
+
+## `--stills=1`: no film: she goes behind her raised ward, then through the town: what is shown (its list, its picture, how far she has come), and a picture of each eighth way.
+func _stills() -> void:
+	h.kit.hold_auto = true
+	h.auto_whirl = true
+	await _play(0.6)
+	for k in 4:
+		var from: Vector2 = h.world
+		h.auto_dir = Vector2.RIGHT.rotated(k * PI / 2.0 + PI / 4.0)
+		await _play(0.7)
+		await _pic("ward_%d" % k)
+		print("WARD %d: %s, %.2f tiles in 0.7 s, warding %s" % [k, h.kit._shown, from.distance_to(h.world), h.kit.warding()])
+	h.auto_whirl = false
+	h.auto_dir = Vector2.ZERO
+	await _play(0.2)
+	print("STANDS %s" % [h.kit._shown])
+	h.kit.hold_auto = false
+	M.go_to("town", "start")
+	await M._wait(2.0)
+	await ready("cleric", [])
+	for k in 8:
+		var from: Vector2 = h.world
+		h.auto_dir = Vector2.RIGHT.rotated(k * PI / 4.0)
+		await M._wait(0.45)
+		await _pic("town_%d" % k)
+		print("TOWN %d: %s of %d, %.2f tiles in 0.45 s" % [k, h.kit._shown, int(h.art.lists["run"]["n"]), from.distance_to(h.world)])
+	h.auto_dir = Vector2.ZERO
+	print("STILLS DONE")
+
+
+func _pic(name: String) -> void:
+	await RenderingServer.frame_post_draw
+	var img: Image = M.get_viewport().get_texture().get_image()
+	var at: Vector2 = M.get_viewport().get_canvas_transform() * h.position
+	img.get_region(Rect2i(clampi(int(at.x) - 150, 0, img.get_width() - 300), clampi(int(at.y) - 190, 0, img.get_height() - 260), 300, 260)).save_png("%s/%s.png" % [dir, name])
