@@ -1,4 +1,4 @@
-// THE TINKERER'S CLOCKWORK DRAGON (25 Dec 2026, the owner of her rockets: “And can we fantasy up the rockets?  They're just like straight up missiles”): out of the same
+// THE TINKERER'S CLOCKWORK DRAGON (25 Dec 2026): out of the same
 // workshop as her roller and her turrets (art/tinkerer_machines.ts): denim-blue plates laid over each other like scales, chipped to the steel; copper jaws that snap; two horns
 // of spring steel bent back; short wings of copper ribs with sailcloth between them in her own rust red; a wind-up key that turns in its back; cyan eyes, a cyan ember seen
 // between the plates of its belly; and where a tail would be the pipe that spits its fire. One unit is one dot; x the way it flies, y to its left, z up.

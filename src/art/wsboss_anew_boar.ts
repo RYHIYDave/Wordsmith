@@ -1,7 +1,7 @@
-// THE GREAT WOOLLY BOAR, NOVEMBER'S (art/endless_boss.ts boarBits; the owner: “Maybe a big wooly boar would kinda satisfy the mix of the two”; “Yes, lock them in”; “Yes, it's menacing”), painted richer
+// THE GREAT WOOLLY BOAR, NOVEMBER'S (art/endless_boss.ts boarBits), painted richer
 // under one light (art/anew_solid.ts), its outline his: a long dark wedge of a head carried low and far forward; a round back highest over the shoulders; ITS WOOL ONE PALE COAT that hangs from the
-// spine to the knees like a skirt, long locks lying over one another in tones close together (“The wool looks like scales”; “Are the spikes on the bottom supposed to be icicles?”: never scales, never
-// teeth, and no bandages); short thick dark legs, “Spiked hoof plates”; one great lapped plate on each shoulder and one over the haunch, one sign burnt into each; tusks in a wide open curve out of
+// spine to the knees like a skirt, long locks lying over one another in tones close together (never scales, never
+// teeth or icicles, and no bandages); short thick dark legs, spiked plates on the hooves; one great lapped plate on each shoulder and one over the haunch, one sign burnt into each; tusks in a wide open curve out of
 // the lower jaw; small eyes that pour pink. Its bones and its moves: art/wsboss_anew_moves.ts.
 import type { Solid7 } from './anew_solid';
 import { along, ramp7 } from './anew_solid';

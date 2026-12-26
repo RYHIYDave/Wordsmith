@@ -64,7 +64,7 @@ float shone(vec2 q, float high) { return shone_by(lamp, q, high); }
 int lit(vec2 q, float n) {
 	// (from under the water only what stands beside him has some of his light; from over it: `gilt`)
 	int a = 0;
-	// (never on the stone, not on its rim, not on its wall, not in its cracks: the owner's word of 25 December, "I don't like that the glow from the eye shows through the platform")
+	// (never on the stone, not on its rim, not on its wall, not in its cracks)
 	if (stone.z > 0.0 && abs(q.x - stone.x) < stone.z + 4.0 && q.y - stone.y > -stone.w - 4.0 && q.y - stone.y < stone.w + wall + 2.0) return 0;
 	if (glow.w > 0.03) {
 		float e = glow.w - length((q - glow.xy) / vec2(150.0, 84.0)) + (n - 0.42) * 0.1;
@@ -138,7 +138,7 @@ vec3 sheet(vec2 q0) {
 	vec2 s0 = q + vec2(t * 5.0, 0.0);
 	float ripple = 0.0, line = 0.0, pull = 0.0, far = 1e6;
 	vec3 T = texture(strokes, (floor(s0) + 0.5) / vec2(1024.0, 512.0)).rgb;
-	// (THE LEVEL'S OWN WATER, the owner's word of 25 December: "It needs to be whatever color the water is in the rest of the level". The evening in broad still
+	// (THE LEVEL'S OWN WATER, whatever colour that has. The evening in broad still
 	// lengths, a bright thread here and there: solid_place.gd `open_water`, the same net, the same thresholds)
 	float far_ = texture(net, (q0 + vec2(t * 3.0, 0.0)) / vec2(3300.0, 1100.0)).r;
 	vec2 vv = q0 + vec2(0.0, sin(q0.x * 0.011 + t * 0.3) * 9.0);
@@ -263,8 +263,7 @@ vec3 sheet(vec2 q0) {
 	}
 	if (line > 0.0) c = c * 0.35 + (g > 0.4 ? rosy(vec3(1.0, 0.91, 0.667), pink) : vec3(0.44, 0.416, 0.573)) * 0.65;
 	if (far < 116.0 && drinks.z > 0.0) c = far < 96.0 + 14.0 * T.r ? DUSK[0] * 0.55 : c;
-	// HIS EYE in it: never more than a glow, its bright heart, and the line in it (the owner, 25 December: "more obscured under the water. Like it's just a glow in the
-	// water, then the center of the eye, the line"): no lids, no white. The water's own lengths run over it and tear its edge
+	// HIS EYE in it: never more than a glow, its bright heart, and the line in it: no lids, no white. The water's own lengths run over it and tear its edge
 	if (eye.x > 8.0 && eye.y > 0.02 && glow.w > 0.12 && drinks.z <= 0.0) {
 		vec2 v = q0 - glow.xy;
 		v.x += floor(sin(q0.y * 0.085 + t * 1.7) * 1.7 + 0.8 * sin(q0.y * 0.23 - t * 1.4) + 0.5);

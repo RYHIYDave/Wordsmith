@@ -14,9 +14,9 @@ test('every group is baked, picture for picture', () => {
   // (his army stands as four wrecks, `hulk`. Modelled since by tools/eye3d, with a number of pictures of their own: his wave, `surge`; no thrown water
   // and no foam by him: rings of light on the water, godot/scripts/act1/fen_water.gd; his eye as it tears, `peel`; what spills of it is drawn by the game, no longer jelly)
   // (his bites and his jaws jammed are one group now, `maw`, tools/eye6: he stands in the hole he makes)
-  // (and how he comes up, `looms`: made anew by tools/eye6 on 25 December 2026, 72 pictures, the owner's yes: "Great job.  Killer work.")
+  // (and how he comes up, `looms`: made anew by tools/eye6 on 25 December 2026, 72 pictures)
   // (his mouth from the side as his arms rake, `rakel` and `raker`: anew too; they were `left` and `right`)
-  // (what the rake rolls along, `roll`, and what then stands across his mouth, `held`: the owner, 25 December: "The wagon looks really bad in the rake")
+  // (what the rake rolls along, `roll`, and what then stands across his mouth, `held`)
   // (his end, `melt`: anew too, in the shape he has now, tools/eye6/shots6.py)
   // (his stomach twice, by how many pieces of the platform lie in it: tools/eye3d/belly.py `lain`)
   const own: Record<string, number> = { surge: 17, peel: 15, looms: 72, spit: 17, maw: 12, lash: 6, rakel: 17, raker: 17, room: 2, melt: 8, held: 18, roll: 36 };
@@ -36,7 +36,7 @@ test('no bite beside an obelisk, and no three cut the stone in two', () => {
   for (const b of BITES) for (let u = 0.5; u <= 16.5; u += 0.25) assert.ok(outOf(b, u, 6) * Math.min(b.ru, b.rv) > 0.3, `${b.u} at ${u}`);
 });
 test('his stone is no box, and whatever three pieces he bites out of it, what is left is one piece', () => {
-  // (the owner, 25 December: "Can the platform not be a perfect square to start with?"; godot/scripts/act1/eye_stone.gd `past` goes by the same)
+  // (godot/scripts/act1/eye_stone.gd `past` goes by the same)
   const w = man.worn as { far: number[]; near: number[]; left: number[]; right: number[]; kept: number[][] };
   assert.deepEqual([w.far.length, w.near.length, w.left.length, w.right.length], [35, 35, 23, 23]);
   const along = (a: number[], s: number): number => { const q = Math.max(0, Math.min(a.length - 1.001, s * 2)), i = Math.floor(q); return a[i] + (a[i + 1] - a[i]) * (q - i); };

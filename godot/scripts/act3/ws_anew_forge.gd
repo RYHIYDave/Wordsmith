@@ -1,4 +1,4 @@
-## THE MELD FORGED BEFORE ONE'S EYES (the owner, 25 December, of the end boss: “a little more to show the melds coming together in his attack”), behind WSBOSS_ANEW: his word springs up on his open hand; his shade closes its
+## THE MELD FORGED BEFORE ONE'S EYES, behind WSBOSS_ANEW: his word springs up on his open hand; his shade closes its
 ## fist on the second, high over them both, and brings it down on his like a smith's hammer, three times, faster each time; at each blow the two drive further into one another, splinters of both fly, a ring of light runs over
 ## the floor in both colours, pieces of the one stick in the other; at the third they are ONE: the meld's own sign, half in the one colour, half in the other, which turns once over his staff's head while the hall goes dark about
 ## it; he swings the staff round, slams it down, and what the meld makes bursts out of that sign and runs from there to where it breaks out. All ten go through this same forge, each in its own two colours.

@@ -6,7 +6,7 @@
 ##     THE BITE: his light goes in under the stone, the paving hops; he comes up through it, and that piece is gone. Then the water he throws runs out over
 ##     what is left. HE SPITS what he does not like: a wagon, a ram, a mast; it lies where it fell. THE EYE on its tongue looks, strikes, and sticks.
 ##     THE JAWS JAM: a wreck lies where he bites: five seconds, his mouth open, the eye bare.
-##   (He no longer drinks the swamp dry, the owner, 25 December 2026: "It’s a very cool visual, but honesty unnecessary". What is left of it below, `_drink`, is never
+##   (He no longer drinks the swamp dry. What is left of it below, `_drink`, is never
 ##   begun. In its place, as his second half begins, comes HIS PINK LASER: it follows the hero for a few seconds; who keeps running is safe.)
 ##   ACT TWO, till 30: besides, his arm sweeps on after it has fallen; and BOTH ARMS RAKE all that lies on the stone into his open mouth: a wreck jams it.
 ##     (Where the cult's obelisks stand they burn now, and he is warded but in his own mouth; an arm of his that falls across one breaks it.)
@@ -32,7 +32,7 @@ const BITE := {"set": 0.7, "pull": 4.4, "warn": 0.9, "hit": 0.2, "gone": 0.24, "
 const JAM := {"come": 0.25, "stay": 5.0, "cracks": 0.95, "long": 0.35}
 const SPIT := {"rise": 0.5, "chew": 0.85, "split": 0.45, "throw": 0.42, "fly": 0.64, "skid": 0.5, "r": 1.75, "end": 0.5}
 const EYE := {"rise": 0.5, "split": 0.45, "climb": 0.45, "sway": 0.85, "aim": 0.38, "strike": 0.13, "r": 1.35, "stuck": 1.7, "back": 0.4}
-## HIS PINK LASER (the owner, 25 December 2026: "I'd like some pink eye lasers tho"; "A big laser that follows you.  Keep running to stay safe"; "Last a few seconds"). He comes up and looks as
+## HIS PINK LASER. He comes up and looks as
 ## before his eye strikes; `load`: his light turns pink and is drawn into his eye, a thin line shows where it will begin (it holds still for the last `set`); `burn`: it follows the hero over the
 ## stone, slower than he runs (from `slow` to `fast` tiles a second; he 4.6), and burns who is within `r`; then the eye falls on the stone, spent, and lies there: one strikes it.
 const LASER := {"rise": 0.5, "split": 0.45, "climb": 0.45, "load": 1.2, "set": 0.4, "burn": 3.6, "slow": 3.2, "fast": 4.1, "r": 0.8, "tick": 0.36, "fall": 0.44, "lies": 1.5, "back": 0.4}
@@ -458,8 +458,7 @@ func start(k: String, p: Vector2, ev: Array) -> void:
 			ev.append({"t": "drinks"})
 
 
-## WHERE HIS ARM COMES UP: anywhere in the water round the stone, another place each time, and never where his eye is (the owner, 25 December: "The tentacles don’t come out
-## of the eye, you know what I mean?  They can pop up randomly anywhere."). From where it reaches whom he wants, and so that it does not lie over his eye.
+## WHERE HIS ARM COMES UP: anywhere in the water round the stone, another place each time, and never where his eye is. From where it reaches whom he wants, and so that it does not lie over his eye.
 static var ways: Array = []          # (told by a check: shares of the way round)
 var stirs := Vector2.INF
 var arm_was := Vector2.INF
@@ -573,8 +572,8 @@ func _arm(dt: float, p: Vector2, dodging: bool, ev: Array) -> void:
 		_done()
 
 
-## AN OBELISK STANDS BEFORE EACH END OF THE STONE: an arm from there comes up beside it, so that it falls past it and never through it, nor drags through it
-## (the owner, 25 December: "I want you to really be careful of the water and the platform clipping with the body and tentacles"). One that burns he may fall across: it breaks.
+## AN OBELISK STANDS BEFORE EACH END OF THE STONE: an arm from there comes up beside it, so that it falls past it and never through it, nor drags through it.
+## One that burns he may fall across: it breaks.
 var burns := [false, false, false]
 func _past_post(most: float) -> void:
 	var r: Vector2 = mv["root"]

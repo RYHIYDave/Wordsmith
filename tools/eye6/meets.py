@@ -1,5 +1,4 @@
-# WHERE HE MEETS THE WATER AND THE STONE, measured in every picture of a film (the owner, 25 December 2026: "I want you to really be careful of the water and the platform
-# clipping with the body and tentacles"): python tools/eye6/meets.py <tells> [first s] [last s]; <tells> is written by the film itself (tools/eye6/film.sh ... --tells=<file>).
+# WHERE HE MEETS THE WATER AND THE STONE, measured in every picture of a film: python tools/eye6/meets.py <tells> [first s] [last s]; <tells> is written by the film itself (tools/eye6/film.sh ... --tells=<file>).
 #  1 dots of him, of his arms and his tongue IN the stone: none.   2 dots of him over the water that the stone would hide (he would look sliced by its edge): none.
 #  3 how much open water is seen between him and the stone, in the picture's own dots: never under 12.   4 the lowest of what hangs from his eye: over the water.
 #  8 the three obelisks (they stand beside the two ends and before the near side): how near his arm or his tongue comes to one, lengths; under 0 it is in it. (The end of an arm that takes hold of one is wound round it.)

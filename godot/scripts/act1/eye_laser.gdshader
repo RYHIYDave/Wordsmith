@@ -1,4 +1,4 @@
-// HIS PINK LASER (floor 10, eye_feast_draw.gd `_ray`; the owner, 25 December 2026: "A big laser that follows you"). Painted dot by dot in hard steps, seven tones from wine to white: a white
+// HIS PINK LASER (floor 10, eye_feast_draw.gd `_ray`). Painted dot by dot in hard steps, seven tones from wine to white: a white
 // heart, two strands wound round it, an edge that licks like fire, swells that run down it from his eye to the stone; a star where it leaves him, a crown of fire where it strikes.
 // `load`: before it, his light drawn into his eye, and the thin line that shows where it will begin.
 shader_type canvas_item;

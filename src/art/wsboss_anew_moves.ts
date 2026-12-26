@@ -91,10 +91,10 @@ export const stirrup = (B: Omit<BoarN, 'legs'>, q: number): V3 => boarPt(B, [0.6
 export const seatAt = (B: BoarN): { at: V3; f: V3; l: V3; u: V3 } => ({ at: boarPt(B, [1, 0, 37.4]), f: boarDir(B, [1, 0, 0]), l: boarDir(B, [0, 1, 0]), u: boarDir(B, [0, 0, 1]) });
 
 // === HIM ==================================================================================================================================================
-/** GAUNT (his pick of 12 Nov: “I think he’s a little taller than the hero”; hollow, long in the arm, never a smith's shoulders). */
+/** GAUNT. */
 export const WN_BODY: Build = { ...buildOf(73, 1.2, { shoulders: 1.0, chest: 0.94, depth: 0.95, waist: 0.8, hips: 0.88, legs: 1.02, arms: 1.06, trunk: 1.0, limbs: 0.84 }), pad: 0.6, neck: 9 };
 const B0 = WN_BODY;
-/** HIS STAFF (“His burning rune-staff held high (Recommended)”), from its foot to the middle of the ring at its head: taller than he is. */
+/** HIS STAFF, from its foot to the middle of the ring at its head: taller than he is. */
 export const TONGS = 97;
 const PELVIS0 = solve(B0, { ...standing(B0) } as never).pelvis[2];
 
@@ -134,7 +134,7 @@ const NONE: Cast = { raise: 0, hammer: 0, write: 0, stroke: 0 };
 /** One key of a gesture: when; what the boar does over its stand; how he sits (`c`), and what of his pose is said outright. `quick`: struck, slow to go and gone. */
 interface Key { t: number; b?: Partial<Record<'pitch' | 'low' | 'look' | 'roll' | 'z' | 'x', number>>; c?: Partial<Cast>; ch?: (p: Pose) => Partial<Pose>; quick?: boolean }
 const AT_REST: Omit<Key, 't'> = {};
-/** HE WRITES (“have him like create it”): his bare hand up before him at the height of his face, the staff held off to his other side. */
+/** HE WRITES: his bare hand up before him at the height of his face, the staff held off to his other side. */
 const WRITES: Omit<Key, 't'> = { b: { low: 6 }, c: { write: 1 }, ch: (p) => ({ faceTurn: 8, tilt: p.tilt - 4, out: 12 }) };
 /** ONE BLOW FOR ONE WORD (25 December, half of the meld's forge): the staff lifted in his fist and its foot struck once on the saddle's iron, all of him behind it and the boar giving under it; the word springs up burning out of the iron, to his open hand. */
 const LIFTED: Omit<Key, 't'> = { b: { pitch: 2, low: -4 }, ch: (p) => ({ rz: p.rz + 15, tilt: p.tilt - 5, bend: -8, faceUp: 0, pz: p.pz + 4, lx: 9, ly: 8, lz: -12 }) };
@@ -221,7 +221,7 @@ function footAt(t: number): Pose {
   const T = FOOT_LONG, u = ((t % T) + T) % T, br = Math.sin((u / T) * TAU * 3), j = bump(u, 1.5, 2.1) - 0.8 * bump(u, 3.3, 3.9);
   return { ...TALL, pz: TALL.pz + 0.5 * br, bend: TALL.bend - 1.6 * br, hunch: TALL.hunch + 1.2 * br, faceTurn: 16 * j, faceTilt: -7 * j, faceUp: TALL.faceUp + 1.5 * br, lz: TALL.lz + 0.8 * br, lx: TALL.lx + 1.2 * Math.sin((u / T) * TAU * 2), rz: TALL.rz + 0.7 * br, twist: 8 + 3 * j };
 }
-/** THE MELD, FORGED BEFORE ONE'S EYES (the owner, 25 December, of the end boss: “a little more to show the melds coming together in his attack”; godot/scripts/act3/ws_anew_rules.gd MELD the same numbers): his word
+/** THE MELD, FORGED BEFORE ONE'S EYES: his word
  *  springs up on his open hand; his shade closes its fist on the second; THREE BLOWS, faster each time, the shade's word down on his like a smith's hammer, he braced under it, knees and staff giving; at the third
  *  they are one, and it turns once over his staff's head while he holds it up; he swings the staff round and slams it down. `high`: the same, his word held over his head, out of reach (never twice running). */
 export const MELD_N = { call: [0.04, 0.35] as const, its: [0.32, 0.7] as const, hits: [31 / 30, 40 / 30, 48 / 30] as const, force: [0.8, 0.95, 1.3] as const, one: 48 / 30, swing: [1.94, 64 / 30] as const, slam: 66 / 30, long: 97 / 30, same: 1.9 };
@@ -260,7 +260,7 @@ function spentPose(t: number): Pose {
   const e = sm(t / 0.35) * (1 - sm((t - (SPENT.long - 0.45)) / 0.45)), br = Math.sin(t * TAU * 1.6), p = mixP(footAt(t), SAGGED, e);
   return { ...p, hunch: p.hunch + 5 * br * e, bend: p.bend + 2.5 * br * e, pz: p.pz + 1.2 * br * e, faceUp: p.faceUp - 3 * br * e };
 }
-/** HIS END, one thing after the other (“overwhelmed by the word power he is using and implodes in pink energy that dissipates into tiny runes that blink out until nothing is left”): struck; the
+/** HIS END, one thing after the other: struck; the
  * runes run up out of his skin faster than he can speak them; his shade stoops down over him and is drawn into him; all light runs to him, he is crushed to a point, and it is dark for a beat;
  * it bursts; the tiny runes hang over the whole floor and blink out one by one; the staff, which has stood where he drove it, falls last. */
 export const END = { struck: 0.3, run: [0.3, 2.2] as const, shade: [1.35, 2.45] as const, implode: [2.45, 2.72] as const, dark: [2.6, 3.1] as const, burst: 3.1, runes: [3.1, 5.5] as const, staff: [4.35, 4.85] as const, long: 5.9 };

@@ -851,7 +851,7 @@ static func _veils(S, o: Vector2, r: float, a: float, seed: float) -> void:
 	S.patch("veil", o + Vector2(-r * 0.1, -4.0 + r * 0.14), Vector2(r * 0.85, r * 0.30), Color(fposmod(seed * 0.83 + 0.6, 1.0), 0, 0, 0.72 * a), 0, o.y + r * 0.3)
 
 
-## HE WRITES HIS WORD ON THE AIR, stroke by stroke, the bare symbol, before his open hand; it burns there; then what it makes comes out of it (“just the symbol carved into it ... have him like create it”).
+## HE WRITES HIS WORD ON THE AIR, stroke by stroke, the bare symbol, before his open hand; it burns there; then what it makes comes out of it.
 ## Where it stands (canvas), `t` seconds into the word's move, once it goes: Power's out over the hero, Flame's straight up, Frost's into the floor before him, Lightning's swells, Poison's bursts.
 const GOES := {"power": ["POWER", "cast"], "flame": ["FIRE", "burst"], "frost": ["FROST", "hit"], "lightning": ["BOLT", "crack"], "poison": ["SPORE", "burst"]}
 

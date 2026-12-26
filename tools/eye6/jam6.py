@@ -1,4 +1,4 @@
-# WHAT THE RAKE BROUGHT, BETWEEN HIS TEETH (sequence 8, the owner on 25 December: "The wagon looks really bad in the rake"): the wreck itself, broken in the middle, stands across his mouth, each end
+# WHAT THE RAKE BROUGHT, BETWEEN HIS TEETH (sequence 8): the wreck itself, broken in the middle, stands across his mouth, each end
 # on the teeth of one of his halves, and is rendered WITH him: what of him lies before it hides it, his teeth go into it, its shade lies on him. python jam6.py <out> <part> <of> [name ...]
 # names: h<rl or rr><14 15 16><wagon ram mast>
 from bake6 import *

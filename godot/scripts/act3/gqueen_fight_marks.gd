@@ -32,7 +32,7 @@ const Things := preload("res://scripts/act3/gqueen_things.gd")
 const Sign := preload("res://scripts/act3/gqueen_signs.gd")
 const PAWN := {"life": 3, "hop": 0.34, "high": 30.0, "idle": 0.35, "lean": 0.45, "fall": 0.17, "half": 0.62, "steps": 7, "most": 13.0, "gap": 0.45}
 const SECOND := {"rise": 0.55, "hit": 1.29, "long": 1.85, "reach": 2.3}
-## (the owner of her ring: “It’s good.  But let’s spread it into a big circle maybe 1/2 the arena in diameter and give each mirror a HP bar”: nine tiles across, as he then saw it)
+## (nine tiles across, each glass with a bar of life)
 const RING := {"r": 4.5, "n": 6, "rise": 0.4, "long": 6.4, "shake": 1.3, "aim": 0.55, "life": 2, "hit": 0.8, "wrong": 0.5, "flies": 0.3}
 const SUN := {"rise": 0.45, "from": 0.45, "throws": 1.75, "leg": 0.25, "over": 3.4, "half": 0.4, "every": 1.2, "hit": 0.2, "gone": 0.5}
 const END := {"crack": 1.3, "parts": 3.42}
@@ -675,7 +675,7 @@ static func _ring(P, p: Dictionary, dt: float) -> bool:
 	return left < 2.1
 
 
-## (each glass's bar of life over it, as a monster's: his word, “give each mirror a HP bar”; over everything that stands)
+## (each glass's bar of life over it, as a monster's; over everything that stands)
 static func _bars(c: CanvasItem, p: Dictionary) -> void:
 	if float(p["left"]) >= 0.0 or float(p["t"]) < float(RING["rise"]):
 		return

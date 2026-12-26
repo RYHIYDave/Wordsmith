@@ -2178,7 +2178,7 @@ static func _jammed(f, M: Dictionary, t: float, dt: float) -> void:
 
 ## HIS EYE ON THE PAVING. His tongue lolls out over his lip between his teeth, down the outside of him and along the stone to where it lies; it runs out along that way and is drawn back
 ## along it. At each of his five places a way of its own, for his two halves are not alike: found and measured on his own skin (tools/eye6/tongue_way.py), nowhere nearer to his jaws than five
-## lengths (the owner, 25 December 2026: "sometimes the tongue is clipping through the mouth"). Lengths, from where he stands; from there on to where his eye lies.
+## lengths. In lengths, from where he stands; from there on to where his eye lies.
 const TONGUE_WAY := [
 	[Vector3(0, 30, 0), Vector3(-11, 100, 52), Vector3(-14, 90, 108), Vector3(35, 19, 136), Vector3(85, 20, 145)],
 	[Vector3(0, 30, 0), Vector3(0, 100, 65), Vector3(-10, 91, 110), Vector3(15, 22, 137), Vector3(30, 15, 164)],
@@ -4518,7 +4518,7 @@ static func _sinks(c: CanvasItem, f, M: Dictionary, age: float, gone: float) -> 
 
 
 ## HE KNOCKS AT IT FROM BELOW: when, and how hard, as one hears it (assets/sound/eyf_knock_1.mp3). With every knock the paving over him leaps, a wave of it from his middle outward, higher and
-## higher; at last it stands up over him, ajar. No light comes through it (the owner: "I don't like that the glow from the eye shows through the platform").
+## higher; at last it stands up over him, ajar. No light comes through it.
 const KNOCKS := [[0.02, 0.16], [0.16, 0.20], [0.30, 0.26], [0.42, 0.32], [0.53, 0.42], [0.63, 0.62], [0.72, 0.74], [0.80, 0.90], [0.86, 1.0]]
 static func _knocked(c: CanvasItem, f, b: Dictionary, t: float) -> void:
 	const A := 0.44
@@ -5414,7 +5414,7 @@ static func _spent_in(b) -> Vector3:
 	return Vector3(b.spot.x, maxf(B.ground(b.spot), b.level) + 25.0, b.spot.y)
 
 
-## HIS PINK LASER IN HERE (the owner: "I want the laser to also be an option in the belly"): as on his stone (`_burns`): his gold goes pink and is drawn into the eye, a thin line shows where it begins; it bursts
+## HIS PINK LASER IN HERE: as on his stone (`_burns`): his gold goes pink and is drawn into the eye, a thin line shows where it begins; it bursts
 ## out, the eye held against it on its shaking tongue; it goes after the hero over his own flesh, which it chars; it sputters, the eye drops, and lies there smoking, half shut.
 static func _burns_in(f, e: Vector3, root: Vector3, K: float) -> void:
 	var b = f.belly
@@ -6135,7 +6135,7 @@ static func _spilt() -> Vector4:
 
 
 ## HE IS DEAD. His mouth gives up the hero and all the gold that was in him; his light goes down and out; his halves sag away from each other, and he runs down into the water in strands, like wax.
-## His eye has ended in his stomach and stays there (the owner, 25 December 2026: "The eye is in the stomach, then suddenly on the platform"; "just have the hero end up back on the platform"): what is
+## His eye has ended in his stomach and stays there: what is
 ## seen out here is the hero on the stone, and his open jaws going down behind.
 static func _melts(f, dt: float) -> void:
 	var e: float = float(G["end"]) - OUT

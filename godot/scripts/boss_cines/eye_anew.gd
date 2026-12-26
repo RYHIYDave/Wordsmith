@@ -22,14 +22,13 @@ const NAME := "The Drowned Eye"
 # --- ITS TIMES, seconds from the first step onto the stone ---
 const HUSH := 0.8
 const RINGS := [0.15, 0.5]
-## THE OWNER'S ORDER, 25 December: "it's just a glow in the water, then the center of the eye, the line, the glow submerges, the body comes up, then opens and the tongue
-## and the eye is exposed"; and no light through the stone: it goes round the far side of it, in the water alone.
+## THE ORDER: a glow in the water, the middle of the eye, the line in it; the glow sinks; the body comes up, opens, and the eye on its tongue is seen; and no light through the stone: it goes round the far side of it, in the water alone.
 const LIGHT := 0.35
 const SWEEP := [[0.35, -2.6, -3.2], [1.55, 5.2, -4.3], [2.35, 12.6, -3.7], [2.6, 12.7, -3.6], [3.35, 8.5, -3.1]]
 ## (the centre of it, bright; then the line in it)
 const CORE := [3.3, 3.95]
 const LINED := [4.05, 4.3]
-## (HIS VOICE, the owner's pick, "Voice 2": its words fall at .30, 1.10 and 1.90 of it: "You" as the line looks off to one side, "are" as it comes to him, "seen" as
+## (HIS VOICE: its words fall at .30, 1.10 and 1.90 of it: "You" as the line looks off to one side, "are" as it comes to him, "seen" as
 ## it closes to a thread)
 const VOICE := 4.05
 const FAR := [4.32, 4.44]
@@ -55,7 +54,7 @@ const DIVE := SHUT + 0.72
 const SINKS := 0.62
 const OVER := DIVE + 1.15
 
-## WHERE HE STANDS IN THE WATER (the owner, 25 December: "really be careful of the water and the platform clipping with the body and tentacles"). His near edge at the
+## WHERE HE STANDS IN THE WATER. His near edge at the
 ## water, lengths before his middle, by how far he is open (tools/eye6/feet.py): it stays where it is while he opens, so that open water is seen between him and the stone
 ## in every picture. Shut he is deeper in the water and further off; as he tears open he comes up and forward
 const OPENS := [5.0, 11.0, 15.0, 20.0, 26.0, 33.0, 41.0, 49.0, 56.0, 62.0, 67.0]
@@ -196,7 +195,7 @@ static func snaps(c, _b) -> void:
 
 
 ## Its slip stands in the water under his eye, before it is lifted.
-## (SPOKEN: eyf_seen, the owner's pick of 25 December, "Voice 2")
+## (SPOKEN: eyf_seen)
 static func his_line(c, _b) -> void:
 	var sc = scene_of(c.m)
 	if sc == null:

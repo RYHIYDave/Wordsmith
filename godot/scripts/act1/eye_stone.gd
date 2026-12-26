@@ -1,4 +1,4 @@
-## HIS STONE IS NO BOX (floor 10 as it is painted; the owner, 25 December: "Can the platform not be a perfect square to start with?"): old, its corners gone, clefts in its
+## HIS STONE IS NO BOX (floor 10 as it is painted): old, its corners gone, clefts in its
 ## edges, a sett or two left standing alone, others fallen into the water. What is gone is gone by whole setts. src/art/fen_anew.ts paints it by the same numbers
 ## (assets/eye_feast/feast.json `worn`: how much of a tile is gone off each edge, every half tile along it; below 0: whole there), so what one sees is what one stands on.
 ##   `lay` once, as the place is laid (fen_anew.gd); no place painted, no `lay`: then it is the box it was.

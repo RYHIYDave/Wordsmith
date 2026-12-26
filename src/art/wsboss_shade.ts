@@ -1,4 +1,4 @@
-// HIS SHADE, NOVEMBER'S, PAINTED RICHER (“I take it back, I like the old shade better”): the very figure, bone for bone and solid for solid (endless_boss.ts shadeShapes, paintShade): a tall thin man in a coat and a
+// HIS SHADE, NOVEMBER'S, PAINTED RICHER: the very figure, bone for bone and solid for solid (endless_boss.ts shadeShapes, paintShade): a tall thin man in a coat and a
 // long flaring cloak, on two whole legs in boots, his staff planted. What is new is the paint: the body in four tones of dark wine with the folds of coat and cloak drawn, nearly solid; hair and beard in five;
 // one edge of light down the side the light comes from; two burning eyes under the iron band; in the ring his own rune in clear strokes. Fine lines of the floor run up through him (`lines`; in the
 // game his shader moves them: godot/scripts/act3/ws_anew_shade.gd).

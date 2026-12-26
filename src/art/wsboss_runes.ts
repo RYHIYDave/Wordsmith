@@ -1,8 +1,7 @@
 // WHAT THE WARPED WORDSMITH'S HAND MAKES, as the owner picked it in November (docs/audit/2026-12-24/wsboss-as-picked/his_answers.md), painted as finely as he is:
-//   HIS RUNES: “i want to see the runes i see in my lexicon on thiese attacks”; “not with the stone around it, just the symbol carved into it.  and have him like create it”; “Own colour, pink through
-//     it (Recommended)”: the Lexicon's own symbols, written stroke by stroke, white hot where they are fresh, then the word's colour with his pink down the middle of every stroke.
-//   POISON'S STONES: “have them be poison runes on the ground that trigger like a trap”; “i do like the stone with poison on the ground tho”: round stones sunk in the floor, the poison's rune in them.
-//   LIGHTNING'S BALL: “one big orb that zaps out periodically”; “More crackle”.
+//   HIS RUNES: the Lexicon's own symbols, written stroke by stroke, white hot where they are fresh, then the word's colour with his pink down the middle of every stroke.
+//   POISON'S STONES: round stones sunk in the floor, the poison's rune in them.
+//   LIGHTNING'S BALL: one great orb that lets its lightning out again and again.
 //   THE TINY RUNES he comes apart into.
 // Pictures only: baked by tools/wsboss_runes_bake.ts, laid by godot/scripts/act3 (ws_anew_*.gd).
 import { Px, rgba } from '../engine/px';

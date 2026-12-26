@@ -1,5 +1,4 @@
-## THE TINKERER'S SALVO, MADE ANEW (the owner, 25 Dec 2026: “The rockets look flat and the laser and targeting needs to be more interactive.  Like a red target on enemies locked onto.  And
-## she needs to be able to be move during the laser phase”; “And can we fantasy up the rockets?  They're just like straight up missiles”). In place of big/tinkerer.gd while aimed.gd TINK_DRAGONS is on.
+## THE TINKERER'S SALVO, MADE ANEW. In place of big/tinkerer.gd while aimed.gd TINK_DRAGONS is on.
 ##   HELD: half a wheel of eight burrows swings up over her shoulders; she walks any way at 70 of 100 of her pace and looks where she aims (legs one way, lamp another). HER LASER ends on the first
 ##     thing it meets (one already locked as often as he can be lets it by to a free one behind him). Whoever it touches is LOCKED, a tenth of a second apart, however fast it sweeps: four red corners snap shut on him, and in the fan a lid flies up and a small dragon looks at
 ##     him. The same one again after a quarter of a second, while there is room on him: a small foe takes one, a big one two or three, a boss all eight, each at another place of his body.

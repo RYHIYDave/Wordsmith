@@ -122,7 +122,7 @@ const SW = 17, SD = 11;
 const toStone = (x: number, y: number): [number, number] => { const dx = x - stoneAt!.cx, dy = y - stoneAt!.cy; return [SW / 2 + (dx - dy) * R2, SD / 2 + (dx + dy) * R2]; };
 export const fromStone = (u: number, v: number): [number, number] => { const a = u - SW / 2, b = v - SD / 2; return [stoneAt!.cx + (a + b) * R2, stoneAt!.cy + (b - a) * R2]; };
 
-/** HOW HIS STONE HAS WORN: it is no box (the owner, 25 December: "Can the platform not be a perfect square to start with?"). So much of a tile is gone off its far, its near, its left
+/** HOW HIS STONE HAS WORN: it is no box. So much of a tile is gone off its far, its near, its left
  *  and its right edge, every half tile along it (below 0: there it is whole still, its old edge); what is gone is gone by whole setts, along their joints. The numbers are the fight's
  *  own, for it goes by the same where one can stand: godot/assets/eye_feast/feast.json `worn`, act1/eye_feast.gd. */
 export type Worn = { far: number[]; near: number[]; left: number[]; right: number[]; kept: number[][]; fallen: number[][] };

@@ -1,5 +1,4 @@
-// THE TINKERER IN HER SALVO, MADE ANEW (25 Dec 2026, the owner: “The rockets look flat and the laser and targeting needs to be more interactive ... And she needs to be able to be move during the
-// laser phase”): the rack stands over her shoulders by itself (art/tinkerer_dragon.ts), so both her hands are her own: her laser lamp in her left, held out before her, her goggles down on her eyes;
+// THE TINKERER IN HER SALVO, MADE ANEW: the rack stands over her shoulders by itself (art/tinkerer_dragon.ts), so both her hands are her own: her laser lamp in her left, held out before her, her goggles down on her eyes;
 // her wrench low before her right hip. SHE WALKS ANY WAY WHILE SHE AIMS: her hips and her feet go the way she walks, her chest, her arm and her eyes stay on the lamp. Backward is the same walk run back.
 // Numbers only, as art/tinkerer_moves_anew.ts; painted by art/tinkerer_moves_anew_paint.ts.
 import { TINKERER_BODY as B } from '../dev/sculpt_tinkerer';

@@ -1,4 +1,4 @@
-# IS HIS TONGUE CLEAR OF HIS JAWS, in every picture of a film (the owner, 25 December 2026: "sometimes the tongue is clipping through the mouth"): beside rig6.pkl:
+# IS HIS TONGUE CLEAR OF HIS JAWS, in every picture of a film: beside rig6.pkl:
 # python tongue_film.py <tells> [first s] [last s]: joint by joint, from the very joints the game laid and the pose he was in: how far its skin is from the skin of his jaws and from his
 # teeth, lengths; under 0 it is in them. Only what is over the water counts. One line for each stretch of pictures in which it is nearer than 6, and the nearest of all.
 import sys,json,numpy as np, shots6

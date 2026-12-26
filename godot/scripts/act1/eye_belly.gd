@@ -40,8 +40,7 @@ const CART_R := 38.0
 const MEN := {"most": 4, "life": 0.028, "wake": 0.8, "pace": 1.8, "near": 1.0, "wind": 0.55, "reach": 1.25, "mult": 0.5, "after": 0.7, "fall": 0.5}
 const SLAP := {"first": 6.5, "every": [8.5, 11.0], "warn": 1.15, "reel": 0.8, "fly": 0.6}
 
-## HE EATS THE FLOOR (act1/eye_feast.gd, `laid`): no blows from outside; his heart beats, and the bile rises. (His stomach clenched too, a fold that ran through all of it: the owner, 25 December
-## 2026: "I don’t understand the wave that goes through the whole belly", and "Take it out (Recommended)". It is gone.)
+## HE EATS THE FLOOR (act1/eye_feast.gd, `laid`): no blows from outside; his heart beats, and the bile rises. (His stomach clenched too, a fold that ran through all of it. It is gone.)
 const CLENCH := {"beat": 1.5}
 ## (this is his belly in HE EATS THE FLOOR)
 static var clenches := false
@@ -50,7 +49,7 @@ const RAMP := 34.0
 ## AND HIS TONGUE HANGS FROM THE ROOF LIKE A BELL'S CLAPPER (his word, 24 Dec 2026: no beam, no laser): it swings once round the whole hall, ends over the hero, is
 ## drawn up, and comes down eye first where he stands; there it sticks for two seconds, and its lid cannot close. No light looks for anybody.
 const CLAPPER := {"swing": 1.9, "aim": 0.46, "wide": Vector2(232.0, 128.0), "high": 74.0, "flesh": 2.0, "wood": 3.0}
-## HIS PINK LASER, IN HERE TOO (the owner, 25 December 2026: "I want the laser to also be an option in the belly"): as on his stone (eye_feast.gd LASER, whose numbers these are): one of the three
+## HIS PINK LASER, IN HERE TOO: as on his stone (eye_feast.gd LASER, whose numbers these are): one of the three
 ## things his eye does each time it comes down; never twice running. It hangs high at the back; `load`: his light goes pink and into it, a thin line shows where it begins (still for the last `set`);
 ## `burn`: after the hero, slower than one runs; his own drowned burn in it as far as its fire reaches (`men`); `fall`: it is spent and drops, and lies there for `lies`: one strikes it.
 const LASER := {"load": 1.2, "set": 0.4, "burn": 3.6, "slow": 3.2, "fast": 4.1, "r": 0.8, "men": 1.7, "tick": 0.36, "fall": 0.44, "lies": 1.5, "mult": 0.5}

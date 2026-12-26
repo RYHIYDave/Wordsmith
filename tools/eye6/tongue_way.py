@@ -1,5 +1,5 @@
 # HOW HIS TONGUE COMES OUT OF HIS JAWS (his maw held open, eye_feast_draw.gd `_eye_out`): how far the skin of it is from the skin of his jaws, joint by joint, lengths; under 0 it is in them.
-# The owner, 25 December 2026: "sometimes the tongue is clipping through the mouth." Beside rig6.pkl: python tongue_way.py '<way as json, from where he stands>' [thick] [pose names]
+# Beside rig6.pkl: python tongue_way.py '<way as json, from where he stands>' [thick] [pose names]
 import sys,json,pickle,numpy as np; from scipy.spatial import cKDTree; from rig6 import Pose; import shots6
 D=pickle.load(open('rig6.pkl','rb')); L=44.; _S={}
 def skin(n):

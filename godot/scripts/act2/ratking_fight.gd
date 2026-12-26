@@ -1,5 +1,5 @@
 ## THE RAT KING'S NEW FIGHT (floor 12; `RATKING_FIGHT`, off: `--ratkingfight=1`). In place of act2/ratking.gd's moves while it is on; its sluices' clock and lanes stay.
-## Drawn first: docs/audit/2026-12-24/ratking/rat_king_pile.jpg, the owner's yes of 24 Dec 2026 ("Yes, build him"). A HEAVING HEAP OF RATS, every tail tied into one
+## Drawn first: docs/audit/2026-12-24/ratking/rat_king_pile.jpg, the owner's yes of 24 Dec 2026. A HEAVING HEAP OF RATS, every tail tied into one
 ## knot, the little king on top. EVERYTHING HE DOES COSTS HIM RATS, AND THEY RUN HOME (act2/ratking_heap.gd: they are fifty single rats, in the game too):
 ##   HE WALKS by rolling over himself.
 ##   THE STRING (`string`), his everyday blow, about half of all he does: six of them, tied tail to tail, run out behind him and swing once round, low, teeth first. The
