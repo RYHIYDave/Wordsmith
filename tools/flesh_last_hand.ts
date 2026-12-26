@@ -38,17 +38,19 @@ export const STEP_LONG = 0.28, REAR_LONG = 0.3;
 /** How far its palm is turned to who looks on, from each side. */
 const TO: Record<Side, number> = { front: 0.72, toward: 0.8, frontL: 0.72, sideL: 0.1, backL: -0.7, away: -1, back: -0.7, side: 0.1 };
 const YAW: Record<Side, number> = { front: -24, toward: 0, frontL: 24, sideL: -38, backL: 0, away: 0, back: 0, side: 16 };
+/** How far it is seen from behind as it goes on its fingers. */
+const AWAY: Record<Side, number> = { front: 0, toward: 0, frontL: 0, sideL: 0.2, backL: 0.75, away: 1, back: 0.75, side: 0.2 };
 /** Toward who looks on, over the floor, as each side has it. */
 const SEEN = Object.fromEntries(SIDES.map((s) => { const q = stage(EIGHT_VIEW[s], 0, 0).at, y0 = q([0, 0, 0])[1]; return [s, norm([q([1, 0, 0])[1] - y0, q([0, 1, 0])[1] - y0, 0])]; })) as unknown as Record<Side, V3>;
 const HELD = Object.fromEntries(SIDES.map((s) => [s, rears(1, -1, TO[s], YAW[s])])) as Record<Side, Hold>, HEAP = Object.fromEntries(SIDES.map((s) => [s, heap(HELD[s], TIMES.fall)])) as Record<Side, ReturnType<typeof heap>>;
 const MADE: Record<string, (b: Solid7, m: PropStuffs, i: number, s: Side) => void> = {
   drop: (b, m, i) => lastHand(b, m, drops(TIMES.drop[i] / 0.18)),
   stand: (b, m, i) => lastHand(b, m, stands(0, i)),
-  burn: (b, m, i) => lastHand(b, m, stands(Math.min(1, i / 3), i), 0.12 + 0.26 * i, i),
-  step: (b, m, i) => lastHand(b, m, steps(TIMES.step[i] / STEP_LONG), 1.3, i),
+  burn: (b, m, i, s) => lastHand(b, m, stands(Math.min(1, i / 3), i, AWAY[s]), 0.12 + 0.26 * i, i),
+  step: (b, m, i, s) => lastHand(b, m, steps(TIMES.step[i] / STEP_LONG, AWAY[s]), 1.3, i),
   rear: (b, m, i, s) => lastHand(b, m, rears(TIMES.rear[i] / REAR_LONG, -1, TO[s], YAW[s]), 1.3, i),
   shake: (b, m, i, s) => lastHand(b, m, rears(1, i, TO[s], YAW[s]), 1.3, i),
-  slide: (b, m, i, s) => slides(b, m, HELD[s], TIMES.slide[i], SEEN[s]),
+  slide: (b, m, i, s) => slides(b, m, HELD[s], TIMES.slide[i], SEEN[s], undefined, 1, TO[s] > 0.5),
   bare: (b, m, _i, s) => slides(b, m, HELD[s], SLIDES + 0.04, SEEN[s]),
   fall: (b, m, i, s) => slides(b, m, HELD[s], SLIDES + 0.2, SEEN[s], HEAP[s][i], 1 - 0.7 * Math.min(1, TIMES.fall[i] / 0.42)),
 };

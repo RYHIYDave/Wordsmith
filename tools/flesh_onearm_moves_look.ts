@@ -3,7 +3,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { paintFa } from '../src/art/fleshmancer_anew';
-import { ONE_MOVES, pictureOf } from '../src/art/fleshmancer_onearm_moves';
+import { ONE_MOVES, pictureOf, letGo } from '../src/art/fleshmancer_onearm_moves';
 import { staffClear } from '../src/art/fleshmancer_onearm_staff';
 import { EIGHT_VIEW } from '../src/art/facings_turn';
 import { BIG } from '../src/art/fleshmancer_fight_moves';
@@ -22,7 +22,7 @@ if (part === undefined) {
     if (only && !only.split(',').includes(String(i))) continue;
     if (n++ % N !== Number(part)) continue;
     const { fr, o } = pictureOf(ONE_MOVES[m], i, side, /^(ends|staff)/.test(m) ? undefined : staffClear(ONE_MOVES[m], side)); let b: Solid7 | null = null; const add = o.add, view = EIGHT_VIEW[side as 'front'];
-    const p = paintFa(fr, view, { ...o, canvas: C, add: (q, k, s) => { b = q; add?.(q, k, s); } }).px, f = `${out}/${m}_${side}_${String(i).padStart(3, '0')}`;
+    const p = paintFa(fr, view, { ...o, canvas: C, add: (q, k, s) => { b = q; if (m.startsWith('staff')) letGo(q); add?.(q, k, s); } }).px, f = `${out}/${m}_${side}_${String(i).padStart(3, '0')}`;
     writeFileSync(`${f}.png`, encodePng(C.w, C.h, Buffer.from(p.d.buffer, p.d.byteOffset, p.d.length)));
     writeFileSync(`${f}_sh.png`, encodePng(C.w, C.h, shade(b!, stage(view, C.ax, C.ay, C).at as never, C, BIG)));
   }

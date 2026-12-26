@@ -4,6 +4,7 @@
 //   WHAT IS HEAVY HANGS AFTER: hips, then chest, then the arm; the robe is a chain hung from his hips, stepped 120 times a second.
 //   NO MOMENT IS A STOP: a value goes through a moment that lies on its way and rests only where it turns; what lands comes in ever faster and stops dead (`!`).
 // Everything is told on the floor of the place where the move began (x before him, y to his left, z up; 29.92 of these are a tile); how far that place itself goes is `root`.
+import type { Solid7 } from './anew_solid';
 import { EYES, LONG2, MOMENTS, moment, rootTwo, turned } from './fleshmancer_onearm';
 import type { Foot, Great, Moment } from './fleshmancer_onearm';
 import { FA_BODY, clamp, staffOfAnew } from './fleshmancer_anew';
@@ -625,14 +626,16 @@ const ends: OneMove = {
   feet: [[[0, FL], [2.1, FL], [2.36, F([-14, 9, 8], 16, 74, [0.5, 0.2, -1])], [2.5, F([-14, 9, 8], 16, 74, [0.5, 0.2, -1])], [ENDS.gone, F([-14, 9, -230], 16, 74, [0.5, 0.2, -1])]], [[0, FR], [2.0, FR], [2.28, F([-10, -20, 8], -20, 74, [0.5, -0.2, -1])], [2.5, F([-10, -20, 8], -20, 74, [0.5, -0.2, -1])], [ENDS.gone, F([-10, -20, -230], -20, 74, [0.5, -0.2, -1])]]],
   staff: [[0, POLE], [0.55, { ...POLE, way: [0.02, 0.12], high: 40 }], [0.72, { foot: [16, -35, 14], way: [0.06, 0.06], high: 34 }], [ENDS.lifts, HIGHUP, '<'], [1.3, { ...HIGHUP, way: [-0.1, 0.06] }], [ENDS.back, { foot: [14, -34, 40], way: [-0.34, 0.24], high: 24 }], [1.52, { foot: [18, -38, 26], way: [-0.42, 0.3], high: 30 }], [1.76, { foot: [16, -37, 0], way: [0.03, 0.03], high: 42 }, '!'], [6, { foot: [16, -37, 0], way: [0.02, 0.03], high: 30 }]],
 };
-/** THE STAFF GOES OVER, the last of all: away from who looks on or to his right, whichever way is clear; slowly, then all at once; its skull strikes the stones, once more, and it lies. */
+/** THE STAFF GOES OVER, the last of all, whichever of four ways is clear: to his right, away from who looks on, toward them, to his left; slowly, then all at once; its skull strikes the stones, once more, and it lies. */
 const staffOver = (x: number, y: number): OneMove => {
   const N = { ...DOWN_, pz: -260, pitch: 40, bend: 38, heat: 0, eyes: 0, jaw: 0.3 }, F0: Pole = { foot: [16, -37, 0], way: [0.02, 0.03], high: -90 }, to = (deg: number, slip = 0): Pole => { const g = (deg * Math.PI) / 180; return { foot: [16 - x * slip, -37 - y * slip, deg > 60 ? 0.38 : 0], way: [x * Math.sin(g) + 0.02 * Math.cos(g), y * Math.sin(g) + 0.03 * Math.cos(g), Math.cos(g)], high: -90 }; };
   return { ...ends, long: ENDS.lies, times: [0, 0.08, 0.16, 0.22, 0.28, 0.33, 0.37, 0.405, ENDS.tips, 0.49, 0.55, 0.62], body: [[0, N], [ENDS.lies, N]], more: undefined, gone: 0, arm: [[-2, { ...HAND, p: P0 }], [-1, { w: [30, 30, -200], d: [0.5, 0, -0.8], c: 0.5, p: [-0.5, 1, 0.3] }], [ENDS.lies, { w: [30, 30, -200], d: [0.5, 0, -0.8], c: 0.5, p: [-0.5, 1, 0.3] }]],
     feet: [[[0, F([-14, 9, -230], 16, 74, [0.5, 0.2, -1])]], [[0, F([-10, -20, -230], -20, 74, [0.5, -0.2, -1])]]],
     staff: [[0, F0], [0.08, to(4)], [0.16, to(12)], [0.22, to(22)], [0.28, to(36)], [0.33, to(51, 1)], [0.37, to(64, 2)], [0.405, to(75, 3)], [ENDS.tips, to(83.5, 4), '!'], [0.49, to(77, 5)], [0.55, to(80, 5)], [0.62, to(83.5, 5), '!'], [ENDS.lies, to(83.5, 5)]] };
 };
-const staffL = staffOver(0.24, -0.97), staffB = staffOver(-0.86, -0.51);
+const staffL = staffOver(0.24, -0.97), staffB = staffOver(-0.86, -0.51), staffF = staffOver(0.93, -0.36), staffR = staffOver(0.6, 0.8);
+/** (as it falls nobody holds it any more: his right hand, that goes with it wherever it lies, is taken out) */
+export const letGo = (b: Solid7): void => { const his = new Set(b.parts().flatMap((n, i) => (/^(hand|fore|sleeve|cuff)R/.test(n) ? [i] : []))), T = b.tris.filter((t) => !his.has(t.g)); b.tris.length = 0; for (const t of T) b.tris.push(t); };
 // THE STAFF'S OWN FIRE, AND THREE SPELLS OUT OF IT ------------------------------------------------------------------------------------------------------------------------
 /** THE FLAME: the staff comes up off the floor; he leans back, its skull opens its jaws and draws breath; and he throws himself in behind it: the staff level under his arm, the skull looking out over its end.
  * The fire breaks out of its jaws at `goes`. */
@@ -718,4 +721,4 @@ const slam: OneMove = {
   feet: [[[0, FL], [0.3, FL], [0.4, F([10, 9, 8], 18, 6)], [0.5, LS, '!'], [0.97, LS], [1.03, heeled(LS, 50)], [1.08, F([30, 9, 14], 8, 60, [0.8, 0.2, -0.4])], [1.16, F([24, 9, 7], 6, 66, [0.9, 0.2, -0.5]), '!'], [2.2, F([24, 9, 7], 6, 66, [0.9, 0.2, -0.5])], [2.34, F([40, 10, 7], -14, 30)], [2.46, Z8.feet[0], '!']], [[0, FR], [0.42, FR], [0.52, F([-8, -22, 6], -34, 14)], [0.62, RS, '!'], [0.92, RS], [1.0, F([6, -20, 12], -26, 40)], [1.07, F([38, -20, 16], -16, -12, [1, -0.1, 0.5])], [SLAM.hit, RS2, '!'], [2.4, RS2], [2.5, F([52, -24, 5], -44, 18)], [2.6, Z8.feet[1], '!']]],
   staff: [[0, POLE], [0.3, { ...POLE, way: [-0.05, 0.1], high: 41 }], [0.42, { foot: [12, -36, 8], way: [-0.2, -0.05], high: 38 }], [SLAM.up, { foot: [4, -36, 22], way: [-0.42, -0.2], high: 34 }], [0.95, { foot: [2, -36, 23], way: [-0.5, -0.22], high: 34 }], [1.05, { foot: [26, -40, 24], way: [-0.7, -0.3], high: 36 }], [SLAM.hit, { foot: [50, -44, 14], way: [-0.8, -0.35], high: 38 }], [1.24, { foot: [62, -44, 0], way: [-0.3, 0.1], high: 42 }, '!'], [2.3, { foot: [62, -44, 0], way: [-0.16, 0.12], high: 42 }], [2.44, { foot: [62, -46, 6], way: [-0.1, 0.06], high: 42 }], [2.56, Z8.staff, '!']],
 };
-export const ONE_MOVES: Readonly<Record<string, OneMove>> = { staffL, staffB, idle, walk, swing, throw: throw_, off, halt, turnL: turnBy(1), turnR: turnBy(-1), rib, call, takes, reel: reelOf(KD, LD), reelS: reelOf(HAND, FL), sink, burst, onback, puts, idle1, walk1, turn1L: turn1By(1), turn1R: turn1By(-1), leap, falls1, drops, cut0, cut1, ends, flame, fireL: fireBy(1), fireR: fireBy(-1), flameout, knock, lever, slam };
+export const ONE_MOVES: Readonly<Record<string, OneMove>> = { staffL, staffB, staffF, staffR, idle, walk, swing, throw: throw_, off, halt, turnL: turnBy(1), turnR: turnBy(-1), rib, call, takes, reel: reelOf(KD, LD), reelS: reelOf(HAND, FL), sink, burst, onback, puts, idle1, walk1, turn1L: turn1By(1), turn1R: turn1By(-1), leap, falls1, drops, cut0, cut1, ends, flame, fireL: fireBy(1), fireR: fireBy(-1), flameout, knock, lever, slam };

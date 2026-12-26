@@ -1798,7 +1798,8 @@ func _ribs(m, dt: float, hero) -> void:
 				var at: Vector2 = r["from"] + a * x1
 				# (out of his hand it comes down on its way, and into it it rises)
 				var high := 44.0 * clampf(1.0 - x1 / 2.6, 0.0, 1.0) if r["state"] == "fly" else 40.0 * clampf(1.0 - (far - x1) / 2.4, 0.0, 1.0)
-				fx.put("rib", "spear", posmod(roundi(a.angle() / TAU * 32.0), 32), at, high)
+				# (painted the other way round: a turn to the left on the floor is one to the right in its pictures)
+				fx.put("rib", "spear", posmod(roundi(-a.angle() / TAU * 32.0), 32), at, high)
 				if x1 >= far:
 					if r["state"] == "home":
 						ribs.erase(r)

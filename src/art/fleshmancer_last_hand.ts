@@ -50,20 +50,21 @@ export const BIG_HAND = 26;
 /** How far one step takes it; where its five tips are as it stands. */
 export const STEP = 34;
 const FEET: readonly V3[] = [[23, -29, 0], [32, -10.5, 0], [31, 9, 0], [19, 27, 0], [-5, -34, 0]];
-/** THE TORN WRIST, short: it goes back from the hand and up, like a neck. */
-const neck = (H: Bare, up: number): V3[] => { const o = norm(at(mul(H.d, -1), UP, up)); return [H.w, at(H.w, H.d, -5.5, o, 1.5), at(H.w, H.d, -9.5, o, 6.5), at(H.w, H.d, -11, o, 13.5)]; };
-/** Standing: it hangs in its five fingers and is never quite still. `k`: how far it has started up as the fire runs into it. */
-export function stands(k = 0, sh = 0): Hold {
-  const H = palm([-12 - 1.5 * k, 0.5 * Math.sin(sh * 2.1), 28 + 5.5 * k + 0.5 * Math.sin(sh * 3)], [1, 0.02 * Math.sin(sh), -0.12 + 0.16 * k], [0.1, 0.05 * Math.sin(sh * 1.7), 1], BIG_HAND);
-  return { ...H, F: FEET.map((T, i) => onTip(H, i, [T[0] - 3.5 * k + (i === 1 ? 0.8 * Math.sin(sh) : 0), T[1] * (1 - 0.05 * k), 0])), stump: neck(H, 1.1 + 0.4 * k) };
+/** THE TORN WRIST, short: it goes back from the hand and up, like a neck; seen from behind (`aw`) it is shorter still, and low, or one would see it and no hand. */
+const neck = (H: Bare, up: number, aw = 0): V3[] => { const o = norm(at(mul([H.d[0], H.d[1], H.d[2] * (1 - aw)], -1), UP, up * (1 - 0.85 * aw))), q = 1 - 0.3 * aw; return [H.w, at(H.w, H.d, -5.5 * q, o, 1.5), at(H.w, H.d, -9.5 * q, o, 6 * q), at(H.w, H.d, -11 * q, o, 12 * q)]; };
+/** Standing: it hangs in its five fingers and is never quite still. `k`: how far it has started up as the fire runs into it. `aw`: how far it is seen from behind (1: quite): then it carries its knuckles high and
+ *  its wrist low, so that one sees its back, and that it is a hand. */
+export function stands(k = 0, sh = 0, aw = 0): Hold {
+  const H = palm([-12 - 1.5 * k + 1.5 * aw, 0.5 * Math.sin(sh * 2.1), 28 + 5.5 * k - 8 * aw + 0.5 * Math.sin(sh * 3)], [1, 0.02 * Math.sin(sh), -0.12 + 0.16 * k + 0.5 * aw], [0.1, 0.05 * Math.sin(sh * 1.7), 1], BIG_HAND);
+  return { ...H, F: FEET.map((T, i) => onTip(H, i, [T[0] - 3.5 * k + (i === 1 ? 0.8 * Math.sin(sh) : 0), T[1] * (1 - 0.05 * k + 0.12 * aw), 0])), stump: neck(H, 1.1 + 0.4 * k, aw) };
 }
 /** COMING DOWN off the arm that is gone: `u` 0 to 1. */
 export function drops(u: number): Hold { const H = palm([-13, 0, told([[0, 40], [0.55, 21, '!'], [1, 28]], u)], [1, 0, told([[0, -0.35], [0.55, 0.05], [1, -0.12]], u)], [0.1, 0, 1], BIG_HAND); return { ...H, F: FEET.map((T, i) => onTip(H, i, [T[0], T[1], told([[0, 15], [0.5, 0, '!'], [1, 0]], u - 0.04 * i)])), stump: neck(H, 1.1) }; }
 /** ONE STEP, `u` 0 to 1: it crouches back, is thrown forward and up, its two foremost fingers far out; they strike and are dragged home over the stone; it comes down on them with all its weight, and up. */
-export function steps(u: number): Hold {
+export function steps(u: number, aw = 0): Hold {
   const x = told([[0, 0], [0.12, -2.5], [0.5, 21], [0.72, 32, '!'], [1, STEP]], u), z = told([[0, 28], [0.13, 23], [0.4, 37], [0.68, 18.5, '!'], [1, 28]], u), p = told([[0, -0.12], [0.13, 0.04], [0.36, 0.34], [0.64, -0.42], [0.84, -0.2], [1, -0.12]], u), y = 2.2 * Math.sin(u * Math.PI * 2);
-  const H = palm([-12 + x, y, z], [1, 0, p], [0.1, 0.1 * Math.sin(u * Math.PI * 2), 1], BIG_HAND), go = [[0.08, 0.55], [0.1, 0.58], [0.26, 0.7], [0.3, 0.76], [0.2, 0.78]];
-  return { ...H, F: FEET.map((T, i) => { const [a, c] = go[i], v = clamp((u - a) / (c - a)), far = i < 2 ? 12 : i < 4 ? 5 : 3, on = u < a ? 0 : u < c ? (STEP + far) * smooth(v) : STEP + far * (1 - smooth((u - c) / (0.97 - c))); return onTip(H, i, [T[0] + on, T[1] * (1 + (i < 2 ? 0.12 : 0) * Math.sin(v * Math.PI)), (i < 2 ? 21 : 13) * Math.sin(Math.PI * v ** 0.85)]); }), stump: neck(H, 1.1 + 0.9 * Math.sin(u * Math.PI)) };
+  const H = palm([-12 + x + 1.5 * aw, y, z - 8 * aw], [1, 0, p + 0.5 * aw], [0.1, 0.1 * Math.sin(u * Math.PI * 2), 1], BIG_HAND), go = [[0.08, 0.55], [0.1, 0.58], [0.26, 0.7], [0.3, 0.76], [0.2, 0.78]];
+  return { ...H, F: FEET.map((T, i) => { const [a, c] = go[i], v = clamp((u - a) / (c - a)), far = i < 2 ? 12 : i < 4 ? 5 : 3, on = u < a ? 0 : u < c ? (STEP + far) * smooth(v) : STEP + far * (1 - smooth((u - c) / (0.97 - c))); return onTip(H, i, [T[0] + on, T[1] * (1 + 0.12 * aw + (i < 2 ? 0.12 : 0) * Math.sin(v * Math.PI)), (i < 2 ? 21 : 13) * Math.sin(Math.PI * v ** 0.85)]); }), stump: neck(H, 1.1 + 0.9 * Math.sin(u * Math.PI), aw) };
 }
 /** The same, turned so many degrees to its left about its place. */
 function about(H: Hold, deg: number): Hold {
@@ -74,12 +75,12 @@ function about(H: Hold, deg: number): Hold {
 /** ONE LAST GRAB, `u` 0 to 1 (over 1: it stands there, shaking, `sh` where in it): gathered low; up on its heel, flung back, every finger open; and it leans in over him, its ends hooked. `to`: how far its palm
  *  is turned to who looks on (1: straight at him; -1: its back): so much the straighter it stands, or one would see its finger ends and no hand. */
 export function rears(u: number, sh = -1, to = 0, yaw = 0): Hold {
-  const s = sh < 0 ? 0 : 1, tr = (i: number): number => s * (Math.sin(sh * 2.4 + i * 2.1) + 0.6 * Math.sin(sh * 5.3 + i)), on = Math.max(0, to), high = 74 + 21 * on + 6 * Math.max(0, -to);
-  const lean = told([[0, -7], [0.16, -17], [0.42, 48], [0.72, 104 + 4 * on], [1, high]], u) + 1.1 * tr(7), g = (lean * Math.PI) / 180, side = 0.022 * tr(3), H = palm([told([[0, -12], [0.16, -15], [0.45, -9], [1, -4]], u), 0, told([[0, 28], [0.16, 20], [0.45, 14], [0.75, 9], [1, 8.5]], u)], [Math.cos(g), side, Math.sin(g)], [-Math.sin(g), 0, Math.cos(g)], BIG_HAND + 4.5 * smooth((u - 0.1) * 1.3));
+  const aw = Math.max(0, -to), s = sh < 0 ? 0 : 1, tr = (i: number): number => s * (Math.sin(sh * 2.4 + i * 2.1) + 0.6 * Math.sin(sh * 5.3 + i)), on = Math.max(0, to), high = 74 + 21 * on + 6 * Math.max(0, -to);
+  const lean = told([[0, -7 + 26 * aw], [0.16, -17 + 26 * aw], [0.42, 48], [0.72, 104 + 4 * on], [1, high]], u) + 1.1 * tr(7), g = (lean * Math.PI) / 180, side = 0.022 * tr(3), H = palm([told([[0, -12], [0.16, -15], [0.45, -9], [1, -4]], u), 0, told([[0, 28 - 8 * aw], [0.16, 20 - 6 * aw], [0.45, 14 - 2 * aw], [0.75, 9], [1, 8.5]], u)], [Math.cos(g), side, Math.sin(g)], [-Math.sin(g), 0, Math.cos(g)], BIG_HAND + 4.5 * smooth((u - 0.1) * 1.3));
   const off = smooth((u - 0.14) / 0.3), shut = told([[0, 0.5], [0.3, 0.62], [0.72, -0.14], [1, 0.1 - 0.17 * on]], u), sp = told([[0, 1], [0.35, 1.1], [0.72, 1.95], [1, 1.8]], u), each = [0.05, -0.03, 0.03, 0.11], hook = 26 * smooth((u - 0.66) / 0.34) * (1 - 0.68 * on);
   const F = FEET.map((T, i) => { const A = inAir(H, i, i < 4 ? shut + each[i] * smooth((u - 0.6) / 0.4) + 0.04 * tr(i) : mixn(0.4, 0.04, smooth((u - 0.2) / 0.5)) + 0.03 * tr(4), sp, hook * [0.85, 0.7, 1, 1.25, 0.6][i]); return off >= 1 ? A : off <= 0 ? onTip(H, i, [T[0] - 5 * smooth(u / 0.16), T[1] * 0.95, 0]) : between(onTip(H, i, [T[0] - 5, T[1] * 0.95, 0]), A, off); });
   // (its stump goes down behind it, and is what it leans on)
-  const lies = smooth((u - 0.2) / 0.45), N = neck(H, 1.1), D: V3[] = [H.w, [H.w[0] - 8, 0.5, 8.6], [H.w[0] - 15, 1, 8], [H.w[0] - 21, 1.5, 7.4]];
+  const lies = smooth((u - 0.2) / 0.45), N = neck(H, 1.1, aw), D: V3[] = [H.w, [H.w[0] - 8, 0.5, 8.6], [H.w[0] - 15, 1, 8], [H.w[0] - 21, 1.5, 7.4]];
   return about({ ...H, F, stump: N.map((p, i) => lerp3(p, D[i], lies)) }, yaw * smooth((u - 0.15) / 0.5));
 }
 
@@ -87,6 +88,9 @@ export function rears(u: number, sh = -1, to = 0, yaw = 0): Hold {
 const CUTS = new WeakMap<Solid7, number>();
 /** Its flesh where it is torn through: the skin's own family, a tone of rose under it; no blood. */
 const cutOf = (b: Solid7): number => { let q = CUTS.get(b); if (q === undefined) CUTS.set(b, (q = b.stuff({ ramp: ramp7('#432052', '#6a3260', '#8f4a6e', '#b0647c', '#c9828a', '#dda09a', '#ecc0b0'), gain: 1.2, lift: 0.05, whole: 4, takes: 0.4, least: 1 }))); return q; };
+const RAWS = new WeakMap<Solid7, number>();
+/** The torn end of the arm: lighter, or its bones look out of a dark hole like an eye. */
+const rawOf = (b: Solid7): number => { let q = RAWS.get(b); if (q === undefined) RAWS.set(b, (q = b.stuff({ ramp: ramp7('#8f4a6e', '#a45a76', '#b8707f', '#c9828a', '#d79795', '#e2aa9f', '#ecc0b0'), gain: 1, lift: 0.1, whole: 4, takes: 0.4, least: 1 }))); return q; };
 /** The outline of its palm at `u` of its length (art/fleshmancer_hand.ts `back`), met from its middle at `g` radians (0 toward the thumb, a quarter on its back). */
 const ROWS = [[-0.2, 0.24, 0.22, 0.23], [0.04, 0.3, 0.27, 0.27], [0.32, 0.42, 0.31, 0.3], [0.64, 0.52, 0.31, 0.28], [0.9, 0.56, 0.27, 0.22], [1.05, 0.52, 0.17, 0.15]], SHAPE = [[1.02, -0.45], [1.06, 0.2], [0.8, 0.78], [0.5, 0.96], [0.25, 1.05], [0, 1.02], [-0.26, 1], [-0.52, 0.84], [-0.8, 0.66], [-1.05, 0.1], [-0.98, -0.5], [-0.4, -1], [0.4, -1]];
 function onPalm(H: Hold, u: number, g: number, off = 0): V3 {
@@ -128,8 +132,8 @@ function stumpOf(b: Solid7, m: PropStuffs, S: readonly V3[]): void {
   const P = fleshLimb(b, 'stump', S, [7.4, 8.3, 8.4, 7.2], [1, 0, 0.2], 9, 8, { cuts: [], whose: [1], veins: false }), v = norm(sub(S[3], S[2])), e = S[3], x = norm(cross(v, [0.2, 1, 0.1])), y = cross(v, x);
   // (torn: its edge in teeth, the cut a tone of rose)
   const N = 14, tooth = (j: number): number => (j % 2 ? 3.4 : 0.4) + 2.2 * hash(j, 4, 9), rim = Array.from({ length: N }, (_, j) => { const g = (j / N) * Math.PI * 2; return at(e, x, Math.cos(g) * 6.6, y, Math.sin(g) * 6.6, v, tooth(j)); }), foot = Array.from({ length: N }, (_, j) => { const g = (j / N) * Math.PI * 2; return at(e, x, Math.cos(g) * 7.3, y, Math.sin(g) * 7.3, v, -1.5); }), hole = Array.from({ length: N }, (_, j) => { const g = (j / N) * Math.PI * 2; return at(e, x, Math.cos(g) * 3, y, Math.sin(g) * 3, v, -0.6); });
-  b.loft('stump', fleshOf(b).skin[1], [foot, rim]); b.loft('torn', cutOf(b), [rim, hole], { cap: [false, true] });
-  boneOf(b, 'ulna', m.bone, at(P[6], y, 1.6), at(e, v, 8.5, y, 2), 2.5, 1.6); boneOf(b, 'radius', m.bone, at(P[6], y, -2), at(e, v, 5.5, y, -2.4), 2.1, 1.5);
+  b.loft('stump', fleshOf(b).skin[1], [foot, rim]); b.loft('torn', rawOf(b), [rim, hole], { cap: [false, true] });
+  boneOf(b, 'ulna', m.bone, at(P[6], y, 1.6), at(e, v, 11.5, y, 3.6), 2.5, 1.5); boneOf(b, 'radius', m.bone, at(P[6], y, -2), at(e, v, 7.5, y, -4), 2.1, 1.5);
 }
 /** THE HAND, whole. */
 export function lastHand(b: Solid7, m: PropStuffs, H: Hold, run = -1, sh = 0): void { skinned(b, H); stumpOf(b, m, H.stump); sewnUp(b, m, H, run, sh); }
@@ -182,8 +186,9 @@ function rest(b: Solid7, nm: string, { Q, hinge }: Fin, k: number, sk: number, t
   const dir = [0, 1, 2].map((j) => norm(sub(Q[j + 1], Q[j]))), N = 10, on = (u: number): [V3, V3] => { const j = Math.min(2, Math.max(0, Math.floor(u))); return [lerp3(Q[j], Q[j + 1], u - j), dir[j]]; };
   const row = (u: number, w: number, lip = 0): V3[] => { const [p, t] = on(u), s = norm(sub(hinge, mul(t, dot(hinge, t)))), up = cross(t, s), o = norm(sub([0, 0, -1], mul(t, -t[2])), up); return Array.from({ length: N }, (_, j) => { const g = ((j + 0.5) / N) * Math.PI * 2, r = at(mul(up, Math.cos(g)), s, Math.sin(g)), q = w * k * (1 + 0.14 * (hash(Math.round(u * 7), j, 5) - 0.5)); return at(p, r, q, t, -lip * k * (0.35 * hash(j, 3, 8) + 0.9 * Math.max(0, dot(r, o)))); }); };
   const S: V3[][] = [row(-0.16, 0.96)]; for (let u = 0.25; u < to - 0.6; u += 0.42) S.push(row(u, 0.97));
-  const f = (d: number): number => Math.max(-0.1, to - d); S.push(row(f(0.55), 1.0), row(f(0.42), 1.17), row(f(0.3), 1.04), row(f(0.17), 1.22, 0.1), row(f(0.05), 1.06, 0.5));
-  b.loft(nm, sk, S, { cap: [true, false], dk: (i) => (i === S.length - 3 ? -0.12 : 0) }); b.loft(`${nm}c`, cutOf(b), [S[S.length - 1], row(f(0.02), 0.7, 0.2), row(f(0.12), 0.45)], {});
+  const f = (d: number): number => Math.max(-0.1, to - d); S.push(row(f(0.55), 1.0), row(f(0.42), 1.17), row(f(0.3), 1.04), row(f(0.17), 1.2, 0.1), row(f(0.02), 1.0, 0.5), row(f(-0.1), 0.66, 0.6));
+  // (it lies close round the bone, in rags: no open end to look into)
+  b.loft(nm, sk, S, { cap: [true, false], dk: (i, j) => (i === S.length - 4 ? -0.12 : i === S.length - 2 ? -0.06 + 0.1 * (hash(j, 8, 3) - 0.5) : 0) }); b.loft(`${nm}c`, cutOf(b), [S[S.length - 1], row(f(-0.12), 0.4, 0.3)], {});
 }
 /** A PIECE of it: heavy and soft, skin over its humped back, torn all round its foot; one side of it, the way `f` on the floor, cut straight through: a pale rim, a tone of rose within. `R` its half length, `T` how it
  *  is tipped (its own up); `two`: how large a second hump it has beside the first, and to which side. */
@@ -207,11 +212,13 @@ const PIECES: readonly { p: V3; to: V3; t: number; R: number; high: number; g: n
   { p: [0.95, 0.28, 0.05], to: [27, -18, 0], t: 0.13, R: 8.5, high: 9.5, g: 0.5, sk: 0, sewn: false, two: 0 }, { p: [0.95, -0.28, 0.05], to: [24, 18, 0], t: 0.16, R: 10, high: 11, g: -1.35, sk: 1, sewn: false, two: -0.8 },
   { p: [0.5, 0.3, 0.08], to: [-3, -26, 0], t: 0.21, R: 11.5, high: 13, g: 0.35, sk: 0, sewn: true, two: 0.95 }, { p: [0.42, -0.2, 0.05], to: [-8, 24, 0], t: 0.24, R: 11, high: 12, g: 2.2, sk: 2, sewn: true, two: 0.7 }, { p: [-0.25, 0, 0], to: [-29, -5, 0], t: 0.27, R: 8.5, high: 9.5, g: 1.1, sk: 1, sewn: false, two: -0.6 },
 ];
-/** THE FLESH SLIDES OFF IT, `t` seconds after the fire is out; under it its bones; `left`: how much of what has fallen is still there (it withers). */
+/** THE FLESH SLIDES OFF IT, `t` seconds after the fire is out; under it its bones; `left`: how much of what has fallen is still there (it withers). `at_`: its fingers point at who looks on: then they are bare all at
+ *  once as far as their middle (a bone that looks out of a finger's end, straight at one, is an eye on a stalk). */
 export const SLIDES = 0.46;
-export function slides(b: Solid7, m: PropStuffs, H: Hold, t: number, seen: V3, R: readonly Rod[] = rodsOf(H), left = 1): void {
+export function slides(b: Solid7, m: PropStuffs, H: Hold, t: number, seen: V3, R: readonly Rod[] = rodsOf(H), left = 1, at_ = false): void {
+  if (at_ && t < 0.04) { lastHand(b, m, H); return; }
   const F = fleshOf(b); drawRods(b, m, R);
-  H.F.forEach((q, i) => { const go = [0.02, 0, 0.012, 0.03, 0.025][i], to = 2.7 - 2.9 * clamp((t - go) / 0.17) ** 1.25; if (t < SLIDES && to > 0.12) rest(b, i < 4 ? `f${i}` : 'th', q, THICK[i] * H.B, i === 3 ? F.skin[1] : F.skin[0], to); });
+  H.F.forEach((q, i) => { const go = [0.02, 0, 0.012, 0.03, 0.025][i], to = at_ ? 1.3 - 1.5 * clamp((t - 0.05 - go) / 0.11) : 2.42 - 2.62 * clamp((t - go) / 0.16) ** 1.15; if (t < SLIDES && to > 0.12) rest(b, i < 4 ? `f${i}` : 'th', q, THICK[i] * H.B, i === 3 ? F.skin[1] : F.skin[0], to); });
   PIECES.forEach((q, i) => {
     if (t < Math.max(0.13, q.t - 0.07)) return;
     const u = clamp((t - q.t) / 0.2), p0 = H.P(q.p[0], q.p[1], q.p[2]), slip = clamp((t - q.t + 0.07) / 0.07), big = mixn(0.62, 1, left) * (0.85 + 0.15 * u), away = norm([q.to[0] - p0[0], q.to[1] - p0[1], 0], [1, 0, 0]);
@@ -226,5 +233,5 @@ export function slides(b: Solid7, m: PropStuffs, H: Hold, t: number, seen: V3, R
 /** The heap: what its bones are at each of `T` after they let go. */
 export const heap = (H: Hold, T: readonly number[]): Rod[][] => fallen(rodsOf(H), T);
 /** One of its knuckles, by itself, rolled so far round (radians). */
-export function knuckle(b: Solid7, m: PropStuffs, g: number): void { const x: V3 = [0, 1, 0], y: V3 = [Math.cos(g), 0, Math.sin(g)], z = cross(x, y), c: V3 = [0, 0, 3.4]; b.ball('kn', m.bone, c, mul(x, 3.3), mul(y, 3.7), mul(z, 3.0), 5, 8); for (const s of [1, -1]) b.ball('kn', m.bone, at(c, x, s * 2.1, y, 1.2), mul(x, 1.9), mul(y, 2.3), mul(z, 2.2), 4, 7); b.ball('dent', m.black, at(c, y, -3.3), mul(x, 1.1), mul(y, 0.5), mul(z, 1.1), 3, 6); }
+export function knuckle(b: Solid7, m: PropStuffs, g: number): void { const x: V3 = [0, 1, 0], y: V3 = [Math.cos(g), 0, Math.sin(g)], z = cross(x, y), c: V3 = [0, 0, 4.1]; b.ball('kn', m.bone, c, mul(x, 4.1), mul(y, 4.5), mul(z, 3.6), 5, 8); for (const s of [1, -1]) b.ball('kn', m.bone, at(c, x, s * 2.7, y, 1.5), mul(x, 2.3), mul(y, 2.8), mul(z, 2.7), 4, 7); b.ball('dent', m.old, at(c, y, -4), mul(x, 1.4), mul(y, 0.6), mul(z, 1.4), 3, 6); }
 void ring;

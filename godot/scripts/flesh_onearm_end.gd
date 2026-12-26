@@ -1,7 +1,7 @@
 ## THE FLESHMANCER'S END in his last act with one great arm (flesh_onearm.gd ONE_ARM, off): HE LIFTS THE STAFF FOR ONE MORE SPELL, AND IT BLOWS BACK ON HIM. One seam of his bursts after the other, and at
 ## each what he was made of is thrown out of him: all the dead he had sewn himself of lie about him, each as he fell. His robe goes down over nothing. The staff stands where he put it, alone; his great hand is
 ## the last of him: the skull flares up, the hand comes for the hero, and dies as the fire goes out (flesh_last_hand.gd). Then the staff falls.
-## His pictures: src/art/fleshmancer_onearm_moves.ts ENDS (lists `ends`, `ends+`; the staff as it falls: `staffL`, `staffB`). Begun by flesh_onearm_staff.gd died.
+## His pictures: src/art/fleshmancer_onearm_moves.ts ENDS (lists `ends`, `ends+`; the staff as it falls: `staffL`, `staffB`, `staffF`, `staffR`). Begun by flesh_onearm_staff.gd died.
 extends Node
 
 const Iso := preload("res://scripts/iso.gd")
@@ -192,7 +192,7 @@ func _staff_falls(s: float, hero) -> void:
 	if _once("goes_over", 0.0):
 		hand.staff = hand._goes_over(hero)
 	var i := _which(OneArm.move(hand.staff), s)
-	_show(him, hand.staff, i, at.x + at.y - (0.0 if hand.staff == "staffL" else 0.6))
+	_show(him, hand.staff, i, at.x + at.y - (0.6 if hand.staff == "staffB" else 0.0))
 	_shade(hand.staff, i)
 	if s >= float(E["tips"]) and _once("clack", 0.0):
 		if is_instance_valid(m):

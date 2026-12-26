@@ -1039,7 +1039,8 @@ func _ribs(m, dt: float, hero) -> void:
 					strike(m, hero, "rib", -1.0, a * 1.0)
 				# (what of his own stands in its way takes it too)
 				var at: Vector2 = r["from"] + a * x1
-				fx.put("rib", "spear", posmod(roundi(a.angle() / TAU * 32.0), 32), at, 0.0)
+				# (painted the other way round: a turn to the left on the floor is one to the right in its pictures)
+				fx.put("rib", "spear", posmod(roundi(-a.angle() / TAU * 32.0), 32), at, 0.0)
 				if x1 >= far:
 					if r["state"] == "home":
 						ribs.erase(r)

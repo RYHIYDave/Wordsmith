@@ -22,12 +22,14 @@ const FLIES := [0.2, 0.36]
 const ROOM := 2.3
 const REACHES := 0.16
 ## (how long it stands over him, shaking; how long when he is too far off; how long its bare bones stand)
-const SHAKES := 0.58
+const SHAKES := 0.52
 const IN_VAIN := 0.4
 const BARE := 0.17
 ## (after the fire is out: when the knuckle rolls on, and how long; when the staff goes over)
-const ROLLS := [0.88, 0.62]
-const STAFF := 1.34
+const ROLLS := [0.82, 0.7]
+const STAFF := 1.2
+## (the four ways it may fall: to his right, away from who looks on, toward them, to his left)
+const STAVES := ["staffL", "staffB", "staffF", "staffR"]
 
 static var _data = null
 static var _tex: Texture2D = null
@@ -59,8 +61,10 @@ var _after := ""
 var _near := true
 var _rake = null
 var _shed: Array = []
+var _owed := 0.0
 var _did := {}
-var _roll := {}
+var _lane := []
+var _roll := []
 
 
 static func fetch() -> void:
@@ -162,7 +166,8 @@ func _thinks(from: Vector2, facing: int, h: Vector2, left: int) -> Dictionary:
 	var far: float = _data["step"]["far"]
 	var best := {}
 	var least := 4.5
-	for g8 in [[1, 0.0], [0, 0.05], [2, 0.05], [7, 0.15], [3, 0.15]]:
+	# (best over his shoulder: from straight behind he hides more of it)
+	for g8 in [[0, 0.0], [2, 0.0], [1, 0.15], [7, 0.2], [3, 0.2]]:
 		var g: Vector2 = h - way(g8[0]) * NEAR
 		if not _free(g):
 			continue
@@ -178,7 +183,8 @@ func _thinks(from: Vector2, facing: int, h: Vector2, left: int) -> Dictionary:
 			var q := from
 			var was := facing
 			var L: Array = []
-			var c: float = c0 + 0.15 * absf(k - 2.0) + 1.2 * absf(on - 1.0)
+			# (two steps, or three: one is no coming)
+			var c: float = c0 + [0.6, 0.0, 0.12][k - 1] + 1.2 * absf(on - 1.0)
 			for n in k:
 				var w := eighth(g - q)
 				var e := q + way(w) * far * on
@@ -218,7 +224,7 @@ func _thinks(from: Vector2, facing: int, h: Vector2, left: int) -> Dictionary:
 ## (what there is against one step of it)
 func _against(q: Vector2, e: Vector2, h: Vector2) -> float:
 	var c := 0.0 if _free(e, 0.3) else 6.0
-	c += 5.0 * maxf(0.0, 0.85 - _off(h, q, e))
+	c += 5.0 * maxf(0.0, 1.0 - _off(h, q, e))
 	c += 2.0 * maxf(0.0, 0.75 - _off(end.foot, q, e)) + maxf(0.0, 0.9 - _off(end.at, q, e))
 	for b in end._lie:
 		c += 0.3 if _off(b, q, e) < 0.5 else 0.0
@@ -234,6 +240,7 @@ func thinks_ahead(hero) -> void:
 		if _tries > THROWN.size() * 8:
 			_tries = -1
 			staff = _goes_over(hero)
+			_lane = _rolls_to(_way.back(), hero.world)
 			return
 		var far: float = 0.0 if _tries == 0 else THROWN[(_tries - 1) / 8]
 		# (never over his head)
@@ -258,7 +265,7 @@ func in_way(e: Vector2) -> bool:
 	for i in range(1, _way.size()):
 		if _off(e, _way[i - 1], _way[i]) < 0.85:
 			return true
-	if not _way.is_empty() and e.distance_to(_way.back()) < 1.35:
+	if not _way.is_empty() and (e.distance_to(_way.back()) < 1.35 or not _lane.is_empty() and _off(e, _lane[0], _lane[1]) < 0.65):
 		return true
 	return _off(e, end.foot, _tip(staff)) < 0.8
 
@@ -273,7 +280,7 @@ func _tip(list: String) -> Vector2:
 func _goes_over(hero) -> String:
 	var least := INF
 	var best := "staffL"
-	for list in ["staffL", "staffB"]:
+	for list in STAVES:
 		var to := _tip(list)
 		var c := 0.0 if _free(to, 0.2) else 4.0
 		if hero != null:
@@ -464,22 +471,30 @@ func _steps(dt: float, hero) -> void:
 		var c := Iso.to_screen(x.x, x.y)
 		if n < 2 or s > 0.72:
 			fx.rake(_rake, n, c, -on)
-		if randf() < dt * (75.0 if n < 2 else 30.0):
-			for e in 2:
-				_shed.append([c + Vector2(randf_range(-2.0, 2.0), -1.0), on.normalized().rotated(randf_range(-1.0, 1.0)) * randf_range(60.0, 170.0) + Vector2(0.0, -randf_range(40.0, 130.0)), 0.0, randf_range(0.16, 0.34)])
+		_owed += dt * (110.0 if n < 2 else 45.0)
+		while _owed >= 1.0:
+			_owed -= 1.0
+			_shed.append([c + Vector2(randf_range(-3.0, 3.0), -1.0), on.normalized().rotated(randf_range(-1.1, 1.1)) * Vector2(1.0, 0.6) * randf_range(70.0, 230.0) + Vector2(0.0, -randf_range(60.0, 190.0)), 0.0, randf_range(0.18, 0.38), randf()])
 	if _once("splinters%d" % _made, s > 0.62):
 		fx.bits(q + d * 2.2, 8, 46.0, 24.0, 0.3, on.angle(), 0.9)
 
 
-## (sparks: out of the stone, up, and down)
+## (sparks: out of the stone, up, and down; each a stroke as long as it is fast)
 func _sparks(dt: float) -> void:
+	if _shed.is_empty():
+		return
 	for q in _shed:
 		q[2] += dt
 		q[0] += q[1] * dt
-		q[1] = Vector2(q[1].x * 0.96, q[1].y + 620.0 * dt)
-		var v: float = q[2] / q[3]
-		fx._sparks.append([(q[0] as Vector2).round(), 2.0 if v < 0.5 else 1.0, Color(1.0, 0.93, 0.74).lerp(Color(1.0, 0.42, 0.3), v), 1.0])
+		q[1] = Vector2(q[1].x * pow(0.3, dt), q[1].y + 640.0 * dt)
 	_shed = _shed.filter(func(q): return q[2] < q[3])
+	var d := way(side)
+	fx.solid("sparks", p, maxf(0.4, 0.5 + 1.9 * (d.x + d.y)), func(ci: RID, off: Vector2) -> void:
+		for q in _shed:
+			var v: float = q[2] / q[3]
+			var a: Vector2 = ((q[0] as Vector2) + off).round()
+			var c := Color(1.0, 0.97, 0.82).lerp(Color(1.0, 0.55, 0.32), v)
+			RenderingServer.canvas_item_add_line(ci, a, (a - (q[1] as Vector2) * 0.026 * (1.0 - 0.5 * v)).round(), c, 2.0 if v < 0.6 and q[4] < 0.6 else 1.0))
 
 
 ## THE FIRE FROM THE SKULL: a lash of it leaps over to the torn end of the arm. And while it burns in the stitches the floor under the hand is lit by it; it goes with it.
@@ -500,7 +515,8 @@ func _burning(t: float) -> void:
 					var I := PackedInt32Array()
 					var W := 16
 					for i in W + 1:
-						var w := lerpf(tail, head, i / float(W))
+						# (out of the flame, not in it)
+						var w := lerpf(maxf(tail, 0.14), head, i / float(W))
 						var c := a.lerp(up, w).lerp(up.lerp(b, w), w)
 						var g := (up - a).lerp(b - up, w).normalized().orthogonal()
 						c += g * (4.0 * sin(w * 13.0 + v * 60.0) + 1.6 * sin(w * 37.0 - v * 50.0)) + off
@@ -534,30 +550,34 @@ func _shades(k: float) -> void:
 	fx.cast.append([P, Color(0.03, 0.015, 0.09, 0.62 * clampf(k, 0.0, 1.0))])
 
 
-## ONE KNUCKLE ROLLS ON out of the heap, past his feet, toward who looks on, and lies still.
+## ONE KNUCKLE ROLLS ON out of the heap at `c`, past the feet of one who stands at `h`, toward who looks on, and lies still: from where, to where.
+func _rolls_to(c: Vector2, h: Vector2) -> Array:
+	var on := (h - c).normalized() if h.distance_to(c) > 0.1 else Vector2(1, 1).normalized()
+	var best := []
+	var least := INF
+	for a in [0.6, -0.6, 0.85, -0.85, 1.2, -1.2, 1.6, -1.6, 2.1, -2.1]:
+		var w := on.rotated(a)
+		var to := c + w * 1.85
+		# (where it is seen: rather nearer to who looks on than he is, and where nobody lies)
+		var v: float = 0.3 * absf(a) - 0.7 * (w.x + w.y) + (0.0 if _free(to, 0.15) else 6.0) + 3.0 * maxf(0.0, 0.55 - _off(h, c, to))
+		for b in end._lie:
+			v += 1.5 if _off(b, c, to) < 0.55 else 0.0
+		if v < least:
+			least = v
+			best = [c + w * 0.6, to]
+	return best
+
+
 func _rolls(t: float, h: Vector2) -> void:
 	var v := t - out_at - float(ROLLS[0])
 	if v < 0.0:
 		return
 	if _roll.is_empty():
-		var on := h - p
-		var best := INF
-		var way_ := on.normalized()
-		for a in [0.55, -0.55, 0.8, -0.8, 1.2, -1.2, 1.8, -1.8]:
-			var w := on.normalized().rotated(a) if on.length() > 0.1 else Vector2.from_angle(a)
-			var to := p + w * 1.55
-			# (to be seen: rather nearer than he is than behind him; where nobody lies)
-			var c: float = 0.25 * absf(a) - 0.6 * (w.x + w.y) + (0.0 if _free(to, 0.15) else 6.0) + (2.0 if to.distance_to(h) < 0.45 else 0.0)
-			for b in end._lie:
-				c += 1.0 if _off(b, p, to) < 0.45 else 0.0
-			if c < best:
-				best = c
-				way_ = w
-		_roll = {"from": p + way_ * 0.62, "way": way_}
-	var s := clampf(v / float(ROLLS[1]), 0.0, 1.0)
-	var on := 0.95 * (1.0 - (1.0 - s) * (1.0 - s))
-	var at: Vector2 = _roll["from"] + _roll["way"] * on
-	var right := Iso.to_screen(_roll["way"].x, _roll["way"].y).x >= 0.0
-	_lays("knuckle", posmod(int(on / 0.72 * 8.0) * (1 if right else -1), 8), 5.0 * absf(sin(s * 9.0)) * (1.0 - s), 0.0, "knuckle", at)
-	if _once("knuckle"):
+		_roll = _rolls_to(p, h)
 		ai.snd("knuckle")
+	var s := clampf(v / float(ROLLS[1]), 0.0, 1.0)
+	var far: float = (_roll[0] as Vector2).distance_to(_roll[1])
+	var on := far * (1.0 - pow(1.0 - s, 2.2))
+	var at: Vector2 = (_roll[0] as Vector2).move_toward(_roll[1], on)
+	var w: Vector2 = _roll[1] - _roll[0]
+	_lays("knuckle", posmod(int(on / 0.88 * 8.0) * (1 if w.x - w.y >= 0.0 else -1), 8), 6.0 * absf(sin(s * 10.0)) * pow(1.0 - s, 1.5), 0.0, "knuckle", at)
