@@ -2237,6 +2237,12 @@ func attr_preview(a: String, read: Callable) -> Array:
 
 # --- the fallen wordsmith and the first word ---
 
+## THE PORTAL RUN: whether the wordsmith has the ring to light for him and his first word to give: once level 1 is won, with nothing to bring for it.
+## 26 Dec 2026, his words: “The wordsmith gives you your first word as a reward for finishing the first level”.
+func ring_due() -> bool:
+	return not ring_lit and main != null and main.PortalRun.quiet(main) and main.PortalRun.counts(main) and main.PortalRun.level(main) > 1
+
+
 func _search_body() -> void:
 	if _body == null or _body["searched"] or _body["node"] == null:
 		return
@@ -2281,6 +2287,9 @@ func enter_place(m, st: Node2D, mons, is_floor1: bool) -> void:
 	cleared = maxi(cleared, (main.PortalRun.level(main) if main != null and main.PortalRun.counts(main) else int(m.depth)) - 1)
 	# (ENDLESS MODE, NO STORY: no fallen wordsmith on an endless level: game.ts storyHere)
 	if main != null and not main.story_here():
+		return
+	# (THE PORTAL RUN: he lies nowhere. 26 Dec 2026, his words: “We don’t need the fallen runesmith in level 1”: ring_due)
+	if main != null and main.PortalRun.quiet(main):
 		return
 	var lies: bool = first or (not ring_lit and quest == "" and not body_searched)
 	var at = Vector2(m.body["x"], m.body["y"]) if m.body != null else (_body1 if is_floor1 else null)
