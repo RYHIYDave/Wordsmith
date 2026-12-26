@@ -69,6 +69,11 @@ var _last_great := 0
 var _elbow := -99.0
 var _raised := false
 var _coming := 0.0
+## (when he was last struck by a hero who stood near; and whether he has one before him who keeps off)
+const KEEPS_OFF := 16.0
+var _near_hit := 0.0
+var _life_seen := INF
+var _keeps_off := false
 ## How long he stands before one who fights him up close, after a great move (0: he has not to).
 var _breath := 0.0
 ## (the checks: HEADS ROLL from behind this group alone)
@@ -87,6 +92,8 @@ func spawned(m) -> void:
 	rest = 0.45
 	# (whoever comes in is one who fights up close, till he has kept off for a while: so there is a moment to strike him from the first great move on)
 	_elbow = clock
+	_near_hit = clock
+	_life_seen = INF
 	Bodies.counted = {}
 	if Busts.here():
 		Busts.live.m = m
@@ -130,12 +137,17 @@ func step(m, dt: float, hero) -> void:
 		peril(m, "sculp:floor", m.world, {"dur": 1e18, "done": 1})
 	if _since_blind == 0 and clock - _blind_was < 14.0:
 		_blind_cd = maxf(_blind_cd, 0.2)
+	# (who has not struck him from near for so long KEEPS OFF: to him he does not come so close, nor stand before him; heads and strokes reach him where he is)
+	if m.life < _life_seen - 0.5 and m.world.distance_to(hero.world) < 2.6:
+		_near_hit = clock
+	_life_seen = m.life
+	_keeps_off = clock - _near_hit > KEEPS_OFF
 	# (AFTER A GREAT MOVE HE COMES BACK TO THE HERO, fast, till he is before him again: there is his moment to be struck)
 	if act == null and not hid and hero.alive:
 		var off: float = m.world.distance_to(hero.world)
-		_pace = PACE * (1.0 + 1.9 * clampf((off - 3.2) / 1.6, 0.0, 1.0))
+		_pace = PACE * (1.0 + 1.9 * clampf((off - (6.2 if _keeps_off else 3.2)) / 1.6, 0.0, 1.0))
 		# (to one who fights him up close he comes first; and there he stands before him and draws breath, `_breath`: so there is a moment after each great move in which he is struck)
-		if _breath > 0.0 and off > 2.7 and _coming < 1.9 and clock - _elbow < AT_HIS_ELBOW:
+		if _breath > 0.0 and off > 2.7 and _coming < 1.9 and clock - _elbow < AT_HIS_ELBOW and not _keeps_off:
 			_coming += dt
 			rest = maxf(rest, _breath + dt)
 	else:
@@ -379,7 +391,7 @@ func end(m, a: Dictionary, hero) -> void:
 		next = I_OUT
 		cds[I_OUT] = 0.0
 		rest = 0.12
-	elif (id == "cens:light" or (id == "cens:cross" and (clock - _elbow > AT_HIS_ELBOW or randf() < 0.4))) and _may(m, I_HEADS, hero):
+	elif (id == "cens:light" or (id == "cens:cross" and (clock - _elbow > AT_HIS_ELBOW or _keeps_off or randf() < 0.4))) and _may(m, I_HEADS, hero):
 		# (and heads roll as the light goes out; and now and then right on the cross, always for one who keeps off: he has just thrown himself out of its way)
 		next = I_HEADS
 		rest = 0.1
@@ -392,7 +404,7 @@ func end(m, a: Dictionary, hero) -> void:
 		# (between two great ones he is there to be struck)
 		rest = randf_range(0.75, 1.15)
 	_breath = randf_range(1.15, 1.45) if id in ["cens:heads", "cens:cross", "cens:hush", "cens:out", "cens:flood", "cens:light"] and not at_once else 0.0
-	if _breath > 0.0 and clock - _elbow < AT_HIS_ELBOW:
+	if _breath > 0.0 and clock - _elbow < AT_HIS_ELBOW and not _keeps_off:
 		rest = _breath
 
 
@@ -400,13 +412,18 @@ func end(m, a: Dictionary, hero) -> void:
 ## AND HE IS NEVER HELD BY WHAT STANDS IN HIS HALL: in a crook of busts and stumps he goes round it by one hand till he is out (censor_busts.gd lead; he stood wedged behind a group for two seconds).
 var _led := {"held": false, "hand": 1.0}
 func _glide(m, dt: float, to: Vector2, dist: float, hero) -> void:
-	if _breath > 0.0 and dist < 2.9 and clock - _elbow < AT_HIS_ELBOW:
+	if _breath > 0.0 and dist < 2.9 and clock - _elbow < AT_HIS_ELBOW and not _keeps_off:
 		m.face = m.face.rotated(clampf(m.face.angle_to(to), -7.0 * dt, 7.0 * dt)).normalized()
 		gt += dt
 		mode = "stand"
 		return
 	var was: Vector2 = m.world
-	super(m, dt, to, dist, hero)
+	if _keeps_off:
+		# (round one who keeps off he goes at about six tiles, not three)
+		var near := maxf(0.3, dist - 2.8)
+		super(m, dt, to / maxf(dist, 0.01) * near, near, hero)
+	else:
+		super(m, dt, to, dist, hero)
 	var want: float = _pace * m.slow() * m.rage() * dt
 	if Busts.here() and (_led["held"] or m.world.distance_to(was) < want * 0.4):
 		var r: float = minf(m.r, 0.42)
@@ -570,7 +587,7 @@ func _roll_from(m, hero) -> Dictionary:
 	var most := -INF
 	var left := _whole_left()
 	var keep: int = LEAVES if phase == 1 else (LEAVES2 if phase == 2 and not _raised else LEAVES3)
-	var close: bool = clock - _elbow < AT_HIS_ELBOW
+	var close: bool = clock - _elbow < AT_HIS_ELBOW and not _keeps_off
 	var way_off: float = 3.8 if close else 6.0
 	var dear: float = 0.8 if close else 0.22
 	var go: float = 0.14 if close else 0.3

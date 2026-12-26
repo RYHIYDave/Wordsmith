@@ -596,6 +596,7 @@ func _fight() -> void:
 	_aligned(128.0)
 	h.blow_log = []
 	boss.h2._elbow = 128.0
+	boss.h2._near_hit = 128.0
 	_clock0 = boss.h2.clock
 	if M._arg("trail") == "1":
 		print("TRAIL 0 what lies about: %s" % [Busts.live.lying.map(func(p): return "%s %.6f %.6f" % [p["key"], p["at"].x, p["at"].y])])
@@ -620,6 +621,8 @@ func _fight() -> void:
 			# (to find where two runs of one seed part: tools/censor_film.sh)
 			print("TRAIL %d %s %s %s %.3f %.2f %.3f %d %s | %.7f %.7f %s %.6f %.6f" % [_dice, h.world, boss.world, boss.h2.acts()[boss.h2.act["i"]]["id"] if boss.h2.act != null else "-", boss.h2.rest, h.life + h.barrier, boss.h2.clock - _clock0, boss.life, h.face, boss.world.x, boss.world.y, M.prison_anew._sun_now if M.get("prison_anew") != null else "", M.prison_anew._t if M.get("prison_anew") != null else 0.0, boss._anim_t])
 		_passes(t)
+		if not boss.h2.hid and int(t * 30.0) % 5 == 0:
+			_apart.append(h.world.distance_to(boss.world))
 		if boss.h2.hid:
 			away += M.get_process_delta_time()
 		elif boss.h2.act != null and str(boss.h2.acts()[boss.h2.act["i"]]["id"]) == "cens:blind":
@@ -659,6 +662,9 @@ func _fight() -> void:
 	h.auto_whirl = false
 	print("CENSFIGHT BOTH IN THE PICTURE: %.1f s of %.1f not (hero or he cut or out)" % [_unseen, t])
 	print("CENSFIGHT REACHED %s; the hero stood about %.1f s" % [JSON.stringify(boss.h2.hits), _stood_still])
+	_apart.sort()
+	if not _apart.is_empty():
+		print("CENSFIGHT APART: half the time more than %.1f tiles, a quarter of it less than %.1f, a tenth less than %.1f" % [_apart[_apart.size() / 2], _apart[_apart.size() / 4], _apart[_apart.size() / 10]])
 	print("CENSFIGHT %d of his strokes and rides fell; %d busts left standing in them" % [_fallen, _in_them])
 	print("CENSFIGHT HE IS SEEN, whole and on his feet, %.0f of 100 of it; gone %.1f s, blind %.1f s" % [100.0 * (t - away) / t, away, opened])
 	print("CENSSOUNDS " + JSON.stringify(boss.h2.get("heard") if boss.h2 != null else []))
@@ -684,6 +690,7 @@ func _fight() -> void:
 
 
 ## (NO STROKE OF HIS LIES THROUGH A BUST THAT STANDS: looked at a quarter of a second after each has fallen)
+var _apart: Array = []
 var _fallen := 0
 var _in_them := 0
 var _walked_in := 0
@@ -1037,7 +1044,7 @@ func _keeps_off(p: Vector2, d: float) -> void:
 	var ok: bool = clear.call(p)
 	if _last_way != Vector2.ZERO and ok and d > 5.6 and d < 9.0 and p.distance_to(MID) < 7.4:
 		_last_way = Vector2.ZERO
-	if d < 3.7 or d > 9.6 or not ok or p.distance_to(MID) > 8.8 or _last_way != Vector2.ZERO:
+	if d < 4.8 or d > 9.6 or not ok or p.distance_to(MID) > 8.8 or _last_way != Vector2.ZERO:
 		var best := Vector2.INF
 		var cost := INF
 		for i in 24:
