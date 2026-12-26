@@ -13,7 +13,13 @@ func _dead_set():
 
 ## DESIGNED NEW (six_art.gd NECRO_NEW): how her dead are seen, a script of its own.
 const NewDead := preload("res://scripts/heroes/necromancer_new_dead.gd")
+const Shadows := preload("res://scripts/shadows.gd")
 var _new_dead = null
+
+
+## Those of hers whom the place's light falls on (solid_place.gd).
+func in_light() -> Array:
+	return _new_dead.in_light() if _new_dead != null else []
 
 
 ## Standing, their skulls are turned to her: the list `n` with his head to his left (`_l`) or his right (`_r`), where his pictures have them.
@@ -284,12 +290,12 @@ func _sweep_goes(on: bool) -> void:
 func floor_things() -> void:
 	if kit.own():
 		if Sets.NECRO_NEW:
-			# (each stands on the floor: the dark under his feet)
-			for d in kit.dead:
+			# (each stands on the floor: the same soft dark under his feet as under everybody's, shadows.gd; the long shade is the place's, by its own light)
+			for d in kit.dead if not Shadows.own_shades else []:
 				var up: float = _new_dead.out_of(d) if _new_dead != null else 1.0
-				draw_set_transform(at(_new_dead.seen_at(d) if _new_dead != null else Vector2(d["x"], d["y"])), 0.0, Vector2(1.0, 0.5))
-				draw_circle(Vector2(1.0, 0.0), (30.0 if kit.h.has("ncgiant") and int(d["n"]) >= 2 else 17.0) * up, Color(0.07, 0.05, 0.17, 0.42 * up))
-			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+				var r: float = (0.6 if kit.h.has("ncgiant") and int(d["n"]) >= 2 else 0.33) * 67.8
+				var p: Vector2 = at(_new_dead.seen_at(d) if _new_dead != null else Vector2(d["x"], d["y"]))
+				draw_texture_rect_region(Shadows.sheet(), Rect2(p.x - r, p.y - r * 0.5, r * 2.0, r), Shadows.BLOT, Color(1, 1, 1, Shadows.SHADOW * up))
 		_sweep_laid(self, true)
 
 

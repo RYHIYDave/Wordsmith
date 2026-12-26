@@ -364,6 +364,11 @@ func own_picture(moving: bool) -> Array:
 	return super(moving)
 
 
+## (solid_place.gd) Her dead stand in the place's light, as everybody.
+func in_light() -> Array:
+	return look.in_light() if anew() and look != null else []
+
+
 ## (hero.gd) She glides: her hem is heard in place of steps, but where the ground has a sound of its own (bog, boards): [what, how loud, seconds to the next].
 func hem_for(step: String) -> Array:
 	return ["nc_hem", 0.0, 0.42] if anew() and step in ["step_stone", "step_earth", "step_gravel", "step_carpet"] else []

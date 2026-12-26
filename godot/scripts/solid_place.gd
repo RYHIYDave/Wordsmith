@@ -1311,6 +1311,10 @@ func _process(dt: float) -> void:
 		for m in monsters.list:
 			if is_instance_valid(m) and not m.dead and m.seen and m.is_visible_in_tree() and m.world.distance_squared_to(hero.world) < 500.0:
 				_light_one(m, dt, seen)
+	# (who stands by the hero and is in no list of the floor's own: the new Necromancer's dead, heroes/necromancer_new_dead.gd)
+	if hero.kit != null and hero.kit.has_method("in_light"):
+		for q in hero.kit.in_light():
+			_light_one(q, dt, seen)
 	for k in _shades.keys():
 		if not seen.has(k):
 			for s in _shades[k]:
