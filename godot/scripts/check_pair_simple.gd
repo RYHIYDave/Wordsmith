@@ -1,6 +1,6 @@
 ## THE LOBSTER AND THE CRANE IN THE RUNNING GAME (`--only=pairsimple --newfights=1 --placesanew=all --shots=<ABS dir> --phone=1266x585 --touch=1`): floor 13, their yard (act2/pair/duet.gd).
 ##   `--what=moves [--pose=snap,shot] [--every=0.1] [--stands=1]`  each scene begun with the hero before it, and pictured every so often: <scene>_<ms>.png; he stands still (`--swipe=1.1`: taken by the
-##                 claw he swipes so long after)
+##                 claw he swipes so long after; `--finger=1`: with a true swipe on the glass)
 ##   `--what=stills [--washing=0]`  each of the eight moves as two pictures, its sign and its blow: still_<n>_<scene>_a.png, _b.png (`--washing=0`: the washing down, as after the first act)
 ##   `--what=halfway`  each move that strikes a place on the floor, once, at half its warning: half_<n>_<sign>.png
 ##   `--what=beside`  both animals, front, side and behind, beside the hero and the Stoker as he is painted: beside_<n>.png
@@ -227,7 +227,10 @@ func _moves() -> void:
 		while t < 14.0 and D.at != "":
 			if D.at == "claw" and _a("swipe") != "" and not swiped and not D._him.is_empty() and float(D._him["t"]) > float(_a("swipe")):
 				swiped = true
-				h.auto_roll = h.world + Vector2(1.6, -1.2)
+				if _a("finger") == "1":
+					_flick(Vector2(1.0, 0.55))
+				else:
+					h.auto_roll = h.world + Vector2(1.6, -1.2)
 			if t >= due and t >= float(_a("from_t", "0")) and t < float(_a("till_t", "99")):
 				due += every
 				await _snap("%s_%05d" % [k, roundi(t * 1000.0)])
@@ -382,6 +385,30 @@ func _stills() -> void:
 			t += M.get_process_delta_time()
 		h.auto_dir = Vector2.ZERO
 		print("PAIRSIMPLE still %s: %d of 2" % [q[0], got])
+
+
+## A true swipe on the glass, as a thumb makes it: down on the right side, a quick stroke along `way`, up.
+func _flick(way: Vector2) -> void:
+	var at := Vector2(900, 300)
+	var began := Time.get_ticks_msec()
+	for i in 6:
+		# (a thirtieth of a second a picture, however slowly this machine paints them)
+		M._touch.fake_now = began + i * 33
+		var e: InputEvent
+		if i == 0 or i == 5:
+			e = InputEventScreenTouch.new()
+			e.pressed = i == 0
+		else:
+			e = InputEventScreenDrag.new()
+			e.relative = way * 30.0
+		e.index = 4
+		e.position = at + way * 30.0 * mini(i, 4)
+		Input.parse_input_event(e)
+		await M.get_tree().process_frame
+	# (in a check the glass does not go by itself: what it makes of it, once)
+	M._touch._process(1.0 / 30.0)
+	M._touch.fake_now = -1
+	print("PAIRSIMPLE FINGER swiped at %.2f s of being held: the glass asks for %s" % [float(D._him.get("t", -1.0)), M._touch.asked])
 
 
 ## WHERE WILL IT STRIKE? Each sign at half its warning, the hero standing in it.
