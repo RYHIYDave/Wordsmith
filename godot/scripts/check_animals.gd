@@ -418,6 +418,7 @@ func _bites() -> void:
 			var ends := -1.0
 			var from := ""
 			var snap := -1.0
+			var passed := false
 			h.sfx.heard.clear()
 			for k in 900:
 				await M.get_tree().process_frame
@@ -427,6 +428,12 @@ func _bites() -> void:
 					if p["kind"] != kind or p["sprite"] == null:
 						continue
 					if p["act"] == "bite":
+						# (only a bite seen from its beginning: the partner of the round before may be in the midst of one as its own round begins)
+						if began < 0.0 and float(p["act_t"]) > 0.1:
+							if not passed:
+								print("ANIMALS (%s, the switch %s: a bite begun before its round, %.3f s in, is not counted)" % [kind, "on" if on else "off", p["act_t"]])
+							passed = true
+							continue
 						if snap < 0.0 and h.sfx.heard.any(func(q): return q[0] == "pet_%s_bite" % kind):
 							snap = float(p["act_t"])
 						from = str(p["sprite"].texture.atlas.resource_path).get_file() if p["sprite"].texture is AtlasTexture else ""
