@@ -94,9 +94,9 @@ SHAPES["spellslinger"] = {
 _up = hard("112,96! 120,82 150,75 198,72")[:-1] + ["198,72!", "294,64!", "390,72!", "440,76!", "476,82!"]
 _low = ["98,386!"] + hard("98,386! 118,391 190,391")[1:-1] + ["190,391!", "294,391!", "396,391!"] + hard("396,391 464,391 484,386!")[1:]
 SHAPES["warrior"] = {
-    "at": {"rend": (98, 336), "twinaxes": (32, 326), "redmist": (112, 240), "bulwark": (34, 168), "headlong": (112, 124),
+    "at": {"rend": (98, 336), "twinaxes": (32, 296), "redmist": (112, 240), "bulwark": (34, 168), "headlong": (112, 124),
         "sweepingcut": (294, 308), "gswhirlwind": (197, 296), "bigskewer": (391, 296), "drilledleap": (263, 236), "secondwind": (325, 170), "footwork": (294, 104),
-        "heavyhead": (484, 336), "tremors": (551, 306), "bulldozer": (468, 240), "thickskin": (550, 126), "wideswing": (476, 126),
+        "heavyhead": (484, 336), "tremors": (551, 296), "bulldozer": (468, 240), "thickskin": (550, 126), "wideswing": (476, 126),
         "honededge": (190, 214), "giantslayer": (396, 216), "rollthrust": (190, 362), "resolute": (396, 362),
         "executioner": (198, 32), "mastertop": (294, 30), "unbreakable": (390, 32),
         "battleaxe": (98, 386), "greatsword": (294, 391), "warhammer": (484, 386)},
@@ -233,16 +233,16 @@ def leaves(line, size=17, every=26, side=(1, -1)):
 
 
 # TWO SWORDS CROSSED before his round shield, a laurel wreath round their hilts
-_wl = "294,360 262,402 200,424 142,404 86,362 54,290"
+_wl = "294,360 262,390 200,411 142,391 86,350 50,278"
 _sh = (294, 154, 92)
 SHAPES["gladiator"] = {
     "at": {"glduel": (294, 360), "glside": (242, 294), "glwall": (190, 228), "glanswer": (138, 162), "glspikes": (86, 96), "gltower": (34, 30),
         "glborn": (346, 294), "glquick": (398, 228), "glcuts": (450, 162), "glapplause": (502, 96), "glboth": (554, 30),
         "glheal": (204, 138), "glring": (257, 70), "glfeet": (384, 138), "glblood": (331, 70),
-        "glthird": (142, 404), "glthumb": (54, 290), "glshow": (446, 404), "glencore": (540, 290)},
+        "glthird": (142, 391), "glthumb": (50, 278), "glshow": (446, 391), "glencore": (538, 278)},
     "strokes": ["glduel! glside! glwall! glanswer! glspikes! gltower", "glduel! glborn! glquick! glcuts! glapplause! glboth",
         "glwall! " + " ".join(hard(ring(*_sh, 208, 178, 4))) + " glheal! " + " ".join(hard(ring(*_sh, 157, 123, 4))) + " glring!", "glquick! " + " ".join(hard(ring(*_sh, -28, 2, 4))) + " glfeet! " + " ".join(hard(ring(*_sh, 23, 57, 4))) + " glblood!",
-        "glduel! 262,402 200,424 glthird 84,362 glthumb", "glduel! 326,402 388,424 glshow 504,362 glencore"],
+        "glduel! 262,390 200,411 glthird 84,350 glthumb", "glduel! 326,390 388,411 glshow 504,350 glencore"],
     "thin": [ring(*_sh, 110, 70, 6), ring(*_sh, 216, 324, 12), ring(294, 154, 62), ring(294, 154, 26), guard((262, 319), 128, 30, -8), guard((326, 319), 52, 30, 8)] + leaves(_wl) + leaves(flip(_wl)),
     "taken": ["glside", "glwall", "glborn", "glquick"],
 }
@@ -350,7 +350,8 @@ SHAPES["brawler"] = {
 
 
 # WHERE A BRANCH'S TITLE STANDS: beyond the talent one reaches last on it, always the same way off (lay.py TITLE), centred on its plate: {branch: (that talent, over it, under it, or beside it)}.
-# Beside it only where a branch runs out to a side and the page has room there.
+# Beside it only where a branch runs out to a side and the page has room there. "foot": the branch is a figure of two halves (the laurel): one title for both, under its middle talent and
+# under the lowest point of the figure.
 for _c, _t in {
     "ranger": {"wind": ("rally", "down"), "eye": ("huntcompanion", "down"), "shaft": ("farsight", "down"), "traps": ("snare", "up"), "arrows": ("snipe", "down")},
     "mage": {"fire": ("inferno", "left"), "lightning": ("stormcaller", "up"), "frost": ("shatter", "up"), "aura": ("lasting", "right")},
@@ -360,7 +361,7 @@ for _c, _t in {
     "necromancer": {"bones": ("ncopen", "up"), "flesh": ("ncfeed", "down"), "souls": ("nclast", "up")},
     "assassin": {"venom": ("asblack", "down"), "shadow": ("asvanish", "up"), "knives": ("asround", "up")},
     "cannoneer": {"powder": ("cntrip", "up"), "iron": ("cnland", "up"), "shot": ("cnbroad", "up")},
-    "gladiator": {"shield": ("gltower", "right"), "crowd": ("glthumb", "up"), "twin": ("glboth", "left")},
+    "gladiator": {"shield": ("gltower", "right"), "crowd": ("glduel", "foot"), "twin": ("glboth", "left")},
     "cleric": {"ember": ("clashes", "down"), "frost": ("clshatter", "down"), "storm": ("clthree", "down")},
     "spellslinger": {"rico": ("ssstorm", "up"), "dead": ("ssheart", "up"), "hexes": ("sscurse", "down")},
 }.items():

@@ -473,6 +473,11 @@ func _pressed(at: Vector2) -> void:
 				return
 		var id: String = _tal.stone_at(at / K)
 		if id != "":
+			# (THE WARRIOR'S WEAPONS, a button each that says which it is: a tap changes to it at once while nothing is spent on the one he holds; else its card says what must come first)
+			if _tal.lay.get("shaped", false) and Talents.is_weapon(hero.cls, id) and Talents.open(hero.cls, hero.talents, id):
+				_tal.sel = ""
+				_tal_press("tal_take", id)
+				return
 			_tal.sel = id
 			return
 		_tal.sel = ""
