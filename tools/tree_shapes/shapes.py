@@ -164,21 +164,33 @@ def edges(a, b, half=12):
     return ["%.1f,%.1f! %.1f,%.1f!" % (a[0] - uy * half * q, a[1] + ux * half * q, b[0] - uy * half * q, b[1] + ux * half * q) for q in (1, -1)]
 
 
-# A MASK, three daggers fanned out behind it, their hilts outward; a stripe runs from each eye to the jaw
+def dagger(p, q, half=27, back=36):
+    """a dagger along the way from the talent p (at its guard) to q (its point): the two edges, drawn together, and the guard, one arm bent up and one down"""
+    d = math.hypot(q[0] - p[0], q[1] - p[1]); ux, uy = (q[0] - p[0]) / d, (q[1] - p[1]) / d
+    c = (p[0] - ux * back, p[1] - uy * back)
+    out = ["%.1f,%.1f! %.1f,%.1f %.1f,%.1f!" % (c[0] - uy * half * k, c[1] + ux * half * k, p[0] + ux * d * 0.45 - uy * half * 0.97 * k, p[1] + uy * d * 0.45 + ux * half * 0.97 * k, q[0] + ux * 6, q[1] + uy * 6) for k in (1, -1)]
+    return out + [guard(c, math.degrees(math.atan2(-uy, ux)), 42, 10)]
+
+
+# A MASK, three daggers fanned out behind it; a stripe runs from each eye to the jaw
 _cx = 350
-_at = {"asshadow": (_cx, 232), "asthrough": (_cx - 102, 246), "aslong": (_cx + 102, 246), "asvenom": (_cx - 112, 314), "asthrow": (_cx + 112, 314), "asthick": (_cx - 78, 382), "asquick": (_cx + 78, 382),
+_at = {"asshadow": (_cx, 229), "asthrough": (_cx - 70, 234), "aslong": (_cx + 70, 234), "asvenom": (_cx - 103, 300), "asthrow": (_cx + 103, 300), "asthick": (_cx - 80, 368), "asquick": (_cx + 80, 368),
     "asburst": (_cx - 36, 300), "asten": (_cx + 36, 300), "asslip": (_cx, 366), "asagain": (_cx, 432),
-    "asnumb": (170, 292), "asspread": (104, 271), "asblack": (34, 249), "asbehind": (320, 166), "asfirst": (290, 100), "asvanish": (260, 34),
-    "assleeves": (519, 247), "ashome": (538, 164), "asround": (556, 80)}
-_eye = "%d,316! %d,268 %d,262! %d,336 %d,316!" % (_cx - 10, _cx - 34, _cx - 84, _cx - 44, _cx - 10)
+    "asnumb": (166, 268), "asspread": (100, 243), "asblack": (34, 218), "asbehind": (322, 163), "asfirst": (294, 97), "asvanish": (266, 31),
+    "assleeves": (502, 222), "ashome": (528, 154), "asround": (554, 86)}
 SHAPES["assassin"] = {
     "at": _at,
-    "strokes": ["asshadow %d,226 asthrough asvenom asthick" % (_cx - 56), "asshadow %d,226 aslong asthrow asquick" % (_cx + 56), "asvenom! asnumb! asspread! asblack", "asthrow! assleeves! ashome! asround", "asshadow! asbehind! asfirst! asvanish",
-        "asshadow! asslip! asagain", "asthick %d,352 asburst" % (_cx - 48), "asquick %d,352 asten" % (_cx + 48)],
-    "thin": ["%d,382 %d,430 %d,456!" % (_cx - 78, _cx - 46, _cx), "%d,382 %d,430 %d,456!" % (_cx + 78, _cx + 46, _cx), _eye, flip(_eye, 2 * _cx),
-        guard((69, 260), 162.5), guard((275, 67), 114.5), guard((547, 122), 78)],
+    "strokes": ["asshadow asthrough asvenom asthick", "asshadow aslong asthrow asquick", "asvenom! asnumb! asspread! asblack", "asthrow! assleeves! ashome! asround", "asshadow! asbehind! asfirst! asvanish",
+        "asshadow! asslip! asagain", "asthick %d,344 asburst" % (_cx - 46), "asquick %d,344 asten" % (_cx + 46)],
+    "thin": ["%d,368 %d,424 %d,458!" % (_cx - 80, _cx - 46, _cx), "%d,368 %d,424 %d,458!" % (_cx + 80, _cx + 46, _cx)]
+        + dagger(_at["asnumb"], _at["asblack"]) + dagger(_at["asbehind"], _at["asvanish"]) + dagger(_at["assleeves"], _at["asround"]),
     "taken": ["asthrough", "asvenom", "asnumb", "asshadow"],
 }
+
+def sparks(c, a, r=36):
+    """what a burning fuse throws off, on the side `a` its end points to: a few strokes, no two alike"""
+    return ["%g,%g! %g,%g!" % (on(c[0], c[1], r, a + d) + on(c[0], c[1], r + l, a + d + 3)) for d, l in ((-62, 9), (-30, 15), (4, 10), (34, 17), (66, 8))]
+
 
 # A POWDER BARREL and three fuses that curl up and away from it
 SHAPES["cannoneer"] = {
@@ -189,7 +201,8 @@ SHAPES["cannoneer"] = {
         "cnhot": (452, 178), "cnlong": (416, 104), "cnbroad": (500, 60)},
     "strokes": ["cnbigger cnkick cnbutt cnfour cngrape", "cnbigger cnshort cnleave", "cnbutt! cnfirm! cnbell", "cngrape cnchainshot cnbring",
         "cnbigger cnchain 100,136 cnnails 26,120 cntrip", "cnbutt cnwide 268,140 cnbelly 330,72 cnland", "cngrape cnhot 440,136 cnlong 430,62 cnbroad"],
-    "thin": ["160,250 176,224 294,210 412,224 428,250", "160,416 220,440 294,448 368,440 428,416", "140,300 210,314 294,318 378,314 448,300", "140,366 210,382 294,386 378,382 448,366"],
+    "thin": ["160,250 176,224 294,210 412,224 428,250", "160,416 220,440 294,448 368,440 428,416", "140,300 210,314 294,318 378,314 448,300", "140,366 210,382 294,386 378,382 448,366"]
+        + sparks((52, 74), 100) + sparks((270, 34), 170) + sparks((500, 60), 10),
     "taken": ["cnkick", "cnbigger", "cnchain", "cnnails"],
 }
 
@@ -269,46 +282,46 @@ SHAPES["ranger"] = {
     "at": _at,
     "strokes": ["steadyaim! quickdraw! longshot! lightstep! huntersmark! piercing! farsight", "fleet! steadyaim! keeneye", "huntersmark widetraps snare", "huntersmark splitshot snipe", "widetraps! minefield! farsight", "splitshot! hail! farsight",
         "fleet rolltumble", "fleet 222,88 windrunner 160,214 quickdraw", "keeneye 266,370 venom 214,268 156,262 quickdraw", "quickdraw bigbarrage", "windrunner wildcompanion rally", "windrunner evasive countershot", "venom huntcompanion"],
-    "thin": ["394,74 366,42 328,30", "394,388 340,424 262,434"],
-    "slim": ["fleet-windrunner", "windrunner-quickdraw", "keeneye-venom", "venom-quickdraw", "bigbarrage", "wildcompanion", "rally", "evasive", "countershot", "huntcompanion"],
+    "thin": ["394,74 366,42 328,30", "394,388 340,424 262,434", "246,10 262,14 336,14 404,54 442,140 418,231 442,322 404,408 336,448 262,450 246,452", "88,231! 70,209!", "80,231! 62,209!", "88,231! 70,253!", "80,231! 62,253!"],
+    "slim": ["widetraps-minefield", "splitshot-hail", "fleet-windrunner", "windrunner-quickdraw", "keeneye-venom", "venom-quickdraw", "bigbarrage", "wildcompanion", "rally", "evasive", "countershot", "huntcompanion"],
     "taken": ["steadyaim", "quickdraw", "longshot", "lightstep"],
 }
 
-# ONE STAFF upright, its crystal in the middle; fire licks up out of it, lightning jumps, frost grows straight
-_at = {"root": (294, 436), "kindling": (294, 352), "searing": (294, 284), "aura": (294, 214), "ball": (362, 344),
-    "charged": (212, 366), "forking": (200, 296), "beam": (142, 390), "bigprism": (128, 296), "bittercold": (430, 366), "deepfreeze": (386, 278), "spear": (500, 338),
-    "flamewarp": (262, 148), "fuel": (332, 120), "inferno": (262, 76), "lasting": (340, 32),
-    "stormwarp": (190, 196), "overload": (118, 160), "stormcaller": (54, 92), "rollblink": (108, 230),
-    "frostwarp": (398, 180), "rime": (470, 134), "shatter": (538, 66), "iceshell": (468, 214), "wardingwarp": (540, 238)}
-_foot = "root! 294,404!"
+# ONE STAFF upright: its shaft three lines side by side, its head two arms round the crystal; fire licks up out of it, lightning jumps, frost grows straight
+_at = {"root": (294, 436), "kindling": (294, 342), "searing": (294, 268), "aura": (294, 198), "ball": (360, 296),
+    "charged": (212, 322), "forking": (200, 250), "beam": (140, 344), "bigprism": (128, 270), "bittercold": (430, 322), "deepfreeze": (430, 252), "spear": (502, 344),
+    "flamewarp": (262, 131), "fuel": (332, 104), "inferno": (262, 62), "lasting": (338, 31),
+    "stormwarp": (188, 176), "overload": (114, 138), "stormcaller": (52, 72), "rollblink": (114, 204),
+    "frostwarp": (398, 170), "rime": (468, 122), "shatter": (538, 58), "iceshell": (498, 198), "wardingwarp": (556, 266)}
 SHAPES["mage"] = {
     "at": _at,
-    "strokes": ["root! 294,404! kindling! searing! aura", _foot + " 268,386! 256,398! charged! 192,336! 210,326! forking! 212,258! 232,262! aura!", _foot + " bittercold! 414,322! deepfreeze! aura!", "kindling 326,362 ball", "charged! 186,366! 176,386! beam", "forking! 172,284! 160,304! bigprism", "bittercold! spear",
-        "aura 262,184 flamewarp 296,108 fuel 310,88 inferno 270,44 300,38 lasting", "aura! 246,214! 238,188! stormwarp! 156,192! 148,164! overload! 92,122! 80,130! stormcaller! 104,48! 120,62! 178,20! 196,38! 256,10! 310,12! lasting!", "stormwarp! 150,204! 146,226! rollblink!",
+    "strokes": ["root! kindling! searing! aura", "root! 266,428! 266,372! 246,360! 254,348! charged! 190,292! 208,284! forking! 218,222! 236,228! aura!", "root! 322,428! 322,378! 398,360! bittercold! deepfreeze! 388,216! aura!",
+        "kindling 322,316 ball", "charged! 184,318! 172,338! beam", "forking! 172,250! 160,272! bigprism", "bittercold! spear",
+        "aura 262,168 flamewarp 298,92 fuel 312,72 inferno 272,30 302,22 lasting", "aura! 246,200! 238,170! stormwarp! 154,172! 146,144! overload! 90,102! 78,110! stormcaller! 98,26! 114,42! 172,12! 190,30! 250,8! 306,10! lasting!", "stormwarp! 152,182! 146,202! rollblink!",
         "aura! frostwarp! rime! shatter! lasting!", "frostwarp! iceshell! wardingwarp!"],
-    "slim": ["root-charged", "charged-forking", "forking-aura", "root-bittercold", "bittercold-deepfreeze", "deepfreeze-aura", "beam", "bigprism", "ball", "spear", "lasting-stormcaller", "lasting-shatter"],
-    "thin": ["294,158! 340,190! 340,238! 294,272! 248,238! 248,190! 294,158!", "281,270! 281,456! 294,461! 307,456! 307,270!"], "taken": ["kindling", "searing", "aura", "flamewarp"],
+    "slim": ["beam", "bigprism", "ball", "spear", "lasting-stormcaller", "lasting-shatter"],
+    "thin": ["266,372! 266,250!", "322,378! 322,250!"], "taken": ["kindling", "searing", "aura", "flamewarp"],
 }
 
-# A GEAR: teeth without, six spokes to its hub
+# A GEAR: six teeth, cut by the ring's own line, six spokes to its hub
 _g = (294, 231)
 _p = lambda a, r=182: on(_g[0], _g[1], r, a)
 _at = {"bombsaway": _p(180), "clustervials": _p(150), "tar": _p(120), "madmixture": _p(90), "alchemy": _p(60), "thebigone": _p(30), "growthserum": _p(0), "overdrive": _p(-30), "prospector": _p(-60), "markii": _p(-90),
     "shrapnel": _p(-120), "lightningrod": _p(-150), "fortune": (181, 231), "cointoss": (247, 231), "contraptions": (206, 164), "teslafence": (274, 158), "gunarm": (212, 304), "smokescreen": (404, 231), "bodyguard": (376, 300),
     "rollbomb": (44, 197), "bigcluster": (44, 265)}
-def _rimmed(r0, r1, n=12, off=15, wide=8.5, top=6.0):
-    out = []
-    for i in range(n):
-        a = off + 360 * i / n
-        out += ["%g,%g!" % on(_g[0], _g[1], r, a + d) for r, d in ((r0, -wide), (r1, -top), (r1, top), (r0, wide))]
-    return " ".join(out + out[:1])
+def _cog(i):
+    # (from talent to talent round the ring: every other way is a tooth)
+    a = 180 - 30 * i
+    if i % 2 == 0:
+        return " ".join("%g,%g!" % on(_g[0], _g[1], r, a - d) for r, d in ((184, 8.6), (217, 9.6), (217, 20.4), (184, 21.4)))
+    return " ".join(hard(ring(_g[0], _g[1], 182, a - 5, a - 25, 4)))
 _ring = ["bombsaway", "clustervials", "tar", "madmixture", "alchemy", "thebigone", "growthserum", "overdrive", "prospector", "markii", "shrapnel", "lightningrod", "bombsaway"]
 _hub = (306, 231)
 SHAPES["tinkerer"] = {
     "at": _at,
-    "strokes": [a + "! " + " ".join(hard(ring(_g[0], _g[1], 182, 180 - 30 * i - 5, 180 - 30 * i - 25, 4))) + " " + b + "!" for i, (a, b) in enumerate(zip(_ring, _ring[1:]))]
+    "strokes": [a + "! " + _cog(i) + " " + b + "!" for i, (a, b) in enumerate(zip(_ring, _ring[1:]))]
         + ["bombsaway! fortune! cointoss", "clustervials! contraptions! teslafence", "lightningrod! gunarm!", "growthserum! smokescreen", "overdrive! bodyguard", "bombsaway! rollbomb", "bombsaway! bigcluster"],
-    "thin": [_rimmed(188, 214), ring(_hub[0], _hub[1], 26), "247,231! 280,231!", "274,158! 294,208!", "212,304! 288,250!", "376,300! 324,250!", "404,231! 332,231!", "385,73! 318,208!"],
+    "thin": [ring(_hub[0], _hub[1], 26), "247,231! 280,231!", "274,158! 294,208!", "212,304! 288,250!", "376,300! 324,250!", "404,231! 332,231!", "385,73! 318,208!"],
     "taken": ["bombsaway", "clustervials", "tar", "contraptions"],
 }
 
@@ -316,7 +329,7 @@ SHAPES["tinkerer"] = {
 _l = {"vlauncher": (36, 32), "vknockdown": (106, 40), "vguardup": (36, 104), "vviperjab": (130, 118), "vpoisonstance": (62, 176), "vstiffjab": (130, 226), "vquickhands": (54, 282), "vheavyhands": (140, 312), "vflurry": (40, 362), "vuppercut": (112, 402)}
 _twin = dict(zip(_l, ["vthunderknee", "vaftershock", "vwallslam", "vlonglegs", "vlightningstance", "vswitchkick", "bigkicks", "vcannonkick", "vjumpknee", "vleapkick"]))
 _at = dict(_l); _at.update({_twin[i]: (W - x, y) for i, (x, y) in _l.items()})
-_at.update({"vfullset": (294, 64), "vhangtime": (294, 156), "vfirestance": (294, 240), "vfirestarter": (196, 232), "vstoke": (392, 232), "vlightfeet": (294, 398), "vmomentum": (232, 322), "rollshoulder": (360, 326)})
+_at.update({"vfullset": (294, 64), "vhangtime": (294, 156), "vfirestance": (294, 240), "vfirestarter": (196, 232), "vstoke": (392, 232), "vlightfeet": (212, 366), "vmomentum": (284, 326), "rollshoulder": (354, 362)})
 _ls = ["vlauncher! vknockdown 190,24 vfullset", "vknockdown vviperjab vstiffjab", "vknockdown vguardup 18,170 48,226 vstiffjab", "vviperjab vpoisonstance vguardup",
     "vstiffjab 88,258 vquickhands", "vstiffjab 142,270 vheavyhands", "vstiffjab! 96,296 vflurry", "vstiffjab! 104,310 100,360 vuppercut"]
 def _other(t):
@@ -324,9 +337,9 @@ def _other(t):
 _top = "184,196 176,150 196,122 226,128 238,150! 244,120 262,108 278,114!"
 SHAPES["brawler"] = {
     "at": _at,
-    "strokes": _ls + [_other(t) for t in _ls] + ["vfullset! vhangtime!", "vfirestarter " + _top + " vhangtime!", "vhangtime! " + " ".join(flip(_top).split()[::-1]) + " vstoke", "vfirestarter 176,292 188,356 232,392 vlightfeet 356,392 400,356 412,292 vstoke",
-        "vfirestarter vfirestance vstoke", "vlightfeet! 262,372! vmomentum", "vlightfeet! 330,372! rollshoulder"],
-    "thin": ["240,156! 240,216!", "294,192! 294,206!", "348,156! 348,216!", "212,282! 296,290 376,284!"],
+    "strokes": _ls + [_other(t) for t in _ls] + ["vfullset! vhangtime!", "vfirestarter " + _top + " vhangtime!", "vhangtime! " + " ".join(flip(_top).split()[::-1]) + " vstoke", "vfirestarter 180,300 vlightfeet 236,416 300,430 370,420 406,370 412,296 vstoke",
+        "vfirestarter vfirestance vstoke", "vlightfeet 238,334 vmomentum", "vlightfeet 262,390 rollshoulder"],
+    "thin": ["240,156! 240,216!", "294,192! 294,206!", "348,156! 348,216!", "284,326 336,320 372,334 354,362"],
     "taken": ["vlightfeet", "vfirestarter", "vhangtime", "vfullset"],
 }
 

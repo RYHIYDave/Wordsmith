@@ -1,6 +1,6 @@
 """The pages of the talent trees side by side, only the hero's name over each:
     python3 tools/tree_shapes/sheet.py <dir with tree_<class>.png> <out.jpg> [--cols=1] [--who=necromancer,spellslinger,warrior] [--half=1] [--scale=1.0]
---half: only the tree's half of the phone's picture."""
+--tree: nothing but the tree; --half: only the tree's half of the phone's picture."""
 import sys, os
 from PIL import Image, ImageDraw, ImageFont
 a = dict(x[2:].split("=", 1) for x in sys.argv[1:] if x.startswith("--")); p = [x for x in sys.argv[1:] if not x.startswith("--")]
@@ -11,6 +11,7 @@ cols, z = int(a.get("cols", 1)), float(a.get("scale", 1))
 ims = []
 for c in who:
     im = Image.open(os.path.join(p[0], "tree_%s.png" % c)).convert("RGB")
+    if a.get("tree") == "1": im = im.crop((im.width // 2 + 6, 106, im.width - 26, im.height))
     if a.get("half") == "1": im = im.crop((im.width // 2, 0, im.width, im.height))
     if z != 1: im = im.resize((round(im.width * z), round(im.height * z)), Image.LANCZOS)
     ims.append(im)

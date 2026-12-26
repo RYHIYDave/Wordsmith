@@ -2,6 +2,7 @@
 ##   `--part=dump`: every tree as the game has it, for tools/tree_shapes/lay.py: <shots>/trees.json.
 ##   `--part=pics` (`--who=warrior,mage`): each hero's TALENTS page with four points spent.
 ##   `--part=pour`: one talent taken by a finger, five pictures of the cyan on its way.
+##   `--part=take` (`--who=`): with each hero every talent of his tree taken by the page's own TAKE, the shortest road to it, on a hero of level 50 who is saved and read back.
 ##   `--part=rules`: a line a thing, OK or WRONG: every line of every tree drawn, no finger's place smaller and none nearer than on the painted things, every talent within
 ##     reach, the Warrior's ten points with each weapon, a hero saved before and after.
 extends RefCounted
@@ -79,6 +80,9 @@ func run(main, hero, d: String) -> void:
 		await _pour()
 	if part == "rules":
 		await _rules()
+	if part == "take":
+		for c in (M._arg("who").split(",") if M._arg("who") != "" else PackedStringArray(TWELVE)):
+			await _take_all(c)
 	print("TREESHAPES: %d checks, %d wrong" % [n, bad])
 
 
@@ -122,6 +126,58 @@ func _pour() -> void:
 	inv._tal_press("tal_take", "ncshards")
 	for i in 6:
 		await _shot("pour_%d" % i)
+
+
+func _take_all(c: String) -> void:
+	var Save2 = load("res://scripts/save.gd")
+	await _page(c, T.starting(c), 50)
+	var tree: Dictionary = T.tree(c)
+	var by := {}
+	for t in tree["talents"]:
+		by[t["id"]] = t
+	var no := []
+	var lost := []
+	var far := 0
+	for id in by:
+		if T.is_weapon(c, id):
+			continue
+		# (the shortest road: from what can be taken first, along what is joined; the Warrior's with each weapon)
+		var done := false
+		for start in ([["greatsword"], ["battleaxe"], ["warhammer"]] if c == "warrior" else [[]]):
+			var roads: Array = by.keys().filter(func(q): return not T.is_weapon(c, q) and T.take_problem(c, 50, start, q) == "").map(func(q): return [q])
+			var seen := {}
+			var road := []
+			while not roads.is_empty():
+				var r: Array = roads.pop_front()
+				if seen.has(r[-1]):
+					continue
+				seen[r[-1]] = true
+				if r[-1] == id:
+					road = r
+					break
+				for q in by[r[-1]]["joined"]:
+					if not T.is_weapon(c, q) and T.take_problem(c, 50, start + r, q) == "":
+						roads.append(r + [q])
+			if road.is_empty():
+				continue
+			h.talents = start.duplicate()
+			h.talents_changed()
+			for q in road:
+				inv._tal_press("tal_take", q)
+			done = h.talents == start + road
+			far = maxi(far, road.size())
+			if done:
+				var had: Array = h.talents.duplicate()
+				var r: Dictionary = JSON.parse_string(JSON.stringify(Save2.run_of(M)))
+				h.talents = T.starting(c)
+				M.slot_note = []
+				M.restore_talents(r)
+				if h.talents != had or TC.mend_save(M, r):
+					lost.append([id, had, h.talents.duplicate()])
+				break
+		if not done:
+			no.append(id)
+	_line(no.is_empty() and lost.is_empty(), "%s: each of %d talents taken, saved and read back; the longest road %d points; not taken %s, not read back %s" % [c, by.size() - (3 if c == "warrior" else 0), far, no, lost])
 
 
 func _dump() -> void:
