@@ -120,8 +120,9 @@ export function vault(V: Vault): number[][] {
   });
   return [...V.holes.map((h) => [X(h.z), h.u, h.z, h.ru, h.rz, p]), ...V.windows.map((w) => { const z = (w.z0 + w.z1 + w.rise * 0.7) / 2; return [X(z), w.u, z, w.r, z - w.z0, p]; })];
 }
-/** A chain that hangs straight down in the light, link in link, from z1 to z0; it ends in a ring, a hook, or nothing. */
-export function hangs(x0: number, y0: number, z1: number, z0: number, end: 'ring' | 'hook' | 'none', iron: number, r = 0.27, more: { stand?: boolean; tag?: number } = {}): void {
+/** A chain that hangs straight down in the light, link in link, from z1 to z0; it ends in a ring, a hook, or nothing. `wall`: the face of the wall it hangs before: it sorts
+ *  there, so that nobody who stands under it is ever behind it. */
+export function hangs(x0: number, y0: number, z1: number, z0: number, end: 'ring' | 'hook' | 'none', iron: number, r = 0.27, more: { stand?: boolean; tag?: number; wall?: number } = {}): void {
   const st = r * 3.1, t = r * 0.25;
   const f: F3 = (x, y, z) => {
     // (one link open toward the moon, the next edge on)
@@ -132,10 +133,10 @@ export function hangs(x0: number, y0: number, z1: number, z0: number, end: 'ring
     if (end === 'hook') { const e = z - z0 + 0.42; d = mn(d, capsule(a, b, z, [0, 0, z0 + 0.1], [0, 0, z0 - 0.12], 0.09, 0.1), e < 0.02 || a < 0 ? Math.hypot(Math.hypot(a, e) - 0.35, b) - 0.095 : 9); }
     return d * 0.8;
   };
-  A.add({ f, m: iron, box: [x0 - 0.55, y0 - 0.55, z0 - 0.95, x0 + 0.55, y0 + 0.55, z1 + 0.3], ...more, d: x0 + y0 - 0.5 });
+  A.add({ f, m: iron, box: [x0 - 0.55, y0 - 0.55, z0 - 0.95, x0 + 0.55, y0 + 0.55, z1 + 0.3], stand: more.stand, tag: more.tag, d: (more.wall ?? x0) + y0 - 0.75 });
 }
 /** A root that has come down over the vault's edge and hangs in the hole, forking. */
-export function rootIn(x: number, y: number, z: number, r: number, s: number, bark: number, more: { stand?: boolean; tag?: number } = {}): void {
+export function rootIn(x: number, y: number, z: number, r: number, s: number, bark: number, more: { stand?: boolean; tag?: number; wall?: number } = {}): void {
   const L: Limb[] = [];
   const go = (x: number, y: number, z: number, r: number, du: number, sd: number, d: number): void => {
     for (let i = 0; i < 9 && r > 0.028; i++) {
@@ -148,5 +149,5 @@ export function rootIn(x: number, y: number, z: number, r: number, s: number, ba
   L.push({ a: [x - 0.35, y - 0.9, z - 0.1], b: [x, y, z], ra: r * 0.9, rb: r });
   go(x, y, z, r, 0.2, s, 0);
   const lo = [0, 1, 2].map((i) => mn(...L.map((l) => mn(l.a[i], l.b[i]))) - 0.25), hi = [0, 1, 2].map((i) => mx(...L.map((l) => mx(l.a[i], l.b[i]))) + 0.25);
-  A.add({ f: (a, b, c) => limbs(L, a, b, c), m: bark, box: [...lo, ...hi], ...more, d: x + y - 0.5 });
+  A.add({ f: (a, b, c) => limbs(L, a, b, c), m: bark, box: [...lo, ...hi], stand: more.stand, tag: more.tag, d: (more.wall ?? x) + y - 0.75 });
 }

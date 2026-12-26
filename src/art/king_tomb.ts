@@ -580,12 +580,12 @@ const VAULT_STUFFS = { stone: MARBLE, iron: IRON, root: BARK, sky: MIST };
 /** How many tiles are free behind a wall's tile, as the eye looks (up to 15). */
 const freeBehind = (i: number, j: number): number => { for (let k = 1; k < 15; k++) for (const [a, b] of [[0, 0], [0, 1], [1, 0]]) if (A.isFloor(i - k + a, j - k + b)) return k; return 15; };
 /** Stands a piece of vault on a room's far left wall; its height by `top`, over the wall's head. */
-function stood(r: { id: number; x: number }, u0: number, u1: number, from: number, top: (u: number) => number, holes: Hole[], windows: Window[], over?: Stretch['over']): { stand?: boolean; tag?: number } {
+function stood(r: { id: number; x: number }, u0: number, u1: number, from: number, top: (u: number) => number, holes: Hole[], windows: Window[], over?: Stretch['over']): { stand?: boolean; tag?: number; wall?: number } {
   // (would it hide some other room's floor? then it is there only while he is in this one)
   let hides = !!over && over[2] < 3;
   for (let u = u0; u <= u1; u += 0.5) { let z = top(u); for (const h of holes) if (ab(u - h.u) < h.ru) z = mx(z, ribOver(r.x, from, h, u)[1] + 0.3); if (needs(z, from) > freeBehind(r.x - 1, mn(Math.ceil(u1) - 1, Math.floor(u)))) hides = true; }
   beams.push(...vault({ p: r.x, u0, u1, from, top, holes, windows, room: hides ? r.id : -1, over, stuffs: VAULT_STUFFS, course }));
-  return hides ? { stand: true, tag: r.id * 2 + 2 } : {};
+  return hides ? { stand: true, tag: r.id * 2 + 2, wall: r.x } : {};
 }
 type Stretch = { a: number; b: number; from: number; over?: [number, number, number] };
 /** The stretches of a room's far left wall: from, to, how high the wall is there (its least). `past`: over a way through as well, where there is wall on both its sides. */
