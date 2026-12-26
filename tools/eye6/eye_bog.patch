@@ -1,0 +1,12 @@
+51a52
+> export const REC: any = { teeth: [], slits: [], lips: [], slabs: [], shafts: [], hangs: [] };
+61a63
+>     REC.slabs.push({ P, n, m, high: o.high ?? 2, thick: o.thick ?? 3 });
+75a78
+>     REC.shafts.push({ pts, r, m });
+83a87
+>     REC.hangs.push({ p, l, w, m });
+138a143
+>       REC.slits.push({ i, c, x, y, n: q.n, r, openK, look });
+152a158
+>       REC.teeth.push({ i, e, v, h, c, d, l, w, x, F, hook, timber, chip });

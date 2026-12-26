@@ -22,6 +22,8 @@ static var _mat: ShaderMaterial = null
 static var _lists: Image = null
 static var _lists_tex: ImageTexture = null
 static var _rows := {}
+## The inks of the Drowned Eye as the owner picked him (assets/eye_feast/inks.bin): a row a stuff, nine tones in four lights.
+static var inks: ImageTexture = null
 ## Jobs let go of before they were done: taken as they end.
 static var _late: Array = []
 
@@ -54,11 +56,14 @@ static func fetch(group: String, G: Dictionary) -> Dictionary:
 	var h := {"sheets": [], "paths": [], "used": 0, "raw": [], "inks": PackedByteArray(), "row": _rows[group], "told": false}
 	for s in G["sheets"]:
 		h["sheets"].append(null)
-	h["job"] = WorkerThreadPool.add_task(_read.bind(h, str(G.get("dir", DIR)) + str(G["file"]), G["sheets"]))
+	# (a painted group, act1/eye_painted.gdshader: beside each sheet what its light needs, half as wide and high)
+	if G.has("lays"):
+		h["lays"] = []
+	h["job"] = WorkerThreadPool.add_task(_read.bind(h, str(G.get("dir", DIR)) + str(G["file"]), G["sheets"], G.get("lays", []), FileAccess.COMPRESSION_BROTLI if G.has("br") else FileAccess.COMPRESSION_ZSTD))
 	return h
 
 
-static func _read(h: Dictionary, path: String, sheets: Array) -> void:
+static func _read(h: Dictionary, path: String, sheets: Array, lays: Array, how := FileAccess.COMPRESSION_ZSTD) -> void:
 	var f := FileAccess.open(path, FileAccess.READ)
 	if f == null:
 		push_error("no pictures of his: " + path)
@@ -68,7 +73,13 @@ static func _read(h: Dictionary, path: String, sheets: Array) -> void:
 	for s in sheets:
 		f.seek(int(s[0]))
 		raw.append(Image.create_from_data(int(s[2]), int(s[3]), false, Image.FORMAT_R8,
-			f.get_buffer(int(s[1])).decompress(int(s[2]) * int(s[3]), FileAccess.COMPRESSION_ZSTD)))
+			f.get_buffer(int(s[1])).decompress(int(s[2]) * int(s[3]), how)))
+	var beside: Array = []
+	for s in lays:
+		f.seek(int(s[0]))
+		beside.append(Image.create_from_data(int(s[2]), int(s[3]), false, Image.FORMAT_R8,
+			f.get_buffer(int(s[1])).decompress(int(s[2]) * int(s[3]), how)))
+	h["beside"] = beside
 	h["inks"] = inks
 	h["raw"] = raw
 
@@ -86,7 +97,12 @@ static func sheet(h: Dictionary, i: int) -> Texture2D:
 		h["job"] = -1
 	if i >= h["raw"].size() or h["raw"][i] == null:
 		return null
-	if not h["told"]:
+	if h.has("lays"):
+		while h["lays"].size() < h["beside"].size():
+			h["lays"].append(null)
+		h["lays"][i] = ImageTexture.create_from_image(h["beside"][i])
+		h["beside"][i] = null
+	elif not h["told"]:
 		h["told"] = true
 		_lists.blit_rect(Image.create_from_data(256, 1, false, Image.FORMAT_RGBA8, h["inks"]), Rect2i(0, 0, 256, 1), Vector2i(0, h["row"]))
 		_lists_tex.update(_lists)

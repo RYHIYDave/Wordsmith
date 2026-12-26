@@ -22,8 +22,8 @@ const at = (p: V, ...q: (V | number)[]): V => { let r = p; for (let i = 0; i < q
 
 /** His stuffs, dark to light: the shade of all of them goes to violet and indigo. */
 export const RAMP = {
-  peat: seven('#090818 #131126 #201e33 #323036 #4f4a3c #7d7455 #b8ad84'),
-  bark: seven('#0b0818 #181228 #2a2136 #443638 #665141 #967b5b #cdb78e'),
+  peat: seven('#07090e #131920 #1c2429 #2a3335 #48504a #868a72 #c3bb95'),
+  bark: seven('#080a0f #161a20 #242529 #383634 #58503f #978163 #cfbd97'),
   weed: seven('#090b18 #111625 #1b2429 #2b3630 #435039 #667050 #98996f'),
   flesh: seven('#080512 #140a1c #231124 #37182a #502535 #743c47 #a3696b'),
   bone: seven('#17122a #2f2738 #54484a #82725a #b3a27a #dccea0 #f8efcc'),
@@ -31,18 +31,20 @@ export const RAMP = {
   pale: seven('#110e19 #221c28 #3a3136 #574a47 #7b6a5b #a08e74 #c6b592'),
   iron: seven('#090a12 #141620 #232633 #373b47 #52565e #777a7c #a4a5a0'),
   slime: seven('#0c0e14 #181d1f #272f2a #3b4536 #566046 #7a815a #a6a878'),
-  stone: seven('#14122a #211f38 #2f2d49 #413f5e #575573 #706d8a #9592ac'),
+  stone: seven('#1b1a1f #2c2a2e #434042 #615c5c #817a77 #a09992 #c4bdb2'),
   moss: seven('#10122a #18203a #223340 #2c4a49 #3b5e55 #527263 #7d9479'),
-  water: seven('#0c0b1e #1b1836 #2f2b52 #474370 #6a6b98 #a3abc4 #eef2ec'),
+  water: seven('#070f14 #0d1c22 #17303a #2b5054 #5c8683 #a4c4bd #e6f0ea'),
   gold: seven('#241018 #54261a #93521a #cf8c22 #f2be3a #ffe07a #fff6c8'),
   jelly: seven('#1a1330 #382845 #61495f #977266 #cba16c #f0d49a #fff8e0'),
   deep: seven('#0e0c20 #191633 #252148 #322d5a #45406f #a3abc4 #eef2ec'),
   glass: seven('#0b1220 #11202c #182f39 #213f45 #305653 #a9c4a8 #eef2ec'),
+  silt: seven('#2c3338 #434b4e #5e6563 #7b7f77 #959689 #aeac9b #cbc7b4'),
+  pool: seven('#070f14 #0a161b #0f2026 #17303a #3f5c60 #7e9a98 #c2d2cb'),
   mud: seven('#0b0914 #151120 #201a2a #2f2734 #443a40 #60524e #8a7762'),
 } as const;
 export type Stuff = keyof typeof RAMP | 'eye';
 const GOLD = seven('#241018 #54261a #93521a #cf8c22 #f2be3a #ffe07a #fff6c8');
-const RIM = hex('#8c2c58');
+const RIM = hex('#8c2c58'), WET = hex('#a4b9b2');
 /** The light: from the upper left, a little before him. */
 export const LIGHT = norm([-0.62, 0.66, 0.42]);
 
@@ -128,7 +130,7 @@ export function head(H: Heap, A: BogHead): { half: (i: number, u: number, v: num
     const SL: [number, number, number][] = [[0.62, 0.47, 34], [1.12, 0.64, 22], [1.0, 0.27, 17], [0.42, 0.75, 25]].map(([a, v, r], k) => [a * (i ? 1 : 0.94) + 0.1 * (h3(k, i, sd) - 0.5), (v + (i ? 0.05 : -0.04)) * h, r * (i ? 0.86 : 1.12)] as [number, number, number]).slice(0, i ? 4 : 4);
     const slit = (a: number, v: number): boolean => SL.some(([b, w, r]) => Math.abs((a - b) * T) < r * 2.3 && v - w > -r * 0.7 && v - w < r * 3.2);
     const long = h - LOW, skin: Skin = { f: (s, t) => frame(outer, lerp(-1.5, 1.62, s), lerp(h * 0.985, LOW, t), 1), wide: (t) => Math.PI * 0.9 * T * Math.max(0.05, prof(lerp(h * 0.985, LOW, t), h)), long };
-    clad(H, skin, { size: 36, seed: sd + i * 7, lift: 11, weed: 0.3, weedLong: 52, high: 5, m: (r) => (r > 0.6 ? 'bark' : r > 0.05 ? 'peat' : 'weed'), skip: (s, t) => slit(lerp(-1.5, 1.62, s), lerp(h * 0.985, LOW, t)), dk: (_s, t) => (t > 0.86 ? -1 : 0) });
+    clad(H, skin, { size: 50, seed: sd + i * 7, lift: 14, weed: 0.12, weedLong: 74, high: 5, m: (r) => (r > 0.6 ? 'bark' : r > 0.05 ? 'peat' : 'weed'), skip: (s, t) => slit(lerp(-1.5, 1.62, s), lerp(h * 0.985, LOW, t)), dk: (_s, t) => (t > 0.86 ? -1 : 0) });
     // ROOTS over the slabs, from his crest down, forking
     for (let k = 0; k < 7; k++) { let a = lerp(-0.9, 1.5, (k + 0.5 * h3(k, i, sd + 2)) / 6.5), v = h * (0.95 - 0.42 * h3(k, i, sd + 3)); const P: V[] = [], n0 = 7 + Math.floor(6 * h3(k, i, sd + 4)); for (let e = 0; e < n0; e++) { const q = frame(outer, cl(a, -1.5, 1.6), Math.min(v, h * 0.97), 1); P.push(at(q.p, q.n, 5 + 5 * h3(e, k, sd + 5))); v -= 24 + 14 * h3(e, k, sd + 6); a += (h3(e, k, sd + 7) - 0.5) * 0.3; if (slit(a, v)) a += 0.24; } H.shaft(P, [3.4, 7.6, 6.4, 2.4], k % 3 === 0 ? 'weed' : 'bark', { seed: k + i * 9, sides: 5 }); }
     // THE SLITS: a heavy lid of slabs over each, a lower one, between them a sliver of the eye
@@ -143,7 +145,7 @@ export function head(H: Heap, A: BogHead): { half: (i: number, u: number, v: num
     // THE INSIDE: raw flesh in folds like wet slate, lapping down toward his throat, darker the deeper
     const pin = (v: number): number => Math.max(0.03, prof(Math.min(h, v + 16), h * 0.95)), inner = (a: number, v: number): V => { const pr = pin(v) * (1 + 0.05 * (vn(a * 3, v * 0.02, 40 + i) - 0.5)); return half(i, Math.cos(a) * T * 0.7 * pr - bend(v) + 5, v, Math.sin(a) * W * 0.8 * pr); };
     H.under(Array.from({ length: 13 }, (_, r) => Array.from({ length: 11 }, (_, c) => inner(lerp(-1.57, 1.57, c / 10), lerp(LOW, h * 0.93, r / 12)))), 'flesh', -2, (p) => sub(half(i, 0, 60, 0), p));
-    clad(H, { f: (s, t) => frame(inner, lerp(-1.5, 1.5, s), lerp(h * 0.92, LOW, t), -1), wide: (t) => Math.PI * 0.72 * T * pin(lerp(h * 0.92, LOW, t)), long: long * 0.95 }, { size: 40, stretch: 0.62, lift: 11, high: 4, seed: sd + 50 + i, m: () => 'flesh', dk: (_s, t) => (t > 0.62 ? -1 : t < 0.3 ? 1 : 0) });
+    clad(H, { f: (s, t) => frame(inner, lerp(-1.5, 1.5, s), lerp(h * 0.92, LOW, t), -1), wide: (t) => Math.PI * 0.72 * T * pin(lerp(h * 0.92, LOW, t)), long: long * 0.95 }, { size: 54, stretch: 0.62, lift: 13, high: 4, seed: sd + 50 + i, m: () => 'flesh', dk: (_s, t) => (t > 0.62 ? -1 : t < 0.3 ? 1 : 0) });
     // HIS LIPS: torn slabs along the split, the hide folded over the edge
     for (const e of [1, -1]) for (let k = 0; k < 21; k++) { const v = lerp(LOW, h * 0.94, (k + 0.5) / 21), pr = prof(v, h), r = (z: number): number => h3(k, z, sd + i * 3 + e), c = half(i, 4 - bend(v), v, e * W * pr * 0.9), v1 = norm(sub(half(i, -bend(v + 6), v + 6, e * W * prof(v + 6, h) * 0.9), half(i, -bend(v - 6), v - 6, e * W * prof(v - 6, h) * 0.9))), inw = norm(sub(half(i, 0, 0, 0), half(i, 1, 0, 0))), ou = norm(cross(v1, inw)), O = dot(ou, sub(c, half(i, 0, v, 0))) > 0 ? ou : mul(ou, -1), w = (13 + 9 * r(1)) * Math.min(1, 0.4 + pr), l = 13 + 9 * r(2); H.slab([at(c, O, -w, v1, l * 0.7), at(c, O, w * 0.9, v1, l, inw, -9), at(c, O, w * 1.1, v1, -l * 0.6, inw, -8), at(c, O, w * 0.2, v1, -l * 1.25, inw, 4), at(c, O, -w, v1, -l * 0.8, inw, 2)], norm(at(inw, O, 0.5, v1, -0.2)), r(4) > 0.45 ? 'flesh' : 'bark', { high: 4, thick: 4, dk: r(5) > 0.7 ? 1 : 0 }); }
     // HIS TEETH: few, long, flat blades of old bone and splintered timber, no two alike
@@ -183,7 +185,7 @@ const pick = (r: number[], u: number): number => { const f = u * (r.length - 1),
 export function worm(H: Heap, pts: V[], r: number[], seed: number, o: { size?: number; weed?: number; m?: Stuff } = {}): void {
   const N = 40, F = tubeFrame(pts, N, [0, -1, -0.4]), f = (s: number, t: number): { p: V; n: V; down: V } => { const k = Math.min(N - 1, Math.floor(t * N)), q = t * N - k, a = s * 6.283, R = pick(r, t) * (0.96 + 0.1 * vn(s * 7, t * 14, seed)), c = at(F.P[k], sub(F.P[k + 1], F.P[k]), q), n = norm(at(mul(F.u[k], Math.cos(a)), F.x[k], Math.sin(a))); return { p: at(c, n, R), n, down: F.w[k] }; };
   H.under(Array.from({ length: N }, (_, i) => Array.from({ length: 13 }, (_, j) => { const q = f(j / 12, i / N); return at(q.p, q.n, -7); })), 'peat', -1, (p) => { let b = 0, bd = 1e9; F.P.forEach((c, i) => { const d = Math.hypot(...sub(p, c)); if (d < bd) { bd = d; b = i; } }); return sub(p, F.P[b]); });
-  clad(H, { f, wide: (t) => 6.283 * pick(r, t), long: F.len }, { size: o.size ?? 36, seed, lift: 10, high: 4.4, weed: o.weed ?? 0.1, m: (q) => (o.m ? o.m : q > 0.6 ? 'bark' : q > 0.1 ? 'peat' : 'weed') });
+  clad(H, { f, wide: (t) => 6.283 * pick(r, t), long: F.len }, { size: (o.size ?? 36) * 1.6, seed, lift: 12, high: 4.4, weed: o.weed ?? 0.1, m: (q) => (o.m ? o.m : q > 0.6 ? 'bark' : q > 0.1 ? 'peat' : 'weed') });
 }
 /** HIS ARM: in sections, each a ring of bark plates that laps over the next; below, pale plates with small flat suckers; weed hangs from it. */
 export function arm(H: Heap, pts: V[], r: number[], seed: number, under: V, o: { torn?: boolean; flesh?: boolean; weed?: number } = {}): void {
@@ -191,7 +193,7 @@ export function arm(H: Heap, pts: V[], r: number[], seed: number, under: V, o: {
   H.under(Array.from({ length: 46 }, (_, i) => Array.from({ length: 11 }, (_, j) => { const q = pos(i / 45), a = (j / 10) * 6.283; return at(q.c, q.d, Math.cos(a) * q.r * 0.86, q.x, Math.sin(a) * q.r * 0.86); })), o.flesh ? 'flesh' : 'peat', -1, (p) => { let b = 0, bd = 1e9; F.P.forEach((c, i) => { const d = Math.hypot(...sub(p, c)); if (d < bd) { bd = d; b = i; } }); return sub(p, F.P[b]); });
   let s = 0, k = 0;
   while (s < F.len - 3) {
-    const u = s / F.len, q = pos(u), sec = Math.max(4.5, q.r * (0.62 + 0.3 * h3(k, 1, seed))), q1 = pos(Math.min(0.999, (s + sec * 1.42) / F.len)), n = o.flesh ? 6 : 5, flare = 1.13 + 0.12 * h3(k, 2, seed);
+    const u = s / F.len, q = pos(u), sec = Math.max(7, q.r * (1.0 + 0.35 * h3(k, 1, seed))), q1 = pos(Math.min(0.999, (s + sec * 1.42) / F.len)), n = o.flesh ? 5 : 4, flare = 1.13 + 0.12 * h3(k, 2, seed);
     // (the plates: from one side over the back to the other)
     const a0 = o.flesh ? 0 : 0.86, a1 = o.flesh ? 6.283 : 6.283 - 0.86;
     for (let j = 0; j < n; j++) { const jt = (h3(k, j, seed + 3) - 0.5) * 0.24, b0 = lerp(a0, a1, (j + (k & 1 ? 0.18 : -0.12) + jt * 0.4) / n) - 0.06, b1 = lerp(a0, a1, (j + 1 + (k & 1 ? 0.18 : -0.12) + jt) / n) + 0.09, P = (z: typeof q, a: number, R: number, dw = 0): V => at(z.c, z.d, Math.cos(a) * z.r * R, z.x, Math.sin(a) * z.r * R, z.w, dw), am = (b0 + b1) / 2, tear = (z: number): number => (h3(k * 7 + j, z, seed + 5) - 0.3) * sec * 0.55, nn = norm(at(mul(q.d, Math.cos(am)), q.x, Math.sin(am), q.w, -(flare - 1) * 1.2));
@@ -253,11 +255,13 @@ export function paintHeap(H: Heap, V0: HeapView, S: Shade, mirror?: number): Pai
     if (T.m === 'eye') { const E = H.eyes[T.e!], d = sub(p, E.p), X = dot(d, E.side), Y = dot(d, E.up), r = Math.hypot(X, Y), sh = S.dark(p, 7), sl = E.slit * Math.sqrt(Math.max(0, 1 - (Y / E.ir) ** 2)); let q: RGB; if (r < E.ir) { const u = r / E.ir, fib = h3(Math.floor(Math.atan2(Y, X) * 5.4 + 40), 1, 9); let n = u > 0.86 ? 1 : u > 0.62 ? 3 : u > 0.34 ? 4 : 5; if (fib > 0.66 && u < 0.86) n++; if (Y > E.ir * 0.45) n--; if (sh) n -= 1; q = Math.abs(X) < sl ? hex('#07050c') : GOLD[cl(n, 0, 6)]; } else { const n = 2 + (Y < 0 ? 1 : 0) - (Math.abs(X) > E.r * 0.72 ? 1 : 0) - (sh ? 1 : 0) + (h3(Math.floor(X / 5), Math.floor(Y / 4), 5) > 0.8 ? -1 : 0); q = RAMP.pale[cl(n, 0, 6)]; } c[o * 3] = q[0]; c[o * 3 + 1] = q[1]; c[o * 3 + 2] = q[2]; tone[o] = 20; continue; }
     const lit = dot(T.n, LIGHT), sh = lit > 0.05 && S.dark(p); let n = lit > 0.9 ? 5 : lit > 0.7 ? 4 : lit > 0.44 ? 3 : lit > 0.12 ? 2 : 1; if (sh) n = Math.min(n - 2, 2); n = Math.max(sh ? 0 : 1, n) + T.dk;
     // (its grain: a few broken lines along it, a tone darker)
-    const u = T.u[0] * a + T.u[2] * b + T.u[4] * g, v = T.u[1] * a + T.u[3] * b + T.u[5] * g; if (T.m !== 'bone' && (u || v)) { const l = Math.floor(u / 3.1 + 40); if (h3(l, T.id, 71) > 0.6 && h3(l, Math.floor(v / 11 + 30), T.id) > 0.4) n -= 1; }
+    const u = T.u[0] * a + T.u[2] * b + T.u[4] * g, v = T.u[1] * a + T.u[3] * b + T.u[5] * g; if (T.m !== 'bone' && (u || v)) { const l = Math.floor(u / 3.1 + 40); if (h3(l, T.id, 71) > 0.86 && h3(l, Math.floor(v / 22 + 30), T.id) > 0.4) n -= 1; }
+    // (three tones and no more on what is large: his hide, his flesh, the silt)
+    if (T.m === 'peat' || T.m === 'bark' || T.m === 'weed' || T.m === 'flesh') n = n <= 1 ? 1 : n <= 3 ? 2 + (T.id & 1) : n <= 4 ? 3 : 4; else if (T.m === 'silt') n = n <= 2 ? 2 : n <= 4 ? 4 : 5;
     tone[o] = cl(n, T.m === 'bone' ? (T.dk < 0 ? 1 : 2) : 0, 6);
   }
   // THE EDGES: where a piece stands before what is behind it, its lit side a line of light, and the one behind goes dark along it
-  const t2 = new Int8Array(tone);
+  const t2 = new Int8Array(tone), bare = (u: number): boolean => who[u] < 0 || H.tris[who[u]].m === 'silt' || H.tris[who[u]].m === 'pool';
   for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
     const o = y * w + x; if (tone[o] < 0 || tone[o] === 20) continue; let near = false, far = false;
     for (const u of [o - 1, o + 1, o - w, o + w]) if (id[u] !== id[o] && who[u] >= 0 && t[u] < t[o] - 1.6) near = true;
@@ -271,7 +275,7 @@ export function paintHeap(H: Heap, V0: HeapView, S: Shade, mirror?: number): Pai
     // the gold from below: on lower edges only, and only near
     const y = Math.floor(o / w), dn = o + w, edge = y < h - 1 && (id[dn] !== id[o]) && (t[dn] > t[o] + 1.5); if (edge && V0.lamps.length) { const a = 1 - A[o] - Bc[o], p: V = [0, 1, 2].map((m) => T.a[m] * a + T.b[m] * A[o] + T.c[m] * Bc[o]) as V; let g = 0; for (const l of V0.lamps) g = Math.max(g, l.k / (1 + (Math.hypot(...sub(l.p, p)) / l.r) ** 3)); if (g > 0.3) q = mix(q, GOLD[g > 0.7 ? 4 : 3], cl(g * 0.8, 0, 0.7)); }
     // (and round all of him the enemy's own edge, thin and dull)
-    const xx = o % w; if (mirror === undefined && xx > 0 && xx < w - 1 && y > 0 && y < h - 1 && (who[o - 1] < 0 || who[o + 1] < 0 || who[o - w] < 0 || who[o + w] < 0)) q = mix(q, RIM, 0.45);
+    const xx = o % w; if (mirror === undefined && T.m !== 'silt' && T.m !== 'pool' && xx > 0 && xx < w - 1 && y > 0 && y < h - 1 && (bare(o - 1) || bare(o + 1) || bare(o - w) || bare(o + w))) q = !['wood', 'silt', 'pool', 'stone', 'moss', 'pale'].includes(T.m) && (bare(o - 1) || bare(o - w)) && t2[o] >= 1 ? mix(q, WET, 0.72) : mix(q, RIM, 0.35);
     c[o * 3] = q[0]; c[o * 3 + 1] = q[1]; c[o * 3 + 2] = q[2];
   }
   return { t, c, id: who };

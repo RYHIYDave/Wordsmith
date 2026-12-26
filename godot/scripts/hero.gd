@@ -1024,6 +1024,9 @@ const STEP_DB := {"bog_step": -3.5, "step_gravel": -1.5, "step_earth": -1.0}
 func step_sound() -> String:
 	if sfx == null or not sfx.new_on() or map == null or practice:
 		return "step_stone"
+	# (in a beast's belly: act1/eye_feast_boss.gd)
+	if has_meta("treads"):
+		return str(get_meta("treads"))
 	if map.walkways != null:
 		var tx := floori(world.x)
 		var ty := floori(world.y)
@@ -4425,6 +4428,9 @@ func _draw() -> void:
 		# (the Warlock's pact: always while it is full, he is the demon, or he changes: render.ts)
 		if kit != null and kit.has_method("draw_over"):
 			kit.draw_over(self, -104.0 - _lift, 0.0)
+		return
+	# (a film without writing: check_eye_feast.gd `--bare=1`)
+	if has_meta("no_bar"):
 		return
 	var w := 44.0
 	var top := -104.0 - _lift
