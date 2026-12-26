@@ -68,21 +68,21 @@ export function crWalk(t: number): CrPose {
 
 // ================================================================ 4. THREE STABS ================================================================
 /** Tap, tap, TAP: each a long step farther; the third goes so deep that it is stuck. The game carries her a step (STEP tiles) into each, from `go` to `hit`. */
-export const STABS = { long: 1.74, back: [0.4, 0.86, 1.36], go: [0.48, 0.92, 1.52], hit: [0.55, 0.99, 1.6], out: [0.64, 1.08, 9] } as const;
+export const STABS = { long: 1.84, back: [0.42, 0.94, 1.48], go: [0.5, 1.0, 1.63], hit: [0.567, 1.067, 1.7], out: [0.667, 1.167, 9] } as const;
 /** From her floor point: where the point of her beak goes in; how deep the third time. */
 export const STAB_AT = { x: 122, deep: 27 } as const;
 function stabs(t: number): CrPose {
-  const S = STABS, P = base(), i = t < S.out[0] + 0.02 ? 0 : t < S.out[1] + 0.02 ? 1 : 2, last = i === 2, from = i ? S.out[i - 1] : 0, big = last ? 1.35 : 1;
-  const k = KN(t, [[from, i ? -0.62 : 0], [S.back[i], 1, 'out'], [S.go[i], 1.06], [S.hit[i], -1, 'in'], [Math.min(S.out[i], S.hit[i] + 0.09), -0.62]]);   // (1: drawn back; -1: in the ground)
+  const S = STABS, P = base(), i = t < S.out[0] + 0.02 ? 0 : t < S.out[1] + 0.02 ? 1 : 2, last = i === 2, from = i ? S.out[i - 1] : 0, big = last ? 1.18 : 1;
+  const k = KN(t, [[from, i ? -0.62 : 0], [S.back[i], 1, i ? undefined : 'out'], [S.go[i], 1.06], [S.hit[i], -1, 'in'], [Math.min(S.out[i], S.hit[i] + 0.09), -0.62]]);   // (1: drawn back; -1: in the ground)
   const up = Math.max(0, k) * big, down = Math.max(0, -k), tr = last ? shake(t, S.back[2] - 0.1, S.go[2], 1.2, 1) : 0;
-  P.pitch = -16 * up + (last ? 50 : 40) * down; P.z = CR_Z + 6 * up - (last ? 17 : 11) * down; P.x = -14 * up + 13 * down;
+  P.pitch = -20 * up + (last ? 50 : 40) * down; P.z = CR_Z + 7 * up - (last ? 17 : 11) * down; P.x = -21 * up + 13 * down;
   // (a step goes with each: first one foot, then the other)
   const lead = i % 2 as 0 | 1, st = KN(t, [[from, 0], [S.back[i], -1], [S.go[i], -1], [S.hit[i], 1, 'in'], [S.hit[i] + 0.1, 1]]);
   P.feet[lead] = foot(lead, st > 0 ? 24 * st : 5 * -st, st < 0 ? 0 : 20 * Math.sin(Math.PI * clamp(st)));
   P.feet[1 - lead] = foot((1 - lead) as 0 | 1, st > 0 ? -16 * st : -4 * -st);
   if (k >= 0) {
     const q = up / big;
-    headAt(P, [mixn(HEAD0[0], -14 - 24 * (big - 1), q) + tr, 0, mixn(HEAD0[2], 129 + 24 * (big - 1), q)], [1, 0, mixn(-0.32, last ? -0.5 : -0.36, q)], 1 - 0.5 * q, [1, 0, mixn(0.12, 0.5, q)]);
+    headAt(P, [mixn(HEAD0[0], last ? -53 : -45, q) + tr, 0, mixn(HEAD0[2], last ? 155 : 148, q)], [1, 0, mixn(-0.32, -0.6, q)], 1 - 0.5 * q, [1, 0, mixn(0.12, 0.6, q)]);
   } else spear(P, [STAB_AT.x, 0, last ? -STAB_AT.deep : -3], 0.05);
   if (k < 0 && k > -0.999 && t < S.hit[i]) {
     // (on its way: the beak leads, the neck unrolls after it)

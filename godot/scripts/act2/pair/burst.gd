@@ -56,6 +56,21 @@ static func feathers(on: Node, p: Vector2, z: float, n := 7) -> void:
 	f.position = Iso.to_screen(p.x, p.y) + Vector2(0, 2)
 
 
+## What her wings carry off along `way`, past the hero: straws, and scraps of linen turning over; each low over the ground, gone within a second.
+static func blown(on: Node, p: Vector2, way: Vector2, n := 14) -> void:
+	for i in n:
+		var b := _Blown.new()
+		var side := randf_range(-1.0, 1.0)
+		b.p = p + way * randf_range(0.6, 4.0) + way.orthogonal() * side * 2.4
+		b.v = way.rotated(-side * 0.3 + randf_range(-0.08, 0.08)) * randf_range(8.0, 13.0)
+		b.z = randf_range(4.0, 46.0)
+		b.linen = i % 3 == 0
+		b.s = randf() * TAU
+		b.big = randf_range(5.0, 9.0) if b.linen else randf_range(7.0, 13.0)
+		on.add_child(b)
+		b.step(0.0)
+
+
 class _Bits extends Node2D:
 	var at := Vector2.ZERO
 	var front := false
@@ -191,3 +206,43 @@ class _Feathers extends Node2D:
 			var y := x.orthogonal() * 0.28
 			draw_colored_polygon(PackedVector2Array([p - x, p + y, p + x * 1.1, p - y]), Color(PLUME[i % 2], fade))
 			draw_line(p - x * 1.2, p + x * 0.9, Color(PLUME[2], fade), 1.0)
+
+
+class _Blown extends Node2D:
+	const STRAW: Array[Color] = [Color8(238, 196, 96), Color8(196, 140, 62)]
+	const LINEN: Array[Color] = [Color8(255, 236, 194), Color8(240, 186, 132)]
+	var p := Vector2.ZERO
+	var v := Vector2.ZERO
+	var z := 0.0
+	var s := 0.0
+	var big := 8.0
+	var linen := false
+	var t := 0.0
+
+	func step(dt: float) -> void:
+		t += dt
+		v *= exp(-dt * 1.3)
+		p += v * dt
+		z = maxf(1.0, z + (26.0 * sin(t * 7.0 + s) - 16.0) * dt)
+		position = Iso.to_screen(p.x, p.y)
+
+	func _process(dt: float) -> void:
+		step(dt)
+		if t > 1.0:
+			queue_free()
+		queue_redraw()
+
+	func _draw() -> void:
+		var fade := clampf((1.0 - t) / 0.3, 0.0, 1.0)
+		var c := Vector2(0.0, -z).round()
+		var on := Iso.to_screen(v.x, v.y).normalized()
+		if linen:
+			# (a scrap, turning over as it goes)
+			var w := on.rotated(0.5 * sin(t * 11.0 + s)) * big
+			var h := on.orthogonal() * big * 0.7 * cos(t * 13.0 + s)
+			if absf(w.cross(h)) > 4.0:
+				draw_colored_polygon(PackedVector2Array([c - w - h, c + w * 0.8 - h * 0.7, c + w + h, c - w * 0.7 + h * 0.9]), Color(LINEN[0 if h.y < 0.0 else 1], fade))
+			return
+		var d := on.rotated(0.35 * sin(t * 9.0 + s)) * big
+		draw_line(c - d, c + d, Color(STRAW[1], fade), 3.0)
+		draw_line(c - d + Vector2(0, -1), c + d + Vector2(0, -1), Color(STRAW[0], fade), 1.0)

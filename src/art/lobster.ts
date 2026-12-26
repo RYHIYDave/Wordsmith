@@ -14,7 +14,7 @@ import { stage } from './skin';
 import type { PaintView } from './skin';
 import { add, cross, lerp3, mul, norm, sub } from './skeleton';
 import type { V3 } from './skeleton';
-import { BURN, D, HORN, LIME, PALE, PINKED, RUST, SHELL, at3, bones, clamp, cutFloor, mixn, spike, sq, through, turn, worldOf } from './pair_kit';
+import { BURN, D, HORN, LIME, PALE, PINKED, RUST, SHELL, WHITE, at3, bones, clamp, cutFloor, mixn, spike, sq, through, turn, worldOf } from './pair_kit';
 import type { Place } from './pair_kit';
 
 export const LB_CANVAS = { w: 640, h: 500, ax: 320, ay: 330 } as const;
@@ -105,8 +105,8 @@ export function lobsterSolid(P: LbPose, near?: (p: V3) => number): Solid7 {
   const burn = b.stuff({ ramp: BURN, takes: 0, glows: true, gain: 1.3, lift: P.eyes > 0.2 ? 0.05 + 0.1 * (P.eyes - 1) : -0.4, bold: 1.5 });
   const lime = b.stuff({ ramp: LIME, gain: 1.4, lift: 0.04, bold: 1.2 });
   const dark = b.stuff({ ramp: SHELL, gain: 0.6, lift: -0.34, takes: 0.4 });
-  const edgeM = b.stuff({ ramp: HORN, gain: 1.2, lift: 0.14, bold: 1.5, paint: (_u, _v, t) => (P.glint > 0.5 ? [burn2, clamp(t + 1, 3, 6)] : 0) });
-  const burn2 = b.stuff({ ramp: BURN, takes: 0, glows: true, lift: 0.2 });
+  const edgeM = b.stuff({ ramp: HORN, gain: 1.2, lift: 0.14, bold: 1.5, paint: (_u, _v, t) => (P.glint > 0.5 ? [flash, 6] : 0) });
+  const flash = b.stuff({ ramp: WHITE, takes: 0, glows: true, lift: 0.4 });
 
   // --- HIS CLAWS -----------------------------------------------------------------------------------------------------------------------------------------
   /** A finger: along `d` from `r`, bowed toward `e` (its biting side) at its end; `u`: the claw's flat. Its foot `w` broad, `h` thick. */
@@ -187,7 +187,6 @@ export function lobsterSolid(P: LbPose, near?: (p: V3) => number): Solid7 {
   };
   if (near) { claw(1, near); return b; }
   claw(0); claw(1);
-  if (P.glint > 0.4) { const t = tipsOf(P, 0), c = clawOf(P, 0), r = at3(c.hand, c.fwd, CLAW[0].root); for (const q of t) b.glows.push({ a: W(lerp3(r, q, 0.2)), b: W(q), r: 9, k: 0.75 * P.glint }); }
 
   // --- HIS SHELL -----------------------------------------------------------------------------------------------------------------------------------------
   // (a hoop at `x`: from one foot over his back to the other; open below. `lean`: how much farther forward its feet are than its top)

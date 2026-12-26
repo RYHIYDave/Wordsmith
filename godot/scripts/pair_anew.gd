@@ -16,7 +16,7 @@ const DIR := "res://assets/monsters/"
 const TOP := {"lobster": 31.0, "crane": 70.0}
 const HIGH := {"smash": 66.0, "smash3": 66.0, "hold": 48.0, "lift": 40.0, "tug": 44.0, "wild": 34.0, "crash": 26.0, "snap": 22.0, "stuck": 4.0, "wind": 18.0, "rise": 26.0, "climb": 30.0, "haul": 60.0, "cwild": 22.0, "strike": 24.0}
 ## How long their sheets are held after they were last shown or asked for (baked_figure.gd keep_ms).
-const KEEP_MS := 1300
+const KEEP_MS := 700
 
 static var _lists = null
 static var _inks := {}
@@ -110,7 +110,7 @@ static func words(old: String, anew: String) -> String:
 	return anew if PAIR_ANEW else old
 
 
-## What each may show next, held while he is near (monsters.gd): its stand from the side it is seen from and the two beside it; its scene's lists from the side it will play them; its death once it is low.
+## What each may show next, held while he is near (monsters.gd): its stand and walk from the side it is seen from; its scene's lists from the side it will play them; its death once it is all but dead.
 const NEXT := {
 	"snap": [["snap"], []], "smash": [["smash"], []], "smash3": [["smash3"], []], "shot": [["coil", "fly", "crash", "back", "right"], []], "shot2": [["coil", "fly", "crash", "back", "right"], []],
 	"stabs": [[], ["stabs", "stuck", "pop", "glide"]], "dive": [[], ["rise", "climb", "strike"]], "dive3": [[], ["rise", "climb", "strike", "stuck", "pop"]], "wind": [["creep", "grab"], ["wind", "glide"]],
@@ -123,23 +123,20 @@ static func hold(m) -> void:
 	var here: int = m.art.side_of(m.face.x, m.face.y)[0]
 	if m.h2 == null or m.h2.get("duet") == null:
 		return
-	for l in ["idle", "walk"]:
-		m.art.want(l, here)
 	var D = m.h2.duet
+	# (not of every side he only turns through)
+	if D.ph != "turn" or m.kind != "scraper":
+		m.art.want("idle", here)
+		m.art.want("walk", here)
 	var i := 0 if m.kind == "scraper" else 1
 	var u: Vector2 = D._u
 	for l in (NEXT.get(D.at, [[], []]) as Array)[i]:
-		m.art.want(l, here)
+		if D.ph != "turn":
+			m.art.want(l, here)
 		for way: Vector2 in [u, -u]:
 			m.art.want(l, m.art.side_of(way.x, way.y)[0])
-	for turn in [deg_to_rad(45.0), deg_to_rad(-45.0)]:
-		var f: Vector2 = m.face.rotated(turn)
-		m.art.want("idle", m.art.side_of(f.x, f.y)[0])
-	if m.life < m.max_life * 0.14:
+	if m.life < m.max_life * 0.05 and D.ph != "turn":
 		m.art.want("die", here)
-	if D.alone or D.sa != null and is_instance_valid(D.sa) and D.sa.life < D.sa.max_life * 0.14 or D.ql != null and is_instance_valid(D.ql) and D.ql.life < D.ql.max_life * 0.14:
+	var o = D.ql if i == 0 else D.sa
+	if o != null and is_instance_valid(o) and (o.dead or o.life < o.max_life * 0.05) and (not D.alone or D.grieves(m)):
 		m.art.want("wild" if i == 0 else "cwild", here)
-
-
-static func needle(_sfx, _db := 0.0, _pitch := 1.0) -> void:
-	pass

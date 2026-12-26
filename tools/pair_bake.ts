@@ -104,10 +104,10 @@ async function main(): Promise<void> {
     const dist = (a: number, b: number): number => ((a & 255) - (b & 255)) ** 2 + (((a >> 8) & 255) - ((b >> 8) & 255)) ** 2 * 1.4 + (((a >> 16) & 255) - ((b >> 16) & 255)) ** 2 + ((a >>> 24) - (b >>> 24)) ** 2 * 4;
     INK.forEach((c, i) => near.set(c, i + 1));
     for (const c of cols.slice(255)) near.set(c, INK.reduce((p, q, i) => (dist(c, q) < dist(c, INK[p]) ? i : p), 0) + 1);
-    // --- the sheets: a side's quiet lists together, each of its moves by itself
+    // --- the sheets: each list by itself, but for those that always follow one another
     for (const f of readdirSync(dir)) if (new RegExp(`^${NAME}-\\d+\\.png$`).test(f)) rmSync(path.join(dir, f));
     const QUIET = ['idle', 'walk'], TOGETHER = [['fly', 'crash'], ['grab', 'lift', 'f_grab', 'f_lift'], ['hold', 'f_hold'], ['hurl', 'f_hurl'], ['fall', 'crater'], ['stuck', 'pop'], ['rise', 'climb', 'glide'], ['dive', 'strike'], ['aim', 'run']].map((q) => q.filter((l) => LS.includes(l))).filter((q) => q.length);
-    const heaps = [QUIET, ...TOGETHER, ...LS.filter((l) => !QUIET.includes(l) && !TOGETHER.flat().includes(l)).map((l) => [l])];
+    const heaps = [...QUIET.map((l) => [l]), ...TOGETHER, ...LS.filter((l) => !QUIET.includes(l) && !TOGETHER.flat().includes(l)).map((l) => [l])];
     const frames: number[][] = [], parts: unknown[] = [], atL: number[] = [], sheets: string[] = [], groups: Record<string, number[]> = {}, lens = ORDER.map(() => LS.map((l) => moveOf(who, l).n)), partOf = new Map<string, number>(), biggest: Record<string, number> = {};
     let mem = 0, disk = 0;
     ORDER.forEach((_, si) => {

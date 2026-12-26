@@ -46,7 +46,7 @@ const SMASH3 := {"long": 4.0, "hits": [0.95, 1.65, 2.35], "out": 3.28}
 const WAVE := {"from": 3.3, "far": 6.6, "pace": 13.0, "half": 0.62, "wide": 0.85, "turn": 0.44}
 const SHOT := {"turn": 0.34, "coil": 1.05, "lock": 0.62, "again": 0.42, "pace": 24.0, "half": 1.05, "crash": 0.62, "back": 2.0, "right": 0.66}
 const TAIL := 3.2
-const STABS := {"long": 1.74, "from": [0.0, 0.62, 1.06], "go": [0.44, 0.88, 1.5], "hit": [0.55, 0.99, 1.6], "stuck": 1.8, "pop": 0.7}
+const STABS := {"long": 1.84, "from": [0.0, 0.667, 1.167], "go": [0.5, 1.0, 1.63], "hit": [0.567, 1.067, 1.7], "stuck": 1.8, "pop": 0.7}
 const STAB_AT := 122.0 / 39.19
 const DIVE := {"rise": 0.62, "off": 0.4, "up": 0.42, "sky": 1.75, "still": 0.5, "fall": 0.15, "strike": 1.3, "behind": 2.5}
 const DIVE_TIP := 25.0
@@ -75,10 +75,14 @@ var last_who := ""
 var done_at := {}
 var now: Array = []
 var alone := false
+## (for a check's picture: it does nothing of itself)
+var rests := false
 var told: Array = []
 ## (each move: [how often used, how often it struck him]; the scene under way struck him already)
 var count := {}
 var _has_struck := {}
+## (each blow of theirs that came to him, by the sign it had: whatever his armour or his luck made of it: the checks')
+var dealt: Array = []
 var _left_at := -1.0
 var _lies := Vector2.ZERO
 var _frame := -1
@@ -158,7 +162,7 @@ static func _sm(v: float) -> float:
 
 func step(dt: float, h) -> void:
 	var f := Engine.get_process_frames()
-	if f == _frame:
+	if f == _frame or rests:
 		return
 	_frame = f
 	hero = h
@@ -379,7 +383,8 @@ func _see() -> void:
 	var see := glass / zoom
 	# (where the picture would be by itself; the two together: in the middle of it)
 	var c: Vector2 = hero.position + Vector2(0, -24)
-	var to := c if not at in ["claw", "wind"] else must.get_center()
+	# (a little higher than by itself: they are tall, and the near corn is not what one looks at)
+	var to := c + Vector2(0, -26) if not at in ["claw", "wind"] else must.get_center()
 	for r in [all, must]:
 		for i in 2:
 			to[i] = r.get_center()[i] if r.size[i] >= see[i] else clampf(to[i], r.end[i] - see[i] * 0.5, r.position[i] + see[i] * 0.5)
@@ -528,7 +533,7 @@ func _air_shades() -> void:
 		room.shade("sky", crane_shade(ql.world, ql.face, SHADE_S * (0.86 + 0.14 * low), 0.94 + 0.06 * sin(clock * 9.0)), 0.55)
 
 
-const SHADE_S := 0.84
+const SHADE_S := 0.96
 
 # --- WHERE IT WILL STRIKE, AND THAT IT DOES ----------------------------------------------------------------------------------------------------------------------------
 
@@ -571,6 +576,7 @@ func inside(shape: Dictionary, p: Vector2) -> bool:
 func _strikes(m, id: String, shape: Dictionary, harm: String, knock := 0.8, from := Vector2.INF) -> bool:
 	if not up(m) or not inside(shape, hero.world) or not A1.open_to(hero) or not _him.is_empty() and _him["what"] != "dropped":
 		return false
+	dealt.append(id)
 	_struck_by({"stab": "stabs", "STAB": "stabs"}.get(id, id))
 	m.harm_hero(hero, minf(m._roll() * float(HARM[harm]), hero.max_life * MOST))
 	A1.knock(hero, from if from != Vector2.INF else m.world, knock)
@@ -599,7 +605,7 @@ func _step_waves(dt: float) -> void:
 		w["gone"] = minf(float(w["far"]), was + float(WAVE["pace"]) * dt)
 		var g: float = w["gone"]
 		var half := lerpf(float(WAVE["half"]), float(WAVE["wide"]), g / float(w["far"]))
-		var front := box(w["o"], w["u"], maxf(0.0, was - 0.5), g + 0.25, half)
+		var front := box(w["o"], w["u"], maxf(0.0, was - 0.5), minf(float(w["far"]), g + 0.25), half)
 		if room != null:
 			room.stones(w["id"], box(w["o"], w["u"], maxf(0.0, g - 1.9), g, half), 1.0, {"sink": -5.0, "hop": 17.0, "tilt": 13.0, "open": 0.07, "beat": 0.0, "wave": 0.0, "splits": 0.7, "warm": 0.0, "dust": 160.0})
 		var tip: Vector2 = (w["o"] as Vector2) + (w["u"] as Vector2) * g
@@ -920,7 +926,7 @@ func _shoots(dt: float, times: int) -> void:
 				_sound("wash")
 			_scar("rut", box(m.world, _u, -1.6, 0.4, 0.75), 0.25, 2.0, 6.0, 8.0, 0.05, 0.4)
 			Burst.dust(mgr.stands, m.world - _u * 0.4, 1.1, 5, -_u, 1.1)
-			if not _hit_him and _strikes(m, "shot", box(was, _u, -1.4, on + TAIL + 0.3, S["half"]), "shot", 1.5, m.world - _u * 0.4 + left(_u) * signf(0.01 - (hero.world - m.world).dot(left(_u))) * 0.8):
+			if not _hit_him and _strikes(m, "shot", box(_o, _u, maxf(0.6, _gone_by - on - 1.4), minf(_far, _gone_by + TAIL + 0.3), S["half"]), "shot", 1.5, m.world - _u * 0.4 + left(_u) * signf(0.01 - (hero.world - m.world).dot(left(_u))) * 0.8):
 				_hit_him = true
 				_hold(0.07)
 			now.append({"id": "shot", "shape": _lane(), "k": 1.0, "in": 0.0})
@@ -973,12 +979,12 @@ func _s_stabs(dt: float) -> void:
 			var d := to.length()
 			if _flies(m, dt):
 				return
-			if d < 4.7 and d > 2.6 and m.sees_hero(hero) and pt > 0.1:
+			if d < 5.2 and d > 3.0 and m.sees_hero(hero) and pt > 0.1:
 				_u = axis(to)
 				_ph("do")
-			elif d > 5.4:
+			elif d > 5.8:
 				# (she is there in a few wingbeats)
-				var p := _beside(m, 3.8)
+				var p := _beside(m, 4.4)
 				if p == Vector2.INF:
 					_over(0.1)
 				else:
@@ -986,7 +992,7 @@ func _s_stabs(dt: float) -> void:
 			elif pt > 2.6:
 				_over(0.1)
 			else:
-				_goes(m, hero.world - to.normalized() * 3.7, 3.4, dt, to)
+				_goes(m, hero.world - to.normalized() * 4.4, 3.4, dt, to)
 		"do":
 			m.h2.at_(m, "stabs", pt)
 			var i := _n
@@ -997,9 +1003,9 @@ func _s_stabs(dt: float) -> void:
 				if pt < go:
 					if pt - dt <= from + 0.02:
 						_u = axis(ahead(0.3) - m.world)
-					_line_up(m, _u, STAB_AT + 0.9, dt, 3.2, 2.2, hit - pt)
+					_line_up(m, _u, STAB_AT + 1.3, dt, 3.2, 2.4, hit - pt)
 					# (a long step into it: as far as he is)
-					_far = clampf((ahead(hit - pt) - m.world).dot(_u) - STAB_AT, 0.25, 1.75)
+					_far = clampf((ahead(hit - pt) - m.world).dot(_u) - STAB_AT, 0.5, 1.9)
 					_o = m.world
 				_turn(m, _u, dt, 15.0)
 				var big := i == 2
@@ -1268,8 +1274,10 @@ func _s_wind(dt: float) -> void:
 				_n += 1
 				_sound("gust")
 				yard.wind(_u, 1.0)
-				Burst.dust(mgr.stands, m.world + _u * 1.4, 4.2, 18, _u, 0.55)
+				Burst.dust(mgr.stands, m.world + _u * 1.4, 4.6, 20, _u, 0.5)
+				Burst.dust(mgr.stands, m.world + _u * 4.0, 3.6, 12, _u, 0.4)
 				Burst.feathers(mgr.stands, m.world, 70.0, 2)
+				Burst.blown(mgr.stands, m.world, _u, 15)
 				_gust = 0.4
 			_gust -= dt
 			var o: Vector2 = m.world
@@ -1279,6 +1287,7 @@ func _s_wind(dt: float) -> void:
 			if _gust > 0.0 and inside(cone, hero.world) and _him.is_empty() and A1.open_to(hero):
 				# (he is carried off, against the way he runs or with it)
 				var by: Vector2 = _u * float(S["push"]) * dt / 0.4 * (0.0 if hero._shrugs() else 1.0)
+				_struck_by("wind")
 				if hero._clear(hero.world.x + by.x, hero.world.y):
 					hero.world.x += by.x
 				if hero._clear(hero.world.x, hero.world.y + by.y):
@@ -1734,7 +1743,7 @@ func _s_drop(dt: float) -> void:
 			var g := _sm(u * 1.1)
 			var s := 0.80 + 0.28 * g
 			_both_shade(_o + Vector2.from_angle(pt * 40.0) * 0.03, _u, s, 0.6 + 0.35 * g)
-			_sign("drop", disc(_o, 2.3), clampf((u - 0.25) / 0.75, 0.0, 1.0), long + float(S["fall"]) - pt, 0.8)
+			_sign("drop", disc(_o, 2.3), clampf((u - 0.25) / 0.75, 0.0, 1.0), long + float(S["fall"]) - pt, 0.5)
 			if A1.crossed(pt - dt, pt, long - still):
 				_sound("falls")
 			if pt >= long:

@@ -82,10 +82,10 @@ export const SNAP = { long: 1.5, top: 0.5, go: 0.7, hit: 0.8, held: 1.02 } as co
 function snap(t: number): LbPose {
   const S = SNAP, P = fresh(), tr = shake(t, 0.3, S.go, 0.9, 1);
   P.arms = [armAt(t, {
-    hand: [[0, CUT0.hand], [S.top, [64, 42, 36], 'out'], [S.go, [60, 44, 40]], [S.hit - 0.034, [86, 32, 24], 'lin'], [S.hit, [100, 10, 2], 'lin'], [S.held, [101, 9, 1]], [S.long, CUT0.hand]],
-    fwd: [[0, CUT0.fwd], [S.top, [1, 0.1, 0.12], 'out'], [S.go, [1, 0.12, 0.16]], [S.hit, [1, -0.12, -0.04], 'lin'], [S.held, [1, -0.12, -0.04]], [S.long, CUT0.fwd]],
-    up: [[0, CUT0.up], [S.top, [-0.1, 0.86, 0.56], 'out'], [S.go, [-0.1, 0.86, 0.56]], [S.hit, [0, 0.7, 0.7], 'lin'], [S.held, [0, 0.72, 0.7]], [S.long, CUT0.up]],
-    open: [[0, S0.arms[0].open], [S.top, 1.1, 'out'], [S.go, 1.18], [S.hit - 0.04, 1.0, 'lin'], [S.hit, 0, 'lin'], [S.held + 0.1, 0], [S.long, S0.arms[0].open]], elbow: [-0.5, 0.8, 0.6],
+    hand: [[0, CUT0.hand], [S.top, [66, 40, 34], 'out'], [S.go, [61, 42, 38]], [S.hit - 0.034, [86, 32, 24], 'lin'], [S.hit, [100, 10, 2], 'lin'], [S.held, [101, 9, 1]], [S.long, CUT0.hand]],
+    fwd: [[0, CUT0.fwd], [S.top, [1, 0.04, 0.62], 'out'], [S.go, [1, 0.06, 0.72]], [S.hit, [1, -0.12, -0.04], 'lin'], [S.held, [1, -0.12, -0.04]], [S.long, CUT0.fwd]],
+    up: [[0, CUT0.up], [S.top, [-0.1, 0.96, 0.3], 'out'], [S.go, [-0.1, 0.96, 0.3]], [S.hit, [0, 0.7, 0.7], 'lin'], [S.held, [0, 0.72, 0.7]], [S.long, CUT0.up]],
+    open: [[0, S0.arms[0].open], [S.top, 1.12, 'out'], [S.go, 1.2], [S.hit - 0.04, 1.0, 'lin'], [S.hit, 0, 'lin'], [S.held + 0.1, 0], [S.long, S0.arms[0].open]], elbow: [-0.5, 0.8, 0.6],
   }), armAt(t, {
     hand: [[0, CRUSH0.hand], [S.top, [82, -26, -5]], [S.hit, [58, -46, 0], 'in'], [S.held, [58, -46, 0]], [S.long, CRUSH0.hand]], fwd: [[0, CRUSH0.fwd], [S.hit, [1, -0.3, 0], 'in'], [S.held, [1, -0.3, 0]], [S.long, CRUSH0.fwd]], up: [[0, CRUSH0.up]], open: [[0, 0.1], [S.long, 0.1]],
   })];

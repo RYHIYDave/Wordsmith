@@ -224,13 +224,13 @@ func _moves() -> void:
 func _stills() -> void:
 	var shots := [
 		["1_snap", "snap", func(): return D.ph == "do" and D.pt >= 0.64, func(): return D.ph == "do" and D.pt >= 0.84, Vector2(0.5, -1.7)],
-		["2_smash", "smash", func(): return D.ph == "do" and D.pt >= 0.86, func(): return D.ph == "stuckin" and D.pt >= 1.26, Vector2(1.6, -1.9)],
+		["2_smash", "smash", func(): return D.ph == "do" and D.pt >= 0.86, func(): return D.ph == "stuckin" and D.pt >= 1.26, Vector2(0.3, -2.8)],
 		["3_shot", "shot", func(): return D.ph == "coil" and D.pt >= 0.9, func(): return D.ph == "crash" and D.pt >= 0.05 or D.ph == "fly" and not D.yard.lines.all(func(L): return L["whole"]) and D._far - D._gone_by < 5.0, Vector2(1.6, 1.6)],
-		["4_stabs", "stabs", func(): return D.ph == "do" and D._n == 2 and D.pt >= 1.36, func(): return D.ph == "do" and D._n == 3 and D.pt >= 1.66, Vector2(0.9, -1.4)],
+		["4_stabs", "stabs", func(): return D.ph == "do" and D._n == 2 and D.pt >= 1.5, func(): return D.ph == "do" and D._n == 3 and D.pt >= 1.76, Vector2(-0.4, 1.9)],
 		["5_dive", "dive", func(): return D.ph == "sky" and D.pt >= 1.62, func(): return D.ph == "struck" and D.pt >= 0.12, Vector2(-1.6, 1.5)],
 		["6_wind", "wind", func(): return D.ph == "beat" and D._n == 1 and D.pt >= 0.95 + 0.5, func(): return D.ph == "beat" and D._n == 2 and D.pt >= 0.95 + 0.80, Vector2.ZERO],
 		["7_claw", "wind", func(): return D.at == "claw" and D.ph == "runs" and D.ql.world.distance_to(D._run_end()) < 1.9, func(): return D.at == "claw" and D.ph == "tug" and D.pt >= 0.22, Vector2.ZERO],
-		["8_drop", "drop", func(): return D.ph == "sky" and D.pt >= 2.15, func(): return D.ph == "crater" and D.pt >= 0.12, Vector2(2.2, -2.0)],
+		["8_drop", "drop", func(): return D.ph == "sky" and D.pt >= 2.15, func(): return D.ph == "crater" and D.pt >= 0.34, Vector2(2.2, -2.0)],
 	]
 	for q in shots:
 		if _a("pose") != "" and not str(q[0]).get_slice("_", 1) in _a("pose").split(","):
@@ -264,30 +264,45 @@ func _stills() -> void:
 ## Both animals, from in front, from the side, from behind, beside the hero and the Stoker (as he is painted anew), all of them facing the same way.
 func _beside() -> void:
 	await _stage("snap")
+	var SA = load("res://scripts/stoker_anew.gd")
+	var art = load("res://scripts/baked_figure.gd").new(M._monsters._figures_dir, "stoker_anew", {"stoker_anew": SA.lists_of("stoker_anew")})
 	var st := Sprite2D.new()
 	st.centered = false
+	st.material = SA.ink()
 	M._monsters.stands.add_child(st)
-	var art = load("res://scripts/baked_figure.gd").new()
-	art.setup("stoker_anew")
-	var n := 0
-	for f: Vector2 in [Vector2(0.7071, 0.7071), Vector2(1, 0), Vector2(0.7071, -0.7071), Vector2(-0.7071, -0.7071)]:
-		for i in 60:
-			D.quiet = 99.0
-			var side := Vector2(1, -1).normalized()
-			D.at = "beside"
-			sa.world = home - side * 1.4
-			ql.world = home + side * 2.6
-			h.world = home + side * 5.0
+	for b in D.yard.baskets:
+		if is_instance_valid(b):
+			b.visible = false
+	D.rests = true
+	var side := Vector2(1, -1).normalized()
+	for n in 3:
+		var f: Vector2 = [Vector2(0.7071, 0.7071), Vector2(0.7071, -0.7071), Vector2(-0.7071, -0.7071)][n]
+		# (they stand in one row across the picture: from the side the long one needs more room)
+		var at: Array = [[-2.9, 0.0, 2.2, 4.6], [-3.9, 0.35, 2.7, 5.1], [-2.9, 0.0, 2.2, 4.6]][n]
+		for i in 50:
+			sa.world = home + side * float(at[0])
+			ql.world = home + side * float(at[1])
+			h.world = home + side * float(at[2])
 			h._place()
 			h.face = f
-			sa.face = f
-			ql.face = f
-			sa.h2.stands(sa)
-			ql.h2.stands(ql)
+			for m in [sa, ql]:
+				m.face = f
+				m.h2.clock = 0.4 + i * 0.03
+				m.h2.stands(m)
+			var w: Vector2 = home + side * float(at[3])
+			var fr: Dictionary = art.frame(f.x, f.y, "idle", 0)
+			if fr.get("tex") != null:
+				st.texture = fr["tex"]
+				st.scale = Vector2.ONE * float(fr["scale"])
+				st.offset = fr["offset"]
+				st.flip_h = bool(fr.get("flip", false))
+				if fr.has("region"):
+					st.region_enabled = true
+					st.region_rect = fr["region"]
+			st.position = Iso.to_screen(w.x, w.y)
 			await M.get_tree().process_frame
 		await _snap("beside_%d" % n)
-		n += 1
-	D.at = ""
+	D.rests = false
 
 
 # --- is he struck where it trembled, and only there ----------------------------------------------------------------------------------------------------------------------
@@ -313,18 +328,18 @@ func _signs() -> void:
 				for q in D.now.duplicate():
 					var id: String = q["id"]
 					# (its last tenth: he is set down somewhere round its rim)
-					if float(q["in"]) < 0.1 and float(q["in"]) > 0.0 and not put.has(id + str(D._n)) and not (id.begins_with("wave") and n % 2 == 0) and not (id == "smash" and n % 2 == 1):
+					if float(q["in"]) < (0.2 if id.begins_with("wave") else 0.1) and float(q["in"]) > 0.0 and not put.has(id + str(D._n)) and (k != "smash" or id == ["smash", "wave0", "wave1"][n % 3]):
 						var S: Dictionary = q["shape"]
 						for g in 60:
 							var o: Vector2 = S["at"]
 							var R := 1.0 + (float(S["size"][0]) if int(S["kind"]) == Room.DISC else float(S["size"][1]))
 							var p: Vector2 = o + Vector2.from_angle(randf() * TAU) * R * sqrt(randf())
-							if absf(Room.off(S, p)) < 0.8 and absf(Room.off(S, p)) > 0.06 and h._clear(p.x, p.y):
+							if absf(Room.off(S, p)) < 0.8 and D.now.all(func(x): return absf(Room.off(x["shape"], p)) > 0.06) and h._clear(p.x, p.y):
 								h.world = p
 								h._place()
-								put[id + str(D._n)] = [p, Room.off(S, p) < 0.0, id, D.count.duplicate(true)]
+								# (inside any of the signs that stand is inside)
+								put[id + str(D._n)] = [p, D.now.any(func(x): return Room.off(x["shape"], p) < 0.0), id, D.dealt.size()]
 								break
-				var was: float = h.life + h.barrier
 				await M.get_tree().process_frame
 				t += M.get_process_delta_time()
 				for key in put.keys():
@@ -332,14 +347,17 @@ func _signs() -> void:
 					if Q.size() == 4:
 						Q.append(0.0)
 					Q[4] += M.get_process_delta_time()
-					if h.life + h.barrier < was - 0.5 and Q.size() == 5:
+					# (the claws and their two waves are one blow: whoever one of them has struck the others let be)
+					var by: Array = D.dealt.slice(int(Q[3]))
+					if Q.size() == 5 and (Q[2] in by or k == "smash" and ("waves" in by or "smash" in by)):
 						Q.append(true)
-				if not put.is_empty() and put.values().all(func(Q): return Q.size() > 5 or Q.size() == 5 and Q[4] > (0.75 if str(Q[2]).begins_with("wave") or Q[2] == "shot" else 0.3)):
+				if not put.is_empty() and put.values().all(func(Q): return Q.size() > 5 or Q.size() == 5 and Q[4] > (0.75 if k in ["smash", "shot"] else 0.3)):
 					for Q in put.values():
 						var T: Array = tally.get_or_add(Q[2], [0, 0, 0, 0])
 						var hit: bool = Q.size() > 5
 						T[0 if Q[1] else 1] += 1
 						if Q[1] != hit:
+							print("PAIRSIMPLE SIGN WRONG %s: set down %.2f from her or him, moved %.2f since" % [Q[2], minf((Q[0] as Vector2).distance_to(sa.world), (Q[0] as Vector2).distance_to(ql.world)), h.world.distance_to(Q[0])])
 							T[2 if Q[1] else 3] += 1
 							wrong += 1
 					put.clear()
@@ -496,13 +514,38 @@ func _plays(secs: float) -> Dictionary:
 	var life_was: float = h.life + h.barrier
 	var whole: float = h.max_life + h.max_barrier
 	var after := 0.0
+	var due := Time.get_ticks_msec()
 	while t < secs:
 		await M.get_tree().process_frame
 		var dt: float = M.get_process_delta_time()
 		t += dt
+		if _a("pace") == "1":
+			# (no faster than on a phone: the pictures are let go of by the clock on the wall)
+			due += roundi(dt * 1000.0)
+			if due > Time.get_ticks_msec():
+				OS.delay_msec(due - Time.get_ticks_msec())
 		if _a("trace") == "1" and int(t / 2.0) != int((t - dt) / 2.0):
 			print("PAIRSIMPLE   %.0f s: at %s %s; his life %s, hers %s; the hero %d and %d, %.1f from him, %.1f from her" % [t, D.at, D.ph, _left(sa), _left(ql), h.life, h.barrier, h.world.distance_to(sa.world) if D.up(sa) else -1.0, h.world.distance_to(ql.world) if D.up(ql) else -1.0])
 		preload("res://scripts/pair_signs_log.gd").step(D, h)
+		var held := 0
+		for m in [sa, ql]:
+			if is_instance_valid(m) and m.art != null:
+				for sh in m.art.sheets:
+					held += sh.get_width() * sh.get_height() if sh != null else 0
+		if held > int(R.get("held", 0)) and _a("trace") == "mem" and held > 60e6:
+			var by := {}
+			for m in [sa, ql]:
+				if is_instance_valid(m):
+					for g in m.art._groups:
+						for i in m.art._groups[g]:
+							if m.art.sheets[int(i)] != null:
+								var q := "%s %s" % [m.art.name, str(m.art._names.keys()[int(str(g).get_slice(":", 1))])]
+								var sh = m.art.sheets[int(i)]
+								by[q] = float(by.get(q, 0.0)) + sh.get_width() * sh.get_height() / 1e6
+			var ks := by.keys()
+			ks.sort_custom(func(x, y): return by[x] > by[y])
+			print("PAIRSIMPLE MEM %.1f MB at %.1f s, %s %s: %s" % [held / 1e6, t, D.at, D.ph, " ".join(ks.slice(0, 22).map(func(k): return "%s %.1f" % [k, by[k]]))])
+		R["held"] = maxi(int(R.get("held", 0)), held)
 		if not D.up(sa) and not D.up(ql):
 			h.auto_dir = Vector2.ZERO
 			h.auto_attack = false
@@ -609,6 +652,7 @@ func _fights() -> void:
 		var plain: float = (float(R["at"].get("snap", 0.0)) + float(R["at"].get("stabs", 0.0))) / maxf(1.0, float(R["t"]))
 		print("PAIRSIMPLE FIGHT %d %s %s: %.1f s, left %s of lives %s; %s fell first at %.1f s; the hero: %d blows, the worst %d%%, lowest %d%%, flasks %d%s; plain moves %d%% of the time; %d openings, %d%% of the time, at %s; pauses %.1f s in all, the longest %.1f" % [n, h.cls, _a("hand", "middling"), R["t"], R["left"], lives, R.get("fell", "none"), R["first"], R["blows"], roundi(100.0 * float(R["worst"])), roundi(100.0 * float(R["low"])), R["flasks"], (", HE FELL at %.1f s" % float(R["fell_at"])) if R.has("fell_at") else "", roundi(100.0 * plain), (R["opens"] as Array).size(), roundi(100.0 * float(R["open"]) / maxf(1.0, float(R["t"]))), R["opens"], R["idle"], R["idle_most"]])
 		print("PAIRSIMPLE   %s" % " | ".join((R["line"] as Array).map(func(x): return "%.1f %s" % x)))
+		print("PAIRSIMPLE   the most of their pictures held at once: %.1f MB" % (int(R["held"]) / 1e6))
 		print("PAIRSIMPLE   used and struck: %s" % " ".join((R["count"] as Dictionary).keys().map(func(k): return "%s %d/%d" % [k, R["count"][k][0], R["count"][k][1]])))
 		for k in R["count"]:
 			var a: Array = all.get_or_add(k, [0, 0])

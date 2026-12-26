@@ -9,7 +9,7 @@ NEW="--barefilm=1 --newfights=1 --placesanew=all --bossintros=1 --heroes6=1 --he
 case $KIND in
   crier) A="--only=crierfight --what=play --hand=film --cls=warrior --asfilm=1 --crierintro=1";;
   cantor) A="--only=cantorfights --what=film --cls=ranger";;
-  pair) A="--only=pairpainted --what=fight --hero=warrior --hand=film";;
+  pair) A="--only=pairsimple --what=film --hero=warrior";;
   crier-far) A="--only=fromfar --what=film --boss=crier --crierintro=1 --cls=spellslinger";;
   cantor-far) A="--only=fromfar --what=film --boss=cantor --cls=mage";;
   pair-far) A="--only=fromfar --what=film --boss=scraper --cls=spellslinger";;
