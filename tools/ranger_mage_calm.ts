@@ -25,7 +25,7 @@ paintWithoutCanvas();
 const [dir, who, how, ...sides] = process.argv.slice(2), him = who === 'ranger';
 mkdirSync(dir, { recursive: true });
 RANGER_ANEW.on = MAGE_ANEW.on = FEATHER.barbs = true;
-RANGER_CALM.on = MAGE_CALM.on = !how.startsWith('now');
+RANGER_CALM.on = MAGE_CALM.on = FEATHER.calm = !how.startsWith('now');
 if (who === 'warrior') {
   const j = JSON.parse(readFileSync(how, 'utf8')), k = j.keys.findIndex((q: { place: string }) => q.place === 'dungeon'), at: number[] = j.keys[k].at, i = at.findIndex((_, n) => n % 4 === 0 && at[n] === 3 && at[n + 1] === 0 && at[n + 2] === 0);
   const part = j.parts[j.frames[at[i + 3]][5]], tails = new Tails(j.tails);

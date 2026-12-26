@@ -3,6 +3,7 @@
 // another. It takes what paintRangerAnew takes and gives what that gives.
 //   WHAT IS LARGE NOW: his tunic ends in seven leaves, each folded once down its middle; its body, its short caps and his lime sleeves are three things apart; his cloak falls in six long planes, each of one
 //   tone from the shoulder to the hem, light at its one side and dark at its other; a boot is a shaft, a cuff and a foot; his bow one clean limb up and one down. His face is DRAWN, dot by dot, for each side it is seen from (`FACES`).
+//   HIS FEATHER hangs from his cap by engine/tails.ts (scripts/tails.gd in the game) and has its calm paint there: `FEATHER.calm`, to be switched on with this one.
 //   LEFT OUT, as at his size they were only dots: the lacing of the tunic, the straps of his bracers, the thread over the cloak's hem, the cords round the bow's limbs, the seam of the boots, the pouch at his belt.
 //   NOT YET HERE (he only stands): the arrow's ghost, the snare, the horn, the squirrel, his six other bows. They are in art/ranger_anew.ts and come with his moves.
 import type { Light } from '../engine/px';
