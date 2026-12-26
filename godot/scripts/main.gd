@@ -4781,10 +4781,7 @@ func _inputs() -> void:
 
 
 func _arg(name: String) -> String:
-	for a in preload("res://scripts/test_switches.gd").args():
-		if a.begins_with("--%s=" % name):
-			return a.split("=", true, 1)[1]
-	return ""
+	return preload("res://scripts/test_switches.gd").arg(name)
 
 
 ## (the words' check: how many lines it has said, and which of them did not come out as the game has it)
