@@ -551,7 +551,9 @@ func _fight() -> void:
 	h.barrier = h.max_barrier
 	var A = Arrival.of(boss)
 	var best := 0.0
-	# (he walks in over open ground)
+	# (he walks in over open ground; in the trolls' city from the side of the fire, that the fight is in the hall's middle)
+	var hall = M._monsters.perils.look.get("anew")
+	var mid: Vector2 = Vector2(hall.head["more"]["fire"][0], hall.head["more"]["fire"][1]) - boss.world if hall != null and hall.has_method("jungle") else Vector2.ZERO
 	for i in 32:
 		var u := Vector2.from_angle(TAU * i / 32.0)
 		var d := 2.5
@@ -559,6 +561,8 @@ func _fight() -> void:
 			d += 0.25
 		# (from the near side of him, so that he is seen from before)
 		d -= 0.0 if u.x + u.y > 0.35 else 4.0
+		if mid != Vector2.ZERO and u.dot(mid.normalized()) < 0.82:
+			d -= 3.0
 		if d > best + 0.4:
 			best = d
 			h.world = boss.world + u * (d - 0.4)
@@ -712,6 +716,8 @@ func _play(n: int) -> void:
 	if _hot(p, 1.0 if posmod(n / 150, 4) > 0 else 0.35):
 		var way := Vector2.ZERO
 		var best := INF
+		# (rather toward the middle than to the edge)
+		var mid: Vector2 = boss.h2.fight.fire["at"] if boss.h2.fight != null and boss.h2.fight.fire != null else p
 		for i in 16:
 			var w := Vector2.from_angle(i * TAU / 16.0)
 			for k in range(1, 24):
@@ -719,7 +725,7 @@ func _play(n: int) -> void:
 				if not M.map.walkable(floori(q.x), floori(q.y)) or q.distance_to(boss.world) < 0.9:
 					break
 				if not _hot(q, 9.0):
-					var far := 0.3 * k + (0.0 if q.x + q.y > boss.world.x + boss.world.y - 0.5 else 2.6)
+					var far := 0.3 * k + (0.0 if q.x + q.y > boss.world.x + boss.world.y - 0.5 else 2.6) + 0.35 * maxf(0.0, q.distance_to(mid) - 3.0)
 					if far < best:
 						best = far
 						way = w
