@@ -238,6 +238,7 @@ class Scene extends Node:
 			own_art.fetch()
 			own_art.collect()
 		var t: float = c.t
+		_floor(t if not c.waiting else -1.0)
 		if PrinceAnew.PRINCE_ANEW:
 			# (his line clear of his hands: he is broader)
 			m.say_beside = 24.0 if PrinceAnew.PRINCE_FIGHT else 22.0
@@ -266,6 +267,19 @@ class Scene extends Node:
 		var left := 1.0 - _e(SPLIT + 0.55, OVER - 0.05, t)
 		_light.modulate.a = left
 		_lamps(left)
+
+	## THE FLOOR IS HIS FIGHT'S FROM THE FIRST (masque_anew.gd `black_room`): the windows' lanes on the dark polished marble, his cloak's light under him, hottest as he turns. The lane of
+	## the window he dances by is away: it is the great pane he dances in (`_light`); it comes home as that goes.
+	func _floor(t: float) -> void:
+		var place = m.mgr.main.prison_anew if m.mgr != null and m.mgr.main != null else null
+		if not PrinceAnew.PRINCE_ANEW or not PrinceAnew.PRINCE_FIGHT or place == null or not place.has_method("told"):
+			return
+		place.fought(1.0)
+		var hot := 0.8 if t < 0.0 else lerpf(0.8, 0.0, _e(0.15, 1.3, t))
+		var u := fposmod(float(m._anim_t), T.ROUND) / T.ROUND * TAU
+		var w: Vector2 = SPOT + (Vector2(cos(u), sin(u)) * 0.8 if t < 0.0 else (SPOT - MARK).normalized() * 0.9)
+		place.told({"coat": Vector4(w.x, w.y, 0.55 + 0.6 * hot, 2.4 + 1.2 * hot), "feet": Vector4(SPOT.x, SPOT.y, m.mgr.hero.world.x, m.mgr.hero.world.y), "flare": PackedFloat32Array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]),
+			"drained": 0.0, "night": 0.0, "aim_as": Vector4(0.0, -1.0, 0.0, -1.0), "rose": Vector4(0.0, 0.0, 0.0, -1.0), "away": Vector2(2.0, 1.0 if t < SPLIT + 0.55 else 1.0 - _e(SPLIT + 0.55, OVER - 0.05, t))})
 
 	# --- the waltz ---
 
