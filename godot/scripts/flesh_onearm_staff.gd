@@ -28,6 +28,8 @@ const REACH := 8.0
 const FAST := 24.0
 const EIGHTHS := 4
 const BROAD := 0.55
+## (the stones stir so long before it is over them, seconds)
+const AHEAD := 0.54
 ## THE SKULLS: how many; how long they hang before the first goes, how long after it each next one, seconds; how fast they fly, tiles a second; how far round it one burns
 const HEADS := 5
 const HANGS := 0.8
@@ -67,9 +69,15 @@ func next_lists() -> Array:
 	return super() + (["cut"] if phase == 2 and m_ != null and is_instance_valid(m_) and m_.life < m_.max_life * 0.42 else [])
 
 
+## (since when he fights; and how much thinner he wears in his last act for how long it has been: the whole of it is to be over in two minutes)
+var _from := -1.0
+var _worn := 1.0
 func _turns(m) -> void:
+	if _from < 0.0:
+		_from = _clock
 	if phase == 2:
 		if m.life <= m.max_life * LAST_THIRD:
+			_worn = clampf(1.0 + (_clock - _from - 60.0) / 85.0, 1.0, 1.4)
 			_do(m, "cut")
 	elif phase == 1:
 		super(m)
@@ -361,6 +369,8 @@ var _jets: Array = []
 var _jet_from := 0.0
 var _jet_till := INF
 var _burnt := false
+## (the stream as it lies now, for the checks)
+var path_now: Array = []
 ## (what it left burning on the floor: {p, t, long, i, id})
 var _strip: Array = []
 var _strip_n := 0
@@ -427,11 +437,11 @@ func _draws_fire(m, A: Dictionary, t0: float, t1: float, hero, at: Callable) -> 
 	_breathes(m, smoothstep(0.16, 0.5, t1) * (1.0 - smoothstep(T0 - 0.03, T0 + 0.1, t1)))
 	if A["S"] == 0 and A.has("along"):
 		A["S"] = A["along"]
-	if A["S"] == 0 and t1 >= T0 - 0.42:
+	if A["S"] == 0 and t1 >= T0 - AHEAD:
 		# (and then after him, whichever way he has gone)
 		var o: float = w8.angle_to(hero.world + hv * 0.4 - m.world)
 		A["S"] = -1 if o > 0.0 else 1
-	if A["S"] != 0 and t1 >= 0.12 and int(A.get("told", 0)) < EIGHTHS and t1 >= T0 - 0.42 + int(A.get("told", 0)) * float(K["FIRES"]["long"]):
+	if A["S"] != 0 and t1 >= 0.12 and int(A.get("told", 0)) < EIGHTHS and t1 >= T0 - AHEAD + int(A.get("told", 0)) * float(K["FIRES"]["long"]):
 		var i := int(A.get("told", 0))
 		A["told"] = i + 1
 		_wave(_swept(m, A, i, t1), _clock + T0 - t1, _clock, float(K["FIRES"]["long"]) + 0.1, 0.42, 0.62, 0.72)
@@ -474,20 +484,20 @@ func _swept(m, A: Dictionary, i: int, _t: float) -> Array:
 		var a := -S * u * PI / 4.0
 		var from: Vector2 = A["pivot"] + ((A["from"] as Vector2) - (A["pivot"] as Vector2)).rotated(a)
 		var d: Vector2 = (A["way"] as Vector2).rotated(a)
-		var x := 0.7
-		while x < REACH + 0.2:
+		var x := 0.5
+		while x < REACH + 0.35:
 			var p := from + d * x
 			if (roundi(x * 10.0) % 11 < 5 and not m.mgr.sees(from, p)) or _bars(from, p) != Vector2.INF:
 				break
-			for off in [-0.42, 0.0, 0.42]:
+			for off in [-0.58, -0.3, 0.0, 0.3, 0.58]:
 				var c := Vector2i(((p + d.orthogonal() * float(off)) * 2.0).floor())
 				if not seen_.has(c):
 					seen_[c] = float(K["FLAME"]["long"]) - float(K["FLAME"]["goes"]) + u * R + x / FAST
-			x += 0.5
+			x += 0.42
 	var out: Array = []
 	var done: Dictionary = A.get("done", {})
 	for c in seen_:
-		if done.has(c) or not _stands_there((Vector2(c) + Vector2(0.5, 0.5)) / 2.0) or ArmFx.h1(c.x * 3.7, c.y * 9.1) > 0.96:
+		if done.has(c) or not _stands_there((Vector2(c) + Vector2(0.5, 0.5)) / 2.0) or ArmFx.h1(c.x * 3.7, c.y * 9.1) > 0.99:
 			continue
 		done[c] = true
 		# (as large flags as lie there: two to one where the next is free)
@@ -521,20 +531,26 @@ func _breathes(m, k: float) -> void:
 				s.modulate.a = clampf(k * 1.6, 0.0, 1.0)
 	var dt: float = m.get_process_delta_time()
 	if k > 0.25:
-		for i in 3:
-			var a := w8.rotated(randf_range(-1.0, 1.0))
-			var p: Vector2 = q[0] + a * randf_range(2.0, 7.5)
+		# (embers off the floor before it, and sparks off whatever burns there, in streaks)
+		for i in 5:
+			var a := w8.rotated(randf_range(-1.05, 1.05))
+			var p: Vector2 = q[0] + a * randf_range(1.6, 7.5)
 			if _stands_there(p):
-				_motes.append([Iso.to_screen(p.x, p.y) - Vector2(0.0, randf() * 14.0), 0.0, randf_range(0.34, 0.55), randf()])
+				_motes.append([Iso.to_screen(p.x, p.y) - Vector2(0.0, randf() * 16.0), 0.0, randf_range(0.3, 0.5), randf()])
+		if fx.place != null and not fx.place._flames.is_empty():
+			var f: Array = fx.place._flames[randi() % fx.place._flames.size()]
+			if (f[0] as Vector2).distance_to(to) < 620.0:
+				_motes.append([f[0] - Vector2(0.0, 12.0), 0.0, randf_range(0.35, 0.55), 1.0])
 	for e in _motes:
 		e[1] += dt
 		var u: float = e[1] / e[2]
 		if u >= 1.0:
 			continue
-		for j in 4:
-			var v := maxf(0.0, u - 0.045 * j)
-			var at: Vector2 = (e[0] as Vector2).lerp(to, v * v) - Vector2(0.0, 18.0 * sin(PI * v))
-			fx._sparks.append([at.round(), 2.0 if j < 2 else 1.0, ArmFx.PINK.lerp(ArmFx.GOLD, float(e[3])).lerp(Color.WHITE, 0.35 * u), (0.95 - 0.22 * j) * minf(1.0, u * 5.0)])
+		var way := func(v: float) -> Vector2: return (e[0] as Vector2).lerp(to, v * v) - Vector2(0.0, 20.0 * sin(PI * v))
+		var c := ArmFx.PINK.lerp(ArmFx.GOLD, float(e[3])).lerp(Color.WHITE, 0.45 * u)
+		var a: Vector2 = way.call(u)
+		fx._lines.append([a.round(), (way.call(maxf(0.0, u - 0.05 - 0.07 * u)) as Vector2).round(), Color(c, 0.55 * minf(1.0, u * 5.0)), 1.0])
+		fx._sparks.append([a.round(), 2.0, c, minf(1.0, u * 5.0)])
 	_motes = _motes.filter(func(e): return e[1] < e[2])
 
 
@@ -556,6 +572,7 @@ func _fire_goes(m, dt: float, hero) -> void:
 		return
 	if act == null or act["id"] != "flame":
 		fire_.lean(fx.place, Vector2.ZERO, 0.0, _clock)
+	path_now = []
 	if _jets.is_empty():
 		return
 	var back: float = maxf(0.0, (_clock - _jet_till) * FAST) if _jet_till < _clock else 0.0
@@ -590,6 +607,7 @@ func _fire_goes(m, dt: float, hero) -> void:
 		P.append([p, lerpf(float(a[2]), float(b[2]), u) * pow(1.0 - clampf(x / 3.2, 0.0, 1.0), 1.5) + 0.24, lerpf(14.0, 45.0, smoothstep(0.0, 3.6, x)), x * 46.0, minf(far, 0.6) if stop != Vector2.INF else far, clampf((_clock - _jet_from) / 0.07, 0.35, 1.0)])
 		if stop != Vector2.INF:
 			break
+	path_now = P
 	fire_.show(P, _clock)
 	for i in [4, 11, 18]:
 		if i < P.size():
@@ -598,9 +616,11 @@ func _fire_goes(m, dt: float, hero) -> void:
 	if stop != Vector2.INF:
 		# (it beats against what stands there)
 		fx.lamp(Iso.to_screen(stop.x, stop.y), 170.0, 1.2, Color8(255, 170, 110))
-		for k in 3:
-			var o := Vector2.from_angle(k * 2.1 + floorf(_clock * 12.0)) * 0.3
-			fx.put("beats%d" % k, "burn%d" % (k % 2), int(_clock * 13.0 + k * 3) % 8, stop + o, 8.0 + 14.0 * k, 0.5)
+		for k in 4:
+			var o := Vector2.from_angle(k * 2.1 + floorf(_clock * 11.0) * 1.3) * 0.32
+			fx.put("beats%d" % k, ["patch00", "burn0", "patch01", "burn0"][k], int(_clock * 14.0 + k * 3) % 8, stop + o, [0.0, 16.0, 20.0, 40.0][k], 0.5)
+		if randf() < 0.5:
+			fx.bits(stop, 3, 46.0, 40.0, 0.6)
 	# --- whom it finds
 	if not _burnt and hero.alive and not (hero.roll != null and hero.roll.active()):
 		for i in range(1, P.size()):
@@ -609,8 +629,10 @@ func _fire_goes(m, dt: float, hero) -> void:
 				var n := log_.size()
 				_finds(m, hero, "flame", P[i][0] - P[i - 1][0])
 				_burnt = log_.size() > n
-				if _burnt and act != null:
-					act["hit"] = true
+				if _burnt:
+					_scorched = _clock
+					if act != null:
+						act["hit"] = true
 				break
 	# --- what it leaves behind it
 	var aim: Vector2 = _jets[0][3]
@@ -713,7 +735,7 @@ func _heads_go(m, dt: float, hero) -> void:
 					q["long"] = clampf(to.distance_to(q["at"]) / FLIES, 0.46, 0.8)
 					q["a"] = (to - (q["at"] as Vector2)).angle()
 					snd("skull_flies")
-					_wave(_ring_of(to, BURSTS - 0.1, 0.0), _clock + float(q["long"]), _clock, 0.12, float(q["long"]) * 0.8, 0.95, 1.1)
+					_wave(_ring_of(to, BURSTS + 0.06, 0.0), _clock + float(q["long"]), _clock, 0.12, float(q["long"]) * 0.8, 0.95, 1.1)
 			"flies":
 				var u := minf(1.0, t / float(q["long"]))
 				q["at"] = (q["from"] as Vector2).lerp(q["to"], u)
@@ -735,7 +757,7 @@ func _heads_go(m, dt: float, hero) -> void:
 		var at: Vector2 = q["at"]
 		match str(q["is"]):
 			"up":
-				var s: Sprite2D = fx.put("head%d" % j, "hangs%d" % posmod(roundi(float(q["a"]) / TAU * 16.0), 16), int(_clock * 9.0 + j * 1.3) % 4, at, float(q["z"]) * 39.19)
+				var s: Sprite2D = fx.put("head%d" % j, "hangs%d" % _nth(q["a"], 16), int(_clock * 9.0 + j * 1.3) % 4, at, float(q["z"]) * 39.19)
 				# (out of the floor: what is still in it is not seen)
 				var cut := maxf(0.0, (0.55 - float(q["z"])) * 39.19)
 				if cut > 0.0:
@@ -743,13 +765,18 @@ func _heads_go(m, dt: float, hero) -> void:
 				fx.lamp(Iso.to_screen(at.x, at.y), 105.0, 0.7 * minf(1.0, t * 4.0), Color8(255, 110, 100))
 				_under_it(at, 0.4)
 			"flies":
-				fx.put("head%d" % j, "flies%d" % posmod(roundi(float(q["a"]) / TAU * 16.0), 16), int(t * 15.0) % 6, at, float(q["z"]) * 39.19)
+				fx.put("head%d" % j, "flies%d" % _nth(q["a"], 16), int(t * 15.0) % 6, at, float(q["z"]) * 39.19)
 				fx.lamp(Iso.to_screen(at.x, at.y), 120.0, 0.8, Color8(255, 110, 100))
 				_under_it(at, 0.45)
 			"bursts":
 				fx.put("head%d" % j, "bursts", int(t / 0.065), at)
 				fx.lamp(Iso.to_screen(at.x, at.y), 190.0, 1.5 * exp(-t * 7.0), Color8(255, 140, 100))
 	_heads = _heads.filter(func(q): return q["is"] != "bursts" or float(q["t"]) < 0.39)
+
+
+## Which of its `n` pictures looks that way (they are painted from ahead round to the LEFT: src/art/facings_turn.ts; an angle on the floor runs to the right).
+static func _nth(a: float, n: int) -> int:
+	return posmod(roundi(-a / TAU * n), n)
 
 
 func _under_it(p: Vector2, r: float) -> void:
@@ -828,7 +855,7 @@ func _jaws_go(m, dt: float, hero) -> void:
 				k = 5 if t < SHUT - 0.02 else (6 if t < SHUT + 0.12 else 7)
 			if t > S:
 				k = 8 if t < S + 0.16 + float(f[2]) * 3.0 else (9 if t < S + 0.75 else 10)
-			var dir := posmod(roundi((f[1] as Vector2).angle() / (PI / 4.0)), 8)
+			var dir := _nth((f[1] as Vector2).angle(), 8)
 			var gone_ := clampf((S + 1.15 - t) / 0.25, 0.0, 1.0)
 			fx.put("jawsh%d_%d" % [J["id"], i], "jawsh%d" % dir, k, f[0], 0.0, -1.7, Color(1, 1, 1, gone_))
 			var s: Sprite2D = fx.put("jaw%d_%d" % [J["id"], i], "jaw%d" % dir, k, f[0], 0.0 if gone_ > 0.99 else -14.0 * (1.0 - gone_), 0.0, Color(1, 1, 1, gone_))
@@ -1030,7 +1057,7 @@ func fire_at(p: Vector2, z: float, of: Vector2, dt: float, big := false) -> void
 # --- how much of a blow reaches him -------------------------------------------------------------------------------------------------------------------------------------------------
 
 ## (in his last act; flat behind his own hand after a throw; caught on his knee after a swing; while his arm comes off, nothing)
-const COMES := {"goes": 0.175, "flat": 0.38, "caught": 0.25}
+const COMES := {"goes": 0.142, "flat": 0.33, "caught": 0.21}
 
 func _through(m, dmg: float, over_time: bool) -> float:
 	var id: String = "" if act == null else act["id"]
@@ -1042,6 +1069,8 @@ func _through(m, dmg: float, over_time: bool) -> float:
 	if not over_time and _clock - chopped_at > 0.3:
 		chopped_at = _clock
 		stung += 1
+	# (one who keeps off has less time to strike at him: more of it comes through)
+	dmg *= _worn * (1.25 if hero_ != null and hero_.world.distance_to(m.world) > 4.8 else 1.0)
 	if id == "throw" and t > float(K["THROW"]["falls"]) and t < float(K["THROW"]["lies"]) + 0.4:
 		return dmg * COMES["flat"]
 	if id == "slam" and t > float(K["SLAM"]["hit"]) + 0.06 and t < float(K["SLAM"]["lies"]) + 0.3:

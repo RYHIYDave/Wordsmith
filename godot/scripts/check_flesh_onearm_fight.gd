@@ -188,6 +188,9 @@ func _how_he_is(ai) -> Array:
 			open = "falls"
 		"cut":
 			down = t < float(K["CUT"]["caught"])
+		"slam":
+			# (he leans on his hand: he is up, and it is the hero's moment)
+			open = "slam" if t > float(K["SLAM"]["hit"]) and t < float(K["SLAM"]["lies"]) else ""
 		"takes":
 			open = "takes" if not ai.cords.is_empty() else ""
 	var away: bool = ai.under or id == "sink" and t > float(K["SINK"]["through"]) or id == "burst" and t < float(K["BURST"]["out"])
@@ -1061,9 +1064,16 @@ func _one(ai, what: String) -> void:
 			ai._do(boss, name)
 			var then: String = q[3] if q.size() > 3 else ""
 			await _shoot(what.replace(":", "_").replace("/", "_"), {"flame": 4.0, "skulls": 4.0, "ribs": 4.6 if then != "flame" else 7.5, "slam": 3.4}[name], every, func(_t: float) -> void:
+				# (`/flame/hide`: and he goes behind them)
 				if then == "flame" and ai.act == null and not ai._jaws.is_empty() and ai.mgr_said != "flame":
 					ai.mgr_said = "flame"
-					ai._do(boss, "flame", {"along": true})
+					boss.face = ai.w8.rotated(PI / 4.0)
+					ai.play(boss, "idle", 0.0, boss.face)
+					ai._do(boss, "flame", {"along": 1})
+				if q.size() > 4 and not ai._jaws.is_empty() and float(ai._jaws[0]["t"]) > ai.SHUT:
+					var J: Dictionary = ai._jaws[0]
+					h.world = h.world.lerp(J["c"] + J["n"] * 2.3, 0.2)
+					h._place()
 				h.auto_dir = Vector2.ZERO
 				if then == "run":
 					# (out of whatever stirs, as one would)
@@ -1140,10 +1150,83 @@ func _all_signs() -> void:
 	h._place()
 	for k in 30:
 		await _tick()
-	for what in (M._arg("pose") if M._arg("pose") != "" else "swing,throw,rib,burst,slap,crack,leap").split(","):
-		await _sign_of(boss.h2, what)
+	for what in (M._arg("pose") if M._arg("pose") != "" else "swing,throw,rib,burst,slap,crack,leap,flame,skulls,ribs,slam").split(","):
+		if what in ["flame", "skulls", "ribs", "slam"]:
+			await _spell_sign(boss.h2, what)
+		else:
+			await _sign_of(boss.h2, what)
 	RenderingServer.frame_pre_draw.disconnect(_bare)
 	print("ONEARM SIGNS done")
+
+
+## HIS SPELLS' SIGNS, told as they run: every place (a third of a tile apart) that was struck, and whether its stone had stirred before, and how long.
+func _spell_sign(ai, what: String) -> void:
+	await _to_act(ai, 3)
+	while ai.act != null or not ai._waves.is_empty():
+		await _tick()
+	ai.bid = "wait"
+	boss.world = M._free_near(ai.hall - Vector2(2.4, 0.0))
+	ai.gait = ""
+	ai.play(boss, "idle", 0.0, Vector2(1, 0))
+	h.world = boss.world + Vector2({"flame": 4.6, "skulls": 4.8, "ribs": 4.8, "slam": 4.4}[what], 0.5)
+	h._place()
+	for k in 14:
+		await _tick()
+	var first := {}
+	var struck := {}
+	var near := func(c: Vector2, r: float, now: float, by: Callable) -> void:
+		var n := ceili(r * 3.0)
+		var o := Vector2i((c * 3.0).round())
+		for x in range(-n, n + 1):
+			for y in range(-n, n + 1):
+				var q := o + Vector2i(x, y)
+				var p := Vector2(q) / 3.0
+				if not struck.has(q) and ai._stands_there(p) and by.call(p):
+					struck[q] = now
+	ai._do(boss, what)
+	var n := 0
+	while (ai.act != null or not ai._heads.is_empty()) and n < 260:
+		h.auto_dir = Vector2.ZERO
+		var now: float = ai._clock
+		for w in ai._waves:
+			if w["tells"]:
+				var run_: float = 1.25 * (now - float(w["from"])) / maxf(0.02, float(w["run"]))
+				for q in w["L"]:
+					if run_ > float(q[2]):
+						for a in q[5].x:
+							for b in q[5].y:
+								var c := Vector2i(q[0] + a, q[1] + b)
+								if not first.has(c):
+									first[c] = now
+		match what:
+			"flame":
+				for q in ai.path_now:
+					if q[0].distance_to(boss.world) > 1.0:
+						near.call(q[0], ai.BROAD, now, func(p: Vector2) -> bool: return p.distance_to(q[0]) < ai.BROAD)
+			"skulls":
+				for q in ai._heads:
+					if q["is"] == "bursts" and float(q["t"]) < 0.05:
+						near.call(q["at"], ai.BURSTS, now, func(p: Vector2) -> bool: return p.distance_to(q["at"]) < ai.BURSTS)
+			"ribs":
+				for J in ai._jaws:
+					if float(J["t"]) >= ai.SHUT and float(J["t"]) < ai.SHUT + 0.05:
+						near.call(J["c"], 3.0, now, func(p: Vector2) -> bool: return absf((p - J["c"]).dot(J["a"])) < float(ai.BITES[0]) and absf((p - J["c"]).dot(J["n"])) < float(ai.BITES[1]))
+			"slam":
+				if ai.act != null and float(ai.act["t"]) >= float(ai.K["SLAM"]["hit"]) and struck.is_empty():
+					near.call(ai._path[0][3], 4.5, now, func(p: Vector2) -> bool: return ai._under(p, ai._path[0], true) < 0.12)
+		if n == int({"flame": 26, "skulls": 40, "ribs": 34, "slam": 24}[what]) or what == "flame" and n == 48:
+			await _snap("sign_%s_%d" % [what, n])
+		await _tick()
+		n += 1
+	var told := 0
+	var leads: Array = []
+	for q in struck:
+		var c := Vector2i((Vector2(q) / 3.0 * 2.0).floor())
+		if first.has(c) and float(first[c]) < float(struck[q]) - 0.2:
+			told += 1
+			leads.append(float(struck[q]) - float(first[c]))
+	leads.sort()
+	print("SIGN %s: strikes %.1f square tiles, %d of 100 of them under loose flags at least 0.2 s before; how long before: %.2f s at the least, %.2f in the middle; %.1f square tiles of flags stirred in all" % [what, struck.size() / 9.0, roundi(100.0 * told / maxf(1.0, struck.size())), leads[0] if not leads.is_empty() else 0.0, leads[leads.size() / 2] if not leads.is_empty() else 0.0, first.size() / 4.0])
 
 
 func _sign_of(ai, what: String) -> void:
