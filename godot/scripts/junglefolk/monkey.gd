@@ -117,7 +117,7 @@ func shown(m) -> Dictionary:
 		"falls":
 			return at_frame(m, "fall", t * 0.9)
 		"dazed":
-			return at_frame(m, "reel", _struck) if _struck < long_of(m, "reel") and t > 0.1 else at_frame(m, "dazed", t, true)
+			return at_frame(m, "reel", _struck) if _struck < long_of(m, "reel") else at_frame(m, "dazed", t, true)
 	return at_frame(m, "walk", gt, true)
 
 

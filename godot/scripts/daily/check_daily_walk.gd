@@ -58,7 +58,7 @@ func race(main, hero) -> Dictionary:
 					print(row)
 		return {"done": false, "clock": 0.0, "falls": [], "low": 1.0, "flasks": 0, "stalls": 0, "dead": 0, "all": 0, "boss_t": 0.0, "at": h.world}
 	var racing: bool = M._arg("race") == "1"
-	var melee: bool = h.cls in ["warrior", "brawler", "demon"]
+	var melee: bool = h.cls in ["warrior", "brawler", "demon", "gladiator"]
 	var reach := (2.4 if h.cls == "demon" else 1.5) if melee else 4.8
 	var flask := float(OS.get_environment("WS_WALK_FLASK")) if OS.has_environment("WS_WALK_FLASK") else 0.4
 	var low := 1.0

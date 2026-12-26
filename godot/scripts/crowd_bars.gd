@@ -6,6 +6,8 @@ const Mon := preload("res://scripts/monster.gd")
 var mgr
 ## (how many it drew last: what is on the screen till it draws again)
 var drawn := 0
+## (what the last drawing took, milliseconds: check_red_bars.gd)
+var took := 0.0
 
 
 static func over(monsters) -> void:
@@ -36,6 +38,7 @@ static func _shows(m) -> bool:
 
 func _draw() -> void:
 	drawn = 0
+	var t0 := Time.get_ticks_usec()
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
 	var w: float = Mon.BAR_WIDE[0]
 	for m in mgr.list:
@@ -48,3 +51,4 @@ func _draw() -> void:
 		draw_rect(Rect2(x - 1.0, y - 1.0, w + 2.0, 4.0), Mon.INK)
 		draw_rect(Rect2(x, y, w, 2.0), Mon.BL1)
 		draw_rect(Rect2(x, y, maxf(1.0, roundf(w * m.life / m.max_life)), 2.0), Mon.BL4)
+	took = (Time.get_ticks_usec() - t0) / 1000.0

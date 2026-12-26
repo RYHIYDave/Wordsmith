@@ -1,7 +1,7 @@
 ## THE BROKEN TUSK'S FOUR (behind the trolls' jungle's switch, OFF: `--chiefjungle=1`): who they are, and what they share. Sculpted by src/art/troll_way_beasts.ts, moved by
 ## src/art/troll_way_clips.ts, baked by tools/troll_way_beasts_bake.ts into assets/junglefolk/ (numbers, one byte a dot; one list of colours for all of them, so a crowd is one draw).
 ##   finback.gd (THE FINBACK, small): one of a crowd (rabble.gd): in the high grass one sees its sail alone.
-##   monkey.gd (THE THIEF, small): on a stone head, out of reach of its own fear; throws; a blow brings it down.
+##   monkey.gd (THE THIEF, small): on a stone head it laughs and points; he is near, and it leaps down, throws from the ground, scampers; one hop, and it is out of breath.
 ##   hunter.gd (THE TROLL HUNTER, medium): the long stab, the net.
 ##   turtle.gd (THE OLD TURTLE, large): a stone in the river, till it stands up; the beak, the spin.
 ## What they throw, and what flies about: jungle_marks.gd. Where they stand on the way and which crowds come: way_folk.gd.
