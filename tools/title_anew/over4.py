@@ -41,7 +41,7 @@ wat = r['part'] == r['part'][oy + 219, ox + 575]
 for i in range(150):
     Y = random.randrange(oy + 190, oy + 262); w = 5 + (Y - oy - 190) * .30; X = int(ox + MX + random.gauss(0, 1) * w); n = random.choice([2, 3, 4, 6])
     if 0 <= X < W - 6 and wat[Y, X:X + n].all(): im[Y, X:X + n] = C('bcd6e2') if random.random() < .45 else C('7fa6c0')
-steam(P, [(404, 153, 5, 1), (408, 146, 7, 1), (415, 139, 8, 1), (424, 133, 9, .95), (435, 129, 9, .85), (447, 127, 8, .7)], ['1c2248', '2c3560', '45507c', '66709a', '8a92b4'], seed=6, light=(-.3, -1), k=(.34, .52, .66))
+wisps(P, [(405, 153, 52, 5, 46, 6, .9, .4, 1.15), (412, 158, 46, 4, 34, 5, 1.0, 2.6, 1.0), (398, 162, 34, 3.5, 20, 4, 1.0, 4.0, .9)], ['161c40', '4a5684', '8c9cc8', '8a5648', 'f0a45c'], warm=9)
 if NEAR != '-':
     n = take(NEAR); m = n['rgba'][..., 3] > 0; P.im[m] = n['rgba'][..., :3][m]; P.r = n
 WHO, Z = P.r['who'], P.r['z']

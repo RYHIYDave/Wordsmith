@@ -41,14 +41,29 @@ def noise(w, h, s, seed):
     """Smooth noise 0 to 1, s dots a lump."""
     g = np.random.default_rng(seed).random((h // s + 3, w // s + 3)); y, x = np.mgrid[0:h, 0:w] / s; i, j = y.astype(int), x.astype(int); fy, fx = y - i, x - j; fy = fy * fy * (3 - 2 * fy); fx = fx * fx * (3 - 2 * fx)
     return (g[i, j] * (1 - fx) + g[i, j + 1] * fx) * (1 - fy) + (g[i + 1, j] * (1 - fx) + g[i + 1, j + 1] * fx) * fy
-def steam(P, lobes, tones, seed=1, behind=None, k=(.30, .46, .60), light=(-1, -1)):
-    """STEAM: rolling heaps of clearly different sizes, soft where they end, lit from one side: lobes (x, y, r, how thick) in the phone's dots."""
-    H, W = P.im.shape[:2]; n = noise(W, H, 9, seed) * .6 + noise(W, H, 4, seed + 1) * .4; y, x = np.mgrid[0:H, 0:W].astype(np.float32); F = np.zeros((H, W), np.float32); Lt = np.zeros((H, W), np.float32)
-    for lx, ly, r, th in lobes:
-        cx, cy = lx + P.ox, ly + P.oy; d = np.hypot(x - cx, (y - cy) * 1.12) / r; f = (1.12 - d - (n - .5) * .62) * th; up = f > F; F = np.where(up, f, F); q = ((x - cx) * light[0] + (y - cy) * light[1]) / r * .7; Lt = np.where(up, q, Lt)
-    m = np.ones((H, W), bool) if behind is None else P.r['z'] > behind
-    for lo, a in zip((.10, .30, .55), k):
-        sel = (F > lo) & m; tn = np.clip(((Lt + (n - .5) * .5) * 1.6 + 1.4), 0, len(tones) - 1).round().astype(int); c = np.array([rgb(t) for t in tones], np.float32)[tn]; a2 = a if lo == .10 else (a - k[0]) / (1 - k[0]) if lo == .30 else (a - k[1]) / (1 - k[1]); P.im[sel] = P.im[sel] * (1 - a2) + c[sel] * a2
+def wisps(P, strands, tones, behind=None, warm=70):
+    """STEAM off water: strands that rise, sway, widen and thin out, each torn here and there, its left edge lit; near its foot (`warm` dots) in the hot water's light.
+    A strand: (x, y of its foot, how high, how wide, how far it drifts, how much it sways, how often, from where in its sway, how thick). `tones`: shade, middle, edge, warm middle, warm edge."""
+    H, W = P.im.shape[:2]; y, x = np.mgrid[0:H, 0:W].astype(np.float32); px, py = x - P.ox + .5, y - P.oy + .5; m = np.ones((H, W), bool) if behind is None else P.r['z'] > behind; T = [np.array(rgb(q), np.float32) for q in tones]
+    for i, (x0, y0, high, wide, drift, sway, often, phase, k) in enumerate(strands):
+        t = (y0 - py) / high; tc = np.clip(t, 0, 1); way = lambda s: x0 + drift * s ** 1.3 + sway * s ** .55 * np.sin(often * s * 6.2832 + phase) + .35 * sway * s * np.sin(often * s * 15.1 + 2 * phase)
+        w = wide * (.95 - .55 * np.clip(tc * 7, 0, 1) + 1.05 * tc ** .8) * (1 - tc) ** .42 * (1 + .34 * np.sin(tc * 21 + 3 * phase) + .20 * np.sin(tc * 47 + phase)); u = (px - way(tc)) / np.maximum(w, .01); on_ = (t > 0) & (t < 1) & (np.abs(u) < 1) & m & (w > .45)
+        thin = np.where(tc > .72, .42, np.where(tc > .42, .70, 1.0)) * k; near = (y0 - py) < warm * (1 + .25 * np.sin(px * .31 + phase))
+        for sel, c, a_ in ((on_, 1, .26), (on_ & (u > .38), 0, .20), (on_ & (u < -.55), 2, .24), (on_ & near & (u <= .38), 3, .20), (on_ & near & (u < -.55), 4, .24)): q = (a_ * thin)[sel][:, None]; P.im[sel] = P.im[sel] * (1 - q) + T[c] * q
+def tidy(im, where, n=2):
+    """A dot that has not two of its own colour round it takes the colour most of its neighbours have."""
+    for _ in range(n):
+        k = im.astype(np.int64); key = (k[..., 0] << 16) + (k[..., 1] << 8) + k[..., 2]; nb = np.stack([np.roll(key, (a, b), (0, 1)) for a in (-1, 0, 1) for b in (-1, 0, 1) if a or b]); same = (nb == key).sum(0); bad = where & (same < 2); ys, xs = np.nonzero(bad)
+        for y, x in zip(ys, xs): v, c = np.unique(nb[:, y, x], return_counts=True); q = int(v[c.argmax()]); im[y, x] = (q >> 16, q >> 8 & 255, q & 255)
+def wisps(P, strands, tones, behind=None, warm=70):
+    """STEAM off water: strands that rise, sway, widen and thin out, each torn here and there, its left edge lit; near its foot (`warm` dots) in the hot water's light.
+    A strand: (x, y of its foot, how high, how wide, how far it drifts, how much it sways, how often, from where in its sway, how thick). `tones`: shade, middle, edge, warm middle, warm edge."""
+    H, W = P.im.shape[:2]; y, x = np.mgrid[0:H, 0:W].astype(np.float32); px, py = x - P.ox + .5, y - P.oy + .5; m = np.ones((H, W), bool) if behind is None else P.r['z'] > behind; T = [np.array(rgb(q), np.float32) for q in tones]
+    for i, (x0, y0, high, wide, drift, sway, often, phase, k) in enumerate(strands):
+        t = (y0 - py) / high; tc = np.clip(t, 0, 1); way = lambda s: x0 + drift * s ** 1.3 + sway * s ** .55 * np.sin(often * s * 6.2832 + phase) + .35 * sway * s * np.sin(often * s * 15.1 + 2 * phase)
+        w = wide * (.95 - .55 * np.clip(tc * 7, 0, 1) + 1.05 * tc ** .8) * (1 - tc) ** .42 * (1 + .34 * np.sin(tc * 21 + 3 * phase) + .20 * np.sin(tc * 47 + phase)); u = (px - way(tc)) / np.maximum(w, .01); on_ = (t > 0) & (t < 1) & (np.abs(u) < 1) & m & (w > .45)
+        thin = np.where(tc > .72, .42, np.where(tc > .42, .70, 1.0)) * k; near = (y0 - py) < warm * (1 + .25 * np.sin(px * .31 + phase))
+        for sel, c, a_ in ((on_, 1, .26), (on_ & (u > .38), 0, .20), (on_ & (u < -.55), 2, .24), (on_ & near & (u <= .38), 3, .20), (on_ & near & (u < -.55), 4, .24)): q = (a_ * thin)[sel][:, None]; P.im[sel] = P.im[sel] * (1 - q) + T[c] * q
 def tidy(im, where, n=2):
     """A dot that has not two of its own colour round it takes the colour most of its neighbours have."""
     for _ in range(n):

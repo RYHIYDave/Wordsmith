@@ -8,7 +8,11 @@ H, W = P.im.shape[:2]; y, x = np.mgrid[0:H, 0:W].astype(np.float32); d = np.hypo
 for lim, k in ((58, .80), (78, .62), (110, .48)): q = w & (d > lim); P.im[q] = P.im[q] * (k / {58: 1, 78: .80, 110: .62}[lim]) + np.array(rgb('0c0a20'), np.float32) * (1 - k / {58: 1, 78: .80, 110: .62}[lim])
 P.rim(2, 'c0386a', .42)
 # steam off the trough, behind the letters, away to the right as it goes up
-plume(P, (526, 194), 250, 44, 70, 78, ['30294c', '4a3e60', '6a5870', '94798a', 'bc9c98', 'e0c4b0'], seed=7, behind=13.0)
+MIST = ['3a3050', '6c5c78', 'a894a4', 'a8848c', 'f0d2b4']
+wisps(P, [(492, 194, 130, 10, 18, 12, 1.0, .3, .95), (514, 194, 205, 14, 30, 15, 1.1, 2.2, 1), (536, 194, 262, 17, 52, 18, 1.2, 1.0, 1), (556, 194, 170, 12, 16, 13, 1.05, 3.4, 1), (572, 193, 238, 13, 58, 16, 1.25, 5.2, .9), (503, 194, 84, 8, -10, 8, .9, 4.4, .9)], MIST, behind=13.0)
+# (and a low veil on the water itself)
+for lo, hi, k in ((482, 578, .30), (492, 566, .26), (508, 548, .22)):
+    m = (y - P.oy < 195) & (y - P.oy > 195 - (7 + 5 * np.sin((x - P.ox) * .13) + 3 * np.sin((x - P.ox) * .37 + 1)) * (k / .26)) & (x - P.ox > lo) & (x - P.ox < hi) & (P.r['z'] > 13.0); P.im[m] = P.im[m] * (1 - k) + np.array(rgb('b8989c'), np.float32) * k
 P.rim(1, '28dcf0', .50)
 # the wet of the eye: a window's glint and a small one; what runs out of it over the iron
 P.stamp(160 + OX, 87 + OY, ['..www', '.wwww', 'wwww.', 'www..', '.w...'], {'w': rgb('fffdf4')}); P.stamp(181 + OX, 105 + OY, ['.w', 'ww'], {'w': rgb('ffe8b0')})
