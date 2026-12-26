@@ -329,6 +329,10 @@ func _target(boss) -> Dictionary:
 			if far:
 				h.touch_aim[0] = m.world
 			return {"at": m.world, "r": float(m.r), "real": true}
+	# (`--focus=quill`: he keeps at that one of the two as long as it lives and can be reached, as a player does; without it: at the nearer)
+	for m in _them():
+		if m.kind == M._arg("focus") and (m.h2 == null or not m.h2.has_method("reachable") or m.h2.reachable(m)):
+			return {"at": m.world, "r": float(m.r), "real": true}
 	return super(boss)
 
 

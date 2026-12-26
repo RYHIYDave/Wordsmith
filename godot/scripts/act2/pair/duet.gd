@@ -53,7 +53,7 @@ const STAB_AT := 122.0 / 39.19
 const DIVE := {"r": 1.8, "led": 0.32, "rise": 0.62, "off": 0.4, "up": 0.42, "sky": 1.6, "still": 0.35, "fall": 0.15, "strike": 1.3, "behind": 2.5}
 const DIVE_TIP := 25.0
 const WIND := {"beat": 0.95, "hit": 0.62, "beats": 3, "push": 1.2}
-const CREEP := {"from": 6.0, "pace": 3.4, "secs": 2.2, "grab": 0.62, "hit": 0.2, "lift": 0.6, "shown": 1.6, "run": 9.5, "tug": 3.0, "free": 0.7, "hurl": 0.9, "go": 0.4}
+const CREEP := {"from": 6.0, "pace": 4.8, "secs": 1.5, "grab": 0.62, "hit": 0.2, "lift": 0.6, "shown": 1.6, "run": 9.5, "tug": 3.0, "free": 0.7, "hurl": 0.9, "go": 0.4}
 const DROP := {"r": 3.0, "led": 0.26, "fetch": 0.75, "heave": 1.0, "up": 0.7, "sky": 2.2, "still": 0.45, "fall": 0.15, "crater": 2.5}
 const SKY := 250.0
 const GRIEF := 2.7
@@ -1652,7 +1652,7 @@ func _s_claw(dt: float) -> void:
 				_slide(m, -f * 2.6 * dt)
 			# (the claw is over the ground before him, on his right: its stones scrape)
 			_sign("claw", box(m.world, f, 1.6, 3.9, 0.85), clampf(pt / 0.5, 0.0, 0.8), 0.5, 0.45)
-			if _in_the_claw() and pt > 0.25:
+			if _in_the_claw() and pt > 0.12:
 				_u = axis(f)
 				_ph("grab")
 			elif pt > float(S["secs"]):
@@ -1664,6 +1664,8 @@ func _s_claw(dt: float) -> void:
 			_turn(m, _u, dt, 14.0)
 			var shape := box(m.world, _u, 1.5, 4.1, 0.95)
 			if pt < float(S["hit"]):
+				# (he throws himself after him, a good half tile)
+				_slide(m, _u * 4.0 * dt)
 				_sign("claw", shape, 1.0, float(S["hit"]) - pt, 0.6)
 			elif not _hit_him and _n != 9:
 				_n = 9
