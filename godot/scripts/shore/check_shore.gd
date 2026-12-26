@@ -340,13 +340,107 @@ func _met() -> void:
 	var each := float(M._arg("each")) if M._arg("each") != "" else 0.0
 	var w := 0.0
 	var i := 0
-	while (boss.waits or boss.state == "sleep") and w < 20.0:
-		await M.get_tree().process_frame
+	while (boss.waits or boss.state == "sleep" or boss.h2.cds.is_empty()) and w < 20.0:
+		await _picture()
 		w += M.get_process_delta_time()
-		if M._arg("frames") != "":
-			M.get_viewport().get_texture().get_image().save_jpg("%s/f_%05d.jpg" % [M._arg("frames"), _shot], 0.95)
-			_shot += 1
 		if each > 0.0 and w > i * each:
 			i += 1
 			await _snap("met_%02d" % i)
 	print("SHORE MET: his entrance over, %.1f s; %.1f tiles between them; he stands at %s, the post at %s; his picture %s" % [w, h.world.distance_to(boss.world), boss.world, boss.h2.post, boss.art.name])
+
+
+## HIS FILM, ONE RUN WHOLE (`--film=1`, tools/shore_film.sh): the hero comes in, his entrance, the fight, his end till the water is still. `--hand=knows` up close or `shy` from far; bare:
+## no name, no bar, no number, no button. `--frames=<dir>` a picture a frame by the engine's own count, `--soundlog=<json>` all that is heard. What he leaves is held back.
+func _go_at_it() -> void:
+	if M._arg("film") != "1":
+		await super()
+		return
+	h.unhurt = true
+	var ears = null
+	if M._arg("soundlog") != "":
+		ears = preload("res://scripts/sfx_log.gd").put_on(M, func(): return Engine.get_process_frames())
+		ears.boss = boss
+	_spend()
+	_strip()
+	await _met()
+	var hand: String = M._arg("hand") if M._arg("hand") != "" else "knows"
+	var B = boss.h2
+	h.life = h.max_life
+	h.barrier = h.max_barrier
+	h.unhurt = false
+	if M._arg("share") != "":
+		boss.life = boss.max_life * float(M._arg("share"))
+	var secs := float(M._arg("secs")) if M._arg("secs") != "" else 60.0
+	var t := 0.0
+	var whole: float = h.max_life + h.max_barrier
+	var last: float = h.life + h.barrier
+	var worst := 0.0
+	var said := ""
+	print("SHOREFILM fight from %d: his life %d, the hero's %d" % [Engine.get_process_frames(), boss.life, h.life])
+	while t < secs and is_instance_valid(boss) and not boss.dead and h.alive:
+		await _picture()
+		var dt: float = M.get_process_delta_time()
+		t += dt
+		var now: float = h.life + h.barrier
+		worst = maxf(worst, (last - now) / whole)
+		last = now
+		if h.life < h.max_life * 0.35 and M.loot.potions > 0:
+			M.loot.drink()
+			last = h.life + h.barrier
+		var id: String = str(B.act["id"]) if B.act != null else ""
+		if id != said:
+			said = id
+			print("SHOREFILM %.1f s (%d) %s, %.1f off, his life %d%%" % [t, Engine.get_process_frames(), id if id != "" else "-", h.world.distance_to(boss.world), 100.0 * boss.life / boss.max_life])
+		_steer = Vector2.ZERO
+		_hand(hand, dt)
+		guide._stick(_steer)
+	guide._stick(Vector2.ZERO)
+	h.auto_attack = false
+	h.auto_whirl = false
+	print("SHOREFILM DONE at %d: %.1f s, %s; his life %d of %d; worst blow %.0f%%; used %s; struck %s" % [Engine.get_process_frames(), t, "HE IS DEAD" if boss.dead else "time", boss.life, boss.max_life, worst * 100.0, JSON.stringify(B.used), JSON.stringify(B.struck) if "struck" in B else ""])
+	var fx = B.fx
+	t = 0.0
+	while boss.dead and t < 24.0 and is_instance_valid(fx) and not (fx._act_of == "gone" and fx._since > 4.6):
+		await _picture()
+		t += M.get_process_delta_time()
+		# (the hero stands and looks, a few steps up the sand from where he goes)
+		if is_instance_valid(boss):
+			var by: Vector2 = Vector2(36.6, 46.4) - h.world
+			guide._stick(Iso.to_screen(by.x, by.y).normalized() if by.length() > 0.5 and t < 5.0 else Vector2.ZERO)
+			if by.length() <= 0.5 or t >= 5.0:
+				h._turn((fx._way_out[0] - h.world).normalized() if not fx._way_out.is_empty() else Vector2(-1, 0.3))
+	print("SHOREFILM END at %d: his end %.1f s" % [Engine.get_process_frames(), t])
+	if ears != null:
+		ears.write(M._arg("soundlog"))
+
+
+## (a frame, bare, and its picture kept)
+func _picture() -> void:
+	if M._arg("film") == "1":
+		_strip()
+	await M.get_tree().process_frame
+	if M._arg("frames") != "":
+		await RenderingServer.frame_post_draw
+		M.get_viewport().get_texture().get_image().save_jpg("%s/f_%05d.jpg" % [M._arg("frames"), Engine.get_process_frames()], 0.93)
+
+
+var _layers: Array = []
+func _strip() -> void:
+	if _layers.is_empty():
+		_layers = M.get_tree().root.find_children("*", "CanvasLayer", true, false)
+		boss.words = []
+		boss.carries = []
+		if M._touch != null:
+			M._touch.set("visible", false)
+		if M.prison_anew != null:
+			M.prison_anew._next = 26.0
+	for c in _layers:
+		if is_instance_valid(c):
+			c.visible = false
+	boss.set_meta("ws_scene", true)
+	h.bar_off = true
+	if M._monsters.fx != null:
+		M._monsters.fx.floaters.clear()
+	for d in M.loot._drops:
+		if is_instance_valid(d["node"]):
+			d["node"].visible = false

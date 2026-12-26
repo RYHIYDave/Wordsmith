@@ -670,6 +670,19 @@ func _end(dt: float) -> void:
 		# (between the rocks and the fire, where the water is widest)
 		var y: float = 50.2
 		_way_out = [Vector2(_shore_at(y) + 2.0, y), Vector2(_shore_at(y + 0.3) - 2.5, y + 0.3)]
+		# (what is said and what he leaves wait till the water is still)
+		var long: float = 11.6 + (_way_out[0] as Vector2).distance_to(m.world) / GOES
+		var talk = m.mgr.main._speech if m.mgr.main != null else null
+		if talk != null and "_end_t" in talk and talk._end_t > 0.0:
+			talk._end_t = maxf(talk._end_t, long)
+		if m.mgr.loot != null:
+			for i in m.mgr.loot._drops.size():
+				var d: Dictionary = m.mgr.loot._drops[i]
+				if str(d["kind"]) != "stone" and float(d["age"]) < 0.5:
+					d["held"] = true
+					d["age"] = -long
+					if is_instance_valid(d["node"]):
+						d["node"].visible = false
 	var to_sea: Vector2 = (_way_out[1] - _way_out[0]).normalized()
 	match _act_of:
 		"turn":

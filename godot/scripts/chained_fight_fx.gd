@@ -203,6 +203,8 @@ func _process(dt: float) -> void:
 	if not _hidden():
 		_chain(dt)
 		_loose()
+		if h.signs != null and is_instance_valid(h.signs):
+			h.signs.irons(self)
 	for k in _spr:
 		if not _used.has(k) and is_instance_valid(_spr[k]):
 			_spr[k].visible = false
