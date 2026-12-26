@@ -46,11 +46,66 @@ func run(M, hero, dir: String) -> void:
 			await _flooded()
 		"voices":
 			await _voices()
+		"plates":
+			await _plates()
 		_:
 			await _views(tag)
 	if M.prison_anew != null:
 		print("UNDERCITY: %s; sheet %s" % [M.prison_anew.held(), M.prison_anew._sheet.get_size()])
 	print("UNDERCITY DONE (%s %s)" % [M._arg("part"), tag])
+
+
+## His hall with nobody in it, screen beside screen (docs/audit/2026-12-24/ratking: what his drawn fight stands on).
+func _plates() -> void:
+	var boss = _his()
+	# (`--view=today`: he as he is today, in the same hall, without his badges, his line and the errand's name; else the hall alone)
+	if _m._arg("view") == "today":
+		_h.world = Vector2(116.0, 82.5)
+		_h._place()
+		_away(24.0)
+		await _m._wait(1.4)
+		_h.face = Vector2(-1, 0)
+		boss.carries = []
+		_stand_there(_h.world, [["ratking", -4.6, 1.2]], [])
+		await _m._wait(0.5)
+		_quiet()
+		_glass(false)
+		boss.carries = []
+		boss._said_t = 0.0
+		for c in _m.find_children("*", "Node2D", true, false):
+			if "text" in c and "VOICE" in str(c.get("text")).to_upper() and c.get_parent() is Node2D:
+				c.get_parent().modulate.a = 0.0
+		if boss.get("_over") is CanvasItem:
+			boss._over.visible = false
+		await _m.get_tree().process_frame
+		await _shot("today_plain")
+		return
+	for dy in [-1, 0, 1]:
+		for dx in [-1, 0, 1]:
+			# (so many dots across and down: a tile is 64 by 32)
+			var a: float = dx * 640.0 / 64.0
+			var b: float = dy * 256.0 / 32.0
+			_h.world = Vector2(116.0 + a + b, 82.5 - a + b)
+			_h._place()
+			_away(40.0)
+			boss.visible = false
+			_h.visible = false
+			await _m._wait(1.6)
+			_h.world = Vector2(116.0 + a + b, 82.5 - a + b)
+			_h._place()
+			_quiet()
+			_glass(false)
+			for c in _m._place.get_children():
+				if c.get_script() != null and c.get_script().resource_path.ends_with("/shadows.gd"):
+					c.visible = false
+			# (and without the floor's errands: the two voices and their names)
+			for c in _m.find_children("*", "Node2D", true, false):
+				if "text" in c and "VOICE" in str(c.get("text")).to_upper() and c.get_parent() is Node2D:
+					c.get_parent().modulate.a = 0.0
+			await _m._wait(0.6)
+			_h.visible = false
+			boss.visible = false
+			await _shot("plate_%d_%d" % [dx + 1, dy + 1])
 
 
 func _quiet() -> void:

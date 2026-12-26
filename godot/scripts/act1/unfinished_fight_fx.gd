@@ -827,7 +827,75 @@ func plough(m, B: Dictionary) -> void:
 		"heave": range(17).map(func(i): return [i / 17.0, randf_range(0.6, 0.76) * (1.0 if i % 3 else -1.0), randi() % 10]), "thrown": 0})
 
 
+## (WHERE HE WILL STRIKE, SAID BY THE FLOOR ITSELF, room_signs.gd, off: in place of the thin lines)
+const Signs := preload("res://scripts/room_signs.gd")
+const SAND: Array[Color] = [Color("#7a6656"), Color("#c8a884"), Color("#f4e2bc")]
+func signs():
+	if not Signs.ON or boss == null or not is_instance_valid(boss):
+		return null
+	var S = Signs.of(boss.mgr.perils, "quarry")
+	if S != null:
+		S.grit = SAND
+	return S
+
+
+## THE PAVING LIFTS AND SPLITS, stone by stone, from his feet on.
+func heaves(key: String, shape: Dictionary, k: float, more := {}) -> void:
+	var S = signs()
+	if S == null:
+		return
+	var how := {"sink": -1.5, "hop": 4.0, "tilt": 9.0, "open": 0.075, "beat": 15.0, "splits": 1.0, "warm": 0.9, "dust": 170.0}
+	how.merge(more, true)
+	S.stones(key, shape, k, how)
+
+
+## (what is in the air already: a block, a rock off the cliff, the stone that skims)
+func _say_signs() -> void:
+	var i := 0
+	for b in blocks:
+		i += 1
+		if b["fly"] != null:
+			var f: Dictionary = b["fly"]
+			var k := clampf(float(f["t"]) / float(f["secs"]), 0.0, 1.0)
+			var thrown: bool = f["id"] == "hurl"
+			block_shade("hurl" if thrown else "fly%d" % i, f["to"], 0.72 + 0.28 * k if thrown else 0.2 + 0.8 * k, h2.HURL_["r"] if thrown else 1.05)
+	for b in bits:
+		i += 1
+		if b.get("falls", false) and float(b["wait"]) < 0.55:
+			var d: float = (b["at"] as Vector2).distance_to(boss.world)
+			heaves("rock%d" % i, {"kind": Signs.DISC, "at": b["at"], "size": [0.75], "from": b["at"], "run": [0.0, 1.6]}, clampf(1.0 - (float(b["wait"]) + float(b["z"]) / 900.0), 0.15, 1.0), {"sink": 4.0, "splits": 0.0, "dust": 50.0})
+	if not _skim.is_empty():
+		for n in range(int(_skim["n"]), 3):
+			_touch(n, (_skim["from"] as Vector2) + (_skim["way"] as Vector2) * float(_skim["touch"][n]), clampf(1.0 - (float(_skim["touch"][n]) - float(_skim["d"])) / float(h2.SKIM_["speed"]) + 0.09 * n, 0.0, 1.0))
+
+
+## Where the skimming stone will touch: the paving trembles, dips and throws grit.
+func _touch(n: int, at: Vector2, k: float) -> void:
+	if not h2._walk_at(boss, at):
+		return
+	heaves("touch%d" % n, {"kind": Signs.DISC, "at": at, "size": [h2.SKIM_["r"]], "from": at, "run": [0.0, 1.9]}, k, {"sink": 6.0, "hop": 7.0, "tilt": 4.0, "beat": 24.0, "splits": 0.6, "open": 0.07, "dust": 170.0})
+
+
+## A block's own shade where it will come down: its corners knocked off, larger and darker as it falls; the stones under it give.
+func block_shade(key: String, at: Vector2, k: float, r := 1.3, big := 1.0) -> void:
+	var S = signs()
+	if S == null:
+		return
+	var from: Vector2 = boss.world
+	var d := at.distance_to(from)
+	S.stones(key, {"kind": Signs.DISC, "at": at, "size": [r], "from": from, "run": [maxf(0.0, d - r), d + r]}, k, {"sink": 6.0, "hop": 4.0, "tilt": 6.0, "open": 0.06, "beat": 17.0, "warm": 0.85, "dust": 120.0})
+	var u := lerpf(0.45, 1.0, k) * big
+	var P: Array = []
+	for q in [Vector2(-0.98, -0.72), Vector2(-0.7, -1.0), Vector2(0.1, -0.94), Vector2(0.74, -1.02), Vector2(1.0, -0.6), Vector2(0.93, 0.2), Vector2(1.02, 0.7), Vector2(0.66, 1.0), Vector2(-0.2, 0.95), Vector2(-0.8, 1.02), Vector2(-1.0, 0.6), Vector2(-0.92, 0.0)]:
+		P.append(at + q * u)
+	S.shade(key, [P], 0.5 + 0.45 * k)
+
+
 func warn_round(at: Vector2, r: float, k: float) -> void:
+	if Signs.ON:
+		var d := at.distance_to(boss.world)
+		heaves("round", {"kind": Signs.DISC, "at": at, "size": [r], "from": boss.world, "run": [maxf(0.0, d - r), d + r]}, k)
+		return
 	# (eight straight cuts round it, drawn one after another)
 	hot = []
 	for i in 8:
@@ -840,6 +908,9 @@ func warn_round(at: Vector2, r: float, k: float) -> void:
 
 
 func warn_square(at: Vector2, k: float) -> void:
+	if Signs.ON:
+		block_shade("take", at, k)
+		return
 	hot = []
 	var c := [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]
 	for i in 4:
@@ -848,6 +919,13 @@ func warn_square(at: Vector2, k: float) -> void:
 
 
 func warn_way(at: Vector2, f: Vector2, k: float) -> void:
+	if Signs.ON:
+		# (the way his shoulder will drive it, as far as the floor goes: the stones before the block buckle)
+		var long := 0.6
+		while long < 7.5 and h2._walk_at(boss, at + f * (long + 0.3)):
+			long += 0.3
+		heaves("shove", {"kind": Signs.BOX, "at": at, "way": f, "size": [0.3, long, h2.SHOVE_["r"]], "from": at, "run": [0.5, 7.0]}, k, {"tilt": 8.0, "wave": 2.2, "hop": 6.0})
+		return
 	hot = []
 	var s := Vector2(-f.y, f.x)
 	for g in [-0.95, 0.95]:
@@ -930,7 +1008,7 @@ func _draw() -> void:
 				_broken(slab, a + f * L * 0.5, maxf(w, L * 0.5) * 1.45, 16)
 				slab["floor"].lifted([a - s * w, a + s * w, a + s * w + f * L, a - s * w + f * L], 12.0)
 				slab["floor"].shown()
-		elif not slab["up"]:
+		elif not slab["up"] and not Signs.ON:
 			var k: float = slab["k"]
 			_line(a - s * w * minf(1.0, k * 2.0), a + s * w * minf(1.0, k * 2.0), 1.0)
 			if k > 0.3:
@@ -946,7 +1024,7 @@ func _draw() -> void:
 			var k2 := clampf(float(f2["t"]) / float(f2["secs"]), 0.0, 1.0)
 			_poly(self, _iso_box(f2["to"], lerpf(0.4, 0.95, k2)), Color(0.05, 0.05, 0.14, 0.25 + 0.4 * k2))
 			var B2 := _iso_box(f2["to"], 0.95)
-			for i in 4:
+			for i in 0 if Signs.ON else 4:
 				draw_line(B2[i], B2[(i + 1) % 4], Color(HOT2, 0.9), 4.0)
 				draw_line(B2[i], B2[(i + 1) % 4], Color(HOT, 0.9), 2.0)
 		elif not b["hid"]:
@@ -959,7 +1037,7 @@ func _draw() -> void:
 		if b.get("falls", false) and float(b["wait"]) < 0.55:
 			_shade(b["at"], 0.35 + 0.45 * clampf(1.0 - float(b["z"]) / 430.0, 0.0, 1.0), 0.6)
 			var r := 0.75
-			for i in 6:
+			for i in 0 if Signs.ON else 6:
 				var u := clampf((0.55 - float(b["wait"])) * 12.0 - i, 0.0, 1.0)
 				if u > 0.0:
 					var A: Vector2 = b["at"] + Vector2.from_angle(TAU * i / 6.0) * r
@@ -971,7 +1049,7 @@ func _draw() -> void:
 			var c2: Vector2 = (_skim["from"] as Vector2) + (_skim["way"] as Vector2) * float(_skim["touch"][i])
 			if not h2._walk_at(boss, c2):
 				break
-			for e in [[Vector2(-0.8, 0), Vector2(0.8, 0)], [Vector2(0, -0.8), Vector2(0, 0.8)]]:
+			for e in [] if Signs.ON else [[Vector2(-0.8, 0), Vector2(0.8, 0)], [Vector2(0, -0.8), Vector2(0, 0.8)]]:
 				_line(c2 + e[0], c2 + e[1], 1.0)
 
 
@@ -1177,6 +1255,8 @@ func _process(dt: float) -> void:
 	_step_rocks(dt)
 	_step_skim(dt)
 	_step_bits(dt)
+	if Signs.ON:
+		_say_signs()
 	_no_spiders()
 	for q in marks.duplicate():
 		q["t"] = float(q["t"]) + dt

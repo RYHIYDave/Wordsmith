@@ -106,6 +106,7 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 	if load("res://scripts/act1/unfinished_fight.gd").UNFINISHED_FIGHT:
 		beam = _hall_sun()
 		beam_rows = _sun_rows(sh[0]["day" if by_day else "night"])
+		beam_stands = beam_rows.size() / 2
 	sways = Vector2i(int(sh[0]["sky_more"]["sways"][0]), int(sh[0]["sky_more"]["sways"][1]))
 	super(place, back, floor_layer)
 	var more: Dictionary = head["more"]
@@ -300,6 +301,8 @@ func _draw_chips() -> void:
 const HALL := Rect2i(-16, -14, 34, 41)
 ## (what each of the hall's nine tones, baked in the shade, is in the sun: which of the same stone's own nine; and how far each number of the picture is from that)
 const TO_SUN := [4.0, 4.7, 5.55, 6.15, 6.8, 6.6, 7.0, 7.5, 8.0]
+## (and of what stands on it, a cart, a trestle, a heap: their dark sides stay dark and their lit ones are lit, or they are ghosts on the paving)
+const TO_SUN_STANDS := [1.0, 2.3, 3.7, 4.9, 6.0, 6.8, 7.4, 7.8, 8.0]
 const BEDS := [0.0, -0.55, 0.6, -1.5, -1.9]
 var _plain := false
 
@@ -313,6 +316,12 @@ func _hall_sun() -> Image:
 
 
 static func _sun_rows(night: Array) -> Array:
+	var floor_ := _sun_on(night, TO_SUN, 3.4, 1.0)
+	return floor_ + _sun_on(night, TO_SUN_STANDS, 0.6, 0.6)
+
+
+## (`to`: its tones in the sun; `least` of them; `beds`: how much of a bed's own light)
+static func _sun_on(night: Array, to: Array, least: float, beds: float) -> Array:
 	var out: Array = []
 	for b in BEDS.size():
 		var row: Array = [night[0]]
@@ -322,7 +331,7 @@ static func _sun_rows(night: Array) -> Array:
 			if n + 9 >= night.size() or n == 11 * 9 or n == 14 * 9:
 				row.append(night[i])
 				continue
-			var u := clampf(TO_SUN[(i - 1) % 9] + BEDS[b], 3.4, 8.0)
+			var u := clampf(to[(i - 1) % 9] + BEDS[b] * beds, least, 8.0)
 			var k := mini(int(u), 7)
 			var c := Color8(night[1 + n + k][0], night[1 + n + k][1], night[1 + n + k][2]).lerp(Color8(night[2 + n + k][0], night[2 + n + k][1], night[2 + n + k][2]), u - k)
 			# (his own hard stone, grey rose, takes some of the honey of the rest; the shade's edge is warm)
@@ -346,6 +355,7 @@ static func _sun_rows(night: Array) -> Array:
 
 func _plain_field() -> void:
 	_plain = true
+	whole_things = true
 	beam_at = Vector4(floorf(_perch.x) + HALL.position.x, floorf(_perch.y) + HALL.position.y, HALL.size.x, HALL.size.y)
 	beam_in = 1.0
 

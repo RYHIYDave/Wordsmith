@@ -74,6 +74,8 @@ export interface CnState {
   shut?: boolean;
   /** Which way his neckcloth's ends are blown. */
   lag?: V3;
+  /** How far his kegs and his shirt over the belly are behind his own going, dots (only where a move says it: his walk as he loads). */
+  swing?: V3;
 }
 
 // --- HIS COLOURS, seven tones each: warm and pale in the light, wine, violet and indigo in the dark
@@ -274,6 +276,8 @@ export function buildCannoneer(st0: CnState): Solid7 {
 
   // --- THE TRUNK: the striped shirt, one skin from neck to belt; the lifting belt; the seat of the trousers
   const secs = trunkSecs(s);
+  // (the shirt over his belly comes after him: most at the belly, nothing at neck and belt)
+  if (st0.swing) [3, 2].forEach((i) => { if (i < secs.length - 1) secs[i] = { ...secs[i], c: add(secs[i].c, mul(st0.swing as V3, 0.6)) }; });
   {
     // (rings at equal steps down him, so that the bands of the shirt are equal; `u` is the band)
     const downs = [0];
@@ -309,7 +313,9 @@ export function buildCannoneer(st0: CnState): Solid7 {
   // --- THE KEGS on his back, upright side by side like casks on a cart: the middle one a hand higher
   {
     const pl = at3(s.neck, cu, -1.8, cf, -(secs[2].bk + 5.3)), up = norm(at3(cu, cf, -0.06));
-    [[-9.4, 0], [9.4, 0], [0, 3.4]].slice(0, st0.worn).forEach(([y, z], i) => layKeg(b, m, { p: at3(pl, cl, y, up, z), u: up, f: cf }, `keg${i}`));
+    // (each swings after him on its own rope, the high one most)
+    const sw = st0.swing;
+    [[-9.4, 0], [9.4, 0], [0, 3.4]].slice(0, st0.worn).forEach(([y, z], i) => layKeg(b, m, { p: add(at3(pl, cl, y, up, z), sw ? mul(sw, [0.8, 0.8, 1.1][i]) : [0, 0, 0]), u: sw ? norm(add(up, mul([sw[0], sw[1], 0], 0.07))) : up, f: cf }, `keg${i}`));
     // (the plank they stand on)
     b.block('plank', m.leather, at3(pl, up, -7.2, cf, 0.6), mul(cl, 13.4), mul(cf, 4.2), mul(up, 1.0));
   }

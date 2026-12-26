@@ -14,6 +14,8 @@ import { BK, CAST, ground, stomach } from '../src/art/eye_feast_more';
 import { LAND } from '../src/art/eye_belly_bits';
 import { encodePng } from './png.mjs';
 
+// HIS PICTURES ARE MADE BY tools/eye3d NOW (the look the owner picked, 24 Dec 2026): this one would lay the refused ones over them.
+if (process.env.WS_OLD_EYE !== '1') { console.error('the Drowned Eye is painted by tools/eye3d (its README); nothing done'); process.exit(1); }
 const OUT = 'godot/assets/eye_feast', TMP = process.env.WS_FEAST_CACHE ?? '/tmp/eye_feast';
 mkdirSync(OUT, { recursive: true }); mkdirSync(TMP, { recursive: true });
 /** The game's dots to a length: a tile of the stone is 45.25 of them. */
@@ -21,8 +23,16 @@ export const K = 45.2548 / UNIT;
 type Cut = { w: number; h: number; ox: number; oy: number; rgb: Uint8Array };
 const EMPTY: Cut = { w: 1, h: 1, ox: 0, oy: 0, rgb: new Uint8Array(4) };
 
+/** WHERE HIS PICTURES STAND from his stone's middle, lengths (eye_feast_draw.gd FRONT_V, SIDE_U), and the stone itself: half its width, half its depth, how thick.
+ *  NOTHING THROUGH AN EDGE: what of him lies lower than the stone's top is not seen where the stone is before it; tools/eye_edges.ts asks it of every picture. */
+export const STONE = { x: 320, z: 207, thick: 58 }, FAR_V = -4.5, SIDE_U = 5.0;
+export const PLACE: Record<string, V> = Object.fromEntries([...['rise', 'shut', 'chew', 'split', 'gape', 'spit', 'looms', 'melt'].map((g) => [g, [0, 0, (FAR_V - 5.5) * UNIT]]), ['left', [-(8.5 + SIDE_U) * UNIT, 0, -0.1 * UNIT]], ['right', [(8.5 + SIDE_U) * UNIT, 0, -0.1 * UNIT]]] as [string, V][]);
+/** Whether the stone is before a place (or it is in the stone). */
+export const behind = (x: number, y: number, z: number): boolean => { const f = z - 2 * C30 * y; return y < -0.5 && Math.abs(x) < STONE.x && z < STONE.z && f > -STONE.z; };
+
 /** Painted, cut off at the water, its waterline lit, in one layer or two. */
-function take(s: Shot, k = K, box?: [number, number, number, number]): Cut[] {
+export let cutAway = 0, pierced = 0;
+export function take(s: Shot, k = K, box?: [number, number, number, number], place?: V): Cut[] {
   const sea = s.sea === undefined ? SEA : s.sea; let [x0, y0, x1, y1] = [1e9, 1e9, -1e9, -1e9];
   const see = (p: V): [number, number] => [p[0] * k, (p[2] * 0.5 - p[1] * C30) * k];
   for (const t of s.H.tris) for (const p of [t.a, t.b, t.c]) { if (sea !== null && t.a[1] < sea && t.b[1] < sea && t.c[1] < sea) continue; const [x, y] = see(p); x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
@@ -37,6 +47,7 @@ function take(s: Shot, k = K, box?: [number, number, number, number]): Cut[] {
     const D = -P.t[o], U = -(y0 + y + 0.5) / k, Y = C30 * U + 0.5 * D, Z = -0.5 * U + C30 * D, X = (x0 + x + 0.5) / k; let c = [P.c[o * 3], P.c[o * 3 + 1], P.c[o * 3 + 2]];
     if (sea !== null) {
       const edge = sea + 2.2 * (h3(Math.floor(X / 5), 3, 1) - 0.4); if (Y < edge) continue;
+      if (place && behind(X + place[0], Y, Z + place[2])) { cutAway++; if (Math.abs(X + place[0]) < STONE.x - 2 && Math.abs(Z + place[2]) < STONE.z - 2) pierced++; continue; }
       if (s.hole && Y < 0 && Math.hypot(X / s.hole.rx, Z / s.hole.rz) > 1) continue;
       if (sea === SEA && s.lamps.length) { const v = Y - edge, n = h3(Math.floor(X / 7), Math.floor(Z / 9), 2); if (v < 2.4 && n > 0.25) c = n > 0.8 ? [255, 224, 122] : [207, 140, 34]; else if (v < 9) c = c.map((q, i) => q * 0.72 + [40, 24, 6][i]); }
     }
@@ -70,8 +81,13 @@ function pack(name: string, pics: Cut[]): { file: string; sheets: number[][]; pi
 const args = process.argv.slice(2);
 if (args[0] === '--part') {
   const [, n, of, ...gs] = args; let k = 0;
-  for (const g of gs) for (let i = 0; i < GROUPS[g].n; i++) { if (k++ % +of !== +n) continue; const f = `${TMP}/${g}.${i}`; if (existsSync(`${f}.0.raw`) && process.env.WS_FEAST_FRESH !== '1') continue; keep(f, g === 'bed' ? take(GROUPS[g].shot(i), K, [-1000, -760, 1000, 470]) : take(GROUPS[g].shot(i))); }
+  for (const g of gs) for (let i = 0; i < GROUPS[g].n; i++) { if (k++ % +of !== +n) continue; const f = `${TMP}/${g}.${i}`; if (existsSync(`${f}.0.raw`) && process.env.WS_FEAST_FRESH !== '1') continue; keep(f, g === 'bed' ? take(GROUPS[g].shot(i), K, [-1000, -760, 1000, 470]) : take(GROUPS[g].shot(i), K, undefined, PLACE[g])); }
   process.exit(0);
+}
+if (args[0] === '--edges') {
+  // how many dots of him, in every picture, lie in the stone (he goes through it) and how many only behind it (hidden by it): the first must be 0
+  let all = 0; for (const g of args.length > 1 ? args.slice(1) : Object.keys(PLACE)) { let worst = 0, at = 0, hid = 0; for (let i = 0; i < GROUPS[g].n; i++) { pierced = 0; cutAway = 0; take(GROUPS[g].shot(i), K, undefined, PLACE[g]); hid += cutAway; all += pierced; if (pierced > worst) { worst = pierced; at = i; } } console.log(`EDGES ${g}: ${GROUPS[g].n} pictures, most in the stone ${worst} (picture ${at}), hidden behind it ${hid}`); }
+  console.log(`EDGES ${all} dots of him in the stone`); process.exit(all ? 1 : 0);
 }
 if (args[0] === '--sheet') {
   const [, out, g, sc] = args, L = layers(g), cs = Array.from({ length: GROUPS[g].n }, (_, i) => Array.from({ length: L }, (_, l) => kept(`${TMP}/${g}.${i}`, l)).reverse()), q = +(sc ?? 0.4), all = cs.flat().filter((c) => c.w > 1), x0 = Math.min(...all.map((c) => c.ox)), y0 = Math.min(...all.map((c) => c.oy)), w = Math.max(...all.map((c) => c.ox + c.w)) - x0, h = Math.max(...all.map((c) => c.oy + c.h)) - y0, cw = Math.ceil(w * q) + 4, ch = Math.ceil(h * q) + 4, n = Math.max(1, Math.min(cs.length, Math.floor(1900 / cw))), W = cw * n, H = ch * Math.ceil(cs.length / n), d = new Uint8Array(W * H * 4);

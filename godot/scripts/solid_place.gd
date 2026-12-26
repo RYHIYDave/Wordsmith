@@ -13,6 +13,7 @@
 extends Node2D
 
 const Iso := preload("res://scripts/iso.gd")
+const Companions := preload("res://scripts/companions.gd")
 const NumberedArt := preload("res://scripts/numbered.gd")
 const InkArt := preload("res://scripts/ink.gd")
 ## The light's way over the floor for each unit it falls (solid/world.ts AX, AY), the dots of a unit of height, a block's side.
@@ -79,6 +80,8 @@ var beam_at := Vector4.ZERO
 var beam_in := 1.0
 ## (its colours, if a place gives them itself: one row for each number of the picture from 1 up; else the one row it was baked with, and the picture knows only 1)
 var beam_rows: Array = []
+## (so many rows further on are its colours for what STANDS in it, where the place has those: the floor's draw all its tones close together, and a cart in them is a ghost)
+var beam_stands := 0
 ## (a flame's four tones, outermost first)
 var burns: Array = LIVE.slice(0, 4)
 var _clouds: Image
@@ -340,12 +343,13 @@ float out_of(vec4 b, vec2 p) {
 }
 bool gone(vec2 p0) {
 	vec2 p = (p0 - mid) / vec2(45.2548, 22.6274) + vec2(8.5, 5.5);
-	if (p.x < -0.5 || p.x > 17.5 || p.y < -1.0 || p.y > 13.6) return false;
+	if (p.x < -0.5 || p.x > 17.5 || p.y < -2.4 || p.y > 13.6) return false;
 	// (its near face hangs from its near edge; the lines along its other edges go with them)
 	p = clamp(p, vec2(0.05), vec2(16.95, 10.95));
 	for (int i = 0; i < min(bitten, 4); i++) if (out_of(bites[i], p) < 0.0) return true;
 	return isle.z > 0.0 && out_of(isle, p) > 0.0;
 }
+//PAVED
 void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
 void fragment() {
 	int n = int(texture(TEXTURE, UV).r * 255.0 + 0.5);
@@ -472,8 +476,91 @@ void fragment() {
 """
 
 
+## (THE FEN'S WATER ANEW: the ground gives its own free, so that all of it is the one sheet under it, with the mirrors on it. Black under a bitten edge; and where what stands goes into
+## the water, the thin broken line of light there)
+const FREE := """
+		bool his = false;
+		if (laid.w > 0.5) {
+			// (WHAT HE BIT OUT OF IT, by whole setts: where one is gone there is the wall of the next still standing up the picture, and under that the water)
+			vec2 s = floor(at) - mid;
+			if (abs(s.x) < 398.0 && abs(s.y - 10.0) < 142.0) {
+				// (its courses stand out a little past its old box: they are of the setts along its edge)
+				vec2 e = vec2(clamp(s.x, -383.0, 383.0), max(s.y, -123.0));
+				vec3 k = cell(e);
+				his = k.r < 0.5 && k.b > 0.5;
+				for (int i = 1; i < 23 && k.r < 0.5 && !his; i++) {
+					vec3 o = cell(e - vec2(0.0, float(i)));
+					if (o.g > 0.5) { his = o.r < 0.5; break; }
+				}
+				if (his) {
+					a = 0.0;
+					ivec2 was = sett_at(s / TILE);
+					for (int i = 1; i < 20; i++) {
+						vec2 o = s - vec2(0.0, float(i));
+						ivec2 m = sett_at(o / TILE);
+						if (cell(o).r > 0.5) {
+							if (i < 18) { a = 1.0; c = gilt(broken(i, m, was.x > m.x, o.x), q, w); }
+							else if (hh(vec2(floor((s.x + 0.4 * s.y) / 7.0), floor(t * 1.4))) > (i == 18 ? 0.18 : 0.6)) { a = 1.0; c = i == 18 ? vec3(0.400, 0.380, 0.525) : vec3(0.300, 0.282, 0.430); }
+							break;
+						}
+						was = m;
+					}
+				}
+			}
+		}
+		if (his) {
+		} else if (bitten > 0 && gone(floor(at))) {
+			a = 0.0;
+			if (abs(at.x - mid.x) < 384.0 && !gone(floor(at) - vec2(0.0, 25.0))) {
+				c = vec3(0.10, 0.10, 0.125);
+				a = 1.0;
+				if (!gone(floor(at) - vec2(0.0, 3.0))) c = vec3(0.36, 0.35, 0.36);
+				else if (gone(floor(at) - vec2(0.0, 19.0))) c *= 0.55;
+			}
+		} else if (n >= rows.x + 9 && n < rows.x + 18) {
+			float r = floor(floor(at.y) / 4.0);
+			a = hh(vec2(r, floor(t * 2.0 + r * 0.31))) > 0.30 && !drunk ? 1.0 : 0.0;
+			c = vec3(0.030, 0.045, 0.052) * (1.0 + 0.42 * float(n - rows.x - 9));
+		} else if (laid.w > 0.5 && (n == rows.z + 1 || n == rows.z + 2)) {
+			vec2 e = floor(at);
+			a = hh(vec2(floor((e.x + 0.4 * e.y) / 7.0), floor(t * 1.4))) > (n == rows.z + 1 ? 0.18 : 0.55) ? 1.0 : 0.0;
+			c = n == rows.z + 1 ? vec3(0.400, 0.380, 0.525) : vec3(0.300, 0.282, 0.430);
+		} else if (n >= rows.x && n < rows.x + 27) a = 0.0;
+		else c = gilt(c, q, w);
+		COLOR = vec4(c, a);"""
+## (his stone is no box, act1/eye_stone.gd: what is there at a place, dots from its middle; and THE WALL OF A SETT THAT STANDS WHERE ANOTHER WAS BITTEN AWAY, as the painted ones are:
+## its left side in the evening's light, layered, its right one dark; `e` dots under its edge)
+const WORN := """
+const vec2 TILE = vec2(45.2548, 22.6274);
+vec3 cell(vec2 s) {
+	vec2 p = s / TILE;
+	vec3 k = texelFetch(setts, sett_at(p), 0).rgb;
+	return abs(p.x) > 8.5 || abs(p.y) > 5.5 ? vec3(0.0, 0.0, k.b) : k;
+}
+vec3 broken(int e, ivec2 m, bool right, float x) {
+	float id = hh(vec2(m) * 1.7 + (right ? 31.0 : 7.0)), low = float(e) + floor(2.0 * hh(vec2(floor(x / 5.0), float(m.x)))), bl = hh(vec2(float(m.x + m.y * 3) + (low > 9.0 ? 40.0 : 0.0), floor(x / 13.0)));
+	bool dots = hh(vec2(floor(x / 2.0), float(e))) > 0.45;
+	if (right) {
+		if (e == 1) return vec3(0.200, 0.196, 0.314);
+		if ((e == 4 || e == 9) && dots) return vec3(0.200, 0.196, 0.314);
+		if (low < 10.0) return bl > 0.55 ? vec3(0.145, 0.137, 0.247) : vec3(0.098, 0.090, 0.180);
+		return bl > 0.45 ? vec3(0.102, 0.149, 0.216) : vec3(0.078, 0.102, 0.173);
+	}
+	if (e < 3) return e == 1 && id > 0.35 ? vec3(0.545, 0.537, 0.600) : vec3(0.443, 0.439, 0.525);
+	if ((e == 5 || e == 10) && dots) return vec3(0.200, 0.196, 0.314);
+	if ((e == 6 || e == 11) && dots) return vec3(0.443, 0.439, 0.525);
+	if (low < 9.0) return bl > 0.72 ? vec3(0.443, 0.439, 0.525) : bl > 0.36 ? vec3(0.373, 0.373, 0.490) : vec3(0.318, 0.318, 0.459);
+	if (low < 15.0) return bl > 0.60 ? vec3(0.318, 0.318, 0.459) : bl > 0.28 ? vec3(0.267, 0.263, 0.380) : vec3(0.200, 0.196, 0.314);
+	return bl > 0.5 ? vec3(0.129, 0.208, 0.255) : vec3(0.102, 0.149, 0.216);
+}
+"""
+
+
 ## The bitten stone (act1/eye_feast_draw.gd): the holes in it, what is left of it; his light, while his fight has it: {at, reach, power, wide}; empty: the place's own.
 var feast_light := {}
+## (the fen's water anew, act1/fen_water.gd: what is mirrored lies here, on the water and under the ground)
+const FenWater := preload("res://scripts/act1/fen_water.gd")
+var mirrors: Node2D = null
 var _holed := 0
 
 
@@ -507,12 +594,16 @@ func feast_bed(p: Array, mid: Vector2, inks: Texture2D, row: float) -> Node2D:
 	s.position = mid + Vector2(p[1][5], p[1][6])
 	var m := ShaderMaterial.new()
 	m.shader = Shader.new()
-	m.shader.code = BED
+	m.shader.code = BED if not FenWater.ON else BED_FEN
 	m.set_shader_parameter("ink", inks)
 	m.set_shader_parameter("row", int(row))
 	m.set_shader_parameter("mid", mid)
 	m.set_shader_parameter("net", sea["net"])
 	s.material = m
+	# (a little wider than it was painted: no edge of it is seen)
+	if FenWater.ON:
+		s.scale.x = 1.015
+		s.position.x = mid.x + float(p[1][5]) * 1.015
 	var all: Node2D = _deep[0]
 	all.get_parent().add_child(s)
 	all.get_parent().move_child(s, all.get_index() + 1)
@@ -541,6 +632,62 @@ void fragment() {
 	if (r > far - 16.0) c = vec3(0.81, 0.55, 0.13);
 	else if (k > 0.84 && r > far - 420.0 + 300.0 * k && dry < 0.995) c = mix(c, vec3(0.2, 0.19, 0.36), 0.8);
 	else if (r > far - 80.0) c *= 0.6;
+	COLOR = vec4(c, 1.0);
+}
+"""
+
+
+## The same with the living water (act1/fen_water.gd). THE DRY BED ENDS WHERE THE WATER DOES, dot for dot: drawn back to him, at the edge of a ring round him; coming again, at
+## the lower edge of the painted front that brings it (`front_at` its corner, `foot` how far down it reaches, column by column: tools/eye3d/pack2.py). The ring is that same
+## front, bent round. Before the edge the mud is wet and dark, a hand's breadth.
+const BED_FEN := """
+shader_type canvas_item;
+render_mode unshaded;
+uniform sampler2D ink : filter_nearest;
+uniform sampler2D net : filter_linear, repeat_enable;
+uniform sampler2D waves : filter_nearest;   // the sheet the fronts are on
+uniform sampler2D foot : filter_nearest;
+uniform int row = 0;
+uniform int wave_row = 0;
+uniform vec4 strip = vec4(0.0);             // the front whose picture the ring is, where on its sheet; no width: not there
+uniform vec2 front_at = vec2(0.0);
+uniform float which = -1.0;                 // which front brings the water back; under 0: none
+uniform vec2 mid = vec2(0.0);
+uniform float dry = 0.0;
+varying vec2 at;
+void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
+float foot_(float x, float k) { return floor(texelFetch(foot, ivec2(int(clamp(x, 0.0, 1943.0)), int(k)), 0).r * 255.0 + 0.5); }
+void fragment() {
+	int n = int(texture(TEXTURE, UV).r * 255.0 + 0.5);
+	vec2 q = floor(at);
+	if (n == 0) discard;
+	vec3 c = texelFetch(ink, ivec2(n, row), 0).rgb;
+	float ahead = 1e6;
+	if (which >= 0.0) {
+		float x = (q.x - front_at.x) / 1.05;
+		ahead = q.y - front_at.y - foot_(x, which);
+		if (ahead < 0.0) discard;
+	} else if (dry < 0.995) {
+		vec2 d = (q - mid - vec2(0.0, -200.0)) * vec2(1.0, 1.75);
+		float a = atan(d.x, d.y) / 6.2831853 + 0.5, r = length(d), far = 1700.0 * (1.0 - dry), x = floor(a * 1943.0), f = foot_(x, 0.0);
+		// (bent, it leans in and out as it does when it runs straight; where the two ends meet, behind him, they are drawn together)
+		float lean_ = mix(f, 0.5 * (f + foot_(1943.0 - x, 0.0)), smoothstep(0.90, 1.0, abs(a * 2.0 - 1.0)));
+		ahead = floor((r - far) / 1.3 - (lean_ - 100.0));
+		if (ahead < 0.0) {
+			vec2 s = vec2(x, f + ahead);
+			if (strip.z < 1.0 || s.y < 0.0) discard;
+			int w = int(texelFetch(waves, ivec2(strip.xy + min(s, strip.zw - 1.0)), 0).r * 255.0 + 0.5);
+			if (w == 0) discard;
+			c = texelFetch(ink, ivec2(w, wave_row), 0).rgb;
+			ahead = 1e6;
+		}
+	}
+	if (ahead < 40.0) {
+		// (wet: dark at the edge, torn into the mud's own grain, a few lights in it)
+		float g = texture(net, q / vec2(260.0, 120.0)).r, wide = 11.0 + 17.0 * g;
+		if (ahead < wide) c = mix(c * vec3(0.40, 0.42, 0.56), vec3(0.075, 0.078, 0.160), ahead < 3.0 ? 0.65 : 0.22);
+		else if (ahead < wide + 8.0) c *= vec3(0.70, 0.70, 0.80);
+	}
 	COLOR = vec4(c, 1.0);
 }
 """
@@ -578,10 +725,18 @@ func _mat(code: String) -> ShaderMaterial:
 	if not sea.is_empty() and (code == NUMBERS or code == STANDS or code == SEA_ALL):
 		if code == STANDS:
 			code = code.replace("uniform sampler2D tones : filter_nearest;", "//SEA").replace("ROWS", "live > 0 ? 4 : row").replace("	float a = 1.0;", "	vec2 q = floor(vec2(at.x, mix(at.y, deep, 0.75)) / 2.0) * 2.0;\n	int row = lit(q, threads(floor(at / 2.0) * 2.0));\n	float a = 1.0;")
-		m.shader.code = (NUMBERS_SEA if code == NUMBERS else code).replace("//CLOUDED", "").replace("//SEA", SEA)
+		m.shader.code = (NUMBERS_SEA if code == NUMBERS else code).replace("//CLOUDED", "").replace("//SEA", FenWater.SEA if FenWater.ON else SEA)
+		if FenWater.ON:
+			# (its strokes dot by dot)
+			m.shader.code = m.shader.code.replace("floor(at / 2.0) * 2.0", "floor(at)").replace("float n = threads(q);\n	COLOR = vec4(open_water(q, n, lit(q, n)), 1.0);", "COLOR = vec4(sheet(q), 1.0);")
+		if FenWater.ON and code == NUMBERS:
+			# (the ground gives its water free: all of it is the one sheet under it, with the mirrors on it; black under a bitten edge)
+			m.shader.code = m.shader.code.replace("float w = threads(q);", "float w = 0.36;").replace("		COLOR = vec4(c, a);", FREE).replace("//PAVED", WORN)
 		m.set_shader_parameter("tones", _tones)
 		m.set_shader_parameter("net", sea["net"])
 		m.set_shader_parameter("bed", sea["bed"])
+		if FenWater.ON:
+			m.set_shader_parameter("strokes", FenWater.strokes())
 		m.set_shader_parameter("rows", Vector4i(int(sea["at"]["sunk"]), int(sea["at"]["mirror"]), int(sea["at"]["sea"]), int(sea["at"]["bed"])))
 		_seas.append(m)
 		return m
@@ -590,7 +745,9 @@ func _mat(code: String) -> ShaderMaterial:
 		code = NUMBERS_OPEN
 	# (a light of a shape of its own is asked after only where the place has one: the others' shaders are as they were, and as their scripts know them)
 	var shaped := clouds and clouded == "" and beam != null
-	m.shader.code = code.replace("//CLOUDED", (clouded if clouded != "" else CLOUDED) if clouds else "").replace("ROWS", "live > 0 ? 2 : (%s)" % (OPEN_ROW if shaped else "under(at) ? 1 : 0") if clouds else "live > 0 ? 2 : 0") \
+	# (and it stands in that light or out of it by its foot, in one light all over: by each dot of it, the light on the floor behind it would be drawn across it)
+	var open_row := OPEN_ROW.replace("beamed(at) ? 2 + beam_row(at)", "beamed(vec2(at.x, deep)) ? %d" % (3 + beam_stands)) if code == STANDS and beam_stands > 0 else OPEN_ROW
+	m.shader.code = code.replace("//CLOUDED", (clouded if clouded != "" else CLOUDED) if clouds else "").replace("ROWS", "live > 0 ? 2 : (%s)" % (open_row if shaped else "under(at) ? 1 : 0") if clouds else "live > 0 ? 2 : 0") \
 			.replace("OPEN_ROW", OPEN_ROW if shaped else "under(at) ? 1 : 0").replace("BEAMED", "beamed(at)" if shaped else "false").replace("DIM", "under(at) ? 0.3 : 1.0" if clouds else "1.0")
 	if not code.contains("uniform vec3 shade"):
 		m.set_shader_parameter("tones", _tones)
@@ -640,6 +797,10 @@ func lay(place: Node2D, back: Node2D, floor_layer: Node2D) -> void:
 		place.add_child(all)
 		place.move_child(all, back.get_index())
 		_deep.append(all)
+		if FenWater.ON:
+			mirrors = Node2D.new()
+			place.add_child(mirrors)
+			place.move_child(mirrors, all.get_index() + 1)
 	_path = dir + laying + ".solid"
 	var own: Array = _open(_path)
 	head = own[0]
@@ -1138,6 +1299,8 @@ func _process(dt: float) -> void:
 			m.set_shader_parameter("eye", eye)
 			m.set_shader_parameter("way", eye_way)
 			m.set_shader_parameter("t", fposmod(_t, 4300.0))
+			if FenWater.ON:
+				m.set_shader_parameter("moon", mid + Vector2(-452.0, 0.0))
 	for i in 0 if open_sky or bare or not sea.is_empty() else 2:
 		var d: Array = deep_near if i == 1 else deep_far
 		_deep[i].position = mid
@@ -1149,6 +1312,11 @@ func _process(dt: float) -> void:
 		for m in monsters.list:
 			if is_instance_valid(m) and not m.dead and m.seen and m.is_visible_in_tree() and m.world.distance_squared_to(hero.world) < 500.0:
 				_light_one(m, dt, seen)
+	# (the Ranger's animals, painted anew, stand in the place's light and throw their shades as he does: companions.gd COMPANIONS_ANEW)
+	if Companions.COMPANIONS_ANEW and main != null and main.get("_companions") != null:
+		for p in main._companions.pets:
+			if p["sprite"] != null and is_instance_valid(p["sprite"]) and p["sprite"].get_parent() != null:
+				_light_one(p["sprite"], dt, seen)
 	for k in _shades.keys():
 		if not seen.has(k):
 			for s in _shades[k]:
@@ -1322,13 +1490,20 @@ func _hidden(at: Vector2, y: float, half: Vector2) -> bool:
 	return false
 
 
+## (a place of low things in the open, floor 6's hall: what hides nobody is drawn whole; else his window is always there)
+var whole_things := false
+var _his_open := 1.0
+
+
 ## The windows of this frame: his own, the nearest hidden monster's, and those of what lies dropped or stands shut behind a wall.
 func _windows(dt: float) -> void:
 	var at: Array = []
 	var wide: Array = []
 	var hp := Iso.to_screen(hero.world.x, hero.world.y)
 	at.append(Vector4(hp.x, hp.y - 30.0, hero.position.y, 0))
-	wide.append(Vector4(132, 118, 1.0, 0.17))
+	if whole_things:
+		_his_open = move_toward(_his_open, 1.0 if _hidden(hp - Vector2(0, 30), hero.position.y, Vector2(16, 28)) else 0.0, dt / 0.2)
+	wide.append(Vector4(132, 118, _his_open, 0.17))
 	var best := INF
 	var foe = null
 	if monsters != null:

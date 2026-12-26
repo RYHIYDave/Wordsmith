@@ -120,6 +120,9 @@ static func run_of(main) -> Dictionary:
 	# screen till one is: loadout.gd `fresh`; written only while there are any)
 	if not h.loadout.fresh.is_empty():
 		run["slotFresh"] = h.loadout.fresh.keys()
+	# (THE PORTAL: which of the great ones he has seen look out of it in full, portal_great.gd; written only once there is one)
+	if not loot.wheel_met.is_empty():
+		run["wheelMet"] = loot.wheel_met.keys()
 	# (ENDLESS MODE: the endless level reached and the floor it is, once it is open to him: game.ts save `endless`, `endlessFloor`)
 	if int(main.endless) > 0:
 		run["endless"] = main.endless
@@ -201,7 +204,7 @@ static func run_of(main) -> Dictionary:
 	if main.OneRun.on() and int(main.endless) > 0:
 		run["steps"] = main.steps.duplicate()
 		# (at the bottom of the shaft, its boss not yet beaten: brought back into its landing: main.gd _ready)
-		if main.place == "final" and main.final_open:
+		if main.place == "final" and (main.final_open or main.at_last_hall()):
 			run["atBottom"] = true
 	if main.risen_on != "":
 		run["risenOn"] = main.risen_on
@@ -210,6 +213,8 @@ static func run_of(main) -> Dictionary:
 	# (THE RIFT: its one line told: written only once it has been: rift_play.gd)
 	if loot.rift_told:
 		run["riftTold"] = true
+	# (THE PORTAL RUN, portal_run.gd: his level, its place and his deck: written only with its switch on)
+	main.PortalRun.save(main, run)
 	return run
 
 
@@ -219,6 +224,9 @@ static func meta_of(main) -> Dictionary:
 	# (THE WORDS THE PAID HEROES UNLOCK, its switch on: the heroes whose word this save has had, class_words.gd)
 	if preload("res://scripts/class_words.gd").on():
 		meta["classWords"] = main.class_words_given.keys()
+	# (THE PORTAL RUN: what of the town's lines he has heard: town_talk.gd; written only once there is some)
+	if not main.talk_said.is_empty():
+		meta["townTalk"] = main.talk_said.duplicate(true)
 	return meta
 
 
@@ -279,6 +287,11 @@ static func write(main, run = false) -> bool:
 		others.erase(str(file["run"].get("cls", "")))
 	if not others.is_empty():
 		file[HEROES] = others
+	# (THE CHALK ON THE START SCREEN'S WALL, title_anew.gd: written only with its switch on, or once it has been)
+	if preload("res://scripts/title_anew.gd").on() and "chalk" in main:
+		main.chalk = preload("res://scripts/title_anew.gd").chalk(main, file["run"])
+	if "chalk" in main and not main.chalk.is_empty():
+		file["meta"]["chalk"] = main.chalk.duplicate(true)
 	return write_text(JSON.stringify(file))
 
 
@@ -392,6 +405,7 @@ static func restore_meta(main, m: Dictionary) -> void:
 	var loot = main.loot
 	if m.get("known") is Dictionary:
 		loot.known = m["known"]
+	main.talk_said = m["townTalk"].duplicate(true) if m.get("townTalk") is Dictionary else {}
 	if m.get("lexicon") is Dictionary:
 		loot.lexicon = {}
 		for w in m["lexicon"]:
@@ -407,6 +421,8 @@ static func restore_meta(main, m: Dictionary) -> void:
 				load("res://scripts/heroes/six_arms.gd").home(loot.stash[i])
 	loot.taught = m.get("taught", false) == true
 	main.deaths = maxi(0, int(_num(m.get("deaths"), 0)))
+	if m.get("chalk") is Dictionary and "chalk" in main:
+		main.chalk = {"gone": maxi(0, int(_num(m["chalk"].get("gone"), 0))), "by": m["chalk"].get("by") if m["chalk"].get("by") is Dictionary else {}}
 	main.best_endless = maxi(0, int(_num(m.get("bestEndless"), 0)))
 	main.best_delve = maxi(1, int(_num(m.get("bestDelve"), 1)))
 	main.delve_best_by = {}
@@ -548,6 +564,10 @@ static func restore_run(main, s: Dictionary) -> void:
 	loot.burn_tut = str(s.get("burnTut", "")) if s.get("burnTut", "") in ["due", "done"] else ""
 	loot.told_carrier = s.get("toldCarrier", false) == true
 	loot.chained_told = s.get("chainedTold", false) == true
+	loot.wheel_met = {}
+	if s.get("wheelMet") is Array:
+		for n in s["wheelMet"]:
+			loot.wheel_met[int(_num(n, 0))] = true
 	loot.rift_told = s.get("riftTold", false) == true
 	loot.mallet_taken = s.get("malletTaken", false) == true
 	loot.chained_beaten = (s.get("chainedBeaten") as Array).filter(func(f): return f is float or f is int).map(func(f): return int(f)) if s.get("chainedBeaten") is Array else []
@@ -626,7 +646,11 @@ static func restore_run(main, s: Dictionary) -> void:
 			var g: Array = h.loadout.slots(clampi(int(p[0]), 0, 2), p[1])
 			if int(p[0]) >= 0 and int(p[0]) <= 2 and int(p[2]) >= 0 and int(p[2]) < g.size() and g[int(p[2])] == null:
 				h.loadout.fresh[str(key)] = true
+	main.PortalRun.restore(main, s)
 	preload("res://scripts/quests_one_floor.gd").restore(main, s)
+	# (THE PORTAL RUN, no quests: what of one is in his hand, paid: portal_gifts.gd)
+	if main.PortalRun.on() and main.PortalRun.quiet(main):
+		preload("res://scripts/portal_gifts.gd").paid(main)
 	# (back in his town, his life and his flasks full: game.ts restore)
 	h.life = h.max_life
 	loot.potions = loot.POTIONS

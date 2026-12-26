@@ -141,13 +141,13 @@ func head_now() -> float:
 	return 46.0
 
 
-## (life_floor) His acts end each at their mark: he drinks, he closes over the hero; within, he can be felled.
+## (life_floor) His acts end each at their mark: his second half begins, he closes over the hero; within, he can be felled.
 func life_floor(m) -> float:
 	var f = a1.get("fight")
 	if f == null or a1.has("man") or f.mode in ["belly", "won"]:
 		return 0.0
 	if f.ph == 1 and f.mode == "fight":
-		return m.max_life * (Feast.DRINKS - 0.01)
+		return m.max_life * (Feast.HALF - 0.01)
 	return m.max_life * (Feast.CLOSES - 0.01)
 
 
@@ -194,6 +194,7 @@ func tick(m, dt: float, _dist: float, hero) -> bool:
 	if P != null:
 		for q in P.pillars:
 			pillars.append({"burning": bool(q["lit"])})
+			f.burns[pillars.size() - 1] = bool(q["lit"])
 			burns += 1 if q["lit"] else 0
 	f.shielded = f.ph == 2 and burns > 0
 	_ward_sounds2(m, f, burns)
@@ -206,8 +207,8 @@ func tick(m, dt: float, _dist: float, hero) -> bool:
 	a1["life0"] = m.life
 	var ev: Array = f.step(dt, p, hero._invuln > 0.0)
 	if hero.alive and f.mode == "fight" and f.mv.get("k", "") not in ["drink", "close", "bite"]:
-		if f.ph == 1 and m.life <= m.max_life * Feast.DRINKS + 1.0 and f.ph_t > 4.0:
-			f.turn_over("drink", p, ev)
+		if f.ph == 1 and m.life <= m.max_life * Feast.HALF + 1.0 and f.ph_t > 4.0:
+			f.second_half(ev)
 		elif f.ph == 2 and m.life <= m.max_life * Feast.CLOSES + 1.0 and f.ph_t > 4.0:
 			f.turn_over("close", p, ev)
 			# (what still burns goes out with the stone it stood on)
@@ -220,6 +221,11 @@ func tick(m, dt: float, _dist: float, hero) -> bool:
 	m.world = _where(S, f)
 	var bs: Dictionary = f.body_struck()
 	m.r = float(bs.get("r", 1.2))
+	# (nothing of him is out to be struck: he is under the water, and leaves no drops of blood on it: fx_words7.gd)
+	if bs.is_empty() and f.mode == "fight":
+		m.set_meta("unseen", true)
+	elif m.has_meta("unseen"):
+		m.remove_meta("unseen")
 	Show.show(m, S, f, dt, hero)
 	return true
 
@@ -317,24 +323,34 @@ func _handle(m, S: Vector2, ev: Array) -> void:
 			m.mgr.used["eye_" + t] = m.mgr.used.get("eye_" + t, 0) + 1
 		Show.told(m, S, f, e)
 		_heard(m, e)
-		var by2 := {"armHit": 11.0, "bites": 18.0, "falls": 12.0, "wreck": 9.0, "jams": 15.0, "cracks": 5.0, "eyeStrikes": 11.0, "sinks": 14.0, "biteWarn": 4.0, "drinks": 5.0, "waveRolls": 12.0,
-			"gulp": 14.0, "eyeHit": 9.0, "clenches": 9.0, "rakes": 6.0, "breaksUp": 7.0, "swallow": 6.0}
+		var by2 := {"armHit": 11.0, "bites": 18.0, "falls": 12.0, "wreck": 12.0, "spits": 5.0, "jams": 15.0, "clamps": 10.0, "cracks": 5.0, "eyeStrikes": 17.0, "laserBurns": 15.0, "eyeFalls": 5.0, "sinks": 14.0, "biteWarn": 4.0, "drinks": 5.0, "waveRolls": 12.0,
+			"gulp": 14.0, "eyeHit": 17.0, "rakeSlams": 13.0, "breaksUp": 7.0, "swallow": 6.0}
 		if by2.has(t):
 			hero.kick(by2[t])
+		# (his arm, and what he spat, come down, his teeth meet, on the floor or on what holds them: the game holds its breath for a tenth of a second)
+		if (t in ["armHit", "wreck", "bites", "clamps", "eyeStrikes", "eyeHit"] or t == "rakeSlams" and int(e["i"]) == 1) and m.mgr.fx != null and is_instance_valid(m.mgr.fx):
+			m.mgr.fx.hold_for(0.1)
 
 
 ## HIS SOUNDS (docs/audit/2026-12-24/sounds/eye/HOW.md on the branch they came from): what is told -> [the sound, dB, seconds after it is told]. They carry
 ## their own level. Loops, and what must begin before it is told: `_goes`.
 const SAYS := {"armUp2": [["eyf_armup", 0.0, 0.0]], "armHit": [["eyf_armfall", 0.0, 0.0]], "armSweeps": [["eyf_drag", 0.0, 0.0]], "biteWarn": [["eyf_knock", 0.0, 0.0]], "teeth": [["eyf_bite", 0.0, 0.0]],
-	"falls": [["eyf_fallback", 0.0, 0.0]], "jams": [["eyf_bite", -4.2, 0.0], ["eyf_jam", 0.0, 0.12]], "cracks": [["eyf_snap", 0.0, 0.23]], "chews": [["eyf_chew", 0.0, 0.0]], "spits": [["eyf_spit", 0.0, 0.0]],
-	"wreck": [["eyf_wreck", 0.0, 0.0]], "eyeStrikes": [["eyf_strike", 0.0, 0.0]], "rakes": [["eyf_rake", 0.0, 0.0]], "drinks": [["eyf_drink", 0.0, 0.0]], "waveComes": [["eyf_wavelow", 0.0, 0.0]],
-	"waveComes2": [["eyf_wave", 0.0, 0.0]], "breaksUp": [["eyf_knock", 0.0, 0.0]], "sinks": [["eyf_breakup", 0.0, 0.0]], "swallow": [["eyf_loom", 0.0, 0.0], ["eyf_shut", 0.0, 1.12]],
-	"beats": [["eyf_stomach", 0.0, 0.0]], "clenches": [["eyf_clench", 0.0, 0.0]], "eyeWarn": [["eyf_aim", 0.0, 0.42]], "eyeHit": [["eyf_strike", 0.0, 0.0]]}
+	"falls": [["eyf_fallback", 0.0, 0.0]], "jams": [["eyf_bite", -4.2, 0.0], ["eyf_jam", 0.0, 0.12]], "cracks": [["eyf_snap", 0.0, 0.23]], "chews": [["eyf_chew", 0.0, 0.0]], "throws": [["eyf_spit", 0.0, 0.0]],
+	"wreck": [["eyf_wreck", 0.0, 0.0], ["eyf_timber", -5.0, 0.10]], "eyeStrikes": [["eyf_strike", 0.0, 0.0]], "rakes": [["eyf_rake", 0.0, 0.0]], "rakeSlams": [["eyf_armfall", -2.0, 0.0]], "drinks": [["eyf_drink", 0.0, 0.0]], "waveComes": [["eyf_wavelow", 0.0, 0.0]],
+	"waveComes2": [["eyf_wave", 0.0, 0.0]], "breaksUp": [["eyf_knock", 0.0, 0.0]], "sinks": [["eyf_breakup", 0.0, 0.0]], "swallow": [["eyf_loom", 0.0, 0.0], ["eyf_swallow", 0.0, 1.12]],
+	"beats": [["eyf_stomach", 0.0, 0.0]], "eyeWarn": [["eyf_aim", 0.0, 0.42]], "eyeHit": [["eyf_strike", 0.0, 0.0]],
+	"laserLoads": [["colossus_gaze_charge", 1.0, 0.18]], "laserBurns": [["eyf_laser", 0.0, 0.0]], "laserEnds": [["eyf_limp", -2.0, 0.10]], "eyeFalls": [["eyf_strike", -9.0, 0.0]]}
+## IN HIS BELLY, where his eye comes down in his own flesh (docs/audit/2026-12-25/sounds/eye_belly/HOW.md on the branch they came from): in place of what is said above of the same moments; and as he
+## pulls at it, and as it comes out: `_goes`. The pop is OUT_AT into its sound.
+const IN_FLESH := {"eyeHit": 0.0, "eyeFalls": -8.0}
+const OUT_AT := 0.225
 ## The hero's own noise and the hall's air stand back while he fights.
 var _mixed := {}
 ## (sfx.gd mix)
-const SOFTER := {"step_stone": ["", -4.0], "dodge": ["", -3.0], "lunge": ["", -3.0], "swing": ["", -3.0], "slam": ["", -6.0], "hit": ["", -2.0], "crit": ["", -3.0], "bleed_open": ["", -1.0], "monster_die": ["", -5.0], "amb_f10": ["", -5.0], "amb_f10_bog": ["", -5.0]}
+const SOFTER := {"step_stone": ["", -4.0], "step_water": ["", -4.0], "dodge": ["", -3.0], "lunge": ["", -3.0], "swing": ["", -3.0], "slam": ["", -6.0], "hit": ["", -2.0], "crit": ["", -3.0], "bleed_open": ["", -1.0], "monster_die": ["", -5.0], "amb_f10": ["", -5.0], "amb_f10_bog": ["", -5.0]}
 static var _late: Array = []
+## (when in his drinking the great wave's lip begins to fall)
+const CREST := 9.25
 
 
 static func says(sfx, name: String, db := 0.0, after := 0.0) -> void:
@@ -374,14 +390,63 @@ func _goes(m, f, dt: float) -> void:
 	if jams and float(a1["groan"]) <= 0.0:
 		a1["groan"] = 2.0
 		sfx.play("eyf_jamloop", 0.0)
+	# (his heart is heard with the first light in him: its first beat was before it, so it is begun as far in, and goes on with every fourth beat)
+	if f.mode == "belly" and f.belly != null and not a1.get("heart", false) and f.ph_t >= 0.36:
+		a1["heart"] = true
+		sfx.play("eyf_stomach", 0.0)
+		if sfx.last_player != null and sfx.last_player.playing:
+			sfx.last_player.seek(fmod(f.belly.t, 6.0))
+	if f.mode != "belly":
+		a1["heart"] = false
+	# (and walks on wet flesh)
+	if f.mode == "belly" and not m.mgr.hero.has_meta("treads"):
+		m.mgr.hero.set_meta("treads", "step_water")
+	elif f.mode != "belly" and m.mgr.hero.has_meta("treads"):
+		m.mgr.hero.remove_meta("treads")
+	# (the great wave's crest comes down)
+	if k == "drink" and t >= CREST and not f.mv.get("falls_", false):
+		f.mv["falls_"] = true
+		sfx.play("eyf_wavefall", 0.0)
 	if k == "eye" and t >= float(f.mv["hit"]) - 0.44 and not f.mv.get("drawn", false):
 		f.mv["drawn"] = true
 		sfx.play("eyf_aim", 0.0)
+	# (the stone breaks up under one: a rumble, harder and harder; and as his jaws come up round what is left)
+	if k == "close" or f.mode == "swallow":
+		a1["shakes"] = float(a1.get("shakes", 0.0)) - dt
+		if a1["shakes"] <= 0.0:
+			a1["shakes"] = 0.09
+			m.mgr.hero.kick(1.2 + 2.6 * smoothstep(0.2, 2.0, t) if k == "close" else (6.0 if f.ph_t < 0.35 else 1.8))
+	# (while his laser burns the ground trembles under it)
+	if k == "laser" and t >= float(f.mv["fires"]) + 0.1 and t < float(f.mv["ends"]) or f.mode == "belly" and f.belly != null and f.belly.eye == "burn":
+		a1["shakes"] = float(a1.get("shakes", 0.0)) - dt
+		if a1["shakes"] <= 0.0:
+			a1["shakes"] = 0.09
+			m.mgr.hero.kick(2.6)
+	# (stuck in his own flesh: it creaks at each pull, and does not give; and it is sucked out of it)
+	if f.mode == "belly" and f.belly != null and f.belly.eye == "stuck" and not f.belly.spent and Show.sticks_in(f.belly) == "flesh":
+		var due: Array = Show.pulls_at(f.belly) + [f.belly.stays() - OUT_AT + 0.06]
+		var n_ := int(a1.get("pulled", 0)) if float(a1.get("pullT", 0.0)) <= f.belly.eye_t else 0
+		if n_ < due.size() and f.belly.eye_t >= float(due[n_]):
+			sfx.play("eyf_pull" if n_ < due.size() - 1 else "eyf_out", 0.0)
+			n_ += 1
+		a1["pulled"] = n_
+		a1["pullT"] = f.belly.eye_t
+	# (it is stuck: he pulls, and pulls again; and it comes out of the stone)
+	if k == "eye" and int(f.mv.get("pulled", 0)) < 3:
+		var n := int(f.mv.get("pulled", 0))
+		if t >= float(f.mv["hit"]) + [0.56, 1.04, float(Feast.EYE["stuck"])][n]:
+			f.mv["pulled"] = n + 1
+			sfx.play(["eyf_clench", "eyf_clench", "eyf_wreck"][n], [-8.0, -6.0, -8.0][n])
 
 
 ## (his voice is made by somebody else: here its places, silent till then: as he comes up the first time, at his first bite, jammed, as he drinks, at his end)
 const VOICE := {"armUp2": "", "bites": "", "jams": "", "drinks": "", "won": ""}
 static func _heard(m, e: Dictionary) -> void:
+	var f = m.h2.a1["fight"]
+	if f.mode == "belly" and f.belly != null and str(e["t"]) in IN_FLESH and Show.sticks_in(f.belly) == "flesh":
+		# (into his own flesh, not onto stone: a wet slam; spent it only drops there)
+		says(m.mgr.sfx, "eyf_flesh", IN_FLESH[str(e["t"])])
+		return
 	for q in SAYS.get(str(e["t"]), []):
 		says(m.mgr.sfx, q[0], q[1], q[2])
 	# (shut on nothing, at the end of a rake or as a beam gave)
@@ -422,9 +487,9 @@ func died(m) -> void:
 	m.world = F.stone_to_world(stone_of(m), float(f.isle.get("u", 8.5)), float(f.isle.get("v", 6.0)) + 0.4)
 
 
-## How long his end takes, from the killing blow till the stone is up again: what he drops is held back till then (monster.gd).
+## How long his end takes, from the killing blow till the stone is up again: what he drops is held back till then (monster.gd), and nothing is said or laid over it (boss_end.gd).
 func dies_for() -> float:
-	return 7.1
+	return 8.7
 
 
 ## (the checks strike him dead: his fight brought to where he can be)

@@ -210,6 +210,11 @@ func race(main, hero) -> Dictionary:
 					hit_since = 0.0
 				since = 0.0
 				continue
+		# (floor 10: out along the causeway to the boss's stone, act1/f10_gate.gd)
+		if _over_gate():
+			since = 0.0
+			target = null
+			continue
 		# --- where to: a foe awake near him; the boss; else what opens the way to him
 		replan -= dt
 		if replan <= 0.0 or target == null or not is_instance_valid(target) or target.dead:
