@@ -37,6 +37,10 @@ const LONGER := 7.0
 ## (`told`: so long before the heads are at the hero their lanes are fixed, and told, from near and from far, but never less than `aim` before they fly; `gap`: so far apart they go by where the hero is. Fixed as the brush goes back, 1.04 s before, no head and no ride met
 ## the measuring hand once in 76: what is aimed at where he stood a second ago is a show and no move)
 const ROLL := {"goes": 10.5, "behind": 1.7, "sweep": 2.4, "hit": 1.04, "told": 0.74, "aim": [0.24, 0.42], "gap": 1.85, "speed": 12.0, "far": 14.0, "most": 4, "brush": 3.3, "round": 100.0}
+## How fast the heads fly at one who stands `d` tiles off him: the further, the faster, so that they are there about as soon after their lanes are told as from near (at one speed for all
+## he had more than a second for it from eight tiles off, and they met the middling hand twice in 34).
+static func flies(d: float) -> float:
+	return clampf((d - 1.7) / 0.47, float(ROLL["speed"]), 18.0)
 const RIDE := {"goes": 16.0, "warn": 0.8, "hit": 0.7, "fast": 24.0, "half": 0.76, "rim": 10.4, "first": 1.2, "again": 1.75, "lies": 7.0, "stays": 0.34}
 const HOLD_AGAIN := 6.0
 
@@ -70,7 +74,9 @@ var _elbow := -99.0
 var _raised := false
 var _coming := 0.0
 ## (when he was last struck by a hero who stood near, how often since then by one who stood far off; and whether he has one before him who KEEPS OFF: so far does he then stay from him)
+## (who fights up close by his trade is given all of that time: his fire burns on while he is away, and that is no shot)
 const KEEPS_OFF := 16.0
+const UP_CLOSE := ["warrior", "brawler", "assassin", "gladiator", "cleric"]
 const OFF := 6.9
 var _near_hit := 0.0
 var _far_hits := 0
@@ -151,7 +157,7 @@ func step(m, dt: float, hero) -> void:
 			_far_hit = clock
 			_far_hits += 1
 	_life_seen = m.life
-	_keeps_off = clock - _near_hit > (5.0 if _far_hits >= 5 else KEEPS_OFF)
+	_keeps_off = clock - _near_hit > (5.0 if _far_hits >= 5 and not str(hero.cls) in UP_CLOSE else KEEPS_OFF)
 	# (AFTER A GREAT MOVE HE COMES BACK TO THE HERO, fast, till he is before him again: there is his moment to be struck)
 	if act == null and not hid and hero.alive:
 		var off: float = m.world.distance_to(hero.world)
@@ -690,7 +696,8 @@ func _heads_roll(m, a: Dictionary, dt: float, hero) -> void:
 			R["f"] = (hero.world - m.world).normalized()
 		return
 	# (he goes back with his brush, his mask on the hero; half a second before they fly it is fixed where they go)
-	if R["lanes"].is_empty() and s >= float(ROLL["hit"]) - clampf(float(ROLL["told"]) - maxf(0.0, m.world.distance_to(hero.world) - 1.7) / float(ROLL["speed"]), ROLL["aim"][0], ROLL["aim"][1]):
+	var off: float = m.world.distance_to(hero.world)
+	if R["lanes"].is_empty() and s >= float(ROLL["hit"]) - clampf(float(ROLL["told"]) - maxf(0.0, off - 1.7) / flies(off), ROLL["aim"][0], ROLL["aim"][1]):
 		R["who"] = R["who"].filter(func(b): return Busts.live.lying.has(b) if R.has("bits") else int(b["is"]) == Busts.WHOLE)
 		if R["who"].is_empty():
 			act["t"] = a["long"]
@@ -718,7 +725,8 @@ func _aim_heads(m, R: Dictionary, hero) -> void:
 		c += b["at"]
 	c /= R["who"].size()
 	# (as far before him as he runs till they are there)
-	var secs: float = float(ROLL["hit"]) - float(act["s"]) + maxf(0.0, c.distance_to(hero.world) - 0.4) / float(ROLL["speed"])
+	R["fast"] = flies(m.world.distance_to(hero.world))
+	var secs: float = float(ROLL["hit"]) - float(act["s"]) + maxf(0.0, c.distance_to(hero.world) - 0.4) / float(R["fast"])
 	var at: Vector2 = hero.world + v.limit_length(4.6) * minf(1.0, secs) * 0.9
 	var f: Vector2 = (at - c).normalized()
 	# (he is drawn from eight sides: turned again only when the hero has run round him meanwhile)
@@ -744,7 +752,7 @@ func _aim_heads(m, R: Dictionary, hero) -> void:
 			if int(q[1]["g"]) != int(R["g"]) and float(q[0]) > 0.9:
 				long = minf(long, float(q[0]) - 0.1)
 				break
-		R["lanes"].append(peril(m, "sculp:lane", o, {"t": float(act["s"]) - float(ROLL["hit"]), "dur": 4.0, "a": maxf(1.2, long), "w": 0.3, "fx": own.x, "fy": own.y, "word": "", "no": randi(), "dmg": m._roll() * HARM * float(SCULPT_ACTS[I_HEADS]["dmg"]), "mv": "cens:heads"}))
+		R["lanes"].append(peril(m, "sculp:lane", o, {"t": float(act["s"]) - float(ROLL["hit"]), "dur": 4.0, "a": maxf(1.2, long), "w": 0.3, "fast": R["fast"], "fx": own.x, "fy": own.y, "word": "", "no": randi(), "dmg": m._roll() * HARM * float(SCULPT_ACTS[I_HEADS]["dmg"]), "mv": "cens:heads"}))
 
 
 func _let_go_heads(m, a: Dictionary, R: Dictionary, hero) -> void:
@@ -772,7 +780,7 @@ func _let_go_heads(m, a: Dictionary, R: Dictionary, hero) -> void:
 			var fp := Vector2(lane["fx"], lane["fy"])
 			var h: Dictionary = Busts.live.take_up(b)
 			Busts.live._splinters(b["at"], 0.1, fp, 4)
-			h.merge({"v": fp * float(ROLL["speed"]) * randf_range(0.98, 1.12), "vz": randf_range(2.6, 3.8), "bounces": 9, "springs": 0.4, "keeps": 0.88, "drag": 0.7, "ink": true, "past": [], "by": "head", "wait": 0.03 * i, "harm": _head_meets.bind(m, hero, lane, volley), "broke": _lane_over.bind(lane)})
+			h.merge({"v": fp * float(R["fast"]) * randf_range(0.98, 1.12), "vz": randf_range(2.6, 3.8), "bounces": 9, "springs": 0.4, "keeps": 0.88, "drag": 0.7, "ink": true, "past": [], "by": "head", "wait": 0.03 * i, "harm": _head_meets.bind(m, hero, lane, volley), "broke": _lane_over.bind(lane)})
 			Busts.live.throw(h)
 			continue
 		b.erase("held")
@@ -784,7 +792,7 @@ func _let_go_heads(m, a: Dictionary, R: Dictionary, hero) -> void:
 		var f := Vector2(lane["fx"], lane["fy"])
 		Busts.live._splinters(b["at"], z - 0.3, f, 6)
 		Busts.live._dust(b["at"], f, 2)
-		Busts.live.throw({"who": who, "at": (b["at"] as Vector2) + f * 0.12, "z": z, "v": f * float(ROLL["speed"]) * randf_range(0.96, 1.06), "vz": randf_range(0.6, 1.5), "bounces": 9, "lasts": false, "springs": 0.46, "keeps": 0.9, "drag": 0.34, "ink": true,
+		Busts.live.throw({"who": who, "at": (b["at"] as Vector2) + f * 0.12, "z": z, "v": f * float(R["fast"]) * randf_range(0.96, 1.06), "vz": randf_range(0.6, 1.5), "bounces": 9, "lasts": false, "springs": 0.46, "keeps": 0.9, "drag": 0.34, "ink": true,
 			"past": past, "by": "head", "wait": 0.035 * i, "harm": _head_meets.bind(m, hero, lane, volley), "broke": _lane_over.bind(lane)})
 	act["laid"] = []
 

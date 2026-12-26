@@ -822,7 +822,7 @@ func _rolls(gap: float) -> bool:
 		var half: float = 0.6 if a1 == "sculp:lane" else float(q["w"]) + 0.22
 		if u < -0.5 or u > float(q["a"]) + 0.3 or absf(v) > half:
 			continue
-		var left: float = -float(q["t"]) + (u / float(Sculp.ROLL["speed"]) if a1 == "sculp:lane" else (maxf(0.0, u - float(q.get("front", 0.0))) / float(Sculp.RIDE["fast"]) if a1 == "sculp:ride" else 0.0))
+		var left: float = -float(q["t"]) + (u / float(q.get("fast", Sculp.ROLL["speed"])) if a1 == "sculp:lane" else (maxf(0.0, u - float(q.get("front", 0.0))) / float(Sculp.RIDE["fast"]) if a1 == "sculp:ride" else 0.0))
 		if left > 0.3 or left < 0.02:
 			continue
 		var best := Vector2.ZERO
