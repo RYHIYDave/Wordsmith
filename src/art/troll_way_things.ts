@@ -4,7 +4,7 @@
 import { capsule, h2, noise } from './solid/shapes';
 import type { F3 } from './solid/shapes';
 import { UP } from './troll_way_plan';
-import { BAMBOO, BARK, BONE, EARTH, EMBER, FIRE, GRASS, HEART, HIDE, LEAF, MOSS, PALM, PAVE, STONE, STRAW, TUSK, ab, at2, block, cutOut, egg, fr, hy, melt, mn, mossy, mx, round, turned, worn } from './troll_city_things';
+import { BAMBOO, BARK, BONE, CRIMSON, EARTH, EMBER, FIRE, GRASS, HEART, HIDE, LEAF, MOSS, PALM, PAVE, STONE, STRAW, TUSK, ab, at2, block, cutOut, egg, fr, hy, melt, mn, mossy, mx, round, turned, worn } from './troll_city_things';
 import type { Put } from './troll_city_things';
 
 /** A thing told on ground of height 0 at a place of the game, set down on ground of height `z`: it comes out on the same dot of the screen, at the same depth. */
@@ -69,18 +69,6 @@ export function parapet(x0: number, x1: number, y: number, z: number, s: number)
     x += w * 2 + 0.05 + (gone ? 0.1 : 0) + 0.22 * h2(i, s, 7);
   }
   return out;
-}
-/** THE WELL, one could drown an ox in it: a ring of blocks to a man's chest; two posts, a beam, a bucket as large as a barrel that hangs from it by a rope as thick as an arm. */
-export function well(X: number, Y: number, s: number): Put[] {
-  const R = 1.22, W = 0.33, H = 0.92, an = (x: number, y: number): number => (at2(x - X, y - Y) / 6.2832 + 1) * 9, top = (i: number): number => H - 0.16 * h2(i, s, 1);
-  const cell = (x: number, y: number, z: number): [number, number, number] => { const j = Math.floor(z / 0.34), k = an(x, y) + 0.5 * (j & 1) + 0.3 * h2(j, s, 2), i = Math.floor(k); return [i, j, mn(mn(k - i, 1 - k + i) * 0.85, mn(fr(z / 0.34), 1 - fr(z / 0.34)) * 0.34)]; };
-  const P: [number, number][] = [[-1.42 * 0.7071, 1.42 * 0.7071], [1.42 * 0.7071, -1.42 * 0.7071]], bx = 0.16, bucket = (x: number, y: number, z: number): number => { const r = hy(x - X - bx, y - Y + bx), q = z - 1.16; return mx(r - 0.36 - 0.05 * q, ab(q - 0.32) - 0.32, -mx(r - 0.3 - 0.05 * q, 0.06 - q)); };
-  return [
-    { f: (x, y, z) => { const r = hy(x - X, y - Y), [i, , g] = cell(x, y, z); return mx(ab(r - R) - W - 0.05 * h2(i, 5, s) + 0.06 * mx(0, 1 - g / 0.07), z - top(Math.floor(an(x, y))), -z) * 0.85; }, m: (x, y, z) => { const r = hy(x - X, y - Y); return r < R - W + 0.06 && z < H - 0.2 ? (z < 0.25 ? HEART : MOSS) : mossy(x, y, z, H, s); }, v: (x, y, z) => { const [i, j, g] = cell(x, y, z), r = hy(x - X, y - Y); return worn(x, y, z, s) + (h2(i, j, s + 5) - 0.5) * 0.9 + (g < 0.025 ? -1.5 : 0) - (r < R - W + 0.06 ? 1.6 + (H - z) * 2 : 0); }, box: round(X, Y, 1.72, H + 0.05), stand: false, d: X + Y },
-    { f: (x, y, z) => mx(hy(x - X, y - Y) - R + W, ab(z - 0.1) - 0.05), m: HEART, v: (x, y) => 0.4 + (fr((x + y) * 1.7 + 0.3 * Math.sin((x - y) * 5)) < 0.16 ? 2.4 : 0), box: round(X, Y, R, 0.16), stand: false, d: X + Y - 0.1 },
-    { f: (x, y, z) => { let e = capsule(x, y, z, [X + P[0][0] * 1.16, Y + P[0][1] * 1.16, 2.46], [X + P[1][0] * 1.14, Y + P[1][1] * 1.14, 2.56], 0.13, 0.11); for (const [a, b] of P) e = mn(e, capsule(x, y, z, [X + a, Y + b, 0], [X + a * 0.94, Y + b * 0.94, 2.5], 0.17, 0.13), capsule(x, y, z, [X + a * 0.94, Y + b * 0.94, 2.4], [X + a * 0.94 + 0.16, Y + b * 0.94 + 0.16, 2.78], 0.08, 0.05)); e = mn(e, hy(x - X - bx - 0.02 * Math.sin(z * 9), y - Y + bx) - 0.035 + mx(0, 1.72 - z) * 9 + mx(0, z - 2.5) * 9); return mn(e, mx(ab(hy(x - X - bx, y - Y + bx, (z - 2.5) * 0.9) - 0.17) - 0.045, ab((x - y) - (X - Y) - 2 * bx) - 0.2)) * 0.9; }, m: BARK, v: (x, y, z) => 0.3 + (fr((z + (x - y) * 0.6) * 5) < 0.2 ? -0.8 : 0), box: round(X, Y, 1.75, 2.9), stand: true, d: X + Y + 0.6 },
-    { f: (x, y, z) => mn(bucket(x, y, z), mx(ab(hy(x - X - bx, y - Y + bx) - 0.38) - 0.02, mn(ab(z - 1.3), ab(z - 1.66)) - 0.035), capsule(ab((x - X - bx) - (y - Y + bx)) * 0.7071, x - X - bx + y - Y + bx, z, [0.38, 0, 1.7], [0, 0, 2.02], 0.025, 0.025)) * 0.85, m: (x, y, z) => (mn(ab(z - 1.3), ab(z - 1.66)) < 0.036 && hy(x - X - bx, y - Y + bx) > 0.36 ? BARK : PALM), v: (x, y) => (fr(an(x - bx, y + bx) * 1.6) < 0.16 ? -1.6 : 0.4), box: [X + bx - 0.5, Y - bx - 0.5, 1.1, X + bx + 0.5, Y - bx + 0.5, 2.1], stand: true, d: X + Y + 0.62 },
-  ];
 }
 
 // ------------------------------------------------------------------------------------------------------------------------------------------ the ford
@@ -147,54 +135,6 @@ export function stoneHand(X: number, Y: number, yaw: number, k: number, s: numbe
 }
 
 // ------------------------------------------------------------------------------------------------------------------------------------------ the hunters' camp
-/** THE CAGE: trunks as thick as a leg for its posts, bamboo bars tied across, a lid of the same. Large enough for an ox. `t` which way it stands; `broken`: its front struck in, the lid hanging. */
-export function cage(X: number, Y: number, t: number, s: number, broken = false): Put[] {
-  const V = turned(X, Y, t), A = 1.15, B = 0.92, H = 1.62, rods: { a: number[]; b: number[]; r: number; k: number }[] = [];
-  for (const a of [-1, 1]) for (const b of [-1, 1]) rods.push({ a: [a * A, b * B, -0.1], b: [a * A * 0.97 + 0.05 * h2(a, b, s), b * B * 0.98, H + 0.2 + 0.14 * h2(a, b, s + 1) - (broken && b > 0 && a > 0 ? 0.7 : 0)], r: 0.11, k: 1 });
-  for (const z of [0.12, H]) {
-    for (const b of [-1, 1]) if (!(broken && b > 0)) rods.push({ a: [-A - 0.16, b * (B + 0.06), z], b: [A + 0.2, b * (B + 0.04), z + 0.04], r: 0.08, k: 1 });
-    for (const a of [-1, 1]) rods.push({ a: [a * (A + 0.07), -B - 0.18, z + 0.1], b: [a * (A + 0.05), B + 0.16, z + 0.08 - (broken && z > 1 && a > 0 ? 0.6 : 0)], r: 0.08, k: 1 });
-  }
-  for (let i = 0; i < 6; i++) for (const b of [-1, 1]) { const u = -A + 0.33 + i * 0.33, off = broken && b > 0; if (off && (i === 2 || i === 3)) continue; rods.push(off ? { a: [u, B, 0.05], b: [u + 0.3 * (h2(i, 5, s) - 0.5), B + 0.1 + 0.5 * h2(i, 6, s), 0.35 + 0.5 * h2(i, 7, s)], r: 0.05, k: 0 } : { a: [u + 0.04 * h2(i, b, s), b * B, 0.05], b: [u + 0.05 * (h2(i, b, s + 2) - 0.5), b * B, H], r: 0.05, k: 0 }); }
-  for (let i = 0; i < 4; i++) for (const a of [-1, 1]) { const w = -B + 0.37 + i * 0.37; rods.push({ a: [a * A, w, 0.05], b: [a * A, w + 0.05 * (h2(i, a, s + 3) - 0.5), broken && a > 0 && i > 1 ? H - 0.6 : H], r: 0.05, k: 0 }); }
-  for (let i = 0; i < 5; i++) { const u = -A + 0.38 + i * 0.4; rods.push({ a: [u, -B - 0.12, H + 0.1], b: [u + 0.06 * (h2(i, 3, s) - 0.5), broken ? B - 0.25 : B + 0.14, broken ? H - 0.12 * i - 0.1 : H + 0.1], r: 0.055, k: 0 }); }
-  if (broken) for (let i = 0; i < 4; i++) rods.push({ a: [-0.7 + 0.45 * i, B + 0.5 + 0.3 * h2(i, 8, s), 0.05], b: [-0.3 + 0.45 * i, B + 0.35 + 0.7 * h2(i, 9, s), 0.07], r: 0.05, k: 0 });
-  const all = (u: number, w: number, z: number): [number, number] => { let e = 9, k = 0; rods.forEach((q, i) => { const c = capsule(u, w, z, q.a, q.b, q.r, q.r * 0.9); if (c < e) (e = c), (k = i); }); return [e, k]; };
-  const ties = (u: number, w: number, z: number): number => mn(hy(ab(u) - A, ab(w) - B - 0.02, (z - 0.14) * 0.8) - 0.17, broken && u > 0 && w > 0 ? 9 : hy(ab(u) - A, ab(w) - B - 0.02, (z - H - 0.04) * 0.8) - 0.17);
-  return [{ f: V((u, w, z) => mn(all(u, w, z)[0], ties(u, w, z) + 0.015 * Math.sin((u + w + z) * 60)) * 0.9), m: V((u, w, z) => { const [e, k] = all(u, w, z); return ties(u, w, z) < e ? PALM : rods[k].k ? BARK : BAMBOO; }), v: V((u, w, z) => { const [e, k] = all(u, w, z); return ties(u, w, z) < e ? (fr((u + w + z * 2) * 8) < 0.4 ? -1 : 0.3) : rods[k].k ? 0.3 + (fr((u + w) * 5 + z * 2) < 0.2 ? -0.9 : 0) : (fr((rods[k].a[2] === rods[k].b[2] ? w : z) / 0.36 + h2(k, 3)) < 0.1 ? -1.5 : 0.1) + (h2(k, 7) - 0.5) * 0.9; }), box: round(X, Y, broken ? 2.1 : 1.75, H + 0.45), stand: true, d: X + Y }];
-}
-/** THE FRAME THE GREAT LOG HANGS IN: two pairs of poles crossed at their heads, a ridge across. The log itself is Godot's: it swings (jungle/hunters_traps.gd). `t` which way the ridge runs, `w` half as wide. */
-export function gallows(X: number, Y: number, t: number, w: number, h: number, s: number): Put[] {
-  const V = turned(X, Y, t), ends = [-1, 1].map((q) => ({ f: V((u, v, z) => mn(capsule(u, v, z, [q * w, -0.95, 0], [q * w * 0.98, 0.14, h + 0.3], 0.13, 0.09), capsule(u, v, z, [q * w, 0.95, 0], [q * w * 0.98, -0.14, h + 0.34], 0.13, 0.09), capsule(u, v, z, [q * w, -0.62, h * 0.36], [q * w, 0.62, h * 0.4], 0.07, 0.06), hy(u - q * w * 0.98, v, (z - h + 0.02) * 0.7) - 0.16) * 0.92), q }));
-  const out: Put[] = ends.map(({ f, q }) => { const cx = X + Math.cos(t) * q * w, cy = Y + Math.sin(t) * q * w; return { f, m: V((u, v, z) => (hy(u - q * w * 0.98, v, (z - h + 0.02) * 0.7) < 0.18 ? PALM : BARK)), v: V((_u, v, z) => 0.4 + (fr(z * 2.3 + v) < 0.12 ? -1.1 : 0) + (noise(v * 9, z * 3, s) - 0.5) * 1.2), box: round(cx, cy, 1.15, h + 0.45), stand: true, d: cx + cy }; });
-  out.push({ f: V((u, v, z) => capsule(u, v, z, [-w - 0.4, 0, h + 0.12], [w + 0.45, 0, h + 0.18], 0.12, 0.1) * 0.95), m: BARK, v: V((u) => 0.5 + (fr(u * 3) < 0.14 ? -1 : 0)), box: round(X, Y, w + 0.6, h + 0.4, h - 0.1), stand: true, d: X + Y + 0.02 });
-  return out;
-}
-/** A LOG THEY SIT ON: a trunk, sat to a hollow in the middle. */
-export function bench(X: number, Y: number, t: number, s: number): Put {
-  const V = turned(X, Y, t), L = 1.7, R = 0.36;
-  return { f: V((u, w, z) => mx(hy(w, z - R * 0.8) - R * (1 + 0.05 * Math.sin(at2(w, z - 0.3) * 6)), ab(u) - L, z - R * 1.72 + 0.3 * Math.exp(-((u / 0.62) ** 2))) * 0.8), m: V((u, _w, z) => (ab(u) > L - 0.03 ? STRAW : z > R * 1.5 - 0.3 * Math.exp(-((u / 0.62) ** 2)) && ab(u) < 0.8 ? HIDE : BARK)), v: V((u, w, z) => (ab(u) > L - 0.03 ? (fr(hy(w, z - 0.3) * 9) < 0.4 ? -1.6 : -0.6) : (fr(at2(w, z - 0.3) * 3 + u * 0.2) < 0.22 ? -1.3 : 0.3))), box: round(X, Y, L + 0.2, R * 2), stand: true, d: X + Y + noise(s, 1) * 0 };
-}
-/** SPEARS leaned together, their hooks up: a pole for a man's mast each. */
-export function spears(X: number, Y: number, s: number): Put {
-  const P = Array.from({ length: 5 }, (_, i) => { const a = i * 1.256 + 0.3; return { a: [X + Math.cos(a) * 0.62, Y + Math.sin(a) * 0.62, 0], b: [X - Math.cos(a) * 0.2, Y - Math.sin(a) * 0.2, 2.3 + 0.35 * h2(i, s, 1)], c: a }; });
-  const tip = (q: typeof P[0]): [number[], number[], number[]] => { const u = [q.b[0] - q.a[0], q.b[1] - q.a[1], q.b[2]], l = hy(u[0], u[1], u[2]), n = u.map((v) => v / l), o = [-Math.cos(q.c), -Math.sin(q.c), 0]; return [q.b.map((v, i) => v + n[i] * 0.42), q.b.map((v, i) => v + n[i] * 0.05 + o[i] * 0.24), q.b.map((v, i) => v - n[i] * 0.16 + o[i] * 0.2)]; };
-  const head = (x: number, y: number, z: number): number => { let e = 9; for (const q of P) { const [t, h1, h3] = tip(q); e = mn(e, capsule(x, y, z, q.b, t, 0.075, 0.012), capsule(x, y, z, q.b, h1, 0.05, 0.04), capsule(x, y, z, h1, h3, 0.04, 0.01)); } return e; };
-  return { f: (x, y, z) => { let e = head(x, y, z); for (const q of P) e = mn(e, capsule(x, y, z, q.a, q.b, 0.05, 0.042)); return mn(e, mx(hy(x - X, y - Y) - 0.13, ab(z - 1.72) - 0.08)); }, m: (x, y, z) => (head(x, y, z) < 0.015 ? BONE : ab(z - 1.72) < 0.09 && hy(x - X, y - Y) < 0.15 ? HIDE : BARK), v: (_x, _y, z) => 0.5 + (fr(z * 2.7) < 0.1 ? -1 : 0), box: round(X, Y, 0.85, 3.2), stand: true, d: X + Y };
-}
-/** How the great log hangs: from the ridge of its frame (`gallows`), so high and so far below it. */
-export const LOG = { up: 2.96, far: 2.16, half: 1.42, r: 0.3 };
-/** THE GREAT LOG on its two ropes, swung `an` (0: it hangs; over 0: drawn back) out of its frame at (X, Y), whose ridge runs along `t`: bark, raw at its ends, stakes through it whose points are charred. */
-export function log(X: number, Y: number, t: number, an: number, s: number): Put[] {
-  const V = turned(X, Y, t), c = [0, -Math.sin(an) * LOG.far, LOG.up - Math.cos(an) * LOG.far], tilt = 0.05 * Math.sin(an * 2), P = Array.from({ length: 11 }, (_, i) => { const u = -LOG.half + 0.24 + i * 0.24, a = i * 2.2 + 0.4, k = 0.62 + 0.12 * h2(i, s, 1); return { a: [u, c[1], c[2]], b: [u + 0.05, c[1] + Math.cos(a) * k, c[2] + Math.sin(a) * k] }; });
-  const body = (u: number, w: number, z: number): number => { const x = w - c[1], y = z - c[2] - tilt * u; return mx(hy(x, y) - LOG.r * (1 + 0.06 * Math.sin(at2(x, y) * 5 + s) + 0.05 * Math.sin(u * 3)), ab(u) - LOG.half); };
-  const spike = (u: number, w: number, z: number): [number, number] => { let e = 9, k = 0; for (const q of P) { const d = capsule(u, w, z, q.a, q.b, 0.07, 0.012); if (d < e) (e = d), (k = hy(w - c[1], z - c[2])); } return [e, k]; };
-  const rope = (u: number, w: number, z: number): number => { const q = ab(u) - 1.0; return mn(capsule(q, w, z, [0, 0, LOG.up], [0, c[1], c[2] + 0.2], 0.036, 0.036), mx(hy(w - c[1], z - c[2]) - LOG.r - 0.05, ab(q) - 0.09)); }, r = LOG.half + 0.4;
-  const y0 = mn(0, c[1]) - 0.85, y1 = mx(0, c[1]) + 0.85, C = Math.cos(t), S1 = Math.sin(t), xs: number[] = [], ys: number[] = []; for (const u of [-r, r]) for (const w of [y0, y1]) { xs.push(X + u * C - w * S1); ys.push(Y + u * S1 + w * C); }
-  return [{ f: V((u, w, z) => mn(body(u, w, z), spike(u, w, z)[0], rope(u, w, z)) * 0.88), box: [mn(...xs), mn(...ys), mx(0, c[2] - 0.8), mx(...xs), mx(...ys), LOG.up + 0.1], stand: true, d: X + Y + 0.04,
-    m: V((u, w, z) => { const b = body(u, w, z), [k, q] = spike(u, w, z), r0 = rope(u, w, z); return r0 < b && r0 < k ? PALM : k < b ? (q > 0.56 ? HEART : STRAW) : ab(u) > LOG.half - 0.03 ? STRAW : noise(u * 1.6, at2(w - c[1], z - c[2]) * 1.4, s) > 0.72 ? MOSS : BARK; }),
-    v: V((u, w, z) => { const b = body(u, w, z), [k, q] = spike(u, w, z), r0 = rope(u, w, z); return r0 < b && r0 < k ? (fr((z + u) * 9) < 0.4 ? -0.9 : 0.5) : k < b ? (q > 0.56 ? 1.0 : -0.4) : ab(u) > LOG.half - 0.03 ? (fr(hy(w - c[1], z - c[2]) * 11) < 0.4 ? -1.6 : -0.4) : (fr(at2(w - c[1], z - c[2]) * 2.6 + u * 0.2) < 0.24 ? -1.5 : 0.2); }) }];
-}
 /** WHAT HOLDS IT BACK: a stake in the ground and a rope from it to the log (`to`: from here, along x, y, up). `cut`: the rope lies there, the stake is split. */
 export function stake(X: number, Y: number, to: number[], s: number, cut: boolean): Put[] {
   const top = [0.05, 0.05, 0.62], n = 8, R = cut ? [[0, 0, 0.3], [0.25, 0.2, 0.05], [0.55, 0.1, 0.04], [0.7, 0.45, 0.04], [0.45, 0.6, 0.04]] : Array.from({ length: n + 1 }, (_, i) => { const t = i / n; return [top[0] + (to[0] - top[0]) * t, top[1] + (to[1] - top[1]) * t, top[2] - 0.08 + (to[2] - top[2]) * t - 0.16 * Math.sin(t * 3.14)]; });
@@ -251,4 +191,117 @@ export function stem(X: number, Y: number, way: number, s: number, part: number)
   const leaf = (x: number, y: number, z: number): number => { let e = 9; for (const q of V) { const u = q.b.map((v, i) => v - q.a[i]), l = hy(u[0], u[1], u[2]), t = mx(0, mn(1, ((x - q.a[0]) * u[0] + (y - q.a[1]) * u[1] + (z - q.a[2]) * u[2]) / (l * l))), wide = 0.075 * Math.sin(Math.PI * mn(1, t * 0.9 + 0.08)), dx = x - q.a[0] - u[0] * t, dy = y - q.a[1] - u[1] * t, dz = z - q.a[2] - u[2] * t, side = (dx * -u[1] + dy * u[0]) / (hy(u[0], u[1]) + 1e-6); e = mn(e, hy(mx(0, ab(side) - wide), hy(dx, dy, dz) * hy(dx, dy, dz) > side * side ? Math.sqrt(hy(dx, dy, dz) ** 2 - side * side) : 0) - 0.02); } return e; };
   const xs = [...R, ...V.map((q) => q.b)].map((q) => q[0]), ys = [...R, ...V.map((q) => q.b)].map((q) => q[1]), zs = [...R, ...V.map((q) => q.b)].map((q) => q[2]);
   return { f: (x, y, z) => mn(rod(x, y, z), leaf(x, y, z)) * 0.8, m: (x, y, z) => (leaf(x, y, z) < rod(x, y, z) ? (h2(Math.floor(z * 5), s, 7) > 0.7 ? STRAW : LEAF) : part ? (hy(x - R[0][0], y - R[0][1], z - R[0][2]) < 0.13 ? STRAW : BAMBOO) : z > H - 0.12 ? STRAW : BAMBOO), v: (x, y, z) => (leaf(x, y, z) < rod(x, y, z) ? 0.3 : fr(z / 0.34) < 0.12 ? -1.5 : 0.3), box: [mn(...xs) - 0.12, mn(...ys) - 0.12, mx(0, mn(...zs) - 0.1), mx(...xs) + 0.12, mx(...ys) + 0.12, mx(...zs) + 0.1], stand: true, d: X + Y + 0.02 * part };
+}
+
+// ------------------------------------------------------------------------------------------------------------------------------------------ the hunters' camp: weapons, trophies
+type P3 = [number, number, number];
+const len3 = (a: number[]): number => hy(a[0], a[1], a[2]), sub3 = (a: number[], b: number[]): P3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add3 = (a: number[], b: number[], k = 1): P3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], mix3 = (a: number[], b: number[], k: number): P3 => add3(a, sub3(b, a), k), dot3 = (a: number[], b: number[]): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], unit = (a: number[]): P3 => { const l = len3(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, cross3 = (a: number[], b: number[]): P3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+/** A limb through points, each with its own thickness; how far along it (0 to 1) a place is. */
+const limb = (P: number[][], R: number[], k = 0.05): F3 => (x, y, z) => { let e = 9; for (let i = 0; i + 1 < P.length; i++) e = melt(e, capsule(x, y, z, P[i], P[i + 1], R[i], R[i + 1]), k); return e; };
+const far = (P: number[][], x: number, y: number, z: number): number => { let e = 9, t = 0; const n = P.length - 1; for (let i = 0; i < n; i++) { const d = sub3(P[i + 1], P[i]), q = sub3([x, y, z], P[i]), k = mn(1, mx(0, dot3(q, d) / (dot3(d, d) + 1e-9))), f = len3(sub3(q, [d[0] * k, d[1] * k, d[2] * k])); if (f < e) (e = f), (t = (i + k) / n); } return t; };
+const boxOf = (P: number[][], r: number): number[] => [...[0, 1, 2].map((k) => mn(...P.map((p) => p[k])) - r), ...[0, 1, 2].map((k) => mx(...P.map((p) => p[k])) + r)];
+/** A CUSHION OF LEAVES, flat, each leaf whole and with its rib, the upper over the lower: [how far, how light]. */
+function cushion(C: number[], r: number[], s: number, size = 0.4): (x: number, y: number, z: number) => [number, number] {
+  const N = Math.round((70 * r[0] * r[1]) / (size * size * 6.2) + 26), L = Array.from({ length: N }, (_, i) => {
+    const z = 1 - 1.45 * ((i + 0.5) / N), a = i * 2.39996 + s, q = Math.sqrt(mx(0, 1 - z * z)), n = [q * Math.cos(a), q * Math.sin(a), z], g = unit([n[0] / r[0], n[1] / r[1], n[2] / r[2]]), t0 = unit([Math.cos(a) * 0.6 + 0.4 * (h2(i, 1, s) - 0.5), Math.sin(a) * 0.6 + 0.4 * (h2(i, 2, s) - 0.5), -0.75]), d = unit(add3(t0, g, -dot3(t0, g))), up = unit(add3(g, d, -0.32));
+    return { c: add3([C[0] + n[0] * r[0] * 0.95, C[1] + n[1] * r[1] * 0.95, C[2] + n[2] * r[2] * 0.95], up, 0.05 * h2(i, 3, s)), n: up, d: unit(add3(d, up, -dot3(d, up))), w: cross3(up, d), l: size * (0.85 + 0.35 * h2(i, 4, s)), t: (h2(i, 5, s) - 0.5) * 1.5 };
+  });
+  return (x, y, z) => {
+    const core = egg(x, y, z, C[0], C[1], C[2], r[0] * 0.88, r[1] * 0.88, r[2] * 0.85);
+    if (core > size * 1.9) return [core - size * 1.2, 0];
+    let e = core, t = -2.8;
+    for (const q of L) { const a = x - q.c[0], b = y - q.c[1], c = z - q.c[2]; if (a * a + b * b + c * c > size * size * 3) continue; const X = a * q.d[0] + b * q.d[1] + c * q.d[2], Y = a * q.w[0] + b * q.w[1] + c * q.w[2], Z = a * q.n[0] + b * q.n[1] + c * q.n[2], g = X / q.l, wide = size * 0.42 * mx(0.05, 1 - Math.pow(ab(g + 0.12), 2.2)), f = mx(ab(Z + (Y * Y) / size + 0.25 * X * X / size) - 0.02, ab(Y) - wide, ab(X) - q.l) * 0.8; if (f < e) (e = f), (t = q.t + (ab(Y) < 0.022 ? 1.2 : Y > 0 ? 0.35 : -0.45) - (g < -0.45 ? 1 : 0)); }
+    return [e, t];
+  };
+}
+/** THE TREE A LOG HANGS FROM: its trunk, that goes on up into the forest's roof, and the bough that reaches out over the lane, each through points and so thick; leaves in cushions at `C` ([middle, size]), dark as the roof they
+ *  belong to, so that nobody sees where the ropes are tied. `d`: how deep the leaves lie (over the lane). */
+export function boughTree(trunk: number[][], R0: number[], bough: number[][], R1: number[], C: [number[], number[]][], d: number, s: number): Put[] {
+  const X = trunk[0][0], Y = trunk[0][1], f0 = limb(trunk, R0, 0.2), f1 = limb(bough, R1, 0.2), out: Put[] = [];
+  const root = (x: number, y: number, z: number): number => (z < 1.1 ? 0.55 * ((1.1 - z) / 1.1) ** 2 * (1.0 + 0.8 * Math.sin(at2(x - X, y - Y) * 5 + s)) : 0);
+  const m: F3 = (x, y, z) => (noise(x * 1.6 + 3, y * 1.6 + z * 0.9, s) + 0.1 > 0.72 ? MOSS : BARK);
+  out.push({ f: (x, y, z) => (melt(f0(x, y, z) - 0.05 * Math.sin(at2(x - X, y - Y) * 8 + z * 0.5) - root(x, y, z), f1(x, y, z), 0.3)) * 0.68, m, v: (x, y, z) => (f1(x, y, z) < f0(x, y, z) ? (fr((x - y) * 0.9 + z * 1.6) < 0.22 ? -1.5 : 0) : fr(at2(x - X, y - Y) * 2.9 + 0.12 * Math.sin(z * 2)) < 0.24 ? -1.7 : 0.1), box: boxOf([...trunk, ...bough], mx(...R0) + 0.8).map((v, i) => (i === 2 ? 0 : v)), stand: true, d: X + Y + 0.6 });
+  C.forEach(([c, r], i) => { const q = cushion(c, r, s + 11 * i, 0.46 + 0.12 * h2(i, s, 5)); out.push({ f: (x, y, z) => q(x, y, z)[0] * 0.75, m: LEAF, v: (x, y, z) => q(x, y, z)[1] - 1.5 - 0.6 * h2(i, s, 6), box: [c[0] - r[0] - 0.7, c[1] - r[1] - 0.7, c[2] - r[2] - 0.8, c[0] + r[0] + 0.7, c[1] + r[1] + 0.7, c[2] + r[2] + 0.6], stand: true, d: d + 0.01 * i }); });
+  // (creepers that hang from it over the lane's edges)
+  C.slice(0, 4).forEach(([c, r], i) => { const a = i * 2.2 + s, x = c[0] + Math.cos(a) * r[0] * 0.7, y = c[1] + Math.sin(a) * r[1] * 0.7, l = 0.9 + 1.3 * h2(i, s, 7), P = [[x, y, c[2]], [x + 0.05, y - 0.03, c[2] - l * 0.6], [x + 0.02, y + 0.02, c[2] - r[2] - l]], g = limb(P, [0.045, 0.04, 0.02], 0.02); out.push({ f: (p, q, z) => mn(g(p, q, z), hy(p - x - 0.05, q - y + 0.03, (fr(z * 2.3) - 0.5) * 0.44) - 0.11 * (z < c[2] - 0.2 && z > c[2] - r[2] - l + 0.1 ? 1 : 0)) * 0.7, m: LEAF, v: (_p, _q, z) => -0.6 + (fr(z * 2.3) < 0.5 ? 0.9 : -0.6), box: boxOf(P, 0.18), stand: true, d: d + 0.005 }); });
+  return out;
+}
+/** THE RAM: a trunk as thick as a man's body on two ropes, its front a crown of long sharpened stakes, burnt at their points. It swings the way it points (`t`). `up`: how high its ropes are tied, `far`: how long they are. */
+export const RAM = { up: 4.7, far: 3.7, half: 1.5, r: 0.42, crown: 1.25, tie: 0.9 };
+/** `an`: how far it is drawn back; it hangs aslant then, its points low, its tail up. */
+export function ram(X: number, Y: number, t: number, an: number, s: number): Put[] {
+  const w = -Math.sin(an) * RAM.far, h = RAM.up - Math.cos(an) * RAM.far, tilt = 0.2 * mx(0, Math.sin(an)), c = Math.cos(tilt), n = Math.sin(tilt), V = turned(X, Y, t), L = (f: F3): F3 => V((u, b, z) => { const a = u - w, q = z - h; return f(a * c - q * n, b, a * n + q * c); });
+  const ST = Array.from({ length: 7 }, (_, i) => { const a = i * 1.0472 + 0.3, k = i ? 0.27 : 0.0, o = 0.24 + 0.2 * h2(i, s, 1); return { a: [RAM.half - 0.35, Math.cos(a) * k, Math.sin(a) * k], b: [RAM.half + RAM.crown * (0.78 + 0.3 * h2(i, s, 2)), Math.cos(a) * (k + o * (i ? 1 : 0.1)), Math.sin(a) * (k + o * (i ? 1 : 0.1))] }; });
+  const body = (u: number, b: number, z: number): number => { const a = at2(b, z); return mx(hy(b, z) - RAM.r * (1 + 0.05 * Math.sin(a * 5 + s) + 0.035 * Math.sin(u * 4 + a)) * (1 - 0.05 * u / RAM.half), u - RAM.half + 0.02, -u - RAM.half - 0.05 * Math.sin(b * 11 + z * 7)); };
+  const spike = (u: number, b: number, z: number): [number, number] => { let e = 9, k = 0; for (const q of ST) { const d = capsule(u, b, z, q.a, q.b, 0.13, 0.014); if (d < e) (e = d), (k = mn(1, mx(0, (u - q.a[0]) / (q.b[0] - q.a[0])))); } return [e, k]; };
+  const ring = (u: number, b: number, z: number): number => mn(...[-RAM.tie, RAM.tie, RAM.half - 0.16].map((q, i) => mx(ab(hy(b, z) - RAM.r - 0.03) - 0.05, ab(u - q) - (i === 2 ? 0.13 : 0.12))));
+  const all: F3 = (u, b, z) => mn(body(u, b, z), spike(u, b, z)[0], ring(u, b, z)), R = RAM.half + RAM.crown + 0.5, cx = X + Math.cos(t) * w, cy = Y + Math.sin(t) * w;
+  return [{ f: L((u, b, z) => all(u, b, z) * 0.85), box: [cx - R, cy - R, mx(0, h - 1.1), cx + R, cy + R, h + 1.1], stand: true, d: cx + cy + 0.04,
+    m: L((u, b, z) => { const e = body(u, b, z), [k, q] = spike(u, b, z), r = ring(u, b, z); return r < e && r < k ? PALM : k < e ? (q > 0.8 ? HEART : STRAW) : u < -RAM.half + 0.05 ? STRAW : noise(u * 1.5, at2(b, z) * 1.3, s) > 0.7 ? MOSS : BARK; }),
+    v: L((u, b, z) => { const e = body(u, b, z), [k, q] = spike(u, b, z), r = ring(u, b, z); return r < e && r < k ? (fr(u * 14) < 0.4 ? -1.0 : 0.6) : k < e ? (q > 0.8 ? 0.6 : 0.9 - 1.6 * q) : u < -RAM.half + 0.05 ? (fr(hy(b, z) * 10) < 0.4 ? -1.5 : -0.2) : fr(at2(b, z) * 2.4 + u * 0.15) < 0.24 ? -1.6 : 0.2; }) }];
+}
+/** ONE OF ITS ROPES as it hangs straight (the game leans it): from where it is tied down to the log. `q`: the fore one 1, the hind one -1. */
+export function ramRope(X: number, Y: number, t: number, q: number): Put[] {
+  const x = X + Math.cos(t) * RAM.tie * q, y = Y + Math.sin(t) * RAM.tie * q, z0 = RAM.up - RAM.far + RAM.r - 0.04;
+  return [{ f: (a, b, z) => (mx(hy(a - x, b - y) - 0.062 - 0.012 * Math.sin((z * 9 + at2(a - x, b - y)) * 3), z0 - z, z - RAM.up)) * 0.8, m: PALM, v: (a, b, z) => (fr(z * 4.6 + at2(a - x, b - y) / 6.2832) < 0.36 ? -1.2 : 0.6), box: round(x, y, 0.12, RAM.up + 0.02, z0), stand: true, d: X + Y }];
+}
+/** THE CAGE: the ribs of something very large, set in a ring, their ends brought together over it and tied with sinew; a tusk for a bolt across the gap in front. `broken`: struck in there: three of them burst out, the bolt lies. */
+export function ribCage(X: number, Y: number, s: number, broken: boolean): Put[] {
+  const N = 10, A0 = Math.PI / 4, ribs: { P: number[][]; k: number }[] = [];
+  for (let i = 0; i < N; i++) {
+    const a = A0 + ((i + 0.5) / N) * 6.2832, c = Math.cos(a), n = Math.sin(a), k = 0.92 + 0.16 * h2(i, s, 1), front = i === 0 || i === N - 1 || (broken && i === 1), up = 2.3 + 0.12 * h2(i, s, 2);
+    if (broken && front) { const o = a + (h2(i, s, 3) - 0.5) * 0.5, C1 = Math.cos(o), N1 = Math.sin(o); ribs.push({ P: [[X + c * 0.95, Y + n * 0.95, 0.06], [X + C1 * 1.35, Y + N1 * 1.35, 0.2], [X + C1 * 1.75 - N1 * 0.35, Y + N1 * 1.75 + C1 * 0.35, 0.12]], k }); ribs.push({ P: [[X + c * 0.98, Y + n * 0.98, 0], [X + c * 1.08, Y + n * 1.08, 0.42]], k }); continue; }
+    ribs.push({ P: [[X + c * 1.0 * k, Y + n * 1.0 * k, -0.05], [X + c * 1.2 * k, Y + n * 1.2 * k, 0.62], [X + c * 1.08 * k, Y + n * 1.08 * k, 1.28], [X + c * 0.62, Y + n * 0.62, 1.86], [X + c * 0.1 - n * 0.08, Y + n * 0.1 + c * 0.08, up]], k });
+  }
+  const R = ribs.map((q) => limb(q.P, q.P.length > 3 ? [0.105, 0.1, 0.088, 0.07, 0.045] : q.P.length > 2 ? [0.09, 0.08, 0.03] : [0.1, 0.075], 0.06)), near = (x: number, y: number, z: number): [number, number] => { let e = 9, k = 0; R.forEach((f, i) => { const d = f(x, y, z); if (d < e) (e = d), (k = i); }); return [e, k]; };
+  const out: Put[] = ribs.map((q, i) => ({ f: (x: number, y: number, z: number): number => R[i](x, y, z) * 0.9, m: (_x: number, _y: number, z: number): number => (z < 0.16 && noise(i, z * 4, s) > 0.4 ? MOSS : BONE), v: (x: number, y: number, z: number): number => { const t = far(q.P, x, y, z); return 0.5 - 0.9 * mx(0, 0.3 - z) / 0.3 + (fr(t * 5 + i * 0.37) < 0.1 ? -1.0 : 0) + (noise(x * 9, y * 9 + z * 3, s + i) > 0.72 ? -0.8 : 0); }, box: boxOf(q.P, 0.16), stand: true, d: X + Y + (Math.cos(A0 + ((i % N + 0.5) / N) * 6.2832) + Math.sin(A0 + ((i % N + 0.5) / N) * 6.2832)) * 0.5 }));
+  void near;
+  // (the sinew over it, wound many times, its ends hanging; hoops of it half way down)
+  out.push({ f: (x, y, z) => { const a = x - X, b = y - Y, r = hy(a, b); let e = mx(r - 0.17 - 0.03 * Math.sin(z * 40), ab(z - 2.16) - 0.13); e = mn(e, capsule(a, b, z, [0.12, 0.1, 2.1], [0.26, 0.16, 1.72], 0.03, 0.015), capsule(a, b, z, [-0.05, 0.16, 2.1], [0.02, 0.28, 1.6], 0.028, 0.014)); return e * 0.8; }, m: HIDE, v: (_x, _y, z) => (fr(z * 13) < 0.35 ? -1.4 : 0.5), box: round(X, Y, 0.42, 2.4, 1.5), stand: true, d: X + Y + 0.6 });
+  // (the bolt)
+  { const T: number[][] = broken ? [[X + 1.5, Y + 0.7, 0.13], [X + 1.0, Y + 1.35, 0.17], [X + 0.3, Y + 1.7, 0.12], [X - 0.2, Y + 1.75, 0.06]] : [[X + 1.24, Y + 0.12, 0.5], [X + 1.12, Y + 0.86, 0.72], [X + 0.6, Y + 1.24, 1.12], [X - 0.02, Y + 1.24, 1.62]], f = limb(T, [0.16, 0.145, 0.1, 0.02], 0.08); out.push({ f: (x, y, z) => f(x, y, z) * 0.9, m: TUSK, v: (x, y, z) => 0.7 + (fr(far(T, x, y, z) * 6) < 0.12 ? -1.1 : 0), box: boxOf(T, 0.2), stand: true, d: X + Y + 1.9 });
+    if (!broken) for (const k of [0.12, 0.72]) { const c = mix3(T[0], T[3], k), q = k < 0.5 ? [X + 1.14, Y + 0.3, 0.55] : [X + 0.28, Y + 1.12, 1.36]; out.push({ f: (x, y, z) => (hy(x - q[0], y - q[1], z - q[2]) - 0.2 + 0.02 * Math.sin((x + y + z) * 40)) * 0.8, m: HIDE, v: (x, y, z) => (fr((x - y + z) * 9) < 0.35 ? -1.2 : 0.5), box: [q[0] - 0.24, q[1] - 0.24, q[2] - 0.24, q[0] + 0.24, q[1] + 0.24, q[2] + 0.24], stand: true, d: X + Y + 1.95 }); void c; } }
+  return out;
+}
+/** THE OTHER CAGE, as HE left it: he stepped on it. Its ribs lie round his print, broken, all pointing away from it. */
+export function ribsTrodden(X: number, Y: number, s: number): Put[] {
+  const out: Put[] = [];
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * 6.2832 + 0.5 * h2(i, s, 1), c = Math.cos(a), n = Math.sin(a), r = 1.3 + 0.12 * h2(i, s, 2), l = 0.8 + 0.6 * h2(i, s, 3), b = (i & 1 ? 1 : -1) * (0.35 + 0.35 * h2(i, s, 4)), at = (k: number, w: number, z: number): number[] => [X + c * (r + l * k) - n * w, Y + n * (r + l * k) + c * w, z];
+    const P = [at(0, 0, 0.0), at(0.3, b * 0.18, 0.2), at(0.68, b * 0.5, 0.26), at(1, b * 1.05, 0.06)], f = limb(P, i % 3 ? [0.13, 0.125, 0.1, 0.035] : [0.13, 0.125, 0.115, 0.1], 0.08);
+    out.push({ f: (x, y, z) => mx(f(x, y, z), -z) * 0.9, m: (x, y, z) => (far(P, x, y, z) < 0.05 || (i % 3 === 0 && far(P, x, y, z) > 0.97) ? HEART : z < 0.08 ? EARTH : BONE), v: (x, y, z) => { const t = far(P, x, y, z); return t < 0.07 ? 0.6 : 0.5 + (fr(t * 3.4 + i * 0.3) < 0.1 ? -1.1 : 0); }, box: boxOf(P, 0.16), stand: false, d: X + Y + (c + n) });
+  }
+  // (what still stands of the ring: stumps, split where they gave)
+  for (let i = 0; i < 8; i++) { const a = ((i + 0.4) / 8) * 6.2832, c = Math.cos(a), n = Math.sin(a), h = 0.2 + 0.26 * h2(i, s, 6), P = [[X + c * 1.12, Y + n * 1.12, -0.05], [X + c * 1.26, Y + n * 1.26, h]], f = limb(P, [0.13, 0.115]); out.push({ f: (x, y, z) => mx(f(x, y, z), z - h + 0.5 * ((x - X) * c + (y - Y) * n - 1.2) + 0.05 * Math.sin((x - y) * 30)) * 0.85, m: (x, y, z) => (z > h - 0.06 + -0.4 * ((x - X) * c + (y - Y) * n - 1.22) ? HEART : BONE), v: () => 0.4, box: boxOf(P, 0.18), stand: false, d: X + Y + 1.1 * (c + n) }); }
+  // (the bolt, snapped; the sinew that held them)
+  const T: number[][] = [[X - 1.5, Y + 0.75, 0.14], [X - 1.05, Y + 1.3, 0.16], [X - 0.45, Y + 1.55, 0.1]], g = limb(T, [0.15, 0.13, 0.09], 0.08);
+  out.push({ f: (x, y, z) => mx(g(x, y, z), -z) * 0.9, m: (x, y, z) => (far(T, x, y, z) > 0.96 ? STRAW : TUSK), v: () => 0.6, box: boxOf(T, 0.2), stand: false, d: X + Y + 0.6 });
+  return out;
+}
+/** WHO CAMPS HERE: a finback's skull as tall as a man, on a trunk rammed into the ground, its jaw hanging, a few spines of its sail still on its neck; spears lean on the trunk. It looks along `t`. */
+export function trophy(X: number, Y: number, t: number, s: number): Put[] {
+  const V = turned(X, Y, t), Z = 1.62, out: Put[] = [], bone = (u: number, w: number, z: number): number => 0.7 + (noise(u * 5, w * 5 + z * 4, s) > 0.7 ? -0.9 : 0) + (z < Z - 0.3 ? -0.4 : 0.2);
+  // (the post, split at its head where the skull is driven on; leather round it)
+  out.push({ f: (x, y, z) => { const a = at2(x - X, y - Y); return mn(mx(hy(x - X + 0.05 * z, y - Y + 0.03 * z) - 0.21 - 0.02 * Math.sin(a * 5) - 0.12 * mx(0, 0.3 - z), z - Z - 0.1), mx(ab(hy(x - X + 0.05 * z, y - Y + 0.03 * z) - 0.23) - 0.05, ab(z - 1.12) - 0.13)) * 0.85; }, m: (_x, _y, z) => (ab(z - 1.12) < 0.14 ? HIDE : BARK), v: (x, y, z) => (ab(z - 1.12) < 0.14 ? (fr(z * 12) < 0.35 ? -1.2 : 0.5) : fr(at2(x - X, y - Y) * 2.6) < 0.25 ? -1.4 : 0.3), box: round(X, Y, 0.5, Z + 0.2), stand: true, d: X + Y });
+  // (the skull: long, low, a high crest over the eyes, a hole one could put one's head in for each eye, one before it for the nose)
+  const holes = (u: number, w: number, z: number): number => mn(egg(u, ab(w), z, 0.0, 0.34, Z + 0.4, 0.21, 0.26, 0.17), egg(u, ab(w), z, 0.52, 0.32, Z + 0.24, 0.17, 0.22, 0.1), egg(u, ab(w), z, 1.3, 0.16, Z + 0.24, 0.1, 0.1, 0.06));
+  const skull = (u: number, w: number, z: number): number => {
+    let e = melt(egg(u, w, z, -0.05, 0, Z + 0.36, 0.52, 0.42, 0.38), capsule(u, w * 0.86, z, [0.2, 0, Z + 0.24], [1.42, 0, Z + 0.1], 0.3, 0.155), 0.18);
+    e = melt(e, capsule(u, ab(w), z, [-0.32, 0.24, Z + 0.72], [0.34, 0.2, Z + 0.56], 0.1, 0.07), 0.08);
+    e = melt(e, egg(u, w, z, 1.4, 0, Z + 0.1, 0.22, 0.2, 0.15), 0.08);
+    return cutOut(mx(e, Z + 0.02 - z - 0.04 * Math.sin(u * 9)), holes(u, w, z), 0.03);
+  };
+  const teeth = (lo: boolean) => (u: number, w: number, z: number): number => { let e = 9; for (let i = 0; i < 9; i++) { const q = 0.28 + i * 0.145, r = 0.245 - 0.075 * ((q - 0.28) / 1.2), l = (i % 3 === 1 ? 0.27 : 0.16) * (lo ? 0.8 : 1); e = mn(e, lo ? capsule(u, ab(w), z, [q, r * 0.92, 0], [q + 0.03, r, l], 0.044, 0.008) : capsule(u, ab(w), z, [q, r, Z + 0.06], [q - 0.03, r + 0.015, Z - l], 0.05, 0.008)); } return e; }, up = teeth(false), dn = teeth(true);
+  out.push({ f: V((u, w, z) => mn(skull(u, w, z), up(u, w, z)) * 0.85), m: V((u, w, z) => (up(u, w, z) < skull(u, w, z) ? TUSK : holes(u, w, z) < 0.05 ? HEART : BONE)), v: V((u, w, z) => (up(u, w, z) < skull(u, w, z) ? 1.2 : holes(u, w, z) < 0.05 ? -2.2 : bone(u, w, z))), box: round(X, Y, 1.75, Z + 0.95, Z - 0.3), stand: true, d: X + Y + 0.05 });
+  // (the lower jaw hangs open from its hinge)
+  const J = (f: F3): F3 => V((u, w, z) => { const a = u + 0.12, q = z - Z + 0.05, c = Math.cos(0.42), n = Math.sin(0.42); return f(a * c - q * n, w, a * n + q * c); });
+  const jaw = (u: number, w: number, z: number): number => { const r = 0.27 - 0.1 * mx(0, u) / 1.4; return mx(melt(capsule(u, ab(w), z, [0, 0.29, 0], [1.3, 0.13, -0.05], 0.1, 0.075), capsule(u, w, z, [1.3, -0.1, -0.05], [1.34, 0.1, -0.05], 0.09, 0.09), 0.06), -(r + 9)); };
+  out.push({ f: J((u, w, z) => mn(jaw(u, w, z), dn(u, w, z - 0.02)) * 0.85), m: J((u, w, z) => (dn(u, w, z - 0.02) < jaw(u, w, z) ? TUSK : BONE)), v: J((u, w, z) => (dn(u, w, z - 0.02) < jaw(u, w, z) ? 1.1 : bone(u, w, Z) - 0.5)), box: round(X, Y, 1.7, Z + 0.3, Z - 1.1), stand: true, d: X + Y + 0.04 });
+  // (what is left of its neck and sail: three joints, their spines like a hand of blades, a rag of the skin between two)
+  const SP = [0, 1, 2, 3].map((i) => ({ a: [-0.42 - 0.2 * i, 0, Z + 0.42 - 0.13 * i], b: [-0.62 - 0.42 * i, 0.03 * (i % 2), Z + 1.55 - 0.2 * i - (i === 2 ? 0.5 : 0)] }));
+  out.push({ f: V((u, w, z) => { let e = 9; SP.forEach((q, i) => { e = mn(e, melt(egg(u, w, z, q.a[0], 0, q.a[2], 0.15, 0.2, 0.14), capsule(u, w, z, q.a, q.b, 0.09, 0.03), 0.05)); void i; }); return e * 0.85; }), m: BONE, v: V((u, w, z) => bone(u, w, z) - (z < Z + 0.4 ? 0.6 : 0)), box: round(X, Y, 2.0, Z + 1.7, Z - 0.3), stand: true, d: X + Y - 0.02 });
+  out.push({ f: V((u, w, z) => { const a = SP[0], b = SP[1], k = mn(1, mx(0, (z - Z - 0.3) / 1.05)), p = mix3(a.a, a.b, k), q = mix3(b.a, b.b, k); return mx(ab(w - 0.02 * Math.sin(z * 9)) - 0.022, u - p[0], q[0] - u, Z + 0.45 - z, z - Z - 1.12 - 0.12 * Math.sin(u * 14)) * 0.8; }), m: CRIMSON, v: V((u, _w, z) => 0.4 + (fr((u + z * 0.2) * 9) < 0.3 ? -1.1 : 0)), box: round(X, Y, 1.4, Z + 1.4, Z + 0.3), stand: true, d: X + Y - 0.01 });
+  // (three spears against the post, broad blades of bone)
+  for (let i = 0; i < 3; i++) { const a = t + 1.9 + i * 0.62, A1 = [X + Math.cos(a) * 0.95, Y + Math.sin(a) * 0.95, 0], B1 = [X - 0.06 + Math.cos(a) * 0.17, Y - 0.05 + Math.sin(a) * 0.17, 1.5], d = unit(sub3(B1, A1)), T = add3(B1, d, 0.75), H = add3(B1, d, 0.28), sd = unit(cross3(d, [Math.cos(a), Math.sin(a), 0.2])); out.push({ f: (x, y, z) => { const q = sub3([x, y, z], H), l = dot3(q, d), w = dot3(q, sd), rest = Math.sqrt(mx(0, dot3(q, q) - l * l - w * w)), g = mn(1, mx(0, l / 0.47)); return mn(capsule(x, y, z, A1, H, 0.052, 0.046), mx(ab(w) - 0.12 * Math.sin(Math.PI * mn(1, 0.25 + 0.75 * g)), rest - 0.03, -l, l - 0.47), hy(x - H[0], y - H[1], z - H[2]) - 0.085) * 0.85; }, m: (x, y, z) => { const l = dot3(sub3([x, y, z], H), d); return l > 0.07 ? BONE : l > -0.09 ? HIDE : BARK; }, v: (x, y, z) => (dot3(sub3([x, y, z], H), d) > 0.07 ? 1.0 : 0.4), box: boxOf([A1, T], 0.18), stand: true, d: X + Y + Math.cos(a) + Math.sin(a) }); }
+  return out;
 }

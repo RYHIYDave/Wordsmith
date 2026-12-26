@@ -162,7 +162,7 @@ func _to(at: Vector2, near := 0.8, secs := 12.0) -> bool:
 
 
 ## THE WHOLE WAY, as one goes who looks about: [where, what he does there]. The film of the place is this walk.
-const WAY := [[Vector2(43.2, 134.6), ""], [Vector2(48.6, 134.2), ""], [Vector2(54.2, 129.6), ""], [Vector2(58.8, 134.4), ""], [Vector2(67.6, 135.2), ""], [Vector2(77.6, 131.4), ""], [Vector2(84.2, 135.2), ""], [Vector2(87.0, 130.4), ""], [Vector2(83.6, 120.8), ""], [Vector2(80.4, 111.4), ""],
+const WAY := [[Vector2(43.2, 134.6), ""], [Vector2(48.6, 134.2), ""], [Vector2(54.2, 129.6), ""], [Vector2(58.8, 134.4), ""], [Vector2(67.6, 135.2), ""], [Vector2(77.6, 131.4), ""], [Vector2(84.2, 135.2), ""], [Vector2(87.0, 130.4), ""], [Vector2(81.8, 121.0), "strike:80.5,119.5"], [Vector2(82.2, 120.9), "wait:2.0"], [Vector2(80.4, 111.4), ""],
 	[Vector2(86.0, 103.4), "strike:86.4,102.0"], [Vector2(85.6, 102.6), ""], [Vector2(77.6, 98.4), "strike:76.5,96.5"], [Vector2(77.2, 101.6), "wait:1.3"], [Vector2(70.9, 106.0), "wait:0.7"], [Vector2(70.6, 103.6), "swipe"], [Vector2(64.6, 101.4), ""], [Vector2(55.6, 100.8), ""], [Vector2(47.6, 99.6), ""], [Vector2(50.6, 92.4), ""], [Vector2(48.2, 84.6), ""], [Vector2(47.0, 73.8), "wait:2.9"], [Vector2(46.4, 69.0), ""], [Vector2(46.0, 60.6), "wait:0.8"]]
 
 
@@ -291,11 +291,12 @@ func _traps() -> void:
 	await _snap("t2_chest")
 	print("TROLLWAY its chest's state is %d, he stands at %s" % [P[2]["state"], h.world])
 	# (the first log: a brute in its lane, he beside the stake)
-	var foe = _foe("brute", Vector2(73.8, 98.2))
+	var foe = _foe("brute", Vector2(74.2, 100.4))
+	foe.stun_for(6.0, "", true)
 	await _stand(Vector2(77.3, 97.2), Vector2(-0.8, -0.5), 0.4)
 	var was: float = foe.life
 	P[5]["state"] = 1
-	for i in 16:
+	for i in 24:
 		await M._wait(0.1)
 		if i % 2 == 1:
 			await _snap("t3_log%02d" % i)
@@ -303,10 +304,10 @@ func _traps() -> void:
 	if is_instance_valid(foe):
 		foe.hurt(99999.0)
 	# (the second: he himself in its lane)
-	await _stand(Vector2(86.2, 107.6), Vector2(-1, 0), 0.4)
+	await _stand(Vector2(82.6, 117.2), Vector2(-1, 0), 0.4)
 	var mine: float = h.life
 	P[6]["state"] = 1
-	for i in 10:
+	for i in 14:
 		await M._wait(0.1)
 		if i % 2 == 1:
 			await _snap("t4_log%02d" % i)

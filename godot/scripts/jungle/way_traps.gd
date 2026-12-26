@@ -1,24 +1,28 @@
 ## WHAT THE HUNTERS HAVE LEFT IN THEIR CAMP on the way to the Troll Chieftain (jungle/troll_way.gd makes it and steps it). All of it is for playing with, none of it is a punishment: it
 ## stands in plain sight, somebody has to let it go, and IT HITS THE MONSTERS HARDER THAN HIM.
-##   A STAKE holds each GREAT LOG back by its rope: struck (it is a prop, props.gd), it splits, and the log comes: over its lane and back, slower every time, till it hangs. Who stands in the lane
-##     as it passes low is struck once by each pass: the hero a sixth of his life (as spikes: traps.gd), a monster half of its own; both are thrown the way it goes.
+##   TWO GREAT LOGS hang from the trees at the rim, drawn back among the leaves, a crown of sharpened stakes before each; a STAKE holds each by its rope. Struck (it is a prop, props.gd), it
+##     splits, and the log comes out of the leaves, the way it points, across its lane, and back; slower every time, till it hangs. Who stands in the lane as it passes low is struck once by
+##     each pass: the hero a sixth of his life (as spikes: traps.gd), a monster half of its own; both are thrown the way it goes, and out of the lane.
 ##   THE NET lies under leaves that are a little too tidy: whoever walks onto it is hauled up in it. The hero: till he swipes, or a moment longer; a monster hangs there for a good while. Once.
-##   THE CAGE: struck in, its chest opens to whoever comes near.
-## The log's picture is one of nine; between two of them it is leaned over from where its ropes are tied, so that it goes as smoothly as the screen does.
+##   THE CAGE of ribs: struck in, its chest opens to whoever comes near.
+## A log has two pictures, drawn back aslant and level; the game carries the one or the other along its way, turns it a little, and leans its two ropes after it from where they are tied.
 extends RefCounted
 
 const Iso := preload("res://scripts/iso.gd")
-## (src/art/troll_way.ts: LOGS, SWING, NET, PROPS; troll_way_things.ts LOG)
-const LOGS := [[Vector2(73.8, 97.9), 0.0, 5], [Vector2(86.2, 107.2), PI / 2.0, 6]]
-const SWING := [1.08, 0.82, 0.55, 0.28, 0.0, -0.28, -0.52, -0.74, -0.92]
-const FAR := 2.16
-const TIED := 2.96
-const HALF := 1.42
+## (src/art/troll_way.ts: LOGS, HELD, NET, PROPS; troll_way_things.ts RAM): [over which place it hangs, which way it points, its stake]
+const LOGS := [[Vector2(74.2, 98.2), PI / 2.0, 5], [Vector2(81.6, 117.3), -0.4367, 6]]
+const HELD := 0.8
+const FAR := 3.7
+const TIED := 4.7
+const TIE := 0.9
+const THICK := 0.42
+const TAIL := 1.6
+const POINTS := 2.7
 const NET := Vector2(70.9, 106.0)
 const CAGE := 4
 const CAGED := 2
 ## (how long a swing takes there and back; how soon it tires; how much of a life it costs)
-const BEAT := 2.3
+const BEAT := 2.9
 const TIRES := 0.10
 const HERO_SHARE := 1.0 / 6.0
 const FOE_SHARE := 0.5
@@ -41,12 +45,16 @@ func lay(w, c) -> void:
 	city = c
 	for i in LOGS.size():
 		var q: Array = LOGS[i]
-		var n := Vector2(-sin(q[1]), cos(q[1]))
-		var g := {"i": i, "at": q[0], "along": Vector2(cos(q[1]), sin(q[1])), "way": n, "prop": q[2], "t": -1.0, "an": SWING[0], "struck": [], "side": 0.0, "pics": [], "shade": null}
+		var to := Vector2(cos(q[1]), sin(q[1]))
+		var g := {"i": i, "at": q[0], "way": to, "side": Vector2(-to.y, to.x), "prop": q[2], "t": -1.0, "an": HELD, "struck": [], "goes": 0.0, "pics": [], "ropes": [], "shade": null}
 		for st in city._movers["log%d" % i]["steps"]:
-			g["pics"].append([st[0], st[0].offset])
-			# (never seen through: it goes by too fast, and its holes would swing with it)
-			st[0].material = city._ground_mat
+			g["pics"].append([st[0], st[0].offset + st[0].position])
+		# (never seen through: they go by too fast, and their holes would swing with them)
+		for key in ["ropef%d" % i, "ropeh%d" % i]:
+			var rope: Sprite2D = city._movers[key]["steps"][0][0]
+			g["ropes"].append([rope, rope.offset + rope.position, 1.0 if key.begins_with("ropef") else -1.0])
+		for p in g["pics"] + g["ropes"]:
+			p[0].material = city._ground_mat
 		var s := Sprite2D.new()
 		s.texture = city._sheet
 		s.centered = false
@@ -84,11 +92,12 @@ func step(dt: float) -> void:
 	if _caged and int(_prop(CAGE).get("state", 0)) == 1:
 		_caged = false
 		_prop(CAGED)["state"] = 0
+		_sound("jun_cage", 1.0, Vector2(87.4, 101.2))
 		way.hero.kick(4.0)
 	for g in logs:
 		if g["t"] < 0.0 and int(_prop(g["prop"]).get("state", 0)) == 1:
 			g["t"] = 0.0
-			_sound("chained_taut", 0.9, g["at"])
+			_sound("jun_log_cut", 1.0, g["at"])
 		if g["t"] >= 0.0 and g["t"] < 30.0:
 			_swing(g, dt)
 	_net(dt)
@@ -96,7 +105,7 @@ func step(dt: float) -> void:
 
 # --- the logs ---
 
-## Where the log's middle is, across its lane (tiles from under its frame), and how high.
+## Where the log's middle is, along its lane (tiles from under where it hangs), and how high.
 static func over(an: float) -> float:
 	return -sin(an) * FAR
 
@@ -105,91 +114,107 @@ static func high(an: float) -> float:
 	return TIED - cos(an) * FAR
 
 
+## How far it hangs aslant, its points low (as its first picture is drawn).
+static func aslant(an: float) -> float:
+	return 0.2 * maxf(0.0, sin(an))
+
+
 func _swing(g: Dictionary, dt: float) -> void:
 	var was: float = g["an"]
 	g["t"] += dt
 	var t: float = g["t"]
 	# (a rope that is cut lets go in an instant: it starts at once, and is fastest where it hangs lowest)
-	var an: float = SWING[0] * cos(TAU * t / BEAT) * exp(-TIRES * t - 0.018 * t * t)
+	var an: float = HELD * cos(TAU * t / BEAT) * exp(-TIRES * t - 0.014 * t * t)
 	g["an"] = an
-	var side := signf(an - was)
-	if side != g["side"]:
-		g["side"] = side
+	var goes := signf(was - an)
+	if goes != g["goes"]:
+		g["goes"] = goes
 		g["struck"] = []
+		# (its sound is loudest three quarters of a second in, as the log is at its lowest)
 		if t < 11.0:
-			_sound("chained_swing", 1.0 * clampf(1.1 - t * 0.09, 0.15, 1.0), g["at"])
+			_sound("jun_log_swing", clampf(1.1 - t * 0.09, 0.15, 1.0), g["at"], 16.0)
 	_show(g)
-	var fast := absf(over(an) - over(was)) / maxf(dt, 0.001)
-	if fast < 1.1:
+	if absf(over(an) - over(was)) / maxf(dt, 0.001) < 1.3:
 		return
-	# (everybody it sweeps over on the way from where it was to where it is)
+	var to: Vector2 = g["way"] * goes
+	# (everybody it goes over on the way from where it was to where it is)
 	for m in way.monsters.list if way.monsters != null else []:
-		if _takes(m) and not g["struck"].has(m.get_instance_id()) and _sweeps(g, was, an, m.world, minf(m.r, 0.6)):
-			g["struck"].append(m.get_instance_id())
-			var to: Vector2 = g["way"] * signf(over(an) - over(was))
-			m.hurt(maxf(1.0, roundf(m.max_life * FOE_SHARE)))
-			m.throw_from(m.world - to, 2.6, 0.24)
+		if _takes(m) and not g["struck"].has(m.get_instance_id()) and _meets(g, was, an, m.world, minf(m.r, 0.6)):
 			_hit(g, m.world)
+			g["struck"].append(m.get_instance_id())
+			m.hurt(maxf(1.0, roundf(m.max_life * FOE_SHARE)))
+			m.throw_from(m.world - to - _aside(g, m.world) * 0.5, 2.6, 0.24)
 	var h = way.hero
-	if h.alive and not g["struck"].has(-1) and h._act != "lunge" and h._invuln <= 0.0 and _sweeps(g, was, an, h.world, 0.3):
+	if h.alive and not g["struck"].has(-1) and h._act != "lunge" and h._invuln <= 0.0 and _meets(g, was, an, h.world, 0.3):
+		_hit(g, h.world)
 		g["struck"].append(-1)
 		h.trap_by = "a swinging log"
 		h.hurt(h.max_life * HERO_SHARE, true)
 		h.trap_by = ""
 		# (out of its lane, that it does not meet him again on its way back)
-		var to: Vector2 = g["way"] * signf(over(an) - over(was))
-		h.knock(to, clampf(3.0 - (h.world - g["at"]).dot(to), 1.2, 3.2))
-		_hit(g, h.world)
+		h.knock((to * 0.8 + _aside(g, h.world) * 1.5).normalized(), 2.0)
 
 
+## To which side of its lane somebody stands.
+func _aside(g: Dictionary, p: Vector2) -> Vector2:
+	return g["side"] * (1.0 if (p - g["at"]).dot(g["side"]) >= 0.0 else -1.0)
+
+
+## (one blow is heard for each pass, however many it hits)
 func _hit(g: Dictionary, at: Vector2) -> void:
-	way.hero.kick(9.0)
-	_sound("cf_club", 1.0, g["at"], 20.0)
+	if g["struck"].is_empty():
+		way.hero.kick(10.0)
+		_sound("jun_log_hit", 1.0, g["at"], 20.0)
 	city._burst(Iso.to_screen(at.x, at.y) - Vector2(0, 26), 16, 170.0)
 
 
-static func _sweeps(g: Dictionary, was: float, an: float, p: Vector2, r: float) -> bool:
-	if minf(high(was), high(an)) > 1.5:
+static func _meets(g: Dictionary, was: float, an: float, p: Vector2, r: float) -> bool:
+	if minf(high(was), high(an)) > 1.75:
 		return false
 	var d: Vector2 = p - g["at"]
-	if absf(d.dot(g["along"])) > HALF + 0.12 + r:
+	if absf(d.dot(g["side"])) > THICK + 0.1 + r:
 		return false
 	var v := d.dot(g["way"])
-	return v > minf(over(was), over(an)) - 0.5 - r and v < maxf(over(was), over(an)) + 0.5 + r
+	return v > minf(over(was), over(an)) - TAIL - r and v < maxf(over(was), over(an)) + POINTS + r
 
 
-## The picture nearest to how it hangs, leaned the rest of the way; its shade on the ground under it.
+## The picture nearest to how it hangs, carried there and turned the rest of the way; its ropes leaned after it; its shade on the ground under it.
 func _show(g: Dictionary) -> void:
 	var an: float = g["an"]
-	var k := 0
-	for i in SWING.size():
-		if absf(SWING[i] - an) < absf(SWING[k] - an):
-			k = i
+	var k := 0 if an > 0.42 else 1
 	city._show("log%d" % g["i"], k)
 	var s: Sprite2D = g["pics"][k][0]
-	# (from where its ropes are tied, in dots of the picture)
-	var tied: Vector2 = Iso.to_screen(g["at"].x, g["at"].y) - Vector2(0, TIED * city.ZPX) - s.position
-	var a := _dots(g, SWING[k])
-	var b := _dots(g, an)
-	var by: Vector2 = (b - a) / maxf(a.y, 1.0)
-	var M := Transform2D(Vector2(1, 0), Vector2(by.x, 1.0 + by.y), Vector2.ZERO)
-	var off: Vector2 = g["pics"][k][1]
-	# (leaned about that place: what the lean moves it by is taken off again, in the picture's own measure)
-	var give: Vector2 = M.affine_inverse() * (-Vector2(by.x, by.y) * tied.y)
-	s.transform = Transform2D(M.x, M.y, s.position)
-	s.offset = off + give
+	var of: float = HELD if k == 0 else 0.0
+	# (its own way on the screen, a tile of it; what a turn does to the dots along it: the farther before its middle, the lower)
+	var e: Vector2 = Iso.to_screen(g["way"].x, g["way"].y)
+	var more: float = (sin(aslant(an)) - sin(aslant(of))) * city.ZPX / e.length_squared()
+	var M := Transform2D(Vector2(1.0, more * e.x), Vector2(0.0, 1.0 + more * e.y), Vector2.ZERO)
 	var w: Vector2 = g["at"] + g["way"] * over(an)
 	var foot := Iso.to_screen(w.x, w.y)
+	var O := Vector2(0, foot.y + 1.0)
+	s.transform = Transform2D(M.x, M.y, O)
+	s.offset = M.affine_inverse() * (_mid(g, an) - O) + g["pics"][k][1] - _mid(g, of)
 	var sh: Sprite2D = g["shade"]
 	sh.region_rect = s.region_rect
 	sh.offset = s.offset
-	sh.transform = city._laid(foot, false, w) * Transform2D(M.x, M.y, s.position - foot)
+	sh.transform = city._laid(foot, false, w) * Transform2D(M.x, M.y, O - foot)
+	for q in g["ropes"]:
+		var tie: Vector2 = g["at"] + g["way"] * TIE * q[2]
+		var top := Iso.to_screen(tie.x, tie.y) - Vector2(0, TIED * city.ZPX)
+		# (as it is drawn it hangs straight down to the log at rest)
+		var straight: float = (FAR - THICK) * city.ZPX
+		var ring: Vector2 = g["at"] + g["way"] * (over(an) + TIE * q[2] * cos(aslant(an)))
+		var to := Iso.to_screen(ring.x, ring.y) - Vector2(0, (high(an) - TIE * q[2] * sin(aslant(an)) + THICK) * city.ZPX) - top
+		var N := Transform2D(Vector2(1, 0), to / straight, Vector2.ZERO)
+		var P := Vector2(0, foot.y - 1.0)
+		q[0].transform = Transform2D(N.x, N.y, P)
+		q[0].offset = N.affine_inverse() * (top - P) + q[1] - top
 
 
-## The log's middle from where it is tied, on the screen.
-func _dots(g: Dictionary, an: float) -> Vector2:
-	var w: Vector2 = g["way"] * over(an)
-	return Iso.to_screen(w.x, w.y) + Vector2(0, (TIED - high(an)) * city.ZPX)
+## The log's middle on the screen.
+func _mid(g: Dictionary, an: float) -> Vector2:
+	var w: Vector2 = g["at"] + g["way"] * over(an)
+	return Iso.to_screen(w.x, w.y) - Vector2(0, high(an) * city.ZPX)
 
 
 # --- the net ---
@@ -232,7 +257,7 @@ func _net(dt: float) -> void:
 			if u < 1.0:
 				on.append(q)
 			else:
-				_sound("step_stone", 0.8, NET)
+				_sound("jun_net_down", 1.0, NET)
 	net["who"] = on
 	if on.is_empty():
 		net["state"] = 2
@@ -250,7 +275,7 @@ func _haul() -> void:
 	net["state"] = 1
 	net["t"] = 0.0
 	city._show("net0", 1)
-	_sound("chain_snap", 0.8, NET)
+	_sound("jun_net_up", 1.0, NET)
 	var at := Iso.to_screen(NET.x, NET.y)
 	for i in 4:
 		city._burst(at + Vector2(-24 + 16 * i, -10 - 6 * (i % 2)), 10, 210.0)

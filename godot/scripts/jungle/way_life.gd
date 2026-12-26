@@ -45,14 +45,37 @@ render_mode unshaded;
 uniform float t = 0.0;
 uniform float strong = 0.0;
 uniform float walk = 0.0;
+uniform vec2 here;       // where it is, from the hall's middle, dots
 varying vec2 at;
+// (the giants it falls on, the nearest first: foot, how thick, how far the shade is thrown aside on it: troll_city_jungle.ts GIANTS)
+const vec4 TRUNK[3] = { vec4(-900.0, 400.0, 104.0, -13.0), vec4(-1210.0, 360.0, 90.0, 11.0), vec4(-1010.0, 150.0, 96.0, 34.0) };
 float two(vec2 a) { return mod(2.0 * a.x + 3.0 * a.y, 4.0); }
+float h1(float x) { return fract(sin(x * 127.1) * 43758.5453); }
 float rod(vec2 p, vec2 a, vec2 b, float ra, float rb) { vec2 d = b - a; float k = clamp(dot(p - a, d) / dot(d, d), 0.0, 1.0); return length(p - a - d * k) - mix(ra, rb, k); }
 float egg(vec2 p, vec2 a, vec2 r) { return (length((p - a) / r) - 1.0) * min(r.x, r.y); }
 void vertex() { at = VERTEX; }
 void fragment() {
 	vec2 g = floor(at / 2.0) * 2.0 + 1.0;
-	vec2 p = vec2(g.x, -g.y) / 236.0;
+	vec2 w = here + g;
+	// (it ends where the wall stands on the landing, and beside the wall where the ground begins)
+	float foot = w.x > -1112.0 ? 373.0 + (w.x + 829.0) * 0.5 : 254.0 - (w.x + 1112.0) * 0.485;
+	foot -= 3.0 * h1(floor(w.x / 6.0));
+	if (w.y > foot) { discard; }
+	float aside = 46.0, full = 0.3;
+	bool wall = w.x > -1123.0 && w.y > 173.0 + (w.x + 1123.0) * 0.5;
+	if (wall) { aside = 0.0; full = 1.0; }
+	else {
+		for (int i = 0; i < 3; i++) {
+			float u = (w.x - TRUNK[i].x) / TRUNK[i].z;
+			if (abs(u) < 1.0 && w.y < TRUNK[i].y + 14.0) {
+				// (round the trunk it bends away; in the ridges of its bark its edge is torn)
+				aside = TRUNK[i].w + 30.0 * (1.0 - sqrt(1.0 - u * u)) + 5.0 * h1(floor(w.x / 7.0)) + 3.0 * h1(floor(w.x / 7.0) + floor(w.y / 26.0) * 3.0);
+				full = 1.0 - 0.35 * u * u;
+				break;
+			}
+		}
+	}
+	vec2 p = vec2(g.x + aside, -g.y) / 262.0;
 	// (thrown by a fire: it jumps a little, the more the higher)
 	p.x += (0.010 * sin(t * 11.0) + 0.006 * sin(t * 27.0)) * p.y;
 	p.y *= 1.0 + 0.012 * sin(t * 9.0 + 1.0);
@@ -82,13 +105,15 @@ void fragment() {
 	a = min(a, rod(h, vec2(-0.02, 0.86), vec2(-0.075, 0.935), 0.03, 0.004));
 	a = min(a, rod(h, vec2(0.00, 0.86), vec2(0.035, 0.955), 0.03, 0.004));
 	float grid = (4.0 * two(mod(floor(at / 2.0), 2.0)) + two(floor(mod(floor(at / 2.0), 4.0) / 2.0)) + 0.5) / 16.0;
-	float k = smoothstep(0.012, -0.012, a) * strong * smoothstep(0.0, 0.10, p.y);
-	COLOR = vec4(0.03, 0.06, 0.10, 0.78 * floor(k * 4.0 + grid) / 4.0);
+	float k = smoothstep(0.014, -0.014, a) * strong * full;
+	COLOR = vec4(0.04, 0.07, 0.13, 0.60 * floor(k * 4.0 + grid) / 4.0);
 }
 """
 const HEAD_OF_STAIR := Vector2(46.3, 65.4)
-## (the giants beside it, that his fire lights too: he goes by over them, from the one end to the other)
-const GIANTS := [Vector2(43.2, 68.4), Vector2(35.6, 79.6)]
+## HIS STEP FAR OFF behind the trees: once where the prints begin to be fresh, once in the camp, three of them each; the ground gives a little, and the water in his prints trembles.
+const FAR_STEPS := [Vector2(86.6, 127.6), Vector2(67.2, 102.2)]
+## (the giants beside it, that his fire lights too: he goes by over them, from the one end to the other; dots from the hall's middle)
+const GIANTS := [Vector2(-806, 362), Vector2(-1400, 366)]
 const BUTTERFLIES := [[Vector2(41.4, 131.2), "f6c25a"], [Vector2(75.6, 130.8), "f4ead0"], [Vector2(79.2, 137.6), "f6a04a"], [Vector2(88.0, 131.4), "f4ead0"], [Vector2(83.6, 127.4), "f6c25a"], [Vector2(74.0, 107.4), "f6a04a"], [Vector2(84.4, 104.4), "f4ead0"], [Vector2(53.4, 103.6), "f6c25a"]]
 const DRAGONFLIES := [[Vector2(46.0, 130.6), "e4603a"], [Vector2(55.4, 131.2), "e8b03c"], [Vector2(54.8, 137.8), "e4603a"]]
 ## THE FLOCKS: where they sit unseen, how near he may come, how many
@@ -104,6 +129,9 @@ var _fish: Array = []
 var _rings: Array = []     # [at (dots), born, how large]
 var _birds: Array = []     # {at, way, born, high, gone}
 var _went: Array = []
+var _heard: Array = []
+var _steps: Array = []     # when his far steps fall
+var _shook := -9.0
 var _leaves: Array = []    # [at, speed, born, lives, kind]
 var _stems: Array = []
 var _shafts: Array = []
@@ -191,7 +219,7 @@ func lay(w, c, flat: Node2D, stands: Node2D) -> void:
 	_glow = _sheet(GLOW, HEAD_OF_STAIR, Rect2(-640, -370, 1280, 740))
 	_warm = _sheet(GLOW, Vector2(39.6, 73.0), Rect2(-624, -360, 1248, 720))
 	_warm.position.y -= 190.0
-	_shade = _sheet(SHADE, GIANTS[0], Rect2(-170, -284, 340, 288))
+	_shade = _sheet(SHADE, Vector2(46, 46), Rect2(-240, -316, 460, 320))
 
 
 func _sheet(code: String, at: Vector2, r: Rect2) -> Polygon2D:
@@ -235,17 +263,19 @@ func _step_top(dt: float) -> void:
 		M.set_shader_parameter("walk", u * 3.0 * TAU)
 		# (heavy on each foot: he gets on by steps, not evenly)
 		var on: float = u + 0.012 * sin(u * 3.0 * TAU * 2.0)
-		_shade.position = Iso.to_screen(GIANTS[0].x, GIANTS[0].y).lerp(Iso.to_screen(GIANTS[1].x, GIANTS[1].y), on).round() - Vector2(0, roundf(5.0 * absf(sin(u * 3.0 * TAU))))
+		var here: Vector2 = GIANTS[0].lerp(GIANTS[1], on).round() - Vector2(0, roundf(5.0 * absf(sin(u * 3.0 * TAU))))
+		_shade.position = city._mid_at + here
+		M.set_shader_parameter("here", here)
 		M.set_shader_parameter("strong", smoothstep(0.0, 0.12, u) * smoothstep(1.0, 0.88, u))
 		if int(u * 6.0) > _trod:
 			_trod = int(u * 6.0)
 			way.hero.kick(2.5)
-			way.traps._sound("chief_plants", 0.35, h)
+			_far_step(1.0)
 	elif _trod < 90:
 		if _by > 4.6:
 			_trod = 90
 			way.hero.kick(6.0)
-			way.traps._sound("chief_end_settles", 0.5, h)
+			way.main.sfx.play("jun_lies_down")
 			leaves_up(Iso.to_screen(h.x, h.y) + Vector2(0, -260), 14)
 
 
@@ -264,6 +294,7 @@ func step(dt: float) -> void:
 	_step_fish(dt)
 	_step_stems(dt)
 	_step_birds()
+	_step_far()
 	_step_top(dt)
 	_step_wade(dt)
 	_low.queue_redraw()
@@ -278,7 +309,7 @@ func _step_frog(dt: float) -> void:
 	if _f["hop"] < 0.0 and _f["left"] == 0 and h.distance_to(_f["at"]) < 2.4:
 		# (into the river, three leaps of it)
 		_f["left"] = 3
-		way.traps._sound("bog_step", 0.6, _f["at"])
+		way.traps._sound("jun_frog", 1.0, _f["at"])
 	if _f["hop"] < 0.0 and _f["left"] > 0:
 		_f["hop"] = 0.0
 		_f["from"] = _f["at"]
@@ -293,7 +324,7 @@ func _step_frog(dt: float) -> void:
 			if _f["left"] == 0:
 				_f["gone"] = true
 				_frog.visible = false
-				way.traps._sound("step_water", 0.8, _f["at"])
+				way.traps._sound("jun_frog_jump", 1.0, _f["at"])
 		else:
 			_f["at"] = _f["from"].lerp(_f["to"], minf(1.0, _f["hop"]))
 	_frog.position = Iso.to_screen(_f["at"].x, _f["at"].y)
@@ -375,6 +406,21 @@ func _draw_low() -> void:
 		_low.draw_colored_polygon(up, Color(0.05, 0.17, 0.21, 0.62))
 		# (its back, a shade lighter)
 		_low.draw_line(p + v * L * 0.34, p - v * L * 0.12 + n * sin(_t * fast - 2.4 + q["n"]) * 0.8, Color(0.36, 0.60, 0.50, 0.55), 1.0)
+	# (his step far off: the water in every print of his shivers, ring in ring)
+	var shook := _t - _shook
+	if shook < 0.9:
+		for p in way.head["prints"]:
+			if not _here(Vector2(p[0], p[1]), 640.0):
+				continue
+			var at := Iso.to_screen(p[0], p[1])
+			for j in 2:
+				var r := 4.0 + 13.0 * shook - 5.0 * j
+				if r < 2.0:
+					continue
+				var L := PackedVector2Array()
+				for i in 13:
+					L.append((at + Vector2(cos(i * TAU / 12.0) * r, sin(i * TAU / 12.0) * r * 0.5)).round())
+				_low.draw_polyline(L, Color(0.80, 0.93, 0.80, 0.85 * (1.0 - shook / 0.9)), 1.0)
 	for e in _rings:
 		var u: float = (_t - e[1]) / 1.6
 		for j in 2:
@@ -463,13 +509,30 @@ func _lean(q: Array, about: Vector2, by: Vector2, off: Vector2) -> void:
 
 # --- the flocks ---
 
+func _far_step(loud: float) -> void:
+	_shook = _t
+	way.hero.kick(2.5 * loud)
+	way.main.sfx.play("jun_far_step", linear_to_db(loud))
+
+
+func _step_far() -> void:
+	for i in FAR_STEPS.size():
+		if not i in _heard and way.hero.world.distance_to(FAR_STEPS[i]) < 2.6:
+			_heard.append(i)
+			for k in 3:
+				_steps.append(_t + 0.2 + 0.95 * k)
+	while not _steps.is_empty() and _t >= _steps[0]:
+		_steps.pop_front()
+		_far_step(0.7)
+
+
 func _step_birds() -> void:
 	for i in FLOCKS.size():
 		var q: Array = FLOCKS[i]
 		if i in _went or way.hero.world.distance_to(q[0]) > q[1]:
 			continue
 		_went.append(i)
-		way.traps._sound("cq_birdup", 0.7, q[0], 20.0)
+		way.traps._sound("jun_flock", 1.0, q[0], 20.0)
 		for k in q[2]:
 			var at: Vector2 = q[0] + Vector2(_r(k, 21 + i) - 0.5, _r(k, 31 + i) - 0.5) * 4.6
 			_birds.append({"at": Iso.to_screen(at.x, at.y), "way": Vector2(130.0 + 80.0 * _r(k, 41), -36.0 + 90.0 * (_r(k, 51) - 0.5)), "born": _t + 0.07 * k + 0.1 * _r(k, 61), "up": 95.0 + 60.0 * _r(k, 71), "n": k, "tile": at, "white": i == 0})

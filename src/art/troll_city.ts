@@ -212,6 +212,6 @@ export function layCity(layout: Layout, J: Jungle, way: Floor | null = null): La
   const movers: Mover[] = [], M = (kind: string, i: number, p: number[], steps: (Put[] | null)[]): void => { movers.push({ kind, i, x: p[0], y: p[1], steps } as Mover); };
   Q.camps.forEach((c, i) => M('camp', i, c.at, [c.up, c.down]));
   movers.push(...(W.wayMovers() as unknown as Mover[]));
-  return { movers, more: { way: { logs: W.LOGS, swing: W.SWING, net: W.NET, props: W.PROPS.map((p) => p.what) }, fire: Q.fire, camps: Q.camps.map((c) => [c.n, ...c.at]), pulls: Q.pulls, stones: Q.stones.map((c) => c.map((v) => Math.round(v * 100) / 100)), camp: [MID, MID, 9, 10, 14], sun: SUN, lies: LIES, street: STREET.end, pick: [GRASS, MOSS, EARTH].map((m) => A.rowOf(m)) } } as unknown as Laid;
+  return { movers, more: { way: { logs: W.LOGS, net: W.NET, props: W.PROPS.map((p) => p.what) }, fire: Q.fire, camps: Q.camps.map((c) => [c.n, ...c.at]), pulls: Q.pulls, stones: Q.stones.map((c) => c.map((v) => Math.round(v * 100) / 100)), camp: [MID, MID, 9, 10, 14], sun: SUN, lies: LIES, street: STREET.end, pick: [GRASS, MOSS, EARTH].map((m) => A.rowOf(m)) } } as unknown as Laid;
 }
 void [BAMBOO, BARK, BONE, HIDE, LEAF, PALM, STONE, TUSK];
