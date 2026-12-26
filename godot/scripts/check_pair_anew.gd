@@ -559,6 +559,47 @@ func _marks() -> void:
 			i += 1
 		if i < q[4].size():
 			print("MARKS WRONG: %s: only %d of its pictures" % [q[0], i])
+	# THE GROUND CUT OPEN, HIS DYE, BOTH PAIRS THROWN, looked at (`--at=cut`)
+	if M._arg("at") == "" or "cut" in M._arg("at").split(","):
+		D._over(9.0)
+		D.hem = {}
+		boss.world = home + Vector2(-3.4, 0.6)
+		quill.world = home + Vector2(1.0, -5.0)
+		boss.h2.armed = false
+		boss.h2.act = null
+		quill.h2.act = null
+		h.world = home + Vector2(2.6, 1.6)
+		h._place()
+		_open(D, [home - u * 3.6 + D.left(u) * 1.2, home + u * 4.0 + D.left(u) * 1.2])
+		for i in 9:
+			D.bleeds(home + Vector2(-3.0 + i * 0.55, 2.2 + 0.3 * sin(i * 2.0)), 0.5 + 0.13 * i, Vector2(1, 0.15 * sin(i)).normalized())
+			for k in 5:
+				_calm()
+				await M.get_tree().process_frame
+		await _snap("cut_00")
+		for k in 60:
+			_calm()
+			await M.get_tree().process_frame
+		await _snap("cut_01")
+		D.seam = {}
+	if boss.art.has("toss2") and (M._arg("at") == "" or "throw" in M._arg("at").split(",")):
+		D.seam = {}
+		D.at = ""
+		boss.world = home - u * 2.4
+		h.world = boss.world + u * 5.0
+		h._place()
+		boss.life = boss.max_life * 0.4
+		boss.h2.begin(boss, "scraper:toss", h, u)
+		for i in 44:
+			for k in (4 if i < 16 else 9):
+				_calm()
+				boss._cd = 0.0
+				D.at = ""
+				h.life = h.max_life
+				h.world = boss.world.lerp(h.world, 1.0) + D.left(u) * 0.04
+				await M.get_tree().process_frame
+			await _snap("throw_%02d" % i)
+			print("MARKS throw %d: %s, empty %d, %s %s" % [i, boss.h2.doing(), boss.h2.empty_, D.thrown.get("state", "-"), D.also.get("state", "-")])
 	print("MARKS done")
 
 

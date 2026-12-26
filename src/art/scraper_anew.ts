@@ -49,7 +49,7 @@ export const STRIPS: readonly { on: 'body' | 'tail' | 'arm0' | 'arm1'; p: V3; n:
 ];
 
 /** Its pose: that of art/scraper.ts, and which way each claw points (its own frame). */
-export interface SaPose extends SrPose { way?: [V3, V3]; /** The claw whose shears are gone from it: thrown (1 its right). */ bare?: number }
+export interface SaPose extends SrPose { way?: [V3, V3]; /** The claw whose shears are gone from it, thrown: 0 its left, 1 its right, 2 both. */ bare?: number }
 
 export interface Claw { hand: V3; elbow: V3; wrist: V3; fwd: V3; inward: V3; up: V3 }
 /** Its claw `k`: how it lies (its own frame). Its blades' flat is rolled out toward the side it is on, so that they are seen broad. */
@@ -239,7 +239,7 @@ export function scraperSolid(fr: SaFrame): Solid7 {
     // (their springs' heads: a horn collar)
     b.loft(`${n}c`, horn, [Q(-1.2, 12.2, 8.6), Q(1.6, 11, 7.6)], { cap: [true, true] });
     // (thrown: an empty socket, dark, with a horn lip)
-    if (P.bare === k) { b.loft(`${n}socket`, dark, [Q(1.7, 9.4, 6.2), Q(-1, 5, 3)], { cap: [true, true] }); continue; }
+    if (P.bare === k || P.bare === 2) { b.loft(`${n}socket`, dark, [Q(1.7, 9.4, 6.2), Q(-1, 5, 3)], { cap: [true, true] }); continue; }
     shears(n, at3(W(c.hand), F, 0), F, I, U, side, P.open[k], P.glint);
   }
   // --- ITS FACE: the dark under its beak, small limbs at work in it; the eyes, large, on stalks -------------------------------------------------------------------

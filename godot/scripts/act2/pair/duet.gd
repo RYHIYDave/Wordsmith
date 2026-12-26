@@ -308,9 +308,11 @@ const TOSS_WIDE := 0.62
 const TOSS_FROM := 1.7
 const FETCH_PACE := 3.0
 var thrown := {}
+## (below half of his life THE OTHER PAIR after it, his left ones, to where the hero is running)
+var also := {}
 var in_vain := 0
 var _ran_at := -1.0
-var _flown: Sprite2D = null
+var _flown: Array = []
 
 
 ## Whether he throws them now, at one so far off as `far`.
@@ -340,68 +342,139 @@ func toss_way(m) -> Dictionary:
 	return {"u": u, "far": far}
 
 
-func toss(m, way: Dictionary) -> void:
+func toss(m, way: Dictionary, second := false, faster := 1.0) -> void:
 	in_vain = 0
-	told.append("he throws his shears")
-	thrown = {"at": m.world + (way["u"] as Vector2) * TOSS_FROM, "u": way["u"], "far": maxf(TOSS_FROM + 0.4, float(way["far"])), "gone": TOSS_FROM, "turned": 0.0, "state": "flies", "struck": false, "by": m.h2.act}
+	told.append("he throws the other pair too" if second else "he throws his shears")
+	var T := {"at": m.world + (way["u"] as Vector2) * TOSS_FROM, "u": way["u"], "far": maxf(TOSS_FROM + 0.4, float(way["far"])), "gone": TOSS_FROM, "turned": 0.0, "state": "flies", "struck": false, "by": m.h2.act, "pace": TOSS_PACE * faster}
+	if second:
+		also = T
+	else:
+		thrown = T
 
 
 func _step_thrown(dt: float) -> void:
-	var T := thrown
-	if T.is_empty():
-		if _flown != null and _flown.visible:
-			_flown.visible = false
-		return
-	if T["state"] == "flies":
-		var go := minf(TOSS_PACE * dt, float(T["far"]) - float(T["gone"]))
-		T["gone"] = float(T["gone"]) + go
-		T["at"] = (T["at"] as Vector2) + (T["u"] as Vector2) * go
-		T["turned"] = float(T["turned"]) + dt * 26.0
-		if not T["struck"] and up(sa) and A1.open_to(hero) and hero.world.distance_to(T["at"]) <= TOSS_WIDE + A1.HERO_R:
-			T["struck"] = true
-			sa.h2.blow(sa, hero, 0.8 * weight(sa))
-			hero.knock(T["u"], 1.0)
-			hero.kick(5.0)
-		if float(T["gone"]) >= float(T["far"]) - 0.01:
-			T["state"] = "sticks"
-			_sound("pair_stuck")
-			hero.kick(2.0)
-	if not up(sa) and T["state"] == "sticks":
-		# (he is dead: they lie where they stuck)
-		pass
+	_step_one(thrown, dt)
+	_step_one(also, dt)
 	_draw_loose()
 
 
-## Where he has bled his dye, his socket open: [place, since when, how big].
+func _step_one(T: Dictionary, dt: float) -> void:
+	if T.is_empty():
+		return
+	if T["state"] != "flies":
+		T["stuck"] = float(T.get("stuck", 0.0)) + dt
+		return
+	var go := minf(float(T["pace"]) * dt, float(T["far"]) - float(T["gone"]))
+	T["gone"] = float(T["gone"]) + go
+	T["at"] = (T["at"] as Vector2) + (T["u"] as Vector2) * go
+	T["turned"] = float(T["turned"]) + dt * 26.0
+	if not T["struck"] and up(sa) and A1.open_to(hero) and hero.world.distance_to(T["at"]) <= TOSS_WIDE + A1.HERO_R:
+		T["struck"] = true
+		sa.h2.blow(sa, hero, 0.8 * weight(sa))
+		hero.knock(T["u"], 1.0)
+		hero.kick(5.0)
+	if float(T["gone"]) >= float(T["far"]) - 0.01:
+		T["state"] = "sticks"
+		_sound("pair_stuck")
+		hero.kick(2.0)
+
+
+## Where he has bled his dye, his socket open: [place, since when, how big, which way it was flung or dragged, its own number].
 var bled: Array = []
-func bleeds(p: Vector2, big: float) -> void:
-	bled.append([p, clock, big])
-	if bled.size() > 40:
+var _bled_n := 0
+func bleeds(p: Vector2, big: float, way := Vector2.RIGHT) -> void:
+	_bled_n += 1
+	bled.append([p, clock, big, way, _bled_n])
+	if bled.size() > 46:
 		bled.pop_front()
 
 
 ## (he has them again, or needs them no more)
-func has_shears() -> void:
-	thrown = {}
+func has_shears(second := false) -> void:
+	if second:
+		also = {}
+	else:
+		thrown = {}
 
 
 ## Where they lie, or fly: his own picture of them (src/art/pair_anew_moves.ts `spun`).
 func _draw_loose() -> void:
 	if sa == null or not is_instance_valid(sa) or sa.art == null or not sa.art.has("spun") or _marks == null:
 		return
-	if _flown == null:
-		_flown = Sprite2D.new()
-		_flown.centered = false
-		_flown.material = Pair.ink("scraper_anew").duplicate()
-		_marks.add_child(_flown)
 	var n: int = sa.art.count(0, "spun")
-	var f: Dictionary = sa.art.frame(0.0, 1.0, "spun", posmod(int(float(thrown["turned"]) / TAU * n), n))
-	_flown.texture = f["tex"]
-	_flown.offset = f["offset"]
-	_flown.flip_h = f["flip"]
-	_flown.scale = Vector2.ONE * float(f["scale"]) * 0.5 * LOOSE_BIG
-	_flown.visible = true
-	_flown.position = (Iso.to_screen(thrown["at"].x, thrown["at"].y) - Vector2(0.0, 5.0 if thrown["state"] == "flies" else 0.0)).round()
+	for i in 2:
+		var T: Dictionary = [thrown, also][i]
+		if T.is_empty():
+			if _flown.size() > i:
+				_flown[i][0].visible = false
+				_flown[i][1].visible = false
+				_flown[i][2].visible = false
+			continue
+		if _flown.size() <= i:
+			while _flown.size() <= i:
+				var two: Array = []
+				# (its own shade on the ground, and itself over it)
+				for dark in [true, false]:
+					var s := Sprite2D.new()
+					s.centered = false
+					if dark:
+						var M := ShaderMaterial.new()
+						M.shader = Shader.new()
+						M.shader.code = "shader_type canvas_item; render_mode unshaded; void fragment() { COLOR = vec4(0.05, 0.03, 0.14, texture(TEXTURE, UV).r > 0.001 ? 0.55 : 0.0); }"
+						s.material = M
+					else:
+						s.material = Pair.ink("scraper_anew").duplicate()
+					floor_signs.add_child(s)
+					two.append(s)
+				# (and the gleam on its blades at each turn)
+				var g := Node2D.new()
+				g.draw.connect(_gleam.bind(g, _flown.size()))
+				floor_signs.add_child(g)
+				two.append(g)
+				_flown.append(two)
+		var f: Dictionary = sa.art.frame(0.0, 1.0, "spun", posmod(int(float(T["turned"]) / TAU * n), n))
+		var flies: bool = T["state"] == "flies"
+		var foot: Vector2 = Iso.to_screen(T["at"].x, T["at"].y)
+		# (it goes out of his claw a man's knee high and comes down as it goes; stuck, it trembles)
+		var high := 0.0
+		var jolt := Vector2.ZERO
+		if flies:
+			var k := clampf((float(T["gone"]) - TOSS_FROM) / maxf(0.1, float(T["far"]) - TOSS_FROM), 0.0, 1.0)
+			high = 24.0 * (1.0 - k * k)
+		else:
+			var a: float = T.get("stuck", 0.0)
+			jolt = Vector2(sin(a * 95.0) * 5.0, sin(a * 80.0 + 1.0) * 1.5) * exp(-a * 4.5)
+		_flown[i][2].visible = flies
+		_flown[i][2].position = foot - Vector2(0.0, high)
+		_flown[i][2].queue_redraw()
+		for d in 2:
+			var s: Sprite2D = _flown[i][d]
+			s.texture = f["tex"]
+			s.offset = f["offset"]
+			s.flip_h = f["flip"]
+			s.scale = Vector2.ONE * float(f["scale"]) * 0.5 * LOOSE_BIG
+			s.visible = d == 1 or flies
+			s.position = (foot + (Vector2(5.0 + high * 0.5, 3.0 + high * 0.25) if d == 0 else Vector2(0.0, -high) + jolt)).round()
+
+
+func _gleam(on: Node2D, i: int) -> void:
+	var T: Dictionary = [thrown, also][i]
+	if T.is_empty() or T["state"] != "flies":
+		return
+	# (the wind of it, torn, behind it; and twice a turn the low sun on a blade)
+	var a: float = T["turned"]
+	for j in 3:
+		var P := PackedVector2Array()
+		for q in 7:
+			var an := a + j * TAU / 3.0 - q * 0.16
+			P.append(Vector2(cos(an) * (30.0 + 5.0 * j), sin(an) * (15.0 + 2.5 * j)))
+		on.draw_polyline(P, Color(0.96, 0.94, 0.9, 0.5), 2.0)
+	var k := fposmod(a / PI, 1.0)
+	if k < 0.34:
+		var at_ := Vector2(cos(a) * 22.0, sin(a) * 11.0)
+		var r := 15.0 * (1.0 - k / 0.34) + 4.0
+		for way: Vector2 in [Vector2(1, 0), Vector2(0, 1), Vector2(0.45, 0.45), Vector2(0.45, -0.45)]:
+			on.draw_line(at_ - way * r, at_ + way * r, Color("fff6dc"), 2.0)
 
 
 const LOOSE_BIG := 2.0
@@ -1885,7 +1958,7 @@ func fell(m) -> void:
 		o.h2.let_go(o)
 	if m == ql and sa != null and is_instance_valid(sa):
 		# (he will have her needle: his shears are where they are)
-		sa.h2.bare = false
+		sa.h2.whole()
 	alone = true
 	_left_at = clock
 	_lies = m.world
@@ -1983,8 +2056,10 @@ func signs() -> Array:
 		# (he runs to where he begins it: the ground is scored already)
 		var u: Vector2 = _net["u"]
 		out.append([_way(_net["a"], u, 0.55, 3.95 + float(_net["far"]), 0.66 + HR), clampf(0.12 + 0.2 * t, 0.0, 0.42), "cut", _by_way("rip", _net["a"], u, 0.55, 3.95 + float(_net["far"]), 0.66 + HR)])
-	if not thrown.is_empty() and thrown["state"] == "flies" and not thrown["struck"]:
-		out.append([_lane(thrown["at"], thrown["u"], -0.2, float(thrown["far"]) - float(thrown["gone"]) + TOSS_WIDE + HR, TOSS_WIDE + HR), 1.0, "cut", {"id": "toss", "o": thrown["at"], "u": thrown["u"], "from": -0.2, "to": float(thrown["far"]) - float(thrown["gone"]) + TOSS_WIDE + HR, "half": TOSS_WIDE + HR, "flies": true}])
+	for T in [thrown, also]:
+		if T.is_empty() or T["state"] != "flies" or T["struck"]:
+			continue
+		out.append([_lane(T["at"], T["u"], -0.2, float(T["far"]) - float(T["gone"]) + TOSS_WIDE + HR, TOSS_WIDE + HR), 1.0, "cut", {"id": "toss", "o": T["at"], "u": T["u"], "from": -0.2, "to": float(T["far"]) - float(T["gone"]) + TOSS_WIDE + HR, "half": TOSS_WIDE + HR, "flies": true}])
 	for m in [sa, ql]:
 		if not up(m) or m.h2.act == null:
 			continue
@@ -2001,7 +2076,7 @@ func signs() -> Array:
 			"scraper:jab":
 				if a < m.h2.JAB_HIT:
 					out.append([_rod(o + u * m.h2.JAB_BLADE[0].x + l * m.h2.JAB_BLADE[0].y, o + u * m.h2.JAB_BLADE[1].x + l * m.h2.JAB_BLADE[1].y, 0.3 + HR), a / m.h2.JAB_HIT, "sewn", {"id": "jab", "o": o, "foot": o, "u": u, "tip": 4.5, "a": o + u * m.h2.JAB_BLADE[0].x + l * m.h2.JAB_BLADE[0].y, "b": o + u * m.h2.JAB_BLADE[1].x + l * m.h2.JAB_BLADE[1].y, "r": 0.3 + HR}])
-			"scraper:toss":
+			"scraper:toss", "scraper:toss2":
 				if a < m.h2.TOSS_GO and m.h2.toss_to.has("u"):
 					out.append([_lane(o, m.h2.toss_to["u"], TOSS_FROM - 0.4, float(m.h2.toss_to["far"]) + TOSS_WIDE + HR, TOSS_WIDE + HR), a / m.h2.TOSS_GO, "cut", {"id": "toss", "o": o, "u": m.h2.toss_to["u"], "from": TOSS_FROM - 0.4, "to": float(m.h2.toss_to["far"]) + TOSS_WIDE + HR, "half": TOSS_WIDE + HR}])
 			"scraper:lance":
@@ -2156,11 +2231,13 @@ func danger(m, id: String, rate: float, pad: float) -> Dictionary:
 			return {"shape": "lane", "at": m.world, "face": u, "hand": 1, "f0": 0.4, "f1": 3.8 + e, "l0": minf(l0, l1), "l1": maxf(l0, l1), "len": m.h2.HIT / rate, "until": (m.h2.HIT + 0.05) / rate}
 		"scraper:jab":
 			return {"shape": "lane", "at": m.world, "face": u, "hand": 1, "f0": 1.2, "f1": 4.7 + e, "l0": -0.35 - e, "l1": 0.25 + e, "len": m.h2.JAB_HIT, "until": m.h2.JAB_HIT + 0.05}
-		"scraper:toss":
+		"scraper:toss", "scraper:toss2":
+			var second := id == "scraper:toss2"
 			return {"shape": "fn", "len": m.h2.TOSS_GO, "until": 1.05, "fn": func(p: Vector2) -> bool:
-				var w: Dictionary = m.h2.toss_to if thrown.is_empty() else thrown
+				var T: Dictionary = also if second else thrown
+				var w: Dictionary = m.h2.toss_to if T.is_empty() else T
 				var d: Vector2 = p - m.world
-				return w.has("u") and absf(d.cross(w["u"])) < TOSS_WIDE + e and d.dot(w["u"]) > (0.0 if thrown.is_empty() else float(thrown["gone"]) - 0.6) and d.dot(w["u"]) < float(w["far"]) + 0.5}
+				return w.has("u") and absf(d.cross(w["u"])) < TOSS_WIDE + e and d.dot(w["u"]) > (0.0 if T.is_empty() else float(T["gone"]) - 0.6) and d.dot(w["u"]) < float(w["far"]) + 0.5}
 		"scraper:lance":
 			return {"shape": "lane", "at": m.world, "face": u, "hand": 1, "f0": -0.6, "f1": 4.2 + float(m.h2._far), "l0": -0.55 - e, "l1": 0.55 + e, "len": 0.7, "until": 0.75 + float(m.h2._far) / m.h2.LANCE_PACE}
 		"scraper:rip":
@@ -2205,12 +2282,7 @@ class _Marks extends Node2D:
 	func _draw() -> void:
 		_ground()
 		for q in duet.bled:
-			var age: float = duet.clock - float(q[1])
-			if age < 7.0:
-				var c := _px(q[0])
-				var r: float = 7.0 * float(q[2]) * clampf(0.4 + age * 4.0, 0.0, 1.0)
-				_oval(c + Vector2(1, 1), r * 1.25, r * 0.62, Color(0.16, 0.03, 0.14, 0.7 * clampf((7.0 - age) / 2.0, 0.0, 1.0)))
-				_oval(c, r, r * 0.5, Color(Color("a02440"), 0.9 * clampf((7.0 - age) / 2.0, 0.0, 1.0)))
+			_splash(q)
 		_hem_lies()
 		_pinned()
 		_reaches()
@@ -2219,7 +2291,59 @@ class _Marks extends Node2D:
 	const SHINE := Color("444064")
 	const HOT := Color("ff4f8a")
 	const STONE := Color("cec4ca")
+	const DEEP: Array[Color] = [Color("2a1a4c"), Color("4a3468")]
+	## (the courses of earth under the paving: from, to, dots under the far edge)
+	const COURSES := [[0.0, 3.0, Color("8a7488")], [3.0, 8.0, Color("6c4a58")], [8.0, 11.0, Color("8c6460")], [11.0, 17.0, Color("553a5c")], [17.0, 20.0, Color("6a4a68")], [20.0, 25.0, Color("3c2858")]]
+	const LIP_PALE: Array[Color] = [Color("d6ccd0"), Color("c0b4bc"), Color("e2d8d8")]
+	const LIP_DARK: Array[Color] = [Color("5e4c66"), Color("4e3e5a"), Color("6e5a72")]
 	const EARTH: Array[Color] = [Color("140c20"), Color("28182e"), Color("4e2e3a")]
+
+	## HIS DYE where it fell: flung along a way, heavy at one end and thin at the other, drops thrown on ahead of it, combed through by his legs where he went over it; darker at the rim, and it dries brown.
+	func _splash(q: Array) -> void:
+		var age: float = duet.clock - float(q[1])
+		if age > 11.0:
+			return
+		var n: int = q[4]
+		var big := 9.0 * float(q[2]) * clampf(0.55 + age * 5.0, 0.0, 1.0)
+		var c := _px(q[0])
+		var w: Vector2 = q[3]
+		var way := Iso2.to_screen(w.x, w.y).normalized()
+		var side := Vector2(-way.y, way.x)
+		var out := clampf((11.0 - age) / 2.5, 0.0, 1.0)
+		var dry := smoothstep(0.8, 6.0, age)
+		var wet := Color("b02a4a").lerp(Color("6e3230"), dry)
+		var rim := Color("5a1030").lerp(Color("3c1c22"), dry)
+		var P := PackedVector2Array()
+		var R := PackedVector2Array()
+		for i in 18:
+			var a := i * TAU / 18.0
+			var x := cos(a)
+			# (its long way out along the throw, ragged; blunt behind)
+			var r := (0.72 + 0.5 * _h(n * 7 + i, 91)) * (1.0 + (1.5 * maxf(0.0, x) ** 2 if i % 2 else 0.5 * maxf(0.0, x)))
+			var p := way * x * r * big * 1.15 + side * sin(a) * r * big * 0.75
+			p.y *= 0.62
+			P.append(c + p)
+			R.append(c + p * 1.16 + Vector2(0, 1))
+		if Geometry2D.triangulate_polygon(R).size() > 0:
+			draw_colored_polygon(R, Color(rim, 0.85 * out))
+		if Geometry2D.triangulate_polygon(P).size() > 0:
+			draw_colored_polygon(P, Color(wet, 0.92 * out))
+		# (drops flung on ahead)
+		for i in 5:
+			var d := big * (1.7 + 2.2 * _h(n + i, 92))
+			var p := way * d + side * (_h(n + i, 93) - 0.5) * d * 0.7
+			p.y *= 0.62
+			var e := way * (2.0 + 5.0 * _h(n + i, 94))
+			e.y *= 0.62
+			draw_line(c + p, c + p + e, Color(rim if i % 2 else wet, 0.9 * out), 2.0 + 1.5 * _h(n + i, 95))
+		# (his legs have gone through it: thin scratches, the wet drawn out along his way)
+		for i in 3:
+			var o := side * (i - 1) * big * 0.5 + way * big * (0.2 + 0.4 * _h(n + i, 96))
+			o.y *= 0.62
+			var e := way * big * (1.6 + 1.8 * _h(n + i, 97)) + side * (_h(n + i, 98) - 0.5) * 6.0
+			e.y *= 0.62
+			draw_line(c + o, c + o + e, Color(rim, 0.6 * out), 1.0)
+			draw_line(c + o * 0.6 - e * 0.1, c + o * 0.6 + e * 0.18, Color("d8506a").lerp(wet, minf(1.0, age * 0.7)), 1.0) if age < 2.0 else null
 
 	static func _h(a: int, b: int) -> float:
 		return fposmod(sin(a * 12.9898 + b * 78.233) * 43758.5453, 1.0)
@@ -2275,35 +2399,100 @@ class _Marks extends Node2D:
 			var p := a + u * k + nn * (0.13 * sin(k * 2.1 + 0.6) + 0.07 * sin(k * 5.3))
 			line.append(_px(p))
 			# (it opens behind his shears; it narrows to its ends, and to where she has got to)
-			var w := half * clampf((k - k0) / 0.9, 0.0, 1.0) * clampf((k1 - k) / (0.9 if S.has("cut") else 2.6), 0.0, 1.0)
-			w = half * pow(w / half, 0.6)
+			var x := clampf((k - k0) / 1.7, 0.0, 1.0) * clampf((k1 - k) / (1.7 if S.has("cut") else 2.6), 0.0, 1.0)
+			# (widest in its middle)
+			var w := half * pow(x, 0.7) * (0.84 + 0.26 * sin(PI * clampf((k - k0) / maxf(0.1, k1 - k0), 0.0, 1.0)))
 			top.append(_px(p + nn * w * (0.86 + 0.3 * _h(i, 3))))
 			low.append(_px(p - nn * w * (0.86 + 0.3 * _h(i, 9))))
 		var on := PackedInt32Array()
 		for i in n:
 			if top[i].distance_to(low[i]) > 3.0 or top[i + 1].distance_to(low[i + 1]) > 3.0:
 				on.append(i)
+		# WHAT IS UNDER THE PAVING, seen as through a tear in cloth: the cut courses of earth under the far lip, and deep violet below
 		for i in on:
 			var q := PackedVector2Array([top[i], top[i + 1], low[i + 1], low[i]])
 			if Geometry2D.triangulate_polygon(q).size() > 0:
-				draw_colored_polygon(q, EARTH[0])
-			var wide := top[i].distance_to(low[i])
-			# (the ground is as thick as a slab: its broken face under the far edge)
-			var deep := minf(wide * 0.34, 11.0)
-			var x0 := top[i]
-			var x1 := top[i + 1]
-			draw_colored_polygon(PackedVector2Array([x0, x1, x1 + Vector2(0, deep * (0.8 + 0.4 * _h(i + 1, 21))), x0 + Vector2(0, deep * (0.8 + 0.4 * _h(i, 21)))]) if deep > 1.5 else PackedVector2Array([x0, x1, x1 + Vector2(0, 2), x0 + Vector2(0, 2)]), Color("4a3650"))
-			if wide > 16.0:
-				for j in 2:
-					if _h(i, 5 + j) > 0.42:
-						draw_rect(Rect2(x0.lerp(low[i], 0.42 + 0.45 * _h(i, 6 + j)).round(), Vector2(3, 2)), EARTH[1 + (i + j) % 2])
+				draw_colored_polygon(q, DEEP[0])
+			var wide := maxf(top[i].distance_to(low[i]), 0.0)
+			var wide1 := maxf(top[i + 1].distance_to(low[i + 1]), 0.0)
+			for c in COURSES.size():
+				var y0: float = COURSES[c][0]
+				var y1: float = COURSES[c][1]
+				var a0 := minf(wide * 0.86, y0 + 1.6 * _h(i, 30 + c))
+				var a1 := minf(wide1 * 0.86, y0 + 1.6 * _h(i + 1, 30 + c))
+				var b0 := minf(wide * 0.86, y1 + 1.6 * _h(i, 31 + c))
+				var b1 := minf(wide1 * 0.86, y1 + 1.6 * _h(i + 1, 31 + c))
+				if b0 > a0 + 0.6 or b1 > a1 + 0.6:
+					var P := PackedVector2Array([top[i] + Vector2(0, a0), top[i + 1] + Vector2(0, a1), top[i + 1] + Vector2(0, b1), top[i] + Vector2(0, b0)])
+					if Geometry2D.triangulate_polygon(P).size() > 0:
+						draw_colored_polygon(P, COURSES[c][2])
+			# (stones and roots in it, and what fell in and lies below)
+			if wide > 14.0 and _h(i, 5) > 0.5:
+				draw_rect(Rect2((top[i] + Vector2(2, 9.0 + 4.0 * _h(i, 6))).round(), Vector2(4, 3)), Color("8a6a78"))
+			if wide > 24.0 and _h(i, 7) > 0.45:
+				draw_rect(Rect2(top[i].lerp(low[i], 0.72 + 0.12 * _h(i, 8)).round(), Vector2(5, 3)), DEEP[1])
+		# ITS LIPS: along both edges whole stones turn up as cloth does along a cut: the near one lit and pale, the far one dark, no two as high; and it all runs out to nothing at both ends
+		for far_ in [true, false]:
+			var E: PackedVector2Array = top if far_ else low
+			var i := 0
+			var turn := 0
+			while i < n:
+				var by := 1 + int(_h(i, 41) * 2.4)
+				var e := mini(n, i + by)
+				var wide := top[i].distance_to(low[i])
+				var wide1 := top[e].distance_to(low[e])
+				turn += 1
+				if wide > 5.0 and wide1 > 5.0 and _h(turn, 43 if far_ else 44) > 0.2:
+					# (a stone's foot on the edge, its head up and back over the paving)
+					var lift := (3.0 + 13.0 * pow(_h(turn, 45 if far_ else 46), 1.4)) * clampf(minf(wide, wide1) / 26.0, 0.25, 1.0)
+					var back := (_px(a + nn * (0.14 + 0.16 * _h(turn, 47))) - _px(a)) * (1.0 if far_ else -1.0)
+					var f0 := E[i].lerp(E[e], 0.04)
+					var f1 := E[i].lerp(E[e], 0.94)
+					var skew := (f1 - f0) * 0.5 * (_h(turn, 48) - 0.5)
+					var h0 := f0 + back - Vector2(0, lift * (0.6 + 0.8 * _h(turn, 49))) + skew
+					var h1 := f1 + back - Vector2(0, lift * (0.6 + 0.8 * _h(turn, 50))) + skew
+					# (its shade on the paving behind it)
+					draw_colored_polygon(PackedVector2Array([f0 + Vector2(3, 3), f1 + Vector2(6, 3), f1 + back + Vector2(9, 5), f0 + back + Vector2(6, 5)]), Color(0.1, 0.05, 0.2, 0.35)) if far_ else null
+					var P := PackedVector2Array([f0, f1, h1, h0])
+					if Geometry2D.triangulate_polygon(P).size() > 0:
+						var tone: Color = (LIP_DARK if far_ else LIP_PALE)[int(_h(turn, 51) * 2.99)]
+						draw_colored_polygon(P, tone)
+						# (how thick it is: its upper rim catches the light; its foot is dark)
+						draw_line(h0, h1, Color("f0e8e4") if not far_ else Color("a898a8"), 2.0)
+						draw_line(f0, f1, Color("3a2848"), 2.0)
+						draw_line(h1, f1, Color("3a2848"), 1.0)
+				i = e
+		# THE THREADS: they hang loose over the lips, and a few still hold across, like the last stitches of a seam
 		for i in on:
-			draw_line(top[i], top[i + 1], STONE, 2.0)
-			draw_line(low[i], low[i + 1], STONE, 2.0)
-			# (threads and crumbs of it stand out over the dark)
-			if i % 2 == 0 and top[i].distance_to(low[i]) > 9.0:
-				draw_line(low[i], low[i] + Vector2(4.0 - 8.0 * _h(i, 2), -4.0 - 6.0 * _h(i, 4)), Color("beacb0"), 1.0)
-				draw_line(top[i], top[i] + Vector2(3.0 - 6.0 * _h(i, 12), 4.0 + 6.0 * _h(i, 14)), Color("8c7488"), 1.0)
+			var wide := top[i].distance_to(low[i])
+			if wide < 8.0:
+				continue
+			if _h(i, 60) > 0.6:
+				var from := low[i] - Vector2(0, 3)
+				var was := from
+				for j in range(1, 5):
+					var p := from + Vector2((_h(i, 61) - 0.5) * 14.0 * j / 4.0, -3.0 * sin(j * 0.9) + 2.4 * j)
+					draw_line(was, p, Color("e8dccc"), 1.0)
+					was = p
+			if _h(i, 62) > 0.62:
+				var from := top[i] - Vector2(0, 2)
+				var was := from
+				for j in range(1, 6):
+					var p := from + Vector2((_h(i, 63) - 0.5) * 9.0 * sin(j * 0.7), minf(wide * 0.6, 4.2 * j))
+					draw_line(was, p, Color("cbb9c4"), 1.0)
+					was = p
+			if i % 9 == 4 and _h(i, 64) > 0.3:
+				var p0 := top[i] - Vector2(4, 4)
+				var p1 := low[mini(n, i + 1)] + Vector2(3, 2)
+				var was := p0
+				for j in range(1, 9):
+					var x := j / 8.0
+					var p := p0.lerp(p1, x) + Vector2(5.0 * sin(PI * 2.0 * x) * (_h(i, 66) - 0.5), (3.0 + 9.0 * _h(i, 65)) * sin(PI * x))
+					draw_line(was + Vector2(0, 1), p + Vector2(0, 1), BLACK, 3.0)
+					draw_line(was, p, Color("6a6494"), 1.0)
+					was = p
+				_oval(p0, 3.0, 2.0, BLACK)
+				_oval(p1, 3.0, 2.0, BLACK)
 		# (darned: drawn together with great stitches)
 		if shut > 0.0 or gone > 0.0:
 			var ink := 1.0 - gone

@@ -3,6 +3,7 @@
 ##   `--what=film [--only_acts=sand,toll] [--secs=75] [--start=0.6] [--react=0.35] [--first=2]`  (with --write-movie <file>.avi for its sound) one played fight: every picture as the
 ##                   phone shows it in <shots>/frames/, named by its frame; sounds.json; lines CANTORFILM for the cut
 ##   `--what=signs [--tries=30]`  the ground each move marks against the ground it strikes: the hero set down at random, held there, the move played (--headless is quicker)
+##   `--what=ground` his ground as a map, four dots a tile, round its middle (tools/bake_cantor_sand.py fits the figures to it)
 ##   `--what=walls`  in this laying: from how much of his ground a hero has a wall of the canyon near enough behind him that the shout comes back in his face
 extends "res://scripts/check_boss_shapes.gd"
 
@@ -54,6 +55,15 @@ func run(main, hero, d: String, _w := "") -> void:
 		return
 	if M._arg("what") == "walls":
 		_walls()
+		return
+	if M._arg("what") == "ground":
+		var F = Fx.of(boss)
+		print("CANTORGROUND middle %s" % F.mid)
+		for y in range(-52, 53):
+			var l := ""
+			for x in range(-52, 53):
+				l += "#" if F.bare_rock(F.mid + Vector2(x, y) * 0.25) else "."
+			print("CG " + l)
 		return
 	await _poses()
 

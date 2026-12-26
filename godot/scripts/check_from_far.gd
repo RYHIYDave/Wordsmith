@@ -4,6 +4,7 @@
 ##        how much nearer it brought the boss; how long he was walked after in vain, stood about, was out of the picture; falls, flasks, the worst blow. One line FROMFAR {json} a fight, and a table.
 ##        `--near=1`: the same with one who fights up close, for the two side by side (then `--cls=warrior`)
 ##   `--what=film`  one fight from the entrance to two seconds after the end (tools/clean_film.sh <boss>-far)
+##   `--hold=0.45`  (the Scraper) his life stays at so much of it: what he does only then, often enough to count
 ##   `--pulls=1`    (the Crier) so many of his carpets are pulled from under him; without it every other one, by chance
 ##   `--signs=1`    besides: a picture of every move that strikes a place, at half its warning (<shots>/sign_<move>.png, the first of each)
 ## THE HERO WHO KEEPS AWAY (`_away`): six to eight tiles from whoever is nearest; he stands and shoots while there is room, goes when they come, round the hall and not into its corners; what is
@@ -153,6 +154,10 @@ func _them() -> Array:
 
 ## Each move of theirs, from its beginning to its end; how the two stand to one another; what the picture shows.
 func _watch() -> void:
+	if M._arg("hold") != "":
+		for m in M._monsters.list:
+			if is_instance_valid(m) and not m.dead and m.kind in ["scraper", "quill"]:
+				m.life = m.max_life * (float(M._arg("hold")) if m.kind == "scraper" else 1.0)
 	if not _on or _boss == null or h == null:
 		return
 	var dt: float = M.get_process_delta_time()
